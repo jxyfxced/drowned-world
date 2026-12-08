@@ -10,7 +10,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | Grid raft: place / remove / damage / repair | B (moved from A) | Done by B-AI (tested in Studio) — on dev. Crewmates build on and respawn to the crew (leader) raft; leader leaving the server hands the raft to the new leader (needs a 2-player test) |
 | Hunger, thirst, health | A | In review (PR) |
 | Crews of 4: invite, join, shared raft | A | Done by A-AI (tested in Studio) — on dev. Raft side done by B-AI in `RaftService` |
-| Harbor save at day 100 (ProfileStore) | A | To do |
+| Harbor save at day 100 (ProfileStore) | A | Done by A-AI (tested in Studio) — on dev. `SaveService`: each crew's own day (`RunDay`/`Act` Player attributes), harbor save every 100 days, also on leave / autosave / shutdown. DataStore + session lock (ProfileStore not added yet: see TODO in SaveService). Needs a live-server test |
 | Floating debris + hook to pick it up | B | Done by B-AI (tested in Studio) — on dev. Debris drifts past every raft; aim + F hooks it; items go to `InventoryService` (Player attributes `Item_<Name>`) |
 | Fishing: cast, reel minigame, fish logbook | B | Done by B-AI (tested in Studio) — on dev. E casts / hooks; hold E or mouse on the reel bar; H = logbook with Eat buttons; fish go to `InventoryService` (`Item_<Fish>`), logbook = Player attributes `Fish_<Fish>` |
 | Crafting bench tiers 1–2 | B | To do |
@@ -25,6 +25,9 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 - **Fishing:** `FishingService.IsFishing(player)`, `GetLogbook(player)` / `SetLogbook(player, book)` (for saves).
   `Remotes.FishingRequest` (`Cast`, `Hook`, `Zone`, `Cancel`, `Eat`); species and numbers in Config `-- Fishing` (`FISH_TYPES`).
   Eating a fish calls `SurvivalService.Eat`. Reel maths shared in `src/shared/FishMotion.luau`.
+- **Saves / crew day:** `SaveService.IsLoaded(player)`, `GetRunDay(player)`, `SaveNow(player)`, `HarborReached` signal
+  `(player, day, nextAct)`. Clients read Player attributes `RunDay`, `Act`, `LastHarborDay`, `DataLoaded`. Saved: items, fish logbook,
+  the leader's raft layout, day. Add new saved data in `collect` / `apply` in SaveService.
 - **Items:** `InventoryService.Get/Add/Remove(player, item, n)`, `GetAll` / `SetAll` (for saves). Player attributes
   `Item_Plank`, `Item_Plastic`, `Item_Scrap`. Debris: `Remotes.DebrisRequest` (`"Hook", part`); numbers in Config `-- Floating debris + hook`.
 - **Survival bars** are placeholders in `src/client/SurvivalBars.client.luau`; final art is listed in `docs/art-needed.md`.

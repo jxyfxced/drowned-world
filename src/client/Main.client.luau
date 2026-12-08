@@ -1,6 +1,6 @@
 --!strict
 -- Starter HUD: a day counter at the top-centre (design.md §8).
--- Shows the server day for now; switch to the crew's day once CrewService exists.
+-- Shows the crew's own day (Player attribute "RunDay", set by SaveService); the server day until it loads.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,7 +31,7 @@ corner.CornerRadius = UDim.new(0, 8)
 corner.Parent = label
 
 local function refresh()
-	local day = workspace:GetAttribute("ServerDay") or 1
+	local day = player:GetAttribute("RunDay") or workspace:GetAttribute("ServerDay") or 1
 	local isNight = workspace:GetAttribute("IsNight") == true
 	local act = math.floor((day - 1) / Config.ACT_LENGTH_DAYS) + 1
 	label.Text = string.format("%s  DAY %d / %d  ·  ACT %d", if isNight then "☾" else "☀", day, Config.TOTAL_DAYS, act)
@@ -39,4 +39,5 @@ end
 
 workspace:GetAttributeChangedSignal("ServerDay"):Connect(refresh)
 workspace:GetAttributeChangedSignal("IsNight"):Connect(refresh)
+player:GetAttributeChangedSignal("RunDay"):Connect(refresh)
 refresh()
