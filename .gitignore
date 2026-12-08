@@ -3,3 +3,6 @@
 sourcemap.json
 .DS_Store
 Thumbs.db
+
+# Screenshots of other games (reference only, not ours to publish)
+docs/research/*.jpg

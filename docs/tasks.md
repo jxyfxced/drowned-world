@@ -8,14 +8,22 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 |---|---|---|
 | Day/night cycle + day counter (starter version in repo) | A | Started |
 | Grid raft: place / remove / damage / repair | A | To do |
-| Hunger, thirst, health | A | To do |
+| Hunger, thirst, health | A | In review (PR) |
 | Crews of 4: invite, join, shared raft | A | To do |
 | Harbor save at day 100 (ProfileStore) | A | To do |
 | Floating debris + hook to pick it up | B | To do |
 | Fishing: cast, reel minigame, fish logbook | B | To do |
 | Crafting bench tiers 1–2 | B | To do |
 | One basic night mimic | B | To do |
-| HUD (layout in design.md §8) | B | Started (day label only) |
+| HUD (layout in design.md §8) | B | Started (day label; A added placeholder survival bars middle-left) |
+
+## Notes for whoever picks up next (person or AI)
+- **Food and water:** call `SurvivalService.Eat(player, amount)` / `SurvivalService.Drink(player, amount)` from the server
+  (e.g. when a fish is eaten). Meters are player attributes `Hunger` / `Thirst`; numbers are in `Config.luau`.
+- **Survival bars** are placeholders in `src/client/SurvivalBars.client.luau`; final art is listed in `docs/art-needed.md`.
+- **Feature proposals** from playing 100 Days at Sea, 99 Nights and Fisch: `docs/ideas.md` (not agreed yet: discuss first).
+  Evidence: `docs/research/hands-on-2026-12-08.md`.
+- Rojo: run `rojo serve` from the repo root (version pinned in `rokit.toml`).
 
 ## Stage 2 — what makes it unique (only after Stage 1 is fun with 4 friends)
 Blood Tide raids · Alliances of 2 crews · Relics · Acts II–V · Last City ending

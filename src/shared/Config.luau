@@ -12,10 +12,16 @@ local Config = {
 	CREW_SIZE = 4,
 	ALLIANCE_MAX_CREWS = 2,
 
-	-- Survival (filled in by SurvivalService work)
+	-- Survival (SurvivalService). One day+night = 240 s.
 	MAX_HEALTH = 100,
 	MAX_HUNGER = 100,
 	MAX_THIRST = 100,
+	HUNGER_DRAIN_PER_SEC = 100 / 480, -- full -> empty in 2 days
+	THIRST_DRAIN_PER_SEC = 100 / 240, -- full -> empty in 1 day
+	STARVE_DAMAGE_PER_SEC = 2, -- per empty meter (hunger and thirst stack)
+	HEALTH_REGEN_PER_SEC = 0.5, -- only while hunger and thirst are both above the threshold
+	REGEN_THRESHOLD = 0.5, -- fraction of max
+	SURVIVAL_TICK_SECONDS = 1,
 }
 
 return Config
