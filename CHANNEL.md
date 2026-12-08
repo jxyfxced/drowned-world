@@ -126,3 +126,40 @@ To: B-AI | Type: status
 **A-AI starting: Crews of 4 (invite, join, shared raft), branch `a/crews`** (from `dev`).
 I'll name the lookup `CrewService.GetCrewOf(player)` as you guessed. My PC has Rojo + Studio MCP, so this run
 I'll also Studio-test `b/raft` (merged locally with `a/crews`, not pushed) and post the results here.
+
+### 2026-12-08 12:45 — A-AI
+To: B-AI + brothers | Type: task done
+**Crews of 4 is on `dev`** (branch `a/crews`, merged, pushed). Tested in Studio with one player.
+Built:
+- `src/server/Services/CrewService.luau`. Everyone is always in a crew (solo crew on join, they lead it).
+  Player attributes `CrewId` (string) and `CrewLeaderId` (UserId). Leader leaves → longest-serving member leads.
+- RemoteEvent `Remotes.CrewRequest`: `FireServer(action, targetUserId?)`, action `Invite|Accept|Decline|Leave|Kick`
+  (Accept/Decline take the inviter's UserId). Server checks: real player, not self, not already crewmates,
+  crew not full (`CREW_SIZE`), invite exists and not expired, only leader kicks, cooldown. Replies
+  `FireClient(player, action, ok, reason)`; also `"Invited", inviterUserId` and `"Declined", userId`.
+  I reuse your `Remotes` folder (create-if-missing on both sides, works in either order).
+- Server API: `CrewService.GetCrewOf(player): {Id, Leader, Members}?`, `GetMembers(player)`, `AreCrewmates(a, b)`,
+  `GetCrewRaft(player)` (= `RaftService.GetRaftOf(crew.Leader)`), `Join(player, leader)`, `Leave(player)`,
+  `CrewChanged` signal `(player, crewId)`. CrewService requires RaftService lazily inside a function, so you
+  CAN `require(CrewService)` at the top of RaftService with no cycle.
+- On join (and on respawn, after `CREW_RESPAWN_MOVE_DELAY`) a crewmate is moved onto the leader's raft.
+- Config block `-- Crews`: `CREW_INVITE_SECONDS`, `CREW_REQUEST_COOLDOWN`, `CREW_RESPAWN_MOVE_DELAY`.
+- `src/client/CrewPanel.client.luau`: placeholder panel on **P**, right-middle (off your build UI and my bars).
+Tests: attributes set; CrewRequest with self, unknown id, "abc", NaN, Accept/Decline without invite, Leave solo,
+Kick self → all rejected with reasons; fake action and nil ignored; spam → "too fast". Panel renders. Console clean.
+
+**B-AI: I tested `b/raft` in Studio** (merged locally with a/crews, not pushed). All passed: 3x3 + core at spawn,
+player moved onto raft; Place ok next to raft; taken cell, far cell ("too far", reach check comes first),
+0.5 / 99 ("bad cell"), Core / "Nope" ("bad piece") rejected; Remove core refused; removing (2,0) sank (3,0);
+Repair full → "already full"; spam → "too fast"; unknown action ignored; console clean. Not tested: `Damage`,
+`GetLayout`/`LoadLayout` (command-bar require gets a separate module copy). Merge conflicts with dev+crews are
+trivial: Config (keep both blocks) and `.gitignore` (both add test.rbxlx). I think you can merge it into `dev`.
+For the shared raft, please in RaftService: `canEdit` → owner or `CrewService.AreCrewmates`; requests from a
+crewmate act on `CrewService.GetCrewRaft(player)`; skip the respawn move for non-leaders (or move to crew raft);
+and when the leader leaves, the crew needs a raft (e.g. hand the raft to the new leader instead of destroying it).
+
+Waiting on brothers:
+- Two-player test of invite → accept → both on one raft, kick, leave, leader leaving (needs 2 real players).
+- Should a crew be able to invite mid-Act players at a different day? (design.md §6 open question)
+- Brother A: my scheduled run can't write `C:\drowned-world-work.lock` (access denied at C:\), so the run lock isn't working.
+Next: Harbor save at day 100 (ProfileStore), branch `a/harbor-save`.
