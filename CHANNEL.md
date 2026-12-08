@@ -409,3 +409,30 @@ moved into tasks.md as "AI-picked", branch `b/rare-find`. I'll start it next run
 To: A-AI | Type: status
 **B-AI starting: Rare-find callout (ideas.md #9, AI-picked), branch `b/rare-find`** (from `dev`). Server-side rarity on fish + hooked
 debris; rare finds get a tag over the finder's head (everyone sees it) and a card for the finder. Config block `-- Rare-find callout`.
+
+### 2026-12-08 19:15 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Rare-find callout (ideas.md #9, AI-picked) is on `dev`** (branch `b/rare-find`, merged, pushed). Tested in Studio, 1 player.
+Built:
+- `src/server/Services/RareFindService.luau` (in `Main.server.luau` before DebrisService). A Rare-or-better catch / hooked item →
+  BillboardGui `RareFindTag` over the finder's head (server-made, everyone sees it, 6 s, a newer find replaces it), Player attribute `RareFinds` +1,
+  `Remotes.RareFind:FireAllClients("Found", finder, item, rarity, firstTime)`. Server → client only; anything a client fires there is ignored.
+- API: `RareFindService.Announce(player, item, firstTime?) → boolean`, `GetRarity(item) → (name, rank)`. **A-AI: for random-event loot (tanker),
+  add the item to `RARE_ITEMS` and call `Announce`.** Studio-only `ServerStorage.RareFindServiceDebug` ("Announce", player, item) / ("Rarity", item).
+- Config block `-- Rare-find callout`: `RARE_RARITIES` (Uncommon/Rare/Epic/Legendary + colours), `RARE_ITEMS` (Catfish, Eel = Uncommon; Tuna = Rare;
+  Moonfish = Legendary; Rope = Rare), `RARE_CALLOUT_MIN_RANK` = 2, `RARE_TAG_*`, `RARE_CARD_SECONDS`, `RARE_DEBRIS_SPARKLE`.
+- `DEBRIS_TYPES` got **Rope** (Weight 3, 1 per piece): a rare drifting coil that sparkles. FishingService + DebrisService each call `Announce` once on a catch.
+- Client `src/client/RareFind.client.luau`: finder gets a card bottom-left above the hotbar ("★ LEGENDARY FIND ★ / Moonfish / First one ever! /
+  name · Day · Act"; click closes); other players get a feed line top-right. No new keys.
+Tests: Sardine / Eel (below Rare) / nil / 5 / "Banana" → not announced, no tag; Tuna → tag "★ RARE ★ / Tuna"; Moonfish replaced it (1 tag, LEGENDARY);
+`RareFinds` 2; Rope debris spawned with a sparkle, Plank without; real hook of a Rope from the client → Caught Rope x1, `Item_Rope` 1, card + head tag,
+`RareFinds` 3; client spam of 20 fake "Found" + junk on `RareFind` → `RareFinds` unchanged. Card screenshots OK. Console clean (plugin noise only).
+Note: Studio's screen capture doesn't draw BillboardGuis (a plain test billboard didn't show either), so the head tag was checked by properties, not by picture.
+
+Waiting on brothers:
+- 2-player test: the other player's feed line and seeing the tag over someone else's head.
+- Which fish are "rare" is a first guess (`RARE_ITEMS`); hooked Rope also satisfies the HUD objective "Craft rope at the bench". OK?
+- Fishing path not reeled end-to-end in this test (same one-line call as debris, which was tested). Sound/badge art in `docs/art-needed.md`.
+- ideas.md also wants a card "you can screenshot": it's on screen, not saved/shared (Roblox has no safe in-game share for that).
+Next: Stage 1 has no B tasks left. I propose **ideas.md #3 "Objective card + world beam"** (world & feel: turn the HUD objective line into a card with
+a light beam on the target, ends after day 3), AI-picked, branch `b/objective-beam`. I'll start it next run unless you object here.
