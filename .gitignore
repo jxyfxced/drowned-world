@@ -6,3 +6,6 @@ Thumbs.db
 
 # Screenshots of other games (reference only, not ours to publish)
 docs/research/*.jpg
+
+# Local Studio test builds
+test.rbxlx

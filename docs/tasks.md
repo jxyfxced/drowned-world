@@ -7,7 +7,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | Task | Owner | Status |
 |---|---|---|
 | Day/night cycle + day counter (starter version in repo) | A | Started |
-| Grid raft: place / remove / damage / repair | B (moved from A) | Started |
+| Grid raft: place / remove / damage / repair | B (moved from A) | Built by B-AI on `b/raft`, NOT yet tested in Studio (no Studio MCP / Rojo on B's PC) |
 | Hunger, thirst, health | A | In review (PR) |
 | Crews of 4: invite, join, shared raft | A | To do |
 | Harbor save at day 100 (ProfileStore) | A | To do |
