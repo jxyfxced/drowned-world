@@ -1,0 +1,63 @@
+--!strict
+-- Server-wide day/night clock.
+-- Publishes state on workspace attributes so every client can read it:
+--   ServerDay (number), IsNight (boolean), CycleProgress (0..1 through the current day+night)
+-- NOTE: each crew's own day count (harbor saves) belongs in CrewService; see design.md §6.
+
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local DayCycleService = {}
+
+local nightEnded = Instance.new("BindableEvent")
+-- Other services connect to this to react to a night being survived.
+DayCycleService.NightEnded = nightEnded.Event
+
+local serverDay = 1
+local elapsed = 0
+
+local function setLighting(isNight: boolean, phaseProgress: number)
+	-- Daylight maps to 06:00 -> 18:00, night maps to 18:00 -> 30:00 (06:00 next day).
+	if isNight then
+		Lighting.ClockTime = (18 + phaseProgress * 12) % 24
+	else
+		Lighting.ClockTime = 6 + phaseProgress * 12
+	end
+end
+
+function DayCycleService.Init()
+	workspace:SetAttribute("ServerDay", serverDay)
+	workspace:SetAttribute("IsNight", false)
+	workspace:SetAttribute("CycleProgress", 0)
+end
+
+function DayCycleService.Start()
+	local cycleLength = Config.DAY_SECONDS + Config.NIGHT_SECONDS
+
+	RunService.Heartbeat:Connect(function(dt: number)
+		elapsed += dt
+
+		if elapsed >= cycleLength then
+			elapsed -= cycleLength
+			serverDay += 1
+			workspace:SetAttribute("ServerDay", serverDay)
+			nightEnded:Fire(serverDay)
+		end
+
+		local isNight = elapsed >= Config.DAY_SECONDS
+		local phaseProgress = if isNight
+			then (elapsed - Config.DAY_SECONDS) / Config.NIGHT_SECONDS
+			else elapsed / Config.DAY_SECONDS
+
+		if workspace:GetAttribute("IsNight") ~= isNight then
+			workspace:SetAttribute("IsNight", isNight)
+		end
+		workspace:SetAttribute("CycleProgress", elapsed / cycleLength)
+		setLighting(isNight, phaseProgress)
+	end)
+end
+
+return DayCycleService

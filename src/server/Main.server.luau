@@ -1,0 +1,27 @@
+--!strict
+-- Starts every service: Init() on all of them first, then Start() on all of them.
+
+local Services = script.Parent:WaitForChild("Services")
+
+local ORDER = {
+	"SaveService",
+	"CrewService",
+	"DayCycleService",
+	"SurvivalService",
+	"RaftService",
+	"FishingService",
+	"RaidService",
+}
+
+local loaded = {}
+for _, name in ORDER do
+	local service = require(Services:WaitForChild(name)) :: any
+	loaded[name] = service
+	service.Init()
+end
+
+for _, name in ORDER do
+	task.spawn(loaded[name].Start)
+end
+
+print("[Drowned World] server started")
