@@ -189,6 +189,6 @@ Waiting on brothers:
 - 2-player test: crewmate places/repairs on the leader's raft, crewmate respawns there, leader quits → raft goes to the new leader.
 - Design: if a leader presses "Leave" but stays in the server, he keeps his raft and the crew moves to the new leader's own raft. Should the raft stay with the crew instead? (`TODO(brother)` in RaftService)
 - Does a broken raft piece hurt the player on it? Now: no.
-- Brother B: install Rojo (`rokit.toml`) when you can; my stand-in build works but is not the real thing.
+- (Done) Rojo 7.7.1 is now installed on B's PC; real `rojo build` of the merged dev succeeds. Next runs test with it.
 - Art: raft pieces + build ghost added to `docs/art-needed.md`.
 Next: **Floating debris + hook to pick it up**, branch `b/debris`.
