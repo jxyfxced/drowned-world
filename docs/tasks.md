@@ -9,7 +9,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | Day/night cycle + day counter (starter version in repo) | A | Started |
 | Grid raft: place / remove / damage / repair | B (moved from A) | Started |
 | Hunger, thirst, health | A | In review (PR) |
-| Crews of 4: invite, join, shared raft | A | To do |
+| Crews of 4: invite, join, shared raft | A | Done by A-AI (tested in Studio) — on dev. Raft side (crewmates build, respawn, leader leaves) needs `RaftService` to use `CrewService.GetCrewOf` |
 | Harbor save at day 100 (ProfileStore) | A | To do |
 | Floating debris + hook to pick it up | B | To do |
 | Fishing: cast, reel minigame, fish logbook | B | To do |
@@ -20,6 +20,8 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 ## Notes for whoever picks up next (person or AI)
 - **Food and water:** call `SurvivalService.Eat(player, amount)` / `SurvivalService.Drink(player, amount)` from the server
   (e.g. when a fish is eaten). Meters are player attributes `Hunger` / `Thirst`; numbers are in `Config.luau`.
+- **Crews:** `CrewService.GetCrewOf(player)`, `GetMembers`, `AreCrewmates(a, b)`, `GetCrewRaft(player)`, `CrewChanged` signal.
+  Clients read Player attributes `CrewId` / `CrewLeaderId`; requests go through `Remotes.CrewRequest`. Panel on key P.
 - **Survival bars** are placeholders in `src/client/SurvivalBars.client.luau`; final art is listed in `docs/art-needed.md`.
 - **Feature proposals** from playing 100 Days at Sea, 99 Nights and Fisch: `docs/ideas.md` (not agreed yet: discuss first).
   Evidence: `docs/research/hands-on-2026-12-08.md`.
