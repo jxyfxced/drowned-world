@@ -42,6 +42,29 @@ local Config = {
 	CREW_INVITE_SECONDS = 60, -- an invite can be accepted for this long
 	CREW_REQUEST_COOLDOWN = 0.5, -- seconds between crew requests from one player
 	CREW_RESPAWN_MOVE_DELAY = 0.1, -- wait after spawn before moving a crewmate onto the crew raft
+
+	-- Floating debris + hook (DebrisService). Debris drifts with the current past every raft.
+	DEBRIS_PER_RAFT = 6, -- most loose debris near one raft at a time
+	DEBRIS_SPAWN_INTERVAL = 3, -- seconds between spawn checks
+	DEBRIS_SPAWN_UPSTREAM = 70, -- studs up-current from the raft core where debris appears
+	DEBRIS_SPAWN_SPREAD = 25, -- studs sideways (either side) of the raft core
+	DEBRIS_DESPAWN_DOWNSTREAM = 80, -- studs down-current from the core where debris is removed
+	DEBRIS_DRIFT_SPEED = 2.5, -- studs per second
+	DEBRIS_CURRENT_DIRECTION = Vector3.new(1, 0, 0.35), -- the current (flattened and normalised in code)
+	DEBRIS_FLOAT_OFFSET = -0.3, -- studs above/below the raft deck height
+	DEBRIS_TYPES = { -- Weight = how often it appears; Min..Max = how many of the item one piece gives
+		Plank = { Weight = 50, Min = 1, Max = 3 },
+		Plastic = { Weight = 30, Min = 1, Max = 2 },
+		Scrap = { Weight = 20, Min = 1, Max = 1 },
+	},
+	HOOK_RANGE = 35, -- studs: farthest debris a player can hook
+	HOOK_COOLDOWN = 0.5, -- seconds between hook requests from one player
+	HOOK_PULL_SPEED = 14, -- studs per second the hooked debris moves toward the player
+	HOOK_CATCH_DISTANCE = 5, -- studs: debris this close is caught
+	HOOK_MAX_PULL_SECONDS = 6, -- give up (debris floats free) after this long
+
+	-- Inventory (InventoryService). Items are Player attributes "Item_<Name>".
+	INVENTORY_MAX_PER_ITEM = 999,
 }
 
 return Config
