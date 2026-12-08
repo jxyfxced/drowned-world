@@ -47,8 +47,11 @@ hint.TextScaled = true
 hint.Text = "BUILD  ·  Click: place  ·  X: remove  ·  R: repair  ·  B: exit"
 hint.Parent = gui
 
+-- The crew's raft (its leader's), else our own. The server decides which raft a request acts on.
 local function myRaft(): Model?
-	local raft = rafts:FindFirstChild(`Raft_{player.UserId}`)
+	local leaderId = player:GetAttribute("CrewLeaderId")
+	local raft = (if typeof(leaderId) == "number" then rafts:FindFirstChild(`Raft_{leaderId}`) else nil)
+		or rafts:FindFirstChild(`Raft_{player.UserId}`)
 	if raft and raft:IsA("Model") then
 		return raft
 	end

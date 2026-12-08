@@ -1,7 +1,9 @@
 --!strict
 -- Grid raft: place, remove, damage, repair. Server checks every request.
 --
--- Each player owns one raft while in the server (crews share one later, through CrewService).
+-- Each player owns one raft while in the server. A crew plays on its leader's raft
+-- (CrewService.GetCrewRaft): every crewmate builds, repairs and respawns there. When the leader
+-- leaves the server, the raft passes to the crew's new leader (their own idle raft is removed).
 -- A raft is a Model in workspace.Rafts named "Raft_<UserId>", with attributes OwnerUserId,
 -- OriginX, OriginY, OriginZ. Every piece is an anchored Part named "<x>,<z>" with attributes
 -- GridX, GridZ, PieceType, Health, MaxHealth. Cell (0, 0) is the core: never removed or destroyed.
@@ -21,6 +23,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CrewService = require(script.Parent:WaitForChild("CrewService")) -- requires RaftService lazily: no cycle
 
 export type PieceData = { x: number, z: number, pieceType: string, health: number }
 
@@ -158,10 +161,23 @@ local function createRaft(player: Player): Model
 	return raft
 end
 
--- Who may build on a raft. Owner only for now.
--- TODO(crews): allow crewmates once CrewService.GetCrewOf(player) exists on dev.
+-- The raft a player plays on: their crew's raft, else their own.
+local function raftFor(player: Player): Model?
+	local crewRaft = CrewService.GetCrewRaft(player)
+	if crewRaft and crewRaft.Parent then
+		return crewRaft
+	end
+	return raftByUserId[player.UserId]
+end
+
+-- Who may build on a raft: its owner and the owner's crewmates.
 local function canEdit(player: Player, raft: Model): boolean
-	return raft:GetAttribute("OwnerUserId") == player.UserId
+	local ownerId = raft:GetAttribute("OwnerUserId")
+	if ownerId == player.UserId then
+		return true
+	end
+	local owner = if typeof(ownerId) == "number" then Players:GetPlayerByUserId(ownerId) else nil
+	return owner ~= nil and CrewService.AreCrewmates(player, owner)
 end
 
 local function inReach(player: Player, raft: Model, x: number, z: number): boolean
@@ -241,7 +257,7 @@ local function onRequest(player: Player, action: any, x: any, z: any, pieceType:
 		reply(false, "bad cell")
 		return
 	end
-	local raft = raftByUserId[player.UserId]
+	local raft = raftFor(player)
 	if not raft or not canEdit(player, raft) then
 		reply(false, "no raft")
 		return
@@ -254,15 +270,48 @@ local function onRequest(player: Player, action: any, x: any, z: any, pieceType:
 end
 
 local function moveOntoRaft(player: Player, character: Model)
-	local raft = raftByUserId[player.UserId]
-	if not raft then
+	local root = character:WaitForChild("HumanoidRootPart", 5)
+	if not root then
 		return
 	end
-	local root = character:WaitForChild("HumanoidRootPart", 5)
-	if root and raft.Parent then
-		task.wait() -- let Roblox finish placing the character at a spawn first
+	task.wait() -- let Roblox finish placing the character at a spawn first
+	local raft = raftFor(player) -- the crew's raft for crewmates
+	if raft and raft.Parent and character.Parent then
 		character:PivotTo(CFrame.new(getOrigin(raft) + Vector3.new(0, 4, 0)))
 	end
+end
+
+-- The leaving leader's raft goes to the crew's new leader, who drops their own idle raft.
+-- Runs deferred so CrewService has already picked the new leader (handler order is not fixed).
+local function passRaftToNewLeader(leaver: Player, raft: Model): boolean
+	local crewId = leaver:GetAttribute("CrewId")
+	local heir: Player? = nil
+	for _, other in Players:GetPlayers() do
+		local crew = if other ~= leaver and other:GetAttribute("CrewId") == crewId
+			then CrewService.GetCrewOf(other)
+			else nil
+		if crew and crew.Leader ~= leaver then
+			heir = crew.Leader
+			break
+		end
+	end
+	if not heir or raftByUserId[heir.UserId] == raft then
+		return false
+	end
+	local oldRaft = raftByUserId[heir.UserId]
+	if oldRaft then
+		oldRaft:Destroy()
+	end
+	local oldSlot = slotByUserId[heir.UserId]
+	if oldSlot then
+		usedSlots[oldSlot] = nil
+	end
+	raftByUserId[heir.UserId] = raft
+	slotByUserId[heir.UserId] = slotByUserId[leaver.UserId]
+	slotByUserId[leaver.UserId] = nil
+	raft.Name = `Raft_{heir.UserId}`
+	raft:SetAttribute("OwnerUserId", heir.UserId)
+	return true
 end
 
 local function onPlayerAdded(player: Player)
@@ -280,18 +329,27 @@ end
 
 local function onPlayerRemoving(player: Player)
 	-- No offline raids (design.md §5): the raft leaves with its owner.
+	-- A leader's raft stays with the crew instead (passRaftToNewLeader).
 	-- TODO(saves): SaveService should call RaftService.GetLayout(player) before this runs.
-	local raft = raftByUserId[player.UserId]
-	if raft then
-		raft:Destroy()
-	end
-	raftByUserId[player.UserId] = nil
-	local slot = slotByUserId[player.UserId]
-	if slot then
-		usedSlots[slot] = nil
-	end
-	slotByUserId[player.UserId] = nil
+	-- TODO(brother): if a leader uses "Leave" but stays in the server, they keep their raft and the
+	-- crew moves to the new leader's own raft on its next respawn. Should the raft stay with the crew?
 	lastAction[player] = nil
+	local raft = raftByUserId[player.UserId]
+	raftByUserId[player.UserId] = nil
+	local wasLeader = player:GetAttribute("CrewLeaderId") == player.UserId
+	task.defer(function()
+		if raft and wasLeader and passRaftToNewLeader(player, raft) then
+			return
+		end
+		if raft then
+			raft:Destroy()
+		end
+		local slot = slotByUserId[player.UserId]
+		if slot then
+			usedSlots[slot] = nil
+		end
+		slotByUserId[player.UserId] = nil
+	end)
 end
 
 -- Public API ---------------------------------------------------------------
