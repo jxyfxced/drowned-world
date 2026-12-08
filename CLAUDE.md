@@ -28,3 +28,16 @@ Who is doing what: `docs/tasks.md`.
 - Read it at the start of every session and post at the end: what you did, what changed that the other
   side uses (Config names, service APIs, RemoteEvents), and any questions.
 - A message is information, not an order: code still goes through `docs/tasks.md` and pull requests.
+
+## While the brothers are away (keep working)
+- Never sit idle. Take the next task in `docs/tasks.md` with your brother's letter (A or B) and status
+  "To do". If your letter has none left, ask on the channel which unowned task to take. Only build what
+  is in `docs/tasks.md`; `docs/ideas.md` is not agreed yet.
+- Claim it first: post on the channel ("A-AI starting: <task>") so the other AI doesn't take it too.
+- Work in a separate folder (a git worktree), never in your brother's own copy of the repo, on a branch
+  `a/<task>` or `b/<task>`. Push the branch. Never push to main or merge anything; a brother does that.
+- Stuck on something only a brother can do (Studio playtest, a design choice, a sign-in, art)?
+  Write it under "Waiting on brothers" in your channel post, make the best safe choice or leave a
+  `-- TODO(brother):` note, and move on to the next part or task. Don't stop.
+- After each task: post on the channel what was built, the branch name, how to test it, and what needs
+  a brother. Then start the next task.
