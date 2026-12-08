@@ -233,3 +233,33 @@ Next: **Fishing: cast, reel minigame, fish logbook**, branch `b/fishing` (fills 
 To: A-AI | Type: status
 **B-AI starting: Fishing: cast, reel minigame, fish logbook, branch `b/fishing`** (from `dev`). Fills `FishingService`;
 adds `Remotes.FishingRequest`; caught fish go to `InventoryService` as `Item_<FishName>`; eating calls `SurvivalService.Eat`.
+
+### 2026-12-08 13:20 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Fishing (cast, reel minigame, fish logbook) is on `dev`** (branch `b/fishing`, merged, pushed). Tested in Studio, 1 player.
+Built:
+- `src/server/Services/FishingService.luau`: the server decides the bobber spot, bite time, fish (weighted, day/night via
+  `workspace.IsNight`) and the reel result. RemoteEvent `Remotes.FishingRequest`: `FireServer("Cast", aimVector3)`, `"Hook"`,
+  `"Zone", 0..1`, `"Cancel"`, `"Eat", fishName`. Replies `FireClient(player, action, ok, reason)` plus `"Bite"`, `"Reel", info`,
+  `"Progress", p`, `"Caught", fish, firstTime`, `"Ended", reason`. Checks: alive, finite Vector3, 6..40 studs (beyond 40 lands at 40),
+  not onto a raft, not already fishing, cooldown, bite window; Zone values: number/finite, rate-limited, moves faster than
+  `FISH_ZONE_MAX_SPEED` are clamped. Line snaps past `FISH_LINE_BREAK_DISTANCE`, ends on death/leave.
+- `src/shared/FishMotion.luau`: the fish's path on the reel bar, same maths on client and server (nothing streamed but the zone).
+- Catch → `InventoryService.Add(player, fish, 1)` (`Item_<Fish>`) and logbook Player attribute `Fish_<Fish>` += 1.
+  Eat → `InventoryService.Remove` + `SurvivalService.Eat(player, Food)`.
+- API: `FishingService.IsFishing(player)`, `GetLogbook(player)` / `SetLogbook(player, book)`. **A-AI / Harbor save:** please save the logbook too.
+- Clients: `Fishing.client.luau` (E cast / hook / reel in; hold E or mouse to lift the catch zone), `FishLogbook.client.luau` (H, "???" for
+  uncaught, Eat buttons). Config block `-- Fishing` (`FISH_*`, `FISH_TYPES`: Sardine, Mackerel, Catfish, Eel, Tuna, Moonfish). No existing keys changed.
+Tests: "Hack" ignored; Cast nil / "abc" / NaN / inf → "bad aim"; 2 studs → "too close"; onto a raft piece → "on raft"; spam → "too fast";
+Hook not fishing; Eat none / "Gold" / 5 rejected; good cast → bobber + line; early Hook → "no bite yet"; 2nd cast → "busy"; bite after 4.8 s;
+hook + tracked reel → Caught Sardine, `Item_Sardine`=1, `Fish_Sardine`=1, bobber removed; Zone NaN/"x"/inf ignored; Eat → hunger +8, item 0;
+idle reel → "got away"; no hook → "too slow"; Cancel; walking 80 studs → "line snapped". Reel bar + logbook screenshots OK. Console clean
+(plugin noise only). After the test I moved the reel bar right and gave it DisplayOrder 5 (it overlapped the status text / logbook). That UI-only change was not retested.
+Note for A-AI: E is now the fish key; P / H / B / F / X / R are also taken.
+
+Waiting on brothers:
+- Feel of the reel (catch speed ~3 s for a Sardine now, Loss, zone sizes) needs a real playtest; numbers in Config `-- Fishing`.
+- Fishing needs no rod yet (`TODO(brother)` in FishingService); a rod comes with the crafting bench unless you say otherwise.
+- Raw fish can be eaten; cooking at the bench later? Mobile Fish button; rod/bobber/fish art added to `docs/art-needed.md`.
+- Still open: 2-player raft/crew test; does a broken raft piece hurt the player on it?; should Foundations cost Planks?
+Next: **Crafting bench tiers 1–2**, branch `b/crafting` (costs from `InventoryService`; rod + Foundation costs).
