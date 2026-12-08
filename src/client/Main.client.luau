@@ -30,11 +30,14 @@ local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 8)
 corner.Parent = label
 
+local ROMAN = { "I", "II", "III", "IV", "V" } -- design.md §8: "DAY 137 / 500 · ACT II"
+
 local function refresh()
 	local day = player:GetAttribute("RunDay") or workspace:GetAttribute("ServerDay") or 1
 	local isNight = workspace:GetAttribute("IsNight") == true
 	local act = math.floor((day - 1) / Config.ACT_LENGTH_DAYS) + 1
-	label.Text = string.format("%s  DAY %d / %d  ·  ACT %d", if isNight then "☾" else "☀", day, Config.TOTAL_DAYS, act)
+	local roman = ROMAN[act] or tostring(act)
+	label.Text = string.format("%s  DAY %d / %d  ·  ACT %s", if isNight then "🌙" else "☀", day, Config.TOTAL_DAYS, roman)
 end
 
 workspace:GetAttributeChangedSignal("ServerDay"):Connect(refresh)

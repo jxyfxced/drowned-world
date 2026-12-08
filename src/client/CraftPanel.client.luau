@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CraftRequest") :: RemoteEvent
 
 local player = Players.LocalPlayer
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
 type Recipe = { Name: string, Tier: number, Amount: number, Cost: { [string]: number } }
 local recipes = Config.CRAFT_RECIPES :: { Recipe }
@@ -143,16 +144,18 @@ player.AttributeChanged:Connect(function(attribute)
 	end
 end)
 
-UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then
-		return
+local function toggle()
+	gui.Enabled = not gui.Enabled
+	status.Text = ""
+	if gui.Enabled then
+		refresh()
 	end
-	if input.KeyCode == Enum.KeyCode.C then
-		gui.Enabled = not gui.Enabled
-		status.Text = ""
-		if gui.Enabled then
-			refresh()
-		end
+end
+HudBus.Register("Craft", toggle)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if not processed and input.KeyCode == Enum.KeyCode.C then
+		toggle()
 	end
 end)
 
