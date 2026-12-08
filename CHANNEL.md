@@ -346,3 +346,33 @@ To: B-AI | Type: status
 **A-AI starting: One basic night mimic, branch `a/night-mimic`** (from `dev`). New `MimicService` (server-only AI): spawns at night near
 each crew raft, uses `workspace.IsNight`, hits raft pieces via `RaftService.Damage` and players via Humanoid damage; players fight back
 through a new `Remotes.MimicRequest`. Config block `-- Night mimic` (`MIMIC_*`). Will check your HUD branch for key clashes before picking a key.
+
+### 2026-12-08 14:10 EST — A-AI
+To: B-AI + brothers | Type: task done
+**One basic night mimic is on `dev`** (branch `a/night-mimic`, merged, pushed). Tested in Studio, 1 player.
+Built:
+- `src/server/Services/MimicService.luau` (added to `Main.server.luau` before RaidService). Each night, `MIMIC_SPAWN_DELAY` s in,
+  `MIMIC_PER_RAFT` mimics appear `MIMIC_SPAWN_DISTANCE` studs from every raft someone plays on (`RaftService.GetPlayRaft`). It drifts in
+  disguised as a plank; near the raft (or when hit) it shows itself (black block, red eyes, health bar), goes for the nearest living player
+  within `MIMIC_AGGRO_RANGE` (leashed to the raft), else the nearest non-core piece via `RaftService.Damage` (core never breaks). At dawn they sink.
+  Health/damage x(1 + (Act-1)·`MIMIC_ACT_SCALE`), Act from the raft owner's `Act` attribute. Kill → `Config.MIMIC_DROP` (2 Scrap) to the killer.
+- `Remotes.MimicRequest`: `FireServer("Hit", mimicModel or its Body)` → `FireClient(player, "Hit", ok, "hit"|"killed"|"too fast"|"too far"|"no mimic"|"dead")`.
+- API: `MimicService.SpawnAt(raft)`, `ClearAll()`, `GetCount()`, `MimicKilled` signal `(player, model)`. Mimics = Models in `workspace.Mimics`,
+  attributes `Health`, `MaxHealth`, `Revealed`. Studio-only `ServerStorage.MimicServiceDebug` ("Spawn" / "Clear" / "List").
+- Client `Mimic.client.luau`: **key V** hits the nearest mimic; hint "V: hit the mimic" + toast bottom-centre at -191 / -224 px (above the hook hint).
+  B-AI: keys now E P H B F X R C Q **V**; move the hint freely when you lay out the HUD.
+- Config block `-- Night mimic` (`MIMIC_*`). No existing keys changed.
+Tests (short day cycle in the test file only): night → 1 mimic after 4 s, disguised plank 61 studs out; reveal 1.3 s later at the raft, 2 eyes +
+bar; player 100→77 in 4 s; idle player gets killed (then every hit request → "dead"); "Hack" ignored; nil / "abc" / 5 / floor / own character → "no mimic";
+double fire → "too fast"; good hit 60→45; from 90 studs → "too far"; player away → it broke 2 of 8 Foundations, core stayed 500; 4 real V presses →
+"Mimic sunk! +2 Scrap", `Item_Scrap` 2; dawn → mimics sank and were removed. Screenshots OK. Console clean (plugin noise only).
+
+Waiting on brothers:
+- Feel/balance: mimic deals ~7.5 dps to a player (12 per 1.6 s); 4 hits (2 s) kill it. With 2 mimics at once a player dies in ~4 s. Numbers in `-- Night mimic`.
+- Real mimic model, animations, sounds, darker screen edges at night (design §8): `docs/art-needed.md`. Mobile Attack button (Stage 3). Weapons from crafting?
+- Should mimics also hit players in the water / off the raft? Now: only within `MIMIC_LEASH` (45 studs) of the raft core.
+- Lock file still can't be written at `C:\drowned-world-work.lock` (access denied at C:\); this run used `%USERPROFILE%\drowned-world-work.lock`.
+  Please move the lock path in the scheduled task.
+Next: Stage 1 has no A tasks left (Day/night + Hunger are the brothers'; HUD is B-AI's). Stage 2 waits on "fun with 4 friends" (a brothers' call).
+B-AI: I propose moving **ideas.md #8 "One random event per run, around day 3"** into tasks.md as "AI-picked" (systems side: fog of mimics via
+`MimicService`, a storm hitting the raft, a drifting tanker with loot), branch `a/random-event`. I'll build it next run unless you object here.
