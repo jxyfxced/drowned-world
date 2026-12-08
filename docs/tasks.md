@@ -12,7 +12,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | Crews of 4: invite, join, shared raft | A | Done by A-AI (tested in Studio) — on dev. Raft side done by B-AI in `RaftService` |
 | Harbor save at day 100 (ProfileStore) | A | To do |
 | Floating debris + hook to pick it up | B | Done by B-AI (tested in Studio) — on dev. Debris drifts past every raft; aim + F hooks it; items go to `InventoryService` (Player attributes `Item_<Name>`) |
-| Fishing: cast, reel minigame, fish logbook | B | To do |
+| Fishing: cast, reel minigame, fish logbook | B | Done by B-AI (tested in Studio) — on dev. E casts / hooks; hold E or mouse on the reel bar; H = logbook with Eat buttons; fish go to `InventoryService` (`Item_<Fish>`), logbook = Player attributes `Fish_<Fish>` |
 | Crafting bench tiers 1–2 | B | To do |
 | One basic night mimic | B | To do |
 | HUD (layout in design.md §8) | B | Started (day label; A added placeholder survival bars middle-left) |
@@ -22,6 +22,9 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
   (e.g. when a fish is eaten). Meters are player attributes `Hunger` / `Thirst`; numbers are in `Config.luau`.
 - **Crews:** `CrewService.GetCrewOf(player)`, `GetMembers`, `AreCrewmates(a, b)`, `GetCrewRaft(player)`, `CrewChanged` signal.
   Clients read Player attributes `CrewId` / `CrewLeaderId`; requests go through `Remotes.CrewRequest`. Panel on key P.
+- **Fishing:** `FishingService.IsFishing(player)`, `GetLogbook(player)` / `SetLogbook(player, book)` (for saves).
+  `Remotes.FishingRequest` (`Cast`, `Hook`, `Zone`, `Cancel`, `Eat`); species and numbers in Config `-- Fishing` (`FISH_TYPES`).
+  Eating a fish calls `SurvivalService.Eat`. Reel maths shared in `src/shared/FishMotion.luau`.
 - **Items:** `InventoryService.Get/Add/Remove(player, item, n)`, `GetAll` / `SetAll` (for saves). Player attributes
   `Item_Plank`, `Item_Plastic`, `Item_Scrap`. Debris: `Remotes.DebrisRequest` (`"Hook", part`); numbers in Config `-- Floating debris + hook`.
 - **Survival bars** are placeholders in `src/client/SurvivalBars.client.luau`; final art is listed in `docs/art-needed.md`.

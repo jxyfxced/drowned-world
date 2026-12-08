@@ -65,6 +65,37 @@ local Config = {
 
 	-- Inventory (InventoryService). Items are Player attributes "Item_<Name>".
 	INVENTORY_MAX_PER_ITEM = 999,
+
+	-- Fishing (FishingService). Cast -> wait for a bite -> hook it in time -> reel minigame.
+	-- Caught fish are items ("Item_<Fish>"); the logbook is Player attributes "Fish_<Fish>" (times caught).
+	FISH_CAST_MIN = 6, -- studs: closest the bobber can land (horizontal, from the player)
+	FISH_CAST_RANGE = 40, -- studs: farthest the bobber can land
+	FISH_BOBBER_OFFSET = 0.2, -- studs above the raft deck height (sea level until real water exists)
+	FISH_LINE_BREAK_DISTANCE = 60, -- studs: player this far from the bobber snaps the line
+	FISH_BITE_MIN = 3, -- seconds after the cast before a bite, at the earliest
+	FISH_BITE_MAX = 9, -- ...and at the latest
+	FISH_BITE_WINDOW = 1.5, -- seconds to hook a bite before the fish gets away
+	FISH_REQUEST_COOLDOWN = 0.4, -- seconds between Cast / Hook / Cancel / Eat requests
+	FISH_ZONE_UPDATES_PER_SEC = 20, -- most "Zone" updates the server accepts per second
+	FISH_ZONE_RISE_ACCEL = 3.2, -- reel bar: catch zone acceleration up while holding (bar heights/s²)
+	FISH_ZONE_FALL_ACCEL = 2.6, -- ...and down while not holding
+	FISH_ZONE_MAX_SPEED = 1.4, -- bar heights per second; the server rejects faster zone moves
+	FISH_REEL_START = 0.3, -- progress (0..1) when the reel starts
+	FISH_REEL_GAIN_PER_SEC = 0.22, -- progress per second while the fish is inside the catch zone
+	FISH_REEL_MAX_SECONDS = 30, -- the fish gets away after this long
+	FISH_EAT_COOLDOWN = 1, -- seconds between eating fish
+	-- Weight = how often it bites; Speed = how fast it darts on the reel bar (1 = calm);
+	-- Zone = catch zone height (fraction of the bar); Loss = progress lost per second outside the zone;
+	-- Food = hunger restored when eaten raw; Time = "Any" | "Day" | "Night".
+	-- Names are letters only (they are item names too).
+	FISH_TYPES = {
+		Sardine = { Weight = 40, Speed = 0.8, Zone = 0.34, Loss = 0.12, Food = 8, Time = "Any" },
+		Mackerel = { Weight = 28, Speed = 1.1, Zone = 0.3, Loss = 0.15, Food = 14, Time = "Day" },
+		Catfish = { Weight = 20, Speed = 1.0, Zone = 0.28, Loss = 0.15, Food = 18, Time = "Any" },
+		Eel = { Weight = 14, Speed = 1.6, Zone = 0.24, Loss = 0.2, Food = 16, Time = "Night" },
+		Tuna = { Weight = 8, Speed = 1.5, Zone = 0.22, Loss = 0.2, Food = 30, Time = "Day" },
+		Moonfish = { Weight = 3, Speed = 2.0, Zone = 0.2, Loss = 0.25, Food = 40, Time = "Night" },
+	},
 }
 
 return Config

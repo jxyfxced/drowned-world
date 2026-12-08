@@ -15,3 +15,7 @@ Add a line when you add a placeholder; tick it off when the art is in.
 | Floating debris (plank, plastic, scrap) | `DebrisService`, drifts past rafts | Plain parts: brown wood plank, blue plastic cube, grey corroded-metal slab | Readable from 35 studs; a few variants each (barrel, crate, bottle, tyre) |
 | Hook + line + throw animation | Key F on aimed debris (`src/client/Hook.client.luau`) | Server Beam (pale rope colour) from player to debris; yellow outline on aimed debris | Hook tool model; throw/reel animation; splash sound |
 | Item icons (Plank, Plastic, Scrap) | "+2 Plank" toast now; Inventory (G) later | Text only | Square, 24 px and 64 px |
+| Fishing rod + cast/reel animation | Key E (`src/client/Fishing.client.luau`) | No rod; server Beam line from the right hand; red ball bobber | Rod model, bobber, cast + reel animations, splash and bite sounds |
+| Reel minigame bar | Right of screen centre during a reel | Dark blue bar, green see-through catch zone, "><>" text fish, yellow progress strip | Fisch-like bar; fish icon per species would be nice |
+| Fish (Sardine, Mackerel, Catfish, Eel, Tuna, Moonfish) | Logbook (H) and item icons | Text rows; "???" for uncaught | Picture per fish (silhouette when uncaught), 64 px; night fish should look eerie |
+| Fish logbook panel | Key H, screen centre (`src/client/FishLogbook.client.luau`) | Brown box, text rows, green Eat buttons | Waterlogged-journal look (docs/ideas.md #2 "Ship's log") |

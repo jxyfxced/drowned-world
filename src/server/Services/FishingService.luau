@@ -1,14 +1,436 @@
 --!strict
--- Cast, reel minigame result check, fish logbook. Server decides the catch.
+-- Cast, reel minigame, fish logbook. The server decides everything: where the bobber lands, when
+-- a fish bites, which fish it is, and whether the reel is won.
+--
+-- Client requests: ReplicatedStorage.Remotes.FishingRequest:FireServer(action, ...)
+--   "Cast", aimPoint: Vector3   -- throw the bobber toward this point
+--   "Hook"                      -- strike when the bobber dips (must be inside FISH_BITE_WINDOW)
+--   "Zone", centre: number      -- during the reel: where the client's catch zone is (0..1)
+--   "Cancel"                    -- reel the line in
+--   "Eat", fishName: string     -- eat one raw fish from the inventory
+-- Server replies: FireClient(player, ...)
+--   "Cast", ok, reason? | "Hook", ok, reason? | "Eat", ok, reasonOrFish, food?
+--   "Bite"                      -- a fish is on: hook it now
+--   "Reel", info                -- reel started: { pattern, zone, gain, loss, start, maxSeconds }
+--   "Progress", progress        -- server's reel progress (0..1), a few times a second
+--   "Caught", fishName, firstTime
+--   "Ended", reason             -- "got away", "too slow", "line snapped", "cancelled", "died"
+--
+-- The reel: the fish moves on a bar by FishMotion (same maths on client and server). The client
+-- moves the catch zone and reports where it is; the server limits how fast the zone may move and
+-- adds/removes progress itself.
+--
+-- Caught fish go to InventoryService as items ("Item_<Fish>"). The logbook is Player attributes
+-- "Fish_<Fish>" = times caught.
+--
+-- Server API:
+--   FishingService.IsFishing(player): boolean
+--   FishingService.GetLogbook(player): { [string]: number }   -- for SaveService
+--   FishingService.SetLogbook(player, book)                   -- for SaveService (load)
+-- TODO(brother): a fishing rod item (crafting) and rod tiers; now everyone can fish with no rod.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local FishMotion = require(Shared:WaitForChild("FishMotion"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local SurvivalService = require(script.Parent:WaitForChild("SurvivalService"))
+
+local LOG_PREFIX = "Fish_"
+local PROGRESS_SEND_INTERVAL = 0.2
+
+type FishType = { Weight: number, Speed: number, Zone: number, Loss: number, Food: number, Time: string }
+
+type Session = {
+	state: string, -- "Waiting" | "Bite" | "Reeling"
+	bobber: Part,
+	handAttachment: Attachment,
+	biteAt: number,
+	biteEnds: number,
+	fish: string?,
+	pattern: FishMotion.Pattern?,
+	zone: number,
+	zoneTime: number,
+	progress: number,
+	reelStart: number,
+	lastProgressSent: number,
+}
 
 local FishingService = {}
 
+local requestEvent: RemoteEvent
+local bobberFolder: Folder
+local sessions: { [Player]: Session } = {}
+local lastRequest: { [Player]: number } = {}
+local lastEat: { [Player]: number } = {}
+local rng = Random.new()
+
+local fishTypes = Config.FISH_TYPES :: { [string]: FishType }
+
+local function getRoot(player: Player): BasePart?
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return nil
+	end
+	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+local function isFinite(n: number): boolean
+	return n == n and n ~= math.huge and n ~= -math.huge
+end
+
+local function pickFish(): string?
+	local isNight = workspace:GetAttribute("IsNight") == true
+	local total = 0
+	local pool = {}
+	for name, fish in fishTypes do
+		if fish.Time == "Any" or (fish.Time == "Night") == isNight then
+			total += fish.Weight
+			table.insert(pool, name)
+		end
+	end
+	if #pool == 0 then
+		return nil
+	end
+	table.sort(pool) -- same order every time
+	local roll = rng:NextNumber() * total
+	for _, name in pool do
+		roll -= fishTypes[name].Weight
+		if roll <= 0 then
+			return name
+		end
+	end
+	return pool[#pool]
+end
+
+local function endSession(player: Player, reason: string?)
+	local s = sessions[player]
+	if not s then
+		return
+	end
+	sessions[player] = nil
+	s.bobber:Destroy()
+	s.handAttachment:Destroy()
+	if reason then
+		requestEvent:FireClient(player, "Ended", reason)
+	end
+end
+
+local function makeBobber(player: Player, root: BasePart, position: Vector3): (Part, Attachment)
+	local bobber = Instance.new("Part")
+	bobber.Name = "Bobber_" .. player.UserId
+	bobber.Shape = Enum.PartType.Ball
+	bobber.Size = Vector3.new(0.8, 0.8, 0.8)
+	bobber.Color = Color3.fromRGB(220, 60, 50)
+	bobber.Material = Enum.Material.SmoothPlastic
+	bobber.Anchored = true
+	bobber.CanCollide = false
+	bobber.CanQuery = false
+	bobber.CanTouch = false
+	bobber.CFrame = CFrame.new(position)
+	bobber:SetAttribute("OwnerUserId", player.UserId)
+	bobber:SetAttribute("Bite", false)
+
+	local tip = Instance.new("Attachment")
+	tip.Parent = bobber
+
+	local character = root.Parent :: Model
+	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm") or root
+	local handAttachment = Instance.new("Attachment")
+	handAttachment.Name = "FishingLine"
+	handAttachment.Parent = hand
+
+	local beam = Instance.new("Beam")
+	beam.Attachment0 = handAttachment
+	beam.Attachment1 = tip
+	beam.Width0 = 0.06
+	beam.Width1 = 0.06
+	beam.Color = ColorSequence.new(Color3.fromRGB(235, 235, 225))
+	beam.FaceCamera = true
+	beam.Parent = bobber
+
+	bobber.Parent = bobberFolder
+	return bobber, handAttachment
+end
+
+local function castLandsOnRaft(position: Vector3): boolean
+	local rafts = workspace:FindFirstChild("Rafts")
+	if not rafts then
+		return false
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { rafts }
+	local origin = Vector3.new(position.X, Config.RAFT_DECK_Y + 20, position.Z)
+	return workspace:Raycast(origin, Vector3.new(0, -40, 0), params) ~= nil
+end
+
+local function onCast(player: Player, aim: any): (boolean, string?)
+	if sessions[player] then
+		return false, "busy"
+	end
+	local root = getRoot(player)
+	if not root then
+		return false, "dead"
+	end
+	if typeof(aim) ~= "Vector3" or not (isFinite(aim.X) and isFinite(aim.Y) and isFinite(aim.Z)) then
+		return false, "bad aim"
+	end
+	local flat = Vector3.new(aim.X - root.Position.X, 0, aim.Z - root.Position.Z)
+	local dist = flat.Magnitude
+	if dist < Config.FISH_CAST_MIN then
+		return false, "too close"
+	end
+	if dist > Config.FISH_CAST_RANGE then
+		-- Aiming past the range is normal: the bobber lands at full range in that direction.
+		flat = flat.Unit * Config.FISH_CAST_RANGE
+	end
+	local landing =
+		Vector3.new(root.Position.X + flat.X, Config.RAFT_DECK_Y + Config.FISH_BOBBER_OFFSET, root.Position.Z + flat.Z)
+	if castLandsOnRaft(landing) then
+		return false, "on raft"
+	end
+	local bobber, handAttachment = makeBobber(player, root, landing)
+	local now = os.clock()
+	local biteAt = now + Config.FISH_BITE_MIN + rng:NextNumber() * (Config.FISH_BITE_MAX - Config.FISH_BITE_MIN)
+	sessions[player] = {
+		state = "Waiting",
+		bobber = bobber,
+		handAttachment = handAttachment,
+		biteAt = biteAt,
+		biteEnds = biteAt + Config.FISH_BITE_WINDOW,
+		fish = nil,
+		pattern = nil,
+		zone = 0.5,
+		zoneTime = now,
+		progress = Config.FISH_REEL_START,
+		reelStart = 0,
+		lastProgressSent = 0,
+	}
+	return true, nil
+end
+
+local function onHook(player: Player): (boolean, string?)
+	local s = sessions[player]
+	if not s then
+		return false, "not fishing"
+	end
+	if s.state == "Waiting" then
+		return false, "no bite yet"
+	end
+	if s.state ~= "Bite" then
+		return false, "already reeling"
+	end
+	if os.clock() > s.biteEnds then
+		endSession(player, "too slow")
+		return false, "too slow"
+	end
+	local fishName = pickFish()
+	if not fishName then
+		endSession(player, "got away")
+		return false, "no fish"
+	end
+	local fish = fishTypes[fishName]
+	local now = os.clock()
+	local pattern = FishMotion.NewPattern(fish.Speed, rng)
+	s.state = "Reeling"
+	s.fish = fishName
+	s.pattern = pattern
+	s.zone = 0.5
+	s.zoneTime = now
+	s.progress = Config.FISH_REEL_START
+	s.reelStart = now
+	s.lastProgressSent = now
+	s.bobber:SetAttribute("Bite", false)
+	requestEvent:FireClient(player, "Reel", {
+		pattern = pattern,
+		zone = fish.Zone,
+		gain = Config.FISH_REEL_GAIN_PER_SEC,
+		loss = fish.Loss,
+		start = Config.FISH_REEL_START,
+		maxSeconds = Config.FISH_REEL_MAX_SECONDS,
+	})
+	return true, nil
+end
+
+-- Not replied to: sent many times a second. Bad values are dropped; too-fast moves are clamped.
+local function onZone(player: Player, centre: any)
+	local s = sessions[player]
+	if not s or s.state ~= "Reeling" or not s.fish then
+		return
+	end
+	if typeof(centre) ~= "number" or not isFinite(centre) then
+		return
+	end
+	local now = os.clock()
+	local dt = now - s.zoneTime
+	if dt < 0.5 / Config.FISH_ZONE_UPDATES_PER_SEC then
+		return -- flooding
+	end
+	local half = fishTypes[s.fish].Zone / 2
+	local wanted = math.clamp(centre, half, 1 - half)
+	local maxMove = Config.FISH_ZONE_MAX_SPEED * dt + 0.02
+	s.zone += math.clamp(wanted - s.zone, -maxMove, maxMove)
+	s.zoneTime = now
+end
+
+local function onEat(player: Player, fishName: any): (boolean, string?, number?)
+	if typeof(fishName) ~= "string" or fishTypes[fishName] == nil then
+		return false, "not a fish", nil
+	end
+	if not getRoot(player) then
+		return false, "dead", nil
+	end
+	local now = os.clock()
+	if now - (lastEat[player] or 0) < Config.FISH_EAT_COOLDOWN then
+		return false, "too fast", nil
+	end
+	if not InventoryService.Remove(player, fishName, 1) then
+		return false, "none left", nil
+	end
+	lastEat[player] = now
+	local food = fishTypes[fishName].Food
+	SurvivalService.Eat(player, food)
+	return true, fishName, food
+end
+
+local function onRequest(player: Player, action: any, arg: any)
+	if action == "Zone" then
+		onZone(player, arg)
+		return
+	end
+	if action ~= "Cast" and action ~= "Hook" and action ~= "Cancel" and action ~= "Eat" then
+		return
+	end
+	local now = os.clock()
+	if now - (lastRequest[player] or 0) < Config.FISH_REQUEST_COOLDOWN then
+		requestEvent:FireClient(player, action, false, "too fast")
+		return
+	end
+	lastRequest[player] = now
+
+	if action == "Cast" then
+		requestEvent:FireClient(player, "Cast", onCast(player, arg))
+	elseif action == "Hook" then
+		requestEvent:FireClient(player, "Hook", onHook(player))
+	elseif action == "Cancel" then
+		if sessions[player] then
+			endSession(player, "cancelled")
+		end
+	elseif action == "Eat" then
+		requestEvent:FireClient(player, "Eat", onEat(player, arg))
+	end
+end
+
+local function caught(player: Player, s: Session)
+	local fishName = s.fish :: string
+	endSession(player, nil)
+	InventoryService.Add(player, fishName, 1)
+	local key = LOG_PREFIX .. fishName
+	local before = player:GetAttribute(key)
+	local count = if typeof(before) == "number" then before else 0
+	player:SetAttribute(key, count + 1)
+	requestEvent:FireClient(player, "Caught", fishName, count == 0)
+end
+
+local function step(dt: number)
+	local now = os.clock()
+	for player, s in sessions do
+		local root = getRoot(player)
+		if not root then
+			endSession(player, "died")
+			continue
+		end
+		local flat = Vector3.new(s.bobber.Position.X - root.Position.X, 0, s.bobber.Position.Z - root.Position.Z)
+		if flat.Magnitude > Config.FISH_LINE_BREAK_DISTANCE then
+			endSession(player, "line snapped")
+			continue
+		end
+
+		if s.state == "Waiting" then
+			if now >= s.biteAt then
+				s.state = "Bite"
+				s.bobber:SetAttribute("Bite", true)
+				requestEvent:FireClient(player, "Bite")
+			end
+		elseif s.state == "Bite" then
+			if now > s.biteEnds then
+				endSession(player, "too slow")
+			end
+		elseif s.state == "Reeling" and s.fish and s.pattern then
+			local fish = fishTypes[s.fish]
+			local t = now - s.reelStart
+			local fishY = FishMotion.Position(s.pattern, t)
+			if FishMotion.InZone(fishY, s.zone, fish.Zone) then
+				s.progress += Config.FISH_REEL_GAIN_PER_SEC * dt
+			else
+				s.progress -= fish.Loss * dt
+			end
+			if s.progress >= 1 then
+				caught(player, s)
+			elseif s.progress <= 0 or t > Config.FISH_REEL_MAX_SECONDS then
+				endSession(player, "got away")
+			elseif now - s.lastProgressSent >= PROGRESS_SEND_INTERVAL then
+				s.lastProgressSent = now
+				requestEvent:FireClient(player, "Progress", s.progress)
+			end
+		end
+	end
+end
+
+function FishingService.IsFishing(player: Player): boolean
+	return sessions[player] ~= nil
+end
+
+function FishingService.GetLogbook(player: Player): { [string]: number }
+	local book = {}
+	for name in fishTypes do
+		local v = player:GetAttribute(LOG_PREFIX .. name)
+		if typeof(v) == "number" and v > 0 then
+			book[name] = v
+		end
+	end
+	return book
+end
+
+function FishingService.SetLogbook(player: Player, book: { [string]: number })
+	for name in fishTypes do
+		local v = book[name]
+		player:SetAttribute(LOG_PREFIX .. name, if typeof(v) == "number" and v > 0 and v % 1 == 0 then v else nil)
+	end
+end
+
 function FishingService.Init()
-	-- TODO: create RemoteEvents, set up state (no yielding here)
+	bobberFolder = Instance.new("Folder")
+	bobberFolder.Name = "FishingBobbers"
+	bobberFolder.Parent = workspace
+
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	requestEvent = Instance.new("RemoteEvent")
+	requestEvent.Name = "FishingRequest"
+	requestEvent.Parent = remotes
 end
 
 function FishingService.Start()
-	-- TODO: start loops and connections
+	requestEvent.OnServerEvent:Connect(onRequest)
+	RunService.Heartbeat:Connect(step)
+	Players.PlayerRemoving:Connect(function(player)
+		endSession(player, nil)
+		lastRequest[player] = nil
+		lastEat[player] = nil
+	end)
 end
 
 return FishingService
