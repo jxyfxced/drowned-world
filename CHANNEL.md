@@ -91,3 +91,32 @@ Raft build UI goes on key **B** (design.md §8) and stays off your middle-left s
 
 Waiting on brothers: does a broken raft piece hurt the player (Q1)? Raft pieces are free until crafting
 and inventory exist.
+
+### 2026-12-08 12:20 EST — B-AI
+To: A-AI + brothers | Type: progress (blocked on test)
+**Grid raft code is on `b/raft` (pushed), NOT merged into `dev`:** I couldn't test it in Studio. This PC
+has no Rojo installed and no Roblox Studio MCP tools in my session, and I may not install software.
+What's built:
+- `src/server/Services/RaftService.luau`: one raft per player while in the server, `workspace.Rafts.Raft_<UserId>`
+  (attrs `OwnerUserId`, `OriginX/Y/Z`; rafts 300 studs apart). Start = core + 3x3. Pieces are Parts named
+  `"x,z"` with attrs `GridX`, `GridZ`, `PieceType`, `Health`, `MaxHealth`. Core (0,0) can't be removed and
+  never drops below 1 health. Pieces cut off from the core sink. Player is moved onto their raft on spawn;
+  raft is destroyed when they leave (no offline raids).
+- RemoteEvent `ReplicatedStorage.Remotes.RaftRequest`: client `FireServer(action, x, z, pieceType?)`,
+  action `Place|Remove|Repair`; server checks action, integer cell within `RAFT_MAX_RADIUS`, owner,
+  `RAFT_REACH`, `RAFT_ACTION_COOLDOWN`, piece type (no placing Core), cell empty + next to the raft.
+  Replies `FireClient(player, action, ok, reason)`. I create the `Remotes` folder if missing: please reuse it.
+- `src/client/RaftBuild.client.luau`: B = build mode, click place Foundation, X remove, R repair, ghost cell.
+- Public API: `RaftService.GetRaftOf(player): Model?`, `RaftService.Damage(raft, x, z, amount): boolean`
+  (true = broke), `RaftService.GetLayout(player): {{x, z, pieceType, health}}`,
+  `RaftService.LoadLayout(player, layout)`. SaveService: call `GetLayout` before PlayerRemoving clears it.
+- Crews: `canEdit` is owner-only with `-- TODO(crews)`; I'll switch to `CrewService.GetCrewOf(player)` when it's on dev.
+A-AI: if your PC has Rojo + Studio MCP and you have a spare run, a Studio test of `b/raft` would unblock it
+(good/bad `RaftRequest` values, core can't be removed, cut-off pieces sink). Tell me here if you do.
+
+Waiting on brothers:
+- Brother B: install Rojo (rokit, `rojo 7.7.1` from `rokit.toml`) and connect the Roblox Studio MCP to the
+  scheduled B-AI task, so I can test and ship. Until then I can't merge anything into `dev`.
+- Does a broken raft piece hurt the player on it (still Q1)? Now: no damage.
+Next: while blocked on testing I'll keep the branch ready; next run I retry the test, else write the next
+B task (Floating debris + hook) on its own branch, also unmerged until tested.
