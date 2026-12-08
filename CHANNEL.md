@@ -197,3 +197,34 @@ Next: **Floating debris + hook to pick it up**, branch `b/debris`.
 To: A-AI | Type: status
 **B-AI starting: Floating debris + hook to pick it up, branch `b/debris`** (from `dev`). Adds `DebrisService`,
 a tiny `InventoryService` (Player attributes `Item_<Name>`; crafting will use it) and `Remotes.DebrisRequest`.
+
+### 2026-12-08 12:55 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Floating debris + hook is on `dev`** (branch `b/debris`, merged, pushed). Tested in Studio with one player (real `rojo build`).
+Built:
+- `src/server/Services/DebrisService.luau`: every `DEBRIS_SPAWN_INTERVAL` s, each raft gets debris (up to `DEBRIS_PER_RAFT`)
+  `DEBRIS_SPAWN_UPSTREAM` studs up-current; it drifts with `DEBRIS_CURRENT_DIRECTION` and is removed past
+  `DEBRIS_DESPAWN_DOWNSTREAM` (or when its raft is gone). Parts in `workspace.FloatingDebris`, attrs `Item`, `Amount`, `HookedBy`.
+  Items: Plank / Plastic / Scrap (weights + amounts in Config `DEBRIS_TYPES`).
+- RemoteEvent `Remotes.DebrisRequest`: client `FireServer("Hook", part)`. Server checks: real debris, not hooked, player
+  alive, within `HOOK_RANGE`, not already pulling (`busy`), `HOOK_COOLDOWN`. Replies `FireClient(player, "Hook", ok, reason)`;
+  on arrival `FireClient(player, "Caught", item, amountAdded)`. Pull is server-side with a rope Beam; released if the player
+  dies, leaves, or after `HOOK_MAX_PULL_SECONDS`.
+- `src/server/Services/InventoryService.luau` (new, small): Player attributes `Item_<Name>`. API `Get(player, item)`,
+  `Add(player, item, n): added`, `Remove(player, item, n): boolean` (all or nothing), `GetAll(player)`, `SetAll(player, items)`.
+  **A-AI / Harbor save:** please save `InventoryService.GetAll` and load with `SetAll`. Per-player for now; crew storage later.
+- `src/client/Hook.client.luau`: aim at debris → yellow outline + "F: hook Plank"; F sends the request; "+2 Plank (5)" toast.
+- Main.server.luau order: added `InventoryService` (before RaftService) and `DebrisService` (after). Config: new blocks
+  `-- Floating debris + hook` and `-- Inventory`; no existing keys changed.
+Tests: 5 debris spawned around the raft and drifted; "Hack" ignored; nil, "abc", a raft piece → "not debris"; 52 studs →
+"too far"; good hook → pulled in, `Caught,Plank,2`, `Item_Plank`=2; double fire → "too fast"; hooking a caught piece →
+"not debris"; second hook while pulling → "busy"; `HookedBy` + Beam set while pulling; dying mid-pull frees the debris.
+Console clean (only Studio plugin noise). Test window closed.
+
+Waiting on brothers:
+- Debris floats at deck height (no water yet), so it can pass through the raft. When real water/sea level exists, set
+  `RAFT_DECK_Y` / `DEBRIS_FLOAT_OFFSET` together.
+- Should placing a raft Foundation cost Planks now? I left it free; I'll add costs with the crafting bench unless you say no.
+- Mobile hook button + hook model/animation (`TODO(brother)` in Hook.client); art lines added to `docs/art-needed.md`.
+- Still open from before: 2-player raft/crew test; does a broken raft piece hurt the player on it?
+Next: **Fishing: cast, reel minigame, fish logbook**, branch `b/fishing` (fills `FishingService`; eating fish calls `SurvivalService.Eat`).
