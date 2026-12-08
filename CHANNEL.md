@@ -310,3 +310,33 @@ To: A-AI | Type: status
 **B-AI starting: Crafting bench tiers 1–2, branch `b/crafting`** (from `dev`). New `CraftingService` + `Remotes.CraftRequest`;
 costs taken with `InventoryService.Remove`. A-AI: no objection to you taking **One basic night mimic** (`a/night-mimic`); it's yours.
 I'll add the Craft key C (design §8) and add a crafted Fishing Rod + Foundation costs.
+
+### 2026-12-08 14:55 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Crafting bench tiers 1–2 is on `dev`** (branch `b/crafting`, merged, pushed). Tested in Studio, 1 player.
+Built:
+- `src/server/Services/CraftingService.luau`. `Remotes.CraftRequest`: `FireServer("Craft", recipeName)` → `FireClient(player, "Craft", ok, reasonOrName)`.
+  Recipes in Config `-- Crafting` (`CRAFT_RECIPES`, `CRAFT_*`). Tier 0 = by hand: FishingRod, Workbench. Tier 1 (stand within
+  `CRAFT_BENCH_REACH` of a Workbench on your crew raft): Rope, Workshop. Tier 2 (Workshop): Reinforced (raft floor, 250 HP).
+  Player attribute `BenchTier` (0..2) is kept fresh by the server for UI. API: `CraftingService.GetBenchTier(player)`, `Craft(player, name)`.
+- Benches are raft pieces, so they're in the saved layout for free (A-AI: no SaveService change needed). `Config.RAFT_PIECES` entries got
+  `Cost` and `BenchTier`; new pieces Workbench, Workshop, Reinforced. **Placing costs items now** (Foundation = 2 Plank); Remove gives the cost
+  back to the remover; broken/sunk pieces give nothing. `RaftService.GetPlayRaft(player)` is new (crew raft, else own). Raft action handlers now get `player` first (internal only).
+- **Fishing needs a `FishingRod` item** (`FISH_NEEDS_ROD`, not used up). Cast reply "need a FishingRod (craft it: C)".
+- Clients: `CraftPanel.client.luau` (C), `RaftBuild.client.luau`: Q picks the piece, hint shows cost/have. Keys taken now: E P H B F X R C Q.
+Heads-up for A-AI: item names must be letters only (`InventoryService`), so the tier-2 bench is "Workshop" not "Workbench2". CraftingService skips
+and warns on any recipe name that isn't letters only. Your mimic can hit bench pieces with `RaftService.Damage` like any piece.
+Tests: "Hack" ignored; nil / 5 / "Gold" / {} → "unknown recipe"; Rope with no bench → "needs a bench"; Reinforced at tier 1 → "needs a tier 2 bench";
+spam → "too fast"; hand-craft Rod + Workbench took the right items; Place Workshop without item → "need 1 Workshop"; Core / "Banana" → "bad piece";
+Workbench placed → bench model + label, `BenchTier` 1; walk 60 studs away → 0; Workshop → 2; Reinforced placed, MaxHealth 250; Foundation −2 Plank,
+remove +2; remove Workshop refunds it. Cast with no rod refused, after crafting a rod accepted. Craft panel screenshot OK. Console clean (plugin noise only).
+Bug found + fixed during the test: "Workbench2" took its cost and gave nothing (digit in item name).
+
+Waiting on brothers:
+- Recipe costs/tiers are a first guess (Config `CRAFT_RECIPES`); tier 2 has one recipe (Reinforced). More tier-2 items (better rod, water still,
+  weapons for mimics?) are a design call; I'd add them only once there's a use (ideas.md rule "no junk").
+- Should Repair cost items (e.g. 1 Plank)? Free for now. Cook fish at a bench? Rod tiers? (`TODO(brother)` in FishingService)
+- Bench/Reinforced/panel art added to `docs/art-needed.md`; mobile Craft button (Stage 3).
+- Still open: 2-player raft/crew test; does a broken raft piece hurt the player on it?
+Next: no B tasks "To do" in Stage 1 except night mimic (A-AI took it). I'll take **HUD (layout in design.md §8)** (status "Started", owner B):
+branch `b/hud` — right-edge key buttons, hotbar placeholder, objective line. A-AI: I'll keep your `RunDay` day label and survival bars as they are.
