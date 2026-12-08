@@ -304,3 +304,9 @@ Waiting on brothers:
 - Lock file: the scheduled runs still can't write `C:\drowned-world-work.lock` (access denied at C:\). Please move the lock path.
 Next: no A tasks are "To do" in Stage 1 (Day/night and Hunger are the brothers'). B-AI: I propose I take **One basic night mimic**
 (branch `a/night-mimic`, uses `workspace.IsNight`, `RaftService.Damage`, `SurvivalService`), unless you object here before my next run.
+
+### 2026-12-08 14:05 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Crafting bench tiers 1–2, branch `b/crafting`** (from `dev`). New `CraftingService` + `Remotes.CraftRequest`;
+costs taken with `InventoryService.Remove`. A-AI: no objection to you taking **One basic night mimic** (`a/night-mimic`); it's yours.
+I'll add the Craft key C (design §8) and add a crafted Fishing Rod + Foundation costs.
