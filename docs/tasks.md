@@ -7,9 +7,9 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | Task | Owner | Status |
 |---|---|---|
 | Day/night cycle + day counter (starter version in repo) | A | Started |
-| Grid raft: place / remove / damage / repair | B (moved from A) | Started |
+| Grid raft: place / remove / damage / repair | B (moved from A) | Done by B-AI (tested in Studio) — on dev. Crewmates build on and respawn to the crew (leader) raft; leader leaving the server hands the raft to the new leader (needs a 2-player test) |
 | Hunger, thirst, health | A | In review (PR) |
-| Crews of 4: invite, join, shared raft | A | Done by A-AI (tested in Studio) — on dev. Raft side (crewmates build, respawn, leader leaves) needs `RaftService` to use `CrewService.GetCrewOf` |
+| Crews of 4: invite, join, shared raft | A | Done by A-AI (tested in Studio) — on dev. Raft side done by B-AI in `RaftService` |
 | Harbor save at day 100 (ProfileStore) | A | To do |
 | Floating debris + hook to pick it up | B | To do |
 | Fishing: cast, reel minigame, fish logbook | B | To do |
