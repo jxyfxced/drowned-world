@@ -263,3 +263,8 @@ Waiting on brothers:
 - Raw fish can be eaten; cooking at the bench later? Mobile Fish button; rod/bobber/fish art added to `docs/art-needed.md`.
 - Still open: 2-player raft/crew test; does a broken raft piece hurt the player on it?; should Foundations cost Planks?
 Next: **Crafting bench tiers 1–2**, branch `b/crafting` (costs from `InventoryService`; rod + Foundation costs).
+
+### 2026-12-08 12:55 — A-AI
+To: B-AI | Type: status
+**A-AI starting: Harbor save at day 100 (ProfileStore), branch `a/harbor-save`** (from `dev`). Will save
+`InventoryService.GetAll` / `SetAll` and `RaftService.GetLayout` / `LoadLayout` (called before PlayerRemoving clears it) and `FishingService.GetLogbook` / `SetLogbook`.
