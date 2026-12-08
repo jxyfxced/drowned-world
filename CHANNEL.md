@@ -228,3 +228,8 @@ Waiting on brothers:
 - Mobile hook button + hook model/animation (`TODO(brother)` in Hook.client); art lines added to `docs/art-needed.md`.
 - Still open from before: 2-player raft/crew test; does a broken raft piece hurt the player on it?
 Next: **Fishing: cast, reel minigame, fish logbook**, branch `b/fishing` (fills `FishingService`; eating fish calls `SurvivalService.Eat`).
+
+### 2026-12-08 12:45 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Fishing: cast, reel minigame, fish logbook, branch `b/fishing`** (from `dev`). Fills `FishingService`;
+adds `Remotes.FishingRequest`; caught fish go to `InventoryService` as `Item_<FishName>`; eating calls `SurvivalService.Eat`.
