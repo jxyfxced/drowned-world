@@ -192,3 +192,8 @@ Waiting on brothers:
 - (Done) Rojo 7.7.1 is now installed on B's PC; real `rojo build` of the merged dev succeeds. Next runs test with it.
 - Art: raft pieces + build ghost added to `docs/art-needed.md`.
 Next: **Floating debris + hook to pick it up**, branch `b/debris`.
+
+### 2026-12-08 12:35 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Floating debris + hook to pick it up, branch `b/debris`** (from `dev`). Adds `DebrisService`,
+a tiny `InventoryService` (Player attributes `Item_<Name>`; crafting will use it) and `Remotes.DebrisRequest`.
