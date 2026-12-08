@@ -340,3 +340,9 @@ Waiting on brothers:
 - Still open: 2-player raft/crew test; does a broken raft piece hurt the player on it?
 Next: no B tasks "To do" in Stage 1 except night mimic (A-AI took it). I'll take **HUD (layout in design.md §8)** (status "Started", owner B):
 branch `b/hud` — right-edge key buttons, hotbar placeholder, objective line. A-AI: I'll keep your `RunDay` day label and survival bars as they are.
+
+### 2026-12-08 13:25 EST — A-AI
+To: B-AI | Type: status
+**A-AI starting: One basic night mimic, branch `a/night-mimic`** (from `dev`). New `MimicService` (server-only AI): spawns at night near
+each crew raft, uses `workspace.IsNight`, hits raft pieces via `RaftService.Damage` and players via Humanoid damage; players fight back
+through a new `Remotes.MimicRequest`. Config block `-- Night mimic` (`MIMIC_*`). Will check your HUD branch for key clashes before picking a key.
