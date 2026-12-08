@@ -61,6 +61,7 @@ local Config = {
 		Plank = { Weight = 50, Min = 1, Max = 3 },
 		Plastic = { Weight = 30, Min = 1, Max = 2 },
 		Scrap = { Weight = 20, Min = 1, Max = 1 },
+		Rope = { Weight = 3, Min = 1, Max = 1 }, -- rare find (RARE_ITEMS)
 	},
 	HOOK_RANGE = 35, -- studs: farthest debris a player can hook
 	HOOK_COOLDOWN = 0.5, -- seconds between hook requests from one player
@@ -161,6 +162,28 @@ local Config = {
 	},
 	HUD_NIGHT_EDGE_DARKNESS = 0.55, -- 0..1, how dark the screen edges get at night (night mimics have no HUD element)
 	HUD_CREW_MAX_SHOWN = 4, -- crew portraits, top-left under the Roblox bar
+
+	-- Rare-find callout (RareFindService, ideas.md #9). A rare catch / hooked item shows a rarity tag over the
+	-- finder's head (everyone sees it), a feed line for every player and a card for the finder.
+	-- Items not listed in RARE_ITEMS are Common. Rank decides what gets announced.
+	RARE_RARITIES = {
+		Uncommon = { Rank = 1, Color = Color3.fromRGB(110, 220, 120) },
+		Rare = { Rank = 2, Color = Color3.fromRGB(80, 170, 255) },
+		Epic = { Rank = 3, Color = Color3.fromRGB(190, 110, 255) },
+		Legendary = { Rank = 4, Color = Color3.fromRGB(255, 190, 60) },
+	},
+	RARE_ITEMS = { -- item name -> rarity (fish from FISH_TYPES, debris from DEBRIS_TYPES)
+		Catfish = "Uncommon",
+		Eel = "Uncommon",
+		Tuna = "Rare",
+		Moonfish = "Legendary",
+		Rope = "Rare", -- a drifting coil of rope (DEBRIS_TYPES); also craftable, but only hooked rope is announced
+	},
+	RARE_CALLOUT_MIN_RANK = 2, -- Rare and up are announced
+	RARE_TAG_SECONDS = 6, -- how long the tag stays over the finder's head
+	RARE_TAG_MAX_DISTANCE = 150, -- studs: other players see the tag from this far
+	RARE_CARD_SECONDS = 5, -- how long the finder's card stays on screen (click to close sooner)
+	RARE_DEBRIS_SPARKLE = true, -- rare debris sparkles while it drifts, so players spot it
 }
 
 return Config

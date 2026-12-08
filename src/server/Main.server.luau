@@ -10,6 +10,7 @@ local ORDER = {
 	"SurvivalService",
 	"InventoryService",
 	"RaftService",
+	"RareFindService",
 	"DebrisService",
 	"FishingService",
 	"CraftingService",

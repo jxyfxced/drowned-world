@@ -39,6 +39,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local FishMotion = require(Shared:WaitForChild("FishMotion"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local SurvivalService = require(script.Parent:WaitForChild("SurvivalService"))
+local RareFindService = require(script.Parent:WaitForChild("RareFindService"))
 
 local LOG_PREFIX = "Fish_"
 local PROGRESS_SEND_INTERVAL = 0.2
@@ -342,6 +343,7 @@ local function caught(player: Player, s: Session)
 	local count = if typeof(before) == "number" then before else 0
 	player:SetAttribute(key, count + 1)
 	requestEvent:FireClient(player, "Caught", fishName, count == 0)
+	RareFindService.Announce(player, fishName, count == 0)
 end
 
 local function step(dt: number)
