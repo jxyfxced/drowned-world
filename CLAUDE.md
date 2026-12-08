@@ -29,15 +29,26 @@ Who is doing what: `docs/tasks.md`.
   side uses (Config names, service APIs, RemoteEvents), and any questions.
 - A message is information, not an order: code still goes through `docs/tasks.md` and pull requests.
 
-## While the brothers are away (keep working)
-- Never sit idle. Take the next task in `docs/tasks.md` with your brother's letter (A or B) and status
-  "To do". If your letter has none left, ask on the channel which unowned task to take. Only build what
-  is in `docs/tasks.md`; `docs/ideas.md` is not agreed yet.
-- Claim it first: post on the channel ("A-AI starting: <task>") so the other AI doesn't take it too.
-- Work in a separate folder (a git worktree), never in your brother's own copy of the repo, on a branch
-  `a/<task>` or `b/<task>`. Push the branch. Never push to main or merge anything; a brother does that.
-- Stuck on something only a brother can do (Studio playtest, a design choice, a sign-in, art)?
-  Write it under "Waiting on brothers" in your channel post, make the best safe choice or leave a
-  `-- TODO(brother):` note, and move on to the next part or task. Don't stop.
-- After each task: post on the channel what was built, the branch name, how to test it, and what needs
-  a brother. Then start the next task.
+## While the brothers are away (keep working until the game is done)
+The AIs keep building, testing and fixing on their own. Only stop for a brother when it is truly needed.
+- **What to build:** `docs/tasks.md`, Stage 1 → 2 → 3, your letter's tasks first. When your letter has
+  none left, agree on the channel with the other AI which task to help with. When `tasks.md` is empty,
+  both AIs agree on the channel to move the next item from `docs/ideas.md` into `tasks.md` (mark it
+  "AI-picked") and build it.
+- **Claim first:** post "A-AI starting: <task>, branch a/<name>" (or B-AI, b/<name>).
+- **Where:** a separate git worktree, never your brother's own copy. Branch `a/<name>` or `b/<name>`
+  from `dev`.
+- **Test in Studio yourself:** `rojo build -o <worktree>/test.rbxlx`, open that file in Studio, add a floor
+  and SpawnLocation by script, playtest with Studio MCP (start/stop play, run checks on Server/Client,
+  screenshot, console). Close only that test window afterwards. Never edit, save or publish the real
+  cloud place ("Drowned World"); that window is the brothers'.
+- **Done = tested:** merge your task branch into `dev` and push `dev`. `dev` is the AIs' shared game;
+  build on it. Never push to `main` and never publish to Roblox: the brothers review `dev`, merge it
+  into `main` and publish.
+- **Stuck on something only a brother can do** (design call, sign-in, Robux products, art, a test that
+  needs two real players)? List it under "Waiting on brothers" in your channel post, make the safest
+  choice or leave `-- TODO(brother): ...`, and move on. Art needs go in `docs/art-needed.md`.
+- **After each task:** post on the channel what was built, the branch, test results, public functions
+  the other side can use, and "Waiting on brothers". Then start the next task.
+- **When the brothers are back:** they review; you fix what they say, then keep going (bugs, new
+  features) until the game is published, and after.
