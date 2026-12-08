@@ -19,10 +19,10 @@ gui.Name = "Mimic"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
--- Above the hook hint and toast (bottom-centre), clear of the hotbar spot.
+-- Above the fishing status (-191), hook hint and toast, clear of the hotbar (HudLayout).
 local hint = Instance.new("TextLabel")
 hint.AnchorPoint = Vector2.new(0.5, 1)
-hint.Position = UDim2.new(0.5, 0, 1, -191)
+hint.Position = UDim2.new(0.5, 0, 1, -224)
 hint.Size = UDim2.fromOffset(260, 26)
 hint.BackgroundTransparency = 0.4
 hint.BackgroundColor3 = Color3.fromRGB(40, 10, 10)
@@ -34,7 +34,7 @@ hint.Visible = false
 hint.Parent = gui
 
 local toast = hint:Clone()
-toast.Position = UDim2.new(0.5, 0, 1, -224)
+toast.Position = UDim2.new(0.5, 0, 1, -257)
 toast.TextColor3 = Color3.fromRGB(255, 230, 120)
 toast.Parent = gui
 
