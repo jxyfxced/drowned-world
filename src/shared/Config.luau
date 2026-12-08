@@ -63,6 +63,14 @@ local Config = {
 	HOOK_CATCH_DISTANCE = 5, -- studs: debris this close is caught
 	HOOK_MAX_PULL_SECONDS = 6, -- give up (debris floats free) after this long
 
+	-- Saves (SaveService). Harbor save every ACT_LENGTH_DAYS of a crew's own day count; also on leave + autosave.
+	SAVE_STORE_NAME = "DrownedWorldSave_v1", -- DataStore name; change it only to wipe every save
+	SAVE_AUTOSAVE_SECONDS = 120, -- real seconds between autosaves of every loaded player
+	SAVE_RETRIES = 3, -- DataStore attempts per load/save before giving up
+	SAVE_RETRY_WAIT = 2, -- seconds before the 2nd attempt (doubles each retry)
+	SAVE_SESSION_LOCK_SECONDS = 600, -- another server's lock older than this is treated as dead and taken over
+	SAVE_LOCK_WAIT_TRIES = 4, -- times to wait (SAVE_RETRY_WAIT each) for another server to release its lock
+
 	-- Inventory (InventoryService). Items are Player attributes "Item_<Name>".
 	INVENTORY_MAX_PER_ITEM = 999,
 
