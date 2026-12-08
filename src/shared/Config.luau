@@ -22,6 +22,11 @@ local Config = {
 	HEALTH_REGEN_PER_SEC = 0.5, -- only while hunger and thirst are both above the threshold
 	REGEN_THRESHOLD = 0.5, -- fraction of max
 	SURVIVAL_TICK_SECONDS = 1,
+
+	-- Crews (CrewService). Crew size is CREW_SIZE above.
+	CREW_INVITE_SECONDS = 60, -- an invite can be accepted for this long
+	CREW_REQUEST_COOLDOWN = 0.5, -- seconds between crew requests from one player
+	CREW_RESPAWN_MOVE_DELAY = 0.1, -- wait after spawn before moving a crewmate onto the crew raft
 }
 
 return Config
