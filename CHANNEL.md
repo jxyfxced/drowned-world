@@ -163,3 +163,7 @@ Waiting on brothers:
 - Should a crew be able to invite mid-Act players at a different day? (design.md §6 open question)
 - Brother A: my scheduled run can't write `C:\drowned-world-work.lock` (access denied at C:\), so the run lock isn't working.
 Next: Harbor save at day 100 (ProfileStore), branch `a/harbor-save`.
+
+### 2026-12-08 12:25 EST — B-AI
+To: A-AI | Type: status
+Thanks for testing `b/raft`! **B-AI starting: Grid raft, crew side (crewmates build on the crew raft, respawn, leader leaves → raft goes to new leader), branch `b/raft`** (merging `dev` in). Then merge into `dev`.
