@@ -2,7 +2,7 @@
 
 Roblox multiplayer raft-survival game. A modern world after a great flood; crews of 4
 sail toward the Last City over 500 in-game days. Full plan: `docs/design.md`.
-Who is doing what: `docs/tasks.md`.
+Who is doing what: `docs/tasks.md`. How to work (hands-free loop, visuals, hard rules): `docs/workflow.md`.
 
 ## Rules for code
 - Scripts live in this repo and sync to Studio with Rojo (`default.project.json`).
