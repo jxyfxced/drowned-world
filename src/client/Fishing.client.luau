@@ -1,0 +1,287 @@
+--!strict
+-- Fishing. E: cast toward the mouse. When the bobber dips ("Bite!") press E or click to hook.
+-- Reel: hold E or the mouse to lift the green catch zone, let go to drop it; keep the fish inside
+-- until the bar fills. E while waiting reels the line back in.
+-- The client only asks and draws; FishingService on the server decides the catch.
+-- TODO(brother): mobile "Fish" button (design.md §8 arc), rod model, cast/reel animation, sounds.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local FishMotion = require(Shared:WaitForChild("FishMotion"))
+local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("FishingRequest") :: RemoteEvent
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local state = "Idle" -- Idle | Waiting | Bite | Reeling
+
+-- Reel state (client copy for drawing; the server keeps the real one)
+local reel: {
+	pattern: FishMotion.Pattern,
+	zone: number,
+	gain: number,
+	loss: number,
+	maxSeconds: number,
+}? = nil
+local reelStart = 0
+local zone = 0.5
+local zoneVel = 0
+local progress = 0
+local lastZoneSent = 0
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "Fishing"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 5 -- the reel bar stays above open panels (logbook, crew)
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- Above the hook toast (bottom-centre stack: build -90, hook -125, toast -158).
+local status = Instance.new("TextLabel")
+status.AnchorPoint = Vector2.new(0.5, 1)
+status.Position = UDim2.new(0.5, 0, 1, -191)
+status.Size = UDim2.fromOffset(300, 28)
+status.BackgroundTransparency = 0.4
+status.BackgroundColor3 = Color3.fromRGB(10, 25, 40)
+status.TextColor3 = Color3.fromRGB(235, 245, 255)
+status.Font = Enum.Font.GothamBold
+status.TextScaled = true
+status.Visible = false
+status.Parent = gui
+
+-- Reel bar: right of the screen centre (clear of survival bars middle-left and the crew panel).
+local bar = Instance.new("Frame")
+bar.AnchorPoint = Vector2.new(0, 0.5)
+bar.Position = UDim2.new(0.5, 170, 0.5, 0) -- clear of the 300-wide status text
+bar.Size = UDim2.fromOffset(44, 260)
+bar.BackgroundColor3 = Color3.fromRGB(15, 45, 70)
+bar.BorderSizePixel = 0
+bar.Visible = false
+bar.Parent = gui
+
+local zoneFrame = Instance.new("Frame")
+zoneFrame.AnchorPoint = Vector2.new(0, 0.5)
+zoneFrame.BackgroundColor3 = Color3.fromRGB(90, 220, 120)
+zoneFrame.BackgroundTransparency = 0.35
+zoneFrame.BorderSizePixel = 0
+zoneFrame.Parent = bar
+
+local fishIcon = Instance.new("TextLabel")
+fishIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+fishIcon.Size = UDim2.fromOffset(40, 22)
+fishIcon.BackgroundTransparency = 1
+fishIcon.Text = "><>"
+fishIcon.TextColor3 = Color3.fromRGB(255, 230, 120)
+fishIcon.Font = Enum.Font.GothamBlack
+fishIcon.TextScaled = true
+fishIcon.ZIndex = 2
+fishIcon.Parent = bar
+
+local progressBack = Instance.new("Frame")
+progressBack.Position = UDim2.new(1, 6, 0, 0)
+progressBack.Size = UDim2.new(0, 10, 1, 0)
+progressBack.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+progressBack.BorderSizePixel = 0
+progressBack.Parent = bar
+
+local progressFill = Instance.new("Frame")
+progressFill.AnchorPoint = Vector2.new(0, 1)
+progressFill.Position = UDim2.fromScale(0, 1)
+progressFill.BackgroundColor3 = Color3.fromRGB(255, 200, 60)
+progressFill.BorderSizePixel = 0
+progressFill.Parent = progressBack
+
+local statusToken = 0
+local function setStatus(text: string?, seconds: number?)
+	statusToken += 1
+	local mine = statusToken
+	status.Text = text or ""
+	status.Visible = text ~= nil
+	if seconds then
+		task.delay(seconds, function()
+			if statusToken == mine then
+				status.Visible = false
+			end
+		end)
+	end
+end
+
+local function stopReel()
+	reel = nil
+	bar.Visible = false
+end
+
+local function aimPoint(): Vector3?
+	local mouse = UserInputService:GetMouseLocation()
+	local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
+	-- Where the mouse ray meets sea level (the deck height until real water exists).
+	if math.abs(ray.Direction.Y) < 1e-3 then
+		return nil
+	end
+	local t = (Config.RAFT_DECK_Y - ray.Origin.Y) / ray.Direction.Y
+	if t <= 0 then
+		-- Looking up: cast straight ahead at full range.
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root then
+			return nil
+		end
+		local flat = Vector3.new(ray.Direction.X, 0, ray.Direction.Z)
+		if flat.Magnitude < 1e-3 then
+			return nil
+		end
+		return root.Position + flat.Unit * Config.FISH_CAST_RANGE
+	end
+	return ray.Origin + ray.Direction * t
+end
+
+local holding = false
+
+local function press()
+	if state == "Idle" then
+		local p = aimPoint()
+		if p then
+			state = "Waiting"
+			setStatus("Casting...")
+			requestEvent:FireServer("Cast", p)
+		end
+	elseif state == "Waiting" then
+		requestEvent:FireServer("Cancel")
+	elseif state == "Bite" then
+		requestEvent:FireServer("Hook")
+	end
+end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.E then
+		holding = true
+		press()
+	elseif input.UserInputType == Enum.UserInputType.MouseButton1 and (state == "Bite" or state == "Reeling") then
+		holding = true
+		if state == "Bite" then
+			press()
+		end
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.E or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		holding = false
+	end
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+	local r = reel
+	if state ~= "Reeling" or not r then
+		return
+	end
+	local now = os.clock()
+	local t = now - reelStart
+
+	-- Catch zone physics. Stay a bit under the server's speed limit so moves are never clamped.
+	local accel = if holding then Config.FISH_ZONE_RISE_ACCEL else -Config.FISH_ZONE_FALL_ACCEL
+	local maxSpeed = Config.FISH_ZONE_MAX_SPEED * 0.9
+	zoneVel = math.clamp(zoneVel + accel * dt, -maxSpeed, maxSpeed)
+	local half = r.zone / 2
+	zone += zoneVel * dt
+	if zone < half or zone > 1 - half then
+		zone = math.clamp(zone, half, 1 - half)
+		zoneVel = 0
+	end
+
+	-- Predict progress; the server's "Progress" messages correct it.
+	local fishY = FishMotion.Position(r.pattern, t)
+	if FishMotion.InZone(fishY, zone, r.zone) then
+		progress = math.min(progress + r.gain * dt, 1)
+	else
+		progress = math.max(progress - r.loss * dt, 0)
+	end
+
+	zoneFrame.Size = UDim2.fromScale(1, r.zone)
+	zoneFrame.Position = UDim2.fromScale(0, 1 - zone)
+	fishIcon.Position = UDim2.fromScale(0.5, 1 - fishY)
+	progressFill.Size = UDim2.fromScale(1, progress)
+
+	if now - lastZoneSent >= 1 / Config.FISH_ZONE_UPDATES_PER_SEC then
+		lastZoneSent = now
+		requestEvent:FireServer("Zone", zone)
+	end
+end)
+
+local END_TEXT = {
+	["got away"] = "It got away...",
+	["too slow"] = "Too slow, it got away",
+	["line snapped"] = "The line snapped",
+	["cancelled"] = "Line reeled in",
+	["died"] = "Line lost",
+}
+
+requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any)
+	if kind == "Cast" then
+		if a then
+			state = "Waiting"
+			setStatus("Waiting for a bite...  (E: reel in)")
+		else
+			state = "Idle"
+			setStatus("Can't cast: " .. tostring(b), 1.6)
+		end
+	elseif kind == "Bite" then
+		state = "Bite"
+		setStatus("! BITE !  Press E / click")
+		status.TextColor3 = Color3.fromRGB(255, 120, 90)
+	elseif kind == "Hook" then
+		if not a and b ~= "no bite yet" then
+			setStatus("Missed: " .. tostring(b), 1.6)
+		end
+	elseif kind == "Reel" then
+		state = "Reeling"
+		status.TextColor3 = Color3.fromRGB(235, 245, 255)
+		setStatus("Reel! Hold E / mouse to lift the zone")
+		reel = {
+			pattern = a.pattern,
+			zone = a.zone,
+			gain = a.gain,
+			loss = a.loss,
+			maxSeconds = a.maxSeconds,
+		}
+		reelStart = os.clock()
+		zone = 0.5
+		zoneVel = 0
+		progress = a.start
+		bar.Visible = true
+	elseif kind == "Progress" then
+		if typeof(a) == "number" then
+			progress = a
+		end
+	elseif kind == "Caught" then
+		state = "Idle"
+		stopReel()
+		status.TextColor3 = Color3.fromRGB(255, 230, 120)
+		setStatus((if b then "NEW! " else "") .. "Caught a " .. tostring(a) .. "!  (H: logbook)", 2.5)
+	elseif kind == "Ended" then
+		state = "Idle"
+		stopReel()
+		status.TextColor3 = Color3.fromRGB(235, 245, 255)
+		setStatus(END_TEXT[a] or tostring(a), 1.8)
+	elseif kind == "Eat" then
+		if a then
+			setStatus(("Ate a %s (+%d food)"):format(tostring(b), tonumber(c) or 0), 1.6)
+		else
+			setStatus("Can't eat: " .. tostring(b), 1.6)
+		end
+	end
+end)
+
+player.CharacterAdded:Connect(function()
+	if state ~= "Idle" then
+		state = "Idle"
+		stopReel()
+	end
+end)
