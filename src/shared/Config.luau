@@ -22,6 +22,21 @@ local Config = {
 	HEALTH_REGEN_PER_SEC = 0.5, -- only while hunger and thirst are both above the threshold
 	REGEN_THRESHOLD = 0.5, -- fraction of max
 	SURVIVAL_TICK_SECONDS = 1,
+
+	-- Raft (RaftService). One flat grid layer; cell (0, 0) is the core.
+	RAFT_CELL_SIZE = 4, -- studs per grid cell
+	RAFT_PIECE_THICKNESS = 1, -- studs
+	RAFT_DECK_Y = 0, -- world height of the deck's centre (sea level until real water exists)
+	RAFT_SLOT_SPACING = 300, -- studs between rafts in one server
+	RAFT_START_RADIUS = 1, -- starting raft = core + pieces out to this many cells (1 -> 3x3)
+	RAFT_MAX_RADIUS = 12, -- no piece further than this many cells from the core
+	RAFT_REACH = 20, -- studs: max distance from a player to a cell they build on or repair
+	RAFT_ACTION_COOLDOWN = 0.25, -- seconds between a player's raft actions
+	RAFT_REPAIR_AMOUNT = 25, -- health restored per repair
+	RAFT_PIECES = {
+		Core = { MaxHealth = 500 }, -- never destroyed and never removed (design.md §5)
+		Foundation = { MaxHealth = 100 },
+	},
 }
 
 return Config
