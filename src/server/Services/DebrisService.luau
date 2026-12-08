@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local RareFindService = require(script.Parent:WaitForChild("RareFindService"))
 
 type DebrisInfo = {
 	raft: Model,
@@ -43,11 +44,13 @@ local COLORS: { [string]: Color3 } = {
 	Plank = Color3.fromRGB(150, 105, 60),
 	Plastic = Color3.fromRGB(70, 160, 210),
 	Scrap = Color3.fromRGB(130, 130, 135),
+	Rope = Color3.fromRGB(205, 170, 95),
 }
 local SIZES: { [string]: Vector3 } = {
 	Plank = Vector3.new(4, 0.6, 1.2),
 	Plastic = Vector3.new(1.6, 1.6, 1.6),
 	Scrap = Vector3.new(2, 0.8, 2),
+	Rope = Vector3.new(1.8, 0.7, 1.8),
 }
 
 local function currentDirection(): Vector3
@@ -137,7 +140,15 @@ function DebrisService.Spawn(raft: Model, item: string?, offset: Vector3?): Base
 	part.Material = if name == "Plank"
 		then Enum.Material.Wood
 		elseif name == "Scrap" then Enum.Material.CorrodedMetal
+		elseif name == "Rope" then Enum.Material.Fabric
 		else Enum.Material.Plastic
+	local _, rank = RareFindService.GetRarity(name)
+	if Config.RARE_DEBRIS_SPARKLE and rank >= Config.RARE_CALLOUT_MIN_RANK then
+		local sparkle = Instance.new("Sparkles")
+		sparkle.Name = "RareSparkle"
+		sparkle.SparkleColor = Color3.fromRGB(255, 240, 170)
+		sparkle.Parent = part
+	end
 	part.CFrame = CFrame.new(position) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 	part:SetAttribute("Item", name)
 	part:SetAttribute("Amount", rng:NextInteger(typeInfo.Min, typeInfo.Max))
@@ -181,6 +192,9 @@ local function catch(part: BasePart, player: Player)
 	end
 	local added = InventoryService.Add(player, info.item, info.amount)
 	requestEvent:FireClient(player, "Caught", info.item, added)
+	if added > 0 then
+		RareFindService.Announce(player, info.item)
+	end
 	removeDebris(part)
 end
 

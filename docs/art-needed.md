@@ -27,3 +27,5 @@ Add a line when you add a placeholder; tick it off when the art is in.
 | Hotbar + relic slot | Bottom-centre, 6 × 52 px slots + gold-framed relic slot | Empty dark squares, numbers 1-6, "RELIC" | Slot frame, selected-slot glow, relic frame that stands out |
 | Objective line, crew portraits, night edges | Top-centre under the day label; top-left; whole screen at night | Text strip; name + red health bar; black gradient edges | Small objective icon; avatar picture per crew member + alliance badge; nicer vignette |
 | Inventory panel | Key G, screen centre (`src/client/InventoryPanel.client.luau`) | Dark box, "Name ×count" text list | Grid of item icons with counts |
+| Rare-find tag, card and feed | Over the finder's head (`RareFindService`); card bottom-left, feed top-right (`src/client/RareFind.client.luau`) | Coloured "★ RARE ★" + item name text; dark rounded card with a rarity-coloured border | Badge art per rarity (Rare / Epic / Legendary), item picture on the card, a short sting sound and a shine on the tag |
+| Rope debris | Drifts with the other debris (`DebrisService`) | Tan fabric block with Roblox Sparkles | Coiled-rope mesh with a soft glint |
