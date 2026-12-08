@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RaftRequest") :: RemoteEvent
 
 local player = Players.LocalPlayer
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local camera = workspace.CurrentCamera
 local rafts = workspace:WaitForChild("Rafts")
 
@@ -139,6 +140,10 @@ local function send(action: string)
 		requestEvent:FireServer(action, hoverX, hoverZ, if action == "Place" then PIECE_ORDER[pieceIndex] else nil)
 	end
 end
+
+HudBus.Register("Build", function()
+	setBuilding(not building)
+end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then

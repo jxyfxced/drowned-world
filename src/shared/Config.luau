@@ -124,6 +124,20 @@ local Config = {
 		{ Name = "Workshop", Tier = 1, Amount = 1, Cost = { Plank = 8, Scrap = 6, Rope = 2 } },
 		{ Name = "Reinforced", Tier = 2, Amount = 1, Cost = { Plank = 3, Scrap = 2, Rope = 1 } },
 	},
+
+	-- HUD (client display only, design.md §8). Starter objectives show one at a time under the day counter.
+	-- Attr = Player attribute to watch (a trailing "*" adds up every attribute with that prefix), Need = target.
+	-- An objective counts as done once it or any later one is met, so a rejoin doesn't send you back to step 1.
+	HUD_OBJECTIVES = {
+		{ Text = "Hook planks from the sea (aim + F)", Attr = "Item_Plank", Need = 4 },
+		{ Text = "Craft a fishing rod (C)", Attr = "Item_FishingRod", Need = 1 },
+		{ Text = "Catch a fish (E)", Attr = "Fish_*", Need = 1 },
+		{ Text = "Craft a workbench (C)", Attr = "Item_Workbench", Need = 1 },
+		{ Text = "Place the workbench on your raft (B, Q)", Attr = "BenchTier", Need = 1 },
+		{ Text = "Craft rope at the bench (C)", Attr = "Item_Rope", Need = 1 },
+	},
+	HUD_NIGHT_EDGE_DARKNESS = 0.55, -- 0..1, how dark the screen edges get at night (night mimics have no HUD element)
+	HUD_CREW_MAX_SHOWN = 4, -- crew portraits, top-left under the Roblox bar
 }
 
 return Config

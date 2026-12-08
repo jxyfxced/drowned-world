@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("FishingRequest") :: RemoteEvent
 
 local player = Players.LocalPlayer
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
 type FishType = { Weight: number, Food: number, Time: string }
 local fishTypes = Config.FISH_TYPES :: { [string]: FishType }
@@ -125,8 +126,13 @@ player.AttributeChanged:Connect(function(attr)
 end)
 refresh()
 
+local function toggle()
+	gui.Enabled = not gui.Enabled
+end
+HudBus.Register("Logbook", toggle)
+
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.H then
-		gui.Enabled = not gui.Enabled
+		toggle()
 	end
 end)

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local crewRequest = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CrewRequest") :: RemoteEvent
 
 local pendingInvites: { [number]: boolean } = {} -- inviter UserId -> true
@@ -20,7 +21,7 @@ gui.Parent = player:WaitForChild("PlayerGui")
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
 panel.AnchorPoint = Vector2.new(1, 0.5)
-panel.Position = UDim2.new(1, -16, 0.5, 0)
+panel.Position = UDim2.new(1, -84, 0.5, 0) -- left of the HUD buttons on the right edge
 panel.Size = UDim2.fromOffset(280, 360)
 panel.BackgroundColor3 = Color3.fromRGB(10, 25, 40)
 panel.BackgroundTransparency = 0.15
@@ -166,12 +167,17 @@ crewRequest.OnClientEvent:Connect(function(action: string, a: any, reason: any)
 	refresh()
 end)
 
+local function toggle()
+	panel.Visible = not panel.Visible
+	if panel.Visible then
+		refresh()
+	end
+end
+HudBus.Register("Crew", toggle)
+
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.P then
-		panel.Visible = not panel.Visible
-		if panel.Visible then
-			refresh()
-		end
+		toggle()
 	end
 end)
 
