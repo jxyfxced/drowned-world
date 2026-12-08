@@ -8,7 +8,9 @@ local ORDER = {
 	"CrewService",
 	"DayCycleService",
 	"SurvivalService",
+	"InventoryService",
 	"RaftService",
+	"DebrisService",
 	"FishingService",
 	"RaidService",
 }

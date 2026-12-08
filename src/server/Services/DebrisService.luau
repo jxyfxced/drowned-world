@@ -1,0 +1,327 @@
+--!strict
+-- Floating debris and the hook that pulls it in. Server decides everything.
+--
+-- Debris appears up-current of every raft, drifts past it and is removed down-current.
+-- Each piece is an anchored Part in workspace.FloatingDebris named "Debris", with attributes
+-- Item (e.g. "Plank"), Amount, and HookedBy (UserId, only while being pulled).
+--
+-- Client request: ReplicatedStorage.Remotes.DebrisRequest:FireServer("Hook", debrisPart)
+-- Server checks: real debris, not already hooked, player alive, within HOOK_RANGE, not already
+-- pulling something, cooldown. Replies DebrisRequest:FireClient(player, "Hook", ok, reason).
+-- When it arrives: InventoryService.Add and DebrisRequest:FireClient(player, "Caught", item, amount).
+--
+-- Server API: DebrisService.Spawn(raft, item?, offset?): BasePart  -- for tests / events
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+
+type DebrisInfo = {
+	raft: Model,
+	item: string,
+	amount: number,
+	bobPhase: number,
+	hookedBy: Player?,
+	hookStart: number,
+	beam: Beam?,
+	handAttachment: Attachment?,
+}
+
+local DebrisService = {}
+
+local folder: Folder
+local requestEvent: RemoteEvent
+local debris: { [BasePart]: DebrisInfo } = {}
+local pulling: { [Player]: BasePart } = {}
+local lastHook: { [Player]: number } = {}
+local rng = Random.new()
+
+local COLORS: { [string]: Color3 } = {
+	Plank = Color3.fromRGB(150, 105, 60),
+	Plastic = Color3.fromRGB(70, 160, 210),
+	Scrap = Color3.fromRGB(130, 130, 135),
+}
+local SIZES: { [string]: Vector3 } = {
+	Plank = Vector3.new(4, 0.6, 1.2),
+	Plastic = Vector3.new(1.6, 1.6, 1.6),
+	Scrap = Vector3.new(2, 0.8, 2),
+}
+
+local function currentDirection(): Vector3
+	local d = Config.DEBRIS_CURRENT_DIRECTION
+	local flat = Vector3.new(d.X, 0, d.Z)
+	return if flat.Magnitude > 0 then flat.Unit else Vector3.new(1, 0, 0)
+end
+
+local function raftCore(raft: Model): Vector3
+	return Vector3.new(
+		raft:GetAttribute("OriginX") :: number,
+		(raft:GetAttribute("OriginY") :: number) + Config.DEBRIS_FLOAT_OFFSET,
+		raft:GetAttribute("OriginZ") :: number
+	)
+end
+
+local function pickItem(): string
+	local total = 0
+	for _, info in Config.DEBRIS_TYPES do
+		total += info.Weight
+	end
+	local roll = rng:NextNumber() * total
+	for name, info in Config.DEBRIS_TYPES do
+		roll -= info.Weight
+		if roll <= 0 then
+			return name
+		end
+	end
+	return "Plank"
+end
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+local function release(part: BasePart)
+	local info = debris[part]
+	if not info then
+		return
+	end
+	if info.hookedBy and pulling[info.hookedBy] == part then
+		pulling[info.hookedBy] = nil
+	end
+	info.hookedBy = nil
+	if info.beam then
+		info.beam:Destroy()
+		info.beam = nil
+	end
+	if info.handAttachment then
+		info.handAttachment:Destroy()
+		info.handAttachment = nil
+	end
+	part:SetAttribute("HookedBy", nil)
+end
+
+local function removeDebris(part: BasePart)
+	release(part)
+	debris[part] = nil
+	part:Destroy()
+end
+
+function DebrisService.Spawn(raft: Model, item: string?, offset: Vector3?): BasePart
+	local name = if item and Config.DEBRIS_TYPES[item] then item else pickItem()
+	local typeInfo = Config.DEBRIS_TYPES[name]
+	local dir = currentDirection()
+	local side = Vector3.new(-dir.Z, 0, dir.X)
+	local position = raftCore(raft)
+		+ (offset or (-dir * Config.DEBRIS_SPAWN_UPSTREAM + side * rng:NextNumber(
+			-Config.DEBRIS_SPAWN_SPREAD,
+			Config.DEBRIS_SPAWN_SPREAD
+		)))
+
+	local part = Instance.new("Part")
+	part.Name = "Debris"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = true -- clients aim at it with the mouse
+	part.Size = SIZES[name] or Vector3.new(2, 1, 2)
+	part.Color = COLORS[name] or Color3.fromRGB(200, 200, 200)
+	part.Material = if name == "Plank"
+		then Enum.Material.Wood
+		elseif name == "Scrap" then Enum.Material.CorrodedMetal
+		else Enum.Material.Plastic
+	part.CFrame = CFrame.new(position) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	part:SetAttribute("Item", name)
+	part:SetAttribute("Amount", rng:NextInteger(typeInfo.Min, typeInfo.Max))
+	part.Parent = folder
+
+	debris[part] = {
+		raft = raft,
+		item = name,
+		amount = part:GetAttribute("Amount") :: number,
+		bobPhase = rng:NextNumber(0, math.pi * 2),
+		hookedBy = nil,
+		hookStart = 0,
+		beam = nil,
+		handAttachment = nil,
+	}
+	return part
+end
+
+local function countFor(raft: Model): number
+	local n = 0
+	for _, info in debris do
+		if info.raft == raft then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function spawnTick()
+	for _, raft in workspace:WaitForChild("Rafts"):GetChildren() do
+		if raft:IsA("Model") and raft:GetAttribute("OriginX") ~= nil and countFor(raft) < Config.DEBRIS_PER_RAFT then
+			DebrisService.Spawn(raft)
+		end
+	end
+end
+
+local function catch(part: BasePart, player: Player)
+	local info = debris[part]
+	if not info then
+		return
+	end
+	local added = InventoryService.Add(player, info.item, info.amount)
+	requestEvent:FireClient(player, "Caught", info.item, added)
+	removeDebris(part)
+end
+
+local function step(dt: number)
+	local now = os.clock()
+	local dir = currentDirection()
+	for part, info in debris do
+		if not part.Parent then
+			removeDebris(part)
+			continue
+		end
+		local hooker = info.hookedBy
+		if hooker then
+			local root = if hooker.Parent then rootOf(hooker) else nil
+			if not root or now - info.hookStart > Config.HOOK_MAX_PULL_SECONDS then
+				release(part) -- player died, left, or took too long: it floats free
+			else
+				local target = Vector3.new(root.Position.X, part.Position.Y, root.Position.Z)
+				local toTarget = target - part.Position
+				if toTarget.Magnitude <= Config.HOOK_CATCH_DISTANCE then
+					catch(part, hooker)
+				else
+					local move = math.min(Config.HOOK_PULL_SPEED * dt, toTarget.Magnitude)
+					part.CFrame = part.CFrame + toTarget.Unit * move
+				end
+				continue
+			end
+		end
+
+		if not info.raft.Parent then
+			removeDebris(part) -- its raft is gone (player left)
+			continue
+		end
+		local core = raftCore(info.raft)
+		local bob = math.sin(now * 1.5 + info.bobPhase) * 0.15
+		local p = part.Position + dir * Config.DEBRIS_DRIFT_SPEED * dt
+		part.CFrame = (part.CFrame - part.Position) + Vector3.new(p.X, core.Y + bob, p.Z)
+		if (p - core):Dot(dir) > Config.DEBRIS_DESPAWN_DOWNSTREAM then
+			removeDebris(part)
+		end
+	end
+end
+
+local function attachLine(part: BasePart, root: BasePart): (Beam, Attachment)
+	local hand = Instance.new("Attachment")
+	hand.Name = "HookLine"
+	hand.Parent = root
+	local onDebris = part:FindFirstChild("HookLine") :: Attachment?
+	if not onDebris then
+		onDebris = Instance.new("Attachment")
+		onDebris.Name = "HookLine"
+		onDebris.Parent = part
+	end
+	local beam = Instance.new("Beam")
+	beam.Attachment0 = hand
+	beam.Attachment1 = onDebris
+	beam.Width0 = 0.15
+	beam.Width1 = 0.15
+	beam.FaceCamera = true
+	beam.Color = ColorSequence.new(Color3.fromRGB(225, 210, 170))
+	beam.Parent = part
+	return beam, hand
+end
+
+local function onRequest(player: Player, action: any, target: any)
+	if action ~= "Hook" then
+		return -- not a real action: ignore without a reply
+	end
+	local function reply(ok: boolean, reason: string?)
+		requestEvent:FireClient(player, "Hook", ok, reason)
+	end
+
+	local now = os.clock()
+	if now - (lastHook[player] or 0) < Config.HOOK_COOLDOWN then
+		reply(false, "too fast")
+		return
+	end
+	lastHook[player] = now
+
+	if typeof(target) ~= "Instance" or not target:IsA("BasePart") or not debris[target] then
+		reply(false, "not debris")
+		return
+	end
+	local part = target :: BasePart
+	local info = debris[part]
+	if info.hookedBy then
+		reply(false, "already hooked")
+		return
+	end
+	if pulling[player] then
+		reply(false, "busy")
+		return
+	end
+	local root = rootOf(player)
+	if not root then
+		reply(false, "dead")
+		return
+	end
+	if (part.Position - root.Position).Magnitude > Config.HOOK_RANGE then
+		reply(false, "too far")
+		return
+	end
+
+	info.hookedBy = player
+	info.hookStart = now
+	pulling[player] = part
+	part:SetAttribute("HookedBy", player.UserId)
+	info.beam, info.handAttachment = attachLine(part, root)
+	reply(true)
+end
+
+function DebrisService.Init()
+	folder = Instance.new("Folder")
+	folder.Name = "FloatingDebris"
+	folder.Parent = workspace
+
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	requestEvent = Instance.new("RemoteEvent")
+	requestEvent.Name = "DebrisRequest"
+	requestEvent.Parent = remotes
+end
+
+function DebrisService.Start()
+	requestEvent.OnServerEvent:Connect(onRequest)
+	RunService.Heartbeat:Connect(step)
+	Players.PlayerRemoving:Connect(function(player)
+		local part = pulling[player]
+		if part then
+			release(part)
+		end
+		lastHook[player] = nil
+	end)
+	while true do
+		task.wait(Config.DEBRIS_SPAWN_INTERVAL)
+		spawnTick()
+	end
+end
+
+return DebrisService
