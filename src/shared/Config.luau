@@ -76,6 +76,29 @@ local Config = {
 	SAVE_SESSION_LOCK_SECONDS = 600, -- another server's lock older than this is treated as dead and taken over
 	SAVE_LOCK_WAIT_TRIES = 4, -- times to wait (SAVE_RETRY_WAIT each) for another server to release its lock
 
+	-- Night mimic (MimicService). One mimic swims to each raft in play each night, disguised as floating
+	-- debris; close to the raft it shows itself and attacks the nearest player, else the nearest raft piece.
+	-- It sinks away at dawn. Players hit it with V (Remotes.MimicRequest). Harder each Act (design.md §3).
+	MIMIC_PER_RAFT = 1, -- mimics sent to each raft per night
+	MIMIC_SPAWN_DELAY = 4, -- seconds into the night before they appear
+	MIMIC_SPAWN_DISTANCE = 70, -- studs from the raft core where a mimic appears
+	MIMIC_REVEAL_DISTANCE = 18, -- studs from the nearest raft piece where it drops its disguise
+	MIMIC_SPEED = 6, -- studs per second while disguised (drifting)
+	MIMIC_CHASE_SPEED = 11, -- studs per second once revealed
+	MIMIC_MAX_HEALTH = 60,
+	MIMIC_AGGRO_RANGE = 22, -- studs: a revealed mimic goes for a player this close (else a raft piece)
+	MIMIC_LEASH = 45, -- studs from the raft core: it won't chase a player further out than this
+	MIMIC_ATTACK_RANGE = 5, -- studs from its body centre to the target
+	MIMIC_ATTACK_COOLDOWN = 1.6, -- seconds between its attacks
+	MIMIC_PLAYER_DAMAGE = 12, -- health per hit on a player
+	MIMIC_RAFT_DAMAGE = 20, -- health per hit on a raft piece (Foundation has 100)
+	MIMIC_ACT_SCALE = 0.35, -- each Act after the first adds this fraction to its health and damage
+	MIMIC_HIT_RANGE = 9, -- studs: how close a player must be to hit it
+	MIMIC_HIT_COOLDOWN = 0.5, -- seconds between a player's hits
+	MIMIC_HIT_DAMAGE = 15, -- damage per player hit
+	MIMIC_DROP = { Scrap = 2 }, -- items given to the player who lands the killing hit
+	MIMIC_TICK_SECONDS = 0.05, -- server AI step
+
 	-- Inventory (InventoryService). Items are Player attributes "Item_<Name>".
 	INVENTORY_MAX_PER_ITEM = 999,
 

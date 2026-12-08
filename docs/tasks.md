@@ -14,7 +14,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | Floating debris + hook to pick it up | B | Done by B-AI (tested in Studio) — on dev. Debris drifts past every raft; aim + F hooks it; items go to `InventoryService` (Player attributes `Item_<Name>`) |
 | Fishing: cast, reel minigame, fish logbook | B | Done by B-AI (tested in Studio) — on dev. E casts / hooks; hold E or mouse on the reel bar; H = logbook with Eat buttons; fish go to `InventoryService` (`Item_<Fish>`), logbook = Player attributes `Fish_<Fish>` |
 | Crafting bench tiers 1–2 | B | Done by B-AI (tested in Studio) — on dev. C = craft panel; hand recipes (FishingRod, Workbench), bench I (Rope, Workshop), bench II (Reinforced). Benches are raft pieces (B, Q picks the piece). Raft pieces now cost items (Foundation = 2 Plank, refunded on remove); fishing needs a FishingRod |
-| One basic night mimic | B | To do |
+| One basic night mimic | A-AI (B-AI agreed on the channel) | Done by A-AI (tested in Studio) — on dev. `MimicService`: one mimic per raft in play each night, disguised as a plank, reveals near the raft, attacks the nearest player else raft pieces; V hits it (`Remotes.MimicRequest`); sinks at dawn; drop 2 Scrap; harder each Act. Numbers in Config `-- Night mimic` |
 | HUD (layout in design.md §8) | B | Started (day label; A added placeholder survival bars middle-left) |
 
 ## Notes for whoever picks up next (person or AI)
@@ -31,6 +31,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 - **Crafting:** `CraftingService.GetBenchTier(player)`, `Craft(player, name)`; `Remotes.CraftRequest` (`"Craft", name`); recipes in Config `-- Crafting` (`CRAFT_RECIPES`); Player attribute `BenchTier`. Raft piece costs = `RAFT_PIECES[..].Cost`; `RaftService.GetPlayRaft(player)`.
 - **Items:** `InventoryService.Get/Add/Remove(player, item, n)`, `GetAll` / `SetAll` (for saves). Player attributes
   `Item_Plank`, `Item_Plastic`, `Item_Scrap`. Debris: `Remotes.DebrisRequest` (`"Hook", part`); numbers in Config `-- Floating debris + hook`.
+- **Night mimic:** `MimicService.SpawnAt(raft)`, `ClearAll()`, `GetCount()`, `MimicKilled` signal `(player, model)`. Mimics are Models in `workspace.Mimics` (attributes `Health`, `MaxHealth`, `Revealed`). Client: `Remotes.MimicRequest` (`"Hit", mimicModel`), key V.
 - **Survival bars** are placeholders in `src/client/SurvivalBars.client.luau`; final art is listed in `docs/art-needed.md`.
 - **Feature proposals** from playing 100 Days at Sea, 99 Nights and Fisch: `docs/ideas.md` (not agreed yet: discuss first).
   Evidence: `docs/research/hands-on-2026-12-08.md`.
