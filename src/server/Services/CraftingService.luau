@@ -1,0 +1,140 @@
+--!strict
+-- Crafting bench tiers 1–2. Server decides every craft.
+--
+-- Recipes are Config.CRAFT_RECIPES. Tier 0 crafts by hand anywhere; tier 1 / 2 needs the player to stand
+-- within Config.CRAFT_BENCH_REACH of a bench piece (RAFT_PIECES with BenchTier >= the recipe's tier) on the
+-- raft they play on (RaftService.GetPlayRaft: crew raft, else own). Benches are raft pieces: craft the
+-- "Workbench" item by hand, place it in build mode (B, Q picks the piece), then craft "Workshop" at it.
+-- Costs and outputs are InventoryService items ("Item_<Name>").
+--
+-- Client requests: ReplicatedStorage.Remotes.CraftRequest:FireServer("Craft", recipeName)
+--   The server answers CraftRequest:FireClient(player, "Craft", ok, reasonOrRecipeName).
+-- Player attribute "BenchTier" (0..2) = best bench in reach right now, refreshed by the server for the UI.
+--
+-- Server API:
+--   CraftingService.GetBenchTier(player): number
+--   CraftingService.Craft(player, recipeName): (boolean, string?)   -- same checks as a client request, minus cooldown
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local RaftService = require(script.Parent:WaitForChild("RaftService"))
+
+type Recipe = { Name: string, Tier: number, Amount: number, Cost: { [string]: number } }
+
+local CraftingService = {}
+
+local requestEvent: RemoteEvent
+local recipesByName: { [string]: Recipe } = {}
+local lastRequest: { [Player]: number } = {}
+
+local function getRoot(player: Player): BasePart?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+function CraftingService.GetBenchTier(player: Player): number
+	local root = getRoot(player)
+	local raft = RaftService.GetPlayRaft(player)
+	if not root or not raft then
+		return 0
+	end
+	local best = 0
+	for _, piece in raft:GetChildren() do
+		local pieceType = piece:GetAttribute("PieceType")
+		local info = if typeof(pieceType) == "string" then Config.RAFT_PIECES[pieceType] else nil
+		local tier = info and (info :: any).BenchTier
+		if typeof(tier) == "number" and tier > best and piece:IsA("BasePart") then
+			if (piece.Position - root.Position).Magnitude <= Config.CRAFT_BENCH_REACH then
+				best = tier
+			end
+		end
+	end
+	return best
+end
+
+function CraftingService.Craft(player: Player, recipeName: any): (boolean, string?)
+	local recipe = if typeof(recipeName) == "string" then recipesByName[recipeName] else nil
+	if not recipe then
+		return false, "unknown recipe"
+	end
+	if not getRoot(player) then
+		return false, "dead"
+	end
+	if recipe.Tier > 0 and CraftingService.GetBenchTier(player) < recipe.Tier then
+		return false, if recipe.Tier == 1 then "needs a bench" else "needs a tier 2 bench"
+	end
+	for item, n in recipe.Cost do
+		if InventoryService.Get(player, item) < n then
+			return false, `need {n} {item}`
+		end
+	end
+	if InventoryService.Get(player, recipe.Name) + recipe.Amount > Config.INVENTORY_MAX_PER_ITEM then
+		return false, "inventory full"
+	end
+	-- Checked above and nothing yields in between, so every Remove succeeds.
+	for item, n in recipe.Cost do
+		InventoryService.Remove(player, item, n)
+	end
+	InventoryService.Add(player, recipe.Name, recipe.Amount)
+	return true, recipe.Name
+end
+
+local function onRequest(player: Player, action: any, recipeName: any)
+	if action ~= "Craft" then
+		return -- not a real action: ignore without a reply
+	end
+	local now = os.clock()
+	if now - (lastRequest[player] or 0) < Config.CRAFT_REQUEST_COOLDOWN then
+		requestEvent:FireClient(player, "Craft", false, "too fast")
+		return
+	end
+	lastRequest[player] = now
+	requestEvent:FireClient(player, "Craft", CraftingService.Craft(player, recipeName))
+end
+
+function CraftingService.Init()
+	for _, entry in Config.CRAFT_RECIPES do
+		local recipe = entry :: Recipe
+		-- Item names are letters only (InventoryService); a bad name would take the cost and give nothing.
+		if recipe.Name:match("^%a+$") and recipe.Amount >= 1 and recipe.Amount % 1 == 0 then
+			recipesByName[recipe.Name] = recipe
+		else
+			warn(`[CraftingService] recipe "{recipe.Name}" skipped: name must be letters only, Amount a whole number >= 1`)
+		end
+	end
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	requestEvent = Instance.new("RemoteEvent")
+	requestEvent.Name = "CraftRequest"
+	requestEvent.Parent = remotes
+end
+
+function CraftingService.Start()
+	requestEvent.OnServerEvent:Connect(onRequest)
+	Players.PlayerRemoving:Connect(function(player)
+		lastRequest[player] = nil
+	end)
+	while true do
+		for _, player in Players:GetPlayers() do
+			local tier = CraftingService.GetBenchTier(player)
+			if player:GetAttribute("BenchTier") ~= tier then
+				player:SetAttribute("BenchTier", tier)
+			end
+		end
+		task.wait(Config.CRAFT_BENCH_SCAN_SECONDS)
+	end
+end
+
+return CraftingService

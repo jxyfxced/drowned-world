@@ -27,7 +27,8 @@
 --   FishingService.IsFishing(player): boolean
 --   FishingService.GetLogbook(player): { [string]: number }   -- for SaveService
 --   FishingService.SetLogbook(player, book)                   -- for SaveService (load)
--- TODO(brother): a fishing rod item (crafting) and rod tiers; now everyone can fish with no rod.
+-- Casting needs a "FishingRod" item when Config.FISH_NEEDS_ROD (crafted by hand, CraftingService); it is not used up.
+-- TODO(brother): rod tiers (better rods = faster bites / rarer fish)?
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -179,6 +180,9 @@ local function onCast(player: Player, aim: any): (boolean, string?)
 	local root = getRoot(player)
 	if not root then
 		return false, "dead"
+	end
+	if Config.FISH_NEEDS_ROD and InventoryService.Get(player, "FishingRod") < 1 then
+		return false, "need a FishingRod (craft it: C)"
 	end
 	if typeof(aim) ~= "Vector3" or not (isFinite(aim.X) and isFinite(aim.Y) and isFinite(aim.Z)) then
 		return false, "bad aim"

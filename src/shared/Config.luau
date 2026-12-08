@@ -34,8 +34,13 @@ local Config = {
 	RAFT_ACTION_COOLDOWN = 0.25, -- seconds between a player's raft actions
 	RAFT_REPAIR_AMOUNT = 25, -- health restored per repair
 	RAFT_PIECES = {
+		-- Cost = items taken from the builder's inventory when placed (given back when removed; nothing back
+		-- when it breaks). BenchTier = this piece is a crafting bench of that tier (CraftingService).
 		Core = { MaxHealth = 500 }, -- never destroyed and never removed (design.md §5)
-		Foundation = { MaxHealth = 100 },
+		Foundation = { MaxHealth = 100, Cost = { Plank = 2 } },
+		Reinforced = { MaxHealth = 250, Cost = { Reinforced = 1 } }, -- crafted at a tier 2 bench
+		Workbench = { MaxHealth = 120, BenchTier = 1, Cost = { Workbench = 1 } },
+		Workshop = { MaxHealth = 180, BenchTier = 2, Cost = { Workshop = 1 } },
 	},
 
 	-- Crews (CrewService). Crew size is CREW_SIZE above.
@@ -92,6 +97,7 @@ local Config = {
 	FISH_REEL_GAIN_PER_SEC = 0.22, -- progress per second while the fish is inside the catch zone
 	FISH_REEL_MAX_SECONDS = 30, -- the fish gets away after this long
 	FISH_EAT_COOLDOWN = 1, -- seconds between eating fish
+	FISH_NEEDS_ROD = true, -- casting needs a "FishingRod" item (crafted by hand, see CRAFT_RECIPES); not used up
 	-- Weight = how often it bites; Speed = how fast it darts on the reel bar (1 = calm);
 	-- Zone = catch zone height (fraction of the bar); Loss = progress lost per second outside the zone;
 	-- Food = hunger restored when eaten raw; Time = "Any" | "Day" | "Night".
@@ -103,6 +109,20 @@ local Config = {
 		Eel = { Weight = 14, Speed = 1.6, Zone = 0.24, Loss = 0.2, Food = 16, Time = "Night" },
 		Tuna = { Weight = 8, Speed = 1.5, Zone = 0.22, Loss = 0.2, Food = 30, Time = "Day" },
 		Moonfish = { Weight = 3, Speed = 2.0, Zone = 0.2, Loss = 0.25, Food = 40, Time = "Night" },
+	},
+
+	-- Crafting (CraftingService). Tier 0 = by hand anywhere; tier 1/2 = stand within CRAFT_BENCH_REACH of a
+	-- Workbench / Workshop piece on your crew's raft. Output and cost names are items ("Item_<Name>").
+	-- Order here = order in the Craft panel (C). Pieces (Workbench, Workshop, Reinforced) are placed in build mode.
+	CRAFT_REQUEST_COOLDOWN = 0.3, -- seconds between craft requests from one player
+	CRAFT_BENCH_REACH = 12, -- studs from the bench piece's centre
+	CRAFT_BENCH_SCAN_SECONDS = 0.3, -- how often the server refreshes the "BenchTier" Player attribute (for the UI)
+	CRAFT_RECIPES = {
+		{ Name = "FishingRod", Tier = 0, Amount = 1, Cost = { Plank = 2, Plastic = 1 } },
+		{ Name = "Workbench", Tier = 0, Amount = 1, Cost = { Plank = 6, Scrap = 2 } },
+		{ Name = "Rope", Tier = 1, Amount = 1, Cost = { Plastic = 2 } },
+		{ Name = "Workshop", Tier = 1, Amount = 1, Cost = { Plank = 8, Scrap = 6, Rope = 2 } },
+		{ Name = "Reinforced", Tier = 2, Amount = 1, Cost = { Plank = 3, Scrap = 2, Rope = 1 } },
 	},
 }
 
