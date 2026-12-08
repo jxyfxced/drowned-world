@@ -37,6 +37,11 @@ local Config = {
 		Core = { MaxHealth = 500 }, -- never destroyed and never removed (design.md §5)
 		Foundation = { MaxHealth = 100 },
 	},
+
+	-- Crews (CrewService). Crew size is CREW_SIZE above.
+	CREW_INVITE_SECONDS = 60, -- an invite can be accepted for this long
+	CREW_REQUEST_COOLDOWN = 0.5, -- seconds between crew requests from one player
+	CREW_RESPAWN_MOVE_DELAY = 0.1, -- wait after spawn before moving a crewmate onto the crew raft
 }
 
 return Config

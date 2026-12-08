@@ -1,14 +1,305 @@
 --!strict
--- Crews of 4, alliances of 2 crews, and each crew's own day count. See design.md §2 and §6.
+-- Crews of up to Config.CREW_SIZE players who share one raft (design.md §1, §2).
+--
+-- Every player is always in a crew: on join they get a solo crew and lead it. Inviting and accepting
+-- moves a player into another crew. The crew's raft is its leader's raft (RaftService.GetRaftOf).
+--
+-- Replicated state (read it on clients, never send it back):
+--   Player attributes "CrewId" (string) and "CrewLeaderId" (number, a UserId).
+--   Crewmates are the players with the same CrewId.
+--
+-- Client requests: ReplicatedStorage.Remotes.CrewRequest:FireServer(action, targetUserId?)
+--   action = "Invite" | "Accept" | "Decline" | "Leave" | "Kick"
+--   Invite/Kick: targetUserId = the player to invite/kick. Accept/Decline: targetUserId = the inviter.
+-- Server to client: CrewRequest:FireClient(player, action, ok, reason) answers a request;
+--   CrewRequest:FireClient(player, "Invited", inviterUserId) and (player, "Declined", userId) notify.
+--
+-- Server API for other services:
+--   CrewService.GetCrewOf(player): Crew?           -- { Id, Leader, Members } (read only)
+--   CrewService.GetMembers(player): { Player }
+--   CrewService.AreCrewmates(a, b): boolean
+--   CrewService.GetCrewRaft(player): Model?        -- the leader's raft
+--   CrewService.Join(player, leader): (boolean, string?)   -- server-side join, no invite needed
+--   CrewService.Leave(player)                       -- back to a solo crew
+--   CrewService.CrewChanged: RBXScriptSignal       -- (player, crewId) after a player's crew changes
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+export type Crew = { Id: string, Leader: Player, Members: { Player } }
 
 local CrewService = {}
 
+local changedEvent = Instance.new("BindableEvent")
+CrewService.CrewChanged = changedEvent.Event
+
+local requestEvent: RemoteEvent
+local crewOf: { [Player]: Crew } = {}
+local invites: { [Player]: { [Player]: number } } = {} -- invitee -> inviter -> expires at (os.clock)
+local lastRequest: { [Player]: number } = {}
+local nextCrewNumber = 0
+
+local function newCrewId(): string
+	nextCrewNumber += 1
+	return `C{nextCrewNumber}`
+end
+
+local function syncAttributes(crew: Crew)
+	for _, member in crew.Members do
+		member:SetAttribute("CrewId", crew.Id)
+		member:SetAttribute("CrewLeaderId", crew.Leader.UserId)
+	end
+end
+
+-- The one call into brother B's raft. Required late so the two services never require each other at load.
+local function getRaftOf(player: Player): Model?
+	local module = script.Parent:FindFirstChild("RaftService")
+	if not module or not module:IsA("ModuleScript") then
+		return nil
+	end
+	local RaftService = require(module) :: any
+	if typeof(RaftService.GetRaftOf) ~= "function" then
+		return nil
+	end
+	return RaftService.GetRaftOf(player)
+end
+
+local function moveOntoCrewRaft(player: Player)
+	local crew = crewOf[player]
+	local character = player.Character
+	if not crew or not character or not character:FindFirstChild("HumanoidRootPart") then
+		return
+	end
+	local raft = getRaftOf(crew.Leader)
+	if raft and raft.Parent then
+		character:PivotTo(CFrame.new(raft:GetPivot().Position + Vector3.new(0, 4, 0)))
+	end
+end
+
+local function removeFromCrew(player: Player)
+	local crew = crewOf[player]
+	if not crew then
+		return
+	end
+	crewOf[player] = nil
+	local index = table.find(crew.Members, player)
+	if index then
+		table.remove(crew.Members, index)
+	end
+	if #crew.Members > 0 then
+		if crew.Leader == player then
+			crew.Leader = crew.Members[1] -- longest-serving member leads next
+		end
+		syncAttributes(crew)
+		for _, member in crew.Members do
+			changedEvent:Fire(member, crew.Id)
+		end
+	end
+end
+
+local function makeSoloCrew(player: Player)
+	local crew: Crew = { Id = newCrewId(), Leader = player, Members = { player } }
+	crewOf[player] = crew
+	syncAttributes(crew)
+	changedEvent:Fire(player, crew.Id)
+end
+
+local function clearInvitesOf(player: Player)
+	invites[player] = nil
+	for _, fromInviter in invites do
+		fromInviter[player] = nil
+	end
+end
+
+-- Public API ---------------------------------------------------------------
+
+function CrewService.GetCrewOf(player: Player): Crew?
+	return crewOf[player]
+end
+
+function CrewService.GetMembers(player: Player): { Player }
+	local crew = crewOf[player]
+	return if crew then table.clone(crew.Members) else {}
+end
+
+function CrewService.AreCrewmates(a: Player, b: Player): boolean
+	local crew = crewOf[a]
+	return crew ~= nil and crew == crewOf[b]
+end
+
+function CrewService.GetCrewRaft(player: Player): Model?
+	local crew = crewOf[player]
+	return if crew then getRaftOf(crew.Leader) else nil
+end
+
+-- Moves player into leader's crew. Server only: the caller decides it's allowed (invites do in accept()).
+function CrewService.Join(player: Player, leader: Player): (boolean, string?)
+	local crew = crewOf[leader]
+	if not crew or not crewOf[player] then
+		return false, "no crew"
+	end
+	if crew == crewOf[player] then
+		return false, "already in crew"
+	end
+	if #crew.Members >= Config.CREW_SIZE then
+		return false, "crew full"
+	end
+	removeFromCrew(player)
+	table.insert(crew.Members, player)
+	crewOf[player] = crew
+	invites[player] = nil
+	syncAttributes(crew)
+	changedEvent:Fire(player, crew.Id)
+	moveOntoCrewRaft(player)
+	return true, nil
+end
+
+function CrewService.Leave(player: Player)
+	if not crewOf[player] then
+		return
+	end
+	removeFromCrew(player)
+	makeSoloCrew(player)
+end
+
+-- Client requests -----------------------------------------------------------
+
+local function targetFrom(userId: any): Player?
+	if typeof(userId) ~= "number" or userId ~= userId or userId % 1 ~= 0 then
+		return nil
+	end
+	return Players:GetPlayerByUserId(userId)
+end
+
+local function invite(player: Player, target: Player?): (boolean, string?)
+	if not target or target == player then
+		return false, "bad player"
+	end
+	if CrewService.AreCrewmates(player, target) then
+		return false, "already in crew"
+	end
+	local crew = crewOf[player]
+	if not crew or #crew.Members >= Config.CREW_SIZE then
+		return false, "crew full"
+	end
+	local pending = invites[target]
+	if not pending then
+		pending = {}
+		invites[target] = pending
+	end
+	pending[player] = os.clock() + Config.CREW_INVITE_SECONDS
+	requestEvent:FireClient(target, "Invited", player.UserId)
+	return true, nil
+end
+
+local function accept(player: Player, inviter: Player?): (boolean, string?)
+	local pending = invites[player]
+	local expires = if inviter and pending then pending[inviter] else nil
+	if not inviter or not pending or not expires then
+		return false, "no invite"
+	end
+	pending[inviter] = nil
+	if os.clock() > expires then
+		return false, "invite expired"
+	end
+	return CrewService.Join(player, inviter)
+end
+
+local function decline(player: Player, inviter: Player?): (boolean, string?)
+	local pending = invites[player]
+	if not inviter or not pending or not pending[inviter] then
+		return false, "no invite"
+	end
+	pending[inviter] = nil
+	requestEvent:FireClient(inviter, "Declined", player.UserId)
+	return true, nil
+end
+
+local function leave(player: Player, _target: Player?): (boolean, string?)
+	local crew = crewOf[player]
+	if not crew or #crew.Members <= 1 then
+		return false, "not in a crew"
+	end
+	CrewService.Leave(player)
+	return true, nil
+end
+
+local function kick(player: Player, target: Player?): (boolean, string?)
+	local crew = crewOf[player]
+	if not crew or crew.Leader ~= player then
+		return false, "not the leader"
+	end
+	if not target or target == player or crewOf[target] ~= crew then
+		return false, "bad player"
+	end
+	CrewService.Leave(target)
+	return true, nil
+end
+
+local ACTIONS: { [string]: (Player, Player?) -> (boolean, string?) } = {
+	Invite = invite,
+	Accept = accept,
+	Decline = decline,
+	Leave = leave,
+	Kick = kick,
+}
+
+local function onRequest(player: Player, action: any, targetUserId: any)
+	local handler = if typeof(action) == "string" then ACTIONS[action] else nil
+	if not handler then
+		return -- not a real action: ignore without a reply
+	end
+	local now = os.clock()
+	if now - (lastRequest[player] or 0) < Config.CREW_REQUEST_COOLDOWN then
+		requestEvent:FireClient(player, action, false, "too fast")
+		return
+	end
+	lastRequest[player] = now
+	requestEvent:FireClient(player, action, handler(player, targetFrom(targetUserId)))
+end
+
+local function onPlayerAdded(player: Player)
+	if crewOf[player] then
+		return -- PlayerAdded and the Start() loop can both see a new player
+	end
+	makeSoloCrew(player)
+	player.CharacterAdded:Connect(function()
+		-- Respawn on the crew's raft. Waits so RaftService's own move to the player's raft runs first.
+		task.wait(Config.CREW_RESPAWN_MOVE_DELAY)
+		local crew = crewOf[player]
+		if crew and crew.Leader ~= player then
+			moveOntoCrewRaft(player)
+		end
+	end)
+end
+
+local function onPlayerRemoving(player: Player)
+	removeFromCrew(player)
+	clearInvitesOf(player)
+	lastRequest[player] = nil
+end
+
 function CrewService.Init()
-	-- TODO: create RemoteEvents, set up state (no yielding here)
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	requestEvent = Instance.new("RemoteEvent")
+	requestEvent.Name = "CrewRequest"
+	requestEvent.Parent = remotes
 end
 
 function CrewService.Start()
-	-- TODO: start loops and connections
+	requestEvent.OnServerEvent:Connect(onRequest)
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
 end
 
 return CrewService
