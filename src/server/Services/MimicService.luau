@@ -1,0 +1,554 @@
+--!strict
+-- One basic night mimic. The server runs all of its AI; clients only ask to hit it.
+--
+-- Each night (workspace attribute IsNight from DayCycleService), MIMIC_SPAWN_DELAY seconds in, MIMIC_PER_RAFT
+-- mimics appear MIMIC_SPAWN_DISTANCE studs from every raft that someone plays on (RaftService.GetPlayRaft).
+-- A mimic starts disguised as a floating plank and drifts toward the raft. Within MIMIC_REVEAL_DISTANCE of a
+-- raft piece (or when hit) it shows itself: it goes for the nearest living player within MIMIC_AGGRO_RANGE
+-- (as long as that player is within MIMIC_LEASH of the raft core), else the nearest raft piece
+-- (RaftService.Damage; the core never breaks). At dawn every mimic sinks away. Health and damage grow by
+-- MIMIC_ACT_SCALE for each Act past the first (raft owner's "Act" Player attribute, SaveService).
+--
+-- Mimics are Models in workspace.Mimics with attributes Health, MaxHealth, Revealed; PrimaryPart "Body".
+--
+-- Client requests: ReplicatedStorage.Remotes.MimicRequest:FireServer("Hit", mimicModel)
+--   The server checks: alive, cooldown (MIMIC_HIT_COOLDOWN), a live mimic, within MIMIC_HIT_RANGE.
+--   It answers MimicRequest:FireClient(player, "Hit", ok, reason)  -- reason: "hit" | "killed" | why not.
+--   The killing hit gives Config.MIMIC_DROP to that player (InventoryService).
+--
+-- Server API:
+--   MimicService.SpawnAt(raft): Model?      -- sends one mimic at a raft now (night or not)
+--   MimicService.ClearAll()                 -- every mimic sinks away
+--   MimicService.GetCount(): number
+--   MimicService.MimicKilled               -- signal (player, mimicModel)
+--
+-- TODO(brother): real mimic model, animations and sounds (design.md §8: no HUD element, darker screen edges
+-- and sound at night); see docs/art-needed.md. Mobile "Attack" button (Stage 3).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local RaftService = require(script.Parent:WaitForChild("RaftService"))
+
+type Mimic = {
+	model: Model,
+	body: BasePart,
+	raft: Model,
+	health: number,
+	maxHealth: number,
+	scale: number,
+	revealed: boolean,
+	nextAttack: number,
+	dead: boolean,
+	bar: Frame?,
+}
+
+local MimicService = {}
+
+local killedEvent = Instance.new("BindableEvent")
+MimicService.MimicKilled = killedEvent.Event
+
+local BODY_SIZE = Vector3.new(3, 3.5, 3)
+local DISGUISE_SIZE = Vector3.new(4, 0.6, 1.6)
+local DISGUISE_COLOR = Color3.fromRGB(140, 105, 70)
+local BODY_COLOR = Color3.fromRGB(22, 28, 34)
+local EYE_COLOR = Color3.fromRGB(255, 70, 50)
+
+local folder: Folder
+local requestEvent: RemoteEvent
+local mimics: { [Model]: Mimic } = {}
+local lastHit: { [Player]: number } = {}
+local nightToken = 0
+
+local function deckTop(): number
+	return Config.RAFT_DECK_Y + Config.RAFT_PIECE_THICKNESS / 2
+end
+
+local function flat(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function coreOf(raft: Model): Vector3
+	return Vector3.new(
+		(raft:GetAttribute("OriginX") :: number?) or 0,
+		(raft:GetAttribute("OriginY") :: number?) or Config.RAFT_DECK_Y,
+		(raft:GetAttribute("OriginZ") :: number?) or 0
+	)
+end
+
+-- Act of the raft's owner (crew leader); 1 if unknown.
+local function actOf(raft: Model): number
+	local userId = raft:GetAttribute("OwnerUserId")
+	local owner = if typeof(userId) == "number" then Players:GetPlayerByUserId(userId) else nil
+	local act = owner and owner:GetAttribute("Act")
+	if typeof(act) == "number" and act == act and act >= 1 then
+		return math.floor(act)
+	end
+	return 1
+end
+
+-- Every raft somebody is playing on right now (no mimics at empty or offline rafts).
+local function playRafts(): { Model }
+	local seen: { [Model]: boolean } = {}
+	local list: { Model } = {}
+	for _, player in Players:GetPlayers() do
+		local raft = RaftService.GetPlayRaft(player)
+		if raft and raft.Parent and not seen[raft] then
+			seen[raft] = true
+			table.insert(list, raft)
+		end
+	end
+	return list
+end
+
+-- Nearest raft piece to a point. Pieces other than the core come first; the core only if nothing else is left.
+local function nearestPiece(raft: Model, from: Vector3): BasePart?
+	local best: BasePart? = nil
+	local bestDist = math.huge
+	local core: BasePart? = nil
+	for _, child in raft:GetChildren() do
+		if child:IsA("BasePart") and child:GetAttribute("GridX") ~= nil then
+			if child:GetAttribute("PieceType") == "Core" then
+				core = child
+			else
+				local d = (flat(child.Position) - flat(from)).Magnitude
+				if d < bestDist then
+					best, bestDist = child, d
+				end
+			end
+		end
+	end
+	return best or core
+end
+
+local function aliveRoot(player: Player): (BasePart?, Humanoid?)
+	local character = player.Character
+	if not character then
+		return nil, nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
+		return root, humanoid
+	end
+	return nil, nil
+end
+
+local function makeBar(body: BasePart): Frame
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "HealthBar"
+	gui.Size = UDim2.fromOffset(70, 8)
+	gui.StudsOffset = Vector3.new(0, 3, 0)
+	gui.MaxDistance = 80
+	gui.Parent = body
+	local back = Instance.new("Frame")
+	back.Size = UDim2.fromScale(1, 1)
+	back.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+	back.BorderSizePixel = 0
+	back.Parent = gui
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = EYE_COLOR
+	fill.BorderSizePixel = 0
+	fill.Parent = back
+	return fill
+end
+
+local function updateBar(m: Mimic)
+	m.model:SetAttribute("Health", m.health)
+	if m.bar then
+		m.bar.Size = UDim2.fromScale(math.clamp(m.health / m.maxHealth, 0, 1), 1)
+	end
+end
+
+local function reveal(m: Mimic)
+	if m.revealed or m.dead then
+		return
+	end
+	m.revealed = true
+	m.model:SetAttribute("Revealed", true)
+	local body = m.body
+	local pos = flat(body.Position) + Vector3.new(0, deckTop() + BODY_SIZE.Y / 2, 0)
+	body.Size = BODY_SIZE
+	body.Color = BODY_COLOR
+	body.Material = Enum.Material.Slate
+	body.CFrame = CFrame.lookAt(pos, pos + body.CFrame.LookVector * Vector3.new(1, 0, 1))
+	for _, side in { -0.6, 0.6 } do
+		local eye = Instance.new("Part")
+		eye.Name = "Eye"
+		eye.Shape = Enum.PartType.Ball
+		eye.Size = Vector3.new(0.6, 0.6, 0.6)
+		eye.Material = Enum.Material.Neon
+		eye.Color = EYE_COLOR
+		eye.Anchored = true
+		eye.CanCollide = false
+		eye.CanTouch = false
+		eye.CFrame = body.CFrame * CFrame.new(side, 0.8, -BODY_SIZE.Z / 2)
+		eye.Parent = m.model
+	end
+	m.bar = makeBar(body)
+	updateBar(m)
+	-- Its first attack comes a moment after it shows itself, so players can react.
+	m.nextAttack = os.clock() + Config.MIMIC_ATTACK_COOLDOWN
+end
+
+local function despawn(m: Mimic)
+	if m.dead then
+		return
+	end
+	m.dead = true
+	mimics[m.model] = nil
+	local model = m.model
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			TweenService:Create(part, TweenInfo.new(1.2), {
+				CFrame = part.CFrame - Vector3.new(0, 8, 0),
+				Transparency = 1,
+			}):Play()
+		end
+	end
+	task.delay(1.3, function()
+		model:Destroy()
+	end)
+end
+
+local function spawnAt(raft: Model): Model?
+	if not raft.Parent then
+		return nil
+	end
+	local act = actOf(raft)
+	local scale = 1 + (act - 1) * Config.MIMIC_ACT_SCALE
+	local angle = math.random() * math.pi * 2
+	local core = coreOf(raft)
+	local pos = Vector3.new(
+		core.X + math.cos(angle) * Config.MIMIC_SPAWN_DISTANCE,
+		Config.RAFT_DECK_Y + (Config.DEBRIS_FLOAT_OFFSET or 0),
+		core.Z + math.sin(angle) * Config.MIMIC_SPAWN_DISTANCE
+	)
+
+	local model = Instance.new("Model")
+	model.Name = "Mimic"
+	local body = Instance.new("Part")
+	body.Name = "Body"
+	body.Size = DISGUISE_SIZE
+	body.Color = DISGUISE_COLOR
+	body.Material = Enum.Material.WoodPlanks
+	body.Anchored = true
+	body.CanCollide = false
+	body.CanTouch = false
+	body.CanQuery = true
+	body.CFrame = CFrame.lookAt(pos, Vector3.new(core.X, pos.Y, core.Z))
+	body.Parent = model
+	model.PrimaryPart = body
+
+	local maxHealth = math.floor(Config.MIMIC_MAX_HEALTH * scale + 0.5)
+	model:SetAttribute("Health", maxHealth)
+	model:SetAttribute("MaxHealth", maxHealth)
+	model:SetAttribute("Revealed", false)
+	model:SetAttribute("RaftName", raft.Name)
+	model.Parent = folder
+
+	mimics[model] = {
+		model = model,
+		body = body,
+		raft = raft,
+		health = maxHealth,
+		maxHealth = maxHealth,
+		scale = scale,
+		revealed = false,
+		nextAttack = 0,
+		dead = false,
+		bar = nil,
+	}
+	return model
+end
+
+-- Moves the mimic toward `target` (flat), stopping `stopAt` studs short. Faces the target.
+local function moveToward(m: Mimic, target: Vector3, speed: number, stopAt: number, dt: number)
+	local body = m.body
+	local here = body.Position
+	local offset = flat(target) - flat(here)
+	local dist = offset.Magnitude
+	local y = if m.revealed then deckTop() + BODY_SIZE.Y / 2 else here.Y
+	local newPos = Vector3.new(here.X, y, here.Z)
+	if dist > stopAt and dist > 1e-3 then
+		local step = math.min(speed * dt, dist - stopAt)
+		newPos += offset.Unit * step
+	end
+	local look = if dist > 1e-3 then Vector3.new(target.X, y, target.Z) else newPos + body.CFrame.LookVector
+	m.model:PivotTo(CFrame.lookAt(newPos, look))
+end
+
+local function step(m: Mimic, dt: number, now: number)
+	local raft = m.raft
+	if not raft.Parent then
+		despawn(m)
+		return
+	end
+	local here = m.body.Position
+	local piece = nearestPiece(raft, here)
+
+	if not m.revealed then
+		if not piece then
+			despawn(m)
+			return
+		end
+		if (flat(piece.Position) - flat(here)).Magnitude <= Config.MIMIC_REVEAL_DISTANCE then
+			reveal(m)
+		else
+			moveToward(m, piece.Position, Config.MIMIC_SPEED, 0, dt)
+		end
+		return
+	end
+
+	-- Revealed: nearest living player close to it (and near this raft), else the nearest piece.
+	local core = coreOf(raft)
+	local targetRoot: BasePart? = nil
+	local targetHumanoid: Humanoid? = nil
+	local bestDist = Config.MIMIC_AGGRO_RANGE
+	for _, player in Players:GetPlayers() do
+		local root, humanoid = aliveRoot(player)
+		if root and humanoid then
+			local d = (flat(root.Position) - flat(here)).Magnitude
+			if d <= bestDist and (flat(root.Position) - flat(core)).Magnitude <= Config.MIMIC_LEASH then
+				targetRoot, targetHumanoid, bestDist = root, humanoid, d
+			end
+		end
+	end
+
+	local targetPos: Vector3
+	if targetRoot then
+		targetPos = targetRoot.Position
+	elseif piece then
+		targetPos = piece.Position
+	else
+		return
+	end
+
+	local reach = Config.MIMIC_ATTACK_RANGE
+	moveToward(m, targetPos, Config.MIMIC_CHASE_SPEED, reach * 0.6, dt)
+
+	if now < m.nextAttack then
+		return
+	end
+	local distNow = (flat(targetPos) - flat(m.body.Position)).Magnitude
+	if distNow > reach then
+		return
+	end
+	if targetRoot and targetHumanoid then
+		if math.abs(targetRoot.Position.Y - m.body.Position.Y) > 10 then
+			return
+		end
+		targetHumanoid:TakeDamage(Config.MIMIC_PLAYER_DAMAGE * m.scale)
+	elseif piece then
+		local gx = piece:GetAttribute("GridX")
+		local gz = piece:GetAttribute("GridZ")
+		if typeof(gx) == "number" and typeof(gz) == "number" then
+			RaftService.Damage(raft, gx, gz, Config.MIMIC_RAFT_DAMAGE * m.scale)
+		end
+	end
+	m.nextAttack = now + Config.MIMIC_ATTACK_COOLDOWN
+end
+
+local function spawnForAllRafts()
+	for _, raft in playRafts() do
+		for _ = 1, Config.MIMIC_PER_RAFT do
+			spawnAt(raft)
+		end
+	end
+end
+
+local function clearAll()
+	local list = {}
+	for _, m in mimics do
+		table.insert(list, m)
+	end
+	for _, m in list do
+		despawn(m)
+	end
+end
+
+local function onNightChanged()
+	nightToken += 1
+	local token = nightToken
+	if workspace:GetAttribute("IsNight") == true then
+		task.delay(Config.MIMIC_SPAWN_DELAY, function()
+			if token == nightToken and workspace:GetAttribute("IsNight") == true then
+				spawnForAllRafts()
+			end
+		end)
+	else
+		clearAll()
+	end
+end
+
+local function reply(player: Player, ok: boolean, reason: string)
+	requestEvent:FireClient(player, "Hit", ok, reason)
+end
+
+local function onRequest(player: Player, action: any, target: any)
+	if action ~= "Hit" then
+		return
+	end
+	local now = os.clock()
+	local last = lastHit[player]
+	if last and now - last < Config.MIMIC_HIT_COOLDOWN then
+		reply(player, false, "too fast")
+		return
+	end
+	lastHit[player] = now
+
+	local root = aliveRoot(player)
+	if not root then
+		reply(player, false, "dead")
+		return
+	end
+	if typeof(target) ~= "Instance" then
+		reply(player, false, "no mimic")
+		return
+	end
+	local model: Instance = target
+	if model:IsA("BasePart") and model.Parent then
+		model = model.Parent
+	end
+	local m = if model:IsA("Model") then mimics[model] else nil
+	if not m or m.dead then
+		reply(player, false, "no mimic")
+		return
+	end
+	if (root.Position - m.body.Position).Magnitude > Config.MIMIC_HIT_RANGE then
+		reply(player, false, "too far")
+		return
+	end
+
+	reveal(m)
+	m.health -= Config.MIMIC_HIT_DAMAGE
+	updateBar(m)
+	local body = m.body
+	body.Color = Color3.fromRGB(200, 60, 60)
+	task.delay(0.15, function()
+		if body.Parent then
+			body.Color = BODY_COLOR
+		end
+	end)
+
+	if m.health <= 0 then
+		despawn(m)
+		for item, amount in Config.MIMIC_DROP do
+			InventoryService.Add(player, item, amount)
+		end
+		killedEvent:Fire(player, m.model)
+		reply(player, true, "killed")
+	else
+		reply(player, true, "hit")
+	end
+end
+
+-- Studio-only test hook: ServerStorage.MimicServiceDebug:Invoke("Spawn" | "Clear" | "List").
+local function makeStudioDebugHook()
+	local hook = Instance.new("BindableFunction")
+	hook.Name = "MimicServiceDebug"
+	hook.OnInvoke = function(command: string): any
+		if command == "Spawn" then
+			local n = 0
+			for _, raft in playRafts() do
+				if spawnAt(raft) then
+					n += 1
+				end
+			end
+			return n
+		elseif command == "Clear" then
+			clearAll()
+			return true
+		elseif command == "List" then
+			local out = {}
+			for _, m in mimics do
+				table.insert(out, {
+					health = m.health,
+					revealed = m.revealed,
+					raft = m.raft.Name,
+					pos = m.body.Position,
+				})
+			end
+			return out
+		end
+		return nil
+	end
+	hook.Parent = ServerStorage
+end
+
+-- Public API ---------------------------------------------------------------
+
+function MimicService.SpawnAt(raft: Model): Model?
+	return spawnAt(raft)
+end
+
+function MimicService.ClearAll()
+	clearAll()
+end
+
+function MimicService.GetCount(): number
+	local n = 0
+	for _ in mimics do
+		n += 1
+	end
+	return n
+end
+
+function MimicService.Init()
+	folder = Instance.new("Folder")
+	folder.Name = "Mimics"
+	folder.Parent = workspace
+
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	requestEvent = Instance.new("RemoteEvent")
+	requestEvent.Name = "MimicRequest"
+	requestEvent.Parent = remotes
+end
+
+function MimicService.Start()
+	requestEvent.OnServerEvent:Connect(onRequest)
+	workspace:GetAttributeChangedSignal("IsNight"):Connect(onNightChanged)
+	Players.PlayerRemoving:Connect(function(player)
+		lastHit[player] = nil
+	end)
+	if RunService:IsStudio() then
+		makeStudioDebugHook()
+	end
+	if workspace:GetAttribute("IsNight") == true then
+		onNightChanged()
+	end
+
+	local accumulated = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		accumulated += dt
+		if accumulated < Config.MIMIC_TICK_SECONDS then
+			return
+		end
+		local stepDt = math.min(accumulated, 0.5)
+		accumulated = 0
+		local now = os.clock()
+		local list = {}
+		for _, m in mimics do
+			table.insert(list, m)
+		end
+		for _, m in list do
+			if not m.dead then
+				step(m, stepDt, now)
+			end
+		end
+	end)
+end
+
+return MimicService
