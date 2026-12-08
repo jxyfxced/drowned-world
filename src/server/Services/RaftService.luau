@@ -12,9 +12,12 @@
 -- Client requests: ReplicatedStorage.Remotes.RaftRequest:FireServer(action, x, z, pieceType?)
 --   action = "Place" | "Remove" | "Repair". The server answers with
 --   RaftRequest:FireClient(player, action, ok, reason).
+--   Placing takes Config.RAFT_PIECES[pieceType].Cost from the builder's inventory; removing gives it back
+--   to whoever removes it. A piece with BenchTier gets a bench model on top (CraftingService uses it).
 --
 -- Server API for other services:
 --   RaftService.GetRaftOf(player): Model?
+--   RaftService.GetPlayRaft(player): Model?   -- the raft the player plays on (crew raft, else own)
 --   RaftService.Damage(raft, x, z, amount): boolean   -- true if the piece broke
 --   RaftService.GetLayout(player): { {x, z, pieceType, health} }   -- for SaveService
 --   RaftService.LoadLayout(player, layout)   -- rebuilds the raft from a saved layout
@@ -24,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local CrewService = require(script.Parent:WaitForChild("CrewService")) -- requires RaftService lazily: no cycle
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
 export type PieceData = { x: number, z: number, pieceType: string, health: number }
 
@@ -39,7 +43,55 @@ local lastAction: { [Player]: number } = {}
 local COLORS: { [string]: Color3 } = {
 	Core = Color3.fromRGB(120, 80, 45),
 	Foundation = Color3.fromRGB(165, 120, 75),
+	Reinforced = Color3.fromRGB(110, 115, 120),
+	Workbench = Color3.fromRGB(165, 120, 75),
+	Workshop = Color3.fromRGB(165, 120, 75),
 }
+
+-- Placeholder bench models (TODO(brother): art, see docs/art-needed.md).
+local BENCH_LOOK: { [number]: { color: Color3, material: Enum.Material, label: string } } = {
+	[1] = { color = Color3.fromRGB(95, 65, 40), material = Enum.Material.Wood, label = "Bench I" },
+	[2] = { color = Color3.fromRGB(80, 85, 95), material = Enum.Material.DiamondPlate, label = "Bench II" },
+}
+
+local function addBenchModel(piece: BasePart, tier: number)
+	local look = BENCH_LOOK[tier] or BENCH_LOOK[1]
+	local bench = Instance.new("Part")
+	bench.Name = "Bench"
+	bench.Anchored = true
+	bench.Size = Vector3.new(Config.RAFT_CELL_SIZE * 0.6, 2.6, Config.RAFT_CELL_SIZE * 0.35)
+	bench.Position = piece.Position + Vector3.new(0, (piece.Size.Y + bench.Size.Y) / 2, 0)
+	bench.Color = look.color
+	bench.Material = look.material
+	bench.TopSurface = Enum.SurfaceType.Smooth
+	bench.BottomSurface = Enum.SurfaceType.Smooth
+	local tag = Instance.new("BillboardGui")
+	tag.Size = UDim2.fromOffset(110, 26)
+	tag.StudsOffset = Vector3.new(0, 2.6, 0)
+	tag.MaxDistance = 40
+	tag.AlwaysOnTop = false
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.TextColor3 = Color3.fromRGB(255, 235, 180)
+	text.TextStrokeTransparency = 0.4
+	text.Font = Enum.Font.GothamBold
+	text.TextScaled = true
+	text.Text = `{look.label} · C`
+	text.Parent = tag
+	tag.Parent = bench
+	bench.Parent = piece
+end
+
+-- Checks the player has every item of a piece's cost. Returns a reason like "need 2 Plank" if not.
+local function canPay(player: Player, cost: { [string]: number }?): (boolean, string?)
+	for item, n in cost or {} do
+		if InventoryService.Get(player, item) < n then
+			return false, `need {n} {item}`
+		end
+	end
+	return true, nil
+end
 
 local NEIGHBOURS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
@@ -87,6 +139,9 @@ local function makePiece(raft: Model, x: number, z: number, pieceType: string, h
 	part:SetAttribute("PieceType", pieceType)
 	part:SetAttribute("MaxHealth", info.MaxHealth)
 	part:SetAttribute("Health", math.clamp(health or info.MaxHealth, 1, info.MaxHealth))
+	if info.BenchTier then
+		addBenchModel(part, info.BenchTier)
+	end
 	part.Parent = raft
 	if pieceType == "Core" then
 		raft.PrimaryPart = part
@@ -189,7 +244,7 @@ local function inReach(player: Player, raft: Model, x: number, z: number): boole
 	return (root.Position - cellWorldPosition(raft, x, z)).Magnitude <= Config.RAFT_REACH
 end
 
-local function place(raft: Model, x: number, z: number, pieceType: any): (boolean, string?)
+local function place(player: Player, raft: Model, x: number, z: number, pieceType: any): (boolean, string?)
 	if typeof(pieceType) ~= "string" or pieceType == "Core" or Config.RAFT_PIECES[pieceType] == nil then
 		return false, "bad piece"
 	end
@@ -199,25 +254,38 @@ local function place(raft: Model, x: number, z: number, pieceType: any): (boolea
 	if not hasNeighbour(raft, x, z) then
 		return false, "not next to the raft"
 	end
-	-- TODO(crafting): take the piece's cost from the inventory once crafting exists. Free for now.
+	local cost = Config.RAFT_PIECES[pieceType].Cost
+	local ok, reason = canPay(player, cost)
+	if not ok then
+		return false, reason
+	end
+	for item, n in cost or {} do
+		InventoryService.Remove(player, item, n)
+	end
 	makePiece(raft, x, z, pieceType)
 	return true, nil
 end
 
-local function remove(raft: Model, x: number, z: number, _pieceType: any): (boolean, string?)
+local function remove(player: Player, raft: Model, x: number, z: number, _pieceType: any): (boolean, string?)
 	local piece = getPiece(raft, x, z)
 	if not piece then
 		return false, "no piece"
 	end
-	if piece:GetAttribute("PieceType") == "Core" then
+	local pieceType = piece:GetAttribute("PieceType")
+	if pieceType == "Core" then
 		return false, "core can't be removed"
 	end
 	piece:Destroy()
+	-- The remover gets the piece's cost back (pieces that sink because they came loose give nothing).
+	local info = if typeof(pieceType) == "string" then Config.RAFT_PIECES[pieceType] else nil
+	for item, n in (info and info.Cost) or {} do
+		InventoryService.Add(player, item, n)
+	end
 	sinkLoosePieces(raft)
 	return true, nil
 end
 
-local function repair(raft: Model, x: number, z: number, _pieceType: any): (boolean, string?)
+local function repair(_player: Player, raft: Model, x: number, z: number, _pieceType: any): (boolean, string?)
 	local piece = getPiece(raft, x, z)
 	if not piece then
 		return false, "no piece"
@@ -231,7 +299,7 @@ local function repair(raft: Model, x: number, z: number, _pieceType: any): (bool
 	return true, nil
 end
 
-local ACTIONS: { [string]: (Model, number, number, any) -> (boolean, string?) } = {
+local ACTIONS: { [string]: (Player, Model, number, number, any) -> (boolean, string?) } = {
 	Place = place,
 	Remove = remove,
 	Repair = repair,
@@ -266,7 +334,7 @@ local function onRequest(player: Player, action: any, x: any, z: any, pieceType:
 		reply(false, "too far")
 		return
 	end
-	reply(handler(raft, x, z, pieceType))
+	reply(handler(player, raft, x, z, pieceType))
 end
 
 local function moveOntoRaft(player: Player, character: Model)
@@ -356,6 +424,11 @@ end
 
 function RaftService.GetRaftOf(player: Player): Model?
 	return raftByUserId[player.UserId]
+end
+
+-- The raft the player plays on: their crew's raft, else their own.
+function RaftService.GetPlayRaft(player: Player): Model?
+	return raftFor(player)
 end
 
 -- Damages one piece. The core never drops below 1 health. Returns true if the piece broke.

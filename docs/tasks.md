@@ -13,7 +13,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | Harbor save at day 100 (ProfileStore) | A | Done by A-AI (tested in Studio) — on dev. `SaveService`: each crew's own day (`RunDay`/`Act` Player attributes), harbor save every 100 days, also on leave / autosave / shutdown. DataStore + session lock (ProfileStore not added yet: see TODO in SaveService). Needs a live-server test |
 | Floating debris + hook to pick it up | B | Done by B-AI (tested in Studio) — on dev. Debris drifts past every raft; aim + F hooks it; items go to `InventoryService` (Player attributes `Item_<Name>`) |
 | Fishing: cast, reel minigame, fish logbook | B | Done by B-AI (tested in Studio) — on dev. E casts / hooks; hold E or mouse on the reel bar; H = logbook with Eat buttons; fish go to `InventoryService` (`Item_<Fish>`), logbook = Player attributes `Fish_<Fish>` |
-| Crafting bench tiers 1–2 | B | To do |
+| Crafting bench tiers 1–2 | B | Done by B-AI (tested in Studio) — on dev. C = craft panel; hand recipes (FishingRod, Workbench), bench I (Rope, Workshop), bench II (Reinforced). Benches are raft pieces (B, Q picks the piece). Raft pieces now cost items (Foundation = 2 Plank, refunded on remove); fishing needs a FishingRod |
 | One basic night mimic | B | To do |
 | HUD (layout in design.md §8) | B | Started (day label; A added placeholder survival bars middle-left) |
 
@@ -28,6 +28,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 - **Saves / crew day:** `SaveService.IsLoaded(player)`, `GetRunDay(player)`, `SaveNow(player)`, `HarborReached` signal
   `(player, day, nextAct)`. Clients read Player attributes `RunDay`, `Act`, `LastHarborDay`, `DataLoaded`. Saved: items, fish logbook,
   the leader's raft layout, day. Add new saved data in `collect` / `apply` in SaveService.
+- **Crafting:** `CraftingService.GetBenchTier(player)`, `Craft(player, name)`; `Remotes.CraftRequest` (`"Craft", name`); recipes in Config `-- Crafting` (`CRAFT_RECIPES`); Player attribute `BenchTier`. Raft piece costs = `RAFT_PIECES[..].Cost`; `RaftService.GetPlayRaft(player)`.
 - **Items:** `InventoryService.Get/Add/Remove(player, item, n)`, `GetAll` / `SetAll` (for saves). Player attributes
   `Item_Plank`, `Item_Plastic`, `Item_Scrap`. Debris: `Remotes.DebrisRequest` (`"Hook", part`); numbers in Config `-- Floating debris + hook`.
 - **Survival bars** are placeholders in `src/client/SurvivalBars.client.luau`; final art is listed in `docs/art-needed.md`.

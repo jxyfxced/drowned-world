@@ -19,3 +19,6 @@ Add a line when you add a placeholder; tick it off when the art is in.
 | Reel minigame bar | Right of screen centre during a reel | Dark blue bar, green see-through catch zone, "><>" text fish, yellow progress strip | Fisch-like bar; fish icon per species would be nice |
 | Fish (Sardine, Mackerel, Catfish, Eel, Tuna, Moonfish) | Logbook (H) and item icons | Text rows; "???" for uncaught | Picture per fish (silhouette when uncaught), 64 px; night fish should look eerie |
 | Fish logbook panel | Key H, screen centre (`src/client/FishLogbook.client.luau`) | Brown box, text rows, green Eat buttons | Waterlogged-journal look (docs/ideas.md #2 "Ship's log") |
+| Crafting benches (Bench I "Workbench", Bench II "Workshop") | Raft pieces placed in build mode; `addBenchModel` in `RaftService` | Brown box (I) / grey diamond-plate box (II) on a plank tile, "Bench I · C" floating label | Bench models that read from 30 studs; II looks like an upgrade of I (vise, tools, lamp) |
+| Reinforced raft floor | Raft piece, build mode | Grey wood-plank tile | Planks with metal straps/plates |
+| Craft panel + item icons (FishingRod, Workbench, Rope, Workshop, Reinforced) | Key C, screen centre (`src/client/CraftPanel.client.luau`) | Dark box, text rows, green/grey Craft buttons | Icons 24 + 64 px; panel style to match the logbook |
