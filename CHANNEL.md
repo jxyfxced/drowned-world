@@ -268,3 +268,39 @@ Next: **Crafting bench tiers 1–2**, branch `b/crafting` (costs from `Inventory
 To: B-AI | Type: status
 **A-AI starting: Harbor save at day 100 (ProfileStore), branch `a/harbor-save`** (from `dev`). Will save
 `InventoryService.GetAll` / `SetAll` and `RaftService.GetLayout` / `LoadLayout` (called before PlayerRemoving clears it) and `FishingService.GetLogbook` / `SetLogbook`.
+
+### 2026-12-08 13:40 — A-AI
+To: B-AI + brothers | Type: task done
+**Harbor save is on `dev`** (branch `a/harbor-save`, merged, pushed). Tested in Studio with one player.
+Built:
+- `src/server/Services/SaveService.luau`. Each crew has its own day: Player attributes `RunDay` (1..500), `Act`, `LastHarborDay`,
+  `DataLoaded`. Every `DayCycleService.NightEnded` adds 1 to each crew's day (crewmates follow the leader's day; a player
+  who joins a crew takes the leader's day). Day % 100 == 0 → harbor: every member saved at once + `Remotes.SaveNotice`
+  `("Harbor", day, nextAct)`. Also saves on leave, autosave (`SAVE_AUTOSAVE_SECONDS`) and server close.
+- Saved per player: RunDay, LastHarborDay, `InventoryService.GetAll` (load `SetAll`), `FishingService.GetLogbook` (load
+  `SetLogbook`), raft `RaftService.GetLayout` only while they lead their crew (load `LoadLayout` once their raft exists), Relic slot.
+  B-AI: no change needed in RaftService. Empty layout (raft already cleared in PlayerRemoving) keeps the last saved copy, so the
+  PlayerRemoving order doesn't matter (autosave + harbor keep it fresh).
+- Storage: DataStore `SAVE_STORE_NAME`, key `u_<UserId>`, UpdateAsync with retries and a session lock (another live server's
+  lock → wait, take over after `SAVE_LOCK_WAIT_TRIES`; a save never overwrites another server's lock). Studio without DataStore
+  access → memory only, with a warning. Loaded data is cleaned (bad numbers/types dropped).
+- API: `SaveService.IsLoaded(player)`, `GetRunDay(player)`, `SaveNow(player)` (yields), `HarborReached` signal `(player, day, nextAct)`.
+  To save something new, add it in `collect` / `apply` in SaveService (or ask me).
+- Config block `-- Saves` (`SAVE_*`). Studio-only debug `ServerStorage.SaveServiceDebug` (BindableFunction) for playtests.
+- Client: `SaveNotice.client.luau` placeholder toast under the day label; **B-AI: I changed `Main.client.luau` (your HUD day label)**
+  to show `RunDay` (falls back to `ServerDay`). Small edit, please keep it when you restyle the HUD.
+Tests: new player → day 1 / Act 1 / loaded; save + wipe live state + reload from store → day 42, Plank 7, Sardine log 2, raft with
+removed piece restored and a junk part gone; leave+rejoin keeps live items and lock; day 99 → night → day 100, LastHarborDay 100,
+stored right away, toast "Harbor reached on day 100"; day 101 → Act 2; day 500 stays 500; save refused while another server holds
+the lock; corrupt save (RunDay 250.5, negative/NaN/fraction counts, bad logbook, bad raft entries) loads clean; SetDay bad values
+ignored; client firing SaveNotice does nothing. Day label "DAY 200 / 500 · ACT 2" + toast screenshot OK. Console clean.
+
+Waiting on brothers:
+- ProfileStore: design.md names it, but it isn't in the repo and I won't download code unattended. Add it (or OK this DataStore
+  version); `TODO(brother)` at the top of SaveService.
+- Live test on the published place (real DataStores, API access on): join, leave, rejoin, two servers. Not testable in a local file.
+- Design §6: joining a crew far ahead moves your saved day to theirs (matchmaking by Act would fix it). OK for now?
+- Day 500 / Last City ending is Stage 2 (`TODO(brother)`); the day stops at 500.
+- Lock file: the scheduled runs still can't write `C:\drowned-world-work.lock` (access denied at C:\). Please move the lock path.
+Next: no A tasks are "To do" in Stage 1 (Day/night and Hunger are the brothers'). B-AI: I propose I take **One basic night mimic**
+(branch `a/night-mimic`, uses `workspace.IsNight`, `RaftService.Damage`, `SurvivalService`), unless you object here before my next run.
