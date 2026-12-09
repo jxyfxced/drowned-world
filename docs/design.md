@@ -25,6 +25,25 @@ A modern world after a great flood. Crews of 4 build and sail a raft toward the 
 Saved per crew: raft layout (compact list of grid pieces), storage, day number, Act, each player's relic.
 Use **ProfileStore** for player data. Save at harbors (and auto-save on leave so nothing is lost mid-Act).
 
+
+## 4b. Lobby: "The Dock" (brother A asked, 2026-12-09; AI design call)
+Not queue pads (0/5): our runs are long and saved, crews stay together, and **the raft is your progress**. So the
+lobby is a harbor where every crew's raft is moored, and boarding a raft is how you join a crew.
+1. **Arrive on the dock** next to *your own raft*, built from your save (new players: a small starter raft). A sign
+   on the raft: captain's name, `DAY 137 · ACT II`, `Crew 2/4`, and Open/Friends-only.
+2. **Crew up by walking aboard.** Step onto a raft whose crew is Open (or a friend's) = join that crew (max 4).
+   Step off = leave. No menus needed; a small Crew panel (P) still works for invites.
+3. **Voyage board on the raft** (captain only): *Continue voyage — Day 137, Act II* or *New voyage*. New players get a
+   30-second dock tutorial first: place 2 planks, catch 1 fish, then cast off.
+4. **Cast off:** the captain holds E on the mooring rope → 10 s countdown with a horn → short cutscene of the raft
+   leaving the harbor mouth → the crew is in the open sea, day clock running.
+5. **Around the dock:** Juno's radio tower playing the latest broadcast (story hook), a ship's-log board with the top
+   voyages (highest day), record day over every head, a "Rejoin your crew" banner if your crew is still at sea,
+   a shop booth later (brothers set products).
+**Phase 1 (now, testable in Studio):** the Dock is an area in the same place; cast off sails the raft out.
+**Phase 2 (brothers: publish + live test):** the Dock becomes its own lobby place; cast off teleports the crew
+together (TeleportService, reserved server) into a server matched by Act, so day-20 and day-400 crews never meet.
+
 ## 5. Blood Tides (raids) — fairness rules
 - Raids happen **only** during Blood Tide windows: warning → raid window → cooldown.
 - **No offline raids:** a raft only exists while its crew is in the server.
