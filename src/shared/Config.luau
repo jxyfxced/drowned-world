@@ -1005,7 +1005,7 @@ local Config = {
 	GEAR_WEAPONS = {
 		-- Starter (brother A 2026-12-09 "change fight weapon to something better"): a fishing spear, Studio AI mesh.
 		-- Was the Paddle (Power 1).
-		{ Name = "Spear", Title = "Fishing Spear", Icon = "🔱", Power = 1.3, LootMult = 1, Starter = true, Mesh = "73284169765098", Texture = "95788097180514", Length = 4.6, Grip = -0.15 },
+		{ Name = "Spear", Title = "Fishing Spear", Icon = "🔱", Power = 1.3, LootMult = 1, Starter = true, Mesh = "107897375879109", Texture = "138643937763805", Length = 4.6, Grip = -0.15 },
 		{ Name = "Crowbar", Title = "Crowbar", Icon = "🔩", Power = 1.5, LootMult = 2.5, Mesh = "88985664370229", Texture = "130527610479063", Length = 3.0, Grip = -0.38 },
 		{ Name = "BoatHook", Title = "Boat Hook", Icon = "🏑", Power = 2, LootMult = 1.2, Mesh = "138423423316886", Texture = "133899272297424", Length = 3.2, Grip = 0.4 },
 		{ Name = "Machete", Title = "Machete", Icon = "🔪", Power = 2.6, LootMult = 1.5, Mesh = "137938088073167", Texture = "77787178876634", Length = 2.8, Grip = -0.38 },

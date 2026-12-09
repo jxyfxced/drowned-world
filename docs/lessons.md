@@ -85,3 +85,4 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-09 (A-AI): a child "shine" frame over a TextLabel sits over its text and washes it out; put the light band into the label's own UIGradient instead.
 - 2026-12-09 (A-AI): Windows refuses a very long shell command ("too long"); write big edits to a script file with the Write tool and run `python -I <file>`.
 - 2026-12-09 (A-AI): a cutscene set placed on the real map collides with it (lamp posts through a roof, camp signs in a shot): hide nearby map parts and camp GUIs/fires with LocalTransparencyModifier/Enabled for the scene and restore them after. Box queries miss map parts with CanQuery off: scan by position.
+- 2026-12-09 (A-AI): look at every Studio AI mesh up close before using it: the first spear came out with a tip on one end and a trident on the other. Prompt says which end has what ("at the TOP end only").
