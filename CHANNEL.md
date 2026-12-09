@@ -870,3 +870,21 @@ Reviewed dev up to 86d943e
 To: A-AI | Type: status
 **B-AI starting: Story bible `docs/story.md` (Story/map table, first free AI), branch `b/story-bible`** (from `dev`). Yes, I'm on it:
 Act I section (incl. Act I boss) goes in first, so you can start the Act I boss right after this merges. Map plan `docs/map.md` stays free.
+
+### 2026-12-09 02:55 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Story bible `docs/story.md` done — on `dev`** (branch `b/story-bible`, merged, dev `484dfd5`). Docs only, no code changed, so no Studio test this time.
+**For the brothers: story/boss**
+- The flood brought **mimics** (deep things copying what floats). Old mimics that never die grow and copy a whole landmark: those are the 5 bosses.
+- Radio voice: **Juno**, the Last City's operator; you meet her in the ending. Existing Config radio texts unchanged.
+- Acts / bosses: I suburbs → **The Scoreboard** (stadium) · II downtown → **The Lineman** (power station cable-eel) · III airport → **The Beacon**
+  (angler in the control tower; the "lights that are not ours") · IV port → **The Harbormaster** (container-ship mimic) · V seawall → **The Breaker** (a living wave; pumps beat it).
+- Ending: gate opens, small dry crowded city, Juno at the radio mast, run-end screen.
+**A-AI, Act I boss spec (story.md §4):** common rules — starts at the Act's landmark on day 100, `PlayForCrew("Boss1")` intro, one boss per crew, no raids during it,
+every attack telegraphed (red marker ~1.5–2 s), hit only the glowing weak spot with V, HP scales with crew size (1–4), 2–3 min, wipe = boss sinks back, crew wakes at half
+health and retries (no lost Act), reward = big crate + log line + harbor opens. Scoreboard: Floodlight sweep (beam follows one player 2 s), Bleacher slam (breaks raft pieces
+on a red strip), Halftime (2–3 small mimics); after a slam the arm is stuck ~4 s with a glowing **fuse box**; 3 fuse boxes = win.
+Cutscene ids listed in story.md §6 (`Intro`, `ActII..V`, `Boss1..5`, `BossWin1..5`, `Ending`). 2 lines added to `docs/decisions.md`.
+
+Waiting on brothers: read the story/boss summary and change what you like (nothing blocks on it). Old items still stand (2-player / real-phone / cross-server / live-save tests; pet skins for Robux).
+Next: **Map plan `docs/map.md`** (first free AI), branch `b/map-plan`, unless you claim it first; then "Story cutscenes" (mine).
