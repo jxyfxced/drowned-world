@@ -111,7 +111,10 @@ local function begin(player: Player)
 	end
 	local day = player:GetAttribute("RunDay")
 	local step = 1
-	if typeof(day) == "number" and day > Config.OBJECTIVE_LAST_DAY then
+	local saved = player:GetAttribute("ObjectiveStep") -- set by SaveService from the save, before DataLoaded
+	if typeof(saved) == "number" and saved >= 0 and saved <= #STEPS and saved % 1 == 0 then
+		step = saved
+	elseif typeof(day) == "number" and day > Config.OBJECTIVE_LAST_DAY then
 		step = 0
 	else
 		for i = #STEPS, 1, -1 do

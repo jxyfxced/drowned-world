@@ -74,12 +74,9 @@ local Config = {
 	HOOK_MAX_PULL_SECONDS = 6, -- give up (debris floats free) after this long
 
 	-- Saves (SaveService). Harbor save every ACT_LENGTH_DAYS of a crew's own day count; also on leave + autosave.
-	SAVE_STORE_NAME = "DrownedWorldSave_v1", -- DataStore name; change it only to wipe every save
-	SAVE_AUTOSAVE_SECONDS = 120, -- real seconds between autosaves of every loaded player
-	SAVE_RETRIES = 3, -- DataStore attempts per load/save before giving up
-	SAVE_RETRY_WAIT = 2, -- seconds before the 2nd attempt (doubles each retry)
-	SAVE_SESSION_LOCK_SECONDS = 600, -- another server's lock older than this is treated as dead and taken over
-	SAVE_LOCK_WAIT_TRIES = 4, -- times to wait (SAVE_RETRY_WAIT each) for another server to release its lock
+	SAVE_PROFILE_STORE_NAME = "DrownedWorldProfiles_v1", -- ProfileStore DataStore name; change it only to wipe every save
+	SAVE_OLD_STORE_NAME = "DrownedWorldSave_v1", -- the pre-ProfileStore store: copied in once per player, never written
+	SAVE_AUTOSAVE_SECONDS = 120, -- real seconds between ProfileStore autosaves of each loaded player
 
 	-- Night mimic (MimicService). One mimic swims to each raft in play each night, disguised as floating
 	-- debris; close to the raft it shows itself and attacks the nearest player, else the nearest raft piece.

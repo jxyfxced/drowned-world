@@ -17,7 +17,8 @@
 -- Server API:
 --   ShipsLogService.AddEntry(player, text): boolean   -- e.g. a random event: "A fuel tanker drifted past."
 --   ShipsLogService.GetEntries(player): { Entry }     -- a copy, oldest first
--- TODO(brother): save the log with the run? (SaveService collect/apply; A's file). Now it starts empty each join.
+--   ShipsLogService.SetEntries(player, list)          -- SaveService restores the saved log on join (checked here too)
+-- The log is saved with the run (SaveService "ShipsLog", decided in docs/decisions.md).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -70,6 +71,21 @@ end
 
 function ShipsLogService.GetEntries(player: Player): { Entry }
 	return table.clone(entries[player] or {})
+end
+
+function ShipsLogService.SetEntries(player: Player, list: any)
+	local out: { Entry } = {}
+	if typeof(list) == "table" then
+		for _, e in ipairs(list) do
+			if typeof(e) == "table" and typeof(e.Day) == "number" and typeof(e.Text) == "string" and e.Text ~= "" then
+				table.insert(out, { Day = math.max(1, math.floor(e.Day)), Text = string.sub(e.Text, 1, MAX_TEXT) })
+			end
+		end
+	end
+	while #out > Config.SHIPSLOG_MAX_ENTRIES do
+		table.remove(out, 1)
+	end
+	entries[player] = out
 end
 
 local function bump(player: Player, attribute: string)
