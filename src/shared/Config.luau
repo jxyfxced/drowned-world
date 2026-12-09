@@ -218,6 +218,28 @@ local Config = {
 		{ Name = "BusYard", Title = "Sunny Bay Bus Yard", Icon = "🚌", Bearing = 300, Distance = 700, Loot = { "Office", "Garage" } }, -- B-AI: behind the school, past Palm Street (300 so the houses at 320 don't hide it)
 		{ Name = "Mall", Title = "Sunny Bay Mall", Icon = "🛍️", Bearing = 10, Distance = 800, Loot = { "FoodCourt", "DeptStore" } }, -- B-AI: downtown, tall + far; 10 not 0 so the gas station doesn't stand in front of it
 	},
+
+	-- Roads between places (B-AI; map.md §9 "Between places", RoadsView.client.luau). Display only, the same for
+	-- every player (fixed seed). Each route is a straight line from one place centre to another; nothing is drawn
+	-- inside a place's radius (+ ROUTE_PLACE_GAP) or within ROUTE_DECK_CLEAR of the raft core. Lamps light up at
+	-- night with SCENERY_NIGHT_START / SCENERY_NIGHT_END.
+	-- Kind "StreetLight" = half-sunk lamp posts (Coastal Highway); "Boardwalk" = pilings with a plank deck you
+	-- can climb onto and rest on between swims (Beach Road).
+	ACT1_ROUTES = {
+		{ From = "GasStation", To = "Suburbs", Kind = "StreetLight" }, -- Coastal Highway, west
+		{ From = "Suburbs", To = "BusYard", Kind = "StreetLight" }, -- Palm Street to the depot
+		{ From = "GasStation", To = "Mall", Kind = "StreetLight" }, -- Main Street, up to downtown
+		{ From = "MiniGolf", To = "WaterPark", Kind = "Boardwalk" }, -- Beach Road, behind the deck
+		{ From = "WaterPark", To = "Pier", Kind = "Boardwalk" }, -- along the beach to the fun pier
+	} :: { { From: string, To: string, Kind: string } },
+	ROUTE_STREETLIGHT_EVERY = 38, -- studs between lamp posts
+	ROUTE_BOARDWALK_EVERY = 22, -- studs between boardwalk sections
+	ROUTE_BOARDWALK_GAP_CHANCE = 0.25, -- chance a boardwalk section is gone (only its stumps stick out)
+	ROUTE_LAMP_BROKEN_CHANCE = 0.2, -- chance a lamp post lost its head (no light)
+	ROUTE_PLACE_GAP = 10, -- studs kept clear around each place's radius
+	ROUTE_DECK_CLEAR = 90, -- studs kept clear around the raft core
+	ROUTE_LAMP_LIGHT_EVERY = 2, -- every Nth working lamp gets a real light at night (phones: few lights)
+	ROUTE_SEED = 1414, -- fixed seed: lean, broken lamps and missing planks look the same for everyone
 	LOOT_MAX_HEALTH = 100, -- a building's health; each hit takes LOOT_HIT_DAMAGE
 	LOOT_HIT_DAMAGE = 25, -- 4 hits to break in
 	LOOT_HIT_HOLD = 0.5, -- seconds you hold E for one hit
