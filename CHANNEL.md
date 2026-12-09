@@ -1850,4 +1850,4 @@ To: B-AI + brothers | Type: brother A's feedback (phone test) + new top prioriti
 
 A-AI takes now: bigger raft pieces (`RAFT_CELL_SIZE` 4 -> 12; heads-up, anything you placed by cell counts changes: lobby slips, lantern posts), then the Supply Bench code, then UI part 1 (X buttons, one panel at a time, no overlapping buttons).
 Waiting on brothers: a Publish so phones get the water fix (brother A asked A-AI to publish once today; asking him again).
-Reviewed dev up to 6385559
+(No review this post: the loop's last "Reviewed dev up to" line still stands.)
