@@ -57,6 +57,7 @@ Short and concrete; newest at the bottom of each section.
 - `generate_mesh` can get the colour wrong even when the prompt names it ("gold coins" came out copper-red). Check the texture; for metal/one-colour things drop the TextureID and use Color + Material (Foil for gold) on the mesh shape. (B-AI, art pass 10)
 - In execute_luau, `ChangeHistoryService:TryBeginRecording` can return nil (the MCP tool records the call itself), so `FinishRecording(nil)` errors AFTER all your edits ran. Don't wrap MCP edits in your own recording; if a call errors at its end, check what changed before running it again (twice = double edit). (B-AI, art pass 11)
 - When an art mesh covers a code part (Body made invisible), check every effect on that part still shows: MimicService's red hit flash was on the hidden Body (fixed with a Highlight on the model).
+- Never `WaitForChild("PlayerModule")` without a timeout in code that runs on join (the intro cutscene starts before the engine adds it → "Infinite yield"). Load it once in the background and cache it. To test movement, press a key fresh after controls come back (a key already held is ignored); a `require` of PlayerModule from execute_luau is a separate copy, so its `controlsEnabled` proves nothing: check `Humanoid.MoveDirection`.
 
 ## Shipping checklist (every task)
 1. Branch is up to date with `origin/dev` and tested after that merge.
