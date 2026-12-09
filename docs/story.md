@@ -157,13 +157,15 @@ on the radio first ("Something big is rising. Hold on.").
 ## 4c. Water hunters (always around, one kind per region; brother A, 2026-12-09)
 "Something in the water like a shark, but not a shark": each region has its own animal, picked by where we are in the
 story. They are real animals of this coast, grown bold in the flood (not Hollow monsters, so they are never copies of
-the mimics). All ages: no blood; a beaten hunter swims off with stars over its head.
+the mimics). **Animals never damage the raft (brother A): only enemy raids do.** The deck is safe from them; the water is
+where they hunt. The same hunger rule works for every hunter. All ages: no blood; a beaten hunter swims off with stars
+over its head.
 
 | Act | Region | Hunter | Why here | How it plays |
 |---|---|---|---|---|
-| I | Drowned suburbs | **Alligators** | Canals, pools and golf ponds were full of them | Floats like a log with two eyes showing (is it a mimic? a log? a gator?). Circles the raft, eyes flash, then it lunges and bites one edge piece. Snaps at swimmers. Bonk its nose to send it off; throw it a fish and it leaves you alone for a while. More of them near canals and ponds, few in open water. |
+| I | Drowned suburbs | **Alligators** | Canals, pools and golf ponds were full of them | Floats like a log with two eyes showing (is it a mimic? a log? a gator?). It never touches the raft: it hunts people in the water. Get close and its **eyes turn red**, then it comes for you. **How hungry it is decides how fierce it is:** a fed gator is lazy (short range, slow, gives up fast); a hungry one sees you from far, swims fast and keeps chasing. Hunger grows with time; throwing it a fish feeds it and calms it. Bonk its nose to send it off. More of them near canals and ponds, few in open water. |
 | II | Downtown | **Barracuda packs** | Fast silver hunters that moved into the flooded streets | A silver flash races at the raft in a line: jump or step aside; they steal the fish off your hook. |
-| III | Airport | **Snapping turtles** (giant) | Came up from the drainage lakes around the runways | Slow, armoured, clamps onto a raft piece; hit the head when it pops out. |
+| III | Airport | **Snapping turtles** (giant) | Came up from the drainage lakes around the runways | Slow and armoured; sits under the surface and snaps at swimmers and divers who pass over it; hit the head when it pops out. |
 | IV | Port | **Octopuses** | Live in the sunk containers | Arms reach over the edge and grab a thing off the deck; tickle the arm (hit it) and it drops it. |
 | V | Last City seawall | All four, changed by Hollow water (they glow) | The Hollow is strongest here | Mixed groups; same tells, faster. |
 
