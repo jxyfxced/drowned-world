@@ -223,7 +223,7 @@ Like every `Workspace.Map` piece it is moved to `ReplicatedStorage.MapTemplates`
 | `CameraShots` | `Lobby_1` (0, 45, −175) wide from the sea · `Lobby_2` (60, 12, −150) at the arch for the sail-out · `Lobby_3` (0, 8, 46) quay → arch | tag `CameraShot`, attribute `Shot` |
 
 ### `Map.Act1.Wreck` (treasure wreck *Lucky Gull* + guard Big Lid, story.md §4b) — built by B-AI 2026-12-09
-Model `Workspace.Map.Act1.Wreck.LuckyGull`, workshop centre (500, 0, 6420), **179 parts** (8 collide: hull, deck, bow, wheelhouse, roof), 0 scripts/decals, 6 PointLights.
+Model `Workspace.Map.Act1.Wreck.LuckyGull`, workshop centre (500, 0, 6420), **157 parts** (8 collide: hull, deck, bow, wheelhouse, roof), 0 scripts/decals, 6 PointLights. Art pass 9 (2026-12-09): the hull look is one AI mesh `Hull.HullMesh` (no collision); the old block `Bottom`/`Band`/`NameStripe`/`Bow`/`BowDeck`/`Transom`/`Deck` are invisible but still collide (players walk on them as before); `DeckLook` is the visible deck (no collision), `NamePlate` carries the "LUCKY GULL" name; barnacles removed.
 A Deepwell crew boat half-sunk and tilted toward the raft, bow under water, stern up; "LUCKY GULL" on the hull; open hold
 with gold piles and coins spilling over the side; wheelhouse with the clue board; orange stern gantry with a torn net;
 floating barrels, crates and an orange warning buoy with a yellow flag and lamp around it.

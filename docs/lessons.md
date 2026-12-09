@@ -43,6 +43,7 @@ Short and concrete; newest at the bottom of each section.
 - "Cute/friendly/chunky" in a `generate_mesh` prompt squashes animals into round balls (Fin came out a ball-fish). Give the shape in words ("body three times longer than tall") plus a long `size`. When a mesh replaces parts, raycast its skin (set CanQuery on for the check) and move the kept parts (weak spots, eyes, rings) onto it: old positions end up buried or floating. (B-AI, AI art pass 2)
 - `generate_mesh` turns flat things into cubes: "a flat sheet of scrap metal" came out as a metal box twice, even with a flat `size`. Stretch it with a Size in code, or ask for an object that is flat by nature (a coil, a lid). Also check which end is the front (the bottle neck was at +Z): put a marker at -Z and screenshot. (B-AI, art pass 6)
 - `require` of a service from `execute_luau` gives a fresh copy of the module (its Start never ran, so state like loaded meshes is empty). Test the live service through its Studio debug hook (BindableFunction) or by what it spawns on its own. (B-AI, AI art pass 5)
+- A boat prompt gives a tug with a cabin unless you say "hull only: no cabin, no mast". A tapered AI hull over a square block deck lets the deck corners poke through: keep the blocks as invisible collision and add a shorter look-only deck. In Play, `Workspace.Map` is gone (MapService moves it to `ReplicatedStorage.MapTemplates`): test a Clone of the template. (B-AI, art pass 9)
 
 ## Shipping checklist (every task)
 1. Branch is up to date with `origin/dev` and tested after that merge.
