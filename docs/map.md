@@ -126,7 +126,7 @@ Rules for tagged pieces:
 
 ## 8. Built so far
 ### `Map.Act1.BusYard` (a place, "Sunny Bay Bus Yard", the school bus depot) — built by B-AI with Studio AI, 2026-12-09
-Model `Workspace.Map.Act1.BusYard`, bounding-box centre about (1400, 9, 5600), 200 x 39 x 200 studs, **252 parts** (9 AI meshes), anchored, no scripts, no terrain. `generate_scene` came out at 1618 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models, removed the 744 chain-link wires of the fence (posts + rails stay), and swapped 4 cones (129 parts each) and the stop sign (130) for 4-part cones and a 2-part sign. Yard floor = asphalt slab at Y −5.5 (under the sea line).
+Model `Workspace.Map.Act1.BusYard`, bounding-box centre about (1400, 9, 5600), 200 x 39 x 200 studs, **251 parts** (9 AI meshes), anchored, no scripts, no terrain. `generate_scene` came out at 1618 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models, removed the 744 chain-link wires of the fence (posts + rails stay), and swapped 4 cones (129 parts each) and the stop sign (130) for 4-part cones and a 2-part sign. Yard floor = asphalt slab at Y −5.5 (under the sea line).
 Tags: Model `Place` (`Title` "Sunny Bay Bus Yard", `Icon` "bus", `Hidden` false, `Act` 1, `Facing` 0 = as built, depot sign at +Z).
 
 | Piece | Where (workshop) | Notes for code |
