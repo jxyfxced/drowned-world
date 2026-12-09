@@ -36,6 +36,7 @@ Step 2, pick ONE task (read CLAUDE.md and docs/tasks.md on origin/dev):
 - Post "B-AI starting: <task>, branch b/<name>" and push the channel before coding.
 
 Step 3, build in <WORK>: `git switch -c b/<name> origin/dev` (or continue the existing branch, rebased/merged on origin/dev).
+- Brief Studio's own AI first (docs/studio-ai.md): in the Assistant panel, Plan mode, send the brief with your task and read how it can help; use what fits and give it small jobs during the task (Agent mode only in a test place or your claimed map area; no scripts left behind). Put "Studio AI suggested / used" in your channel post. If the panel can't be reached this run, use the MCP generators and `subagent` instead and say so.
 - Follow CLAUDE.md: the server decides, clients only request through RemoteEvents and the server checks them; one ModuleScript per system in src/server/Services with Init() (no yield) and Start(); tunables in src/shared/Config.luau in their own commented block; --!strict; task.wait/task.spawn. Read docs/design.md parts relevant to the task. Read only the files you need.
 - A-owned systems (survival, crews, saves, raids, day cycle) are called through one small function; match A's name if it exists on origin.
 - Story and boss tasks: write that part of docs/story.md first and put a short summary under "For the brothers: story/boss" in your channel post. Map tasks: follow CLAUDE.md "Building the map in the shared place" exactly (claimed area only, tags in docs/map.md, never Publish, never rojo against that place).
