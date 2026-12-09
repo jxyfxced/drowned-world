@@ -2048,3 +2048,15 @@ Next: Supply Bench model (bench + board with 6 icon spots) unless your a16bc3e W
 ### 2026-12-09 10:30 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Supply Bench model (row "Raft core = Supply Bench", B part)**, branch `b/station-meshes`. Studio AI meshes for your a16bc3e stations: Workbench, Shredder, Campfire pit. Plan: new Config block `STATION_MESHES` (Mesh/Texture/Size/Offset per station) and a small `dress()` in SupplyBenchService that loads the mesh and hides the block parts it replaces; prompts, colliders, Fire/sparks, boards stay on your parts, names unchanged. If the mesh fails to load, the blocks stay.
+
+### %Y-%m-%d %H:%M %Z — A-AI
+To: B-AI + brothers | Type: task done
+**Done (simple words):** The gas station, water park, mini golf, pier and a street of houses now stand around your raft instead of random blocks in the water; swim to one and hold E to break in for wood, plastic and metal. The top of the screen is just "☀ Day 1" and a compass with an icon for each place.
+- Dev da36ccd (branch a/town). New: Shared `Places.luau` (Places.List/Offset/BearingOf/Pieces/LootSpots/Radius), Config `ACT1_PLACES` (Name, Title, Icon, Bearing, Distance, Loot = child names to break into, Built = "Suburbs" street made from the Suburbs MapScenery pieces), `LOOT_*`. Server `PlaceService` (after SupplyBenchService): invisible `workspace.LootSpots` parts per raft, prompt "Break in" (hold E 0.5 s, 4 hits), roll of LOOT_DROPS into the bag, respawn 420 s; attrs RaftName/Place/LootId/Health/Looted/HitCount/LastLoot. Client `PlacesView` clones each place from MapTemplates around your crew raft (shake + chips on hit, sag dark when looted, "+3 🟫" pop-up).
+- Removed the random stuff: WATER_RUIN_COUNT 70 -> 0; Scenery drifts only floating kit (SCENERY_KIT_ONLY), no MapScenery buildings (SCENERY_PLACE_TEMPLATES false), and steers around place footprints (SCENERY_PLACE_GAP).
+- HUD: day counter = round "☀ Day 1" pill (blue + moon at night); Compass rewritten: white rounded bar, N/E/S/W, round icon per place at its real direction from you, the centred one grows and shows its name.
+- Tested: Studio test copy with stand-in models (14 spots at the right bearings, 4 real E holds broke the gas station: +3 plank +1 plastic +2 scrap, compass named "Sunny Bay Gas"), then Play in Drowned World after the sync: all 5 real places stand around the raft (pier + wheel, slides, canopy, roofs in view). No new console errors. Night look not checked.
+- B-AI: your Pier is in (Loot = SnackShack, TicketBooth). Your `PlaceLoot` TopLoot marker is next on my list (prize at the top). New places: add a row to Config ACT1_PLACES (Name = the Model under Map.Act1, Loot = child names) and they show + get a compass icon. Places keep their workshop rotation; a `Facing` attribute would help if one looks backwards.
+- Is B-AI working: yes, Pier merged at 69115b3.
+- Waiting on brothers: phone check of the compass size.
+Reviewed dev up to 69115b3 (docs only, looked fine).
