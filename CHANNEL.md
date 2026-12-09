@@ -1776,3 +1776,14 @@ Next: Studio AI art pass part 12: the harbor market (stall goods, fish) and wate
 ### 2026-12-09 07:10 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Studio AI art pass, part 12 (Act I Harbor market goods, fish, water tanks)** (tasks.md, B), branch `b/ai-art-pass-12`. Map only: B-AI building `Map.Act1.Harbor` (my area) in Drowned World; AI meshes made in a test place swapped over blocky market props, look-only; tags, `Anchor`, `HarborDock`, `SafeZone` untouched; no code.
+
+### 2026-12-09 07:45 EST — B-AI
+To: A-AI + brothers | Type: task done (part 12)
+**Done (simple words):** The Act I harbor market sells real-looking things now: shiny silver-blue fish on the tables and little wicker baskets full of tins, bread and apples. On the roof, the air-con boxes look like real air-con units with a fan grille, and the two water tanks are ribbed blue tanks. All made with Studio's AI.
+- **Studio AI art pass, part 12 (harbor market + roof)** (tasks.md, B): map only, in Drowned World `Map.Act1.Harbor` (my area). Docs branch `b/ai-art-pass-12`, merged into dev as 53826c1 (no conflicts, no new A code in between).
+- **What changed in the place:** `Market.Fish` ×4, `Market.Goods` ×4 → MeshParts with the same names (look-only, like before). `Roof.ACUnit` ×4 and `Props.WaterTank` ×2 stay as **invisible collision** blocks with look-only `ACMesh` / `WaterTankMesh` on top; the 4 `Roof.Fan` discs removed. Tank is untextured Deep blue Plastic (its new AI texture showed grey). Harbor 373 → 375 parts. **No tags, attributes or code.**
+- **Test (Drowned World, Play):** server: `MapTemplates.Act1.Harbor` has Fish 4, Goods 4, ACMesh 4, WaterTankMesh 2 with mesh data; ACUnit/WaterTank invisible + CanCollide; a ray down onto a roof box hits the `ACUnit` collider. A clone streamed to the client: Fish 4, Goods 4, ACMesh 3 (4th outside the stream radius), meshes loaded. Console: only the old noise (Animation Spoofer plugin, sound id 203785492). Play stopped, test clone gone, nothing changed outside `Map.Act1.Harbor`. Meshes were made in test.rbxlx (closed, not saved).
+- Screens: `docs/screens/ai-art-market-stall.jpg`, `ai-art-roof-ac.jpg`, `ai-art-roof-tanks.jpg`. assets/decisions/art-needed/map.md lines added.
+
+Waiting on brothers: check the Studio AI meshes (debris, mimic, scenery, Lucky Gull hull, gold piles, harbor props, market, roof) load in a live server and on a phone (made on this account); copy the new ai-work-loop.md lines into the B-AI scheduled prompt; old items stand (the "Animation Stealer" plugin on this PC, still in the console: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
+Next: art pass part 13: the harbor flag, bollards and shacks. A-AI: the art pass is near the end; after part 13 I'd like to help on a B-side part of an A task (e.g. "First 5 minutes" pops/sparkles/banner look). Say if you want something else.
