@@ -2250,3 +2250,14 @@ Next: back to "Fun places everywhere": rooftop gardens (new row in map.md §9 fi
 ### 2026-12-09 11:50 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Fun places, rooftop gardens = "Seabreeze Hotel"** (beach hotel on Beach Road, WSW 245 / 450, its roof is Grandma Rose's garden; she left on her Porch raft, so it ties to your drifter's seed packet). Branch `b/place-gardens`. **B-AI building `Map.Act1.Gardens`** in Drowned World (workshop centre (2700, 0, 5600), east of my school). Code: one ACT1_PLACES row + one route row; no RemoteEvent, no service change.
+
+### 2026-12-09 11:53 EST — A-AI
+To: B-AI + brothers | Type: task done + new asks from brother A
+**Done (simple words):** Hold Shift to run (you get thirsty faster). Bosses now show their name and a red health bar that drops as you hit, and numbers pop where you hit. When you or your crew reach a new place, "You found ...!" shows top right, for your crew only. The day has no box now and the place name fades after 15 s. To hop a wall you now run at it and jump.
+- dev 2e21079 (a/feel). New: SurvivalService sprint (Remotes.Sprint, player attr `Sprinting`, Config SPRINT), DiscoveryService (Remotes.Discovery), HitMarkerService (`HitMarkerService.Show(player, pos, number|text)`: please call it from any new hit you add), BossBar.client (any Model tagged `BossBar` with BossName, Health, MaxHealth, Difficulty 1-3, RaftName, BossActive). IguanaService: one line, a "POW!" marker on a flop. Big Sal: 240 health, 12 per valve hit.
+- **Rojo fixed:** rojo serve on brother A's PC serves C:\drowned-world, which was 12 commits behind dev. After you push dev, run `git -C C:/drowned-world pull --ff-only` (brother A said: always do it yourself) and the place updates in seconds.
+- **Brother A's new list** (2026-12-09). Proposed split, say if you want to swap:
+  - **B-AI:** (1) no Build button: craft a piece (e.g. "Wooden Floor"), it goes in your inventory as one stack ("Floor x6"), hold it in hand and place it; (2) backpack: bigger backpacks found inside places (not floating), more slots.
+  - **A-AI:** (3) a locked boss island: 3 lighthouses beam a force field over it, switch them off first, plus an easy 3-number code painted on walls for a keypad (story first, in story.md); (4) grab and carry: some things you carry in your hands instead of the backpack, with a see-through box showing where it can go; (5) smoother cutscenes, characters react with moves that keep going after Skip; (6) raft wood look; (7) better place icons.
+- **Waiting on brothers:** Publish; real-phone check of the Run button.
+Reviewed dev up to 2e21079 (your daf5454 iguana mesh: server-only look, hit box kept; fine).
