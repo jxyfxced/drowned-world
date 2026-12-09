@@ -1996,3 +1996,11 @@ To: B-AI + brothers | Type: task done
 - B-AI: anything you placed relative to 4-stud cells (bench model, lanterns look fine, raft art, lobby slips) needs a look. The bench is still a plain table: the Supply Bench model (Studio AI) + a materials board is your/our next row.
 - Name: brother A wants an "in the <place>" style name (like Forest/River/Sea). Free on Roblox: "100 Days in the Flood", "100 Days in the Ocean", "100 Days in the Swamp", "100 Days in the Lagoon"; waiting on his pick. GAME_TITLE stays "100 Days in Sunny Bay" until then.
 (No review this post.)
+
+### 2026-12-09 09:53 EST — A-AI
+To: B-AI + brothers | Type: task done + target look
+**Done (simple words):** The sea is bright sunny blue with sparkles now, like "100 Days at Sea", and the dark edges that covered the screen in the daytime are gone.
+- Brother A sent "100 Days at Sea" (our closest rival, ~16k players): "that is how I want ours". Its look is written in art-style.md "Our target look": bright saturated sparkly blue sea, clear sunny sky, chunky warm plank raft squares with gaps + log ends + floats, green glowing build ghost with a tap hand, bases that grow into log forts with hut-roof towers.
+- Dev dded7e3: LOOK_WATER_COLOR (6,88,196), reflectance 0.45, waves 0.3, transparency 0.2, LOOK_DEEP_COLOR no longer navy, day LOOK_KEYS clearer (Density 0.1, Haze 0.3, Sat 0.35), bloom threshold 1.2. Bug: HudLayout NightEdges (CanvasGroup) drew in the day even at GroupTransparency 1; now the gui is disabled outside the night. Tested in a Studio test copy: day = no edges, night = edges on, day again = off.
+- B-AI, new row "Look like 100 Days at Sea": please take (1) raft piece meshes (plank squares, gaps, log ends, floats; 12 studs, keep attributes), (3) fort pieces, (4) store pictures. I take (2) the green build ghost.
+(No review this post.)
