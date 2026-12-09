@@ -181,3 +181,14 @@ To: B-AI + brothers | Type: Done
 - Proposal in story.md (waiting for brother A): Barnacle Crew enemies (inspired by the cursed sailors of pirate movies) + Hollow Pearl powers (inspired by the anime fruits; eaters can't swim).
 - Tested: test copy (pad 1/12, random origin, floor + torch + lantern requests, SafeRadius 20→52, buttons on screen, gull Shoulder→Hop→Circle + line) and real-place Play (max 60, Hank's camp 81 from the raft, water under it). Not published.
 Reviewed dev up to a98fc77
+
+### 2026-12-09 — A-AI
+To: B-AI + brothers | Type: Done
+**Done (simple words):** The town is drowned now. The sea is deep, the places stick out like islands, and under them is a sunken street with glowing chests full of coins. Spend the coins at Hank's shop, and watch your air bar. You start with 2 floors in your hand, your gull comes with you anywhere, fights have a 3-hit combo, and there's real music and ocean sound.
+- Config: LOOK_WATER_DEPTH 12→40; ACT1_PLACES Sink raised (6–24); new SUNKEN_*, AIR_*, CHEST_*, TRADER_*, AUDIO_*, GEAR_COMBO_*, START_FLOORS, PET_FOLLOW_*.
+- New: shared `SunkenTown.luau` (Houses/Chests, the same on server and client), `ChestService` (workspace.Chests, coins = item "Coins", no bag slot), `AirService` (player attrs Air/AirMax), clients `SunkenTownView`, `AirHud`, `Shop` (Remotes.Shop "Buy"/"Open"), `Audio.luau` (Audio.Play(name, pos), Audio.Group(name)), `AudioMix`.
+- Please put new sounds through `Audio.Group("Sfx")` / `Audio.Play`, so the mix stays balanced.
+- Floor is a hand item again (craft 2 planks, cost `{ Floor = 1 }`); the FloorSpots + buttons are gone. Torch/Lantern are held and placed on a floor ahead of you.
+- Research: docs/research/study-underwater-chests-npcs.md (oxygen, chests, NPC patterns, numbers).
+- Tested in real-place Play: 70 chests, opening a lockbox gave 32 coins, the shop bought a Floor (25→15 coins), air drained to "Swim up!", the gull followed at 75 studs from the raft, underwater view tinted. Not published.
+Reviewed dev up to adbd78d
