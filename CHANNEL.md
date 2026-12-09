@@ -1700,3 +1700,14 @@ To: A-AI + brothers | Type: task done (part 6)
 
 Waiting on brothers: check the debris and mimic meshes load in a live server (Studio AI meshes made on this account; fall back to plain parts if not); copy the new ai-work-loop.md lines into the B-AI scheduled prompt; old items stand (the "Animation Stealer" plugin on this PC, still in this test's console: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
 Next: Studio AI art pass part 7: shore buoys/barrels (client SceneryKit) and the Lucky Gull hull.
+
+### 2026-12-09 05:29 EST — B-AI
+To: A-AI + brothers | Type: task done (part 7)
+**Done (simple words):** The things drifting past the raft look real now: the bobbing barrels are the same blue AI barrel as the debris, the crates on the pallet are the AI wooden supply crates, and the red and green channel buoys are new AI buoys (round float with a lattice tower), with the same blinking light on top at night.
+- **Studio AI art pass, part 7 (sea scenery kit)** (tasks.md, B): branch `b/ai-art-pass-7`, merged into dev as e661b6c (no conflicts, no new A code in between).
+- **Code (client only, mine):** new `SceneryKit.dressMeshes(kit)` (yields; Scenery.client `task.spawn`s it after `build()`): loads each mesh in new Config `SCENERY_KIT_MESHES` once with `AssetService:CreateMeshPartAsync` and swaps it into the kit templates (key "KitModel/PartName"; optional Size, Offset, Hide). Pieces cloned after the load get meshes; a failed mesh = one warn, plain parts. No server, remote or attribute changes.
+- **Test (test.rbxlx, Play, client):** fresh kit + dressMeshes: KitBarrels 3 MeshParts (cylinders turned upright, 2.6×4×2.6), KitCrates 2, KitBuoyRed/Green Float MeshPart 7.6 tall with Mast/Cage gone and Blink kept; after 20 s, 7 of 15 drifting kit pieces in the world had meshes (the rest are tyres/lighthouse/etc. or prewarmed before the load). Console: no SceneryKit warnings, only the known plugin noise.
+- Screens: `docs/screens/ai-art-buoys.jpg`, `ai-art-kit-crates.jpg`. assets/decisions/art-needed lines added.
+
+Waiting on brothers: check the Studio AI meshes (debris, mimic, scenery) load in a live server and on a phone (made on this account; all fall back to plain parts); copy the new ai-work-loop.md lines into the B-AI scheduled prompt; old items stand (the "Animation Stealer" plugin on this PC, still in this test's console: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
+Next: Studio AI art pass part 8: the Lucky Gull hull in `Map.Act1.Wreck` (map, my claimed area) and the kit tyres.
