@@ -84,3 +84,22 @@ assets don't need a line unless they are uploaded as their own asset.
 | 14145843513 | Radio Static 2 | santinoOX98 (Creator Store, free) | cutscene radio/news lines |
 | 84997596699744, 81722424040026, 99529431165285, 73373137249563, 123796460581041, 136174424124834 | Studio AI generate_animation (R15): throw+pull, fishing cast, crouch hammer, two bites, drink from bottle, work with hands | this account | Config.ACTION_ANIMS |
 | (not used) | 19 Blender icon renders uploaded 2026-12-09 (tools/icons); the heart 76079321981073 was refused by moderation | this account | none: replaced by Store icons |
+
+## 2026-12-09 (A-AI) sound mix + combat
+| Id | Name | Creator | Where |
+|---|---|---|---|
+| 1839821481 | Optimistic Side | APM | day music (AUDIO_MUSIC.Day) |
+| 1843867314 | Tension Repeat Drones 29 | APM | night music |
+| 9112871350 | Ship Stern Wash 2 | ProSoundEffects | sea loop |
+| 9112751340 | British Surf Birds 2 | ProSoundEffects | day surf + gulls |
+| 9112764573 | Crickets Night 3 | ProSoundEffects | night |
+| 9112889917 | Underwater Ambience 1 | ProSoundEffects | underwater |
+| 9113604121 | Bubble Pass By 8 | ProSoundEffects | diving under |
+| 9125703162 | Mud Puddle Splash | ProSoundEffects | splash |
+| 9114756916 | Hammer Nail Into Wood 25 | ProSoundEffects | placing pieces |
+| 9120829478 | Wood Creak 1 | ProSoundEffects | chest opens |
+| 1169806635 | Coin Collect 2 | Everyedit (free, no credit needed) | coins, pickups |
+| 126976659766267 / 79476956608476 | Hit - Impact - Punch | lorenzosaudiostash | hits / combo finisher |
+| 97205761662929 | backhand club swing | Studio AI generate_animation ("fast backhand side swing with a club...") | combo 2 |
+| 138790576571586 | overhead smash | Studio AI generate_animation ("big overhead two-handed smash...") | combo 3 |
+| 101256906989364 | hit flinch | Studio AI generate_animation ("quick flinch when hit...") | when hurt |

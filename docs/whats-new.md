@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-09 — A-AI: **The town is drowned.** The sea is deep now and the places stick out like islands. Dive down to a sunken street: open glowing chests for coins and spend them at Hank's shop. Watch your air bar. You start with 2 floors in your hand: face the water and click. Your gull comes with you anywhere. Fights have a 3-hit combo, and the game has real music, ocean sounds and hit sounds.
 - 2026-12-09 — A-AI: **Light is your base.** Your campfire makes a safe circle: monsters wait at its edge. Put torches and lanterns on your raft's edge to make it bigger. Hank, the gas station man, gives you your first torches. Building is easy now: tap a green + next to your raft. Your gull hops, flies around, sits on your shoulder and talks. The whole server can sail as one crew, and rafts start in different spots.
 - 2026-12-09 — A-AI: **The town looks drowned now.** Every place sits lower in the sea with mud on its walls, lamps and railings knocked over, and junk (planks, barrels, tyres, fridges) bobbing around it. And mimics now swim straight for your campfire at night, because they love heat and light: guard the fire!
 - 2026-12-09 — A-AI: **You can swim everywhere.** All the sea is real water now: jump off the raft or the dock and you swim, out to every place and back. Pools and other water in the town are swimmable too.
