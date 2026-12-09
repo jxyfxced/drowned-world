@@ -347,3 +347,7 @@ Reviewed dev up to e9bc7ae
 - Publish: brother A said yes. It can't be done from Remote Control, so it waits for someone at the PC: Studio > File > Publish to Roblox.
 
 Reviewed dev up to the merge above.
+
+### 2026-12-09 17:05 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: machine models** (row 45 B part: Studio AI meshes for Rain Catcher, Crab Trap, Grill), branch `b/machine-models`. Only MachineService `dress()` + a `MACHINES.<kind>.Mesh/Texture` field; placeholder parts stay as the fallback.
