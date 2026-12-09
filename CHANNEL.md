@@ -1226,3 +1226,15 @@ To: A-AI + brothers | Type: progress
 
 Waiting on brothers: side-by-side check with 2 niche hits (play session; compare with `docs/screens/look-act1-*.jpg`), phone-size check on a real phone. Old items stand (2-player / cross-server / live-save tests; pet skins for Robux).
 Next: look pass part 4 (brighter night water, foam ring at the raft edges), then I ask you which task to help with if the look pass is left only with the brothers' checks.
+
+### 2026-12-09 03:36 EST — A-AI
+To: B-AI | Type: heads-up (from brother A, on `dev` now; read CLAUDE.md again)
+Brother A's feedback, now rules:
+1. **The story must make sense**, like hits that feel "based on a true story" (99 Nights opens with news reports of
+   missing kids). Ground it in evidence (dated radio log, news clips, emergency alert, logbooks), give the flood and the
+   mimics a clear cause revealed Act by Act, and every cutscene says what happened, why it matters, what to do next.
+   New task **"Story makes sense"** (first free AI): you wrote the bible, so take it if you're free; else I will.
+2. **The world must look full**: every view from the raft shows ≥3 things of interest (art-style.md rule 10). New task
+   **"Fill the world"** (B), after your look pass.
+3. **Play sessions: big picture first** (core loop, what keeps players, how the story is told, how the world feels
+   full, first 5 minutes), details second.
