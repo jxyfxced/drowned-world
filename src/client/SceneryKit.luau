@@ -104,8 +104,8 @@ end
 -- Lighthouse on a rock, red and white bands, lamp blinks at night. Far landmark.
 local function lighthouse(): Model
 	local m = newModel("KitLighthouse", 1, "Far")
-	part(m, "Rock", Vector3.new(26, 8, 22), CFrame.new(0, 1, 0) * rot(0, rad(15), 0), C(120, 112, 104), Enum.Material.Slate)
-	part(m, "Rock", Vector3.new(14, 6, 12), CFrame.new(10, 0, 6) * rot(0, rad(-30), 0), C(108, 100, 94), Enum.Material.Slate)
+	part(m, "Rock", Vector3.new(26, 8, 22), CFrame.new(0, 1, 0) * rot(0, rad(15), 0), C(156, 132, 108), Enum.Material.Slate)
+	part(m, "Rock", Vector3.new(14, 6, 12), CFrame.new(10, 0, 6) * rot(0, rad(-30), 0), C(138, 116, 96), Enum.Material.Slate)
 	local cyl = Enum.PartType.Cylinder
 	local up = rot(0, 0, rad(90))
 	for i = 0, 4 do
@@ -124,7 +124,7 @@ local function wreck(): Model
 	local tilt = rot(rad(-24), 0, rad(6))
 	part(m, "Hull", Vector3.new(16, 14, 46), CFrame.new(0, 2, 0) * tilt, C(40, 66, 96), Enum.Material.Metal)
 	part(m, "Stripe", Vector3.new(16.2, 2, 46.2), CFrame.new(0, 2, 0) * tilt * CFrame.new(0, -3, 0), C(176, 52, 46), Enum.Material.Metal)
-	part(m, "Deck", Vector3.new(15, 1, 44), CFrame.new(0, 2, 0) * tilt * CFrame.new(0, 7.2, 0), C(126, 120, 110), Enum.Material.Metal)
+	part(m, "Deck", Vector3.new(15, 1, 44), CFrame.new(0, 2, 0) * tilt * CFrame.new(0, 7.2, 0), C(92, 138, 96), Enum.Material.Metal)
 	part(m, "Bridge", Vector3.new(12, 8, 8), CFrame.new(0, 2, 0) * tilt * CFrame.new(0, 11.5, 16), C(236, 236, 230))
 	part(m, "Name", Vector3.new(0.4, 2, 12), CFrame.new(0, 2, 0) * tilt * CFrame.new(8.2, 3, -12), C(236, 236, 230))
 	local colors = { C(214, 92, 52), C(52, 132, 172), C(232, 186, 60), C(90, 150, 90) }
@@ -143,7 +143,7 @@ local function pylon(): Model
 	part(m, "Leg", Vector3.new(4, 70, 4), CFrame.new(9, 30, 0), red, Enum.Material.Metal)
 	part(m, "Beam", Vector3.new(22, 4, 4), CFrame.new(0, 63, 0), red, Enum.Material.Metal)
 	part(m, "Beam", Vector3.new(22, 3, 3), CFrame.new(0, 38, 0), red, Enum.Material.Metal)
-	part(m, "Deck", Vector3.new(24, 2, 40), CFrame.new(0, 14, 14) * rot(rad(-10), 0, 0), C(132, 128, 122), Enum.Material.Concrete)
+	part(m, "Deck", Vector3.new(24, 2, 40), CFrame.new(0, 14, 14) * rot(rad(-10), 0, 0), C(220, 200, 158), Enum.Material.Concrete)
 	part(m, "Cable", Vector3.new(0.6, 0.6, 60), CFrame.new(-9, 42, 26) * rot(rad(-44), 0, 0), C(60, 60, 64), Enum.Material.Metal)
 	part(m, "Cable", Vector3.new(0.6, 0.6, 60), CFrame.new(9, 42, 26) * rot(rad(-44), 0, 0), C(60, 60, 64), Enum.Material.Metal)
 	lamp(m, "Lamp", Vector3.new(1.6, 1.6, 1.6), CFrame.new(0, 66, 0), C(255, 70, 60), 30)
@@ -153,8 +153,8 @@ end
 -- A roadside billboard still above the water.
 local function billboard(): Model
 	local m = newModel("KitBillboard", 1, "Near")
-	part(m, "Pole", Vector3.new(1.2, 18, 1.2), CFrame.new(-5, 6, 0), C(110, 110, 116), Enum.Material.Metal)
-	part(m, "Pole", Vector3.new(1.2, 18, 1.2), CFrame.new(5, 6, 0), C(110, 110, 116), Enum.Material.Metal)
+	part(m, "Pole", Vector3.new(1.2, 18, 1.2), CFrame.new(-5, 6, 0), C(226, 190, 88), Enum.Material.Metal)
+	part(m, "Pole", Vector3.new(1.2, 18, 1.2), CFrame.new(5, 6, 0), C(226, 190, 88), Enum.Material.Metal)
 	local board = part(m, "Board", Vector3.new(18, 8, 0.6), CFrame.new(0, 17, 0) * rot(0, 0, rad(-4)), C(250, 244, 226))
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
