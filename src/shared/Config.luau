@@ -779,6 +779,22 @@ local Config = {
 	IGUANA_RAFT_CHECK_SECONDS = 60, -- by day, every this long each raft in play may get one iguana on an edge piece
 	IGUANA_RAFT_CHANCE = 0.25,
 	IGUANA_TICK_SECONDS = 0.1, -- how often the server moves them
+	-- Iguana look (B-AI, Studio AI generate_mesh): the mesh stands on the feet pivot facing -Z; the block body stays
+	-- as the invisible hit box. Mesh "" = keep the green blocks. Size = mesh size in studs; Yaw = turn in degrees.
+	IGUANA_MESH = {
+		Mesh = "rbxassetid://116196485853566",
+		Texture = "rbxassetid://117212675187556",
+		Size = Vector3.new(1.23, 2.08, 3.13),
+		Yaw = 0,
+		Lift = 0,
+	} :: { Mesh: string, Texture: string, Size: Vector3, Yaw: number, Lift: number },
+	-- Iguana moves without a rig (the server poses the model): a waddle while walking, rearing up during the hiss.
+	IGUANA_WADDLE_DEGREES = 12, -- side-to-side body swing while walking
+	IGUANA_WADDLE_BOB = 0.12, -- studs up on each step
+	IGUANA_WADDLE_RATE_WALK = 9, -- swing speed (radians/s) wandering
+	IGUANA_WADDLE_RATE_RUN = 22, -- swing speed chasing
+	IGUANA_HISS_REAR_DEGREES = 18, -- head up during the hiss (the tell)
+	IGUANA_HISS_PIVOT_BACK = 0.6, -- it rears up on its back legs (studs behind the centre)
 }
 
 return Config

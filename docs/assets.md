@@ -54,3 +54,4 @@ assets don't need a line unless they are uploaded as their own asset.
 | (generated, this account) | Rooftop water tower 140292112649047 / tex 134237628120496 (6000 tris; "rooftop water tower of an old apartment building ... PALMETTO, cartoon") | Studio AI | PalmettoCourts |
 | (generated, this account) | Barnacle trash can 123073385015754 / tex 71818847844378 (2500 tris; "dented metal trash can with lid, barnacles and seaweed, cartoon") | Studio AI | Big Sal's Trash Toss |
 | (generated, this account) | Aid crates 104466177210296 / tex 109420382562122 (3000 tris; "stack of orange emergency aid supply crates with white cross, on a pallet") | Studio AI | PalmettoCourts |
+| (generated, this account) | Iguana 116196485853566 / tex 117212675187556 (6000 tris max; "cute cartoon green iguana ... spiky crest, orange dewlap, kids game look") | Studio AI | IguanaService (Config.IGUANA_MESH) |
