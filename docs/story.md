@@ -210,6 +210,27 @@ Common rules for all five (so A-AI can build them the same way):
   her **glowing guide light** to lead her toward it. Three = the Mother goes home under the city, the water calms.
 - **Then:** the gate opens: ending cutscene, the true ending, rewards that carry over.
 
+## 4a. Boss voices (brother A 2026-12-09: "each boss gets its voice, personality, reaction sounds, 2-4 lines, the 4th usually rare")
+Every boss talks out loud (Roblox text-to-speech, from the boss, heard nearby) and the line shows as a caption.
+Each moment has 2-4 lines; lines 1-3 are picked at random, line 4 is rare (about 1 in 8). Short, kid-safe, a bit funny.
+Code: `src/shared/BossVoices.luau` (all lines), `BossVoiceService`.
+
+- **Big Sal, "the Super"** (tired, grumpy, protective dad of the building; deep, slow voice). Wake: "Hey! Those crates
+  are for my people!" / "Nobody lands on my roof!" / "You kids again?" / rare "I fixed every pipe in this building...
+  and THIS is the thanks?". Attack: "Take out the trash!" / "Cool off!" / "Heads up!" / rare "Pressure's up!". Hurt:
+  "Ow! My valve!" / "Hey, that's city property!" / "Rrrgh!" / rare "I'm calling the landlord!". Low: "I can't... let
+  go..." / "Just a little more water..." / rare "Mama always said I was stubborn.". Beaten: "I just wanted to keep
+  them safe." / "Take the crates. Take care of them." / rare "Tell the kids on the third floor... I'm sorry.". Player
+  down: "Stay down, kid." / "Told you." / rare "Somebody get that kid a towel.".
+- **Shellback, the scoreboard crab** (Act I). The crab can't talk; its scoreboard shell still has the stadium
+  announcer's speaker, stuck on game night, crackling old lines (retro voice). Wake: "Welcome to the Sunny Bay
+  Sharks home game!" / "Please rise for... for... BZZT" / "Kick-off in three... two..." / rare "Tonight's attendance:
+  ...one crab.". Attack: "FLAG ON THE PLAY!" / "Here comes the blitz!" / "HALFTIME SHOW!" / rare "Concessions are
+  now... closed. Forever.". Hurt: "Fumble!" / "Ouch, that's a penalty!" / "Timeout, timeout!" / rare "Ref! REF!".
+  Low: "Two-minute warning!" / "The Sharks are... losing..." / rare "Final score... unknown.". Beaten: "Game over.
+  Drive home safe." / "That's the final buzzer!" / rare "Thanks for coming. Please... find the exits.". Player down:
+  "Sacked!" / "And he's down!" / rare "Somebody check the injury report.".
+
 ## 4b. Biome bosses (optional; AI draft 2026-12-09, brothers change anything)
 Brother A: two kinds of bosses. Story bosses (above) come on the day marks. **Biome bosses** live in a landmark of
 each biome, can be fought whenever the crew dares, and need **jobs** first; harder = more jobs = more days.

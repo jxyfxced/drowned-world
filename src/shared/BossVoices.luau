@@ -1,0 +1,74 @@
+--!strict
+-- What each boss says out loud (A-AI 2026-12-09; story: docs/story.md §4a). Brother A: "each boss gets its voice,
+-- personality, reaction sounds, 2-4 lines, the 4th usually rare". Lines 1-3 are picked at random; line 4 is rare
+-- (RareChance). BossVoiceService picks and sends; BossVoice.client.luau speaks it (Roblox text-to-speech) + caption.
+-- Voice: AudioTextToSpeech VoiceId (1 UK man, 3/5 US man, 9/10 retro, 11 host), Pitch in semitones (-12..12),
+-- Speed 0.5..2. Grunt = a short sound played first (a reaction noise), "" = none.
+
+export type Boss = {
+	Name: string,
+	VoiceId: string,
+	Pitch: number,
+	Speed: number,
+	Grunt: string,
+	Lines: { [string]: { string } },
+}
+
+local BossVoices = {
+	RareChance = 0.12,
+	MinGap = 2.5, -- seconds between two lines from the same boss
+	HurtChance = 0.35, -- not every hit gets a line
+	LowShare = 0.3, -- "Low" once, when its health drops below this share
+	Hear = 220, -- studs: players this close hear it
+	CaptionSeconds = 3.2,
+}
+
+BossVoices.Bosses = {
+	BigSal = {
+		Name = "Big Sal",
+		VoiceId = "5",
+		Pitch = -5,
+		Speed = 0.9,
+		Grunt = "rbxassetid://9120415873",
+		Lines = {
+			Wake = { "Hey! Those crates are for my people!", "Nobody lands on my roof!", "You kids again?", "I fixed every pipe here... and this is the thanks?" },
+			Attack = { "Take out the trash!", "Cool off!", "Heads up!", "Pressure's up!" },
+			Hurt = { "Ow! My valve!", "Hey, that's city property!", "Rrrgh!", "I'm calling the landlord!" },
+			Low = { "I can't... let go...", "Just a little more water...", "Mama always said I was stubborn." },
+			Beaten = { "I just wanted to keep them safe.", "Take the crates. Take care of them.", "Tell the kids on the third floor... I'm sorry." },
+			PlayerDown = { "Stay down, kid.", "Told you.", "Somebody get that kid a towel." },
+		},
+	},
+	Shellback = {
+		Name = "Shellback",
+		VoiceId = "9",
+		Pitch = 2,
+		Speed = 1.1,
+		Grunt = "rbxassetid://74991546350354",
+		Lines = {
+			Wake = { "Welcome to the Sunny Bay Sharks home game!", "Please rise for... for... bzzt!", "Kick-off in three... two...", "Tonight's crowd: one crab." },
+			Attack = { "Flag on the play!", "Here comes the blitz!", "Halftime show!", "Snacks are now... closed. Forever." },
+			Hurt = { "Fumble!", "Ouch, that's a penalty!", "Timeout, timeout!", "Ref! Ref!" },
+			Low = { "Two-minute warning!", "The Sharks are... losing...", "Final score... unknown." },
+			Beaten = { "Game over. Drive home safe.", "That's the final buzzer!", "Thanks for coming. Please... find the exits." },
+			PlayerDown = { "Sacked!", "And they're down!", "Somebody check the injury report." },
+		},
+	},
+} :: { [string]: Boss }
+
+-- Lines 1..3 (or 1..2 when there are 3) at random; the last of 3-4 lines is the rare one.
+function BossVoices.Pick(list: { string }, roll: number?, pickRoll: number?): string
+	local n = #list
+	if n <= 2 then
+		return list[math.random(1, n)]
+	end
+	local r = roll or math.random()
+	if r < BossVoices.RareChance then
+		return list[n]
+	end
+	local common = n - 1
+	local i = if pickRoll then math.clamp(math.floor(pickRoll * common) + 1, 1, common) else math.random(1, common)
+	return list[i]
+end
+
+return BossVoices

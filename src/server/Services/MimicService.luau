@@ -40,6 +40,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
+local GearService = require(script.Parent:WaitForChild("GearService"))
 
 type Mimic = {
 	model: Model,
@@ -398,7 +399,7 @@ local function step(m: Mimic, dt: number, now: number)
 		if math.abs(targetRoot.Position.Y - m.body.Position.Y) > 10 then
 			return
 		end
-		targetHumanoid:TakeDamage(Config.MIMIC_PLAYER_DAMAGE * m.scale)
+		GearService.Hurt(targetHumanoid, Config.MIMIC_PLAYER_DAMAGE * m.scale)
 	elseif piece then
 		local gx = piece:GetAttribute("GridX")
 		local gz = piece:GetAttribute("GridZ")
@@ -481,9 +482,10 @@ local function onRequest(player: Player, action: any, target: any)
 	end
 
 	reveal(m)
-	m.health -= Config.MIMIC_HIT_DAMAGE
+	local damage = GearService.Damage(player, Config.MIMIC_HIT_DAMAGE) -- better weapon, bigger hit
+	m.health -= damage
 	updateBar(m)
-	HitMarkerService.Show(player, m.body.Position + Vector3.new(0, 2, 0), Config.MIMIC_HIT_DAMAGE)
+	HitMarkerService.Show(player, m.body.Position + Vector3.new(0, 2, 0), damage)
 	local body = m.body
 	body.Color = Color3.fromRGB(200, 60, 60)
 	-- The Body is invisible under the crate mesh (AI art pass 4): flash the whole model with a Highlight too.

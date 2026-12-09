@@ -36,6 +36,9 @@ local InventoryService = require(Services:WaitForChild("InventoryService"))
 local ShipsLogService = require(Services:WaitForChild("ShipsLogService"))
 local CutsceneService = require(Services:WaitForChild("CutsceneService"))
 local HitMarkerService = require(Services:WaitForChild("HitMarkerService"))
+local GearService = require(Services:WaitForChild("GearService"))
+local BossVoiceService = require(Services:WaitForChild("BossVoiceService"))
+local BossVoices = require(Shared:WaitForChild("BossVoices"))
 
 local HoodBossService = {}
 
@@ -55,6 +58,7 @@ type Sal = {
 	openUntil: number,
 	nextAttack: number,
 	sprays: number,
+	saidLow: boolean?,
 	telegraphs: { BasePart },
 	retryAt: number,
 }
@@ -254,11 +258,24 @@ local function faceTo(sal: Sal, at: Vector3)
 	end
 end
 
+local function say(sal: Sal, moment: string)
+	BossVoiceService.Say("BigSal", moment, sal.body)
+end
+
+local function hurt(sal: Sal, hum: Humanoid, amount: number)
+	local was = hum.Health
+	GearService.Hurt(hum, amount)
+	if was > 0 and hum.Health <= 0 then
+		say(sal, "PlayerDown")
+	end
+end
+
 local function toss(sal: Sal, target: Player)
 	local root = aliveRoot(target)
 	if not root then
 		return
 	end
+	say(sal, "Attack")
 	local at = root.Position - Vector3.new(0, 2.8, 0)
 	faceTo(sal, at)
 	local ring = telegraph(sal, Vector3.new(0.3, C.TossRadius * 2, C.TossRadius * 2), CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2), Enum.PartType.Cylinder)
@@ -286,7 +303,7 @@ local function toss(sal: Sal, target: Player)
 	for _, p in fighters(sal) do
 		local r, hum = aliveRoot(p)
 		if r and hum and (flat(r.Position) - flat(at)).Magnitude <= C.TossRadius and math.abs(r.Position.Y - at.Y) < 8 then
-			hum:TakeDamage(C.TossDamage)
+			hurt(sal, hum, C.TossDamage)
 		end
 	end
 	task.delay(2.5, function()
@@ -299,6 +316,7 @@ local function spray(sal: Sal, target: Player)
 	if not root then
 		return
 	end
+	say(sal, "Attack")
 	local from = sal.body.Position - Vector3.new(0, C.Size.Y / 2 - 0.3, 0)
 	local dir = flat(root.Position - from)
 	if dir.Magnitude < 1 then
@@ -335,7 +353,7 @@ local function spray(sal: Sal, target: Player)
 		if r and hum then
 			local rel = stripCF:PointToObjectSpace(r.Position)
 			if math.abs(rel.X) <= C.SprayWidth / 2 and math.abs(rel.Z) <= C.SprayLength / 2 and math.abs(rel.Y) < 8 then
-				hum:TakeDamage(C.SprayDamage)
+				hurt(sal, hum, C.SprayDamage)
 				remote:FireClient(p, "Push", dir * C.SprayPush + Vector3.new(0, 18, 0))
 			end
 		end
@@ -350,6 +368,7 @@ local function reset(sal: Sal)
 		clearTelegraph(sal, t)
 	end
 	sal.health = C.Health
+	sal.saidLow = false
 	sal.openUntil = 0
 	setValve(sal, false)
 	sal.body.CFrame = sal.home * CFrame.new(0, C.Size.Y / 2, 0)
@@ -365,6 +384,7 @@ local function win(sal: Sal)
 	end
 	setValve(sal, false)
 	setState(sal, "Won")
+	say(sal, "Beaten")
 	-- He sits down: lower and a little smaller, tired.
 	TweenService:Create(sal.body, TweenInfo.new(1.2), { CFrame = sal.body.CFrame * CFrame.new(0, -C.Size.Y * 0.18, 0) }):Play()
 	for _, p in players do
@@ -409,6 +429,7 @@ local function wake(sal: Sal, by: Player?)
 	sal.sprays = 0
 	sal.nextAttack = os.clock() + C.FirstAttackDelay
 	setState(sal, "Fight")
+	say(sal, "Wake")
 	if by then
 		CutsceneService.PlayForCrew(by, C.IntroCutscene, sal.home)
 	end
@@ -443,12 +464,18 @@ local function onRequest(player: Player, action: any)
 		return
 	end
 	-- The valve stays open until its time runs out: hit it as often as you can.
-	sal.health = math.max(0, sal.health - C.HitDamage)
+	local damage = GearService.Damage(player, C.HitDamage)
+	sal.health = math.max(0, sal.health - damage)
 	sal.model:SetAttribute("Health", sal.health)
-	HitMarkerService.Show(player, sal.valve.Position, C.HitDamage)
+	HitMarkerService.Show(player, sal.valve.Position, damage)
 	remote:FireClient(player, "Hit", true, "hit")
 	if sal.health <= 0 then
 		win(sal)
+	elseif not sal.saidLow and sal.health <= C.Health * BossVoices.LowShare then
+		sal.saidLow = true
+		say(sal, "Low")
+	else
+		say(sal, "Hurt")
 	end
 end
 

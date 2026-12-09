@@ -1,6 +1,7 @@
 --!strict
 -- Tool hotbar (bottom-centre, brother A 2026-12-09: "things don't show up unless the item you're using is selected").
--- Slots: 1 Hook (always), 2 Hammer = build (always), 3 Rod (once you have a FishingRod).
+-- Slots: 1 Hook (always), 2 Hammer = build (always), 3 Rod (once you have a FishingRod), 4 Fight = your best
+-- weapon (always; icon follows player attribute "Weapon", Weapon.client.luau swings it).
 -- Pick with 1/2/3 or a tap/click; the same key again puts the tool away. HudBus state "Tool" = "Hook" | "Hammer" |
 -- "Rod" | nil. Hook.client, Fishing.client, RaftBuild.client and MobileHud follow it: only the selected tool's
 -- hints and buttons show. Client only; the server still checks every hook, cast and build request.
@@ -8,7 +9,10 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local player = Players.LocalPlayer
 
@@ -17,6 +21,7 @@ local TOOLS: { Tool } = {
 	{ Name = "Hook", Icon = "⚓", Label = "Hook", Key = Enum.KeyCode.One },
 	{ Name = "Hammer", Icon = "🔨", Label = "Build", Key = Enum.KeyCode.Two },
 	{ Name = "Rod", Icon = "🎣", Label = "Fish", Key = Enum.KeyCode.Three, Needs = "Item_FishingRod" },
+	{ Name = "Weapon", Icon = "🛶", Label = "Fight", Key = Enum.KeyCode.Four },
 }
 
 local SLOT = 64
@@ -92,6 +97,7 @@ for i, tool in TOOLS do
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = button
 	local icon = Instance.new("TextLabel")
+	icon.Name = "Icon"
 	icon.BackgroundTransparency = 1
 	icon.Size = UDim2.new(1, 0, 0.62, 0)
 	icon.Position = UDim2.fromOffset(0, 4)
@@ -142,8 +148,25 @@ HudBus.StateChanged:Connect(function(key: string)
 		refresh()
 	end
 end)
+-- The Fight slot shows the weapon you have now.
+local function weaponIcon()
+	local name = player:GetAttribute("Weapon")
+	for _, w in Config.GEAR_WEAPONS :: { any } do
+		if w.Name == name then
+			for _, slot in slots do
+				if slot.tool.Name == "Weapon" then
+					(slot.button:FindFirstChild("Icon") :: TextLabel).Text = w.Icon
+				end
+			end
+		end
+	end
+end
+weaponIcon()
+
 player.AttributeChanged:Connect(function(attribute)
-	if attribute == "Item_FishingRod" then
+	if attribute == "Weapon" then
+		weaponIcon()
+	elseif attribute == "Item_FishingRod" then
 		local rod = TOOLS[3]
 		if HudBus.GetState("Tool") == "Rod" and not owned(rod) then
 			HudBus.SetState("Tool", "Hook")

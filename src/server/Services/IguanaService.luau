@@ -27,6 +27,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Places = require(Shared:WaitForChild("Places"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
+local GearService = require(script.Parent:WaitForChild("GearService"))
 
 local IguanaService = {}
 
@@ -427,7 +428,7 @@ local function step(ig: Iguana, dt: number, now: number)
 			flatD = Vector3.new(root.Position.X - here.X, 0, root.Position.Z - here.Z).Magnitude
 			if flatD <= Config.IGUANA_NIP_RANGE and now - ig.lastNip >= Config.IGUANA_NIP_COOLDOWN then
 				ig.lastNip = now
-				;(hum :: Humanoid):TakeDamage(Config.IGUANA_NIP_DAMAGE)
+				GearService.Hurt(hum :: Humanoid, Config.IGUANA_NIP_DAMAGE)
 				ig.model:SetAttribute("Nips", ((ig.model:GetAttribute("Nips") :: number?) or 0) + 1) -- clients can flash
 			end
 		end

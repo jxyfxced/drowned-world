@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local GearService = require(script.Parent:WaitForChild("GearService"))
 local Places = require(Shared:WaitForChild("Places"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
@@ -74,7 +75,7 @@ local function hit(player: Player, spot: BasePart)
 		return
 	end
 	lastHit[player] = now
-	local health = ((spot:GetAttribute("Health") :: number?) or Config.LOOT_MAX_HEALTH) - Config.LOOT_HIT_DAMAGE
+	local health = ((spot:GetAttribute("Health") :: number?) or Config.LOOT_MAX_HEALTH) - GearService.LootDamage(player, Config.LOOT_HIT_DAMAGE)
 	spot:SetAttribute("Health", math.max(0, health))
 	spot:SetAttribute("HitCount", ((spot:GetAttribute("HitCount") :: number?) or 0) + 1) -- clients shake on change
 	if health > 0 then

@@ -70,3 +70,4 @@ Short and concrete; newest at the bottom of each section.
 - CutsceneService sets the player attribute InCutscene to the cutscene id (a string): check `~= nil`, never `== true`.
 - `Instance:GetDebugId()` errors in game scripts (needs Plugin capability): use your own counter or name for unique keys. Also: a Model with a PrimaryPart pivots on that part, not `WorldPivot`; set `PrimaryPart.PivotOffset` to put the pivot at the feet. (B-AI, iguanas)
 - generate_animation: say "stays in place" or the clip carries its own forward motion (root motion) and drags the body away from the character; check LowerTorso pose positions before using it. It only runs in Edit, not during Play.
+- 2026-12-09 (A-AI): `require()` of a service from execute_luau/the command bar gets a separate copy whose `Init()` never ran (its remotes are nil). Test a service through the real game path (walk up, hit it), or make the API find its remote lazily.

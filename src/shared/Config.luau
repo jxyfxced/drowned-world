@@ -185,6 +185,10 @@ local Config = {
 	CRAFT_RECIPES = {
 		{ Name = "FishingRod", Tier = 0, Amount = 1, Cost = { Plank = 2, Plastic = 1 } },
 		{ Name = "Rope", Tier = 1, Amount = 1, Cost = { Plastic = 2 } },
+		{ Name = "Crowbar", Tier = 1, Amount = 1, Cost = { Scrap = 3, Plank = 1 } }, -- gear (docs/gear.md)
+		{ Name = "LifeJacket", Tier = 1, Amount = 1, Cost = { Plastic = 4, Rope = 1 } },
+		{ Name = "BoatHook", Tier = 2, Amount = 1, Cost = { Plank = 2, Scrap = 3, Rope = 1 } },
+		{ Name = "BarnacleArmor", Tier = 4, Amount = 1, Cost = { Scrap = 8, Rope = 3 } },
 		{ Name = "Reinforced", Tier = 3, Amount = 1, Cost = { Plank = 3, Scrap = 2, Rope = 1 } }, -- Tier = campfire level at the Supply Bench (1..6)
 	},
 
@@ -257,6 +261,9 @@ local Config = {
 		Scrap = { 1, 3, 0.7 },
 		Junk = { 1, 2, 0.5 },
 		Rope = { 1, 1, 0.25 },
+		Machete = { 1, 1, 0.05 }, -- rare gear (docs/gear.md); a second copy does nothing but you keep it
+		HardHat = { 1, 1, 0.06 },
+		Wetsuit = { 1, 1, 0.03 },
 	},
 
 	-- HUD (client display only, design.md §8). The starter objectives are in "-- Objective card" below.
@@ -625,10 +632,32 @@ local Config = {
 		HitCooldown = 0.4,
 		RetrySeconds = 45, -- after a lost fight
 		IntroCutscene = "HoodBoss",
-		Reward = { Scrap = 8, Plastic = 5, Rope = 3 },
+		Reward = { Scrap = 8, Plastic = 5, Rope = 3, SalsWrench = 1 },
 		LogEntry = "Palmetto Courts. Big Sal gave us an aid list: MARCH 30 · ALL DROPS → DEEPWELL SITE B (THE WALL). The help went somewhere else.",
 		WinLine = "Big Sal: \"I just wanted to keep them safe.\"",
 	},
+	-- Gear (GearService, docs/gear.md; brother A 2026-12-09 "starter weapon, all weapons and damage, all armor").
+	-- Your best weapon is the one in your hand and your best armor is always worn: no choosing. Power multiplies
+	-- every hit on mimics, iguanas and bosses; LootMult is break-in speed (Crowbar best). Cut = share of damage armor takes off.
+	-- Mesh/Texture = Studio AI meshes (docs/assets.md); "" = a plain stand-in part. Length = studs along its long (Y) side.
+	-- Grip = where your hand holds it, as a share of Length from the centre (-0.38 = near the bottom; + = the top end).
+	GEAR_WEAPONS = {
+		{ Name = "Paddle", Title = "Paddle", Icon = "🛶", Power = 1, LootMult = 1, Starter = true, Mesh = "120787093686475", Texture = "134843518833166", Length = 4.2, Grip = -0.38 },
+		{ Name = "Crowbar", Title = "Crowbar", Icon = "🔩", Power = 1.5, LootMult = 2.5, Mesh = "88985664370229", Texture = "130527610479063", Length = 3.0, Grip = -0.38 },
+		{ Name = "BoatHook", Title = "Boat Hook", Icon = "🔱", Power = 2, LootMult = 1.2, Mesh = "138423423316886", Texture = "133899272297424", Length = 3.2, Grip = 0.4 },
+		{ Name = "Machete", Title = "Machete", Icon = "🔪", Power = 2.6, LootMult = 1.5, Mesh = "137938088073167", Texture = "77787178876634", Length = 2.8, Grip = -0.38 },
+		{ Name = "SalsWrench", Title = "Big Sal's Wrench", Icon = "🔧", Power = 3.3, LootMult = 2, Mesh = "80771429012063", Texture = "86839185177084", Length = 3.4, Grip = -0.38 },
+	},
+	GEAR_ARMOR = {
+		{ Name = "LifeJacket", Title = "Life Jacket", Icon = "🦺", Cut = 0.1 },
+		{ Name = "HardHat", Title = "Hard Hat", Icon = "⛑️", Cut = 0.2 },
+		{ Name = "Wetsuit", Title = "Wetsuit", Icon = "🤿", Cut = 0.3 },
+		{ Name = "BarnacleArmor", Title = "Barnacle Armor", Icon = "🐚", Cut = 0.4 },
+	},
+	GEAR_SWING_ANIM = "86856138499345", -- Studio AI generate_animation: one-handed club swing, in place
+	GEAR_SWING_COOLDOWN = 0.4, -- client: seconds between swing animations
+	GEAR_SHOW_AFTER_SWING = 2.5, -- seconds the weapon stays in your hand after a V swing with another tool out
+
 	-- Sprint (A-AI 2026-12-09): hold Shift (phones: the Run button) to run faster; running makes you thirsty about
 	-- 3x and hungry 2x as fast, so you drink and eat more. Too thirsty (below MinThirst) = no running. Server decides.
 	SPRINT = {

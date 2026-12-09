@@ -41,6 +41,9 @@ local Cutscenes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local Services = script.Parent
 local CutsceneService = require(Services:WaitForChild("CutsceneService"))
 local HitMarkerService = require(Services:WaitForChild("HitMarkerService"))
+local GearService = require(Services:WaitForChild("GearService"))
+local BossVoiceService = require(Services:WaitForChild("BossVoiceService"))
+local BossVoices = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BossVoices"))
 local InventoryService = require(Services:WaitForChild("InventoryService"))
 local MapService = require(Services:WaitForChild("MapService"))
 local MimicService = require(Services:WaitForChild("MimicService"))
@@ -66,6 +69,7 @@ type Fight = {
 	landmark: Model,
 	anchor: BasePart,
 	fuses: { Fuse },
+	saidLow: boolean?,
 	adds: { Model },
 	state: string,
 	telegraphs: { BasePart },
@@ -226,12 +230,25 @@ end
 
 -- Attacks ---------------------------------------------------------------------
 
+local function say(fight: Fight, moment: string)
+	BossVoiceService.Say("Shellback", moment, fight.anchor)
+end
+
+local function hurt(fight: Fight, humanoid: Humanoid, amount: number)
+	local was = humanoid.Health
+	GearService.Hurt(humanoid, amount)
+	if was > 0 and humanoid.Health <= 0 then
+		say(fight, "PlayerDown")
+	end
+end
+
 local function sweep(fight: Fight)
 	local targets = fighters(fight)
 	if #targets == 0 then
 		return
 	end
 	local target = targets[math.random(1, #targets)]
+	say(fight, "Attack")
 	local root = aliveRoot(target)
 	if not root then
 		return
@@ -268,7 +285,7 @@ local function sweep(fight: Fight)
 	for _, p in fighters(fight) do
 		local r, humanoid = aliveRoot(p)
 		if r and humanoid and (flat(r.Position) - flat(hitAt)).Magnitude <= radius and math.abs(r.Position.Y - hitAt.Y) < 12 then
-			humanoid:TakeDamage(Config.BOSS1_SWEEP_DAMAGE)
+			hurt(fight, humanoid, Config.BOSS1_SWEEP_DAMAGE)
 		end
 	end
 	removeTelegraph(fight, circle)
@@ -291,6 +308,7 @@ local function raftEdge(raft: Model, core: Vector3, dir: Vector3, band: number):
 end
 
 local function slam(fight: Fight)
+	say(fight, "Attack")
 	local choices = {}
 	for _, fuse in fight.fuses do
 		if not fuse.broken and fuse.arm then
@@ -360,7 +378,7 @@ local function slam(fight: Fight)
 	for _, p in fighters(fight) do
 		local r, humanoid = aliveRoot(p)
 		if r and humanoid and segmentDistance(r.Position, a, b) <= half + 1 and math.abs(r.Position.Y - deckY) < 10 then
-			humanoid:TakeDamage(Config.BOSS1_SLAM_DAMAGE)
+			hurt(fight, humanoid, Config.BOSS1_SLAM_DAMAGE)
 		end
 	end
 	local hits = {}
@@ -393,6 +411,7 @@ local function slam(fight: Fight)
 end
 
 local function halftime(fight: Fight)
+	say(fight, "Attack")
 	local spots: { Vector3 } = {}
 	for _, d in fight.landmark:GetDescendants() do
 		if d:IsA("BasePart") and CollectionService:HasTag(d, "BossSpawn") then
@@ -463,6 +482,7 @@ local function endFight(fight: Fight, won: boolean)
 	end
 
 	if won then
+		say(fight, "Beaten")
 		local eye = eyeOf(fight)
 		if eye then
 			eye.Material = Enum.Material.SmoothPlastic
@@ -644,6 +664,7 @@ function BossService.StartFight(raft: Model, act: number): boolean
 		fight.state = "Fight"
 		landmark:SetAttribute("BossState", "Fight")
 		landmark:SetAttribute("BossActive", true)
+		say(fight, "Wake")
 		fightLoop(fight)
 	end)
 	return true
@@ -699,10 +720,19 @@ local function onRequest(player: Player, action: any, target: any)
 		return
 	end
 
-	fuse.health -= Config.BOSS_HIT_DAMAGE
+	local damage = GearService.Damage(player, Config.BOSS_HIT_DAMAGE)
+	fuse.health -= damage
 	fuse.part:SetAttribute("Health", math.max(fuse.health, 0))
-	HitMarkerService.Show(player, fuse.part.Position, Config.BOSS_HIT_DAMAGE)
+	HitMarkerService.Show(player, fuse.part.Position, damage)
 	updateBossHealth(fight)
+	local max = (fight.landmark:GetAttribute("MaxHealth") :: number?) or 1
+	local hp = (fight.landmark:GetAttribute("Health") :: number?) or 0
+	if hp > 0 and not fight.saidLow and hp <= max * BossVoices.LowShare then
+		fight.saidLow = true
+		say(fight, "Low")
+	elseif hp > 0 then
+		say(fight, "Hurt")
+	end
 	if fuse.health > 0 then
 		reply(player, true, "hit")
 		return

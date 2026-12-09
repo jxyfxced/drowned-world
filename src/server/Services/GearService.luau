@@ -1,0 +1,204 @@
+--!strict
+-- Gear: weapons and armor (A-AI, 2026-12-09; docs/gear.md, Config GEAR_WEAPONS / GEAR_ARMOR).
+-- Your best weapon is the one you fight with and your best armor is always worn (no menus, kids: no choosing).
+-- Everyone has the Paddle; better ones are inventory items (Item_<Name>) you craft, find or win.
+--
+-- Other services ask:
+--   GearService.Damage(player, base): number   -- a hit's damage with the player's weapon (base * Power)
+--   GearService.LootDamage(player, base): number -- a break-in hit (base * LootMult: a crowbar opens doors fastest)
+--   GearService.Hurt(humanoid, amount)          -- TakeDamage, less the armor's Cut if it is a player
+-- Player attributes (for the UI): Weapon (name), Armor (name or nil).
+-- Remotes.Gear: client -> server FireServer("Hold", on: boolean): show / hide the weapon in your hand (others see it).
+
+local AssetService = game:GetService("AssetService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local GearService = {}
+
+type Weapon = { Name: string, Title: string, Icon: string, Power: number, LootMult: number, Starter: boolean?, Mesh: string, Texture: string, Length: number, Grip: number }
+type Armor = { Name: string, Title: string, Icon: string, Cut: number }
+
+local WEAPONS = Config.GEAR_WEAPONS :: { Weapon }
+local ARMOR = Config.GEAR_ARMOR :: { Armor }
+
+local function owns(player: Player, name: string): boolean
+	local v = player:GetAttribute("Item_" .. name)
+	return typeof(v) == "number" and v >= 1
+end
+
+function GearService.WeaponOf(player: Player): Weapon
+	local best = WEAPONS[1]
+	for _, w in WEAPONS do
+		if w.Starter or owns(player, w.Name) then
+			best = w
+		end
+	end
+	return best
+end
+
+function GearService.ArmorOf(player: Player): Armor?
+	local best: Armor? = nil
+	for _, a in ARMOR do
+		if owns(player, a.Name) then
+			best = a
+		end
+	end
+	return best
+end
+
+function GearService.Damage(player: Player, base: number): number
+	return math.max(1, math.floor(base * GearService.WeaponOf(player).Power + 0.5))
+end
+
+function GearService.LootDamage(player: Player, base: number): number
+	local w = GearService.WeaponOf(player)
+	return math.max(1, math.floor(base * w.LootMult + 0.5))
+end
+
+function GearService.Hurt(humanoid: Humanoid, amount: number)
+	local player = Players:GetPlayerFromCharacter(humanoid.Parent)
+	if player then
+		local armor = GearService.ArmorOf(player)
+		if armor then
+			amount *= 1 - armor.Cut
+		end
+	end
+	humanoid:TakeDamage(amount)
+end
+
+-- The weapon in your hand ------------------------------------------------------------------------------------------
+
+local meshCache: { [string]: MeshPart | false } = {}
+local holding: { [Player]: boolean } = {}
+
+local function makeLook(w: Weapon): BasePart
+	if w.Mesh ~= "" then
+		local cached = meshCache[w.Name]
+		if cached == nil then
+			local ok, m = pcall(function()
+				return AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. w.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+			end)
+			if ok and m then
+				if w.Texture ~= "" then
+					m.TextureContent = Content.fromUri("rbxassetid://" .. w.Texture)
+				end
+				cached = m
+			else
+				warn(`[GearService] {w.Name} mesh did not load; using a plain part`)
+				cached = false
+			end
+			meshCache[w.Name] = cached
+		end
+		if cached then
+			local m = (cached :: MeshPart):Clone()
+			local ms = m.MeshSize
+			m.Size = ms * (w.Length / math.max(ms.Y, 0.01)) -- keep its shape, long side = Length
+			return m
+		end
+	end
+	local p = Instance.new("Part")
+	p.Size = Vector3.new(0.4, w.Length, 0.4)
+	p.Color = Color3.fromRGB(150, 110, 70)
+	p.Material = Enum.Material.Wood
+	return p
+end
+
+local function updateHeld(player: Player)
+	local char = player.Character
+	if not char then
+		return
+	end
+	local old = char:FindFirstChild("HeldWeapon")
+	local w = GearService.WeaponOf(player)
+	if not holding[player] then
+		if old then
+			old:Destroy()
+		end
+		return
+	end
+	if old and old:GetAttribute("Weapon") == w.Name then
+		return
+	end
+	if old then
+		old:Destroy()
+	end
+	local hand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")
+	if not hand or not hand:IsA("BasePart") then
+		return
+	end
+	local look = makeLook(w)
+	look.Name = "HeldWeapon"
+	look:SetAttribute("Weapon", w.Name)
+	look.Anchored = false
+	look.CanCollide = false
+	look.CanQuery = false
+	look.CanTouch = false
+	look.Massless = true
+	-- Held in the fist, pointing forward out of the hand: the grip point sits in the hand. A grip at the top end
+	-- (Grip > 0) turns it round so the business end still points away.
+	local flip = if w.Grip > 0 then CFrame.Angles(math.pi, 0, 0) else CFrame.identity
+	local grip = math.abs(w.Grip) * look.Size.Y
+	look.CFrame = hand.CFrame * CFrame.new(0, -hand.Size.Y / 2, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, grip, 0) * flip
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = hand
+	weld.Part1 = look
+	weld.Parent = look
+	look.Parent = char
+end
+
+local function refresh(player: Player)
+	player:SetAttribute("Weapon", GearService.WeaponOf(player).Name)
+	local armor = GearService.ArmorOf(player)
+	player:SetAttribute("Armor", if armor then armor.Name else nil)
+	updateHeld(player)
+end
+
+local function watch(player: Player)
+	player.AttributeChanged:Connect(function(name: string)
+		if string.sub(name, 1, 5) == "Item_" then
+			refresh(player)
+		end
+	end)
+	player.CharacterAdded:Connect(function()
+		holding[player] = false
+		task.defer(refresh, player)
+	end)
+	refresh(player)
+end
+
+function GearService.Init()
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	local remote = Instance.new("RemoteEvent")
+	remote.Name = "Gear"
+	remote.Parent = remotes
+	remote.OnServerEvent:Connect(function(player: Player, action: any, on: any)
+		if action ~= "Hold" or typeof(on) ~= "boolean" then
+			return
+		end
+		if holding[player] == on then
+			return
+		end
+		holding[player] = on
+		updateHeld(player)
+	end)
+end
+
+function GearService.Start()
+	Players.PlayerAdded:Connect(watch)
+	Players.PlayerRemoving:Connect(function(p)
+		holding[p] = nil
+	end)
+	for _, p in Players:GetPlayers() do
+		task.spawn(watch, p)
+	end
+end
+
+return GearService

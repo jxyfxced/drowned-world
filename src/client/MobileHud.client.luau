@@ -131,6 +131,7 @@ HudBus.RegisterAction("Hit", function(down: boolean)
 	if not down then
 		return
 	end
+	HudBus.SetState("Swing", os.clock()) -- Weapon.client.luau swings your weapon
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root or not root:IsA("BasePart") then

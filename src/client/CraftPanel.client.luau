@@ -14,6 +14,18 @@ local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Cra
 local player = Players.LocalPlayer
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
+-- Weapons and armor show their icon and real name (docs/gear.md), e.g. "🔩 Crowbar".
+local function gearTitle(item: string): string
+	for _, list in { Config.GEAR_WEAPONS, Config.GEAR_ARMOR } :: { { any } } do
+		for _, g in list do
+			if g.Name == item then
+				return `{g.Icon} {g.Title}`
+			end
+		end
+	end
+	return item
+end
+
 type Recipe = { Name: string, Tier: number, Amount: number, Cost: { [string]: number } }
 local recipes = Config.CRAFT_RECIPES :: { Recipe }
 
@@ -89,7 +101,7 @@ for i, recipe in recipes do
 	name.TextColor3 = Color3.fromRGB(240, 245, 250)
 	name.Font = Enum.Font.GothamBold
 	name.TextSize = 16
-	name.Text = `{recipe.Name}  ·  {TIER_TEXT[recipe.Tier] or "?"}`
+	name.Text = `{gearTitle(recipe.Name)}  ·  {TIER_TEXT[recipe.Tier] or "?"}`
 	name.Parent = row
 
 	local info = Instance.new("TextLabel")
