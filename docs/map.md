@@ -139,7 +139,8 @@ All offsets below are from the `Anchor` (raft core). The bowl's long axis is Z; 
 | `Decor` | goal post (0, ·, −82), floodlight towers (±82, ·, −100), press box (0, 20, −140) | none |
 
 ### `Map.Act1.Harbor` (Act I harbor, the save stop) — built by B-AI 2026-12-09
-Model `Workspace.Map.Act1.Harbor.Harbor`, workshop centre (400, 0, 6000), 376 parts (139 collide: the walkable decks, roof, shacks).
+Model `Workspace.Map.Act1.Harbor.Harbor`, workshop centre (400, 0, 6000), 373 parts (139 collide: the walkable decks, roof, shacks).
+Art pass 11 (2026-12-09): `Props` Crate/Drum/Rowboat, `Fittings` Tire and `Buoys` BuoyMesh are Studio AI MeshParts (look-only, no collide, no tags).
 A survivors' marina on the roof of a drowned supermarket ("FRESHMART"). The raft sits in a U-shaped slip; the
 area within **±52 studs of the Anchor (X and Z, Y −7..7) is empty** (raft max radius = 12 cells × 4 = 48 studs).
 Tags: Model `Harbor` (`Act` = 1); `Anchor` = PrimaryPart + `MapAnchor`. Offsets from the `Anchor` (raft core); +Z = the quay.
