@@ -1,0 +1,261 @@
+--!strict
+-- Carrying things in the air (CarryService; brother A 2026-12-09, like 99 Nights). While you carry something:
+--   it floats where your mouse points (phones: in front of you), up to Config.CARRY_REACH away;
+--   click / the big ✋ button lets go: over the 🔥 fire, the ⚙ shredder or on the deck;
+--   B / the 🎒 button puts a barrel in your bag.
+-- Not carrying: point at a loose thing on your raft and click (phones: tap it) to pick it up.
+-- A label shows what letting go will do ("🔥 Let go!") so kids see it before they try.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo"))
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local carryEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Carry") :: RemoteEvent
+local looseFolder = workspace:WaitForChild("Loose")
+
+local held: BasePart? = nil
+local hover: BasePart? = nil
+local popUntil = 0
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "Carry"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 4
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function round(g: GuiObject, r: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r)
+	c.Parent = g
+end
+
+local hint = Instance.new("TextLabel")
+hint.AnchorPoint = Vector2.new(0.5, 1)
+hint.Position = UDim2.new(0.5, 0, 1, -170)
+hint.Size = UDim2.fromOffset(300, 46)
+hint.BackgroundColor3 = Color3.fromRGB(10, 25, 40)
+hint.BackgroundTransparency = 0.2
+hint.TextColor3 = Color3.new(1, 1, 1)
+hint.Font = Enum.Font.FredokaOne
+hint.TextSize = 26
+hint.Visible = false
+hint.Parent = gui
+round(hint, 12)
+
+local function bigButton(text: string, color: Color3, x: number): TextButton
+	local b = Instance.new("TextButton")
+	b.AnchorPoint = Vector2.new(1, 1)
+	b.Position = UDim2.new(1, x, 1, -150)
+	b.Size = UDim2.fromOffset(96, 96)
+	b.BackgroundColor3 = color
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.FredokaOne
+	b.TextSize = 40
+	b.Text = text
+	b.Visible = false
+	b.Parent = gui
+	round(b, 48)
+	local s = Instance.new("UIStroke")
+	s.Color = Color3.new(1, 1, 1)
+	s.Thickness = 3
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = b
+	return b
+end
+local dropButton = bigButton("✋", Color3.fromRGB(230, 120, 40), -20)
+local bagButton = bigButton("🎒", Color3.fromRGB(60, 130, 200), -126)
+
+local highlight = Instance.new("Highlight")
+highlight.FillTransparency = 1
+highlight.OutlineColor = Color3.fromRGB(255, 230, 120)
+highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+
+local function rootOf(): BasePart?
+	local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return if r and r:IsA("BasePart") then r else nil
+end
+
+-- Where would letting go put it? (same rule as the server: flat distance to the station)
+local function dropTarget(part: BasePart): string?
+	local item = part:GetAttribute("Item")
+	local rafts = workspace:FindFirstChild("Rafts")
+	if not rafts then
+		return nil
+	end
+	for _, d in rafts:GetDescendants() do
+		if d:IsA("BasePart") and (d.Name == "FireCore" or d.Name == "Shredder") then
+			local off = part.Position - d.Position
+			if Vector3.new(off.X, 0, off.Z).Magnitude <= Config.CARRY_DROP_RADIUS and math.abs(off.Y) <= 10 then
+				if d.Name == "FireCore" and Config.FIRE_ITEMS[item] then
+					return "🔥 Let go!"
+				elseif d.Name == "Shredder" and item == "Junk" then
+					return "⚙️ Let go!"
+				end
+			end
+		end
+	end
+	return nil
+end
+
+local function aimPoint(): Vector3?
+	local root = rootOf()
+	if not root then
+		return nil
+	end
+	if HudBus.IsTouch() then
+		return nil -- the server holds it in front of you
+	end
+	local m = UserInputService:GetMouseLocation()
+	local ray = camera:ViewportPointToRay(m.X, m.Y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore: { Instance } = { looseFolder }
+	if player.Character then
+		table.insert(ignore, player.Character)
+	end
+	params.FilterDescendantsInstances = ignore
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * 200, params)
+	local p = if hit then hit.Position + Vector3.new(0, 2, 0) else ray.Origin + ray.Direction * 40
+	local off = p - root.Position
+	if off.Magnitude > Config.CARRY_REACH then
+		-- Pointing far away (the sea): keep it close in front of you, in that direction.
+		local flatDir = Vector3.new(off.X, 0, off.Z)
+		flatDir = if flatDir.Magnitude > 1e-3 then flatDir.Unit else root.CFrame.LookVector
+		p = root.Position + flatDir * Config.CARRY_HOLD_DISTANCE + Vector3.new(0, 1, 0)
+	end
+	return p
+end
+
+local function refreshButtons()
+	local carrying = held ~= nil
+	dropButton.Visible = carrying
+	bagButton.Visible = carrying and held ~= nil and held:GetAttribute("Item") == "Junk"
+end
+
+local function letGo()
+	if held then
+		carryEvent:FireServer("Drop")
+	end
+end
+local function bag()
+	if held then
+		carryEvent:FireServer("Bag")
+	end
+end
+dropButton.Activated:Connect(letGo)
+bagButton.Activated:Connect(bag)
+
+local function tryGrab(part: BasePart?)
+	local root = rootOf()
+	if part and root and (part.Position - root.Position).Magnitude <= Config.CARRY_REACH + 2 then
+		carryEvent:FireServer("Grab", part)
+	end
+end
+
+local function looseAt(screen: Vector2): BasePart?
+	local ray = camera:ViewportPointToRay(screen.X, screen.Y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { looseFolder }
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * 200, params)
+	local p = hit and hit.Instance
+	while p and p.Parent ~= looseFolder do
+		p = p.Parent
+	end
+	return if p and p:IsA("BasePart") then p else nil
+end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if held then
+			letGo()
+		elseif hover then
+			tryGrab(hover)
+		end
+	elseif input.KeyCode == Enum.KeyCode.B and held then
+		bag()
+	end
+end)
+UserInputService.TouchTapInWorld:Connect(function(pos, processed)
+	if processed or held then
+		return
+	end
+	tryGrab(looseAt(pos))
+end)
+
+carryEvent.OnClientEvent:Connect(function(action, a, where)
+	if action == "Hold" and typeof(a) == "Instance" and a:IsA("BasePart") then
+		held = a
+	elseif action == "Let" then
+		held = nil
+		local text = if where == "Fire" then "🔥 Fire bigger!"
+			elseif where == "Shredder" then "⚙️ Shredded!"
+			elseif where == "Bag" then "🎒 In your bag"
+			elseif where == "Opened" then "📦 Supplies in the store!"
+			else nil
+		if text then
+			hint.Text = text
+			hint.Visible = true
+			popUntil = os.clock() + 1.4
+			hint.Size = UDim2.fromOffset(340, 56)
+			TweenService:Create(hint, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(300, 46) }):Play()
+		end
+	end
+	refreshButtons()
+end)
+
+local sendT = 0
+RunService.RenderStepped:Connect(function(dt)
+	if held and not held.Parent then
+		held = nil
+		refreshButtons()
+	end
+	if held then
+		highlight.Parent = nil
+		hover = nil
+		sendT += dt
+		if sendT >= Config.CARRY_SEND_RATE then
+			sendT = 0
+			local p = aimPoint()
+			if p then
+				carryEvent:FireServer("Aim", p)
+			end
+		end
+		local target = dropTarget(held)
+		local item = held:GetAttribute("Item")
+		hint.Text = target or (if typeof(item) == "string" then ItemInfo.Label(item) else "")
+		hint.BackgroundColor3 = if target then Color3.fromRGB(230, 120, 40) else Color3.fromRGB(10, 25, 40)
+		hint.Visible = true
+		return
+	end
+	hint.BackgroundColor3 = Color3.fromRGB(10, 25, 40)
+	-- Not carrying: show what you can pick up (mouse only; phones tap).
+	hover = nil
+	if not HudBus.IsTouch() then
+		local p = looseAt(UserInputService:GetMouseLocation())
+		local root = rootOf()
+		if p and root and p:GetAttribute("StolenBy") == nil and (p.Position - root.Position).Magnitude <= Config.CARRY_REACH + 2 then
+			hover = p
+		end
+	end
+	if hover then
+		highlight.Adornee = hover
+		highlight.Parent = hover
+		local item = hover:GetAttribute("Item")
+		hint.Text = `Click: {if typeof(item) == "string" then ItemInfo.Label(item) else ""}`
+		hint.Visible = true
+	else
+		highlight.Parent = nil
+		hint.Visible = os.clock() < popUntil
+	end
+end)

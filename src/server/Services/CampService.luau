@@ -6,8 +6,7 @@
 -- a tip each time. Places further out have no light: that is where it gets dangerous.
 -- One camp per raft, built where that raft's gas station is (Places.luau), removed with the raft.
 -- He is also the trader (brother A 2026-12-09 "chests give currency for a trader"): prompt "Trade" opens his shelf
--- (Config.TRADER_ITEMS, TRADER_SHOW at a time, a new shelf every TRADER_ROTATE s, shown to all in workspace attribute
--- "TraderStock" = "Fish,Torch,AirTank" and "TraderNext" = os.time() of the next shelf). Remotes.Shop:
+-- (Config.TRADER_ITEMS, always the same three, also in workspace attribute "TraderStock"). Remotes.Shop:
 --   client -> server: ("Buy", item); server -> client: ("Open") | ("Buy", ok, reason)
 -- The server checks: Hank of your raft within TRADER_DISTANCE, the item on the shelf now, enough Coins, tank limit.
 -- He turns to face the nearest player and has a 🛒 sign over his head (research: NPC icons show what they do).
@@ -18,6 +17,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local RaftService = require(script.Parent:WaitForChild("RaftService"))
+local CarryService = require(script.Parent:WaitForChild("CarryService"))
 
 local CampService = {}
 
@@ -39,32 +40,8 @@ local function traderDef(item: string): any
 	return nil
 end
 
--- A new shelf every TRADER_ROTATE seconds: one of the two cheapest things always, plus others at random.
-local function rotateStock()
-	local items = Config.TRADER_ITEMS
-	local pick = Random.new(os.time() // Config.TRADER_ROTATE)
-	local cheap = items[pick:NextInteger(1, 2)].Item
-	local rest = {}
-	for _, d in items do
-		if d.Item ~= cheap then
-			table.insert(rest, d.Item)
-		end
-	end
-	local stock = { cheap }
-	while #stock < Config.TRADER_SHOW and #rest > 0 do
-		table.insert(stock, table.remove(rest, pick:NextInteger(1, #rest)) :: string)
-	end
-	workspace:SetAttribute("TraderStock", table.concat(stock, ","))
-	workspace:SetAttribute("TraderNext", (os.time() // Config.TRADER_ROTATE + 1) * Config.TRADER_ROTATE)
-end
-
 local function onStock(item: string): boolean
-	for word in string.gmatch((workspace:GetAttribute("TraderStock") :: string?) or "", "[^,]+") do
-		if word == item then
-			return true
-		end
-	end
-	return false
+	return traderDef(item) ~= nil -- the shelf never changes (brother A 2026-12-09)
 end
 
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material): Part
@@ -188,7 +165,11 @@ local function buy(player: Player, item: any)
 		reason = "need coins"
 	elseif item == "AirTank" and InventoryService.Get(player, "AirTank") >= Config.AIR_TANK_MAX then
 		reason = "have max"
-	elseif not InventoryService.HasRoom(player, item) then
+	elseif item == "Medkit" and InventoryService.Get(player, "Medkit") >= Config.MEDKIT_MAX then
+		reason = "have max"
+	elseif item == "SupplyDrop" and not RaftService.GetPlayRaft(player) then
+		reason = "no raft"
+	elseif item ~= "SupplyDrop" and not InventoryService.HasRoom(player, item) then
 		reason = "bag full"
 	end
 	if reason then
@@ -196,7 +177,11 @@ local function buy(player: Player, item: any)
 		return
 	end
 	InventoryService.Remove(player, "Coins", def.Price)
-	InventoryService.Add(player, item, def.Amount)
+	if item == "SupplyDrop" then
+		CarryService.SupplyDrop(RaftService.GetPlayRaft(player) :: Model) -- the helicopter
+	else
+		InventoryService.Add(player, item, def.Amount)
+	end
 	shopEvent:FireClient(player, "Buy", true, item)
 	if hank then
 		say(hank, "Pleasure doing business!")
@@ -364,6 +349,11 @@ function CampService.Init()
 		remotes.Name = "Remotes"
 		remotes.Parent = ReplicatedStorage
 	end
+	local names = {}
+	for _, d in Config.TRADER_ITEMS do
+		table.insert(names, d.Item)
+	end
+	workspace:SetAttribute("TraderStock", table.concat(names, ","))
 	shopEvent = Instance.new("RemoteEvent")
 	shopEvent.Name = "Shop"
 	shopEvent.Parent = remotes
@@ -381,9 +371,6 @@ function CampService.Start()
 	task.spawn(function()
 		while true do
 			refresh()
-			if os.time() >= ((workspace:GetAttribute("TraderNext") :: number?) or 0) then
-				rotateStock()
-			end
 			task.wait(2)
 		end
 	end)

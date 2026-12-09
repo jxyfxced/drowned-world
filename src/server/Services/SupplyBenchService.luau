@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
+local SurvivalService = require(script.Parent:WaitForChild("SurvivalService"))
 
 local SupplyBenchService = {}
 
@@ -41,6 +42,11 @@ type Station = {
 	light: PointLight?,
 	flame: BasePart?,
 	sparks: ParticleEmitter?,
+	shredder: BasePart?,
+	pot: BasePart?,
+	potSteam: ParticleEmitter?,
+	pitCf: CFrame?, -- the fire pit's top centre (level looks grow from here)
+	levelDeco: { BasePart }?, -- bonfire pieces that show from attribute MinLevel up (brother A 2026-12-09)
 }
 local stations: { [Model]: Station } = {}
 
@@ -113,9 +119,24 @@ local function refresh(st: Station)
 		local lit = fuel > 0
 		st.fire.Enabled = lit
 		st.light.Enabled = lit
-		st.fire.Size = 3 + level * 1.2
-		st.fire.Heat = 6 + level * 2
+		st.fire.Size = 3 + level * 1.6
+		st.fire.Heat = 6 + level * 2.5
 		st.flame.Transparency = if lit then 0.2 else 1
+		st.flame.Size = Vector3.new(1.4, 1.6, 1.4) * (1 + (level - 1) * 0.25)
+		st.light.Range = math.min(60, 26 + (level - 1) * 6)
+		if st.levelDeco then
+			for _, p in st.levelDeco do
+				local show = level >= ((p:GetAttribute("MinLevel") :: number?) or 1)
+				local wantT = if not show then 1 elseif p.Name == "BeaconFlame" then (if lit then 0.1 else 1) else 0
+				if p.Transparency ~= wantT then
+					p.Transparency = wantT
+				end
+				local f = p:FindFirstChildOfClass("Fire")
+				if f then
+					f.Enabled = show and lit
+				end
+			end
+		end
 	end
 end
 
@@ -278,6 +299,39 @@ local function shred(player: Player, st: Station, body: BasePart)
 	refresh(st)
 end
 
+-- Put something in the fire (Config.FIRE_ITEMS): fuel now + progress to the next fire level.
+local function feedFire(st: Station, item: string, amount: number): boolean
+	local what = Config.FIRE_ITEMS[item]
+	if not what then
+		return false
+	end
+	local raft = st.raft
+	local fuel = (raft:GetAttribute("FireFuel") :: number?) or 0
+	raft:SetAttribute("FireFuel", math.min(Config.FIRE_MAX_FUEL, fuel + what.Fuel * amount))
+	local fed = ((raft:GetAttribute("FireFed") :: number?) or 0) + what.Fed * amount
+	raft:SetAttribute("FireFed", fed)
+	local before = (raft:GetAttribute("FireLevel") :: number?) or 1
+	local after = math.max(before, levelFor(fed))
+	raft:SetAttribute("FireLevel", after)
+	if st.flame then
+		local burst = Instance.new("ParticleEmitter")
+		burst.Rate = 0
+		burst.Lifetime = NumberRange.new(0.5, 1)
+		burst.Speed = NumberRange.new(8, 16)
+		burst.SpreadAngle = Vector2.new(30, 30)
+		burst.Color = ColorSequence.new(Color3.fromRGB(255, 220, 120), Color3.fromRGB(255, 90, 30))
+		burst.Size = NumberSequence.new(0.6, 0)
+		burst.EmissionDirection = Enum.NormalId.Top
+		burst.Parent = st.flame
+		burst:Emit(if after > before then 80 else 25)
+		task.delay(1.5, function()
+			burst:Destroy()
+		end)
+	end
+	refresh(st)
+	return true
+end
+
 local function addWood(player: Player, st: Station, at: BasePart)
 	if not canUse(player, st.raft, at) then
 		return
@@ -291,11 +345,32 @@ local function addWood(player: Player, st: Station, at: BasePart)
 	if not paid then
 		return
 	end
-	raft:SetAttribute("FireFuel", math.min(Config.FIRE_MAX_FUEL, fuel + Config.FIRE_FUEL_PER_PLANK))
-	local fed = ((raft:GetAttribute("FireFed") :: number?) or 0) + Config.FIRE_FUEL_PER_PLANK
-	raft:SetAttribute("FireFed", fed)
-	raft:SetAttribute("FireLevel", math.max((raft:GetAttribute("FireLevel") :: number?) or 1, levelFor(fed)))
-	refresh(st)
+	feedFire(st, "Plank", 1)
+end
+
+-- The Pot by the fire: cook one fish from your bag; everyone near the pot eats (brother A 2026-12-09 "foods in pot").
+local function cook(player: Player, st: Station, pot: BasePart)
+	if not canUse(player, st.raft, pot) then
+		return
+	end
+	local best, bestFood = nil, 0
+	for name, info in Config.FISH_TYPES do
+		if InventoryService.Get(player, name) > 0 and info.Food > bestFood then
+			best, bestFood = name, info.Food
+		end
+	end
+	if not best or not InventoryService.Remove(player, best, 1) then
+		return
+	end
+	for _, p in Players:GetPlayers() do
+		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") and (root.Position - pot.Position).Magnitude <= Config.POT_SHARE_DISTANCE then
+			SurvivalService.Eat(p, bestFood * Config.POT_FOOD_MULT)
+		end
+	end
+	if st.potSteam then
+		st.potSteam:Emit(30)
+	end
 end
 
 local function stationFor(raft: Model): Station
@@ -359,6 +434,7 @@ local function setUpCore(raft: Model, core: BasePart)
 	local shredCf = top * CFrame.new(cell * 0.24, 0, 0)
 	local body = part("Shredder", Vector3.new(3.2, 3, 3.2), shredCf * CFrame.new(0, 1.5, 0), Color3.fromRGB(222, 160, 34), Enum.Material.Metal, core)
 	body.CanCollide = true
+	st.shredder = body
 	part("ShredStripe", Vector3.new(3.3, 0.5, 3.3), shredCf * CFrame.new(0, 0.6, 0), Color3.fromRGB(30, 30, 35), Enum.Material.SmoothPlastic, core)
 	part("Hopper", Vector3.new(3.8, 0.8, 3.8), shredCf * CFrame.new(0, 3.4, 0), Color3.fromRGB(70, 75, 85), Enum.Material.DiamondPlate, core)
 	part("HopperMouth", Vector3.new(2.6, 0.1, 2.6), shredCf * CFrame.new(0, 3.82, 0), Color3.fromRGB(15, 15, 18), Enum.Material.SmoothPlastic, core)
@@ -422,6 +498,71 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 		part("Firewood", Vector3.new(2.4, 0.6, 0.6), pitCf * CFrame.new(-4, 0.3 + i * 0.55, 2.6 + (i % 2) * 0.3), Color3.fromRGB(150, 96, 52), Enum.Material.Wood, hearth)
 	end
 	st.flame, st.fire, st.light = flame, fire, light
+	st.pitCf = pitCf
+	-- The bonfire grows with its level (brother A 2026-12-09 "each level visually upgrades the bonfire"): pieces
+	-- that show from their MinLevel up. 2: more logs. 3: a log teepee. 4: a big stone ring. 5: a metal fire
+	-- basket. 6: four tall torch poles round it - a real beacon.
+	local deco = {}
+	local function at(minLevel: number, p: BasePart)
+		p:SetAttribute("MinLevel", minLevel)
+		p.Transparency = 1
+		table.insert(deco, p)
+	end
+	local logColor = Color3.fromRGB(110, 66, 34)
+	for _, yaw in { 0, 60, 120 } do
+		at(2, part("BigLog", Vector3.new(4.2, 0.9, 0.9), pitCf * CFrame.new(0, 0.9, 0) * CFrame.Angles(0, math.rad(yaw + 15), 0), logColor, Enum.Material.Wood, hearth))
+	end
+	for i = 0, 3 do
+		local a = i * math.pi / 2 + math.pi / 4
+		at(3, part("Teepee", Vector3.new(0.6, 4.4, 0.6), pitCf * CFrame.new(math.cos(a) * 1.1, 1.9, math.sin(a) * 1.1) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(-22)), logColor, Enum.Material.Wood, hearth))
+	end
+	for i = 1, 10 do
+		local a = i / 10 * math.pi * 2
+		at(4, part("RingStone", Vector3.new(1.6, 1.1, 1.6), pitCf * CFrame.new(math.cos(a) * 4.8, 0.55, math.sin(a) * 4.8) * CFrame.Angles(0, a, 0), Color3.fromRGB(150, 140, 130), Enum.Material.Slate, hearth))
+	end
+	for i = 0, 5 do
+		local a = i / 6 * math.pi * 2
+		at(5, part("Basket", Vector3.new(0.35, 2.6, 0.35), pitCf * CFrame.new(math.cos(a) * 2.6, 1.3, math.sin(a) * 2.6) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(-14)), Color3.fromRGB(60, 60, 66), Enum.Material.Metal, hearth))
+	end
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local pole = pitCf * CFrame.new(sx * 5.2, 0, sz * 5.2)
+			at(6, part("BeaconPole", Vector3.new(0.5, 6, 0.5), pole * CFrame.new(0, 3, 0), Color3.fromRGB(92, 60, 36), Enum.Material.Wood, hearth))
+			local top = part("BeaconFlame", Vector3.new(1, 1, 1), pole * CFrame.new(0, 6.4, 0), Color3.fromRGB(255, 160, 50), Enum.Material.Neon, hearth)
+			local f = Instance.new("Fire")
+			f.Size = 3
+			f.Heat = 6
+			f.Enabled = false
+			f.Parent = top
+			at(6, top)
+		end
+	end
+	st.levelDeco = deco
+	-- The Pot: a black pot on three legs by the fire. Cook a fish here and everyone near eats.
+	local potCf = pitCf * CFrame.new(-4.2, 0, -3)
+	for i = 0, 2 do
+		local a = i / 3 * math.pi * 2
+		part("PotLeg", Vector3.new(0.3, 2.4, 0.3), potCf * CFrame.new(math.cos(a) * 1.1, 1.1, math.sin(a) * 1.1) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(12)), Color3.fromRGB(60, 60, 66), Enum.Material.Metal, hearth)
+	end
+	local pot = part("Pot", Vector3.new(2.6, 1.8, 2.6), potCf * CFrame.new(0, 1.9, 0), Color3.fromRGB(40, 40, 46), Enum.Material.Metal, hearth)
+	pot.Shape = Enum.PartType.Cylinder
+	pot.CFrame = potCf * CFrame.new(0, 1.9, 0) * CFrame.Angles(0, 0, math.rad(90))
+	pot.Size = Vector3.new(1.8, 2.6, 2.6)
+	part("Soup", Vector3.new(0.1, 2.2, 2.2), potCf * CFrame.new(0, 2.82, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(230, 150, 70), Enum.Material.SmoothPlastic, hearth).Shape = Enum.PartType.Cylinder
+	local steam = Instance.new("ParticleEmitter")
+	steam.Rate = 2
+	steam.Lifetime = NumberRange.new(1, 2)
+	steam.Speed = NumberRange.new(2, 4)
+	steam.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
+	steam.Transparency = NumberSequence.new(0.4, 1)
+	steam.Size = NumberSequence.new(0.8, 2)
+	steam.EmissionDirection = Enum.NormalId.Right
+	steam.Parent = pot
+	st.pot, st.potSteam = pot, steam
+	local potPrompt = prompt(pot, "PotPrompt", "Cook fish", "Pot")
+	potPrompt.Triggered:Connect(function(player)
+		cook(player, st, pot)
+	end)
 	dress("Campfire", pitCf, hearth)
 	-- A wooden sign stuck in the deck beside the pit, facing the Workbench floor: fire level, fuel, wood to the next level.
 	local signCf = pitCf * CFrame.new(3.8, 0, -2.6) * CFrame.Angles(0, math.rad(-25), 0)
@@ -477,7 +618,46 @@ end
 
 function SupplyBenchService.Init() end
 
+-- Something carried through the air was let go (CarryService): over the fire, the shredder or the pot?
+local function onDrop(player: Player, raft: Model, held: BasePart, item: string, amount: number): string?
+	local st = stations[raft]
+	if not st then
+		return nil
+	end
+	local function near(target: BasePart?): boolean
+		if not target or not target.Parent then
+			return false
+		end
+		local d = held.Position - target.Position
+		return Vector3.new(d.X, 0, d.Z).Magnitude <= Config.CARRY_DROP_RADIUS and math.abs(d.Y) <= 10
+	end
+	if near(st.flame) and Config.FIRE_ITEMS[item] then
+		feedFire(st, item, amount)
+		return "Fire"
+	end
+	if near(st.shredder) and item == "Junk" then
+		for _ = 1, amount * Config.SHRED_PER_JUNK do
+			addToStore(raft, pickShredOutput(), 1)
+		end
+		if st.sparks then
+			st.sparks:Emit(math.min(40, 8 * amount))
+		end
+		refresh(st)
+		return "Shredder"
+	end
+	return nil
+end
+
 function SupplyBenchService.Start()
+	local CarryService = require(script.Parent:WaitForChild("CarryService")) :: any
+	CarryService.SetDropHandler(onDrop)
+	CarryService.SetStoreAdder(function(raft: Model, item: string, n: number)
+		addToStore(raft, item, n)
+		local st = stations[raft]
+		if st then
+			refresh(st)
+		end
+	end)
 	local rafts = workspace:WaitForChild("Rafts")
 	rafts.ChildAdded:Connect(watchRaft)
 	for _, raft in rafts:GetChildren() do

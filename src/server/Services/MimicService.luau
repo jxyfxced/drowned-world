@@ -41,6 +41,8 @@ local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
+local CarryService = require(script.Parent:WaitForChild("CarryService"))
+local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
 
 type Mimic = {
 	model: Model,
@@ -53,6 +55,8 @@ type Mimic = {
 	nextAttack: number,
 	dead: boolean,
 	bar: Frame?,
+	raid: boolean, -- a raid-night mimic: ignores the light, steals loose things, puts out the fire
+	loot: BasePart?, -- the loose thing it has grabbed (dropped again if it is beaten)
 }
 
 local MimicService = {}
@@ -272,6 +276,10 @@ local function despawn(m: Mimic)
 	m.dead = true
 	mimics[m.model] = nil
 	local model = m.model
+	if m.loot then
+		CarryService.Release(m.loot, m.body.Position) -- beaten: it lets your thing go
+		m.loot = nil
+	end
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			TweenService:Create(part, TweenInfo.new(1.2), {
@@ -285,7 +293,7 @@ local function despawn(m: Mimic)
 	end)
 end
 
-local function spawnAt(raft: Model, at: Vector3?): Model?
+local function spawnAt(raft: Model, at: Vector3?, raid: boolean?): Model?
 	if not raft.Parent then
 		return nil
 	end
@@ -335,7 +343,10 @@ local function spawnAt(raft: Model, at: Vector3?): Model?
 		nextAttack = 0,
 		dead = false,
 		bar = nil,
+		raid = raid == true,
+		loot = nil,
 	}
+	model:SetAttribute("Raider", raid == true)
 	return model
 end
 
@@ -355,23 +366,20 @@ local function moveToward(m: Mimic, target: Vector3, speed: number, stopAt: numb
 	m.model:PivotTo(CFrame.lookAt(newPos, look))
 end
 
--- The light (LightService "SafeRadius"): mimics love it but can't come in. They swim up to its edge, circle there and
--- only hit players and floors outside it (brother A 2026-12-09: torches give the raft its circle).
+-- The light (shared Light.luau): the campfire's big circle ("SafeRadius") and a small circle round every torch.
+-- Mimics love it but can't come in: they swim to its edge, circle there and only hit players and floors in the dark
+-- (brother A 2026-12-09: torches protect the dark parts of the boat). Raiders ignore it.
 local function safeOf(raft: Model): number
 	local r = raft:GetAttribute("SafeRadius")
 	return if typeof(r) == "number" then r else 0
 end
 
-local function outside(core: Vector3, pos: Vector3, safe: number): boolean
-	return (flat(pos) - flat(core)).Magnitude > safe
-end
-
--- Nearest raft piece outside the light (nil if the light covers the whole raft).
-local function nearestOutside(raft: Model, from: Vector3, core: Vector3, safe: number): BasePart?
+-- Nearest raft piece in the dark (nil if the light covers the whole raft).
+local function nearestOutside(raft: Model, from: Vector3, circles: { Light.Circle }): BasePart?
 	local best: BasePart? = nil
 	local bestDist = math.huge
 	for _, child in raft:GetChildren() do
-		if child:IsA("BasePart") and child:GetAttribute("GridX") ~= nil and outside(core, child.Position, safe) then
+		if child:IsA("BasePart") and child:GetAttribute("GridX") ~= nil and not Light.IsLit(raft, child.Position, circles) then
 			local d = (flat(child.Position) - flat(from)).Magnitude
 			if d < bestDist then
 				best, bestDist = child, d
@@ -381,7 +389,7 @@ local function nearestOutside(raft: Model, from: Vector3, core: Vector3, safe: n
 	return best
 end
 
--- A point on the light's edge, a little round from where the mimic is (it circles the light).
+-- A point on the fire light's edge, a little round from where the mimic is (it circles the light).
 local function edgePoint(core: Vector3, here: Vector3, safe: number, turn: number): Vector3
 	local dir = flat(here) - flat(core)
 	dir = if dir.Magnitude > 1e-3 then dir.Unit else Vector3.new(1, 0, 0)
@@ -389,18 +397,106 @@ local function edgePoint(core: Vector3, here: Vector3, safe: number, turn: numbe
 	return core + rotated * (safe + Config.LIGHT_EDGE_GAP)
 end
 
--- Never inside the light: push the body back out to its edge.
-local function keepOut(m: Mimic, core: Vector3, safe: number)
-	if safe <= 0 then
+-- Never inside a light: push the body back out to the edge.
+local function keepOut(m: Mimic, circles: { Light.Circle })
+	if #circles == 0 then
 		return
 	end
 	local body = m.body
-	local d = flat(body.Position) - flat(core)
-	local minR = safe + Config.LIGHT_EDGE_GAP
-	if d.Magnitude < minR then
-		local dir = if d.Magnitude > 1e-3 then d.Unit else Vector3.new(1, 0, 0)
-		local pos = flat(core) + dir * minR + Vector3.new(0, body.Position.Y, 0)
+	local pos = Light.PushOut(m.raft, body.Position, Config.LIGHT_EDGE_GAP, circles)
+	if pos then
 		m.model:PivotTo(m.model:GetPivot() + (pos - body.Position))
+	end
+end
+
+local function nearestPlayer(here: Vector3, core: Vector3, range: number, ok: (Vector3) -> boolean): (BasePart?, Humanoid?)
+	local targetRoot: BasePart? = nil
+	local targetHumanoid: Humanoid? = nil
+	local bestDist = range
+	for _, player in Players:GetPlayers() do
+		local root, humanoid = aliveRoot(player)
+		if root and humanoid and ok(root.Position) then
+			local d = (flat(root.Position) - flat(here)).Magnitude
+			if d <= bestDist and (flat(root.Position) - flat(core)).Magnitude <= Config.MIMIC_LEASH + 40 then
+				targetRoot, targetHumanoid, bestDist = root, humanoid, d
+			end
+		end
+	end
+	return targetRoot, targetHumanoid
+end
+
+-- Raid night (brother A 2026-12-09 "when enemies raid they try to put out the fire and steal valuables that are
+-- loose"): grab the nearest loose thing and swim off with it, else go for the fire and put it out. Hits players in
+-- the way. Beat it before it gets away and it drops your thing.
+local function raidStep(m: Mimic, dt: number, now: number, core: Vector3)
+	local raft = m.raft
+	if not m.revealed then
+		reveal(m)
+	end
+	local here = m.body.Position
+	if m.loot then
+		if not m.loot.Parent then
+			m.loot = nil
+		else
+			local away = flat(here) - flat(core)
+			away = if away.Magnitude > 1e-3 then away.Unit else Vector3.new(1, 0, 0)
+			moveToward(m, core + away * (Config.MIMIC_RAID_FLEE + 5), Config.MIMIC_SPEED, 0, dt)
+			if (flat(m.body.Position) - flat(core)).Magnitude >= Config.MIMIC_RAID_FLEE then
+				local loot = m.loot
+				m.loot = nil
+				loot:Destroy() -- gone with your thing
+				despawn(m)
+			end
+			return
+		end
+	end
+	local reach = Config.MIMIC_ATTACK_RANGE
+	-- 1) loose things
+	local best: BasePart? = nil
+	local bestDist = math.huge
+	for _, p in CarryService.LooseFor(raft) do
+		local d = (flat(p.Position) - flat(here)).Magnitude
+		if d < bestDist then
+			best, bestDist = p, d
+		end
+	end
+	local root, humanoid = nearestPlayer(here, core, reach, function()
+		return true
+	end)
+	if root and humanoid and now >= m.nextAttack and math.abs(root.Position.Y - here.Y) <= 10 then
+		GearService.Hurt(humanoid, Config.MIMIC_PLAYER_DAMAGE * m.scale)
+		m.nextAttack = now + Config.MIMIC_ATTACK_COOLDOWN
+	end
+	if best then
+		moveToward(m, best.Position, Config.MIMIC_CHASE_SPEED, 1, dt)
+		if (flat(best.Position) - flat(m.body.Position)).Magnitude <= 3.5 and best:GetAttribute("StolenBy") == nil then
+			CarryService.Steal(best, m.model)
+			m.loot = best
+		end
+		return
+	end
+	-- 2) the fire
+	local fire = firePiece(raft)
+	if fire then
+		moveToward(m, fire.Position, Config.MIMIC_CHASE_SPEED, reach * 0.6, dt)
+		if now >= m.nextAttack and (flat(fire.Position) - flat(m.body.Position)).Magnitude <= reach then
+			local fuel = (raft:GetAttribute("FireFuel") :: number?) or 0
+			raft:SetAttribute("FireFuel", math.max(0, fuel - Config.MIMIC_RAID_DOUSE))
+			m.nextAttack = now + Config.MIMIC_ATTACK_COOLDOWN
+		end
+		return
+	end
+	-- 3) fire out, nothing loose: bite the nearest floor
+	local piece = nearestPiece(raft, here)
+	if piece then
+		moveToward(m, piece.Position, Config.MIMIC_CHASE_SPEED, reach * 0.6, dt)
+		if now >= m.nextAttack and (flat(piece.Position) - flat(m.body.Position)).Magnitude <= reach then
+			local gx, gz = piece:GetAttribute("GridX"), piece:GetAttribute("GridZ")
+			if typeof(gx) == "number" and typeof(gz) == "number" then
+				RaftService.Damage(raft, gx, gz, Config.MIMIC_RAFT_DAMAGE * m.scale)
+			end
+			m.nextAttack = now + Config.MIMIC_ATTACK_COOLDOWN
+		end
 	end
 end
 
@@ -412,7 +508,15 @@ local function step(m: Mimic, dt: number, now: number)
 	end
 	local here = m.body.Position
 	local core = coreOf(raft)
+	if m.raid then
+		raidStep(m, dt, now, core)
+		return
+	end
 	local safe = safeOf(raft)
+	local circles = Light.Circles(raft)
+	local function dark(pos: Vector3): boolean
+		return not Light.IsLit(raft, pos, circles)
+	end
 
 	if not m.revealed then
 		-- Drawn to the light: the fire (or nearest floor) if it's outside the light, else the light's edge.
@@ -421,31 +525,20 @@ local function step(m: Mimic, dt: number, now: number)
 			despawn(m)
 			return
 		end
-		local goal = if outside(core, piece.Position, safe) then piece.Position else edgePoint(core, here, safe, 0)
+		local goal = if dark(piece.Position) then piece.Position else edgePoint(core, here, safe, 0)
 		if (flat(goal) - flat(here)).Magnitude <= Config.MIMIC_REVEAL_DISTANCE then
 			reveal(m)
 		else
 			moveToward(m, goal, Config.MIMIC_SPEED, 0, dt)
-			keepOut(m, core, safe)
+			keepOut(m, circles)
 		end
 		return
 	end
 
 	-- Revealed: nearest living player close to it and outside the light, else the nearest floor outside the light,
 	-- else it circles the edge and waits.
-	local targetRoot: BasePart? = nil
-	local targetHumanoid: Humanoid? = nil
-	local bestDist = Config.MIMIC_AGGRO_RANGE
-	for _, player in Players:GetPlayers() do
-		local root, humanoid = aliveRoot(player)
-		if root and humanoid and outside(core, root.Position, safe) then
-			local d = (flat(root.Position) - flat(here)).Magnitude
-			if d <= bestDist and (flat(root.Position) - flat(core)).Magnitude <= Config.MIMIC_LEASH + safe then
-				targetRoot, targetHumanoid, bestDist = root, humanoid, d
-			end
-		end
-	end
-	local piece = if targetRoot then nil else nearestOutside(raft, here, core, safe)
+	local targetRoot, targetHumanoid = nearestPlayer(here, core, Config.MIMIC_AGGRO_RANGE, dark)
+	local piece = if targetRoot then nil else nearestOutside(raft, here, circles)
 
 	local targetPos: Vector3
 	if targetRoot then
@@ -454,13 +547,13 @@ local function step(m: Mimic, dt: number, now: number)
 		targetPos = piece.Position
 	else
 		moveToward(m, edgePoint(core, here, safe, 0.35), Config.MIMIC_SPEED, 0, dt)
-		keepOut(m, core, safe)
+		keepOut(m, circles)
 		return
 	end
 
 	local reach = Config.MIMIC_ATTACK_RANGE
 	moveToward(m, targetPos, Config.MIMIC_CHASE_SPEED, reach * 0.6, dt)
-	keepOut(m, core, safe)
+	keepOut(m, circles)
 
 	if now < m.nextAttack then
 		return
@@ -485,9 +578,13 @@ local function step(m: Mimic, dt: number, now: number)
 end
 
 local function spawnForAllRafts()
+	local day = (workspace:GetAttribute("ServerDay") :: number?) or 1
+	local raid = day % Config.MIMIC_RAID_EVERY == 0
+	workspace:SetAttribute("RaidNight", raid)
 	for _, raft in playRafts() do
-		for _ = 1, Config.MIMIC_PER_RAFT do
-			spawnAt(raft)
+		for i = 1, Config.MIMIC_PER_RAFT + (if raid then Config.MIMIC_RAID_EXTRA else 0) do
+			-- On a raid night half of them are raiders; the rest still hunt in the dark.
+			spawnAt(raft, nil, raid and i % 2 == 1)
 		end
 	end
 end
@@ -512,6 +609,7 @@ local function onNightChanged()
 			end
 		end)
 	else
+		workspace:SetAttribute("RaidNight", false)
 		clearAll()
 	end
 end

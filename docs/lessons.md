@@ -79,3 +79,4 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-09 (A-AI): `require` of a server ModuleScript from execute_luau gives a separate copy (its Init never ran, its folders are nil): test through the service's Studio debug hook (e.g. ServerStorage.PetServiceDebug) or remotes, not by calling the module directly.
 - 2026-12-09 (A-AI): screen_capture does not show BillboardGuis; for tap buttons over world spots use a ScreenGui that follows WorldToViewportPoint (PlaceMarkers, FloorSpots), which shows and works on phones.
 - 2026-12-09 (A-AI): newer emoji (🪙 coin, 🫧 bubbles, 🪵 wood, 🪢 knot) draw as nothing or an empty box in Roblox fonts; use older ones (💰, 💨, 🪓, ➰) and check them in a screenshot.
+- 2026-12-09 (A-AI): ProximityPrompts on the same key hide each other (default Exclusivity OnePerButton): a prompt that can sit next to a station's (e.g. a crate landing by the Workbench) needs its own key or Exclusivity AlwaysShow.

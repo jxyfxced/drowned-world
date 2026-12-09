@@ -89,6 +89,10 @@ local Config = {
 		Bottle = { Weight = 0, Min = 1, Max = 1 }, -- a message in a bottle; only BottleService spawns it (Weight 0)
 		Crate = { Weight = 0, Min = 1, Max = 1 }, -- a loot crate off the random-event tanker; only RandomEventService spawns it
 		Junk = { Weight = 22, Min = 1, Max = 2 }, -- floating barrels: the Shredder turns them into materials (SHRED_*)
+		-- Gas cans (brother A 2026-12-09): bigger can = more fire and a bigger step to the next fire level.
+		GasSmall = { Weight = 7, Min = 1, Max = 1 },
+		GasMedium = { Weight = 3, Min = 1, Max = 1 },
+		GasBig = { Weight = 1, Min = 1, Max = 1 },
 	},
 	-- Debris look (AI art pass 5): Studio AI meshes for some debris items, stretched to the old part size.
 	-- Delete an entry for that item's old plain part. Plank stays a part on purpose: night mimics disguise
@@ -119,10 +123,30 @@ local Config = {
 			Size = Vector3.new(0.8, 0.8, 2.5),
 		},
 	} :: { [string]: { Mesh: string, Texture: string?, Size: Vector3? } },
-	HOOK_RANGE = 35, -- studs: farthest debris a player can hook
-	HOOK_COOLDOWN = 0.5, -- seconds between hook requests from one player
-	HOOK_PULL_SPEED = 14, -- studs per second the hooked debris moves toward the player
+	HOOK_RANGE = 45, -- studs: farthest debris a player can hook (35 -> 45, brother A 2026-12-09 "hook faster")
+	HOOK_COOLDOWN = 0.25, -- seconds between hook requests from one player
+	HOOK_PULL_SPEED = 34, -- studs per second the hooked debris flies to you (was 14: too slow)
 	HOOK_CATCH_DISTANCE = 5, -- studs: debris this close is caught
+
+	-- Carrying (CarryService; brother A 2026-12-09 "pick up / drag items in the air to drop in the fire, shredder,
+	-- food in the pot", like 99 Nights). These items don't go in the bag when hooked: they float in front of you.
+	-- Drag them (aim) and let go over the Fire, the Shredder or the Pot; let go anywhere else and they lie loose on
+	-- the deck (raiders can steal loose things!). Hold the bag key / button to put a carried thing in your bag.
+	CARRY_ITEMS = { Junk = true, GasSmall = true, GasMedium = true, GasBig = true, SupplyCrate = true },
+	CARRY_REACH = 14, -- studs from you the carried thing can be
+	CARRY_HOLD_DISTANCE = 7, -- studs in front of you by default
+	CARRY_DROP_RADIUS = 5, -- studs: let go this close to a station and it goes in
+	CARRY_SEND_RATE = 0.1, -- seconds between aim updates
+	-- What each thing does in the fire: Fuel (fire) and Fed (towards the next fire level).
+	FIRE_ITEMS = {
+		Plank = { Fuel = 20, Fed = 20 },
+		Junk = { Fuel = 12, Fed = 12 },
+		GasSmall = { Fuel = 35, Fed = 60 },
+		GasMedium = { Fuel = 60, Fed = 140 },
+		GasBig = { Fuel = 100, Fed = 300 },
+	},
+	POT_FOOD_MULT = 2, -- the Pot by the fire: "Cook fish" takes your best fish; everyone near eats 2x its raw food
+	POT_SHARE_DISTANCE = 30,
 	HOOK_MAX_PULL_SECONDS = 6, -- give up (debris floats free) after this long
 
 	-- Saves (SaveService). Harbor save every ACT_LENGTH_DAYS of a crew's own day count; also on leave + autosave.
@@ -229,19 +253,29 @@ local Config = {
 	-- Light and the safe circle (brother A 2026-12-09: "torches give the raft its circle perimeter, expanded based on
 	-- where the torch is and what kind"). Like the campfire circle in the survival hits: the light is your base. Mimics
 	-- come from the dark and love light but can't stand inside it (story.md §0): they circle at its edge and only hit
-	-- what is outside. LightService sets raft attribute "SafeRadius" (studs from the raft core):
-	--   burning campfire: LIGHT_FIRE_RADIUS + LIGHT_FIRE_PER_LEVEL * (FireLevel - 1); out = 0,
-	--   each torch on a floor: its distance from the core + its kind's Radius. The biggest wins.
-	-- Torches: craft one, then a 🔥 button shows on the edge floors of your raft; tap one to put it there.
-	LIGHT_FIRE_RADIUS = 20,
+	-- what is outside. 2026-12-09 brother A: "your first light gives you your original perimeter and the torches give
+	-- smaller ones, protecting the dark parts of the boat". So there are two kinds of circle (shared Light.luau):
+	--   the campfire's (raft attribute "SafeRadius", round the raft core): LIGHT_FIRE_RADIUS + LIGHT_FIRE_PER_LEVEL *
+	--     (FireLevel - 1) while it burns, 0 when it is out;
+	--   one small circle round every torch / lantern on a floor (TORCH_KINDS Radius), lighting that dark corner.
+	-- Raid nights (MIMIC_RAID_*) ignore the light: raiders go for the fire and for loose things.
+	LIGHT_FIRE_RADIUS = 26, -- the campfire is your main safe circle (around the core)
 	LIGHT_FIRE_PER_LEVEL = 3,
 	LIGHT_UPDATE_SECONDS = 1,
 	LIGHT_EDGE_GAP = 2, -- studs: mimics stay this far outside the circle
 	TORCH_KINDS = {
-		Torch = { Radius = 16, Order = 1, Light = Color3.fromRGB(255, 170, 80) },
-		Lantern = { Radius = 28, Order = 2, Light = Color3.fromRGB(255, 220, 140) },
+		Torch = { Radius = 10, Order = 1, Light = Color3.fromRGB(255, 170, 80) },
+		Lantern = { Radius = 16, Order = 2, Light = Color3.fromRGB(255, 220, 140) },
 	} :: { [string]: { Radius: number, Order: number, Light: Color3 } },
 	TORCH_MAX = 10, -- torches per raft
+	-- Raids (MimicService; brother A 2026-12-09 "when enemies raid they try to put out the fire and steal valuables
+	-- that are loose"): every MIMIC_RAID_EVERY-th night is a raid. More mimics; they ignore the light; each one goes for
+	-- the nearest loose thing on/near your raft (grabs it and swims off: hit it to make it drop it) or else the fire
+	-- (each hit takes MIMIC_RAID_DOUSE fuel). Normal nights: they only bite what is in the dark.
+	MIMIC_RAID_EVERY = 3,
+	MIMIC_RAID_EXTRA = 2, -- extra mimics per raft on a raid night
+	MIMIC_RAID_DOUSE = 4, -- fire fuel one raider hit puts out (12 put a full fire out in 6 s in the test: no time to fight)
+	MIMIC_RAID_FLEE = 70, -- studs from the raft core a thief swims to before it is gone with your thing
 	-- Hank's camp (CampService, brother A 2026-12-09 "one closer with a starter NPC that helps"): the gas station owner
 	-- who stayed, on a lit plank float by Sunny Bay Gas (the closest place). Gives a new player Torches + tips.
 	CAMP = {
@@ -311,26 +345,30 @@ local Config = {
 
 	-- Chests (ChestService; Sea of Thieves / Fisch style). Coins buy things from Hank (TRADER_ITEMS).
 	CHEST_TIERS = {
-		Crate = { Coins = { 8, 12 }, Respawn = 300, Hold = 1, Color = Color3.fromRGB(196, 140, 80), Glow = Color3.fromRGB(255, 220, 150), Title = "Crate" },
-		Lockbox = { Coins = { 25, 35 }, Respawn = 600, Hold = 1, Color = Color3.fromRGB(70, 140, 220), Glow = Color3.fromRGB(120, 200, 255), Title = "Lockbox" },
-		Safe = { Coins = { 80, 120 }, Respawn = 900, Hold = 2, Color = Color3.fromRGB(240, 190, 40), Glow = Color3.fromRGB(255, 220, 80), Title = "Gold Safe" },
+		-- 2026-12-09 brother A "coins way less easy, high amounts for longer play, not hardcore": a dive of 4-5 crates
+		-- buys a Supply Drop; a Medkit takes a few dives over a couple of days.
+		Crate = { Coins = { 2, 4 }, Respawn = 600, Hold = 1, Color = Color3.fromRGB(196, 140, 80), Glow = Color3.fromRGB(255, 220, 150), Title = "Crate" },
+		Lockbox = { Coins = { 6, 9 }, Respawn = 900, Hold = 1, Color = Color3.fromRGB(70, 140, 220), Glow = Color3.fromRGB(120, 200, 255), Title = "Lockbox" },
+		Safe = { Coins = { 18, 26 }, Respawn = 1500, Hold = 2, Color = Color3.fromRGB(240, 190, 40), Glow = Color3.fromRGB(255, 220, 80), Title = "Gold Safe" },
 	},
 	CHEST_SHARE_DISTANCE = 60, -- crewmates this close get the same coins
 	CHEST_PROMPT_DISTANCE = 12,
 	CHEST_FLOOR_CRATES = 2, -- crates lying on the sea floor near each place (plus one in every sunken house)
 
-	-- Hank's shop (CampService "Trade"; design.md §11, research study-underwater-chests-npcs.md). 3 cards at a time,
-	-- a new shelf every TRADER_ROTATE seconds; the cheapest is buyable from the first chest or two.
+	-- Hank's shop (CampService "Trade"). 2026-12-09 brother A: "no changing shelf, always the same things: either in
+	-- bulk (helicopter drop) or rare, like the medkit to revive in 100 Days at Sea". Three cards, always the same.
+	--   SupplyDrop: a helicopter flies over your raft and drops a crate (a loose thing: carry it, open it = materials
+	--     into the crew store). Medkit: when you would fall (health under MEDKIT_SAVE_AT), it picks you right back up.
 	TRADER_ITEMS = {
-		{ Item = "Fish", Amount = 2, Price = 8, Icon = "🐟", Label = "2 Fish" },
-		{ Item = "Floor", Amount = 1, Price = 10, Icon = "🟫", Label = "Floor" },
-		{ Item = "Torch", Amount = 1, Price = 15, Icon = "🔥", Label = "Torch" },
-		{ Item = "Rope", Amount = 1, Price = 20, Icon = "➰", Label = "Rope" }, -- 🪢 shows as an empty box in Roblox fonts
-		{ Item = "Lantern", Amount = 1, Price = 40, Icon = "🏮", Label = "Lantern" },
-		{ Item = "AirTank", Amount = 1, Price = 60, Icon = "💨", Label = "Air Tank" },
+		{ Item = "SupplyDrop", Amount = 1, Price = 15, Icon = "🚁", Label = "Supplies" },
+		{ Item = "AirTank", Amount = 1, Price = 40, Icon = "💨", Label = "Air Tank" },
+		{ Item = "Medkit", Amount = 1, Price = 70, Icon = "💊", Label = "Medkit" },
 	},
-	TRADER_SHOW = 3,
-	TRADER_ROTATE = 300,
+	SUPPLY_DROP = { Plank = 20, Plastic = 8, Scrap = 6, Rope = 2 }, -- what one crate holds (into the crew store)
+	SUPPLY_DROP_FLY_SECONDS = 9, -- the helicopter crosses the raft in this time
+	MEDKIT_SAVE_AT = 8, -- health: below this a Medkit is used and you are back up
+	MEDKIT_HEAL_TO = 70,
+	MEDKIT_MAX = 3,
 	TRADER_DISTANCE = 16, -- studs from Hank to buy
 	PLACE_WRECK_FALLEN = 0.14, -- chance a small prop (lamp, sign, chair, railing) is knocked over
 	PLACE_WRECK_GONE = 0.06, -- ...or washed away

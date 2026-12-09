@@ -97,6 +97,33 @@ player:GetAttributeChangedSignal("LastChest"):Connect(function()
 	end)
 end)
 
+-- Big pop in the middle of the screen (medkit, raid).
+local function bigPop(text: string, color: Color3)
+	local pop = Instance.new("TextLabel")
+	pop.AnchorPoint = Vector2.new(0.5, 0.5)
+	pop.Position = UDim2.fromScale(0.5, 0.32)
+	pop.Size = UDim2.fromOffset(520, 70)
+	pop.BackgroundTransparency = 1
+	pop.TextColor3 = color
+	pop.TextStrokeTransparency = 0.1
+	pop.Font = Enum.Font.FredokaOne
+	pop.TextSize = 46
+	pop.Text = text
+	pop.Parent = gui
+	TweenService:Create(pop, TweenInfo.new(2.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	task.delay(2.7, function()
+		pop:Destroy()
+	end)
+end
+player:GetAttributeChangedSignal("MedkitUsed"):Connect(function()
+	bigPop("💊 Back up!", Color3.fromRGB(120, 255, 140))
+end)
+workspace:GetAttributeChangedSignal("RaidNight"):Connect(function()
+	if workspace:GetAttribute("RaidNight") == true then
+		bigPop("⚠️ Raid! Guard the fire!", Color3.fromRGB(255, 90, 70))
+	end
+end)
+
 -- Shop panel
 local panel = Instance.new("Frame")
 panel.Name = "Panel"

@@ -57,6 +57,9 @@ local COLORS: { [string]: Color3 } = {
 	Seagull = Color3.fromRGB(120, 95, 70), -- a broken crate; PetService puts the gull on top
 	Bottle = Color3.fromRGB(110, 190, 140), -- green glass; BottleService
 	Junk = Color3.fromRGB(214, 84, 54), -- a rusty red barrel on its side (shredder food)
+	GasSmall = Color3.fromRGB(230, 50, 40), -- red jerry cans: bigger = more fire (FIRE_ITEMS)
+	GasMedium = Color3.fromRGB(230, 50, 40),
+	GasBig = Color3.fromRGB(240, 190, 30), -- the big one is yellow: rare, spot it
 }
 local SIZES: { [string]: Vector3 } = {
 	Plank = Vector3.new(4, 0.6, 1.2),
@@ -66,6 +69,9 @@ local SIZES: { [string]: Vector3 } = {
 	Rope = Vector3.new(1.8, 0.7, 1.8),
 	Seagull = Vector3.new(2.4, 1, 2.4),
 	Bottle = Vector3.new(0.8, 0.8, 2),
+	GasSmall = Vector3.new(1.2, 1.5, 0.7),
+	GasMedium = Vector3.new(1.7, 2.1, 0.9),
+	GasBig = Vector3.new(2.3, 2.8, 1.2),
 }
 
 -- Studs from the core to the raft's outer edge (the raft grows, so debris rings follow it).

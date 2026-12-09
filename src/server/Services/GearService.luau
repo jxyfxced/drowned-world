@@ -80,6 +80,10 @@ function GearService.Hurt(humanoid: Humanoid, amount: number)
 		if armor then
 			amount *= 1 - armor.Cut
 		end
+		local MedkitService = require(script.Parent:WaitForChild("MedkitService")) :: any
+		if MedkitService.Save(player, humanoid, amount) then
+			return -- a Medkit picked you back up
+		end
 	end
 	humanoid:TakeDamage(amount)
 end

@@ -1,9 +1,9 @@
 --!strict
 -- The safe circle around each raft (brother A 2026-12-09: "torches give the raft/base its circle perimeter, it can be
 -- expanded based on where the torch is and what kind"). Every LIGHT_UPDATE_SECONDS it sets raft attribute
--- "SafeRadius" (studs from the raft core, flat): the burning campfire's light, or the furthest torch's reach
--- (its distance from the core + its kind's Radius), whichever is bigger. 0 = no light at all.
--- MimicService keeps mimics outside it; LightView.client draws the ring and the torch flames.
+-- "SafeRadius" (studs from the raft core, flat): the burning campfire's light; 0 = out. Torches make small circles
+-- of their own (shared Light.luau, brother A 2026-12-09). MimicService keeps mimics out of every circle (except on
+-- raid nights); LightView.client draws the rings and the torch flames.
 --
 -- Server API: LightService.SafeRadius(raft): number
 
@@ -20,20 +20,6 @@ local function compute(raft: Model): number
 		local level = raft:GetAttribute("FireLevel")
 		local lv = if typeof(level) == "number" then level else 1
 		best = Config.LIGHT_FIRE_RADIUS + Config.LIGHT_FIRE_PER_LEVEL * (lv - 1)
-	end
-	local ox, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
-	if typeof(ox) ~= "number" or typeof(oz) ~= "number" then
-		return best
-	end
-	for _, piece in raft:GetChildren() do
-		local kind = piece:GetAttribute("Torch")
-		if typeof(kind) == "string" and piece:IsA("BasePart") then
-			local info = Config.TORCH_KINDS[kind]
-			if info then
-				local d = Vector3.new(piece.Position.X - ox, 0, piece.Position.Z - oz).Magnitude
-				best = math.max(best, d + info.Radius)
-			end
-		end
 	end
 	return best
 end

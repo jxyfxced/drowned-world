@@ -75,6 +75,19 @@ local function makeTorch(piece: BasePart, kind: string): Model
 	light.Brightness = 1.6
 	light.Shadows = false
 	light.Parent = lamp
+	-- Its own small circle of light (brother A 2026-12-09: torches protect the dark parts of the boat).
+	local ring = Config.TORCH_KINDS[kind]
+	if ring then
+		local n = math.max(10, math.floor(ring.Radius * 1.2))
+		for i = 1, n do
+			local a = (i / n) * math.pi * 2
+			local dot = part("TorchRing", Vector3.new(1.1, 0.4, 1.1), ring.Light, Enum.Material.Neon)
+			dot.Shape = Enum.PartType.Ball
+			-- Just above the deck top, so the circle shows on the floors and over the water next to them.
+			dot.Position = Vector3.new(piece.Position.X + math.cos(a) * ring.Radius, math.max(surface, piece.Position.Y + piece.Size.Y / 2) + 0.25, piece.Position.Z + math.sin(a) * ring.Radius)
+			dot.Parent = model
+		end
+	end
 	model.Parent = folder
 	return model
 end
@@ -148,6 +161,13 @@ local function refresh()
 			dot.Transparency = if radius <= 0 then 1 elseif night then 0.1 else 0.6
 		end
 		v.radius = radius
+		for _, model in v.torches do
+			for _, d in model:GetChildren() do
+				if d.Name == "TorchRing" and d:IsA("BasePart") then
+					d.Transparency = if night then 0.2 else 0.7
+				end
+			end
+		end
 	end
 end
 

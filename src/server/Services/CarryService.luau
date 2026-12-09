@@ -1,0 +1,482 @@
+--!strict
+-- Carrying things through the air (brother A 2026-12-09: "pick up / drag items in the air to drop in the fire,
+-- shredder, food in the pot", like 99 Nights). Some things don't go in your bag when you catch them
+-- (Config.CARRY_ITEMS, and fish when CARRY_FISH): they float in front of you. Aim to move them; let go:
+--   over the Fire / Shredder / Pot  -> a drop handler uses it (SupplyBenchService registers it),
+--   anywhere else                  -> it lies loose on the deck (or floats on the water). Loose things can be picked
+--                                      up again, opened (a Supply crate) - and stolen by raiders (MimicService).
+-- "Bag" puts the thing you carry in your bag (if it fits). Catching something new while carrying: the old one goes
+-- to your bag (or drops at your feet if it can't).
+-- Loose things: workspace.Loose, Parts named "Loose", attributes Item, Amount, RaftName, CarriedBy (UserId),
+-- StolenBy (true while a raider has it). Player attribute "Carrying" = item name while you hold one.
+--
+-- Remotes.Carry  client -> server: ("Grab", part) | ("Aim", Vector3) | ("Drop") | ("Bag")
+--                server -> client: ("Hold", part) | ("Let", item, where) where = "Fire" | "Shredder" | "Pot" | "Deck" | "Bag" | "Sea"
+-- Server API:
+--   CarryService.Give(player, item, amount, from?)     -- the thing appears (at from) in the player's hands
+--   CarryService.Spawn(raft, item, amount, at): BasePart -- a loose thing lying at `at`
+--   CarryService.LooseFor(raft): { BasePart }           -- loose things of that raft nobody holds
+--   CarryService.Steal(part, model) / CarryService.Release(part, at)
+--   CarryService.SetDropHandler(fn(player, raft, part, item, amount) -> string?)  -- returns where it went, or nil
+--   CarryService.SetStoreAdder(fn(raft, item, n))      -- where a Supply crate's materials go (the crew store)
+--   CarryService.SupplyDrop(raft)                       -- a helicopter drops a Supply crate on the raft
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local RaftService = require(script.Parent:WaitForChild("RaftService"))
+local DebrisService = require(script.Parent:WaitForChild("DebrisService"))
+
+local CarryService = {}
+
+local folder: Folder
+local carryEvent: RemoteEvent
+local carrying: { [Player]: BasePart } = {}
+local aims: { [Player]: Vector3 } = {}
+local stolen: { [BasePart]: Model } = {}
+local lastRequest: { [Player]: number } = {}
+local dropHandler: ((Player, Model, BasePart, string, number) -> string?)? = nil
+local storeAdder: ((Model, string, number) -> ())? = nil
+
+local LOOK: { [string]: { Size: Vector3, Color: Color3, Material: Enum.Material, Shape: Enum.PartType? } } = {
+	Junk = { Size = Vector3.new(2.6, 2, 2), Color = Color3.fromRGB(214, 84, 54), Material = Enum.Material.Metal, Shape = Enum.PartType.Cylinder },
+	GasSmall = { Size = Vector3.new(1.2, 1.5, 0.7), Color = Color3.fromRGB(230, 50, 40), Material = Enum.Material.SmoothPlastic },
+	GasMedium = { Size = Vector3.new(1.7, 2.1, 0.9), Color = Color3.fromRGB(230, 50, 40), Material = Enum.Material.SmoothPlastic },
+	GasBig = { Size = Vector3.new(2.3, 2.8, 1.2), Color = Color3.fromRGB(240, 190, 30), Material = Enum.Material.SmoothPlastic },
+	SupplyCrate = { Size = Vector3.new(3.4, 2.6, 3.4), Color = Color3.fromRGB(196, 140, 80), Material = Enum.Material.WoodPlanks },
+}
+local FISH_LOOK = { Size = Vector3.new(2, 0.9, 0.7), Color = Color3.fromRGB(110, 170, 220), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball }
+
+local function surfaceY(): number
+	return Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+end
+
+local function rootOf(player: Player): BasePart?
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if root and root:IsA("BasePart") and hum and hum.Health > 0 then
+		return root
+	end
+	return nil
+end
+
+local function decorate(part: BasePart, item: string)
+	if item == "GasSmall" or item == "GasMedium" or item == "GasBig" then
+		local cap = Instance.new("Part")
+		cap.Name = "Cap"
+		cap.Anchored = false
+		cap.CanCollide = false
+		cap.Massless = true
+		cap.Size = Vector3.new(part.Size.X * 0.3, part.Size.Y * 0.18, part.Size.X * 0.3)
+		cap.Color = Color3.fromRGB(40, 40, 45)
+		cap.CFrame = part.CFrame * CFrame.new(part.Size.X * 0.25, part.Size.Y * 0.55, 0)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = part
+		weld.Part1 = cap
+		weld.Parent = cap
+		cap.Parent = part
+	elseif item == "SupplyCrate" then
+		local label = Instance.new("SurfaceGui")
+		label.Face = Enum.NormalId.Top
+		label.Parent = part
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.TextScaled = true
+		t.Text = "📦"
+		t.Parent = label
+	end
+end
+
+-- A loose thing (not yet anywhere special).
+local function make(raft: Model?, item: string, amount: number, at: Vector3): BasePart
+	local look = LOOK[item] or FISH_LOOK
+	local part = Instance.new("Part")
+	part.Name = "Loose"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = true -- clients click it to pick it up
+	part.Size = look.Size
+	part.Color = look.Color
+	part.Material = look.Material
+	if look.Shape then
+		part.Shape = look.Shape
+	end
+	part.CFrame = CFrame.new(at)
+	part:SetAttribute("Item", item)
+	part:SetAttribute("Amount", amount)
+	part:SetAttribute("RaftName", if raft then raft.Name else "")
+	decorate(part, item)
+	if item == "SupplyCrate" then
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = "Open"
+		prompt.ObjectText = "Supplies"
+		prompt.KeyboardKeyCode = Enum.KeyCode.R -- not E: it lands by the Workbench, whose E prompt would hide it
+		prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
+		prompt.HoldDuration = 0.6
+		prompt.MaxActivationDistance = 10
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = part
+		prompt.Triggered:Connect(function(player)
+			if part.Parent ~= folder or stolen[part] or part:GetAttribute("CarriedBy") ~= nil then
+				return
+			end
+			local mine = RaftService.GetPlayRaft(player)
+			if not mine or mine.Name ~= part:GetAttribute("RaftName") then
+				return
+			end
+			for mat, n in Config.SUPPLY_DROP do
+				if storeAdder then
+					storeAdder(mine, mat, n)
+				else
+					InventoryService.Add(player, mat, n)
+				end
+			end
+			carryEvent:FireClient(player, "Let", item, "Opened")
+			part:Destroy()
+		end)
+	end
+	-- Cap the loose things per raft: the oldest goes (it washed away).
+	if raft then
+		local list = CarryService.LooseFor(raft)
+		if #list >= 24 then
+			list[1]:Destroy()
+		end
+	end
+	part.Parent = folder
+	return part
+end
+
+local function raftOf(part: BasePart): Model?
+	local rafts = workspace:FindFirstChild("Rafts")
+	local name = part:GetAttribute("RaftName")
+	local raft = rafts and typeof(name) == "string" and rafts:FindFirstChild(name)
+	return if raft and raft:IsA("Model") then raft else nil
+end
+
+-- Lay a thing down where it was let go: on a floor of the raft if there is one under it, else on the water.
+local function layDown(part: BasePart, at: Vector3)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	local rafts = workspace:FindFirstChild("Rafts")
+	params.FilterDescendantsInstances = if rafts then { rafts } else {}
+	local hit = workspace:Raycast(at + Vector3.new(0, 6, 0), Vector3.new(0, -20, 0), params)
+	local y = if hit then hit.Position.Y + part.Size.Y / 2 else surfaceY() + part.Size.Y * 0.2
+	part.CFrame = CFrame.new(at.X, y, at.Z) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
+	part:SetAttribute("CarriedBy", nil)
+end
+
+local function stopCarry(player: Player)
+	carrying[player] = nil
+	aims[player] = nil
+	player:SetAttribute("Carrying", nil)
+end
+
+-- The carried thing into the bag; false if it doesn't fit.
+local function toBag(player: Player, part: BasePart): boolean
+	local item = part:GetAttribute("Item") :: string
+	local amount = (part:GetAttribute("Amount") :: number?) or 1
+	if item ~= "Junk" or not InventoryService.HasRoom(player, item) then -- gas and crates stay in your hands
+		return false
+	end
+	InventoryService.Add(player, item, amount)
+	part:Destroy()
+	return true
+end
+
+local function letGo(player: Player, toBagFirst: boolean)
+	local part = carrying[player]
+	if not part then
+		return
+	end
+	stopCarry(player)
+	if not part.Parent then
+		return
+	end
+	local item = part:GetAttribute("Item") :: string
+	if toBagFirst and toBag(player, part) then
+		carryEvent:FireClient(player, "Let", item, "Bag")
+		return
+	end
+	local raft = raftOf(part) or RaftService.GetPlayRaft(player)
+	if dropHandler and raft and not toBagFirst then
+		local where = dropHandler(player, raft, part, item, (part:GetAttribute("Amount") :: number?) or 1)
+		if where then
+			carryEvent:FireClient(player, "Let", item, where)
+			if part.Parent then
+				part:Destroy()
+			end
+			return
+		end
+	end
+	layDown(part, part.Position)
+	carryEvent:FireClient(player, "Let", item, "Deck")
+end
+
+local function startCarry(player: Player, part: BasePart)
+	if carrying[player] then
+		letGo(player, true) -- the old one to the bag (or at your feet)
+	end
+	carrying[player] = part
+	part:SetAttribute("CarriedBy", player.UserId)
+	player:SetAttribute("Carrying", part:GetAttribute("Item"))
+	carryEvent:FireClient(player, "Hold", part)
+end
+
+function CarryService.Give(player: Player, item: string, amount: number, from: Vector3?)
+	local root = rootOf(player)
+	if not root then
+		InventoryService.Add(player, item, amount)
+		return
+	end
+	local raft = RaftService.GetPlayRaft(player)
+	local at = from or (root.Position + root.CFrame.LookVector * Config.CARRY_HOLD_DISTANCE)
+	local part = make(raft, item, amount, at)
+	startCarry(player, part)
+end
+
+function CarryService.Spawn(raft: Model, item: string, amount: number, at: Vector3): BasePart
+	local part = make(raft, item, amount, at)
+	layDown(part, at)
+	return part
+end
+
+function CarryService.LooseFor(raft: Model): { BasePart }
+	local list = {}
+	for _, p in folder:GetChildren() do
+		if p:IsA("BasePart") and p:GetAttribute("RaftName") == raft.Name and p:GetAttribute("CarriedBy") == nil and not stolen[p] then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+function CarryService.Steal(part: BasePart, model: Model)
+	stolen[part] = model
+	part:SetAttribute("StolenBy", true)
+end
+
+function CarryService.Release(part: BasePart, at: Vector3)
+	stolen[part] = nil
+	part:SetAttribute("StolenBy", nil)
+	if part.Parent then
+		layDown(part, at)
+	end
+end
+
+function CarryService.SetDropHandler(fn: (Player, Model, BasePart, string, number) -> string?)
+	dropHandler = fn
+end
+
+function CarryService.SetStoreAdder(fn: (Model, string, number) -> ())
+	storeAdder = fn
+end
+
+-- Helicopter drop: a little chopper crosses over the raft and drops a Supply crate on a parachute.
+function CarryService.SupplyDrop(raft: Model)
+	local ox, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
+	if typeof(ox) ~= "number" or typeof(oz) ~= "number" then
+		return
+	end
+	local core = Vector3.new(ox, Config.RAFT_DECK_Y, oz)
+	local heli = Instance.new("Model")
+	heli.Name = "SupplyHelicopter"
+	local function p(name: string, size: Vector3, offset: CFrame, color: Color3, mat: Enum.Material?): Part
+		local x = Instance.new("Part")
+		x.Name = name
+		x.Anchored = true
+		x.CanCollide = false
+		x.CanQuery = false
+		x.Size = size
+		x.Color = color
+		x.Material = mat or Enum.Material.SmoothPlastic
+		x:SetAttribute("Offset", offset)
+		x.Parent = heli
+		return x
+	end
+	local body = p("Body", Vector3.new(5, 4, 9), CFrame.new(), Color3.fromRGB(240, 200, 40))
+	p("Window", Vector3.new(4.6, 2, 0.4), CFrame.new(0, 0.6, -4.5), Color3.fromRGB(120, 200, 240), Enum.Material.Glass)
+	p("Tail", Vector3.new(1.2, 1.2, 8), CFrame.new(0, 0.8, 8), Color3.fromRGB(240, 200, 40))
+	p("TailFin", Vector3.new(0.4, 3, 2), CFrame.new(0, 2, 11.5), Color3.fromRGB(220, 60, 50))
+	p("Mast", Vector3.new(0.6, 1.4, 0.6), CFrame.new(0, 2.7, 0), Color3.fromRGB(60, 60, 65))
+	local rotor = p("Rotor", Vector3.new(18, 0.3, 1.1), CFrame.new(0, 3.5, 0), Color3.fromRGB(50, 50, 55))
+	heli.PrimaryPart = body
+	local dir = Vector3.new(1, 0, 0.3).Unit
+	local start = core - dir * 160 + Vector3.new(0, 45, 0)
+	local finish = core + dir * 160 + Vector3.new(0, 45, 0)
+	heli.Parent = workspace
+	local t0 = os.clock()
+	local dropped = false
+	local conn: RBXScriptConnection
+	conn = RunService.Heartbeat:Connect(function()
+		local a = (os.clock() - t0) / Config.SUPPLY_DROP_FLY_SECONDS
+		if a >= 1 or not raft.Parent then
+			conn:Disconnect()
+			heli:Destroy()
+			return
+		end
+		local pos = start:Lerp(finish, a)
+		local base = CFrame.lookAt(pos, pos + dir) * CFrame.Angles(0, math.pi, 0)
+		for _, x in heli:GetChildren() do
+			if x:IsA("BasePart") then
+				local off = x:GetAttribute("Offset") :: CFrame
+				x.CFrame = base * off * (if x == rotor then CFrame.Angles(0, os.clock() * 25, 0) else CFrame.new())
+			end
+		end
+		if not dropped and a >= 0.5 then
+			dropped = true
+			-- The crate falls under a parachute and lands by the core.
+			local land = core + Vector3.new(math.random(-4, 4), 0, math.random(-4, 4))
+			local crate = make(raft, "SupplyCrate", 1, pos - Vector3.new(0, 3, 0))
+			crate:SetAttribute("CarriedBy", -1) -- nobody can grab it mid-air
+			local chute = Instance.new("Part")
+			chute.Name = "Parachute"
+			chute.Anchored = true
+			chute.CanCollide = false
+			chute.CanQuery = false
+			chute.Shape = Enum.PartType.Ball
+			chute.Size = Vector3.new(8, 3, 8)
+			chute.Color = Color3.fromRGB(255, 255, 255)
+			chute.Parent = crate
+			local fall = TweenService:Create(crate, TweenInfo.new(4, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { CFrame = CFrame.new(land + Vector3.new(0, 1.3, 0)) })
+			local follow = RunService.Heartbeat:Connect(function()
+				chute.CFrame = crate.CFrame * CFrame.new(0, 6, 0)
+			end)
+			fall:Play()
+			fall.Completed:Once(function()
+				follow:Disconnect()
+				chute:Destroy()
+				if crate.Parent then
+					layDown(crate, land)
+				end
+			end)
+		end
+	end)
+end
+
+local function onRequest(player: Player, action: any, arg: any)
+	if action == "Aim" then
+		if typeof(arg) == "Vector3" and arg == arg then
+			aims[player] = arg
+		end
+		return
+	end
+	local now = os.clock()
+	if now - (lastRequest[player] or 0) < 0.15 then
+		return
+	end
+	lastRequest[player] = now
+	if action == "Grab" then
+		local root = rootOf(player)
+		if typeof(arg) ~= "Instance" or not arg:IsA("BasePart") or arg.Parent ~= folder or not root then
+			return
+		end
+		local part = arg :: BasePart
+		if part:GetAttribute("CarriedBy") ~= nil or stolen[part] then
+			return
+		end
+		local mine = RaftService.GetPlayRaft(player)
+		local name = part:GetAttribute("RaftName")
+		if name ~= "" and (not mine or mine.Name ~= name) then
+			return -- another crew's things
+		end
+		if (part.Position - root.Position).Magnitude > Config.CARRY_REACH + 4 then
+			return
+		end
+		startCarry(player, part)
+	elseif action == "Drop" then
+		letGo(player, false)
+	elseif action == "Bag" then
+		local part = carrying[player]
+		if part and toBag(player, part) then
+			stopCarry(player)
+			carryEvent:FireClient(player, "Let", part:GetAttribute("Item"), "Bag")
+		end
+	end
+end
+
+local function step()
+	for player, part in carrying do
+		local root = rootOf(player)
+		if not part.Parent or not root or player.Parent ~= Players then
+			if part.Parent and root == nil then
+				layDown(part, part.Position)
+			end
+			stopCarry(player)
+			continue
+		end
+		local want = aims[player] or (root.Position + root.CFrame.LookVector * Config.CARRY_HOLD_DISTANCE)
+		local off = want - root.Position
+		if off.Magnitude > Config.CARRY_REACH then
+			off = off.Unit * Config.CARRY_REACH
+		end
+		local target = root.Position + off
+		target = Vector3.new(target.X, math.max(target.Y, surfaceY() + 1), target.Z) -- floats above the water
+		local cf = part.CFrame
+		part.CFrame = CFrame.new(cf.Position:Lerp(target, 0.35)) * (cf - cf.Position) * CFrame.Angles(0, 0.03, 0)
+	end
+	for part, model in stolen do
+		if not part.Parent then
+			stolen[part] = nil
+		elseif not model.Parent then
+			CarryService.Release(part, part.Position)
+		else
+			part.CFrame = model:GetPivot() * CFrame.new(0, 3.2, 0)
+		end
+	end
+end
+
+function CarryService.Init()
+	folder = Instance.new("Folder")
+	folder.Name = "Loose"
+	folder.Parent = workspace
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	carryEvent = Instance.new("RemoteEvent")
+	carryEvent.Name = "Carry"
+	carryEvent.Parent = remotes
+end
+
+function CarryService.Start()
+	carryEvent.OnServerEvent:Connect(onRequest)
+	RunService.Heartbeat:Connect(step)
+	Players.PlayerRemoving:Connect(function(player)
+		local part = carrying[player]
+		if part and part.Parent then
+			layDown(part, part.Position)
+		end
+		stopCarry(player)
+		lastRequest[player] = nil
+	end)
+	-- Hooked carry-things land in your hands instead of the bag.
+	for item in Config.CARRY_ITEMS do
+		DebrisService.SetCatchHandler(item, function(player, amount, part)
+			CarryService.Give(player, item, amount, part.Position)
+			return amount
+		end)
+	end
+	-- Remove loose things of rafts that are gone.
+	task.spawn(function()
+		while true do
+			task.wait(10)
+			local rafts = workspace:FindFirstChild("Rafts")
+			for _, p in folder:GetChildren() do
+				local name = p:GetAttribute("RaftName")
+				if typeof(name) == "string" and name ~= "" and not (rafts and rafts:FindFirstChild(name)) then
+					p:Destroy()
+				end
+			end
+		end
+	end)
+end
+
+return CarryService

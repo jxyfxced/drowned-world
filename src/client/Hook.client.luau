@@ -14,6 +14,7 @@ local ActionAnims = require(script.Parent:WaitForChild("ActionAnims"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DebrisRequest") :: RemoteEvent
 
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo"))
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -113,8 +114,9 @@ local function updateAim()
 	if target and from then
 		local part = target
 		local inRange = (part.Position - from).Magnitude <= Config.HOOK_RANGE
-		local item = part:GetAttribute("Item") or "?"
-		hint.Text = if inRange then (if touch then `Hook: {item}` else `Click: hook {item}`) else `{item}: too far`
+		local item = part:GetAttribute("Item")
+		local name = if typeof(item) == "string" then ItemInfo.Label(item) else "?"
+		hint.Text = if inRange then (if touch then name else `Click: {name}`) else `{name}: too far`
 		hint.Visible = true
 		highlight.OutlineColor = if inRange then Color3.fromRGB(255, 230, 120) else Color3.fromRGB(160, 160, 160)
 		highlight.Adornee = part
@@ -133,7 +135,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		return
 	end
 	local key = input.KeyCode == Enum.KeyCode.F or input.UserInputType == Enum.UserInputType.MouseButton1
-	if key and aimed and holdingHook() then
+	if key and aimed and holdingHook() and player:GetAttribute("Carrying") == nil then
 		requestEvent:FireServer("Hook", aimed)
 		ActionAnims.Play("Throw", 1.4)
 	end

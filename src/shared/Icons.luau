@@ -11,7 +11,7 @@ local Icons = {}
 -- Free Creator Store icons (brother A 2026-12-09: "why not use real things rather than making from scratch"). Ids are
 -- IMAGE ids (a decal's Texture), all checked by eye; log in docs/assets.md. Our own Blender renders are no longer used:
 -- one (a heart made of two pink spheres) was refused by Roblox moderation and put a warning on the account.
--- No picture yet (emoji stays): Hook (anchor icons all had a white box), Scrap, Plastic.
+-- No picture yet (emoji stays): Scrap, Plastic.
 Icons.IMAGES = {
 	Plank = "rbxassetid://100551514231419", -- painted log (srnatsuno "Icon Cartoon")
 	Rope = "rbxassetid://135134834531835", -- coiled rope (supperburnout280)
@@ -22,7 +22,9 @@ Icons.IMAGES = {
 	Bottle = "rbxassetid://121588188091233", -- rolled message scroll (srnatsuno)
 	Crew = "rbxassetid://14761436224", -- two people (Svogic)
 	Rod = "rbxassetid://97251558021176", -- red fishing rod (jn7jj)
-	Fight = "rbxassetid://108264550897418", -- axe (srnatsuno)
+	-- 2026-12-09 brother A "change hook and fight logo": a bright orange hook and a gold sword.
+	Hook = "rbxassetid://135286437949434", -- orange fish hook (xcrslayer17 "fishing", decal 114099995602759)
+	Fight = "rbxassetid://125410429782579", -- gold-guard sword (ChazzaBloxer, decal 121835386151054)
 	Health = "rbxassetid://13321877099", -- white heart, tinted red below (NyamusChan)
 	Food = "rbxassetid://13312411553", -- white drumstick, tinted (DesignWithMarko)
 	Water = "rbxassetid://13492318033", -- white drop, tinted blue (NyamusChan)

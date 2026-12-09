@@ -103,3 +103,5 @@ assets don't need a line unless they are uploaded as their own asset.
 | 97205761662929 | backhand club swing | Studio AI generate_animation ("fast backhand side swing with a club...") | combo 2 |
 | 138790576571586 | overhead smash | Studio AI generate_animation ("big overhead two-handed smash...") | combo 3 |
 | 101256906989364 | hit flinch | Studio AI generate_animation ("quick flinch when hit...") | when hurt |
+| 135286437949434 | orange fish hook icon (decal 114099995602759, xcrslayer17 "fishing") | Creator Store | Hook toolbar slot |
+| 125410429782579 | gold-guard sword icon (decal 121835386151054, ChazzaBloxer) | Creator Store | Fight toolbar slot |
