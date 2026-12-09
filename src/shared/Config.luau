@@ -24,20 +24,21 @@ local Config = {
 	SURVIVAL_TICK_SECONDS = 1,
 
 	-- Raft (RaftService). One flat grid layer; cell (0, 0) is the core.
-	RAFT_CELL_SIZE = 4, -- studs per grid cell
+	RAFT_CELL_SIZE = 12, -- studs per grid cell: one piece = the old spawn square (brother A, 2026-12-09: pieces were far too small)
 	RAFT_PIECE_THICKNESS = 1, -- studs
 	RAFT_DECK_Y = 0, -- world height of the deck's centre (sea level until real water exists)
 	RAFT_SLOT_SPACING = 300, -- studs between rafts in one server
-	RAFT_START_RADIUS = 1, -- starting raft = core + pieces out to this many cells (1 -> 3x3)
-	RAFT_MAX_RADIUS = 12, -- no piece further than this many cells from the core
-	RAFT_REACH = 20, -- studs: max distance from a player to a cell they build on or repair
+	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }, -- starter raft = the core (Supply Bench) + these cells: a plus of 5 big pieces (brother A)
+	RAFT_MAX_RADIUS = 5, -- no piece further than this many cells from the core (5 x 12 = 60 studs)
+	RAFT_CORE_SPAWN_OFFSET = Vector3.new(0, 4, 4), -- where players appear on the core: beside the Supply Bench, not on it
+	RAFT_REACH = 30, -- studs: max distance from a player to a cell they build on or repair (cells are 12 studs)
 	RAFT_ACTION_COOLDOWN = 0.25, -- seconds between a player's raft actions
 	RAFT_REPAIR_AMOUNT = 25, -- health restored per repair
 	RAFT_REPAIR_COST = { Plank = 1 }, -- items taken per repair (docs/decisions.md)
 	RAFT_PIECES = {
 		-- Cost = items taken from the builder's inventory when placed (given back when removed; nothing back
 		-- when it breaks). BenchTier = this piece is a crafting bench of that tier (CraftingService).
-		Core = { MaxHealth = 500 }, -- never destroyed and never removed (design.md §5)
+		Core = { MaxHealth = 500, BenchTier = 1 }, -- never destroyed or removed (design.md §5); it is the Supply Bench (tier 1), so every raft can craft from the start
 		Foundation = { MaxHealth = 100, Cost = { Plank = 2 } },
 		Reinforced = { MaxHealth = 250, Cost = { Reinforced = 1 } }, -- crafted at a tier 2 bench
 		Workbench = { MaxHealth = 120, BenchTier = 1, Cost = { Workbench = 1 } },
@@ -197,9 +198,7 @@ local Config = {
 		{ Text = "Hook planks from the sea (aim + F)", Attr = "Item_Plank", Need = 4, Target = "Debris", Reward = { Plastic = 1 } },
 		{ Text = "Craft a fishing rod (C)", Attr = "Item_FishingRod", Need = 1, Button = "Craft", Reward = { Scrap = 2 } },
 		{ Text = "Catch a fish (E)", Attr = "Fish_*", Need = 1, Target = "Water", Reward = { Plank = 3 } },
-		{ Text = "Craft a workbench (C)", Attr = "Item_Workbench", Need = 1, Button = "Craft", Reward = { Plank = 2 } },
-		{ Text = "Place the workbench on your raft (B, Q)", Attr = "BenchTier", Need = 1, Target = "Raft", Reward = { Plastic = 2 } },
-		{ Text = "Craft rope at the bench (C)", Attr = "Item_Rope", Need = 1, Target = "Bench", Reward = { Scrap = 3 } },
+		{ Text = "Craft rope at the Supply Bench (C)", Attr = "Item_Rope", Need = 1, Target = "Bench", Reward = { Scrap = 3 } },
 	},
 	OBJECTIVE_LAST_DAY = 3, -- the card and beam go away once your crew's RunDay passes this
 	OBJECTIVE_DISMISS_COOLDOWN = 1, -- seconds between "Dismiss" requests from one player
@@ -479,7 +478,7 @@ local Config = {
 	BOSS1_SWEEP_TRACK_SECONDS = 2, -- the red circle follows its target this long, then stops
 	BOSS1_SWEEP_RADIUS = 6, -- studs, beam hit circle
 	BOSS1_SWEEP_DAMAGE = 25,
-	BOSS1_SLAM_WIDTH = 6, -- studs, width of the red strip under the arm
+	BOSS1_SLAM_WIDTH = 10, -- studs, width of the red strip under the arm (raft pieces are 12 wide)
 	BOSS1_SLAM_DAMAGE = 35, -- to players in the strip
 	BOSS1_SLAM_PIECE_DAMAGE = 40, -- to each raft piece in the strip (Foundation has 100: 3 slams; the core never breaks)
 	BOSS1_STUCK_SECONDS = 4, -- the arm stays in the deck with its fuse box open this long

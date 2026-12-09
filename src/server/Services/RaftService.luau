@@ -52,7 +52,7 @@ local COLORS: { [string]: Color3 } = {
 
 -- Placeholder bench models (TODO(brother): art, see docs/art-needed.md).
 local BENCH_LOOK: { [number]: { color: Color3, material: Enum.Material, label: string } } = {
-	[1] = { color = Color3.fromRGB(95, 65, 40), material = Enum.Material.Wood, label = "Bench I" },
+	[1] = { color = Color3.fromRGB(95, 65, 40), material = Enum.Material.Wood, label = "Supply Bench" },
 	[2] = { color = Color3.fromRGB(60, 130, 150), material = Enum.Material.DiamondPlate, label = "Bench II" }, -- teal steel, not grey
 }
 
@@ -96,6 +96,7 @@ local function addBenchModel(piece: BasePart, tier: number)
 	text.Font = Enum.Font.GothamBold
 	text.TextScaled = true
 	text.Text = `{look.label} · C`
+	tag.Size = UDim2.fromOffset(150, 30)
 	text.Parent = tag
 	tag.Parent = bench
 	bench.Parent = piece
@@ -209,13 +210,8 @@ end
 
 local function buildStarter(raft: Model)
 	makePiece(raft, 0, 0, "Core")
-	local r = Config.RAFT_START_RADIUS
-	for x = -r, r do
-		for z = -r, r do
-			if x ~= 0 or z ~= 0 then
-				makePiece(raft, x, z, "Foundation")
-			end
-		end
+	for _, cell in Config.RAFT_START_PIECES do
+		makePiece(raft, cell[1], cell[2], "Foundation")
 	end
 end
 
@@ -371,7 +367,7 @@ local function moveOntoRaft(player: Player, character: Model)
 	task.wait() -- let Roblox finish placing the character at a spawn first
 	local raft = raftFor(player) -- the crew's raft for crewmates
 	if raft and raft.Parent and character.Parent then
-		character:PivotTo(CFrame.new(getOrigin(raft) + Vector3.new(0, 4, 0)))
+		character:PivotTo(CFrame.new(getOrigin(raft) + Config.RAFT_CORE_SPAWN_OFFSET))
 	end
 end
 
