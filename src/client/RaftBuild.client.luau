@@ -1,10 +1,11 @@
 --!strict
--- Raft build mode (design.md §8: Build = B). Client only shows a ghost and sends requests;
--- RaftService on the server checks and does everything.
---   B: build mode on/off · Q: next piece · Left click: place · X: remove · R: repair
+-- Raft building. No Build button (brother A 2026-12-09): you hold a piece stack from the tool bar (Toolbar.client,
+-- HudBus "Tool" = "Piece:<PieceType>", Config.BUILD_PIECE_STACKS) and that is build mode. Client only shows a ghost
+-- and sends requests; RaftService on the server checks and does everything.
+--   Left click: place the held piece · X: remove · R: repair · the same number key again: put it away
 -- Touch: tap the deck to pick a cell, then the mobile buttons (MobileHud.client.luau) Place / Remove /
--- Repair / Next, via HudBus actions BuildPlace / BuildRemove / BuildRepair / BuildNext. HudBus state "Building".
--- Pieces cost items (Config.RAFT_PIECES[..].Cost); the hint shows the cost and what you hold.
+-- Repair / Done, via HudBus actions BuildPlace / BuildRemove / BuildRepair. HudBus state "Building".
+-- A piece costs its crafted item (Config.RAFT_PIECES[..].Cost, e.g. 1 Floor); the hint shows how many you hold.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,9 +24,26 @@ local building = false
 local hoverX: number?, hoverZ: number? = nil, nil
 local tapPoint: Vector2? = nil -- touch: where the player last tapped the world (screen px)
 
--- Pieces you can pick with Q, in this order.
-local PIECE_ORDER = { "Foundation", "Reinforced" } -- the Supply Bench on the core replaced the Workbench / Workshop pieces
-local pieceIndex = 1
+-- The piece in hand (from the tool bar's "Piece:<PieceType>"); nil = not building.
+local heldPiece: string? = nil
+local function pieceFromTool(tool: any): string?
+	if typeof(tool) == "string" and tool:sub(1, 6) == "Piece:" then
+		local pieceType = tool:sub(7)
+		if (Config.RAFT_PIECES :: any)[pieceType] then
+			return pieceType
+		end
+	end
+	return nil
+end
+-- What players call the piece (the stack's label), e.g. Foundation -> "Floor".
+local function labelOf(pieceType: string): string
+	for _, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Label: string } } do
+		if stack.Piece == pieceType then
+			return stack.Label
+		end
+	end
+	return pieceType
+end
 
 local ghost = Instance.new("Part")
 ghost.Name = "RaftGhost"
@@ -70,21 +88,23 @@ hint.Font = Enum.Font.GothamBold
 hint.TextScaled = true
 hint.Parent = gui
 
--- "BUILD Foundation (Plank 3/2) · Q: next · ..." Display only: the server checks the cost.
+-- "Floor ×6 · Click: place · ..." Display only: the server checks the cost.
 local function hintText(): string
-	local pieceType = PIECE_ORDER[pieceIndex]
+	local pieceType = heldPiece
+	if not pieceType then
+		return ""
+	end
 	local info = Config.RAFT_PIECES[pieceType] :: any
-	local parts = {}
+	local have = math.huge
 	for item, n in (info and info.Cost) or {} do
 		local v = player:GetAttribute("Item_" .. item)
-		table.insert(parts, `{item} {if typeof(v) == "number" then v else 0}/{n}`)
+		have = math.min(have, math.floor((if typeof(v) == "number" then v else 0) / n))
 	end
-	table.sort(parts)
-	local cost = if #parts > 0 then ` ({table.concat(parts, ", ")})` else ""
+	local count = if have == math.huge then "" else ` ×{have}`
 	if HudBus.IsTouch() then
-		return `{pieceType}{cost}  ·  tap the deck`
+		return `{labelOf(pieceType)}{count}  ·  tap the deck`
 	end
-	return `{pieceType}{cost}  ·  Click: place  ·  Q: next  ·  X: remove  ·  R: fix`
+	return `{labelOf(pieceType)}{count}  ·  Click: place  ·  X: remove  ·  R: fix`
 end
 hint.Text = hintText()
 player.AttributeChanged:Connect(function(attribute)
@@ -166,17 +186,15 @@ local function updateHover()
 	ghost.Parent = workspace
 end
 
-local function setBuilding(on: boolean)
+-- Build mode = a piece stack in hand (Toolbar.client.luau sets HudBus "Tool").
+local function setBuilding(pieceType: string?)
+	heldPiece = pieceType
+	local on = pieceType ~= nil
+	hint.Text = hintText()
 	if building == on then
 		return
 	end
 	building = on
-	-- Build mode = the hammer in hand (Toolbar.client.luau).
-	if on and HudBus.GetState("Tool") ~= "Hammer" then
-		HudBus.SetState("Tool", "Hammer")
-	elseif not on and HudBus.GetState("Tool") == "Hammer" then
-		HudBus.SetState("Tool", "Hook")
-	end
 	gui.Enabled = on
 	tapPoint = nil
 	HudBus.SetState("Building", on)
@@ -190,21 +208,19 @@ end
 
 local function send(action: string)
 	if hoverX and hoverZ then
-		requestEvent:FireServer(action, hoverX, hoverZ, if action == "Place" then PIECE_ORDER[pieceIndex] else nil)
+		requestEvent:FireServer(action, hoverX, hoverZ, if action == "Place" then heldPiece else nil)
 	end
 end
 
-local function nextPiece()
-	pieceIndex = pieceIndex % #PIECE_ORDER + 1
-	hint.Text = hintText()
-end
-
+-- "Build" toggle (MobileHud's Done button): put the piece away, back to the hook.
 HudBus.Register("Build", function()
-	setBuilding(not building)
+	if building then
+		HudBus.SetState("Tool", "Hook")
+	end
 end)
 HudBus.StateChanged:Connect(function(key: string, value: any)
 	if key == "Tool" then
-		setBuilding(value == "Hammer")
+		setBuilding(pieceFromTool(value))
 	end
 end)
 
@@ -212,13 +228,9 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.B then
-		setBuilding(not building)
-	elseif building then
+	if building then
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			send("Place")
-		elseif input.KeyCode == Enum.KeyCode.Q then
-			nextPiece()
 		elseif input.KeyCode == Enum.KeyCode.X then
 			send("Remove")
 		elseif input.KeyCode == Enum.KeyCode.R then
@@ -247,11 +259,6 @@ end)
 HudBus.RegisterAction("BuildRepair", function(down: boolean)
 	if down and building then
 		send("Repair")
-	end
-end)
-HudBus.RegisterAction("BuildNext", function(down: boolean)
-	if down and building then
-		nextPiece()
 	end
 end)
 
