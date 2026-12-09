@@ -26,7 +26,10 @@ across a drowned world, with spooky-fun nights. **Not** grey, gloomy realism. Th
    (a building sticking out, floating debris, a wreck, birds, a light, another landmark on the horizon). Cluster
    scenery into dense spots with open water between them, like towns seen from a boat. Reuse cheap pieces many times
    (rotate, scale, recolour) instead of a few big empty ones.
-11. **Light on phones:** few lights with shadows, cheap particles, simple materials (colour > textures), reuse models.
+11. **No studs, anywhere** (brother A, 2026-12-09). Every part: all 6 surfaces `Smooth` (never Studs, Inlet,
+   Universal), no stud textures (e.g. the default Baseplate texture rbxassetid://6372755229). Parts made by code set
+   `TopSurface`/`BottomSurface = Smooth`. Check a map area with a script before posting it.
+12. **Light on phones:** few lights with shadows, cheap particles, simple materials (colour > textures), reuse models.
 
 ## Starting palette (change freely; log changes in docs/decisions.md)
 | Use | Colour |
