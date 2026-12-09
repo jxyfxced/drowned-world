@@ -123,7 +123,7 @@ Rules for tagged pieces:
 
 ## 8. Built so far
 ### `Map.Act1.Stadium` (landmark, Boss1 — Shellback, the scoreboard crab) — built by B-AI 2026-12-09, crab look added the same day
-Model `Workspace.Map.Act1.Stadium.Stadium`, centre (0, 0, 6000), 467 parts, nothing collides.
+Model `Workspace.Map.Act1.Stadium.Stadium`, centre (0, 0, 6000), 432 parts, nothing collides. Studio AI art pass (2026-12-09): `Shellback.CrabBody` (MeshPart: body + 6 legs + mouth; replaces Body/Belly/Mouth/Fang/Mandible/Leg/LegKnee) and `Arms.Arm2.ClawMesh` (MeshPart; replaces ClawPalm/ClawFinger/ClawTip/ClawTooth); both look only, CanQuery off.
 Tags: Model `Landmark` (`Act` = 1, `BossId` = "Boss1"); `Anchor` = PrimaryPart + `MapAnchor`.
 All offsets below are from the `Anchor` (raft core). The bowl's long axis is Z; the scoreboard stands at the +Z end.
 
