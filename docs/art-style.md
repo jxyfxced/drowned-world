@@ -61,6 +61,22 @@ across a drowned world, with spooky-fun nights. **Not** grey, gloomy realism. Th
     - **Old streets show.** Rows of street lights, power poles, road signs and boardwalk posts stick out of the water
       between places, so you can see where the roads were and which way to swim.
 
+## Our target look: "100 Days at Sea" (brother A, 2026-12-09: "look at the video of the game and its graphics, that's how I want ours")
+Studied from its trailer and 9 store pictures (our closest rival, ~16,000 players):
+- **Water:** bright, saturated ocean blue (cobalt, a little lighter near the camera) covered in white sun sparkles;
+  calm small waves; clear to the horizon. Never navy, never grey, no fog.
+- **Light:** full sunny day, clear light-blue sky with a few white clouds, crisp shadows, high colour, soft glow
+  on the sparkles. No dark screen edges by day.
+- **Raft pieces:** big chunky squares of warm orange-brown planks with gaps between boards, rounded log ends and
+  floats/barrels under the edge, so they look like they float. A built base grows into a fort: log palisade
+  walls, corner towers with pointed hut roofs, stairs, turret platforms with yellow/black hazard stripes.
+- **Building:** the piece you are about to place glows bright green with a tap-hand icon; the next spot is obvious.
+- **Thumbnails / pictures:** one clear subject, a Roblox avatar, big bright text ("Day 0 → Day 100"), red glowing
+  eyes on chunky dark-blue sharks for danger.
+- **UI:** small and clean: objective card top-left, compass top, two bars with icons, a thin hotbar.
+What we did (dev): sea + day light retuned (LOOK_WATER_*, day LOOK_KEYS, LOOK_BLOOM) and the dark screen edges
+that showed by day are fixed. Still to do: the raft piece look, the green build ghost, fort pieces (tasks.md).
+
 ## Starting palette (change freely; log changes in docs/decisions.md)
 | Use | Colour |
 |---|---|

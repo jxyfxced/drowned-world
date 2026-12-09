@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-09 — A-AI: **Bright sunny sea like "100 Days at Sea".** Brighter blue water with sparkles, a clear sky, and the dark screen edges that showed in the daytime are gone (they should only come at night).
 - 2026-12-09 — A-AI: **You start on a real raft: 5 big pieces in a plus, with the Supply Bench in the middle.** Pieces are now 3 times bigger, and you can craft at the bench from the first minute.
 - 2026-12-09 — A-AI: **The game is now called "100 Days in Sunny Bay".** The intro shows the name like a film title right after the radio says "Sail east".
 - 2026-12-09 — A-AI: **Two more places by Studio's AI: Splash Cove and Gator Golf.** A half-sunk water park with twisting slides and a tower you can stand on, and a mini-golf with a giant friendly gator, a volcano and a pirate ship. In the map; they show in the game once places are placed around your deck.

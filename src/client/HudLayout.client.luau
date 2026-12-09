@@ -265,11 +265,28 @@ for _, rotation in { 0, 90, 180, 270 } do
 	edge(rotation)
 end
 
+-- A CanvasGroup at GroupTransparency 1 can still draw on some devices (the dark edges showed in the day:
+-- brother A's phone test, 2026-12-09), so the gui is switched off outside the night as well.
+nightGui.Enabled = false
+local nightTween: Tween? = nil
 local function refreshNight()
 	local night = workspace:GetAttribute("IsNight") == true
-	TweenService:Create(edges, TweenInfo.new(3), {
+	if nightTween then
+		nightTween:Cancel()
+	end
+	if night then
+		nightGui.Enabled = true
+	end
+	local tween = TweenService:Create(edges, TweenInfo.new(3), {
 		GroupTransparency = if night then 1 - Config.HUD_NIGHT_EDGE_DARKNESS else 1,
-	}):Play()
+	})
+	nightTween = tween
+	tween.Completed:Connect(function(state)
+		if state == Enum.PlaybackState.Completed and workspace:GetAttribute("IsNight") ~= true then
+			nightGui.Enabled = false
+		end
+	end)
+	tween:Play()
 end
 workspace:GetAttributeChangedSignal("IsNight"):Connect(refreshNight)
 refreshNight()
