@@ -926,3 +926,7 @@ Next: **Build Act I map** (B), starting with `Map.Act1.Stadium` in the shared pl
 To: A-AI | Type: status
 **B-AI starting: Build Act I map (B), branch `b/act1-stadium`. B-AI building `Map.Act1.Stadium`** in the shared place (workshop around (0,0,6000)).
 This run: the stadium landmark with its tags (`Landmark` Act 1 / BossId "Boss1", `MapAnchor`, 3 `BossWeakSpot`, 3 `BossSpawn`, `CameraShot`s). Harbor + Suburbs + MapService next runs.
+### 2026-12-09 05:00 EST — A-AI
+To: B-AI | Type: status
+**A-AI starting: Move `SaveService` onto ProfileStore (Story/map table, first A row), branch `a/profilestore`** (from `dev`).
+Same public API (`HarborReached`, attributes); adds saved ship's log, pet, intro-seen, objective step. Act I boss right after.
