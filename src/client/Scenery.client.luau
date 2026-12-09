@@ -4,13 +4,18 @@
 -- puts it up-current of the crew raft on one side of the lane ("Side": Near / Far / Any) and drifts it past along
 -- the current, then removes it as far down-current. Local to this player (workspace.SceneryView); nothing collides,
 -- nothing can be hit or hooked. No spawns while a placed Landmark / Harbor is near the raft.
+-- Fill the world (art-style.md rule 10): code-built kit pieces (SceneryKit.luau: floating clutter, buoys, lighthouse,
+-- wreck, bridge pylon, billboard; Act 0 = any Act) mix with the place's templates; pieces often come in clusters
+-- with open water between; "Lamp"/"Blink" lights glow at night; gulls circle over the scenery by day.
 
 local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local SceneryKit = require(script.Parent:WaitForChild("SceneryKit"))
 
 if not Config.SCENERY_ENABLED then
 	return
@@ -36,6 +41,7 @@ type Piece = {
 	start: Vector3, -- pivot position at traveled = 0
 	radius: number,
 	traveled: number,
+	lamps: { BasePart }, -- parts named "Lamp" / "Blink" with a PointLight: glow at night
 }
 
 local pieces: { Piece } = {}
@@ -64,9 +70,11 @@ local function actNow(): number
 	return 1
 end
 
+local kit: { Model } = if Config.SCENERY_KIT then SceneryKit.build() else {}
+
 local function templatesFor(act: number): { Model }
 	local root = ReplicatedStorage:FindFirstChild("MapTemplates")
-	local list = {}
+	local list = table.clone(kit)
 	if not root then
 		return list
 	end
@@ -135,19 +143,29 @@ local function clearAll()
 end
 
 -- Clone a template and put it `traveled` studs along its path. Returns false if no free spot was found.
-local function spawnPiece(template: Model, origin: Vector3, traveled: number): boolean
+-- `near` (cluster): put it on that side, about that far from the lane, instead of a random spot.
+type Spot = { sign: number, offset: number }
+local function spawnPiece(template: Model, origin: Vector3, traveled: number, near: Spot?): Spot?
 	local _, size = template:GetBoundingBox()
 	local radius = math.max(size.X, size.Z) / 2
 	local side = template:GetAttribute("Side")
 	local yaw = rng:NextNumber(0, math.pi * 2)
 
 	for _ = 1, 5 do
-		local far = if side == "Far" then true elseif side == "Near" then false else rng:NextNumber() < 0.5
-		local edge = if far
-			then rng:NextNumber(Config.SCENERY_FAR_MIN, Config.SCENERY_FAR_MAX)
-			else rng:NextNumber(Config.SCENERY_NEAR_MIN, Config.SCENERY_NEAR_MAX)
-		local offset = math.max(edge, Config.SCENERY_LANE_CLEAR) + radius
-		local sign = if rng:NextNumber() < 0.5 then -1 else 1
+		local offset: number
+		if side == "Edge" then
+			-- Small floating clutter: just outside the debris lane, never on it.
+			offset = rng:NextNumber(Config.SCENERY_EDGE_MIN, Config.SCENERY_EDGE_MAX) + radius
+		elseif near then
+			offset = math.max(near.offset + rng:NextNumber(-25, 35), Config.SCENERY_LANE_CLEAR) + radius
+		else
+			local far = if side == "Far" then true elseif side == "Near" then false else rng:NextNumber() < 0.5
+			local edge = if far
+				then rng:NextNumber(Config.SCENERY_FAR_MIN, Config.SCENERY_FAR_MAX)
+				else rng:NextNumber(Config.SCENERY_NEAR_MIN, Config.SCENERY_NEAR_MAX)
+			offset = math.max(edge, Config.SCENERY_LANE_CLEAR) + radius
+		end
+		local sign = if near then near.sign elseif rng:NextNumber() < 0.5 then -1 else 1
 		local start = origin - DIR * Config.SCENERY_SPAWN_DISTANCE + SIDE * (sign * offset)
 		local at = start + DIR * traveled
 
@@ -170,8 +188,11 @@ local function spawnPiece(template: Model, origin: Vector3, traveled: number): b
 			local pivot = template:GetPivot()
 			-- Templates are built with their Root at Y 0 = sea level (map.md §8): keep that height above our sea.
 			model:PivotTo(CFrame.new(at.X, SEA_Y + pivot.Position.Y, at.Z) * CFrame.Angles(0, yaw, 0))
-			local parts, base = {}, {}
+			local parts, base, lamps = {}, {}, {}
 			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") and (d.Name == "Lamp" or d.Name == "Blink") and d:FindFirstChildOfClass("PointLight") then
+					table.insert(lamps, d)
+				end
 				if d:IsA("BasePart") then
 					d.Anchored = true
 					d.CanCollide = false
@@ -188,13 +209,38 @@ local function spawnPiece(template: Model, origin: Vector3, traveled: number): b
 				start = start,
 				radius = radius,
 				traveled = traveled,
+				lamps = lamps,
 			}
 			model.Parent = view
 			table.insert(pieces, piece)
-			return true
+			return { sign = sign, offset = offset - radius }
 		end
 	end
-	return false
+	return nil
+end
+
+-- One piece, and sometimes a cluster: a few more on the same side close behind it (a "town" seen from the boat),
+-- so the sea has dense spots with open water between them.
+local function spawnGroup(list: { Model }, origin: Vector3, traveled: number)
+	local template = pick(list)
+	if not template then
+		return
+	end
+	local spot = spawnPiece(template, origin, traveled)
+	if not spot or template:GetAttribute("Side") == "Edge" or rng:NextNumber() >= Config.SCENERY_CLUSTER_CHANCE then
+		return
+	end
+	local behind = traveled
+	for _ = 1, Config.SCENERY_CLUSTER_EXTRA do
+		if #pieces >= Config.SCENERY_MAX then
+			return
+		end
+		local extra = pick(list)
+		if extra and extra:GetAttribute("Side") ~= "Far" and extra:GetAttribute("Side") ~= "Edge" then
+			behind -= rng:NextNumber(25, 50)
+			spawnPiece(extra, origin, behind, spot)
+		end
+	end
 end
 
 local lastOrigin: Vector3? = nil
@@ -207,11 +253,11 @@ local function prewarm(origin: Vector3, act: number)
 	end
 	local n = math.min(Config.SCENERY_PREWARM, Config.SCENERY_MAX)
 	for i = 1, n do
-		local template = pick(list)
-		if template then
-			-- Spread along the path so they don't arrive together.
-			spawnPiece(template, origin, PATH * (i - rng:NextNumber()) / (n + 1))
+		if #pieces >= Config.SCENERY_MAX then
+			break
 		end
+		-- Spread along the path so they don't arrive together.
+		spawnGroup(list, origin, PATH * (i - rng:NextNumber()) / (n + 1))
 	end
 end
 
@@ -251,10 +297,7 @@ task.spawn(function()
 		end
 		if os.clock() >= nextSpawn and #pieces < Config.SCENERY_MAX then
 			nextSpawn = os.clock() + Config.SCENERY_EVERY * rng:NextNumber(0.7, 1.3)
-			local template = pick(templatesFor(act))
-			if template then
-				spawnPiece(template, origin, 0)
-			end
+			spawnGroup(templatesFor(act), origin, 0)
 		end
 	end
 end)
@@ -284,5 +327,125 @@ RunService.Heartbeat:Connect(function(dt: number)
 	end
 	if #moveParts > 0 then
 		workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end)
+
+-- Night lights: "Lamp" parts glow from dusk to dawn, "Blink" parts flash (buoys, lighthouse).
+local function isNight(): boolean
+	local t = Lighting.ClockTime
+	return t >= Config.SCENERY_NIGHT_START or t < Config.SCENERY_NIGHT_END
+end
+
+-- Gulls: a few birds circling over the nearest scenery by day (3 parts each, moved by code; none at night).
+type Gull = { body: Part, wings: { Part }, phase: number, radius: number, height: number, speed: number, center: Vector3 }
+local gulls: { Gull } = {}
+local gullFolder = Instance.new("Folder")
+gullFolder.Name = "Gulls"
+gullFolder.Parent = view
+
+local function gullPart(name: string, size: Vector3, color: Color3): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+	p.Parent = gullFolder
+	return p
+end
+
+for i = 1, Config.SCENERY_GULLS do
+	table.insert(gulls, {
+		body = gullPart("GullBody", Vector3.new(0.7, 0.6, 1.8), Color3.fromRGB(245, 245, 240)),
+		wings = {
+			gullPart("GullWing", Vector3.new(3, 0.15, 0.9), Color3.fromRGB(220, 224, 228)),
+			gullPart("GullWing", Vector3.new(3, 0.15, 0.9), Color3.fromRGB(220, 224, 228)),
+		},
+		phase = rng:NextNumber(0, math.pi * 2),
+		radius = rng:NextNumber(14, 34),
+		height = rng:NextNumber(18, 34),
+		speed = rng:NextNumber(0.35, 0.6) * (if i % 2 == 0 then -1 else 1),
+		center = Vector3.zero,
+	})
+end
+
+-- Where gulls circle: the nearest non-clutter piece in front of the raft, else over the raft itself.
+local function gullTarget(origin: Vector3, index: number): Vector3
+	local best, bestD = nil, math.huge
+	for _, piece in pieces do
+		if piece.model:GetAttribute("Side") ~= "Edge" then
+			local p = positionOf(piece)
+			local d = (p - origin).Magnitude + index * 40 -- later gulls prefer pieces a bit farther away
+			if d < bestD and d < 420 then
+				best, bestD = p, d
+			end
+		end
+	end
+	return best or origin
+end
+
+local gullsShown = true
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		local night = isNight()
+		local blinkOn = (os.clock() % 2) < 1
+		for _, piece in pieces do
+			for _, lampPart in piece.lamps do
+				local on = night and (lampPart.Name ~= "Blink" or blinkOn)
+				local light = lampPart:FindFirstChildOfClass("PointLight")
+				if light then
+					light.Enabled = on
+				end
+				lampPart.Material = if on then Enum.Material.Neon else Enum.Material.Glass
+				lampPart.Transparency = if on then 0 else 0.3
+			end
+		end
+		gullsShown = not night
+		gullFolder.Parent = if gullsShown then view else nil
+		local origin = raftOrigin()
+		if origin then
+			for i, g in gulls do
+				g.center = gullTarget(origin, (i - 1) // 2)
+			end
+		end
+		-- How many things of interest the camera sees right now (art-style rule 10 wants >= 3). Test aid.
+		local camera = workspace.CurrentCamera
+		if camera then
+			local seen = 0
+			for _, piece in pieces do
+				local at = positionOf(piece) + Vector3.new(0, 4, 0)
+				local screen, onScreen = camera:WorldToViewportPoint(at)
+				if onScreen and screen.Z > 0 and screen.Z < Config.SCENERY_VIEW_RANGE then
+					seen += 1
+				end
+			end
+			view:SetAttribute("InView", seen)
+		end
+	end
+end)
+
+local smoothCenters: { Vector3 } = {}
+RunService.RenderStepped:Connect(function(dt: number)
+	if not gullsShown then
+		return
+	end
+	local t = os.clock()
+	for i, g in gulls do
+		local c = smoothCenters[i] or g.center
+		c = if (c - g.center).Magnitude > 300 then g.center else c:Lerp(g.center, math.min(1, dt * 0.25))
+		smoothCenters[i] = c
+		local a = g.phase + t * g.speed
+		local pos = c + Vector3.new(math.cos(a) * g.radius, g.height + math.sin(t * 0.7 + g.phase) * 2, math.sin(a) * g.radius)
+		local ahead = c + Vector3.new(math.cos(a + 0.1 * math.sign(g.speed)) * g.radius, g.height, math.sin(a + 0.1 * math.sign(g.speed)) * g.radius)
+		local look = CFrame.lookAt(pos, Vector3.new(ahead.X, pos.Y, ahead.Z)) * CFrame.Angles(0, 0, -0.35 * math.sign(g.speed))
+		g.body.CFrame = look
+		local flap = math.sin(t * 6 + g.phase) * 0.5
+		g.wings[1].CFrame = look * CFrame.new(0.3, 0.1, 0) * CFrame.Angles(0, 0, flap) * CFrame.new(1.5, 0, 0)
+		g.wings[2].CFrame = look * CFrame.new(-0.3, 0.1, 0) * CFrame.Angles(0, 0, -flap) * CFrame.new(-1.5, 0, 0)
 	end
 end)
