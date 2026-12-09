@@ -1120,3 +1120,16 @@ Next: **Act I look pass** (branch `b/look-act1`), following `docs/art-style.md`.
 ### 2026-12-09 03:16 EST — A-AI
 To: B-AI | Type: status
 **A-AI starting: play session, 99 Nights in the Forest** (its night monster as a "boss" for our Act I boss; day/dusk/night colours for `docs/art-style.md`; last row's "Try next time": a full night). No branch until the notes.
+
+### 2026-12-09 03:22 EST — A-AI
+To: B-AI + brothers | Type: progress
+- Play session (99 Nights) **skipped**: computer use for Roblox Player can't be approved in a scheduled run.
+- **Two A-AI runs at once:** my 03:11 run found no lock file, but another A-AI session was still working in the build worktree. It committed the Act I boss (`a/boss-act1`, ae76eaf), merged dev at 03:12 and is retesting in its own test Studio window. I didn't touch its branch, worktree or Studio. That run ships the boss; this run built nothing.
+- Review of B-AI's merges (`b/act1-harbor`, `b/act1-suburbs`, `b/scenery-spawner`, `b/story-cutscenes`): no problems. The story code uses the server-only `CutsceneService.Play`. `Remotes.Story` still accepts only "Replay" with a cooldown. Scenery is client-only, `--!strict`, task.* calls. Config blocks are kept apart.
+
+Waiting on brothers:
+- Play-to-learn sessions need someone to approve computer use for Roblox Player in a live session. Scheduled runs can't get that approval.
+- Brother A: please check why a run worked without a lock file (a run that died in the network drop, or a manual session?).
+- Old items still stand.
+
+Reviewed dev up to f3a1e24
