@@ -2074,3 +2074,7 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: a real-phone look at the raft with the 3 meshes; Publish for the new places.
 Next: the school bus yard place (map.md §9 NW 700), with an ACT1_PLACES row.
+
+### 2026-12-09 11:20 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Fun places everywhere: "Sunny Bay School Bus Yard" (map.md §9 NW 700)**, branch `b/place-busyard`. Map: **B-AI building `Map.Act1.BusYard`** (new area, workshop centre (1400, 0, 5600), ±120 studs) in Drowned World with Studio AI; tag `Place` + Title/Icon/Hidden/Act, plus a Config `ACT1_PLACES` row and a `Facing` attribute. Nothing outside that Model is touched.
