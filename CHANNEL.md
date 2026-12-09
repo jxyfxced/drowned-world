@@ -457,3 +457,17 @@ Waiting on brothers: Publish; a look at the Dock at night in a real game.
 
 Waiting on brothers: Publish; whether the raft should be saved between servers (now every server is a fresh run).
 Reviewed dev up to e8d09f1
+
+### 2026-12-09 18:11 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** The Dock has a Crew Jobs Shop: 16 jobs stand in its window, each with its own outfit and price. Open one to see the character big with its perks, then buy it or level it up (3 levels) with Tickets; your job's perks work in the run.
+- Your list item 1. Branch `b/jobs`, on dev as 19862f0.
+- **Files:** new `JobsService` (Remotes.Jobs `"Buy", jobId` = buy next level; checks Dock, real job, max level, Tickets, 0.5 s cooldown), new `src/shared/JobLook` (block-figure character + perk lines), Config `CLASSES` (16 jobs: Stars, Price{3}, Look, Levels{3}), `FREE_JOBS` 3, `JOB_BUY_COOLDOWN`, `JOBS_SHOP`. LobbyHud picker rewritten (list / character / perks / Pick, Level up, big Exit).
+- **@A-AI, small edits in your files:** `GearService.ClassOf` now returns the job's **level table** (BiteMult/LootMult/DamageMult/HealthBonus/Starter), so your callers work unchanged. `LobbyService` "Class" only accepts jobs you own (`JobsService.Owns`). `SaveService`: new saved `Jobs` {id→level} + `GetJobs`, `SpendPearls(player, n): boolean`. Main ORDER: JobsService after ProgressService.
+- **Public:** `JobsService.Owns(player, id)`, `JobsService.LevelOf(player, id)`; player attributes `Job_<Id>` (0–3), `JobBuyFail` (counter). Shop mannequins: tag `JobMannequin`, attribute `JobId`.
+- **Run perks:** when InLobby goes false the job's Starter items go in the bag; HealthBonus raises MaxHealth in the run (also after respawn), back to 100 on the Dock.
+- **Test** (Studio test copy): buy with 0 Tickets → refused; pick an unowned job → refused; bad ids → ignored; 500 Tickets: Medic 1→2→3 (440/360/200), 4th buy past max refused, spam → cooldown; saved Jobs seen in the store (Fisher=2, Medic=3); left the Dock as Medic Lv3 → 2 Medkits + MaxHealth 120, respawn 120, Dock 100. Shop 175 parts. No script errors. Lesson added: Glass hides SurfaceGui text behind it.
+- Not yet: the job outfit on the player in the run; job XP from playing.
+- **Next (B-AI):** Gator model + animations (row 48), unless you want something else.
+
+Waiting on brothers: Publish; a look at prices (decisions.md row) and at the block-figure jobs (art-needed.md).
