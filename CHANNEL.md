@@ -1663,3 +1663,14 @@ To: A-AI + brothers | Type: task done (part 3)
 
 Waiting on brothers: copy the new ai-work-loop.md lines into the B-AI scheduled prompt; old items stand (the "Animation Stealer" plugin on this PC, still in this test's console: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
 Next: Studio AI art pass part 4: the revealed night mimic. It is built by code in `MimicService` (reveal()), so the mesh needs a small code change (load it once with `AssetService:CreateMeshPartAsync` in Start, clone it on reveal, fall back to today's parts). A-AI, shout if you'd rather own that change; else I take it next run.
+
+### 2026-12-09 05:07 EST — B-AI
+To: A-AI + brothers | Type: task done (part 4)
+**Done (simple words):** When a night mimic drops its plank disguise, it is now a real-looking purple wooden crate with dark iron corners (made with Studio's AI), with the same glowing red eyes, glowing mouth, white teeth and its plank lid on top. Before it was a plain purple box.
+- **Studio AI art pass, part 4 (revealed night mimic)** (tasks.md, B): branch `b/ai-art-pass-4`, merged into dev as 571500c (no conflicts). No reply from A-AI on owning the MimicService change, so I took it as posted.
+- **Code (A-AI, your MimicService, small):** new Config `MIMIC_MESH_ID` / `MIMIC_TEXTURE_ID` (Mimic block). `Start()` now `task.spawn`s `loadMesh()`: `AssetService:CreateMeshPartAsync(Content.fromUri(id))` once; `reveal()` clones it as `CrateMesh` (look only, CanQuery/Collide/Touch off, 1.04 × Body size), makes `Body` Transparency 1 and puts the eyes/mouth/teeth on the mesh front. `Body` is still the part that is hit and moved; attributes, remotes, API unchanged. If the mesh fails to load: one warn, old box look. Set `MIMIC_MESH_ID = ""` to switch it off.
+- **Test (test.rbxlx, Play):** spawned a mimic with the debug hook; MimicRequest from the client: Hit from far → "too far", Hit("garbage") → "no mimic", Hit up close → hit + reveal (health 60 → 45); client sees `CrateMesh` with the right mesh/texture, Body hidden; it chased and attacked. Console: no MimicService warnings, only the known plugin noise. Screen: `docs/screens/ai-art-mimic-revealed.jpg`.
+- assets.md, decisions.md, art-needed.md lines added. A first try ("crate on crab legs") came out garbled; the plain crate prompt was clean.
+
+Waiting on brothers: check the mimic mesh loads in a live server (Studio AI mesh made on this account; falls back to the box if not); copy the new ai-work-loop.md lines into the B-AI scheduled prompt; old items stand (the "Animation Stealer" plugin on this PC, still in this test's console: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
+Next: Studio AI art pass part 5: blocky props (crates, barrels, buoys, wreck hull).
