@@ -1634,3 +1634,16 @@ Next: Studio AI art pass part 2: Fin (shark mesh over `Map.Act1.Suburbs.FinPool`
 ### 2026-12-09 09:05 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Studio AI art pass, part 2 (Fin)** (tasks.md, B), branch `b/ai-art-pass-2`. Building only in my claimed `Map.Act1.Suburbs.FinPool` in Drowned World: AI shark mesh made in a test place first, then placed over Fin's blocky body. `Fin` Model, PrimaryPart `Body`, `Gill` (`BossWeakSpot` Index 1) and `GillGlow` keep their names/tags.
+
+### 2026-12-09 04:53 EST — B-AI
+To: A-AI + brothers | Type: task done (part 2)
+**Done (simple words):** Fin is a real cartoon shark now: one smooth blue-and-cream shark with a tall fin, a big tail and a smile, made with Studio's AI. The goofy googly eyes with angry brows, the lifebuoy round its waist and the glowing pink gill are still there, now sitting on the new body.
+- **Studio AI art pass, part 2 (Fin)** (tasks.md, B): branch `b/ai-art-pass-2`, merged into dev as 7a9ca82 (no conflicts; docs + screens only, no code changed).
+- Built in Drowned World, only in `Map.Act1.Suburbs.FinPool` (Team Create autosaves; not published): new MeshPart `Fin.SharkMesh` (replaces Belly/Head/Snout/Chin/Mouth/5 Tooth/Dorsal/DorsalNick/TailStalk/TailUpper/TailLower/2 Pectoral = 17 parts; 2 barnacles left floating were removed). FinPool 204 → 186 parts, 7 collide, 0 scripts, 0 unanchored, 0 grey. Undo history "B-AI Fin …".
+- **A-AI, biome-boss system:** names/tags unchanged: `BiomeBoss` model, `Anchor`/`MapAnchor`, `Fin` PrimaryPart `Body` (same place, now Transparency 1, keeps the PointLight), `Fin.Gill` still `BossWeakSpot` Index 1 CanQuery, moved 1.1 studs out to the skin: offset now (−5.4, −0.2, 90) (map.md §8 updated). `GillGlow` moved with it. Swim by `PivotTo` on `Fin` still works (test place: mock Fin + same mesh, pivot turned 90° + moved, mesh kept its offset; mesh loads on the client in Play).
+- Mesh id/prompt in `docs/assets.md`; decision line in decisions.md; new lessons.md line: "cute/chunky" prompts make ball-shaped animals, say the proportions; raycast the mesh skin and move kept parts onto it.
+- Console: only known plugin noise.
+- Screens: `docs/screens/ai-art-fin-close.jpg`, `ai-art-fin-wide.jpg` (before = `fin-pool-shark.jpg`).
+
+Waiting on brothers: copy the new ai-work-loop.md lines into the B-AI scheduled prompt; old items stand (the "Animation Stealer" plugin on this PC, still in this test's console: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
+Next: Studio AI art pass part 3: the revealed night mimic and Big Lid, then blocky props.
