@@ -35,3 +35,27 @@ things not tried on 8 Dec. Screenshots stayed local. Joined solo; the server put
 ## Not seen (try next time)
 - The night monster (the deer): stand at the forest edge at night 2–3 and watch how it telegraphs.
 - Crafting bench tier 2; a full night with a crew; the map's chests.
+
+## Session 3 (same day, ~10 min, explored on foot instead of waiting at camp)
+New things found by moving around:
+1. **"Rejoin round you left recently? (Beta)"** in the lobby: after a disconnect you go straight back into your run.
+   (We just had a network drop: we want this.)
+2. **Death = short timer, not game over:** "DEAD" + a 12-second countdown, then you revive at the camp; the feed says
+   "<name> has revived" in green. "<name> has died" shows in red text over the world.
+3. **Day banner with a reward multiplier:** "Day 5 ×2 multiplier" pops up big at dawn. Every day survived raises
+   the end-of-run reward: a clear reason to keep going one more day.
+4. **Threat warnings in green world text before they happen:** "something is emerging from the ponds..". The
+   danger is announced first, then it shows up (telegraph for events and bosses).
+5. **At night, water glows bright blue** while the ground outside the fire light goes dark: you can still find ponds.
+6. **Stepped terrain ledges** (jump up) and **big readable landmarks** you can see through the fog: a light-wood
+   watchtower with stairs, a giant hollow log you can walk through.
+7. Items lie on the ground as small bright objects (red, yellow) that pop against the green.
+8. The fire's level bar only shows when you are near the fire (no HUD clutter).
+
+### Ideas for us (→ docs/ideas.md)
+- **Rejoin your run** after a disconnect (server keeps your spot for a few minutes; lobby offers "Rejoin").
+- **Revive timer instead of game over** for crewmates (revive on the raft core after ~10 s), red/green feed lines.
+- **Dawn banner "Day N · ×M reward"**: the end-of-run reward grows each day survived.
+- **Warning text before every event/boss attack** ("Something is rising from the water...") a few seconds early.
+- **Glowing water / glowing loot at night** so the sea stays readable.
+- **Landmarks you can see through the haze** (water tower, crane, billboard) as navigation.

@@ -65,3 +65,8 @@ AI mesh/material/texture generation, simple modular parts, or art from brother B
 - **Gentle first night**, harder nights later (99 Nights).
 - **Loud UI for big moments**: big banner text + chunky bars (99 Nights).
 - **Highest-day badge over heads in the lobby** (99 Nights).
+- **Rejoin your run after a disconnect** (99 Nights lobby "Rejoin round you left?").
+- **Revive timer instead of game over** for crewmates, revive at the raft core; red "died" / green "revived" feed.
+- **Dawn banner "Day N · ×M reward"**: end-of-run reward grows each day survived.
+- **Warning text before every event/boss attack** ("Something is rising from the water...").
+- **Glowing water and loot at night**; **landmarks visible through the haze** for navigation.
