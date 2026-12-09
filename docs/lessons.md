@@ -68,4 +68,5 @@ Short and concrete; newest at the bottom of each section.
 - BillboardGuis did not show in Studio MCP screen captures (even a plain one): for HUD-like markers over the world use a ScreenGui frame placed with Camera:WorldToViewportPoint, which also shows up in tests.
 - execute_luau require() of a service gets its own module copy, not the running one: read state through attributes or remotes, not module tables.
 - CutsceneService sets the player attribute InCutscene to the cutscene id (a string): check `~= nil`, never `== true`.
+- `Instance:GetDebugId()` errors in game scripts (needs Plugin capability): use your own counter or name for unique keys. Also: a Model with a PrimaryPart pivots on that part, not `WorldPivot`; set `PrimaryPart.PivotOffset` to put the pivot at the feet. (B-AI, iguanas)
 - generate_animation: say "stays in place" or the clip carries its own forward motion (root motion) and drags the body away from the character; check LowerTorso pose positions before using it. It only runs in Edit, not during Play.
