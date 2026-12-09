@@ -125,6 +125,21 @@ Rules for tagged pieces:
 - Real Terrain water + swimming: only if the per-raft approach above is dropped.
 
 ## 8. Built so far
+### `Map.Act1.BusYard` (a place, "Sunny Bay Bus Yard", the school bus depot) — built by B-AI with Studio AI, 2026-12-09
+Model `Workspace.Map.Act1.BusYard`, bounding-box centre about (1400, 9, 5600), 200 x 39 x 200 studs, **252 parts** (9 AI meshes), anchored, no scripts, no terrain. `generate_scene` came out at 1618 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models, removed the 744 chain-link wires of the fence (posts + rails stay), and swapped 4 cones (129 parts each) and the stop sign (130) for 4-part cones and a 2-part sign. Yard floor = asphalt slab at Y −5.5 (under the sea line).
+Tags: Model `Place` (`Title` "Sunny Bay Bus Yard", `Icon` "bus", `Hidden` false, `Act` 1, `Facing` 0 = as built, depot sign at +Z).
+
+| Piece | Where (workshop) | Notes for code |
+|---|---|---|
+| `Garage` | (1384, ·, 5534), 3 open bays, flat roof top Y 10; stairs on its east side (X 1421) from the water to the roof | loot (ACT1_PLACES `Loot`); walkable roof |
+| `Office` | (1466, ·, 5535), 24 x 13 x 22 | loot |
+| `Buses.Bus_1..6` | 2 rows of 3 at Z 5590 / 5627, X 1348..1396; roofs Y ≈ 6.7 | AI meshes, collide: hop across the roofs |
+| `Markers.TopLoot` | (1380, 11, 5535) on the garage roof | tag `PlaceLoot`, `Index` 1 |
+| `Markers.GatorPuddles` | box over the bus rows, Y −10..0 | tag `HunterZone` |
+| `Markers.BusYard_1` | (1430, 28, 5700) looking at the buses | tag `CameraShot`, `Shot` "BusYard_1" |
+| `RouteBoard` (+ `RouteBoardLeg`) | (1484, 5.5, 5552) by the office | the story clue (SurfaceGui text) |
+| `DepotSign`, `FuelIsland`, `Fence`, `Hoop`, `YardFloor`, `Floaters` (backpacks, lunchboxes, cones, stop sign) | around the yard | decor |
+
 ### `Map.Act1.Pier` (a place, "Sunny Bay Pier", the ferris-wheel pier) — built by B-AI with Studio AI, 2026-12-09
 Model `Workspace.Map.Act1.Pier`, bounding-box centre about (900, 40, 5595), 230 x 110 x 231 studs, **681 parts** (26 AI meshes), anchored, no scripts, no terrain. `generate_scene` came out at 1471 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models (so nothing regenerates), merged the 110 deck planks into 2 WoodPlanks slabs, swapped the 4 palm planters (98 parts each) for one pot each, kept 2 of 4 light strings. Then the 226-part block ferris wheel + 8 gondolas were swapped for one Studio AI mesh `FerrisWheel.body.WheelMesh` (~9000 tris, 87 tall, collides).
 A T-shaped fun pier on stilts, deck top **Y 7.9** above the sea; entrance arch at +Z ("SUNNY BAY PIER" SurfaceGui on both sides), the wheel at the −Z end on the cross-arm. Story clue (story.md "Place clues"): the faded `FunDayBanner` "DEEPWELL FAMILY FUN DAY · MARCH 14" between the light poles at Z 5648.
@@ -290,7 +305,8 @@ town, higher ground), south = the open Gulf, east = the marina side, west = the 
 | Harbor (`Harbor`) | 95 (E) | 550 (mid) | The marina past Splash Cove, along the same shore | docks at the water line | the harbour master's radio log |
 | Treasure wreck (`Wreck`) | 180 (S) | 750 (far) | A ship that went down off the coast in the storm | hull mostly under; dive spot | the ship's last log page |
 | Sunny Bay Pier (`Pier`) | 135 (SE) | 400 (mid) | The old fun pier at the east end of the beach, past Splash Cove toward the Gulf | on stilts: deck at 7.9, stands above | the "DEEPWELL FAMILY FUN DAY · MARCH 14" banner; the stuck top car (prize at the top) |
-| Later: flooded mall, school bus yard | N 800 (mall, downtown) · NW 700 (bus yard, by the school) | | | | |
+| Sunny Bay Bus Yard (`BusYard`) | 300 (WNW) | 700 (far) | The school district's bus depot behind the school, past Palm Street (300, not 315, so the houses at 320 don't hide it) | low: buses half-sunk, garage roof above | the route board "MARCH 14 · ALL BUSES → PIER · DEEPWELL FUN DAY" by the office |
+| Later: flooded mall | N 800 (downtown) | | | | |
 
 Rules for the layout:
 - Near places (200–250) are easy swims; mid (400–550) need the rowboat; far (700+) are harder (gators, open water).

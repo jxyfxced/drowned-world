@@ -54,6 +54,12 @@ Every story text is a piece of evidence with a date or a source, never a narrato
   top. What to do there: climb the wheel's frame to the top car for its loot (the prize booth's best prize), and keep
   an eye on the water under the stilts (gators like the shade). All ages: the riders got off; only bags and prizes
   were left behind.
+- **Sunny Bay Bus Yard (school bus depot, WNW 700; B-AI draft 2026-12-09).** The school's yellow buses sit in two
+  rows, half under water. A route board by the office says **"MARCH 14 · ALL BUSES → PIER · DEEPWELL FUN DAY ·
+  back by 5!"**: every bus took the kids to the company party on the pier, so the buses were parked and empty when
+  the water came (all ages: nobody was on them). It ties the town together: school, buses and pier all point at
+  Deepwell's party. What to do there: break into the office and the garage, hop across the bus roofs, climb the
+  garage stairs to its roof for the prize; gators wait in the puddles between the buses.
 
 ## 2. Who's on the radio
 - **The Last City**: one dry city behind a seawall, far east. Its radio repeats: "We are dry. Sail east. Five

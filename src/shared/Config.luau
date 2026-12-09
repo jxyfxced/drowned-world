@@ -215,6 +215,7 @@ local Config = {
 		{ Name = "MiniGolf", Title = "Gator Golf", Icon = "⛳", Bearing = 285, Distance = 230, Loot = { "Flooded Ticket Booth Roof_001" } },
 		{ Name = "Pier", Title = "Sunny Bay Pier", Icon = "🎡", Bearing = 135, Distance = 400, Loot = { "SnackShack", "TicketBooth" } },
 		{ Name = "Suburbs", Title = "Palm Street", Icon = "🏠", Bearing = 320, Distance = 450, Built = "Suburbs" },
+		{ Name = "BusYard", Title = "Sunny Bay Bus Yard", Icon = "🚌", Bearing = 300, Distance = 700, Loot = { "Office", "Garage" } }, -- B-AI: behind the school, past Palm Street (300 so the houses at 320 don't hide it)
 	},
 	LOOT_MAX_HEALTH = 100, -- a building's health; each hit takes LOOT_HIT_DAMAGE
 	LOOT_HIT_DAMAGE = 25, -- 4 hits to break in
