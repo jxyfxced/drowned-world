@@ -117,6 +117,7 @@ local buttons: { [string]: TextButton } = {}
 local held: { [InputObject]: string } = {} -- input → action name, to release a hold even if the finger slides off
 local infoByName: { [string]: Action } = {}
 
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local function makeButton(info: Action): TextButton
 	local size = Config.MOBILE_HUD_BUTTON_SIZE
 	local button = Instance.new("TextButton")
@@ -131,13 +132,9 @@ local function makeButton(info: Action): TextButton
 	button.Text = info.Text
 	button.Visible = false
 	button.Parent = arc
+	-- Chunky glossy round buttons (UiTheme), like the hits' phone buttons.
+	UiTheme.Chunky(button, "info")
 	corner(button, UDim.new(0.5, 0))
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = LIGHT
-	stroke.Transparency = 0.6
-	stroke.Thickness = 2
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Parent = button
 
 	button.InputBegan:Connect(function(input: InputObject)
 		if input.UserInputType ~= Enum.UserInputType.Touch and input.UserInputType ~= Enum.UserInputType.MouseButton1 then
@@ -248,9 +245,9 @@ local function layout()
 				main.Text = if action == "Fish" then FISH_TEXT[HudBus.GetState("FishState") or "Idle"] or FISH_TEXT.Idle
 					else MAIN_TEXT[action]
 				main.TextColor3 = if HudBus.GetState("FishState") == "Bite" then GOLD else LIGHT
-				main.BackgroundColor3 = if action == "Hit" then Color3.fromRGB(200, 60, 50)
-					elseif action == "Fish" then Color3.fromRGB(40, 120, 190)
-					else Color3.fromRGB(70, 150, 90)
+				local k = UiTheme.KINDS[if action == "Hit" then "close" elseif action == "Fish" then "info" else "go"]
+				UiTheme.Gloss(main, k[1], k[2])
+				UiTheme.Outline(main, k[3], 4)
 				local p = centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP + big / 2, 0)
 				main.Position = UDim2.fromOffset(math.round(p.X), math.round(p.Y))
 				main.Visible = true
@@ -314,7 +311,8 @@ menuButton.TextSize = 26
 menuButton.TextColor3 = LIGHT
 menuButton.Text = "📋"
 menuButton.Parent = gui
-corner(menuButton, UDim.new(0, 8))
+UiTheme.Chunky(menuButton, "main")
+corner(menuButton, UDim.new(0, 16))
 
 local menuList = Instance.new("Frame")
 menuList.Name = "MenuList"
@@ -349,7 +347,8 @@ for i, info in MENUS do
 	entry.TextColor3 = LIGHT
 	entry.Parent = menuList
 	Icons.Put(entry, info.Text, 6)
-	corner(entry, UDim.new(0, 8))
+	UiTheme.Chunky(entry, "info")
+	corner(entry, UDim.new(0, 16))
 	entry.Activated:Connect(function()
 		setMenuOpen(false)
 		HudBus.Toggle(info.Name)
@@ -382,7 +381,8 @@ HudBus.StateChanged:Connect(function(key: string)
 	if key == "Sprinting" then
 		local on = HudBus.GetState("Sprinting") == true
 		buttons.Run.TextColor3 = if on then GOLD else LIGHT
-		buttons.Run.BackgroundColor3 = if on then Color3.fromRGB(200, 140, 30) else DARK
+		local k = UiTheme.KINDS[if on then "main" else "info"]
+		UiTheme.Gloss(buttons.Run, k[1], k[2])
 		return
 	end
 	if key == "Building" or key == "Tool" then

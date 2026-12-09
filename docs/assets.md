@@ -105,3 +105,12 @@ assets don't need a line unless they are uploaded as their own asset.
 | 101256906989364 | hit flinch | Studio AI generate_animation ("quick flinch when hit...") | when hurt |
 | 135286437949434 | orange fish hook icon (decal 114099995602759, xcrslayer17 "fishing") | Creator Store | Hook toolbar slot |
 | 125410429782579 | gold-guard sword icon (decal 121835386151054, ChazzaBloxer) | Creator Store | Fight toolbar slot |
+| 73284169765098 (tex 95788097180514) | Fishing Spear | Studio AI generate_mesh ("stylized chunky handmade fishing spear, wooden shaft, blue rope grip, metal trident tip, orange rope") | starter weapon |
+| 71989506353505 / 86698256685881 / 118161657594055 (tex 70967232738698 / 76652555628867 / 96392479996691) | Gull body / left / right wing | Studio AI generate_mesh ("a cute stylized cartoon seagull flying, wings spread out", segmented) | sky birds |
+| 78531425469718 / 108326327437816 / 137287471602282 (tex 133172530378996 / 101748485857706 / 94104890039893) | Pelican body / wings | Studio AI generate_mesh ("a cute stylized cartoon brown pelican flying, wings spread out", segmented) | sky birds |
+| 137369649359738 / 85220372660945 / 138817382889211 (tex 104462768397260 / 75666694325075 / 118840326855349) | Cormorant body / wings | Studio AI generate_mesh ("a cute stylized cartoon black cormorant flying, wings spread out", segmented) | sky birds |
+| 77146949057450 | cheer | Studio AI generate_animation ("a person stands in place and cheers, raising both arms high above the head twice, excited") | opening movie |
+| 108177242793425 | scared | Studio AI generate_animation ("a person stands in place, gets scared, stumbles and covers the head") | opening movie |
+| 122438483411375 | wake up | Studio AI generate_animation ("a person lying on the ground slowly sits up, stands up, stretches") | opening movie |
+| 92964283785804 | radio + point | Studio AI generate_animation ("a person stands in place holding a radio to the right ear, then points forward with the left arm") | opening movie |
+| 293066161 | trident icon (decal 293066162, TemplarJackal) | Creator Store | Fight toolbar slot (replaces 125410429782579) |

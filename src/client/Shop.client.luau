@@ -51,8 +51,14 @@ coinBox.TextSize = 26
 coinBox.Text = "💰 0"
 coinBox.Visible = false
 coinBox.Parent = gui
-round(coinBox, 12)
-stroke(coinBox, GOLD, 2)
+round(coinBox, 14)
+do -- chunky gold badge (UiTheme)
+	local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+	UiTheme.Gloss(coinBox, UiTheme.KINDS.main[1], UiTheme.KINDS.main[2])
+	UiTheme.Outline(coinBox, UiTheme.KINDS.main[3], 4)
+	UiTheme.Shine(coinBox, 12)
+	UiTheme.Text(coinBox, 26)
+end
 
 local function coins(): number
 	return (player:GetAttribute("Item_Coins") :: number?) or 0

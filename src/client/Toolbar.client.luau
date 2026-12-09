@@ -43,6 +43,7 @@ local KEY_TEXT: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6", [Enum.KeyCode.Seven] = "7",
 }
 
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local SLOT = 64
 local GAP = 8
 local DARK = Color3.fromRGB(10, 25, 40)
@@ -89,9 +90,12 @@ local function refresh()
 			slot.count.Text = `×{if typeof(n) == "number" then n else 0}`
 		end
 		local on = current == slot.tool.Name
-		slot.stroke.Enabled = on
-		slot.button.BackgroundTransparency = if on then 0.05 else 0.35
-		slot.button.Size = UDim2.fromOffset(SLOT, if on then SLOT + 6 else SLOT)
+		-- Chunky tiles: cream when idle, glossy yellow and taller when it's the one in your hand.
+		local k = if on then UiTheme.KINDS.main else UiTheme.KINDS.tile
+		UiTheme.Gloss(slot.button, k[1], k[2])
+		slot.stroke.Color = if on then k[3] else UiTheme.INK
+		slot.stroke.Thickness = if on then 4 else 3
+		slot.button.Size = UDim2.fromOffset(SLOT, if on then SLOT + 8 else SLOT)
 	end
 end
 
@@ -114,11 +118,10 @@ for i, tool in TOOLS do
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, 12)
 	c.Parent = button
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = GOLD
-	stroke.Thickness = 3
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Parent = button
+	local stroke = UiTheme.Outline(button, UiTheme.INK, 3)
+	UiTheme.Shine(button, 10)
+	UiTheme.Pressable(button)
+	c.CornerRadius = UDim.new(0, 14)
 	local icon = Instance.new("TextLabel")
 	icon.Name = "Icon"
 	icon.BackgroundTransparency = 1
@@ -134,17 +137,15 @@ for i, tool in TOOLS do
 	label.Position = UDim2.new(0, 0, 1, -3)
 	label.Size = UDim2.new(1, 0, 0, 16)
 	label.Text = tool.Label
-	label.TextColor3 = Color3.fromRGB(235, 245, 255)
-	label.Font = Enum.Font.FredokaOne
-	label.TextSize = 14
 	label.Parent = button
+	UiTheme.Text(label, 15)
 	local key = Instance.new("TextLabel")
 	key.BackgroundTransparency = 1
 	key.Position = UDim2.fromOffset(5, 2)
 	key.Size = UDim2.fromOffset(12, 12)
 	key.Text = KEY_TEXT[tool.Key] or ""
-	key.TextColor3 = Color3.fromRGB(235, 245, 255)
-	key.TextTransparency = 0.35
+	key.TextColor3 = UiTheme.INK
+	key.TextTransparency = 0.2
 	key.Font = Enum.Font.GothamBold
 	key.TextSize = 11
 	key.Parent = button
@@ -161,11 +162,10 @@ for i, tool in TOOLS do
 		c.Position = UDim2.new(1, -4, 0, 2)
 		c.Size = UDim2.fromOffset(30, 14)
 		c.TextXAlignment = Enum.TextXAlignment.Right
-		c.TextColor3 = GOLD
-		c.Font = Enum.Font.GothamBold
-		c.TextSize = 13
 		c.Text = ""
 		c.Parent = button
+		UiTheme.Text(c, 14)
+		c.TextColor3 = GOLD
 		count = c
 	end
 	table.insert(slots, { tool = tool, button = button, stroke = stroke, count = count })

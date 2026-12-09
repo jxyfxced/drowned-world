@@ -5,6 +5,14 @@
 --   UiTheme.Skin(gui: ScreenGui, panel: Frame, title: string, icon: string, onClose: () -> ())
 --   UiTheme.Button(button: GuiButton, kind: "go" | "off" | "plain")  -- green / grey / blue rounded buttons
 --   UiTheme.Row(frame: Frame)                                          -- a list row: rounded, lighter
+-- Chunky "hit game" look (brother A 2026-12-09 "ForgeUI-style revamp"; recipe in docs/research/forgeui.md; built here
+-- for free, no paid tool): glossy top-to-bottom gradients, thick dark outlines, a white shine on the top half,
+-- buttons that squash when pressed.
+--   UiTheme.Gloss(frame, top, bottom)        -- vertical gradient fill
+--   UiTheme.Shine(frame, radius)              -- white shine over the top 45 %
+--   UiTheme.Outline(frame, color, thickness)  -- the one dark outline (Border mode, round joins)
+--   UiTheme.Pressable(button)                 -- squash + spring when pressed
+--   UiTheme.Chunky(button, kind)              -- all of the above; kind "go" | "main" | "info" | "close" | "off"
 
 local TweenService = game:GetService("TweenService")
 
@@ -28,22 +36,117 @@ local function corner(parent: Instance, r: number)
 	c.Parent = parent
 end
 
-function UiTheme.Button(button: GuiButton, kind: string?)
-	button.BackgroundColor3 = if kind == "go" then UiTheme.GO elseif kind == "off" then UiTheme.OFF else UiTheme.PLAIN
-	button.BackgroundTransparency = 0
-	button.AutoButtonColor = true
-	corner(button, 12)
-	local stroke = button:FindFirstChild("ThemeStroke") :: UIStroke? or Instance.new("UIStroke")
+UiTheme.INK = Color3.fromRGB(18, 38, 66) -- outlines and text strokes
+-- top, bottom, outline per kind (forgeui.md: colour means action).
+UiTheme.KINDS = {
+	go = { Color3.fromRGB(123, 227, 90), Color3.fromRGB(47, 165, 59), Color3.fromRGB(20, 90, 30) },
+	main = { Color3.fromRGB(255, 225, 90), Color3.fromRGB(255, 165, 31), Color3.fromRGB(138, 75, 0) },
+	info = { Color3.fromRGB(108, 203, 255), Color3.fromRGB(42, 134, 224), Color3.fromRGB(18, 63, 122) },
+	close = { Color3.fromRGB(255, 122, 122), Color3.fromRGB(224, 59, 59), Color3.fromRGB(122, 20, 20) },
+	off = { Color3.fromRGB(170, 180, 190), Color3.fromRGB(110, 120, 132), Color3.fromRGB(50, 56, 64) },
+	purple = { Color3.fromRGB(205, 150, 255), Color3.fromRGB(135, 75, 225), Color3.fromRGB(60, 20, 120) },
+	tile = { Color3.fromRGB(255, 250, 236), Color3.fromRGB(222, 204, 170), Color3.fromRGB(18, 38, 66) },
+}
+
+function UiTheme.Gloss(frame: GuiObject, top: Color3, bottom: Color3)
+	frame.BackgroundColor3 = Color3.new(1, 1, 1)
+	frame.BackgroundTransparency = 0
+	local g = frame:FindFirstChild("Gloss") :: UIGradient? or Instance.new("UIGradient")
+	g.Name = "Gloss"
+	g.Rotation = 90
+	-- A light band at the top works as the shine on labels (a child shine would sit over their text).
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, top:Lerp(Color3.new(1, 1, 1), 0.3)),
+		ColorSequenceKeypoint.new(0.4, top),
+		ColorSequenceKeypoint.new(1, bottom),
+	})
+	g.Parent = frame
+end
+
+function UiTheme.Shine(frame: GuiObject, radius: number?)
+	if frame:FindFirstChild("Shine") then
+		return
+	end
+	if (frame:IsA("TextLabel") or frame:IsA("TextButton")) and frame.Text ~= "" then
+		return -- Gloss's light band is the shine here
+	end
+	local shine = Instance.new("Frame")
+	shine.Name = "Shine"
+	shine.Active = false
+	shine.BackgroundColor3 = Color3.new(1, 1, 1)
+	shine.BorderSizePixel = 0
+	shine.Position = UDim2.fromOffset(3, 2)
+	shine.Size = UDim2.new(1, -6, 0.45, 0)
+	shine.ZIndex = frame.ZIndex
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Transparency = NumberSequence.new(0.55, 1)
+	g.Parent = shine
+	corner(shine, radius or 10)
+	shine.Parent = frame
+end
+
+function UiTheme.Outline(frame: GuiObject, color: Color3, thickness: number)
+	local stroke = frame:FindFirstChild("ThemeStroke") :: UIStroke? or Instance.new("UIStroke")
 	stroke.Name = "ThemeStroke"
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = Color3.new(1, 1, 1)
-	stroke.Transparency = 0.6
-	stroke.Thickness = 1.5
-	stroke.Parent = button
-	if button:IsA("TextButton") then
-		button.Font = UiTheme.TITLE_FONT
-		button.TextColor3 = UiTheme.TEXT
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
+	stroke.Color = color
+	stroke.Transparency = 0
+	stroke.Thickness = thickness
+	stroke.Parent = frame
+	return stroke
+end
+
+-- Text that reads on any background: white with a dark outline.
+function UiTheme.Text(label: TextLabel | TextButton, size: number?)
+	label.Font = UiTheme.TITLE_FONT
+	label.TextColor3 = UiTheme.TEXT
+	if size then
+		label.TextSize = size
 	end
+	local stroke = label:FindFirstChild("TextStroke") :: UIStroke? or Instance.new("UIStroke")
+	stroke.Name = "TextStroke"
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	stroke.Color = UiTheme.INK
+	stroke.Thickness = 2
+	stroke.Parent = label
+end
+
+function UiTheme.Pressable(button: GuiButton)
+	if button:FindFirstChild("PressScale") then
+		return
+	end
+	local scale = Instance.new("UIScale")
+	scale.Name = "PressScale"
+	scale.Parent = button
+	button.AutoButtonColor = false
+	button.MouseButton1Down:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.06), { Scale = 0.9 }):Play()
+	end)
+	local function up()
+		TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
+	button.MouseButton1Up:Connect(up)
+	button.MouseLeave:Connect(up)
+	button.Activated:Connect(up)
+end
+
+function UiTheme.Chunky(button: GuiButton, kind: string?)
+	local k = UiTheme.KINDS[kind or "info"] or UiTheme.KINDS.info
+	UiTheme.Gloss(button, k[1], k[2])
+	corner(button, 14)
+	UiTheme.Outline(button, k[3], 3)
+	UiTheme.Shine(button, 12)
+	UiTheme.Pressable(button)
+	if button:IsA("TextButton") then
+		UiTheme.Text(button)
+	end
+end
+
+function UiTheme.Button(button: GuiButton, kind: string?)
+	-- Old kinds map onto the chunky ones: go = green, off = grey, plain = blue.
+	UiTheme.Chunky(button, if kind == "go" then "go" elseif kind == "off" then "off" elseif kind == "main" then "main" else "info")
 end
 
 function UiTheme.Row(frame: Frame)
@@ -59,8 +162,9 @@ function UiTheme.Skin(gui: ScreenGui, panel: Frame, title: string, icon: string,
 	panel.BorderSizePixel = 0
 	corner(panel, 20)
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = UiTheme.EDGE
-	stroke.Thickness = 3
+	stroke.Color = UiTheme.INK
+	stroke.Thickness = 5
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = panel
 	local grad = Instance.new("UIGradient")
@@ -83,11 +187,10 @@ function UiTheme.Skin(gui: ScreenGui, panel: Frame, title: string, icon: string,
 	ribbon.ZIndex = 20
 	ribbon.Parent = panel
 	corner(ribbon, 14)
-	local rs = Instance.new("UIStroke")
-	rs.Color = UiTheme.EDGE
-	rs.Thickness = 2.5
-	rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	rs.Parent = ribbon
+	UiTheme.Gloss(ribbon, UiTheme.KINDS.main[1], UiTheme.KINDS.main[2])
+	UiTheme.Outline(ribbon, UiTheme.KINDS.main[3], 3)
+	UiTheme.Shine(ribbon, 12)
+	UiTheme.Text(ribbon, 26)
 
 	-- Big round close button on the top-right corner.
 	local close = Instance.new("TextButton")
@@ -102,12 +205,9 @@ function UiTheme.Skin(gui: ScreenGui, panel: Frame, title: string, icon: string,
 	close.Text = "X"
 	close.ZIndex = 21
 	close.Parent = panel
+	UiTheme.Chunky(close, "close")
+	close.Font = Enum.Font.GothamBlack -- FredokaOne has no ✕ glyph
 	corner(close, 20)
-	local cs = Instance.new("UIStroke")
-	cs.Color = Color3.new(1, 1, 1)
-	cs.Thickness = 2.5
-	cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	cs.Parent = close
 	close.Activated:Connect(onClose)
 
 	-- Pop in when the menu opens, shrunk to fit small (phone) screens.

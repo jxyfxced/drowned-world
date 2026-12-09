@@ -34,11 +34,10 @@ bar.Parent = gui
 local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 14)
 corner.Parent = bar
-local stroke = Instance.new("UIStroke")
-stroke.Color = UiTheme.EDGE
-stroke.Thickness = 2
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = bar
+-- Chunky look (UiTheme): glossy sea blue, thick dark outline, shine.
+UiTheme.Gloss(bar, Color3.fromRGB(70, 160, 230), Color3.fromRGB(30, 90, 170))
+UiTheme.Outline(bar, UiTheme.INK, 4)
+UiTheme.Shine(bar, 12)
 
 local GOLD = Color3.fromRGB(255, 215, 90)
 

@@ -80,3 +80,6 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-09 (A-AI): screen_capture does not show BillboardGuis; for tap buttons over world spots use a ScreenGui that follows WorldToViewportPoint (PlaceMarkers, FloorSpots), which shows and works on phones.
 - 2026-12-09 (A-AI): newer emoji (🪙 coin, 🫧 bubbles, 🪵 wood, 🪢 knot) draw as nothing or an empty box in Roblox fonts; use older ones (💰, 💨, 🪓, ➰) and check them in a screenshot.
 - 2026-12-09 (A-AI): ProximityPrompts on the same key hide each other (default Exclusivity OnePerButton): a prompt that can sit next to a station's (e.g. a crate landing by the Workbench) needs its own key or Exclusivity AlwaysShow.
+- 2026-12-09 (A-AI): the terrain top is not the water-floor number (4-stud voxels round it: floor -40.3 showed at about -38), so things laid "on the floor" got buried; raycast the terrain (Include Terrain, IgnoreWater) for the real top.
+- 2026-12-09 (A-AI): Studio AI generate_mesh only works in Edit mode ("should only be called from the server"); stop Play first. generate_animation can fail with "Malformed Output": retry with a shorter, simpler prompt.
+- 2026-12-09 (A-AI): a child "shine" frame over a TextLabel sits over its text and washes it out; put the light band into the label's own UIGradient instead.

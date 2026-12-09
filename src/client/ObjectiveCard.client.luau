@@ -33,22 +33,20 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 2
 gui.Parent = player:WaitForChild("PlayerGui")
 
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local card = Instance.new("Frame")
 card.Name = "Card"
 card.Position = UDim2.fromOffset(16, 70) -- top-left under the Roblox bar; HudLayout moves crew portraits below it
 card.Size = UDim2.fromOffset(290, 84)
-card.BackgroundColor3 = DARK
-card.BackgroundTransparency = 0.25
 card.Visible = false
 card.Parent = gui
 local cardCorner = Instance.new("UICorner")
-cardCorner.CornerRadius = UDim.new(0, 8)
+cardCorner.CornerRadius = UDim.new(0, 16)
 cardCorner.Parent = card
-local cardStroke = Instance.new("UIStroke")
-cardStroke.Color = GOLD
-cardStroke.Thickness = 1.5
-cardStroke.Transparency = 0.3
-cardStroke.Parent = card
+-- Chunky card (UiTheme): glossy sea blue, thick dark outline, shine on top.
+UiTheme.Gloss(card, Color3.fromRGB(70, 160, 230), Color3.fromRGB(30, 90, 170))
+UiTheme.Outline(card, UiTheme.INK, 4)
+UiTheme.Shine(card, 14)
 
 local function label(name: string, y: number, height: number, size: number, font: Enum.Font, color: Color3): TextLabel
 	local l = Instance.new("TextLabel")
@@ -65,12 +63,17 @@ local function label(name: string, y: number, height: number, size: number, font
 	return l
 end
 
-local header = label("Header", 6, 14, 11, Enum.Font.GothamBold, GOLD)
-local stepLabel = label("Step", 22, 34, 15, Enum.Font.GothamBold, LIGHT)
+local header = label("Header", 6, 14, 12, Enum.Font.FredokaOne, GOLD)
+local stepLabel = label("Step", 22, 34, 16, Enum.Font.FredokaOne, LIGHT)
+UiTheme.Text(header, 13)
+header.TextColor3 = GOLD
+UiTheme.Text(stepLabel, 17)
 stepLabel.TextWrapped = true
 stepLabel.TextTruncate = Enum.TextTruncate.None
 stepLabel.TextYAlignment = Enum.TextYAlignment.Top
-local rewardLabel = label("Reward", 60, 16, 12, Enum.Font.Gotham, GOLD)
+local rewardLabel = label("Reward", 60, 16, 13, Enum.Font.FredokaOne, GOLD)
+UiTheme.Text(rewardLabel, 14)
+rewardLabel.TextColor3 = GOLD
 
 local close = Instance.new("TextButton")
 close.Name = "Dismiss"

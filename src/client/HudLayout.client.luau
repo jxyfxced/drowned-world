@@ -37,14 +37,15 @@ end
 local BUTTONS = {
 	-- An icon first (young kids read pictures), the key small under it. Build is the hammer in the tool bar now;
 	-- the Map button comes back when there is a map (cut, not shown greyed out).
-	{ Name = "Inventory", Text = "🎒", Key = "G" },
-	{ Name = "Craft", Text = "🔧", Key = "C" },
-	{ Name = "Logbook", Text = "🐟", Key = "H" },
-	{ Name = "ShipsLog", Text = "📖", Key = "J" },
-	{ Name = "Bottle", Text = "✉️", Key = "N" },
-	{ Name = "Crew", Text = "👥", Key = "P" },
+	{ Name = "Inventory", Text = "🎒", Key = "G", Kind = "info" },
+	{ Name = "Craft", Text = "🔧", Key = "C", Kind = "main" },
+	{ Name = "Logbook", Text = "🐟", Key = "H", Kind = "go" },
+	{ Name = "ShipsLog", Text = "📖", Key = "J", Kind = "purple" },
+	{ Name = "Bottle", Text = "✉️", Key = "N", Kind = "info" },
+	{ Name = "Crew", Text = "👥", Key = "P", Kind = "go" },
 }
-local BUTTON_SIZE = 50
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local BUTTON_SIZE = 54
 
 -- One column on the left edge, centred top to bottom (brother A 2026-12-09: "not under health, perfectly and simply
 -- scattered"): menus on the left, what you watch (bars + tool bar) bottom-centre, where to go (compass, day) top.
@@ -79,15 +80,14 @@ for i, info in BUTTONS do
 	keyLabel.Position = UDim2.new(1, -4, 1, -2)
 	keyLabel.Size = UDim2.fromOffset(14, 14)
 	keyLabel.Text = info.Key
-	keyLabel.TextColor3 = LIGHT
-	keyLabel.TextTransparency = 0.35
-	keyLabel.Font = Enum.Font.GothamBold
-	keyLabel.TextSize = 11
+	UiTheme.Text(keyLabel, 13)
 	keyLabel.ZIndex = 2
 	keyLabel.Parent = button
 	Icons.Put(button, info.Text, 5)
 	button.Parent = column
-	corner(button, 8)
+	-- Chunky coloured buttons (UiTheme): each menu its own colour, so kids find it by colour + picture.
+	UiTheme.Chunky(button, info.Kind)
+	corner(button, 16)
 	button.Activated:Connect(function()
 		HudBus.Toggle(info.Name)
 	end)

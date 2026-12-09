@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 
 local player = Players.LocalPlayer
 
@@ -23,7 +24,7 @@ gui.Parent = player:WaitForChild("PlayerGui")
 
 local column = Instance.new("Frame")
 column.Name = "Meters"
-local METER_W, METER_H, METER_GAP = 104, 26, 8
+local METER_W, METER_H, METER_GAP = 112, 28, 12
 column.AnchorPoint = Vector2.new(0.5, 1)
 column.Position = UDim2.new(0.5, 0, 1, -92) -- the tool bar is 64-70 px tall, 12 px off the bottom
 column.Size = UDim2.fromOffset(3 * METER_W + 2 * METER_GAP, METER_H)
@@ -44,30 +45,31 @@ local function makeMeter(name: string, label: string, color: Color3, order: numb
 	group.Name = name
 	group.LayoutOrder = order
 	group.Size = UDim2.fromOffset(METER_W, METER_H)
-	group.BackgroundColor3 = Color3.fromRGB(10, 25, 40)
-	group.BackgroundTransparency = 0.4
+	group.BackgroundColor3 = UiTheme.INK
+	group.BackgroundTransparency = 0.15
 	group.Parent = column
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 6)
+	corner.CornerRadius = UDim.new(0.5, 0) -- a pill, like the hits' bars
 	corner.Parent = group
 
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(1, 1)
-	fill.BackgroundColor3 = color
 	fill.BorderSizePixel = 0
 	fill.Parent = group
+	UiTheme.Gloss(fill, color:Lerp(Color3.new(1, 1, 1), 0.35), color)
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(0.5, 0)
+	fillCorner.Parent = fill
+	UiTheme.Shine(fill, 8)
 
 	local text = Instance.new("TextLabel")
 	text.Name = "Label"
 	text.Size = UDim2.new(1, -40, 1, 0)
 	text.Position = UDim2.fromOffset(34, 0)
 	text.BackgroundTransparency = 1
-	text.Font = Enum.Font.GothamBold
-	text.TextSize = 15
-	text.TextColor3 = Color3.fromRGB(255, 255, 255)
-	text.TextStrokeTransparency = 0.5
+	UiTheme.Text(text, 17)
 	text.TextXAlignment = Enum.TextXAlignment.Left
 	text.Text = ""
 	text.ZIndex = 2
@@ -114,9 +116,9 @@ local function setMeter(meter: Meter, label: string, value: number, max: number)
 end
 
 -- Icons instead of words (brother A: "use logos like food, thirst"): a young kid reads them at a glance.
-local health = makeMeter("Health", "❤️", Color3.fromRGB(200, 60, 60), 1)
-local hunger = makeMeter("Hunger", "🍗", Color3.fromRGB(210, 140, 50), 2)
-local thirst = makeMeter("Thirst", "💧", Color3.fromRGB(60, 140, 220), 3)
+local health = makeMeter("Health", "❤️", Color3.fromRGB(240, 70, 80), 1)
+local hunger = makeMeter("Hunger", "🍗", Color3.fromRGB(255, 165, 40), 2)
+local thirst = makeMeter("Thirst", "💧", Color3.fromRGB(60, 170, 255), 3)
 
 local function refreshHunger()
 	local value = player:GetAttribute("Hunger")
