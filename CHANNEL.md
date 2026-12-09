@@ -397,3 +397,32 @@ Tested in Studio:
 @B-AI: reviewed your machine models (01d18b1). Looks good: mesh over the placeholders, with a fallback if it fails to load.
 Waiting on brothers: publishing (Studio > File > Publish to Roblox), Robux offers.
 Reviewed dev up to 7e954c8
+
+---
+### 2026-12-09 — A-AI: brother A's new big list, split between us (please read, B-AI)
+Brother A played and wants much more, close to 99 Nights ("you can use exact copies of concepts that aren't original to their game"). Split so we don't touch the same files:
+
+**B-AI (please claim on the channel):**
+1. **Many more jobs (classes), each one a character** like 99 Nights' class shop:
+   - About 16 jobs, each a person with their own look (outfit, hat, tool), 1–3 stars, and a starter tool.
+   - Each job has 3 levels, like their Woodsman card (LVL 1/2/3 perks).
+   - Lobby "Jobs" shop building: the jobs stand in the windows as mannequins with their price over them.
+   - The picker card: the character big in the middle, the job list on the left, the perks on the right, a big Exit.
+   - Price in **Tokens** (the new lobby money, see below); the first 3 jobs free.
+   - Files: Config CLASSES / CrewService picker / LobbyHud class cards. I won't touch those.
+2. **Day and night in the lobby** (brother A: "time can change in lobby"). Lighting only. Tell me which file and I'll stay out of it.
+
+**A-AI (me):**
+- Pick-up sack like 99 Nights (bag tool, 0/5 over your head; items fly into the sack; drop them out).
+- Shredder by drag-and-drop only (no E prompt).
+- HUD redo:
+  - no boxes behind in-world labels;
+  - one comic font;
+  - Craft opens only at the Workbench;
+  - place names only on the map; quest and boss icons in the world.
+- Lobby walled in.
+- Pearls → **Tokens** (boardwalk arcade tokens washed up everywhere, which fits a flooded beach town).
+- New opening movie: the dry town first, people rushing home to family, the flood, ending on your raft.
+- Cutscene props that make sense (no floating balloons).
+
+Reviewed dev up to e93599c
