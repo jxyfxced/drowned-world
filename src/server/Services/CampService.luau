@@ -14,6 +14,8 @@
 -- He turns to face the nearest player and has a 🛒 sign over his head (research: NPC icons show what they do).
 -- Not always Hank (brother A 2026-12-09): camps pick from C.Helpers at random, no two the same in one sea.
 -- The NPC model is named "Helper" (attribute HelperName); the camp model has attribute "Helper" too.
+-- MISSING board (99 Nights' missing-kid posters, brother A 2026-12-09): raft attribute "Missing" = "Name:Place,..."
+-- (this sea's helpers and where they are); raft attribute "Met_<Name without spaces>" = true once anyone of the crew found them.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -393,16 +395,18 @@ local function refresh()
 			-- Random places and random people, no repeats in one sea.
 			local places = table.clone(Places.List())
 			local people = table.clone(C.Helpers)
-			local list = {}
+			local list, missing = {}, {}
 			for _ = 1, math.min(C.PerRaft or 1, #places, #people) do
 				local entry = table.remove(places, rng:NextInteger(1, #places))
 				local who = table.remove(people, rng:NextInteger(1, #people))
 				local camp = buildCamp(raft, entry, who)
 				if camp then
 					table.insert(list, camp)
+					table.insert(missing, `{who.Name}:{entry.Name}`)
 				end
 			end
 			camps[raft] = list
+			raft:SetAttribute("Missing", table.concat(missing, ",")) -- the MISSING board (MissingBoard.client)
 		end
 	end
 end
@@ -483,6 +487,13 @@ function CampService.Start()
 							found[p] = mine
 							local name = tostring(hank:GetAttribute("HelperName") or "a helper")
 							shopEvent:FireClient(p, "Found", name)
+							local raftName = camp:GetAttribute("RaftName")
+							local raftsFolder = workspace:FindFirstChild("Rafts")
+							local home = raftsFolder and typeof(raftName) == "string" and raftsFolder:FindFirstChild(raftName)
+							local key = "Met_" .. string.gsub(name, "[^%w_]", "") -- attribute names can't have spaces ("Nurse June")
+							if home and home:GetAttribute(key) ~= true then
+								home:SetAttribute(key, true) -- the crew's MISSING board shows them FOUND
+							end
 							say(hank, `Hey! Over here! I'm {name}!`)
 						end
 					end

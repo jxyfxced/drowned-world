@@ -98,7 +98,7 @@ local function have(item: string): number
 	return (if typeof(v) == "number" then v else 0) + (if typeof(c) == "number" then c else 0)
 end
 
-type Card = { recipe: Recipe, frame: Frame, costs: { [string]: TextLabel }, button: TextButton, owned: TextLabel, index: number }
+type Card = { recipe: Recipe, frame: Frame, costs: { [string]: TextLabel }, button: TextButton, owned: TextLabel, index: number, pic: TextLabel, mystery: TextLabel, name: TextLabel, costRow: Frame, title: string }
 local cards: { Card } = {}
 
 for i, recipe in recipes do
@@ -119,6 +119,19 @@ for i, recipe in recipes do
 	pic.Font = Enum.Font.GothamBold
 	pic.Parent = card
 	Icons.Put(pic, info.Icon, 0)
+	-- Far-off levels show a "?" until the crew's fire is one level below (99 Nights' "?" boxes: you want to know).
+	local mystery = Instance.new("TextLabel")
+	mystery.Name = "Mystery"
+	mystery.Position = pic.Position
+	mystery.Size = pic.Size
+	mystery.AnchorPoint = pic.AnchorPoint
+	mystery.BackgroundTransparency = 1
+	mystery.Text = "?"
+	mystery.TextScaled = true
+	mystery.Font = Enum.Font.GothamBlack
+	mystery.TextColor3 = Color3.new(1, 1, 1)
+	mystery.Visible = false
+	mystery.Parent = card
 
 	local owned = Instance.new("TextLabel") -- how many you hold, small top-right
 	owned.Name = "Owned"
@@ -180,7 +193,16 @@ for i, recipe in recipes do
 		ActionAnims.Play("Craft", 1.3)
 	end)
 
-	table.insert(cards, { recipe = recipe, frame = card, costs = costs, button = button, owned = owned, index = i })
+	table.insert(cards, { recipe = recipe, frame = card, costs = costs, button = button, owned = owned, index = i, pic = pic, mystery = mystery, name = name, costRow = costRow, title = info.Title })
+end
+
+-- The highest campfire level the crew reached (raft "FireLevel", never goes down).
+local function fireLevel(): number
+	local rafts = workspace:FindFirstChild("Rafts")
+	local leaderId = player:GetAttribute("CrewLeaderId")
+	local raft = rafts and ((if typeof(leaderId) == "number" then rafts:FindFirstChild(`Raft_{leaderId}`) else nil) or rafts:FindFirstChild(`Raft_{player.UserId}`))
+	local lvl = raft and raft:GetAttribute("FireLevel")
+	return if typeof(lvl) == "number" then lvl else 1
 end
 
 -- Display only: the server checks all of this again.
@@ -200,11 +222,16 @@ local function refresh()
 		end
 		local n = have(c.recipe.Name)
 		c.owned.Text = if n > 0 then `×{n}` else ""
+		local hidden = c.recipe.Tier > fireLevel() + 1
+		c.pic.Visible = not hidden
+		c.mystery.Visible = hidden
+		c.costRow.Visible = not hidden
+		c.name.Text = if hidden then "???" else c.title
 		local tierOk = tier >= c.recipe.Tier
 		local ready = canPay and tierOk
 		c.button.Text = if ready then "Craft" elseif not tierOk then `🔥 Lv {c.recipe.Tier}` else "Need more"
 		UiTheme.Button(c.button, if ready then "go" else "off")
-		c.frame.LayoutOrder = (if ready then 0 else 100) + c.index -- what you can make now comes first
+		c.frame.LayoutOrder = (if ready then 0 else 100 + c.recipe.Tier * 100) + c.index -- what you can make now first, then by level
 	end
 end
 

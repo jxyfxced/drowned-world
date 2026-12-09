@@ -234,6 +234,8 @@ local function showHud()
 end
 
 -- Ends the cutscene on this screen (server said Stop, or we skipped).
+local currentId: string? = nil
+
 local function finish(token: number)
 	if currentToken ~= token then
 		return
@@ -241,6 +243,10 @@ local function finish(token: number)
 	currentToken = nil
 	clearSet()
 	player:SetAttribute("InCutscene", nil) -- Look / PlaceMarkers read it
+	if currentId == "Intro" then
+		player:SetAttribute("IntroDone", os.clock()) -- the goals card (IntroGoals.client)
+	end
+	currentId = nil
 	RunService:UnbindFromRenderStep("DrownedCutscene")
 	skipButton.Visible = false
 	setFx(nil)
@@ -286,6 +292,7 @@ local function play(id: string, anchor: CFrame, token: number)
 		controls(false)
 	end
 	currentToken = token
+	currentId = id
 	player:SetAttribute("InCutscene", true) -- Look thickens the far haze; PlaceMarkers hide
 	gui.Enabled = true
 	skipButton.Visible = false

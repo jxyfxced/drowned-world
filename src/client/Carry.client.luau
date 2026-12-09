@@ -36,6 +36,11 @@ local function round(g: GuiObject, r: number)
 	c.Parent = g
 end
 
+-- Things the campfire burns get a 🔥 in their name (99 Nights' "🔥 Log" tags).
+local function fuelTag(item: string): string
+	return (if Config.FIRE_ITEMS[item] then "🔥 " else "") .. ItemInfo.Label(item)
+end
+
 local hint = Instance.new("TextLabel")
 hint.AnchorPoint = Vector2.new(0.5, 1)
 hint.Position = UDim2.new(0.5, 0, 1, -170)
@@ -234,7 +239,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		local target = dropTarget(held)
 		local item = held:GetAttribute("Item")
-		hint.Text = target or (if typeof(item) == "string" then ItemInfo.Label(item) else "")
+		hint.Text = target or (if typeof(item) == "string" then fuelTag(item) else "")
 		hint.BackgroundColor3 = if target then Color3.fromRGB(230, 120, 40) else Color3.fromRGB(10, 25, 40)
 		hint.Visible = true
 		return
@@ -253,7 +258,7 @@ RunService.RenderStepped:Connect(function(dt)
 		highlight.Adornee = hover
 		highlight.Parent = hover
 		local item = hover:GetAttribute("Item")
-		hint.Text = `Click: {if typeof(item) == "string" then ItemInfo.Label(item) else ""}`
+		hint.Text = `Click: {if typeof(item) == "string" then fuelTag(item) else ""}`
 		hint.Visible = true
 	else
 		highlight.Parent = nil

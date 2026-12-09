@@ -564,6 +564,19 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 		cook(player, st, pot)
 	end)
 	dress("Campfire", pitCf, hearth)
+	-- MISSING board (99 Nights' missing-kid board, brother A 2026-12-09): on the hearth's far edge, behind the fire,
+	-- facing the core so you see it from the spawn spot. MissingBoard.client paints the posters (raft "Missing").
+	local boardCf = pitCf * CFrame.new(0, 0, 5.1)
+	for _, sx in { -2.6, 2.6 } do
+		part("MissingPost", Vector3.new(0.4, 5.4, 0.4), boardCf * CFrame.new(sx, 2.7, 0.15), Color3.fromRGB(70, 46, 28), Enum.Material.Wood, hearth)
+	end
+	local missingBoard = part("MissingBoard", Vector3.new(6, 3.2, 0.25), boardCf * CFrame.new(0, 4, 0), Color3.fromRGB(110, 72, 42), Enum.Material.WoodPlanks, hearth)
+	missingBoard:SetAttribute("RaftName", raft.Name)
+	game:GetService("CollectionService"):AddTag(missingBoard, "MissingBoard")
+	local missingPrompt = prompt(missingBoard, "MissingPrompt", "Look", "Missing people")
+	missingPrompt.MaxActivationDistance = 14
+	missingPrompt.KeyboardKeyCode = Enum.KeyCode.R -- the Machines board right beside it has E
+	missingPrompt.GamepadKeyCode = Enum.KeyCode.ButtonY
 	-- A wooden sign stuck in the deck beside the pit, facing the Workbench floor: fire level, fuel, wood to the next level.
 	local signCf = pitCf * CFrame.new(3.8, 0, -2.6) * CFrame.Angles(0, math.rad(-25), 0)
 	part("SignPost", Vector3.new(0.35, 2.9, 0.35), signCf * CFrame.new(0, 1.45, 0), Color3.fromRGB(70, 46, 28), Enum.Material.Wood, hearth)

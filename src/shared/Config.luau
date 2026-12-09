@@ -544,6 +544,13 @@ local Config = {
 	-- each time a harbor starts a new Act. Lines also go into the ship's log. The full story and what each Act reveals:
 	-- docs/story.md. Every text is "evidence" with a date or a source; each beat ends with what to do next.
 	-- TODO(brother): change any wording you like (keep each Text short: about 120 letters fits one cutscene shot).
+	-- Goals card after the opening movie (99 Nights' black "Survive 99 Nights / Finding the missing children will help"
+	-- card, brother A's screenshots 2026-12-09): lines fade in one by one on black. IntroGoals.client.
+	INTRO_GOALS = {
+		{ Text = "Survive 100 days" },
+		{ Text = "Find the missing people", Sub = "They will help you" },
+	},
+	INTRO_GOALS_SECONDS = 6.5, -- how long the card stays (tap to skip)
 	GAME_TITLE = "100 Days in Sunny Bay", -- the game's name (brother A, 2026-12-09); shown as the intro's title card. Roblox page name = brothers at publish.
 	GAME_TITLE_TAGLINE = "Day 1", -- small line above the title card
 	STORY_INTRO_PANELS = { -- shown in order; Speaker = small name above the caption in the intro cutscene.
@@ -1434,19 +1441,19 @@ local Config = {
 	-- Badges (ProgressService): earned once, kept forever, shown grey until then. Stat as above plus BestDay, Wins,
 	-- Shellback, BigSal (bosses beaten). Lifetime totals, not one run.
 	BADGES = {
-		{ Id = "Day10", Icon = "📅", Title = "Day 10", Text = "Survive 10 days", Stat = "BestDay", Goal = 10 },
-		{ Id = "Day30", Icon = "📅", Title = "Day 30", Text = "Survive 30 days", Stat = "BestDay", Goal = 30 },
-		{ Id = "Day50", Icon = "🗓️", Title = "Day 50", Text = "Survive 50 days", Stat = "BestDay", Goal = 50 },
-		{ Id = "Day100", Icon = "🏆", Title = "Day 100", Text = "Survive 100 days", Stat = "BestDay", Goal = 100 },
-		{ Id = "Shellback", Icon = "🦀", Title = "Crab Cracker", Text = "Beat Shellback", Stat = "Shellback", Goal = 1 },
-		{ Id = "BigSal", Icon = "💪", Title = "Roof Boss", Text = "Beat Big Sal", Stat = "BigSal", Goal = 1 },
-		{ Id = "Fish25", Icon = "🐟", Title = "Fisher", Text = "Catch 25 fish", Stat = "Fish", Goal = 25 },
-		{ Id = "Fish100", Icon = "🐋", Title = "Big Fisher", Text = "Catch 100 fish", Stat = "Fish", Goal = 100 },
-		{ Id = "Mon25", Icon = "👾", Title = "Brave", Text = "Beat 25 monsters", Stat = "Monsters", Goal = 25 },
-		{ Id = "Night10", Icon = "🌙", Title = "Night Owl", Text = "Survive 10 nights", Stat = "Nights", Goal = 10 },
-		{ Id = "Places10", Icon = "🗺️", Title = "Explorer", Text = "Find 10 places", Stat = "Places", Goal = 10 },
-		{ Id = "Win", Icon = "👑", Title = "Winner", Text = "Win a run", Stat = "Wins", Goal = 1 },
-	} :: { { Id: string, Icon: string, Title: string, Text: string, Stat: string, Goal: number } },
+		{ Id = "Day10", Icon = "📅", Title = "Day 10", Text = "Survive 10 days", Stat = "BestDay", Goal = 10, Stars = 1 },
+		{ Id = "Day30", Icon = "📅", Title = "Day 30", Text = "Survive 30 days", Stat = "BestDay", Goal = 30, Stars = 2 },
+		{ Id = "Day50", Icon = "🗓️", Title = "Day 50", Text = "Survive 50 days", Stat = "BestDay", Goal = 50, Stars = 3 },
+		{ Id = "Day100", Icon = "🏆", Title = "Day 100", Text = "Survive 100 days", Stat = "BestDay", Goal = 100, Stars = 5 },
+		{ Id = "Shellback", Icon = "🦀", Title = "Crab Cracker", Text = "Beat Shellback", Stat = "Shellback", Goal = 1, Stars = 3 },
+		{ Id = "BigSal", Icon = "💪", Title = "Roof Boss", Text = "Beat Big Sal", Stat = "BigSal", Goal = 1, Stars = 4 },
+		{ Id = "Fish25", Icon = "🐟", Title = "Fisher", Text = "Catch 25 fish", Stat = "Fish", Goal = 25, Stars = 1 },
+		{ Id = "Fish100", Icon = "🐋", Title = "Big Fisher", Text = "Catch 100 fish", Stat = "Fish", Goal = 100, Stars = 3 },
+		{ Id = "Mon25", Icon = "👾", Title = "Brave", Text = "Beat 25 monsters", Stat = "Monsters", Goal = 25, Stars = 2 },
+		{ Id = "Night10", Icon = "🌙", Title = "Night Owl", Text = "Survive 10 nights", Stat = "Nights", Goal = 10, Stars = 1 },
+		{ Id = "Places10", Icon = "🗺️", Title = "Explorer", Text = "Find 10 places", Stat = "Places", Goal = 10, Stars = 2 },
+		{ Id = "Win", Icon = "👑", Title = "Winner", Text = "Win a run", Stat = "Wins", Goal = 1, Stars = 5 },
+	} :: { { Id: string, Icon: string, Title: string, Text: string, Stat: string, Goal: number, Stars: number } }, -- Stars 1..5 = how hard (99 Nights badge stars)
 
 	-- Codes (Settings panel): CODE = Pearls, once per player. Upper case; spaces are ignored.
 	CODES = {

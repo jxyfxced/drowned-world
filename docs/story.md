@@ -102,6 +102,10 @@ Every story text is a piece of evidence with a date or a source, never a narrato
 - **Emergency alert** and **news clip** (intro, dated), **radio logs** with a day number (Juno, each Act),
   **things found on bosses** (Act I: a Deepwell crew badge; II: a maintenance tag; III: a flight log; IV: the
   seawall plans), **bottles** from before the flood (`BOTTLE_OLD_MESSAGES`, dated by flood day).
+- **MISSING posters** (2026-12-09, like 99 Nights' missing-kid board): families pinned posters of the townspeople who
+  never reached the evacuation buses. Each crew's campfire board shows the 3 lost in its sea with where they were last
+  seen. Found ones get FOUND! and help you (trader, tips). The goals card after the opening says it plainly:
+  "Survive 100 days · Find the missing people, they will help you".
 - Every cutscene answers, in order: **what just happened, why it matters, what to do next**. The last caption is
   always the "next" (Config `STORY_RADIO[act].Next`).
 - **Young kids play** (CLAUDE.md): every caption is one idea in at most ~8 easy words. The date and source go in the

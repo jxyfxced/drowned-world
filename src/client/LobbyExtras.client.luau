@@ -180,8 +180,12 @@ for i, b in Config.BADGES do
 	cell.LayoutOrder = i
 	cell.Parent = grid
 	UiTheme.Row(cell)
-	local icon = text(cell, b.Icon, UDim2.fromScale(0.15, 0.04), UDim2.fromScale(0.7, 0.5))
+	local icon = text(cell, b.Icon, UDim2.fromScale(0.2, 0.03), UDim2.fromScale(0.6, 0.31))
 	icon.Name = "Icon"
+	-- How hard, 1..5 stars (99 Nights' badge stars).
+	local stars = text(cell, string.rep("★", b.Stars) .. string.rep("☆", 5 - b.Stars), UDim2.fromScale(0.02, 0.33), UDim2.fromScale(0.96, 0.21), Color3.fromRGB(255, 205, 60))
+	stars.Name = "Stars"
+	stars.Font = Enum.Font.GothamBlack
 	local title = text(cell, b.Title, UDim2.fromScale(0.05, 0.54), UDim2.fromScale(0.9, 0.22))
 	title.Name = "Title"
 	local how = text(cell, b.Text, UDim2.fromScale(0.05, 0.76), UDim2.fromScale(0.9, 0.2), UiTheme.SOFT)
@@ -319,6 +323,10 @@ local function refresh()
 			local icon = cell:FindFirstChild("Icon") :: TextLabel?
 			if icon then
 				icon.TextTransparency = if got then 0 else 0.7
+			end
+			local stars = cell:FindFirstChild("Stars") :: TextLabel?
+			if stars then
+				stars.TextColor3 = if got then Color3.fromRGB(255, 205, 60) else Color3.fromRGB(215, 222, 230)
 			end
 		end
 		for _, board in CollectionService:GetTagged("LobbyBadges") do
