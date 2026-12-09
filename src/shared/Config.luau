@@ -451,6 +451,18 @@ local Config = {
 		Color3.fromRGB(235, 220, 200),
 	},
 	LOOK_RUIN_ROOF = Color3.fromRGB(196, 84, 64), -- red-brown broken top floors
+
+	-- Look pass part 2 (RaftLook.client.luau), client display only: warm lanterns on the raft's outer corners that
+	-- light up at night, and a little wood-chip puff when a raft piece is built.
+	LOOK_LANTERN_MAX = 4, -- lanterns per raft (one per outer corner; a 1-piece raft gets one)
+	LOOK_LANTERN_COLOR = Color3.fromRGB(255, 179, 71), -- #FFB347 (art-style.md)
+	LOOK_LANTERN_GLASS = Color3.fromRGB(255, 128, 36), -- glowing glass; deeper orange so it stays warm under the night tint
+	LOOK_LANTERN_RANGE = 16, -- studs of warm light around each lantern
+	LOOK_LANTERN_BRIGHTNESS = 2.2, -- PointLight brightness at full night
+	LOOK_LANTERN_ON = { 17.2, 19 }, -- ClockTime: lanterns fade in from the first to the second value
+	LOOK_LANTERN_OFF = { 5, 6.8 }, -- ClockTime: lanterns fade out from the first to the second value
+	LOOK_LANTERN_SHADOWS = false, -- shadows off: cheap on phones
+	LOOK_BUILD_PUFF = 14, -- wood chips emitted when a piece appears (0 = off)
 }
 
 return Config
