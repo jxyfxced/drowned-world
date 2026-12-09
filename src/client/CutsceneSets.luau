@@ -498,7 +498,7 @@ local builders: { [string]: (Ctx) -> () } = {}
 -- 1. The party on the pier; then you sit with fries, a gull lands, you share, it's your friend.
 builders.Party = function(c)
 	hideMe(c)
-	local y = floorY(c)
+	local y = math.max(floorY(c), seaY(c) + 2.5) -- before the flood the pier stood above the sea
 	boardwalk(c, y)
 	local me = actor(c, S(c, 0, y, 0), S(c, -2, y, 30), "Cheer")
 	for i, look in CROWD do
@@ -569,7 +569,7 @@ end
 
 -- 2. Mr. Garrison on his stage, the rig out at sea behind him; then the drill going down.
 builders.Stage = function(c)
-	local y = floorY(c)
+	local y = math.max(floorY(c), seaY(c) + 2.5) -- before the flood the pier stood above the sea
 	boardwalk(c, y)
 	part(c, V(8, 1.6, 6), CFrame.new(S(c, 0, y + 0.8, -1)) * c.stage.Rotation, Color3.fromRGB(40, 70, 130))
 	sign(c, V(8, 1.4, 0.3), CFrame.lookAt(S(c, 0, y + 0.8, 2.2), S(c, 0, y + 0.8, 10)), Color3.fromRGB(30, 60, 120), "DEEPWELL", Color3.fromRGB(255, 220, 80))
@@ -586,7 +586,7 @@ end
 -- 3. 2:14 pm: the pier shakes, you cover your head, the crowd runs, the balloons fly off; out at sea the rig bursts.
 builders.Quake = function(c)
 	hideMe(c)
-	local y = floorY(c)
+	local y = math.max(floorY(c), seaY(c) + 2.5) -- before the flood the pier stood above the sea
 	boardwalk(c, y)
 	actor(c, S(c, 0, y, 0), S(c, -4, y, 20), "Scared")
 	for i, look in CROWD do
@@ -643,7 +643,7 @@ end
 -- 4. The wave rolls in from the sea; you run down the pier toward town, your gull flying above you.
 builders.Run = function(c)
 	hideMe(c)
-	local y = floorY(c)
+	local y = math.max(floorY(c), seaY(c) + 2.5)
 	part(c, V(9, 1, 110), CFrame.new(S(c, 0, y - 0.5, 0)) * c.stage.Rotation, Color3.fromRGB(150, 105, 65), Enum.Material.WoodPlanks) -- boardwalk
 	local me = actor(c, S(c, 0, y, -34), S(c, 0, y, 0), "Run")
 	if me then
