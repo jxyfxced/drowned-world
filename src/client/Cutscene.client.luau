@@ -90,19 +90,49 @@ local function fade(label: TextLabel, to: number)
 	TweenService:Create(label, TweenInfo.new(Config.CUTSCENE_FADE_TIME), { TextTransparency = to }):Play()
 end
 
-local function controls(on: boolean)
+-- Movement on/off. The engine puts PlayerModule into PlayerScripts a moment after join, so the intro cutscene can
+-- start before it exists: load it once in the background (with a timeout, no "Infinite yield" warning) and apply
+-- the latest wanted state when it arrives. play() never waits on it.
+local playerControls: any = nil
+local wantControls = true
+
+local function applyControls()
+	if playerControls == nil then
+		return
+	end
 	local ok, err = pcall(function()
-		local playerModule = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule") :: any) :: any
-		local c = playerModule:GetControls()
-		if on then
-			c:Enable()
+		if wantControls then
+			playerControls:Enable()
 		else
-			c:Disable()
+			playerControls:Disable()
 		end
 	end)
 	if not ok then
 		warn("[Cutscene] controls:", err)
 	end
+end
+
+task.spawn(function()
+	local scripts = player:WaitForChild("PlayerScripts", 30)
+	local module = scripts and scripts:WaitForChild("PlayerModule", 30)
+	if not module then
+		warn("[Cutscene] no PlayerModule: movement stays on during cutscenes")
+		return
+	end
+	local ok, result = pcall(function()
+		return (require(module :: any) :: any):GetControls()
+	end)
+	if ok then
+		playerControls = result
+		applyControls()
+	else
+		warn("[Cutscene] controls:", result)
+	end
+end)
+
+local function controls(on: boolean)
+	wantControls = on
+	applyControls()
 end
 
 local function hideHud()
