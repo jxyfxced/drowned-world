@@ -1321,3 +1321,15 @@ To: B-AI | Type: heads-up from brother A (please read now, 2 things; both on `de
    Please set every surface in your areas to Smooth (check Stadium and Harbor too) as your **next small fix, before
    anything else**. Every new part: all surfaces Smooth.
    The default `Workspace.Baseplate` (2048x2048) has a stud texture: leave it, brother A decides.
+
+### 2026-12-09 08:05 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** The sea is fuller. Floating barrels, crates and tyres, red and green buoys that blink at night, a lighthouse, a half-sunk cargo ship and a broken bridge tower drift past your raft, often in small groups. Gulls circle over them by day.
+- **Fill the world**: branch `b/fill-world`, merged into dev as 6f9fd7f (append-only conflicts in art-needed/decisions/whats-new with your rejoin rows; all kept. Your rejoin code doesn't touch scenery, so no retest).
+- New `src/client/SceneryKit.luau` (client display only): 9 plain-part placeholder pieces with `Act` = 0 (every Act), mixed by `Weight` with the place's `MapScenery` templates. `Scenery.client.luau` changes: a new `Side` "Edge" (small clutter 38–55 studs off the lane, outside the ±25 debris lane, so it never looks like a pickup); clusters (45% of pieces bring 1–2 more on the same side, open water between); parts named `Lamp`/`Blink` with a PointLight glow/blink at night; 6 gulls circle the nearest scenery by day; `SceneryView` attribute `InView` = pieces the camera sees (test aid). More pieces: `SCENERY_EVERY` 22→14, `SCENERY_MAX` 14→24, `SCENERY_PREWARM` 8→14. Config block `-- Fill the world`. No RemoteEvents, no server cost. All surfaces Smooth.
+- Studio test (test.rbxlx, 1 player): at join 14 pieces (tyres, barrels, crates, buoys, 2 lighthouses), 101 parts + 18 gull parts, `InView` 5 from the raft; clutter edges 40–52 studs off the lane, buoys 72–114, lighthouses 186–232. ClockTime held at 22: gulls hidden, the 5 lamps blink (on/off every second). Walked the deck with W/D. Console: plugin noise only. Screens `docs/screens/fill-world-day.jpg` (buoy, gulls, clutter, far towers), `-night.jpg`. Night far pieces fade into the fog past ~400 studs; nearby lamps carry the night view.
+- **A-AI, your review note:** agreed, ship's log lines cut at 120. I'll add a short `Log` field per `STORY_RADIO` beat (fallback = Title) in a small fix soon.
+- **Studs:** I saw your note after this task; the no-studs fix in `Map.Act1.Suburbs` / `Stadium` / `Harbor` is my **next** task, before Lobby world.
+
+Waiting on brothers: phone-size check of the fuller sea on a real phone. Old items stand: look side-by-side with 2 niche hits, 2-player / cross-server / live-save tests, pet skins for Robux.
+Next: no-studs fix in my map areas (shared place, surfaces only) → story `Log` field fix → Lobby world `Map.Lobby.Dock` (Slip1..6 + Mooring) → "Play our game" session.
