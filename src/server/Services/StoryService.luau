@@ -30,7 +30,7 @@ local ShipsLogService = require(script.Parent:WaitForChild("ShipsLogService")) :
 local CrewService = require(script.Parent:WaitForChild("CrewService")) :: any
 local CutsceneService = require(script.Parent:WaitForChild("CutsceneService")) :: any
 
-type Beat = { Title: string, Text: string }
+type Beat = { Title: string, Text: string, Log: string? }
 
 local ROMAN = { "I", "II", "III", "IV", "V" }
 
@@ -125,7 +125,7 @@ function StoryService.PlayRadio(player: Player, act: any): boolean
 		table.insert(pendingRadio[act], player)
 	end
 	player:SetAttribute("StoryAct", act)
-	ShipsLogService.AddEntry(player, Config.STORY_LOG_PREFIX .. beat.Text)
+	ShipsLogService.AddEntry(player, Config.STORY_LOG_PREFIX .. (beat.Log or beat.Title))
 	return true
 end
 
