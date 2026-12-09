@@ -37,6 +37,7 @@ Short and concrete; newest at the bottom of each section.
 - If push asks for a sign-in, stop and report; don't loop.
 - PlayerRemoving handlers of different services run in no set order: a saver reading other services on leave may find the player already cleared (pet removed, log emptied). Keep the last saved copy when a service returns empty. (A-AI, ProfileStore port)
 - To test night/dusk in play, setting `Lighting.ClockTime` once (or from a loop in execute_luau) is overwritten by DayCycleService every Heartbeat. Hold it with a test-only Script made during play that resets ClockTime on its Changed signal + PostSimulation (never commit it). (B-AI, look pass 3)
+- A freshly opened test.rbxlx needs ~40 s before list_roblox_studios shows it: poll the window title (`Get-Process RobloxStudioBeta` MainWindowTitle like *test.rbxlx*) instead of guessing, and never fall back to the "Drowned World" instance. (B-AI, fill the world)
 
 ## Shipping checklist (every task)
 1. Branch is up to date with `origin/dev` and tested after that merge.

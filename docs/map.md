@@ -165,3 +165,4 @@ The town is "Oakhaven" (water tower, school sign).
 | `Islet` | 2 | Far | 7 | 36×21×36 | small grassy hilltop, tree, bench |
 
 `Side`: "Near" = close to the lane (but ≥ `SCENERY_LANE_CLEAR`), "Far" = well out, "Any" = either; the spawner picks exact distances.
+Code kit (Fill the world, B-AI): `src/client/SceneryKit.luau` adds placeholder pieces with `Act` = 0 (every Act) and a fourth `Side` "Edge" (small clutter `SCENERY_EDGE_MIN..MAX` studs off the lane); map templates and kit pieces mix by `Weight`. Parts named `Lamp` / `Blink` with a PointLight glow / blink at night.
