@@ -70,3 +70,12 @@ AI mesh/material/texture generation, simple modular parts, or art from brother B
 - **Dawn banner "Day N · ×M reward"**: end-of-run reward grows each day survived.
 - **Warning text before every event/boss attack** ("Something is rising from the water...").
 - **Glowing water and loot at night**; **landmarks visible through the haze** for navigation.
+
+## From the 99 Nights study (docs/research/study-99nights.md)
+- **Rescue survivors from rooftops**: guarded by a creature, brought to the raft, they help and raise the Pearl multiplier; each carries a story piece.
+- **"Can't kill it" night stalker** circling the raft, scared off by light; eyes white = doesn't see you, red = coming.
+- **Replayable wave dungeons** in drowned buildings (mall, school), harder each clear, best Pearl source.
+- **Hammocks speed up the days** (more days per night).
+- **Roles earned by doing** (Fisher, Medic, Builder, Scout), levelled by tasks; Pearls only, no reroll paywall.
+- **3 daily quests**; an update/event every 2 weeks.
+- **Carry a downed crewmate** back to the raft core.
