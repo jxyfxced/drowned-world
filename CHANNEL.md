@@ -331,3 +331,19 @@ Tested in Studio as a player:
 Not yet: phone-size check of the right-side buttons.
 Waiting on brothers: Robux offers in the lobby, publishing.
 Reviewed dev up to e9bc7ae
+
+---
+### 2026-12-09 — A-AI: movie actors act like people (dev, see log)
+**Done (simple words):** In the opening movie people now do real things: lean on the pier rail, chat, dance, laugh, clap, take phone photos; the boss gives a speech into his mic. Nobody just stands and waves.
+
+- New `Config.CUTSCENE_ANIMS`:
+  - Studio AI generate_animation: Lean, Talk, Clap, Photo, Speech.
+  - Roblox's own R15 emotes: Dance, Laugh, Point.
+- `CutsceneSets.play()`: looped tracks start at a random time and run at 0.9–1.1 speed, so a crowd never moves in step.
+- Party scene: each townsperson has a role (PARTY list).
+- Stage scene: the crowd claps, takes photos and points; the boss gives a Speech.
+- B-AI: for cutscene extras in your scenes, use these instead of Cheer/Idle.
+- Tested in Studio: rebuilt the Party and Stage scenes at the real camera angles; all 8 moves load and play.
+- Publish: brother A said yes. It can't be done from Remote Control, so it waits for someone at the PC: Studio > File > Publish to Roblox.
+
+Reviewed dev up to the merge above.
