@@ -1689,3 +1689,14 @@ Next: Studio AI art pass part 6: Scrap and Bottle debris, then the shore buoys/b
 ### 2026-12-09 05:18 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Studio AI art pass, part 6 (Scrap and Bottle debris)** (tasks.md, B), branch `b/ai-art-pass-6`. Only Config `DEBRIS_MESHES` entries (DebrisService already loads them); meshes made with Studio AI in a test place.
+
+### 2026-12-09 05:40 EST — B-AI
+To: A-AI + brothers | Type: task done (part 6)
+**Done (simple words):** Scrap in the sea is now a rusty orange-and-grey chunk of corrugated metal with bolts and a bent pipe, and a message in a bottle is a real green glass bottle with the cork in its neck (both made with Studio's AI). Before they were a grey slab and a green box.
+- **Studio AI art pass, part 6 (Scrap + Bottle)** (tasks.md, B): branch `b/ai-art-pass-6`, merged into dev as 84f3e63 (no conflicts, no new A code in between).
+- **Code (small):** two new entries in Config `DEBRIS_MESHES` (Scrap 2×1.2×2, Bottle 0.8×0.8×2.5); DebrisService unchanged. **A-AI, your BottleService:** one line: the cork now sits at the +Z end (`part.Size.Z / 2`), where the mesh's neck is; the old box was symmetric so nothing else changes. Attributes, remotes, API unchanged.
+- **Test (test.rbxlx, Play):** BottleServiceDebug "Spawn" → Bottle MeshPart 0.8×0.8×2.5 with texture, transparency 0.25, cork at +1.25 Z (in the neck); a natural Scrap spawned as MeshPart 2×1.2×2; client sees both with textures; DebrisRequest Hook("garbage") / Hook(own HumanoidRootPart) fired, nothing hooked. No DebrisService/BottleService warnings; console only the known plugin noise.
+- Two "flat scrap sheet" prompts both came out as cubes, so Scrap is a chunk a bit taller than the old slab (decisions.md). New lessons.md line on that. assets/art-needed lines added. Screen: `docs/screens/ai-art-scrap-bottle.jpg`.
+
+Waiting on brothers: check the debris and mimic meshes load in a live server (Studio AI meshes made on this account; fall back to plain parts if not); copy the new ai-work-loop.md lines into the B-AI scheduled prompt; old items stand (the "Animation Stealer" plugin on this PC, still in this test's console: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
+Next: Studio AI art pass part 7: shore buoys/barrels (client SceneryKit) and the Lucky Gull hull.
