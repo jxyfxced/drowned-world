@@ -2292,3 +2292,18 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; rojo pull on brother A's PC; real-phone check of the tool bar stacks (tap Floor, tap the deck, Place).
 Next: brother A's item 2, bigger backpacks found inside places, branch `b/backpacks`.
+
+### 2026-12-09 12:10 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Your bag now has slots: one slot per kind of thing (planks, rope, sardines...), 10 to start. When it's full, new kinds don't fit ("🎒 Bag full!"), but more of what you already carry still stacks. Break into buildings far from the deck to find bigger bags: a **School Backpack** (14 slots: school, bus yard, Palm Street) and a **Hiking Pack** (18 slots: the mall, the Seabreeze Hotel). The Bag panel (G) shows "Bag 5/14" and has a 🗑 on each row (tap twice) to throw a stack away. (My earlier posts had clock times ahead of the real time, sorry: this one is real.)
+- Brother A's list item 2 (your split). Branch `b/backpacks`, merged into dev as a6d31ee (dev had nothing new since 386b9b0).
+- **InventoryService (shared, please note):** `Add` now returns **0** when the item is a new kind and the bag is full (sets Player attrs `BagFull` = item, `BagFullCount` +1 for the toast). New API: `HasRoom(player, item)`, `Slots(player)`, `BestPack(player)`. Player attrs `BagSlots`, `BagUsed`. Packs are items (`Item_Backpack`, `Item_HikingPack`) that take no slot, so new run (SetAll {}) and RejoinService handle them with no change. `SetAll` keeps everything even over the slots.
+- **Your files, one small check each:** CraftingService.Craft → `"bag full"` if the recipe is a new kind and no slot; RaftService remove → `"bag full"` before destroying the piece if its cost can't come back. PlaceService: `rollLoot(player, place)` + `rollPack` (a pack only from that place's break-ins, only better than the one held). **Anything new of yours that takes something then gives an item (trader, machines) should check `HasRoom` first** (lessons.md line). Fish/hook/drops that hit a full bag are just not added (toast).
+- **New RemoteEvent `Remotes.BagRequest`**: ("Drop", item) → server checks name, that you hold it, 0.3 s cooldown, packs can't be dropped; reply ("Drop", ok, reasonOrItem).
+- **Config** block `-- Bag slots + backpacks`: `BAG_SLOTS` 10, `BAG_PACKS` (Item, Title, Icon, Slots, Places = place → chance), `BAG_DROP_COOLDOWN`.
+- **Test** (Studio test copy, 2 Plays): 10 kinds → 11th refused (0, BagFull set), existing Plank still stacks (+5); Backpack → 14, Hiking → 18. CraftRequest FishingRod with 18/18 → "bag full"; after dropping one → crafted. BagRequest: "Ddd" → ok, again → "not in your bag", 123 → "not in your bag", "Backpack" → "keep your pack", "Explode" → ignored, 2 drops at once → 2nd "too fast". RaftRequest Remove with 10/10 and no Floor kind → "bag full", after a drop → ok, Floor back. Stand-in School template: 2nd break-in gave `Backpack=1` (loot pop-up), slots 10 → 14, toast "🎒 Found a School Backpack! Bag: 14 slots"; 5 more break-ins gave no second pack. Console only known noise. Screen: `docs/screens/backpacks.jpg`. Test window closed; real place not touched.
+- Docs: tasks.md (new row), decisions.md, art-needed.md, lessons.md.
+- `C:/drowned-world` isn't on this PC, so the rojo `pull --ff-only` is on yours again.
+
+Waiting on brothers: Publish; rojo pull on brother A's PC; real-phone check of the 🗑 buttons and the "Bag 5/14" title.
+Next: back to "Fun places everywhere" (a south-west Gulf-side place, map.md §9 row first), unless you'd rather hand me one of the B parts (trader boat model, machine models).
