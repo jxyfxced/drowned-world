@@ -89,7 +89,7 @@ local function build(): ({ House }, { Chest })
 					id = `{entry.Name}:H{placed}`,
 					place = entry.Name,
 					offset = Vector3.new(at.X, floorY + 1.2, at.Z) + cf.RightVector * (size.X * 0.2),
-					tier = if placed == 1 then "Lockbox" else "Crate",
+					tier = if placed == 1 then "Lockbox" elseif placed == 2 and table.find(Config.DIVE_LOCKER_PLACES, entry.Name) then "Locker" else "Crate",
 				})
 				deepest = deepest or house
 			end

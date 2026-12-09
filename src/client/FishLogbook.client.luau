@@ -13,6 +13,7 @@ local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Fis
 
 local player = Players.LocalPlayer
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo"))
 
 type FishType = { Weight: number, Food: number, Time: string }
 local fishTypes = Config.FISH_TYPES :: { [string]: FishType }
@@ -109,7 +110,7 @@ local function refresh()
 		local fish = fishTypes[fishName]
 		local when = if fish.Time == "Any" then "day + night" else fish.Time:lower()
 		if caught > 0 then
-			row.name.Text = fishName
+			row.name.Text = ItemInfo.Get(fishName).Title
 			row.info.Text = ("caught %d · %s · +%d food"):format(caught, when, fish.Food)
 		else
 			row.name.Text = "???"

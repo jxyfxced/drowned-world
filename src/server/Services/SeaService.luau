@@ -48,6 +48,64 @@ local function fillAir(minV: Vector3, maxV: Vector3, material: Enum.Material)
 	end
 end
 
+-- Replaces `from` with `to` in a box (like fillAir).
+local function swap(minV: Vector3, maxV: Vector3, from: Enum.Material, to: Enum.Material)
+	local terrain = Workspace.Terrain
+	local x0, x1 = snap(minV.X, false), snap(maxV.X, true)
+	local y0, y1 = snap(minV.Y, false), snap(maxV.Y, true)
+	local z0, z1 = snap(minV.Z, false), snap(maxV.Z, true)
+	local x = x0
+	while x < x1 do
+		local xe = math.min(x + CHUNK * 2, x1)
+		local z = z0
+		while z < z1 do
+			local ze = math.min(z + CHUNK * 2, z1)
+			terrain:ReplaceMaterial(Region3.new(Vector3.new(x, y0, z), Vector3.new(xe, y1, ze)), RES, from, to)
+			z = ze
+		end
+		x = xe
+	end
+end
+
+-- The drowned town's streets on the sea floor (Config.SEA_CITY): yards everywhere, then sidewalk+road strips both
+-- ways, then the roads, then some blocks become parking lots. Only the sand floor layer is touched.
+local function cityFloor(minXZ: Vector2, maxXZ: Vector2, floorTop: number)
+	local C = Config.SEA_CITY
+	-- Street colours that still read through the blue-green water: dark roads, light sidewalks, warm lots.
+	Workspace.Terrain:SetMaterialColor(Enum.Material.Asphalt, Color3.fromRGB(52, 54, 62))
+	Workspace.Terrain:SetMaterialColor(Enum.Material.Concrete, Color3.fromRGB(205, 205, 195))
+	Workspace.Terrain:SetMaterialColor(Enum.Material.Pavement, Color3.fromRGB(190, 150, 120))
+	local y0, y1 = floorTop - Config.LOOK_SEABED_THICK, floorTop
+	local lo3 = Vector3.new(minXZ.X, y0, minXZ.Y)
+	local hi3 = Vector3.new(maxXZ.X, y1, maxXZ.Y)
+	swap(lo3, hi3, Enum.Material.Sand, Enum.Material.Ground)
+	local B, half, walk = C.Block, C.Road / 2, C.Road / 2 + C.Walk
+	local kx0, kx1 = math.floor(minXZ.X / B), math.ceil(maxXZ.X / B)
+	local kz0, kz1 = math.floor(minXZ.Y / B), math.ceil(maxXZ.Y / B)
+	for pass = 1, 2 do
+		local from = if pass == 1 then Enum.Material.Ground else Enum.Material.Concrete
+		local to = if pass == 1 then Enum.Material.Concrete else Enum.Material.Asphalt
+		local w = if pass == 1 then walk else half
+		for k = kx0, kx1 do
+			swap(Vector3.new(k * B - w, y0, minXZ.Y), Vector3.new(k * B + w, y1, maxXZ.Y), from, to)
+			task.wait()
+		end
+		for k = kz0, kz1 do
+			swap(Vector3.new(minXZ.X, y0, k * B - w), Vector3.new(maxXZ.X, y1, k * B + w), from, to)
+			task.wait()
+		end
+	end
+	-- Parking lots: the same blocks on every server (hash of the block numbers).
+	for i = kx0, kx1 - 1 do
+		for j = kz0, kz1 - 1 do
+			if Random.new(i * 7919 + j * 104729):NextNumber() < C.LotShare then
+				swap(Vector3.new(i * B + walk, y0, j * B + walk), Vector3.new((i + 1) * B - walk, y1, (j + 1) * B - walk), Enum.Material.Ground, Enum.Material.Pavement)
+			end
+		end
+		task.wait()
+	end
+end
+
 -- Water from `surface` down `depth` studs, with a sand floor under it.
 local function sea(minXZ: Vector2, maxXZ: Vector2, surface: number, depth: number)
 	local floorTop = surface - depth
@@ -126,6 +184,9 @@ function SeaService.Start()
 		reach += Config.SEA_MARGIN
 		local lo, hi = RaftSpots.Bounds()
 		sea(lo - Vector2.new(reach, reach), hi + Vector2.new(reach, reach), surface, depth)
+		if Config.SEA_CITY.Enabled then
+			cityFloor(lo - Vector2.new(reach, reach), hi + Vector2.new(reach, reach), surface - depth)
+		end
 		-- 2. The Dock's harbour.
 		if Config.LOBBY.Enabled then
 			local o = Config.LOBBY.Origin

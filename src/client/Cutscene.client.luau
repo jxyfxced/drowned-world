@@ -38,6 +38,23 @@ local topBar = bar("TopBar", true)
 
 -- Shot effects (Cutscenes Shot.Fx): "Past" = faded old-film colour, "Shake" = Past + camera shake,
 -- "Alert" = red flashes like a phone emergency alert.
+local CutsceneSets = require(script.Parent:WaitForChild("CutsceneSets"))
+local setFolder: Folder? = nil
+local function clearSet()
+	if setFolder then
+		setFolder:Destroy()
+		setFolder = nil
+	end
+end
+-- "Night": a dark blue grade (the Lure shot of the opening).
+local nightGrade = Instance.new("ColorCorrectionEffect")
+nightGrade.Name = "CutsceneNight"
+nightGrade.Enabled = false
+nightGrade.Brightness = -0.28
+nightGrade.Contrast = 0.15
+nightGrade.Saturation = -0.25
+nightGrade.TintColor = Color3.fromRGB(130, 150, 220)
+nightGrade.Parent = game:GetService("Lighting")
 local fxGrade = Instance.new("ColorCorrectionEffect")
 fxGrade.Name = "CutscenePast"
 fxGrade.Enabled = false
@@ -83,6 +100,7 @@ end
 
 local function setFx(fx: string?)
 	fxGrade.Enabled = fx == "Past" or fx == "Shake"
+	nightGrade.Enabled = fx == "Night"
 	if fx == "Alert" then
 		flash.BackgroundColor3 = Color3.fromRGB(230, 30, 40)
 	elseif fx ~= nil then
@@ -218,6 +236,7 @@ local function finish(token: number)
 		return
 	end
 	currentToken = nil
+	clearSet()
 	player:SetAttribute("InCutscene", nil) -- Look / PlaceMarkers read it
 	RunService:UnbindFromRenderStep("DrownedCutscene")
 	skipButton.Visible = false
@@ -327,6 +346,16 @@ local function play(id: string, anchor: CFrame, token: number)
 			end
 			shown = index
 			setFx(s.Fx)
+			-- The shot's props and actors (CutsceneSets), gone when the shot ends.
+			clearSet()
+			if s.Set then
+				local f = Instance.new("Folder")
+				f.Name = "CutsceneSet"
+				f.Parent = workspace
+				setFolder = f
+				local at = anchor * (s.At or s.Focus or Vector3.zero)
+				task.spawn(CutsceneSets.Build, s.Set, f, anchor, at, s.Duration)
+			end
 			captionLabel.Text = s.Caption or ""
 			speakerLabel.Text = s.Speaker or ""
 			fade(captionLabel, if s.Caption then 0 else 1)

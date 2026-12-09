@@ -39,6 +39,12 @@ function DayCycleService.Start()
 
 	RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt
+		-- Studio tests only: set workspace attribute DebugElapsed (seconds into the day+night) to jump there.
+		local jump = workspace:GetAttribute("DebugElapsed")
+		if typeof(jump) == "number" and RunService:IsStudio() then
+			elapsed = jump
+			workspace:SetAttribute("DebugElapsed", nil)
+		end
 
 		if elapsed >= cycleLength then
 			elapsed -= cycleLength

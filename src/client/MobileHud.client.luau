@@ -68,7 +68,7 @@ local MAIN_SCALE = 1.45 -- the main button is this much bigger than the small on
 
 -- Is an enemy close enough that the main button should be Hit?
 local function enemyNear(): boolean
-	if HudBus.GetState("IguanaNear") == true then
+	if HudBus.GetState("IguanaNear") == true or HudBus.GetState("BirdNear") == true or HudBus.GetState("HunterNear") == true then
 		return true
 	end
 	local character = player.Character
@@ -196,6 +196,10 @@ HudBus.RegisterAction("Hit", function(down: boolean)
 		mimicEvent:FireServer("Hit", best)
 	elseif HudBus.GetState("IguanaNear") == true then
 		HudBus.Action("IguanaHit", true) -- an iguana in range (Iguana.client.luau)
+	elseif HudBus.GetState("HunterNear") == true then
+		HudBus.Action("HunterHit", true) -- Glowjaw in reach (NightHunter.client.luau)
+	elseif HudBus.GetState("BirdNear") == true then
+		HudBus.Action("BirdHit", true) -- a bird swooping low (Bird.client.luau)
 	else
 		HudBus.Action("BossHit", true) -- no mimic near: an open boss weak spot (Boss.client.luau)
 		HudBus.Action("HoodHit", true) -- or Big Sal's glowing valve (HoodBoss.client.luau)
@@ -383,7 +387,7 @@ HudBus.StateChanged:Connect(function(key: string)
 	end
 	if key == "Building" or key == "Tool" then
 		refresh()
-	elseif key == "FishState" or key == "IguanaNear" then
+	elseif key == "FishState" or key == "IguanaNear" or key == "BirdNear" or key == "HunterNear" then
 		updateFishText()
 		layout()
 	end

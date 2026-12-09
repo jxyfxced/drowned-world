@@ -24,7 +24,7 @@ Icons.IMAGES = {
 	Rod = "rbxassetid://97251558021176", -- red fishing rod (jn7jj)
 	-- 2026-12-09 brother A "change hook and fight logo": a bright orange hook and a gold sword.
 	Hook = "rbxassetid://135286437949434", -- orange fish hook (xcrslayer17 "fishing", decal 114099995602759)
-	Fight = "rbxassetid://125410429782579", -- gold-guard sword (ChazzaBloxer, decal 121835386151054)
+	Fight = "rbxassetid://293066161", -- trident, yellow outline (TemplarJackal, decal 293066162); was the sword 125410429782579
 	Health = "rbxassetid://13321877099", -- white heart, tinted red below (NyamusChan)
 	Food = "rbxassetid://13312411553", -- white drumstick, tinted (DesignWithMarko)
 	Water = "rbxassetid://13492318033", -- white drop, tinted blue (NyamusChan)
@@ -47,6 +47,7 @@ local BY_EMOJI: { [string]: string } = {
 	["⚓"] = "Hook",
 	["🎣"] = "Rod",
 	["🛶"] = "Fight",
+	["🔱"] = "Fight",
 	["🪓"] = "Plank",
 	["🧴"] = "Plastic",
 	["⚙️"] = "Scrap",

@@ -26,7 +26,8 @@ end
 
 function AirService.MaxAir(player: Player): number
 	local tanks = math.min(InventoryService.Get(player, "AirTank"), Config.AIR_TANK_MAX)
-	return Config.AIR_SECONDS + tanks * Config.AIR_TANK_SECONDS
+	local scuba = if InventoryService.Get(player, "ScubaGear") > 0 then Config.SCUBA_SECONDS else 0
+	return Config.AIR_SECONDS + tanks * Config.AIR_TANK_SECONDS + scuba
 end
 
 local function tick(dt: number)

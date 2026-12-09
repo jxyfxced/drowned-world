@@ -29,6 +29,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local DebrisService = require(script.Parent:WaitForChild("DebrisService"))
+local SurvivalService = require(script.Parent:WaitForChild("SurvivalService"))
 
 local CarryService = {}
 
@@ -47,6 +48,7 @@ local LOOK: { [string]: { Size: Vector3, Color: Color3, Material: Enum.Material,
 	GasMedium = { Size = Vector3.new(1.7, 2.1, 0.9), Color = Color3.fromRGB(230, 50, 40), Material = Enum.Material.SmoothPlastic },
 	GasBig = { Size = Vector3.new(2.3, 2.8, 1.2), Color = Color3.fromRGB(240, 190, 30), Material = Enum.Material.SmoothPlastic },
 	SupplyCrate = { Size = Vector3.new(3.4, 2.6, 3.4), Color = Color3.fromRGB(196, 140, 80), Material = Enum.Material.WoodPlanks },
+	Drumstick = { Size = Vector3.new(1.6, 1.6, 1.6), Color = Color3.fromRGB(200, 120, 60), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball },
 }
 local FISH_LOOK = { Size = Vector3.new(2, 0.9, 0.7), Color = Color3.fromRGB(110, 170, 220), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball }
 
@@ -79,6 +81,20 @@ local function decorate(part: BasePart, item: string)
 		weld.Part1 = cap
 		weld.Parent = cap
 		cap.Parent = part
+	elseif item == "Drumstick" then
+		local bone = Instance.new("Part")
+		bone.Name = "Bone"
+		bone.Anchored = false
+		bone.CanCollide = false
+		bone.Massless = true
+		bone.Size = Vector3.new(0.4, 1.4, 0.4)
+		bone.Color = Color3.fromRGB(250, 245, 230)
+		bone.CFrame = part.CFrame * CFrame.new(0, 1, 0) * CFrame.Angles(0, 0, math.rad(30))
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = part
+		weld.Part1 = bone
+		weld.Parent = bone
+		bone.Parent = part
 	elseif item == "SupplyCrate" then
 		local label = Instance.new("SurfaceGui")
 		label.Face = Enum.NormalId.Top
@@ -386,6 +402,14 @@ local function onRequest(player: Player, action: any, arg: any)
 			return -- another crew's things
 		end
 		if (part.Position - root.Position).Magnitude > Config.CARRY_REACH + 4 then
+			return
+		end
+		local eat = part:GetAttribute("Eat")
+		if typeof(eat) == "number" then
+			-- Food (a bird's drumstick): picking it up eats it.
+			SurvivalService.Eat(player, eat)
+			carryEvent:FireClient(player, "Let", part:GetAttribute("Item"), "Ate")
+			part:Destroy()
 			return
 		end
 		startCarry(player, part)

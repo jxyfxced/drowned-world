@@ -72,31 +72,6 @@ player:GetAttributeChangedSignal("Item_Coins"):Connect(updateCoins)
 player:GetAttributeChangedSignal("InLobby"):Connect(updateCoins)
 updateCoins()
 
--- "+12 💰" pop when a chest opens.
-player:GetAttributeChangedSignal("LastChest"):Connect(function()
-	local info = player:GetAttribute("LastChest")
-	if typeof(info) ~= "string" then
-		return
-	end
-	local tier, n = string.match(info, "^(%a+)|(%d+)")
-	local pop = Instance.new("TextLabel")
-	pop.AnchorPoint = Vector2.new(0.5, 0.5)
-	pop.Position = UDim2.fromScale(0.5, 0.4)
-	pop.Size = UDim2.fromOffset(260, 60)
-	pop.BackgroundTransparency = 1
-	pop.TextColor3 = GOLD
-	pop.TextStrokeTransparency = 0.2
-	pop.Font = Enum.Font.FredokaOne
-	pop.TextSize = if tier == "Safe" then 52 else 40
-	pop.Text = `+{n} 💰`
-	pop.Parent = gui
-	Audio.Play("Chest")
-	TweenService:Create(pop, TweenInfo.new(1.4), { Position = UDim2.fromScale(0.5, 0.28), TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-	task.delay(1.5, function()
-		pop:Destroy()
-	end)
-end)
-
 -- Big pop in the middle of the screen (medkit, raid).
 local function bigPop(text: string, color: Color3)
 	local pop = Instance.new("TextLabel")
@@ -115,6 +90,36 @@ local function bigPop(text: string, color: Color3)
 		pop:Destroy()
 	end)
 end
+-- "+12 💰" pop when a chest opens.
+player:GetAttributeChangedSignal("LastChest"):Connect(function()
+	local info = player:GetAttribute("LastChest")
+	if typeof(info) ~= "string" then
+		return
+	end
+	local tier, n = string.match(info, "^(%a+)|(%d+)")
+	local special = string.match(info, "|([%a]+)$")
+	if special == "ScubaGear" then
+		bigPop("🤿 Scuba Gear! Way more air!", Color3.fromRGB(80, 240, 255))
+		return
+	end
+	local pop = Instance.new("TextLabel")
+	pop.AnchorPoint = Vector2.new(0.5, 0.5)
+	pop.Position = UDim2.fromScale(0.5, 0.4)
+	pop.Size = UDim2.fromOffset(260, 60)
+	pop.BackgroundTransparency = 1
+	pop.TextColor3 = GOLD
+	pop.TextStrokeTransparency = 0.2
+	pop.Font = Enum.Font.FredokaOne
+	pop.TextSize = if tier == "Safe" then 52 else 40
+	pop.Text = `+{n} 💰`
+	pop.Parent = gui
+	Audio.Play("Chest")
+	TweenService:Create(pop, TweenInfo.new(1.4), { Position = UDim2.fromScale(0.5, 0.28), TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	task.delay(1.5, function()
+		pop:Destroy()
+	end)
+end)
+
 player:GetAttributeChangedSignal("MedkitUsed"):Connect(function()
 	bigPop("💊 Back up!", Color3.fromRGB(120, 255, 140))
 end)
@@ -147,7 +152,7 @@ title.Font = Enum.Font.FredokaOne
 title.TextSize = 30
 title.TextColor3 = Color3.new(1, 1, 1)
 title.TextXAlignment = Enum.TextXAlignment.Left
-title.Text = "🛒 Hank's Shop"
+title.Text = "🛒 Shop"
 title.Parent = panel
 
 local close = Instance.new("TextButton")
@@ -251,16 +256,19 @@ close.Activated:Connect(function()
 	setOpen(false)
 end)
 
+local shopTitle = "🛒 Shop"
 shopEvent.OnClientEvent:Connect(function(action, ok, reason)
 	if action == "Open" then
+		shopTitle = if typeof(ok) == "string" then `🛒 {ok}'s Shop` else "🛒 Shop"
+		title.Text = shopTitle
 		setOpen(true)
 	elseif action == "Buy" then
 		if ok then
 			Audio.Play("Coin", nil, 0.8)
 		else
-			title.Text = if reason == "need coins" then "🛒 Need more 💰" elseif reason == "have max" then "🛒 You have enough" else "🛒 Hank's Shop"
+			title.Text = if reason == "need coins" then "🛒 Need more 💰" elseif reason == "have max" then "🛒 You have enough" else shopTitle
 			task.delay(1.6, function()
-				title.Text = "🛒 Hank's Shop"
+				title.Text = "🛒 Shop"
 			end)
 		end
 		if open then
@@ -289,7 +297,7 @@ task.spawn(function()
 			local camps = workspace:FindFirstChild("Camps")
 			if root and camps then
 				for _, camp in camps:GetChildren() do
-					local hank = camp:FindFirstChild("Hank")
+					local hank = camp:FindFirstChild("Helper")
 					if hank and hank:IsA("Model") and (hank:GetPivot().Position - root.Position).Magnitude <= Config.TRADER_DISTANCE + 4 then
 						near = true
 					end

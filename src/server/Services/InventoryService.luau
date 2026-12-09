@@ -45,6 +45,7 @@ end
 -- Coins (chests -> Hank's shop) and Air Tanks take no bag slot (like gear).
 gear.Coins = true
 gear.Medkit = true
+gear.ScubaGear = true
 gear.AirTank = true
 local requestEvent: RemoteEvent
 local lastDrop: { [Player]: number } = {}

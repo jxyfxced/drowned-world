@@ -21,6 +21,8 @@ local ORDER = {
 	"DebrisService",
 	"CarryService",
 	"MedkitService",
+	"BirdService",
+	"NightHunterService",
 	"FishingService",
 	"CraftingService",
 	"ObjectiveService",

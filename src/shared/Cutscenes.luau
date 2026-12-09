@@ -19,6 +19,8 @@ export type Shot = {
 	Speaker: string?,
 	Fx: string?, -- "Past" | "Shake" | "Alert" (Cutscene.client): old-film colour, camera shake, red flash
 	Focus: Vector3?, -- anchor-space point the lens focuses on (movie depth of field); shot() sets it to lookAt
+	Set: string?, -- props/actors CutsceneSets (client) builds for this shot, e.g. "Party", "Wave"
+	At: Vector3?, -- anchor-space spot the Set is built round (the place, or the look-at point)
 }
 
 export type Def = { Shots: { Shot }, Music: string? } -- Music: a sound id; default Config.CUTSCENE_MUSIC
@@ -111,26 +113,38 @@ do
 		{ V(0, 10, 30), V(0, 16, 12), V(0, 12, -600) }, -- from behind the raft, looking east (the radio)
 	}
 	local intro: { Shot } = {}
-	local beats = Config.STORY_OPENING :: { { Place: string?, Fx: string?, Speaker: string, Text: string } }
+	local beats = Config.STORY_OPENING :: { { Place: string?, Fx: string?, Speaker: string, Text: string, Set: string?, Hold: number?, Cam: { Vector3 }?, Near: boolean? } }
 	local n = 0
 	for i, beat in beats do
-		local d = readTime(beat.Text)
+		local d = math.max(readTime(beat.Text), beat.Hold or 0)
 		local at = placeAt(beat.Place)
+		local before = #intro
 		if i == #beats then
 			-- Title card like a film, then down behind you: the last frame is the game camera.
 			if Config.GAME_TITLE then
 				table.insert(intro, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 3, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
 			end
-			table.insert(intro, shot(V(0, 50, 80), you + V(0, 6, 14), you + V(0, 2.5, 0), math.max(d, 4.5), beat.Text, beat.Speaker))
+			table.insert(intro, shot(you + V(8, 9, 20), you + V(0, 6, 14), you + V(0, 2.5, 0), math.max(d, 4.5), beat.Text, beat.Speaker))
+		elseif at and beat.Near then
+			-- Close on you at the place (the actor stands at its centre).
+			table.insert(intro, shot(at + V(-16, 9, 30), at + V(-8, 6, 18), at + V(0, 4, 0), d, beat.Text, beat.Speaker, beat.Fx))
 		elseif at then
 			local close = beat.Fx == "Shake"
 			local from = at + (if close then V(45, 8, 35) else V(-20, 30, 110))
 			local to = at + (if close then V(32, 9, 24) else V(-8, 20, 65))
 			table.insert(intro, shot(from, to, at + V(0, 16, 0), d, beat.Text, beat.Speaker, beat.Fx))
+		elseif beat.Cam then
+			table.insert(intro, shot(beat.Cam[1], beat.Cam[2], beat.Cam[3], d, beat.Text, beat.Speaker, beat.Fx))
 		else
 			n += 1
 			local m = around[math.min(n, #around)]
 			table.insert(intro, shot(m[1], m[2], m[3], d, beat.Text, beat.Speaker, beat.Fx))
+		end
+		-- The beat's props go on its own shot (the last one added), built round the place or the look-at spot.
+		local last = intro[#intro]
+		if beat.Set and #intro > before then
+			last.Set = beat.Set
+			last.At = if at then at elseif i == #beats or beat.Set == "Radio" then you else last.Focus
 		end
 	end
 	Cutscenes.Defs.Intro = { Shots = intro, Music = Config.CUTSCENE_INTRO_MUSIC }

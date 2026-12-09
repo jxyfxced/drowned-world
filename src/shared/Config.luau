@@ -222,13 +222,22 @@ local Config = {
 	-- Zone = catch zone height (fraction of the bar); Loss = progress lost per second outside the zone;
 	-- Food = hunger restored when eaten raw; Time = "Any" | "Day" | "Night".
 	-- Names are letters only (they are item names too).
+	-- Real Gulf of Mexico fish (brother A 2026-12-09 "different types of real fishes"). Moonfish -> Tarpon.
 	FISH_TYPES = {
-		Sardine = { Weight = 40, Speed = 0.8, Zone = 0.34, Loss = 0.12, Food = 8, Time = "Any" },
-		Mackerel = { Weight = 28, Speed = 1.1, Zone = 0.3, Loss = 0.15, Food = 14, Time = "Day" },
-		Catfish = { Weight = 20, Speed = 1.0, Zone = 0.28, Loss = 0.15, Food = 18, Time = "Any" },
-		Eel = { Weight = 14, Speed = 1.6, Zone = 0.24, Loss = 0.2, Food = 16, Time = "Night" },
-		Tuna = { Weight = 8, Speed = 1.5, Zone = 0.22, Loss = 0.2, Food = 30, Time = "Day" },
-		Moonfish = { Weight = 3, Speed = 2.0, Zone = 0.2, Loss = 0.25, Food = 40, Time = "Night" },
+		Sardine = { Weight = 30, Speed = 0.8, Zone = 0.34, Loss = 0.12, Food = 8, Time = "Any" },
+		Mackerel = { Weight = 22, Speed = 1.1, Zone = 0.3, Loss = 0.15, Food = 14, Time = "Day" }, -- Spanish mackerel
+		Catfish = { Weight = 18, Speed = 1.0, Zone = 0.28, Loss = 0.15, Food = 18, Time = "Any" }, -- hardhead catfish
+		Sheepshead = { Weight = 16, Speed = 1.0, Zone = 0.3, Loss = 0.14, Food = 15, Time = "Day" },
+		Pompano = { Weight = 14, Speed = 1.2, Zone = 0.28, Loss = 0.16, Food = 16, Time = "Day" },
+		Flounder = { Weight = 14, Speed = 0.9, Zone = 0.3, Loss = 0.14, Food = 18, Time = "Night" },
+		SpeckledTrout = { Weight = 14, Speed = 1.2, Zone = 0.27, Loss = 0.16, Food = 16, Time = "Night" },
+		Redfish = { Weight = 12, Speed = 1.3, Zone = 0.26, Loss = 0.18, Food = 22, Time = "Any" },
+		Eel = { Weight = 10, Speed = 1.6, Zone = 0.24, Loss = 0.2, Food = 16, Time = "Night" },
+		RedSnapper = { Weight = 9, Speed = 1.4, Zone = 0.24, Loss = 0.2, Food = 26, Time = "Day" },
+		Grouper = { Weight = 6, Speed = 1.3, Zone = 0.24, Loss = 0.2, Food = 32, Time = "Any" },
+		MahiMahi = { Weight = 5, Speed = 1.6, Zone = 0.22, Loss = 0.22, Food = 30, Time = "Day" },
+		Tuna = { Weight = 4, Speed = 1.5, Zone = 0.22, Loss = 0.2, Food = 34, Time = "Day" }, -- yellowfin
+		Tarpon = { Weight = 2, Speed = 2.0, Zone = 0.2, Loss = 0.25, Food = 40, Time = "Night" }, -- the silver king
 	},
 
 	-- Crafting (CraftingService). Tier 0 = by hand anywhere; tier 1/2 = stand within CRAFT_BENCH_REACH of a
@@ -285,7 +294,7 @@ local Config = {
 		MinDistance = 70, -- studs from the raft core, at least
 		SafeRadius = 22,
 		GiftTorches = 2,
-		FirstLine = "New crew? Light keeps mimics away. Take these!",
+		FirstLine = "Hi, I'm {name}! Light keeps mimics away. Take these!",
 		Tips = {
 			"Put torches at your raft's edge.",
 			"Lanterns shine further than torches.",
@@ -293,9 +302,21 @@ local Config = {
 			"Mimics wait where the light ends.",
 			"Far places are dark. Bring light!",
 		},
-		IdleLines = { "Hey! Over here, kids!", "Gas is free today. Ha!", "Stay in the light!" },
+		IdleLines = { "Hey! Over here, kids!", "Stay in the light!" },
 		IdleTalkMin = 25,
 		IdleTalkMax = 50,
+		-- Helpers (brother A 2026-12-09: "make Hank not the only type of person ... everyone knows their closest
+		-- 'Hank', don't make them all Hank"). Every raft gets its own helper, a different person from the one next
+		-- door (picked by raft number). Same job everywhere (gift torches, tips, shop); own name, look, sign, lines.
+		-- Skin/Shirt/Pants = body colours; Hat = a code-built hat ("Cap", "Straw", "Nurse", "Bucket", "Paper", "Band").
+		Helpers = {
+			{ Name = "Hank", Sign = "HANK'S GAS · OPEN", Skin = Color3.fromRGB(196, 140, 100), Shirt = Color3.fromRGB(70, 110, 170), Pants = Color3.fromRGB(60, 60, 70), Hat = "Cap", HatColor = Color3.fromRGB(220, 60, 50), Height = 1.05, Line = "Gas is free today. Ha!" },
+			{ Name = "Rosa", Sign = "ROSA'S BAIT · OPEN", Skin = Color3.fromRGB(170, 112, 80), Shirt = Color3.fromRGB(250, 205, 40), Pants = Color3.fromRGB(40, 80, 140), Hat = "Straw", HatColor = Color3.fromRGB(230, 200, 120), Height = 0.95, Line = "Fish bite best at dawn!" },
+			{ Name = "Coach Dale", Sign = "COACH DALE · SNACKS", Skin = Color3.fromRGB(120, 80, 56), Shirt = Color3.fromRGB(200, 40, 50), Pants = Color3.fromRGB(200, 40, 50), Hat = "Band", HatColor = Color3.fromRGB(255, 255, 255), Height = 1.1, Line = "Hustle, kids! Hustle!" },
+			{ Name = "Nurse June", Sign = "NURSE JUNE · FIRST AID", Skin = Color3.fromRGB(234, 192, 160), Shirt = Color3.fromRGB(60, 190, 180), Pants = Color3.fromRGB(60, 190, 180), Hat = "Nurse", HatColor = Color3.fromRGB(255, 255, 255), Height = 0.98, Line = "Eat and drink, sweetie!" },
+			{ Name = "Grandpa Joe", Sign = "JOE'S BOATS · OPEN", Skin = Color3.fromRGB(226, 180, 150), Shirt = Color3.fromRGB(70, 120, 70), Pants = Color3.fromRGB(150, 120, 90), Hat = "Bucket", HatColor = Color3.fromRGB(110, 130, 90), Height = 0.9, Line = "Seen worse storms. Maybe." },
+			{ Name = "Mo", Sign = "MO'S ICE CREAM · OPEN", Skin = Color3.fromRGB(150, 100, 70), Shirt = Color3.fromRGB(255, 160, 200), Pants = Color3.fromRGB(240, 240, 240), Hat = "Paper", HatColor = Color3.fromRGB(255, 255, 255), Height = 1, Line = "Ice cream melted. Sorry!" },
+		},
 	},
 
 	-- Stations (SupplyBenchService, brother A 2026-12-09): Workbench + Shredder on the core floor (junk -> crew store;
@@ -350,7 +371,13 @@ local Config = {
 		Crate = { Coins = { 2, 4 }, Respawn = 600, Hold = 1, Color = Color3.fromRGB(196, 140, 80), Glow = Color3.fromRGB(255, 220, 150), Title = "Crate" },
 		Lockbox = { Coins = { 6, 9 }, Respawn = 900, Hold = 1, Color = Color3.fromRGB(70, 140, 220), Glow = Color3.fromRGB(120, 200, 255), Title = "Lockbox" },
 		Safe = { Coins = { 18, 26 }, Respawn = 1500, Hold = 2, Color = Color3.fromRGB(240, 190, 40), Glow = Color3.fromRGB(255, 220, 80), Title = "Gold Safe" },
+		-- Dive locker (brother A 2026-12-09 "find something in the water that helps you breathe a lot longer"): in a
+		-- sunken house at the places a diver would keep gear (DIVE_LOCKER_PLACES). Gives Scuba Gear once (kept for
+		-- good: SCUBA_SECONDS more air); after that a few coins like a lockbox.
+		Locker = { Coins = { 6, 9 }, Respawn = 900, Hold = 1.5, Gives = "ScubaGear", Color = Color3.fromRGB(240, 120, 30), Glow = Color3.fromRGB(80, 240, 255), Title = "Dive Locker" },
 	},
+	DIVE_LOCKER_PLACES = { "Pier", "WaterPark" },
+	SCUBA_SECONDS = 90, -- Scuba Gear: this much more air (40 -> 130)
 	CHEST_SHARE_DISTANCE = 60, -- crewmates this close get the same coins
 	CHEST_PROMPT_DISTANCE = 12,
 	CHEST_FLOOR_CRATES = 2, -- crates lying on the sea floor near each place (plus one in every sunken house)
@@ -474,8 +501,12 @@ local Config = {
 	RARE_ITEMS = { -- item name -> rarity (fish from FISH_TYPES, debris from DEBRIS_TYPES)
 		Catfish = "Uncommon",
 		Eel = "Uncommon",
+		Redfish = "Uncommon",
+		RedSnapper = "Rare",
+		Grouper = "Rare",
 		Tuna = "Rare",
-		Moonfish = "Legendary",
+		MahiMahi = "Epic",
+		Tarpon = "Legendary",
 		Seagull = "Rare", -- rescuing the pet gull (PetService)
 		Rope = "Rare", -- a drifting coil of rope (DEBRIS_TYPES); also craftable, but only hooked rope is announced
 		Crate = "Epic", -- a loot crate off the random-event tanker (RandomEventService)
@@ -519,14 +550,21 @@ local Config = {
 	-- the shock (quake), dated proof (alert, news), the twist (driftwood moves), the goal (radio), title, then the
 	-- camera lands behind you on your raft. Place = an ACT1_PLACES Name the camera flies to (nil = around the raft).
 	-- Fx: "Past" (faded old-film colour), "Shake" (+ Past), "Alert" (red flash). Text <= ~8 easy words (young kids).
+	-- The opening movie (Cutscenes.Defs.Intro; brother A 2026-12-09 "a better beginning cutscene, longer, with
+	-- animations"). Each beat: Place (fly to that place) or Cam ({from, to, lookAt}, anchor space: -Z = east, the
+	-- way you sail), Set (the props and actors CutsceneSets.client builds for the shot: you, cheering / scared /
+	-- waking up, balloons, the Deepwell rig, the big wave, rising water, a mimic crate, Glowjaw's lure, the radio),
+	-- Hold (shortest seconds, so the animation can play), Fx ("Past" | "Shake" | "Alert" | "Night").
 	STORY_OPENING = {
-		{ Place = "Pier", Fx = "Past", Speaker = "Sunny Bay Pier · March 14, noon", Text = "Deepwell Family Fun Day! Free rides!" },
-		{ Place = "Pier", Fx = "Shake", Speaker = "Sunny Bay Pier · 2:14 pm", Text = "Then the ground shook." },
-		{ Fx = "Alert", Speaker = "EMERGENCY ALERT · March 14", Text = "Quake at Deepwell! The sea is coming!" },
-		{ Place = "Suburbs", Fx = "Past", Speaker = "Channel 6 news · flood day 40", Text = "Still rising. One floor a week." },
-		{ Speaker = "Channel 6 news · flood day 41", Text = "And some driftwood... moves." },
-		{ Speaker = "Last City radio · day 366", Text = "We are dry. Sail east to us!" },
-		{ Speaker = "A year later · your raft", Text = "Grab, fish, build. Survive 100 days!" },
+		{ Place = "Pier", Near = true, Set = "Party", Hold = 6, Fx = "Past", Speaker = "Sunny Bay Pier · March 14, noon", Text = "Deepwell Family Fun Day! Free rides!" },
+		{ Set = "Rig", Hold = 5, Fx = "Past", Cam = { Vector3.new(-30, 30, -150), Vector3.new(-10, 22, -190), Vector3.new(60, 18, -270) }, Speaker = "Deepwell oil rig · 2:13 pm", Text = "Deepwell drilled deeper than ever." },
+		{ Place = "Pier", Near = true, Set = "Quake", Hold = 5, Fx = "Shake", Speaker = "Sunny Bay Pier · 2:14 pm", Text = "Then the ground shook." },
+		{ Set = "Wave", Hold = 6, Fx = "Alert", Cam = { Vector3.new(0, 40, 110), Vector3.new(0, 30, 70), Vector3.new(0, 25, -200) }, Speaker = "EMERGENCY ALERT · March 14", Text = "Quake at Deepwell! The sea is coming!" },
+		{ Place = "Suburbs", Set = "Rise", Hold = 6, Fx = "Past", Speaker = "Channel 6 news · flood day 40", Text = "Still rising. One floor a week." },
+		{ Set = "Mimic", Hold = 6, Cam = { Vector3.new(-12, 5, -60), Vector3.new(-7, 4, -65), Vector3.new(0, 1, -75) }, Speaker = "Channel 6 news · flood day 41", Text = "And some driftwood... moves." },
+		{ Set = "Lure", Hold = 6, Fx = "Night", Cam = { Vector3.new(4, 5, -54), Vector3.new(-1, 4, -59), Vector3.new(-10, 3, -70) }, Speaker = "Channel 6 call-in · flood day 90", Text = "Don't swim to lights at night!" },
+		{ Set = "Radio", Hold = 6, Cam = { Vector3.new(-12, 7, 18), Vector3.new(8, 9, 16), Vector3.new(0, 10, -500) }, Speaker = "Last City radio · day 366", Text = "We are dry. Sail east to us!" },
+		{ Set = "Wake", Hold = 6, Speaker = "A year later · your raft", Text = "Grab, fish, build. Survive 100 days!" },
 	},
 	STORY_RADIO = { -- [Act] = radio log heard when that Act begins at a harbor. Text = what happened and why; Next = what to do;
 		-- Text / Next: one idea, at most ~8 easy words each (young kids). Log = the ship's log line (under ~110 letters)
@@ -806,6 +844,8 @@ local Config = {
 	CUTSCENE_FADE_TIME = 0.4, -- seconds for bars / captions to slide and fade
 	-- Movie feel (brother A 2026-12-09: "cutscenes need sound and camera focus like a movie"). Free licensed Store audio
 	-- (APM Music / Pro Sound Effects, docs/assets.md). Focus = depth of field on the shot's look-at point.
+	-- Studio AI animations your character's stand-in plays in the opening movie (CutsceneSets.client).
+	CUTSCENE_ANIMS = { Cheer = "77146949057450", Scared = "108177242793425", Wake = "122438483411375", Radio = "92964283785804" },
 	CUTSCENE_INTRO_MUSIC = "rbxassetid://9042149515", -- "Nostalgic Times (a)", APM: soft piano + strings
 	CUTSCENE_MUSIC = "rbxassetid://9042150507", -- "Dark Piano Mystery (b)", APM: story beats and boss intros
 	CUTSCENE_MUSIC_VOLUME = 0.45,
@@ -907,9 +947,11 @@ local Config = {
 	-- Mesh/Texture = Studio AI meshes (docs/assets.md); "" = a plain stand-in part. Length = studs along its long (Y) side.
 	-- Grip = where your hand holds it, as a share of Length from the centre (-0.38 = near the bottom; + = the top end).
 	GEAR_WEAPONS = {
-		{ Name = "Paddle", Title = "Paddle", Icon = "🛶", Power = 1, LootMult = 1, Starter = true, Mesh = "120787093686475", Texture = "134843518833166", Length = 4.2, Grip = -0.38 },
+		-- Starter (brother A 2026-12-09 "change fight weapon to something better"): a fishing spear, Studio AI mesh.
+		-- Was the Paddle (Power 1).
+		{ Name = "Spear", Title = "Fishing Spear", Icon = "🔱", Power = 1.3, LootMult = 1, Starter = true, Mesh = "73284169765098", Texture = "95788097180514", Length = 4.6, Grip = -0.15 },
 		{ Name = "Crowbar", Title = "Crowbar", Icon = "🔩", Power = 1.5, LootMult = 2.5, Mesh = "88985664370229", Texture = "130527610479063", Length = 3.0, Grip = -0.38 },
-		{ Name = "BoatHook", Title = "Boat Hook", Icon = "🔱", Power = 2, LootMult = 1.2, Mesh = "138423423316886", Texture = "133899272297424", Length = 3.2, Grip = 0.4 },
+		{ Name = "BoatHook", Title = "Boat Hook", Icon = "🏑", Power = 2, LootMult = 1.2, Mesh = "138423423316886", Texture = "133899272297424", Length = 3.2, Grip = 0.4 },
 		{ Name = "Machete", Title = "Machete", Icon = "🔪", Power = 2.6, LootMult = 1.5, Mesh = "137938088073167", Texture = "77787178876634", Length = 2.8, Grip = -0.38 },
 		{ Name = "SalsWrench", Title = "Big Sal's Wrench", Icon = "🔧", Power = 3.3, LootMult = 2, Mesh = "80771429012063", Texture = "86839185177084", Length = 3.4, Grip = -0.38 },
 	},
@@ -988,14 +1030,14 @@ local Config = {
 	-- Fields: Ambient, Outdoor (OutdoorAmbient), Bright (Brightness), Shift (ColorShift_Top), Exposure
 	-- (ExposureCompensation), Air (Atmosphere.Color), Decay (Atmosphere.Decay), Density, Haze, Glare, Tint, Sat, Contrast.
 	LOOK_KEYS = {
-		{ Time = 0, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
-		{ Time = 5.4, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
-		{ Time = 6.4, Ambient = Color3.fromRGB(150, 110, 120), Outdoor = Color3.fromRGB(190, 140, 140), Bright = 2.2, Shift = Color3.fromRGB(255, 150, 110), Exposure = 0.2, Air = Color3.fromRGB(255, 170, 140), Decay = Color3.fromRGB(194, 91, 170), Density = 0.3, Haze = 1.6, Glare = 0.6, Tint = Color3.fromRGB(255, 232, 222), Sat = 0.1, Contrast = 0.06 },
-		{ Time = 8, Ambient = Color3.fromRGB(92, 100, 116), Outdoor = Color3.fromRGB(128, 136, 150), Bright = 3, Shift = Color3.fromRGB(255, 226, 170), Exposure = -0.05, Air = Color3.fromRGB(196, 222, 245), Decay = Color3.fromRGB(150, 196, 236), Density = 0.32, Haze = 1.2, Glare = 0.2, Tint = Color3.fromRGB(255, 248, 236), Sat = 0.06, Contrast = 0.15 }, -- sunny but grounded: low ambient = real shadows, small saturation (brother A 2026-12-09 "too cartoony pop"; docs/research/study-look-ui-vibes.md)
-		{ Time = 16, Ambient = Color3.fromRGB(92, 100, 116), Outdoor = Color3.fromRGB(128, 136, 150), Bright = 3, Shift = Color3.fromRGB(255, 226, 170), Exposure = -0.05, Air = Color3.fromRGB(196, 222, 245), Decay = Color3.fromRGB(150, 196, 236), Density = 0.32, Haze = 1.2, Glare = 0.2, Tint = Color3.fromRGB(255, 248, 236), Sat = 0.06, Contrast = 0.15 }, -- sunny but grounded: low ambient = real shadows, small saturation (brother A 2026-12-09 "too cartoony pop"; docs/research/study-look-ui-vibes.md)
-		{ Time = 17.5, Ambient = Color3.fromRGB(170, 110, 100), Outdoor = Color3.fromRGB(200, 130, 110), Bright = 2.1, Shift = Color3.fromRGB(255, 170, 120), Exposure = 0.2, Air = Color3.fromRGB(255, 138, 91), Decay = Color3.fromRGB(194, 91, 170), Density = 0.34, Haze = 2.2, Glare = 1.6, Tint = Color3.fromRGB(255, 226, 210), Sat = 0.12, Contrast = 0.1 },
-		{ Time = 18.6, Ambient = Color3.fromRGB(110, 80, 120), Outdoor = Color3.fromRGB(130, 100, 150), Bright = 1.6, Shift = Color3.fromRGB(200, 110, 170), Exposure = 0.35, Air = Color3.fromRGB(150, 80, 140), Decay = Color3.fromRGB(70, 50, 110), Density = 0.32, Haze = 1.8, Glare = 0.4, Tint = Color3.fromRGB(235, 215, 245), Sat = 0.15, Contrast = 0.08 },
-		{ Time = 19.6, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
+		{ Time = 0, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.24, Contrast = 0.08 },
+		{ Time = 5.4, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.24, Contrast = 0.08 },
+		{ Time = 6.4, Ambient = Color3.fromRGB(150, 110, 120), Outdoor = Color3.fromRGB(190, 140, 140), Bright = 2.2, Shift = Color3.fromRGB(255, 150, 110), Exposure = 0.2, Air = Color3.fromRGB(255, 170, 140), Decay = Color3.fromRGB(194, 91, 170), Density = 0.3, Haze = 1.6, Glare = 0.6, Tint = Color3.fromRGB(255, 232, 222), Sat = 0.24, Contrast = 0.06 },
+		{ Time = 8, Ambient = Color3.fromRGB(92, 100, 116), Outdoor = Color3.fromRGB(128, 136, 150), Bright = 3, Shift = Color3.fromRGB(255, 226, 170), Exposure = -0.05, Air = Color3.fromRGB(196, 222, 245), Decay = Color3.fromRGB(150, 196, 236), Density = 0.32, Haze = 1.2, Glare = 0.2, Tint = Color3.fromRGB(255, 248, 236), Sat = 0.28, Contrast = 0.15 }, -- sunny but grounded: low ambient = real shadows, saturation back up (brother A 2026-12-09 later: "saturate colors")
+		{ Time = 16, Ambient = Color3.fromRGB(92, 100, 116), Outdoor = Color3.fromRGB(128, 136, 150), Bright = 3, Shift = Color3.fromRGB(255, 226, 170), Exposure = -0.05, Air = Color3.fromRGB(196, 222, 245), Decay = Color3.fromRGB(150, 196, 236), Density = 0.32, Haze = 1.2, Glare = 0.2, Tint = Color3.fromRGB(255, 248, 236), Sat = 0.28, Contrast = 0.15 }, -- sunny but grounded: low ambient = real shadows, saturation back up (brother A 2026-12-09 later: "saturate colors")
+		{ Time = 17.5, Ambient = Color3.fromRGB(170, 110, 100), Outdoor = Color3.fromRGB(200, 130, 110), Bright = 2.1, Shift = Color3.fromRGB(255, 170, 120), Exposure = 0.2, Air = Color3.fromRGB(255, 138, 91), Decay = Color3.fromRGB(194, 91, 170), Density = 0.34, Haze = 2.2, Glare = 1.6, Tint = Color3.fromRGB(255, 226, 210), Sat = 0.32, Contrast = 0.1 },
+		{ Time = 18.6, Ambient = Color3.fromRGB(110, 80, 120), Outdoor = Color3.fromRGB(130, 100, 150), Bright = 1.6, Shift = Color3.fromRGB(200, 110, 170), Exposure = 0.35, Air = Color3.fromRGB(150, 80, 140), Decay = Color3.fromRGB(70, 50, 110), Density = 0.32, Haze = 1.8, Glare = 0.4, Tint = Color3.fromRGB(235, 215, 245), Sat = 0.3, Contrast = 0.08 },
+		{ Time = 19.6, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.24, Contrast = 0.08 },
 	},
 	LOOK_BLOOM = { Intensity = 0.35, Size = 24, Threshold = 1.8 }, -- glints and lanterns glow, the rest does not (0.8 / 1.2 looked "cartoony pop", 2026-12-09)
 	LOOK_FAR_BLUR = { FarIntensity = 0.25, FocusDistance = 120, InFocusRadius = 140 }, -- soft blur far away: hides the edge of what is loaded (brother A)
@@ -1031,6 +1073,25 @@ local Config = {
 	LOOK_WATER_WAVE_SPEED = 3, -- slow: fast waves read as a river flowing one way (brother A); calmer again 2026-12-09
 	LOOK_WATER_TRANSPARENCY = 0.55, -- a bit see-through: the sand floor and sea life show (brother A 2026-12-09)
 	LOOK_SEABED_THICK = 4, -- studs of sand under the terrain water
+	-- The sea floor is the drowned town (brother A 2026-12-09: "instead of sand underwater should be city floor, roads,
+	-- sidewalks, everything"). SeaService lays a street grid in terrain over the open sea: Asphalt roads every Block
+	-- studs (both ways), Concrete sidewalks along them, and the blocks between are yards (Ground) or parking lots
+	-- (Pavement). SeaFloorView.client adds the paint (yellow lines, crosswalks), curbs and street things near you.
+	SEA_CITY = {
+		Enabled = true,
+		Block = 144, -- studs from one road's middle to the next (multiple of 4: terrain voxels)
+		Road = 24, -- road width
+		Walk = 8, -- sidewalk width each side
+		LotShare = 0.35, -- share of blocks that are parking lots instead of yards
+		ViewRadius = 220, -- studs round your raft the client paints lines and puts street things (phones: ~400 parts)
+	},
+	-- Studio AI meshes for sea-floor things (SeaFloorView.client); "" = built from parts. Size = studs.
+	SEA_PROP_MESHES = {
+		Car = { Mesh = "", Texture = "", Size = Vector3.new(6, 5, 12) },
+		Bus = { Mesh = "", Texture = "", Size = Vector3.new(8, 9, 30) },
+		Cart = { Mesh = "", Texture = "", Size = Vector3.new(2.6, 3.6, 3.6) },
+		Boat = { Mesh = "", Texture = "", Size = Vector3.new(7, 5, 16) },
+	} :: { [string]: { Mesh: string, Texture: string, Size: Vector3 } },
 	-- Wave size and glints by the player's graphics quality (Look.client.luau; brother A 2026-12-09: "water movement
 	-- less, better graphics depending on how high graphics in settings are"). Levels 1..10; Automatic = mid.
 	LOOK_QUALITY_LOW = 3, -- this level and under = low
@@ -1114,6 +1175,54 @@ local Config = {
 	IGUANA_NIP_DAMAGE = 5, -- low damage
 	IGUANA_NIP_COOLDOWN = 1.6,
 	IGUANA_HIT_RANGE = 10, -- how close you must be to bonk one
+	-- Sky birds (BirdService; brother A 2026-12-09 "other birds in the sky you can catch with the starter weapon,
+	-- turns into food when killed"). By day a few Gulf birds circle each raft and swoop low now and then; hit one in
+	-- reach (V / Hit) and it drops a 🍗 drumstick on the deck or the water: pick it up and you eat it.
+	BIRD_PER_RAFT = 3,
+	BIRD_KINDS = {
+		Gull = { Weight = 5, Health = 1, Food = 10, Size = 1, Body = Color3.fromRGB(245, 245, 245), Wing = Color3.fromRGB(150, 155, 165), Beak = Color3.fromRGB(250, 200, 50) },
+		Cormorant = { Weight = 3, Health = 2, Food = 14, Size = 1.15, Body = Color3.fromRGB(40, 40, 46), Wing = Color3.fromRGB(30, 30, 36), Beak = Color3.fromRGB(240, 170, 60) },
+		Pelican = { Weight = 2, Health = 3, Food = 24, Size = 1.6, Body = Color3.fromRGB(150, 120, 90), Wing = Color3.fromRGB(110, 90, 70), Beak = Color3.fromRGB(250, 190, 90) },
+	} :: { [string]: { Weight: number, Health: number, Food: number, Size: number, Body: Color3, Wing: Color3, Beak: Color3 } },
+	-- Studio AI bird meshes (body + 2 wings, so wings flap). Off = offset from the body, in mesh studs; Scale = size in
+	-- game. Their beaks point +Z (Bird.client turns them round). Missing kind = built from parts.
+	BIRD_LOOKS = {
+		Gull = { Scale = 1.7, Body = { "71989506353505", "70967232738698", Vector3.new(0.739, 1.03, 1.751) },
+			L = { "86698256685881", "76652555628867", Vector3.new(1.115, 1.042, 0.541), Vector3.new(-0.636, 0.564, -0.209) },
+			R = { "118161657594055", "96392479996691", Vector3.new(1.113, 1.041, 0.542), Vector3.new(0.637, 0.565, -0.209) } },
+		Pelican = { Scale = 1.6, Body = { "78531425469718", "133172530378996", Vector3.new(0.819, 1.699, 2.841) },
+			L = { "108326327437816", "101748485857706", Vector3.new(1.451, 1.529, 0.643), Vector3.new(-0.833, 0.786, -0.122) },
+			R = { "137287471602282", "94104890039893", Vector3.new(1.452, 1.528, 0.641), Vector3.new(0.833, 0.786, -0.123) } },
+		Cormorant = { Scale = 1.7, Body = { "137369649359738", "104462768397260", Vector3.new(0.608, 1.389, 2.038) },
+			L = { "85220372660945", "75666694325075", Vector3.new(1.196, 1.064, 0.416), Vector3.new(-0.624, 0.572, -0.03) },
+			R = { "138817382889211", "118840326855349", Vector3.new(1.198, 1.064, 0.416), Vector3.new(0.631, 0.573, -0.03) } },
+	} :: { [string]: any },
+	BIRD_HIGH = { 16, 30 }, -- studs over the deck they circle at
+	BIRD_LOW = 4.5, -- studs over the deck at the bottom of a swoop (in reach)
+	BIRD_SWOOP_EVERY = { 6, 14 }, -- seconds between swoops
+	BIRD_SWOOP_SECONDS = 3,
+	BIRD_RING = { 10, 30 }, -- studs from the raft core they circle
+	BIRD_HIT_RANGE = 12,
+	BIRD_HIT_COOLDOWN = 0.4,
+	BIRD_RESPAWN = 20, -- seconds before a new bird comes
+	-- Glowjaw, the night hunter (NightHunterService; story.md §4d; brother A 2026-12-09 "a monster that finds you at
+	-- night"). One per played raft, only at night. Picks a crewmate standing in the dark (Light.IsLit false), follows
+	-- them, cannot enter light. In reach: the lure turns red for TellSeconds, then it bites. Hit it to send it under.
+	NIGHT_HUNTER = {
+		Enabled = true,
+		Health = 6, -- hits worth of weapon Power to send it under
+		Speed = 9, -- studs/s (walking is 16: you can get back to the light)
+		Reach = 7, -- bite reach
+		TellSeconds = 1.1, -- red lure before a bite
+		Damage = 18,
+		BiteCooldown = 3,
+		UnderSeconds = 70, -- after it is sent under, it comes back this much later (that night)
+		AngrierPerReturn = 0.15, -- each return: this much faster
+		Coins = 4, -- coins for the crewmate who sends it under
+		HitRange = 12,
+		HitCooldown = 0.4,
+		StartDelay = 25, -- seconds after night falls before it shows up
+	},
 	IGUANA_HIT_COOLDOWN = 0.4,
 	IGUANA_RAFT_CHECK_SECONDS = 60, -- by day, every this long each raft in play may get one iguana on an edge piece
 	IGUANA_RAFT_CHANCE = 0.25,

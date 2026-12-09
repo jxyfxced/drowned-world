@@ -10,6 +10,8 @@
 --   client -> server: ("Buy", item); server -> client: ("Open") | ("Buy", ok, reason)
 -- The server checks: Hank of your raft within TRADER_DISTANCE, the item on the shelf now, enough Coins, tank limit.
 -- He turns to face the nearest player and has a 🛒 sign over his head (research: NPC icons show what they do).
+-- Not always Hank (brother A 2026-12-09): each raft gets one of C.Helpers, a different person from its neighbours.
+-- The NPC model is named "Helper" (attribute HelperName); the camp model has attribute "Helper" too.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -121,7 +123,7 @@ local function onTalk(player: Player, hank: Model)
 	if player:GetAttribute("MetHank") ~= true then
 		player:SetAttribute("MetHank", true)
 		InventoryService.Add(player, "Torch", C.GiftTorches)
-		say(hank, C.FirstLine)
+		say(hank, (string.gsub(C.FirstLine, "{name}", tostring(hank:GetAttribute("HelperName") or "Hank"))))
 		return
 	end
 	local i = (tipIndex[player] or 0) % #C.Tips + 1
@@ -135,7 +137,7 @@ local function nearHank(player: Player): Model?
 		return nil
 	end
 	for _, camp in camps do
-		local hank = camp:FindFirstChild("Hank") :: Model?
+		local hank = camp:FindFirstChild("Helper") :: Model?
 		if hank and (hank:GetPivot().Position - root.Position).Magnitude <= Config.TRADER_DISTANCE then
 			return hank
 		end
@@ -188,6 +190,70 @@ local function buy(player: Player, item: any)
 	end
 end
 
+-- Which helper a raft gets: by its number in the Rafts folder order of creation (OwnerUserId as a tie-free key),
+-- so the camps next door are different people.
+local helperOf: { [Model]: number } = {}
+local nextHelper = 0
+local function helperFor(raft: Model): any
+	local i = helperOf[raft]
+	if not i then
+		nextHelper += 1
+		i = (nextHelper - 1) % #C.Helpers + 1
+		helperOf[raft] = i
+	end
+	return C.Helpers[i]
+end
+
+-- A simple hat built from parts, welded to the head.
+local function hat(npc: Model, kind: string, color: Color3)
+	local head = npc:FindFirstChild("Head") :: BasePart?
+	if not head then
+		return
+	end
+	local function piece(size: Vector3, offset: CFrame, shape: Enum.PartType?): Part
+		local p = Instance.new("Part")
+		p.Name = "Hat"
+		p.Size = size
+		p.Color = color
+		p.Material = Enum.Material.SmoothPlastic
+		p.CanCollide = false
+		p.CanQuery = false
+		p.Massless = true
+		if shape then
+			p.Shape = shape
+		end
+		p.CFrame = head.CFrame * offset
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = head
+		w.Part1 = p
+		w.Parent = p
+		p.Parent = npc
+		return p
+	end
+	local top = head.Size.Y / 2
+	if kind == "Cap" then
+		piece(Vector3.new(1.3, 0.45, 1.3), CFrame.new(0, top + 0.1, 0))
+		piece(Vector3.new(1.2, 0.12, 0.7), CFrame.new(0, top - 0.05, -0.85))
+	elseif kind == "Straw" then
+		piece(Vector3.new(0.2, 2.6, 2.6), CFrame.new(0, top - 0.05, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+		piece(Vector3.new(0.6, 1.3, 1.3), CFrame.new(0, top + 0.25, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+	elseif kind == "Nurse" then
+		local c = piece(Vector3.new(1, 0.4, 0.5), CFrame.new(0, top + 0.15, -0.2))
+		c.Color = Color3.new(1, 1, 1)
+		local cross = piece(Vector3.new(0.3, 0.3, 0.05), CFrame.new(0, top + 0.15, -0.46))
+		cross.Color = Color3.fromRGB(220, 40, 50)
+	elseif kind == "Bucket" then
+		piece(Vector3.new(0.7, 1.4, 1.4), CFrame.new(0, top + 0.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+		piece(Vector3.new(0.12, 2, 2), CFrame.new(0, top - 0.1, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+	elseif kind == "Paper" then
+		piece(Vector3.new(1.3, 0.6, 0.6), CFrame.new(0, top + 0.25, 0))
+	elseif kind == "Band" then
+		piece(Vector3.new(1.25, 0.25, 1.25), CFrame.new(0, top - 0.25, 0))
+		local whistle = piece(Vector3.new(0.25, 0.2, 0.4), CFrame.new(0.2, -top - 0.6, -0.6))
+		whistle.Color = Color3.fromRGB(200, 200, 210)
+	end
+end
+
 local function buildCamp(raft: Model): Model?
 	local entry
 	for _, e in Places.List() do
@@ -207,7 +273,7 @@ local function buildCamp(raft: Model): Model?
 	local face = CFrame.lookAt(at, at + Vector3.new(toRaft.X, 0, toRaft.Z))
 
 	local camp = Instance.new("Model")
-	camp.Name = `HankCamp_{raft.Name}`
+	camp.Name = `HelperCamp_{raft.Name}`
 	-- A plank float on barrels.
 	local deck = part(camp, "Deck", Vector3.new(16, 1, 12), face * CFrame.new(0, 0.6, 0), Color3.fromRGB(160, 118, 76), Enum.Material.WoodPlanks)
 	for _, off in { Vector3.new(-6, -0.4, -4), Vector3.new(6, -0.4, -4), Vector3.new(-6, -0.4, 4), Vector3.new(6, -0.4, 4) } do
@@ -225,7 +291,8 @@ local function buildCamp(raft: Model): Model?
 	signText.TextColor3 = Color3.new(1, 1, 1)
 	signText.Font = Enum.Font.FredokaOne
 	signText.TextScaled = true
-	signText.Text = "HANK'S · OPEN"
+	local who = helperFor(raft)
+	signText.Text = who.Sign
 	signText.Parent = signGui
 	signGui.Parent = sign
 	part(camp, "Cooler", Vector3.new(2.6, 1.6, 1.6), face * CFrame.new(3, 1.9, 2), Color3.fromRGB(236, 236, 230), Enum.Material.Plastic)
@@ -236,23 +303,29 @@ local function buildCamp(raft: Model): Model?
 	-- Hank.
 	local ok, hank = pcall(function()
 		local desc = Instance.new("HumanoidDescription")
-		desc.HeadColor = Color3.fromRGB(196, 140, 100)
-		desc.TorsoColor = Color3.fromRGB(70, 110, 170)
-		desc.LeftArmColor = Color3.fromRGB(196, 140, 100)
-		desc.RightArmColor = Color3.fromRGB(196, 140, 100)
-		desc.LeftLegColor = Color3.fromRGB(60, 60, 70)
-		desc.RightLegColor = Color3.fromRGB(60, 60, 70)
+		desc.HeadColor = who.Skin
+		desc.TorsoColor = who.Shirt
+		desc.LeftArmColor = who.Skin
+		desc.RightArmColor = who.Skin
+		desc.LeftLegColor = who.Pants
+		desc.RightLegColor = who.Pants
+		desc.HeightScale = who.Height
+		desc.DepthScale = who.Height
+		desc.WidthScale = if who.Name == "Coach Dale" then 1.15 else 1
 		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
 	end)
 	if ok and hank then
-		hank.Name = "Hank"
+		hank.Name = "Helper"
+		hank:SetAttribute("HelperName", who.Name)
+		camp:SetAttribute("Helper", who.Name)
+		hat(hank, who.Hat, who.HatColor)
 		local root = hank:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
 			root.Anchored = true
 		end
 		local humanoid = hank:FindFirstChildOfClass("Humanoid")
 		if humanoid then
-			humanoid.DisplayName = "Hank"
+			humanoid.DisplayName = who.Name
 			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
 			humanoid.NameDisplayDistance = 60
 		end
@@ -261,7 +334,7 @@ local function buildCamp(raft: Model): Model?
 		hank:PivotTo(face * CFrame.new(0, top - at.Y + hipHeight + rootHalf, 1))
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Talk"
-		prompt.ObjectText = "Hank"
+		prompt.ObjectText = who.Name
 		prompt.RequiresLineOfSight = false
 		prompt.MaxActivationDistance = 14
 		prompt.Parent = root or hank
@@ -270,7 +343,7 @@ local function buildCamp(raft: Model): Model?
 		end)
 		local trade = Instance.new("ProximityPrompt")
 		trade.ActionText = "Trade"
-		trade.ObjectText = "Hank's shop"
+		trade.ObjectText = "Shop"
 		trade.KeyboardKeyCode = Enum.KeyCode.F
 		trade.RequiresLineOfSight = false
 		trade.MaxActivationDistance = 14
@@ -280,7 +353,7 @@ local function buildCamp(raft: Model): Model?
 			if player:GetAttribute("MetHank") ~= true then
 				onTalk(player, hank) -- meet him first: the gift
 			end
-			shopEvent:FireClient(player, "Open")
+			shopEvent:FireClient(player, "Open", who.Name)
 		end)
 		-- What he does, over his head: a cart sign.
 		local sign = Instance.new("BillboardGui")
@@ -303,7 +376,9 @@ local function buildCamp(raft: Model): Model?
 			while hank.Parent do
 				task.wait(rng:NextNumber(C.IdleTalkMin, C.IdleTalkMax))
 				if hank.Parent then
-					say(hank, C.IdleLines[rng:NextInteger(1, #C.IdleLines)])
+					local lines = table.clone(C.IdleLines)
+					table.insert(lines, who.Line)
+					say(hank, lines[rng:NextInteger(1, #lines)])
 				end
 			end
 		end)
@@ -379,7 +454,7 @@ function CampService.Start()
 		while true do
 			task.wait(0.5)
 			for _, camp in camps do
-				local hank = camp:FindFirstChild("Hank") :: Model?
+				local hank = camp:FindFirstChild("Helper") :: Model?
 				if hank then
 					local at = hank:GetPivot()
 					local best, bestD = nil, 20

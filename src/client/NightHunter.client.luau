@@ -1,0 +1,260 @@
+--!strict
+-- Glowjaw, the night hunter (NightHunterService; story.md §4d). Draws each server part as a long dark eel-fish with a
+-- glowing lure on a stalk: yellow while it hunts, red when it is about to bite (the tell). Its body follows the head
+-- like a snake. V / the mobile Hit button hits it when in reach. A health bar shows over it; a big warning shows when
+-- it is after YOU.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("NightHunter") :: RemoteEvent
+
+local player = Players.LocalPlayer
+local folder = workspace:WaitForChild("NightHunters")
+local H = Config.NIGHT_HUNTER
+
+local looks = Instance.new("Folder")
+looks.Name = "NightHunterLooks"
+looks.Parent = workspace
+
+local SEGMENTS = 7
+local GAP = 2.2
+local BODY = Color3.fromRGB(40, 50, 70)
+local BELLY = Color3.fromRGB(90, 110, 140)
+local LURE_HUNT = Color3.fromRGB(255, 230, 120)
+local LURE_TELL = Color3.fromRGB(255, 60, 50)
+
+type Look = { model: Model, head: BasePart, jaw: BasePart, segs: { BasePart }, trail: { Vector3 }, stalk: BasePart, lure: BasePart, light: PointLight, bar: Frame, gui: BillboardGui }
+local views: { [BasePart]: Look } = {}
+
+local function part(m: Model, size: Vector3, color: Color3, mat: Enum.Material?, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = size
+	p.Color = color
+	p.Material = mat or Enum.Material.SmoothPlastic
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = m
+	return p
+end
+
+local function build(src: BasePart): Look
+	local m = Instance.new("Model")
+	m.Name = "Glowjaw"
+	local head = part(m, Vector3.new(4, 3, 5), BODY, nil, Enum.PartType.Ball)
+	local jaw = part(m, Vector3.new(3.6, 1.2, 4), BELLY)
+	-- Teeth: a white row along the jaw (blocky, friendly-scary).
+	for i = -2, 2 do
+		local t = part(m, Vector3.new(0.4, 0.6, 0.4), Color3.new(1, 1, 1))
+		t.Name = "Tooth" .. i
+	end
+	for _, x in { -1, 1 } do
+		local eye = part(m, Vector3.new(0.9, 0.9, 0.9), Color3.fromRGB(255, 240, 160), Enum.Material.Neon, Enum.PartType.Ball)
+		eye.Name = if x < 0 then "EyeL" else "EyeR"
+	end
+	local stalk = part(m, Vector3.new(0.3, 3, 0.3), BODY)
+	local lure = part(m, Vector3.new(1.4, 1.4, 1.4), LURE_HUNT, Enum.Material.Neon, Enum.PartType.Ball)
+	local light = Instance.new("PointLight")
+	light.Range = 22
+	light.Brightness = 3
+	light.Color = LURE_HUNT
+	light.Parent = lure
+	local segs = {}
+	for i = 1, SEGMENTS do
+		local s = 3.4 - i * 0.35
+		table.insert(segs, part(m, Vector3.new(s, s * 0.8, 3), BODY:Lerp(BELLY, i / SEGMENTS * 0.3), nil, Enum.PartType.Ball))
+	end
+	local tail = part(m, Vector3.new(0.3, 2.4, 2), BODY)
+	tail.Name = "Tail"
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(120, 14)
+	gui.StudsOffset = Vector3.new(0, 4.5, 0)
+	gui.AlwaysOnTop = true
+	gui.Adornee = head
+	local back = Instance.new("Frame")
+	back.Size = UDim2.fromScale(1, 1)
+	back.BackgroundColor3 = Color3.fromRGB(30, 20, 30)
+	back.Parent = gui
+	Instance.new("UICorner", back).CornerRadius = UDim.new(0.5, 0)
+	local bar = Instance.new("Frame")
+	bar.Size = UDim2.fromScale(1, 1)
+	bar.BackgroundColor3 = Color3.fromRGB(255, 90, 70)
+	bar.Parent = back
+	Instance.new("UICorner", bar).CornerRadius = UDim.new(0.5, 0)
+	gui.Parent = head
+	m.Parent = looks
+	local trail = {}
+	for i = 1, SEGMENTS + 1 do
+		trail[i] = src.Position
+	end
+	return { model = m, head = head, jaw = jaw, segs = segs, trail = trail, stalk = stalk, lure = lure, light = light, bar = bar, gui = gui }
+end
+
+-- Warning across the top when it hunts you.
+local gui = Instance.new("ScreenGui")
+gui.Name = "NightHunter"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+local warn = Instance.new("TextLabel")
+warn.AnchorPoint = Vector2.new(0.5, 0)
+warn.Position = UDim2.new(0.5, 0, 0, 70)
+warn.Size = UDim2.fromOffset(340, 40)
+warn.BackgroundColor3 = Color3.fromRGB(120, 20, 30)
+warn.BackgroundTransparency = 0.15
+warn.TextColor3 = Color3.new(1, 1, 1)
+warn.Font = Enum.Font.FredokaOne
+warn.TextScaled = true
+warn.Text = "👀 Glowjaw sees you! Go to the light!"
+warn.Visible = false
+warn.Parent = gui
+Instance.new("UICorner", warn).CornerRadius = UDim.new(0.3, 0)
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 3
+stroke.Color = Color3.fromRGB(60, 0, 10)
+stroke.Parent = warn
+
+local toast = warn:Clone()
+toast.Position = UDim2.new(0.5, 0, 0, 116)
+toast.BackgroundColor3 = Color3.fromRGB(30, 110, 60)
+toast.Parent = gui
+local toastToken = 0
+local function showToast(text: string)
+	toastToken += 1
+	local mine = toastToken
+	toast.Text = text
+	toast.Visible = true
+	task.delay(2, function()
+		if toastToken == mine then
+			toast.Visible = false
+		end
+	end)
+end
+
+local function nearest(): BasePart?
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) then
+		return nil
+	end
+	for _, h in folder:GetChildren() do
+		if h:IsA("BasePart") and h:GetAttribute("State") ~= "Under" and (h.Position - root.Position).Magnitude <= H.HitRange then
+			return h
+		end
+	end
+	return nil
+end
+
+local function hit()
+	local h = nearest()
+	if h then
+		remote:FireServer("Hit", h)
+	end
+end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if not processed and input.KeyCode == Enum.KeyCode.V then
+		hit()
+	end
+end)
+HudBus.RegisterAction("HunterHit", function(down: boolean)
+	if down then
+		hit()
+	end
+end)
+
+remote.OnClientEvent:Connect(function(action: string, ok: boolean, reason: string)
+	if action == "Hit" and ok and reason == "under" then
+		showToast(`🌊 Glowjaw swam away! +{H.Coins} 💰`)
+	end
+end)
+
+local wasNear = false
+local t = 0
+RunService.RenderStepped:Connect(function(dt)
+	t += dt
+	for src, v in views do
+		if not src.Parent then
+			v.model:Destroy()
+			views[src] = nil
+		end
+	end
+	local huntingMe = false
+	for _, src in folder:GetChildren() do
+		if src:IsA("BasePart") and not views[src] then
+			views[src] = build(src)
+		end
+	end
+	for src, v in views do
+		local state = src:GetAttribute("State")
+		local under = state == "Under" or src.Position.Y < Config.RAFT_DECK_Y - 20
+		v.model.Parent = if under then nil else looks
+		if under then
+			continue
+		end
+		if src:GetAttribute("TargetId") == player.UserId and state ~= "Wait" then
+			huntingMe = true
+		end
+		-- Head follows the server part; the body follows the head's path (a snake).
+		local cf = v.head.CFrame:Lerp(src.CFrame, math.min(1, dt * 8))
+		local bob = math.sin(t * 2) * 0.3
+		cf = CFrame.new(cf.Position + Vector3.new(0, bob, 0)) * cf.Rotation
+		v.head.CFrame = cf
+		local tell = state == "Tell"
+		local open = if tell then 0.45 + math.sin(t * 20) * 0.1 else 0.12
+		v.jaw.CFrame = cf * CFrame.new(0, -1.1, -0.6) * CFrame.Angles(open, 0, 0) * CFrame.new(0, 0, -0.8)
+		for i = -2, 2 do
+			local tooth = v.model:FindFirstChild("Tooth" .. i) :: BasePart?
+			if tooth then
+				tooth.CFrame = v.jaw.CFrame * CFrame.new(i * 0.7, 0.8, -1.6)
+			end
+		end
+		for _, x in { -1, 1 } do
+			local eye = v.model:FindFirstChild(if x < 0 then "EyeL" else "EyeR") :: BasePart?
+			if eye then
+				eye.CFrame = cf * CFrame.new(x * 1.3, 0.8, -1.6)
+				eye.Color = if tell then LURE_TELL else Color3.fromRGB(255, 240, 160)
+			end
+		end
+		v.stalk.CFrame = cf * CFrame.new(0, 2.2, -1) * CFrame.Angles(math.rad(-30), 0, 0)
+		v.lure.CFrame = cf * CFrame.new(0, 3.6 + math.sin(t * 3) * 0.3, -2.4)
+		local col = if tell then LURE_TELL else LURE_HUNT
+		v.lure.Color = col
+		v.light.Color = col
+		v.light.Brightness = if tell then 5 + math.sin(t * 25) * 2 else 3
+		-- Body trail.
+		if (v.trail[1] - cf.Position).Magnitude > GAP * 0.5 then
+			table.insert(v.trail, 1, cf.Position)
+			v.trail[SEGMENTS + 2] = nil
+		end
+		for i, seg in v.segs do
+			local a = v.trail[i] or cf.Position
+			local b = v.trail[i + 1] or a
+			local pos = a:Lerp(b, 0.5) + Vector3.new(0, math.sin(t * 4 + i) * 0.25, 0)
+			seg.CFrame = if (a - b).Magnitude > 0.05 then CFrame.lookAt(pos, a) else CFrame.new(pos) * cf.Rotation
+		end
+		local last = v.segs[#v.segs]
+		local tailPart = v.model:FindFirstChild("Tail") :: BasePart?
+		if tailPart then
+			tailPart.CFrame = last.CFrame * CFrame.new(0, 0, 1.8) * CFrame.Angles(0, math.sin(t * 6) * 0.5, 0)
+		end
+		local hp, max = src:GetAttribute("Health"), src:GetAttribute("MaxHealth")
+		if typeof(hp) == "number" and typeof(max) == "number" and max > 0 then
+			v.bar.Size = UDim2.fromScale(math.clamp(hp / max, 0, 1), 1)
+			v.gui.Enabled = hp < max
+		end
+	end
+	warn.Visible = huntingMe
+	local near = nearest() ~= nil
+	if near ~= wasNear then
+		wasNear = near
+		HudBus.SetState("HunterNear", near)
+	end
+end)

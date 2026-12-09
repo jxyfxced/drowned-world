@@ -80,6 +80,17 @@ local function open(player: Player, chest: Model, raft: Model)
 	setOpen(chest, true)
 	local coins = rng:NextInteger(tier.Coins[1], tier.Coins[2])
 	local at = chest:GetPivot().Position
+	if tier.Gives and InventoryService.Get(player, tier.Gives) <= 0 then
+		-- The opener's first time: the special find instead of coins.
+		InventoryService.Add(player, tier.Gives, 1)
+		player:SetAttribute("LastChest", `{chest:GetAttribute("Tier")}|0|{os.clock()}|{tier.Gives}`)
+		task.delay(tier.Respawn, function()
+			if chest.Parent then
+				setOpen(chest, false)
+			end
+		end)
+		return
+	end
 	for _, p in Players:GetPlayers() do
 		local char = p.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?

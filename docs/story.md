@@ -368,6 +368,19 @@ over its head.
 
 Friendly animals of the coast are helpers, not hunters (pelican, manatee, dolphin): see the rescue-helper task.
 
+## 4d. Glowjaw, the night hunter (brother A 2026-12-09: "a monster that finds you at night")
+- **What it is:** a big Hollow creature, older than the mimics: a long dark eel-fish with a glowing lure on its head.
+  Like every Hollow animal it eats by copying: its lure copies a **lantern**, so from far it looks like a lost boat's
+  light. People who swam toward "a light in the water" never came back.
+- **Evidence:** radio day 12 (Channel 6 call-in): "Don't swim to lights on the water at night. They aren't boats."
+  A missing-person flyer on the pier: "Last seen swimming to a light, night of the flood." The opening movie shows the
+  lure for one shot.
+- **What it does:** every night it comes to each raft and picks the one player standing **in the dark** (outside the
+  fire's and torches' light). It follows that player, its lure bobbing. It cannot enter light. Close up its lure turns
+  red (the tell), then it bites. Hit it (V / Hit) to send it under; it comes back later that night, a bit angrier.
+- **Why it matters / what to do:** stay in the light at night, carry torches out with you, and stick together. It is
+  the reason the light circle matters even when no mimics are near.
+
 ## 5. The ending (Last City)
 - The gate opens. Inside it is dry, small, crowded, and real: gardens on roofs, kids, a market.
 - Juno meets the crew at the radio mast: she's younger than she sounded and has been reading the same broadcast for

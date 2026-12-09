@@ -1,7 +1,7 @@
 --!strict
 -- Gear: weapons and armor (A-AI, 2026-12-09; docs/gear.md, Config GEAR_WEAPONS / GEAR_ARMOR).
 -- Your best weapon is the one you fight with and your best armor is always worn (no menus, kids: no choosing).
--- Everyone has the Paddle; better ones are inventory items (Item_<Name>) you craft, find or win.
+-- Everyone has the Fishing Spear; better ones are inventory items (Item_<Name>) you craft, find or win.
 --
 -- Other services ask:
 --   GearService.Damage(player, base): number   -- a hit's damage with the player's weapon (base * Power)

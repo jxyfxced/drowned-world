@@ -1,0 +1,566 @@
+--!strict
+-- The drowned town's streets and life on the sea floor round your crew's raft (brother A 2026-12-09: "city floor,
+-- roads, sidewalks, everything ... underwater add wildlife / non-wildlife based on area in city"). Looks only,
+-- client side. The terrain grid (Asphalt roads, Concrete sidewalks) is the server's (SeaService, Config.SEA_CITY);
+-- here:
+--   paint: double yellow lines down each road, white crosswalks at the crossings, curbs along the sidewalks;
+--   street things on the corners: street lights (some knocked over), fire hydrants, mailboxes, stop signs, parked cars;
+--   things that belong to the nearest place (a gas station has oil drums, the mall shopping carts, the school a bus...);
+--   wildlife: fish schools that swim round, crabs on the sidewalks, jellyfish drifting, starfish, seaweed.
+-- A thing has a Studio AI mesh when Config.SEA_PROP_MESHES has one; else it is built from parts.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local AssetService = game:GetService("AssetService")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Places = require(Shared:WaitForChild("Places"))
+
+local player = Players.LocalPlayer
+local rafts = workspace:WaitForChild("Rafts")
+local C = Config.SEA_CITY
+local SURFACE = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+-- Terrain is built in 4-stud voxels (SeaService), so the real street top is the water floor rounded up to 4.
+-- The real top is measured once per build (a ray down at the raft's spot); this is the guess before that.
+local FLOOR = math.ceil((SURFACE - Config.LOOK_WATER_DEPTH) / 4) * 4 + 2
+local function measureFloor(origin: Vector3)
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = { workspace.Terrain }
+	rp.IgnoreWater = true
+	for _, off in { Vector3.zero, Vector3.new(60, 0, 0), Vector3.new(0, 0, 60), Vector3.new(-60, 0, -60) } do
+		local hit = workspace:Raycast(origin + off + Vector3.new(0, SURFACE, 0), Vector3.new(0, -Config.LOOK_WATER_DEPTH - 20, 0), rp)
+		if hit and hit.Position.Y < SURFACE - 10 then
+			FLOOR = hit.Position.Y
+			return
+		end
+	end
+end
+
+local view = Instance.new("Folder")
+view.Name = "SeaFloorView"
+view.Parent = workspace
+
+local function myRaft(): Model?
+	local leaderId = player:GetAttribute("CrewLeaderId")
+	local raft = (if typeof(leaderId) == "number" then rafts:FindFirstChild(`Raft_{leaderId}`) else nil)
+		or rafts:FindFirstChild(`Raft_{player.UserId}`)
+	return if raft and raft:IsA("Model") then raft else nil
+end
+
+local function part(parent: Instance, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, collide: boolean?): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = collide == true
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Parent = parent
+	return p
+end
+
+-- Studio AI meshes (Config.SEA_PROP_MESHES[kind] = { Mesh, Texture, Size }): loaded once each.
+local meshCache: { [string]: MeshPart | false } = {}
+local function mesh(kind: string, parent: Instance, cf: CFrame): boolean
+	local look = (Config.SEA_PROP_MESHES or {})[kind]
+	if not look or look.Mesh == "" then
+		return false
+	end
+	if meshCache[kind] == nil then
+		local ok, m = pcall(function()
+			return AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		end)
+		if ok and m then
+			if look.Texture ~= "" then
+				m.TextureContent = Content.fromUri("rbxassetid://" .. look.Texture)
+			end
+			m.Anchored = true
+			m.CanCollide = false
+			m.CanQuery = false
+			m.CastShadow = false
+			meshCache[kind] = m
+		else
+			meshCache[kind] = false
+		end
+	end
+	local t = meshCache[kind]
+	if not t then
+		return false
+	end
+	local m = t:Clone()
+	m.Size = look.Size
+	m.CFrame = cf * CFrame.new(0, look.Size.Y / 2, 0)
+	m.Parent = parent
+	return true
+end
+
+-- Things ------------------------------------------------------------------------------------------------------------
+local ALGAE = Color3.fromRGB(70, 120, 80)
+local function mossy(c: Color3, f: number?): Color3
+	return c:Lerp(ALGAE, f or 0.2)
+end
+
+local CAR_COLORS = { Color3.fromRGB(220, 60, 50), Color3.fromRGB(60, 120, 220), Color3.fromRGB(250, 200, 60), Color3.fromRGB(240, 240, 240), Color3.fromRGB(80, 180, 120), Color3.fromRGB(255, 140, 60) }
+
+local builders: { [string]: (Instance, CFrame, Random) -> () } = {}
+
+builders.Car = function(p, cf, rng)
+	if mesh("Car", p, cf) then
+		return
+	end
+	local col = mossy(CAR_COLORS[rng:NextInteger(1, #CAR_COLORS)], 0.15)
+	part(p, Vector3.new(6, 2.2, 12), cf * CFrame.new(0, 1.9, 0), col, Enum.Material.SmoothPlastic, true)
+	part(p, Vector3.new(5.4, 2, 6), cf * CFrame.new(0, 3.9, 0.6), col)
+	part(p, Vector3.new(5.5, 1.6, 0.2), cf * CFrame.new(0, 3.9, -2.45), Color3.fromRGB(120, 190, 220), Enum.Material.Glass)
+	for _, x in { -2.7, 2.7 } do
+		for _, z in { -3.8, 3.8 } do
+			local w = part(p, Vector3.new(1, 2.2, 2.2), cf * CFrame.new(x, 1.1, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(30, 30, 34))
+			w.Shape = Enum.PartType.Cylinder
+		end
+	end
+	part(p, Vector3.new(1, 0.6, 0.2), cf * CFrame.new(-2, 2.4, -6.05), Color3.fromRGB(255, 240, 180), Enum.Material.Neon)
+	part(p, Vector3.new(1, 0.6, 0.2), cf * CFrame.new(2, 2.4, -6.05), Color3.fromRGB(255, 240, 180), Enum.Material.Neon)
+end
+
+builders.StreetLight = function(p, cf, rng)
+	local fallen = rng:NextNumber() < 0.4
+	local base = if fallen then cf * CFrame.Angles(math.rad(80), math.rad(rng:NextNumber(0, 360)), 0) else cf
+	part(p, Vector3.new(0.7, 14, 0.7), base * CFrame.new(0, 7, 0), Color3.fromRGB(70, 80, 90), Enum.Material.Metal)
+	part(p, Vector3.new(0.5, 0.5, 3.4), base * CFrame.new(0, 13.8, -1.5), Color3.fromRGB(70, 80, 90), Enum.Material.Metal)
+	part(p, Vector3.new(1.4, 0.5, 1.4), base * CFrame.new(0, 13.5, -3), Color3.fromRGB(255, 220, 140), Enum.Material.Neon)
+end
+
+builders.Hydrant = function(p, cf)
+	local b = part(p, Vector3.new(1.4, 2.4, 1.4), cf * CFrame.new(0, 1.2, 0), Color3.fromRGB(230, 50, 40))
+	b.Shape = Enum.PartType.Cylinder
+	b.CFrame = cf * CFrame.new(0, 1.2, 0) * CFrame.Angles(0, 0, math.rad(90))
+	part(p, Vector3.new(2.2, 0.5, 0.5), cf * CFrame.new(0, 1.6, 0), Color3.fromRGB(230, 50, 40))
+	local cap = part(p, Vector3.new(1, 1, 1), cf * CFrame.new(0, 2.5, 0), Color3.fromRGB(240, 200, 60))
+	cap.Shape = Enum.PartType.Ball
+end
+
+builders.Mailbox = function(p, cf)
+	part(p, Vector3.new(0.4, 3.6, 0.4), cf * CFrame.new(0, 1.8, 0), Color3.fromRGB(90, 70, 50), Enum.Material.Wood)
+	part(p, Vector3.new(1.4, 1.3, 2.4), cf * CFrame.new(0, 4.1, 0), Color3.fromRGB(60, 90, 160), Enum.Material.Metal)
+	part(p, Vector3.new(0.15, 0.9, 0.4), cf * CFrame.new(0.78, 4.5, 0.6), Color3.fromRGB(220, 50, 40))
+end
+
+builders.StopSign = function(p, cf, rng)
+	local lean = cf * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-25, 25)))
+	part(p, Vector3.new(0.35, 8, 0.35), lean * CFrame.new(0, 4, 0), Color3.fromRGB(160, 160, 170), Enum.Material.Metal)
+	local sign = part(p, Vector3.new(2.6, 2.6, 0.2), lean * CFrame.new(0, 8.4, 0), Color3.fromRGB(220, 40, 40))
+	local g = Instance.new("SurfaceGui")
+	g.Face = Enum.NormalId.Front
+	g.Parent = sign
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Text = "STOP"
+	t.TextScaled = true
+	t.Font = Enum.Font.GothamBlack
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.Parent = g
+end
+
+builders.TrashCan = function(p, cf, rng)
+	local tipped = rng:NextNumber() < 0.5
+	local c = cf * (if tipped then CFrame.new(0, 0.9, 0) * CFrame.Angles(0, rng:NextNumber(0, 6), math.rad(90)) * CFrame.new(0, -0.9, 0) else CFrame.new())
+	local b = part(p, Vector3.new(3, 1.8, 1.8), c * CFrame.new(0, 1.5, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(70, 130, 80), Enum.Material.Metal)
+	b.Shape = Enum.PartType.Cylinder
+end
+
+builders.OilDrum = function(p, cf, rng)
+	local b = part(p, Vector3.new(3.2, 2.2, 2.2), cf * CFrame.new(0, 1.6, 0) * CFrame.Angles(0, 0, math.rad(90)), if rng:NextNumber() < 0.5 then Color3.fromRGB(40, 90, 170) else Color3.fromRGB(220, 70, 40), Enum.Material.Metal)
+	b.Shape = Enum.PartType.Cylinder
+end
+
+builders.GasPump = function(p, cf)
+	part(p, Vector3.new(2.4, 5.4, 1.6), cf * CFrame.new(0, 2.7, 0), Color3.fromRGB(230, 60, 50))
+	part(p, Vector3.new(2, 1.4, 0.1), cf * CFrame.new(0, 4, -0.85), Color3.fromRGB(30, 40, 50), Enum.Material.Glass)
+	part(p, Vector3.new(0.3, 2, 0.3), cf * CFrame.new(1.3, 2.4, 0), Color3.fromRGB(30, 30, 30))
+end
+
+builders.Cart = function(p, cf, rng)
+	if mesh("Cart", p, cf) then
+		return
+	end
+	local c = cf * CFrame.Angles(0, 0, if rng:NextNumber() < 0.4 then math.rad(90) else 0)
+	part(p, Vector3.new(2.6, 2, 3.4), c * CFrame.new(0, 2.4, 0), Color3.fromRGB(190, 200, 210), Enum.Material.DiamondPlate).Transparency = 0.3
+	part(p, Vector3.new(2.6, 0.2, 0.2), c * CFrame.new(0, 3.6, 1.9), Color3.fromRGB(220, 40, 40))
+	for _, x in { -1.1, 1.1 } do
+		for _, z in { -1.4, 1.4 } do
+			part(p, Vector3.new(0.4, 1.4, 0.4), c * CFrame.new(x, 0.7, z), Color3.fromRGB(60, 60, 66))
+		end
+	end
+end
+
+builders.Bus = function(p, cf)
+	if mesh("Bus", p, cf) then
+		return
+	end
+	local y = mossy(Color3.fromRGB(250, 190, 30), 0.2)
+	part(p, Vector3.new(8, 7, 30), cf * CFrame.new(0, 4.5, 0), y, Enum.Material.SmoothPlastic, true)
+	part(p, Vector3.new(8.1, 0.6, 30.1), cf * CFrame.new(0, 3.2, 0), Color3.fromRGB(30, 30, 30))
+	for i = -3, 3 do
+		part(p, Vector3.new(8.15, 2, 2.6), cf * CFrame.new(0, 6, i * 3.8), Color3.fromRGB(110, 170, 210), Enum.Material.Glass)
+	end
+	local sign = part(p, Vector3.new(6, 1.2, 0.2), cf * CFrame.new(0, 7.6, -15.05), Color3.fromRGB(30, 30, 30))
+	local g = Instance.new("SurfaceGui")
+	g.Face = Enum.NormalId.Front
+	g.Parent = sign
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Text = "SCHOOL BUS"
+	t.TextScaled = true
+	t.Font = Enum.Font.GothamBlack
+	t.TextColor3 = Color3.fromRGB(250, 190, 30)
+	t.Parent = g
+end
+
+builders.Locker = function(p, cf, rng)
+	local lean = cf * CFrame.Angles(math.rad(if rng:NextNumber() < 0.5 then 80 else 0), 0, 0)
+	part(p, Vector3.new(4.5, 6, 1.6), lean * CFrame.new(0, 3, 0), Color3.fromRGB(60, 110, 200), Enum.Material.Metal)
+end
+
+builders.PoolFloat = function(p, cf, rng)
+	local cols = { Color3.fromRGB(255, 100, 160), Color3.fromRGB(255, 220, 60), Color3.fromRGB(80, 220, 230) }
+	local ring = part(p, Vector3.new(0.9, 4, 4), cf * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, 0, math.rad(90)), cols[rng:NextInteger(1, 3)])
+	ring.Shape = Enum.PartType.Cylinder
+	part(p, Vector3.new(1, 2, 2), cf * CFrame.new(0, 0.6, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(40, 90, 120)).Shape = Enum.PartType.Cylinder
+end
+
+builders.GolfCart = function(p, cf)
+	part(p, Vector3.new(4, 2, 7), cf * CFrame.new(0, 1.8, 0), Color3.fromRGB(240, 240, 235), Enum.Material.SmoothPlastic, true)
+	part(p, Vector3.new(4.2, 0.3, 4), cf * CFrame.new(0, 5.6, 0.5), Color3.fromRGB(40, 140, 90))
+	for _, x in { -1.8, 1.8 } do
+		part(p, Vector3.new(0.25, 3, 0.25), cf * CFrame.new(x, 4, -1.2), Color3.fromRGB(60, 60, 66))
+	end
+	part(p, Vector3.new(0.2, 4, 0.2), cf * CFrame.new(4, 2, 3), Color3.fromRGB(240, 240, 240))
+	part(p, Vector3.new(1.4, 0.9, 0.1), cf * CFrame.new(4.7, 3.6, 3), Color3.fromRGB(230, 40, 40))
+end
+
+builders.Boat = function(p, cf)
+	if mesh("Boat", p, cf) then
+		return
+	end
+	local hull = mossy(Color3.fromRGB(245, 245, 245), 0.25)
+	part(p, Vector3.new(7, 3, 16), cf * CFrame.new(0, 1.5, 0) * CFrame.Angles(0, 0, math.rad(25)), hull, Enum.Material.SmoothPlastic, true)
+	part(p, Vector3.new(7.1, 0.6, 16.1), cf * CFrame.new(0, 2.6, 0) * CFrame.Angles(0, 0, math.rad(25)), Color3.fromRGB(40, 90, 170))
+end
+
+builders.Bench = function(p, cf)
+	part(p, Vector3.new(6, 0.4, 1.8), cf * CFrame.new(0, 1.8, 0), Color3.fromRGB(150, 100, 60), Enum.Material.WoodPlanks)
+	part(p, Vector3.new(6, 1.6, 0.3), cf * CFrame.new(0, 2.8, 0.8), Color3.fromRGB(150, 100, 60), Enum.Material.WoodPlanks)
+	for _, x in { -2.6, 2.6 } do
+		part(p, Vector3.new(0.3, 1.8, 1.8), cf * CFrame.new(x, 0.9, 0), Color3.fromRGB(50, 50, 55), Enum.Material.Metal)
+	end
+end
+
+builders.Planter = function(p, cf, rng)
+	part(p, Vector3.new(3, 1.6, 3), cf * CFrame.new(0, 0.8, 0), Color3.fromRGB(190, 110, 70), Enum.Material.Brick)
+	local bush = part(p, Vector3.new(3.4, 3, 3.4), cf * CFrame.new(0, 2.6, 0), Color3.fromRGB(60, 170, 90), Enum.Material.Grass)
+	bush.Shape = Enum.PartType.Ball
+	if rng:NextNumber() < 0.6 then
+		local f = part(p, Vector3.new(0.8, 0.8, 0.8), cf * CFrame.new(0.8, 3.8, 0.4), Color3.fromRGB(255, 120, 170), Enum.Material.Neon)
+		f.Shape = Enum.PartType.Ball
+	end
+end
+
+builders.Bike = function(p, cf)
+	local c = cf * CFrame.Angles(0, 0, math.rad(85))
+	for _, z in { -1.6, 1.6 } do
+		local w = part(p, Vector3.new(0.2, 2.4, 2.4), c * CFrame.new(0, 1.2, z) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(30, 30, 30))
+		w.Shape = Enum.PartType.Cylinder
+	end
+	part(p, Vector3.new(0.3, 0.3, 3.4), c * CFrame.new(0, 1.8, 0), Color3.fromRGB(230, 70, 120), Enum.Material.Metal)
+end
+
+-- Life -----------------------------------------------------------------------------------------------------------------
+type Mover = { model: Instance, kind: string, centre: Vector3, r: number, speed: number, phase: number, parts: { BasePart }, offsets: { CFrame } }
+local movers: { Mover } = {}
+
+local FISH_COLORS = { Color3.fromRGB(255, 170, 40), Color3.fromRGB(80, 200, 255), Color3.fromRGB(255, 230, 80), Color3.fromRGB(150, 255, 170), Color3.fromRGB(255, 120, 160) }
+
+local function fishSchool(p: Instance, at: Vector3, rng: Random)
+	local m = Instance.new("Model")
+	m.Name = "FishSchool"
+	local col = FISH_COLORS[rng:NextInteger(1, #FISH_COLORS)]
+	local parts, offsets = {}, {}
+	for _ = 1, rng:NextInteger(6, 10) do
+		local body = part(m, Vector3.new(0.5, 0.7, 1.4), CFrame.new(at), col, Enum.Material.SmoothPlastic)
+		body.Shape = Enum.PartType.Ball
+		local tail = part(m, Vector3.new(0.1, 0.6, 0.5), CFrame.new(at), col:Lerp(Color3.new(1, 1, 1), 0.3))
+		local w1 = Instance.new("WeldConstraint")
+		tail.CFrame = body.CFrame * CFrame.new(0, 0, 0.85)
+		tail.Anchored = false
+		w1.Part0, w1.Part1 = body, tail
+		w1.Parent = tail
+		table.insert(parts, body)
+		table.insert(offsets, CFrame.new(rng:NextNumber(-3, 3), rng:NextNumber(-1.5, 1.5), rng:NextNumber(-3, 3)))
+	end
+	m.Parent = p
+	table.insert(movers, { model = m, kind = "School", centre = at, r = rng:NextNumber(8, 18), speed = rng:NextNumber(0.25, 0.5) * (if rng:NextNumber() < 0.5 then -1 else 1), phase = rng:NextNumber(0, 6.28), parts = parts, offsets = offsets })
+end
+
+local function crab(p: Instance, at: Vector3, rng: Random)
+	local m = Instance.new("Model")
+	m.Name = "Crab"
+	local body = part(m, Vector3.new(1.8, 0.7, 1.3), CFrame.new(at + Vector3.new(0, 0.4, 0)), Color3.fromRGB(240, 90, 50))
+	local parts, offsets = { body }, { CFrame.new() }
+	for _, x in { -1, 1 } do
+		local claw = part(m, Vector3.new(0.6, 0.5, 0.6), body.CFrame * CFrame.new(x * 1.1, 0.1, -0.8), Color3.fromRGB(250, 110, 60))
+		claw.Shape = Enum.PartType.Ball
+		table.insert(parts, claw)
+		table.insert(offsets, CFrame.new(x * 1.1, 0.1, -0.8))
+		for i = -1, 1 do
+			local leg = part(m, Vector3.new(0.9, 0.15, 0.15), body.CFrame * CFrame.new(x * 1.2, -0.2, i * 0.4), Color3.fromRGB(220, 80, 40))
+			table.insert(parts, leg)
+			table.insert(offsets, CFrame.new(x * 1.2, -0.2, i * 0.4))
+		end
+		local eye = part(m, Vector3.new(0.25, 0.5, 0.25), body.CFrame * CFrame.new(x * 0.35, 0.5, -0.5), Color3.fromRGB(20, 20, 20))
+		table.insert(parts, eye)
+		table.insert(offsets, CFrame.new(x * 0.35, 0.5, -0.5))
+	end
+	m.Parent = p
+	table.insert(movers, { model = m, kind = "Crab", centre = at, r = rng:NextNumber(2, 5), speed = rng:NextNumber(0.4, 0.8), phase = rng:NextNumber(0, 6.28), parts = parts, offsets = offsets })
+end
+
+local function jelly(p: Instance, at: Vector3, rng: Random)
+	local m = Instance.new("Model")
+	m.Name = "Jellyfish"
+	local col = if rng:NextNumber() < 0.5 then Color3.fromRGB(255, 150, 220) else Color3.fromRGB(170, 160, 255)
+	local bell = part(m, Vector3.new(2.6, 1.6, 2.6), CFrame.new(at), col, Enum.Material.Neon)
+	bell.Shape = Enum.PartType.Ball
+	bell.Transparency = 0.35
+	local parts, offsets = { bell }, { CFrame.new() }
+	for i = 1, 4 do
+		local a = i / 4 * math.pi * 2
+		local t = part(m, Vector3.new(0.15, 2.6, 0.15), CFrame.new(at), col, Enum.Material.Neon)
+		t.Transparency = 0.4
+		table.insert(parts, t)
+		table.insert(offsets, CFrame.new(math.cos(a) * 0.6, -1.6, math.sin(a) * 0.6))
+	end
+	m.Parent = p
+	table.insert(movers, { model = m, kind = "Jelly", centre = at, r = 0, speed = rng:NextNumber(0.6, 1), phase = rng:NextNumber(0, 6.28), parts = parts, offsets = offsets })
+end
+
+local function starfish(p: Instance, at: Vector3, rng: Random)
+	local col = if rng:NextNumber() < 0.5 then Color3.fromRGB(255, 140, 60) else Color3.fromRGB(240, 80, 120)
+	for i = 1, 5 do
+		local a = i / 5 * math.pi * 2
+		part(p, Vector3.new(0.5, 0.25, 1.4), CFrame.new(at + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -0.6), col)
+	end
+end
+
+local function seaweed(p: Instance, at: Vector3, rng: Random)
+	for _ = 1, rng:NextInteger(3, 6) do
+		local h = rng:NextNumber(4, 12)
+		local off = Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2))
+		part(p, Vector3.new(0.5, h, 0.5), CFrame.new(at + off + Vector3.new(0, h / 2, 0)) * CFrame.Angles(math.rad(rng:NextNumber(-10, 10)), 0, math.rad(rng:NextNumber(-10, 10))), Color3.fromRGB(70, 180, 90), Enum.Material.Grass)
+	end
+end
+
+-- What each place leaves on the street round it (brother A: "based on area in city").
+local AREA: { [string]: { things: { string }, life: { string } } } = {
+	GasStation = { things = { "OilDrum", "OilDrum", "GasPump", "Car" }, life = { "Crab", "School" } },
+	WaterPark = { things = { "PoolFloat", "PoolFloat", "Bench" }, life = { "Jelly", "Jelly", "School" } },
+	MiniGolf = { things = { "GolfCart", "Planter", "Bench" }, life = { "Starfish", "Crab" } },
+	Pier = { things = { "Boat", "Bench", "TrashCan" }, life = { "School", "School", "Jelly", "Starfish" } },
+	Suburbs = { things = { "Car", "Mailbox", "Bike", "TrashCan" }, life = { "Crab", "Seaweed" } },
+	PalmettoCourts = { things = { "Car", "Mailbox", "Bike" }, life = { "Crab", "Seaweed" } },
+	BusYard = { things = { "Bus", "Bus", "Car" }, life = { "School", "Crab" } },
+	Mall = { things = { "Cart", "Cart", "Cart", "Car", "Bench" }, life = { "School", "Jelly" } },
+	School = { things = { "Bus", "Locker", "Locker", "Bike" }, life = { "School", "Crab" } },
+	Gardens = { things = { "Planter", "Planter", "Bench" }, life = { "School", "Seaweed", "Seaweed", "Starfish" } },
+}
+
+local function lifeAt(p: Instance, kind: string, at: Vector3, rng: Random)
+	if kind == "School" then
+		fishSchool(p, at + Vector3.new(0, rng:NextNumber(6, 22), 0), rng)
+	elseif kind == "Crab" then
+		crab(p, at, rng)
+	elseif kind == "Jelly" then
+		jelly(p, Vector3.new(at.X, SURFACE - rng:NextNumber(4, 14), at.Z), rng)
+	elseif kind == "Starfish" then
+		starfish(p, at, rng)
+	elseif kind == "Seaweed" then
+		seaweed(p, at, rng)
+	end
+end
+
+-- Build ---------------------------------------------------------------------------------------------------------------
+local function paintRoads(origin: Vector3, rng: Random)
+	local B, R = C.Block, C.ViewRadius
+	local half, walk = C.Road / 2, C.Road / 2 + C.Walk
+	local y = FLOOR + 0.06
+	local yellow = Color3.fromRGB(250, 200, 40)
+	local k0x, k1x = math.floor((origin.X - R) / B), math.ceil((origin.X + R) / B)
+	local k0z, k1z = math.floor((origin.Z - R) / B), math.ceil((origin.Z + R) / B)
+	local paint = Instance.new("Folder")
+	paint.Name = "Paint"
+	paint.Parent = view
+	for axis = 1, 2 do
+		for k = if axis == 1 then k0x else k0z, if axis == 1 then k1x else k1z do
+			local roadAt = k * B
+			for seg = if axis == 1 then k0z else k0x, (if axis == 1 then k1z else k1x) - 1 do
+				local a0, a1 = seg * B + walk, (seg + 1) * B - walk
+				local mid, len = (a0 + a1) / 2, a1 - a0
+				local function at(off: number, h: number): CFrame
+					return if axis == 1 then CFrame.new(roadAt + off, y + h, mid) else CFrame.new(mid, y + h, roadAt + off) * CFrame.Angles(0, math.rad(90), 0)
+				end
+				-- Double yellow line and two curbs (one long part each: light for phones).
+				part(paint, Vector3.new(0.35, 0.12, len), at(-0.4, 0), yellow, Enum.Material.SmoothPlastic)
+				part(paint, Vector3.new(0.35, 0.12, len), at(0.4, 0), yellow, Enum.Material.SmoothPlastic)
+				part(paint, Vector3.new(0.8, 0.9, len), at(-half - 0.4, 0.4), Color3.fromRGB(190, 190, 185), Enum.Material.Concrete, true)
+				part(paint, Vector3.new(0.8, 0.9, len), at(half + 0.4, 0.4), Color3.fromRGB(190, 190, 185), Enum.Material.Concrete, true)
+				-- Crosswalk stripes at the start of each block.
+				for s = -2, 1 do
+					local off = (s + 0.5) * 5.2
+					local stripe = if axis == 1 then CFrame.new(roadAt + off, y, a0 + 3) else CFrame.new(a0 + 3, y, roadAt + off)
+					part(paint, if axis == 1 then Vector3.new(2.6, 0.12, 5) else Vector3.new(5, 0.12, 2.6), stripe, Color3.fromRGB(240, 240, 235))
+				end
+			end
+			task.wait()
+		end
+	end
+	-- Corner things: a street light on most corners, a hydrant, a stop sign, a parked car along some blocks.
+	local things = Instance.new("Folder")
+	things.Name = "Street"
+	things.Parent = view
+	for i = k0x, k1x do
+		for j = k0z, k1z do
+			local corner = Vector3.new(i * B + walk - 3, FLOOR, j * B + walk - 3)
+			if rng:NextNumber() < 0.8 then
+				builders.StreetLight(things, CFrame.new(corner) * CFrame.Angles(0, math.rad(45), 0), rng)
+			end
+			if rng:NextNumber() < 0.4 then
+				builders.Hydrant(things, CFrame.new(corner + Vector3.new(6, 0, 0)), rng)
+			end
+			if rng:NextNumber() < 0.35 then
+				builders.StopSign(things, CFrame.new(corner + Vector3.new(0, 0, 7)), rng)
+			end
+			if rng:NextNumber() < 0.5 then
+				-- Parked along the road, nose down the street (some swept across it).
+				local swept = rng:NextNumber() < 0.3
+				builders.Car(things, CFrame.new(i * B + half - 4, FLOOR, j * B + B / 2) * CFrame.Angles(0, if swept then rng:NextNumber(0, 6.28) else 0, 0), rng)
+			end
+			if rng:NextNumber() < 0.3 then
+				builders.TrashCan(things, CFrame.new(corner + Vector3.new(2, 0, 12)), rng)
+			end
+		end
+		task.wait()
+	end
+end
+
+local function placeThings(origin: Vector3, rng: Random)
+	local folder = Instance.new("Folder")
+	folder.Name = "Areas"
+	folder.Parent = view
+	for _, entry in Places.List() do
+		local theme = AREA[entry.Name]
+		if not theme then
+			continue
+		end
+		local centre = origin + Places.Offset(entry.Bearing, entry.Distance)
+		local ring = Places.Radius(entry) + 10
+		for n = 1, 10 do
+			local a = rng:NextNumber(0, math.pi * 2)
+			local d = ring + rng:NextNumber(0, 40)
+			local at = Vector3.new(centre.X + math.cos(a) * d, FLOOR, centre.Z + math.sin(a) * d)
+			if (Vector3.new(at.X, 0, at.Z) - Vector3.new(origin.X, 0, origin.Z)).Magnitude < 40 then
+				continue -- not right under the raft
+			end
+			if n <= 6 then
+				local kind = theme.things[rng:NextInteger(1, #theme.things)]
+				builders[kind](folder, CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), rng)
+			else
+				lifeAt(folder, theme.life[rng:NextInteger(1, #theme.life)], at, rng)
+			end
+		end
+		task.wait()
+	end
+	-- Some life everywhere round the raft too.
+	for _ = 1, 14 do
+		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(30, C.ViewRadius)
+		local at = Vector3.new(origin.X + math.cos(a) * d, FLOOR, origin.Z + math.sin(a) * d)
+		lifeAt(folder, ({ "School", "School", "Crab", "Jelly", "Starfish", "Seaweed" })[rng:NextInteger(1, 6)], at, rng)
+	end
+end
+
+local builtFor: string? = nil
+local function rebuild()
+	local raft = myRaft()
+	local x, z = raft and raft:GetAttribute("OriginX"), raft and raft:GetAttribute("OriginZ")
+	if typeof(x) ~= "number" or typeof(z) ~= "number" then
+		return
+	end
+	local key = `{x},{z}`
+	if key == builtFor then
+		return
+	end
+	builtFor = key
+	view:ClearAllChildren()
+	table.clear(movers)
+	local origin = Vector3.new(x, 0, z)
+	local rng = Random.new(math.floor(x * 31 + z))
+	measureFloor(origin)
+	paintRoads(origin, rng)
+	placeThings(origin, rng)
+end
+
+-- Life moves only when you are close (phones).
+local t = 0
+RunService.Heartbeat:Connect(function(dt)
+	t += dt
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local here = cam.CFrame.Position
+	for _, m in movers do
+		if (m.centre - here).Magnitude > 160 then
+			continue
+		end
+		local a = m.phase + t * m.speed
+		local base: CFrame
+		if m.kind == "School" then
+			local pos = m.centre + Vector3.new(math.cos(a) * m.r, math.sin(a * 2) * 1.5, math.sin(a) * m.r)
+			local ahead = m.centre + Vector3.new(math.cos(a + 0.1 * math.sign(m.speed)) * m.r, 0, math.sin(a + 0.1 * math.sign(m.speed)) * m.r)
+			base = CFrame.lookAt(pos, Vector3.new(ahead.X, pos.Y, ahead.Z))
+			for i, p in m.parts do
+				p.CFrame = base * m.offsets[i] * CFrame.Angles(0, math.sin(t * 8 + i) * 0.25, 0)
+			end
+		elseif m.kind == "Crab" then
+			local pos = m.centre + Vector3.new(math.sin(a) * m.r, 0.4, 0)
+			base = CFrame.new(pos)
+			for i, p in m.parts do
+				p.CFrame = base * m.offsets[i]
+			end
+		elseif m.kind == "Jelly" then
+			local s = math.sin(a * 1.5)
+			base = CFrame.new(m.centre + Vector3.new(math.sin(a * 0.3) * 3, s * 2, math.cos(a * 0.3) * 3))
+			for i, p in m.parts do
+				p.CFrame = base * m.offsets[i] * (if i > 1 then CFrame.Angles(math.sin(t * 2 + i) * 0.2, 0, 0) else CFrame.new())
+			end
+			m.parts[1].Size = Vector3.new(2.6 + s * 0.3, 1.6 - s * 0.2, 2.6 + s * 0.3)
+		end
+	end
+end)
+
+task.spawn(function()
+	ReplicatedStorage:WaitForChild("MapTemplates", 30)
+	while true do
+		if player:GetAttribute("InLobby") ~= true then
+			rebuild()
+		end
+		task.wait(2)
+	end
+end)

@@ -306,7 +306,8 @@ requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any
 		state = "Idle"
 		stopReel()
 		status.TextColor3 = Color3.fromRGB(255, 230, 120)
-		setStatus((if b then "NEW! " else "") .. "Caught a " .. tostring(a) .. "!  (H: logbook)", 2.5)
+		local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo")) :: any
+		setStatus((if b then "NEW! " else "") .. ItemInfo.Label(tostring(a)) .. "!", 2.5)
 	elseif kind == "Ended" then
 		state = "Idle"
 		stopReel()

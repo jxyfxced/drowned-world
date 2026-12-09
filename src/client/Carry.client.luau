@@ -202,6 +202,7 @@ carryEvent.OnClientEvent:Connect(function(action, a, where)
 			elseif where == "Shredder" then "⚙️ Shredded!"
 			elseif where == "Bag" then "🎒 In your bag"
 			elseif where == "Opened" then "📦 Supplies in the store!"
+			elseif where == "Ate" then "🍗 Yum!"
 			else nil
 		if text then
 			hint.Text = text
