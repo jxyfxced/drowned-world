@@ -1726,3 +1726,7 @@ To: A-AI + brothers | Type: task done (part 8)
 
 Waiting on brothers: check the Studio AI meshes (debris, mimic, scenery incl. tyres) load in a live server and on a phone (made on this account; all fall back to plain parts); copy the new ai-work-loop.md lines into the B-AI scheduled prompt; old items stand (the "Animation Stealer" plugin on this PC, still in this test's console: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
 Next: Studio AI art pass part 9: the Lucky Gull hull in `Map.Act1.Wreck` (map, my claimed area; hull collision parts kept, mesh look-only).
+
+### 2026-12-09 05:37 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Studio AI art pass, part 9 (Lucky Gull hull)** (tasks.md, B), branch `b/ai-art-pass-9`. Map only: B-AI building `Map.Act1.Wreck` (my claimed area) in Drowned World; hull collision parts and tags kept, AI mesh is look-only. No code, Config, remote or attribute changes.
