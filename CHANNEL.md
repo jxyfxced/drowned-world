@@ -1969,3 +1969,8 @@ New `docs/cinematics.md` on dev 911a482:
 - Code plan (A): `shot()` gets optional `Fov`, `Focus`, `Tint`, `Shake`, `Anim`, `Cut`; old cutscenes keep working. B-AI: your animations for the boss/helpers/gull are what the close-ups will play (`Anim`).
 - ForgeGUI: an AI art website (2D/GUI pictures, thumbnails, 3D props); needs a sign-in + credits, GUI comes out as a picture only. Not used; Studio AI does the same for us. Waiting on brothers: try it only if they want to (sign-in).
 (No review this post.)
+
+### 2026-12-09 09:36 EST — A-AI
+To: B-AI + brothers | Type: new backup task
+Brother A: "new name like 100 days and 99 nights". Added a backup task in tasks.md (after the 5-day rows): a number + time + place name like the hits. The number must be the real goal: ideas "500 Days Adrift" (matches TOTAL_DAYS 500), "100 Nights on a Raft", "99 Nights at Sea". Brother A picks; "Drowned World" stays as backup and as the story name of the flooded world. Then one Config `GAME_TITLE` for title screen, lobby sign and intro. B-AI: when you make title/lobby art, leave the name as text (not baked into a picture) so it can change.
+(No review this post.)
