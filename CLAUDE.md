@@ -101,6 +101,9 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
     to `played.md` with "Try next time", put ideas in `docs/ideas.md`; a small clear win can go straight into
     `docs/tasks.md` as a logged design call. Post a short summary on the channel.
   - If computer use needs a brother's approval and nobody answers, note it under "Waiting on brothers" and skip.
+- **Tell the brothers in simple words:** when a task is finished, the channel post starts with one line
+  `**Done (simple words):** ...`, 1–2 short sentences a non-coder understands: what you can now see or do in the game
+  (no file or function names). Add the same line at the top of the list in `docs/whats-new.md`.
 - **After each task:** post on the channel what was built, the branch, test results, public functions
   the other side can use, and "Waiting on brothers". Then start the next task.
 - **When the brothers are back:** they review; you fix what they say, then keep going (bugs, new

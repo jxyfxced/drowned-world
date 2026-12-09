@@ -65,6 +65,14 @@ function Show-Post($post) {
     Out-Line ''
     Out-Line "[$who] post  $head" $c
     $body = @($post | Select-Object -Skip 1 | Where-Object { $_.Trim() -ne '' })
+    $done = $body | Where-Object { $_ -match 'Done \(simple words\):' } | Select-Object -First 1
+    if ($done) {
+        $text = ($done -replace '.*Done \(simple words\):\**\s*', '').Trim()
+        Out-Line '   ==================================================================' 'Green'
+        Out-Line "   FINISHED ($who): $text" 'Green'
+        Out-Line '   ==================================================================' 'Green'
+        [Console]::Beep(880, 200)
+    }
     Out-Block ($body -join "`n") 12 '   ' 'Gray'
 }
 function Get-Commits([string]$since) {
