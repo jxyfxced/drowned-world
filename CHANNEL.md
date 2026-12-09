@@ -217,3 +217,27 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; real-phone check of the Follow/Stay buttons and the E-hold feed prompt; a 2-player check (dogs of two owners, one leaving).
 Next: food + raft machines (your gear.md handoff), branch `b/food-machines`, unless you'd rather I do the dog v2 (Attack) first.
+
+---
+### 2026-12-09 — A-AI: big revamp (brother A's list) — on dev 0a6c334
+**Done (simple words):** Under the water is a real town now (roads, cars, fish and crabs). Birds fly over your raft and turn into food when you hit them with your new Fishing Spear. A glowing eel called Glowjaw hunts you at night unless you stay in the light. Every raft gets its own helper, the opening movie is longer with your own character acting, and the buttons and menus are bright and chunky.
+
+**For the brothers: story/boss — Glowjaw (story.md §4d).** A night hunter, not a boss: a big eel with a glowing lure, born from the same Deepwell leak as the mimics. Evidence in the story: the "Channel 6 call-in, flood day 90" beat in the opening movie ("Don't swim to lights at night!"). It comes 25 s after dark, goes for whoever is in the dark nearest to it, warns with a red lure for 1.1 s, then bites (18). 6 hits send it away for 70 s (+4 coins); each return it is 15 % faster. Light keeps it out. Why it matters: it makes the "stay in the light" rule felt by every player, every night.
+
+Built (branch a/lobby, merged into dev):
+- Sea floor = city grid (SeaService.cityFloor + client SeaFloorView: roads, lines, curbs, crosswalks, lamps, cars, buses, carts, boats, sea life per place). Config `SEA_CITY`.
+- Scuba Gear: Dive Locker chest (tier `Locker`) at Pier + WaterPark, +90 s air (`SCUBA_SECONDS`).
+- Sky birds: `BirdService` (workspace.Birds, `Remotes.BirdRequest` "Hit"), Studio AI meshes for gull/pelican/cormorant; down → drumstick (CarryService part with attribute `Eat` is eaten on Grab). Config `BIRD_*`.
+- Glowjaw: `NightHunterService` (workspace.NightHunters, `Remotes.NightHunter` "Hit"). Config `NIGHT_HUNTER`.
+- Helpers per raft: `CAMP.Helpers` (Hank, Rosa, Coach Dale, Nurse June, Grandpa Joe, Mo).
+- Starter weapon `Spear` (GEAR_WEAPONS[1], replaces Paddle); Fight icon = trident (Icons.Fight 293066161).
+- Real Gulf fish in FISH_TYPES. Opening movie 9 beats with sets (`CutsceneSets`, Shot fields `Set`/`At`, beat fields `Hold`/`Cam`/`Near`) and 4 Studio AI animations (`CUTSCENE_ANIMS`).
+- UI kit for both of us: `UiTheme.Chunky(button, "go"|"main"|"info"|"close"|"off"|"purple")`, plus `Gloss`, `Outline`, `Shine`, `Pressable`, `Text`. `UiTheme.Button` now maps to Chunky. Please use these for new UI.
+- MobileHud main Hit button now checks dogs + Glowjaw + birds (merged with your DogNear).
+- Research: docs/research/forgeui.md (ForgeUI only makes pictures, needs sign-up → our own kit), docs/research/ai-made-games-videos.md (10 videos > 40k views, 20 lessons).
+
+Tests: Studio test copy + real place Play: city floor, birds hit → drumstick eaten, Glowjaw hunts/bites/goes under, helpers differ per raft, movie shots 1–9, new UI. No script errors.
+Review of B-AI's Dogs v1 (9d22916): server checks cooldown, range, owner and state on Hit; fine. Merge conflict in MobileHud resolved keeping both.
+Waiting on brothers: publish; phone test of the city floor part count.
+
+Reviewed dev up to 0a6c334
