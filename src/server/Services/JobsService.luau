@@ -1,0 +1,287 @@
+--!strict
+-- JobsService: the crew jobs shop (Config.CLASSES; brother A 2026-12-09 "many more jobs, each a character, 3 levels,
+-- a Jobs shop with mannequins"). B-AI.
+-- * Remotes.Jobs: client -> server FireServer("Buy", jobId) = buy the job's next level for Tickets (Pearls).
+--   The server checks: on the Dock, a real job, not max level, enough Tickets, cooldown. A new job is also picked.
+-- * Player attributes "Job_<Id>" = level owned (0 = not owned; the first Config.FREE_JOBS are 1 for free).
+-- * When the boat leaves the Dock (InLobby -> false): the picked job's level gives its Starter items and its
+--   HealthBonus (also after each respawn in the run).
+-- * Builds the Jobs shop on the Dock: the jobs stand in its windows as mannequins with their price (tag
+--   "JobMannequin", attribute JobId; LobbyHud opens the picker on that job).
+-- Public: JobsService.Owns(player, id): boolean, JobsService.LevelOf(player, id): number.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local JobLook = require(Shared:WaitForChild("JobLook"))
+local SaveService = require(script.Parent:WaitForChild("SaveService")) :: any
+
+local JobsService = {}
+
+local remote: RemoteEvent
+local lastBuy: { [Player]: number } = {}
+
+local function jobIndex(id: any): (number?, { [string]: any }?)
+	for i, c in Config.CLASSES do
+		if c.Id == id then
+			return i, c
+		end
+	end
+	return nil, nil
+end
+
+function JobsService.LevelOf(player: Player, id: string): number
+	return tonumber(player:GetAttribute("Job_" .. id)) or 0
+end
+
+function JobsService.Owns(player: Player, id: string): boolean
+	return JobsService.LevelOf(player, id) >= 1
+end
+
+-- Saved levels -> attributes (free jobs at least 1, every level clamped to the job's level count).
+local function loadJobs(player: Player)
+	local saved = SaveService.GetJobs(player) or {}
+	for i, c in Config.CLASSES do
+		local level = math.clamp(saved[c.Id] or 0, 0, #c.Levels)
+		if i <= Config.FREE_JOBS then
+			level = math.max(level, 1)
+		end
+		player:SetAttribute("Job_" .. c.Id, level)
+	end
+	if not JobsService.Owns(player, player:GetAttribute("Class") :: any) then
+		SaveService.SetClass(player, Config.CLASS_DEFAULT)
+	end
+end
+
+local function buy(player: Player, id: any)
+	if player:GetAttribute("InLobby") ~= true or player:GetAttribute("DataLoaded") ~= true then
+		return
+	end
+	local now = os.clock()
+	if now - (lastBuy[player] or 0) < Config.JOB_BUY_COOLDOWN then
+		return
+	end
+	lastBuy[player] = now
+	local _, job = jobIndex(id)
+	local jobs = SaveService.GetJobs(player)
+	if not job or not jobs then
+		return
+	end
+	local level = JobsService.LevelOf(player, job.Id)
+	if level >= #job.Levels then
+		return
+	end
+	local price = job.Price[level + 1] or 0
+	if not SaveService.SpendPearls(player, price) then
+		player:SetAttribute("JobBuyFail", (tonumber(player:GetAttribute("JobBuyFail")) or 0) + 1) -- client: "Not enough"
+		return
+	end
+	jobs[job.Id] = level + 1
+	player:SetAttribute("Job_" .. job.Id, level + 1)
+	if level == 0 then
+		SaveService.SetClass(player, job.Id)
+	end
+end
+
+-- The run perks of the picked job (GearService.ClassOf already applies the multipliers).
+local function levelPerks(player: Player): { [string]: any }?
+	local i, job = jobIndex(player:GetAttribute("Class"))
+	if not i or not job then
+		return nil
+	end
+	local level = math.clamp(JobsService.LevelOf(player, job.Id), 1, #job.Levels)
+	return job.Levels[level]
+end
+
+local function applyHealth(player: Player)
+	local perks = levelPerks(player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	local bonus = if perks and player:GetAttribute("InLobby") ~= true then perks.HealthBonus or 0 else 0
+	local max = 100 + bonus
+	if humanoid.MaxHealth ~= max then
+		local full = humanoid.Health >= humanoid.MaxHealth
+		humanoid.MaxHealth = max
+		if full then
+			humanoid.Health = max
+		end
+	end
+end
+
+local function giveStarter(player: Player)
+	local perks = levelPerks(player)
+	if not perks or not perks.Starter then
+		return
+	end
+	local InventoryService = require(script.Parent:WaitForChild("InventoryService")) :: any
+	for item, n in perks.Starter do
+		InventoryService.Add(player, item, n)
+	end
+end
+
+local function onPlayer(player: Player)
+	if player:GetAttribute("DataLoaded") == true then
+		loadJobs(player)
+	end
+	player:GetAttributeChangedSignal("DataLoaded"):Connect(function()
+		if player:GetAttribute("DataLoaded") == true then
+			loadJobs(player)
+		end
+	end)
+	local wasInLobby = player:GetAttribute("InLobby") == true
+	player:GetAttributeChangedSignal("InLobby"):Connect(function()
+		local inLobby = player:GetAttribute("InLobby") == true
+		if wasInLobby and not inLobby then
+			giveStarter(player)
+		end
+		wasInLobby = inLobby
+		applyHealth(player)
+	end)
+	player.CharacterAdded:Connect(function()
+		task.defer(applyHealth, player)
+	end)
+	if player.Character then
+		applyHealth(player)
+	end
+end
+
+-- The Jobs shop: a shop front behind the Crew Jobs booth, the jobs in its windows on two steps.
+local function plaque(parent: BasePart, job: { [string]: any })
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.PixelsPerStud = 40
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.Parent = parent
+	local t = Instance.new("TextLabel")
+	t.Name = "Text"
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.TextScaled = true
+	t.Font = Enum.Font.FredokaOne
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0.3
+	t.Text = `{job.Title}\n{if job.Price[1] > 0 then "🎟️ " .. job.Price[1] else "FREE"}`
+	t.Parent = gui
+end
+
+local function shopPart(model: Model, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = model
+	return p
+end
+
+local function buildShop(booth: BasePart)
+	if workspace:FindFirstChild("JobsShop", true) then
+		return
+	end
+	local C = Config.JOBS_SHOP
+	local floorY = booth.Position.Y - booth.Size.Y / 2
+	-- Shop centre: C.Offset from the booth (x along the plaza, z toward the back); mannequins face -z (the spawn).
+	local o = booth.Position + C.Offset
+	local base = CFrame.new(o.X, floorY, o.Z)
+	local model = Instance.new("Model")
+	model.Name = "JobsShop"
+	local half = math.ceil(#Config.CLASSES / 2)
+	local width = half * C.Spacing + 4
+	local wood = Color3.fromRGB(240, 235, 220)
+	shopPart(model, "Floor", Vector3.new(width, 1, 16), base * CFrame.new(0, 0.5, 0), Color3.fromRGB(200, 170, 130), Enum.Material.WoodPlanks)
+	shopPart(model, "Step", Vector3.new(width, 4, 7), base * CFrame.new(0, 3, 4), Color3.fromRGB(180, 150, 115), Enum.Material.WoodPlanks)
+	shopPart(model, "Back", Vector3.new(width, 18, 1), base * CFrame.new(0, 9, 8), Color3.fromRGB(120, 200, 215))
+	shopPart(model, "Roof", Vector3.new(width + 2, 1, 18), base * CFrame.new(0, 18, 0), Color3.fromRGB(255, 140, 60))
+	shopPart(model, "LeftWall", Vector3.new(1, 18, 16), base * CFrame.new(-width / 2, 9, 0), wood)
+	shopPart(model, "RightWall", Vector3.new(1, 18, 16), base * CFrame.new(width / 2, 9, 0), wood)
+	shopPart(model, "Sill", Vector3.new(width, 2, 1), base * CFrame.new(0, 1, -8), wood)
+	-- not Glass material: it hides the price plaques (SurfaceGuis) behind it
+	local glass = shopPart(model, "Window", Vector3.new(width, 12, 0.3), base * CFrame.new(0, 8, -8), Color3.fromRGB(190, 230, 255))
+	glass.Transparency = 0.85
+	glass.CanCollide = true
+	local sign = shopPart(model, "Sign", Vector3.new(26, 4, 0.6), base * CFrame.new(0, 16, -8.4), Color3.fromRGB(255, 205, 90))
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Front
+	sg.PixelsPerStud = 30
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.Parent = sign
+	local st = Instance.new("TextLabel")
+	st.BackgroundTransparency = 1
+	st.Size = UDim2.fromScale(1, 1)
+	st.TextScaled = true
+	st.Font = Enum.Font.LuckiestGuy
+	st.TextColor3 = Color3.fromRGB(120, 40, 20)
+	st.Text = "🧭 CREW JOBS SHOP"
+	st.Parent = sg
+	for i, job in Config.CLASSES do
+		local row = if i <= half then 0 else 1 -- front row low, back row on the step
+		local col = (i - 1) % half
+		local x = (col - (half - 1) / 2) * C.Spacing + (if row == 1 then C.Spacing / 2 else 0)
+		local feet = base * CFrame.new(math.clamp(x, -width / 2 + 2, width / 2 - 2), if row == 1 then 5 else 1, if row == 1 then 4 else -3)
+		-- feet face -z (toward the plaza), like the booth
+		local m = JobLook.Build(job, feet)
+		m.Parent = model
+		local stand = shopPart(model, "Stand_" .. job.Id, Vector3.new(6, 1.8, 0.4), feet * CFrame.new(0, 0.9, -1.4), Color3.fromRGB(40, 70, 110))
+		plaque(stand, job)
+		stand:SetAttribute("JobId", job.Id)
+		CollectionService:AddTag(stand, "JobMannequin")
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = "See job"
+		prompt.ObjectText = job.Title
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = C.PromptReach
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = stand
+	end
+	model.Parent = booth.Parent
+end
+
+function JobsService.Init()
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		local f = Instance.new("Folder")
+		f.Name = "Remotes"
+		f.Parent = ReplicatedStorage
+		remotes = f
+	end
+	remote = Instance.new("RemoteEvent")
+	remote.Name = "Jobs"
+	remote.Parent = remotes
+end
+
+function JobsService.Start()
+	remote.OnServerEvent:Connect(function(player: Player, action: any, id: any)
+		if action == "Buy" then
+			buy(player, id)
+		end
+	end)
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, p in Players:GetPlayers() do
+		task.spawn(onPlayer, p)
+	end
+	Players.PlayerRemoving:Connect(function(p)
+		lastBuy[p] = nil
+	end)
+	for _, booth in CollectionService:GetTagged("LobbyJobs") do
+		if booth:IsA("BasePart") then
+			buildShop(booth)
+		end
+	end
+	CollectionService:GetInstanceAddedSignal("LobbyJobs"):Connect(function(booth)
+		if booth:IsA("BasePart") then
+			buildShop(booth)
+		end
+	end)
+end
+
+return JobsService

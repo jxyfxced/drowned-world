@@ -154,103 +154,271 @@ local picker = Instance.new("Frame")
 picker.Name = "JobPicker"
 picker.AnchorPoint = Vector2.new(0.5, 0.5)
 picker.Position = UDim2.fromScale(0.5, 0.5)
-picker.Size = UDim2.fromOffset(600, 300)
+picker.Size = UDim2.fromScale(0.86, 0.8)
+local pickerMax = Instance.new("UISizeConstraint")
+pickerMax.MaxSize = Vector2.new(820, 440)
+pickerMax.Parent = picker
 picker.Visible = false
 picker.Parent = gui
-UiTheme.Skin(gui, picker, "Pick your job", "🧭", function()
+UiTheme.Skin(gui, picker, "Crew Jobs", "🧭", function()
 	picker.Visible = false
 end)
-local row = Instance.new("Frame")
-row.Name = "Cards"
-row.BackgroundTransparency = 1
-row.Position = UDim2.fromOffset(16, 40)
-row.Size = UDim2.new(1, -32, 1, -56)
-row.Parent = picker
-local rowList = Instance.new("UIListLayout")
-rowList.FillDirection = Enum.FillDirection.Horizontal
-rowList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-rowList.Padding = UDim.new(0, 14)
-rowList.Parent = row
 
-type Card = { id: string, frame: Frame, pick: TextButton }
-local cards: { Card } = {}
+-- Job picker (B-AI, brother A: like 99 Nights' class shop): the job list on the left, the character big in the
+-- middle, its perks on the right, buy / level up / pick, a big Exit. JobsService checks every buy (Remotes.Jobs).
+local JobLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JobLook"))
+local jobsRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Jobs") :: RemoteEvent
+local selected: string = Config.CLASS_DEFAULT
+
+local function levelOf(id: string): number
+	return tonumber(player:GetAttribute("Job_" .. id)) or 0
+end
+
+local function textLabel(parent: Instance, name: string, pos: UDim2, size: UDim2, color: Color3?): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Name = name
+	t.BackgroundTransparency = 1
+	t.Position = pos
+	t.Size = size
+	t.TextScaled = true
+	t.Font = UiTheme.TITLE_FONT
+	t.TextColor3 = color or UiTheme.TEXT
+	t.Parent = parent
+	return t
+end
+
+local list = Instance.new("ScrollingFrame")
+list.Name = "Jobs"
+list.BackgroundTransparency = 1
+list.BorderSizePixel = 0
+list.Position = UDim2.new(0, 14, 0, 44)
+list.Size = UDim2.new(0.3, -14, 1, -58)
+list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+list.CanvasSize = UDim2.new()
+list.ScrollBarThickness = 6
+list.Parent = picker
+local listLayout = Instance.new("UIListLayout")
+listLayout.Padding = UDim.new(0, 6)
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Parent = list
+
+local middle = Instance.new("Frame")
+middle.Name = "Character"
+middle.BackgroundTransparency = 1
+middle.Position = UDim2.new(0.3, 8, 0, 44)
+middle.Size = UDim2.new(0.36, -8, 1, -58)
+middle.Parent = picker
+local view = Instance.new("ViewportFrame")
+view.Name = "View"
+view.BackgroundTransparency = 1
+view.Size = UDim2.fromScale(1, 0.62)
+view.Ambient = Color3.fromRGB(170, 170, 170)
+view.LightColor = Color3.fromRGB(255, 250, 235)
+view.LightDirection = Vector3.new(-0.4, -1, 0.6)
+view.Parent = middle
+local viewCam = Instance.new("Camera")
+viewCam.FieldOfView = 40
+viewCam.CFrame = CFrame.lookAt(Vector3.new(0, 3.4, -13), Vector3.new(0, 3, 0))
+viewCam.Parent = view
+view.CurrentCamera = viewCam
+local jobName = textLabel(middle, "Name", UDim2.fromScale(0, 0.62), UDim2.fromScale(1, 0.12))
+local jobStars = textLabel(middle, "Stars", UDim2.fromScale(0, 0.74), UDim2.fromScale(1, 0.08), UiTheme.EDGE)
+local exit = Instance.new("TextButton")
+exit.Name = "Exit"
+exit.AnchorPoint = Vector2.new(0.5, 1)
+exit.Position = UDim2.fromScale(0.5, 1)
+exit.Size = UDim2.fromScale(0.7, 0.15)
+exit.TextScaled = true
+exit.Text = "Exit"
+exit.Parent = middle
+UiTheme.Button(exit, "close")
+exit.Activated:Connect(function()
+	picker.Visible = false
+end)
+
+local right = Instance.new("Frame")
+right.Name = "Perks"
+right.BackgroundTransparency = 1
+right.Position = UDim2.new(0.66, 4, 0, 44)
+right.Size = UDim2.new(0.34, -18, 1, -58)
+right.Parent = picker
+local perkTitle = textLabel(right, "Title", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.1), UiTheme.EDGE)
+local perkText = textLabel(right, "Now", UDim2.fromScale(0, 0.1), UDim2.fromScale(1, 0.3))
+perkText.TextXAlignment = Enum.TextXAlignment.Left
+local perkMax = Instance.new("UITextSizeConstraint")
+perkMax.MaxTextSize = 26
+perkMax.Parent = perkText
+perkText.TextYAlignment = Enum.TextYAlignment.Top
+local nextTitle = textLabel(right, "NextTitle", UDim2.fromScale(0, 0.42), UDim2.fromScale(1, 0.08), UiTheme.SOFT)
+local nextText = textLabel(right, "Next", UDim2.fromScale(0, 0.5), UDim2.fromScale(1, 0.18), UiTheme.SOFT)
+nextText.TextXAlignment = Enum.TextXAlignment.Left
+nextText.TextYAlignment = Enum.TextYAlignment.Top
+local action = Instance.new("TextButton")
+action.Name = "Action"
+action.AnchorPoint = Vector2.new(0.5, 1)
+action.Position = UDim2.new(0.5, 0, 1, -54)
+action.Size = UDim2.new(1, 0, 0, 44)
+action.TextScaled = true
+action.Parent = right
+local upgrade = Instance.new("TextButton")
+upgrade.Name = "Upgrade"
+upgrade.AnchorPoint = Vector2.new(0.5, 1)
+upgrade.Position = UDim2.fromScale(0.5, 1)
+upgrade.Size = UDim2.new(1, 0, 0, 44)
+upgrade.TextScaled = true
+upgrade.Parent = right
+
+type Row = { id: string, button: TextButton, state: TextLabel }
+local rows: { Row } = {}
+local shown: Model? = nil
+local refreshPicker: () -> ()
+
 for i, c in Config.CLASSES do
-	local card = Instance.new("Frame")
-	card.Name = c.Id
-	card.LayoutOrder = i
-	card.Size = UDim2.new(1 / #Config.CLASSES, -10, 1, 0)
-	card.Parent = row
-	UiTheme.Row(card)
-	local icon = Instance.new("TextLabel")
-	icon.BackgroundTransparency = 1
-	icon.Position = UDim2.fromScale(0, 0.04)
-	icon.Size = UDim2.fromScale(1, 0.36)
-	icon.TextScaled = true
-	icon.Text = c.Icon
-	icon.Parent = card
-	local name = Instance.new("TextLabel")
-	name.BackgroundTransparency = 1
-	name.Position = UDim2.fromScale(0, 0.4)
-	name.Size = UDim2.fromScale(1, 0.15)
-	name.Font = UiTheme.TITLE_FONT
-	name.TextScaled = true
-	name.TextColor3 = UiTheme.TEXT
-	name.Text = c.Title
-	name.Parent = card
-	local perk = Instance.new("TextLabel")
-	perk.BackgroundTransparency = 1
-	perk.Position = UDim2.new(0.05, 0, 0.56, 0)
-	perk.Size = UDim2.fromScale(0.9, 0.16)
-	perk.Font = UiTheme.TITLE_FONT
-	perk.TextScaled = true
-	perk.TextColor3 = UiTheme.SOFT
-	perk.Text = c.Perk
-	perk.Parent = card
-	local pick = Instance.new("TextButton")
-	pick.AnchorPoint = Vector2.new(0.5, 1)
-	pick.Position = UDim2.new(0.5, 0, 1, -8)
-	pick.Size = UDim2.new(0.85, 0, 0.2, 0)
-	pick.TextScaled = true
-	pick.Parent = card
-	UiTheme.Button(pick, "go")
-	pick.Activated:Connect(function()
-		remote:FireServer("Class", c.Id)
-		task.delay(0.15, function()
-			picker.Visible = false
-		end)
+	local b = Instance.new("TextButton")
+	b.Name = c.Id
+	b.LayoutOrder = i
+	b.Size = UDim2.new(1, -8, 0, 40)
+	b.Text = ""
+	b.AutoButtonColor = true
+	b.Parent = list
+	UiTheme.Row(b :: any)
+	local name = textLabel(b, "Name", UDim2.new(0, 6, 0, 4), UDim2.new(0.62, -6, 1, -8))
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	name.Text = `{c.Icon} {c.Title}`
+	local state = textLabel(b, "State", UDim2.new(0.62, 0, 0, 6), UDim2.new(0.38, -6, 1, -12), UiTheme.SOFT)
+	state.TextXAlignment = Enum.TextXAlignment.Right
+	b.Activated:Connect(function()
+		selected = c.Id
+		refreshPicker()
 	end)
-	table.insert(cards, { id = c.Id, frame = card, pick = pick })
+	table.insert(rows, { id = c.Id, button = b, state = state })
+end
+
+local function lines(t: { string }): string
+	return if #t > 0 then table.concat(t, "\n") else "—"
+end
+
+refreshPicker = function()
+	local job = JobLook.Find(selected) or Config.CLASSES[1]
+	local level = levelOf(job.Id)
+	local mine = player:GetAttribute("Class") == job.Id
+	for _, r in rows do
+		local lv = levelOf(r.id)
+		local c = JobLook.Find(r.id)
+		r.state.Text = if player:GetAttribute("Class") == r.id then "✓ Lv " .. lv
+			elseif lv > 0 then "Lv " .. lv
+			elseif c and c.Price[1] > 0 then "🎟️ " .. c.Price[1]
+			else "FREE"
+		r.button.BackgroundTransparency = if r.id == job.Id then 0 else 0.35
+	end
+	if not shown or shown.Name ~= job.Id then
+		if shown then
+			shown:Destroy()
+		end
+		shown = JobLook.Build(job, CFrame.new())
+		;(shown :: Model).Parent = view
+	end
+	jobName.Text = `{job.Icon} {job.Title}`
+	local dots = ""
+	for n = 1, #job.Levels do
+		dots ..= if n <= level then "●" else "○"
+	end
+	jobStars.Text = `{string.rep("★", job.Stars)}   {dots}`
+	local showLevel = math.max(level, 1)
+	perkTitle.Text = if level > 0 then `Level {level}` else "Level 1"
+	perkText.Text = lines(JobLook.PerkLines(job.Levels[showLevel]))
+	if level >= 1 and level < #job.Levels then
+		nextTitle.Text = `Level {level + 1}`
+		nextText.Text = lines(JobLook.PerkLines(job.Levels[level + 1]))
+	else
+		nextTitle.Text = ""
+		nextText.Text = ""
+	end
+	if level == 0 then
+		action.Text = `Buy  🎟️ {job.Price[1]}`
+		UiTheme.Button(action, "main")
+	elseif mine then
+		action.Text = "✓ Yours"
+		UiTheme.Button(action, "off")
+	else
+		action.Text = "Pick"
+		UiTheme.Button(action, "go")
+	end
+	upgrade.Visible = level >= 1
+	if level >= #job.Levels then
+		upgrade.Text = "MAX level"
+		UiTheme.Button(upgrade, "off")
+	elseif level >= 1 then
+		upgrade.Text = `Level up  🎟️ {job.Price[level + 1]}`
+		UiTheme.Button(upgrade, "purple")
+	end
+end
+
+action.Activated:Connect(function()
+	local level = levelOf(selected)
+	if level == 0 then
+		jobsRemote:FireServer("Buy", selected)
+	elseif player:GetAttribute("Class") ~= selected then
+		remote:FireServer("Class", selected)
+	end
+end)
+upgrade.Activated:Connect(function()
+	jobsRemote:FireServer("Buy", selected)
+end)
+player:GetAttributeChangedSignal("JobBuyFail"):Connect(function()
+	local b = if levelOf(selected) == 0 then action else upgrade
+	b.Text = "Not enough 🎟️"
+	task.delay(1.2, refreshPicker)
+end)
+for _, c in Config.CLASSES do
+	player:GetAttributeChangedSignal("Job_" .. c.Id):Connect(refreshPicker)
+end
+-- slow turn of the character while the picker is open
+task.spawn(function()
+	local angle = 0
+	while true do
+		local dt = task.wait()
+		if picker.Visible and shown then
+			angle += dt * 0.8
+			shown:PivotTo(CFrame.new(0, 3, 0) * CFrame.Angles(0, math.sin(angle) * 0.6, 0))
+		end
+	end
+end)
+
+local function openPicker(id: string?)
+	selected = if id and JobLook.Find(id) then id else (player:GetAttribute("Class") :: string?) or Config.CLASS_DEFAULT
+	refreshPicker()
+	picker.Visible = true
 end
 
 local function refreshJob()
-	local id = player:GetAttribute("Class")
-	local current = Config.CLASSES[1]
-	for _, c in Config.CLASSES do
-		if c.Id == id then
-			current = c
-		end
-	end
+	local current = JobLook.Find(player:GetAttribute("Class")) or Config.CLASSES[1]
 	jobButton.Text = `{current.Icon} {current.Title}`
-	for _, card in cards do
-		local mine = card.id == current.Id
-		card.pick.Text = if mine then "✓ Yours" else "Pick"
-		UiTheme.Button(card.pick, if mine then "off" else "go")
-	end
+	refreshPicker()
 end
 player:GetAttributeChangedSignal("Class"):Connect(refreshJob)
 refreshJob()
 jobButton.Activated:Connect(function()
-	picker.Visible = not picker.Visible
+	if picker.Visible then
+		picker.Visible = false
+	else
+		openPicker(nil)
+	end
 end)
--- The Crew Jobs booth on the plaza (LobbyWorld, tag LobbyJobs) opens the same cards.
+-- The Crew Jobs booth on the plaza (LobbyWorld, tag LobbyJobs) and each mannequin in the Jobs shop (JobsService,
+-- tag JobMannequin, attribute JobId) open the picker.
 local function hookJobs(part: Instance)
 	local prompt = part:FindFirstChildWhichIsA("ProximityPrompt")
 	if prompt then
 		prompt.Triggered:Connect(function()
-			picker.Visible = true
+			openPicker(part:GetAttribute("JobId") :: string?)
 		end)
 	end
 end
+for _, p in CollectionService:GetTagged("JobMannequin") do
+	hookJobs(p)
+end
+CollectionService:GetInstanceAddedSignal("JobMannequin"):Connect(hookJobs)
 for _, p in CollectionService:GetTagged("LobbyJobs") do
 	hookJobs(p)
 end
