@@ -12,6 +12,7 @@
 --   MachineService.Count(raft, kind): number
 --   MachineService.Build(player, kind): (boolean, string?)   -- same checks as the board prompt (for tests / A's UI)
 
+local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,6 +27,7 @@ local MachineService = {}
 local rng = Random.new()
 local lastUse: { [Player]: number } = {}
 local timers: { [BasePart]: number } = {}
+local meshes: { [string]: MeshPart } = {} -- kind -> loaded Config.MACHINE_MODELS mesh (template)
 
 local function part(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, parent: Instance): BasePart
 	local p = Instance.new("Part")
@@ -109,7 +111,53 @@ local function setText(piece: BasePart)
 	pp.ObjectText = `{info.Icon} {info.Title} ({ready}/{info.Cap})`
 end
 
--- The machine's look (placeholder parts; art-needed.md asks for Studio AI meshes).
+-- Loads every Config.MACHINE_MODELS mesh once (yields; called from Start in its own thread).
+local function loadMeshes()
+	for kind, look in Config.MACHINE_MODELS do
+		if look.Mesh == "" then
+			continue
+		end
+		local ok, result = pcall(function()
+			return AssetService:CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		end)
+		if not ok or not result then
+			warn("[Machine] mesh did not load, using parts:", kind, result)
+			continue
+		end
+		local mesh = result :: MeshPart
+		mesh.TextureID = look.Texture
+		mesh.Size = look.MeshSize
+		mesh.Anchored = true
+		mesh.CanCollide = false
+		mesh.CanTouch = false
+		mesh.Massless = true
+		meshes[kind] = mesh
+	end
+end
+
+-- Puts the Studio AI model on the machine and hides the placeholder parts it replaces.
+local function addMesh(model: Model, top: CFrame, kind: string)
+	local look = Config.MACHINE_MODELS[kind]
+	local template = meshes[kind]
+	if not (look and template) then
+		return
+	end
+	local hide: { [string]: boolean } = {}
+	for _, name in look.Hide do
+		hide[name] = true
+	end
+	for _, child in model:GetChildren() do
+		if child:IsA("BasePart") and hide[child.Name] then
+			child.Transparency = 1
+		end
+	end
+	local mesh = template:Clone()
+	mesh.Name = "Look"
+	mesh.CFrame = top * CFrame.new(0, look.MeshSize.Y / 2, 0)
+	mesh.Parent = model
+end
+
+-- The machine's look: placeholder parts, then the Studio AI mesh over them (Config.MACHINE_MODELS).
 local function dress(piece: BasePart, kind: string)
 	local model = Instance.new("Model")
 	model.Name = "Machine_" .. kind
@@ -138,6 +186,7 @@ local function dress(piece: BasePart, kind: string)
 		part("Buoy", Vector3.new(0.8, 0.8, 0.8), top * CFrame.new(0, 0.6, 4.6), Color3.fromRGB(240, 80, 50), Enum.Material.SmoothPlastic, model).Shape = Enum.PartType.Ball
 	end
 	model.PrimaryPart = body
+	addMesh(model, top, kind)
 	model.Parent = piece
 	local action = if kind == "RainCatcher" then "Drink" elseif kind == "Grill" then "Grill fish" else "Pull trap"
 	local pp = prompt(body, "MachinePrompt", action, "")
@@ -344,6 +393,7 @@ function MachineService.Init()
 end
 
 function MachineService.Start()
+	task.spawn(loadMeshes)
 	Players.PlayerRemoving:Connect(function(player)
 		lastUse[player] = nil
 	end)
