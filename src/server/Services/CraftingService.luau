@@ -14,6 +14,7 @@
 -- Server API:
 --   CraftingService.GetBenchTier(player): number
 --   CraftingService.Craft(player, recipeName): (boolean, string?)   -- same checks as a client request, minus cooldown
+--   CraftingService.Crafted: RBXScriptSignal                         -- (player, recipeName, amount)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,6 +28,8 @@ type Recipe = { Name: string, Tier: number, Amount: number, Cost: { [string]: nu
 local CraftingService = {}
 
 local requestEvent: RemoteEvent
+local craftedEvent = Instance.new("BindableEvent")
+CraftingService.Crafted = craftedEvent.Event -- (player, recipeName, amount) after every successful craft
 local recipesByName: { [string]: Recipe } = {}
 local lastRequest: { [Player]: number } = {}
 
@@ -84,6 +87,7 @@ function CraftingService.Craft(player: Player, recipeName: any): (boolean, strin
 		InventoryService.Remove(player, item, n)
 	end
 	InventoryService.Add(player, recipe.Name, recipe.Amount)
+	craftedEvent:Fire(player, recipe.Name, recipe.Amount)
 	return true, recipe.Name
 end
 

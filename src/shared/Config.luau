@@ -196,6 +196,21 @@ local Config = {
 	RARE_TAG_MAX_DISTANCE = 150, -- studs: other players see the tag from this far
 	RARE_CARD_SECONDS = 5, -- how long the finder's card stays on screen (click to close sooner)
 	RARE_DEBRIS_SPARKLE = true, -- rare debris sparkles while it drifts, so players spot it
+
+	-- Ship's log (ShipsLogService, ideas.md #2). One journal on J: Tips, Log (auto-written by the server), Fish,
+	-- Builds (Track pins a recipe's items on screen), Stats. The log is per player and not saved yet.
+	SHIPSLOG_MAX_ENTRIES = 60, -- oldest log lines are dropped past this
+	SHIPSLOG_REQUEST_COOLDOWN = 0.3, -- seconds between "Get" / "Track" requests from one player
+	SHIPSLOG_TIPS = { -- Tips tab, in order
+		"Hook floating planks and plastic: aim at them and press F.",
+		"Craft a fishing rod (C), then cast with E. Keep the fish inside the bar.",
+		"Eat fish from the fish logbook (H). Hunger and thirst drain all day.",
+		"Build on your raft with B; Q picks the piece. Foundations cost 2 planks.",
+		"A Workbench on your raft unlocks rope and the Workshop.",
+		"At night something drifts in disguised as a plank. Press V to hit it.",
+		"Every 100 days you reach a harbor: your run is saved there.",
+		"Track a build in the Builds tab to keep its items on screen.",
+	},
 }
 
 return Config
