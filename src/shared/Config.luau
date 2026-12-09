@@ -1356,6 +1356,9 @@ local Config = {
 		RainCatcher = { Title = "Rain Catcher", Icon = "💧", Cost = { Plastic = 6, Rope = 1 }, Tier = 1, Max = 2, Every = 60, Cap = 3, Drink = 30 },
 		CrabTrap = { Title = "Crab Trap", Icon = "🦀", Cost = { Plank = 6, Rope = 2 }, Tier = 2, Max = 3, Every = 120, Cap = 2,
 			Loot = { { Item = "Sardine", Weight = 45 }, { Item = "Mackerel", Weight = 30 }, { Item = "Junk", Weight = 25 } } },
+		-- Grill (machines v2): "Grill fish" takes your SMALLEST fish (FISH_TYPES Food) and you eat Food x Grill. Just for
+		-- you (the Pot shares your best fish 2x with the crew). Cap 1 / Every = it heats up again Every seconds.
+		Grill = { Title = "Grill", Icon = "🔥", Cost = { Scrap = 4, Plank = 3 }, Tier = 1, Max = 2, Every = 20, Cap = 1, Grill = 3 },
 	} :: { [string]: any },
 	MACHINE_FLOOR_TYPES = { Foundation = true, Reinforced = true } :: { [string]: boolean }, -- floors a machine may sit on
 	MACHINE_USE_DISTANCE = 10,

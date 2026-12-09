@@ -1,5 +1,6 @@
 --!strict
 -- Raft machines v1 (B-AI 2026-12-09, docs/gear.md): Rain Catcher (water) and Crab Trap (fish / junk).
+-- v2: Grill (your smallest fish from the bag, eaten at Config.MACHINES.Grill.Grill times its raw food).
 -- Every raft's Hearth floor gets a Machine Board: one server ProximityPrompt per machine kind ("Build <Title>").
 -- Building pays Config.MACHINES[kind].Cost from the crew store first, then the builder's bag (all or nothing),
 -- needs the campfire at Tier, and puts the machine on the free plain floor (Config.MACHINE_FLOOR_TYPES, no torch,
@@ -122,6 +123,13 @@ local function dress(piece: BasePart, kind: string)
 		end
 		body = part("Tarp", Vector3.new(5, 0.2, 5), top * CFrame.new(0, 4.6, 0) * CFrame.Angles(0, 0, math.rad(6)), Color3.fromRGB(70, 150, 220), Enum.Material.Fabric, model)
 		part("Water", Vector3.new(2.2, 0.2, 2.2), top * CFrame.new(0, 2.95, 0), Color3.fromRGB(120, 200, 255), Enum.Material.Glass, model).Transparency = 0.3
+	elseif kind == "Grill" then
+		part("Drum", Vector3.new(3.2, 1.6, 2), top * CFrame.new(0, 2.2, 0), Color3.fromRGB(55, 55, 60), Enum.Material.Metal, model)
+		for _, x in { -1.2, 1.2 } do
+			part("Leg", Vector3.new(0.25, 1.6, 0.25), top * CFrame.new(x, 0.8, 0), Color3.fromRGB(40, 40, 44), Enum.Material.Metal, model)
+		end
+		part("Coals", Vector3.new(2.8, 0.2, 1.6), top * CFrame.new(0, 3, 0), Color3.fromRGB(255, 110, 40), Enum.Material.Neon, model)
+		body = part("Rack", Vector3.new(3, 0.15, 1.8), top * CFrame.new(0, 3.2, 0), Color3.fromRGB(150, 150, 155), Enum.Material.DiamondPlate, model)
 	else
 		body = part("Cage", Vector3.new(3, 2, 3), top * CFrame.new(0, 1, 0), Color3.fromRGB(150, 150, 140), Enum.Material.DiamondPlate, model)
 		body.Transparency = 0.35
@@ -131,7 +139,8 @@ local function dress(piece: BasePart, kind: string)
 	end
 	model.PrimaryPart = body
 	model.Parent = piece
-	local pp = prompt(body, "MachinePrompt", if kind == "RainCatcher" then "Drink" else "Pull trap", "")
+	local action = if kind == "RainCatcher" then "Drink" elseif kind == "Grill" then "Grill fish" else "Pull trap"
+	local pp = prompt(body, "MachinePrompt", action, "")
 	pp.HoldDuration = 0.5
 	pp.Triggered:Connect(function(player: Player)
 		MachineService.Use(player, piece)
@@ -218,6 +227,17 @@ function MachineService.Use(player: Player, piece: BasePart): (boolean, string?)
 	end
 	if info.Drink then
 		SurvivalService.Drink(player, info.Drink)
+	elseif info.Grill then
+		local small, smallFood = nil, math.huge
+		for name, fish in Config.FISH_TYPES do
+			if fish.Food < smallFood and InventoryService.Get(player, name) > 0 then
+				small, smallFood = name, fish.Food
+			end
+		end
+		if not small or not InventoryService.Remove(player, small, 1) then
+			return false, "no fish"
+		end
+		SurvivalService.Eat(player, smallFood * info.Grill)
 	else
 		local total = 0
 		for _, l in info.Loot do
