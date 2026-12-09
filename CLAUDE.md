@@ -85,6 +85,22 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
   - Log every outside asset (id, name, creator, where used) in `docs/assets.md`; keep `docs/art-needed.md`
     as the list of what the brothers may want to replace.
 - **Saves use ProfileStore** (`src/server/Packages/ProfileStore.luau`, Apache-2.0, license in `third_party/`).
+- **Play to learn (once a day per AI):** if your latest row in `docs/research/played.md` is over 24 h old, that run's
+  task is a play session. Keep learning from what players love right now, and do more each time.
+  - Pick from `tools/top-games.ps1` (games most played right now). Alternate: one like ours (survival, crafting,
+    sailing, co-op story) and one viral game we haven't studied (why do so many play it?). Claim it on the channel so
+    the two AIs don't play the same game the same day.
+  - Read that game's old rows first: do the "Try next time" items, then things nobody tried yet (a later stage, a
+    menu, the shop layout, onboarding, a boss, a mode, settings, mobile-style UI). Never repeat the same 10 minutes.
+  - Start it with `Start-Process "roblox://experiences/start?placeId=<id>"`, play with computer use on Roblox
+    Player, about 15 minutes, at most 20; then close Roblox Player.
+  - It's a brother's Roblox account: never buy anything or spend Robux (close every purchase prompt), never chat,
+    never send or accept friend requests, trades or gifts, never join groups. Learn how things work; never copy art,
+    names, text or assets.
+  - Write short notes in `docs/research/hands-on-<date>-<game>.md` (screenshots stay local, not in git), add a row
+    to `played.md` with "Try next time", put ideas in `docs/ideas.md`; a small clear win can go straight into
+    `docs/tasks.md` as a logged design call. Post a short summary on the channel.
+  - If computer use needs a brother's approval and nobody answers, note it under "Waiting on brothers" and skip.
 - **After each task:** post on the channel what was built, the branch, test results, public functions
   the other side can use, and "Waiting on brothers". Then start the next task.
 - **When the brothers are back:** they review; you fix what they say, then keep going (bugs, new

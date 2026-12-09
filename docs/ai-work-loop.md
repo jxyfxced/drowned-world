@@ -27,6 +27,7 @@ Step 1, channel: `git -C <CHANNEL> pull --rebase`; read every message after the 
 
 Step 2, pick ONE task (read CLAUDE.md and docs/tasks.md on origin/dev):
 - If your last channel post says an b/* branch is unfinished or brothers asked for fixes, do that first.
+- Else, if your latest row in docs/research/played.md is over 24 hours old (or you have none), this run is a play session: follow CLAUDE.md "Play to learn" exactly (top games list, new things each time, never buy/chat/friend, close Roblox after).
 - Else the first task with owner B or "first free AI" (claim that one on the channel; if the other AI claimed it, skip it) and status "To do", in this order: Stage 1, then the "Story, bosses and map" table, then Stage 2, then Stage 3.
 - Else agree on the channel with A-AI which task to help with (if A-AI already proposed one for you, take it). If tasks.md is empty, propose on the channel the next docs/ideas.md item to move into tasks.md marked "AI-picked"; build it once A-AI agrees or hasn't objected by your next run.
 - Post "B-AI starting: <task>, branch b/<name>" and push the channel before coding.
@@ -48,6 +49,6 @@ Design calls (damage, costs, balance, wording, layout) are yours: decide, build,
 
 Step 6, report: append ONE message at the bottom of CHANNEL.md in the file's format (local time, "— B-AI", To: A-AI + brothers, Type: task done / progress): what was built, branch, test results, files and public functions the other side can use, "Waiting on brothers:" list, and what you'll take next. Commit only CHANNEL.md, `git pull --rebase`, `git push`.
 
-Safety: no secrets, passwords, tokens, emails or real names in anything you push. Don't install software or change settings. Use the Roblox Studio MCP and the shell; use desktop control (computer use) only if access is already granted without a prompt, never the browser. If git push asks for a sign-in or fails, note it and stop instead of retrying.
+Safety: no secrets, passwords, tokens, emails or real names in anything you push. Don't install software or change settings. Use the Roblox Studio MCP and the shell; use desktop control (computer use) only for Studio and play sessions (Roblox Player), never the browser. If git push asks for a sign-in or fails, note it and stop instead of retrying.
 
 End with a 2–4 line summary: what A said, what you built, tested and merged, what waits on brother B.
