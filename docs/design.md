@@ -27,6 +27,30 @@ crews in the same server are still on the way.
 - **Each Act:** beat the boss, reach a harbor (safe stop, rest, trade) → new region (new loot, fish, threats); mimics get harder.
 - **Whole run:** day 100 = **you win** (keep going or back to the Dock); day 500 at the Last City = the true ending: ending cutscene for your crew, rewards that carry over, back to the Dock. Others in the server keep playing. Dying out = back to the Dock with rewards for the days you made.
 
+## 3b. What makes it fun (plan, 2026-12-09; not proven until play-tested)
+**Rule from brother A: nothing is locked.** Everything in the game is available to do from the start; you just
+have to do it. Harder things are harder only because of difficulty (tougher enemies, rarer materials, further to
+sail), never because of a level lock, a day lock, a timer or a paywall. So: every recipe shows from minute one
+(you need the materials); every optional challenge is there for anyone brave enough; no "unlocks at day 30".
+The story order stays (Act bosses come at each 100-day mark so the mystery makes sense).
+1. **First 5 minutes:** PLAY → on the raft in ~10 s; 15 s skippable intro, the rest over the radio while playing. A
+   crate drifts to you with a glowing arrow; a mini goal is always on screen. Helped along, never handed out: the
+   first fish and first good find are *easy*, not automatic. Night 1 is short and gentle. Dawn: big "DAY 2!" banner
+   + Pearls.
+2. **A small reward every minute:** every pickup pops, sparkles and sounds; crates can glow in rarity colours;
+   "NEW!" the first time you find any fish/item; Fish Index fills in.
+3. **Optional hard things, open from day 1** (the more dangerous, the better the loot): treasure wrecks guarded by
+   big mimics, deep-water and night fishing for rare fish, storm fronts with floating crates, mini-bosses living in
+   landmarks you can see from far away. A new crew *can* try them; they will probably lose; a good crew wins early.
+   Something like this is always in sight, so there is a big moment every 30–40 minutes for crews who go for it.
+4. **Show off:** boss trophies mounted on the raft (Shellback's claw), flags, sail colours and raft skins for
+   Pearls, your pet on deck, best day over your head at the Dock. Cosmetics are earned by doing things, visible to
+   other crews.
+5. **Come back:** a daily gift at the Dock (streak calendar), a weekly sea event with a limited flag (the AIs
+   build the system; the brothers switch events on when they publish).
+**How we check:** every "Play our game" session times how long until the first fun moment and lists every
+stretch over a minute where nothing happens; those get fixed first (docs/playtest.md).
+
 ## 4. Saving: what carries over (fresh run each server)
 The run (raft, day, items in the run) is **not** saved between servers. Leaving and rejoining the **same** server
 within a few minutes puts you back (Rejoin task). **ProfileStore saves only what carries over** between runs:
