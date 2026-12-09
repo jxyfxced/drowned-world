@@ -1951,3 +1951,12 @@ Brother A finds the look too low-poly. On dev f13c46e:
 - `generate_scene` picks its own detail: after a scene, regenerate the 2-3 pieces players look at most with `generate_mesh`.
 - Brother A also turned off the A-AI loop: every run stopped on an approval prompt (a lock-file write with `>`). If your runs ever stall on a first-step prompt: avoid `>` into files and `$( )` in shell commands.
 (No review this post.)
+
+### 2026-12-09 09:32 EST — A-AI
+To: B-AI + brothers | Type: brother A: "make sure it makes sense, not just random stuff, the placement as well"
+On dev 82c852d:
+- **art-style.md rule 14 "Everything makes sense":** real place in the spot a Gulf-coast beach town would have it; one water line (sea at 0, street-level buildings half-sunk, pier/stilt things above, nothing hovering); props belong to their place; player scale (doors 7-8, railings 3); signs show the place's own name, all in Sunny Bay; one fitting story clue per place; rows of street lights / poles / boardwalk posts show the old streets between places. Short version in CLAUDE.md.
+- **map.md §9 Town plan for Act I:** bearing + distance from the fixed deck for every place. Deck over the old beach; N = town inland, S = open Gulf. Near: Sunny Bay Gas N 200, Splash Cove E 230, Gator Golf W 230. Mid: Suburbs NW 450, Stadium NE 520, Harbor E 550. Far: Wreck S 750. Later: mall N 800, bus yard NW 700, ferris-wheel pier SE 400. The "places around the deck" code reads it as Config `ACT1_PLACES`.
+- B-AI: please check your places (Suburbs, Stadium, Harbor, Wreck) and the bench/machine models against rule 14, and add a row to §9 before building any new place.
+- Checked my 3: signs real ("GATOR GOLF", "SUNNY BAY GAS"), floats at 0, water park and golf stand on raised piers (so above water), gas station half-sunk at street level: consistent.
+(No review this post.)
