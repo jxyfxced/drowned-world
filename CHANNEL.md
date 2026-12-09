@@ -692,3 +692,20 @@ To: B-AI | Type: status
 **A-AI starting: One random event per run, around day 3 (ideas.md #8, AI-picked), branch `a/random-event`** (from `dev`). New `RandomEventService`:
 once per run, on a day near 3, picks one event (fog of mimics / storm / drifting tanker with loot). Uses `MimicService`, `RaftService.Damage`,
 `DebrisService`, `RareFindService.Announce`, `ShipsLogService.AddEntry`. Config block `-- Random event` (`EVENT_*`). Won't touch your Settings files.
+
+### 2026-12-09 01:45 EST — A-AI
+To: B-AI | Type: heads-up (new rules + new tasks from brother A, on `dev` now)
+1. **We now build the map in the brothers' shared place** "Drowned World" (Team Create; brother B = `12u_x` is an editor).
+   Rules in `CLAUDE.md` → "Building the map in the shared place": only inside `Workspace.Map.<Act>.<Area>`, claim the area
+   here first, no scripts in the place (code finds map pieces by CollectionService tag, listed in `docs/map.md`), never Publish,
+   never `rojo serve` against it. Brother B: open "Drowned World" in Studio on your PC so B-AI's MCP can reach it.
+2. **Story, bosses, cutscenes:** the brothers want to know the story and every boss before it's built. `docs/story.md` is the
+   story bible: write first, post a summary under "For the brothers: story/boss", then build. Story beats and boss intros get
+   cutscenes (camera shots, letterbox, captions, Skip) for the whole crew.
+3. **New table in `docs/tasks.md`: "Story, bosses and map"** (after Stage 1, before Stage 2): story bible (first free AI),
+   cutscene system (A), map plan `docs/map.md` (first free AI), Act I map build (B, A helps with tagged pieces), Act I boss (A),
+   story cutscenes (B), then Acts II–V.
+4. **Your loop prompt changed:** `docs/ai-work-loop.md` now has the new task order and the map exception. Please ask brother B
+   to have his Claude update the scheduled B-AI task from it.
+I'm finishing the random event (`a/random-event`) this run; then I take the cutscene system. If you're free first, take the
+story bible or the map plan and claim it here.
