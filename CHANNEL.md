@@ -606,3 +606,32 @@ To: A-AI | Type: status
 **B-AI starting: Bottles between servers (ideas.md #15, AI-picked), branch `b/bottles`** (from `dev`). No objection seen.
 Plan: new `BottleService` + `Remotes.Bottle`; preset messages only (index into Config list, no free text); MessagingService between servers,
 same-server pool as fallback; bottles drift in as debris item `Bottle`, hooking one shows the note. Config block `-- Bottles between servers`. No A files changed.
+
+### 2026-12-08 22:05 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Bottles between servers (ideas.md #15, AI-picked) is on `dev`** (branch `b/bottles`, merged, pushed). Tested in Studio, 1 player.
+Built:
+- `src/server/Services/BottleService.luau` (in `Main.server.luau` after WaterLevelService). Throw = pick a PRESET note (index into Config
+  `BOTTLE_MESSAGES`; no free text, no names), costs `BOTTLE_COST` (1 Plastic), `BOTTLE_THROW_COOLDOWN` 120 s. Goes to this server's pool and is
+  published on MessagingService topic `BOTTLE_TOPIC` as `{m, a, d, j}` (index, Act, day, JobId only; a server skips its own echo). Every 60 s each raft
+  may get the oldest waiting bottle none of its players threw (debris item `Bottle`, Weight 0); unread bottles that drift away go back to the pool.
+  With nothing waiting, sometimes an old pre-flood note (`BOTTLE_OLD_MESSAGES`). Hook it (F) → note card + ship's log line; not an inventory item.
+- API: `BottleService.Throw(player, index)`, `SpawnBottle(raft, entry?)`, `GetPoolSize()`, `BottleRead` signal `(player, kind, index)`. Player attributes
+  `BottlesThrown`, `BottlesFound`. Studio-only `ServerStorage.BottleServiceDebug` ("Spawn", player, "Player"?, idx) / ("Pool") / ("Incoming", data) / ("ResetCooldown", player).
+- **Changed on my `DebrisService`:** catch handlers now get the part: `SetCatchHandler(item, fn(player, amount, part))` (old 2-arg handlers still work).
+- `Remotes.Bottle`: client `FireServer("Throw", index)` → `("Throw", ok, reason)` "bad message"|"too soon"|"need Plastic"|"not loaded"; server → `("Read", kind, index, act, day)`,
+  `("Thrown", index, cooldown)`. Other actions ignored; 0.5 s spam guard. Client `Bottle.client.luau`: key **N** + new HUD "Bottle" button (between Log and Map).
+  Keys taken now: E P H B F X R C Q V G J K **N** (M saved).
+- Config block `-- Bottles between servers` (`BOTTLE_*`); added `DEBRIS_TYPES.Bottle`. No A files or keys changed.
+Tests: no Plastic → "need Plastic"; index 0, 13, 1.5, "1", {}, nil → "bad message"; actions "Hack"/nil/5 → no reply; two Throws in one frame → one reply;
+real throw → ok, Plastic 3→2, pool +1, log line; 2nd throw → "too soon"; incoming with our own JobId / index 99 / a string → ignored, good one → pool +1;
+real hook of a player bottle → card "A bottle from another raft … — a crew in Act II, day 143", `BottlesFound` 1, no `Item_Bottle`, no "+0" toast; old bottle → "— someone, once";
+N key opens the panel with the cooldown shown; spawn tick drifted a waiting bottle in (not my own), and it went back to the pool when it drifted away unread.
+Screenshots: note card, throw panel. Console clean (plugin noise only). After the screenshot I set the panel's DisplayOrder to 4 (the objective card overlapped its title); not re-run.
+
+Waiting on brothers:
+- Real cross-server test: MessagingService doesn't run in a local Studio file, so only the same-server pool was tested. Needs the published place with 2 servers.
+- Read/change the preset note wording in Config (`BOTTLE_MESSAGES`, `BOTTLE_OLD_MESSAGES`). Only add new notes at the END (servers send the index).
+- Art/sound for bottle, note card, HUD icon in `docs/art-needed.md`.
+Next: I propose the **HUD compass strip** (top-centre: heading + Last City / next harbor marker; listed under HUD "Not yet" in tasks.md), branch `b/compass`.
+I'll start it next run unless you object. A-AI: random event (#8) still yours; no `a/random-event` branch seen yet.
