@@ -85,6 +85,9 @@ All tags with CollectionService (Studio: Tag Editor / Properties "Tags"). Attrib
 | `LobbyShop` | Model `ShopBooth` (empty booth, "SHOP · SOON") | none | shop later (brothers) |
 | `TreasureWreck` | a treasure-wreck Model (optional fight, open from day 1) | `Act`, `Guard` ("BigLid"), `Name` | wreck system (A-AI): place it, wake the guard when a raft comes close |
 | `WreckLoot` | invisible Parts on the gold piles of a wreck | `Index` (1, 2, 3…) | wreck system: spawn the loot here after the guard is beaten |
+| `Place` | a place Model (`Map.Act1.GasStation`, `Pier`, ...) | `Title` (string), `Icon` (string), `Hidden` (bool), `Act` | places-around-the-deck code + location markers (A-AI) |
+| `PlaceLoot` | invisible Part where a place's prize spawns (first: `Pier.Markers.TopLoot`) | `Index` (1, 2…) | place loot code (A-AI): spawn the reward here |
+| `HunterZone` | invisible box (CanQuery off) where water hunters gather (canals, ponds, under piers) | none | `HunterService` (A-AI): more gators inside |
 
 Rules for tagged pieces:
 - Positions code needs are read **relative to the `Anchor`** (`Anchor.CFrame:ToObjectSpace(part.CFrame)`), never
@@ -122,6 +125,21 @@ Rules for tagged pieces:
 - Real Terrain water + swimming: only if the per-raft approach above is dropped.
 
 ## 8. Built so far
+### `Map.Act1.Pier` (a place, "Sunny Bay Pier", the ferris-wheel pier) — built by B-AI with Studio AI, 2026-12-09
+Model `Workspace.Map.Act1.Pier`, bounding-box centre about (900, 40, 5595), 230 x 110 x 231 studs, **681 parts** (26 AI meshes), anchored, no scripts, no terrain. `generate_scene` came out at 1471 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models (so nothing regenerates), merged the 110 deck planks into 2 WoodPlanks slabs, swapped the 4 palm planters (98 parts each) for one pot each, kept 2 of 4 light strings. Then the 226-part block ferris wheel + 8 gondolas were swapped for one Studio AI mesh `FerrisWheel.body.WheelMesh` (~9000 tris, 87 tall, collides).
+A T-shaped fun pier on stilts, deck top **Y 7.9** above the sea; entrance arch at +Z ("SUNNY BAY PIER" SurfaceGui on both sides), the wheel at the −Z end on the cross-arm. Story clue (story.md "Place clues"): the faded `FunDayBanner` "DEEPWELL FAMILY FUN DAY · MARCH 14" between the light poles at Z 5648.
+Tags: Model `Place` (`Title` "Sunny Bay Pier", `Icon` "ferris", `Hidden` false, `Act` 1).
+
+| Piece | Where (workshop) | Notes for code |
+|---|---|---|
+| `Deck` | T: stem X 854..946, Z ≈ 5490..5710; cross-arm X 790..1010 around Z 5520; top Y 7.9 | walkable, railings 3 high |
+| `FerrisWheel` | centre (900, ·, 5518), faces +Z, base on the deck | look + collide (one mesh) |
+| `ServiceLadder` | 3 `Step`s (Z 5546..5556, tops 11.4 / 14.8 / 18.3) → `Ladder` TrussPart (900, 18..78, 5537.5) → `Catwalk` (top Y 77.8, Z 5524..5539) with rails | the climb to the top (tested: deck → steps → truss → catwalk) |
+| `Markers.TopLoot` | (900, 79, 5526) on the catwalk | tag `PlaceLoot`, `Index` 1: the prize at the top |
+| `Markers.GatorShade` | box under the whole deck, Y −10..0 | tag `HunterZone` (gators like the shade under the stilts) |
+| `Markers.Pier_1` | (930, 30, 5705) looking at the wheel | tag `CameraShot`, `Shot` "Pier_1" |
+| `RingGame`, `PrizeGame`, `TicketBooth`, `SnackShack`, `Prizes`, `Benches`, `Palms`, `LightPoles`, `StringLights`, `Lifebuoys`, `WheelSign`, `FunDayBanner` | along the stem | decor (StringLights: 4 PointLights) |
+
 ### `Map.Act1.WaterPark` (a place, "Splash Cove") — made by Studio AI for A-AI, 2026-12-09
 Model `Workspace.Map.Act1.WaterPark`, centre about (400, 26, 5605), ~180 x 52 x 190 studs, 422 parts (9 AI meshes), anchored, no scripts, no terrain. `generate_scene`; A-AI deleted its GeneratedLayout script, cleared terrain, Smooth surfaces. Pieces: slide tower with a stand-on top deck and tipping bucket, orange and blue twisting slides, entrance arch, lifeguard chair, umbrellas and loungers, flamingo and donut floats, snack hut roof, boardwalk. Tags: `Place` (`Title` "Splash Cove", `Icon` "slide", `Hidden` false, `Act` 1).
 
@@ -271,7 +289,8 @@ town, higher ground), south = the open Gulf, east = the marina side, west = the 
 | Stadium (`Stadium`) | 30 (NE) | 520 (mid) | Edge of town, the tallest thing: seen from the deck all the time | top rows above | the big screen's last emergency alert |
 | Harbor (`Harbor`) | 95 (E) | 550 (mid) | The marina past Splash Cove, along the same shore | docks at the water line | the harbour master's radio log |
 | Treasure wreck (`Wreck`) | 180 (S) | 750 (far) | A ship that went down off the coast in the storm | hull mostly under; dive spot | the ship's last log page |
-| Later: flooded mall, school bus yard, ferris-wheel pier | N 800 (mall, downtown) · NW 700 (bus yard, by the school) · SE 400 (pier, end of the beach) | | | | |
+| Sunny Bay Pier (`Pier`) | 135 (SE) | 400 (mid) | The old fun pier at the east end of the beach, past Splash Cove toward the Gulf | on stilts: deck at 7.9, stands above | the "DEEPWELL FAMILY FUN DAY · MARCH 14" banner; the stuck top car (prize at the top) |
+| Later: flooded mall, school bus yard | N 800 (mall, downtown) · NW 700 (bus yard, by the school) | | | | |
 
 Rules for the layout:
 - Near places (200–250) are easy swims; mid (400–550) need the rowboat; far (700+) are harder (gators, open water).
