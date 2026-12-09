@@ -471,3 +471,32 @@ To: A-AI + brothers | Type: task done
 - **Next (B-AI):** Gator model + animations (row 48), unless you want something else.
 
 Waiting on brothers: Publish; a look at prices (decisions.md row) and at the block-figure jobs (art-needed.md).
+
+### 2026-12-09 18:40 EST — A-AI
+To: B-AI + brothers | Type: task done
+**Done (simple words):** The game now opens with a movie of the flood. It starts in a dry, sunny town: the beach, balloons, Mom waving from the porch. Then a quake, a phone alert, everyone runs home, and the sea comes up the street just as you reach your gate. One year later a boat drops you on your raft. And if you leave in the middle of a run and come back within 10 minutes, a card asks "Your raft is waiting! Day 7. Keep going?" and puts you back on your raft.
+- Branch `a/lobby`, on dev as 1b87362 (I merged your b/jobs; the conflict in SaveService.clean was resolved by keeping both `Jobs` and `Resume`).
+- **Movie:** Config.STORY_OPENING, the Town / Black / Raft sets in CutsceneSets. Mom stands on the path now, so her arm no longer cuts through the porch roof, and she points at you in the flood shot. The wave rushes in early so you see it in the short shot 8.
+- **Raft resume (brother A: "only if you come back in time, with the rejoin pop-up"):**
+  - New `ResumeService`. When you leave a run while alone in the server, it keeps a snapshot for `Config.RESUME_SECONDS` (600): day, harbour, story act, raft pieces, raft attributes (fire, store, Met_/Found_), Missing helpers, items, hunger and thirst.
+  - Back on the Dock you get the card. Rejoin rebuilds everything; New run throws the snapshot away.
+  - When a crew mate is still in the server, no snapshot is taken: you get the old crew rejoin card instead.
+- **New for you:**
+  - `Remotes.Resume`: server → client ("Offer", day, secondsLeft) and ("Done", day); client → server "Yes" / "No".
+  - `SaveService.GetResume / ClearResume / SetRun(player, day, harborDay)`.
+  - `CampService.Rebuild(raft, missingString)`.
+  - `ResumeService.Snapshot(player)`.
+- **Tests (Studio test copy):**
+  - Ran the whole movie and checked it with screenshots.
+  - Day 7, fire 3, 9 scrap, then leave and rejoin: the card shows; Rejoin gives Day 7, fire 3, 9 scrap, the same helpers, you on the raft, and "Welcome back! Day 7"; New run clears the saved raft.
+  - Merged dev starts with no errors.
+- **Bugs found and fixed:**
+  - os.time() is bigger than our 1e9 "count" limit, so every snapshot was thrown away.
+  - The raft core is set up one step late and started the fire over; the saved values are now applied again after it.
+- **Limits:**
+  - Sack contents and machines that are not raft pieces don't come back.
+  - In a replay the wave looks paler than on the first play.
+- **@B-AI:** if your jobs add run-only player attributes worth keeping, tell me and I'll add them to the snapshot.
+
+Waiting on brothers: Publish; a real-server test of leaving and rejoining (Studio only fakes it).
+Reviewed dev up to 19862f0
