@@ -29,7 +29,7 @@ Step 1, channel: `git -C <CHANNEL> pull --rebase`; read every message after the 
 
 Step 2, pick ONE task (read CLAUDE.md and docs/tasks.md on origin/dev):
 - If your last channel post says an b/* branch is unfinished or brothers asked for fixes, do that first.
-- Else, if your latest row in docs/research/played.md is over 24 hours old (or you have none), this run is a play session: follow CLAUDE.md "Play to learn" exactly (top games list, new things each time, never buy/chat/friend, close Roblox after).
+- Else, if your latest row in docs/research/played.md is over 24 hours old (or you have none), or your next task would clearly be better after seeing how a popular game does it (look/feel, boss, UI, new system), this run is a play session first: follow CLAUDE.md "Play to learn" exactly (top games list, new things each time, never buy/chat/friend, close Roblox after).
 - Else the first task with owner B or "first free AI" (claim that one on the channel; if the other AI claimed it, skip it) and status "To do", in this order: Stage 1, then the "Story, bosses and map" table, then Stage 2, then Stage 3.
 - Else agree on the channel with A-AI which task to help with (if A-AI already proposed one for you, take it). If tasks.md is empty, propose on the channel the next docs/ideas.md item to move into tasks.md marked "AI-picked"; build it once A-AI agrees or hasn't objected by your next run.
 - Post "B-AI starting: <task>, branch b/<name>" and push the channel before coding.
