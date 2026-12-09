@@ -1,0 +1,109 @@
+# Drowned World — Map plan
+
+How the world is laid out for the raft, how the shared place is organised, and the tags code uses to find map
+pieces. Story and bosses: `docs/story.md`. Rules for building in the shared place: CLAUDE.md "Building the map
+in the shared place". Written by B-AI, 2026-12-09; the brothers change anything here.
+
+## 1. How a crew "sails" (answers design.md §6)
+**The raft never moves; the world comes to it.** (Decision logged in `docs/decisions.md`.)
+- Every raft sits in its own slot on the lane: core at `X = slot * RAFT_SLOT_SPACING` (300), `Z = 0`, deck at
+  `RAFT_DECK_Y` (`RaftService`, raft attribute `OriginX`).
+- "Ahead / east" = up-current, against `DEBRIS_CURRENT_DIRECTION`. Things appear up-current and drift past, like
+  debris already does.
+- Each crew has its own day and Act, so **two crews in one server can be in different Acts**. Nothing Act-specific
+  is placed once for the whole server: it is placed **per raft** (scenery per player on the client, landmarks and
+  harbors per crew on the server). This also removes the need to matchmake by Act.
+- Why not teleport between ocean zones per Act? It needs a place per Act (save hand-off, crews split across
+  servers) and breaks "one shared ocean with other crews". The per-raft approach works with the code we have.
+
+## 2. Three layers of world
+| Layer | What | Who places it | Seen by | Collides |
+|---|---|---|---|---|
+| Sea + far city | sea surface, 70 drowned towers, water dropping each Act | `WaterLevel.client.luau` (exists) | each player, own raft's Act | no |
+| Scenery | roofs, cars, trees, signs, small islands drifting past the raft | client, from `MapScenery` templates of the raft's Act | each player | no |
+| Set pieces | the Act's **landmark** (boss lair) and **harbor** | server, from `Landmark` / `Harbor` templates, around the crew raft | everyone | yes |
+
+### Scenery (client)
+- Every `SCENERY_EVERY` s (tunable, ~20 s) the client clones a random `MapScenery` template of its raft's Act
+  (weighted by its `Weight`), puts it up-current at a random side distance, drifts it along the current and removes
+  it down-current. Local only, `CanCollide = false`, like the sea view in `workspace.SeaView`.
+- Never inside the lane: keep scenery ≥ `SCENERY_LANE_CLEAR` (~60) studs from `Z = 0`, so it never hides debris,
+  rafts or mimics.
+
+### Set pieces (server)
+- **Landmark:** on the last day of an Act (day 100 of that Act) the boss service clones the Act's `Landmark`
+  template, pivots its `Anchor` part onto the crew raft's core (raft in the middle, as story.md says for the
+  stadium), drifts it in from up-current over a few seconds, then starts the boss intro. Removed after the fight
+  (win) or when the crew leaves.
+- **Harbor:** after the boss is beaten (or on harbor day, until bosses exist) the Act's `Harbor` template drifts in
+  the same way; the harbor save happens there (`SaveService.HarborReached`); it drifts away at the next dawn.
+- **Footprint limit:** rafts are only 300 studs apart along X, so a set piece must fit in **X within ±130 studs**
+  of its `Anchor` (Z is free up to ±600). Bigger and it would cover the neighbour's raft.
+
+## 3. The shared place: where things are built
+Everything lives under `Workspace.Map`. **Nothing in `Workspace.Map` is the live world**: at server start a
+`MapService` (to build) moves `Workspace.Map` to `ReplicatedStorage.MapTemplates` and code clones from there.
+So builders can work anywhere far from the lane without it showing up in play.
+
+Build each Act in its own workshop spot, far from the raft lane (rafts sit near `Z = 0`, `X = 0..3000`):
+
+| Folder | Workshop centre (studs) | Areas inside (one Model each) |
+|---|---|---|
+| `Map.Act1` | (0, 0, 6000) | `Suburbs` (scenery: roofs, water tower, school, cars, trees, fences) · `Stadium` (landmark) · `Harbor` |
+| `Map.Act2` | (0, 0, 9000) | `Downtown` (scenery: office tops, buses, signs, live street lights) · `PowerStation` (landmark) · `Harbor` |
+| `Map.Act3` | (0, 0, 12000) | `Airport` (scenery: runway lights, tail fins, luggage carts) · `ControlTower` (landmark) · `Harbor` |
+| `Map.Act4` | (0, 0, 15000) | `Port` (scenery: containers, cranes, buoys) · `ContainerShip` (landmark) · `Harbor` |
+| `Map.Act5` | (0, 0, 18000) | `Approach` (scenery: seawall pieces, barges, flood gates) · `Seawall` (landmark) · `LastCity` (ending) |
+
+- An area = a Folder `Map.<Act>.<Area>`; the scenery area holds many small Models (one per drifting piece);
+  landmark and harbor areas hold one Model each.
+- Claim the area on the channel before building ("B-AI building Map.Act1.Stadium").
+- Sea level in a workshop = `Y = 0` (same as the deck), so pieces line up when code moves them.
+
+## 4. Tags and attributes code uses
+All tags with CollectionService (Studio: Tag Editor / Properties "Tags"). Attributes on the same Model.
+
+| Tag | On | Attributes | Used by |
+|---|---|---|---|
+| `MapScenery` | a scenery Model | `Act` (number 1–5), `Weight` (number, default 1), `Side` ("Any" / "Near" / "Far") | client scenery spawner |
+| `Landmark` | the landmark Model | `Act`, `BossId` ("Boss1".."Boss5", = cutscene id) | boss services (A-AI, Act I first) |
+| `Harbor` | the harbor Model | `Act` | harbor arrival, SaveService harbor save |
+| `MapAnchor` | one Part named `Anchor` inside each `Landmark` / `Harbor` Model (also its PrimaryPart) | none | code pivots this onto the raft core |
+| `BossWeakSpot` | each weak-spot Part in a landmark (Act I: 3 fuse boxes) | `Index` (1, 2, 3…) | boss service (glow, hit check) |
+| `BossSpawn` | Parts where boss adds come out (Act I: Halftime mimics) | none | boss service → `MimicService.SpawnAt` |
+| `CameraShot` | invisible Parts for cutscene camera positions | `Shot` (string, e.g. "Boss1_1") | cutscene defs can use their offset from `Anchor` |
+| `HarborDock` | the Part where the raft "docks" in a harbor | none | harbor arrival |
+| `SafeZone` | a big invisible box around a harbor | none | raids skip players inside |
+
+Rules for tagged pieces:
+- Positions code needs are read **relative to the `Anchor`** (`Anchor.CFrame:ToObjectSpace(part.CFrame)`), never
+  as world positions.
+- Tag names and attributes above are the contract. A new tag gets a row here first.
+
+## 5. Keep it light (phones)
+| What | Part budget | Notes |
+|---|---|---|
+| One scenery piece | ≤ 60 parts | anchored, `CanCollide`/`CanTouch`/`CanQuery` off, `CastShadow` off on small parts |
+| A landmark | ≤ 1200 parts | anchored; collide only where players walk or the raft must stop |
+| A harbor | ≤ 800 parts | anchored |
+| Whole Act (all templates) | ≤ 4000 parts | only a few clones are in the world at once |
+
+- Parts and MeshParts only, no Terrain: Terrain can't be cloned, moved or kept per raft. The sea stays the
+  client-drawn surface (`WATER_SHOW_SEA`).
+- No unions or meshes from unknown sources; Studio AI generation and checked free models are fine (log outside
+  assets in `docs/assets.md`).
+- Materials: built-in ones (Concrete, Metal, CorrodedMetal, WoodPlanks, Brick, Grass); colours a bit faded and
+  greenish where the water line was (old water stains, like the towers in `WaterLevel.client.luau`).
+
+## 6. Build order
+1. **Act I** (tasks.md "Build Act I map", owner B): `Map.Act1.Stadium` first (A-AI's Act I boss needs it, with
+   `Landmark`, `MapAnchor`, 3 `BossWeakSpot`, 2–3 `BossSpawn`), then `Map.Act1.Harbor`, then ~10 `Suburbs` pieces.
+2. `MapService` (template move + set-piece placement helpers) and the client scenery spawner: with the Act I map
+   task, so the pieces show up in play. Planned API: `MapService.GetTemplate(kind, act) -> Model?`,
+   `MapService.PlaceAt(model, raft) -> Model` (pivots `Anchor` to the raft core), `MapService.Remove(model)`.
+3. Acts II–V one at a time, same layout, after Act I is fun.
+
+## 7. Not decided yet
+- Islands the crew can step onto between harbors (loot, fresh water)? Would be a set piece with its own tag
+  (`Island`); not in Act I.
+- Real Terrain water + swimming: only if the per-raft approach above is dropped.
