@@ -1,6 +1,6 @@
 --!strict
 -- HUD layout (design.md §8). Display only; everything it shows comes from replicated state.
---   Left edge, centred: icon buttons Bag (G), Craft (C), Fish book (H), Ship's log (J), Bottle (N), Crew (P) → HudBus.
+--   Left edge, centred: icon buttons Bag (G), Fish book (H), Ship's log (J), Bottle (N), Crew (P) → HudBus.
 --   Bottom-centre: the tool bar (Toolbar.client.luau). Top-left: objective card (ObjectiveCard.client.luau).
 --   Top-left under the Roblox bar: crew portraits with health. Night: darker screen edges (no mimic HUD).
 -- The day counter is Main.client.luau; survival bars are SurvivalBars.client.luau.
@@ -36,9 +36,9 @@ end
 
 local BUTTONS = {
 	-- An icon first (young kids read pictures), the key small under it. Build is the hammer in the tool bar now;
-	-- the Map button comes back when there is a map (cut, not shown greyed out).
+	-- the Map button comes back when there is a map (cut, not shown greyed out). No Craft button: you craft at the
+	-- Workbench (brother A 2026-12-09: "craft should only be accessible when opening workbench").
 	{ Name = "Inventory", Text = "🎒", Key = "G", Kind = "info" },
-	{ Name = "Craft", Text = "🔧", Key = "C", Kind = "main" },
 	{ Name = "Logbook", Text = "🐟", Key = "H", Kind = "go" },
 	{ Name = "ShipsLog", Text = "📖", Key = "J", Kind = "purple" },
 	{ Name = "Bottle", Text = "✉️", Key = "N", Kind = "info" },

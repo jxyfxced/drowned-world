@@ -1,10 +1,14 @@
 --!strict
--- Place markers (brother A 2026-12-09: "logos also visible above biome like home logo over raft", "visible no matter
+-- Markers (brother A 2026-12-09, later: "location markers should only be on maps; in game you see the icon of the
+-- quest or boss, not the place"): a ❗ over each place where a missing person of your crew still waits, a 💀 over a
+-- boss until it is beaten, and the house over your raft. Place names live on the map (PlacesView) only.
+-- Before (brother A 2026-12-09: "logos also visible above biome like home logo over raft", "visible no matter
 -- the distance, also next to logo the distance from it"). A round icon floats high over every place of the town
 -- (Places.luau, Config.ACT1_PLACES) and a house icon over your crew's raft, always on top and at any distance, with
 -- the distance next to it. A marker hides when you are at that place, and during cutscenes.
 -- Display only: nothing here is sent to the server. Tunables: Config "-- Place markers" (MARKER_*).
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -22,7 +26,7 @@ local rafts = workspace:WaitForChild("Rafts")
 local WHITE = Color3.fromRGB(255, 255, 255)
 local SIZE: number = Config.MARKER_SIZE
 
-type Marker = { at: Vector3, gui: Frame, dist: TextLabel, radius: number, entry: Places.Entry?, label: TextLabel, badge: Frame, icon: string }
+type Marker = { at: Vector3, gui: Frame, dist: TextLabel, radius: number, entry: Places.Entry?, label: TextLabel, badge: Frame, icon: string, boss: Model?, active: boolean?, who: string? }
 local markers: { Marker } = {}
 
 -- One ScreenGui; each marker is a frame placed over its spot every frame (WorldToViewportPoint).
@@ -73,7 +77,7 @@ local function make(name: string, icon: string, color: Color3, radius: number, e
 	dist.TextColor3 = WHITE
 	dist.TextStrokeTransparency = 0.3
 	dist.Parent = gui
-	local m = { at = Vector3.zero, gui = gui, dist = dist, radius = radius, entry = entry, label = label, badge = badge, icon = icon }
+	local m: Marker = { at = Vector3.zero, gui = gui, dist = dist, radius = radius, entry = entry, label = label, badge = badge, icon = icon }
 	table.insert(markers, m)
 	return m
 end
@@ -82,6 +86,25 @@ for _, entry in Places.List() do
 	make(entry.Name, entry.Icon, Color3.fromRGB(40, 150, 230), Places.Radius(entry), entry)
 end
 local home = make("Home", Config.MARKER_HOME_ICON, Color3.fromRGB(255, 150, 40), Config.MARKER_HOME_HIDE, nil)
+
+-- Bosses (tag "BossBar", attribute BossName): a red 💀 over them until beaten.
+local function addBoss(model: Instance)
+	if not model:IsA("Model") then
+		return
+	end
+	for _, m in markers do
+		if m.boss == model then
+			return
+		end
+	end
+	local m = make("Boss", "💀", Color3.fromRGB(220, 50, 50), 40, nil)
+	m.boss = model
+	m.active = false
+end
+for _, b in CollectionService:GetTagged("BossBar") do
+	addBoss(b)
+end
+CollectionService:GetInstanceAddedSignal("BossBar"):Connect(addBoss)
 
 -- The crew raft and its origin (same rule as Compass / PlacesView).
 local function crewRaft(): Model?
@@ -117,12 +140,35 @@ RunService.Heartbeat:Connect(function(dt: number)
 		return
 	end
 	local origin = Vector3.new(x :: number, 0, z :: number)
+	-- Which places hold a missing person this crew hasn't found yet (raft "Missing", CampService).
+	local wanted: { [string]: string } = {}
+	local list = raft and raft:GetAttribute("Missing")
+	if typeof(list) == "string" then
+		for _, pair in string.split(list, ",") do
+			local who, place = string.match(pair, "^(.-):(.*)$")
+			if who and place and raft:GetAttribute("Met_" .. string.gsub(who, "[^%w_]", "")) ~= true then
+				wanted[place] = who
+			end
+		end
+	end
 	for _, m in markers do
-		if m.entry then
-			-- Not found yet this run: grey ❓ (DiscoveryService sets Found_<Name> on the crew raft).
-			local known = raft ~= nil and raft:GetAttribute("Found_" .. m.entry.Name) == true
-			m.label.Text = if known then m.icon else "❓"
-			m.badge.BackgroundColor3 = if known then Color3.fromRGB(40, 150, 230) else Color3.fromRGB(120, 130, 140)
+		if m.boss then
+			local model = m.boss
+			local alive = model.Parent ~= nil and model:GetAttribute("BossState") ~= "Won"
+				and (model:GetAttribute("RaftName") == nil or (raft ~= nil and model:GetAttribute("RaftName") == raft.Name))
+			m.active = alive
+			if alive then
+				local cf, size = model:GetBoundingBox()
+				m.at = cf.Position + Vector3.new(0, size.Y / 2 + Config.MARKER_LIFT, 0)
+			end
+		elseif m.entry then
+			-- Places are named on the map only (brother A 2026-12-09). In the world a place gets a marker only while a
+			-- missing person waits there: a yellow ❗ (the quest).
+			local who = wanted[m.entry.Name]
+			m.active = who ~= nil
+			m.label.Text = "❗"
+			m.badge.BackgroundColor3 = Color3.fromRGB(255, 196, 40)
+			m.who = who
 			local c = origin + Places.Offset(m.entry.Bearing, m.entry.Distance)
 			m.at = Vector3.new(c.X, topOf(m.entry.Name) + Config.MARKER_LIFT, c.Z)
 		else
@@ -144,11 +190,11 @@ RunService.RenderStepped:Connect(function()
 	for _, m in markers do
 		local d = (Vector3.new(m.at.X, 0, m.at.Z) - Vector3.new(me.X, 0, me.Z)).Magnitude
 		local p, onScreen = cam:WorldToViewportPoint(m.at)
-		m.gui.Visible = onScreen and d > m.radius
+		m.gui.Visible = onScreen and d > m.radius and m.active ~= false
 		if m.gui.Visible then
 			m.gui.Position = UDim2.fromOffset(p.X, p.Y)
 			m.gui.ZIndex = 1000 - math.floor(math.min(d, 999)) -- near markers on top
-			m.dist.Text = `{math.floor(d + 0.5)}m`
+			m.dist.Text = if m.who then `{m.who} {math.floor(d + 0.5)}m` else `{math.floor(d + 0.5)}m`
 		end
 	end
 	screen:SetAttribute("HomeShown", home.gui.Visible) -- for tests

@@ -300,10 +300,15 @@ function MachineService.Use(player: Player, piece: BasePart): (boolean, string?)
 				break
 			end
 		end
-		if not InventoryService.HasRoom(player, item) then
-			return false, "bag full"
+		if Config.CARRY_ITEMS[item] then -- Junk comes out into your hands: drop it in the shredder (A-AI 2026-12-09)
+			local CarryService = require(script.Parent:WaitForChild("CarryService")) :: any
+			CarryService.Give(player, item, 1)
+		else
+			if not InventoryService.HasRoom(player, item) then
+				return false, "bag full"
+			end
+			InventoryService.Add(player, item, 1)
 		end
-		InventoryService.Add(player, item, 1)
 	end
 	piece:SetAttribute("MachineReady", ready - 1)
 	setText(piece)

@@ -132,6 +132,8 @@ local Config = {
 	-- food in the pot", like 99 Nights). These items don't go in the bag when hooked: they float in front of you.
 	-- Drag them (aim) and let go over the Fire, the Shredder or the Pot; let go anywhere else and they lie loose on
 	-- the deck (raiders can steal loose things!). Hold the bag key / button to put a carried thing in your bag.
+	SACK_SIZE = 5, -- things the sack holds (99 Nights starts at 5); Carry "Sack"/"Unsack"
+	SACK_REACH = 22, -- tap a thing this close to suck it into the sack
 	CARRY_ITEMS = { Junk = true, GasSmall = true, GasMedium = true, GasBig = true, SupplyCrate = true },
 	CARRY_REACH = 14, -- studs from you the carried thing can be
 	CARRY_HOLD_DISTANCE = 7, -- studs in front of you by default
@@ -822,7 +824,7 @@ local Config = {
 	-- HUD compass strip (Compass.client.luau, design.md §8). Client display only: a strip under the day counter that
 	-- scrolls with the camera heading and marks the way to the Last City and the next harbor (both ahead, up-current)
 	-- with days left (from RunDay, ACT_LENGTH_DAYS, TOTAL_DAYS). "East" = against DEBRIS_CURRENT_DIRECTION (story: "Sail east").
-	COMPASS_ENABLED = true,
+	COMPASS_ENABLED = false, -- off (brother A 2026-12-09: place icons only on the map; quest/boss markers in the world)
 	COMPASS_WIDTH = 420, -- pixels
 	COMPASS_HEIGHT = 40, -- pixels (place icons and N/E/S/W)
 	COMPASS_TOP = 8, -- screen pixels from the very top (brother A 2026-12-09: compass first, day under it, all higher)

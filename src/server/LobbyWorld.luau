@@ -202,6 +202,27 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	for _, side in { -1, 1 } do
 		part(world, "SideWall", V(2, 6, 172), CFrame.new(at(side * 126, 86, -3.5)), RGB(200, 200, 205), Enum.Material.Concrete)
 	end
+	-- Closed in (brother A 2026-12-09: "make lobby closed space too, can't go off land"): a white marina railing
+	-- along the water, a picket fence round the sides and back of the plaza, and tall see-through walls behind
+	-- them so nobody jumps or climbs out. Domes stand on the quay, so the railing leaves no gaps.
+	local EDGE_X, FRONT_Z, BACK_Z = 124.5, -0.5, 171.5
+	local function rail(name: string, from: Vector3, to: Vector3)
+		local mid, len = (from + to) / 2, (to - from).Magnitude
+		local look = CFrame.lookAt(mid, to)
+		part(world, name .. "Top", V(0.6, 0.5, len), look * CFrame.new(0, 3.6, 0), WHITE, Enum.Material.SmoothPlastic)
+		part(world, name .. "Mid", V(0.4, 0.35, len), look * CFrame.new(0, 1.9, 0), WHITE, Enum.Material.SmoothPlastic)
+		for d = 0, len, 6 do
+			part(world, name .. "Post", V(0.6, 3.9, 0.6), look * CFrame.new(0, 1.95, -len / 2 + d), WHITE, Enum.Material.SmoothPlastic)
+		end
+		local block = part(world, name .. "Block", V(1, 60, len), look * CFrame.new(0, 30, 0), WHITE, Enum.Material.SmoothPlastic)
+		block.Transparency = 1
+		block.CastShadow = false
+	end
+	rail("SeaRail", at(-EDGE_X, FRONT_Z), at(EDGE_X, FRONT_Z))
+	rail("LeftFence", at(-EDGE_X, FRONT_Z), at(-EDGE_X, BACK_Z))
+	rail("RightFence", at(EDGE_X, FRONT_Z), at(EDGE_X, BACK_Z))
+	rail("BackFence", at(-EDGE_X, BACK_Z), at(EDGE_X, BACK_Z))
+
 	-- pilings under the quay edge
 	for x = -120, 120, 12 do
 		part(world, "Piling", V(10, 1.6, 1.6), CFrame.new(at(x, -1.2, -6)) * CFrame.Angles(0, 0, math.rad(90)), RGB(110, 80, 55), Enum.Material.Wood, Enum.PartType.Cylinder)
