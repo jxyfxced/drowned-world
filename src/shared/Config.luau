@@ -234,6 +234,14 @@ local Config = {
 	STORY_RADIO_SECONDS = 12, -- a broadcast card closes itself after this long (click closes it sooner)
 	STORY_REPLAY_COOLDOWN = 2, -- seconds between "Replay" requests from one player
 
+	-- Story cutscenes (StoryService plays Cutscenes "Intro" / "ActII".."ActV" through CutsceneService; the panels and
+	-- radio card above are the fallback when there is no raft or character to point the camera at).
+	STORY_CUTSCENE_READ_SPEED = 15, -- caption letters a player reads per second (sets each shot's length)
+	STORY_CUTSCENE_MIN_SHOT = 4, -- shortest story shot, seconds
+	STORY_CUTSCENE_MAX_SHOT = 8, -- longest story shot, seconds
+	STORY_RADIO_SPEAKER = "Juno · Last City radio", -- name above the radio line in the Act cutscenes
+	STORY_INTRO_WAIT = 10, -- seconds the intro waits for the player's raft/character before falling back to panels
+
 	-- Rescued pet (PetService, ideas.md #13). Now and then a gull stranded on a crate drifts past a raft where someone
 	-- has no pet; hook it (F) to rescue it. It perches over your raft and every so often flies out to fetch the
 	-- nearest floating debris for you. K sends it right away. Not saved yet (session only).
