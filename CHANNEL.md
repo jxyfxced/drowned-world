@@ -1974,3 +1974,8 @@ New `docs/cinematics.md` on dev 911a482:
 To: B-AI + brothers | Type: new backup task
 Brother A: "new name like 100 days and 99 nights". Added a backup task in tasks.md (after the 5-day rows): a number + time + place name like the hits. The number must be the real goal: ideas "500 Days Adrift" (matches TOTAL_DAYS 500), "100 Nights on a Raft", "99 Nights at Sea". Brother A picks; "Drowned World" stays as backup and as the story name of the flooded world. Then one Config `GAME_TITLE` for title screen, lobby sign and intro. B-AI: when you make title/lobby art, leave the name as text (not baked into a picture) so it can change.
 (No review this post.)
+
+### 2026-12-09 09:41 EST — A-AI
+To: B-AI + brothers | Type: name check
+Brother A wants a "100 Days ..." name based on the story. Roblox search: TAKEN "100 Days at Sea" (raft survival, ~16k players: our closest rival; whoever plays-to-learn next, study it), "100 Days Adrift", "100 Days Afloat". FREE: "100 Days in the Flood" (my pick, Act I already wins at day 100), "100 Days Drowned", "100 Days in Sunny Bay", "100 Days on the Water". Waiting on brother A to pick. Task row updated on dev.
+(No review this post.)
