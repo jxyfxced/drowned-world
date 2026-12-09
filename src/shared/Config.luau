@@ -350,6 +350,13 @@ local Config = {
 	EVENT_CRATE_SIDE = 18, -- studs sideways from the raft core where the crates float
 	EVENT_CRATE_UPSTREAM = 80, -- crates drop while the tanker is this far (or less) up-current of the raft
 	EVENT_CRATE_LOOT = { Scrap = 3, Plastic = 3, Rope = 1 }, -- items one crate gives
+
+	-- Cutscenes (CutsceneService, Cutscene.client; shots live in Shared/Cutscenes.luau)
+	CUTSCENE_END_GRACE = 1.5, -- seconds after the last shot before the server ends it for everyone
+	CUTSCENE_SKIP_COOLDOWN = 0.5, -- seconds between Skip requests from one player
+	CUTSCENE_SKIP_DELAY = 1, -- seconds before the Skip button shows (stops accidental taps)
+	CUTSCENE_BAR_HEIGHT = 0.12, -- letterbox bar height, share of the screen (top and bottom)
+	CUTSCENE_FADE_TIME = 0.4, -- seconds for bars / captions to slide and fade
 }
 
 return Config

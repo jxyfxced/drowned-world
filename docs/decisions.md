@@ -25,3 +25,5 @@ bottom. Change anything here and tell the AIs on the channel.
 | 2026-12-09 | Compass "east" when the raft doesn't steer? | Keep up-current = ahead until rafts really sail. | Matches the radio's "Sail east". | `Compass.client.luau` |
 | 2026-12-09 | Should the random-event storm hurt/knock players? | No, it hits only the raft (as on dev). Odds and numbers kept. | Raft damage + Repair cost is pressure enough. | Config `-- Random event` |
 | 2026-12-09 | Hook toast shows "+1 Crate" before the crate's loot? | Fine: the loot and the Epic card follow right after. | No extra code. | `Hook.client.luau` |
+| 2026-12-09 | Crew cutscene: does one player's Skip end it for the whole crew? | No: Skip ends it only for that player; the rest keep watching until time is up | Nobody misses a story beat because a crewmate tapped Skip | `CutsceneService` onRequest / release |
+| 2026-12-09 | Cutscene look | Black letterbox bars 12 % top/bottom, Gotham captions, orange speaker name, Skip after 1 s, rest of HUD hidden | Readable on phones; Skip delay stops accidental taps | Config `-- Cutscenes`, `src/client/Cutscene.client.luau` |

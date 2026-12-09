@@ -1,0 +1,222 @@
+--!strict
+-- Shows cutscenes the server starts (CutsceneService): camera shots from Shared/Cutscenes.luau relative to the
+-- anchor the server sends, letterbox bars, captions, and a Skip button. The client never decides to play one.
+-- While playing: other HUD ScreenGuis are hidden and movement is off; both come back when it ends.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Cutscenes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Cutscenes"))
+local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Cutscene") :: RemoteEvent
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "Cutscene"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 50
+gui.Enabled = false
+gui.Parent = playerGui
+
+local function bar(name: string, top: boolean): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundColor3 = Color3.new(0, 0, 0)
+	f.BorderSizePixel = 0
+	f.AnchorPoint = Vector2.new(0, if top then 1 else 0)
+	f.Size = UDim2.fromScale(1, Config.CUTSCENE_BAR_HEIGHT)
+	f.Position = UDim2.fromScale(0, if top then 0 else 1) -- off screen; slides in
+	f.Parent = gui
+	return f
+end
+local topBar = bar("TopBar", true)
+local bottomBar = bar("BottomBar", false)
+
+local speakerLabel = Instance.new("TextLabel")
+speakerLabel.Name = "Speaker"
+speakerLabel.BackgroundTransparency = 1
+speakerLabel.AnchorPoint = Vector2.new(0.5, 0)
+speakerLabel.Position = UDim2.fromScale(0.5, 0.08)
+speakerLabel.Size = UDim2.fromScale(0.8, 0.22)
+speakerLabel.Font = Enum.Font.GothamBold
+speakerLabel.TextScaled = true
+speakerLabel.TextColor3 = Color3.fromRGB(255, 205, 120)
+speakerLabel.TextTransparency = 1
+speakerLabel.Parent = bottomBar
+
+local captionLabel = Instance.new("TextLabel")
+captionLabel.Name = "Caption"
+captionLabel.BackgroundTransparency = 1
+captionLabel.AnchorPoint = Vector2.new(0.5, 0)
+captionLabel.Position = UDim2.fromScale(0.5, 0.32)
+captionLabel.Size = UDim2.fromScale(0.86, 0.42)
+captionLabel.Font = Enum.Font.Gotham
+captionLabel.TextScaled = true
+captionLabel.TextWrapped = true
+captionLabel.TextColor3 = Color3.fromRGB(240, 245, 250)
+captionLabel.TextTransparency = 1
+captionLabel.Parent = bottomBar
+
+local skipButton = Instance.new("TextButton")
+skipButton.Name = "Skip"
+skipButton.AnchorPoint = Vector2.new(1, 0.5)
+skipButton.Position = UDim2.new(1, -16, 0.5, 0)
+skipButton.Size = UDim2.new(0, 110, 0.55, 0)
+skipButton.BackgroundColor3 = Color3.fromRGB(30, 40, 50)
+skipButton.BackgroundTransparency = 0.2
+skipButton.TextColor3 = Color3.fromRGB(235, 245, 255)
+skipButton.Font = Enum.Font.GothamBold
+skipButton.TextScaled = true
+skipButton.Text = "Skip ▶"
+skipButton.Visible = false
+skipButton.Parent = topBar
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 8)
+corner.Parent = skipButton
+local pad = Instance.new("UIPadding")
+pad.PaddingTop = UDim.new(0, 6)
+pad.PaddingBottom = UDim.new(0, 6)
+pad.Parent = skipButton
+
+local currentToken: number? = nil
+local hiddenGuis: { ScreenGui } = {}
+
+local function fade(label: TextLabel, to: number)
+	TweenService:Create(label, TweenInfo.new(Config.CUTSCENE_FADE_TIME), { TextTransparency = to }):Play()
+end
+
+local function controls(on: boolean)
+	local ok, err = pcall(function()
+		local playerModule = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule") :: any) :: any
+		local c = playerModule:GetControls()
+		if on then
+			c:Enable()
+		else
+			c:Disable()
+		end
+	end)
+	if not ok then
+		warn("[Cutscene] controls:", err)
+	end
+end
+
+local function hideHud()
+	hiddenGuis = {}
+	for _, g in playerGui:GetChildren() do
+		if g:IsA("ScreenGui") and g ~= gui and g.Enabled then
+			g.Enabled = false
+			table.insert(hiddenGuis, g)
+		end
+	end
+end
+
+local function showHud()
+	for _, g in hiddenGuis do
+		if g.Parent then
+			g.Enabled = true
+		end
+	end
+	hiddenGuis = {}
+end
+
+-- Ends the cutscene on this screen (server said Stop, or we skipped).
+local function finish(token: number)
+	if currentToken ~= token then
+		return
+	end
+	currentToken = nil
+	RunService:UnbindFromRenderStep("DrownedCutscene")
+	skipButton.Visible = false
+	fade(captionLabel, 1)
+	fade(speakerLabel, 1)
+	local info = TweenInfo.new(Config.CUTSCENE_FADE_TIME)
+	TweenService:Create(topBar, info, { Position = UDim2.fromScale(0, 0) }):Play()
+	local t = TweenService:Create(bottomBar, info, { Position = UDim2.fromScale(0, 1) })
+	t:Play()
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Custom
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		camera.CameraSubject = humanoid
+	end
+	controls(true)
+	showHud()
+	t.Completed:Once(function()
+		if currentToken == nil then
+			gui.Enabled = false
+		end
+	end)
+end
+
+local function play(id: string, anchor: CFrame, token: number)
+	local def = Cutscenes.Defs[id]
+	if not def or #def.Shots == 0 then
+		return
+	end
+	if currentToken then
+		RunService:UnbindFromRenderStep("DrownedCutscene")
+	else
+		hideHud()
+		controls(false)
+	end
+	currentToken = token
+	gui.Enabled = true
+	skipButton.Visible = false
+	local info = TweenInfo.new(Config.CUTSCENE_FADE_TIME)
+	TweenService:Create(topBar, info, { Position = UDim2.fromScale(0, Config.CUTSCENE_BAR_HEIGHT) }):Play()
+	TweenService:Create(bottomBar, info, { Position = UDim2.fromScale(0, 1 - Config.CUTSCENE_BAR_HEIGHT) }):Play()
+	task.delay(Config.CUTSCENE_SKIP_DELAY, function()
+		if currentToken == token then
+			skipButton.Visible = true
+		end
+	end)
+
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable
+	local started = os.clock()
+	local shown = 0
+	RunService:BindToRenderStep("DrownedCutscene", Enum.RenderPriority.Camera.Value + 1, function()
+		local t = os.clock() - started
+		local index = #def.Shots
+		local into = def.Shots[index].Duration
+		for i, s in def.Shots do
+			if t < s.Duration then
+				index, into = i, t
+				break
+			end
+			t -= s.Duration
+		end
+		local s = def.Shots[index]
+		local alpha = math.clamp(into / s.Duration, 0, 1)
+		alpha = alpha * alpha * (3 - 2 * alpha) -- ease in/out
+		camera.CFrame = anchor * s.From:Lerp(s.To, alpha)
+		if index ~= shown then
+			shown = index
+			captionLabel.Text = s.Caption or ""
+			speakerLabel.Text = s.Speaker or ""
+			fade(captionLabel, if s.Caption then 0 else 1)
+			fade(speakerLabel, if s.Speaker then 0 else 1)
+		end
+	end)
+end
+
+skipButton.Activated:Connect(function()
+	local token = currentToken
+	if token then
+		remote:FireServer("Skip", token)
+		finish(token)
+	end
+end)
+
+remote.OnClientEvent:Connect(function(action: string, a: any, b: any, c: any)
+	if action == "Play" and typeof(a) == "string" and typeof(b) == "CFrame" and typeof(c) == "number" then
+		play(a, b, c)
+	elseif action == "Stop" and typeof(a) == "number" then
+		finish(a)
+	end
+end)
