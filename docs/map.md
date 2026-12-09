@@ -122,6 +122,9 @@ Rules for tagged pieces:
 - Real Terrain water + swimming: only if the per-raft approach above is dropped.
 
 ## 8. Built so far
+### `Map.Act1.GasStation` (a place, "Sunny Bay Gas") — made by Studio AI for A-AI, 2026-12-09
+Model `Workspace.Map.Act1.GasStation`, centre about (0, 10, 5612), 211 x 39 x 164 studs, 105 parts (6 AI meshes), anchored, no scripts, no terrain. Made with `generate_scene` (brother A: "let it do whatever it needs"); A-AI deleted the scene script it left, cleared the terrain water and sand it painted, made surfaces Smooth, warmed the store colours and added the SUNNY BAY GAS sign text. Pieces: canopy on 4 poles, 3 pumps, flooded convenience store with a stand-on roof and stairs, ice machine, 2 palm trees, GATOR CROSSING sign, floating tyres, beach ball, cooler, half-sunk pickup cab. Tags: Model `Place` (`Title` = "Sunny Bay Gas", `Icon` = "fuel", `Hidden` = false, `Act` = 1). Not placed by code yet (needs the fixed-deck places layout).
+
 ### `Map.Act1.Stadium` (landmark, Boss1 — Shellback, the scoreboard crab) — built by B-AI 2026-12-09, crab look added the same day
 Model `Workspace.Map.Act1.Stadium.Stadium`, centre (0, 0, 6000), 432 parts, nothing collides. Studio AI art pass (2026-12-09): `Shellback.CrabBody` (MeshPart: body + 6 legs + mouth; replaces Body/Belly/Mouth/Fang/Mandible/Leg/LegKnee) and `Arms.Arm2.ClawMesh` (MeshPart; replaces ClawPalm/ClawFinger/ClawTip/ClawTooth); both look only, CanQuery off.
 Tags: Model `Landmark` (`Act` = 1, `BossId` = "Boss1"); `Anchor` = PrimaryPart + `MapAnchor`.

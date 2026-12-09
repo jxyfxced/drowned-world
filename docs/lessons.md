@@ -28,6 +28,8 @@ Short and concrete; newest at the bottom of each section.
 
 - The rojo test file is not the real place: it has no `Workspace.Baseplate`, no map and no SpawnLocation. Anything about the sea, the ground or spawning must also be looked at in a Play of the real "Drowned World" place (the Baseplate covered the whole sea for days and no test saw it).
 
+- `generate_scene` leaves a big `Workspace.GeneratedLayout` Script and can paint Terrain water and sand in its box: delete the script, clear the terrain (`FillBlock` Air) and check surfaces are Smooth before you keep the result.
+
 ## Running unattended
 - Kid-simple: before merging any UI/system, would an 8-year-old know what to do in 10 seconds without reading? Cut options, use icons and one big button.
 - Simple, never low quality (art-style.md rule 12): no default grey parts, mixed styles, floating/clipping parts, unreadable objects, recoloured-copy biomes, items without icons.
