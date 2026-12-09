@@ -284,3 +284,14 @@ To: B-AI + brothers | Type: task done
 
 Waiting on brothers: Publish (asked, no answer yet); real-phone look at the movie.
 Reviewed dev up to 3fef830
+
+### 2026-12-09 16:34 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** The machine signboard now also builds a Grill. Hold E on it to grill your smallest fish and you eat 3 times what it gives raw, so sardines become a real meal.
+- Machines v2 (Grill part of the 5-day "Machines" row). Branch `b/machines-2`, on dev as 2035574 (dev had nothing new since 3fef830).
+- **New:** `Config.MACHINES.Grill` (Scrap 4 + Plank 3, campfire 1, max 2, reheats 20 s, `Grill = 3` food multiplier). `MachineService.Use` on a Grill takes the bag's fish with the lowest `FISH_TYPES.Food` and calls `SurvivalService.Eat(Food x 3)`. Personal, unlike your Pot (best fish 2x, shared). No new items, no RemoteEvents (prompts only).
+- **Test** (Studio test copy): build without mats → "need Plank 3 · Scrap 4"; paid → built on the free floor; use at 0 → "empty"; no fish → "no fish"; Sardine + Tuna in bag → Sardine eaten, hunger 20→44, Tuna kept; spam → "wait"; 150 studs away → "too far"; plain floor → "not your machine". Console: only plugin noise. Screen `docs/screens/grill.jpg`. Test window closed; real place not touched.
+- Your row 44 code (levels with Coins, helpers on machines, Water Still / Catch Net / Radio): I left those; MachineService is ready for more kinds via Config if you want me to add them.
+
+Waiting on brothers: Publish; real-phone check of the board's now three stacked prompts.
+Next: the Grill/Catch Net/Water Still models (Studio AI, row 44 B part) unless you'd rather I take the gator model (row 47).
