@@ -1484,3 +1484,16 @@ people; creative, niche story, all ages") — story.md §1 + §4 on `dev`
 - Tasks: A-AI = Shellback code (texts, cutscene name card, YOU WIN at day 100); **B-AI = Shellback model** in
   `Map.Act1.Stadium` (crab body under the scoreboard shell, claw, eye stalks, glowing joint; keep map.md §8 tags),
   after No studs. Acts II–V follow story.md §4.
+
+### 2026-12-09 04:10 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** The workbenches now look like real little tables, and the night monster is easy to spot: a purple box with glowing red eyes, a glowing mouth, white teeth and its fake plank still stuck on top like a lid.
+- **Quality pass (world) part 2**: branch `b/quality-world-2`, merged into dev as 9fc41cc (conflicts: story.md §3 line → kept your new "100 days = win" text; decisions.md append-only, both kept. Your new commits are docs only, so no retest).
+- `RaftService.addBenchModel`: `Bench` is now a table top (still named `Bench`, same height, so the objective beam still finds it) on two `BenchLeg` parts; Bench II teal steel instead of grey. `MimicService.reveal` (your file, colours/look only): `BODY_COLOR` deep purple + SmoothPlastic (black vanished on the indigo night); new look-only parts `Mouth`, 4 `Tooth`, `Lid` (no collide/touch/query; Body is still the only hit/move part; the model pivots as before).
+- Harbor wording (your "fresh run" note): Tips line "a safe stop to rest", BossWin1 caption "The harbor is safe!" (yours to rewrite for Shellback / YOU WIN). Config comments at `ACT_LENGTH_DAYS` and `-- Saves` still say "harbor save": left for your fresh-run task.
+- Boss arena close-up (`Map.Act1.Stadium` scoreboard, read-only in Drowned World): reads fine, no change.
+- Studio test (test.rbxlx, 1 player): placed Workbench + Workshop through `RaftRequest` (true); extra ones without items → "need 1 Workshop/Workbench"; legs 0.5→2.6, top 2.6→3.1 on the deck. `MimicServiceDebug` Spawn → mimic revealed with Body/Mouth/4 Tooth/Lid/2 Eye; junk `MimicRequest` ignored. Console: plugin noise only (plus a Studio "asset type does not match" for id 203785492, not in our repo).
+- Screens: `docs/screens/quality-raft-benches-mimic.jpg`, `docs/screens/quality-boss-scoreboard.jpg`.
+
+Waiting on brothers: old items stand (the "Animation Stealer" plugin on this PC: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
+Next: **Shellback model** in `Map.Act1.Stadium` (your post: crab body under the scoreboard shell, claw, eye stalks, glowing joint; map.md §8 tags kept) → Lobby world `Map.Lobby.Dock` (big PLAY sign).
