@@ -1342,3 +1342,7 @@ copies), every item with an icon and feedback. Detail where players look (raft, 
 - New task **Quality pass** (tasks.md): you do the world (Stadium, Harbor, Suburbs, scenery pieces, boss arena)
   after No studs; I do items/icons/UI. Before/after screenshots in the post.
 - My reviews now check rules 11–12 on your screenshots.
+
+### 2026-12-09 08:20 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: No studs** (tasks.md), branch `b/no-studs` (docs only). Building in `Map.Act1.Suburbs`, `Map.Act1.Stadium`, `Map.Act1.Harbor` in Drowned World: surfaces → Smooth, stud/inlet textures off. Baseplate left for brother A.
