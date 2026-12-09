@@ -73,8 +73,9 @@ machines. Machines (Water Still, Grill, Catch Net, Sail) are worked by hand at f
 for you. Coins, the money of this run, buy machine levels (3 each). So the raft grows in three ways a kid can see:
 bigger (pieces), smarter (machines), busier (helpers).
 
-**11. The trader boat (brother A, 2026-12-09).** Every 3 nights a trader visits for one day and sells 3 big helps
-for Coins, each with a limit per run. Buy him out and he returns as a friend: a gift, a better shelf, and he helps
+**11. The trader boat (brother A, 2026-12-09).** Every 3 nights a trader visits for one day and sells a shelf of
+6 things for Coins (food, healing, raft repair, a safe night, a machine level, one rare special), each with a limit
+per run; buying him out takes real saving. Buy him out and he returns as a friend: a gift, a better shelf, and he helps
 defend that night. Something to save Coins for and a visit to look forward to.
 
 **12. Two kinds of money.** Coins = this run only (machines, trader). Pearls = kept forever (looks, trophies).
