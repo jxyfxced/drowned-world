@@ -1,44 +1,35 @@
 --!strict
--- HUD compass strip (design.md §8: "Compass strip below → Last City and nearest harbor").
--- Display only: a strip under the day counter that scrolls with the camera heading. The way ahead (up-current,
--- against Config.DEBRIS_CURRENT_DIRECTION; the radio says "Sail east") is East. One gold marker there shows the
--- days to the next harbor and to the Last City, from the crew's day (Player attribute "RunDay", set by SaveService).
--- When the way ahead is off the strip, the marker sticks to the nearest edge with an arrow.
--- Tunables: Config "-- HUD compass strip" (COMPASS_*).
+-- HUD compass (brother A 2026-12-09: "simple compass with location logos"). A rounded bar under the day pill that
+-- turns with the camera, like the compass bars in the big open-world games: N / E / S / W letters, small ticks,
+-- and one round icon per place of the town (Places.luau, Config.ACT1_PLACES) at its real direction from you.
+-- The icon in the middle (the one you look at) gets bigger and shows its name. Icons off the bar stick to its ends.
+-- Display only. Tunables: Config "-- HUD compass strip" (COMPASS_*).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Places = require(Shared:WaitForChild("Places"))
 
 if not Config.COMPASS_ENABLED then
 	return
 end
 
 local player = Players.LocalPlayer
-
-local DARK = Color3.fromRGB(10, 25, 40)
-local LIGHT = Color3.fromRGB(235, 245, 255)
-local DIM = Color3.fromRGB(150, 170, 190)
-local GOLD = Color3.fromRGB(255, 205, 90)
+local rafts = workspace:WaitForChild("Rafts")
 
 local WIDTH: number = Config.COMPASS_WIDTH
 local HEIGHT: number = Config.COMPASS_HEIGHT
 local VIEW: number = Config.COMPASS_VIEW_DEGREES
-local LETTER_H = math.floor(HEIGHT * 0.55)
+local ICON = 34
+local WHITE = Color3.fromRGB(255, 255, 255)
+local INK = Color3.fromRGB(30, 50, 70)
 
--- World directions. East = the way ahead (against the current); North is 90° to its left seen from above.
 local function flatUnit(v: Vector3, fallback: Vector3): Vector3
 	local f = Vector3.new(v.X, 0, v.Z)
 	return if f.Magnitude > 1e-4 then f.Unit else fallback
-end
-local EAST = -flatUnit(Config.DEBRIS_CURRENT_DIRECTION, Vector3.new(1, 0, 0))
-local NORTH = Vector3.new(EAST.Z, 0, -EAST.X)
-
--- Bearing of a flat direction in degrees, 0 = North, 90 = East (clockwise seen from above).
-local function bearingOf(v: Vector3): number
-	return math.deg(math.atan2(v:Dot(EAST), v:Dot(NORTH))) % 360
 end
 
 local function wrap180(d: number): number
@@ -56,105 +47,128 @@ strip.Name = "Strip"
 strip.AnchorPoint = Vector2.new(0.5, 0)
 strip.Position = UDim2.new(0.5, 0, 0, Config.COMPASS_TOP)
 strip.Size = UDim2.fromOffset(WIDTH, HEIGHT)
-strip.BackgroundColor3 = DARK
-strip.BackgroundTransparency = 0.45
+strip.BackgroundColor3 = WHITE
+strip.BackgroundTransparency = 0.25
 strip.ClipsDescendants = true
 strip.Parent = gui
-local c = Instance.new("UICorner")
-c.CornerRadius = UDim.new(0, 6)
-c.Parent = strip
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(1, 0)
+corner.Parent = strip
+local stroke = Instance.new("UIStroke")
+stroke.Color = WHITE
+stroke.Thickness = 2
+stroke.Parent = strip
 
-local centre = Instance.new("Frame") -- where you are looking
-centre.Name = "Centre"
-centre.AnchorPoint = Vector2.new(0.5, 0)
-centre.Position = UDim2.new(0.5, 0, 0, 0)
-centre.Size = UDim2.fromOffset(2, LETTER_H)
-centre.BackgroundColor3 = LIGHT
-centre.BorderSizePixel = 0
-centre.ZIndex = 3
-centre.Parent = strip
+local notch = Instance.new("TextLabel") -- where you look: a small gold triangle under the bar
+notch.Name = "Notch"
+notch.AnchorPoint = Vector2.new(0.5, 0)
+notch.Position = UDim2.new(0.5, 0, 0, Config.COMPASS_TOP + HEIGHT - 2)
+notch.Size = UDim2.fromOffset(20, 14)
+notch.BackgroundTransparency = 1
+notch.Text = "▲"
+notch.TextColor3 = Color3.fromRGB(255, 190, 40)
+notch.TextStrokeTransparency = 0.4
+notch.Font = Enum.Font.GothamBold
+notch.TextSize = 16
+notch.Parent = gui
 
-type Mark = { Bearing: number, Gui: GuiObject }
+local nameTag = Instance.new("TextLabel") -- the name of the place you look at, under the bar
+nameTag.Name = "PlaceName"
+nameTag.AnchorPoint = Vector2.new(0.5, 0)
+nameTag.Position = UDim2.new(0.5, 0, 0, Config.COMPASS_TOP + HEIGHT + 10)
+nameTag.Size = UDim2.fromOffset(260, 24)
+nameTag.BackgroundTransparency = 1
+nameTag.TextColor3 = WHITE
+nameTag.TextStrokeTransparency = 0.2
+nameTag.Font = Enum.Font.FredokaOne
+nameTag.TextSize = 20
+nameTag.Text = ""
+nameTag.Parent = gui
+
+type Mark = { bearing: number, gui: GuiObject }
 local marks: { Mark } = {}
-
-local NAMES = { [0] = "N", [45] = "NE", [90] = "E", [135] = "SE", [180] = "S", [225] = "SW", [270] = "W", [315] = "NW" }
+local LETTERS = { [0] = "N", [90] = "E", [180] = "S", [270] = "W" }
 for b = 0, 345, 15 do
-	local name = NAMES[b]
+	local letter = LETTERS[b]
 	local g: GuiObject
-	if name then
+	if letter then
 		local t = Instance.new("TextLabel")
-		t.Text = name
-		t.Font = Enum.Font.GothamBold
-		t.TextSize = if #name == 1 then 15 else 12
-		t.TextColor3 = if #name == 1 then LIGHT else DIM
+		t.Text = letter
+		t.Font = Enum.Font.FredokaOne
+		t.TextSize = 22
+		t.TextColor3 = if letter == "N" then Color3.fromRGB(226, 70, 60) else INK
 		t.BackgroundTransparency = 1
-		t.Size = UDim2.fromOffset(28, LETTER_H)
+		t.Size = UDim2.fromOffset(24, HEIGHT)
 		g = t
 	else
 		local f = Instance.new("Frame")
-		f.BackgroundColor3 = DIM
+		f.BackgroundColor3 = INK
+		f.BackgroundTransparency = 0.5
 		f.BorderSizePixel = 0
-		f.Size = UDim2.fromOffset(1, math.floor(LETTER_H * 0.45))
+		f.Size = UDim2.fromOffset(2, if b % 45 == 0 then 12 else 7)
 		g = f
 	end
 	g.Name = "Tick" .. b
-	g.AnchorPoint = Vector2.new(0.5, 0)
+	g.AnchorPoint = Vector2.new(0.5, 0.5)
+	g.Position = UDim2.new(0.5, 0, 0.5, 0)
 	g.ZIndex = 2
 	g.Parent = strip
-	table.insert(marks, { Bearing = b, Gui = g })
+	table.insert(marks, { bearing = b, gui = g })
 end
 
-local marker = Instance.new("TextLabel") -- the way ahead: next harbor + Last City
-marker.Name = "Ahead"
-marker.AnchorPoint = Vector2.new(0.5, 0)
-marker.Size = UDim2.fromOffset(190, HEIGHT - LETTER_H)
-marker.Position = UDim2.new(0.5, 0, 0, LETTER_H)
-marker.BackgroundTransparency = 1
-marker.Font = Enum.Font.GothamBold
-marker.TextSize = 11
-marker.TextColor3 = GOLD
-marker.ZIndex = 4
-marker.Parent = strip
-
-local pip = Instance.new("Frame") -- gold pip on the letter row, exactly at the way ahead
-pip.Name = "AheadPip"
-pip.AnchorPoint = Vector2.new(0.5, 0)
-pip.Size = UDim2.fromOffset(6, 4)
-pip.BackgroundColor3 = GOLD
-pip.BorderSizePixel = 0
-pip.ZIndex = 4
-pip.Parent = strip
-
--- Days ----------------------------------------------------------------------------------------------------
-local aheadText = ""
-
-local function refreshDays()
-	local day: number = player:GetAttribute("RunDay") or workspace:GetAttribute("ServerDay") or 1
-	local total: number = Config.TOTAL_DAYS
-	local actLen: number = Config.ACT_LENGTH_DAYS
-	local cityLeft = math.max(total - day, 0)
-	if cityLeft == 0 then
-		aheadText = "LAST CITY"
-		return
-	end
-	local nextHarbor = math.ceil(day / actLen) * actLen
-	local harborLeft = nextHarbor - day
-	if nextHarbor >= total then
-		aheadText = string.format("LAST CITY %dd", cityLeft)
-	elseif harborLeft == 0 then
-		aheadText = string.format("HARBOR TODAY · CITY %dd", cityLeft)
-	else
-		aheadText = string.format("HARBOR %dd · CITY %dd", harborLeft, cityLeft)
-	end
+-- One round icon per place.
+type PlaceIcon = { entry: Places.Entry, gui: Frame, label: TextLabel }
+local icons: { PlaceIcon } = {}
+for _, entry in Places.List() do
+	local badge = Instance.new("Frame")
+	badge.Name = "Place_" .. entry.Name
+	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+	badge.Size = UDim2.fromOffset(ICON, ICON)
+	badge.BackgroundColor3 = Color3.fromRGB(40, 150, 230)
+	badge.ZIndex = 3
+	badge.Parent = strip
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(1, 0)
+	round.Parent = badge
+	local ring = Instance.new("UIStroke")
+	ring.Color = WHITE
+	ring.Thickness = 2
+	ring.Parent = badge
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Text = entry.Icon
+	t.TextScaled = true
+	t.Font = Enum.Font.GothamBold
+	t.TextColor3 = WHITE
+	t.ZIndex = 4
+	t.Parent = badge
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0.1, 0)
+	pad.PaddingBottom = UDim.new(0.1, 0)
+	pad.PaddingLeft = UDim.new(0.1, 0)
+	pad.PaddingRight = UDim.new(0.1, 0)
+	pad.Parent = t
+	table.insert(icons, { entry = entry, gui = badge, label = t })
 end
 
-player:GetAttributeChangedSignal("RunDay"):Connect(refreshDays)
-workspace:GetAttributeChangedSignal("ServerDay"):Connect(refreshDays)
-refreshDays()
+-- The crew raft's origin (same rule as PlacesView / RaftBuild).
+local function raftOrigin(): Vector3?
+	local leaderId = player:GetAttribute("CrewLeaderId")
+	local raft = (if typeof(leaderId) == "number" then rafts:FindFirstChild(`Raft_{leaderId}`) else nil)
+		or rafts:FindFirstChild(`Raft_{player.UserId}`)
+	if not raft then
+		return nil
+	end
+	local x, z = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
+	if typeof(x) ~= "number" or typeof(z) ~= "number" then
+		return nil
+	end
+	return Vector3.new(x, 0, z)
+end
 
 -- Per frame -----------------------------------------------------------------------------------------------
 local half = VIEW / 2
-
 local function xFor(offset: number): number
 	return 0.5 + offset / VIEW
 end
@@ -164,36 +178,42 @@ RunService.RenderStepped:Connect(function()
 	if not cam then
 		return
 	end
-	local heading = bearingOf(flatUnit(cam.CFrame.LookVector, NORTH))
+	local heading = Places.BearingOf(flatUnit(cam.CFrame.LookVector, Places.NORTH))
 	strip:SetAttribute("Heading", math.floor(heading + 0.5) % 360) -- for tests
 
 	for _, m in marks do
-		local off = wrap180(m.Bearing - heading)
-		if math.abs(off) <= half then
-			m.Gui.Visible = true
-			m.Gui.Position = UDim2.new(xFor(off), 0, 0, if m.Gui:IsA("TextLabel") then 0 else LETTER_H - m.Gui.Size.Y.Offset)
-		else
-			m.Gui.Visible = false
+		local off = wrap180(m.bearing - heading)
+		m.gui.Visible = math.abs(off) <= half
+		if m.gui.Visible then
+			m.gui.Position = UDim2.new(xFor(off), 0, 0.5, 0)
 		end
 	end
 
-	local off = wrap180(90 - heading)
-	if math.abs(off) <= half then
-		pip.Visible = true
-		pip.Position = UDim2.new(xFor(off), 0, 0, 0)
-		marker.Text = "▼ " .. aheadText
-		-- keep the label inside the strip
-		local labelHalf = marker.Size.X.Offset / 2 / WIDTH
-		marker.Position = UDim2.new(math.clamp(xFor(off), labelHalf, 1 - labelHalf), 0, 0, LETTER_H)
-	else
-		pip.Visible = false
-		local labelHalf = marker.Size.X.Offset / 2 / WIDTH
-		if off < 0 then
-			marker.Text = "◀ " .. aheadText
-			marker.Position = UDim2.new(labelHalf, 0, 0, LETTER_H)
-		else
-			marker.Text = aheadText .. " ▶"
-			marker.Position = UDim2.new(1 - labelHalf, 0, 0, LETTER_H)
+	local origin = raftOrigin()
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local me = if root and root:IsA("BasePart") then root.Position else cam.CFrame.Position
+	local best: PlaceIcon? = nil
+	local bestOff = math.huge
+	for _, icon in icons do
+		if not origin then
+			icon.gui.Visible = false
+			continue
+		end
+		local centre = origin + Places.Offset(icon.entry.Bearing, icon.entry.Distance)
+		local off = wrap180(Places.BearingOf(Vector3.new(centre.X - me.X, 0, centre.Z - me.Z)) - heading)
+		local inside = math.abs(off) <= half - 6
+		local centred = inside and math.abs(off) < 10
+		local size = if centred then ICON + 8 elseif inside then ICON else ICON - 10
+		icon.gui.Visible = true
+		icon.gui.Position = UDim2.new(if inside then xFor(off) elseif off < 0 then 0.05 else 0.95, 0, 0.5, 0)
+		icon.gui.Size = UDim2.fromOffset(size, size)
+		icon.gui.BackgroundTransparency = if inside then 0 else 0.35
+		icon.gui.ZIndex = if centred then 5 else 3
+		icon.label.ZIndex = icon.gui.ZIndex + 1
+		if inside and math.abs(off) < bestOff then
+			best, bestOff = icon, math.abs(off)
 		end
 	end
+	nameTag.Text = if best and bestOff < 10 then best.entry.Title else ""
+	strip:SetAttribute("Looking", if best and bestOff < 10 then best.entry.Name else nil) -- for tests
 end)

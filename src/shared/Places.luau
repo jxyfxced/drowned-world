@@ -1,0 +1,174 @@
+--!strict
+-- The town around the deck (docs/map.md §9, brother A 2026-12-09: "structures only by biomes"). Shared by the server
+-- (loot spots, PlaceService) and the client (what you see, PlacesView; the compass icons, Compass).
+-- Config.ACT1_PLACES lists each place: a Model built in the shared place (now in ReplicatedStorage.MapTemplates),
+-- or a "Built" neighbourhood put together from MapScenery pieces (Suburbs). Bearing 0 = north (inland), 90 = east
+-- (the way ahead, against the current), Distance in studs from the raft core to the place's centre.
+-- Loot = names of children that are buildings you can break into for loot (server spots, client looks).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(script.Parent:WaitForChild("Config"))
+
+local Places = {}
+
+export type Entry = { Name: string, Bearing: number, Distance: number, Icon: string, Title: string, Loot: { string }?, Built: string? }
+export type Piece = { template: Instance, cframe: CFrame, lootId: string? } -- cframe = where the piece's pivot goes, from the place centre
+
+local function flatUnit(v: Vector3, fallback: Vector3): Vector3
+	local f = Vector3.new(v.X, 0, v.Z)
+	return if f.Magnitude > 1e-4 then f.Unit else fallback
+end
+Places.EAST = -flatUnit(Config.DEBRIS_CURRENT_DIRECTION, Vector3.new(1, 0, 0))
+Places.NORTH = Vector3.new(Places.EAST.Z, 0, -Places.EAST.X)
+
+-- Flat world offset for a bearing (degrees, clockwise from north) and a distance.
+function Places.Offset(bearing: number, distance: number): Vector3
+	local r = math.rad(bearing)
+	return (Places.NORTH * math.cos(r) + Places.EAST * math.sin(r)) * distance
+end
+
+-- Bearing (0..360, clockwise from north) of a flat direction.
+function Places.BearingOf(v: Vector3): number
+	return math.deg(math.atan2(v:Dot(Places.EAST), v:Dot(Places.NORTH))) % 360
+end
+
+function Places.List(): { Entry }
+	return Config.ACT1_PLACES :: any
+end
+
+-- The template folder tree from the shared place (MapService moves Workspace.Map there at server start).
+local function templateRoot(): Instance?
+	local root = ReplicatedStorage:FindFirstChild("MapTemplates")
+	local act = root and root:FindFirstChild("Act1")
+	return act
+end
+
+local function find(name: string): Instance?
+	local act = templateRoot()
+	return act and act:FindFirstChild(name)
+end
+
+local function bboxOf(inst: Instance): (CFrame, Vector3)
+	if inst:IsA("Model") then
+		return inst:GetBoundingBox()
+	end
+	local parts = {}
+	if inst:IsA("BasePart") then
+		table.insert(parts, inst)
+	end
+	for _, d in inst:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(parts, d)
+		end
+	end
+	if #parts == 0 then
+		return CFrame.new(), Vector3.zero
+	end
+	local minV, maxV = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, p in parts do
+		minV = minV:Min(p.Position - p.Size / 2)
+		maxV = maxV:Max(p.Position + p.Size / 2)
+	end
+	return CFrame.new((minV + maxV) / 2), maxV - minV
+end
+
+local function pivotOf(inst: Instance): CFrame
+	if inst:IsA("PVInstance") then
+		return (inst :: PVInstance):GetPivot()
+	end
+	return bboxOf(inst)
+end
+
+-- The pieces of one place, laid out around the place centre. Empty if its templates are not in this place.
+-- A Model place keeps its own shape (its bounding-box centre goes to the place centre, its height stays: the
+-- workshop sea line Y 0 is the play sea line). A "Built" place is put together here, the same for everyone.
+function Places.Pieces(entry: Entry): { Piece }
+	local pieces: { Piece } = {}
+	if entry.Built == "Suburbs" then
+		local folder = find("Suburbs")
+		if not folder then
+			return pieces
+		end
+		local function add(name: string, x: number, z: number, yaw: number, loot: boolean)
+			local t = folder:FindFirstChild(name)
+			if not t then
+				return
+			end
+			local pivot = pivotOf(t)
+			-- Turn the street so its back (-Z) points away from the raft.
+			local out = Places.Offset(entry.Bearing, 1)
+			local turn = CFrame.lookAt(Vector3.zero, out) - Vector3.zero
+			local at = turn * Vector3.new(x, 0, z)
+			local cf = CFrame.new(at.X, pivot.Y, at.Z) * turn * CFrame.Angles(0, math.rad(yaw), 0) * (pivot - pivot.Position)
+			table.insert(pieces, { template = t, cframe = cf, lootId = if loot then `{name}@{x},{z}` else nil })
+		end
+		-- Two rows of houses along a drowned street (roofs and upper floors above the water), the school and water
+		-- tower at the back (away from the raft), playground and fence on the raft side. Offsets: -Z = away from the raft.
+		for i, x in { -54, -18, 18, 54 } do
+			add(if i % 2 == 0 then "RoofSmall" else "RoofTwo", x, -26, 0, true)
+			add(if i % 2 == 0 then "RoofTwo" else "RoofSmall", x, 26, 180, true)
+		end
+		add("StreetCorner", -84, 0, 90, false)
+		add("CarRoofs", 0, 0, 90, false)
+		add("Treetops", 84, 0, 0, false)
+		add("School", -30, -80, 0, true)
+		add("WaterTower", 50, -80, 0, false)
+		add("Playground", 20, 70, 0, false)
+		add("FenceLine", -60, 62, 0, false)
+		return pieces
+	end
+	local t = find(entry.Name)
+	if not t then
+		return pieces
+	end
+	local centre = bboxOf(t)
+	local pivot = pivotOf(t)
+	-- Keep heights: move only in X/Z so the bounding-box centre sits on the place centre.
+	local shift = Vector3.new(-centre.X, 0, -centre.Z)
+	table.insert(pieces, { template = t, cframe = pivot + shift })
+	return pieces
+end
+
+-- Rough flat radius of a place around its centre (0 if its templates are not here), for keeping drift out of it.
+function Places.Radius(entry: Entry): number
+	local r = 0
+	for _, piece in Places.Pieces(entry) do
+		local cf, size = bboxOf(piece.template)
+		local rel = pivotOf(piece.template):ToObjectSpace(cf)
+		local at = (piece.cframe * rel).Position
+		r = math.max(r, Vector3.new(at.X, 0, at.Z).Magnitude + math.max(size.X, size.Z) / 2)
+	end
+	return r
+end
+
+-- Loot spots of one place: id -> (centre offset from the place centre, size). Same on server and client.
+function Places.LootSpots(entry: Entry): { [string]: { offset: Vector3, size: Vector3, name: string } }
+	local spots = {}
+	if entry.Built then
+		for _, piece in Places.Pieces(entry) do
+			if piece.lootId then
+				local cf, size = bboxOf(piece.template)
+				local rel = pivotOf(piece.template):ToObjectSpace(cf)
+				local world = piece.cframe * rel
+				spots[piece.lootId] = { offset = world.Position, size = size, name = piece.template.Name }
+			end
+		end
+		return spots
+	end
+	local t = find(entry.Name)
+	if not t or not entry.Loot then
+		return spots
+	end
+	local centre = bboxOf(t)
+	for _, childName in entry.Loot do
+		local child = t:FindFirstChild(childName, true)
+		if child then
+			local cf, size = bboxOf(child)
+			spots[childName] = { offset = Vector3.new(cf.X - centre.X, cf.Y, cf.Z - centre.Z), size = size, name = childName }
+		end
+	end
+	return spots
+end
+
+return Places

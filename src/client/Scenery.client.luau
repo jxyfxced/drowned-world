@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local SceneryKit = require(script.Parent:WaitForChild("SceneryKit"))
+local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
 
 if not Config.SCENERY_ENABLED then
 	return
@@ -71,12 +72,57 @@ local function actNow(): number
 end
 
 local kit: { Model } = if Config.SCENERY_KIT then SceneryKit.build() else {}
+if Config.SCENERY_KIT_ONLY then
+	local keep = {}
+	for _, name in Config.SCENERY_KIT_ONLY do
+		keep[name] = true
+	end
+	local only = {}
+	for _, m in kit do
+		if keep[m.Name] then
+			table.insert(only, m)
+		else
+			m:Destroy()
+		end
+	end
+	kit = only
+end
+
+-- Footprints of the town's places (Places.luau) around a raft: drifting pieces never pass through them.
+local footprintCache: { [string]: { centre: Vector3, radius: number } } = {}
+local function footprints(origin: Vector3): { { centre: Vector3, radius: number } }
+	local list = {}
+	for _, entry in Places.List() do
+		local fp = footprintCache[entry.Name]
+		if not fp then
+			local r = Places.Radius(entry)
+			if r <= 0 then
+				continue
+			end
+			fp = { centre = Places.Offset(entry.Bearing, entry.Distance), radius = r }
+			footprintCache[entry.Name] = fp
+		end
+		table.insert(list, { centre = origin + fp.centre, radius = fp.radius })
+	end
+	return list
+end
+
+-- Shortest flat distance from point p to the segment a..b.
+local function segmentDistance(p: Vector3, a: Vector3, b: Vector3): number
+	local ab = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+	local ap = Vector3.new(p.X - a.X, 0, p.Z - a.Z)
+	local t = if ab.Magnitude > 0 then math.clamp(ap:Dot(ab) / ab:Dot(ab), 0, 1) else 0
+	return (ap - ab * t).Magnitude
+end
 task.spawn(SceneryKit.dressMeshes, kit) -- Studio AI meshes replace some kit parts once they load
 
 local function templatesFor(act: number): { Model }
 	local root = ReplicatedStorage:FindFirstChild("MapTemplates")
 	local list = table.clone(kit)
 	if not root then
+		return list
+	end
+	if not Config.SCENERY_PLACE_TEMPLATES then
 		return list
 	end
 	for _, inst in CollectionService:GetTagged("MapScenery") do
@@ -171,7 +217,13 @@ local function spawnPiece(template: Model, origin: Vector3, traveled: number, ne
 		local at = start + DIR * traveled
 
 		local free = true
-		for _, other in pieces do
+		for _, fp in footprints(origin) do
+			if segmentDistance(fp.centre, start + DIR * traveled, start + DIR * PATH) < fp.radius + radius + Config.SCENERY_PLACE_GAP then
+				free = false
+				break
+			end
+		end
+		for _, other in (if free then pieces else {}) do
 			local d = positionOf(other) - at
 			if Vector3.new(d.X, 0, d.Z).Magnitude < radius + other.radius + 8 then
 				free = false

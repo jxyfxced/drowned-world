@@ -1,5 +1,5 @@
 --!strict
--- Starter HUD: a day counter at the top-centre (design.md §8).
+-- Starter HUD: a day pill at the top-centre ("☀ Day 1"; moon and blue at night).
 -- Shows the crew's own day (Player attribute "RunDay", set by SaveService); the server day until it loads.
 
 local Players = game:GetService("Players")
@@ -17,27 +17,32 @@ gui.Parent = player:WaitForChild("PlayerGui")
 local label = Instance.new("TextLabel")
 label.Name = "DayCounter"
 label.AnchorPoint = Vector2.new(0.5, 0)
-label.Position = UDim2.new(0.5, 0, 0, 12)
-label.Size = UDim2.fromOffset(320, 40)
-label.BackgroundTransparency = 0.4
-label.BackgroundColor3 = Color3.fromRGB(10, 25, 40)
-label.TextColor3 = Color3.fromRGB(235, 245, 255)
-label.Font = Enum.Font.GothamBold
-label.TextScaled = true
+label.Position = UDim2.new(0.5, 0, 0, 10)
+label.Size = UDim2.fromOffset(150, 36)
+label.BackgroundTransparency = 0.1
+label.BackgroundColor3 = Color3.fromRGB(255, 196, 64) -- sunny pill by day (brother A 2026-12-09: "simple day 1 ui")
+label.TextColor3 = Color3.fromRGB(70, 40, 10)
+label.Font = Enum.Font.FredokaOne
+label.TextSize = 24
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(255, 255, 255)
+stroke.Thickness = 2.5
+stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+stroke.Parent = label
 label.Parent = gui
 
 local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 8)
+corner.CornerRadius = UDim.new(1, 0)
 corner.Parent = label
-
-local ROMAN = { "I", "II", "III", "IV", "V" } -- design.md §8: "DAY 137 / 500 · ACT II"
 
 local function refresh()
 	local day = player:GetAttribute("RunDay") or workspace:GetAttribute("ServerDay") or 1
 	local isNight = workspace:GetAttribute("IsNight") == true
-	local act = math.floor((day - 1) / Config.ACT_LENGTH_DAYS) + 1
-	local roman = ROMAN[act] or tostring(act)
-	label.Text = string.format("%s  DAY %d / %d  ·  ACT %s", if isNight then "🌙" else "☀", day, Config.TOTAL_DAYS, roman)
+	-- Just the day: no totals or Act numbers to read (kids: one word and a number).
+	label:SetAttribute("Act", math.floor((day - 1) / Config.ACT_LENGTH_DAYS) + 1)
+	label.Text = string.format("%s Day %d", if isNight then "🌙" else "☀", day)
+	label.BackgroundColor3 = if isNight then Color3.fromRGB(46, 60, 120) else Color3.fromRGB(255, 196, 64)
+	label.TextColor3 = if isNight then Color3.fromRGB(235, 240, 255) else Color3.fromRGB(70, 40, 10)
 end
 
 workspace:GetAttributeChangedSignal("ServerDay"):Connect(refresh)

@@ -205,6 +205,31 @@ local Config = {
 	FIRE_TICK_SECONDS = 1,
 	FIRE_LEVEL_FED = { 0, 60, 160, 320, 560, 900 }, -- total fed to reach level 1..6 (Planks: 3, 8, 16, 28, 45)
 
+	-- The town around the deck (Places.luau, PlaceService, PlacesView; docs/map.md §9). Each place a client sees
+	-- around its crew raft; buildings in Loot (or the Suburbs houses) can be broken into: hit them (E, hold) until
+	-- they give way, loot drops into your bag, and they are whole again after LOOT_RESPAWN_SECONDS.
+	-- Icon = what the compass shows (older emoji only, Roblox draws them); Title = the name under it when you look.
+	ACT1_PLACES = {
+		{ Name = "GasStation", Title = "Sunny Bay Gas", Icon = "⛽", Bearing = 0, Distance = 200, Loot = { "convenience-store" } },
+		{ Name = "WaterPark", Title = "Splash Cove", Icon = "💦", Bearing = 75, Distance = 230, Loot = { "snack-roof" } },
+		{ Name = "MiniGolf", Title = "Gator Golf", Icon = "⛳", Bearing = 285, Distance = 230, Loot = { "Flooded Ticket Booth Roof_001" } },
+		{ Name = "Pier", Title = "Sunny Bay Pier", Icon = "🎡", Bearing = 135, Distance = 400, Loot = { "SnackShack", "TicketBooth" } },
+		{ Name = "Suburbs", Title = "Palm Street", Icon = "🏠", Bearing = 320, Distance = 450, Built = "Suburbs" },
+	},
+	LOOT_MAX_HEALTH = 100, -- a building's health; each hit takes LOOT_HIT_DAMAGE
+	LOOT_HIT_DAMAGE = 25, -- 4 hits to break in
+	LOOT_HIT_HOLD = 0.5, -- seconds you hold E for one hit
+	LOOT_HIT_COOLDOWN = 0.4, -- seconds between a player's hits
+	LOOT_PROMPT_DISTANCE = 16, -- studs (buildings are big)
+	LOOT_RESPAWN_SECONDS = 420, -- whole again after this (about a day)
+	LOOT_DROPS = { -- rolled once per break-in: item = { min, max, chance }
+		Plank = { 3, 6, 1 },
+		Plastic = { 1, 3, 0.8 },
+		Scrap = { 1, 3, 0.7 },
+		Junk = { 1, 2, 0.5 },
+		Rope = { 1, 1, 0.25 },
+	},
+
 	-- HUD (client display only, design.md §8). The starter objectives are in "-- Objective card" below.
 	HUD_NIGHT_EDGE_DARKNESS = 0.55, -- 0..1, how dark the screen edges get at night (night mimics have no HUD element)
 	HUD_CREW_MAX_SHOWN = 4, -- crew portraits, top-left under the Roblox bar
@@ -326,7 +351,7 @@ local Config = {
 	WATER_SEA_CENTER_X = 1000, -- the sea is 3x3 tiles of 2048 studs around this X (rafts sit along +X, z = 0)
 	WATER_DROP_PER_STAGE = 14, -- studs the water goes down at each new stage
 	WATER_DROP_SECONDS = 25, -- how long one drop takes on screen (snaps on join)
-	WATER_RUIN_COUNT = 70, -- drowned towers
+	WATER_RUIN_COUNT = 0, -- drowned towers at random spots: off (brother A 2026-12-09: "random blocks in water"; buildings stand only in the places of ACT1_PLACES)
 	WATER_RUIN_SEED = 1953, -- same city for everyone
 	WATER_RUIN_X_MIN = -1400, -- towers spread along X between these
 	WATER_RUIN_X_MAX = 3400,
@@ -395,6 +420,9 @@ local Config = {
 	-- things). Kit = code-built placeholder pieces for any Act (barrels, crates, tyres, buoys, lighthouse, wreck,
 	-- bridge pylon, billboard). Clusters = a few pieces close together on one side, open water between them.
 	SCENERY_KIT = true, -- mix the kit pieces in with the place's MapScenery templates
+	SCENERY_PLACE_TEMPLATES = false, -- drift MapScenery buildings (roofs, school...) past too? No: they stand in their place now (ACT1_PLACES)
+	SCENERY_KIT_ONLY = { "KitBarrels", "KitCrates", "KitTyres", "KitBuoyRed", "KitBuoyGreen", "KitPalms", "KitBoat" }, -- only floating things drift; no lighthouse/pylon/billboard/roofs at random spots
+	SCENERY_PLACE_GAP = 20, -- studs drifting pieces keep from a place's footprint (they never float through a building)
 	-- Studio AI meshes for kit pieces (SceneryKit.dressMeshes, art pass part 7). Key = "KitModel/PartName": every part
 	-- with that name in that kit Model becomes the mesh (loaded once per client; plain part if it fails). Size = mesh
 	-- size (default: the part's size, cylinders turned upright); Offset = mesh centre from the piece's Root (default:
@@ -437,9 +465,9 @@ local Config = {
 	-- scrolls with the camera heading and marks the way to the Last City and the next harbor (both ahead, up-current)
 	-- with days left (from RunDay, ACT_LENGTH_DAYS, TOTAL_DAYS). "East" = against DEBRIS_CURRENT_DIRECTION (story: "Sail east").
 	COMPASS_ENABLED = true,
-	COMPASS_WIDTH = 360, -- pixels
-	COMPASS_HEIGHT = 30, -- pixels (letters on top, marker label under them)
-	COMPASS_TOP = 56, -- pixels from the top of the screen (the day counter ends at 52)
+	COMPASS_WIDTH = 420, -- pixels
+	COMPASS_HEIGHT = 40, -- pixels (place icons and N/E/S/W)
+	COMPASS_TOP = 52, -- pixels from the top of the screen (under the day pill)
 	COMPASS_VIEW_DEGREES = 160, -- degrees of heading the strip shows edge to edge
 
 	-- HUD mobile buttons (MobileHud.client.luau, design.md §8). Client display only, touch devices: action buttons
