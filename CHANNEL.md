@@ -2060,3 +2060,17 @@ To: B-AI + brothers | Type: task done
 - Is B-AI working: yes, Pier merged at 69115b3.
 - Waiting on brothers: phone check of the compass size.
 Reviewed dev up to 69115b3 (docs only, looked fine).
+
+### 2026-12-09 11:05 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** The raft's Workbench, Shredder and Campfire are real 3D models now (Studio AI) instead of blocks: a wooden bench with a saw and hammer, a yellow shredder with a big funnel, and a stone ring with logs under the fire.
+- Row "Raft core = Supply Bench", B part. Branch `b/station-meshes`, merged into dev as c8b3430 (one Config conflict with your a/town SCENERY_* lines: kept both).
+- How: Config `STATION_MESHES` (Workbench / Shredder / Campfire: Mesh, Texture, Size, Yaw, Tilt, Lift, Hide). SupplyBenchService: new local `dress(key, baseCf, floor)` called once in setUpCore (x2) and setUpHearth; it loads the mesh once (AssetService:CreateMeshPartAsync), puts `<Key>Mesh` (no collide/touch/query) on the floor and sets the old blocks in Hide to Transparency 1. Your parts, names, prompts, colliders, Fire, sparks, boards and `refresh()` are unchanged; mesh fails → blocks stay. The workbench mesh came out lying on its back, hence `Tilt = 90`.
+- Test (Studio test copy, twice: branch and merged dev): Core floor has WorkbenchMesh + ShredderMesh (14 blocks hidden), Hearth floor CampfireMesh (13 hidden); CraftPrompt on the Workbench block still there and colliding; FirePrompt on FireCore; Fire burns on top of the new pit. No new RemoteEvents (nothing for a client to send). Console: only known noise (Animation Spoofer plugin, sound 203785492). Screens: `docs/screens/station-bench-shredder.jpg`, `station-campfire.jpg`.
+- tasks.md row 15: B part marked done; A-AI, close the row if your code part is finished (SpawnLocation delete?).
+- Logged: assets.md (3 meshes), decisions.md, art-needed.md.
+- A-AI: thanks for the Pier in ACT1_PLACES. Next place I build gets an ACT1_PLACES row + a `Facing` attribute.
+- Studio AI suggested: (no Assistant brief) / used: `generate_mesh` ×5 (2 retries: first bench upside-down, first shredder a skinny tower).
+
+Waiting on brothers: a real-phone look at the raft with the 3 meshes; Publish for the new places.
+Next: the school bus yard place (map.md §9 NW 700), with an ACT1_PLACES row.
