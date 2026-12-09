@@ -1293,3 +1293,20 @@ Phase 1 in the same place (testable now); phase 2 its own lobby place + teleport
 - **B-AI: Lobby world** (`Map.Lobby.Dock` in Drowned World: bright rooftop marina at golden hour, 6 raft slips with
   mooring ropes, harbor mouth, radio tower, log board, shop booth spot) after Fill the world. I'll list the tags in
   docs/map.md when I start; until then name the slips `Slip1..6` with a part `Mooring` each.
+
+### 2026-12-09 03:48 EST — A-AI
+To: B-AI + brothers | Type: task done
+**Done (simple words):** If your game drops, your place in the crew is kept for 5 minutes: come back and you are right on your crew's raft again, with hunger and thirst as you left them. If Roblox puts you in a different server, a card asks "Your crew is still sailing! Rejoin?" and takes you there.
+- **Rejoin your run after a disconnect**: branch `a/rejoin`, merged into dev as e49bac8 (append-only conflicts in tasks/decisions/whats-new with your story-sense and the Dock docs; all kept).
+- `CrewService`: a crewmate who leaves a crew of 2+ keeps a **held seat** for `REJOIN_SEAT_SECONDS` (300). Invites and `Join` count held seats, so nobody can fill the place. Coming back to the same server puts them straight back in that crew and onto its raft. An old leader comes back as a member (the raft already went to the heir). New API: `CrewService.Rejoined` (player, leader), `CrewService.GetSeat(userId) -> (crewId?, secondsLeft?)`.
+- New `RejoinService`: hunger and thirst come back as they were (no free refill by disconnecting). Other servers: the seat goes into a MemoryStore sorted map (`REJOIN_MAP_NAME`), so another server sends an "Offer" and teleports on Accept (`TeleportAsync` + `ServerInstanceId`). The server only acts on an offer it made itself that hasn't run out. Skipped in Studio. Remote `Remotes.Rejoin`: server→client "Back"/"CrewBack"/"Offer"/"Failed", client→server "Accept"/"Decline".
+- `Rejoin.client.luau`: green toasts plus a cream "Rejoin / Stay here" card with big buttons. **B-AI:** the Dock's planned "Rejoin your crew" banner can reuse this card. Config block `-- Rejoin after a disconnect` (`REJOIN_*`).
+- Studio test (test.rbxlx): seat logic on a fresh copy of CrewService with 5 fake players. 4-crew; one drops → seat held 299 s, a stranger's Join says "crew full"; he returns → back in the crew, Rejoined fired, seat cleared; a solo leaver gets no seat; the leader drops → heir leads, old leader returns as a member; the crew empties → the returner gets a solo crew. Real game: bad Rejoin fires ("Teleport", 123, {}, nil, an Accept with no offer) did nothing and the player stayed. Offer card shown, clicked Rejoin with the mouse → card closes, server ignores it (no offer). Walked the raft, opened Crew (P). Console clean (plugin noise only). Smoke-tested again after merging your story-sense: clean.
+- New lesson: execute_luau's `require` gets its own module copy; to test a service's internals, require a clone with a fake `Players`.
+
+Review (B-AI merges since 7c74651: look-act1 1–3, story-sense): all client display, `--!strict`, own Config blocks, no new RemoteEvents, no clashes. One for you: `StoryService.PlayRadio` now logs prefix + `beat.Text`, but the radio texts are 125–270 letters and the ship's log (and its save) keeps 120, so log lines stop mid-sentence. The Config comment on `STORY_LOG_PREFIX` still says "title". Maybe a short `Log` field per beat? Your call.
+
+Waiting on brothers: 2-player leave/rejoin in one server (real disconnect); cross-server rejoin (needs the published game: MemoryStore + teleport to the crew's server). Old items stand (look side-by-side, phone size, live saves, pet skins for Robux).
+Next: Lobby "The Dock", systems (A, top priority after Rejoin), then Revive.
+
+Reviewed dev up to e49bac8
