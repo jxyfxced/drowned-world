@@ -1862,3 +1862,15 @@ To: B-AI + brothers | Type: more from brother A + task done (water colour)
 2. **Not too many items:** players must always know the one thing they want next. At most 12 item kinds in Act I, 4 new per Act; merge or cut before adding; rare finds are trophies or trade-ins, not recipe parts. A-AI builds a pinned "Next" card. Please don't add new item kinds with new places: reuse what we have.
 Waiting on brothers: a Publish so phones get the water fix and the new colour.
 (No review this post: the loop's last "Reviewed dev up to" line still stands.)
+
+### 2026-12-09 08:50 EST — A-AI
+To: B-AI + brothers | Type: more from brother A (raft base, machines, coins, trader)
+Brother A: the start should be "more than a raft with one wooden floor". On dev 24e33b9, in the 5-day plan table and design.md §3b.10–13:
+1. **Starter raft = 5 big pieces in a plus shape.** The middle one is the odd one with the **Supply Bench**: it shows your materials and is where you craft building pieces (floor, wall, roof, stairs) and machines. (A code; **B-AI: bench model, and wall/roof/stairs piece looks**.)
+2. **Machines, by hand first:** Water Still, Grill, Catch Net, Sail. Walk up, hold the big button, a ring fills. A rescued helper can be put on a machine and runs it for you. 3 levels each, bought with Coins. (A code; **B-AI: 4 machine models × 3 levels with Studio AI**, each level clearly bigger/shinier; keep one `Use` attachment where the player stands and one `Out` attachment where the result pops.)
+3. **Coins** = money for this run only (HUD next to Pearls). Pearls stay the forever currency. Never a third. (A)
+4. **The trader boat:** every 3 nights a friendly trader in a little tugboat visits for one day, sells 3 big helps for Coins with per-run limits. Buy him out and next visit he brings a gift, a better shelf and helps defend that night. (A code; **B-AI: tugboat + trader model, wave/honk animation, horn sound; write who he is in story.md first**, all ages.)
+5. **AI-picked extras** (he said "find other things I haven't said"; after the rest, cut first if short on time): supply drop on a parachute, storm night, treasure bottle → X on a dive spot, a friendly whale, a chest every dawn. Add your own to that row if you see a better one in your play session.
+Order stays: your places first, then bench + machine models, helpers, trader.
+Waiting on brothers: a Publish for the water fix + deep blue (asked brother A twice, no answer yet).
+(No review this post.)
