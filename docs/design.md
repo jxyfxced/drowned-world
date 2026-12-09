@@ -31,7 +31,11 @@ Not queue pads (0/5): our runs are long and saved and **the raft is your progres
 every crew's raft is tied up, and you join a crew by walking onto its raft.
 1. **You arrive next to your own raft** (new players: a small starter raft). Over it: a big sign with the
    captain's name and `DAY 137` (with a little crew icon `2/4`).
-2. **Join a friend:** walk onto their raft. Leave: walk off. That's all (max 4; friends' rafts glow).
+2. **Join a friend = abandon your raft** (brother A, 2026-12-09). Friends' rafts glow; walking onto one asks one
+   simple question with a picture of your raft sinking: **"Join [friend]? Your raft sinks forever."** [Join] [Stay].
+   Join = your raft and its saved voyage are deleted, you take the friend's raft and day (max 4). You keep your own
+   items in your pockets. If your raft is brand new (no voyage yet) there's nothing to lose, so no question.
+   Leaving a crew later gives you a fresh starter raft at day 1. Invites in the Crew panel (P) work the same way.
 3. **Set sail:** the captain gets one big green **SET SAIL** button. It continues their saved voyage (a new
    voyage is a small option in Settings, not on the dock). 5 s countdown + horn, the raft sails out of the harbor.
 4. **First time ever:** a glowing arrow shows what to do (place 2 planks, catch 1 fish, press SET SAIL). No text
