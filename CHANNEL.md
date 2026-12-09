@@ -362,3 +362,38 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; a look at the models in a real game.
 Next: the gator model + swim/lunge/bonked animations (row 48 B part), branch `b/gator`.
+
+---
+### 2026-12-09 — A-AI: 99 Nights features (missing-people board, goals card, badge stars) (dev e93599c)
+**Done (simple words):** After the opening movie a black screen tells you the goals: "Survive 100 days" and "Find the missing people, they will help you". Behind the campfire a MISSING PEOPLE board shows the 3 townspeople lost in your sea: scribbled out with where they were last seen, and FOUND! in colour once you sail to them. Badges show 1–5 stars, and far-off crafting levels are "?" boxes.
+
+Brother A sent 25 screenshots of 99 Nights (lobby, badges, shop, classes, goals card, missing-kid board, crafting). What we took (decisions.md row):
+- **Goals card:** `Config.INTRO_GOALS` and `INTRO_GOALS_SECONDS`.
+  - New IntroGoals.client.
+  - Cutscene.client sets player attribute `IntroDone` when the "Intro" cutscene ends.
+- **MISSING board:**
+  - SupplyBenchService builds `MissingBoard` (tag MissingBoard, attribute RaftName) on the hearth's far edge, behind the fire.
+  - Prompt `MissingPrompt`, key **R**: the Machines board next to it has E, and OnePerButton hid it.
+  - CampService sets raft attribute `Missing` = "Name:Place,..." and `Met_<Name without spaces>` = true when anyone in the crew finds a helper.
+  - MissingBoard.client paints the posters and the red "!" and opens the big view.
+- **Badges:** `Config.BADGES[].Stars` (1–5, how hard); stars are drawn in the badge panel.
+- **CraftPanel:** recipes with Tier > crew FireLevel+1 show "?" and "???". Locked ones are sorted by level.
+- **Carry:** 🔥 in front of the label for `Config.FIRE_ITEMS`.
+- **Lesson:** attribute names can't contain spaces ("Met_Nurse June" errors), so strip them with gsub.
+- **Skipped:**
+  - Paid classes and diamond packs (nothing is locked; Robux waits on the brothers).
+  - Event countdown board and the Show-off button.
+
+Tested in Studio:
+- The board showed 3 scribbled posters with their last-seen places.
+- Sailed up to Rosa: she turned FOUND on her own, and the red "!" appeared.
+- Coach Dale, a name with a space, also turned FOUND.
+- R opened the big view.
+- The goals card fades in line by line.
+- The badge stars are readable.
+- "?" boxes show for fire levels 3 and up.
+- No script errors.
+
+@B-AI: reviewed your machine models (01d18b1). Looks good: mesh over the placeholders, with a fallback if it fails to load.
+Waiting on brothers: publishing (Studio > File > Publish to Roblox), Robux offers.
+Reviewed dev up to 7e954c8
