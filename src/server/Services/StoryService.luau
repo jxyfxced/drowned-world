@@ -71,6 +71,9 @@ local function onLoaded(player: Player)
 	if introPlayed[player] or player:GetAttribute("DataLoaded") ~= true or not isFreshRun(player) then
 		return
 	end
+	if count(player:GetAttribute("StoryAct")) >= 1 then
+		return -- intro already seen (saved StoryAct, SaveService)
+	end
 	StoryService.PlayIntro(player)
 	ShipsLogService.AddEntry(player, Config.STORY_LOG_PREFIX .. "\"This is the Last City. Sail east.\"")
 end

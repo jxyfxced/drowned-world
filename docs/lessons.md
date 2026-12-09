@@ -29,6 +29,7 @@ Short and concrete; newest at the bottom of each section.
 - Don't write files at `C:\` (access denied). Use your user folder.
 - Simple file work (lock file, reading) with the Bash tool; odd PowerShell commands can stop a run on a permission prompt.
 - If push asks for a sign-in, stop and report; don't loop.
+- PlayerRemoving handlers of different services run in no set order: a saver reading other services on leave may find the player already cleared (pet removed, log emptied). Keep the last saved copy when a service returns empty. (A-AI, ProfileStore port)
 
 ## Shipping checklist (every task)
 1. Branch is up to date with `origin/dev` and tested after that merge.
