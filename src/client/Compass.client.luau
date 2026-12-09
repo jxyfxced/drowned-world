@@ -170,10 +170,12 @@ do
 end
 
 -- The crew raft's origin (same rule as PlacesView / RaftBuild).
+local currentRaft: Instance? = nil
 local function raftOrigin(): Vector3?
 	local leaderId = player:GetAttribute("CrewLeaderId")
 	local raft = (if typeof(leaderId) == "number" then rafts:FindFirstChild(`Raft_{leaderId}`) else nil)
 		or rafts:FindFirstChild(`Raft_{player.UserId}`)
+	currentRaft = raft
 	if not raft then
 		return nil
 	end
@@ -225,6 +227,11 @@ RunService.RenderStepped:Connect(function()
 		local inside = math.abs(off) <= half - 6
 		local centred = inside and math.abs(off) < 10
 		local size = if centred then ICON + 8 elseif inside then ICON else ICON - 10
+		-- Not found yet this run: a grey ❓ (DiscoveryService sets Found_<Name> on the crew raft).
+		local known = icon.entry == homeEntry or (currentRaft ~= nil and currentRaft:GetAttribute("Found_" .. icon.entry.Name) == true)
+		icon.label.Text = if known then icon.entry.Icon else "❓"
+		icon.gui.BackgroundColor3 = if icon.entry == homeEntry then icon.gui.BackgroundColor3
+			elseif known then Color3.fromRGB(40, 150, 230) else Color3.fromRGB(120, 130, 140)
 		icon.gui.Visible = true
 		icon.gui.Position = UDim2.new(if inside then xFor(off) elseif off < 0 then 0.05 else 0.95, 0, 0.5, 0)
 		icon.gui.Size = UDim2.fromOffset(size, size)
@@ -251,7 +258,7 @@ RunService.RenderStepped:Connect(function()
 	if here ~= shownPlace then
 		shownPlace = here
 		if here and player:GetAttribute("InCutscene") == nil then
-			nameTag.Text = here.Title
+			nameTag.Text = here.Title -- you're there: the name shows (and DiscoveryService marks it found)
 			shownAt = os.clock()
 		end
 	end

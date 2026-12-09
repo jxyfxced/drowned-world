@@ -40,6 +40,7 @@ local FishMotion = require(Shared:WaitForChild("FishMotion"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local SurvivalService = require(script.Parent:WaitForChild("SurvivalService"))
 local RareFindService = require(script.Parent:WaitForChild("RareFindService"))
+local GearService = require(script.Parent:WaitForChild("GearService"))
 
 local LOG_PREFIX = "Fish_"
 local PROGRESS_SEND_INTERVAL = 0.2
@@ -204,7 +205,9 @@ local function onCast(player: Player, aim: any): (boolean, string?)
 	end
 	local bobber, handAttachment = makeBobber(player, root, landing)
 	local now = os.clock()
-	local biteAt = now + Config.FISH_BITE_MIN + rng:NextNumber() * (Config.FISH_BITE_MAX - Config.FISH_BITE_MIN)
+	local class = GearService.ClassOf(player)
+	local biteMult = if class and class.BiteMult then class.BiteMult else 1 -- Fisher: bites come sooner
+	local biteAt = now + (Config.FISH_BITE_MIN + rng:NextNumber() * (Config.FISH_BITE_MAX - Config.FISH_BITE_MIN)) * biteMult
 	sessions[player] = {
 		state = "Waiting",
 		bobber = bobber,

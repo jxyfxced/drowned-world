@@ -898,6 +898,38 @@ local Config = {
 	IGUANA_WADDLE_RATE_RUN = 22, -- swing speed chasing
 	IGUANA_HISS_REAR_DEGREES = 18, -- head up during the hiss (the tell)
 	IGUANA_HISS_PIVOT_BACK = 0.6, -- it rears up on its back legs (studs behind the centre)
+
+	-- Lobby "The Dock" (brother A 2026-12-09: "a lobby where everyone can press play and join a countdown before
+	-- their game starts"; design.md §4b). You arrive on the Dock; each raft slip is a boat: walk onto one to join it
+	-- (up to Seats), a countdown starts, at 0 the boat's players become one crew and sail out to their raft.
+	-- Phase 1: the Dock is in the same server. Phase 2 (brothers: publish a lobby place) teleports instead.
+	LOBBY = {
+		Enabled = true,
+		Origin = Vector3.new(0, 0, -6000), -- where the Dock's Anchor goes (docs/map.md: Map.Lobby)
+		Seats = 4, -- players per boat (= max crew)
+		Countdown = 20, -- seconds after the first player steps aboard
+		FullCountdown = 5, -- a full boat leaves this soon
+		BoatRadius = 15, -- studs from the slip centre that count as "aboard"
+		FallbackBoats = 4, -- boats built by code when the place has no Map.Lobby.Dock (test copies)
+		BoardSeconds = 8, -- the Dock's leaderboard swaps between Best Day and Wins this often
+		BoardRefresh = 120, -- seconds between global leaderboard reads (OrderedDataStore budget)
+		BoardRows = 5,
+	},
+
+	-- Crew jobs (classes), picked on the Dock (brother A 2026-12-09 "lobby should have classes"; research:
+	-- docs/research/study-lobbies-classes.md). 3 cards (kids: at most 3 choices), all free, one perk each, no stats
+	-- shown. The last pick is saved and is the default next time. Perk numbers are multipliers on the normal value.
+	CLASS_DEFAULT = "Fisher",
+	CLASSES = {
+		{ Id = "Fisher", Title = "Fisher", Icon = "🎣", Perk = "Fish bite faster", BiteMult = 0.55 },
+		{ Id = "Scavenger", Title = "Scavenger", Icon = "🪓", Perk = "Break in faster", LootMult = 1.6 },
+		{ Id = "Guard", Title = "Guard", Icon = "🛡️", Perk = "Hit monsters harder", DamageMult = 1.3 },
+	} :: { { Id: string, Title: string, Icon: string, Perk: string, BiteMult: number?, LootMult: number?, DamageMult: number? } },
+
+	-- Run goals (brother A 2026-12-09: "amount found x/x ... only like 2 categories that everyone can complete in the
+	-- full run or speed run"). Shown top-left in the game: 🗺️ places found x/N (DiscoveryService, raft attribute
+	-- PlacesFound) and 👑 bosses beaten x/N (raft attribute Beat_<BossId>, set by BossService/HoodBossService).
+	RUN_GOAL_BOSSES = { "Boss1", "BigSal" }, -- Boss1 = Shellback (BossService BossId), BigSal = HoodBossService
 }
 
 return Config

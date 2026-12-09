@@ -482,6 +482,7 @@ local function endFight(fight: Fight, won: boolean)
 	end
 
 	if won then
+		fight.raft:SetAttribute("Beat_" .. fight.bossId, true) -- run goal 👑 (Config.RUN_GOAL_BOSSES)
 		say(fight, "Beaten")
 		local eye = eyeOf(fight)
 		if eye then

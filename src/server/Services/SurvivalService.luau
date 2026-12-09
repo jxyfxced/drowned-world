@@ -88,6 +88,9 @@ local function tick(player: Player, dt: number)
 	if not humanoid or humanoid.Health <= 0 then
 		return -- dead or not spawned: meters wait for the next life
 	end
+	if player:GetAttribute("InLobby") == true then
+		return -- on the Dock: no hunger or thirst before the voyage starts
+	end
 
 	local hungerMult, thirstMult = 1, 1
 	if player:GetAttribute("Sprinting") == true then

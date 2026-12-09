@@ -22,7 +22,7 @@ local rafts = workspace:WaitForChild("Rafts")
 local WHITE = Color3.fromRGB(255, 255, 255)
 local SIZE: number = Config.MARKER_SIZE
 
-type Marker = { at: Vector3, gui: Frame, dist: TextLabel, radius: number, entry: Places.Entry? }
+type Marker = { at: Vector3, gui: Frame, dist: TextLabel, radius: number, entry: Places.Entry?, label: TextLabel, badge: Frame, icon: string }
 local markers: { Marker } = {}
 
 -- One ScreenGui; each marker is a frame placed over its spot every frame (WorldToViewportPoint).
@@ -73,7 +73,7 @@ local function make(name: string, icon: string, color: Color3, radius: number, e
 	dist.TextColor3 = WHITE
 	dist.TextStrokeTransparency = 0.3
 	dist.Parent = gui
-	local m = { at = Vector3.zero, gui = gui, dist = dist, radius = radius, entry = entry }
+	local m = { at = Vector3.zero, gui = gui, dist = dist, radius = radius, entry = entry, label = label, badge = badge, icon = icon }
 	table.insert(markers, m)
 	return m
 end
@@ -119,6 +119,10 @@ RunService.Heartbeat:Connect(function(dt: number)
 	local origin = Vector3.new(x :: number, 0, z :: number)
 	for _, m in markers do
 		if m.entry then
+			-- Not found yet this run: grey ❓ (DiscoveryService sets Found_<Name> on the crew raft).
+			local known = raft ~= nil and raft:GetAttribute("Found_" .. m.entry.Name) == true
+			m.label.Text = if known then m.icon else "❓"
+			m.badge.BackgroundColor3 = if known then Color3.fromRGB(40, 150, 230) else Color3.fromRGB(120, 130, 140)
 			local c = origin + Places.Offset(m.entry.Bearing, m.entry.Distance)
 			m.at = Vector3.new(c.X, topOf(m.entry.Name) + Config.MARKER_LIFT, c.Z)
 		else

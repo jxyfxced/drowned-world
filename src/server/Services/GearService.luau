@@ -49,13 +49,28 @@ function GearService.ArmorOf(player: Player): Armor?
 	return best
 end
 
+-- The player's crew job (Config.CLASSES entry), from the "Class" attribute SaveService/LobbyService set.
+function GearService.ClassOf(player: Player): { [string]: any }?
+	local id = player:GetAttribute("Class")
+	for _, c in Config.CLASSES do
+		if c.Id == id then
+			return c
+		end
+	end
+	return nil
+end
+
 function GearService.Damage(player: Player, base: number): number
-	return math.max(1, math.floor(base * GearService.WeaponOf(player).Power + 0.5))
+	local class = GearService.ClassOf(player)
+	local mult = if class and class.DamageMult then class.DamageMult else 1
+	return math.max(1, math.floor(base * GearService.WeaponOf(player).Power * mult + 0.5))
 end
 
 function GearService.LootDamage(player: Player, base: number): number
 	local w = GearService.WeaponOf(player)
-	return math.max(1, math.floor(base * w.LootMult + 0.5))
+	local class = GearService.ClassOf(player)
+	local mult = if class and class.LootMult then class.LootMult else 1
+	return math.max(1, math.floor(base * w.LootMult * mult + 0.5))
 end
 
 function GearService.Hurt(humanoid: Humanoid, amount: number)

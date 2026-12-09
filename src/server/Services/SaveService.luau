@@ -60,6 +60,7 @@ export type SaveData = {
 	HasPet: boolean,
 	ObjectiveStep: number?, -- nil = never started (ObjectiveService works it out), 0 = finished
 	Migrated: boolean?, -- old-store copy already checked
+	Class: string?, -- crew job last picked on the Dock (Config.CLASSES Id); nil = Config.CLASS_DEFAULT
 }
 
 type Entry = {
@@ -170,6 +171,11 @@ local function clean(raw: any): SaveData
 		data.ObjectiveStep = raw.ObjectiveStep
 	end
 	data.Migrated = if raw.Migrated == true then true else nil
+	for _, c in Config.CLASSES do
+		if raw.Class == c.Id then
+			data.Class = c.Id
+		end
+	end
 	return data
 end
 
@@ -202,6 +208,7 @@ local function setTreasureAttributes(player: Player, data: SaveData)
 	player:SetAttribute("Pearls", data.Pearls)
 	player:SetAttribute("BestDay", data.BestDay)
 	player:SetAttribute("Wins", data.Wins)
+	player:SetAttribute("Class", data.Class or Config.CLASS_DEFAULT)
 end
 
 local function leadsOwnCrew(player: Player): boolean?
@@ -432,6 +439,10 @@ local function onNightEnded()
 		if done[player] then
 			continue
 		end
+		if player:GetAttribute("InLobby") == true then
+			done[player] = true -- still on the Dock: the voyage hasn't started
+			continue
+		end
 		local crew = if CrewService then CrewService.GetCrewOf(player) else nil
 		local leader: Player = if crew then crew.Leader else player
 		local leaderProfile = profiles[leader] or profile
@@ -543,6 +554,15 @@ local function onRunChoice(player: Player, choice: any)
 		-- TODO(brother): phase 2 lobby place: teleport the crew to The Dock instead (design.md §4b).
 		resetCrew(player)
 	end
+end
+
+-- Crew job picked on the Dock (LobbyService checks it is a real Config.CLASSES Id). Saved with the profile.
+function SaveService.SetClass(player: Player, id: string)
+	local entry = profiles[player]
+	if entry then
+		entry.Data.Class = id
+	end
+	player:SetAttribute("Class", id)
 end
 
 function SaveService.IsLoaded(player: Player): boolean

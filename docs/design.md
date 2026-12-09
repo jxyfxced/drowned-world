@@ -97,30 +97,26 @@ Fish Index, Ship's Log pages and bottle notes found, your pet, cosmetics/unlocks
 everyone, simple to understand: "every voyage starts fresh, but you keep your treasures".
 
 
-## 4b. Lobby: "The Dock" (brother A asked, 2026-12-09; AI design call; kept simple for young kids)
-Not queue pads (0/5): our runs are long and saved and **the raft is your progress**. So the lobby is a harbor where
-every crew's raft is tied up, and you join a crew by walking onto its raft.
-1. **You arrive next to your own starter raft.** Over it: a big sign with the captain's name, their best day
-   (`BEST DAY 137`) and a little crew icon `2/4`.
-2. **Join a friend = abandon your raft** (brother A, 2026-12-09). Friends' rafts glow; walking onto one asks one
-   simple question with a picture of your raft sinking: **"Join [friend]? Your raft sinks forever."** [Join] [Stay].
-   Join = your raft and its voyage so far are deleted, you take the friend's raft and day (max 4). You keep your own
-   items in your pockets.
-   **Or join before the game starts:** while neither of you has started a voyage yet (fresh rafts on the dock, before
-   PLAY), friends just walk aboard and join for free, no question, nothing lost. That's how a group of friends
-   starts together. Once you've set sail, joining someone else needs abandoning.
-   Leaving a crew later gives you a fresh starter raft at day 1. Invites in the Crew panel (P) work the same way.
-3. **Set sail:** the captain gets one big green **PLAY** button (brother A: a play button, like every hit game). Every voyage starts at day 1 (fresh run).
-   5 s countdown + horn, the raft sails out of the harbor.
-4. **First time ever:** a glowing arrow shows what to do (place 2 planks, catch 1 fish, press PLAY). No text
-   walls.
-5. **Around the dock:** Juno's radio tower (plays the latest message), a board with the longest voyages, best day
-   over heads, a big "Back to your crew!" button if your crew is still at sea. Shop booth later (brothers).
-**Servers (players never have to think about this):** PLAY goes to a normal server where crews of every day meet
-(brother A). Raid fairness is automatic (§5). A **Pro** sign at the harbor mouth is the only choice: harder servers
-(tougher mimics and Blood Tides, more Pearls) for crews that want hard fights.
-**Phase 1 (now, testable in Studio):** the Dock is an area in the same place. **Phase 2 (brothers: publish + live
-test):** the Dock is its own lobby place and PLAY teleports the crew together.
+## 4b. Lobby: "The Dock" (rebuilt 2026-12-09 on brother A's ask: "everyone in the lobby can press play and join a countdown before their game starts ... classes, leaderboards"; research `docs/research/study-lobbies-classes.md`)
+Like the hits (99 Nights' boats, DOORS' elevator): a small, bright harbor where everyone waits ~1 minute, then sails.
+1. **You arrive on the Dock** (Sunny Bay Marina's rescue dock). The game screen is hidden; one big goal at the
+   bottom: **"Step on a boat ⛵ to play!"** Over every head: your job icon + best day (`🛡️ Day 37`).
+2. **Rescue boats are the Play pads.** One boat per slip (Map.Lobby.Dock `LobbySlip`, 6). Walk up the gangplank:
+   you're aboard. The sign says `2/4 · Go in 12`; a card shows the count, a big timer and a red **Leave boat**
+   button. The first one aboard starts a **20 s** countdown; a full boat (4) leaves in **5 s**. Beeps for the last 5,
+   a horn at 0. Walk off = leave.
+3. **At 0 the boat's players become one crew** (first aboard = captain) and go to their raft; the intro plays, the
+   day clock, hunger and saving start. Solo = board alone and wait. Friends = board the same boat.
+4. **Jobs (classes):** a button on the left (`🎣 Fisher`) opens 3 cards, all free, one perk each, no numbers shown:
+   🎣 **Fisher** (fish bite faster), 🪓 **Scavenger** (break in faster), 🛡️ **Guard** (hit monsters harder). The pick
+   is saved; the last pick is the default. (More jobs later only if each stays one easy perk; max 3 per screen.)
+5. **Leaderboard board** on the Dock swaps every 8 s: 🏆 **Best Day** and 👑 **Wins** (top 5, global; this server if
+   the DataStore is down). The player list shows Best Day too.
+6. **Rejoin:** a player whose crew is still at sea in this server skips the Dock and goes back to the raft.
+**Phase 1 (now):** the Dock is an area in the same place. **Phase 2 (brothers: publish a lobby place):** boats
+teleport the crew to a fresh game server. A **Pro** boat for harder servers can come with Phase 2.
+**Run goals (in the game, top-right):** 🗺️ places found x/10 and 👑 bosses beaten x/2: two things every crew can
+finish in a full run or a speed run. Places stay a grey ❓ on the compass and markers until your crew reaches them.
 
 ## 5. Blood Tides (raids) — fairness rules
 - Raids happen **only** during Blood Tide windows: warning → raid window → cooldown.

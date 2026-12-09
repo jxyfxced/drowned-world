@@ -4,6 +4,8 @@
 -- feed line ("You found Palmetto Courts!" / "Sam found Palmetto Courts!") and a Ship's Log entry. Nobody else.
 -- Server decides from where the character really is; the client only shows the line.
 -- Remotes.Discovery: server -> client FireClient("Found", { Title, Icon, By (display name), Mine (boolean) }).
+-- Hidden until found (brother A 2026-12-09: "things aren't logoed until discovered in the run"): the crew raft gets
+-- attribute "Found_<PlaceName>" = true and "PlacesFound" = how many; compass and markers show ❓ until then.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -63,6 +65,12 @@ local function check(player: Player)
 		local d = Vector3.new(root.Position.X - centre.X, 0, root.Position.Z - centre.Z).Magnitude
 		if d <= radiusOf(entry) then
 			set[entry.Name] = true
+			raft:SetAttribute("Found_" .. entry.Name, true)
+			local n = 0
+			for _ in set do
+				n += 1
+			end
+			raft:SetAttribute("PlacesFound", n)
 			for _, mate in crewOf(raft) do
 				remote:FireClient(mate, "Found", {
 					Title = entry.Title,

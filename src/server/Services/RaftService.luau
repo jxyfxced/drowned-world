@@ -377,6 +377,9 @@ local function moveOntoRaft(player: Player, character: Model)
 		return
 	end
 	task.wait() -- let Roblox finish placing the character at a spawn first
+	if player:GetAttribute("InLobby") == true then
+		return -- on the Dock: LobbyService places them
+	end
 	local raft = raftFor(player) -- the crew's raft for crewmates
 	if raft and raft.Parent and character.Parent then
 		character:PivotTo(CFrame.new(getOrigin(raft) + Config.RAFT_CORE_SPAWN_OFFSET))
@@ -455,6 +458,13 @@ local function onPlayerRemoving(player: Player)
 end
 
 -- Public API ---------------------------------------------------------------
+
+-- Puts the player's character on their (crew's) raft: LobbyService calls it when a boat leaves the Dock.
+function RaftService.MoveOntoRaft(player: Player)
+	if player.Character then
+		task.spawn(moveOntoRaft, player, player.Character)
+	end
+end
 
 function RaftService.GetRaftOf(player: Player): Model?
 	return raftByUserId[player.UserId]

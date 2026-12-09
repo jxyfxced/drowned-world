@@ -138,6 +138,9 @@ local function onLoaded(player: Player)
 	if introPlayed[player] or player:GetAttribute("DataLoaded") ~= true or not isFreshRun(player) then
 		return
 	end
+	if player:GetAttribute("InLobby") == true then
+		return -- on the Dock: the intro plays when their boat leaves (InLobby -> false)
+	end
 	if count(player:GetAttribute("StoryAct")) >= 1 then
 		return -- intro already seen in this server
 	end
@@ -158,6 +161,9 @@ end
 
 local function onPlayerAdded(player: Player)
 	player:GetAttributeChangedSignal("DataLoaded"):Connect(function()
+		onLoaded(player)
+	end)
+	player:GetAttributeChangedSignal("InLobby"):Connect(function()
 		onLoaded(player)
 	end)
 	onLoaded(player)

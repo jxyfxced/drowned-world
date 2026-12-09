@@ -67,3 +67,5 @@ assets don't need a line unless they are uploaded as their own asset.
 | 12222216 | classic sword swoosh | Roblox | Weapon.client swing whoosh |
 | (generated, this account) | Seabreeze Hotel `generate_scene` meshes: tomato plant 111042719785492 (×8), sunflower 113185886461437 (×8), corn 128288393130145 (×10), palm 77648375238997 (×4), watering can 112976233293872, pool float 133189434527822 | Studio AI | Map.Act1.Gardens |
 | 119371882968877 (+ normal 79218510213327, roughness 136212999932036, metal 136746031809852) | Studio AI generate_material "DeckGold1": "Crisp stylized wooden planks, five straight parallel boards, warm orange-golden pine… two round metal nails at each board end… hand-painted cartoon game" | this account (Studio AI) | MaterialService.RaftPlanks (raft deck + stations) |
+| 7743999789 | countdown-beep | complexlint (Creator Store, free) | LobbyHud last-5-seconds beep |
+| 9119077419 | Ship Horn Uss Constellation 2 (SFX) | ProSoundEffects (Creator Store, free) | LobbyHud horn when a boat leaves |

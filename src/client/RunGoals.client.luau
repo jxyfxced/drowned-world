@@ -1,0 +1,116 @@
+--!strict
+-- Run goals, top-right (A-AI 2026-12-09; brother A: "amount found x/x ... only like 2 categories that everyone can
+-- complete in the full run or speed run"):  🗺️ 3/10   👑 0/2
+--   🗺️ places your crew found this run (crew raft attribute PlacesFound, DiscoveryService)
+--   👑 bosses your crew beat this run (crew raft attributes Beat_<BossId>, Config.RUN_GOAL_BOSSES)
+-- A goal pops and turns gold when it goes up; a full one stays gold. Display only.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Places = require(Shared:WaitForChild("Places"))
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+
+local player = Players.LocalPlayer
+local rafts = workspace:WaitForChild("Rafts")
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "RunGoals"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local bar = Instance.new("Frame")
+bar.Name = "Bar"
+bar.AnchorPoint = Vector2.new(1, 0)
+bar.Position = UDim2.new(1, -14, 0, 8) -- top-right corner, level with the compass (the "You found" feed is below)
+bar.Size = UDim2.fromOffset(190, 44)
+bar.BackgroundColor3 = UiTheme.BODY
+bar.BackgroundTransparency = 0.15
+bar.Parent = gui
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 14)
+corner.Parent = bar
+local stroke = Instance.new("UIStroke")
+stroke.Color = UiTheme.EDGE
+stroke.Thickness = 2
+stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+stroke.Parent = bar
+
+local GOLD = Color3.fromRGB(255, 215, 90)
+
+local function goal(name: string, order: number): (TextLabel, UIScale)
+	local t = Instance.new("TextLabel")
+	t.Name = name
+	t.BackgroundTransparency = 1
+	t.Position = UDim2.fromScale((order - 1) * 0.5, 0)
+	t.Size = UDim2.fromScale(0.5, 1)
+	t.Font = UiTheme.TITLE_FONT
+	t.TextSize = 24
+	t.TextColor3 = UiTheme.TEXT
+	t.TextStrokeTransparency = 0.5
+	t.Parent = bar
+	local s = Instance.new("UIScale")
+	s.Parent = t
+	return t, s
+end
+local placesLabel, placesPop = goal("Places", 1)
+local bossLabel, bossPop = goal("Bosses", 2)
+
+local totalPlaces = #Places.List()
+local totalBosses = #Config.RUN_GOAL_BOSSES
+local last = { places = -1, bosses = -1 }
+
+local function crewRaft(): Instance?
+	local leaderId = player:GetAttribute("CrewLeaderId")
+	return (if typeof(leaderId) == "number" then rafts:FindFirstChild(`Raft_{leaderId}`) else nil)
+		or rafts:FindFirstChild(`Raft_{player.UserId}`)
+end
+
+local function pop(label: TextLabel, scale: UIScale)
+	label.TextColor3 = GOLD
+	scale.Scale = 1.5
+	TweenService:Create(scale, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+end
+
+local function refresh()
+	local raft = crewRaft()
+	local places = if raft then tonumber(raft:GetAttribute("PlacesFound")) or 0 else 0
+	local bosses = 0
+	if raft then
+		for _, id in Config.RUN_GOAL_BOSSES do
+			if raft:GetAttribute("Beat_" .. id) == true then
+				bosses += 1
+			end
+		end
+	end
+	placesLabel.Text = `🗺️ {places}/{totalPlaces}`
+	bossLabel.Text = `👑 {bosses}/{totalBosses}`
+	if last.places >= 0 and places > last.places then
+		pop(placesLabel, placesPop)
+	elseif places < totalPlaces then
+		placesLabel.TextColor3 = UiTheme.TEXT
+	end
+	if last.bosses >= 0 and bosses > last.bosses then
+		pop(bossLabel, bossPop)
+	elseif bosses < totalBosses then
+		bossLabel.TextColor3 = UiTheme.TEXT
+	end
+	if places >= totalPlaces then
+		placesLabel.TextColor3 = GOLD
+	end
+	if bosses >= totalBosses then
+		bossLabel.TextColor3 = GOLD
+	end
+	last.places, last.bosses = places, bosses
+	gui.Enabled = player:GetAttribute("InLobby") ~= true and player:GetAttribute("InCutscene") == nil
+	bar:SetAttribute("Places", places) -- for tests
+	bar:SetAttribute("Bosses", bosses)
+end
+
+while true do
+	refresh()
+	task.wait(0.5)
+end

@@ -399,6 +399,7 @@ local function win(sal: Sal)
 	setValve(sal, false)
 	setState(sal, "Won")
 	sal.model:SetAttribute("Phase", nil)
+	sal.raft:SetAttribute("Beat_BigSal", true) -- run goal 👑 (Config.RUN_GOAL_BOSSES)
 	local surge = sal.body:FindFirstChild("Surge")
 	if surge then
 		surge:Destroy()

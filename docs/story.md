@@ -133,6 +133,13 @@ Friendly owners say one line ("Take it, kid. Bring luck."). Bo rings his bell an
 Green iguanas climb onto dry things: roofs at Palmetto Courts, the pier, drifter rafts, sometimes your own raft's
 edge. They hiss, then run at you and nip (**low damage**). One hit and they flop into the water. All ages: no blood.
 
+### The Dock (the lobby; 2026-12-09)
+Sunny Bay Marina's rescue dock, the last dry pier in town. The Coast Guard left small rescue boats tied at the slips:
+each takes up to 4 people out to a raft built from the marina's wreckage. That's why you wait for a boat and sail
+together (the countdown is the boat's engine warming up; the horn is it casting off). The jobs are what townspeople
+were before: the bait-shop fisher, the scrapyard scavenger, the beach guard. The board on the harbor office lists
+the crews who lasted the longest. Nothing here contradicts the Deepwell mystery; the Dock is just where it starts.
+
 ## 2. Who's on the radio
 - **The Last City**: one dry city behind a seawall, far east. Its radio repeats: "We are dry. Sail east. Five
   hundred days." (intro, third shot).
