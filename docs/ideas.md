@@ -59,3 +59,9 @@ Assets ripped from other games are **not** allowed (Roblox rules and other creat
 
 Nothing usable found for flooded ruins, floating debris, survival UI kits or harpoons. Use Studio's
 AI mesh/material/texture generation, simple modular parts, or art from brother B (`docs/art-needed.md`).
+
+## From play sessions
+- **Raft core level lifts the fog** (99 Nights, 2026-12-09): upgrading the core expands the sea you can see/explore, with a big banner and a floating progress bar over the core.
+- **Gentle first night**, harder nights later (99 Nights).
+- **Loud UI for big moments**: big banner text + chunky bars (99 Nights).
+- **Highest-day badge over heads in the lobby** (99 Nights).

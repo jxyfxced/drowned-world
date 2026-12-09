@@ -11,7 +11,8 @@ across a drowned world, with spooky-fun nights. **Not** grey, gloomy realism. Th
    sun glints. Real terrain water with waves.
 3. **Warm vs cool.** Warm things (raft, fire, lanterns, loot) against cool water and sky. That contrast is what
    makes screenshots pop.
-4. **Nights are dark blue, never black.** Players must still see the raft and the water line. Warm pools of light
+4. **Nights are dark blue/indigo, never black** (99 Nights uses a deep purple-indigo sky). Give the raft core a
+   big warm light radius so the deck stays bright and saturated and the danger is "out there". Players must still see the raft and the water line. Warm pools of light
    from the fire and lanterns; mimics have glowing eyes and a cold colour so they read instantly. Spooky, not frustrating.
 5. **Dusk and dawn are the "wow" moments.** Big orange/pink skies, long shadows. Good for thumbnails.
 6. **Chunky, readable shapes.** Stylized and slightly exaggerated; tilted half-sunk buildings, big landmarks visible
