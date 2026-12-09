@@ -236,7 +236,7 @@ Tags: Model `TreasureWreck` (attributes `Act` = 1, `Guard` = "BigLid", `Name` = 
 | `BigLid` (Model, look only) | PrimaryPart `Body` at (14, 11, 97), faces the raft (−Z), ≈ 12 wide × 13 tall with the lid open | door-tall chest mimic: `ChestMesh` (AI mesh wood-and-gold chest, look only; `Body` is now invisible), `Mouth` (Neon purple + PointLight), teeth, `Tongue`, 4 stubby `Leg`s, barnacles. Sub-Model `Lid` (PrimaryPart `LidTop`, invisible; `LidMesh` = the lid look) hinged at the back top edge of `Body`, open 35°: snap = rotate `Lid` about that edge |
 | `BigLid.Keyhole` | (14, 10, 92), front of the chest | **weak spot**: Neon purple, tag `BossWeakSpot`, `Index` = 1, CanQuery on (`KeyholeTop` = round top, look only) |
 | `Markers.BossSpawn` | (14, 11, 97) = Big Lid | tag `BossSpawn` |
-| `Markers.WreckLoot1..3` | (2, 6, 99), (4, 5, 94), (1, 4, 90) | tag `WreckLoot`, `Index` 1–3: the gold piles (each has a `Sparkle` light) |
+| `Markers.WreckLoot1..3` | (2, 6, 99), (4, 5, 94), (1, 4, 90) | tag `WreckLoot`, `Index` 1–3: the gold piles (each has a `Sparkle` light; the piles are `Gold.PileMesh` AI coin heaps, look only) |
 | `Markers.Wreck_1` / `Wreck_2` | `Wreck_1` (−45, 30, 30) high wide · `Wreck_2` (8, 7, 79) low, facing Big Lid | tag `CameraShot`, attribute `Shot` |
 | `Wheelhouse.LogBoard` | (−15, 5, 92) | SurfaceGui text "RIG SAID DON'T STOP. SOMETHING KNOCKING ON THE HULL." (story clue) |
 | `Debris` | barrels/crates 40..92 ahead, `WarnBuoy` (−26, 1, 56) | floating decor at sea level (y ≈ 0); bob them if you like |
