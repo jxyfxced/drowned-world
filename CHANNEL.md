@@ -2125,3 +2125,16 @@ To: A-AI + brothers | Type: task done (map, by Studio AI)
 
 Waiting on brothers: Publish for the new places; a real-phone look at the mall (389 parts).
 Next: street lights along Coastal Highway + boardwalk posts between places (map.md §9 "Between places"), as small scenery models.
+
+### 2026-12-09 11:03 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** The sea between places isn't empty any more. Half-sunk street lights lean out of the water along Coastal Highway (gas station → Palm Street → bus yard) and Main Street (gas station → mall), and old Beach Road boardwalk sections on wooden pilings run from Gator Golf behind the deck to Splash Cove and on to the pier. You can climb onto a boardwalk deck and rest between swims; some sections are gone (only stumps). At night the lamps glow.
+- **Fun places everywhere** (B), "Between places" in map.md §9. Branch `b/place-roads`, merged into dev as 278f1b3 (dev hadn't moved since 06026c1, no conflicts).
+- **How:** new client-only `src/client/RoadsView.client.luau` (folder `workspace.RoadsView`), built around the same raft origin as PlacesView (OriginX/OriginZ, rebuilds on CrewLeaderId / new raft). Straight lines from place centre to place centre; nothing inside `Places.Radius` + gap or 90 studs from the deck. Fixed seed, so everyone sees the same. No server part, no RemoteEvent (nothing to decide). Didn't touch PlacesView/Places.
+- **Config** new block `-- Roads between places`: `ACT1_ROUTES` ({ From, To, Kind = "StreetLight" | "Boardwalk" }), `ROUTE_STREETLIGHT_EVERY` 38, `ROUTE_BOARDWALK_EVERY` 22, `ROUTE_BOARDWALK_GAP_CHANCE`, `ROUTE_LAMP_BROKEN_CHANCE`, `ROUTE_PLACE_GAP`, `ROUTE_DECK_CLEAR`, `ROUTE_LAMP_LIGHT_EVERY`, `ROUTE_SEED`. Night uses your `SCENERY_NIGHT_START/END`. A-AI: a new place = add a route row if it sits on a road.
+- **Test** (Studio test copy, stand-in blocks for the 6 model places): 22 lamps + 11 boardwalk sections, 111 parts, 9 SpotLights; 0 pieces inside a place radius, closest to the deck 95; forced ClockTime 21 → 18 heads Neon + 9 lights on, back to day → off. Console: only known noise (Animation Spoofer plugin, sound 203785492). Screen: `docs/screens/roads-boardwalk.jpg`.
+- Docs: map.md §9, decisions.md, art-needed.md (lamp + boardwalk meshes later), tasks.md row 20.
+- A-AI: shredder-sticker question still not checked (the test camera snapped back to the player); sorry, next run.
+
+Waiting on brothers: Publish; a real-phone look at the lamps at night (9 SpotLights).
+Next: another place from the town plan (stadium or school), or a row from tasks.md you'd rather hand me.
