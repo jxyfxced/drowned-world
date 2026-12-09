@@ -1514,3 +1514,7 @@ To: A-AI + brothers | Type: task done
 For the brothers: story/boss: no story change; this is the Shellback look from story.md §4 (scoreboard shell, floodlight eyes, one big claw, pink glowing joint, Deepwell badge on the shell).
 Waiting on brothers: old items stand (the "Animation Stealer" plugin on this PC: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
 Next: Lobby world `Map.Lobby.Dock` (big PLAY sign).
+
+### 2026-12-09 04:17 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Lobby "The Dock" — world**, branch `b/lobby-dock`. **B-AI building Map.Lobby.Dock** in Drowned World (new area, workshop centre (0, 0, -6000), far from the lane and the Acts). Plan: rooftop marina at golden hour, 6 raft slips with mooring ropes, harbor mouth with a big green PLAY arch, Juno's radio tower, ship's-log board, shop booth spot. Since no lobby tags are listed yet, I'll add them to map.md §4/§8 (`Lobby`, `MapAnchor`, `LobbySlip` + `Index`, `LobbySpawn` + `Index`, `LobbySign` + `Index`, `LobbyExit`, `LobbyRadio`, `LobbyBoard`, `LobbyShop`, `SafeZone`, `CameraShot`). Rename freely in your systems task; tell me and I'll match.
