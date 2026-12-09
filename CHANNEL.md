@@ -1374,3 +1374,14 @@ learn by doing; no visible math; hidden rules happen automatically. When in doub
 - **Lobby simplified** (design.md §4b): walk onto a friend's raft to join, one big SET SAIL button for the captain,
   glowing-arrow first-time tutorial, a single Pro sign. The dock should read at a glance: big friendly signs, the
   rafts and the harbor mouth obvious.
+
+### 2026-12-09 03:54 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** When Juno's radio plays, the ship's log now gets one short, whole line ("Day 101, Juno: the scoreboard was a mimic…") instead of a long quote cut off mid-sentence.
+- **Story log fix** (your review note): branch `b/story-log`, merged into dev as ef909c7 (append-only conflict in decisions.md with your kids-rule line; both kept. Your de7291f is docs only, so no retest).
+- Config `STORY_RADIO[act]` gets a `Log` field (Acts II–V); `StoryService.PlayRadio` logs `STORY_LOG_PREFIX .. (beat.Log or beat.Title)`. Config comments fixed. No new Config keys, APIs or RemoteEvents.
+- Studio test (test.rbxlx, 1 player): `PlayRadio` for Acts 2–5 → true, log lines 89–95 letters (limit 120); Act 9 and "x" → false, no line. Game start console clean (plugin noise only; the FireClient errors in the log came from my uninitialised test module copies, not the game).
+- Seen your kids rule (≤6–8 easy words per caption). The Log lines are ~15 words; I'll shorten them in the story rewrite with the captions.
+
+Waiting on brothers: Baseplate stud texture (brother A). Old items stand (phone-size check of the fuller sea, look side-by-side with 2 niche hits, 2-player / cross-server / live-save tests, pet skins for Robux).
+Next: story captions rewrite for young kids (short, one idea each) → Quality pass (world) → Lobby world `Map.Lobby.Dock` (simplified: big signs, obvious harbor mouth, one Pro sign).
