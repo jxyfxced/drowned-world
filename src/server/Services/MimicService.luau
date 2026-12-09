@@ -19,6 +19,7 @@
 -- Server API:
 --   MimicService.SpawnAt(raft): Model?      -- sends one mimic at a raft now (night or not)
 --   MimicService.ClearAll()                 -- every mimic sinks away
+--   MimicService.Remove(model): boolean     -- that one mimic sinks away (e.g. a random event's fog lifts)
 --   MimicService.GetCount(): number
 --   MimicService.MimicKilled               -- signal (player, mimicModel)
 --
@@ -491,6 +492,15 @@ end
 
 function MimicService.ClearAll()
 	clearAll()
+end
+
+function MimicService.Remove(model: Model): boolean
+	local m = mimics[model]
+	if not m or m.dead then
+		return false
+	end
+	despawn(m)
+	return true
 end
 
 function MimicService.GetCount(): number

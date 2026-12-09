@@ -64,6 +64,7 @@ local Config = {
 		Rope = { Weight = 3, Min = 1, Max = 1 }, -- rare find (RARE_ITEMS)
 		Seagull = { Weight = 0, Min = 1, Max = 1 }, -- a stranded gull on a crate; only PetService spawns it (Weight 0)
 		Bottle = { Weight = 0, Min = 1, Max = 1 }, -- a message in a bottle; only BottleService spawns it (Weight 0)
+		Crate = { Weight = 0, Min = 1, Max = 1 }, -- a loot crate off the random-event tanker; only RandomEventService spawns it
 	},
 	HOOK_RANGE = 35, -- studs: farthest debris a player can hook
 	HOOK_COOLDOWN = 0.5, -- seconds between hook requests from one player
@@ -193,6 +194,7 @@ local Config = {
 		Moonfish = "Legendary",
 		Seagull = "Rare", -- rescuing the pet gull (PetService)
 		Rope = "Rare", -- a drifting coil of rope (DEBRIS_TYPES); also craftable, but only hooked rope is announced
+		Crate = "Epic", -- a loot crate off the random-event tanker (RandomEventService)
 	},
 	RARE_CALLOUT_MIN_RANK = 2, -- Rare and up are announced
 	RARE_TAG_SECONDS = 6, -- how long the tag stays over the finder's head
@@ -324,6 +326,29 @@ local Config = {
 	MOBILE_HUD_ARC_GAP = 18, -- pixels between the jump button's edge and the arc of action buttons
 	MOBILE_HUD_MENU_SIZE = 52, -- pixels, the menu button and each menu entry
 	MOBILE_HUD_CAST_RANGE = 0.7, -- 0..1 of FISH_CAST_RANGE: touch casts this far straight ahead of the camera
+
+	-- Random event (RandomEventService, ideas.md #8). One per run for each crew raft, around day 3 of the crew's day.
+	EVENT_DAY_MIN = 3, -- first crew day ("RunDay") an event can happen on
+	EVENT_DAY_MAX = 4, -- on this day it always happens (if the crew has had none this run)
+	EVENT_CHANCE = 0.5, -- chance on each event day before EVENT_DAY_MAX
+	EVENT_START_DELAY = 30, -- seconds after dawn the roll happens (a day is DAY_SECONDS long)
+	EVENT_WARNING_SECONDS = 8, -- warning banner before the event starts
+	EVENT_KINDS = { Fog = 1, Storm = 1, Tanker = 1 }, -- weights of each kind
+	EVENT_FOG_SECONDS = 75, -- fog of mimics: how long the fog lasts
+	EVENT_FOG_MIMICS = 3, -- mimics that come out of the fog (daylight); still-alive ones sink when it lifts
+	EVENT_FOG_MIMIC_GAP = 15, -- seconds between them
+	EVENT_FOG_DISTANCE = 70, -- studs you can see in the fog (client)
+	EVENT_STORM_SECONDS = 60, -- storm length
+	EVENT_STORM_WAVE_GAP = 6, -- seconds between waves
+	EVENT_STORM_WAVE_DAMAGE = 15, -- each wave hits one raft piece that is not the core (Foundation has 100)
+	EVENT_STORM_WASHUP = 6, -- debris pieces that wash up by the raft when the storm ends
+	EVENT_TANKER_SECONDS = 60, -- a fuel tanker drifts past for this long
+	EVENT_TANKER_DISTANCE = 55, -- studs sideways from the raft core where it passes
+	EVENT_TANKER_PASS_LENGTH = 320, -- studs it travels while passing
+	EVENT_TANKER_CRATES = 4, -- loot crates that float off it (debris item "Crate")
+	EVENT_CRATE_SIDE = 18, -- studs sideways from the raft core where the crates float
+	EVENT_CRATE_UPSTREAM = 80, -- crates drop while the tanker is this far (or less) up-current of the raft
+	EVENT_CRATE_LOOT = { Scrap = 3, Plastic = 3, Rope = 1 }, -- items one crate gives
 }
 
 return Config
