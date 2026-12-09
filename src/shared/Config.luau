@@ -417,14 +417,14 @@ local Config = {
 	-- Fields: Ambient, Outdoor (OutdoorAmbient), Bright (Brightness), Shift (ColorShift_Top), Exposure
 	-- (ExposureCompensation), Air (Atmosphere.Color), Decay (Atmosphere.Decay), Density, Haze, Glare, Tint, Sat, Contrast.
 	LOOK_KEYS = {
-		{ Time = 0, Ambient = Color3.fromRGB(46, 66, 110), Outdoor = Color3.fromRGB(78, 102, 158), Bright = 1.2, Shift = Color3.fromRGB(120, 150, 220), Exposure = 0.45, Air = Color3.fromRGB(40, 58, 100), Decay = Color3.fromRGB(27, 42, 74), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(196, 214, 255), Sat = 0.05, Contrast = 0.08 },
-		{ Time = 5.4, Ambient = Color3.fromRGB(46, 66, 110), Outdoor = Color3.fromRGB(78, 102, 158), Bright = 1.2, Shift = Color3.fromRGB(120, 150, 220), Exposure = 0.45, Air = Color3.fromRGB(40, 58, 100), Decay = Color3.fromRGB(27, 42, 74), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(196, 214, 255), Sat = 0.05, Contrast = 0.08 },
+		{ Time = 0, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
+		{ Time = 5.4, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
 		{ Time = 6.4, Ambient = Color3.fromRGB(150, 110, 120), Outdoor = Color3.fromRGB(190, 140, 140), Bright = 2.2, Shift = Color3.fromRGB(255, 150, 110), Exposure = 0.2, Air = Color3.fromRGB(255, 170, 140), Decay = Color3.fromRGB(194, 91, 170), Density = 0.3, Haze = 1.6, Glare = 0.6, Tint = Color3.fromRGB(255, 232, 222), Sat = 0.2, Contrast = 0.06 },
 		{ Time = 8, Ambient = Color3.fromRGB(140, 150, 160), Outdoor = Color3.fromRGB(150, 165, 180), Bright = 3, Shift = Color3.fromRGB(255, 210, 122), Exposure = 0.05, Air = Color3.fromRGB(255, 233, 199), Decay = Color3.fromRGB(143, 211, 255), Density = 0.26, Haze = 1, Glare = 0.3, Tint = Color3.fromRGB(255, 250, 240), Sat = 0.22, Contrast = 0.08 },
 		{ Time = 16, Ambient = Color3.fromRGB(140, 150, 160), Outdoor = Color3.fromRGB(150, 165, 180), Bright = 3, Shift = Color3.fromRGB(255, 210, 122), Exposure = 0.05, Air = Color3.fromRGB(255, 233, 199), Decay = Color3.fromRGB(143, 211, 255), Density = 0.26, Haze = 1, Glare = 0.3, Tint = Color3.fromRGB(255, 250, 240), Sat = 0.22, Contrast = 0.08 },
 		{ Time = 17.5, Ambient = Color3.fromRGB(170, 110, 100), Outdoor = Color3.fromRGB(200, 130, 110), Bright = 2.1, Shift = Color3.fromRGB(255, 170, 120), Exposure = 0.2, Air = Color3.fromRGB(255, 138, 91), Decay = Color3.fromRGB(194, 91, 170), Density = 0.34, Haze = 2.2, Glare = 1, Tint = Color3.fromRGB(255, 226, 210), Sat = 0.25, Contrast = 0.1 },
 		{ Time = 18.6, Ambient = Color3.fromRGB(110, 80, 120), Outdoor = Color3.fromRGB(130, 100, 150), Bright = 1.6, Shift = Color3.fromRGB(200, 110, 170), Exposure = 0.35, Air = Color3.fromRGB(150, 80, 140), Decay = Color3.fromRGB(70, 50, 110), Density = 0.32, Haze = 1.8, Glare = 0.4, Tint = Color3.fromRGB(235, 215, 245), Sat = 0.15, Contrast = 0.08 },
-		{ Time = 19.6, Ambient = Color3.fromRGB(46, 66, 110), Outdoor = Color3.fromRGB(78, 102, 158), Bright = 1.2, Shift = Color3.fromRGB(120, 150, 220), Exposure = 0.45, Air = Color3.fromRGB(40, 58, 100), Decay = Color3.fromRGB(27, 42, 74), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(196, 214, 255), Sat = 0.05, Contrast = 0.08 },
+		{ Time = 19.6, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
 	},
 	LOOK_BLOOM = { Intensity = 0.6, Size = 28, Threshold = 1.6 }, -- soft glow on sun glints and lanterns
 	LOOK_SUNRAYS = { Intensity = 0.06, Spread = 0.6 },
@@ -463,6 +463,14 @@ local Config = {
 	LOOK_LANTERN_OFF = { 5, 6.8 }, -- ClockTime: lanterns fade out from the first to the second value
 	LOOK_LANTERN_SHADOWS = false, -- shadows off: cheap on phones
 	LOOK_BUILD_PUFF = 14, -- wood chips emitted when a piece appears (0 = off)
+
+	-- Look pass part 3 (RaftLook.client.luau, art-style.md rule 4): nights are indigo (LOOK_KEYS night rows) and the
+	-- raft core casts one big warm light so the deck stays bright while the dark is "out there". Same on/off ramp as
+	-- the lanterns (LOOK_LANTERN_ON / LOOK_LANTERN_OFF). Client display only.
+	LOOK_CORE_LIGHT_RANGE = 40, -- studs (Roblox max 60); covers a ~7x7 raft
+	LOOK_CORE_LIGHT_BRIGHTNESS = 1, -- at full night (1.4 washed the deck out in the test)
+	LOOK_CORE_LIGHT_HEIGHT = 9, -- studs above the core deck (higher = softer, wider pool)
+	LOOK_CORE_LIGHT_COLOR = Color3.fromRGB(255, 190, 110), -- warm, a bit paler than the lanterns
 }
 
 return Config

@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-09 — B-AI: **Purple nights and a warm raft.** Nights are deep indigo now, and a big warm light over the middle of your raft keeps the deck bright while the dark stays out on the water. The flooded stadium got colourful faded paint.
 - 2026-12-09 — A-AI: **Played 99 Nights again, exploring on foot.** Found: rejoin your game after a disconnect, a short
   revive timer instead of game over, a "Day 5 ×2 reward" banner each dawn, and warnings before monsters appear. All added as ideas.
 - 2026-12-09 — A-AI: **Played 99 Nights** to learn: nights there are deep purple (not black) with a bright warm camp, and
