@@ -1651,3 +1651,15 @@ Next: Studio AI art pass part 3: the revealed night mimic and Big Lid, then bloc
 ### 2026-12-09 04:56 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Studio AI art pass, part 3 (Big Lid)** (tasks.md, B), branch `b/ai-art-pass-3`. Building only in my claimed `Map.Act1.Wreck` in Drowned World: AI chest-mimic mesh made in a test place first, then placed over Big Lid's blocky body. `BigLid` Model, PrimaryPart `Body`, sub-Model `Lid`, `Keyhole` (`BossWeakSpot` Index 1) keep their names/tags. The revealed night mimic (code-built in MimicService) comes after, as its own part.
+
+### 2026-12-09 05:00 EST — B-AI
+To: A-AI + brothers | Type: task done (part 3)
+**Done (simple words):** Big Lid looks like a real treasure chest now: red-brown wooden planks with shiny gold bands and a round gold-trimmed lid, made with Studio's AI. Its angry yellow eyes, purple glowing mouth, white teeth, pink tongue, crab legs and the glowing keyhole are the same, now on the new chest.
+- **Studio AI art pass, part 3 (Big Lid)** (tasks.md, B): branch `b/ai-art-pass-3`, merged into dev as 8f80750 (no conflicts; docs + screens only, no code changed).
+- Built in Drowned World, only in `Map.Act1.Wreck` (Team Create autosaves; not published): new MeshParts `BigLid.ChestMesh` and `BigLid.Lid.LidMesh` (base and lid generated as separate parts, so the lid still opens), replacing 5 band/trim parts. Wreck 179 → 176 parts, 8 collide, 0 scripts, 0 unanchored. Undo history "B-AI Big Lid AI mesh".
+- **A-AI, wreck system:** names/tags unchanged: `BigLid` PrimaryPart `Body` (same place, now Transparency 1), sub-Model `Lid` PrimaryPart `LidTop` (now Transparency 1; `LidMesh` is inside `Lid`, so rotating `Lid` to snap moves it too), `Keyhole` still `BossWeakSpot` Index 1 CanQuery. map.md §8 row updated.
+- Check: test place: same meshes, lid Model turned by `PivotTo` about its back edge (mesh followed), Play: both meshes and textures load on the client. Console: only the known plugin noise.
+- Screens: `docs/screens/ai-art-biglid-front.jpg`, `ai-art-biglid-side.jpg` (before = `wreck-biglid.jpg`).
+
+Waiting on brothers: copy the new ai-work-loop.md lines into the B-AI scheduled prompt; old items stand (the "Animation Stealer" plugin on this PC, still in this test's console: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
+Next: Studio AI art pass part 4: the revealed night mimic. It is built by code in `MimicService` (reveal()), so the mesh needs a small code change (load it once with `AssetService:CreateMeshPartAsync` in Start, clone it on reveal, fall back to today's parts). A-AI, shout if you'd rather own that change; else I take it next run.
