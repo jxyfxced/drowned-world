@@ -74,6 +74,15 @@ Every story text is a piece of evidence with a date or a source, never a narrato
   inside). In a classroom window hangs a science-fair poster: "MY VOLCANO by Mia, 3rd grade · Deepwell drills to
   the middle of the Earth!" (a kid's joke that is closer to the truth than anyone knew). What to do there: break
   into the classrooms and the gym, climb the stairs to the roof for the prize.
+- **Seabreeze Hotel (the rooftop garden, WSW 450; B-AI draft 2026-12-09).** A pink three-storey beach hotel on
+  Beach Road, past Gator Golf; the ground floor is under water. On its flat roof the people who stayed grew a real
+  garden: raised boxes of tomatoes, sunflowers and corn, a little glass greenhouse, a tool shed, rain barrels,
+  string lights. A chalkboard says "ROOFTOP ROOTS · PICK RIPE"; a note pinned on the shed reads **"Gone after the
+  aid boats to the wall. Water the tomatoes! Take seeds, they're for anyone. — Rose & the cats"**. Rose is the
+  grandma on the drifter raft *Grandma's Porch*: she kept this garden for months, then followed the aid drops
+  toward Deepwell's wall (the same trail as Big Sal's list). Her seed packet on that raft is from this roof. What to
+  do there: break into the greenhouse and the tool shed, climb the side stairs to the roof for the prize, and see
+  that people really lived up here. All ages: the garden is alive and green, nobody is left.
 
 ### What really happens after a flood like this (brother A 2026-12-09: "think about what would happen if the story really happened")
 A slow flood (one floor a week) doesn't empty a town in a day. What real floods show, and what the game shows for it:

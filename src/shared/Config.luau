@@ -36,13 +36,21 @@ local Config = {
 	RAFT_ACTION_COOLDOWN = 0.25, -- seconds between a player's raft actions
 	RAFT_REPAIR_AMOUNT = 25, -- health restored per repair
 	RAFT_REPAIR_COST = { Plank = 1 }, -- items taken per repair (docs/decisions.md)
+	-- Build without a Build button (B-AI, brother A 2026-12-09): you craft a piece at the Supply Bench ("Floor"), it sits
+	-- in your bag as one stack, the tool bar shows the stack ("Floor ×6"); pick it = hold it = the green ghost, click/tap
+	-- the deck to place (RaftBuild.client). RaftService takes the piece's Cost (that 1 item) on place, gives it back on remove.
+	-- Order = tool bar order; a stack shows only while you have at least 1. Icon/Label = the tool bar slot.
+	BUILD_PIECE_STACKS = {
+		{ Piece = "Foundation", Item = "Floor", Icon = "🟫", Label = "Floor" },
+		{ Piece = "Reinforced", Item = "Reinforced", Icon = "🧱", Label = "Strong" },
+	},
 	RAFT_PIECES = {
 		-- Cost = items taken from the builder's inventory when placed (given back when removed; nothing back
 		-- when it breaks). BenchTier = this piece is a crafting bench of that tier (CraftingService).
 		Core = { MaxHealth = 500, BenchTier = 1 }, -- never destroyed or removed (design.md §5); it is the Supply Bench (tier 1), so every raft can craft from the start
 		Hearth = { MaxHealth = 300 }, -- the Campfire floor: a starter piece, never removed or destroyed
-		Foundation = { MaxHealth = 100, Cost = { Plank = 2 } },
-		Reinforced = { MaxHealth = 250, Cost = { Reinforced = 1 } }, -- crafted at a tier 2 bench
+		Foundation = { MaxHealth = 100, Cost = { Floor = 1 } }, -- 1 crafted "Floor" (CRAFT_RECIPES: 2 Planks at the bench)
+		Reinforced = { MaxHealth = 250, Cost = { Reinforced = 1 } }, -- crafted at the bench (campfire level 3)
 		Workbench = { MaxHealth = 120, BenchTier = 1, Cost = { Workbench = 1 } },
 		Workshop = { MaxHealth = 180, BenchTier = 2, Cost = { Workshop = 1 } },
 	},
@@ -144,6 +152,20 @@ local Config = {
 	-- Inventory (InventoryService). Items are Player attributes "Item_<Name>".
 	INVENTORY_MAX_PER_ITEM = 999,
 
+	-- Bag slots + backpacks (InventoryService, PlaceService; brother A 2026-12-09: "bigger backpacks found inside
+	-- places, more slots"). One slot = one kind of item (any amount up to INVENTORY_MAX_PER_ITEM). A new kind that
+	-- doesn't fit is refused ("Bag full!"); what you already hold always stacks. A backpack is an item in the bag
+	-- (so it resets with a new run and survives a rejoin like the rest) and takes no slot itself; the best one you
+	-- hold sets your slots. Packs drop only from breaking into buildings of the listed places (never floating).
+	-- The Bag panel (G) has a throw-away button per row (Remotes.BagRequest "Drop", item).
+	-- Player attributes for the HUD: "BagSlots", "BagUsed"; "BagFull" = the item last refused, "BagFullCount" ticks.
+	BAG_SLOTS = 10, -- slots with no backpack
+	BAG_PACKS = { -- Item = inventory item name; Places = ACT1_PLACES Name -> chance per break-in (only if you lack it or better)
+		{ Item = "Backpack", Title = "School Backpack", Icon = "🎒", Slots = 14, Places = { School = 0.5, BusYard = 0.3, Suburbs = 0.15 } },
+		{ Item = "HikingPack", Title = "Hiking Pack", Icon = "🏕️", Slots = 18, Places = { Mall = 0.35, Gardens = 0.25 } },
+	} :: { { Item: string, Title: string, Icon: string, Slots: number, Places: { [string]: number } } },
+	BAG_DROP_COOLDOWN = 0.3, -- seconds between a player's throw-away requests
+
 	-- Fishing (FishingService). Cast -> wait for a bite -> hook it in time -> reel minigame.
 	-- Caught fish are items ("Item_<Fish>"); the logbook is Player attributes "Fish_<Fish>" (times caught).
 	FISH_CAST_MIN = 6, -- studs: closest the bobber can land (horizontal, from the player)
@@ -184,6 +206,7 @@ local Config = {
 	CRAFT_BENCH_SCAN_SECONDS = 0.3, -- how often the server refreshes the "BenchTier" Player attribute (for the UI)
 	CRAFT_RECIPES = {
 		{ Name = "FishingRod", Tier = 0, Amount = 1, Cost = { Plank = 2, Plastic = 1 } },
+		{ Name = "Floor", Tier = 1, Amount = 1, Cost = { Plank = 2 } }, -- a raft floor piece (BUILD_PIECE_STACKS): stacks in the bag, placed from the tool bar
 		{ Name = "Rope", Tier = 1, Amount = 1, Cost = { Plastic = 2 } },
 		{ Name = "Crowbar", Tier = 1, Amount = 1, Cost = { Scrap = 3, Plank = 1 } }, -- gear (docs/gear.md)
 		{ Name = "LifeJacket", Tier = 1, Amount = 1, Cost = { Plastic = 4, Rope = 1 } },
@@ -225,6 +248,7 @@ local Config = {
 		{ Name = "BusYard", Title = "Sunny Bay Bus Yard", Icon = "🚌", Bearing = 300, Distance = 700, Loot = { "Office", "Garage" } }, -- B-AI: behind the school, past Palm Street (300 so the houses at 320 don't hide it)
 		{ Name = "Mall", Title = "Sunny Bay Mall", Icon = "🛍️", Bearing = 10, Distance = 800, Loot = { "FoodCourt", "DeptStore" } }, -- B-AI: downtown, tall + far; 10 not 0 so the gas station doesn't stand in front of it
 		{ Name = "School", Title = "Sunny Bay Elementary", Icon = "🏫", Bearing = 345, Distance = 660, Loot = { "Classrooms", "Gym" } }, -- B-AI: up the hill between Palm Street (320) and downtown; 345/660 keeps 80 studs from the Palm Street houses
+		{ Name = "Gardens", Title = "Seabreeze Hotel", Icon = "🌻", Bearing = 245, Distance = 450, Loot = { "Greenhouse", "GardenShed" } }, -- B-AI: beach hotel on Beach Road (WSW), Grandma Rose's rooftop garden; past Gator Golf, away from the canal side
 	},
 
 	-- Roads between places (B-AI; map.md §9 "Between places", RoadsView.client.luau). Display only, the same for
@@ -240,6 +264,7 @@ local Config = {
 		{ From = "MiniGolf", To = "WaterPark", Kind = "Boardwalk" }, -- Beach Road, behind the deck
 		{ From = "WaterPark", To = "Pier", Kind = "Boardwalk" }, -- along the beach to the fun pier
 		{ From = "Suburbs", To = "School", Kind = "StreetLight" }, -- Palm Street up the hill to the school
+		{ From = "MiniGolf", To = "Gardens", Kind = "Boardwalk" }, -- Beach Road on west to the Seabreeze Hotel
 	} :: { { From: string, To: string, Kind: string } },
 	ROUTE_STREETLIGHT_EVERY = 38, -- studs between lamp posts
 	ROUTE_BOARDWALK_EVERY = 22, -- studs between boardwalk sections
@@ -323,7 +348,7 @@ local Config = {
 		"Hook floating planks and plastic: aim at them and press F.",
 		"Craft a fishing rod (C), then cast with E. Keep the fish inside the bar.",
 		"Eat fish from the fish logbook (H). Hunger and thirst drain all day.",
-		"Build on your raft with B; Q picks the piece. Foundations cost 2 planks.",
+		"Craft Floors at the Supply Bench (2 planks), pick the Floor stack in the tool bar, click the deck.",
 		"Feed the campfire wood to unlock more crafting.",
 		"At night something drifts in disguised as a plank. Press V to hit it.",
 		"Every 100 days you reach a harbor: a safe stop to rest.",
@@ -823,7 +848,7 @@ local Config = {
 	-- They sit on the roofs of the places below (template parts tagged IguanaSpot, else the flat roof parts of the
 	-- place's Loot buildings), on any workspace part tagged IguanaSpot (drifter decks; attribute Count = how many),
 	-- and now and then on an edge piece of your own raft. No loot: pests, not a farm.
-	IGUANA_PLACES = { Pier = 2, Suburbs = 3, GasStation = 1, School = 2, Mall = 2, BusYard = 1, PalmettoCourts = 3 }, -- place Name -> iguanas there
+	IGUANA_PLACES = { Pier = 2, Suburbs = 3, GasStation = 1, School = 2, Mall = 2, BusYard = 1, PalmettoCourts = 3, Gardens = 2 }, -- place Name -> iguanas there
 	IGUANA_WAKE_RANGE = 160, -- a player this close to a place (flat studs from its centre) wakes its iguanas
 	IGUANA_SLEEP_RANGE = 240, -- nobody this close for IGUANA_SLEEP_SECONDS: the place's iguanas are removed
 	IGUANA_SLEEP_SECONDS = 10,

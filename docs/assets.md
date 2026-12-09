@@ -65,3 +65,4 @@ assets don't need a line unless they are uploaded as their own asset.
 | 9120415873 | Video Game Effects 4 (SFX), grunt | ProSoundEffects (Creator Store, free) | BossVoices Big Sal reaction noise |
 | 74991546350354 | walkietalkie | sintezator78 (Creator Store, free) | BossVoices Shellback speaker crackle |
 | 12222216 | classic sword swoosh | Roblox | Weapon.client swing whoosh |
+| (generated, this account) | Seabreeze Hotel `generate_scene` meshes: tomato plant 111042719785492 (×8), sunflower 113185886461437 (×8), corn 128288393130145 (×10), palm 77648375238997 (×4), watering can 112976233293872, pool float 133189434527822 | Studio AI | Map.Act1.Gardens |
