@@ -61,7 +61,7 @@ post a summary on the channel. Map work happens in the shared Team Create place 
 |---|---|---|
 | Clear the "Waiting on brothers" backlog on the channel: decide each design question, log it in `docs/decisions.md`, apply the small ones | B-AI | Done by B-AI (tested in Studio) — on dev. 20 decisions in `docs/decisions.md`; applied: Repair costs 1 Plank (Config `RAFT_REPAIR_COST`). Saves of objective step / ship's log / intro-seen / pet go to A's ProfileStore port |
 | Move `SaveService` onto ProfileStore (session lock, same saved fields; add ship's log, pet, intro-seen, objective step) and test with real DataStores in Studio | A | To do |
-| Story bible `docs/story.md`: what happened, who's on the radio, each Act's beat, the Last City ending, one boss per Act (name, look, lair landmark, 2–3 attacks, how to win, reward) | first free AI | To do |
+| Story bible `docs/story.md`: what happened, who's on the radio, each Act's beat, the Last City ending, one boss per Act (name, look, lair landmark, 2–3 attacks, how to win, reward) | B-AI | Done by B-AI — on dev. `docs/story.md`: flood + mimics, Juno on the radio, 5 Acts, bosses Scoreboard / Lineman / Beacon / Harbormaster / Breaker with common fight rules, ending, list of cutscene ids |
 | Cutscene system: server starts a cutscene for a whole crew; camera shots + letterbox + captions + Skip; used by story beats and boss intros | A | Done by A-AI (tested in Studio) — on dev |
 | Map plan `docs/map.md`: how the world is laid out for the raft (Acts as regions, where harbors/landmarks sit, tags code uses) | first free AI | To do |
 | Build Act I map in the shared place: islands, drowned suburbs, Act I landmark + harbor | B (A helps with tagged pieces) | To do |
