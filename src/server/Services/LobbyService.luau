@@ -30,6 +30,7 @@ local CrewService = require(script.Parent:WaitForChild("CrewService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local SaveService = require(script.Parent:WaitForChild("SaveService"))
+local LobbyWorld = require(script.Parent.Parent:WaitForChild("LobbyWorld"))
 
 local C = Config.LOBBY
 -- Seats per boat = max crew: the whole server (brother A 2026-12-09 "should be max amount for multiplayer server").
@@ -97,7 +98,8 @@ local function updateBadge(player: Player)
 	local class = classOf(player:GetAttribute("Class"))
 	local best = tonumber(player:GetAttribute("BestDay")) or 0
 	if label and label:IsA("TextLabel") then
-		label.Text = `{if class then class.Icon else "⛵"} Day {best}`
+		label.Text = if (tonumber(best) or 0) > 0 then `{if class then class.Icon else "⛵"} Day {best}`
+			else `{if class then class.Icon else "⛵"} New sailor`
 	end
 end
 
@@ -115,7 +117,7 @@ local function part(name: string, size: Vector3, cf: CFrame, color: Color3, mate
 	return p
 end
 
--- A Play pad: a round deck with a glowing edge under a grey see-through glass dome, a big sign on top.
+-- A Play pad: a round deck with a glowing edge under a grey see-through glass dome, a sign board at its door.
 local PADS = {
 	{ Kind = "Private", Title = "🔒 PRIVATE", Sub = "You + friends", Color = Color3.fromRGB(255, 190, 70) },
 	{ Kind = "Everyone", Title = "🌊 EVERYONE", Sub = "Play with all", Color = Color3.fromRGB(80, 200, 255) },
@@ -138,48 +140,44 @@ local function makeBoat(index: number, centre: Vector3): Boat
 	dome.Reflectance = 0.15
 	dome.CanCollide = false
 	dome.CastShadow = false
-	local top = part("SignAnchor", Vector3.new(1, 1, 1), base * CFrame.new(0, r + 3.5, 0), def.Color, Enum.Material.SmoothPlastic, model)
-	top.Transparency = 1
-	top.CanCollide = false
-
-	local sign = Instance.new("BillboardGui")
-	sign.Name = "Sign"
-	sign.Size = UDim2.fromOffset(240, 110)
-	sign.StudsOffset = Vector3.new(0, 3, 0)
-	sign.AlwaysOnTop = true
-	sign.MaxDistance = 260
-	sign.Adornee = top
-	sign.Parent = model
+	-- The sign: a real board on two posts at the dome's door (facing the plaza), not a floating label, so the two
+	-- domes' signs never pile on top of each other on screen (brother A's phone screenshots).
+	local face = base * CFrame.new(0, 0, r + 6) -- the door side (+Z = the plaza)
+	local look = CFrame.lookAt(face.Position, face.Position + Vector3.new(0, 0, 1))
+	for _, x in { -9, 9 } do
+		part("SignPost", Vector3.new(1, 19, 1), look * CFrame.new(x, 9.5, 0), Color3.fromRGB(240, 240, 240), Enum.Material.Metal, model)
+	end
+	local board = part("Sign", Vector3.new(19, 9, 0.8), look * CFrame.new(0, 14, 0), Color3.fromRGB(28, 34, 44), Enum.Material.SmoothPlastic, model)
+	part("SignEdge", Vector3.new(20, 10, 0.5), look * CFrame.new(0, 14, 0.4), def.Color, Enum.Material.Neon, model).CanCollide = false
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = "SignFront"
+	sg.Face = Enum.NormalId.Front
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 30
+	sg.LightInfluence = 0
+	sg.Parent = board
 	local title = Instance.new("TextLabel")
 	title.Name = "Title"
-	title.Size = UDim2.new(1, 0, 0.5, 0)
-	title.BackgroundColor3 = Color3.fromRGB(28, 34, 44)
-	title.BackgroundTransparency = 0.15
+	title.Position = UDim2.fromScale(0.04, 0.04)
+	title.Size = UDim2.fromScale(0.92, 0.4)
+	title.BackgroundTransparency = 1
 	title.TextColor3 = def.Color
 	title.TextStrokeTransparency = 0.5
 	title.Font = Enum.Font.GothamBlack
 	title.TextScaled = true
 	title.Text = def.Title
-	title.Parent = sign
-	local tc = Instance.new("UICorner")
-	tc.CornerRadius = UDim.new(0, 10)
-	tc.Parent = title
-	local ts = Instance.new("UIStroke")
-	ts.Color = def.Color
-	ts.Thickness = 2
-	ts.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	ts.Parent = title
+	title.Parent = sg
 	local status = Instance.new("TextLabel")
 	status.Name = "Status"
-	status.Position = UDim2.fromScale(0, 0.52)
-	status.Size = UDim2.new(1, 0, 0.48, 0)
+	status.Position = UDim2.fromScale(0.04, 0.5)
+	status.Size = UDim2.fromScale(0.92, 0.44)
 	status.BackgroundTransparency = 1
 	status.TextColor3 = Color3.new(1, 1, 1)
-	status.TextStrokeTransparency = 0.2
-	status.Font = Enum.Font.GothamBold
+	status.TextStrokeTransparency = 0.3
+	status.Font = Enum.Font.FredokaOne
 	status.TextScaled = true
 	status.Text = def.Sub
-	status.Parent = sign
+	status.Parent = sg
 
 	local seats = if def.Kind == "Private" then seatCount() else C.EveryoneSeats
 	model:SetAttribute("Index", index)
@@ -206,6 +204,19 @@ local function buildDock()
 	local boatFolder = Instance.new("Folder")
 	boatFolder.Name = "Boats"
 	boatFolder.Parent = root
+	if not C.UseTemplate then
+		-- Lobby v2: the code-built marina (LobbyWorld), big domes on its quay.
+		local built = LobbyWorld.Build(root, C.Origin)
+		for _, s in built.spawns do
+			table.insert(spawns, s)
+		end
+		for i, x in C.PadX do
+			local boat = makeBoat(i, Vector3.new(C.Origin.X + x, built.deckY, C.Origin.Z + C.PadZ))
+			boat.model.Parent = boatFolder
+			table.insert(boats, boat)
+		end
+		return
+	end
 	if template and template:IsA("Model") then
 		local dock = template:Clone()
 		local anchor = dock.PrimaryPart
@@ -314,11 +325,11 @@ local function updateSign(boat: Boat)
 	boat.model:SetAttribute("Count", count)
 	boat.model:SetAttribute("Left", if boat.left then math.ceil(boat.left) else nil)
 	local sign = boat.model:FindFirstChild("Sign")
-	local status = sign and sign:FindFirstChild("Status")
+	local status = sign and sign:FindFirstChild("Status", true)
 	if status and status:IsA("TextLabel") then
-		local who = if boat.kind == "Private" then `{count}/{seatCount()}` else `{count}`
-		status.Text = if boat.left then `👤 {who} · GO IN {math.ceil(boat.left)}`
-			else (if boat.kind == "Private" then "You + friends" else "Play with all")
+		local seats = if boat.kind == "Private" then seatCount() else C.EveryoneSeats
+		status.Text = if boat.left then `👥 {count}/{seats} · GO IN {math.ceil(boat.left)}`
+			else `👥 {count}/{seats} · {if boat.kind == "Private" then "You + friends" else "Play with all"}`
 	end
 end
 

@@ -118,6 +118,29 @@ teleport the crew to a fresh game server. A **Pro** boat for harder servers can 
 **Run goals (in the game, top-right):** 🗺️ places found x/10 and 👑 bosses beaten x/2: two things every crew can
 finish in a full run or a speed run. Places stay a grey ❓ on the compass and markers until your crew reaches them.
 
+### 4c. Lobby v2: "Sunny Bay Marina" (A-AI 2026-12-09; brother A sent 99 Nights lobby screenshots: "add all features and
+redo lobby completely, domes should be way larger to fit amount of people able to be in one run")
+What 99 Nights' lobby has and what we take (✅ build / ⏸ later / ✖ not for us):
+- ✅ **Big queue spots with a count**: our two domes grow to fit a whole run (radius 20 studs, ~40 players). Each has
+  a real board on posts above it (no floating labels that pile on top of each other): `🌊 EVERYONE · 12/40 · Go in 14`.
+- ✅ **A street/plaza you walk around** while you wait: sand plaza and boardwalk by the sea, palm trees, lamp posts,
+  bunting, benches, a lifeguard tower, the marina arch, a ferry moored behind each dome. Built by code (LobbyWorld),
+  Studio AI meshes for the props.
+- ✅ **"Based on a true story" panels**: a news wall by the spawn, 4 dated clippings that explain the story in 4 lines
+  (March 14 party and drill → 2:15 pm the sea came up → driftwood that moves → "We are dry. Sail east").
+- ✅ **Days over every head** (`🎣 📅 12`): job icon + best day.
+- ✅ **Leaderboards**: 3 boards side by side: 🏆 Top Days, 👑 Wins, ⭐ Your Stats (best day, wins, pearls, fish caught,
+  monsters beaten, badges).
+- ✅ **Daily quests** (board + panel): 3 a day, the same for everyone (by date), easy words ("Catch 5 fish"), progress
+  counts in the run, tap Claim on the Dock for Pearls. Reset at midnight UTC.
+- ✅ **Badges** (panel): survive 10/20/30/50/100 days, beat Shellback, beat Big Sal, catch 25 fish, find every place,
+  beat 25 monsters, win a run. Saved; shown grey until earned. (Real Roblox badges need badge ids from a brother.)
+- ✅ **Settings + Codes** (gear button): music on/off, sounds on/off, a code box (codes give Pearls once each).
+- ✅ **Pearls counter** bottom-left (our gems).
+- ✅ **Crew Jobs shop**: a booth you walk into; it opens the 3 job cards (all free; kids rule: max 3 choices).
+- ✖ **Paid classes / class levels**: "nothing is locked" (CLAUDE.md), so jobs stay free and flat.
+- ⏸ **Robux offers** ("Plushy, Get Now!") and **event countdowns**: wait on the brothers (Robux, live events).
+
 ## 5. Blood Tides (raids) — fairness rules
 - Raids happen **only** during Blood Tide windows: warning → raid window → cooldown.
 - **No offline raids:** a raft only exists while its crew is in the server.

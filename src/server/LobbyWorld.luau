@@ -1,0 +1,381 @@
+--!strict
+-- The Dock v2, "Sunny Bay Marina" (A-AI 2026-12-09; design.md §4c). Built by code at Config.LOBBY.Origin so it lives
+-- in git (no map template needed). -Z = the sea. LobbyService puts its two big Play domes on the quay.
+--
+--   z < 0      the harbour: a ferry moored behind each dome
+--   z 0..46    the quay (boardwalk): the two domes (Config.LOBBY.PadX, PadZ), lamp posts and bunting
+--   z 50       the marina arch
+--   z 46..170  the sand plaza: spawn (Config.LOBBY.SpawnZ) with glowing arrows to the domes;
+--              left: 3 leaderboards (tags LobbyBoard Stat=BestDay / Wins, LobbyMyStats);
+--              right: Daily Quests and Badges boards (tags LobbyQuests, LobbyBadges);
+--              behind the spawn: the Crew Jobs booth (ProximityPrompt "Jobs") and the news wall (the story so far).
+-- Clients fill the boards that differ per player (LobbyHud). Props: Studio AI meshes (Config.LOBBY_MESHES).
+-- Display only, nothing here decides anything.
+
+local AssetService = game:GetService("AssetService")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local C = Config.LOBBY
+local V = Vector3.new
+local RGB = Color3.fromRGB
+
+local LobbyWorld = {}
+
+export type Built = { spawns: { BasePart }, deckY: number }
+
+local SAND = RGB(240, 214, 160)
+local PLANK = RGB(196, 140, 92)
+local WHITE = RGB(250, 250, 245)
+local NAVY = RGB(22, 52, 82)
+local GOLD = RGB(255, 210, 90)
+
+local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = parent
+	return p
+end
+
+local function deco(p: BasePart): BasePart
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	return p
+end
+
+-- A SurfaceGui on the Front face of `board`, `ppS` pixels per stud.
+local function surface(board: BasePart, ppS: number?): SurfaceGui
+	local g = Instance.new("SurfaceGui")
+	g.Name = "SignFront"
+	g.Face = Enum.NormalId.Front
+	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	g.PixelsPerStud = ppS or 30
+	g.LightInfluence = 0
+	g.Parent = board
+	return g
+end
+
+local function label(parent: Instance, name: string, text: string, pos: UDim2, size: UDim2, color: Color3?, font: Enum.Font?): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Name = name
+	t.BackgroundTransparency = 1
+	t.Position = pos
+	t.Size = size
+	t.Text = text
+	t.TextScaled = true
+	t.TextWrapped = true
+	t.Font = font or Enum.Font.FredokaOne
+	t.TextColor3 = color or Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0.6
+	t.Parent = parent
+	return t
+end
+
+-- A board on two posts with a little roof (like the hits' leaderboard stands). `facing` = the way the sign looks.
+local function stand(parent: Instance, name: string, at: Vector3, facing: Vector3, w: number, h: number, color: Color3): Part
+	local m = Instance.new("Model")
+	m.Name = name
+	m.Parent = parent
+	local look = CFrame.lookAt(at, at + facing)
+	for _, x in { -w / 2 - 0.6, w / 2 + 0.6 } do
+		part(m, "Post", V(1.2, h + 4, 1.2), look * CFrame.new(x, (h + 4) / 2, 0.6), RGB(110, 78, 52), Enum.Material.Wood)
+	end
+	local board = part(m, "Board", V(w, h, 0.8), look * CFrame.new(0, 3 + h / 2, 0), color, Enum.Material.SmoothPlastic)
+	part(m, "Frame", V(w + 1, h + 1, 0.5), look * CFrame.new(0, 3 + h / 2, 0.5), RGB(120, 84, 56), Enum.Material.Wood)
+	part(m, "Roof", V(w + 3, 0.8, 4), look * CFrame.new(0, 3.8 + h, 0.4) * CFrame.Angles(math.rad(-14), 0, 0), RGB(64, 150, 110), Enum.Material.SmoothPlastic)
+	m.PrimaryPart = board
+	return board
+end
+
+-- Studio AI mesh props (Config.LOBBY_MESHES[name] = { mesh, texture, size }); loaded in the background.
+local meshCache: { [string]: MeshPart | false } = {}
+local function prop(parent: Instance, name: string, cf: CFrame, scale: number?)
+	local def = Config.LOBBY_MESHES[name]
+	if not def then
+		return
+	end
+	task.spawn(function()
+		if meshCache[name] == nil then
+			local ok, m = pcall(function()
+				return AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. def[1]), { CollisionFidelity = Enum.CollisionFidelity.Box })
+			end)
+			if ok and m then
+				m.TextureContent = Content.fromUri("rbxassetid://" .. def[2])
+				m.Anchored = true
+				meshCache[name] = m
+			else
+				warn(`[LobbyWorld] {name} mesh didn't load`)
+				meshCache[name] = false
+			end
+		end
+		local base = meshCache[name]
+		if not base then
+			return
+		end
+		local m = base:Clone()
+		m.Name = name
+		m.Size = (def[3] :: Vector3) * (scale or 1)
+		m.CFrame = cf * CFrame.new(0, m.Size.Y / 2, 0)
+		m.Parent = parent
+	end)
+end
+
+local function lamp(parent: Instance, at: Vector3): BasePart
+	part(parent, "LampPost", V(0.8, 12, 0.8), CFrame.new(at + V(0, 6, 0)), RGB(40, 60, 80), Enum.Material.Metal)
+	local bulb = deco(part(parent, "Lamp", V(1.8, 1.8, 1.8), CFrame.new(at + V(0, 12.6, 0)), RGB(255, 235, 170), Enum.Material.Neon, Enum.PartType.Ball))
+	local light = Instance.new("PointLight")
+	light.Range = 18
+	light.Brightness = 1.2
+	light.Color = RGB(255, 220, 150)
+	light.Parent = bulb
+	return bulb
+end
+
+-- Little flags on a rope between two points (bunting).
+local FLAGS = { RGB(255, 90, 90), RGB(255, 200, 60), RGB(80, 200, 255), RGB(120, 220, 120), RGB(190, 120, 255) }
+local function bunting(parent: Instance, a: Vector3, b: Vector3)
+	local d = b - a
+	local n = math.floor(d.Magnitude / 3)
+	deco(part(parent, "Rope", V(0.15, 0.15, d.Magnitude), CFrame.lookAt(a, b) * CFrame.new(0, 0, -d.Magnitude / 2), RGB(240, 240, 240)))
+	for i = 1, n - 1 do
+		local t = i / n
+		local sag = math.sin(t * math.pi) * 1.5
+		local at = a:Lerp(b, t) - V(0, sag + 0.9, 0)
+		local f = deco(part(parent, "Flag", V(1.4, 1.4, 0.1), CFrame.lookAt(at, at + d:Cross(V(0, 1, 0))) * CFrame.Angles(0, 0, math.rad(45)), FLAGS[i % #FLAGS + 1]))
+		f.Material = Enum.Material.Neon -- lit the same from both sides (plain flags look black against the sun)
+		f.Transparency = 0.1
+	end
+end
+
+local function umbrella(parent: Instance, at: Vector3, color: Color3)
+	part(parent, "UmbrellaPole", V(0.4, 8, 0.4), CFrame.new(at + V(0, 4, 0)), WHITE)
+	local top = deco(part(parent, "Umbrella", V(1.6, 9, 9), CFrame.new(at + V(0, 8.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.Material.Fabric, Enum.PartType.Cylinder))
+	top.Size = V(1.2, 9, 9)
+	part(parent, "Towel", V(4, 0.15, 7), CFrame.new(at + V(3, 0.08, 1)) * CFrame.Angles(0, math.rad(15), 0), color, Enum.Material.Fabric).CanCollide = false
+end
+
+local function bench(parent: Instance, cf: CFrame)
+	part(parent, "BenchSeat", V(6, 0.5, 1.8), cf * CFrame.new(0, 1.6, 0), PLANK, Enum.Material.Wood)
+	part(parent, "BenchBack", V(6, 1.6, 0.4), cf * CFrame.new(0, 2.6, 0.8), PLANK, Enum.Material.Wood)
+	for _, x in { -2.5, 2.5 } do
+		part(parent, "BenchLeg", V(0.4, 1.4, 1.6), cf * CFrame.new(x, 0.7, 0), RGB(60, 60, 70), Enum.Material.Metal)
+	end
+end
+
+-- The story so far: 4 dated clippings (story.md: the opening; "based on a true story" walls in the hits).
+local NEWS = {
+	{ Icon = "📰", Head = "SUNNY BAY TIMES · MARCH 14", Text = "Deepwell drills the deepest hole ever!" },
+	{ Icon = "🚨", Head = "EMERGENCY ALERT · 2:15 PM", Text = "The sea came up. Get to a roof!" },
+	{ Icon = "📻", Head = "CHANNEL 6 · FLOOD DAY 90", Text = "Driftwood that moves? Stay in the light!" },
+	{ Icon = "📡", Head = "LAST CITY RADIO · TODAY", Text = "We are dry. Sail east to us!" },
+}
+
+function LobbyWorld.Build(root: Instance, origin: Vector3): Built
+	local world = Instance.new("Model")
+	world.Name = "Marina"
+	world.Parent = root
+	local O = origin
+	local top = O.Y + 1 -- deck height
+	local function at(x: number, z: number, y: number?): Vector3
+		return V(O.X + x, top + (y or 0), O.Z + z)
+	end
+
+	-- Ground: the quay boardwalk by the sea, the sand plaza behind it, a low sea wall at the water.
+	part(world, "Quay", V(250, 3, 48), CFrame.new(at(0, 23, -1.5)), PLANK, Enum.Material.WoodPlanks)
+	part(world, "Plaza", V(250, 3, 126), CFrame.new(at(0, 109, -1.5)), SAND, Enum.Material.Sand)
+	part(world, "Kerb", V(250, 0.4, 2), CFrame.new(at(0, 47, 0.2)), WHITE, Enum.Material.Concrete)
+	part(world, "SeaWall", V(250, 6, 2), CFrame.new(at(0, -1, -3.5)), RGB(200, 200, 205), Enum.Material.Concrete)
+	for _, side in { -1, 1 } do
+		part(world, "SideWall", V(2, 6, 172), CFrame.new(at(side * 126, 86, -3.5)), RGB(200, 200, 205), Enum.Material.Concrete)
+	end
+	-- pilings under the quay edge
+	for x = -120, 120, 12 do
+		part(world, "Piling", V(10, 1.6, 1.6), CFrame.new(at(x, -1.2, -6)) * CFrame.Angles(0, 0, math.rad(90)), RGB(110, 80, 55), Enum.Material.Wood, Enum.PartType.Cylinder)
+	end
+
+	-- The marina arch between the quay and the plaza.
+	for _, x in { -14, 14 } do
+		part(world, "ArchPost", V(2, 16, 2), CFrame.new(at(x, 50, 8)), WHITE, Enum.Material.SmoothPlastic)
+		part(world, "ArchStripe", V(2.2, 2, 2.2), CFrame.new(at(x, 50, 6)), RGB(255, 90, 90), Enum.Material.SmoothPlastic)
+		part(world, "ArchStripe", V(2.2, 2, 2.2), CFrame.new(at(x, 50, 11)), RGB(255, 90, 90), Enum.Material.SmoothPlastic)
+	end
+	local arch = part(world, "ArchSign", V(32, 5, 1), CFrame.lookAt(at(0, 50, 17.5), at(0, 60, 17.5)), RGB(40, 140, 200), Enum.Material.SmoothPlastic)
+	label(surface(arch, 20), "Text", "⚓ SUNNY BAY MARINA", UDim2.fromScale(0.03, 0.08), UDim2.fromScale(0.94, 0.84), WHITE)
+	local back = surface(arch, 20)
+	back.Face = Enum.NormalId.Back
+	label(back, "Text", "⚓ SAIL SAFE!", UDim2.fromScale(0.03, 0.08), UDim2.fromScale(0.94, 0.84), WHITE)
+
+	-- Lamp posts along the quay with bunting between them; lights come on at night (PointLight always on: soft).
+	local lamps: { Vector3 } = {}
+	for _, x in { -118, -86, -18, 18, 86, 118 } do
+		lamp(world, at(x, 2))
+		table.insert(lamps, at(x, 2, 12.6))
+	end
+	for i = 1, #lamps - 1 do
+		if math.abs(lamps[i].X - lamps[i + 1].X) < 40 then
+			bunting(world, lamps[i] + V(0, 0.5, 0), lamps[i + 1] + V(0, 0.5, 0))
+		end
+	end
+	-- bunting over the arch too
+	bunting(world, at(-14, 50, 16.5), at(-60, 70, 9))
+	bunting(world, at(14, 50, 16.5), at(60, 70, 9))
+	for _, x in { -60, 60 } do
+		part(world, "FlagPole", V(0.6, 18, 0.6), CFrame.new(at(x, 70, 9)), WHITE, Enum.Material.Metal)
+	end
+
+	-- Ferries moored behind the domes (they take you out to sea).
+	for _, x in C.PadX do
+		prop(world, "Ferry", CFrame.new(at(x, -24, -6)) * CFrame.Angles(0, math.rad(90), 0), 1.9)
+	end
+
+	-- Spawn: a row of spawn spots facing the domes, glowing arrows to each dome door.
+	local spawns: { BasePart } = {}
+	for i = -3, 3 do
+		local s = deco(part(world, "LobbySpawn", V(4, 0.2, 4), CFrame.new(at(i * 6, C.SpawnZ, 0.1)), RGB(255, 230, 150), Enum.Material.SmoothPlastic))
+		s.Transparency = 1
+		table.insert(spawns, s)
+	end
+	local mat = deco(part(world, "SpawnMat", V(1, 46, 16), CFrame.new(at(0, C.SpawnZ, 0.05)) * CFrame.Angles(0, 0, math.rad(90)), RGB(255, 236, 170), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
+	mat.Size = V(0.2, 30, 30)
+	for k, x in C.PadX do
+		local from = at(x * 0.25, C.SpawnZ - 10, 0.15)
+		local to = at(x, C.PadZ + C.PadRadius + 4, 0.15)
+		local d = to - from
+		local n = math.floor(d.Magnitude / 6)
+		local col = if k == 1 then RGB(255, 190, 70) else RGB(80, 200, 255)
+		for i = 0, n do
+			local p = from:Lerp(to, i / n)
+			local arrow = deco(part(world, "Arrow", V(3, 0.12, 1), CFrame.lookAt(p, p + d) * CFrame.Angles(0, math.rad(45), 0), col, Enum.Material.Neon))
+			arrow.Transparency = 0.15
+		end
+	end
+
+	-- Left: three leaderboards facing the middle.
+	local boards = {
+		{ Stat = "BestDay", Title = "🏆 TOP DAYS", z = 66 },
+		{ Stat = "Wins", Title = "👑 TOP WINS", z = 92 },
+		{ Stat = nil, Title = "⭐ YOUR STATS", z = 118 },
+	}
+	for _, b in boards do
+		local board = stand(world, "Leaderboard", at(-100, b.z), V(1, 0, 0), 20, 15, RGB(26, 70, 50))
+		local g = surface(board, 30)
+		local list = Instance.new("UIListLayout")
+		list.SortOrder = Enum.SortOrder.LayoutOrder
+		list.Parent = g
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0.04, 0)
+		pad.PaddingRight = UDim.new(0.04, 0)
+		pad.PaddingTop = UDim.new(0.03, 0)
+		pad.Parent = g
+		for i, name in { "Title", "Line1", "Line2", "Line3", "Line4", "Line5", "Line6" } do
+			local t = label(g, name, if i == 1 then b.Title else "", UDim2.new(), UDim2.fromScale(1, if i == 1 then 0.19 else 0.13), if i == 1 then GOLD else WHITE)
+			t.LayoutOrder = i
+			t.TextXAlignment = if i == 1 then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		end
+		if b.Stat then
+			CollectionService:AddTag(board, "LobbyBoard")
+			board:SetAttribute("Stat", b.Stat)
+		else
+			CollectionService:AddTag(board, "LobbyMyStats")
+		end
+	end
+	bench(world, CFrame.lookAt(at(-80, 79), at(-100, 79)))
+	bench(world, CFrame.lookAt(at(-80, 105), at(-100, 105)))
+
+	-- Right: Daily Quests and Badges, facing the middle.
+	local quests = stand(world, "QuestBoard", at(100, 74), V(-1, 0, 0), 22, 15, RGB(30, 60, 110))
+	CollectionService:AddTag(quests, "LobbyQuests")
+	local qg = surface(quests, 30)
+	label(qg, "Title", "📜 DAILY QUESTS", UDim2.fromScale(0.04, 0.03), UDim2.fromScale(0.92, 0.18), GOLD)
+	for i = 1, Config.QUESTS_PER_DAY do
+		local t = label(qg, `Quest{i}`, "", UDim2.fromScale(0.05, 0.25 + (i - 1) * 0.2), UDim2.fromScale(0.9, 0.17), WHITE)
+		t.TextXAlignment = Enum.TextXAlignment.Left
+	end
+	label(qg, "Hint", "New quests every day!", UDim2.fromScale(0.05, 0.86), UDim2.fromScale(0.9, 0.1), RGB(180, 220, 255), Enum.Font.GothamBold)
+	local badges = stand(world, "BadgeBoard", at(100, 106), V(-1, 0, 0), 22, 15, RGB(90, 40, 100))
+	CollectionService:AddTag(badges, "LobbyBadges")
+	local bg = surface(badges, 30)
+	label(bg, "Title", "🏅 BADGES", UDim2.fromScale(0.04, 0.03), UDim2.fromScale(0.92, 0.18), GOLD)
+	local grid = Instance.new("Frame")
+	grid.Name = "Grid"
+	grid.BackgroundTransparency = 1
+	grid.Position = UDim2.fromScale(0.04, 0.24)
+	grid.Size = UDim2.fromScale(0.92, 0.72)
+	grid.Parent = bg
+	local gl = Instance.new("UIGridLayout")
+	gl.CellSize = UDim2.fromScale(0.155, 0.31)
+	gl.CellPadding = UDim2.fromScale(0.012, 0.03)
+	gl.SortOrder = Enum.SortOrder.LayoutOrder
+	gl.Parent = grid
+	for i, b in Config.BADGES do
+		local t = label(grid, b.Id, b.Icon, UDim2.new(), UDim2.new(), WHITE)
+		t.LayoutOrder = i
+		t.BackgroundTransparency = 0.4
+		t.BackgroundColor3 = RGB(40, 20, 50)
+		t.TextTransparency = 0.7
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.3, 0)
+		corner.Parent = t
+	end
+	umbrella(world, at(78, 90), RGB(255, 120, 150))
+	umbrella(world, at(-78, 132), RGB(90, 200, 230))
+
+	-- Behind the spawn: the Crew Jobs booth (walk up: pick a job) and the news wall.
+	prop(world, "Shack", CFrame.new(at(-34, 146)), 1.45)
+	local jobs = deco(part(world, "JobsPrompt", V(14, 8, 4), CFrame.new(at(-34, 136, 4)), WHITE))
+	jobs.Transparency = 1
+	CollectionService:AddTag(jobs, "LobbyJobs")
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Jobs"
+	prompt.ActionText = "Pick a job"
+	prompt.ObjectText = "Crew Jobs"
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 14
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = jobs
+	local jobSign = stand(world, "JobsSign", at(-34, 130), V(0, 0, -1), 14, 4, RGB(255, 150, 60))
+	label(surface(jobSign, 30), "Text", "🎣 CREW JOBS", UDim2.fromScale(0.04, 0.05), UDim2.fromScale(0.92, 0.9), WHITE)
+
+	local wallM = Instance.new("Model")
+	wallM.Name = "NewsWall"
+	wallM.Parent = world
+	part(wallM, "Wall", V(46, 16, 1.6), CFrame.lookAt(at(34, 144, 9), at(34, 120, 9)), RGB(235, 230, 220), Enum.Material.Brick)
+	local head = part(wallM, "Header", V(46, 3, 1.8), CFrame.lookAt(at(34, 144, 18.5), at(34, 120, 18.5)), RGB(200, 40, 50), Enum.Material.SmoothPlastic)
+	label(surface(head, 24), "Text", "WHAT HAPPENED TO SUNNY BAY", UDim2.fromScale(0.02, 0.1), UDim2.fromScale(0.96, 0.8), WHITE, Enum.Font.GothamBlack)
+	for i, n in NEWS do
+		local x = 34 - 17.25 + (i - 1) * 11.5
+		local clip = part(wallM, "Clipping", V(10, 13, 0.3), CFrame.lookAt(at(x, 143.1, 8.5), at(x, 120, 8.5)), RGB(248, 244, 232), Enum.Material.SmoothPlastic)
+		clip.CFrame *= CFrame.Angles(0, 0, math.rad((i % 2 == 0) and 2 or -2))
+		local g = surface(clip, 30)
+		label(g, "Pic", n.Icon, UDim2.fromScale(0.1, 0.04), UDim2.fromScale(0.8, 0.42), WHITE)
+		label(g, "Head", n.Head, UDim2.fromScale(0.05, 0.48), UDim2.fromScale(0.9, 0.12), RGB(180, 30, 40), Enum.Font.GothamBlack).TextStrokeTransparency = 1
+		label(g, "Text", n.Text, UDim2.fromScale(0.06, 0.62), UDim2.fromScale(0.88, 0.34), RGB(30, 30, 40), Enum.Font.GothamBold).TextStrokeTransparency = 1
+	end
+
+	-- Beach life: palms round the edges, a lifeguard tower by the water, benches.
+	for _, p in { { -116, 60 }, { -116, 150 }, { 116, 60 }, { 116, 150 }, { -62, 160 }, { 62, 160 }, { -78, 54 }, { 78, 54 } } do
+		prop(world, "Palm", CFrame.new(at(p[1], p[2])) * CFrame.Angles(0, math.rad((p[1] * 7 + p[2]) % 360), 0), 1.7)
+	end
+	prop(world, "Lifeguard", CFrame.lookAt(at(0, 166), at(0, 120)), 1.3)
+	bench(world, CFrame.lookAt(at(-8, 120), at(-8, 100)))
+	bench(world, CFrame.lookAt(at(8, 120), at(8, 100)))
+
+	return { spawns = spawns, deckY = top }
+end
+
+return LobbyWorld

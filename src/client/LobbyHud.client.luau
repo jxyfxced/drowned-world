@@ -242,6 +242,19 @@ refreshJob()
 jobButton.Activated:Connect(function()
 	picker.Visible = not picker.Visible
 end)
+-- The Crew Jobs booth on the plaza (LobbyWorld, tag LobbyJobs) opens the same cards.
+local function hookJobs(part: Instance)
+	local prompt = part:FindFirstChildWhichIsA("ProximityPrompt")
+	if prompt then
+		prompt.Triggered:Connect(function()
+			picker.Visible = true
+		end)
+	end
+end
+for _, p in CollectionService:GetTagged("LobbyJobs") do
+	hookJobs(p)
+end
+CollectionService:GetInstanceAddedSignal("LobbyJobs"):Connect(hookJobs)
 
 local hidden: { [ScreenGui]: boolean } = {} -- gui -> its Enabled before the Dock
 

@@ -1373,9 +1373,13 @@ local Config = {
 		PrivateCountdown = 10, -- 🔒 PRIVATE pad (you + Roblox friends)
 		FullCountdown = 3, -- a full private pad leaves this soon
 		EveryoneSeats = 40, -- the Everyone pad takes the whole lobby; it sails as crews of Seats
-		PadRadius = 8, -- studs: the pad's size and "inside the dome"
-		PadX = { -40, 40 }, -- pads on the quay (x from the Dock anchor): 1 = Private, 2 = Everyone
-		PadZ = 50, -- the quay line (same as the spawn mats)
+		-- Lobby v2 (design.md §4c; brother A: "domes should be way larger to fit amount of people able to be in one
+		-- run"): a dome fits ~40 standing players.
+		PadRadius = 20, -- studs: the pad's size and "inside the dome"
+		PadX = { -52, 52 }, -- pads on the quay (x from the Dock anchor): 1 = Private, 2 = Everyone
+		PadZ = 24, -- the quay line, by the water (-Z = the sea)
+		UseTemplate = false, -- true = clone B-AI's old Map.Lobby.Dock template instead of the code-built marina (LobbyWorld)
+		SpawnZ = 92, -- spawn line on the plaza, facing the domes and the sea
 		BoardSeconds = 8, -- the Dock's leaderboard swaps between Best Day and Wins this often
 		BoardRefresh = 120, -- seconds between global leaderboard reads (OrderedDataStore budget)
 		BoardRows = 5,
@@ -1394,7 +1398,55 @@ local Config = {
 	-- Run goals (brother A 2026-12-09: "amount found x/x ... only like 2 categories that everyone can complete in the
 	-- full run or speed run"). Shown top-left in the game: 🗺️ places found x/N (DiscoveryService, raft attribute
 	-- PlacesFound) and 👑 bosses beaten x/N (raft attribute Beat_<BossId>, set by BossService/HoodBossService).
-	RUN_GOAL_BOSSES = { "Boss1", "BigSal" }, -- Boss1 = Shellback (BossService BossId), BigSal = HoodBossService
+	RUN_GOAL_BOSSES = { "Boss1", "BigSal" },
+
+	-- Lobby world props (LobbyWorld, Studio AI meshes; docs/assets.md): { mesh, texture, size }.
+	LOBBY_MESHES = {
+		Palm = { "84860281154701", "115999181414496", Vector3.new(12, 12.17, 11.2) },
+		Lifeguard = { "99113702158609", "137301954863957", Vector3.new(9.89, 13.87, 10) },
+		Ferry = { "131356969849006", "73205621321111", Vector3.new(8.43, 12, 15.68) },
+		Shack = { "135812913244231", "119852233481637", Vector3.new(12.35, 14, 9.52) },
+	} :: { [string]: { any } },
+
+	-- Daily quests (ProgressService; design.md §4c). Every day (UTC) 3 quests are picked from the pool, the same for
+	-- everyone. Stat = what counts (ProgressService stats: Fish, Nights, Monsters, Places, Day = highest run day).
+	-- Text: at most ~5 easy words. Claim on the Dock for Pearls.
+	QUESTS_PER_DAY = 3,
+	QUESTS = {
+		{ Id = "Fish5", Icon = "🐟", Text = "Catch 5 fish", Stat = "Fish", Goal = 5, Pearls = 15 },
+		{ Id = "Fish12", Icon = "🎣", Text = "Catch 12 fish", Stat = "Fish", Goal = 12, Pearls = 35 },
+		{ Id = "Night1", Icon = "🌙", Text = "Survive a night", Stat = "Nights", Goal = 1, Pearls = 15 },
+		{ Id = "Night3", Icon = "🌙", Text = "Survive 3 nights", Stat = "Nights", Goal = 3, Pearls = 40 },
+		{ Id = "Mon3", Icon = "👾", Text = "Beat 3 monsters", Stat = "Monsters", Goal = 3, Pearls = 20 },
+		{ Id = "Mon10", Icon = "⚔️", Text = "Beat 10 monsters", Stat = "Monsters", Goal = 10, Pearls = 45 },
+		{ Id = "Place1", Icon = "🗺️", Text = "Find a new place", Stat = "Places", Goal = 1, Pearls = 15 },
+		{ Id = "Place3", Icon = "🧭", Text = "Find 3 places", Stat = "Places", Goal = 3, Pearls = 40 },
+		{ Id = "Day5", Icon = "📅", Text = "Reach day 5", Stat = "Day", Goal = 5, Pearls = 30 },
+	} :: { { Id: string, Icon: string, Text: string, Stat: string, Goal: number, Pearls: number } },
+
+	-- Badges (ProgressService): earned once, kept forever, shown grey until then. Stat as above plus BestDay, Wins,
+	-- Shellback, BigSal (bosses beaten). Lifetime totals, not one run.
+	BADGES = {
+		{ Id = "Day10", Icon = "📅", Title = "Day 10", Text = "Survive 10 days", Stat = "BestDay", Goal = 10 },
+		{ Id = "Day30", Icon = "📅", Title = "Day 30", Text = "Survive 30 days", Stat = "BestDay", Goal = 30 },
+		{ Id = "Day50", Icon = "🗓️", Title = "Day 50", Text = "Survive 50 days", Stat = "BestDay", Goal = 50 },
+		{ Id = "Day100", Icon = "🏆", Title = "Day 100", Text = "Survive 100 days", Stat = "BestDay", Goal = 100 },
+		{ Id = "Shellback", Icon = "🦀", Title = "Crab Cracker", Text = "Beat Shellback", Stat = "Shellback", Goal = 1 },
+		{ Id = "BigSal", Icon = "💪", Title = "Roof Boss", Text = "Beat Big Sal", Stat = "BigSal", Goal = 1 },
+		{ Id = "Fish25", Icon = "🐟", Title = "Fisher", Text = "Catch 25 fish", Stat = "Fish", Goal = 25 },
+		{ Id = "Fish100", Icon = "🐋", Title = "Big Fisher", Text = "Catch 100 fish", Stat = "Fish", Goal = 100 },
+		{ Id = "Mon25", Icon = "👾", Title = "Brave", Text = "Beat 25 monsters", Stat = "Monsters", Goal = 25 },
+		{ Id = "Night10", Icon = "🌙", Title = "Night Owl", Text = "Survive 10 nights", Stat = "Nights", Goal = 10 },
+		{ Id = "Places10", Icon = "🗺️", Title = "Explorer", Text = "Find 10 places", Stat = "Places", Goal = 10 },
+		{ Id = "Win", Icon = "👑", Title = "Winner", Text = "Win a run", Stat = "Wins", Goal = 1 },
+	} :: { { Id: string, Icon: string, Title: string, Text: string, Stat: string, Goal: number } },
+
+	-- Codes (Settings panel): CODE = Pearls, once per player. Upper case; spaces are ignored.
+	CODES = {
+		SUNNYBAY = 50,
+		GULLY = 25,
+		SAILEAST = 25,
+	} :: { [string]: number }, -- Boss1 = Shellback (BossService BossId), BigSal = HoodBossService
 }
 
 return Config

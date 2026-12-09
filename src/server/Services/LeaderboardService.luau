@@ -92,14 +92,16 @@ local function read(board: Board)
 	board.readAt = if ok then os.clock() else -math.huge -- the fallback is cheap: refresh it each swap
 end
 
-local function show(board: Board)
+-- A board with a "Stat" attribute (lobby v2: one board per list) always shows that list; one without swaps.
+local function show(board: Board, swapping: boolean)
 	for _, part in CollectionService:GetTagged("LobbyBoard") do
 		local gui = part:FindFirstChild("SignFront")
-		if not gui then
+		local stat = part:GetAttribute("Stat")
+		if not gui or (stat ~= nil and stat ~= board.attr) or (stat == nil and not swapping) then
 			continue
 		end
 		local title = gui:FindFirstChild("Title", true)
-		if title and title:IsA("TextLabel") then
+		if title and title:IsA("TextLabel") and stat == nil then
 			title.Text = board.title
 		end
 		for i = 1, C.BoardRows do
@@ -160,12 +162,13 @@ function LeaderboardService.Start()
 	task.spawn(function()
 		local i = 1
 		while true do
-			local board = boards[i]
 			-- Global reads every BoardRefresh; the in-server fallback is cheap, so refresh it each swap.
-			if os.clock() - board.readAt >= C.BoardRefresh then
-				read(board)
+			for j, board in boards do
+				if os.clock() - board.readAt >= C.BoardRefresh then
+					read(board)
+				end
+				show(board, j == i)
 			end
-			show(board)
 			task.wait(C.BoardSeconds)
 			i = i % #boards + 1
 		end

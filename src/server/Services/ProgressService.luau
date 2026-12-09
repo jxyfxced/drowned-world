@@ -1,0 +1,386 @@
+--!strict
+-- Lifetime stats, daily quests, badges, codes and settings (A-AI 2026-12-09, lobby v2; design.md §4c).
+-- Saved in SaveData.Progress (SaveService.GetProgress). Config QUESTS / QUESTS_PER_DAY / BADGES / CODES.
+--
+-- Stats (lifetime) and today's quest progress count the same things:
+--   Fish     a fish caught (player attribute "Fish_<Fish>" going up, FishingService's logbook)
+--   Nights   a night survived at sea (DayCycleService.NightEnded, players not on the Dock)
+--   Monsters a mimic beaten (MimicService.MimicKilled)
+--   Places   a new place your crew found (your raft's "PlacesFound" going up)
+--   Shellback / BigSal  a boss beaten by your crew (raft "Beat_Boss1" / "Beat_BigSal")
+--   Day      (quests only) the highest run day today
+-- Badges also read BestDay and Wins (SaveService attributes).
+--
+-- Remotes.Progress:
+--   client -> server: ("Claim", questId) | ("Code", text) | ("Setting", "Music"|"Sounds", on) | ("Hello")
+--   server -> client: ("State", state) after any change; ("Badge", badgeId) when one is earned;
+--                     ("Code", ok, pearlsOrReason)
+--   state = { Day, Quests = { {Id, Icon, Text, Goal, Pearls, Have, Claimed} }, Badges = { [id] = true },
+--             Stats = {...}, Music, Sounds }
+-- The server decides everything: a client only asks.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local SaveService = require(script.Parent:WaitForChild("SaveService"))
+local RaftService = require(script.Parent:WaitForChild("RaftService"))
+
+local ProgressService = {}
+
+type Progress = SaveService.Progress
+
+local remote: RemoteEvent
+local lastAsk: { [Player]: number } = {}
+local fishSeen: { [Player]: { [string]: number } } = {}
+local raftSeen: { [Player]: { raft: Model?, places: number, boss: { [string]: boolean } } } = {}
+
+-- UTC day number: quests change at midnight UTC for everyone.
+local function today(): number
+	return math.floor(os.time() / 86400)
+end
+
+-- Today's quests: QUESTS_PER_DAY picks from the pool, the same in every server (seeded by the day).
+local function questsOf(day: number): { any }
+	local pool = table.clone(Config.QUESTS)
+	local rng = Random.new(day * 7919)
+	local out = {}
+	while #out < Config.QUESTS_PER_DAY and #pool > 0 do
+		local i = rng:NextInteger(1, #pool)
+		local q = table.remove(pool, i)
+		-- one quest per stat, so one catch never ticks two quests
+		local dup = false
+		for _, o in out do
+			if o.Stat == q.Stat then
+				dup = true
+			end
+		end
+		if not dup then
+			table.insert(out, q)
+		end
+	end
+	return out
+end
+
+local function freshDay(pr: Progress)
+	local d = today()
+	if pr.QuestDay ~= d then
+		pr.QuestDay = d
+		table.clear(pr.Quest)
+		table.clear(pr.Claimed)
+	end
+end
+
+local function stateOf(player: Player, pr: Progress): any
+	freshDay(pr)
+	local quests = {}
+	for _, q in questsOf(pr.QuestDay) do
+		table.insert(quests, {
+			Id = q.Id,
+			Icon = q.Icon,
+			Text = q.Text,
+			Goal = q.Goal,
+			Pearls = q.Pearls,
+			Have = math.min(pr.Quest[q.Stat] or 0, q.Goal),
+			Claimed = pr.Claimed[q.Id] == true,
+		})
+	end
+	local stats = table.clone(pr.Stats)
+	stats.BestDay = tonumber(player:GetAttribute("BestDay")) or 0
+	stats.Wins = tonumber(player:GetAttribute("Wins")) or 0
+	stats.Pearls = tonumber(player:GetAttribute("Pearls")) or 0
+	local nBadges = 0
+	for _ in pr.Badges do
+		nBadges += 1
+	end
+	stats.Badges = nBadges
+	return {
+		Day = pr.QuestDay,
+		Quests = quests,
+		Badges = table.clone(pr.Badges),
+		Stats = stats,
+		Music = pr.Music,
+		Sounds = pr.Sounds,
+	}
+end
+
+local function push(player: Player)
+	local pr = SaveService.GetProgress(player)
+	if pr and player.Parent == Players then
+		local state = stateOf(player, pr)
+		remote:FireClient(player, "State", state)
+		local ready = 0
+		for _, q in state.Quests do
+			if q.Have >= q.Goal and not q.Claimed then
+				ready += 1
+			end
+		end
+		player:SetAttribute("QuestsReady", ready) -- the Quests button glows (LobbyHud)
+	end
+end
+
+local function statValue(player: Player, pr: Progress, stat: string): number
+	if stat == "BestDay" or stat == "Wins" then
+		return tonumber(player:GetAttribute(stat)) or 0
+	end
+	return pr.Stats[stat] or 0
+end
+
+local function checkBadges(player: Player, pr: Progress): boolean
+	local any = false
+	for _, b in Config.BADGES do
+		if not pr.Badges[b.Id] and statValue(player, pr, b.Stat) >= b.Goal then
+			pr.Badges[b.Id] = true
+			any = true
+			remote:FireClient(player, "Badge", b.Id)
+		end
+	end
+	return any
+end
+
+-- Count `n` of `stat` for the player: lifetime stats + today's quests, then badges.
+function ProgressService.Add(player: Player, stat: string, n: number?)
+	local pr = SaveService.GetProgress(player)
+	if not pr then
+		return
+	end
+	local amount = n or 1
+	if amount <= 0 then
+		return
+	end
+	freshDay(pr)
+	if stat ~= "Day" then
+		pr.Stats[stat] = (pr.Stats[stat] or 0) + amount
+	end
+	pr.Quest[stat] = (pr.Quest[stat] or 0) + amount
+	checkBadges(player, pr)
+	push(player)
+end
+
+local function setDay(player: Player, day: number)
+	local pr = SaveService.GetProgress(player)
+	if not pr then
+		return
+	end
+	freshDay(pr)
+	if day > (pr.Quest.Day or 0) then
+		pr.Quest.Day = day
+		push(player)
+	end
+end
+
+local function okToAsk(player: Player): boolean
+	local now = os.clock()
+	if now - (lastAsk[player] or 0) < 0.4 then
+		return false
+	end
+	lastAsk[player] = now
+	return true
+end
+
+local function onRequest(player: Player, action: any, a: any, b: any)
+	if typeof(action) ~= "string" or not okToAsk(player) then
+		return
+	end
+	local pr = SaveService.GetProgress(player)
+	if not pr then
+		return
+	end
+	freshDay(pr)
+	if action == "Hello" then
+		push(player)
+	elseif action == "Claim" and typeof(a) == "string" then
+		-- Claim only on the Dock (the board is there), only a finished quest of today, only once.
+		if player:GetAttribute("InLobby") ~= true then
+			return
+		end
+		for _, q in questsOf(pr.QuestDay) do
+			if q.Id == a and not pr.Claimed[q.Id] and (pr.Quest[q.Stat] or 0) >= q.Goal then
+				pr.Claimed[q.Id] = true
+				SaveService.AddPearls(player, q.Pearls)
+				push(player)
+				return
+			end
+		end
+	elseif action == "Code" and typeof(a) == "string" and #a <= 40 then
+		local code = string.upper((string.gsub(a, "%s", "")))
+		local pearls = Config.CODES[code]
+		if not pearls then
+			remote:FireClient(player, "Code", false, "Not a code")
+		elseif pr.Codes[code] then
+			remote:FireClient(player, "Code", false, "Used already")
+		else
+			pr.Codes[code] = true
+			SaveService.AddPearls(player, pearls)
+			remote:FireClient(player, "Code", true, pearls)
+			push(player)
+		end
+	elseif action == "Setting" and (a == "Music" or a == "Sounds") and typeof(b) == "boolean" then
+		if a == "Music" then
+			pr.Music = b
+		else
+			pr.Sounds = b
+		end
+		player:SetAttribute("Set" .. a, b)
+		push(player)
+	end
+end
+
+-- Fish: the logbook attribute "Fish_<Fish>" goes up by one per catch. Values set while loading only seed.
+local function onAttribute(player: Player, name: string)
+	if string.sub(name, 1, 5) ~= "Fish_" then
+		if name == "RunDay" and player:GetAttribute("InLobby") ~= true then
+			setDay(player, tonumber(player:GetAttribute("RunDay")) or 0)
+		elseif name == "BestDay" or name == "Wins" then
+			local pr = SaveService.GetProgress(player)
+			if pr and checkBadges(player, pr) then
+				push(player)
+			end
+		end
+		return
+	end
+	local seen = fishSeen[player]
+	if not seen then
+		return
+	end
+	local v = tonumber(player:GetAttribute(name)) or 0
+	local before = seen[name]
+	seen[name] = v
+	if before ~= nil and player:GetAttribute("DataLoaded") == true and v > before then
+		ProgressService.Add(player, "Fish", v - before)
+	end
+end
+
+local function onPlayerAdded(player: Player)
+	fishSeen[player] = {}
+	for name, v in player:GetAttributes() do
+		if string.sub(name, 1, 5) == "Fish_" then
+			fishSeen[player][name] = tonumber(v) or 0
+		end
+	end
+	player.AttributeChanged:Connect(function(name)
+		onAttribute(player, name)
+	end)
+	local function loaded()
+		if player:GetAttribute("DataLoaded") ~= true then
+			return
+		end
+		-- the logbook is loaded by now: seed what's there so it isn't counted as new catches
+		for name, v in player:GetAttributes() do
+			if string.sub(name, 1, 5) == "Fish_" then
+				fishSeen[player][name] = tonumber(v) or 0
+			end
+		end
+		local pr = SaveService.GetProgress(player)
+		if pr then
+			player:SetAttribute("SetMusic", pr.Music)
+			player:SetAttribute("SetSounds", pr.Sounds)
+			checkBadges(player, pr)
+		end
+		push(player)
+	end
+	player:GetAttributeChangedSignal("DataLoaded"):Connect(loaded)
+	loaded()
+end
+
+-- Places and bosses are raft attributes: check each player's raft every 2 s; a rise counts for the crew on it.
+local BOSS_STAT = { Beat_Boss1 = "Shellback", Beat_BigSal = "BigSal" }
+local function pollRafts()
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("InLobby") == true or player:GetAttribute("DataLoaded") ~= true then
+			raftSeen[player] = nil
+			continue
+		end
+		local ok, raft = pcall(RaftService.GetPlayRaft, player)
+		if not ok or not raft then
+			continue
+		end
+		local places = tonumber(raft:GetAttribute("PlacesFound")) or 0
+		local seen = raftSeen[player]
+		if not seen or seen.raft ~= raft then
+			-- first look at this raft: what's already found doesn't count again
+			local boss = {}
+			for attr in BOSS_STAT do
+				boss[attr] = raft:GetAttribute(attr) == true
+			end
+			raftSeen[player] = { raft = raft, places = places, boss = boss }
+			continue
+		end
+		if places > seen.places then
+			ProgressService.Add(player, "Places", places - seen.places)
+			seen.places = places
+		end
+		for attr, stat in BOSS_STAT do
+			if raft:GetAttribute(attr) == true and not seen.boss[attr] then
+				seen.boss[attr] = true
+				ProgressService.Add(player, stat, 1)
+			end
+		end
+	end
+end
+
+function ProgressService.Init()
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		local f = Instance.new("Folder")
+		f.Name = "Remotes"
+		f.Parent = ReplicatedStorage
+		remotes = f
+	end
+	remote = Instance.new("RemoteEvent")
+	remote.Name = "Progress"
+	remote.Parent = remotes
+end
+
+function ProgressService.Start()
+	remote.OnServerEvent:Connect(onRequest)
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, p in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, p)
+	end
+	Players.PlayerRemoving:Connect(function(p)
+		lastAsk[p] = nil
+		fishSeen[p] = nil
+		raftSeen[p] = nil
+	end)
+	local Mimic = require(script.Parent:WaitForChild("MimicService")) :: any
+	if Mimic.MimicKilled then
+		Mimic.MimicKilled:Connect(function(player: any)
+			if typeof(player) == "Instance" and player:IsA("Player") then
+				ProgressService.Add(player, "Monsters", 1)
+			end
+		end)
+	end
+	local DayCycle = require(script.Parent:WaitForChild("DayCycleService")) :: any
+	if DayCycle.NightEnded then
+		DayCycle.NightEnded:Connect(function()
+			for _, p in Players:GetPlayers() do
+				if p:GetAttribute("InLobby") ~= true and p:GetAttribute("DataLoaded") == true then
+					ProgressService.Add(p, "Nights", 1)
+				end
+			end
+		end)
+	end
+	task.spawn(function()
+		while true do
+			task.wait(2)
+			pollRafts()
+		end
+	end)
+end
+
+-- Studio only: playtest hook (ServerStorage.ProgressServiceDebug:Invoke("Add", player, stat, n) / ("State", player)).
+if game:GetService("RunService"):IsStudio() then
+	local hook = Instance.new("BindableFunction")
+	hook.Name = "ProgressServiceDebug"
+	hook.OnInvoke = function(action: string, player: Player, a: any, b: any): any
+		if action == "Add" then
+			ProgressService.Add(player, a, b)
+		end
+		local pr = SaveService.GetProgress(player)
+		return if pr then stateOf(player, pr) else nil
+	end
+	hook.Parent = game:GetService("ServerStorage")
+end
+
+return ProgressService

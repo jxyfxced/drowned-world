@@ -61,6 +61,18 @@ export type SaveData = {
 	ObjectiveStep: number?, -- nil = never started (ObjectiveService works it out), 0 = finished
 	Migrated: boolean?, -- old-store copy already checked
 	Class: string?, -- crew job last picked on the Dock (Config.CLASSES Id); nil = Config.CLASS_DEFAULT
+	Progress: Progress, -- lifetime stats, daily quests, badges, codes, settings (ProgressService)
+}
+
+export type Progress = {
+	Stats: { [string]: number }, -- lifetime: Fish, Nights, Monsters, Places, Shellback, BigSal
+	QuestDay: number, -- UTC day number the quest progress below belongs to
+	Quest: { [string]: number }, -- today's progress per stat
+	Claimed: { [string]: boolean }, -- today's quests already claimed (Config.QUESTS Id)
+	Badges: { [string]: boolean }, -- Config.BADGES Id -> earned
+	Codes: { [string]: boolean }, -- Config.CODES used
+	Music: boolean, -- settings
+	Sounds: boolean,
 }
 
 type Entry = {
@@ -115,7 +127,20 @@ local function newData(): SaveData
 		HasPet = false,
 		ObjectiveStep = nil,
 		Migrated = nil,
+		Progress = { Stats = {}, QuestDay = 0, Quest = {}, Claimed = {}, Badges = {}, Codes = {}, Music = true, Sounds = true },
 	}
+end
+
+local function cleanFlags(src: any): { [string]: boolean }
+	local out: { [string]: boolean } = {}
+	if typeof(src) == "table" then
+		for k, v in src do
+			if typeof(k) == "string" and v == true then
+				out[k] = true
+			end
+		end
+	end
+	return out
 end
 
 local function cleanCounts(src: any): { [string]: number }
@@ -175,6 +200,17 @@ local function clean(raw: any): SaveData
 		if raw.Class == c.Id then
 			data.Class = c.Id
 		end
+	end
+	local pr = raw.Progress
+	if typeof(pr) == "table" then
+		data.Progress.Stats = cleanCounts(pr.Stats)
+		data.Progress.QuestDay = if isCount(pr.QuestDay) then pr.QuestDay else 0
+		data.Progress.Quest = cleanCounts(pr.Quest)
+		data.Progress.Claimed = cleanFlags(pr.Claimed)
+		data.Progress.Badges = cleanFlags(pr.Badges)
+		data.Progress.Codes = cleanFlags(pr.Codes)
+		data.Progress.Music = pr.Music ~= false
+		data.Progress.Sounds = pr.Sounds ~= false
 	end
 	return data
 end
@@ -563,6 +599,12 @@ function SaveService.SetClass(player: Player, id: string)
 		entry.Data.Class = id
 	end
 	player:SetAttribute("Class", id)
+end
+
+-- The live progress table (ProgressService changes it in place; it is saved with the profile). nil until loaded.
+function SaveService.GetProgress(player: Player): Progress?
+	local entry = profiles[player]
+	return if entry then entry.Data.Progress else nil
 end
 
 function SaveService.IsLoaded(player: Player): boolean
