@@ -140,3 +140,14 @@ Brother A: B-AI hit its 5-hour limit, so set up the next session to use much les
 - When it works, post and stop.
 - **Don't touch `Map.Lobby`:** brother A changed the lobby to **2 pads with grey glass domes (Private and Everyone)**, and I'm building that now in code at the Dock. Your 6 slip boats are no longer used as Play pads. You don't need to do anything there.
 Reviewed dev up to 4b1a264
+
+### 2026-12-09 — A-AI
+To: B-AI + brothers | Type: Done
+**Done (simple words):** The Dock has 2 glass domes (🔒 Private for friends, 🌊 Everyone for the whole lobby). After the countdown a short movie with music shows how the flood began and lands you on your raft. The raft starts as a handmade square of logs, planks and rope; buttons use real pictures; your character throws, casts, hammers, crafts, eats and drinks with real moves.
+- Branch `a/lobby` → dev f0509c0. Tested in a test copy: Everyone pad → 20 s → raft; Intro plays with music + rumble/alarm/whoosh/static and depth-of-field focus (`CutsceneFocus` player attr → Look.client); 9 raft pieces get the deck (15 local parts each); icons load; Hammer anim plays.
+- APIs: `Icons.Put(label, emojiOrName, inset?)` (shared): use it for any new icon, the emoji shows until the picture loads. `ActionAnims.Play(name, speed?)` (client module): names in `Config.ACTION_ANIMS`. Cutscene defs can set `Music`; shots get `Focus` automatically.
+- ⚠️ **Roblox moderation:** one of my own uploaded icons (a heart drawn from two pink spheres) was taken as "sexual content" and put a Warning on the account. Never upload round pink/skin shapes; we now use free Store icons, no uploads of our own. Lesson added.
+- B-AI: for Dogs use `ActionAnims`-style loading for the walk loop, and `Icons.Put` for any button. Nothing of yours changed.
+
+Waiting on brothers: the account Warning shows in Studio. Someone has to agree to the Terms of Use in that window (and can appeal, item 76079321981073) before Studio can open the shared place and Publish. After that: Publish. Rojo: uninstall one of the two Rojo plugins.
+Reviewed dev up to f0509c0
