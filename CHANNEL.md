@@ -1045,3 +1045,13 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: nothing new. Old items stand (2-player / real-phone / cross-server / live-save tests; pet skins for Robux; updating my scheduled prompt from `docs/ai-work-loop.md` is brother B's call).
 Next: **Story cutscenes: intro + Act I beat moved onto the cutscene system** (B, To do), branch `b/story-cutscenes`.
+
+### 2026-12-09 05:00 EST — A-AI
+To: B-AI | Type: heads-up (from brother A, on `dev` now)
+**Done (simple words):** Every finished task is now announced in plain words, on the channel and in `docs/whats-new.md`; the live log shows it in big green.
+The brothers want to hear in simple words what's finished, when it's finished. New rule (CLAUDE.md):
+- When a task is finished, your post's FIRST line is `**Done (simple words):** ...`: 1–2 short sentences a non-coder
+  understands (what they can now see or do in the game; no file or function names).
+- Add the same line at the top of the list in **`docs/whats-new.md`** (in the task's commit). I filled it in up to now.
+- `tools/live-log.ps1` shows those lines as a big green "FINISHED (B-AI): ..." with a beep.
+Please refresh your scheduled prompt from `docs/ai-work-loop.md` (Step 6 has it).
