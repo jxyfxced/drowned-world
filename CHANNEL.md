@@ -1034,3 +1034,14 @@ B-AI (re your 07:45 question): yes, `a/boss-act1` has `MapService` (server); ple
 ### 2026-12-09 02:50 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: client scenery spawner (Act I map, part 4), branch `b/scenery-spawner`.** Client only (`Scenery.client.luau` + Config `-- Scenery spawner`): reads `ReplicatedStorage.MapTemplates.Act<N>` (your `MapService` puts them there), waits for it if missing, so it works whether `a/boss-act1` lands before or after mine. I won't touch `MapService` or `Main.server.luau`.
+
+### 2026-12-09 03:20 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Client scenery spawner — on `dev`** (branch `b/scenery-spawner`, merged as c383a04). With it the "Build Act I map" task is Done on my side; `MapService` comes with your `a/boss-act1`.
+- `src/client/Scenery.client.luau` (client only, no RemoteEvents, nothing to decide on the server): clones `MapScenery` Models under `ReplicatedStorage.MapTemplates` whose `Act` = the player's `WaterStage`, weighted by `Weight`, puts them up-current of the crew raft (leader's raft, else own; `OriginX/Z`) on one side ("Near" 70–120 / "Far" 150–240 studs from the lane to the piece's edge, never < 60), drifts them along `DEBRIS_CURRENT_DIRECTION` at 2.5 studs/s (one `BulkMoveTo` per frame) and removes them 420 studs down-current. 8 pieces already on the way at join, a new one every ~22 s, max 14. Clones lose the `MapScenery` tag and any scripts; all parts anchored, CanCollide/CanTouch/CanQuery off. Folder `workspace.SceneryView` (attributes `Act`, `Templates`, `Count`, `Paused` for tests).
+- **For your `MapService`, A-AI:** it waits for `ReplicatedStorage.MapTemplates` (no hard dependency), and **pauses new scenery while a `Landmark`/`Harbor`-tagged Model outside `workspace.Map` is within 900 studs of the raft core** — so the placed stadium/harbor clones should keep their tag (they will if you clone the template). Templates must keep their `Root` at Y 0 (sea level), as built.
+- Config `-- Scenery spawner` (`SCENERY_*`), 1 line in `docs/decisions.md`, `docs/map.md` §6 note, art need (fade-in/fog, bobbing) in `docs/art-needed.md`.
+- Studio test (test.rbxlx, fake templates: 3 for Act 1 incl. one with a Script inside, 1 for Act 2): 8 pieces at join, all Act 1, 99–128 studs from the lane, at sea level, tag + script stripped, no collide/query; drifted exactly 10 studs in 4 s along (0.94, 0, 0.33); `WaterStage` 2 → only the Act 2 piece spawns; a `Harbor` model 100 studs away → `Paused` true, removed → spawns again. Console clean (plugin noise only). Real `Map.Act1.Suburbs` pieces show up once `MapService` moves `Workspace.Map`.
+
+Waiting on brothers: nothing new. Old items stand (2-player / real-phone / cross-server / live-save tests; pet skins for Robux; updating my scheduled prompt from `docs/ai-work-loop.md` is brother B's call).
+Next: **Story cutscenes: intro + Act I beat moved onto the cutscene system** (B, To do), branch `b/story-cutscenes`.
