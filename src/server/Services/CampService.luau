@@ -5,6 +5,12 @@
 -- crew meets. Talk to him (prompt): the first time he gives you a Torch and tells you what light is for; after that
 -- a tip each time. Places further out have no light: that is where it gets dangerous.
 -- One camp per raft, built where that raft's gas station is (Places.luau), removed with the raft.
+-- He is also the trader (brother A 2026-12-09 "chests give currency for a trader"): prompt "Trade" opens his shelf
+-- (Config.TRADER_ITEMS, TRADER_SHOW at a time, a new shelf every TRADER_ROTATE s, shown to all in workspace attribute
+-- "TraderStock" = "Fish,Torch,AirTank" and "TraderNext" = os.time() of the next shelf). Remotes.Shop:
+--   client -> server: ("Buy", item); server -> client: ("Open") | ("Buy", ok, reason)
+-- The server checks: Hank of your raft within TRADER_DISTANCE, the item on the shelf now, enough Coins, tank limit.
+-- He turns to face the nearest player and has a 🛒 sign over his head (research: NPC icons show what they do).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,6 +27,45 @@ local camps: { [Model]: Model } = {} -- raft -> camp
 local lastTalk: { [Player]: number } = {}
 local tipIndex: { [Player]: number } = {}
 local rng = Random.new()
+local shopEvent: RemoteEvent
+local lastBuy: { [Player]: number } = {}
+
+local function traderDef(item: string): any
+	for _, d in Config.TRADER_ITEMS do
+		if d.Item == item then
+			return d
+		end
+	end
+	return nil
+end
+
+-- A new shelf every TRADER_ROTATE seconds: one of the two cheapest things always, plus others at random.
+local function rotateStock()
+	local items = Config.TRADER_ITEMS
+	local pick = Random.new(os.time() // Config.TRADER_ROTATE)
+	local cheap = items[pick:NextInteger(1, 2)].Item
+	local rest = {}
+	for _, d in items do
+		if d.Item ~= cheap then
+			table.insert(rest, d.Item)
+		end
+	end
+	local stock = { cheap }
+	while #stock < Config.TRADER_SHOW and #rest > 0 do
+		table.insert(stock, table.remove(rest, pick:NextInteger(1, #rest)) :: string)
+	end
+	workspace:SetAttribute("TraderStock", table.concat(stock, ","))
+	workspace:SetAttribute("TraderNext", (os.time() // Config.TRADER_ROTATE + 1) * Config.TRADER_ROTATE)
+end
+
+local function onStock(item: string): boolean
+	for word in string.gmatch((workspace:GetAttribute("TraderStock") :: string?) or "", "[^,]+") do
+		if word == item then
+			return true
+		end
+	end
+	return false
+end
 
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material): Part
 	local p = Instance.new("Part")
@@ -107,6 +152,57 @@ local function onTalk(player: Player, hank: Model)
 	say(hank, C.Tips[i])
 end
 
+local function nearHank(player: Player): Model?
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return nil
+	end
+	for _, camp in camps do
+		local hank = camp:FindFirstChild("Hank") :: Model?
+		if hank and (hank:GetPivot().Position - root.Position).Magnitude <= Config.TRADER_DISTANCE then
+			return hank
+		end
+	end
+	return nil
+end
+
+local function buy(player: Player, item: any)
+	local now = os.clock()
+	if now - (lastBuy[player] or 0) < 0.3 then
+		return
+	end
+	lastBuy[player] = now
+	if typeof(item) ~= "string" then
+		return
+	end
+	local def = traderDef(item)
+	local hank = nearHank(player)
+	local reason: string? = nil
+	if not def then
+		reason = "not sold"
+	elseif not hank then
+		reason = "too far"
+	elseif not onStock(item) then
+		reason = "sold out"
+	elseif InventoryService.Get(player, "Coins") < def.Price then
+		reason = "need coins"
+	elseif item == "AirTank" and InventoryService.Get(player, "AirTank") >= Config.AIR_TANK_MAX then
+		reason = "have max"
+	elseif not InventoryService.HasRoom(player, item) then
+		reason = "bag full"
+	end
+	if reason then
+		shopEvent:FireClient(player, "Buy", false, reason)
+		return
+	end
+	InventoryService.Remove(player, "Coins", def.Price)
+	InventoryService.Add(player, item, def.Amount)
+	shopEvent:FireClient(player, "Buy", true, item)
+	if hank then
+		say(hank, "Pleasure doing business!")
+	end
+end
+
 local function buildCamp(raft: Model): Model?
 	local entry
 	for _, e in Places.List() do
@@ -187,6 +283,36 @@ local function buildCamp(raft: Model): Model?
 		prompt.Triggered:Connect(function(player)
 			onTalk(player, hank)
 		end)
+		local trade = Instance.new("ProximityPrompt")
+		trade.ActionText = "Trade"
+		trade.ObjectText = "Hank's shop"
+		trade.KeyboardKeyCode = Enum.KeyCode.F
+		trade.RequiresLineOfSight = false
+		trade.MaxActivationDistance = 14
+		trade.UIOffset = Vector2.new(0, 70) -- under "Talk"
+		trade.Parent = root or hank
+		trade.Triggered:Connect(function(player)
+			if player:GetAttribute("MetHank") ~= true then
+				onTalk(player, hank) -- meet him first: the gift
+			end
+			shopEvent:FireClient(player, "Open")
+		end)
+		-- What he does, over his head: a cart sign.
+		local sign = Instance.new("BillboardGui")
+		sign.Name = "ShopSign"
+		sign.Size = UDim2.fromOffset(46, 46)
+		sign.StudsOffset = Vector3.new(0, 4.6, 0)
+		sign.MaxDistance = 120
+		sign.Parent = hank:FindFirstChild("Head") or root or hank
+		local icon = Instance.new("TextLabel")
+		icon.Size = UDim2.fromScale(1, 1)
+		icon.BackgroundColor3 = Color3.fromRGB(255, 205, 70)
+		icon.Text = "🛒"
+		icon.TextScaled = true
+		icon.Parent = sign
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = icon
 		hank.Parent = camp
 		task.spawn(function()
 			while hank.Parent do
@@ -230,6 +356,21 @@ function CampService.Init()
 	Players.PlayerRemoving:Connect(function(player)
 		lastTalk[player] = nil
 		tipIndex[player] = nil
+		lastBuy[player] = nil
+	end)
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	shopEvent = Instance.new("RemoteEvent")
+	shopEvent.Name = "Shop"
+	shopEvent.Parent = remotes
+	shopEvent.OnServerEvent:Connect(function(player, action, item)
+		if action == "Buy" then
+			buy(player, item)
+		end
 	end)
 end
 
@@ -240,7 +381,38 @@ function CampService.Start()
 	task.spawn(function()
 		while true do
 			refresh()
+			if os.time() >= ((workspace:GetAttribute("TraderNext") :: number?) or 0) then
+				rotateStock()
+			end
 			task.wait(2)
+		end
+	end)
+	-- Hank turns to the nearest player close by (research: NPCs that notice you feel alive).
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			for _, camp in camps do
+				local hank = camp:FindFirstChild("Hank") :: Model?
+				if hank then
+					local at = hank:GetPivot()
+					local best, bestD = nil, 20
+					for _, p in Players:GetPlayers() do
+						local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+						if r then
+							local d = (r.Position - at.Position).Magnitude
+							if d < bestD then
+								best, bestD = r, d
+							end
+						end
+					end
+					if best then
+						local target = Vector3.new(best.Position.X, at.Y, best.Position.Z)
+						if (target - at.Position).Magnitude > 0.5 then
+							hank:PivotTo(CFrame.lookAt(at.Position, target))
+						end
+					end
+				end
+			end
 		end
 	end)
 end

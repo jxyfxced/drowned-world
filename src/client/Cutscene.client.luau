@@ -55,8 +55,10 @@ flash.ZIndex = 0
 flash.Parent = gui
 -- Sound: music under the whole cutscene, one-shot effects per shot (Config.CUTSCENE_SFX).
 local SoundService = game:GetService("SoundService")
+local Audio = require(script.Parent:WaitForChild("Audio"))
 local music = Instance.new("Sound")
 music.Name = "CutsceneMusic"
+music.SoundGroup = Audio.Group("Story")
 music.Looped = true
 music.Volume = 0
 music.Parent = SoundService
@@ -68,6 +70,7 @@ local function sfx(name: string)
 	local s = Instance.new("Sound")
 	s.SoundId = def.Id
 	s.Volume = def.Volume
+	s.SoundGroup = Audio.Group("Story")
 	s.Parent = SoundService
 	s:Play()
 	task.delay(def.Seconds, function()

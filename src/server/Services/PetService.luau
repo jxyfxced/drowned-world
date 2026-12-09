@@ -119,6 +119,15 @@ end
 
 local function perchPosition(player: Player): Vector3?
 	local raft = RaftService.GetPlayRaft(player)
+	local root = rootOf(player)
+	-- Away from the raft (swimming, at a place)? The gull comes along and works there (brother A 2026-12-09: "can't
+	-- tell gull to work without being close to raft"): it hovers over its owner and fetches junk near them.
+	if root and raft and raft:GetAttribute("OriginX") ~= nil then
+		local core = Vector3.new(raft:GetAttribute("OriginX") :: number, root.Position.Y, raft:GetAttribute("OriginZ") :: number)
+		if (root.Position - core).Magnitude > Config.PET_FOLLOW_DISTANCE then
+			return root.Position + Vector3.new(0, Config.PET_FOLLOW_HEIGHT, 0)
+		end
+	end
 	if raft and raft.Parent and raft:GetAttribute("OriginX") ~= nil then
 		return Vector3.new(
 			raft:GetAttribute("OriginX") :: number,
@@ -126,8 +135,17 @@ local function perchPosition(player: Player): Vector3?
 			raft:GetAttribute("OriginZ") :: number
 		)
 	end
-	local root = rootOf(player)
 	return if root then root.Position + Vector3.new(2, 4, 0) else nil
+end
+
+local function awayFromRaft(player: Player): boolean
+	local raft = RaftService.GetPlayRaft(player)
+	local root = rootOf(player)
+	if not raft or not root or raft:GetAttribute("OriginX") == nil then
+		return root ~= nil
+	end
+	local core = Vector3.new(raft:GetAttribute("OriginX") :: number, root.Position.Y, raft:GetAttribute("OriginZ") :: number)
+	return (root.Position - core).Magnitude > Config.PET_FOLLOW_DISTANCE
 end
 
 function PetService.GivePet(player: Player): boolean
@@ -318,6 +336,11 @@ local function idleGoal(player: Player, pet: PetState, perch: Vector3, now: numb
 		pet.model:SetAttribute("Idle", pet.idleKind)
 	end
 	local kind = pet.idleKind
+	if awayFromRaft(player) then
+		-- With its owner out in the water: circle low over them.
+		local a = now * 0.9
+		return perch + Vector3.new(math.cos(a) * 5, math.sin(now * 1.7) * 0.6, math.sin(a) * 5)
+	end
 	if kind == "Hop" and raft then
 		if not pet.idleSpot or now >= pet.nextHop then
 			local pieces = {}

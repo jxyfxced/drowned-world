@@ -10,6 +10,7 @@ local Config = {
 
 	-- Groups
 	CREW_SIZE = 4, -- used only when CREW_SIZE_SERVER_MAX is false
+	START_FLOORS = 2, -- every player sets out with 2 Floors in hand (brother A 2026-12-09)
 	CREW_SIZE_SERVER_MAX = true, -- brother A 2026-12-09: "lobby ... should be max amount for multiplayer server": a crew can be the whole server (Players.MaxPlayers)
 	ALLIANCE_MAX_CREWS = 2,
 
@@ -46,14 +47,17 @@ local Config = {
 	-- the deck to place (RaftBuild.client). RaftService takes the piece's Cost (that 1 item) on place, gives it back on remove.
 	-- Order = tool bar order; a stack shows only while you have at least 1. Icon/Label = the tool bar slot.
 	BUILD_PIECE_STACKS = {
+		{ Piece = "Foundation", Item = "Floor", Icon = "🟫", Label = "Floor" },
 		{ Piece = "Reinforced", Item = "Reinforced", Icon = "🧱", Label = "Strong" },
+		{ Piece = "Torch", Item = "Torch", Icon = "🔥", Label = "Torch" }, -- goes ON a floor (RaftService "Torch")
+		{ Piece = "Lantern", Item = "Lantern", Icon = "🏮", Label = "Lantern" },
 	},
 	RAFT_PIECES = {
 		-- Cost = items taken from the builder's inventory when placed (given back when removed; nothing back
 		-- when it breaks). BenchTier = this piece is a crafting bench of that tier (CraftingService).
 		Core = { MaxHealth = 500, BenchTier = 1 }, -- never destroyed or removed (design.md §5); it is the Supply Bench (tier 1), so every raft can craft from the start
 		Hearth = { MaxHealth = 300 }, -- the Campfire floor: a starter piece, never removed or destroyed
-		Foundation = { MaxHealth = 100, Cost = { Plank = 2 } }, -- brother A 2026-12-09 "building should be simple, only there or isn't there": tap a + spot next to the raft (FloorSpots.client), 2 planks, no crafting, no tool slot
+		Foundation = { MaxHealth = 100, Cost = { Floor = 1 } }, -- a Floor in hand (brother A 2026-12-09: "give wooden floor ... in hand"); craft: 2 Planks; every player starts with START_FLOORS
 		Reinforced = { MaxHealth = 250, Cost = { Reinforced = 1 } }, -- crafted at the bench (campfire level 3)
 		Workbench = { MaxHealth = 120, BenchTier = 1, Cost = { Workbench = 1 } },
 		Workshop = { MaxHealth = 180, BenchTier = 2, Cost = { Workshop = 1 } },
@@ -211,6 +215,7 @@ local Config = {
 	CRAFT_BENCH_SCAN_SECONDS = 0.3, -- how often the server refreshes the "BenchTier" Player attribute (for the UI)
 	CRAFT_RECIPES = {
 		{ Name = "FishingRod", Tier = 0, Amount = 1, Cost = { Plank = 2, Plastic = 1 } },
+		{ Name = "Floor", Tier = 0, Amount = 1, Cost = { Plank = 2 } }, -- a raft floor in your hand (tool bar); by hand, anywhere
 		{ Name = "Rope", Tier = 1, Amount = 1, Cost = { Plastic = 2 } },
 		{ Name = "Crowbar", Tier = 1, Amount = 1, Cost = { Scrap = 3, Plank = 1 } }, -- gear (docs/gear.md)
 		{ Name = "LifeJacket", Tier = 1, Amount = 1, Cost = { Plastic = 4, Rope = 1 } },
@@ -284,7 +289,49 @@ local Config = {
 	-- Sink = studs each place is lowered so its ground floor is under the sea (default PLACE_SINK_DEFAULT); the same on
 	-- server (loot spots, Sal's roof, iguana perches) and client. PlacesView also wrecks the view (display only, same for
 	-- everyone with a fixed seed): props knocked over or gone, a mud line where the water stood, junk floating around.
-	PLACE_SINK_DEFAULT = 2,
+	PLACE_SINK_DEFAULT = 12,
+	-- 2026-12-09 brother A "things should be a lot more drowned ... some locations almost like an island": each place
+	-- sits so only its top part is above the sea; the tall ones (hotel, water slides, ferris wheel, school, mall) stick
+	-- out like islands. Under each place: a sunken street (SunkenTown.luau) with chests to dive for.
+
+	-- Sunken street (SunkenTown.luau, drawn by SunkenTownView.client, chests by ChestService)
+	SUNKEN_HOUSES = 4, -- drowned houses on the sea floor around each place
+	SUNKEN_RING = { 24, 70 }, -- studs past the place's edge where they stand
+	SUNKEN_KEEP_CLEAR = 30, -- studs kept clear around other places and the raft
+	SUNKEN_COLORS = { Color3.fromRGB(240, 190, 120), Color3.fromRGB(130, 200, 210), Color3.fromRGB(245, 160, 150), Color3.fromRGB(190, 220, 150), Color3.fromRGB(250, 230, 160) },
+
+	-- Air underwater (AirService; brother A 2026-12-09: learn underwater games). Like Raft / Subnautica, kid-gentle.
+	AIR_SECONDS = 40, -- full breath
+	AIR_TANK_SECONDS = 30, -- each Air Tank (from Hank) adds this; up to AIR_TANK_MAX
+	AIR_TANK_MAX = 2,
+	AIR_DEEP = { { Depth = 15, Rate = 1.5 }, { Depth = 30, Rate = 2 } }, -- head this deep: air goes this much faster
+	AIR_REFILL_SECONDS = 2, -- surface: full again this fast
+	AIR_DROWN_DAMAGE = 10, -- per second with no air left
+	AIR_TICK = 0.25,
+
+	-- Chests (ChestService; Sea of Thieves / Fisch style). Coins buy things from Hank (TRADER_ITEMS).
+	CHEST_TIERS = {
+		Crate = { Coins = { 8, 12 }, Respawn = 300, Hold = 1, Color = Color3.fromRGB(196, 140, 80), Glow = Color3.fromRGB(255, 220, 150), Title = "Crate" },
+		Lockbox = { Coins = { 25, 35 }, Respawn = 600, Hold = 1, Color = Color3.fromRGB(70, 140, 220), Glow = Color3.fromRGB(120, 200, 255), Title = "Lockbox" },
+		Safe = { Coins = { 80, 120 }, Respawn = 900, Hold = 2, Color = Color3.fromRGB(240, 190, 40), Glow = Color3.fromRGB(255, 220, 80), Title = "Gold Safe" },
+	},
+	CHEST_SHARE_DISTANCE = 60, -- crewmates this close get the same coins
+	CHEST_PROMPT_DISTANCE = 12,
+	CHEST_FLOOR_CRATES = 2, -- crates lying on the sea floor near each place (plus one in every sunken house)
+
+	-- Hank's shop (CampService "Trade"; design.md §11, research study-underwater-chests-npcs.md). 3 cards at a time,
+	-- a new shelf every TRADER_ROTATE seconds; the cheapest is buyable from the first chest or two.
+	TRADER_ITEMS = {
+		{ Item = "Fish", Amount = 2, Price = 8, Icon = "🐟", Label = "2 Fish" },
+		{ Item = "Floor", Amount = 1, Price = 10, Icon = "🟫", Label = "Floor" },
+		{ Item = "Torch", Amount = 1, Price = 15, Icon = "🔥", Label = "Torch" },
+		{ Item = "Rope", Amount = 1, Price = 20, Icon = "➰", Label = "Rope" }, -- 🪢 shows as an empty box in Roblox fonts
+		{ Item = "Lantern", Amount = 1, Price = 40, Icon = "🏮", Label = "Lantern" },
+		{ Item = "AirTank", Amount = 1, Price = 60, Icon = "💨", Label = "Air Tank" },
+	},
+	TRADER_SHOW = 3,
+	TRADER_ROTATE = 300,
+	TRADER_DISTANCE = 16, -- studs from Hank to buy
 	PLACE_WRECK_FALLEN = 0.14, -- chance a small prop (lamp, sign, chair, railing) is knocked over
 	PLACE_WRECK_GONE = 0.06, -- ...or washed away
 	PLACE_WRECK_LEAN = 0.2, -- ...or leans a bit
@@ -298,18 +345,18 @@ local Config = {
 	PLACE_DEBRIS_BOB = 0.25, -- studs up and down
 	PLACE_DEBRIS_RANGE = 650, -- studs: only junk this close to the camera bobs (phones)
 	ACT1_PLACES = {
-		{ Name = "GasStation", Sink = 3, Title = "Sunny Bay Gas", Icon = "⛽", Bearing = 0, Distance = 200, Loot = { "convenience-store" } },
-		{ Name = "WaterPark", Sink = 4, Title = "Splash Cove", Icon = "💦", Bearing = 75, Distance = 230, Loot = { "snack-roof" } },
-		{ Name = "MiniGolf", Sink = 3.5, Title = "Gator Golf", Icon = "⛳", Bearing = 285, Distance = 230, Loot = { "Flooded Ticket Booth Roof_001" } },
-		{ Name = "Pier", Sink = 2.5, Title = "Sunny Bay Pier", Icon = "🎡", Bearing = 135, Distance = 400, Loot = { "SnackShack", "TicketBooth" } },
-		{ Name = "Suburbs", Sink = 2, Title = "Palm Street", Icon = "🏡", Bearing = 320, Distance = 450, Built = "Suburbs" },
+		{ Name = "GasStation", Sink = 14, Title = "Sunny Bay Gas", Icon = "⛽", Bearing = 0, Distance = 200, Loot = { "convenience-store" } },
+		{ Name = "WaterPark", Sink = 24, Title = "Splash Cove", Icon = "💦", Bearing = 75, Distance = 230, Loot = { "snack-roof" } },
+		{ Name = "MiniGolf", Sink = 18, Title = "Gator Golf", Icon = "⛳", Bearing = 285, Distance = 230, Loot = { "Flooded Ticket Booth Roof_001" } },
+		{ Name = "Pier", Sink = 14, Title = "Sunny Bay Pier", Icon = "🎡", Bearing = 135, Distance = 400, Loot = { "SnackShack", "TicketBooth" } },
+		{ Name = "Suburbs", Sink = 6, Title = "Palm Street", Icon = "🏡", Bearing = 320, Distance = 450, Built = "Suburbs" },
 		-- Palmetto Courts (brother A 2026-12-09: "islands don't come out of nowhere ... like cities, a hood with a hood
 		-- boss"): the flooded apartment blocks by the canal, where Big Sal keeps the aid crates (HOOD_BOSS, story.md).
-		{ Name = "PalmettoCourts", Sink = 2, Title = "Palmetto Courts", Icon = "🏢", Bearing = 170, Distance = 300, Loot = { "CornerStore", "TopFloor" } },
-		{ Name = "BusYard", Sink = 2, Title = "Sunny Bay Bus Yard", Icon = "🚌", Bearing = 300, Distance = 700, Loot = { "Office", "Garage" } }, -- B-AI: behind the school, past Palm Street (300 so the houses at 320 don't hide it)
-		{ Name = "Mall", Sink = 3, Title = "Sunny Bay Mall", Icon = "🛍️", Bearing = 10, Distance = 800, Loot = { "FoodCourt", "DeptStore" } }, -- B-AI: downtown, tall + far; 10 not 0 so the gas station doesn't stand in front of it
-		{ Name = "School", Sink = 3, Title = "Sunny Bay Elementary", Icon = "🏫", Bearing = 345, Distance = 660, Loot = { "Classrooms", "Gym" } }, -- B-AI: up the hill between Palm Street (320) and downtown; 345/660 keeps 80 studs from the Palm Street houses
-		{ Name = "Gardens", Sink = 2, Title = "Seabreeze Hotel", Icon = "🌻", Bearing = 245, Distance = 450, Loot = { "Greenhouse", "GardenShed" } }, -- B-AI: beach hotel on Beach Road (WSW), Grandma Rose's rooftop garden; past Gator Golf, away from the canal side
+		{ Name = "PalmettoCourts", Sink = 15, Title = "Palmetto Courts", Icon = "🏢", Bearing = 170, Distance = 300, Loot = { "CornerStore", "TopFloor" } },
+		{ Name = "BusYard", Sink = 16, Title = "Sunny Bay Bus Yard", Icon = "🚌", Bearing = 300, Distance = 700, Loot = { "Office", "Garage" } }, -- B-AI: behind the school, past Palm Street (300 so the houses at 320 don't hide it)
+		{ Name = "Mall", Sink = 22, Title = "Sunny Bay Mall", Icon = "🛍️", Bearing = 10, Distance = 800, Loot = { "FoodCourt", "DeptStore" } }, -- B-AI: downtown, tall + far; 10 not 0 so the gas station doesn't stand in front of it
+		{ Name = "School", Sink = 22, Title = "Sunny Bay Elementary", Icon = "🏫", Bearing = 345, Distance = 660, Loot = { "Classrooms", "Gym" } }, -- B-AI: up the hill between Palm Street (320) and downtown; 345/660 keeps 80 studs from the Palm Street houses
+		{ Name = "Gardens", Sink = 20, Title = "Seabreeze Hotel", Icon = "🌻", Bearing = 245, Distance = 450, Loot = { "Greenhouse", "GardenShed" } }, -- B-AI: beach hotel on Beach Road (WSW), Grandma Rose's rooftop garden; past Gator Golf, away from the canal side
 	},
 
 	-- Roads between places (B-AI; map.md §9 "Between places", RoadsView.client.luau). Display only, the same for
@@ -409,7 +456,7 @@ local Config = {
 		"Hook floating planks and plastic: aim at them and press F.",
 		"Craft a fishing rod (C), then cast with E. Keep the fish inside the bar.",
 		"Eat fish from the fish logbook (H). Hunger and thirst drain all day.",
-		"Grow your raft: tap a + next to it (2 planks).",
+		"Hold a Floor, face the water, click to place.",
 		"Feed the campfire wood to unlock more crafting.",
 		"At night something drifts in disguised as a plank. Press V to hit it.",
 		"Every 100 days you reach a harbor: a safe stop to rest.",
@@ -482,6 +529,8 @@ local Config = {
 	PET_IDLE_MIN = 5, -- seconds per idle action, at least
 	PET_IDLE_MAX = 11,
 	PET_CIRCLE_RADIUS = 20,
+	PET_FOLLOW_DISTANCE = 60, -- studs from the raft core: further than this, the gull follows its owner and fetches there
+	PET_FOLLOW_HEIGHT = 7,
 	PET_TALK_MIN = 25, -- seconds between lines
 	PET_TALK_MAX = 55,
 	PET_LINES = {
@@ -722,6 +771,32 @@ local Config = {
 	CUTSCENE_INTRO_MUSIC = "rbxassetid://9042149515", -- "Nostalgic Times (a)", APM: soft piano + strings
 	CUTSCENE_MUSIC = "rbxassetid://9042150507", -- "Dark Piano Mystery (b)", APM: story beats and boss intros
 	CUTSCENE_MUSIC_VOLUME = 0.45,
+
+	-- Sound mix (brother A 2026-12-09: "fix all audio levels, high quality audio like popular games"). One mixer
+	-- (Audio.luau): every sound plays in a group; groups set the balance, the music ducks under cutscenes and goes
+	-- muffled underwater. All Pro Sound Effects / APM tracks from the Creator Store (licensed by Roblox for every game).
+	AUDIO_GROUPS = { Music = 0.45, Ambience = 0.6, Sfx = 0.8, Voice = 1, Story = 1 }, -- Story = cutscene music + effects -- master volume per group
+	AUDIO_MUSIC = {
+		Day = { Id = "rbxassetid://1839821481", Volume = 0.35 }, -- "Optimistic Side", APM: bright, easy
+		Night = { Id = "rbxassetid://1843867314", Volume = 0.3 }, -- "Tension Repeat Drones 29", APM: night is tense
+	},
+	AUDIO_AMBIENCE = {
+		Sea = { Id = "rbxassetid://9112871350", Volume = 0.25 }, -- ship stern wash loop (always: the sea around you)
+		Day = { Id = "rbxassetid://9112751340", Volume = 0.3 }, -- surf + seagulls loop
+		Night = { Id = "rbxassetid://9112764573", Volume = 0.18 }, -- crickets from the roofs
+		Under = { Id = "rbxassetid://9112889917", Volume = 0.55 }, -- underwater bubbles drone
+	},
+	AUDIO_SFX = {
+		Splash = { Id = "rbxassetid://9125703162", Volume = 0.6 }, -- jumping into the water
+		Hammer = { Id = "rbxassetid://9114756916", Volume = 0.55 }, -- placing / fixing a piece
+		Coin = { Id = "rbxassetid://1169806635", Volume = 0.5 }, -- coins (Everyedit, free to use)
+		Pickup = { Id = "rbxassetid://1169806635", Volume = 0.25, Pitch = 1.5 }, -- an item into your bag
+		Hit = { Id = "rbxassetid://126976659766267", Volume = 0.6 }, -- your swing lands (lorenzosaudiostash)
+		HitBig = { Id = "rbxassetid://79476956608476", Volume = 0.7 }, -- combo finisher lands
+		Chest = { Id = "rbxassetid://9120829478", Volume = 0.6 }, -- wood creak: a chest opens
+		Bubbles = { Id = "rbxassetid://9113604121", Volume = 0.4 }, -- diving down
+	},
+	AUDIO_MUSIC_CUTSCENE_DUCK = 0.15, -- gameplay music share while a cutscene plays its own music
 	CUTSCENE_SFX = {
 		Shake = { Id = "rbxassetid://9112775165", Volume = 0.9, Seconds = 4 }, -- Earthquake Rumble 1, ProSoundEffects
 		Alert = { Id = "rbxassetid://9114024787", Volume = 0.35, Seconds = 3.5 }, -- Damage Zone Alarm 2, ProSoundEffects
@@ -807,6 +882,10 @@ local Config = {
 		{ Name = "BarnacleArmor", Title = "Barnacle Armor", Icon = "🐚", Cut = 0.4 },
 	},
 	GEAR_SWING_ANIM = "86856138499345", -- Studio AI generate_animation: one-handed club swing, in place
+	-- Combo (brother A 2026-12-09 "combat animations"): swings close together go 1 -> 2 -> 3 (Studio AI animations).
+	GEAR_COMBO_ANIMS = { "86856138499345", "97205761662929", "138790576571586" }, -- swing, backhand, overhead smash
+	GEAR_COMBO_WINDOW = 0.9, -- seconds after a swing that the next one continues the combo
+	GEAR_FLINCH_ANIM = "101256906989364", -- plays when you lose health to a hit
 	GEAR_SWING_COOLDOWN = 0.4, -- client: seconds between swing animations
 	GEAR_SHOW_AFTER_SWING = 2.5, -- seconds the weapon stays in your hand after a V swing with another tool out
 
@@ -889,7 +968,7 @@ local Config = {
 	LOOK_TERRAIN_WATER = true,
 	LOOK_WATER_X = { -600, 3200 }, -- X range of the terrain water (rafts sit at X = slot * RAFT_SLOT_SPACING)
 	LOOK_WATER_HALF_Z = 700, -- studs each side of the lane (z = 0)
-	LOOK_WATER_DEPTH = 12, -- studs of water under the surface
+	LOOK_WATER_DEPTH = 40, -- studs of water under the surface: deep enough for the drowned town to dive into (brother A 2026-12-09 "a lot more drowned", was 12)
 	LOOK_PART_SEA_DROP = 12,
 	-- Detailed raft wood (brother A 2026-12-09: "bit darker detailed wood"): a Studio AI MaterialVariant that Rojo
 	-- puts in MaterialService (default.project.json; scripts can't make one at runtime). The ids below are only a

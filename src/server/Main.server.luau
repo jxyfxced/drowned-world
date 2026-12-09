@@ -31,6 +31,8 @@ local ORDER = {
 	"SeaService",
 	"LightService",
 	"CampService",
+	"AirService",
+	"ChestService",
 	"BottleService",
 	"RandomEventService",
 	"CutsceneService",

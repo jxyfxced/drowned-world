@@ -42,6 +42,9 @@ for _, list in { Config.GEAR_WEAPONS, Config.GEAR_ARMOR } :: { { any } } do
 		gear[g.Name] = true
 	end
 end
+-- Coins (chests -> Hank's shop) and Air Tanks take no bag slot (like gear).
+gear.Coins = true
+gear.AirTank = true
 local requestEvent: RemoteEvent
 local lastDrop: { [Player]: number } = {}
 

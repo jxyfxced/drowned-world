@@ -27,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local CrewService = require(script.Parent:WaitForChild("CrewService"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local SaveService = require(script.Parent:WaitForChild("SaveService"))
 
@@ -336,6 +337,11 @@ local function launchGroup(members: { Player })
 		if m.Parent == Players then
 			m:SetAttribute("LobbyBoat", nil)
 			m:SetAttribute("InLobby", false)
+			-- Everyone sets out with 2 Floors in hand (brother A 2026-12-09), topped up to that, never stacked.
+			local have = InventoryService.Get(m, "Floor")
+			if have < Config.START_FLOORS then
+				InventoryService.Add(m, "Floor", Config.START_FLOORS - have)
+			end
 		end
 	end
 	for _, m in members do

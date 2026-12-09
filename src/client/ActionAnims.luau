@@ -12,7 +12,14 @@ local ActionAnims = {}
 
 local tracks: { [Animator]: { [string]: AnimationTrack } } = {}
 
+-- The sound that goes with an action (Config.AUDIO_SFX), played with the animation.
+local SOUND_OF: { [string]: string } = { Hammer = "Hammer" }
+
 function ActionAnims.Play(name: string, speed: number?)
+	if SOUND_OF[name] then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		require(script.Parent:WaitForChild("Audio")).Play(SOUND_OF[name], root and root.Position)
+	end
 	local id = (Config.ACTION_ANIMS :: { [string]: string })[name]
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")

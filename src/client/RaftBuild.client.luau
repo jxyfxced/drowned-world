@@ -30,7 +30,7 @@ local heldPiece: string? = nil
 local function pieceFromTool(tool: any): string?
 	if typeof(tool) == "string" and tool:sub(1, 6) == "Piece:" then
 		local pieceType = tool:sub(7)
-		if (Config.RAFT_PIECES :: any)[pieceType] then
+		if (Config.RAFT_PIECES :: any)[pieceType] or Config.TORCH_KINDS[pieceType] then
 			return pieceType
 		end
 	end
@@ -142,28 +142,26 @@ local function updateHover()
 		ghost.Parent = nil
 		return
 	end
-	local hit: Vector3
+	-- Where you face, one floor ahead (brother A 2026-12-09: "can only see where to place by player direction and
+	-- distance"): no mouse aiming, the same on PC and phones.
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local look = camera.CFrame.LookVector
+	if not root or not root:IsA("BasePart") then
+		ghost.Parent = nil
+		return
+	end
+	local look = root.CFrame.LookVector
 	local flat = Vector3.new(look.X, 0, look.Z)
-	if HudBus.IsTouch() and not tapPoint and root and root:IsA("BasePart") and flat.Magnitude > 1e-3 then
-		-- Touch, nothing tapped yet: the cell one step ahead of you (in reach).
-		hit = root.Position + flat.Unit * Config.RAFT_CELL_SIZE
-	else
-		-- Touch: the last tap on the world; mouse: the pointer.
-		local mouse = if HudBus.IsTouch() and tapPoint then tapPoint else UserInputService:GetMouseLocation()
-		local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
-		if math.abs(ray.Direction.Y) < 1e-4 then
-			ghost.Parent = nil
-			return
+	flat = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
+	local hit = root.Position + flat * Config.RAFT_CELL_SIZE * 0.85
+	local isTorch = heldPiece ~= nil and Config.TORCH_KINDS[heldPiece :: string] ~= nil
+	if isTorch then
+		-- A torch goes on a floor: the one ahead if there is one, else the one you stand on.
+		local ax = math.round((hit.X - origin.X) / Config.RAFT_CELL_SIZE)
+		local az = math.round((hit.Z - origin.Z) / Config.RAFT_CELL_SIZE)
+		if not raft:FindFirstChild(`{ax},{az}`) then
+			hit = root.Position
 		end
-		local t = (origin.Y - ray.Origin.Y) / ray.Direction.Y
-		if t <= 0 then
-			ghost.Parent = nil
-			return
-		end
-		hit = ray.Origin + ray.Direction * t
 	end
 	local x = math.round((hit.X - origin.X) / Config.RAFT_CELL_SIZE)
 	local z = math.round((hit.Z - origin.Z) / Config.RAFT_CELL_SIZE)
@@ -179,9 +177,16 @@ local function updateHover()
 	end
 	-- Green = you can put it here; yellow = a piece is here (X removes, R repairs); red = not next to the raft.
 	local color = if taken then Color3.fromRGB(255, 200, 80) elseif nextTo then Color3.fromRGB(80, 235, 110) else Color3.fromRGB(240, 80, 70)
+	local icon = if taken then "🔧" elseif nextTo then "👆" else "✖"
+	if isTorch then
+		local piece = raft:FindFirstChild(`{x},{z}`)
+		local free = piece ~= nil and piece:GetAttribute("Torch") == nil
+		color = if free then Color3.fromRGB(255, 170, 60) else Color3.fromRGB(240, 80, 70)
+		icon = if free then "🔥" else "✖"
+	end
 	ghost.Color = color
 	ghostGlow.Color3 = color
-	ghostIcon.Text = if taken then "🔧" elseif nextTo then "👆" else "✖"
+	ghostIcon.Text = icon
 	ghost.Size = Vector3.new(Config.RAFT_CELL_SIZE, Config.RAFT_PIECE_THICKNESS + 0.1, Config.RAFT_CELL_SIZE)
 	ghost.Position = origin + Vector3.new(x * Config.RAFT_CELL_SIZE, 0, z * Config.RAFT_CELL_SIZE)
 	ghost.Parent = workspace
@@ -209,7 +214,12 @@ end
 
 local function send(action: string)
 	if hoverX and hoverZ then
-		requestEvent:FireServer(action, hoverX, hoverZ, if action == "Place" then heldPiece else nil)
+		local isTorch = heldPiece ~= nil and Config.TORCH_KINDS[heldPiece :: string] ~= nil
+		if action == "Place" and isTorch then
+			requestEvent:FireServer("Torch", hoverX, hoverZ, heldPiece)
+		else
+			requestEvent:FireServer(action, hoverX, hoverZ, if action == "Place" then heldPiece else nil)
+		end
 		ActionAnims.Play("Hammer", 1.6)
 	end
 end

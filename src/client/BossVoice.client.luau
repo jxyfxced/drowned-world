@@ -88,6 +88,7 @@ local function speak(bossKey: string, line: string, at: BasePart)
 		local s = Instance.new("Sound")
 		s.SoundId = boss.Grunt
 		s.Volume = 0.6 * vol
+		s.SoundGroup = (require(script.Parent:WaitForChild("Audio")) :: any).Group("Voice")
 		s.Parent = SoundService
 		s:Play()
 		s.Ended:Once(function()

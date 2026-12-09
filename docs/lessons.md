@@ -78,3 +78,4 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-09 (A-AI): terrain water filled on the client only (Look.client) let only that one screen swim and stopped at a narrow band; fill swimmable water on the server (SeaService) and use ReplaceMaterial Air→Water so builders' terrain is never overwritten.
 - 2026-12-09 (A-AI): `require` of a server ModuleScript from execute_luau gives a separate copy (its Init never ran, its folders are nil): test through the service's Studio debug hook (e.g. ServerStorage.PetServiceDebug) or remotes, not by calling the module directly.
 - 2026-12-09 (A-AI): screen_capture does not show BillboardGuis; for tap buttons over world spots use a ScreenGui that follows WorldToViewportPoint (PlaceMarkers, FloorSpots), which shows and works on phones.
+- 2026-12-09 (A-AI): newer emoji (🪙 coin, 🫧 bubbles, 🪵 wood, 🪢 knot) draw as nothing or an empty box in Roblox fonts; use older ones (💰, 💨, 🪓, ➰) and check them in a screenshot.

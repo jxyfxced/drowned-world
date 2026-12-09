@@ -127,10 +127,12 @@ end)
 local beep = Instance.new("Sound")
 beep.SoundId = "rbxassetid://7743999789" -- "countdown-beep", complexlint (Creator Store, free)
 beep.Volume = 0.6
+beep.SoundGroup = (require(script.Parent:WaitForChild("Audio")) :: any).Group("Sfx")
 beep.Parent = gui
 local horn = Instance.new("Sound")
 horn.SoundId = "rbxassetid://9119077419" -- "Ship Horn Uss Constellation 2", ProSoundEffects (Creator Store, free)
 horn.Volume = 0.8
+horn.SoundGroup = (require(script.Parent:WaitForChild("Audio")) :: any).Group("Sfx")
 horn.Parent = gui
 
 -- Crew job: a button top-left ("🎣 Fisher") opens 3 big cards. Picking is saved (LobbyService -> SaveService).
