@@ -1,0 +1,434 @@
+--!strict
+-- Rescued pet (ideas.md #13): a seagull. Server decides everything.
+--
+-- Rescue: every PET_RESCUE_INTERVAL s, in daytime, each raft where a player has no pet rolls PET_RESCUE_CHANCE to
+-- get a stranded gull on a crate (DebrisService debris item "Seagull", Weight 0 so it never appears on its own).
+-- Hooking it (F, the normal debris hook) rescues it: DebrisService calls our catch handler instead of the inventory.
+-- Pet: a Model "Pet_<UserId>" in workspace.Pets (attributes OwnerId, State = "Perch" | "Out" | "Back", Carrying).
+-- It perches PET_PERCH_HEIGHT over the owner's play raft (or over the owner if there is none). Every
+-- PET_FETCH_INTERVAL s (not at night unless PET_FETCH_AT_NIGHT) it flies to the nearest free debris within
+-- PET_FETCH_RANGE of the perch, takes it (DebrisService.Take) and brings it back: InventoryService.Add to the owner.
+-- Player attribute HasPet (boolean). Session only: not saved yet (needs a field in SaveService).
+--
+-- Remotes.Pet: client FireServer("Send") asks the gull to fetch now (PET_SEND_COOLDOWN). Server replies
+--   ("Send", ok, reason) with reason "no pet" | "busy" | "too soon" | "night" | "nothing near"; anything else is ignored.
+-- Server -> client: ("Rescued"), ("Fetched", item, amount), ("Flock") when someone who has a gull hooks another one.
+--
+-- Server API: PetService.HasPet(player), GivePet(player) -> boolean, SpawnStranded(raft) -> BasePart?,
+--   PetRescued signal (player).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local DebrisService = require(script.Parent:WaitForChild("DebrisService"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local RaftService = require(script.Parent:WaitForChild("RaftService"))
+local ShipsLogService = require(script.Parent:WaitForChild("ShipsLogService"))
+
+type PetState = {
+	model: Model,
+	root: BasePart,
+	state: string, -- "Perch" | "Out" | "Back"
+	target: BasePart?,
+	carrying: { item: string, amount: number }?,
+	outStart: number,
+	nextFetch: number,
+	lastSend: number,
+}
+
+local PetService = {}
+
+local rescuedEvent = Instance.new("BindableEvent")
+PetService.PetRescued = rescuedEvent.Event
+
+local folder: Folder
+local petEvent: RemoteEvent
+local pets: { [Player]: PetState } = {}
+local stranded: { [Model]: BasePart } = {} -- raft -> its stranded-gull crate
+local lastRequest: { [Player]: number } = {}
+local rng = Random.new()
+
+local function isNight(): boolean
+	return workspace:GetAttribute("IsNight") == true
+end
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
+		return root
+	end
+	return nil
+end
+
+-- A simple block gull. TODO(brother): real seagull model + flap animation + cry sound (docs/art-needed.md).
+local function makePart(name: string, size: Vector3, color: Color3, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Shape = shape or Enum.PartType.Block
+	p.Material = Enum.Material.SmoothPlastic
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false -- never blocks the hook / build aim
+	p.CastShadow = false
+	p.Massless = true
+	return p
+end
+
+local function buildGull(): (Model, BasePart)
+	local model = Instance.new("Model")
+	model.Name = "Gull"
+	local body = makePart("Body", Vector3.new(1.1, 0.9, 1.8), Color3.fromRGB(245, 245, 240))
+	body.Anchored = true
+	body.Parent = model
+	local function add(name: string, size: Vector3, color: Color3, offset: CFrame, shape: Enum.PartType?)
+		local p = makePart(name, size, color, shape)
+		p.CFrame = body.CFrame * offset
+		p.Anchored = false
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = body
+		weld.Part1 = p
+		weld.Parent = p
+		p.Parent = model
+	end
+	-- Facing -Z (LookVector) like a CFrame.lookAt.
+	add("Head", Vector3.new(0.8, 0.8, 0.8), Color3.fromRGB(250, 250, 250), CFrame.new(0, 0.45, -1), Enum.PartType.Ball)
+	add("Beak", Vector3.new(0.2, 0.2, 0.6), Color3.fromRGB(240, 170, 40), CFrame.new(0, 0.4, -1.55))
+	add("EyeL", Vector3.new(0.12, 0.12, 0.12), Color3.fromRGB(20, 20, 20), CFrame.new(-0.33, 0.55, -1.2), Enum.PartType.Ball)
+	add("EyeR", Vector3.new(0.12, 0.12, 0.12), Color3.fromRGB(20, 20, 20), CFrame.new(0.33, 0.55, -1.2), Enum.PartType.Ball)
+	add("WingL", Vector3.new(1.6, 0.12, 0.9), Color3.fromRGB(150, 155, 165), CFrame.new(-1.2, 0.25, 0.05))
+	add("WingR", Vector3.new(1.6, 0.12, 0.9), Color3.fromRGB(150, 155, 165), CFrame.new(1.2, 0.25, 0.05))
+	add("Tail", Vector3.new(0.7, 0.12, 0.6), Color3.fromRGB(60, 60, 65), CFrame.new(0, 0.1, 1.15))
+	model.PrimaryPart = body
+	return model, body
+end
+
+function PetService.HasPet(player: Player): boolean
+	return pets[player] ~= nil
+end
+
+local function perchPosition(player: Player): Vector3?
+	local raft = RaftService.GetPlayRaft(player)
+	if raft and raft.Parent and raft:GetAttribute("OriginX") ~= nil then
+		return Vector3.new(
+			raft:GetAttribute("OriginX") :: number,
+			(raft:GetAttribute("OriginY") :: number) + Config.PET_PERCH_HEIGHT,
+			raft:GetAttribute("OriginZ") :: number
+		)
+	end
+	local root = rootOf(player)
+	return if root then root.Position + Vector3.new(2, 4, 0) else nil
+end
+
+function PetService.GivePet(player: Player): boolean
+	if pets[player] or not player.Parent then
+		return false
+	end
+	local model, body = buildGull()
+	model.Name = `Pet_{player.UserId}`
+	model:SetAttribute("OwnerId", player.UserId)
+	model:SetAttribute("State", "Perch")
+	local start = perchPosition(player) or Vector3.new(0, 10, 0)
+	model:PivotTo(CFrame.new(start))
+	model.Parent = folder
+	pets[player] = {
+		model = model,
+		root = body,
+		state = "Perch",
+		target = nil,
+		carrying = nil,
+		outStart = 0,
+		nextFetch = os.clock() + Config.PET_FETCH_INTERVAL,
+		lastSend = -math.huge,
+	}
+	player:SetAttribute("HasPet", true)
+	return true
+end
+
+local function removePet(player: Player)
+	local pet = pets[player]
+	if pet then
+		pet.model:Destroy()
+		pets[player] = nil
+	end
+	if player.Parent then
+		player:SetAttribute("HasPet", nil)
+	end
+end
+
+-- The debris hook pulled in a stranded gull.
+local function onGullCaught(player: Player, _amount: number): number
+	if PetService.GivePet(player) then
+		petEvent:FireClient(player, "Rescued")
+		ShipsLogService.AddEntry(player, "Rescued a seagull stranded on a crate. It stayed with the raft.")
+		rescuedEvent:Fire(player)
+		return 1
+	end
+	petEvent:FireClient(player, "Flock") -- already has one: this gull flies off
+	return 0
+end
+
+function PetService.SpawnStranded(raft: Model): BasePart?
+	if not raft.Parent or raft:GetAttribute("OriginX") == nil then
+		return nil
+	end
+	local old = stranded[raft]
+	if old and old.Parent then
+		return nil -- one at a time per raft
+	end
+	local crate = DebrisService.Spawn(raft, "Seagull")
+	local gull, body = buildGull()
+	gull:PivotTo(crate.CFrame * CFrame.new(0, crate.Size.Y / 2 + 0.6, 0))
+	body.Anchored = false -- welded to the drifting crate instead
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = crate
+	weld.Part1 = body
+	weld.Parent = body
+	gull.Parent = crate
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "HelpTag"
+	tag.Size = UDim2.fromOffset(110, 26)
+	tag.StudsOffset = Vector3.new(0, 3.2, 0)
+	tag.MaxDistance = 120
+	tag.AlwaysOnTop = true
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 0.35
+	label.BackgroundColor3 = Color3.fromRGB(20, 40, 60)
+	label.TextColor3 = Color3.fromRGB(255, 255, 255)
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Text = "Stranded gull!"
+	label.Parent = tag
+	tag.Parent = crate
+	stranded[raft] = crate
+	return crate
+end
+
+local function needsPet(raft: Model): boolean
+	for _, player in Players:GetPlayers() do
+		if not pets[player] and RaftService.GetPlayRaft(player) == raft then
+			return true
+		end
+	end
+	return false
+end
+
+local function rescueTick()
+	if isNight() then
+		return
+	end
+	local rafts = workspace:FindFirstChild("Rafts")
+	if not rafts then
+		return
+	end
+	for _, raft in rafts:GetChildren() do
+		if raft:IsA("Model") and needsPet(raft) and rng:NextNumber() < Config.PET_RESCUE_CHANCE then
+			PetService.SpawnStranded(raft)
+		end
+	end
+end
+
+local function flyToward(pet: PetState, goal: Vector3, dt: number): boolean
+	local pos = pet.root.Position
+	local delta = goal - pos
+	local dist = delta.Magnitude
+	if dist > 250 then
+		pet.model:PivotTo(CFrame.new(goal)) -- owner respawned far away: just appear
+		return true
+	end
+	if dist < 0.6 then
+		return true
+	end
+	local move = math.min(Config.PET_FLY_SPEED * dt, dist)
+	local newPos = pos + delta.Unit * move
+	local flat = Vector3.new(delta.X, 0, delta.Z)
+	local look = if flat.Magnitude > 0.05 then CFrame.lookAt(newPos, newPos + flat) else CFrame.new(newPos) * pet.root.CFrame.Rotation
+	pet.model:PivotTo(look)
+	return dist - move < 0.6
+end
+
+local function setState(pet: PetState, state: string)
+	pet.state = state
+	pet.model:SetAttribute("State", state)
+end
+
+local function sendOut(pet: PetState, perch: Vector3): boolean
+	local target = DebrisService.FindNearest(perch, Config.PET_FETCH_RANGE)
+	if not target then
+		return false
+	end
+	pet.target = target
+	pet.outStart = os.clock()
+	setState(pet, "Out")
+	return true
+end
+
+local function step(dt: number)
+	local now = os.clock()
+	for player, pet in pets do
+		if not pet.model.Parent then
+			pets[player] = nil
+			continue
+		end
+		local perch = perchPosition(player)
+		if not perch then
+			continue -- owner dead and no raft: hover where it is
+		end
+		if pet.state == "Perch" then
+			local bob = math.sin(now * 2) * 0.15
+			flyToward(pet, perch + Vector3.new(0, bob, 0), dt)
+			if now >= pet.nextFetch then
+				if (Config.PET_FETCH_AT_NIGHT or not isNight()) and sendOut(pet, perch) then
+					continue
+				end
+				pet.nextFetch = now + 5 -- nothing near (or night): look again soon
+			end
+		elseif pet.state == "Out" then
+			local target = pet.target
+			if not target or not target.Parent or target:GetAttribute("HookedBy") ~= nil
+				or now - pet.outStart > Config.PET_FETCH_MAX_SECONDS then
+				pet.target = nil
+				setState(pet, "Back") -- someone hooked it first, it drifted off, or too far
+				continue
+			end
+			if flyToward(pet, target.Position + Vector3.new(0, 1.5, 0), dt) then
+				local item, amount = DebrisService.Take(target)
+				pet.target = nil
+				if item and amount > 0 then
+					pet.carrying = { item = item, amount = amount }
+					pet.model:SetAttribute("Carrying", item)
+				end
+				setState(pet, "Back")
+			end
+		else -- "Back"
+			if flyToward(pet, perch, dt) then
+				local carrying = pet.carrying
+				if carrying then
+					local added = InventoryService.Add(player, carrying.item, carrying.amount)
+					petEvent:FireClient(player, "Fetched", carrying.item, added)
+				end
+				pet.carrying = nil
+				pet.model:SetAttribute("Carrying", nil)
+				pet.nextFetch = now + Config.PET_FETCH_INTERVAL
+				setState(pet, "Perch")
+			end
+		end
+	end
+end
+
+local function onRequest(player: Player, action: any)
+	if action ~= "Send" then
+		return -- not a real action: ignore without a reply
+	end
+	local now = os.clock()
+	if now - (lastRequest[player] or -math.huge) < Config.PET_REQUEST_COOLDOWN then
+		return -- spam: ignore
+	end
+	lastRequest[player] = now
+	local function reply(ok: boolean, reason: string?)
+		petEvent:FireClient(player, "Send", ok, reason)
+	end
+	local pet = pets[player]
+	if not pet then
+		reply(false, "no pet")
+		return
+	end
+	if pet.state ~= "Perch" then
+		reply(false, "busy")
+		return
+	end
+	if now - pet.lastSend < Config.PET_SEND_COOLDOWN then
+		reply(false, "too soon")
+		return
+	end
+	if isNight() and not Config.PET_FETCH_AT_NIGHT then
+		reply(false, "night")
+		return
+	end
+	local perch = perchPosition(player)
+	if not perch or not sendOut(pet, perch) then
+		reply(false, "nothing near")
+		return
+	end
+	pet.lastSend = now
+	reply(true)
+end
+
+function PetService.Init()
+	folder = Instance.new("Folder")
+	folder.Name = "Pets"
+	folder.Parent = workspace
+
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	petEvent = Instance.new("RemoteEvent")
+	petEvent.Name = "Pet"
+	petEvent.Parent = remotes
+
+	DebrisService.SetCatchHandler("Seagull", onGullCaught)
+end
+
+-- Studio-only test hook: ServerStorage.PetServiceDebug:Invoke("Give", player) / ("Strand", player) /
+-- ("State", player) / ("FetchNow", player) / ("Remove", player). Not made in live servers.
+local function makeStudioDebugHook()
+	local hook = Instance.new("BindableFunction")
+	hook.Name = "PetServiceDebug"
+	hook.OnInvoke = function(action: string, player: any): any
+		if typeof(player) ~= "Instance" or not player:IsA("Player") then
+			return nil
+		end
+		if action == "Give" then
+			return PetService.GivePet(player)
+		elseif action == "Strand" then
+			local raft = RaftService.GetPlayRaft(player)
+			return raft and PetService.SpawnStranded(raft)
+		elseif action == "State" then
+			local pet = pets[player]
+			return pet and pet.state
+		elseif action == "FetchNow" then
+			local pet = pets[player]
+			if pet then
+				pet.nextFetch = 0
+			end
+			return pet ~= nil
+		elseif action == "Remove" then
+			removePet(player)
+			return true
+		end
+		return nil
+	end
+	hook.Parent = game:GetService("ServerStorage")
+end
+
+function PetService.Start()
+	petEvent.OnServerEvent:Connect(onRequest)
+	RunService.Heartbeat:Connect(step)
+	Players.PlayerRemoving:Connect(function(player)
+		removePet(player)
+		lastRequest[player] = nil
+	end)
+	if RunService:IsStudio() then
+		makeStudioDebugHook()
+	end
+	while true do
+		task.wait(Config.PET_RESCUE_INTERVAL)
+		for raft, crate in stranded do
+			if not crate.Parent or not raft.Parent then
+				stranded[raft] = nil
+			end
+		end
+		rescueTick()
+	end
+end
+
+return PetService

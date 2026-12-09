@@ -62,6 +62,7 @@ local Config = {
 		Plastic = { Weight = 30, Min = 1, Max = 2 },
 		Scrap = { Weight = 20, Min = 1, Max = 1 },
 		Rope = { Weight = 3, Min = 1, Max = 1 }, -- rare find (RARE_ITEMS)
+		Seagull = { Weight = 0, Min = 1, Max = 1 }, -- a stranded gull on a crate; only PetService spawns it (Weight 0)
 	},
 	HOOK_RANGE = 35, -- studs: farthest debris a player can hook
 	HOOK_COOLDOWN = 0.5, -- seconds between hook requests from one player
@@ -189,6 +190,7 @@ local Config = {
 		Eel = "Uncommon",
 		Tuna = "Rare",
 		Moonfish = "Legendary",
+		Seagull = "Rare", -- rescuing the pet gull (PetService)
 		Rope = "Rare", -- a drifting coil of rope (DEBRIS_TYPES); also craftable, but only hooked rope is announced
 	},
 	RARE_CALLOUT_MIN_RANK = 2, -- Rare and up are announced
@@ -230,6 +232,21 @@ local Config = {
 	STORY_LOG_PREFIX = "Radio: ", -- ship's log line = prefix + broadcast title
 	STORY_RADIO_SECONDS = 12, -- a broadcast card closes itself after this long (click closes it sooner)
 	STORY_REPLAY_COOLDOWN = 2, -- seconds between "Replay" requests from one player
+
+	-- Rescued pet (PetService, ideas.md #13). Now and then a gull stranded on a crate drifts past a raft where someone
+	-- has no pet; hook it (F) to rescue it. It perches over your raft and every so often flies out to fetch the
+	-- nearest floating debris for you. K sends it right away. Not saved yet (session only).
+	-- TODO(brother): pet skins could be a fair Robux item (ideas.md #13); a dog too? Not built.
+	PET_RESCUE_INTERVAL = 90, -- seconds between rescue rolls for each raft
+	PET_RESCUE_CHANCE = 0.5, -- chance per roll that a stranded gull drifts in (daytime only)
+	PET_PERCH_HEIGHT = 7, -- studs above the raft core where the gull sits
+	PET_FETCH_INTERVAL = 35, -- seconds between fetch trips on its own
+	PET_FETCH_RANGE = 60, -- studs from the perch: farthest debris it will go for
+	PET_FETCH_AT_NIGHT = false, -- false = the gull stays perched at night (mimics are out)
+	PET_FLY_SPEED = 16, -- studs per second
+	PET_FETCH_MAX_SECONDS = 12, -- a trip out longer than this is given up (it flies back empty)
+	PET_SEND_COOLDOWN = 15, -- seconds between K presses that send it out
+	PET_REQUEST_COOLDOWN = 0.5, -- seconds between any "Pet" requests from one player
 }
 
 return Config
