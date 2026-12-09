@@ -67,6 +67,25 @@ local Config = {
 		Bottle = { Weight = 0, Min = 1, Max = 1 }, -- a message in a bottle; only BottleService spawns it (Weight 0)
 		Crate = { Weight = 0, Min = 1, Max = 1 }, -- a loot crate off the random-event tanker; only RandomEventService spawns it
 	},
+	-- Debris look (AI art pass 5): Studio AI meshes for some debris items, stretched to the old part size.
+	-- Delete an entry for that item's old plain part. Plank stays a part on purpose: night mimics disguise
+	-- as planks (MimicService), so a plank must keep looking like a mimic's disguise.
+	-- If a mesh can't load (e.g. asset permission in a live server), that item keeps the plain part.
+	-- Size (optional) replaces the old part size for that item.
+	DEBRIS_MESHES = {
+		Plastic = { Mesh = "rbxassetid://122071241721029", Texture = "rbxassetid://99560809295538" }, -- blue barrel
+		Rope = {
+			Mesh = "rbxassetid://83643560617061",
+			Texture = "rbxassetid://70837515674503",
+			Size = Vector3.new(1.8, 0.5, 1.8), -- a flat coil
+		},
+		Seagull = { -- the gull's crate (PetService)
+			Mesh = "rbxassetid://91416495125237",
+			Texture = "rbxassetid://136060734039313",
+			Size = Vector3.new(2.4, 1.6, 2.4),
+		},
+		Crate = { Mesh = "rbxassetid://91416495125237", Texture = "rbxassetid://136060734039313" }, -- tanker loot
+	} :: { [string]: { Mesh: string, Texture: string?, Size: Vector3? } },
 	HOOK_RANGE = 35, -- studs: farthest debris a player can hook
 	HOOK_COOLDOWN = 0.5, -- seconds between hook requests from one player
 	HOOK_PULL_SPEED = 14, -- studs per second the hooked debris moves toward the player
