@@ -33,8 +33,23 @@ ghost.Anchored = true
 ghost.CanCollide = false
 ghost.CanQuery = false
 ghost.CanTouch = false
-ghost.Transparency = 0.6
-ghost.Material = Enum.Material.ForceField
+ghost.Transparency = 0.35
+ghost.Material = Enum.Material.WoodPlanks -- the floor you are about to place, glowing green (like the hits)
+local ghostGlow = Instance.new("SelectionBox")
+ghostGlow.LineThickness = 0.12
+ghostGlow.Adornee = ghost
+ghostGlow.Parent = ghost
+local ghostTag = Instance.new("BillboardGui")
+ghostTag.Size = UDim2.fromOffset(60, 60)
+ghostTag.StudsOffset = Vector3.new(0, 3, 0)
+ghostTag.AlwaysOnTop = true
+ghostTag.Parent = ghost
+local ghostIcon = Instance.new("TextLabel")
+ghostIcon.Size = UDim2.fromScale(1, 1)
+ghostIcon.BackgroundTransparency = 1
+ghostIcon.TextScaled = true
+ghostIcon.Text = "👆"
+ghostIcon.Parent = ghostTag
 ghost.Size = Vector3.new(Config.RAFT_CELL_SIZE, Config.RAFT_PIECE_THICKNESS, Config.RAFT_CELL_SIZE)
 
 local gui = Instance.new("ScreenGui")
@@ -67,9 +82,9 @@ local function hintText(): string
 	table.sort(parts)
 	local cost = if #parts > 0 then ` ({table.concat(parts, ", ")})` else ""
 	if HudBus.IsTouch() then
-		return `BUILD {pieceType}{cost}  ·  tap the deck to pick a spot`
+		return `{pieceType}{cost}  ·  tap the deck`
 	end
-	return `BUILD {pieceType}{cost}  ·  Q: next  ·  Click: place  ·  X: remove  ·  R: repair  ·  B: exit`
+	return `{pieceType}{cost}  ·  Click: place  ·  Q: next  ·  X: remove  ·  R: fix`
 end
 hint.Text = hintText()
 player.AttributeChanged:Connect(function(attribute)
@@ -137,14 +152,31 @@ local function updateHover()
 	end
 	hoverX, hoverZ = x, z
 	local taken = raft:FindFirstChild(`{x},{z}`) ~= nil
-	ghost.Color = if taken then Color3.fromRGB(255, 200, 80) else Color3.fromRGB(120, 220, 255)
+	local nextTo = false
+	for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+		nextTo = nextTo or raft:FindFirstChild(`{x + d[1]},{z + d[2]}`) ~= nil
+	end
+	-- Green = you can put it here; yellow = a piece is here (X removes, R repairs); red = not next to the raft.
+	local color = if taken then Color3.fromRGB(255, 200, 80) elseif nextTo then Color3.fromRGB(80, 235, 110) else Color3.fromRGB(240, 80, 70)
+	ghost.Color = color
+	ghostGlow.Color3 = color
+	ghostIcon.Text = if taken then "🔧" elseif nextTo then "👆" else "✖"
 	ghost.Size = Vector3.new(Config.RAFT_CELL_SIZE, Config.RAFT_PIECE_THICKNESS + 0.1, Config.RAFT_CELL_SIZE)
 	ghost.Position = origin + Vector3.new(x * Config.RAFT_CELL_SIZE, 0, z * Config.RAFT_CELL_SIZE)
 	ghost.Parent = workspace
 end
 
 local function setBuilding(on: boolean)
+	if building == on then
+		return
+	end
 	building = on
+	-- Build mode = the hammer in hand (Toolbar.client.luau).
+	if on and HudBus.GetState("Tool") ~= "Hammer" then
+		HudBus.SetState("Tool", "Hammer")
+	elseif not on and HudBus.GetState("Tool") == "Hammer" then
+		HudBus.SetState("Tool", "Hook")
+	end
 	gui.Enabled = on
 	tapPoint = nil
 	HudBus.SetState("Building", on)
@@ -169,6 +201,11 @@ end
 
 HudBus.Register("Build", function()
 	setBuilding(not building)
+end)
+HudBus.StateChanged:Connect(function(key: string, value: any)
+	if key == "Tool" then
+		setBuilding(value == "Hammer")
+	end
 end)
 
 UserInputService.InputBegan:Connect(function(input, processed)

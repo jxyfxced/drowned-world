@@ -153,6 +153,12 @@ local function toggle()
 	end
 end
 HudBus.Register("Craft", toggle)
+-- The Workbench's "Craft" prompt (SupplyBenchService) opens this panel.
+game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt)
+	if prompt.Name == "CraftPrompt" and not gui.Enabled then
+		toggle()
+	end
+end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.C then

@@ -85,8 +85,17 @@ local function nearestInRange(from: Vector3): BasePart?
 	return best
 end
 
+local function holdingHook(): boolean
+	return HudBus.GetState("Tool") == "Hook"
+end
+
 local function updateAim()
 	aimed = nil
+	if not holdingHook() then
+		hint.Visible = false
+		highlight.Parent = nil
+		return
+	end
 	local from = rootPosition()
 	local touch = HudBus.IsTouch()
 	local target: BasePart? = nil
@@ -104,7 +113,7 @@ local function updateAim()
 		local part = target
 		local inRange = (part.Position - from).Magnitude <= Config.HOOK_RANGE
 		local item = part:GetAttribute("Item") or "?"
-		hint.Text = if inRange then (if touch then `Hook: {item}` else `F: hook {item}`) else `{item}: too far`
+		hint.Text = if inRange then (if touch then `Hook: {item}` else `Click: hook {item}`) else `{item}: too far`
 		hint.Visible = true
 		highlight.OutlineColor = if inRange then Color3.fromRGB(255, 230, 120) else Color3.fromRGB(160, 160, 160)
 		highlight.Adornee = part
@@ -122,7 +131,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.F and aimed then
+	local key = input.KeyCode == Enum.KeyCode.F or input.UserInputType == Enum.UserInputType.MouseButton1
+	if key and aimed and holdingHook() then
 		requestEvent:FireServer("Hook", aimed)
 	end
 end)

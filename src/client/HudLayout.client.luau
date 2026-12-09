@@ -1,7 +1,7 @@
 --!strict
 -- HUD layout (design.md §8). Display only; everything it shows comes from replicated state.
---   Right edge: Inventory (G), Craft (C), Build (B), Logbook (H), Ship's log (J), Bottle (N), Map (M), Crew (P) buttons → HudBus.
---   Bottom-centre: 6-slot hotbar + relic slot (placeholders). Top-left: objective card (ObjectiveCard.client.luau).
+--   Right edge: icon buttons Bag (G), Craft (C), Fish book (H), Ship's log (J), Bottle (N), Crew (P) → HudBus.
+--   Bottom-centre: the tool bar (Toolbar.client.luau). Top-left: objective card (ObjectiveCard.client.luau).
 --   Top-left under the Roblox bar: crew portraits with health. Night: darker screen edges (no mimic HUD).
 -- The day counter is Main.client.luau; survival bars are SurvivalBars.client.luau.
 -- The compass strip (Last City / next harbor) is Compass.client.luau.
@@ -34,14 +34,14 @@ end
 -- Right-edge buttons -------------------------------------------------------------------------------
 
 local BUTTONS = {
-	{ Name = "Inventory", Text = "Bag", Key = "G" },
-	{ Name = "Craft", Text = "Craft", Key = "C" },
-	{ Name = "Build", Text = "Build", Key = "B" },
-	{ Name = "Logbook", Text = "Fish", Key = "H" },
-	{ Name = "ShipsLog", Text = "Log", Key = "J" },
-	{ Name = "Bottle", Text = "Bottle", Key = "N" },
-	{ Name = "Map", Text = "Map", Key = "M" }, -- no map yet: greyed out
-	{ Name = "Crew", Text = "Crew", Key = "P" },
+	-- An icon first (young kids read pictures), the key small under it. Build is the hammer in the tool bar now;
+	-- the Map button comes back when there is a map (cut, not shown greyed out).
+	{ Name = "Inventory", Text = "🎒", Key = "G" },
+	{ Name = "Craft", Text = "🔧", Key = "C" },
+	{ Name = "Logbook", Text = "🐟", Key = "H" },
+	{ Name = "ShipsLog", Text = "📖", Key = "J" },
+	{ Name = "Bottle", Text = "✉️", Key = "N" },
+	{ Name = "Crew", Text = "👥", Key = "P" },
 }
 local BUTTON_SIZE = 56
 
@@ -66,20 +66,25 @@ for i, info in BUTTONS do
 	button.BackgroundColor3 = DARK
 	button.BackgroundTransparency = 0.3
 	button.Font = Enum.Font.GothamBold
-	button.TextSize = 14
+	button.TextSize = 24
 	button.TextColor3 = LIGHT
-	button.Text = `{info.Text}\n{info.Key}`
+	button.Text = info.Text
+	local keyLabel = Instance.new("TextLabel")
+	keyLabel.BackgroundTransparency = 1
+	keyLabel.AnchorPoint = Vector2.new(1, 1)
+	keyLabel.Position = UDim2.new(1, -4, 1, -2)
+	keyLabel.Size = UDim2.fromOffset(14, 14)
+	keyLabel.Text = info.Key
+	keyLabel.TextColor3 = LIGHT
+	keyLabel.TextTransparency = 0.35
+	keyLabel.Font = Enum.Font.GothamBold
+	keyLabel.TextSize = 11
+	keyLabel.Parent = button
 	button.Parent = column
 	corner(button, 8)
-	if info.Name == "Map" then
-		button.AutoButtonColor = false
-		button.TextTransparency = 0.6
-		button.Text = `{info.Text}\nsoon` -- TODO(brother): the map needs a world map / route (Stage 2)
-	else
-		button.Activated:Connect(function()
-			HudBus.Toggle(info.Name)
-		end)
-	end
+	button.Activated:Connect(function()
+		HudBus.Toggle(info.Name)
+	end)
 end
 
 -- Touch: these menus fold into one expandable button (MobileHud.client.luau), so the column hides.
@@ -91,44 +96,7 @@ UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateColumn
 player:GetAttributeChangedSignal("ForceMobileHud"):Connect(updateColumn)
 updateColumn()
 
--- Hotbar (bottom-centre) ----------------------------------------------------------------------------
--- TODO(brother): what goes in the 6 slots (tools? food?) and how the relic slot fills (Relics are Stage 2).
-
-local SLOT = 52
-local SLOT_GAP = 6
-
-local hotbar = Instance.new("Frame")
-hotbar.Name = "Hotbar"
-hotbar.AnchorPoint = Vector2.new(0.5, 1)
-hotbar.Position = UDim2.new(0.5, 0, 1, -12)
-hotbar.Size = UDim2.fromOffset(7 * SLOT + 6 * SLOT_GAP + 10, SLOT)
-hotbar.BackgroundTransparency = 1
-hotbar.Parent = gui
-
-for i = 1, 7 do
-	local isRelic = i == 7
-	local slot = Instance.new("TextLabel")
-	slot.Name = if isRelic then "Relic" else `Slot{i}`
-	slot.Size = UDim2.fromOffset(SLOT, SLOT)
-	slot.Position = UDim2.fromOffset((i - 1) * (SLOT + SLOT_GAP) + (if isRelic then 10 else 0), 0)
-	slot.BackgroundColor3 = DARK
-	slot.BackgroundTransparency = 0.45
-	slot.Font = Enum.Font.GothamBold
-	slot.TextSize = if isRelic then 10 else 12
-	slot.TextColor3 = LIGHT
-	slot.TextTransparency = 0.4
-	slot.TextXAlignment = if isRelic then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
-	slot.TextYAlignment = if isRelic then Enum.TextYAlignment.Center else Enum.TextYAlignment.Top
-	slot.Text = if isRelic then "RELIC" else ` {i}`
-	slot.Parent = hotbar
-	corner(slot, 6)
-	if isRelic then
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = Color3.fromRGB(220, 180, 80)
-		stroke.Thickness = 2
-		stroke.Parent = slot
-	end
-end
+-- Hotbar: the tool bar (Hook / Build / Fish) is Toolbar.client.luau.
 
 -- Objective: a card top-left (ObjectiveCard.client.luau, ideas.md #3). Crew portraits move down under it while it shows.
 

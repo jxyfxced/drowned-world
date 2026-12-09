@@ -50,8 +50,7 @@ local NORMAL: { Action } = {
 	{ Name = "Fish", Text = "Fish", Action = "Fish" },
 	{ Name = "Hook", Text = "Hook", Action = "Hook" },
 	{ Name = "Hit", Text = "Hit", Action = "Hit" },
-	{ Name = "Build", Text = "Build", Toggle = "Build" },
-	{ Name = "Gull", Text = "Gull", Action = "Pet" },
+	{ Name = "Gull", Text = "Gull", Action = "Pet" }, -- Build = the hammer in the tool bar (Toolbar.client.luau)
 }
 local BUILDING: { Action } = {
 	{ Name = "Place", Text = "Place", Action = "BuildPlace" },
@@ -189,7 +188,12 @@ local function layout()
 	end
 	for _, info in list do
 		local ok = true
-		if info.Name == "Hit" then
+		local tool = HudBus.GetState("Tool")
+		if info.Name == "Hook" then
+			ok = tool == "Hook" -- only the tool in hand shows its button
+		elseif info.Name == "Fish" then
+			ok = tool == "Rod" or (HudBus.GetState("FishState") or "Idle") ~= "Idle"
+		elseif info.Name == "Hit" then
 			ok = hasMimicOut()
 		elseif info.Name == "Gull" then
 			ok = player:GetAttribute("HasPet") == true
@@ -314,10 +318,11 @@ local function refresh()
 end
 
 HudBus.StateChanged:Connect(function(key: string)
-	if key == "Building" then
+	if key == "Building" or key == "Tool" then
 		refresh()
 	elseif key == "FishState" then
 		updateFishText()
+		layout()
 	end
 end)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)

@@ -175,11 +175,16 @@ local function press()
 	end
 end
 
+-- Fishing keys only work with the rod in hand (tool bar, Toolbar.client.luau); a cast already out can be finished.
+local function rodInHand(): boolean
+	return HudBus.GetState("Tool") == "Rod" or state ~= "Idle"
+end
+
 UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then
+	if processed or not rodInHand() then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.E then
+	if input.KeyCode == Enum.KeyCode.E or (input.UserInputType == Enum.UserInputType.MouseButton1 and state == "Idle") then
 		holding = true
 		press()
 	elseif input.UserInputType == Enum.UserInputType.MouseButton1 and (state == "Bite" or state == "Reeling") then
@@ -198,6 +203,9 @@ end)
 
 -- Mobile "Fish" button (MobileHud.client.luau): press = E down, release = E up (hold to reel).
 HudBus.RegisterAction("Fish", function(down: boolean)
+	if down and not rodInHand() then
+		return
+	end
 	holding = down
 	if down then
 		press()

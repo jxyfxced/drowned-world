@@ -28,7 +28,8 @@ local Config = {
 	RAFT_PIECE_THICKNESS = 1, -- studs
 	RAFT_DECK_Y = 0, -- world height of the deck's centre (sea level until real water exists)
 	RAFT_SLOT_SPACING = 300, -- studs between rafts in one server
-	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }, -- starter raft = the core (Supply Bench) + these cells: a plus of 5 big pieces (brother A)
+	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, -1 } }, -- starter raft = the core + the hearth + these cells: a plus of 5 big pieces (brother A)
+	RAFT_HEARTH_CELL = { 0, 1 }, -- the Campfire floor, in front of the spawn spot; fixed like the core (SupplyBenchService)
 	RAFT_MAX_RADIUS = 5, -- no piece further than this many cells from the core (5 x 12 = 60 studs)
 	RAFT_CORE_SPAWN_OFFSET = Vector3.new(0, 4, 4), -- where players appear on the core: beside the Supply Bench, not on it
 	RAFT_REACH = 30, -- studs: max distance from a player to a cell they build on or repair (cells are 12 studs)
@@ -39,6 +40,7 @@ local Config = {
 		-- Cost = items taken from the builder's inventory when placed (given back when removed; nothing back
 		-- when it breaks). BenchTier = this piece is a crafting bench of that tier (CraftingService).
 		Core = { MaxHealth = 500, BenchTier = 1 }, -- never destroyed or removed (design.md §5); it is the Supply Bench (tier 1), so every raft can craft from the start
+		Hearth = { MaxHealth = 300 }, -- the Campfire floor: a starter piece, never removed or destroyed
 		Foundation = { MaxHealth = 100, Cost = { Plank = 2 } },
 		Reinforced = { MaxHealth = 250, Cost = { Reinforced = 1 } }, -- crafted at a tier 2 bench
 		Workbench = { MaxHealth = 120, BenchTier = 1, Cost = { Workbench = 1 } },
@@ -70,6 +72,7 @@ local Config = {
 		Seagull = { Weight = 0, Min = 1, Max = 1 }, -- a stranded gull on a crate; only PetService spawns it (Weight 0)
 		Bottle = { Weight = 0, Min = 1, Max = 1 }, -- a message in a bottle; only BottleService spawns it (Weight 0)
 		Crate = { Weight = 0, Min = 1, Max = 1 }, -- a loot crate off the random-event tanker; only RandomEventService spawns it
+		Junk = { Weight = 22, Min = 1, Max = 2 }, -- floating barrels: the Shredder turns them into materials (SHRED_*)
 	},
 	-- Debris look (AI art pass 5): Studio AI meshes for some debris items, stretched to the old part size.
 	-- Delete an entry for that item's old plain part. Plank stays a part on purpose: night mimics disguise
@@ -185,11 +188,13 @@ local Config = {
 		{ Name = "Reinforced", Tier = 3, Amount = 1, Cost = { Plank = 3, Scrap = 2, Rope = 1 } }, -- Tier = campfire level at the Supply Bench (1..6)
 	},
 
-	-- Supply Bench (SupplyBenchService, brother A 2026-12-09): a Supply Chest you put crafting materials in (shared by
-	-- the crew; crafting at the bench pays from it) and a Campfire you keep lit. Feeding it levels it up 1..6; a recipe's
+	-- Stations (SupplyBenchService, brother A 2026-12-09): Workbench + Shredder on the core floor (junk -> crew store;
+	-- crafting at the bench pays from it), Campfire on the hearth floor that you keep lit. Feeding it levels it up 1..6; a recipe's
 	-- Tier above 0 = the campfire level it needs. While the fire is out the bench only crafts level 1.
-	SUPPLY_MATERIALS = { "Plank", "Plastic", "Scrap", "Rope" }, -- what "Put in" takes from your bag (crafting materials only)
-	SUPPLY_CHEST_MAX = 999, -- per material
+	SUPPLY_MATERIALS = { "Plank", "Plastic", "Scrap", "Rope" }, -- the crew store (shredder output) and its board
+	SUPPLY_STORE_MAX = 999, -- per material
+	SHRED_PER_JUNK = 2, -- materials one Junk shreds into
+	SHRED_OUTPUT = { Plank = 5, Plastic = 3, Scrap = 2 }, -- weights for what comes out
 	SUPPLY_PROMPT_DISTANCE = 10, -- studs for the chest / fire prompts
 	SUPPLY_USE_COOLDOWN = 0.25, -- seconds between a player's chest / fire uses
 	FIRE_MAX_FUEL = 100,
@@ -211,14 +216,15 @@ local Config = {
 	-- Target = what the beam marks: "Debris" (nearest floating Plank), "Raft" (your raft's core), "Bench" (a bench on
 	-- your raft), "Water" (a fishing spot by the raft). Button = HUD button that pulses (for steps with no world target).
 	OBJECTIVE_STEPS = {
-		{ Text = "Hook planks from the sea (aim + F)", Attr = "Item_Plank", Need = 4, Target = "Debris", Reward = { Plastic = 1 } },
+		{ Text = "Hook planks: click them", Attr = "Item_Plank", Need = 4, Target = "Debris", Reward = { Plastic = 1 } },
 		{ Text = "Craft a fishing rod (C)", Attr = "Item_FishingRod", Need = 1, Button = "Craft", Reward = { Scrap = 2 } },
-		{ Text = "Catch a fish (E)", Attr = "Fish_*", Need = 1, Target = "Water", Reward = { Plank = 3 } },
-		{ Text = "Craft rope at the Supply Bench (C)", Attr = "Item_Rope", Need = 1, Target = "Bench", Reward = { Scrap = 3 } },
+		{ Text = "Pick the rod (3), catch a fish", Attr = "Fish_*", Need = 1, Target = "Water", Reward = { Plank = 3 } },
+		{ Text = "Craft rope at the Workbench", Attr = "Item_Rope", Need = 1, Target = "Bench", Reward = { Scrap = 3 } },
 	},
 	OBJECTIVE_LAST_DAY = 3, -- the card and beam go away once your crew's RunDay passes this
 	OBJECTIVE_DISMISS_COOLDOWN = 1, -- seconds between "Dismiss" requests from one player
-	OBJECTIVE_BEAM_HEIGHT = 60, -- studs
+	OBJECTIVE_BEAM_HEIGHT = 40, -- studs
+	OBJECTIVE_BEAM_WIDTH = 0.7, -- studs: thin, so it points without covering the screen (brother A: clearer view)
 	OBJECTIVE_BEAM_COLOR = Color3.fromRGB(255, 225, 120),
 	OBJECTIVE_BEAM_HIDE_DISTANCE = 10, -- studs: the beam hides when you stand this close to its target
 	OBJECTIVE_WATER_OFFSET = 14, -- studs off the raft core where the "Water" beam stands
@@ -412,6 +418,11 @@ local Config = {
 			Offset = Vector3.new(0, 3.4, 0),
 			Hide = { "Mast", "Cage" },
 		},
+		-- Drowned beach town (2026-12-09, brother A "improve the surroundings"): roof, palm tops, a sunk fishing boat.
+		["KitRoof/Body"] = { Mesh = "rbxassetid://104970195057429", Texture = "rbxassetid://118857412533823" },
+		["KitRoofFar/Body"] = { Mesh = "rbxassetid://104970195057429", Texture = "rbxassetid://118857412533823" },
+		["KitPalms/Body"] = { Mesh = "rbxassetid://118291011122939", Texture = "rbxassetid://70549197429062" },
+		["KitBoat/Body"] = { Mesh = "rbxassetid://122560026834133", Texture = "rbxassetid://103047826687415" },
 	} :: { [string]: { Mesh: string, Texture: string?, Size: Vector3?, Offset: Vector3?, Hide: { string }? } },
 	SCENERY_EDGE_MIN = 38, -- "Edge" pieces (small floating clutter): studs from the lane; debris spawns within +-25
 	SCENERY_EDGE_MAX = 55,
@@ -536,11 +547,12 @@ local Config = {
 	LOOK_WATER_REFLECTANCE = 0.45, -- strong sun glints (the sparkle in the hits)
 	-- Faded paint for the drowned city (WaterLevel.client) instead of grey concrete.
 	LOOK_RUIN_PAINT = {
-		Color3.fromRGB(242, 167, 160),
-		Color3.fromRGB(159, 216, 203),
-		Color3.fromRGB(246, 227, 161),
-		Color3.fromRGB(167, 196, 242),
-		Color3.fromRGB(235, 220, 200),
+		-- Mid-tone beach-town paint: the paler set turned white under the brighter sun (2026-12-09).
+		Color3.fromRGB(226, 128, 110),
+		Color3.fromRGB(88, 180, 168),
+		Color3.fromRGB(232, 190, 90),
+		Color3.fromRGB(110, 156, 220),
+		Color3.fromRGB(214, 176, 140),
 	},
 	LOOK_RUIN_ROOF = Color3.fromRGB(196, 84, 64), -- red-brown broken top floors
 

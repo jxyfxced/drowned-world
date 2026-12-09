@@ -158,7 +158,7 @@ local function makePiece(raft: Model, x: number, z: number, pieceType: string, h
 	part:SetAttribute("PieceType", pieceType)
 	part:SetAttribute("MaxHealth", info.MaxHealth)
 	part:SetAttribute("Health", math.clamp(health or info.MaxHealth, 1, info.MaxHealth))
-	if info.BenchTier then
+	if info.BenchTier and pieceType ~= "Core" then -- the core's Workbench is SupplyBenchService's
 		addBenchModel(part, info.BenchTier)
 	end
 	part.Parent = raft
@@ -210,6 +210,7 @@ end
 
 local function buildStarter(raft: Model)
 	makePiece(raft, 0, 0, "Core")
+	makePiece(raft, Config.RAFT_HEARTH_CELL[1], Config.RAFT_HEARTH_CELL[2], "Hearth")
 	for _, cell in Config.RAFT_START_PIECES do
 		makePiece(raft, cell[1], cell[2], "Foundation")
 	end
@@ -259,7 +260,7 @@ local function inReach(player: Player, raft: Model, x: number, z: number): boole
 end
 
 local function place(player: Player, raft: Model, x: number, z: number, pieceType: any): (boolean, string?)
-	if typeof(pieceType) ~= "string" or pieceType == "Core" or Config.RAFT_PIECES[pieceType] == nil then
+	if typeof(pieceType) ~= "string" or pieceType == "Core" or pieceType == "Hearth" or Config.RAFT_PIECES[pieceType] == nil then
 		return false, "bad piece"
 	end
 	if getPiece(raft, x, z) then
@@ -286,8 +287,8 @@ local function remove(player: Player, raft: Model, x: number, z: number, _pieceT
 		return false, "no piece"
 	end
 	local pieceType = piece:GetAttribute("PieceType")
-	if pieceType == "Core" then
-		return false, "core can't be removed"
+	if pieceType == "Core" or pieceType == "Hearth" then
+		return false, "this floor stays"
 	end
 	piece:Destroy()
 	-- The remover gets the piece's cost back (pieces that sink because they came loose give nothing).
@@ -461,7 +462,8 @@ function RaftService.Damage(raft: Model, x: number, z: number, amount: number): 
 		return false
 	end
 	local health = (piece:GetAttribute("Health") :: number) - amount
-	if piece:GetAttribute("PieceType") == "Core" then
+	local kind = piece:GetAttribute("PieceType")
+	if kind == "Core" or kind == "Hearth" then
 		piece:SetAttribute("Health", math.max(health, 1))
 		return false
 	end
@@ -503,12 +505,14 @@ function RaftService.LoadLayout(player: Player, layout: { PieceData })
 	end
 	raft:ClearAllChildren()
 	makePiece(raft, 0, 0, "Core")
+	makePiece(raft, Config.RAFT_HEARTH_CELL[1], Config.RAFT_HEARTH_CELL[2], "Hearth") -- old saves had none
 	for _, entry: any in layout do
 		if typeof(entry) == "table" and isGridInt(entry.x) and isGridInt(entry.z) then
 			local pieceType = entry.pieceType
 			if
 				typeof(pieceType) == "string"
 				and pieceType ~= "Core"
+				and pieceType ~= "Hearth"
 				and Config.RAFT_PIECES[pieceType] ~= nil
 				and not getPiece(raft, entry.x, entry.z)
 			then

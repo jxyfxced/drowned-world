@@ -1,19 +1,19 @@
 --!strict
--- The Supply Bench on every raft's core (brother A, 2026-12-09): a Supply Chest and a Campfire beside the bench.
---
--- Supply Chest: walk up, press "Put in" -> every crafting material in your bag (Config.SUPPLY_MATERIALS) goes into
---   the raft's chest. The chest is shared by the crew. Crafting at the bench (CraftingService) pays from your bag
---   first, then from the chest. Contents = raft attributes "Store_<Item>".
--- Campfire: keep it lit. Fuel (raft attribute "FireFuel", 0..FIRE_MAX_FUEL) burns down over time, faster at night.
---   "Add wood" takes 1 Plank (chest first, then bag). Everything you feed counts towards the next level
---   ("FireFed"); "FireLevel" 1..6 never goes down. The bench crafts recipes up to the fire's level while it burns;
---   when it is out, only level 1 recipes (CraftingService.GetBenchTier).
--- The server makes every decision: prompts are server ProximityPrompts, no RemoteEvents.
+-- The crew's stations (brother A, 2026-12-09, like the hits: workbench, shredder, campfire).
+--   Core floor (cell 0,0): Workbench + Shredder.
+--   Hearth floor (Config.RAFT_HEARTH_CELL, a fixed starter piece): the Campfire; later crafted stations go there too.
+-- Workbench: prompt "Craft" opens the Craft panel (client only); CraftingService treats the core as the bench.
+-- Shredder: prompt "Shred junk" turns every Junk in your bag into crafting materials (Config.SHRED_*) in the crew's
+--   store (raft attributes "Store_<Item>"). Crafting at the bench pays from your bag first, then the store.
+-- Campfire: keep it lit. Fuel ("FireFuel", 0..FIRE_MAX_FUEL) burns down, faster at night. "Add wood" takes 1 Plank
+--   (store first, then bag). Everything fed counts towards the next level ("FireFed"); "FireLevel" 1..6 never goes
+--   down. The bench crafts recipes up to the fire's level while it burns; when it is out, only level 1.
+-- The server makes every decision: prompts are server ProximityPrompts; the client never sends a store or fire value.
 --
 -- Server API:
 --   SupplyBenchService.Count(raft, item): number
 --   SupplyBenchService.Take(raft, item, n): boolean        -- all or nothing
---   SupplyBenchService.FireTier(raft): number               -- crafting level the core bench gives right now
+--   SupplyBenchService.FireTier(raft): number               -- crafting level the bench gives right now
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,13 +25,20 @@ local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local SupplyBenchService = {}
 
 local STORE = "Store_"
+local rng = Random.new()
 local lastUse: { [Player]: number } = {}
-type Bench = { raft: Model, core: BasePart, fire: Fire, light: PointLight, flame: BasePart, board: TextLabel, prompts: { ProximityPrompt } }
-local benches: { [Model]: Bench } = {}
-
-local function isMaterial(item: string): boolean
-	return table.find(Config.SUPPLY_MATERIALS, item) ~= nil
-end
+type Station = {
+	raft: Model,
+	core: BasePart?,
+	hearth: BasePart?,
+	storeBoard: TextLabel?,
+	fireBoard: TextLabel?,
+	fire: Fire?,
+	light: PointLight?,
+	flame: BasePart?,
+	sparks: ParticleEmitter?,
+}
+local stations: { [Model]: Station } = {}
 
 function SupplyBenchService.Count(raft: Model, item: string): number
 	local v = raft:GetAttribute(STORE .. item)
@@ -45,6 +52,10 @@ function SupplyBenchService.Take(raft: Model, item: string, n: number): boolean
 	end
 	raft:SetAttribute(STORE .. item, have - n)
 	return true
+end
+
+local function addToStore(raft: Model, item: string, n: number)
+	raft:SetAttribute(STORE .. item, math.min(Config.SUPPLY_STORE_MAX, SupplyBenchService.Count(raft, item) + n))
 end
 
 local function levelFor(fed: number): number
@@ -69,30 +80,33 @@ end
 -- Older emoji only: Roblox fonts do not draw newer ones (wood log, knot) in a billboard.
 local EMOJI: { [string]: string } = { Plank = "🟫", Plastic = "🧴", Scrap = "🔩", Rope = "➰" }
 
-local function refreshBoard(bench: Bench)
-	local raft = bench.raft
-	local fuel = (raft:GetAttribute("FireFuel") :: number?) or 0
-	local level = (raft:GetAttribute("FireLevel") :: number?) or 1
-	local fed = (raft:GetAttribute("FireFed") :: number?) or 0
-	local nextNeed = Config.FIRE_LEVEL_FED[level + 1]
-	local bars = math.clamp(math.ceil(fuel / Config.FIRE_MAX_FUEL * 5), 0, 5)
-	local fireLine = if fuel > 0
-		then `🔥 Lv {level}  {string.rep("▮", bars)}{string.rep("▯", 5 - bars)}`
-		else `🔥 Lv {level}  OUT! Add wood`
-	if nextNeed then
-		fireLine ..= `   ⬆ {math.max(0, math.ceil((nextNeed - fed) / Config.FIRE_FUEL_PER_PLANK))} 🟫`
+local function refresh(st: Station)
+	local raft = st.raft
+	if st.storeBoard then
+		local items = {}
+		for _, item in Config.SUPPLY_MATERIALS do
+			table.insert(items, `{EMOJI[item] or item} {SupplyBenchService.Count(raft, item)}`)
+		end
+		st.storeBoard.Text = table.concat(items, "   ")
 	end
-	local items = {}
-	for _, item in Config.SUPPLY_MATERIALS do
-		table.insert(items, `{EMOJI[item] or item} {SupplyBenchService.Count(raft, item)}`)
+	if st.fireBoard and st.fire and st.light and st.flame then
+		local fuel = (raft:GetAttribute("FireFuel") :: number?) or 0
+		local level = (raft:GetAttribute("FireLevel") :: number?) or 1
+		local fed = (raft:GetAttribute("FireFed") :: number?) or 0
+		local nextNeed = Config.FIRE_LEVEL_FED[level + 1]
+		local bars = math.clamp(math.ceil(fuel / Config.FIRE_MAX_FUEL * 5), 0, 5)
+		local line = if fuel > 0 then `🔥 Lv {level}  {string.rep("▮", bars)}{string.rep("▯", 5 - bars)}` else `🔥 Lv {level}  OUT!`
+		if nextNeed then
+			line ..= `\n⬆ {math.max(0, math.ceil((nextNeed - fed) / Config.FIRE_FUEL_PER_PLANK))} 🟫`
+		end
+		st.fireBoard.Text = line
+		local lit = fuel > 0
+		st.fire.Enabled = lit
+		st.light.Enabled = lit
+		st.fire.Size = 3 + level * 1.2
+		st.fire.Heat = 6 + level * 2
+		st.flame.Transparency = if lit then 0.2 else 1
 	end
-	bench.board.Text = fireLine .. "\n" .. table.concat(items, "   ")
-	local lit = fuel > 0
-	bench.fire.Enabled = lit
-	bench.light.Enabled = lit
-	bench.fire.Size = 3 + level * 1.2
-	bench.fire.Heat = 6 + level * 2
-	bench.flame.Transparency = if lit then 0.2 else 1
 end
 
 local function part(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, parent: Instance): BasePart
@@ -110,8 +124,9 @@ local function part(name: string, size: Vector3, cf: CFrame, color: Color3, mate
 	return p
 end
 
-local function prompt(parent: Instance, action: string, object: string): ProximityPrompt
+local function prompt(parent: Instance, name: string, action: string, object: string): ProximityPrompt
 	local pp = Instance.new("ProximityPrompt")
+	pp.Name = name
 	pp.ActionText = action
 	pp.ObjectText = object
 	pp.KeyboardKeyCode = Enum.KeyCode.E
@@ -122,42 +137,82 @@ local function prompt(parent: Instance, action: string, object: string): Proximi
 	return pp
 end
 
-local function canUse(player: Player, bench: Bench): boolean
+local function board(adornee: BasePart, height: number, size: Vector2): TextLabel
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "StationBoard"
+	gui.Size = UDim2.fromOffset(size.X, size.Y)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
+	gui.MaxDistance = 60
+	gui.Adornee = adornee
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Color3.fromRGB(20, 40, 60)
+	label.BackgroundTransparency = 0.3
+	label.TextColor3 = Color3.fromRGB(255, 240, 200)
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = label
+	gui.Parent = adornee
+	return label
+end
+
+-- The player stands near this station on their own crew's raft, and is not spamming.
+local function canUse(player: Player, raft: Model, at: BasePart): boolean
 	local now = os.clock()
 	if now - (lastUse[player] or 0) < Config.SUPPLY_USE_COOLDOWN then
 		return false
 	end
-	if RaftService.GetPlayRaft(player) ~= bench.raft then
-		return false -- only your own crew's bench
+	if RaftService.GetPlayRaft(player) ~= raft then
+		return false
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not (root and root:IsA("BasePart")) or (root.Position - bench.core.Position).Magnitude > Config.CRAFT_BENCH_REACH + 4 then
+	if not (root and root:IsA("BasePart")) or (root.Position - at.Position).Magnitude > Config.SUPPLY_PROMPT_DISTANCE + 4 then
 		return false
 	end
 	lastUse[player] = now
 	return true
 end
 
-local function putIn(player: Player, bench: Bench)
-	if not canUse(player, bench) then
-		return
+local function pickShredOutput(): string
+	local total = 0
+	for _, w in Config.SHRED_OUTPUT do
+		total += w
 	end
-	for _, item in Config.SUPPLY_MATERIALS do
-		local n = InventoryService.Get(player, item)
-		local room = Config.SUPPLY_CHEST_MAX - SupplyBenchService.Count(bench.raft, item)
-		local move = math.min(n, room)
-		if move > 0 and InventoryService.Remove(player, item, move) then
-			bench.raft:SetAttribute(STORE .. item, SupplyBenchService.Count(bench.raft, item) + move)
+	local roll = rng:NextNumber(0, total)
+	for item, w in Config.SHRED_OUTPUT do
+		roll -= w
+		if roll <= 0 then
+			return item
 		end
 	end
-	refreshBoard(bench)
+	return "Plank"
 end
 
-local function addWood(player: Player, bench: Bench)
-	if not canUse(player, bench) then
+local function shred(player: Player, st: Station, body: BasePart)
+	if not canUse(player, st.raft, body) then
 		return
 	end
-	local raft = bench.raft
+	local junk = InventoryService.Get(player, "Junk")
+	if junk <= 0 or not InventoryService.Remove(player, "Junk", junk) then
+		return
+	end
+	for _ = 1, junk * Config.SHRED_PER_JUNK do
+		addToStore(st.raft, pickShredOutput(), 1)
+	end
+	if st.sparks then
+		st.sparks:Emit(math.min(40, 8 * junk))
+	end
+	refresh(st)
+end
+
+local function addWood(player: Player, st: Station, at: BasePart)
+	if not canUse(player, st.raft, at) then
+		return
+	end
+	local raft = st.raft
 	local fuel = (raft:GetAttribute("FireFuel") :: number?) or 0
 	if fuel >= Config.FIRE_MAX_FUEL then
 		return
@@ -170,40 +225,88 @@ local function addWood(player: Player, bench: Bench)
 	local fed = ((raft:GetAttribute("FireFed") :: number?) or 0) + Config.FIRE_FUEL_PER_PLANK
 	raft:SetAttribute("FireFed", fed)
 	raft:SetAttribute("FireLevel", math.max((raft:GetAttribute("FireLevel") :: number?) or 1, levelFor(fed)))
-	refreshBoard(bench)
+	refresh(st)
 end
 
--- Builds the chest, fire pit and board on a new core piece; a new core = a new raft or a new run: reset.
-local function setUp(raft: Model, core: BasePart)
-	local old = benches[raft]
-	if old then
-		for _, pp in old.prompts do
-			pp:Destroy()
-		end
+local function stationFor(raft: Model): Station
+	local st = stations[raft]
+	if not st then
+		st = { raft = raft }
+		stations[raft] = st
 	end
+	return st :: Station
+end
+
+-- Core floor: Workbench (left) + Shredder (right), along the back so the spawn spot in front stays free.
+-- A new core = a new raft or a new run: the store and the fire start over.
+local function setUpCore(raft: Model, core: BasePart)
 	for _, item in Config.SUPPLY_MATERIALS do
 		raft:SetAttribute(STORE .. item, 0)
 	end
 	raft:SetAttribute("FireFuel", Config.FIRE_START_FUEL)
 	raft:SetAttribute("FireFed", 0)
 	raft:SetAttribute("FireLevel", 1)
+	local st = stationFor(raft)
+	st.core = core
 
-	local top = core.CFrame * CFrame.new(0, core.Size.Y / 2, 0)
 	local cell = core.Size.X
-	-- Supply Chest: a crate at the left back corner.
-	local chest = part("SupplyChest", Vector3.new(3.4, 2.4, 2.4), top * CFrame.new(-cell * 0.32, 1.2, cell * 0.32), Color3.fromRGB(176, 112, 58), Enum.Material.WoodPlanks, core)
-	chest.CanCollide = true
-	part("ChestLid", Vector3.new(3.6, 0.5, 2.6), chest.CFrame * CFrame.new(0, 1.45, 0), Color3.fromRGB(120, 72, 36), Enum.Material.Wood, core)
-	part("ChestBand", Vector3.new(3.7, 0.4, 2.65), chest.CFrame * CFrame.new(0, 0.3, 0), Color3.fromRGB(255, 196, 64), Enum.Material.SmoothPlastic, core)
-	-- Campfire: a ring of stones with logs and a flame at the right back corner.
-	local pitCf = top * CFrame.new(cell * 0.32, 0, cell * 0.32)
-	for i = 0, 7 do
-		local a = i / 8 * math.pi * 2
-		part("FireStone", Vector3.new(1, 0.8, 1), pitCf * CFrame.new(math.cos(a) * 1.9, 0.4, math.sin(a) * 1.9), Color3.fromRGB(150, 150, 160), Enum.Material.Slate, core)
+	local top = core.CFrame * CFrame.new(0, core.Size.Y / 2, -cell * 0.22)
+	local wood = Color3.fromRGB(120, 78, 44)
+	-- Workbench: a thick top on four legs, a saw and a hammer on it.
+	local benchCf = top * CFrame.new(-cell * 0.22, 0, 0)
+	local benchTop = part("Workbench", Vector3.new(4.6, 0.6, 2.6), benchCf * CFrame.new(0, 2.9, 0), Color3.fromRGB(176, 112, 58), Enum.Material.WoodPlanks, core)
+	benchTop.CanCollide = true
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			part("BenchLeg", Vector3.new(0.5, 2.6, 0.5), benchCf * CFrame.new(sx * 1.9, 1.3, sz * 0.95), wood, Enum.Material.Wood, core)
+		end
 	end
-	part("FireLog", Vector3.new(3, 0.6, 0.6), pitCf * CFrame.new(0, 0.4, 0) * CFrame.Angles(0, math.rad(35), 0), Color3.fromRGB(110, 66, 34), Enum.Material.Wood, core)
-	part("FireLog", Vector3.new(3, 0.6, 0.6), pitCf * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, math.rad(-40), 0), Color3.fromRGB(110, 66, 34), Enum.Material.Wood, core)
-	local flame = part("FireCore", Vector3.new(1.2, 1.4, 1.2), pitCf * CFrame.new(0, 1.2, 0), Color3.fromRGB(255, 150, 40), Enum.Material.Neon, core)
+	part("Saw", Vector3.new(1.8, 0.1, 0.7), benchCf * CFrame.new(-0.8, 3.25, 0.2) * CFrame.Angles(0, math.rad(20), 0), Color3.fromRGB(210, 220, 230), Enum.Material.Metal, core)
+	part("SawHandle", Vector3.new(0.5, 0.3, 0.5), benchCf * CFrame.new(0.2, 3.3, 0.55), Color3.fromRGB(220, 60, 50), Enum.Material.SmoothPlastic, core)
+	part("Hammer", Vector3.new(0.3, 0.3, 1.4), benchCf * CFrame.new(1.2, 3.35, -0.2), wood, Enum.Material.Wood, core)
+	part("HammerHead", Vector3.new(0.8, 0.4, 0.4), benchCf * CFrame.new(1.2, 3.4, -0.9), Color3.fromRGB(90, 95, 105), Enum.Material.Metal, core)
+	-- The client opens the Craft panel when this prompt fires (CraftPanel.client.luau); the server has nothing to do.
+	prompt(benchTop, "CraftPrompt", "Craft", "Workbench")
+
+	-- Shredder: a yellow box with a dark hopper on top, black stripes, a chute, sparks when it runs.
+	local shredCf = top * CFrame.new(cell * 0.24, 0, 0)
+	local body = part("Shredder", Vector3.new(3.2, 3, 3.2), shredCf * CFrame.new(0, 1.5, 0), Color3.fromRGB(222, 160, 34), Enum.Material.Metal, core)
+	body.CanCollide = true
+	part("ShredStripe", Vector3.new(3.3, 0.5, 3.3), shredCf * CFrame.new(0, 0.6, 0), Color3.fromRGB(30, 30, 35), Enum.Material.SmoothPlastic, core)
+	part("Hopper", Vector3.new(3.8, 0.8, 3.8), shredCf * CFrame.new(0, 3.4, 0), Color3.fromRGB(70, 75, 85), Enum.Material.DiamondPlate, core)
+	part("HopperMouth", Vector3.new(2.6, 0.1, 2.6), shredCf * CFrame.new(0, 3.82, 0), Color3.fromRGB(15, 15, 18), Enum.Material.SmoothPlastic, core)
+	part("Chute", Vector3.new(1.6, 0.3, 1.4), shredCf * CFrame.new(0, 1.2, 2.1) * CFrame.Angles(math.rad(-25), 0, 0), Color3.fromRGB(70, 75, 85), Enum.Material.Metal, core)
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Rate = 0
+	sparks.Lifetime = NumberRange.new(0.4, 0.8)
+	sparks.Speed = NumberRange.new(6, 12)
+	sparks.SpreadAngle = Vector2.new(40, 40)
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 230, 140), Color3.fromRGB(200, 130, 60))
+	sparks.Size = NumberSequence.new(0.35, 0)
+	sparks.EmissionDirection = Enum.NormalId.Top
+	sparks.Parent = body
+	st.sparks = sparks
+	st.storeBoard = board(body, 5.6, Vector2.new(220, 40))
+	local shredPrompt = prompt(body, "ShredPrompt", "Shred junk", "Shredder")
+	shredPrompt.Triggered:Connect(function(player)
+		shred(player, st, body)
+	end)
+	refresh(st)
+end
+
+-- Hearth floor: the Campfire in the middle (space around it for later crafted stations).
+local function setUpHearth(raft: Model, hearth: BasePart)
+	local st = stationFor(raft)
+	st.hearth = hearth
+	local pitCf = hearth.CFrame * CFrame.new(0, hearth.Size.Y / 2, 0)
+	for i = 0, 9 do
+		local a = i / 10 * math.pi * 2
+		part("FireStone", Vector3.new(1.1, 0.9, 1.1), pitCf * CFrame.new(math.cos(a) * 2.3, 0.45, math.sin(a) * 2.3), Color3.fromRGB(150, 150, 160), Enum.Material.Slate, hearth)
+	end
+	for _, yaw in { 35, -40, 95 } do
+		part("FireLog", Vector3.new(3.4, 0.7, 0.7), pitCf * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, math.rad(yaw), 0), Color3.fromRGB(110, 66, 34), Enum.Material.Wood, hearth)
+	end
+	local flame = part("FireCore", Vector3.new(1.4, 1.6, 1.4), pitCf * CFrame.new(0, 1.3, 0), Color3.fromRGB(255, 150, 40), Enum.Material.Neon, hearth)
 	flame.Shape = Enum.PartType.Ball
 	local fire = Instance.new("Fire")
 	fire.Color = Color3.fromRGB(255, 140, 40)
@@ -211,41 +314,20 @@ local function setUp(raft: Model, core: BasePart)
 	fire.Parent = flame
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 170, 80)
-	light.Range = 24
-	light.Brightness = 1.6
+	light.Range = 26
+	light.Brightness = 1.8
 	light.Parent = flame
-	-- Board over the bench: fire level + fuel, then the chest's materials.
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "SupplyBoard"
-	gui.Size = UDim2.fromOffset(260, 64)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 9, 0) -- above a player standing at the bench
-	gui.MaxDistance = 60
-	gui.Adornee = core
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundColor3 = Color3.fromRGB(20, 40, 60)
-	label.BackgroundTransparency = 0.3
-	label.TextColor3 = Color3.fromRGB(255, 240, 200)
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = label
-	gui.Parent = core
-
-	local bench: Bench = { raft = raft, core = core, fire = fire, light = light, flame = flame, board = label, prompts = {} }
-	local chestPrompt = prompt(chest, "Put in", "Supply Chest")
-	chestPrompt.Triggered:Connect(function(player)
-		putIn(player, bench)
+	-- A small stack of firewood beside the pit shows where the wood goes.
+	for i = 0, 2 do
+		part("Firewood", Vector3.new(2.4, 0.6, 0.6), pitCf * CFrame.new(-4, 0.3 + i * 0.55, 2.6 + (i % 2) * 0.3), Color3.fromRGB(150, 96, 52), Enum.Material.Wood, hearth)
+	end
+	st.flame, st.fire, st.light = flame, fire, light
+	st.fireBoard = board(flame, 5, Vector2.new(170, 64))
+	local woodPrompt = prompt(flame, "FirePrompt", "Add wood", "Campfire")
+	woodPrompt.Triggered:Connect(function(player)
+		addWood(player, st, flame)
 	end)
-	local firePrompt = prompt(flame, "Add wood", "Campfire")
-	firePrompt.Triggered:Connect(function(player)
-		addWood(player, bench)
-	end)
-	bench.prompts = { chestPrompt, firePrompt }
-	benches[raft] = bench
-	refreshBoard(bench)
+	refresh(st)
 end
 
 local function watchRaft(raft: Instance)
@@ -253,8 +335,14 @@ local function watchRaft(raft: Instance)
 		return
 	end
 	local function onChild(child: Instance)
-		if child:IsA("BasePart") and child:GetAttribute("PieceType") == "Core" then
-			task.defer(setUp, raft, child)
+		if not child:IsA("BasePart") then
+			return
+		end
+		local pieceType = child:GetAttribute("PieceType")
+		if pieceType == "Core" then
+			task.defer(setUpCore, raft, child)
+		elseif pieceType == "Hearth" then
+			task.defer(setUpHearth, raft, child)
 		end
 	end
 	raft.ChildAdded:Connect(onChild)
@@ -263,7 +351,7 @@ local function watchRaft(raft: Instance)
 	end
 	raft.AncestryChanged:Connect(function()
 		if not raft.Parent then
-			benches[raft] = nil
+			stations[raft] = nil
 		end
 	end)
 end
@@ -284,23 +372,24 @@ function SupplyBenchService.Start()
 		task.wait(tick)
 		local night = workspace:GetAttribute("IsNight") == true
 		local burn = Config.FIRE_BURN_PER_SECOND * tick * (if night then Config.FIRE_NIGHT_BURN_MULT else 1)
-		for raft, bench in benches do
-			if not bench.core.Parent then
-				benches[raft] = nil
+		for raft, st in stations do
+			if not raft.Parent then
+				stations[raft] = nil
 				continue
 			end
 			local fuel = (raft:GetAttribute("FireFuel") :: number?) or 0
-			if fuel > 0 then
+			if fuel > 0 and st.hearth and st.hearth.Parent then
 				raft:SetAttribute("FireFuel", math.max(0, fuel - burn))
 			end
-			refreshBoard(bench)
+			refresh(st)
 		end
-		-- Chest counts for the craft panel of players standing at their bench (display only).
+		-- Store counts for the Craft panel of players standing at their bench (display only).
 		for _, player in Players:GetPlayers() do
 			local raft = RaftService.GetPlayRaft(player)
-			local bench = raft and benches[raft]
+			local st = raft and stations[raft]
+			local core = st and st.core
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			local near = bench ~= nil and root ~= nil and root:IsA("BasePart") and (root.Position - bench.core.Position).Magnitude <= Config.CRAFT_BENCH_REACH
+			local near = core ~= nil and root ~= nil and root:IsA("BasePart") and (root.Position - core.Position).Magnitude <= Config.CRAFT_BENCH_REACH
 			for _, item in Config.SUPPLY_MATERIALS do
 				local n = if near and raft then SupplyBenchService.Count(raft, item) else 0
 				if player:GetAttribute("Chest_" .. item) ~= n then

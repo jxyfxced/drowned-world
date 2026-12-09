@@ -56,9 +56,11 @@ local COLORS: { [string]: Color3 } = {
 	Rope = Color3.fromRGB(205, 170, 95),
 	Seagull = Color3.fromRGB(120, 95, 70), -- a broken crate; PetService puts the gull on top
 	Bottle = Color3.fromRGB(110, 190, 140), -- green glass; BottleService
+	Junk = Color3.fromRGB(214, 84, 54), -- a rusty red barrel on its side (shredder food)
 }
 local SIZES: { [string]: Vector3 } = {
 	Plank = Vector3.new(4, 0.6, 1.2),
+	Junk = Vector3.new(2.6, 2, 2), -- cylinder: X is its length
 	Plastic = Vector3.new(1.6, 1.6, 1.6),
 	Scrap = Vector3.new(2, 0.8, 2),
 	Rope = Vector3.new(1.8, 0.7, 1.8),
@@ -168,7 +170,11 @@ function DebrisService.Spawn(raft: Model, item: string?, offset: Vector3?): Base
 		elseif name == "Rope" then Enum.Material.Fabric
 		elseif name == "Seagull" then Enum.Material.WoodPlanks
 		elseif name == "Bottle" then Enum.Material.Glass
+		elseif name == "Junk" then Enum.Material.Metal
 		else Enum.Material.Plastic
+	if name == "Junk" and not template and part:IsA("Part") then
+		part.Shape = Enum.PartType.Cylinder -- a barrel floating on its side
+	end
 	local _, rank = RareFindService.GetRarity(name)
 	if Config.RARE_DEBRIS_SPARKLE and rank >= Config.RARE_CALLOUT_MIN_RANK then
 		local sparkle = Instance.new("Sparkles")

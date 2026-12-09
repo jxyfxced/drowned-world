@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-09 — A-AI: **Workbench, Shredder and a Campfire floor; a tool bar.** The middle floor has a Workbench (opens crafting) and a Shredder (turns floating red barrels into wood, plastic and metal); the campfire has its own floor. Pick Hook, Build or Rod in the bar at the bottom: only that tool's hints show. Placing a floor shows a green see-through floor first. Palm trees, house roofs and a sunk boat now float by.
 - 2026-12-09 — A-AI: **Supply Chest and Campfire on your bench.** Put what you find in the chest, feed the campfire wood to keep it lit, and it levels up (to 6) to unlock more crafting. Bars now show a heart, food and water icon; the sea no longer looks like a river, and far away fades into soft fog.
 - 2026-12-09 — A-AI: **Bright sunny sea like "100 Days at Sea".** Brighter blue water with sparkles, a clear sky, and the dark screen edges that showed in the daytime are gone (they should only come at night).
 - 2026-12-09 — A-AI: **You start on a real raft: 5 big pieces in a plus, with the Supply Bench in the middle.** Pieces are now 3 times bigger, and you can craft at the bench from the first minute.

@@ -209,7 +209,7 @@ task.delay(1, refreshPulse) -- HudLayout may build its buttons after this script
 local beam = Instance.new("Part")
 beam.Name = "ObjectiveBeam"
 beam.Shape = Enum.PartType.Cylinder
-beam.Size = Vector3.new(Config.OBJECTIVE_BEAM_HEIGHT, 1.6, 1.6)
+beam.Size = Vector3.new(Config.OBJECTIVE_BEAM_HEIGHT, Config.OBJECTIVE_BEAM_WIDTH, Config.OBJECTIVE_BEAM_WIDTH)
 beam.Anchored = true
 beam.CanCollide = false
 beam.CanQuery = false

@@ -181,6 +181,14 @@ local function billboard(): Model
 end
 
 -- All kit templates, built once. Unparented: Scenery.client clones them.
+-- Studio AI pieces of the drowned beach town (brother A: improve the scene; art-style.md rule 14): each is one
+-- block named "Body" that SCENERY_KIT_MESHES turns into the mesh. Root Y 0 = the sea; the mesh base sits a little under.
+local function townPiece(name: string, weight: number, side: string, size: Vector3, y: number, color: Color3): Model
+	local m = newModel(name, weight, side)
+	part(m, "Body", size, CFrame.new(0, y, 0) * rot(0, rad(math.random(0, 359)), 0), color)
+	return m
+end
+
 function SceneryKit.build(): { Model }
 	return {
 		barrels(),
@@ -192,6 +200,10 @@ function SceneryKit.build(): { Model }
 		wreck(),
 		pylon(),
 		billboard(),
+		townPiece("KitRoof", 3, "Near", Vector3.new(16, 12, 16), 3.6, C(224, 92, 70)),
+		townPiece("KitRoofFar", 3, "Far", Vector3.new(30, 23, 30), 7, C(224, 92, 70)),
+		townPiece("KitPalms", 3, "Near", Vector3.new(15, 14, 15), 5.4, C(70, 170, 80)),
+		townPiece("KitBoat", 2, "Near", Vector3.new(9, 12, 12.5), 3.2, C(240, 240, 236)),
 	}
 end
 
