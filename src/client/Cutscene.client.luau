@@ -35,6 +35,36 @@ local function bar(name: string, top: boolean): Frame
 	return f
 end
 local topBar = bar("TopBar", true)
+
+-- Shot effects (Cutscenes Shot.Fx): "Past" = faded old-film colour, "Shake" = Past + camera shake,
+-- "Alert" = red flashes like a phone emergency alert.
+local fxGrade = Instance.new("ColorCorrectionEffect")
+fxGrade.Name = "CutscenePast"
+fxGrade.Enabled = false
+fxGrade.Saturation = -0.65
+fxGrade.Contrast = 0.12
+fxGrade.TintColor = Color3.fromRGB(255, 226, 185)
+fxGrade.Parent = game:GetService("Lighting")
+local flash = Instance.new("Frame")
+flash.Name = "Flash"
+flash.Size = UDim2.fromScale(1, 1)
+flash.BackgroundColor3 = Color3.fromRGB(230, 30, 40)
+flash.BackgroundTransparency = 1
+flash.BorderSizePixel = 0
+flash.ZIndex = 0
+flash.Parent = gui
+local function setFx(fx: string?)
+	fxGrade.Enabled = fx == "Past" or fx == "Shake"
+	if fx == "Alert" then
+		flash.BackgroundColor3 = Color3.fromRGB(230, 30, 40)
+	elseif fx ~= nil then
+		flash.BackgroundColor3 = Color3.new(1, 1, 1) -- a quick white cut into the past
+	end
+	if fx ~= nil then
+		flash.BackgroundTransparency = 0.35
+		TweenService:Create(flash, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+	end
+end
 local bottomBar = bar("BottomBar", false)
 
 local speakerLabel = Instance.new("TextLabel")
@@ -163,6 +193,8 @@ local function finish(token: number)
 	player:SetAttribute("InCutscene", nil) -- Look / PlaceMarkers read it
 	RunService:UnbindFromRenderStep("DrownedCutscene")
 	skipButton.Visible = false
+	setFx(nil)
+	flash.BackgroundTransparency = 1
 	fade(captionLabel, 1)
 	fade(speakerLabel, 1)
 	local info = TweenInfo.new(Config.CUTSCENE_FADE_TIME)
@@ -226,9 +258,20 @@ local function play(id: string, anchor: CFrame, token: number)
 		local s = def.Shots[index]
 		local alpha = math.clamp(into / s.Duration, 0, 1)
 		alpha = alpha * alpha * (3 - 2 * alpha) -- ease in/out
-		camera.CFrame = anchor * s.From:Lerp(s.To, alpha)
+		local cf = anchor * s.From:Lerp(s.To, alpha)
+		if s.Fx == "Shake" then
+			local k = 0.6 * (1 - alpha * 0.5)
+			local now = os.clock()
+			cf *= CFrame.Angles(math.noise(now * 9, 1) * 0.04 * k, math.noise(now * 9, 2) * 0.04 * k, 0)
+				+ Vector3.new(math.noise(now * 11, 3), math.noise(now * 11, 4), 0) * k
+		elseif s.Fx == "Alert" and (into % 1) < 0.08 then
+			flash.BackgroundTransparency = 0.6 -- a red pulse every second
+			TweenService:Create(flash, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+		end
+		camera.CFrame = cf
 		if index ~= shown then
 			shown = index
+			setFx(s.Fx)
 			captionLabel.Text = s.Caption or ""
 			speakerLabel.Text = s.Speaker or ""
 			fade(captionLabel, if s.Caption then 0 else 1)

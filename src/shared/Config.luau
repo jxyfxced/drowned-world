@@ -28,7 +28,7 @@ local Config = {
 	RAFT_PIECE_THICKNESS = 1, -- studs
 	RAFT_DECK_Y = 0, -- world height of the deck's centre (sea level until real water exists)
 	RAFT_SLOT_SPACING = 300, -- studs between rafts in one server
-	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, -1 } }, -- starter raft = the core + the hearth + these cells: a plus of 5 big pieces (brother A)
+	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } }, -- starter raft = core + hearth + these: a 3x3 square (brother A 2026-12-09: "instead of + wood floor, do a square")
 	RAFT_HEARTH_CELL = { 0, 1 }, -- the Campfire floor, in front of the spawn spot; fixed like the core (SupplyBenchService)
 	RAFT_MAX_RADIUS = 5, -- no piece further than this many cells from the core (5 x 12 = 60 studs)
 	RAFT_CORE_SPAWN_OFFSET = Vector3.new(0, 4, 4), -- where players appear on the core: beside the Supply Bench, not on it
@@ -367,6 +367,20 @@ local Config = {
 		{ Title = "News clip · flood day 40", Speaker = "Channel 6 news · flood day 40", Text = "Still rising. And some driftwood moves..." },
 		{ Title = "Radio log · flood day 366", Speaker = "Last City radio · day 366", Text = "We are dry. Sail east to us!" },
 		{ Title = "A year later · your raft", Speaker = "Your raft", Text = "Grab, fish, build. Hit planks that move!" },
+	},
+	-- The opening story (A-AI 2026-12-09; brother A: "after countdown, based on story, show how everything started ...
+	-- cutscene ends at where you start if you were to skip"). Built like a viral short: a hook in 3 s (the party),
+	-- the shock (quake), dated proof (alert, news), the twist (driftwood moves), the goal (radio), title, then the
+	-- camera lands behind you on your raft. Place = an ACT1_PLACES Name the camera flies to (nil = around the raft).
+	-- Fx: "Past" (faded old-film colour), "Shake" (+ Past), "Alert" (red flash). Text <= ~8 easy words (young kids).
+	STORY_OPENING = {
+		{ Place = "Pier", Fx = "Past", Speaker = "Sunny Bay Pier · March 14, noon", Text = "Deepwell Family Fun Day! Free rides!" },
+		{ Place = "Pier", Fx = "Shake", Speaker = "Sunny Bay Pier · 2:14 pm", Text = "Then the ground shook." },
+		{ Fx = "Alert", Speaker = "EMERGENCY ALERT · March 14", Text = "Quake at Deepwell! The sea is coming!" },
+		{ Place = "Suburbs", Fx = "Past", Speaker = "Channel 6 news · flood day 40", Text = "Still rising. One floor a week." },
+		{ Speaker = "Channel 6 news · flood day 41", Text = "And some driftwood... moves." },
+		{ Speaker = "Last City radio · day 366", Text = "We are dry. Sail east to us!" },
+		{ Speaker = "A year later · your raft", Text = "Grab, fish, build. Survive 100 days!" },
 	},
 	STORY_RADIO = { -- [Act] = radio log heard when that Act begins at a harbor. Text = what happened and why; Next = what to do;
 		-- Text / Next: one idea, at most ~8 easy words each (young kids). Log = the ship's log line (under ~110 letters)
@@ -907,10 +921,13 @@ local Config = {
 		Enabled = true,
 		Origin = Vector3.new(0, 0, -6000), -- where the Dock's Anchor goes (docs/map.md: Map.Lobby)
 		Seats = 4, -- players per boat (= max crew)
-		Countdown = 20, -- seconds after the first player steps aboard
-		FullCountdown = 5, -- a full boat leaves this soon
-		BoatRadius = 15, -- studs from the slip centre that count as "aboard"
-		FallbackBoats = 4, -- boats built by code when the place has no Map.Lobby.Dock (test copies)
+		Countdown = 20, -- 🌊 EVERYONE pad: seconds after the first player steps in
+		PrivateCountdown = 10, -- 🔒 PRIVATE pad (you + Roblox friends)
+		FullCountdown = 3, -- a full private pad leaves this soon
+		EveryoneSeats = 40, -- the Everyone pad takes the whole lobby; it sails as crews of Seats
+		PadRadius = 8, -- studs: the pad's size and "inside the dome"
+		PadX = { -40, 40 }, -- pads on the quay (x from the Dock anchor): 1 = Private, 2 = Everyone
+		PadZ = 50, -- the quay line (same as the spawn mats)
 		BoardSeconds = 8, -- the Dock's leaderboard swaps between Best Day and Wins this often
 		BoardRefresh = 120, -- seconds between global leaderboard reads (OrderedDataStore budget)
 		BoardRows = 5,

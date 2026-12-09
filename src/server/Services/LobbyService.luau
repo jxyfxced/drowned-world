@@ -2,18 +2,21 @@
 -- Lobby "The Dock" (A-AI 2026-12-09; brother A: "a lobby where everyone in the lobby server can press play and join a
 -- countdown before their game starts and put them in the game"). design.md §4b, Config.LOBBY.
 --
--- Like the hits (99 Nights' boats, DOORS' elevators): you arrive on the Dock. Each raft slip has a boat. Walk onto a
--- boat to join it (up to Config.LOBBY.Seats); the first one aboard starts a countdown (a full boat leaves sooner).
--- At 0 the boat's players become one crew (the first aboard is the captain) and sail out: they go to their raft and
--- the voyage starts (intro, day clock, hunger). Walk off the boat (or press Leave) to get off.
+-- Two Play pads on the quay, each under a grey glass dome (brother A 2026-12-09: "only 2 per lobby, one private, one
+-- for the entire lobby"): 🔒 PRIVATE = the first one in and their Roblox friends (max Config.LOBBY.Seats), a short
+-- countdown; 🌊 EVERYONE = anyone, a longer countdown, then split into crews of Seats. Step in to join, step out (or
+-- Leave) to get off. At 0 each group becomes one crew (first in = captain) and goes to its raft; the opening story
+-- cutscene plays and ends where you stand (StoryService "Intro").
 --
 -- Player attribute "InLobby" (true while on the Dock): RaftService, StoryService, SurvivalService and SaveService wait
 -- for it to go false. "LobbyBoat" = index of the boat you're on (nil = none).
--- Boat Models in workspace.Lobby.Boats: attributes Index, Count, Seats, Left (seconds, nil = waiting).
+-- Pad Models in workspace.Lobby.Boats (tag "LobbyBoat"): attributes Index, Kind ("Private"/"Everyone"), Title, Count,
+-- Seats, Left (seconds, nil = waiting). Player attribute "LobbyBlocked" = true while standing in a private dome
+-- that belongs to someone who isn't your friend.
 -- Same-server rejoiners whose crew is still at sea skip the Dock.
 --
 -- The Dock world: the map template tagged "Lobby" (Map.Lobby.Dock, built by B-AI; docs/map.md) is cloned to
--- Config.LOBBY.Origin. A test copy without it gets a plain deck with Config.LOBBY.FallbackBoats boats.
+-- Config.LOBBY.Origin. A test copy without it gets a plain deck with the two pads.
 -- Remotes.Lobby: client -> server FireServer("Leave") = step off your boat; FireServer("Class", id) = pick a crew job
 -- (Config.CLASSES; saved by SaveService.SetClass). Over each head on the Dock: class icon + best day (BillboardGui
 -- "LobbyBadge").
@@ -31,7 +34,7 @@ local C = Config.LOBBY
 
 local LobbyService = {}
 
-type Boat = { index: number, model: Model, centre: Vector3, members: { Player }, left: number?, signs: { Instance } }
+type Boat = { index: number, kind: string, model: Model, centre: Vector3, members: { Player }, left: number?, signs: { Instance } }
 
 local remote: RemoteEvent
 local root: Folder
@@ -40,6 +43,8 @@ local spawns: { BasePart } = {}
 local spawnFallback = C.Origin + Vector3.new(0, 4, 48)
 local lastLeave: { [Player]: number } = {}
 local lastClass: { [Player]: number } = {}
+local friends: { [string]: boolean? } = {} -- "a:b" (a < b) -> friends? (nil = still asking Roblox)
+local asking: { [string]: boolean } = {}
 
 local function classOf(id: any): { Id: string, Title: string, Icon: string }?
 	for _, c in Config.CLASSES do
@@ -91,15 +96,6 @@ local function updateBadge(player: Player)
 	end
 end
 
-local COLORS = {
-	Color3.fromRGB(255, 110, 90), -- coral
-	Color3.fromRGB(255, 200, 60), -- sunny yellow
-	Color3.fromRGB(90, 210, 160), -- mint
-	Color3.fromRGB(70, 170, 235), -- turquoise
-	Color3.fromRGB(190, 120, 235),
-	Color3.fromRGB(255, 150, 200),
-}
-
 local function part(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, parent: Instance): Part
 	local p = Instance.new("Part")
 	p.Name = name
@@ -114,50 +110,60 @@ local function part(name: string, size: Vector3, cf: CFrame, color: Color3, mate
 	return p
 end
 
--- A little rescue boat at a slip: a walkable deck, a painted rim, a flag and a big sign over it.
+-- A Play pad: a round deck with a glowing edge under a grey see-through glass dome, a big sign on top.
+local PADS = {
+	{ Kind = "Private", Title = "🔒 PRIVATE", Sub = "You + friends", Color = Color3.fromRGB(255, 190, 70) },
+	{ Kind = "Everyone", Title = "🌊 EVERYONE", Sub = "Play with all", Color = Color3.fromRGB(80, 200, 255) },
+}
 local function makeBoat(index: number, centre: Vector3): Boat
-	local color = COLORS[(index - 1) % #COLORS + 1]
+	local def = PADS[index]
 	local model = Instance.new("Model")
-	model.Name = `Boat{index}`
+	model.Name = `Pad{def.Kind}`
 	local base = CFrame.new(centre)
-	local deck = part("Deck", Vector3.new(16, 1, 22), base * CFrame.new(0, 0.5, 0), Color3.fromRGB(196, 140, 92), Enum.Material.WoodPlanks, model)
+	local r = C.PadRadius
+	local deck = part("Deck", Vector3.new(0.6, r * 2, r * 2), base * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(70, 78, 88), Enum.Material.Concrete, model)
+	deck.Shape = Enum.PartType.Cylinder
 	model.PrimaryPart = deck
-	for _, side in { -1, 1 } do
-		part("Rim", Vector3.new(1.2, 2, 22), base * CFrame.new(side * 8.4, 1, 0), color, Enum.Material.SmoothPlastic, model)
-	end
-	part("Bow", Vector3.new(16, 2, 1.2), base * CFrame.new(0, 1, -11.4), color, Enum.Material.SmoothPlastic, model)
-	-- Gangplank to the quay (+Z is land on the Dock): walk straight aboard from the spawn mats.
-	part("Gangplank", Vector3.new(6, 0.6, 13), base * CFrame.new(0, 0.85, 17.5), Color3.fromRGB(150, 105, 70), Enum.Material.WoodPlanks, model)
-	part("Hull", Vector3.new(16.6, 2.4, 22.6), base * CFrame.new(0, -1, 0), Color3.fromRGB(245, 245, 240), Enum.Material.SmoothPlastic, model)
-	local mast = part("Mast", Vector3.new(0.6, 14, 0.6), base * CFrame.new(-6, 7, -8), Color3.fromRGB(110, 80, 55), Enum.Material.Wood, model)
-	part("Flag", Vector3.new(0.2, 3, 5), base * CFrame.new(-6, 12.5, -5.6), color, Enum.Material.Fabric, model)
-	-- Glowing ring on the deck: "stand here".
-	local ring = part("Ring", Vector3.new(0.2, 13, 13), base * CFrame.new(0, 1.05, 2) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.Material.Neon, model)
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Transparency = 0.55
-	ring.CanCollide = false
+	local edge = part("Edge", Vector3.new(0.5, r * 2 + 1, r * 2 + 1), base * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, 0, math.rad(90)), def.Color, Enum.Material.Neon, model)
+	edge.Shape = Enum.PartType.Cylinder
+	edge.CanCollide = false
+	local dome = part("Dome", Vector3.new(r * 2 + 3, r * 2 + 3, r * 2 + 3), base * CFrame.new(0, 0.4, 0), Color3.fromRGB(175, 182, 190), Enum.Material.Glass, model)
+	dome.Shape = Enum.PartType.Ball
+	dome.Transparency = 0.7
+	dome.Reflectance = 0.15
+	dome.CanCollide = false
+	dome.CastShadow = false
+	local top = part("SignAnchor", Vector3.new(1, 1, 1), base * CFrame.new(0, r + 3.5, 0), def.Color, Enum.Material.SmoothPlastic, model)
+	top.Transparency = 1
+	top.CanCollide = false
 
 	local sign = Instance.new("BillboardGui")
 	sign.Name = "Sign"
-	sign.Size = UDim2.fromOffset(220, 110)
-	sign.StudsOffset = Vector3.new(0, 4, 0)
+	sign.Size = UDim2.fromOffset(240, 110)
+	sign.StudsOffset = Vector3.new(0, 3, 0)
 	sign.AlwaysOnTop = true
-	sign.MaxDistance = 220
-	sign.Adornee = mast
+	sign.MaxDistance = 260
+	sign.Adornee = top
 	sign.Parent = model
 	local title = Instance.new("TextLabel")
 	title.Name = "Title"
 	title.Size = UDim2.new(1, 0, 0.5, 0)
-	title.BackgroundColor3 = color
-	title.TextColor3 = Color3.new(1, 1, 1)
-	title.TextStrokeTransparency = 0.4
-	title.Font = Enum.Font.FredokaOne
+	title.BackgroundColor3 = Color3.fromRGB(28, 34, 44)
+	title.BackgroundTransparency = 0.15
+	title.TextColor3 = def.Color
+	title.TextStrokeTransparency = 0.5
+	title.Font = Enum.Font.GothamBlack
 	title.TextScaled = true
-	title.Text = `⛵ BOAT {index}`
+	title.Text = def.Title
 	title.Parent = sign
 	local tc = Instance.new("UICorner")
-	tc.CornerRadius = UDim.new(0, 12)
+	tc.CornerRadius = UDim.new(0, 10)
 	tc.Parent = title
+	local ts = Instance.new("UIStroke")
+	ts.Color = def.Color
+	ts.Thickness = 2
+	ts.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	ts.Parent = title
 	local status = Instance.new("TextLabel")
 	status.Name = "Status"
 	status.Position = UDim2.fromScale(0, 0.52)
@@ -165,16 +171,19 @@ local function makeBoat(index: number, centre: Vector3): Boat
 	status.BackgroundTransparency = 1
 	status.TextColor3 = Color3.new(1, 1, 1)
 	status.TextStrokeTransparency = 0.2
-	status.Font = Enum.Font.FredokaOne
+	status.Font = Enum.Font.GothamBold
 	status.TextScaled = true
-	status.Text = "Step on to play!"
+	status.Text = def.Sub
 	status.Parent = sign
 
+	local seats = if def.Kind == "Private" then C.Seats else C.EveryoneSeats
 	model:SetAttribute("Index", index)
-	model:SetAttribute("Seats", C.Seats)
+	model:SetAttribute("Kind", def.Kind)
+	model:SetAttribute("Title", def.Title)
+	model:SetAttribute("Seats", seats)
 	model:SetAttribute("Count", 0)
 	CollectionService:AddTag(model, "LobbyBoat")
-	return { index = index, model = model, centre = centre, members = {}, left = nil, signs = {} }
+	return { index = index, kind = def.Kind, model = model, centre = centre, members = {}, left = nil, signs = {} }
 end
 
 -- The Dock from the map template, or a plain deck in a test copy.
@@ -209,25 +218,16 @@ local function buildDock()
 				table.insert(spawns, d)
 			end
 		end
-		table.sort(slips, function(a, b)
-			return (tonumber(a:GetAttribute("Index")) or 0) < (tonumber(b:GetAttribute("Index")) or 0)
-		end)
-		for i, slip in slips do
-			local boat = makeBoat(i, slip.Position)
-			-- The Dock's own slip sign boards (B-AI: tag LobbySign, attribute Index, SurfaceGuis SignFront/SignBack
-			-- with Number, Captain, BestDay) show the boat; then the floating sign isn't needed.
-			local slipIndex = slip:GetAttribute("Index")
-			for _, d in dock:GetDescendants() do
-				if CollectionService:HasTag(d, "LobbySign") and d:GetAttribute("Index") == slipIndex then
-					table.insert(boat.signs, d)
-				end
+		-- The slip boards (B-AI's LobbySign) just name the marina now: the domes are the Play pads.
+		for _, d in dock:GetDescendants() do
+			local board = d.Parent and d.Parent.Parent
+			if d:IsA("TextLabel") and board and CollectionService:HasTag(board, "LobbySign") then
+				d.Text = if d.Name == "Number" then "⚓" elseif d.Name == "Captain" then "SUNNY BAY MARINA" else ""
 			end
-			if #boat.signs > 0 then
-				local floating = boat.model:FindFirstChild("Sign")
-				if floating then
-					floating:Destroy()
-				end
-			end
+		end
+		local deckY = if #spawns > 0 then spawns[1].Position.Y - 0.1 else C.Origin.Y + 0.8
+		for i, x in C.PadX do
+			local boat = makeBoat(i, Vector3.new(C.Origin.X + x, deckY, C.Origin.Z + C.PadZ))
 			boat.model.Parent = boatFolder
 			table.insert(boats, boat)
 		end
@@ -260,10 +260,8 @@ local function buildDock()
 		local deck = part("Boardwalk", Vector3.new(220, 2, 70), CFrame.new(C.Origin + Vector3.new(0, -0.2, 50)), Color3.fromRGB(205, 160, 110), Enum.Material.WoodPlanks, root)
 		deck:SetAttribute("Fallback", true)
 		part("Water", Vector3.new(400, 1, 300), CFrame.new(C.Origin + Vector3.new(0, -2.5, 0)), Color3.fromRGB(40, 150, 220), Enum.Material.SmoothPlastic, root).CanCollide = true
-		local n = C.FallbackBoats
-		for i = 1, n do
-			local x = (i - (n + 1) / 2) * 36
-			local boat = makeBoat(i, C.Origin + Vector3.new(x, 0, 0))
+		for i, x in C.PadX do
+			local boat = makeBoat(i, C.Origin + Vector3.new(x, 0.8, C.PadZ))
 			boat.model.Parent = boatFolder
 			table.insert(boats, boat)
 		end
@@ -273,7 +271,7 @@ end
 local function spawnPoint(): CFrame
 	if #spawns > 0 then
 		local s = spawns[math.random(1, #spawns)]
-		return CFrame.new(s.Position + Vector3.new(0, 4, 0)) -- facing -Z = the boats and the sea
+		return CFrame.new(s.Position + Vector3.new(0, 4, 0)) -- facing -Z = the sea
 	end
 	return CFrame.new(spawnFallback)
 end
@@ -313,30 +311,14 @@ local function updateSign(boat: Boat)
 	local sign = boat.model:FindFirstChild("Sign")
 	local status = sign and sign:FindFirstChild("Status")
 	if status and status:IsA("TextLabel") then
-		status.Text = if boat.left then `{count}/{C.Seats} · Go in {math.ceil(boat.left)}` else "Step on to play!"
-	end
-	for _, board in boat.signs do
-		for _, label in board:GetDescendants() do
-			if not label:IsA("TextLabel") then
-				continue
-			end
-			if label.Name == "Number" then
-				label.Text = `⛵ {boat.index}`
-			elseif label.Name == "Captain" then
-				label.Text = if boat.left then `GO IN {math.ceil(boat.left)}` else "STEP ON TO PLAY"
-			elseif label.Name == "BestDay" then
-				label.Text = `👤 {count}/{C.Seats}`
-			end
-		end
+		local who = if boat.kind == "Private" then `{count}/{C.Seats}` else `{count}`
+		status.Text = if boat.left then `👤 {who} · GO IN {math.ceil(boat.left)}`
+			else (if boat.kind == "Private" then "You + friends" else "Play with all")
 	end
 end
 
 -- Off the Dock: the boat's players are one crew and go to their raft; the voyage starts.
-local function launch(boat: Boat)
-	local members = table.clone(boat.members)
-	table.clear(boat.members)
-	boat.left = nil
-	updateSign(boat)
+local function launchGroup(members: { Player })
 	local leader: Player? = nil
 	for _, m in members do
 		if m.Parent == Players then
@@ -364,6 +346,35 @@ local function launch(boat: Boat)
 	RaftService.MoveOntoRaft(leader)
 end
 
+local function launch(boat: Boat)
+	local members = table.clone(boat.members)
+	table.clear(boat.members)
+	boat.left = nil
+	updateSign(boat)
+	-- Everyone pad: crews of Seats, in the order they stepped in.
+	for i = 1, #members, C.Seats do
+		launchGroup(table.move(members, i, math.min(i + C.Seats - 1, #members), 1, {}))
+	end
+end
+
+-- Roblox friends? Asked once per pair in the background; nil while waiting.
+local function areFriends(a: Player, b: Player): boolean?
+	local lo, hi = math.min(a.UserId, b.UserId), math.max(a.UserId, b.UserId)
+	local key = `{lo}:{hi}`
+	if friends[key] ~= nil then
+		return friends[key]
+	end
+	if not asking[key] then
+		asking[key] = true
+		task.spawn(function()
+			local ok, yes = pcall(a.IsFriendsWith, a, b.UserId)
+			friends[key] = ok and yes == true
+			asking[key] = nil
+		end)
+	end
+	return nil
+end
+
 local function tick(dt: number)
 	-- Who stands on which boat (the server checks real positions; a client never says it).
 	for _, player in Players:GetPlayers() do
@@ -376,7 +387,7 @@ local function tick(dt: number)
 		if r then
 			for _, boat in boats do
 				local d = r.Position - boat.centre
-				if Vector3.new(d.X, 0, d.Z).Magnitude <= C.BoatRadius and d.Y > -4 and d.Y < 14 then
+				if Vector3.new(d.X, 0, d.Z).Magnitude <= C.PadRadius and d.Y > -2 and d.Y < 12 then
 					onBoat = boat
 					break
 				end
@@ -386,11 +397,22 @@ local function tick(dt: number)
 			removeFrom(current, player)
 			current = nil
 		end
-		if onBoat and not current and #onBoat.members < C.Seats then
-			table.insert(onBoat.members, player)
-			player:SetAttribute("LobbyBoat", onBoat.index)
-			onBoat.left = onBoat.left or C.Countdown
+		local blocked = false
+		if onBoat and not current then
+			local seats = if onBoat.kind == "Private" then C.Seats else C.EveryoneSeats
+			local owner = onBoat.members[1]
+			local allowed = #onBoat.members < seats
+			if allowed and onBoat.kind == "Private" and owner then
+				allowed = areFriends(owner, player) == true
+				blocked = not allowed
+			end
+			if allowed then
+				table.insert(onBoat.members, player)
+				player:SetAttribute("LobbyBoat", onBoat.index)
+				onBoat.left = onBoat.left or (if onBoat.kind == "Private" then C.PrivateCountdown else C.Countdown)
+			end
 		end
+		player:SetAttribute("LobbyBlocked", if blocked then true else nil)
 	end
 	for _, boat in boats do
 		for i = #boat.members, 1, -1 do
@@ -402,7 +424,7 @@ local function tick(dt: number)
 		if #boat.members == 0 then
 			boat.left = nil
 		elseif boat.left then
-			if #boat.members >= C.Seats then
+			if boat.kind == "Private" and #boat.members >= C.Seats then
 				boat.left = math.min(boat.left, C.FullCountdown)
 			end
 			boat.left -= dt

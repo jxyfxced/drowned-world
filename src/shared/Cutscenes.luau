@@ -17,18 +17,20 @@ export type Shot = {
 	Duration: number,
 	Caption: string?,
 	Speaker: string?,
+	Fx: string?, -- "Past" | "Shake" | "Alert" (Cutscene.client): old-film colour, camera shake, red flash
 }
 
 export type Def = { Shots: { Shot } }
 type Beat = { Title: string, Text: string, Speaker: string?, Next: string? }
 
-local function shot(from: Vector3, to: Vector3, lookAt: Vector3, duration: number, caption: string?, speaker: string?): Shot
+local function shot(from: Vector3, to: Vector3, lookAt: Vector3, duration: number, caption: string?, speaker: string?, fx: string?): Shot
 	return {
 		From = CFrame.lookAt(from, lookAt),
 		To = CFrame.lookAt(to, lookAt),
 		Duration = duration,
 		Caption = caption,
 		Speaker = speaker,
+		Fx = fx,
 	}
 end
 
@@ -87,23 +89,47 @@ do
 	end
 
 	local V = Vector3.new
-	local panels = Config.STORY_INTRO_PANELS :: { Beat }
-	-- One camera move per intro panel (more panels than moves reuse the last one).
-	local introMoves = {
-		{ V(0, 140, 190), V(0, 85, 120), V(0, 0, -40) }, -- high over the empty sea, sinking down
-		{ V(-70, 4, -30), V(70, 4, -30), V(0, 2, -60) }, -- skimming the water: what floats
-		{ V(0, 9, 26), V(0, 13, 8), V(0, 8, -300) }, -- from behind the raft, looking east (the radio)
-		{ V(28, 10, 28), V(-28, 13, 26), V(0, 2, 0) }, -- around the raft: this is yours
+	-- The opening (Config.STORY_OPENING): the camera flies over the real drowned town (Places), then lands behind you
+	-- on the raft, so the last frame is where you stand when it ends (or when you skip). Anchor -Z = east (StoryService).
+	local Places = require(script.Parent:WaitForChild("Places")) :: any
+	local toAnchor = CFrame.lookAt(Vector3.zero, Places.EAST)
+	local function placeAt(name: string?): Vector3?
+		for _, entry in Places.List() do
+			if entry.Name == name then
+				return toAnchor:VectorToObjectSpace(Places.Offset(entry.Bearing, entry.Distance))
+			end
+		end
+		return nil
+	end
+	local you = toAnchor:VectorToObjectSpace(Config.RAFT_CORE_SPAWN_OFFSET) -- where you appear on the raft
+	-- Camera moves when a beat has no Place: wide alert, skim the water, look east, title.
+	local around = {
+		{ V(0, 170, 140), V(0, 120, 70), V(0, 0, -120) }, -- high over the town: the alert
+		{ V(-70, 3, -40), V(50, 3, -40), V(0, 1, -75) }, -- skimming the water: driftwood
+		{ V(0, 10, 30), V(0, 16, 12), V(0, 12, -600) }, -- from behind the raft, looking east (the radio)
 	}
 	local intro: { Shot } = {}
-	for i, beat in panels do
-		-- Title card like a film: after the "what happened" panels, before the last one (what to do now).
-		if i == #panels and i > 1 and Config.GAME_TITLE then
-			table.insert(intro, shot(V(0, 30, 70), V(0, 60, 110), V(0, 0, 0), 3, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
+	local beats = Config.STORY_OPENING :: { { Place: string?, Fx: string?, Speaker: string, Text: string } }
+	local n = 0
+	for i, beat in beats do
+		local d = readTime(beat.Text)
+		local at = placeAt(beat.Place)
+		if i == #beats then
+			-- Title card like a film, then down behind you: the last frame is the game camera.
+			if Config.GAME_TITLE then
+				table.insert(intro, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 3, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
+			end
+			table.insert(intro, shot(V(0, 50, 80), you + V(0, 6, 14), you + V(0, 2.5, 0), math.max(d, 4.5), beat.Text, beat.Speaker))
+		elseif at then
+			local close = beat.Fx == "Shake"
+			local from = at + (if close then V(45, 8, 35) else V(-20, 30, 110))
+			local to = at + (if close then V(32, 9, 24) else V(-8, 20, 65))
+			table.insert(intro, shot(from, to, at + V(0, 16, 0), d, beat.Text, beat.Speaker, beat.Fx))
+		else
+			n += 1
+			local m = around[math.min(n, #around)]
+			table.insert(intro, shot(m[1], m[2], m[3], d, beat.Text, beat.Speaker, beat.Fx))
 		end
-		local m = introMoves[math.min(i, #introMoves)]
-		local speaker = beat.Speaker or beat.Title
-		table.insert(intro, shot(m[1], m[2], m[3], readTime(beat.Text), beat.Text, speaker))
 	end
 	Cutscenes.Defs.Intro = { Shots = intro }
 

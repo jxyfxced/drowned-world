@@ -1,8 +1,8 @@
 --!strict
 -- The Dock's screen (A-AI 2026-12-09; LobbyService). While Player attribute InLobby is true:
 --   * the game HUD (bars, tool bar, compass, objective...) is hidden: nothing to do with it yet;
---   * a big title "THE DOCK" and one clear goal at the bottom: "Step on a boat ⛵ to play!";
---   * aboard a boat: a big card "⛵ BOAT 2 · 3/4 · Go in 12" with a countdown ring and a red Leave button;
+--   * a big title "THE DOCK" and one clear goal at the bottom: "Walk into a dome to play!";
+--   * inside a dome (🔒 Private or 🌊 Everyone): a card with the count, a big timer and a red Leave button;
 --   * a beep each second of the last 5, a horn at 0.
 -- Display only: LobbyService decides who is aboard and when the boat leaves.
 
@@ -57,7 +57,7 @@ goal.BackgroundTransparency = 0.1
 goal.Font = UiTheme.TITLE_FONT
 goal.TextSize = 30
 goal.TextColor3 = UiTheme.TEXT
-goal.Text = "Step on a boat ⛵ to play!"
+goal.Text = "Walk into a dome to play!"
 goal.Parent = gui
 local gcorner = Instance.new("UICorner")
 gcorner.CornerRadius = UDim.new(0, 16)
@@ -116,7 +116,7 @@ leave.AnchorPoint = Vector2.new(0.5, 1)
 leave.Position = UDim2.new(0.5, 0, 1, -10)
 leave.Size = UDim2.fromOffset(200, 40)
 leave.TextSize = 22
-leave.Text = "Leave boat"
+leave.Text = "Leave"
 leave.Parent = card
 UiTheme.Button(leave, "off")
 leave.BackgroundColor3 = Color3.fromRGB(220, 75, 70)
@@ -289,14 +289,16 @@ local function refresh()
 	local boat = myBoat()
 	card.Visible = boat ~= nil
 	goal.Visible = boat == nil
+	goal.Text = if player:GetAttribute("LobbyBlocked") == true then "🔒 Friends only! Try 🌊 Everyone"
+		else "Walk into a dome to play!"
 	if boat then
 		local n = tonumber(boat:GetAttribute("Count")) or 1
 		local seats = tonumber(boat:GetAttribute("Seats")) or 4
 		local left = tonumber(boat:GetAttribute("Left"))
 		if ribbon then
-			ribbon.Text = `⛵  Boat {boat:GetAttribute("Index")}`
+			ribbon.Text = tostring(boat:GetAttribute("Title") or "Play")
 		end
-		count.Text = `{n}/{seats} 👤`
+		count.Text = if seats > 4 then `{n} 👤` else `{n}/{seats} 👤`
 		timer.Text = if left then tostring(left) else "…"
 		if left and left ~= lastLeft then
 			timerScale.Scale = 1.3
