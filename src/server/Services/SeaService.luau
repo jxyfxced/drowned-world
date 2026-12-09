@@ -1,0 +1,147 @@
+--!strict
+-- All water is swimmable (brother A 2026-12-09: "in game all water should be swimmable").
+-- Roblox only lets characters swim in Terrain water, so the server fills real terrain water (it replicates to everyone):
+--   1. the open sea: every raft slot and every place around it (Config.SEA_*), surface = RAFT_DECK_Y + WATER_SURFACE_OFFSET,
+--   2. the Dock's harbour around Config.LOBBY.Origin,
+--   3. any flat part named like water ("Water", "Sea", "Pool", "Ocean", "Pond") in the map or the Dock: the box under
+--      its top becomes terrain water and the part hides (it was only a picture of water).
+-- Only Air is replaced (Terrain:ReplaceMaterial), so land, sand islands and terrain the map builders made stay as they
+-- are. A sandy sea floor goes under the water (also only where there was air). Look.client sets the water's colour.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local SeaService = {}
+
+local RES = 4
+local CHUNK = 512 -- studs per fill call along X and Z
+local WATER_WORDS = { "water", "sea", "pool", "ocean", "pond" }
+
+local function snap(v: number, up: boolean): number
+	return if up then math.ceil(v / RES) * RES else math.floor(v / RES) * RES
+end
+
+-- Replaces Air with `material` in a box (world, axis aligned), in chunks so no call is too big.
+local function fillAir(minV: Vector3, maxV: Vector3, material: Enum.Material)
+	local terrain = Workspace.Terrain
+	local x0, x1 = snap(minV.X, false), snap(maxV.X, true)
+	local y0, y1 = snap(minV.Y, false), snap(maxV.Y, true)
+	local z0, z1 = snap(minV.Z, false), snap(maxV.Z, true)
+	if x1 <= x0 or y1 <= y0 or z1 <= z0 then
+		return
+	end
+	local x = x0
+	while x < x1 do
+		local xe = math.min(x + CHUNK, x1)
+		local z = z0
+		while z < z1 do
+			local ze = math.min(z + CHUNK, z1)
+			terrain:ReplaceMaterial(Region3.new(Vector3.new(x, y0, z), Vector3.new(xe, y1, ze)), RES, Enum.Material.Air, material)
+			z = ze
+		end
+		x = xe
+		task.wait()
+	end
+end
+
+-- Water from `surface` down `depth` studs, with a sand floor under it.
+local function sea(minXZ: Vector2, maxXZ: Vector2, surface: number, depth: number)
+	local floorTop = surface - depth
+	fillAir(Vector3.new(minXZ.X, floorTop - Config.LOOK_SEABED_THICK, minXZ.Y), Vector3.new(maxXZ.X, floorTop, maxXZ.Y), Enum.Material.Sand)
+	fillAir(Vector3.new(minXZ.X, floorTop, minXZ.Y), Vector3.new(maxXZ.X, surface, maxXZ.Y), Enum.Material.Water)
+end
+
+local function looksLikeWater(part: BasePart): boolean
+	if part.Size.Y > 8 or math.min(part.Size.X, part.Size.Z) < 4 then
+		return false -- flat and wide only
+	end
+	if part:GetAttribute("NotWater") then
+		return false
+	end
+	local name = string.lower(part.Name)
+	for _, word in WATER_WORDS do
+		if string.find(name, word, 1, true) then
+			return true
+		end
+	end
+	return part.Material == Enum.Material.Water
+end
+
+-- A flat water part becomes real water: its top is the surface, SEA_PART_DEPTH studs deep (inside its footprint).
+local function convertPart(part: BasePart)
+	if not looksLikeWater(part) or part:GetAttribute("Swimmable") then
+		return
+	end
+	part:SetAttribute("Swimmable", true)
+	local cf, size = part.CFrame, part.Size
+	local top = cf.Position.Y + size.Y / 2
+	local half = Vector3.new(size.X / 2, 0, size.Z / 2)
+	-- footprint corners in world space (parts may be turned)
+	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local p = cf:PointToWorldSpace(Vector3.new(sx * half.X, 0, sz * half.Z))
+			minX, maxX = math.min(minX, p.X), math.max(maxX, p.X)
+			minZ, maxZ = math.min(minZ, p.Z), math.max(maxZ, p.Z)
+		end
+	end
+	fillAir(Vector3.new(minX, top - Config.SEA_PART_DEPTH, minZ), Vector3.new(maxX, top, maxZ), Enum.Material.Water)
+	part.Transparency = 1
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+end
+
+local function convertUnder(root: Instance?)
+	if not root then
+		return
+	end
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") then
+			convertPart(d)
+		end
+	end
+	root.DescendantAdded:Connect(function(d)
+		if d:IsA("BasePart") then
+			task.defer(convertPart, d)
+		end
+	end)
+end
+
+function SeaService.Init() end
+
+function SeaService.Start()
+	task.spawn(function()
+		local surface = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+		local depth = Config.LOOK_WATER_DEPTH
+		-- 1. Open sea: every raft slot (X = slot * spacing, z = 0) plus every place around it, with a margin.
+		local reach = 0
+		for _, entry in Config.ACT1_PLACES :: { any } do
+			reach = math.max(reach, entry.Distance)
+		end
+		reach += Config.SEA_MARGIN
+		local lastSlotX = (Players.MaxPlayers - 1) * Config.RAFT_SLOT_SPACING
+		sea(Vector2.new(-reach, -reach), Vector2.new(lastSlotX + reach, reach), surface, depth)
+		-- 2. The Dock's harbour.
+		if Config.LOBBY.Enabled then
+			local o = Config.LOBBY.Origin
+			local h = Config.SEA_LOBBY_HALF
+			sea(Vector2.new(o.X - h.X, o.Z - h.Y), Vector2.new(o.X + h.X, o.Z + h.Y), surface, depth)
+		end
+		Workspace:SetAttribute("LookWaterReady", true)
+		-- 3. Water parts in the map, the Dock and the places (now and later).
+		convertUnder(Workspace:FindFirstChild("Map"))
+		convertUnder(Workspace:FindFirstChild("Lobby"))
+		convertUnder(Workspace:FindFirstChild("SetPieces")) -- MapService's places around each raft
+		Workspace.ChildAdded:Connect(function(child)
+			if child.Name == "Lobby" or child.Name == "SetPieces" or child.Name == "Map" then
+				convertUnder(child)
+			end
+		end)
+	end)
+end
+
+return SeaService

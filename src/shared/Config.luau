@@ -421,6 +421,11 @@ local Config = {
 	-- and a drowned city on both sides of the raft lane; each stage the city rises WATER_DROP_PER_STAGE studs out
 	-- of the water and shows the old waterline stains. Each player sees their own crew's stage. Nothing collides.
 	-- TODO(brother): real Terrain water + swimming, real ruin models (docs/art-needed.md).
+	-- Swimmable sea (SeaService, brother A 2026-12-09 "all water should be swimmable"): real terrain water from the
+	-- server over every raft slot and every place (+ margin), the Dock harbour, and every flat part named water/sea/pool.
+	SEA_MARGIN = 350, -- studs of open water past the farthest place
+	SEA_LOBBY_HALF = Vector2.new(320, 240), -- half size (X, Z) of the Dock's harbour water around LOBBY.Origin
+	SEA_PART_DEPTH = 10, -- studs of water under a water part's top (pools, fountains, harbour parts)
 	WATER_SHOW_SEA = true, -- false = no sea surface part (if the place gets real water)
 	WATER_SURFACE_OFFSET = -0.3, -- studs from RAFT_DECK_Y to the sea surface
 	WATER_SEA_CENTER_X = 1000, -- the sea is 3x3 tiles of 2048 studs around this X (rafts sit along +X, z = 0)

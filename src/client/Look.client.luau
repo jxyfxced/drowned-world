@@ -197,31 +197,6 @@ if Config.LOOK_TERRAIN_WATER then
 	terrain.WaterColor = Config.LOOK_WATER_COLOR
 	terrain.WaterWaveSpeed = Config.LOOK_WATER_WAVE_SPEED
 	terrain.WaterTransparency = Config.LOOK_WATER_TRANSPARENCY
-	local surface = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
-	local depth = Config.LOOK_WATER_DEPTH
-	local x0, x1 = Config.LOOK_WATER_X[1], Config.LOOK_WATER_X[2]
-	local halfZ = Config.LOOK_WATER_HALF_Z
-	-- Fill in strips so one call never gets too big.
-	local STRIP = 512
-	task.spawn(function()
-		local x = x0
-		while x < x1 do
-			local w = math.min(STRIP, x1 - x)
-			terrain:FillBlock(
-				CFrame.new(x + w / 2, surface - depth / 2, 0),
-				Vector3.new(w, depth, halfZ * 2),
-				Enum.Material.Water
-			)
-			-- A sandy sea floor under it, seen through the clearer water (brother A: "water a bit see through").
-			terrain:FillBlock(
-				CFrame.new(x + w / 2, surface - depth - Config.LOOK_SEABED_THICK / 2, 0),
-				Vector3.new(w, Config.LOOK_SEABED_THICK, halfZ * 2),
-				Enum.Material.Sand
-			)
-			x += w
-			task.wait()
-		end
-		workspace:SetAttribute("LookWaterReady", true)
-	end)
+	-- The water itself is real terrain from the server now (SeaService: swimmable everywhere); only its look is set here.
 end
 readTier()

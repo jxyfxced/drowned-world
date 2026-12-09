@@ -28,6 +28,7 @@ local ORDER = {
 	"StoryService",
 	"PetService",
 	"WaterLevelService",
+	"SeaService",
 	"BottleService",
 	"RandomEventService",
 	"CutsceneService",
