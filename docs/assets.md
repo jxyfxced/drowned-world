@@ -105,3 +105,4 @@ assets don't need a line unless they are uploaded as their own asset.
 | 101256906989364 | hit flinch | Studio AI generate_animation ("quick flinch when hit...") | when hurt |
 | 135286437949434 | orange fish hook icon (decal 114099995602759, xcrslayer17 "fishing") | Creator Store | Hook toolbar slot |
 | 125410429782579 | gold-guard sword icon (decal 121835386151054, ChazzaBloxer) | Creator Store | Fight toolbar slot |
+| 125354720681583 | stray dog mesh (texture 132694019524699) | Studio AI generate_mesh ("friendly cartoon stray dog...") | DogService (Config DOGS.Mesh) |
