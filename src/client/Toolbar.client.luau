@@ -20,6 +20,8 @@ local player = Players.LocalPlayer
 
 type Tool = { Name: string, Icon: string, Label: string, Key: Enum.KeyCode, Needs: string?, Count: boolean? }
 local TOOLS: { Tool } = {
+	-- The Sack (99 Nights' slot 1): tap things to put them in, take them out to throw in the fire/shredder (Carry.client).
+	{ Name = "Sack", Icon = "🎒", Label = "Sack", Key = Enum.KeyCode.Q, Count = true },
 	{ Name = "Hook", Icon = "⚓", Label = "Hook", Key = Enum.KeyCode.One },
 	{ Name = "Rod", Icon = "🎣", Label = "Fish", Key = Enum.KeyCode.Three, Needs = "Item_FishingRod" },
 	{ Name = "Weapon", Icon = "🛶", Label = "Fight", Key = Enum.KeyCode.Four },
@@ -40,7 +42,7 @@ for i, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string, Ic
 end
 local KEY_TEXT: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.One] = "1", [Enum.KeyCode.Two] = "2", [Enum.KeyCode.Three] = "3",
-	[Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6", [Enum.KeyCode.Seven] = "7",
+	[Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6", [Enum.KeyCode.Seven] = "7", [Enum.KeyCode.Q] = "Q",
 }
 
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
@@ -88,6 +90,9 @@ local function refresh()
 		if slot.count and slot.tool.Needs then
 			local n = player:GetAttribute(slot.tool.Needs)
 			slot.count.Text = `×{if typeof(n) == "number" then n else 0}`
+		elseif slot.count and slot.tool.Name == "Sack" then
+			local n = player:GetAttribute("SackCount")
+			slot.count.Text = `{if typeof(n) == "number" then n else 0}/{Config.SACK_SIZE}`
 		end
 		local on = current == slot.tool.Name
 		-- Chunky tiles: cream when idle, glossy yellow and taller when it's the one in your hand.
@@ -206,6 +211,10 @@ weaponIcon()
 player.AttributeChanged:Connect(function(attribute)
 	if attribute == "Weapon" then
 		weaponIcon()
+		return
+	end
+	if attribute == "SackCount" then
+		refresh()
 		return
 	end
 	for _, tool in TOOLS do

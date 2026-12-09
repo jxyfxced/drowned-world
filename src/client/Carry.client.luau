@@ -42,6 +42,7 @@ local function fuelTag(item: string): string
 end
 
 local hint = Instance.new("TextLabel")
+hint.Name = "CarryHint"
 hint.AnchorPoint = Vector2.new(0.5, 1)
 hint.Position = UDim2.new(0.5, 0, 1, -170)
 hint.Size = UDim2.fromOffset(300, 46)
@@ -76,6 +77,45 @@ local function bigButton(text: string, color: Color3, x: number): TextButton
 end
 local dropButton = bigButton("✋", Color3.fromRGB(230, 120, 40), -20)
 local bagButton = bigButton("🎒", Color3.fromRGB(60, 130, 200), -126)
+-- Sack out and something in it: take the last thing out into your hands (key G).
+local unsackButton = bigButton("📤", Color3.fromRGB(60, 130, 200), -20)
+
+local function sackOut(): boolean
+	return HudBus.GetState("Tool") == "Sack"
+end
+
+-- "3/5" over your head while the Sack is out (99 Nights shows the sack count there). Local only.
+local sackTag = Instance.new("BillboardGui")
+sackTag.Name = "SackCount"
+sackTag.Size = UDim2.fromOffset(110, 50)
+sackTag.StudsOffset = Vector3.new(0, 3.4, 0)
+sackTag.AlwaysOnTop = true
+sackTag.Enabled = false
+sackTag.Parent = player:WaitForChild("PlayerGui") -- a BillboardGui inside a ScreenGui never draws
+local sackText = Instance.new("TextLabel")
+sackText.Size = UDim2.fromScale(1, 1)
+sackText.BackgroundTransparency = 1
+sackText.TextScaled = true
+sackText.Font = Enum.Font.LuckiestGuy
+sackText.TextColor3 = Color3.new(1, 1, 1)
+sackText.TextStrokeTransparency = 0
+sackText.Parent = sackTag
+local function refreshSack()
+	local n = player:GetAttribute("SackCount")
+	n = if typeof(n) == "number" then n else 0
+	sackText.Text = `{n}/{Config.SACK_SIZE}`
+	sackText.TextColor3 = if n >= Config.SACK_SIZE then Color3.fromRGB(255, 90, 80) else Color3.new(1, 1, 1)
+	local head = player.Character and player.Character:FindFirstChild("Head")
+	sackTag.Adornee = head
+	sackTag.Enabled = sackOut() and head ~= nil
+	unsackButton.Visible = sackOut() and n > 0 and held == nil
+end
+player:GetAttributeChangedSignal("SackCount"):Connect(refreshSack)
+HudBus.StateChanged:Connect(function(key: string)
+	if key == "Tool" then
+		refreshSack()
+	end
+end)
 
 local highlight = Instance.new("Highlight")
 highlight.FillTransparency = 1
@@ -141,7 +181,8 @@ end
 local function refreshButtons()
 	local carrying = held ~= nil
 	dropButton.Visible = carrying
-	bagButton.Visible = carrying and held ~= nil and held:GetAttribute("Item") == "Junk"
+	bagButton.Visible = carrying and not sackOut()
+	refreshSack()
 end
 
 local function letGo()
@@ -156,6 +197,35 @@ local function bag()
 end
 dropButton.Activated:Connect(letGo)
 bagButton.Activated:Connect(bag)
+local function unsack()
+	carryEvent:FireServer("Unsack")
+end
+unsackButton.Activated:Connect(unsack)
+
+-- Into the sack: a copy of the thing flies to you and shrinks (the server takes the real one).
+local function sackIt(part: BasePart?)
+	local root = rootOf()
+	if not (part and root) or (part.Position - root.Position).Magnitude > Config.SACK_REACH then
+		return
+	end
+	carryEvent:FireServer("Sack", part)
+	local ghost = part:Clone()
+	ghost:ClearAllChildren()
+	ghost.Anchored = true
+	ghost.CanCollide = false
+	ghost.Parent = workspace
+	part.Transparency = 1
+	local t = TweenService:Create(ghost, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = root.CFrame, Size = ghost.Size * 0.2 })
+	t:Play()
+	t.Completed:Once(function()
+		ghost:Destroy()
+	end)
+	task.delay(1, function()
+		if part.Parent then
+			part.Transparency = 0 -- the server said no (sack full)
+		end
+	end)
+end
 
 local function tryGrab(part: BasePart?)
 	local root = rootOf()
@@ -184,18 +254,26 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
 		if held then
 			letGo()
+		elseif hover and sackOut() then
+			sackIt(hover)
 		elseif hover then
 			tryGrab(hover)
 		end
 	elseif input.KeyCode == Enum.KeyCode.B and held then
 		bag()
+	elseif input.KeyCode == Enum.KeyCode.G and sackOut() then
+		unsack()
 	end
 end)
 UserInputService.TouchTapInWorld:Connect(function(pos, processed)
 	if processed or held then
 		return
 	end
-	tryGrab(looseAt(pos))
+	if sackOut() then
+		sackIt(looseAt(pos))
+	else
+		tryGrab(looseAt(pos))
+	end
 end)
 
 carryEvent.OnClientEvent:Connect(function(action, a, where)
@@ -205,7 +283,8 @@ carryEvent.OnClientEvent:Connect(function(action, a, where)
 		held = nil
 		local text = if where == "Fire" then "🔥 Fire bigger!"
 			elseif where == "Shredder" then "⚙️ Shredded!"
-			elseif where == "Bag" then "🎒 In your bag"
+			elseif where == "Bag" then "🎒 In the sack!"
+			elseif where == "Full" then "🎒 Sack full!"
 			elseif where == "Opened" then "📦 Supplies in the store!"
 			elseif where == "Ate" then "🍗 Yum!"
 			else nil
@@ -250,7 +329,8 @@ RunService.RenderStepped:Connect(function(dt)
 	if not HudBus.IsTouch() then
 		local p = looseAt(UserInputService:GetMouseLocation())
 		local root = rootOf()
-		if p and root and p:GetAttribute("StolenBy") == nil and (p.Position - root.Position).Magnitude <= Config.CARRY_REACH + 2 then
+		local reach = if sackOut() then Config.SACK_REACH else Config.CARRY_REACH + 2
+		if p and root and p:GetAttribute("StolenBy") == nil and (p.Position - root.Position).Magnitude <= reach then
 			hover = p
 		end
 	end
@@ -258,7 +338,7 @@ RunService.RenderStepped:Connect(function(dt)
 		highlight.Adornee = hover
 		highlight.Parent = hover
 		local item = hover:GetAttribute("Item")
-		hint.Text = `Click: {if typeof(item) == "string" then fuelTag(item) else ""}`
+		hint.Text = `{if sackOut() then "🎒" else "Click:"} {if typeof(item) == "string" then fuelTag(item) else ""}`
 		hint.Visible = true
 	else
 		highlight.Parent = nil

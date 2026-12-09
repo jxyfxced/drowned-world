@@ -48,7 +48,8 @@ local function text(parent: Instance, t: string, pos: UDim2, size: UDim2, color:
 	return l
 end
 
--- Pearls, bottom-left (like the hits' gem counter).
+-- Tickets, bottom-left (like the hits' gem counter). Boardwalk arcade prize tickets washed up all over the flooded town
+-- (brother A 2026-12-09: not Pearls, something that makes sense in a flooded city). Saved under the old name "Pearls".
 local pearls = Instance.new("TextLabel")
 pearls.Name = "Pearls"
 pearls.AnchorPoint = Vector2.new(0, 1)
@@ -58,13 +59,13 @@ pearls.BackgroundColor3 = Color3.fromRGB(120, 80, 170)
 pearls.Font = UiTheme.TITLE_FONT
 pearls.TextSize = 28
 pearls.TextColor3 = UiTheme.TEXT
-pearls.Text = "⚪ 0"
+pearls.Text = "🎟️ 0"
 pearls.Parent = gui
 corner(pearls, 16)
 UiTheme.Outline(pearls, UiTheme.INK, 3)
 UiTheme.Text(pearls, 28)
 local function refreshPearls()
-	pearls.Text = `⚪ {tonumber(player:GetAttribute("Pearls")) or 0}`
+	pearls.Text = `🎟️ {tonumber(player:GetAttribute("Pearls")) or 0}` -- shown as Tickets (saved as "Pearls")
 end
 player:GetAttributeChangedSignal("Pearls"):Connect(refreshPearls)
 refreshPearls()
@@ -298,11 +299,11 @@ local function refresh()
 				row.claim.Text = "✓ Done"
 				UiTheme.Button(row.claim, "off")
 			elseif done then
-				row.claim.Text = `Get +{q.Pearls}`
+				row.claim.Text = `Get 🎟️{q.Pearls}`
 				UiTheme.Button(row.claim, "go")
 				ready += 1
 			else
-				row.claim.Text = `+{q.Pearls}`
+				row.claim.Text = `🎟️{q.Pearls}`
 				UiTheme.Button(row.claim, "off")
 			end
 		end
@@ -413,7 +414,7 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 	elseif kind == "Badge" and typeof(a) == "string" then
 		showBadge(a)
 	elseif kind == "Code" then
-		codeSays.Text = if a == true then `🎉 +{b} Pearls!` else `❌ {tostring(b)}`
+		codeSays.Text = if a == true then `🎉 +{b} Tickets!` else `❌ {tostring(b)}`
 		if a == true then
 			box.Text = ""
 		end

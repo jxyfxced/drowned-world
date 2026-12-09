@@ -291,7 +291,6 @@ end
 
 local MENUS = {
 	{ Name = "Inventory", Text = "🎒" },
-	{ Name = "Craft", Text = "🔨" },
 	{ Name = "Logbook", Text = "🐟" },
 	{ Name = "ShipsLog", Text = "📖" },
 	{ Name = "Bottle", Text = "✉️" },

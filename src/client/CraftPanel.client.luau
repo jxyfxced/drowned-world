@@ -8,7 +8,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -256,9 +255,22 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 	end
 end)
 
-UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == Enum.KeyCode.C then
-		toggle()
+-- Only at the Workbench (brother A 2026-12-09): no C key, no HUD button; walk away and it closes.
+local benchPart: BasePart? = nil
+game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt)
+	if prompt.Name == "CraftPrompt" then
+		local p = prompt.Parent
+		benchPart = if p and p:IsA("BasePart") then p elseif p and p:IsA("Attachment") then p.Parent :: BasePart else nil
+	end
+end)
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if gui.Enabled and benchPart and root and root:IsA("BasePart")
+			and (benchPart.Parent == nil or (benchPart.Position - root.Position).Magnitude > 18) then
+			toggle()
+		end
 	end
 end)
 

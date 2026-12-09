@@ -10,7 +10,7 @@
 -- Loose things: workspace.Loose, Parts named "Loose", attributes Item, Amount, RaftName, CarriedBy (UserId),
 -- StolenBy (true while a raider has it). Player attribute "Carrying" = item name while you hold one.
 --
--- Remotes.Carry  client -> server: ("Grab", part) | ("Aim", Vector3) | ("Drop") | ("Bag")
+-- Remotes.Carry  client -> server: ("Grab", part) | ("Aim", Vector3) | ("Drop") | ("Bag") | ("Sack", part) | ("Unsack")
 --                server -> client: ("Hold", part) | ("Let", item, where) where = "Fire" | "Shredder" | "Pot" | "Deck" | "Bag" | "Sea"
 -- Server API:
 --   CarryService.Give(player, item, amount, from?)     -- the thing appears (at from) in the player's hands
@@ -41,6 +41,20 @@ local stolen: { [BasePart]: Model } = {}
 local lastRequest: { [Player]: number } = {}
 local dropHandler: ((Player, Model, BasePart, string, number) -> string?)? = nil
 local storeAdder: ((Model, string, number) -> ())? = nil
+-- The sack (99 Nights' sack, brother A 2026-12-09: "you can't pick up items, do it like the popular games"): tap a thing
+-- with the Sack out and it flies in; Unsack takes the last one out into your hands. Player attributes "SackCount" and
+-- "Sack" (item names, comma list, for the HUD). Lost when you leave.
+local sacks: { [Player]: { { item: string, amount: number } } } = {}
+
+local function showSack(player: Player)
+	local list = sacks[player] or {}
+	local names = {}
+	for _, e in list do
+		table.insert(names, e.item)
+	end
+	player:SetAttribute("SackCount", #list)
+	player:SetAttribute("Sack", table.concat(names, ","))
+end
 
 local LOOK: { [string]: { Size: Vector3, Color: Color3, Material: Enum.Material, Shape: Enum.PartType? } } = {
 	Junk = { Size = Vector3.new(2.6, 2, 2), Color = Color3.fromRGB(214, 84, 54), Material = Enum.Material.Metal, Shape = Enum.PartType.Cylinder },
@@ -197,10 +211,13 @@ end
 local function toBag(player: Player, part: BasePart): boolean
 	local item = part:GetAttribute("Item") :: string
 	local amount = (part:GetAttribute("Amount") :: number?) or 1
-	if item ~= "Junk" or not InventoryService.HasRoom(player, item) then -- gas and crates stay in your hands
+	local list = sacks[player] or {}
+	if #list >= Config.SACK_SIZE then
 		return false
 	end
-	InventoryService.Add(player, item, amount)
+	table.insert(list, { item = item, amount = amount })
+	sacks[player] = list
+	showSack(player)
 	part:Destroy()
 	return true
 end
@@ -413,6 +430,45 @@ local function onRequest(player: Player, action: any, arg: any)
 			return
 		end
 		startCarry(player, part)
+	elseif action == "Sack" then
+		-- Tap a loose thing with the Sack out: it flies into the sack (reach a bit longer than grabbing).
+		local root = rootOf(player)
+		if typeof(arg) ~= "Instance" or not arg:IsA("BasePart") or arg.Parent ~= folder or not root then
+			return
+		end
+		local part = arg :: BasePart
+		if part:GetAttribute("CarriedBy") ~= nil or stolen[part] or part:GetAttribute("Eat") ~= nil then
+			return
+		end
+		local mine = RaftService.GetPlayRaft(player)
+		local name = part:GetAttribute("RaftName")
+		if name ~= "" and (not mine or mine.Name ~= name) then
+			return
+		end
+		if (part.Position - root.Position).Magnitude > Config.SACK_REACH then
+			return
+		end
+		local item = part:GetAttribute("Item")
+		if toBag(player, part) then
+			carryEvent:FireClient(player, "Let", item, "Bag")
+		else
+			carryEvent:FireClient(player, "Let", item, "Full")
+		end
+	elseif action == "Unsack" then
+		-- The last thing out of the sack, into your hands (aim it at the fire / shredder, or let go anywhere).
+		local list = sacks[player]
+		local root = rootOf(player)
+		if not list or #list == 0 or not root then
+			return
+		end
+		if carrying[player] then
+			letGo(player, false)
+		end
+		local e = table.remove(list)
+		showSack(player)
+		local raft = RaftService.GetPlayRaft(player)
+		local part = make(raft, e.item, e.amount, root.Position + root.CFrame.LookVector * Config.CARRY_HOLD_DISTANCE)
+		startCarry(player, part)
 	elseif action == "Drop" then
 		letGo(player, false)
 	elseif action == "Bag" then
@@ -468,6 +524,9 @@ function CarryService.Init()
 	carryEvent = Instance.new("RemoteEvent")
 	carryEvent.Name = "Carry"
 	carryEvent.Parent = remotes
+	Players.PlayerRemoving:Connect(function(player)
+		sacks[player] = nil
+	end)
 end
 
 function CarryService.Start()

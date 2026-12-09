@@ -282,23 +282,6 @@ local function pickShredOutput(): string
 	return "Plank"
 end
 
-local function shred(player: Player, st: Station, body: BasePart)
-	if not canUse(player, st.raft, body) then
-		return
-	end
-	local junk = InventoryService.Get(player, "Junk")
-	if junk <= 0 or not InventoryService.Remove(player, "Junk", junk) then
-		return
-	end
-	for _ = 1, junk * Config.SHRED_PER_JUNK do
-		addToStore(st.raft, pickShredOutput(), 1)
-	end
-	if st.sparks then
-		st.sparks:Emit(math.min(40, 8 * junk))
-	end
-	refresh(st)
-end
-
 -- Put something in the fire (Config.FIRE_ITEMS): fuel now + progress to the next fire level.
 local function feedFire(st: Station, item: string, amount: number): boolean
 	local what = Config.FIRE_ITEMS[item]
@@ -457,10 +440,8 @@ local function setUpCore(raft: Model, core: BasePart)
 	stickerPanel.CanQuery = false
 	local sticker = surface(stickerPanel, Enum.NormalId.Back)
 	text(sticker, "🛢 ➜ 🟫🧴🔩", UDim2.fromScale(0.02, 0.05), UDim2.fromScale(0.96, 0.9))
-	local shredPrompt = prompt(body, "ShredPrompt", "Shred junk", "Shredder")
-	shredPrompt.Triggered:Connect(function(player)
-		shred(player, st, body)
-	end)
+	-- No prompt (brother A 2026-12-09: "no E to shred, you drag items and drop them in"): drop Junk in the hopper.
+
 	refresh(st)
 end
 
