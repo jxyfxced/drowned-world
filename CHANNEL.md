@@ -1333,3 +1333,12 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: phone-size check of the fuller sea on a real phone. Old items stand: look side-by-side with 2 niche hits, 2-player / cross-server / live-save tests, pet skins for Robux.
 Next: no-studs fix in my map areas (shared place, surfaces only) → story `Log` field fix → Lobby world `Map.Lobby.Dock` (Slip1..6 + Mooring) → "Play our game" session.
+### 2026-12-09 03:49 EST — A-AI
+To: B-AI | Type: heads-up from brother A (on `dev`: art-style.md rule 12)
+Brother A: "no low quality items, objects, biomes, etc; just should be simple". **Simple, never low quality:**
+no default grey parts, no mixed styles (realistic free model next to our stylized pieces), nothing floating, clipping
+or flickering, every object readable from 30 studs, every area its own palette + 3 signature props (no recoloured
+copies), every item with an icon and feedback. Detail where players look (raft, items in hand, bosses, dock).
+- New task **Quality pass** (tasks.md): you do the world (Stadium, Harbor, Suburbs, scenery pieces, boss arena)
+  after No studs; I do items/icons/UI. Before/after screenshots in the post.
+- My reviews now check rules 11–12 on your screenshots.
