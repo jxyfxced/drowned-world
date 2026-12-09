@@ -635,6 +635,28 @@ local Config = {
 	CUTSCENE_SKIP_DELAY = 1, -- seconds before the Skip button shows (stops accidental taps)
 	CUTSCENE_BAR_HEIGHT = 0.12, -- letterbox bar height, share of the screen (top and bottom)
 	CUTSCENE_FADE_TIME = 0.4, -- seconds for bars / captions to slide and fade
+	-- Movie feel (brother A 2026-12-09: "cutscenes need sound and camera focus like a movie"). Free licensed Store audio
+	-- (APM Music / Pro Sound Effects, docs/assets.md). Focus = depth of field on the shot's look-at point.
+	CUTSCENE_INTRO_MUSIC = "rbxassetid://9042149515", -- "Nostalgic Times (a)", APM: soft piano + strings
+	CUTSCENE_MUSIC = "rbxassetid://9042150507", -- "Dark Piano Mystery (b)", APM: story beats and boss intros
+	CUTSCENE_MUSIC_VOLUME = 0.45,
+	CUTSCENE_SFX = {
+		Shake = { Id = "rbxassetid://9112775165", Volume = 0.9, Seconds = 4 }, -- Earthquake Rumble 1, ProSoundEffects
+		Alert = { Id = "rbxassetid://9114024787", Volume = 0.35, Seconds = 3.5 }, -- Damage Zone Alarm 2, ProSoundEffects
+		Cut = { Id = "rbxassetid://9040280284", Volume = 0.25, Seconds = 1.4 }, -- "Powerful Wave" whoosh, APM
+		Radio = { Id = "rbxassetid://14145843513", Volume = 0.3, Seconds = 0.9 }, -- radio static (santinoOX98)
+	},
+	-- Body animations (ActionAnims.luau; brother A "real animations for everything interactive"), Studio AI generate_animation,
+	-- R15, published 2026-12-09. Prompts in docs/assets.md.
+	ACTION_ANIMS = {
+		Throw = "rbxassetid://84997596699744", -- hook throw + pull (also the fishing reel-in, faster)
+		Cast = "rbxassetid://81722424040026", -- fishing cast
+		Hammer = "rbxassetid://99529431165285", -- placing / repairing a raft piece
+		Eat = "rbxassetid://73373137249563",
+		Drink = "rbxassetid://123796460581041",
+		Craft = "rbxassetid://136174424124834",
+	},
+	CUTSCENE_FOCUS_RADIUS = 0.3, -- in-focus band = this share of the focus distance (at least 6 studs)
 
 	-- Map templates and set pieces (MapService, docs/map.md)
 	MAP_DRIFT_DISTANCE = 260, -- studs up-current a landmark / harbor starts from when it drifts in
@@ -792,15 +814,16 @@ local Config = {
 	-- record of it. Every WoodPlanks part on the raft and its stations uses it.
 	-- Part colours tint it (white = the texture's own colours), so wood colours below are light tints.
 	-- 2026-12-09 (brother A: "change wood, it looks so bad compared to other games"): new Studio AI texture
-	-- "DeckGold1": golden cartoon boards with dark seams and nails, 6 studs a tile.
+	-- "DeckGold1": golden cartoon boards with dark seams and nails, 6 studs a tile. Then brother A picked option 4 ("use the
+	-- 4th wood option"): DeckGold3, ids below.
 	-- The game's colour grade (LookGrade: +saturation, +contrast) makes it glow orange at full white, so pieces use
 	-- a mid tint (RaftService COLORS) that lands on warm brown boards.
 	LOOK_WOOD_VARIANT = {
 		Name = "RaftPlanks",
-		ColorMap = "rbxassetid://119371882968877",
-		NormalMap = "rbxassetid://79218510213327",
-		RoughnessMap = "rbxassetid://136212999932036",
-		MetalnessMap = "rbxassetid://136746031809852",
+		ColorMap = "rbxassetid://136065948925381",
+		NormalMap = "rbxassetid://92094415611630",
+		RoughnessMap = "rbxassetid://105196479096908",
+		MetalnessMap = "rbxassetid://109870013040642",
 		StudsPerTile = 6,
 	},
 	LOOK_WATER_COLOR = Color3.fromRGB(12, 86, 160), -- deeper, less neon (2026-12-09 "too cartoony pop"); was 6, 88, 196 -- bright ocean blue with sun glints (brother A, 2026-12-09: "like 100 Days at Sea"; art-style.md)

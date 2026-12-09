@@ -19,7 +19,8 @@ local function part(model: Model, name: string, size: Vector3, cf: CFrame, color
 	p.Size = size
 	p.CFrame = cf
 	p.Color = color
-	p.Material = material or Enum.Material.SmoothPlastic
+	-- No flat shiny plastic (brother A 2026-12-09 "add textures"): big pieces get concrete grain, small ones matte plastic.
+	p.Material = material or (if size.Magnitude > 10 then Enum.Material.Concrete else Enum.Material.Plastic)
 	if shape then
 		p.Shape = shape
 	end

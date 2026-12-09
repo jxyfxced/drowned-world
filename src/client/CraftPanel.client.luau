@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local ActionAnims = require(script.Parent:WaitForChild("ActionAnims"))
 local ItemInfo = require(Shared:WaitForChild("ItemInfo"))
 local Icons = require(Shared:WaitForChild("Icons"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CraftRequest") :: RemoteEvent
@@ -176,6 +177,7 @@ for i, recipe in recipes do
 	UiTheme.Button(button, "go")
 	button.Activated:Connect(function()
 		requestEvent:FireServer("Craft", recipe.Name)
+		ActionAnims.Play("Craft", 1.3)
 	end)
 
 	table.insert(cards, { recipe = recipe, frame = card, costs = costs, button = button, owned = owned, index = i })

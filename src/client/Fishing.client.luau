@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local ActionAnims = require(script.Parent:WaitForChild("ActionAnims"))
 local FishMotion = require(Shared:WaitForChild("FishMotion"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("FishingRequest") :: RemoteEvent
 
@@ -167,11 +168,13 @@ local function press()
 			state = "Waiting"
 			setStatus("Casting...")
 			requestEvent:FireServer("Cast", p)
+			ActionAnims.Play("Cast", 1.2)
 		end
 	elseif state == "Waiting" then
 		requestEvent:FireServer("Cancel")
 	elseif state == "Bite" then
 		requestEvent:FireServer("Hook")
+		ActionAnims.Play("Throw", 2)
 	end
 end
 

@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local ActionAnims = require(script.Parent:WaitForChild("ActionAnims"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RaftRequest") :: RemoteEvent
 
 local player = Players.LocalPlayer
@@ -209,6 +210,7 @@ end
 local function send(action: string)
 	if hoverX and hoverZ then
 		requestEvent:FireServer(action, hoverX, hoverZ, if action == "Place" then heldPiece else nil)
+		ActionAnims.Play("Hammer", 1.6)
 	end
 end
 

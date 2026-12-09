@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local ActionAnims = require(script.Parent:WaitForChild("ActionAnims"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DebrisRequest") :: RemoteEvent
 
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
@@ -134,6 +135,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	local key = input.KeyCode == Enum.KeyCode.F or input.UserInputType == Enum.UserInputType.MouseButton1
 	if key and aimed and holdingHook() then
 		requestEvent:FireServer("Hook", aimed)
+		ActionAnims.Play("Throw", 1.4)
 	end
 end)
 
@@ -141,6 +143,7 @@ end)
 HudBus.RegisterAction("Hook", function(down: boolean)
 	if down and aimed then
 		requestEvent:FireServer("Hook", aimed)
+		ActionAnims.Play("Throw", 1.4)
 	elseif down then
 		showToast("Nothing close enough to hook")
 	end

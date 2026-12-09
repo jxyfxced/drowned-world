@@ -18,9 +18,10 @@ export type Shot = {
 	Caption: string?,
 	Speaker: string?,
 	Fx: string?, -- "Past" | "Shake" | "Alert" (Cutscene.client): old-film colour, camera shake, red flash
+	Focus: Vector3?, -- anchor-space point the lens focuses on (movie depth of field); shot() sets it to lookAt
 }
 
-export type Def = { Shots: { Shot } }
+export type Def = { Shots: { Shot }, Music: string? } -- Music: a sound id; default Config.CUTSCENE_MUSIC
 type Beat = { Title: string, Text: string, Speaker: string?, Next: string? }
 
 local function shot(from: Vector3, to: Vector3, lookAt: Vector3, duration: number, caption: string?, speaker: string?, fx: string?): Shot
@@ -31,6 +32,7 @@ local function shot(from: Vector3, to: Vector3, lookAt: Vector3, duration: numbe
 		Caption = caption,
 		Speaker = speaker,
 		Fx = fx,
+		Focus = lookAt,
 	}
 end
 
@@ -131,7 +133,7 @@ do
 			table.insert(intro, shot(m[1], m[2], m[3], d, beat.Text, beat.Speaker, beat.Fx))
 		end
 	end
-	Cutscenes.Defs.Intro = { Shots = intro }
+	Cutscenes.Defs.Intro = { Shots = intro, Music = Config.CUTSCENE_INTRO_MUSIC }
 
 	-- ActII..ActV: the raft from above with the Act's title, the radio log while looking east, then what to do next (Next).
 	local ROMAN = { "I", "II", "III", "IV", "V" }

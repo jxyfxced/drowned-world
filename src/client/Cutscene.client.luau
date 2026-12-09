@@ -53,6 +53,31 @@ flash.BackgroundTransparency = 1
 flash.BorderSizePixel = 0
 flash.ZIndex = 0
 flash.Parent = gui
+-- Sound: music under the whole cutscene, one-shot effects per shot (Config.CUTSCENE_SFX).
+local SoundService = game:GetService("SoundService")
+local music = Instance.new("Sound")
+music.Name = "CutsceneMusic"
+music.Looped = true
+music.Volume = 0
+music.Parent = SoundService
+local function sfx(name: string)
+	local def = Config.CUTSCENE_SFX[name]
+	if not def then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = def.Id
+	s.Volume = def.Volume
+	s.Parent = SoundService
+	s:Play()
+	task.delay(def.Seconds, function()
+		TweenService:Create(s, TweenInfo.new(0.6), { Volume = 0 }):Play()
+		task.delay(0.7, function()
+			s:Destroy()
+		end)
+	end)
+end
+
 local function setFx(fx: string?)
 	fxGrade.Enabled = fx == "Past" or fx == "Shake"
 	if fx == "Alert" then
@@ -195,6 +220,13 @@ local function finish(token: number)
 	skipButton.Visible = false
 	setFx(nil)
 	flash.BackgroundTransparency = 1
+	player:SetAttribute("CutsceneFocus", nil)
+	TweenService:Create(music, TweenInfo.new(1.2), { Volume = 0 }):Play()
+	task.delay(1.3, function()
+		if currentToken == nil then
+			music:Stop()
+		end
+	end)
 	fade(captionLabel, 1)
 	fade(speakerLabel, 1)
 	local info = TweenInfo.new(Config.CUTSCENE_FADE_TIME)
@@ -242,6 +274,14 @@ local function play(id: string, anchor: CFrame, token: number)
 
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
+	local track = def.Music or Config.CUTSCENE_MUSIC
+	if music.SoundId ~= track or not music.IsPlaying then
+		music.SoundId = track
+		music.TimePosition = 0
+		music.Volume = 0
+		music:Play()
+	end
+	TweenService:Create(music, TweenInfo.new(1.5), { Volume = Config.CUTSCENE_MUSIC_VOLUME }):Play()
 	local started = os.clock()
 	local shown = 0
 	RunService:BindToRenderStep("DrownedCutscene", Enum.RenderPriority.Camera.Value + 1, function()
@@ -269,7 +309,19 @@ local function play(id: string, anchor: CFrame, token: number)
 			TweenService:Create(flash, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
 		end
 		camera.CFrame = cf
+		if s.Focus then -- movie lens: sharp on what the shot looks at, soft in front and behind (Look.client)
+			player:SetAttribute("CutsceneFocus", (cf.Position - anchor * s.Focus).Magnitude)
+		end
 		if index ~= shown then
+			if s.Fx == "Shake" or s.Fx == "Alert" then
+				sfx(s.Fx)
+			elseif shown > 0 then
+				sfx("Cut")
+			end
+			local who = string.lower(s.Speaker or "")
+			if string.find(who, "radio", 1, true) or string.find(who, "news", 1, true) then
+				sfx("Radio")
+			end
 			shown = index
 			setFx(s.Fx)
 			captionLabel.Text = s.Caption or ""

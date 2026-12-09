@@ -162,6 +162,14 @@ local function cutscene(dt: number)
 		blur.FarIntensity = lerp(Config.LOOK_FAR_BLUR.FarIntensity, c.FarIntensity, cutHaze)
 		blur.FocusDistance = lerp(Config.LOOK_FAR_BLUR.FocusDistance, c.FocusDistance, cutHaze)
 		blur.InFocusRadius = lerp(Config.LOOK_FAR_BLUR.InFocusRadius, c.InFocusRadius, cutHaze)
+		blur.NearIntensity = 0
+		local focus = player:GetAttribute("CutsceneFocus") -- Cutscene.client: distance to what the shot looks at
+		if typeof(focus) == "number" and cutHaze > 0 then
+			blur.FocusDistance = focus
+			blur.InFocusRadius = math.max(6, focus * Config.CUTSCENE_FOCUS_RADIUS)
+			blur.FarIntensity = 0.55 * cutHaze
+			blur.NearIntensity = 0.45 * cutHaze
+		end
 		if cutHaze > 0 then
 			blur.Enabled = true
 		end
