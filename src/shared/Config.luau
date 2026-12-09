@@ -378,6 +378,38 @@ local Config = {
 	CUTSCENE_SKIP_DELAY = 1, -- seconds before the Skip button shows (stops accidental taps)
 	CUTSCENE_BAR_HEIGHT = 0.12, -- letterbox bar height, share of the screen (top and bottom)
 	CUTSCENE_FADE_TIME = 0.4, -- seconds for bars / captions to slide and fade
+
+	-- Map templates and set pieces (MapService, docs/map.md)
+	MAP_DRIFT_DISTANCE = 260, -- studs up-current a landmark / harbor starts from when it drifts in
+	MAP_SINK_DEPTH = 70, -- studs a set piece sinks before it is removed
+
+	-- Bosses (BossService, story.md §4). One fight per crew raft; starts on the crew's harbor day at the end of an Act.
+	BOSS_DRIFT_SECONDS = 6, -- the landmark drifts in around the raft before the intro cutscene
+	BOSS_TELEGRAPH_SECONDS = 1.8, -- red warning before every attack lands
+	BOSS_ATTACK_GAP = 2.5, -- seconds of quiet between attacks
+	BOSS_HIT_RANGE = 11, -- studs from a player to an open weak spot to hit it
+	BOSS_HIT_COOLDOWN = 0.5, -- seconds between a player's hits (same as mimics)
+	BOSS_HIT_DAMAGE = 15, -- damage per hit on a weak spot
+	BOSS_LEASH = 150, -- studs from the raft core: farther players don't count as fighting
+	BOSS_RETRY_SECONDS = 45, -- after a lost fight the boss comes back this long later
+	BOSS_WAKE_HEALTH = 0.5, -- share of max health players respawn with after a lost fight
+	BOSS_SINK_SECONDS = 5, -- the landmark sinks this long after the fight
+	BOSS_RAID_SAFE = true, -- raids skip a raft with attribute BossFight (story.md: no Blood Tide during a boss)
+
+	-- Act I boss: The Scoreboard (story.md §4). 3 fuse boxes (map.md §8); HP per fuse box = per player x players.
+	BOSS1_NAME = "The Scoreboard",
+	BOSS1_FUSE_HP_PER_PLAYER = 90, -- 6 hits each player in the fight
+	BOSS1_PATTERN = { "Sweep", "Slam", "Sweep", "Slam", "Halftime", "Slam" }, -- repeats until it ends
+	BOSS1_SWEEP_TRACK_SECONDS = 2, -- the red circle follows its target this long, then stops
+	BOSS1_SWEEP_RADIUS = 6, -- studs, beam hit circle
+	BOSS1_SWEEP_DAMAGE = 25,
+	BOSS1_SLAM_WIDTH = 6, -- studs, width of the red strip under the arm
+	BOSS1_SLAM_DAMAGE = 35, -- to players in the strip
+	BOSS1_SLAM_PIECE_DAMAGE = 40, -- to each raft piece in the strip (Foundation has 100: 3 slams; the core never breaks)
+	BOSS1_STUCK_SECONDS = 4, -- the arm stays in the deck with its fuse box open this long
+	BOSS1_HALFTIME_ADDS = 2, -- mimics called out of the water (+1 with 3 or more players)
+	BOSS1_REWARD = { Plank = 20, Scrap = 15, Plastic = 10, Rope = 6 }, -- the Act I big crate, to every crew member there
+	BOSS1_LOG = "Act I: the Scoreboard went dark.",
 }
 
 return Config

@@ -148,6 +148,8 @@ HudBus.RegisterAction("Hit", function(down: boolean)
 	end
 	if best then
 		mimicEvent:FireServer("Hit", best)
+	else
+		HudBus.Action("BossHit", true) -- no mimic near: an open boss weak spot (Boss.client.luau)
 	end
 end)
 
