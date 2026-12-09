@@ -1,7 +1,7 @@
 --!strict
 -- HUD layout (design.md §8). Display only; everything it shows comes from replicated state.
 --   Right edge: Inventory (G), Craft (C), Build (B), Logbook (H), Map (M), Crew (P) buttons → HudBus.
---   Bottom-centre: 6-slot hotbar + relic slot (placeholders). Top-centre, under the day counter: one objective line.
+--   Bottom-centre: 6-slot hotbar + relic slot (placeholders). Top-left: objective card (ObjectiveCard.client.luau).
 --   Top-left under the Roblox bar: crew portraits with health. Night: darker screen edges (no mimic HUD).
 -- The day counter is Main.client.luau; survival bars are SurvivalBars.client.luau.
 -- TODO(brother): compass strip (Last City / nearest harbor), Blood Tide timer (Stage 2), final art (docs/art-needed.md).
@@ -117,61 +117,9 @@ for i = 1, 7 do
 	end
 end
 
--- Objective line (top-centre, under the day counter) ---------------------------------------------
+-- Objective: a card top-left (ObjectiveCard.client.luau, ideas.md #3). Crew portraits move down under it while it shows.
 
-type Objective = { Text: string, Attr: string, Need: number }
-local objectives = Config.HUD_OBJECTIVES :: { Objective }
-
-local objectiveLabel = Instance.new("TextLabel")
-objectiveLabel.Name = "Objective"
-objectiveLabel.AnchorPoint = Vector2.new(0.5, 0)
-objectiveLabel.Position = UDim2.new(0.5, 0, 0, 56)
-objectiveLabel.Size = UDim2.fromOffset(420, 26)
-objectiveLabel.BackgroundColor3 = DARK
-objectiveLabel.BackgroundTransparency = 0.55
-objectiveLabel.Font = Enum.Font.Gotham
-objectiveLabel.TextSize = 15
-objectiveLabel.TextColor3 = Color3.fromRGB(255, 235, 170)
-objectiveLabel.Visible = false
-objectiveLabel.Parent = gui
-corner(objectiveLabel, 6)
-
-local function progress(attr: string): number
-	if attr:sub(-1) == "*" then
-		local prefix = attr:sub(1, -2)
-		local total = 0
-		for name, value in player:GetAttributes() do
-			if name:sub(1, #prefix) == prefix and typeof(value) == "number" then
-				total += value
-			end
-		end
-		return total
-	end
-	local value = player:GetAttribute(attr)
-	return if typeof(value) == "number" then value else 0
-end
-
-local reached = 0 -- objectives done this session; never goes back (e.g. walking away from the bench)
-
-local function refreshObjective()
-	for i = #objectives, reached + 1, -1 do
-		if progress(objectives[i].Attr) >= objectives[i].Need then
-			reached = i -- a later one met counts the earlier ones as done
-			break
-		end
-	end
-	local current = objectives[reached + 1]
-	if not current then
-		objectiveLabel.Visible = false
-		return
-	end
-	local have = math.min(progress(current.Attr), current.Need)
-	objectiveLabel.Text = if current.Need > 1 then `Goal: {current.Text}  {have}/{current.Need}` else `Goal: {current.Text}`
-	objectiveLabel.Visible = true
-end
-
-player.AttributeChanged:Connect(refreshObjective)
-refreshObjective()
+local OBJECTIVE_CARD_SPACE = 92 -- px the objective card takes above the crew portraits
 
 -- Crew portraits (top-left, under the Roblox bar) -------------------------------------------------
 -- Shown when your crew has 2+ people. TODO(brother): avatar pictures + alliance badge (Stage 2).
@@ -260,6 +208,14 @@ task.spawn(function()
 		task.wait(0.3)
 	end
 end)
+
+local function refreshCrewSpot()
+	local step = player:GetAttribute("ObjectiveStep")
+	local cardShown = typeof(step) == "number" and step > 0
+	crewFrame.Position = UDim2.fromOffset(16, 70 + (if cardShown then OBJECTIVE_CARD_SPACE else 0))
+end
+player:GetAttributeChangedSignal("ObjectiveStep"):Connect(refreshCrewSpot)
+refreshCrewSpot()
 
 -- Night: darker screen edges (design.md §8 "Night mimics: no HUD element") --------------------------
 
