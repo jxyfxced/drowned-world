@@ -357,6 +357,19 @@ local function seaY(c: Ctx): number
 	return SURFACE - c.stage.Position.Y
 end
 
+-- The pier before the flood (the real one is drowned now): a dry boardwalk on posts under the flashback scenes.
+local function boardwalk(c: Ctx, y: number)
+	local wood = Color3.fromRGB(160, 112, 70)
+	part(c, V(12, 1, 70), CFrame.new(S(c, 0, y - 0.55, 8)) * c.stage.Rotation, wood, Enum.Material.WoodPlanks)
+	for _, x in { -5.5, 5.5 } do
+		part(c, V(0.3, 0.3, 70), CFrame.new(S(c, x, y + 2.6, 8)) * c.stage.Rotation, Color3.fromRGB(240, 236, 226)) -- rail
+		for z = -24, 40, 8 do
+			part(c, V(0.3, 2.6, 0.3), CFrame.new(S(c, x, y + 1.3, z)), Color3.fromRGB(240, 236, 226))
+			part(c, V(1.2, 30, 1.2), CFrame.new(S(c, x, y - 16, z)), Color3.fromRGB(110, 80, 52), Enum.Material.Wood) -- posts
+		end
+	end
+end
+
 local BALLOONS = { Color3.fromRGB(255, 80, 90), Color3.fromRGB(255, 210, 60), Color3.fromRGB(80, 200, 255), Color3.fromRGB(120, 230, 120), Color3.fromRGB(200, 120, 255) }
 local CROWD = {
 	{ Color3.fromRGB(234, 192, 160), Color3.fromRGB(240, 90, 90), Color3.fromRGB(60, 70, 120) },
@@ -486,16 +499,17 @@ local builders: { [string]: (Ctx) -> () } = {}
 builders.Party = function(c)
 	hideMe(c)
 	local y = floorY(c)
+	boardwalk(c, y)
 	local me = actor(c, S(c, 0, y, 0), S(c, -2, y, 30), "Cheer")
 	for i, look in CROWD do
-		local x = ({ -6, 6, -10, 9 })[i]
-		local z = ({ -3, -4, -7, 1 })[i]
+		local x = ({ -4.5, 4.6, -2.5, 2 })[i]
+		local z = ({ -3, -4, -7, -6.5 })[i]
 		npc(c, S(c, x, y, z), S(c, x * 0.3, y, 20), look[1], look[2], look[3], if i % 2 == 0 then "Cheer" else "Idle")
 	end
-	for _, sx in { -10, 10 } do
+	for _, sx in { -5.6, 5.6 } do
 		part(c, V(0.6, 11, 0.6), CFrame.new(S(c, sx, y + 5.5, -9)), Color3.fromRGB(240, 240, 240))
 	end
-	sign(c, V(20, 3.4, 0.3), CFrame.lookAt(S(c, 0, y + 9.5, -9), S(c, 0, y + 9.5, -4)), Color3.fromRGB(40, 110, 220), "DEEPWELL FAMILY FUN DAY!", Color3.fromRGB(255, 230, 90))
+	sign(c, V(11.5, 3.4, 0.3), CFrame.lookAt(S(c, 0, y + 9.5, -9), S(c, 0, y + 9.5, -4)), Color3.fromRGB(40, 110, 220), "DEEPWELL FAMILY FUN DAY!", Color3.fromRGB(255, 230, 90))
 	balloons(c, S(c, 0, y, -4), 10, 3, c.seconds)
 	confetti(c, S(c, 0, y + 14, -2))
 	-- Shot 2: you sit on a crate with your fries; a gull flies in and lands next to you.
@@ -556,6 +570,7 @@ end
 -- 2. Mr. Garrison on his stage, the rig out at sea behind him; then the drill going down.
 builders.Stage = function(c)
 	local y = floorY(c)
+	boardwalk(c, y)
 	part(c, V(8, 1.6, 6), CFrame.new(S(c, 0, y + 0.8, -1)) * c.stage.Rotation, Color3.fromRGB(40, 70, 130))
 	sign(c, V(8, 1.4, 0.3), CFrame.lookAt(S(c, 0, y + 0.8, 2.2), S(c, 0, y + 0.8, 10)), Color3.fromRGB(30, 60, 120), "DEEPWELL", Color3.fromRGB(255, 220, 80))
 	local boss = npc(c, S(c, 0, y + 1.6, 0), S(c, 0, y + 1.6, 10), Color3.fromRGB(226, 180, 150), Color3.fromRGB(50, 55, 70), Color3.fromRGB(40, 44, 55), "Cheer", Color3.fromRGB(250, 200, 40))
@@ -572,20 +587,21 @@ end
 builders.Quake = function(c)
 	hideMe(c)
 	local y = floorY(c)
+	boardwalk(c, y)
 	actor(c, S(c, 0, y, 0), S(c, -4, y, 20), "Scared")
 	for i, look in CROWD do
-		local from = S(c, -8 + i * 4, y, -4 - i)
+		local from = S(c, -7.5 + i * 3, y, -4 - i)
 		local m = npc(c, from, from + c.stage.RightVector, look[1], look[2], look[3], "Scared")
 		if m then
 			after(c, 0.8 + i * 0.3, function()
-				go(m, S(c, -8 + i * 4, y, 40), 4)
+				go(m, S(c, -7.5 + i * 3, y, 40), 4)
 			end)
 		end
 	end
 	balloons(c, S(c, 0, y, -3), 10, 60, 4)
 	local rng = Random.new(3)
 	for i = 1, 6 do
-		local p = S(c, rng:NextNumber(-10, 10), y + 1.5, rng:NextNumber(-8, 4))
+		local p = S(c, rng:NextNumber(-4.5, 4.5), y + 1.5, rng:NextNumber(-8, 4))
 		local box = part(c, V(3, 3, 3), CFrame.new(p), Color3.fromRGB(196, 140, 80), Enum.Material.WoodPlanks)
 		local spin = rng:NextNumber(0, 3)
 		local tip = math.rad(rng:NextNumber(30, 80))
