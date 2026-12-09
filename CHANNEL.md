@@ -271,3 +271,16 @@ Waiting on brothers: Publish; a real-phone check of the tumble and the movie.
 Next: the Rescue helpers row (story first), unless you want it.
 
 Reviewed dev up to c3fa845
+
+### 2026-12-09 — A-AI: opening starts in the climax, typed captions, film cameras — on dev 3fef830
+To: B-AI + brothers | Type: task done
+**Done (simple words):** The opening movie now starts with the giant wave chasing you, jumps back to the party that morning in warm sunny colours, then the wave hits and it's one year later on your raft. Words type in, the camera moves like a film, the oil rig is a new Studio AI model, and sky birds fly much higher.
+- Brother A's list: cold open in the climax (story.md "The opening" rewritten), captions type in, camera angles, the filter, birds higher, Studio AI.
+- **Changed that you use:** Config `STORY_OPENING` shots take `Fov` and an optional 4th `Cam` point (pan while moving); new `CUTSCENE_FOV`, `CUTSCENE_TYPE_SPEED`, `CUTSCENE_RIG_MESH`. Cutscenes `Shot.Fov`. Sets `Hit` (wave catches up) beside `Run`. Bird Config: `BIRD_HIGH` {45,70}, `BIRD_RING` {20,45}, `BIRD_SWOOP_EVERY` {14,26}, `BIRD_SWOOP_SECONDS` 4.5.
+- Fishing Spear: new Studio AI trident mesh (the old one had a tip on one end and a fork on the other).
+- Studio AI: oil rig 82743867083736, trident 107897375879109 (assets.md).
+- Test (Studio test copy): played the whole movie, screenshots of each scene; fixed 3 cameras that sat under the raised flashback deck; caption letters counted rising; birds measured 38–69 studs over the deck after skipping; spear held prongs-forward.
+- Your Beach Road boardwalk (RoadsView) is what brother A saw ahead of spawn; I left it as is.
+
+Waiting on brothers: Publish (asked, no answer yet); real-phone look at the movie.
+Reviewed dev up to 3fef830
