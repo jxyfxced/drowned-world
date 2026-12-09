@@ -1181,6 +1181,20 @@ local Config = {
 		Eye = Vector3.new(0.24, 1.95, -1.3),
 	},
 
+	-- Raft machines v1 (B-AI 2026-12-09, docs/gear.md "Machines on the raft"; MachineService). Built at the Machine
+	-- Board on the Hearth floor; paid from the crew store first, then the builder's bag; each sits on a free plain
+	-- floor near the fire (removing that floor removes it). Every Every seconds a machine makes 1 (up to Cap).
+	-- Rain Catcher: "Drink" = SurvivalService.Drink(Drink). Crab Trap: "Pull trap" = 1 roll of Loot into your bag
+	-- (fish and junk only: no new item kinds, design.md §3b.8). Tier = campfire level needed to build it.
+	MACHINES = {
+		RainCatcher = { Title = "Rain Catcher", Icon = "💧", Cost = { Plastic = 6, Rope = 1 }, Tier = 1, Max = 2, Every = 60, Cap = 3, Drink = 30 },
+		CrabTrap = { Title = "Crab Trap", Icon = "🦀", Cost = { Plank = 6, Rope = 2 }, Tier = 2, Max = 3, Every = 120, Cap = 2,
+			Loot = { { Item = "Sardine", Weight = 45 }, { Item = "Mackerel", Weight = 30 }, { Item = "Junk", Weight = 25 } } },
+	} :: { [string]: any },
+	MACHINE_FLOOR_TYPES = { Foundation = true, Reinforced = true } :: { [string]: boolean }, -- floors a machine may sit on
+	MACHINE_USE_DISTANCE = 10,
+	MACHINE_USE_COOLDOWN = 0.5,
+
 	-- Lobby "The Dock" (brother A 2026-12-09: "a lobby where everyone can press play and join a countdown before
 	-- their game starts"; design.md §4b). You arrive on the Dock; each raft slip is a boat: walk onto one to join it
 	-- (up to Seats), a countdown starts, at 0 the boat's players become one crew and sail out to their raft.
