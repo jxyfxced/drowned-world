@@ -882,7 +882,11 @@ local Config = {
 	CUTSCENE_ANIMS = { Cheer = "77146949057450", Scared = "108177242793425", Wake = "122438483411375", Radio = "92964283785804",
 		-- Roblox's own R15 moves (free for every game) + our action moves, so actors sit, walk, run, throw, hammer.
 		Sit = "2506281703", Idle = "507766388", Run = "507767714", Walk = "507777826",
-		Throw = "84997596699744", Hammer = "99529431165285" },
+		Throw = "84997596699744", Hammer = "99529431165285",
+		-- Everyday moves so townspeople act like people, not robots (brother A 2026-12-09): Studio AI generate_animation
+		-- (assets.md) + Roblox's own R15 emotes (Dance, Laugh, Point).
+		Lean = "84803726628254", Talk = "116035757803682", Clap = "139116118337096", Photo = "106510932126940",
+		Speech = "108286476318452", Dance = "507771019", Laugh = "507770818", Point = "507770453" },
 	CUTSCENE_INTRO_MUSIC = "rbxassetid://9042149515", -- "Nostalgic Times (a)", APM: soft piano + strings
 	CUTSCENE_MUSIC = "rbxassetid://9042150507", -- "Dark Piano Mystery (b)", APM: story beats and boss intros
 	CUTSCENE_MUSIC_VOLUME = 0.45,

@@ -106,7 +106,16 @@ local function play(model: Model, anim: string, looped: boolean?, speed: number?
 	end)
 	if ok and track then
 		track.Looped = if looped == nil then true else looped
-		track:Play(0.25, 1, speed or 1)
+		-- loops start at a random point and run at a slightly different speed, so a crowd never moves in step
+		local loop = track.Looped
+		track:Play(0.25, 1, speed or (if loop then 0.9 + math.random() * 0.2 else 1))
+		if loop then
+			task.defer(function()
+				if track.Length > 0 then
+					track.TimePosition = math.random() * track.Length
+				end
+			end)
+		end
 	end
 end
 
@@ -510,11 +519,21 @@ builders.Party = function(c)
 	hideMe(c)
 	local y = math.max(floorY(c), seaY(c) + 2.5) -- before the flood the pier stood above the sea
 	boardwalk(c, y)
-	local me = actor(c, S(c, 0, y, 0), S(c, -2, y, 30), "Cheer")
+	local me = actor(c, S(c, 0, y, 0), S(c, -2, y, 30), "Laugh")
+	-- The town at the party, each doing their own thing (no one stands and waves at the camera):
+	-- Grandpa Joe leans on the rail looking at the sea, a kid dances by the balloons, two friends chat and laugh.
+	local PARTY = {
+		{ x = -5.0, z = -3, face = V(-20, 0, -3), anim = "Lean" },
+		{ x = 4.4, z = -4, face = V(2, 0, -6.5), anim = "Talk" },
+		{ x = -2.5, z = -7, face = V(-0.7, 0, 20), anim = "Dance" },
+		{ x = 2, z = -6.5, face = V(4.4, 0, -4), anim = "Laugh" },
+	}
 	for i, look in CROWD do
-		local x = ({ -4.5, 4.6, -2.5, 2 })[i]
-		local z = ({ -3, -4, -7, -6.5 })[i]
-		npc(c, S(c, x, y, z), S(c, x * 0.3, y, 20), look[1], look[2], look[3], if i % 2 == 0 then "Cheer" else "Idle")
+		local r = PARTY[i]
+		local m = npc(c, S(c, r.x, y, r.z), S(c, r.face.X, y, r.face.Z), look[1], look[2], look[3], r.anim)
+		if r.anim == "Talk" then
+			hold(m, V(0.5, 0.8, 0.5), Color3.fromRGB(240, 80, 70)) -- a party cup
+		end
 	end
 	for _, sx in { -5.6, 5.6 } do
 		part(c, V(0.6, 11, 0.6), CFrame.new(S(c, sx, y + 5.5, -9)), Color3.fromRGB(240, 240, 240))
@@ -583,12 +602,15 @@ builders.Stage = function(c)
 	boardwalk(c, y)
 	part(c, V(8, 1.6, 6), CFrame.new(S(c, 0, y + 0.8, -1)) * c.stage.Rotation, Color3.fromRGB(40, 70, 130))
 	sign(c, V(8, 1.4, 0.3), CFrame.lookAt(S(c, 0, y + 0.8, 2.2), S(c, 0, y + 0.8, 10)), Color3.fromRGB(30, 60, 120), "DEEPWELL", Color3.fromRGB(255, 220, 80))
-	local boss = npc(c, S(c, 0, y + 1.6, 0), S(c, 0, y + 1.6, 10), Color3.fromRGB(226, 180, 150), Color3.fromRGB(50, 55, 70), Color3.fromRGB(40, 44, 55), "Cheer", Color3.fromRGB(250, 200, 40))
+	local boss = npc(c, S(c, 0, y + 1.6, 0), S(c, 0, y + 1.6, 10), Color3.fromRGB(226, 180, 150), Color3.fromRGB(50, 55, 70), Color3.fromRGB(40, 44, 55), "Speech", Color3.fromRGB(250, 200, 40))
 	hold(boss, V(0.3, 0.9, 0.3), Color3.fromRGB(40, 40, 45)) -- the microphone
-	for i, look in CROWD do -- the crowd on the pier in front of the stage, cheering up at him
+	for i, look in CROWD do -- the crowd in front of the stage: clapping, a phone photo, pointing out at the rig
 		local x = ({ -3.4, 3.4, -3.2, 3.2 })[i]
 		local z = ({ 2.6, 3, 5.6, 6 })[i]
-		npc(c, S(c, x, y, z), S(c, 0, y, 0), look[1], look[2], look[3], "Cheer")
+		local m = npc(c, S(c, x, y, z), S(c, 0, y, 0), look[1], look[2], look[3], ({ "Clap", "Photo", "Point", "Clap" })[i])
+		if i == 2 then
+			hold(m, V(0.5, 0.9, 0.12), Color3.fromRGB(30, 30, 36)) -- the phone
+		end
 	end
 	rig(c, S(c, 0, seaY(c), -200))
 end

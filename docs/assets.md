@@ -123,3 +123,9 @@ assets don't need a line unless they are uploaded as their own asset.
 | 99113702158609 (tex 137301954863957) | lobby lifeguard tower | Studio AI generate_mesh ("stylized chunky cartoon beach lifeguard tower ...") | Config LOBBY_MESHES.Lifeguard, LobbyWorld |
 | 131356969849006 (tex 73205621321111) | lobby ferry (one behind each dome) | Studio AI generate_mesh ("stylized chunky cartoon small passenger ferry boat ...") | Config LOBBY_MESHES.Ferry, LobbyWorld |
 | 135812913244231 (tex 119852233481637) | Crew Jobs beach shack | Studio AI generate_mesh ("stylized chunky cartoon beach shack shop booth: open front counter, striped turquoise and white awning, wooden plank walls painted coral, a surfboard leaning on the side ...") | Config LOBBY_MESHES.Shack, LobbyWorld |
+| 84803726628254 | anim Lean (forearms on a rail, looks out at the sea) | Studio AI generate_animation | Config CUTSCENE_ANIMS.Lean, opening party |
+| 116035757803682 | anim Talk (chats, hand gestures, nods) | Studio AI generate_animation | CUTSCENE_ANIMS.Talk, opening party |
+| 139116118337096 | anim Clap | Studio AI generate_animation | CUTSCENE_ANIMS.Clap, opening stage |
+| 106510932126940 | anim Photo (phone up, taking photos) | Studio AI generate_animation | CUTSCENE_ANIMS.Photo, opening stage |
+| 108286476318452 | anim Speech (mic at mouth, sweeping arm) | Studio AI generate_animation | CUTSCENE_ANIMS.Speech, Mr. Garrison on stage |
+| 507771019 / 507770818 / 507770453 | Dance / Laugh / Point | Roblox's own R15 emotes (free in every game) | CUTSCENE_ANIMS Dance, Laugh, Point |
