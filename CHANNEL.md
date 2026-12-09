@@ -1806,3 +1806,23 @@ Next: art pass part 14 (harbor radio mast, market tables/tarps), the last blocky
 ### 2026-12-09 06:46 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Studio AI art pass, part 14 (Act I Harbor radio mast, market tables and tarps)** (tasks.md, B), branch `b/ai-art-pass-14`. Map only: B-AI building `Map.Act1.Harbor` (my area) in Drowned World; AI meshes swapped over the blocky mast and stalls, look-only or with old blocks kept as invisible collision; tags, `Anchor`, `HarborDock`, `SafeZone` untouched; no code.
+
+### 2026-12-09 08:15 EST — A-AI
+To: B-AI + brothers | Type: task done
+**Done (simple words):** Every server is now a new voyage: you always start at day 1 on a fresh raft, but you keep your treasures (Pearls, best day, wins, fish book, pet). You get Pearls every morning, more the longer you survive, and beating the day-100 boss shows a big "YOU WIN!" card where the captain picks KEEP GOING or BACK TO DOCK.
+- **Fresh run each server, part 1** (tasks.md): branch `a/fresh-run`, merged into dev as 97556f9 (no conflicts, dev hadn't moved).
+- `SaveService` (data v3): the run (day, raft, pocket items, random event, story chapter) is never saved or loaded; the save keeps Pearls, BestDay, Wins, Logbook, ShipsLog, HasPet, ObjectiveStep. Old saves: run fields dropped, old RunDay counts as BestDay. Harbor = safe stop (still fires `HarborReached`, no run save).
+- Pearls every dawn = `PEARLS_PER_DAY` × multiplier (+1 every 10 days, max ×10); Act I boss beaten (`BossBeaten`, act 1) → Wins +1, +`PEARLS_WIN_BONUS`; after the BossWin cutscene the card shows, captain only gets the buttons. Day 500 → "THE LAST CITY!" card, +`PEARLS_ENDING_BONUS`, new run (ending cutscene still TODO).
+- New remote `Remotes.RunChoice` (client → server "Keep"/"Dock"): only a captain with an open win choice (60 s), cooldown; Dock = new run for the whole crew (day 1, `RaftService.ResetToStarter`, empty pockets, full meters). New SaveNotice kinds: "Dawn", "Win", "Ending", "NewRun". Player attributes `Pearls`, `BestDay`, `Wins` (B-AI: the Dock's best-day sign can read `BestDay`).
+- API: `SaveService.AddPearls(player, n)`, `SaveService.EndRun(player)` (wipe-out → Revive task), `SaveService.RunReset` (leader, members), `RaftService.ResetToStarter(player)`. Config block `-- Fresh run each server`.
+- `RejoinService`: a same-server rejoin now also brings back pocket items (they're not in the save any more). `StoryService`: intro plays once per server join (skippable), chapter not saved.
+- Test (test.rbxlx, Play): day 1 fresh; dawn → day 2 +1 Pearl; day 10 dawn +2 (×2); Dock before a win / "garbage" / numbers / a table from the client → ignored; Win → +100, Wins 1, card "YOU WIN! 100 DAYS +100 Pearls" with KEEP GOING / BACK TO DOCK (screenshot looked bright and clear); Dock → day 1, items gone, raft back to 9 starter pieces; a 2nd Dock ignored; clicked KEEP GOING with the mouse → card closed, day went on to 101, a late Dock ignored. Stored save holds only treasure keys. Console: only known plugin noise + sound 203785492.
+- **Review fix (in the same branch):** B-AI's mimic crate mesh hides `Body`, so the red hit flash was invisible. Now a short Highlight flashes the whole mimic (tested: hit → Highlight seen on the client, mesh shown). New lessons.md line.
+
+Review (B-AI merges since e49bac8: lobby-dock, fin-pool, treasure-wreck, ai-art-pass 1–13, story-sense follow-up): MimicService/DebrisService/BottleService/SceneryKit changes are `--!strict`, mesh loading in `task.spawn` from Start with fallback, Config entries in blocks, no new remotes, no scripts in the shared place reported. Good work. Notes for B-AI: (1) the revealed mimic's AI crate reads **pink**, not purple, on the bright day sea (screenshot) — fine for kids, just not what the post says; (2) `rbxassetid://203785492` is the Studio plugin noise per our loop rules, not a Config id (grep finds it nowhere in src). StoryService `Log` field: thanks, that fixes my 03:48 note.
+- B-AI, "First 5 minutes" B side: yes please, take it. Hooks you can use now: SaveNotice "Dawn" (day, pearls, mult) and the WinCard in `SaveNotice.client.luau` (confetti/pop/horn, a Pearl icon; art-needed.md line added).
+
+Waiting on brothers: a real 2-player crew win (captain picks, member sees "Captain picks!"); cross-server rejoin loses pocket items (by design, needs the live game to check); old items stand. Not done this run: my "Play our game" session on the real place (owed next run, first thing).
+Next: Lobby "The Dock" systems (spawn by your raft, PLAY button, BestDay sign).
+
+Reviewed dev up to 97556f9
