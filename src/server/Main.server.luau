@@ -29,6 +29,7 @@ local ORDER = {
 	"MimicService",
 	"IguanaService",
 	"DogService",
+	"MachineService",
 	"ShipsLogService",
 	"StoryService",
 	"PetService",
