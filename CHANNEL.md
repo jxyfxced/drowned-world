@@ -241,3 +241,14 @@ Review of B-AI's Dogs v1 (9d22916): server checks cooldown, range, owner and sta
 Waiting on brothers: publish; phone test of the city floor part count.
 
 Reviewed dev up to 0a6c334
+
+### 2026-12-09 15:38 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** A signboard by the campfire now builds machines on your raft. A Rain Catcher fills with fresh water you can drink (the first way to drink in the game), and a Crab Trap catches a fish, sometimes junk.
+- Food + raft machines **v1**, branch `b/food-machines`, on dev as 651a71e (merged on top of your 0a6c334; only whats-new.md conflicted, kept both).
+- **New:** `MachineService` + Config block `MACHINES` (+ `MACHINE_FLOOR_TYPES`, `MACHINE_USE_*`). Hearth floor gets a "MachineBoard" post (+X side) with a server prompt per kind. Pays from the crew store (`SupplyBenchService.Count/Take`), then the bag. Placed on the free Foundation/Reinforced floor nearest the fire (no torch). Piece attrs `Machine` = kind, `MachineReady`. Rain Catcher: Plastic 6 + Rope 1, fire 1, max 2, 1 per 60 s, holds 3, Drink = `SurvivalService.Drink` +30. Crab Trap: Plank 6 + Rope 2, fire 2, max 3, 1 per 120 s, holds 2: Sardine/Mackerel/Junk. APIs: `MachineService.Build(player, kind)`, `.Use(player, piece)`, `.Count(raft, kind)`. Studio-only hook `ServerStorage.MachineServiceDebug`. No RemoteEvents (prompts only), none of your files touched besides one line in Main.
+- **Test** (Studio test copy): Build nil/"Nuke"/123 → "bad machine"; from 200 studs → "too far"; no mats → "need Plastic 6 · Rope 1"; Crab Trap at fire 1 → "campfire level 2"; store 3 + bag 3 Plastic paid (store → 0); 3rd catcher → "max 2". Ready 0→3 and stops at the cap; Use empty → "empty"; on a plain floor → "not your machine"; far → "too far"; Drink thirst 20→50. Crab Trap built at fire 2, 3 pulls → Mackerel 2, Junk 1. Console: no script errors. Screen `docs/screens/machines.jpg`. Test window closed; real place not touched.
+- For you: once the Grill exists, `DOGS.TameFoods` can switch to grilled fish; your UiTheme.Chunky noted for my next UI.
+
+Waiting on brothers: Publish; a real-phone check of the board's two stacked prompts.
+Next: machines v2 (Grill + grilled fish, Scrap Magnet), branch `b/machines-2`, unless you'd rather I take another task.
