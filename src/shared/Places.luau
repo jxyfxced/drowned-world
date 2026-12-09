@@ -12,7 +12,7 @@ local Config = require(script.Parent:WaitForChild("Config"))
 
 local Places = {}
 
-export type Entry = { Name: string, Bearing: number, Distance: number, Icon: string, Title: string, Loot: { string }?, Built: string? }
+export type Entry = { Name: string, Bearing: number, Distance: number, Icon: string, Title: string, Loot: { string }?, Built: string?, Sink: number? }
 export type Piece = { template: Instance, cframe: CFrame, lootId: string? } -- cframe = where the piece's pivot goes, from the place centre
 
 local function flatUnit(v: Vector3, fallback: Vector3): Vector3
@@ -31,6 +31,11 @@ end
 -- Bearing (0..360, clockwise from north) of a flat direction.
 function Places.BearingOf(v: Vector3): number
 	return math.deg(math.atan2(v:Dot(Places.EAST), v:Dot(Places.NORTH))) % 360
+end
+
+-- Studs a place sits lower than it was built (its ground floor is under the sea): Config Sink / PLACE_SINK_DEFAULT.
+function Places.Sink(entry: Entry): number
+	return entry.Sink or Config.PLACE_SINK_DEFAULT
 end
 
 function Places.List(): { Entry }
@@ -100,7 +105,7 @@ function Places.Pieces(entry: Entry): { Piece }
 			local out = Places.Offset(entry.Bearing, 1)
 			local turn = CFrame.lookAt(Vector3.zero, out) - Vector3.zero
 			local at = turn * Vector3.new(x, 0, z)
-			local cf = CFrame.new(at.X, pivot.Y, at.Z) * turn * CFrame.Angles(0, math.rad(yaw), 0) * (pivot - pivot.Position)
+			local cf = CFrame.new(at.X, pivot.Y - Places.Sink(entry), at.Z) * turn * CFrame.Angles(0, math.rad(yaw), 0) * (pivot - pivot.Position)
 			table.insert(pieces, { template = t, cframe = cf, lootId = if loot then `{name}@{x},{z}` else nil })
 		end
 		-- Two rows of houses along a drowned street (roofs and upper floors above the water), the school and water
@@ -125,7 +130,7 @@ function Places.Pieces(entry: Entry): { Piece }
 	local centre = bboxOf(t)
 	local pivot = pivotOf(t)
 	-- Keep heights: move only in X/Z so the bounding-box centre sits on the place centre.
-	local shift = Vector3.new(-centre.X, 0, -centre.Z)
+	local shift = Vector3.new(-centre.X, -Places.Sink(entry), -centre.Z)
 	table.insert(pieces, { template = t, cframe = pivot + shift })
 	return pieces
 end
@@ -152,7 +157,7 @@ function Places.PointOf(entry: Entry, name: string): CFrame?
 	end
 	local centre = bboxOf(t)
 	local cf, size = bboxOf(child)
-	return CFrame.new(cf.X - centre.X, cf.Y + size.Y / 2, cf.Z - centre.Z)
+	return CFrame.new(cf.X - centre.X, cf.Y + size.Y / 2 - Places.Sink(entry), cf.Z - centre.Z)
 end
 
 -- Loot spots of one place: id -> (centre offset from the place centre, size). Same on server and client.
@@ -178,7 +183,7 @@ function Places.LootSpots(entry: Entry): { [string]: { offset: Vector3, size: Ve
 		local child = t:FindFirstChild(childName, true)
 		if child then
 			local cf, size = bboxOf(child)
-			spots[childName] = { offset = Vector3.new(cf.X - centre.X, cf.Y, cf.Z - centre.Z), size = size, name = childName }
+			spots[childName] = { offset = Vector3.new(cf.X - centre.X, cf.Y - Places.Sink(entry), cf.Z - centre.Z), size = size, name = childName }
 		end
 	end
 	return spots

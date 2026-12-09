@@ -5,6 +5,42 @@ First draft by B-AI (2026-12-09). Brothers: change anything; code reads the text
 Rule for every part below: **short**. Players read a line, not a page. Bosses are 2–3 minutes, beatable by a
 crew in one try if they pay attention (ideas.md: players hate long bosses they must farm).
 
+## 0. The whole story in short (brother A 2026-12-09: "tell me the whole story")
+1. **Before.** Sunny Bay is a sunny beach town. A drilling company, **Deepwell**, drills a very deep hole in the sea floor.
+2. **March 14.** Deepwell throws the town a big party on the pier. At 2:14 pm the drill breaks into a giant cave of water
+   under the sea (the **Hollow**). Quake. The water starts coming up, one floor a week, for a year. Everyone flees to roofs,
+   buses take people away, planes drop orange aid crates... then the drops stop.
+3. **Something came up with the water.** Hollow animals that live in the dark by copying things: **mimics** (a crate, a
+   barrel, a plank that moves). They love heat and light, so they come to your fire at night. Hollow water also slowly
+   changes people and animals who live in it for months (glowing, barnacles): those are the **bosses**.
+4. **A year later (you).** The town is drowned and wrecked: roofs, the pier and the mall stick out of the sea, mud lines
+   on every wall, junk floating everywhere. A radio says **"We are dry. Sail east."** You and your crew get a little raft
+   at the Marina dock: grab junk, fish, build, survive.
+5. **What you find out, place by place.** Every place has a clue with the same date: the school, the buses, the mall were
+   all at Deepwell's party. The mall sells "Deepwell Homes, life behind the wall". Big Sal's aid list says the planes
+   were sent to "Deepwell site B (the wall)". Someone chose a walled town over Sunny Bay.
+6. **The five Acts (100 days each).** Suburbs → downtown → airport → port → the Last City. Each ends with a boss in a
+   landmark: Shellback the scoreboard crab, the Lineman, the Beacon, the Harbormaster (Juno's mother), the Mother.
+7. **The truth (Acts IV–V).** The **Last City** is Deepwell's own town: they built its seawall a year *before* the flood.
+   They knew. Juno, the radio girl, learns it with you and says it on air. The **Mother**, the first creature out of the
+   hole, only wants to go home under the city. You guide her down, the gate opens: "The wall was built for a few. Now it
+   is for everyone." The water goes down a little.
+
+### Meanings → what you do (brother A 2026-12-09: "include meanings behind things to get the game some mechanism")
+Every rule in the game comes from the story, so kids can guess it without reading:
+| In the story | So in the game |
+|---|---|
+| Mimics love heat and light | At night they swim **to your campfire** first: guard the fire (MIMIC_SEEK_FIRE) |
+| They copy floating junk | A crate that drifts *toward* you is a mimic; real junk drifts with the current |
+| The flood came up one floor a week, for a year | Places are sunk to the ground floor, with a **mud line** where the water stood; climb up to loot |
+| A year of storms | Lamps, railings and chairs are knocked over or gone; junk floats around every place |
+| The water is going down (the hole was capped) | Each Act more of the town sticks out (WaterLevelService) |
+| Gators came out of the canals and ponds; a fed gator is lazy | Throw a fish to a gator to calm it |
+| Big Sal lives on his water tank | When he drops he drinks and comes back orange: hit the valve again |
+| People who stayed shared and planted | Rose's seed packet → a garden box on your raft; Old Gil's tide chart → a fishing spot |
+| Aid planes dropped orange crates, then stopped | Orange crates in the sea = good loot; Sal's list tells you where they went |
+| Changed people are not evil | Beaten bosses turn back into people and sail off |
+
 ## 1. What happened (the truth; players learn it Act by Act, table in §3)
 Rewritten by B-AI 2026-12-09 for the rule "the story must make sense" (CLAUDE.md): one cause, no "nobody knows".
 - **The Deepwell.** A deep-sea drilling project far off the coast drilled through the ocean floor into a huge sealed

@@ -136,6 +136,22 @@ local function nearestPiece(raft: Model, from: Vector3): BasePart?
 	return best or core
 end
 
+-- Story (story.md §1): mimics come from the dark of the Hollow and love heat and light. While the crew's campfire
+-- burns, they swim to it and attack the fire's floor first (brother A 2026-12-09: "meanings behind things").
+local function firePiece(raft: Model): BasePart?
+	local fuel = raft:GetAttribute("FireFuel")
+	if not Config.MIMIC_SEEK_FIRE or typeof(fuel) ~= "number" or fuel <= 0 then
+		return nil
+	end
+	local cell = Config.RAFT_HEARTH_CELL
+	for _, d in raft:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("GridX") == cell[1] and d:GetAttribute("GridZ") == cell[2] then
+			return d
+		end
+	end
+	return nil
+end
+
 local function aliveRoot(player: Player): (BasePart?, Humanoid?)
 	local character = player.Character
 	if not character then
@@ -346,7 +362,7 @@ local function step(m: Mimic, dt: number, now: number)
 		return
 	end
 	local here = m.body.Position
-	local piece = nearestPiece(raft, here)
+	local piece = firePiece(raft) or nearestPiece(raft, here)
 
 	if not m.revealed then
 		if not piece then

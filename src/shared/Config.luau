@@ -125,6 +125,7 @@ local Config = {
 	-- Night mimic (MimicService). One mimic swims to each raft in play each night, disguised as floating
 	-- debris; close to the raft it shows itself and attacks the nearest player, else the nearest raft piece.
 	-- It sinks away at dawn. Players hit it with V (Remotes.MimicRequest). Harder each Act (design.md §3).
+	MIMIC_SEEK_FIRE = true, -- story: they love heat and light, so they go for the burning campfire first
 	MIMIC_PER_RAFT = 1, -- mimics sent to each raft per night
 	MIMIC_SPAWN_DELAY = 4, -- seconds into the night before they appear
 	MIMIC_SPAWN_DISTANCE = 70, -- studs from the raft core where a mimic appears
@@ -236,19 +237,36 @@ local Config = {
 	-- around its crew raft; buildings in Loot (or the Suburbs houses) can be broken into: hit them (E, hold) until
 	-- they give way, loot drops into your bag, and they are whole again after LOOT_RESPAWN_SECONDS.
 	-- Icon = what the compass shows (older emoji only, Roblox draws them); Title = the name under it when you look.
+	-- Wrecked town (brother A 2026-12-09: "I don't think that would be floating above water and nothing wrecked").
+	-- Sink = studs each place is lowered so its ground floor is under the sea (default PLACE_SINK_DEFAULT); the same on
+	-- server (loot spots, Sal's roof, iguana perches) and client. PlacesView also wrecks the view (display only, same for
+	-- everyone with a fixed seed): props knocked over or gone, a mud line where the water stood, junk floating around.
+	PLACE_SINK_DEFAULT = 2,
+	PLACE_WRECK_FALLEN = 0.14, -- chance a small prop (lamp, sign, chair, railing) is knocked over
+	PLACE_WRECK_GONE = 0.06, -- ...or washed away
+	PLACE_WRECK_LEAN = 0.2, -- ...or leans a bit
+	PLACE_WRECK_SMALL = 9, -- studs: a part is a "small prop" when its biggest side is under this
+	PLACE_WRECK_MUD_HEIGHT = 3, -- studs above the sea: parts lower than this get the mud line
+	PLACE_WRECK_MUD = Color3.fromRGB(92, 84, 62), -- mud / algae tint below the line
+	PLACE_WRECK_MUD_MIX = 0.38,
+	PLACE_WRECK_FADE = 0.12, -- every plain part fades this much toward sun-bleached grey (a year in the sun and salt)
+	PLACE_WRECK_FADE_TO = Color3.fromRGB(170, 162, 146),
+	PLACE_DEBRIS_COUNT = 12, -- floating junk around each place (planks, barrels, tyres, coolers, roof sheets)
+	PLACE_DEBRIS_BOB = 0.25, -- studs up and down
+	PLACE_DEBRIS_RANGE = 650, -- studs: only junk this close to the camera bobs (phones)
 	ACT1_PLACES = {
-		{ Name = "GasStation", Title = "Sunny Bay Gas", Icon = "⛽", Bearing = 0, Distance = 200, Loot = { "convenience-store" } },
-		{ Name = "WaterPark", Title = "Splash Cove", Icon = "💦", Bearing = 75, Distance = 230, Loot = { "snack-roof" } },
-		{ Name = "MiniGolf", Title = "Gator Golf", Icon = "⛳", Bearing = 285, Distance = 230, Loot = { "Flooded Ticket Booth Roof_001" } },
-		{ Name = "Pier", Title = "Sunny Bay Pier", Icon = "🎡", Bearing = 135, Distance = 400, Loot = { "SnackShack", "TicketBooth" } },
-		{ Name = "Suburbs", Title = "Palm Street", Icon = "🏡", Bearing = 320, Distance = 450, Built = "Suburbs" },
+		{ Name = "GasStation", Sink = 3, Title = "Sunny Bay Gas", Icon = "⛽", Bearing = 0, Distance = 200, Loot = { "convenience-store" } },
+		{ Name = "WaterPark", Sink = 4, Title = "Splash Cove", Icon = "💦", Bearing = 75, Distance = 230, Loot = { "snack-roof" } },
+		{ Name = "MiniGolf", Sink = 3.5, Title = "Gator Golf", Icon = "⛳", Bearing = 285, Distance = 230, Loot = { "Flooded Ticket Booth Roof_001" } },
+		{ Name = "Pier", Sink = 2.5, Title = "Sunny Bay Pier", Icon = "🎡", Bearing = 135, Distance = 400, Loot = { "SnackShack", "TicketBooth" } },
+		{ Name = "Suburbs", Sink = 2, Title = "Palm Street", Icon = "🏡", Bearing = 320, Distance = 450, Built = "Suburbs" },
 		-- Palmetto Courts (brother A 2026-12-09: "islands don't come out of nowhere ... like cities, a hood with a hood
 		-- boss"): the flooded apartment blocks by the canal, where Big Sal keeps the aid crates (HOOD_BOSS, story.md).
-		{ Name = "PalmettoCourts", Title = "Palmetto Courts", Icon = "🏢", Bearing = 170, Distance = 300, Loot = { "CornerStore", "TopFloor" } },
-		{ Name = "BusYard", Title = "Sunny Bay Bus Yard", Icon = "🚌", Bearing = 300, Distance = 700, Loot = { "Office", "Garage" } }, -- B-AI: behind the school, past Palm Street (300 so the houses at 320 don't hide it)
-		{ Name = "Mall", Title = "Sunny Bay Mall", Icon = "🛍️", Bearing = 10, Distance = 800, Loot = { "FoodCourt", "DeptStore" } }, -- B-AI: downtown, tall + far; 10 not 0 so the gas station doesn't stand in front of it
-		{ Name = "School", Title = "Sunny Bay Elementary", Icon = "🏫", Bearing = 345, Distance = 660, Loot = { "Classrooms", "Gym" } }, -- B-AI: up the hill between Palm Street (320) and downtown; 345/660 keeps 80 studs from the Palm Street houses
-		{ Name = "Gardens", Title = "Seabreeze Hotel", Icon = "🌻", Bearing = 245, Distance = 450, Loot = { "Greenhouse", "GardenShed" } }, -- B-AI: beach hotel on Beach Road (WSW), Grandma Rose's rooftop garden; past Gator Golf, away from the canal side
+		{ Name = "PalmettoCourts", Sink = 2, Title = "Palmetto Courts", Icon = "🏢", Bearing = 170, Distance = 300, Loot = { "CornerStore", "TopFloor" } },
+		{ Name = "BusYard", Sink = 2, Title = "Sunny Bay Bus Yard", Icon = "🚌", Bearing = 300, Distance = 700, Loot = { "Office", "Garage" } }, -- B-AI: behind the school, past Palm Street (300 so the houses at 320 don't hide it)
+		{ Name = "Mall", Sink = 3, Title = "Sunny Bay Mall", Icon = "🛍️", Bearing = 10, Distance = 800, Loot = { "FoodCourt", "DeptStore" } }, -- B-AI: downtown, tall + far; 10 not 0 so the gas station doesn't stand in front of it
+		{ Name = "School", Sink = 3, Title = "Sunny Bay Elementary", Icon = "🏫", Bearing = 345, Distance = 660, Loot = { "Classrooms", "Gym" } }, -- B-AI: up the hill between Palm Street (320) and downtown; 345/660 keeps 80 studs from the Palm Street houses
+		{ Name = "Gardens", Sink = 2, Title = "Seabreeze Hotel", Icon = "🌻", Bearing = 245, Distance = 450, Loot = { "Greenhouse", "GardenShed" } }, -- B-AI: beach hotel on Beach Road (WSW), Grandma Rose's rooftop garden; past Gator Golf, away from the canal side
 	},
 
 	-- Roads between places (B-AI; map.md §9 "Between places", RoadsView.client.luau). Display only, the same for

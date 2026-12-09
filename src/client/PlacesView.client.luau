@@ -11,6 +11,8 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Places = require(Shared:WaitForChild("Places"))
+local Config = require(Shared:WaitForChild("Config"))
+local Wreck = require(script.Parent:WaitForChild("Wreck"))
 
 local player = Players.LocalPlayer
 local rafts = workspace:WaitForChild("Rafts")
@@ -76,12 +78,14 @@ local function build()
 	end
 	builtFor = raft.Name
 	view:ClearAllChildren()
+	Wreck.Prune()
 	table.clear(looks)
 	local origin = Vector3.new(x, 0, z)
 	for _, entry in Places.List() do
 		local centre = origin + Places.Offset(entry.Bearing, entry.Distance)
 		local place = Instance.new("Model")
 		place.Name = entry.Name
+		local toRemember: { [string]: Instance } = {}
 		for _, piece in Places.Pieces(entry) do
 			local clone = piece.template:Clone()
 			stripScripts(clone)
@@ -93,14 +97,24 @@ local function build()
 			end
 			clone.Parent = place
 			if piece.lootId then
-				remember(`{entry.Name}/{piece.lootId}`, clone)
+				toRemember[`{entry.Name}/{piece.lootId}`] = clone
 			end
 		end
 		for _, childName in entry.Loot or {} do
 			local child = place:FindFirstChild(childName, true)
 			if child then
-				remember(`{entry.Name}/{childName}`, child)
+				toRemember[`{entry.Name}/{childName}`] = child
 			end
+		end
+		-- A year under the flood: props knocked over, a mud line, junk floating around (Wreck.luau). Loot buildings
+		-- are only tinted, so their break-in spots still match the server.
+		local keep: { [Instance]: boolean } = {}
+		for _, inst in toRemember do
+			keep[inst] = true
+		end
+		Wreck.Apply(place, entry.Name, centre, Places.Radius(entry), Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET, keep)
+		for key, inst in toRemember do
+			remember(key, inst)
 		end
 		place.Parent = view
 		task.wait() -- spread the cloning over frames (phones)
