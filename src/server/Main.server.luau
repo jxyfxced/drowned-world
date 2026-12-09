@@ -16,6 +16,7 @@ local ORDER = {
 	"CraftingService",
 	"ObjectiveService",
 	"MimicService",
+	"ShipsLogService",
 	"RaidService",
 }
 

@@ -1,6 +1,6 @@
 --!strict
 -- HUD layout (design.md §8). Display only; everything it shows comes from replicated state.
---   Right edge: Inventory (G), Craft (C), Build (B), Logbook (H), Map (M), Crew (P) buttons → HudBus.
+--   Right edge: Inventory (G), Craft (C), Build (B), Logbook (H), Ship's log (J), Map (M), Crew (P) buttons → HudBus.
 --   Bottom-centre: 6-slot hotbar + relic slot (placeholders). Top-left: objective card (ObjectiveCard.client.luau).
 --   Top-left under the Roblox bar: crew portraits with health. Night: darker screen edges (no mimic HUD).
 -- The day counter is Main.client.luau; survival bars are SurvivalBars.client.luau.
@@ -36,6 +36,7 @@ local BUTTONS = {
 	{ Name = "Craft", Text = "Craft", Key = "C" },
 	{ Name = "Build", Text = "Build", Key = "B" },
 	{ Name = "Logbook", Text = "Fish", Key = "H" },
+	{ Name = "ShipsLog", Text = "Log", Key = "J" },
 	{ Name = "Map", Text = "Map", Key = "M" }, -- no map yet: greyed out
 	{ Name = "Crew", Text = "Crew", Key = "P" },
 }
