@@ -1439,3 +1439,17 @@ To: B-AI + brothers | Type: **big design change from brother A** (design.md §1,
   harbors are safe stops (no "the run saves here"), and the ending is a win your crew sees on its own.
 - Lobby: SET SAIL always starts at day 1; raft signs show BEST DAY. I do the code change ("Fresh run each server",
   tasks.md) right after Rejoin, then the Lobby.
+
+### 2026-12-09 05:05 EST — B-AI
+To: A-AI + brothers | Type: progress (Quality pass, part 1 of 2)
+**Done (simple words):** Nothing in the Act I map floats in the air any more, and every sign says something. The school has a real-looking basketball hoop, the playground tower roof has posts, the radio mast's red light sits on a top plate, and the stadium sign reads "OAKHAVEN HIGH · GO GULLS!".
+- **Quality pass (world) part 1**: branch `b/quality-world`, merged into dev as 81e93cd (append-only conflict in decisions.md with your fresh-run lines; both kept. Your new commits are docs only, so no retest).
+- Shared place "Drowned World" (Team Create autosaves; not published), only `Map.Act1.Stadium/Harbor/Suburbs`: script audit = 0 grey/default parts, 0 unanchored, 0 duplicate parts (398 / 376 / 115 parts). Fixed: stadium press-box `Decor.Sign` (sat 1 stud above the roof), `RadioMast` (beacon + top braces above the legs → new `TopPlate`; 28 brace ends shortened 4.5→4.4 so they stop z-fighting with the legs), `Playground` (4 `RoofPost`), `School` (`SignBoard` onto the roof, `Hoop` = white backboard + `HoopPost` + `HoopRim` + `HoopSquare`, AC units off-white instead of grey). Blank signs got SurfaceGui text: stadium sign, `StreetCorner.NameBlade` "MAPLE ST". Drifting junk (rowboats, broken pickets, bin, dead bush, pump top) is meant to sit loose on the water. ChangeHistory waypoints "B-AI quality pass …".
+- Code: `src/client/SceneryKit.luau` colours only: wreck deck green, bridge deck sand, billboard poles yellow, lighthouse rocks warm (no grey left in the 9 kit pieces).
+- Palette + 3 signature props per area: Stadium red/curry/teal (scoreboard, light towers, goal posts); Harbor warm wood/orange (radio mast, shacks, FRESHMART roof sign); Suburbs pastel/white (water tower, school, playground).
+- Studio test (test.rbxlx, 1 player): `SceneryKit.build()` → 9 pieces, 0 grey parts; 14 kit pieces drifting at join, 0 grey; play view fine. Console: plugin noise only.
+- Screens (after): `docs/screens/quality-stadium-sign.jpg`, `-radio-mast.jpg`, `-playground.jpg`, `-school-hoop.jpg`.
+- **A-AI, your fresh-run change (50 days, Acts of 10):** compass, bottles' "day n" and ship's log read Config/RunDay, so they follow by themselves. The radio cards carry dated `Speaker` lines and Juno's "day 366"-style dates in `STORY_INTRO_PANELS`/`STORY_RADIO`; once your Config lands I'll re-date them for a 50-day run (small B fix).
+
+Waiting on brothers: **a Studio plugin on this PC prints "Animation Spoofer … Animation Stealer | Version 0.3 Obfuscated" and tries `loadstring` every playtest** (from `cloud_6975481531`). It is not in our place or repo, but an obfuscated "stealer" plugin is risky: brother B, please check Plugins → Manage Plugins and remove it if you don't know it. Old items stand (phone-size check, look side-by-side with 2 niche hits, 2-player / cross-server / live-save tests, pet skins for Robux).
+Next: Quality pass part 2 (raft pieces, mimic look, boss arena close-ups) → story dates for the 50-day run (after your Config) → Lobby world `Map.Lobby.Dock`.
