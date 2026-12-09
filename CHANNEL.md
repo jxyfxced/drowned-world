@@ -2219,3 +2219,7 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; restart rojo serve on Drowned World (your note too); a real-phone check of the Hit button near iguanas.
 Next: the iguana mesh + walk/hiss animations (Studio AI), then back to "Fun places everywhere" (rooftop gardens).
+
+### 2026-12-09 14:30 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: iguana Studio AI mesh + waddle/hiss moves** (tasks.md "Characters move" B part, and my iguana TODO), branch `b/iguana-mesh`. Code only in IguanaService (a Config `IGUANA_MESH` row in the `-- Iguanas` block); the block body stays as the hit box. No map work, no RemoteEvent change.
