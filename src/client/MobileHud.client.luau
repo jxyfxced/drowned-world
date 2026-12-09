@@ -1,7 +1,7 @@
 --!strict
 -- HUD mobile buttons (design.md §8 "Mobile"). Shown only on touch devices (HudBus.IsTouch()).
 --   Action arc around Roblox's jump button (bottom-right): Fish (hold to reel), Hook, Hit (when a mimic is out),
---   Build, Gull (when you have a pet). In build mode the arc becomes Place / Remove / Repair / Next / Done;
+--   Build, Gull (when you have a pet). While holding a piece the arc becomes Place / Remove / Repair / Done;
 --   tap the deck first to pick the cell (RaftBuild.client.luau).
 --   Menu: one expandable button at the top-left with Bag, Craft, Fish log, Ship's log, Bottle, Crew
 --   (replaces the right-edge column, which HudLayout hides on touch).
@@ -51,13 +51,12 @@ local NORMAL: { Action } = {
 	{ Name = "Hook", Text = "Hook", Action = "Hook" },
 	{ Name = "Hit", Text = "Hit", Action = "Hit" },
 	{ Name = "Run", Text = "Run", Action = "Sprint" }, -- toggles running (Sprint.client.luau)
-	{ Name = "Gull", Text = "Gull", Action = "Pet" }, -- Build = the hammer in the tool bar (Toolbar.client.luau)
+	{ Name = "Gull", Text = "Gull", Action = "Pet" }, -- no Build button: hold a piece stack in the tool bar (Toolbar.client.luau)
 }
 local BUILDING: { Action } = {
 	{ Name = "Place", Text = "Place", Action = "BuildPlace" },
 	{ Name = "Remove", Text = "Remove", Action = "BuildRemove" },
 	{ Name = "Repair", Text = "Repair", Action = "BuildRepair" },
-	{ Name = "Next", Text = "Next\npiece", Action = "BuildNext" },
 	{ Name = "Done", Text = "Done", Toggle = "Build" },
 }
 

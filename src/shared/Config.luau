@@ -36,13 +36,21 @@ local Config = {
 	RAFT_ACTION_COOLDOWN = 0.25, -- seconds between a player's raft actions
 	RAFT_REPAIR_AMOUNT = 25, -- health restored per repair
 	RAFT_REPAIR_COST = { Plank = 1 }, -- items taken per repair (docs/decisions.md)
+	-- Build without a Build button (B-AI, brother A 2026-12-09): you craft a piece at the Supply Bench ("Floor"), it sits
+	-- in your bag as one stack, the tool bar shows the stack ("Floor ×6"); pick it = hold it = the green ghost, click/tap
+	-- the deck to place (RaftBuild.client). RaftService takes the piece's Cost (that 1 item) on place, gives it back on remove.
+	-- Order = tool bar order; a stack shows only while you have at least 1. Icon/Label = the tool bar slot.
+	BUILD_PIECE_STACKS = {
+		{ Piece = "Foundation", Item = "Floor", Icon = "🟫", Label = "Floor" },
+		{ Piece = "Reinforced", Item = "Reinforced", Icon = "🧱", Label = "Strong" },
+	},
 	RAFT_PIECES = {
 		-- Cost = items taken from the builder's inventory when placed (given back when removed; nothing back
 		-- when it breaks). BenchTier = this piece is a crafting bench of that tier (CraftingService).
 		Core = { MaxHealth = 500, BenchTier = 1 }, -- never destroyed or removed (design.md §5); it is the Supply Bench (tier 1), so every raft can craft from the start
 		Hearth = { MaxHealth = 300 }, -- the Campfire floor: a starter piece, never removed or destroyed
-		Foundation = { MaxHealth = 100, Cost = { Plank = 2 } },
-		Reinforced = { MaxHealth = 250, Cost = { Reinforced = 1 } }, -- crafted at a tier 2 bench
+		Foundation = { MaxHealth = 100, Cost = { Floor = 1 } }, -- 1 crafted "Floor" (CRAFT_RECIPES: 2 Planks at the bench)
+		Reinforced = { MaxHealth = 250, Cost = { Reinforced = 1 } }, -- crafted at the bench (campfire level 3)
 		Workbench = { MaxHealth = 120, BenchTier = 1, Cost = { Workbench = 1 } },
 		Workshop = { MaxHealth = 180, BenchTier = 2, Cost = { Workshop = 1 } },
 	},
@@ -184,6 +192,7 @@ local Config = {
 	CRAFT_BENCH_SCAN_SECONDS = 0.3, -- how often the server refreshes the "BenchTier" Player attribute (for the UI)
 	CRAFT_RECIPES = {
 		{ Name = "FishingRod", Tier = 0, Amount = 1, Cost = { Plank = 2, Plastic = 1 } },
+		{ Name = "Floor", Tier = 1, Amount = 1, Cost = { Plank = 2 } }, -- a raft floor piece (BUILD_PIECE_STACKS): stacks in the bag, placed from the tool bar
 		{ Name = "Rope", Tier = 1, Amount = 1, Cost = { Plastic = 2 } },
 		{ Name = "Reinforced", Tier = 3, Amount = 1, Cost = { Plank = 3, Scrap = 2, Rope = 1 } }, -- Tier = campfire level at the Supply Bench (1..6)
 	},
@@ -318,7 +327,7 @@ local Config = {
 		"Hook floating planks and plastic: aim at them and press F.",
 		"Craft a fishing rod (C), then cast with E. Keep the fish inside the bar.",
 		"Eat fish from the fish logbook (H). Hunger and thirst drain all day.",
-		"Build on your raft with B; Q picks the piece. Foundations cost 2 planks.",
+		"Craft Floors at the Supply Bench (2 planks), pick the Floor stack in the tool bar, click the deck.",
 		"Feed the campfire wood to unlock more crafting.",
 		"At night something drifts in disguised as a plank. Press V to hit it.",
 		"Every 100 days you reach a harbor: a safe stop to rest.",

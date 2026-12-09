@@ -1,22 +1,43 @@
 --!strict
 -- Tool hotbar (bottom-centre, brother A 2026-12-09: "things don't show up unless the item you're using is selected").
--- Slots: 1 Hook (always), 2 Hammer = build (always), 3 Rod (once you have a FishingRod).
--- Pick with 1/2/3 or a tap/click; the same key again puts the tool away. HudBus state "Tool" = "Hook" | "Hammer" |
--- "Rod" | nil. Hook.client, Fishing.client, RaftBuild.client and MobileHud follow it: only the selected tool's
--- hints and buttons show. Client only; the server still checks every hook, cast and build request.
+-- Slots: 1 Hook (always), 2 Floor stack, 3 Rod (once you have a FishingRod), 4 Strong floor stack.
+-- No Build button (brother A 2026-12-09): raft pieces are crafted items (Config.BUILD_PIECE_STACKS) and show here as a
+-- stack with its count ("×6") only while you have one; holding a stack = build mode with that piece (RaftBuild.client).
+-- Pick with the number key or a tap/click; the same key again puts the tool away. HudBus state "Tool" = "Hook" | "Rod" |
+-- "Piece:<PieceType>" | nil. Hook.client, Fishing.client, RaftBuild.client and MobileHud follow it: only the selected
+-- tool's hints and buttons show. Client only; the server still checks every hook, cast and build request.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
 local player = Players.LocalPlayer
 
-type Tool = { Name: string, Icon: string, Label: string, Key: Enum.KeyCode, Needs: string? }
+type Tool = { Name: string, Icon: string, Label: string, Key: Enum.KeyCode, Needs: string?, Count: boolean? }
 local TOOLS: { Tool } = {
 	{ Name = "Hook", Icon = "⚓", Label = "Hook", Key = Enum.KeyCode.One },
-	{ Name = "Hammer", Icon = "🔨", Label = "Build", Key = Enum.KeyCode.Two },
 	{ Name = "Rod", Icon = "🎣", Label = "Fish", Key = Enum.KeyCode.Three, Needs = "Item_FishingRod" },
+}
+-- Piece stacks: the first takes key 2 (where the Build hammer was), the next ones 4, 5, ...
+local PIECE_KEYS = { Enum.KeyCode.Two, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six }
+for i, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string, Icon: string, Label: string } } do
+	if PIECE_KEYS[i] then
+		table.insert(TOOLS, if i == 1 then 2 else #TOOLS + 1, {
+			Name = `Piece:{stack.Piece}`,
+			Icon = stack.Icon,
+			Label = stack.Label,
+			Key = PIECE_KEYS[i],
+			Needs = `Item_{stack.Item}`,
+			Count = true,
+		})
+	end
+end
+local KEY_TEXT: { [Enum.KeyCode]: string } = {
+	[Enum.KeyCode.One] = "1", [Enum.KeyCode.Two] = "2", [Enum.KeyCode.Three] = "3",
+	[Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6",
 }
 
 local SLOT = 64
@@ -44,7 +65,7 @@ list.Padding = UDim.new(0, GAP)
 list.SortOrder = Enum.SortOrder.LayoutOrder
 list.Parent = bar
 
-type Slot = { tool: Tool, button: TextButton, stroke: UIStroke }
+type Slot = { tool: Tool, button: TextButton, stroke: UIStroke, count: TextLabel? }
 local slots: { Slot } = {}
 
 local function owned(tool: Tool): boolean
@@ -60,6 +81,10 @@ local function refresh()
 	for i, slot in slots do
 		local has = owned(slot.tool)
 		slot.button.Visible = has
+		if slot.count and slot.tool.Needs then
+			local n = player:GetAttribute(slot.tool.Needs)
+			slot.count.Text = `×{if typeof(n) == "number" then n else 0}`
+		end
 		local on = current == slot.tool.Name
 		slot.stroke.Enabled = on
 		slot.button.BackgroundTransparency = if on then 0.05 else 0.35
@@ -113,7 +138,7 @@ for i, tool in TOOLS do
 	key.BackgroundTransparency = 1
 	key.Position = UDim2.fromOffset(5, 2)
 	key.Size = UDim2.fromOffset(12, 12)
-	key.Text = tostring(i)
+	key.Text = KEY_TEXT[tool.Key] or ""
 	key.TextColor3 = Color3.fromRGB(235, 245, 255)
 	key.TextTransparency = 0.35
 	key.Font = Enum.Font.GothamBold
@@ -122,7 +147,24 @@ for i, tool in TOOLS do
 	button.Activated:Connect(function()
 		selectTool(tool.Name)
 	end)
-	table.insert(slots, { tool = tool, button = button, stroke = stroke })
+	-- Stack count, top right ("×6"): one stack per piece type, like the hits' hotbars.
+	local count: TextLabel? = nil
+	if tool.Count then
+		local c = Instance.new("TextLabel")
+		c.Name = "Count"
+		c.BackgroundTransparency = 1
+		c.AnchorPoint = Vector2.new(1, 0)
+		c.Position = UDim2.new(1, -4, 0, 2)
+		c.Size = UDim2.fromOffset(30, 14)
+		c.TextXAlignment = Enum.TextXAlignment.Right
+		c.TextColor3 = GOLD
+		c.Font = Enum.Font.GothamBold
+		c.TextSize = 13
+		c.Text = ""
+		c.Parent = button
+		count = c
+	end
+	table.insert(slots, { tool = tool, button = button, stroke = stroke, count = count })
 end
 
 UserInputService.InputBegan:Connect(function(input, processed)
@@ -143,12 +185,15 @@ HudBus.StateChanged:Connect(function(key: string)
 	end
 end)
 player.AttributeChanged:Connect(function(attribute)
-	if attribute == "Item_FishingRod" then
-		local rod = TOOLS[3]
-		if HudBus.GetState("Tool") == "Rod" and not owned(rod) then
-			HudBus.SetState("Tool", "Hook")
+	for _, tool in TOOLS do
+		if tool.Needs == attribute then
+			-- Ran out of what you hold (rod gone, last Floor placed): back to the hook.
+			if HudBus.GetState("Tool") == tool.Name and not owned(tool) then
+				HudBus.SetState("Tool", "Hook")
+			end
+			refresh()
+			return
 		end
-		refresh()
 	end
 end)
 
