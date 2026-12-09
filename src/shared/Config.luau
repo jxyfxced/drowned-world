@@ -211,7 +211,7 @@ local Config = {
 		"Build on your raft with B; Q picks the piece. Foundations cost 2 planks.",
 		"A Workbench on your raft unlocks rope and the Workshop.",
 		"At night something drifts in disguised as a plank. Press V to hit it.",
-		"Every 100 days you reach a harbor: your run is saved there.",
+		"Every 100 days you reach a harbor: a safe stop to rest.",
 		"Track a build in the Builds tab to keep its items on screen.",
 	},
 

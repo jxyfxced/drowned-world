@@ -45,7 +45,7 @@ Every story text is a piece of evidence with a date or a source, never a narrato
 - Bottles from before the flood (BottleService) are small side stories from ordinary people, dated by flood day.
 
 ## 3. The five Acts
-Each Act = 100 days, one region, ends with a **landmark boss** and then the **harbor** behind it (harbor = save).
+Each Act = 100 days, one region, ends with a **landmark boss** and then the **harbor** behind it (harbor = safe stop; each server is a fresh run, the run itself is not saved).
 Order of regions from ideas.md #5: suburbs → downtown → airport → port → Last City.
 
 | Act | Region | What the player learns (radio at the start + clue on the boss) | Landmark + boss at the end |

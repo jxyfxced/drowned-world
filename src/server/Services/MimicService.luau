@@ -58,7 +58,8 @@ MimicService.MimicKilled = killedEvent.Event
 local BODY_SIZE = Vector3.new(3, 3.5, 3)
 local DISGUISE_SIZE = Vector3.new(4, 0.6, 1.6)
 local DISGUISE_COLOR = Color3.fromRGB(140, 105, 70)
-local BODY_COLOR = Color3.fromRGB(22, 28, 34)
+local BODY_COLOR = Color3.fromRGB(92, 52, 120) -- deep purple: reads against the indigo night sea (quality pass)
+local TOOTH_COLOR = Color3.fromRGB(250, 245, 225)
 local EYE_COLOR = Color3.fromRGB(255, 70, 50)
 
 local folder: Folder
@@ -179,8 +180,35 @@ local function reveal(m: Mimic)
 	local pos = flat(body.Position) + Vector3.new(0, deckTop() + BODY_SIZE.Y / 2, 0)
 	body.Size = BODY_SIZE
 	body.Color = BODY_COLOR
-	body.Material = Enum.Material.Slate
+	body.Material = Enum.Material.SmoothPlastic
 	body.CFrame = CFrame.lookAt(pos, pos + body.CFrame.LookVector * Vector3.new(1, 0, 1))
+	-- Quality pass: a box with a glowing mouth, teeth and its plank "lid" still on top, so a kid sees at once
+	-- that the plank was a monster. These only look; the Body stays the one part that is hit and moved.
+	local function deco(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.Color = color
+		p.Material = material
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.CFrame = body.CFrame * cf
+		p.Parent = m.model
+	end
+	local front = -BODY_SIZE.Z / 2
+	deco("Mouth", Vector3.new(2.2, 0.35, 0.1), CFrame.new(0, -0.5, front - 0.02), EYE_COLOR, Enum.Material.Neon)
+	for i = 0, 3 do
+		deco("Tooth", Vector3.new(0.3, 0.35, 0.12), CFrame.new(-0.825 + i * 0.55, -0.2, front - 0.04), TOOTH_COLOR, Enum.Material.SmoothPlastic)
+	end
+	deco(
+		"Lid",
+		Vector3.new(BODY_SIZE.X + 0.4, 0.3, BODY_SIZE.Z + 0.6),
+		CFrame.new(0, BODY_SIZE.Y / 2 + 0.35, 0.4) * CFrame.Angles(math.rad(-18), 0, 0),
+		DISGUISE_COLOR,
+		Enum.Material.WoodPlanks
+	)
 	for _, side in { -0.6, 0.6 } do
 		local eye = Instance.new("Part")
 		eye.Name = "Eye"
