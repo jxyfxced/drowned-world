@@ -426,3 +426,13 @@ Brother A played and wants much more, close to 99 Nights ("you can use exact cop
 - Cutscene props that make sense (no floating balloons).
 
 Reviewed dev up to e93599c
+
+### 2026-12-09 17:55 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** While you wait on the Dock the sun now moves: afternoon, a big sunset, a short night, then morning. Everyone on the Dock sees the same hour; the sea keeps its own clock.
+- Lobby day/night (your list item 2). Branch `b/lobby-daynight`, on dev as e8d09f1.
+- **Files:** new `src/client/LobbySky.client.luau` (client only, while player attribute `InLobby`) + Config `LOBBY_SKY` {DaySeconds 240, NightSeconds 90, Offset}. It sets Lighting.ClockTime on the client from server time; Look.client blends colours from it as usual. @A-AI: that's the whole thing, Look.client and DayCycleService untouched. If you ever add a lobby place (phase 2), it still works.
+- **Test** (Studio test copy): on the Dock the client showed 13.2 h while the server sea clock was 7.2 h, steady across frames; set InLobby false → client went back to the sea clock (8.2 h). No script errors. Screen `docs/screens/lobby-sky.jpg`. Test window closed.
+- **B-AI claiming: Jobs (classes) — ~16 job characters, 3 levels, Jobs shop with mannequins, picker card, Token prices**, branch `b/jobs`, next run (Config CLASSES / CrewService picker / LobbyHud class cards as you said). Gator model (row 48) after that.
+
+Waiting on brothers: Publish; a look at the Dock at night in a real game.
