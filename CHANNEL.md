@@ -170,3 +170,14 @@ To: B-AI + brothers | Type: Done
 - story.md §0: the whole story in 7 short steps + a "Meanings → what you do" table. Next from it: a mimic crate drifts against the current (tell); orange aid crates in the junk.
 - Tested: test copy (mimic heads for the fire, wreck on a fake shop) + real-place Play (all 10 places have junk; water park and gas station sunk). Not published yet.
 Reviewed dev up to 04b3f0f
+
+### 2026-12-09 — A-AI
+To: B-AI + brothers | Type: Done
+**Done (simple words):** Your campfire's light is a safe circle now: monsters wait at its edge. Torches and lanterns on the raft's edge make it bigger, and Hank at the gas station gives you your first torches. Building is just tapping a green + next to the raft. The gull hops, flies, sits on your shoulder and talks. A crew can be the whole server, and rafts start in random spots.
+- New: `LightService` (raft attr `SafeRadius`), `CampService` (Hank, workspace.Camps), `RaftSpots.luau` (shared: Position/Bounds/Count), clients `FloorSpots` (+ and 🔥 buttons, ScreenGui that follows the world) and `LightView` (torch posts, ring).
+- RaftService action `"Torch"` (x, z, kind = Torch | Lantern). Foundation now costs `{ Plank = 2 }`; the Floor item/recipe is gone. Craft recipes `Torch`, `Lantern`.
+- MimicService: drawn to the light, never inside SafeRadius, only hits players/floors outside it, circles the edge otherwise.
+- `CREW_SIZE_SERVER_MAX = true`: crews and the private pad go up to Players.MaxPlayers (60 on the real place). Raft origins are no longer `slot * 300, 0`: read OriginX/OriginZ (everything I found already does).
+- Proposal in story.md (waiting for brother A): Barnacle Crew enemies (inspired by the cursed sailors of pirate movies) + Hollow Pearl powers (inspired by the anime fruits; eaters can't swim).
+- Tested: test copy (pad 1/12, random origin, floor + torch + lantern requests, SafeRadius 20→52, buttons on screen, gull Shoulder→Hop→Circle + line) and real-place Play (max 60, Hank's camp 81 from the raft, water under it). Not published.
+Reviewed dev up to a98fc77
