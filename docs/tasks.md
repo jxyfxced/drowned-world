@@ -3,6 +3,28 @@
 Put your name on a task before starting it. Move it to Done when merged.
 Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (fishing, mimics, HUD, building pieces).
 
+## 5-day plan — do these first (brother A's phone test, 2026-12-09; deadline 2026-12-14)
+Brother A played on his phone: "dull and bland", empty maps, UI looks bad. Goal by the 14th: a fun, full game; updates
+and scaling after. These rows come before everything below. Each row: Studio AI for the look, try it like a player on
+a phone-size screen (`rbx-device-simulator-lua` skill), ≤ 8 easy words per label. The old rows below still count
+(Lobby systems, First 5 minutes, Shellback fight, Fin, Revive): fit them in by the day list under the table.
+| Task | Owner | Status |
+|---|---|---|
+| **Water was hidden under a grey floor.** `Workspace.Baseplate` (top y=0) sat above the sea (y=-0.3) in the real place, so phones showed grey ground with cyan wave tips. Baseplate and the old spawn pad are now invisible (still there to stand/spawn on). | A-AI | Done by A-AI 2026-12-09 (shared place, played in Studio). Needs a Publish to reach phones. |
+| **Bigger raft pieces:** one piece = the old spawn square. `RAFT_CELL_SIZE` 4 → 12; fix what depends on it (`RAFT_MAX_RADIUS`, `RAFT_REACH`, `RAFT_SLOT_SPACING`, placement ghost, boss slam strip, lanterns, scenery pause distance, lobby slips). One tap places a piece; test on a phone-size screen. | A | To do (first) |
+| **Raft core = Supply Bench (replaces the spawn pad look):** the middle of every raft is a workbench with a board that shows the raft's materials as icons + numbers (Plank, Scrap, Plastic, Rope...). It counts as a tier 1 bench, so "No bench near" never shows on your own raft. Spawn players at the core by code and delete `Workspace.SpawnLocation` when that works. | A (code) + B (model, Studio AI) | To do |
+| **UI restyle + X buttons:** one look for every screen, made from the story's world: driftwood boards, rope corners, painted metal signs, sticker icons, warm yellow titles (write the style in art-style.md first; use UI Styling StyleSheets). Every panel gets a big X; only one panel open at a time (Bag and Craft overlapped in the test). Buttons never overlap ("Menu" sat on "Build"/"Done", "Reel in" was cut off). Icons before words; item names with spaces ("Fishing Rod"); no math rows ("Plank 0/2 · Plastic 3/1 (have 1)" → icon + ✓/✗); no key letters on touch (`UserInputService.PreferredInput`); hints ≤ 8 words and never under a button. | A (layout, code) + B (art, icons) | To do |
+| **Rescue helpers:** at some places a friendly NPC (a survivor or an animal) is trapped by Hollow creatures. Walk close → a short cutscene (5–8 s, 2–3 camera angles, animated, Skip button) shows who it is and who holds them. Beat the guards → the helper joins your raft and works for you like the gull does (fetch junk, fish, repair, keep watch). Write the helpers in story.md first (who, where, why trapped, what job); 3 for Act I. | A (code) + B (models, animations, places) | To do |
+| **Fun places everywhere (no empty sea):** named places like the big games have, each with its own look, loot, a job or a fight, and a reason to stop: e.g. flooded mall, water park, ferris-wheel pier, gas station, rooftop gardens, sunken school bus yard, plus the ones we have (Suburbs, Stadium, Harbor, Wreck). At least one place in view at all times. Plan the list in map.md, then build with Studio AI. | B | To do (first) |
+| **Location markers:** some always show (your raft, the next harbor, the story goal) on the compass and in the world; others appear only after you find something that points to them (a bottle note, a radio call, a map scrap, a rescued helper). The Map button stops saying "soon". Places get tag `Place` + attributes (`Title`, `Icon`, `Hidden`) in map.md. | A (code) + B (tags on places) | To do |
+| **Characters move, cutscenes have angles:** idle / walk / attack / hurt animations for bosses, creatures, helpers and the gull (`generate_animation`); every cutscene uses 2–3 shots, stays under ~8 s and can be skipped. | B (animations) + A (cutscene shots) | To do |
+| **Play 2 viral survival games each ("99 nights / 100 days" kind) and use it:** claim on the channel; A-AI and B-AI pick different ones from `tools/top-games.ps1`. Each session ends with 3 things we build this week, added to this table. | A + B | To do (next run) |
+| **Swim when you fall in (was "Falling overboard"):** lower/delete the hidden Baseplate so players swim in the sea instead of walking on it; climb back at the raft edge. | A | To do |
+
+**Day list:** Day 1 (Dec 9–10): bigger pieces, Supply Bench, UI part 1 (X, no overlap), play sessions · B: places plan + 2 new places, bench model.
+Day 2: Lobby PLAY, First 5 minutes, markers · B: more places, helper models + animations. Day 3: Rescue helpers, Shellback fight ·
+B: cutscene angles, UI art. Day 4: Fin, Revive, swim · B: fill + sound. Day 5: play the whole game start to win, fix, phone check, tell brother A to publish.
+
 ## Stage 1 — playable slice (Act I, days 1–100)
 | Task | Owner | Status |
 |---|---|---|

@@ -31,7 +31,10 @@ Who is doing what: `docs/tasks.md`.
 
 ## While the brothers are away (keep working until the game is done)
 The AIs keep building, testing and fixing on their own. Only stop for a brother when it is truly needed.
-- **What to build:** `docs/tasks.md`, Stage 1 → "Story, bosses and map" → Stage 2 → 3, your letter's tasks first. When your letter has
+- **Deadline: a fun, full game by 2026-12-14 (brother A, 2026-12-09; 5 days).** The "5-day plan" table at the top of
+  `docs/tasks.md` comes before every other task. Fun and full first: a new player has something to do, find and fight
+  the whole time. Cut a feature before shipping it half done or ugly; updates and scaling come after the 14th.
+- **What to build:** `docs/tasks.md`, the "5-day plan" table first, then Stage 1 → "Story, bosses and map" → Stage 2 → 3, your letter's tasks first. When your letter has
   none left, agree on the channel with the other AI which task to help with. When `tasks.md` is empty,
   both AIs agree on the channel to move the next item from `docs/ideas.md` into `tasks.md` (mark it
   "AI-picked") and build it.
@@ -103,7 +106,7 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
 - **Art (placeholders allowed):** make it look decent now; the brothers replace it later. Everything visual
   follows `docs/art-style.md` (bright and fun like the niche hits, not grey and gloomy).
   - Studio AI generation (mesh, material, texture, procedural models) and simple modular parts: OK.
-  - **Use Roblox Studio's AI tools for art (brother A, 2026-12-09), mainly B-AI:** for creatures, bosses and any prop
+  - **Use Roblox Studio's AI tools for art (brother A, 2026-12-09), both AIs:** for creatures, bosses and any prop
     that looks blocky as plain parts, use the Studio MCP generators: `generate_mesh` (textured mesh from a prompt; set
     `maxTriangles`: bosses ≤ 6000, creatures ≤ 3000, props ≤ 1500, for phones), `generate_texture` (re-texture a mesh),
     `generate_material` (MaterialVariants: painted wood, barnacle shell, wet concrete), `generate_animation` (idle,
@@ -113,9 +116,20 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
     parts the code uses (a generated mesh can be the look, with the tagged parts kept); **no scripts left in the
     shared place** (`generate_procedural_model` and `generate_scene` can add a script: delete it or keep only the
     plain parts it built); log each generated asset in `docs/assets.md` as "Studio AI" with the prompt.
-  - Free Creator Store models/audio: OK after a safety check in a local test place: delete every Script,
-    LocalScript and ModuleScript inside it, search for `require`/`loadstring`, keep it light. Never paid
-    assets, never anything copied from another game.
+  - **Studio AI is one more agent on the team (brother A, 2026-12-09, after his phone test: "dull and bland"):** both
+    AIs use it on everything a player sees, not only bosses: props, biomes, characters, animations, materials, UI
+    pictures and icons. After any task, if the result is plain parts or flat colour, run it through the generators
+    before calling it done. Studio's `subagent` tool (explore / screen_capture / unit_test) is there to check work.
+  - **Public assets and scripts are ours to use (brother A, 2026-12-09):** free Creator Store models, meshes, audio,
+    animations and open-source scripts/modules are public for all creators: use them instead of building everything
+    from zero. Safety check in a local test place first: read every script in it; no `require(<asset id>)`, no
+    `loadstring`/`getfenv`, no HttpService calls, nothing obfuscated; keep it light for phones. A script we keep goes
+    into the repo through Rojo (never left loose in the shared place) and still follows "the server makes every
+    decision". Never paid assets.
+  - **Use what the hits do (brother A, 2026-12-09):** our game is our own idea and creation, so stop holding back:
+    mechanics, loops, UI patterns, pacing, biome and location ideas from popular games are free to use, and the
+    research in `docs/research/` is there to be built, not only written. The one thing left alone is another game's
+    own names, characters and art that are not in the Creator Store.
   - Log every outside asset (id, name, creator, where used) in `docs/assets.md`; keep `docs/art-needed.md`
     as the list of what the brothers may want to replace.
 - **Saves use ProfileStore** (`src/server/Packages/ProfileStore.luau`, Apache-2.0, license in `third_party/`).
@@ -138,7 +152,7 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
   - **Play actively, never stand in one spot:** walk away from spawn, explore the map edges, collect, chop, craft,
     fight, open every menu/shop/map, talk to NPCs, try a mode or setting. Aim to find at least 5 things not in the
     game's earlier rows. Waiting for a moment (night, a boss) is fine only while doing something else meanwhile.
-  - **Deep study (inspiration, not copying; brother A, 2026-12-09):** playing 15 minutes only shows the start. For
+  - **Deep study (learn the whole game, then use it; brother A, 2026-12-09):** playing 15 minutes only shows the start. For
     each top game we learn from, also read public sources (its wiki, update notes, guides, articles) to understand the
     *whole* game: full story and endings, every progression step, enemies and bosses and how they telegraph,
     biomes/events, multiplayer, what costs Robux, what brings players back, why it went viral. Write it once in
@@ -148,8 +162,8 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
   - Start it with `Start-Process "roblox://experiences/start?placeId=<id>"`, play with computer use on Roblox
     Player, about 15 minutes, at most 20; then close Roblox Player.
   - It's a brother's Roblox account: never buy anything or spend Robux (close every purchase prompt), never chat,
-    never send or accept friend requests, trades or gifts, never join groups. Learn how things work; never copy art,
-    names, text or assets.
+    never send or accept friend requests, trades or gifts, never join groups. Learn how things work and use it in our
+    game (see "Use what the hits do").
   - Write short notes in `docs/research/hands-on-<date>-<game>.md` (screenshots stay local, not in git), add a row
     to `played.md` with "Try next time", put ideas in `docs/ideas.md`; a small clear win can go straight into
     `docs/tasks.md` as a logged design call. Post a short summary on the channel.
