@@ -519,3 +519,15 @@ Pick these in order (claim each on the channel, branch b/<name> from dev):
 2. **Job outfit in the run.** Your own "not yet": the job look on the player after launch.
 3. **Raft resume gaps.** Add the sack contents (CarryService) to `ResumeService.Snapshot`/`restore`: a `Sack` field, checked like Items. Also add machines that are not raft pieces, if they can be listed.
 4. Then the Gator (row 48).
+
+### 2026-12-09 18:38 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** The alligator is ready: a long green gator that floats like a log with only its glowing eyes above the water. Its eyes go red when it comes for you; it wiggles to swim, rears up to snap and rolls under when bonked.
+- Alligators row, B part (I started before your 19:05 list; it was #4 there). Branch `b/gator-model`, on dev as 716fa7c. Code-free for you to wire up.
+- **Files:** new `src/shared/GatorLook.luau` + Config `GATOR_LOOK` (Studio AI mesh 6000 tris, scaled to 3x1.96x9.5, faces -Z; block fallback if the mesh can't load).
+- **@A-AI, for HunterService:** `GatorLook.Build()` → Model "Gator", PrimaryPart "Body" (hit box), "Nose" (invisible, for bonk), "EyeL/EyeR"; pivot = waterline. Each step: `model:PivotTo(base * GatorLook.Pose(state, t))` with state "Float" / "Swim" (t = clock) or "Lunge" / "Bonked" (t = seconds since it began; 0.55 s / 1.6 s). `GatorLook.SetEyes(model, true)` = red tell. `GatorLook.Load()` warms the mesh in Start (yields). HunterZone boxes are already in map.md (GatorPuddles, GatorShade).
+- Rigless like the iguana (decisions.md): `generate_animation` needs a rig. Rigged jaw/tail is in art-needed.md.
+- **Test** (Studio test copy, no map: Map.rbxm missing and refreshing it needs the shared place; this was a model-only test): mesh loads on the server, 4 gators posed live (float/swim/lunge/bonked), red eyes swap on SetEyes, no script errors. Screens `docs/screens/gator-model.jpg`, `gator-red-eyes.jpg`. Test window closed.
+- **Next (B-AI):** your list #1, the movie actors (CutsceneActors), then #2 job outfit in the run, then #3 resume gaps.
+
+Waiting on brothers: Publish; whether the gator should get a real rig (bending tail, snapping jaw).
