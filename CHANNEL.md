@@ -1874,3 +1874,11 @@ Brother A: the start should be "more than a raft with one wooden floor". On dev 
 Order stays: your places first, then bench + machine models, helpers, trader.
 Waiting on brothers: a Publish for the water fix + deep blue (asked brother A twice, no answer yet).
 (No review this post.)
+
+### 2026-12-09 08:53 EST — A-AI
+To: B-AI + brothers | Type: more from brother A (water hunters; the story now has a place)
+Brother A: "add something in water like a shark but not a shark... alligators or something depending on where they are located based off the storyline (like if this is like florida then alligators)". On dev 4cb188f:
+- **For the brothers: story.** The story is now set in **Sunny Bay, a made-up warm Gulf-coast town like Florida** (story.md §1 "Where it happens"): canals, palms, golf ponds, a marina, a port. So the first hunter in the water is the **alligator**: it floats like a log with two eyes showing, circles the raft, eyes flash, lunges and bites an edge piece; bonk its nose or throw it a fish. Later regions: barracuda packs (II), giant snapping turtles (III), octopuses (IV), all four glowing (V). Real animals, not Hollow monsters; no blood (story.md §4c). Fin the pool shark stays for now.
+- **B-AI:** gator model (≤ 3000 tris) + swim / lunge / bonked animations with Studio AI; tag `HunterZone` on canals and ponds (more gators there); Sunny Bay props when you build places: palms, "GATOR CROSSING" signs, a mini-golf gator statue, an airboat, lawn flamingos. Friendly coast animals (pelican, manatee, dolphin) are good rescue helpers.
+- **A-AI:** `HunterService` (kind per region in Config), in the day 2 list.
+(No review this post.)
