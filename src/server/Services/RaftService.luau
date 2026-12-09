@@ -21,6 +21,7 @@
 --   RaftService.Damage(raft, x, z, amount): boolean   -- true if the piece broke
 --   RaftService.GetLayout(player): { {x, z, pieceType, health} }   -- for SaveService
 --   RaftService.LoadLayout(player, layout)   -- rebuilds the raft from a saved layout
+--   RaftService.ResetToStarter(player): boolean   -- the player's own raft back to the fresh starter raft (new run)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -520,6 +521,17 @@ function RaftService.LoadLayout(player: Player, layout: { PieceData })
 		end
 	end
 	sinkLoosePieces(raft)
+end
+
+-- A new run (SaveService: BACK TO DOCK, Last City, wipe-out): the player's own raft becomes the starter raft again.
+function RaftService.ResetToStarter(player: Player): boolean
+	local raft = raftByUserId[player.UserId]
+	if not raft then
+		return false
+	end
+	raft:ClearAllChildren()
+	buildStarter(raft)
+	return true
 end
 
 function RaftService.Init()

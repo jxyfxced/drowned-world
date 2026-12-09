@@ -3,12 +3,13 @@
 -- (Story.client.luau) only shows it. Texts are in Config `-- Story`.
 --
 -- Intro: when a player's save loads ("DataLoaded" = true) on a fresh run (RunDay 1, LastHarborDay 0) and the
--- intro wasn't seen (saved "StoryAct" < 1), the "Intro" cutscene plays for that player (waits up to
+-- intro wasn't seen in this server ("StoryAct" < 1), the "Intro" cutscene plays for that player (waits up to
 -- STORY_INTRO_WAIT s for a raft/character to point the camera at). Radio: when SaveService.HarborReached starts a
 -- new Act, the "ActII".."ActV" cutscene plays for each crew together, and a line goes into the ship's log.
 -- Cutscenes go through CutsceneService (shots in Shared/Cutscenes.luau, words in Config `-- Story`). If there is
 -- nothing to point the camera at, the old intro panels / radio card (Remotes.Story) are the fallback.
--- Player attribute "StoryAct": the last Act whose broadcast this player heard (1 after the intro; saved).
+-- Player attribute "StoryAct": the last Act whose broadcast this player heard (1 after the intro). Not saved:
+-- every server is a fresh run and the story is the same for everyone (SaveService, design.md §1).
 --
 -- Remotes.Story:
 --   server -> client: FireClient(player, "Intro")         -- fallback: Config.STORY_INTRO_PANELS
@@ -138,7 +139,7 @@ local function onLoaded(player: Player)
 		return
 	end
 	if count(player:GetAttribute("StoryAct")) >= 1 then
-		return -- intro already seen (saved StoryAct, SaveService)
+		return -- intro already seen in this server
 	end
 	introPlayed[player] = true
 	task.spawn(function()

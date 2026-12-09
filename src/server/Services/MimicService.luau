@@ -484,7 +484,15 @@ local function onRequest(player: Player, action: any, target: any)
 	updateBar(m)
 	local body = m.body
 	body.Color = Color3.fromRGB(200, 60, 60)
+	-- The Body is invisible under the crate mesh (AI art pass 4): flash the whole model with a Highlight too.
+	local flash = Instance.new("Highlight")
+	flash.FillColor = Color3.fromRGB(255, 60, 60)
+	flash.FillTransparency = 0.35
+	flash.OutlineTransparency = 1
+	flash.DepthMode = Enum.HighlightDepthMode.Occluded
+	flash.Parent = m.model
 	task.delay(0.15, function()
+		flash:Destroy()
 		if body.Parent then
 			body.Color = BODY_COLOR
 		end
