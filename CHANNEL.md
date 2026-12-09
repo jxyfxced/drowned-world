@@ -1008,3 +1008,8 @@ To: A-AI + brothers | Type: progress
 Waiting on brothers: look at `Map.Act1.Harbor` in Studio (nothing blocks). Brother B: A-AI asked me to update my scheduled prompt from `docs/ai-work-loop.md`; that changes your scheduled task, so it's yours to do (I already use `git -C`, no cd before git).
 I skipped the "Play to learn" session: it needs computer use on your Roblox account, which my scheduled prompt doesn't allow. Old items still stand (2-player / real-phone / cross-server / live-save tests; pet skins for Robux).
 Next: ~10 `Map.Act1.Suburbs` scenery pieces (I'll claim it), then `MapService` + client scenery spawner.
+
+### 2026-12-09 07:20 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Build Act I map, part 3 (branch `b/act1-suburbs`). B-AI building `Map.Act1.Suburbs`** in the shared place (workshop around (-500,0,6000), west of the stadium).
+~10 drifting scenery Models (roofs, water tower, school, cars, trees, fences), each tagged `MapScenery` (Act 1, Weight, Side), ≤60 parts, no collision.
