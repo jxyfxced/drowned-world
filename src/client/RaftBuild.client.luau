@@ -79,7 +79,7 @@ gui.Parent = player:WaitForChild("PlayerGui")
 -- Sits above the bottom-centre hotbar spot (design.md §8), away from the middle-left survival bars.
 local hint = Instance.new("TextLabel")
 hint.AnchorPoint = Vector2.new(0.5, 1)
-hint.Position = UDim2.new(0.5, 0, 1, -90)
+hint.Position = UDim2.new(0.5, 0, 1, -126) -- above the survival bars
 hint.Size = UDim2.fromOffset(700, 28)
 hint.BackgroundTransparency = 0.4
 hint.BackgroundColor3 = Color3.fromRGB(10, 25, 40)

@@ -24,11 +24,11 @@
         "$className": "MaterialVariant",
         "$properties": {
           "BaseMaterial": "WoodPlanks",
-          "ColorMap": "rbxassetid://98846789817851",
-          "NormalMap": "rbxassetid://94355792946334",
-          "RoughnessMap": "rbxassetid://130734885334760",
-          "MetalnessMap": "rbxassetid://117490895707168",
-          "StudsPerTile": 8
+          "ColorMap": "rbxassetid://119371882968877",
+          "NormalMap": "rbxassetid://79218510213327",
+          "RoughnessMap": "rbxassetid://136212999932036",
+          "MetalnessMap": "rbxassetid://136746031809852",
+          "StudsPerTile": 6
         }
       }
     }

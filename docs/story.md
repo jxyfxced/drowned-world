@@ -219,6 +219,13 @@ Common rules for all five (so A-AI can build them the same way):
   her **glowing guide light** to lead her toward it. Three = the Mother goes home under the city, the water calms.
 - **Then:** the gate opens: ending cutscene, the true ending, rewards that carry over.
 
+## 4a0. Big Sal's comeback (brother A 2026-12-09: "some come back after health goes to 0 and regenerate, orange health")
+Why it makes sense: Sal's water tank is what keeps him going (the flood water changed him like the others). The first
+time his health hits 0 he drinks from the tank: a short cutscene ("Sal drinks from his water tank...", then "He's back
+up! Hit the valve again!"), he glows orange and his bar fills orange to 60%. He is angrier and attacks faster. The
+valve still works: hit it again to beat him for good. Lines: "Not yet, kid!", "I'm not done!", "Just one more sip...",
+rare "The water says I stay!".
+
 ## 4a. Boss voices (brother A 2026-12-09: "each boss gets its voice, personality, reaction sounds, 2-4 lines, the 4th usually rare")
 Every boss talks out loud (Roblox text-to-speech, from the boss, heard nearby) and the line shows as a caption.
 Each moment has 2-4 lines; lines 1-3 are picked at random, line 4 is rare (about 1 in 8). Short, kid-safe, a bit funny.

@@ -59,6 +59,9 @@ type Sal = {
 	nextAttack: number,
 	sprays: number,
 	saidLow: boolean?,
+	risen: boolean?, -- came back once (Config HOOD_BOSS.Comeback)
+	rising: boolean?, -- the comeback is playing: no attacks, no hits
+	attackEvery: number?,
 	telegraphs: { BasePart },
 	retryAt: number,
 }
@@ -369,6 +372,17 @@ local function reset(sal: Sal)
 	end
 	sal.health = C.Health
 	sal.saidLow = false
+	sal.risen = false
+	sal.rising = false
+	sal.attackEvery = C.AttackEvery
+	sal.model:SetAttribute("Phase", nil)
+	sal.model:SetAttribute("Health", C.Health)
+	for _, n in { "Surge", "SurgeSparks" } do
+		local x = sal.body:FindFirstChild(n)
+		if x then
+			x:Destroy()
+		end
+	end
 	sal.openUntil = 0
 	setValve(sal, false)
 	sal.body.CFrame = sal.home * CFrame.new(0, C.Size.Y / 2, 0)
@@ -384,6 +398,15 @@ local function win(sal: Sal)
 	end
 	setValve(sal, false)
 	setState(sal, "Won")
+	sal.model:SetAttribute("Phase", nil)
+	local surge = sal.body:FindFirstChild("Surge")
+	if surge then
+		surge:Destroy()
+	end
+	local sparks = sal.body:FindFirstChild("SurgeSparks")
+	if sparks then
+		sparks:Destroy()
+	end
 	say(sal, "Beaten")
 	-- He sits down: lower and a little smaller, tired.
 	TweenService:Create(sal.body, TweenInfo.new(1.2), { CFrame = sal.body.CFrame * CFrame.new(0, -C.Size.Y * 0.18, 0) }):Play()
@@ -394,6 +417,57 @@ local function win(sal: Sal)
 		ShipsLogService.AddEntry(p, C.LogEntry)
 		remote:FireClient(p, "Won", C.WinLine)
 	end
+end
+
+-- Comeback: he drinks from his tank, glows orange, shakes and gets back up while the orange bar fills.
+-- The crew sees a short cutscene; after it (or after Skip) he is still getting up, then the fight goes on faster.
+local function comeback(sal: Sal, by: Player)
+	sal.risen = true
+	sal.rising = true
+	sal.saidLow = false
+	for _, t in table.clone(sal.telegraphs) do
+		clearTelegraph(sal, t)
+	end
+	setValve(sal, false)
+	sal.model:SetAttribute("Phase", 2)
+	say(sal, "Comeback")
+	CutsceneService.PlayForCrew(by, C.ComebackCutscene, sal.home)
+	local glow = Instance.new("PointLight")
+	glow.Name = "Surge"
+	glow.Color = Color3.fromRGB(255, 140, 40)
+	glow.Range = 22
+	glow.Brightness = 4
+	glow.Parent = sal.body
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Name = "SurgeSparks"
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 190, 80), Color3.fromRGB(255, 110, 30))
+	sparks.LightEmission = 0.8
+	sparks.Size = NumberSequence.new(0.5, 0)
+	sparks.Lifetime = NumberRange.new(0.6, 1.2)
+	sparks.Rate = 40
+	sparks.Speed = NumberRange.new(4, 8)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Parent = sal.body
+	local start = sal.body.CFrame
+	local target = math.floor(C.Health * C.ComebackShare)
+	local t0 = os.clock()
+	while sal.state == "Fight" and sal.model.Parent do
+		local k = math.min(1, (os.clock() - t0) / C.ComebackRegenSeconds)
+		sal.health = math.floor(target * k)
+		sal.model:SetAttribute("Health", sal.health)
+		-- Shaking and rising a little, like he's pulling himself up.
+		local t = os.clock()
+		sal.body.CFrame = start * CFrame.new(math.sin(t * 38) * 0.2 * (1 - k), math.sin(k * math.pi) * 1.4, 0)
+		if k >= 1 then
+			break
+		end
+		task.wait(0.05)
+	end
+	sal.body.CFrame = start
+	sparks.Rate = 10
+	sal.attackEvery = C.AttackEvery * C.ComebackFaster
+	sal.nextAttack = os.clock() + 1.5
+	sal.rising = false
 end
 
 local function fightLoop(sal: Sal)
@@ -407,7 +481,7 @@ local function fightLoop(sal: Sal)
 		if sal.valve:GetAttribute("Open") == true and now > sal.openUntil then
 			setValve(sal, false)
 		end
-		if now >= sal.nextAttack and sal.valve:GetAttribute("Open") ~= true then
+		if now >= sal.nextAttack and not sal.rising and sal.valve:GetAttribute("Open") ~= true then
 			local target = list[math.random(1, #list)]
 			-- Spray every other attack (it opens the valve), so a fight is never too long.
 			if sal.sprays == 0 or math.random() < 0.5 then
@@ -416,7 +490,7 @@ local function fightLoop(sal: Sal)
 			else
 				toss(sal, target)
 			end
-			sal.nextAttack = os.clock() + C.AttackEvery
+			sal.nextAttack = os.clock() + (sal.attackEvery or C.AttackEvery)
 		end
 		task.wait(0.2)
 	end
@@ -455,7 +529,7 @@ local function onRequest(player: Player, action: any)
 		remote:FireClient(player, "Hit", false, "dead")
 		return
 	end
-	if sal.valve:GetAttribute("Open") ~= true then
+	if sal.rising or sal.valve:GetAttribute("Open") ~= true then
 		remote:FireClient(player, "Hit", false, "closed")
 		return
 	end
@@ -469,7 +543,9 @@ local function onRequest(player: Player, action: any)
 	sal.model:SetAttribute("Health", sal.health)
 	HitMarkerService.Show(player, sal.valve.Position, damage)
 	remote:FireClient(player, "Hit", true, "hit")
-	if sal.health <= 0 then
+	if sal.health <= 0 and C.Comeback and not sal.risen then
+		task.spawn(comeback, sal, player)
+	elseif sal.health <= 0 then
 		win(sal)
 	elseif not sal.saidLow and sal.health <= C.Health * BossVoices.LowShare then
 		sal.saidLow = true

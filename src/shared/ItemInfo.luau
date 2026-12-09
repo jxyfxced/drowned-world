@@ -1,0 +1,52 @@
+--!strict
+-- One icon + a kid-friendly name for every item kind (A-AI 2026-12-09, brother A: "make way better craft menu and all
+-- menus"). Menus show "🪵 Plank" instead of "Plank". Gear, packs and pieces come from their own Config tables, so a
+-- new weapon/pack/piece needs no change here; add a row below for a new material or food.
+
+local Config = require(script.Parent:WaitForChild("Config")) :: any
+
+export type Info = { Icon: string, Title: string }
+
+local ItemInfo = {}
+
+local BASE: { [string]: Info } = {
+	Plank = { Icon = "🪓", Title = "Plank" }, -- newer emoji (🪵 🪢) show as empty boxes in Roblox fonts
+	Plastic = { Icon = "🧴", Title = "Plastic" },
+	Scrap = { Icon = "⚙️", Title = "Scrap" },
+	Rope = { Icon = "🧶", Title = "Rope" },
+	Reinforced = { Icon = "🧱", Title = "Strong Floor" },
+	Junk = { Icon = "🗑️", Title = "Junk" },
+	FishingRod = { Icon = "🎣", Title = "Fishing Rod" },
+	Sardine = { Icon = "🐟", Title = "Sardine" },
+	Mackerel = { Icon = "🐟", Title = "Mackerel" },
+	Catfish = { Icon = "🐟", Title = "Catfish" },
+	Eel = { Icon = "🐍", Title = "Eel" },
+	Tuna = { Icon = "🐠", Title = "Tuna" },
+	Moonfish = { Icon = "🌙", Title = "Moonfish" },
+	Shell = { Icon = "🐚", Title = "Shell" },
+}
+
+local all: { [string]: Info } = table.clone(BASE)
+for _, list in { Config.GEAR_WEAPONS or {}, Config.GEAR_ARMOR or {} } do
+	for _, g in list do
+		all[g.Name] = { Icon = g.Icon, Title = g.Title }
+	end
+end
+for _, pack in Config.BAG_PACKS or {} do
+	all[pack.Item] = { Icon = pack.Icon, Title = pack.Title }
+end
+for _, stack in Config.BUILD_PIECE_STACKS or {} do
+	all[stack.Item] = all[stack.Item] or { Icon = stack.Icon, Title = stack.Label }
+end
+
+function ItemInfo.Get(item: string): Info
+	return all[item] or { Icon = "📦", Title = item }
+end
+
+-- "🪵 Plank"
+function ItemInfo.Label(item: string): string
+	local i = ItemInfo.Get(item)
+	return `{i.Icon} {i.Title}`
+end
+
+return ItemInfo

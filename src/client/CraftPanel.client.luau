@@ -1,36 +1,30 @@
 --!strict
--- Craft panel on C (design.md §8 "Craft (C)"). Lists Config.CRAFT_RECIPES with cost, what you hold and the
--- bench tier each needs. "Craft" asks the server; the server checks bench, items and cooldown.
--- Reads Player attributes "Item_<Name>" and "BenchTier" (set by CraftingService).
--- TODO(brother): item icons and final panel art (docs/art-needed.md).
+-- Craft menu on C (design.md §8 "Craft (C)"; remade by A-AI 2026-12-09, brother A: "make way better craft menu").
+-- Cards like the hits: a big picture, the name, what it costs (green = you have enough, red = not yet), and one big
+-- button: green "Craft" when you can, grey with the reason when you can't ("🔥 Lv 2", "Need more"). What you can craft
+-- right now comes first. "Craft" asks the server; the server checks bench, items and cooldown again.
+-- Reads Player attributes "Item_<Name>", "Chest_<Name>" and "BenchTier" (set by CraftingService).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local ItemInfo = require(Shared:WaitForChild("ItemInfo"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CraftRequest") :: RemoteEvent
 
 local player = Players.LocalPlayer
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
-
--- Weapons and armor show their icon and real name (docs/gear.md), e.g. "🔩 Crowbar".
-local function gearTitle(item: string): string
-	for _, list in { Config.GEAR_WEAPONS, Config.GEAR_ARMOR } :: { { any } } do
-		for _, g in list do
-			if g.Name == item then
-				return `{g.Icon} {g.Title}`
-			end
-		end
-	end
-	return item
-end
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 
 type Recipe = { Name: string, Tier: number, Amount: number, Cost: { [string]: number } }
 local recipes = Config.CRAFT_RECIPES :: { Recipe }
 
-local TIER_TEXT = { [0] = "hand", [1] = "🔥 Lv 1", [2] = "🔥 Lv 2", [3] = "🔥 Lv 3", [4] = "🔥 Lv 4", [5] = "🔥 Lv 5", [6] = "🔥 Lv 6" }
-local ROW_H = 44
+local CARD_W, CARD_H = 150, 178
+local RED = Color3.fromRGB(255, 120, 110)
+local GREEN = Color3.fromRGB(140, 240, 150)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "CraftPanel"
@@ -40,40 +34,59 @@ gui.DisplayOrder = 4
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local panel = Instance.new("Frame")
+panel.Name = "Panel"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Position = UDim2.fromScale(0.5, 0.5)
-panel.Size = UDim2.fromOffset(460, 96 + #recipes * ROW_H)
-panel.BackgroundColor3 = Color3.fromRGB(30, 36, 40)
-panel.BackgroundTransparency = 0.1
-panel.BorderSizePixel = 0
+panel.Position = UDim2.fromScale(0.5, 0.53)
+panel.Size = UDim2.fromScale(0.92, 0.8)
 panel.Parent = gui
+local limit = Instance.new("UISizeConstraint")
+limit.MaxSize = Vector2.new(4 * CARD_W + 3 * 12 + 40, 2 * CARD_H + 12 + 112)
+limit.Parent = panel
 
-local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, 0, 0, 32)
-title.BackgroundTransparency = 1
-title.Text = "Craft  (C)"
-title.TextColor3 = Color3.fromRGB(230, 240, 245)
-title.Font = Enum.Font.GothamBlack
-title.TextSize = 20
-title.Parent = panel
+UiTheme.Skin(gui, panel, "Craft", "🔨", function()
+	gui.Enabled = false
+end)
 
 local benchLabel = Instance.new("TextLabel")
-benchLabel.Position = UDim2.fromOffset(0, 30)
+benchLabel.Position = UDim2.fromOffset(0, 26)
 benchLabel.Size = UDim2.new(1, 0, 0, 22)
 benchLabel.BackgroundTransparency = 1
-benchLabel.TextColor3 = Color3.fromRGB(200, 215, 225)
-benchLabel.Font = Enum.Font.Gotham
-benchLabel.TextSize = 14
+benchLabel.TextColor3 = UiTheme.SOFT
+benchLabel.Font = Enum.Font.GothamBold
+benchLabel.TextSize = 15
 benchLabel.Parent = panel
 
+local list = Instance.new("ScrollingFrame")
+list.Name = "Cards"
+list.Position = UDim2.fromOffset(16, 54)
+list.Size = UDim2.new(1, -32, 1, -92)
+list.BackgroundTransparency = 1
+list.BorderSizePixel = 0
+list.ScrollBarThickness = 6
+list.ScrollBarImageColor3 = UiTheme.EDGE
+list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+list.CanvasSize = UDim2.new()
+list.ScrollingDirection = Enum.ScrollingDirection.Y
+list.Parent = panel
+local grid = Instance.new("UIGridLayout")
+grid.CellSize = UDim2.fromOffset(CARD_W, CARD_H)
+grid.CellPadding = UDim2.fromOffset(12, 12)
+grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+grid.SortOrder = Enum.SortOrder.LayoutOrder
+grid.Parent = list
+local pad = Instance.new("UIPadding")
+pad.PaddingTop = UDim.new(0, 4)
+pad.PaddingBottom = UDim.new(0, 4)
+pad.Parent = list
+
 local status = Instance.new("TextLabel")
-status.AnchorPoint = Vector2.new(0, 1)
-status.Position = UDim2.new(0, 0, 1, -6)
-status.Size = UDim2.new(1, 0, 0, 24)
+status.AnchorPoint = Vector2.new(0.5, 1)
+status.Position = UDim2.new(0.5, 0, 1, -8)
+status.Size = UDim2.new(1, -20, 0, 26)
 status.BackgroundTransparency = 1
-status.TextColor3 = Color3.fromRGB(255, 220, 140)
-status.Font = Enum.Font.GothamBold
-status.TextSize = 15
+status.TextColor3 = Color3.fromRGB(255, 225, 130)
+status.Font = UiTheme.TITLE_FONT
+status.TextSize = 20
 status.Text = ""
 status.Parent = panel
 
@@ -83,71 +96,112 @@ local function have(item: string): number
 	return (if typeof(v) == "number" then v else 0) + (if typeof(c) == "number" then c else 0)
 end
 
-local rows: { { recipe: Recipe, info: TextLabel, button: TextButton } } = {}
+type Card = { recipe: Recipe, frame: Frame, costs: { [string]: TextLabel }, button: TextButton, owned: TextLabel, index: number }
+local cards: { Card } = {}
 
 for i, recipe in recipes do
-	local row = Instance.new("Frame")
-	row.Position = UDim2.fromOffset(10, 58 + (i - 1) * ROW_H)
-	row.Size = UDim2.new(1, -20, 0, ROW_H - 4)
-	row.BackgroundColor3 = Color3.fromRGB(45, 54, 60)
-	row.BorderSizePixel = 0
-	row.Parent = panel
+	local info = ItemInfo.Get(recipe.Name)
+	local card = Instance.new("Frame")
+	card.Name = recipe.Name
+	card.LayoutOrder = i
+	card.Parent = list
+	UiTheme.Row(card)
+
+	local pic = Instance.new("TextLabel")
+	pic.Name = "Icon"
+	pic.AnchorPoint = Vector2.new(0.5, 0)
+	pic.Position = UDim2.new(0.5, 0, 0, 8)
+	pic.Size = UDim2.fromOffset(64, 56)
+	pic.BackgroundTransparency = 1
+	pic.Text = info.Icon
+	pic.TextScaled = true
+	pic.Font = Enum.Font.GothamBold
+	pic.Parent = card
+
+	local owned = Instance.new("TextLabel") -- how many you hold, small top-right
+	owned.Name = "Owned"
+	owned.AnchorPoint = Vector2.new(1, 0)
+	owned.Position = UDim2.new(1, -8, 0, 6)
+	owned.Size = UDim2.fromOffset(44, 18)
+	owned.BackgroundTransparency = 1
+	owned.TextXAlignment = Enum.TextXAlignment.Right
+	owned.Font = Enum.Font.GothamBold
+	owned.TextSize = 13
+	owned.TextColor3 = UiTheme.SOFT
+	owned.Parent = card
 
 	local name = Instance.new("TextLabel")
-	name.Position = UDim2.fromOffset(8, 2)
-	name.Size = UDim2.new(1, -110, 0, 20)
+	name.Position = UDim2.fromOffset(4, 66)
+	name.Size = UDim2.new(1, -8, 0, 22)
 	name.BackgroundTransparency = 1
-	name.TextXAlignment = Enum.TextXAlignment.Left
-	name.TextColor3 = Color3.fromRGB(240, 245, 250)
-	name.Font = Enum.Font.GothamBold
-	name.TextSize = 16
-	name.Text = `{gearTitle(recipe.Name)}  ·  {TIER_TEXT[recipe.Tier] or "?"}`
-	name.Parent = row
+	name.Font = UiTheme.TITLE_FONT
+	name.TextSize = 18
+	name.TextColor3 = UiTheme.TEXT
+	name.TextTruncate = Enum.TextTruncate.AtEnd
+	name.Text = info.Title
+	name.Parent = card
 
-	local info = Instance.new("TextLabel")
-	info.Position = UDim2.fromOffset(8, 21)
-	info.Size = UDim2.new(1, -110, 0, 16)
-	info.BackgroundTransparency = 1
-	info.TextXAlignment = Enum.TextXAlignment.Left
-	info.TextColor3 = Color3.fromRGB(185, 200, 210)
-	info.Font = Enum.Font.Gotham
-	info.TextSize = 13
-	info.Parent = row
+	-- Cost chips: "🪵 1/2"
+	local costRow = Instance.new("Frame")
+	costRow.Position = UDim2.fromOffset(4, 92)
+	costRow.Size = UDim2.new(1, -8, 0, 36)
+	costRow.BackgroundTransparency = 1
+	costRow.Parent = card
+	local cl = Instance.new("UIGridLayout")
+	cl.CellSize = UDim2.fromOffset(66, 16)
+	cl.CellPadding = UDim2.fromOffset(4, 2)
+	cl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	cl.SortOrder = Enum.SortOrder.Name
+	cl.Parent = costRow
+	local costs: { [string]: TextLabel } = {}
+	for item, _ in recipe.Cost do
+		local chip = Instance.new("TextLabel")
+		chip.Name = item
+		chip.BackgroundTransparency = 1
+		chip.Font = Enum.Font.GothamBold
+		chip.TextSize = 14
+		chip.Parent = costRow
+		costs[item] = chip
+	end
 
 	local button = Instance.new("TextButton")
-	button.AnchorPoint = Vector2.new(1, 0.5)
-	button.Position = UDim2.new(1, -6, 0.5, 0)
-	button.Size = UDim2.fromOffset(90, 30)
-	button.BackgroundColor3 = Color3.fromRGB(70, 130, 90)
-	button.TextColor3 = Color3.fromRGB(255, 255, 255)
-	button.Font = Enum.Font.GothamBold
-	button.TextSize = 15
+	button.Name = "Craft"
+	button.AnchorPoint = Vector2.new(0.5, 1)
+	button.Position = UDim2.new(0.5, 0, 1, -8)
+	button.Size = UDim2.new(1, -16, 0, 38)
+	button.TextSize = 20
 	button.Text = "Craft"
-	button.Parent = row
+	button.Parent = card
+	UiTheme.Button(button, "go")
 	button.Activated:Connect(function()
 		requestEvent:FireServer("Craft", recipe.Name)
 	end)
 
-	table.insert(rows, { recipe = recipe, info = info, button = button })
+	table.insert(cards, { recipe = recipe, frame = card, costs = costs, button = button, owned = owned, index = i })
 end
 
 -- Display only: the server checks all of this again.
 local function refresh()
 	local bench = player:GetAttribute("BenchTier")
 	local tier = if typeof(bench) == "number" then bench else 0
-	benchLabel.Text = if tier > 0 then `Supply Bench · {TIER_TEXT[tier] or tier}` else "Go to the Supply Bench for more"
-	for _, row in rows do
-		local parts = {}
+	benchLabel.Text = if tier > 0 then `At the Supply Bench  ·  🔥 Lv {tier}` else "🔥 Go to the Supply Bench to craft more"
+	for _, c in cards do
 		local canPay = true
-		for item, n in row.recipe.Cost do
+		for item, n in c.recipe.Cost do
 			local h = have(item)
-			canPay = canPay and h >= n
-			table.insert(parts, `{item} {h}/{n}`)
+			local enough = h >= n
+			canPay = canPay and enough
+			local chip = c.costs[item]
+			chip.Text = `{ItemInfo.Get(item).Icon} {math.min(h, 99)}/{n}`
+			chip.TextColor3 = if enough then GREEN else RED
 		end
-		table.sort(parts)
-		row.info.Text = table.concat(parts, "  ·  ") .. `   (have {have(row.recipe.Name)})`
-		local ready = canPay and tier >= row.recipe.Tier
-		row.button.BackgroundColor3 = if ready then Color3.fromRGB(70, 130, 90) else Color3.fromRGB(80, 80, 85)
+		local n = have(c.recipe.Name)
+		c.owned.Text = if n > 0 then `×{n}` else ""
+		local tierOk = tier >= c.recipe.Tier
+		local ready = canPay and tierOk
+		c.button.Text = if ready then "Craft" elseif not tierOk then `🔥 Lv {c.recipe.Tier}` else "Need more"
+		UiTheme.Button(c.button, if ready then "go" else "off")
+		c.frame.LayoutOrder = (if ready then 0 else 100) + c.index -- what you can make now comes first
 	end
 end
 
@@ -165,7 +219,7 @@ local function toggle()
 	end
 end
 HudBus.Register("Craft", toggle)
--- The Workbench's "Craft" prompt (SupplyBenchService) opens this panel.
+-- The Supply Bench's "Craft" prompt (SupplyBenchService) opens this panel.
 game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt)
 	if prompt.Name == "CraftPrompt" and not gui.Enabled then
 		toggle()
@@ -178,6 +232,26 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
+local statusToken = 0
 requestEvent.OnClientEvent:Connect(function(_action: string, ok: boolean, detail: string?)
-	status.Text = if ok then `Crafted {detail or ""}` else `Can't craft: {detail or "no"}`
+	statusToken += 1
+	local mine = statusToken
+	if ok and detail then
+		status.Text = `✨ Made a {ItemInfo.Get(detail).Title}!`
+		for _, c in cards do -- the card you made bounces
+			if c.recipe.Name == detail then
+				local s = c.frame:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+				s.Parent = c.frame
+				s.Scale = 1.12
+				TweenService:Create(s, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			end
+		end
+	else
+		status.Text = `Can't craft: {detail or "no"}`
+	end
+	task.delay(3, function()
+		if statusToken == mine then
+			status.Text = ""
+		end
+	end)
 end)

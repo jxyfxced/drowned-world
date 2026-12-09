@@ -60,6 +60,13 @@ Cutscenes.Defs = {
 			shot(Vector3.new(-8, 12, 14), Vector3.new(-4, 11, 10), Vector3.new(0, 8, 0), 3, "Dodge red. Hit the glowing valve!"),
 		},
 	},
+	-- Big Sal's comeback (HoodBossService, Config HOOD_BOSS.Comeback): he drinks from his tank and gets back up.
+	HoodBossRise = {
+		Shots = {
+			shot(Vector3.new(0, 10, -20), Vector3.new(0, 8, -13), Vector3.new(0, 7, 0), 2.5, "Sal drinks from his water tank...", "Big Sal"),
+			shot(Vector3.new(-15, 5, -9), Vector3.new(-10, 13, -15), Vector3.new(0, 9, 0), 2.5, "He's back up! Hit the valve again!"),
+		},
+	},
 	-- Act I boss beaten: the board goes dark and sinks.
 	BossWin1 = {
 		Shots = {

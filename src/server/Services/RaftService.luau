@@ -43,11 +43,11 @@ local lastAction: { [Player]: number } = {}
 
 local COLORS: { [string]: Color3 } = {
 	-- Warm wood against cool water (docs/art-style.md).
-	Core = Color3.fromRGB(124, 108, 98), -- tints of the RaftPlanks wood texture (Config.LOOK_WOOD_VARIANT)
-	Foundation = Color3.fromRGB(148, 128, 114),
+	Core = Color3.fromRGB(132, 122, 122), -- tints of the RaftPlanks wood texture (Config.LOOK_WOOD_VARIANT): mid tints,
+	Foundation = Color3.fromRGB(150, 140, 140), -- because the colour grade makes the golden boards glow at white
 	Reinforced = Color3.fromRGB(122, 150, 170), -- painted steel blue, not grey
-	Workbench = Color3.fromRGB(148, 128, 114),
-	Workshop = Color3.fromRGB(148, 128, 114),
+	Workbench = Color3.fromRGB(150, 140, 140),
+	Workshop = Color3.fromRGB(150, 140, 140),
 }
 
 -- Placeholder bench models (TODO(brother): art, see docs/art-needed.md).

@@ -4,6 +4,8 @@
 -- Any boss model the server tags "BossBar" (BossService landmark, HoodBossService's Big Sal) with attributes
 -- BossName, Health, MaxHealth, Difficulty (1-3), RaftName, BossActive (true while the fight runs).
 -- Only your crew raft's boss shows. Read-only: the server owns every number here.
+-- The numbers "204 / 240" sit in the bar (health now / starting health). Phase = 2 (a boss that came back after its
+-- health hit 0) turns the bar orange; it fills back up as the boss regenerates.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -26,7 +28,7 @@ local holder = Instance.new("Frame")
 holder.Name = "Holder"
 holder.AnchorPoint = Vector2.new(0.5, 0)
 holder.Position = UDim2.new(0.5, 0, 0, Config.BOSS_BAR_TOP)
-holder.Size = UDim2.fromOffset(WIDTH, 48)
+holder.Size = UDim2.fromOffset(WIDTH, 52)
 holder.BackgroundTransparency = 1
 holder.Visible = false
 holder.Parent = gui
@@ -45,7 +47,7 @@ title.Parent = holder
 local track = Instance.new("Frame") -- the bar itself keeps a background (brother A: "except health bars")
 track.Name = "Track"
 track.Position = UDim2.fromOffset(0, 30)
-track.Size = UDim2.new(1, 0, 0, 14)
+track.Size = UDim2.new(1, 0, 0, 20)
 track.BackgroundColor3 = Color3.fromRGB(30, 20, 24)
 track.BackgroundTransparency = 0.2
 track.ClipsDescendants = true
@@ -70,15 +72,30 @@ cc.Parent = chip
 local fill = Instance.new("Frame")
 fill.Name = "Fill"
 fill.Size = UDim2.fromScale(1, 1)
-fill.BackgroundColor3 = Color3.fromRGB(236, 60, 60)
+fill.BackgroundColor3 = Color3.new(1, 1, 1) -- white: the gradient below gives the colour (red, or orange in phase 2)
 fill.BorderSizePixel = 0
 fill.Parent = track
 local fc = tc:Clone()
 fc.Parent = fill
 local grad = Instance.new("UIGradient")
-grad.Color = ColorSequence.new(Color3.fromRGB(255, 120, 90), Color3.fromRGB(220, 40, 60))
+grad.Color = ColorSequence.new(Color3.fromRGB(255, 120, 90), Color3.fromRGB(220, 40, 60)) -- RED below
 grad.Rotation = 90
 grad.Parent = fill
+
+local numbers = Instance.new("TextLabel") -- health now / starting health, on top of the bar
+numbers.Name = "Numbers"
+numbers.Size = UDim2.fromScale(1, 1)
+numbers.BackgroundTransparency = 1
+numbers.Font = Enum.Font.GothamBold
+numbers.TextSize = 14
+numbers.TextColor3 = Color3.fromRGB(255, 255, 255)
+numbers.TextStrokeColor3 = Color3.fromRGB(30, 10, 10)
+numbers.TextStrokeTransparency = 0.25
+numbers.ZIndex = 3
+numbers.Parent = track
+
+local RED = ColorSequence.new(Color3.fromRGB(255, 120, 90), Color3.fromRGB(220, 40, 60))
+local ORANGE = ColorSequence.new(Color3.fromRGB(255, 200, 90), Color3.fromRGB(245, 120, 20))
 
 -- Difficulty: small, top-right, only near the boss.
 local stars = Instance.new("TextLabel")
@@ -141,6 +158,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local hp = tonumber(boss:GetAttribute("Health")) or 0
 	local max = math.max(1, tonumber(boss:GetAttribute("MaxHealth")) or 1)
 	local goal = math.clamp(hp / max, 0, 1)
+	numbers.Text = `{math.ceil(math.max(hp, 0))} / {math.floor(max)}`
+	grad.Color = if boss:GetAttribute("Phase") == 2 then ORANGE else RED
 	if goal < shown - 1e-4 then
 		chipHoldUntil = os.clock() + 0.45 -- the white piece waits, then slides down
 	elseif goal > shown then

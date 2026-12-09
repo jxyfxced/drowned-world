@@ -130,7 +130,7 @@ local function part(name: string, size: Vector3, cf: CFrame, color: Color3, mate
 	p.Material = material
 	if material == Enum.Material.WoodPlanks then
 		p.MaterialVariant = Config.LOOK_WOOD_VARIANT.Name -- detailed raft wood; colour = a light tint of it
-		p.Color = color:Lerp(Color3.fromRGB(170, 150, 136), 0.5)
+		p.Color = color:Lerp(Color3.fromRGB(150, 140, 140), 0.6) -- mid tint like the deck (RaftService COLORS)
 	end
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth

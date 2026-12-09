@@ -20,19 +20,20 @@ gui.Parent = player:WaitForChild("PlayerGui")
 
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
-panel.AnchorPoint = Vector2.new(0, 0.5)
-panel.Position = UDim2.new(0, 370, 0.5, 0) -- left side, right of the survival bars and the button row (the right side stays free)
-panel.Size = UDim2.fromOffset(280, 360)
-panel.BackgroundColor3 = Color3.fromRGB(10, 25, 40)
-panel.BackgroundTransparency = 0.15
+panel.AnchorPoint = Vector2.new(0.5, 0.5)
+panel.Position = UDim2.fromScale(0.5, 0.52)
+panel.Size = UDim2.fromOffset(320, 380)
 panel.Visible = false
 panel.Parent = gui
-Instance.new("UICorner").Parent = panel
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+UiTheme.Skin(gui, panel, "Crew", "👥", function()
+	panel.Visible = false
+end)
 
 local list = Instance.new("ScrollingFrame")
 list.Name = "List"
-list.Position = UDim2.fromOffset(8, 8)
-list.Size = UDim2.new(1, -16, 1, -44)
+list.Position = UDim2.fromOffset(12, 30)
+list.Size = UDim2.new(1, -24, 1, -66)
 list.BackgroundTransparency = 1
 list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 list.CanvasSize = UDim2.new()

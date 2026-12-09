@@ -641,6 +641,15 @@ local Config = {
 		WakeRange = 26, -- studs from him: walking up wakes him (a break-in at the Courts does too)
 		LeashRange = 110, -- studs from his spot: crew further away is out of the fight
 		Health = 240, -- valve hits take HitDamage each; the valve glows ValveOpenSeconds after a spray
+		-- Comeback (brother A 2026-12-09: "some come back after health goes to 0 and regenerate, orange health, a
+		-- cutscene of coming back"): the first time his health hits 0 he drinks from his tank, glows orange and gets
+		-- back up with ComebackShare of his health (orange bar filling up over ComebackRegenSeconds), then attacks
+		-- faster (AttackEvery * ComebackFaster). The second 0 wins.
+		Comeback = true,
+		ComebackShare = 0.6,
+		ComebackRegenSeconds = 5,
+		ComebackFaster = 0.8,
+		ComebackCutscene = "HoodBossRise",
 		HitDamage = 12,
 		Difficulty = 1, -- 1-3 stars, shown small in the top-right corner near the boss
 		FirstAttackDelay = 4, -- seconds after he wakes (the intro cutscene)
@@ -767,14 +776,18 @@ local Config = {
 	-- Detailed raft wood (brother A 2026-12-09: "bit darker detailed wood"): a Studio AI MaterialVariant that Rojo
 	-- puts in MaterialService (default.project.json; scripts can't make one at runtime). The ids below are only a
 	-- record of it. Every WoodPlanks part on the raft and its stations uses it.
-	-- Part colours tint it (white = the texture's own dark brown), so wood colours below are light tints.
+	-- Part colours tint it (white = the texture's own colours), so wood colours below are light tints.
+	-- 2026-12-09 (brother A: "change wood, it looks so bad compared to other games"): new Studio AI texture
+	-- "DeckGold1": golden cartoon boards with dark seams and nails, 6 studs a tile.
+	-- The game's colour grade (LookGrade: +saturation, +contrast) makes it glow orange at full white, so pieces use
+	-- a mid tint (RaftService COLORS) that lands on warm brown boards.
 	LOOK_WOOD_VARIANT = {
 		Name = "RaftPlanks",
-		ColorMap = "rbxassetid://98846789817851",
-		NormalMap = "rbxassetid://94355792946334",
-		RoughnessMap = "rbxassetid://130734885334760",
-		MetalnessMap = "rbxassetid://117490895707168",
-		StudsPerTile = 8,
+		ColorMap = "rbxassetid://119371882968877",
+		NormalMap = "rbxassetid://79218510213327",
+		RoughnessMap = "rbxassetid://136212999932036",
+		MetalnessMap = "rbxassetid://136746031809852",
+		StudsPerTile = 6,
 	},
 	LOOK_WATER_COLOR = Color3.fromRGB(6, 88, 196), -- bright ocean blue with sun glints (brother A, 2026-12-09: "like 100 Days at Sea"; art-style.md)
 	LOOK_DEEP_COLOR = Color3.fromRGB(20, 120, 210), -- matched to the clearer terrain water so no hard line shows at the horizon (2026-12-09)

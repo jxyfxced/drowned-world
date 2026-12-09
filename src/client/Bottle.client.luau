@@ -38,11 +38,15 @@ panel.Name = "ThrowPanel"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.5)
 panel.Size = UDim2.fromOffset(440, 470)
-panel.BackgroundColor3 = DARK
-panel.BackgroundTransparency = 0.1
 panel.Visible = false
 panel.Parent = gui
-corner(panel, 10)
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local closeBottle: () -> () = function()
+	panel.Visible = false
+end
+UiTheme.Skin(gui, panel, "Bottle", "✉️", function()
+	closeBottle()
+end)
 
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -60, 0, 34)
@@ -53,6 +57,7 @@ title.TextSize = 20
 title.TextColor3 = LIGHT
 title.TextXAlignment = Enum.TextXAlignment.Left
 title.Text = "Message in a bottle"
+title.Visible = false -- the ribbon shows the name
 title.Parent = panel
 
 local closeButton = Instance.new("TextButton")
@@ -64,6 +69,7 @@ closeButton.Font = Enum.Font.GothamBold
 closeButton.TextSize = 16
 closeButton.TextColor3 = LIGHT
 closeButton.Text = "X"
+closeButton.Visible = false -- the theme's round X closes it
 closeButton.Parent = panel
 corner(closeButton, 6)
 
@@ -149,6 +155,9 @@ local function setOpen(open: boolean)
 			then `Next bottle in {math.ceil(cooldownUntil - os.clock())} s`
 			else ""
 	end
+end
+closeBottle = function()
+	setOpen(false)
 end
 
 closeButton.Activated:Connect(function()

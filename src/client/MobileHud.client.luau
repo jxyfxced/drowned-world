@@ -1,10 +1,12 @@
 --!strict
 -- HUD mobile buttons (design.md §8 "Mobile"). Shown only on touch devices (HudBus.IsTouch()).
---   Action arc around Roblox's jump button (bottom-right): Fish (hold to reel), Hook, Hit (when a mimic is out),
---   Build, Gull (when you have a pet). While holding a piece the arc becomes Place / Remove / Repair / Done;
---   tap the deck first to pick the cell (RaftBuild.client.luau).
---   Menu: one expandable button at the top-left with Bag, Craft, Fish log, Ship's log, Bottle, Crew
---   (replaces the right-edge column, which HudLayout hides on touch).
+--   Simpler phone controls (A-AI 2026-12-09, brother A: "more simple, less clutter, even deleting things"):
+--   ONE big action button left of Roblox's jump button that becomes whatever fits right now: ⚔️ Hit (weapon in hand
+--   or an enemy close), 🎣 Fish (rod in hand; Reel / HOOK! / Hold while fishing), ⚓ Hook (hook in hand). Small Run
+--   and Gull (when you have a pet) buttons sit above it. While holding a piece the arc becomes Place / Remove /
+--   Repair / Done; tap the deck first to pick the cell (RaftBuild.client.luau).
+--   Menu: one 📋 button at the top-left opens big icon buttons for Bag, Craft, Fish book, Ship's log, Bottle, Crew
+--   (replaces the left column, which HudLayout hides on touch).
 -- Buttons call the same code paths as the keys (HudBus actions / toggles), so every request still goes through
 -- the same RemoteEvents and the server checks it. Nothing new on the server.
 -- Test on PC: set Player attribute ForceMobileHud = true on the client.
@@ -46,12 +48,11 @@ end
 
 type Action = { Name: string, Text: string, Action: string?, Toggle: string? }
 
+-- "Main" has no fixed action: mainAction() picks it at the moment you press.
 local NORMAL: { Action } = {
-	{ Name = "Fish", Text = "Fish", Action = "Fish" },
-	{ Name = "Hook", Text = "Hook", Action = "Hook" },
-	{ Name = "Hit", Text = "Hit", Action = "Hit" },
-	{ Name = "Run", Text = "Run", Action = "Sprint" }, -- toggles running (Sprint.client.luau)
-	{ Name = "Gull", Text = "Gull", Action = "Pet" }, -- no Build button: hold a piece stack in the tool bar (Toolbar.client.luau)
+	{ Name = "Main", Text = "" },
+	{ Name = "Run", Text = "🏃\nRun", Action = "Sprint" }, -- toggles running (Sprint.client.luau)
+	{ Name = "Gull", Text = "🐦\nGull", Action = "Pet" }, -- no Build button: hold a piece stack in the tool bar (Toolbar.client.luau)
 }
 local BUILDING: { Action } = {
 	{ Name = "Place", Text = "Place", Action = "BuildPlace" },
@@ -60,7 +61,50 @@ local BUILDING: { Action } = {
 	{ Name = "Done", Text = "Done", Toggle = "Build" },
 }
 
-local FISH_TEXT: { [string]: string } = { Idle = "Fish", Waiting = "Reel\nin", Bite = "HOOK!", Reeling = "Hold" }
+local FISH_TEXT: { [string]: string } = { Idle = "🎣\nFish", Waiting = "🎣\nReel", Bite = "❗\nHOOK!", Reeling = "🎣\nHold" }
+local MAIN_TEXT: { [string]: string } = { Hit = "⚔️\nHit", Hook = "⚓\nHook" }
+local MAIN_SCALE = 1.45 -- the main button is this much bigger than the small ones
+
+-- Is an enemy close enough that the main button should be Hit?
+local function enemyNear(): boolean
+	if HudBus.GetState("IguanaNear") == true then
+		return true
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return false
+	end
+	for _, boss in game:GetService("CollectionService"):GetTagged("BossBar") do
+		if boss:IsA("Model") and boss:GetAttribute("BossActive") == true
+			and (boss:GetPivot().Position - root.Position).Magnitude < 150 then
+			return true -- a boss fight is on next to you: hit its weak spot / valve
+		end
+	end
+	for _, child in mimicsFolder:GetChildren() do
+		if child:IsA("Model") and child.PrimaryPart
+			and (child.PrimaryPart.Position - root.Position).Magnitude <= Config.MIMIC_HIT_RANGE * 2 then
+			return true
+		end
+	end
+	return false
+end
+
+-- What the main button does right now (nil = nothing to do, button hidden).
+local function mainAction(): string?
+	local fishing = (HudBus.GetState("FishState") or "Idle") ~= "Idle"
+	local tool = HudBus.GetState("Tool")
+	if fishing then
+		return "Fish" -- finish the cast you started
+	elseif tool == "Weapon" or enemyNear() then
+		return "Hit"
+	elseif tool == "Rod" then
+		return "Fish"
+	elseif tool == "Hook" then
+		return "Hook"
+	end
+	return nil
+end
 
 local arc = Instance.new("Frame")
 arc.Name = "Arc"
@@ -98,11 +142,12 @@ local function makeButton(info: Action): TextButton
 		if input.UserInputType ~= Enum.UserInputType.Touch and input.UserInputType ~= Enum.UserInputType.MouseButton1 then
 			return
 		end
+		local action = if info.Name == "Main" then mainAction() else info.Action
 		if info.Toggle then
 			HudBus.Toggle(info.Toggle)
-		elseif info.Action then
-			held[input] = info.Action
-			HudBus.Action(info.Action, true)
+		elseif action then
+			held[input] = action
+			HudBus.Action(action, true)
 		end
 	end)
 	infoByName[info.Name] = info
@@ -171,17 +216,9 @@ local function jumpButton(): (Vector2, number)
 	return Vector2.new(view.X - fromEdge.X + size / 2, view.Y - fromEdge.Y + size / 2), size
 end
 
-local function hasMimicOut(): boolean
-	for _, child in mimicsFolder:GetChildren() do
-		if child:IsA("Model") then
-			return true
-		end
-	end
-	return false
-end
-
 -- Visible buttons, spread evenly on an arc from left of jump (170°) to just right of straight up (290°).
 local ARC_FROM, ARC_TO = 170, 290
+local SMALL_FROM, SMALL_TO = 235, 285 -- Run / Gull: above the jump button, clear of the big main button
 
 local function layout()
 	local building = HudBus.GetState("Building") == true
@@ -190,15 +227,30 @@ local function layout()
 	for _, b in buttons do
 		b.Visible = false
 	end
+	local centre, jumpSize = jumpButton()
+	local size = Config.MOBILE_HUD_BUTTON_SIZE
+	local main = buttons.Main
+	main.Visible = false
 	for _, info in list do
 		local ok = true
-		local tool = HudBus.GetState("Tool")
-		if info.Name == "Hook" then
-			ok = tool == "Hook" -- only the tool in hand shows its button
-		elseif info.Name == "Fish" then
-			ok = tool == "Rod" or (HudBus.GetState("FishState") or "Idle") ~= "Idle"
-		elseif info.Name == "Hit" then
-			ok = hasMimicOut() or HudBus.GetState("IguanaNear") == true
+		if info.Name == "Main" then
+			local action = mainAction()
+			if action then
+				-- Big, straight left of the jump button: the one button a thumb finds without looking.
+				local big = math.round(size * MAIN_SCALE)
+				main.Size = UDim2.fromOffset(big, big)
+				main.TextSize = 22
+				main.Text = if action == "Fish" then FISH_TEXT[HudBus.GetState("FishState") or "Idle"] or FISH_TEXT.Idle
+					else MAIN_TEXT[action]
+				main.TextColor3 = if HudBus.GetState("FishState") == "Bite" then GOLD else LIGHT
+				main.BackgroundColor3 = if action == "Hit" then Color3.fromRGB(200, 60, 50)
+					elseif action == "Fish" then Color3.fromRGB(40, 120, 190)
+					else Color3.fromRGB(70, 150, 90)
+				local p = centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP + big / 2, 0)
+				main.Position = UDim2.fromOffset(math.round(p.X), math.round(p.Y))
+				main.Visible = true
+			end
+			ok = false -- placed by hand, not on the arc
 		elseif info.Name == "Run" then
 			ok = Config.SPRINT ~= nil and Config.SPRINT.Enabled
 		elseif info.Name == "Gull" then
@@ -208,40 +260,37 @@ local function layout()
 			table.insert(shown, buttons[info.Name])
 		end
 	end
-	local centre, jumpSize = jumpButton()
-	local size = Config.MOBILE_HUD_BUTTON_SIZE
 	local radius = jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP + size / 2
+	local from, to = if building then ARC_FROM else SMALL_FROM, if building then ARC_TO else SMALL_TO
 	if #shown > 1 then
 		-- Far enough out that neighbours don't touch: chord between them >= size + 6.
-		local step = math.rad(ARC_TO - ARC_FROM) / (#shown - 1)
+		local step = math.rad(to - from) / (#shown - 1)
 		radius = math.max(radius, (size + 6) / (2 * math.sin(step / 2)))
 	end
 	for i, b in shown do
 		local t = if #shown == 1 then 0.5 else (i - 1) / (#shown - 1)
-		local angle = math.rad(ARC_FROM + (ARC_TO - ARC_FROM) * t)
+		local angle = math.rad(from + (to - from) * t)
 		local p = centre + Vector2.new(math.cos(angle), math.sin(angle)) * radius
 		b.Position = UDim2.fromOffset(math.round(p.X), math.round(p.Y))
 		b.Visible = true
 	end
-	gui:SetAttribute("Shown", #shown) -- for tests
+	gui:SetAttribute("Shown", #shown + (if main.Visible then 1 else 0)) -- for tests
+	gui:SetAttribute("Main", if main.Visible then mainAction() else nil)
 end
 
 local function updateFishText()
-	local state = HudBus.GetState("FishState")
-	local button = buttons.Fish
-	button.Text = FISH_TEXT[if typeof(state) == "string" then state else "Idle"] or "Fish"
-	button.TextColor3 = if state == "Bite" then GOLD else LIGHT
+	layout() -- the main button's text follows the fishing state
 end
 
 -- Menu: one expandable button ------------------------------------------------------------------------
 
 local MENUS = {
-	{ Name = "Inventory", Text = "Bag" },
-	{ Name = "Craft", Text = "Craft" },
-	{ Name = "Logbook", Text = "Fish" },
-	{ Name = "ShipsLog", Text = "Log" },
-	{ Name = "Bottle", Text = "Bottle" },
-	{ Name = "Crew", Text = "Crew" },
+	{ Name = "Inventory", Text = "🎒" },
+	{ Name = "Craft", Text = "🔨" },
+	{ Name = "Logbook", Text = "🐟" },
+	{ Name = "ShipsLog", Text = "📖" },
+	{ Name = "Bottle", Text = "✉️" },
+	{ Name = "Crew", Text = "👥" },
 }
 
 -- Top-left under Roblox's top bar, above the objective card; the list opens as a row to its right. The right side
@@ -256,9 +305,9 @@ menuButton.Size = UDim2.fromOffset(menuSize, menuSize)
 menuButton.BackgroundColor3 = DARK
 menuButton.BackgroundTransparency = 0.25
 menuButton.Font = Enum.Font.GothamBold
-menuButton.TextSize = 14
+menuButton.TextSize = 26
 menuButton.TextColor3 = LIGHT
-menuButton.Text = "Menu"
+menuButton.Text = "📋"
 menuButton.Parent = gui
 corner(menuButton, UDim.new(0, 8))
 
@@ -280,7 +329,7 @@ listLayout.Parent = menuList
 
 local function setMenuOpen(open: boolean)
 	menuList.Visible = open
-	menuButton.Text = if open then "Close" else "Menu"
+	menuButton.Text = if open then "X" else "📋"
 end
 
 for i, info in MENUS do
@@ -291,7 +340,7 @@ for i, info in MENUS do
 	entry.BackgroundColor3 = DARK
 	entry.BackgroundTransparency = 0.3
 	entry.Font = Enum.Font.GothamBold
-	entry.TextSize = 14
+	entry.TextSize = 26
 	entry.TextColor3 = LIGHT
 	entry.Text = info.Text
 	entry.Parent = menuList
@@ -326,7 +375,9 @@ end
 
 HudBus.StateChanged:Connect(function(key: string)
 	if key == "Sprinting" then
-		buttons.Run.TextColor3 = if HudBus.GetState("Sprinting") == true then GOLD else LIGHT
+		local on = HudBus.GetState("Sprinting") == true
+		buttons.Run.TextColor3 = if on then GOLD else LIGHT
+		buttons.Run.BackgroundColor3 = if on then Color3.fromRGB(200, 140, 30) else DARK
 		return
 	end
 	if key == "Building" or key == "Tool" then
@@ -352,10 +403,11 @@ if RunService:IsStudio() then
 	testPress.Parent = gui
 	testPress.Event:Connect(function(name: string, down: boolean)
 		local info = infoByName[name]
+		local action = if name == "Main" then mainAction() else info and info.Action
 		if info and info.Toggle then
 			HudBus.Toggle(info.Toggle)
-		elseif info and info.Action then
-			HudBus.Action(info.Action, down)
+		elseif action then
+			HudBus.Action(action, down)
 		elseif name == "Menu" then
 			setMenuOpen(not menuList.Visible)
 		elseif menuList:FindFirstChild(name) then
@@ -368,7 +420,7 @@ end
 -- The TouchGui (and its jump button) can show up or move after we start: check now and then.
 task.spawn(function()
 	while true do
-		task.wait(1)
+		task.wait(0.3) -- enemies walk in and out of range: keep the main button current
 		if gui.Enabled then
 			layout()
 		end

@@ -1,6 +1,6 @@
 --!strict
 -- HUD layout (design.md §8). Display only; everything it shows comes from replicated state.
---   Right edge: icon buttons Bag (G), Craft (C), Fish book (H), Ship's log (J), Bottle (N), Crew (P) → HudBus.
+--   Left edge, centred: icon buttons Bag (G), Craft (C), Fish book (H), Ship's log (J), Bottle (N), Crew (P) → HudBus.
 --   Bottom-centre: the tool bar (Toolbar.client.luau). Top-left: objective card (ObjectiveCard.client.luau).
 --   Top-left under the Roblox bar: crew portraits with health. Night: darker screen edges (no mimic HUD).
 -- The day counter is Main.client.luau; survival bars are SurvivalBars.client.luau.
@@ -45,19 +45,19 @@ local BUTTONS = {
 }
 local BUTTON_SIZE = 50
 
--- One row on the left, right under the survival bars (middle-left): the top-left is Roblox's chat window, and the
--- right side stays free to look around.
+-- One column on the left edge, centred top to bottom (brother A 2026-12-09: "not under health, perfectly and simply
+-- scattered"): menus on the left, what you watch (bars + tool bar) bottom-centre, where to go (compass, day) top.
 local column = Instance.new("Frame")
 column.Name = "Buttons"
-column.AnchorPoint = Vector2.new(0, 0)
-column.Position = UDim2.new(0, 16, 0.5, 66)
-column.Size = UDim2.fromOffset(#BUTTONS * (BUTTON_SIZE + 6), BUTTON_SIZE)
+column.AnchorPoint = Vector2.new(0, 0.5)
+column.Position = UDim2.new(0, 14, 0.5, 20)
+column.Size = UDim2.fromOffset(BUTTON_SIZE, #BUTTONS * (BUTTON_SIZE + 8))
 column.BackgroundTransparency = 1
 column.Parent = gui
 
 local columnLayout = Instance.new("UIListLayout")
-columnLayout.FillDirection = Enum.FillDirection.Horizontal
-columnLayout.Padding = UDim.new(0, 6)
+columnLayout.FillDirection = Enum.FillDirection.Vertical
+columnLayout.Padding = UDim.new(0, 8)
 columnLayout.SortOrder = Enum.SortOrder.LayoutOrder
 columnLayout.Parent = column
 

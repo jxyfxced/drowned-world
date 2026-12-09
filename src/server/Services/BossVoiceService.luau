@@ -1,7 +1,7 @@
 --!strict
 -- Boss voices (A-AI 2026-12-09; lines in src/shared/BossVoices.luau, story docs/story.md §4a).
 --   BossVoiceService.Say(bossKey, moment, at: BasePart, listeners: { Player }?)
--- moment = "Wake" | "Attack" | "Hurt" | "Low" | "Beaten" | "PlayerDown". Picks a line (the last one is rare), keeps a
+-- moment = "Wake" | "Attack" | "Hurt" | "Low" | "Comeback" | "Beaten" | "PlayerDown". Picks a line (the last one is rare), keeps a
 -- gap between lines (Wake and Beaten always speak), and sends Remotes.BossVoice to listeners (default: everyone within
 -- BossVoices.Hear). "Wake" waits until those players' cutscene is over. The client speaks it and shows a caption.
 
@@ -32,7 +32,7 @@ function BossVoiceService.Say(bossKey: string, moment: string, at: BasePart, lis
 	if not boss or not lines or #lines == 0 or not at.Parent then
 		return
 	end
-	local forced = moment == "Wake" or moment == "Beaten"
+	local forced = moment == "Wake" or moment == "Beaten" or moment == "Comeback"
 	local now = os.clock()
 	if not forced then
 		if now - (lastSaid[at] or 0) < BossVoices.MinGap then

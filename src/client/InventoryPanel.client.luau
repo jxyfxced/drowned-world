@@ -16,7 +16,7 @@ local bagRequest = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BagRe
 local player = Players.LocalPlayer
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
-local ROW_H = 26
+local ROW_H = 30
 local MAX_ROWS = 14
 
 local gui = Instance.new("ScreenGui")
@@ -30,25 +30,35 @@ local panel = Instance.new("Frame")
 panel.Name = "Panel"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.5)
-panel.Size = UDim2.fromOffset(280, 48 + MAX_ROWS * ROW_H)
-panel.BackgroundColor3 = Color3.fromRGB(10, 25, 40)
-panel.BackgroundTransparency = 0.15
+panel.Size = UDim2.fromOffset(320, 70 + MAX_ROWS * ROW_H)
 panel.Parent = gui
-Instance.new("UICorner").Parent = panel
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo"))
+UiTheme.Skin(gui, panel, "Bag", "🎒", function()
+	gui.Enabled = false
+end)
+-- Weapons and armor are worn (GearService): shown with "worn", no throw-away button.
+local worn: { [string]: boolean } = {}
+for _, list in { Config.GEAR_WEAPONS, Config.GEAR_ARMOR } :: { { any } } do
+	for _, g in list do
+		worn[g.Name] = true
+	end
+end
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, 0, 0, 32)
+title.Position = UDim2.fromOffset(0, 26) -- under the ribbon: "Bag 5/14"
+title.Size = UDim2.new(1, 0, 0, 22)
 title.BackgroundTransparency = 1
 title.Font = Enum.Font.GothamBold
-title.TextSize = 18
-title.TextColor3 = Color3.fromRGB(235, 245, 255)
+title.TextSize = 15
+title.TextColor3 = UiTheme.SOFT
 title.Text = "Inventory (G)"
 title.Parent = panel
 
 local list = Instance.new("Frame")
 list.Name = "List"
-list.Position = UDim2.fromOffset(16, 40)
-list.Size = UDim2.new(1, -32, 1, -48)
+list.Position = UDim2.fromOffset(16, 54)
+list.Size = UDim2.new(1, -32, 1, -62)
 list.BackgroundTransparency = 1
 list.Parent = panel
 
@@ -105,8 +115,8 @@ local function refresh()
 	local used = player:GetAttribute("BagUsed")
 	local slots = player:GetAttribute("BagSlots")
 	title.Text = if typeof(used) == "number" and typeof(slots) == "number"
-		then `Bag {used}/{slots} (G)`
-		else "Inventory (G)"
+		then `{used} of {slots} slots used`
+		else ""
 	local items = {}
 	for attribute, value in player:GetAttributes() do
 		if attribute:sub(1, 5) == "Item_" and typeof(value) == "number" and value > 0 then
@@ -131,20 +141,23 @@ local function refresh()
 		end
 		local pack = packs[item.name]
 		local row = Instance.new("Frame")
-		row.Size = UDim2.new(1, 0, 0, ROW_H)
+		row.Size = UDim2.new(1, 0, 0, ROW_H - 4)
 		row.Position = UDim2.fromOffset(0, (i - 1) * ROW_H)
-		row.BackgroundTransparency = 1
 		row.Parent = list
+		UiTheme.Row(row)
 		local label = Instance.new("TextLabel")
-		label.Size = UDim2.new(1, -34, 1, 0)
+		label.Position = UDim2.fromOffset(8, 0)
+		label.Size = UDim2.new(1, -44, 1, 0)
 		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.Gotham
+		label.Font = Enum.Font.GothamBold
 		label.TextSize = 16
 		label.TextColor3 = if pack then Color3.fromRGB(255, 230, 120) else Color3.fromRGB(220, 235, 245)
 		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.Text = if pack then `{pack.Icon} {pack.Title} (no slot)` else `{item.name}  ×{item.count}`
+		label.Text = if pack then `{pack.Icon} {pack.Title} (no slot)`
+			elseif worn[item.name] then `{ItemInfo.Label(item.name)}  (worn)`
+			else `{ItemInfo.Label(item.name)}  ×{item.count}`
 		label.Parent = row
-		if not pack then
+		if not pack and not worn[item.name] then
 			local drop = Instance.new("TextButton")
 			drop.Name = "Drop"
 			drop.AnchorPoint = Vector2.new(1, 0.5)

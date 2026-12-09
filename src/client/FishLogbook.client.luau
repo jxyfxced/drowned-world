@@ -35,16 +35,18 @@ gui.Parent = player:WaitForChild("PlayerGui")
 local panel = Instance.new("Frame")
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.5)
-panel.Size = UDim2.fromOffset(380, 60 + #order * 36)
-panel.BackgroundColor3 = Color3.fromRGB(40, 32, 22)
-panel.BackgroundTransparency = 0.1
-panel.BorderSizePixel = 0
+panel.Size = UDim2.fromOffset(400, 70 + #order * 40)
 panel.Parent = gui
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+UiTheme.Skin(gui, panel, "Fish Book", "🐟", function()
+	gui.Enabled = false
+end)
 
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, 0, 0, 36)
 title.BackgroundTransparency = 1
 title.Text = "Fish Logbook  (H)"
+title.Visible = false -- the ribbon shows the name
 title.TextColor3 = Color3.fromRGB(245, 225, 180)
 title.Font = Enum.Font.GothamBlack
 title.TextSize = 20
@@ -54,10 +56,9 @@ local rows: { [string]: { name: TextLabel, info: TextLabel, eat: TextButton } } 
 
 for i, fishName in order do
 	local row = Instance.new("Frame")
-	row.Position = UDim2.fromOffset(10, 40 + (i - 1) * 36)
-	row.Size = UDim2.new(1, -20, 0, 32)
-	row.BackgroundColor3 = Color3.fromRGB(60, 48, 34)
-	row.BorderSizePixel = 0
+	row.Position = UDim2.fromOffset(14, 34 + (i - 1) * 40)
+	row.Size = UDim2.new(1, -28, 0, 36)
+	UiTheme.Row(row)
 	row.Parent = panel
 
 	local nameLabel = Instance.new("TextLabel")

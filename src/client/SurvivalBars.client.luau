@@ -1,5 +1,6 @@
 --!strict
--- Placeholder survival bars, middle-left of the HUD (design.md §8): health, hunger, thirst.
+-- Survival bars: health, hunger, thirst in one small row right above the tool bar (brother A 2026-12-09: "UI
+-- perfectly and simply scattered": what you watch while playing sits where your eyes already are; menus left).
 -- Display only: values come from the server (Humanoid.Health, Player attributes Hunger/Thirst).
 -- A full bar fades out; it comes back as soon as it drops. Art: docs/art-needed.md.
 
@@ -21,14 +22,17 @@ gui.Parent = player:WaitForChild("PlayerGui")
 
 local column = Instance.new("Frame")
 column.Name = "Meters"
-column.AnchorPoint = Vector2.new(0, 0.5)
-column.Position = UDim2.new(0, 16, 0.5, 0)
-column.Size = UDim2.fromOffset(220, 3 * 28 + 2 * 6)
+local METER_W, METER_H, METER_GAP = 104, 26, 8
+column.AnchorPoint = Vector2.new(0.5, 1)
+column.Position = UDim2.new(0.5, 0, 1, -92) -- the tool bar is 64-70 px tall, 12 px off the bottom
+column.Size = UDim2.fromOffset(3 * METER_W + 2 * METER_GAP, METER_H)
 column.BackgroundTransparency = 1
 column.Parent = gui
 
 local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 6)
+layout.Padding = UDim.new(0, METER_GAP)
+layout.FillDirection = Enum.FillDirection.Horizontal
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Parent = column
 
@@ -38,7 +42,7 @@ local function makeMeter(name: string, label: string, color: Color3, order: numb
 	local group = Instance.new("CanvasGroup")
 	group.Name = name
 	group.LayoutOrder = order
-	group.Size = UDim2.new(1, 0, 0, 28)
+	group.Size = UDim2.fromOffset(METER_W, METER_H)
 	group.BackgroundColor3 = Color3.fromRGB(10, 25, 40)
 	group.BackgroundTransparency = 0.4
 	group.Parent = column
@@ -60,7 +64,7 @@ local function makeMeter(name: string, label: string, color: Color3, order: numb
 	text.Position = UDim2.fromOffset(34, 0)
 	text.BackgroundTransparency = 1
 	text.Font = Enum.Font.GothamBold
-	text.TextSize = 16
+	text.TextSize = 15
 	text.TextColor3 = Color3.fromRGB(255, 255, 255)
 	text.TextStrokeTransparency = 0.5
 	text.TextXAlignment = Enum.TextXAlignment.Left
@@ -73,7 +77,7 @@ local function makeMeter(name: string, label: string, color: Color3, order: numb
 	badge.Name = "Icon"
 	badge.AnchorPoint = Vector2.new(0, 0.5)
 	badge.Position = UDim2.new(0, 3, 0.5, 0)
-	badge.Size = UDim2.fromOffset(24, 24)
+	badge.Size = UDim2.fromOffset(22, 22)
 	badge.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	badge.Text = label
 	badge.TextSize = 16
