@@ -217,6 +217,7 @@ local Config = {
 		{ Name = "Suburbs", Title = "Palm Street", Icon = "🏠", Bearing = 320, Distance = 450, Built = "Suburbs" },
 		{ Name = "BusYard", Title = "Sunny Bay Bus Yard", Icon = "🚌", Bearing = 300, Distance = 700, Loot = { "Office", "Garage" } }, -- B-AI: behind the school, past Palm Street (300 so the houses at 320 don't hide it)
 		{ Name = "Mall", Title = "Sunny Bay Mall", Icon = "🛍️", Bearing = 10, Distance = 800, Loot = { "FoodCourt", "DeptStore" } }, -- B-AI: downtown, tall + far; 10 not 0 so the gas station doesn't stand in front of it
+		{ Name = "School", Title = "Sunny Bay Elementary", Icon = "🏫", Bearing = 345, Distance = 660, Loot = { "Classrooms", "Gym" } }, -- B-AI: up the hill between Palm Street (320) and downtown; 345/660 keeps 80 studs from the Palm Street houses
 	},
 
 	-- Roads between places (B-AI; map.md §9 "Between places", RoadsView.client.luau). Display only, the same for
@@ -231,6 +232,7 @@ local Config = {
 		{ From = "GasStation", To = "Mall", Kind = "StreetLight" }, -- Main Street, up to downtown
 		{ From = "MiniGolf", To = "WaterPark", Kind = "Boardwalk" }, -- Beach Road, behind the deck
 		{ From = "WaterPark", To = "Pier", Kind = "Boardwalk" }, -- along the beach to the fun pier
+		{ From = "Suburbs", To = "School", Kind = "StreetLight" }, -- Palm Street up the hill to the school
 	} :: { { From: string, To: string, Kind: string } },
 	ROUTE_STREETLIGHT_EVERY = 38, -- studs between lamp posts
 	ROUTE_BOARDWALK_EVERY = 22, -- studs between boardwalk sections

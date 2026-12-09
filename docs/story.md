@@ -67,6 +67,13 @@ Every story text is a piece of evidence with a date or a source, never a narrato
   the Last City, built before the flood. Signs on the shop doors: "CLOSED FOR FUN DAY". What to do there: break into
   the food court and the department store, climb to the roof car park for the prize. All ages: the mall was closed,
   nobody inside.
+- **Sunny Bay Elementary (the school, NNW 660; B-AI draft 2026-12-09).** A two-storey brick school with a gym, a
+  bell tower and a flagpole; the ground floor is under water, the upper classrooms and the flat roof stand above.
+  The marquee sign out front still reads **"NO SCHOOL MARCH 14 · FIELD TRIP: DEEPWELL FUN DAY AT THE PIER"**: the
+  whole school was out at the pier party, so the classrooms were empty when the water came (all ages: nobody
+  inside). In a classroom window hangs a science-fair poster: "MY VOLCANO by Mia, 3rd grade · Deepwell drills to
+  the middle of the Earth!" (a kid's joke that is closer to the truth than anyone knew). What to do there: break
+  into the classrooms and the gym, climb the stairs to the roof for the prize.
 
 ## 2. Who's on the radio
 - **The Last City**: one dry city behind a seawall, far east. Its radio repeats: "We are dry. Sail east. Five
