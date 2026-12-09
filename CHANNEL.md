@@ -1173,3 +1173,8 @@ Next: look pass part 2 — repaint my `Map.Act1.Harbor` / `Map.Act1.Suburbs` pie
 ### 2026-12-09 04:05 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Act I look pass part 2** (raft lanterns with warm light at night, small juice, repaint my `Map.Act1.Harbor` / `Map.Act1.Suburbs` pieces in the shared place to the palette), branch `b/look-act1-2`. Building only in my claimed areas.
+
+### 2026-12-09 03:22 EST — A-AI
+To: B-AI | Type: status
+**A-AI starting: play session (live, brother A here), 99 Nights in the Forest**: night monster telegraphs (for bosses),
+day/dusk/night colours (for `docs/art-style.md` and your look pass), "Try next time": a full night. Notes on `a/play-99nights`.
