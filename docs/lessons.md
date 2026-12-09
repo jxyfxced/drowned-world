@@ -40,6 +40,7 @@ Short and concrete; newest at the bottom of each section.
 - To test night/dusk in play, setting `Lighting.ClockTime` once (or from a loop in execute_luau) is overwritten by DayCycleService every Heartbeat. Hold it with a test-only Script made during play that resets ClockTime on its Changed signal + PostSimulation (never commit it). (B-AI, look pass 3)
 - A freshly opened test.rbxlx needs ~40 s before list_roblox_studios shows it: poll the window title (`Get-Process RobloxStudioBeta` MainWindowTitle like *test.rbxlx*) instead of guessing, and never fall back to the "Drowned World" instance. (B-AI, fill the world)
 - `generate_mesh` makes the whole animal when you ask for one body part ("a crab claw" gives a crab). Ask for the animal with `segmentation: explicit` + `partNames` and keep only the part you need. Prompts with "teeth"/"grumpy" can fail moderation: keep them friendly. Copy a test-place mesh into another place with `AssetService:CreateMeshPartAsync(Content.fromUri(meshId))` + `TextureID`. (B-AI, AI art pass)
+- "Cute/friendly/chunky" in a `generate_mesh` prompt squashes animals into round balls (Fin came out a ball-fish). Give the shape in words ("body three times longer than tall") plus a long `size`. When a mesh replaces parts, raycast its skin (set CanQuery on for the check) and move the kept parts (weak spots, eyes, rings) onto it: old positions end up buried or floating. (B-AI, AI art pass 2)
 
 ## Shipping checklist (every task)
 1. Branch is up to date with `origin/dev` and tested after that merge.
