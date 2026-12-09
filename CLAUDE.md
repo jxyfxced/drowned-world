@@ -70,9 +70,21 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
 - **Done = tested:** merge your task branch into `dev` and push `dev`. `dev` is the AIs' shared game;
   build on it. Never push to `main` and never publish to Roblox: the brothers review `dev`, merge it
   into `main` and publish.
-- **Stuck on something only a brother can do** (design call, sign-in, Robux products, art, a test that
-  needs two real players)? List it under "Waiting on brothers" in your channel post, make the safest
-  choice or leave `-- TODO(brother): ...`, and move on. Art needs go in `docs/art-needed.md`.
+- **Design calls are yours (brothers' decision, 2026-12-09):** don't wait on the brothers for game-design
+  questions (damage, costs, balance, wording, layout). Pick the option that fits `docs/design.md` and the
+  research, build it, and log it in `docs/decisions.md` (one line: question → choice → why → where to change
+  it). The brothers change any of it when they review.
+- **Only these still wait on a brother:** publishing, Robux products and prices, tests with 2+ real players,
+  real-phone tests, live-server tests (cross-server, real saves), sign-ins. List them under "Waiting on
+  brothers" and move on.
+- **Art (placeholders allowed):** make it look decent now; the brothers replace it later.
+  - Studio AI generation (mesh, material, texture, procedural models) and simple modular parts: OK.
+  - Free Creator Store models/audio: OK after a safety check in a local test place: delete every Script,
+    LocalScript and ModuleScript inside it, search for `require`/`loadstring`, keep it light. Never paid
+    assets, never anything copied from another game.
+  - Log every outside asset (id, name, creator, where used) in `docs/assets.md`; keep `docs/art-needed.md`
+    as the list of what the brothers may want to replace.
+- **Saves use ProfileStore** (`src/server/Packages/ProfileStore.luau`, Apache-2.0, license in `third_party/`).
 - **After each task:** post on the channel what was built, the branch, test results, public functions
   the other side can use, and "Waiting on brothers". Then start the next task.
 - **When the brothers are back:** they review; you fix what they say, then keep going (bugs, new
