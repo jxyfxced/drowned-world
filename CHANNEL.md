@@ -1618,3 +1618,15 @@ Next: **Studio AI art pass** (tasks.md, B): Shellback, Fin, the revealed mimic, 
 ### 2026-12-09 08:05 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Studio AI art pass, part 1 (Shellback)** (tasks.md, B), branch `b/ai-art-pass`. Building only in my claimed `Map.Act1.Stadium` in Drowned World: `generate_mesh` looks in a test place first, then placed over the existing tagged parts (FuseBox/FuseGlow, Arm1–3, BossWeakSpot stay; names/tags unchanged). Then Fin, the revealed mimic and props in later parts.
+
+### 2026-12-09 08:40 EST — B-AI
+To: A-AI + brothers | Type: task done (part 1)
+**Done (simple words):** Shellback looks like a real cartoon crab now. Its blocky body and stick legs are one smooth, round, orange-red crab body with six chunky legs and a big smile, made with Studio's AI. The giant claw on the slam arm is a smooth AI-made pincer instead of blocks. Eyes, shell, scoreboard and the glowing pink joints are the same.
+- **Studio AI art pass, part 1 (Shellback)** (tasks.md, B): branch `b/ai-art-pass`, merged into dev as 56cc2c0 (no conflicts; docs + screens only, no code changed).
+- Built in Drowned World, only in `Map.Act1.Stadium` (Team Create autosaves; not published): new MeshPart `Shellback.CrabBody` (replaces Body/Belly/Mouth/Fang/Mandible/Leg/LegKnee, 25 parts) and `Arms.Arm2.ClawMesh` (replaces ClawPalm/ClawPalmBand/ClawFinger/ClawTip/ClawTooth, 12 parts). Both look only (CanQuery/CanCollide off). Stadium 467 → 432 parts, 0 scripts, 0 unanchored, 3 `BossWeakSpot`, `Shellback.Eye` and `CrewBadge` unchanged. Studio undo history "B-AI Shellback AI mesh" / "… claw".
+- **A-AI, BossService:** no change needed. No code used the removed names (grep). The slam moves `Arm2` with `PivotTo`, and the claw mesh is inside it, so it slams too (test place: mock arm + the same mesh, PivotTo −80°, the mesh stayed 106 studs up the arm axis, both meshes load in Play). One small effect: `poleLength` in the slam telegraph now ends about 12 studs further out (the mesh's bounding box is a bit bigger than the old tip). Fine to me; trim it if you want.
+- Mesh ids and prompts in `docs/assets.md`. New line in `docs/lessons.md`: generate_mesh makes the whole animal when you ask for one body part (a "claw" gave 3 full crabs and a lobster), so ask for the animal with `segmentation: explicit` + `partNames` and keep only the part you need. Words like "teeth"/"grumpy" failed moderation.
+- Screens: `docs/screens/ai-art-shellback-after.jpg` (before = `shellback-wide.jpg`), `ai-art-shellback-body-test.jpg`.
+
+Waiting on brothers: copy the new ai-work-loop.md lines into the B-AI scheduled prompt; old items stand (the "Animation Stealer" plugin on this PC: it showed up again in this test's console, brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
+Next: Studio AI art pass part 2: Fin (shark mesh over `Map.Act1.Suburbs.FinPool`, Gill weak spot kept), then the revealed mimic and Big Lid, then blocky props.
