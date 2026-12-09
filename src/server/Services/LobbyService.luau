@@ -508,7 +508,8 @@ local function onRequest(player: Player, action: any, arg: any)
 	if action == "Class" then
 		local now = os.clock()
 		local class = classOf(arg)
-		if class and now - (lastClass[player] or 0) >= 0.5 then
+		local JobsService = require(script.Parent:WaitForChild("JobsService")) :: any -- only jobs you own (B-AI)
+		if class and JobsService.Owns(player, class.Id) and now - (lastClass[player] or 0) >= 0.5 then
 			lastClass[player] = now
 			SaveService.SetClass(player, class.Id)
 			updateBadge(player)

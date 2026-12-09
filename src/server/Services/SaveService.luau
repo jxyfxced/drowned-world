@@ -61,6 +61,7 @@ export type SaveData = {
 	ObjectiveStep: number?, -- nil = never started (ObjectiveService works it out), 0 = finished
 	Migrated: boolean?, -- old-store copy already checked
 	Class: string?, -- crew job last picked on the Dock (Config.CLASSES Id); nil = Config.CLASS_DEFAULT
+	Jobs: { [string]: number }, -- crew job Id -> level bought (1-3); JobsService (free jobs need no entry)
 	Progress: Progress, -- lifetime stats, daily quests, badges, codes, settings (ProgressService)
 }
 
@@ -127,6 +128,7 @@ local function newData(): SaveData
 		HasPet = false,
 		ObjectiveStep = nil,
 		Migrated = nil,
+		Jobs = {},
 		Progress = { Stats = {}, QuestDay = 0, Quest = {}, Claimed = {}, Badges = {}, Codes = {}, Music = true, Sounds = true },
 	}
 end
@@ -196,6 +198,7 @@ local function clean(raw: any): SaveData
 		data.ObjectiveStep = raw.ObjectiveStep
 	end
 	data.Migrated = if raw.Migrated == true then true else nil
+	data.Jobs = cleanCounts(raw.Jobs) -- JobsService clamps levels to the job's level count
 	for _, c in Config.CLASSES do
 		if raw.Class == c.Id then
 			data.Class = c.Id
@@ -599,6 +602,27 @@ function SaveService.SetClass(player: Player, id: string)
 		entry.Data.Class = id
 	end
 	player:SetAttribute("Class", id)
+end
+
+-- The live crew-job levels table (JobsService changes it in place; saved with the profile). nil until loaded.
+function SaveService.GetJobs(player: Player): { [string]: number }?
+	local entry = profiles[player]
+	return if entry then entry.Data.Jobs else nil
+end
+
+-- Take Pearls (Tickets) for a buy. false (nothing taken) if not loaded, a bad amount, or not enough.
+function SaveService.SpendPearls(player: Player, amount: number): boolean
+	local entry = profiles[player]
+	if not entry or typeof(amount) ~= "number" or amount ~= amount or amount < 0 or amount == math.huge then
+		return false
+	end
+	amount = math.floor(amount)
+	if entry.Data.Pearls < amount then
+		return false
+	end
+	entry.Data.Pearls -= amount
+	player:SetAttribute("Pearls", entry.Data.Pearls)
+	return true
 end
 
 -- The live progress table (ProgressService changes it in place; it is saved with the profile). nil until loaded.
