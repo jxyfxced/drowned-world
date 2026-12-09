@@ -88,6 +88,7 @@ All tags with CollectionService (Studio: Tag Editor / Properties "Tags"). Attrib
 | `Place` | a place Model (`Map.Act1.GasStation`, `Pier`, ...) | `Title` (string), `Icon` (string), `Hidden` (bool), `Act` | places-around-the-deck code + location markers (A-AI) |
 | `PlaceLoot` | invisible Part where a place's prize spawns (first: `Pier.Markers.TopLoot`) | `Index` (1, 2…) | place loot code (A-AI): spawn the reward here |
 | `HunterZone` | invisible box (CanQuery off) where water hunters gather (canals, ponds, under piers) | none | `HunterService` (A-AI): more gators inside |
+| `IguanaSpot` | a flat Part iguanas live on: a roof in a place template (then only tagged parts of that place are used) or a server-made part in workspace (drifter decks) | `Count` (how many, default 1; workspace parts only) | `IguanaService` (B-AI) |
 
 Rules for tagged pieces:
 - Positions code needs are read **relative to the `Anchor`** (`Anchor.CFrame:ToObjectSpace(part.CFrame)`), never

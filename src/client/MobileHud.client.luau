@@ -147,6 +147,8 @@ HudBus.RegisterAction("Hit", function(down: boolean)
 	end
 	if best then
 		mimicEvent:FireServer("Hit", best)
+	elseif HudBus.GetState("IguanaNear") == true then
+		HudBus.Action("IguanaHit", true) -- an iguana in range (Iguana.client.luau)
 	else
 		HudBus.Action("BossHit", true) -- no mimic near: an open boss weak spot (Boss.client.luau)
 		HudBus.Action("HoodHit", true) -- or Big Sal's glowing valve (HoodBoss.client.luau)
@@ -195,7 +197,7 @@ local function layout()
 		elseif info.Name == "Fish" then
 			ok = tool == "Rod" or (HudBus.GetState("FishState") or "Idle") ~= "Idle"
 		elseif info.Name == "Hit" then
-			ok = hasMimicOut()
+			ok = hasMimicOut() or HudBus.GetState("IguanaNear") == true
 		elseif info.Name == "Gull" then
 			ok = player:GetAttribute("HasPet") == true
 		end
@@ -322,7 +324,7 @@ end
 HudBus.StateChanged:Connect(function(key: string)
 	if key == "Building" or key == "Tool" then
 		refresh()
-	elseif key == "FishState" then
+	elseif key == "FishState" or key == "IguanaNear" then
 		updateFishText()
 		layout()
 	end

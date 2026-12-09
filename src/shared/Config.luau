@@ -752,6 +752,33 @@ local Config = {
 	PEARLS_ENDING_BONUS = 500, -- Pearls for reaching the Last City (TOTAL_DAYS)
 	RUN_CHOICE_SECONDS = 60, -- the captain can press KEEP GOING / BACK TO DOCK this long after a win; then it keeps going
 	RUN_CHOICE_COOLDOWN = 1, -- seconds between RunChoice requests from one player
+
+	-- Iguanas (IguanaService, story.md "Iguanas"; B-AI). Small land pests on dry roofs: by day they wander, hiss
+	-- when you come close, run at you and nip for low damage. One hit (V / mobile Hit) flops them into the water.
+	-- They sit on the roofs of the places below (template parts tagged IguanaSpot, else the flat roof parts of the
+	-- place's Loot buildings), on any workspace part tagged IguanaSpot (drifter decks; attribute Count = how many),
+	-- and now and then on an edge piece of your own raft. No loot: pests, not a farm.
+	IGUANA_PLACES = { Pier = 2, Suburbs = 3, GasStation = 1, School = 2, Mall = 2, BusYard = 1, PalmettoCourts = 3 }, -- place Name -> iguanas there
+	IGUANA_WAKE_RANGE = 160, -- a player this close to a place (flat studs from its centre) wakes its iguanas
+	IGUANA_SLEEP_RANGE = 240, -- nobody this close for IGUANA_SLEEP_SECONDS: the place's iguanas are removed
+	IGUANA_SLEEP_SECONDS = 10,
+	IGUANA_RESPAWN_SECONDS = 90, -- a flopped iguana comes back after this long (if someone is still near)
+	IGUANA_MAX_TOTAL = 30, -- never more iguanas than this in the server
+	IGUANA_PERCH_MIN_AREA = 30, -- a roof part needs at least this top area (studs²) to hold an iguana
+	IGUANA_NOTICE_RANGE = 16, -- a player this close (and level with the roof) makes it hiss
+	IGUANA_HISS_SECONDS = 0.9, -- the tell: it hisses this long before it runs
+	IGUANA_GIVE_UP_RANGE = 26, -- it stops chasing past this distance
+	IGUANA_VERTICAL_RANGE = 6, -- players more than this above/below the roof are ignored
+	IGUANA_WALK_SPEED = 2.5, -- studs/s wandering
+	IGUANA_RUN_SPEED = 11, -- studs/s chasing (a player walks 16: you can run away)
+	IGUANA_NIP_RANGE = 3.2,
+	IGUANA_NIP_DAMAGE = 5, -- low damage
+	IGUANA_NIP_COOLDOWN = 1.6,
+	IGUANA_HIT_RANGE = 10, -- how close you must be to bonk one
+	IGUANA_HIT_COOLDOWN = 0.4,
+	IGUANA_RAFT_CHECK_SECONDS = 60, -- by day, every this long each raft in play may get one iguana on an edge piece
+	IGUANA_RAFT_CHANCE = 0.25,
+	IGUANA_TICK_SECONDS = 0.1, -- how often the server moves them
 }
 
 return Config
