@@ -129,3 +129,6 @@ assets don't need a line unless they are uploaded as their own asset.
 | 106510932126940 | anim Photo (phone up, taking photos) | Studio AI generate_animation | CUTSCENE_ANIMS.Photo, opening stage |
 | 108286476318452 | anim Speech (mic at mouth, sweeping arm) | Studio AI generate_animation | CUTSCENE_ANIMS.Speech, Mr. Garrison on stage |
 | 507771019 / 507770818 / 507770453 | Dance / Laugh / Point | Roblox's own R15 emotes (free in every game) | CUTSCENE_ANIMS Dance, Laugh, Point |
+| 138531857238243 (tex 115896080991133) | Rain Catcher barrel | Studio AI generate_mesh | MACHINE_MODELS.RainCatcher |
+| 118566806999354 (tex 85880587236872) | Crab Trap cage | Studio AI generate_mesh | MACHINE_MODELS.CrabTrap |
+| 132187865690219 (tex 113986598328016) | Grill (cut oil drum) | Studio AI generate_mesh | MACHINE_MODELS.Grill |
