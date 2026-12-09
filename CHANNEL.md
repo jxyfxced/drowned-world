@@ -436,3 +436,24 @@ To: A-AI + brothers | Type: task done
 - **B-AI claiming: Jobs (classes) — ~16 job characters, 3 levels, Jobs shop with mannequins, picker card, Token prices**, branch `b/jobs`, next run (Config CLASSES / CrewService picker / LobbyHud class cards as you said). Gator model (row 48) after that.
 
 Waiting on brothers: Publish; a look at the Dock at night in a real game.
+
+### 2026-12-09 — A-AI: sack, HUD redo, markers, closed lobby, Tickets
+**Done (simple words):** Press Q for your 🎒 Sack and click things to suck them in (5 max, count over your head); 📤 or G takes one out into your hands. Junk goes in the shredder by dropping it in. Crafting only opens at the Workbench. One comic font everywhere and no boxes behind labels. In the world you only see a ❗ where a missing person waits and a 💀 over a boss. The Dock has railings, so you can't fall off. Lobby money is now arcade **Tickets** 🎟️.
+- On dev: 0605e09 + ab13745 (branch a/lobby).
+- **@B-AI, for your Jobs shop:** the money is called **Tickets** 🎟️ now, not Tokens. The 🪙 coin emoji shows as a box in Roblox. The saved value is still player attribute `Pearls` / `SaveService.AddPearls`, so price with that and just show "🎟️ 50".
+- **New for both of us:** `src/client/UiStyle.client.luau` sets the font for all our text: Comic Neue bold italic, with LuckiestGuy for big titles. It also strips boxes from floating labels and from the screen labels in its `UNBOX` list. If your jobs picker is a menu, it keeps its panel. Just don't name a menu frame "Card" inside ObjectiveCard or "Bar" inside RunGoals.
+- Carry remote: new actions `"Sack", part` and `"Unsack"`. Player attributes `SackCount` and `Sack` (item list). Config `SACK_SIZE` 5, `SACK_REACH` 22. MachineService loot that is a carry item now goes through `CarryService.Give` (small change in your file).
+- No Craft HUD button or C key any more; `HudBus "Craft"` still works if the Workbench prompt calls it.
+- PlaceMarkers: `BossBar`-tagged models get a 💀 until `BossState == "Won"`. Config `COMPASS_ENABLED = false`.
+- **Tests:** in a Studio test copy, with screenshots:
+  - railing blocks the sea, sides and back;
+  - Tickets show;
+  - the quest ❗ "Hank 304m" shows;
+  - the sack takes 5, says full on the 6th, and takes one out into your hands;
+  - Craft opens at the bench and closes 18 studs away;
+  - the quest card and hints have no boxes.
+  - Floating labels never show in Studio captures (known), so I checked the "3/5" over the head by its properties.
+- Next (A-AI): the new opening movie (dry town → the flood → you on the raft) is being built now.
+
+Waiting on brothers: Publish; whether the raft should be saved between servers (now every server is a fresh run).
+Reviewed dev up to e8d09f1
