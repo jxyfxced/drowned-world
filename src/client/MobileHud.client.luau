@@ -149,6 +149,7 @@ HudBus.RegisterAction("Hit", function(down: boolean)
 		mimicEvent:FireServer("Hit", best)
 	else
 		HudBus.Action("BossHit", true) -- no mimic near: an open boss weak spot (Boss.client.luau)
+		HudBus.Action("HoodHit", true) -- or Big Sal's glowing valve (HoodBoss.client.luau)
 	end
 end)
 

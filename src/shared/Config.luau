@@ -215,11 +215,9 @@ local Config = {
 		{ Name = "MiniGolf", Title = "Gator Golf", Icon = "⛳", Bearing = 285, Distance = 230, Loot = { "Flooded Ticket Booth Roof_001" } },
 		{ Name = "Pier", Title = "Sunny Bay Pier", Icon = "🎡", Bearing = 135, Distance = 400, Loot = { "SnackShack", "TicketBooth" } },
 		{ Name = "Suburbs", Title = "Palm Street", Icon = "🏡", Bearing = 320, Distance = 450, Built = "Suburbs" },
-		-- Islands off the beach (brother A 2026-12-09: "structures like 100 Days at Sea islands"): the old beach's high
-		-- dune, the beach park's palm hill and the end of the stone jetty stick out of the sea south of the deck.
-		{ Name = "IslandDune", Title = "Lifeguard Dune", Icon = "⛱", Bearing = 190, Distance = 270, Loot = { "LifeguardHut" } },
-		{ Name = "PalmKey", Title = "Palm Key", Icon = "🌴", Bearing = 160, Distance = 340, Loot = { "BeachShed" } },
-		{ Name = "PelicanRock", Title = "Pelican Rock", Icon = "🗼", Bearing = 240, Distance = 420, Loot = { "LightShed" } },
+		-- Palmetto Courts (brother A 2026-12-09: "islands don't come out of nowhere ... like cities, a hood with a hood
+		-- boss"): the flooded apartment blocks by the canal, where Big Sal keeps the aid crates (HOOD_BOSS, story.md).
+		{ Name = "PalmettoCourts", Title = "Palmetto Courts", Icon = "🏢", Bearing = 170, Distance = 300, Loot = { "CornerStore", "TopFloor" } },
 		{ Name = "BusYard", Title = "Sunny Bay Bus Yard", Icon = "🚌", Bearing = 300, Distance = 700, Loot = { "Office", "Garage" } }, -- B-AI: behind the school, past Palm Street (300 so the houses at 320 don't hide it)
 		{ Name = "Mall", Title = "Sunny Bay Mall", Icon = "🛍️", Bearing = 10, Distance = 800, Loot = { "FoodCourt", "DeptStore" } }, -- B-AI: downtown, tall + far; 10 not 0 so the gas station doesn't stand in front of it
 		{ Name = "School", Title = "Sunny Bay Elementary", Icon = "🏫", Bearing = 345, Distance = 660, Loot = { "Classrooms", "Gym" } }, -- B-AI: up the hill between Palm Street (320) and downtown; 345/660 keeps 80 studs from the Palm Street houses
@@ -591,6 +589,38 @@ local Config = {
 	MAP_SINK_DEPTH = 70, -- studs a set piece sinks before it is removed
 
 	-- Bosses (BossService, story.md §4). One fight per crew raft; starts on the crew's harbor day at the end of an Act.
+	-- Hood boss: Big Sal "the Super" at Palmetto Courts (HoodBossService; story.md "Palmetto Courts"). Studio AI meshes (assets.md).
+	HOOD_BOSS = {
+		Enabled = true,
+		Place = "PalmettoCourts", -- ACT1_PLACES name
+		SpotName = "SalSpot", -- part in the place model: where he stands
+		Name = "Big Sal",
+		MeshId = "91550372148168",
+		TextureId = "119620020314682",
+		Size = Vector3.new(10.6, 11.7, 9.1),
+		CanMeshId = "123073385015754", -- barnacled trash can he throws
+		CanTextureId = "71818847844378",
+		WakeRange = 26, -- studs from him: walking up wakes him (a break-in at the Courts does too)
+		LeashRange = 110, -- studs from his spot: crew further away is out of the fight
+		Valves = 3, -- glowing valve hits to win
+		FirstAttackDelay = 4, -- seconds after he wakes (the intro cutscene)
+		AttackEvery = 3.4, -- seconds between attacks
+		Telegraph = 1.6, -- red warning before each attack lands
+		TossRadius = 6,
+		TossDamage = 12,
+		SprayLength = 44,
+		SprayWidth = 8,
+		SprayDamage = 8,
+		SprayPush = 40, -- studs/s shove back
+		ValveOpenSeconds = 6, -- the valve glows this long after a spray
+		HitRange = 14, -- studs from the valve
+		HitCooldown = 0.4,
+		RetrySeconds = 45, -- after a lost fight
+		IntroCutscene = "HoodBoss",
+		Reward = { Scrap = 8, Plastic = 5, Rope = 3 },
+		LogEntry = "Palmetto Courts. Big Sal gave us an aid list: MARCH 30 · ALL DROPS → DEEPWELL SITE B (THE WALL). The help went somewhere else.",
+		WinLine = "Big Sal: \"I just wanted to keep them safe.\"",
+	},
 	BOSS_DRIFT_SECONDS = 6, -- the landmark drifts in around the raft before the intro cutscene
 	BOSS_TELEGRAPH_SECONDS = 1.8, -- red warning before every attack lands
 	BOSS_ATTACK_GAP = 2.5, -- seconds of quiet between attacks

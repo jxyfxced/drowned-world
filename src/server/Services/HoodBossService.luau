@@ -1,0 +1,563 @@
+--!strict
+-- Big Sal, "the Super": the hood boss of Palmetto Courts (story.md "Palmetto Courts"; brother A 2026-12-09:
+-- "a hood with a hood boss adapt to story"). One Sal per crew raft, standing on his roof in that crew's copy of the
+-- town (the place is drawn by each client; Sal is a server model so everyone sees the same fight).
+--
+-- Wakes when a crew player breaks into one of the Courts' buildings (his crates) or walks right up to him.
+-- Fight (every attack shows a red telegraph first, HOOD_BOSS.Telegraph seconds):
+--   Toss  - a red circle on a player, then a barnacled trash can lands there (damage in the circle).
+--   Spray - a red strip from Sal toward a player, then his hose shoves everyone in it back (damage + push),
+--           and the valve on his water tank glows for ValveOpenSeconds: the weak spot.
+-- Win: hit the glowing valve Valves times. Sal sits down, tired and normal again; each fighter gets the reward and
+-- the aid-drop list in the Ship's Log. Lose: no crew player alive near him; he goes back to his roof and can be
+-- woken again after RetrySeconds. Beaten Sal stays beaten for that raft this server.
+--
+-- Replicated: workspace.HoodBosses.<raft name> (Model "BigSal") attributes BossName, State ("Sleep"|"Fight"|"Won"),
+--   ValvesLeft, ValvesTotal; its part "Valve" attribute Open (bool).
+-- Remotes.HoodBoss: client -> server FireServer("Hit")  (server checks: crew of that raft, alive, cooldown, valve
+--   open, within HitRange of the valve). Server -> client: "Push", velocity: Vector3 (the client moves itself);
+--   "Won", line: string; "Hit", ok: boolean, reason: string.
+-- Config: HOOD_BOSS.
+
+local AssetService = game:GetService("AssetService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Places = require(Shared:WaitForChild("Places"))
+
+local Services = script.Parent
+local RaftService = require(Services:WaitForChild("RaftService"))
+local InventoryService = require(Services:WaitForChild("InventoryService"))
+local ShipsLogService = require(Services:WaitForChild("ShipsLogService"))
+local CutsceneService = require(Services:WaitForChild("CutsceneService"))
+
+local HoodBossService = {}
+
+local C = Config.HOOD_BOSS
+local RED = Color3.fromRGB(255, 40, 30)
+local GLOW_ON = Color3.fromRGB(110, 255, 200)
+local GLOW_OFF = Color3.fromRGB(70, 90, 90)
+
+type Sal = {
+	raft: Model,
+	model: Model,
+	body: BasePart,
+	valve: BasePart,
+	home: CFrame,
+	state: string,
+	valvesLeft: number,
+	openUntil: number,
+	nextAttack: number,
+	sprays: number,
+	telegraphs: { BasePart },
+	retryAt: number,
+}
+
+local folder: Folder
+local remote: RemoteEvent
+local sals: { [Model]: Sal } = {}
+local lastHit: { [Player]: number } = {}
+local meshCache: MeshPart? = nil
+local canCache: MeshPart? = nil
+
+local function entry(): Places.Entry?
+	for _, e in Places.List() do
+		if e.Name == C.Place then
+			return e
+		end
+	end
+	return nil
+end
+
+local function flat(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function aliveRoot(player: Player): (BasePart?, Humanoid?)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
+		return root, humanoid
+	end
+	return nil, nil
+end
+
+local function fighters(sal: Sal): { Player }
+	local list = {}
+	for _, p in Players:GetPlayers() do
+		if RaftService.GetPlayRaft(p) == sal.raft then
+			local root = aliveRoot(p)
+			if root and (flat(root.Position) - flat(sal.home.Position)).Magnitude <= C.LeashRange then
+				table.insert(list, p)
+			end
+		end
+	end
+	return list
+end
+
+local function loadMesh(meshId: string, texId: string): MeshPart?
+	local ok, result = pcall(function()
+		return AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. meshId))
+	end)
+	if not ok or not result then
+		warn("[HoodBossService] mesh failed", meshId, result)
+		return nil
+	end
+	local m = result :: MeshPart
+	m.TextureContent = Content.fromUri("rbxassetid://" .. texId)
+	return m
+end
+
+-- Where Sal stands: the "SalSpot" part of the place template, moved to this raft's town.
+local function homeFor(raft: Model): CFrame?
+	local e = entry()
+	local x, z = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
+	if not e or typeof(x) ~= "number" or typeof(z) ~= "number" then
+		return nil
+	end
+	local spot = Places.PointOf(e, C.SpotName)
+	if not spot then
+		return nil
+	end
+	local centre = Vector3.new(x, 0, z) + Places.Offset(e.Bearing, e.Distance)
+	local at = centre + spot.Position
+	-- Face the raft side so the crew sees his front as they come in.
+	local toward = flat(Vector3.new(x, 0, z) - at)
+	return CFrame.lookAt(at, at + (if toward.Magnitude > 1 then toward.Unit else Vector3.zAxis))
+end
+
+local function setValve(sal: Sal, open: boolean)
+	sal.valve:SetAttribute("Open", open)
+	sal.valve.Color = if open then GLOW_ON else GLOW_OFF
+	sal.valve.Material = if open then Enum.Material.Neon else Enum.Material.Metal
+	local light = sal.valve:FindFirstChildOfClass("PointLight")
+	if light then
+		light.Enabled = open
+	end
+end
+
+local function setState(sal: Sal, state: string)
+	sal.state = state
+	sal.model:SetAttribute("State", state)
+	sal.model:SetAttribute("ValvesLeft", sal.valvesLeft)
+end
+
+local function build(raft: Model): Sal?
+	local home = homeFor(raft)
+	if not home then
+		return nil
+	end
+	if not meshCache then
+		meshCache = loadMesh(C.MeshId, C.TextureId)
+	end
+	local model = Instance.new("Model")
+	model.Name = "BigSal"
+	local body: BasePart
+	if meshCache then
+		body = meshCache:Clone()
+		body.Size = C.Size
+	else
+		local p = Instance.new("Part")
+		p.Size = C.Size
+		p.Color = Color3.fromRGB(60, 110, 170)
+		body = p
+	end
+	body.Name = "Body"
+	body.Anchored = true
+	body.CanCollide = false
+	body.CanTouch = false
+	body.CFrame = home * CFrame.new(0, C.Size.Y / 2, 0)
+	body.Parent = model
+	-- The valve wheel on his tank (his back = +Z of his look): the weak spot.
+	local valve = Instance.new("Part")
+	valve.Name = "Valve"
+	valve.Shape = Enum.PartType.Cylinder
+	valve.Size = Vector3.new(0.6, 2.6, 2.6)
+	valve.Anchored = true
+	valve.CanCollide = false
+	valve.CFrame = home * CFrame.new(0, C.Size.Y * 0.62, C.Size.Z / 2 + 0.4) * CFrame.Angles(0, math.rad(90), 0)
+	local light = Instance.new("PointLight")
+	light.Color = GLOW_ON
+	light.Range = 14
+	light.Brightness = 3
+	light.Parent = valve
+	valve.Parent = model
+	model.PrimaryPart = body
+	model:SetAttribute("BossName", C.Name)
+	model:SetAttribute("ValvesTotal", C.Valves)
+	model:SetAttribute("RaftName", raft.Name)
+	model.Name = raft.Name
+	model.Parent = folder
+	local sal: Sal = {
+		raft = raft,
+		model = model,
+		body = body,
+		valve = valve,
+		home = home,
+		state = "Sleep",
+		valvesLeft = C.Valves,
+		openUntil = 0,
+		nextAttack = 0,
+		sprays = 0,
+		telegraphs = {},
+		retryAt = 0,
+	}
+	setValve(sal, false)
+	setState(sal, "Sleep")
+	return sal
+end
+
+local function telegraph(sal: Sal, size: Vector3, cf: CFrame, shape: Enum.PartType): BasePart
+	local part = Instance.new("Part")
+	part.Name = "Telegraph"
+	part.Shape = shape
+	part.Size = size
+	part.CFrame = cf
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+	part.Material = Enum.Material.Neon
+	part.Color = RED
+	part.Transparency = 0.45
+	part.Parent = sal.model
+	table.insert(sal.telegraphs, part)
+	return part
+end
+
+local function clearTelegraph(sal: Sal, part: BasePart)
+	local i = table.find(sal.telegraphs, part)
+	if i then
+		table.remove(sal.telegraphs, i)
+	end
+	part:Destroy()
+end
+
+local function faceTo(sal: Sal, at: Vector3)
+	local pos = sal.body.Position
+	local dir = flat(at - pos)
+	if dir.Magnitude > 0.5 then
+		sal.body.CFrame = CFrame.lookAt(pos, pos + dir.Unit)
+		local back = sal.body.CFrame * CFrame.new(0, C.Size.Y * 0.12, C.Size.Z / 2 + 0.4) * CFrame.Angles(0, math.rad(90), 0)
+		sal.valve.CFrame = back
+	end
+end
+
+local function toss(sal: Sal, target: Player)
+	local root = aliveRoot(target)
+	if not root then
+		return
+	end
+	local at = root.Position - Vector3.new(0, 2.8, 0)
+	faceTo(sal, at)
+	local ring = telegraph(sal, Vector3.new(0.3, C.TossRadius * 2, C.TossRadius * 2), CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2), Enum.PartType.Cylinder)
+	task.wait(C.Telegraph)
+	if sal.state ~= "Fight" then
+		clearTelegraph(sal, ring)
+		return
+	end
+	if not canCache then
+		canCache = loadMesh(C.CanMeshId, C.CanTextureId)
+	end
+	local can: BasePart = if canCache then canCache:Clone() else Instance.new("Part")
+	can.Name = "TrashCan"
+	can.Size = Vector3.new(3, 4, 3)
+	can.Anchored = true
+	can.CanCollide = false
+	can.CFrame = sal.body.CFrame * CFrame.new(0, C.Size.Y / 2 + 2, 0)
+	can.Parent = sal.model
+	local tween = TweenService:Create(can, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		CFrame = CFrame.new(at + Vector3.new(0, 2, 0)) * CFrame.Angles(0, math.random() * 6, 0.3),
+	})
+	tween:Play()
+	tween.Completed:Wait()
+	clearTelegraph(sal, ring)
+	for _, p in fighters(sal) do
+		local r, hum = aliveRoot(p)
+		if r and hum and (flat(r.Position) - flat(at)).Magnitude <= C.TossRadius and math.abs(r.Position.Y - at.Y) < 8 then
+			hum:TakeDamage(C.TossDamage)
+		end
+	end
+	task.delay(2.5, function()
+		can:Destroy()
+	end)
+end
+
+local function spray(sal: Sal, target: Player)
+	local root = aliveRoot(target)
+	if not root then
+		return
+	end
+	local from = sal.body.Position - Vector3.new(0, C.Size.Y / 2 - 0.3, 0)
+	local dir = flat(root.Position - from)
+	if dir.Magnitude < 1 then
+		return
+	end
+	dir = dir.Unit
+	faceTo(sal, from + dir)
+	local y = root.Position.Y - 2.8
+	local mid = Vector3.new(from.X, y, from.Z) + dir * (C.SprayLength / 2)
+	local strip = telegraph(sal, Vector3.new(C.SprayWidth, 0.3, C.SprayLength), CFrame.lookAt(mid, mid + dir), Enum.PartType.Block)
+	task.wait(C.Telegraph)
+	clearTelegraph(sal, strip)
+	if sal.state ~= "Fight" then
+		return
+	end
+	-- The water: a quick white-blue jet along the strip.
+	local jet = Instance.new("Part")
+	jet.Name = "Hose"
+	jet.Anchored = true
+	jet.CanCollide = false
+	jet.CanQuery = false
+	jet.Material = Enum.Material.Glass
+	jet.Color = Color3.fromRGB(190, 235, 255)
+	jet.Transparency = 0.3
+	jet.Size = Vector3.new(1.6, 1.6, C.SprayLength)
+	jet.CFrame = CFrame.lookAt(mid + Vector3.new(0, 2.5, 0), mid + Vector3.new(0, 2.5, 0) + dir)
+	jet.Parent = sal.model
+	task.delay(0.6, function()
+		jet:Destroy()
+	end)
+	local stripCF = CFrame.lookAt(mid, mid + dir)
+	for _, p in fighters(sal) do
+		local r, hum = aliveRoot(p)
+		if r and hum then
+			local rel = stripCF:PointToObjectSpace(r.Position)
+			if math.abs(rel.X) <= C.SprayWidth / 2 and math.abs(rel.Z) <= C.SprayLength / 2 and math.abs(rel.Y) < 8 then
+				hum:TakeDamage(C.SprayDamage)
+				remote:FireClient(p, "Push", dir * C.SprayPush + Vector3.new(0, 18, 0))
+			end
+		end
+	end
+	-- After a spray his tank is open: hit the glowing valve.
+	sal.openUntil = os.clock() + C.ValveOpenSeconds
+	setValve(sal, true)
+end
+
+local function reset(sal: Sal)
+	for _, t in table.clone(sal.telegraphs) do
+		clearTelegraph(sal, t)
+	end
+	sal.valvesLeft = C.Valves
+	sal.openUntil = 0
+	setValve(sal, false)
+	sal.body.CFrame = sal.home * CFrame.new(0, C.Size.Y / 2, 0)
+	faceTo(sal, sal.home.Position + sal.home.LookVector)
+	setState(sal, "Sleep")
+	sal.retryAt = os.clock() + C.RetrySeconds
+end
+
+local function win(sal: Sal)
+	local players = fighters(sal)
+	for _, t in table.clone(sal.telegraphs) do
+		clearTelegraph(sal, t)
+	end
+	setValve(sal, false)
+	setState(sal, "Won")
+	-- He sits down: lower and a little smaller, tired.
+	TweenService:Create(sal.body, TweenInfo.new(1.2), { CFrame = sal.body.CFrame * CFrame.new(0, -C.Size.Y * 0.18, 0) }):Play()
+	for _, p in players do
+		for item, n in C.Reward do
+			InventoryService.Add(p, item, n)
+		end
+		ShipsLogService.AddEntry(p, C.LogEntry)
+		remote:FireClient(p, "Won", C.WinLine)
+	end
+end
+
+local function fightLoop(sal: Sal)
+	while sal.state == "Fight" and sal.model.Parent do
+		local list = fighters(sal)
+		if #list == 0 then
+			reset(sal)
+			return
+		end
+		local now = os.clock()
+		if sal.valve:GetAttribute("Open") == true and now > sal.openUntil then
+			setValve(sal, false)
+		end
+		if now >= sal.nextAttack and sal.valve:GetAttribute("Open") ~= true then
+			local target = list[math.random(1, #list)]
+			-- Spray every other attack (it opens the valve), so a fight is never too long.
+			if sal.sprays == 0 or math.random() < 0.5 then
+				sal.sprays += 1
+				spray(sal, target)
+			else
+				toss(sal, target)
+			end
+			sal.nextAttack = os.clock() + C.AttackEvery
+		end
+		task.wait(0.2)
+	end
+end
+
+local function wake(sal: Sal, by: Player?)
+	if sal.state ~= "Sleep" or os.clock() < sal.retryAt then
+		return
+	end
+	sal.sprays = 0
+	sal.nextAttack = os.clock() + C.FirstAttackDelay
+	setState(sal, "Fight")
+	if by then
+		CutsceneService.PlayForCrew(by, C.IntroCutscene, sal.home)
+	end
+	task.spawn(fightLoop, sal)
+end
+
+local function onRequest(player: Player, action: any)
+	if action ~= "Hit" then
+		return
+	end
+	local raft = RaftService.GetPlayRaft(player)
+	local sal = raft and sals[raft]
+	if not sal or sal.state ~= "Fight" then
+		return
+	end
+	local now = os.clock()
+	if now - (lastHit[player] or 0) < C.HitCooldown then
+		return
+	end
+	lastHit[player] = now
+	local root = aliveRoot(player)
+	if not root then
+		remote:FireClient(player, "Hit", false, "dead")
+		return
+	end
+	if sal.valve:GetAttribute("Open") ~= true then
+		remote:FireClient(player, "Hit", false, "closed")
+		return
+	end
+	if (root.Position - sal.valve.Position).Magnitude > C.HitRange then
+		remote:FireClient(player, "Hit", false, "too far")
+		return
+	end
+	sal.valvesLeft -= 1
+	sal.openUntil = 0
+	setValve(sal, false)
+	sal.model:SetAttribute("ValvesLeft", sal.valvesLeft)
+	sal.nextAttack = os.clock() + C.AttackEvery
+	remote:FireClient(player, "Hit", true, "hit")
+	if sal.valvesLeft <= 0 then
+		win(sal)
+	end
+end
+
+-- Watching: make Sal for each raft once its origin is known; wake him on a break-in or when someone walks up.
+local function ensure(raft: Model)
+	if sals[raft] or not raft.Parent then
+		return
+	end
+	local sal = build(raft)
+	if sal then
+		sals[raft] = sal
+	end
+end
+
+function HoodBossService.Init()
+	if not C.Enabled then
+		return
+	end
+	folder = Instance.new("Folder")
+	folder.Name = "HoodBosses"
+	folder.Parent = workspace
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		local f = Instance.new("Folder")
+		f.Name = "Remotes"
+		f.Parent = ReplicatedStorage
+		remotes = f
+	end
+	remote = Instance.new("RemoteEvent")
+	remote.Name = "HoodBoss"
+	remote.Parent = remotes
+end
+
+function HoodBossService.Start()
+	if not C.Enabled then
+		return
+	end
+	remote.OnServerEvent:Connect(onRequest)
+	local rafts = workspace:WaitForChild("Rafts")
+	local function watch(raft: Instance)
+		if not raft:IsA("Model") then
+			return
+		end
+		task.defer(ensure, raft)
+		raft:GetAttributeChangedSignal("OriginZ"):Connect(function()
+			local old = sals[raft]
+			if old then
+				old.model:Destroy()
+				sals[raft] = nil
+			end
+			ensure(raft)
+		end)
+	end
+	for _, r in rafts:GetChildren() do
+		watch(r)
+	end
+	rafts.ChildAdded:Connect(watch)
+	rafts.ChildRemoved:Connect(function(r)
+		local sal = sals[r :: Model]
+		if sal then
+			sal.state = "Gone"
+			sal.model:Destroy()
+			sals[r :: Model] = nil
+		end
+	end)
+	-- A break-in at the Courts wakes him (his crates).
+	local spots = workspace:WaitForChild("LootSpots")
+	local function watchSpot(spot: Instance)
+		if spot:GetAttribute("Place") ~= C.Place then
+			return
+		end
+		spot:GetAttributeChangedSignal("HitCount"):Connect(function()
+			local raft = workspace.Rafts:FindFirstChild(spot:GetAttribute("RaftName") :: string)
+			local sal = raft and sals[raft :: Model]
+			if sal then
+				local by: Player? = nil
+				for _, p in Players:GetPlayers() do
+					if RaftService.GetPlayRaft(p) == raft then
+						local root = aliveRoot(p)
+						if root and (root.Position - (spot :: BasePart).Position).Magnitude < 40 then
+							by = p
+						end
+					end
+				end
+				wake(sal, by)
+			end
+		end)
+	end
+	for _, s in spots:GetChildren() do
+		watchSpot(s)
+	end
+	spots.ChildAdded:Connect(watchSpot)
+	-- Walking right up to him wakes him too.
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			for raft, sal in sals do
+				if sal.state == "Sleep" then
+					for _, p in Players:GetPlayers() do
+						if RaftService.GetPlayRaft(p) == raft then
+							local root = aliveRoot(p)
+							if root and (root.Position - sal.body.Position).Magnitude <= C.WakeRange then
+								wake(sal, p)
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(p)
+		lastHit[p] = nil
+	end)
+end
+
+return HoodBossService

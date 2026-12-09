@@ -112,7 +112,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	acc = 0
 	local raft = crewRaft()
 	local x, z = if raft then raft:GetAttribute("OriginX") else nil, if raft then raft:GetAttribute("OriginZ") else nil
-	hidden = player:GetAttribute("InCutscene") == true or typeof(x) ~= "number" or typeof(z) ~= "number"
+	hidden = player:GetAttribute("InCutscene") ~= nil or typeof(x) ~= "number" or typeof(z) ~= "number"
 	if hidden then
 		return
 	end

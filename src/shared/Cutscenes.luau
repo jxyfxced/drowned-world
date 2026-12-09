@@ -52,6 +52,14 @@ Cutscenes.Defs = {
 			shot(Vector3.new(14, 6, -14), Vector3.new(6, 5, -8), Vector3.new(0, 40, 104), 4, "THE SCOREBOARD! Dodge red. Hit glowing boxes!"),
 		},
 	},
+	-- Hood boss intro (story.md "Palmetto Courts"). Anchor = Big Sal's spot on his roof, facing the raft side (-Z).
+	HoodBoss = {
+		Shots = {
+			shot(Vector3.new(-40, 26, -70), Vector3.new(-20, 18, -50), Vector3.new(0, 6, 0), 3, "Palmetto Courts. They stayed when the water came.", "Painted on the roof"),
+			shot(Vector3.new(10, 9, -22), Vector3.new(4, 8, -16), Vector3.new(0, 8, 0), 3, "BIG SAL! \"Nobody takes my crates!\""),
+			shot(Vector3.new(-8, 12, 14), Vector3.new(-4, 11, 10), Vector3.new(0, 8, 0), 3, "Dodge red. Hit the glowing valve!"),
+		},
+	},
 	-- Act I boss beaten: the board goes dark and sinks.
 	BossWin1 = {
 		Shots = {

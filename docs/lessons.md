@@ -65,3 +65,6 @@ Short and concrete; newest at the bottom of each section.
 3. This file checked; new mistake added here if you found one.
 4. `docs/tasks.md` updated; art needs in `docs/art-needed.md`.
 5. Channel post: what, branch, tests, API for the other side, "Waiting on brothers", story/boss summary if any.
+- BillboardGuis did not show in Studio MCP screen captures (even a plain one): for HUD-like markers over the world use a ScreenGui frame placed with Camera:WorldToViewportPoint, which also shows up in tests.
+- execute_luau require() of a service gets its own module copy, not the running one: read state through attributes or remotes, not module tables.
+- CutsceneService sets the player attribute InCutscene to the cutscene id (a string): check `~= nil`, never `== true`.

@@ -142,6 +142,19 @@ function Places.Radius(entry: Entry): number
 	return r
 end
 
+-- Where a named part of a (Model) place is, from the place centre (X/Z from the centre, Y kept), at its top face.
+-- Used for spots the server needs, e.g. the hood boss's roof (HoodBossService "SalSpot").
+function Places.PointOf(entry: Entry, name: string): CFrame?
+	local t = find(entry.Name)
+	local child = t and t:FindFirstChild(name, true)
+	if not t or not child then
+		return nil
+	end
+	local centre = bboxOf(t)
+	local cf, size = bboxOf(child)
+	return CFrame.new(cf.X - centre.X, cf.Y + size.Y / 2, cf.Z - centre.Z)
+end
+
 -- Loot spots of one place: id -> (centre offset from the place centre, size). Same on server and client.
 function Places.LootSpots(entry: Entry): { [string]: { offset: Vector3, size: Vector3, name: string } }
 	local spots = {}

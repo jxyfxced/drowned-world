@@ -154,7 +154,7 @@ userSettings:GetPropertyChangedSignal("SavedQualityLevel"):Connect(readTier)
 -- Cutscene haze: blends in while a cutscene plays.
 local cutHaze = 0
 local function cutscene(dt: number)
-	local want = if player:GetAttribute("InCutscene") == true then 1 else 0
+	local want = if player:GetAttribute("InCutscene") ~= nil then 1 else 0
 	cutHaze += math.clamp(want - cutHaze, -dt, dt)
 	local blur = Lighting:FindFirstChild("LookFarBlur")
 	if blur and blur:IsA("DepthOfFieldEffect") then
