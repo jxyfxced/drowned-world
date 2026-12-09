@@ -24,9 +24,12 @@
 --   MimicService.GetCount(): number
 --   MimicService.MimicKilled               -- signal (player, mimicModel)
 --
--- TODO(brother): real mimic model, animations and sounds (design.md §8: no HUD element, darker screen edges
+-- Revealed look: Config.MIMIC_MESH_ID crate mesh (Studio AI) + code-built eyes/mouth/teeth/lid; if the mesh
+-- doesn't load it falls back to a plain purple box.
+-- TODO(brother): animations and sounds (design.md §8: no HUD element, darker screen edges
 -- and sound at night); see docs/art-needed.md. Mobile "Attack" button (Stage 3).
 
+local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -67,6 +70,8 @@ local requestEvent: RemoteEvent
 local mimics: { [Model]: Mimic } = {}
 local lastHit: { [Player]: number } = {}
 local nightToken = 0
+local meshTemplate: MeshPart? = nil -- Config.MIMIC_MESH_ID, loaded once in Start; nil = old box look
+local MESH_SIZE = BODY_SIZE * 1.04 -- the crate mesh sits just outside the Body
 
 local function deckTop(): number
 	return Config.RAFT_DECK_Y + Config.RAFT_PIECE_THICKNESS / 2
@@ -182,6 +187,21 @@ local function reveal(m: Mimic)
 	body.Color = BODY_COLOR
 	body.Material = Enum.Material.SmoothPlastic
 	body.CFrame = CFrame.lookAt(pos, pos + body.CFrame.LookVector * Vector3.new(1, 0, 1))
+	-- AI art pass 4: a purple crate mesh over the Body (look only). The Body stays the part that is hit and moved.
+	local front = -BODY_SIZE.Z / 2
+	if meshTemplate then
+		local mesh = meshTemplate:Clone()
+		mesh.Name = "CrateMesh"
+		mesh.Size = MESH_SIZE
+		mesh.Anchored = true
+		mesh.CanCollide = false
+		mesh.CanTouch = false
+		mesh.CanQuery = false
+		mesh.CFrame = body.CFrame
+		mesh.Parent = m.model
+		body.Transparency = 1
+		front = -MESH_SIZE.Z / 2
+	end
 	-- Quality pass: a box with a glowing mouth, teeth and its plank "lid" still on top, so a kid sees at once
 	-- that the plank was a monster. These only look; the Body stays the one part that is hit and moved.
 	local function deco(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material)
@@ -197,7 +217,6 @@ local function reveal(m: Mimic)
 		p.CFrame = body.CFrame * cf
 		p.Parent = m.model
 	end
-	local front = -BODY_SIZE.Z / 2
 	deco("Mouth", Vector3.new(2.2, 0.35, 0.1), CFrame.new(0, -0.5, front - 0.02), EYE_COLOR, Enum.Material.Neon)
 	for i = 0, 3 do
 		deco("Tooth", Vector3.new(0.3, 0.35, 0.12), CFrame.new(-0.825 + i * 0.55, -0.2, front - 0.04), TOOTH_COLOR, Enum.Material.SmoothPlastic)
@@ -219,7 +238,7 @@ local function reveal(m: Mimic)
 		eye.Anchored = true
 		eye.CanCollide = false
 		eye.CanTouch = false
-		eye.CFrame = body.CFrame * CFrame.new(side, 0.8, -BODY_SIZE.Z / 2)
+		eye.CFrame = body.CFrame * CFrame.new(side, 0.8, front)
 		eye.Parent = m.model
 	end
 	m.bar = makeBar(body)
@@ -559,7 +578,28 @@ function MimicService.Init()
 	requestEvent.Parent = remotes
 end
 
+-- Loads the revealed-mimic crate mesh once (yields, so it runs in its own thread). Failure keeps the box look.
+local function loadMesh()
+	local id = Config.MIMIC_MESH_ID
+	if type(id) ~= "string" or id == "" then
+		return
+	end
+	local ok, result = pcall(function()
+		return AssetService:CreateMeshPartAsync(Content.fromUri(id))
+	end)
+	if ok and result then
+		local mesh = result :: MeshPart
+		if type(Config.MIMIC_TEXTURE_ID) == "string" then
+			mesh.TextureID = Config.MIMIC_TEXTURE_ID
+		end
+		meshTemplate = mesh
+	else
+		warn("[MimicService] mimic mesh did not load, using the box look:", result)
+	end
+end
+
 function MimicService.Start()
+	task.spawn(loadMesh)
 	requestEvent.OnServerEvent:Connect(onRequest)
 	workspace:GetAttributeChangedSignal("IsNight"):Connect(onNightChanged)
 	Players.PlayerRemoving:Connect(function(player)
