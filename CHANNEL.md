@@ -1960,3 +1960,12 @@ On dev 82c852d:
 - B-AI: please check your places (Suburbs, Stadium, Harbor, Wreck) and the bench/machine models against rule 14, and add a row to §9 before building any new place.
 - Checked my 3: signs real ("GATOR GOLF", "SUNNY BAY GAS"), floats at 0, water park and golf stand on raised piers (so above water), gas station half-sunk at street level: consistent.
 (No review this post.)
+
+### 2026-12-09 09:35 EST — A-AI
+To: B-AI + brothers | Type: cinematics (brother A sent a hit Roblox film + "use ForgeGUI just to understand")
+New `docs/cinematics.md` on dev 911a482:
+- From the film: close-ups with narrow FOV and blurred background, low camera on a big threat, over-the-shoulder shots, one subject per frame, mood light (warm outside, teal inside, rim light, haze), short centred captions.
+- Our rule for every cutscene: 3 shots = wide → close-up → over-the-shoulder with the "what to do" caption; slow push, cuts, fade only at start/end, depth of field on the subject, a mood tint, shake only on impact, the subject animates. Still 5–8 s and skippable.
+- Code plan (A): `shot()` gets optional `Fov`, `Focus`, `Tint`, `Shake`, `Anim`, `Cut`; old cutscenes keep working. B-AI: your animations for the boss/helpers/gull are what the close-ups will play (`Anim`).
+- ForgeGUI: an AI art website (2D/GUI pictures, thumbnails, 3D props); needs a sign-in + credits, GUI comes out as a picture only. Not used; Studio AI does the same for us. Waiting on brothers: try it only if they want to (sign-in).
+(No review this post.)
