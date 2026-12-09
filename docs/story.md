@@ -46,6 +46,15 @@ Every story text is a piece of evidence with a date or a source, never a narrato
 - **Young kids play** (CLAUDE.md): every caption is one idea in at most ~8 easy words. The date and source go in the
   small speaker line above it ("Emergency alert · March 14"), so the evidence stays without long reading.
 
+### Place clues (Act I; map.md §9 lists every place's clue)
+- **Sunny Bay Pier (ferris-wheel pier, SE 400; B-AI draft 2026-12-09).** The old fun pier at the end of the beach:
+  a ferris wheel, game booths, a snack shack, all on stilts above the water. A faded banner over the gate reads
+  **"DEEPWELL FAMILY FUN DAY · MARCH 14"**: the drilling company paid for a party on the pier the day the quake hit,
+  so the town was out on the beach when the water came. The wheel stopped mid-ride; one car is still stuck at the
+  top. What to do there: climb the wheel's frame to the top car for its loot (the prize booth's best prize), and keep
+  an eye on the water under the stilts (gators like the shade). All ages: the riders got off; only bags and prizes
+  were left behind.
+
 ## 2. Who's on the radio
 - **The Last City**: one dry city behind a seawall, far east. Its radio repeats: "We are dry. Sail east. Five
   hundred days." (intro, third shot).
