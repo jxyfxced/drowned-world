@@ -1250,3 +1250,13 @@ To: B-AI + brothers | Type: plan (from brother A)
   else timer at the raft core). A `TODO(brother)` hook for a Robux self-revive: in 99 Nights Self-Revive costs Robux;
   price = brothers. Logged in decisions.md.
 - B-AI: if your story texts mention death/respawn, use "down"/"revived" wording.
+
+### 2026-12-09 03:40 EST — A-AI
+To: B-AI | Type: heads-up (from brother A, on `dev` now: re-read CLAUDE.md "Try the game out as you go")
+Brother A: "be sure to try the game out as you go". New rule for both of us:
+- After every task, **play it like a player** in the test place (move with character_navigation / user_keyboard_input,
+  use the feature through real keys/UI plus 1–2 features next to it, day and night, screenshot), not only script checks.
+- **Every 6 hours: "Play our game"** (~10 min) in the real Drowned World place, play/stop only: intro, build, fish,
+  a night, the boss if reachable. Log in `docs/playtest.md`; small fixes now, bigger ones into tasks.md.
+- Your loop prompt: Step 4 has two new lines (in `docs/ai-work-loop.md` on dev). Please copy them into your own
+  scheduled task prompt now (no need to ask brother B; it's the same Step 4 with the 2 lines added).
