@@ -225,13 +225,14 @@ local Config = {
 		{ Title = "Radio log · flood day 366", Speaker = "Last City radio", Text = "\"This is the Last City. We are dry behind the seawall. Sail east. Five hundred days.\"" },
 		{ Title = "A year later · your raft", Speaker = "Your raft", Text = "Hook what floats, fish, build, and sail east. At night, if a plank moves, hit it (V)." },
 	},
-	STORY_RADIO = { -- [Act] = radio log heard when that Act begins at a harbor. Text = what happened and why; Next = what to do
-		[2] = { Title = "Radio log · day 101", Text = "\"Juno here. That scoreboard was an old mimic. They came up from the Deepwell hole and copy what they see.\"", Next = "Downtown is next. Its power station still hums, and mimics love heat: expect more of them at night." },
-		[3] = { Title = "Radio log · day 201", Text = "\"We lost the eastern harbor. Its lights are still on, but nobody answers. If you see their lights, they are not ours.\"", Next = "Sail past the airport. Don't steer toward any light you didn't build yourself." },
-		[4] = { Title = "Radio log · day 301", Text = "\"The tide runs red at night now, and crews are taking from crews. Hunger does that.\"", Next = "Keep your crew close and guard the raft. The port is ahead, and the big ship there is not empty." },
-		[5] = { Title = "Radio log · day 401", Text = "\"I read the Deepwell files you found. They built our wall before the flood. I'm opening the gates. To everyone.\"", Next = "One hundred days left. Sail east. The first mimic of all is waiting at our wall." },
+	STORY_RADIO = { -- [Act] = radio log heard when that Act begins at a harbor. Text = what happened and why; Next = what to do;
+		-- Log = the short ship's log line (keep it under ~110 letters: the log keeps 120 with the prefix)
+		[2] = { Title = "Radio log · day 101", Text = "\"Juno here. That scoreboard was an old mimic. They came up from the Deepwell hole and copy what they see.\"", Next = "Downtown is next. Its power station still hums, and mimics love heat: expect more of them at night.", Log = "Day 101, Juno: the scoreboard was a mimic from the Deepwell hole. Downtown is next." },
+		[3] = { Title = "Radio log · day 201", Text = "\"We lost the eastern harbor. Its lights are still on, but nobody answers. If you see their lights, they are not ours.\"", Next = "Sail past the airport. Don't steer toward any light you didn't build yourself.", Log = "Day 201, Juno: the eastern harbor is lost. Steer toward no light you didn't build." },
+		[4] = { Title = "Radio log · day 301", Text = "\"The tide runs red at night now, and crews are taking from crews. Hunger does that.\"", Next = "Keep your crew close and guard the raft. The port is ahead, and the big ship there is not empty.", Log = "Day 301, Juno: the tide runs red and crews raid crews. Guard the raft. The port is next." },
+		[5] = { Title = "Radio log · day 401", Text = "\"I read the Deepwell files you found. They built our wall before the flood. I'm opening the gates. To everyone.\"", Next = "One hundred days left. Sail east. The first mimic of all is waiting at our wall.", Log = "Day 401, Juno: Deepwell built the wall. The gates are open. 100 days left. Sail east." },
 	},
-	STORY_LOG_PREFIX = "Radio: ", -- ship's log line = prefix + broadcast title
+	STORY_LOG_PREFIX = "Radio: ", -- ship's log line = prefix + the beat's Log (fallback: Title)
 	STORY_RADIO_SECONDS = 12, -- a broadcast card closes itself after this long (click closes it sooner)
 	STORY_REPLAY_COOLDOWN = 2, -- seconds between "Replay" requests from one player
 
