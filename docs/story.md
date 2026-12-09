@@ -140,6 +140,20 @@ together (the countdown is the boat's engine warming up; the horn is it casting 
 were before: the bait-shop fisher, the scrapyard scavenger, the beach guard. The board on the harbor office lists
 the crews who lasted the longest. Nothing here contradicts the Deepwell mystery; the Dock is just where it starts.
 
+### The opening (after the Dock countdown; 2026-12-09)
+Shown once when a crew sets out, over the real town (anchor-relative shots), each beat dated like evidence:
+1. **Sunny Bay Pier · March 14, noon:** "Deepwell Family Fun Day! Free rides!" (old-film colour). Deepwell, the
+   offshore drilling company, threw the town a party the day it opened its new deep well.
+2. **2:14 pm:** "Then the ground shook." (camera shakes, rumble). The well broke something under the sea floor.
+3. **EMERGENCY ALERT:** "Quake at Deepwell! The sea is coming!" (red flashes, alarm).
+4. **Channel 6 news · flood day 40:** "Still rising. One floor a week." Why the town is drowned, not just flooded.
+5. **Channel 6 news · flood day 41:** "And some driftwood... moves." The first mimic sighting: the mystery starts.
+6. **Last City radio · day 366:** "We are dry. Sail east to us!" The goal.
+7. **A year later · your raft:** "Grab, fish, build. Survive 100 days!" Then the title, and the camera lands right
+   behind you on your raft (the same spot Skip takes you to).
+What it answers: what happened (a quake at Deepwell's well flooded the coast), why it matters (the water keeps
+rising and something in it moves), what to do (survive and sail east).
+
 ## 2. Who's on the radio
 - **The Last City**: one dry city behind a seawall, far east. Its radio repeats: "We are dry. Sail east. Five
   hundred days." (intro, third shot).

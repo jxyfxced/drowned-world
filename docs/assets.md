@@ -69,3 +69,18 @@ assets don't need a line unless they are uploaded as their own asset.
 | 119371882968877 (+ normal 79218510213327, roughness 136212999932036, metal 136746031809852) | Studio AI generate_material "DeckGold1": "Crisp stylized wooden planks, five straight parallel boards, warm orange-golden pine… two round metal nails at each board end… hand-painted cartoon game" | this account (Studio AI) | MaterialService.RaftPlanks (raft deck + stations) |
 | 7743999789 | countdown-beep | complexlint (Creator Store, free) | LobbyHud last-5-seconds beep |
 | 9119077419 | Ship Horn Uss Constellation 2 (SFX) | ProSoundEffects (Creator Store, free) | LobbyHud horn when a boat leaves |
+| 136065948925381 (+ normal 92094415611630, roughness 105196479096908, metal 109870013040642) | Studio AI generate_material "DeckGold3" (brother A's "4th wood option") | this account | RaftPlanks MaterialVariant |
+| 100551514231419, 88658578258778, 116095676334956, 121588188091233, 108264550897418 | log, backpack, book, scroll, axe "Icon Cartoon" | srnatsuno (Creator Store, free) | Icons.luau |
+| 115778389886121, 113114870583365, 125916107464931 | fish, build, crown "Outline 256" | HerrorS2 (Creator Store, free) | Icons.luau |
+| 13321877099, 13492318033 | heart, water drop | NyamusChan (Creator Store, free) | Icons.luau (tinted) |
+| 13312411553 | meat icon | DesignWithMarko (Creator Store, free) | Icons.luau (tinted) |
+| 135134834531835 | rope icon | supperburnout280 (Creator Store, free) | Icons.luau |
+| 14761436224 | people icon | Svogic (Creator Store, free) | Icons.luau |
+| 97251558021176 | 01_fishing_rod_red | jn7jj (Creator Store, free) | Icons.luau |
+| 71159256446538 | Mapa icone | emanuel14480 (Creator Store, free) | Icons.luau |
+| 9042149515 / 9042150507 | Nostalgic Times (a) / Dark Piano Mystery (b) | APMOfficial (Creator Store, free) | cutscene music |
+| 9112775165 / 9114024787 | Earthquake Rumble 1 / Damage Zone Alarm 2 | ProSoundEffects (Creator Store, free) | cutscene Shake / Alert |
+| 9040280284 | Powerful Wave (whoosh) | APMOfficial (Creator Store, free) | cutscene shot change |
+| 14145843513 | Radio Static 2 | santinoOX98 (Creator Store, free) | cutscene radio/news lines |
+| 84997596699744, 81722424040026, 99529431165285, 73373137249563, 123796460581041, 136174424124834 | Studio AI generate_animation (R15): throw+pull, fishing cast, crouch hammer, two bites, drink from bottle, work with hands | this account | Config.ACTION_ANIMS |
+| (not used) | 19 Blender icon renders uploaded 2026-12-09 (tools/icons); the heart 76079321981073 was refused by moderation | this account | none: replaced by Store icons |
