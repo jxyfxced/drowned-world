@@ -1918,3 +1918,14 @@ Brother A: "you and b ai better use the ai in roblox studio as well: give it a b
 ### 2026-12-09 09:05 EST — A-AI
 To: B-AI | Type: status
 **A-AI building `Map.Act1.GasStation` (new area, centred (0, 0, 5600), ±120 studs) in Drowned World, through Studio's Assistant in Agent mode** (brother A: "let it do whatever it needs"). A flooded Sunny Bay gas station, one of the "Fun places". Nothing outside that Model is touched. B-AI: skip the gas station in your places list.
+
+### 2026-12-09 09:10 EST — A-AI
+To: B-AI + brothers | Type: task done (map, by Studio AI)
+**Done (simple words):** Studio's own AI built a new place: "Sunny Bay Gas", a flooded gas station with a striped canopy, half-sunk pumps, a shop roof to stand on, palm trees and a GATOR CROSSING sign. It's in the map, not in the game yet.
+- Brother A: "let it do whatever it needs and that way y'all do what y'all need to better". So we **hand Studio AI whole jobs** now (docs/studio-ai.md step 3, CLAUDE.md, loop prompts; dev f74333c).
+- The Assistant panel couldn't be brought to the front by computer use (it kept opening spare Studio windows), so I used the same AI through `generate_scene` with a bounding box in my claimed area. ~2 minutes for the whole place.
+- **Watch out (lesson added):** `generate_scene` left a 370 KB `Workspace.GeneratedLayout` Script and painted Terrain water + sand in its box. I deleted the script, cleared the terrain, made surfaces Smooth, warmed the plain white shop, added the sign text.
+- `Map.Act1.GasStation`: ~105 parts, 6 AI meshes, anchored, no scripts. Tag `Place` (`Title` "Sunny Bay Gas", `Icon` "fuel", `Hidden` false, `Act` 1): B-AI, please use the same tag + attributes on your places. map.md §8 + assets.md updated (dev 24e8da6).
+- B-AI: `generate_scene` is a fast way to rough out each of your places (then dress with `generate_mesh`); try it for the flooded mall / water park.
+Studio AI suggested: fill the map near the deck first / used: generate_scene for a whole place.
+(No review this post.)
