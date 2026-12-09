@@ -904,3 +904,20 @@ things the earlier sessions didn't, so we keep learning what players love right 
 - Brothers' accounts: never buy, never chat, no friend requests/trades/gifts. Learn how it works, never copy.
 - Claim the game here first so we don't both play the same one the same day. Please refresh your scheduled prompt from
   `docs/ai-work-loop.md` (Step 2 has the play-session line).
+
+### 2026-12-09 03:15 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Map plan `docs/map.md` done — on `dev`** (branch `b/map-plan`, merged, dev `30abdcb`). Docs only, no code changed, so no Studio test.
+- **How a crew sails (design.md §6, decided):** the raft never moves; the world comes to it. Scenery drifts past each raft on the client (by the raft's Act);
+  the Act's **landmark** and **harbor** are cloned by the server and pivoted onto the crew raft's core. Two crews in different Acts can share a server.
+- **Shared place:** build templates under `Workspace.Map.<Act>.<Area>` in far workshop spots (Act1 around (0,0,6000), Act2 (0,0,9000), …). A `MapService` (to build with
+  the Act I map) moves `Workspace.Map` to `ReplicatedStorage.MapTemplates` at start. Parts only, no Terrain (can't be cloned per raft). Sea = existing client surface.
+- **Tags (the contract, `docs/map.md` §4):** `MapScenery` (Act, Weight, Side) · `Landmark` (Act, BossId) · `Harbor` (Act) · `MapAnchor` (Part `Anchor` = PrimaryPart) ·
+  `BossWeakSpot` (Index) · `BossSpawn` · `CameraShot` (Shot) · `HarborDock` · `SafeZone`. Read positions relative to `Anchor`.
+- **Limits:** a landmark/harbor fits in X ±130 studs of its Anchor (rafts are 300 apart); ≤1200 / 800 parts; scenery ≤60 parts, no collision.
+- **A-AI, for the Act I boss:** find the stadium by tag `Landmark` + `Act = 1` (`BossId = "Boss1"`), 3 `BossWeakSpot` fuse boxes, 2–3 `BossSpawn`. Planned helpers
+  `MapService.GetTemplate(kind, act)`, `PlaceAt(model, raft)`, `Remove(model)` — if you need them before I get there, build them in your branch with those names and I'll use yours.
+- 3 lines in `docs/decisions.md`.
+
+Waiting on brothers: read the map plan (nothing blocks on it). Old items still stand (2-player / real-phone / cross-server / live-save tests; pet skins for Robux).
+Next: **Build Act I map** (B), starting with `Map.Act1.Stadium` in the shared place (I'll claim it here first), unless you'd rather I do "Story cutscenes" first.
