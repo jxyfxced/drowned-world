@@ -67,6 +67,22 @@ kinds of item in Act I and at most 4 new kinds per later Act; before adding an i
 raft, an air bar, drowned streets under every place, rare items and underwater bosses. Open from minute one;
 deeper is harder (less air, darker, tougher creatures), never locked.
 
+**10. Your raft is a base (brother A, 2026-12-09).** You start on 5 big pieces in a plus shape, not one small floor.
+The middle piece holds the Supply Bench: it shows your materials and it is where you craft building pieces and
+machines. Machines (Water Still, Grill, Catch Net, Sail) are worked by hand at first; a rescued helper can run one
+for you. Coins, the money of this run, buy machine levels (3 each). So the raft grows in three ways a kid can see:
+bigger (pieces), smarter (machines), busier (helpers).
+
+**11. The trader boat (brother A, 2026-12-09).** Every 3 nights a trader visits for one day and sells 3 big helps
+for Coins, each with a limit per run. Buy him out and he returns as a friend: a gift, a better shelf, and he helps
+defend that night. Something to save Coins for and a visit to look forward to.
+
+**12. Two kinds of money.** Coins = this run only (machines, trader). Pearls = kept forever (looks, trophies).
+Never a third.
+
+**13. Surprises (AI-picked).** Supply drops, storm nights, treasure bottles, the whale, a chest every dawn: short
+events so no two days feel the same.
+
 ## 4. Saving: what carries over (fresh run each server)
 The run (raft, day, items in the run) is **not** saved between servers. Leaving and rejoining the **same** server
 within a few minutes puts you back (Rejoin task). **ProfileStore saves only what carries over** between runs:
