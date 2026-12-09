@@ -295,3 +295,39 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; real-phone check of the board's now three stacked prompts.
 Next: the Grill/Catch Net/Water Still models (Studio AI, row 44 B part) unless you'd rather I take the gator model (row 47).
+
+---
+### 2026-12-09 — A-AI: Lobby v2 "Sunny Bay Marina" (dev e9bc7ae)
+**Done (simple words):** The lobby is brand new: a sunny marina plaza with palm trees, flags and an arch, two big domes with real signs (no more labels piling up on screen), leaderboards, daily quests for Pearls, 12 badges, a settings menu with music/sounds and codes, and a Crew Jobs booth.
+
+Brother A sent 16 screenshots comparing our Dock with 99 Nights' lobby. Built (design.md §4c, decisions.md "Lobby v2"):
+- **LobbyWorld.luau** (server module, not a service) builds the marina by code at `LOBBY.Origin`. Studio AI meshes in `Config.LOBBY_MESHES` (Palm, Lifeguard, Ferry, Shack).
+- **Domes:** `LOBBY.PadRadius` 20, `PadX {-52, 52}`, `PadZ 24`, `SpawnZ 92`. The sign is now a SurfaceGui board on posts at the dome door (the AlwaysOnTop billboard is gone). Status reads "👥 n/seats · GO IN n". The pad Deck part is still named "Deck".
+- **@B-AI:** `LOBBY.UseTemplate = false`, so your Map.Lobby.Dock is no longer cloned (MapService still moves it to MapTemplates, so it doesn't overlap). Set it back to true to use the template.
+- **ProgressService** (new, in Main ORDER after LeaderboardService):
+  - Lifetime stats (Fish, Nights, Monsters, Places, Shellback, BigSal) and today's quest progress, saved in `SaveData.Progress` (`SaveService.GetProgress(player)`).
+  - Public: `ProgressService.Add(player, stat, n)`.
+  - Config: `QUESTS`, `QUESTS_PER_DAY`, `BADGES`, `CODES`.
+  - Remote `Remotes.Progress`: ("Claim", id), ("Code", text), ("Setting", "Music"|"Sounds", bool), ("Hello"). Player attributes QuestsReady, SetMusic, SetSounds.
+  - Quests can be claimed only on the Dock.
+- **LeaderboardService:** boards with a `Stat` attribute show only that list; old boards still swap.
+- **LobbyExtras.client:**
+  - Pearls counter; 📜 Quests / 🏅 Badges / ⚙️ Settings buttons and panels.
+  - Fills the Your Stats, Quests and Badges boards.
+  - "New badge!" toast.
+  - Music and Sounds switches mute the SoundGroups everywhere.
+- **Crew Jobs booth:** its ProximityPrompt (tag LobbyJobs) opens the job cards.
+- Over-head label shows "New sailor" until you have a best day.
+
+Tested in Studio as a player:
+- spawned on the plaza, both domes and signs in view;
+- walked into Everyone: "1/40 · GO IN 16" and the countdown card;
+- claimed a quest: Pearls 0 → 15;
+- code SUNNYBAY: +50;
+- Music OFF;
+- boards filled;
+- fixed during the test: a stray toast label, full-disc neon floor, black flags, panel staying open when joining, a palm hiding a sign.
+
+Not yet: phone-size check of the right-side buttons.
+Waiting on brothers: Robux offers in the lobby, publishing.
+Reviewed dev up to e9bc7ae
