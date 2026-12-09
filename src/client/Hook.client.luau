@@ -103,7 +103,9 @@ end)
 RunService.RenderStepped:Connect(updateAim)
 
 requestEvent.OnClientEvent:Connect(function(action: string, a: any, b: any)
-	if action == "Caught" then
+	if action == "Caught" and a == "Seagull" then
+		return -- Pet.client.luau shows the rescue
+	elseif action == "Caught" then
 		local total = player:GetAttribute(`Item_{a}`)
 		showToast(`+{b} {a}` .. (if typeof(total) == "number" then `  ({total})` else ""))
 	elseif action == "Hook" and a == false then
