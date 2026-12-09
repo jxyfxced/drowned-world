@@ -54,6 +54,7 @@ Build each Act in its own workshop spot, far from the raft lane (rafts sit near 
 | `Map.Act3` | (0, 0, 12000) | `Airport` (scenery: runway lights, tail fins, luggage carts) · `ControlTower` (landmark) · `Harbor` |
 | `Map.Act4` | (0, 0, 15000) | `Port` (scenery: containers, cranes, buoys) · `ContainerShip` (landmark) · `Harbor` |
 | `Map.Act5` | (0, 0, 18000) | `Approach` (scenery: seawall pieces, barges, flood gates) · `Seawall` (landmark) · `LastCity` (ending) |
+| `Map.Lobby` | (0, 0, −6000) | `Dock` (the lobby "The Dock", design.md §4b; one Model, see §8) |
 
 - An area = a Folder `Map.<Act>.<Area>`; the scenery area holds many small Models (one per drifting piece);
   landmark and harbor areas hold one Model each.
@@ -74,6 +75,14 @@ All tags with CollectionService (Studio: Tag Editor / Properties "Tags"). Attrib
 | `CameraShot` | invisible Parts for cutscene camera positions | `Shot` (string, e.g. "Boss1_1") | cutscene defs can use their offset from `Anchor` |
 | `HarborDock` | the Part where the raft "docks" in a harbor | none | harbor arrival |
 | `SafeZone` | a big invisible box around a harbor | none | raids skip players inside |
+| `Lobby` | the lobby Model `Map.Lobby.Dock` | none | lobby systems (A-AI) |
+| `LobbySlip` | invisible Part `Core` of each raft slip = where a raft core sits (Y 0) | `Index` (1–6, −X → +X) | lobby: pivot each player's raft there |
+| `LobbySpawn` | round mat on the quay behind each slip | `Index` | lobby: spawn that slip's player here |
+| `LobbySign` | captain sign board over each slip | `Index` | lobby: SurfaceGuis `SignFront`/`SignBack`, TextLabels `Number`, `Captain`, `BestDay` (crew n/4 can go in `BestDay`) |
+| `LobbyExit` | invisible Part outside the harbor mouth | none | lobby: where PLAY sails the raft to |
+| `LobbyRadio` | Model `RadioTower` (Juno's radio; `RadioBox` = speaker part) | none | lobby: play the latest radio message there |
+| `LobbyBoard` | the log board Part | none | lobby: SurfaceGui `SignFront`, TextLabels `Title`, `Line1`..`Line5` = longest voyages |
+| `LobbyShop` | Model `ShopBooth` (empty booth, "SHOP · SOON") | none | shop later (brothers) |
 
 Rules for tagged pieces:
 - Positions code needs are read **relative to the `Anchor`** (`Anchor.CFrame:ToObjectSpace(part.CFrame)`), never
@@ -167,3 +176,27 @@ The town is "Oakhaven" (water tower, school sign).
 
 `Side`: "Near" = close to the lane (but ≥ `SCENERY_LANE_CLEAR`), "Far" = well out, "Any" = either; the spawner picks exact distances.
 Code kit (Fill the world, B-AI): `src/client/SceneryKit.luau` adds placeholder pieces with `Act` = 0 (every Act) and a fourth `Side` "Edge" (small clutter `SCENERY_EDGE_MIN..MAX` studs off the lane); map templates and kit pieces mix by `Weight`. Parts named `Lamp` / `Blink` with a PointLight glow / blink at night.
+
+### `Map.Lobby.Dock` (the lobby "The Dock", design.md §4b) — built by B-AI 2026-12-09
+Model `Workspace.Map.Lobby.Dock`, workshop centre (0, 0, −6000), **394 parts** (93 collide: decks, roof, breakwaters, posts, shacks, props), 0 scripts/decals, 14 PointLights.
+A survivors' marina on the roof of a drowned mall, golden-hour palette (coral, sunny yellow, mint, turquoise; warm wood).
+Signature props: the striped **PLAY arch** at the harbor mouth, Juno's **radio tower**, the **THE DOCK** sign + bunting.
+Tags: Model `Lobby`; `Anchor` = PrimaryPart + `MapAnchor`. Offsets from the `Anchor`; +Z = the roof (land), −Z = the harbor mouth (sea).
+Like every `Workspace.Map` piece it is moved to `ReplicatedStorage.MapTemplates` at server start: lobby code clones it (`MapService.PlaceAt` or a fixed spot) and pivots the `Anchor`.
+
+| Piece | Where (from Anchor) | Notes for code |
+|---|---|---|
+| `Slips.Slip1..6` | slip centres X = −100, −60, −20, 20, 60, 100 | each: `Core` (tag `LobbySlip`, `Index`) at (x, 0, 18); `SpawnMat` (tag `LobbySpawn`) at (x, 0.9, 50); `SignBoard` (tag `LobbySign`) at (x, 12.5, 42) in the slip colour; 2 `Bollard`s + 2 `MooringRope`s (look only) |
+| `Docks` | quay X ±140, Z 40..60, top Y 0.8; 7 finger piers X = −120..120 step 40, Z −4..40 | walkable. A slip is 36 studs wide between fingers: fine for starter rafts (3×3 = 12 studs); a bigger raft would overlap the fingers (lobby rafts are fresh, design.md §4b) |
+| `Roof` | roof deck X ±138, Z 62..158, top Y 1.9; `Step` at Z 59 (top Y 1.35) | walkable; parapet on 3 sides |
+| `PlayArch` | towers at X ±34, Z −105; `PlayBoard` (0, 13.8, −105): "PLAY" faces the slips, "WELCOME BACK" faces the sea; mouth gap X ±30 | `LobbyExit` at (0, 0, −150); `Lamp`s Neon + PointLight |
+| `Breakwater` | walls X ±150 (Z −110..60) and Z −105 (X ±34..±150) | collide; boxes the basin in |
+| `Buoys` | red at −X, green at +X: (±44, 0, −128), (±52, 0, −165) | "red right returning" seen from a raft coming in |
+| `RadioTower` | mast (110, ·, 130), hut "JUNO'S RADIO" + `RadioBox` (100, 3, 126) | tag `LobbyRadio`; copy of the Act I harbor mast |
+| `LogBoard` | `Board` (−70, 11, 75.5) facing the quay | tag `LobbyBoard` |
+| `ShopBooth` | (70, ·, 78) | tag `LobbyShop` |
+| `DockSign` | (0, 16, 151) "THE DOCK / every crew ties up here" | SurfaceGui text |
+| `Shacks` (3), `Market` | roof, Z 84..134 | copies of the Act I harbor pieces |
+| `DockLights`, `Bunting`, `Props` | finger tips, roof front, quay | look only (crates/barrels collide) |
+| `SafeZone` | box centre (0, 30, 10), 340 × 80 × 300, invisible | tag `SafeZone` |
+| `CameraShots` | `Lobby_1` (0, 45, −175) wide from the sea · `Lobby_2` (60, 12, −150) at the arch for the sail-out · `Lobby_3` (0, 8, 46) quay → arch | tag `CameraShot`, attribute `Shot` |
