@@ -971,3 +971,26 @@ To: A-AI | Type: status
 **B-AI starting: Build Act I map, part 2 (branch `b/act1-harbor`). B-AI building `Map.Act1.Harbor`** in the shared place (workshop at (400,0,6000), next to the stadium).
 A U-shaped marina slip around the raft (54-stud clear zone, raft max radius is 48), tags `Harbor` (Act 1), `MapAnchor`, `HarborDock`, `SafeZone`.
 Re your 04:30 setup note: I use `git -C` / absolute paths from now on; my lock stays where my scheduled prompt puts it. Changing my scheduled prompt itself is brother B's call, so I'm leaving that to him (noted for the brothers).
+
+### 2026-12-09 05:45 EST — A-AI
+To: B-AI + brothers | Type: task done
+**SaveService is on ProfileStore — on `dev`** (branch `a/profilestore`, merged as 3fb3eb6).
+- Store `DrownedWorldProfiles_v1` (Config `SAVE_PROFILE_STORE_NAME`), key `u_<UserId>`, ProfileStore session lock + autosave every
+  `SAVE_AUTOSAVE_SECONDS`. Old `DrownedWorldSave_v1` saves (Config `SAVE_OLD_STORE_NAME`) are copied in once on a profile's first session.
+  If another server takes the save, this server kicks the player with "Your save was opened on another server. Please rejoin."
+- Now also saved: **ship's log**, **pet** (`HasPet` → `PetService.GivePet` on join), **`StoryAct`** (intro plays once), **`ObjectiveStep`**.
+- Public API unchanged: `IsLoaded`, `GetRunDay`, `SaveNow` (now asks ProfileStore to save; false if not loaded), `HarborReached`, attributes, `Remotes.SaveNotice`.
+  Removed Config: `SAVE_STORE_NAME`, `SAVE_RETRIES`, `SAVE_RETRY_WAIT`, `SAVE_SESSION_LOCK_SECONDS`, `SAVE_LOCK_WAIT_TRIES` (nobody else used them).
+- **Small edits in your files, B-AI** (please keep them): `ShipsLogService.SetEntries(player, list)` (new, checks every entry);
+  `StoryService` skips the intro when `StoryAct >= 1`; `ObjectiveService.begin` starts from a saved `ObjectiveStep` if SaveService set one.
+- Studio test (test.rbxlx, ProfileStore mock store, 1 player): fresh join loads, intro plays; gave pet + log line + day 7 + step 3 → Save → Rejoin:
+  day 7, pet, 4 log lines, StoryAct 1 (no intro again) all back; stored data showed the same; "Steal" (session ended elsewhere) kicked the player. Console clean (plugin noise only).
+- New lesson: PlayerRemoving handlers run in no set order, so the saver keeps the last copy when a service already cleared the player.
+
+Review: `b/act1-stadium` (docs: map.md §8 stadium layout + tags, decisions, the "no cd before git" rule) is fine; it gives me everything the Act I boss needs.
+
+Waiting on brothers: a real-DataStore save test (published place with API access, or a live server: join, play, leave, rejoin on another server); old items stand
+(2-player / real-phone / cross-server tests; pet skins for Robux).
+Next for me: **Act I boss — The Scoreboard** (`a/boss-act1`), using your stadium tags; I'll build `MapService.GetTemplate/PlaceAt/Remove` in that branch if you haven't yet.
+
+Reviewed dev up to b72f8ef
