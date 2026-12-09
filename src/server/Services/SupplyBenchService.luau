@@ -15,6 +15,7 @@
 --   SupplyBenchService.Take(raft, item, n): boolean        -- all or nothing
 --   SupplyBenchService.FireTier(raft): number               -- crafting level the bench gives right now
 
+local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -135,6 +136,56 @@ local function part(name: string, size: Vector3, cf: CFrame, color: Color3, mate
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = parent
 	return p
+end
+
+-- Station looks (B-AI): swap a station's block parts for its Studio AI mesh (Config.STATION_MESHES). The blocks
+-- stay (made invisible) because they hold the prompts, colliders, fire and boards. Loads once per station kind;
+-- if the mesh does not load, the blocks stay visible.
+local meshTemplates: { [string]: MeshPart | false } = {}
+local function dress(key: string, base: CFrame, floor: BasePart)
+	local look = Config.STATION_MESHES[key]
+	if not look or look.Mesh == "" then
+		return
+	end
+	task.spawn(function()
+		if meshTemplates[key] == nil then
+			local ok, result = pcall(function()
+				return AssetService:CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+			end)
+			if ok and result then
+				local t = result :: MeshPart
+				if look.Texture ~= "" then
+					t.TextureID = look.Texture
+				end
+				t.Anchored = true
+				t.CanCollide = false
+				t.CanTouch = false
+				t.CanQuery = false
+				meshTemplates[key] = t
+			else
+				warn("[SupplyBench] mesh for " .. key .. " did not load, keeping the blocks:", result)
+				meshTemplates[key] = false
+			end
+		end
+		local template = meshTemplates[key]
+		if not template or not floor.Parent then
+			return
+		end
+		local mesh = template:Clone()
+		mesh.Name = key .. "Mesh"
+		mesh.Size = look.Size
+		local height = if look.Tilt ~= 0 then look.Size.Z else look.Size.Y
+		mesh.CFrame = base
+			* CFrame.new(0, height / 2 + look.Lift, 0)
+			* CFrame.Angles(0, math.rad(look.Yaw), 0)
+			* CFrame.Angles(math.rad(look.Tilt), 0, 0)
+		mesh.Parent = floor
+		for _, child in floor:GetChildren() do
+			if child:IsA("BasePart") and table.find(look.Hide, child.Name) then
+				child.Transparency = 1
+			end
+		end
+	end)
 end
 
 local function prompt(parent: Instance, name: string, action: string, object: string): ProximityPrompt
@@ -302,6 +353,7 @@ local function setUpCore(raft: Model, core: BasePart)
 
 	-- The client opens the Craft panel when this prompt fires (CraftPanel.client.luau); the server has nothing to do.
 	prompt(benchTop, "CraftPrompt", "Craft", "Workbench")
+	dress("Workbench", benchCf, core)
 
 	-- Shredder: a yellow box with a dark hopper on top, black stripes, a chute, sparks when it runs.
 	local shredCf = top * CFrame.new(cell * 0.24, 0, 0)
@@ -321,9 +373,14 @@ local function setUpCore(raft: Model, core: BasePart)
 	sparks.EmissionDirection = Enum.NormalId.Top
 	sparks.Parent = body
 	st.sparks = sparks
-	-- A sticker on the Shredder's front: barrel in, materials out (no words).
-	local sticker = surface(body, Enum.NormalId.Back)
-	text(sticker, "🛢 ➜ 🟫🧴🔩", UDim2.fromScale(0.05, 0.06), UDim2.fromScale(0.9, 0.28), Color3.fromRGB(30, 30, 35)).TextStrokeTransparency = 1
+	dress("Shredder", shredCf, core)
+	-- A sticker on the Shredder's front: barrel in, materials out (no words). Its own see-through panel just in
+	-- front of the Shredder model (B-AI's mesh hides the block body).
+	local stickerPanel = part("ShredSticker", Vector3.new(2.6, 0.9, 0.05), shredCf * CFrame.new(0, 3.1, 1.85), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, core)
+	stickerPanel.Transparency = 1
+	stickerPanel.CanQuery = false
+	local sticker = surface(stickerPanel, Enum.NormalId.Back)
+	text(sticker, "🛢 ➜ 🟫🧴🔩", UDim2.fromScale(0.02, 0.05), UDim2.fromScale(0.96, 0.9))
 	local shredPrompt = prompt(body, "ShredPrompt", "Shred junk", "Shredder")
 	shredPrompt.Triggered:Connect(function(player)
 		shred(player, st, body)
@@ -336,12 +393,12 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	local st = stationFor(raft)
 	st.hearth = hearth
 	local pitCf = hearth.CFrame * CFrame.new(0, hearth.Size.Y / 2, 0)
-	-- Six big stones ring the pit, one per fire level: a reached level's stone glows like embers while the fire
+	-- Six stones ring the pit (just outside B-AI's fire-pit model), one per fire level: a reached level's stone glows like embers while the fire
 	-- burns (our own take on the hits' fire meters: the fire itself shows how far it has grown).
 	local stones = {}
 	for i = 1, #Config.FIRE_LEVEL_FED do
 		local a = (i - 1) / #Config.FIRE_LEVEL_FED * math.pi * 2 + math.pi / 2
-		local stone = part("LevelStone", Vector3.new(1.5, 1.1, 1.5), pitCf * CFrame.new(math.cos(a) * 2.5, 0.55, math.sin(a) * 2.5) * CFrame.Angles(0, a, math.rad(8)), Color3.fromRGB(112, 112, 120), Enum.Material.Slate, hearth)
+		local stone = part("LevelStone", Vector3.new(1.2, 0.8, 1.2), pitCf * CFrame.new(math.cos(a) * 3.6, 0.4, math.sin(a) * 3.6) * CFrame.Angles(0, a, math.rad(8)), Color3.fromRGB(112, 112, 120), Enum.Material.Slate, hearth)
 		stone:SetAttribute("Level", i)
 		table.insert(stones, stone)
 	end
@@ -365,6 +422,7 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 		part("Firewood", Vector3.new(2.4, 0.6, 0.6), pitCf * CFrame.new(-4, 0.3 + i * 0.55, 2.6 + (i % 2) * 0.3), Color3.fromRGB(150, 96, 52), Enum.Material.Wood, hearth)
 	end
 	st.flame, st.fire, st.light = flame, fire, light
+	dress("Campfire", pitCf, hearth)
 	-- A wooden sign stuck in the deck beside the pit, facing the Workbench floor: fire level, fuel, wood to the next level.
 	local signCf = pitCf * CFrame.new(3.8, 0, -2.6) * CFrame.Angles(0, math.rad(-25), 0)
 	part("SignPost", Vector3.new(0.35, 2.9, 0.35), signCf * CFrame.new(0, 1.45, 0), Color3.fromRGB(70, 46, 28), Enum.Material.Wood, hearth)
