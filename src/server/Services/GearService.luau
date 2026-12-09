@@ -49,12 +49,14 @@ function GearService.ArmorOf(player: Player): Armor?
 	return best
 end
 
--- The player's crew job (Config.CLASSES entry), from the "Class" attribute SaveService/LobbyService set.
+-- The perks of the player's crew job at its level (a Config.CLASSES[..].Levels entry: BiteMult, LootMult,
+-- DamageMult, HealthBonus, Starter), from the "Class" attribute and the "Job_<Id>" level JobsService sets.
 function GearService.ClassOf(player: Player): { [string]: any }?
 	local id = player:GetAttribute("Class")
 	for _, c in Config.CLASSES do
 		if c.Id == id then
-			return c
+			local level = math.clamp(tonumber(player:GetAttribute("Job_" .. c.Id)) or 1, 1, #c.Levels)
+			return c.Levels[level]
 		end
 	end
 	return nil

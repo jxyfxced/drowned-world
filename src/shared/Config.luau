@@ -1415,15 +1415,85 @@ local Config = {
 		BoardRows = 5,
 	},
 
-	-- Crew jobs (classes), picked on the Dock (brother A 2026-12-09 "lobby should have classes"; research:
-	-- docs/research/study-lobbies-classes.md). 3 cards (kids: at most 3 choices), all free, one perk each, no stats
-	-- shown. The last pick is saved and is the default next time. Perk numbers are multipliers on the normal value.
+	-- Lobby day and night (brother A 2026-12-09: "time can change in lobby"; LobbySky.client.luau). Display only:
+	-- while you stand on the Dock (player attribute InLobby) your client runs its own slow clock instead of the sea's
+	-- DayCycleService clock, the same for everyone on the Dock (it counts from server time). Look.client blends the
+	-- sky colours from it as usual. A full Dock day = DaySeconds of light + NightSeconds of dark.
+	LOBBY_SKY = {
+		Enabled = true,
+		DaySeconds = 240, -- 06:00 -> 18:00 on the Dock
+		NightSeconds = 90, -- 18:00 -> 06:00 on the Dock (short: the Dock is a nice place to wait)
+		Offset = 0.35, -- 0..1: where in the Dock day the clock starts at server time 0 (0.35 = early afternoon)
+	},
+
+	-- Crew jobs (classes), picked on the Dock (brother A 2026-12-09: "many more jobs, each a character, 3 levels, a
+	-- Jobs shop with mannequins"; research: docs/research/study-lobbies-classes.md). JobsService sells them for
+	-- Tickets (player attribute Pearls) and saves each job's level (1-3); the first FREE_JOBS are free at level 1.
+	-- The last pick is saved and is the default next time.
+	-- Price[n] = Tickets to get level n. Levels[n] = the perks at that level (GearService.ClassOf returns it):
+	--   BiteMult (<1: fish bite sooner), LootMult (break in faster), DamageMult (hit harder), HealthBonus (+max
+	--   health in the run), Starter = { Item = amount } given when the boat leaves the Dock (InventoryService names).
+	-- Look = the mannequin / picker character (src/shared/JobLook): Shirt, Pants, Skin, Hat (Cap, Helmet, Bucket,
+	-- Beanie, Wide, Top, Hood, Band), HatColor, Tool (Rod, Axe, Shield, Box, Tank, Ring, Pan, Lamp, Wrench, Rope,
+	-- Bag, Stick, Map), ToolColor.
 	CLASS_DEFAULT = "Fisher",
+	FREE_JOBS = 3,
+	JOB_BUY_COOLDOWN = 0.5, -- seconds between two buy requests from one player
+	JOBS_SHOP = {
+		Offset = Vector3.new(-49, 0, 27), -- shop centre from the Crew Jobs booth (x along the plaza, z to the back)
+		Spacing = 8, -- studs between mannequins in a row (2 rows)
+		PromptReach = 7, -- "See job" prompt distance at each mannequin
+	},
 	CLASSES = {
-		{ Id = "Fisher", Title = "Fisher", Icon = "🎣", Perk = "Fish bite faster", BiteMult = 0.55 },
-		{ Id = "Scavenger", Title = "Scavenger", Icon = "🪓", Perk = "Break in faster", LootMult = 1.6 },
-		{ Id = "Guard", Title = "Guard", Icon = "🛡️", Perk = "Hit monsters harder", DamageMult = 1.3 },
-	} :: { { Id: string, Title: string, Icon: string, Perk: string, BiteMult: number?, LootMult: number?, DamageMult: number? } },
+		{ Id = "Fisher", Title = "Fisher", Icon = "🎣", Stars = 1, Price = { 0, 40, 120 },
+			Look = { Shirt = Color3.fromRGB(70, 130, 90), Pants = Color3.fromRGB(60, 70, 90), Skin = Color3.fromRGB(234, 184, 146), Hat = "Bucket", HatColor = Color3.fromRGB(210, 200, 150), Tool = "Rod", ToolColor = Color3.fromRGB(120, 80, 40) },
+			Levels = { { BiteMult = 0.7 }, { BiteMult = 0.6 }, { BiteMult = 0.5, Starter = { Sardine = 2 } } } },
+		{ Id = "Scavenger", Title = "Scavenger", Icon = "🪓", Stars = 1, Price = { 0, 40, 120 },
+			Look = { Shirt = Color3.fromRGB(150, 110, 70), Pants = Color3.fromRGB(80, 70, 60), Skin = Color3.fromRGB(190, 130, 95), Hat = "Beanie", HatColor = Color3.fromRGB(200, 80, 60), Tool = "Axe", ToolColor = Color3.fromRGB(160, 160, 170) },
+			Levels = { { LootMult = 1.3 }, { LootMult = 1.5 }, { LootMult = 1.7, Starter = { Plank = 3 } } } },
+		{ Id = "Guard", Title = "Guard", Icon = "🛡️", Stars = 1, Price = { 0, 40, 120 },
+			Look = { Shirt = Color3.fromRGB(60, 80, 140), Pants = Color3.fromRGB(40, 45, 60), Skin = Color3.fromRGB(120, 80, 55), Hat = "Helmet", HatColor = Color3.fromRGB(70, 90, 150), Tool = "Shield", ToolColor = Color3.fromRGB(200, 170, 60) },
+			Levels = { { DamageMult = 1.15 }, { DamageMult = 1.25 }, { DamageMult = 1.35, HealthBonus = 15 } } },
+		{ Id = "Medic", Title = "Medic", Icon = "💊", Stars = 1, Price = { 60, 80, 160 },
+			Look = { Shirt = Color3.fromRGB(240, 240, 245), Pants = Color3.fromRGB(110, 190, 200), Skin = Color3.fromRGB(240, 200, 170), Hat = "Band", HatColor = Color3.fromRGB(220, 50, 50), Tool = "Box", ToolColor = Color3.fromRGB(220, 50, 50) },
+			Levels = { { Starter = { Medkit = 1 } }, { Starter = { Medkit = 1 }, HealthBonus = 10 }, { Starter = { Medkit = 2 }, HealthBonus = 20 } } },
+		{ Id = "Lifeguard", Title = "Lifeguard", Icon = "🛟", Stars = 1, Price = { 60, 80, 160 },
+			Look = { Shirt = Color3.fromRGB(230, 40, 40), Pants = Color3.fromRGB(230, 40, 40), Skin = Color3.fromRGB(200, 150, 110), Hat = "Cap", HatColor = Color3.fromRGB(240, 240, 240), Tool = "Ring", ToolColor = Color3.fromRGB(255, 120, 60) },
+			Levels = { { HealthBonus = 20 }, { HealthBonus = 35 }, { HealthBonus = 50 } } },
+		{ Id = "Cook", Title = "Cook", Icon = "🍗", Stars = 1, Price = { 60, 80, 160 },
+			Look = { Shirt = Color3.fromRGB(245, 245, 240), Pants = Color3.fromRGB(70, 70, 75), Skin = Color3.fromRGB(160, 110, 80), Hat = "Top", HatColor = Color3.fromRGB(250, 250, 250), Tool = "Pan", ToolColor = Color3.fromRGB(50, 50, 55) },
+			Levels = { { Starter = { Drumstick = 2 } }, { Starter = { Drumstick = 3, Sardine = 2 } }, { Starter = { Drumstick = 4, Sardine = 3 } } } },
+		{ Id = "Diver", Title = "Diver", Icon = "🤿", Stars = 2, Price = { 120, 120, 240 },
+			Look = { Shirt = Color3.fromRGB(30, 30, 40), Pants = Color3.fromRGB(30, 30, 40), Skin = Color3.fromRGB(230, 190, 160), Hat = "Hood", HatColor = Color3.fromRGB(40, 160, 200), Tool = "Tank", ToolColor = Color3.fromRGB(240, 200, 40) },
+			Levels = { { Starter = { AirTank = 1 } }, { Starter = { AirTank = 2 } }, { Starter = { AirTank = 2 }, LootMult = 1.2 } } },
+		{ Id = "Lamplighter", Title = "Lamplighter", Icon = "🏮", Stars = 2, Price = { 120, 120, 240 },
+			Look = { Shirt = Color3.fromRGB(90, 60, 120), Pants = Color3.fromRGB(50, 40, 60), Skin = Color3.fromRGB(250, 215, 185), Hat = "Wide", HatColor = Color3.fromRGB(60, 40, 80), Tool = "Lamp", ToolColor = Color3.fromRGB(255, 190, 70) },
+			Levels = { { Starter = { Torch = 1 } }, { Starter = { Torch = 2 } }, { Starter = { Torch = 2, Lantern = 1 } } } },
+		{ Id = "Mechanic", Title = "Mechanic", Icon = "🔧", Stars = 2, Price = { 150, 150, 300 },
+			Look = { Shirt = Color3.fromRGB(70, 100, 150), Pants = Color3.fromRGB(70, 100, 150), Skin = Color3.fromRGB(140, 95, 70), Hat = "Cap", HatColor = Color3.fromRGB(240, 140, 40), Tool = "Wrench", ToolColor = Color3.fromRGB(170, 175, 185) },
+			Levels = { { Starter = { Scrap = 3 } }, { Starter = { Scrap = 5 }, LootMult = 1.1 }, { Starter = { Scrap = 8 }, LootMult = 1.2 } } },
+		{ Id = "Rigger", Title = "Rigger", Icon = "🧶", Stars = 2, Price = { 120, 120, 240 },
+			Look = { Shirt = Color3.fromRGB(240, 240, 240), Pants = Color3.fromRGB(40, 60, 110), Skin = Color3.fromRGB(225, 175, 140), Hat = "Beanie", HatColor = Color3.fromRGB(40, 60, 110), Tool = "Rope", ToolColor = Color3.fromRGB(200, 170, 110) },
+			Levels = { { Starter = { Rope = 2 } }, { Starter = { Rope = 3, Plank = 2 } }, { Starter = { Rope = 4, Plank = 4 } } } },
+		{ Id = "Beachcomber", Title = "Beachcomber", Icon = "🐚", Stars = 2, Price = { 120, 120, 240 },
+			Look = { Shirt = Color3.fromRGB(250, 210, 90), Pants = Color3.fromRGB(120, 200, 210), Skin = Color3.fromRGB(205, 150, 115), Hat = "Wide", HatColor = Color3.fromRGB(230, 200, 140), Tool = "Bag", ToolColor = Color3.fromRGB(90, 150, 90) },
+			Levels = { { Starter = { Plastic = 3 } }, { Starter = { Plastic = 5 }, LootMult = 1.15 }, { Starter = { Plastic = 6, Shell = 2 }, LootMult = 1.25 } } },
+		{ Id = "Trader", Title = "Trader", Icon = "💰", Stars = 2, Price = { 150, 150, 300 },
+			Look = { Shirt = Color3.fromRGB(150, 40, 60), Pants = Color3.fromRGB(60, 50, 45), Skin = Color3.fromRGB(180, 125, 90), Hat = "Top", HatColor = Color3.fromRGB(40, 35, 35), Tool = "Bag", ToolColor = Color3.fromRGB(230, 190, 60) },
+			Levels = { { Starter = { Coins = 20 } }, { Starter = { Coins = 40 } }, { Starter = { Coins = 60 } } } },
+		{ Id = "Ranger", Title = "Gator Ranger", Icon = "🐊", Stars = 3, Price = { 250, 200, 400 },
+			Look = { Shirt = Color3.fromRGB(110, 120, 70), Pants = Color3.fromRGB(150, 130, 90), Skin = Color3.fromRGB(150, 100, 70), Hat = "Wide", HatColor = Color3.fromRGB(150, 120, 80), Tool = "Stick", ToolColor = Color3.fromRGB(110, 80, 50) },
+			Levels = { { DamageMult = 1.2, HealthBonus = 10 }, { DamageMult = 1.3, HealthBonus = 15 }, { DamageMult = 1.45, HealthBonus = 25 } } },
+		{ Id = "Firefighter", Title = "Firefighter", Icon = "🧯", Stars = 3, Price = { 300, 200, 400 },
+			Look = { Shirt = Color3.fromRGB(200, 160, 50), Pants = Color3.fromRGB(200, 160, 50), Skin = Color3.fromRGB(230, 185, 150), Hat = "Helmet", HatColor = Color3.fromRGB(210, 40, 30), Tool = "Axe", ToolColor = Color3.fromRGB(210, 40, 30) },
+			Levels = { { HealthBonus = 30, DamageMult = 1.1 }, { HealthBonus = 45, DamageMult = 1.15, Starter = { Torch = 1 } }, { HealthBonus = 60, DamageMult = 1.25, Starter = { Torch = 1 } } } },
+		{ Id = "Captain", Title = "Captain", Icon = "⚓", Stars = 3, Price = { 350, 250, 500 },
+			Look = { Shirt = Color3.fromRGB(30, 45, 90), Pants = Color3.fromRGB(240, 240, 240), Skin = Color3.fromRGB(110, 75, 55), Hat = "Cap", HatColor = Color3.fromRGB(245, 245, 245), Tool = "Map", ToolColor = Color3.fromRGB(230, 210, 160) },
+			Levels = { { BiteMult = 0.85, DamageMult = 1.1, HealthBonus = 10 }, { BiteMult = 0.75, DamageMult = 1.15, HealthBonus = 15 }, { BiteMult = 0.65, DamageMult = 1.2, HealthBonus = 25 } } },
+		{ Id = "Treasure", Title = "Treasure Hunter", Icon = "🗺️", Stars = 3, Price = { 400, 250, 500 },
+			Look = { Shirt = Color3.fromRGB(170, 120, 70), Pants = Color3.fromRGB(90, 70, 50), Skin = Color3.fromRGB(240, 200, 165), Hat = "Wide", HatColor = Color3.fromRGB(110, 70, 40), Tool = "Map", ToolColor = Color3.fromRGB(240, 220, 170) },
+			Levels = { { LootMult = 1.4, Starter = { Coins = 10 } }, { LootMult = 1.7, Starter = { Coins = 20 } }, { LootMult = 2, Starter = { Coins = 30 } } } },
+	} :: { { Id: string, Title: string, Icon: string, Stars: number, Price: { number }, Look: { [string]: any }, Levels: { { [string]: any } } } },
 
 	-- Run goals (brother A 2026-12-09: "amount found x/x ... only like 2 categories that everyone can complete in the
 	-- full run or speed run"). Shown top-left in the game: 🗺️ places found x/N (DiscoveryService, raft attribute

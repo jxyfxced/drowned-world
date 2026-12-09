@@ -47,6 +47,7 @@ local ORDER = {
 	"DiscoveryService",
 	"LeaderboardService",
 	"ProgressService",
+	"JobsService",
 	"RaidService",
 	"RejoinService",
 	"ResumeService",
