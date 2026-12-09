@@ -16,6 +16,7 @@
 --   FindNearest(position, range): BasePart?  -- nearest free piece (not hooked, no catch handler)
 --   Take(part): (string?, number)  -- removes a free piece and returns its item and amount (e.g. a pet fetching it)
 
+local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -44,6 +45,7 @@ local pulling: { [Player]: BasePart } = {}
 local lastHook: { [Player]: number } = {}
 local rng = Random.new()
 local catchHandlers: { [string]: (Player, number, BasePart) -> number } = {}
+local meshTemplates: { [string]: MeshPart } = {} -- item -> loaded AI mesh (Config.DEBRIS_MESHES), cloned per piece
 
 local COLORS: { [string]: Color3 } = {
 	Plank = Color3.fromRGB(150, 105, 60),
@@ -141,15 +143,20 @@ function DebrisService.Spawn(raft: Model, item: string?, offset: Vector3?): Base
 			Config.DEBRIS_SPAWN_SPREAD
 		)))
 
-	local part = Instance.new("Part")
+	local template = meshTemplates[name]
+	local part: BasePart = if template then template:Clone() else Instance.new("Part")
 	part.Name = "Debris"
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanTouch = false
 	part.CanQuery = true -- clients aim at it with the mouse
-	part.Size = SIZES[name] or Vector3.new(2, 1, 2)
-	part.Color = COLORS[name] or Color3.fromRGB(200, 200, 200)
-	part.Material = if name == "Plank"
+	local look = Config.DEBRIS_MESHES[name]
+	part.Size = (template and look and look.Size) or SIZES[name] or Vector3.new(2, 1, 2)
+	if not template then
+		part.Color = COLORS[name] or Color3.fromRGB(200, 200, 200)
+	end
+	part.Material = if template then Enum.Material.Plastic
+		elseif name == "Plank"
 		then Enum.Material.Wood
 		elseif name == "Scrap" then Enum.Material.CorrodedMetal
 		elseif name == "Rope" then Enum.Material.Fabric
@@ -365,7 +372,30 @@ function DebrisService.Init()
 	requestEvent.Parent = remotes
 end
 
+-- AI art pass 5: load each Config.DEBRIS_MESHES look once. A piece spawned before (or if) its mesh loads
+-- keeps the plain-part look. The mesh is stretched to the part size, so hook aim and the gull's perch don't change.
+local function loadMeshes()
+	for item, look in Config.DEBRIS_MESHES do
+		local ok, result = pcall(function()
+			return AssetService:CreateMeshPartAsync(
+				Content.fromUri(look.Mesh),
+				{ CollisionFidelity = Enum.CollisionFidelity.Box }
+			)
+		end)
+		if ok and result then
+			local mesh = result :: MeshPart
+			if look.Texture and look.Texture ~= "" then
+				mesh.TextureID = look.Texture
+			end
+			meshTemplates[item] = mesh
+		else
+			warn("[DebrisService] mesh for " .. item .. " did not load, using the plain part:", result)
+		end
+	end
+end
+
 function DebrisService.Start()
+	task.spawn(loadMeshes)
 	requestEvent.OnServerEvent:Connect(onRequest)
 	RunService.Heartbeat:Connect(step)
 	Players.PlayerRemoving:Connect(function(player)
