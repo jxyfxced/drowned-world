@@ -103,6 +103,16 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
 - **Art (placeholders allowed):** make it look decent now; the brothers replace it later. Everything visual
   follows `docs/art-style.md` (bright and fun like the niche hits, not grey and gloomy).
   - Studio AI generation (mesh, material, texture, procedural models) and simple modular parts: OK.
+  - **Use Roblox Studio's AI tools for art (brother A, 2026-12-09), mainly B-AI:** for creatures, bosses and any prop
+    that looks blocky as plain parts, use the Studio MCP generators: `generate_mesh` (textured mesh from a prompt; set
+    `maxTriangles`: bosses ≤ 6000, creatures ≤ 3000, props ≤ 1500, for phones), `generate_texture` (re-texture a mesh),
+    `generate_material` (MaterialVariants: painted wood, barnacle shell, wet concrete), `generate_animation` (idle,
+    attack, swim loops), `generate_scene` (a first draft of an area to edit by hand). Prompts follow art-style.md
+    (bright, stylized, chunky, all ages, no gore). Rules: generate in a test place first, check it against
+    art-style.md rules 11–12, then put it in your claimed area; keep the existing tags/attributes and the weak-spot
+    parts the code uses (a generated mesh can be the look, with the tagged parts kept); **no scripts left in the
+    shared place** (`generate_procedural_model` and `generate_scene` can add a script: delete it or keep only the
+    plain parts it built); log each generated asset in `docs/assets.md` as "Studio AI" with the prompt.
   - Free Creator Store models/audio: OK after a safety check in a local test place: delete every Script,
     LocalScript and ModuleScript inside it, search for `require`/`loadstring`, keep it light. Never paid
     assets, never anything copied from another game.
