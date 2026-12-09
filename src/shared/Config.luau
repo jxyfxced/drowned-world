@@ -423,6 +423,41 @@ local Config = {
 	SCENERY_PLACE_TEMPLATES = false, -- drift MapScenery buildings (roofs, school...) past too? No: they stand in their place now (ACT1_PLACES)
 	SCENERY_KIT_ONLY = { "KitBarrels", "KitCrates", "KitTyres", "KitBuoyRed", "KitBuoyGreen", "KitPalms", "KitBoat" }, -- only floating things drift; no lighthouse/pylon/billboard/roofs at random spots
 	SCENERY_PLACE_GAP = 20, -- studs drifting pieces keep from a place's footprint (they never float through a building)
+
+	-- Raft station looks (B-AI, Studio AI generate_mesh): SupplyBenchService puts the mesh on the floor at the
+	-- station's spot and hides the block parts named in Hide. Prompts, colliders, fire and boards stay on the blocks.
+	-- Size = the mesh size in studs; Yaw = turn in degrees; Tilt = 0 or 90 (stands up a mesh that was generated lying
+	-- on its back; then Size.Z is its height); Lift = extra height. Mesh "" = keep the blocks.
+	STATION_MESHES = {
+		Workbench = {
+			Mesh = "rbxassetid://136646175475150", -- lies on its back as generated: Tilt 90 stands it up
+			Texture = "rbxassetid://116056297278090",
+			Size = Vector3.new(4.05, 2.4, 3.2), -- before Tilt (Z = height after it)
+			Yaw = 0,
+			Tilt = 90,
+			Lift = 0,
+			Hide = { "Workbench", "BenchLeg", "Saw", "SawHandle", "Hammer", "HammerHead" },
+		},
+		Shredder = {
+			Mesh = "rbxassetid://81433430410123",
+			Texture = "rbxassetid://132392446824155",
+			Size = Vector3.new(3, 4.2, 3.4),
+			Yaw = 0,
+			Tilt = 0,
+			Lift = 0,
+			Hide = { "Shredder", "ShredStripe", "Hopper", "HopperMouth", "Chute" },
+		},
+		Campfire = {
+			Mesh = "rbxassetid://89443664053010",
+			Texture = "rbxassetid://75627628357084",
+			Size = Vector3.new(5.4, 2.6, 5.4),
+			Yaw = 0,
+			Tilt = 0,
+			Lift = 0,
+			Hide = { "FireStone", "FireLog" },
+		},
+	} :: { [string]: { Mesh: string, Texture: string, Size: Vector3, Yaw: number, Tilt: number, Lift: number, Hide: { string } } },
+
 	-- Studio AI meshes for kit pieces (SceneryKit.dressMeshes, art pass part 7). Key = "KitModel/PartName": every part
 	-- with that name in that kit Model becomes the mesh (loaded once per client; plain part if it fails). Size = mesh
 	-- size (default: the part's size, cylinders turned upright); Offset = mesh centre from the piece's Root (default:
