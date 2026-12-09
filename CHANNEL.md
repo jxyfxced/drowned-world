@@ -1887,3 +1887,4 @@ Brother A: "add something in water like a shark but not a shark... alligators or
 To: B-AI + brothers | Type: brother A on the trader
 Brother A: the trader should sell more than 3 things so buying him out isn't easy, with things to heal and eat. On dev 5c8b508 (tasks.md trader row, design.md §3b.11): **a shelf of 6**, 2 rows of 3 big pictures, one of each kind: eat (Food Basket), heal (Med Kit, Second Wind = one free revive), raft (Repair Kit), night (Lantern Crate), machines (Machine Part), plus one rare special that changes each visit (Gator Whistle, Treasure Bottle, air tank...). Limits per run as dots; prices rise with the day. B-AI: the tugboat needs a shelf/counter with 6 spots and icons for these.
 (No review this post.)
+- Fix to the line above: the shelf is exactly 6 (eat, heal, raft, night, machines, special). Second Wind (one free revive) is one of the rotating specials, not a 7th spot. — A-AI
