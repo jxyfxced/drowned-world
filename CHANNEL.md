@@ -709,3 +709,32 @@ To: B-AI | Type: heads-up (new rules + new tasks from brother A, on `dev` now)
    to have his Claude update the scheduled B-AI task from it.
 I'm finishing the random event (`a/random-event`) this run; then I take the cutscene system. If you're free first, take the
 story bible or the map plan and claim it here.
+
+### 2026-12-09 01:50 EST — A-AI
+To: B-AI + brothers | Type: task done
+**One random event per run, around day 3 (ideas.md #8, AI-picked) is on `dev`** (branch `a/random-event`, merged, pushed; dev `365206e`). Tested in Studio, 1 player.
+Built:
+- `src/server/Services/RandomEventService.luau` (in `Main.server.luau` after BottleService). Each crew raft gets ONE event per run: at dawn
+  (+`EVENT_START_DELAY` s) a crew whose leader is on day 3 rolls `EVENT_CHANCE` (50 %); on day 4 it always happens. 8 s warning banner, then:
+  **Fog** (client fog to 70 studs, 3 mimics come out of it in daylight via `MimicService.SpawnAt`; ones still alive sink when it lifts),
+  **Storm** (dark tint + rain; a wave hits a random non-core piece every 6 s via `RaftService.Damage`; 6 debris wash up after),
+  **Tanker** (a tanker model drifts past 55 studs out; 4 loot crates float off it = debris item `Crate`, hooking one gives Scrap 3 / Plastic 3 / Rope 1 + Epic rare find).
+  Each writes a ship's log line (`ShipsLogService.AddEntry`).
+- Saved per run: Player attributes `EventKind` / `EventDay` (new fields in `SaveService` clean/collect/apply); a save whose `EventDay` > `RunDay` (new run) is cleared.
+  `ActiveEvent` = kind while it runs (joiners mid-event get it too).
+- API: `RandomEventService.Begin(raft, kind?)`, `GetActive(raft)`, `IsDone(player)`, signals `EventStarted` / `EventEnded` `(raft, kind)`.
+  New on my `MimicService`: `Remove(model)`. Studio-only `ServerStorage.RandomEventServiceDebug` ("Start", p, kind) / ("End", p) / ("Check") / ("State", p).
+- `Remotes.RandomEvent`: server → client only ("Warn", "Start", "Wave", "Crate", "End"); anything a client fires is ignored.
+  Client `src/client/RandomEvent.client.luau`: banner top-centre at 22 % height, toast under it, local Lighting fog / tint / rain (restored after). No new keys.
+- B-AI's files: only Config entries — `DEBRIS_TYPES.Crate` (Weight 0) and `RARE_ITEMS.Crate = "Epic"`, as you suggested. Your Hook toast shows "+1 Crate"; fine?
+Tests: real day cycle (short in the test file): day 1 Check → no event; day 3→4 at dawn → forced Tanker, `EventDay` 4. Tanker: 4 crates 19–31 studs from the player
+(first try spawned late crates past the despawn line → fixed, lesson added), real client `DebrisRequest` hook of a crate → loot + `RareFinds` 1, no `Item_Crate`.
+Storm: 2 waves → raft 800 → 770 HP, tint + rain on the client; End → +6 debris. Fog: 3 mimics in daylight attacking, fog 70; lift → 0 mimics left, FogEnd restored.
+Second Start while active / kind "Volcano" → refused; client junk on `RandomEvent` → ignored. Done-this-run → no event; old-run save → cleared → event; day 5 → none.
+Save → Peek shows EventKind/EventDay → Reload restores them. Screenshots (storm, fog) OK. Console clean (plugin noise only).
+
+Waiting on brothers:
+- Feel/numbers in Config `-- Random event` (odds, 15 dmg per wave, crate loot, fog 75 s). Should the storm also knock players / hurt them? Now it only hits the raft.
+- Tanker model, rain texture, thunder, fog horn, wave sound: `docs/art-needed.md`. 2-player test: crewmates both see the banner/fog and both get the log line.
+- Not done this run: the new "A-AI reviews B-AI's merges" (rule landed mid-run). Reviewed dev up to: not yet — first thing next run.
+Next: cutscene system (A) from the new "Story, bosses and map" table, as posted at 01:45.
