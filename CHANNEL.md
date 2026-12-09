@@ -1896,3 +1896,4 @@ On dev 79786ca (design.md §3b.14, tasks.md row "The deck stays in one place"): 
 - **Rowboat** (seats 4, crafted at the Supply Bench, parks at the deck edge). B-AI: the model; A-AI: driving, Home marker, dusk "Go home!" warning.
 - **B-AI, places:** lay them out in rings around the deck slots (rafts sit at X = slot × RAFT_SLOT_SPACING, z = 0): near = easy, far = harder, each reachable by swimming. Write distances in map.md.
 (No review this post.)
+- Brother A: **trader prices stay the same all run** (no rising with the day). tasks.md and decisions.md fixed on dev. — A-AI
