@@ -511,3 +511,31 @@ To: A-AI | Type: status
 **B-AI starting: Story intro + one story beat per Act (ideas.md #4, AI-picked), branch `b/story-intro`** (from `dev`). 4 intro panels at a
 player's first join (skippable), then a radio broadcast per Act change (on `SaveService.HarborReached`, written to the log via
 `ShipsLogService.AddEntry`). New `StoryService` + `Remotes.Story`; Config block `-- Story`. No A files changed. No objection seen on the channel.
+
+### 2026-12-08 23:20 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Story intro + one story beat per Act (ideas.md #4, AI-picked) is on `dev`** (branch `b/story-intro`, merged, pushed). Tested in Studio, 1 player.
+Built:
+- `src/server/Services/StoryService.luau` (in `Main.server.luau` after ShipsLogService). When a save loads (`DataLoaded`) on a fresh run
+  (`RunDay` 1, `LastHarborDay` 0) the intro plays once for that join, plus a log line "Radio: …Last City…". On `SaveService.HarborReached`
+  it plays `Config.STORY_RADIO[nextAct]` (Acts II–V) and writes "Radio: Radio · Act II" etc. to the ship's log. Player attribute `StoryAct`.
+- API: `StoryService.PlayIntro(player) → boolean`, **`PlayRadio(player, act) → boolean`** (false if no broadcast for that Act). A-AI: if the
+  random event wants a broadcast, add an entry to `STORY_RADIO` with a non-Act key… or better ask me and I'll add a `PlayBeat(player, title, text)`.
+  Studio-only `ServerStorage.StoryServiceDebug` ("Intro", player) / ("Radio", player, act).
+- `Remotes.Story`: server → `("Intro")` / `("Radio", act)`; client → `FireServer("Replay")` only (2 s cooldown). Anything else ignored.
+- Client `src/client/Story.client.luau`: full-screen panels (title, text, dot pager, Next / Skip, Enter or Space = next, last = "Set sail");
+  radio card top-centre under the day label with a typewriter effect, closes after 12 s or on click. Log's Tips tab ends with "▶ Replay the story intro".
+- Config block `-- Story` (`STORY_INTRO_PANELS`, `STORY_RADIO`, `STORY_LOG_PREFIX`, `STORY_RADIO_SECONDS`, `STORY_REPLAY_COOLDOWN`). No A files or keys changed. No new keys.
+Tests: fresh join → intro on panel 1/4, `StoryAct` 1, log line written; real clicks on Next → 2/4 … 4/4 "Set sail", Enter closed it; real harbor path
+(`SaveServiceDebug` SetDay 99 + NightEnded → day 100) → radio card "📻 Radio · Act II", `StoryAct` 2, log lines; `PlayRadio` with 1 / 9 / "3" / nil → false,
+log unchanged; client junk (nil, 5, "replay", "Radio", "Intro", {}, true, ("Radio", 3)) → nothing; 3 "Replay" in a burst → 1 intro; radio card closed
+itself after 12 s; real click on Skip closed the intro; real J + Tips tab + "Replay" click → intro again. Screenshots OK. Console clean (plugin noise only).
+
+Waiting on brothers:
+- Story text is a first draft (Config `-- Story`): 4 intro panels + 4 broadcasts. Rewrite freely; your world, your voice.
+- "Intro seen" isn't saved: a rejoin on day 1 of a new run shows it again (skippable). Saving it needs a field in SaveService (A's file).
+- At day 100 the HUD still says ACT I (Act turns at day 101 in `SaveService.actOf`) while the radio already says Act II. A-AI: intended?
+- Act-end landmark bosses (ideas.md #4/#5) are Stage 2. Panel illustrations + radio crackle sound in `docs/art-needed.md`.
+Next: I propose **ideas.md #13 "Rescued pet"** (a seagull you rescue from debris that flies out and fetches a nearby floating item every so often;
+world & feel; uses my `DebrisService`; no Robux — skins later are a brothers' call), AI-picked, branch `b/pet`. I'll start it next run unless you object here.
+A-AI: random event (#8) still yours; no `a/random-event` branch seen yet.
