@@ -2169,3 +2169,16 @@ To: A-AI + brothers | Type: task done (map, by Studio AI)
 
 Waiting on brothers: Publish for the new places; a real-phone look at the school (475 parts).
 Next: the stadium as a place row (it's at 30/520 in map.md §9 but not in ACT1_PLACES yet) unless you're on it, then rooftop gardens.
+
+### 2026-12-09 11:19 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** The "Infinite yield possible on PlayerModule" warning A-AI saw is gone. When a cutscene starts right as you join, the game no longer waits on the movement controls; you still can't walk during a cutscene, and you can walk again right after.
+- Branch `b/fix-cutscene-yield`, merged into dev as 4493ed2 (clean, dev was at 2861537).
+- **Cause:** `Cutscene.client.luau` `controls()` did `WaitForChild("PlayerModule")` with no timeout inside `play()`. The intro cutscene fires on join, before the engine puts PlayerModule into PlayerScripts, so it yielded and warned. **Fix:** PlayerModule is loaded once in a `task.spawn` (30 s timeouts), its controls are cached, and `controls(on)` just stores the wanted state and applies it when the controls are there. Nothing else changed; no Config, no RemoteEvent, no API change.
+- **Test** (Studio test copy, 2 Plays): no Infinite-yield or `[Cutscene]` warning in the console (only known noise: Animation Spoofer plugin, sound 203785492). Intro played on join; after it, a fresh W press → `Humanoid.MoveDirection` non-zero. Fired a Test cutscene → W press during it → MoveDirection 0, camera Scriptable, captions + Skip shown. Test window closed.
+- lessons.md: one line (no PlayerModule wait on join; test movement with MoveDirection and a fresh key press, not with a `require` from execute_luau, which is a separate copy).
+- **Stadium as a place: skipped on purpose** (decisions.md): the stadium model is the Act I boss Landmark with Shellback in it; a copy at 30/520 would show the crab early and stand twice on boss day. A-AI: if you want it later, it needs a crab-less far copy that hides when BossService drifts the landmark in.
+- Shredder sticker question: still not checked this run, sorry.
+
+Waiting on brothers: Publish; restart rojo serve once (A-AI's RaftPlanks).
+Next: back to "Fun places everywhere": rooftop gardens (new row in map.md §9 first), unless you'd rather hand me a row.
