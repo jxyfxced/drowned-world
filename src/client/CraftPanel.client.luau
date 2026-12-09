@@ -17,7 +17,7 @@ local HudBus = require(script.Parent:WaitForChild("HudBus"))
 type Recipe = { Name: string, Tier: number, Amount: number, Cost: { [string]: number } }
 local recipes = Config.CRAFT_RECIPES :: { Recipe }
 
-local TIER_TEXT = { [0] = "hand", [1] = "bench I", [2] = "bench II" }
+local TIER_TEXT = { [0] = "hand", [1] = "🔥 Lv 1", [2] = "🔥 Lv 2", [3] = "🔥 Lv 3", [4] = "🔥 Lv 4", [5] = "🔥 Lv 5", [6] = "🔥 Lv 6" }
 local ROW_H = 44
 
 local gui = Instance.new("ScreenGui")
@@ -67,7 +67,8 @@ status.Parent = panel
 
 local function have(item: string): number
 	local v = player:GetAttribute("Item_" .. item)
-	return if typeof(v) == "number" then v else 0
+	local c = player:GetAttribute("Chest_" .. item) -- the Supply Chest, while you stand at your bench
+	return (if typeof(v) == "number" then v else 0) + (if typeof(c) == "number" then c else 0)
 end
 
 local rows: { { recipe: Recipe, info: TextLabel, button: TextButton } } = {}
@@ -122,7 +123,7 @@ end
 local function refresh()
 	local bench = player:GetAttribute("BenchTier")
 	local tier = if typeof(bench) == "number" then bench else 0
-	benchLabel.Text = if tier > 0 then `Near: {TIER_TEXT[tier]}` else "No bench near: hand crafting only"
+	benchLabel.Text = if tier > 0 then `Supply Bench · {TIER_TEXT[tier] or tier}` else "Go to the Supply Bench for more"
 	for _, row in rows do
 		local parts = {}
 		local canPay = true
@@ -139,7 +140,7 @@ local function refresh()
 end
 
 player.AttributeChanged:Connect(function(attribute)
-	if gui.Enabled and (attribute == "BenchTier" or attribute:sub(1, 5) == "Item_") then
+	if gui.Enabled and (attribute == "BenchTier" or attribute:sub(1, 5) == "Item_" or attribute:sub(1, 6) == "Chest_") then
 		refresh()
 	end
 end)

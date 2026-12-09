@@ -240,7 +240,7 @@ renderers.Builds = function()
 		row.Size = UDim2.new(1, -8, 0, 44)
 		row.BackgroundTransparency = 1
 		row.Parent = page
-		local where = if recipe.Tier == 0 then "by hand" elseif recipe.Tier == 1 then "Workbench" else "Workshop"
+		local where = if recipe.Tier == 0 then "by hand" else `Supply Bench, fire level {recipe.Tier}`
 		local text = label(row, `{recipe.Name}  ({where})\n{costText(recipe.Cost)}`, 44, 0, false)
 		text.Size = UDim2.new(1, -110, 1, 0)
 		local track = smallButton(row, if tracked == recipe.Name then "Untrack" else "Track", 0)

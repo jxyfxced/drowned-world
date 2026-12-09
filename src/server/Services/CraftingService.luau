@@ -4,7 +4,7 @@
 -- Recipes are Config.CRAFT_RECIPES. Tier 0 crafts by hand anywhere; tier 1 / 2 needs the player to stand
 -- within Config.CRAFT_BENCH_REACH of a bench piece (RAFT_PIECES with BenchTier >= the recipe's tier) on the
 -- raft they play on (RaftService.GetPlayRaft: crew raft, else own). Benches are raft pieces: craft the
--- "Workbench" item by hand, place it in build mode (B, Q picks the piece), then craft "Workshop" at it.
+-- Every raft core is a Supply Bench (SupplyBenchService): its tier = the campfire level while the fire burns, else 1.
 -- Costs and outputs are InventoryService items ("Item_<Name>").
 --
 -- Client requests: ReplicatedStorage.Remotes.CraftRequest:FireServer("Craft", recipeName)
@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
+local SupplyBenchService = require(script.Parent:WaitForChild("SupplyBenchService"))
 
 type Recipe = { Name: string, Tier: number, Amount: number, Cost: { [string]: number } }
 
@@ -54,6 +55,9 @@ function CraftingService.GetBenchTier(player: Player): number
 		local pieceType = piece:GetAttribute("PieceType")
 		local info = if typeof(pieceType) == "string" then Config.RAFT_PIECES[pieceType] else nil
 		local tier = info and (info :: any).BenchTier
+		if pieceType == "Core" then
+			tier = SupplyBenchService.FireTier(raft) -- the Supply Bench crafts up to the campfire's level while it burns
+		end
 		if typeof(tier) == "number" and tier > best and piece:IsA("BasePart") then
 			if (piece.Position - root.Position).Magnitude <= Config.CRAFT_BENCH_REACH then
 				best = tier
@@ -71,11 +75,17 @@ function CraftingService.Craft(player: Player, recipeName: any): (boolean, strin
 	if not getRoot(player) then
 		return false, "dead"
 	end
-	if recipe.Tier > 0 and CraftingService.GetBenchTier(player) < recipe.Tier then
-		return false, if recipe.Tier == 1 then "needs a bench" else "needs a tier 2 bench"
+	local benchTier = CraftingService.GetBenchTier(player)
+	if recipe.Tier > 0 and benchTier < recipe.Tier then
+		return false, if recipe.Tier == 1 then "go to the Supply Bench" else `campfire level {recipe.Tier} (keep it lit)`
+	end
+	-- At a bench, the raft's Supply Chest pays what the bag can't (bag first).
+	local chestRaft = if benchTier > 0 then RaftService.GetPlayRaft(player) else nil
+	local function chestHas(item: string): number
+		return if chestRaft then SupplyBenchService.Count(chestRaft, item) else 0
 	end
 	for item, n in recipe.Cost do
-		if InventoryService.Get(player, item) < n then
+		if InventoryService.Get(player, item) + chestHas(item) < n then
 			return false, `need {n} {item}`
 		end
 	end
@@ -84,7 +94,13 @@ function CraftingService.Craft(player: Player, recipeName: any): (boolean, strin
 	end
 	-- Checked above and nothing yields in between, so every Remove succeeds.
 	for item, n in recipe.Cost do
-		InventoryService.Remove(player, item, n)
+		local fromBag = math.min(n, InventoryService.Get(player, item))
+		if fromBag > 0 then
+			InventoryService.Remove(player, item, fromBag)
+		end
+		if n > fromBag and chestRaft then
+			SupplyBenchService.Take(chestRaft, item, n - fromBag)
+		end
 	end
 	InventoryService.Add(player, recipe.Name, recipe.Amount)
 	craftedEvent:Fire(player, recipe.Name, recipe.Amount)

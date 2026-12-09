@@ -30,6 +30,8 @@ type DebrisInfo = {
 	item: string,
 	amount: number,
 	bobPhase: number,
+	heading: number,
+	turn: number,
 	hookedBy: Player?,
 	hookStart: number,
 	beam: Beam?,
@@ -64,10 +66,16 @@ local SIZES: { [string]: Vector3 } = {
 	Bottle = Vector3.new(0.8, 0.8, 2),
 }
 
-local function currentDirection(): Vector3
-	local d = Config.DEBRIS_CURRENT_DIRECTION
-	local flat = Vector3.new(d.X, 0, d.Z)
-	return if flat.Magnitude > 0 then flat.Unit else Vector3.new(1, 0, 0)
+-- Studs from the core to the raft's outer edge (the raft grows, so debris rings follow it).
+local function raftEdge(raft: Model): number
+	local cells = 0
+	for _, child in raft:GetChildren() do
+		local gx, gz = child:GetAttribute("GridX"), child:GetAttribute("GridZ")
+		if typeof(gx) == "number" and typeof(gz) == "number" then
+			cells = math.max(cells, math.abs(gx), math.abs(gz))
+		end
+	end
+	return (cells + 0.5) * Config.RAFT_CELL_SIZE
 end
 
 local function raftCore(raft: Model): Vector3
@@ -135,13 +143,11 @@ end
 function DebrisService.Spawn(raft: Model, item: string?, offset: Vector3?): BasePart
 	local name = if item and Config.DEBRIS_TYPES[item] then item else pickItem()
 	local typeInfo = Config.DEBRIS_TYPES[name]
-	local dir = currentDirection()
-	local side = Vector3.new(-dir.Z, 0, dir.X)
-	local position = raftCore(raft)
-		+ (offset or (-dir * Config.DEBRIS_SPAWN_UPSTREAM + side * rng:NextNumber(
-			-Config.DEBRIS_SPAWN_SPREAD,
-			Config.DEBRIS_SPAWN_SPREAD
-		)))
+	-- A random side of the raft, a little way out (no single current: brother A, the sea must not flow one way).
+	local angle = rng:NextNumber(0, math.pi * 2)
+	local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
+	local radius = raftEdge(raft) + rng:NextNumber(Config.DEBRIS_RING[1], Config.DEBRIS_RING[2])
+	local position = raftCore(raft) + (offset or out * radius)
 
 	local template = meshTemplates[name]
 	local part: BasePart = if template then template:Clone() else Instance.new("Part")
@@ -180,6 +186,8 @@ function DebrisService.Spawn(raft: Model, item: string?, offset: Vector3?): Base
 		item = name,
 		amount = part:GetAttribute("Amount") :: number,
 		bobPhase = rng:NextNumber(0, math.pi * 2),
+		heading = rng:NextNumber(0, math.pi * 2), -- its own slow drift direction, turning a little over time
+		turn = rng:NextNumber(-1, 1) * Config.DEBRIS_WANDER,
 		hookedBy = nil,
 		hookStart = 0,
 		beam = nil,
@@ -222,7 +230,6 @@ end
 
 local function step(dt: number)
 	local now = os.clock()
-	local dir = currentDirection()
 	for part, info in debris do
 		if not part.Parent then
 			removeDebris(part)
@@ -252,9 +259,15 @@ local function step(dt: number)
 		end
 		local core = raftCore(info.raft)
 		local bob = math.sin(now * 1.5 + info.bobPhase) * 0.15
-		local p = part.Position + dir * Config.DEBRIS_DRIFT_SPEED * dt
-		part.CFrame = (part.CFrame - part.Position) + Vector3.new(p.X, core.Y + bob, p.Z)
-		if (p - core):Dot(dir) > Config.DEBRIS_DESPAWN_DOWNSTREAM then
+		info.heading += info.turn * dt
+		local p = part.Position + Vector3.new(math.cos(info.heading), 0, math.sin(info.heading)) * Config.DEBRIS_DRIFT_SPEED * dt
+		local flat = Vector3.new(p.X - core.X, 0, p.Z - core.Z)
+		local edge = raftEdge(info.raft)
+		if flat.Magnitude < edge + 6 then
+			info.heading = math.atan2(flat.Z, flat.X) -- bumped the raft: drift away from it
+		end
+		part.CFrame = (part.CFrame - part.Position) * CFrame.Angles(0, info.turn * dt * 0.5, 0) + Vector3.new(p.X, core.Y + bob, p.Z)
+		if flat.Magnitude > edge + Config.DEBRIS_DESPAWN_RING then
 			removeDebris(part)
 		end
 	end

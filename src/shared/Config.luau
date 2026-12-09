@@ -56,7 +56,10 @@ local Config = {
 	DEBRIS_SPAWN_UPSTREAM = 70, -- studs up-current from the raft core where debris appears
 	DEBRIS_SPAWN_SPREAD = 25, -- studs sideways (either side) of the raft core
 	DEBRIS_DESPAWN_DOWNSTREAM = 80, -- studs down-current from the core where debris is removed
-	DEBRIS_DRIFT_SPEED = 2.5, -- studs per second
+	DEBRIS_DRIFT_SPEED = 1.2, -- studs per second; each piece wanders its own way (brother A: water must not look like it flows one way)
+	DEBRIS_RING = { 14, 55 }, -- studs past the raft's edge where debris appears (random side)
+	DEBRIS_WANDER = 0.35, -- radians per second a piece's drift turns, at most
+	DEBRIS_DESPAWN_RING = 80, -- studs past the raft's edge where it is removed
 	DEBRIS_CURRENT_DIRECTION = Vector3.new(1, 0, 0.35), -- the current (flattened and normalised in code)
 	DEBRIS_FLOAT_OFFSET = -0.3, -- studs above/below the raft deck height
 	DEBRIS_TYPES = { -- Weight = how often it appears; Min..Max = how many of the item one piece gives
@@ -178,11 +181,24 @@ local Config = {
 	CRAFT_BENCH_SCAN_SECONDS = 0.3, -- how often the server refreshes the "BenchTier" Player attribute (for the UI)
 	CRAFT_RECIPES = {
 		{ Name = "FishingRod", Tier = 0, Amount = 1, Cost = { Plank = 2, Plastic = 1 } },
-		{ Name = "Workbench", Tier = 0, Amount = 1, Cost = { Plank = 6, Scrap = 2 } },
 		{ Name = "Rope", Tier = 1, Amount = 1, Cost = { Plastic = 2 } },
-		{ Name = "Workshop", Tier = 1, Amount = 1, Cost = { Plank = 8, Scrap = 6, Rope = 2 } },
-		{ Name = "Reinforced", Tier = 2, Amount = 1, Cost = { Plank = 3, Scrap = 2, Rope = 1 } },
+		{ Name = "Reinforced", Tier = 3, Amount = 1, Cost = { Plank = 3, Scrap = 2, Rope = 1 } }, -- Tier = campfire level at the Supply Bench (1..6)
 	},
+
+	-- Supply Bench (SupplyBenchService, brother A 2026-12-09): a Supply Chest you put crafting materials in (shared by
+	-- the crew; crafting at the bench pays from it) and a Campfire you keep lit. Feeding it levels it up 1..6; a recipe's
+	-- Tier above 0 = the campfire level it needs. While the fire is out the bench only crafts level 1.
+	SUPPLY_MATERIALS = { "Plank", "Plastic", "Scrap", "Rope" }, -- what "Put in" takes from your bag (crafting materials only)
+	SUPPLY_CHEST_MAX = 999, -- per material
+	SUPPLY_PROMPT_DISTANCE = 10, -- studs for the chest / fire prompts
+	SUPPLY_USE_COOLDOWN = 0.25, -- seconds between a player's chest / fire uses
+	FIRE_MAX_FUEL = 100,
+	FIRE_START_FUEL = 60,
+	FIRE_FUEL_PER_PLANK = 20, -- one Plank = this much fuel and this much towards the next level
+	FIRE_BURN_PER_SECOND = 0.4, -- a full fire lasts about a day (250 s)
+	FIRE_NIGHT_BURN_MULT = 2, -- burns twice as fast at night
+	FIRE_TICK_SECONDS = 1,
+	FIRE_LEVEL_FED = { 0, 60, 160, 320, 560, 900 }, -- total fed to reach level 1..6 (Planks: 3, 8, 16, 28, 45)
 
 	-- HUD (client display only, design.md §8). The starter objectives are in "-- Objective card" below.
 	HUD_NIGHT_EDGE_DARKNESS = 0.55, -- 0..1, how dark the screen edges get at night (night mimics have no HUD element)
@@ -241,7 +257,7 @@ local Config = {
 		"Craft a fishing rod (C), then cast with E. Keep the fish inside the bar.",
 		"Eat fish from the fish logbook (H). Hunger and thirst drain all day.",
 		"Build on your raft with B; Q picks the piece. Foundations cost 2 planks.",
-		"A Workbench on your raft unlocks rope and the Workshop.",
+		"Feed the campfire wood to unlock more crafting.",
 		"At night something drifts in disguised as a plank. Press V to hit it.",
 		"Every 100 days you reach a harbor: a safe stop to rest.",
 		"Track a build in the Builds tab to keep its items on screen.",
@@ -360,7 +376,7 @@ local Config = {
 	SCENERY_ENABLED = true,
 	SCENERY_EVERY = 14, -- seconds between new pieces (±30% random); was 22 before "Fill the world"
 	SCENERY_MAX = 24, -- pieces drifting at once for one player (phones: keep it low; kit pieces are 4-12 parts)
-	SCENERY_DRIFT_SPEED = 2.5, -- studs per second (same as DEBRIS_DRIFT_SPEED so the sea moves as one)
+	SCENERY_DRIFT_SPEED = 1.2, -- studs per second; slow so far scenery reads as the raft sailing, not the sea flowing
 	SCENERY_SPAWN_DISTANCE = 420, -- studs up-current of the raft core where a piece appears (removed as far down-current)
 	SCENERY_LANE_CLEAR = 60, -- no part of a piece comes closer than this to the raft's lane (the current's line through the core)
 	SCENERY_NEAR_MIN = 70, -- "Near" pieces: studs from the lane to the piece's edge
@@ -495,13 +511,14 @@ local Config = {
 		{ Time = 0, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
 		{ Time = 5.4, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
 		{ Time = 6.4, Ambient = Color3.fromRGB(150, 110, 120), Outdoor = Color3.fromRGB(190, 140, 140), Bright = 2.2, Shift = Color3.fromRGB(255, 150, 110), Exposure = 0.2, Air = Color3.fromRGB(255, 170, 140), Decay = Color3.fromRGB(194, 91, 170), Density = 0.3, Haze = 1.6, Glare = 0.6, Tint = Color3.fromRGB(255, 232, 222), Sat = 0.2, Contrast = 0.06 },
-		{ Time = 8, Ambient = Color3.fromRGB(160, 172, 186), Outdoor = Color3.fromRGB(170, 190, 210), Bright = 3.3, Shift = Color3.fromRGB(255, 220, 150), Exposure = 0.15, Air = Color3.fromRGB(205, 235, 255), Decay = Color3.fromRGB(143, 211, 255), Density = 0.1, Haze = 0.3, Glare = 0.2, Tint = Color3.fromRGB(255, 252, 245), Sat = 0.35, Contrast = 0.12 }, -- clear, sunny, saturated (brother A: like 100 Days at Sea)
-		{ Time = 16, Ambient = Color3.fromRGB(160, 172, 186), Outdoor = Color3.fromRGB(170, 190, 210), Bright = 3.3, Shift = Color3.fromRGB(255, 220, 150), Exposure = 0.15, Air = Color3.fromRGB(205, 235, 255), Decay = Color3.fromRGB(143, 211, 255), Density = 0.1, Haze = 0.3, Glare = 0.2, Tint = Color3.fromRGB(255, 252, 245), Sat = 0.35, Contrast = 0.12 }, -- clear, sunny, saturated (brother A: like 100 Days at Sea)
+		{ Time = 8, Ambient = Color3.fromRGB(160, 172, 186), Outdoor = Color3.fromRGB(170, 190, 210), Bright = 3.3, Shift = Color3.fromRGB(255, 220, 150), Exposure = 0.15, Air = Color3.fromRGB(196, 228, 252), Decay = Color3.fromRGB(143, 211, 255), Density = 0.3, Haze = 0.6, Glare = 0.2, Tint = Color3.fromRGB(255, 252, 245), Sat = 0.35, Contrast = 0.12 }, -- clear, sunny, saturated (brother A: like 100 Days at Sea)
+		{ Time = 16, Ambient = Color3.fromRGB(160, 172, 186), Outdoor = Color3.fromRGB(170, 190, 210), Bright = 3.3, Shift = Color3.fromRGB(255, 220, 150), Exposure = 0.15, Air = Color3.fromRGB(196, 228, 252), Decay = Color3.fromRGB(143, 211, 255), Density = 0.3, Haze = 0.6, Glare = 0.2, Tint = Color3.fromRGB(255, 252, 245), Sat = 0.35, Contrast = 0.12 }, -- clear, sunny, saturated (brother A: like 100 Days at Sea)
 		{ Time = 17.5, Ambient = Color3.fromRGB(170, 110, 100), Outdoor = Color3.fromRGB(200, 130, 110), Bright = 2.1, Shift = Color3.fromRGB(255, 170, 120), Exposure = 0.2, Air = Color3.fromRGB(255, 138, 91), Decay = Color3.fromRGB(194, 91, 170), Density = 0.34, Haze = 2.2, Glare = 1, Tint = Color3.fromRGB(255, 226, 210), Sat = 0.25, Contrast = 0.1 },
 		{ Time = 18.6, Ambient = Color3.fromRGB(110, 80, 120), Outdoor = Color3.fromRGB(130, 100, 150), Bright = 1.6, Shift = Color3.fromRGB(200, 110, 170), Exposure = 0.35, Air = Color3.fromRGB(150, 80, 140), Decay = Color3.fromRGB(70, 50, 110), Density = 0.32, Haze = 1.8, Glare = 0.4, Tint = Color3.fromRGB(235, 215, 245), Sat = 0.15, Contrast = 0.08 },
 		{ Time = 19.6, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
 	},
 	LOOK_BLOOM = { Intensity = 0.8, Size = 24, Threshold = 1.2 }, -- sparkly sun glints on the water, glowing lanterns
+	LOOK_FAR_BLUR = { FarIntensity = 0.25, FocusDistance = 120, InFocusRadius = 140 }, -- soft blur far away: hides the edge of what is loaded (brother A)
 	LOOK_SUNRAYS = { Intensity = 0.06, Spread = 0.6 },
 	LOOK_EVENT_HOLD = 5, -- seconds after a Fog/Storm event ends before the look takes the atmosphere back (RandomEvent tweens it)
 	-- Real Terrain water (waves) in a band around the raft lane, drawn by each client (local, no server cost). The
@@ -514,7 +531,7 @@ local Config = {
 	LOOK_WATER_COLOR = Color3.fromRGB(6, 88, 196), -- bright ocean blue with sun glints (brother A, 2026-12-09: "like 100 Days at Sea"; art-style.md)
 	LOOK_DEEP_COLOR = Color3.fromRGB(14, 96, 200), -- far water (the part sea): the same bright blue a little deeper, never navy
 	LOOK_WATER_WAVE_SIZE = 0.3, -- small waves: many little sun glints
-	LOOK_WATER_WAVE_SPEED = 12,
+	LOOK_WATER_WAVE_SPEED = 4, -- slow: fast waves read as a river flowing one way (brother A)
 	LOOK_WATER_TRANSPARENCY = 0.2,
 	LOOK_WATER_REFLECTANCE = 0.45, -- strong sun glints (the sparkle in the hits)
 	-- Faded paint for the drowned city (WaterLevel.client) instead of grey concrete.

@@ -50,6 +50,17 @@ local bloom = ensure("BloomEffect", "LookBloom") :: BloomEffect
 bloom.Intensity = Config.LOOK_BLOOM.Intensity
 bloom.Size = Config.LOOK_BLOOM.Size
 bloom.Threshold = Config.LOOK_BLOOM.Threshold
+-- Far blur: a soft blur far away hides where the loaded world ends (brother A). Near things stay sharp.
+local farBlur = Lighting:FindFirstChild("LookFarBlur") :: DepthOfFieldEffect?
+if farBlur == nil then
+	local dof = Instance.new("DepthOfFieldEffect")
+	dof.Name = "LookFarBlur"
+	dof.NearIntensity = 0
+	dof.FarIntensity = Config.LOOK_FAR_BLUR.FarIntensity
+	dof.FocusDistance = Config.LOOK_FAR_BLUR.FocusDistance
+	dof.InFocusRadius = Config.LOOK_FAR_BLUR.InFocusRadius
+	dof.Parent = Lighting
+end
 local rays = ensure("SunRaysEffect", "LookSunRays") :: SunRaysEffect
 rays.Intensity = Config.LOOK_SUNRAYS.Intensity
 rays.Spread = Config.LOOK_SUNRAYS.Spread

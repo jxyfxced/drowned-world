@@ -56,17 +56,33 @@ local function makeMeter(name: string, label: string, color: Color3, order: numb
 
 	local text = Instance.new("TextLabel")
 	text.Name = "Label"
-	text.Size = UDim2.new(1, -16, 1, 0)
-	text.Position = UDim2.fromOffset(8, 0)
+	text.Size = UDim2.new(1, -40, 1, 0)
+	text.Position = UDim2.fromOffset(34, 0)
 	text.BackgroundTransparency = 1
 	text.Font = Enum.Font.GothamBold
-	text.TextSize = 14
+	text.TextSize = 16
 	text.TextColor3 = Color3.fromRGB(255, 255, 255)
 	text.TextStrokeTransparency = 0.5
 	text.TextXAlignment = Enum.TextXAlignment.Left
-	text.Text = label
+	text.Text = ""
 	text.ZIndex = 2
 	text.Parent = group
+
+	-- A round white badge with the icon, so a red heart still shows on the red bar.
+	local badge = Instance.new("TextLabel")
+	badge.Name = "Icon"
+	badge.AnchorPoint = Vector2.new(0, 0.5)
+	badge.Position = UDim2.new(0, 3, 0.5, 0)
+	badge.Size = UDim2.fromOffset(24, 24)
+	badge.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	badge.Text = label
+	badge.TextSize = 16
+	badge.Font = Enum.Font.GothamBold
+	badge.ZIndex = 3
+	badge.Parent = group
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(1, 0)
+	round.Parent = badge
 
 	return { group = group, fill = fill, text = text, wasFull = nil }
 end
@@ -74,7 +90,7 @@ end
 local function setMeter(meter: Meter, label: string, value: number, max: number)
 	local fraction = if max > 0 then math.clamp(value / max, 0, 1) else 0
 	meter.fill.Size = UDim2.fromScale(fraction, 1)
-	meter.text.Text = string.format("%s  %d", label, math.ceil(value))
+	meter.text.Text = tostring(math.ceil(value)) -- the icon badge shows which bar it is
 
 	local isFull = fraction >= 0.999
 	if isFull ~= meter.wasFull then
@@ -85,18 +101,19 @@ local function setMeter(meter: Meter, label: string, value: number, max: number)
 	end
 end
 
-local health = makeMeter("Health", "HEALTH", Color3.fromRGB(200, 60, 60), 1)
-local hunger = makeMeter("Hunger", "HUNGER", Color3.fromRGB(210, 140, 50), 2)
-local thirst = makeMeter("Thirst", "THIRST", Color3.fromRGB(60, 140, 220), 3)
+-- Icons instead of words (brother A: "use logos like food, thirst"): a young kid reads them at a glance.
+local health = makeMeter("Health", "❤️", Color3.fromRGB(200, 60, 60), 1)
+local hunger = makeMeter("Hunger", "🍗", Color3.fromRGB(210, 140, 50), 2)
+local thirst = makeMeter("Thirst", "💧", Color3.fromRGB(60, 140, 220), 3)
 
 local function refreshHunger()
 	local value = player:GetAttribute("Hunger")
-	setMeter(hunger, "HUNGER", if typeof(value) == "number" then value else Config.MAX_HUNGER, Config.MAX_HUNGER)
+	setMeter(hunger, "🍗", if typeof(value) == "number" then value else Config.MAX_HUNGER, Config.MAX_HUNGER)
 end
 
 local function refreshThirst()
 	local value = player:GetAttribute("Thirst")
-	setMeter(thirst, "THIRST", if typeof(value) == "number" then value else Config.MAX_THIRST, Config.MAX_THIRST)
+	setMeter(thirst, "💧", if typeof(value) == "number" then value else Config.MAX_THIRST, Config.MAX_THIRST)
 end
 
 player:GetAttributeChangedSignal("Hunger"):Connect(refreshHunger)
@@ -107,7 +124,7 @@ refreshThirst()
 local function watchCharacter(character: Model)
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	local function refreshHealth()
-		setMeter(health, "HEALTH", humanoid.Health, humanoid.MaxHealth)
+		setMeter(health, "❤️", humanoid.Health, humanoid.MaxHealth)
 	end
 	humanoid.HealthChanged:Connect(refreshHealth)
 	humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(refreshHealth)

@@ -24,7 +24,7 @@ local hoverX: number?, hoverZ: number? = nil, nil
 local tapPoint: Vector2? = nil -- touch: where the player last tapped the world (screen px)
 
 -- Pieces you can pick with Q, in this order.
-local PIECE_ORDER = { "Foundation", "Workbench", "Workshop", "Reinforced" }
+local PIECE_ORDER = { "Foundation", "Reinforced" } -- the Supply Bench on the core replaced the Workbench / Workshop pieces
 local pieceIndex = 1
 
 local ghost = Instance.new("Part")
