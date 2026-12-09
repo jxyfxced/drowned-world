@@ -306,6 +306,15 @@ local Config = {
 	BOTTLE_SPAWN_CHANCE = 0.5, -- chance per roll that a waiting player bottle drifts in
 	BOTTLE_OLD_CHANCE = 0.15, -- chance per roll of an old pre-flood bottle when no player bottle is waiting
 	BOTTLE_MAX_PER_RAFT = 1, -- bottles drifting near one raft at a time
+
+	-- HUD compass strip (Compass.client.luau, design.md §8). Client display only: a strip under the day counter that
+	-- scrolls with the camera heading and marks the way to the Last City and the next harbor (both ahead, up-current)
+	-- with days left (from RunDay, ACT_LENGTH_DAYS, TOTAL_DAYS). "East" = against DEBRIS_CURRENT_DIRECTION (story: "Sail east").
+	COMPASS_ENABLED = true,
+	COMPASS_WIDTH = 360, -- pixels
+	COMPASS_HEIGHT = 30, -- pixels (letters on top, marker label under them)
+	COMPASS_TOP = 56, -- pixels from the top of the screen (the day counter ends at 52)
+	COMPASS_VIEW_DEGREES = 160, -- degrees of heading the strip shows edge to edge
 }
 
 return Config

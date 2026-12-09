@@ -4,7 +4,8 @@
 --   Bottom-centre: 6-slot hotbar + relic slot (placeholders). Top-left: objective card (ObjectiveCard.client.luau).
 --   Top-left under the Roblox bar: crew portraits with health. Night: darker screen edges (no mimic HUD).
 -- The day counter is Main.client.luau; survival bars are SurvivalBars.client.luau.
--- TODO(brother): compass strip (Last City / nearest harbor), Blood Tide timer (Stage 2), final art (docs/art-needed.md).
+-- The compass strip (Last City / next harbor) is Compass.client.luau.
+-- TODO(brother): Blood Tide timer (Stage 2), final art (docs/art-needed.md).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
