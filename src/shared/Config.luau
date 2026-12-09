@@ -621,6 +621,22 @@ local Config = {
 		LogEntry = "Palmetto Courts. Big Sal gave us an aid list: MARCH 30 · ALL DROPS → DEEPWELL SITE B (THE WALL). The help went somewhere else.",
 		WinLine = "Big Sal: \"I just wanted to keep them safe.\"",
 	},
+	-- Ledge hop (Vault.client, A-AI 2026-12-09): press jump right at a low wall or rail to hop over it, or onto a
+	-- low ledge that's too deep to hop. Only walls between MinHeight and MaxHeight over your feet, with room above.
+	-- A part with attribute NoVault = true is never hopped.
+	VAULT = {
+		Enabled = true,
+		Reach = 3.5, -- studs in front of your body the wall must be
+		MinHeight = 1.6, -- lower than this you just step or jump
+		MaxHeight = 5.5,
+		MaxThick = 4, -- thinner walls are hopped over; deeper ledges are climbed onto
+		MaxDrop = 30, -- don't hop over a wall with a longer fall behind it
+		Time = 0.45, -- seconds in the air (climb a bit longer)
+		ClimbTime = 0.55,
+		Cooldown = 0.5,
+		AnimId = "80234713015652", -- Studio AI generate_animation, in place: "springs up, left hand down, swings both legs over"
+		Hint = true,
+	},
 	BOSS_DRIFT_SECONDS = 6, -- the landmark drifts in around the raft before the intro cutscene
 	BOSS_TELEGRAPH_SECONDS = 1.8, -- red warning before every attack lands
 	BOSS_ATTACK_GAP = 2.5, -- seconds of quiet between attacks

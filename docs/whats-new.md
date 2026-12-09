@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-09 — A-AI: **Ledge hop.** Walk up to a low wall, rail or crate and press jump: you put a hand down and swing over it, or climb up onto a low ledge. A little sign shows when you can.
 - 2026-12-09 — A-AI: **Palmetto Courts and Big Sal.** The three islands are gone. In their place is a flooded neighbourhood: apartment roofs joined by planks, a corner store, a basketball court on a garage roof. Big Sal, the building's super, guards the aid crates on the top roof. Dodge the red spots and hit the glowing valve on his back 3 times; he turns back to normal and gives you a clue.
 - 2026-12-09 — A-AI: **Markers over places, clearer water.** Every place now has its icon floating over it with how far away it is, and your raft has a house icon. The compass sits at the very top with the day under it. The water is a bit see-through with sand below, waves are calmer, and shadows follow the sun (on higher graphics settings).
 - 2026-12-09 — A-AI: **Islands, see-through break-ins, no stray blocks.** Three small islands sit south of your raft: a lifeguard dune, a palm island and a rock with a harbor light. Swim over, walk up the wooden ramp and break into the hut. Breaking in now opens a real hole you can see through and walk into. The plain blocks drifting in the sea are gone.
