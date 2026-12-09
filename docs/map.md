@@ -49,7 +49,7 @@ Build each Act in its own workshop spot, far from the raft lane (rafts sit near 
 
 | Folder | Workshop centre (studs) | Areas inside (one Model each) |
 |---|---|---|
-| `Map.Act1` | (0, 0, 6000) | `Suburbs` (scenery: roofs, water tower, school, cars, trees, fences) · `Stadium` (landmark) · `Harbor` |
+| `Map.Act1` | (0, 0, 6000) | `Suburbs` (scenery: roofs, water tower, school, cars, trees, fences) · `Stadium` (landmark) · `Harbor` · `Wreck` (treasure wreck, at (500, 0, 6420)) |
 | `Map.Act2` | (0, 0, 9000) | `Downtown` (scenery: office tops, buses, signs, live street lights) · `PowerStation` (landmark) · `Harbor` |
 | `Map.Act3` | (0, 0, 12000) | `Airport` (scenery: runway lights, tail fins, luggage carts) · `ControlTower` (landmark) · `Harbor` |
 | `Map.Act4` | (0, 0, 15000) | `Port` (scenery: containers, cranes, buoys) · `ContainerShip` (landmark) · `Harbor` |
@@ -83,6 +83,8 @@ All tags with CollectionService (Studio: Tag Editor / Properties "Tags"). Attrib
 | `LobbyRadio` | Model `RadioTower` (Juno's radio; `RadioBox` = speaker part) | none | lobby: play the latest radio message there |
 | `LobbyBoard` | the log board Part | none | lobby: SurfaceGui `SignFront`, TextLabels `Title`, `Line1`..`Line5` = longest voyages |
 | `LobbyShop` | Model `ShopBooth` (empty booth, "SHOP · SOON") | none | shop later (brothers) |
+| `TreasureWreck` | a treasure-wreck Model (optional fight, open from day 1) | `Act`, `Guard` ("BigLid"), `Name` | wreck system (A-AI): place it, wake the guard when a raft comes close |
+| `WreckLoot` | invisible Parts on the gold piles of a wreck | `Index` (1, 2, 3…) | wreck system: spawn the loot here after the guard is beaten |
 
 Rules for tagged pieces:
 - Positions code needs are read **relative to the `Anchor`** (`Anchor.CFrame:ToObjectSpace(part.CFrame)`), never
@@ -219,3 +221,22 @@ Like every `Workspace.Map` piece it is moved to `ReplicatedStorage.MapTemplates`
 | `DockLights`, `Bunting`, `Props` | finger tips, roof front, quay | look only (crates/barrels collide) |
 | `SafeZone` | box centre (0, 30, 10), 340 × 80 × 300, invisible | tag `SafeZone` |
 | `CameraShots` | `Lobby_1` (0, 45, −175) wide from the sea · `Lobby_2` (60, 12, −150) at the arch for the sail-out · `Lobby_3` (0, 8, 46) quay → arch | tag `CameraShot`, attribute `Shot` |
+
+### `Map.Act1.Wreck` (treasure wreck *Lucky Gull* + guard Big Lid, story.md §4b) — built by B-AI 2026-12-09
+Model `Workspace.Map.Act1.Wreck.LuckyGull`, workshop centre (500, 0, 6420), **179 parts** (8 collide: hull, deck, bow, wheelhouse, roof), 0 scripts/decals, 6 PointLights.
+A Deepwell crew boat half-sunk and tilted toward the raft, bow under water, stern up; "LUCKY GULL" on the hull; open hold
+with gold piles and coins spilling over the side; wheelhouse with the clue board; orange stern gantry with a torn net;
+floating barrels, crates and an orange warning buoy with a yellow flag and lamp around it.
+**Not `MapScenery`**: the scenery spawner ignores it; the wreck code places it (e.g. `MapService.GetTemplate("TreasureWreck", 1)`).
+Tags: Model `TreasureWreck` (attributes `Act` = 1, `Guard` = "BigLid", `Name` = "Lucky Gull"); `Anchor` = PrimaryPart + `MapAnchor` (= the raft core). Offsets from the `Anchor`; +Z = toward the wreck.
+
+| Piece | Where (from Anchor) | Notes for code |
+|---|---|---|
+| `Hull`, `Wheelhouse`, `Railing`, `Gantry` | boat centre ≈ (0, 2, 100), ≈ 70 long along X, deck Y ≈ −1 (bow) .. 12 (stern) | tilted 14° toward the raft + 9° stern up; hull/deck walkable |
+| `BigLid` (Model, look only) | PrimaryPart `Body` at (14, 11, 97), faces the raft (−Z), ≈ 12 wide × 13 tall with the lid open | door-tall chest mimic: `Mouth` (Neon purple + PointLight), teeth, `Tongue`, 4 stubby `Leg`s, barnacles. Sub-Model `Lid` (PrimaryPart `LidTop`) hinged at the back top edge of `Body`, open 35°: snap = rotate `Lid` about that edge |
+| `BigLid.Keyhole` | (14, 10, 92), front of the chest | **weak spot**: Neon purple, tag `BossWeakSpot`, `Index` = 1, CanQuery on (`KeyholeTop` = round top, look only) |
+| `Markers.BossSpawn` | (14, 11, 97) = Big Lid | tag `BossSpawn` |
+| `Markers.WreckLoot1..3` | (2, 6, 99), (4, 5, 94), (1, 4, 90) | tag `WreckLoot`, `Index` 1–3: the gold piles (each has a `Sparkle` light) |
+| `Markers.Wreck_1` / `Wreck_2` | `Wreck_1` (−45, 30, 30) high wide · `Wreck_2` (8, 7, 79) low, facing Big Lid | tag `CameraShot`, attribute `Shot` |
+| `Wheelhouse.LogBoard` | (−15, 5, 92) | SurfaceGui text "RIG SAID DON'T STOP. SOMETHING KNOCKING ON THE HULL." (story clue) |
+| `Debris` | barrels/crates 40..92 ahead, `WarnBuoy` (−26, 1, 56) | floating decor at sea level (y ≈ 0); bob them if you like |

@@ -138,6 +138,13 @@ All are Hollow-changed animals, funny-scary, no gore; they swim off when beaten 
 | Port | **Rusty**, a giant lobster living in a crane cab | 4: craft a Harpoon, find bait, light 2 crane lamps | Lobster-claw figurehead |
 | The approach | **The Keepers**, two changed lighthouse keepers (they turn back) | 5: light all 5 beacons along the seawall | Lighthouse lantern |
 
+**Treasure wreck (Act I, optional, open from day 1; AI draft 2026-12-09):** the *Lucky Gull*, a Deepwell crew boat
+that ran supplies to the rig, lies half-sunk and tilted with its stern up, gold spilling from the hold. On the tilted
+deck sits a huge treasure chest... which is **Big Lid**, the biggest mimic in Act I: a chest as tall as a door,
+purple glow inside, a long tongue, barnacles. It wakes when a raft comes close and snaps at anyone near the gold.
+Hit its glowing keyhole (weak spot) to make it spit out its loot and sink. Story clue: the wheelhouse board reads
+"RIG SAID DON'T STOP. SOMETHING KNOCKING ON THE HULL." No jobs first, just a tough fight; better loot than night crates.
+
 **Deep Tides (after day 100):** some nights a big wave of Hollow creatures attacks crews who kept going. Juno warns
 on the radio first ("Something big is rising. Hold on.").
 
