@@ -18,13 +18,8 @@ local DROP = Config.WATER_DROP_PER_STAGE
 local MAX_STAGE = math.max(1, math.ceil(Config.TOTAL_DAYS / Config.ACT_LENGTH_DAYS))
 local TILE = 2048 -- largest part size
 
-local CONCRETE = {
-	Color3.fromRGB(120, 124, 122),
-	Color3.fromRGB(98, 104, 106),
-	Color3.fromRGB(138, 132, 120),
-	Color3.fromRGB(84, 90, 96),
-}
-local STAIN = Color3.fromRGB(58, 70, 52) -- old waterline
+local CONCRETE: { Color3 } = Config.LOOK_RUIN_PAINT -- faded paint (docs/art-style.md), not grey
+local STAIN = Color3.fromRGB(70, 110, 96) -- old waterline (green-teal)
 local RUST = Color3.fromRGB(120, 70, 40)
 
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material): Part
@@ -55,12 +50,17 @@ if Config.WATER_SHOW_SEA then
 				root,
 				"Sea",
 				Vector3.new(TILE, 1, TILE),
-				CFrame.new(Config.WATER_SEA_CENTER_X + ix * TILE, SEA_Y - 0.5, iz * TILE),
-				Color3.fromRGB(28, 72, 92),
+				CFrame.new(
+					Config.WATER_SEA_CENTER_X + ix * TILE,
+					SEA_Y - 0.5 - (if Config.LOOK_TERRAIN_WATER then Config.LOOK_PART_SEA_DROP else 0),
+					iz * TILE
+				),
+				Config.LOOK_DEEP_COLOR,
 				Enum.Material.SmoothPlastic
 			)
-			tile.Transparency = 0.2
-			tile.Reflectance = 0.08
+			-- Under Look.client's terrain water band this is the deep sea colour; outside it, the far sea.
+			tile.Transparency = if Config.LOOK_TERRAIN_WATER then 0 else 0.2
+			tile.Reflectance = 0.15
 		end
 	end
 end
@@ -106,7 +106,7 @@ for i = 1, Config.WATER_RUIN_COUNT do
 	if roll < 0.35 then
 		local bw, bd, bh = w * rng:NextNumber(0.35, 0.7), d * rng:NextNumber(0.35, 0.7), rng:NextNumber(4, 12)
 		local off = Vector3.new(rng:NextNumber(-1, 1) * (w - bw) / 2, top + bh / 2, rng:NextNumber(-1, 1) * (d - bd) / 2)
-		part(tower, "Broken", Vector3.new(bw, bh, bd), (base + off) * CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), 0, math.rad(rng:NextNumber(-6, 6))), CONCRETE[1], Enum.Material.Concrete)
+		part(tower, "Broken", Vector3.new(bw, bh, bd), (base + off) * CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), 0, math.rad(rng:NextNumber(-6, 6))), Config.LOOK_RUIN_ROOF, Enum.Material.Concrete)
 	elseif roll < 0.6 then
 		local mh = rng:NextNumber(10, 26)
 		part(tower, "Mast", Vector3.new(0.8, mh, 0.8), (base + Vector3.new(0, top + mh / 2, 0)) * CFrame.Angles(math.rad(rng:NextNumber(-15, 15)), 0, math.rad(rng:NextNumber(-15, 15))), RUST, Enum.Material.CorrodedMetal)
