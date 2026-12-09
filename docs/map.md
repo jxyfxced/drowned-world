@@ -252,3 +252,31 @@ Tags: Model `TreasureWreck` (attributes `Act` = 1, `Guard` = "BigLid", `Name` = 
 | `Debris` | barrels/crates 40..92 ahead, `WarnBuoy` (−26, 1, 56) | floating decor at sea level (y ≈ 0); bob them if you like |
 - Act I Harbor art pass 12 (2026-12-09, B-AI): `Harbor.Market.Fish`/`Goods` are look-only MeshParts; `Harbor.Roof.ACUnit` ×4 and `Harbor.Props.WaterTank` ×2 are now invisible collision blocks under look-only `ACMesh` / `WaterTankMesh`; the `Roof.Fan` parts are gone. No tags or attributes changed.
 - Act I Harbor art pass 13 (2026-12-09, B-AI): `Harbor.Fittings.Bollard` ×12 and `Harbor.Props.Flag` are look-only MeshParts; each `Harbor.Shacks.ShackN.Body` is now an invisible collision block under a look-only `ShackMesh`; awnings at y 8.7. No tags or attributes changed.
+
+## 9. Town plan: where each place sits around the deck (brother A, 2026-12-09: "makes sense, the placement as well")
+The deck stays in one place (design.md §3b.14), so the places are laid out around it like a real town. The code that
+places them (task "Fun places everywhere") reads this table (copied into Config as `ACT1_PLACES`): each place's Model
+is moved so its centre sits at that bearing and distance from the deck, at the sea line. Workshop spots in §8 don't
+matter for play. New places get a row here first (art-style.md rule 14).
+
+**Act I, Sunny Bay.** The deck floats over the old public beach, at the bottom of Main Street. North = inland (the
+town, higher ground), south = the open Gulf, east = the marina side, west = the old Beach Road.
+
+| Place (Model) | Bearing (0 = north) | Distance | Why it is there | Water line | Clue that fits (write in story.md first) |
+|---|---|---|---|---|---|
+| Sunny Bay Gas (`GasStation`) | 0 (N) | 200 (near) | On Coastal Highway right behind the beach: the first stop out of town | street level: half-sunk | pump screens still flash "EVACUATE"; a dated evacuation flyer on the store door |
+| Splash Cove (`WaterPark`) | 75 (E) | 230 (near) | On the beach pier east of the beach | raised boardwalk on stilts: stands above | the lifeguard's logbook on the tower, last day's entry |
+| Gator Golf (`MiniGolf`) | 285 (W) | 230 (near) | On the beach pier west, at the end of Beach Road | raised boardwalk on stilts: stands above | a kid's scorecard with a note on the back; the real gators (`HunterZone`) live in its warm ponds |
+| Suburbs (`Suburbs`) | 320 (NW) | 450 (mid) | The houses behind the highway | roofs and upper floors above | a fridge note / missing-person poster |
+| Stadium (`Stadium`) | 30 (NE) | 520 (mid) | Edge of town, the tallest thing: seen from the deck all the time | top rows above | the big screen's last emergency alert |
+| Harbor (`Harbor`) | 95 (E) | 550 (mid) | The marina past Splash Cove, along the same shore | docks at the water line | the harbour master's radio log |
+| Treasure wreck (`Wreck`) | 180 (S) | 750 (far) | A ship that went down off the coast in the storm | hull mostly under; dive spot | the ship's last log page |
+| Later: flooded mall, school bus yard, ferris-wheel pier | N 800 (mall, downtown) · NW 700 (bus yard, by the school) · SE 400 (pier, end of the beach) | | | | |
+
+Rules for the layout:
+- Near places (200–250) are easy swims; mid (400–550) need the rowboat; far (700+) are harder (gators, open water).
+- Tall things sit far away (stadium, mall), low things near, so from the deck you see 3+ places at once and none
+  hides another.
+- Between places: rows of street lights along Coastal Highway (gas station → suburbs/stadium), boardwalk posts along
+  Beach Road (Gator Golf → beach → Splash Cove → harbor), a few floating roofs and buoys. Built as small scenery models.
+- A place's centre is its Model bounding-box centre; height 0 in its workshop spot = the sea line.

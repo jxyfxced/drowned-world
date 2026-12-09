@@ -43,6 +43,23 @@ across a drowned world, with spooky-fun nights. **Not** grey, gloomy realism. Th
    Bar: would it look at home next to the top niche hits in a screenshot? If not, fix it before posting.
    Free Creator Store models only if they match this style exactly; otherwise build our own simple clean piece.
 13. **Light on phones:** few lights with shadows, cheap particles, simple materials (colour > textures), reuse models.
+14. **Everything makes sense** (brother A, 2026-12-09: "make sure it makes sense, not just random stuff, the placement
+    as well"). A player should feel "this was a real town before the flood":
+    - **Real place, real spot.** Every place is something a warm Gulf-coast beach town has, and sits where it would be:
+      beach things on the beach and piers, houses inland, the marina by the harbour, ships out at sea. Follow the
+      town plan in map.md §9; a new place gets a row there before it is built.
+    - **One water line.** The sea is at height 0 everywhere. Street-level buildings are half-sunk (ground floor under
+      water); things on piers, stilts or high ground stand above it; floats float at 0. Nothing hovers in the air or
+      stands on nothing.
+    - **Props belong.** Each prop fits its place and sits where people used it: pumps under the canopy, loungers by
+      the pool, cars on the road. Delete generated extras that don't fit (a lighthouse in a mini-golf goes).
+    - **Player scale** (a player is about 5 studs tall): doors 7–8, railings 3, steps you can walk up. Only statues,
+      mascots and signs may be giant.
+    - **Names match.** Signs show the place's own name; everything is in Sunny Bay (Act I); no other town names.
+    - **A reason to go.** Each place has one story clue that fits it (written in story.md first) and something to
+      get, do or fight there.
+    - **Old streets show.** Rows of street lights, power poles, road signs and boardwalk posts stick out of the water
+      between places, so you can see where the roads were and which way to swim.
 
 ## Starting palette (change freely; log changes in docs/decisions.md)
 | Use | Colour |

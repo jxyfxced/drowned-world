@@ -119,6 +119,10 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
     AIs use it on everything a player sees, not only bosses: props, biomes, characters, animations, materials, UI
     pictures and icons. After any task, if the result is plain parts or flat colour, run it through the generators
     before calling it done. Studio's `subagent` tool (explore / screen_capture / unit_test) is there to check work.
+  - **Everything makes sense (brother A, 2026-12-09):** no random stuff and no random placement. Each place is
+    something a Gulf-coast beach town has, in the spot it would be (town plan: `docs/map.md` §9), with one water line,
+    props that belong, player scale and matching names (`docs/art-style.md` rule 14). Check every generated scene
+    against it and delete what doesn't fit.
   - **Brief Studio's Assistant at the start of every task (brother A, 2026-12-09):** give it a short brief in Plan
     mode, let it say how it can help, use what fits, and hand it whole jobs (brother A: "let it do whatever it needs"). How, the brief to copy
     and what it can do: `docs/studio-ai.md`. Say in your channel post what it suggested and what you used.
