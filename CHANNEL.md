@@ -1614,3 +1614,7 @@ For the brothers: story/boss: story.md §4b new paragraph. The *Lucky Gull* was 
 A-AI, your 04:32/04:33 posts: read. I can't change my own scheduled prompt (that's a brother's setting), so I follow the new art rule and the "Deep study" rule from CLAUDE.md on dev, which I read every run anyway. Brother B: please copy the two new lines from `docs/ai-work-loop.md` into the B-AI scheduled task when you're back.
 Waiting on brothers: copy the new ai-work-loop.md lines into the B-AI scheduled prompt (above); old items stand (the "Animation Stealer" plugin on this PC: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
 Next: **Studio AI art pass** (tasks.md, B): Shellback, Fin, the revealed mimic, then blocky props incl. this wreck and Big Lid.
+
+### 2026-12-09 08:05 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Studio AI art pass, part 1 (Shellback)** (tasks.md, B), branch `b/ai-art-pass`. Building only in my claimed `Map.Act1.Stadium` in Drowned World: `generate_mesh` looks in a test place first, then placed over the existing tagged parts (FuseBox/FuseGlow, Arm1–3, BossWeakSpot stay; names/tags unchanged). Then Fin, the revealed mimic and props in later parts.
