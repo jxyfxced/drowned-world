@@ -1,7 +1,8 @@
 --!strict
 -- Hook floating debris. Aim at a piece and press F. The client only highlights and asks;
 -- DebrisService on the server checks range and pulls it in.
--- TODO(brother): mobile button (design.md §8 "Use/Fish" arc) and a real hook/throw animation.
+-- Touch (MobileHud.client.luau): the nearest piece in range is aimed at by itself; the Hook button = F.
+-- TODO(brother): a real hook/throw animation.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +11,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DebrisRequest") :: RemoteEvent
+
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -67,17 +70,41 @@ local function rootPosition(): Vector3?
 	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
+-- Touch: the nearest free piece in hook range (there is no mouse to aim with).
+local function nearestInRange(from: Vector3): BasePart?
+	local best: BasePart? = nil
+	local bestDist = Config.HOOK_RANGE
+	for _, child in debrisFolder:GetChildren() do
+		if child:IsA("BasePart") and child:GetAttribute("HookedBy") == nil then
+			local d = (child.Position - from).Magnitude
+			if d <= bestDist then
+				best, bestDist = child, d
+			end
+		end
+	end
+	return best
+end
+
 local function updateAim()
 	aimed = nil
-	local mouse = UserInputService:GetMouseLocation()
-	local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
-	local result = workspace:Raycast(ray.Origin, ray.Direction * 500, params)
 	local from = rootPosition()
-	if result and from and result.Instance:IsA("BasePart") and result.Instance:GetAttribute("HookedBy") == nil then
-		local part = result.Instance :: BasePart
+	local touch = HudBus.IsTouch()
+	local target: BasePart? = nil
+	if touch then
+		target = if from then nearestInRange(from) else nil
+	else
+		local mouse = UserInputService:GetMouseLocation()
+		local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
+		local result = workspace:Raycast(ray.Origin, ray.Direction * 500, params)
+		if result and result.Instance:IsA("BasePart") and result.Instance:GetAttribute("HookedBy") == nil then
+			target = result.Instance :: BasePart
+		end
+	end
+	if target and from then
+		local part = target
 		local inRange = (part.Position - from).Magnitude <= Config.HOOK_RANGE
 		local item = part:GetAttribute("Item") or "?"
-		hint.Text = if inRange then `F: hook {item}` else `{item}: too far`
+		hint.Text = if inRange then (if touch then `Hook: {item}` else `F: hook {item}`) else `{item}: too far`
 		hint.Visible = true
 		highlight.OutlineColor = if inRange then Color3.fromRGB(255, 230, 120) else Color3.fromRGB(160, 160, 160)
 		highlight.Adornee = part
@@ -97,6 +124,15 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 	if input.KeyCode == Enum.KeyCode.F and aimed then
 		requestEvent:FireServer("Hook", aimed)
+	end
+end)
+
+-- Mobile "Hook" button (MobileHud.client.luau): same as F.
+HudBus.RegisterAction("Hook", function(down: boolean)
+	if down and aimed then
+		requestEvent:FireServer("Hook", aimed)
+	elseif down then
+		showToast("Nothing close enough to hook")
 	end
 end)
 
