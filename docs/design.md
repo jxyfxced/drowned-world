@@ -42,17 +42,22 @@ lobby is a harbor where every crew's raft is moored, and boarding a raft is how 
    a shop booth later (brothers set products).
 **Phase 1 (now, testable in Studio):** the Dock is an area in the same place; cast off sails the raft out.
 **Phase 2 (brothers: publish + live test):** the Dock becomes its own lobby place; cast off teleports the crew
-together (TeleportService, reserved server) into a server matched by Act, so day-20 and day-400 crews never meet.
+together (TeleportService) into a normal server where **all crews meet, whatever their day** (brother A: new and
+veteran crews should see each other). Optional **Pro servers** (a Pro sign at the dock's harbor mouth) are the only
+place matched by Act: harder Blood Tides, for crews that want fair fights.
 
 ## 5. Blood Tides (raids) — fairness rules
 - Raids happen **only** during Blood Tide windows: warning → raid window → cooldown.
 - **No offline raids:** a raft only exists while its crew is in the server.
 - Raids can take **part of stored resources only** — never relics, never the raft core.
 - Harbors are safe zones. Allied crews cannot damage each other.
+- **Mixed servers:** a crew can only raid crews within 1 Act of its own (a day-400 crew can't raid a day-20 crew);
+  veterans can still ally with, trade with and help newer crews. Pro servers (matched by Act) have no such limit.
 
 ## 6. Open questions (decide together)
 - **Crews at different days in one server.** The server has one day/night clock, but each crew
-  has its own day count. Suggestion: matchmake crews by Act so a day-20 crew never meets a day-400 crew.
+  has its own day count. **Decided (brother A, 2026-12-09): crews of every day meet in normal servers**; only
+  Pro servers match by Act. Fairness in mixed servers: see §5.
 - How does a crew "sail" — shared ocean that scrolls, or teleport between ocean zones per Act?
 - Exact relic list and what each does.
 - What carries over between runs (cosmetics? starting bonuses?) — keep bonuses small.
