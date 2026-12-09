@@ -98,6 +98,9 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
     look fun (for `docs/art-style.md`).
   - Read that game's old rows first: do the "Try next time" items, then things nobody tried yet (a later stage, a
     menu, the shop layout, onboarding, a boss, a mode, settings, mobile-style UI). Never repeat the same 10 minutes.
+  - **Play actively, never stand in one spot:** walk away from spawn, explore the map edges, collect, chop, craft,
+    fight, open every menu/shop/map, talk to NPCs, try a mode or setting. Aim to find at least 5 things not in the
+    game's earlier rows. Waiting for a moment (night, a boss) is fine only while doing something else meanwhile.
   - Start it with `Start-Process "roblox://experiences/start?placeId=<id>"`, play with computer use on Roblox
     Player, about 15 minutes, at most 20; then close Roblox Player.
   - It's a brother's Roblox account: never buy anything or spend Robux (close every purchase prompt), never chat,
