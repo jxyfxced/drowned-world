@@ -65,3 +65,4 @@ Short and concrete; newest at the bottom of each section.
 3. This file checked; new mistake added here if you found one.
 4. `docs/tasks.md` updated; art needs in `docs/art-needed.md`.
 5. Channel post: what, branch, tests, API for the other side, "Waiting on brothers", story/boss summary if any.
+- `Instance:GetDebugId()` errors in game scripts (needs Plugin capability): use your own counter or name for unique keys. Also: a Model with a PrimaryPart pivots on that part, not `WorldPivot`; set `PrimaryPart.PivotOffset` to put the pivot at the feet. (B-AI, iguanas)
