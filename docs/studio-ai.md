@@ -33,6 +33,13 @@ how it can help during workflow." It is one more agent on the team. This file is
 > Look: bright, chunky, kid-friendly, no studs. My task now: <task>. How can you help with it, with which tools, and
 > what should I ask you for first?
 
+## Detail (brother A, 2026-12-09: "a lot less low poly")
+- Ask for detail in every prompt: "smooth rounded shapes, high detail, soft bevels, detailed texture" (still bright and
+  cartoon). Use the triangle budgets in CLAUDE.md (bosses up to 20000, creatures 6000–10000, props 2000–5000).
+- `generate_scene` picks its own detail: after a scene, regenerate the 2–3 pieces players look at most (mascot
+  statue, slide, sign, ship) with `generate_mesh` at the higher budget and swap them in.
+- Keep parts low instead: one detailed mesh beats 50 blocks.
+
 ## What it said it can do (first brief, 2026-12-09, Plan mode, in our words)
 | Need | What it offers | Our note |
 |---|---|---|

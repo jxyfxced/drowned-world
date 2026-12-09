@@ -107,7 +107,7 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
   - Studio AI generation (mesh, material, texture, procedural models) and simple modular parts: OK.
   - **Use Roblox Studio's AI tools for art (brother A, 2026-12-09), both AIs:** for creatures, bosses and any prop
     that looks blocky as plain parts, use the Studio MCP generators: `generate_mesh` (textured mesh from a prompt; set
-    `maxTriangles`: bosses ≤ 6000, creatures ≤ 3000, props ≤ 1500, for phones), `generate_texture` (re-texture a mesh),
+    `maxTriangles`, raised 2026-12-09 because brother A found the look too low-poly: bosses 12000–20000, creatures and helpers 6000–10000, big set-piece meshes (statues, slides, ships) 6000–10000, props 2000–5000; phones stay fine because a place reuses its meshes and keeps parts low), `generate_texture` (re-texture a mesh),
     `generate_material` (MaterialVariants: painted wood, barnacle shell, wet concrete), `generate_animation` (idle,
     attack, swim loops), `generate_scene` (a first draft of an area to edit by hand). Prompts follow art-style.md
     (bright, stylized, chunky, all ages, no gore). Rules: generate in a test place first, check it against
