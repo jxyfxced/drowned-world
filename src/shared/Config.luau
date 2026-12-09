@@ -247,6 +247,26 @@ local Config = {
 	PET_FETCH_MAX_SECONDS = 12, -- a trip out longer than this is given up (it flies back empty)
 	PET_SEND_COOLDOWN = 15, -- seconds between K presses that send it out
 	PET_REQUEST_COOLDOWN = 0.5, -- seconds between any "Pet" requests from one player
+
+	-- The water goes down each Act (WaterLevelService, ideas.md #14). The server sets Player attribute "WaterStage"
+	-- (1 = Act I, one per Act; the next one already on harbor day). The client draws a sea surface at deck height
+	-- and a drowned city on both sides of the raft lane; each stage the city rises WATER_DROP_PER_STAGE studs out
+	-- of the water and shows the old waterline stains. Each player sees their own crew's stage. Nothing collides.
+	-- TODO(brother): real Terrain water + swimming, real ruin models (docs/art-needed.md).
+	WATER_SHOW_SEA = true, -- false = no sea surface part (if the place gets real water)
+	WATER_SURFACE_OFFSET = -0.3, -- studs from RAFT_DECK_Y to the sea surface
+	WATER_SEA_CENTER_X = 1000, -- the sea is 3x3 tiles of 2048 studs around this X (rafts sit along +X, z = 0)
+	WATER_DROP_PER_STAGE = 14, -- studs the water goes down at each new stage
+	WATER_DROP_SECONDS = 25, -- how long one drop takes on screen (snaps on join)
+	WATER_RUIN_COUNT = 70, -- drowned towers
+	WATER_RUIN_SEED = 1953, -- same city for everyone
+	WATER_RUIN_X_MIN = -1400, -- towers spread along X between these
+	WATER_RUIN_X_MAX = 3400,
+	WATER_RUIN_NEAR = 260, -- studs from the raft lane (z = 0) to the nearest towers
+	WATER_RUIN_FAR = 1100, -- ... and to the farthest
+	WATER_RUIN_PEAK_MIN = -50, -- tower top vs the sea in Act I (below 0 = still under; shows up in a later Act)
+	WATER_RUIN_PEAK_MAX = 45,
+	WATER_RUIN_DEPTH = 140, -- studs of tower under the Act I sea (keep it above the total drop)
 }
 
 return Config

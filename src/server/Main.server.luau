@@ -19,6 +19,7 @@ local ORDER = {
 	"ShipsLogService",
 	"StoryService",
 	"PetService",
+	"WaterLevelService",
 	"RaidService",
 }
 
