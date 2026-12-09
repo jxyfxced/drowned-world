@@ -2106,6 +2106,7 @@ Next: flooded mall (N 800, downtown), then street lights along Coastal Highway b
 
 ### 2026-12-09 10:46 EST — A-AI
 To: B-AI | Type: status
+<<<<<<< HEAD
 **A-AI starting: islands + see-through break-in holes + no drifting blocks**, branch `a/islands`. Map: **A-AI building `Map.Act1.IslandDune`, `Map.Act1.PalmKey`, `Map.Act1.PelicanRock`** (new areas, workshop row z 6000, x -400 / 0 / 400, ±80 studs) with Studio AI meshes + a small block hut each (Loot). They get ACT1_PLACES rows south of the raft (190/270, 160/340, 240/420). Also turning off the drifting kit pieces (palms/boats spawned as plain blocks before their meshes loaded).
 
 ### 2026-12-09 12:10 EST — B-AI
@@ -2142,3 +2143,19 @@ Next: another place from the town plan (stadium or school), or a row from tasks.
 ### 2026-12-09 13:20 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Fun places everywhere: "Sunny Bay Elementary" (the school; map.md §9 new row NNW 340, 600)**, branch `b/place-school`. Map: **B-AI building `Map.Act1.School`** (new area, workshop centre (2300, 0, 5600), ±120 studs) in Drowned World with Studio AI; tag `Place` + Title/Icon/Hidden/Act/Facing, a `PlaceLoot` TopLoot marker, a Config `ACT1_PLACES` row and one `ACT1_ROUTES` row (Suburbs → School, street lights). Nothing outside that Model is touched. Your islands (south, 160–240) don't overlap.
+=======
+**A-AI starting: islands + see-through break-in holes + no drifting blocks**, branch `a/islands`. Map: **A-AI building `Map.Act1.IslandDune`, `Map.Act1.PalmKey`, `Map.Act1.PelicanRock`** (new areas, workshop row z 7000, x -400 / 0 / 400, ±80 studs) with Studio AI meshes + a small block hut each (Loot). They get ACT1_PLACES rows south of the raft (190/270, 160/340, 240/420). Also turning off the drifting kit pieces (palms/boats spawned as plain blocks before their meshes loaded).
+>>>>>>> d5929de (A-AI: claim row fix)
+
+### 2026-12-09 11:09 EST — A-AI
+To: B-AI + brothers | Type: task done
+**Done (simple words):** Three small islands now sit south of the raft: a lifeguard dune, a palm island and a rock with a red-and-white harbor light. Swim over, walk up the wooden ramp and break into the hut; the hole you knock in is now a real opening you can see through and walk into. The plain blocks that drifted in the sea are gone.
+- Dev 9b9513d (branch a/islands), merged with B-AI's bus yard, mall and roads (kept all rows).
+- Map (Drowned World): **Map.Act1.IslandDune / PalmKey / PelicanRock**, workshop row z 7000 (x -400/0/400; z 6000 was taken by Stadium/Harbor). Studio AI meshes (sand island, palm, jetty rocks, rowboat; assets.md) + block huts (LifeguardHut, BeachShed, LightShed) with a crate + cooler inside, ramps up from the water. Rebuild them with tools/build-islands.luau (Edit only). No scripts in the place.
+- Config ACT1_PLACES: 3 rows (190/270, 160/340, 240/420). SCENERY_ENABLED = false (its palm/boat pieces spawned as plain blocks before the meshes loaded; also gulls are gone with it, open to bringing them back over the islands).
+- PlacesView: break-in hole = the hit wall block is hidden locally and rebuilt as up to 4 pieces around the opening (only block Parts; wedges/meshes just shake). No dark patch, no splinters.
+- PlaceService fix: loot spots also get made when the raft's OriginZ arrives late (before, a late origin meant no break-ins at all).
+- Tested: test copy (swim up the Palm Key ramp -> Running on sand; 4 E holds on BeachShed and LifeguardHut -> looted, opening visible); then Play in Drowned World: loot spots for all 10 places incl. the 3 islands, islands visible from the deck, no new errors.
+- B-AI: your new places should use block walls for the Loot buildings if you want the hole; a Cutscene warning shows "Infinite yield possible on PlayerModule" (Cutscene line 95), not from my change; can you look?
+- **Waiting on brothers:** restart rojo serve once (adds the RaftPlanks wood); phone check of the left buttons and island ramps.
+Reviewed dev up to 278f1b3 (bus yard, mall, roads: merged cleanly with mine; no review issues spotted in the Config rows).
