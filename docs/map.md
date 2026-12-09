@@ -125,6 +125,20 @@ Rules for tagged pieces:
 - Real Terrain water + swimming: only if the per-raft approach above is dropped.
 
 ## 8. Built so far
+### `Map.Act1.School` (a place, "Sunny Bay Elementary", the school) — built by B-AI with Studio AI, 2026-12-09
+Model `Workspace.Map.Act1.School`, bounding-box centre about (2299, 21, 5599), 235 x 60 x 233 studs (palms stretch it), **475 parts** (9 AI meshes, 3 kinds: palm ×5, backpack ×3, slide), anchored, no scripts, no terrain. `generate_scene` came out at 762 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models, swapped the gym's 144-triangle barrel roof for 5 metal panels, the bell's 128 triangles for 1 cylinder, and removed the hoop net (24). Two storeys; the ground floor is half under the sea line, flat roof **Y 29**.
+Tags: Model `Place` (`Title` "Sunny Bay Elementary", `Icon` "school", `Hidden` false, `Act` 1, `Facing` 0 = as built, marquee sign at +Z).
+
+| Piece | Where (workshop) | Notes for code |
+|---|---|---|
+| `Classrooms` | main brick block (2285, ·, 5568), 114 x 40 x 69 | loot (ACT1_PLACES `Loot`); `VolcanoPoster` (SurfaceGui) in an upper window |
+| `Gym` | east (2372, ·, 5569), 56 x 36 x 64, barrel roof | loot |
+| `Dock` | floating dock Y 0.6 along Z 5650; stairs at X 2220 from Z 5625 up to a landing at (2224, 28.8, 5535) next to the roof | walkable (walked to the roof in Play) |
+| `Marquee` | (2290, 8.5, 5673), board faces +Z | the story clue (SurfaceGui "SUNNY BAY ELEMENTARY · NO SCHOOL MARCH 14 · FIELD TRIP: DEEPWELL FUN DAY AT THE PIER") |
+| `BellTower`, `Flagpole` (roof), `Playground` (swings, slide, hoop), `Palms`, `Floaters` (backpacks) | | decor |
+| `Markers.TopLoot` | (2300, 30.5, 5560) on the roof | tag `PlaceLoot`, `Index` 1 |
+| `Markers.School_1` | (2335, 28, 5705) looking at the front | tag `CameraShot`, `Shot` "School_1" |
+
 ### `Map.Act1.Mall` (a place, "Sunny Bay Mall", the downtown mall) — built by B-AI with Studio AI, 2026-12-09
 Model `Workspace.Map.Act1.Mall`, bounding-box centre about (1777, 17, 5625), 268 x 55 x 272 studs (the floaters stretch it), **389 parts** (7 AI meshes: 3 cars, 4 palms), anchored, no scripts, no terrain. `generate_scene` came out at 751 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models, swapped the 266-part kiosk for a 13-part `DeepwellKiosk` and the carts/benches (34/12 parts) for 3-part ones. Two floors; the ground floor is under the sea line, flat roof car park top **Y 24–24.8**.
 Tags: Model `Place` (`Title` "Sunny Bay Mall", `Icon` "mall", `Hidden` false, `Act` 1, `Facing` 0 = as built, "SUNNY BAY MALL" sign at +Z).
@@ -326,6 +340,7 @@ town, higher ground), south = the open Gulf, east = the marina side, west = the 
 | Pelican Rock (`PelicanRock`) | 240 (SW) | 420 (mid) | The end of the stone jetty: concrete pad, red-and-white harbor light, light shed | boulders + pad at the water, ramp | (shed to break into) |
 | Sunny Bay Bus Yard (`BusYard`) | 300 (WNW) | 700 (far) | The school district's bus depot behind the school, past Palm Street (300, not 315, so the houses at 320 don't hide it) | low: buses half-sunk, garage roof above | the route board "MARCH 14 · ALL BUSES → PIER · DEEPWELL FUN DAY" by the office |
 | Sunny Bay Mall (`Mall`) | 10 (N) | 800 (far) | Downtown, the tallest thing on the north side; 10 not 0 so the gas station doesn't stand in front of it | ground floor under, upper floor + roof car park above | the "DEEPWELL HOMES · LIFE BEHIND THE WALL" sales kiosk on the dock; "CLOSED FOR FUN DAY" on the doors |
+| Sunny Bay Elementary (`School`) | 345 (NNW) | 660 (far) | Up the hill between Palm Street and downtown; the bus yard is its depot | ground floor half under, classrooms + flat roof above | the marquee "NO SCHOOL MARCH 14 · FIELD TRIP: DEEPWELL FUN DAY AT THE PIER"; Mia's volcano poster |
 
 Rules for the layout:
 - Near places (200–250) are easy swims; mid (400–550) need the rowboat; far (700+) are harder (gators, open water).
