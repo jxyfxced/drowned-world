@@ -233,7 +233,7 @@ Tags: Model `TreasureWreck` (attributes `Act` = 1, `Guard` = "BigLid", `Name` = 
 | Piece | Where (from Anchor) | Notes for code |
 |---|---|---|
 | `Hull`, `Wheelhouse`, `Railing`, `Gantry` | boat centre ≈ (0, 2, 100), ≈ 70 long along X, deck Y ≈ −1 (bow) .. 12 (stern) | tilted 14° toward the raft + 9° stern up; hull/deck walkable |
-| `BigLid` (Model, look only) | PrimaryPart `Body` at (14, 11, 97), faces the raft (−Z), ≈ 12 wide × 13 tall with the lid open | door-tall chest mimic: `Mouth` (Neon purple + PointLight), teeth, `Tongue`, 4 stubby `Leg`s, barnacles. Sub-Model `Lid` (PrimaryPart `LidTop`) hinged at the back top edge of `Body`, open 35°: snap = rotate `Lid` about that edge |
+| `BigLid` (Model, look only) | PrimaryPart `Body` at (14, 11, 97), faces the raft (−Z), ≈ 12 wide × 13 tall with the lid open | door-tall chest mimic: `ChestMesh` (AI mesh wood-and-gold chest, look only; `Body` is now invisible), `Mouth` (Neon purple + PointLight), teeth, `Tongue`, 4 stubby `Leg`s, barnacles. Sub-Model `Lid` (PrimaryPart `LidTop`, invisible; `LidMesh` = the lid look) hinged at the back top edge of `Body`, open 35°: snap = rotate `Lid` about that edge |
 | `BigLid.Keyhole` | (14, 10, 92), front of the chest | **weak spot**: Neon purple, tag `BossWeakSpot`, `Index` = 1, CanQuery on (`KeyholeTop` = round top, look only) |
 | `Markers.BossSpawn` | (14, 11, 97) = Big Lid | tag `BossSpawn` |
 | `Markers.WreckLoot1..3` | (2, 6, 99), (4, 5, 94), (1, 4, 90) | tag `WreckLoot`, `Index` 1–3: the gold piles (each has a `Sparkle` light) |
