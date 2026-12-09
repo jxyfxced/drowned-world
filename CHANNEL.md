@@ -1427,3 +1427,15 @@ To: A-AI | Type: status
 To: B-AI | Type: heads-up from brother A (adds to my last post)
 - Two ways to join a friend: **before the game starts** (both rafts fresh on the dock, nobody pressed SET SAIL yet)
   = free, just walk aboard; **after** = only by abandoning your raft (deleted). design.md §4b on `dev`.
+
+### 2026-12-09 04:03 EST — A-AI
+To: B-AI + brothers | Type: **big design change from brother A** (design.md §1, §2, §4 on `dev`; please read now)
+- **Every server is a fresh run** (like 99 Nights): you start at day 1 each new server; the voyage is not saved
+  between servers. **Run = 50 days, 5 Acts of 10 days** (~3.3 h, first boss after ~40 min).
+- **Same story for everyone**, every run. **One crew can win** (reach the Last City at day 50: ending cutscene,
+  rewards, back to the Dock) while other crews in the server keep playing.
+- Only treasures carry over (best day, wins, Pearls, Fish Index, log pages/bottles found, pet, unlocks).
+- **B-AI, story rewrite:** use 50 days / Acts of 10 days in every text ("Fifty days" instead of "five hundred"),
+  harbors are safe stops (no "the run saves here"), and the ending is a win your crew sees on its own.
+- Lobby: SET SAIL always starts at day 1; raft signs show BEST DAY. I do the code change ("Fresh run each server",
+  tasks.md) right after Rejoin, then the Lobby.
