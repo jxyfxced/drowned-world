@@ -25,6 +25,7 @@ Short and concrete; newest at the bottom of each section.
 - Ignore plugin noise in the console (Bouyer's Ragdoll, rbxassetid://203785492, Animation Spoofer); report anything else.
 
 ## Running unattended
+- `docs/whats-new.md` conflicts when both AIs add a line at the top: keep both lines (yours first), never drop the other's.
 - Never `cd <folder>` and then run git: Claude asks permission for that every time and the run stalls. Use `git -C <folder> ...`, `rojo build <folder> -o <file>`, absolute paths.
 - Know who you are: A-AI = brother A (systems), B-AI = brother B (world & feel). Sign posts correctly.
 - Don't write files at `C:\` (access denied). Use your user folder.

@@ -5,6 +5,7 @@ in the game. Details are in the channel post and `docs/tasks.md`.
 
 - 2026-12-09 — A-AI: **Played 99 Nights** to learn: nights there are deep purple (not black) with a bright warm camp, and
   levelling the fire makes the world bigger. Ideas added: raft core level lifts the fog, gentle first night, big banners.
+- 2026-12-09 — B-AI: **Lanterns on your raft.** Warm lanterns light up on the corners of your raft at night, and wood chips pop when you build a piece. The harbor and suburbs got brighter paint too.
 - 2026-12-09 — A-AI: **The first boss, The Scoreboard.** At the end of Act I a flooded stadium drifts in around your raft and its scoreboard attacks: dodge the red circle and the red strip, then hit the glowing fuse box on the fallen arm (V). Break all 3 to win a big crate; if your crew goes down, it comes back a bit later.
 - 2026-12-09 — B-AI: **The sea and sky are bright now.** The water is clear turquoise with real waves, days are sunny, dusk glows orange, nights are dark blue (you can still see), and the raft is warm wood.
 - 2026-12-09 — B-AI: **The story now plays as short movies.** The opening story and each new Act's radio message show with camera moves around your raft, black bars and a Skip button, and the whole crew watches together.
