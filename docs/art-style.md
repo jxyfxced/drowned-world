@@ -29,7 +29,20 @@ across a drowned world, with spooky-fun nights. **Not** grey, gloomy realism. Th
 11. **No studs, anywhere** (brother A, 2026-12-09). Every part: all 6 surfaces `Smooth` (never Studs, Inlet,
    Universal), no stud textures (e.g. the default Baseplate texture rbxassetid://6372755229). Parts made by code set
    `TopSurface`/`BottomSurface = Smooth`. Check a map area with a script before posting it.
-12. **Light on phones:** few lights with shadows, cheap particles, simple materials (colour > textures), reuse models.
+12. **Simple, never low quality** (brother A, 2026-12-09). Simple = few clean shapes and flat colours, made with
+   care. Low quality = what we never ship:
+   - default grey/plain parts, random default colours, a "test block" look;
+   - mixed styles (a realistic free model next to our stylized pieces), stretched or blurry textures;
+   - gaps, parts floating or clipping through each other, z-fighting (flickering faces), things sunk at odd angles
+     by accident;
+   - objects you can't recognise at a glance (a crate must read as a crate from 30 studs away);
+   - biomes that are just recoloured copies: every biome/area gets its own palette + 3 signature props + its own
+     sounds;
+   - items with no icon, a placeholder name, or no feedback when used.
+   Put detail where players look most (the raft, items in hand, bosses, the dock); keep far scenery simpler.
+   Bar: would it look at home next to the top niche hits in a screenshot? If not, fix it before posting.
+   Free Creator Store models only if they match this style exactly; otherwise build our own simple clean piece.
+13. **Light on phones:** few lights with shadows, cheap particles, simple materials (colour > textures), reuse models.
 
 ## Starting palette (change freely; log changes in docs/decisions.md)
 | Use | Colour |
@@ -43,6 +56,7 @@ across a drowned world, with spooky-fun nights. **Not** grey, gloomy realism. Th
 | Night ambient | #1B2A4A (dark blue) · lantern #FFB347 · mimic eyes #7CFFF2 |
 
 ## How to check it (required for every look task)
+- Run the quality list in rule 12 on every new item, object and area (screenshot close up and from 30 studs).
 - Take screenshots of ours at **day, dusk and night** from the raft, and put them **side by side** with screenshots of
   2 niche hits at the same time of day (from a play-to-learn session; those stay local, not in git).
 - Ask: is ours as bright and readable? Would a 12-year-old click this thumbnail? If ours looks greyer or darker,

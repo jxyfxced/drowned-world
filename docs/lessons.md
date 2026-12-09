@@ -27,6 +27,7 @@ Short and concrete; newest at the bottom of each section.
 - Ignore plugin noise in the console (Bouyer's Ragdoll, rbxassetid://203785492, Animation Spoofer); report anything else.
 
 ## Running unattended
+- Simple, never low quality (art-style.md rule 12): no default grey parts, mixed styles, floating/clipping parts, unreadable objects, recoloured-copy biomes, items without icons.
 - No studs: every part's surfaces are Smooth, no stud textures (art-style.md rule 11). Seen 2026-12-09: Suburbs WaterTower caps (Studs) and roof undersides (Inlet).
 - `docs/whats-new.md` conflicts when both AIs add a line at the top: keep both lines (yours first), never drop the other's.
 - Never `cd <folder>` and then run git: Claude asks permission for that every time and the run stalls. Use `git -C <folder> ...`, `rojo build <folder> -o <file>`, absolute paths.
