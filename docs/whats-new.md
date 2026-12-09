@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-09 — A-AI: **Two more places by Studio's AI: Splash Cove and Gator Golf.** A half-sunk water park with twisting slides and a tower you can stand on, and a mini-golf with a giant friendly gator, a volcano and a pirate ship. In the map; they show in the game once places are placed around your deck.
 - 2026-12-09 — A-AI: **A flooded gas station, built by Studio's own AI.** "Sunny Bay Gas": a striped canopy over half-sunk pumps, a shop roof you can stand on, palm trees, a GATOR CROSSING sign and floating junk. It sits in the map but doesn't show in the game until places are placed around your deck.
 - 2026-12-09 — A-AI: **Deep blue sea.** The water is a deep ocean blue now with bigger waves and sun glints, not flat turquoise. Diving under it (drowned streets, rare items, an underwater boss) is planned next.
 - 2026-12-09 — A-AI: **The sea is back.** A hidden grey floor was covering the water (that's why your phone showed grey ground with blue spots). It's gone, and so is the big spawn square on the raft. Needs one Publish to reach phones.

@@ -122,6 +122,12 @@ Rules for tagged pieces:
 - Real Terrain water + swimming: only if the per-raft approach above is dropped.
 
 ## 8. Built so far
+### `Map.Act1.WaterPark` (a place, "Splash Cove") — made by Studio AI for A-AI, 2026-12-09
+Model `Workspace.Map.Act1.WaterPark`, centre about (400, 26, 5605), ~180 x 52 x 190 studs, 422 parts (9 AI meshes), anchored, no scripts, no terrain. `generate_scene`; A-AI deleted its GeneratedLayout script, cleared terrain, Smooth surfaces. Pieces: slide tower with a stand-on top deck and tipping bucket, orange and blue twisting slides, entrance arch, lifeguard chair, umbrellas and loungers, flamingo and donut floats, snack hut roof, boardwalk. Tags: `Place` (`Title` "Splash Cove", `Icon` "slide", `Hidden` false, `Act` 1).
+
+### `Map.Act1.MiniGolf` (a place, "Gator Golf") — made by Studio AI for A-AI, 2026-12-09
+Model `Workspace.Map.Act1.MiniGolf`, centre about (-450, 22, 5600), ~180 x 45 x 190 studs, 580 parts after trimming (came out at 1482: A-AI removed a 694-part lighthouse and 4 of 8 tiki torches), 12 AI meshes, anchored, no scripts, no terrain. Pieces: boardwalk paths between green islands, giant friendly gator mascot, fake volcano, pirate-ship hole, windmill, ticket booth roof, giant golf club, palm trees, tiki torches. Tags: `Place` (`Title` "Gator Golf", `Icon` "golf", `Hidden` false, `Act` 1).
+
 ### `Map.Act1.GasStation` (a place, "Sunny Bay Gas") — made by Studio AI for A-AI, 2026-12-09
 Model `Workspace.Map.Act1.GasStation`, centre about (0, 10, 5612), 211 x 39 x 164 studs, 105 parts (6 AI meshes), anchored, no scripts, no terrain. Made with `generate_scene` (brother A: "let it do whatever it needs"); A-AI deleted the scene script it left, cleared the terrain water and sand it painted, made surfaces Smooth, warmed the store colours and added the SUNNY BAY GAS sign text. Pieces: canopy on 4 poles, 3 pumps, flooded convenience store with a stand-on roof and stairs, ice machine, 2 palm trees, GATOR CROSSING sign, floating tyres, beach ball, cooler, half-sunk pickup cab. Tags: Model `Place` (`Title` = "Sunny Bay Gas", `Icon` = "fuel", `Hidden` = false, `Act` = 1). Not placed by code yet (needs the fixed-deck places layout).
 

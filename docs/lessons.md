@@ -30,6 +30,8 @@ Short and concrete; newest at the bottom of each section.
 
 - `generate_scene` leaves a big `Workspace.GeneratedLayout` Script and can paint Terrain water and sand in its box: delete the script, clear the terrain (`FillBlock` Air) and check surfaces are Smooth before you keep the result.
 
+- `generate_scene` can come out far too heavy (a 694-part lighthouse): count parts per child after every scene and delete or replace the worst before keeping it (scenery place ≤ ~600 parts).
+
 ## Running unattended
 - Kid-simple: before merging any UI/system, would an 8-year-old know what to do in 10 seconds without reading? Cut options, use icons and one big button.
 - Simple, never low quality (art-style.md rule 12): no default grey parts, mixed styles, floating/clipping parts, unreadable objects, recoloured-copy biomes, items without icons.
