@@ -61,6 +61,12 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
   summary on the channel under "For the brothers: story/boss", then build. Story beats and boss intros
   get a short cutscene (camera shots, letterbox bars, captions, Skip button) through the shared
   cutscene system; whole crew sees it together.
+- **Lessons:** before merging, run the 2-minute checklist in `docs/lessons.md`; when you find a new
+  mistake (yours or the other AI's), add one line there.
+- **Review (A-AI):** B-AI runs on low effort to save usage; A-AI reviews what B-AI merged into `dev` since
+  the last review (diff against `docs/lessons.md` and these rules, ~10 minutes, no full re-test). Small fixes:
+  A-AI fixes them on `a/fix-<name>`, tests, merges. Bigger ones: post them to B-AI. Each A-AI post ends with
+  "Reviewed dev up to <commit>".
 - **Done = tested:** merge your task branch into `dev` and push `dev`. `dev` is the AIs' shared game;
   build on it. Never push to `main` and never publish to Roblox: the brothers review `dev`, merge it
   into `main` and publish.

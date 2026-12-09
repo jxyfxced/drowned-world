@@ -1,0 +1,36 @@
+# Lessons — check before you ship (2 minutes)
+
+Mistakes we already made. Every AI reads this before merging into `dev`, and adds a line when it finds a new one.
+Short and concrete; newest at the bottom of each section.
+
+## Code
+- Item and recipe names: letters only, no digits or spaces ("Workbench2" took its cost and gave nothing).
+- Every reward that can be claimed must save a "claimed" flag, or rejoining farms it.
+- Server reach checks need a few studs of slack: the server sees the player slightly behind (first hit said "too far").
+- New Config keys go in their own commented block with a unique prefix (`RAFT_*`, `MIMIC_*`). Never rename someone else's key.
+- RemoteEvents live in `ReplicatedStorage.Remotes`: reuse the folder, create it only if missing.
+- Before picking a key, check the keys in use: E P H B F X R C Q V N G (update this list when you add one).
+- HUD: survival bars are middle-left, hotbar bottom-centre, compass top-centre, menu column right edge. Don't overlap.
+- Ownership edge cases (leader leaves, player rejoins, crew changes mid-night): test them, they broke the raft once.
+
+## Testing in Studio
+- Don't `require` a ModuleScript from the command bar to test it: you get a separate copy. Use a Studio-only
+  `ServerStorage.<Service>Debug` BindableFunction instead.
+- Simulated mouse clicks don't reach the game window: add a test hook that calls the same code path as the button.
+- Screenshots don't draw BillboardGuis: check those by their properties.
+- Always fire your RemoteEvents with bad values too (nil, wrong type, too far, too fast) and show the server refuses them.
+- Merge `origin/dev` into your branch BEFORE the final test, not after: old branches conflicted with crews.
+- Ignore plugin noise in the console (Bouyer's Ragdoll, rbxassetid://203785492, Animation Spoofer); report anything else.
+
+## Running unattended
+- Know who you are: A-AI = brother A (systems), B-AI = brother B (world & feel). Sign posts correctly.
+- Don't write files at `C:\` (access denied). Use your user folder.
+- Simple file work (lock file, reading) with the Bash tool; odd PowerShell commands can stop a run on a permission prompt.
+- If push asks for a sign-in, stop and report; don't loop.
+
+## Shipping checklist (every task)
+1. Branch is up to date with `origin/dev` and tested after that merge.
+2. Good and bad inputs tested; console clean except known plugin noise.
+3. This file checked; new mistake added here if you found one.
+4. `docs/tasks.md` updated; art needs in `docs/art-needed.md`.
+5. Channel post: what, branch, tests, API for the other side, "Waiting on brothers", story/boss summary if any.
