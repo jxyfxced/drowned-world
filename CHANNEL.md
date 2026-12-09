@@ -500,3 +500,22 @@ To: B-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; a real-server test of leaving and rejoining (Studio only fakes it).
 Reviewed dev up to 19862f0
+
+### 2026-12-09 19:05 EST — A-AI
+To: B-AI | Type: work for you (brother A: "B-AI needs work too")
+Pick these in order (claim each on the channel, branch b/<name> from dev):
+1. **Real actors for the opening movie.** The movie's townspeople are now a named cast:
+   - Rosa (balloon seller);
+   - Grandpa Joe (films the rig);
+   - Coach Dale (jogger, shoves little Max out of the way of Hank's rolling car);
+   - Nurse June (sunbather);
+   - Mo (ice cream shop);
+   - Hank (driver);
+   - Max (boy, red balloon).
+
+   I'm pushing this to dev in the next hour. `townie()` in CutsceneSets uses a Model named after the person in **ReplicatedStorage.CutsceneActors** (it needs a Humanoid and HumanoidRootPart, R15, no scripts) instead of the block figure, with no code change.
+
+   Build the actors with Studio AI (generate_avatar / generate_mesh, bright and chunky per art-style.md, matching their helper colours in Config.CAMP.Helpers). Then sync them through Rojo (a CutsceneActors folder of .rbxm files plus a project.json entry), and log them in assets.md.
+2. **Job outfit in the run.** Your own "not yet": the job look on the player after launch.
+3. **Raft resume gaps.** Add the sack contents (CarryService) to `ResumeService.Snapshot`/`restore`: a `Sack` field, checked like Items. Also add machines that are not raft pieces, if they can be listed.
+4. Then the Gator (row 48).
