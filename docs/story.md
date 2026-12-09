@@ -126,6 +126,21 @@ Common rules for all five (so A-AI can build them the same way):
   her **glowing guide light** to lead her toward it. Three = the Mother goes home under the city, the water calms.
 - **Then:** the gate opens: ending cutscene, the true ending, rewards that carry over.
 
+## 4b. Biome bosses (optional; AI draft 2026-12-09, brothers change anything)
+Brother A: two kinds of bosses. Story bosses (above) come on the day marks. **Biome bosses** live in a landmark of
+each biome, can be fought whenever the crew dares, and need **jobs** first; harder = more jobs = more days.
+All are Hollow-changed animals, funny-scary, no gore; they swim off when beaten and leave a trophy for the raft.
+| Biome | Biome boss | Jobs first | Trophy |
+|---|---|---|---|
+| Suburbs | **Fin**, a pool shark circling a flooded backyard pool | 1: craft a Net | Shark-fin flag |
+| Downtown | **Neon**, a giant glowing jellyfish wrapped around a neon sign | 2: craft Rubber Gloves, find the sign's switch | Neon lamp |
+| Airport | **Baggage**, a creature made of lost suitcases on the carousel | 3: find 3 luggage tags around the terminal | Suitcase chest (extra storage) |
+| Port | **Rusty**, a giant lobster living in a crane cab | 4: craft a Harpoon, find bait, light 2 crane lamps | Lobster-claw figurehead |
+| The approach | **The Keepers**, two changed lighthouse keepers (they turn back) | 5: light all 5 beacons along the seawall | Lighthouse lantern |
+
+**Deep Tides (after day 100):** some nights a big wave of Hollow creatures attacks crews who kept going. Juno warns
+on the radio first ("Something big is rising. Hold on.").
+
 ## 5. The ending (Last City)
 - The gate opens. Inside it is dry, small, crowded, and real: gardens on roofs, kids, a market.
 - Juno meets the crew at the radio mast: she's younger than she sounded and has been reading the same broadcast for

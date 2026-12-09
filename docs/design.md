@@ -39,10 +39,18 @@ The story order stays (Act bosses come at each 100-day mark so the mystery makes
    + Pearls.
 2. **A small reward every minute:** every pickup pops, sparkles and sounds; crates can glow in rarity colours;
    "NEW!" the first time you find any fish/item; Fish Index fills in.
-3. **Optional hard things, open from day 1** (the more dangerous, the better the loot): treasure wrecks guarded by
-   big mimics, deep-water and night fishing for rare fish, storm fronts with floating crates, mini-bosses living in
-   landmarks you can see from far away. A new crew *can* try them; they will probably lose; a good crew wins early.
-   Something like this is always in sight, so there is a big moment every 30–40 minutes for crews who go for it.
+3. **Two kinds of bosses** (brother A, 2026-12-09):
+   - **Story bosses** (5): arrive on the day marks (100, 200 ... 500) and tell the mystery (story.md §4).
+   - **Biome bosses:** one lives in a landmark in every biome, visible from far away, open from the moment you are
+     in that biome. You fight it when *you* decide. Each needs **jobs** done first (find its bait, craft the right
+     tool, light its beacons...). **Harder bosses need more jobs, and jobs take time, so the days add up by
+     themselves**: no lock, just work. Easy one: 1 job (a day or two). Hardest: 5 jobs (weeks of days). Better loot
+     and a trophy for the raft the harder it is.
+   - **Other optional hard things:** treasure wrecks guarded by big mimics, deep-water and night fishing for rare
+     fish, storm fronts full of crates.
+   - **Harder monster raids after day 100** ("Deep Tides"): for crews who keep going, some nights a much bigger
+     wave of Hollow creatures attacks the raft, with a warning first. Crew-vs-crew Blood Tides work from the start
+     as before.
 4. **Show off:** boss trophies mounted on the raft (Shellback's claw), flags, sail colours and raft skins for
    Pearls, your pet on deck, best day over your head at the Dock. Cosmetics are earned by doing things, visible to
    other crews.
