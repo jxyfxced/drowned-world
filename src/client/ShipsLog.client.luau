@@ -186,6 +186,15 @@ renderers.Tips = function()
 	for i, tip in Config.SHIPSLOG_TIPS :: { string } do
 		label(page, `• {tip}`, 38, i)
 	end
+	-- Story intro again (StoryService answers "Replay" with "Intro").
+	local storyRemote = ReplicatedStorage:FindFirstChild("Remotes") and ReplicatedStorage.Remotes:FindFirstChild("Story")
+	if storyRemote then
+		local replay = smallButton(page, "▶ Replay the story intro", #(Config.SHIPSLOG_TIPS :: { string }) + 1)
+		replay.Name = "ReplayIntro"
+		replay.Activated:Connect(function()
+			(storyRemote :: RemoteEvent):FireServer("Replay")
+		end)
+	end
 end
 
 renderers.Log = function()

@@ -211,6 +211,25 @@ local Config = {
 		"Every 100 days you reach a harbor: your run is saved there.",
 		"Track a build in the Builds tab to keep its items on screen.",
 	},
+
+	-- Story (StoryService, ideas.md #4). Intro panels on a fresh run (day 1, no harbor yet), once per join; then one
+	-- radio broadcast each time a harbor starts a new Act. Lines also go into the ship's log.
+	-- TODO(brother): story text is a first draft; Act-end landmark bosses (ideas.md #4) are Stage 2.
+	STORY_INTRO_PANELS = { -- shown in order; the player clicks through or skips
+		{ Title = "The water rose", Text = "It rained for forty days. Then the sea kept coming. Cities went under one floor at a time." },
+		{ Title = "Everything floats", Text = "Roads, malls and towers are gone. What's left drifts: planks, plastic, scrap. Hook it, or lose it." },
+		{ Title = "A voice on the radio", Text = "One signal still repeats: \"This is the Last City. We are dry. Sail east. Five hundred days.\"" },
+		{ Title = "Your raft", Text = "You have a few planks and a crew. Fish, build, and stay awake when it gets dark. Something out there pretends to be driftwood." },
+	},
+	STORY_RADIO = { -- [Act] = broadcast heard when that Act begins at a harbor
+		[2] = { Title = "Radio · Act II", Text = "\"...Last City to all rafts: the drowned suburbs are behind you. Watch the towers ahead, they still have power.\"" },
+		[3] = { Title = "Radio · Act III", Text = "\"...we lost contact with the eastern harbor. If you see their lights, they are not ours. Keep sailing.\"" },
+		[4] = { Title = "Radio · Act IV", Text = "\"...the tide is turning red at night. Crews are taking from crews. Trust your own.\"" },
+		[5] = { Title = "Radio · Act V", Text = "\"...we can see your smoke. One hundred days left. The gates open for anyone who makes it.\"" },
+	},
+	STORY_LOG_PREFIX = "Radio: ", -- ship's log line = prefix + broadcast title
+	STORY_RADIO_SECONDS = 12, -- a broadcast card closes itself after this long (click closes it sooner)
+	STORY_REPLAY_COOLDOWN = 2, -- seconds between "Replay" requests from one player
 }
 
 return Config
