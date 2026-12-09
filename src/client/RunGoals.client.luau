@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Places = require(Shared:WaitForChild("Places"))
+local Icons = require(Shared:WaitForChild("Icons"))
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 
 local player = Players.LocalPlayer
@@ -41,7 +42,7 @@ stroke.Parent = bar
 
 local GOLD = Color3.fromRGB(255, 215, 90)
 
-local function goal(name: string, order: number): (TextLabel, UIScale)
+local function goal(name: string, order: number, icon: string): (TextLabel, UIScale)
 	local t = Instance.new("TextLabel")
 	t.Name = name
 	t.BackgroundTransparency = 1
@@ -54,10 +55,23 @@ local function goal(name: string, order: number): (TextLabel, UIScale)
 	t.Parent = bar
 	local s = Instance.new("UIScale")
 	s.Parent = t
+	local pic = Instance.new("TextLabel") -- the picture left of the count (its emoji until the picture loads)
+	pic.Name = "IconBox"
+	pic.BackgroundTransparency = 1
+	pic.AnchorPoint = Vector2.new(0, 0.5)
+	pic.Position = UDim2.new(0, -34, 0.5, 0) -- UIPadding moves children too
+	pic.Size = UDim2.fromOffset(34, 34)
+	pic.TextScaled = true
+	pic.Font = Enum.Font.GothamBold
+	pic.Parent = t
+	Icons.Put(pic, icon, 0)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 36)
+	pad.Parent = t
 	return t, s
 end
-local placesLabel, placesPop = goal("Places", 1)
-local bossLabel, bossPop = goal("Bosses", 2)
+local placesLabel, placesPop = goal("Places", 1, "Map")
+local bossLabel, bossPop = goal("Bosses", 2, "Crown")
 
 local totalPlaces = #Places.List()
 local totalBosses = #Config.RUN_GOAL_BOSSES
@@ -86,8 +100,8 @@ local function refresh()
 			end
 		end
 	end
-	placesLabel.Text = `🗺️ {places}/{totalPlaces}`
-	bossLabel.Text = `👑 {bosses}/{totalBosses}`
+	placesLabel.Text = `{places}/{totalPlaces}`
+	bossLabel.Text = `{bosses}/{totalBosses}`
 	if last.places >= 0 and places > last.places then
 		pop(placesLabel, placesPop)
 	elseif places < totalPlaces then

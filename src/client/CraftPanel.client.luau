@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local ItemInfo = require(Shared:WaitForChild("ItemInfo"))
+local Icons = require(Shared:WaitForChild("Icons"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CraftRequest") :: RemoteEvent
 
 local player = Players.LocalPlayer
@@ -113,10 +114,10 @@ for i, recipe in recipes do
 	pic.Position = UDim2.new(0.5, 0, 0, 8)
 	pic.Size = UDim2.fromOffset(64, 56)
 	pic.BackgroundTransparency = 1
-	pic.Text = info.Icon
 	pic.TextScaled = true
 	pic.Font = Enum.Font.GothamBold
 	pic.Parent = card
+	Icons.Put(pic, info.Icon, 0)
 
 	local owned = Instance.new("TextLabel") -- how many you hold, small top-right
 	owned.Name = "Owned"

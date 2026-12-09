@@ -16,6 +16,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 
 local player = Players.LocalPlayer
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
 
 local DARK = Color3.fromRGB(10, 25, 40)
 local LIGHT = Color3.fromRGB(235, 245, 255)
@@ -82,7 +83,9 @@ for i, info in BUTTONS do
 	keyLabel.TextTransparency = 0.35
 	keyLabel.Font = Enum.Font.GothamBold
 	keyLabel.TextSize = 11
+	keyLabel.ZIndex = 2
 	keyLabel.Parent = button
+	Icons.Put(button, info.Text, 5)
 	button.Parent = column
 	corner(button, 8)
 	button.Activated:Connect(function()

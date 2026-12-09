@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
 
 local player = Players.LocalPlayer
 
@@ -87,6 +88,13 @@ local function makeMeter(name: string, label: string, color: Color3, order: numb
 	local round = Instance.new("UICorner")
 	round.CornerRadius = UDim.new(1, 0)
 	round.Parent = badge
+	if Icons.Image(label) then -- a rendered picture sits over the bar's left end, bigger than the bar (hits do this)
+		badge.BackgroundTransparency = 1
+		badge.Size = UDim2.fromOffset(32, 32)
+		badge.Position = UDim2.new(0, -10, 0.5, 0)
+		Icons.Put(badge, label, 0)
+		text.Position += UDim2.fromOffset(6, 0)
+	end
 
 	return { group = group, fill = fill, text = text, wasFull = nil }
 end

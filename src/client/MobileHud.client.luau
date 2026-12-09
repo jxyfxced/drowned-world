@@ -19,6 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
 local mimicEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("MimicRequest") :: RemoteEvent
 
 local player = Players.LocalPlayer
@@ -342,8 +343,8 @@ for i, info in MENUS do
 	entry.Font = Enum.Font.GothamBold
 	entry.TextSize = 26
 	entry.TextColor3 = LIGHT
-	entry.Text = info.Text
 	entry.Parent = menuList
+	Icons.Put(entry, info.Text, 6)
 	corner(entry, UDim.new(0, 8))
 	entry.Activated:Connect(function()
 		setMenuOpen(false)

@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
 
 local player = Players.LocalPlayer
 
@@ -123,10 +124,10 @@ for i, tool in TOOLS do
 	icon.BackgroundTransparency = 1
 	icon.Size = UDim2.new(1, 0, 0.62, 0)
 	icon.Position = UDim2.fromOffset(0, 4)
-	icon.Text = tool.Icon
 	icon.TextScaled = true
 	icon.Font = Enum.Font.GothamBold
 	icon.Parent = button
+	Icons.Put(icon, if tool.Name == "Weapon" then "Fight" else tool.Icon, 0)
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.AnchorPoint = Vector2.new(0, 1)
@@ -194,7 +195,7 @@ local function weaponIcon()
 		if w.Name == name then
 			for _, slot in slots do
 				if slot.tool.Name == "Weapon" then
-					(slot.button:FindFirstChild("Icon") :: TextLabel).Text = w.Icon
+					Icons.Put(slot.button:FindFirstChild("Icon") :: TextLabel, if Icons.Image(w.Icon) then w.Icon else "Fight", 0)
 				end
 			end
 		end
