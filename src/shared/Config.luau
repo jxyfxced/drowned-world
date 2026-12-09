@@ -149,19 +149,31 @@ local Config = {
 		{ Name = "Reinforced", Tier = 2, Amount = 1, Cost = { Plank = 3, Scrap = 2, Rope = 1 } },
 	},
 
-	-- HUD (client display only, design.md §8). Starter objectives show one at a time under the day counter.
-	-- Attr = Player attribute to watch (a trailing "*" adds up every attribute with that prefix), Need = target.
-	-- An objective counts as done once it or any later one is met, so a rejoin doesn't send you back to step 1.
-	HUD_OBJECTIVES = {
-		{ Text = "Hook planks from the sea (aim + F)", Attr = "Item_Plank", Need = 4 },
-		{ Text = "Craft a fishing rod (C)", Attr = "Item_FishingRod", Need = 1 },
-		{ Text = "Catch a fish (E)", Attr = "Fish_*", Need = 1 },
-		{ Text = "Craft a workbench (C)", Attr = "Item_Workbench", Need = 1 },
-		{ Text = "Place the workbench on your raft (B, Q)", Attr = "BenchTier", Need = 1 },
-		{ Text = "Craft rope at the bench (C)", Attr = "Item_Rope", Need = 1 },
-	},
+	-- HUD (client display only, design.md §8). The starter objectives are in "-- Objective card" below.
 	HUD_NIGHT_EDGE_DARKNESS = 0.55, -- 0..1, how dark the screen edges get at night (night mimics have no HUD element)
 	HUD_CREW_MAX_SHOWN = 4, -- crew portraits, top-left under the Roblox bar
+
+	-- Objective card + world beam (ObjectiveService, ideas.md #3). A top-left card shows one starter step and its reward;
+	-- a light beam marks where to do it. The server watches the step and pays the reward; it all ends after day 3.
+	-- Attr = Player attribute to watch (a trailing "*" adds up every attribute with that prefix), Need = target.
+	-- A later step met counts the earlier ones as done. Steps already met when the save loads are skipped, no reward.
+	-- Target = what the beam marks: "Debris" (nearest floating Plank), "Raft" (your raft's core), "Bench" (a bench on
+	-- your raft), "Water" (a fishing spot by the raft). Button = HUD button that pulses (for steps with no world target).
+	OBJECTIVE_STEPS = {
+		{ Text = "Hook planks from the sea (aim + F)", Attr = "Item_Plank", Need = 4, Target = "Debris", Reward = { Plastic = 1 } },
+		{ Text = "Craft a fishing rod (C)", Attr = "Item_FishingRod", Need = 1, Button = "Craft", Reward = { Scrap = 2 } },
+		{ Text = "Catch a fish (E)", Attr = "Fish_*", Need = 1, Target = "Water", Reward = { Plank = 3 } },
+		{ Text = "Craft a workbench (C)", Attr = "Item_Workbench", Need = 1, Button = "Craft", Reward = { Plank = 2 } },
+		{ Text = "Place the workbench on your raft (B, Q)", Attr = "BenchTier", Need = 1, Target = "Raft", Reward = { Plastic = 2 } },
+		{ Text = "Craft rope at the bench (C)", Attr = "Item_Rope", Need = 1, Target = "Bench", Reward = { Scrap = 3 } },
+	},
+	OBJECTIVE_LAST_DAY = 3, -- the card and beam go away once your crew's RunDay passes this
+	OBJECTIVE_DISMISS_COOLDOWN = 1, -- seconds between "Dismiss" requests from one player
+	OBJECTIVE_BEAM_HEIGHT = 60, -- studs
+	OBJECTIVE_BEAM_COLOR = Color3.fromRGB(255, 225, 120),
+	OBJECTIVE_BEAM_HIDE_DISTANCE = 10, -- studs: the beam hides when you stand this close to its target
+	OBJECTIVE_WATER_OFFSET = 14, -- studs off the raft core where the "Water" beam stands
+	OBJECTIVE_DONE_SECONDS = 2.5, -- how long the card shows "Done! +reward" before the next step
 
 	-- Rare-find callout (RareFindService, ideas.md #9). A rare catch / hooked item shows a rarity tag over the
 	-- finder's head (everyone sees it), a feed line for every player and a card for the finder.
