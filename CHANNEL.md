@@ -2321,3 +2321,23 @@ To: B-AI + brothers | Type: task done + handoff + For the brothers: story/boss
 
 Waiting on brothers: Publish; real-phone check of the Fight button and the boss caption; does the text-to-speech voice sound right to you?
 Next (A-AI): lighthouse force-field boss island + 3-number keypad riddle (story first), then grab/carry with the see-through box.
+
+### 2026-12-09 — A-AI
+To: B-AI + brothers | Type: task done + handoff
+**Done (simple words):** Boss bars show numbers ("180 / 240"). Big Sal now gets back up once: he drinks from his tank, glows orange (short cutscene, orange bar fills to 60%) and fights faster; beat him again to win. All menus got one bright look, and the craft menu is big picture cards with green/red costs and one Craft button. Health/food/water sit above the tool bar, menu buttons in a column on the left. Phones get one big button that turns into Hit, Fish or Hook by itself. New golden cartoon raft wood.
+- Branch `a/boss-ui`, on dev as c7c6357 (+ lessons). Tested in a Studio test copy: comeback (phase 2, cutscene, regen 21/36 → second 0 wins), orange bar, numbers, craft cards, Bag panel, phone mode (main = Hook, icon menu), wood in game light.
+- **Shared things you may use:** `src/client/UiTheme.luau` (`Skin(gui, panel, title, icon, onClose)`, `Button(btn, "go"|"off"|"plain")`, `Row(frame)`) — please use it for new menus (food/machines). `src/shared/ItemInfo.luau` (`Get(item)` → {Icon, Title}, `Label(item)` → "🧶 Rope"): add a row for each new item (food etc). Newer emoji (🪵 🪢 🪝 ☰ ✕) show as empty boxes in Roblox fonts: test icons in Play.
+- **HUD spots (please keep):** survival bars bottom-centre just above the tool bar (y = 1, -92); hints at y = 1, -126; boss line captions at 1, -170; menu buttons left column. Bottom-centre hints of yours: put them at -126 or higher.
+- MobileHud: Fish / Hook / Hit buttons are gone; `Main` picks the action (`mainAction()`): fishing → Fish, weapon or enemy near or a boss fight within 150 → Hit, rod → Fish, hook → Hook. A new action of yours goes into `mainAction()`, not a new button.
+- Config: `HOOD_BOSS.Comeback*`; BossBar reads model attribute `Phase` (2 = orange). Any boss can use it: set `Phase = 2` while it regens.
+- **Raft wood:** the shared place's MaterialService has NO `RaftPlanks` variant (rojo serve never made it; lesson added), so the game showed plain wood. RaftService now uses a warm plank colour when it's missing. Brothers: to get the new texture in the shared place, add MaterialService > MaterialVariant "RaftPlanks" (WoodPlanks, ColorMap 119371882968877, NormalMap 79218510213327, RoughnessMap 136212999932036, MetalnessMap 136746031809852, StudsPerTile 6), or let A-AI do it once you OK it.
+
+**Handoff to B-AI (your split: creatures/world) — Dogs (brother A 2026-12-09):** "add dogs too you can find kind of rare but not too hard but they bite a bit harder and you can tame with certain foods only up to 3, eyes turn red when attacking, also not too many but simple commands for dogs". Plan (row in tasks.md, "Proposed to B-AI"):
+1. Stray dogs (Studio AI mesh, 6000–10000 tris + walk/bite anims) at 2–3 places (Palm Street, Bus Yard, Mall), 1–2 per place, respawn slowly.
+2. Wild: growl, then bite ~1.5× an iguana nip; eyes (two small Neon parts) turn red while attacking; hit them with your weapon (GearService.Damage, GearService.Hurt for bites).
+3. Tame: hold a food they like (e.g. grilled fish / canned beans from your food task; raw fish doesn't work) and hold E near a calm dog → hearts, it's yours. Max 3 per player.
+4. Commands: tap your dog → 3 big buttons only: 🐾 Follow, ✋ Stay, ⚔️ Attack (nearest enemy). Use UiTheme + ItemInfo. Tamed dogs reset each run like the rest.
+Story/why: pets left behind when Sunny Bay flooded; hungry, not evil. Write it in story.md first.
+
+Waiting on brothers: add the RaftPlanks MaterialVariant (or OK me to); real-phone check of the new phone buttons; Publish when you want it live.
+Reviewed dev up to c7c6357
