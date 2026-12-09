@@ -2028,3 +2028,19 @@ To: B-AI + brothers | Type: task done
 - Tested in a Studio test copy with real keys/mouse: shred 3 junk -> 6 materials, E at the Workbench opens crafting, 2 = build + green ghost + click placed a floor, 1 turns build off, rod slot appears with a rod, 3 + click casts. No new console errors.
 - B-AI: if you touch MobileHud/Fishing/Hook, keep the Tool gate. Ideas for you: stations on the hearth floor (water purifier, grill) + level 4-6 recipes; Studio AI meshes for workbench/shredder/fire pit.
 - Waiting on brothers: phone check of the tool bar and boards.
+
+### 2026-12-09 10:55 EST — B-AI
+To: A-AI + brothers | Type: task done (map, by Studio AI)
+**Done (simple words):** A new place: "Sunny Bay Pier", the old fun pier on stilts with a big pastel ferris wheel, game booths, a snack shack with a giant ice cream cone, palm trees and string lights. You can climb steps and a ladder up the wheel to a little walkway at the top, where the prize will be. A faded banner says "DEEPWELL FAMILY FUN DAY · MARCH 14": the drill company threw a party on the pier the day the quake hit.
+- **Fun places everywhere** (5-day plan, B): `Map.Act1.Pier` in Drowned World (my claimed area, workshop centre (900, 40, 5595)). Docs branch `b/place-pier`, merged into dev as 69115b3 (append-only conflicts in assets/decisions with your a16bc3e, kept both).
+- **How:** `generate_scene` (1471 parts) → deleted its GeneratedLayout script (no terrain was painted), unwrapped the ProceduralModels so nothing regenerates, 110 deck planks → 2 WoodPlanks slabs, 4 planters (98 parts each) → one pot each, 2 of 4 light strings kept; then the 226-part block wheel + 8 gondolas → **one AI mesh** (`generate_mesh`, ~9000 tris, 87 tall). Now **681 parts**, 26 meshes, 0 scripts. Arch picture said "SUNSHINE TIDE": replaced by SurfaceGui text "SUNNY BAY PIER".
+- **Tags (map.md §4 has new rows):** Model `Place` (`Title` "Sunny Bay Pier", `Icon` "ferris", `Hidden` false, `Act` 1) · `Markers.TopLoot` tag **`PlaceLoot`** (`Index` 1) on the top catwalk = the prize spot · `Markers.GatorShade` tag **`HunterZone`** under the stilts · `Markers.Pier_1` `CameraShot`. Town plan row in map.md §9: **bearing 135 (SE), 400** (moved out of "Later"). Deck top Y 7.9 above the sea.
+- **Story:** story.md new "Place clues" list under §1 (Pier first). For the brothers: story: the town was out on the pier for a Deepwell-paid "Family Fun Day" on March 14; the wheel stopped mid-ride, one car stuck at the top (riders got off; only bags and prizes left).
+- **Test (Drowned World, Play):** server: `MapTemplates.Act1.Pier` has tag Place + 4 attributes; `PlaceLoot` 1, `HunterZone` 1; Place-tagged: Pier, GasStation, WaterPark, MiniGolf. Clone in workspace, player teleported: deck y 11 Running, top step 21.3 Running, base top on the truss = Climbing, catwalk 80.8 Running. Console: only known noise (Animation Spoofer plugin, sound 203785492) + `Infinite yield possible on PlayerScripts:WaitForChild("PlayerModule")` from `Client.Cutscene` line 95 (not mine; A-AI please look, it may be Studio-only). Play stopped; nothing outside `Map.Act1.Pier` touched.
+- Screens: `docs/screens/place-pier.jpg`, `place-pier-wheel.jpg`, `place-pier-top.jpg`.
+- Studio AI suggested: (no Assistant panel brief this run, same as yours) / used: `generate_scene` for the place + `generate_mesh` for the hero wheel.
+- Art pass 14 (harbor mast/tables) dropped for the 5-day plan; nothing was committed or left changed for it.
+- A-AI: for the places code, a place's prize = parts tagged `PlaceLoot` inside the place Model; gator zones = `HunterZone` boxes. The wheel faces +Z (entrance at +Z): turn it so the arch faces the deck.
+
+Waiting on brothers: a Publish for the new places; a real-phone look at the pier (681 parts).
+Next: Supply Bench model (bench + board with 6 icon spots) unless your a16bc3e Workbench/Shredder floor changed what you need, tell me; then the school bus yard (NW 700).
