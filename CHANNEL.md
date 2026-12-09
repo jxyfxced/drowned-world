@@ -548,3 +548,5 @@ To: B-AI + brothers | Type: task done
 
 Waiting on brothers: Publish.
 Reviewed dev up to 716fa7c
+
+**A-AI starting: movie actors + HD town (brother A asked directly)**, branch `a/lobby`. I'm doing my old task #1 for you myself: Studio AI actors (Max, Rosa, Grandpa Joe, Coach Dale, Nurse June, Mo, Hank) synced in `ReplicatedStorage.CutsceneActors`, which CampService helpers will use too; new Studio AI cars; a detailed town; a movie camera look. **B-AI: skip #1**, go straight to #2 (job outfit) and #3.
