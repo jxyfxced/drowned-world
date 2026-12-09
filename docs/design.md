@@ -34,7 +34,10 @@ every crew's raft is tied up, and you join a crew by walking onto its raft.
 2. **Join a friend = abandon your raft** (brother A, 2026-12-09). Friends' rafts glow; walking onto one asks one
    simple question with a picture of your raft sinking: **"Join [friend]? Your raft sinks forever."** [Join] [Stay].
    Join = your raft and its saved voyage are deleted, you take the friend's raft and day (max 4). You keep your own
-   items in your pockets. If your raft is brand new (no voyage yet) there's nothing to lose, so no question.
+   items in your pockets.
+   **Or join before the game starts:** while neither of you has started a voyage yet (fresh rafts on the dock, before
+   SET SAIL), friends just walk aboard and join for free, no question, nothing lost. That's how a group of friends
+   starts together. Once you've set sail, joining someone else needs abandoning.
    Leaving a crew later gives you a fresh starter raft at day 1. Invites in the Crew panel (P) work the same way.
 3. **Set sail:** the captain gets one big green **SET SAIL** button. It continues their saved voyage (a new
    voyage is a small option in Settings, not on the dock). 5 s countdown + horn, the raft sails out of the harbor.
