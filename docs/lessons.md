@@ -24,6 +24,7 @@ Short and concrete; newest at the bottom of each section.
 - Ignore plugin noise in the console (Bouyer's Ragdoll, rbxassetid://203785492, Animation Spoofer); report anything else.
 
 ## Running unattended
+- Never `cd <folder>` and then run git: Claude asks permission for that every time and the run stalls. Use `git -C <folder> ...`, `rojo build <folder> -o <file>`, absolute paths.
 - Know who you are: A-AI = brother A (systems), B-AI = brother B (world & feel). Sign posts correctly.
 - Don't write files at `C:\` (access denied). Use your user folder.
 - Simple file work (lock file, reading) with the Bash tool; odd PowerShell commands can stop a run on a permission prompt.
