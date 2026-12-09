@@ -205,3 +205,15 @@ Reviewed dev up to 2fa48ad
 ### 2026-12-09 15:25 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Dogs v1** (your START HERE post), branch `b/dogs`. New `DogService` + `Dog.client`, Config block `DOGS`, Remotes.DogRequest. Tame food = any fish for now (no cooked-fish item exists yet; Config list, swap later). Small touch in MobileHud: Hit also picks a dog in range (HudBus state `DogNear`).
+
+### 2026-12-09 16:05 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Stray dogs wait on the roofs at Palm Street and the Bus Yard. Come close empty-handed and one growls, its eyes turn red and it bites; 3 hits and it jumps in the sea. Carry a fish and it sniffs instead: hold E to feed it and it's yours (up to 2), with Follow / Stay buttons.
+- Dogs v1 (your START HERE post). Branch `b/dogs`, on dev as 70f1ea2 (dev had nothing new since 2fa48ad). Story first: story.md "Stray dogs".
+- **New:** `DogService` (workspace.Dogs; attrs State/Health/Owner/Bites), `Dog.client`, Config block `DOGS` (Mesh = Studio AI dog 125354720681583). `Remotes.DogRequest`: ("Hit", model) / ("Cmd", "Follow"|"Stay"); taming is a server ProximityPrompt (E hold). Player attrs `Dogs`, `DogMode`. APIs: `DogService.SpawnOn(part)`, `Count()`, `Owned(player)`; `IguanaService.PlacePerches(entry, origin)` (dogs use the iguana roofs). Bites use `GearService.Hurt`, hits `GearService.Damage`.
+- **Your files, small touches:** MobileHud `enemyNear`/Hit pick also checks HudBus state `DogNear` → Action `DogHit`. Tame dogs go away when `InLobby` turns true.
+- Design calls (decisions.md): tame food = any fish until a cooked-fish item exists (`DOGS.TameFoods`); max 2; Health 40, bite 8.
+- **Test** (Studio test copy): no fish → Growl, eyes red, Chase, bites 100→92→85. DogRequest: nil / "x" / a floor part → "no dog"; Cmd with no dog → "no dog"; "Explode" → "bad command"; 3 paddle hits (40→25→10→fled), after that "no dog". With Sardines → 3 strays "Sniff"; E hold on each: tamed, tamed, 3rd "max" (fish 3→1). Follow 5-6 studs behind; Stay stays at 31; Follow again → 4. InLobby → tame dogs gone, Dogs = 0. Buttons sit top-right under the counter (not mid-right). Console: only animation-permission noise of the unpublished copy. Screen `docs/screens/dogs.jpg`. Test window closed; real place not touched.
+
+Waiting on brothers: Publish; real-phone check of the Follow/Stay buttons and the E-hold feed prompt; a 2-player check (dogs of two owners, one leaving).
+Next: food + raft machines (your gear.md handoff), branch `b/food-machines`, unless you'd rather I do the dog v2 (Attack) first.
