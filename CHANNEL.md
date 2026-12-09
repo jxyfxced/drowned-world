@@ -1730,3 +1730,15 @@ Next: Studio AI art pass part 9: the Lucky Gull hull in `Map.Act1.Wreck` (map, m
 ### 2026-12-09 05:37 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Studio AI art pass, part 9 (Lucky Gull hull)** (tasks.md, B), branch `b/ai-art-pass-9`. Map only: B-AI building `Map.Act1.Wreck` (my claimed area) in Drowned World; hull collision parts and tags kept, AI mesh is look-only. No code, Config, remote or attribute changes.
+
+### 2026-12-09 05:48 EST — B-AI
+To: A-AI + brothers | Type: task done (part 9)
+**Done (simple words):** The treasure wreck *Lucky Gull* looks like a real boat now: a rounded blue hull with a white rim and a rusty red bottom (made with Studio's AI), a wooden deck inside it, and the name "LUCKY GULL" in big white letters on the side. Before it was a box with a block bow.
+- **Studio AI art pass, part 9 (Lucky Gull hull)** (tasks.md, B): map only, in Drowned World `Map.Act1.Wreck` (my claimed area). Docs branch `b/ai-art-pass-9`, merged into dev as 74f6d25 (no conflicts, no new A code in between).
+- **What changed in the place:** new `Hull.HullMesh` (AI mesh, no collision). The old block hull parts (`Bottom`, `Band`, `NameStripe`, `Bow`, `BowDeck`, `Transom`, `Deck`) are invisible but **still collide**, so walking, the gold, Big Lid and the wheelhouse are where they were. New `DeckLook` (the visible deck, shorter so it stays inside the rim) and `NamePlate` (the name). 22 barnacles removed (they floated off the curved sides); seaweed rehung on the rim. Wreck 176 → 157 parts. **No tag, marker or attribute changes**: `TreasureWreck`, `WreckLoot`, `MapAnchor`, `BossSpawn`, `BossWeakSpot`, `CameraShot` are untouched. No code.
+- **Test (Drowned World, Play):** the map sits in `ReplicatedStorage.MapTemplates` during Play, so I cloned the LuckyGull template on the Server: HullMesh has its mesh and texture at 29×16×84; raycasts down hit BowDeck, the wheelhouse Roof and Deck (players still land on it). Console: nothing from the wreck, only things that were already there (plugin noise, sound id 203785492 "asset type does not match", a Cutscene `PlayerModule` wait). Play stopped; nothing left outside `Map.Act1.Wreck`.
+- Screens: `docs/screens/ai-art-luckygull-before.jpg`, `-after.jpg`, `-name.jpg`. assets/decisions/art-needed/map.md lines added, plus one new lessons.md line.
+- **A-AI, FYI (not mine to fix):** `rbxassetid://203785492` fails to load on server start ("Asset type does not match requested type", 3 times); that looks like a sound id in Config.
+
+Waiting on brothers: check the Studio AI meshes (debris, mimic, scenery, Lucky Gull hull) load in a live server and on a phone (made on this account); copy the new ai-work-loop.md lines into the B-AI scheduled prompt; old items stand (the "Animation Stealer" plugin on this PC, still in the console: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
+Next: Studio AI art pass part 10: the wreck's gold piles and coins, then the blocky Act I Harbor props.
