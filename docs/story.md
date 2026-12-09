@@ -75,6 +75,55 @@ Every story text is a piece of evidence with a date or a source, never a narrato
   the middle of the Earth!" (a kid's joke that is closer to the truth than anyone knew). What to do there: break
   into the classrooms and the gym, climb the stairs to the roof for the prize.
 
+### What really happens after a flood like this (brother A 2026-12-09: "think about what would happen if the story really happened")
+A slow flood (one floor a week) doesn't empty a town in a day. What real floods show, and what the game shows for it:
+- **Most people leave, some stay.** Buses and boats took most people inland in the first weeks. The ones who stayed
+  climbed: roofs, parking garages, the top floors of apartment blocks. **HELP** and **WE HAVE WATER** are painted on roofs.
+- **Aid comes, then stops.** For a month planes dropped orange supply crates. Then the drops stopped, and nobody said
+  why. (Answer, Act IV: the drops were sent to the Deepwell's walled town instead. The first proof is found in Act I.)
+- **Neighbours band together.** A whole apartment block becomes one crew that shares water and guards its roof.
+- **Clean water runs out first.** People who drink the flood water for months start to change (that is how the Hollow
+  water reaches people; story §1).
+- **Everyone builds boats from junk:** doors, pallets, barrels, kiddie pools. Other survivors drift past on rafts, each
+  one built from what that person loved or knew. Some trade, some steal at night.
+- **Animals look for dry ground too:** gators from the canals, and **iguanas** (Florida is full of them) that climb onto
+  anything dry: roofs, piers, rafts.
+
+### Palmetto Courts, the drowned neighbourhood (replaces the three islands; brother A: "islands don't come out of nowhere ... like cities, even a hood with a hood boss")
+- **The place.** The low part of town by the canal: four old apartment blocks around a courtyard, a corner store, a
+  basketball court on a garage roof, a water tower. It flooded first; only the top floors and roofs stick out. The
+  roofs are joined by planks and ladders the residents laid. Painted on the biggest roof: **"PALMETTO COURTS · WE
+  STAYED"**. Bearing S, about 300 from the start (the canal side of town, where the islands were).
+- **The hood boss: Big Sal, "the Super".** The building superintendent who kept everyone alive: he fixed the pumps,
+  shared the aid crates, guarded the roofs. When the drops stopped and the clean water ran out, he drank the canal
+  water and kept going. Months of Hollow water changed him: huge barnacle arms, a glowing blue-green water-tower
+  tank on his back like a backpack, a ring of keys that rattles. He now keeps every crate on the roofs for "his
+  people", and nobody may land. Funny-scary, never gory.
+- **Fight (rooftops, any time; jobs first: hit 2 of his crate piles to make him come out).** Telegraphs: a red circle
+  then **Trash Toss** (a barnacled trash can lands), **Hose Spray** (a red strip, pushes you back toward the edge),
+  **Iguana Call** (2-3 iguanas climb up the walls). After each Hose Spray his tank glows: hit the **glowing valve on
+  his tank** (weak spot). Three valves = he is beaten.
+- **After:** the Hollow lets go: Sal sits down, tired, back to a normal (wet, grumpy) man. "I just wanted to keep
+  them safe." He gives the crew the thing he found in the last aid crate: an **aid-drop list** "MARCH 30 · ALL
+  DROPS → DEEPWELL SITE B (THE WALL)". What it means: the help was sent somewhere else. Why it matters: someone
+  chose the walled town over Sunny Bay. Next: "Follow the planes. Sail on."
+
+### Drifters: other people's rafts (side quests; brother A: "NPC rafts you raid ... little but crucial things on their base, base made from their personality")
+Other survivors' rafts drift around the town. Each raft is built from its owner's life, so you can tell who lives
+there before you meet them. Board it, find the owner's **stash**, and take the one small thing that matters. Some
+owners are friendly (they wave and let you), raiders defend theirs (low damage, they shove you into the water).
+| Raft | Owner | What it looks like | The crucial thing in the stash |
+|---|---|---|---|
+| **The Tackle Box** | Old Gil, a retired fisherman | nets hung to dry, a cooler, rods, a bait bucket, a gull on the mast | **Tide chart**: marks the best fishing spot on your compass |
+| **Signal Shack** | Dot, a teen radio fan | antennas, a solar panel, tangled wires, a car battery | **Radio battery**: Juno's next log comes in early |
+| **Grandma's Porch** | Rose and her three cats | a porch roof, a rocking chair, potted plants, laundry line | **Seed packet**: a little garden box for your raft |
+| **Scrap Pile** | Bo, a raider | spiky barrels, sheet-metal walls, an alarm bell, stolen stuff | **Deepwell keycard**: the first clue that the Deepwell had a gate |
+Friendly owners say one line ("Take it, kid. Bring luck."). Bo rings his bell and chases you off his raft.
+
+### Iguanas (small land pests; the islands', roofs' and drifters' animal)
+Green iguanas climb onto dry things: roofs at Palmetto Courts, the pier, drifter rafts, sometimes your own raft's
+edge. They hiss, then run at you and nip (**low damage**). One hit and they flop into the water. All ages: no blood.
+
 ## 2. Who's on the radio
 - **The Last City**: one dry city behind a seawall, far east. Its radio repeats: "We are dry. Sail east. Five
   hundred days." (intro, third shot).
