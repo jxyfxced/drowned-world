@@ -128,6 +128,13 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
   - **Play actively, never stand in one spot:** walk away from spawn, explore the map edges, collect, chop, craft,
     fight, open every menu/shop/map, talk to NPCs, try a mode or setting. Aim to find at least 5 things not in the
     game's earlier rows. Waiting for a moment (night, a boss) is fine only while doing something else meanwhile.
+  - **Deep study (inspiration, not copying; brother A, 2026-12-09):** playing 15 minutes only shows the start. For
+    each top game we learn from, also read public sources (its wiki, update notes, guides, articles) to understand the
+    *whole* game: full story and endings, every progression step, enemies and bosses and how they telegraph,
+    biomes/events, multiplayer, what costs Robux, what brings players back, why it went viral. Write it once in
+    `docs/research/study-<game>.md` (in our own words, sources listed) and update it after each play session. Then
+    list "Inspiration for us" ideas in `docs/ideas.md`. This needs no brother at the PC, so the loops can do it any
+    run when there's no task to build. Their code is never visible and never needed: learn from how it plays.
   - Start it with `Start-Process "roblox://experiences/start?placeId=<id>"`, play with computer use on Roblox
     Player, about 15 minutes, at most 20; then close Roblox Player.
   - It's a brother's Roblox account: never buy anything or spend Robux (close every purchase prompt), never chat,
