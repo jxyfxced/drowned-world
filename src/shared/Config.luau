@@ -219,18 +219,19 @@ local Config = {
 	-- each time a harbor starts a new Act. Lines also go into the ship's log. The full story and what each Act reveals:
 	-- docs/story.md. Every text is "evidence" with a date or a source; each beat ends with what to do next.
 	-- TODO(brother): change any wording you like (keep each Text short: about 120 letters fits one cutscene shot).
-	STORY_INTRO_PANELS = { -- shown in order; Speaker = small name above the caption in the intro cutscene
-		{ Title = "EMERGENCY ALERT · March 14", Speaker = "Emergency alert", Text = "Seafloor quake at the Deepwell drilling site. The sea is coming inland. Go to high ground now." },
-		{ Title = "News clip · flood day 40", Speaker = "Channel 6 news", Text = "\"Forty days of rain, and the sea still rises a floor a week. Boats report driftwood that moves.\"" },
-		{ Title = "Radio log · flood day 366", Speaker = "Last City radio", Text = "\"This is the Last City. We are dry behind the seawall. Sail east. Five hundred days.\"" },
-		{ Title = "A year later · your raft", Speaker = "Your raft", Text = "Hook what floats, fish, build, and sail east. At night, if a plank moves, hit it (V)." },
+	STORY_INTRO_PANELS = { -- shown in order; Speaker = small name above the caption in the intro cutscene.
+		-- Young kids play: Text = one idea, at most ~8 easy words (CLAUDE.md). The dated Speaker carries the evidence.
+		{ Title = "EMERGENCY ALERT · March 14", Speaker = "Emergency alert · March 14", Text = "Quake at Deepwell! The sea is coming!" },
+		{ Title = "News clip · flood day 40", Speaker = "Channel 6 news · flood day 40", Text = "Still rising. And some driftwood moves..." },
+		{ Title = "Radio log · flood day 366", Speaker = "Last City radio · day 366", Text = "We are dry. Sail east to us!" },
+		{ Title = "A year later · your raft", Speaker = "Your raft", Text = "Grab, fish, build. Hit planks that move!" },
 	},
 	STORY_RADIO = { -- [Act] = radio log heard when that Act begins at a harbor. Text = what happened and why; Next = what to do;
-		-- Log = the short ship's log line (keep it under ~110 letters: the log keeps 120 with the prefix)
-		[2] = { Title = "Radio log · day 101", Text = "\"Juno here. That scoreboard was an old mimic. They came up from the Deepwell hole and copy what they see.\"", Next = "Downtown is next. Its power station still hums, and mimics love heat: expect more of them at night.", Log = "Day 101, Juno: the scoreboard was a mimic from the Deepwell hole. Downtown is next." },
-		[3] = { Title = "Radio log · day 201", Text = "\"We lost the eastern harbor. Its lights are still on, but nobody answers. If you see their lights, they are not ours.\"", Next = "Sail past the airport. Don't steer toward any light you didn't build yourself.", Log = "Day 201, Juno: the eastern harbor is lost. Steer toward no light you didn't build." },
-		[4] = { Title = "Radio log · day 301", Text = "\"The tide runs red at night now, and crews are taking from crews. Hunger does that.\"", Next = "Keep your crew close and guard the raft. The port is ahead, and the big ship there is not empty.", Log = "Day 301, Juno: the tide runs red and crews raid crews. Guard the raft. The port is next." },
-		[5] = { Title = "Radio log · day 401", Text = "\"I read the Deepwell files you found. They built our wall before the flood. I'm opening the gates. To everyone.\"", Next = "One hundred days left. Sail east. The first mimic of all is waiting at our wall.", Log = "Day 401, Juno: Deepwell built the wall. The gates are open. 100 days left. Sail east." },
+		-- Text / Next: one idea, at most ~8 easy words each (young kids). Log = the ship's log line (under ~110 letters)
+		[2] = { Title = "Radio log · day 101", Text = "That scoreboard was a mimic from Deepwell!", Next = "Downtown next. Watch out at night!", Log = "Day 101, Juno: the mimics come from the Deepwell hole. Downtown is next." },
+		[3] = { Title = "Radio log · day 201", Text = "Strange lights? Not ours. Stay away!", Next = "Sail past the airport. Keep going!", Log = "Day 201, Juno: the east harbor is lost. Strange lights are not ours." },
+		[4] = { Title = "Radio log · day 301", Text = "Hungry crews raid other crews now.", Next = "Guard your raft. The port is next!", Log = "Day 301, Juno: hungry crews raid crews. Guard your raft. The port is next." },
+		[5] = { Title = "Radio log · day 401", Text = "Deepwell built our wall. Gates open for all!", Next = "100 days left. Sail east!", Log = "Day 401, Juno: Deepwell built the wall. The gates are open. 100 days left." },
 	},
 	STORY_LOG_PREFIX = "Radio: ", -- ship's log line = prefix + the beat's Log (fallback: Title)
 	STORY_RADIO_SECONDS = 12, -- a broadcast card closes itself after this long (click closes it sooner)

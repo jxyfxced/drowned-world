@@ -31,6 +31,8 @@ Every story text is a piece of evidence with a date or a source, never a narrato
   seawall plans), **bottles** from before the flood (`BOTTLE_OLD_MESSAGES`, dated by flood day).
 - Every cutscene answers, in order: **what just happened, why it matters, what to do next**. The last caption is
   always the "next" (Config `STORY_RADIO[act].Next`).
+- **Young kids play** (CLAUDE.md): every caption is one idea in at most ~8 easy words. The date and source go in the
+  small speaker line above it ("Emergency alert · March 14"), so the evidence stays without long reading.
 
 ## 2. Who's on the radio
 - **The Last City**: one dry city behind a seawall, far east. Its radio repeats: "We are dry. Sail east. Five

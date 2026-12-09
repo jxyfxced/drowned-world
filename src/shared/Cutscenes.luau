@@ -47,16 +47,16 @@ Cutscenes.Defs = {
 	-- camera spots from the stadium's CameraShot parts (map.md §8).
 	Boss1 = {
 		Shots = {
-			shot(Vector3.new(0, 34, -118), Vector3.new(0, 30, -90), Vector3.new(0, 30, 114), 4, "A drowned stadium. Its scoreboard is stuck on MARCH 14."),
-			shot(Vector3.new(-20, 22, 58), Vector3.new(-8, 18, 70), Vector3.new(0, 34, 114), 4, "That is no scoreboard. An old mimic copied it.", "Juno (radio)"),
-			shot(Vector3.new(14, 6, -14), Vector3.new(6, 5, -8), Vector3.new(0, 40, 104), 4, "THE SCOREBOARD. Dodge the red, then hit the glowing fuse boxes."),
+			shot(Vector3.new(0, 34, -118), Vector3.new(0, 30, -90), Vector3.new(0, 30, 114), 4, "Old stadium. Scoreboard stuck on MARCH 14."),
+			shot(Vector3.new(-20, 22, 58), Vector3.new(-8, 18, 70), Vector3.new(0, 34, 114), 4, "That's no scoreboard. It's a mimic!", "Juno (radio)"),
+			shot(Vector3.new(14, 6, -14), Vector3.new(6, 5, -8), Vector3.new(0, 40, 104), 4, "THE SCOREBOARD! Dodge red. Hit glowing boxes!"),
 		},
 	},
 	-- Act I boss beaten: the board goes dark and sinks.
 	BossWin1 = {
 		Shots = {
-			shot(Vector3.new(-30, 20, 40), Vector3.new(-10, 14, 50), Vector3.new(0, 26, 114), 4, "It went dark. A Deepwell crew badge floats up from the wreck."),
-			shot(Vector3.new(0, 30, -60), Vector3.new(0, 40, -90), Vector3.new(0, 0, 0), 4, "Deepwell? Keep that badge. The harbor ahead saves your run.", "Juno (radio)"),
+			shot(Vector3.new(-30, 20, 40), Vector3.new(-10, 14, 50), Vector3.new(0, 26, 114), 4, "It's dark! A Deepwell badge floats up."),
+			shot(Vector3.new(0, 30, -60), Vector3.new(0, 40, -90), Vector3.new(0, 0, 0), 4, "Keep that badge. The harbor saves you!", "Juno (radio)"),
 		},
 	},
 } :: { [string]: Def }
