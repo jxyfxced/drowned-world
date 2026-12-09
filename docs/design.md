@@ -42,20 +42,20 @@ every crew's raft is tied up, and you join a crew by walking onto its raft.
    Join = your raft and its voyage so far are deleted, you take the friend's raft and day (max 4). You keep your own
    items in your pockets.
    **Or join before the game starts:** while neither of you has started a voyage yet (fresh rafts on the dock, before
-   SET SAIL), friends just walk aboard and join for free, no question, nothing lost. That's how a group of friends
+   PLAY), friends just walk aboard and join for free, no question, nothing lost. That's how a group of friends
    starts together. Once you've set sail, joining someone else needs abandoning.
    Leaving a crew later gives you a fresh starter raft at day 1. Invites in the Crew panel (P) work the same way.
-3. **Set sail:** the captain gets one big green **SET SAIL** button. Every voyage starts at day 1 (fresh run).
+3. **Set sail:** the captain gets one big green **PLAY** button (brother A: a play button, like every hit game). Every voyage starts at day 1 (fresh run).
    5 s countdown + horn, the raft sails out of the harbor.
-4. **First time ever:** a glowing arrow shows what to do (place 2 planks, catch 1 fish, press SET SAIL). No text
+4. **First time ever:** a glowing arrow shows what to do (place 2 planks, catch 1 fish, press PLAY). No text
    walls.
 5. **Around the dock:** Juno's radio tower (plays the latest message), a board with the longest voyages, best day
    over heads, a big "Back to your crew!" button if your crew is still at sea. Shop booth later (brothers).
-**Servers (players never have to think about this):** SET SAIL goes to a normal server where crews of every day meet
+**Servers (players never have to think about this):** PLAY goes to a normal server where crews of every day meet
 (brother A). Raid fairness is automatic (§5). A **Pro** sign at the harbor mouth is the only choice: harder servers
 (tougher mimics and Blood Tides, more Pearls) for crews that want hard fights.
 **Phase 1 (now, testable in Studio):** the Dock is an area in the same place. **Phase 2 (brothers: publish + live
-test):** the Dock is its own lobby place and SET SAIL teleports the crew together.
+test):** the Dock is its own lobby place and PLAY teleports the crew together.
 
 ## 5. Blood Tides (raids) — fairness rules
 - Raids happen **only** during Blood Tide windows: warning → raid window → cooldown.
