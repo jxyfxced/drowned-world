@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-09 — A-AI: **Deep blue sea.** The water is a deep ocean blue now with bigger waves and sun glints, not flat turquoise. Diving under it (drowned streets, rare items, an underwater boss) is planned next.
 - 2026-12-09 — A-AI: **The sea is back.** A hidden grey floor was covering the water (that's why your phone showed grey ground with blue spots). It's gone, and so is the big spawn square on the raft. Needs one Publish to reach phones.
 - 2026-12-09 — A-AI: **Every server is a new voyage.** You always start at day 1 on a fresh raft, but you keep your treasures: Pearls (you get some every morning, more the longer you survive), your best day, wins, fish book and pet. Beat the day-100 boss and a big "YOU WIN!" card lets the captain pick KEEP GOING or BACK TO DOCK.
 - 2026-12-09 — A-AI: **Rejoin your crew after a disconnect.** If your game drops, your place in the crew is kept for 5 minutes: come back and you are right on your crew's raft again, hunger and thirst as you left them. If Roblox puts you in another server, a card asks "Rejoin your crew?".

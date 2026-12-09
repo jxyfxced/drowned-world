@@ -7,7 +7,7 @@ across a drowned world, with spooky-fun nights. **Not** grey, gloomy realism. Th
 ## The rules
 1. **Colour first.** Days are saturated and warm. Nothing big is plain grey: drowned buildings get faded paint
    (pastel walls, red roofs, yellow signs, blue awnings), the raft is warm wood with bright buoys and rope.
-2. **Water is the star.** Clear turquoise near the raft, deeper teal-blue far away, white foam and spray at edges,
+2. **Water is the star.** Deep ocean blue with bright sun glints (brother A, 2026-12-09), dark navy far away and below, white foam and spray at edges,
    sun glints. Real terrain water with waves.
 3. **Warm vs cool.** Warm things (raft, fire, lanterns, loot) against cool water and sky. That contrast is what
    makes screenshots pop.
@@ -47,7 +47,7 @@ across a drowned world, with spooky-fun nights. **Not** grey, gloomy realism. Th
 ## Starting palette (change freely; log changes in docs/decisions.md)
 | Use | Colour |
 |---|---|
-| Near water | #2EC4C6 turquoise · far water #1F6FA8 |
+| Near water | #0A3E96 deep blue · far / deep water #061E54 |
 | Day sky | #8FD3FF top, #FFE9C7 haze at the horizon |
 | Sun / warm light | #FFD27A |
 | Raft wood | #B9773F · rope #E8C07A · buoys #FF5A4E / #FFD23F |

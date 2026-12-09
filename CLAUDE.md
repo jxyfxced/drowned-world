@@ -91,8 +91,7 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
   without reading much. An 8-year-old understands it in 10 seconds. Show, don't explain: icons, arrows, glow and
   big buttons before text; at most 6–8 easy words on any label or caption; one big obvious button for the main
   action (works on phones); at most 3 choices on any screen; smart defaults instead of options; learn by doing, not
-  by reading; no visible math or stat tables; hidden rules (fairness, matching) happen automatically. When in doubt,
-  cut a feature or an option. Every play-test asks: would a young kid know what to do next?
+  by reading; no visible math or stat tables; hidden rules (fairness, matching) happen automatically. When in doubt, cut a feature or an option. **Few items:** a player must always know the one thing they want next, so keep the number of item kinds small (design.md §3b.8) and merge or cut before adding. Every play-test asks: would a young kid know what to do next?
 - **Nothing is locked (brother A, 2026-12-09):** everything is available to do from the start; harder things are
   harder only through difficulty (tougher enemies, rarer materials, further away), never a level/day lock, a timer
   or a paywall. Details and the fun plan: `docs/design.md` §3b.

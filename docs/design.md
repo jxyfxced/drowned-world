@@ -59,6 +59,14 @@ The story order stays (Act bosses come at each 100-day mark so the mystery makes
 **How we check:** every "Play our game" session times how long until the first fun moment and lists every
 stretch over a minute where nothing happens; those get fixed first (docs/playtest.md).
 
+**8. Few things to want (brother A, 2026-12-09).** A player always knows the one thing they want next. At most 12
+kinds of item in Act I and at most 4 new kinds per later Act; before adding an item, merge or cut one. A pinned
+"Next" card shows the next thing to make as pictures. Rare finds are trophies or trade-ins, not more recipe parts.
+
+**9. Under the water (brother A, 2026-12-09).** The drowned city is below you and you can go there: dive from the
+raft, an air bar, drowned streets under every place, rare items and underwater bosses. Open from minute one;
+deeper is harder (less air, darker, tougher creatures), never locked.
+
 ## 4. Saving: what carries over (fresh run each server)
 The run (raft, day, items in the run) is **not** saved between servers. Leaving and rejoining the **same** server
 within a few minutes puts you back (Rejoin task). **ProfileStore saves only what carries over** between runs:

@@ -510,12 +510,12 @@ local Config = {
 	LOOK_WATER_HALF_Z = 700, -- studs each side of the lane (z = 0)
 	LOOK_WATER_DEPTH = 12, -- studs of water under the surface
 	LOOK_PART_SEA_DROP = 12,
-	LOOK_WATER_COLOR = Color3.fromRGB(46, 196, 198), -- near-water turquoise (art-style.md)
-	LOOK_DEEP_COLOR = Color3.fromRGB(31, 111, 168), -- far / deep water (the part sea)
-	LOOK_WATER_WAVE_SIZE = 0.25,
+	LOOK_WATER_COLOR = Color3.fromRGB(10, 62, 150), -- deep ocean blue (brother A, 2026-12-09; art-style.md)
+	LOOK_DEEP_COLOR = Color3.fromRGB(6, 30, 84), -- far / deep water (the part sea): dark navy
+	LOOK_WATER_WAVE_SIZE = 0.45,
 	LOOK_WATER_WAVE_SPEED = 12,
-	LOOK_WATER_TRANSPARENCY = 0.45,
-	LOOK_WATER_REFLECTANCE = 0.6,
+	LOOK_WATER_TRANSPARENCY = 0.25,
+	LOOK_WATER_REFLECTANCE = 0.35,
 	-- Faded paint for the drowned city (WaterLevel.client) instead of grey concrete.
 	LOOK_RUIN_PAINT = {
 		Color3.fromRGB(242, 167, 160),

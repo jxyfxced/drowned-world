@@ -3,7 +3,7 @@
 -- 1. Blends Config.LOOK_KEYS by Lighting.ClockTime (the server's DayCycleService sets it) into Lighting, an
 --    Atmosphere, Bloom, SunRays and a ColorCorrection "LookGrade": hazy sunny days, big orange/pink dusk,
 --    dark-blue (never black) nights.
--- 2. Fills a band of real Terrain water (turquoise, waves) around the raft lane, local to this player.
+-- 2. Fills a band of real Terrain water (deep blue, waves) around the raft lane, local to this player.
 -- RandomEvent.client tweens the Atmosphere during Fog/Storm; while an event runs (Player attribute "ActiveEvent")
 -- and for LOOK_EVENT_HOLD seconds after, this script leaves Atmosphere density/haze alone.
 
