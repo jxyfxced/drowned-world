@@ -21,6 +21,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
+local AssetService = game:GetService("AssetService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -53,6 +54,7 @@ type Iguana = {
 	target: Player?,
 	lastNip: number,
 	dead: boolean,
+	moving: boolean, -- walked this tick (waddle)
 }
 
 local folder: Folder
@@ -62,6 +64,8 @@ local groups: { [string]: Group } = {}
 local lastHit: { [Player]: number } = {}
 local rng = Random.new()
 local nextKey = 0 -- unique keys for tagged-part groups
+
+local meshTemplate: MeshPart? = nil -- Config.IGUANA_MESH, loaded once in Start (nil = blocks only)
 
 local GREEN = Color3.fromRGB(96, 168, 74)
 local DARK = Color3.fromRGB(60, 120, 52)
@@ -96,7 +100,8 @@ local function block(model: Model, name: string, size: Vector3, offset: CFrame, 
 	return p
 end
 
--- A chunky cartoon iguana, pivot at its feet, facing -Z. TODO(brother): a Studio AI mesh + walk animation.
+-- A chunky cartoon iguana, pivot at its feet, facing -Z. The blocks are the fallback look; once the Studio AI mesh
+-- (Config.IGUANA_MESH) is loaded they turn invisible and Body stays as the hit box.
 local function buildModel(): (Model, BasePart)
 	local model = Instance.new("Model")
 	model.Name = "Iguana"
@@ -118,6 +123,19 @@ local function buildModel(): (Model, BasePart)
 	end
 	model.PrimaryPart = body
 	body.PivotOffset = CFrame.new(0, -0.9, 0) -- the pivot is at its feet: it stands on the perch top
+	local template = meshTemplate
+	if template then
+		local look = Config.IGUANA_MESH
+		for _, part in model:GetChildren() do
+			if part:IsA("BasePart") then
+				part.Transparency = 1
+			end
+		end
+		local mesh = template:Clone()
+		mesh.Name = "Look"
+		mesh.CFrame = CFrame.new(0, look.Size.Y / 2 + look.Lift, 0) * CFrame.Angles(0, math.rad(look.Yaw), 0)
+		mesh.Parent = model
+	end
 	return model, body
 end
 
@@ -279,6 +297,7 @@ local function spawnOn(group: Group, perch: Perch): Model?
 		target = nil,
 		lastNip = 0,
 		dead = false,
+		moving = false,
 	}
 	model:SetAttribute("Group", group.key)
 	model:SetAttribute("State", "Idle")
@@ -353,6 +372,7 @@ local function moveToward(ig: Iguana, goal: Vector2, speed: number, dt: number):
 	if dist > 0.05 then
 		local stepLen = math.min(dist, speed * dt)
 		ig.pos += delta.Unit * stepLen
+		ig.moving = true
 		-- Face the way it walks (perch space -> world yaw).
 		local worldDir = ig.perch.cf:VectorToWorldSpace(Vector3.new(delta.X, 0, delta.Y))
 		ig.yaw = math.atan2(-worldDir.X, -worldDir.Z)
@@ -360,10 +380,25 @@ local function moveToward(ig: Iguana, goal: Vector2, speed: number, dt: number):
 	return dist
 end
 
+-- Moves without a rig: a side-to-side waddle while walking, rearing up on its back legs while it hisses.
+local function pose(ig: Iguana, now: number): CFrame
+	if ig.state == "Hiss" then
+		local back = CFrame.new(0, 0, Config.IGUANA_HISS_PIVOT_BACK)
+		return back * CFrame.Angles(math.rad(Config.IGUANA_HISS_REAR_DEGREES), 0, 0) * back:Inverse()
+	elseif ig.moving then
+		local rate = if ig.state == "Chase" then Config.IGUANA_WADDLE_RATE_RUN else Config.IGUANA_WADDLE_RATE_WALK
+		local swing = math.sin(now * rate)
+		return CFrame.new(0, math.abs(swing) * Config.IGUANA_WADDLE_BOB, 0)
+			* CFrame.Angles(0, swing * math.rad(Config.IGUANA_WADDLE_DEGREES), 0)
+	end
+	return CFrame.identity
+end
+
 local function step(ig: Iguana, dt: number, now: number)
 	if ig.state == "Flop" then
 		return
 	end
+	ig.moving = false
 	local perchPart = ig.perch.part
 	if perchPart and not perchPart.Parent then
 		flop(ig) -- its raft piece broke
@@ -424,7 +459,7 @@ local function step(ig: Iguana, dt: number, now: number)
 			end
 		end
 	end
-	ig.model:PivotTo(worldOf(ig))
+	ig.model:PivotTo(worldOf(ig) * pose(ig, now))
 end
 
 -- Groups -----------------------------------------------------------------------------------------------------------
@@ -725,7 +760,32 @@ function IguanaService.Init()
 	requestEvent.Parent = remotes
 end
 
+-- Loads the Studio AI iguana mesh once; until (or if never) loaded, new iguanas use the block look.
+local function loadMesh()
+	local look = Config.IGUANA_MESH
+	if look.Mesh == "" then
+		return
+	end
+	local ok, result = pcall(function()
+		return AssetService:CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	end)
+	if not ok or not result then
+		warn("[Iguana] mesh did not load, using blocks:", result)
+		return
+	end
+	local mesh = result :: MeshPart
+	mesh.TextureID = look.Texture
+	mesh.Size = look.Size
+	mesh.Anchored = true
+	mesh.CanCollide = false
+	mesh.CanTouch = false
+	mesh.CanQuery = false
+	mesh.Massless = true
+	meshTemplate = mesh
+end
+
 function IguanaService.Start()
+	task.spawn(loadMesh)
 	requestEvent.OnServerEvent:Connect(onRequest)
 	Players.PlayerRemoving:Connect(function(player)
 		lastHit[player] = nil
