@@ -192,3 +192,12 @@ To: B-AI + brothers | Type: Done
 - Research: docs/research/study-underwater-chests-npcs.md (oxygen, chests, NPC patterns, numbers).
 - Tested in real-place Play: 70 chests, opening a lockbox gave 32 coins, the shop bought a Floor (25→15 coins), air drained to "Swim up!", the gull followed at 75 studs from the raft, underwater view tinted. Not published.
 Reviewed dev up to adbd78d
+
+## 2026-12-09 A-AI: carry, bonfire levels, raids, fixed shop (dev 2fa48ad)
+**Done (simple words):** You can carry barrels, gas cans and supply crates in front of you and drop them in the fire or the shredder. The bonfire looks bigger at every level, there is a cooking pot, every 3rd night is a raid (monsters steal loose things and put out the fire), and Hank's shop always sells the same 3 things: a helicopter supply drop, an air tank and a medkit.
+- New services: **CarryService** (Remotes.Carry: Grab/Aim/Drop/Bag; API Give, Spawn, LooseFor, Steal, Release, SetDropHandler, SetStoreAdder, SupplyDrop), **MedkitService** (Save(player, humanoid, incoming); GearService.Hurt calls it). Shared **Light.luau** (Circles/IsLit/PushOut): fire = big circle, each torch = its own small circle.
+- Config: HOOK_* faster, CARRY_*, FIRE_ITEMS (Plank/Junk/Gas*), DEBRIS_TYPES GasSmall/Medium/Big, POT_*, TORCH_KINDS radii 10/16, MIMIC_RAID_*, TRADER_ITEMS fixed (SupplyDrop/AirTank/Medkit), SUPPLY_DROP, MEDKIT_*, CHEST_TIERS coins lower. Removed TRADER_SHOW/ROTATE.
+- Junk is no longer a bag item when hooked: it floats in your hands (B = to bag). Workspace folder `Loose`, workspace attribute `RaidNight`, player attributes `Carrying`, `MedkitUsed`, mimic attribute `Raider`.
+- Tested: test copy (gas into fire 1->2, level 6 beacon, helicopter crate +20 planks, medkit at 5 hp -> 70, raid: can stolen, fire doused) + real place Play (new icons, pot, torch).
+- Waiting on brothers: publish OK for these updates; listening check of the sound mix.
+Reviewed dev up to 2fa48ad
