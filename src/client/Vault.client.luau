@@ -1,5 +1,6 @@
 --!strict
--- Ledge hop (A-AI, 2026-12-09). Press jump right at a low wall, railing or crate and you put a hand down and swing
+-- Ledge hop (A-AI, 2026-12-09). Walk or run at a low wall, railing or crate and jump (W + Space, or the jump
+-- button while you push the stick): you put a hand down and swing
 -- over it; at a low ledge that's too deep to hop (a roof edge, a dock) you climb up onto it. Not every ledge works:
 -- only ones between VAULT.MinHeight and MaxHeight over your feet, with room above and a safe landing.
 -- Your own character is yours to move (Roblox gives each player their own body), so this runs on the client like
@@ -40,23 +41,22 @@ local function noVault(inst: Instance?): boolean
 end
 
 -- What a jump right now would do: nil (a normal jump) or a plan to hop over / climb onto the ledge in front.
-local function scan(char: Model): Plan?
+local function scan(char: Model, airborne: boolean?): Plan?
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	local root = char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not hum or not root or hum.Health <= 0 or hum.Sit or root.Anchored then
 		return nil
 	end
 	local state = hum:GetState()
-	if state ~= Enum.HumanoidStateType.Running and state ~= Enum.HumanoidStateType.RunningNoPhysics
-		and state ~= Enum.HumanoidStateType.Landed and state ~= Enum.HumanoidStateType.Swimming then
+	local grounded = state == Enum.HumanoidStateType.Running or state == Enum.HumanoidStateType.RunningNoPhysics
+		or state == Enum.HumanoidStateType.Landed or state == Enum.HumanoidStateType.Swimming
+	local inAir = state == Enum.HumanoidStateType.Jumping or state == Enum.HumanoidStateType.Freefall
+	if not grounded and not (airborne and inAir) then
 		return nil
 	end
-	local look = root.CFrame.LookVector
-	local dir = Vector3.new(look.X, 0, look.Z)
-	if hum.MoveDirection.Magnitude > 0.1 then
-		dir = Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
-	end
-	if dir.Magnitude < 0.01 then
+	-- Only while walking into it: you have to be moving forward, not just standing next to a wall.
+	local dir = Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
+	if dir.Magnitude < 0.3 then
 		return nil
 	end
 	dir = dir.Unit
@@ -230,8 +230,28 @@ local function tryHop(): boolean
 	return true
 end
 
+-- A jump starts a short window: if the wall comes into reach while you're still rising (a running jump that
+-- started a step early), the hop still happens.
+local jumpWindowUntil = 0
 UserInputService.JumpRequest:Connect(function()
-	tryHop()
+	if not tryHop() then
+		jumpWindowUntil = os.clock() + 0.35
+	end
+end)
+RunService.Heartbeat:Connect(function()
+	if os.clock() > jumpWindowUntil or busy then
+		return
+	end
+	local char = player.Character
+	if not char or os.clock() - lastHop < V.Cooldown or player:GetAttribute("InCutscene") ~= nil then
+		return
+	end
+	refreshFilter(char)
+	local plan = scan(char, true)
+	if plan then
+		jumpWindowUntil = 0
+		task.spawn(hop, char, plan)
+	end
 end)
 
 -- A small hint while a ledge is in reach.
@@ -260,11 +280,11 @@ corner.Parent = hint
 local function jumpWord(): string
 	local pref = UserInputService.PreferredInput
 	if pref == Enum.PreferredInput.Touch then
-		return "Tap ⤴"
+		return "Run + ⤴"
 	elseif pref == Enum.PreferredInput.Gamepad then
 		return "Ⓐ"
 	end
-	return "Space"
+	return "W + Space"
 end
 
 local nextScan = 0

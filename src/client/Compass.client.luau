@@ -73,7 +73,7 @@ notch.Font = Enum.Font.GothamBold
 notch.TextSize = 16
 notch.Parent = gui
 
-local nameTag = Instance.new("TextLabel") -- the name of the place you look at, under the bar
+local nameTag = Instance.new("TextLabel") -- the name of the place you just reached, under the day
 nameTag.Name = "PlaceName"
 nameTag.AnchorPoint = Vector2.new(0.5, 0)
 nameTag.Position = UDim2.new(0.5, 0, 0, Config.DAY_PILL_TOP + 34) -- under the day pill
@@ -85,6 +85,8 @@ nameTag.Font = Enum.Font.FredokaOne
 nameTag.TextSize = 20
 nameTag.Text = ""
 nameTag.Parent = gui
+local shownPlace: Places.Entry? = nil
+local shownAt = -math.huge
 
 type Mark = { bearing: number, gui: GuiObject }
 local marks: { Mark } = {}
@@ -233,6 +235,28 @@ RunService.RenderStepped:Connect(function()
 			best, bestOff = icon, math.abs(off)
 		end
 	end
-	nameTag.Text = if best and bestOff < 10 then best.entry.Title else ""
+	-- The place name shows when you arrive somewhere, for NAME_SHOW_SECONDS, then fades (brother A 2026-12-09).
+	local here: Places.Entry? = nil
+	if origin then
+		local bestD = math.huge
+		for _, icon in icons do
+			local centre = origin + Places.Offset(icon.entry.Bearing, icon.entry.Distance)
+			local d = Vector3.new(centre.X - me.X, 0, centre.Z - me.Z).Magnitude
+			local r = if icon.entry == homeEntry then Config.MARKER_HOME_HIDE else Places.Radius(icon.entry) + 10
+			if d < r and d < bestD then
+				here, bestD = icon.entry, d
+			end
+		end
+	end
+	if here ~= shownPlace then
+		shownPlace = here
+		if here and player:GetAttribute("InCutscene") == nil then
+			nameTag.Text = here.Title
+			shownAt = os.clock()
+		end
+	end
+	local age = os.clock() - shownAt
+	nameTag.TextTransparency = math.clamp((age - Config.NAME_SHOW_SECONDS) / 1.5, 0, 1)
+	nameTag.TextStrokeTransparency = 0.2 + 0.8 * nameTag.TextTransparency
 	strip:SetAttribute("Looking", if best and bestOff < 10 then best.entry.Name else nil) -- for tests
 end)

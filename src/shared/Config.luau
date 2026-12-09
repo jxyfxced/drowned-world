@@ -533,6 +533,12 @@ local Config = {
 	COMPASS_HEIGHT = 40, -- pixels (place icons and N/E/S/W)
 	COMPASS_TOP = 8, -- screen pixels from the very top (brother A 2026-12-09: compass first, day under it, all higher)
 	DAY_PILL_TOP = 56, -- screen pixels: the day pill sits right under the compass
+	DISCOVERY_CHECK_SECONDS = 1, -- how often the server checks who reached a new place (DiscoveryService)
+	DISCOVERY_FEED_TOP = 120, -- screen pixels: the crew "found a place" lines, top right
+	DISCOVERY_FEED_SECONDS = 7,
+	BOSS_BAR_TOP = 122, -- screen pixels: boss name + health bar, top centre (BossBar.client)
+	BOSS_DIFFICULTY_NEAR = 160, -- studs: the small difficulty stars show this close to a boss
+	NAME_SHOW_SECONDS = 15, -- the place name under the day shows this long when you arrive, then fades
 
 	-- Place markers (PlaceMarkers.client.luau; brother A 2026-12-09): an icon + distance over every place and the raft,
 	-- seen at any distance, hidden once you are there. Display only.
@@ -602,7 +608,9 @@ local Config = {
 		CanTextureId = "71818847844378",
 		WakeRange = 26, -- studs from him: walking up wakes him (a break-in at the Courts does too)
 		LeashRange = 110, -- studs from his spot: crew further away is out of the fight
-		Valves = 3, -- glowing valve hits to win
+		Health = 240, -- valve hits take HitDamage each; the valve glows ValveOpenSeconds after a spray
+		HitDamage = 12,
+		Difficulty = 1, -- 1-3 stars, shown small in the top-right corner near the boss
 		FirstAttackDelay = 4, -- seconds after he wakes (the intro cutscene)
 		AttackEvery = 3.4, -- seconds between attacks
 		Telegraph = 1.6, -- red warning before each attack lands
@@ -620,6 +628,17 @@ local Config = {
 		Reward = { Scrap = 8, Plastic = 5, Rope = 3 },
 		LogEntry = "Palmetto Courts. Big Sal gave us an aid list: MARCH 30 · ALL DROPS → DEEPWELL SITE B (THE WALL). The help went somewhere else.",
 		WinLine = "Big Sal: \"I just wanted to keep them safe.\"",
+	},
+	-- Sprint (A-AI 2026-12-09): hold Shift (phones: the Run button) to run faster; running makes you thirsty about
+	-- 3x and hungry 2x as fast, so you drink and eat more. Too thirsty (below MinThirst) = no running. Server decides.
+	SPRINT = {
+		Enabled = true,
+		Speed = 24, -- WalkSpeed while running (walking = StarterPlayer.CharacterWalkSpeed, 16)
+		ThirstMult = 3,
+		HungerMult = 2,
+		MinThirst = 10,
+		MovingSpeed = 8, -- studs/s: drain only counts while you are actually moving
+		FovKick = 6, -- camera widens a little while running (client)
 	},
 	-- Ledge hop (Vault.client, A-AI 2026-12-09): press jump right at a low wall or rail to hop over it, or onto a
 	-- low ledge that's too deep to hop. Only walls between MinHeight and MaxHeight over your feet, with room above.
@@ -651,6 +670,7 @@ local Config = {
 
 	-- Act I boss: The Scoreboard (story.md §4). 3 fuse boxes (map.md §8); HP per fuse box = per player x players.
 	BOSS1_NAME = "The Scoreboard",
+	BOSS1_DIFFICULTY = 2, -- 1-3 stars, shown small in the top-right corner near the boss
 	BOSS1_FUSE_HP_PER_PLAYER = 90, -- 6 hits each player in the fight
 	BOSS1_PATTERN = { "Sweep", "Slam", "Sweep", "Slam", "Halftime", "Slam" }, -- repeats until it ends
 	BOSS1_SWEEP_TRACK_SECONDS = 2, -- the red circle follows its target this long, then stops

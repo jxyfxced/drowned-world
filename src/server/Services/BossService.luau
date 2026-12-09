@@ -40,6 +40,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Cutscenes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Cutscenes"))
 local Services = script.Parent
 local CutsceneService = require(Services:WaitForChild("CutsceneService"))
+local HitMarkerService = require(Services:WaitForChild("HitMarkerService"))
 local InventoryService = require(Services:WaitForChild("InventoryService"))
 local MapService = require(Services:WaitForChild("MapService"))
 local MimicService = require(Services:WaitForChild("MimicService"))
@@ -167,6 +168,17 @@ end
 local function circleCFrame(at: Vector3): CFrame
 	-- A Cylinder's axis is its X: turn it so the disc lies flat on the deck.
 	return CFrame.new(at.X, Config.RAFT_DECK_Y + Config.RAFT_PIECE_THICKNESS / 2 + 0.1, at.Z) * CFrame.Angles(0, 0, math.pi / 2)
+end
+
+-- One health number for the whole boss (all weak spots together) for the boss bar (BossBar.client, tag "BossBar").
+local function updateBossHealth(fight: Fight)
+	local hp, max = 0, 0
+	for _, f in fight.fuses do
+		hp += math.max(f.health, 0)
+		max += f.maxHealth
+	end
+	fight.landmark:SetAttribute("Health", hp)
+	fight.landmark:SetAttribute("MaxHealth", max)
 end
 
 local function setGlow(fuse: Fuse, on: boolean)
@@ -443,6 +455,7 @@ local function endFight(fight: Fight, won: boolean)
 	end
 	fight.state = if won then "Won" else "Lost"
 	fight.landmark:SetAttribute("BossState", fight.state)
+	fight.landmark:SetAttribute("BossActive", nil)
 	local crew = crewOn(fight.raft)
 	cleanup(fight)
 	for _, p in crew do
@@ -602,6 +615,9 @@ function BossService.StartFight(raft: Model, act: number): boolean
 	landmark:SetAttribute("BossState", "Intro")
 	landmark:SetAttribute("FusesTotal", #fight.fuses)
 	landmark:SetAttribute("FusesLeft", #fight.fuses)
+	landmark:SetAttribute("Difficulty", Config.BOSS1_DIFFICULTY)
+	updateBossHealth(fight)
+	CollectionService:AddTag(landmark, "BossBar")
 
 	task.spawn(function()
 		task.wait(Config.BOSS_DRIFT_SECONDS + 0.5)
@@ -627,6 +643,7 @@ function BossService.StartFight(raft: Model, act: number): boolean
 		end
 		fight.state = "Fight"
 		landmark:SetAttribute("BossState", "Fight")
+		landmark:SetAttribute("BossActive", true)
 		fightLoop(fight)
 	end)
 	return true
@@ -684,6 +701,8 @@ local function onRequest(player: Player, action: any, target: any)
 
 	fuse.health -= Config.BOSS_HIT_DAMAGE
 	fuse.part:SetAttribute("Health", math.max(fuse.health, 0))
+	HitMarkerService.Show(player, fuse.part.Position, Config.BOSS_HIT_DAMAGE)
+	updateBossHealth(fight)
 	if fuse.health > 0 then
 		reply(player, true, "hit")
 		return

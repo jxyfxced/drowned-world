@@ -133,7 +133,7 @@ RunService.RenderStepped:Connect(function()
 	local landmark = myLandmark()
 	current = landmark
 	local fighting = landmark ~= nil and landmark:GetAttribute("BossState") == "Fight"
-	bar.Visible = fighting and player:GetAttribute("InCutscene") == nil
+	bar.Visible = false -- name + health now in BossBar.client.luau (one bar for every boss)
 	if landmark and fighting then
 		title.Text = string.upper(tostring(landmark:GetAttribute("BossName")))
 		local total = (landmark:GetAttribute("FusesTotal") :: number?) or 0

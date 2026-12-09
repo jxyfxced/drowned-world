@@ -37,7 +37,8 @@ function SurvivalService.Drink(player: Player, amount: number)
 end
 
 local function onCharacterAdded(player: Player, character: Model)
-	-- Fresh life: full meters.
+	-- Fresh life: full meters, walking (not running).
+	player:SetAttribute("Sprinting", nil)
 	player:SetAttribute("Hunger", Config.MAX_HUNGER)
 	player:SetAttribute("Thirst", Config.MAX_THIRST)
 
@@ -65,14 +66,42 @@ local function onPlayerAdded(player: Player)
 	end
 end
 
+-- Sprint: the client asks (Shift / Run button); the server sets the speed, so it also knows who runs.
+local function walkSpeed(): number
+	return game:GetService("StarterPlayer").CharacterWalkSpeed
+end
+
+local function setSprint(player: Player, on: boolean)
+	local humanoid = getHumanoid(player)
+	if on and (not Config.SPRINT.Enabled or not humanoid or humanoid.Health <= 0
+		or ((player:GetAttribute("Thirst") :: number?) or 0) < Config.SPRINT.MinThirst) then
+		on = false
+	end
+	player:SetAttribute("Sprinting", if on then true else nil)
+	if humanoid then
+		humanoid.WalkSpeed = if on then Config.SPRINT.Speed else walkSpeed()
+	end
+end
+
 local function tick(player: Player, dt: number)
 	local humanoid = getHumanoid(player)
 	if not humanoid or humanoid.Health <= 0 then
 		return -- dead or not spawned: meters wait for the next life
 	end
 
-	addTo(player, "Hunger", -Config.HUNGER_DRAIN_PER_SEC * dt, Config.MAX_HUNGER)
-	addTo(player, "Thirst", -Config.THIRST_DRAIN_PER_SEC * dt, Config.MAX_THIRST)
+	local hungerMult, thirstMult = 1, 1
+	if player:GetAttribute("Sprinting") == true then
+		local root = humanoid.RootPart
+		local v = if root then root.AssemblyLinearVelocity else Vector3.zero
+		if Vector3.new(v.X, 0, v.Z).Magnitude >= Config.SPRINT.MovingSpeed then
+			hungerMult, thirstMult = Config.SPRINT.HungerMult, Config.SPRINT.ThirstMult
+		end
+	end
+	addTo(player, "Hunger", -Config.HUNGER_DRAIN_PER_SEC * hungerMult * dt, Config.MAX_HUNGER)
+	addTo(player, "Thirst", -Config.THIRST_DRAIN_PER_SEC * thirstMult * dt, Config.MAX_THIRST)
+	if player:GetAttribute("Sprinting") == true and ((player:GetAttribute("Thirst") :: number?) or 0) < Config.SPRINT.MinThirst then
+		setSprint(player, false) -- too thirsty to run
+	end
 
 	local hunger = (player:GetAttribute("Hunger") :: number?) or 0
 	local thirst = (player:GetAttribute("Thirst") :: number?) or 0
@@ -86,7 +115,22 @@ local function tick(player: Player, dt: number)
 end
 
 function SurvivalService.Init()
-	-- Nothing to create yet: attributes replicate on their own, and no client requests exist.
+	-- Remotes.Sprint: client -> server FireServer(on: boolean). Server checks the type, alive, thirst.
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	local sprint = Instance.new("RemoteEvent")
+	sprint.Name = "Sprint"
+	sprint.Parent = remotes
+	sprint.OnServerEvent:Connect(function(player: Player, on: any)
+		if typeof(on) ~= "boolean" then
+			return
+		end
+		setSprint(player, on)
+	end)
 end
 
 function SurvivalService.Start()

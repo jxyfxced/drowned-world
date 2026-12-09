@@ -25,6 +25,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Places = require(Shared:WaitForChild("Places"))
+local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 
 local IguanaService = {}
 
@@ -650,6 +651,7 @@ local function onRequest(player: Player, action: unknown, target: unknown)
 		reply(player, false, "too far")
 		return
 	end
+	HitMarkerService.Show(player, ig.body.Position, "POW!")
 	flop(ig)
 	reply(player, true, "flopped")
 end

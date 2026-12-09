@@ -9,6 +9,7 @@ local ORDER = {
 	"CrewService",
 	"DayCycleService",
 	"SurvivalService",
+	"HitMarkerService",
 	"InventoryService",
 	"RaftService",
 	"SupplyBenchService",
@@ -29,6 +30,7 @@ local ORDER = {
 	"CutsceneService",
 	"BossService",
 	"HoodBossService",
+	"DiscoveryService",
 	"RaidService",
 	"RejoinService",
 }

@@ -39,6 +39,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
+local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 
 type Mimic = {
 	model: Model,
@@ -482,6 +483,7 @@ local function onRequest(player: Player, action: any, target: any)
 	reveal(m)
 	m.health -= Config.MIMIC_HIT_DAMAGE
 	updateBar(m)
+	HitMarkerService.Show(player, m.body.Position + Vector3.new(0, 2, 0), Config.MIMIC_HIT_DAMAGE)
 	local body = m.body
 	body.Color = Color3.fromRGB(200, 60, 60)
 	-- The Body is invisible under the crate mesh (AI art pass 4): flash the whole model with a Highlight too.

@@ -50,6 +50,7 @@ local NORMAL: { Action } = {
 	{ Name = "Fish", Text = "Fish", Action = "Fish" },
 	{ Name = "Hook", Text = "Hook", Action = "Hook" },
 	{ Name = "Hit", Text = "Hit", Action = "Hit" },
+	{ Name = "Run", Text = "Run", Action = "Sprint" }, -- toggles running (Sprint.client.luau)
 	{ Name = "Gull", Text = "Gull", Action = "Pet" }, -- Build = the hammer in the tool bar (Toolbar.client.luau)
 }
 local BUILDING: { Action } = {
@@ -198,6 +199,8 @@ local function layout()
 			ok = tool == "Rod" or (HudBus.GetState("FishState") or "Idle") ~= "Idle"
 		elseif info.Name == "Hit" then
 			ok = hasMimicOut() or HudBus.GetState("IguanaNear") == true
+		elseif info.Name == "Run" then
+			ok = Config.SPRINT ~= nil and Config.SPRINT.Enabled
 		elseif info.Name == "Gull" then
 			ok = player:GetAttribute("HasPet") == true
 		end
@@ -322,6 +325,10 @@ local function refresh()
 end
 
 HudBus.StateChanged:Connect(function(key: string)
+	if key == "Sprinting" then
+		buttons.Run.TextColor3 = if HudBus.GetState("Sprinting") == true then GOLD else LIGHT
+		return
+	end
 	if key == "Building" or key == "Tool" then
 		refresh()
 	elseif key == "FishState" or key == "IguanaNear" then

@@ -8,18 +8,20 @@
 --   Toss  - a red circle on a player, then a barnacled trash can lands there (damage in the circle).
 --   Spray - a red strip from Sal toward a player, then his hose shoves everyone in it back (damage + push),
 --           and the valve on his water tank glows for ValveOpenSeconds: the weak spot.
--- Win: hit the glowing valve Valves times. Sal sits down, tired and normal again; each fighter gets the reward and
+-- Win: hit the glowing valve (HitDamage a hit, as often as HitCooldown lets you while it glows) until his
+-- Health is 0. Sal sits down, tired and normal again; each fighter gets the reward and
 -- the aid-drop list in the Ship's Log. Lose: no crew player alive near him; he goes back to his roof and can be
 -- woken again after RetrySeconds. Beaten Sal stays beaten for that raft this server.
 --
 -- Replicated: workspace.HoodBosses.<raft name> (Model "BigSal") attributes BossName, State ("Sleep"|"Fight"|"Won"),
---   ValvesLeft, ValvesTotal; its part "Valve" attribute Open (bool).
+--   Health, MaxHealth, Difficulty, BossActive (tag "BossBar"); its part "Valve" attribute Open (bool).
 -- Remotes.HoodBoss: client -> server FireServer("Hit")  (server checks: crew of that raft, alive, cooldown, valve
 --   open, within HitRange of the valve). Server -> client: "Push", velocity: Vector3 (the client moves itself);
 --   "Won", line: string; "Hit", ok: boolean, reason: string.
 -- Config: HOOD_BOSS.
 
 local AssetService = game:GetService("AssetService")
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -33,6 +35,7 @@ local RaftService = require(Services:WaitForChild("RaftService"))
 local InventoryService = require(Services:WaitForChild("InventoryService"))
 local ShipsLogService = require(Services:WaitForChild("ShipsLogService"))
 local CutsceneService = require(Services:WaitForChild("CutsceneService"))
+local HitMarkerService = require(Services:WaitForChild("HitMarkerService"))
 
 local HoodBossService = {}
 
@@ -48,7 +51,7 @@ type Sal = {
 	valve: BasePart,
 	home: CFrame,
 	state: string,
-	valvesLeft: number,
+	health: number,
 	openUntil: number,
 	nextAttack: number,
 	sprays: number,
@@ -143,7 +146,8 @@ end
 local function setState(sal: Sal, state: string)
 	sal.state = state
 	sal.model:SetAttribute("State", state)
-	sal.model:SetAttribute("ValvesLeft", sal.valvesLeft)
+	sal.model:SetAttribute("Health", sal.health)
+	sal.model:SetAttribute("BossActive", if state == "Fight" then true else nil)
 end
 
 local function build(raft: Model): Sal?
@@ -188,7 +192,9 @@ local function build(raft: Model): Sal?
 	valve.Parent = model
 	model.PrimaryPart = body
 	model:SetAttribute("BossName", C.Name)
-	model:SetAttribute("ValvesTotal", C.Valves)
+	model:SetAttribute("MaxHealth", C.Health)
+	model:SetAttribute("Difficulty", C.Difficulty)
+	CollectionService:AddTag(model, "BossBar")
 	model:SetAttribute("RaftName", raft.Name)
 	model.Name = raft.Name
 	model.Parent = folder
@@ -199,7 +205,7 @@ local function build(raft: Model): Sal?
 		valve = valve,
 		home = home,
 		state = "Sleep",
-		valvesLeft = C.Valves,
+		health = C.Health,
 		openUntil = 0,
 		nextAttack = 0,
 		sprays = 0,
@@ -343,7 +349,7 @@ local function reset(sal: Sal)
 	for _, t in table.clone(sal.telegraphs) do
 		clearTelegraph(sal, t)
 	end
-	sal.valvesLeft = C.Valves
+	sal.health = C.Health
 	sal.openUntil = 0
 	setValve(sal, false)
 	sal.body.CFrame = sal.home * CFrame.new(0, C.Size.Y / 2, 0)
@@ -436,13 +442,12 @@ local function onRequest(player: Player, action: any)
 		remote:FireClient(player, "Hit", false, "too far")
 		return
 	end
-	sal.valvesLeft -= 1
-	sal.openUntil = 0
-	setValve(sal, false)
-	sal.model:SetAttribute("ValvesLeft", sal.valvesLeft)
-	sal.nextAttack = os.clock() + C.AttackEvery
+	-- The valve stays open until its time runs out: hit it as often as you can.
+	sal.health = math.max(0, sal.health - C.HitDamage)
+	sal.model:SetAttribute("Health", sal.health)
+	HitMarkerService.Show(player, sal.valve.Position, C.HitDamage)
 	remote:FireClient(player, "Hit", true, "hit")
-	if sal.valvesLeft <= 0 then
+	if sal.health <= 0 then
 		win(sal)
 	end
 end

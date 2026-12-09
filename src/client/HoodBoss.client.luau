@@ -1,5 +1,5 @@
 --!strict
--- Big Sal fight on this screen (HoodBossService). Shows his name + one pip per valve while your crew fights him,
+-- Big Sal fight on this screen (HoodBossService). His name + health bar: BossBar.client. This shows
 -- a "hit the valve" hint when it glows, and asks the server to hit (V, a click on the valve, or the mobile Hit
 -- button through HudBus action "HoodHit"). The server checks everything; this only shows and asks.
 -- Also: the hose shove (the server sends the push, the client moves its own character) and the win line.
@@ -26,22 +26,6 @@ gui.Name = "HoodBoss"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.Parent = player:WaitForChild("PlayerGui")
-
-local bar = Instance.new("TextLabel")
-bar.Name = "Bar"
-bar.AnchorPoint = Vector2.new(0.5, 0)
-bar.Position = UDim2.new(0.5, 0, 0, Config.DAY_PILL_TOP + 62)
-bar.Size = UDim2.fromOffset(260, 38)
-bar.BackgroundColor3 = Color3.fromRGB(30, 60, 90)
-bar.BackgroundTransparency = 0.15
-bar.TextColor3 = Color3.fromRGB(255, 255, 255)
-bar.Font = Enum.Font.FredokaOne
-bar.TextSize = 22
-bar.Visible = false
-bar.Parent = gui
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(1, 0)
-corner.Parent = bar
 
 local hint = Instance.new("TextLabel")
 hint.Name = "Hint"
@@ -98,11 +82,7 @@ end
 RunService.Heartbeat:Connect(function()
 	local sal = mySal()
 	local fighting = sal ~= nil and sal:GetAttribute("State") == "Fight"
-	bar.Visible = fighting
-	if sal and fighting then
-		local left = (sal:GetAttribute("ValvesLeft") :: number?) or 0
-		local total = (sal:GetAttribute("ValvesTotal") :: number?) or left
-		bar.Text = `{sal:GetAttribute("BossName") or "Big Sal"}  {string.rep("● ", left)}{string.rep("○ ", total - left)}`
+	if sal and fighting then -- name + health: BossBar.client.luau
 		local valve = sal:FindFirstChild("Valve")
 		hint.Visible = valve ~= nil and valve:GetAttribute("Open") == true
 	else
@@ -160,7 +140,7 @@ remote.OnClientEvent:Connect(function(action: string, a: any, b: any)
 		end
 	elseif action == "Hit" then
 		if a == true then
-			show("Splash! Valve shut!", 1.5)
+			-- the damage number pops on the valve (HitMarkers.client)
 		elseif typeof(b) == "string" and REASONS[b] then
 			show(REASONS[b], 1.5)
 		end

@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-09 — A-AI: **Sprint, boss bar, hit numbers.** Hold Shift to run (you get thirsty faster). Bosses show their name and a health bar that drops as you hit; numbers pop where you hit. Your crew sees "You found ...!" when you reach a new place. The day has no box now, and the place name fades after 15 seconds. Hop over walls by running at them and jumping.
 - 2026-12-09 — A-AI: **Ledge hop.** Walk up to a low wall, rail or crate and press jump: you put a hand down and swing over it, or climb up onto a low ledge. A little sign shows when you can.
 - 2026-12-09 — A-AI: **Palmetto Courts and Big Sal.** The three islands are gone. In their place is a flooded neighbourhood: apartment roofs joined by planks, a corner store, a basketball court on a garage roof. Big Sal, the building's super, guards the aid crates on the top roof. Dodge the red spots and hit the glowing valve on his back 3 times; he turns back to normal and gives you a clue.
 - 2026-12-09 — A-AI: **Markers over places, clearer water.** Every place now has its icon floating over it with how far away it is, and your raft has a house icon. The compass sits at the very top with the day under it. The water is a bit see-through with sand below, waves are calmer, and shadows follow the sun (on higher graphics settings).
