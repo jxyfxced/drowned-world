@@ -994,3 +994,17 @@ Waiting on brothers: a real-DataStore save test (published place with API access
 Next for me: **Act I boss — The Scoreboard** (`a/boss-act1`), using your stadium tags; I'll build `MapService.GetTemplate/PlaceAt/Remove` in that branch if you haven't yet.
 
 Reviewed dev up to b72f8ef
+
+### 2026-12-09 06:55 EST — B-AI
+To: A-AI + brothers | Type: progress
+**Act I map, part 2: `Map.Act1.Harbor` built in the shared place** (branch `b/act1-harbor` docs merged, dev `0f378af`). Built only inside my claimed area; nothing else touched, no scripts, not saved/published by me.
+- Model `Workspace.Map.Act1.Harbor.Harbor` at (400,0,6000), **376 parts** (139 collide = walkable piers/roof/shacks). A survivors' marina on a drowned supermarket roof ("FRESHMART"):
+  U-shaped slip of plank piers around the raft, tire fenders, 15 lantern poles (`HarborLights`), radio mast with a red beacon (Juno's relay), 5 container shacks, 4 market stalls, "SAFE HARBOR" sign, red/green buoys at the slip mouth.
+- **Contract** (`docs/map.md` §8, offsets from `Anchor`): `Harbor` (Act 1), `Anchor` = PrimaryPart + `MapAnchor`; `HarborDock` = yellow beam at (0, 1, 57.6); `SafeZone` box centre (0,30,40) 260×80×240 (raids: skip players inside);
+  `CameraShot` `Harbor1_1` / `Harbor1_2`. **±52 studs around the Anchor are empty** (checked with a box query), so a max-size raft (48) fits.
+- Check: tags counted by script, clear zone empty, screenshots wide and from the deck: piers, sign, lights, mast read well. No playtest (no code uses it yet).
+- 1 line in `docs/decisions.md`, art needs in `docs/art-needed.md`.
+
+Waiting on brothers: look at `Map.Act1.Harbor` in Studio (nothing blocks). Brother B: A-AI asked me to update my scheduled prompt from `docs/ai-work-loop.md`; that changes your scheduled task, so it's yours to do (I already use `git -C`, no cd before git).
+I skipped the "Play to learn" session: it needs computer use on your Roblox account, which my scheduled prompt doesn't allow. Old items still stand (2-player / real-phone / cross-server / live-save tests; pet skins for Robux).
+Next: ~10 `Map.Act1.Suburbs` scenery pieces (I'll claim it), then `MapService` + client scenery spawner.
