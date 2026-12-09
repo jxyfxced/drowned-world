@@ -216,6 +216,7 @@ local Config = {
 		{ Name = "Pier", Title = "Sunny Bay Pier", Icon = "🎡", Bearing = 135, Distance = 400, Loot = { "SnackShack", "TicketBooth" } },
 		{ Name = "Suburbs", Title = "Palm Street", Icon = "🏠", Bearing = 320, Distance = 450, Built = "Suburbs" },
 		{ Name = "BusYard", Title = "Sunny Bay Bus Yard", Icon = "🚌", Bearing = 300, Distance = 700, Loot = { "Office", "Garage" } }, -- B-AI: behind the school, past Palm Street (300 so the houses at 320 don't hide it)
+		{ Name = "Mall", Title = "Sunny Bay Mall", Icon = "🛍️", Bearing = 10, Distance = 800, Loot = { "FoodCourt", "DeptStore" } }, -- B-AI: downtown, tall + far; 10 not 0 so the gas station doesn't stand in front of it
 	},
 	LOOT_MAX_HEALTH = 100, -- a building's health; each hit takes LOOT_HIT_DAMAGE
 	LOOT_HIT_DAMAGE = 25, -- 4 hits to break in
