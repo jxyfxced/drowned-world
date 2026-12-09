@@ -5,13 +5,16 @@ A modern world after a great flood. Crews of 1–4 build and sail a raft toward 
 500 in-game days away. Fish, scavenge, survive night mimics, and raid — or be raided — during
 **Blood Tides**. Every 100 days is a new **Act**, ending at a **harbor** and a boss.
 **Every server is a fresh run** (brother A, 2026-12-09): like 99 Nights, you start at day 1 each time you join a new
-server; the voyage itself is not saved between servers. The story is the same for everyone. One crew can reach the
-Last City and win while other crews in the same server are still on the way.
+server; the voyage itself is not saved between servers. The story is the same for everyone.
+**A run is 100 days; you can keep going to 500** (brother A): surviving day 100 (beating the Act I boss) is a
+**win** — big "YOU WIN! 100 DAYS" screen, Pearls, and two buttons: **KEEP GOING** or **BACK TO DOCK**. Crews who keep
+going sail on through Acts II–V; reaching the Last City at day 500 is the true ending. One crew can win while other
+crews in the same server are still on the way.
 
 ## 2. Core numbers (draft — tune in playtests; live values in `src/shared/Config.luau`)
 | Thing | Value | Why |
 |---|---|---|
-| One in-game day | ~4 real minutes (night ≈ 1 of them) | A run is 500 days (brother A): ~33 hours of play in one server; first boss at day 100 (~6.7 h) |
+| One in-game day | ~4 real minutes (night ≈ 1 of them) | A run is 100 days (~6.7 h, win at the Act I boss); keep going up to 500 for the full story |
 | Players per server | 16–24 (4–6 crews) | Enough crews for raids without chaos |
 | Crew size | 4 | |
 | Alliance | 2 crews | |
@@ -22,7 +25,7 @@ Last City and win while other crews in the same server are still on the way.
 - **Minute to minute:** grab floating debris, fish, craft, patch and expand the raft, keep hunger/thirst/health up.
 - **Each day:** gather and sail in daylight; defend against mimics at night; surviving the night = +1 day.
 - **Each Act:** beat the boss, reach a harbor (safe stop, rest, trade) → new region (new loot, fish, threats); mimics get harder.
-- **Whole run:** reach the Last City at day 500 → **you win**: ending cutscene for your crew, rewards that carry over, back to the Dock. Others in the server keep playing. Dying out = back to the Dock with rewards for the days you made.
+- **Whole run:** day 100 = **you win** (keep going or back to the Dock); day 500 at the Last City = the true ending: ending cutscene for your crew, rewards that carry over, back to the Dock. Others in the server keep playing. Dying out = back to the Dock with rewards for the days you made.
 
 ## 4. Saving: what carries over (fresh run each server)
 The run (raft, day, items in the run) is **not** saved between servers. Leaving and rejoining the **same** server
