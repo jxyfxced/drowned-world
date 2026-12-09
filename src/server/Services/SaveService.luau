@@ -1,28 +1,39 @@
 --!strict
--- Harbor saves (design.md §4): each player's run day, last harbor, items, fish logbook, raft layout, relic,
--- the run's random event (Player attributes "EventKind" / "EventDay", RandomEventService), ship's log,
--- pet, story progress ("StoryAct", so the intro plays once) and the starter objective step.
+-- Saves (design.md §1, §4): EVERY SERVER IS A FRESH RUN. Joining a server starts you at day 1 on a starter raft
+-- with empty pockets; the run (day, raft, items, random event, story chapter) lives only in this server.
+-- ProfileStore keeps only what carries over between runs ("your treasures"): Pearls, best day reached, wins,
+-- Fish Index (logbook), Ship's Log pages, pet, and whether the starter tutorial is done.
 --
 -- Every crew has its own day count: Player attributes "RunDay" (1..TOTAL_DAYS) and "Act". Each night the
--- server survives adds 1 to every crew's day (crewmates follow their leader's day). When a crew's day
--- reaches a multiple of ACT_LENGTH_DAYS the crew is at a harbor: every member is saved at once and gets
--- Remotes.SaveNotice:FireClient(player, "Harbor", day, nextAct). The run is also saved on leave, on server
--- close and every SAVE_AUTOSAVE_SECONDS, so nothing is lost mid-Act.
+-- server survives adds 1 to every crew's day (crewmates follow their leader's day) and pays every member
+-- Pearls (PEARLS_PER_DAY × the dawn multiplier, SaveNotice "Dawn"). Every ACT_LENGTH_DAYS the crew is at a
+-- harbor (SaveService.HarborReached; a safe stop, BossService starts the Act's boss). Beating the Act I boss
+-- (BossService.BossBeaten, act 1) is a WIN: Wins +1, PEARLS_WIN_BONUS, and the captain picks KEEP GOING or
+-- BACK TO DOCK (a new run at day 1 for the whole crew). Day TOTAL_DAYS = the Last City: PEARLS_ENDING_BONUS
+-- and a new run. Leaving and rejoining the same server is handled by CrewService/RejoinService.
 --
 -- Storage: ProfileStore (src/server/Packages, Apache-2.0), one profile per player, key "u_<UserId>", with its
 -- session lock: two servers never write the same save; if another server takes the save, this one kicks the
--- player with a "rejoin" message. A save found in the old store (Config.SAVE_OLD_STORE_NAME, the DataStore
--- version before ProfileStore) is copied in on the profile's first session. In Studio without DataStore access
--- ProfileStore keeps saves in memory (its mock store) and says so in the output.
+-- player with a "rejoin" message. A save found in the old store (Config.SAVE_OLD_STORE_NAME) is copied in on
+-- the profile's first session (only its treasures). In Studio without DataStore access ProfileStore keeps
+-- saves in memory (its mock store) and says so in the output.
 --
--- Replicated state (read it on clients): Player attributes "RunDay", "Act", "LastHarborDay", "DataLoaded".
--- Remotes.SaveNotice is server -> client only: ("Loaded", isNewSave) and ("Harbor", day, nextAct).
+-- Replicated state (read it on clients): Player attributes "RunDay", "Act", "LastHarborDay", "DataLoaded",
+-- "Pearls", "BestDay", "Wins".
+-- Remotes.SaveNotice is server -> client only: ("Loaded", isNewSave), ("Harbor", day, nextAct),
+--   ("Dawn", day, pearlsGained, multiplier), ("Win", day, pearlsGained, isCaptain), ("Ending", day, pearlsGained),
+--   ("NewRun").
+-- Remotes.RunChoice: client -> server ("Keep") | ("Dock"). The server only acts for a crew captain with an open
+--   win choice (RUN_CHOICE_SECONDS after the win), with a cooldown; anything else is ignored.
 --
 -- Server API for other services:
 --   SaveService.IsLoaded(player): boolean
 --   SaveService.GetRunDay(player): number
 --   SaveService.SaveNow(player): boolean          -- asks ProfileStore to save now; false if not loaded
+--   SaveService.AddPearls(player, amount): number -- adds Pearls (saved), returns the new total
+--   SaveService.EndRun(player): boolean           -- new run at day 1 for the player's whole crew (wipe-out etc.)
 --   SaveService.HarborReached: RBXScriptSignal    -- (player, day, nextAct)
+--   SaveService.RunReset: RBXScriptSignal         -- (leader, members) after a crew starts a new run
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
@@ -31,34 +42,31 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Cutscenes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Cutscenes")) :: any
 local ProfileStore = require(script.Parent.Parent:WaitForChild("Packages"):WaitForChild("ProfileStore")) :: any
 
-local DATA_VERSION = 2
+local DATA_VERSION = 3 -- 3 = fresh run each server: only treasures are saved
 local MAX_LOG_TEXT = 120
-local MAX_STORY_ACT = 6
 
 export type LogEntry = { Day: number, Text: string }
 
 export type SaveData = {
 	Version: number,
-	RunDay: number,
-	LastHarborDay: number,
-	Items: { [string]: number },
-	Logbook: { [string]: number },
-	Raft: { any }?,
-	Relic: string?,
-	EventKind: string?, -- the random event this run already had (RandomEventService)
-	EventDay: number?,
+	Pearls: number,
+	BestDay: number, -- highest day any run reached
+	Wins: number, -- runs won (Act I boss beaten at day 100)
+	Logbook: { [string]: number }, -- Fish Index
 	ShipsLog: { LogEntry },
 	HasPet: boolean,
-	StoryAct: number, -- 0 = intro not seen yet (StoryService)
 	ObjectiveStep: number?, -- nil = never started (ObjectiveService works it out), 0 = finished
 	Migrated: boolean?, -- old-store copy already checked
 }
 
 type Entry = {
 	Data: SaveData,
-	Leads: boolean, -- last known: does this player lead their crew (their raft is the crew raft)?
+	RunDay: number, -- this server's run only, never saved
+	LastHarborDay: number,
+	Leads: boolean, -- last known: does this player lead their crew?
 	Profile: any, -- the ProfileStore profile
 	Closing: boolean, -- this server is ending the session itself (leave / rejoin test): no kick
 }
@@ -67,8 +75,13 @@ local SaveService = {}
 
 local harborEvent = Instance.new("BindableEvent")
 SaveService.HarborReached = harborEvent.Event
+local resetEvent = Instance.new("BindableEvent")
+SaveService.RunReset = resetEvent.Event
 
 local noticeEvent: RemoteEvent
+local choiceEvent: RemoteEvent
+local winChoice: { [Player]: number } = {} -- captain -> os.clock() until which KEEP GOING / BACK TO DOCK is open
+local lastChoice: { [Player]: number } = {}
 local profiles: { [Player]: Entry } = {}
 local loading: { [Player]: boolean } = {}
 local store: any = nil
@@ -93,15 +106,12 @@ end
 local function newData(): SaveData
 	return {
 		Version = DATA_VERSION,
-		RunDay = 1,
-		LastHarborDay = 0,
-		Items = {},
+		Pearls = 0,
+		BestDay = 0,
+		Wins = 0,
 		Logbook = {},
-		Raft = nil,
-		Relic = nil,
 		ShipsLog = {},
 		HasPet = false,
-		StoryAct = 0,
 		ObjectiveStep = nil,
 		Migrated = nil,
 	}
@@ -135,37 +145,27 @@ local function cleanLog(src: any): { LogEntry }
 	return out
 end
 
--- Saved data can be old or broken: keep only what makes sense.
+-- Saved data can be old or broken: keep only what makes sense. Run fields of old saves (RunDay, Items, Raft,
+-- Relic, EventKind, StoryAct) are dropped; an old RunDay still counts as the best day reached.
 local function clean(raw: any): SaveData
 	local data = newData()
 	if typeof(raw) ~= "table" then
 		return data
 	end
-	if isCount(raw.RunDay) and raw.RunDay >= 1 then
-		data.RunDay = math.min(raw.RunDay, Config.TOTAL_DAYS)
+	if isCount(raw.Pearls) then
+		data.Pearls = raw.Pearls
 	end
-	if isCount(raw.LastHarborDay) then
-		data.LastHarborDay = math.min(raw.LastHarborDay, data.RunDay)
+	if isCount(raw.Wins) then
+		data.Wins = raw.Wins
 	end
-	data.Items = cleanCounts(raw.Items)
+	local best = if isCount(raw.BestDay) then raw.BestDay else 0
+	if isCount(raw.RunDay) then
+		best = math.max(best, raw.RunDay)
+	end
+	data.BestDay = math.min(best, Config.TOTAL_DAYS)
 	data.Logbook = cleanCounts(raw.Logbook)
-	if typeof(raw.Raft) == "table" then
-		data.Raft = raw.Raft -- RaftService.LoadLayout checks every entry
-	end
-	if typeof(raw.Relic) == "string" then
-		data.Relic = raw.Relic
-	end
-	if typeof(raw.EventKind) == "string" and Config.EVENT_KINDS[raw.EventKind] and isCount(raw.EventDay) and raw.EventDay >= 1 then
-		data.EventKind = raw.EventKind
-		data.EventDay = raw.EventDay
-	end
 	data.ShipsLog = cleanLog(raw.ShipsLog)
 	data.HasPet = raw.HasPet == true
-	if isCount(raw.StoryAct) then
-		data.StoryAct = math.min(raw.StoryAct, MAX_STORY_ACT)
-	elseif data.RunDay > 1 or data.LastHarborDay > 0 then
-		data.StoryAct = 1 -- a save from before StoryAct was saved: the intro was already shown then
-	end
 	if isCount(raw.ObjectiveStep) then
 		data.ObjectiveStep = raw.ObjectiveStep
 	end
@@ -192,10 +192,16 @@ local function oldSave(userId: number): any
 	return if typeof(record) == "table" then record.Data else nil
 end
 
-local function setDayAttributes(player: Player, data: SaveData)
-	player:SetAttribute("RunDay", data.RunDay)
-	player:SetAttribute("Act", actOf(data.RunDay))
-	player:SetAttribute("LastHarborDay", data.LastHarborDay)
+local function setDayAttributes(player: Player, entry: Entry)
+	player:SetAttribute("RunDay", entry.RunDay)
+	player:SetAttribute("Act", actOf(entry.RunDay))
+	player:SetAttribute("LastHarborDay", entry.LastHarborDay)
+end
+
+local function setTreasureAttributes(player: Player, data: SaveData)
+	player:SetAttribute("Pearls", data.Pearls)
+	player:SetAttribute("BestDay", data.BestDay)
+	player:SetAttribute("Wins", data.Wins)
 end
 
 local function leadsOwnCrew(player: Player): boolean?
@@ -214,26 +220,11 @@ local function collect(player: Player, profile: Entry)
 	if leads ~= nil then
 		profile.Leads = leads
 	end
-	local Inventory = service("InventoryService")
-	if Inventory then
-		local ok, items = pcall(Inventory.GetAll, player)
-		if ok and typeof(items) == "table" then
-			data.Items = items
-		end
-	end
 	local Fishing = service("FishingService")
 	if Fishing then
 		local ok, book = pcall(Fishing.GetLogbook, player)
 		if ok and typeof(book) == "table" then
 			data.Logbook = book
-		end
-	end
-	-- Only the leader's raft is the crew raft. A crewmate keeps the raft saved from when they last led one.
-	local Raft = service("RaftService")
-	if Raft and profile.Leads then
-		local ok, layout = pcall(Raft.GetLayout, player)
-		if ok and typeof(layout) == "table" and #layout > 0 then -- empty = raft already gone: keep the last copy
-			data.Raft = layout
 		end
 	end
 	local Log = service("ShipsLogService")
@@ -251,32 +242,17 @@ local function collect(player: Player, profile: Entry)
 			data.HasPet = true -- a pet is never taken away in play; on leave PetService may remove it first
 		end
 	end
-	local storyAct = player:GetAttribute("StoryAct")
-	if isCount(storyAct) then
-		data.StoryAct = math.min(storyAct :: number, MAX_STORY_ACT)
-	end
 	local step = player:GetAttribute("ObjectiveStep")
 	if isCount(step) then
 		data.ObjectiveStep = step :: number
 	end
-	local eventKind = player:GetAttribute("EventKind")
-	local eventDay = player:GetAttribute("EventDay")
-	if typeof(eventKind) == "string" and typeof(eventDay) == "number" then
-		data.EventKind = eventKind
-		data.EventDay = eventDay
-	else
-		data.EventKind = nil
-		data.EventDay = nil
-	end
 end
 
-local function apply(player: Player, data: SaveData)
-	setDayAttributes(player, data)
-	player:SetAttribute("EventKind", data.EventKind)
-	player:SetAttribute("EventDay", data.EventDay)
-	if data.StoryAct > 0 then
-		player:SetAttribute("StoryAct", data.StoryAct) -- StoryService plays the intro only while this is below 1
-	end
+-- Puts the treasures on a joining player. The run itself starts fresh (day 1, starter raft, empty pockets).
+local function apply(player: Player, entry: Entry)
+	local data = entry.Data
+	setDayAttributes(player, entry)
+	setTreasureAttributes(player, data)
 	if data.ObjectiveStep ~= nil then
 		player:SetAttribute("ObjectiveStep", data.ObjectiveStep) -- ObjectiveService starts from it
 	end
@@ -284,27 +260,9 @@ local function apply(player: Player, data: SaveData)
 	if Log and Log.SetEntries then
 		pcall(Log.SetEntries, player, data.ShipsLog)
 	end
-	local Inventory = service("InventoryService")
-	if Inventory then
-		pcall(Inventory.SetAll, player, data.Items)
-	end
 	local Fishing = service("FishingService")
 	if Fishing then
 		pcall(Fishing.SetLogbook, player, data.Logbook)
-	end
-	local layout = data.Raft
-	local Raft = service("RaftService")
-	if layout and #layout > 0 and Raft then
-		-- RaftService builds the raft on join; wait for it (up to ~10 s).
-		for _ = 1, 40 do
-			if Raft.GetRaftOf(player) or player.Parent == nil then
-				break
-			end
-			task.wait(0.25)
-		end
-		if player.Parent and Raft.GetRaftOf(player) and leadsOwnCrew(player) ~= false then
-			pcall(Raft.LoadLayout, player, layout)
-		end
 	end
 	local Pet = service("PetService")
 	if data.HasPet and Pet and player.Parent then
@@ -328,7 +286,9 @@ local function onPlayerAdded(player: Player)
 		if player.Parent == Players then
 			-- Could not load: play on, but never save over the real data.
 			warn(`[SaveService] could not load {player.UserId}; this session will not be saved`)
-			setDayAttributes(player, newData())
+			player:SetAttribute("RunDay", 1)
+			player:SetAttribute("Act", 1)
+			player:SetAttribute("LastHarborDay", 0)
 		end
 		return
 	end
@@ -337,7 +297,7 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	profile:AddUserId(player.UserId) -- GDPR erasure requests find the save by UserId
-	local isNew = profile.SessionLoadCount <= 1 and profile.Data.Migrated ~= true and (profile.Data.RunDay or 1) <= 1
+	local isNew = profile.SessionLoadCount <= 1 and profile.Data.Migrated ~= true
 	local raw = profile.Data
 	if raw.Migrated ~= true then
 		local old = oldSave(player.UserId)
@@ -350,7 +310,7 @@ local function onPlayerAdded(player: Player)
 	data.Migrated = true
 	profile.Data = data -- Entry.Data and the profile share this table
 
-	local entry: Entry = { Data = data, Leads = true, Profile = profile, Closing = false }
+	local entry: Entry = { Data = data, RunDay = 1, LastHarborDay = 0, Leads = true, Profile = profile, Closing = false }
 	profiles[player] = entry
 	profile.OnSave:Connect(function()
 		if profiles[player] == entry then
@@ -365,7 +325,7 @@ local function onPlayerAdded(player: Player)
 			player:Kick("Your save was opened on another server. Please rejoin.")
 		end
 	end)
-	apply(player, data)
+	apply(player, entry)
 	player:SetAttribute("DataLoaded", true)
 	noticeEvent:FireClient(player, "Loaded", isNew)
 end
@@ -377,13 +337,13 @@ local function onPlayerRemoving(player: Player)
 	end
 	collect(player, entry)
 	profiles[player] = nil
+	winChoice[player] = nil
+	lastChoice[player] = nil
 	entry.Closing = true
 	entry.Profile:EndSession() -- final save + releases the session lock
 end
 
--- A crewmate sails at their leader's day while in that crew.
--- TODO(brother): design.md §6 open question. Joining a crew that is far ahead also moves your saved day
--- there; matchmaking crews by Act would stop that.
+-- A crewmate sails at their leader's day while in that crew (the day is never saved, so nothing is lost).
 local function syncToLeader(player: Player)
 	local profile = profiles[player]
 	local CrewService = service("CrewService")
@@ -394,15 +354,28 @@ local function syncToLeader(player: Player)
 	profile.Leads = crew.Leader == player
 	local leaderProfile = profiles[crew.Leader]
 	if crew.Leader ~= player and leaderProfile then
-		profile.Data.RunDay = leaderProfile.Data.RunDay
-		profile.Data.LastHarborDay = leaderProfile.Data.LastHarborDay
-		setDayAttributes(player, profile.Data)
+		profile.RunDay = leaderProfile.RunDay
+		profile.LastHarborDay = leaderProfile.LastHarborDay
+		setDayAttributes(player, profile)
 	end
 end
 
+local function multiplierFor(day: number): number
+	return math.clamp(math.floor(day / Config.PEARLS_MULT_EVERY_DAYS) + 1, 1, Config.PEARLS_MULT_MAX)
+end
+
+local function addPearls(player: Player, entry: Entry, amount: number): number
+	if amount > 0 then
+		entry.Data.Pearls += math.floor(amount)
+		player:SetAttribute("Pearls", entry.Data.Pearls)
+	end
+	return entry.Data.Pearls
+end
+
+-- Harbor: a safe stop. The run is not saved any more; the treasures are saved here anyway.
 local function harbor(player: Player, profile: Entry, day: number)
-	profile.Data.LastHarborDay = day
-	setDayAttributes(player, profile.Data)
+	profile.LastHarborDay = day
+	setDayAttributes(player, profile)
 	local nextAct = actOf(day + 1)
 	collect(player, profile)
 	profile.Profile:Save()
@@ -410,10 +383,51 @@ local function harbor(player: Player, profile: Entry, day: number)
 	harborEvent:Fire(player, day, nextAct)
 end
 
--- One night survived: every crew's day goes up by 1.
+-- A new run for the leader's whole crew: day 1, starter raft, empty pockets, full meters. Treasures stay.
+local function resetCrew(leader: Player)
+	local CrewService = service("CrewService")
+	local crew = if CrewService then CrewService.GetCrewOf(leader) else nil
+	local captain: Player = if crew then crew.Leader else leader
+	local members: { Player } = if crew and #crew.Members > 0 then table.clone(crew.Members) else { leader }
+	winChoice[captain] = nil
+	local Raft = service("RaftService")
+	if Raft then
+		pcall(Raft.ResetToStarter, captain)
+	end
+	local Inventory = service("InventoryService")
+	for _, member in members do
+		local entry = profiles[member]
+		if entry then
+			entry.RunDay = 1
+			entry.LastHarborDay = 0
+			setDayAttributes(member, entry)
+		else
+			member:SetAttribute("RunDay", 1)
+			member:SetAttribute("Act", 1)
+			member:SetAttribute("LastHarborDay", 0)
+		end
+		if Inventory then
+			pcall(Inventory.SetAll, member, {})
+		end
+		member:SetAttribute("EventKind", nil) -- RandomEventService: a new run can have its event again
+		member:SetAttribute("EventDay", nil)
+		member:SetAttribute("Hunger", Config.MAX_HUNGER)
+		member:SetAttribute("Thirst", Config.MAX_THIRST)
+		local character = member.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.Health > 0 then
+			humanoid.Health = humanoid.MaxHealth
+		end
+		noticeEvent:FireClient(member, "NewRun")
+	end
+	resetEvent:Fire(captain, members)
+end
+
+-- One night survived: every crew's day goes up by 1 and every member gets their dawn Pearls.
 local function onNightEnded()
 	local CrewService = service("CrewService")
 	local done: { [Player]: boolean } = {}
+	local endings: { Player } = {}
 	for player, profile in profiles do
 		if done[player] then
 			continue
@@ -422,25 +436,112 @@ local function onNightEnded()
 		local leader: Player = if crew then crew.Leader else player
 		local leaderProfile = profiles[leader] or profile
 		local members: { Player } = if crew then crew.Members else { player }
-		if leaderProfile.Data.RunDay >= Config.TOTAL_DAYS then
-			-- TODO(brother): Last City ending (Stage 2). Until then the day stays at TOTAL_DAYS.
+		if leaderProfile.RunDay >= Config.TOTAL_DAYS then
 			for _, member in members do
-				done[member] = true
+				done[member] = true -- already at the Last City: the new run starts in a moment
 			end
 			continue
 		end
-		local day = leaderProfile.Data.RunDay + 1
+		local day = leaderProfile.RunDay + 1
+		local mult = multiplierFor(day)
+		local gained = Config.PEARLS_PER_DAY * mult
 		for _, member in members do
 			local p = profiles[member]
 			if p and not done[member] then
 				done[member] = true
-				p.Data.RunDay = day
-				setDayAttributes(member, p.Data)
-				if day % Config.ACT_LENGTH_DAYS == 0 then
+				p.RunDay = day
+				setDayAttributes(member, p)
+				if day > p.Data.BestDay then
+					p.Data.BestDay = day
+					member:SetAttribute("BestDay", day)
+				end
+				addPearls(member, p, gained)
+				noticeEvent:FireClient(member, "Dawn", day, gained, mult)
+				if day >= Config.TOTAL_DAYS then
+					addPearls(member, p, Config.PEARLS_ENDING_BONUS)
+					p.Data.Wins += 1
+					member:SetAttribute("Wins", p.Data.Wins)
+					noticeEvent:FireClient(member, "Ending", day, Config.PEARLS_ENDING_BONUS)
+					p.Profile:Save()
+				elseif day % Config.ACT_LENGTH_DAYS == 0 then
 					harbor(member, p, day)
 				end
 			end
 		end
+		if day >= Config.TOTAL_DAYS then
+			table.insert(endings, leader)
+		end
+	end
+	-- The Last City: that crew starts a new run after the ending card. Others in the server keep playing.
+	-- TODO(brother): ending cutscene (Stage 2, story.md §4 Act V) before the reset.
+	for _, leader in endings do
+		task.delay(8, function()
+			if leader.Parent then
+				resetCrew(leader)
+			end
+		end)
+	end
+end
+
+-- Act I boss beaten = the run is won ("YOU WIN! 100 DAYS"). Each fighter gets a win and the bonus; the
+-- captain gets the KEEP GOING / BACK TO DOCK choice.
+local function onBossBeaten(_raft: Instance, act: number, players: { Player })
+	if act ~= 1 then
+		return
+	end
+	local CrewService = service("CrewService")
+	for _, member in players do
+		local entry = profiles[member]
+		if not entry or member.Parent == nil then
+			continue
+		end
+		entry.Data.Wins += 1
+		member:SetAttribute("Wins", entry.Data.Wins)
+		addPearls(member, entry, Config.PEARLS_WIN_BONUS)
+		entry.Profile:Save()
+	end
+	-- The card shows after the boss-win cutscene; the captain's choice opens with it.
+	local ok, length = pcall(Cutscenes.Length, `BossWin{act}`)
+	task.delay(if ok and typeof(length) == "number" then length else 0, function()
+		for _, member in players do
+			local entry = profiles[member]
+			if not entry or member.Parent == nil then
+				continue
+			end
+			local crew = if CrewService then CrewService.GetCrewOf(member) else nil
+			local isCaptain = crew == nil or crew.Leader == member
+			if isCaptain then
+				winChoice[member] = os.clock() + Config.RUN_CHOICE_SECONDS
+			end
+			noticeEvent:FireClient(member, "Win", entry.RunDay, Config.PEARLS_WIN_BONUS, isCaptain)
+		end
+	end)
+end
+
+-- Client: ("Keep") | ("Dock") after a win. Only the captain, only while the choice is open, with a cooldown.
+local function onRunChoice(player: Player, choice: any)
+	local now = os.clock()
+	local last = lastChoice[player]
+	if last and now - last < Config.RUN_CHOICE_COOLDOWN then
+		return
+	end
+	lastChoice[player] = now
+	if choice ~= "Keep" and choice ~= "Dock" then
+		return
+	end
+	local openUntil = winChoice[player]
+	if not openUntil or now > openUntil then
+		return
+	end
+	winChoice[player] = nil
+	local CrewService = service("CrewService")
+	local crew = if CrewService then CrewService.GetCrewOf(player) else nil
+	if crew and crew.Leader ~= player then
+		return -- no longer the captain
+	end
+	if choice == "Dock" then
+		-- TODO(brother): phase 2 lobby place: teleport the crew to The Dock instead (design.md §4b).
+		resetCrew(player)
 	end
 end
 
@@ -450,7 +551,27 @@ end
 
 function SaveService.GetRunDay(player: Player): number
 	local profile = profiles[player]
-	return if profile then profile.Data.RunDay else 1
+	return if profile then profile.RunDay else 1
+end
+
+function SaveService.AddPearls(player: Player, amount: number): number
+	local entry = profiles[player]
+	if not entry then
+		return 0
+	end
+	if typeof(amount) ~= "number" or amount ~= amount or amount <= 0 or amount == math.huge then
+		return entry.Data.Pearls
+	end
+	return addPearls(player, entry, amount)
+end
+
+-- Wipe-out and similar: the player's crew starts again at day 1 (Pearls earned each dawn stay).
+function SaveService.EndRun(player: Player): boolean
+	if player.Parent == nil then
+		return false
+	end
+	resetCrew(player)
+	return true
 end
 
 function SaveService.SaveNow(player: Player): boolean
@@ -472,9 +593,18 @@ local function makeStudioDebugHook()
 			onNightEnded()
 			return true
 		elseif action == "SetDay" and player and profiles[player] and isCount(value) and value >= 1 then
-			profiles[player].Data.RunDay = value
-			setDayAttributes(player, profiles[player].Data)
+			profiles[player].RunDay = value
+			setDayAttributes(player, profiles[player])
 			return true
+		elseif action == "Win" and player then
+			onBossBeaten(workspace, 1, { player })
+			return player:GetAttribute("Pearls")
+		elseif action == "Choice" and player then
+			lastChoice[player] = nil
+			onRunChoice(player, value)
+			return player:GetAttribute("RunDay")
+		elseif action == "EndRun" and player then
+			return SaveService.EndRun(player)
 		elseif action == "Save" and player then
 			return SaveService.SaveNow(player)
 		elseif action == "Peek" and player then
@@ -511,6 +641,9 @@ function SaveService.Init()
 	noticeEvent = Instance.new("RemoteEvent")
 	noticeEvent.Name = "SaveNotice" -- server -> client only; the server never listens to it
 	noticeEvent.Parent = remotes
+	choiceEvent = Instance.new("RemoteEvent")
+	choiceEvent.Name = "RunChoice" -- client -> server: ("Keep") | ("Dock") after a win
+	choiceEvent.Parent = remotes
 	if RunService:IsStudio() then
 		makeStudioDebugHook()
 	end
@@ -523,6 +656,7 @@ function SaveService.Start()
 
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	choiceEvent.OnServerEvent:Connect(onRunChoice)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
 	end
@@ -534,6 +668,10 @@ function SaveService.Start()
 	local CrewService = service("CrewService")
 	if CrewService then
 		CrewService.CrewChanged:Connect(syncToLeader)
+	end
+	local BossService = service("BossService") -- requires SaveService itself; both modules are loaded by now
+	if BossService and BossService.BossBeaten then
+		BossService.BossBeaten:Connect(onBossBeaten)
 	end
 end
 

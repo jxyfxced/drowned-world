@@ -552,6 +552,17 @@ local Config = {
 	REJOIN_MAP_NAME = "RejoinSeats_v1", -- MemoryStore sorted map: "u_<UserId>" -> the crew's server
 	REJOIN_REQUEST_COOLDOWN = 1, -- seconds between Rejoin requests from one player
 	REJOIN_RESTORE_DELAY = 0.5, -- after the rejoined character spawns, before hunger/thirst are put back
+
+	-- Fresh run each server (SaveService, design.md §1/§4, docs/decisions.md). Every join starts at day 1; only
+	-- treasures are saved (Pearls, best day, wins, Fish Index, Ship's Log, pet, tutorial done).
+	RUN_WIN_DAY = 100, -- beating the Act I boss on this day = "YOU WIN! 100 DAYS"
+	PEARLS_PER_DAY = 1, -- Pearls each crew member gets at every dawn, times the multiplier below
+	PEARLS_MULT_EVERY_DAYS = 10, -- the dawn multiplier goes up by 1 every this many days (day 1-9 ×1, 10-19 ×2, ...)
+	PEARLS_MULT_MAX = 10, -- the multiplier stops growing here
+	PEARLS_WIN_BONUS = 100, -- Pearls for each crew member when the crew wins at day 100
+	PEARLS_ENDING_BONUS = 500, -- Pearls for reaching the Last City (TOTAL_DAYS)
+	RUN_CHOICE_SECONDS = 60, -- the captain can press KEEP GOING / BACK TO DOCK this long after a win; then it keeps going
+	RUN_CHOICE_COOLDOWN = 1, -- seconds between RunChoice requests from one player
 }
 
 return Config

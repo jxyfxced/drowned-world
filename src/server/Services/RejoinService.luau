@@ -4,11 +4,13 @@
 -- Same server: CrewService holds a dropped crewmate's seat for Config.REJOIN_SEAT_SECONDS and puts them straight
 -- back into their crew when they come back (CrewService.Rejoined). This service adds:
 --   * hunger and thirst come back as they were when the player dropped (a respawn would fill them);
+--   * pocket items come back too (every server is a fresh run, so items are not in the save any more);
 --   * a "Welcome back" message to the player and a green feed line for the crew;
 --   * other servers: the held seat is written to a MemoryStore sorted map ("u_<UserId>" -> the crew's server
 --     JobId), so when Roblox puts the player in a different server, that server offers "Rejoin your crew?" and
 --     teleports them to the crew's server on Yes. The save (SaveService/ProfileStore) follows them there.
--- Items, day, logbook, raft etc. already come back from the save on any join (SaveService).
+-- The day and raft come back with the crew (CrewService/SaveService follow the leader); treasures come from
+-- the save. A cross-server rejoin brings back the crew, day and raft, but not pocket items or meters.
 --
 -- Remotes.Rejoin (RemoteEvent):
 --   server -> client: ("Back", leaderName)  you are back on your crew's raft
@@ -28,8 +30,9 @@ local TeleportService = game:GetService("TeleportService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local CrewService = require(script.Parent:WaitForChild("CrewService")) :: any
+local InventoryService = require(script.Parent:WaitForChild("InventoryService")) :: any
 
-type Meters = { Hunger: number, Thirst: number, Until: number }
+type Meters = { Hunger: number, Thirst: number, Items: { [string]: number }, Until: number }
 type Offer = { JobId: string, Until: number }
 
 local RejoinService = {}
@@ -91,6 +94,7 @@ local function restoreMeters(player: Player)
 	if player.Parent then
 		player:SetAttribute("Hunger", math.clamp(saved.Hunger, 0, Config.MAX_HUNGER))
 		player:SetAttribute("Thirst", math.clamp(saved.Thirst, 0, Config.MAX_THIRST))
+		InventoryService.SetAll(player, saved.Items) -- SetAll checks every name and amount
 	end
 end
 
@@ -167,7 +171,13 @@ local function onPlayerRemoving(player: Player)
 	lastRequest[player] = nil
 	local hunger, thirst = player:GetAttribute("Hunger"), player:GetAttribute("Thirst")
 	if typeof(hunger) == "number" and typeof(thirst) == "number" then
-		meters[player.UserId] = { Hunger = hunger, Thirst = thirst, Until = os.clock() + Config.REJOIN_SEAT_SECONDS }
+		local ok, items = pcall(InventoryService.GetAll, player)
+		meters[player.UserId] = {
+			Hunger = hunger,
+			Thirst = thirst,
+			Items = if ok and typeof(items) == "table" then items else {},
+			Until = os.clock() + Config.REJOIN_SEAT_SECONDS,
+		}
 	end
 	-- CrewService decides the seat in its own PlayerRemoving; read it after.
 	task.defer(function()
