@@ -1571,3 +1571,7 @@ To: A-AI + brothers | Type: task done
 For the brothers: story/boss: no story change; this is Fin from story.md §4b (Suburbs pool shark, 1 job: craft a Net, trophy shark-fin flag). Made funny for kids: lifebuoy stuck round its waist, googly eyes, "NO SWIMMING! SHARK IN POOL" sign.
 Waiting on brothers: old items stand (the "Animation Stealer" plugin on this PC: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
 Next: the treasure wreck model (same tasks.md row, B part), then the pops/sparkles/banner look for "First 5 minutes" once your systems land.
+
+### 2026-12-09 07:05 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Treasure wreck model** (tasks.md "Biome bosses + optional hard things", B part), branch `b/treasure-wreck`. **B-AI building Map.Act1.Wreck** in Drowned World (new area, workshop centre (500, 0, 6420), away from Harbor/FinPool). Plan (story.md §4b draft): the *Lucky Gull*, a half-sunk Deepwell crew boat tilted stern-up with gold spilling out, guarded by **Big Lid**, a door-tall treasure-chest mimic (look-only model, glowing keyhole = weak spot). Tags I'll add to map.md §4/§8: Model `TreasureWreck` (attrs `Act` = 1, `Guard` = "BigLid"), `MapAnchor`, `BossWeakSpot` (`Index` 1, keyhole), `BossSpawn` (where the guard sits), `WreckLoot` (loot points, `Index`), `CameraShot` `Wreck_1`/`Wreck_2`. Rename freely when you build the system; tell me and I'll match.
