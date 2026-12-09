@@ -307,6 +307,22 @@ local Config = {
 	BOTTLE_OLD_CHANCE = 0.15, -- chance per roll of an old pre-flood bottle when no player bottle is waiting
 	BOTTLE_MAX_PER_RAFT = 1, -- bottles drifting near one raft at a time
 
+	-- Scenery spawner (Scenery.client.luau, docs/map.md §2). Client display only: clones MapScenery templates of the
+	-- raft's Act (ReplicatedStorage.MapTemplates, Player attribute "WaterStage") and drifts them past the raft along
+	-- the current, on both sides of the lane. Local to each player (workspace.SceneryView); nothing collides.
+	SCENERY_ENABLED = true,
+	SCENERY_EVERY = 22, -- seconds between new pieces (±30% random)
+	SCENERY_MAX = 14, -- pieces drifting at once for one player (phones: keep it low)
+	SCENERY_DRIFT_SPEED = 2.5, -- studs per second (same as DEBRIS_DRIFT_SPEED so the sea moves as one)
+	SCENERY_SPAWN_DISTANCE = 420, -- studs up-current of the raft core where a piece appears (removed as far down-current)
+	SCENERY_LANE_CLEAR = 60, -- no part of a piece comes closer than this to the raft's lane (the current's line through the core)
+	SCENERY_NEAR_MIN = 70, -- "Near" pieces: studs from the lane to the piece's edge
+	SCENERY_NEAR_MAX = 120,
+	SCENERY_FAR_MIN = 150, -- "Far" pieces (the drowned city starts at WATER_RUIN_NEAR = 260)
+	SCENERY_FAR_MAX = 240,
+	SCENERY_PREWARM = 8, -- pieces already on the way when you join (so the sea isn't empty at first)
+	SCENERY_SET_PIECE_PAUSE = 900, -- no new pieces while a placed Landmark / Harbor is this close to the raft core
+
 	-- HUD compass strip (Compass.client.luau, design.md §8). Client display only: a strip under the day counter that
 	-- scrolls with the camera heading and marks the way to the Last City and the next harbor (both ahead, up-current)
 	-- with days left (from RunDay, ACT_LENGTH_DAYS, TOTAL_DAYS). "East" = against DEBRIS_CURRENT_DIRECTION (story: "Sail east").
