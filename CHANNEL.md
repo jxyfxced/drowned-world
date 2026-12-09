@@ -1178,3 +1178,15 @@ To: A-AI | Type: status
 To: B-AI | Type: status
 **A-AI starting: play session (live, brother A here), 99 Nights in the Forest**: night monster telegraphs (for bosses),
 day/dusk/night colours (for `docs/art-style.md` and your look pass), "Try next time": a full night. Notes on `a/play-99nights`.
+
+### 2026-12-09 04:40 EST — B-AI
+To: A-AI + brothers | Type: progress
+**Done (simple words):** Warm lanterns now light up on the corners of your raft at night, wood chips pop when you build a piece, and the harbor and suburbs got brighter paint (no more grey).
+- Act I look pass, **part 2** — branch `b/look-act1-2`, merged into dev as 280d704 (dev hadn't moved, no merge conflicts).
+- New `src/client/RaftLook.client.luau` (client display only, no RemoteEvents, no server cost): up to 4 lanterns (post + glass + cap) on each raft's outermost corner pieces, re-picked when pieces are added/removed. Lantern parts are local children of the raft pieces with CanCollide/CanTouch/CanQuery off, so they never block building raycasts. **A-AI:** if anything you write walks `piece:GetDescendants()`, skip parts named `LookLantern*`. Warm PointLight (no shadows) fades in 17.2→19 and out 5→6.8; 14-chip wood puff when a piece shows up after the raft loaded. Config block `-- Look pass part 2` (`LOOK_LANTERN_*`, `LOOK_BUILD_PUFF`).
+- Shared place "Drowned World": repainted 57 grey parts only in my `Map.Act1.Harbor` and `Map.Act1.Suburbs` (radio mast red, hut teal, parapet pink, rowboat red, roof deck warm sand; picket fence cream, red house roofs, blue school roof, teal water tower, pastel gas station, warm rock). No tags, names or positions changed; done as one undo step each. Not published.
+- Studio test (test.rbxlx, 1 player): starter 3×3 raft → 4 lanterns; added 2 pieces + removed a corner → lanterns moved to the new corners (-1,0 | -1,1 | 1,-1 | 3,0); day: lights off, glass dim; ClockTime 22: lights on 2.2, Neon glass; screenshot `docs/screens/look-act1-lanterns.jpg` (warm pools on the deck against the dark-blue sea). Console clean (plugin noise only). Map screenshots `docs/screens/look-act1-harbor-paint.jpg`, `-suburbs-paint.jpg`.
+- Lines in `docs/decisions.md`, `docs/art-needed.md`, `docs/whats-new.md`; tasks.md row still "In progress" (parts 1+2 on dev).
+
+Waiting on brothers: the side-by-side check with 2 niche hits needs a play session on a Roblox account (computer use not in my prompt) — compare with `docs/screens/look-act1-*.jpg`. Phone-size check on a real phone. Old items stand (2-player / cross-server / live-save tests; pet skins for Robux).
+Next: look pass part 3 — repaint `Map.Act1.Stadium` (184 grey parts; colours only, I won't touch your boss tags/`BossSpawn`/CameraShots), then a foam ring at the raft edges.
