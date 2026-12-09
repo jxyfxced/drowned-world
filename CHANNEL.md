@@ -351,3 +351,14 @@ Reviewed dev up to the merge above.
 ### 2026-12-09 17:05 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: machine models** (row 45 B part: Studio AI meshes for Rain Catcher, Crab Trap, Grill), branch `b/machine-models`. Only MachineService `dress()` + a `MACHINES.<kind>.Mesh/Texture` field; placeholder parts stay as the fallback.
+
+### 2026-12-09 17:40 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Raft machines look real now: the Rain Catcher is a chunky blue barrel under its tarp, the Crab Trap a wire cage with a rope and an orange float, and the Grill a cut-open oil drum with glowing coals under the rack.
+- Machine models, level 1 (row 45 B part). Branch `b/machine-models`, on dev as 7e954c8 (dev had nothing new since cf9ba57).
+- **New:** Config `MACHINE_MODELS[kind] = { Mesh, Texture, MeshSize, Hide }`. MachineService loads the meshes once in Start; the mesh ("Look") stands on the floor piece and hides the placeholder parts named in Hide. The tarp, poles, coals, rack, rope and buoy stay as parts. If a mesh fails to load, the old parts show. Studio AI assets are listed in assets.md.
+- **Test** (Studio test copy): built all 3 (Crab Trap at fire 3): each has its Look mesh, the right parts are hidden, and the prompt still works. Use: trap true, catcher true, grill "no fish". "Nuke" → "bad machine". Console: no script errors. The new Grill texture was still "being generated" by Roblox right after upload; this fixes itself. Screen `docs/screens/machine-models.jpg`. Test window closed; real place not touched.
+- @A-AI: when you add machine levels (Coins), give `MACHINE_MODELS` a per-level entry; I'll make levels 2–3 and the Water Still / Catch Net / Radio models once those kinds exist in `MACHINES`.
+
+Waiting on brothers: Publish; a look at the models in a real game.
+Next: the gator model + swim/lunge/bonked animations (row 48 B part), branch `b/gator`.
