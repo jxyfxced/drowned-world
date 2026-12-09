@@ -1,53 +1,59 @@
 # Drowned World — Game Design
 
 ## 1. Pitch
-A modern world after a great flood. Crews of 4 build and sail a raft toward the **Last City**,
-500 in-game days away. Fish, scavenge, survive night mimics, and raid — or be raided — during
-**Blood Tides**. Every 100 days is a new **Act**, ending at a **harbor** where the run saves.
+A modern world after a great flood. Crews of 1–4 build and sail a raft toward the **Last City**,
+50 in-game days away. Fish, scavenge, survive night mimics, and raid — or be raided — during
+**Blood Tides**. Every 10 days is a new **Act**, ending at a **harbor** and a boss.
+**Every server is a fresh run** (brother A, 2026-12-09): like 99 Nights, you start at day 1 each time you join a new
+server; the voyage itself is not saved between servers. The story is the same for everyone. One crew can reach the
+Last City and win while other crews in the same server are still on the way.
 
 ## 2. Core numbers (draft — tune in playtests; live values in `src/shared/Config.luau`)
 | Thing | Value | Why |
 |---|---|---|
-| One in-game day | ~3–4 real minutes (night ≈ 1 of them) | 500 days ≈ 25–33 hours, so a run spans many sessions |
+| One in-game day | ~4 real minutes (night ≈ 1 of them) | 50 days ≈ 3.3 hours: a whole run fits one long sitting; first boss after ~40 min |
 | Players per server | 16–24 (4–6 crews) | Enough crews for raids without chaos |
 | Crew size | 4 | |
 | Alliance | 2 crews | |
 | Relics | 1 per player per run, chosen at run start | |
-| Act length | 100 days, ends at a harbor save | |
+| Act length | 10 days, ends at a harbor + boss | 5 Acts = 50 days |
 
 ## 3. Loops
 - **Minute to minute:** grab floating debris, fish, craft, patch and expand the raft, keep hunger/thirst/health up.
 - **Each day:** gather and sail in daylight; defend against mimics at night; surviving the night = +1 day.
-- **Each Act:** reach a harbor → save → new region (new loot, fish, threats); mimics get harder.
-- **Whole run:** reach the Last City at day 500 → run ends → rewards that carry over → pick a new relic.
+- **Each Act:** beat the boss, reach a harbor (safe stop, rest, trade) → new region (new loot, fish, threats); mimics get harder.
+- **Whole run:** reach the Last City at day 50 → **you win**: ending cutscene for your crew, rewards that carry over, back to the Dock. Others in the server keep playing. Dying out = back to the Dock with rewards for the days you made.
 
-## 4. Saving (harbor saves)
-Saved per crew: raft layout (compact list of grid pieces), storage, day number, Act, each player's relic.
-Use **ProfileStore** for player data. Save at harbors (and auto-save on leave so nothing is lost mid-Act).
+## 4. Saving: what carries over (fresh run each server)
+The run (raft, day, items in the run) is **not** saved between servers. Leaving and rejoining the **same** server
+within a few minutes puts you back (Rejoin task). **ProfileStore saves only what carries over** between runs:
+best day reached, wins, Pearls (earned each run: more for more days, ×day multiplier banner like 99 Nights),
+Fish Index, Ship's Log pages and bottle notes found, your pet, cosmetics/unlocks bought with Pearls. Same for
+everyone, simple to understand: "every voyage starts fresh, but you keep your treasures".
 
 
 ## 4b. Lobby: "The Dock" (brother A asked, 2026-12-09; AI design call; kept simple for young kids)
 Not queue pads (0/5): our runs are long and saved and **the raft is your progress**. So the lobby is a harbor where
 every crew's raft is tied up, and you join a crew by walking onto its raft.
-1. **You arrive next to your own raft** (new players: a small starter raft). Over it: a big sign with the
-   captain's name and `DAY 137` (with a little crew icon `2/4`).
+1. **You arrive next to your own starter raft.** Over it: a big sign with the captain's name, their best day
+   (`BEST DAY 37`) and a little crew icon `2/4`.
 2. **Join a friend = abandon your raft** (brother A, 2026-12-09). Friends' rafts glow; walking onto one asks one
    simple question with a picture of your raft sinking: **"Join [friend]? Your raft sinks forever."** [Join] [Stay].
-   Join = your raft and its saved voyage are deleted, you take the friend's raft and day (max 4). You keep your own
+   Join = your raft and its voyage so far are deleted, you take the friend's raft and day (max 4). You keep your own
    items in your pockets.
    **Or join before the game starts:** while neither of you has started a voyage yet (fresh rafts on the dock, before
    SET SAIL), friends just walk aboard and join for free, no question, nothing lost. That's how a group of friends
    starts together. Once you've set sail, joining someone else needs abandoning.
    Leaving a crew later gives you a fresh starter raft at day 1. Invites in the Crew panel (P) work the same way.
-3. **Set sail:** the captain gets one big green **SET SAIL** button. It continues their saved voyage (a new
-   voyage is a small option in Settings, not on the dock). 5 s countdown + horn, the raft sails out of the harbor.
+3. **Set sail:** the captain gets one big green **SET SAIL** button. Every voyage starts at day 1 (fresh run).
+   5 s countdown + horn, the raft sails out of the harbor.
 4. **First time ever:** a glowing arrow shows what to do (place 2 planks, catch 1 fish, press SET SAIL). No text
    walls.
 5. **Around the dock:** Juno's radio tower (plays the latest message), a board with the longest voyages, best day
    over heads, a big "Back to your crew!" button if your crew is still at sea. Shop booth later (brothers).
 **Servers (players never have to think about this):** SET SAIL goes to a normal server where crews of every day meet
-(brother A). Raid fairness is automatic (§5). A **Pro** sign at the harbor mouth is the only choice: it goes to
-servers matched by Act, for crews that want hard fights.
+(brother A). Raid fairness is automatic (§5). A **Pro** sign at the harbor mouth is the only choice: harder servers
+(tougher mimics and Blood Tides, more Pearls) for crews that want hard fights.
 **Phase 1 (now, testable in Studio):** the Dock is an area in the same place. **Phase 2 (brothers: publish + live
 test):** the Dock is its own lobby place and SET SAIL teleports the crew together.
 
@@ -57,12 +63,12 @@ test):** the Dock is its own lobby place and SET SAIL teleports the crew togethe
 - Raids can take **part of stored resources only** — never relics, never the raft core.
 - Harbors are safe zones. Allied crews cannot damage each other.
 - **Mixed servers:** a crew can only raid crews within 1 Act of its own (a day-400 crew can't raid a day-20 crew);
-  veterans can still ally with, trade with and help newer crews. Pro servers (matched by Act) have no such limit.
+  veterans can still ally with, trade with and help newer crews. Pro servers have no such limit.
 
 ## 6. Open questions (decide together)
 - **Crews at different days in one server.** The server has one day/night clock, but each crew
-  has its own day count. **Decided (brother A, 2026-12-09): crews of every day meet in normal servers**; only
-  Pro servers match by Act. Fairness in mixed servers: see §5.
+  has its own day count (each crew starts at day 1 when it sets sail). **Decided (brother A, 2026-12-09): crews of
+  every day meet**; one crew can win while others are still sailing. Fairness: see §5.
 - How does a crew "sail" — shared ocean that scrolls, or teleport between ocean zones per Act?
 - Exact relic list and what each does.
 - What carries over between runs (cosmetics? starting bonuses?) — keep bonuses small.
@@ -74,7 +80,7 @@ test):** the Dock is its own lobby place and SET SAIL teleports the crew togethe
 
 ## 8. HUD and menus
 Roblox reserves the top-left (its menu/chat buttons). Mobile has the joystick bottom-left and jump bottom-right.
-- **Top-centre:** `DAY 137 / 500 · ACT II` + small sun/moon dial. Compass strip below → Last City and nearest harbor.
+- **Top-centre:** `DAY 37 / 50 · ACT IV` + small sun/moon dial. Compass strip below → Last City and nearest harbor.
 - **Blood Tide warning:** red timer under the day counter only when a window is close; pulses during it.
 - **Left, under the Roblox bar:** 4 crew portraits with health + alliance badge.
 - **Middle-left:** health, hunger, thirst bars — fade when full. Max 3 meters.
