@@ -101,6 +101,8 @@ Rules for tagged pieces:
 2. `MapService` (template move + set-piece placement helpers) and the client scenery spawner: with the Act I map
    task, so the pieces show up in play. Planned API: `MapService.GetTemplate(kind, act) -> Model?`,
    `MapService.PlaceAt(model, raft) -> Model` (pivots `Anchor` to the raft core), `MapService.Remove(model)`.
+   Scenery spawner built (B-AI): `src/client/Scenery.client.luau` reads `ReplicatedStorage.MapTemplates`; clones live in
+   `workspace.SceneryView` (test attributes `Act`, `Templates`, `Count`, `Paused` on that folder).
 3. Acts II–V one at a time, same layout, after Act I is fun.
 
 ## 7. Not decided yet
