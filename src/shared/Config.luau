@@ -234,6 +234,14 @@ local Config = {
 	STORY_RADIO_SECONDS = 12, -- a broadcast card closes itself after this long (click closes it sooner)
 	STORY_REPLAY_COOLDOWN = 2, -- seconds between "Replay" requests from one player
 
+	-- Story cutscenes (StoryService plays Cutscenes "Intro" / "ActII".."ActV" through CutsceneService; the panels and
+	-- radio card above are the fallback when there is no raft or character to point the camera at).
+	STORY_CUTSCENE_READ_SPEED = 15, -- caption letters a player reads per second (sets each shot's length)
+	STORY_CUTSCENE_MIN_SHOT = 4, -- shortest story shot, seconds
+	STORY_CUTSCENE_MAX_SHOT = 8, -- longest story shot, seconds
+	STORY_RADIO_SPEAKER = "Juno · Last City radio", -- name above the radio line in the Act cutscenes
+	STORY_INTRO_WAIT = 10, -- seconds the intro waits for the player's raft/character before falling back to panels
+
 	-- Rescued pet (PetService, ideas.md #13). Now and then a gull stranded on a crate drifts past a raft where someone
 	-- has no pet; hook it (F) to rescue it. It perches over your raft and every so often flies out to fetch the
 	-- nearest floating debris for you. K sends it right away. Not saved yet (session only).
@@ -306,6 +314,22 @@ local Config = {
 	BOTTLE_SPAWN_CHANCE = 0.5, -- chance per roll that a waiting player bottle drifts in
 	BOTTLE_OLD_CHANCE = 0.15, -- chance per roll of an old pre-flood bottle when no player bottle is waiting
 	BOTTLE_MAX_PER_RAFT = 1, -- bottles drifting near one raft at a time
+
+	-- Scenery spawner (Scenery.client.luau, docs/map.md §2). Client display only: clones MapScenery templates of the
+	-- raft's Act (ReplicatedStorage.MapTemplates, Player attribute "WaterStage") and drifts them past the raft along
+	-- the current, on both sides of the lane. Local to each player (workspace.SceneryView); nothing collides.
+	SCENERY_ENABLED = true,
+	SCENERY_EVERY = 22, -- seconds between new pieces (±30% random)
+	SCENERY_MAX = 14, -- pieces drifting at once for one player (phones: keep it low)
+	SCENERY_DRIFT_SPEED = 2.5, -- studs per second (same as DEBRIS_DRIFT_SPEED so the sea moves as one)
+	SCENERY_SPAWN_DISTANCE = 420, -- studs up-current of the raft core where a piece appears (removed as far down-current)
+	SCENERY_LANE_CLEAR = 60, -- no part of a piece comes closer than this to the raft's lane (the current's line through the core)
+	SCENERY_NEAR_MIN = 70, -- "Near" pieces: studs from the lane to the piece's edge
+	SCENERY_NEAR_MAX = 120,
+	SCENERY_FAR_MIN = 150, -- "Far" pieces (the drowned city starts at WATER_RUIN_NEAR = 260)
+	SCENERY_FAR_MAX = 240,
+	SCENERY_PREWARM = 8, -- pieces already on the way when you join (so the sea isn't empty at first)
+	SCENERY_SET_PIECE_PAUSE = 900, -- no new pieces while a placed Landmark / Harbor is this close to the raft core
 
 	-- HUD compass strip (Compass.client.luau, design.md §8). Client display only: a strip under the day counter that
 	-- scrolls with the camera heading and marks the way to the Last City and the next harbor (both ahead, up-current)

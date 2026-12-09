@@ -2,21 +2,24 @@
 -- Story intro + one story beat per Act (ideas.md #4). The server decides when story plays; the client
 -- (Story.client.luau) only shows it. Texts are in Config `-- Story`.
 --
--- Intro: when a player's save loads ("DataLoaded" = true) on a fresh run (RunDay 1, LastHarborDay 0), the
--- intro panels play once for that join. Radio: when SaveService.HarborReached starts a new Act, that Act's
--- broadcast plays (Config.STORY_RADIO[act]) and a line goes into the ship's log.
--- Player attribute "StoryAct": the last Act whose broadcast this player heard this session (1 after the intro).
+-- Intro: when a player's save loads ("DataLoaded" = true) on a fresh run (RunDay 1, LastHarborDay 0) and the
+-- intro wasn't seen (saved "StoryAct" < 1), the "Intro" cutscene plays for that player (waits up to
+-- STORY_INTRO_WAIT s for a raft/character to point the camera at). Radio: when SaveService.HarborReached starts a
+-- new Act, the "ActII".."ActV" cutscene plays for each crew together, and a line goes into the ship's log.
+-- Cutscenes go through CutsceneService (shots in Shared/Cutscenes.luau, words in Config `-- Story`). If there is
+-- nothing to point the camera at, the old intro panels / radio card (Remotes.Story) are the fallback.
+-- Player attribute "StoryAct": the last Act whose broadcast this player heard (1 after the intro; saved).
 --
 -- Remotes.Story:
---   server -> client: FireClient(player, "Intro")         -- play Config.STORY_INTRO_PANELS
---                     FireClient(player, "Radio", act)    -- play Config.STORY_RADIO[act]
+--   server -> client: FireClient(player, "Intro")         -- fallback: Config.STORY_INTRO_PANELS
+--                     FireClient(player, "Radio", act)    -- fallback: Config.STORY_RADIO[act] card
 --   client -> server: FireServer("Replay")                -- see the intro again (STORY_REPLAY_COOLDOWN)
 -- Anything else a client sends is ignored.
 --
 -- Server API:
 --   StoryService.PlayIntro(player): boolean
 --   StoryService.PlayRadio(player, act): boolean   -- false if there is no broadcast for that Act
--- TODO(brother): "intro seen" is not saved; a rejoin on day 1 of a new run shows it again (it can be skipped).
+--   StoryService.GetAnchor(player): CFrame?        -- crew raft (else character), -Z = east; used for story cameras
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,17 +27,47 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local SaveService = require(script.Parent:WaitForChild("SaveService")) :: any
 local ShipsLogService = require(script.Parent:WaitForChild("ShipsLogService")) :: any
+local CrewService = require(script.Parent:WaitForChild("CrewService")) :: any
+local CutsceneService = require(script.Parent:WaitForChild("CutsceneService")) :: any
 
 type Beat = { Title: string, Text: string }
+
+local ROMAN = { "I", "II", "III", "IV", "V" }
 
 local StoryService = {}
 
 local storyEvent: RemoteEvent
 local introPlayed: { [Player]: boolean } = {}
 local lastReplay: { [Player]: number } = {}
+local pendingRadio: { [number]: { Player } } = {} -- act -> players who reached it this frame (played together)
 
 local function count(value: any): number
 	return if typeof(value) == "number" then value else 0
+end
+
+function StoryService.GetAnchor(player: Player): CFrame?
+	local pos: Vector3? = nil
+	local raft = CrewService.GetCrewRaft(player)
+	if raft then
+		pos = raft:GetPivot().Position
+	elseif player.Character and player.Character.PrimaryPart then
+		pos = player.Character:GetPivot().Position
+	end
+	if not pos then
+		return nil
+	end
+	local current = Config.DEBRIS_CURRENT_DIRECTION :: Vector3
+	local east = -Vector3.new(current.X, 0, current.Z).Unit
+	return CFrame.lookAt(pos, pos + east)
+end
+
+-- Plays a story cutscene for these players around the first one's raft. False if it couldn't (no anchor / id).
+local function playCutscene(players: { Player }, id: string): boolean
+	local anchor = StoryService.GetAnchor(players[1])
+	if not anchor then
+		return false
+	end
+	return CutsceneService.Play(players, id, anchor) ~= nil
 end
 
 function StoryService.PlayIntro(player: Player): boolean
@@ -42,11 +75,38 @@ function StoryService.PlayIntro(player: Player): boolean
 		return false
 	end
 	introPlayed[player] = true
-	storyEvent:FireClient(player, "Intro")
+	if not playCutscene({ player }, "Intro") then
+		storyEvent:FireClient(player, "Intro") -- fallback: panels
+	end
 	if count(player:GetAttribute("StoryAct")) < 1 then
 		player:SetAttribute("StoryAct", 1)
 	end
 	return true
+end
+
+-- Everyone who reached `act` in the same frame: one cutscene per crew, so a crew watches together.
+local function flushRadio(act: number)
+	local list = pendingRadio[act]
+	pendingRadio[act] = nil
+	if not list then
+		return
+	end
+	local groups: { [any]: { Player } } = {}
+	for _, p in list do
+		if p.Parent == Players then
+			local key = CrewService.GetCrewOf(p) or p
+			groups[key] = groups[key] or {}
+			table.insert(groups[key], p)
+		end
+	end
+	local id = "Act" .. (ROMAN[act] or "")
+	for _, group in groups do
+		if not playCutscene(group, id) then
+			for _, p in group do
+				storyEvent:FireClient(p, "Radio", act) -- fallback: radio card
+			end
+		end
+	end
 end
 
 function StoryService.PlayRadio(player: Player, act: any): boolean
@@ -57,7 +117,13 @@ function StoryService.PlayRadio(player: Player, act: any): boolean
 	if not beat then
 		return false
 	end
-	storyEvent:FireClient(player, "Radio", act)
+	if not pendingRadio[act] then
+		pendingRadio[act] = {}
+		task.defer(flushRadio, act)
+	end
+	if not table.find(pendingRadio[act], player) then
+		table.insert(pendingRadio[act], player)
+	end
 	player:SetAttribute("StoryAct", act)
 	ShipsLogService.AddEntry(player, Config.STORY_LOG_PREFIX .. beat.Title)
 	return true
@@ -74,8 +140,19 @@ local function onLoaded(player: Player)
 	if count(player:GetAttribute("StoryAct")) >= 1 then
 		return -- intro already seen (saved StoryAct, SaveService)
 	end
-	StoryService.PlayIntro(player)
-	ShipsLogService.AddEntry(player, Config.STORY_LOG_PREFIX .. "\"This is the Last City. Sail east.\"")
+	introPlayed[player] = true
+	task.spawn(function()
+		-- the save can load before the character/raft exist: wait a little so the camera has something to show
+		local waited = 0
+		while player.Parent == Players and not StoryService.GetAnchor(player) and waited < Config.STORY_INTRO_WAIT do
+			waited += task.wait(0.25)
+		end
+		if player.Parent ~= Players then
+			return
+		end
+		StoryService.PlayIntro(player)
+		ShipsLogService.AddEntry(player, Config.STORY_LOG_PREFIX .. "\"This is the Last City. Sail east.\"")
+	end)
 end
 
 local function onPlayerAdded(player: Player)
@@ -94,7 +171,9 @@ local function onRequest(player: Player, action: any)
 		return
 	end
 	lastReplay[player] = now
-	storyEvent:FireClient(player, "Intro")
+	if not playCutscene({ player }, "Intro") then
+		storyEvent:FireClient(player, "Intro")
+	end
 end
 
 function StoryService.Init()

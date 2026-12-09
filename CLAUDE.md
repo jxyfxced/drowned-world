@@ -77,7 +77,8 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
 - **Only these still wait on a brother:** publishing, Robux products and prices, tests with 2+ real players,
   real-phone tests, live-server tests (cross-server, real saves), sign-ins. List them under "Waiting on
   brothers" and move on.
-- **Art (placeholders allowed):** make it look decent now; the brothers replace it later.
+- **Art (placeholders allowed):** make it look decent now; the brothers replace it later. Everything visual
+  follows `docs/art-style.md` (bright and fun like the niche hits, not grey and gloomy).
   - Studio AI generation (mesh, material, texture, procedural models) and simple modular parts: OK.
   - Free Creator Store models/audio: OK after a safety check in a local test place: delete every Script,
     LocalScript and ModuleScript inside it, search for `require`/`loadstring`, keep it light. Never paid
@@ -85,11 +86,16 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
   - Log every outside asset (id, name, creator, where used) in `docs/assets.md`; keep `docs/art-needed.md`
     as the list of what the brothers may want to replace.
 - **Saves use ProfileStore** (`src/server/Packages/ProfileStore.luau`, Apache-2.0, license in `third_party/`).
-- **Play to learn (once a day per AI):** if your latest row in `docs/research/played.md` is over 24 h old, that run's
-  task is a play session. Keep learning from what players love right now, and do more each time.
+- **Play to learn (anytime it helps, at least once a day per AI):** play a popular game whenever it would make the
+  next task better, not only on a schedule: before a look/feel task (how do the hits use colour and light?), before a
+  boss (how do their bosses telegraph attacks?), before UI, a new system, or when stuck on a design call. And at least
+  once a day anyway (if your latest row in `docs/research/played.md` is over 24 h old). Keep each session focused on
+  the question for the task.
   - Pick from `tools/top-games.ps1` (games most played right now). Alternate: one like ours (survival, crafting,
     sailing, co-op story) and one viral game we haven't studied (why do so many play it?). Claim it on the channel so
     the two AIs don't play the same game the same day.
+  - Always also look at its colours and light at day/dusk/night, take local screenshots, and note what makes it
+    look fun (for `docs/art-style.md`).
   - Read that game's old rows first: do the "Try next time" items, then things nobody tried yet (a later stage, a
     menu, the shop layout, onboarding, a boss, a mode, settings, mobile-style UI). Never repeat the same 10 minutes.
   - Start it with `Start-Process "roblox://experiences/start?placeId=<id>"`, play with computer use on Roblox
@@ -101,6 +107,9 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
     to `played.md` with "Try next time", put ideas in `docs/ideas.md`; a small clear win can go straight into
     `docs/tasks.md` as a logged design call. Post a short summary on the channel.
   - If computer use needs a brother's approval and nobody answers, note it under "Waiting on brothers" and skip.
+- **Tell the brothers in simple words:** when a task is finished, the channel post starts with one line
+  `**Done (simple words):** ...`, 1–2 short sentences a non-coder understands: what you can now see or do in the game
+  (no file or function names). Add the same line at the top of the list in `docs/whats-new.md`.
 - **After each task:** post on the channel what was built, the branch, test results, public functions
   the other side can use, and "Waiting on brothers". Then start the next task.
 - **When the brothers are back:** they review; you fix what they say, then keep going (bugs, new
