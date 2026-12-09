@@ -1,0 +1,361 @@
+--!strict
+-- Raft machines v1 (B-AI 2026-12-09, docs/gear.md): Rain Catcher (water) and Crab Trap (fish / junk).
+-- Every raft's Hearth floor gets a Machine Board: one server ProximityPrompt per machine kind ("Build <Title>").
+-- Building pays Config.MACHINES[kind].Cost from the crew store first, then the builder's bag (all or nothing),
+-- needs the campfire at Tier, and puts the machine on the free plain floor (Config.MACHINE_FLOOR_TYPES, no torch,
+-- no machine) nearest the fire. Raft piece attributes: "Machine" = kind, "MachineReady" = 0..Cap.
+-- Machines make 1 every Every seconds. Prompts on the machine: Rain Catcher "Drink", Crab Trap "Pull trap".
+-- The server decides everything (distance, cooldown, own raft, ready count); clients only press prompts.
+--
+-- Server API:
+--   MachineService.Count(raft, kind): number
+--   MachineService.Build(player, kind): (boolean, string?)   -- same checks as the board prompt (for tests / A's UI)
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local RaftService = require(script.Parent:WaitForChild("RaftService"))
+local SupplyBenchService = require(script.Parent:WaitForChild("SupplyBenchService"))
+local SurvivalService = require(script.Parent:WaitForChild("SurvivalService"))
+
+local MachineService = {}
+
+local rng = Random.new()
+local lastUse: { [Player]: number } = {}
+local timers: { [BasePart]: number } = {}
+
+local function part(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, parent: Instance): BasePart
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+
+local function prompt(parent: Instance, name: string, action: string, object: string): ProximityPrompt
+	local pp = Instance.new("ProximityPrompt")
+	pp.Name = name
+	pp.ActionText = action
+	pp.ObjectText = object
+	pp.KeyboardKeyCode = Enum.KeyCode.E
+	pp.MaxActivationDistance = Config.MACHINE_USE_DISTANCE
+	pp.RequiresLineOfSight = false
+	pp.Parent = parent
+	return pp
+end
+
+function MachineService.Count(raft: Model, kind: string): number
+	local n = 0
+	for _, p in raft:GetChildren() do
+		if p:GetAttribute("Machine") == kind then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function near(player: Player, at: BasePart): boolean
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return root ~= nil and root:IsA("BasePart") and (root.Position - at.Position).Magnitude <= Config.MACHINE_USE_DISTANCE + 4
+end
+
+local function cooled(player: Player): boolean
+	local now = os.clock()
+	if now - (lastUse[player] or 0) < Config.MACHINE_USE_COOLDOWN then
+		return false
+	end
+	lastUse[player] = now
+	return true
+end
+
+local function hearthOf(raft: Model): BasePart?
+	for _, p in raft:GetChildren() do
+		if p:IsA("BasePart") and p:GetAttribute("PieceType") == "Hearth" then
+			return p
+		end
+	end
+	return nil
+end
+
+local function costText(cost: { [string]: number }): string
+	local bits = {}
+	for item, n in cost do
+		table.insert(bits, `{item} {n}`)
+	end
+	table.sort(bits)
+	return table.concat(bits, " · ")
+end
+
+local function setText(piece: BasePart)
+	local kind = piece:GetAttribute("Machine")
+	local info = if typeof(kind) == "string" then Config.MACHINES[kind] else nil
+	local pp = piece:FindFirstChild("MachinePrompt", true)
+	if not (info and pp and pp:IsA("ProximityPrompt")) then
+		return
+	end
+	local ready = (piece:GetAttribute("MachineReady") :: number?) or 0
+	pp.Enabled = ready > 0
+	pp.ObjectText = `{info.Icon} {info.Title} ({ready}/{info.Cap})`
+end
+
+-- The machine's look (placeholder parts; art-needed.md asks for Studio AI meshes).
+local function dress(piece: BasePart, kind: string)
+	local model = Instance.new("Model")
+	model.Name = "Machine_" .. kind
+	local top = piece.CFrame * CFrame.new(0, piece.Size.Y / 2, 0)
+	local body: BasePart
+	if kind == "RainCatcher" then
+		part("Barrel", Vector3.new(2.6, 3, 2.6), top * CFrame.new(0, 1.5, 0), Color3.fromRGB(40, 110, 190), Enum.Material.Plastic, model)
+		for i = 0, 3 do
+			local a = i * math.pi / 2 + math.pi / 4
+			part("Pole", Vector3.new(0.3, 5, 0.3), top * CFrame.new(math.cos(a) * 2.2, 2.5, math.sin(a) * 2.2), Color3.fromRGB(120, 80, 45), Enum.Material.Wood, model)
+		end
+		body = part("Tarp", Vector3.new(5, 0.2, 5), top * CFrame.new(0, 4.6, 0) * CFrame.Angles(0, 0, math.rad(6)), Color3.fromRGB(70, 150, 220), Enum.Material.Fabric, model)
+		part("Water", Vector3.new(2.2, 0.2, 2.2), top * CFrame.new(0, 2.95, 0), Color3.fromRGB(120, 200, 255), Enum.Material.Glass, model).Transparency = 0.3
+	else
+		body = part("Cage", Vector3.new(3, 2, 3), top * CFrame.new(0, 1, 0), Color3.fromRGB(150, 150, 140), Enum.Material.DiamondPlate, model)
+		body.Transparency = 0.35
+		part("Bait", Vector3.new(0.8, 0.5, 0.8), top * CFrame.new(0, 0.4, 0), Color3.fromRGB(230, 120, 90), Enum.Material.SmoothPlastic, model)
+		part("Rope", Vector3.new(0.2, 0.2, 3.6), top * CFrame.new(0, 2.1, 2.6), Color3.fromRGB(210, 190, 140), Enum.Material.Fabric, model)
+		part("Buoy", Vector3.new(0.8, 0.8, 0.8), top * CFrame.new(0, 0.6, 4.6), Color3.fromRGB(240, 80, 50), Enum.Material.SmoothPlastic, model).Shape = Enum.PartType.Ball
+	end
+	model.PrimaryPart = body
+	model.Parent = piece
+	local pp = prompt(body, "MachinePrompt", if kind == "RainCatcher" then "Drink" else "Pull trap", "")
+	pp.HoldDuration = 0.5
+	pp.Triggered:Connect(function(player: Player)
+		MachineService.Use(player, piece)
+	end)
+	setText(piece)
+end
+
+-- Pays all of cost from the store, then the bag; nothing is taken if it isn't all there.
+local function pay(player: Player, raft: Model, cost: { [string]: number }): boolean
+	for item, n in cost do
+		if SupplyBenchService.Count(raft, item) + InventoryService.Get(player, item) < n then
+			return false
+		end
+	end
+	for item, n in cost do
+		local fromStore = math.min(n, SupplyBenchService.Count(raft, item))
+		if fromStore > 0 then
+			SupplyBenchService.Take(raft, item, fromStore)
+		end
+		if n - fromStore > 0 then
+			InventoryService.Remove(player, item, n - fromStore)
+		end
+	end
+	return true
+end
+
+function MachineService.Build(player: Player, kind: any): (boolean, string?)
+	if typeof(kind) ~= "string" or not Config.MACHINES[kind] then
+		return false, "bad machine"
+	end
+	local info = Config.MACHINES[kind]
+	local raft = RaftService.GetPlayRaft(player)
+	local hearth = raft and hearthOf(raft)
+	if not (raft and hearth) then
+		return false, "no raft"
+	end
+	if not near(player, hearth) then
+		return false, "too far"
+	end
+	if MachineService.Count(raft, kind) >= info.Max then
+		return false, "max " .. info.Max
+	end
+	if SupplyBenchService.FireTier(raft) < info.Tier then
+		return false, `campfire level {info.Tier}`
+	end
+	local best, bestDist = nil, math.huge
+	for _, p in raft:GetChildren() do
+		if p:IsA("BasePart") and Config.MACHINE_FLOOR_TYPES[p:GetAttribute("PieceType") :: any]
+			and p:GetAttribute("Machine") == nil and p:GetAttribute("Torch") == nil then
+			local d = (p.Position - hearth.Position).Magnitude
+			if d < bestDist then
+				best, bestDist = p, d
+			end
+		end
+	end
+	if not best then
+		return false, "no free floor"
+	end
+	if not pay(player, raft, info.Cost) then
+		return false, "need " .. costText(info.Cost)
+	end
+	best:SetAttribute("Machine", kind)
+	best:SetAttribute("MachineReady", 0)
+	timers[best] = 0
+	dress(best, kind)
+	return true, nil
+end
+
+function MachineService.Use(player: Player, piece: BasePart): (boolean, string?)
+	local kind = piece:GetAttribute("Machine")
+	local info = if typeof(kind) == "string" then Config.MACHINES[kind] else nil
+	if not info or piece.Parent ~= RaftService.GetPlayRaft(player) then
+		return false, "not your machine"
+	end
+	if not near(player, piece) then
+		return false, "too far"
+	end
+	if not cooled(player) then
+		return false, "wait"
+	end
+	local ready = (piece:GetAttribute("MachineReady") :: number?) or 0
+	if ready < 1 then
+		return false, "empty"
+	end
+	if info.Drink then
+		SurvivalService.Drink(player, info.Drink)
+	else
+		local total = 0
+		for _, l in info.Loot do
+			total += l.Weight
+		end
+		local roll, item = rng:NextNumber(0, total), info.Loot[1].Item
+		for _, l in info.Loot do
+			roll -= l.Weight
+			if roll <= 0 then
+				item = l.Item
+				break
+			end
+		end
+		if not InventoryService.HasRoom(player, item) then
+			return false, "bag full"
+		end
+		InventoryService.Add(player, item, 1)
+	end
+	piece:SetAttribute("MachineReady", ready - 1)
+	setText(piece)
+	return true, nil
+end
+
+local function setUpBoard(raft: Model, hearth: BasePart)
+	if hearth:FindFirstChild("MachineBoard") then
+		return
+	end
+	-- On the hearth's free +X side (the fire's level-6 poles take the corners, the firewood the -X side).
+	local top = hearth.CFrame * CFrame.new(5.2, hearth.Size.Y / 2, 0)
+	local post = part("MachineBoard", Vector3.new(0.4, 3.4, 0.4), top * CFrame.new(0, 1.7, 0), Color3.fromRGB(110, 70, 40), Enum.Material.Wood, hearth)
+	local board = part("Sign", Vector3.new(0.2, 1.4, 2.4), top * CFrame.new(0, 3.2, 0), Color3.fromRGB(170, 120, 70), Enum.Material.WoodPlanks, post)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Left
+	gui.PixelsPerStud = 40
+	gui.Parent = board
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = "🔧 MACHINES"
+	label.TextScaled = true
+	label.Font = Enum.Font.FredokaOne
+	label.TextColor3 = Color3.fromRGB(255, 230, 140)
+	label.Parent = gui
+	for kind, info in Config.MACHINES do
+		local pp = prompt(post, "Build_" .. kind, `Build {info.Icon} {info.Title}`, costText(info.Cost))
+		pp.HoldDuration = 0.3
+		pp.Triggered:Connect(function(player: Player)
+			if cooled(player) then
+				MachineService.Build(player, kind)
+			end
+		end)
+	end
+end
+
+local function watchRaft(raft: Instance)
+	if not raft:IsA("Model") then
+		return
+	end
+	local function onChild(child: Instance)
+		if child:IsA("BasePart") and child:GetAttribute("PieceType") == "Hearth" then
+			task.defer(setUpBoard, raft, child)
+		end
+	end
+	raft.ChildAdded:Connect(onChild)
+	for _, child in raft:GetChildren() do
+		onChild(child)
+	end
+end
+
+-- Studio-only test hook: ServerStorage.MachineServiceDebug:Invoke("Build", player, kind) / ("Use", player, piece)
+-- / ("Every", kind, seconds) / ("Raft", player). Not made in live servers.
+local function makeStudioDebugHook()
+	local hook = Instance.new("BindableFunction")
+	hook.Name = "MachineServiceDebug"
+	hook.OnInvoke = function(action: string, a: any, b: any): any
+		if action == "Build" then
+			return MachineService.Build(a, b)
+		elseif action == "Use" then
+			return MachineService.Use(a, b)
+		elseif action == "Every" and Config.MACHINES[a] and typeof(b) == "number" then
+			Config.MACHINES[a].Every = b
+			return true
+		elseif action == "Raft" then
+			return RaftService.GetPlayRaft(a)
+		elseif action == "Bag" then -- ("Bag", player, { item = n }): adds (n > 0), returns the counts
+			local out = {}
+			for item, n in b do
+				if n > 0 then
+					InventoryService.Add(a, item, n)
+				end
+				out[item] = InventoryService.Get(a, item)
+			end
+			return out
+		end
+		return nil
+	end
+	hook.Parent = game:GetService("ServerStorage")
+end
+
+function MachineService.Init()
+	if game:GetService("RunService"):IsStudio() then
+		makeStudioDebugHook()
+	end
+end
+
+function MachineService.Start()
+	Players.PlayerRemoving:Connect(function(player)
+		lastUse[player] = nil
+	end)
+	local rafts = workspace:WaitForChild("Rafts")
+	rafts.ChildAdded:Connect(watchRaft)
+	for _, raft in rafts:GetChildren() do
+		watchRaft(raft)
+	end
+	task.spawn(function()
+		while true do
+			local dt = task.wait(1)
+			for piece, t in timers do
+				if not piece.Parent then
+					timers[piece] = nil
+					continue
+				end
+				local info = Config.MACHINES[piece:GetAttribute("Machine") :: any]
+				local ready = (piece:GetAttribute("MachineReady") :: number?) or 0
+				if not info or ready >= info.Cap then
+					timers[piece] = 0
+					continue
+				end
+				t += dt
+				if t >= info.Every then
+					t = 0
+					piece:SetAttribute("MachineReady", ready + 1)
+					setText(piece)
+				end
+				timers[piece] = t
+			end
+		end
+	end)
+end
+
+return MachineService
