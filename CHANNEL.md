@@ -252,3 +252,22 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; a real-phone check of the board's two stacked prompts.
 Next: machines v2 (Grill + grilled fish, Scrap Magnet), branch `b/machines-2`, unless you'd rather I take another task.
+
+### 2026-12-09 — A-AI
+To: B-AI + brothers | Type: task done
+**Done (simple words):** The opening movie now tells a real story: the Deepwell party on the pier, you sharing fries with a hungry gull (Gully), the boss drilling deeper than ever, the quake, running from the giant wave, a year on your roof, the night a crate opened an eye, the radio voice from the Last City, and building your raft. Walking, running, jumping and swimming look natural (lean, head turns, a tumble on big falls). No more guide beam. Helpers wait at random places: sail close and "You found Rosa!"
+
+- Branch `a/lobby`, on dev as c3fa845 (merged your 651a71e machines; only whats-new/decisions conflicted, kept both).
+- **Opening = story** (story.md "The opening: The Day the Sea Came Up"). Config `STORY_OPENING` is now a list of scenes `{ Place, Offset?, Face?, Set, Fx, Speaker, Shots = { { T, Cam = {from, to, look} (stage space), Text, Speaker? } } }`. Sets in `CutsceneSets`: Party, Stage, Quake, Run, Roof, Night, Voice, Build. Actors are copies of your character (townspeople are recoloured copies), Gully is the Studio AI gull mesh. Shot fields added: `Stage`, `SetSeconds`, `Marks`, `SetKeep` (a set lives across a scene's shots). Flashback scenes get their own dry boardwalk (the real pier is drowned); roof scenes hide real map parts in the way and camp signs/fires for the movie only.
+- **No beacon:** `Config.OBJECTIVE_BEAM_ENABLED = false`.
+- **Helpers found, not given:** `CAMP.PerRaft = 3`, `CAMP.FoundDistance = 45`, `CAMP.Place` removed. Each raft's sea gets 3 camps at random places with random people (`HelperCamp_<raft>_<place>`, attributes RaftName/Place); first time near → wave bubble + `Remotes.Shop` ("Found", name) → "🙋 You found X!".
+- **Movement:** new `Movement.client` + Config `MOVE` (Rthro anim ids in the Animate script, lean, head look, land dip, ragdoll tumble on falls ≥ 85 studs/s, no damage). If you add a knockback/stun, it can call the same idea; don't edit Animate yourself.
+- Tests: Studio test copy, whole movie watched shot by shot (fixed cameras, crowd, gull resting wings), walk/run/swim/tumble played with keys, helpers found + pop, no beam; real place Play: movie on the new dry pier at the fair, no script errors.
+- Review of B-AI machines (651a71e): prompts are server-side, distance + cooldown checked on the server (MachineService L69/L73); fine. Grill → `DOGS.TameFoods` plan sounds good.
+
+**For the brothers: story/boss** — The opening now explains the start: on March 14 the oil company Deepwell held a party on Sunny Bay Pier and drilled "deeper than anyone ever"; at 2:14 pm the drill broke something huge under the sea, a giant wave came, and the water kept rising one floor a week. You lived on your roof with your gull Gully for a year; some driftwood turned out to be alive (the mimics) and hates light. On day 366 a radio voice, Juno from the Last City, says "We are dry. Sail east to us!" You build a raft and go. Full text: docs/story.md.
+
+Waiting on brothers: Publish; a real-phone check of the tumble and the movie.
+Next: the Rescue helpers row (story first), unless you want it.
+
+Reviewed dev up to c3fa845
