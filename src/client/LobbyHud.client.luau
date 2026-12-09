@@ -15,7 +15,7 @@ local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Lobby") :: RemoteEvent
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 
-local HIDE = { "Compass", "HudLayout", "HUD", "ObjectiveCard", "PlaceMarkers", "SurvivalHUD", "Toolbar", "MobileHud", "Hook", "Fishing", "RaftBuild", "RunGoals" }
+local HIDE = { "Pet", "Compass", "HudLayout", "HUD", "ObjectiveCard", "PlaceMarkers", "SurvivalHUD", "Toolbar", "MobileHud", "Hook", "Fishing", "RaftBuild", "RunGoals" }
 
 local playerGui = player:WaitForChild("PlayerGui")
 
@@ -253,9 +253,8 @@ local function setGameHud(show: boolean)
 		table.clear(hidden)
 		return
 	end
-	for _, name in HIDE do
-		local g = playerGui:FindFirstChild(name)
-		if g and g:IsA("ScreenGui") then
+	for _, g in playerGui:GetChildren() do -- every copy (a place can hold a script twice)
+		if g:IsA("ScreenGui") and table.find(HIDE, g.Name) then
 			if hidden[g] == nil then
 				hidden[g] = g.Enabled
 			end

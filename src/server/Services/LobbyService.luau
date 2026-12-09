@@ -31,7 +31,7 @@ local C = Config.LOBBY
 
 local LobbyService = {}
 
-type Boat = { index: number, model: Model, centre: Vector3, members: { Player }, left: number? }
+type Boat = { index: number, model: Model, centre: Vector3, members: { Player }, left: number?, signs: { Instance } }
 
 local remote: RemoteEvent
 local root: Folder
@@ -174,7 +174,7 @@ local function makeBoat(index: number, centre: Vector3): Boat
 	model:SetAttribute("Seats", C.Seats)
 	model:SetAttribute("Count", 0)
 	CollectionService:AddTag(model, "LobbyBoat")
-	return { index = index, model = model, centre = centre, members = {}, left = nil }
+	return { index = index, model = model, centre = centre, members = {}, left = nil, signs = {} }
 end
 
 -- The Dock from the map template, or a plain deck in a test copy.
@@ -214,6 +214,20 @@ local function buildDock()
 		end)
 		for i, slip in slips do
 			local boat = makeBoat(i, slip.Position)
+			-- The Dock's own slip sign boards (B-AI: tag LobbySign, attribute Index, SurfaceGuis SignFront/SignBack
+			-- with Number, Captain, BestDay) show the boat; then the floating sign isn't needed.
+			local slipIndex = slip:GetAttribute("Index")
+			for _, d in dock:GetDescendants() do
+				if CollectionService:HasTag(d, "LobbySign") and d:GetAttribute("Index") == slipIndex then
+					table.insert(boat.signs, d)
+				end
+			end
+			if #boat.signs > 0 then
+				local floating = boat.model:FindFirstChild("Sign")
+				if floating then
+					floating:Destroy()
+				end
+			end
 			boat.model.Parent = boatFolder
 			table.insert(boats, boat)
 		end
@@ -300,6 +314,20 @@ local function updateSign(boat: Boat)
 	local status = sign and sign:FindFirstChild("Status")
 	if status and status:IsA("TextLabel") then
 		status.Text = if boat.left then `{count}/{C.Seats} · Go in {math.ceil(boat.left)}` else "Step on to play!"
+	end
+	for _, board in boat.signs do
+		for _, label in board:GetDescendants() do
+			if not label:IsA("TextLabel") then
+				continue
+			end
+			if label.Name == "Number" then
+				label.Text = `⛵ {boat.index}`
+			elseif label.Name == "Captain" then
+				label.Text = if boat.left then `GO IN {math.ceil(boat.left)}` else "STEP ON TO PLAY"
+			elseif label.Name == "BestDay" then
+				label.Text = `👤 {count}/{C.Seats}`
+			end
+		end
 	end
 end
 
