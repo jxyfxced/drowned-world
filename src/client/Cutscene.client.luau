@@ -130,6 +130,7 @@ local function finish(token: number)
 		return
 	end
 	currentToken = nil
+	player:SetAttribute("InCutscene", nil) -- Look / PlaceMarkers read it
 	RunService:UnbindFromRenderStep("DrownedCutscene")
 	skipButton.Visible = false
 	fade(captionLabel, 1)
@@ -165,6 +166,7 @@ local function play(id: string, anchor: CFrame, token: number)
 		controls(false)
 	end
 	currentToken = token
+	player:SetAttribute("InCutscene", true) -- Look thickens the far haze; PlaceMarkers hide
 	gui.Enabled = true
 	skipButton.Visible = false
 	local info = TweenInfo.new(Config.CUTSCENE_FADE_TIME)

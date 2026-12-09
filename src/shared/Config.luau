@@ -214,7 +214,7 @@ local Config = {
 		{ Name = "WaterPark", Title = "Splash Cove", Icon = "💦", Bearing = 75, Distance = 230, Loot = { "snack-roof" } },
 		{ Name = "MiniGolf", Title = "Gator Golf", Icon = "⛳", Bearing = 285, Distance = 230, Loot = { "Flooded Ticket Booth Roof_001" } },
 		{ Name = "Pier", Title = "Sunny Bay Pier", Icon = "🎡", Bearing = 135, Distance = 400, Loot = { "SnackShack", "TicketBooth" } },
-		{ Name = "Suburbs", Title = "Palm Street", Icon = "🏠", Bearing = 320, Distance = 450, Built = "Suburbs" },
+		{ Name = "Suburbs", Title = "Palm Street", Icon = "🏡", Bearing = 320, Distance = 450, Built = "Suburbs" },
 		-- Islands off the beach (brother A 2026-12-09: "structures like 100 Days at Sea islands"): the old beach's high
 		-- dune, the beach park's palm hill and the end of the stone jetty stick out of the sea south of the deck.
 		{ Name = "IslandDune", Title = "Lifeguard Dune", Icon = "⛱", Bearing = 190, Distance = 270, Loot = { "LifeguardHut" } },
@@ -531,7 +531,18 @@ local Config = {
 	COMPASS_ENABLED = true,
 	COMPASS_WIDTH = 420, -- pixels
 	COMPASS_HEIGHT = 40, -- pixels (place icons and N/E/S/W)
-	COMPASS_TOP = 52, -- pixels from the top of the screen (under the day pill)
+	COMPASS_TOP = 8, -- screen pixels from the very top (brother A 2026-12-09: compass first, day under it, all higher)
+	DAY_PILL_TOP = 56, -- screen pixels: the day pill sits right under the compass
+
+	-- Place markers (PlaceMarkers.client.luau; brother A 2026-12-09): an icon + distance over every place and the raft,
+	-- seen at any distance, hidden once you are there. Display only.
+	MARKERS_ENABLED = true,
+	MARKER_SIZE = 40, -- pixels
+	MARKER_LIFT = 14, -- studs above the top of the place
+	MARKER_DEFAULT_TOP = 30, -- studs, when the place model isn't loaded yet
+	MARKER_HOME_ICON = "🏠", -- over your crew raft (Palm Street uses 🏡)
+	MARKER_HOME_LIFT = 22, -- studs above the deck
+	MARKER_HOME_HIDE = 45, -- studs: the raft marker hides when you are this close
 	COMPASS_VIEW_DEGREES = 160, -- degrees of heading the strip shows edge to edge
 
 	-- HUD mobile buttons (MobileHud.client.luau, design.md §8). Client display only, touch devices: action buttons
@@ -614,8 +625,8 @@ local Config = {
 		{ Time = 0, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
 		{ Time = 5.4, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
 		{ Time = 6.4, Ambient = Color3.fromRGB(150, 110, 120), Outdoor = Color3.fromRGB(190, 140, 140), Bright = 2.2, Shift = Color3.fromRGB(255, 150, 110), Exposure = 0.2, Air = Color3.fromRGB(255, 170, 140), Decay = Color3.fromRGB(194, 91, 170), Density = 0.3, Haze = 1.6, Glare = 0.6, Tint = Color3.fromRGB(255, 232, 222), Sat = 0.2, Contrast = 0.06 },
-		{ Time = 8, Ambient = Color3.fromRGB(160, 172, 186), Outdoor = Color3.fromRGB(170, 190, 210), Bright = 3, Shift = Color3.fromRGB(255, 220, 150), Exposure = 0, Air = Color3.fromRGB(196, 228, 252), Decay = Color3.fromRGB(143, 211, 255), Density = 0.3, Haze = 0.6, Glare = 0.2, Tint = Color3.fromRGB(255, 250, 240), Sat = 0.28, Contrast = 0.18 }, -- clear and sunny, a bit darker with more contrast (brother A: like 100 Days at Sea; then "bit darker")
-		{ Time = 16, Ambient = Color3.fromRGB(160, 172, 186), Outdoor = Color3.fromRGB(170, 190, 210), Bright = 3, Shift = Color3.fromRGB(255, 220, 150), Exposure = 0, Air = Color3.fromRGB(196, 228, 252), Decay = Color3.fromRGB(143, 211, 255), Density = 0.3, Haze = 0.6, Glare = 0.2, Tint = Color3.fromRGB(255, 250, 240), Sat = 0.28, Contrast = 0.18 }, -- clear and sunny, a bit darker with more contrast (brother A: like 100 Days at Sea; then "bit darker")
+		{ Time = 8, Ambient = Color3.fromRGB(160, 172, 186), Outdoor = Color3.fromRGB(138, 152, 172), Bright = 3, Shift = Color3.fromRGB(255, 220, 150), Exposure = 0, Air = Color3.fromRGB(196, 228, 252), Decay = Color3.fromRGB(143, 211, 255), Density = 0.3, Haze = 0.6, Glare = 0.2, Tint = Color3.fromRGB(255, 250, 240), Sat = 0.28, Contrast = 0.18 }, -- clear and sunny, a bit darker with more contrast (brother A: like 100 Days at Sea; then "bit darker")
+		{ Time = 16, Ambient = Color3.fromRGB(160, 172, 186), Outdoor = Color3.fromRGB(138, 152, 172), Bright = 3, Shift = Color3.fromRGB(255, 220, 150), Exposure = 0, Air = Color3.fromRGB(196, 228, 252), Decay = Color3.fromRGB(143, 211, 255), Density = 0.3, Haze = 0.6, Glare = 0.2, Tint = Color3.fromRGB(255, 250, 240), Sat = 0.28, Contrast = 0.18 }, -- clear and sunny, a bit darker with more contrast (brother A: like 100 Days at Sea; then "bit darker")
 		{ Time = 17.5, Ambient = Color3.fromRGB(170, 110, 100), Outdoor = Color3.fromRGB(200, 130, 110), Bright = 2.1, Shift = Color3.fromRGB(255, 170, 120), Exposure = 0.2, Air = Color3.fromRGB(255, 138, 91), Decay = Color3.fromRGB(194, 91, 170), Density = 0.34, Haze = 2.2, Glare = 1, Tint = Color3.fromRGB(255, 226, 210), Sat = 0.25, Contrast = 0.1 },
 		{ Time = 18.6, Ambient = Color3.fromRGB(110, 80, 120), Outdoor = Color3.fromRGB(130, 100, 150), Bright = 1.6, Shift = Color3.fromRGB(200, 110, 170), Exposure = 0.35, Air = Color3.fromRGB(150, 80, 140), Decay = Color3.fromRGB(70, 50, 110), Density = 0.32, Haze = 1.8, Glare = 0.4, Tint = Color3.fromRGB(235, 215, 245), Sat = 0.15, Contrast = 0.08 },
 		{ Time = 19.6, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
@@ -644,11 +655,23 @@ local Config = {
 		StudsPerTile = 8,
 	},
 	LOOK_WATER_COLOR = Color3.fromRGB(6, 88, 196), -- bright ocean blue with sun glints (brother A, 2026-12-09: "like 100 Days at Sea"; art-style.md)
-	LOOK_DEEP_COLOR = Color3.fromRGB(14, 96, 200), -- far water (the part sea): the same bright blue a little deeper, never navy
-	LOOK_WATER_WAVE_SIZE = 0.3, -- small waves: many little sun glints
-	LOOK_WATER_WAVE_SPEED = 4, -- slow: fast waves read as a river flowing one way (brother A)
-	LOOK_WATER_TRANSPARENCY = 0.2,
-	LOOK_WATER_REFLECTANCE = 0.45, -- strong sun glints (the sparkle in the hits)
+	LOOK_DEEP_COLOR = Color3.fromRGB(20, 120, 210), -- matched to the clearer terrain water so no hard line shows at the horizon (2026-12-09)
+	-- was 14, 96, 200; -- far water (the part sea): the same bright blue a little deeper, never navy
+	LOOK_WATER_WAVE_SPEED = 3, -- slow: fast waves read as a river flowing one way (brother A); calmer again 2026-12-09
+	LOOK_WATER_TRANSPARENCY = 0.55, -- a bit see-through: the sand floor and sea life show (brother A 2026-12-09)
+	LOOK_SEABED_THICK = 4, -- studs of sand under the terrain water
+	-- Wave size and glints by the player's graphics quality (Look.client.luau; brother A 2026-12-09: "water movement
+	-- less, better graphics depending on how high graphics in settings are"). Levels 1..10; Automatic = mid.
+	LOOK_QUALITY_LOW = 3, -- this level and under = low
+	LOOK_QUALITY_HIGH = 8, -- this level and over = high
+	LOOK_QUALITY = {
+		{ Shadows = false, ShadowSoftness = 0.5, Bloom = false, FarBlur = false, WaveSize = 0.05, Reflectance = 0.2 }, -- low (phones)
+		{ Shadows = true, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.12, Reflectance = 0.4 }, -- mid
+		{ Shadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.15, Reflectance = 0.5 }, -- high
+	},
+	-- Cutscenes: thicker far haze + blur so the camera never sees where the world ends (brother A 2026-12-09).
+	LOOK_CUTSCENE_DENSITY = 0.08, -- added to Atmosphere.Density
+	LOOK_CUTSCENE_BLUR = { FarIntensity = 0.45, FocusDistance = 90, InFocusRadius = 90 },
 	-- Faded paint for the drowned city (WaterLevel.client) instead of grey concrete.
 	LOOK_RUIN_PAINT = {
 		-- Mid-tone beach-town paint: the paler set turned white under the brighter sun (2026-12-09).

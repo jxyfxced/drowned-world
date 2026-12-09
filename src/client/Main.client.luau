@@ -12,23 +12,19 @@ local player = Players.LocalPlayer
 local gui = Instance.new("ScreenGui")
 gui.Name = "HUD"
 gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true -- screen pixels, so it lines up under the compass (both sit at the very top)
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local label = Instance.new("TextLabel")
 label.Name = "DayCounter"
 label.AnchorPoint = Vector2.new(0.5, 0)
-label.Position = UDim2.new(0.5, 0, 0, 10)
-label.Size = UDim2.fromOffset(150, 36)
+label.Position = UDim2.new(0.5, 0, 0, Config.DAY_PILL_TOP) -- under the compass (brother A 2026-12-09)
+label.Size = UDim2.fromOffset(124, 30)
 label.BackgroundTransparency = 0.1
 label.BackgroundColor3 = Color3.fromRGB(255, 196, 64) -- sunny pill by day (brother A 2026-12-09: "simple day 1 ui")
 label.TextColor3 = Color3.fromRGB(70, 40, 10)
 label.Font = Enum.Font.FredokaOne
-label.TextSize = 24
-local stroke = Instance.new("UIStroke")
-stroke.Color = Color3.fromRGB(255, 255, 255)
-stroke.Thickness = 2.5
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = label
+label.TextSize = 20 -- no outline (brother A 2026-12-09: "no outline around day")
 label.Parent = gui
 
 local corner = Instance.new("UICorner")

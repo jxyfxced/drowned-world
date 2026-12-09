@@ -40,6 +40,7 @@ end
 local gui = Instance.new("ScreenGui")
 gui.Name = "Compass"
 gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true -- the very top of the screen, between the Roblox buttons
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local strip = Instance.new("Frame")
@@ -75,7 +76,7 @@ notch.Parent = gui
 local nameTag = Instance.new("TextLabel") -- the name of the place you look at, under the bar
 nameTag.Name = "PlaceName"
 nameTag.AnchorPoint = Vector2.new(0.5, 0)
-nameTag.Position = UDim2.new(0.5, 0, 0, Config.COMPASS_TOP + HEIGHT + 10)
+nameTag.Position = UDim2.new(0.5, 0, 0, Config.DAY_PILL_TOP + 34) -- under the day pill
 nameTag.Size = UDim2.fromOffset(260, 24)
 nameTag.BackgroundTransparency = 1
 nameTag.TextColor3 = WHITE
@@ -151,6 +152,20 @@ for _, entry in Places.List() do
 	pad.Parent = t
 	table.insert(icons, { entry = entry, gui = badge, label = t })
 end
+-- Home: your crew raft (brother A 2026-12-09: "home logo over raft"), orange so it stands out.
+local homeEntry: Places.Entry = { Name = "Home", Title = "Your raft", Icon = Config.MARKER_HOME_ICON, Bearing = 0, Distance = 0 }
+do
+	local proto = icons[1]
+	if proto then
+		local badge = proto.gui:Clone()
+		badge.Name = "Place_Home"
+		badge.BackgroundColor3 = Color3.fromRGB(255, 150, 40)
+		badge.Parent = strip
+		local t = badge:FindFirstChildOfClass("TextLabel") :: TextLabel
+		t.Text = homeEntry.Icon
+		table.insert(icons, { entry = homeEntry, gui = badge, label = t })
+	end
+end
 
 -- The crew raft's origin (same rule as PlacesView / RaftBuild).
 local function raftOrigin(): Vector3?
@@ -200,6 +215,10 @@ RunService.RenderStepped:Connect(function()
 			continue
 		end
 		local centre = origin + Places.Offset(icon.entry.Bearing, icon.entry.Distance)
+		if icon.entry == homeEntry and (Vector3.new(centre.X - me.X, 0, centre.Z - me.Z)).Magnitude < Config.MARKER_HOME_HIDE then
+			icon.gui.Visible = false -- you are home
+			continue
+		end
 		local off = wrap180(Places.BearingOf(Vector3.new(centre.X - me.X, 0, centre.Z - me.Z)) - heading)
 		local inside = math.abs(off) <= half - 6
 		local centred = inside and math.abs(off) < 10
