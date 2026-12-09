@@ -31,7 +31,7 @@ local function corner(parent: Instance, radius: number)
 	c.Parent = parent
 end
 
--- Right-edge buttons -------------------------------------------------------------------------------
+-- Left button row (brother A 2026-12-09: "move UI from the side to the top and left, not right") -------------
 
 local BUTTONS = {
 	-- An icon first (young kids read pictures), the key small under it. Build is the hammer in the tool bar now;
@@ -43,17 +43,20 @@ local BUTTONS = {
 	{ Name = "Bottle", Text = "✉️", Key = "N" },
 	{ Name = "Crew", Text = "👥", Key = "P" },
 }
-local BUTTON_SIZE = 56
+local BUTTON_SIZE = 50
 
+-- One row on the left, right under the survival bars (middle-left): the top-left is Roblox's chat window, and the
+-- right side stays free to look around.
 local column = Instance.new("Frame")
 column.Name = "Buttons"
-column.AnchorPoint = Vector2.new(1, 0.5)
-column.Position = UDim2.new(1, -12, 0.5, 0)
-column.Size = UDim2.fromOffset(BUTTON_SIZE, #BUTTONS * (BUTTON_SIZE + 6))
+column.AnchorPoint = Vector2.new(0, 0)
+column.Position = UDim2.new(0, 16, 0.5, 66)
+column.Size = UDim2.fromOffset(#BUTTONS * (BUTTON_SIZE + 6), BUTTON_SIZE)
 column.BackgroundTransparency = 1
 column.Parent = gui
 
 local columnLayout = Instance.new("UIListLayout")
+columnLayout.FillDirection = Enum.FillDirection.Horizontal
 columnLayout.Padding = UDim.new(0, 6)
 columnLayout.SortOrder = Enum.SortOrder.LayoutOrder
 columnLayout.Parent = column

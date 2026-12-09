@@ -3,7 +3,7 @@
 --   Action arc around Roblox's jump button (bottom-right): Fish (hold to reel), Hook, Hit (when a mimic is out),
 --   Build, Gull (when you have a pet). In build mode the arc becomes Place / Remove / Repair / Next / Done;
 --   tap the deck first to pick the cell (RaftBuild.client.luau).
---   Menu: one expandable button on the right edge with Bag, Craft, Fish log, Ship's log, Bottle, Crew
+--   Menu: one expandable button at the top-left with Bag, Craft, Fish log, Ship's log, Bottle, Crew
 --   (replaces the right-edge column, which HudLayout hides on touch).
 -- Buttons call the same code paths as the keys (HudBus actions / toggles), so every request still goes through
 -- the same RemoteEvents and the server checks it. Nothing new on the server.
@@ -238,13 +238,14 @@ local MENUS = {
 	{ Name = "Crew", Text = "Crew" },
 }
 
--- Top-right under Roblox's top bar; the list opens as a row to its left, clear of the action arc.
+-- Top-left under Roblox's top bar, above the objective card; the list opens as a row to its right. The right side
+-- stays free for the camera thumb (brother A 2026-12-09: "not right, they have to look around in that side").
 local menuSize = Config.MOBILE_HUD_MENU_SIZE
-local MENU_TOP = 150 -- pixels: under the compass strip's row (ends ~145), right of the objective card
+local MENU_TOP = game:GetService("GuiService"):GetGuiInset().Y + 8 -- screen pixels (this gui ignores the inset)
 local menuButton = Instance.new("TextButton")
 menuButton.Name = "Menu"
-menuButton.AnchorPoint = Vector2.new(1, 0)
-menuButton.Position = UDim2.new(1, -12, 0, MENU_TOP)
+menuButton.AnchorPoint = Vector2.new(0, 0)
+menuButton.Position = UDim2.new(0, 16, 0, MENU_TOP)
 menuButton.Size = UDim2.fromOffset(menuSize, menuSize)
 menuButton.BackgroundColor3 = DARK
 menuButton.BackgroundTransparency = 0.25
@@ -257,8 +258,8 @@ corner(menuButton, UDim.new(0, 8))
 
 local menuList = Instance.new("Frame")
 menuList.Name = "MenuList"
-menuList.AnchorPoint = Vector2.new(1, 0)
-menuList.Position = UDim2.new(1, -12 - menuSize - 6, 0, MENU_TOP)
+menuList.AnchorPoint = Vector2.new(0, 0)
+menuList.Position = UDim2.new(0, 16 + menuSize + 6, 0, MENU_TOP)
 menuList.Size = UDim2.fromOffset(#MENUS * (menuSize + 6), menuSize)
 menuList.BackgroundTransparency = 1
 menuList.Visible = false
@@ -266,7 +267,7 @@ menuList.Parent = gui
 
 local listLayout = Instance.new("UIListLayout")
 listLayout.FillDirection = Enum.FillDirection.Horizontal
-listLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+listLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
 listLayout.Padding = UDim.new(0, 6)
 listLayout.SortOrder = Enum.SortOrder.LayoutOrder
 listLayout.Parent = menuList

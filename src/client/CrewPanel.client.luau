@@ -20,8 +20,8 @@ gui.Parent = player:WaitForChild("PlayerGui")
 
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
-panel.AnchorPoint = Vector2.new(1, 0.5)
-panel.Position = UDim2.new(1, -84, 0.5, 0) -- left of the HUD buttons on the right edge
+panel.AnchorPoint = Vector2.new(0, 0.5)
+panel.Position = UDim2.new(0, 370, 0.5, 0) -- left side, right of the survival bars and the button row (the right side stays free)
 panel.Size = UDim2.fromOffset(280, 360)
 panel.BackgroundColor3 = Color3.fromRGB(10, 25, 40)
 panel.BackgroundTransparency = 0.15

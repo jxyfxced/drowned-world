@@ -550,8 +550,8 @@ local Config = {
 		{ Time = 0, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
 		{ Time = 5.4, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
 		{ Time = 6.4, Ambient = Color3.fromRGB(150, 110, 120), Outdoor = Color3.fromRGB(190, 140, 140), Bright = 2.2, Shift = Color3.fromRGB(255, 150, 110), Exposure = 0.2, Air = Color3.fromRGB(255, 170, 140), Decay = Color3.fromRGB(194, 91, 170), Density = 0.3, Haze = 1.6, Glare = 0.6, Tint = Color3.fromRGB(255, 232, 222), Sat = 0.2, Contrast = 0.06 },
-		{ Time = 8, Ambient = Color3.fromRGB(160, 172, 186), Outdoor = Color3.fromRGB(170, 190, 210), Bright = 3.3, Shift = Color3.fromRGB(255, 220, 150), Exposure = 0.15, Air = Color3.fromRGB(196, 228, 252), Decay = Color3.fromRGB(143, 211, 255), Density = 0.3, Haze = 0.6, Glare = 0.2, Tint = Color3.fromRGB(255, 252, 245), Sat = 0.35, Contrast = 0.12 }, -- clear, sunny, saturated (brother A: like 100 Days at Sea)
-		{ Time = 16, Ambient = Color3.fromRGB(160, 172, 186), Outdoor = Color3.fromRGB(170, 190, 210), Bright = 3.3, Shift = Color3.fromRGB(255, 220, 150), Exposure = 0.15, Air = Color3.fromRGB(196, 228, 252), Decay = Color3.fromRGB(143, 211, 255), Density = 0.3, Haze = 0.6, Glare = 0.2, Tint = Color3.fromRGB(255, 252, 245), Sat = 0.35, Contrast = 0.12 }, -- clear, sunny, saturated (brother A: like 100 Days at Sea)
+		{ Time = 8, Ambient = Color3.fromRGB(160, 172, 186), Outdoor = Color3.fromRGB(170, 190, 210), Bright = 3, Shift = Color3.fromRGB(255, 220, 150), Exposure = 0, Air = Color3.fromRGB(196, 228, 252), Decay = Color3.fromRGB(143, 211, 255), Density = 0.3, Haze = 0.6, Glare = 0.2, Tint = Color3.fromRGB(255, 250, 240), Sat = 0.28, Contrast = 0.18 }, -- clear and sunny, a bit darker with more contrast (brother A: like 100 Days at Sea; then "bit darker")
+		{ Time = 16, Ambient = Color3.fromRGB(160, 172, 186), Outdoor = Color3.fromRGB(170, 190, 210), Bright = 3, Shift = Color3.fromRGB(255, 220, 150), Exposure = 0, Air = Color3.fromRGB(196, 228, 252), Decay = Color3.fromRGB(143, 211, 255), Density = 0.3, Haze = 0.6, Glare = 0.2, Tint = Color3.fromRGB(255, 250, 240), Sat = 0.28, Contrast = 0.18 }, -- clear and sunny, a bit darker with more contrast (brother A: like 100 Days at Sea; then "bit darker")
 		{ Time = 17.5, Ambient = Color3.fromRGB(170, 110, 100), Outdoor = Color3.fromRGB(200, 130, 110), Bright = 2.1, Shift = Color3.fromRGB(255, 170, 120), Exposure = 0.2, Air = Color3.fromRGB(255, 138, 91), Decay = Color3.fromRGB(194, 91, 170), Density = 0.34, Haze = 2.2, Glare = 1, Tint = Color3.fromRGB(255, 226, 210), Sat = 0.25, Contrast = 0.1 },
 		{ Time = 18.6, Ambient = Color3.fromRGB(110, 80, 120), Outdoor = Color3.fromRGB(130, 100, 150), Bright = 1.6, Shift = Color3.fromRGB(200, 110, 170), Exposure = 0.35, Air = Color3.fromRGB(150, 80, 140), Decay = Color3.fromRGB(70, 50, 110), Density = 0.32, Haze = 1.8, Glare = 0.4, Tint = Color3.fromRGB(235, 215, 245), Sat = 0.15, Contrast = 0.08 },
 		{ Time = 19.6, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.1, Contrast = 0.08 },
@@ -567,6 +567,18 @@ local Config = {
 	LOOK_WATER_HALF_Z = 700, -- studs each side of the lane (z = 0)
 	LOOK_WATER_DEPTH = 12, -- studs of water under the surface
 	LOOK_PART_SEA_DROP = 12,
+	-- Detailed raft wood (brother A 2026-12-09: "bit darker detailed wood"): a Studio AI MaterialVariant that Rojo
+	-- puts in MaterialService (default.project.json; scripts can't make one at runtime). The ids below are only a
+	-- record of it. Every WoodPlanks part on the raft and its stations uses it.
+	-- Part colours tint it (white = the texture's own dark brown), so wood colours below are light tints.
+	LOOK_WOOD_VARIANT = {
+		Name = "RaftPlanks",
+		ColorMap = "rbxassetid://98846789817851",
+		NormalMap = "rbxassetid://94355792946334",
+		RoughnessMap = "rbxassetid://130734885334760",
+		MetalnessMap = "rbxassetid://117490895707168",
+		StudsPerTile = 8,
+	},
 	LOOK_WATER_COLOR = Color3.fromRGB(6, 88, 196), -- bright ocean blue with sun glints (brother A, 2026-12-09: "like 100 Days at Sea"; art-style.md)
 	LOOK_DEEP_COLOR = Color3.fromRGB(14, 96, 200), -- far water (the part sea): the same bright blue a little deeper, never navy
 	LOOK_WATER_WAVE_SIZE = 0.3, -- small waves: many little sun glints

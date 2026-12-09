@@ -31,8 +31,11 @@ type Station = {
 	raft: Model,
 	core: BasePart?,
 	hearth: BasePart?,
-	storeBoard: TextLabel?,
-	fireBoard: TextLabel?,
+	storeCounts: { [string]: TextLabel }?, -- the tally board on the Workbench's back
+	fireLevel: TextLabel?, -- the wooden sign by the campfire
+	fireFill: Frame?,
+	fireNext: TextLabel?,
+	levelStones: { BasePart }?, -- one stone per fire level around the pit, lit = reached
 	fire: Fire?,
 	light: PointLight?,
 	flame: BasePart?,
@@ -82,24 +85,30 @@ local EMOJI: { [string]: string } = { Plank = "🟫", Plastic = "🧴", Scrap = 
 
 local function refresh(st: Station)
 	local raft = st.raft
-	if st.storeBoard then
-		local items = {}
-		for _, item in Config.SUPPLY_MATERIALS do
-			table.insert(items, `{EMOJI[item] or item} {SupplyBenchService.Count(raft, item)}`)
+	if st.storeCounts then
+		for item, label in st.storeCounts do
+			label.Text = tostring(SupplyBenchService.Count(raft, item))
 		end
-		st.storeBoard.Text = table.concat(items, "   ")
 	end
-	if st.fireBoard and st.fire and st.light and st.flame then
+	if st.fire and st.light and st.flame then
 		local fuel = (raft:GetAttribute("FireFuel") :: number?) or 0
 		local level = (raft:GetAttribute("FireLevel") :: number?) or 1
 		local fed = (raft:GetAttribute("FireFed") :: number?) or 0
 		local nextNeed = Config.FIRE_LEVEL_FED[level + 1]
-		local bars = math.clamp(math.ceil(fuel / Config.FIRE_MAX_FUEL * 5), 0, 5)
-		local line = if fuel > 0 then `🔥 Lv {level}  {string.rep("▮", bars)}{string.rep("▯", 5 - bars)}` else `🔥 Lv {level}  OUT!`
-		if nextNeed then
-			line ..= `\n⬆ {math.max(0, math.ceil((nextNeed - fed) / Config.FIRE_FUEL_PER_PLANK))} 🟫`
+		if st.fireLevel and st.fireFill and st.fireNext then
+			st.fireLevel.Text = if fuel > 0 then `🔥 {level}` else "OUT!"
+			local f = math.clamp(fuel / Config.FIRE_MAX_FUEL, 0, 1)
+			st.fireFill.Size = UDim2.fromScale(f, 1)
+			st.fireFill.BackgroundColor3 = if f < 0.25 then Color3.fromRGB(226, 70, 50) else Color3.fromRGB(255, 170, 40)
+			st.fireNext.Text = if nextNeed then `⬆ {math.max(0, math.ceil((nextNeed - fed) / Config.FIRE_FUEL_PER_PLANK))} 🟫` else "MAX"
 		end
-		st.fireBoard.Text = line
+		if st.levelStones then
+			for i, stone in st.levelStones do
+				local on = i <= level and fuel > 0
+				stone.Material = if on then Enum.Material.CrackedLava else Enum.Material.Slate
+				stone.Color = if on then Color3.fromRGB(255, 140, 50) elseif i <= level then Color3.fromRGB(90, 70, 60) else Color3.fromRGB(112, 112, 120)
+			end
+		end
 		local lit = fuel > 0
 		st.fire.Enabled = lit
 		st.light.Enabled = lit
@@ -118,6 +127,10 @@ local function part(name: string, size: Vector3, cf: CFrame, color: Color3, mate
 	p.CFrame = cf
 	p.Color = color
 	p.Material = material
+	if material == Enum.Material.WoodPlanks then
+		p.MaterialVariant = Config.LOOK_WOOD_VARIANT.Name -- detailed raft wood; colour = a light tint of it
+		p.Color = color:Lerp(Color3.fromRGB(170, 150, 136), 0.5)
+	end
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Parent = parent
@@ -137,25 +150,31 @@ local function prompt(parent: Instance, name: string, action: string, object: st
 	return pp
 end
 
-local function board(adornee: BasePart, height: number, size: Vector2): TextLabel
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "StationBoard"
-	gui.Size = UDim2.fromOffset(size.X, size.Y)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, height, 0)
-	gui.MaxDistance = 60
-	gui.Adornee = adornee
+-- Writing painted on a station's own board (brother A 2026-12-09: "on the workbench directly, not floating").
+-- face = the board side players look at.
+local function surface(boardPart: BasePart, face: Enum.NormalId): SurfaceGui
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "StationSign"
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 50
+	gui.LightInfluence = 0.4 -- lit by the sun, still readable at night by the fire
+	gui.MaxDistance = 70
+	gui.Parent = boardPart
+	return gui
+end
+
+local function text(parent: Instance, t: string, pos: UDim2, size: UDim2, color: Color3?): TextLabel
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundColor3 = Color3.fromRGB(20, 40, 60)
-	label.BackgroundTransparency = 0.3
-	label.TextColor3 = Color3.fromRGB(255, 240, 200)
-	label.Font = Enum.Font.FredokaOne
+	label.BackgroundTransparency = 1
+	label.Position = pos
+	label.Size = size
+	label.Text = t
 	label.TextScaled = true
-	label.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = label
-	gui.Parent = adornee
+	label.Font = Enum.Font.FredokaOne
+	label.TextColor3 = color or Color3.fromRGB(255, 244, 214)
+	label.TextStrokeTransparency = 0.5
+	label.Parent = parent
 	return label
 end
 
@@ -251,10 +270,10 @@ local function setUpCore(raft: Model, core: BasePart)
 
 	local cell = core.Size.X
 	local top = core.CFrame * CFrame.new(0, core.Size.Y / 2, -cell * 0.22)
-	local wood = Color3.fromRGB(120, 78, 44)
+	local wood = Color3.fromRGB(92, 60, 36)
 	-- Workbench: a thick top on four legs, a saw and a hammer on it.
 	local benchCf = top * CFrame.new(-cell * 0.22, 0, 0)
-	local benchTop = part("Workbench", Vector3.new(4.6, 0.6, 2.6), benchCf * CFrame.new(0, 2.9, 0), Color3.fromRGB(176, 112, 58), Enum.Material.WoodPlanks, core)
+	local benchTop = part("Workbench", Vector3.new(4.6, 0.6, 2.6), benchCf * CFrame.new(0, 2.9, 0), Color3.fromRGB(128, 84, 50), Enum.Material.WoodPlanks, core)
 	benchTop.CanCollide = true
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
@@ -265,6 +284,22 @@ local function setUpCore(raft: Model, core: BasePart)
 	part("SawHandle", Vector3.new(0.5, 0.3, 0.5), benchCf * CFrame.new(0.2, 3.3, 0.55), Color3.fromRGB(220, 60, 50), Enum.Material.SmoothPlastic, core)
 	part("Hammer", Vector3.new(0.3, 0.3, 1.4), benchCf * CFrame.new(1.2, 3.35, -0.2), wood, Enum.Material.Wood, core)
 	part("HammerHead", Vector3.new(0.8, 0.4, 0.4), benchCf * CFrame.new(1.2, 3.4, -0.9), Color3.fromRGB(90, 95, 105), Enum.Material.Metal, core)
+	-- Tally board standing on the back of the bench: the crew's materials, painted on the wood (2 x 2).
+	local tally = part("BenchBoard", Vector3.new(4.6, 2.2, 0.25), benchCf * CFrame.new(0, 4.3, -1.2), Color3.fromRGB(92, 60, 36), Enum.Material.WoodPlanks, core)
+	for _, sx in { -1, 1 } do
+		part("BoardPost", Vector3.new(0.3, 2.6, 0.3), benchCf * CFrame.new(sx * 2.1, 4.1, -1.2), Color3.fromRGB(70, 46, 28), Enum.Material.Wood, core)
+	end
+	local tallyGui = surface(tally, Enum.NormalId.Back) -- the side facing the front of the bench
+	local counts = {}
+	for i, item in Config.SUPPLY_MATERIALS do
+		local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+		local x, y = 0.04 + col * 0.5, 0.06 + row * 0.47
+		text(tallyGui, EMOJI[item] or item, UDim2.fromScale(x, y), UDim2.fromScale(0.16, 0.4))
+		counts[item] = text(tallyGui, "0", UDim2.fromScale(x + 0.17, y), UDim2.fromScale(0.27, 0.4))
+		counts[item].TextXAlignment = Enum.TextXAlignment.Left
+	end
+	st.storeCounts = counts
+
 	-- The client opens the Craft panel when this prompt fires (CraftPanel.client.luau); the server has nothing to do.
 	prompt(benchTop, "CraftPrompt", "Craft", "Workbench")
 
@@ -286,7 +321,9 @@ local function setUpCore(raft: Model, core: BasePart)
 	sparks.EmissionDirection = Enum.NormalId.Top
 	sparks.Parent = body
 	st.sparks = sparks
-	st.storeBoard = board(body, 5.6, Vector2.new(220, 40))
+	-- A sticker on the Shredder's front: barrel in, materials out (no words).
+	local sticker = surface(body, Enum.NormalId.Back)
+	text(sticker, "🛢 ➜ 🟫🧴🔩", UDim2.fromScale(0.05, 0.06), UDim2.fromScale(0.9, 0.28), Color3.fromRGB(30, 30, 35)).TextStrokeTransparency = 1
 	local shredPrompt = prompt(body, "ShredPrompt", "Shred junk", "Shredder")
 	shredPrompt.Triggered:Connect(function(player)
 		shred(player, st, body)
@@ -299,10 +336,16 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	local st = stationFor(raft)
 	st.hearth = hearth
 	local pitCf = hearth.CFrame * CFrame.new(0, hearth.Size.Y / 2, 0)
-	for i = 0, 9 do
-		local a = i / 10 * math.pi * 2
-		part("FireStone", Vector3.new(1.1, 0.9, 1.1), pitCf * CFrame.new(math.cos(a) * 2.3, 0.45, math.sin(a) * 2.3), Color3.fromRGB(150, 150, 160), Enum.Material.Slate, hearth)
+	-- Six big stones ring the pit, one per fire level: a reached level's stone glows like embers while the fire
+	-- burns (our own take on the hits' fire meters: the fire itself shows how far it has grown).
+	local stones = {}
+	for i = 1, #Config.FIRE_LEVEL_FED do
+		local a = (i - 1) / #Config.FIRE_LEVEL_FED * math.pi * 2 + math.pi / 2
+		local stone = part("LevelStone", Vector3.new(1.5, 1.1, 1.5), pitCf * CFrame.new(math.cos(a) * 2.5, 0.55, math.sin(a) * 2.5) * CFrame.Angles(0, a, math.rad(8)), Color3.fromRGB(112, 112, 120), Enum.Material.Slate, hearth)
+		stone:SetAttribute("Level", i)
+		table.insert(stones, stone)
 	end
+	st.levelStones = stones
 	for _, yaw in { 35, -40, 95 } do
 		part("FireLog", Vector3.new(3.4, 0.7, 0.7), pitCf * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, math.rad(yaw), 0), Color3.fromRGB(110, 66, 34), Enum.Material.Wood, hearth)
 	end
@@ -322,7 +365,25 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 		part("Firewood", Vector3.new(2.4, 0.6, 0.6), pitCf * CFrame.new(-4, 0.3 + i * 0.55, 2.6 + (i % 2) * 0.3), Color3.fromRGB(150, 96, 52), Enum.Material.Wood, hearth)
 	end
 	st.flame, st.fire, st.light = flame, fire, light
-	st.fireBoard = board(flame, 5, Vector2.new(170, 64))
+	-- A wooden sign stuck in the deck beside the pit, facing the Workbench floor: fire level, fuel, wood to the next level.
+	local signCf = pitCf * CFrame.new(3.8, 0, -2.6) * CFrame.Angles(0, math.rad(-25), 0)
+	part("SignPost", Vector3.new(0.35, 2.9, 0.35), signCf * CFrame.new(0, 1.45, 0), Color3.fromRGB(70, 46, 28), Enum.Material.Wood, hearth)
+	local sign = part("FireSign", Vector3.new(3.4, 2.2, 0.2), signCf * CFrame.new(0, 2.9, 0) * CFrame.Angles(math.rad(-12), 0, 0), Color3.fromRGB(92, 60, 36), Enum.Material.WoodPlanks, hearth)
+	local signGui = surface(sign, Enum.NormalId.Front)
+	st.fireLevel = text(signGui, "🔥 1", UDim2.fromScale(0.06, 0.04), UDim2.fromScale(0.5, 0.42))
+	st.fireNext = text(signGui, "", UDim2.fromScale(0.54, 0.08), UDim2.fromScale(0.42, 0.34))
+	local barBack = Instance.new("Frame")
+	barBack.Position = UDim2.fromScale(0.07, 0.6)
+	barBack.Size = UDim2.fromScale(0.86, 0.26)
+	barBack.BackgroundColor3 = Color3.fromRGB(40, 26, 16)
+	barBack.Parent = signGui
+	Instance.new("UICorner").Parent = barBack
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = Color3.fromRGB(255, 170, 40)
+	fill.Parent = barBack
+	Instance.new("UICorner").Parent = fill
+	st.fireFill = fill
 	local woodPrompt = prompt(flame, "FirePrompt", "Add wood", "Campfire")
 	woodPrompt.Triggered:Connect(function(player)
 		addWood(player, st, flame)

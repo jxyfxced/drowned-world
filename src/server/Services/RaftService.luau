@@ -43,11 +43,11 @@ local lastAction: { [Player]: number } = {}
 
 local COLORS: { [string]: Color3 } = {
 	-- Warm wood against cool water (docs/art-style.md).
-	Core = Color3.fromRGB(150, 92, 48),
-	Foundation = Color3.fromRGB(185, 119, 63),
+	Core = Color3.fromRGB(128, 104, 88), -- tints of the RaftPlanks wood texture (Config.LOOK_WOOD_VARIANT)
+	Foundation = Color3.fromRGB(150, 124, 104),
 	Reinforced = Color3.fromRGB(122, 150, 170), -- painted steel blue, not grey
-	Workbench = Color3.fromRGB(185, 119, 63),
-	Workshop = Color3.fromRGB(185, 119, 63),
+	Workbench = Color3.fromRGB(150, 124, 104),
+	Workshop = Color3.fromRGB(150, 124, 104),
 }
 
 -- Placeholder bench models (TODO(brother): art, see docs/art-needed.md).
@@ -150,6 +150,7 @@ local function makePiece(raft: Model, x: number, z: number, pieceType: string, h
 	part.Size = Vector3.new(Config.RAFT_CELL_SIZE, Config.RAFT_PIECE_THICKNESS, Config.RAFT_CELL_SIZE)
 	part.Position = cellWorldPosition(raft, x, z)
 	part.Material = Enum.Material.WoodPlanks
+	part.MaterialVariant = if pieceType == "Reinforced" then "" else Config.LOOK_WOOD_VARIANT.Name
 	part.Color = COLORS[pieceType] or COLORS.Foundation
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth

@@ -3,7 +3,8 @@
 -- ReplicatedStorage.MapTemplates at its bearing and distance, so the sea around the deck has real places to swim to
 -- instead of random blocks (brother A 2026-12-09). Display only: loot is PlaceService's (server).
 -- Buildings you break into follow their server LootSpot: they shake on each hit, chips fly, and when looted they
--- sag and go dark until they are whole again. Other crews' break-in prompts are hidden here.
+-- a hole is knocked in the wall you face, bigger each hit (brother A 2026-12-09: "should make a hole"), until they
+-- are whole again. Other crews' break-in prompts are hidden here.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -146,16 +147,85 @@ local function shake(look: Look)
 	end
 end
 
-local function setLooted(look: Look, looted: boolean)
-	for _, p in look.parts do
-		local color = look.colors[p]
-		local base = look.base[p]
-		if color and base and p.Parent then
-			local goal = if looted
-				then { Color = color:Lerp(Color3.fromRGB(60, 50, 45), 0.45), CFrame = base * CFrame.new(0, -1.2, 0) * CFrame.Angles(0, 0, math.rad(3)) }
-				else { Color = color, CFrame = base }
-			TweenService:Create(p, TweenInfo.new(0.8), goal):Play()
-		end
+-- The hole: a dark opening on the wall surface with splintered boards around its edge. Where: the first hit's
+-- spot on the building's real surface, seen from you (a ray from you to the building); it grows with each hit.
+type Hole = { cf: CFrame, model: Model }
+local holes: { [BasePart]: Hole } = {}
+local HOLE_DARK = Color3.fromRGB(26, 18, 12)
+local SPLINTER = Color3.fromRGB(150, 104, 62)
+
+local function holeSpot(spot: BasePart, look: Look): CFrame
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local from = if root and root:IsA("BasePart") then root.Position else workspace.CurrentCamera.CFrame.Position
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = look.parts
+	local target = Vector3.new(spot.Position.X, math.min(spot.Position.Y, from.Y + 2), spot.Position.Z)
+	local hit = workspace:Raycast(from, (target - from).Unit * ((target - from).Magnitude + 40), params)
+	if hit then
+		local n = Vector3.new(hit.Normal.X, 0, hit.Normal.Z)
+		n = if n.Magnitude > 0.3 then n.Unit else (from - hit.Position) * Vector3.new(1, 0, 1)
+		n = if n.Magnitude > 0.01 then n.Unit else Vector3.new(0, 0, 1)
+		return CFrame.lookAt(hit.Position, hit.Position + n)
+	end
+	-- No wall in the way: the spot box face toward you.
+	local d = Vector3.new(from.X - spot.Position.X, 0, from.Z - spot.Position.Z)
+	local n = if d.Magnitude > 0.01 then d.Unit else Vector3.new(0, 0, 1)
+	local local_ = spot.CFrame:VectorToObjectSpace(n)
+	local reach = math.abs(local_.X) * spot.Size.X / 2 + math.abs(local_.Z) * spot.Size.Z / 2
+	local at = Vector3.new(spot.Position.X, math.min(spot.Position.Y, from.Y + 2), spot.Position.Z) + n * reach
+	return CFrame.lookAt(at, at + n)
+end
+
+local function drawHole(spot: BasePart, look: Look, fraction: number)
+	local hole = holes[spot]
+	if not hole then
+		hole = { cf = holeSpot(spot, look), model = Instance.new("Model") }
+		hole.model.Name = "BreakHole"
+		hole.model.Parent = view
+		holes[spot] = hole
+	end
+	hole.model:ClearAllChildren()
+	local w = 1.6 + fraction * 4.4 -- studs: a crack at the first hit, a door-size hole when broken in
+	local h = 1.4 + fraction * 5
+	local base = hole.cf * CFrame.new(0, h / 2 - 1.5, 0) -- the bottom stays near your feet
+	local function piece(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Size = size
+		p.CFrame = cf
+		p.Color = color
+		p.Material = material
+		p.Parent = hole.model
+	end
+	-- -Z of hole.cf points out of the wall (lookAt), so the opening sits just in front of the surface.
+	piece("Opening", Vector3.new(w, h, 0.2), base * CFrame.new(0, 0, -0.12), HOLE_DARK, Enum.Material.SmoothPlastic)
+	local rng = Random.new(math.floor(spot.Position.X * 7 + spot.Position.Z)) -- same shape every redraw
+	-- Turned dark chunks overlap the opening so its edge is broken and jagged, not a square.
+	for _ = 1, 5 do
+		local cx, cy = rng:NextNumber(-0.4, 0.4) * w, rng:NextNumber(-0.4, 0.4) * h
+		local size = math.min(w, h) * rng:NextNumber(0.45, 0.7)
+		piece("Opening", Vector3.new(size, size, 0.2), base * CFrame.new(cx, cy, -0.13) * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi / 2)), HOLE_DARK, Enum.Material.SmoothPlastic)
+	end
+	local count = 4 + math.floor(fraction * 6)
+	for i = 1, count do
+		local a = (i / count) * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
+		local edge = Vector3.new(math.cos(a) * w / 2, math.sin(a) * h / 2, 0)
+		local len = rng:NextNumber(0.9, 1.8) + fraction
+		piece("Splinter", Vector3.new(0.28, len, 0.14), base * CFrame.new(edge) * CFrame.Angles(rng:NextNumber(-0.6, 0.2), 0, a + math.pi / 2 + rng:NextNumber(-0.5, 0.5)) * CFrame.new(0, 0, -0.25), SPLINTER, Enum.Material.WoodPlanks)
+	end
+end
+
+local function clearHole(spot: BasePart)
+	local hole = holes[spot]
+	if hole then
+		hole.model:Destroy()
+		holes[spot] = nil
 	end
 end
 
@@ -204,14 +274,19 @@ local function watchSpot(spot: Instance)
 		local look = lookFor()
 		if look then
 			shake(look)
-			chips(spot.Position + Vector3.new(0, spot.Size.Y / 4, 0))
+			local maxHealth = (spot:GetAttribute("MaxHealth") :: number?) or 100
+			local health = (spot:GetAttribute("Health") :: number?) or maxHealth
+			drawHole(spot, look, math.clamp(1 - health / maxHealth, 0, 1))
+			chips((holes[spot] and holes[spot].cf.Position) or spot.Position)
 		end
 	end)
 	spot:GetAttributeChangedSignal("Looted"):Connect(function()
 		local look = lookFor()
 		local looted = spot:GetAttribute("Looted") == true
-		if look then
-			setLooted(look, looted)
+		if look and looted then
+			drawHole(spot, look, 1)
+		elseif not looted then
+			clearHole(spot) -- whole again
 		end
 		refreshPrompt()
 		if looted and look then

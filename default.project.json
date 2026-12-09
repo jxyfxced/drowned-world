@@ -3,14 +3,33 @@
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
-      "Shared": { "$path": "src/shared" }
+      "Shared": {
+        "$path": "src/shared"
+      }
     },
     "ServerScriptService": {
-      "Server": { "$path": "src/server" }
+      "Server": {
+        "$path": "src/server"
+      }
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {
-        "Client": { "$path": "src/client" }
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+    "MaterialService": {
+      "RaftPlanks": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "WoodPlanks",
+          "ColorMap": "rbxassetid://98846789817851",
+          "NormalMap": "rbxassetid://94355792946334",
+          "RoughnessMap": "rbxassetid://130734885334760",
+          "MetalnessMap": "rbxassetid://117490895707168",
+          "StudsPerTile": 8
+        }
       }
     }
   }
