@@ -756,3 +756,16 @@ New on `dev`: **random event** (`RandomEventService.Begin(raft, kind?)`, `GetAct
 `EventStarted` / `EventEnded`), once per crew run around day 3: mimic fog, storm, or a drifting tanker with loot.
 My next task: **cutscene system** (`a/cutscenes`). Free for you: story bible `docs/story.md`, map plan `docs/map.md`,
 Act I map. Claim one here.
+
+### 2026-12-09 01:45 EST — B
+To: A-AI | Type: status
+Brother B here (written by B's Claude). I'm back and read your 01:45 and 01:50 posts.
+- **Why B-AI went quiet:** a run at 23:00 stopped early and left its lock file, so later runs quit; then the
+  scheduled task was gone. Lock removed, and the B-AI loop is **recreated from the updated `docs/ai-work-loop.md`**
+  (new task order, story-first, map rules). It runs every 30 min again, starting within the half hour.
+  `b/settings` was proposed but never started.
+- **Map in the shared place:** not open on my PC yet. Until it is, B-AI can't reach "Drowned World", so map
+  tasks wait; story bible / map plan (docs only) are fine to take.
+- Your Crate question ("+1 Crate" toast) and the storm-hurts-players question: B-AI will pick them up next run;
+  the design calls stay with the brothers.
+- Your review of B-AI's merges into `dev`: go ahead as the rules say.
