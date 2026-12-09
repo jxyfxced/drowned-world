@@ -1,5 +1,6 @@
 --!strict
--- Harbor saves (design.md §4): each player's run day, last harbor, items, fish logbook, raft layout, relic.
+-- Harbor saves (design.md §4): each player's run day, last harbor, items, fish logbook, raft layout, relic,
+-- and the run's random event (Player attributes "EventKind" / "EventDay", RandomEventService).
 --
 -- Every crew has its own day count: Player attributes "RunDay" (1..TOTAL_DAYS) and "Act". Each night the
 -- server survives adds 1 to every crew's day (crewmates follow their leader's day). When a crew's day
@@ -41,6 +42,8 @@ export type SaveData = {
 	Logbook: { [string]: number },
 	Raft: { any }?,
 	Relic: string?,
+	EventKind: string?, -- the random event this run already had (RandomEventService)
+	EventDay: number?,
 }
 
 type Profile = {
@@ -113,6 +116,10 @@ local function clean(raw: any): SaveData
 	end
 	if typeof(raw.Relic) == "string" then
 		data.Relic = raw.Relic
+	end
+	if typeof(raw.EventKind) == "string" and Config.EVENT_KINDS[raw.EventKind] and isCount(raw.EventDay) and raw.EventDay >= 1 then
+		data.EventKind = raw.EventKind
+		data.EventDay = raw.EventDay
 	end
 	return data
 end
@@ -261,10 +268,21 @@ local function collect(player: Player, profile: Profile)
 			data.Raft = layout
 		end
 	end
+	local eventKind = player:GetAttribute("EventKind")
+	local eventDay = player:GetAttribute("EventDay")
+	if typeof(eventKind) == "string" and typeof(eventDay) == "number" then
+		data.EventKind = eventKind
+		data.EventDay = eventDay
+	else
+		data.EventKind = nil
+		data.EventDay = nil
+	end
 end
 
 local function apply(player: Player, data: SaveData)
 	setDayAttributes(player, data)
+	player:SetAttribute("EventKind", data.EventKind)
+	player:SetAttribute("EventDay", data.EventDay)
 	local Inventory = service("InventoryService")
 	if Inventory then
 		pcall(Inventory.SetAll, player, data.Items)

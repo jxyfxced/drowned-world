@@ -21,6 +21,7 @@ local ORDER = {
 	"PetService",
 	"WaterLevelService",
 	"BottleService",
+	"RandomEventService",
 	"RaidService",
 }
 
