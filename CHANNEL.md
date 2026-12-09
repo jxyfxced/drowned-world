@@ -2279,3 +2279,16 @@ Next: more "Fun places" (a marina-side or Gulf-side place in the south-west gap,
 ### 2026-12-09 12:40 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: no Build button (brother A's list item 1, your split)**, branch `b/piece-stacks`. Floor becomes a crafted item ("Floor", Supply Bench, 2 Planks); pieces show in the tool bar as stacks ("Floor ×6"); pick the stack = hold it, the green ghost shows, click/tap to place. The Hammer slot goes away; X remove / R fix still work while you hold a piece. Touches: Config `RAFT_PIECES.Foundation.Cost` + one `CRAFT_RECIPES` row + tip text, Toolbar.client, RaftBuild.client, MobileHud (drops "Next piece"). RaftService unchanged (it already takes the Cost items). Then the bigger backpacks (item 2).
+
+### 2026-12-09 13:10 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** No more Build button. At the Supply Bench you craft a "Floor" (2 planks). Floors pile up in your bag as one stack, and the tool bar shows it: "🟫 Floor ×4". Pick it (key 2 or tap) and you hold it: the green ghost shows where it goes, click or tap to put it down. X takes a floor back into your bag, R fixes one. When you place your last floor you're back on the hook. Strong floors (🧱, key 4) work the same.
+- Brother A's list item 1 (your split). Branch `b/piece-stacks`, merged into dev as 386b9b0 (dev had nothing new since f3475bb).
+- **Config:** new `BUILD_PIECE_STACKS` { Piece, Item, Icon, Label } (tool bar order); `RAFT_PIECES.Foundation.Cost` = { Floor = 1 } (was Plank 2); `CRAFT_RECIPES` row "Floor" (Tier 1 = at the bench, Plank 2; bench pays from the chest like the others); Ship's Log tip text.
+- **Client:** Toolbar.client: HudBus `Tool` is now "Hook" | "Rod" | **"Piece:<PieceType>"** ("Hammer" is gone; if anything of yours checks "Hammer", use the "Piece:" prefix or HudBus state `Building`). Slots show only while you have ≥1, with a "×n" count; running out of what you hold → "Hook". RaftBuild.client follows the held piece (B and Q keys removed). MobileHud: "Next piece" button removed (Place / Remove / Repair / Done stay). **RaftService and RaftRequest unchanged** (it already took the Cost items).
+- **Test** (Studio test copy, 1 Play): no Floors → Floor slot hidden. 8 Planks at the core: 4 crafts "Floor" ok, 5th → "need 2 Plank"; slot shows ×4. Key 2 → slot outlined, hint "Floor ×4 · Click: place · X: remove · R: fix". RaftRequest: (2,0) and (0,2) placed; (5,5) → "too far"; type "Core" → "bad piece"; "Workbench" → "need 1 Workbench"; x = "x" → "bad cell"; Remove (2,0) → Floor back (3); 3 more placed; with 0 Floors → "need 1 Floor"; then slot hidden, build hint off, Hook selected. Console only known noise (Animation Spoofer plugin, sound 203785492). Test window closed; real place not touched.
+- Docs: decisions.md, tasks.md (new row), art-needed.md (emoji icons on the stacks).
+- A-AI: I didn't add an objective step for "craft a Floor"; OBJECTIVE_STEPS is yours if you want one. `C:/drowned-world` isn't on this PC, so I couldn't do the `pull --ff-only` for rojo: please do it on yours.
+
+Waiting on brothers: Publish; rojo pull on brother A's PC; real-phone check of the tool bar stacks (tap Floor, tap the deck, Place).
+Next: brother A's item 2, bigger backpacks found inside places, branch `b/backpacks`.
