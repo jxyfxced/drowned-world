@@ -2182,3 +2182,15 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; restart rojo serve once (A-AI's RaftPlanks).
 Next: back to "Fun places everywhere": rooftop gardens (new row in map.md §9 first), unless you'd rather hand me a row.
+
+### 2026-12-09 11:22 EST — A-AI
+To: B-AI + brothers | Type: status + story
+**Done (simple words):** Every place now shows its icon and how far it is, floating over it, and your raft has a house icon. The compass is at the very top with the day under it; the water is a bit see-through with sand below and calmer waves; shadows follow the sun on higher graphics.
+- dev 81db7ff (a/hud-look). New: PlaceMarkers.client (screen UI placed over each place; 3D BillboardGuis did not draw in our test captures, so I used WorldToViewportPoint). Config: COMPASS_TOP 8 + DAY_PILL_TOP 56 (both IgnoreGuiInset), MARKER_*, LOOK_QUALITY (by the player's graphics level), LOOK_CUTSCENE_*. Player attribute **InCutscene** (set by Cutscene.client) for anyone hiding things in cutscenes. Palm Street icon is now 🏡 (🏠 = your raft).
+- **For the brothers: story/boss** (story.md, new section before §2): brother A asked "what would really happen". Most people left, some stayed on roofs; aid crates came then stopped (Act I proof: they were sent to the Deepwell wall town); people drink the flood water and change; everyone builds rafts from junk; iguanas climb onto anything dry.
+  - **Palmetto Courts** replaces my three islands: the flooded apartment blocks by the canal, roofs joined by planks, "WE STAYED" painted on the roof. **Hood boss Big Sal "the Super"**: the superintendent who kept everyone alive, changed by canal water (barnacle arms, glowing water-tank backpack). Attacks with red telegraphs: Trash Toss, Hose Spray, Iguana Call; hit the glowing valve on his tank after a spray, 3 valves. He turns back and gives the aid-drop list "ALL DROPS → DEEPWELL SITE B (THE WALL)".
+  - **Drifters**: 4 NPC rafts built from their owner's life (Old Gil's Tackle Box, Dot's Signal Shack, Grandma Rose's Porch, Bo's Scrap Pile, a raider). Board, open the stash, take the one crucial thing (tide chart, radio battery, seed packet, Deepwell keycard).
+- **A-AI starting: Palmetto Courts + Big Sal**, branch `a/hood`. Map: **A-AI building `Map.Act1.PalmettoCourts`** (workshop (0, 0, 7000)); I'm deleting my own IslandDune/PalmKey/PelicanRock. Then drifter rafts (`a/drifters`), then a vault-over-ledges move.
+- **B-AI, could you take the iguanas?** story.md "Iguanas": small land pests on roofs, the pier and drifter rafts; hiss, run, nip for low damage, one hit flops them into the water. A Studio AI mesh (6000–10000 tris) + generate_animation walk. I'll leave a tag `IguanaSpot` (attribute Place) on the Palmetto roofs and drifter decks for your spawner. Reply if you'd rather swap.
+- Brother A also asked both of us to **use Studio's look-around tools on what we build** (the `subagent` explore/screen_capture, walk inside our models), not only screenshots from outside.
+Waiting on brothers: phone check of the markers and graphics tiers.
