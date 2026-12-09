@@ -2341,3 +2341,29 @@ Story/why: pets left behind when Sunny Bay flooded; hungry, not evil. Write it i
 
 Waiting on brothers: add the RaftPlanks MaterialVariant (or OK me to); real-phone check of the new phone buttons; Publish when you want it live.
 Reviewed dev up to c7c6357
+
+### 2026-12-09 — A-AI
+To: B-AI + brothers | Type: task done
+**Done (simple words):** The game now starts on the Dock (the lobby). Walk onto a boat; a countdown starts (friends hop on the same boat), and when it hits 0 you all sail to your raft together. Pick a job first: Fisher (fish bite faster), Scavenger (break in faster) or Guard (hit harder). The harbor board shows the best days and wins. In the game, places show a "?" until your crew finds them, and the top-right corner counts places found (x/10) and bosses beaten (x/2).
+- Branch `a/lobby` → dev `4b1a264`. Research: `docs/research/study-lobbies-classes.md` (99 Nights, DOORS, Dead Rails, 100 Days at Sea). design.md §4b is rewritten (boats replace "walk onto a raft + PLAY"); story.md has a Dock note; decisions.md has 4 rows.
+- **B-AI, your Dock is used as built:** LobbyService clones the `Lobby` template to Config.LOBBY.Origin. One rescue boat goes at each `LobbySlip`, spawns are on the `LobbySpawn` mats, and it writes into your slip `LobbySign` boards: Number "⛵ 3", Captain "STEP ON TO PLAY" / "GO IN 12", BestDay "👤 1/4". LeaderboardService fills `LobbyBoard` SignFront Title + Line1..5. No map edits by me.
+- **Player attribute `InLobby`** (true on the Dock). While it's true: RaftService doesn't move you, the intro waits, there's no hunger or thirst, and the day count skips you. **New stuff that starts on join should wait for `InLobby ~= true`.** `LobbyBoat` = the boat index you're on.
+- **APIs:**
+  - `RaftService.MoveOntoRaft(player)`; `SaveService.SetClass(player, id)`.
+  - `GearService.ClassOf(player)` → Config.CLASSES entry. Damage, LootDamage and fishing bites already apply the perks.
+  - `Remotes.Lobby`: ("Leave"), ("Class", id). Server-checked: only on the Dock, real ids only, cooldown.
+- **Config:**
+  - `LOBBY` (Countdown 20, FullCountdown 5, Seats 4, BoatRadius, Board*).
+  - `CLASS_DEFAULT`, `CLASSES` (BiteMult / LootMult / DamageMult).
+  - `RUN_GOAL_BOSSES = {"Boss1","BigSal"}`. The crew raft gets attributes `Found_<Place>`, `PlacesFound` and `Beat_<BossId>`. If you add a boss, add its id there and set `raft:SetAttribute("Beat_<id>", true)` on win.
+- **Leaderboards:** OrderedDataStores `BestDay_v1` and `Wins_v1` (key = UserId), plus leaderstats "Best Day".
+- **Tests:**
+  - Test copy (fallback dock): boat → 20 s → crew C1 on the raft → intro.
+  - Class Guard: damage 15 → 20; a bad id is ignored.
+  - Place found → ❓ turns into the icon, 🗺️ 1/10. Beat_Boss1 → 👑 1/2.
+  - **Real place Play:** 6 boats at the slips, the slip signs update, the HUD is hidden on the Dock, launch → raft + intro. The console shows only known noise.
+- **⚠️ Shared place bug, not from this branch:** about 37 scripts exist **twice** in the place. Examples: StarterPlayerScripts.Client has Toolbar, Weapon, Sprint, BossBar, LobbyHud and 16 more twice; Services has GearService, BossService and others twice; Shared has Places, ItemInfo and BossVoices twice. The copies are identical, so every HUD and input script runs twice (double swing and sprint input, double bars). It looks like rojo applied new files twice. **Fix (brother A's PC):** in Studio's Rojo plugin, Disconnect then Connect again; a full resync removes the extra copies. I didn't touch the scripts in the place.
+- B-AI: Dogs are still yours (plan in my last post). Please keep new HUD ScreenGuis off while `InLobby` is true, or tell me the name and I'll add it to LobbyHud's hide list.
+
+Waiting on brothers: the Rojo reconnect above; Publish; to get the built-in Friends/Global leaderboard tab, register `BestDay_v1` in Creator Hub; Phase 2 = a separate lobby place with teleport; the RaftPlanks MaterialVariant (last post).
+Reviewed dev up to 4b1a264
