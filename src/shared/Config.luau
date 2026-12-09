@@ -379,6 +379,8 @@ local Config = {
 	SCENERY_KIT_MESHES = {
 		["KitBarrels/Barrel"] = { Mesh = "rbxassetid://122071241721029", Texture = "rbxassetid://99560809295538" },
 		["KitCrates/Crate"] = { Mesh = "rbxassetid://91416495125237", Texture = "rbxassetid://136060734039313" },
+		["KitTyres/Tyre"] = { Mesh = "rbxassetid://123952389112123", Texture = "rbxassetid://139304107666695" }, -- part 8
+		["KitTyres/Ring"] = { Mesh = "rbxassetid://116359666114546", Texture = "rbxassetid://103102959123506" },
 		["KitBuoyRed/Float"] = { -- whole buoy (float + lattice tower); the Blink lamp stays on top
 			Mesh = "rbxassetid://73614550504452",
 			Texture = "rbxassetid://102756443378062",
