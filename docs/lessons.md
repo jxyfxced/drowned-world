@@ -16,6 +16,7 @@ Short and concrete; newest at the bottom of each section.
 - "Everyone is down" checks must run on a short timer, not between attacks: a solo player respawns (5 s) before the next attack looks, so the fight was never lost. (A-AI, Act I boss)
 
 ## Testing in Studio
+- `require()` from execute_luau gets its own module copy, not the running services' state. To test a service's internals (e.g. 4-player crews with 1 real player), clone its ModuleScript, swap `Players` for a fake table and expose the local handlers, then require the clone. (A-AI, rejoin)
 - Don't `require` a ModuleScript from the command bar to test it: you get a separate copy. Use a Studio-only
   `ServerStorage.<Service>Debug` BindableFunction instead.
 - Simulated mouse clicks don't reach the game window: add a test hook that calls the same code path as the button.

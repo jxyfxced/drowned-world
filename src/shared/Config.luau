@@ -471,6 +471,13 @@ local Config = {
 	LOOK_CORE_LIGHT_BRIGHTNESS = 1, -- at full night (1.4 washed the deck out in the test)
 	LOOK_CORE_LIGHT_HEIGHT = 9, -- studs above the core deck (higher = softer, wider pool)
 	LOOK_CORE_LIGHT_COLOR = Color3.fromRGB(255, 190, 110), -- warm, a bit paler than the lanterns
+
+	-- Rejoin after a disconnect (CrewService held seats, RejoinService, Rejoin.client.luau; docs/decisions.md).
+	REJOIN_SEAT_SECONDS = 300, -- a crewmate who drops keeps their place in the crew (and hunger/thirst) this long
+	REJOIN_CROSS_SERVER = true, -- remember the crew's server so another server can offer "Rejoin your crew?"
+	REJOIN_MAP_NAME = "RejoinSeats_v1", -- MemoryStore sorted map: "u_<UserId>" -> the crew's server
+	REJOIN_REQUEST_COOLDOWN = 1, -- seconds between Rejoin requests from one player
+	REJOIN_RESTORE_DELAY = 0.5, -- after the rejoined character spawns, before hunger/thirst are put back
 }
 
 return Config

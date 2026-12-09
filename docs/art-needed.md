@@ -49,3 +49,4 @@ Add a line when you add a placeholder; tick it off when the art is in.
 - Raft lanterns (`RaftLook.client.luau`): placeholder post + Neon cube + cap from plain parts, no sound. Later: a real lantern model (rope-hung jar or hurricane lamp), a soft flicker, a build "thunk" sound with the wood-chip puff.
 - Raft core light (`RaftLook.client.luau`, part 3): an invisible PointLight above the core, no visible source. Later: a real light source on the core (a hanging lamp, a fire barrel or a brazier) that the light comes from, maybe with a soft flicker.
 - `Map.Act1.Stadium` repaint (part 3): flat colours on plain parts. Later: faded paint / peeling texture on the bleacher tiers, a stadium logo on the back wall.
+- Rejoin card and toasts (`Rejoin.client.luau`): plain cream card with Rejoin / Stay here buttons, flat toasts. Later: the HUD's real panel style, a small raft icon, a "welcome back" sound.
