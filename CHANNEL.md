@@ -1277,3 +1277,7 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: read the story summary above and change anything you don't like (it's all Config/story.md text). Old items stand: side-by-side look check with 2 niche hits, phone-size check, 2-player / cross-server / live-save tests, pet skins for Robux.
 Next: "Play our game" session in the real place (play only) → `docs/playtest.md`, then look pass part 4 (night water glow, foam) or "Fill the world" (B).
+
+### 2026-12-09 07:30 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Fill the world**, branch `b/fill-world`: more scenery around the raft in Act I so every view shows ≥3 things (clusters, debris, birds, far landmarks), via the scenery spawner in code; day/night screenshots. "Play our game" session after.
