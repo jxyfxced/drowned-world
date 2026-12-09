@@ -132,3 +132,4 @@ assets don't need a line unless they are uploaded as their own asset.
 | 138531857238243 (tex 115896080991133) | Rain Catcher barrel | Studio AI generate_mesh | MACHINE_MODELS.RainCatcher |
 | 118566806999354 (tex 85880587236872) | Crab Trap cage | Studio AI generate_mesh | MACHINE_MODELS.CrabTrap |
 | 132187865690219 (tex 113986598328016) | Grill (cut oil drum) | Studio AI generate_mesh | MACHINE_MODELS.Grill |
+| Mesh 80029352027073, texture 78182499119862 | Alligator (Studio AI `generate_mesh`, 6000 tris, no segmentation; prompt "Long low alligator lying flat on its belly, fully stretched out horizontally like a log … olive green skin, pale yellow belly, cartoon style, smooth rounded shapes, high detail"); scaled ×1.4 to 3×1.96×9.5 by code | Studio AI (this account) | Mesh | `GatorLook.Build` (Config `GATOR_LOOK`), for HunterService | No scripts (generated) |

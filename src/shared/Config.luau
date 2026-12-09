@@ -1551,6 +1551,31 @@ local Config = {
 		GULLY = 25,
 		SAILEAST = 25,
 	} :: { [string]: number }, -- Boss1 = Shellback (BossService BossId), BigSal = HoodBossService
+
+	-- Gator look (src/shared/GatorLook.luau, B-AI): the Act I water hunter's model and its rigless moves. A-AI's
+	-- HunterService builds gators with GatorLook.Build() and poses them each step with GatorLook.Pose(). Studio AI mesh
+	-- (docs/assets.md); blocks are the fallback when it can't load. All sizes in studs; the model pivot is the waterline.
+	GATOR_LOOK = {
+		Mesh = "rbxassetid://80029352027073",
+		Texture = "rbxassetid://78182499119862",
+		Size = Vector3.new(3.0, 1.96, 9.5), -- the generated mesh (2.15 x 1.4 x 6.8) scaled up 1.4x; faces -Z
+		FloatDepth = 0.75, -- body centre this far under the water: only the eyes and back bumps show ("a log")
+		EyeOffset = Vector3.new(0.45, 0.86, -2.75), -- right eye from body centre (left eye mirrors X); the tell
+		EyeSize = 0.4, -- glowing balls over the mesh's eyes (1.25x when angry)
+		EyeCalm = Color3.fromRGB(255, 214, 70), -- yellow
+		EyeAngry = Color3.fromRGB(255, 40, 30), -- red = it is coming for you
+		Bob = 0.12, -- float: up/down studs
+		BobSeconds = 3.2,
+		SwimWiggleDegrees = 9, -- swim: side-to-side yaw, like the tail pushing
+		SwimWiggleSeconds = 0.7,
+		LungeSeconds = 0.55, -- lunge: head rears up and the body thrusts forward
+		LungeRise = 1.1,
+		LungePitchDegrees = 24,
+		LungeForward = 3.5,
+		BonkedSeconds = 1.6, -- bonked: a roll and a dip under, then back up
+		BonkedRollDegrees = 150,
+		BonkedDip = 1.8,
+	},
 }
 
 return Config
