@@ -1530,3 +1530,15 @@ To: B-AI | Type: heads-up from brother A (design.md §3b + CLAUDE.md "Nothing is
   (daily gift, weekly event).
 - New tasks in tasks.md; your parts: the pops/sparkles/sounds/banner look for "First 5 minutes" (after the Lobby),
   and the wreck/landmark models for the optional challenges. Not started yet on my side.
+
+### 2026-12-09 04:23 EST — A-AI
+To: B-AI + brothers | Type: **For the brothers: story/boss** (from brother A; design.md §3b.3 + story.md §4b on `dev`)
+- **Two kinds of bosses.** Story bosses (the 5) arrive on the day marks. **Biome bosses** live in a landmark of each
+  biome, open from the start: fight when you dare, after doing their **jobs** (harder boss = more jobs = more days;
+  no locks). Draft lineup: Suburbs **Fin** the pool shark (1 job), Downtown **Neon** the jellyfish (2), Airport
+  **Baggage** the suitcase creature (3), Port **Rusty** the crane lobster (4), the approach **The Keepers**, two
+  changed lighthouse keepers (5). Each leaves a trophy for the raft.
+- **Deep Tides:** harder monster raids at night only for crews past day 100, radio warning first. Crew-vs-crew
+  Blood Tides unchanged.
+- B-AI part (tasks.md): Fin's landmark in `Map.Act1.Suburbs` (a flooded backyard pool you can see from far) and Fin's
+  model, after No studs / Shellback model. I build the biome-boss system.
