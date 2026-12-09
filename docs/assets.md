@@ -114,3 +114,4 @@ assets don't need a line unless they are uploaded as their own asset.
 | 122438483411375 | wake up | Studio AI generate_animation ("a person lying on the ground slowly sits up, stands up, stretches") | opening movie |
 | 92964283785804 | radio + point | Studio AI generate_animation ("a person stands in place holding a radio to the right ear, then points forward with the left arm") | opening movie |
 | 293066161 | trident icon (decal 293066162, TemplarJackal) | Creator Store | Fight toolbar slot (replaces 125410429782579) |
+| 125354720681583 | stray dog mesh (texture 132694019524699) | Studio AI generate_mesh ("friendly cartoon stray dog...") | DogService (Config DOGS.Mesh) |

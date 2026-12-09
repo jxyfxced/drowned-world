@@ -1244,6 +1244,52 @@ local Config = {
 	IGUANA_HISS_REAR_DEGREES = 18, -- head up during the hiss (the tell)
 	IGUANA_HISS_PIVOT_BACK = 0.6, -- it rears up on its back legs (studs behind the centre)
 
+	-- Stray dogs (DogService, story.md "Stray dogs"; B-AI, Dogs v1). They live on the roofs of the places below like
+	-- iguanas (same perches). Near a player with no tame food: growl (eyes red, the tell), chase, bite. Near a player
+	-- carrying a TameFoods item: sniff and wag; hold E (prompt) to feed one and it becomes yours (Follow / Stay).
+	-- Hits (V / Hit) take HitBase x weapon power off Health; at 0 it jumps into the sea and swims off.
+	DOGS = {
+		Places = { Suburbs = 2, BusYard = 2 } :: { [string]: number }, -- place Name -> strays there
+		WakeRange = 160, -- a player this close to a place wakes its strays (like IGUANA_WAKE_RANGE)
+		SleepRange = 240,
+		SleepSeconds = 10,
+		RespawnSeconds = 180, -- a stray that swam off or was tamed is replaced after this long ("kind of rare")
+		MaxTotal = 16, -- never more dogs (wild + tame) than this in the server
+		Health = 40, -- paddle hits 15: 3 hits; crowbar 2
+		HitBase = 15, -- through GearService.Damage
+		HitRange = 10,
+		HitCooldown = 0.4,
+		NoticeRange = 18,
+		GrowlSeconds = 1.0, -- the tell: growl with red eyes this long before it runs
+		GiveUpRange = 30,
+		VerticalRange = 6,
+		WalkSpeed = 3,
+		RunSpeed = 14, -- a player walks 16: you can get away
+		BiteRange = 3.6,
+		BiteDamage = 8, -- iguana nip 5 x 1.5 (rounded up)
+		BiteCooldown = 1.4,
+		TameFoods = { "Sardine", "Mackerel", "Catfish", "Eel", "Tuna", "Moonfish" }, -- first one held is used; swap to cooked fish when it exists
+		TameHoldSeconds = 1, -- the E prompt hold
+		TameRange = 9,
+		MaxPerPlayer = 2,
+		FollowSpeed = 18, -- tame dogs trot a bit faster than you walk
+		FollowDistance = 4, -- studs behind you
+		CatchUpDistance = 70, -- farther than this from you (Follow): it pops next to you
+		CmdCooldown = 0.3,
+		TickSeconds = 0.1,
+		TrotDegrees = 6, -- body rock while moving (no rig: the server poses it)
+		TrotBob = 0.18,
+		TrotRate = 14,
+		GrowlCrouchDegrees = 10, -- head down during the growl
+		-- Look: Studio AI mesh standing on the feet pivot facing -Z; "" = the brown blocks. Eye = where the red
+		-- eyes sit (from the feet pivot, -Z = front).
+		Mesh = "rbxassetid://125354720681583",
+		Texture = "rbxassetid://132694019524699",
+		MeshSize = Vector3.new(1.6, 2.5, 2.9),
+		MeshYaw = 0,
+		Eye = Vector3.new(0.24, 1.95, -1.3),
+	},
+
 	-- Lobby "The Dock" (brother A 2026-12-09: "a lobby where everyone can press play and join a countdown before
 	-- their game starts"; design.md §4b). You arrive on the Dock; each raft slip is a boat: walk onto one to join it
 	-- (up to Seats), a countdown starts, at 0 the boat's players become one crew and sail out to their raft.
