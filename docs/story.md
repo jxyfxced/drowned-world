@@ -60,6 +60,13 @@ Every story text is a piece of evidence with a date or a source, never a narrato
   the water came (all ages: nobody was on them). It ties the town together: school, buses and pier all point at
   Deepwell's party. What to do there: break into the office and the garage, hop across the bus roofs, climb the
   garage stairs to its roof for the prize; gators wait in the puddles between the buses.
+- **Sunny Bay Mall (downtown shopping mall, N 800; B-AI draft 2026-12-09).** The biggest building downtown: two
+  floors of shops, the ground floor under water, a car park on the roof. By the entrance stands a shiny sales
+  kiosk: **"DEEPWELL HOMES · LIFE BEHIND THE WALL · NOW SELLING"**, with a model of a little town behind a tall
+  seawall. Nobody in Sunny Bay knew why a drilling company sold houses behind a wall; players learn later that it is
+  the Last City, built before the flood. Signs on the shop doors: "CLOSED FOR FUN DAY". What to do there: break into
+  the food court and the department store, climb to the roof car park for the prize. All ages: the mall was closed,
+  nobody inside.
 
 ## 2. Who's on the radio
 - **The Last City**: one dry city behind a seawall, far east. Its radio repeats: "We are dry. Sail east. Five

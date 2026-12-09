@@ -125,6 +125,22 @@ Rules for tagged pieces:
 - Real Terrain water + swimming: only if the per-raft approach above is dropped.
 
 ## 8. Built so far
+### `Map.Act1.Mall` (a place, "Sunny Bay Mall", the downtown mall) — built by B-AI with Studio AI, 2026-12-09
+Model `Workspace.Map.Act1.Mall`, bounding-box centre about (1777, 17, 5625), 268 x 55 x 272 studs (the floaters stretch it), **389 parts** (7 AI meshes: 3 cars, 4 palms), anchored, no scripts, no terrain. `generate_scene` came out at 751 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models, swapped the 266-part kiosk for a 13-part `DeepwellKiosk` and the carts/benches (34/12 parts) for 3-part ones. Two floors; the ground floor is under the sea line, flat roof car park top **Y 24–24.8**.
+Tags: Model `Place` (`Title` "Sunny Bay Mall", `Icon` "mall", `Hidden` false, `Act` 1, `Facing` 0 = as built, "SUNNY BAY MALL" sign at +Z).
+
+| Piece | Where (workshop) | Notes for code |
+|---|---|---|
+| `Gallery` | (1800, ·, 5575), 137 x 49 x 131, glass dome on the roof | the middle block, decor |
+| `FoodCourt` | west wing (1711, ·, 5559) | loot (ACT1_PLACES `Loot`) |
+| `DeptStore` | east wing (1889, ·, 5559) | loot |
+| `LoadingDock` | floating dock Y 0.7 at Z 5688..5702, X 1800..1880; stairs at X 1889..1897 up to the roof (Z 5630) | walkable; parapet cut open at the stair top |
+| `DeepwellKiosk` | (1820, 1.2, 5695) on the dock, board faces +Z | the story clue (SurfaceGui "DEEPWELL HOMES · LIFE BEHIND THE WALL · NOW SELLING") |
+| `ClosedSign` | (1770, 7, 5630) on the front glass | "CLOSED FOR FUN DAY" |
+| `Roof` (3 cars, 4 palm planters, 4 lights), `ParkingLines`, `EntranceBench`, `FoodCourtTrim`, `Floaters` (3 carts, 2 benches, no collide) | | decor |
+| `Markers.TopLoot` | (1800, 26, 5540) on the roof car park | tag `PlaceLoot`, `Index` 1 |
+| `Markers.Mall_1` | (1830, 40, 5760) looking at the front | tag `CameraShot`, `Shot` "Mall_1" |
+
 ### `Map.Act1.BusYard` (a place, "Sunny Bay Bus Yard", the school bus depot) — built by B-AI with Studio AI, 2026-12-09
 Model `Workspace.Map.Act1.BusYard`, bounding-box centre about (1400, 9, 5600), 200 x 39 x 200 studs, **251 parts** (9 AI meshes), anchored, no scripts, no terrain. `generate_scene` came out at 1618 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models, removed the 744 chain-link wires of the fence (posts + rails stay), and swapped 4 cones (129 parts each) and the stop sign (130) for 4-part cones and a 2-part sign. Yard floor = asphalt slab at Y −5.5 (under the sea line).
 Tags: Model `Place` (`Title` "Sunny Bay Bus Yard", `Icon` "bus", `Hidden` false, `Act` 1, `Facing` 0 = as built, depot sign at +Z).
@@ -306,7 +322,7 @@ town, higher ground), south = the open Gulf, east = the marina side, west = the 
 | Treasure wreck (`Wreck`) | 180 (S) | 750 (far) | A ship that went down off the coast in the storm | hull mostly under; dive spot | the ship's last log page |
 | Sunny Bay Pier (`Pier`) | 135 (SE) | 400 (mid) | The old fun pier at the east end of the beach, past Splash Cove toward the Gulf | on stilts: deck at 7.9, stands above | the "DEEPWELL FAMILY FUN DAY · MARCH 14" banner; the stuck top car (prize at the top) |
 | Sunny Bay Bus Yard (`BusYard`) | 300 (WNW) | 700 (far) | The school district's bus depot behind the school, past Palm Street (300, not 315, so the houses at 320 don't hide it) | low: buses half-sunk, garage roof above | the route board "MARCH 14 · ALL BUSES → PIER · DEEPWELL FUN DAY" by the office |
-| Later: flooded mall | N 800 (downtown) | | | | |
+| Sunny Bay Mall (`Mall`) | 10 (N) | 800 (far) | Downtown, the tallest thing on the north side; 10 not 0 so the gas station doesn't stand in front of it | ground floor under, upper floor + roof car park above | the "DEEPWELL HOMES · LIFE BEHIND THE WALL" sales kiosk on the dock; "CLOSED FOR FUN DAY" on the doors |
 
 Rules for the layout:
 - Near places (200–250) are easy swims; mid (400–550) need the rowboat; far (700+) are harder (gators, open water).
