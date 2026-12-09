@@ -1,0 +1,180 @@
+--!strict
+-- How you move (A-AI 2026-12-09; brother A: "change players run walks jumps, basically movement, to a bit more
+-- realistic ragdoll, smoother animations, nothing janky or bland/robotic or slow/static"). Looks only, your own
+-- character (the server still decides speed and everything else; Config.MOVE):
+--   * Roblox's Rthro animation pack (natural walk/run/jump/fall/swim) in the Animate script, instead of the stiff
+--     default. Animations you play replicate, so everyone sees your new moves.
+--   * Lean: the body tips forward with speed and sideways into turns (Root joint), the head turns toward where the
+--     camera looks (Neck), a dip on hard landings; all eased so nothing snaps.
+--   * Tumble: falling hard makes you ragdoll for a moment (joints swap to ball sockets), then you get back up.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local M = Config.MOVE
+local player = Players.LocalPlayer
+
+-- Animate script values: folder name -> its Animation children in order.
+local function setAnims(character: Model)
+	local animate = character:WaitForChild("Animate", 10)
+	if not animate then
+		return
+	end
+	for folderName, ids in M.Anims :: { [string]: { string } } do
+		local folder = animate:FindFirstChild(folderName)
+		if folder then
+			local i = 0
+			for _, a in folder:GetChildren() do
+				if a:IsA("Animation") then
+					i += 1
+					local id = ids[math.min(i, #ids)]
+					a.AnimationId = "rbxassetid://" .. id
+				end
+			end
+		end
+	end
+	-- Restart what is playing now so the new idle shows straight away.
+	local hum = character:FindFirstChildOfClass("Humanoid")
+	local animator = hum and hum:FindFirstChildOfClass("Animator")
+	if animator then
+		for _, t in animator:GetPlayingAnimationTracks() do
+			t:Stop(0.2)
+		end
+	end
+end
+
+local function motor(character: Model, partName: string, jointName: string): Motor6D?
+	local p = character:FindFirstChild(partName)
+	local m = p and p:FindFirstChild(jointName)
+	return if m and m:IsA("Motor6D") then m else nil
+end
+
+local tumbling = false
+
+-- Ragdoll: every Motor6D swaps to a ball socket on its rig attachments, then back.
+local function tumble(character: Model, hum: Humanoid)
+	if tumbling or hum.Health <= 0 then
+		return
+	end
+	tumbling = true
+	local made: { Instance } = {}
+	local off: { Motor6D } = {}
+	hum.RequiresNeck = false
+	for _, m in character:GetDescendants() do
+		if m:IsA("Motor6D") and m.Part0 and m.Part1 and m.Name ~= "Root" then
+			local name = m.Name .. "RigAttachment"
+			local a0 = m.Part0:FindFirstChild(name)
+			local a1 = m.Part1:FindFirstChild(name)
+			if a0 and a1 and a0:IsA("Attachment") and a1:IsA("Attachment") then
+				local s = Instance.new("BallSocketConstraint")
+				s.Attachment0, s.Attachment1 = a0, a1
+				s.LimitsEnabled = true
+				s.UpperAngle = 60
+				s.TwistLimitsEnabled = true
+				s.TwistLowerAngle, s.TwistUpperAngle = -40, 40
+				s.Parent = m.Part1
+				table.insert(made, s)
+				m.Enabled = false
+				table.insert(off, m)
+			end
+		end
+	end
+	hum.PlatformStand = true
+	hum:ChangeState(Enum.HumanoidStateType.Physics)
+	task.delay(M.TumbleSeconds, function()
+		for _, m in off do
+			if m.Parent then
+				m.Enabled = true
+			end
+		end
+		for _, s in made do
+			s:Destroy()
+		end
+		if hum.Parent and hum.Health > 0 then
+			hum.PlatformStand = false
+			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end
+		hum.RequiresNeck = true
+		tumbling = false
+	end)
+end
+
+local function onCharacter(character: Model)
+	task.spawn(setAnims, character)
+	local hum = character:WaitForChild("Humanoid", 10) :: Humanoid?
+	local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
+	if not (hum and root) then
+		return
+	end
+	local rootJoint = motor(character, "LowerTorso", "Root")
+	local neck = motor(character, "Head", "Neck")
+	local rootC0 = rootJoint and rootJoint.C0
+	local neckC0 = neck and neck.C0
+	local pitch, roll, yaw, look, dip = 0, 0, 0, 0, 0
+	local lastYaw = select(2, root.CFrame:ToOrientation())
+	local fallSpeed = 0
+
+	hum.StateChanged:Connect(function(_, new)
+		if new == Enum.HumanoidStateType.Landed then
+			if fallSpeed >= M.TumbleFall and player:GetAttribute("InCutscene") ~= true then
+				tumble(character, hum)
+			elseif fallSpeed >= M.HardLand then
+				dip = M.LandDip * math.clamp(fallSpeed / M.TumbleFall, 0.4, 1)
+			end
+			fallSpeed = 0
+		end
+	end)
+
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function(dt)
+		if not character.Parent then
+			conn:Disconnect()
+			return
+		end
+		local k = math.min(1, dt * M.Smooth)
+		local vel = root.AssemblyLinearVelocity
+		if vel.Y < 0 then
+			fallSpeed = math.max(fallSpeed, -vel.Y)
+		end
+		-- Lean forward with speed, sideways into turns.
+		local rel = root.CFrame:VectorToObjectSpace(Vector3.new(vel.X, 0, vel.Z))
+		local speed = math.max(hum.WalkSpeed, 1)
+		local _, yawNow = root.CFrame:ToOrientation()
+		local turn = (yawNow - lastYaw + math.pi) % (2 * math.pi) - math.pi
+		lastYaw = yawNow
+		local turnRate = turn / math.max(dt, 1 / 240)
+		local moving = rel.Magnitude > 1 and not tumbling and hum.FloorMaterial ~= Enum.Material.Air
+		local wantPitch = if moving then math.clamp(rel.Z / speed, -1, 1) * math.rad(M.LeanForward) else 0
+		local wantRoll = if moving then math.clamp(turnRate / 8, -1, 1) * math.rad(M.LeanTurn) * math.clamp(rel.Magnitude / speed, 0, 1) else 0
+		pitch += (wantPitch - pitch) * k
+		roll += (wantRoll - roll) * k
+		dip += (0 - dip) * math.min(1, dt * 6)
+		if rootJoint and rootC0 and not tumbling then
+			rootJoint.C0 = CFrame.new(0, -dip, 0) * CFrame.Angles(pitch, 0, roll) * rootC0
+		end
+		-- Head turns toward where the camera looks (not in first person, not in a cutscene).
+		local cam = workspace.CurrentCamera
+		if neck and neckC0 and cam then
+			local wantYaw, wantLook = 0, 0
+			local far = (cam.CFrame.Position - root.Position).Magnitude > 2
+			if far and player:GetAttribute("InCutscene") ~= true then
+				local dir = root.CFrame:VectorToObjectSpace(cam.CFrame.LookVector)
+				wantYaw = math.clamp(math.atan2(-dir.X, -dir.Z), -math.rad(M.HeadYaw), math.rad(M.HeadYaw))
+				wantLook = math.clamp(math.asin(math.clamp(dir.Y, -1, 1)), -math.rad(M.HeadPitch), math.rad(M.HeadPitch))
+				if math.abs(math.atan2(-dir.X, -dir.Z)) > math.rad(120) then
+					wantYaw = 0 -- looking at your own face: the head stays forward
+				end
+			end
+			yaw += (wantYaw - yaw) * k
+			look += (wantLook - look) * k
+			neck.C0 = neckC0 * CFrame.Angles(look, yaw, 0)
+		end
+	end)
+end
+
+player.CharacterAdded:Connect(onCharacter)
+if player.Character then
+	task.spawn(onCharacter, player.Character)
+end

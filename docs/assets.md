@@ -115,3 +115,5 @@ assets don't need a line unless they are uploaded as their own asset.
 | 92964283785804 | radio + point | Studio AI generate_animation ("a person stands in place holding a radio to the right ear, then points forward with the left arm") | opening movie |
 | 293066161 | trident icon (decal 293066162, TemplarJackal) | Creator Store | Fight toolbar slot (replaces 125410429782579) |
 | 125354720681583 | stray dog mesh (texture 132694019524699) | Studio AI generate_mesh ("friendly cartoon stray dog...") | DogService (Config DOGS.Mesh) |
+| 2510196951, 2510197257, 2510202577, 2510198475, 2510197830, 2510195892, 2510192778, 2510199791, 2510201162 | Rthro animation pack (idle x2, walk, run, jump, fall, climb, swim, swim idle) | Roblox (free) | how every player moves (Config MOVE.Anims) |
+| 2506281703, 507766388, 507767714, 507777826 | Roblox default sit, idle, run, walk | Roblox (free) | actors in the opening movie (Config CUTSCENE_ANIMS) |

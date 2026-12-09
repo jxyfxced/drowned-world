@@ -289,7 +289,10 @@ local Config = {
 	-- who stayed, on a lit plank float by Sunny Bay Gas (the closest place). Gives a new player Torches + tips.
 	CAMP = {
 		Enabled = true,
-		Place = "GasStation", -- ACT1_PLACES Name the camp sits by
+		-- Helpers are found, not given (brother A 2026-12-09: "crews don't get their own, it's random and can be found
+		-- if in proximity"): each crew's sea gets PerRaft helpers, each a random person at a random place.
+		PerRaft = 3,
+		FoundDistance = 45, -- studs: closer than this the first time = "You found Rosa!"
 		Gap = 14, -- studs between the place's edge and the camp (raft side)
 		MinDistance = 70, -- studs from the raft core, at least
 		SafeRadius = 22,
@@ -306,8 +309,8 @@ local Config = {
 		IdleTalkMin = 25,
 		IdleTalkMax = 50,
 		-- Helpers (brother A 2026-12-09: "make Hank not the only type of person ... everyone knows their closest
-		-- 'Hank', don't make them all Hank"). Every raft gets its own helper, a different person from the one next
-		-- door (picked by raft number). Same job everywhere (gift torches, tips, shop); own name, look, sign, lines.
+		-- 'Hank', don't make them all Hank"). Random people at random places (PerRaft above), never two of the same in
+		-- one sea. Same job everywhere (gift torches, tips, shop); own name, look, sign, lines.
 		-- Skin/Shirt/Pants = body colours; Hat = a code-built hat ("Cap", "Straw", "Nurse", "Bucket", "Paper", "Band").
 		Helpers = {
 			{ Name = "Hank", Sign = "HANK'S GAS · OPEN", Skin = Color3.fromRGB(196, 140, 100), Shirt = Color3.fromRGB(70, 110, 170), Pants = Color3.fromRGB(60, 60, 70), Hat = "Cap", HatColor = Color3.fromRGB(220, 60, 50), Height = 1.05, Line = "Gas is free today. Ha!" },
@@ -482,6 +485,7 @@ local Config = {
 	},
 	OBJECTIVE_LAST_DAY = 3, -- the card and beam go away once your crew's RunDay passes this
 	OBJECTIVE_DISMISS_COOLDOWN = 1, -- seconds between "Dismiss" requests from one player
+	OBJECTIVE_BEAM_ENABLED = false, -- brother A 2026-12-09: "no beacon" (the task card still says what to do)
 	OBJECTIVE_BEAM_HEIGHT = 40, -- studs
 	OBJECTIVE_BEAM_WIDTH = 0.7, -- studs: thin, so it points without covering the screen (brother A: clearer view)
 	OBJECTIVE_BEAM_COLOR = Color3.fromRGB(255, 225, 120),
@@ -555,16 +559,45 @@ local Config = {
 	-- way you sail), Set (the props and actors CutsceneSets.client builds for the shot: you, cheering / scared /
 	-- waking up, balloons, the Deepwell rig, the big wave, rising water, a mimic crate, Glowjaw's lure, the radio),
 	-- Hold (shortest seconds, so the animation can play), Fx ("Past" | "Shake" | "Alert" | "Night").
+	-- The opening movie (story.md "The Day the Sea Came Up"; brother A 2026-12-09: "literally a story, not b-roll").
+	-- Scenes, not clips: each has a stage (Place, else your raft spot; + Offset) facing out to sea, a Set that
+	-- CutsceneSets builds once and plays over all its shots, and Shots with their own camera and line.
+	-- Cam = { from, to, lookAt } in stage space: x right, y up, -z = out to sea (the way the stage faces).
+	-- T = seconds. Speaker = the small line over the caption (place/date, or who talks).
 	STORY_OPENING = {
-		{ Place = "Pier", Near = true, Set = "Party", Hold = 6, Fx = "Past", Speaker = "Sunny Bay Pier · March 14, noon", Text = "Deepwell Family Fun Day! Free rides!" },
-		{ Set = "Rig", Hold = 5, Fx = "Past", Cam = { Vector3.new(-30, 30, -150), Vector3.new(-10, 22, -190), Vector3.new(60, 18, -270) }, Speaker = "Deepwell oil rig · 2:13 pm", Text = "Deepwell drilled deeper than ever." },
-		{ Place = "Pier", Near = true, Set = "Quake", Hold = 5, Fx = "Shake", Speaker = "Sunny Bay Pier · 2:14 pm", Text = "Then the ground shook." },
-		{ Set = "Wave", Hold = 6, Fx = "Alert", Cam = { Vector3.new(0, 40, 110), Vector3.new(0, 30, 70), Vector3.new(0, 25, -200) }, Speaker = "EMERGENCY ALERT · March 14", Text = "Quake at Deepwell! The sea is coming!" },
-		{ Place = "Suburbs", Set = "Rise", Hold = 6, Fx = "Past", Speaker = "Channel 6 news · flood day 40", Text = "Still rising. One floor a week." },
-		{ Set = "Mimic", Hold = 6, Cam = { Vector3.new(-12, 5, -60), Vector3.new(-7, 4, -65), Vector3.new(0, 1, -75) }, Speaker = "Channel 6 news · flood day 41", Text = "And some driftwood... moves." },
-		{ Set = "Lure", Hold = 6, Fx = "Night", Cam = { Vector3.new(4, 5, -54), Vector3.new(-1, 4, -59), Vector3.new(-10, 3, -70) }, Speaker = "Channel 6 call-in · flood day 90", Text = "Don't swim to lights at night!" },
-		{ Set = "Radio", Hold = 6, Cam = { Vector3.new(-12, 7, 18), Vector3.new(8, 9, 16), Vector3.new(0, 10, -500) }, Speaker = "Last City radio · day 366", Text = "We are dry. Sail east to us!" },
-		{ Set = "Wake", Hold = 6, Speaker = "A year later · your raft", Text = "Grab, fish, build. Survive 100 days!" },
+		{ Place = "Pier", Set = "Party", Fx = "Past", Speaker = "Sunny Bay Pier · March 14, noon", Shots = {
+			{ T = 5, Cam = { Vector3.new(-22, 14, 34), Vector3.new(-12, 9, 24), Vector3.new(0, 5, 0) }, Text = "Deepwell threw the whole town a party." },
+			{ T = 5, Cam = { Vector3.new(11, 7, 14), Vector3.new(9, 6.5, 11), Vector3.new(4.5, 3.6, 0.8) }, Text = "A hungry gull came to say hi." },
+			{ T = 5, Cam = { Vector3.new(-3, 7, 12), Vector3.new(-1, 6.5, 10), Vector3.new(4, 3.6, 0.8) }, Text = "You shared. Now he's your friend!" },
+		} },
+		{ Place = "Pier", Set = "Stage", Fx = "Past", Shots = {
+			{ T = 5, Cam = { Vector3.new(4, 11, 27), Vector3.new(2, 10.5, 21), Vector3.new(0, 7, -2) }, Speaker = "Mr. Garrison · Deepwell boss", Text = "Today we drill deeper than anyone ever!" },
+			{ T = 4, Cam = { Vector3.new(-40, 22, -105), Vector3.new(-28, 20, -130), Vector3.new(0, 20, -200) }, Speaker = "Deepwell rig · 2:13 pm", Text = "Down, down, down..." },
+		} },
+		{ Place = "Pier", Set = "Quake", Fx = "Shake", Speaker = "Sunny Bay Pier · 2:14 pm", Shots = {
+			{ T = 4.5, Cam = { Vector3.new(-14, 8, 22), Vector3.new(-9, 6, 15), Vector3.new(0, 4, 0) }, Text = "Then the drill broke through." },
+			{ T = 4.5, Cam = { Vector3.new(-40, 26, -110), Vector3.new(-25, 20, -140), Vector3.new(0, 10, -200) }, Text = "Something huge broke under the sea." },
+		} },
+		{ Place = "Pier", Set = "Run", Fx = "Alert", Speaker = "EMERGENCY ALERT · March 14", Shots = {
+			{ T = 4, Cam = { Vector3.new(5, 6, 28), Vector3.new(4, 6, 36), Vector3.new(0, 4, -6) }, Text = "The sea is coming! Run!" },
+			{ T = 4, Cam = { Vector3.new(26, 12, 26), Vector3.new(22, 10, 40), Vector3.new(0, 6, 0) }, Text = "Run, run, run!" },
+		} },
+		{ Place = "Suburbs", Set = "Roof", Fx = "Past", Speaker = "Palm Street · flood day 40", Shots = {
+			{ T = 5, Cam = { Vector3.new(-20, 15, 26), Vector3.new(-14, 11, 18), Vector3.new(0, 5, 0) }, Text = "The water rose one floor a week." },
+			{ T = 5, Cam = { Vector3.new(5, 9, 8), Vector3.new(4, 8.5, 6), Vector3.new(0, 7.5, 0) }, Speaker = "Channel 6 radio", Text = "Stay on your roofs. Help is coming." },
+		} },
+		{ Place = "Suburbs", Set = "Night", Fx = "Night", Speaker = "Flood day 90 · night", Shots = {
+			{ T = 5, Cam = { Vector3.new(-8, 11, 10), Vector3.new(-7, 10.5, 8), Vector3.new(0, 2, -20) }, Text = "Some driftwood... was alive." },
+			{ T = 5, Cam = { Vector3.new(10, 10, 12), Vector3.new(7, 9, 9), Vector3.new(0, 5, -6) }, Text = "It won't come into the light." },
+		} },
+		{ Place = "Suburbs", Face = Vector3.new(0, 0, -1), Set = "Voice", Speaker = "Day 366 · your roof", Shots = {
+			{ T = 5, Cam = { Vector3.new(7, 9.5, 11), Vector3.new(5.5, 9, 9), Vector3.new(0, 8, 0) }, Speaker = "Juno · Last City radio", Text = "We are dry. Sail east to us!" },
+			{ T = 5, Cam = { Vector3.new(-6, 10, 12), Vector3.new(-3, 11, 16), Vector3.new(0, 30, -500) }, Speaker = "You", Text = "Then that's where we go." },
+		} },
+		{ Place = nil, Offset = Vector3.new(0, 0, 40), Set = "Build", Speaker = "Next morning · the marina", Shots = {
+			{ T = 5, Cam = { Vector3.new(-10, 6, 12), Vector3.new(-7, 5, 9), Vector3.new(0, 2.5, 0) }, Text = "You built a raft from the wreck." },
+		} },
+		{ Speaker = "A year later · your raft", Shots = { { T = 5, Text = "Grab, fish, build. Survive 100 days!" } } },
 	},
 	STORY_RADIO = { -- [Act] = radio log heard when that Act begins at a harbor. Text = what happened and why; Next = what to do;
 		-- Text / Next: one idea, at most ~8 easy words each (young kids). Log = the ship's log line (under ~110 letters)
@@ -845,7 +878,10 @@ local Config = {
 	-- Movie feel (brother A 2026-12-09: "cutscenes need sound and camera focus like a movie"). Free licensed Store audio
 	-- (APM Music / Pro Sound Effects, docs/assets.md). Focus = depth of field on the shot's look-at point.
 	-- Studio AI animations your character's stand-in plays in the opening movie (CutsceneSets.client).
-	CUTSCENE_ANIMS = { Cheer = "77146949057450", Scared = "108177242793425", Wake = "122438483411375", Radio = "92964283785804" },
+	CUTSCENE_ANIMS = { Cheer = "77146949057450", Scared = "108177242793425", Wake = "122438483411375", Radio = "92964283785804",
+		-- Roblox's own R15 moves (free for every game) + our action moves, so actors sit, walk, run, throw, hammer.
+		Sit = "2506281703", Idle = "507766388", Run = "507767714", Walk = "507777826",
+		Throw = "84997596699744", Hammer = "99529431165285" },
 	CUTSCENE_INTRO_MUSIC = "rbxassetid://9042149515", -- "Nostalgic Times (a)", APM: soft piano + strings
 	CUTSCENE_MUSIC = "rbxassetid://9042150507", -- "Dark Piano Mystery (b)", APM: story beats and boss intros
 	CUTSCENE_MUSIC_VOLUME = 0.45,
@@ -890,6 +926,26 @@ local Config = {
 		Eat = "rbxassetid://73373137249563",
 		Drink = "rbxassetid://123796460581041",
 		Craft = "rbxassetid://136174424124834",
+	},
+	-- How you move (Movement.client; brother A 2026-12-09: "more realistic, ragdoll, smoother, nothing janky,
+	-- robotic or static"). Roblox's own Rthro animation pack (free for every game, made for natural motion)
+	-- replaces the default stiff one; on top: lean into speed and turns, head looks where you look, a dip when you
+	-- land, and a short ragdoll tumble after a big fall.
+	MOVE = {
+		Anims = {
+			idle = { "2510196951", "2510197257" }, walk = { "2510202577" }, run = { "2510198475" },
+			jump = { "2510197830" }, fall = { "2510195892" }, climb = { "2510192778" },
+			swim = { "2510199791" }, swimidle = { "2510201162" },
+		},
+		LeanForward = 9, -- degrees at full run
+		LeanTurn = 10, -- degrees when turning hard
+		HeadYaw = 55, -- degrees the head turns toward where the camera looks
+		HeadPitch = 30,
+		Smooth = 8, -- how fast lean/head follow (bigger = snappier)
+		LandDip = 0.45, -- studs the body dips on a hard landing
+		HardLand = 45, -- studs/s falling = a hard landing (dip)
+		TumbleFall = 85, -- studs/s falling = ragdoll tumble
+		TumbleSeconds = 1.4,
 	},
 	CUTSCENE_FOCUS_RADIUS = 0.3, -- in-focus band = this share of the focus distance (at least 6 studs)
 

@@ -321,6 +321,7 @@ end
 
 local shown = false
 local function show(on: boolean)
+	on = on and Config.OBJECTIVE_BEAM_ENABLED == true
 	if on == shown then
 		return
 	end

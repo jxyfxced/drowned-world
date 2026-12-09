@@ -211,19 +211,35 @@ together (the countdown is the boat's engine warming up; the horn is it casting 
 were before: the bait-shop fisher, the scrapyard scavenger, the beach guard. The board on the harbor office lists
 the crews who lasted the longest. Nothing here contradicts the Deepwell mystery; the Dock is just where it starts.
 
-### The opening (after the Dock countdown; 2026-12-09)
-Shown once when a crew sets out, over the real town (anchor-relative shots), each beat dated like evidence:
-1. **Sunny Bay Pier · March 14, noon:** "Deepwell Family Fun Day! Free rides!" (old-film colour). Deepwell, the
-   offshore drilling company, threw the town a party the day it opened its new deep well.
-2. **2:14 pm:** "Then the ground shook." (camera shakes, rumble). The well broke something under the sea floor.
-3. **EMERGENCY ALERT:** "Quake at Deepwell! The sea is coming!" (red flashes, alarm).
-4. **Channel 6 news · flood day 40:** "Still rising. One floor a week." Why the town is drowned, not just flooded.
-5. **Channel 6 news · flood day 41:** "And some driftwood... moves." The first mimic sighting: the mystery starts.
-6. **Last City radio · day 366:** "We are dry. Sail east to us!" The goal.
-7. **A year later · your raft:** "Grab, fish, build. Survive 100 days!" Then the title, and the camera lands right
-   behind you on your raft (the same spot Skip takes you to).
-What it answers: what happened (a quake at Deepwell's well flooded the coast), why it matters (the water keeps
-rising and something in it moves), what to do (survive and sail east).
+### The opening: "The Day the Sea Came Up" (after the Dock countdown; rewritten 2026-12-09)
+Brother A: "the beginning cutscene is really the intro to the game: it should literally be a story, not b-roll".
+One story with a main character, **you** (your own avatar plays you), and **Gully**, the gull you make friends with.
+Every scene follows from the one before; each caption ≤ 8 easy words. About 80 seconds; Skip lands you on your raft.
+Cast: **you**; **Gully**, a hungry seagull; **Mr. Garrison**, Deepwell's boss (seen once, on a stage); townspeople;
+**Juno** (only her voice, on the radio).
+
+1. **The party** (Sunny Bay Pier, March 14, noon; old-film colour). Balloons, a banner, people cheering. You cheer
+   too. "Deepwell threw the whole town a party."
+2. **A new friend.** You sit on the pier with fries. A gull lands and stares at them. You throw it one.
+   "A hungry gull came to say hi." → "You shared. Now he's your friend!" (that is why a gull helps you in the game).
+3. **The big promise.** Mr. Garrison on a small stage, the Deepwell oil rig behind him out at sea.
+   Mr. Garrison: "Today we drill deeper than anyone ever!" Then the rig: its drill spins down. "Down, down, down..."
+4. **2:14 pm, the quake.** The pier shakes, you stumble and cover your head, the balloons fly off. "Then the drill
+   broke through." Out at sea the rig's flare bursts and the water boils round it: "Something huge broke under the sea."
+5. **Run!** (EMERGENCY ALERT, red flashes) A wall of water rolls in. You run down the pier toward town, Gully flying
+   above you. "The sea is coming! Run!"
+6. **The roof** (Palm Street, flood day 40). Only roofs stick out of the water. You sit on yours with a radio,
+   Gully next to you. "The water rose one floor a week." Channel 6 on the radio: "Stay on your roofs. Help is coming."
+7. **The thing in the water** (flood day 90, night). A crate drifts up to your roof. It opens one eye. You lift
+   your lantern and it backs off into the dark. "Some driftwood... was alive." → "It won't come into the light."
+   (This is the rule of the whole game: light keeps the mimics out.)
+8. **The voice** (day 366). The radio crackles. Juno: "We are dry. Sail east to us!" You stand up and point east,
+   where the far towers of the Last City are. You: "Then that's where we go."
+9. **The raft** (next morning, the marina). You hammer planks onto barrels. "You built a raft from the wreck."
+10. **Go.** Title card, then the camera lands behind you on your raft: "Grab, fish, build. Survive 100 days!"
+What it answers: what happened (Deepwell's drill broke into something under the sea, the sea came up), why it
+matters (the water stays, and something in it hunts in the dark but fears light), what to do (sail east, survive).
+No beacon or light beam marks the Last City: you only see its towers far away.
 
 ## 2. Who's on the radio
 - **The Last City**: one dry city behind a seawall, far east. Its radio repeats: "We are dry. Sail east. Five

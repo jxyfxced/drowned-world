@@ -83,3 +83,5 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-09 (A-AI): the terrain top is not the water-floor number (4-stud voxels round it: floor -40.3 showed at about -38), so things laid "on the floor" got buried; raycast the terrain (Include Terrain, IgnoreWater) for the real top.
 - 2026-12-09 (A-AI): Studio AI generate_mesh only works in Edit mode ("should only be called from the server"); stop Play first. generate_animation can fail with "Malformed Output": retry with a shorter, simpler prompt.
 - 2026-12-09 (A-AI): a child "shine" frame over a TextLabel sits over its text and washes it out; put the light band into the label's own UIGradient instead.
+- 2026-12-09 (A-AI): Windows refuses a very long shell command ("too long"); write big edits to a script file with the Write tool and run `python -I <file>`.
+- 2026-12-09 (A-AI): a cutscene set placed on the real map collides with it (lamp posts through a roof, camp signs in a shot): hide nearby map parts and camp GUIs/fires with LocalTransparencyModifier/Enabled for the scene and restore them after. Box queries miss map parts with CanQuery off: scan by position.

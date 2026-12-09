@@ -268,6 +268,9 @@ shopEvent.OnClientEvent:Connect(function(action, ok, reason)
 		shopTitle = if typeof(ok) == "string" then `🛒 {ok}'s Shop` else "🛒 Shop"
 		title.Text = shopTitle
 		setOpen(true)
+	elseif action == "Found" then
+		bigPop(`🙋 You found {if typeof(ok) == "string" then ok else "a helper"}!`, Color3.fromRGB(120, 230, 255))
+		Audio.Play("Coin", nil, 0.5)
 	elseif action == "Buy" then
 		if ok then
 			Audio.Play("Coin", nil, 0.8)

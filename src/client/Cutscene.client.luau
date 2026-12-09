@@ -346,15 +346,19 @@ local function play(id: string, anchor: CFrame, token: number)
 			end
 			shown = index
 			setFx(s.Fx)
-			-- The shot's props and actors (CutsceneSets), gone when the shot ends.
-			clearSet()
-			if s.Set then
+			-- The scene's props and actors (CutsceneSets): built on its first shot, kept over the shots that continue
+			-- it (SetKeep), gone when the next scene starts.
+			if not s.SetKeep then
+				clearSet()
+			end
+			if s.Set and not s.SetKeep then
 				local f = Instance.new("Folder")
 				f.Name = "CutsceneSet"
 				f.Parent = workspace
 				setFolder = f
 				local at = anchor * (s.At or s.Focus or Vector3.zero)
-				task.spawn(CutsceneSets.Build, s.Set, f, anchor, at, s.Duration)
+				local stage = if s.Stage then anchor * s.Stage else nil
+				task.spawn(CutsceneSets.Build, s.Set, f, anchor, at, s.SetSeconds or s.Duration, stage, s.Marks)
 			end
 			captionLabel.Text = s.Caption or ""
 			speakerLabel.Text = s.Speaker or ""

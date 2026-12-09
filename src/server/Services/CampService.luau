@@ -4,13 +4,15 @@
 -- plank float by the gas station with two burning torches, a safe circle of its own. He is the first person a new
 -- crew meets. Talk to him (prompt): the first time he gives you a Torch and tells you what light is for; after that
 -- a tip each time. Places further out have no light: that is where it gets dangerous.
--- One camp per raft, built where that raft's gas station is (Places.luau), removed with the raft.
+-- Found, not given (brother A 2026-12-09): each raft's sea gets C.PerRaft camps, each a random helper by a random
+-- place (Places.luau), removed with the raft. Coming within C.FoundDistance the first time: the helper waves and
+-- Remotes.Shop ("Found", name) pops "You found <name>!" on that player's screen.
 -- He is also the trader (brother A 2026-12-09 "chests give currency for a trader"): prompt "Trade" opens his shelf
 -- (Config.TRADER_ITEMS, always the same three, also in workspace attribute "TraderStock"). Remotes.Shop:
 --   client -> server: ("Buy", item); server -> client: ("Open") | ("Buy", ok, reason)
 -- The server checks: Hank of your raft within TRADER_DISTANCE, the item on the shelf now, enough Coins, tank limit.
 -- He turns to face the nearest player and has a 🛒 sign over his head (research: NPC icons show what they do).
--- Not always Hank (brother A 2026-12-09): each raft gets one of C.Helpers, a different person from its neighbours.
+-- Not always Hank (brother A 2026-12-09): camps pick from C.Helpers at random, no two the same in one sea.
 -- The NPC model is named "Helper" (attribute HelperName); the camp model has attribute "Helper" too.
 
 local Players = game:GetService("Players")
@@ -26,7 +28,8 @@ local CampService = {}
 
 local C = Config.CAMP
 local folder: Folder
-local camps: { [Model]: Model } = {} -- raft -> camp
+local camps: { [Model]: { Model } } = {} -- raft -> its camps
+local found: { [Player]: { [Model]: boolean } } = {} -- camps a player has come close to
 local lastTalk: { [Player]: number } = {}
 local tipIndex: { [Player]: number } = {}
 local rng = Random.new()
@@ -136,10 +139,12 @@ local function nearHank(player: Player): Model?
 	if not root then
 		return nil
 	end
-	for _, camp in camps do
-		local hank = camp:FindFirstChild("Helper") :: Model?
-		if hank and (hank:GetPivot().Position - root.Position).Magnitude <= Config.TRADER_DISTANCE then
-			return hank
+	for _, list in camps do
+		for _, camp in list do
+			local hank = camp:FindFirstChild("Helper") :: Model?
+			if hank and (hank:GetPivot().Position - root.Position).Magnitude <= Config.TRADER_DISTANCE then
+				return hank
+			end
 		end
 	end
 	return nil
@@ -190,19 +195,6 @@ local function buy(player: Player, item: any)
 	end
 end
 
--- Which helper a raft gets: by its number in the Rafts folder order of creation (OwnerUserId as a tie-free key),
--- so the camps next door are different people.
-local helperOf: { [Model]: number } = {}
-local nextHelper = 0
-local function helperFor(raft: Model): any
-	local i = helperOf[raft]
-	if not i then
-		nextHelper += 1
-		i = (nextHelper - 1) % #C.Helpers + 1
-		helperOf[raft] = i
-	end
-	return C.Helpers[i]
-end
 
 -- A simple hat built from parts, welded to the head.
 local function hat(npc: Model, kind: string, color: Color3)
@@ -254,13 +246,7 @@ local function hat(npc: Model, kind: string, color: Color3)
 	end
 end
 
-local function buildCamp(raft: Model): Model?
-	local entry
-	for _, e in Places.List() do
-		if e.Name == C.Place then
-			entry = e
-		end
-	end
+local function buildCamp(raft: Model, entry: any, who: any): Model?
 	local ox, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
 	if not entry or typeof(ox) ~= "number" or typeof(oz) ~= "number" then
 		return nil
@@ -273,7 +259,9 @@ local function buildCamp(raft: Model): Model?
 	local face = CFrame.lookAt(at, at + Vector3.new(toRaft.X, 0, toRaft.Z))
 
 	local camp = Instance.new("Model")
-	camp.Name = `HelperCamp_{raft.Name}`
+	camp.Name = `HelperCamp_{raft.Name}_{entry.Name}`
+	camp:SetAttribute("RaftName", raft.Name)
+	camp:SetAttribute("Place", entry.Name)
 	-- A plank float on barrels.
 	local deck = part(camp, "Deck", Vector3.new(16, 1, 12), face * CFrame.new(0, 0.6, 0), Color3.fromRGB(160, 118, 76), Enum.Material.WoodPlanks)
 	for _, off in { Vector3.new(-6, -0.4, -4), Vector3.new(6, -0.4, -4), Vector3.new(-6, -0.4, 4), Vector3.new(6, -0.4, 4) } do
@@ -291,7 +279,6 @@ local function buildCamp(raft: Model): Model?
 	signText.TextColor3 = Color3.new(1, 1, 1)
 	signText.Font = Enum.Font.FredokaOne
 	signText.TextScaled = true
-	local who = helperFor(raft)
 	signText.Text = who.Sign
 	signText.Parent = signGui
 	signGui.Parent = sign
@@ -393,18 +380,29 @@ local function refresh()
 	if not rafts then
 		return
 	end
-	for raft, camp in camps do
+	for raft, list in camps do
 		if not raft.Parent then
-			camp:Destroy()
+			for _, camp in list do
+				camp:Destroy()
+			end
 			camps[raft] = nil
 		end
 	end
 	for _, raft in rafts:GetChildren() do
 		if raft:IsA("Model") and not camps[raft] and raft:GetAttribute("OriginX") ~= nil then
-			local camp = buildCamp(raft)
-			if camp then
-				camps[raft] = camp
+			-- Random places and random people, no repeats in one sea.
+			local places = table.clone(Places.List())
+			local people = table.clone(C.Helpers)
+			local list = {}
+			for _ = 1, math.min(C.PerRaft or 1, #places, #people) do
+				local entry = table.remove(places, rng:NextInteger(1, #places))
+				local who = table.remove(people, rng:NextInteger(1, #people))
+				local camp = buildCamp(raft, entry, who)
+				if camp then
+					table.insert(list, camp)
+				end
 			end
+			camps[raft] = list
 		end
 	end
 end
@@ -417,6 +415,7 @@ function CampService.Init()
 		lastTalk[player] = nil
 		tipIndex[player] = nil
 		lastBuy[player] = nil
+		found[player] = nil
 	end)
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	if not remotes then
@@ -453,7 +452,8 @@ function CampService.Start()
 	task.spawn(function()
 		while true do
 			task.wait(0.5)
-			for _, camp in camps do
+			for _, list in camps do
+				for _, camp in list do
 				local hank = camp:FindFirstChild("Helper") :: Model?
 				if hank then
 					local at = hank:GetPivot()
@@ -473,6 +473,20 @@ function CampService.Start()
 							hank:PivotTo(CFrame.lookAt(at.Position, target))
 						end
 					end
+					-- Found: the first time a player comes close, a wave and a pop on their screen.
+					for _, p in Players:GetPlayers() do
+						local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+						local mine = found[p]
+						if r and not (mine and mine[camp]) and (r.Position - at.Position).Magnitude <= (C.FoundDistance or 45) then
+							mine = mine or {}
+							mine[camp] = true
+							found[p] = mine
+							local name = tostring(hank:GetAttribute("HelperName") or "a helper")
+							shopEvent:FireClient(p, "Found", name)
+							say(hank, `Hey! Over here! I'm {name}!`)
+						end
+					end
+				end
 				end
 			end
 		end
