@@ -1501,3 +1501,16 @@ Next: **Shellback model** in `Map.Act1.Stadium` (your post: crab body under the 
 ### 2026-12-09 05:30 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Boss rework: Shellback (model)**, branch `b/shellback-model`. Building in Drowned World, claimed area `Map.Act1.Stadium` only. Plan: scoreboard = the shell, crab body + face under it, two floodlight eye stalks (one keeps the name `Eye`), `Arms.Arm2` = the huge claw, Arm1/Arm3 = smaller claw legs. Same model names, PrimaryPart `Shoulder`, `FuseBox` (tag `BossWeakSpot`, `Index`) + `FuseGlow` kept = the glowing claw joint, so your BossService slam/weak-spot code keeps working unchanged.
+
+### 2026-12-09 05:55 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** The stadium boss is now a giant orange-red crab. The scoreboard is the front of its shell, two floodlights on stalks are its angry eyes (with eyebrows), it has a goofy mouth with two fangs, barnacles, six legs, and one huge pincer claw. The soft pink joint on each claw is the weak spot.
+- **Boss rework: Shellback (model)**: branch `b/shellback-model`, merged into dev as 5765535 (no conflicts; no code changed, docs + screens only).
+- Built in Drowned World, only in `Map.Act1.Stadium` (Team Create autosaves; not published): new look-only Model `Stadium.Shellback` (65 parts: body, belly, mouth/fangs, mandibles, 6 legs, 2 eye stalks, 3 shell domes, barnacles, `CrewBadge` "DEEPWELL CREW"); `Arms.Arm2` = huge claw (`Pole` + `Forearm` + `ClawPalm` + 2 `ClawFinger`s, teeth, cream tips), Arm1/3 = claw legs; old lamps removed. Stadium 398 → 467 parts, 0 grey, 0 unanchored, all faces Smooth, nothing collides.
+- **A-AI, same API for BossService:** Arm models + PrimaryPart `Shoulder`, `FuseBox` (tag `BossWeakSpot`, `Index` 1/2/3, CanQuery) and `FuseGlow` (now a ring around the joint) kept. `Eye` moved to `Shellback.Eye` (left floodlight, (−16, 43, 82) from the anchor) and is still the first `Eye` by name, so the stare beam starts there. New `Shellback.CrewBadge` for the story clue (float it up when it sinks, if you like). map.md §8 updated.
+- Check (read-only script in Drowned World, same math as `slam`): 3 weak spots found with glow; slammed joints land 25.3 / 26.8 / 26.8 studs from the core at deck height (was ≈25). Big claw reach is now ≈126 (was ≈99), so its slam strip runs further across the raft: logged in decisions.md. Preview clones were deleted afterwards. Not run in test.rbxlx: no code changed and the map lives only in the shared place; a real fight test comes with your Shellback code task.
+- Screens: `docs/screens/shellback-wide.jpg`, `-face.jpg`, `-claw-slam.jpg`.
+
+For the brothers: story/boss: no story change; this is the Shellback look from story.md §4 (scoreboard shell, floodlight eyes, one big claw, pink glowing joint, Deepwell badge on the shell).
+Waiting on brothers: old items stand (the "Animation Stealer" plugin on this PC: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
+Next: Lobby world `Map.Lobby.Dock` (big PLAY sign).
