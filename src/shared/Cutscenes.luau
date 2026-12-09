@@ -20,6 +20,7 @@ export type Shot = {
 }
 
 export type Def = { Shots: { Shot } }
+type Beat = { Title: string, Text: string }
 
 local function shot(from: Vector3, to: Vector3, lookAt: Vector3, duration: number, caption: string?, speaker: string?): Shot
 	return {
@@ -43,6 +44,48 @@ Cutscenes.Defs = {
 		},
 	},
 } :: { [string]: Def }
+
+-- Story cutscenes (StoryService). Words come from Config `-- Story` (STORY_INTRO_PANELS, STORY_RADIO), so a wording
+-- change needs no code here. Anchor = the crew raft, turned so -Z points "east" (the way the crew sails).
+do
+	local Config = require(script.Parent:WaitForChild("Config")) :: any
+
+	-- Seconds to read a caption: by length, between STORY_CUTSCENE_MIN_SHOT and STORY_CUTSCENE_MAX_SHOT.
+	local function readTime(text: string): number
+		return math.clamp(#text / Config.STORY_CUTSCENE_READ_SPEED, Config.STORY_CUTSCENE_MIN_SHOT, Config.STORY_CUTSCENE_MAX_SHOT)
+	end
+
+	local V = Vector3.new
+	local panels = Config.STORY_INTRO_PANELS :: { Beat }
+	-- One camera move per intro panel (more panels than moves reuse the last one).
+	local introMoves = {
+		{ V(0, 140, 190), V(0, 85, 120), V(0, 0, -40) }, -- high over the empty sea, sinking down
+		{ V(-70, 4, -30), V(70, 4, -30), V(0, 2, -60) }, -- skimming the water: what floats
+		{ V(0, 9, 26), V(0, 13, 8), V(0, 8, -300) }, -- from behind the raft, looking east (the radio)
+		{ V(28, 10, 28), V(-28, 13, 26), V(0, 2, 0) }, -- around the raft: this is yours
+	}
+	local intro: { Shot } = {}
+	for i, beat in panels do
+		local m = introMoves[math.min(i, #introMoves)]
+		local speaker = if i == 3 then "Radio" else beat.Title
+		table.insert(intro, shot(m[1], m[2], m[3], readTime(beat.Text), beat.Text, speaker))
+	end
+	Cutscenes.Defs.Intro = { Shots = intro }
+
+	-- ActII..ActV: the raft from above with the Act's title, then the radio line while looking east.
+	local ROMAN = { "I", "II", "III", "IV", "V" }
+	for act, beat in Config.STORY_RADIO :: { [number]: Beat } do
+		local roman = ROMAN[act]
+		if roman then
+			Cutscenes.Defs["Act" .. roman] = {
+				Shots = {
+					shot(V(0, 70, 90), V(0, 40, 55), V(0, 0, 0), 3, `ACT {roman}`, beat.Title),
+					shot(V(-14, 8, 22), V(14, 11, 18), V(0, 8, -300), readTime(beat.Text), beat.Text, Config.STORY_RADIO_SPEAKER),
+				},
+			}
+		end
+	end
+end
 
 -- Total length of a cutscene in seconds (0 if the id is unknown).
 function Cutscenes.Length(id: string): number
