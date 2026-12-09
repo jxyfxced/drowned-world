@@ -19,7 +19,8 @@ local Sets = {}
 
 -- stage: the scene's frame in world space (x right, y up, -z out to sea); marks: seconds into the scene each shot
 -- starts, so a set can time what happens to the cuts.
-type Ctx = { folder: Folder, anchor: CFrame, at: Vector3, seconds: number, stage: CFrame, marks: { number } }
+-- t0 = os.clock() when the scene started (after() times things from it, so a slow build doesn't make them late).
+type Ctx = { folder: Folder, anchor: CFrame, at: Vector3, seconds: number, stage: CFrame, marks: { number }, t0: number }
 
 local function alive(c: Ctx): boolean
 	return c.folder.Parent ~= nil
@@ -59,11 +60,6 @@ local function ground(c: Ctx, pos: Vector3): number
 	rp.IgnoreWater = true
 	local hit = workspace:Raycast(pos + V(0, 120, 0), V(0, -260, 0), rp)
 	return math.max(if hit then hit.Position.Y else SURFACE, SURFACE)
-end
-
--- Anchor-space direction to world.
-local function dir(c: Ctx, v: Vector3): Vector3
-	return c.anchor:VectorToWorldSpace(v)
 end
 
 -- Hide or show your real character on this screen (the actor stands in your spot).
@@ -132,22 +128,6 @@ local function put(model: Model, feet: Vector3, face: Vector3, drop: number?)
 		local y = feet.Y + upOf(model) - (drop or 0)
 		r.CFrame = CFrame.lookAt(V(feet.X, y, feet.Z), V(face.X, y, face.Z))
 	end
-end
-
--- Walk / run an actor to `feet` over `seconds` (root tweened, legs animated).
-local function go(model: Model, feet: Vector3, seconds: number, anim: string?)
-	local r = model:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not r then
-		return
-	end
-	play(model, anim or "Run", true)
-	local y = feet.Y + upOf(model)
-	local goal = V(feet.X, y, feet.Z)
-	local from = r.Position
-	local flat = V(goal.X - from.X, 0, goal.Z - from.Z)
-	local look = if flat.Magnitude > 0.1 then goal + flat.Unit else goal + r.CFrame.LookVector
-	r.CFrame = CFrame.lookAt(from, V(look.X, from.Y, look.Z))
-	tween(r, seconds, { CFrame = CFrame.lookAt(goal, V(look.X, y, look.Z)) }, Enum.EasingStyle.Linear)
 end
 
 -- A copy of your character (you play yourself), standing at `feet` facing `face`, playing `anim`.
@@ -219,6 +199,13 @@ local function npc(c: Ctx, feet: Vector3, face: Vector3, skin: Color3, shirt: Co
 		end
 	end
 	local head = m:FindFirstChild("Head") :: BasePart?
+	if head and not head:FindFirstChildOfClass("Decal") then -- the head lost its painted face with its texture
+		local f = Instance.new("Decal")
+		f.Name = "face"
+		f.Texture = "rbxasset://textures/face.png"
+		f.Face = Enum.NormalId.Front
+		f.Parent = head
+	end
 	if head and hat then
 		local cap = Instance.new("Part")
 		cap.Size = V(1.3, 0.5, 1.3)
@@ -272,9 +259,7 @@ local function sign(c: Ctx, size: Vector3, cf: CFrame, color: Color3, text: stri
 	return p
 end
 
--- Gully, your gull (the Studio AI gull mesh, Config.BIRD_LOOKS.Gull). Move it by setting / tweening g.target
--- (a CFrameValue: where it is, looking where it faces); g.flap = 1 flying, 0 standing (wings folded).
-type Gull = { target: CFrameValue, flap: number }
+-- A Studio AI mesh (id + texture), loaded once and cloned.
 local meshCache: { [string]: MeshPart | false } = {}
 local function mesh(id: string, tex: string): MeshPart?
 	if meshCache[id] == nil then
@@ -296,52 +281,9 @@ local function mesh(id: string, tex: string): MeshPart?
 	return if m then m:Clone() else nil
 end
 
-local function gull(c: Ctx, cf: CFrame, flap: number?): Gull
-	local g: Gull = { target = Instance.new("CFrameValue"), flap = flap or 1 }
-	g.target.Value = cf
-	g.target.Parent = c.folder
-	task.spawn(function()
-		local look = (Config.BIRD_LOOKS :: any).Gull
-		local k = look.Scale * 0.75
-		local body = mesh(look.Body[1], look.Body[2])
-		local wl = mesh(look.L[1], look.L[2])
-		local wr = mesh(look.R[1], look.R[2])
-		if not (body and wl and wr) or not alive(c) then
-			return
-		end
-		body.Size = look.Body[3] * k
-		body.Parent = c.folder
-		local wings = {}
-		for i, w in { wl, wr } do
-			local info = if i == 1 then look.L else look.R
-			w.Size = info[3] * k
-			w.Parent = c.folder
-			local off = info[4] * k
-			local side = if i == 1 then -1 else 1
-			local h = V(off.X - side * w.Size.X / 2, off.Y - w.Size.Y / 2, off.Z)
-			table.insert(wings, { w, CFrame.new(h), CFrame.new(off - h), side })
-		end
-		local turn = CFrame.Angles(0, math.pi, 0)
-		local conn: RBXScriptConnection
-		conn = RunService.RenderStepped:Connect(function()
-			if not alive(c) then
-				conn:Disconnect()
-				return
-			end
-			local cf2 = g.target.Value * turn
-			body.CFrame = cf2
-			local f = math.sin(os.clock() * 12) * 0.7 * g.flap
-			local r = 1 - g.flap -- standing: wings folded back along its body
-			for _, w in wings do
-				w[1].CFrame = cf2 * w[2] * CFrame.Angles(1.1 * r, 0, 0) * CFrame.Angles(0, w[4] * -1.35 * r, 0) * CFrame.Angles(0, 0, w[4] * f) * w[3]
-			end
-		end)
-	end)
-	return g
-end
-
+-- Run fn `seconds` into the scene (counted from its start, not from now).
 local function after(c: Ctx, seconds: number, fn: () -> ())
-	task.delay(math.max(seconds, 0), function()
+	task.delay(math.max(seconds - (os.clock() - c.t0), 0), function()
 		if alive(c) then
 			fn()
 		end
@@ -357,70 +299,20 @@ local function mark(c: Ctx, i: number): number
 	return c.marks[i] or 0
 end
 
--- Height of the ground under the stage, in stage space (pier deck, else the sea).
-local function floorY(c: Ctx): number
-	return ground(c, c.at) - c.stage.Position.Y
-end
-
 local function seaY(c: Ctx): number
 	return SURFACE - c.stage.Position.Y
 end
 
--- The pier before the flood (the real one is drowned now): a dry boardwalk on posts under the flashback scenes.
-local function boardwalk(c: Ctx, y: number)
-	local wood = Color3.fromRGB(160, 112, 70)
-	part(c, V(12, 1, 70), CFrame.new(S(c, 0, y - 0.55, 8)) * c.stage.Rotation, wood, Enum.Material.WoodPlanks)
-	for _, x in { -5.5, 5.5 } do
-		part(c, V(0.3, 0.3, 70), CFrame.new(S(c, x, y + 2.6, 8)) * c.stage.Rotation, Color3.fromRGB(240, 236, 226)) -- rail
-		for z = -24, 40, 8 do
-			part(c, V(0.3, 2.6, 0.3), CFrame.new(S(c, x, y + 1.3, z)), Color3.fromRGB(240, 236, 226))
-			part(c, V(1.2, 30, 1.2), CFrame.new(S(c, x, y - 16, z)), Color3.fromRGB(110, 80, 52), Enum.Material.Wood) -- posts
-		end
-	end
+-- A part in stage space (centre x, y, z), turned `ry` radians round its up axis.
+local function box(c: Ctx, size: Vector3, x: number, y: number, z: number, color: Color3, mat: Enum.Material?, ry: number?, shape: Enum.PartType?): Part
+	return part(c, size, c.stage * CFrame.new(x, y, z) * CFrame.Angles(0, ry or 0, 0), color, mat, shape)
 end
 
-local BALLOONS = { Color3.fromRGB(255, 80, 90), Color3.fromRGB(255, 210, 60), Color3.fromRGB(80, 200, 255), Color3.fromRGB(120, 230, 120), Color3.fromRGB(200, 120, 255) }
-local CROWD = {
-	{ Color3.fromRGB(234, 192, 160), Color3.fromRGB(240, 90, 90), Color3.fromRGB(60, 70, 120) },
-	{ Color3.fromRGB(150, 100, 70), Color3.fromRGB(255, 200, 60), Color3.fromRGB(240, 240, 240) },
-	{ Color3.fromRGB(196, 140, 100), Color3.fromRGB(80, 180, 230), Color3.fromRGB(70, 60, 50) },
-	{ Color3.fromRGB(120, 80, 56), Color3.fromRGB(120, 210, 120), Color3.fromRGB(40, 80, 140) },
-}
-
-local function balloons(c: Ctx, centre: Vector3, count: number, rise: number, seconds: number)
-	local rng = Random.new(7)
-	local side, out = c.stage.RightVector, c.stage.LookVector
-	for i = 1, count do
-		local start = centre + side * rng:NextNumber(-12, 12) + out * rng:NextNumber(-2, 8) + V(0, rng:NextNumber(4, 8), 0)
-		local b = part(c, V(1.6, 2, 1.6), CFrame.new(start), BALLOONS[(i - 1) % #BALLOONS + 1], Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		local str = part(c, V(0.08, 3, 0.08), CFrame.new(start - V(0, 2.4, 0)), Color3.new(1, 1, 1))
-		local up = V(rng:NextNumber(-3, 3), rise * rng:NextNumber(0.7, 1.2), rng:NextNumber(-3, 3))
-		tween(b, seconds, { CFrame = CFrame.new(start + up) }, Enum.EasingStyle.Linear)
-		tween(str, seconds, { CFrame = CFrame.new(start + up - V(0, 2.4, 0)) }, Enum.EasingStyle.Linear)
-	end
-end
-
-local function confetti(c: Ctx, where: Vector3)
-	local p = part(c, V(20, 1, 6), CFrame.new(where), Color3.new(1, 1, 1))
-	p.Transparency = 1
-	local e = Instance.new("ParticleEmitter")
-	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	e.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, BALLOONS[1]), ColorSequenceKeypoint.new(0.5, BALLOONS[2]), ColorSequenceKeypoint.new(1, BALLOONS[3]) })
-	e.Rate = 50
-	e.Lifetime = NumberRange.new(2, 3)
-	e.Speed = NumberRange.new(2, 5)
-	e.Acceleration = V(0, -6, 0)
-	e.Size = NumberSequence.new(0.4)
-	e.RotSpeed = NumberRange.new(-200, 200)
-	e.Parent = p
-end
-
--- The Deepwell rig out at sea at `base` (world, on the water): legs, deck, tower, a drill that goes down, a flare.
+-- The Deepwell rig out at sea at `base` (world, on the water): the Studio AI rig (Config.CUTSCENE_RIG_MESH), plain
+-- parts if it can't load, the DEEPWELL sign and a gas flare. Returns the flare.
 local function rig(c: Ctx, base: Vector3): BasePart
 	local yellow, red, white = Color3.fromRGB(250, 200, 40), Color3.fromRGB(220, 60, 50), Color3.fromRGB(240, 240, 240)
 	local toShore = V(c.stage.Position.X - base.X, 0, c.stage.Position.Z - base.Z).Unit
-	-- The Studio AI rig (Config.CUTSCENE_RIG_MESH: legs, deck, striped tower, cabin, helipad); plain parts if it
-	-- can't load.
 	local look = Config.CUTSCENE_RIG_MESH
 	local body = mesh(look[1], look[2])
 	if body and alive(c) then
@@ -439,16 +331,6 @@ local function rig(c: Ctx, base: Vector3): BasePart
 		end
 	end
 	sign(c, V(12, 3, 0.4), CFrame.lookAt(base + V(0, 23.5, 0) + toShore * 14.6, base + V(0, 23.5, 0) + toShore * 20), Color3.fromRGB(30, 60, 120), "DEEPWELL", Color3.fromRGB(255, 220, 80))
-	local drill = part(c, V(1.4, 30, 1.4), CFrame.new(base + V(0, 2, 0)), Color3.fromRGB(70, 70, 80), Enum.Material.Metal)
-	task.spawn(function()
-		local a, t0 = 0, os.clock()
-		while alive(c) do
-			a += 0.25
-			local down = math.min(os.clock() - t0, 10) * 0.6 -- down, down, down
-			drill.CFrame = CFrame.new(base + V(0, 2 - down, 0)) * CFrame.Angles(0, a, 0)
-			task.wait()
-		end
-	end)
 	part(c, V(14, 0.8, 0.8), CFrame.new(base + V(17, 18, 0)), yellow, Enum.Material.Metal)
 	local flame = part(c, V(2.4, 3.4, 2.4), CFrame.new(base + V(24.5, 19.5, 0)), Color3.fromRGB(255, 150, 40), Enum.Material.Neon, Enum.PartType.Ball)
 	local fire = Instance.new("Fire")
@@ -458,369 +340,721 @@ local function rig(c: Ctx, base: Vector3): BasePart
 	return flame
 end
 
--- A flat-roofed house sticking out of the flood (Palm Street), roof top at stage height `top`; the water sheet
--- rises from `waterFrom` to `waterTo` over the scene. Neighbours' roofs and junk around it.
-local function roof(c: Ctx, top: number, waterFrom: number, waterTo: number, night: boolean?)
-	-- Clear the real town's bits (lamp posts, wires) that stand where this roof is, just for the movie.
-	-- (Scan by position: many map parts can't be found by a box query.)
-	local hidden = {}
-	local centre = c.stage.Position
-	local root = workspace:FindFirstChild("Map") or workspace
-	for _, p in root:GetDescendants() do
-		if p:IsA("BasePart") and not p:IsDescendantOf(c.folder) and p.LocalTransparencyModifier < 1 then
-			local d = Vector2.new(p.Position.X - centre.X, p.Position.Z - centre.Z).Magnitude
-			if d < 19 + math.min(p.Size.Magnitude / 2, 12) and p.Position.Y + p.Size.Y / 2 > centre.Y + top - 3 then
-				p.LocalTransparencyModifier = 1
-				table.insert(hidden, p)
-			end
-		end
+-- The quake out at sea: the rig's flare bursts and the sea boils round it.
+local function burst(c: Ctx, base: Vector3, flame: BasePart)
+	local boom = part(c, V(4, 4, 4), CFrame.new(base + V(0, 10, 0)), Color3.fromRGB(255, 170, 60), Enum.Material.Neon, Enum.PartType.Ball)
+	tween(boom, 1.2, { Size = V(60, 60, 60), Transparency = 1 }, Enum.EasingStyle.Quad)
+	flame.Size = V(8, 10, 8)
+	local foam = part(c, V(1, 10, 10), CFrame.new(base + V(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(235, 250, 255), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	tween(foam, 3, { Size = V(1, 120, 120) }, Enum.EasingStyle.Quad)
+	local boil = Instance.new("ParticleEmitter")
+	boil.Color = ColorSequence.new(Color3.fromRGB(230, 250, 255))
+	boil.Rate = 80
+	boil.Lifetime = NumberRange.new(1, 2)
+	boil.Speed = NumberRange.new(10, 22)
+	boil.SpreadAngle = Vector2.new(40, 40)
+	boil.Size = NumberSequence.new(3, 7)
+	boil.Transparency = NumberSequence.new(0.2, 1)
+	boil.Parent = foam
+end
+
+-- Town pieces (stage space; street level y = 0) ------------------------------------------------------------------------
+
+local WHITE = Color3.fromRGB(245, 245, 240)
+local GLASS = Color3.fromRGB(150, 205, 235)
+local PHONE = Color3.fromRGB(30, 30, 36)
+local BALLOONS = { Color3.fromRGB(255, 80, 90), Color3.fromRGB(255, 210, 60), Color3.fromRGB(80, 200, 255), Color3.fromRGB(120, 230, 120), Color3.fromRGB(200, 120, 255) }
+-- Townspeople's colours: skin, shirt, trousers.
+local LOOKS = {
+	{ Color3.fromRGB(234, 192, 160), Color3.fromRGB(240, 90, 90), Color3.fromRGB(60, 70, 120) },
+	{ Color3.fromRGB(150, 100, 70), Color3.fromRGB(255, 200, 60), Color3.fromRGB(240, 240, 240) },
+	{ Color3.fromRGB(196, 140, 100), Color3.fromRGB(80, 180, 230), Color3.fromRGB(70, 60, 50) },
+	{ Color3.fromRGB(120, 80, 56), Color3.fromRGB(120, 210, 120), Color3.fromRGB(40, 80, 140) },
+	{ Color3.fromRGB(226, 180, 150), Color3.fromRGB(255, 150, 200), Color3.fromRGB(90, 90, 100) },
+	{ Color3.fromRGB(170, 120, 90), Color3.fromRGB(255, 140, 50), Color3.fromRGB(50, 50, 60) },
+}
+
+-- A townsperson in stage space with feet at (x, y, z), facing (fx, fz); isKid = a smaller child.
+local function townie(c: Ctx, x: number, y: number, z: number, fx: number, fz: number, look: number, anim: string?, isKid: boolean?): Model?
+	local l = LOOKS[(look - 1) % #LOOKS + 1]
+	local m = npc(c, S(c, x, y, z), S(c, fx, y, fz), l[1], l[2], l[3], anim)
+	if m and isKid then
+		pcall(function()
+			m:ScaleTo(0.65)
+		end)
+		put(m, S(c, x, y, z), S(c, fx, y, fz))
 	end
-	c.folder.Destroying:Once(function()
-		for _, p in hidden do
-			p.LocalTransparencyModifier = 0
+	return m
+end
+
+-- Walk / run an actor to stage (x, y, z) over `seconds`; returns the tween (Cancel stops it where it is). A new
+-- move or face() stops the actor's last move first, so a late tween never turns it back.
+local moving: { [Model]: Tween } = {}
+local function move(c: Ctx, m: Model?, x: number, y: number, z: number, seconds: number, anim: string, speed: number?): Tween?
+	local r = m and m:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not (m and r) then
+		return nil
+	end
+	if moving[m] then
+		moving[m]:Cancel()
+	end
+	local feet = S(c, x, y, z)
+	local goal = V(feet.X, feet.Y + upOf(m), feet.Z)
+	local flat = V(goal.X - r.Position.X, 0, goal.Z - r.Position.Z)
+	if flat.Magnitude > 0.1 then
+		r.CFrame = CFrame.lookAt(r.Position, r.Position + flat)
+	end
+	play(m, anim, true, speed or 1)
+	local ahead = if flat.Magnitude > 0.1 then flat else r.CFrame.LookVector
+	local t = TweenService:Create(r, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { CFrame = CFrame.lookAt(goal, goal + ahead) })
+	t:Play()
+	moving[m] = t
+	t.Completed:Once(function()
+		if moving[m] == t then
+			moving[m] = nil
 		end
 	end)
-	local wall = Color3.fromRGB(245, 215, 170)
-	part(c, V(20, 12, 16), CFrame.new(S(c, 0, top - 6.5, 0)) * c.stage.Rotation, wall, Enum.Material.Concrete)
-	part(c, V(21, 1, 17), CFrame.new(S(c, 0, top - 0.5, 0)) * c.stage.Rotation, Color3.fromRGB(190, 90, 70), Enum.Material.Slate)
-	part(c, V(2, 4, 2), CFrame.new(S(c, -7, top + 2, -5)) * c.stage.Rotation, Color3.fromRGB(160, 80, 60), Enum.Material.Brick) -- chimney
-	part(c, V(0.2, 7, 0.2), CFrame.new(S(c, 7, top + 3.5, -5)), Color3.fromRGB(120, 120, 130), Enum.Material.Metal) -- TV aerial
-	part(c, V(3, 0.2, 0.2), CFrame.new(S(c, 7, top + 6.5, -5)) * c.stage.Rotation, Color3.fromRGB(120, 120, 130), Enum.Material.Metal)
-	local rng = Random.new(5)
-	for i = 1, 7 do
-		local a = (i / 7) * math.pi * 2
-		local d = rng:NextNumber(38, 70)
-		local h = rng:NextNumber(-1, 3)
-		local p = S(c, math.cos(a) * d, waterTo + h - 4, math.sin(a) * d - 10)
-		part(c, V(rng:NextNumber(14, 22), 8, rng:NextNumber(12, 18)), CFrame.new(p) * CFrame.Angles(0, a, 0), wall:Lerp(Color3.fromRGB(200, 170, 140), rng:NextNumber()), Enum.Material.Concrete)
-		part(c, V(16, 1, 14), CFrame.new(p + V(0, 4.5, 0)) * CFrame.Angles(0, a, 0), Color3.fromRGB(170, 80, 60), Enum.Material.Slate)
+	return t
+end
+
+-- Turn an actor where it stands to face stage point (fx, fz).
+local function face(c: Ctx, m: Model?, fx: number, fz: number)
+	local r = m and m:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if m and moving[m] then
+		moving[m]:Cancel()
+		moving[m] = nil
 	end
-	local water = part(c, V(400, 1, 400), CFrame.new(S(c, 0, waterFrom, 0)), if night then Color3.fromRGB(20, 50, 80) else Color3.fromRGB(50, 150, 190), Enum.Material.Glass)
-	water.Transparency = 0.15
-	tween(water, c.seconds, { CFrame = CFrame.new(S(c, 0, waterTo, 0)) }, Enum.EasingStyle.Linear)
-	for _ = 1, 6 do
-		local p = S(c, rng:NextNumber(-30, 30), waterTo + 0.3, rng:NextNumber(-40, -12))
-		local junk = part(c, V(rng:NextNumber(2, 5), 0.6, rng:NextNumber(1, 2)), CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), Color3.fromRGB(150, 110, 70), Enum.Material.WoodPlanks)
-		tween(junk, c.seconds, { CFrame = CFrame.new(p + c.stage.RightVector * 8) * CFrame.Angles(0, rng:NextNumber(0, 3), 0) }, Enum.EasingStyle.Linear)
+	if r then
+		local p = S(c, fx, 0, fz)
+		r.CFrame = CFrame.lookAt(r.Position, V(p.X, r.Position.Y, p.Z))
 	end
 end
 
-local function radio(c: Ctx, where: Vector3, face: Vector3)
-	part(c, V(1.6, 1, 0.7), CFrame.lookAt(where + V(0, 0.5, 0), face + V(0, 0.5, 0)), Color3.fromRGB(230, 70, 50))
-	part(c, V(0.1, 1.6, 0.1), CFrame.new(where + V(0.6, 1.6, 0)), Color3.fromRGB(180, 180, 190), Enum.Material.Metal)
+-- A balloon on a string. While tied, the string runs from tie() (a hand) up to the balloon, which bobs a little;
+-- set b.free = true (someone let go) and it floats away, the string hanging under it. Never a free balloon for no reason.
+type Balloon = { free: boolean }
+local function balloon(c: Ctx, color: Color3, tie: () -> Vector3?, lift: Vector3): Balloon
+	local b: Balloon = { free = false }
+	local ball = part(c, V(1.5, 1.8, 1.5), CFrame.new(), color, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	local str = part(c, V(0.05, 0.05, 1), CFrame.new(), WHITE)
+	ball.Transparency, str.Transparency = 1, 1
+	local pos: Vector3? = nil
+	local seed = math.random() * 10
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function(dt)
+		if not alive(c) then
+			conn:Disconnect()
+			return
+		end
+		local t = os.clock() + seed
+		local low: Vector3
+		if b.free and pos then
+			pos += V(math.sin(t) * 0.8, 5, math.cos(t * 0.7) * 0.8) * dt
+			low = (pos :: Vector3) - V(math.sin(t * 2) * 0.4, lift.Y, 0)
+		else
+			local p = tie()
+			if not p then
+				return
+			end
+			low = p
+			local goal = p + lift + V(math.sin(t * 1.3) * 0.25, math.sin(t * 0.9) * 0.15, math.cos(t * 1.1) * 0.25)
+			pos = if pos then pos:Lerp(goal, math.min(dt * 6, 1)) else goal
+		end
+		local at = pos :: Vector3
+		ball.CFrame = CFrame.new(at)
+		ball.Transparency, str.Transparency = 0, 0
+		local bottom = at - V(0, 0.9, 0)
+		local len = math.max((bottom - low).Magnitude, 0.1)
+		str.Size = V(0.05, 0.05, len)
+		str.CFrame = CFrame.lookAt((bottom + low) / 2, bottom)
+	end)
+	return b
+end
+
+local function handOf(m: Model?): () -> Vector3?
+	local hand = m and m:FindFirstChild("RightHand") :: BasePart?
+	return function()
+		return if hand and hand.Parent then hand.Position - V(0, 0.2, 0) else nil
+	end
+end
+
+-- A phone in an actor's hand (gone again with put away).
+local phones: { [Model]: BasePart } = {}
+local function phone(m: Model?)
+	local p = hold(m, V(0.5, 0.9, 0.12), PHONE)
+	if m and p then
+		phones[m] = p
+	end
+end
+
+-- A car as one Model (pivot on the road, front = -z); place it with carAt.
+local function car(c: Ctx, color: Color3): Model
+	local m = Instance.new("Model")
+	m.Name = "Car"
+	local function add(size: Vector3, pos: Vector3, col: Color3, mat: Enum.Material?, shape: Enum.PartType?): Part
+		local p = part(c, size, CFrame.new(pos), col, mat, shape)
+		p.Parent = m
+		return p
+	end
+	add(V(4.6, 1.5, 9), V(0, 1.35, 0), color)
+	add(V(4.2, 1.4, 4.8), V(0, 2.8, 0.5), color)
+	add(V(4.3, 0.9, 4.9), V(0, 2.9, 0.5), GLASS, Enum.Material.Glass)
+	for _, x in { -2.15, 2.15 } do
+		for _, z in { -2.9, 2.9 } do
+			add(V(0.7, 1.7, 1.7), V(x, 0.85, z), Color3.fromRGB(35, 35, 40), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		end
+		add(V(0.9, 0.5, 0.2), V(x * 0.75, 1.5, -4.55), Color3.fromRGB(255, 250, 220), Enum.Material.Neon) -- headlights
+		add(V(0.9, 0.5, 0.2), V(x * 0.75, 1.5, 4.55), Color3.fromRGB(200, 40, 40), Enum.Material.Neon) -- tail lights
+	end
+	m.WorldPivot = CFrame.new()
+	m.Parent = c.folder
+	return m
+end
+
+local function carAt(c: Ctx, m: Model, x: number, z: number, ry: number)
+	m:PivotTo(c.stage * CFrame.new(x, 0.1, z) * CFrame.Angles(0, ry, 0))
+end
+
+local function palm(c: Ctx, x: number, y: number, z: number, seed: number)
+	local rng = Random.new(seed)
+	local base = c.stage * CFrame.new(x, y, z) * CFrame.Angles(rng:NextNumber(-0.08, 0.08), rng:NextNumber(0, 6.28), rng:NextNumber(-0.08, 0.08))
+	part(c, V(0.9, 13, 0.9), base * CFrame.new(0, 6.5, 0), Color3.fromRGB(150, 110, 70), Enum.Material.Wood)
+	local crown = base * CFrame.new(0, 13, 0)
+	for i = 1, 7 do
+		part(c, V(1.5, 0.2, 6.5), crown * CFrame.Angles(0, i / 7 * math.pi * 2, 0) * CFrame.Angles(-0.4, 0, 0) * CFrame.new(0, 0, -3), Color3.fromRGB(70, 175, 70))
+	end
+	for i = 1, 3 do
+		part(c, V(0.8, 0.8, 0.8), crown * CFrame.Angles(0, i * 2.1, 0) * CFrame.new(0, -0.5, -0.6), Color3.fromRGB(120, 85, 45), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	end
+end
+
+local function lamp(c: Ctx, x: number, y: number, z: number, armX: number)
+	local metal = Color3.fromRGB(70, 90, 110)
+	box(c, V(0.4, 12, 0.4), x, y + 6, z, metal, Enum.Material.Metal)
+	box(c, V(math.abs(armX), 0.3, 0.3), x + armX / 2, y + 12, z, metal, Enum.Material.Metal)
+	box(c, V(1.4, 0.6, 0.9), x + armX, y + 11.7, z, Color3.fromRGB(255, 245, 210))
+end
+
+-- A shop on Palm Street: side = 1 (right of the street) or -1, its front on the sidewalk (|x| = 12).
+local function shop(c: Ctx, side: number, z: number, wall: Color3, awning: Color3, name: string)
+	box(c, V(16, 12, 16), side * 20, 6, z, wall)
+	box(c, V(0.3, 5, 8), side * 11.9, 3.2, z + 2.5, GLASS, Enum.Material.Glass)
+	box(c, V(0.3, 7, 3.2), side * 11.9, 3.5, z - 4.5, Color3.fromRGB(110, 80, 60), Enum.Material.Wood)
+	part(c, V(3.2, 0.3, 16), c.stage * CFrame.new(side * 10.5, 8.1, z) * CFrame.Angles(0, 0, side * math.rad(18)), awning, Enum.Material.Fabric)
+	sign(c, V(12, 2.4, 0.4), CFrame.lookAt(S(c, side * 11.8, 10.5, z), S(c, 0, 10.5, z)), WHITE, name, awning)
+end
+
+-- A house on Palm Street (side = 1 right, -1 left): front door to the street, porch, path; hedges (or a white picket
+-- fence) along the sidewalk with a gap at the path.
+local function house(c: Ctx, side: number, z: number, wall: Color3, roofCol: Color3, picket: boolean?)
+	local cx = side * 25
+	box(c, V(14, 10, 14), cx, 5, z, wall)
+	part(c, V(10.6, 10.6, 15.2), c.stage * CFrame.new(cx, 10, z) * CFrame.Angles(0, 0, math.rad(45)), roofCol, Enum.Material.Slate)
+	box(c, V(0.3, 7, 3.4), side * 17.9, 3.6, z, WHITE, Enum.Material.Wood)
+	for _, dz in { -4.5, 4.5 } do
+		box(c, V(0.3, 3, 3), side * 17.9, 5.5, z + dz, GLASS, Enum.Material.Glass)
+	end
+	box(c, V(2.6, 0.6, 8), side * 16.6, 0.3, z, Color3.fromRGB(190, 150, 110), Enum.Material.WoodPlanks) -- porch
+	part(c, V(3, 0.3, 8.6), c.stage * CFrame.new(side * 16.5, 8, z) * CFrame.Angles(0, 0, side * math.rad(-12)), roofCol, Enum.Material.Slate) -- porch roof
+	for _, dz in { -3.9, 3.9 } do
+		box(c, V(0.3, 7.7, 0.3), side * 15.5, 4.2, z + dz, WHITE)
+	end
+	box(c, V(3.2, 0.12, 2.4), side * 13.7, 0.06, z, Color3.fromRGB(205, 200, 190), Enum.Material.Concrete) -- path
+	for _, s in { -1, 1 } do
+		local from, to = z + s * 1.7, z + s * 12
+		local len, mid = math.abs(to - from), (from + to) / 2
+		if picket then
+			box(c, V(0.2, 0.3, len), side * 12.4, 2.2, mid, WHITE)
+			box(c, V(0.2, 0.3, len), side * 12.4, 1.1, mid, WHITE)
+			for pz = math.min(from, to), math.max(from, to), 1.1 do
+				box(c, V(0.3, 2.8, 0.5), side * 12.4, 1.4, pz, WHITE)
+			end
+		else
+			box(c, V(1.4, 2.4, len), side * 12.6, 1.2, mid, Color3.fromRGB(60, 140, 60), Enum.Material.Grass)
+		end
+	end
+end
+
+-- A plain cottage on a back street (front door to -z, toward the sea).
+local function cottage(c: Ctx, x: number, z: number, wall: Color3, roofCol: Color3)
+	box(c, V(12, 9, 11), x, 4.5, z, wall)
+	part(c, V(9.2, 9.2, 11.8), c.stage * CFrame.new(x, 9, z) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, math.rad(45)), roofCol, Enum.Material.Slate)
+	box(c, V(3, 6.5, 0.3), x, 3.25, z - 5.6, WHITE, Enum.Material.Wood)
+	for _, dx in { -3.6, 3.6 } do
+		box(c, V(2.6, 2.6, 0.3), x + dx, 5, z - 5.6, GLASS, Enum.Material.Glass)
+	end
+end
+
+local function tree(c: Ctx, x: number, z: number, size: number)
+	box(c, V(1, size * 0.8, 1), x, size * 0.4, z, Color3.fromRGB(120, 85, 55), Enum.Material.Wood)
+	box(c, V(size, size * 0.85, size), x, size * 0.95, z, Color3.fromRGB(80, 165, 75), Enum.Material.Grass, nil, Enum.PartType.Ball)
+end
+
+-- Sunny Bay before the flood: Palm Street running down to the beach walk, the beach and the sea (stage -z); shops at
+-- the bottom, houses further up, palms, lamps, parked cars, the Deepwell rig far out at sea. Returns the sea height.
+local function town(c: Ctx): number
+	local sea = -3
+	box(c, V(1400, 2, 1000), 0, -1, 488, Color3.fromRGB(110, 190, 90), Enum.Material.Grass)
+	box(c, V(1400, 4, 40), 0, -3.2, -55, Color3.fromRGB(240, 220, 160), Enum.Material.Sand) -- dry sand, top -1.2
+	box(c, V(1400, 4, 30), 0, -3.6, -88, Color3.fromRGB(205, 185, 135), Enum.Material.Sand) -- wet sand at the water
+	for x = -2048, 2048, 2048 do -- the sea (parts stop at 2048 studs, so tiles)
+		for _, z in { -1100, -3148 } do
+			box(c, V(2048, 4, 2048), x, sea - 2, z, Color3.fromRGB(40, 150, 200), Enum.Material.Glass)
+		end
+	end
+	box(c, V(1400, 3, 12), 0, -1, -28, Color3.fromRGB(232, 222, 200), Enum.Material.Concrete) -- beach walk, top 0.5
+	box(c, V(1400, 0.2, 10), 0, 0.05, -17, Color3.fromRGB(62, 64, 70), Enum.Material.Asphalt) -- Shore Drive
+	box(c, V(14, 0.2, 1000), 0, 0.05, 488, Color3.fromRGB(62, 64, 70), Enum.Material.Asphalt) -- Palm Street
+	for _, sx in { -1, 1 } do
+		box(c, V(5, 1, 1000), sx * 9.5, 0, 488, Color3.fromRGB(215, 212, 205), Enum.Material.Concrete) -- sidewalks, top 0.5
+	end
+	for x = -120, 120, 10 do
+		if math.abs(x) > 8 then
+			box(c, V(4, 0.06, 0.4), x, 0.18, -17, Color3.fromRGB(250, 210, 60))
+		end
+	end
+	for z = -8, 260, 10 do
+		box(c, V(0.4, 0.06, 4), 0, 0.18, z, Color3.fromRGB(250, 210, 60))
+	end
+	for x = -6, 6, 2 do -- crosswalk from Palm Street to the beach walk
+		box(c, V(1.1, 0.06, 9), x, 0.18, -17, WHITE)
+	end
+	-- the sea wall's railing along the beach walk, steps down to the sand
+	for x = -60, 60, 6 do
+		box(c, V(0.3, 3, 0.3), x, 2, -33.6, WHITE)
+	end
+	box(c, V(122, 0.3, 0.3), 0, 3.4, -33.6, WHITE)
+	box(c, V(122, 0.2, 0.2), 0, 2.1, -33.6, WHITE)
+	box(c, V(4, 0.6, 1.2), 70, -0.3, -35, Color3.fromRGB(232, 222, 200), Enum.Material.Concrete)
+	-- the fun day banner over the beach walk (story clue: Deepwell's party that day)
+	for _, x in { -13.5, 13.5 } do
+		box(c, V(0.5, 14, 0.5), x, 7.5, -23, Color3.fromRGB(70, 90, 110), Enum.Material.Metal)
+	end
+	sign(c, V(26.5, 2.6, 0.2), CFrame.lookAt(S(c, 0, 13, -23), S(c, 0, 13, 0)), Color3.fromRGB(40, 110, 220), "DEEPWELL FAMILY FUN DAY · MARCH 14", Color3.fromRGB(255, 230, 90))
+	-- shops at the bottom of Palm Street, houses further up (yours: the yellow one with the white fence, right, z 100)
+	shop(c, -1, -2, Color3.fromRGB(255, 205, 220), Color3.fromRGB(230, 70, 120), "ICE CREAM")
+	shop(c, -1, 16, Color3.fromRGB(190, 225, 240), Color3.fromRGB(40, 110, 170), "BAIT & TACKLE")
+	shop(c, 1, -2, Color3.fromRGB(255, 225, 160), Color3.fromRGB(240, 120, 40), "SURF SHOP")
+	shop(c, 1, 16, Color3.fromRGB(235, 240, 235), Color3.fromRGB(200, 50, 50), "DINER")
+	local walls = { Color3.fromRGB(170, 220, 230), Color3.fromRGB(255, 200, 170), Color3.fromRGB(200, 230, 180), Color3.fromRGB(240, 210, 240), Color3.fromRGB(250, 240, 220) }
+	local roofs = { Color3.fromRGB(190, 90, 70), Color3.fromRGB(70, 110, 160), Color3.fromRGB(120, 90, 70) }
+	local n = 0
+	for z = 52, 196, 24 do
+		for _, side in { -1, 1 } do
+			n += 1
+			if side == 1 and z == 100 then
+				house(c, 1, 100, Color3.fromRGB(255, 225, 110), Color3.fromRGB(190, 90, 70), true) -- your home
+			else
+				house(c, side, z, walls[n % #walls + 1], roofs[n % #roofs + 1])
+			end
+		end
+	end
+	-- the shore road: a row of beach shops, cafes and a hotel facing the sea on both sides of Palm Street
+	local rng = Random.new(14)
+	local fronts = { Color3.fromRGB(255, 220, 180), Color3.fromRGB(180, 225, 235), Color3.fromRGB(255, 240, 200), Color3.fromRGB(240, 200, 220), Color3.fromRGB(210, 235, 200) }
+	local trims = { Color3.fromRGB(230, 90, 70), Color3.fromRGB(40, 120, 190), Color3.fromRGB(250, 170, 40) }
+	for _, side in { -1, 1 } do
+		for i, x in { 40, 62, 84, 106, 128, 150, 172, 194 } do
+			local h = if i == 3 and side == -1 then 30 else rng:NextNumber(10, 18)
+			box(c, V(19, h, 14), side * x, h / 2, -3, fronts[rng:NextInteger(1, #fronts)])
+			box(c, V(19.4, 0.6, 14.4), side * x, h + 0.3, -3, trims[rng:NextInteger(1, #trims)])
+			for y = 3.5, h - 3, 5 do
+				box(c, V(15, 2.4, 0.3), side * x, y, -10.05, GLASS, Enum.Material.Glass)
+			end
+			part(c, V(17, 0.3, 3.2), c.stage * CFrame.new(side * x, 8.2, -11.4) * CFrame.Angles(math.rad(-15), 0, 0), trims[rng:NextInteger(1, #trims)], Enum.Material.Fabric)
+		end
+	end
+	box(c, V(1400, 1, 3), 0, 0, -10.5, Color3.fromRGB(215, 212, 205), Enum.Material.Concrete) -- the shore road's sidewalk
+	-- back streets: rows of cottages and garden trees behind Palm Street
+	for _, side in { -1, 1 } do
+		for _, x in { 55, 85, 115, 145 } do
+			for z = 44, 260, 26 do
+				cottage(c, side * x, z, fronts[rng:NextInteger(1, #fronts)], ({ Color3.fromRGB(190, 90, 70), Color3.fromRGB(70, 110, 160), Color3.fromRGB(120, 90, 70) })[rng:NextInteger(1, 3)])
+				if rng:NextNumber() < 0.6 then
+					tree(c, side * (x + rng:NextNumber(-4, 4)), z + 13, rng:NextNumber(6, 9)) -- in the garden between two cottages
+				end
+			end
+		end
+		box(c, V(10, 0.2, 1000), side * 70, 0.05, 488, Color3.fromRGB(62, 64, 70), Enum.Material.Asphalt) -- back street
+	end
+	for i, z in { 30, 64, 88, 136, 160, 184 } do
+		palm(c, (if i % 2 == 0 then -1 else 1) * 11, 0.5, z, i)
+	end
+	for i, x in { -40, -24, 24, 40, 56 } do
+		palm(c, x, 0.5, -24, 20 + i)
+	end
+	for _, z in { 8, 48, 112 } do
+		lamp(c, 7.6, 0.5, z, -1.6)
+		lamp(c, -7.6, 0.5, z + 20, 1.6)
+	end
+	-- parked cars at the curbs (front = -z; turned round on the other side)
+	carAt(c, car(c, Color3.fromRGB(80, 130, 220)), 5.2, 38, 0)
+	carAt(c, car(c, Color3.fromRGB(240, 240, 240)), -5.2, 12, math.pi)
+	carAt(c, car(c, Color3.fromRGB(230, 70, 60)), -5.2, 128, math.pi)
+	-- the beach: an umbrella and a towel, a lifeguard tower, a sandcastle
+	box(c, V(0.3, 7, 0.3), -22, 2.3, -50, WHITE)
+	part(c, V(0.4, 8, 8), c.stage * CFrame.new(-22, 5.8, -50) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 120, 80), Enum.Material.Fabric, Enum.PartType.Cylinder)
+	box(c, V(3, 0.1, 5), -19, -1.15, -50, Color3.fromRGB(80, 160, 230), Enum.Material.Fabric)
+	for _, x in { -1.5, 1.5 } do
+		for _, z in { -1.5, 1.5 } do
+			box(c, V(0.4, 6, 0.4), 34 + x, 1.8, -58 + z, WHITE, Enum.Material.Wood)
+		end
+	end
+	box(c, V(5, 3.5, 5), 34, 6.5, -58, Color3.fromRGB(230, 60, 50), Enum.Material.Wood)
+	box(c, V(5.6, 0.4, 5.6), 34, 8.4, -58, WHITE)
+	box(c, V(2, 1.2, 2), -12, -0.6, -60, Color3.fromRGB(230, 205, 140), Enum.Material.Sand)
+	box(c, V(0.9, 1, 0.9), -12, 0.5, -60, Color3.fromRGB(230, 205, 140), Enum.Material.Sand)
+	-- out at sea: a sailboat
+	box(c, V(4, 1.5, 12), 70, sea + 0.5, -170, WHITE)
+	box(c, V(0.3, 14, 0.3), 70, sea + 8, -170, WHITE)
+	box(c, V(0.2, 11, 5), 70, sea + 8, -167.5, Color3.fromRGB(255, 250, 240), Enum.Material.Fabric)
+	-- inland: hills and the water tower behind the town
+	for i, x in { -260, -80, 120, 300 } do
+		box(c, V(260, 150, 260), x, -40, 620 + (i % 2) * 90, Color3.fromRGB(100, 175, 95), Enum.Material.Grass, nil, Enum.PartType.Ball)
+	end
+	for _, x in { -3, 3 } do
+		for _, z in { -3, 3 } do
+			box(c, V(0.6, 26, 0.6), 70 + x, 13, 300 + z, Color3.fromRGB(150, 160, 170), Enum.Material.Metal)
+		end
+	end
+	part(c, V(12, 11, 11), c.stage * CFrame.new(70, 31, 300) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(120, 200, 230), Enum.Material.Metal, Enum.PartType.Cylinder)
+	sign(c, V(9, 2.4, 0.2), CFrame.lookAt(S(c, 70, 31, 294.3), S(c, 70, 31, 0)), Color3.fromRGB(120, 200, 230), "SUNNY BAY", WHITE)
+	return sea
 end
 
 -- Scenes (Config.STORY_OPENING) ---------------------------------------------------------------------------------------
 
 local builders: { [string]: (Ctx) -> () } = {}
 
--- 1. The party on the pier; then you sit with fries, a gull lands, you share, it's your friend.
-builders.Party = function(c)
+-- The day of the flood, one continuous set over 8 shots (marks 1..8): a normal afternoon; 2:14 the quake; 2:15 the
+-- alert; everyone runs home; the sea comes up Palm Street when you are almost at your gate. Everyone stands where
+-- what they do makes sense: the vendor behind her cart, the kid by her mom, the man at the rail, people on sidewalks.
+builders.Town = function(c)
 	hideMe(c)
-	local y = math.max(floorY(c), seaY(c) + 2.5) -- before the flood the pier stood above the sea
-	boardwalk(c, y)
-	local me = actor(c, S(c, 0, y, 0), S(c, -2, y, 30), "Laugh")
-	-- The town at the party, each doing their own thing (no one stands and waves at the camera):
-	-- Grandpa Joe leans on the rail looking at the sea, a kid dances by the balloons, two friends chat and laugh.
-	local PARTY = {
-		{ x = -5.0, z = -3, face = V(-20, 0, -3), anim = "Lean" },
-		{ x = 4.4, z = -4, face = V(2, 0, -6.5), anim = "Talk" },
-		{ x = -2.5, z = -7, face = V(-0.7, 0, 20), anim = "Dance" },
-		{ x = 2, z = -6.5, face = V(4.4, 0, -4), anim = "Laugh" },
-	}
-	for i, look in CROWD do
-		local r = PARTY[i]
-		local m = npc(c, S(c, r.x, y, r.z), S(c, r.face.X, y, r.face.Z), look[1], look[2], look[3], r.anim)
-		if r.anim == "Talk" then
-			hold(m, V(0.5, 0.8, 0.5), Color3.fromRGB(240, 80, 70)) -- a party cup
-		end
-	end
-	for _, sx in { -5.6, 5.6 } do
-		part(c, V(0.6, 11, 0.6), CFrame.new(S(c, sx, y + 5.5, -9)), Color3.fromRGB(240, 240, 240))
-	end
-	sign(c, V(11.5, 3.4, 0.3), CFrame.lookAt(S(c, 0, y + 9.5, -9), S(c, 0, y + 9.5, -4)), Color3.fromRGB(40, 110, 220), "DEEPWELL FAMILY FUN DAY!", Color3.fromRGB(255, 230, 90))
-	balloons(c, S(c, 0, y, -4), 10, 3, c.seconds)
-	confetti(c, S(c, 0, y + 14, -2))
-	-- Shot 2: you sit on a crate with your fries; a gull flies in and lands next to you.
-	part(c, V(2.4, 1.6, 2.4), CFrame.new(S(c, 3, y + 0.8, 0.6)) * c.stage.Rotation, Color3.fromRGB(176, 130, 80), Enum.Material.WoodPlanks)
-	local fries = part(c, V(0.8, 1, 0.5), CFrame.new(S(c, 4.3, y + 2.1, 0.8)) * c.stage.Rotation, Color3.fromRGB(220, 50, 40))
-	local tops = part(c, V(0.6, 0.5, 0.3), CFrame.new(S(c, 4.3, y + 2.8, 0.8)) * c.stage.Rotation, Color3.fromRGB(255, 215, 70))
-	fries.Transparency, tops.Transparency = 1, 1
-	local g = gull(c, CFrame.lookAt(S(c, 30, y + 30, -40), S(c, 6.2, y + 1, 1.2)))
-	after(c, mark(c, 2) - 0.2, function()
-		if me then
-			put(me, S(c, 3, y + 1.6, 0.6), S(c, 3, y, 10), 1.6)
-			play(me, "Sit", true)
-		end
-		fries.Transparency, tops.Transparency = 0, 0
-		local land = CFrame.lookAt(S(c, 6.4, y + 0.6, 1.4), S(c, 4.3, y + 0.6, 0.8))
-		g.target.Value = CFrame.lookAt(S(c, 16, y + 12, -10), land.Position)
-		TweenService:Create(g.target, TweenInfo.new(2.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = land }):Play()
-		after(c, 2.2, function()
-			g.flap = 0
-		end)
+	-- It is 2 pm in the story: hold the sun there on this screen while the set lives (the server's clock wins after).
+	local Lighting = game:GetService("Lighting")
+	local sun = RunService.RenderStepped:Connect(function()
+		Lighting.ClockTime = 14
 	end)
-	-- Shot 3: you throw it a fry; it gulps it down and hops up close to you.
-	after(c, mark(c, 3) + 0.3, function()
-		if me then
-			play(me, "Throw", false)
-		end
-		local from = S(c, 3.8, y + 3, 0.8)
-		local to = S(c, 6.4, y + 1, 1.4)
-		local fry = part(c, V(0.2, 0.2, 0.7), CFrame.new(from), Color3.fromRGB(255, 215, 70))
-		task.spawn(function()
-			local t0 = os.clock()
-			while alive(c) and os.clock() - t0 < 0.6 do
-				local k = (os.clock() - t0) / 0.6
-				fry.CFrame = CFrame.new(from:Lerp(to, k) + V(0, math.sin(k * math.pi) * 2, 0)) * CFrame.Angles(k * 9, k * 5, 0)
-				task.wait()
-			end
-			fry:Destroy()
-			local base = g.target.Value
-			for _ = 1, 3 do -- gulp
-				g.target.Value = base * CFrame.new(0, 0, -0.25) * CFrame.Angles(math.rad(-25), 0, 0)
-				task.wait(0.12)
-				g.target.Value = base
-				task.wait(0.12)
-			end
-			task.wait(0.5)
-			if alive(c) then
-				TweenService:Create(g.target, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Value = CFrame.lookAt(S(c, 5, y + 1.9, 0.9), S(c, 3, y + 3, 0.6)) }):Play()
-			end
-		end)
-		after(c, 1.2, function()
-			if me then
-				play(me, "Sit", true)
-			end
-		end)
+	local sun2 = RunService.Stepped:Connect(function()
+		Lighting.ClockTime = 14
 	end)
-end
-
--- 2. Mr. Garrison on his stage, the rig out at sea behind him; then the drill going down.
-builders.Stage = function(c)
-	local y = math.max(floorY(c), seaY(c) + 2.5) -- before the flood the pier stood above the sea
-	boardwalk(c, y)
-	part(c, V(8, 1.6, 6), CFrame.new(S(c, 0, y + 0.8, -1)) * c.stage.Rotation, Color3.fromRGB(40, 70, 130))
-	sign(c, V(8, 1.4, 0.3), CFrame.lookAt(S(c, 0, y + 0.8, 2.2), S(c, 0, y + 0.8, 10)), Color3.fromRGB(30, 60, 120), "DEEPWELL", Color3.fromRGB(255, 220, 80))
-	local boss = npc(c, S(c, 0, y + 1.6, 0), S(c, 0, y + 1.6, 10), Color3.fromRGB(226, 180, 150), Color3.fromRGB(50, 55, 70), Color3.fromRGB(40, 44, 55), "Speech", Color3.fromRGB(250, 200, 40))
-	hold(boss, V(0.3, 0.9, 0.3), Color3.fromRGB(40, 40, 45)) -- the microphone
-	for i, look in CROWD do -- the crowd in front of the stage: clapping, a phone photo, pointing out at the rig
-		local x = ({ -3.4, 3.4, -3.2, 3.2 })[i]
-		local z = ({ 2.6, 3, 5.6, 6 })[i]
-		local m = npc(c, S(c, x, y, z), S(c, 0, y, 0), look[1], look[2], look[3], ({ "Clap", "Photo", "Point", "Clap" })[i])
-		if i == 2 then
-			hold(m, V(0.5, 0.9, 0.12), Color3.fromRGB(30, 30, 36)) -- the phone
-		end
-	end
-	rig(c, S(c, 0, seaY(c), -200))
-end
-
--- 3. 2:14 pm: the pier shakes, you cover your head, the crowd runs, the balloons fly off; out at sea the rig bursts.
-builders.Quake = function(c)
-	hideMe(c)
-	local y = math.max(floorY(c), seaY(c) + 2.5) -- before the flood the pier stood above the sea
-	boardwalk(c, y)
-	actor(c, S(c, 0, y, 0), S(c, -4, y, 20), "Scared")
-	for i, look in CROWD do
-		local from = S(c, -7.5 + i * 3, y, -4 - i)
-		local m = npc(c, from, from + c.stage.RightVector, look[1], look[2], look[3], "Scared")
-		if m then
-			after(c, 0.8 + i * 0.3, function()
-				go(m, S(c, -7.5 + i * 3, y, 40), 4)
-			end)
-		end
-	end
-	balloons(c, S(c, 0, y, -3), 10, 60, 4)
-	local rng = Random.new(3)
-	for i = 1, 6 do
-		local p = S(c, rng:NextNumber(-4.5, 4.5), y + 1.5, rng:NextNumber(-8, 4))
-		local box = part(c, V(3, 3, 3), CFrame.new(p), Color3.fromRGB(196, 140, 80), Enum.Material.WoodPlanks)
-		local spin = rng:NextNumber(0, 3)
-		local tip = math.rad(rng:NextNumber(30, 80))
-		after(c, 0.3 + i * 0.3, function()
-			tween(box, 0.6, { CFrame = CFrame.new(p - V(0, 0.5, 0)) * CFrame.Angles(tip, spin, 0) }, Enum.EasingStyle.Bounce)
-		end)
-	end
-	local dustPart = part(c, V(24, 1, 24), CFrame.new(S(c, 0, y, 0)), Color3.new(1, 1, 1))
-	dustPart.Transparency = 1
-	local dust = Instance.new("ParticleEmitter")
-	dust.Color = ColorSequence.new(Color3.fromRGB(200, 180, 150))
-	dust.Rate = 25
-	dust.Lifetime = NumberRange.new(1.5, 2.5)
-	dust.Speed = NumberRange.new(2, 4)
-	dust.Size = NumberSequence.new(2, 5)
-	dust.Transparency = NumberSequence.new(0.4, 1)
-	dust.Parent = dustPart
-	-- Out at sea: the rig's flare bursts and the sea boils round it.
-	local base = S(c, 0, seaY(c), -200)
-	local flame = rig(c, base)
-	after(c, mark(c, 2) + 0.6, function()
-		local boom = part(c, V(4, 4, 4), CFrame.new(base + V(0, 10, 0)), Color3.fromRGB(255, 170, 60), Enum.Material.Neon, Enum.PartType.Ball)
-		tween(boom, 1.2, { Size = V(60, 60, 60), Transparency = 1 }, Enum.EasingStyle.Quad)
-		flame.Size = V(8, 10, 8)
-		local foam = part(c, V(1, 10, 10), CFrame.new(base + V(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(235, 250, 255), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
-		tween(foam, 3, { Size = V(1, 120, 120) }, Enum.EasingStyle.Quad)
-		local boil = Instance.new("ParticleEmitter")
-		boil.Color = ColorSequence.new(Color3.fromRGB(230, 250, 255))
-		boil.Rate = 80
-		boil.Lifetime = NumberRange.new(1, 2)
-		boil.Speed = NumberRange.new(10, 22)
-		boil.SpreadAngle = Vector2.new(40, 40)
-		boil.Size = NumberSequence.new(3, 7)
-		boil.Transparency = NumberSequence.new(0.2, 1)
-		boil.Parent = foam
+	c.folder.Destroying:Once(function()
+		sun:Disconnect()
+		sun2:Disconnect()
 	end)
-end
-
--- The wave rolls in from the sea; you run down the pier toward town, your gull flying above you.
--- Run (the cold open): the wave stays behind you. Hit (the climax): it catches up and crashes over the pier.
-local function runScene(c: Ctx, waveEnd: number)
-	hideMe(c)
-	local y = math.max(floorY(c), seaY(c) + 2.5)
-	part(c, V(9, 1, 110), CFrame.new(S(c, 0, y - 0.5, 0)) * c.stage.Rotation, Color3.fromRGB(150, 105, 65), Enum.Material.WoodPlanks) -- boardwalk
-	local me = actor(c, S(c, 0, y, -34), S(c, 0, y, 0), "Run")
-	if me then
-		go(me, S(c, 0, y, 22), c.seconds, "Run")
+	local sea = town(c)
+	local walkY, roadY, sandY = 0.5, 0.1, -1.2
+	local m3, m4, m5, m6, m7, m8 = mark(c, 3), mark(c, 4), mark(c, 5), mark(c, 6), mark(c, 7), mark(c, 8)
+	-- You: looking in the surf shop window, then walking home up the right sidewalk.
+	local me = actor(c, S(c, 9.5, walkY, -9), S(c, 20, walkY, -9), "Idle")
+	-- Mom on the path in front of your porch (out from under the porch roof, so her waving arm is free), your
+	-- little brother beside her.
+	local mom = townie(c, 13.8, walkY, 98.5, 0, 98.5, 5, "Cheer")
+	local bro = townie(c, 13.8, walkY, 101.4, 0, 101.4, 3, "Idle", true)
+	-- The balloon cart on the beach walk: the vendor behind it holds the bunch; a mom and her girl buying one.
+	box(c, V(4, 2.4, 2.2), -6, 1.7, -27, Color3.fromRGB(240, 70, 80))
+	box(c, V(4.2, 0.3, 2.4), -6, 3.05, -27, WHITE)
+	for _, x in { -7.5, -4.5 } do
+		box(c, V(0.4, 1.2, 1.2), x, 0.9, -25.9, Color3.fromRGB(40, 40, 45), Enum.Material.SmoothPlastic, 0, Enum.PartType.Cylinder)
 	end
-	local g = gull(c, CFrame.lookAt(S(c, 2, y + 9, -38), S(c, 2, y + 9, 0)))
-	TweenService:Create(g.target, TweenInfo.new(c.seconds, Enum.EasingStyle.Linear), { Value = CFrame.lookAt(S(c, 2, y + 9, 26), S(c, 2, y + 9, 60)) }):Play()
-	for i, look in CROWD do
-		local x = ({ -3, 3, -2, 2.5 })[i]
-		local m = npc(c, S(c, x, y, -26 + i * 4), S(c, x, y, 60), look[1], look[2], look[3], "Run")
-		if m then
-			go(m, S(c, x, y, 14 + i), c.seconds, "Run")
-		end
+	local vendor = townie(c, -6, walkY, -29.2, -6, -20, 6, "Talk")
+	local mother = townie(c, -7.2, walkY, -24.6, -6.5, -30, 1, "Talk")
+	local girl = townie(c, -5.2, walkY, -24.6, -5.5, -30, 2, "Idle", true)
+	local bunch: { Balloon } = {}
+	for i = 1, 7 do
+		local a = i / 7 * math.pi * 2
+		table.insert(bunch, balloon(c, BALLOONS[(i - 1) % #BALLOONS + 1], handOf(vendor), V(math.cos(a) * 1.2, 3.8 + (i % 3) * 0.6, math.sin(a) * 1.2)))
 	end
-	-- The wave: a tall wall of water rolling in from the sea, foam on its front.
-	local wy = seaY(c)
-	local wave = part(c, V(600, 40, 50), CFrame.new(S(c, 0, wy + 18, -170)) * c.stage.Rotation, Color3.fromRGB(30, 140, 170), Enum.Material.Glass)
-	wave.Transparency = 0.1
-	local foam = part(c, V(600, 6, 8), CFrame.new(S(c, 0, wy + 37, -146)) * c.stage.Rotation, Color3.fromRGB(240, 252, 255))
-	tween(wave, c.seconds, { CFrame = CFrame.new(S(c, 0, wy + 18, waveEnd)) * c.stage.Rotation }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	tween(foam, c.seconds, { CFrame = CFrame.new(S(c, 0, wy + 37, waveEnd + 24)) * c.stage.Rotation }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	local spray = Instance.new("ParticleEmitter")
-	spray.Color = ColorSequence.new(Color3.fromRGB(240, 252, 255))
-	spray.Rate = 120
-	spray.Lifetime = NumberRange.new(1, 2)
-	spray.Speed = NumberRange.new(6, 14)
-	spray.Size = NumberSequence.new(3, 8)
-	spray.Transparency = NumberSequence.new(0.2, 1)
-	spray.Parent = foam
-end
-builders.Run = function(c)
-	runScene(c, -75)
-end
-builders.Hit = function(c)
-	runScene(c, 10)
-end
-
--- 5. Flood day 40: you sit on your roof with a radio and your gull; the water creeps up.
-builders.Roof = function(c)
-	hideMe(c)
-	local top = 5
-	roof(c, top, -2, 1)
-	local me = actor(c, S(c, 0, top, 0), S(c, 0, top, 10), "Sit")
-	if me then
-		put(me, S(c, 0, top, 0), S(c, 0, top, 10), 1.6)
+	balloon(c, BALLOONS[3], handOf(girl), V(0.3, 3.6, 0)) -- her own: she keeps hold of it
+	-- The beach walk: a man leans on the rail looking at the sea. On the sand: a jogger by the water, a sunbather, a kid
+	-- at her sandcastle.
+	local leaner = townie(c, 6, walkY, -32.6, -40, -380, 3, "Photo") -- a photo of the rig out at sea
+	phone(leaner)
+	local jogger = townie(c, 80, -1.6, -80, -10, -80, 4, "Run")
+	local jogTween = move(c, jogger, -10, -1.6, -80, m4 - (os.clock() - c.t0), "Run", 0.8)
+	local sunbather = townie(c, -19, sandY, -50, -19, -80, 2, "Sit")
+	if sunbather then
+		put(sunbather, S(c, -19, sandY, -50), S(c, -19, sandY, -80), 1.4)
 	end
-	radio(c, S(c, 1.6, top, 0.8), S(c, 1.6, top, 10))
-	gull(c, CFrame.lookAt(S(c, -1.8, top + 0.6, 0.4), S(c, 0, top + 0.6, 5)), 0)
-	-- They have been up here for weeks: a blanket and a bag.
-	part(c, V(3, 0.3, 2), CFrame.new(S(c, -3, top + 0.15, -2)) * c.stage.Rotation, Color3.fromRGB(90, 140, 200), Enum.Material.Fabric)
-	part(c, V(1.2, 1.4, 0.8), CFrame.new(S(c, 3.5, top + 0.7, -1.5)) * c.stage.Rotation, Color3.fromRGB(200, 120, 50), Enum.Material.Fabric)
-end
-
--- 6. Night, flood day 90: a crate drifts up... opens an eye... you lift your lantern and it backs off.
-builders.Night = function(c)
-	hideMe(c)
-	local top = 5
-	roof(c, top, 1, 1.5, true)
-	local wy = 1.6
-	local me = actor(c, S(c, 0, top, -1), S(c, 0, top, -20), "Idle")
-	local lantern = hold(me, V(0.8, 1.1, 0.8), Color3.fromRGB(255, 210, 120), Enum.Material.Neon)
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 200, 120)
-	light.Range = 12
-	light.Brightness = 2
-	light.Shadows = true
-	light.Parent = lantern or c.folder
-	gull(c, CFrame.lookAt(S(c, 1.6, top + 0.6, 1.5), S(c, 1.6, top + 0.6, 10)), 0)
-	local box = part(c, V(3, 3, 3), CFrame.new(S(c, 0, wy, -40)), Color3.fromRGB(176, 128, 76), Enum.Material.WoodPlanks)
-	local eye = part(c, V(0.1, 0.1, 0.1), CFrame.new(S(c, 0, wy, -40)), Color3.fromRGB(255, 230, 90), Enum.Material.Neon, Enum.PartType.Ball)
-	local pupil = part(c, V(0.05, 0.05, 0.05), CFrame.new(S(c, 0, wy, -40)), Color3.fromRGB(20, 20, 20), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	local digger = townie(c, -13.6, sandY, -60, -12, -60, 6, "Sit", true)
+	if digger then
+		put(digger, S(c, -13.6, sandY, -60), S(c, -12, sandY, -60), 0.9)
+	end
+	-- Two friends with ice creams outside the ice cream shop, chatting.
+	local f1 = townie(c, -10, walkY, -4, -10, -1, 4, "Talk")
+	local f2 = townie(c, -10, walkY, -1, -10, -4, 1, "Laugh")
+	hold(f1, V(0.4, 0.8, 0.4), Color3.fromRGB(230, 190, 120))
+	hold(f2, V(0.4, 0.8, 0.4), Color3.fromRGB(230, 190, 120))
+	-- Traffic: a car along Shore Drive; another coming down Palm Street that stops dead at the quake.
+	local passer = car(c, Color3.fromRGB(255, 200, 60))
+	local downCar = car(c, Color3.fromRGB(90, 200, 150))
 	task.spawn(function()
-		local t0 = os.clock()
 		while alive(c) do
-			local t = os.clock() - t0
-			local z, open
-			if t < mark(c, 2) then
-				z = -40 + math.min(t / 3.2, 1) * 28 -- drifts in
-				open = math.clamp((t - 3.4) / 0.4, 0, 1)
-			else
-				local k = math.clamp((t - mark(c, 2) - 0.8) / 2.5, 0, 1)
-				z = -12 - k * 24 -- backs off from the light
-				open = 1 - k * 0.6
-			end
-			local pos = S(c, 0, wy + math.sin(t * 2) * 0.25, z)
-			local face = CFrame.lookAt(pos, S(c, 0, wy, 10))
-			box.CFrame = face * CFrame.Angles(0, 0, math.sin(t * 1.5) * 0.08)
-			eye.Size = V(1.1, 1.1 * open + 0.05, 0.4)
-			eye.CFrame = face * CFrame.new(0, 0.5, -1.55)
-			pupil.Size = V(0.45, 0.45 * open + 0.02, 0.3)
-			pupil.CFrame = face * CFrame.new(0, 0.5, -1.72)
+			local t = os.clock() - c.t0
+			carAt(c, passer, -150 + math.min(t, m4) * 22, -14.5, -math.pi / 2)
+			-- at the quake the driver swerves across and stops; later everyone runs past the empty car
+			carAt(c, downCar, if t < m4 then 3.5 else -4.2, 150 - math.min(t, m4) * 8, if t < m4 then 0 else 0.3)
 			task.wait()
 		end
 	end)
-	-- Shot 2: you hold the lantern up high; its light grows and the thing backs away.
-	after(c, mark(c, 2), function()
-		if me then
-			play(me, if (Config.CUTSCENE_ANIMS :: any).Lantern then "Lantern" else "Cheer", false, 0.6)
+	-- Out at sea: the Deepwell rig, drilling.
+	local rigBase = S(c, -60, sea, -380)
+	local flame: BasePart? = nil
+	task.spawn(function()
+		flame = rig(c, rigBase)
+	end)
+
+	-- Shot 3 (2:10): you walk home up the right sidewalk; Mom waves from the porch.
+	after(c, m3, function()
+		move(c, me, 9.5, walkY, 26, m4 - m3, "Walk", 0.9)
+	end)
+	-- Shot 4 (2:14): the quake. Everyone stops and ducks; the rig bursts out at sea; the car stops dead.
+	after(c, m4, function()
+		if jogTween then
+			jogTween:Cancel()
 		end
-		tween(light, 1.2, { Range = 30, Brightness = 4 })
+		for _, m in { me, vendor, mother, girl, leaner, jogger, f1, f2, bro } do
+			if m then
+				play(m, "Scared", true)
+			end
+		end
+		for _, m in { sunbather, digger } do
+			local r = m and m:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if m and r then
+				r.CFrame += V(0, if m == digger then 0.9 else 1.4, 0)
+				play(m, "Scared", true)
+			end
+		end
+	end)
+	after(c, m4 + 1.2, function()
+		if flame then
+			burst(c, rigBase, flame)
+		end
+	end)
+	-- Shot 5 (2:15): every phone buzzes. The vendor lets go of her balloons to grab hers.
+	after(c, m5, function()
+		for _, m in { me, mother, f1, f2 } do
+			phone(m)
+			if m then
+				play(m, "Photo", true)
+			end
+		end
+	end)
+	after(c, m5 + 1, function()
+		for _, b in bunch do
+			b.free = true
+		end
+		phone(vendor)
+		if vendor then
+			play(vendor, "Photo", true)
+		end
+	end)
+	-- Then everyone runs inland, home to their families: a mom takes her girl's hand, the beach empties.
+	after(c, m5 + 0.6, function()
+		move(c, mother, 4.4, roadY, 300, 325 / 11, "Run")
+		move(c, girl, 5.9, roadY, 300, 325 / 11, "Run", 1.3)
+	end)
+	after(c, m5 + 1.6, function()
+		move(c, vendor, -2, roadY, 300, 330 / 10.5, "Run")
+		move(c, leaner, -4.5, roadY, 300, 333 / 11.5, "Run")
+		move(c, jogger, 1, roadY, 300, 380 / 7.5, "Run", 0.7) -- from the far beach: still in the street as the wave comes
+		move(c, f1, -9.5, walkY, 300, 304 / 10, "Run")
+		move(c, f2, -8.5, walkY, 300, 301 / 10.5, "Run")
+		move(c, sunbather, -2.5, roadY, 300, 350 / 7, "Run", 0.7)
+		move(c, digger, 0, roadY, 300, 360 / 11, "Run", 1.3)
+	end)
+	-- Shot 6 (2:16): you put the phone away and run up Palm Street toward home.
+	after(c, m6, function()
+		if me and phones[me] then
+			phones[me]:Destroy()
+		end
+		move(c, me, 9.5, walkY, 70, m7 - m6, "Run", 0.8)
+	end)
+	-- Shot 7 (2:17): you stop and look back: the sea rises over the beach.
+	after(c, m7, function()
+		face(c, me, 9.5, -100)
+		if me then
+			play(me, "Scared", true)
+		end
+	end)
+	-- Shot 8: you run for your gate; Mom reaches out; the water comes up the street behind you.
+	after(c, m8, function()
+		move(c, me, 11.4, walkY, 98, (c.seconds - m8) * 0.95, "Run", 0.9)
+		face(c, mom, 9, 90)
+		if mom then
+			play(mom, "Point", true) -- reaching out to you
+		end
+	end)
+	-- The wave: a wall of water with a foam crest rolls in from the sea (shot 7), up the beach and Palm Street
+	-- (shot 8), the flood water rising behind it. It stops just short of your gate as the screen goes black.
+	after(c, m7, function()
+		local wall = part(c, V(800, 1, 14), CFrame.new(), Color3.fromRGB(30, 120, 170), Enum.Material.SmoothPlastic)
+		wall.Transparency = 0.12
+		wall.Reflectance = 0.15
+		local crest = part(c, V(800, 4, 7), CFrame.new(), Color3.fromRGB(240, 252, 255))
+		local skirt = part(c, V(800, 2.2, 3), CFrame.new(), Color3.fromRGB(235, 248, 255)) -- foam where it hits the ground
+		local flood = part(c, V(800, 1, 1), CFrame.new(), Color3.fromRGB(60, 140, 165), Enum.Material.Glass)
+		flood.Transparency = 0.1
+		local spray = Instance.new("ParticleEmitter")
+		spray.Color = ColorSequence.new(Color3.fromRGB(240, 252, 255))
+		spray.Rate = 160
+		spray.Lifetime = NumberRange.new(1, 2)
+		spray.Speed = NumberRange.new(6, 14)
+		spray.Size = NumberSequence.new(3, 8)
+		spray.Transparency = NumberSequence.new(0.2, 1)
+		spray.Parent = crest
+		local t1, t2 = m8 - m7, c.seconds - m8
+		local t0 = os.clock()
+		while alive(c) do
+			local t = os.clock() - t0
+			local front, h, level
+			if t < t1 then
+				local k = math.sin(t / t1 * math.pi / 2)
+				front, h, level = -420 + k * 350, 4 + k * 20, sea - 0.5
+			else
+				local k = math.clamp((t - t1) / t2, 0, 1)
+				local e = 1 - (1 - k) * (1 - k) -- rushes in fast, slows near your gate: seen in the short shot 8
+				front, h, level = -70 + e * 158, 24 - k * 11, sea - 0.5 + e * 9.5
+			end
+			wall.Size = V(800, h, 14)
+			wall.CFrame = c.stage * CFrame.new(0, sea + h / 2, front - 7)
+			crest.CFrame = c.stage * CFrame.new(0, sea + h - 0.5, front - 3)
+			local floor = if front < -73 then sea elseif front < -34 then -1.2 else 0.5 -- sea, sand, street
+			skirt.CFrame = c.stage * CFrame.new(0, math.max(level, floor) + 0.6, front + 0.5)
+			local back, bottom = -600, sea - 6
+			flood.Size = V(800, level - bottom, front - back)
+			flood.CFrame = c.stage * CFrame.new(0, (level + bottom) / 2, (front + back) / 2)
+			task.wait()
+		end
 	end)
 end
 
--- 7. Day 366: the radio crackles, Juno's voice; you stand and point east at the far towers.
-builders.Voice = function(c)
-	hideMe(c)
-	local top = 5
-	roof(c, top, 0.5, 0.5)
-	local me = actor(c, S(c, 0, top, 0), S(c, 0, top, -20), "Radio")
-	hold(me, V(0.7, 1.1, 0.4), Color3.fromRGB(230, 70, 50))
-	gull(c, CFrame.lookAt(S(c, 1.8, top + 0.6, 0.6), S(c, 1.8, top + 0.6, -10)), 0)
-	-- The Last City, far out: towers and a seawall in the haze (no beacon).
-	local rng = Random.new(11)
-	local sea = seaY(c)
-	for i = -6, 6 do
-		local hgt = rng:NextNumber(30, 90)
-		local p = part(c, V(16, hgt, 16), CFrame.new(S(c, i * 22, sea + hgt / 2, -620 + rng:NextNumber(-20, 20))), Color3.fromRGB(240, 220, 190))
-		p.Transparency = 0.25
-	end
-	part(c, V(300, 6, 10), CFrame.new(S(c, 0, sea + 3, -590)) * c.stage.Rotation, Color3.fromRGB(200, 200, 205), Enum.Material.Concrete)
+-- Black between the flood and a year later (under the letterbox and captions).
+builders.Black = function(c)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "CutsceneBlack"
+	gui.DisplayOrder = 49 -- the cutscene's bars and captions (50) stay on top
+	gui.IgnoreGuiInset = true
+	gui.ResetOnSpawn = false
+	local f = Instance.new("Frame")
+	f.Size = UDim2.fromScale(1, 1)
+	f.BackgroundColor3 = Color3.new(0, 0, 0)
+	f.BorderSizePixel = 0
+	f.Parent = gui
+	gui.Parent = player:WaitForChild("PlayerGui")
+	c.folder.Destroying:Once(function()
+		gui:Destroy()
+	end)
 end
 
--- 8. Next morning at the marina: you hammer planks onto barrels; the raft takes shape.
-builders.Build = function(c)
+-- One year later, your raft: a Coast Guard rescue boat (the Dock's boats) brings you alongside; you walk over a
+-- plank onto your raft and stop on your spawn spot facing east, where the game starts. Stage = your spawn spot.
+builders.Raft = function(c)
 	hideMe(c)
-	local wy = seaY(c)
-	for _, x in { -4, 4 } do
-		for _, z in { -4, 4 } do
-			part(c, V(4, 3, 3), CFrame.new(S(c, x, wy, z)) * c.stage.Rotation * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(46, 92, 150), Enum.Material.Plastic, Enum.PartType.Cylinder)
+	local sea = seaY(c)
+	local deck = ground(c, S(c, 0, 0, 0)) - c.stage.Position.Y
+	-- Which side you come aboard from: the first way out from your spot with nothing in the way (the bench, the
+	-- fire), and how far the raft's edge is that way. Rafts are built differently, so look instead of guessing.
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	local ex: { Instance } = { c.folder }
+	if player.Character then
+		table.insert(ex, player.Character)
+	end
+	rp.FilterDescendantsInstances = ex
+	rp.IgnoreWater = true
+	local side, edge = V(1, 0, 0), 18
+	local r2 = math.sqrt(0.5)
+	for _, d in { V(1, 0, 0), V(-1, 0, 0), V(0, 0, 1), V(0, 0, -1), V(r2, 0, r2), V(-r2, 0, r2), V(r2, 0, -r2), V(-r2, 0, -r2) } do
+		local e = 40
+		for k = 2, 40, 1.5 do
+			local hit = workspace:Raycast(S(c, d.X * k, deck + 12, d.Z * k), c.stage:VectorToWorldSpace(V(0, -30, 0)), rp)
+			if not hit or hit.Position.Y - c.stage.Position.Y < deck - 1.5 then
+				e = k
+				break
+			end
+		end
+		local w = c.stage:VectorToWorldSpace(d) * (e + 1)
+		if not workspace:Raycast(S(c, 0, deck + 1, 0), w, rp) and not workspace:Raycast(S(c, 0, deck + 2.6, 0), w, rp) then
+			side, edge = d, e
+			break
 		end
 	end
-	local deckY = wy + 1.8
-	local me = actor(c, S(c, 0, deckY + 0.25, 2), S(c, 0, deckY, -3), "Hammer")
-	hold(me, V(0.3, 1.2, 0.3), Color3.fromRGB(110, 80, 50))
-	for i = 1, 6 do
-		local goal = CFrame.new(S(c, 0, deckY, -5 + (i - 1) * 2)) * c.stage.Rotation
-		local plank = part(c, V(11, 0.5, 1.8), goal + V(0, 4, 0), Color3.fromRGB(170, 120, 72), Enum.Material.WoodPlanks)
-		plank.Transparency = 1
-		after(c, 0.3 + (i - 1) * 0.5, function()
-			plank.Transparency = 0
-			tween(plank, 0.35, { CFrame = goal }, Enum.EasingStyle.Bounce)
-		end)
+	local fwd = V(-side.Z, 0, side.X) -- the boat lies alongside, its right (+x) side to the raft
+	local stop = side * (edge + 3.6) + V(0, sea, 0)
+	local boat = Instance.new("Model")
+	boat.Name = "RescueBoat"
+	local function add(size: Vector3, pos: Vector3, col: Color3, mat: Enum.Material?, ry: number?): Part
+		local p = part(c, size, CFrame.new(pos) * CFrame.Angles(0, ry or 0, 0), col, mat)
+		p.Parent = boat
+		return p
 	end
-	gull(c, CFrame.lookAt(S(c, 4, deckY + 0.6, -4), S(c, 0, deckY, 0)), 0)
+	local orange = Color3.fromRGB(255, 120, 40)
+	add(V(6.5, 2.4, 13), V(0, 0.2, 0.5), WHITE) -- hull (front = -z)
+	add(V(4.6, 2.4, 4.6), V(0, 0.2, -6), WHITE, nil, math.rad(45)) -- pointed bow
+	add(V(6.6, 0.5, 13.1), V(0, 0.8, 0.5), orange)
+	add(V(6, 0.3, 12.5), V(0, 1.35, 0.5), Color3.fromRGB(150, 155, 160), Enum.Material.DiamondPlate) -- deck, top 1.5
+	add(V(3, 2.2, 1.4), V(-0.8, 2.6, 2.2), WHITE) -- steering console; the driver stands behind it
+	part(c, V(3, 1.2, 0.15), CFrame.new(-0.8, 4.2, 1.6) * CFrame.Angles(math.rad(-20), 0, 0), GLASS, Enum.Material.Glass).Parent = boat
+	local label = sign(c, V(5, 0.9, 0.2), CFrame.new(3.32, 0.3, 1) * CFrame.Angles(0, -math.pi / 2, 0), orange, "RESCUE", WHITE)
+	label.Parent = boat
+	boat.WorldPivot = CFrame.new()
+	boat.Parent = c.folder
+	-- Where the boat is (stage space): it comes in from behind along the raft and stops beside it.
+	local pos = Instance.new("CFrameValue")
+	pos.Value = CFrame.lookAt(stop - fwd * 110, stop)
+	pos.Parent = c.folder
+	local me = actor(c, S(c, stop.X, sea + 1.5, stop.Z), S(c, 0, sea, 0), "Idle")
+	local driver = townie(c, stop.X, sea + 1.5, stop.Z, 0, 0, 6, "Idle")
+	local function onBoat(m: Model?, at: Vector3, look: Vector3)
+		local r = m and m:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if m and r then
+			local p = c.stage * (pos.Value * at) + V(0, upOf(m), 0)
+			r.CFrame = CFrame.lookAt(p, p + look)
+		end
+	end
+	local onboard = true
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		if not alive(c) then
+			conn:Disconnect()
+			return
+		end
+		local cf = c.stage * pos.Value
+		boat:PivotTo(cf)
+		onBoat(driver, V(-0.8, 1.5, 3.8), cf.LookVector)
+		if onboard then
+			onBoat(me, V(1.8, 1.5, -2), cf.RightVector)
+		end
+	end)
+	TweenService:Create(pos, TweenInfo.new(math.max(mark(c, 2) - 0.3, 1), Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = CFrame.lookAt(stop, stop + fwd) }):Play()
+	-- Shot 2: a plank across; you walk over onto your raft and stop on your spot, facing east.
+	after(c, mark(c, 2), function()
+		onboard = false
+		local from, to = S(c, side.X * (edge + 0.6), sea + 1.5, side.Z * (edge + 0.6)), S(c, side.X * (edge - 1.5), deck, side.Z * (edge - 1.5))
+		part(c, V(2.2, 0.3, (to - from).Magnitude + 1), CFrame.lookAt((from + to) / 2, to), Color3.fromRGB(170, 120, 72), Enum.Material.WoodPlanks)
+		local walk = mark(c, 3) - mark(c, 2) - 0.6
+		local e = side * (edge - 1.5)
+		local tw = move(c, me, e.X, deck, e.Z, walk * 0.4, "Walk", 1)
+		if tw then
+			tw.Completed:Once(function()
+				local t2 = if alive(c) then move(c, me, 0, deck, 0, walk * 0.6, "Walk", 1) else nil
+				if t2 then
+					t2.Completed:Once(function()
+						if alive(c) and me then
+							face(c, me, 0, -30)
+							play(me, "Idle", true)
+						end
+					end)
+				end
+			end)
+		end
+	end)
+	-- Title card: the boat heads back to the Dock.
+	after(c, mark(c, 3), function()
+		TweenService:Create(pos, TweenInfo.new(6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Value = CFrame.lookAt(stop + fwd * 160, stop + fwd * 161) }):Play()
+	end)
 end
 
 -- Builds set `name` into `folder`. anchor = the cutscene's anchor; at = the scene's spot (world); stage = the scene's
@@ -852,7 +1086,7 @@ function Sets.Build(name: string, folder: Folder, anchor: CFrame, at: Vector3, s
 			end
 		end)
 	end
-	local ctx: Ctx = { folder = folder, anchor = anchor, at = at, seconds = seconds, stage = stage or CFrame.lookAt(at, at + anchor.LookVector), marks = marks or { 0 } }
+	local ctx: Ctx = { folder = folder, anchor = anchor, at = at, seconds = seconds, stage = stage or CFrame.lookAt(at, at + anchor.LookVector), marks = marks or { 0 }, t0 = os.clock() }
 	local ok, err = pcall(b, ctx)
 	if not ok then
 		warn("[CutsceneSets]", name, err)

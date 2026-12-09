@@ -215,40 +215,47 @@ together (the countdown is the boat's engine warming up; the horn is it casting 
 were before: the bait-shop fisher, the scrapyard scavenger, the beach guard. The board on the harbor office lists
 the crews who lasted the longest. Nothing here contradicts the Deepwell mystery; the Dock is just where it starts.
 
-### The opening: "The Day the Sea Came Up" (after the Dock countdown; rewritten 2026-12-09, starts in the climax)
-Brother A: "the beginning cutscene is really the intro to the game: it should literally be a story, not b-roll", then
-"intro story should be about before the flood happened, actually should start in climax". So the movie is about the
-**day of the flood**. It opens in the middle of the worst moment (the wave chasing you), jumps back to that morning to
-show how it started, catches up to the wave hitting, then jumps to one year later on your raft.
-One story with a main character, **you** (your own avatar plays you), and **Gully**, the gull you make friends with.
-Each caption ≤ 8 easy words and types in letter by letter. About 65 seconds; Skip lands you on your raft.
-Cast: **you**; **Gully**, a hungry seagull; **Mr. Garrison**, Deepwell's boss (seen once, on a stage); townspeople;
-**Juno** (only her voice, on the radio).
+### The opening: "The Day the Sea Came Up" (after the Dock countdown; rewritten again 2026-12-09)
+Brother A: "a cut scene before there was water in the town ... showing the town, climax to getting flooded, like they
+get home trying to rush to family ... and ending is you walking up on the raft", and "fix things like randomly floating
+balloons, why actors are where they are". So the movie now starts in the **dry town**, builds to the flood while you
+run home to Mom, and ends with you stepping onto your raft one year later. ~58 s, captions ≤ 8 easy words, Skip lands
+you on your raft. Cast: **you** (your avatar), **Mom** and your little sister on the porch, townspeople with a reason
+to be where they are, **Juno** (radio voice). The dry town is a client-only set built high in the sky (CutsceneSets
+`Town`), forced to 2 pm daylight.
 
-1. **Cold open: the wave** (Sunny Bay Pier, March 14, 2:15 pm; red alert pulse). You and the town run down the pier
-   toward the camera, a wall of water behind you, Gully flying above. "This is the day the sea came up."
-   → wide shot from above: "Everybody ran. You too."
-2. **Three hours earlier: the party** (11 am; warm, sunny "memory" colour). Balloons, a banner, people cheering.
-   "Deepwell threw the whole town a party."
-3. **A new friend.** You sit on the pier with fries. A gull lands and stares at them. You throw it one.
-   "A hungry gull came to say hi." → "You shared. Now he's your friend!" (that is why a gull helps you in the game).
-4. **The big promise.** Mr. Garrison on a small stage, the Deepwell oil rig behind him out at sea.
-   Mr. Garrison: "Today we drill deeper than anyone ever!" Then the rig: its drill spins down. "Down, down, down..."
-5. **2:14 pm, the quake.** The pier shakes, you stumble and cover your head, the balloons fly off. "Then the drill
-   broke through." Out at sea the rig's flare bursts and the water boils round it: "Something huge broke under the sea."
-6. **Back to the wave** (2:15 pm, EMERGENCY ALERT). The camera runs beside you along the pier: "The sea is coming!
-   Run!" Then from in front, the wave catches up and towers over everyone: "Then the wave hit Sunny Bay."
-7. **One year later** (white flash, your raft today, from above). "The sea never went back down."
-8. **The voice.** Over your shoulder, looking east, the radio crackles. Juno: "We are dry. Sail east to us!"
-9. **Go.** Title card, then the camera lands behind you on your raft: "Grab, fish, build. Survive 100 days!"
-What it answers: what happened (Deepwell's drill broke into something under the sea, the sea came up), why it
-matters (the water stays), what to do (sail east, survive). The year on the roofs (the water rising, the first
-mimic, the light rule) is no longer in the movie: the game teaches the light rule on your first night (Night
-lessons), and the roof year is told by bottles and the ship's log. No beacon or light beam marks the Last City.
+1. **Wide: the town** (1:50 pm, warm "memory" colour). Palm Street down to the beach, the Deepwell rig far out at sea.
+   "Sunny Bay. A happy, sunny town."
+2. **Medium: the beach walk.** You walk the promenade; a balloon vendor holds his bunch, a girl holds hers by the string,
+   a jogger, a sunbather, a family at a cooler. "Everyone was out by the beach."
+3. **Close-ish: Palm Street** (2:10 pm). You turn up your street, Mom waves from the porch far down it. "Mom was
+   waiting for you at home." (sets up the goal before the danger)
+4. **The quake** (2:14 pm). Everything shakes, you stumble, the vendor lets go and the balloons fly up (now they float
+   for a reason), the rig's flare bursts out at sea. "Then the ground shook. Hard."
+5. **Close: the alert** (2:15 pm). Your phone alarm, you look back at the sea. "Big wave coming! Get to safety now!"
+6. **Tracking: run home.** The camera runs beside you up the street; a car swerved and stopped, people run past it.
+   Everyone runs the same way on screen (180° rule). "Everyone ran home to their family."
+7. **Over the shoulder: the wave.** You look back, the wall of water comes up the street behind the runners.
+   "Then the sea came up the street."
+8. **Mom's porch.** Mom and your sister reach out from the porch as you run to the gate; the water hits. "You were
+   almost home..."
+9. **Black card.** "One year later" / "The sea never went back down."
+10. **The raft.** A small boat brings you alongside your raft while the radio plays. Juno: "We are dry. Sail east to
+    us!" You walk the plank onto the raft: "Your family is out there. Find them!"
+11. **Go.** Title card, then the camera lands behind you on your raft: "Grab, fish, build. Survive 100 days!"
+What it answers: what happened (the Deepwell rig, a quake, the sea came up and stayed), why it matters (your family is
+lost somewhere out there), what to do (sail east to the Last City, survive 100 days).
 
-**Camera** (what the hits and films do, docs/research): a wide shot to show the place, close lenses (small Fov) on
-faces and the gull, tracking shots that move with the action (the camera pans while it moves), looking up at big
-things (the rig, the wave), a slow push-in on every shot and a small hand-held sway so it never looks frozen.
+**Staging lessons** (film-craft guides on blocking, coverage and screen direction, 2026-12-09):
+- Go wide → medium → close: show the whole place first, then the people, then one face; the viewer always knows where
+  they are before something happens.
+- Every actor has a reason to be there and a job (vendor sells balloons, jogger jogs, Mom waits on her porch). Props
+  are held or placed, never floating; a thing only moves when the story moves it (the quake frees the balloons).
+- Keep screen direction: in the run-home shots everyone runs the same way across the frame (180° rule); shots looking
+  straight down the street are the neutral "reset".
+- Set up the goal before the danger (Mom on the porch in shot 3), so the run in shots 6-8 means something.
+- Motivated camera: the camera moves only with the action (tracking the run, over the shoulder to the wave); still
+  shots are for calm moments.
 
 ## 2. Who's on the radio
 - **The Last City**: one dry city behind a seawall, far east. Its radio repeats: "We are dry. Sail east. Five
@@ -408,8 +415,8 @@ Friendly animals of the coast are helpers, not hunters (pelican, manatee, dolphi
   Like every Hollow animal it eats by copying: its lure copies a **lantern**, so from far it looks like a lost boat's
   light. People who swam toward "a light in the water" never came back.
 - **Evidence:** radio day 12 (Channel 6 call-in): "Don't swim to lights on the water at night. They aren't boats."
-  A missing-person flyer on the pier: "Last seen swimming to a light, night of the flood." The opening movie shows the
-  lure for one shot.
+  A missing-person flyer on the pier: "Last seen swimming to a light, night of the flood." (The new opening movie
+  no longer shows the lure; the flyer and radio carry it.)
 - **What it does:** every night it comes to each raft and picks the one player standing **in the dark** (outside the
   fire's and torches' light). It follows that player, its lure bobbing. It cannot enter light. Close up its lure turns
   red (the tell), then it bites. Hit it (V / Hit) to send it under; it comes back later that night, a bit angrier.

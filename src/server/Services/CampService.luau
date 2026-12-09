@@ -411,6 +411,37 @@ local function refresh()
 	end
 end
 
+-- A resumed run (ResumeService): this raft's sea gets back the same helpers at the same places ("Name:Place,...").
+function CampService.Rebuild(raft: Model, missing: string)
+	for _, camp in camps[raft] or {} do
+		camp:Destroy()
+	end
+	local list, kept = {}, {}
+	for _, pair in string.split(missing, ",") do
+		local who, place = string.match(pair, "^(.-):(.*)$")
+		local helper, entry = nil, nil
+		for _, h in C.Helpers do
+			if h.Name == who then
+				helper = h
+			end
+		end
+		for _, e in Places.List() do
+			if e.Name == place then
+				entry = e
+			end
+		end
+		if helper and entry then
+			local camp = buildCamp(raft, entry, helper)
+			if camp then
+				table.insert(list, camp)
+				table.insert(kept, `{who}:{place}`)
+			end
+		end
+	end
+	camps[raft] = list
+	raft:SetAttribute("Missing", table.concat(kept, ","))
+end
+
 function CampService.Init()
 	folder = Instance.new("Folder")
 	folder.Name = "Camps"

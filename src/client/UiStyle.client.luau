@@ -108,6 +108,7 @@ local UNBOX: { [string]: { [string]: boolean } } = {
 	ObjectiveCard = { Card = true },
 	RunGoals = { Bar = true },
 	SaveNotice = { Toast = true },
+	Rejoin = { Toast = true },
 	Carry = { CarryHint = true },
 	HUD = { DayCounter = true },
 	-- "*": every text label sitting straight in that screen (the "V: hit the mimic" style hints)

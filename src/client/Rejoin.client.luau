@@ -2,6 +2,8 @@
 -- Rejoin after a disconnect (RejoinService, Remotes.Rejoin). Display only; the server decides everything.
 --   "Back" / "CrewBack": green toast.  "Failed": red toast.
 --   "Offer": a card "Your crew is still sailing! Rejoin your crew?" with Rejoin / New run buttons.
+-- Remotes.Resume (ResumeService): the same card as "Your raft is waiting! Day N" (Rejoin / New run) when you left a
+-- run alone and came back in time; "Done" = a green "Welcome back!" toast.
 -- Placeholder look (TODO(brother): art, docs/art-needed.md), bright per docs/art-style.md.
 
 local Players = game:GetService("Players")
@@ -9,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Rejoin") :: RemoteEvent
+local resume = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Resume") :: RemoteEvent
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "Rejoin"
@@ -109,6 +112,7 @@ local yes = button("Rejoin", "Rejoin", GREEN, 0.05)
 local no = button("Stay", "Stay here", Color3.fromRGB(120, 130, 150), 0.53)
 
 local offerId = 0
+local offerKind = "Crew" -- "Crew" (RejoinService) or "Raft" (ResumeService)
 local function closeOffer()
 	offerId += 1
 	card.Visible = false
@@ -116,12 +120,43 @@ end
 
 yes.Activated:Connect(function()
 	closeOffer()
-	remote:FireServer("Accept")
-	show("Sailing back to your crew…", GREEN, 6)
+	if offerKind == "Raft" then
+		resume:FireServer("Yes")
+	else
+		remote:FireServer("Accept")
+		show("Sailing back to your crew…", GREEN, 6)
+	end
 end)
 no.Activated:Connect(function()
 	closeOffer()
-	remote:FireServer("Decline")
+	if offerKind == "Raft" then
+		resume:FireServer("No")
+	else
+		remote:FireServer("Decline")
+	end
+end)
+
+local function openOffer(kind: string, seconds: number)
+	offerKind = kind
+	offerId += 1
+	local mine = offerId
+	card.Visible = true
+	task.delay(seconds, function()
+		if offerId == mine then
+			card.Visible = false
+		end
+	end)
+end
+
+resume.OnClientEvent:Connect(function(kind: any, day: any, seconds: any)
+	if kind == "Offer" and typeof(day) == "number" and typeof(seconds) == "number" then
+		title.Text = "Your raft is waiting!"
+		body.Text = `☀ Day {day}. Keep going?`
+		no.Text = "New run"
+		openOffer("Raft", seconds)
+	elseif kind == "Done" and typeof(day) == "number" then
+		show(`Welcome back! Day {day}`, GREEN, 5)
+	end
 end)
 
 remote.OnClientEvent:Connect(function(kind: any, a: any)
@@ -132,13 +167,9 @@ remote.OnClientEvent:Connect(function(kind: any, a: any)
 	elseif kind == "Failed" and typeof(a) == "string" then
 		show(a, RED, 5)
 	elseif kind == "Offer" and typeof(a) == "number" then
-		offerId += 1
-		local mine = offerId
-		card.Visible = true
-		task.delay(a, function()
-			if offerId == mine then
-				card.Visible = false
-			end
-		end)
+		title.Text = "Your crew is still sailing!"
+		body.Text = "Rejoin your crew on their raft?"
+		no.Text = "Stay here"
+		openOffer("Crew", a)
 	end
 end)

@@ -10,7 +10,8 @@
 -- harbor (SaveService.HarborReached; a safe stop, BossService starts the Act's boss). Beating the Act I boss
 -- (BossService.BossBeaten, act 1) is a WIN: Wins +1, PEARLS_WIN_BONUS, and the captain picks KEEP GOING or
 -- BACK TO DOCK (a new run at day 1 for the whole crew). Day TOTAL_DAYS = the Last City: PEARLS_ENDING_BONUS
--- and a new run. Leaving and rejoining the same server is handled by CrewService/RejoinService.
+-- and a new run. Leaving and rejoining the same server is handled by CrewService/RejoinService. Leaving a run alone
+-- saves a snapshot that a quick comeback (Config.RESUME_SECONDS) can pick up: ResumeService.
 --
 -- Storage: ProfileStore (src/server/Packages, Apache-2.0), one profile per player, key "u_<UserId>", with its
 -- session lock: two servers never write the same save; if another server takes the save, this one kicks the
@@ -32,6 +33,7 @@
 --   SaveService.SaveNow(player): boolean          -- asks ProfileStore to save now; false if not loaded
 --   SaveService.AddPearls(player, amount): number -- adds Pearls (saved), returns the new total
 --   SaveService.EndRun(player): boolean           -- new run at day 1 for the player's whole crew (wipe-out etc.)
+--   SaveService.GetResume / ClearResume(player), SetRun(player, day, harborDay) -- ResumeService (come back in time)
 --   SaveService.HarborReached: RBXScriptSignal    -- (player, day, nextAct)
 --   SaveService.RunReset: RBXScriptSignal         -- (leader, members) after a crew starts a new run
 
@@ -62,6 +64,7 @@ export type SaveData = {
 	Migrated: boolean?, -- old-store copy already checked
 	Class: string?, -- crew job last picked on the Dock (Config.CLASSES Id); nil = Config.CLASS_DEFAULT
 	Progress: Progress, -- lifetime stats, daily quests, badges, codes, settings (ProgressService)
+	Resume: any?, -- the run you left alone, for Config.RESUME_SECONDS (ResumeService checks it before use)
 }
 
 export type Progress = {
@@ -196,6 +199,9 @@ local function clean(raw: any): SaveData
 		data.ObjectiveStep = raw.ObjectiveStep
 	end
 	data.Migrated = if raw.Migrated == true then true else nil
+	if typeof(raw.Resume) == "table" and isCount(raw.Resume.At) and os.time() - raw.Resume.At <= Config.RESUME_SECONDS then
+		data.Resume = raw.Resume -- ResumeService checks every field before it uses one
+	end
 	for _, c in Config.CLASSES do
 		if raw.Class == c.Id then
 			data.Class = c.Id
@@ -377,6 +383,16 @@ local function onPlayerRemoving(player: Player)
 	local entry = profiles[player]
 	if not entry then
 		return
+	end
+	-- Left a run alone (the server closes with you): keep a snapshot for a quick comeback (ResumeService).
+	local Resume = service("ResumeService")
+	if Resume then
+		local ok, snap = pcall(Resume.Snapshot, player)
+		if ok and snap then
+			entry.Data.Resume = snap
+		elseif not ok then
+			warn("[SaveService] resume snapshot failed:", snap)
+		end
 	end
 	collect(player, entry)
 	profiles[player] = nil
@@ -605,6 +621,30 @@ end
 function SaveService.GetProgress(player: Player): Progress?
 	local entry = profiles[player]
 	return if entry then entry.Data.Progress else nil
+end
+
+-- The run snapshot from the save (ResumeService), or nil.
+function SaveService.GetResume(player: Player): any?
+	local entry = profiles[player]
+	return if entry then entry.Data.Resume else nil
+end
+
+function SaveService.ClearResume(player: Player)
+	local entry = profiles[player]
+	if entry then
+		entry.Data.Resume = nil
+	end
+end
+
+-- A resumed run (ResumeService): this player sails at that day again.
+function SaveService.SetRun(player: Player, day: number, harborDay: number)
+	local entry = profiles[player]
+	if not entry or not isCount(day) or not isCount(harborDay) then
+		return
+	end
+	entry.RunDay = math.clamp(day, 1, Config.TOTAL_DAYS)
+	entry.LastHarborDay = math.min(harborDay, entry.RunDay)
+	setDayAttributes(player, entry)
 end
 
 function SaveService.IsLoaded(player: Player): boolean

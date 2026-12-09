@@ -562,51 +562,52 @@ local Config = {
 		{ Title = "Radio log · flood day 366", Speaker = "Last City radio · day 366", Text = "We are dry. Sail east to us!" },
 		{ Title = "A year later · your raft", Speaker = "Your raft", Text = "Grab, fish, build. Hit planks that move!" },
 	},
-	-- The opening story (A-AI 2026-12-09; brother A: "after countdown, based on story, show how everything started ...
-	-- cutscene ends at where you start if you were to skip"). Built like a viral short: a hook in 3 s (the party),
-	-- the shock (quake), dated proof (alert, news), the twist (driftwood moves), the goal (radio), title, then the
-	-- camera lands behind you on your raft. Place = an ACT1_PLACES Name the camera flies to (nil = around the raft).
-	-- Fx: "Past" (faded old-film colour), "Shake" (+ Past), "Alert" (red flash). Text <= ~8 easy words (young kids).
-	-- The opening movie (Cutscenes.Defs.Intro; brother A 2026-12-09 "a better beginning cutscene, longer, with
-	-- animations"). Each beat: Place (fly to that place) or Cam ({from, to, lookAt}, anchor space: -Z = east, the
-	-- way you sail), Set (the props and actors CutsceneSets.client builds for the shot: you, cheering / scared /
-	-- waking up, balloons, the Deepwell rig, the big wave, rising water, a mimic crate, Glowjaw's lure, the radio),
-	-- Hold (shortest seconds, so the animation can play), Fx ("Past" | "Shake" | "Alert" | "Night").
-	-- The opening movie (story.md "The Day the Sea Came Up"; brother A 2026-12-09: "literally a story, not b-roll").
-	-- Scenes, not clips: each has a stage (Place, else your raft spot; + Offset) facing out to sea, a Set that
-	-- CutsceneSets builds once and plays over all its shots, and Shots with their own camera and line.
-	-- Cam = { from, to, lookAt } in stage space: x right, y up, -z = out to sea (the way the stage faces).
-	-- T = seconds. Speaker = the small line over the caption (place/date, or who talks).
-	-- The opening (story.md "The opening: The Day the Sea Came Up"). Brother A 2026-12-09: a real story about the day
-	-- before the flood, starting in the climax. Cold open on the wave chasing you, back to that morning, then the
-	-- wave hits; one year later on your raft. Cameras: wide to set the place, looking up at big/scary things,
-	-- tracking shots that move with the action, close lenses (small Fov) for faces and feelings.
+	-- The opening movie (Cutscenes.Defs.Intro; story.md "The opening"). Brother A 2026-12-09: "a cut scene before there
+	-- was water in the town, showing the town, climax to getting flooded, like they get home trying to rush to family
+	-- and it happens, and ending is you walking up on the raft". Scenes, not clips: each has a stage (Place, else your
+	-- raft spot; + Offset; facing Face, anchor space) and a Set that CutsceneSets builds once and plays over all its
+	-- shots (it times its action to the cuts). The dry town is built high above the sea (Offset) so nothing of today's
+	-- flooded map shows. The last scene is always your raft (stage = your spawn spot, -z = east); the title card goes
+	-- before its last shot and the last frame is the game camera behind you.
+	-- Shot: T = seconds, Cam = { from, to, lookAt [, lookTo] } in stage space (x right, y up, -z out to sea; with
+	-- lookTo the camera pans while it moves), Fov = lens (small = close-up), Fx = "Past" (warm day) | "Shake" (quake
+	-- + rumble) | "Alert" (red pulse + alarm), Speaker = the small dated line over the caption, Text <= ~8 easy words.
 	STORY_OPENING = {
-		{ Place = "Pier", Set = "Run", Fx = "Alert", Speaker = "Sunny Bay Pier · March 14, 2:15 pm", Shots = {
-			{ T = 3.5, Fov = 60, Cam = { Vector3.new(3, 8, 18), Vector3.new(2.5, 8.5, 28), Vector3.new(0, 6, 0), Vector3.new(0, 9, -25) }, Text = "This is the day the sea came up." },
-			{ T = 3.5, Fov = 70, Cam = { Vector3.new(-26, 22, 34), Vector3.new(-18, 16, 44), Vector3.new(0, 6, 6), Vector3.new(0, 9, -14) }, Text = "Everybody ran. You too." },
+		{ Set = "Town", Offset = Vector3.new(0, 500, 0), Face = Vector3.new(0, 0, -1), Shots = {
+			-- establishing (wide, high, inland looking down Palm Street to the beach and the sea)
+			{ T = 5, Fx = "Past", Fov = 60, Speaker = "Sunny Bay · March 14, 1:50 pm", Text = "Sunny Bay. A happy, sunny town.",
+				Cam = { Vector3.new(48, 62, 190), Vector3.new(32, 40, 140), Vector3.new(0, 0, -40), Vector3.new(0, 2, -70) } },
+			-- medium: the fun day on the beach walk (balloon cart, a mom and her kid, a man at the rail)
+			{ T = 5, Fx = "Past", Fov = 55, Speaker = "The beach walk · 1:55 pm", Text = "Everyone was out by the beach.",
+				Cam = { Vector3.new(12, 6.5, -14), Vector3.new(8, 6, -17), Vector3.new(-4, 3.5, -27), Vector3.new(-5, 3.5, -27) } },
+			-- you, from behind, walking up Palm Street; your house up the street, Mom waving on the porch
+			{ T = 4.5, Fx = "Past", Fov = 42, Speaker = "Palm Street · 2:10 pm", Text = "Mom was waiting for you at home.",
+				Cam = { Vector3.new(3.5, 7, -24), Vector3.new(4.5, 7, 10), Vector3.new(11, 5, 100) } },
+			-- wide again, out to sea: the Deepwell rig bursts
+			{ T = 4, Fx = "Shake", Fov = 50, Speaker = "Sunny Bay · 2:14 pm", Text = "Then the ground shook. Hard.",
+				Cam = { Vector3.new(-2, 7, -16), Vector3.new(0, 6, -20), Vector3.new(-60, 12, -380) } },
+			-- close-up: every phone buzzes
+			{ T = 4.5, Fx = "Alert", Fov = 45, Speaker = "EMERGENCY ALERT · March 14, 2:15 pm", Text = "Big wave coming! Get to safety now!",
+				Cam = { Vector3.new(8.3, 6.4, 36), Vector3.new(8.8, 6.1, 33.5), Vector3.new(9.5, 5.2, 26) } },
+			-- tracking beside you as the town runs home (screen direction: always running to the right)
+			{ T = 4.5, Fx = "Alert", Fov = 70, Speaker = "Palm Street · 2:16 pm", Text = "Everyone ran home to their family.",
+				Cam = { Vector3.new(-1, 6, 21), Vector3.new(-1, 6, 63), Vector3.new(7.5, 3, 26), Vector3.new(7.5, 3, 68) } },
+			-- over your shoulder: you look back, the sea rises over the beach
+			{ T = 4, Fx = "Shake", Fov = 45, Speaker = "2:17 pm", Text = "Then the sea came up the street.",
+				Cam = { Vector3.new(6.5, 7.5, 80), Vector3.new(7.5, 7, 77), Vector3.new(0, 8, -120), Vector3.new(0, 12, -80) } },
+			-- low, from your porch: you run for the gate, Mom reaching out, the water right behind you
+			{ T = 4.5, Fx = "Shake", Fov = 65, Text = "You were almost home...",
+				Cam = { Vector3.new(15.6, 3.5, 113), Vector3.new(15.2, 3.2, 110), Vector3.new(10, 4, 80), Vector3.new(11.5, 4.5, 94) } },
 		} },
-		{ Place = "Pier", Set = "Party", Fx = "Past", Speaker = "Three hours earlier · 11 am", Shots = {
-			{ T = 5, Cam = { Vector3.new(-16, 20, 34), Vector3.new(-9, 8, 20), Vector3.new(0, 8, -10), Vector3.new(0, 4, 0) }, Text = "Deepwell threw the whole town a party." },
-			{ T = 5, Fov = 55, Cam = { Vector3.new(11, 7, 14), Vector3.new(9, 6.5, 11), Vector3.new(4.5, 3.6, 0.8) }, Text = "A hungry gull came to say hi." },
-			{ T = 5, Fov = 50, Cam = { Vector3.new(-3, 7, 12), Vector3.new(-1, 6.5, 10), Vector3.new(4, 3.6, 0.8) }, Text = "You shared. Now he's your friend!" },
-		} },
-		{ Place = "Pier", Set = "Stage", Fx = "Past", Shots = {
-			{ T = 5, Fov = 55, Cam = { Vector3.new(4, 11, 27), Vector3.new(2, 10.5, 21), Vector3.new(0, 7, -2) }, Speaker = "Mr. Garrison · Deepwell boss", Text = "Today we drill deeper than anyone ever!" },
-			{ T = 4, Fov = 45, Cam = { Vector3.new(-25, 14, -115), Vector3.new(-18, 13, -135), Vector3.new(0, 16, -200) }, Speaker = "Deepwell rig · 2:13 pm", Text = "Down, down, down..." },
-		} },
-		{ Place = "Pier", Set = "Quake", Fx = "Shake", Speaker = "Sunny Bay Pier · 2:14 pm", Shots = {
-			{ T = 4.5, Fov = 60, Cam = { Vector3.new(-14, 8, 22), Vector3.new(-9, 6, 15), Vector3.new(0, 4, 0) }, Text = "Then the drill broke through." },
-			{ T = 4.5, Fov = 50, Cam = { Vector3.new(-28, 16, -100), Vector3.new(-20, 13, -125), Vector3.new(0, 10, -200) }, Text = "Something huge broke under the sea." },
-		} },
-		{ Place = "Pier", Set = "Hit", Fx = "Alert", Speaker = "EMERGENCY ALERT · 2:15 pm", Shots = {
-			{ T = 4, Fov = 65, Cam = { Vector3.new(11, 9, -26), Vector3.new(11, 9, 0), Vector3.new(0, 6, -30), Vector3.new(0, 6, -4) }, Text = "The sea is coming! Run!" },
-			{ T = 4, Fov = 80, Cam = { Vector3.new(2, 6.5, 34), Vector3.new(1.5, 7, 28), Vector3.new(0, 7, -10), Vector3.new(0, 16, -20) }, Text = "Then the wave hit Sunny Bay." },
-		} },
-		{ Fx = "Flash", Speaker = "One year later", Shots = {
-			{ T = 4, Text = "The sea never went back down." },
-			{ T = 5, Fov = 55, Cam = { Vector3.new(-7, 5, 9), Vector3.new(-5, 5.5, 6), Vector3.new(0, 4, 0), Vector3.new(0, 12, -300) }, Speaker = "Juno · Last City radio", Text = "We are dry. Sail east to us!" },
-			{ T = 5, Speaker = "Your raft", Text = "Grab, fish, build. Survive 100 days!" },
+		{ Set = "Black", Speaker = "One year later", Shots = { { T = 4, Text = "The sea never went back down." } } },
+		-- Your raft today: a Coast Guard rescue boat (the Dock's boats) brings you alongside (whichever side of your raft
+		-- is clear); you walk over a plank to your spot; title; then the camera lands behind you.
+		{ Set = "Raft", Shots = {
+			{ T = 5.5, Fov = 60, Speaker = "Juno · Last City radio", Text = "We are dry. Sail east to us!",
+				Cam = { Vector3.new(-30, 42, 70), Vector3.new(-20, 30, 52), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
+			{ T = 5, Fov = 60, Speaker = "Your raft", Text = "Your family is out there. Find them!",
+				Cam = { Vector3.new(12, 24, 42), Vector3.new(7, 17, 30), Vector3.new(0, 1, 0) } },
+			{ T = 4.5, Speaker = "Your raft", Text = "Grab, fish, build. Survive 100 days!" },
 		} },
 	},
 	STORY_RADIO = { -- [Act] = radio log heard when that Act begins at a harbor. Text = what happened and why; Next = what to do;
@@ -1211,6 +1212,8 @@ local Config = {
 	REJOIN_MAP_NAME = "RejoinSeats_v1", -- MemoryStore sorted map: "u_<UserId>" -> the crew's server
 	REJOIN_REQUEST_COOLDOWN = 1, -- seconds between Rejoin requests from one player
 	REJOIN_RESTORE_DELAY = 0.5, -- after the rejoined character spawns, before hunger/thirst are put back
+	RESUME_SECONDS = 600, -- left a run alone? come back within this many seconds: "Your raft is waiting!" (ResumeService)
+	RESUME_OFFER_DELAY = 2, -- seconds on the Dock before that offer shows (the Dock loads first)
 
 	-- Fresh run each server (SaveService, design.md §1/§4, docs/decisions.md). Every join starts at day 1; only
 	-- treasures are saved (Pearls, best day, wins, Fish Index, Ship's Log, pet, tutorial done).

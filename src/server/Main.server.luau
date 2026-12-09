@@ -49,6 +49,7 @@ local ORDER = {
 	"ProgressService",
 	"RaidService",
 	"RejoinService",
+	"ResumeService",
 }
 
 local loaded = {}

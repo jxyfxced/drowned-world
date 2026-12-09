@@ -98,8 +98,9 @@ do
 	end
 
 	local V = Vector3.new
-	-- The opening (Config.STORY_OPENING): the camera flies over the real drowned town (Places), then lands behind you
-	-- on the raft, so the last frame is where you stand when it ends (or when you skip). Anchor -Z = east (StoryService).
+	-- The opening (Config.STORY_OPENING): scenes on stages (a Place, or a spot round your raft; the dry town before the
+	-- flood is built high above the sea), then your raft today; the last frame is where you stand when it ends (or when
+	-- you skip). Anchor -Z = east (StoryService).
 	local Places = require(script.Parent:WaitForChild("Places")) :: any
 	local toAnchor = CFrame.lookAt(Vector3.zero, Places.EAST)
 	local function placeAt(name: string?): Vector3?
@@ -113,57 +114,60 @@ do
 	local you = toAnchor:VectorToObjectSpace(Config.RAFT_CORE_SPAWN_OFFSET) -- where you appear on the raft
 	local intro: { Shot } = {}
 	-- Cam = { from, to, look [, lookTo] } in stage space: with lookTo the camera pans while it moves (tracking).
-	type SceneShot = { T: number, Cam: { Vector3 }?, Text: string, Speaker: string?, Fov: number? }
+	type SceneShot = { T: number, Cam: { Vector3 }?, Text: string, Speaker: string?, Fov: number?, Fx: string? }
 	type Scene = { Place: string?, Offset: Vector3?, Face: Vector3?, Set: string?, Fx: string?, Speaker: string?, Shots: { SceneShot } }
 	local scenes = Config.STORY_OPENING :: { Scene }
 	for i, scene in scenes do
-		if i == #scenes then
-			-- On your raft today: its shots (Cam in anchor space round you), a title card like a film, then down
-			-- behind you: the last frame is the game camera.
-			for j, sh in scene.Shots do
-				if j < #scene.Shots then
-					local cam = sh.Cam or { V(-30, 25, 40), V(-20, 16, 28), V(0, 2, 0) }
-					local s = shot(you + cam[1], you + cam[2], you + cam[3], sh.T, sh.Text, sh.Speaker or scene.Speaker, if j == 1 then scene.Fx else nil)
-					if cam[4] then
-						s.To = CFrame.lookAt(you + cam[2], you + cam[4])
-					end
-					s.Fov = sh.Fov
-					table.insert(intro, s)
-				end
-			end
-			local last = scene.Shots[#scene.Shots]
-			if Config.GAME_TITLE then
-				table.insert(intro, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 3, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
-			end
-			table.insert(intro, shot(you + V(8, 9, 20), you + V(0, 6, 14), you + V(0, 2.5, 0), math.max(last.T, 4.5), last.Text, last.Speaker or scene.Speaker))
+		local last = i == #scenes
+		local at: Vector3, stage: CFrame
+		if last then
+			-- Your raft today: the stage is your spawn spot, -z = east (the way you sail).
+			at = you
+			stage = CFrame.lookAt(you, you + V(0, 0, -1))
 		else
 			-- The stage faces out to sea: away from the raft, unless the scene says (Face, anchor space).
-			local at = (placeAt(scene.Place) or you) + (scene.Offset or Vector3.zero)
+			at = (placeAt(scene.Place) or you) + (scene.Offset or Vector3.zero)
 			local out = scene.Face or Vector3.new(at.X, 0, at.Z)
 			if out.Magnitude < 1 then
 				out = V(0, 0, -1)
 			end
-			local stage = CFrame.lookAt(at, at + out.Unit)
-			local total, marks = 0, {}
-			for _, sh in scene.Shots do
-				table.insert(marks, total)
-				total += sh.T
+			stage = CFrame.lookAt(at, at + out.Unit)
+		end
+		local list: { Shot } = {}
+		for j, sh in scene.Shots do
+			if last and j == #scene.Shots then
+				break -- the last shot of the movie is the title card + the game camera (below)
 			end
-			for j, sh in scene.Shots do
-				local cam = sh.Cam or { V(-10, 8, 16), V(-6, 6, 11), V(0, 3, 0) }
-				local s = shot(stage * cam[1], stage * cam[2], stage * cam[3], sh.T, sh.Text, sh.Speaker or scene.Speaker, scene.Fx)
-				if cam[4] then
-					s.To = CFrame.lookAt(stage * cam[2], stage * cam[4])
-					s.Focus = stage * cam[4]
-				end
-				s.Fov = sh.Fov
-				if j == 1 then
-					s.Set, s.At, s.Stage, s.SetSeconds, s.Marks = scene.Set, at, stage, total, marks
-				else
-					s.SetKeep = true
-				end
-				table.insert(intro, s)
+			local cam = sh.Cam or { V(-10, 8, 16), V(-6, 6, 11), V(0, 3, 0) }
+			local s = shot(stage * cam[1], stage * cam[2], stage * cam[3], sh.T, sh.Text, sh.Speaker or scene.Speaker, sh.Fx or scene.Fx)
+			if cam[4] then
+				s.To = CFrame.lookAt(stage * cam[2], stage * cam[4])
+				s.Focus = stage * cam[4]
 			end
+			s.Fov = sh.Fov
+			table.insert(list, s)
+		end
+		if last then
+			-- A title card like a film, then down behind you: the last frame is the game camera.
+			local fin = scene.Shots[#scene.Shots]
+			if Config.GAME_TITLE then
+				table.insert(list, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 3, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
+			end
+			table.insert(list, shot(you + V(8, 9, 20), you + V(0, 6, 14), you + V(0, 2.5, 0), math.max(fin.T, 4.5), fin.Text, fin.Speaker or scene.Speaker))
+		end
+		-- The scene's set is built on its first shot and lives over all of them (marks = when each shot starts).
+		local total, marks = 0, {}
+		for _, s in list do
+			table.insert(marks, total)
+			total += s.Duration
+		end
+		for j, s in list do
+			if j == 1 then
+				s.Set, s.At, s.Stage, s.SetSeconds, s.Marks = scene.Set, at, stage, total, marks
+			else
+				s.SetKeep = true
+			end
+			table.insert(intro, s)
 		end
 	end
 	Cutscenes.Defs.Intro = { Shots = intro, Music = Config.CUTSCENE_INTRO_MUSIC }
