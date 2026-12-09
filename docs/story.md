@@ -211,35 +211,40 @@ together (the countdown is the boat's engine warming up; the horn is it casting 
 were before: the bait-shop fisher, the scrapyard scavenger, the beach guard. The board on the harbor office lists
 the crews who lasted the longest. Nothing here contradicts the Deepwell mystery; the Dock is just where it starts.
 
-### The opening: "The Day the Sea Came Up" (after the Dock countdown; rewritten 2026-12-09)
-Brother A: "the beginning cutscene is really the intro to the game: it should literally be a story, not b-roll".
+### The opening: "The Day the Sea Came Up" (after the Dock countdown; rewritten 2026-12-09, starts in the climax)
+Brother A: "the beginning cutscene is really the intro to the game: it should literally be a story, not b-roll", then
+"intro story should be about before the flood happened, actually should start in climax". So the movie is about the
+**day of the flood**. It opens in the middle of the worst moment (the wave chasing you), jumps back to that morning to
+show how it started, catches up to the wave hitting, then jumps to one year later on your raft.
 One story with a main character, **you** (your own avatar plays you), and **Gully**, the gull you make friends with.
-Every scene follows from the one before; each caption ≤ 8 easy words. About 80 seconds; Skip lands you on your raft.
+Each caption ≤ 8 easy words and types in letter by letter. About 65 seconds; Skip lands you on your raft.
 Cast: **you**; **Gully**, a hungry seagull; **Mr. Garrison**, Deepwell's boss (seen once, on a stage); townspeople;
 **Juno** (only her voice, on the radio).
 
-1. **The party** (Sunny Bay Pier, March 14, noon; old-film colour). Balloons, a banner, people cheering. You cheer
-   too. "Deepwell threw the whole town a party."
-2. **A new friend.** You sit on the pier with fries. A gull lands and stares at them. You throw it one.
+1. **Cold open: the wave** (Sunny Bay Pier, March 14, 2:15 pm; red alert pulse). You and the town run down the pier
+   toward the camera, a wall of water behind you, Gully flying above. "This is the day the sea came up."
+   → wide shot from above: "Everybody ran. You too."
+2. **Three hours earlier: the party** (11 am; warm, sunny "memory" colour). Balloons, a banner, people cheering.
+   "Deepwell threw the whole town a party."
+3. **A new friend.** You sit on the pier with fries. A gull lands and stares at them. You throw it one.
    "A hungry gull came to say hi." → "You shared. Now he's your friend!" (that is why a gull helps you in the game).
-3. **The big promise.** Mr. Garrison on a small stage, the Deepwell oil rig behind him out at sea.
+4. **The big promise.** Mr. Garrison on a small stage, the Deepwell oil rig behind him out at sea.
    Mr. Garrison: "Today we drill deeper than anyone ever!" Then the rig: its drill spins down. "Down, down, down..."
-4. **2:14 pm, the quake.** The pier shakes, you stumble and cover your head, the balloons fly off. "Then the drill
+5. **2:14 pm, the quake.** The pier shakes, you stumble and cover your head, the balloons fly off. "Then the drill
    broke through." Out at sea the rig's flare bursts and the water boils round it: "Something huge broke under the sea."
-5. **Run!** (EMERGENCY ALERT, red flashes) A wall of water rolls in. You run down the pier toward town, Gully flying
-   above you. "The sea is coming! Run!"
-6. **The roof** (Palm Street, flood day 40). Only roofs stick out of the water. You sit on yours with a radio,
-   Gully next to you. "The water rose one floor a week." Channel 6 on the radio: "Stay on your roofs. Help is coming."
-7. **The thing in the water** (flood day 90, night). A crate drifts up to your roof. It opens one eye. You lift
-   your lantern and it backs off into the dark. "Some driftwood... was alive." → "It won't come into the light."
-   (This is the rule of the whole game: light keeps the mimics out.)
-8. **The voice** (day 366). The radio crackles. Juno: "We are dry. Sail east to us!" You stand up and point east,
-   where the far towers of the Last City are. You: "Then that's where we go."
-9. **The raft** (next morning, the marina). You hammer planks onto barrels. "You built a raft from the wreck."
-10. **Go.** Title card, then the camera lands behind you on your raft: "Grab, fish, build. Survive 100 days!"
+6. **Back to the wave** (2:15 pm, EMERGENCY ALERT). The camera runs beside you along the pier: "The sea is coming!
+   Run!" Then from in front, the wave catches up and towers over everyone: "Then the wave hit Sunny Bay."
+7. **One year later** (white flash, your raft today, from above). "The sea never went back down."
+8. **The voice.** Over your shoulder, looking east, the radio crackles. Juno: "We are dry. Sail east to us!"
+9. **Go.** Title card, then the camera lands behind you on your raft: "Grab, fish, build. Survive 100 days!"
 What it answers: what happened (Deepwell's drill broke into something under the sea, the sea came up), why it
-matters (the water stays, and something in it hunts in the dark but fears light), what to do (sail east, survive).
-No beacon or light beam marks the Last City: you only see its towers far away.
+matters (the water stays), what to do (sail east, survive). The year on the roofs (the water rising, the first
+mimic, the light rule) is no longer in the movie: the game teaches the light rule on your first night (Night
+lessons), and the roof year is told by bottles and the ship's log. No beacon or light beam marks the Last City.
+
+**Camera** (what the hits and films do, docs/research): a wide shot to show the place, close lenses (small Fov) on
+faces and the gull, tracking shots that move with the action (the camera pans while it moves), looking up at big
+things (the rig, the wave), a slow push-in on every shot and a small hand-held sway so it never looks frozen.
 
 ## 2. Who's on the radio
 - **The Last City**: one dry city behind a seawall, far east. Its radio repeats: "We are dry. Sail east. Five

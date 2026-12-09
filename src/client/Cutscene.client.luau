@@ -58,9 +58,12 @@ nightGrade.Parent = game:GetService("Lighting")
 local fxGrade = Instance.new("ColorCorrectionEffect")
 fxGrade.Name = "CutscenePast"
 fxGrade.Enabled = false
-fxGrade.Saturation = -0.65
-fxGrade.Contrast = 0.12
-fxGrade.TintColor = Color3.fromRGB(255, 226, 185)
+-- Brother A: "fix the filter" (the old faded film look was grey and muddy). The past is now warm, sunny and a
+-- touch golden, like a happy memory; still bright and colourful (art-style.md).
+fxGrade.Brightness = 0.03
+fxGrade.Saturation = 0.08
+fxGrade.Contrast = 0.08
+fxGrade.TintColor = Color3.fromRGB(255, 242, 222)
 fxGrade.Parent = game:GetService("Lighting")
 local flash = Instance.new("Frame")
 flash.Name = "Flash"
@@ -257,6 +260,7 @@ local function finish(token: number)
 	t:Play()
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Custom
+	camera.FieldOfView = 70 -- the game's normal lens (shots change it)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		camera.CameraSubject = humanoid
@@ -321,13 +325,21 @@ local function play(id: string, anchor: CFrame, token: number)
 		local alpha = math.clamp(into / s.Duration, 0, 1)
 		alpha = alpha * alpha * (3 - 2 * alpha) -- ease in/out
 		local cf = anchor * s.From:Lerp(s.To, alpha)
+		-- A hand-held feel: a slow, small sway, like a real camera operator (never still, never shaky).
+		local now0 = os.clock()
+		cf *= CFrame.Angles(math.noise(now0 * 0.35, 7) * 0.012, math.noise(now0 * 0.35, 8) * 0.012, math.noise(now0 * 0.3, 9) * 0.006)
+		-- Lens: each shot's own field of view, with a slow push in.
+		local fov = s.Fov or Config.CUTSCENE_FOV
+		camera.FieldOfView = fov - 3 * alpha
+		-- Captions type in, letter by letter.
+		captionLabel.MaxVisibleGraphemes = math.floor(into * Config.CUTSCENE_TYPE_SPEED)
 		if s.Fx == "Shake" then
 			local k = 0.6 * (1 - alpha * 0.5)
 			local now = os.clock()
 			cf *= CFrame.Angles(math.noise(now * 9, 1) * 0.04 * k, math.noise(now * 9, 2) * 0.04 * k, 0)
 				+ Vector3.new(math.noise(now * 11, 3), math.noise(now * 11, 4), 0) * k
 		elseif s.Fx == "Alert" and (into % 1) < 0.08 then
-			flash.BackgroundTransparency = 0.6 -- a red pulse every second
+			flash.BackgroundTransparency = 0.82 -- a light red pulse every second (strong red made the picture muddy)
 			TweenService:Create(flash, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
 		end
 		camera.CFrame = cf

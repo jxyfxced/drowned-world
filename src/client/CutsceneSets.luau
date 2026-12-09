@@ -43,8 +43,8 @@ local function part(c: Ctx, size: Vector3, cf: CFrame, color: Color3, mat: Enum.
 	return p
 end
 
-local function tween(inst: Instance, seconds: number, goal: { [string]: any }, style: Enum.EasingStyle?)
-	TweenService:Create(inst, TweenInfo.new(seconds, style or Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), goal):Play()
+local function tween(inst: Instance, seconds: number, goal: { [string]: any }, style: Enum.EasingStyle?, dir: Enum.EasingDirection?)
+	TweenService:Create(inst, TweenInfo.new(seconds, style or Enum.EasingStyle.Sine, dir or Enum.EasingDirection.InOut), goal):Play()
 end
 
 -- Top of whatever is under `pos` (not water), or the sea surface if that is higher.
@@ -409,17 +409,27 @@ end
 -- The Deepwell rig out at sea at `base` (world, on the water): legs, deck, tower, a drill that goes down, a flare.
 local function rig(c: Ctx, base: Vector3): BasePart
 	local yellow, red, white = Color3.fromRGB(250, 200, 40), Color3.fromRGB(220, 60, 50), Color3.fromRGB(240, 240, 240)
-	for _, x in { -9, 9 } do
-		for _, z in { -9, 9 } do
-			part(c, V(26, 3, 3), CFrame.new(base + V(x, 3, z)) * CFrame.Angles(0, 0, math.rad(90)), yellow, Enum.Material.Metal, Enum.PartType.Cylinder)
+	local toShore = V(c.stage.Position.X - base.X, 0, c.stage.Position.Z - base.Z).Unit
+	-- The Studio AI rig (Config.CUTSCENE_RIG_MESH: legs, deck, striped tower, cabin, helipad); plain parts if it
+	-- can't load.
+	local look = Config.CUTSCENE_RIG_MESH
+	local body = mesh(look[1], look[2])
+	if body and alive(c) then
+		body.Size = look[3]
+		body.CFrame = CFrame.lookAt(base + V(0, look[3].Y / 2 - 3, 0), base + V(0, look[3].Y / 2 - 3, 0) + toShore)
+		body.Parent = c.folder
+	else
+		for _, x in { -9, 9 } do
+			for _, z in { -9, 9 } do
+				part(c, V(26, 3, 3), CFrame.new(base + V(x, 3, z)) * CFrame.Angles(0, 0, math.rad(90)), yellow, Enum.Material.Metal, Enum.PartType.Cylinder)
+			end
+		end
+		part(c, V(26, 2, 26), CFrame.new(base + V(0, 16, 0)), Color3.fromRGB(110, 115, 125), Enum.Material.DiamondPlate)
+		for i = 0, 5 do
+			part(c, V(4 - i * 0.4, 4, 4 - i * 0.4), CFrame.new(base + V(0, 19 + i * 4, 0)), if i % 2 == 0 then red else white, Enum.Material.Metal)
 		end
 	end
-	part(c, V(26, 2, 26), CFrame.new(base + V(0, 16, 0)), Color3.fromRGB(110, 115, 125), Enum.Material.DiamondPlate)
-	for i = 0, 5 do
-		part(c, V(4 - i * 0.4, 4, 4 - i * 0.4), CFrame.new(base + V(0, 19 + i * 4, 0)), if i % 2 == 0 then red else white, Enum.Material.Metal)
-	end
-	local toShore = V(c.stage.Position.X - base.X, 0, c.stage.Position.Z - base.Z).Unit
-	sign(c, V(12, 3, 0.4), CFrame.lookAt(base + V(0, 20, 0) + toShore * 13.3, base + V(0, 20, 0) + toShore * 20), Color3.fromRGB(30, 60, 120), "DEEPWELL", Color3.fromRGB(255, 220, 80))
+	sign(c, V(12, 3, 0.4), CFrame.lookAt(base + V(0, 23.5, 0) + toShore * 14.6, base + V(0, 23.5, 0) + toShore * 20), Color3.fromRGB(30, 60, 120), "DEEPWELL", Color3.fromRGB(255, 220, 80))
 	local drill = part(c, V(1.4, 30, 1.4), CFrame.new(base + V(0, 2, 0)), Color3.fromRGB(70, 70, 80), Enum.Material.Metal)
 	task.spawn(function()
 		local a, t0 = 0, os.clock()
@@ -640,8 +650,9 @@ builders.Quake = function(c)
 	end)
 end
 
--- 4. The wave rolls in from the sea; you run down the pier toward town, your gull flying above you.
-builders.Run = function(c)
+-- The wave rolls in from the sea; you run down the pier toward town, your gull flying above you.
+-- Run (the cold open): the wave stays behind you. Hit (the climax): it catches up and crashes over the pier.
+local function runScene(c: Ctx, waveEnd: number)
 	hideMe(c)
 	local y = math.max(floorY(c), seaY(c) + 2.5)
 	part(c, V(9, 1, 110), CFrame.new(S(c, 0, y - 0.5, 0)) * c.stage.Rotation, Color3.fromRGB(150, 105, 65), Enum.Material.WoodPlanks) -- boardwalk
@@ -663,8 +674,8 @@ builders.Run = function(c)
 	local wave = part(c, V(600, 40, 50), CFrame.new(S(c, 0, wy + 18, -170)) * c.stage.Rotation, Color3.fromRGB(30, 140, 170), Enum.Material.Glass)
 	wave.Transparency = 0.1
 	local foam = part(c, V(600, 6, 8), CFrame.new(S(c, 0, wy + 37, -146)) * c.stage.Rotation, Color3.fromRGB(240, 252, 255))
-	tween(wave, c.seconds, { CFrame = CFrame.new(S(c, 0, wy + 18, -75)) * c.stage.Rotation }, Enum.EasingStyle.Linear)
-	tween(foam, c.seconds, { CFrame = CFrame.new(S(c, 0, wy + 37, -51)) * c.stage.Rotation }, Enum.EasingStyle.Linear)
+	tween(wave, c.seconds, { CFrame = CFrame.new(S(c, 0, wy + 18, waveEnd)) * c.stage.Rotation }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	tween(foam, c.seconds, { CFrame = CFrame.new(S(c, 0, wy + 37, waveEnd + 24)) * c.stage.Rotation }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	local spray = Instance.new("ParticleEmitter")
 	spray.Color = ColorSequence.new(Color3.fromRGB(240, 252, 255))
 	spray.Rate = 120
@@ -673,6 +684,12 @@ builders.Run = function(c)
 	spray.Size = NumberSequence.new(3, 8)
 	spray.Transparency = NumberSequence.new(0.2, 1)
 	spray.Parent = foam
+end
+builders.Run = function(c)
+	runScene(c, -75)
+end
+builders.Hit = function(c)
+	runScene(c, 10)
 end
 
 -- 5. Flood day 40: you sit on your roof with a radio and your gull; the water creeps up.

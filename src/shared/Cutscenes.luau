@@ -25,6 +25,7 @@ export type Shot = {
 	SetSeconds: number?, -- how long the set lives (the whole scene, all its shots)
 	Marks: { number }?, -- seconds into the scene each of its shots starts (sets time their action to them)
 	SetKeep: boolean?, -- this shot continues the scene before it: keep its set
+	Fov: number?, -- lens (field of view, degrees); default Config.CUTSCENE_FOV. Small = close-up / long lens
 }
 
 export type Def = { Shots: { Shot }, Music: string? } -- Music: a sound id; default Config.CUTSCENE_MUSIC
@@ -111,13 +112,26 @@ do
 	end
 	local you = toAnchor:VectorToObjectSpace(Config.RAFT_CORE_SPAWN_OFFSET) -- where you appear on the raft
 	local intro: { Shot } = {}
-	type SceneShot = { T: number, Cam: { Vector3 }?, Text: string, Speaker: string? }
+	-- Cam = { from, to, look [, lookTo] } in stage space: with lookTo the camera pans while it moves (tracking).
+	type SceneShot = { T: number, Cam: { Vector3 }?, Text: string, Speaker: string?, Fov: number? }
 	type Scene = { Place: string?, Offset: Vector3?, Face: Vector3?, Set: string?, Fx: string?, Speaker: string?, Shots: { SceneShot } }
 	local scenes = Config.STORY_OPENING :: { Scene }
 	for i, scene in scenes do
 		if i == #scenes then
-			-- Title card like a film, then down behind you: the last frame is the game camera.
-			local last = scene.Shots[1]
+			-- On your raft today: its shots (Cam in anchor space round you), a title card like a film, then down
+			-- behind you: the last frame is the game camera.
+			for j, sh in scene.Shots do
+				if j < #scene.Shots then
+					local cam = sh.Cam or { V(-30, 25, 40), V(-20, 16, 28), V(0, 2, 0) }
+					local s = shot(you + cam[1], you + cam[2], you + cam[3], sh.T, sh.Text, sh.Speaker or scene.Speaker, if j == 1 then scene.Fx else nil)
+					if cam[4] then
+						s.To = CFrame.lookAt(you + cam[2], you + cam[4])
+					end
+					s.Fov = sh.Fov
+					table.insert(intro, s)
+				end
+			end
+			local last = scene.Shots[#scene.Shots]
 			if Config.GAME_TITLE then
 				table.insert(intro, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 3, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
 			end
@@ -138,6 +152,11 @@ do
 			for j, sh in scene.Shots do
 				local cam = sh.Cam or { V(-10, 8, 16), V(-6, 6, 11), V(0, 3, 0) }
 				local s = shot(stage * cam[1], stage * cam[2], stage * cam[3], sh.T, sh.Text, sh.Speaker or scene.Speaker, scene.Fx)
+				if cam[4] then
+					s.To = CFrame.lookAt(stage * cam[2], stage * cam[4])
+					s.Focus = stage * cam[4]
+				end
+				s.Fov = sh.Fov
 				if j == 1 then
 					s.Set, s.At, s.Stage, s.SetSeconds, s.Marks = scene.Set, at, stage, total, marks
 				else

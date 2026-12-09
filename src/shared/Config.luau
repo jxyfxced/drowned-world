@@ -485,6 +485,10 @@ local Config = {
 	},
 	OBJECTIVE_LAST_DAY = 3, -- the card and beam go away once your crew's RunDay passes this
 	OBJECTIVE_DISMISS_COOLDOWN = 1, -- seconds between "Dismiss" requests from one player
+	-- Studio AI oil rig for the opening (mesh, texture, size): the Deepwell rig out at sea.
+	CUTSCENE_RIG_MESH = { "82743867083736", "104490346213092", Vector3.new(28.4, 44, 28.4) },
+	CUTSCENE_FOV = 70, -- default lens of a cutscene shot (a shot's Fov overrides; it pushes in 3 degrees)
+	CUTSCENE_TYPE_SPEED = 32, -- caption letters per second (they type in; brother A 2026-12-09)
 	OBJECTIVE_BEAM_ENABLED = false, -- brother A 2026-12-09: "no beacon" (the task card still says what to do)
 	OBJECTIVE_BEAM_HEIGHT = 40, -- studs
 	OBJECTIVE_BEAM_WIDTH = 0.7, -- studs: thin, so it points without covering the screen (brother A: clearer view)
@@ -564,40 +568,37 @@ local Config = {
 	-- CutsceneSets builds once and plays over all its shots, and Shots with their own camera and line.
 	-- Cam = { from, to, lookAt } in stage space: x right, y up, -z = out to sea (the way the stage faces).
 	-- T = seconds. Speaker = the small line over the caption (place/date, or who talks).
+	-- The opening (story.md "The opening: The Day the Sea Came Up"). Brother A 2026-12-09: a real story about the day
+	-- before the flood, starting in the climax. Cold open on the wave chasing you, back to that morning, then the
+	-- wave hits; one year later on your raft. Cameras: wide to set the place, looking up at big/scary things,
+	-- tracking shots that move with the action, close lenses (small Fov) for faces and feelings.
 	STORY_OPENING = {
-		{ Place = "Pier", Set = "Party", Fx = "Past", Speaker = "Sunny Bay Pier · March 14, noon", Shots = {
-			{ T = 5, Cam = { Vector3.new(-22, 14, 34), Vector3.new(-12, 9, 24), Vector3.new(0, 5, 0) }, Text = "Deepwell threw the whole town a party." },
-			{ T = 5, Cam = { Vector3.new(11, 7, 14), Vector3.new(9, 6.5, 11), Vector3.new(4.5, 3.6, 0.8) }, Text = "A hungry gull came to say hi." },
-			{ T = 5, Cam = { Vector3.new(-3, 7, 12), Vector3.new(-1, 6.5, 10), Vector3.new(4, 3.6, 0.8) }, Text = "You shared. Now he's your friend!" },
+		{ Place = "Pier", Set = "Run", Fx = "Alert", Speaker = "Sunny Bay Pier · March 14, 2:15 pm", Shots = {
+			{ T = 3.5, Fov = 60, Cam = { Vector3.new(3, 8, 18), Vector3.new(2.5, 8.5, 28), Vector3.new(0, 6, 0), Vector3.new(0, 9, -25) }, Text = "This is the day the sea came up." },
+			{ T = 3.5, Fov = 70, Cam = { Vector3.new(-26, 22, 34), Vector3.new(-18, 16, 44), Vector3.new(0, 6, 6), Vector3.new(0, 9, -14) }, Text = "Everybody ran. You too." },
+		} },
+		{ Place = "Pier", Set = "Party", Fx = "Past", Speaker = "Three hours earlier · 11 am", Shots = {
+			{ T = 5, Cam = { Vector3.new(-16, 20, 34), Vector3.new(-9, 8, 20), Vector3.new(0, 8, -10), Vector3.new(0, 4, 0) }, Text = "Deepwell threw the whole town a party." },
+			{ T = 5, Fov = 55, Cam = { Vector3.new(11, 7, 14), Vector3.new(9, 6.5, 11), Vector3.new(4.5, 3.6, 0.8) }, Text = "A hungry gull came to say hi." },
+			{ T = 5, Fov = 50, Cam = { Vector3.new(-3, 7, 12), Vector3.new(-1, 6.5, 10), Vector3.new(4, 3.6, 0.8) }, Text = "You shared. Now he's your friend!" },
 		} },
 		{ Place = "Pier", Set = "Stage", Fx = "Past", Shots = {
-			{ T = 5, Cam = { Vector3.new(4, 11, 27), Vector3.new(2, 10.5, 21), Vector3.new(0, 7, -2) }, Speaker = "Mr. Garrison · Deepwell boss", Text = "Today we drill deeper than anyone ever!" },
-			{ T = 4, Cam = { Vector3.new(-40, 22, -105), Vector3.new(-28, 20, -130), Vector3.new(0, 20, -200) }, Speaker = "Deepwell rig · 2:13 pm", Text = "Down, down, down..." },
+			{ T = 5, Fov = 55, Cam = { Vector3.new(4, 11, 27), Vector3.new(2, 10.5, 21), Vector3.new(0, 7, -2) }, Speaker = "Mr. Garrison · Deepwell boss", Text = "Today we drill deeper than anyone ever!" },
+			{ T = 4, Fov = 45, Cam = { Vector3.new(-25, 14, -115), Vector3.new(-18, 13, -135), Vector3.new(0, 16, -200) }, Speaker = "Deepwell rig · 2:13 pm", Text = "Down, down, down..." },
 		} },
 		{ Place = "Pier", Set = "Quake", Fx = "Shake", Speaker = "Sunny Bay Pier · 2:14 pm", Shots = {
-			{ T = 4.5, Cam = { Vector3.new(-14, 8, 22), Vector3.new(-9, 6, 15), Vector3.new(0, 4, 0) }, Text = "Then the drill broke through." },
-			{ T = 4.5, Cam = { Vector3.new(-40, 26, -110), Vector3.new(-25, 20, -140), Vector3.new(0, 10, -200) }, Text = "Something huge broke under the sea." },
+			{ T = 4.5, Fov = 60, Cam = { Vector3.new(-14, 8, 22), Vector3.new(-9, 6, 15), Vector3.new(0, 4, 0) }, Text = "Then the drill broke through." },
+			{ T = 4.5, Fov = 50, Cam = { Vector3.new(-28, 16, -100), Vector3.new(-20, 13, -125), Vector3.new(0, 10, -200) }, Text = "Something huge broke under the sea." },
 		} },
-		{ Place = "Pier", Set = "Run", Fx = "Alert", Speaker = "EMERGENCY ALERT · March 14", Shots = {
-			{ T = 4, Cam = { Vector3.new(5, 6, 28), Vector3.new(4, 6, 36), Vector3.new(0, 4, -6) }, Text = "The sea is coming! Run!" },
-			{ T = 4, Cam = { Vector3.new(26, 12, 26), Vector3.new(22, 10, 40), Vector3.new(0, 6, 0) }, Text = "Run, run, run!" },
+		{ Place = "Pier", Set = "Hit", Fx = "Alert", Speaker = "EMERGENCY ALERT · 2:15 pm", Shots = {
+			{ T = 4, Fov = 65, Cam = { Vector3.new(11, 9, -26), Vector3.new(11, 9, 0), Vector3.new(0, 6, -30), Vector3.new(0, 6, -4) }, Text = "The sea is coming! Run!" },
+			{ T = 4, Fov = 80, Cam = { Vector3.new(2, 6.5, 34), Vector3.new(1.5, 7, 28), Vector3.new(0, 7, -10), Vector3.new(0, 16, -20) }, Text = "Then the wave hit Sunny Bay." },
 		} },
-		{ Place = "Suburbs", Set = "Roof", Fx = "Past", Speaker = "Palm Street · flood day 40", Shots = {
-			{ T = 5, Cam = { Vector3.new(-20, 15, 26), Vector3.new(-14, 11, 18), Vector3.new(0, 5, 0) }, Text = "The water rose one floor a week." },
-			{ T = 5, Cam = { Vector3.new(5, 9, 8), Vector3.new(4, 8.5, 6), Vector3.new(0, 7.5, 0) }, Speaker = "Channel 6 radio", Text = "Stay on your roofs. Help is coming." },
+		{ Fx = "Flash", Speaker = "One year later", Shots = {
+			{ T = 4, Text = "The sea never went back down." },
+			{ T = 5, Fov = 55, Cam = { Vector3.new(-7, 5, 9), Vector3.new(-5, 5.5, 6), Vector3.new(0, 4, 0), Vector3.new(0, 12, -300) }, Speaker = "Juno · Last City radio", Text = "We are dry. Sail east to us!" },
+			{ T = 5, Speaker = "Your raft", Text = "Grab, fish, build. Survive 100 days!" },
 		} },
-		{ Place = "Suburbs", Set = "Night", Fx = "Night", Speaker = "Flood day 90 · night", Shots = {
-			{ T = 5, Cam = { Vector3.new(-8, 11, 10), Vector3.new(-7, 10.5, 8), Vector3.new(0, 2, -20) }, Text = "Some driftwood... was alive." },
-			{ T = 5, Cam = { Vector3.new(10, 10, 12), Vector3.new(7, 9, 9), Vector3.new(0, 5, -6) }, Text = "It won't come into the light." },
-		} },
-		{ Place = "Suburbs", Face = Vector3.new(0, 0, -1), Set = "Voice", Speaker = "Day 366 · your roof", Shots = {
-			{ T = 5, Cam = { Vector3.new(7, 9.5, 11), Vector3.new(5.5, 9, 9), Vector3.new(0, 8, 0) }, Speaker = "Juno · Last City radio", Text = "We are dry. Sail east to us!" },
-			{ T = 5, Cam = { Vector3.new(-6, 10, 12), Vector3.new(-3, 11, 16), Vector3.new(0, 30, -500) }, Speaker = "You", Text = "Then that's where we go." },
-		} },
-		{ Place = nil, Offset = Vector3.new(0, 0, 40), Set = "Build", Speaker = "Next morning · the marina", Shots = {
-			{ T = 5, Cam = { Vector3.new(-10, 6, 12), Vector3.new(-7, 5, 9), Vector3.new(0, 2.5, 0) }, Text = "You built a raft from the wreck." },
-		} },
-		{ Speaker = "A year later · your raft", Shots = { { T = 5, Text = "Grab, fish, build. Survive 100 days!" } } },
 	},
 	STORY_RADIO = { -- [Act] = radio log heard when that Act begins at a harbor. Text = what happened and why; Next = what to do;
 		-- Text / Next: one idea, at most ~8 easy words each (young kids). Log = the ship's log line (under ~110 letters)
@@ -1253,11 +1254,11 @@ local Config = {
 			L = { "85220372660945", "75666694325075", Vector3.new(1.196, 1.064, 0.416), Vector3.new(-0.624, 0.572, -0.03) },
 			R = { "138817382889211", "118840326855349", Vector3.new(1.198, 1.064, 0.416), Vector3.new(0.631, 0.573, -0.03) } },
 	} :: { [string]: any },
-	BIRD_HIGH = { 16, 30 }, -- studs over the deck they circle at
+	BIRD_HIGH = { 45, 70 }, -- studs over the deck they circle at (brother A 2026-12-09: "keep birds higher in the air")
 	BIRD_LOW = 4.5, -- studs over the deck at the bottom of a swoop (in reach)
-	BIRD_SWOOP_EVERY = { 6, 14 }, -- seconds between swoops
-	BIRD_SWOOP_SECONDS = 3,
-	BIRD_RING = { 10, 30 }, -- studs from the raft core they circle
+	BIRD_SWOOP_EVERY = { 14, 26 }, -- seconds between swoops (now and then one dives down into reach)
+	BIRD_SWOOP_SECONDS = 4.5,
+	BIRD_RING = { 20, 45 }, -- studs from the raft core they circle
 	BIRD_HIT_RANGE = 12,
 	BIRD_HIT_COOLDOWN = 0.4,
 	BIRD_RESPAWN = 20, -- seconds before a new bird comes
