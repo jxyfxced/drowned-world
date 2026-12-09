@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local RaftSpots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaftSpots"))
 
 local SeaService = {}
 
@@ -123,8 +124,8 @@ function SeaService.Start()
 			reach = math.max(reach, entry.Distance)
 		end
 		reach += Config.SEA_MARGIN
-		local lastSlotX = (Players.MaxPlayers - 1) * Config.RAFT_SLOT_SPACING
-		sea(Vector2.new(-reach, -reach), Vector2.new(lastSlotX + reach, reach), surface, depth)
+		local lo, hi = RaftSpots.Bounds()
+		sea(lo - Vector2.new(reach, reach), hi + Vector2.new(reach, reach), surface, depth)
 		-- 2. The Dock's harbour.
 		if Config.LOBBY.Enabled then
 			local o = Config.LOBBY.Origin

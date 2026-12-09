@@ -15,6 +15,8 @@ local BASE: { [string]: Info } = {
 	Scrap = { Icon = "⚙️", Title = "Scrap" },
 	Rope = { Icon = "🧶", Title = "Rope" },
 	Reinforced = { Icon = "🧱", Title = "Strong Floor" },
+	Torch = { Icon = "🔥", Title = "Torch" },
+	Lantern = { Icon = "🏮", Title = "Lantern" },
 	Junk = { Icon = "🗑️", Title = "Junk" },
 	FishingRod = { Icon = "🎣", Title = "Fishing Rod" },
 	Sardine = { Icon = "🐟", Title = "Sardine" },

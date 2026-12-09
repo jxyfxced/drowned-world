@@ -41,6 +41,31 @@ Every rule in the game comes from the story, so kids can guess it without readin
 | Aid planes dropped orange crates, then stopped | Orange crates in the sea = good loot; Sal's list tells you where they went |
 | Changed people are not evil | Beaten bosses turn back into people and sail off |
 
+### Light, torches and Hank (2026-12-09)
+- **Why light matters:** Hollow animals live in total dark. They are drawn to light but can't stand inside it. So the
+  campfire's glow is a **safe circle**: mimics swim up to its edge and circle there, hitting only what is outside.
+  Torches and lanterns on your raft's edge floors push the circle out (a lantern further than a torch). Fire out =
+  the circle is gone. (Like the campfire circle in the survival hits; config LIGHT_*, TORCH_KINDS.)
+- **Hank** ran Sunny Bay Gas, the place closest to every raft. He stayed "to keep a light on for the boats" and lives on
+  a plank float with two torches by the pumps. He's the first person a new crew meets: he gives two torches and says
+  what light is for, then a tip each visit. Places further out have no light: that's where it gets dangerous.
+
+### Proposal (waiting for brother A's yes): the Barnacle Crew and Hollow Pearls
+Brother A: "make mimics something better towards the storyline ... base it off a popular show ... like One Piece
+would have the fruits". Inspiration, our own names and art only:
+- **Enemies = the Barnacle Crew** (inspired by the cursed sailors of pirate movies who became part of the sea). People
+  who stayed on the water too long and drank Hollow water turn half sea-creature: a crab claw arm, a starfish face, a
+  coral back. They sail at night on junk boats toward light (they want to be warm and human again). That's the story's
+  own rule (Hollow water changes people), so they are not random. Beaten ones turn back into people and swim off.
+  Kinds by Act: Deckhands (Act I, slow, a claw), Divers (Act II, jump from the water), Anglers (Act III, carry a light
+  that lures you out of your circle), Riggers (Act IV, pull pieces off the raft). Mimics stay as rare "junk that moves"
+  (they are the Hollow's small animals, part of the same mystery).
+- **Powers = Hollow Pearls** (inspired by the anime's power fruits): rare glowing pearls from deep wrecks and bosses.
+  Eat one = one power for the whole run, one pearl per player: **Tide** (dash across the water), **Coral** (hard skin,
+  half damage), **Glow** (you are a walking torch: your own safe circle), **Ink** (a cloud that blinds enemies),
+  **Current** (pull floating junk to you). The catch, like the anime: **pearl eaters can't swim**: in deep water they
+  sink and must be pulled out (the gull or a crewmate). Teams need both kinds of player.
+
 ## 1. What happened (the truth; players learn it Act by Act, table in §3)
 Rewritten by B-AI 2026-12-09 for the rule "the story must make sense" (CLAUDE.md): one cause, no "nobody knows".
 - **The Deepwell.** A deep-sea drilling project far off the coast drilled through the ocean floor into a huge sealed

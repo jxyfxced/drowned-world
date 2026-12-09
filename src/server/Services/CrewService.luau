@@ -111,6 +111,11 @@ local function removeFromCrew(player: Player)
 end
 
 -- Seats held for crewmates who dropped, not counting `except` (expired seats are cleared here).
+-- Most players in one crew: the whole server (brother A 2026-12-09), or Config.CREW_SIZE.
+local function crewSize(): number
+	return if Config.CREW_SIZE_SERVER_MAX then math.max(1, Players.MaxPlayers) else Config.CREW_SIZE
+end
+
 local function heldSeats(crew: Crew, except: number?): number
 	local count, now = 0, os.clock()
 	for userId, seat in seats do
@@ -124,7 +129,7 @@ local function heldSeats(crew: Crew, except: number?): number
 end
 
 local function isFull(crew: Crew, joiningUserId: number?): boolean
-	return #crew.Members + heldSeats(crew, joiningUserId) >= Config.CREW_SIZE
+	return #crew.Members + heldSeats(crew, joiningUserId) >= crewSize()
 end
 
 local function makeSoloCrew(player: Player)

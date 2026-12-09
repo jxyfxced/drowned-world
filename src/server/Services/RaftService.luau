@@ -27,6 +27,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local RaftSpots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaftSpots"))
 local CrewService = require(script.Parent:WaitForChild("CrewService")) -- requires RaftService lazily: no cycle
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
@@ -205,13 +206,31 @@ local function sinkLoosePieces(raft: Model)
 	end
 end
 
+-- A random free raft spot (RaftSpots.luau): "not completely random but random raft spot down locations".
+local spotRng = Random.new()
 local function takeSlot(): number
-	local slot = 0
-	while usedSlots[slot] do
-		slot += 1
+	local free = {}
+	for slot = 0, RaftSpots.Count() - 1 do
+		if not usedSlots[slot] then
+			table.insert(free, slot)
+		end
+	end
+	local slot
+	if #free > 0 then
+		slot = free[spotRng:NextInteger(1, #free)]
+	else
+		slot = RaftSpots.Count()
+		while usedSlots[slot] do
+			slot += 1
+		end
 	end
 	usedSlots[slot] = true
 	return slot
+end
+
+local function spotOf(slot: number): Vector2
+	local j = Config.RAFT_SPOT_JITTER
+	return RaftSpots.Position(slot) + Vector2.new(spotRng:NextNumber(-j, j), spotRng:NextNumber(-j, j))
 end
 
 local function buildStarter(raft: Model)
@@ -228,9 +247,10 @@ local function createRaft(player: Player): Model
 	local raft = Instance.new("Model")
 	raft.Name = `Raft_{player.UserId}`
 	raft:SetAttribute("OwnerUserId", player.UserId)
-	raft:SetAttribute("OriginX", slot * Config.RAFT_SLOT_SPACING)
+	local spot = spotOf(slot)
+	raft:SetAttribute("OriginX", math.floor(spot.X + 0.5))
 	raft:SetAttribute("OriginY", Config.RAFT_DECK_Y)
-	raft:SetAttribute("OriginZ", 0)
+	raft:SetAttribute("OriginZ", math.floor(spot.Y + 0.5))
 	buildStarter(raft)
 	raft.Parent = raftsFolder
 	raftByUserId[player.UserId] = raft
@@ -333,7 +353,37 @@ local function repair(player: Player, raft: Model, x: number, z: number, _pieceT
 	return true, nil
 end
 
+-- Puts a torch (or lantern) item on a floor: raft piece attribute "Torch" = kind. LightService grows the safe circle.
+local function torch(player: Player, raft: Model, x: number, z: number, kind: any): (boolean, string?)
+	if typeof(kind) ~= "string" or not Config.TORCH_KINDS[kind] then
+		return false, "bad torch"
+	end
+	local piece = getPiece(raft, x, z)
+	if not piece then
+		return false, "no piece"
+	end
+	if piece:GetAttribute("Torch") ~= nil then
+		return false, "has a torch"
+	end
+	local count = 0
+	for _, p in raft:GetChildren() do
+		if p:GetAttribute("Torch") ~= nil then
+			count += 1
+		end
+	end
+	if count >= Config.TORCH_MAX then
+		return false, "too many torches"
+	end
+	if InventoryService.Get(player, kind) < 1 then
+		return false, `need 1 {kind}`
+	end
+	InventoryService.Remove(player, kind, 1)
+	piece:SetAttribute("Torch", kind)
+	return true, nil
+end
+
 local ACTIONS: { [string]: (Player, Model, number, number, any) -> (boolean, string?) } = {
+	Torch = torch,
 	Place = place,
 	Remove = remove,
 	Repair = repair,

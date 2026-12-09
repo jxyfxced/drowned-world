@@ -1,0 +1,248 @@
+--!strict
+-- Hank's camp (brother A 2026-12-09: "one closer with a starter NPC that helps, give it a character").
+-- Hank ran Sunny Bay Gas, the closest place to every raft. He stayed "to keep a light on for the boats": a little
+-- plank float by the gas station with two burning torches, a safe circle of its own. He is the first person a new
+-- crew meets. Talk to him (prompt): the first time he gives you a Torch and tells you what light is for; after that
+-- a tip each time. Places further out have no light: that is where it gets dangerous.
+-- One camp per raft, built where that raft's gas station is (Places.luau), removed with the raft.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+
+local CampService = {}
+
+local C = Config.CAMP
+local folder: Folder
+local camps: { [Model]: Model } = {} -- raft -> camp
+local lastTalk: { [Player]: number } = {}
+local tipIndex: { [Player]: number } = {}
+local rng = Random.new()
+
+local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+
+local function torchPost(parent: Instance, at: Vector3)
+	part(parent, "Stick", Vector3.new(0.6, 5, 0.6), CFrame.new(at + Vector3.new(0, 2.5, 0)), Color3.fromRGB(120, 82, 50), Enum.Material.Wood)
+	local flame = part(parent, "Flame", Vector3.new(0.8, 1.3, 0.8), CFrame.new(at + Vector3.new(0, 5.6, 0)), Color3.fromRGB(255, 170, 80), Enum.Material.Neon)
+	flame.CanCollide = false
+	local fire = Instance.new("Fire")
+	fire.Size = 3
+	fire.Heat = 6
+	fire.Parent = flame
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 170, 80)
+	light.Range = 24
+	light.Brightness = 1.6
+	light.Parent = flame
+end
+
+local function say(hank: Model, text: string)
+	local head = hank:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local old = head:FindFirstChild("SayBubble")
+	if old then
+		old:Destroy()
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "SayBubble"
+	gui.Size = UDim2.fromOffset(260, 56)
+	gui.StudsOffset = Vector3.new(0, 3, 0)
+	gui.MaxDistance = 90
+	gui.AlwaysOnTop = true
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Color3.new(1, 1, 1)
+	label.TextColor3 = Color3.fromRGB(30, 40, 60)
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.Text = text
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = label
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.PaddingTop = UDim.new(0, 5)
+	pad.PaddingBottom = UDim.new(0, 5)
+	pad.Parent = label
+	label.Parent = gui
+	gui.Parent = head
+	task.delay(5, function()
+		if gui.Parent then
+			gui:Destroy()
+		end
+	end)
+end
+
+local function onTalk(player: Player, hank: Model)
+	local now = os.clock()
+	if now - (lastTalk[player] or 0) < 1.5 then
+		return
+	end
+	lastTalk[player] = now
+	if player:GetAttribute("MetHank") ~= true then
+		player:SetAttribute("MetHank", true)
+		InventoryService.Add(player, "Torch", C.GiftTorches)
+		say(hank, C.FirstLine)
+		return
+	end
+	local i = (tipIndex[player] or 0) % #C.Tips + 1
+	tipIndex[player] = i
+	say(hank, C.Tips[i])
+end
+
+local function buildCamp(raft: Model): Model?
+	local entry
+	for _, e in Places.List() do
+		if e.Name == C.Place then
+			entry = e
+		end
+	end
+	local ox, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
+	if not entry or typeof(ox) ~= "number" or typeof(oz) ~= "number" then
+		return nil
+	end
+	local radius = Places.Radius(entry)
+	local dist = math.max(C.MinDistance, entry.Distance - radius - C.Gap)
+	local surface = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+	local at = Vector3.new(ox, surface, oz) + Places.Offset(entry.Bearing, dist)
+	local toRaft = Vector3.new(ox, surface, oz) - at
+	local face = CFrame.lookAt(at, at + Vector3.new(toRaft.X, 0, toRaft.Z))
+
+	local camp = Instance.new("Model")
+	camp.Name = `HankCamp_{raft.Name}`
+	-- A plank float on barrels.
+	local deck = part(camp, "Deck", Vector3.new(16, 1, 12), face * CFrame.new(0, 0.6, 0), Color3.fromRGB(160, 118, 76), Enum.Material.WoodPlanks)
+	for _, off in { Vector3.new(-6, -0.4, -4), Vector3.new(6, -0.4, -4), Vector3.new(-6, -0.4, 4), Vector3.new(6, -0.4, 4) } do
+		local barrel = part(camp, "Barrel", Vector3.new(3, 2.4, 2.4), face * CFrame.new(off) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(46, 92, 150), Enum.Material.Plastic)
+		barrel.Shape = Enum.PartType.Cylinder
+	end
+	-- A gas-station sign leaning on a crate, two torches, a cooler to sit on.
+	part(camp, "Crate", Vector3.new(3, 3, 3), face * CFrame.new(-4.5, 2.6, 3), Color3.fromRGB(176, 142, 96), Enum.Material.Wood)
+	local sign = part(camp, "Sign", Vector3.new(5, 3, 0.3), face * CFrame.new(-4.5, 4.6, 4.6) * CFrame.Angles(math.rad(-12), 0, 0), Color3.fromRGB(230, 60, 50), Enum.Material.SmoothPlastic)
+	local signGui = Instance.new("SurfaceGui")
+	signGui.Face = Enum.NormalId.Front
+	local signText = Instance.new("TextLabel")
+	signText.Size = UDim2.fromScale(1, 1)
+	signText.BackgroundTransparency = 1
+	signText.TextColor3 = Color3.new(1, 1, 1)
+	signText.Font = Enum.Font.FredokaOne
+	signText.TextScaled = true
+	signText.Text = "HANK'S · OPEN"
+	signText.Parent = signGui
+	signGui.Parent = sign
+	part(camp, "Cooler", Vector3.new(2.6, 1.6, 1.6), face * CFrame.new(3, 1.9, 2), Color3.fromRGB(236, 236, 230), Enum.Material.Plastic)
+	local top = deck.Position.Y + deck.Size.Y / 2
+	torchPost(camp, (face * CFrame.new(-7, 0, -5)).Position + Vector3.new(0, top - at.Y, 0))
+	torchPost(camp, (face * CFrame.new(7, 0, -5)).Position + Vector3.new(0, top - at.Y, 0))
+
+	-- Hank.
+	local ok, hank = pcall(function()
+		local desc = Instance.new("HumanoidDescription")
+		desc.HeadColor = Color3.fromRGB(196, 140, 100)
+		desc.TorsoColor = Color3.fromRGB(70, 110, 170)
+		desc.LeftArmColor = Color3.fromRGB(196, 140, 100)
+		desc.RightArmColor = Color3.fromRGB(196, 140, 100)
+		desc.LeftLegColor = Color3.fromRGB(60, 60, 70)
+		desc.RightLegColor = Color3.fromRGB(60, 60, 70)
+		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	end)
+	if ok and hank then
+		hank.Name = "Hank"
+		local root = hank:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			root.Anchored = true
+		end
+		local humanoid = hank:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.DisplayName = "Hank"
+			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+			humanoid.NameDisplayDistance = 60
+		end
+		local hipHeight = if humanoid then humanoid.HipHeight else 2
+		local rootHalf = if root then root.Size.Y / 2 else 1
+		hank:PivotTo(face * CFrame.new(0, top - at.Y + hipHeight + rootHalf, 1))
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = "Talk"
+		prompt.ObjectText = "Hank"
+		prompt.RequiresLineOfSight = false
+		prompt.MaxActivationDistance = 14
+		prompt.Parent = root or hank
+		prompt.Triggered:Connect(function(player)
+			onTalk(player, hank)
+		end)
+		hank.Parent = camp
+		task.spawn(function()
+			while hank.Parent do
+				task.wait(rng:NextNumber(C.IdleTalkMin, C.IdleTalkMax))
+				if hank.Parent then
+					say(hank, C.IdleLines[rng:NextInteger(1, #C.IdleLines)])
+				end
+			end
+		end)
+	end
+	camp:SetAttribute("SafeRadius", C.SafeRadius)
+	camp.Parent = folder
+	return camp
+end
+
+local function refresh()
+	local rafts = workspace:FindFirstChild("Rafts")
+	if not rafts then
+		return
+	end
+	for raft, camp in camps do
+		if not raft.Parent then
+			camp:Destroy()
+			camps[raft] = nil
+		end
+	end
+	for _, raft in rafts:GetChildren() do
+		if raft:IsA("Model") and not camps[raft] and raft:GetAttribute("OriginX") ~= nil then
+			local camp = buildCamp(raft)
+			if camp then
+				camps[raft] = camp
+			end
+		end
+	end
+end
+
+function CampService.Init()
+	folder = Instance.new("Folder")
+	folder.Name = "Camps"
+	folder.Parent = workspace
+	Players.PlayerRemoving:Connect(function(player)
+		lastTalk[player] = nil
+		tipIndex[player] = nil
+	end)
+end
+
+function CampService.Start()
+	if not C.Enabled then
+		return
+	end
+	task.spawn(function()
+		while true do
+			refresh()
+			task.wait(2)
+		end
+	end)
+end
+
+return CampService

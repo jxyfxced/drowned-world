@@ -355,6 +355,55 @@ local function moveToward(m: Mimic, target: Vector3, speed: number, stopAt: numb
 	m.model:PivotTo(CFrame.lookAt(newPos, look))
 end
 
+-- The light (LightService "SafeRadius"): mimics love it but can't come in. They swim up to its edge, circle there and
+-- only hit players and floors outside it (brother A 2026-12-09: torches give the raft its circle).
+local function safeOf(raft: Model): number
+	local r = raft:GetAttribute("SafeRadius")
+	return if typeof(r) == "number" then r else 0
+end
+
+local function outside(core: Vector3, pos: Vector3, safe: number): boolean
+	return (flat(pos) - flat(core)).Magnitude > safe
+end
+
+-- Nearest raft piece outside the light (nil if the light covers the whole raft).
+local function nearestOutside(raft: Model, from: Vector3, core: Vector3, safe: number): BasePart?
+	local best: BasePart? = nil
+	local bestDist = math.huge
+	for _, child in raft:GetChildren() do
+		if child:IsA("BasePart") and child:GetAttribute("GridX") ~= nil and outside(core, child.Position, safe) then
+			local d = (flat(child.Position) - flat(from)).Magnitude
+			if d < bestDist then
+				best, bestDist = child, d
+			end
+		end
+	end
+	return best
+end
+
+-- A point on the light's edge, a little round from where the mimic is (it circles the light).
+local function edgePoint(core: Vector3, here: Vector3, safe: number, turn: number): Vector3
+	local dir = flat(here) - flat(core)
+	dir = if dir.Magnitude > 1e-3 then dir.Unit else Vector3.new(1, 0, 0)
+	local rotated = CFrame.Angles(0, turn, 0):VectorToWorldSpace(dir)
+	return core + rotated * (safe + Config.LIGHT_EDGE_GAP)
+end
+
+-- Never inside the light: push the body back out to its edge.
+local function keepOut(m: Mimic, core: Vector3, safe: number)
+	if safe <= 0 then
+		return
+	end
+	local body = m.body
+	local d = flat(body.Position) - flat(core)
+	local minR = safe + Config.LIGHT_EDGE_GAP
+	if d.Magnitude < minR then
+		local dir = if d.Magnitude > 1e-3 then d.Unit else Vector3.new(1, 0, 0)
+		local pos = flat(core) + dir * minR + Vector3.new(0, body.Position.Y, 0)
+		m.model:PivotTo(m.model:GetPivot() + (pos - body.Position))
+	end
+end
+
 local function step(m: Mimic, dt: number, now: number)
 	local raft = m.raft
 	if not raft.Parent then
@@ -362,35 +411,41 @@ local function step(m: Mimic, dt: number, now: number)
 		return
 	end
 	local here = m.body.Position
-	local piece = firePiece(raft) or nearestPiece(raft, here)
+	local core = coreOf(raft)
+	local safe = safeOf(raft)
 
 	if not m.revealed then
+		-- Drawn to the light: the fire (or nearest floor) if it's outside the light, else the light's edge.
+		local piece = firePiece(raft) or nearestPiece(raft, here)
 		if not piece then
 			despawn(m)
 			return
 		end
-		if (flat(piece.Position) - flat(here)).Magnitude <= Config.MIMIC_REVEAL_DISTANCE then
+		local goal = if outside(core, piece.Position, safe) then piece.Position else edgePoint(core, here, safe, 0)
+		if (flat(goal) - flat(here)).Magnitude <= Config.MIMIC_REVEAL_DISTANCE then
 			reveal(m)
 		else
-			moveToward(m, piece.Position, Config.MIMIC_SPEED, 0, dt)
+			moveToward(m, goal, Config.MIMIC_SPEED, 0, dt)
+			keepOut(m, core, safe)
 		end
 		return
 	end
 
-	-- Revealed: nearest living player close to it (and near this raft), else the nearest piece.
-	local core = coreOf(raft)
+	-- Revealed: nearest living player close to it and outside the light, else the nearest floor outside the light,
+	-- else it circles the edge and waits.
 	local targetRoot: BasePart? = nil
 	local targetHumanoid: Humanoid? = nil
 	local bestDist = Config.MIMIC_AGGRO_RANGE
 	for _, player in Players:GetPlayers() do
 		local root, humanoid = aliveRoot(player)
-		if root and humanoid then
+		if root and humanoid and outside(core, root.Position, safe) then
 			local d = (flat(root.Position) - flat(here)).Magnitude
-			if d <= bestDist and (flat(root.Position) - flat(core)).Magnitude <= Config.MIMIC_LEASH then
+			if d <= bestDist and (flat(root.Position) - flat(core)).Magnitude <= Config.MIMIC_LEASH + safe then
 				targetRoot, targetHumanoid, bestDist = root, humanoid, d
 			end
 		end
 	end
+	local piece = if targetRoot then nil else nearestOutside(raft, here, core, safe)
 
 	local targetPos: Vector3
 	if targetRoot then
@@ -398,11 +453,14 @@ local function step(m: Mimic, dt: number, now: number)
 	elseif piece then
 		targetPos = piece.Position
 	else
+		moveToward(m, edgePoint(core, here, safe, 0.35), Config.MIMIC_SPEED, 0, dt)
+		keepOut(m, core, safe)
 		return
 	end
 
 	local reach = Config.MIMIC_ATTACK_RANGE
 	moveToward(m, targetPos, Config.MIMIC_CHASE_SPEED, reach * 0.6, dt)
+	keepOut(m, core, safe)
 
 	if now < m.nextAttack then
 		return

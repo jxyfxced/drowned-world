@@ -9,7 +9,8 @@ local Config = {
 	ACT_LENGTH_DAYS = 100, -- a harbor save every 100 days
 
 	-- Groups
-	CREW_SIZE = 4,
+	CREW_SIZE = 4, -- used only when CREW_SIZE_SERVER_MAX is false
+	CREW_SIZE_SERVER_MAX = true, -- brother A 2026-12-09: "lobby ... should be max amount for multiplayer server": a crew can be the whole server (Players.MaxPlayers)
 	ALLIANCE_MAX_CREWS = 2,
 
 	-- Survival (SurvivalService). One day+night = 240 s.
@@ -27,7 +28,11 @@ local Config = {
 	RAFT_CELL_SIZE = 12, -- studs per grid cell: one piece = the old spawn square (brother A, 2026-12-09: pieces were far too small)
 	RAFT_PIECE_THICKNESS = 1, -- studs
 	RAFT_DECK_Y = 0, -- world height of the deck's centre (sea level until real water exists)
-	RAFT_SLOT_SPACING = 300, -- studs between rafts in one server
+	RAFT_SLOT_SPACING = 400, -- studs between raft spots in one server
+	-- Raft spots (brother A 2026-12-09: "not completely random but random raft spot down locations"): a square grid of
+	-- spots big enough for every player of the server, centred on Z = 0; each new raft takes a random free spot, nudged
+	-- up to RAFT_SPOT_JITTER studs so the grid doesn't show (RaftSpots.luau).
+	RAFT_SPOT_JITTER = 70,
 	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } }, -- starter raft = core + hearth + these: a 3x3 square (brother A 2026-12-09: "instead of + wood floor, do a square")
 	RAFT_HEARTH_CELL = { 0, 1 }, -- the Campfire floor, in front of the spawn spot; fixed like the core (SupplyBenchService)
 	RAFT_MAX_RADIUS = 5, -- no piece further than this many cells from the core (5 x 12 = 60 studs)
@@ -41,7 +46,6 @@ local Config = {
 	-- the deck to place (RaftBuild.client). RaftService takes the piece's Cost (that 1 item) on place, gives it back on remove.
 	-- Order = tool bar order; a stack shows only while you have at least 1. Icon/Label = the tool bar slot.
 	BUILD_PIECE_STACKS = {
-		{ Piece = "Foundation", Item = "Floor", Icon = "🟫", Label = "Floor" },
 		{ Piece = "Reinforced", Item = "Reinforced", Icon = "🧱", Label = "Strong" },
 	},
 	RAFT_PIECES = {
@@ -49,7 +53,7 @@ local Config = {
 		-- when it breaks). BenchTier = this piece is a crafting bench of that tier (CraftingService).
 		Core = { MaxHealth = 500, BenchTier = 1 }, -- never destroyed or removed (design.md §5); it is the Supply Bench (tier 1), so every raft can craft from the start
 		Hearth = { MaxHealth = 300 }, -- the Campfire floor: a starter piece, never removed or destroyed
-		Foundation = { MaxHealth = 100, Cost = { Floor = 1 } }, -- 1 crafted "Floor" (CRAFT_RECIPES: 2 Planks at the bench)
+		Foundation = { MaxHealth = 100, Cost = { Plank = 2 } }, -- brother A 2026-12-09 "building should be simple, only there or isn't there": tap a + spot next to the raft (FloorSpots.client), 2 planks, no crafting, no tool slot
 		Reinforced = { MaxHealth = 250, Cost = { Reinforced = 1 } }, -- crafted at the bench (campfire level 3)
 		Workbench = { MaxHealth = 120, BenchTier = 1, Cost = { Workbench = 1 } },
 		Workshop = { MaxHealth = 180, BenchTier = 2, Cost = { Workshop = 1 } },
@@ -207,13 +211,52 @@ local Config = {
 	CRAFT_BENCH_SCAN_SECONDS = 0.3, -- how often the server refreshes the "BenchTier" Player attribute (for the UI)
 	CRAFT_RECIPES = {
 		{ Name = "FishingRod", Tier = 0, Amount = 1, Cost = { Plank = 2, Plastic = 1 } },
-		{ Name = "Floor", Tier = 1, Amount = 1, Cost = { Plank = 2 } }, -- a raft floor piece (BUILD_PIECE_STACKS): stacks in the bag, placed from the tool bar
 		{ Name = "Rope", Tier = 1, Amount = 1, Cost = { Plastic = 2 } },
 		{ Name = "Crowbar", Tier = 1, Amount = 1, Cost = { Scrap = 3, Plank = 1 } }, -- gear (docs/gear.md)
 		{ Name = "LifeJacket", Tier = 1, Amount = 1, Cost = { Plastic = 4, Rope = 1 } },
 		{ Name = "BoatHook", Tier = 2, Amount = 1, Cost = { Plank = 2, Scrap = 3, Rope = 1 } },
 		{ Name = "BarnacleArmor", Tier = 4, Amount = 1, Cost = { Scrap = 8, Rope = 3 } },
 		{ Name = "Reinforced", Tier = 3, Amount = 1, Cost = { Plank = 3, Scrap = 2, Rope = 1 } }, -- Tier = campfire level at the Supply Bench (1..6)
+		{ Name = "Torch", Tier = 1, Amount = 1, Cost = { Plank = 2, Rope = 1 } }, -- light: grows the safe circle (TORCH_KINDS)
+		{ Name = "Lantern", Tier = 2, Amount = 1, Cost = { Scrap = 3, Plastic = 2, Rope = 1 } },
+	},
+
+	-- Light and the safe circle (brother A 2026-12-09: "torches give the raft its circle perimeter, expanded based on
+	-- where the torch is and what kind"). Like the campfire circle in the survival hits: the light is your base. Mimics
+	-- come from the dark and love light but can't stand inside it (story.md §0): they circle at its edge and only hit
+	-- what is outside. LightService sets raft attribute "SafeRadius" (studs from the raft core):
+	--   burning campfire: LIGHT_FIRE_RADIUS + LIGHT_FIRE_PER_LEVEL * (FireLevel - 1); out = 0,
+	--   each torch on a floor: its distance from the core + its kind's Radius. The biggest wins.
+	-- Torches: craft one, then a 🔥 button shows on the edge floors of your raft; tap one to put it there.
+	LIGHT_FIRE_RADIUS = 20,
+	LIGHT_FIRE_PER_LEVEL = 3,
+	LIGHT_UPDATE_SECONDS = 1,
+	LIGHT_EDGE_GAP = 2, -- studs: mimics stay this far outside the circle
+	TORCH_KINDS = {
+		Torch = { Radius = 16, Order = 1, Light = Color3.fromRGB(255, 170, 80) },
+		Lantern = { Radius = 28, Order = 2, Light = Color3.fromRGB(255, 220, 140) },
+	} :: { [string]: { Radius: number, Order: number, Light: Color3 } },
+	TORCH_MAX = 10, -- torches per raft
+	-- Hank's camp (CampService, brother A 2026-12-09 "one closer with a starter NPC that helps"): the gas station owner
+	-- who stayed, on a lit plank float by Sunny Bay Gas (the closest place). Gives a new player Torches + tips.
+	CAMP = {
+		Enabled = true,
+		Place = "GasStation", -- ACT1_PLACES Name the camp sits by
+		Gap = 14, -- studs between the place's edge and the camp (raft side)
+		MinDistance = 70, -- studs from the raft core, at least
+		SafeRadius = 22,
+		GiftTorches = 2,
+		FirstLine = "New crew? Light keeps mimics away. Take these!",
+		Tips = {
+			"Put torches at your raft's edge.",
+			"Lanterns shine further than torches.",
+			"Keep the campfire burning at night!",
+			"Mimics wait where the light ends.",
+			"Far places are dark. Bring light!",
+		},
+		IdleLines = { "Hey! Over here, kids!", "Gas is free today. Ha!", "Stay in the light!" },
+		IdleTalkMin = 25,
+		IdleTalkMax = 50,
 	},
 
 	-- Stations (SupplyBenchService, brother A 2026-12-09): Workbench + Shredder on the core floor (junk -> crew store;
@@ -366,7 +409,7 @@ local Config = {
 		"Hook floating planks and plastic: aim at them and press F.",
 		"Craft a fishing rod (C), then cast with E. Keep the fish inside the bar.",
 		"Eat fish from the fish logbook (H). Hunger and thirst drain all day.",
-		"Craft Floors at the Supply Bench (2 planks), pick the Floor stack in the tool bar, click the deck.",
+		"Grow your raft: tap a + next to it (2 planks).",
 		"Feed the campfire wood to unlock more crafting.",
 		"At night something drifts in disguised as a plank. Press V to hit it.",
 		"Every 100 days you reach a harbor: a safe stop to rest.",
@@ -432,6 +475,22 @@ local Config = {
 	PET_FLY_SPEED = 16, -- studs per second
 	PET_FETCH_MAX_SECONDS = 12, -- a trip out longer than this is given up (it flies back empty)
 	PET_SEND_COOLDOWN = 15, -- seconds between K presses that send it out
+	-- A lively gull (brother A 2026-12-09: "bird isn't stationary, it talks too sometimes, have it do an action while
+	-- not doing anything"): while perched it hops about the deck, circles the raft, rides your shoulder or hovers, a few
+	-- seconds each; now and then it says a short line that fits the moment (shown as a bubble over it).
+	PET_IDLE_WEIGHTS = { Hop = 0.4, Circle = 0.25, Shoulder = 0.2 }, -- the rest = Hover
+	PET_IDLE_MIN = 5, -- seconds per idle action, at least
+	PET_IDLE_MAX = 11,
+	PET_CIRCLE_RADIUS = 20,
+	PET_TALK_MIN = 25, -- seconds between lines
+	PET_TALK_MAX = 55,
+	PET_LINES = {
+		Idle = { "Caw!", "Nice raft, boss!", "I smell fish...", "Look! Junk over there!", "Squawk! Sail east!" },
+		Night = { "It's dark... stay close!", "Guard the fire!", "Something moved out there!" },
+		Hungry = { "Fish? Fish? FISH!", "Your tummy is loud!", "Drink something, boss!" },
+		Water = { "Swim back! Gators!", "Get out of the water!" },
+		Fetch = { "Got it! Caw!", "Look what I found!", "For you, boss!" },
+	} :: { [string]: { string } },
 	PET_REQUEST_COOLDOWN = 0.5, -- seconds between any "Pet" requests from one player
 
 	-- The water goes down each Act (WaterLevelService, ideas.md #14). The server sets Player attribute "WaterStage"

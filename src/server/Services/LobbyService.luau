@@ -31,6 +31,10 @@ local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local SaveService = require(script.Parent:WaitForChild("SaveService"))
 
 local C = Config.LOBBY
+-- Seats per boat = max crew: the whole server (brother A 2026-12-09 "should be max amount for multiplayer server").
+local function seatCount(): number
+	return if Config.CREW_SIZE_SERVER_MAX then math.max(1, Players.MaxPlayers) else C.Seats
+end
 
 local LobbyService = {}
 
@@ -176,7 +180,7 @@ local function makeBoat(index: number, centre: Vector3): Boat
 	status.Text = def.Sub
 	status.Parent = sign
 
-	local seats = if def.Kind == "Private" then C.Seats else C.EveryoneSeats
+	local seats = if def.Kind == "Private" then seatCount() else C.EveryoneSeats
 	model:SetAttribute("Index", index)
 	model:SetAttribute("Kind", def.Kind)
 	model:SetAttribute("Title", def.Title)
@@ -311,7 +315,7 @@ local function updateSign(boat: Boat)
 	local sign = boat.model:FindFirstChild("Sign")
 	local status = sign and sign:FindFirstChild("Status")
 	if status and status:IsA("TextLabel") then
-		local who = if boat.kind == "Private" then `{count}/{C.Seats}` else `{count}`
+		local who = if boat.kind == "Private" then `{count}/{seatCount()}` else `{count}`
 		status.Text = if boat.left then `👤 {who} · GO IN {math.ceil(boat.left)}`
 			else (if boat.kind == "Private" then "You + friends" else "Play with all")
 	end
@@ -352,8 +356,8 @@ local function launch(boat: Boat)
 	boat.left = nil
 	updateSign(boat)
 	-- Everyone pad: crews of Seats, in the order they stepped in.
-	for i = 1, #members, C.Seats do
-		launchGroup(table.move(members, i, math.min(i + C.Seats - 1, #members), 1, {}))
+	for i = 1, #members, seatCount() do
+		launchGroup(table.move(members, i, math.min(i + seatCount() - 1, #members), 1, {}))
 	end
 end
 
@@ -399,7 +403,7 @@ local function tick(dt: number)
 		end
 		local blocked = false
 		if onBoat and not current then
-			local seats = if onBoat.kind == "Private" then C.Seats else C.EveryoneSeats
+			local seats = if onBoat.kind == "Private" then seatCount() else C.EveryoneSeats
 			local owner = onBoat.members[1]
 			local allowed = #onBoat.members < seats
 			if allowed and onBoat.kind == "Private" and owner then
@@ -424,7 +428,7 @@ local function tick(dt: number)
 		if #boat.members == 0 then
 			boat.left = nil
 		elseif boat.left then
-			if boat.kind == "Private" and #boat.members >= C.Seats then
+			if boat.kind == "Private" and #boat.members >= seatCount() then
 				boat.left = math.min(boat.left, C.FullCountdown)
 			end
 			boat.left -= dt

@@ -36,6 +36,11 @@ type PetState = {
 	outStart: number,
 	nextFetch: number,
 	lastSend: number,
+	idleKind: string, -- while perched (brother A 2026-12-09 "bird isn't stationary"): "Hop" | "Circle" | "Shoulder" | "Hover"
+	idleUntil: number,
+	idleSpot: Vector3?,
+	nextHop: number,
+	nextTalk: number,
 }
 
 local PetService = {}
@@ -145,6 +150,11 @@ function PetService.GivePet(player: Player): boolean
 		outStart = 0,
 		nextFetch = os.clock() + Config.PET_FETCH_INTERVAL,
 		lastSend = -math.huge,
+		idleKind = "Hover",
+		idleUntil = 0,
+		idleSpot = nil,
+		nextHop = 0,
+		nextTalk = os.clock() + rng:NextNumber(Config.PET_TALK_MIN, Config.PET_TALK_MAX),
 	}
 	player:SetAttribute("HasPet", true)
 	return true
@@ -253,6 +263,89 @@ local function flyToward(pet: PetState, goal: Vector3, dt: number): boolean
 	return dist - move < 0.6
 end
 
+-- The gull says a short line (a bubble over it, Pet.client). Attribute "Say" = "<text>|<counter>" so repeats show.
+local sayCount = 0
+local function say(pet: PetState, kind: string)
+	local lines = (Config.PET_LINES :: any)[kind]
+	if not lines or #lines == 0 then
+		return
+	end
+	sayCount += 1
+	pet.model:SetAttribute("Say", `{lines[rng:NextInteger(1, #lines)]}|{sayCount}`)
+	pet.nextTalk = os.clock() + rng:NextNumber(Config.PET_TALK_MIN, Config.PET_TALK_MAX)
+end
+
+-- What the gull talks about right now (night, owner hungry or thirsty, owner swimming, else idle chatter).
+local function talkKind(player: Player): string
+	if isNight() then
+		return "Night"
+	end
+	local hunger, thirst = player:GetAttribute("Hunger"), player:GetAttribute("Thirst")
+	if (typeof(hunger) == "number" and hunger < 30) or (typeof(thirst) == "number" and thirst < 30) then
+		return "Hungry"
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid:GetState() == Enum.HumanoidStateType.Swimming then
+		return "Water"
+	end
+	return "Idle"
+end
+
+-- Where the perched gull wants to be this frame: it hops around the deck, circles the raft, rides on its owner's
+-- shoulder or hovers over the core, changing every few seconds (Config.PET_IDLE_*).
+local function idleGoal(player: Player, pet: PetState, perch: Vector3, now: number): Vector3
+	local raft = RaftService.GetPlayRaft(player)
+	local root = rootOf(player)
+	if now >= pet.idleUntil then
+		local roll = rng:NextNumber()
+		local w = Config.PET_IDLE_WEIGHTS
+		if roll < w.Hop then
+			pet.idleKind = "Hop"
+		elseif roll < w.Hop + w.Circle then
+			pet.idleKind = "Circle"
+		elseif roll < w.Hop + w.Circle + w.Shoulder then
+			pet.idleKind = "Shoulder"
+		else
+			pet.idleKind = "Hover"
+		end
+		if isNight() and pet.idleKind == "Circle" then
+			pet.idleKind = "Shoulder" -- scared at night: stays close
+		end
+		pet.idleUntil = now + rng:NextNumber(Config.PET_IDLE_MIN, Config.PET_IDLE_MAX)
+		pet.idleSpot = nil
+		pet.nextHop = 0
+		pet.model:SetAttribute("Idle", pet.idleKind)
+	end
+	local kind = pet.idleKind
+	if kind == "Hop" and raft then
+		if not pet.idleSpot or now >= pet.nextHop then
+			local pieces = {}
+			for _, piece in raft:GetChildren() do
+				if piece:IsA("BasePart") and piece:GetAttribute("GridX") ~= nil then
+					table.insert(pieces, piece)
+				end
+			end
+			if #pieces > 0 then
+				local piece = pieces[rng:NextInteger(1, #pieces)]
+				local half = Config.RAFT_CELL_SIZE * 0.35
+				pet.idleSpot = piece.Position + Vector3.new(rng:NextNumber(-half, half), piece.Size.Y / 2 + 0.5, rng:NextNumber(-half, half))
+			end
+			pet.nextHop = now + rng:NextNumber(1.2, 2.6)
+		end
+		local spot = pet.idleSpot or perch
+		local hop = math.max(0, math.sin(now * 7)) * 0.5 -- little hops while it walks about
+		return spot + Vector3.new(0, hop, 0)
+	elseif kind == "Circle" then
+		local r = Config.PET_CIRCLE_RADIUS
+		local a = now * 0.55
+		return perch + Vector3.new(math.cos(a) * r, 3 + math.sin(now * 1.3), math.sin(a) * r)
+	elseif kind == "Shoulder" and root then
+		return root.Position + root.CFrame.RightVector * 1.1 + Vector3.new(0, 1.9, 0)
+	end
+	return perch + Vector3.new(0, math.sin(now * 2) * 0.15, 0)
+end
+
 local function setState(pet: PetState, state: string)
 	pet.state = state
 	pet.model:SetAttribute("State", state)
@@ -281,8 +374,17 @@ local function step(dt: number)
 			continue -- owner dead and no raft: hover where it is
 		end
 		if pet.state == "Perch" then
-			local bob = math.sin(now * 2) * 0.15
-			flyToward(pet, perch + Vector3.new(0, bob, 0), dt)
+			local goal = idleGoal(player, pet, perch, now)
+			local arrived = flyToward(pet, goal, dt)
+			if arrived and pet.idleKind == "Shoulder" then
+				local root = rootOf(player)
+				if root then -- ride along facing the same way as its owner
+					pet.model:PivotTo(CFrame.new(pet.root.Position) * root.CFrame.Rotation)
+				end
+			end
+			if now >= pet.nextTalk then
+				say(pet, talkKind(player))
+			end
 			if now >= pet.nextFetch then
 				if (Config.PET_FETCH_AT_NIGHT or not isNight()) and sendOut(pet, perch) then
 					continue
@@ -312,6 +414,7 @@ local function step(dt: number)
 				if carrying then
 					local added = InventoryService.Add(player, carrying.item, carrying.amount)
 					petEvent:FireClient(player, "Fetched", carrying.item, added)
+					say(pet, "Fetch")
 				end
 				pet.carrying = nil
 				pet.model:SetAttribute("Carrying", nil)
