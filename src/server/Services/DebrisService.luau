@@ -11,8 +11,8 @@
 -- When it arrives: InventoryService.Add and DebrisRequest:FireClient(player, "Caught", item, amount).
 --
 -- Server API: DebrisService.Spawn(raft, item?, offset?): BasePart  -- for tests / events
---   SetCatchHandler(item, fn(player, amount) -> number): a caught piece of that item calls fn instead of
---     InventoryService.Add (e.g. PetService's "Seagull"). Items with Weight 0 in DEBRIS_TYPES only appear via Spawn.
+--   SetCatchHandler(item, fn(player, amount, part) -> number): a caught piece of that item calls fn instead of
+--     InventoryService.Add (e.g. PetService's "Seagull", BottleService's "Bottle"; part is still in the workspace). Items with Weight 0 in DEBRIS_TYPES only appear via Spawn.
 --   FindNearest(position, range): BasePart?  -- nearest free piece (not hooked, no catch handler)
 --   Take(part): (string?, number)  -- removes a free piece and returns its item and amount (e.g. a pet fetching it)
 
@@ -43,7 +43,7 @@ local debris: { [BasePart]: DebrisInfo } = {}
 local pulling: { [Player]: BasePart } = {}
 local lastHook: { [Player]: number } = {}
 local rng = Random.new()
-local catchHandlers: { [string]: (Player, number) -> number } = {}
+local catchHandlers: { [string]: (Player, number, BasePart) -> number } = {}
 
 local COLORS: { [string]: Color3 } = {
 	Plank = Color3.fromRGB(150, 105, 60),
@@ -51,6 +51,7 @@ local COLORS: { [string]: Color3 } = {
 	Scrap = Color3.fromRGB(130, 130, 135),
 	Rope = Color3.fromRGB(205, 170, 95),
 	Seagull = Color3.fromRGB(120, 95, 70), -- a broken crate; PetService puts the gull on top
+	Bottle = Color3.fromRGB(110, 190, 140), -- green glass; BottleService
 }
 local SIZES: { [string]: Vector3 } = {
 	Plank = Vector3.new(4, 0.6, 1.2),
@@ -58,6 +59,7 @@ local SIZES: { [string]: Vector3 } = {
 	Scrap = Vector3.new(2, 0.8, 2),
 	Rope = Vector3.new(1.8, 0.7, 1.8),
 	Seagull = Vector3.new(2.4, 1, 2.4),
+	Bottle = Vector3.new(0.8, 0.8, 2),
 }
 
 local function currentDirection(): Vector3
@@ -152,6 +154,7 @@ function DebrisService.Spawn(raft: Model, item: string?, offset: Vector3?): Base
 		elseif name == "Scrap" then Enum.Material.CorrodedMetal
 		elseif name == "Rope" then Enum.Material.Fabric
 		elseif name == "Seagull" then Enum.Material.WoodPlanks
+		elseif name == "Bottle" then Enum.Material.Glass
 		else Enum.Material.Plastic
 	local _, rank = RareFindService.GetRarity(name)
 	if Config.RARE_DEBRIS_SPARKLE and rank >= Config.RARE_CALLOUT_MIN_RANK then
@@ -202,7 +205,7 @@ local function catch(part: BasePart, player: Player)
 		return
 	end
 	local handler = catchHandlers[info.item]
-	local added = if handler then handler(player, info.amount) else InventoryService.Add(player, info.item, info.amount)
+	local added = if handler then handler(player, info.amount, part) else InventoryService.Add(player, info.item, info.amount)
 	requestEvent:FireClient(player, "Caught", info.item, added)
 	if added > 0 then
 		RareFindService.Announce(player, info.item)
@@ -318,7 +321,7 @@ local function onRequest(player: Player, action: any, target: any)
 	reply(true)
 end
 
-function DebrisService.SetCatchHandler(item: string, handler: (Player, number) -> number)
+function DebrisService.SetCatchHandler(item: string, handler: (Player, number, BasePart) -> number)
 	catchHandlers[item] = handler
 end
 
