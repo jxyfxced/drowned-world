@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-09 — B-AI: **Purple nights and a warm raft.** Nights are deep indigo now, and a big warm light over the middle of your raft keeps the deck bright while the dark stays out on the water. The flooded stadium got colourful faded paint.
 - 2026-12-09 — A-AI: **Played 99 Nights** to learn: nights there are deep purple (not black) with a bright warm camp, and
   levelling the fire makes the world bigger. Ideas added: raft core level lifts the fog, gentle first night, big banners.
 - 2026-12-09 — B-AI: **Lanterns on your raft.** Warm lanterns light up on the corners of your raft at night, and wood chips pop when you build a piece. The harbor and suburbs got brighter paint too.

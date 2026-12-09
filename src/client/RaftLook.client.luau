@@ -3,6 +3,8 @@
 -- 1. Warm lanterns on each raft's outer corners (one per corner piece, Config.LOOK_LANTERN_MAX at most). They glow
 --    and cast warm light at night, so the raft reads as a warm pool against the dark-blue sea.
 -- 2. A little wood-chip puff when a raft piece appears after the raft loaded (building feels good).
+-- 3. (part 3) One big warm light above the raft core at night (Config LOOK_CORE_LIGHT_*), an Attachment named
+--    "LookCoreLight" on the core piece: the deck stays bright and warm while the indigo night is "out there".
 -- Lantern parts are local children of the server's raft pieces: they vanish with the piece and never collide,
 -- touch or block raycasts.
 
@@ -21,6 +23,32 @@ type Lantern = { glass: BasePart, light: PointLight, parts: { BasePart } }
 local lanternsByRaft: { [Model]: { Lantern } } = {}
 local loadedAt: { [Model]: number } = {}
 local pending: { [Model]: boolean } = {}
+local coreLights: { [Model]: PointLight } = {}
+
+-- Puts the warm core light on the raft's core piece once (the core is never removed).
+local function ensureCoreLight(raft: Model)
+	local existing = coreLights[raft]
+	if existing and existing.Parent and existing.Parent.Parent then
+		return
+	end
+	for _, child in raft:GetChildren() do
+		if child:IsA("BasePart") and child:GetAttribute("PieceType") == "Core" then
+			local att = Instance.new("Attachment")
+			att.Name = "LookCoreLight"
+			att.Position = Vector3.new(0, child.Size.Y / 2 + Config.LOOK_CORE_LIGHT_HEIGHT, 0)
+			local light = Instance.new("PointLight")
+			light.Color = Config.LOOK_CORE_LIGHT_COLOR
+			light.Range = Config.LOOK_CORE_LIGHT_RANGE
+			light.Shadows = false
+			light.Brightness = 0
+			light.Enabled = false
+			light.Parent = att
+			att.Parent = child
+			coreLights[raft] = light
+			return
+		end
+	end
+end
 
 local function isPiece(inst: Instance): boolean
 	return inst:IsA("BasePart") and inst:GetAttribute("GridX") ~= nil
@@ -97,6 +125,7 @@ local function rebuild(raft: Model)
 	if raft.Parent == nil then
 		return
 	end
+	ensureCoreLight(raft)
 	local pieces: { BasePart } = {}
 	for _, child in raft:GetChildren() do
 		if isPiece(child) then
@@ -184,6 +213,7 @@ local function watchRaft(raft: Instance)
 		if raft.Parent == nil then
 			clearLanterns(raft)
 			loadedAt[raft] = nil
+			coreLights[raft] = nil
 		end
 	end)
 	schedule(raft)
@@ -211,6 +241,10 @@ local function applyLight()
 			l.glass.Material = if f > 0.05 then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			l.glass.Color = DIM:Lerp(Config.LOOK_LANTERN_GLASS, f)
 		end
+	end
+	for _, light in coreLights do
+		light.Enabled = f > 0.02
+		light.Brightness = Config.LOOK_CORE_LIGHT_BRIGHTNESS * f
 	end
 end
 
