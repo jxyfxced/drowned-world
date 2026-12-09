@@ -291,9 +291,14 @@ local function remove(player: Player, raft: Model, x: number, z: number, _pieceT
 	if pieceType == "Core" or pieceType == "Hearth" then
 		return false, "this floor stays"
 	end
+	local info = if typeof(pieceType) == "string" then Config.RAFT_PIECES[pieceType] else nil
+	for item in (info and info.Cost) or {} do
+		if not InventoryService.HasRoom(player, item) then
+			return false, "bag full" -- B-AI: the piece would be lost (Config BAG_SLOTS)
+		end
+	end
 	piece:Destroy()
 	-- The remover gets the piece's cost back (pieces that sink because they came loose give nothing).
-	local info = if typeof(pieceType) == "string" then Config.RAFT_PIECES[pieceType] else nil
 	for item, n in (info and info.Cost) or {} do
 		InventoryService.Add(player, item, n)
 	end

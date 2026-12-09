@@ -152,6 +152,20 @@ local Config = {
 	-- Inventory (InventoryService). Items are Player attributes "Item_<Name>".
 	INVENTORY_MAX_PER_ITEM = 999,
 
+	-- Bag slots + backpacks (InventoryService, PlaceService; brother A 2026-12-09: "bigger backpacks found inside
+	-- places, more slots"). One slot = one kind of item (any amount up to INVENTORY_MAX_PER_ITEM). A new kind that
+	-- doesn't fit is refused ("Bag full!"); what you already hold always stacks. A backpack is an item in the bag
+	-- (so it resets with a new run and survives a rejoin like the rest) and takes no slot itself; the best one you
+	-- hold sets your slots. Packs drop only from breaking into buildings of the listed places (never floating).
+	-- The Bag panel (G) has a throw-away button per row (Remotes.BagRequest "Drop", item).
+	-- Player attributes for the HUD: "BagSlots", "BagUsed"; "BagFull" = the item last refused, "BagFullCount" ticks.
+	BAG_SLOTS = 10, -- slots with no backpack
+	BAG_PACKS = { -- Item = inventory item name; Places = ACT1_PLACES Name -> chance per break-in (only if you lack it or better)
+		{ Item = "Backpack", Title = "School Backpack", Icon = "🎒", Slots = 14, Places = { School = 0.5, BusYard = 0.3, Suburbs = 0.15 } },
+		{ Item = "HikingPack", Title = "Hiking Pack", Icon = "🏕️", Slots = 18, Places = { Mall = 0.35, Gardens = 0.25 } },
+	} :: { { Item: string, Title: string, Icon: string, Slots: number, Places: { [string]: number } } },
+	BAG_DROP_COOLDOWN = 0.3, -- seconds between a player's throw-away requests
+
 	-- Fishing (FishingService). Cast -> wait for a bite -> hook it in time -> reel minigame.
 	-- Caught fish are items ("Item_<Fish>"); the logbook is Player attributes "Fish_<Fish>" (times caught).
 	FISH_CAST_MIN = 6, -- studs: closest the bobber can land (horizontal, from the player)
