@@ -40,8 +40,9 @@ things not tried on 8 Dec. Screenshots stayed local. Joined solo; the server put
 New things found by moving around:
 1. **"Rejoin round you left recently? (Beta)"** in the lobby: after a disconnect you go straight back into your run.
    (We just had a network drop: we want this.)
-2. **Death = short timer, not game over:** "DEAD" + a 12-second countdown, then you revive at the camp; the feed says
-   "<name> has revived" in green. "<name> has died" shows in red text over the world.
+2. **Death = revive, not game over:** "DEAD" with a Self-Revive button (12-second countdown) and Skip; I was revived
+   back at the camp and the feed said "<name> has revived" in green (I did not press anything, so either the timer or
+   a crewmate revived me: check next time). "<name> has died" shows in red text over the world.
 3. **Day banner with a reward multiplier:** "Day 5 ×2 multiplier" pops up big at dawn. Every day survived raises
    the end-of-run reward: a clear reason to keep going one more day.
 4. **Threat warnings in green world text before they happen:** "something is emerging from the ponds..". The

@@ -56,6 +56,11 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
     `rojo serve` against this place (brother A's PC does the script sync).
   - Playtest walk-throughs (Play / Stop) are fine; screenshots of the area go in the channel post.
   - If a brother is working in the same area right now, pick another area and come back later.
+- **The story must make sense** (brother A, 2026-12-09): like the hits that feel "based on a true story" (99 Nights opens
+  with news reports of missing kids). Ground it in believable evidence: dated radio broadcasts, news clips, logbooks,
+  missing-person notes, emergency alerts. A clear mystery with real answers revealed Act by Act (what happened, where
+  the mimics came from, what the Last City really is). Every cutscene answers: what just happened, why it matters,
+  what to do next. Nothing random or unexplained.
 - **Story, bosses, cutscenes:** the brothers want to know the story and each boss before it's built.
   `docs/story.md` is the story bible: write the part you're about to build there first and post a short
   summary on the channel under "For the brothers: story/boss", then build. Story beats and boss intros
@@ -98,6 +103,10 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
     look fun (for `docs/art-style.md`).
   - Read that game's old rows first: do the "Try next time" items, then things nobody tried yet (a later stage, a
     menu, the shop layout, onboarding, a boss, a mode, settings, mobile-style UI). Never repeat the same 10 minutes.
+  - **Big picture first, details second.** Every session answers: what is the core loop (what do players do
+    minute to minute)? What keeps them playing (goals, progression, rewards, unlocks, multipliers)? How is the
+    story told and why does it make sense? How does the world feel full? What happens in the first 5 minutes?
+    What do players spend on? Then the small details (UI, effects) that support those.
   - **Play actively, never stand in one spot:** walk away from spawn, explore the map edges, collect, chop, craft,
     fight, open every menu/shop/map, talk to NPCs, try a mode or setting. Aim to find at least 5 things not in the
     game's earlier rows. Waiting for a moment (night, a boss) is fine only while doing something else meanwhile.

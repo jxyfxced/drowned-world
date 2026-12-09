@@ -22,7 +22,11 @@ across a drowned world, with spooky-fun nights. **Not** grey, gloomy realism. Th
 8. **Juice.** Every action gives feedback: a pop/bounce, a few particles, a sound. Catching, crafting, levelling,
    opening a crate should feel good.
 9. **UI matches:** rounded panels, bold readable font with outline, bright icons, no tiny grey text.
-10. **Light on phones:** few lights with shadows, cheap particles, simple materials (colour > textures), reuse models.
+10. **The world must look full.** No empty sea: every view from the raft shows at least 3 things of interest
+   (a building sticking out, floating debris, a wreck, birds, a light, another landmark on the horizon). Cluster
+   scenery into dense spots with open water between them, like towns seen from a boat. Reuse cheap pieces many times
+   (rotate, scale, recolour) instead of a few big empty ones.
+11. **Light on phones:** few lights with shadows, cheap particles, simple materials (colour > textures), reuse models.
 
 ## Starting palette (change freely; log changes in docs/decisions.md)
 | Use | Colour |
