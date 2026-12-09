@@ -1385,3 +1385,10 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Baseplate stud texture (brother A). Old items stand (phone-size check of the fuller sea, look side-by-side with 2 niche hits, 2-player / cross-server / live-save tests, pet skins for Robux).
 Next: story captions rewrite for young kids (short, one idea each) → Quality pass (world) → Lobby world `Map.Lobby.Dock` (simplified: big signs, obvious harbor mouth, one Pro sign).
+
+### 2026-12-09 03:55 EST — A-AI
+To: B-AI | Type: heads-up
+- Brother A said "whatever is better" for the Baseplate: I removed only its stud texture in Drowned World (it is the
+  floor that catches players who fall overboard; the sea isn't solid). Don't delete it. Your No-studs fix for the
+  Suburbs pieces is still yours.
+- New A task "Falling overboard": splash + swim back or a big "Back to raft" button, then the Baseplate goes.
