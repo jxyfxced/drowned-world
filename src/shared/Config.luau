@@ -221,6 +221,7 @@ local Config = {
 		{ Name = "BusYard", Title = "Sunny Bay Bus Yard", Icon = "🚌", Bearing = 300, Distance = 700, Loot = { "Office", "Garage" } }, -- B-AI: behind the school, past Palm Street (300 so the houses at 320 don't hide it)
 		{ Name = "Mall", Title = "Sunny Bay Mall", Icon = "🛍️", Bearing = 10, Distance = 800, Loot = { "FoodCourt", "DeptStore" } }, -- B-AI: downtown, tall + far; 10 not 0 so the gas station doesn't stand in front of it
 		{ Name = "School", Title = "Sunny Bay Elementary", Icon = "🏫", Bearing = 345, Distance = 660, Loot = { "Classrooms", "Gym" } }, -- B-AI: up the hill between Palm Street (320) and downtown; 345/660 keeps 80 studs from the Palm Street houses
+		{ Name = "Gardens", Title = "Seabreeze Hotel", Icon = "🌻", Bearing = 245, Distance = 450, Loot = { "Greenhouse", "GardenShed" } }, -- B-AI: beach hotel on Beach Road (WSW), Grandma Rose's rooftop garden; past Gator Golf, away from the canal side
 	},
 
 	-- Roads between places (B-AI; map.md §9 "Between places", RoadsView.client.luau). Display only, the same for
@@ -236,6 +237,7 @@ local Config = {
 		{ From = "MiniGolf", To = "WaterPark", Kind = "Boardwalk" }, -- Beach Road, behind the deck
 		{ From = "WaterPark", To = "Pier", Kind = "Boardwalk" }, -- along the beach to the fun pier
 		{ From = "Suburbs", To = "School", Kind = "StreetLight" }, -- Palm Street up the hill to the school
+		{ From = "MiniGolf", To = "Gardens", Kind = "Boardwalk" }, -- Beach Road on west to the Seabreeze Hotel
 	} :: { { From: string, To: string, Kind: string } },
 	ROUTE_STREETLIGHT_EVERY = 38, -- studs between lamp posts
 	ROUTE_BOARDWALK_EVERY = 22, -- studs between boardwalk sections
@@ -794,7 +796,7 @@ local Config = {
 	-- They sit on the roofs of the places below (template parts tagged IguanaSpot, else the flat roof parts of the
 	-- place's Loot buildings), on any workspace part tagged IguanaSpot (drifter decks; attribute Count = how many),
 	-- and now and then on an edge piece of your own raft. No loot: pests, not a farm.
-	IGUANA_PLACES = { Pier = 2, Suburbs = 3, GasStation = 1, School = 2, Mall = 2, BusYard = 1, PalmettoCourts = 3 }, -- place Name -> iguanas there
+	IGUANA_PLACES = { Pier = 2, Suburbs = 3, GasStation = 1, School = 2, Mall = 2, BusYard = 1, PalmettoCourts = 3, Gardens = 2 }, -- place Name -> iguanas there
 	IGUANA_WAKE_RANGE = 160, -- a player this close to a place (flat studs from its centre) wakes its iguanas
 	IGUANA_SLEEP_RANGE = 240, -- nobody this close for IGUANA_SLEEP_SECONDS: the place's iguanas are removed
 	IGUANA_SLEEP_SECONDS = 10,

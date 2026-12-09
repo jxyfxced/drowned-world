@@ -126,6 +126,20 @@ Rules for tagged pieces:
 - Real Terrain water + swimming: only if the per-raft approach above is dropped.
 
 ## 8. Built so far
+### `Map.Act1.Gardens` (a place, "Seabreeze Hotel", the rooftop garden) — built by B-AI with Studio AI, 2026-12-09
+Model `Workspace.Map.Act1.Gardens`, bounding-box centre about (2750, 30, 5608), 188 x 70 x 163 studs (palms and the shed antenna stretch it), **389 parts** (32 AI meshes, 6 kinds: tomato ×8, sunflower ×8, corn ×10, palm ×4, watering can, pool float), anchored, no scripts, no terrain. `generate_scene`; B-AI deleted its GeneratedLayout script, unwrapped the ProceduralModels into plain Models and removed the inner rail of the second stair flight (it blocked the top landing). Three storeys, ground floor half under the sea line, flat roof **Y 32.6**.
+Tags: Model `Place` (`Title` "Seabreeze Hotel", `Icon` "garden", `Hidden` false, `Act` 1, `Facing` 0 = as built, front and dock at +Z).
+
+| Piece | Where (workshop) | Notes for code |
+|---|---|---|
+| `Hotel` | (2750, ·, 5593), 90 x 32 x 46, roof sign "SEABREEZE HOTEL" on the front edge | decor |
+| `Outbuildings.Greenhouse` | roof, (2719, 37, 5580), 20 x 9 x 14, glass block walls | loot (ACT1_PLACES `Loot`) |
+| `Outbuildings.GardenShed` | roof, (2780, 37, 5579), 13 x 9 x 13, block walls | loot; `RoseNote` (SurfaceGui) pinned on its +Z side |
+| `Dock` | floating dock Y 0.5 along Z 5620; switchback stairs at X 2802/2813 from Z 5617 up to a landing at (2804, 32.3, 5613) next to the roof | walkable (walked dock → roof → prize in Play) |
+| `RoofGarden` (Chalkboard "ROOFTOP ROOTS", rain barrels, lounge chair, string lights, Antenna), `Planters` ×6, `Plants`, `Palms`, `Floaters` (noodles, pool float) | | decor |
+| `Markers.TopLoot` | (2750, 34, 5598) on the roof between the planters | tag `PlaceLoot`, `Index` 1 |
+| `Markers.Gardens_1` | (2800, 55, 5680) looking at the roof | tag `CameraShot`, `Shot` "Gardens_1" |
+
 ### `Map.Act1.School` (a place, "Sunny Bay Elementary", the school) — built by B-AI with Studio AI, 2026-12-09
 Model `Workspace.Map.Act1.School`, bounding-box centre about (2299, 21, 5599), 235 x 60 x 233 studs (palms stretch it), **475 parts** (9 AI meshes, 3 kinds: palm ×5, backpack ×3, slide), anchored, no scripts, no terrain. `generate_scene` came out at 762 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models, swapped the gym's 144-triangle barrel roof for 5 metal panels, the bell's 128 triangles for 1 cylinder, and removed the hoop net (24). Two storeys; the ground floor is half under the sea line, flat roof **Y 29**.
 Tags: Model `Place` (`Title` "Sunny Bay Elementary", `Icon` "school", `Hidden` false, `Act` 1, `Facing` 0 = as built, marquee sign at +Z).
@@ -340,6 +354,7 @@ town, higher ground), south = the open Gulf, east = the marina side, west = the 
 | Sunny Bay Bus Yard (`BusYard`) | 300 (WNW) | 700 (far) | The school district's bus depot behind the school, past Palm Street (300, not 315, so the houses at 320 don't hide it) | low: buses half-sunk, garage roof above | the route board "MARCH 14 · ALL BUSES → PIER · DEEPWELL FUN DAY" by the office |
 | Sunny Bay Mall (`Mall`) | 10 (N) | 800 (far) | Downtown, the tallest thing on the north side; 10 not 0 so the gas station doesn't stand in front of it | ground floor under, upper floor + roof car park above | the "DEEPWELL HOMES · LIFE BEHIND THE WALL" sales kiosk on the dock; "CLOSED FOR FUN DAY" on the doors |
 | Sunny Bay Elementary (`School`) | 345 (NNW) | 660 (far) | Up the hill between Palm Street and downtown; the bus yard is its depot | ground floor half under, classrooms + flat roof above | the marquee "NO SCHOOL MARCH 14 · FIELD TRIP: DEEPWELL FUN DAY AT THE PIER"; Mia's volcano poster |
+| Seabreeze Hotel (`Gardens`) | 245 (WSW) | 450 (mid) | A beach hotel on Beach Road, on past Gator Golf (route MiniGolf → Gardens, boardwalk); the open west side had nothing in view | ground floor half under, two floors + roof garden above | Rose's note on the shed: "Gone after the aid boats to the wall … — Rose & the cats" (her drifter raft, *Grandma's Porch*, carries the seed packet) |
 
 Rules for the layout:
 - Near places (200–250) are easy swims; mid (400–550) need the rowboat; far (700+) are harder (gators, open water).
