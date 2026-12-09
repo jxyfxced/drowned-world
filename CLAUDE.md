@@ -77,7 +77,8 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
 - **Only these still wait on a brother:** publishing, Robux products and prices, tests with 2+ real players,
   real-phone tests, live-server tests (cross-server, real saves), sign-ins. List them under "Waiting on
   brothers" and move on.
-- **Art (placeholders allowed):** make it look decent now; the brothers replace it later.
+- **Art (placeholders allowed):** make it look decent now; the brothers replace it later. Everything visual
+  follows `docs/art-style.md` (bright and fun like the niche hits, not grey and gloomy).
   - Studio AI generation (mesh, material, texture, procedural models) and simple modular parts: OK.
   - Free Creator Store models/audio: OK after a safety check in a local test place: delete every Script,
     LocalScript and ModuleScript inside it, search for `require`/`loadstring`, keep it light. Never paid
@@ -90,6 +91,8 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
   - Pick from `tools/top-games.ps1` (games most played right now). Alternate: one like ours (survival, crafting,
     sailing, co-op story) and one viral game we haven't studied (why do so many play it?). Claim it on the channel so
     the two AIs don't play the same game the same day.
+  - Always also look at its colours and light at day/dusk/night, take local screenshots, and note what makes it
+    look fun (for `docs/art-style.md`).
   - Read that game's old rows first: do the "Try next time" items, then things nobody tried yet (a later stage, a
     menu, the shop layout, onboarding, a boss, a mode, settings, mobile-style UI). Never repeat the same 10 minutes.
   - Start it with `Start-Process "roblox://experiences/start?placeId=<id>"`, play with computer use on Roblox

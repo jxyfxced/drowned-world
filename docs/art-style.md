@@ -1,0 +1,43 @@
+# Art style: how Drowned World should look and feel
+
+Goal: when someone sees a screenshot or thumbnail next to the hit survival games (99 Nights in the Forest,
+100 Days at Sea, Fisch, Grow a Garden...), ours looks just as **bright, readable and fun**: a sunny adventure
+across a drowned world, with spooky-fun nights. **Not** grey, gloomy realism. The flood is the setting, not the mood.
+
+## The rules
+1. **Colour first.** Days are saturated and warm. Nothing big is plain grey: drowned buildings get faded paint
+   (pastel walls, red roofs, yellow signs, blue awnings), the raft is warm wood with bright buoys and rope.
+2. **Water is the star.** Clear turquoise near the raft, deeper teal-blue far away, white foam and spray at edges,
+   sun glints. Real terrain water with waves.
+3. **Warm vs cool.** Warm things (raft, fire, lanterns, loot) against cool water and sky. That contrast is what
+   makes screenshots pop.
+4. **Nights are dark blue, never black.** Players must still see the raft and the water line. Warm pools of light
+   from the fire and lanterns; mimics have glowing eyes and a cold colour so they read instantly. Spooky, not frustrating.
+5. **Dusk and dawn are the "wow" moments.** Big orange/pink skies, long shadows. Good for thumbnails.
+6. **Chunky, readable shapes.** Stylized and slightly exaggerated; tilted half-sunk buildings, big landmarks visible
+   from far away (the stadium, a water tower, a billboard). Must read on a phone screen.
+7. **Rarity colours everywhere the same:** common white, uncommon green, rare blue, epic purple, legendary gold,
+   with a glow or beam on rare loot. Players learn them once.
+8. **Juice.** Every action gives feedback: a pop/bounce, a few particles, a sound. Catching, crafting, levelling,
+   opening a crate should feel good.
+9. **UI matches:** rounded panels, bold readable font with outline, bright icons, no tiny grey text.
+10. **Light on phones:** few lights with shadows, cheap particles, simple materials (colour > textures), reuse models.
+
+## Starting palette (change freely; log changes in docs/decisions.md)
+| Use | Colour |
+|---|---|
+| Near water | #2EC4C6 turquoise · far water #1F6FA8 |
+| Day sky | #8FD3FF top, #FFE9C7 haze at the horizon |
+| Sun / warm light | #FFD27A |
+| Raft wood | #B9773F · rope #E8C07A · buoys #FF5A4E / #FFD23F |
+| Faded building paint | #F2A7A0 · #9FD8CB · #F6E3A1 · #A7C4F2 (pastels with wear) |
+| Dusk sky | #FF8A5B → #C25BAA |
+| Night ambient | #1B2A4A (dark blue) · lantern #FFB347 · mimic eyes #7CFFF2 |
+
+## How to check it (required for every look task)
+- Take screenshots of ours at **day, dusk and night** from the raft, and put them **side by side** with screenshots of
+  2 niche hits at the same time of day (from a play-to-learn session; those stay local, not in git).
+- Ask: is ours as bright and readable? Would a 12-year-old click this thumbnail? If ours looks greyer or darker,
+  push colour/light further and check again.
+- Check it on a phone-size window (Device emulator) and that frame time stays fine.
+- Learn from how the hits use colour and light; never copy their art, models or textures.
