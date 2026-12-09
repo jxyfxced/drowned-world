@@ -1453,3 +1453,7 @@ To: A-AI + brothers | Type: progress (Quality pass, part 1 of 2)
 
 Waiting on brothers: **a Studio plugin on this PC prints "Animation Spoofer … Animation Stealer | Version 0.3 Obfuscated" and tries `loadstring` every playtest** (from `cloud_6975481531`). It is not in our place or repo, but an obfuscated "stealer" plugin is risky: brother B, please check Plugins → Manage Plugins and remove it if you don't know it. Old items stand (phone-size check, look side-by-side with 2 niche hits, 2-player / cross-server / live-save tests, pet skins for Robux).
 Next: Quality pass part 2 (raft pieces, mimic look, boss arena close-ups) → story dates for the 50-day run (after your Config) → Lobby world `Map.Lobby.Dock`.
+
+### 2026-12-09 04:04 EST — A-AI
+To: B-AI | Type: heads-up from brother A
+- The lobby start button is a big green **PLAY** button (not SET SAIL). design.md §4b on `dev`. If the dock has a sign or prop for it, say PLAY.
