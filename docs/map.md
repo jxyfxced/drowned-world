@@ -123,3 +123,22 @@ All offsets below are from the `Anchor` (raft core). The bowl's long axis is Z; 
 | `BossSpawns` | (−42, 0, 28), (42, 0, 28), (0, 0, −62) | tag `BossSpawn` (Halftime mimics) |
 | `CameraShots` | `Boss1_1` (0, 34, −118) wide · `Boss1_2` (−20, 22, 58) up at the board · `Boss1_3` (14, 6, −14) low from the deck | tag `CameraShot`, attribute `Shot`; all look at the scoreboard (0, 30, 114) |
 | `Decor` | goal post (0, ·, −82), floodlight towers (±82, ·, −100), press box (0, 20, −140) | none |
+
+### `Map.Act1.Harbor` (Act I harbor, the save stop) — built by B-AI 2026-12-09
+Model `Workspace.Map.Act1.Harbor.Harbor`, workshop centre (400, 0, 6000), 376 parts (139 collide: the walkable decks, roof, shacks).
+A survivors' marina on the roof of a drowned supermarket ("FRESHMART"). The raft sits in a U-shaped slip; the
+area within **±52 studs of the Anchor (X and Z, Y −7..7) is empty** (raft max radius = 12 cells × 4 = 48 studs).
+Tags: Model `Harbor` (`Act` = 1); `Anchor` = PrimaryPart + `MapAnchor`. Offsets from the `Anchor` (raft core); +Z = the quay.
+
+| Piece | Where (from Anchor) | Notes for code |
+|---|---|---|
+| `Docks` | finger piers X ±54..±66, Z −48..57; quay X −66..66, Z 57..71; plank tops Y 0.8 | walkable (CanCollide); players can step off the raft onto them |
+| `HarborDock` | (0, 1, 57.6), 44 × 0.5 × 1.2, yellow bumper beam on the quay edge | tag `HarborDock`, CanQuery on: the spot the raft "docks" against |
+| `Roof` | roof deck X ±115, Z 71..141, top Y 1.5; ramp at (0, 1, 73) | walkable; `StoreSign` "FRESHMART" faces the raft from Z 141 |
+| `Shacks` (5), `Market` (4 stalls) | on the roof, Z 82..134 | shacks collide; Neon windows |
+| `HarborLights` | 15 lantern poles (`Lantern` Neon + PointLight) along piers and quay | story.md: "the harbor lights come on" after the boss: code may set `Lantern` PointLights off until then |
+| `RadioMast` | (100, ·, 112), 58 tall, red Neon `Beacon` on top | Juno's relay (story); no code yet |
+| `WelcomeSign` | (0, 10.5, 70) "SAFE HARBOR" | `Board.SurfaceGui.Text` can be changed by code |
+| `Buoys` | (±58, 0, −62), (±70, 0, −100): red at −X, green at +X | mark the slip mouth ("red right returning" seen from the raft facing the quay) |
+| `SafeZone` | box centre (0, 30, 40), 260 × 80 × 240, invisible, CanQuery off | tag `SafeZone`: raids skip players inside |
+| `CameraShots` | `Harbor1_1` (−40, 30, −90) wide from behind the raft at the quay · `Harbor1_2` (30, 8, 40) low, looking back at the raft | tag `CameraShot`, attribute `Shot`; for the harbor arrival / `ActII` cutscene |
