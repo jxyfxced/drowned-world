@@ -31,7 +31,7 @@ local GearService = require(script.Parent:WaitForChild("GearService"))
 
 local IguanaService = {}
 
-type Perch = { cf: CFrame, half: Vector2, part: BasePart? } -- cf = top centre (level), half = half size along X/Z
+export type Perch = { cf: CFrame, half: Vector2, part: BasePart? } -- cf = top centre (level), half = half size along X/Z
 type Group = {
 	key: string,
 	centre: Vector3?, -- woken by players near this (nil = always awake, e.g. tagged workspace parts)
@@ -743,6 +743,11 @@ end
 
 function IguanaService.Count(): number
 	return count()
+end
+
+-- Flat roof perches of one place around a raft origin (DogService uses the same roofs).
+function IguanaService.PlacePerches(entry: Places.Entry, origin: Vector3): { Perch }
+	return placePerches(entry, origin)
 end
 
 function IguanaService.Init()

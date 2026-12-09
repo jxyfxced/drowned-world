@@ -194,6 +194,16 @@ Friendly owners say one line ("Take it, kid. Bring luck."). Bo rings his bell an
 Green iguanas climb onto dry things: roofs at Palmetto Courts, the pier, drifter rafts, sometimes your own raft's
 edge. They hiss, then run at you and nip (**low damage**). One hit and they flop into the water. All ages: no blood.
 
+### Stray dogs (pets left behind; Dogs v1, 2026-12-09)
+When Sunny Bay flooded, families left in a hurry and many dogs were left behind. They climbed onto the highest dry
+roofs (Palm Street's houses, the Bus Yard office and garage) and waited. They are **hungry and scared, not evil**.
+- Come close with nothing to give and a stray growls, its eyes flash red (the tell), then it runs at you and bites
+  (a bit harder than an iguana). Hit it a few times and it yelps and jumps into the sea to swim off.
+- Come close **with a fish in your bag** and it sniffs and wags instead. Hold E to feed it: hearts, and it's yours.
+  It trots after you (Follow) or waits where you left it (Stay). Up to 2 dogs each. They go home with you at the
+  end of a run (they reset with everything else).
+- Meaning: the flood broke homes, not loyalty. A dog you feed stays by you, like the gull. All ages: no blood.
+
 ### The Dock (the lobby; 2026-12-09)
 Sunny Bay Marina's rescue dock, the last dry pier in town. The Coast Guard left small rescue boats tied at the slips:
 each takes up to 4 people out to a raft built from the marina's wreckage. That's why you wait for a boat and sail
