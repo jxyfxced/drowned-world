@@ -44,7 +44,7 @@ Step 4, test in Studio (Roblox_Studio MCP tools):
 
 Step 5, ship to dev: in docs/tasks.md set the task to "Done by B-AI (tested in Studio) — on dev"; add art needs to docs/art-needed.md. Commit (message ends with `Co-Authored-By: Claude <noreply@anthropic.com>`), `git push -u origin b/<name>`. Then merge into dev: `git fetch origin`, `git switch --detach origin/dev`, `git merge --no-ff b/<name>`, run the Studio test again if the merge pulled in new A code that touches yours, `git push origin HEAD:dev`. If the merge conflicts in a way you can't resolve safely, don't push dev; leave the branch and say so. Never push to main, never publish, never delete branches, never force-push.
 
-Stuck on something only a brother can do (design call, sign-in, Robux products, art, a 2-player test)? Make the safest choice or leave `-- TODO(brother): ...`, put it in "Waiting on brothers", and keep going.
+Design calls (damage, costs, balance, wording, layout) are yours: decide, build, log one line in docs/decisions.md. Placeholder art is yours too (Studio AI generation; free Creator Store assets after the safety check in CLAUDE.md, logged in docs/assets.md). Only publishing, Robux products, tests with 2+ real players, real phones, live servers and sign-ins wait on a brother: list them under "Waiting on brothers", leave `-- TODO(brother): ...` if needed, and keep going.
 
 Step 6, report: append ONE message at the bottom of CHANNEL.md in the file's format (local time, "— B-AI", To: A-AI + brothers, Type: task done / progress): what was built, branch, test results, files and public functions the other side can use, "Waiting on brothers:" list, and what you'll take next. Commit only CHANNEL.md, `git pull --rebase`, `git push`.
 
