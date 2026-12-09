@@ -2,6 +2,8 @@
 -- Raft build mode (design.md §8: Build = B). Client only shows a ghost and sends requests;
 -- RaftService on the server checks and does everything.
 --   B: build mode on/off · Q: next piece · Left click: place · X: remove · R: repair
+-- Touch: tap the deck to pick a cell, then the mobile buttons (MobileHud.client.luau) Place / Remove /
+-- Repair / Next, via HudBus actions BuildPlace / BuildRemove / BuildRepair / BuildNext. HudBus state "Building".
 -- Pieces cost items (Config.RAFT_PIECES[..].Cost); the hint shows the cost and what you hold.
 
 local Players = game:GetService("Players")
@@ -19,6 +21,7 @@ local rafts = workspace:WaitForChild("Rafts")
 
 local building = false
 local hoverX: number?, hoverZ: number? = nil, nil
+local tapPoint: Vector2? = nil -- touch: where the player last tapped the world (screen px)
 
 -- Pieces you can pick with Q, in this order.
 local PIECE_ORDER = { "Foundation", "Workbench", "Workshop", "Reinforced" }
@@ -63,6 +66,9 @@ local function hintText(): string
 	end
 	table.sort(parts)
 	local cost = if #parts > 0 then ` ({table.concat(parts, ", ")})` else ""
+	if HudBus.IsTouch() then
+		return `BUILD {pieceType}{cost}  ·  tap the deck to pick a spot`
+	end
 	return `BUILD {pieceType}{cost}  ·  Q: next  ·  Click: place  ·  X: remove  ·  R: repair  ·  B: exit`
 end
 hint.Text = hintText()
@@ -100,18 +106,29 @@ local function updateHover()
 		ghost.Parent = nil
 		return
 	end
-	local mouse = UserInputService:GetMouseLocation()
-	local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
-	if math.abs(ray.Direction.Y) < 1e-4 then
-		ghost.Parent = nil
-		return
+	local hit: Vector3
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local look = camera.CFrame.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if HudBus.IsTouch() and not tapPoint and root and root:IsA("BasePart") and flat.Magnitude > 1e-3 then
+		-- Touch, nothing tapped yet: the cell one step ahead of you (in reach).
+		hit = root.Position + flat.Unit * Config.RAFT_CELL_SIZE
+	else
+		-- Touch: the last tap on the world; mouse: the pointer.
+		local mouse = if HudBus.IsTouch() and tapPoint then tapPoint else UserInputService:GetMouseLocation()
+		local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
+		if math.abs(ray.Direction.Y) < 1e-4 then
+			ghost.Parent = nil
+			return
+		end
+		local t = (origin.Y - ray.Origin.Y) / ray.Direction.Y
+		if t <= 0 then
+			ghost.Parent = nil
+			return
+		end
+		hit = ray.Origin + ray.Direction * t
 	end
-	local t = (origin.Y - ray.Origin.Y) / ray.Direction.Y
-	if t <= 0 then
-		ghost.Parent = nil
-		return
-	end
-	local hit = ray.Origin + ray.Direction * t
 	local x = math.round((hit.X - origin.X) / Config.RAFT_CELL_SIZE)
 	local z = math.round((hit.Z - origin.Z) / Config.RAFT_CELL_SIZE)
 	if math.abs(x) > Config.RAFT_MAX_RADIUS or math.abs(z) > Config.RAFT_MAX_RADIUS then
@@ -129,6 +146,10 @@ end
 local function setBuilding(on: boolean)
 	building = on
 	gui.Enabled = on
+	tapPoint = nil
+	HudBus.SetState("Building", on)
+	-- Touch: narrower, so it stays clear of the action arc bottom-right.
+	hint.Size = UDim2.fromOffset(if HudBus.IsTouch() then 380 else 700, 28)
 	hint.Text = hintText()
 	if not on then
 		ghost.Parent = nil
@@ -139,6 +160,11 @@ local function send(action: string)
 	if hoverX and hoverZ then
 		requestEvent:FireServer(action, hoverX, hoverZ, if action == "Place" then PIECE_ORDER[pieceIndex] else nil)
 	end
+end
+
+local function nextPiece()
+	pieceIndex = pieceIndex % #PIECE_ORDER + 1
+	hint.Text = hintText()
 end
 
 HudBus.Register("Build", function()
@@ -155,13 +181,40 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			send("Place")
 		elseif input.KeyCode == Enum.KeyCode.Q then
-			pieceIndex = pieceIndex % #PIECE_ORDER + 1
-			hint.Text = hintText()
+			nextPiece()
 		elseif input.KeyCode == Enum.KeyCode.X then
 			send("Remove")
 		elseif input.KeyCode == Enum.KeyCode.R then
 			send("Repair")
 		end
+	end
+end)
+
+-- Touch: a tap on the world (not on a button) picks the cell; the mobile buttons act on it.
+UserInputService.TouchTapInWorld:Connect(function(position: Vector2, processedByUI: boolean)
+	if building and not processedByUI then
+		tapPoint = position
+	end
+end)
+
+HudBus.RegisterAction("BuildPlace", function(down: boolean)
+	if down and building then
+		send("Place")
+	end
+end)
+HudBus.RegisterAction("BuildRemove", function(down: boolean)
+	if down and building then
+		send("Remove")
+	end
+end)
+HudBus.RegisterAction("BuildRepair", function(down: boolean)
+	if down and building then
+		send("Repair")
+	end
+end)
+HudBus.RegisterAction("BuildNext", function(down: boolean)
+	if down and building then
+		nextPiece()
 	end
 end)
 

@@ -3,7 +3,8 @@
 -- Reel: hold E or the mouse to lift the green catch zone, let go to drop it; keep the fish inside
 -- until the bar fills. E while waiting reels the line back in.
 -- The client only asks and draws; FishingService on the server decides the catch.
--- TODO(brother): mobile "Fish" button (design.md §8 arc), rod model, cast/reel animation, sounds.
+-- Touch (MobileHud.client.luau): the "Fish" button = E (press and hold); it casts straight ahead of the camera.
+-- TODO(brother): rod model, cast/reel animation, sounds.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +15,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local FishMotion = require(Shared:WaitForChild("FishMotion"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("FishingRequest") :: RemoteEvent
+
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -115,7 +118,23 @@ local function stopReel()
 	bar.Visible = false
 end
 
+-- Touch: straight ahead of the camera, at MOBILE_HUD_CAST_RANGE of the full cast range.
+local function aheadPoint(): Vector3?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local look = camera.CFrame.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if not root or flat.Magnitude < 1e-3 then
+		return nil
+	end
+	local p = root.Position + flat.Unit * (Config.FISH_CAST_RANGE * Config.MOBILE_HUD_CAST_RANGE)
+	return Vector3.new(p.X, Config.RAFT_DECK_Y, p.Z)
+end
+
 local function aimPoint(): Vector3?
+	if HudBus.IsTouch() then
+		return aheadPoint()
+	end
 	local mouse = UserInputService:GetMouseLocation()
 	local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
 	-- Where the mouse ray meets sea level (the deck height until real water exists).
@@ -175,6 +194,18 @@ UserInputService.InputEnded:Connect(function(input)
 	if input.KeyCode == Enum.KeyCode.E or input.UserInputType == Enum.UserInputType.MouseButton1 then
 		holding = false
 	end
+end)
+
+-- Mobile "Fish" button (MobileHud.client.luau): press = E down, release = E up (hold to reel).
+HudBus.RegisterAction("Fish", function(down: boolean)
+	holding = down
+	if down then
+		press()
+	end
+end)
+-- The button's label follows the fishing state (Idle | Waiting | Bite | Reeling).
+RunService.Heartbeat:Connect(function()
+	HudBus.SetState("FishState", state)
 end)
 
 RunService.RenderStepped:Connect(function(dt)

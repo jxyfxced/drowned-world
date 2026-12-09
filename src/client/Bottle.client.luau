@@ -2,7 +2,7 @@
 -- Bottles between servers: N (or the HUD "Bottle" button) opens a panel of preset messages; click one to throw it.
 -- Hooking a drifting bottle shows its note card. BottleService on the server decides everything (cost, cooldown,
 -- which bottle drifts in); this only asks and shows. Messages come from Config, never typed by players.
--- TODO(brother): note-paper art, bottle splash sound (docs/art-needed.md); mobile button comes with Stage 3.
+-- TODO(brother): note-paper art, bottle splash sound (docs/art-needed.md); on touch it is in the Menu button (MobileHud.client.luau).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

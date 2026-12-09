@@ -5,6 +5,7 @@
 --   Top-left under the Roblox bar: crew portraits with health. Night: darker screen edges (no mimic HUD).
 -- The day counter is Main.client.luau; survival bars are SurvivalBars.client.luau.
 -- The compass strip (Last City / next harbor) is Compass.client.luau.
+-- Touch devices: action arc + one menu button instead of the right-edge column (MobileHud.client.luau).
 -- TODO(brother): Blood Tide timer (Stage 2), final art (docs/art-needed.md).
 
 local Players = game:GetService("Players")
@@ -80,6 +81,15 @@ for i, info in BUTTONS do
 		end)
 	end
 end
+
+-- Touch: these menus fold into one expandable button (MobileHud.client.luau), so the column hides.
+local UserInputService = game:GetService("UserInputService")
+local function updateColumn()
+	column.Visible = not HudBus.IsTouch()
+end
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateColumn)
+player:GetAttributeChangedSignal("ForceMobileHud"):Connect(updateColumn)
+updateColumn()
 
 -- Hotbar (bottom-centre) ----------------------------------------------------------------------------
 -- TODO(brother): what goes in the 6 slots (tools? food?) and how the relic slot fills (Relics are Stage 2).

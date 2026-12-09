@@ -315,6 +315,15 @@ local Config = {
 	COMPASS_HEIGHT = 30, -- pixels (letters on top, marker label under them)
 	COMPASS_TOP = 56, -- pixels from the top of the screen (the day counter ends at 52)
 	COMPASS_VIEW_DEGREES = 160, -- degrees of heading the strip shows edge to edge
+
+	-- HUD mobile buttons (MobileHud.client.luau, design.md §8). Client display only, touch devices: action buttons
+	-- in an arc around Roblox's jump button (same paths as the keys, via HudBus actions) and the right-edge menus
+	-- folded into one expandable button. The server still checks every request.
+	MOBILE_HUD_ENABLED = true,
+	MOBILE_HUD_BUTTON_SIZE = 64, -- pixels, action buttons (Roblox's jump button is 70 on phones, 120 on tablets)
+	MOBILE_HUD_ARC_GAP = 18, -- pixels between the jump button's edge and the arc of action buttons
+	MOBILE_HUD_MENU_SIZE = 52, -- pixels, the menu button and each menu entry
+	MOBILE_HUD_CAST_RANGE = 0.7, -- 0..1 of FISH_CAST_RANGE: touch casts this far straight ahead of the camera
 }
 
 return Config

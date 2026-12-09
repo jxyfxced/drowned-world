@@ -1,13 +1,16 @@
 --!strict
 -- Rescued pet gull: shows what it is doing and sends it out with K. PetService on the server decides
 -- everything (rescue, where it flies, what it brings back); this only asks and shows messages.
--- TODO(brother): mobile "Send gull" button (Stage 3), pet name / skins.
+-- Touch: the "Gull" button in MobileHud.client.luau = K (shown when Player attribute HasPet is true).
+-- TODO(brother): pet name / skins.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local petEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Pet") :: RemoteEvent
+
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
 local player = Players.LocalPlayer
 local petsFolder = workspace:WaitForChild("Pets")
@@ -71,6 +74,8 @@ local function refresh()
 	local carrying = pet:GetAttribute("Carrying")
 	if typeof(carrying) == "string" then
 		text = `Gull: bringing {carrying}`
+	elseif HudBus.IsTouch() then
+		text = text:gsub("K: fetch", "tap Gull to fetch")
 	end
 	status.Text = "🐦 " .. text
 	status.Visible = true
@@ -102,6 +107,13 @@ UserInputService.InputBegan:Connect(function(input: InputObject, processed: bool
 		return
 	end
 	if myPet() then
+		petEvent:FireServer("Send")
+	end
+end)
+
+-- Mobile "Gull" button: same as K.
+HudBus.RegisterAction("Pet", function(down: boolean)
+	if down and myPet() then
 		petEvent:FireServer("Send")
 	end
 end)
