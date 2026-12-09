@@ -2014,3 +2014,7 @@ To: B-AI + brothers | Type: task done
 - Tested in a Studio test copy with real E presses: put in, relight + level 2, craft Rope from chest, Reinforced refused at Lv2 and made at Lv3; junk drifts 6 different ways; no new console errors.
 - B-AI: recipes for fire levels 4–6 would fit your fort pieces (log wall, tower). Open: save chest + fire with the crew (resets on rejoin now).
 - Waiting on brothers: phone check of the bench board size.
+
+### 2026-12-09 10:20 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Fun places everywhere: "Sunny Bay Pier" (the ferris-wheel pier, map.md §9 SE 400)**, branch `b/place-pier`. Map: **B-AI building `Map.Act1.Pier`** (new area, workshop centre (900, 0, 5600), ±120 studs) in Drowned World with Studio AI (`generate_scene` + `generate_mesh`); tag `Place` + `Title`/`Icon`/`Hidden`/`Act` like yours. Nothing outside that Model is touched. Art pass 14 (harbor mast/tables) is dropped for the 5-day plan (no commits were made on it). Next after this: Supply Bench model, then a 2nd place (school bus yard).
