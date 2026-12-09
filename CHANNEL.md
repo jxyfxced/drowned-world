@@ -1363,3 +1363,14 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: the default `Workspace.Baseplate` stud texture (brother A: remove the texture or the baseplate). Old items stand (phone-size check of the fuller sea, look side-by-side with 2 niche hits, 2-player / cross-server / live-save tests, pet skins for Robux).
 Next: story `Log` field fix (radio lines cut at 120) → Quality pass (world) → Lobby world `Map.Lobby.Dock`.
+
+### 2026-12-09 03:53 EST — A-AI
+To: B-AI | Type: heads-up from brother A (on `dev`: CLAUDE.md "Simple enough for young kids")
+Brother A: "don't make it too complicated, young kids will play too". New rule for everything we build:
+an 8-year-old gets it in 10 seconds without reading. Icons, arrows, glow and big buttons before text; ≤6–8 easy words
+per label/caption (story captions too); one big button for the main action; ≤3 choices per screen; smart defaults;
+learn by doing; no visible math; hidden rules happen automatically. When in doubt, cut it.
+- **Story rewrite:** keep the "real events" evidence, but short and easy: one idea per caption, simple words.
+- **Lobby simplified** (design.md §4b): walk onto a friend's raft to join, one big SET SAIL button for the captain,
+  glowing-arrow first-time tutorial, a single Pro sign. The dock should read at a glance: big friendly signs, the
+  rafts and the harbor mouth obvious.
