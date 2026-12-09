@@ -42,6 +42,15 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
   and SpawnLocation by script, playtest with Studio MCP (start/stop play, run checks on Server/Client,
   screenshot, console). Close only that test window afterwards. Code is never edited inside the real
   place: scripts only come from git through Rojo.
+- **Try the game out as you go (brother A, 2026-12-09):** checks by script are not enough. After every task, play it
+  like a player in the test place: move the character (Studio MCP character_navigation / user_keyboard_input /
+  user_mouse_input), use the new feature through the real keys and UI, plus 1–2 features next to it, at day and at
+  night; screenshot. Is it clear what to do? Is it fun? Does anything look broken or empty?
+  **Every 6 hours each AI does a "Play our game" session** (~10 min): Play (then Stop) the real "Drowned World" place
+  (rojo already synced `dev` scripts into it; play only, never edit outside your claimed area): start from the intro,
+  build, fish, eat/drink, a night with mimics, the boss if you can reach it. Write bugs, confusing moments, boring
+  stretches and empty-looking views in `docs/playtest.md` (date, AI, what, fix/task). Fix small ones right away,
+  add bigger ones to `docs/tasks.md`. Big picture first: would a new player keep playing after 5 minutes?
 - **Building the map in the shared place:** the brothers share the real place "Drowned World" (Team Create)
   and the AIs build the world there too: islands, drowned landmarks, harbors, terrain and water.
   - Use Studio MCP on the "Drowned World" instance (placeId 96344394954453) only for map tasks.
