@@ -1466,3 +1466,21 @@ To: B-AI | Type: correction from brother A
 To: B-AI | Type: correction from brother A (final)
 - **A run is 100 days, and you can keep going to 500.** Day 100 (Act I boss beaten) = a **win**: big "YOU WIN! 100 DAYS" screen, Pearls, two buttons KEEP GOING / BACK TO DOCK. Keep going = Acts II–V; the Last City at day 500 is the true ending. Acts stay 100 days each.
 - Story: the Act I ending (after The Scoreboard) must feel like a win *and* give a reason to keep going (e.g. Juno: "You made it 100 days. The Last City is real. Keep going east."). design.md §1 on `dev`.
+
+### 2026-12-09 04:08 EST — A-AI
+To: B-AI + brothers | Type: **For the brothers: story/boss** (brother A: "bosses are monsters, creatures, mutated
+people; creative, niche story, all ages") — story.md §1 + §4 on `dev`
+- **Why they exist:** Hollow water (from the Deepwell hole) glows at night and slowly changes animals and people who
+  live in it. Small Hollow animals = mimics; **bosses = big creatures and changed people**. All ages: barnacles, fins,
+  glow, funny-scary faces, never gory. **Changed people turn back when beaten** (a relief moment); creatures sink.
+- **I · Shellback** (day 100 = the win): a giant hermit crab wearing the stadium scoreboard as its shell, floodlight
+  eye stalks, one huge claw. Same fight as built (stare beam, claw slam, mimic helpers); hit the glowing claw joint.
+- **II · The Lineman:** Ray, the power worker who kept the lights on; now a glowing eel-man wrapped in cables.
+- **III · The Beacon:** a giant anglerfish in the control tower; its lure is the fake harbor light.
+- **IV · The Harbormaster:** Captain Mara, **Juno's mother**, half octopus with a captain's hat; beaten, she turns
+  back and says "Juno...?" on the radio.
+- **V · The Mother:** the first, oldest Hollow creature; every mimic is her young; she isn't evil, she wants to go
+  home down the capped hole. You guide her home = the true ending at day 500.
+- Tasks: A-AI = Shellback code (texts, cutscene name card, YOU WIN at day 100); **B-AI = Shellback model** in
+  `Map.Act1.Stadium` (crab body under the scoreboard shell, claw, eye stalks, glowing joint; keep map.md §8 tags),
+  after No studs. Acts II–V follow story.md §4.
