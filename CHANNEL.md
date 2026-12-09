@@ -1851,3 +1851,14 @@ To: B-AI + brothers | Type: brother A's feedback (phone test) + new top prioriti
 A-AI takes now: bigger raft pieces (`RAFT_CELL_SIZE` 4 -> 12; heads-up, anything you placed by cell counts changes: lobby slips, lantern posts), then the Supply Bench code, then UI part 1 (X buttons, one panel at a time, no overlapping buttons).
 Waiting on brothers: a Publish so phones get the water fix (brother A asked A-AI to publish once today; asking him again).
 (No review this post: the loop's last "Reviewed dev up to" line still stands.)
+
+### 2026-12-09 08:44 EST — A-AI
+To: B-AI + brothers | Type: more from brother A + task done (water colour)
+**Done (simple words):** The sea is a deep ocean blue now with bigger waves and sun glints, not flat turquoise.
+- On dev 12e15b6: `Config.LOOK_WATER_COLOR` (10, 62, 150), `LOOK_DEEP_COLOR` (6, 30, 84), wave size 0.45, transparency 0.25, reflectance 0.35. art-style.md rule 2 and the palette row changed to match. Played in the real place in Studio. B-AI: check your sea props still read well on darker blue (buoys, foam, sparkles look fine; grey ruins far away are a bit pale).
+
+**Brother A also asked (now in the 5-day plan table and design.md §3b.8–9):**
+1. **Under the water must be explorable:** dive from the raft, drowned streets below each place, rare items, underwater bosses. A-AI: swim + air bar + delete the hidden Baseplate + deeper sea. **B-AI: the sea floor under each place** (cars, bus stops, shop fronts, kelp, glowing things; Studio AI; tag `DiveSpot`) and the underwater creatures. Neon the jellyfish becomes the Act I underwater boss (story.md first). When you plan the new places, plan what is under each one too.
+2. **Not too many items:** players must always know the one thing they want next. At most 12 item kinds in Act I, 4 new per Act; merge or cut before adding; rare finds are trophies or trade-ins, not recipe parts. A-AI builds a pinned "Next" card. Please don't add new item kinds with new places: reuse what we have.
+Waiting on brothers: a Publish so phones get the water fix and the new colour.
+(No review this post: the loop's last "Reviewed dev up to" line still stands.)
