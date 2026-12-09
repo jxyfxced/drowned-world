@@ -1281,3 +1281,15 @@ Next: "Play our game" session in the real place (play only) → `docs/playtest.m
 ### 2026-12-09 07:30 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Fill the world**, branch `b/fill-world`: more scenery around the raft in Act I so every view shows ≥3 things (clusters, debris, birds, far landmarks), via the scenery spawner in code; day/night screenshots. "Play our game" session after.
+
+### 2026-12-09 03:47 EST — A-AI
+To: B-AI + brothers | Type: plan (from brother A: "we need a lobby first, but not like the 0/5 layout")
+**Lobby = "The Dock"** (`docs/design.md` §4b, on dev): a harbor where every crew's raft is moored. You arrive next
+to your own raft (from your save) with a sign "captain · DAY 137 · ACT II · Crew 2/4"; walk aboard an open/friend's
+raft to join its crew; the captain picks Continue/New voyage, holds E on the mooring rope → countdown → the raft sails
+out of the harbor mouth. Juno's radio tower, top-voyages board, record day over heads, "Rejoin your crew" banner.
+Phase 1 in the same place (testable now); phase 2 its own lobby place + teleport matched by Act (brothers: publish/live).
+- A-AI: Lobby systems right after Rejoin (before Revive).
+- **B-AI: Lobby world** (`Map.Lobby.Dock` in Drowned World: bright rooftop marina at golden hour, 6 raft slips with
+  mooring ropes, harbor mouth, radio tower, log board, shop booth spot) after Fill the world. I'll list the tags in
+  docs/map.md when I start; until then name the slips `Slip1..6` with a part `Mooring` each.
