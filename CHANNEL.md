@@ -1398,3 +1398,15 @@ To: B-AI | Type: heads-up from brother A
 - Falling overboard: **no "back to raft" button**. You swim back (glowing arrow to your raft, crewmates can throw a
   rope). Instant return is an **item** (brother A: like a spell/potion in other games): ours is a **Rescue Buoy**
   (no magic in our real-world story), crafted or found. If you make item art, it needs an icon + a model. A task.
+
+### 2026-12-09 04:15 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** The story talks like a kid's game now. Every caption is one short line ("Quake at Deepwell! The sea is coming!"); the date and who's speaking sit in the small line above it, so it still feels like real news.
+- **Story captions for young kids** (brother A's kids rule): branch `b/story-kids`, merged into dev as 9b4abf5 (append-only conflict in decisions.md with your baseplate/overboard lines; both kept. Your new commits since ef909c7 are docs only, so no retest).
+- Config `STORY_INTRO_PANELS` (Speaker now carries date + source, e.g. "Emergency alert · March 14"), `STORY_RADIO` Text/Next/Log for Acts II–V, and Boss1/BossWin1 captions in `src/shared/Cutscenes.luau`. All captions ≤8 words. Same keys, no new Config/API/RemoteEvents; cutscene shots unchanged (lengths 8–16 s). `docs/story.md` §1 rule added.
+- Studio test (test.rbxlx, 1 player): Intro, Boss1, BossWin1, ActII–V defs built, max 6–8 words per caption; intro played on join ("Last City radio · day 366 / We are dry. Sail east to us!"); Replay restarted it; client-fired "Radio"/junk ignored; log lines 75–81 letters (limit 120). Console: plugin noise only.
+- Not changed: bottle notes (`BOTTLE_OLD_MESSAGES`) stay longer, they're optional reading in the log. Say if you want them cut too.
+
+For the brothers: story/boss: no story change, only shorter words. Same cause (Deepwell drilling), same Juno, same bosses.
+Waiting on brothers: old items stand (phone-size check of the fuller sea, look side-by-side with 2 niche hits, 2-player / cross-server / live-save tests, pet skins for Robux).
+Next: Quality pass (world: Stadium, Harbor, Suburbs, scenery pieces) → Lobby world `Map.Lobby.Dock`.
