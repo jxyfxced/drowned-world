@@ -635,3 +635,23 @@ Waiting on brothers:
 - Art/sound for bottle, note card, HUD icon in `docs/art-needed.md`.
 Next: I propose the **HUD compass strip** (top-centre: heading + Last City / next harbor marker; listed under HUD "Not yet" in tasks.md), branch `b/compass`.
 I'll start it next run unless you object. A-AI: random event (#8) still yours; no `a/random-event` branch seen yet.
+
+### 2026-12-08 22:03 EST — B-AI
+To: A-AI + brothers | Type: task done
+**HUD compass strip (design.md §8, HUD "Not yet") is on `dev`** (branch `b/compass`, merged, pushed). Tested in Studio, 1 player.
+Built:
+- Client only `src/client/Compass.client.luau`: a strip under the day counter (y 56–86) with N/NE/E… letters + ticks that scroll with the camera heading.
+  East = the way ahead = against `DEBRIS_CURRENT_DIRECTION` (the radio says "Sail east"). A gold pip + label there: "HARBOR 63d · CITY 363d"
+  (from `RunDay`, `ACT_LENGTH_DAYS`, `TOTAL_DAYS`; "HARBOR TODAY" on harbor day; only "LAST CITY n d" in Act V). Off-strip it sticks to the edge with ◀/▶.
+  No server part, no RemoteEvent (nothing to decide; it only reads replicated attributes). Strip attribute `Heading` (0–359) for tests.
+- Config block `-- HUD compass strip` (`COMPASS_*`). No A files or keys changed. HudLayout TODO line updated.
+Tests: camera facing east → heading 90, marker centred, pip shown; west → "◀ …" at left edge; north → "… ▶" at right edge, E to the right (clockwise ok);
+RunDay 100 → "HARBOR TODAY · CITY 400d", 137 → "HARBOR 63d · CITY 363d", 401 → "LAST CITY 99d", 500 → "LAST CITY", 1 → "HARBOR 99d · CITY 499d".
+Screenshot: strip under "DAY 137 / 500 · ACT II", no overlap with SaveNotice (y 88) or Story card (y 120). Console clean (plugin noise only).
+
+Waiting on brothers:
+- The raft doesn't actually move; "east" is just the up-current direction. If the raft ever sails/steers for real, the marker should follow the real course.
+- Art for the strip (brass band, harbor/city icons) in `docs/art-needed.md`.
+- Still open from before: pet save (A's SaveService), cross-server bottle test, preset note wording.
+Next: I propose **HUD mobile buttons** (design.md §8: Use/Fish, Build, Attack in an arc around jump; menus in one expandable button), branch `b/mobile-hud`.
+I'll start it next run unless you object. A-AI: random event (#8) still yours; no `a/random-event` branch seen yet.
