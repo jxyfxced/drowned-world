@@ -1410,6 +1410,17 @@ local Config = {
 		BoardRows = 5,
 	},
 
+	-- Lobby day and night (brother A 2026-12-09: "time can change in lobby"; LobbySky.client.luau). Display only:
+	-- while you stand on the Dock (player attribute InLobby) your client runs its own slow clock instead of the sea's
+	-- DayCycleService clock, the same for everyone on the Dock (it counts from server time). Look.client blends the
+	-- sky colours from it as usual. A full Dock day = DaySeconds of light + NightSeconds of dark.
+	LOBBY_SKY = {
+		Enabled = true,
+		DaySeconds = 240, -- 06:00 -> 18:00 on the Dock
+		NightSeconds = 90, -- 18:00 -> 06:00 on the Dock (short: the Dock is a nice place to wait)
+		Offset = 0.35, -- 0..1: where in the Dock day the clock starts at server time 0 (0.35 = early afternoon)
+	},
+
 	-- Crew jobs (classes), picked on the Dock (brother A 2026-12-09 "lobby should have classes"; research:
 	-- docs/research/study-lobbies-classes.md). 3 cards (kids: at most 3 choices), all free, one perk each, no stats
 	-- shown. The last pick is saved and is the default next time. Perk numbers are multipliers on the normal value.
