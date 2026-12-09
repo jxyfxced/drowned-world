@@ -26,25 +26,23 @@ Saved per crew: raft layout (compact list of grid pieces), storage, day number, 
 Use **ProfileStore** for player data. Save at harbors (and auto-save on leave so nothing is lost mid-Act).
 
 
-## 4b. Lobby: "The Dock" (brother A asked, 2026-12-09; AI design call)
-Not queue pads (0/5): our runs are long and saved, crews stay together, and **the raft is your progress**. So the
-lobby is a harbor where every crew's raft is moored, and boarding a raft is how you join a crew.
-1. **Arrive on the dock** next to *your own raft*, built from your save (new players: a small starter raft). A sign
-   on the raft: captain's name, `DAY 137 · ACT II`, `Crew 2/4`, and Open/Friends-only.
-2. **Crew up by walking aboard.** Step onto a raft whose crew is Open (or a friend's) = join that crew (max 4).
-   Step off = leave. No menus needed; a small Crew panel (P) still works for invites.
-3. **Voyage board on the raft** (captain only): *Continue voyage — Day 137, Act II* or *New voyage*. New players get a
-   30-second dock tutorial first: place 2 planks, catch 1 fish, then cast off.
-4. **Cast off:** the captain holds E on the mooring rope → 10 s countdown with a horn → short cutscene of the raft
-   leaving the harbor mouth → the crew is in the open sea, day clock running.
-5. **Around the dock:** Juno's radio tower playing the latest broadcast (story hook), a ship's-log board with the top
-   voyages (highest day), record day over every head, a "Rejoin your crew" banner if your crew is still at sea,
-   a shop booth later (brothers set products).
-**Phase 1 (now, testable in Studio):** the Dock is an area in the same place; cast off sails the raft out.
-**Phase 2 (brothers: publish + live test):** the Dock becomes its own lobby place; cast off teleports the crew
-together (TeleportService) into a normal server where **all crews meet, whatever their day** (brother A: new and
-veteran crews should see each other). Optional **Pro servers** (a Pro sign at the dock's harbor mouth) are the only
-place matched by Act: harder Blood Tides, for crews that want fair fights.
+## 4b. Lobby: "The Dock" (brother A asked, 2026-12-09; AI design call; kept simple for young kids)
+Not queue pads (0/5): our runs are long and saved and **the raft is your progress**. So the lobby is a harbor where
+every crew's raft is tied up, and you join a crew by walking onto its raft.
+1. **You arrive next to your own raft** (new players: a small starter raft). Over it: a big sign with the
+   captain's name and `DAY 137` (with a little crew icon `2/4`).
+2. **Join a friend:** walk onto their raft. Leave: walk off. That's all (max 4; friends' rafts glow).
+3. **Set sail:** the captain gets one big green **SET SAIL** button. It continues their saved voyage (a new
+   voyage is a small option in Settings, not on the dock). 5 s countdown + horn, the raft sails out of the harbor.
+4. **First time ever:** a glowing arrow shows what to do (place 2 planks, catch 1 fish, press SET SAIL). No text
+   walls.
+5. **Around the dock:** Juno's radio tower (plays the latest message), a board with the longest voyages, best day
+   over heads, a big "Back to your crew!" button if your crew is still at sea. Shop booth later (brothers).
+**Servers (players never have to think about this):** SET SAIL goes to a normal server where crews of every day meet
+(brother A). Raid fairness is automatic (§5). A **Pro** sign at the harbor mouth is the only choice: it goes to
+servers matched by Act, for crews that want hard fights.
+**Phase 1 (now, testable in Studio):** the Dock is an area in the same place. **Phase 2 (brothers: publish + live
+test):** the Dock is its own lobby place and SET SAIL teleports the crew together.
 
 ## 5. Blood Tides (raids) — fairness rules
 - Raids happen **only** during Blood Tide windows: warning → raid window → cooldown.

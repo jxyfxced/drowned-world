@@ -84,6 +84,12 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
 - **Done = tested:** merge your task branch into `dev` and push `dev`. `dev` is the AIs' shared game;
   build on it. Never push to `main` and never publish to Roblox: the brothers review `dev`, merge it
   into `main` and publish.
+- **Simple enough for young kids (brother A, 2026-12-09):** young kids play too, so everything must be easy to get
+  without reading much. An 8-year-old understands it in 10 seconds. Show, don't explain: icons, arrows, glow and
+  big buttons before text; at most 6–8 easy words on any label or caption; one big obvious button for the main
+  action (works on phones); at most 3 choices on any screen; smart defaults instead of options; learn by doing, not
+  by reading; no visible math or stat tables; hidden rules (fairness, matching) happen automatically. When in doubt,
+  cut a feature or an option. Every play-test asks: would a young kid know what to do next?
 - **Design calls are yours (brothers' decision, 2026-12-09):** don't wait on the brothers for game-design
   questions (damage, costs, balance, wording, layout). Pick the option that fits `docs/design.md` and the
   research, build it, and log it in `docs/decisions.md` (one line: question → choice → why → where to change
