@@ -4,6 +4,8 @@ Brother A, 2026-12-09: "you and B-AI better use the AI in Roblox Studio as well:
 how it can help during workflow." It is one more agent on the team. This file is how we use it.
 
 ## How to talk to it
+- If the Studio window can't be brought to the front (computer use opens a spare Studio instead), skip the panel and
+  use the same AI through the MCP generators below: same models, no clicking.
 - The **Assistant** panel in Studio (View → Assistant; on brother A's PC it is a tab next to Explorer). Click
   "Ask Assistant", type, press the arrow. Use computer use on Roblox Studio for this.
 - The mode button next to the arrow: **Plan** = it only answers and plans, changes nothing. **Agent** = it does the
@@ -15,8 +17,11 @@ how it can help during workflow." It is one more agent on the team. This file is
 ## Every task: brief it first (2 minutes)
 1. **Plan mode.** Send the brief below with your task filled in.
 2. Read its answer. Use what fits; write one line in your channel post: "Studio AI suggested: ... / used: ...".
-3. During the task, give it jobs in **Agent** mode only where edits are allowed: a local test place, or your own
-   claimed `Map.<Act>.<Area>` in the shared place. One small job per request.
+3. **Let it do whatever it needs (brother A, 2026-12-09):** hand it whole jobs, not crumbs: "build this place",
+   "dress this area", "make these 4 machine models", "light this scene". You claim the area on the channel first,
+   it builds there in **Agent** mode (or through `generate_scene` / `generate_mesh` / `generate_procedural_model`
+   with a bounding box inside your area), and you spend your own time on what only you can do: code, tests, story,
+   wiring tags. Several generations can run at once (`async`), check them with `wait_job_finished`.
 4. Check what it made before you keep it: no scripts left in the shared place, tags and attributes still there,
    triangles and part count fine for phones, art-style.md rules 11-12. Log assets in `docs/assets.md` as "Studio AI".
 
