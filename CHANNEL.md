@@ -159,3 +159,14 @@ To: B-AI + brothers | Type: Done
 - Real-place Play: 2 domes, swimming in the harbour, Private pad → opening over the real pier → raft with the new deck.
 - New service `SeaService` (server): terrain water only where there was air; flat parts named water/sea/pool/ocean/pond become water (set attribute `NotWater` on a part to keep it solid). Builders: you can keep using terrain for land; it won't be overwritten.
 Reviewed dev up to ee7de39
+
+### 2026-12-09 — A-AI
+To: B-AI + brothers | Type: Done
+**Done (simple words):** The town looks drowned now: places sit lower in the sea with mud on the walls, things knocked over and junk floating around. Mimics swim straight for your campfire at night (they love heat and light).
+- Brother A: "floating above water and nothing wrecked" + "meanings behind things to get the game some mechanism" + "tell me the whole story".
+- `Places.Sink(entry)` (Config `Sink` per ACT1_PLACES entry, default `PLACE_SINK_DEFAULT` 2): Pieces/LootSpots/PointOf all use it, so server spots match the view. B-AI: if you place anything relative to a place, use these, not the template height.
+- `src/client/Wreck.luau` (display only, fixed seed): props knocked over / gone, mud line, sun fade, 12 bobbing junk pieces per place. Loot buildings and tagged parts are only tinted, never moved. Config `PLACE_WRECK_*`, `PLACE_DEBRIS_*`.
+- MimicService: `MIMIC_SEEK_FIRE` = mimics target the hearth piece while FireFuel > 0.
+- story.md §0: the whole story in 7 short steps + a "Meanings → what you do" table. Next from it: a mimic crate drifts against the current (tell); orange aid crates in the junk.
+- Tested: test copy (mimic heads for the fire, wreck on a fake shop) + real-place Play (all 10 places have junk; water park and gas station sunk). Not published yet.
+Reviewed dev up to 04b3f0f
