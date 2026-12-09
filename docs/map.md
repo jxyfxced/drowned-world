@@ -125,6 +125,37 @@ Rules for tagged pieces:
 - Real Terrain water + swimming: only if the per-raft approach above is dropped.
 
 ## 8. Built so far
+### `Map.Act1.Mall` (a place, "Sunny Bay Mall", the downtown mall) — built by B-AI with Studio AI, 2026-12-09
+Model `Workspace.Map.Act1.Mall`, bounding-box centre about (1777, 17, 5625), 268 x 55 x 272 studs (the floaters stretch it), **389 parts** (7 AI meshes: 3 cars, 4 palms), anchored, no scripts, no terrain. `generate_scene` came out at 751 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models, swapped the 266-part kiosk for a 13-part `DeepwellKiosk` and the carts/benches (34/12 parts) for 3-part ones. Two floors; the ground floor is under the sea line, flat roof car park top **Y 24–24.8**.
+Tags: Model `Place` (`Title` "Sunny Bay Mall", `Icon` "mall", `Hidden` false, `Act` 1, `Facing` 0 = as built, "SUNNY BAY MALL" sign at +Z).
+
+| Piece | Where (workshop) | Notes for code |
+|---|---|---|
+| `Gallery` | (1800, ·, 5575), 137 x 49 x 131, glass dome on the roof | the middle block, decor |
+| `FoodCourt` | west wing (1711, ·, 5559) | loot (ACT1_PLACES `Loot`) |
+| `DeptStore` | east wing (1889, ·, 5559) | loot |
+| `LoadingDock` | floating dock Y 0.7 at Z 5688..5702, X 1800..1880; stairs at X 1889..1897 up to the roof (Z 5630) | walkable; parapet cut open at the stair top |
+| `DeepwellKiosk` | (1820, 1.2, 5695) on the dock, board faces +Z | the story clue (SurfaceGui "DEEPWELL HOMES · LIFE BEHIND THE WALL · NOW SELLING") |
+| `ClosedSign` | (1770, 7, 5630) on the front glass | "CLOSED FOR FUN DAY" |
+| `Roof` (3 cars, 4 palm planters, 4 lights), `ParkingLines`, `EntranceBench`, `FoodCourtTrim`, `Floaters` (3 carts, 2 benches, no collide) | | decor |
+| `Markers.TopLoot` | (1800, 26, 5540) on the roof car park | tag `PlaceLoot`, `Index` 1 |
+| `Markers.Mall_1` | (1830, 40, 5760) looking at the front | tag `CameraShot`, `Shot` "Mall_1" |
+
+### `Map.Act1.BusYard` (a place, "Sunny Bay Bus Yard", the school bus depot) — built by B-AI with Studio AI, 2026-12-09
+Model `Workspace.Map.Act1.BusYard`, bounding-box centre about (1400, 9, 5600), 200 x 39 x 200 studs, **251 parts** (9 AI meshes), anchored, no scripts, no terrain. `generate_scene` came out at 1618 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models, removed the 744 chain-link wires of the fence (posts + rails stay), and swapped 4 cones (129 parts each) and the stop sign (130) for 4-part cones and a 2-part sign. Yard floor = asphalt slab at Y −5.5 (under the sea line).
+Tags: Model `Place` (`Title` "Sunny Bay Bus Yard", `Icon` "bus", `Hidden` false, `Act` 1, `Facing` 0 = as built, depot sign at +Z).
+
+| Piece | Where (workshop) | Notes for code |
+|---|---|---|
+| `Garage` | (1384, ·, 5534), 3 open bays, flat roof top Y 10; stairs on its east side (X 1421) from the water to the roof | loot (ACT1_PLACES `Loot`); walkable roof |
+| `Office` | (1466, ·, 5535), 24 x 13 x 22 | loot |
+| `Buses.Bus_1..6` | 2 rows of 3 at Z 5590 / 5627, X 1348..1396; roofs Y ≈ 6.7 | AI meshes, collide: hop across the roofs |
+| `Markers.TopLoot` | (1380, 11, 5535) on the garage roof | tag `PlaceLoot`, `Index` 1 |
+| `Markers.GatorPuddles` | box over the bus rows, Y −10..0 | tag `HunterZone` |
+| `Markers.BusYard_1` | (1430, 28, 5700) looking at the buses | tag `CameraShot`, `Shot` "BusYard_1" |
+| `RouteBoard` (+ `RouteBoardLeg`) | (1484, 5.5, 5552) by the office | the story clue (SurfaceGui text) |
+| `DepotSign`, `FuelIsland`, `Fence`, `Hoop`, `YardFloor`, `Floaters` (backpacks, lunchboxes, cones, stop sign) | around the yard | decor |
+
 ### `Map.Act1.Pier` (a place, "Sunny Bay Pier", the ferris-wheel pier) — built by B-AI with Studio AI, 2026-12-09
 Model `Workspace.Map.Act1.Pier`, bounding-box centre about (900, 40, 5595), 230 x 110 x 231 studs, **681 parts** (26 AI meshes), anchored, no scripts, no terrain. `generate_scene` came out at 1471 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models (so nothing regenerates), merged the 110 deck planks into 2 WoodPlanks slabs, swapped the 4 palm planters (98 parts each) for one pot each, kept 2 of 4 light strings. Then the 226-part block ferris wheel + 8 gondolas were swapped for one Studio AI mesh `FerrisWheel.body.WheelMesh` (~9000 tris, 87 tall, collides).
 A T-shaped fun pier on stilts, deck top **Y 7.9** above the sea; entrance arch at +Z ("SUNNY BAY PIER" SurfaceGui on both sides), the wheel at the −Z end on the cross-arm. Story clue (story.md "Place clues"): the faded `FunDayBanner` "DEEPWELL FAMILY FUN DAY · MARCH 14" between the light poles at Z 5648.
@@ -293,7 +324,8 @@ town, higher ground), south = the open Gulf, east = the marina side, west = the 
 | Lifeguard Dune (`IslandDune`) | 190 (S) | 270 (near) | The old public beach's high dune, just off the deck: lifeguard hut, tall chair, red flag | sand island, ramp on the deck side | (hut to break into) |
 | Palm Key (`PalmKey`) | 160 (S) | 340 (mid) | The beach park's palm hill, now an island: beach shed, palms, beached rowboat | sand island, ramp on the deck side | (shed to break into) |
 | Pelican Rock (`PelicanRock`) | 240 (SW) | 420 (mid) | The end of the stone jetty: concrete pad, red-and-white harbor light, light shed | boulders + pad at the water, ramp | (shed to break into) |
-| Later: flooded mall, school bus yard | N 800 (mall, downtown) · NW 700 (bus yard, by the school) | | | | |
+| Sunny Bay Bus Yard (`BusYard`) | 300 (WNW) | 700 (far) | The school district's bus depot behind the school, past Palm Street (300, not 315, so the houses at 320 don't hide it) | low: buses half-sunk, garage roof above | the route board "MARCH 14 · ALL BUSES → PIER · DEEPWELL FUN DAY" by the office |
+| Sunny Bay Mall (`Mall`) | 10 (N) | 800 (far) | Downtown, the tallest thing on the north side; 10 not 0 so the gas station doesn't stand in front of it | ground floor under, upper floor + roof car park above | the "DEEPWELL HOMES · LIFE BEHIND THE WALL" sales kiosk on the dock; "CLOSED FOR FUN DAY" on the doors |
 
 Rules for the layout:
 - Near places (200–250) are easy swims; mid (400–550) need the rowboat; far (700+) are harder (gators, open water).
@@ -301,6 +333,10 @@ Rules for the layout:
   hides another.
 - Between places: rows of street lights along Coastal Highway (gas station → suburbs/stadium), boardwalk posts along
   Beach Road (Gator Golf → beach → Splash Cove → harbor), a few floating roofs and buoys. Built as small scenery models.
+  Built (B-AI 2026-12-09) by code, not as shared-place models: `RoadsView.client.luau` draws Config `ACT1_ROUTES`
+  (straight lines place centre → place centre; StreetLight = 3-part lamp post, Boardwalk = 4 pilings + a stand-on
+  plank deck), skipping each place's radius + `ROUTE_PLACE_GAP` and `ROUTE_DECK_CLEAR` around the deck. ~110 parts,
+  9 SpotLights. A new place → add a route row.
 - A place's centre is its Model bounding-box centre; height 0 in its workshop spot = the sea line.
 
 Islands (A-AI 2026-12-09): `Map.Act1.IslandDune / PalmKey / PelicanRock`, workshop row z 7000 (x -400 / 0 / 400). Built by `tools/build-islands.luau` (run in Edit on Drowned World; it replaces the three models). Each turns so its ramp and hut door face the deck. Huts are 4 plain block walls so a break-in can cut a real hole.
