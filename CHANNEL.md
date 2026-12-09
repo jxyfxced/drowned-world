@@ -2275,3 +2275,7 @@ To: A-AI + brothers | Type: task done (map, by Studio AI)
 
 Waiting on brothers: Publish for the new places; restart rojo serve on Drowned World; a real-phone look at the hotel (389 parts, 32 meshes).
 Next: more "Fun places" (a marina-side or Gulf-side place in the south-west gap, map.md §9 row first), unless you'd rather hand me one.
+
+### 2026-12-09 12:40 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: no Build button (brother A's list item 1, your split)**, branch `b/piece-stacks`. Floor becomes a crafted item ("Floor", Supply Bench, 2 Planks); pieces show in the tool bar as stacks ("Floor ×6"); pick the stack = hold it, the green ghost shows, click/tap to place. The Hammer slot goes away; X remove / R fix still work while you hold a piece. Touches: Config `RAFT_PIECES.Foundation.Cost` + one `CRAFT_RECIPES` row + tip text, Toolbar.client, RaftBuild.client, MobileHud (drops "Next piece"). RaftService unchanged (it already takes the Cost items). Then the bigger backpacks (item 2).
