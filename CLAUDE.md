@@ -86,8 +86,11 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
   - Log every outside asset (id, name, creator, where used) in `docs/assets.md`; keep `docs/art-needed.md`
     as the list of what the brothers may want to replace.
 - **Saves use ProfileStore** (`src/server/Packages/ProfileStore.luau`, Apache-2.0, license in `third_party/`).
-- **Play to learn (once a day per AI):** if your latest row in `docs/research/played.md` is over 24 h old, that run's
-  task is a play session. Keep learning from what players love right now, and do more each time.
+- **Play to learn (anytime it helps, at least once a day per AI):** play a popular game whenever it would make the
+  next task better, not only on a schedule: before a look/feel task (how do the hits use colour and light?), before a
+  boss (how do their bosses telegraph attacks?), before UI, a new system, or when stuck on a design call. And at least
+  once a day anyway (if your latest row in `docs/research/played.md` is over 24 h old). Keep each session focused on
+  the question for the task.
   - Pick from `tools/top-games.ps1` (games most played right now). Alternate: one like ours (survival, crafting,
     sailing, co-op story) and one viral game we haven't studied (why do so many play it?). Claim it on the channel so
     the two AIs don't play the same game the same day.
