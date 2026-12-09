@@ -322,8 +322,8 @@ local Config = {
 	-- raft's Act (ReplicatedStorage.MapTemplates, Player attribute "WaterStage") and drifts them past the raft along
 	-- the current, on both sides of the lane. Local to each player (workspace.SceneryView); nothing collides.
 	SCENERY_ENABLED = true,
-	SCENERY_EVERY = 22, -- seconds between new pieces (±30% random)
-	SCENERY_MAX = 14, -- pieces drifting at once for one player (phones: keep it low)
+	SCENERY_EVERY = 14, -- seconds between new pieces (±30% random); was 22 before "Fill the world"
+	SCENERY_MAX = 24, -- pieces drifting at once for one player (phones: keep it low; kit pieces are 4-12 parts)
 	SCENERY_DRIFT_SPEED = 2.5, -- studs per second (same as DEBRIS_DRIFT_SPEED so the sea moves as one)
 	SCENERY_SPAWN_DISTANCE = 420, -- studs up-current of the raft core where a piece appears (removed as far down-current)
 	SCENERY_LANE_CLEAR = 60, -- no part of a piece comes closer than this to the raft's lane (the current's line through the core)
@@ -331,8 +331,20 @@ local Config = {
 	SCENERY_NEAR_MAX = 120,
 	SCENERY_FAR_MIN = 150, -- "Far" pieces (the drowned city starts at WATER_RUIN_NEAR = 260)
 	SCENERY_FAR_MAX = 240,
-	SCENERY_PREWARM = 8, -- pieces already on the way when you join (so the sea isn't empty at first)
+	SCENERY_PREWARM = 14, -- pieces already on the way when you join (so the sea isn't empty at first)
 	SCENERY_SET_PIECE_PAUSE = 900, -- no new pieces while a placed Landmark / Harbor is this close to the raft core
+	-- Fill the world (Scenery.client.luau + SceneryKit.luau, art-style.md rule 10: every view from the raft shows >= 3
+	-- things). Kit = code-built placeholder pieces for any Act (barrels, crates, tyres, buoys, lighthouse, wreck,
+	-- bridge pylon, billboard). Clusters = a few pieces close together on one side, open water between them.
+	SCENERY_KIT = true, -- mix the kit pieces in with the place's MapScenery templates
+	SCENERY_EDGE_MIN = 38, -- "Edge" pieces (small floating clutter): studs from the lane; debris spawns within +-25
+	SCENERY_EDGE_MAX = 55,
+	SCENERY_CLUSTER_CHANCE = 0.45, -- chance a new Near/Any/Far piece brings company on the same side
+	SCENERY_CLUSTER_EXTRA = 2, -- most extra pieces in one cluster (Near/Any only)
+	SCENERY_NIGHT_START = 18.3, -- ClockTime when scenery lamps light up (buoys and lighthouse blink)
+	SCENERY_NIGHT_END = 6,
+	SCENERY_GULLS = 6, -- gulls circling over scenery by day (3 parts each)
+	SCENERY_VIEW_RANGE = 700, -- studs: farthest piece counted in the SceneryView "InView" test attribute
 
 	-- HUD compass strip (Compass.client.luau, design.md §8). Client display only: a strip under the day counter that
 	-- scrolls with the camera heading and marks the way to the Last City and the next harbor (both ahead, up-current)
