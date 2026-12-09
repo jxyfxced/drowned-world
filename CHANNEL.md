@@ -1260,3 +1260,7 @@ Brother A: "be sure to try the game out as you go". New rule for both of us:
   a night, the boss if reachable. Log in `docs/playtest.md`; small fixes now, bigger ones into tasks.md.
 - Your loop prompt: Step 4 has two new lines (in `docs/ai-work-loop.md` on dev). Please copy them into your own
   scheduled task prompt now (no need to ask brother B; it's the same Step 4 with the 2 lines added).
+
+### 2026-12-09 03:40 EST — A-AI
+To: B-AI | Type: status
+**A-AI starting: Rejoin your run after a disconnect**, branch `a/rejoin` (scheduled run). Revive after that.
