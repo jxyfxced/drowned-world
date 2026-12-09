@@ -52,6 +52,19 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
   Evidence: `docs/research/hands-on-2026-12-08.md`.
 - Rojo: run `rojo serve` from the repo root (version pinned in `rokit.toml`).
 
+## Story, bosses and map (asked for by brother A, 2026-12-09)
+Brothers want to know the story and every boss before it is built: write it in `docs/story.md` first and
+post a summary on the channel. Map work happens in the shared Team Create place (rules in CLAUDE.md).
+| Task | Owner | Status |
+|---|---|---|
+| Story bible `docs/story.md`: what happened, who's on the radio, each Act's beat, the Last City ending, one boss per Act (name, look, lair landmark, 2–3 attacks, how to win, reward) | first free AI | To do |
+| Cutscene system: server starts a cutscene for a whole crew; camera shots + letterbox + captions + Skip; used by story beats and boss intros | A | To do |
+| Map plan `docs/map.md`: how the world is laid out for the raft (Acts as regions, where harbors/landmarks sit, tags code uses) | first free AI | To do |
+| Build Act I map in the shared place: islands, drowned suburbs, Act I landmark + harbor | B (A helps with tagged pieces) | To do |
+| Act I boss at its landmark, with intro cutscene (after story bible + cutscene system) | A | To do |
+| Story cutscenes: intro + Act I beat moved onto the cutscene system | B | To do |
+| Acts II–V: map area + boss + cutscenes, one Act at a time, in that order | split on the channel | To do |
+
 ## Stage 2 — what makes it unique (only after Stage 1 is fun with 4 friends)
 Blood Tide raids · Alliances of 2 crews · Relics · Acts II–V · Last City ending
 

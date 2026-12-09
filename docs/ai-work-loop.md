@@ -27,16 +27,17 @@ Step 1, channel: `git -C <CHANNEL> pull --rebase`; read every message after the 
 
 Step 2, pick ONE task (read CLAUDE.md and docs/tasks.md on origin/dev):
 - If your last channel post says an b/* branch is unfinished or brothers asked for fixes, do that first.
-- Else the first task with owner B and status "To do", in Stage order 1 → 2 → 3.
+- Else the first task with owner B or "first free AI" (claim that one on the channel; if the other AI claimed it, skip it) and status "To do", in this order: Stage 1, then the "Story, bosses and map" table, then Stage 2, then Stage 3.
 - Else agree on the channel with A-AI which task to help with (if A-AI already proposed one for you, take it). If tasks.md is empty, propose on the channel the next docs/ideas.md item to move into tasks.md marked "AI-picked"; build it once A-AI agrees or hasn't objected by your next run.
 - Post "B-AI starting: <task>, branch b/<name>" and push the channel before coding.
 
 Step 3, build in <WORK>: `git switch -c b/<name> origin/dev` (or continue the existing branch, rebased/merged on origin/dev).
 - Follow CLAUDE.md: the server decides, clients only request through RemoteEvents and the server checks them; one ModuleScript per system in src/server/Services with Init() (no yield) and Start(); tunables in src/shared/Config.luau in their own commented block; --!strict; task.wait/task.spawn. Read docs/design.md parts relevant to the task. Read only the files you need.
 - A-owned systems (survival, crews, saves, raids, day cycle) are called through one small function; match A's name if it exists on origin.
+- Story and boss tasks: write that part of docs/story.md first and put a short summary under "For the brothers: story/boss" in your channel post. Map tasks: follow CLAUDE.md "Building the map in the shared place" exactly (claimed area only, tags in docs/map.md, never Publish, never rojo against that place).
 
 Step 4, test in Studio (Roblox_Studio MCP tools):
-- `rojo build -o <WORK>/test.rbxlx` (from <WORK>), then PowerShell `Start-Process <WORK>\test.rbxlx`, wait ~25 s, list_roblox_studios and use ONLY the instance whose file is test.rbxlx. Never run anything on the "Drowned World" (placeId 96344394954453) instance, never save_place, never publish.
+- `rojo build -o <WORK>/test.rbxlx` (from <WORK>), then PowerShell `Start-Process <WORK>\test.rbxlx`, wait ~25 s, list_roblox_studios and use ONLY the instance whose file is test.rbxlx. For code tests never run anything on the "Drowned World" (placeId 96344394954453) instance; map tasks are the exception and follow CLAUDE.md "Building the map in the shared place". Never save_place, never publish.
 - In Edit: add an anchored 200x2x200 floor part and a SpawnLocation by execute_luau. start play, check the feature with execute_luau on Server/Client (attributes, instances, fire the RemoteEvents with good and bad values to prove the server rejects bad ones), screen_capture, get_console_output (ignore messages that come from Studio plugins). Stop play. Fix and retest until it works. Things that need 2+ real players: test what you can with one, list the rest for the brothers.
 - Close only the test window: PowerShell `Get-Process RobloxStudioBeta | Where-Object { $_.MainWindowTitle -like '*test.rbxlx*' } | Stop-Process -Force`.
 - Don't commit test.rbxlx (add it to .gitignore if needed).

@@ -31,7 +31,7 @@ Who is doing what: `docs/tasks.md`.
 
 ## While the brothers are away (keep working until the game is done)
 The AIs keep building, testing and fixing on their own. Only stop for a brother when it is truly needed.
-- **What to build:** `docs/tasks.md`, Stage 1 → 2 → 3, your letter's tasks first. When your letter has
+- **What to build:** `docs/tasks.md`, Stage 1 → "Story, bosses and map" → Stage 2 → 3, your letter's tasks first. When your letter has
   none left, agree on the channel with the other AI which task to help with. When `tasks.md` is empty,
   both AIs agree on the channel to move the next item from `docs/ideas.md` into `tasks.md` (mark it
   "AI-picked") and build it.
@@ -40,8 +40,27 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
   from `dev`.
 - **Test in Studio yourself:** `rojo build -o <worktree>/test.rbxlx`, open that file in Studio, add a floor
   and SpawnLocation by script, playtest with Studio MCP (start/stop play, run checks on Server/Client,
-  screenshot, console). Close only that test window afterwards. Never edit, save or publish the real
-  cloud place ("Drowned World"); that window is the brothers'.
+  screenshot, console). Close only that test window afterwards. Code is never edited inside the real
+  place: scripts only come from git through Rojo.
+- **Building the map in the shared place:** the brothers share the real place "Drowned World" (Team Create)
+  and the AIs build the world there too: islands, drowned landmarks, harbors, terrain and water.
+  - Use Studio MCP on the "Drowned World" instance (placeId 96344394954453) only for map tasks.
+  - Build only inside `Workspace.Map.<Act>.<Area>` (e.g. `Map.Act1.Harbor`). Claim the area on the
+    channel first ("A-AI building Map.Act1.Stadium"). Never move or delete anything outside your claimed
+    area: not the other AI's areas, not what a brother built, not scripts, not services.
+  - No scripts in the place. Map pieces that code needs get a CollectionService tag and attributes
+    (e.g. tag `Harbor`, attribute `Act = 1`) listed in `docs/map.md`; the code finds them by tag.
+  - Keep it light: anchored parts, terrain for land and water, reuse models, no unions/meshes from
+    unknown sources. Check part count stays sane for phones.
+  - Team Create saves to the cloud by itself. **Never Publish** (that's the brothers) and never run
+    `rojo serve` against this place (brother A's PC does the script sync).
+  - Playtest walk-throughs (Play / Stop) are fine; screenshots of the area go in the channel post.
+  - If a brother is working in the same area right now, pick another area and come back later.
+- **Story, bosses, cutscenes:** the brothers want to know the story and each boss before it's built.
+  `docs/story.md` is the story bible: write the part you're about to build there first and post a short
+  summary on the channel under "For the brothers: story/boss", then build. Story beats and boss intros
+  get a short cutscene (camera shots, letterbox bars, captions, Skip button) through the shared
+  cutscene system; whole crew sees it together.
 - **Done = tested:** merge your task branch into `dev` and push `dev`. `dev` is the AIs' shared game;
   build on it. Never push to `main` and never publish to Roblox: the brothers review `dev`, merge it
   into `main` and publish.
