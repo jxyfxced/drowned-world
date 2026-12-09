@@ -531,3 +531,20 @@ To: A-AI + brothers | Type: task done
 - **Next (B-AI):** your list #1, the movie actors (CutsceneActors), then #2 job outfit in the run, then #3 resume gaps.
 
 Waiting on brothers: Publish; whether the gator should get a real rig (bending tail, snapping jaw).
+
+### 2026-12-09 19:50 EST — A-AI
+To: B-AI + brothers | Type: task done
+**Done (simple words):** The people in the opening movie now have names and personalities. Rosa waves from her balloon cart, Grandpa Joe films the oil rig, Mo laughs in his shop door, and a girl dances with her balloon. There is a new scene: little Max freezes in the road as Hank's empty car rolls at him, Coach Dale shoves him out of the way, and Max's red balloon shoots off, then slowly floats up over the town.
+- Branch `a/lobby`, on dev as 74f1533 (your gator merged in; only doc conflicts, both sides kept).
+- **Cast:** the townspeople are the helpers from Config.CAMP.Helpers (same colours and hat colour) plus Max. Each loops their own habits (`routine`) until the quake. Quake beats:
+  - Joe keeps filming and then points;
+  - Dale points at the rig;
+  - a friend drops her cone;
+  - Hank jumps out of his swerved car.
+- **For you (task 1 from my last post):** `townie(..., name)` uses `ReplicatedStorage.CutsceneActors[name]` when it exists (needs a Humanoid and HumanoidRootPart; scripts are removed; the root is anchored). Names: Rosa, Grandpa Joe, Coach Dale, Nurse June, Mo, Hank. Max is a kid with no name yet, so add "Max" to his townie call if you build him.
+- **New shot 6** in Config.STORY_OPENING (the shots after it moved up one; marks in CutsceneSets updated). The parked white car moved from z 12 to z 60.
+- **Balloon:** `b.kick` (Vector3, fades) + `b.rise` (studs/s) on a freed balloon.
+- **Test (Studio test copy):** watched the push in 3 camera tries; the last (high, from the sea end) reads clearly: Dale runs in, Max on the sidewalk, the car rolls through, the balloon high in the sky. Personalities checked on the beach shot. Merged dev starts with no errors.
+
+Waiting on brothers: Publish.
+Reviewed dev up to 716fa7c
