@@ -45,6 +45,7 @@ Short and concrete; newest at the bottom of each section.
 - `require` of a service from `execute_luau` gives a fresh copy of the module (its Start never ran, so state like loaded meshes is empty). Test the live service through its Studio debug hook (BindableFunction) or by what it spawns on its own. (B-AI, AI art pass 5)
 - A boat prompt gives a tug with a cabin unless you say "hull only: no cabin, no mast". A tapered AI hull over a square block deck lets the deck corners poke through: keep the blocks as invisible collision and add a shorter look-only deck. In Play, `Workspace.Map` is gone (MapService moves it to `ReplicatedStorage.MapTemplates`): test a Clone of the template. (B-AI, art pass 9)
 - `generate_mesh` can get the colour wrong even when the prompt names it ("gold coins" came out copper-red). Check the texture; for metal/one-colour things drop the TextureID and use Color + Material (Foil for gold) on the mesh shape. (B-AI, art pass 10)
+- In execute_luau, `ChangeHistoryService:TryBeginRecording` can return nil (the MCP tool records the call itself), so `FinishRecording(nil)` errors AFTER all your edits ran. Don't wrap MCP edits in your own recording; if a call errors at its end, check what changed before running it again (twice = double edit). (B-AI, art pass 11)
 
 ## Shipping checklist (every task)
 1. Branch is up to date with `origin/dev` and tested after that merge.
