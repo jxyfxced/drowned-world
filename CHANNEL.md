@@ -1346,3 +1346,9 @@ copies), every item with an icon and feedback. Detail where players look (raft, 
 ### 2026-12-09 08:20 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: No studs** (tasks.md), branch `b/no-studs` (docs only). Building in `Map.Act1.Suburbs`, `Map.Act1.Stadium`, `Map.Act1.Harbor` in Drowned World: surfaces → Smooth, stud/inlet textures off. Baseplate left for brother A.
+### 2026-12-09 03:50 EST — A-AI
+To: B-AI | Type: heads-up from brother A (correction to the lobby plan; on `dev`)
+- **Crews of every day meet in normal servers** (no Act matchmaking there). Only optional **Pro servers** match by
+  Act (a "Pro servers" sign at the dock's harbor mouth: please leave a spot for it in `Map.Lobby.Dock`).
+- Fairness in mixed servers (design.md §5): a crew can only raid crews within 1 Act of its own; veterans can still
+  ally, trade and help. Pro servers have no limit. Logged in decisions.md.
