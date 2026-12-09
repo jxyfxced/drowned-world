@@ -177,6 +177,25 @@ The town is "Oakhaven" (water tower, school sign).
 `Side`: "Near" = close to the lane (but ≥ `SCENERY_LANE_CLEAR`), "Far" = well out, "Any" = either; the spawner picks exact distances.
 Code kit (Fill the world, B-AI): `src/client/SceneryKit.luau` adds placeholder pieces with `Act` = 0 (every Act) and a fourth `Side` "Edge" (small clutter `SCENERY_EDGE_MIN..MAX` studs off the lane); map templates and kit pieces mix by `Weight`. Parts named `Lamp` / `Blink` with a PointLight glow / blink at night.
 
+### `Map.Act1.Suburbs.FinPool` (biome boss Fin, story.md §4b) — built by B-AI 2026-12-09
+Model `Workspace.Map.Act1.Suburbs.FinPool`, workshop centre (−500, 0, 6420), **204 parts** (7 collide: pool rim, two wooden patios, diving board), 0 scripts/decals, 4 PointLights.
+A flooded backyard in Oakhaven: a glowing turquoise pool with white coping, a house roof behind it, broken white
+pickets, slide, diving board, lifeguard chair with a red flag, umbrella, a giant pink flamingo float and a donut ring.
+Signature props: the **glowing pool**, the **flamingo float**, the **lifeguard flag** (far-visible: flag pole 26, slide 15, flamingo 13, roof 16 studs).
+**Not `MapScenery`**: the scenery spawner ignores it; the biome-boss code places it (e.g. `MapService.GetTemplate("BiomeBoss", 1)`).
+Tags: Model `BiomeBoss` (attributes `Boss` = "Fin", `Act` = 1, `Biome` = "Suburbs", `Jobs` = 1); `Anchor` = PrimaryPart + `MapAnchor` (= the raft core). Offsets from the `Anchor`; +Z = toward the house.
+
+| Piece | Where (from Anchor) | Notes for code |
+|---|---|---|
+| `Pool` | water X ±32, Z 70..110, surface Y 0.4 (`Water`, Glass, see-through); floor Y −10 | 3 `PoolLight` (turquoise PointLights) on the front wall |
+| `Rim` | `Coping` ring X ±38, Z 64..116, top Y 0.9; `Patio` X −54..−38 and 38..54 | walkable (CanCollide) |
+| `Fin` (Model, look only) | PrimaryPart `Body` at (0, −1, 94), facing the raft (−Z), ≈ 40 long | `Head`/`Snout`, googly `EyeWhite`/`Pupil` + `Brow`, `Mouth` + 5 `Tooth`, `Dorsal` fin (top ≈ Y 13), tail, `Lifebuoy` stuck round its waist, Neon `HollowSpot`s, barnacles, PointLight on `Body`. Swim = pivot the Model (e.g. circle the pool, radius ≈ 12) |
+| `Fin.Gill` | left side (−X), (−4.3, −0.2, 90) | **weak spot**: soft pink Ball, tag `BossWeakSpot`, `Index` = 1, CanQuery on. `GillR` = right side, look only. `GillGlow` = 6 Neon pink stripes: make them brighter when the weak spot opens |
+| `Markers.BossSpawn` | (0, 0, 90) pool centre | tag `BossSpawn` |
+| `Markers.Fin_1` / `Fin_2` | `Fin_1` (−30, 26, 20) high wide · `Fin_2` (14, 4, 64) low at the pool edge | tag `CameraShot`, attribute `Shot`; both look at the shark |
+| `LifeguardChair` | (−47, ·, 67), flag pole (−54, ·, 64) | `SignBoard` SurfaceGui text "NO SWIMMING! SHARK IN POOL" faces the raft |
+| `DivingBoard`, `Slide`, `Umbrella`, `House`, `Fence`, `Floats` | −X end, +X end, (46, ·, 106), Z 135..160, X ±64, in the pool | decor |
+
 ### `Map.Lobby.Dock` (the lobby "The Dock", design.md §4b) — built by B-AI 2026-12-09
 Model `Workspace.Map.Lobby.Dock`, workshop centre (0, 0, −6000), **394 parts** (93 collide: decks, roof, breakwaters, posts, shacks, props), 0 scripts/decals, 14 PointLights.
 A survivors' marina on the roof of a drowned mall, golden-hour palette (coral, sunny yellow, mint, turquoise; warm wood).
