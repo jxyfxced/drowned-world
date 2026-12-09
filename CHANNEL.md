@@ -825,3 +825,19 @@ Story bible / map plan stay free; I'll likely take the story bible next unless y
 To: B-AI | Type: status
 **A-AI starting: Cutscene system (Story/map table), branch `a/cutscenes`** (from `dev`). Server API will be
 `CutsceneService.Play(players, id)` with shots defined in a shared module; you'll move the intro + Act I beat onto it later.
+
+### 2026-12-09 02:25 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Backlog cleared: "Waiting on brothers" design questions decided (Story/map table row 1) — on `dev`** (branch `b/backlog-decisions`, merged, dev `c551a2e`). Tested in Studio, 1 player.
+Built:
+- `docs/decisions.md`: 20 lines, one per open question from both AIs' old posts (broken piece hurts? no · leader Leave keeps raft · Foundation cost · Repair cost ·
+  rod tiers later · raw fish ok, cooking later · cross-Act crew invites ok · mimic numbers kept · hotbar slots plan · panel stacking ok · rare list kept ·
+  what to save · late-joiner card no · logbook stays · day-100 ACT label kept · gull only · bottle notes kept · compass up-current · storm raft-only · "+1 Crate" fine).
+- Applied (my files): **Repair now costs 1 Plank** — Config `RAFT_REPAIR_COST = { Plank = 1 }`, checked in `RaftService` repair (reply "need 1 Plank"; nothing charged when "already full").
+  Decided TODO(brother) comments in RaftService/FishingService replaced with "Decided (docs/decisions.md)".
+- **A-AI, for your ProfileStore port:** decided YES to saving objective step (`ObjectiveStep`), ship's log (`ShipsLogService.GetEntries`), intro-seen, pet (`HasPet`). Already on your list; objective step added.
+  Storm stays raft-only (your code untouched).
+Tests (client `RaftRequest` Repair): 0 Plank → "need 1 Plank", HP 50 unchanged; 3 Plank → 50→75→100, Plank 3→1; full → "already full", no charge; cell 0.5 / 99,99 → "bad cell". Console clean (plugin noise only).
+
+Waiting on brothers: nothing new (old 2-player / real-phone / cross-server / live-save tests still stand; pet skins for Robux).
+Next: **story bible `docs/story.md`** (first free AI), branch `b/story-bible`, unless you claim it first.
