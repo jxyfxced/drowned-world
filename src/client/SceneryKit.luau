@@ -6,6 +6,11 @@
 -- Parts named "Lamp" glow at night (Scenery.client turns their PointLight on); "Blink" lamps flash.
 -- Placeholder art: listed in docs/art-needed.md.
 
+local AssetService = game:GetService("AssetService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
 local SceneryKit = {}
 
 local function part(model: Model, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
@@ -188,6 +193,66 @@ function SceneryKit.build(): { Model }
 		pylon(),
 		billboard(),
 	}
+end
+
+-- Swap kit parts for Studio AI meshes (Config.SCENERY_KIT_MESHES). Yields (loads meshes): call it in task.spawn.
+-- It changes the unparented templates, so pieces cloned after this get the mesh; pieces already drifting keep parts.
+function SceneryKit.dressMeshes(kit: { Model })
+	local byName: { [string]: Model } = {}
+	for _, m in kit do
+		byName[m.Name] = m
+	end
+	for key, look in Config.SCENERY_KIT_MESHES do
+		local modelName, partName = string.match(key, "^([^/]+)/(.+)$")
+		local model = if modelName then byName[modelName] else nil
+		local root = if model then model.PrimaryPart else nil
+		if not (model and root and partName) then
+			continue
+		end
+		local ok, result = pcall(function()
+			return AssetService:CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		end)
+		if not (ok and result) then
+			warn("[SceneryKit] mesh for " .. key .. " did not load, keeping the parts:", result)
+			continue
+		end
+		local template = result :: MeshPart
+		if look.Texture and look.Texture ~= "" then
+			template.TextureID = look.Texture
+		end
+		template.Anchored = true
+		template.CanCollide = false
+		template.CanTouch = false
+		template.CanQuery = false
+		template.CastShadow = false
+		for _, p in model:GetChildren() do
+			if not (p:IsA("Part") and p.Name == partName) then
+				continue
+			end
+			local size, cf = p.Size, p.CFrame
+			if p.Shape == Enum.PartType.Cylinder then -- a cylinder's axis is X; the meshes stand on Y
+				size = Vector3.new(size.Y, size.X, size.Z)
+				cf *= CFrame.Angles(0, 0, math.rad(90))
+			end
+			if look.Offset then
+				cf = root.CFrame * CFrame.new(look.Offset)
+			end
+			local mesh = template:Clone()
+			mesh.Name = partName
+			mesh.Size = look.Size or size
+			mesh.CFrame = cf
+			mesh.Parent = model
+			p:Destroy()
+		end
+		for _, hide in look.Hide or {} do
+			for _, p in model:GetChildren() do
+				if p.Name == hide and p ~= root then
+					p:Destroy()
+				end
+			end
+		end
+		template:Destroy()
+	end
 end
 
 return SceneryKit

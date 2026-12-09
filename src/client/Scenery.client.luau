@@ -71,6 +71,7 @@ local function actNow(): number
 end
 
 local kit: { Model } = if Config.SCENERY_KIT then SceneryKit.build() else {}
+task.spawn(SceneryKit.dressMeshes, kit) -- Studio AI meshes replace some kit parts once they load
 
 local function templatesFor(act: number): { Model }
 	local root = ReplicatedStorage:FindFirstChild("MapTemplates")

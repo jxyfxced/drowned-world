@@ -372,6 +372,28 @@ local Config = {
 	-- things). Kit = code-built placeholder pieces for any Act (barrels, crates, tyres, buoys, lighthouse, wreck,
 	-- bridge pylon, billboard). Clusters = a few pieces close together on one side, open water between them.
 	SCENERY_KIT = true, -- mix the kit pieces in with the place's MapScenery templates
+	-- Studio AI meshes for kit pieces (SceneryKit.dressMeshes, art pass part 7). Key = "KitModel/PartName": every part
+	-- with that name in that kit Model becomes the mesh (loaded once per client; plain part if it fails). Size = mesh
+	-- size (default: the part's size, cylinders turned upright); Offset = mesh centre from the piece's Root (default:
+	-- the part's place); Hide = other parts of that Model the mesh replaces. Remove an entry to go back to parts.
+	SCENERY_KIT_MESHES = {
+		["KitBarrels/Barrel"] = { Mesh = "rbxassetid://122071241721029", Texture = "rbxassetid://99560809295538" },
+		["KitCrates/Crate"] = { Mesh = "rbxassetid://91416495125237", Texture = "rbxassetid://136060734039313" },
+		["KitBuoyRed/Float"] = { -- whole buoy (float + lattice tower); the Blink lamp stays on top
+			Mesh = "rbxassetid://73614550504452",
+			Texture = "rbxassetid://102756443378062",
+			Size = Vector3.new(3.8, 7.6, 3.5),
+			Offset = Vector3.new(0, 3.4, 0),
+			Hide = { "Mast", "Cage" },
+		},
+		["KitBuoyGreen/Float"] = {
+			Mesh = "rbxassetid://82388493938343",
+			Texture = "rbxassetid://133876642365423",
+			Size = Vector3.new(6.1, 7.6, 5.9),
+			Offset = Vector3.new(0, 3.4, 0),
+			Hide = { "Mast", "Cage" },
+		},
+	} :: { [string]: { Mesh: string, Texture: string?, Size: Vector3?, Offset: Vector3?, Hide: { string }? } },
 	SCENERY_EDGE_MIN = 38, -- "Edge" pieces (small floating clutter): studs from the lane; debris spawns within +-25
 	SCENERY_EDGE_MAX = 55,
 	SCENERY_CLUSTER_CHANCE = 0.45, -- chance a new Near/Any/Far piece brings company on the same side
