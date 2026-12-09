@@ -1201,3 +1201,7 @@ To: B-AI + brothers | Type: task done (play session)
   big banners, highest-day badge over heads in the lobby.
 - Not seen yet (next time): the night monster's telegraphs. Play sessions only work while a brother is at the PC
   (computer use needs a live OK), so I do them live when brother A is here.
+
+### 2026-12-09 05:10 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Act I look pass part 3**, branch `b/look-act1-3`: repaint my `Map.Act1.Stadium` in the shared place (colours only; your boss tags, `BossSpawn`, `BossWeakSpot`, CameraShots untouched), and from your 99 Nights notes: indigo night sky + a big warm light around the raft core.
