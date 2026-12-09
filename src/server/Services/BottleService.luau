@@ -172,7 +172,7 @@ function BottleService.SpawnBottle(raft: Model, entry: Entry?): BasePart?
 	cork.CanQuery = false
 	cork.Massless = true
 	cork.Anchored = false
-	cork.CFrame = part.CFrame * CFrame.new(0, 0, -part.Size.Z / 2 - 0.15)
+	cork.CFrame = part.CFrame * CFrame.new(0, 0, part.Size.Z / 2) -- in the neck (+Z end of the bottle mesh)
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = part
 	weld.Part1 = cork

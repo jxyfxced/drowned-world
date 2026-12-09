@@ -85,6 +85,16 @@ local Config = {
 			Size = Vector3.new(2.4, 1.6, 2.4),
 		},
 		Crate = { Mesh = "rbxassetid://91416495125237", Texture = "rbxassetid://136060734039313" }, -- tanker loot
+		Scrap = { -- art pass 6: a rusty corrugated metal chunk with bolts and a bent pipe
+			Mesh = "rbxassetid://99315328987820",
+			Texture = "rbxassetid://88557019017444",
+			Size = Vector3.new(2, 1.2, 2),
+		},
+		Bottle = { -- art pass 6: green glass bottle lying along Z, neck at +Z (BottleService puts the cork there)
+			Mesh = "rbxassetid://107679311048999",
+			Texture = "rbxassetid://116315487810051",
+			Size = Vector3.new(0.8, 0.8, 2.5),
+		},
 	} :: { [string]: { Mesh: string, Texture: string?, Size: Vector3? } },
 	HOOK_RANGE = 35, -- studs: farthest debris a player can hook
 	HOOK_COOLDOWN = 0.5, -- seconds between hook requests from one player
