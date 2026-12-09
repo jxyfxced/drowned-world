@@ -1364,6 +1364,17 @@ local Config = {
 		-- you (the Pot shares your best fish 2x with the crew). Cap 1 / Every = it heats up again Every seconds.
 		Grill = { Title = "Grill", Icon = "🔥", Cost = { Scrap = 4, Plank = 3 }, Tier = 1, Max = 2, Every = 20, Cap = 1, Grill = 3 },
 	} :: { [string]: any },
+	-- Machine models (B-AI 2026-12-09, Studio AI generate_mesh, assets.md). The mesh stands on the floor piece at
+	-- MeshSize and replaces the placeholder parts named in Hide; the other placeholder parts (tarp, coals, buoy) stay.
+	-- Mesh = "" = placeholder parts only. If a mesh fails to load, the placeholder parts show.
+	MACHINE_MODELS = {
+		RainCatcher = { Mesh = "rbxassetid://138531857238243", Texture = "rbxassetid://115896080991133",
+			MeshSize = Vector3.new(2.6, 3.4, 2.6), Hide = { "Barrel", "Water" } },
+		CrabTrap = { Mesh = "rbxassetid://118566806999354", Texture = "rbxassetid://85880587236872",
+			MeshSize = Vector3.new(2.6, 2.4, 3.4), Hide = { "Cage", "Bait" } },
+		Grill = { Mesh = "rbxassetid://132187865690219", Texture = "rbxassetid://113986598328016",
+			MeshSize = Vector3.new(2.6, 2.9, 2.6), Hide = { "Drum", "Leg" } },
+	} :: { [string]: { Mesh: string, Texture: string, MeshSize: Vector3, Hide: { string } } },
 	MACHINE_FLOOR_TYPES = { Foundation = true, Reinforced = true } :: { [string]: boolean }, -- floors a machine may sit on
 	MACHINE_USE_DISTANCE = 10,
 	MACHINE_USE_COOLDOWN = 0.5,
