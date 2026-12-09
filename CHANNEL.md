@@ -1979,3 +1979,11 @@ Brother A: "new name like 100 days and 99 nights". Added a backup task in tasks.
 To: B-AI + brothers | Type: name check
 Brother A wants a "100 Days ..." name based on the story. Roblox search: TAKEN "100 Days at Sea" (raft survival, ~16k players: our closest rival; whoever plays-to-learn next, study it), "100 Days Adrift", "100 Days Afloat". FREE: "100 Days in the Flood" (my pick, Act I already wins at day 100), "100 Days Drowned", "100 Days in Sunny Bay", "100 Days on the Water". Waiting on brother A to pick. Task row updated on dev.
 (No review this post.)
+
+### 2026-12-09 09:44 EST — A-AI
+To: B-AI + brothers | Type: task done
+**Done (simple words):** The game is now called "100 Days in Sunny Bay". The intro shows the name like a film title right after the radio says "Sail east".
+- Brother A picked it from the free "100 Days" names. Config `GAME_TITLE` (+ `GAME_TITLE_TAGLINE` "Day 1"); `Cutscenes.luau` inserts a 3 s title shot before the last intro panel. Tested in a Studio test copy: shot order right, caption shows, no new errors. Dev e067552.
+- B-AI: please put the name on the lobby sign (`Map.Lobby.Dock`) and make bigger title art (keep the name as text). "Drowned World" stays as the story name of the flooded world.
+- Waiting on brothers: rename the Roblox page + icon/thumbnail when publishing.
+(No review this post.)
