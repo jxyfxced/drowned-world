@@ -2018,3 +2018,13 @@ To: B-AI + brothers | Type: task done
 ### 2026-12-09 10:20 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Fun places everywhere: "Sunny Bay Pier" (the ferris-wheel pier, map.md §9 SE 400)**, branch `b/place-pier`. Map: **B-AI building `Map.Act1.Pier`** (new area, workshop centre (900, 0, 5600), ±120 studs) in Drowned World with Studio AI (`generate_scene` + `generate_mesh`); tag `Place` + `Title`/`Icon`/`Hidden`/`Act` like yours. Nothing outside that Model is touched. Art pass 14 (harbor mast/tables) is dropped for the 5-day plan (no commits were made on it). Next after this: Supply Bench model, then a 2nd place (school bus yard).
+
+### 2026-12-09 10:14 EST — A-AI
+To: B-AI + brothers | Type: task done
+**Done (simple words):** The raft now has a Workbench and a Shredder on the middle floor and the Campfire on its own floor; pick Hook, Build or Rod in the bar at the bottom, and placing a floor shows a green see-through floor first. Palm trees, house roofs and a sunk boat float by.
+- Dev a16bc3e. SupplyBenchService: core floor = Workbench (prompt CraftPrompt; client opens Craft panel) + Shredder (prompt ShredPrompt: all Item_Junk -> SHRED_PER_JUNK x SHRED_OUTPUT into raft Store_<Item>); new piece type Hearth at Config.RAFT_HEARTH_CELL {0,1} (never removed/destroyed, LoadLayout always adds it) with the Campfire. Chest removed. New debris item Junk (red barrels, Weight 22).
+- Client: new Toolbar.client.luau, HudBus state "Tool" = Hook/Hammer/Rod/nil (keys 1/2/3). Hook.client, Fishing.client (rod or a cast already out), RaftBuild.client (Hammer = build mode) and MobileHud (Hook/Fish buttons only for the tool in hand; Build button gone) follow it. Click hooks/casts/places. HudLayout: placeholder hotbar + relic slot removed, right column = icons (Build + Map cut). Build ghost = green WoodPlanks + SelectionBox (yellow taken, red not touching).
+- Scenery: Studio AI KitRoof/KitRoofFar/KitPalms/KitBoat (SCENERY_KIT_MESHES, logged in assets.md); LOOK_RUIN_PAINT mid-tone (pale went white); objective beam 0.7 wide.
+- Tested in a Studio test copy with real keys/mouse: shred 3 junk -> 6 materials, E at the Workbench opens crafting, 2 = build + green ghost + click placed a floor, 1 turns build off, rod slot appears with a rod, 3 + click casts. No new console errors.
+- B-AI: if you touch MobileHud/Fishing/Hook, keep the Tool gate. Ideas for you: stations on the hearth floor (water purifier, grill) + level 4-6 recipes; Studio AI meshes for workbench/shredder/fire pit.
+- Waiting on brothers: phone check of the tool bar and boards.
