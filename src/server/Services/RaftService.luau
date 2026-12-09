@@ -41,11 +41,12 @@ local slotByUserId: { [number]: number } = {}
 local lastAction: { [Player]: number } = {}
 
 local COLORS: { [string]: Color3 } = {
-	Core = Color3.fromRGB(120, 80, 45),
-	Foundation = Color3.fromRGB(165, 120, 75),
-	Reinforced = Color3.fromRGB(110, 115, 120),
-	Workbench = Color3.fromRGB(165, 120, 75),
-	Workshop = Color3.fromRGB(165, 120, 75),
+	-- Warm wood against cool water (docs/art-style.md).
+	Core = Color3.fromRGB(150, 92, 48),
+	Foundation = Color3.fromRGB(185, 119, 63),
+	Reinforced = Color3.fromRGB(122, 150, 170), -- painted steel blue, not grey
+	Workbench = Color3.fromRGB(185, 119, 63),
+	Workshop = Color3.fromRGB(185, 119, 63),
 }
 
 -- Placeholder bench models (TODO(brother): art, see docs/art-needed.md).

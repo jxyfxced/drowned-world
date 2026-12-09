@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-09 — B-AI: **The sea and sky are bright now.** The water is clear turquoise with real waves, days are sunny, dusk glows orange, nights are dark blue (you can still see), and the raft is warm wood.
 - 2026-12-09 — B-AI: **The story now plays as short movies.** The opening story and each new Act's radio message show with camera moves around your raft, black bars and a Skip button, and the whole crew watches together.
 - 2026-12-09 — B-AI: Act I map: the **Suburbs** (drowned houses) are built in Drowned World, next to the stadium.
 - 2026-12-09 — B-AI: Act I map: the **Harbor** is built, a marina on top of a flooded supermarket roof.

@@ -378,6 +378,47 @@ local Config = {
 	CUTSCENE_SKIP_DELAY = 1, -- seconds before the Skip button shows (stops accidental taps)
 	CUTSCENE_BAR_HEIGHT = 0.12, -- letterbox bar height, share of the screen (top and bottom)
 	CUTSCENE_FADE_TIME = 0.4, -- seconds for bars / captions to slide and fade
+
+	-- Look pass (Look.client.luau, docs/art-style.md). Client display only: the client blends these keys by
+	-- Lighting.ClockTime (DayCycleService: day 06->18, night 18->30) into Lighting, Atmosphere, Bloom, SunRays and a
+	-- ColorCorrection named "LookGrade". Keys must be sorted by Time (0..24); it wraps around midnight.
+	-- Fields: Ambient, Outdoor (OutdoorAmbient), Bright (Brightness), Shift (ColorShift_Top), Exposure
+	-- (ExposureCompensation), Air (Atmosphere.Color), Decay (Atmosphere.Decay), Density, Haze, Glare, Tint, Sat, Contrast.
+	LOOK_KEYS = {
+		{ Time = 0, Ambient = Color3.fromRGB(46, 66, 110), Outdoor = Color3.fromRGB(78, 102, 158), Bright = 1.2, Shift = Color3.fromRGB(120, 150, 220), Exposure = 0.45, Air = Color3.fromRGB(40, 58, 100), Decay = Color3.fromRGB(27, 42, 74), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(196, 214, 255), Sat = 0.05, Contrast = 0.08 },
+		{ Time = 5.4, Ambient = Color3.fromRGB(46, 66, 110), Outdoor = Color3.fromRGB(78, 102, 158), Bright = 1.2, Shift = Color3.fromRGB(120, 150, 220), Exposure = 0.45, Air = Color3.fromRGB(40, 58, 100), Decay = Color3.fromRGB(27, 42, 74), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(196, 214, 255), Sat = 0.05, Contrast = 0.08 },
+		{ Time = 6.4, Ambient = Color3.fromRGB(150, 110, 120), Outdoor = Color3.fromRGB(190, 140, 140), Bright = 2.2, Shift = Color3.fromRGB(255, 150, 110), Exposure = 0.2, Air = Color3.fromRGB(255, 170, 140), Decay = Color3.fromRGB(194, 91, 170), Density = 0.3, Haze = 1.6, Glare = 0.6, Tint = Color3.fromRGB(255, 232, 222), Sat = 0.2, Contrast = 0.06 },
+		{ Time = 8, Ambient = Color3.fromRGB(140, 150, 160), Outdoor = Color3.fromRGB(150, 165, 180), Bright = 3, Shift = Color3.fromRGB(255, 210, 122), Exposure = 0.05, Air = Color3.fromRGB(255, 233, 199), Decay = Color3.fromRGB(143, 211, 255), Density = 0.26, Haze = 1, Glare = 0.3, Tint = Color3.fromRGB(255, 250, 240), Sat = 0.22, Contrast = 0.08 },
+		{ Time = 16, Ambient = Color3.fromRGB(140, 150, 160), Outdoor = Color3.fromRGB(150, 165, 180), Bright = 3, Shift = Color3.fromRGB(255, 210, 122), Exposure = 0.05, Air = Color3.fromRGB(255, 233, 199), Decay = Color3.fromRGB(143, 211, 255), Density = 0.26, Haze = 1, Glare = 0.3, Tint = Color3.fromRGB(255, 250, 240), Sat = 0.22, Contrast = 0.08 },
+		{ Time = 17.5, Ambient = Color3.fromRGB(170, 110, 100), Outdoor = Color3.fromRGB(200, 130, 110), Bright = 2.1, Shift = Color3.fromRGB(255, 170, 120), Exposure = 0.2, Air = Color3.fromRGB(255, 138, 91), Decay = Color3.fromRGB(194, 91, 170), Density = 0.34, Haze = 2.2, Glare = 1, Tint = Color3.fromRGB(255, 226, 210), Sat = 0.25, Contrast = 0.1 },
+		{ Time = 18.6, Ambient = Color3.fromRGB(110, 80, 120), Outdoor = Color3.fromRGB(130, 100, 150), Bright = 1.6, Shift = Color3.fromRGB(200, 110, 170), Exposure = 0.35, Air = Color3.fromRGB(150, 80, 140), Decay = Color3.fromRGB(70, 50, 110), Density = 0.32, Haze = 1.8, Glare = 0.4, Tint = Color3.fromRGB(235, 215, 245), Sat = 0.15, Contrast = 0.08 },
+		{ Time = 19.6, Ambient = Color3.fromRGB(46, 66, 110), Outdoor = Color3.fromRGB(78, 102, 158), Bright = 1.2, Shift = Color3.fromRGB(120, 150, 220), Exposure = 0.45, Air = Color3.fromRGB(40, 58, 100), Decay = Color3.fromRGB(27, 42, 74), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(196, 214, 255), Sat = 0.05, Contrast = 0.08 },
+	},
+	LOOK_BLOOM = { Intensity = 0.6, Size = 28, Threshold = 1.6 }, -- soft glow on sun glints and lanterns
+	LOOK_SUNRAYS = { Intensity = 0.06, Spread = 0.6 },
+	LOOK_EVENT_HOLD = 5, -- seconds after a Fog/Storm event ends before the look takes the atmosphere back (RandomEvent tweens it)
+	-- Real Terrain water (waves) in a band around the raft lane, drawn by each client (local, no server cost). The
+	-- old part sea from WaterLevel.client then sits LOOK_PART_SEA_DROP studs lower, painted as deep water.
+	LOOK_TERRAIN_WATER = true,
+	LOOK_WATER_X = { -600, 3200 }, -- X range of the terrain water (rafts sit at X = slot * RAFT_SLOT_SPACING)
+	LOOK_WATER_HALF_Z = 700, -- studs each side of the lane (z = 0)
+	LOOK_WATER_DEPTH = 12, -- studs of water under the surface
+	LOOK_PART_SEA_DROP = 12,
+	LOOK_WATER_COLOR = Color3.fromRGB(46, 196, 198), -- near-water turquoise (art-style.md)
+	LOOK_DEEP_COLOR = Color3.fromRGB(31, 111, 168), -- far / deep water (the part sea)
+	LOOK_WATER_WAVE_SIZE = 0.25,
+	LOOK_WATER_WAVE_SPEED = 12,
+	LOOK_WATER_TRANSPARENCY = 0.45,
+	LOOK_WATER_REFLECTANCE = 0.6,
+	-- Faded paint for the drowned city (WaterLevel.client) instead of grey concrete.
+	LOOK_RUIN_PAINT = {
+		Color3.fromRGB(242, 167, 160),
+		Color3.fromRGB(159, 216, 203),
+		Color3.fromRGB(246, 227, 161),
+		Color3.fromRGB(167, 196, 242),
+		Color3.fromRGB(235, 220, 200),
+	},
+	LOOK_RUIN_ROOF = Color3.fromRGB(196, 84, 64), -- red-brown broken top floors
 }
 
 return Config
