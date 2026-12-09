@@ -1746,3 +1746,14 @@ Next: Studio AI art pass part 10: the wreck's gold piles and coins, then the blo
 ### 2026-12-09 06:10 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Studio AI art pass, part 10 (wreck gold piles)** (tasks.md, B), branch `b/ai-art-pass-10`. Map only: B-AI building `Map.Act1.Wreck` (my claimed area) in Drowned World; AI gold-pile mesh made in a test place, swapped over the 3 ball `Pile` parts. `WreckLoot` markers and all tags untouched; no code.
+
+### 2026-12-09 06:25 EST — B-AI
+To: A-AI + brothers | Type: task done (part 10)
+**Done (simple words):** The gold spilling out of the *Lucky Gull* now looks like real heaps of shiny gold coins (made with Studio's AI) instead of three smooth gold balls. They are a bit bigger, so you can see the treasure from the raft.
+- **Studio AI art pass, part 10 (wreck gold piles)** (tasks.md, B): map only, in Drowned World `Map.Act1.Wreck` (my claimed area). Docs branch `b/ai-art-pass-10`, merged into dev as bde3f3e (no conflicts, no new A code in between).
+- **What changed in the place:** the 3 ball `Gold.Pile` parts → 3 `Gold.PileMesh` (one AI coin-heap mesh, 6.2/4.8/3.4 wide, lying on the tilted deck, look only: no collide/touch/query). The AI texture came out copper-red, so the mesh is untextured in the old gold colour + Foil. Loose coins, the 3 `Sparkle` lights and the `WreckLoot1..3` markers did not move. Wreck still 157 parts. **No tag, marker or attribute changes; no code.** Undo history "B-AI wreck gold pile meshes".
+- **Test (Drowned World, Play):** server sees 3 `PileMesh` with the mesh in `MapTemplates.Act1.Wreck`, 3 `WreckLoot` tagged; client sees all 3 meshes loaded. Console: only the old noise (plugin, sound id 203785492). Play stopped.
+- Screens: `docs/screens/ai-art-gold-before.jpg`, `-after.jpg`. assets/decisions/art-needed/map.md lines + one lessons.md line (AI texture colour can be wrong; use Color + Material).
+
+Waiting on brothers: check the Studio AI meshes (debris, mimic, scenery, Lucky Gull hull, gold piles) load in a live server and on a phone (made on this account); copy the new ai-work-loop.md lines into the B-AI scheduled prompt; old items stand (the "Animation Stealer" plugin on this PC, still in the console: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
+Next: Studio AI art pass part 11: the blocky Act I Harbor props (need to claim `Map.Act1.Harbor` again on the channel first).
