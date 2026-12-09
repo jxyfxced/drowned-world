@@ -2,9 +2,8 @@
 -- Draws the town around your crew's raft (Places.luau, Config.ACT1_PLACES): each place is cloned locally from
 -- ReplicatedStorage.MapTemplates at its bearing and distance, so the sea around the deck has real places to swim to
 -- instead of random blocks (brother A 2026-12-09). Display only: loot is PlaceService's (server).
--- Buildings you break into follow their server LootSpot: they shake on each hit, chips fly, and when looted they
--- a hole is knocked in the wall you face, bigger each hit (brother A 2026-12-09: "should make a hole"), until they
--- are whole again. Other crews' break-in prompts are hidden here.
+-- Buildings you break into follow their server LootSpot: they shake on each hit, chips fly, and a see-through hole
+-- is cut in the wall you face, bigger each hit (brother A 2026-12-09), until they are whole again. Other crews' break-in prompts are hidden here.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -124,7 +123,7 @@ local function chips(at: Vector3)
 	e.Speed = NumberRange.new(8, 16)
 	e.SpreadAngle = Vector2.new(60, 60)
 	e.Acceleration = Vector3.new(0, -30, 0)
-	e.Color = ColorSequence.new(Color3.fromRGB(196, 140, 84))
+	e.Color = ColorSequence.new(Color3.fromRGB(222, 208, 186)) -- dust from the wall
 	e.Size = NumberSequence.new(0.6, 0.2)
 	e.Parent = a
 	e:Emit(24)
@@ -147,14 +146,14 @@ local function shake(look: Look)
 	end
 end
 
--- The hole: a dark opening on the wall surface with splintered boards around its edge. Where: the first hit's
--- spot on the building's real surface, seen from you (a ray from you to the building); it grows with each hit.
-type Hole = { cf: CFrame, model: Model }
+-- The hole: a real opening you can see through (brother A 2026-12-09: "see thru, not black"). Where: the first hit's
+-- spot on the wall you face (a ray from you to the building). That wall block is hidden here and rebuilt as up to four
+-- pieces around the hole, so the hole is truly open; it grows with each hit and the wall comes back on repair.
+-- Only plain block walls can be cut; anything else (a wedge roof) just shakes.
+type Hole = { cf: CFrame, wall: Part?, model: Model, transparency: number, collide: boolean }
 local holes: { [BasePart]: Hole } = {}
-local HOLE_DARK = Color3.fromRGB(26, 18, 12)
-local SPLINTER = Color3.fromRGB(150, 104, 62)
 
-local function holeSpot(spot: BasePart, look: Look): CFrame
+local function holeSpot(spot: BasePart, look: Look): (CFrame, Part?)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local from = if root and root:IsA("BasePart") then root.Position else workspace.CurrentCamera.CFrame.Position
 	local params = RaycastParams.new()
@@ -166,64 +165,89 @@ local function holeSpot(spot: BasePart, look: Look): CFrame
 		local n = Vector3.new(hit.Normal.X, 0, hit.Normal.Z)
 		n = if n.Magnitude > 0.3 then n.Unit else (from - hit.Position) * Vector3.new(1, 0, 1)
 		n = if n.Magnitude > 0.01 then n.Unit else Vector3.new(0, 0, 1)
-		return CFrame.lookAt(hit.Position, hit.Position + n)
+		local wall = hit.Instance
+		local block = if wall:IsA("Part") and wall.Shape == Enum.PartType.Block then wall else nil
+		return CFrame.lookAt(hit.Position, hit.Position + n), block
 	end
-	-- No wall in the way: the spot box face toward you.
-	local d = Vector3.new(from.X - spot.Position.X, 0, from.Z - spot.Position.Z)
-	local n = if d.Magnitude > 0.01 then d.Unit else Vector3.new(0, 0, 1)
-	local local_ = spot.CFrame:VectorToObjectSpace(n)
-	local reach = math.abs(local_.X) * spot.Size.X / 2 + math.abs(local_.Z) * spot.Size.Z / 2
-	local at = Vector3.new(spot.Position.X, math.min(spot.Position.Y, from.Y + 2), spot.Position.Z) + n * reach
-	return CFrame.lookAt(at, at + n)
+	return spot.CFrame, nil
+end
+
+-- The axis (1 = X, 2 = Y, 3 = Z) of the wall's local space that points most along a world direction.
+local function axisAlong(cf: CFrame, dir: Vector3, skip: number?): number
+	local l = cf:VectorToObjectSpace(dir)
+	local v = { math.abs(l.X), math.abs(l.Y), math.abs(l.Z) }
+	local best, bestV = 0, -1
+	for i = 1, 3 do
+		if i ~= skip and v[i] > bestV then
+			best, bestV = i, v[i]
+		end
+	end
+	return best
 end
 
 local function drawHole(spot: BasePart, look: Look, fraction: number)
 	local hole = holes[spot]
 	if not hole then
-		hole = { cf = holeSpot(spot, look), model = Instance.new("Model") }
-		hole.model.Name = "BreakHole"
-		hole.model.Parent = view
+		local cf, wall = holeSpot(spot, look)
+		local model = Instance.new("Model")
+		model.Name = "BreakHole"
+		model.Parent = view
+		hole = { cf = cf, wall = wall, model = model, transparency = if wall then wall.Transparency else 0, collide = if wall then wall.CanCollide else true }
 		holes[spot] = hole
 	end
+	local wall = hole.wall
 	hole.model:ClearAllChildren()
-	local w = 1.6 + fraction * 4.4 -- studs: a crack at the first hit, a door-size hole when broken in
-	local h = 1.4 + fraction * 5
-	local base = hole.cf * CFrame.new(0, h / 2 - 1.5, 0) -- the bottom stays near your feet
-	local function piece(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material)
-		local p = Instance.new("Part")
-		p.Name = name
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CastShadow = false
-		p.Size = size
-		p.CFrame = cf
-		p.Color = color
-		p.Material = material
-		p.Parent = hole.model
+	if not (wall and wall.Parent) then
+		return
 	end
-	-- -Z of hole.cf points out of the wall (lookAt), so the opening sits just in front of the surface.
-	piece("Opening", Vector3.new(w, h, 0.2), base * CFrame.new(0, 0, -0.12), HOLE_DARK, Enum.Material.SmoothPlastic)
-	local rng = Random.new(math.floor(spot.Position.X * 7 + spot.Position.Z)) -- same shape every redraw
-	-- Turned dark chunks overlap the opening so its edge is broken and jagged, not a square.
-	for _ = 1, 5 do
-		local cx, cy = rng:NextNumber(-0.4, 0.4) * w, rng:NextNumber(-0.4, 0.4) * h
-		local size = math.min(w, h) * rng:NextNumber(0.45, 0.7)
-		piece("Opening", Vector3.new(size, size, 0.2), base * CFrame.new(cx, cy, -0.13) * CFrame.Angles(0, 0, rng:NextNumber(0, math.pi / 2)), HOLE_DARK, Enum.Material.SmoothPlastic)
+	local w = 2 + fraction * 4 -- studs: a crack at the first hit, a door-size hole you can walk through when broken in
+	local h = 1.6 + fraction * 5.4
+	local wcf, size = wall.CFrame, wall.Size
+	local t = axisAlong(wcf, hole.cf.LookVector) -- through the wall
+	local u = axisAlong(wcf, Vector3.yAxis, t) -- up the wall
+	local a = 6 - t - u -- across the wall
+	local sz = { size.X, size.Y, size.Z }
+	local centre = wcf:PointToObjectSpace(hole.cf.Position + Vector3.new(0, h / 2 - 1.6, 0)) -- bottom near your feet
+	local c = { centre.X, centre.Y, centre.Z }
+	local a0, a1 = math.max(c[a] - w / 2, -sz[a] / 2), math.min(c[a] + w / 2, sz[a] / 2)
+	local u0, u1 = math.max(c[u] - h / 2, -sz[u] / 2), math.min(c[u] + h / 2, sz[u] / 2)
+	if a1 - a0 < 0.5 or u1 - u0 < 0.5 then
+		return -- the wall is too small to cut here
 	end
-	local count = 4 + math.floor(fraction * 6)
-	for i = 1, count do
-		local a = (i / count) * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
-		local edge = Vector3.new(math.cos(a) * w / 2, math.sin(a) * h / 2, 0)
-		local len = rng:NextNumber(0.9, 1.8) + fraction
-		piece("Splinter", Vector3.new(0.28, len, 0.14), base * CFrame.new(edge) * CFrame.Angles(rng:NextNumber(-0.6, 0.2), 0, a + math.pi / 2 + rng:NextNumber(-0.5, 0.5)) * CFrame.new(0, 0, -0.25), SPLINTER, Enum.Material.WoodPlanks)
+	wall.Transparency = 1
+	wall.CanCollide = false
+	-- One piece of the wall from (a0..a1) x (u0..u1) in its own across/up space, full thickness, same look.
+	local function slab(from: number, to: number, low: number, high: number)
+		if to - from < 0.05 or high - low < 0.05 then
+			return nil
+		end
+		local s, p = { 0, 0, 0 }, { 0, 0, 0 }
+		s[t], p[t] = sz[t], 0
+		s[a], p[a] = to - from, (from + to) / 2
+		s[u], p[u] = high - low, (low + high) / 2
+		local piece = wall:Clone()
+		piece:ClearAllChildren()
+		piece.Name = "WallPiece"
+		piece.Transparency = hole.transparency
+		piece.CanCollide = hole.collide
+		piece.Size = Vector3.new(s[1], s[2], s[3])
+		piece.CFrame = wcf * CFrame.new(p[1], p[2], p[3])
+		piece.Parent = hole.model
+		return piece
 	end
+	slab(-sz[a] / 2, a0, -sz[u] / 2, sz[u] / 2) -- left of the hole
+	slab(a1, sz[a] / 2, -sz[u] / 2, sz[u] / 2) -- right
+	slab(a0, a1, -sz[u] / 2, u0) -- under
+	slab(a0, a1, u1, sz[u] / 2) -- over
 end
 
 local function clearHole(spot: BasePart)
 	local hole = holes[spot]
 	if hole then
+		if hole.wall and hole.wall.Parent then
+			hole.wall.Transparency = hole.transparency
+			hole.wall.CanCollide = hole.collide
+		end
 		hole.model:Destroy()
 		holes[spot] = nil
 	end

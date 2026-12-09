@@ -160,6 +160,10 @@ function PlaceService.Start()
 	local function onRaft(raft: Instance)
 		if raft:IsA("Model") then
 			task.defer(makeSpots, raft)
+			-- The raft may get its origin a moment after it appears: make the spots then (once).
+			raft:GetAttributeChangedSignal("OriginZ"):Connect(function()
+				makeSpots(raft)
+			end)
 			raft.AncestryChanged:Connect(function()
 				if not raft.Parent then
 					for _, spot in spotsByRaft[raft] or {} do

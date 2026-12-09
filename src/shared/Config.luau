@@ -215,6 +215,11 @@ local Config = {
 		{ Name = "MiniGolf", Title = "Gator Golf", Icon = "⛳", Bearing = 285, Distance = 230, Loot = { "Flooded Ticket Booth Roof_001" } },
 		{ Name = "Pier", Title = "Sunny Bay Pier", Icon = "🎡", Bearing = 135, Distance = 400, Loot = { "SnackShack", "TicketBooth" } },
 		{ Name = "Suburbs", Title = "Palm Street", Icon = "🏠", Bearing = 320, Distance = 450, Built = "Suburbs" },
+		-- Islands off the beach (brother A 2026-12-09: "structures like 100 Days at Sea islands"): the old beach's high
+		-- dune, the beach park's palm hill and the end of the stone jetty stick out of the sea south of the deck.
+		{ Name = "IslandDune", Title = "Lifeguard Dune", Icon = "⛱", Bearing = 190, Distance = 270, Loot = { "LifeguardHut" } },
+		{ Name = "PalmKey", Title = "Palm Key", Icon = "🌴", Bearing = 160, Distance = 340, Loot = { "BeachShed" } },
+		{ Name = "PelicanRock", Title = "Pelican Rock", Icon = "🗼", Bearing = 240, Distance = 420, Loot = { "LightShed" } },
 	},
 	LOOT_MAX_HEALTH = 100, -- a building's health; each hit takes LOOT_HIT_DAMAGE
 	LOOT_HIT_DAMAGE = 25, -- 4 hits to break in
@@ -404,7 +409,7 @@ local Config = {
 	-- Scenery spawner (Scenery.client.luau, docs/map.md §2). Client display only: clones MapScenery templates of the
 	-- raft's Act (ReplicatedStorage.MapTemplates, Player attribute "WaterStage") and drifts them past the raft along
 	-- the current, on both sides of the lane. Local to each player (workspace.SceneryView); nothing collides.
-	SCENERY_ENABLED = true,
+	SCENERY_ENABLED = false, -- drifting decor off (brother A 2026-12-09: "still random blocks in water"; pieces spawned as plain blocks before their meshes loaded). The sea has the places + islands of ACT1_PLACES and hookable debris.
 	SCENERY_EVERY = 14, -- seconds between new pieces (±30% random); was 22 before "Fill the world"
 	SCENERY_MAX = 24, -- pieces drifting at once for one player (phones: keep it low; kit pieces are 4-12 parts)
 	SCENERY_DRIFT_SPEED = 1.2, -- studs per second; slow so far scenery reads as the raft sailing, not the sea flowing

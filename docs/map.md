@@ -290,6 +290,9 @@ town, higher ground), south = the open Gulf, east = the marina side, west = the 
 | Harbor (`Harbor`) | 95 (E) | 550 (mid) | The marina past Splash Cove, along the same shore | docks at the water line | the harbour master's radio log |
 | Treasure wreck (`Wreck`) | 180 (S) | 750 (far) | A ship that went down off the coast in the storm | hull mostly under; dive spot | the ship's last log page |
 | Sunny Bay Pier (`Pier`) | 135 (SE) | 400 (mid) | The old fun pier at the east end of the beach, past Splash Cove toward the Gulf | on stilts: deck at 7.9, stands above | the "DEEPWELL FAMILY FUN DAY · MARCH 14" banner; the stuck top car (prize at the top) |
+| Lifeguard Dune (`IslandDune`) | 190 (S) | 270 (near) | The old public beach's high dune, just off the deck: lifeguard hut, tall chair, red flag | sand island, ramp on the deck side | (hut to break into) |
+| Palm Key (`PalmKey`) | 160 (S) | 340 (mid) | The beach park's palm hill, now an island: beach shed, palms, beached rowboat | sand island, ramp on the deck side | (shed to break into) |
+| Pelican Rock (`PelicanRock`) | 240 (SW) | 420 (mid) | The end of the stone jetty: concrete pad, red-and-white harbor light, light shed | boulders + pad at the water, ramp | (shed to break into) |
 | Later: flooded mall, school bus yard | N 800 (mall, downtown) · NW 700 (bus yard, by the school) | | | | |
 
 Rules for the layout:
@@ -299,3 +302,5 @@ Rules for the layout:
 - Between places: rows of street lights along Coastal Highway (gas station → suburbs/stadium), boardwalk posts along
   Beach Road (Gator Golf → beach → Splash Cove → harbor), a few floating roofs and buoys. Built as small scenery models.
 - A place's centre is its Model bounding-box centre; height 0 in its workshop spot = the sea line.
+
+Islands (A-AI 2026-12-09): `Map.Act1.IslandDune / PalmKey / PelicanRock`, workshop row z 7000 (x -400 / 0 / 400). Built by `tools/build-islands.luau` (run in Edit on Drowned World; it replaces the three models). Each turns so its ramp and hut door face the deck. Huts are 4 plain block walls so a break-in can cut a real hole.

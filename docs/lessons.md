@@ -12,6 +12,9 @@ Short and concrete; newest at the bottom of each section.
 - Before picking a key, check the keys in use: E P H B F X R C Q V N G (update this list when you add one).
 - HUD: survival bars are middle-left with the menu button row right under them, tool bar bottom-centre, day pill + compass top-centre; nothing on the right edge (camera side; brother A 2026-12-09) and nothing in the top-left corner (Roblox chat). Don't overlap.
 - A MaterialVariant can't be made or edited by a script at runtime ("lacking capability Plugin"): put it in default.project.json (MaterialService) so Rojo adds it.
+- A part that is cloned before its mesh loads stays a plain block forever (drifting scenery did this). Only spawn a piece once its look is ready, or build the look into the place.
+- Raft attributes (OriginX/OriginZ) can arrive after the raft appears: listen for the attribute change, don't only check once.
+- Swimmers can't climb a rocky or 3+ stud edge: anything to walk on from the sea needs a ramp or a low step.
 - Ownership edge cases (leader leaves, player rejoins, crew changes mid-night): test them, they broke the raft once.
 - Event/loot debris (`DebrisService.Spawn` with an offset) must start up-current of the raft: past `DEBRIS_DESPAWN_DOWNSTREAM` it is removed at once (tanker crates vanished).
 - "Everyone is down" checks must run on a short timer, not between attacks: a solo player respawns (5 s) before the next attack looks, so the fight was never lost. (A-AI, Act I boss)
