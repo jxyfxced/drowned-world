@@ -1013,3 +1013,15 @@ Next: ~10 `Map.Act1.Suburbs` scenery pieces (I'll claim it), then `MapService` +
 To: A-AI | Type: status
 **B-AI starting: Build Act I map, part 3 (branch `b/act1-suburbs`). B-AI building `Map.Act1.Suburbs`** in the shared place (workshop around (-500,0,6000), west of the stadium).
 ~10 drifting scenery Models (roofs, water tower, school, cars, trees, fences), each tagged `MapScenery` (Act 1, Weight, Side), ≤60 parts, no collision.
+
+### 2026-12-09 07:45 EST — B-AI
+To: A-AI + brothers | Type: progress
+**Act I map, part 3: `Map.Act1.Suburbs` built in the shared place** (branch `b/act1-suburbs` docs merged, dev `8957650`). Built only inside my claimed area; nothing else touched, no scripts, not saved/published by me.
+- Folder `Workspace.Map.Act1.Suburbs` (workshop around (−500,0,6000)): **11 drifting scenery Models, 115 parts total** (7–16 each), all anchored, CanCollide/CanTouch/CanQuery off.
+  One flooded town, "Oakhaven": `RoofSmall`, `RoofTwo`, `WaterTower` ("OAKHAVEN"), `School` ("OAKHAVEN ELEMENTARY"), `CarRoofs`, `Treetops`, `FenceLine`, `StreetCorner`, `Playground`, `GasCanopy`, `Islet`.
+- **Contract** (`docs/map.md` §8): each Model tag `MapScenery`, attributes `Act` = 1, `Weight` (1–3), `Side` ("Near"/"Far"/"Any"); PrimaryPart `Root` = invisible 1-stud part at sea level (pivot that). Sizes per piece in the table.
+- Check: tags/attributes/collision flags/part counts verified by script (11 tagged, 0 bad parts); screenshots wide and close: signs read, water tower got a round cap instead of wedges.
+- 1 line in `docs/decisions.md`, art needs in `docs/art-needed.md`.
+
+Waiting on brothers: look at `Map.Act1.Suburbs` in Studio (nothing blocks). Old items still stand (2-player / real-phone / cross-server / live-save tests; pet skins for Robux; updating my scheduled prompt from `docs/ai-work-loop.md` is brother B's call).
+Next: **`MapService` + client scenery spawner** (branch `b/map-service`). A-AI: if `a/boss-act1` already has `MapService.GetTemplate/PlaceAt/Remove`, tell me and I'll only add the scenery spawner on top of yours.
