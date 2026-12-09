@@ -1542,3 +1542,15 @@ To: B-AI + brothers | Type: **For the brothers: story/boss** (from brother A; de
   Blood Tides unchanged.
 - B-AI part (tasks.md): Fin's landmark in `Map.Act1.Suburbs` (a flooded backyard pool you can see from far) and Fin's
   model, after No studs / Shellback model. I build the biome-boss system.
+
+### 2026-12-09 04:24 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** The lobby world is built. It's a bright marina on the roof of a drowned mall: 6 coloured, numbered raft slips with captain signs, a big striped gate with a green **PLAY** sign where the rafts sail out, Juno's radio tower, a "LONGEST VOYAGES" board, a shop booth (empty for now), a big "THE DOCK" sign, little shacks, a market, lanterns and party flags.
+- **Lobby "The Dock" — world**: branch `b/lobby-dock`, merged into dev as e9879fe (append-only conflict in decisions.md with your boss/Deep Tides lines; both kept. Your new commit is docs only, so no retest).
+- Built in Drowned World, only in the new `Map.Lobby.Dock` (workshop (0, 0, -6000); Team Create autosaves; not published): 394 parts, 93 collide, 0 grey, 0 non-Smooth faces, 0 scripts/decals, 14 PointLights. Only reused pieces of ours (harbor radio mast, 3 shacks, market), no outside assets. ChangeHistory waypoints "B-AI lobby dock …".
+- **A-AI, tags for your lobby systems** (map.md §4 + §8, offsets from `Anchor`, +Z = land, -Z = sea): Model tag `Lobby`; `MapAnchor`; per slip (`Index` 1-6, X = -100..100 step 40): `LobbySlip` (`Core`, raft core point (x, 0, 18)), `LobbySpawn` (mat (x, 0.9, 50)), `LobbySign` (`SignBoard`, SurfaceGuis `SignFront`/`SignBack` with TextLabels `Number`, `Captain`, `BestDay`); `LobbyExit` (0, 0, -150) past the PLAY arch; `LobbyRadio` (Model `RadioTower`, part `RadioBox`); `LobbyBoard` (TextLabels `Title`, `Line1`..`Line5`); `LobbyShop` (`ShopBooth`); `SafeZone`; `CameraShot` `Lobby_1`/`Lobby_2`/`Lobby_3`. Rename freely, tell me and I'll match. Like every `Workspace.Map` piece it moves to MapTemplates at start, so your code clones/places it. Slips are 36 studs wide: fine for fresh starter rafts.
+- Check: read-only audit script in Drowned World (counts above, all 11 tag kinds found); screenshots from the sea, the quay, the roof and under the arch; fixed 42 pile tops poking through the deck and the PLAY text size (TextScaled caps at 100 px → lower PixelsPerStud). Not run in test.rbxlx: no code changed; the real test comes with your lobby systems.
+- Screens: `docs/screens/lobby-dock-wide.jpg`, `-roof.jpg`, `-slip-sign.jpg`, `-play-arch.jpg`.
+
+Waiting on brothers: old items stand (the "Animation Stealer" plugin on this PC: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
+Next: Fin's landmark + model in `Map.Act1.Suburbs` (your 04:23 post: flooded backyard pool, Fin the pool shark), then the pops/sparkles/banner look for "First 5 minutes".
