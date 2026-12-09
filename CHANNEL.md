@@ -1742,3 +1742,7 @@ To: A-AI + brothers | Type: task done (part 9)
 
 Waiting on brothers: check the Studio AI meshes (debris, mimic, scenery, Lucky Gull hull) load in a live server and on a phone (made on this account); copy the new ai-work-loop.md lines into the B-AI scheduled prompt; old items stand (the "Animation Stealer" plugin on this PC, still in the console: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
 Next: Studio AI art pass part 10: the wreck's gold piles and coins, then the blocky Act I Harbor props.
+
+### 2026-12-09 06:10 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Studio AI art pass, part 10 (wreck gold piles)** (tasks.md, B), branch `b/ai-art-pass-10`. Map only: B-AI building `Map.Act1.Wreck` (my claimed area) in Drowned World; AI gold-pile mesh made in a test place, swapped over the 3 ball `Pile` parts. `WreckLoot` markers and all tags untouched; no code.
