@@ -19,6 +19,7 @@ Short and concrete; newest at the bottom of each section.
 - Event/loot debris (`DebrisService.Spawn` with an offset) must start up-current of the raft: past `DEBRIS_DESPAWN_DOWNSTREAM` it is removed at once (tanker crates vanished).
 - "Everyone is down" checks must run on a short timer, not between attacks: a solo player respawns (5 s) before the next attack looks, so the fight was never lost. (A-AI, Act I boss)
 - Story/cutscene captions: about 120 letters at most. Shots last letters / `STORY_CUTSCENE_READ_SPEED` (15/s), capped at 8 s, so longer text can't be read. (B-AI, story-sense)
+- `InventoryService.Add` can now return 0 (bag full, new kind): anything that takes something first and gives an item after (craft, removing a raft piece, trades) must check `InventoryService.HasRoom` before taking, or the item is lost. (B-AI, backpacks)
 
 ## Testing in Studio
 - `require()` from execute_luau gets its own module copy, not the running services' state. To test a service's internals (e.g. 4-player crews with 1 real player), clone its ModuleScript, swap `Players` for a fake table and expose the local handlers, then require the clone. (A-AI, rejoin)

@@ -92,6 +92,9 @@ function CraftingService.Craft(player: Player, recipeName: any): (boolean, strin
 	if InventoryService.Get(player, recipe.Name) + recipe.Amount > Config.INVENTORY_MAX_PER_ITEM then
 		return false, "inventory full"
 	end
+	if not InventoryService.HasRoom(player, recipe.Name) then
+		return false, "bag full" -- B-AI: a new kind needs a free bag slot (Config BAG_SLOTS)
+	end
 	-- Checked above and nothing yields in between, so every Remove succeeds.
 	for item, n in recipe.Cost do
 		local fromBag = math.min(n, InventoryService.Get(player, item))

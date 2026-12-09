@@ -32,8 +32,28 @@ local function originOf(raft: Model): Vector3?
 	return nil
 end
 
-local function rollLoot(player: Player): { [string]: number }
+-- B-AI: backpacks (Config.BAG_PACKS) are found only inside places: one roll per break-in, best pack first, only
+-- a pack better than the one you hold. Rolled before the other loot so a full bag never blocks it (packs take no slot).
+local function rollPack(player: Player, place: any, got: { [string]: number })
+	if typeof(place) ~= "string" then
+		return
+	end
+	local have = InventoryService.BestPack(player)
+	for i = #Config.BAG_PACKS, have + 1, -1 do
+		local pack = Config.BAG_PACKS[i]
+		local chance = pack.Places[place]
+		if chance and rng:NextNumber() <= chance then
+			if InventoryService.Add(player, pack.Item, 1) > 0 then
+				got[pack.Item] = 1
+			end
+			return
+		end
+	end
+end
+
+local function rollLoot(player: Player, place: any): { [string]: number }
 	local got = {}
+	rollPack(player, place, got)
 	for item, roll in Config.LOOT_DROPS do
 		if rng:NextNumber() <= roll[3] then
 			local n = rng:NextInteger(roll[1], roll[2])
@@ -85,7 +105,7 @@ local function hit(player: Player, spot: BasePart)
 	if prompt then
 		prompt.Enabled = false
 	end
-	local got = rollLoot(player)
+	local got = rollLoot(player, spot:GetAttribute("Place"))
 	local parts = {}
 	for item, n in got do
 		table.insert(parts, `{item}={n}`)

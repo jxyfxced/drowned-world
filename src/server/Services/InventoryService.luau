@@ -8,11 +8,21 @@
 --
 -- Server API for other services:
 --   InventoryService.Get(player, item): number
---   InventoryService.Add(player, item, amount): number     -- returns how many were really added (cap)
+--   InventoryService.Add(player, item, amount): number     -- returns how many were really added (cap, bag full = 0)
 --   InventoryService.Remove(player, item, amount): boolean -- all or nothing; false if not enough
 --   InventoryService.GetAll(player): { [string]: number }  -- for SaveService
 --   InventoryService.SetAll(player, items)                 -- for SaveService (load)
+--   InventoryService.HasRoom(player, item): boolean        -- false = a new kind and every bag slot is used
+--   InventoryService.Slots(player): number                 -- bag slots (Config.BAG_SLOTS, or the best backpack held)
+--   InventoryService.BestPack(player): number              -- index in Config.BAG_PACKS of the best pack held, 0 = none
+--
+-- Bag slots (B-AI, Config "Bag slots + backpacks"): one slot per kind of item; backpacks take no slot. Add refuses a
+-- new kind when the bag is full (returns 0) and sets Player attributes "BagFull" (item) + "BagFullCount" for the
+-- client toast; "BagSlots" / "BagUsed" are kept up to date for the Bag panel.
+-- Client request: Remotes.BagRequest:FireServer("Drop", item) throws that whole stack away (server checks the
+-- name, that you hold it, a cooldown; a pack can't be dropped). Reply ("Drop", ok, reasonOrItem).
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
@@ -20,6 +30,13 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local PREFIX = "Item_"
 
 local InventoryService = {}
+
+local packIndex: { [string]: number } = {} -- pack item -> index in Config.BAG_PACKS
+for i, pack in Config.BAG_PACKS do
+	packIndex[pack.Item] = i
+end
+local requestEvent: RemoteEvent
+local lastDrop: { [Player]: number } = {}
 
 local function isItemName(item: any): boolean
 	return typeof(item) == "string" and #item > 0 and #item <= 32 and item:match("^%a+$") ~= nil
@@ -34,13 +51,66 @@ function InventoryService.Get(player: Player, item: string): number
 	return if typeof(v) == "number" then v else 0
 end
 
+-- Kinds of item held that take a slot (packs don't).
+local function used(player: Player): number
+	local n = 0
+	for name, value in player:GetAttributes() do
+		if
+			name:sub(1, #PREFIX) == PREFIX
+			and typeof(value) == "number"
+			and value > 0
+			and not packIndex[name:sub(#PREFIX + 1)]
+		then
+			n += 1
+		end
+	end
+	return n
+end
+
+function InventoryService.BestPack(player: Player): number
+	local best = 0
+	for item, i in packIndex do
+		if i > best and InventoryService.Get(player, item) > 0 then
+			best = i
+		end
+	end
+	return best
+end
+
+function InventoryService.Slots(player: Player): number
+	local best = InventoryService.BestPack(player)
+	return if best > 0 then math.max(Config.BAG_PACKS[best].Slots, Config.BAG_SLOTS) else Config.BAG_SLOTS
+end
+
+local function updateBag(player: Player)
+	player:SetAttribute("BagSlots", InventoryService.Slots(player))
+	player:SetAttribute("BagUsed", used(player))
+end
+
+function InventoryService.HasRoom(player: Player, item: string): boolean
+	if not isItemName(item) then
+		return false
+	end
+	return packIndex[item] ~= nil
+		or InventoryService.Get(player, item) > 0
+		or used(player) < InventoryService.Slots(player)
+end
+
 function InventoryService.Add(player: Player, item: string, amount: number): number
 	if not isItemName(item) or not isCount(amount) then
+		return 0
+	end
+	if not InventoryService.HasRoom(player, item) then
+		player:SetAttribute("BagFull", item)
+		player:SetAttribute("BagFullCount", ((player:GetAttribute("BagFullCount") :: number?) or 0) + 1)
 		return 0
 	end
 	local have = InventoryService.Get(player, item)
 	local new = math.min(have + amount, Config.INVENTORY_MAX_PER_ITEM)
 	player:SetAttribute(PREFIX .. item, new)
+	if have == 0 then
+		updateBag(player)
+	end
 	return new - have
 end
 
@@ -53,6 +123,9 @@ function InventoryService.Remove(player: Player, item: string, amount: number): 
 		return false
 	end
 	player:SetAttribute(PREFIX .. item, have - amount)
+	if have == amount then
+		updateBag(player)
+	end
 	return true
 end
 
@@ -75,10 +148,52 @@ function InventoryService.SetAll(player: Player, items: { [string]: number })
 			player:SetAttribute(PREFIX .. name, math.min(value, Config.INVENTORY_MAX_PER_ITEM))
 		end
 	end
+	updateBag(player) -- a loaded bag keeps everything, even over its slots (new kinds wait for room)
 end
 
-function InventoryService.Init() end
+local function onRequest(player: Player, action: any, item: any)
+	if action ~= "Drop" then
+		return -- not a real action: ignore without a reply
+	end
+	local now = os.clock()
+	if now - (lastDrop[player] or 0) < Config.BAG_DROP_COOLDOWN then
+		requestEvent:FireClient(player, "Drop", false, "too fast")
+		return
+	end
+	lastDrop[player] = now
+	if not isItemName(item) or InventoryService.Get(player, item) <= 0 then
+		requestEvent:FireClient(player, "Drop", false, "not in your bag")
+		return
+	end
+	if packIndex[item] then
+		requestEvent:FireClient(player, "Drop", false, "keep your pack")
+		return
+	end
+	InventoryService.Remove(player, item, InventoryService.Get(player, item))
+	requestEvent:FireClient(player, "Drop", true, item)
+end
 
-function InventoryService.Start() end
+function InventoryService.Init()
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	requestEvent = Instance.new("RemoteEvent")
+	requestEvent.Name = "BagRequest"
+	requestEvent.Parent = remotes
+end
+
+function InventoryService.Start()
+	requestEvent.OnServerEvent:Connect(onRequest)
+	Players.PlayerAdded:Connect(updateBag)
+	for _, player in Players:GetPlayers() do
+		updateBag(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		lastDrop[player] = nil
+	end)
+end
 
 return InventoryService
