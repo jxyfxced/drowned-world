@@ -330,4 +330,8 @@ Rules for the layout:
   hides another.
 - Between places: rows of street lights along Coastal Highway (gas station → suburbs/stadium), boardwalk posts along
   Beach Road (Gator Golf → beach → Splash Cove → harbor), a few floating roofs and buoys. Built as small scenery models.
+  Built (B-AI 2026-12-09) by code, not as shared-place models: `RoadsView.client.luau` draws Config `ACT1_ROUTES`
+  (straight lines place centre → place centre; StreetLight = 3-part lamp post, Boardwalk = 4 pilings + a stand-on
+  plank deck), skipping each place's radius + `ROUTE_PLACE_GAP` and `ROUTE_DECK_CLEAR` around the deck. ~110 parts,
+  9 SpotLights. A new place → add a route row.
 - A place's centre is its Model bounding-box centre; height 0 in its workshop spot = the sea line.
