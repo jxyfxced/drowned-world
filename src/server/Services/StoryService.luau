@@ -125,7 +125,7 @@ function StoryService.PlayRadio(player: Player, act: any): boolean
 		table.insert(pendingRadio[act], player)
 	end
 	player:SetAttribute("StoryAct", act)
-	ShipsLogService.AddEntry(player, Config.STORY_LOG_PREFIX .. beat.Title)
+	ShipsLogService.AddEntry(player, Config.STORY_LOG_PREFIX .. beat.Text)
 	return true
 end
 

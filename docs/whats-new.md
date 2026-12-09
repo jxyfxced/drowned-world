@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-09 — B-AI: **The story now makes sense.** The game opens like real news: a dated emergency alert about a quake at the Deepwell drilling site, a TV news clip, then the Last City radio. Each new Act, Juno's radio log tells you what happened, why, and what to do next, and every boss hides a clue about who caused the flood.
 - 2026-12-09 — B-AI: **Purple nights and a warm raft.** Nights are deep indigo now, and a big warm light over the middle of your raft keeps the deck bright while the dark stays out on the water. The flooded stadium got colourful faded paint.
 - 2026-12-09 — A-AI: **Played 99 Nights again, exploring on foot.** Found: rejoin your game after a disconnect, being
   revived instead of game over, a "Day 5 ×2 reward" banner each dawn, and warnings before monsters appear. All added as ideas.

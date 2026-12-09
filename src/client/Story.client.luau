@@ -11,7 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
-type Beat = { Title: string, Text: string }
+type Beat = { Title: string, Text: string, Speaker: string?, Next: string? }
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Story") :: RemoteEvent
@@ -168,7 +168,7 @@ card.AutoButtonColor = false
 card.Text = ""
 card.AnchorPoint = Vector2.new(0.5, 0)
 card.Position = UDim2.new(0.5, 0, 0, 120) -- under the day label
-card.Size = UDim2.fromOffset(460, 110)
+card.Size = UDim2.fromOffset(460, 160) -- radio log + "what now" line
 card.BackgroundColor3 = SEA
 card.BackgroundTransparency = 0.1
 card.Visible = false
@@ -202,12 +202,13 @@ local function openRadio(act: number)
 	showing += 1
 	local mine = showing
 	cardTitle.Text = `📻  {beat.Title}`
-	cardText.Text = beat.Text
+	local body = if beat.Next then `{beat.Text}\n\n▶ {beat.Next}` else beat.Text
+	cardText.Text = body
 	cardText.MaxVisibleGraphemes = 0
 	card.Visible = true
 	-- Typewriter: the broadcast comes in a few letters at a time.
 	task.spawn(function()
-		local total = utf8.len(beat.Text) or #beat.Text
+		local total = utf8.len(body) or #body
 		for n = 1, total, 2 do
 			if showing ~= mine then
 				return

@@ -215,20 +215,21 @@ local Config = {
 		"Track a build in the Builds tab to keep its items on screen.",
 	},
 
-	-- Story (StoryService, ideas.md #4). Intro panels on a fresh run (day 1, no harbor yet), once per join; then one
-	-- radio broadcast each time a harbor starts a new Act. Lines also go into the ship's log.
-	-- TODO(brother): story text is a first draft; Act-end landmark bosses (ideas.md #4) are Stage 2.
-	STORY_INTRO_PANELS = { -- shown in order; the player clicks through or skips
-		{ Title = "The water rose", Text = "It rained for forty days. Then the sea kept coming. Cities went under one floor at a time." },
-		{ Title = "Everything floats", Text = "Roads, malls and towers are gone. What's left drifts: planks, plastic, scrap. Hook it, or lose it." },
-		{ Title = "A voice on the radio", Text = "One signal still repeats: \"This is the Last City. We are dry. Sail east. Five hundred days.\"" },
-		{ Title = "Your raft", Text = "You have a few planks and a crew. Fish, build, and stay awake when it gets dark. Something out there pretends to be driftwood." },
+	-- Story (StoryService, ideas.md #4). Intro on a fresh run (day 1, no harbor yet), once per join; then one radio log
+	-- each time a harbor starts a new Act. Lines also go into the ship's log. The full story and what each Act reveals:
+	-- docs/story.md. Every text is "evidence" with a date or a source; each beat ends with what to do next.
+	-- TODO(brother): change any wording you like (keep each Text short: about 120 letters fits one cutscene shot).
+	STORY_INTRO_PANELS = { -- shown in order; Speaker = small name above the caption in the intro cutscene
+		{ Title = "EMERGENCY ALERT · March 14", Speaker = "Emergency alert", Text = "Seafloor quake at the Deepwell drilling site. The sea is coming inland. Go to high ground now." },
+		{ Title = "News clip · flood day 40", Speaker = "Channel 6 news", Text = "\"Forty days of rain, and the sea still rises a floor a week. Boats report driftwood that moves.\"" },
+		{ Title = "Radio log · flood day 366", Speaker = "Last City radio", Text = "\"This is the Last City. We are dry behind the seawall. Sail east. Five hundred days.\"" },
+		{ Title = "A year later · your raft", Speaker = "Your raft", Text = "Hook what floats, fish, build, and sail east. At night, if a plank moves, hit it (V)." },
 	},
-	STORY_RADIO = { -- [Act] = broadcast heard when that Act begins at a harbor
-		[2] = { Title = "Radio · Act II", Text = "\"...Last City to all rafts: the drowned suburbs are behind you. Watch the towers ahead, they still have power.\"" },
-		[3] = { Title = "Radio · Act III", Text = "\"...we lost contact with the eastern harbor. If you see their lights, they are not ours. Keep sailing.\"" },
-		[4] = { Title = "Radio · Act IV", Text = "\"...the tide is turning red at night. Crews are taking from crews. Trust your own.\"" },
-		[5] = { Title = "Radio · Act V", Text = "\"...we can see your smoke. One hundred days left. The gates open for anyone who makes it.\"" },
+	STORY_RADIO = { -- [Act] = radio log heard when that Act begins at a harbor. Text = what happened and why; Next = what to do
+		[2] = { Title = "Radio log · day 101", Text = "\"Juno here. That scoreboard was an old mimic. They came up from the Deepwell hole and copy what they see.\"", Next = "Downtown is next. Its power station still hums, and mimics love heat: expect more of them at night." },
+		[3] = { Title = "Radio log · day 201", Text = "\"We lost the eastern harbor. Its lights are still on, but nobody answers. If you see their lights, they are not ours.\"", Next = "Sail past the airport. Don't steer toward any light you didn't build yourself." },
+		[4] = { Title = "Radio log · day 301", Text = "\"The tide runs red at night now, and crews are taking from crews. Hunger does that.\"", Next = "Keep your crew close and guard the raft. The port is ahead, and the big ship there is not empty." },
+		[5] = { Title = "Radio log · day 401", Text = "\"I read the Deepwell files you found. They built our wall before the flood. I'm opening the gates. To everyone.\"", Next = "One hundred days left. Sail east. The first mimic of all is waiting at our wall." },
 	},
 	STORY_LOG_PREFIX = "Radio: ", -- ship's log line = prefix + broadcast title
 	STORY_RADIO_SECONDS = 12, -- a broadcast card closes itself after this long (click closes it sooner)
@@ -299,11 +300,13 @@ local Config = {
 	},
 	BOTTLE_OLD_MESSAGES = { -- notes from before the flood, for when no player bottle is waiting
 		"Day 3 of the rain. The radio says stay home. We're going to the roof.",
-		"To whoever finds this: the north towers held longest. Head east.",
-		"Mum, we got on the ferry. Don't wait for us at the station.",
-		"The sirens stopped. Only the gulls now.",
+		"Day 30. To whoever finds this: the north towers held longest. Head east.",
+		"Day 9. Mum, we got on the ferry. Don't wait for us at the station.",
+		"Day 12. The sirens stopped. Only the gulls now.",
 		"If the water comes for the city, the city will float. That's what Dad says.",
 		"Day 41. Built a raft from doors. Feels like a house that forgot its walls.",
+		"Day 2. Dad works for the Deepwell. He says the quake was not their fault. He won't look at me.",
+		"Day 55. Something that looked like a crate followed our boat all night. In the morning it was gone.",
 	},
 	BOTTLE_COST = { Plastic = 1 }, -- items one throw costs (an empty plastic bottle)
 	BOTTLE_THROW_COOLDOWN = 120, -- seconds between throws by one player

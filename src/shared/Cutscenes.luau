@@ -20,7 +20,7 @@ export type Shot = {
 }
 
 export type Def = { Shots: { Shot } }
-type Beat = { Title: string, Text: string }
+type Beat = { Title: string, Text: string, Speaker: string?, Next: string? }
 
 local function shot(from: Vector3, to: Vector3, lookAt: Vector3, duration: number, caption: string?, speaker: string?): Shot
 	return {
@@ -47,16 +47,16 @@ Cutscenes.Defs = {
 	-- camera spots from the stadium's CameraShot parts (map.md §8).
 	Boss1 = {
 		Shots = {
-			shot(Vector3.new(0, 34, -118), Vector3.new(0, 30, -90), Vector3.new(0, 30, 114), 3.5, "A drowned stadium. The lights are still on."),
-			shot(Vector3.new(-20, 22, 58), Vector3.new(-8, 18, 70), Vector3.new(0, 34, 114), 3, "The scoreboard is watching you.", "Juno (radio)"),
-			shot(Vector3.new(14, 6, -14), Vector3.new(6, 5, -8), Vector3.new(0, 40, 104), 3.5, "THE SCOREBOARD. Dodge the red, then hit the glowing fuse boxes."),
+			shot(Vector3.new(0, 34, -118), Vector3.new(0, 30, -90), Vector3.new(0, 30, 114), 4, "A drowned stadium. Its scoreboard is stuck on MARCH 14."),
+			shot(Vector3.new(-20, 22, 58), Vector3.new(-8, 18, 70), Vector3.new(0, 34, 114), 4, "That is no scoreboard. An old mimic copied it.", "Juno (radio)"),
+			shot(Vector3.new(14, 6, -14), Vector3.new(6, 5, -8), Vector3.new(0, 40, 104), 4, "THE SCOREBOARD. Dodge the red, then hit the glowing fuse boxes."),
 		},
 	},
 	-- Act I boss beaten: the board goes dark and sinks.
 	BossWin1 = {
 		Shots = {
-			shot(Vector3.new(-30, 20, 40), Vector3.new(-10, 14, 50), Vector3.new(0, 26, 114), 3, "The Scoreboard went dark."),
-			shot(Vector3.new(0, 30, -60), Vector3.new(0, 40, -90), Vector3.new(0, 0, 0), 3, "Good work, crew. The harbor is close now.", "Juno (radio)"),
+			shot(Vector3.new(-30, 20, 40), Vector3.new(-10, 14, 50), Vector3.new(0, 26, 114), 4, "It went dark. A Deepwell crew badge floats up from the wreck."),
+			shot(Vector3.new(0, 30, -60), Vector3.new(0, 40, -90), Vector3.new(0, 0, 0), 4, "Deepwell? Keep that badge. The harbor ahead saves your run.", "Juno (radio)"),
 		},
 	},
 } :: { [string]: Def }
@@ -83,22 +83,24 @@ do
 	local intro: { Shot } = {}
 	for i, beat in panels do
 		local m = introMoves[math.min(i, #introMoves)]
-		local speaker = if i == 3 then "Radio" else beat.Title
+		local speaker = beat.Speaker or beat.Title
 		table.insert(intro, shot(m[1], m[2], m[3], readTime(beat.Text), beat.Text, speaker))
 	end
 	Cutscenes.Defs.Intro = { Shots = intro }
 
-	-- ActII..ActV: the raft from above with the Act's title, then the radio line while looking east.
+	-- ActII..ActV: the raft from above with the Act's title, the radio log while looking east, then what to do next (Next).
 	local ROMAN = { "I", "II", "III", "IV", "V" }
 	for act, beat in Config.STORY_RADIO :: { [number]: Beat } do
 		local roman = ROMAN[act]
 		if roman then
-			Cutscenes.Defs["Act" .. roman] = {
-				Shots = {
-					shot(V(0, 70, 90), V(0, 40, 55), V(0, 0, 0), 3, `ACT {roman}`, beat.Title),
-					shot(V(-14, 8, 22), V(14, 11, 18), V(0, 8, -300), readTime(beat.Text), beat.Text, Config.STORY_RADIO_SPEAKER),
-				},
+			local shots = {
+				shot(V(0, 70, 90), V(0, 40, 55), V(0, 0, 0), 3, `ACT {roman}`, beat.Title),
+				shot(V(-14, 8, 22), V(14, 11, 18), V(0, 8, -300), readTime(beat.Text), beat.Text, Config.STORY_RADIO_SPEAKER),
 			}
+			if beat.Next then -- last caption = what to do next (story.md "Evidence")
+				table.insert(shots, shot(V(0, 18, 34), V(0, 26, 50), V(0, 6, -200), readTime(beat.Next), beat.Next, "What now"))
+			end
+			Cutscenes.Defs["Act" .. roman] = { Shots = shots }
 		end
 	end
 end
