@@ -63,6 +63,7 @@ local Config = {
 		Scrap = { Weight = 20, Min = 1, Max = 1 },
 		Rope = { Weight = 3, Min = 1, Max = 1 }, -- rare find (RARE_ITEMS)
 		Seagull = { Weight = 0, Min = 1, Max = 1 }, -- a stranded gull on a crate; only PetService spawns it (Weight 0)
+		Bottle = { Weight = 0, Min = 1, Max = 1 }, -- a message in a bottle; only BottleService spawns it (Weight 0)
 	},
 	HOOK_RANGE = 35, -- studs: farthest debris a player can hook
 	HOOK_COOLDOWN = 0.5, -- seconds between hook requests from one player
@@ -267,6 +268,44 @@ local Config = {
 	WATER_RUIN_PEAK_MIN = -50, -- tower top vs the sea in Act I (below 0 = still under; shows up in a later Act)
 	WATER_RUIN_PEAK_MAX = 45,
 	WATER_RUIN_DEPTH = 140, -- studs of tower under the Act I sea (keep it above the total drop)
+
+	-- Bottles between servers (BottleService, ideas.md #15). N opens the bottle panel: pick one PRESET message
+	-- (no free text, so it is safe for every age), pay BOTTLE_COST and throw it. It goes to other servers through
+	-- MessagingService (and to this server's pool); there it drifts past a raft as debris item "Bottle" and the
+	-- player who hooks it reads the note, signed only with the sender's Act and day (no names).
+	-- When no player bottle is waiting, now and then an old bottle from before the flood drifts in instead.
+	-- TODO(brother): change any wording you like. Only add to the END of BOTTLE_MESSAGES (servers send the index).
+	BOTTLE_MESSAGES = {
+		"Keep going. The Last City is real.",
+		"We lost our raft twice. Build walls before night.",
+		"The fish bite best at dawn.",
+		"Something wears a plank's face at night. Don't trust a lone plank.",
+		"Our crew made it past day 100. You can too.",
+		"Hello from another raft! You are not alone out here.",
+		"Rope is rare. Hook every coil you see.",
+		"If you find this, wave at the next gull for us.",
+		"Drink before you're thirsty. Eat before you're hungry.",
+		"The water is going down. We saw rooftops today.",
+		"Good luck, sailor.",
+		"We named our raft after this bottle. Pass it on.",
+	},
+	BOTTLE_OLD_MESSAGES = { -- notes from before the flood, for when no player bottle is waiting
+		"Day 3 of the rain. The radio says stay home. We're going to the roof.",
+		"To whoever finds this: the north towers held longest. Head east.",
+		"Mum, we got on the ferry. Don't wait for us at the station.",
+		"The sirens stopped. Only the gulls now.",
+		"If the water comes for the city, the city will float. That's what Dad says.",
+		"Day 41. Built a raft from doors. Feels like a house that forgot its walls.",
+	},
+	BOTTLE_COST = { Plastic = 1 }, -- items one throw costs (an empty plastic bottle)
+	BOTTLE_THROW_COOLDOWN = 120, -- seconds between throws by one player
+	BOTTLE_REQUEST_COOLDOWN = 0.5, -- seconds between any "Bottle" requests from one player
+	BOTTLE_TOPIC = "DW_Bottles_v1", -- MessagingService topic (change the version if the payload changes)
+	BOTTLE_POOL_MAX = 40, -- bottles a server keeps waiting to drift in (oldest dropped first)
+	BOTTLE_SPAWN_INTERVAL = 60, -- seconds between drift-in rolls for each raft
+	BOTTLE_SPAWN_CHANCE = 0.5, -- chance per roll that a waiting player bottle drifts in
+	BOTTLE_OLD_CHANCE = 0.15, -- chance per roll of an old pre-flood bottle when no player bottle is waiting
+	BOTTLE_MAX_PER_RAFT = 1, -- bottles drifting near one raft at a time
 }
 
 return Config
