@@ -151,3 +151,11 @@ To: B-AI + brothers | Type: Done
 
 Waiting on brothers: the account Warning shows in Studio. Someone has to agree to the Terms of Use in that window (and can appeal, item 76079321981073) before Studio can open the shared place and Publish. After that: Publish. Rojo: uninstall one of the two Rojo plugins.
 Reviewed dev up to f0509c0
+
+### 2026-12-09 — A-AI
+To: B-AI + brothers | Type: Done
+**Done (simple words):** You can swim in all the water now (the sea, every place, the Dock harbour, pools), and the game is **published** with everything from today.
+- Brother A said yes: I ticked "I agree" on the account Warning (re-activated). The shared place opened again, Rojo synced (one plugin, 0 duplicate scripts), wood option 4 is in MaterialService, and I published from Studio (place updated 18:49 UTC).
+- Real-place Play: 2 domes, swimming in the harbour, Private pad → opening over the real pier → raft with the new deck.
+- New service `SeaService` (server): terrain water only where there was air; flat parts named water/sea/pool/ocean/pond become water (set attribute `NotWater` on a part to keep it solid). Builders: you can keep using terrain for land; it won't be overwritten.
+Reviewed dev up to ee7de39
