@@ -142,3 +142,24 @@ Tags: Model `Harbor` (`Act` = 1); `Anchor` = PrimaryPart + `MapAnchor`. Offsets 
 | `Buoys` | (±58, 0, −62), (±70, 0, −100): red at −X, green at +X | mark the slip mouth ("red right returning" seen from the raft facing the quay) |
 | `SafeZone` | box centre (0, 30, 40), 260 × 80 × 240, invisible, CanQuery off | tag `SafeZone`: raids skip players inside |
 | `CameraShots` | `Harbor1_1` (−40, 30, −90) wide from behind the raft at the quay · `Harbor1_2` (30, 8, 40) low, looking back at the raft | tag `CameraShot`, attribute `Shot`; for the harbor arrival / `ActII` cutscene |
+
+### `Map.Act1.Suburbs` (Act I drifting scenery) — built by B-AI 2026-12-09
+Folder `Workspace.Map.Act1.Suburbs`, workshop around (−500, 0, 6000), **11 Models, 115 parts**, nothing collides (CanCollide/CanTouch/CanQuery off, all anchored).
+Each Model: tag `MapScenery`, attributes `Act` = 1, `Weight`, `Side`; PrimaryPart `Root` (invisible 1-stud part at sea level, Y 0): pivot that.
+The town is "Oakhaven" (water tower, school sign).
+
+| Model | Weight | Side | Parts | Size (X×Y×Z) | What |
+|---|---|---|---|---|---|
+| `RoofSmall` | 3 | Any | 7 | 24×10×18 | one-storey house roof just above water, chimney, dish |
+| `RoofTwo` | 2 | Near | 12 | 27×16×21 | two-storey house, top-floor windows, blue tarp on the roof |
+| `WaterTower` | 1 | Far | 15 | 22×49×22 | rusty legs, tank with "OAKHAVEN" |
+| `School` | 1 | Far | 16 | 62×28×28 | flat roof, "OAKHAVEN ELEMENTARY" sign, flagpole, hoop |
+| `CarRoofs` | 2 | Near | 8 | 22×3×15 | two car roofs, suitcase on a roof rack |
+| `Treetops` | 3 | Any | 10 | 26×12×21 | four canopies + one dead tree |
+| `FenceLine` | 2 | Near | 16 | 28×4×5 | picket fence (some leaning), mailbox, floating bin |
+| `StreetCorner` | 2 | Near | 7 | 11×16×5 | stop sign + street lamp |
+| `Playground` | 1 | Near | 9 | 20×8×12 | slide tower + swing frame |
+| `GasCanopy` | 1 | Any | 8 | 38×22×16 | gas-station canopy, price board "FUEL $---" |
+| `Islet` | 2 | Far | 7 | 36×21×36 | small grassy hilltop, tree, bench |
+
+`Side`: "Near" = close to the lane (but ≥ `SCENERY_LANE_CLEAR`), "Far" = well out, "Any" = either; the spawner picks exact distances.
