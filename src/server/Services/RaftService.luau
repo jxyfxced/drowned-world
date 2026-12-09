@@ -52,7 +52,7 @@ local COLORS: { [string]: Color3 } = {
 -- Placeholder bench models (TODO(brother): art, see docs/art-needed.md).
 local BENCH_LOOK: { [number]: { color: Color3, material: Enum.Material, label: string } } = {
 	[1] = { color = Color3.fromRGB(95, 65, 40), material = Enum.Material.Wood, label = "Bench I" },
-	[2] = { color = Color3.fromRGB(80, 85, 95), material = Enum.Material.DiamondPlate, label = "Bench II" },
+	[2] = { color = Color3.fromRGB(60, 130, 150), material = Enum.Material.DiamondPlate, label = "Bench II" }, -- teal steel, not grey
 }
 
 local function addBenchModel(piece: BasePart, tier: number)
@@ -60,15 +60,31 @@ local function addBenchModel(piece: BasePart, tier: number)
 	local bench = Instance.new("Part")
 	bench.Name = "Bench"
 	bench.Anchored = true
-	bench.Size = Vector3.new(Config.RAFT_CELL_SIZE * 0.6, 2.6, Config.RAFT_CELL_SIZE * 0.35)
-	bench.Position = piece.Position + Vector3.new(0, (piece.Size.Y + bench.Size.Y) / 2, 0)
+	-- Quality pass: a table top on two legs (reads as a workbench); same footprint and height as the old block.
+	local width, depth, height = Config.RAFT_CELL_SIZE * 0.6, Config.RAFT_CELL_SIZE * 0.35, 2.6
+	local topY = piece.Position.Y + piece.Size.Y / 2 + height
+	bench.Size = Vector3.new(width, 0.5, depth)
+	bench.Position = Vector3.new(piece.Position.X, topY - 0.25, piece.Position.Z)
+	for _, side in { -1, 1 } do
+		local leg = Instance.new("Part")
+		leg.Name = "BenchLeg"
+		leg.Anchored = true
+		leg.CanQuery = false
+		leg.Size = Vector3.new(0.5, height - 0.5, depth * 0.8)
+		leg.Position = Vector3.new(piece.Position.X + side * (width / 2 - 0.4), topY - 0.5 - leg.Size.Y / 2, piece.Position.Z)
+		leg.Color = Color3.fromRGB(95, 65, 40)
+		leg.Material = Enum.Material.Wood
+		leg.TopSurface = Enum.SurfaceType.Smooth
+		leg.BottomSurface = Enum.SurfaceType.Smooth
+		leg.Parent = piece
+	end
 	bench.Color = look.color
 	bench.Material = look.material
 	bench.TopSurface = Enum.SurfaceType.Smooth
 	bench.BottomSurface = Enum.SurfaceType.Smooth
 	local tag = Instance.new("BillboardGui")
 	tag.Size = UDim2.fromOffset(110, 26)
-	tag.StudsOffset = Vector3.new(0, 2.6, 0)
+	tag.StudsOffset = Vector3.new(0, 1.6, 0)
 	tag.MaxDistance = 40
 	tag.AlwaysOnTop = false
 	local text = Instance.new("TextLabel")

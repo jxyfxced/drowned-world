@@ -56,7 +56,7 @@ Cutscenes.Defs = {
 	BossWin1 = {
 		Shots = {
 			shot(Vector3.new(-30, 20, 40), Vector3.new(-10, 14, 50), Vector3.new(0, 26, 114), 4, "It's dark! A Deepwell badge floats up."),
-			shot(Vector3.new(0, 30, -60), Vector3.new(0, 40, -90), Vector3.new(0, 0, 0), 4, "Keep that badge. The harbor saves you!", "Juno (radio)"),
+			shot(Vector3.new(0, 30, -60), Vector3.new(0, 40, -90), Vector3.new(0, 0, 0), 4, "Keep that badge. The harbor is safe!", "Juno (radio)"),
 		},
 	},
 } :: { [string]: Def }
