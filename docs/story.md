@@ -233,6 +233,13 @@ to be where they are, **Juno** (radio voice). The dry town is a client-only set 
 4. **The quake** (2:14 pm). Everything shakes, you stumble, the vendor lets go and the balloons fly up (now they float
    for a reason), the rig's flare bursts out at sea. "Then the ground shook. Hard."
 5. **Close: the alert** (2:15 pm). Your phone alarm, you look back at the sea. "Big wave coming! Get to safety now!"
+   **The cast** (the same people you find later at sea, so rescuing them means something): Rosa sells balloons and
+   waves at everyone; Grandpa Joe films the rig from the rail; Coach Dale is on his beach run; Nurse June sunbathes on
+   her day off; Mo laughs in his ice cream shop door with two friends; Hank drives down Palm Street; little Max shows
+   off his red balloon. At the quake a friend drops her ice cream, Hank swerves and jumps out of his car.
+5b. **The push** (2:16 pm, aftershock; high, from the sea end of Palm Street). Max froze in the road; Hank's empty car
+   rolls at him; Coach Dale runs in and shoves him clear. Max tumbles onto the sidewalk; his balloon shoots off, then
+   slowly floats up over the town. Dale checks on him and they run. "Coach Dale pushed a kid out of the way!"
 6. **Tracking: run home.** The camera runs beside you up the street; a car swerved and stopped, people run past it.
    Everyone runs the same way on screen (180° rule). "Everyone ran home to their family."
 7. **Over the shoulder: the wave.** You look back, the wall of water comes up the street behind the runners.

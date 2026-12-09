@@ -94,3 +94,4 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-09 (A-AI): a BillboardGui parented inside a ScreenGui never draws; parent it to PlayerGui (or the part). And setting FontFace on Roblox's own chat labels breaks the chat (Enum.Font.Unknown): leave CoreGui/Chat screens alone in global style passes.
 - 2026-12-09 (A-AI): Studio user_mouse_input y is below the top bar (about 58 px less than WorldToViewportPoint y); and newer emoji (🪙) show as a box in Roblox, check each icon in a screenshot.
 - 2026-12-09 (A-AI): os.time() is ~1.8 billion: a 'sane count' check with a 1e9 limit throws away every timestamp. And SupplyBenchService sets up a raft core one step later (task.defer) and resets FireLevel/Store_*: set restored raft values again after a short delay.
+- 2026-12-09 (A-AI): a high camera looking across a crowd makes people in front of a car look like they stand on it; shoot along the street (from one end) so runners pass to the side.

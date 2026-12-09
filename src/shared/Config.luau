@@ -589,6 +589,10 @@ local Config = {
 			-- close-up: every phone buzzes
 			{ T = 4.5, Fx = "Alert", Fov = 45, Speaker = "EMERGENCY ALERT · March 14, 2:15 pm", Text = "Big wave coming! Get to safety now!",
 				Cam = { Vector3.new(8.3, 6.4, 36), Vector3.new(8.8, 6.1, 33.5), Vector3.new(9.5, 5.2, 26) } },
+			-- high, from the sea end looking up Palm Street (the crowd runs off to the side): the aftershock rolls Hank's empty car at little Max, frozen in the
+			-- road; Coach Dale shoves him clear; his balloon zips off, then drifts up over the town
+			{ T = 4.5, Fx = "Shake", Fov = 55, Speaker = "Palm Street · 2:16 pm", Text = "Coach Dale pushed a kid out of the way!",
+				Cam = { Vector3.new(-4, 20, 2), Vector3.new(-4, 20.5, 4.5), Vector3.new(-5, 1, 21), Vector3.new(-5.5, 3, 20) } },
 			-- tracking beside you as the town runs home (screen direction: always running to the right)
 			{ T = 4.5, Fx = "Alert", Fov = 70, Speaker = "Palm Street · 2:16 pm", Text = "Everyone ran home to their family.",
 				Cam = { Vector3.new(-1, 6, 21), Vector3.new(-1, 6, 63), Vector3.new(7.5, 3, 26), Vector3.new(7.5, 3, 68) } },

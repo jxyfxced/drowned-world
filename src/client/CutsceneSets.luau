@@ -374,10 +374,63 @@ local LOOKS = {
 	{ Color3.fromRGB(170, 120, 90), Color3.fromRGB(255, 140, 50), Color3.fromRGB(50, 50, 60) },
 }
 
--- A townsperson in stage space with feet at (x, y, z), facing (fx, fz); isKid = a smaller child.
-local function townie(c: Ctx, x: number, y: number, z: number, fx: number, fz: number, look: number, anim: string?, isKid: boolean?): Model?
-	local l = LOOKS[(look - 1) % #LOOKS + 1]
-	local m = npc(c, S(c, x, y, z), S(c, fx, y, fz), l[1], l[2], l[3], anim)
+-- A real actor for a cast name: a Model with that name in ReplicatedStorage.CutsceneActors (Humanoid +
+-- HumanoidRootPart). The brothers drop finished characters there and they replace the block figures, no code change.
+local function realActor(c: Ctx, name: string, feet: Vector3, face: Vector3, anim: string?): Model?
+	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("CutsceneActors")
+	local src = folder and folder:FindFirstChild(name)
+	if not (src and src:IsA("Model") and src:FindFirstChildOfClass("Humanoid") and src:FindFirstChild("HumanoidRootPart")) then
+		return nil
+	end
+	local m = (src :: Model):Clone()
+	for _, d in m:GetDescendants() do
+		if d:IsA("Script") or d:IsA("LocalScript") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+		end
+	end
+	local h = m:FindFirstChildOfClass("Humanoid") :: Humanoid
+	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	h.PlatformStand = true
+	local r = m:FindFirstChild("HumanoidRootPart") :: BasePart
+	r.Anchored = true
+	put(m, feet, face)
+	m.Parent = c.folder
+	if anim then
+		play(m, anim, true)
+	end
+	return m
+end
+
+-- The look of a helper you meet later at sea (Config.CAMP.Helpers), so the townspeople in the movie are the same
+-- people you find again.
+local function helperLook(name: string): any
+	for _, h in (Config.CAMP :: any).Helpers do
+		if h.Name == name then
+			return h
+		end
+	end
+	return nil
+end
+
+-- A townsperson in stage space with feet at (x, y, z), facing (fx, fz); isKid = a smaller child. `name` = a cast name:
+-- a real actor model if there is one, else a helper's colours, else LOOKS[look].
+local function townie(c: Ctx, x: number, y: number, z: number, fx: number, fz: number, look: number, anim: string?, isKid: boolean?, name: string?): Model?
+	local feet, at = S(c, x, y, z), S(c, fx, y, fz)
+	local m = if name then realActor(c, name, feet, at, anim) else nil
+	if not m then
+		local h = if name then helperLook(name) else nil
+		if h then
+			m = npc(c, feet, at, h.Skin, h.Shirt, h.Pants, anim, h.HatColor)
+		else
+			local l = LOOKS[(look - 1) % #LOOKS + 1]
+			m = npc(c, feet, at, l[1], l[2], l[3], anim)
+		end
+	end
+	if m and name then
+		m.Name = name
+	end
 	if m and isKid then
 		pcall(function()
 			m:ScaleTo(0.65)
@@ -432,7 +485,7 @@ end
 
 -- A balloon on a string. While tied, the string runs from tie() (a hand) up to the balloon, which bobs a little;
 -- set b.free = true (someone let go) and it floats away, the string hanging under it. Never a free balloon for no reason.
-type Balloon = { free: boolean }
+type Balloon = { free: boolean, kick: Vector3?, rise: number? }
 local function balloon(c: Ctx, color: Color3, tie: () -> Vector3?, lift: Vector3): Balloon
 	local b: Balloon = { free = false }
 	local ball = part(c, V(1.5, 1.8, 1.5), CFrame.new(), color, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
@@ -449,7 +502,12 @@ local function balloon(c: Ctx, color: Color3, tie: () -> Vector3?, lift: Vector3
 		local t = os.clock() + seed
 		local low: Vector3
 		if b.free and pos then
-			pos += V(math.sin(t) * 0.8, 5, math.cos(t * 0.7) * 0.8) * dt
+			-- a fling (kick) shoots it off fast and fades; then it drifts up at its own speed
+			local kick = b.kick or Vector3.zero
+			pos += (V(math.sin(t) * 0.8, b.rise or 5, math.cos(t * 0.7) * 0.8) + kick) * dt
+			if b.kick then
+				b.kick = kick * math.exp(-dt * 2.4)
+			end
 			low = (pos :: Vector3) - V(math.sin(t * 2) * 0.4, lift.Y, 0)
 		else
 			local p = tie()
@@ -689,7 +747,7 @@ local function town(c: Ctx): number
 	end
 	-- parked cars at the curbs (front = -z; turned round on the other side)
 	carAt(c, car(c, Color3.fromRGB(80, 130, 220)), 5.2, 38, 0)
-	carAt(c, car(c, Color3.fromRGB(240, 240, 240)), -5.2, 12, math.pi)
+	carAt(c, car(c, Color3.fromRGB(240, 240, 240)), -5.2, 60, math.pi) -- up the street: clear of Hank's rolling car
 	carAt(c, car(c, Color3.fromRGB(230, 70, 60)), -5.2, 128, math.pi)
 	-- the beach: an umbrella and a towel, a lifeguard tower, a sandcastle
 	box(c, V(0.3, 7, 0.3), -22, 2.3, -50, WHITE)
@@ -726,7 +784,7 @@ end
 
 local builders: { [string]: (Ctx) -> () } = {}
 
--- The day of the flood, one continuous set over 8 shots (marks 1..8): a normal afternoon; 2:14 the quake; 2:15 the
+-- The day of the flood, one continuous set over 9 shots (marks 1..9): a normal afternoon; 2:14 the quake; 2:15 the
 -- alert; everyone runs home; the sea comes up Palm Street when you are almost at your gate. Everyone stands where
 -- what they do makes sense: the vendor behind her cart, the kid by her mom, the man at the rail, people on sidewalks.
 builders.Town = function(c)
@@ -745,7 +803,8 @@ builders.Town = function(c)
 	end)
 	local sea = town(c)
 	local walkY, roadY, sandY = 0.5, 0.1, -1.2
-	local m3, m4, m5, m6, m7, m8 = mark(c, 3), mark(c, 4), mark(c, 5), mark(c, 6), mark(c, 7), mark(c, 8)
+	local m3, m4, m5 = mark(c, 3), mark(c, 4), mark(c, 5)
+	local mPush, m6, m7, m8 = mark(c, 6), mark(c, 7), mark(c, 8), mark(c, 9)
 	-- You: looking in the surf shop window, then walking home up the right sidewalk.
 	local me = actor(c, S(c, 9.5, walkY, -9), S(c, 20, walkY, -9), "Idle")
 	-- Mom on the path in front of your porch (out from under the porch roof, so her waving arm is free), your
@@ -758,7 +817,7 @@ builders.Town = function(c)
 	for _, x in { -7.5, -4.5 } do
 		box(c, V(0.4, 1.2, 1.2), x, 0.9, -25.9, Color3.fromRGB(40, 40, 45), Enum.Material.SmoothPlastic, 0, Enum.PartType.Cylinder)
 	end
-	local vendor = townie(c, -6, walkY, -29.2, -6, -20, 6, "Talk")
+	local vendor = townie(c, -6, walkY, -29.2, -6, -20, 6, "Talk", false, "Rosa") -- Rosa sells balloons on fun day
 	local mother = townie(c, -7.2, walkY, -24.6, -6.5, -30, 1, "Talk")
 	local girl = townie(c, -5.2, walkY, -24.6, -5.5, -30, 2, "Idle", true)
 	local bunch: { Balloon } = {}
@@ -769,11 +828,11 @@ builders.Town = function(c)
 	balloon(c, BALLOONS[3], handOf(girl), V(0.3, 3.6, 0)) -- her own: she keeps hold of it
 	-- The beach walk: a man leans on the rail looking at the sea. On the sand: a jogger by the water, a sunbather, a kid
 	-- at her sandcastle.
-	local leaner = townie(c, 6, walkY, -32.6, -40, -380, 3, "Photo") -- a photo of the rig out at sea
+	local leaner = townie(c, 6, walkY, -32.6, -40, -380, 3, "Photo", false, "Grandpa Joe") -- filming the rig out at sea
 	phone(leaner)
-	local jogger = townie(c, 80, -1.6, -80, -10, -80, 4, "Run")
+	local jogger = townie(c, 80, -1.6, -80, -10, -80, 4, "Run", false, "Coach Dale") -- on his beach run
 	local jogTween = move(c, jogger, -10, -1.6, -80, m4 - (os.clock() - c.t0), "Run", 0.8)
-	local sunbather = townie(c, -19, sandY, -50, -19, -80, 2, "Sit")
+	local sunbather = townie(c, -19, sandY, -50, -19, -80, 2, "Sit", false, "Nurse June") -- her day off
 	if sunbather then
 		put(sunbather, S(c, -19, sandY, -50), S(c, -19, sandY, -80), 1.4)
 	end
@@ -784,19 +843,64 @@ builders.Town = function(c)
 	-- Two friends with ice creams outside the ice cream shop, chatting.
 	local f1 = townie(c, -10, walkY, -4, -10, -1, 4, "Talk")
 	local f2 = townie(c, -10, walkY, -1, -10, -4, 1, "Laugh")
-	hold(f1, V(0.4, 0.8, 0.4), Color3.fromRGB(230, 190, 120))
+	local cone = hold(f1, V(0.4, 0.8, 0.4), Color3.fromRGB(230, 190, 120))
 	hold(f2, V(0.4, 0.8, 0.4), Color3.fromRGB(230, 190, 120))
+	-- Mo in the door of his ice cream shop, chatting with them.
+	local mo = townie(c, -11.3, walkY, -6.5, -10, -2.5, 1, "Talk", false, "Mo")
+	-- Little Max on the sidewalk by the bait shop with his red balloon.
+	local maxKid = townie(c, -9.5, walkY, 24, -6, 24, 4, "Idle", true)
+	local maxBalloon = balloon(c, BALLOONS[1], handOf(maxKid), V(0.3, 3.6, 0))
+	-- Everyone has their own way of passing the time (their personality), until the quake stops it all.
+	local calm = true
+	local function routine(m: Model?, steps: { { any } })
+		if not m then
+			return
+		end
+		task.spawn(function()
+			task.wait(math.random() * 1.5)
+			local i = 1
+			while alive(c) and calm do
+				play(m, steps[i][1], true)
+				local stop = os.clock() + steps[i][2]
+				while alive(c) and calm and os.clock() < stop do
+					task.wait(0.1)
+				end
+				i = i % #steps + 1
+			end
+		end)
+	end
+	routine(vendor, { { "Talk", 2.8 }, { "Cheer", 1.6 }, { "Laugh", 1.6 } }) -- Rosa: chatty, waves at everyone
+	routine(mother, { { "Talk", 2.6 }, { "Point", 1.4 }, { "Laugh", 1.8 } })
+	routine(girl, { { "Idle", 1.2 }, { "Dance", 2.2 } }) -- can't stand still: she got a balloon
+	routine(leaner, { { "Photo", 4 }, { "Lean", 3.5 }, { "Point", 1.5 } }) -- Grandpa Joe: films the rig, tells stories
+	routine(f1, { { "Talk", 2.4 }, { "Laugh", 1.6 } })
+	routine(f2, { { "Laugh", 1.8 }, { "Talk", 2.2 }, { "Point", 1 } })
+	routine(mo, { { "Talk", 2.5 }, { "Clap", 1.5 }, { "Laugh", 1.8 } }) -- Mo: loud and happy
+	routine(maxKid, { { "Idle", 1.5 }, { "Dance", 2 }, { "Point", 1.2 } }) -- Max shows off his balloon
+	routine(mom, { { "Cheer", 3 }, { "Idle", 1.4 } })
+	routine(bro, { { "Idle", 1.2 }, { "Dance", 2.4 } })
 	-- Traffic: a car along Shore Drive; another coming down Palm Street that stops dead at the quake.
 	local passer = car(c, Color3.fromRGB(255, 200, 60))
 	local downCar = car(c, Color3.fromRGB(90, 200, 150))
+	local zStop = 150 - m4 * 8 -- where Hank's car stops at the quake
 	task.spawn(function()
 		while alive(c) do
 			local t = os.clock() - c.t0
 			carAt(c, passer, -150 + math.min(t, m4) * 22, -14.5, -math.pi / 2)
-			-- at the quake the driver swerves across and stops; later everyone runs past the empty car
-			carAt(c, downCar, if t < m4 then 3.5 else -4.2, 150 - math.min(t, m4) * 8, if t < m4 then 0 else 0.3)
+			-- at the quake Hank swerves across and stops, then jumps out; the aftershock rolls his empty car down
+			-- Palm Street at the push (shot 6), through the spot where Max stood
+			local z = 150 - math.min(t, m4) * 8
+			if t > mPush + 0.6 then
+				local k = math.clamp((t - mPush - 0.6) / 2.4, 0, 1)
+				z = zStop - (zStop - 6) * k * k * (3 - 2 * k)
+			end
+			carAt(c, downCar, if t < m4 then 3.5 else -4.2, z, if t < m4 then 0 else 0.3)
 			task.wait()
 		end
+	end)
+	local hank: Model? = nil
+	after(c, m4 + 0.5, function()
+		hank = townie(c, -7.4, roadY, zStop + 0.5, -7.4, zStop - 10, 1, "Scared", false, "Hank")
 	end)
 	-- Out at sea: the Deepwell rig, drilling.
 	local rigBase = S(c, -60, sea, -380)
@@ -811,10 +915,12 @@ builders.Town = function(c)
 	end)
 	-- Shot 4 (2:14): the quake. Everyone stops and ducks; the rig bursts out at sea; the car stops dead.
 	after(c, m4, function()
+		calm = false
 		if jogTween then
 			jogTween:Cancel()
 		end
-		for _, m in { me, vendor, mother, girl, leaner, jogger, f1, f2, bro } do
+		-- Grandpa Joe keeps filming; everyone else ducks. Dale's ice cream friend drops her cone.
+		for _, m in { me, vendor, mother, girl, jogger, f1, f2, bro, mo, maxKid, mom } do
 			if m then
 				play(m, "Scared", true)
 			end
@@ -827,9 +933,27 @@ builders.Town = function(c)
 			end
 		end
 	end)
+	after(c, m4 + 0.3, function()
+		if cone and cone.Parent then
+			for _, w in cone:GetChildren() do
+				if w:IsA("WeldConstraint") then
+					w:Destroy()
+				end
+			end
+			cone.Anchored = true
+			tween(cone, 0.45, { CFrame = CFrame.new(S(c, -10.3, walkY + 0.25, -3.6)) * CFrame.Angles(math.rad(80), 0, 0.4) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end
+	end)
 	after(c, m4 + 1.2, function()
 		if flame then
 			burst(c, rigBase, flame)
+		end
+	end)
+	after(c, m4 + 1.5, function() -- the rig bursts: Joe and Dale point out to sea
+		for _, m in { leaner, jogger } do
+			if m then
+				play(m, "Point", true)
+			end
 		end
 	end)
 	-- Shot 5 (2:15): every phone buzzes. The vendor lets go of her balloons to grab hers.
@@ -856,13 +980,71 @@ builders.Town = function(c)
 		move(c, girl, 5.9, roadY, 300, 325 / 11, "Run", 1.3)
 	end)
 	after(c, m5 + 1.6, function()
-		move(c, vendor, -2, roadY, 300, 330 / 10.5, "Run")
-		move(c, leaner, -4.5, roadY, 300, 333 / 11.5, "Run")
-		move(c, jogger, 1, roadY, 300, 380 / 7.5, "Run", 0.7) -- from the far beach: still in the street as the wave comes
+		move(c, vendor, 1.5, roadY, 300, 330 / 10.5, "Run")
+		move(c, leaner, 2.5, roadY, 300, 333 / 11.5, "Run", 0.8) -- Joe is slower
 		move(c, f1, -9.5, walkY, 300, 304 / 10, "Run")
 		move(c, f2, -8.5, walkY, 300, 301 / 10.5, "Run")
-		move(c, sunbather, -2.5, roadY, 300, 350 / 7, "Run", 0.7)
+		move(c, sunbather, 3, roadY, 300, 350 / 7, "Run", 0.7)
 		move(c, digger, 0, roadY, 300, 360 / 11, "Run", 1.3)
+		move(c, mo, -10.3, walkY, 300, 307 / 9.5, "Run")
+		move(c, hank, -8.5, walkY, 300, (300 - zStop) / 10, "Run")
+	end)
+	-- Shot 6 (2:16, aftershock): Max froze in the road; Hank's empty car rolls down at him; Coach Dale runs in and
+	-- shoves him clear. Max tumbles onto the sidewalk; his balloon zips off fast, then slowly rises over the town.
+	after(c, mPush, function()
+		if maxKid then
+			put(maxKid, S(c, -3.6, roadY, 18.5), S(c, -3.6, roadY, 40))
+			play(maxKid, "Scared", true)
+		end
+		if jogger then
+			put(jogger, S(c, 8, walkY, 6), S(c, -3, walkY, 18))
+		end
+		move(c, jogger, -2.3, roadY, 17.8, 1, "Run", 1.4)
+	end)
+	after(c, mPush + 1, function()
+		if jogger then
+			play(jogger, "Throw", false, 1.8) -- the shove
+		end
+		maxBalloon.free = true
+		maxBalloon.kick = c.stage:VectorToWorldSpace(V(-9, 13, -5))
+		maxBalloon.rise = 1.8
+		local r = maxKid and maxKid:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if maxKid and r then
+			local up = upOf(maxKid)
+			local turn = CFrame.lookAt(Vector3.zero, c.stage:VectorToWorldSpace(V(-1, 0, 0.2))).Rotation
+			local mid, land = S(c, -6.6, walkY + 1.8, 17.6), S(c, -9.2, walkY, 16.6)
+			local a = TweenService:Create(r, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ CFrame = CFrame.new(mid + V(0, up, 0)) * turn * CFrame.Angles(0, 0, math.rad(45)) })
+			a:Play()
+			a.Completed:Once(function()
+				if r.Parent then
+					tween(r, 0.22, { CFrame = CFrame.new(land + V(0, 0.45, 0)) * turn * CFrame.Angles(0, 0, math.rad(85)) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				end
+			end)
+		end
+	end)
+	after(c, mPush + 1.3, function() -- Dale stumbles onto the sidewalk and watches the car go by
+		move(c, jogger, -8.4, walkY, 20.5, 0.45, "Run", 1)
+	end)
+	after(c, mPush + 1.8, function()
+		face(c, jogger, -4.2, 8)
+		if jogger then
+			play(jogger, "Scared", true)
+		end
+	end)
+	after(c, mPush + 2.4, function() -- Max sits up; Dale checks on him and waves him along: run!
+		if maxKid then
+			put(maxKid, S(c, -9.2, walkY, 16.6), S(c, -9.2, walkY, 40))
+			play(maxKid, "Scared", true)
+		end
+		face(c, jogger, -9.2, 16.6)
+		if jogger then
+			play(jogger, "Point", true)
+		end
+	end)
+	after(c, mPush + 3.3, function()
+		move(c, jogger, -8.4, walkY, 300, 280 / 11, "Run", 1.2)
+		move(c, maxKid, -9.8, walkY, 300, 283 / 8, "Run", 1.3)
 	end)
 	-- Shot 6 (2:16): you put the phone away and run up Palm Street toward home.
 	after(c, m6, function()
