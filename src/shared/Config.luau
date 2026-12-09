@@ -33,6 +33,7 @@ local Config = {
 	RAFT_REACH = 20, -- studs: max distance from a player to a cell they build on or repair
 	RAFT_ACTION_COOLDOWN = 0.25, -- seconds between a player's raft actions
 	RAFT_REPAIR_AMOUNT = 25, -- health restored per repair
+	RAFT_REPAIR_COST = { Plank = 1 }, -- items taken per repair (docs/decisions.md)
 	RAFT_PIECES = {
 		-- Cost = items taken from the builder's inventory when placed (given back when removed; nothing back
 		-- when it breaks). BenchTier = this piece is a crafting bench of that tier (CraftingService).

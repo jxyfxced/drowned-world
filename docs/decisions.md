@@ -5,3 +5,23 @@ bottom. Change anything here and tell the AIs on the channel.
 
 | Date | Question | Choice | Why | Where to change it |
 |---|---|---|---|---|
+| 2026-12-09 | Does a breaking raft piece hurt the player standing on it? | No: they just fall in. | Falling in already costs time and risk; double punishment feels bad for kids. | `RaftService.Damage` (health <= 0 branch) |
+| 2026-12-09 | Leader presses "Leave" but stays in the server: does the raft stay with the crew? | Leader keeps it; the crew moves to the new leader's own raft. | Simplest and fair: you built it, you keep it; leaving the server still hands it over. | `RaftService.onPlayerRemoving` / `passRaftToNewLeader` |
+| 2026-12-09 | Do raft Foundations cost Planks? | Yes, 2 Plank (already on dev), refunded on remove, lost when broken. | Gives debris a purpose from minute one. | Config `RAFT_PIECES[..].Cost` |
+| 2026-12-09 | Does Repair cost items? | Yes, 1 Plank per repair (+25 HP). | Free repair made raft damage meaningless; 1 Plank is cheap but not nothing. | Config `RAFT_REPAIR_COST`, `RAFT_REPAIR_AMOUNT` |
+| 2026-12-09 | Rod tiers? | One FishingRod for now; better rods come with bench tier 3 (Stage 2). | Stage 1 has only two bench tiers. | `FishingService`, Config `CRAFT_RECIPES` |
+| 2026-12-09 | Cook fish at a bench? | Not yet: raw fish stay edible. Cooking (more food per fish) comes with a later bench tier. | Keeps Stage 1 small. | Config `FISH_TYPES` (Food) |
+| 2026-12-09 | Can a crew invite a player at a different day/Act? | Yes; the joiner's day moves to the crew's (as on dev). Matchmaking by Act is Stage 2. | Playing with friends matters more than a saved day. | `SaveService` (crew day), design.md §6 |
+| 2026-12-09 | Mimic numbers (~7.5 dps, 4 hits to kill) and leash 45 studs off the raft core? | Keep as is. | Fine in solo tests; tune after a 4-player test. | Config `-- Night mimic` |
+| 2026-12-09 | What goes in the 6 hotbar slots? | 1 Hook, 2 Rod, 3 Hammer (build), 4 Weapon, 5–6 food/water; relic slot fills with Relics (Stage 2). Placeholders until tools exist as items. | Mirrors the keys players already use (F, E, B, V). | `HudLayout.client.luau` |
+| 2026-12-09 | Several panels open at once stack; OK? | OK for now. | Rare in practice; revisit with final panel art. | `HudBus` |
+| 2026-12-09 | Which fish are rare; does hooked Rope count for the "craft rope" objective? | Keep `RARE_ITEMS` as is; yes, hooked Rope counts. | Lucky players skip a step; no harm. | Config `RARE_ITEMS`, `OBJECTIVE_STEPS` |
+| 2026-12-09 | Save the objective step, ship's log, "intro seen", pet? | Yes, all four. A-AI adds them in the ProfileStore port of `SaveService`. | Stops reward farming on rejoin; keeps the gull and the log. | `SaveService` collect/apply (A) |
+| 2026-12-09 | Objective card for a crewmate joining after day 3? | No card after day 3. | Crewmates can show them; the Tips tab covers basics. | `ObjectiveService` |
+| 2026-12-09 | Merge the fish logbook (H) into the ship's log? | Keep both for now; the Log's Fish tab links to H. | Logbook has the Eat buttons. | `FishLogbook.client.luau`, `ShipsLog.client.luau` |
+| 2026-12-09 | HUD says ACT I on day 100 while the radio already says Act II? | Keep: the radio on harbor day announces the next Act; the HUD turns at day 101. | Harbor day is the last day of the old Act. | `SaveService.actOf`, Config `STORY_RADIO` |
+| 2026-12-09 | Pet: dog option? Fetch rate? | Gull only for now; fetch every 35 s (+K every 15 s) kept. Skins for Robux wait on the brothers. | One pet is enough for Stage 1. | Config `-- Rescued pet` |
+| 2026-12-09 | Bottle preset note wording? | Keep the current presets. | Safe, no free text; add new notes only at the end. | Config `BOTTLE_MESSAGES` |
+| 2026-12-09 | Compass "east" when the raft doesn't steer? | Keep up-current = ahead until rafts really sail. | Matches the radio's "Sail east". | `Compass.client.luau` |
+| 2026-12-09 | Should the random-event storm hurt/knock players? | No, it hits only the raft (as on dev). Odds and numbers kept. | Raft damage + Repair cost is pressure enough. | Config `-- Random event` |
+| 2026-12-09 | Hook toast shows "+1 Crate" before the crate's loot? | Fine: the loot and the Epic card follow right after. | No extra code. | `Hook.client.luau` |

@@ -285,7 +285,7 @@ local function remove(player: Player, raft: Model, x: number, z: number, _pieceT
 	return true, nil
 end
 
-local function repair(_player: Player, raft: Model, x: number, z: number, _pieceType: any): (boolean, string?)
+local function repair(player: Player, raft: Model, x: number, z: number, _pieceType: any): (boolean, string?)
 	local piece = getPiece(raft, x, z)
 	if not piece then
 		return false, "no piece"
@@ -294,6 +294,14 @@ local function repair(_player: Player, raft: Model, x: number, z: number, _piece
 	local maxHealth = piece:GetAttribute("MaxHealth") :: number
 	if health >= maxHealth then
 		return false, "already full"
+	end
+	-- Each repair costs Config.RAFT_REPAIR_COST (docs/decisions.md).
+	local canRepair, why = canPay(player, Config.RAFT_REPAIR_COST)
+	if not canRepair then
+		return false, why
+	end
+	for item, n in Config.RAFT_REPAIR_COST do
+		InventoryService.Remove(player, item, n)
 	end
 	piece:SetAttribute("Health", math.min(health + Config.RAFT_REPAIR_AMOUNT, maxHealth))
 	return true, nil
@@ -399,8 +407,8 @@ local function onPlayerRemoving(player: Player)
 	-- No offline raids (design.md §5): the raft leaves with its owner.
 	-- A leader's raft stays with the crew instead (passRaftToNewLeader).
 	-- TODO(saves): SaveService should call RaftService.GetLayout(player) before this runs.
-	-- TODO(brother): if a leader uses "Leave" but stays in the server, they keep their raft and the
-	-- crew moves to the new leader's own raft on its next respawn. Should the raft stay with the crew?
+	-- Decided (docs/decisions.md): a leader who uses "Leave" but stays in the server keeps their raft; the
+	-- crew moves to the new leader's own raft on its next respawn.
 	lastAction[player] = nil
 	local raft = raftByUserId[player.UserId]
 	raftByUserId[player.UserId] = nil
@@ -445,7 +453,7 @@ function RaftService.Damage(raft: Model, x: number, z: number, amount: number): 
 	end
 	if health <= 0 then
 		-- A broken piece drops whoever stands on it into the water; no damage to them.
-		-- TODO(brother): should a breaking piece also hurt the player on it?
+		-- Decided (docs/decisions.md): no damage to them; falling in is the cost.
 		piece:Destroy()
 		sinkLoosePieces(raft)
 		return true

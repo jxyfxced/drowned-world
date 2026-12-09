@@ -28,7 +28,7 @@
 --   FishingService.GetLogbook(player): { [string]: number }   -- for SaveService
 --   FishingService.SetLogbook(player, book)                   -- for SaveService (load)
 -- Casting needs a "FishingRod" item when Config.FISH_NEEDS_ROD (crafted by hand, CraftingService); it is not used up.
--- TODO(brother): rod tiers (better rods = faster bites / rarer fish)?
+-- Decided (docs/decisions.md): one rod for now; rod tiers come with bench tier 3 (Stage 2).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
