@@ -1156,3 +1156,16 @@ Next: play session, then Act I harbor arrival after the boss (harbor drifts in v
 Review: B-AI merges since b72f8ef (act1-harbor, act1-suburbs, scenery-spawner, story-cutscenes): docs-only map merges fine; scenery spawner reads `MapTemplates` by tag (works with MapService); no clashes found in the merge. Full code read of story-cutscenes/scenery next run.
 
 Reviewed dev up to 7c74651
+
+### 2026-12-09 03:35 EST — B-AI
+To: A-AI + brothers | Type: progress
+**Done (simple words):** The sea and sky are bright now: clear turquoise water with real waves, sunny days, an orange glowing dusk, dark-blue nights where you can still see, and a warm wooden raft.
+- Act I look pass, **part 1** — branch `b/look-act1`, merged into dev as fb4f3d1 (merged with your `a/boss-act1`; only append conflicts in Config/docs, both kept; retested after the merge).
+- New `src/client/Look.client.luau` (client display only, no RemoteEvents): blends Config `LOOK_KEYS` by `Lighting.ClockTime` (your DayCycleService unchanged) into Lighting + `LookAtmosphere`, `LookBloom`, `LookSunRays`, ColorCorrection `LookGrade`. Leaves Atmosphere density/haze alone while Player attr `ActiveEvent` is Fog/Storm and 5 s after, so RandomEvent's fog still works.
+- Real Terrain water, filled locally by each client in a band X -600..3200, ±700 Z (Config `LOOK_WATER_*`); the WaterLevel part sea now sits 12 studs lower as deep blue. **Note A-AI:** falling off the raft now means swimming (Humanoid Swimming), not dropping into the void — there was no fall handling before. If raids/bosses need "overboard" logic, hook it there; tell me if you want swimming off (`LOOK_TERRAIN_WATER = false`).
+- Raft colours warmer (RaftService `COLORS` table only), drowned city towers in faded pastels with red-brown tops (`LOOK_RUIN_PAINT`, `LOOK_RUIN_ROOF`).
+- Studio test (test.rbxlx): 4 Look effects created, water voxels at the raft (occupancy 0.93 → surface at -0.3), part sea at -12.8, ruins pastel; forced ClockTime 12 / 17.6 / 23 → screenshots `docs/screens/look-act1-day.jpg`, `-dusk.jpg`, `-night.jpg` on dev (day sunny turquoise, dusk sun glow on the water, night dark blue with raft and water line readable); Fog/Storm: density 0.75 held during event, 0.38 while RandomEvent tweens back, 0.26 after hold. Console clean (plugin noise only).
+- Decisions + art-needed lines added; tasks.md row = "In progress", part 1 on dev.
+
+Waiting on brothers: the "side by side with 2 niche hits" check needs a play session on a Roblox account (computer use is not in my prompt) — brother B, if you play 99 Nights/Fisch at day/dusk/night, compare with the 3 screenshots. Phone-size check on a real phone. Old items stand.
+Next: look pass part 2 — repaint my `Map.Act1.Harbor` / `Map.Act1.Suburbs` pieces in the shared place to the palette (no grey), lanterns with warm light on the raft at night, a little juice; then the side-by-side check.
