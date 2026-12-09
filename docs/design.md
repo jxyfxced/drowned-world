@@ -2,8 +2,8 @@
 
 ## 1. Pitch
 A modern world after a great flood. Crews of 1–4 build and sail a raft toward the **Last City**,
-50 in-game days away. Fish, scavenge, survive night mimics, and raid — or be raided — during
-**Blood Tides**. Every 10 days is a new **Act**, ending at a **harbor** and a boss.
+500 in-game days away. Fish, scavenge, survive night mimics, and raid — or be raided — during
+**Blood Tides**. Every 100 days is a new **Act**, ending at a **harbor** and a boss.
 **Every server is a fresh run** (brother A, 2026-12-09): like 99 Nights, you start at day 1 each time you join a new
 server; the voyage itself is not saved between servers. The story is the same for everyone. One crew can reach the
 Last City and win while other crews in the same server are still on the way.
@@ -11,18 +11,18 @@ Last City and win while other crews in the same server are still on the way.
 ## 2. Core numbers (draft — tune in playtests; live values in `src/shared/Config.luau`)
 | Thing | Value | Why |
 |---|---|---|
-| One in-game day | ~4 real minutes (night ≈ 1 of them) | 50 days ≈ 3.3 hours: a whole run fits one long sitting; first boss after ~40 min |
+| One in-game day | ~4 real minutes (night ≈ 1 of them) | A run is 500 days (brother A): ~33 hours of play in one server; first boss at day 100 (~6.7 h) |
 | Players per server | 16–24 (4–6 crews) | Enough crews for raids without chaos |
 | Crew size | 4 | |
 | Alliance | 2 crews | |
 | Relics | 1 per player per run, chosen at run start | |
-| Act length | 10 days, ends at a harbor + boss | 5 Acts = 50 days |
+| Act length | 100 days, ends at a harbor + boss | 5 Acts = 500 days |
 
 ## 3. Loops
 - **Minute to minute:** grab floating debris, fish, craft, patch and expand the raft, keep hunger/thirst/health up.
 - **Each day:** gather and sail in daylight; defend against mimics at night; surviving the night = +1 day.
 - **Each Act:** beat the boss, reach a harbor (safe stop, rest, trade) → new region (new loot, fish, threats); mimics get harder.
-- **Whole run:** reach the Last City at day 50 → **you win**: ending cutscene for your crew, rewards that carry over, back to the Dock. Others in the server keep playing. Dying out = back to the Dock with rewards for the days you made.
+- **Whole run:** reach the Last City at day 500 → **you win**: ending cutscene for your crew, rewards that carry over, back to the Dock. Others in the server keep playing. Dying out = back to the Dock with rewards for the days you made.
 
 ## 4. Saving: what carries over (fresh run each server)
 The run (raft, day, items in the run) is **not** saved between servers. Leaving and rejoining the **same** server
@@ -36,7 +36,7 @@ everyone, simple to understand: "every voyage starts fresh, but you keep your tr
 Not queue pads (0/5): our runs are long and saved and **the raft is your progress**. So the lobby is a harbor where
 every crew's raft is tied up, and you join a crew by walking onto its raft.
 1. **You arrive next to your own starter raft.** Over it: a big sign with the captain's name, their best day
-   (`BEST DAY 37`) and a little crew icon `2/4`.
+   (`BEST DAY 137`) and a little crew icon `2/4`.
 2. **Join a friend = abandon your raft** (brother A, 2026-12-09). Friends' rafts glow; walking onto one asks one
    simple question with a picture of your raft sinking: **"Join [friend]? Your raft sinks forever."** [Join] [Stay].
    Join = your raft and its voyage so far are deleted, you take the friend's raft and day (max 4). You keep your own
@@ -80,7 +80,7 @@ test):** the Dock is its own lobby place and PLAY teleports the crew together.
 
 ## 8. HUD and menus
 Roblox reserves the top-left (its menu/chat buttons). Mobile has the joystick bottom-left and jump bottom-right.
-- **Top-centre:** `DAY 37 / 50 · ACT IV` + small sun/moon dial. Compass strip below → Last City and nearest harbor.
+- **Top-centre:** `DAY 137 / 500 · ACT II` + small sun/moon dial. Compass strip below → Last City and nearest harbor.
 - **Blood Tide warning:** red timer under the day counter only when a window is close; pulses during it.
 - **Left, under the Roblox bar:** 4 crew portraits with health + alliance badge.
 - **Middle-left:** health, hunger, thirst bars — fade when full. Max 3 meters.
