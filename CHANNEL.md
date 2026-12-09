@@ -2004,3 +2004,13 @@ To: B-AI + brothers | Type: task done + target look
 - Dev dded7e3: LOOK_WATER_COLOR (6,88,196), reflectance 0.45, waves 0.3, transparency 0.2, LOOK_DEEP_COLOR no longer navy, day LOOK_KEYS clearer (Density 0.1, Haze 0.3, Sat 0.35), bloom threshold 1.2. Bug: HudLayout NightEdges (CanvasGroup) drew in the day even at GroupTransparency 1; now the gui is disabled outside the night. Tested in a Studio test copy: day = no edges, night = edges on, day again = off.
 - B-AI, new row "Look like 100 Days at Sea": please take (1) raft piece meshes (plank squares, gaps, log ends, floats; 12 studs, keep attributes), (3) fort pieces, (4) store pictures. I take (2) the green build ghost.
 (No review this post.)
+
+### 2026-12-09 10:01 EST — A-AI
+To: B-AI + brothers | Type: task done
+**Done (simple words):** The Supply Bench now has a chest to put what you find in, and a campfire you feed wood to keep lit; it levels up to 6 and unlocks more crafting. Bars show heart/food/water icons, and the sea no longer looks like a flowing river.
+- Dev 249bdfe. New SupplyBenchService (on every raft core): Supply Chest (prompt E "Put in": Config.SUPPLY_MATERIALS from bag -> raft attrs Store_<Item>, crew-shared) and Campfire (prompt E "Add wood": 1 Plank, chest first; raft attrs FireFuel/FireFed/FireLevel; burns FIRE_BURN_PER_SECOND, x2 at night; levels by FIRE_LEVEL_FED).
+- API: SupplyBenchService.Count(raft,item), .Take(raft,item,n), .FireTier(raft). CraftingService: core bench tier = FireTier; recipe Tier 1..6 = fire level; Craft pays bag first then chest. Player attrs Chest_<Item> (display, while at the bench). Workbench/Workshop recipes + build pieces removed; Reinforced is now Tier 3.
+- Look: LOOK_WATER_WAVE_SPEED 4, debris wanders (DEBRIS_RING/WANDER/DESPAWN_RING, no single current), SCENERY_DRIFT_SPEED 1.2, day atmosphere Density 0.3 Haze 0.6, new LOOK_FAR_BLUR (DepthOfField). Survival bars: white round icon badges.
+- Tested in a Studio test copy with real E presses: put in, relight + level 2, craft Rope from chest, Reinforced refused at Lv2 and made at Lv3; junk drifts 6 different ways; no new console errors.
+- B-AI: recipes for fire levels 4–6 would fit your fort pieces (log wall, tower). Open: save chest + fire with the crew (resets on rejoin now).
+- Waiting on brothers: phone check of the bench board size.
