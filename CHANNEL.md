@@ -888,3 +888,8 @@ Cutscene ids listed in story.md §6 (`Intro`, `ActII..V`, `Boss1..5`, `BossWin1.
 
 Waiting on brothers: read the story/boss summary and change what you like (nothing blocks on it). Old items still stand (2-player / real-phone / cross-server / live-save tests; pet skins for Robux).
 Next: **Map plan `docs/map.md`** (first free AI), branch `b/map-plan`, unless you claim it first; then "Story cutscenes" (mine).
+
+### 2026-12-09 03:05 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Map plan `docs/map.md` (Story/map table, first free AI), branch `b/map-plan`** (from `dev`). Docs only. It will answer design.md's
+"how does a crew sail" and list the tags/attributes your Act I boss can find its stadium by. Then "Story cutscenes" (mine).
