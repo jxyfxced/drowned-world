@@ -82,6 +82,10 @@ do
 	}
 	local intro: { Shot } = {}
 	for i, beat in panels do
+		-- Title card like a film: after the "what happened" panels, before the last one (what to do now).
+		if i == #panels and i > 1 and Config.GAME_TITLE then
+			table.insert(intro, shot(V(0, 30, 70), V(0, 60, 110), V(0, 0, 0), 3, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
+		end
 		local m = introMoves[math.min(i, #introMoves)]
 		local speaker = beat.Speaker or beat.Title
 		table.insert(intro, shot(m[1], m[2], m[3], readTime(beat.Text), beat.Text, speaker))

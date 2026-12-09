@@ -252,6 +252,8 @@ local Config = {
 	-- each time a harbor starts a new Act. Lines also go into the ship's log. The full story and what each Act reveals:
 	-- docs/story.md. Every text is "evidence" with a date or a source; each beat ends with what to do next.
 	-- TODO(brother): change any wording you like (keep each Text short: about 120 letters fits one cutscene shot).
+	GAME_TITLE = "100 Days in Sunny Bay", -- the game's name (brother A, 2026-12-09); shown as the intro's title card. Roblox page name = brothers at publish.
+	GAME_TITLE_TAGLINE = "Day 1", -- small line above the title card
 	STORY_INTRO_PANELS = { -- shown in order; Speaker = small name above the caption in the intro cutscene.
 		-- Young kids play: Text = one idea, at most ~8 easy words (CLAUDE.md). The dated Speaker carries the evidence.
 		{ Title = "EMERGENCY ALERT · March 14", Speaker = "Emergency alert · March 14", Text = "Quake at Deepwell! The sea is coming!" },

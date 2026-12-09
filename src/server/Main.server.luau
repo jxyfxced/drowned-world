@@ -40,4 +40,4 @@ for _, name in ORDER do
 	task.spawn(loaded[name].Start)
 end
 
-print("[Drowned World] server started")
+print("[100 Days in Sunny Bay] server started")
