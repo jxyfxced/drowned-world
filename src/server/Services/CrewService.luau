@@ -22,6 +22,12 @@
 --   CrewService.Join(player, leader): (boolean, string?)   -- server-side join, no invite needed
 --   CrewService.Leave(player)                       -- back to a solo crew
 --   CrewService.CrewChanged: RBXScriptSignal       -- (player, crewId) after a player's crew changes
+--   CrewService.Rejoined: RBXScriptSignal          -- (player, leader) a dropped crewmate came back into their seat
+--   CrewService.GetSeat(userId): (string?, number?) -- held seat of a player who left: crewId, seconds left
+--
+-- Held seats (rejoin after a disconnect): a player who leaves a crew of 2+ keeps their place for
+-- Config.REJOIN_SEAT_SECONDS. Nobody else can take it (invites count it as full), and if they come back to this
+-- server in time they go straight back into that crew and onto its raft. RejoinService adds the rest.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,12 +40,17 @@ local CrewService = {}
 
 local changedEvent = Instance.new("BindableEvent")
 CrewService.CrewChanged = changedEvent.Event
+local rejoinedEvent = Instance.new("BindableEvent")
+CrewService.Rejoined = rejoinedEvent.Event
+
+type Seat = { Crew: Crew, Until: number } -- Until = os.clock() time
 
 local requestEvent: RemoteEvent
 local crewOf: { [Player]: Crew } = {}
 local invites: { [Player]: { [Player]: number } } = {} -- invitee -> inviter -> expires at (os.clock)
 local lastRequest: { [Player]: number } = {}
 local nextCrewNumber = 0
+local seats: { [number]: Seat } = {} -- UserId of a player who left -> their held seat
 
 local function newCrewId(): string
 	nextCrewNumber += 1
@@ -99,6 +110,23 @@ local function removeFromCrew(player: Player)
 	end
 end
 
+-- Seats held for crewmates who dropped, not counting `except` (expired seats are cleared here).
+local function heldSeats(crew: Crew, except: number?): number
+	local count, now = 0, os.clock()
+	for userId, seat in seats do
+		if seat.Until < now then
+			seats[userId] = nil
+		elseif seat.Crew == crew and userId ~= except then
+			count += 1
+		end
+	end
+	return count
+end
+
+local function isFull(crew: Crew, joiningUserId: number?): boolean
+	return #crew.Members + heldSeats(crew, joiningUserId) >= Config.CREW_SIZE
+end
+
 local function makeSoloCrew(player: Player)
 	local crew: Crew = { Id = newCrewId(), Leader = player, Members = { player } }
 	crewOf[player] = crew
@@ -143,9 +171,10 @@ function CrewService.Join(player: Player, leader: Player): (boolean, string?)
 	if crew == crewOf[player] then
 		return false, "already in crew"
 	end
-	if #crew.Members >= Config.CREW_SIZE then
+	if isFull(crew, player.UserId) then
 		return false, "crew full"
 	end
+	seats[player.UserId] = nil
 	removeFromCrew(player)
 	table.insert(crew.Members, player)
 	crewOf[player] = crew
@@ -154,6 +183,15 @@ function CrewService.Join(player: Player, leader: Player): (boolean, string?)
 	changedEvent:Fire(player, crew.Id)
 	moveOntoCrewRaft(player)
 	return true, nil
+end
+
+function CrewService.GetSeat(userId: number): (string?, number?)
+	local seat = seats[userId]
+	local left = if seat then seat.Until - os.clock() else 0
+	if not seat or left <= 0 or #seat.Crew.Members == 0 then
+		return nil, nil
+	end
+	return seat.Crew.Id, left
 end
 
 function CrewService.Leave(player: Player)
@@ -181,7 +219,7 @@ local function invite(player: Player, target: Player?): (boolean, string?)
 		return false, "already in crew"
 	end
 	local crew = crewOf[player]
-	if not crew or #crew.Members >= Config.CREW_SIZE then
+	if not crew or isFull(crew) then
 		return false, "crew full"
 	end
 	local pending = invites[target]
@@ -265,6 +303,17 @@ local function onPlayerAdded(player: Player)
 		return -- PlayerAdded and the Start() loop can both see a new player
 	end
 	makeSoloCrew(player)
+	local seat = seats[player.UserId]
+	if seat then
+		local crew = seat.Crew
+		-- Still a living crew (someone left in it, its leader still leads it) and still in time.
+		if seat.Until >= os.clock() and #crew.Members > 0 and crewOf[crew.Leader] == crew then
+			if CrewService.Join(player, crew.Leader) then
+				rejoinedEvent:Fire(player, crew.Leader)
+			end
+		end
+		seats[player.UserId] = nil
+	end
 	player.CharacterAdded:Connect(function()
 		-- Respawn on the crew's raft. Waits so RaftService's own move to the player's raft runs first.
 		task.wait(Config.CREW_RESPAWN_MOVE_DELAY)
@@ -276,6 +325,10 @@ local function onPlayerAdded(player: Player)
 end
 
 local function onPlayerRemoving(player: Player)
+	local crew = crewOf[player]
+	if crew and #crew.Members > 1 and Config.REJOIN_SEAT_SECONDS > 0 then
+		seats[player.UserId] = { Crew = crew, Until = os.clock() + Config.REJOIN_SEAT_SECONDS }
+	end
 	removeFromCrew(player)
 	clearInvitesOf(player)
 	lastRequest[player] = nil

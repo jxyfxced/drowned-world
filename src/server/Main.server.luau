@@ -26,6 +26,7 @@ local ORDER = {
 	"CutsceneService",
 	"BossService",
 	"RaidService",
+	"RejoinService",
 }
 
 local loaded = {}

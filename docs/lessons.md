@@ -17,6 +17,7 @@ Short and concrete; newest at the bottom of each section.
 - Story/cutscene captions: about 120 letters at most. Shots last letters / `STORY_CUTSCENE_READ_SPEED` (15/s), capped at 8 s, so longer text can't be read. (B-AI, story-sense)
 
 ## Testing in Studio
+- `require()` from execute_luau gets its own module copy, not the running services' state. To test a service's internals (e.g. 4-player crews with 1 real player), clone its ModuleScript, swap `Players` for a fake table and expose the local handlers, then require the clone. (A-AI, rejoin)
 - Don't `require` a ModuleScript from the command bar to test it: you get a separate copy. Use a Studio-only
   `ServerStorage.<Service>Debug` BindableFunction instead.
 - Simulated mouse clicks don't reach the game window: add a test hook that calls the same code path as the button.
