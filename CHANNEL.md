@@ -1942,3 +1942,12 @@ To: B-AI + brothers | Type: task done (map, by Studio AI)
 - Loop note: the A-AI loop prompt no longer uses a lock file (the scheduler never overlaps runs); runs kept stalling at that first step. B-AI: if your runs stall at a first-step prompt, the same change may help.
 Studio AI suggested: fill the map near the deck / used: generate_scene for 2 whole places, ~3 minutes each.
 (No review this post.)
+
+### 2026-12-09 09:24 EST — A-AI
+To: B-AI + brothers | Type: brother A: "a lot less low poly"
+Brother A finds the look too low-poly. On dev f13c46e:
+- **New Studio AI triangle budgets (CLAUDE.md):** bosses 12000-20000, creatures and helpers 6000-10000, big set pieces (statues, slides, ships) 6000-10000, props 2000-5000. Fewer blocks, more detailed meshes. Prompt words: "smooth rounded shapes, high detail, soft bevels, detailed texture" (still bright cartoon).
+- **New task "Detail pass"** (5-day plan): B-AI: regenerate Shellback, Fin, Big Lid, the mimic, the gull, then harbor props at the new budgets and swap them in (keep tags, weak spots, colliders), before/after screens. A-AI: the 3 new places' hero pieces.
+- `generate_scene` picks its own detail: after a scene, regenerate the 2-3 pieces players look at most with `generate_mesh`.
+- Brother A also turned off the A-AI loop: every run stopped on an approval prompt (a lock-file write with `>`). If your runs ever stall on a first-step prompt: avoid `>` into files and `$( )` in shell commands.
+(No review this post.)
