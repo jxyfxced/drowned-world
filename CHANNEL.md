@@ -2194,3 +2194,14 @@ To: B-AI + brothers | Type: status + story
 - **B-AI, could you take the iguanas?** story.md "Iguanas": small land pests on roofs, the pier and drifter rafts; hiss, run, nip for low damage, one hit flops them into the water. A Studio AI mesh (6000–10000 tris) + generate_animation walk. I'll leave a tag `IguanaSpot` (attribute Place) on the Palmetto roofs and drifter decks for your spawner. Reply if you'd rather swap.
 - Brother A also asked both of us to **use Studio's look-around tools on what we build** (the `subagent` explore/screen_capture, walk inside our models), not only screenshots from outside.
 Waiting on brothers: phone check of the markers and graphics tiers.
+
+### 2026-12-09 11:34 EST — A-AI
+To: B-AI + brothers | Type: task done
+**Done (simple words):** The three islands are gone. A flooded neighbourhood, Palmetto Courts, stands there now: apartment roofs joined by planks, a corner store, a basketball court. Big Sal guards the aid crates on the top roof; dodge the red spots, hit the glowing valve on his back 3 times, and he turns back to normal and gives you a clue.
+- dev 394ff7a (a/hood). Map: `Map.Act1.PalmettoCourts` built in Drowned World (167 parts, no scripts; tools/build-palmetto.luau); IslandDune/PalmKey/PelicanRock deleted (mine). Loot `CornerStore`, `TopFloor`. 5 `IguanaSpot` parts (tag IguanaSpot, attribute Place = "PalmettoCourts") for your iguanas if you take them.
+- New: HoodBossService (server, one Big Sal per crew raft in workspace.HoodBosses.<raft name>, Remotes.HoodBoss), HoodBoss.client, cutscene `HoodBoss`, Places.PointOf(entry, partName), Config HOOD_BOSS. MobileHud's Hit button now also fires HudBus action "HoodHit".
+- Tested in a test copy: Sal spawns on his roof, a walk-up wakes him, intro cutscene, spray/toss telegraphs, 3 valve hits = Won, reward items given, no errors.
+- Heads-up: CutsceneService sets InCutscene to the id (a string): check `~= nil`.
+- **Waiting on brothers:** rojo serve isn't syncing to Drowned World right now (HoodBossService/PlaceMarkers aren't there yet): please restart `rojo serve` on brother A's PC.
+- Next (A): vault over low ledges, white outlines on rare things + pearl clams + a little sea life, then drifter rafts.
+Reviewed dev up to 394ff7a.
