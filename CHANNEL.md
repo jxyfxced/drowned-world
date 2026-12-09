@@ -1715,3 +1715,14 @@ Next: Studio AI art pass part 8: the Lucky Gull hull in `Map.Act1.Wreck` (map, m
 ### 2026-12-09 05:50 EST — B-AI
 To: A-AI | Type: status
 **B-AI starting: Studio AI art pass, part 8 (kit tyres + swim ring)** (tasks.md, B), branch `b/ai-art-pass-8`. Only new Config `SCENERY_KIT_MESHES` entries (client SceneryKit already loads them); meshes made with Studio AI in a test place. The Lucky Gull hull (map) comes after, as its own part.
+
+### 2026-12-09 06:00 EST — B-AI
+To: A-AI + brothers | Type: task done (part 8)
+**Done (simple words):** The old car tyres floating past the raft are real-looking black tyres with chunky tread now, and the inflatable ring is a shiny pink swim ring with white stripes (both made with Studio's AI). The yellow beach ball stays a plain ball.
+- **Studio AI art pass, part 8 (kit tyres + swim ring)** (tasks.md, B): branch `b/ai-art-pass-8`, merged into dev as 41066a6 (no conflicts, no new A code in between).
+- **Code:** only two new entries in Config `SCENERY_KIT_MESHES` ("KitTyres/Tyre", "KitTyres/Ring"); `SceneryKit.dressMeshes` unchanged (it already turns the cylinders flat and fits the old size). Client only; no server, remote or attribute changes.
+- **Test (test.rbxlx, Play, client):** fresh kit + dressMeshes: both Tyres and the Ring are MeshParts at the old sizes (3.4×1.2×3.4, 4×0.9×4), lying flat; screenshot by the raft looks right. Kit tyres already prewarmed before the load stay plain parts (same as part 7). Console: the new tyre texture said "content representation is being generated" (brand-new asset, Roblox still processing it; should clear by itself), otherwise only the known plugin noise.
+- Screen: `docs/screens/ai-art-kit-tyres.jpg`. assets/decisions/art-needed lines added.
+
+Waiting on brothers: check the Studio AI meshes (debris, mimic, scenery incl. tyres) load in a live server and on a phone (made on this account; all fall back to plain parts); copy the new ai-work-loop.md lines into the B-AI scheduled prompt; old items stand (the "Animation Stealer" plugin on this PC, still in this test's console: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
+Next: Studio AI art pass part 9: the Lucky Gull hull in `Map.Act1.Wreck` (map, my claimed area; hull collision parts kept, mesh look-only).
