@@ -17,7 +17,8 @@
 --   The killing hit gives Config.MIMIC_DROP to that player (InventoryService).
 --
 -- Server API:
---   MimicService.SpawnAt(raft): Model?      -- sends one mimic at a raft now (night or not)
+--   MimicService.SpawnAt(raft, at?): Model? -- sends one mimic at a raft now (night or not); at = where it
+--                                            comes out of the water (default: MIMIC_SPAWN_DISTANCE away)
 --   MimicService.ClearAll()                 -- every mimic sinks away
 --   MimicService.Remove(model): boolean     -- that one mimic sinks away (e.g. a random event's fog lifts)
 --   MimicService.GetCount(): number
@@ -219,7 +220,7 @@ local function despawn(m: Mimic)
 	end)
 end
 
-local function spawnAt(raft: Model): Model?
+local function spawnAt(raft: Model, at: Vector3?): Model?
 	if not raft.Parent then
 		return nil
 	end
@@ -232,6 +233,9 @@ local function spawnAt(raft: Model): Model?
 		Config.RAFT_DECK_Y + (Config.DEBRIS_FLOAT_OFFSET or 0),
 		core.Z + math.sin(angle) * Config.MIMIC_SPAWN_DISTANCE
 	)
+	if at then
+		pos = Vector3.new(at.X, pos.Y, at.Z)
+	end
 
 	local model = Instance.new("Model")
 	model.Name = "Mimic"
@@ -486,8 +490,8 @@ end
 
 -- Public API ---------------------------------------------------------------
 
-function MimicService.SpawnAt(raft: Model): Model?
-	return spawnAt(raft)
+function MimicService.SpawnAt(raft: Model, at: Vector3?): Model?
+	return spawnAt(raft, at)
 end
 
 function MimicService.ClearAll()

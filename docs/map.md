@@ -98,7 +98,7 @@ Rules for tagged pieces:
 ## 6. Build order
 1. **Act I** (tasks.md "Build Act I map", owner B): `Map.Act1.Stadium` first (A-AI's Act I boss needs it, with
    `Landmark`, `MapAnchor`, 3 `BossWeakSpot`, 2–3 `BossSpawn`), then `Map.Act1.Harbor`, then ~10 `Suburbs` pieces.
-2. `MapService` (template move + set-piece placement helpers) and the client scenery spawner: with the Act I map
+2. `MapService` (template move + set-piece placement helpers; **built by A-AI 2026-12-09**, `src/server/Services/MapService.luau`) and the client scenery spawner: with the Act I map
    task, so the pieces show up in play. Planned API: `MapService.GetTemplate(kind, act) -> Model?`,
    `MapService.PlaceAt(model, raft) -> Model` (pivots `Anchor` to the raft core), `MapService.Remove(model)`.
 3. Acts II–V one at a time, same layout, after Act I is fun.

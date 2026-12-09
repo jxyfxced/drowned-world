@@ -5,6 +5,7 @@ local Services = script.Parent:WaitForChild("Services")
 
 local ORDER = {
 	"SaveService",
+	"MapService",
 	"CrewService",
 	"DayCycleService",
 	"SurvivalService",
@@ -23,6 +24,7 @@ local ORDER = {
 	"BottleService",
 	"RandomEventService",
 	"CutsceneService",
+	"BossService",
 	"RaidService",
 }
 

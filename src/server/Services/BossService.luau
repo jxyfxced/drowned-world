@@ -1,0 +1,818 @@
+--!strict
+-- Landmark bosses (story.md §4). Act I = The Scoreboard; the code is shared so Acts II–V add a pattern + attacks.
+--
+-- When a crew reaches its harbor day at the end of an Act (SaveService.HarborReached), the Act's `Landmark`
+-- template (MapService) drifts in around the crew raft, the boss intro cutscene (id = the landmark's BossId)
+-- plays for the crew, then the boss runs its attack pattern (Config.BOSS1_PATTERN). One fight per raft:
+-- only players whose play raft is that raft take part (other crews can't join or steal it).
+--
+-- Act I attacks (every one shows a red telegraph for BOSS_TELEGRAPH_SECONDS first):
+--   Sweep    - a red circle follows one player, stops, then the floodlight beam hits it.
+--   Slam     - a light-pole arm falls across the raft along a red strip: damages players and raft pieces under it.
+--              The arm then stays in the deck BOSS1_STUCK_SECONDS with its fuse box open (the weak spot).
+--   Halftime - 2–3 night mimics come out of the water at the BossSpawn parts (MimicService.SpawnAt).
+-- Win: every fuse box broken. Lose: nobody in the fight is alive; the boss sinks, players respawn at
+-- BOSS_WAKE_HEALTH and the boss comes back after BOSS_RETRY_SECONDS.
+--
+-- Replicated state:
+--   raft attribute BossFight = BossId while a fight runs (raids skip it: Config.BOSS_RAID_SAFE)
+--   landmark clone (workspace.SetPieces): attributes BossName, BossId, BossState ("Intro"|"Fight"|"Won"|"Lost"),
+--     FusesLeft, FusesTotal, RaftName
+--   each weak spot part: attributes Open (bool), Broken (bool), Health, MaxHealth
+-- Client requests: Remotes.BossRequest:FireServer("Hit", weakSpotPart)
+--   server checks: in that raft's fight, alive, cooldown, the part is a weak spot of that fight, open, not broken,
+--   within BOSS_HIT_RANGE. Reply: BossRequest:FireClient(player, "Hit", ok, reason)  reason: "hit"|"broken"|why not.
+--   Server -> crew: BossRequest:FireClient(player, "End", bossId, won)
+--
+-- Server API:
+--   BossService.StartFight(raft, act): boolean   -- starts that Act's boss at a raft (false if none / running)
+--   BossService.IsInFight(raft): boolean
+--   BossService.BossBeaten: RBXScriptSignal       -- (raft, act, players)
+-- TODO(brother): boss sounds (beam hum, slam crash, fuse pop), real floodlight beam effect; see docs/art-needed.md.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Cutscenes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Cutscenes"))
+local Services = script.Parent
+local CutsceneService = require(Services:WaitForChild("CutsceneService"))
+local InventoryService = require(Services:WaitForChild("InventoryService"))
+local MapService = require(Services:WaitForChild("MapService"))
+local MimicService = require(Services:WaitForChild("MimicService"))
+local RaftService = require(Services:WaitForChild("RaftService"))
+local SaveService = require(Services:WaitForChild("SaveService"))
+local ShipsLogService = require(Services:WaitForChild("ShipsLogService"))
+
+type Fuse = {
+	part: BasePart,
+	arm: Model?,
+	glow: BasePart?,
+	index: number,
+	health: number,
+	maxHealth: number,
+	open: boolean,
+	broken: boolean,
+}
+
+type Fight = {
+	raft: Model,
+	act: number,
+	bossId: string,
+	landmark: Model,
+	anchor: BasePart,
+	fuses: { Fuse },
+	adds: { Model },
+	state: string,
+	telegraphs: { BasePart },
+}
+
+local BossService = {}
+
+local beatenEvent = Instance.new("BindableEvent")
+BossService.BossBeaten = beatenEvent.Event
+
+local requestEvent: RemoteEvent
+local fights: { [Model]: Fight } = {}
+local retryAt: { [Model]: number } = {}
+local lastHit: { [Player]: number } = {}
+local wakeHalf: { [Player]: number } = {} -- player -> os.clock() until which a respawn comes back at half health
+
+local TELEGRAPH_COLOR = Color3.fromRGB(255, 40, 30)
+local GLOW_ON = Color3.fromRGB(255, 230, 90)
+local GLOW_OFF = Color3.fromRGB(60, 50, 30)
+
+-- Helpers -------------------------------------------------------------------
+
+local function coreOf(raft: Model): Vector3
+	return Vector3.new(
+		(raft:GetAttribute("OriginX") :: number?) or 0,
+		Config.RAFT_DECK_Y + Config.RAFT_PIECE_THICKNESS / 2,
+		(raft:GetAttribute("OriginZ") :: number?) or 0
+	)
+end
+
+local function flat(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function aliveRoot(player: Player): (BasePart?, Humanoid?)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
+		return root, humanoid
+	end
+	return nil, nil
+end
+
+-- Players whose play raft is this raft (the crew), in the server.
+local function crewOn(raft: Model): { Player }
+	local list = {}
+	for _, p in Players:GetPlayers() do
+		if RaftService.GetPlayRaft(p) == raft then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+-- Crew players who are alive and near the raft: the ones actually fighting.
+local function fighters(fight: Fight): { Player }
+	local core = coreOf(fight.raft)
+	local list = {}
+	for _, p in crewOn(fight.raft) do
+		local root = aliveRoot(p)
+		if root and (flat(root.Position) - flat(core)).Magnitude <= Config.BOSS_LEASH then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+local function running(fight: Fight): boolean
+	return fights[fight.raft] == fight and fight.state == "Fight" and fight.raft.Parent ~= nil
+end
+
+local function makeTelegraph(fight: Fight, size: Vector3, cframe: CFrame, shape: Enum.PartType): BasePart
+	local part = Instance.new("Part")
+	part.Name = "BossTelegraph"
+	part.Shape = shape
+	part.Size = size
+	part.CFrame = cframe
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+	part.Material = Enum.Material.Neon
+	part.Color = TELEGRAPH_COLOR
+	part.Transparency = 0.45
+	part.Parent = fight.landmark
+	table.insert(fight.telegraphs, part)
+	return part
+end
+
+local function removeTelegraph(fight: Fight, part: BasePart)
+	local i = table.find(fight.telegraphs, part)
+	if i then
+		table.remove(fight.telegraphs, i)
+	end
+	part:Destroy()
+end
+
+local function circleCFrame(at: Vector3): CFrame
+	-- A Cylinder's axis is its X: turn it so the disc lies flat on the deck.
+	return CFrame.new(at.X, Config.RAFT_DECK_Y + Config.RAFT_PIECE_THICKNESS / 2 + 0.1, at.Z) * CFrame.Angles(0, 0, math.pi / 2)
+end
+
+local function setGlow(fuse: Fuse, on: boolean)
+	local glow = fuse.glow or fuse.part
+	glow.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	glow.Color = if on then GLOW_ON else GLOW_OFF
+	fuse.part:SetAttribute("Open", on)
+end
+
+local function setLabels(fight: Fight, text: string?)
+	for _, d in fight.landmark:GetDescendants() do
+		if d:IsA("TextLabel") and (d.Name == "HomeScore" or d.Name == "GuestScore") then
+			d.Text = text or string.format("%02d", math.random(0, 99))
+		end
+	end
+end
+
+local function eyeOf(fight: Fight): BasePart?
+	local eye = fight.landmark:FindFirstChild("Eye", true)
+	return if eye and eye:IsA("BasePart") then eye else nil
+end
+
+-- Distance in XZ from point p to the segment a-b.
+local function segmentDistance(p: Vector3, a: Vector3, b: Vector3): number
+	local ab = flat(b - a)
+	local ap = flat(p - a)
+	local len2 = ab:Dot(ab)
+	local t = if len2 > 0 then math.clamp(ap:Dot(ab) / len2, 0, 1) else 0
+	return (ap - ab * t).Magnitude
+end
+
+-- Moves an arm Model (pivoting the whole model) to `target` over `seconds`.
+local function moveArm(arm: Model, target: CFrame, seconds: number)
+	local start = arm:GetPivot()
+	local t = 0
+	while t < seconds and arm.Parent do
+		t += task.wait()
+		local a = math.clamp(t / seconds, 0, 1)
+		arm:PivotTo(start:Lerp(target, a * a))
+	end
+	if arm.Parent then
+		arm:PivotTo(target)
+	end
+end
+
+-- Attacks ---------------------------------------------------------------------
+
+local function sweep(fight: Fight)
+	local targets = fighters(fight)
+	if #targets == 0 then
+		return
+	end
+	local target = targets[math.random(1, #targets)]
+	local root = aliveRoot(target)
+	if not root then
+		return
+	end
+	local radius = Config.BOSS1_SWEEP_RADIUS
+	local circle = makeTelegraph(fight, Vector3.new(0.2, radius * 2, radius * 2), circleCFrame(root.Position), Enum.PartType.Cylinder)
+	local spot = root.Position
+	local t = 0
+	while t < Config.BOSS1_SWEEP_TRACK_SECONDS and running(fight) do
+		t += task.wait(0.05)
+		local r = aliveRoot(target)
+		if r then
+			spot = r.Position
+			circle.CFrame = circleCFrame(spot)
+		end
+	end
+	-- Locked: the rest of the telegraph time to step out of it.
+	task.wait(math.max(Config.BOSS_TELEGRAPH_SECONDS - Config.BOSS1_SWEEP_TRACK_SECONDS, 0.6))
+	if not running(fight) then
+		removeTelegraph(fight, circle)
+		return
+	end
+	local eye = eyeOf(fight)
+	local hitAt = Vector3.new(spot.X, Config.RAFT_DECK_Y, spot.Z)
+	if eye then
+		local from = eye.Position
+		local beam = makeTelegraph(fight, Vector3.new(1.5, 1.5, (hitAt - from).Magnitude), CFrame.lookAt((from + hitAt) / 2, hitAt), Enum.PartType.Block)
+		beam.Color = Color3.fromRGB(255, 250, 220)
+		beam.Transparency = 0.2
+		task.delay(0.4, function()
+			removeTelegraph(fight, beam)
+		end)
+	end
+	for _, p in fighters(fight) do
+		local r, humanoid = aliveRoot(p)
+		if r and humanoid and (flat(r.Position) - flat(hitAt)).Magnitude <= radius and math.abs(r.Position.Y - hitAt.Y) < 12 then
+			humanoid:TakeDamage(Config.BOSS1_SWEEP_DAMAGE)
+		end
+	end
+	removeTelegraph(fight, circle)
+end
+
+-- Far edge of the raft toward `dir` (studs from the core), only counting pieces within `band` of that line.
+local function raftEdge(raft: Model, core: Vector3, dir: Vector3, band: number): number
+	local edge = 0
+	for _, child in raft:GetChildren() do
+		if child:IsA("BasePart") and child:GetAttribute("GridX") ~= nil then
+			local rel = flat(child.Position - core)
+			local along = rel:Dot(dir)
+			local side = (rel - dir * along).Magnitude
+			if side <= band and along > edge then
+				edge = along
+			end
+		end
+	end
+	return edge
+end
+
+local function slam(fight: Fight)
+	local choices = {}
+	for _, fuse in fight.fuses do
+		if not fuse.broken and fuse.arm then
+			table.insert(choices, fuse)
+		end
+	end
+	if #choices == 0 then
+		return
+	end
+	local fuse = choices[math.random(1, #choices)]
+	local arm = fuse.arm :: Model
+	local shoulder = arm.PrimaryPart or fuse.part
+	local home = arm:GetPivot()
+	local core = coreOf(fight.raft)
+	local pivotPos = shoulder.Position
+
+	-- Rotate the arm about its shoulder until the pole (shoulder -> fuse box) lies flat, pointing at the raft core.
+	local pole = fuse.part.Position - pivotPos
+	local toCore = flat(core - pivotPos)
+	if toCore.Magnitude < 1 or pole.Magnitude < 1 then
+		return
+	end
+	local dir = toCore.Unit
+	local axis = pole.Unit:Cross(dir)
+	local angle = math.acos(math.clamp(pole.Unit:Dot(dir), -1, 1))
+	local rotation = if axis.Magnitude > 1e-4 then CFrame.fromAxisAngle(axis.Unit, angle) else CFrame.identity
+	local about = CFrame.new(pivotPos)
+	local down = about * rotation * about:Inverse() * home
+
+	-- Slide it along the pole so the fuse box lands over the raft's near edge (players must reach it from the deck).
+	local fuseDist = (toCore.Magnitude - pole.Magnitude) -- studs from the core where the fuse box lands
+	local edge = raftEdge(fight.raft, core, -dir, Config.BOSS1_SLAM_WIDTH)
+	local slide = math.max(fuseDist - edge, 0)
+	down = down + dir * slide
+	local fuseLand = flat(pivotPos) + dir * (pole.Magnitude + slide)
+	local poleLength = 0
+	for _, d in arm:GetDescendants() do
+		if d:IsA("BasePart") then
+			poleLength = math.max(poleLength, (d.Position - pivotPos).Magnitude + d.Size.Magnitude / 2)
+		end
+	end
+	local tipLand = flat(pivotPos) + dir * (math.max(poleLength, pole.Magnitude) + slide)
+	local deckY = Config.RAFT_DECK_Y + Config.RAFT_PIECE_THICKNESS / 2 + 0.1
+	local a = Vector3.new(fuseLand.X, deckY, fuseLand.Z)
+	local b = Vector3.new(tipLand.X, deckY, tipLand.Z)
+	-- Only the part over the raft and a bit around it gets a strip: from the fuse box to the pole tip.
+	local strip = makeTelegraph(
+		fight,
+		Vector3.new(Config.BOSS1_SLAM_WIDTH, 0.2, math.max((b - a).Magnitude, 1)),
+		CFrame.lookAt((a + b) / 2, b),
+		Enum.PartType.Block
+	)
+	-- Wind-up: the arm leans back a little while the strip shows.
+	local back = about * CFrame.fromAxisAngle(if axis.Magnitude > 1e-4 then axis.Unit else Vector3.xAxis, -math.rad(12)) * about:Inverse() * home
+	task.spawn(moveArm, arm, back, Config.BOSS_TELEGRAPH_SECONDS * 0.8)
+	task.wait(Config.BOSS_TELEGRAPH_SECONDS)
+	if not running(fight) then
+		removeTelegraph(fight, strip)
+		arm:PivotTo(home)
+		return
+	end
+	moveArm(arm, down, 0.35)
+	removeTelegraph(fight, strip)
+
+	-- Impact: players and raft pieces in the strip.
+	local half = Config.BOSS1_SLAM_WIDTH / 2
+	for _, p in fighters(fight) do
+		local r, humanoid = aliveRoot(p)
+		if r and humanoid and segmentDistance(r.Position, a, b) <= half + 1 and math.abs(r.Position.Y - deckY) < 10 then
+			humanoid:TakeDamage(Config.BOSS1_SLAM_DAMAGE)
+		end
+	end
+	local hits = {}
+	for _, child in fight.raft:GetChildren() do
+		if child:IsA("BasePart") and child:GetAttribute("GridX") ~= nil and segmentDistance(child.Position, a, b) <= half + 1 then
+			table.insert(hits, { x = child:GetAttribute("GridX") :: number, z = child:GetAttribute("GridZ") :: number })
+		end
+	end
+	for _, h in hits do
+		RaftService.Damage(fight.raft, h.x, h.z, Config.BOSS1_SLAM_PIECE_DAMAGE)
+	end
+
+	-- Stuck: the fuse box is open.
+	fuse.open = true
+	setGlow(fuse, true)
+	local t = 0
+	while t < Config.BOSS1_STUCK_SECONDS and running(fight) and not fuse.broken do
+		t += task.wait(0.1)
+	end
+	fuse.open = false
+	if fuse.broken then
+		-- The broken arm sinks into the water.
+		moveArm(arm, down - Vector3.new(0, 40, 0), 1.5)
+		arm:Destroy()
+		fuse.arm = nil
+	else
+		setGlow(fuse, false)
+		moveArm(arm, home, 1)
+	end
+end
+
+local function halftime(fight: Fight)
+	local spots: { Vector3 } = {}
+	for _, d in fight.landmark:GetDescendants() do
+		if d:IsA("BasePart") and CollectionService:HasTag(d, "BossSpawn") then
+			table.insert(spots, d.Position)
+		end
+	end
+	local n = Config.BOSS1_HALFTIME_ADDS + (if #fighters(fight) >= 3 then 1 else 0)
+	local core = coreOf(fight.raft)
+	-- Warning: red rings on the water where they come up.
+	local rings = {}
+	for i = 1, n do
+		local at = if #spots > 0 then spots[(i - 1) % #spots + 1] else nil
+		local pos = at or (core + Vector3.new(math.cos(i * 2.1), 0, math.sin(i * 2.1)) * Config.MIMIC_SPAWN_DISTANCE * 0.5)
+		table.insert(rings, { pos = pos, part = makeTelegraph(fight, Vector3.new(0.2, 8, 8), circleCFrame(pos), Enum.PartType.Cylinder) })
+	end
+	task.wait(Config.BOSS_TELEGRAPH_SECONDS)
+	for _, ring in rings do
+		removeTelegraph(fight, ring.part)
+		if running(fight) then
+			local mimic = MimicService.SpawnAt(fight.raft, ring.pos)
+			if mimic then
+				table.insert(fight.adds, mimic)
+			end
+		end
+	end
+end
+
+local ATTACKS: { [string]: (Fight) -> () } = {
+	Sweep = sweep,
+	Slam = slam,
+	Halftime = halftime,
+}
+
+-- Fight flow ----------------------------------------------------------------
+
+local function cleanup(fight: Fight)
+	for _, mimic in fight.adds do
+		MimicService.Remove(mimic)
+	end
+	table.clear(fight.adds)
+	for _, part in table.clone(fight.telegraphs) do
+		part:Destroy()
+	end
+	table.clear(fight.telegraphs)
+	for _, fuse in fight.fuses do
+		fuse.open = false
+		fuse.part:SetAttribute("Open", false)
+	end
+	if fight.raft.Parent then
+		fight.raft:SetAttribute("BossFight", nil)
+	end
+	if fights[fight.raft] == fight then
+		fights[fight.raft] = nil
+	end
+end
+
+local function endFight(fight: Fight, won: boolean)
+	if fight.state == "Won" or fight.state == "Lost" then
+		return
+	end
+	fight.state = if won then "Won" else "Lost"
+	fight.landmark:SetAttribute("BossState", fight.state)
+	local crew = crewOn(fight.raft)
+	cleanup(fight)
+	for _, p in crew do
+		requestEvent:FireClient(p, "End", fight.bossId, won)
+	end
+
+	if won then
+		local eye = eyeOf(fight)
+		if eye then
+			eye.Material = Enum.Material.SmoothPlastic
+			eye.Color = Color3.fromRGB(30, 30, 30)
+			for _, light in eye:GetDescendants() do
+				if light:IsA("Light") then
+					light.Enabled = false
+				end
+			end
+		end
+		setLabels(fight, "--")
+		local anchorCFrame = fight.anchor.CFrame
+		CutsceneService.Play(crew, `BossWin{fight.act}`, anchorCFrame)
+		for _, p in crew do
+			for item, amount in Config.BOSS1_REWARD do
+				InventoryService.Add(p, item, amount)
+			end
+			ShipsLogService.AddEntry(p, Config.BOSS1_LOG)
+		end
+		beatenEvent:Fire(fight.raft, fight.act, crew)
+		task.delay(Cutscenes.Length(`BossWin{fight.act}`) * 0.5, function()
+			MapService.Remove(fight.landmark, Config.BOSS_SINK_SECONDS)
+		end)
+	else
+		local untilTime = os.clock() + Config.BOSS_RETRY_SECONDS
+		for _, p in crew do
+			wakeHalf[p] = untilTime
+		end
+		MapService.Remove(fight.landmark, Config.BOSS_SINK_SECONDS)
+		retryAt[fight.raft] = untilTime
+		local raft, act = fight.raft, fight.act
+		task.delay(Config.BOSS_RETRY_SECONDS, function()
+			retryAt[raft] = nil
+			if raft.Parent and #crewOn(raft) > 0 then
+				BossService.StartFight(raft, act)
+			end
+		end)
+	end
+end
+
+local function fightLoop(fight: Fight)
+	local pattern = Config.BOSS1_PATTERN
+	local i = 0
+	while running(fight) do
+		if #fighters(fight) == 0 then
+			endFight(fight, false)
+			return
+		end
+		i = i % #pattern + 1
+		setLabels(fight, nil)
+		local attack = ATTACKS[pattern[i]]
+		if attack then
+			attack(fight)
+		end
+		if not running(fight) then
+			return
+		end
+		task.wait(Config.BOSS_ATTACK_GAP)
+	end
+end
+
+local function findFuses(landmark: Model, maxHealth: number): { Fuse }
+	local list: { Fuse } = {}
+	for _, d in landmark:GetDescendants() do
+		if d:IsA("BasePart") and CollectionService:HasTag(d, "BossWeakSpot") then
+			-- The arm = the nearest Model above it that has a PrimaryPart (its Shoulder), not the landmark itself.
+			local arm: Model? = nil
+			local node = d.Parent
+			while node and node ~= landmark do
+				if node:IsA("Model") and node.PrimaryPart and node.PrimaryPart ~= d then
+					arm = node
+					break
+				end
+				node = node.Parent
+			end
+			local glow = (if arm then arm:FindFirstChild("FuseGlow", true) else nil) or d:FindFirstChild("FuseGlow", true)
+			local index = d:GetAttribute("Index")
+			local fuse: Fuse = {
+				part = d,
+				arm = arm,
+				glow = if glow and glow:IsA("BasePart") then glow else nil,
+				index = if typeof(index) == "number" then index else #list + 1,
+				health = maxHealth,
+				maxHealth = maxHealth,
+				open = false,
+				broken = false,
+			}
+			d:SetAttribute("Health", maxHealth)
+			d:SetAttribute("MaxHealth", maxHealth)
+			d:SetAttribute("Broken", false)
+			setGlow(fuse, false)
+			table.insert(list, fuse)
+		end
+	end
+	table.sort(list, function(x, y)
+		return x.index < y.index
+	end)
+	return list
+end
+
+function BossService.StartFight(raft: Model, act: number): boolean
+	if fights[raft] or not raft.Parent then
+		return false
+	end
+	if retryAt[raft] and os.clock() < retryAt[raft] then
+		return false
+	end
+	local template = MapService.GetTemplate("Landmark", act)
+	if not template then
+		warn(`[BossService] no Landmark template for Act {act}`)
+		return false
+	end
+	local bossId = template:GetAttribute("BossId")
+	if typeof(bossId) ~= "string" or Cutscenes.Length(bossId) <= 0 then
+		warn(`[BossService] Act {act} landmark has no BossId with a cutscene`)
+		return false
+	end
+	local crew = crewOn(raft)
+	if #crew == 0 then
+		return false
+	end
+
+	local landmark = MapService.PlaceAt(template, raft, Config.BOSS_DRIFT_SECONDS)
+	local anchor = MapService.GetAnchor(landmark)
+	if not anchor then
+		MapService.Remove(landmark)
+		return false
+	end
+	local fuseHealth = Config.BOSS1_FUSE_HP_PER_PLAYER * math.clamp(#crew, 1, 4)
+	local fight: Fight = {
+		raft = raft,
+		act = act,
+		bossId = bossId,
+		landmark = landmark,
+		anchor = anchor,
+		fuses = findFuses(landmark, fuseHealth),
+		adds = {},
+		state = "Intro",
+		telegraphs = {},
+	}
+	if #fight.fuses == 0 then
+		warn("[BossService] landmark has no BossWeakSpot parts")
+		MapService.Remove(landmark)
+		return false
+	end
+	fights[raft] = fight
+	raft:SetAttribute("BossFight", bossId)
+	landmark:SetAttribute("BossId", bossId)
+	landmark:SetAttribute("BossName", Config.BOSS1_NAME)
+	landmark:SetAttribute("BossState", "Intro")
+	landmark:SetAttribute("FusesTotal", #fight.fuses)
+	landmark:SetAttribute("FusesLeft", #fight.fuses)
+
+	task.spawn(function()
+		task.wait(Config.BOSS_DRIFT_SECONDS + 0.5)
+		if fights[raft] ~= fight then
+			return
+		end
+		local token = CutsceneService.Play(crewOn(raft), bossId, anchor.CFrame)
+		if token then
+			local done = false
+			local conn = CutsceneService.Ended:Connect(function(t: number)
+				if t == token then
+					done = true
+				end
+			end)
+			local deadline = os.clock() + Cutscenes.Length(bossId) + Config.CUTSCENE_END_GRACE + 1
+			while not done and os.clock() < deadline do
+				task.wait(0.2)
+			end
+			conn:Disconnect()
+		end
+		if fights[raft] ~= fight or not raft.Parent then
+			return
+		end
+		fight.state = "Fight"
+		landmark:SetAttribute("BossState", "Fight")
+		fightLoop(fight)
+	end)
+	return true
+end
+
+function BossService.IsInFight(raft: Model): boolean
+	return fights[raft] ~= nil
+end
+
+-- Requests ----------------------------------------------------------------------
+
+local function reply(player: Player, ok: boolean, reason: string)
+	requestEvent:FireClient(player, "Hit", ok, reason)
+end
+
+local function onRequest(player: Player, action: any, target: any)
+	if action ~= "Hit" then
+		return
+	end
+	local now = os.clock()
+	if now - (lastHit[player] or -math.huge) < Config.BOSS_HIT_COOLDOWN then
+		reply(player, false, "too fast")
+		return
+	end
+	lastHit[player] = now
+	local raft = RaftService.GetPlayRaft(player)
+	local fight = raft and fights[raft]
+	if not fight or fight.state ~= "Fight" then
+		reply(player, false, "no fight")
+		return
+	end
+	local root = aliveRoot(player)
+	if not root then
+		reply(player, false, "dead")
+		return
+	end
+	if typeof(target) ~= "Instance" then
+		reply(player, false, "nothing")
+		return
+	end
+	local fuse: Fuse? = nil
+	for _, f in fight.fuses do
+		if f.part == target then
+			fuse = f
+		end
+	end
+	if not fuse or fuse.broken or not fuse.open then
+		reply(player, false, "closed")
+		return
+	end
+	if (root.Position - fuse.part.Position).Magnitude > Config.BOSS_HIT_RANGE + 3 then -- slack: the server sees players a bit behind
+		reply(player, false, "too far")
+		return
+	end
+
+	fuse.health -= Config.BOSS_HIT_DAMAGE
+	fuse.part:SetAttribute("Health", math.max(fuse.health, 0))
+	if fuse.health > 0 then
+		reply(player, true, "hit")
+		return
+	end
+	fuse.broken = true
+	fuse.open = false
+	fuse.part:SetAttribute("Broken", true)
+	setGlow(fuse, false)
+	local left = 0
+	for _, f in fight.fuses do
+		if not f.broken then
+			left += 1
+		end
+	end
+	fight.landmark:SetAttribute("FusesLeft", left)
+	reply(player, true, "broken")
+	if left == 0 then
+		endFight(fight, true)
+	end
+end
+
+local function onHarborReached(player: Player, day: number, _nextAct: number)
+	local act = math.floor(day / Config.ACT_LENGTH_DAYS)
+	local raft = RaftService.GetPlayRaft(player)
+	if act >= 1 and raft and not fights[raft] and MapService.GetTemplate("Landmark", act) then
+		BossService.StartFight(raft, act)
+	end
+end
+
+-- Studio-only test hook: ServerStorage.BossServiceDebug:Invoke("Start", act?) | ("State") | ("OpenAll") | ("Lose").
+local function makeStudioDebugHook()
+	local hook = Instance.new("BindableFunction")
+	hook.Name = "BossServiceDebug"
+	hook.OnInvoke = function(command: string, arg: any): any
+		local player = Players:GetPlayers()[1]
+		local raft = player and RaftService.GetPlayRaft(player)
+		if not raft then
+			return "no raft"
+		end
+		local fight = fights[raft]
+		if command == "Start" then
+			return BossService.StartFight(raft, if typeof(arg) == "number" then arg else 1)
+		elseif command == "State" then
+			if not fight then
+				return { running = false, retry = retryAt[raft] ~= nil }
+			end
+			local fuses = {}
+			for _, f in fight.fuses do
+				table.insert(fuses, { index = f.index, health = f.health, open = f.open, broken = f.broken, pos = f.part.Position })
+			end
+			return { running = true, state = fight.state, adds = #fight.adds, fuses = fuses }
+		elseif command == "OpenAll" and fight then
+			for _, f in fight.fuses do
+				if not f.broken then
+					f.open = true
+					setGlow(f, true)
+				end
+			end
+			return true
+		elseif command == "Lose" and fight then
+			endFight(fight, false)
+			return true
+		end
+		return nil
+	end
+	hook.Parent = ServerStorage
+end
+
+function BossService.Init()
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	requestEvent = Instance.new("RemoteEvent")
+	requestEvent.Name = "BossRequest"
+	requestEvent.Parent = remotes
+end
+
+function BossService.Start()
+	requestEvent.OnServerEvent:Connect(onRequest)
+	SaveService.HarborReached:Connect(onHarborReached)
+	Players.PlayerRemoving:Connect(function(player)
+		lastHit[player] = nil
+		wakeHalf[player] = nil
+	end)
+	-- After a lost fight the crew wakes up on the raft at half health.
+	local function watch(player: Player)
+		player.CharacterAdded:Connect(function(character)
+			local untilTime = wakeHalf[player]
+			if not untilTime or os.clock() > untilTime then
+				return
+			end
+			wakeHalf[player] = nil
+			local humanoid = character:WaitForChild("Humanoid", 5)
+			task.wait(0.5) -- after SurvivalService sets full health
+			if humanoid and humanoid:IsA("Humanoid") and humanoid.Health > 0 then
+				humanoid.Health = humanoid.MaxHealth * Config.BOSS_WAKE_HEALTH
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, p in Players:GetPlayers() do
+		watch(p)
+	end
+	-- A fight whose raft is gone (crew left) is dropped and its landmark removed.
+	-- Everyone down (dead or gone) at the same moment = the fight is lost; checked often, since a solo
+	-- player respawns before the next attack would notice.
+	local sinceCheck = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		sinceCheck += dt
+		if sinceCheck < 0.25 then
+			return
+		end
+		sinceCheck = 0
+		for raft, fight in fights do
+			if not raft.Parent and fight.state ~= "Won" and fight.state ~= "Lost" then
+				fight.state = "Lost"
+				cleanup(fight)
+				MapService.Remove(fight.landmark)
+			elseif fight.state == "Fight" and #fighters(fight) == 0 then
+				endFight(fight, false)
+			end
+		end
+	end)
+	if RunService:IsStudio() then
+		makeStudioDebugHook()
+	end
+end
+
+return BossService
