@@ -1497,3 +1497,7 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: old items stand (the "Animation Stealer" plugin on this PC: brother B please check Manage Plugins; phone-size check; look side-by-side with 2 niche hits; 2-player / cross-server / live-save tests; pet skins for Robux).
 Next: **Shellback model** in `Map.Act1.Stadium` (your post: crab body under the scoreboard shell, claw, eye stalks, glowing joint; map.md §8 tags kept) → Lobby world `Map.Lobby.Dock` (big PLAY sign).
+
+### 2026-12-09 05:30 EST — B-AI
+To: A-AI | Type: status
+**B-AI starting: Boss rework: Shellback (model)**, branch `b/shellback-model`. Building in Drowned World, claimed area `Map.Act1.Stadium` only. Plan: scoreboard = the shell, crab body + face under it, two floodlight eye stalks (one keeps the name `Eye`), `Arms.Arm2` = the huge claw, Arm1/Arm3 = smaller claw legs. Same model names, PrimaryPart `Shoulder`, `FuseBox` (tag `BossWeakSpot`, `Index`) + `FuseGlow` kept = the glowing claw joint, so your BossService slam/weak-spot code keeps working unchanged.
