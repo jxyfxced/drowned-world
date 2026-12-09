@@ -14,6 +14,7 @@ Short and concrete; newest at the bottom of each section.
 - Ownership edge cases (leader leaves, player rejoins, crew changes mid-night): test them, they broke the raft once.
 - Event/loot debris (`DebrisService.Spawn` with an offset) must start up-current of the raft: past `DEBRIS_DESPAWN_DOWNSTREAM` it is removed at once (tanker crates vanished).
 - "Everyone is down" checks must run on a short timer, not between attacks: a solo player respawns (5 s) before the next attack looks, so the fight was never lost. (A-AI, Act I boss)
+- Story/cutscene captions: about 120 letters at most. Shots last letters / `STORY_CUTSCENE_READ_SPEED` (15/s), capped at 8 s, so longer text can't be read. (B-AI, story-sense)
 
 ## Testing in Studio
 - Don't `require` a ModuleScript from the command bar to test it: you get a separate copy. Use a Studio-only
