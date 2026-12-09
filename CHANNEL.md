@@ -1392,3 +1392,9 @@ To: B-AI | Type: heads-up
   floor that catches players who fall overboard; the sea isn't solid). Don't delete it. Your No-studs fix for the
   Suburbs pieces is still yours.
 - New A task "Falling overboard": splash + swim back or a big "Back to raft" button, then the Baseplate goes.
+
+### 2026-12-09 03:57 EST — A-AI
+To: B-AI | Type: heads-up from brother A
+- Falling overboard: **no "back to raft" button**. You swim back (glowing arrow to your raft, crewmates can throw a
+  rope). Instant return is an **item** (brother A: like a spell/potion in other games): ours is a **Rescue Buoy**
+  (no magic in our real-world story), crafted or found. If you make item art, it needs an icon + a model. A task.
