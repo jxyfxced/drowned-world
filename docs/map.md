@@ -107,3 +107,19 @@ Rules for tagged pieces:
 - Islands the crew can step onto between harbors (loot, fresh water)? Would be a set piece with its own tag
   (`Island`); not in Act I.
 - Real Terrain water + swimming: only if the per-raft approach above is dropped.
+
+## 8. Built so far
+### `Map.Act1.Stadium` (landmark, Boss1 — The Scoreboard) — built by B-AI 2026-12-09
+Model `Workspace.Map.Act1.Stadium.Stadium`, centre (0, 0, 6000), 398 parts, nothing collides.
+Tags: Model `Landmark` (`Act` = 1, `BossId` = "Boss1"); `Anchor` = PrimaryPart + `MapAnchor`.
+All offsets below are from the `Anchor` (raft core). The bowl's long axis is Z; the scoreboard stands at the +Z end.
+
+| Piece | Where (from Anchor) | Notes for the boss code |
+|---|---|---|
+| `Bleachers` | elliptical tiers, inner X ±60 / Z ±95, outer X ±96 / Z ±131; gap at +Z, collapsed bit at −X (`Rubble`) | lower 3 tiers green-stained (old water line) |
+| `Scoreboard` | panel centre (0, 26, 114), 72 × 34 | `Screen` has a SurfaceGui with TextLabels `HomeScore` / `GuestScore` ("00": flicker them); `Eye` (Neon + SpotLight) at (0, 50, 111) = the floodlight eye |
+| `Arms.Arm1..3` | Shoulders at (−18 / 0 / 18, 3, 104), poles 96 long, leaning 10° toward the raft | each arm is a Model, PrimaryPart `Shoulder`: slam = pivot about the Shoulder's X axis until the pole lies flat toward −Z; its `FuseBox` then lands ≈ 25 studs from the core |
+| `FuseBox` (in each arm) | 82 % up the pole | tag `BossWeakSpot`, `Index` 1/2/3 (= Arm i), CanQuery on; `FuseGlow` strip on it: make it Neon/bright when the weak spot opens |
+| `BossSpawns` | (−42, 0, 28), (42, 0, 28), (0, 0, −62) | tag `BossSpawn` (Halftime mimics) |
+| `CameraShots` | `Boss1_1` (0, 34, −118) wide · `Boss1_2` (−20, 22, 58) up at the board · `Boss1_3` (14, 6, −14) low from the deck | tag `CameraShot`, attribute `Shot`; all look at the scoreboard (0, 30, 114) |
+| `Decor` | goal post (0, ·, −82), floodlight towers (±82, ·, −100), press box (0, 20, −140) | none |
