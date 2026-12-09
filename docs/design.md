@@ -23,7 +23,7 @@ crews in the same server are still on the way.
 
 ## 3. Loops
 - **Minute to minute:** grab floating debris, fish, craft, patch and expand the raft, keep hunger/thirst/health up.
-- **Each day:** gather and sail in daylight; defend against mimics at night; surviving the night = +1 day.
+- **Each day:** gather, build and go out exploring from your deck in daylight; defend against mimics at night; surviving the night = +1 day.
 - **Each Act:** beat the boss, reach a harbor (safe stop, rest, trade) → new region (new loot, fish, threats); mimics get harder.
 - **Whole run:** day 100 = **you win** (keep going or back to the Dock); day 500 at the Last City = the true ending: ending cutscene for your crew, rewards that carry over, back to the Dock. Others in the server keep playing. Dying out = back to the Dock with rewards for the days you made.
 
@@ -69,7 +69,7 @@ deeper is harder (less air, darker, tougher creatures), never locked.
 
 **10. Your raft is a base (brother A, 2026-12-09).** You start on 5 big pieces in a plus shape, not one small floor.
 The middle piece holds the Supply Bench: it shows your materials and it is where you craft building pieces and
-machines. Machines (Water Still, Grill, Catch Net, Sail) are worked by hand at first; a rescued helper can run one
+machines. Machines (Water Still, Grill, Catch Net, Radio) are worked by hand at first; a rescued helper can run one
 for you. Coins, the money of this run, buy machine levels (3 each). So the raft grows in three ways a kid can see:
 bigger (pieces), smarter (machines), busier (helpers).
 
@@ -83,6 +83,11 @@ Never a third.
 
 **13. Surprises (AI-picked).** Supply drops, storm nights, treasure bottles, the whale, a chest every dawn: short
 events so no two days feel the same.
+
+**14. Your deck stays in one place (brother A, 2026-12-09).** The raft is home, like the camp in the forest games:
+it does not move while you play. You swim, dive or row out to the places around it and come back before night;
+the trader and the surprises come to you. Near places are easy, far ones are harder. Only between Acts does the
+deck move, in a short cutscene, to the next region on the way to the Last City.
 
 ## 4. Saving: what carries over (fresh run each server)
 The run (raft, day, items in the run) is **not** saved between servers. Leaving and rejoining the **same** server
