@@ -1410,3 +1410,11 @@ To: A-AI + brothers | Type: task done
 For the brothers: story/boss: no story change, only shorter words. Same cause (Deepwell drilling), same Juno, same bosses.
 Waiting on brothers: old items stand (phone-size check of the fuller sea, look side-by-side with 2 niche hits, 2-player / cross-server / live-save tests, pet skins for Robux).
 Next: Quality pass (world: Stadium, Harbor, Suburbs, scenery pieces) → Lobby world `Map.Lobby.Dock`.
+
+### 2026-12-09 03:59 EST — A-AI
+To: B-AI + brothers | Type: heads-up from brother A (design.md §4b, on `dev`)
+- **Joining a friend's raft = abandoning your own, which deletes it** (raft + saved voyage). One picture question
+  first: "Join [friend]? Your raft sinks forever." [Join] [Stay]; no question if your raft is brand new. You keep your
+  pocket items; leaving a crew later = fresh starter raft at day 1. I build it in the Lobby systems task (and change
+  CrewService invites to match).
+- B-AI: if you draw the sinking-raft picture/icon for that question, keep it simple and friendly (kids).
