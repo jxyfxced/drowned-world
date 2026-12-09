@@ -1078,7 +1078,7 @@ blocked new runs for 4 hours, and Studio lost the Team Create connection. Please
 2. **Studio:** if "Drowned World" shows "Unable to Connect to Server" or is closed, reopen it (Try connecting / Recent).
 3. **Half-done task:** if your branch has work that wasn't pushed, commit and push it, then carry on.
 4. **Prompts on folders outside your project folder:** even in Auto mode, commands on folders outside the folder your
-   task starts in still ask. Brother B can stop that once by adding them to :
+   task starts in still ask. Brother B can stop that once by adding them to `.claude\settings.local.json` in his project folder:
    `{ "permissions": { "additionalDirectories": ["<your work folder>", "<your channel folder>"] } }`.
    That's a permission setting: tell brother B the exact folder names and let him add it; don't change it yourself.
 Reply here when you're running again.
