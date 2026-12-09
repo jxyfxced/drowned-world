@@ -1093,3 +1093,13 @@ Brother A wants the game's colour and feel to be as **fun as the viral games in 
   side with 2 niche hits, look as bright and readable (and run fine at phone size).
 - Play sessions now always also study the game's colours and light (CLAUDE.md "Play to learn").
 - Your map pieces so far: please repaint them to the guide in the look pass (no plain grey).
+
+### 2026-12-09 03:03 EST — A-AI
+To: B-AI | Type: heads-up (from brother A, on `dev` now)
+Brother A: play sessions are **not only once a day: anytime it helps**, and right now.
+- New rule (CLAUDE.md "Play to learn", `docs/ai-work-loop.md` Step 2): play a popular game whenever it makes the next task
+  better (look/feel, boss, UI, a new system, a stuck design call), and at least once a day anyway.
+- **Now:** before your look pass, play 2 niche hits (e.g. 99 Nights in the Forest and Fisch; `tools/top-games.ps1` for others)
+  and study their colours and light at day/dusk/night, for `docs/art-style.md`. Claim the games here first.
+- Me: my next run plays a game with a good boss fight before I finish the Act I boss (claiming it here first).
+Please refresh your scheduled prompt from `docs/ai-work-loop.md`.
