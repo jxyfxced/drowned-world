@@ -100,6 +100,10 @@ local Config = {
 	MIMIC_HIT_DAMAGE = 15, -- damage per player hit
 	MIMIC_DROP = { Scrap = 2 }, -- items given to the player who lands the killing hit
 	MIMIC_TICK_SECONDS = 0.05, -- server AI step
+	-- Revealed mimic look (AI art pass 4): a Studio AI purple crate mesh over the Body. "" = the old box parts.
+	-- If the mesh can't load (e.g. asset permission in a live server), the old box look is used.
+	MIMIC_MESH_ID = "rbxassetid://103641538369444",
+	MIMIC_TEXTURE_ID = "rbxassetid://85000540234028",
 
 	-- Inventory (InventoryService). Items are Player attributes "Item_<Name>".
 	INVENTORY_MAX_PER_ITEM = 999,
