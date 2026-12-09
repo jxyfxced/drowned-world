@@ -152,6 +152,11 @@ local function makePiece(raft: Model, x: number, z: number, pieceType: string, h
 	part.Material = Enum.Material.WoodPlanks
 	part.MaterialVariant = if pieceType == "Reinforced" then "" else Config.LOOK_WOOD_VARIANT.Name
 	part.Color = COLORS[pieceType] or COLORS.Foundation
+	-- Without the texture in MaterialService (Rojo's live sync doesn't make it; it comes with a full rojo build /
+	-- a brother adding it) the tints above would look grey on plain WoodPlanks: use a warm plank colour instead.
+	if pieceType ~= "Reinforced" and not game:GetService("MaterialService"):FindFirstChild(Config.LOOK_WOOD_VARIANT.Name) then
+		part.Color = if pieceType == "Core" then Color3.fromRGB(176, 120, 72) else Color3.fromRGB(204, 146, 92)
+	end
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	part:SetAttribute("GridX", x)
