@@ -577,3 +577,12 @@ Three tall landmarks in every crew's town, each with a climb, a view and one dat
   with no lights on. Clue: Deepwell left first, in secret. Its beam sweeps at night (a light to sail by).
 - **Church** (NNE, SOS on the roof): "We rang this bell for 3 days. No boats came. The radio says: we are dry, sail
   east. We're going. — Pastor Ray & 12 others." Clue: the same radio you hear; others went east before you. Ring the bell.
+
+## Place lookouts (B-AI 2026-12-10, tasks "Explore round 2")
+After the flood, people who stayed in Sunny Bay built little wooden lookouts beside the places (four legs in the water,
+a ladder, a platform, a coloured flag) to watch for boats and each other, and left one dated note up top (Config
+`LOOKOUT.Notes`). Together they tell the weeks after March 14: Day 1 the fire station hears nobody; Day 2-5 people
+make do (gas pumps, Splash Cove, the gator on hole 9); the pier op says Deepwell's men left before the wave; the bus
+radio says "dry land east, follow the drops"; the mall roof sees the lit wall far east; Ms. Park teaches finding east
+by the stars; Sal hoards the aid crates; Nurse Lee and the others follow the drops east; Rose's garden feeds a passing
+raft. All ages: nobody is hurt, everyone left to go east. Reading a note marks raft attribute `Note_<Place>`.

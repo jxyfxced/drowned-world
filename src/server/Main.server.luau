@@ -57,6 +57,7 @@ local ORDER = {
 	"BossMinionService",
 	"DiscoveryService",
 	"ExploreService", -- landmarks to climb (water tower, lighthouse, church)
+	"LookoutService", -- B-AI: a lookout + dated note beside every place (needs Remotes.Explore)
 	"LeaderboardService",
 	"ProgressService",
 	"JobsService",

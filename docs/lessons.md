@@ -28,6 +28,7 @@ Short and concrete; newest at the bottom of each section.
 - Don't `require` a ModuleScript from the command bar to test it: you get a separate copy. Use a Studio-only
   `ServerStorage.<Service>Debug` BindableFunction instead.
 - Simulated mouse clicks don't reach the game window: add a test hook that calls the same code path as the button.
+- If the test character "won't move" (MoveTo/prompts do nothing, root Anchored, WalkSpeed 0), check the player's `Downed` attribute first: a test body left in the water gets downed. Clear it + `LoadCharacter()`. Teleport on the client, not the server, before using prompts. (B-AI, lookouts)
 - Screenshots don't draw BillboardGuis: check those by their properties.
 - Always fire your RemoteEvents with bad values too (nil, wrong type, too far, too fast) and show the server refuses them.
 - Merge `origin/dev` into your branch BEFORE the final test, not after: old branches conflicted with crews.
