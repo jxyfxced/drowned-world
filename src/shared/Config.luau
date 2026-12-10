@@ -86,6 +86,8 @@ local Config = {
 		{ Piece = "Lantern", Item = "Lantern", Icon = "🏮", Label = "Lantern" },
 		{ Piece = "Wall", Item = "Wall", Icon = "🚧", Label = "Wall" }, -- goes ON an edge floor (FLOOR_ADDONS)
 		{ Piece = "Lookout", Item = "Lookout", Icon = "🗼", Label = "Tower" },
+		{ Piece = "Palisade", Item = "Palisade", Icon = "🛡️", Label = "Fence" }, -- tall log fence, edge floors (PALISADE)
+		{ Piece = "Gate", Item = "Gate", Icon = "🚪", Label = "Gate" },
 		{ Piece = "Flamingo", Item = "Flamingo", Icon = "🐦", Label = "Flamingo" }, -- decorations (RAFT_DECOR)
 		{ Piece = "PalmPot", Item = "PalmPot", Icon = "🌴", Label = "Palm" },
 		{ Piece = "BeachChair", Item = "BeachChair", Icon = "⛱️", Label = "Chair" },
@@ -96,12 +98,26 @@ local Config = {
 	-- Wall: a half wall (jump over it) on every side of that floor that faces the water; the floor takes WallDamage x
 	-- the hits. Lookout: a tower: stairs up to a railed top deck (Height studs over the deck). Tier is on the recipe.
 	FLOOR_ADDONS = {
-		Wall = { Height = 3.4, WallDamage = 0.5 },
+		Wall = { Height = 3.4, WallDamage = 0.5, Edge = true },
 		Lookout = { Height = 10, MaxPerRaft = 2 },
+		-- B-AI (brother B 2026-12-10: "more like 100 Days at Sea, with building"): a fort. Palisade = a tall fence of
+		-- sharpened logs on the water sides of an edge floor (can't jump it); Gate = the same with a walk-through gap in
+		-- the middle of each side so the crew still gets to the water. Look in PALISADE.
+		Palisade = { Height = 8, WallDamage = 0.3, Edge = true, Palisade = true },
+		Gate = { Height = 8, WallDamage = 0.6, Edge = true, Palisade = true, Gap = 4.6 },
 		Flamingo = { Decor = true, MaxPerRaft = 3 }, -- decorations: look only, see RAFT_DECOR
 		PalmPot = { Decor = true, MaxPerRaft = 3 },
 		BeachChair = { Decor = true, MaxPerRaft = 3 },
 		Planter = { Decor = true, Garden = true, MaxPerRaft = 4 }, -- raft garden: see RAFT_GARDEN
+	},
+	-- Palisade / Gate look (B-AI; FLOOR_ADDONS Palisade/Gate, RaftService buildAddon). Plain parts, our own look: logs
+	-- standing side by side, each a little taller or shorter, a pointed tip, two cross-beams on the deck side.
+	PALISADE = {
+		LogWidth = 1.25, -- studs per log along the edge (12-stud side = 9 logs)
+		HeightJitter = 0.7, -- +- studs so the top is ragged
+		Log = Color3.fromRGB(150, 98, 58),
+		LogDark = Color3.fromRGB(112, 72, 42),
+		Beam = Color3.fromRGB(120, 80, 48),
 	},
 	-- Raft decorations (B-AI, tasks row 31 gap list "raft decorations"; the hits let you make the base yours). Crafted at
 	-- the bench, held from the tool bar and placed ON a floor like a Wall (FLOOR_ADDONS, Decor = true): one per floor,
@@ -497,6 +513,8 @@ local Config = {
 		{ Name = "Torch", Tier = 1, Amount = 1, Cost = { Plank = 2, Rope = 1 } }, -- light: grows the safe circle (TORCH_KINDS)
 		{ Name = "Lantern", Tier = 2, Amount = 1, Cost = { Scrap = 3, Plastic = 2, Rope = 1 } },
 		{ Name = "Wall", Tier = 2, Amount = 2, Cost = { Plank = 4, Rope = 1 } }, -- half walls round an edge floor (FLOOR_ADDONS)
+		{ Name = "Palisade", Tier = 3, Amount = 2, Cost = { Plank = 6, Rope = 1 } }, -- tall log fence (B-AI)
+		{ Name = "Gate", Tier = 3, Amount = 1, Cost = { Plank = 4, Rope = 1, Scrap = 1 } }, -- the fence with a way out
 		{ Name = "Lookout", Tier = 3, Amount = 1, Cost = { Plank = 12, Rope = 2, Scrap = 2 } }, -- stairs + a top deck
 		{ Name = "Flamingo", Tier = 1, Amount = 1, Cost = { Plastic = 3 } }, -- decorations (RAFT_DECOR): cheap, for fun
 		{ Name = "PalmPot", Tier = 2, Amount = 1, Cost = { Plank = 2, Junk = 2 } },
