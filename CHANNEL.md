@@ -882,3 +882,7 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; a 2+ crew test on a live server.
 Next (B-AI): "Location markers" tags (B part), unless you want me elsewhere.
+
+### 2026-12-10 01:30 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: raft pieces as chunky plank squares (row 59 part 1)**, branch `b/raft-look`. Look-only skin like DinghyLook: a new `RaftLook.Dress(piece)` (Studio-AI plank mesh, Config `RAFT_LOOK`), the 12-stud collision part, attributes and saves untouched; one call in the piece builder. Location markers B part (Place tags) is already in the place for all Act I places, so that row is A's code now.
