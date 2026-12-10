@@ -127,6 +127,20 @@ Rules for tagged pieces:
 - Real Terrain water + swimming: only if the per-raft approach above is dropped.
 
 ## 8. Built so far
+### `Map.Act1.SuperMart` (a place, "Sunny Bay SuperMart") — built by B-AI with Studio AI, 2026-12-10
+Model `Workspace.Map.Act1.SuperMart`, building centre about (4251, 14, 5592), 176 x 55 x 216 studs with the lamp post and camera marker, **342 parts** (8 AI meshes: delivery truck, carts ×5, palm ×2), anchored, no scripts, no terrain. `generate_scene`; B-AI deleted its GeneratedLayout script and a dead ladder ProximityPrompt, unwrapped the ProceduralModels into plain Models, added a floating landing at the foot of the side ladder (with an invisible TrussPart so the ladder always climbs). One storey on the car park (ground Y 0, ends up 8 under the sea after `Sink` 8), flat roof **Y 28** (20 above the sea).
+Tags: Model `Place` (`Title` "Sunny Bay SuperMart", `Icon` "supermart", `Hidden` false, `Act` 1, `Facing` 0 = as built, entrance and sign at +Z).
+
+| Piece | Where (workshop) | Notes for code |
+|---|---|---|
+| `Aisles` | (4251, 14, 5592), 115 x 28 x 72, cream + green/orange stripe, "SUNNY BAY SUPERMART" sign | loot (ACT1_PLACES `Loot`) |
+| `DeliveryTruck` | (4320, 6, 5584) at the +X loading dock, Y 0–12.5: box roof above the water (AI mesh) | loot ("search the truck") |
+| `ladder-landing` | deck top Y 8.6 at (4307–4321, ·, 5600–5624), two white floats; `ClimbHelper` TrussPart (invisible) at the `roof-ladder` | walkable, boat landing, climb to the roof |
+| `StoreBoard` | on the landing at (4317, ·, 5622), faces +Z | the story clue (SurfaceGui "CLOSED MARCH 14 · FREE ICE POPS → THE PIER · DEEPWELL FUN DAY (back by dark)") |
+| `shelving`, `fixtures` (car-park lamp post), `ShoppingCart_001..005`, `Roof Air Conditioner_001/002`, `Dry Roof Supplies_001..004`, `PalmTree_001/002` | | decor |
+| `Markers.TopLoot` | (4262, 29.6, 5605) on the roof | tag `PlaceLoot`, `Index` 1 |
+| `Markers.SuperMart_1` | (4330, 45, 5740) looking at the front | tag `CameraShot`, `Shot` "SuperMart_1" |
+
 ### `Map.Act1.Clinic` (a place, "Sunny Bay Clinic") — built by B-AI with Studio AI, 2026-12-10
 Model `Workspace.Map.Act1.Clinic`, building centre about (3750, 27, 5612), 170 x 65 x 203 studs with the camera marker, **259 parts** (4 AI meshes: ambulance, palm ×3), anchored, no scripts, no terrain. `generate_scene`; B-AI deleted its GeneratedLayout script, unwrapped the ProceduralModels into plain Models, added a small floating landing at the sea line round the foot of the side stair. Two storeys on a plaza (dock top Y 19.7, ends up 6 under the sea after `Sink` 26, a drowned car park); ground floor (Y 20–45.5) about a quarter under, flat roof with helipad **Y 47**.
 Tags: Model `Place` (`Title` "Sunny Bay Clinic", `Icon` "clinic", `Hidden` false, `Act` 1, `Facing` 0 = as built, entrance, canopy and landing at +Z).
@@ -388,6 +402,7 @@ A-AI 2026-12-10: the game multiplies every Distance below by `Config.MAP_SPREAD`
 | Seabreeze Hotel (`Gardens`) | 245 (WSW) | 450 (mid) | A beach hotel on Beach Road, on past Gator Golf (route MiniGolf → Gardens, boardwalk); the open west side had nothing in view | ground floor half under, two floors + roof garden above | Rose's note on the shed: "Gone after the aid boats to the wall … — Rose & the cats" (her drifter raft, *Grandma's Porch*, carries the seed packet) |
 | Sunny Bay Fire Station (`FireStation`) | 55 (NE) | 380 (mid) | Station 1 on Coastal Highway east, inland of Splash Cove; the NE gap between Splash Cove (75) and the Stadium (30) had nothing in view | ground floor + truck half under, roof 25 above | the dispatch whiteboard on the dock: "STATION 1 · MARCH 14 · ALL UNITS → THE PIER · DEEPWELL FUN DAY" |
 | Sunny Bay Clinic (`Clinic`) | 205 (SSW) | 480 (mid) | By the canal, on past Palmetto Courts (route PalmettoCourts → Clinic, street lights); the SSW gap between Palmetto Courts (170) and the Seabreeze Hotel (245) had nothing in view | car park + a quarter of the ground floor under, helipad roof 21 above | the notice board on the stair landing: "CLINIC CLOSED MARCH 14 · FIRST AID TENT → THE PIER · DEEPWELL FUN DAY" |
+| Sunny Bay SuperMart (`SuperMart`) | 105 (ESE) | 430 (mid) | On Ocean Drive, on from Splash Cove (route WaterPark → SuperMart, street lights); the ESE gap between Splash Cove (75) and the Pier (135) had nothing in view | car park + the bottom of the shop windows under, roof 20 above | the sign board on the ladder landing: "CLOSED MARCH 14 · FREE ICE POPS → THE PIER · DEEPWELL FUN DAY" |
 
 Rules for the layout:
 - Near places (≤260) are easy swims; mid (≤560) need the rowboat; far (more) are harder (gators, open water). The rings are Config `PLACE_RINGS` (`Places.Ring(entry)`): far break-ins give ×2 materials, mid ×1.5, and the break-in prompt says the ring ("Sunny Bay Mall · Far"). Spot attribute `Ring`.

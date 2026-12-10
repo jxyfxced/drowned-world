@@ -195,6 +195,14 @@ Every story text is a piece of evidence with a date or a source, never a narrato
   when the water came: the same March 14 trail as the fire station and the school. What to do there: break into the
   pharmacy and search the ambulance, climb the stairs to the helipad for the prize. All ages: no patients, no beds
   left behind, just a tidy empty clinic.
+- **Sunny Bay SuperMart (ESE 430; B-AI 2026-12-10).** The town's cream-and-green supermarket on the beach side, its
+  car park and the bottom of its shop windows under water; carts lie tipped over by the doors and the white delivery
+  truck sits half sunk at the loading dock. A ladder on the side wall goes up to the flat roof (air-con units, prize).
+  On the landing by the door stands the store's sign board: **"CLOSED MARCH 14 · FREE ICE POPS AT THE PIER ·
+  DEEPWELL FUN DAY (back by dark)"**. The store gave its cold stock away at the fun day, so the shop was empty when
+  the water came: the same March 14 trail as the fire station, the clinic and the school. What to do there: break
+  into the aisles and search the delivery truck, climb the ladder to the roof for the prize. All ages: an empty shop,
+  no people.
 
 ### What really happens after a flood like this (brother A 2026-12-09: "think about what would happen if the story really happened")
 A slow flood (one floor a week) doesn't empty a town in a day. What real floods show, and what the game shows for it:

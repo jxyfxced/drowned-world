@@ -743,6 +743,7 @@ local Config = {
 		{ Name = "Gardens", Sink = 20, Title = "Seabreeze Hotel", Icon = "🌻", Bearing = 245, Distance = 450, Loot = { "Greenhouse", "GardenShed" } }, -- B-AI: beach hotel on Beach Road (WSW), Grandma Rose's rooftop garden; past Gator Golf, away from the canal side
 		{ Name = "FireStation", Sink = 9, Title = "Sunny Bay Fire Station", Icon = "🚒", Bearing = 55, Distance = 380, Loot = { "Firehouse", "FireTruck" } }, -- B-AI: Station 1 on Coastal Highway east, the empty NE gap between Splash Cove (75) and the Stadium (30)
 		{ Name = "Clinic", Sink = 26, Title = "Sunny Bay Clinic", Icon = "🏥", Bearing = 205, Distance = 480, Loot = { "Pharmacy", "Ambulance" } }, -- B-AI: by the canal, the empty SSW gap between Palmetto Courts (170) and the Seabreeze Hotel (245); ~290 from Palmetto, ~320 from the hotel
+		{ Name = "SuperMart", Sink = 8, Title = "Sunny Bay SuperMart", Icon = "🛒", Bearing = 105, Distance = 430, Loot = { "Aisles", "DeliveryTruck" } }, -- B-AI: on Ocean Drive, the empty ESE gap between Splash Cove (75) and the Pier (135); ~260 from Splash Cove, ~230 from the Pier
 	},
 
 	-- Roads between places (B-AI; map.md §9 "Between places", RoadsView.client.luau). Display only, the same for
@@ -761,6 +762,7 @@ local Config = {
 		{ From = "MiniGolf", To = "Gardens", Kind = "Boardwalk" }, -- Beach Road on west to the Seabreeze Hotel
 		{ From = "GasStation", To = "FireStation", Kind = "StreetLight" }, -- Coastal Highway, east to Station 1
 		{ From = "PalmettoCourts", To = "Clinic", Kind = "StreetLight" }, -- Canal Street, on from the apartments to the clinic
+		{ From = "WaterPark", To = "SuperMart", Kind = "StreetLight" }, -- Ocean Drive, from Splash Cove down to the supermarket
 	} :: { { From: string, To: string, Kind: string } },
 	ROUTE_STREETLIGHT_EVERY = 38, -- studs between lamp posts
 	ROUTE_BOARDWALK_EVERY = 22, -- studs between boardwalk sections
