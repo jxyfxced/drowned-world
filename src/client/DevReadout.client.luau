@@ -2,7 +2,7 @@
 -- Hidden developer readout (A-AI 2026-12-10, brother A: "read the numbers off a real phone in a couple of minutes").
 -- Open/close: tap the "Day" label at the top Config.DEV_READOUT.Taps times quickly (phones), or Ctrl+Shift+F.
 -- Shows: fps, frame time (avg / worst of the last second), CPU and GPU frame time, draw calls and triangles in view
--- (Stats.RenderBreakdown; "?" where the device does not report them), memory (total + Luau heap), data received per
+-- (Stats.SceneDrawcallCount etc.; "?" where the device does not report them), memory (total + Luau heap), data received per
 -- second, instances, and whether lite mode is on. Also the worst fps seen since it opened, to catch spikes.
 -- Display only, this device only; updates twice a second (costs next to nothing). Compare with Roblox's low-end
 -- guidance: under ~1,000 draw calls and under ~1 million triangles in view (docs/perf.md).
@@ -54,23 +54,21 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 
+-- Draw calls and triangles: Stats.Scene* (3D world), + shadows and UI. "?" if this device doesn't report them.
+local function count(name: string): number?
+	local ok, v = pcall(function()
+		return (Stats :: any)[name]
+	end)
+	return if ok and typeof(v) == "number" then v else nil
+end
 local function render(): (string, string)
-	local ok, draws, tris = pcall(function()
-		local d, t = 0, 0
-		for _, c in Stats:WaitForChild("RenderBreakdown", 0.1):GetChildren() do
-			local tt, dd = string.match(c:GetValueString(), "(%d+) tris, (%d+) draws")
-			d += tonumber(dd) or 0
-			t += tonumber(tt) or 0
-		end
-		return d, t
-	end)
-	if ok and draws and draws > 0 then
-		return tostring(draws), string.format("%dk", math.floor((tris :: number) / 1000))
+	local d, t = count("SceneDrawcallCount"), count("SceneTriangleCount")
+	if not (d and t) then
+		return "?", "?"
 	end
-	local ok2, batches = pcall(function()
-		return (Stats:FindFirstChild("FrameRateManager") :: any).Batches:GetValueString()
-	end)
-	return if ok2 then tostring(batches) else "?", "?"
+	local dAll = d + (count("ShadowsDrawcallCount") or 0) + (count("UI2DDrawcallCount") or 0) + (count("UI3DDrawcallCount") or 0)
+	local tAll = t + (count("ShadowsTriangleCount") or 0) + (count("UI2DTriangleCount") or 0) + (count("UI3DTriangleCount") or 0)
+	return string.format("%d (3D %d)", dAll, d), string.format("%dk", math.floor(tAll / 1000))
 end
 
 local function ms(v: number?): string
