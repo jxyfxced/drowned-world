@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (supermart): A new place to explore: Sunny Bay SuperMart, a green-and-cream supermarket on the beach side with its delivery truck half sunk at the dock. Break into the aisles, search the truck, and climb the side ladder to the roof for the prize.
 - 2026-12-10 (store picture): A new game-page picture: "DAY 0" with the tiny starter raft next to "DAY 100" with a big walled raft and two hut towers.
 - 2026-12-10 (clinic): A new place to explore: Sunny Bay Clinic, a white-and-blue clinic by the canal with its ambulance half under water. Break into the pharmacy, search the ambulance, and climb the side stairs to the helipad for the prize.
 - 2026-12-10 (fire station): A new place to explore: Sunny Bay Fire Station, a red-brick firehouse with its fire truck half sunk in the open door. Break in, search the truck, and climb the side stairs to the roof for the prize.

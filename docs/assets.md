@@ -70,6 +70,7 @@ assets don't need a line unless they are uploaded as their own asset.
 | (generated, this account) | Seabreeze Hotel `generate_scene` meshes: tomato plant 111042719785492 (×8), sunflower 113185886461437 (×8), corn 128288393130145 (×10), palm 77648375238997 (×4), watering can 112976233293872, pool float 133189434527822 | Studio AI | Map.Act1.Gardens |
 | (generated, this account) | Sunny Bay Fire Station `generate_scene` meshes: fire truck 139379908131144, hydrant 137467302636119, palm 107665002429519 (×2) | Studio AI | Map.Act1.FireStation |
 | (generated, this account) | Sunny Bay Clinic `generate_scene` meshes: ambulance 113371689448866, palm 98772649680893 (×3) | Studio AI | Map.Act1.Clinic |
+| (generated, this account) | Sunny Bay SuperMart `generate_scene` meshes: delivery truck 87532740611183, shopping cart 99926104949551 (×5), palm 118605564163846 (×2) | Studio AI | Map.Act1.SuperMart |
 | 119371882968877 (+ normal 79218510213327, roughness 136212999932036, metal 136746031809852) | Studio AI generate_material "DeckGold1": "Crisp stylized wooden planks, five straight parallel boards, warm orange-golden pine… two round metal nails at each board end… hand-painted cartoon game" | this account (Studio AI) | MaterialService.RaftPlanks (raft deck + stations) |
 | 7743999789 | countdown-beep | complexlint (Creator Store, free) | LobbyHud last-5-seconds beep |
 | 9119077419 | Ship Horn Uss Constellation 2 (SFX) | ProSoundEffects (Creator Store, free) | LobbyHud horn when a boat leaves |
