@@ -1,0 +1,144 @@
+--!strict
+-- Pet gull look (detail pass, tasks.md row 63). Looks only: PetService's block gull (workspace.Pets.Pet_<UserId>)
+-- stays the real thing; this client hides its blocks and draws a Studio AI gull (Config.PET_LOOK) on its Body.
+-- While it flies (State Out / Back, or Idle Circle / Hover) the Gull sky-bird wings (Config.BIRD_LOOKS) flap at its
+-- sides; while it hops or rides a shoulder they fold away. If a mesh fails to load, the blocks stay visible.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local AssetService = game:GetService("AssetService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local petsFolder = workspace:WaitForChild("Pets")
+local LOOK = Config.PET_LOOK
+
+local looksFolder = Instance.new("Folder")
+looksFolder.Name = "PetLooks"
+looksFolder.Parent = workspace
+
+local TURN = CFrame.Angles(0, math.pi, 0) -- the sky-bird wing offsets face +Z; the gull body faces -Z like the server's
+
+type View = { src: Model, body: BasePart, mesh: BasePart, wings: { BasePart }, hinge: { CFrame }, wingOff: { CFrame }, phase: number, hidden: { BasePart } }
+local views: { [Model]: View } = {}
+
+local meshCache: { [string]: MeshPart | false } = {}
+local function meshPart(id: string, tex: string): MeshPart?
+	if id == "" then
+		return nil
+	end
+	if meshCache[id] == nil then
+		local ok, m = pcall(function()
+			return AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. id), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		end)
+		if ok and m then
+			if tex ~= "" then
+				m.TextureContent = Content.fromUri("rbxassetid://" .. tex)
+			end
+			m.Anchored = true
+			m.CanCollide = false
+			m.CanQuery = false
+			m.CanTouch = false
+			m.CastShadow = false
+			meshCache[id] = m
+		else
+			meshCache[id] = false
+		end
+	end
+	local t = meshCache[id]
+	return if t then t:Clone() else nil
+end
+
+local function flying(src: Model): boolean
+	local state = src:GetAttribute("State")
+	if state == "Out" or state == "Back" then
+		return true
+	end
+	local idle = src:GetAttribute("Idle")
+	return idle == "Circle" or idle == "Hover"
+end
+
+local function hook(src: Instance)
+	if not src:IsA("Model") or views[src] then
+		return
+	end
+	local body = src:WaitForChild("Body", 10)
+	if not (body and body:IsA("BasePart")) or not src.Parent then
+		return
+	end
+	local mesh = meshPart(LOOK.Body[1], LOOK.Body[2])
+	if not mesh then
+		return -- keep the blocks
+	end
+	local model = Instance.new("Model")
+	model.Name = src.Name
+	mesh.Size = LOOK.Body[3] * LOOK.Scale
+	mesh.Parent = model
+	local wings, hinge, wingOff = {}, {}, {}
+	local wl = (Config.BIRD_LOOKS or {})[LOOK.Wings]
+	if wl then
+		local k = LOOK.WingScale
+		for i, info in { wl.L, wl.R } do
+			local w = meshPart(info[1], info[2])
+			if w then
+				w.Size = info[3] * k
+				w.Parent = model
+				local off = info[4] * k
+				local side = if i == 1 then -1 else 1
+				local h = Vector3.new(off.X - side * w.Size.X / 2, off.Y - w.Size.Y / 2, off.Z)
+				table.insert(wings, w)
+				table.insert(hinge, CFrame.new(h))
+				table.insert(wingOff, CFrame.new(off - h))
+			end
+		end
+	end
+	local hidden = {}
+	for _, d in src:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = 1
+			table.insert(hidden, d)
+		end
+	end
+	model.Parent = looksFolder
+	views[src] = { src = src, body = body, mesh = mesh, wings = wings, hinge = hinge, wingOff = wingOff, phase = math.random() * 6, hidden = hidden }
+end
+
+local function unhook(src: Instance)
+	local v = views[src :: Model]
+	if v then
+		views[src :: Model] = nil
+		v.mesh.Parent:Destroy()
+	end
+end
+
+RunService.RenderStepped:Connect(function()
+	local t = os.clock()
+	for src, v in views do
+		if not src.Parent or not v.body.Parent then
+			unhook(src)
+			continue
+		end
+		local fly = flying(src)
+		local bob = if fly then math.sin(t * LOOK.FlapSpeed + v.phase) * 0.15 else 0
+		local at = v.body.CFrame * CFrame.new(0, bob, 0)
+		v.mesh.CFrame = at
+		local base = at * TURN
+		for i, w in v.wings do
+			local side = if i == 1 then -1 else 1
+			if fly then
+				local a = math.sin(t * LOOK.FlapSpeed + v.phase) * 0.7
+				w.CFrame = base * v.hinge[i] * CFrame.Angles(0, 0, -side * a) * v.wingOff[i]
+				w.Transparency = 0
+			else
+				w.Transparency = 1
+			end
+		end
+	end
+end)
+
+for _, c in petsFolder:GetChildren() do
+	task.spawn(hook, c)
+end
+petsFolder.ChildAdded:Connect(function(c)
+	task.spawn(hook, c)
+end)
+petsFolder.ChildRemoved:Connect(unhook)
