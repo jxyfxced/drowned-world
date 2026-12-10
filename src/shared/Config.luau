@@ -418,6 +418,17 @@ local Config = {
 	FISH_REEL_GAIN_PER_SEC = 0.22, -- progress per second while the fish is inside the catch zone
 	FISH_REEL_MAX_SECONDS = 30, -- the fish gets away after this long
 	FISH_EAT_COOLDOWN = 1, -- seconds between eating fish
+	-- Carry a downed crewmate (B-AI 2026-12-10, row 31 gap list; RescueCarryService). A crewmate holds the "Carry"
+	-- prompt (key F) on a downed friend: they go over your shoulder and you walk at Speed x normal (no running).
+	-- F again ("Put down") lays them on the floor in front of you. Put them down to revive them (Revive is off while
+	-- carried). Only your own crew can carry you.
+	RESCUE_CARRY = {
+		Enabled = true,
+		Hold = 0.5, -- seconds to hold the prompt
+		Reach = 9, -- studs (server allows +4 for lag)
+		Speed = 0.7, -- carrier WalkSpeed share while carrying
+		JumpShare = 0.5, -- carrier JumpHeight share while carrying
+	},
 	-- Fishing fight (B-AI 2026-12-10, A-AI's "fishing feels flat"; FishMotion + FishingService + Fishing.client).
 	-- While reeling, the fish sometimes PULLS: it darts hard up or down the bar for a moment (more often for fish
 	-- with a higher FISH_TYPES Speed). Keeping the zone on a pulling fish builds line tension (TensionRise x Speed

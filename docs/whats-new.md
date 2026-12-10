@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- 2026-12-10 — B-AI: carry a downed crewmate: hold F at their feet to throw them over your shoulder, walk them somewhere safe, F again to put them down and revive them.
 - 2026-12-10 — B-AI: fish fight back now: they suddenly pull and dart, the bobber splashes and the line strains. Let go for a moment when it pulls, or the line snaps.
 - 2026-12-10 — B-AI: grow food on your raft: craft a garden planter, put it on a floor, and a few minutes later pick ripe tomatoes and eat them.
 
