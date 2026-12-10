@@ -77,7 +77,7 @@ Cutscenes.Defs = {
 			shot(Vector3.new(0, 34, -118), Vector3.new(0, 30, -90), Vector3.new(0, 30, 114), 4, "Old stadium. Scoreboard stuck on MARCH 14."),
 			shot(Vector3.new(-46, 26, 30), Vector3.new(-36, 23, 42), Vector3.new(0, 34, 114), 4, "That's no scoreboard. It's a mimic!", "Juno (radio)"),
 			-- your crew on the deck, looking up at it (story.md §6 "Your crew in the movie")
-			withSet(shot(Vector3.new(9, 11, -21), Vector3.new(5, 9.5, -16), Vector3.new(0, 24, 100), 4, "THE SCOREBOARD! Dodge red. Hit glowing boxes!"), "CrewReady", Vector3.new(0, 0, -5)),
+			withSet(shot(Vector3.new(5, 7.5, -15), Vector3.new(3, 6.8, -12), Vector3.new(0, 22, 100), 4, "THE SCOREBOARD! Dodge red. Hit glowing boxes!"), "CrewReady", Vector3.new(0, 0, -5)),
 		},
 	},
 	-- Hood boss intro (story.md "Palmetto Courts"). Anchor = Big Sal's spot on his roof, facing the raft side (-Z).
