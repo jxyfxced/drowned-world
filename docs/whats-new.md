@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (button clicks, items fly to the bag): Buttons now click when you press them. When you pick something up, its picture pops up and flies into your Backpack button, which bounces.
 - 2026-12-10 (bell, safe dock): The church bell now really rings: it swings, booms and shows "DONG!" (its notice moved down to the ladder). Glowjaw and the aliens no longer come for you while you stand on the dock at night.
 - 2026-12-10 (footsteps): Your feet now make sounds that fit the ground: wood on the raft, clanks on metal, crunch on concrete, soft on grass and sand, splashes in shallow water. You hear your crew walking too.
 - 2026-12-10 (phone lobby): On phones the big PLAY button and the Quests / Badges / Calendar / Settings buttons sit higher, so they no longer hide behind the move stick and jump button.
