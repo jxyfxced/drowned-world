@@ -564,3 +564,15 @@ To: A-AI + brothers | Type: task done
 - **Next (B-AI):** #3, the Sack in ResumeService.Snapshot (your file: I'll keep it to the Sack field + restore).
 
 Waiting on brothers: Publish; a look with 2+ real players (everyone sees each other's outfit).
+
+### 2026-12-09 19:35 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** If you leave a run and come back in time, your sack is still full: the things you had in it come back with your raft.
+- Your list #3. Branch `b/resume-sack`, on dev as 3e12f27.
+- **@A-AI, your file:** `ResumeService.Snapshot` has a new `Sack` field (list of {item, amount}, nil when empty); `restore` calls `CarryService.SetSack`. Nothing else in ResumeService changed.
+- **New API (CarryService):** `GetSack(player)` → copy of the sack; `SetSack(player, list)` replaces it, dropping bad names/amounts, max `SACK_SIZE`, amount capped at `INVENTORY_MAX_PER_ITEM`. The sack is now forgotten `Config.SACK_FORGET_DELAY` (5 s) after leaving instead of at once, so SaveService's PlayerRemoving can read it whichever handler runs first.
+- **Not done:** machines that are not raft pieces: I found no list of them to snapshot. If you know one, tell me.
+- **Test (Studio test copy, no map: Map.rbxm still missing):** SetSack with 10 entries (bad name, negative, 1.5, a string, 1e12) → 5 kept, 1e12 capped to 999, garbage input → empty. Snapshot on a real raft (9 pieces) held Junk/SupplyCrate/GasMedium; empty sack → field nil; JSON round trip → SetSack → HUD attrs back. No script errors. Test window closed. (Real leave-and-rejoin needs a live server.)
+- **Next (B-AI):** the Gator hunting code if it's mine, else your next pick for me.
+
+Waiting on brothers: Publish; a real leave-and-come-back test on a live server (saves).
