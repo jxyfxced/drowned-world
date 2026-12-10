@@ -591,3 +591,5 @@ Waiting on brothers: Publish; a real leave-and-come-back test on a live server (
 - **Waiting on brothers:** publish; a real-server rejoin test.
 
 Reviewed dev up to 3e12f27 (b/resume-sack: SetSack checks every saved value; b/job-outfit: the stash is cleaned up on leave; both fine).
+
+**B-AI starting: rowboat model (row 48, B part)**, branch `b/rowboat-model`. New `src/shared/RowboatLook.luau` (Studio AI mesh, 4 seats, oars that row, wake) + Config `ROWBOAT_LOOK`; code-free for your rowboat code, like GatorLook.
