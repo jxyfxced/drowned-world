@@ -54,6 +54,8 @@ type Iguana = {
 	wanderTo: Vector2?,
 	target: Player?,
 	lastNip: number,
+	chaseNips: number?, -- nips this chase (Config.IGUANA_NIPS_PER_CHASE)
+	restUntil: number?, -- after a chase it ignores players until then
 	dead: boolean,
 	moving: boolean, -- walked this tick (waddle)
 }
@@ -437,12 +439,21 @@ local function step(ig: Iguana, dt: number, now: number)
 			flatD = Vector3.new(root.Position.X - here.X, 0, root.Position.Z - here.Z).Magnitude
 			if flatD <= Config.IGUANA_NIP_RANGE and now - ig.lastNip >= Config.IGUANA_NIP_COOLDOWN then
 				ig.lastNip = now
-				GearService.Hurt(hum :: Humanoid, Config.IGUANA_NIP_DAMAGE)
+				if (hum :: Humanoid).Health - Config.IGUANA_NIP_DAMAGE >= Config.IGUANA_MIN_HEALTH then
+					GearService.Hurt(hum :: Humanoid, Config.IGUANA_NIP_DAMAGE)
+				end
 				ig.model:SetAttribute("Nips", ((ig.model:GetAttribute("Nips") :: number?) or 0) + 1) -- clients can flash
+				ig.chaseNips = (ig.chaseNips or 0) + 1
+				if ig.chaseNips >= Config.IGUANA_NIPS_PER_CHASE then
+					ig.chaseNips = 0
+					ig.target = nil
+					ig.restUntil = now + Config.IGUANA_REST_SECONDS
+					setState(ig, "Idle", now + 2)
+				end
 			end
 		end
-	else -- Idle: wander slowly, notice players by day
-		if not isNight() then
+	else -- Idle: wander slowly, notice players by day (not while resting after a chase)
+		if not isNight() and now >= (ig.restUntil or 0) then
 			local player = nearestPlayer(ig, Config.IGUANA_NOTICE_RANGE)
 			if player then
 				ig.target = player

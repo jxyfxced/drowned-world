@@ -2077,6 +2077,10 @@ local Config = {
 	IGUANA_NIP_RANGE = 3.2,
 	IGUANA_NIP_DAMAGE = 5, -- low damage
 	IGUANA_NIP_COOLDOWN = 1.6,
+	-- A-AI 2026-12-10 (playtest: one iguana on the raft downed an idle player in ~30 s on day 1): a pest, never a killer.
+	IGUANA_NIPS_PER_CHASE = 3, -- then it runs off and rests
+	IGUANA_REST_SECONDS = 10, -- won't notice anyone this long after a chase
+	IGUANA_MIN_HEALTH = 20, -- its nips never take you below this
 	IGUANA_HIT_RANGE = 10, -- how close you must be to bonk one
 	-- Sky birds (BirdService; brother A 2026-12-09 "other birds in the sky you can catch with the starter weapon,
 	-- turns into food when killed"). By day a few Gulf birds circle each raft and swoop low now and then; hit one in
