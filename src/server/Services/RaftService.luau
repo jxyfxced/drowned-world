@@ -360,13 +360,25 @@ local function repair(player: Player, raft: Model, x: number, z: number, _pieceT
 	if health >= maxHealth then
 		return false, "already full"
 	end
-	-- Each repair costs Config.RAFT_REPAIR_COST (docs/decisions.md).
-	local canRepair, why = canPay(player, Config.RAFT_REPAIR_COST)
-	if not canRepair then
-		return false, why
+	-- Each repair costs Config.RAFT_REPAIR_COST (docs/decisions.md): from your bag first, then the crew store (caught
+	-- planks go to the store now: Config.HAND_CATCH).
+	local function inStore(item: string): number
+		local v = raft:GetAttribute("Store_" .. item)
+		return if typeof(v) == "number" then v else 0
 	end
 	for item, n in Config.RAFT_REPAIR_COST do
-		InventoryService.Remove(player, item, n)
+		if InventoryService.Get(player, item) + inStore(item) < n then
+			return false, `need {n} {item}`
+		end
+	end
+	for item, n in Config.RAFT_REPAIR_COST do
+		local fromBag = math.min(n, InventoryService.Get(player, item))
+		if fromBag > 0 then
+			InventoryService.Remove(player, item, fromBag)
+		end
+		if n - fromBag > 0 then
+			raft:SetAttribute("Store_" .. item, inStore(item) - (n - fromBag))
+		end
 	end
 	piece:SetAttribute("Health", math.min(health + Config.RAFT_REPAIR_AMOUNT, maxHealth))
 	return true, nil
@@ -890,9 +902,13 @@ function RaftService.LoadLayout(player: Player, layout: { PieceData })
 	raft:ClearAllChildren()
 	makePiece(raft, 0, 0, "Core")
 	makePiece(raft, Config.RAFT_HEARTH_CELL[1], Config.RAFT_HEARTH_CELL[2], "Hearth") -- old saves had none
+	local oldHearth: { number }? = nil
 	for _, entry: any in layout do
 		if typeof(entry) == "table" and isGridInt(entry.x) and isGridInt(entry.z) then
 			local pieceType = entry.pieceType
+			if pieceType == "Hearth" and (entry.x ~= Config.RAFT_HEARTH_CELL[1] or entry.z ~= Config.RAFT_HEARTH_CELL[2]) then
+				oldHearth = { entry.x, entry.z } -- the campfire moved (2026-12-10): a plain floor where it was
+			end
 			if
 				typeof(pieceType) == "string"
 				and pieceType ~= "Core"
@@ -906,6 +922,9 @@ function RaftService.LoadLayout(player: Player, layout: { PieceData })
 				end
 			end
 		end
+	end
+	if oldHearth and not getPiece(raft, oldHearth[1], oldHearth[2]) then
+		makePiece(raft, oldHearth[1], oldHearth[2], "Foundation")
 	end
 	sinkLoosePieces(raft)
 end

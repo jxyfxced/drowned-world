@@ -40,7 +40,9 @@ gui.Enabled = false
 gui.Parent = playerGui
 
 local function corner(parent: Instance, radius: UDim)
-	local c = Instance.new("UICorner")
+	-- Reuse the one UiTheme made (a second UICorner is ignored: the buttons stayed square-ish, brother A 2026-12-10
+	-- "instead of the rectangle hud buttons, give circle buttons").
+	local c = parent:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
 	c.CornerRadius = radius
 	c.Parent = parent
 end
@@ -63,7 +65,7 @@ local BUILDING: { Action } = {
 }
 
 local FISH_TEXT: { [string]: string } = { Idle = "🎣\nFish", Waiting = "🎣\nReel", Bite = "❗\nHOOK!", Reeling = "🎣\nHold" }
-local MAIN_TEXT: { [string]: string } = { Hit = "⚔️\nHit", Hook = "⚓\nThrow", Drop = "✋\nDrop" }
+local MAIN_TEXT: { [string]: string } = { Hit = "⚔️\nHit", Hook = "⚓\nThrow", Drop = "✋\nDrop", Grab = "✊\nGrab" }
 local MAIN_SCALE = 1.45 -- the main button is this much bigger than the small ones
 
 -- Is an enemy close enough that the main button should be Hit?
@@ -103,6 +105,8 @@ local function mainAction(): string?
 	end
 	if player:GetAttribute("Carrying") ~= nil then
 		return "Drop" -- holding something (a net catch, a gas can): the big button lets go (brother A 2026-12-10)
+	elseif HudBus.GetState("GrabNear") == true and not fishing then
+		return "Grab" -- a loose thing within reach (Carry.client): the big button picks it up (brother A 2026-12-10)
 	elseif fishing then
 		return "Fish" -- finish the cast you started
 	elseif tool == "Weapon" then
@@ -301,8 +305,7 @@ end
 
 local MENUS = {
 	{ Name = "Inventory", Text = "🎒" },
-	{ Name = "Logbook", Text = "🐟" },
-	{ Name = "ShipsLog", Text = "📖" },
+	{ Name = "ShipsLog", Text = "📖" }, -- the fish book is a tab in the Log (brother A 2026-12-10: "remove fish tab")
 	{ Name = "Bottle", Text = "✉️" },
 	{ Name = "Crew", Text = "👥" },
 }
@@ -313,7 +316,7 @@ local menuSize = Config.MOBILE_HUD_MENU_SIZE
 local MENU_TOP = game:GetService("GuiService"):GetGuiInset().Y + 8 -- screen pixels (this gui ignores the inset)
 local menuButton = Instance.new("TextButton")
 menuButton.Name = "Menu"
-menuButton.AnchorPoint = Vector2.new(0, 0)
+menuButton.AnchorPoint = Vector2.new(0, 0.5)
 menuButton.Position = UDim2.new(0, 16, 0, MENU_TOP)
 menuButton.Size = UDim2.fromOffset(menuSize, menuSize)
 menuButton.BackgroundColor3 = DARK
@@ -324,19 +327,18 @@ menuButton.TextColor3 = LIGHT
 menuButton.Text = "📋"
 menuButton.Parent = gui
 UiTheme.Chunky(menuButton, "main")
-corner(menuButton, UDim.new(0, 16))
+corner(menuButton, UDim.new(0.5, 0))
 
 local menuList = Instance.new("Frame")
 menuList.Name = "MenuList"
 menuList.AnchorPoint = Vector2.new(0, 0)
-menuList.Position = UDim2.new(0, 16 + menuSize + 6, 0, MENU_TOP)
-menuList.Size = UDim2.fromOffset(#MENUS * (menuSize + 6), menuSize)
+menuList.Size = UDim2.fromOffset(menuSize, #MENUS * (menuSize + 6))
 menuList.BackgroundTransparency = 1
 menuList.Visible = false
 menuList.Parent = gui
 
 local listLayout = Instance.new("UIListLayout")
-listLayout.FillDirection = Enum.FillDirection.Horizontal
+listLayout.FillDirection = Enum.FillDirection.Vertical -- opens downward (brother A 2026-12-10: "it covers too much UI")
 listLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
 listLayout.Padding = UDim.new(0, 6)
 listLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -360,7 +362,7 @@ for i, info in MENUS do
 	entry.Parent = menuList
 	Icons.Put(entry, info.Text, 6)
 	UiTheme.Chunky(entry, "info")
-	corner(entry, UDim.new(0, 16))
+	corner(entry, UDim.new(0.5, 0))
 	entry.Activated:Connect(function()
 		setMenuOpen(false)
 		HudBus.Toggle(info.Name)
@@ -370,6 +372,21 @@ end
 menuButton.Activated:Connect(function()
 	setMenuOpen(not menuList.Visible)
 end)
+
+-- In Roblox's top bar, right next to the chat button (GuiService.TopbarInset is the free part of the bar);
+-- the list drops down under it. Brother A 2026-12-10: "move it next to chat and it expands downward instead".
+local GuiService = game:GetService("GuiService")
+local function placeMenu()
+	local bar = GuiService.TopbarInset
+	local barHeight = if bar.Height > 0 then bar.Height else 58
+	local size = math.min(menuSize, barHeight - 10)
+	local x = if bar.Width > 0 then bar.Min.X + 6 else 16 + 2 * 50
+	menuButton.Size = UDim2.fromOffset(size, size)
+	menuButton.Position = UDim2.fromOffset(x, bar.Min.Y + barHeight / 2)
+	menuList.Position = UDim2.fromOffset(x, bar.Min.Y + barHeight + 6)
+end
+GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(placeMenu)
+placeMenu()
 
 -- Show / hide and keep the arc in place ---------------------------------------------------------------
 
@@ -399,7 +416,7 @@ HudBus.StateChanged:Connect(function(key: string)
 	end
 	if key == "Building" or key == "Tool" then
 		refresh()
-	elseif key == "FishState" or key == "IguanaNear" or key == "DogNear" or key == "BirdNear" or key == "HunterNear" or key == "MutantNear" then
+	elseif key == "FishState" or key == "GrabNear" or key == "IguanaNear" or key == "DogNear" or key == "BirdNear" or key == "HunterNear" or key == "MutantNear" then
 		updateFishText()
 		layout()
 	end

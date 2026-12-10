@@ -201,3 +201,9 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Images 124369883798688, 82471887588154, 98686067852644, 82109285788478 | Comic board panels: test-place shots (rig, flooded street lamps, crate mimic, raft) run through a posterize + ink filter (PIL) | ours | Image | `STORY_BOARD.Panels` | n/a |
 | Meshes 137168101507807 / 124434703226394 / 137689554348529 (Water Still L1–3), 92077042395583 / 91200790016993 / 109180749333713 (Catch Net L1–3), 103251131437907 / 73883948723225 / 113316513584298 (Radio L1–3), 84423441035292 / 75621054659047 (Grill L2–3), textures in Config | Machine level models (Studio AI `generate_mesh`, 4000–6000 tris, no segmentation, "chunky toy style": L1 scrappy, L2 sturdy, L3 shiny deluxe) | Studio AI (this account) | Mesh | `Config.MACHINE_MODELS` (WaterStill, CatchNet, Radio, Grill.Levels) | No scripts (generated) |
 | Animations 74915395070697 (Throw), 95664623391352 (Cast), 116133350868520 (Reel) | Studio AI `generate_animation` (R15): overhand throw with a step; two-hand rod cast; lean back and pull in a catch | ours | Animation | `ACTION_ANIMS` (ActionAnims.luau) | n/a |
+| 9120262464 | "Tree Limb Drop To Ground Smaller 4" (Pro Sound Effects) | Roblox / PSE | Audio | `AUDIO_SFX.FireLog` (drop in fire) | n/a |
+| 9117127625 | "Nose Hair Trimmer 11" (Pro Sound Effects), pitched down to a grinder | Roblox / PSE | Audio | `AUDIO_SFX.Shred` | n/a |
+| 9113563538 | "Box Grab Department Store Type 19" (Pro Sound Effects) | Roblox / PSE | Audio | `AUDIO_SFX.Store` | n/a |
+| 9120951616 | "Wood Pound Dirt Two Wood Poles 21" (Pro Sound Effects) | Roblox / PSE | Audio | `AUDIO_SFX.Chop` (axe, not used yet) | n/a |
+| 9120964780 | "Wood Splinter 1" (Pro Sound Effects) | Roblox / PSE | Audio | `AUDIO_SFX.WoodBreak` (not used yet) | n/a |
+| 132457128699700 | "glass_shatter_07" (Creator Store, free) | Creator Store | Audio | `AUDIO_SFX.GlassBreak` (not used yet) | n/a |

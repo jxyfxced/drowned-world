@@ -25,6 +25,7 @@ local BASE: { [string]: Info } = {
 	Coins = { Icon = "💰", Title = "Coins" },
 	AirTank = { Icon = "💨", Title = "Air Tank" },
 	Medkit = { Icon = "💊", Title = "Medkit" },
+	ReviveShot = { Icon = "💉", Title = "Revive Shot" }, -- DownedService: get up by yourself (very rare)
 	ScubaGear = { Icon = "🤿", Title = "Scuba Gear" },
 	Drumstick = { Icon = "🍗", Title = "Bird Meat" },
 	Stew = { Icon = "🍲", Title = "Fish Stew" },

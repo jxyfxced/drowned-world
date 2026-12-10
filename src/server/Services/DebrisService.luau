@@ -8,7 +8,11 @@
 -- Client request: ReplicatedStorage.Remotes.DebrisRequest:FireServer("Hook", debrisPart)
 -- Server checks: real debris, not already hooked, player alive, within HOOK_RANGE, not already
 -- pulling something, cooldown. Replies DebrisRequest:FireClient(player, "Hook", ok, reason).
--- When it arrives: InventoryService.Add and DebrisRequest:FireClient(player, "Caught", item, amount).
+-- The hooked piece is dragged along the water to the raft's edge (or to you, in the water), then pops up into the air
+-- (NET_LIFT_SECONDS) and lands in your hands (brother A 2026-12-10: "nothing you catch with net comes all the way under
+-- raft and auto into inventory, it should drag in water until it gets to edge of raft base and it then lifts up into
+-- air quickly which makes you auto grab"). Items in Config.HAND_CATCH go to the default catch handler (CarryService:
+-- in your hands); the rest still go to InventoryService.Add. Then DebrisRequest:FireClient(player, "Caught", item, n).
 --
 -- Server API: DebrisService.Spawn(raft, item?, offset?): BasePart  -- for tests / events
 --   SetCatchHandler(item, fn(player, amount, part) -> number): a caught piece of that item calls fn instead of
@@ -36,6 +40,8 @@ type DebrisInfo = {
 	hookStart: number,
 	beam: Beam?,
 	handAttachment: Attachment?,
+	liftStart: number?, -- os.clock() when it started popping up out of the water
+	liftFrom: CFrame?,
 }
 
 local DebrisService = {}
@@ -47,6 +53,7 @@ local pulling: { [Player]: BasePart } = {}
 local lastHook: { [Player]: number } = {}
 local rng = Random.new()
 local catchHandlers: { [string]: (Player, number, BasePart) -> number } = {}
+local defaultCatch: ((Player, string, number, BasePart) -> number)? = nil
 local meshTemplates: { [string]: MeshPart } = {} -- item -> loaded AI mesh (Config.DEBRIS_MESHES), cloned per piece
 
 local COLORS: { [string]: Color3 } = {
@@ -88,6 +95,18 @@ local function raftEdge(raft: Model): number
 		end
 	end
 	return (cells + 0.5) * Config.RAFT_CELL_SIZE
+end
+
+-- Is there raft deck under this point? (the hooked piece stops at the edge instead of sliding under the raft)
+local raftParams = RaycastParams.new()
+raftParams.FilterType = Enum.RaycastFilterType.Include
+local function overRaft(at: Vector3): boolean
+	local rafts = workspace:FindFirstChild("Rafts")
+	if not rafts then
+		return false
+	end
+	raftParams.FilterDescendantsInstances = { rafts }
+	return workspace:Raycast(at + Vector3.new(0, 8, 0), Vector3.new(0, -14, 0), raftParams) ~= nil
 end
 
 local function raftCore(raft: Model): Vector3
@@ -135,6 +154,8 @@ local function release(part: BasePart)
 		pulling[info.hookedBy] = nil
 	end
 	info.hookedBy = nil
+	info.liftStart = nil
+	info.liftFrom = nil
 	if info.beam then
 		info.beam:Destroy()
 		info.beam = nil
@@ -236,7 +257,9 @@ local function catch(part: BasePart, player: Player)
 		return
 	end
 	local handler = catchHandlers[info.item]
-	local added = if handler then handler(player, info.amount, part) else InventoryService.Add(player, info.item, info.amount)
+	local added = if handler then handler(player, info.amount, part)
+		elseif defaultCatch and Config.HAND_CATCH[info.item] then defaultCatch(player, info.item, info.amount, part)
+		else InventoryService.Add(player, info.item, info.amount)
 	requestEvent:FireClient(player, "Caught", info.item, added)
 	if added > 0 then
 		RareFindService.Announce(player, info.item)
@@ -258,13 +281,27 @@ local function step(dt: number)
 				release(part) -- player died, left, or took too long: it floats free
 			elseif now < info.hookStart then
 				continue -- a thrown net is still in the air
+			elseif info.liftStart then
+				-- Popping up out of the water into your hands.
+				local t = math.clamp((now - info.liftStart) / Config.NET_LIFT_SECONDS, 0, 1)
+				local from = info.liftFrom or part.CFrame
+				local hold = root.Position + root.CFrame.LookVector * Config.CARRY_HOLD_DISTANCE + Vector3.new(0, 1, 0)
+				local ease = 1 - (1 - t) * (1 - t)
+				local pos = from.Position:Lerp(hold, ease) + Vector3.new(0, math.sin(t * math.pi) * 3, 0)
+				part.CFrame = (from - from.Position) * CFrame.Angles(0, t * 4, 0) + pos
+				if t >= 1 then
+					catch(part, hooker)
+				end
+				continue
 			else
 				local target = Vector3.new(root.Position.X, part.Position.Y, root.Position.Z)
 				local toTarget = target - part.Position
-				if toTarget.Magnitude <= Config.HOOK_CATCH_DISTANCE then
-					catch(part, hooker)
+				local move = math.min(Config.HOOK_PULL_SPEED * dt, toTarget.Magnitude)
+				if toTarget.Magnitude <= Config.HOOK_CATCH_DISTANCE
+					or (toTarget.Magnitude > 0.01 and overRaft(part.Position + toTarget.Unit * (move + 1.5))) then
+					info.liftStart = now -- at the raft's edge (or at you): up it comes
+					info.liftFrom = part.CFrame
 				else
-					local move = math.min(Config.HOOK_PULL_SPEED * dt, toTarget.Magnitude)
 					part.CFrame = part.CFrame + toTarget.Unit * move
 				end
 				continue
@@ -406,6 +443,11 @@ local function onRequest(player: Player, action: any, target: any)
 	part:SetAttribute("HookedBy", player.UserId)
 	info.beam, info.handAttachment = attachLine(part, root)
 	reply(true)
+end
+
+-- What happens to a caught Config.HAND_CATCH item that has no handler of its own (CarryService: into your hands).
+function DebrisService.SetDefaultCatch(handler: (Player, string, number, BasePart) -> number)
+	defaultCatch = handler
 end
 
 function DebrisService.SetCatchHandler(item: string, handler: (Player, number, BasePart) -> number)

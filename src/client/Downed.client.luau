@@ -1,16 +1,22 @@
 --!strict
 -- Downed, not dead (DownedService). Turns this character's Dead state off so health 0 goes to the server's downed
--- rule instead. While you are down: a red edge on the screen, "💀 Wait for help!", the seconds left and, after a
--- moment, one big "🏠 Home" button (respawn on your raft). The red glow and 💀 badge over a downed player come from
--- the server (DownedService), so every player sees them.
+-- rule instead. While you are down (you can't move): a red edge on the screen, "Wait for help!", the seconds left
+-- and round buttons along the bottom (brother A 2026-12-10: "exit button (to lobby) and spectate button (only your
+-- crew or friends or anyone that gets in radius)"):
+--   Exit     -> to the lobby (tap twice: "Sure?" first, so a kid can't leave by accident)
+--   Watch    -> the camera follows a crewmate, a friend or anyone near (tap again for the next one, then back)
+--   Shot     -> only with a 💉 Revive Shot in your bag: get up yourself (your arm jabs at an arm or a leg)
+-- Keys on PC: X = Exit, V = Watch, R = Shot. The red glow and 💀 "Revive" badge come from the server.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
 local D = Config.DOWNED
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DownedRequest") :: RemoteEvent
 
@@ -23,6 +29,10 @@ end
 player.CharacterAdded:Connect(onCharacter)
 if player.Character then
 	task.spawn(onCharacter, player.Character)
+end
+
+local function pcKeys(): boolean
+	return UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
 end
 
 -- Your own screen ------------------------------------------------------------------------------------------
@@ -47,6 +57,7 @@ stroke.Transparency = 0.35
 stroke.Parent = edge
 
 local title = Instance.new("TextLabel")
+title.Name = "Title"
 title.AnchorPoint = Vector2.new(0.5, 0.5)
 title.Position = UDim2.fromScale(0.5, 0.22)
 title.Size = UDim2.fromOffset(520, 70)
@@ -55,50 +66,295 @@ title.Font = Enum.Font.LuckiestGuy
 title.TextScaled = true
 title.TextColor3 = Color3.fromRGB(255, 90, 80)
 title.TextStrokeTransparency = 0
-title.Text = "💀 Wait for help!"
+title.Text = "Wait for help!"
 title.Parent = gui
 
 local count = title:Clone()
-count.Position = UDim2.fromScale(0.5, 0.31)
-count.Size = UDim2.fromOffset(200, 60)
+count.Name = "Count"
+count.Position = UDim2.new(0.5, 0, 1, -245) -- above the buttons (higher up it sat on the 💀 badge over your head)
+count.Size = UDim2.fromOffset(160, 56)
 count.TextColor3 = Color3.new(1, 1, 1)
 count.Text = ""
 count.Parent = gui
 
-local home = Instance.new("TextButton")
-home.AnchorPoint = Vector2.new(0.5, 0.5)
-home.Position = UDim2.fromScale(0.5, 0.75) -- under your character, above the tool bar
-home.Size = UDim2.fromOffset(240, 84)
-home.BackgroundColor3 = Color3.fromRGB(60, 170, 80)
-home.Font = Enum.Font.LuckiestGuy
-home.TextScaled = true
-home.TextColor3 = Color3.new(1, 1, 1)
-home.TextStrokeTransparency = 0.3
-home.Text = "🏠 Home"
-home.Visible = false
-home.Parent = gui
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 18)
-corner.Parent = home
-local hs = Instance.new("UIStroke")
-hs.Thickness = 4
-hs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-hs.Color = Color3.fromRGB(20, 70, 30)
-hs.Parent = home
-home.Activated:Connect(function()
-	requestEvent:FireServer("Home")
+local watching = title:Clone()
+watching.Name = "Watching"
+watching.Position = UDim2.fromScale(0.5, 0.39)
+watching.Size = UDim2.fromOffset(420, 36)
+watching.TextColor3 = Color3.fromRGB(255, 230, 90)
+watching.Text = ""
+watching.Parent = gui
+
+-- Round buttons with plain drawn icons (no emoji: brother A wants plain icons) and a word under each.
+local function shape(parent: Instance, size: UDim2, pos: UDim2, color: Color3, radius: UDim?): Frame
+	local f = Instance.new("Frame")
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Size = size
+	f.Position = pos
+	f.BackgroundColor3 = color
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	if radius then
+		local c = Instance.new("UICorner")
+		c.CornerRadius = radius
+		c.Parent = f
+	end
+	return f
+end
+
+local function wordOf(b: TextButton): TextLabel
+	return b:FindFirstChild("Word") :: TextLabel
+end
+
+local function roundButton(name: string, word: string, key: string, color: Color3, x: number): TextButton
+	local b = Instance.new("TextButton")
+	b.Name = name
+	b.AnchorPoint = Vector2.new(0.5, 0.5)
+	b.Position = UDim2.new(0.5, x, 1, -150)
+	b.Size = UDim2.fromOffset(92, 92)
+	b.BackgroundColor3 = color
+	b.Text = ""
+	b.AutoButtonColor = true
+	b.Modal = true -- frees the mouse in first person so the buttons can be clicked
+	b:SetAttribute("Word", word)
+	b:SetAttribute("Key", key)
+	b.Parent = gui
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.5, 0)
+	c.Parent = b
+	local s = Instance.new("UIStroke")
+	s.Thickness = 4
+	s.Color = Color3.new(1, 1, 1)
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = b
+	local label = Instance.new("TextLabel")
+	label.Name = "Word"
+	label.AnchorPoint = Vector2.new(0.5, 0)
+	label.Position = UDim2.new(0.5, 0, 1, 6)
+	label.Size = UDim2.fromOffset(130, 30)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.LuckiestGuy
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0
+	label.Text = if pcKeys() then `{word} ({key})` else word
+	label.Parent = b
+	return b
+end
+local function resetWord(b: TextButton)
+	local word, key = b:GetAttribute("Word"), b:GetAttribute("Key")
+	wordOf(b).Text = if pcKeys() then `{word} ({key})` else tostring(word)
+end
+
+local WHITE = Color3.new(1, 1, 1)
+local exitButton = roundButton("Exit", "Exit", "X", Color3.fromRGB(210, 70, 60), -120)
+-- Door: a white door with a dark knob.
+shape(exitButton, UDim2.fromOffset(34, 52), UDim2.fromScale(0.5, 0.5), WHITE, UDim.new(0, 4))
+shape(exitButton, UDim2.fromOffset(8, 8), UDim2.new(0.5, 9, 0.5, 2), Color3.fromRGB(60, 40, 30), UDim.new(0.5, 0))
+
+local watchButton = roundButton("Spectate", "Watch", "V", Color3.fromRGB(60, 130, 210), 120)
+-- Eye: a white oval with a dark pupil.
+shape(watchButton, UDim2.fromOffset(58, 32), UDim2.fromScale(0.5, 0.5), WHITE, UDim.new(0.5, 0))
+shape(watchButton, UDim2.fromOffset(20, 20), UDim2.fromScale(0.5, 0.5), Color3.fromRGB(30, 40, 60), UDim.new(0.5, 0))
+
+local shotButton = roundButton("Shot", "Shot", "R", Color3.fromRGB(60, 190, 90), 0)
+-- Syringe: a white barrel with a green fill, a needle and a plunger.
+local barrel = shape(shotButton, UDim2.fromOffset(46, 16), UDim2.fromScale(0.5, 0.5), WHITE, UDim.new(0, 4))
+barrel.Rotation = -35
+shape(barrel, UDim2.fromOffset(24, 10), UDim2.new(0.5, 4, 0.5, 0), Color3.fromRGB(110, 240, 130), UDim.new(0, 3))
+shape(barrel, UDim2.fromOffset(16, 3), UDim2.new(0, -8, 0.5, 0), Color3.fromRGB(220, 225, 235), nil)
+shape(barrel, UDim2.fromOffset(4, 22), UDim2.new(1, 2, 0.5, 0), WHITE, nil)
+
+-- Exit -----------------------------------------------------------------------------------------------------
+local exitArmed = 0
+local function pressExit()
+	if exitArmed > 0 and os.clock() - exitArmed < 3 then
+		exitArmed = 0
+		requestEvent:FireServer("Exit")
+		wordOf(exitButton).Text = "Leaving..."
+	else
+		exitArmed = os.clock()
+		wordOf(exitButton).Text = "Sure?"
+	end
+end
+exitButton.Activated:Connect(pressExit)
+
+-- Watch (spectate) -----------------------------------------------------------------------------------------
+local watchIndex = 0
+local friendCache: { [number]: boolean } = {}
+local function isFriend(other: Player): boolean
+	local known = friendCache[other.UserId]
+	if known == nil then
+		local ok, yes = pcall(function()
+			return player:IsFriendsWith(other.UserId)
+		end)
+		known = ok and yes == true
+		friendCache[other.UserId] = known
+	end
+	return known == true
+end
+
+local function canWatch(other: Player): boolean
+	local c = other.Character
+	local root = c and c:FindFirstChild("HumanoidRootPart")
+	if other == player or not root or not root:IsA("BasePart") or other:GetAttribute("InLobby") == true then
+		return false
+	end
+	local crew = player:GetAttribute("CrewId")
+	if crew ~= nil and other:GetAttribute("CrewId") == crew then
+		return true
+	end
+	if isFriend(other) then
+		return true
+	end
+	local mine = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return mine ~= nil and mine:IsA("BasePart") and (mine.Position - root.Position).Magnitude <= D.SpectateReach
+end
+
+local function watchSelf()
+	watchIndex = 0
+	watching.Text = ""
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		camera.CameraSubject = hum
+	end
+end
+
+local function pressWatch()
+	local list = {}
+	for _, other in Players:GetPlayers() do
+		if canWatch(other) then
+			table.insert(list, other)
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.UserId < b.UserId
+	end)
+	watchIndex += 1
+	if watchIndex > #list then
+		watchSelf()
+		if #list == 0 then
+			watching.Text = "No one near"
+			task.delay(1.5, function()
+				if watchIndex == 0 then
+					watching.Text = ""
+				end
+			end)
+		end
+		return
+	end
+	local other = list[watchIndex]
+	local hum = other.Character and other.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		camera.CameraSubject = hum
+		watching.Text = `Watching {other.DisplayName}`
+	end
+end
+watchButton.Activated:Connect(pressWatch)
+
+-- Shot -----------------------------------------------------------------------------------------------------
+local function hasShot(): boolean
+	local n = player:GetAttribute("Item_ReviveShot")
+	return typeof(n) == "number" and n > 0
+end
+local function pressShot()
+	if hasShot() then
+		requestEvent:FireServer("Shot")
+	end
+end
+shotButton.Activated:Connect(pressShot)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed or not gui.Enabled then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.X or input.KeyCode == Enum.KeyCode.ButtonSelect then
+		pressExit()
+	elseif input.KeyCode == Enum.KeyCode.V or input.KeyCode == Enum.KeyCode.ButtonY then
+		pressWatch()
+	elseif input.KeyCode == Enum.KeyCode.R or input.KeyCode == Enum.KeyCode.ButtonX then
+		pressShot()
+	end
 end)
 
-local downSince = 0
+-- The jab: your arm swings to the other arm or to a leg a few times (local; the server shows the syringe).
+local jabUntil = 0
+local function shoulder(): Motor6D?
+	local c = player.Character
+	if not c then
+		return nil
+	end
+	local m = c:FindFirstChild("RightShoulder", true) or c:FindFirstChild("Right Shoulder", true)
+	return if m and m:IsA("Motor6D") then m else nil
+end
+player:GetAttributeChangedSignal("ShotUse"):Connect(function()
+	if player:GetAttribute("ShotUse") ~= nil then
+		jabUntil = os.clock() + D.ShotSeconds
+	end
+end)
+RunService.PreRender:Connect(function()
+	if os.clock() > jabUntil then
+		return
+	end
+	local m = shoulder()
+	if not m then
+		return
+	end
+	local jab = 0.5 + 0.5 * math.sin(os.clock() * 14)
+	m.Transform = if player:GetAttribute("ShotUse") == "Leg" then CFrame.Angles(math.rad(-20 - 30 * jab), 0, math.rad(10))
+		else CFrame.Angles(math.rad(-70), 0, math.rad(60 + 25 * jab))
+end)
+
+-- Little messages (also when you are not down: "Need a Medkit" when you try to revive a stranger) -------------
+local toastGui = Instance.new("ScreenGui")
+toastGui.Name = "DownedToast"
+toastGui.ResetOnSpawn = false
+toastGui.DisplayOrder = 21
+toastGui.Parent = player:WaitForChild("PlayerGui")
+local toast = title:Clone()
+toast.Name = "Toast"
+toast.Position = UDim2.fromScale(0.5, 0.6)
+toast.Size = UDim2.fromOffset(460, 44)
+toast.TextColor3 = Color3.new(1, 1, 1)
+toast.Visible = false
+toast.Parent = toastGui
+local toastId = 0
+local function say(text: string)
+	toastId += 1
+	local id = toastId
+	toast.Text = text
+	toast.Visible = true
+	task.delay(2.5, function()
+		if toastId == id then
+			toast.Visible = false
+		end
+	end)
+end
+requestEvent.OnClientEvent:Connect(function(kind: any, what: any)
+	if kind == "Need" and what == "Medkit" then
+		say("Need a 💊 Medkit")
+	elseif kind == "ExitFailed" then
+		say("Can't leave right now")
+		resetWord(exitButton)
+	end
+end)
+
 local function refreshMine()
-	local untilT = player:GetAttribute("Downed")
-	gui.Enabled = typeof(untilT) == "number"
-	if gui.Enabled then
-		downSince = os.clock()
-		home.Visible = false
+	local down = typeof(player:GetAttribute("Downed")) == "number"
+	if gui.Enabled and not down then
+		watchSelf()
+	end
+	gui.Enabled = down
+	if down then
+		exitArmed = 0
+		resetWord(exitButton)
 	end
 end
 player:GetAttributeChangedSignal("Downed"):Connect(refreshMine)
+player.CharacterAdded:Connect(function()
+	watchIndex = 0
+	watching.Text = ""
+end)
 refreshMine()
 
 RunService.RenderStepped:Connect(function()
@@ -109,6 +365,10 @@ RunService.RenderStepped:Connect(function()
 	if typeof(untilT) == "number" then
 		count.Text = tostring(math.max(0, math.ceil(untilT - os.time())))
 	end
-	home.Visible = os.clock() - downSince >= D.RespawnButtonAfter
+	shotButton.Visible = hasShot()
+	if exitArmed > 0 and os.clock() - exitArmed >= 3 then
+		exitArmed = 0
+		resetWord(exitButton)
+	end
 	stroke.Transparency = 0.35 + 0.25 * math.sin(os.clock() * 4)
 end)

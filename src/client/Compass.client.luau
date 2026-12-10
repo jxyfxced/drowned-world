@@ -155,16 +155,17 @@ for _, entry in Places.List() do
 	table.insert(icons, { entry = entry, gui = badge, label = t })
 end
 -- Home: your crew raft (brother A 2026-12-09: "home logo over raft"), orange so it stands out.
-local homeEntry: Places.Entry = { Name = "Home", Title = "Your raft", Icon = Config.MARKER_HOME_ICON, Bearing = 0, Distance = 0 }
+local homeEntry: Places.Entry = { Name = "Home", Title = "Your raft", Icon = "", Bearing = 0, Distance = 0 } -- drawn house below
 do
 	local proto = icons[1]
 	if proto then
 		local badge = proto.gui:Clone()
 		badge.Name = "Place_Home"
-		badge.BackgroundColor3 = Color3.fromRGB(255, 150, 40)
+		badge.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 		badge.Parent = strip
 		local t = badge:FindFirstChildOfClass("TextLabel") :: TextLabel
-		t.Text = homeEntry.Icon
+		t.Text = ""
+		require(script.Parent:WaitForChild("HomeIcon")).Draw(badge) -- plain orange-green house (no emoji)
 		table.insert(icons, { entry = homeEntry, gui = badge, label = t })
 	end
 end

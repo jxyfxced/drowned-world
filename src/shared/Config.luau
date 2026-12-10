@@ -46,10 +46,11 @@ local Config = {
 	-- Where in its own town a raft starts (Places.StartSpots; brother A 2026-12-10: "random every run with 25 other
 	-- spots"): a START_SPOT_GRID x START_SPOT_GRID grid START_SPOT_SPACING studs apart round the town centre, kept
 	-- START_SPOT_PLACE_CLEAR from every place centre, the START_SPOT_COUNT nearest the middle. One is picked at random.
-	-- Downed, not dead (DownedService; brother A 2026-12-10): at 0 health you fall and crawl with a red skull over you.
-	-- A friend holds "Help up" (ReviveHold s) to stand you up with ReviveHealth of your health; after RespawnButtonAfter s
-	-- a big "Home" button respawns you on your raft; after Seconds it happens by itself.
-	DOWNED = { Seconds = 30, CrawlSpeed = 3, ReviveHold = 2, ReviveHealth = 0.5, ReviveReach = 10, RespawnButtonAfter = 3 },
+	-- Downed, not dead (DownedService; brother A 2026-12-10): at 0 health you lie still with a red skull over you. A
+	-- crewmate holds "Revive" (ReviveHold s) to stand you up with ReviveHealth of your health (anyone else needs a Medkit);
+	-- a 💉 Revive Shot (at most one per server, ShotChance, ShotAppearsAfter s in) gets you up yourself in ShotSeconds;
+	-- after Seconds you wake on your raft. Spectate shows crewmates, friends and anyone within SpectateReach studs.
+	DOWNED = { Seconds = 30, ReviveHold = 2, ReviveHealth = 0.5, ReviveReach = 10, ShotSeconds = 1.6, ShotAppearsAfter = 45, ShotChance = 0.5, SpectateReach = 250 },
 	START_SPOT_GRID = 7,
 	START_SPOT_SPACING = 80,
 	START_SPOT_PLACE_CLEAR = 170,
@@ -57,8 +58,8 @@ local Config = {
 	RAFT_SPOT_TURN_STEP = 5,
 	RAFT_SLOT_SPACING_STEP = 10,
 	RAFT_SLOT_SPACING_MAX = 1700, -- A-AI 2026-12-10: was 1200; the town is MAP_SPREAD (1.35x) wider now
-	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } }, -- starter raft = core + hearth + these: a 3x3 square (brother A 2026-12-09: "instead of + wood floor, do a square")
-	RAFT_HEARTH_CELL = { 0, 1 }, -- the Campfire floor, in front of the spawn spot; fixed like the core (SupplyBenchService)
+	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { 0, 1 }, { 1, -1 }, { -1, -1 } }, -- starter raft = core + hearth + these: a 3x3 square (brother A 2026-12-09: "instead of + wood floor, do a square")
+	RAFT_HEARTH_CELL = { -1, 1 }, -- the Campfire floor: a back corner, away from the bench and the spawn spot (brother A 2026-12-10: "move campfire to make beginning raft less clutter"); fixed like the core (SupplyBenchService)
 	RAFT_MAX_RADIUS = 5, -- no piece further than this many cells from the core (5 x 12 = 60 studs)
 	-- Crewmates 2, 3, 4... wake on their own new floor here (RaftService spawnCFrame), outside the 3x3 starter square.
 	RAFT_CREW_SPAWN_CELLS = { { 0, -2 }, { -2, 0 }, { 2, 0 }, { -2, -1 }, { 2, -1 }, { -2, 1 }, { 2, 1 } },
@@ -217,6 +218,13 @@ local Config = {
 	SACK_REACH = 22, -- tap a thing this close to suck it into the sack
 	SACK_FORGET_DELAY = 5, -- seconds after leaving before the sack is forgotten (the run snapshot reads it first)
 	CARRY_ITEMS = { Junk = true, GasSmall = true, GasMedium = true, GasBig = true, SupplyCrate = true },
+	-- Net catches that land in your hands (DebrisService -> CarryService) instead of the bag (brother A 2026-12-10).
+	-- Drop them on the Workbench to put them in the crew store, in the fire, the shredder, the sack or on the deck
+	-- (a saved helper carries deck things to the store).
+	HAND_CATCH = { Plank = true, Plastic = true, Scrap = true, Rope = true },
+	NET_LIFT_SECONDS = 0.35, -- the caught thing pops up out of the water into your hands this fast
+	HELPER_TIDY_EVERY = 2, -- seconds: a free saved helper looks for a caught material on the deck to carry to the store
+	HELPER_TIDY_SPEED = 10, -- studs per second the helper walks while tidying
 	CARRY_REACH = 14, -- studs from you the carried thing can be
 	CARRY_HOLD_DISTANCE = 7, -- studs in front of you by default
 	CARRY_DROP_RADIUS = 5, -- studs: let go this close to a station and it goes in
@@ -881,7 +889,7 @@ local Config = {
 		-- Goals to beat the game, in order (brother A 2026-12-10: "give objectives basically done in order to beat the
 		-- game / little tutorial"): the first ones teach the loop, the last ones are the run's big goals. Attr forms:
 		-- shared/GoalProgress.luau. At most ~6 easy words each.
-		{ Text = "Net 4 planks from the sea", Attr = "Item_Plank", Need = 4, Target = "Debris", Reward = { Plastic = 1 } },
+		{ Text = "Net 4 planks to the bench", Attr = "Raft:Store_Plank", Need = 4, Target = "Debris", Reward = { Plastic = 1 } }, -- caught planks land in your hands: drop them on the Workbench
 		{ Text = "Feed the fire 🔥", Attr = "Raft:FireFed", Need = 20, Target = "Fire", Reward = { Scrap = 1 } },
 		{ Text = "Craft a fishing rod", Attr = "Item_FishingRod", Need = 1, Button = "Craft", Reward = { Scrap = 2 } },
 		{ Text = "Catch a fish", Attr = "Fish_*", Need = 1, Target = "Water", Reward = { Plank = 3 } },
@@ -1356,7 +1364,7 @@ local Config = {
 	MARKER_SIZE = 40, -- pixels
 	MARKER_LIFT = 14, -- studs above the top of the place
 	MARKER_DEFAULT_TOP = 30, -- studs, when the place model isn't loaded yet
-	MARKER_HOME_ICON = "🏠", -- over your crew raft (Palm Street uses 🏡)
+	MARKER_HOME_ICON = "🏠", -- (unused: the home marker is a drawn orange-green house, HomeIcon.luau)
 	MARKER_HOME_LIFT = 22, -- studs above the deck
 	MARKER_HOME_HIDE = 45, -- studs: the raft marker hides when you are this close
 	COMPASS_VIEW_DEGREES = 160, -- degrees of heading the strip shows edge to edge
@@ -1398,6 +1406,7 @@ local Config = {
 	CUTSCENE_SKIP_COOLDOWN = 0.5, -- seconds between Skip requests from one player
 	CUTSCENE_SKIP_DELAY = 1, -- seconds before the Skip button shows (stops accidental taps)
 	CUTSCENE_BAR_HEIGHT = 0.12, -- letterbox bar height, share of the screen (top and bottom)
+	CUTSCENE_RETURN_SECONDS = 1.1, -- the camera glides from the last shot back to you this long (Cutscene.client)
 	CUTSCENE_FADE_TIME = 0.4, -- seconds for bars / captions to slide and fade
 	-- Movie feel (brother A 2026-12-09: "cutscenes need sound and camera focus like a movie"). Free licensed Store audio
 	-- (APM Music / Pro Sound Effects, docs/assets.md). Focus = depth of field on the shot's look-at point.
@@ -1457,6 +1466,14 @@ local Config = {
 		Clang = { Id = "rbxassetid://9116659157", Volume = 0.5 },
 		LevelUp = { Id = "rbxassetid://9114374050", Volume = 0.75, Pitch = 0.65 }, -- the fire roars up a level (the Whoosh, low)
 		Horn = { Id = "rbxassetid://9113467357", Volume = 0.45 }, -- 2.8 s, PSE boat horn short + long blast (Lou's hello)
+		-- Letting go of a carried thing (brother A 2026-12-10: "drop in fire has a log in fire sfx, shredder a shredding
+		-- sfx"); free Creator Store sounds, logged in docs/assets.md.
+		FireLog = { Id = "rbxassetid://9120262464", Volume = 0.7, Pitch = 0.9 }, -- PSE "Tree Limb Drop To Ground Smaller 4"
+		Shred = { Id = "rbxassetid://9117127625", Volume = 0.45, Pitch = 0.55 }, -- PSE "Nose Hair Trimmer 11", slowed to a grinder
+		Store = { Id = "rbxassetid://9113563538", Volume = 0.6 }, -- PSE "Box Grab Department Store Type 19": into the store
+		Chop = { Id = "rbxassetid://9120951616", Volume = 0.6 }, -- PSE "Wood Pound Dirt Two Wood Poles 21" (axe, later)
+		GlassBreak = { Id = "rbxassetid://132457128699700", Volume = 0.55 }, -- "glass_shatter_07" (windows, later)
+		WoodBreak = { Id = "rbxassetid://9120964780", Volume = 0.55 }, -- PSE "Wood Splinter 1" (walls, later)
 		Swoosh = { Id = "rbxassetid://9040280284", Volume = 0.35, Pitch = 1.6 }, -- an enemy's strike (the APM wave whoosh, sped up) -- 1.5 s, PSE steel plate hit (valves, fuses)
 	},
 	AUDIO_MUSIC_CUTSCENE_DUCK = 0.15, -- gameplay music share while a cutscene plays its own music

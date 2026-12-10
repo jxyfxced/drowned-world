@@ -123,7 +123,7 @@ local function refreshSack()
 	local head = player.Character and player.Character:FindFirstChild("Head")
 	sackTag.Adornee = head
 	sackTag.Enabled = sackOut() and head ~= nil
-	unsackButton.Visible = sackOut() and n > 0 and held == nil
+	unsackButton.Visible = sackOut() and n > 0 and held == nil and HudBus.IsTouch()
 end
 player:GetAttributeChangedSignal("SackCount"):Connect(refreshSack)
 HudBus.StateChanged:Connect(function(key: string)
@@ -150,13 +150,15 @@ local function dropTarget(part: BasePart): string?
 		return nil
 	end
 	for _, d in rafts:GetDescendants() do
-		if d:IsA("BasePart") and (d.Name == "FireCore" or d.Name == "Shredder") then
+		if d:IsA("BasePart") and (d.Name == "FireCore" or d.Name == "Shredder" or d.Name == "Workbench") then
 			local off = part.Position - d.Position
 			if Vector3.new(off.X, 0, off.Z).Magnitude <= Config.CARRY_DROP_RADIUS and math.abs(off.Y) <= 10 then
 				if d.Name == "FireCore" and Config.FIRE_ITEMS[item] then
 					return "🔥 Let go!"
 				elseif d.Name == "Shredder" and item == "Junk" then
 					return "⚙️ Let go!"
+				elseif d.Name == "Workbench" and Config.HAND_CATCH[item] then
+					return "📦 Store it!"
 				end
 			end
 		end
@@ -196,10 +198,36 @@ arrowText.TextStrokeTransparency = 0
 arrowText.Text = "⬇"
 arrowText.Parent = goalArrow
 local GOAL_RED, GOAL_GREY = Color3.fromRGB(255, 70, 50), Color3.fromRGB(205, 210, 220)
+local GOAL_GREEN = Color3.fromRGB(110, 230, 120)
+-- Flashing outlines (brother A 2026-12-10: "what you have grabbed in air will have outline too, if transparent box
+-- don't show up, use flashing red or white outline instead depending on where you can drop it"):
+--   the station it belongs in flashes white; the thing in your hands flashes white where letting go is fine (a
+--   station or the deck) and red over the open water (it would float off).
+local goalGlow = Instance.new("Highlight")
+goalGlow.Name = "CarryGoalGlow"
+goalGlow.FillTransparency = 1
+goalGlow.OutlineColor = Color3.new(1, 1, 1)
+goalGlow.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+local heldGlow = Instance.new("Highlight")
+heldGlow.Name = "CarryHeldGlow"
+heldGlow.FillTransparency = 0.85
+heldGlow.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+local deckParams = RaycastParams.new()
+deckParams.FilterType = Enum.RaycastFilterType.Include
+local function overDeck(at: Vector3): boolean
+	local rafts = workspace:FindFirstChild("Rafts")
+	if not rafts then
+		return false
+	end
+	deckParams.FilterDescendantsInstances = { rafts }
+	return workspace:Raycast(at, Vector3.new(0, -30, 0), deckParams) ~= nil
+end
 
 -- The station on your raft (the nearest one) that `item` belongs in: its part and the box colour.
 local function goalFor(item: string): (BasePart?, Color3?)
-	local want = if item == "Junk" then "Shredder" elseif Config.FIRE_ITEMS[item] then "FireCore" else nil
+	-- Caught materials belong in the store (the Workbench); gas cans in the fire; junk in the shredder.
+	local want = if item == "Junk" then "Shredder" elseif Config.HAND_CATCH[item] then "Workbench"
+		elseif Config.FIRE_ITEMS[item] then "FireCore" else nil
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local rafts = workspace:FindFirstChild("Rafts")
 	if not want or not root or not rafts then
@@ -214,7 +242,7 @@ local function goalFor(item: string): (BasePart?, Color3?)
 			end
 		end
 	end
-	return best, if want == "FireCore" then GOAL_RED else GOAL_GREY
+	return best, if want == "FireCore" then GOAL_RED elseif want == "Workbench" then GOAL_GREEN else GOAL_GREY
 end
 
 local function showGoal(item: string?, ready: boolean)
@@ -224,8 +252,13 @@ local function showGoal(item: string?, ready: boolean)
 	end
 	if not target or not colour then
 		goalBox.Parent = nil
+		goalGlow.Parent = nil
 		return
 	end
+	local flash = 0.5 + 0.5 * math.sin(os.clock() * 8)
+	goalGlow.Adornee = target
+	goalGlow.OutlineTransparency = if ready then 0 else flash * 0.7
+	goalGlow.Parent = target
 	local size = if target.Name == "FireCore" then Vector3.new(7, 6, 7) else target.Size + Vector3.new(1.4, 2.2, 1.4)
 	local base = if target.Name == "FireCore" then target.Position + Vector3.new(0, 1.2, 0) else target.Position + Vector3.new(0, 0.6, 0)
 	local pulse = 0.5 + 0.5 * math.sin(os.clock() * 5)
@@ -271,8 +304,12 @@ end
 
 local function refreshButtons()
 	local carrying = held ~= nil
-	dropButton.Visible = carrying and not HudBus.IsTouch()
-	bagButton.Visible = carrying and not sackOut()
+	-- No on-screen buttons on PC or controller (brother A 2026-12-10: "on pc and controller no hud ... use the pc
+	-- controls"): click / R2 lets go, and with the Sack out it goes in the sack. Phones: the big main button is "Drop"
+	-- (MobileHud) and a round 🎒 Store button shows only while the Sack is out ("only can store when you grab them,
+	-- open sack").
+	dropButton.Visible = false
+	bagButton.Visible = carrying and sackOut() and HudBus.IsTouch()
 	if HudBus.IsTouch() then
 		-- Phones: the bag button sits right of the tool bar, clear of Run / Gull and the main button.
 		bagButton.AnchorPoint = Vector2.new(0.5, 1)
@@ -362,13 +399,17 @@ UserInputService.InputBegan:Connect(function(input, processed)
 				hover = p
 			end
 		end
-		if held then
+		if held and sackOut() then
+			bag() -- Sack out: what you hold goes in the sack
+		elseif held then
 			letGo()
 		elseif hover and sackOut() then
 			sackIt(hover)
 		elseif hover then
 			tryGrab(hover)
 		end
+	elseif input.KeyCode == Enum.KeyCode.ButtonR2 and held then
+		if sackOut() then bag() else letGo() end -- controller
 	elseif input.KeyCode == Enum.KeyCode.B and held then
 		bag()
 	elseif input.KeyCode == Enum.KeyCode.G and sackOut() then
@@ -432,8 +473,15 @@ carryEvent.OnClientEvent:Connect(function(action, a, where)
 		end
 	elseif action == "Let" then
 		held = nil
+		local sound = if where == "Fire" then "FireLog" elseif where == "Shredder" then "Shred"
+			elseif where == "Bench" or where == "Bag" then "Store" else nil
+		if sound then
+			local root = rootOf()
+			require(script.Parent:WaitForChild("Audio")).Play(sound, if root then root.Position else nil)
+		end
 		local text = if where == "Fire" then "🔥 Fire bigger!"
 			elseif where == "Shredder" then "⚙️ Shredded!"
+			elseif where == "Bench" then "📦 In the store!"
 			elseif where == "Bag" then "🎒 In the sack!"
 			elseif where == "Full" then "🎒 Sack full!"
 			elseif where == "Opened" then "📦 Supplies in the store!"
@@ -476,6 +524,45 @@ for _, r in raftsFolder:GetChildren() do
 	watchFire(r)
 end
 
+-- Phones: the nearest loose thing within reach, for the big "Grab" button (MobileHud). With the Sack out it goes
+-- straight in the sack.
+local function nearestLoose(): BasePart?
+	local root = rootOf()
+	if not root then
+		return nil
+	end
+	local best, bestD = nil, Config.CARRY_REACH
+	for _, p in looseFolder:GetChildren() do
+		if p:IsA("BasePart") and p:GetAttribute("CarriedBy") == nil and p:GetAttribute("StolenBy") == nil then
+			local d = (p.Position - root.Position).Magnitude
+			if d < bestD then
+				best, bestD = p, d
+			end
+		end
+	end
+	return best
+end
+HudBus.RegisterAction("Grab", function(down: boolean)
+	if not down or held then
+		return
+	end
+	local p = nearestLoose()
+	if p and sackOut() then
+		sackIt(p)
+	elseif p then
+		tryGrab(p)
+	end
+end)
+task.spawn(function()
+	while true do
+		task.wait(0.3)
+		local near = HudBus.IsTouch() and held == nil and nearestLoose() ~= nil
+		if HudBus.GetState("GrabNear") ~= near then
+			HudBus.SetState("GrabNear", near)
+		end
+	end
+end)
+
 local sendT = 0
 RunService.RenderStepped:Connect(function(dt)
 	if held and not held.Parent then
@@ -496,6 +583,15 @@ RunService.RenderStepped:Connect(function(dt)
 		local target = dropTarget(held)
 		local item = held:GetAttribute("Item")
 		showGoal(if typeof(item) == "string" then item else nil, target ~= nil)
+		local fine = target ~= nil or sackOut() or overDeck(held.Position)
+		heldGlow.Adornee = held
+		heldGlow.OutlineColor = if fine then Color3.new(1, 1, 1) else Color3.fromRGB(255, 50, 40)
+		heldGlow.FillColor = heldGlow.OutlineColor
+		heldGlow.OutlineTransparency = 0.6 * (0.5 + 0.5 * math.sin(os.clock() * 9))
+		heldGlow.Parent = held
+		if sackOut() and not target then
+			target = "🎒 Into the sack"
+		end
 		hint.Text = target or (if typeof(item) == "string" then fuelTag(item) else "")
 		hint.BackgroundColor3 = if target then Color3.fromRGB(230, 120, 40) else Color3.fromRGB(25, 25, 31)
 		hint.Visible = true
@@ -503,6 +599,8 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	hint.BackgroundColor3 = Color3.fromRGB(25, 25, 31)
 	goalBox.Parent = nil
+	goalGlow.Parent = nil
+	heldGlow.Parent = nil
 	-- Not carrying: show what you can pick up (mouse only; phones tap).
 	hover = nil
 	if not HudBus.IsTouch() then

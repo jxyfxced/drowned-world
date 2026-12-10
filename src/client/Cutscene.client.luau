@@ -266,12 +266,29 @@ local function finish(token: number)
 	local t = TweenService:Create(bottomBar, info, { Position = UDim2.fromScale(0, 1) })
 	t:Play()
 	local camera = workspace.CurrentCamera
+	-- A smooth glide back to your own camera (brother A 2026-12-10: "make zoom out in cutscene better"): the game camera
+	-- takes over, and for a moment each frame is blended from the last shot towards it, the lens easing back to 70.
+	local fromCf, fromFov = camera.CFrame, camera.FieldOfView
 	camera.CameraType = Enum.CameraType.Custom
-	camera.FieldOfView = 70 -- the game's normal lens (shots change it)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		camera.CameraSubject = humanoid
 	end
+	local glideStart = os.clock()
+	RunService:UnbindFromRenderStep("DrownedCutsceneOut")
+	RunService:BindToRenderStep("DrownedCutsceneOut", Enum.RenderPriority.Camera.Value + 2, function()
+		local a = math.clamp((os.clock() - glideStart) / Config.CUTSCENE_RETURN_SECONDS, 0, 1)
+		a = a * a * (3 - 2 * a)
+		if currentToken ~= nil or a >= 1 then
+			RunService:UnbindFromRenderStep("DrownedCutsceneOut")
+			if currentToken == nil then
+				camera.FieldOfView = 70
+			end
+			return
+		end
+		camera.CFrame = fromCf:Lerp(camera.CFrame, a)
+		camera.FieldOfView = fromFov + (70 - fromFov) * a -- the game's normal lens (shots change it)
+	end)
 	controls(true)
 	showHud()
 	t.Completed:Once(function()

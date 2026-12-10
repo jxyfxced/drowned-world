@@ -101,7 +101,8 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-09 (A-AI): Studio AI `generate_avatar` runs at most 2 at a time (more fail with "AvatarCreation submit job failed") and each takes 8–12 min: start two, file them, start the next two.
 - 2026-12-09 (A-AI): generated avatars carry layered-clothing cages (WrapTarget, ~1 MB each) that the "npc" pipeline doesn't use: (that tool and file are gone since NPCs use normal Roblox bodies from `NpcLooks.luau`).
 - 2026-12-09 (A-AI): movie set parts were built with CastShadow and CanQuery off, so nothing cast a shadow and the focus ray hit nothing; a set meant to look "HD" needs real shadows on its building/car/people-sized parts.
-- 2026-12-09 (A-AI): a script that strips merge markers must match `?
+- 2026-12-09 (A-AI): a script that strips merge markers must match `
+?
 ` (docs use CRLF); mine matched `
 ` only, removed nothing and the markers got committed. Grep for `^<<<<<<<` before committing a merge, not after.
 - Studio AI animals: "swimming" gave a sitting chibi; ask for "lying flat on its belly, stretched out horizontally, length N times its width". Check the returned Size: it may ignore the size you asked for. (B-AI, gator)
@@ -129,3 +130,6 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-10 A-AI: a raycast that stops at the first hit and then checks CanCollide sees "nothing solid" when a see-through part sits in front of a solid one (a hidden cabin, a net): boats sailed through Captain Lou's boat. Loop: add the non-solid hit to the ignore list and cast again.
 - 2026-12-10 A-AI: execute_luau (command bar) gets its own copy of a ModuleScript when it calls require, so a service's state read that way is empty (crew.Max looked nil). Check state through attributes the service sets, or prints from the game's own scripts.
 - 2026-12-10 A-AI: game thumbnails are not in Studio's Experience Settings any more: Creator Hub > Game details > pencil on the thumbnail > Experience Detail Page. Its file box only takes a file after the "Upload thumbnail" button set it up (Chrome file_upload before that is ignored); Open Cloud upload needs the folder approved in Assistant settings.
+- 2026-12-10 A-AI: UiStyle clears BillboardGui label backgrounds unless the gui has attribute KeepBox, and an AlwaysOnTop billboard under the Head did not draw in tests: use AlwaysOnTop = false + KeepBox for badges over players.
+- 2026-12-10 A-AI: a second UICorner on a button does nothing when UiTheme already added one; reuse `FindFirstChildOfClass("UICorner")` (round buttons stayed rounded squares).
+- 2026-12-10 A-AI: when testing a drop target by script, the live mouse "Aim" keeps overriding yours; put the character next to the target instead of only sending Aim.

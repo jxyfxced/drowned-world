@@ -40,7 +40,7 @@ local BUTTONS = {
 	-- the Map button comes back when there is a map (cut, not shown greyed out). No Craft button: you craft at the
 	-- Workbench (brother A 2026-12-09: "craft should only be accessible when opening workbench").
 	{ Name = "Inventory", Word = "Bag", Text = "🎒", Key = "G", Kind = "info" },
-	{ Name = "Logbook", Word = "Fish", Text = "🐟", Key = "H", Kind = "go" },
+	-- No Fish button: the fish book is the Fish tab in the Log (brother A 2026-12-10). H still opens it.
 	{ Name = "ShipsLog", Word = "Log", Text = "📖", Key = "J", Kind = "purple" },
 	{ Name = "Bottle", Word = "Bottle", Text = "✉️", Key = "N", Kind = "info" },
 	{ Name = "Crew", Word = "Crew", Text = "👥", Key = "P", Kind = "go" },
@@ -51,7 +51,7 @@ local BUTTON_SIZE = 54
 -- Where the menu buttons sit (brother A 2026-12-09, drawn on a screenshot): the bag, fish book and ship's log in a
 -- row along the top (right of the day), the bottle and crew in a short column on the right under the counters.
 -- The left edge stays clear for the objective card and crew portraits.
-local TOP_COUNT = 3
+local TOP_COUNT = 2
 local function group(name: string, fill: Enum.FillDirection, count: number): Frame
 	local f = Instance.new("Frame")
 	f.Name = name

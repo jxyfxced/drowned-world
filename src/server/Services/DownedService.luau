@@ -1,35 +1,43 @@
 --!strict
 -- Downed, not dead (brother A 2026-12-10: "die (waiting to get revived (icon shows in red and a skeleton) and if
--- somehow spawn back at base"). When your health runs out you don't die: you fall down and crawl (player attribute
--- "Downed" = the os.time() you go home by). Everyone sees a red skull over you (Downed.client); a friend holds
--- "Help up" on you to stand you up. After Config.DOWNED.RespawnButtonAfter seconds your own big "Home" button
--- respawns you on your raft; after DOWNED.Seconds it happens by itself (RaftService moves every new character onto
--- the crew raft).
+-- somehow spawn back at base"; later: "can't move your body while dead so no home button ... exit button (to lobby)
+-- and spectate button ... for another player instead of wait for help it would be revive ... for a random to revive
+-- we need another item ... a shot that revives yourself ... you keep everything but food falls around you").
+-- When your health runs out you don't die: you lie still on your back (root anchored, player attribute "Downed" = the
+-- os.time() you go home by). Everyone sees a red glow and a red 💀 "Revive" badge over you.
+--   * A crewmate holds "Revive" on you: you stand up at DOWNED.ReviveHealth.
+--   * Anyone else needs a 💊 Medkit to revive you (it is used up).
+--   * A 💉 Revive Shot in your bag (very rare: one lies somewhere in town per server) lets you get up yourself.
+--   * Food in your sack falls out around you; everything else stays.
+--   * After DOWNED.Seconds you wake up on your raft (RaftService moves every new character onto the crew raft).
 -- The client turns its own Humanoid's Dead state off (only the character's owner can), so health 0 lands here.
--- If that script isn't running yet, the normal death and respawn still happen.
--- Remotes.DownedRequest  client -> server: ("Home")   (checked: you are down, and long enough)
+-- Remotes.DownedRequest  client -> server: ("Shot") | ("Exit")   (checked: you are down; you have a shot)
+--                        server -> client: ("Need", "Medkit") to a stranger who tried to revive without one
+--                                          ("ExitFailed") when the trip to the lobby could not start (Studio)
+-- Player attribute "ShotUse" = "Arm"/"Leg" while you give yourself the shot (Downed.client bends the arm).
 -- Public: DownedService.IsDowned(player) -> boolean
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
+local TeleportService = game:GetService("TeleportService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local CrewService = require(script.Parent:WaitForChild("CrewService"))
+local RaftService = require(script.Parent:WaitForChild("RaftService"))
+local CarryService = require(script.Parent:WaitForChild("CarryService"))
 
 local DownedService = {}
 
 local D = Config.DOWNED
 local requestEvent: RemoteEvent
 local downedAt: { [Player]: number } = {} -- os.clock() when they went down
+local shotBusy: { [Player]: boolean } = {}
 
 function DownedService.IsDowned(player: Player): boolean
 	return downedAt[player] ~= nil
-end
-
-local function humanoidOf(player: Player): Humanoid?
-	local c = player.Character
-	local h = c and c:FindFirstChildOfClass("Humanoid")
-	return h
 end
 
 local function prompt(player: Player): ProximityPrompt?
@@ -39,7 +47,7 @@ local function prompt(player: Player): ProximityPrompt?
 	return if p and p:IsA("ProximityPrompt") then p else nil
 end
 
--- The red glow and the red 💀 badge over a downed player (made here so every player sees them).
+-- The red glow and the red 💀 "Revive" badge over a downed player (made here so every player sees them).
 local function setLook(player: Player, on: boolean)
 	local c = player.Character
 	if not c then
@@ -65,14 +73,16 @@ local function setLook(player: Player, on: boolean)
 	glow.Parent = c
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "DownedTag"
-	tag.Size = UDim2.fromScale(2.6, 2.6)
-	tag.StudsOffset = Vector3.new(0, 3.4, 0)
+	tag.Size = UDim2.fromScale(3.2, 4.2)
+	tag.StudsOffset = Vector3.new(0, 3.6, 0)
 	tag.AlwaysOnTop = false -- (always-on-top badges did not draw in testing)
 	tag.MaxDistance = 300
 	tag.LightInfluence = 0
 	tag:SetAttribute("KeepBox", true) -- UiStyle: keep the red round badge behind the skull
 	local bg = Instance.new("TextLabel")
-	bg.Size = UDim2.fromScale(1, 1)
+	bg.Name = "Skull"
+	bg.Size = UDim2.fromScale(1, 0.76)
+	bg.SizeConstraint = Enum.SizeConstraint.RelativeXX
 	bg.BackgroundColor3 = Color3.fromRGB(210, 35, 35)
 	bg.BackgroundTransparency = 0
 	bg.TextScaled = true
@@ -86,12 +96,26 @@ local function setLook(player: Player, on: boolean)
 	ring.Color = Color3.new(1, 1, 1)
 	ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	ring.Parent = bg
+	local word = Instance.new("TextLabel")
+	word.Name = "Word"
+	word.AnchorPoint = Vector2.new(0, 1)
+	word.Position = UDim2.fromScale(0, 1)
+	word.Size = UDim2.fromScale(1, 0.24)
+	word.BackgroundTransparency = 1
+	word.Font = Enum.Font.LuckiestGuy
+	word.TextScaled = true
+	word.TextColor3 = Color3.fromRGB(255, 230, 90)
+	word.TextStrokeTransparency = 0
+	word.Text = "Revive"
+	word.Parent = tag
 	tag.Parent = head
 end
 
 local function clear(player: Player)
 	downedAt[player] = nil
+	shotBusy[player] = nil
 	player:SetAttribute("Downed", nil)
+	player:SetAttribute("ShotUse", nil)
 	local p = prompt(player)
 	if p then
 		p.Enabled = false
@@ -107,6 +131,45 @@ local function goHome(player: Player)
 	player:LoadCharacter() -- RaftService / CrewService put the new character on the crew raft
 end
 
+local FOOD = { Drumstick = true, Stew = true, GrilledFish = true, Coconut = true, Cup = true, MegaCup = true }
+local function isFood(item: string): boolean
+	return FOOD[item] == true or (Config.FISH_TYPES :: any)[item] ~= nil
+end
+
+-- Food in the sack falls out around you (everything else stays with you).
+local function spillFood(player: Player, root: BasePart)
+	local list = CarryService.GetSack(player)
+	local keep, spill = {}, {}
+	for _, e in list do
+		table.insert(if isFood(e.item) then spill else keep, e)
+	end
+	if #spill == 0 then
+		return
+	end
+	CarryService.SetSack(player, keep)
+	local raft = RaftService.GetPlayRaft(player)
+	if not raft then
+		return
+	end
+	for i, e in spill do
+		local a = (i / #spill) * math.pi * 2
+		CarryService.Spawn(raft, e.item, e.amount, root.Position + Vector3.new(math.cos(a) * 3.5, 0, math.sin(a) * 3.5))
+	end
+end
+
+-- Lie on your back where you fell (the root is anchored so you can't move or be pushed).
+local function lieDown(character: Model, root: BasePart)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	params.IgnoreWater = true
+	local hit = workspace:Raycast(root.Position, Vector3.new(0, -12, 0), params)
+	local y = if hit then hit.Position.Y + 0.6 else root.Position.Y - 1.5
+	local yaw = math.atan2(-root.CFrame.LookVector.X, -root.CFrame.LookVector.Z)
+	root.Anchored = true
+	root.CFrame = CFrame.new(root.Position.X, y, root.Position.Z) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(math.rad(90), 0, 0)
+end
+
 local function down(player: Player, hum: Humanoid)
 	if downedAt[player] then
 		return
@@ -116,9 +179,15 @@ local function down(player: Player, hum: Humanoid)
 	player:SetAttribute("Downed", os.time() + D.Seconds)
 	player:SetAttribute("Sprinting", nil)
 	hum.Health = 1
-	hum.WalkSpeed = D.CrawlSpeed
+	hum.WalkSpeed = 0
 	hum.JumpPower = 0
 	hum.JumpHeight = 0
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if character and root and root:IsA("BasePart") then
+		lieDown(character, root)
+		spillFood(player, root)
+	end
 	local p = prompt(player)
 	if p then
 		p.Enabled = true
@@ -133,10 +202,84 @@ end
 
 local function standUp(player: Player, hum: Humanoid)
 	clear(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		local look = root.CFrame.UpVector -- lying on the back: the body's "up" points where the head was
+		local flat = Vector3.new(look.X, 0, look.Z)
+		flat = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, -1)
+		root.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 2.4, 0), root.Position + Vector3.new(0, 2.4, 0) + flat)
+		root.Anchored = false
+	end
 	hum.WalkSpeed = StarterPlayer.CharacterWalkSpeed
 	hum.JumpPower = StarterPlayer.CharacterJumpPower
 	hum.JumpHeight = StarterPlayer.CharacterJumpHeight
 	hum.Health = math.max(hum.Health, hum.MaxHealth * D.ReviveHealth)
+end
+
+-- 💉 the shot: a syringe in your arm or leg (random), a green burst, and you are up.
+local function useShot(player: Player)
+	local character = player.Character
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	if not downedAt[player] or shotBusy[player] or not (character and hum) then
+		return
+	end
+	if InventoryService.Get(player, "ReviveShot") <= 0 or not InventoryService.Remove(player, "ReviveShot", 1) then
+		return
+	end
+	shotBusy[player] = true
+	local where = if math.random() < 0.5 then "Arm" else "Leg"
+	player:SetAttribute("ShotUse", where)
+	local limb = character:FindFirstChild(if where == "Arm" then "LeftUpperArm" else "RightUpperLeg")
+		or character:FindFirstChild(if where == "Arm" then "Left Arm" else "Right Leg")
+	local syringe: BasePart? = nil
+	if limb and limb:IsA("BasePart") then
+		local body = Instance.new("Part")
+		body.Name = "ReviveSyringe"
+		body.Shape = Enum.PartType.Cylinder
+		body.Size = Vector3.new(1.2, 0.35, 0.35)
+		body.Color = Color3.fromRGB(120, 255, 140)
+		body.Material = Enum.Material.Neon
+		body.CanCollide = false
+		body.CanQuery = false
+		body.Massless = true
+		body.CFrame = limb.CFrame * CFrame.new(0.9, 0, 0)
+		local needle = Instance.new("Part")
+		needle.Size = Vector3.new(0.5, 0.08, 0.08)
+		needle.Color = Color3.fromRGB(220, 225, 235)
+		needle.Material = Enum.Material.Metal
+		needle.CanCollide = false
+		needle.CanQuery = false
+		needle.Massless = true
+		needle.CFrame = body.CFrame * CFrame.new(-0.8, 0, 0)
+		local w1 = Instance.new("WeldConstraint")
+		w1.Part0, w1.Part1 = body, needle
+		w1.Parent = needle
+		needle.Parent = body
+		local w2 = Instance.new("WeldConstraint")
+		w2.Part0, w2.Part1 = limb, body
+		w2.Parent = body
+		body.Parent = character
+		syringe = body
+	end
+	task.delay(D.ShotSeconds, function()
+		if syringe then
+			local burst = Instance.new("ParticleEmitter")
+			burst.Color = ColorSequence.new(Color3.fromRGB(120, 255, 140))
+			burst.LightEmission = 1
+			burst.Size = NumberSequence.new(0.6, 0)
+			burst.Speed = NumberRange.new(6, 12)
+			burst.SpreadAngle = Vector2.new(180, 180)
+			burst.Lifetime = NumberRange.new(0.4, 0.7)
+			burst.Parent = syringe
+			burst:Emit(30)
+			task.delay(0.8, function()
+				syringe:Destroy()
+			end)
+		end
+		if downedAt[player] and player.Character == character then
+			standUp(player, hum)
+		end
+	end)
 end
 
 local function onCharacter(player: Player, character: Model)
@@ -148,7 +291,7 @@ local function onCharacter(player: Player, character: Model)
 	end
 	local p = Instance.new("ProximityPrompt")
 	p.Name = "RevivePrompt"
-	p.ActionText = "Help up"
+	p.ActionText = "Revive"
 	p.ObjectText = player.DisplayName
 	p.HoldDuration = D.ReviveHold
 	p.MaxActivationDistance = D.ReviveReach
@@ -161,6 +304,13 @@ local function onCharacter(player: Player, character: Model)
 		if helper == player or not downedAt[player] or downedAt[helper] or player.Character ~= character
 			or not (hr and hr:IsA("BasePart")) or (hr.Position - root.Position).Magnitude > D.ReviveReach + 4 then
 			return
+		end
+		if not CrewService.AreCrewmates(helper, player) then
+			-- Not your crew: it costs them a Medkit.
+			if InventoryService.Get(helper, "Medkit") <= 0 or not InventoryService.Remove(helper, "Medkit", 1) then
+				requestEvent:FireClient(helper, "Need", "Medkit")
+				return
+			end
 		end
 		standUp(player, hum)
 	end)
@@ -180,6 +330,79 @@ local function onCharacter(player: Player, character: Model)
 	end)
 end
 
+-- The one 💉 Revive Shot of this server: lying somewhere in a crew's town, glowing green. Taken = gone for good.
+local shotPlaced = false
+local function placeShot()
+	if shotPlaced then
+		return
+	end
+	local rafts = workspace:FindFirstChild("Rafts")
+	local list = rafts and rafts:GetChildren() or {}
+	if #list == 0 then
+		return
+	end
+	local raft = list[math.random(1, #list)]
+	local town = Places.TownOf(raft)
+	local places = Places.List()
+	if not town or #places == 0 then
+		return
+	end
+	shotPlaced = true
+	local e = places[math.random(1, #places)]
+	local centre = town + Places.Offset(e.Bearing, e.Distance)
+	local a = math.random() * math.pi * 2
+	local spot = centre + Vector3.new(math.cos(a), 0, math.sin(a)) * math.random(10, 40)
+	local params = RaycastParams.new()
+	params.IgnoreWater = true
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { rafts :: Instance }
+	local hit = workspace:Raycast(spot + Vector3.new(0, 300, 0), Vector3.new(0, -400, 0), params)
+	local y = math.max(if hit then hit.Position.Y else 0, Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET) + 1.2
+
+	local case = Instance.new("Part")
+	case.Name = "ReviveShot"
+	case.Anchored = true
+	case.CanCollide = false
+	case.Size = Vector3.new(1.8, 1, 1.2)
+	case.Color = Color3.fromRGB(245, 245, 250)
+	case.Material = Enum.Material.SmoothPlastic
+	case.CFrame = CFrame.new(spot.X, y, spot.Z)
+	local top = Instance.new("SurfaceGui")
+	top.Face = Enum.NormalId.Top
+	top.Parent = case
+	local cross = Instance.new("TextLabel")
+	cross.Size = UDim2.fromScale(1, 1)
+	cross.BackgroundTransparency = 1
+	cross.TextScaled = true
+	cross.TextColor3 = Color3.fromRGB(60, 200, 90)
+	cross.Text = "✚"
+	cross.Parent = top
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(120, 255, 140)
+	glow.Range = 14
+	glow.Brightness = 3
+	glow.Parent = case
+	local sparkle = Instance.new("Sparkles")
+	sparkle.SparkleColor = Color3.fromRGB(140, 255, 160)
+	sparkle.Parent = case
+	local take = Instance.new("ProximityPrompt")
+	take.ActionText = "Take"
+	take.ObjectText = "💉 Revive Shot"
+	take.HoldDuration = 0.4
+	take.MaxActivationDistance = 10
+	take.RequiresLineOfSight = false
+	take.Parent = case
+	take.Triggered:Connect(function(player: Player)
+		if not case.Parent or downedAt[player] then
+			return
+		end
+		if InventoryService.Add(player, "ReviveShot", 1) > 0 then
+			case:Destroy()
+		end
+	end)
+	case.Parent = workspace
+end
+
 function DownedService.Init()
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	if not remotes then
@@ -194,9 +417,21 @@ end
 
 function DownedService.Start()
 	requestEvent.OnServerEvent:Connect(function(player: Player, action: any)
-		local at = downedAt[player]
-		if action == "Home" and at and os.clock() - at >= D.RespawnButtonAfter - 0.5 then
-			goHome(player)
+		if not downedAt[player] then
+			return
+		end
+		if action == "Shot" then
+			useShot(player)
+		elseif action == "Exit" then
+			-- To the lobby: a fresh server's Dock (your crew keeps your seat for a while; RejoinService).
+			task.spawn(function()
+				local ok = pcall(function()
+					TeleportService:TeleportAsync(game.PlaceId, { player })
+				end)
+				if not ok and player.Parent == Players then
+					requestEvent:FireClient(player, "ExitFailed")
+				end
+			end)
 		end
 	end)
 	local function added(player: Player)
@@ -213,6 +448,19 @@ function DownedService.Start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		downedAt[player] = nil
+		shotBusy[player] = nil
+	end)
+	-- The server's one Revive Shot appears a little after the first raft is out.
+	task.spawn(function()
+		local rafts = workspace:WaitForChild("Rafts")
+		while not shotPlaced do
+			task.wait(D.ShotAppearsAfter)
+			if math.random() < D.ShotChance then
+				placeShot()
+			elseif #rafts:GetChildren() > 0 then
+				shotPlaced = true -- this server has none (very rare)
+			end
+		end
 	end)
 end
 

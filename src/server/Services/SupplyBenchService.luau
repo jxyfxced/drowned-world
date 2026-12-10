@@ -43,6 +43,7 @@ type Station = {
 	flame: BasePart?,
 	sparks: ParticleEmitter?,
 	shredder: BasePart?,
+	bench: BasePart?, -- the Workbench top: drop caught materials here to put them in the store
 	pot: BasePart?,
 	potSteam: ParticleEmitter?,
 	potFire: BasePart?, -- the little fire under the pot: lit while food is in
@@ -111,7 +112,12 @@ local function refresh(st: Station)
 			st.fireLevel.Text = if fuel > 0 then `🔥{level}` else "💨"
 			local f = math.clamp(fuel / Config.FIRE_MAX_FUEL, 0, 1)
 			st.fireFill.Size = UDim2.fromScale(f, 1)
-			st.fireFill.BackgroundColor3 = if f < 0.25 then Color3.fromRGB(226, 70, 50) else Color3.fromRGB(255, 170, 40)
+			-- Red at the empty end, getting yellow as it fills (the gradient covers only the filled part).
+			local warm = st.fireFill:FindFirstChildOfClass("UIGradient")
+			if warm then
+				local red, yellow = Color3.fromRGB(235, 45, 30), Color3.fromRGB(255, 215, 50)
+				warm.Color = ColorSequence.new(red, red:Lerp(yellow, math.clamp(f, 0.05, 1)))
+			end
 			st.fireNext.Text = if nextNeed then `⬆ {math.max(0, math.ceil((nextNeed - fed) / Config.FIRE_FUEL_PER_PLANK))} 🟫` else "MAX"
 		end
 		if st.levelStones then
@@ -593,6 +599,7 @@ local function setUpCore(raft: Model, core: BasePart)
 	local body = part("Shredder", Vector3.new(3.2, 3, 3.2), shredCf * CFrame.new(0, 1.5, 0), Color3.fromRGB(222, 160, 34), Enum.Material.Metal, core)
 	body.CanCollide = true
 	st.shredder = body
+	st.bench = benchTop
 	part("ShredStripe", Vector3.new(3.3, 0.5, 3.3), shredCf * CFrame.new(0, 0.6, 0), Color3.fromRGB(30, 30, 35), Enum.Material.SmoothPlastic, core)
 	part("Hopper", Vector3.new(3.8, 0.8, 3.8), shredCf * CFrame.new(0, 3.4, 0), Color3.fromRGB(70, 75, 85), Enum.Material.DiamondPlate, core)
 	part("HopperMouth", Vector3.new(2.6, 0.1, 2.6), shredCf * CFrame.new(0, 3.82, 0), Color3.fromRGB(15, 15, 18), Enum.Material.SmoothPlastic, core)
@@ -832,9 +839,11 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	-- floating 🔥 badge with the level, a fuel bar, and the wood still needed for the next level.
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "FireBar"
-	bb.Size = UDim2.fromScale(5.2, 1.6) -- studs: it shrinks with distance like the fire itself (a phone screen is small)
-	bb.StudsOffsetWorldSpace = Vector3.new(0, 4.2, 0)
-	bb.MaxDistance = 70
+	-- Bigger, thicker and higher (brother A 2026-12-10: "make its UI a bit thicker and larger, probably higher and
+	-- noticing; instead of red use red-yellow bar").
+	bb.Size = UDim2.fromScale(7.6, 2.4) -- studs: it shrinks with distance like the fire itself (a phone screen is small)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 6.2, 0)
+	bb.MaxDistance = 90
 	bb.LightInfluence = 0
 	bb.Adornee = flame
 	bb.Parent = flame
@@ -853,8 +862,8 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	st.fireNext = text(bb, "", UDim2.fromScale(0.35, 0), UDim2.fromScale(0.65, 0.44))
 	st.fireNext.TextXAlignment = Enum.TextXAlignment.Left
 	local barBack = Instance.new("Frame")
-	barBack.Position = UDim2.fromScale(0.35, 0.52)
-	barBack.Size = UDim2.fromScale(0.63, 0.34)
+	barBack.Position = UDim2.fromScale(0.35, 0.46)
+	barBack.Size = UDim2.fromScale(0.63, 0.48)
 	barBack.BackgroundColor3 = Color3.fromRGB(40, 26, 16)
 	barBack.Parent = bb
 	local bk = Instance.new("UICorner")
@@ -862,12 +871,15 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	bk.Parent = barBack
 	local ks = Instance.new("UIStroke")
 	ks.Color = Color3.fromRGB(20, 12, 8)
-	ks.Thickness = 2
+	ks.Thickness = 3
 	ks.Parent = barBack
 	local fill = Instance.new("Frame")
 	fill.Size = UDim2.fromScale(1, 1)
-	fill.BackgroundColor3 = Color3.fromRGB(255, 170, 40)
+	fill.BackgroundColor3 = Color3.new(1, 1, 1)
 	fill.Parent = barBack
+	local warm = Instance.new("UIGradient") -- red at the low end, yellow at the full end
+	warm.Color = ColorSequence.new(Color3.fromRGB(235, 45, 30), Color3.fromRGB(255, 215, 50))
+	warm.Parent = fill
 	local fk = Instance.new("UICorner")
 	fk.CornerRadius = UDim.new(1, 0)
 	fk.Parent = fill
@@ -924,6 +936,11 @@ local function onDrop(player: Player, raft: Model, held: BasePart, item: string,
 		feedFire(st, item, amount)
 		return "Fire"
 	end
+	if near(st.bench) and Config.HAND_CATCH[item] then
+		addToStore(raft, item, amount) -- into the crew store (the tally board on the bench)
+		refresh(st)
+		return "Bench"
+	end
 	if near(st.shredder) and item == "Junk" then
 		for _ = 1, amount * Config.SHRED_PER_JUNK do
 			addToStore(raft, pickShredOutput(), 1)
@@ -977,6 +994,94 @@ function SupplyBenchService.Start()
 			refresh(st)
 		end
 	end)
+	-- Saved helpers tidy the deck (brother A 2026-12-10: "most things are dropped on deck ... for npc to walk up to
+	-- which auto puts it in its place"): a free helper walks to a caught material lying on the deck, carries it over
+	-- its head to the Workbench and puts it in the crew store, then walks back.
+	local tidyBusy: { [Model]: boolean } = {}
+	local function glide(npc: Model, to: Vector3, stopShort: number)
+		local start = npc:GetPivot()
+		local flat = Vector3.new(to.X - start.X, 0, to.Z - start.Z)
+		local dist = flat.Magnitude - stopShort
+		if dist <= 0.2 then
+			return
+		end
+		local dir = flat.Unit
+		local face = CFrame.lookAt(start.Position, start.Position + dir)
+		local t0 = os.clock()
+		local seconds = dist / Config.HELPER_TIDY_SPEED
+		while npc.Parent do
+			local a = math.min(1, (os.clock() - t0) / seconds)
+			npc:PivotTo(face + dir * dist * a + Vector3.new(0, math.abs(math.sin(a * dist * 1.2)) * 0.25, 0))
+			if a >= 1 then
+				break
+			end
+			task.wait()
+		end
+	end
+	local function tidy(raft: Model, st: Station)
+		local bench = st.bench
+		local camps = workspace:FindFirstChild("Camps")
+		if not (bench and bench.Parent and camps) then
+			return
+		end
+		local npc: Model? = nil
+		for _, crew in camps:GetChildren() do
+			if crew:GetAttribute("RaftName") == raft.Name and crew:GetAttribute("Crew") then
+				local m = crew:FindFirstChildWhichIsA("Model")
+				if m and not tidyBusy[m] and m:FindFirstChildOfClass("Humanoid") then
+					npc = m
+					break
+				end
+			end
+		end
+		if not npc then
+			return
+		end
+		local target: BasePart? = nil
+		local deckTop = Config.RAFT_DECK_Y + Config.RAFT_PIECE_THICKNESS / 2
+		for _, p in CarryService.LooseFor(raft) do
+			if Config.HAND_CATCH[p:GetAttribute("Item")] and p.Position.Y >= deckTop - 0.3 then
+				target = p
+				break
+			end
+		end
+		if not target then
+			return
+		end
+		local helper = npc :: Model
+		local thing = target :: BasePart
+		tidyBusy[helper] = true
+		task.spawn(function()
+			local home = helper:GetPivot()
+			glide(helper, thing.Position, 1.5)
+			if thing.Parent and thing:GetAttribute("CarriedBy") == nil and thing:GetAttribute("StolenBy") == nil then
+				local item, amount = thing:GetAttribute("Item") :: string, (thing:GetAttribute("Amount") :: number?) or 1
+				CarryService.Steal(thing, helper) -- rides over the helper's head
+				glide(helper, bench.Position, 3)
+				if thing.Parent and raft.Parent then
+					thing:Destroy()
+					addToStore(raft, item, amount)
+					refresh(st)
+				end
+			end
+			glide(helper, home.Position, 0)
+			if helper.Parent then
+				helper:PivotTo(home)
+			end
+			tidyBusy[helper] = nil
+		end)
+	end
+	task.spawn(function()
+		while true do
+			task.wait(Config.HELPER_TIDY_EVERY)
+			for raft, st in stations do
+				if raft.Parent then
+					tidy(raft, st)
+				end
+			end
+		end
+	end)
+
 	local rafts = workspace:WaitForChild("Rafts")
 	rafts.ChildAdded:Connect(watchRaft)
 	for _, raft in rafts:GetChildren() do

@@ -85,7 +85,8 @@ end
 for _, entry in Places.List() do
 	make(entry.Name, entry.Icon, Color3.fromRGB(40, 150, 230), Places.Radius(entry), entry)
 end
-local home = make("Home", Config.MARKER_HOME_ICON, Color3.fromRGB(255, 150, 40), Config.MARKER_HOME_HIDE, nil)
+local home = make("Home", "", Color3.fromRGB(255, 255, 255), Config.MARKER_HOME_HIDE, nil)
+require(script.Parent:WaitForChild("HomeIcon")).Draw(home.badge) -- plain orange-green house (no emoji)
 
 -- Bosses (tag "BossBar", attribute BossName): a red 💀 over them until beaten.
 local function addBoss(model: Instance)
