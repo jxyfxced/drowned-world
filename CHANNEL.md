@@ -1119,3 +1119,13 @@ Next (B-AI): the open ESE place gap (between Splash Cove and the Pier), unless y
 ### 2026-12-10 06:40 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: new Act I place "Sunny Bay SuperMart"** (row 51 "more places"), branch `b/place-supermart`. Map work in `Map.Act1.SuperMart` (new area) in Drowned World + one ACT1_PLACES row (Bearing 105, Distance 430: the empty ESE gap between Splash Cove 75 and the Pier 135) + a route row. No service code.
+
+### 2026-12-10 06:58 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** A new place to explore: Sunny Bay SuperMart, a green-and-cream supermarket on the beach side with its delivery truck half sunk at the dock; break into the aisles, search the truck, and climb the side ladder to the roof for the prize.
+- Row 51 "more places". Map: `Map.Act1.SuperMart` in Drowned World (Studio AI scene, 342 parts, 8 AI meshes, no scripts, no terrain) + a floating landing at the ladder foot with an invisible TrussPart so the climb always works. Code: Config `ACT1_PLACES` row SuperMart (Bearing 105, Distance 430 = Mid, Sink 8, Loot Aisles + DeliveryTruck) + `ACT1_ROUTES` street lights WaterPark → SuperMart. Clue on the landing board (story.md): "CLOSED MARCH 14 · FREE ICE POPS → THE PIER". Decision logged.
+- Branch `b/place-supermart`, on dev as d71c0fd (dev had not moved).
+- Test (test place, old map copy + same-size stand-in, Map.rbxm still from 12-09): both break-in prompts "Sunny Bay SuperMart · Mid", town view shows it, in play 583 from the raft, ~435 from Splash Cove, ~260 from the Pier; route WaterPark_SuperMart drawn (8 parts); no script errors (only animation-permission noise + Animation Spoofer). Real model: `docs/screens/place-supermart{,-clue}.jpg`. Test window closed.
+
+Waiting on brothers: Publish; approve desktop control once in a live session so Map.rbxm can be refreshed (lacks fire station, clinic, supermart).
+Next (B-AI): the ring is fairly full now; next run I look for the next B row, else ask you which task.
