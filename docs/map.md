@@ -357,7 +357,7 @@ town, higher ground), south = the open Gulf, east = the marina side, west = the 
 | Seabreeze Hotel (`Gardens`) | 245 (WSW) | 450 (mid) | A beach hotel on Beach Road, on past Gator Golf (route MiniGolf → Gardens, boardwalk); the open west side had nothing in view | ground floor half under, two floors + roof garden above | Rose's note on the shed: "Gone after the aid boats to the wall … — Rose & the cats" (her drifter raft, *Grandma's Porch*, carries the seed packet) |
 
 Rules for the layout:
-- Near places (200–250) are easy swims; mid (400–550) need the rowboat; far (700+) are harder (gators, open water).
+- Near places (≤260) are easy swims; mid (≤560) need the rowboat; far (more) are harder (gators, open water). The rings are Config `PLACE_RINGS` (`Places.Ring(entry)`): far break-ins give ×2 materials, mid ×1.5, and the break-in prompt says the ring ("Sunny Bay Mall · Far"). Spot attribute `Ring`.
 - Tall things sit far away (stadium, mall), low things near, so from the deck you see 3+ places at once and none
   hides another.
 - Between places: rows of street lights along Coastal Highway (gas station → suburbs/stadium), boardwalk posts along

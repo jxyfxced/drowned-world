@@ -65,9 +65,14 @@ local function rollLoot(player: Player, place: any): { [string]: number }
 			end
 		end
 	end
+	local entry = if typeof(place) == "string" then Places.Get(place) else nil
+	local mult = if entry then Places.Ring(entry).LootMult else 1 -- B-AI: far rings pay more (Config.PLACE_RINGS)
 	for item, roll in Config.LOOT_DROPS do
 		if rng:NextNumber() <= roll[3] then
 			local n = rng:NextInteger(roll[1], roll[2])
+			if roll[2] > 1 then -- materials only; single gear stays one copy
+				n = math.max(n, math.round(n * mult))
+			end
 			local added = InventoryService.Add(player, item, n)
 			if added > 0 then
 				got[item] = added
@@ -154,13 +159,14 @@ local function makeSpots(raft: Model)
 			spot.CFrame = CFrame.new(centre + spotInfo.offset)
 			spot:SetAttribute("RaftName", raft.Name)
 			spot:SetAttribute("Place", entry.Name)
+			spot:SetAttribute("Ring", Places.Ring(entry).Name)
 			spot:SetAttribute("LootId", id)
 			spot:SetAttribute("MaxHealth", Config.LOOT_MAX_HEALTH)
 			spot:SetAttribute("Health", Config.LOOT_MAX_HEALTH)
 			spot:SetAttribute("Looted", false)
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.ActionText = "Break in"
-			prompt.ObjectText = entry.Title
+			prompt.ObjectText = `{entry.Title} · {Places.Ring(entry).Label}`
 			prompt.KeyboardKeyCode = Enum.KeyCode.E
 			prompt.HoldDuration = Config.LOOT_HIT_HOLD
 			prompt.MaxActivationDistance = Config.LOOT_PROMPT_DISTANCE
