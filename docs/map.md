@@ -127,6 +127,20 @@ Rules for tagged pieces:
 - Real Terrain water + swimming: only if the per-raft approach above is dropped.
 
 ## 8. Built so far
+### `Map.Act1.FireStation` (a place, "Sunny Bay Fire Station", Station 1) — built by B-AI with Studio AI, 2026-12-10
+Model `Workspace.Map.Act1.FireStation`, bounding-box centre about (3251, 31, 5636), 162 x 58 x 169 studs (the camera marker stretches it), **226 parts** (4 AI meshes: fire truck, hydrant, palm ×2), anchored, no scripts, **no terrain** (the generator laid terrain ground + water; B-AI cleared it). `generate_scene`; B-AI deleted its GeneratedLayout script, unwrapped the ProceduralModels into plain Models, raised the dock + side stair 4 studs so the dock sits at the sea line after `Sink` 9, cut the stair top to land on the roof. Two storeys; ground floor + apron under the sea line, flat roof **Y 34.2** (25 above the sea in play).
+Tags: Model `Place` (`Title` "Sunny Bay Fire Station", `Icon` "fire", `Hidden` false, `Act` 1, `Facing` 0 = as built, bay doors and dock at +Z).
+
+| Piece | Where (workshop) | Notes for code |
+|---|---|---|
+| `Firehouse` | (3249, ·, 5574), 81 x 45 x 46, red brick, 3 bay doors, roof siren | loot (ACT1_PLACES `Loot`) |
+| `FireTruck` | (3247, 9, 5600), half out of the open middle bay (AI mesh) | loot ("search the truck") |
+| `dock-stair` | floating dock top Y 10 along Z 5667 (X 3176–3324); stair at X 3298 from the dock (Z 5660) up to a landing at (3296, 34.2, 5582) next to the roof | walkable |
+| `DispatchBoard` | on the dock at (3270, ·, 5664), board faces +Z | the story clue (SurfaceGui "STATION 1 · MARCH 14 · ALL UNITS → THE PIER · DEEPWELL FUN DAY (back by dark)") |
+| `apron`, `flagpole`, `FireHydrant_001`, `PalmTree_001/002`, `Round Roof Siren_001`, `Dock Safety Notice_001` | | decor (apron, hydrant, notice end up under water) |
+| `Markers.TopLoot` | (3240, 35.6, 5575) on the roof | tag `PlaceLoot`, `Index` 1 |
+| `Markers.FireStation_1` | (3320, 60, 5720) looking at the front | tag `CameraShot`, `Shot` "FireStation_1" |
+
 ### `Map.Act1.Gardens` (a place, "Seabreeze Hotel", the rooftop garden) — built by B-AI with Studio AI, 2026-12-09
 Model `Workspace.Map.Act1.Gardens`, bounding-box centre about (2750, 30, 5608), 188 x 70 x 163 studs (palms and the shed antenna stretch it), **389 parts** (32 AI meshes, 6 kinds: tomato ×8, sunflower ×8, corn ×10, palm ×4, watering can, pool float), anchored, no scripts, no terrain. `generate_scene`; B-AI deleted its GeneratedLayout script, unwrapped the ProceduralModels into plain Models and removed the inner rail of the second stair flight (it blocked the top landing). Three storeys, ground floor half under the sea line, flat roof **Y 32.6**.
 Tags: Model `Place` (`Title` "Seabreeze Hotel", `Icon` "garden", `Hidden` false, `Act` 1, `Facing` 0 = as built, front and dock at +Z).
@@ -358,6 +372,7 @@ A-AI 2026-12-10: the game multiplies every Distance below by `Config.MAP_SPREAD`
 | Sunny Bay Mall (`Mall`) | 10 (N) | 800 (far) | Downtown, the tallest thing on the north side; 10 not 0 so the gas station doesn't stand in front of it | ground floor under, upper floor + roof car park above | the "DEEPWELL HOMES · LIFE BEHIND THE WALL" sales kiosk on the dock; "CLOSED FOR FUN DAY" on the doors |
 | Sunny Bay Elementary (`School`) | 345 (NNW) | 660 (far) | Up the hill between Palm Street and downtown; the bus yard is its depot | ground floor half under, classrooms + flat roof above | the marquee "NO SCHOOL MARCH 14 · FIELD TRIP: DEEPWELL FUN DAY AT THE PIER"; Mia's volcano poster |
 | Seabreeze Hotel (`Gardens`) | 245 (WSW) | 450 (mid) | A beach hotel on Beach Road, on past Gator Golf (route MiniGolf → Gardens, boardwalk); the open west side had nothing in view | ground floor half under, two floors + roof garden above | Rose's note on the shed: "Gone after the aid boats to the wall … — Rose & the cats" (her drifter raft, *Grandma's Porch*, carries the seed packet) |
+| Sunny Bay Fire Station (`FireStation`) | 55 (NE) | 380 (mid) | Station 1 on Coastal Highway east, inland of Splash Cove; the NE gap between Splash Cove (75) and the Stadium (30) had nothing in view | ground floor + truck half under, roof 25 above | the dispatch whiteboard on the dock: "STATION 1 · MARCH 14 · ALL UNITS → THE PIER · DEEPWELL FUN DAY" |
 
 Rules for the layout:
 - Near places (≤260) are easy swims; mid (≤560) need the rowboat; far (more) are harder (gators, open water). The rings are Config `PLACE_RINGS` (`Places.Ring(entry)`): far break-ins give ×2 materials, mid ×1.5, and the break-in prompt says the ring ("Sunny Bay Mall · Far"). Spot attribute `Ring`.

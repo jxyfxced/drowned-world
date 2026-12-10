@@ -179,6 +179,13 @@ Every story text is a piece of evidence with a date or a source, never a narrato
   toward Deepwell's wall (the same trail as Big Sal's list). Her seed packet on that raft is from this roof. What to
   do there: break into the greenhouse and the tool shed, climb the side stairs to the roof for the prize, and see
   that people really lived up here. All ages: the garden is alive and green, nobody is left.
+- **Sunny Bay Fire Station (Station 1, NE 380; B-AI 2026-12-10).** A red-brick two-storey firehouse on Coastal
+  Highway east, its ground floor and apron under water; one bay door is open and the red fire truck sits half sunk in
+  it. A floating dock runs along the front and a metal stair climbs the side to the flat roof (siren, prize). On the
+  dock stands the dispatch whiteboard, still in red marker: **"STATION 1 · MARCH 14 · ALL UNITS → THE PIER ·
+  DEEPWELL FUN DAY (back by dark)"**. Every crew in town was sent to Deepwell's fun day at the pier, so nobody was
+  here when the water came: the same March 14 trail as the school marquee and the bus route board. What to do
+  there: break into the firehouse and search the fire truck, climb the stairs to the roof for the prize.
 
 ### What really happens after a flood like this (brother A 2026-12-09: "think about what would happen if the story really happened")
 A slow flood (one floor a week) doesn't empty a town in a day. What real floods show, and what the game shows for it:
