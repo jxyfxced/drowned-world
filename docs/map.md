@@ -408,6 +408,9 @@ Rules for the layout:
 - Near places (≤260) are easy swims; mid (≤560) need the rowboat; far (more) are harder (gators, open water). The rings are Config `PLACE_RINGS` (`Places.Ring(entry)`): far break-ins give ×2 materials, mid ×1.5, and the break-in prompt says the ring ("Sunny Bay Mall · Far"). Spot attribute `Ring`.
 - Tall things sit far away (stadium, mall), low things near, so from the deck you see 3+ places at once and none
   hides another.
+- A place's own building is its landmark (A-AI 2026-12-10 landscape pass, the hits' rule: one big readable silhouette
+  per spot): its lookout tower stands at 60% of the place's height (12-30 studs, `LOOKOUT.PlaceShare`), in light wood,
+  so the 13 towers no longer read as a row of black oil rigs over low places like the gas station or bus yard.
 - Between places: rows of street lights along Coastal Highway (gas station → suburbs/stadium), boardwalk posts along
   Beach Road (Gator Golf → beach → Splash Cove → harbor), a few floating roofs and buoys. Built as small scenery models.
   Built (B-AI 2026-12-09) by code, not as shared-place models: `RoadsView.client.luau` draws Config `ACT1_ROUTES`

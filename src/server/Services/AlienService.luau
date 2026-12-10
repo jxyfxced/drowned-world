@@ -20,6 +20,7 @@ local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local MutantService = require(script.Parent:WaitForChild("MutantService"))
+local CutsceneService = require(script.Parent:WaitForChild("CutsceneService")) :: any
 
 local AlienService = {}
 
@@ -32,6 +33,8 @@ local lastHit: { [Player]: number } = {}
 local meshTemplate: MeshPart? | false = nil
 local motherTemplate: MeshPart? | false = nil
 local motherships: { [Model]: Model } = {} -- raft -> its mothership in the sky this night
+local escorts: { [Model]: { Model } } = {} -- raft -> this night's three saucers (the one over the deck too)
+local orbit: { [Model]: { centre: Vector3, slot: number } } = {} -- saucers circling a raft right now
 
 local CYAN = Color3.fromRGB(90, 235, 255)
 local RED = Color3.fromRGB(255, 70, 60)
@@ -237,9 +240,9 @@ local function stageFor(raft: Model): number
 	return math.random(1, top)
 end
 
-local function leave(raft: Model, m: Model, why: string)
-	setState(m, why)
-	MutantService.Clear("Alien_" .. raft.Name)
+-- Takes one saucer home: back into the mothership's hatch (or up into the sky) and gone.
+local function sendHome(raft: Model, m: Model)
+	orbit[m] = nil
 	local mother = motherships[raft]
 	task.spawn(function()
 		local p = m:GetPivot().Position
@@ -250,68 +253,90 @@ local function leave(raft: Model, m: Model, why: string)
 			fly(m, p + Vector3.new(math.random(-40, 40), 140, math.random(-40, 40)), 2.5, Enum.EasingStyle.Quad)
 		end
 		m:Destroy()
-		if mother and mother.Parent and motherships[raft] == mother then
-			motherships[raft] = nil
-			local from = mother:GetPivot()
-			for i = 1, 40 do -- back up into the clouds
-				mother:PivotTo(from * CFrame.new(0, i * i * 0.15, 0))
-				task.wait(0.05)
-			end
-			mother:Destroy()
-		end
 	end)
+end
+
+-- The mothership pulls back up into the clouds once none of its saucers are left.
+local function motherLeave(raft: Model)
+	local mother = motherships[raft]
+	if not mother then
+		return
+	end
+	motherships[raft] = nil
+	task.spawn(function()
+		task.wait(4.2) -- the last saucer gets home first
+		local from = mother:GetPivot()
+		for i = 1, 40 do
+			mother:PivotTo(from * CFrame.new(0, i * i * 0.15, 0))
+			task.wait(0.05)
+		end
+		mother:Destroy()
+	end)
+end
+
+-- One saucer is done (beaten, or dawn): it goes home and its Deeplings go back into the sea.
+local function leave(raft: Model, m: Model, why: string)
+	setState(m, why)
+	MutantService.Clear("Alien_" .. raft.Name)
+	sendHome(raft, m)
 	if saucers[raft] == m then
 		saucers[raft] = nil
 	end
 end
 
-local function run(raft: Model)
-	local centre = centreOf(raft)
-	if not centre or saucers[raft] then
-		return
+-- The whole raid ends (dawn, raft gone): every saucer and the mothership leave.
+local function endRaid(raft: Model)
+	local m = saucers[raft]
+	if m then
+		leave(raft, m, "Leave")
 	end
-	local a = math.random() * math.pi * 2
-	local start = centre + Vector3.new(math.cos(a) * A.ArriveDist, -8, math.sin(a) * A.ArriveDist)
-	local mother: Model? = nil
-	if A.Mother.Enabled then
-		local mAt = centre + Vector3.new(math.cos(a) * A.Mother.Dist, A.Mother.Height, math.sin(a) * A.Mother.Dist)
-		mother = motherships[raft] or makeMother(raft, mAt)
-		motherships[raft] = mother
-		-- it sinks out of the clouds, then the saucer drops out of its hatch
-		local v = Instance.new("CFrameValue")
-		v.Value = (mother :: Model):GetPivot()
-		v.Changed:Connect(function(cf: CFrame)
-			if mother and mother.Parent then
-				mother:PivotTo(cf)
-			end
-		end)
-		local t = TweenService:Create(v, TweenInfo.new(5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = CFrame.new(mAt) })
-		t:Play()
-		t.Completed:Wait()
-		v:Destroy()
-		start = mAt - Vector3.new(0, A.Mother.Size.Y * 0.45, 0)
+	for _, e in escorts[raft] or {} do
+		if e.Parent and alive(e) then
+			setState(e, "Leave")
+			sendHome(raft, e)
+		end
 	end
-	local m = make(raft, start)
+	escorts[raft] = nil
+	motherLeave(raft)
+end
+
+-- Where a circling saucer wants to be: its slot on a ring round the raft, the ring slowly turning.
+local function slotPos(o: { centre: Vector3, slot: number }, now: number): Vector3
+	local a = o.slot * math.pi * 2 / A.Trio.Count + now * A.Trio.Spin
+	return o.centre + Vector3.new(math.cos(a) * A.Trio.Radius, A.Height + math.sin(now * 1.4 + o.slot * 2) * 1.5, math.sin(a) * A.Trio.Radius)
+end
+
+-- The active saucer's fight over the deck: drop Deeplings, warn, dip, rise; until beaten or dawn.
+local function fight(raft: Model, m: Model, centre: Vector3, dropNow: boolean)
+	local group = "Alien_" .. raft.Name
+	local area = { cf = CFrame.new(centre), half = A.DeckHalf }
+	local function drop()
+		if MutantService.Alive(group) < A.MaxAliens then
+			local at = Vector2.new((math.random() * 2 - 1) * A.DeckHalf.X * 0.6, (math.random() * 2 - 1) * A.DeckHalf.Y * 0.6)
+			MutantService.Spawn("Deepling", stageFor(raft), area, group, at)
+		end
+	end
 	saucers[raft] = m
+	orbit[m] = nil
 	for _, p in crewOf(raft) do
 		remote:FireClient(p, "Arrive", m)
 	end
-	setState(m, "Rise")
-	if not mother then
-		fly(m, start + Vector3.new(0, A.Height + 8, 0), 3)
+	if dropNow then -- skipped the cutscene: straight over the deck, first alien at once
+		m:PivotTo(CFrame.new(centre + Vector3.new(0, A.Height, 0)))
+	else
+		setState(m, "Rise")
+		fly(m, centre + Vector3.new(0, A.Height, 0), 2)
 	end
-	if not alive(m) then return end
-	fly(m, centre + Vector3.new(0, A.Height, 0), if mother then 7 else 4)
-	local group = "Alien_" .. raft.Name
-	local area = { cf = CFrame.new(centre), half = A.DeckHalf }
+	if alive(m) then
+		setState(m, "Hover")
+		drop() -- the first alien (the cutscene's last shot)
+		task.wait(A.DropEvery)
+	end
 	while alive(m) and workspace:GetAttribute("IsNight") == true and raft.Parent do
 		setState(m, "Hover")
 		local hoverEnd = os.clock() + A.HoverSeconds
 		while os.clock() < hoverEnd and alive(m) do
-			if MutantService.Alive(group) < A.MaxAliens then
-				local at = Vector2.new((math.random() * 2 - 1) * A.DeckHalf.X * 0.6, (math.random() * 2 - 1) * A.DeckHalf.Y * 0.6)
-				MutantService.Spawn("Deepling", stageFor(raft), area, group, at)
-			end
+			drop()
 			task.wait(A.DropEvery)
 		end
 		if not alive(m) then break end
@@ -333,8 +358,97 @@ local function run(raft: Model)
 		setState(m, "Rise")
 		fly(m, centre + Vector3.new(0, A.Height, 0), 1.2)
 	end
-	if m.Parent and saucers[raft] == m then
-		leave(raft, m, "Leave")
+end
+
+-- An alien night (brother A 2026-12-10, story.md 4e "The arrival cutscene"): the crew watches the mothership come
+-- down and drop three saucers that circle the raft; the first one comes over the deck and drops the first alien.
+-- Skipping (the whole crew) jumps straight to that drop. Then the saucers take turns over the deck.
+local function run(raft: Model)
+	local centre = centreOf(raft)
+	if not centre or saucers[raft] or escorts[raft] then
+		return
+	end
+	local a = math.random() * math.pi * 2
+	local mAt = centre + Vector3.new(math.cos(a) * A.Mother.Dist, A.Mother.Height, math.sin(a) * A.Mother.Dist)
+	local crew = crewOf(raft)
+	local skipped = false
+	local token: number? = nil
+	local conn: RBXScriptConnection? = nil
+	if A.Cutscene and #crew > 0 then
+		-- anchor: the raft, its front (-Z) facing the mothership
+		token = CutsceneService.Play(crew, "AlienArrive", CFrame.lookAt(centre, Vector3.new(mAt.X, centre.Y, mAt.Z)))
+		if token then
+			conn = CutsceneService.Ended:Connect(function(t: number)
+				if t == token then
+					skipped = true
+				end
+			end)
+		end
+	end
+	local function hold(seconds: number) -- wait, unless the crew skipped
+		local untilT = os.clock() + seconds
+		while os.clock() < untilT and not skipped do
+			task.wait(0.1)
+		end
+	end
+	-- 1. the mothership sinks out of the clouds (5 s)
+	local mother = motherships[raft] or makeMother(raft, mAt)
+	motherships[raft] = mother
+	local v = Instance.new("CFrameValue")
+	v.Value = mother:GetPivot()
+	v.Changed:Connect(function(cf: CFrame)
+		if mother.Parent then
+			mother:PivotTo(cf)
+		end
+	end)
+	local t = TweenService:Create(v, TweenInfo.new(5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = CFrame.new(mAt) })
+	t:Play()
+	hold(5)
+	t:Cancel()
+	v:Destroy()
+	mother:PivotTo(CFrame.new(mAt))
+	-- 2. three saucers drop out of the hatch, one after another, and glide into a ring round the raft
+	local hatch = mAt - Vector3.new(0, A.Mother.Size.Y * 0.45, 0)
+	local trio = {}
+	escorts[raft] = trio
+	local hp = math.ceil((A.Health + A.HealthPerCrew * math.max(0, #crew - 1)) * A.Trio.HealthMult)
+	for i = 1, A.Trio.Count do
+		local m = make(raft, hatch)
+		m:SetAttribute("Health", hp)
+		m:SetAttribute("MaxHealth", hp)
+		setState(m, "Circle")
+		orbit[m] = { centre = centre, slot = i - 1 }
+		table.insert(trio, m)
+		hold(A.Trio.ReleaseGap)
+	end
+	-- 3. they circle the raft
+	hold(A.Trio.GlideSeconds + A.Trio.CircleSeconds)
+	if conn then
+		conn:Disconnect()
+	end
+	if skipped then -- jump them into the ring
+		local now = os.clock()
+		for _, m in trio do
+			local o = orbit[m]
+			if o and m.Parent then
+				m:PivotTo(CFrame.new(slotPos(o, now)))
+			end
+		end
+	end
+	-- 4. one at a time, each saucer comes over the deck; the first one drops the first alien
+	for n, m in trio do
+		if workspace:GetAttribute("IsNight") ~= true or not raft.Parent or escorts[raft] ~= trio then
+			break
+		end
+		if m.Parent and alive(m) then
+			fight(raft, m, centre, skipped and n == 1)
+			if saucers[raft] == m then -- still over the deck: dawn came
+				break
+			end
+		end
+	end
+	if escorts[raft] == trio then
+		endRaid(raft)
 	end
 end
 
@@ -413,6 +527,19 @@ function AlienService.Start()
 			end
 		end
 	end)
+	-- circling saucers glide to their slot on the ring and spin (smooth: every frame)
+	game:GetService("RunService").Heartbeat:Connect(function(dt: number)
+		local now = os.clock()
+		local k = 1 - math.exp(-dt * A.Trio.Glide)
+		for m, o in orbit do
+			if not m.Parent then
+				orbit[m] = nil
+				continue
+			end
+			local p = m:GetPivot().Position:Lerp(slotPos(o, now), k)
+			m:PivotTo(CFrame.new(p) * CFrame.Angles(0, now * 1.2 + o.slot, 0))
+		end
+	end)
 	task.spawn(function()
 		local nightSince = 0
 		while true do
@@ -421,6 +548,9 @@ function AlienService.Start()
 			if not night or not A.Enabled then
 				nightSince = 0
 				table.clear(rolled)
+				for raft in escorts do
+					endRaid(raft)
+				end
 				for raft, m in saucers do
 					leave(raft, m, "Leave")
 				end

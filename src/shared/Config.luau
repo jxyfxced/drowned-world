@@ -698,6 +698,12 @@ local Config = {
 		-- brother A 2026-12-10 "make ship higher but still in view to not clutter": high and far (~22 deg up), not overhead.
 		Mother = { Enabled = true, Dist = 430, Height = 175, Size = Vector3.new(130, 130, 130),
 			Mesh = "78291672037618", Texture = "111025492690117" },
+		-- The arrival (brother A 2026-12-10, story.md 4e): cutscene "AlienArrive"; 3 saucers drop out of the hatch
+		-- ReleaseGap s apart, glide (Glide = follow speed) into a ring Radius studs round the raft (Spin rad/s), circle,
+		-- then take turns over the deck. Each has the old Health x HealthMult. Times match Cutscenes.AlienArrive.
+		Cutscene = true,
+		Trio = { Count = 3, Radius = 42, Spin = 0.35, Glide = 0.7, ReleaseGap = 0.7, GlideSeconds = 2.9, CircleSeconds = 3,
+			HealthMult = 0.5 },
 	},
 
 	-- Stations (SupplyBenchService, brother A 2026-12-09): Workbench + Shredder on the core floor (junk -> crew store;
@@ -862,7 +868,9 @@ local Config = {
 	-- ("Read", shown by ExploreNote through Remotes.Explore). Gap = studs past the place's radius. Height = platform
 	-- height above the sea line. Notes: place Name -> { Title, Text }; a place with no note gets no lookout.
 	LOOKOUT = {
-		Height = 30,
+		Height = 30, -- the most a platform stands above the sea
+		MinHeight = 12, -- the least (still a view over the water)
+		PlaceShare = 0.6, -- platform = this share of its place's own height (Places.Top), so the place stays the tallest
 		Gap = 8,
 		MaxGap = 60, -- a place with no templates (radius 0) still gets its lookout this far out
 		Notes = {

@@ -19,8 +19,9 @@ local folder: Folder
 local built: { [Model]: Model } = {}
 local radiusCache: { [string]: number } = {}
 
-local WOOD = Color3.fromRGB(140, 98, 60)
-local DARK = Color3.fromRGB(105, 72, 44)
+-- Light, sun-bleached wood (A-AI 2026-12-10 landscape pass): the old dark brown read as black oil-rig towers.
+local WOOD = Color3.fromRGB(205, 160, 106)
+local DARK = Color3.fromRGB(168, 122, 78)
 local FLAGS = { Color3.fromRGB(230, 80, 60), Color3.fromRGB(250, 200, 60), Color3.fromRGB(70, 160, 220), Color3.fromRGB(240, 240, 235) }
 
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
@@ -67,7 +68,6 @@ local function build(raft: Model, remote: RemoteEvent)
 		return
 	end
 	local L = Config.LOOKOUT
-	local h = L.Height
 	local m = Instance.new("Model")
 	m.Name = "Lookouts"
 	m:SetAttribute("RaftName", raft.Name)
@@ -76,6 +76,12 @@ local function build(raft: Model, remote: RemoteEvent)
 		if info then
 			local sub = Instance.new("Model")
 			sub.Name = entry.Name
+			-- lower than its own place (brother A 2026-12-10 "organize the landscape ... like popular games"): the
+			-- place's building is the landmark; the tower is a small perch beside it, never the tallest thing there
+			local okTop, top = pcall(Places.Top, entry)
+			local h = if okTop and typeof(top) == "number" and top > 0
+				then math.clamp(math.floor(top * L.PlaceShare), L.MinHeight, L.Height)
+				else L.Height
 			local base = lookoutCf(town, entry) + Vector3.new(0, Config.LANDMARK_BASE_Y, 0)
 			-- legs from under the sea up past the platform (rail posts), two cross braces
 			for _, s in { Vector2.new(-1, -1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(1, 1) } do

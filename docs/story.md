@@ -572,6 +572,17 @@ clouds far over the bay, a jellyfish the size of a stadium, and the saucer drops
 in when it's beaten. Radio caller, March 17: "There's a big one. It just hangs there over the water. The little
 lights go in and out of it." You can't reach it yet: it is the Act V question (where do they go? what do they want?).
 
+**The arrival cutscene (brother A 2026-12-10: "when mother ship come 3 ufo are dropped out and goes in a circle
+formation around the base then first one drops").** On an alien night the whole crew sees a short cutscene (~16 s):
+the mothership sinks out of the clouds ("A mothership is coming!"), three saucers drop out of its hatch ("Three
+saucers fly out!"), they circle the raft in a ring ("They circle our raft!"), and the first one breaks off over the
+deck and beams down the first Deepling ("First alien drops! Hit it!"). What it answers: what just happened (they found
+us), why it matters (they will drop aliens on the deck), what to do (hit the alien, then the red core). Skip works as
+always; when the crew skips, the first alien drops at once so they can fight sooner. The saucers then take turns:
+one at a time comes over the deck (drops Deeplings, dips, gets hit) while the others keep circling; beat all three and
+the mothership pulls back into the clouds. Each saucer has less health than the old single one, so the night is not
+three times longer.
+
 **Cute, then not (brother A 2026-12-10).** Deeplings look like soft mint-and-teal babies with rosy cheeks while they
 wander. When one comes for you it turns purple with red eyes and a pointy grin: kids learn "purple = it's attacking".
 

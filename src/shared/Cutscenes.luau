@@ -88,6 +88,16 @@ Cutscenes.Defs = {
 			shot(Vector3.new(0, 30, -60), Vector3.new(0, 40, -90), Vector3.new(0, 0, 0), 4, "Keep that badge. The harbor is safe!", "Juno (radio)"),
 		},
 	},
+	-- Alien night arrival (AlienService.run, story.md 4e). Anchor = the crew raft, -Z facing the mothership (430 studs
+	-- out, 175 up). Times match Config.ALIENS: mother 5 s, saucers out + glide 5 s, circle 3 s, first drop 3 s.
+	AlienArrive = {
+		Shots = {
+			shot(Vector3.new(8, 5, 16), Vector3.new(5, 6, 12), Vector3.new(0, 190, -430), 5, "A mothership is coming!"),
+			shot(Vector3.new(22, 10, 30), Vector3.new(26, 16, 20), Vector3.new(0, 70, -190), 5, "Three saucers fly out!"),
+			shot(Vector3.new(-75, 55, 45), Vector3.new(-55, 60, -55), Vector3.new(0, 28, 0), 3, "They circle our raft!"),
+			shot(Vector3.new(18, 13, 22), Vector3.new(13, 10, 15), Vector3.new(0, 12, 0), 3, "First alien drops! Hit it!"),
+		},
+	},
 } :: { [string]: Def }
 
 -- Story cutscenes (StoryService). Words come from Config `-- Story` (STORY_INTRO_PANELS, STORY_RADIO), so a wording

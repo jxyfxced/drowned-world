@@ -233,6 +233,18 @@ function Places.Radius(entry: Entry): number
 	return r
 end
 
+-- Height of a place's highest point above the play sea line (0 if its templates are not here). LookoutService keeps
+-- a place's lookout lower than the place itself, so the place, not its tower, is what you see from the deck.
+function Places.Top(entry: Entry): number
+	local top = 0
+	for _, piece in Places.Pieces(entry) do
+		local cf, size = bboxOf(piece.template)
+		local rel = pivotOf(piece.template):ToObjectSpace(cf)
+		top = math.max(top, (piece.cframe * rel).Position.Y + size.Y / 2)
+	end
+	return top
+end
+
 -- Where a named part of a (Model) place is, from the place centre (X/Z from the centre, Y kept), at its top face.
 -- Used for spots the server needs, e.g. the hood boss's roof (HoodBossService "SalSpot").
 function Places.PointOf(entry: Entry, name: string): CFrame?
