@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Cutscenes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Cutscenes"))
 local CrewService = require(script.Parent:WaitForChild("CrewService")) :: any
+local GearService = require(script.Parent:WaitForChild("GearService")) :: any
 
 type Running = { id: string, watchers: { [Player]: boolean } }
 
@@ -60,6 +61,7 @@ local function release(player: Player, tellClient: boolean)
 	watching[player] = nil
 	if player.Parent then
 		player:SetAttribute("InCutscene", nil)
+		GearService.MakeSafe(player, Config.CUTSCENE_SAFE_AFTER) -- a moment to look around before monsters can hurt you
 		if tellClient then
 			remote:FireClient(player, "Stop", token)
 		end

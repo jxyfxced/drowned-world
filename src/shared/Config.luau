@@ -7,6 +7,10 @@ local Config = {
 	NIGHT_SECONDS = 90, -- night length in real seconds (A-AI 2026-12-10: was 60; the hits run 3 min day + 1.5 min night)
 	-- Night call (NightCall.client, A-AI 2026-12-10): a dusk banner + horn, and an "Add wood" arrow over your campfire
 	-- while night is near and the fire won't last till dawn (fuel < LowShare x what it needs).
+	-- No damage while watching (GearService.IsSafe): a run start is safe this long (opening movie + goals + wake-up run on
+	-- the client, ~70 s for a first run), and every server movie ends with CUTSCENE_SAFE_AFTER more.
+	RUN_START_SAFE_SECONDS = 75,
+	CUTSCENE_SAFE_AFTER = 4,
 	-- Hidden developer readout (DevReadout.client): tap the Day label Taps times within TapWindow seconds, or Ctrl+Shift+F.
 	DEV_READOUT = { Taps = 5, TapWindow = 3, Every = 0.5 },
 	-- FxCull.client (A-AI 2026-12-10, FPS): sparkles/bubbles in these workspace folders only run within Distance studs of

@@ -361,7 +361,7 @@ local function nearestPlayer(ig: Iguana, range: number): (Player?, BasePart?, Hu
 	local best, bestRoot, bestHum, bestD = nil, nil, nil, range
 	for _, player in Players:GetPlayers() do
 		local root, hum = playerRoot(player)
-		if root and hum then
+		if root and hum and not GearService.IsSafe(player) then -- leaves players in the intro / a movie alone
 			local dy = root.Position.Y - 3 - ig.perch.cf.Y
 			local d = Vector3.new(root.Position.X - here.X, 0, root.Position.Z - here.Z).Magnitude
 			if math.abs(dy) <= Config.IGUANA_VERTICAL_RANGE and d <= bestD and onPerch(ig.perch, root.Position) then

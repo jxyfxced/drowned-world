@@ -75,8 +75,29 @@ function GearService.LootDamage(player: Player, base: number): number
 	return math.max(1, math.floor(base * w.LootMult * mult + 0.5))
 end
 
+-- Safe while watching a movie and for a while after a run starts (brother A 2026-12-10: an iguana already on the raft
+-- hurt players during the intro). The opening movie and the wake-up run on the client, so the server gives each run start
+-- Config.RUN_START_SAFE_SECONDS (attribute "SafeUntil", server time); CutsceneService adds CUTSCENE_SAFE_AFTER after
+-- each server movie. Monsters read this too and leave safe players alone.
+function GearService.IsSafe(player: Player): boolean
+	if player:GetAttribute("InCutscene") ~= nil then
+		return true
+	end
+	local untilT = player:GetAttribute("SafeUntil")
+	return typeof(untilT) == "number" and workspace:GetServerTimeNow() < untilT
+end
+
+function GearService.MakeSafe(player: Player, seconds: number)
+	local now = workspace:GetServerTimeNow()
+	local old = player:GetAttribute("SafeUntil")
+	player:SetAttribute("SafeUntil", math.max(if typeof(old) == "number" then old else 0, now + seconds))
+end
+
 function GearService.Hurt(humanoid: Humanoid, amount: number)
 	local player = Players:GetPlayerFromCharacter(humanoid.Parent)
+	if player and GearService.IsSafe(player) then
+		return
+	end
 	if player then
 		local armor = GearService.ArmorOf(player)
 		if armor then
@@ -253,6 +274,11 @@ local function refresh(player: Player)
 end
 
 local function watch(player: Player)
+	player:GetAttributeChangedSignal("InLobby"):Connect(function()
+		if player:GetAttribute("InLobby") == false then
+			GearService.MakeSafe(player, Config.RUN_START_SAFE_SECONDS) -- the intro movie + goals card + wake-up
+		end
+	end)
 	player.AttributeChanged:Connect(function(name: string)
 		if string.sub(name, 1, 5) == "Item_" then
 			refresh(player)
