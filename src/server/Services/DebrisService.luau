@@ -211,10 +211,7 @@ function DebrisService.Spawn(raft: Model, item: string?, offset: Vector3?): Base
 	end
 	local _, rank = RareFindService.GetRarity(name)
 	if Config.RARE_DEBRIS_SPARKLE and rank >= Config.RARE_CALLOUT_MIN_RANK then
-		local sparkle = Instance.new("Sparkles")
-		sparkle.Name = "RareSparkle"
-		sparkle.SparkleColor = Color3.fromRGB(255, 240, 170)
-		sparkle.Parent = part
+		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mist")).Add(part, Color3.fromRGB(255, 240, 170), true) -- rare: mist + sparkles
 	end
 	part.CFrame = CFrame.new(position) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 	part:SetAttribute("Item", name)

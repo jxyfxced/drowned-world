@@ -447,9 +447,7 @@ local function placeShot()
 	glow.Range = 14
 	glow.Brightness = 3
 	glow.Parent = case
-	local sparkle = Instance.new("Sparkles")
-	sparkle.SparkleColor = Color3.fromRGB(140, 255, 160)
-	sparkle.Parent = case
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mist")).Add(case, Color3.fromRGB(140, 255, 160), true) -- rare: mist + sparkles
 	local take = Instance.new("ProximityPrompt")
 	take.ActionText = "Take"
 	take.ObjectText = "💉 Revive Shot"

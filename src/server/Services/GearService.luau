@@ -116,6 +116,22 @@ local function makeLook(w: Weapon): BasePart
 		if cached then
 			local m = (cached :: MeshPart):Clone()
 			local ms = m.MeshSize
+			if ms.Z > ms.Y then
+				-- A mesh made lying down (long side along Z, e.g. the butter knife): an invisible holder stands up
+				-- along Y like every other weapon and carries the mesh turned upright inside it.
+				m.Size = ms * (w.Length / math.max(ms.Z, 0.01))
+				local holder = Instance.new("Part")
+				holder.Transparency = 1
+				holder.Size = Vector3.new(0.3, w.Length, 0.3)
+				m.CFrame = holder.CFrame * CFrame.Angles(math.rad(if (w :: any).TipUp then 90 else -90), 0, 0)
+				m.Anchored, m.CanCollide, m.CanQuery, m.CanTouch, m.Massless = false, false, false, false, true
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = holder
+				weld.Part1 = m
+				weld.Parent = m
+				m.Parent = holder
+				return holder
+			end
 			m.Size = ms * (w.Length / math.max(ms.Y, 0.01)) -- keep its shape, long side = Length
 			return m
 		end

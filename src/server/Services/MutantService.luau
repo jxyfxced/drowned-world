@@ -211,6 +211,33 @@ local function setState(m: Mutant, state: string, seconds: number?)
 	m.state = state
 	m.stateUntil = os.clock() + (seconds or 0)
 	m.model:SetAttribute("State", state)
+	-- Cute until it attacks (brother A 2026-12-10 "make aliens look cute then evil cute when attacking"): a stage with
+	-- EvilMesh/EvilTexture (Studio AI re-texture of the same model) wears that look while chasing or about to bite.
+	local def = m.def :: any
+	if def.EvilTexture then
+		local body = m.model:FindFirstChild("Body")
+		if body and body:IsA("MeshPart") then
+			local evil = state == "Chase" or state == "Tell"
+			if body:GetAttribute("Evil") ~= evil then
+				body:SetAttribute("Evil", evil)
+				local id = if evil then def.EvilMesh or def.Mesh else def.Mesh
+				local tex = if evil then def.EvilTexture else def.Texture
+				if id ~= (body:GetAttribute("MeshNow") or def.Mesh) then
+					local template = loadMesh(id, tex)
+					if template then
+						local size = body.Size
+						pcall(function()
+							body:ApplyMesh(template)
+						end)
+						body.Size = size
+						template:Destroy()
+						body:SetAttribute("MeshNow", id)
+					end
+				end
+				body.TextureID = "rbxassetid://" .. tex
+			end
+		end
+	end
 	local glow = m.model:FindFirstChild("Tell")
 	if state == "Tell" and not glow then
 		local h = Instance.new("Highlight")

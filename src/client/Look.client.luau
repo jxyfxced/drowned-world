@@ -109,8 +109,53 @@ local function eventActive(): boolean
 	return os.clock() < holdUntil
 end
 
+-- Sky (Config.LOOK_SKY): more stars, a bigger moon, drifting Terrain clouds coloured by the hour.
+local SKY = Config.LOOK_SKY
+local sky = Lighting:FindFirstChildOfClass("Sky")
+if sky == nil then
+	sky = Instance.new("Sky")
+	sky.Name = "LookSky"
+	sky.Parent = Lighting
+end
+;(sky :: Sky).StarCount = SKY.Stars
+;(sky :: Sky).MoonAngularSize = SKY.MoonSize
+;(sky :: Sky).SunAngularSize = SKY.SunSize
+;(sky :: Sky).CelestialBodiesShown = true
+local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds")
+if clouds == nil then
+	clouds = Instance.new("Clouds")
+	clouds.Name = "LookClouds"
+	clouds.Parent = workspace.Terrain
+end
+;(clouds :: Clouds).Cover = SKY.CloudCover
+;(clouds :: Clouds).Density = SKY.CloudDensity
+
+-- 0 by day, 1 at night, ramps at dawn (5.4 -> 7) and dusk (17.8 -> 19.6).
+local function nightK(t: number): number
+	if t >= 7 and t <= 17.8 then
+		return 0
+	elseif t > 17.8 and t < 19.6 then
+		return (t - 17.8) / 1.8
+	elseif t > 5.4 and t < 7 then
+		return 1 - (t - 5.4) / 1.6
+	end
+	return 1
+end
+-- 1 at sunrise (6.3) and sunset (18.2), 0 away from them.
+local function duskK(t: number): (number, number)
+	return math.max(0, 1 - math.abs(t - 6.3) / 1), math.max(0, 1 - math.abs(t - 18.2) / 1.2)
+end
+
 local function apply()
 	local a, b, f = around(Lighting.ClockTime % 24)
+	local clock = Lighting.ClockTime % 24
+	local n = nightK(clock)
+	local d1, d2 = duskK(clock)
+	local cloud = SKY.CloudDay:Lerp(SKY.CloudNight, n):Lerp(SKY.CloudDusk, math.max(d1, d2) * 0.8)
+	;(clouds :: Clouds).Color = cloud
+	if Config.LOOK_TERRAIN_WATER then
+		workspace.Terrain.WaterColor = Config.LOOK_WATER_COLOR:Lerp(SKY.NightWater, n)
+	end
 	Lighting.Ambient = a.Ambient:Lerp(b.Ambient, f)
 	Lighting.OutdoorAmbient = a.Outdoor:Lerp(b.Outdoor, f)
 	Lighting.Brightness = lerp(a.Bright, b.Bright, f)

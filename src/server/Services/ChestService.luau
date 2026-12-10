@@ -128,7 +128,7 @@ local function makeChest(raft: Model, origin: Vector3, info: SunkenTown.Chest): 
 	-- Bubbles rising from it: you can spot a chest from the surface (research: Sea of Thieves / Raft signposting).
 	local bubbles = Instance.new("ParticleEmitter")
 	bubbles.Name = "Bubbles"
-	bubbles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	bubbles.Texture = "rbxasset://textures/particles/smoke_main.dds" -- soft bubbles/mist, not sparkles (brother A 2026-12-10)
 	bubbles.Color = ColorSequence.new(Color3.fromRGB(220, 245, 255))
 	bubbles.Size = NumberSequence.new(0.5, 0.9)
 	bubbles.Transparency = NumberSequence.new(0.2, 1)

@@ -76,15 +76,8 @@ local function place(spot: Spot)
 		light.Brightness = 1
 		light.Parent = p
 	end
-	local sp = Instance.new("ParticleEmitter")
-	sp.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	sp.Color = ColorSequence.new(glow)
-	sp.Size = NumberSequence.new(0.35, 0)
-	sp.Lifetime = NumberRange.new(1, 1.6)
-	sp.Rate = 1.5
-	sp.Speed = NumberRange.new(0.5, 1.2)
-	sp.LightEmission = 0.6
-	sp.Parent = p
+	-- a soft mist, not sparkles (brother A 2026-12-10: sparkles only on rare things)
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mist")).Add(p, glow, false, 0.7)
 	p.Parent = folder
 	spot.part = p
 end

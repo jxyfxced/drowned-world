@@ -81,17 +81,16 @@ local function blink()
 	blur.Name = "WakeBlur"
 	blur.Size = 24
 	blur.Parent = Lighting
-	task.wait(0.5)
-	back.BackgroundTransparency = 1
-	to(0.35, 0.45) -- a sleepy peek
+	-- brother A 2026-12-10 "a bit quicker but still smooth": ~1.6 s (was ~3.3 s), every move eased
 	task.wait(0.25)
-	to(0, 0.18) -- blink
-	task.wait(0.2)
-	TweenService:Create(blur, TweenInfo.new(1.2), { Size = 0 }):Play()
-	to(0.7, 0.4)
-	to(0.45, 0.15) -- a quick flutter
-	to(1.05, 0.55, Enum.EasingStyle.Quad) -- wide awake
-	task.wait(0.6)
+	back.BackgroundTransparency = 1
+	to(0.35, 0.3) -- a sleepy peek
+	task.wait(0.08)
+	to(0.05, 0.12) -- blink
+	TweenService:Create(blur, TweenInfo.new(0.8), { Size = 0 }):Play()
+	to(0.7, 0.25)
+	to(1.05, 0.35, Enum.EasingStyle.Quad) -- wide awake
+	task.wait(0.25)
 	blur:Destroy()
 	gui.Enabled = false
 	running = false
@@ -347,14 +346,14 @@ local function wakeScene(): boolean
 	blur.Parent = Lighting
 	local skipped = false
 	task.spawn(function()
-		task.wait(0.35)
+		task.wait(0.2)
 		back.BackgroundTransparency = 1
-		for _, step in { { 0.4, 0.35 }, { 0, 0.15 }, { 0.75, 0.3 }, { 1.05, 0.45 } } do
+		for _, step in { { 0.4, 0.25 }, { 0.05, 0.1 }, { 0.75, 0.22 }, { 1.05, 0.33 } } do -- quicker, still eased
 			if skipped then
 				return
 			end
 			if step[1] == 0.75 then
-				TweenService:Create(blur, TweenInfo.new(1.6), { Size = 0 }):Play()
+				TweenService:Create(blur, TweenInfo.new(1.1), { Size = 0 }):Play()
 			end
 			to(step[1], step[2])
 		end

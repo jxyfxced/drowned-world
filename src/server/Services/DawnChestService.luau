@@ -160,9 +160,7 @@ function DawnChestService.Drop(raft: Model): boolean
 	light.Range = 10
 	light.Brightness = 1.5
 	light.Parent = chest
-	local sparkle = Instance.new("Sparkles")
-	sparkle.SparkleColor = D.BandColor
-	sparkle.Parent = chest
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mist")).Add(chest, D.BandColor) -- mist, not sparkles
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Open"
 	prompt.ObjectText = "Dawn chest"

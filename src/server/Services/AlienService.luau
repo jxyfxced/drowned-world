@@ -30,6 +30,8 @@ local saucers: { [Model]: Model } = {} -- raft -> saucer
 local rolled: { [Model]: boolean } = {} -- raft -> this night's roll is done
 local lastHit: { [Player]: number } = {}
 local meshTemplate: MeshPart? | false = nil
+local motherTemplate: MeshPart? | false = nil
+local motherships: { [Model]: Model } = {} -- raft -> its mothership in the sky this night
 
 local CYAN = Color3.fromRGB(90, 235, 255)
 local RED = Color3.fromRGB(255, 70, 60)
@@ -76,6 +78,58 @@ local function look(): BasePart
 	disc.Color = Color3.fromRGB(40, 110, 120)
 	disc.Material = Enum.Material.Metal
 	return disc
+end
+
+-- The mothership (brother A 2026-12-10 "include mothership too"): a huge glowing jellyfish ship that sinks out of
+-- the clouds far off over the bay, turns slowly and sends the saucer out of its hatch. Anchored look only.
+local function makeMother(raft: Model, at: Vector3): Model
+	local M = A.Mother
+	if motherTemplate == nil then
+		local ok, m = pcall(function()
+			return AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. M.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		end)
+		if ok and m then
+			m.TextureContent = Content.fromUri("rbxassetid://" .. M.Texture)
+			motherTemplate = m
+		else
+			motherTemplate = false
+		end
+	end
+	local model = Instance.new("Model")
+	model.Name = "Mothership"
+	local body: BasePart
+	if motherTemplate then
+		body = (motherTemplate :: MeshPart):Clone()
+	else
+		body = Instance.new("Part")
+		body.Shape = Enum.PartType.Cylinder
+		body.Color = Color3.fromRGB(70, 60, 120)
+		body.Material = Enum.Material.Metal
+	end
+	body.Name = "Body"
+	body.Size = M.Size
+	body.Anchored, body.CanCollide, body.CanQuery, body.CanTouch = true, false, false, false
+	body.CastShadow = false
+	body.CFrame = CFrame.new(at + Vector3.new(0, 220, 0))
+	body.Parent = model
+	local hatch = Instance.new("Part")
+	hatch.Name = "Hatch"
+	hatch.Shape = Enum.PartType.Ball
+	hatch.Size = Vector3.one * M.Size.X * 0.18
+	hatch.Material = Enum.Material.Neon
+	hatch.Color = CYAN
+	hatch.Anchored, hatch.CanCollide, hatch.CanQuery, hatch.CanTouch = true, false, false, false
+	hatch.CFrame = body.CFrame * CFrame.new(0, -M.Size.Y * 0.42, 0)
+	hatch.Parent = model
+	local glow = Instance.new("PointLight")
+	glow.Color = CYAN
+	glow.Range = 60
+	glow.Brightness = 4
+	glow.Parent = hatch
+	model.PrimaryPart = body
+	model:SetAttribute("RaftName", raft.Name)
+	model.Parent = folder
+	return model
 end
 
 local function make(raft: Model, at: Vector3): Model
@@ -186,10 +240,25 @@ end
 local function leave(raft: Model, m: Model, why: string)
 	setState(m, why)
 	MutantService.Clear("Alien_" .. raft.Name)
+	local mother = motherships[raft]
 	task.spawn(function()
 		local p = m:GetPivot().Position
-		fly(m, p + Vector3.new(math.random(-40, 40), 140, math.random(-40, 40)), 2.5, Enum.EasingStyle.Quad)
+		if mother and mother.Parent then
+			local hatch = mother:FindFirstChild("Hatch") :: BasePart?
+			fly(m, if hatch then hatch.Position else mother:GetPivot().Position, 4, Enum.EasingStyle.Quad)
+		else
+			fly(m, p + Vector3.new(math.random(-40, 40), 140, math.random(-40, 40)), 2.5, Enum.EasingStyle.Quad)
+		end
 		m:Destroy()
+		if mother and mother.Parent and motherships[raft] == mother then
+			motherships[raft] = nil
+			local from = mother:GetPivot()
+			for i = 1, 40 do -- back up into the clouds
+				mother:PivotTo(from * CFrame.new(0, i * i * 0.15, 0))
+				task.wait(0.05)
+			end
+			mother:Destroy()
+		end
 	end)
 	if saucers[raft] == m then
 		saucers[raft] = nil
@@ -203,15 +272,36 @@ local function run(raft: Model)
 	end
 	local a = math.random() * math.pi * 2
 	local start = centre + Vector3.new(math.cos(a) * A.ArriveDist, -8, math.sin(a) * A.ArriveDist)
+	local mother: Model? = nil
+	if A.Mother.Enabled then
+		local mAt = centre + Vector3.new(math.cos(a) * A.Mother.Dist, A.Mother.Height, math.sin(a) * A.Mother.Dist)
+		mother = motherships[raft] or makeMother(raft, mAt)
+		motherships[raft] = mother
+		-- it sinks out of the clouds, then the saucer drops out of its hatch
+		local v = Instance.new("CFrameValue")
+		v.Value = (mother :: Model):GetPivot()
+		v.Changed:Connect(function(cf: CFrame)
+			if mother and mother.Parent then
+				mother:PivotTo(cf)
+			end
+		end)
+		local t = TweenService:Create(v, TweenInfo.new(5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = CFrame.new(mAt) })
+		t:Play()
+		t.Completed:Wait()
+		v:Destroy()
+		start = mAt - Vector3.new(0, A.Mother.Size.Y * 0.45, 0)
+	end
 	local m = make(raft, start)
 	saucers[raft] = m
 	for _, p in crewOf(raft) do
 		remote:FireClient(p, "Arrive", m)
 	end
 	setState(m, "Rise")
-	fly(m, start + Vector3.new(0, A.Height + 8, 0), 3)
+	if not mother then
+		fly(m, start + Vector3.new(0, A.Height + 8, 0), 3)
+	end
 	if not alive(m) then return end
-	fly(m, centre + Vector3.new(0, A.Height, 0), 4)
+	fly(m, centre + Vector3.new(0, A.Height, 0), if mother then 6 else 4)
 	local group = "Alien_" .. raft.Name
 	local area = { cf = CFrame.new(centre), half = A.DeckHalf }
 	while alive(m) and workspace:GetAttribute("IsNight") == true and raft.Parent do
@@ -313,6 +403,16 @@ function AlienService.Start()
 		end
 		hook.Parent = game:GetService("ServerStorage")
 	end
+	task.spawn(function() -- motherships turn slowly and bob
+		while true do
+			local dt = task.wait(0.1)
+			for _, mm in motherships do
+				if mm.Parent then
+					mm:PivotTo(mm:GetPivot() * CFrame.Angles(0, dt * 0.12, 0))
+				end
+			end
+		end
+	end)
 	task.spawn(function()
 		local nightSince = 0
 		while true do

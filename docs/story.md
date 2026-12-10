@@ -567,6 +567,14 @@ beam that drops Deeplings onto the deck (small aliens; bigger Deep Warriors and 
 core turns red and it shakes (the warning), dips low over the deck for a few seconds, and you hit the red core. Beat it
 and it wobbles off into the sky; the crew gets coins. At sunrise it leaves and the Deeplings slip back into the sea.
 
+**The mothership (brother A 2026-12-10).** The big one came up the shaft first. On alien nights it sinks out of the
+clouds far over the bay, a jellyfish the size of a stadium, and the saucer drops out of its glowing hatch and goes back
+in when it's beaten. Radio caller, March 17: "There's a big one. It just hangs there over the water. The little
+lights go in and out of it." You can't reach it yet: it is the Act V question (where do they go? what do they want?).
+
+**Cute, then not (brother A 2026-12-10).** Deeplings look like soft mint-and-teal babies with rosy cheeks while they
+wander. When one comes for you it turns purple with red eyes and a pointy grin: kids learn "purple = it's attacking".
+
 **Why it matters / the mystery.** They are not evil: they want their home back. The Last City's wall (Act V, The
 Mother) was built to keep them in the deep. What to do next each night: guard the deck, hit the light when it comes
 down.

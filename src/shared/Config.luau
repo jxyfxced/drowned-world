@@ -367,6 +367,7 @@ local Config = {
 		{ Name = "FishingRod", Tier = 0, Amount = 1, Cost = { Plank = 2, Plastic = 1 } },
 		{ Name = "Floor", Tier = 0, Amount = 1, Cost = { Plank = 2 } }, -- a raft floor in your hand (tool bar); by hand, anywhere
 		{ Name = "Rope", Tier = 1, Amount = 1, Cost = { Plastic = 2 } },
+		{ Name = "Spear", Tier = 0, Amount = 1, Cost = { Plank = 2, Scrap = 1 } }, -- the first real weapon (the start is a butter knife)
 		{ Name = "Crowbar", Tier = 1, Amount = 1, Cost = { Scrap = 3, Plank = 1 } }, -- gear (docs/gear.md)
 		{ Name = "BigSack", Tier = 1, Amount = 1, Cost = { Plastic = 3, Rope = 1 } }, -- sack holds BIG_SACK_SIZE
 		{ Name = "LifeJacket", Tier = 1, Amount = 1, Cost = { Plastic = 4, Rope = 1 } },
@@ -660,9 +661,10 @@ local Config = {
 			} },
 			-- The Deep Lights' little aliens (AlienService; story.md "The Deep Lights"), Studio AI meshes 2026-12-10
 			Deepling = { Body = "Mesh", Stages = {
-				{ Title = "Deepling", Health = 35, Speed = 10, Damage = 5, Mesh = "80236799037767", Texture = "78975116478115", Size = Vector3.new(3.64, 4.09, 2.39) },
-				{ Title = "Deep Warrior", Health = 85, Speed = 10, Damage = 10, Mesh = "106084311484690", Texture = "110463344026894", Size = Vector3.new(4.56, 6.42, 3.92) },
-				{ Title = "Deep Brute", Health = 180, Speed = 8, Damage = 16, Mesh = "127295830633321", Texture = "113839455293842", Size = Vector3.new(8.45, 8.2, 6.75) },
+				-- Cute (mint/teal) until they attack, then evil-cute (purple, red eyes): brother A 2026-12-10. Studio AI re-textures.
+				{ Title = "Deepling", Health = 35, Speed = 10, Damage = 5, Mesh = "87107731667253", Texture = "116677658682603", EvilMesh = "136425909738899", EvilTexture = "112753070338917", Size = Vector3.new(3.64, 4.09, 2.39) },
+				{ Title = "Deep Warrior", Health = 85, Speed = 10, Damage = 10, Mesh = "137208840099406", Texture = "126961522693358", EvilMesh = "137208840099406", EvilTexture = "112865323397016", Size = Vector3.new(4.56, 6.42, 3.92) },
+				{ Title = "Deep Brute", Health = 180, Speed = 8, Damage = 16, Mesh = "127401151701922", Texture = "119512756906487", EvilMesh = "72791886658221", EvilTexture = "116334868065639", Size = Vector3.new(8.45, 8.2, 6.75) },
 			} },
 			Raccoon = { Body = "Mesh", Stages = {
 				{ Title = "Bandit", Health = 30, Speed = 12, Damage = 4, Mesh = "99080899202754", Texture = "125989942908624", Size = Vector3.new(2.6, 2.87, 3.44) },
@@ -682,6 +684,10 @@ local Config = {
 		Health = 60, HealthPerCrew = 25, HitBase = 10, HitRange = 16, HitCooldown = 0.4, Coins = 10,
 		Mesh = "127386463372025", Texture = "102976194871315", Size = Vector3.new(21.7, 22.8, 21.9), -- Studio AI saucer
 		HumSound = "rbxassetid://1843867314", -- the night drone, slowed down
+		-- The mothership (brother A 2026-12-10 "include mothership too"): hangs high over the bay on an alien night;
+		-- the saucer comes out of its hatch and goes back in. Look only (can't be hit). Studio AI mesh.
+		Mother = { Enabled = true, Dist = 260, Height = 130, Size = Vector3.new(110, 110, 110),
+			Mesh = "78291672037618", Texture = "111025492690117" },
 	},
 
 	-- Stations (SupplyBenchService, brother A 2026-12-09): Workbench + Shredder on the core floor (junk -> crew store;
@@ -1660,9 +1666,10 @@ local Config = {
 	-- Mesh/Texture = Studio AI meshes (docs/assets.md); "" = a plain stand-in part. Length = studs along its long (Y) side.
 	-- Grip = where your hand holds it, as a share of Length from the centre (-0.38 = near the bottom; + = the top end).
 	GEAR_WEAPONS = {
-		-- Starter (brother A 2026-12-09 "change fight weapon to something better"): a fishing spear, Studio AI mesh.
-		-- Was the Paddle (Power 1).
-		{ Name = "Spear", Title = "Fishing Spear", Icon = "🔱", Power = 1.3, LootMult = 1, Starter = true, Mesh = "107897375879109", Texture = "138643937763805", Length = 4.6, Grip = -0.15 },
+		-- Starter (brother A 2026-12-10 "instead of spear to start off have a butter knife"): a butter knife, Studio AI
+		-- mesh (lying along Z: GearService stands it up). The spear is now the first weapon you craft (CRAFT_RECIPES).
+		{ Name = "ButterKnife", Title = "Butter Knife", Icon = "🍴", Power = 1, LootMult = 1, Starter = true, Mesh = "103878407405865", Texture = "133555179446621", Length = 1.6, Grip = -0.3, TipUp = true }, -- TipUp: its blade is at the mesh -Z end
+		{ Name = "Spear", Title = "Fishing Spear", Icon = "🔱", Power = 1.3, LootMult = 1, Mesh = "107897375879109", Texture = "138643937763805", Length = 4.6, Grip = -0.15 },
 		{ Name = "Crowbar", Title = "Crowbar", Icon = "🔩", Power = 1.5, LootMult = 2.5, Mesh = "88985664370229", Texture = "130527610479063", Length = 3.0, Grip = -0.38 },
 		{ Name = "BoatHook", Title = "Boat Hook", Icon = "🏑", Power = 2, LootMult = 1.2, Mesh = "138423423316886", Texture = "133899272297424", Length = 3.2, Grip = 0.4 },
 		{ Name = "Machete", Title = "Machete", Icon = "🔪", Power = 2.6, LootMult = 1.5, Mesh = "137938088073167", Texture = "77787178876634", Length = 2.8, Grip = -0.38 },
@@ -1743,16 +1750,26 @@ local Config = {
 	-- Fields: Ambient, Outdoor (OutdoorAmbient), Bright (Brightness), Shift (ColorShift_Top), Exposure
 	-- (ExposureCompensation), Air (Atmosphere.Color), Decay (Atmosphere.Decay), Density, Haze, Glare, Tint, Sat, Contrast.
 	-- Night lifted 2026-12-10 (brother A: "make night less dark"): brighter moonlit ambient, higher exposure, thinner air.
+	-- And again 2026-12-10 (brother A: "night a bit more clear rather than complete black, better night sky"): thin haze
+	-- so the stars and moon show through, a moonlit blue sea and horizon instead of black.
 	LOOK_KEYS = {
-		{ Time = 0, Ambient = Color3.fromRGB(56, 56, 100), Outdoor = Color3.fromRGB(84, 82, 140), Bright = 1, Shift = Color3.fromRGB(160, 145, 240), Exposure = 0.25, Air = Color3.fromRGB(78, 66, 140), Decay = Color3.fromRGB(52, 40, 104), Density = 0.36, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0, Contrast = 0.12 },
-		{ Time = 5.4, Ambient = Color3.fromRGB(56, 56, 100), Outdoor = Color3.fromRGB(84, 82, 140), Bright = 1, Shift = Color3.fromRGB(160, 145, 240), Exposure = 0.25, Air = Color3.fromRGB(78, 66, 140), Decay = Color3.fromRGB(52, 40, 104), Density = 0.36, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0, Contrast = 0.12 },
+		{ Time = 0, Ambient = Color3.fromRGB(70, 78, 124), Outdoor = Color3.fromRGB(100, 110, 165), Bright = 1.2, Shift = Color3.fromRGB(170, 175, 245), Exposure = 0.42, Air = Color3.fromRGB(70, 86, 150), Decay = Color3.fromRGB(40, 52, 110), Density = 0.24, Haze = 0.25, Glare = 0, Tint = Color3.fromRGB(214, 214, 255), Sat = 0.04, Contrast = 0.1 },
+		{ Time = 5.4, Ambient = Color3.fromRGB(70, 78, 124), Outdoor = Color3.fromRGB(100, 110, 165), Bright = 1.2, Shift = Color3.fromRGB(170, 175, 245), Exposure = 0.42, Air = Color3.fromRGB(70, 86, 150), Decay = Color3.fromRGB(40, 52, 110), Density = 0.24, Haze = 0.25, Glare = 0, Tint = Color3.fromRGB(214, 214, 255), Sat = 0.04, Contrast = 0.1 },
 		{ Time = 6.4, Ambient = Color3.fromRGB(150, 110, 120), Outdoor = Color3.fromRGB(190, 140, 140), Bright = 2.2, Shift = Color3.fromRGB(255, 150, 110), Exposure = 0.2, Air = Color3.fromRGB(255, 170, 140), Decay = Color3.fromRGB(194, 91, 170), Density = 0.3, Haze = 1.6, Glare = 0.6, Tint = Color3.fromRGB(255, 232, 222), Sat = 0.14, Contrast = 0.1 },
 		{ Time = 8, Ambient = Color3.fromRGB(92, 100, 116), Outdoor = Color3.fromRGB(128, 136, 150), Bright = 3, Shift = Color3.fromRGB(255, 226, 170), Exposure = -0.05, Air = Color3.fromRGB(196, 222, 245), Decay = Color3.fromRGB(150, 196, 236), Density = 0.32, Haze = 1.2, Glare = 0.2, Tint = Color3.fromRGB(255, 248, 236), Sat = 0.12, Contrast = 0.15 }, -- sunny but grounded; saturation like the niche hits (brother A 2026-12-10 "fix saturation compared to the popular games": docs/research/study-objectives-look-2026-12-10.md)
 		{ Time = 16, Ambient = Color3.fromRGB(92, 100, 116), Outdoor = Color3.fromRGB(128, 136, 150), Bright = 3, Shift = Color3.fromRGB(255, 226, 170), Exposure = -0.05, Air = Color3.fromRGB(196, 222, 245), Decay = Color3.fromRGB(150, 196, 236), Density = 0.32, Haze = 1.2, Glare = 0.2, Tint = Color3.fromRGB(255, 248, 236), Sat = 0.12, Contrast = 0.15 }, -- sunny but grounded; saturation like the niche hits (brother A 2026-12-10 "fix saturation compared to the popular games": docs/research/study-objectives-look-2026-12-10.md)
 		{ Time = 17.5, Ambient = Color3.fromRGB(170, 110, 100), Outdoor = Color3.fromRGB(200, 130, 110), Bright = 2.1, Shift = Color3.fromRGB(255, 170, 120), Exposure = 0.2, Air = Color3.fromRGB(255, 138, 91), Decay = Color3.fromRGB(194, 91, 170), Density = 0.34, Haze = 2.2, Glare = 1.6, Tint = Color3.fromRGB(255, 226, 210), Sat = 0.16, Contrast = 0.12 },
 		{ Time = 18.6, Ambient = Color3.fromRGB(110, 80, 120), Outdoor = Color3.fromRGB(130, 100, 150), Bright = 1.6, Shift = Color3.fromRGB(200, 110, 170), Exposure = 0.35, Air = Color3.fromRGB(150, 80, 140), Decay = Color3.fromRGB(70, 50, 110), Density = 0.32, Haze = 1.8, Glare = 0.4, Tint = Color3.fromRGB(235, 215, 245), Sat = 0.1, Contrast = 0.12 },
-		{ Time = 19.6, Ambient = Color3.fromRGB(56, 56, 100), Outdoor = Color3.fromRGB(84, 82, 140), Bright = 1, Shift = Color3.fromRGB(160, 145, 240), Exposure = 0.25, Air = Color3.fromRGB(78, 66, 140), Decay = Color3.fromRGB(52, 40, 104), Density = 0.36, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0, Contrast = 0.12 },
+		{ Time = 19.6, Ambient = Color3.fromRGB(70, 78, 124), Outdoor = Color3.fromRGB(100, 110, 165), Bright = 1.2, Shift = Color3.fromRGB(170, 175, 245), Exposure = 0.42, Air = Color3.fromRGB(70, 86, 150), Decay = Color3.fromRGB(40, 52, 110), Density = 0.24, Haze = 0.25, Glare = 0, Tint = Color3.fromRGB(214, 214, 255), Sat = 0.04, Contrast = 0.1 },
 	},
+	-- Sky (Look.client; brother A 2026-12-10 "better night sky, stars, clouds"): more stars, a bigger moon, and real
+	-- Terrain clouds that drift; cloud colour follows the time (white by day, pink at dusk, moonlit blue at night).
+	LOOK_SKY = { Stars = 5000, MoonSize = 14, SunSize = 16, CloudCover = 0.55, CloudDensity = 0.45,
+		CloudDay = Color3.fromRGB(255, 255, 255), CloudDusk = Color3.fromRGB(255, 196, 200), CloudNight = Color3.fromRGB(120, 132, 190),
+		NightWater = Color3.fromRGB(22, 74, 128) }, -- the sea at night: a moonlit navy, not black
+	-- Mist around pick-ups (shared/Mist.luau; brother A 2026-12-10: sparkles only on rare things, a mist on the rest).
+	MIST = { Texture = "rbxasset://textures/particles/smoke_main.dds", Glow = 0.5, Size = { 1.4, 3.2 }, Alpha = 0.72,
+		Life = { 2.5, 4 }, Rise = { 0.3, 0.8 }, Rate = 2 },
 	LOOK_BLOOM = { Intensity = 0.35, Size = 24, Threshold = 1.8 }, -- glints and lanterns glow, the rest does not (0.8 / 1.2 looked "cartoony pop", 2026-12-09)
 	LOOK_FAR_BLUR = { FarIntensity = 0.25, FocusDistance = 120, InFocusRadius = 140 }, -- soft blur far away: hides the edge of what is loaded (brother A)
 	LOOK_SUNRAYS = { Intensity = 0.04, Spread = 0.6 },
@@ -2119,6 +2136,10 @@ local Config = {
 		DaySeconds = 240, -- 06:00 -> 18:00 on the Dock
 		NightSeconds = 90, -- 18:00 -> 06:00 on the Dock (short: the Dock is a nice place to wait)
 		Offset = 0.35, -- 0..1: where in the Dock day the clock starts at server time 0 (0.35 = early afternoon)
+		-- brother A 2026-12-10: the Dock follows each player's own clock (LobbySky.client). { real hour, sky ClockTime }:
+		-- the real day is mostly morning light, a quick golden dusk, real night = night.
+		LocalTime = true,
+		RealToSky = { { 0, 0 }, { 5, 4.6 }, { 6.5, 6.7 }, { 8, 8 }, { 17, 10.5 }, { 18.5, 17.9 }, { 20, 20.3 }, { 24, 24 } },
 	},
 
 	-- Crew jobs (classes), picked on the Dock (brother A 2026-12-09: "many more jobs, each a character, 3 levels, a

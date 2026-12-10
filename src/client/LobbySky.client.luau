@@ -20,8 +20,29 @@ if not C or not C.Enabled then
 	return
 end
 
+-- brother A 2026-12-10: "in lobby it's mostly morning during real time day depending on the players' time and vice
+-- versa for night, but only in lobby". C.LocalTime: the Dock sky follows this player's own clock (os.date on the
+-- client is local time), bent so the daytime looks like morning: real (hour) -> sky (ClockTime), straight lines between.
+local REAL_TO_SKY = C.RealToSky :: { { number } }
+
+local function localClock(): number
+	local d = os.date("*t")
+	local h = d.hour + d.min / 60 + d.sec / 3600
+	for i = 1, #REAL_TO_SKY - 1 do
+		local a, b = REAL_TO_SKY[i], REAL_TO_SKY[i + 1]
+		if h >= a[1] and h <= b[1] then
+			local k = (h - a[1]) / math.max(0.001, b[1] - a[1])
+			return (a[2] + (b[2] - a[2]) * k) % 24
+		end
+	end
+	return h
+end
+
 -- The Dock hour (0..24) now: daylight maps to 06:00 -> 18:00, night to 18:00 -> 06:00, like DayCycleService.
 local function dockClock(): number
+	if C.LocalTime then
+		return localClock()
+	end
 	local cycle = C.DaySeconds + C.NightSeconds
 	local t = (workspace:GetServerTimeNow() + C.Offset * cycle) % cycle
 	if t < C.DaySeconds then
