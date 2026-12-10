@@ -963,3 +963,7 @@ Reviewed dev up to 71ade84
 **Waiting on brothers:** publishing the Guide/Career update; game name on Roblox; 2+ player test; boss plan yes.
 
 Reviewed dev up to 3afbd32
+
+### 2026-12-10 02:10 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: detail pass (row 61), my creatures first: Fin, then Big Lid**, branch `b/detail-pass` (docs/screens only; the meshes live in my claimed areas `Map.Act1.Suburbs.FinPool` and `Map.Act1.Wreck` in Drowned World). Tags, weak spots and colliders kept. I'll add GLOSSARY lines for Fin/Big Lid if they're missing.
