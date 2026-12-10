@@ -2232,6 +2232,28 @@ local Config = {
 		GiftReach = 10,
 		GiftSeconds = 240, -- unopened gifts sink after this
 	},
+
+	-- Dawn chest (tasks.md row 73 extra 5; DawnChestService) ---------------------------------------------------
+	-- Every dawn (IsNight true -> false) each played raft gets a small chest on its deck. Whoever opens it gives
+	-- everyone on that raft Coins × the day multiplier + one roll from Extras.
+	DAWN_CHEST = {
+		Coins = 4, -- base coins per player (a sunken Crate gives 2-4)
+		MultEveryDays = 10, -- multiplier = floor(RunDay / this) + 1 (same idea as the dawn Pearls)
+		MultMax = 5,
+		Extras = { -- one of these, by weight, Amount × multiplier (capped at MaxExtra)
+			{ Item = "Rope", Amount = 1, Weight = 3 },
+			{ Item = "WaterBottle", Amount = 1, Weight = 3 },
+			{ Item = "Floor", Amount = 1, Weight = 2 },
+			{ Item = "Torch", Amount = 1, Weight = 2 },
+		},
+		MaxExtra = 3,
+		Size = Vector3.new(2.4, 1.6, 1.8),
+		Color = Color3.fromRGB(205, 150, 70),
+		BandColor = Color3.fromRGB(255, 214, 120), -- glowing band: reads as "morning gold"
+		Offset = 6, -- studs from the raft core
+		Reach = 10,
+		Seconds = 300, -- unopened chests sink after this (before the next night)
+	},
 }
 
 -- MAP_SPREAD (above): spread the town out once, here, so every service and client reads the same numbers.
