@@ -93,10 +93,15 @@ for i, info in BUTTONS do
 	end)
 end
 
+-- A small tab under the column slides it off the left edge and back (the keys still work while it's hidden).
+UiTheme.HideTab(gui, column, -(BUTTON_SIZE + 30), 0, UDim2.new(0, 14, 0.5, 20 + #BUTTONS * (BUTTON_SIZE + 8) / 2 + 4), BUTTON_SIZE)
+local hideTab = gui:FindFirstChild("HideTab") :: GuiObject
+
 -- Touch: these menus fold into one expandable button (MobileHud.client.luau), so the column hides.
 local UserInputService = game:GetService("UserInputService")
 local function updateColumn()
 	column.Visible = not HudBus.IsTouch()
+	hideTab.Visible = column.Visible
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateColumn)
 player:GetAttributeChangedSignal("ForceMobileHud"):Connect(updateColumn)

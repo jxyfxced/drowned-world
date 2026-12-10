@@ -243,4 +243,70 @@ function UiTheme.Wood(panel: Frame)
 	end
 end
 
+-- A small tab with an arrow that slides a group of buttons off the screen edge and back, so a player can hide the
+-- buttons they don't use (brother A 2026-12-09). One choice for all groups, saved: the setting "HideButtons"
+-- (ProgressService), read back as the player attribute "SetHideButtons". The tab keeps a red dot when a hidden button
+-- has something waiting (call the returned setDot).
+--   group: the frame holding the buttons; away: how far (px, + right / - left) it slides to hide.
+function UiTheme.HideTab(parent: Instance, group: GuiObject, away: number, anchorX: number, pos: UDim2, width: number): (boolean) -> ()
+	local player = game:GetService("Players").LocalPlayer
+	local remote = game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Progress") :: RemoteEvent
+	local home = group.Position
+	local tab = Instance.new("TextButton")
+	tab.Name = "HideTab"
+	tab.AnchorPoint = Vector2.new(anchorX, 0)
+	tab.Position = pos
+	tab.Size = UDim2.fromOffset(width, 30)
+	tab.Text = ""
+	tab.Parent = parent
+	UiTheme.Button(tab, "off")
+	corner(tab, 10)
+	local arrow = Instance.new("TextLabel")
+	arrow.BackgroundTransparency = 1
+	arrow.Size = UDim2.fromScale(1, 1)
+	arrow.Font = Enum.Font.GothamBlack -- FredokaOne has no arrow glyphs
+	arrow.TextSize = 20
+	arrow.TextColor3 = UiTheme.TEXT
+	arrow.ZIndex = tab.ZIndex + 2
+	arrow.Parent = tab
+	local dot = Instance.new("Frame")
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.new(1 - anchorX, if anchorX == 0 then -2 else 2, 0, 2)
+	dot.Size = UDim2.fromOffset(16, 16)
+	dot.BackgroundColor3 = Color3.fromRGB(235, 50, 50)
+	dot.ZIndex = tab.ZIndex + 3
+	dot.Visible = false
+	dot.Parent = tab
+	corner(dot, 8)
+	UiTheme.Outline(dot, Color3.new(1, 1, 1), 2)
+	local waiting = false
+	local function apply(animate: boolean)
+		local hidden = player:GetAttribute("SetHideButtons") == true
+		-- the arrow points where the buttons will go: toward the edge to hide, back in to show
+		local outward = if away < 0 then "<" else ">"
+		local inward = if away < 0 then ">" else "<"
+		arrow.Text = if hidden then `{inward}{inward}` else outward
+		dot.Visible = hidden and waiting
+		local goal = if hidden then home + UDim2.fromOffset(away, 0) else home
+		if animate then
+			TweenService:Create(group, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { Position = goal }):Play()
+		else
+			group.Position = goal
+		end
+	end
+	tab.Activated:Connect(function()
+		local hide = player:GetAttribute("SetHideButtons") ~= true
+		player:SetAttribute("SetHideButtons", hide) -- show it now; the server saves it and sets the same value
+		remote:FireServer("Setting", "HideButtons", hide)
+	end)
+	player:GetAttributeChangedSignal("SetHideButtons"):Connect(function()
+		apply(true)
+	end)
+	apply(false)
+	return function(on: boolean)
+		waiting = on
+		dot.Visible = on and player:GetAttribute("SetHideButtons") == true
+	end
+end
+
 return UiTheme

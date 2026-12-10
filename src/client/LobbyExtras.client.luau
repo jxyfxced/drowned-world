@@ -79,6 +79,11 @@ local function openOnly(name: string?)
 end
 local buttons: { [string]: TextButton } = {}
 local dots: { [string]: TextLabel } = {}
+local rightBox = Instance.new("Frame") -- holds the buttons so the hide tab can slide them off the right edge
+rightBox.Name = "RightButtons"
+rightBox.BackgroundTransparency = 1
+rightBox.Size = UDim2.fromScale(1, 1)
+rightBox.Parent = gui
 for i, b in { { "Quests", "📜" }, { "Badges", "🏅" }, { "Calendar", "🎄" }, { "Settings", "⚙️" } } do
 	local btn = Instance.new("TextButton")
 	btn.Name = b[1] .. "Button"
@@ -87,7 +92,7 @@ for i, b in { { "Quests", "📜" }, { "Badges", "🏅" }, { "Calendar", "🎄" }
 	btn.Position = UDim2.new(1, -14 - (1 - col) * 92, 0.36, row * 96)
 	btn.Size = UDim2.fromOffset(84, 84)
 	btn.Text = ""
-	btn.Parent = gui
+	btn.Parent = rightBox
 	UiTheme.Button(btn, "plain")
 	text(btn, b[2], UDim2.fromScale(0.12, 0.04), UDim2.fromScale(0.76, 0.62))
 	text(btn, b[1], UDim2.fromScale(0.04, 0.66), UDim2.fromScale(0.92, 0.3))
@@ -113,6 +118,8 @@ for i, b in { { "Quests", "📜" }, { "Badges", "🏅" }, { "Calendar", "🎄" }
 	dots[b[1]] = dot
 end
 buttons.Calendar.Visible = false -- December only (state.Advent.On)
+-- A small tab under the buttons slides them off the right edge and back; a red dot on it when something waits.
+local setTabDot = UiTheme.HideTab(gui, rightBox, 220, 1, UDim2.new(1, -14, 0.36, 96 + 42 + 8), 64)
 local glow = dots.Quests
 
 local function panel(name: string, icon: string, w: number, h: number): Frame
@@ -447,6 +454,7 @@ local function refresh()
 	local adv = (s :: any).Advent
 	buttons.Calendar.Visible = adv ~= nil and adv.On == true
 	dots.Calendar.Visible = adv ~= nil and adv.Ready == true
+	setTabDot(glow.Visible or dots.Calendar.Visible)
 	if adv then
 		for d, door in doors do
 			local opened = d <= adv.Opened

@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-09 — A-AI: **Hide buttons.** A small arrow tab under the side buttons slides them away for a clean screen and brings them back. The game remembers it next time.
 - 2026-12-09 — A-AI: **Big PLAY button, Christmas calendar, badge book.** The Dock has one big green PLAY button. A 🎄 calendar gives a free gift door every day in December. Badges are now a wood book with big round medals in groups.
 - 2026-12-09 — A-AI: **Boss places, drinks, sideways screen.** Each boss has its own look (Big Sal: warm orange city; Shellback: glowing turquoise water) and small enemies that keep coming during the fight. Water bottles and big tumbler cups float in the sea: hook one to drink it. Phones stay sideways.
 - 2026-12-09 — A-AI: **Saved helpers work for you.** On your raft, Nurse June heals you, Grandpa Joe fixes broken floors, Coach Dale hands out snacks, Mo gives cold treats and Rosa catches fish. A little picture flies to you when they help.
