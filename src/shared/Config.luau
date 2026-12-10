@@ -331,6 +331,14 @@ local Config = {
 	BACKPACK_LEVEL_SLOTS = { 10, 14, 18 }, -- slots at class level 1 / 2 / 3 (InventoryService.Slots; the Jobs shop shows it)
 	BAG_DROP_COOLDOWN = 0.3, -- seconds between a player's throw-away requests
 
+	-- Give items to a crewmate (InventoryService "Give", Bag panel 🎁 button; B-AI 2026-12-10, row 31 gap list).
+	-- One tap = 1 of the picked item to the nearest crewmate (same CrewId) within Range studs. Packs and worn gear
+	-- can't be given. The crewmate needs room in their bag for a new kind.
+	GIVE_ITEM = {
+		Range = 14, -- studs: how close the crewmate must be
+		Cooldown = 0.25, -- seconds between a player's give taps
+	},
+
 	-- Fishing (FishingService). Cast -> wait for a bite -> hook it in time -> reel minigame.
 	-- Caught fish are items ("Item_<Fish>"); the logbook is Player attributes "Fish_<Fish>" (times caught).
 	FISH_CAST_MIN = 6, -- studs: closest the bobber can land (horizontal, from the player)

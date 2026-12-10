@@ -21,6 +21,10 @@
 -- client toast; "BagSlots" / "BagUsed" are kept up to date for the Bag panel.
 -- Client request: Remotes.BagRequest:FireServer("Drop", item) throws that whole stack away (server checks the
 -- name, that you hold it, a cooldown; a pack can't be dropped). Reply ("Drop", ok, reasonOrItem).
+-- Give (B-AI, Config GIVE_ITEM): Remotes.BagRequest:FireServer("Give", item) hands 1 of that item to the nearest
+-- living crewmate (same CrewId) within GIVE_ITEM.Range studs. Server checks the name, that you hold it, not a
+-- pack/worn gear, a crewmate close by, room in their bag, a cooldown. Reply ("Give", ok, reasonOrItem, toName);
+-- the crewmate gets ("Got", item, fromName).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,6 +53,7 @@ gear.ScubaGear = true
 gear.AirTank = true
 local requestEvent: RemoteEvent
 local lastDrop: { [Player]: number } = {}
+local lastGive: { [Player]: number } = {}
 
 local function isItemName(item: any): boolean
 	return typeof(item) == "string" and #item > 0 and #item <= 32 and item:match("^%a+$") ~= nil
@@ -168,7 +173,77 @@ function InventoryService.SetAll(player: Player, items: { [string]: number })
 	updateBag(player) -- a loaded bag keeps everything, even over its slots (new kinds wait for room)
 end
 
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not humanoid or humanoid.Health <= 0 then
+		return nil
+	end
+	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- The nearest living crewmate within GIVE_ITEM.Range of the giver, or nil.
+local function nearestCrewmate(player: Player): Player?
+	local crewId = player:GetAttribute("CrewId")
+	local root = rootOf(player)
+	if typeof(crewId) ~= "string" or not root then
+		return nil
+	end
+	local best: Player? = nil
+	local bestDist = Config.GIVE_ITEM.Range
+	for _, other in Players:GetPlayers() do
+		local otherRoot = if other ~= player and other:GetAttribute("CrewId") == crewId then rootOf(other) else nil
+		if otherRoot then
+			local d = (otherRoot.Position - root.Position).Magnitude
+			if d <= bestDist then
+				best, bestDist = other, d
+			end
+		end
+	end
+	return best
+end
+
+local function onGive(player: Player, item: any)
+	local now = os.clock()
+	if now - (lastGive[player] or 0) < Config.GIVE_ITEM.Cooldown then
+		requestEvent:FireClient(player, "Give", false, "too fast")
+		return
+	end
+	lastGive[player] = now
+	if not isItemName(item) or InventoryService.Get(player, item) <= 0 then
+		requestEvent:FireClient(player, "Give", false, "not in your bag")
+		return
+	end
+	if packIndex[item] or gear[item] then
+		requestEvent:FireClient(player, "Give", false, "you can't give that")
+		return
+	end
+	local mate = nearestCrewmate(player)
+	if not mate then
+		requestEvent:FireClient(player, "Give", false, "no crewmate close by")
+		return
+	end
+	if not InventoryService.HasRoom(mate, item) or InventoryService.Get(mate, item) >= Config.INVENTORY_MAX_PER_ITEM then
+		requestEvent:FireClient(player, "Give", false, `{mate.DisplayName}'s bag is full`)
+		return
+	end
+	if not InventoryService.Remove(player, item, 1) then
+		return
+	end
+	if InventoryService.Add(mate, item, 1) < 1 then
+		InventoryService.Add(player, item, 1) -- should not happen (checked above): give it back
+		requestEvent:FireClient(player, "Give", false, `{mate.DisplayName}'s bag is full`)
+		return
+	end
+	requestEvent:FireClient(player, "Give", true, item, mate.DisplayName)
+	requestEvent:FireClient(mate, "Got", item, player.DisplayName)
+end
+
 local function onRequest(player: Player, action: any, item: any)
+	if action == "Give" then
+		onGive(player, item)
+		return
+	end
 	if action ~= "Drop" then
 		return -- not a real action: ignore without a reply
 	end
@@ -218,6 +293,7 @@ function InventoryService.Start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		lastDrop[player] = nil
+		lastGive[player] = nil
 	end)
 end
 
