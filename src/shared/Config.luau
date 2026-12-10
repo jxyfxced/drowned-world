@@ -1914,8 +1914,34 @@ local Config = {
 		CrabTrap = { Mesh = "rbxassetid://118566806999354", Texture = "rbxassetid://85880587236872",
 			MeshSize = Vector3.new(2.6, 2.4, 3.4), Hide = { "Cage", "Bait" } },
 		Grill = { Mesh = "rbxassetid://132187865690219", Texture = "rbxassetid://113986598328016",
-			MeshSize = Vector3.new(2.6, 2.9, 2.6), Hide = { "Drum", "Leg" } },
-	} :: { [string]: { Mesh: string, Texture: string, MeshSize: Vector3, Hide: { string } } },
+			MeshSize = Vector3.new(2.6, 2.9, 2.6), Hide = { "Drum", "Leg" },
+			Levels = {
+				[2] = { Mesh = "rbxassetid://84423441035292", Texture = "rbxassetid://117902469760316", MeshSize = Vector3.new(2.1, 3.2, 2.4) },
+				[3] = { Mesh = "rbxassetid://75621054659047", Texture = "rbxassetid://112176487620169", MeshSize = Vector3.new(4.2, 4, 2.4) },
+			} },
+		-- Row 59 machines (B-AI 2026-12-10): models ready before their code. Hide = {}: A-AI's placeholder parts
+		-- pick the names. Levels[n] = the look at machine level n (bigger, shinier); level 1 = the row itself.
+		-- Code: `local look = (row.Levels and row.Levels[level]) or row` (a level with no entry keeps the row's look).
+		WaterStill = { Mesh = "rbxassetid://137168101507807", Texture = "rbxassetid://97409749542820",
+			MeshSize = Vector3.new(3, 2.9, 2.3), Hide = {},
+			Levels = {
+				[2] = { Mesh = "rbxassetid://124434703226394", Texture = "rbxassetid://72486855987577", MeshSize = Vector3.new(2.6, 4, 1.6) },
+				[3] = { Mesh = "rbxassetid://137689554348529", Texture = "rbxassetid://110048275386215", MeshSize = Vector3.new(3.3, 4.6, 3.3) },
+			} },
+		CatchNet = { Mesh = "rbxassetid://92077042395583", Texture = "rbxassetid://124406940087453",
+			MeshSize = Vector3.new(3.4, 2.85, 1.5), Hide = {},
+			Levels = {
+				[2] = { Mesh = "rbxassetid://91200790016993", Texture = "rbxassetid://132663157667327", MeshSize = Vector3.new(3.3, 3.2, 4.1) },
+				[3] = { Mesh = "rbxassetid://109180749333713", Texture = "rbxassetid://137444446905034", MeshSize = Vector3.new(2, 4.8, 3.5) },
+			} },
+		Radio = { Mesh = "rbxassetid://103251131437907", Texture = "rbxassetid://132757658809328",
+			MeshSize = Vector3.new(2.1, 3.2, 1.2), Hide = {},
+			Levels = {
+				[2] = { Mesh = "rbxassetid://73883948723225", Texture = "rbxassetid://70371811366020", MeshSize = Vector3.new(3.3, 3.9, 1.9) },
+				[3] = { Mesh = "rbxassetid://113316513584298", Texture = "rbxassetid://129510154509693", MeshSize = Vector3.new(3, 4.8, 2.8) },
+			} },
+	} :: { [string]: { Mesh: string, Texture: string, MeshSize: Vector3, Hide: { string },
+		Levels: { [number]: { Mesh: string, Texture: string, MeshSize: Vector3 } }? } },
 	MACHINE_FLOOR_TYPES = { Foundation = true, Reinforced = true } :: { [string]: boolean }, -- floors a machine may sit on
 	MACHINE_USE_DISTANCE = 10,
 	MACHINE_USE_COOLDOWN = 0.5,

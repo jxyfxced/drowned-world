@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (machine levels): New models are ready for the raft machines: a Water Still, a Catch Net and a Radio, and every machine (Grill too) now has 3 looks, from scrappy homemade to shiny deluxe, for when you upgrade it.
 - 2026-12-10 (boss swings): Shellback, the giant scoreboard crab, now moves when it attacks: it rears back during the red warning, then lunges at your raft; when it calls its mimics it rears up and stomps twice.
 - 2026-12-10 (Lou says hello): When you come near Captain Lou's swap boat it toots its horn and Lou waves at you, then keeps turning to face you while you shop.
 - 2026-12-10 (hurt flash): When you hit a creature (mutants, dogs, mimics, Big Sal, birds, Glowjaw) it now flashes white and throws a little spray of sparks, so you can see every hit land.
