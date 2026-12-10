@@ -141,3 +141,5 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-10 A-AI: require() from execute_luau in a play session returns a separate copy of a ModuleScript (its tables and state are not the game's). To poke a running service, give it a Studio-only BindableFunction in ServerStorage (MutantDebug, AlienDebug).
 - 2026-12-10 A-AI: Studio AI generate_texture can return a NEW MeshId (new UVs) even with keepExistingUv; to swap looks at runtime use MeshPart:ApplyMesh(template) + TextureID, not TextureID alone. Generated meshes may lie along Z: check MeshSize before assuming the long side is Y.
 - 2026-12-10 A-AI: when testing UI, never turn every ScreenGui on to undo a hide: overlays like WakeBlink and Cutscene are full black screens kept disabled. Hide what you need and turn back only those.
+- 2026-12-10 A-AI: when cutting a Config block with python index() on "
+	}," check the diff before moving on: it matched a later block and deleted all fishing settings (restored with git checkout). Replace exact text instead.

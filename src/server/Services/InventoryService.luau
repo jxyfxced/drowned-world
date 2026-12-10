@@ -90,9 +90,12 @@ function InventoryService.BestPack(player: Player): number
 	return best
 end
 
+-- Backpack slots grow with the level of your picked class (brother A 2026-12-10; Config.BACKPACK_LEVEL_SLOTS).
 function InventoryService.Slots(player: Player): number
-	local best = InventoryService.BestPack(player)
-	return if best > 0 then math.max(Config.BAG_PACKS[best].Slots, Config.BAG_SLOTS) else Config.BAG_SLOTS
+	local class = player:GetAttribute("Class")
+	local level = if typeof(class) == "string" then player:GetAttribute("Job_" .. class) else nil
+	local n = if typeof(level) == "number" and level >= 1 then Config.BACKPACK_LEVEL_SLOTS[math.min(level, #Config.BACKPACK_LEVEL_SLOTS)] else nil
+	return math.max(n or Config.BAG_SLOTS, Config.BAG_SLOTS)
 end
 
 local function updateBag(player: Player)
@@ -201,9 +204,17 @@ end
 
 function InventoryService.Start()
 	requestEvent.OnServerEvent:Connect(onRequest)
-	Players.PlayerAdded:Connect(updateBag)
-	for _, player in Players:GetPlayers() do
+	local function watch(player: Player)
 		updateBag(player)
+		player.AttributeChanged:Connect(function(attr: string)
+			if attr == "Class" or attr:sub(1, 4) == "Job_" then
+				updateBag(player) -- a new class or class level = a bigger backpack
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, player in Players:GetPlayers() do
+		watch(player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		lastDrop[player] = nil

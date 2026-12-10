@@ -16,7 +16,8 @@ Icons.IMAGES = {
 	Plank = "rbxassetid://100551514231419", -- painted log (srnatsuno "Icon Cartoon")
 	Rope = "rbxassetid://135134834531835", -- coiled rope (supperburnout280)
 	Fish = "rbxassetid://115778389886121", -- blue fish (HerrorS2 "Outline 256")
-	Bag = "rbxassetid://88658578258778", -- travel backpack (srnatsuno)
+	Bag = "rbxassetid://88658578258778", -- travel bag (srnatsuno): the Sack (🎒 in the toolbar)
+	Backpack = "rbxthumb://type=Asset&id=128065467156531&w=150&h=150", -- the Backpack button: our plain backpack (BACKPACK_LOOK), its thumbnail
 	Craft = "rbxassetid://113114870583365", -- hammer + wrench + hard hat (HerrorS2)
 	Book = "rbxassetid://116095676334956", -- red book (srnatsuno)
 	Bottle = "rbxassetid://121588188091233", -- rolled message scroll (srnatsuno)

@@ -58,6 +58,9 @@ type Mutant = {
 	slash: AnimationTrack?,
 	strikeAt: number?,
 	wanderTo: Vector2?,
+	latched: Player?, -- a Biter hanging on this player's leg (state "Latch")
+	biteWeld: Weld?,
+	nextBite: number?,
 	moving: boolean,
 	bar: Frame?,
 }
@@ -217,7 +220,7 @@ local function setState(m: Mutant, state: string, seconds: number?)
 	if def.EvilTexture then
 		local body = m.model:FindFirstChild("Body")
 		if body and body:IsA("MeshPart") then
-			local evil = state == "Chase" or state == "Tell"
+			local evil = state == "Chase" or state == "Tell" or state == "Latch"
 			if body:GetAttribute("Evil") ~= evil then
 				body:SetAttribute("Evil", evil)
 				local id = if evil then def.EvilMesh or def.Mesh else def.Mesh
@@ -590,6 +593,96 @@ local function stepTo(m: Mutant, goal: Vector2, speed: number, dt: number)
 	m.moving = true
 end
 
+-- Leg biters (brother A 2026-12-10: "some aliens bite the legs (animation they snap on and bite)"). A stage with
+-- Biter = true that lands its strike snaps onto your leg instead: it is welded to the leg, chomps every
+-- C.Bite.Every seconds for C.Bite.Damage, and lets go after C.Bite.Seconds or as soon as you hit it.
+local latchedOn: { [Player]: Mutant } = {}
+
+local function isBitten(p: Player): boolean
+	local m = latchedOn[p]
+	return m ~= nil and m.latched == p and m.model.Parent ~= nil
+end
+
+local function legOf(char: Model): BasePart?
+	for _, name in { "RightLowerLeg", "Right Leg", "LeftLowerLeg", "Left Leg" } do
+		local leg = char:FindFirstChild(name)
+		if leg and leg:IsA("BasePart") then
+			return leg
+		end
+	end
+	return nil
+end
+
+local function biteC0(m: Mutant, chomp: number): CFrame
+	-- beside the shin, facing it, snout on the leg; chomp 0..1 = jaw lunge and head dip
+	local size = m.def.Size :: Vector3
+	return CFrame.new(size.Z / 2 + 0.35, size.Y / 2 - 0.9, 0) -- feet near the floor, face at the knee * CFrame.Angles(0, math.rad(90), 0) * CFrame.new(0, 0, -0.35 * chomp)
+		* CFrame.Angles(-math.rad(24) * chomp, 0, 0)
+end
+
+local function unlatch(m: Mutant)
+	local p = m.latched
+	if p and latchedOn[p] == m then
+		latchedOn[p] = nil
+	end
+	m.latched = nil
+	if m.biteWeld then
+		m.biteWeld:Destroy()
+		m.biteWeld = nil
+	end
+	m.model:SetAttribute("Latched", nil)
+	local at = m.area.cf:PointToObjectSpace(m.root.Position)
+	local a = rng:NextNumber(0, math.pi * 2)
+	m.pos = clampToArea(m, Vector2.new(at.X, at.Z) + Vector2.new(math.cos(a), math.sin(a)) * 3) -- it drops off, a hop away
+	m.root.Anchored = true
+	m.lastAttack = os.clock()
+	if m.state == "Latch" then
+		setState(m, "Chase")
+	end
+end
+
+local function latch(m: Mutant, player: Player, leg: BasePart)
+	m.latched = player
+	latchedOn[player] = m
+	m.root.Anchored = false
+	for _, d in m.model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Massless = true
+			d.CanCollide = false
+		end
+	end
+	local weld = Instance.new("Weld")
+	weld.Name = "BiteWeld"
+	weld.Part0 = leg
+	weld.Part1 = m.root
+	weld.C0 = biteC0(m, 1)
+	weld.Parent = m.root
+	m.biteWeld = weld
+	m.nextBite = os.clock() + C.Bite.Every
+	m.model:SetAttribute("Latched", player.UserId)
+	setState(m, "Latch", C.Bite.Seconds)
+end
+
+local function tickLatch(m: Mutant, now: number)
+	local p = m.latched
+	local char = p and p.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local leg = char and legOf(char)
+	if not (p and hum and leg and hum.Health > 0 and m.biteWeld and m.biteWeld.Part0 == leg) or now >= m.stateUntil then
+		unlatch(m)
+		return
+	end
+	local phase = ((m.nextBite or now) - now) / C.Bite.Every -- 1 -> 0 until the next chomp
+	m.biteWeld.C0 = biteC0(m, if phase > 0.7 then 1 - (phase - 0.7) / 0.3 else phase / 0.7) -- snap shut, ease open
+	if now >= (m.nextBite or 0) then
+		m.nextBite = now + C.Bite.Every
+		GearService.Hurt(hum, C.Bite.Damage)
+		m.model:SetAttribute("Hits", (m.model:GetAttribute("Hits") or 0) + 1)
+		m.model:SetAttribute("Strike", (m.model:GetAttribute("Strike") or 0) + 1) -- HitSounds: the snap
+		m.biteWeld.C0 = biteC0(m, 1)
+	end
+end
+
 local function tick(dt: number)
 	local now = os.clock()
 	for _, m in mutants do
@@ -600,14 +693,26 @@ local function tick(dt: number)
 		m.moving = false
 		if target then
 			m.awake += dt
-			if m.awake >= C.EvolveSeconds and m.stage < 3 then
+			if m.awake >= C.EvolveSeconds and m.stage < 3 and m.state ~= "Latch" then
 				evolve(m)
 				continue
 			end
 		end
+		if m.state == "Latch" then
+			tickLatch(m, now)
+			continue
+		end
 		if m.state == "Tell" then
 			if now >= m.stateUntil then
 				local reach = reachOf(m) + 1.5
+				local leg = target and target.Character and legOf(target.Character)
+				if target and hum and dist <= reach and m.def.Biter and leg and not isBitten(target) then
+					m.strikeAt = now
+					m.model:SetAttribute("Strike", (m.model:GetAttribute("Strike") or 0) + 1)
+					GearService.Hurt(hum, C.Bite.Damage)
+					latch(m, target, leg) -- snaps on and keeps biting
+					continue
+				end
 				if target and hum and dist <= reach then
 					GearService.Hurt(hum, m.def.Damage)
 					m.model:SetAttribute("Hits", (m.model:GetAttribute("Hits") or 0) + 1)
@@ -694,6 +799,9 @@ local function onRequest(player: Player, action: any, model: any)
 	lastHit[player] = now
 	local dmg = GearService.Damage(player, C.PlayerHitBase)
 	m.health -= dmg
+	if m.state == "Latch" then
+		unlatch(m) -- one hit shakes a leg biter off
+	end
 	HitMarkerService.Show(player, m.root.Position + Vector3.new(0, 2, 0), math.floor(dmg + 0.5))
 	-- a little knock back, away from the player
 	local mine = m.area.cf:PointToObjectSpace(r.Position)
@@ -727,6 +835,7 @@ function MutantService.Init()
 	requestEvent.OnServerEvent:Connect(onRequest)
 	Players.PlayerRemoving:Connect(function(p)
 		lastHit[p] = nil
+		latchedOn[p] = nil
 	end)
 end
 

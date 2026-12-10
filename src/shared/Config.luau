@@ -310,17 +310,15 @@ local Config = {
 	-- The Bag panel (G) has a throw-away button per row (Remotes.BagRequest "Drop", item).
 	-- Player attributes for the HUD: "BagSlots", "BagUsed"; "BagFull" = the item last refused, "BagFullCount" ticks.
 	BAG_SLOTS = 10, -- slots with no backpack
-	-- The backpack everyone wears on their back (BackpackService; brother A 2026-12-10). Studio AI meshes. Height = studs
-	-- tall; Up = studs up from the torso centre; Sink = how far into the back (1 = just touching); Yaw = turn (degrees).
-	BACKPACK_LOOKS = {
-		Starter = { Mesh = "97734455081001", Texture = "74429215314183", Height = 1.9, Up = 0, Sink = 0.85, Yaw = 180 },
-		School = { Mesh = "97734455081001", Texture = "74429215314183", Height = 2.2, Up = 0.05, Sink = 0.85, Yaw = 180 },
-		Hiking = { Mesh = "95518115576258", Texture = "119980077196134", Height = 2.4, Up = 0.2, Sink = 0.85, Yaw = 180 },
-	},
-	BAG_PACKS = { -- Item = inventory item name; Places = ACT1_PLACES Name -> chance per break-in (only if you lack it or better)
-		{ Item = "Backpack", Title = "School Backpack", Icon = "🎒", Slots = 14, Places = { School = 0.5, BusYard = 0.3, Suburbs = 0.15 } },
-		{ Item = "HikingPack", Title = "Hiking Pack", Icon = "🏕️", Slots = 18, Places = { Mall = 0.35, Gardens = 0.25 } },
-	} :: { { Item: string, Title: string, Icon: string, Slots: number, Places: { [string]: number } } },
+	-- The one backpack everyone wears (BackpackService; brother A 2026-12-10: "one backpack ... looks less like a voyager
+	-- and just normal"): a plain navy school backpack, Studio AI mesh. Height = studs tall; Up = studs up from the torso
+	-- centre; Sink = how far into the back (1 = just touching); Yaw = turn (degrees).
+	BACKPACK_LOOK = { Mesh = "137477739492990", Texture = "78242688769723", Height = 1.9, Up = 0, Sink = 0.85, Yaw = 180 },
+	-- brother A 2026-12-10: "it's one backpack ... you can only upgrade sack not backpack, backpack upgrade can be a
+	-- classes level". No packs are found any more (was School Backpack 14 / Hiking Pack 18 from break-ins); the
+	-- backpack grows with your class level instead (BACKPACK_LEVEL_SLOTS).
+	BAG_PACKS = {} :: { { Item: string, Title: string, Icon: string, Slots: number, Places: { [string]: number } } },
+	BACKPACK_LEVEL_SLOTS = { 10, 14, 18 }, -- slots at class level 1 / 2 / 3 (InventoryService.Slots; the Jobs shop shows it)
 	BAG_DROP_COOLDOWN = 0.3, -- seconds between a player's throw-away requests
 
 	-- Fishing (FishingService). Cast -> wait for a bite -> hook it in time -> reel minigame.
@@ -642,6 +640,8 @@ local Config = {
 		AttackRange = 3, -- added to its body size: how close it must be to hit you
 		TellSeconds = 0.6, -- it stops and glows red this long before it hits (the tell)
 		AttackCooldown = 2,
+		-- Leg biters (stages with Biter = true): it snaps onto your leg and chomps until you hit it once or time runs out
+		Bite = { Seconds = 4, Every = 0.6, Damage = 2 },
 		HitRange = 9, -- how close you must be to hit it (plus its body size)
 		HitCooldown = 0.4,
 		PlayerHitBase = 12, -- one hit = GearService.Damage(player, this)
@@ -671,7 +671,7 @@ local Config = {
 				-- Cute (mint/teal) until they attack, then evil-cute (purple, red eyes): brother A 2026-12-10. Studio AI re-textures
 				-- in the trending Roblox "kawaii" face style (brother A: "use the popular cute faces on roblox in trending
 				-- niches"): glossy eyes with sparkle highlights, :3 mouth, blush; attack face = red eyes, angry brows, >:3.
-				{ Title = "Deepling", Health = 35, Speed = 10, Damage = 5, Mesh = "126058439449781", Texture = "126099598839806", EvilMesh = "95775391337195", EvilTexture = "115473828071685", Size = Vector3.new(3.64, 4.09, 2.39) },
+				{ Title = "Deepling", Health = 35, Speed = 10, Damage = 5, Biter = true, Mesh = "126058439449781", Texture = "126099598839806", EvilMesh = "95775391337195", EvilTexture = "115473828071685", Size = Vector3.new(3.64, 4.09, 2.39) },
 				{ Title = "Deep Warrior", Health = 85, Speed = 10, Damage = 10, Mesh = "89968451788292", Texture = "108961540842728", EvilMesh = "89968451788292", EvilTexture = "96101957156212", Size = Vector3.new(4.56, 6.42, 3.92) },
 				{ Title = "Deep Brute", Health = 180, Speed = 8, Damage = 16, Mesh = "125779502536327", Texture = "110891323354697", EvilMesh = "127401151701922", EvilTexture = "97758228339403", Size = Vector3.new(8.45, 8.2, 6.75) },
 			} },
@@ -2474,5 +2474,12 @@ for _, ring in Config.PLACE_RINGS do
 	end
 end
 Config.MISSING_KNOWN_DISTANCE *= Config.MAP_SPREAD
+
+-- Every class level carries its backpack size (shown as a perk in the Jobs shop; JobLook.PerkLines).
+for _, c in Config.CLASSES do
+	for i, level in c.Levels do
+		(level :: any).Backpack = Config.BACKPACK_LEVEL_SLOTS[i]
+	end
+end
 
 return Config

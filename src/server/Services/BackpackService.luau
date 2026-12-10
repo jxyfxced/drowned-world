@@ -1,8 +1,8 @@
 --!strict
 -- A backpack on every avatar (brother A 2026-12-10: "make the bag a backpack and give everyone a backpack on avatar,
--- keep sack the same"). Look only: a Studio AI mesh welded to the back of the torso, named "WornBackpack". It shows
--- the best pack you own (Config.BAG_PACKS, found in break-ins): none -> the small starter pack, the School Backpack
--- -> the same pack a bit bigger, the Hiking Pack -> the big green pack. Config.BACKPACK_LOOKS.
+-- keep sack the same"; then "it's one backpack ... just normal"). Look only: one plain Studio AI backpack welded to
+-- the back of the torso, named "WornBackpack" (Config.BACKPACK_LOOK). It grows in slots with your class level
+-- (InventoryService.Slots), not in looks.
 
 local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
@@ -12,7 +12,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 
 local BackpackService = {}
 
-local L = Config.BACKPACK_LOOKS
+local LOOK = Config.BACKPACK_LOOK
 local cache: { [string]: MeshPart | false } = {}
 
 local function template(look: any): MeshPart?
@@ -32,39 +32,23 @@ local function template(look: any): MeshPart?
 	return if c then c :: MeshPart else nil
 end
 
-local function lookFor(player: Player): (any, string)
-	local hiking = player:GetAttribute("Item_HikingPack")
-	if typeof(hiking) == "number" and hiking > 0 then
-		return L.Hiking, "Hiking"
-	end
-	local school = player:GetAttribute("Item_Backpack")
-	if typeof(school) == "number" and school > 0 then
-		return L.School, "School"
-	end
-	return L.Starter, "Starter"
-end
-
 local function wear(player: Player)
 	local char = player.Character
 	local torso = char and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso"))
 	if not char or not torso or not torso:IsA("BasePart") then
 		return
 	end
-	local look, kind = lookFor(player)
+	local look = LOOK
 	local old = char:FindFirstChild("WornBackpack")
-	if old and old:GetAttribute("Kind") == kind then
+	if old then
 		return
 	end
 	local t = template(look)
 	if not t then
 		return
 	end
-	if old then
-		old:Destroy()
-	end
 	local m = t:Clone()
 	m.Name = "WornBackpack"
-	m:SetAttribute("Kind", kind)
 	local ms = m.MeshSize
 	m.Size = ms * (look.Height / math.max(ms.Y, 0.01))
 	m.Anchored, m.CanCollide, m.CanQuery, m.CanTouch, m.Massless = false, false, false, false, true
@@ -90,11 +74,6 @@ function BackpackService.Start()
 			task.wait(1) -- after the avatar's clothes and accessories
 			wear(player)
 		end)
-		for _, attr in { "Item_Backpack", "Item_HikingPack" } do
-			player:GetAttributeChangedSignal(attr):Connect(function()
-				wear(player)
-			end)
-		end
 		if player.Character then
 			task.spawn(wear, player)
 		end

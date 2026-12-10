@@ -26,7 +26,7 @@ local TOOLS: { Tool } = {
 	{ Name = "Rod", Icon = "🎣", Label = "Fish", Key = Enum.KeyCode.Three, Needs = "Item_FishingRod" },
 	-- Your weapon is a plain slot named after it (brother A 2026-12-10: "it shouldn't be a fight thing, that should
 	-- only be a button after a weapon is in hand"): pick it, then the big Hit button shows (MobileHud) / click swings.
-	{ Name = "Weapon", Icon = "🍴", Label = "Knife", Key = Enum.KeyCode.Four },
+	{ Name = "Weapon", Icon = "🍴", Label = "Butter Knife", Key = Enum.KeyCode.Four },
 	-- The Axe (ChopService, Chop.client): chop palms for planks, break into buildings faster. Everyone has one.
 	{ Name = "Axe", Icon = "🪓", Label = "Axe", Key = Enum.KeyCode.Five },
 }
@@ -155,6 +155,10 @@ for i, tool in TOOLS do
 	label.Text = tool.Label
 	label.Parent = button
 	UiTheme.Word(label, 15)
+	label.TextScaled = true -- a long name ("Butter Knife") shrinks to fit; short ones stay 15
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize = 15
+	cap.Parent = label
 	local key = Instance.new("TextLabel")
 	key.BackgroundTransparency = 1
 	key.Position = UDim2.fromOffset(5, 2)
@@ -204,10 +208,10 @@ end)
 -- The Fight button shows the weapon you have now (its own picture or emoji; the starter spear is the trident).
 local function weaponIcon()
 	local name = player:GetAttribute("Weapon")
-	local icon, title = "🍴", "Knife"
+	local icon, title = "🍴", "Butter Knife"
 	for _, w in Config.GEAR_WEAPONS :: { any } do
 		if w.Name == name or (name == nil and w.Starter) then
-			icon, title = w.Icon, if w.Name == "ButterKnife" then "Knife" else w.Name
+			icon, title = w.Icon, if w.Name == "ButterKnife" then "Butter Knife" else w.Name
 		end
 	end
 	for _, slot in slots do

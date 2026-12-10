@@ -198,6 +198,9 @@ function JobLook.PerkLines(level: { [string]: any }): { string }
 	if level.HealthBonus then
 		table.insert(out, `❤️ +{level.HealthBonus} health`)
 	end
+	if level.Backpack then
+		table.insert(out, `🎒 Backpack {level.Backpack} slots`)
+	end
 	if level.Starter then
 		local ItemInfo = require(script.Parent:WaitForChild("ItemInfo")) :: any
 		local names = {}
