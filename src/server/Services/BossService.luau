@@ -777,7 +777,7 @@ local function onHarborReached(player: Player, day: number, _nextAct: number)
 	end
 end
 
--- Studio-only test hook: ServerStorage.BossServiceDebug:Invoke("Start", act?) | ("State") | ("OpenAll") | ("Lose").
+-- Studio-only test hook: ServerStorage.BossServiceDebug:Invoke("Start", act?) | ("State") | ("OpenAll") | ("Win") | ("Lose").
 local function makeStudioDebugHook()
 	local hook = Instance.new("BindableFunction")
 	hook.Name = "BossServiceDebug"
@@ -806,6 +806,9 @@ local function makeStudioDebugHook()
 					setGlow(f, true)
 				end
 			end
+			return true
+		elseif command == "Win" and fight then
+			endFight(fight, true)
 			return true
 		elseif command == "Lose" and fight then
 			endFight(fight, false)
