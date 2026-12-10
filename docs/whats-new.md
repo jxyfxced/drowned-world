@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (guide cards): The Guide in the ship's log (J) now has cards for Fin the pool shark, Big Lid the chest mimic and the Lucky Gull wreck.
 - 2026-12-10 (name): The game is now called "100 Days in Sunny Bay" on Roblox too (it was "Drowned World").
 - 2026-12-10 (detail pass 2): Shellback the scoreboard crab has a new, rounder and much more detailed crab body with a bumpy shell, barnacles and chunky legs.
 - 2026-12-10 (alive pass): Monsters now look alive before they see you: they scratch, sniff, look around, yawn and nap (💤); when they spot you a ❗ pops up and they hop. Big Sal has a real moving body: he is busy with his crates until he spots you in his intro. Helpers sometimes slack off (💤 Lazy!): walk up and press to wake them and they salute and get back to work. More junk floats near your raft, and fish, dolphins and turtles jump and swim around you. Glowjaw has a new big cartoon head. Three new thumbnails were made in the style of the big hits.

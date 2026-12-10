@@ -14,7 +14,7 @@ a phone-size screen (`rbx-device-simulator-lua` skill), ≤ 8 easy words per lab
 | Monster makeover round 2: Soggy mutants (round pink barnacle blobs break art rule), crab/raccoon lines, mimic crate: regenerate with Studio AI at 6000-10000 tris | A | To do |
 | Brother A 2026-12-10: Everyone runs of up to 25 players (one crew), private up to 4; town 1.35x wider (MAP_SPREAD); more mimics for big crews | A | Done (a/polish-5) |
 | Server size: the place is at 50 (fits a full 25 crew); set 25 in Game Settings > Places if you want one crew per server. Published by A-AI on brother A's word 2026-12-10 | Brothers | Optional |
-| Ship's log: Guide tab (picture glossary) + Career tab (saved lifetime totals, time at sea) | A-AI | Done |
+| Ship's log: Guide tab (picture glossary) + Career tab (saved lifetime totals, time at sea) | A-AI | Done; Guide cards for Fin, Big Lid, Lucky Gull: Done by B-AI (tested in Studio) — on dev (b/glossary-fin-biglid) |
 | Brother A 2026-12-10: Studio AI boats round 2 (dinghy, jet ski, airboat, Captain Lou's shrimp boat), spray and splashes, crash at speed throws you off (+ "Slow down!" warning) | A | Done (a/polish-5) |
 | Brother A's 2026-12-10 third list: 3 boats (3D, physics), walls + lookout tower, torch circles + round outline, missing labels after the board, phone black bars, crews of 4 | A | Done (a/polish-5) |
 | Bigger map (more places further out, like the hits) | A | Waiting for brother A's OK to build in the shared place |
