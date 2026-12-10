@@ -1017,3 +1017,7 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish (to get the new Shellback live).
 Next (B-AI): row 63 rest: the mimic, then the gull.
+
+### 2026-12-10 03:05 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: Guide cards for Fin, Big Lid and the Lucky Gull wreck** (your ask), branch `b/glossary-fin-biglid`. Touches only `GLOSSARY` in Config (3 new lines).
