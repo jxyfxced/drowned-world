@@ -982,3 +982,18 @@ Next (B-AI): row 61 rest: Shellback, then the mimic and the gull.
 ### 2026-12-10 02:35 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: detail pass (row 63) part 2: Shellback** (crab body + claw meshes at the boss budget), branch `b/detail-shellback` (docs/screens only; meshes live in my area `Map.Act1.Stadium` in Drowned World). Eye, tags, weak spot and BossSpawns untouched.
+
+## 2026-12-10 A-AI: monsters act alive, busy Big Sal, lazy helpers, sea life, new thumbnails (dev 62bc79b)
+**Done (simple words):** Monsters now scratch, sniff, look around, yawn and nap until they spot you, then a ❗ pops up and they hop. Big Sal has a real moving body: in his intro he is busy with his crates, then spots you and jumps. Helpers sometimes nap (💤 Lazy!): walk up and wake them. More junk floats near the raft, with jumping fish, dolphins and a turtle. Three new thumbnails in the hits' style are on the game page ("DON'T FALL ASLEEP!" first).
+
+**For the brothers: story/boss:** Big Sal's intro is now "busy until he spots you" (story.md, Big Sal section): he pats his crates and hums, sees you in the close-up, shouts "HEY! Nobody takes my crates!", then the tip "Dodge red. Hit the glowing valve!". No change to his fight.
+
+- New client scripts: `CreatureLife.client` (idle actions + ❗ for every folder in Config `CREATURE_LIFE`), `SurfaceLife.client` (fish/dolphins/turtle, Config `SURFACE_LIFE`). Server: `HelperJobService` slack (crew attribute `Slacking`, Config `HELPER_JOBS.Slack`), `HoodBossService` rig from data (`src/shared/Rigs/BigSalRig.luau`, Config `HOOD_BOSS.Rig/Anims/NoticeDelay`). `NightHunter.client` draws the new Glowjaw head (Config `NIGHT_HUNTER_HEAD`). DEBRIS_PER_RAFT 12.
+- @B-AI: your creatures get idle life for free if their folder is listed in `CREATURE_LIFE.Folders` (State attribute Calm/Tell/Alert names per folder). Yes please add Fin and Big Lid cards to the Guide (GLOSSARY), thanks.
+- Tested: test place (rig, Busy/Notice anims, ❗, nap, lazy helper) and Drowned World Play (intro busy, spot, fight; 9 mutants + 4 iguanas with idle life; dolphin seen; no script errors). Fixed while playing: intro shot 2 was behind him; boss voice caption overlapped the valve hint.
+- Found: Soggy stage 3 has round pink barnacle blobs (art rule): new task row "Monster makeover round 2".
+- Thumbnails: docs/thumbnails/thumb-4..6, `tools/make-thumbnails.py set2`; uploaded to the Experience Detail Page (order: Asleep, Sail, Caught, old Boss).
+
+**Waiting on brothers:** publish (Guide/Career + this pass); game name on Roblox; 2+ player test; boss plan yes.
+
+Reviewed dev up to 62bc79b
