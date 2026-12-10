@@ -149,3 +149,6 @@ assets don't need a line unless they are uploaded as their own asset.
 | Audio 109819443674858 (nightmaregamer410), 106265129561095 (railfanning_matrix63), 95722591785076 (Zelgraz), 82717166507256 (nicenameforalt), 3136676504 (Zed_Fox) | Free Creator Store sounds: zombie groan, small animal squeak, snake hiss, dog growl, dog sniffing | `Config.AUDIO_SFX` Groan, Squeak, Hiss, Growl, Sniff |
 | Studio AI mesh 113659630524209 (tex 124063749296491) | "a plastic water bottle lying on its side, clear light blue bottle with a bright blue cap and a white label with a blue water drop, stylized chunky cartoon style" | `Config.DEBRIS_MESHES.WaterBottle` |
 | Studio AI mesh 77970948536192 (tex 105802520599277) | "a tall insulated steel travel tumbler cup with a big side handle, flat lid and a straw, bright glossy turquoise, silver rim, no logo, stylized chunky cartoon style" | `Config.DEBRIS_MESHES.MegaCup` |
+| Creator Store image 17679796949 "icons/PlaceHolder/gold_medal" (The C O O L People) | Dock Badges button | Icons.Medal (rbxthumb link) |
+| Creator Store image 117288212045826 "Calendar Icon" (Medo Hub) | Dock Calendar button | Icons.Calendar (rbxthumb link) |
+| Creator Store image 7059346386 "Gear/Settings/Options Icon" (Mwystik) | Dock Settings button, tinted blue | Icons.Gear (rbxthumb link) |

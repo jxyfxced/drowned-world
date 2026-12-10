@@ -102,7 +102,7 @@ function UiTheme.Outline(frame: GuiObject, color: Color3, thickness: number)
 end
 
 -- Text that reads on any background: white with a dark outline.
-function UiTheme.Text(label: TextLabel | TextButton, size: number?)
+function UiTheme.Text(label: TextLabel | TextButton, size: number?, thick: number?)
 	label.Font = UiTheme.TITLE_FONT
 	label.TextColor3 = UiTheme.TEXT
 	if size then
@@ -112,8 +112,14 @@ function UiTheme.Text(label: TextLabel | TextButton, size: number?)
 	stroke.Name = "TextStroke"
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	stroke.Color = UiTheme.INK
-	stroke.Thickness = 2
+	stroke.Thickness = thick or 2
 	stroke.Parent = label
+end
+
+-- A word under a picture button, like the hits: chunky white letters with a thick dark outline, no box.
+function UiTheme.Word(label: TextLabel | TextButton, size: number?)
+	UiTheme.Text(label, size, 3)
+	label.TextStrokeTransparency = 1
 end
 
 function UiTheme.Pressable(button: GuiButton)

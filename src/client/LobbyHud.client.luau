@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Lobby") :: RemoteEvent
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
 
 local HIDE = { "Pet", "Compass", "HudLayout", "HUD", "ObjectiveCard", "PlaceMarkers", "SurvivalHUD", "Toolbar", "MobileHud", "Hook", "Fishing", "RaftBuild", "RunGoals" }
 
@@ -187,10 +188,27 @@ local jobButton = Instance.new("TextButton")
 jobButton.Name = "Job"
 jobButton.AnchorPoint = Vector2.new(0, 0.5)
 jobButton.Position = UDim2.new(0, 14, 0.5, 0)
-jobButton.Size = UDim2.fromOffset(170, 52)
-jobButton.TextSize = 24
+jobButton.Size = UDim2.fromOffset(92, 92)
+jobButton.Text = ""
 jobButton.Parent = gui
-UiTheme.Button(jobButton, "main") -- gold: the plain kind is grey now and read as "off"
+-- A picture and its word, no box (brother A 2026-12-10, screenshots of the hits: "none of the UI has backgrounds").
+UiTheme.IconButton(jobButton)
+local jobIcon = Instance.new("TextLabel")
+jobIcon.Name = "Icon"
+jobIcon.BackgroundTransparency = 1
+jobIcon.Size = UDim2.fromScale(1, 0.68)
+jobIcon.TextScaled = true
+jobIcon.Parent = jobButton
+UiTheme.Word(jobIcon)
+Icons.Put(jobIcon, "Craft", 4) -- hammer, wrench and hard hat = "your job", outlined
+local jobWord = Instance.new("TextLabel")
+jobWord.Name = "Word"
+jobWord.BackgroundTransparency = 1
+jobWord.Position = UDim2.fromScale(-0.2, 0.68)
+jobWord.Size = UDim2.fromScale(1.4, 0.3)
+jobWord.TextScaled = true
+jobWord.Parent = jobButton
+UiTheme.Word(jobWord)
 local jobPulse = Instance.new("UIScale")
 jobPulse.Parent = jobButton
 TweenService:Create(jobPulse, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.05 }):Play()
@@ -439,7 +457,7 @@ end
 
 local function refreshJob()
 	local current = JobLook.Find(player:GetAttribute("Class")) or Config.CLASSES[1]
-	jobButton.Text = `{current.Icon} {current.Title}`
+	jobWord.Text = current.Title
 	refreshPicker()
 end
 player:GetAttributeChangedSignal("Class"):Connect(refreshJob)

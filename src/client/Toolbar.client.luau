@@ -95,11 +95,13 @@ local function refresh()
 			slot.count.Text = `{if typeof(n) == "number" then n else 0}/{Config.SACK_SIZE}`
 		end
 		local on = current == slot.tool.Name
-		-- Chunky tiles: cream when idle, glossy yellow and taller when it's the one in your hand.
-		local k = if on then UiTheme.KINDS.main else UiTheme.KINDS.tile
-		UiTheme.Gloss(slot.button, k[1], k[2])
-		slot.stroke.Color = if on then k[3] else UiTheme.INK
-		slot.stroke.Thickness = if on then 4 else 3
+		-- See-through dark slots (brother A 2026-12-10, screenshots of the hits: "none of the UI has backgrounds"):
+		-- the outlined picture does the talking; the one in your hand gets a gold ring and stands taller.
+		slot.button.BackgroundColor3 = if on then Color3.fromRGB(255, 200, 60) else Color3.fromRGB(10, 12, 20)
+		slot.button.BackgroundTransparency = if on then 0.55 else 0.7
+		slot.stroke.Color = if on then Color3.fromRGB(255, 210, 70) else Color3.new(1, 1, 1)
+		slot.stroke.Transparency = if on then 0 else 0.75
+		slot.stroke.Thickness = if on then 4 else 2
 		slot.button.Size = UDim2.fromOffset(SLOT, if on then SLOT + 8 else SLOT)
 	end
 end
@@ -124,7 +126,6 @@ for i, tool in TOOLS do
 	c.CornerRadius = UDim.new(0, 12)
 	c.Parent = button
 	local stroke = UiTheme.Outline(button, UiTheme.INK, 3)
-	UiTheme.Shine(button, 10)
 	UiTheme.Pressable(button)
 	c.CornerRadius = UDim.new(0, 14)
 	local icon = Instance.new("TextLabel")
@@ -143,17 +144,14 @@ for i, tool in TOOLS do
 	label.Size = UDim2.new(1, 0, 0, 16)
 	label.Text = tool.Label
 	label.Parent = button
-	UiTheme.Text(label, 15)
+	UiTheme.Word(label, 15)
 	local key = Instance.new("TextLabel")
 	key.BackgroundTransparency = 1
 	key.Position = UDim2.fromOffset(5, 2)
 	key.Size = UDim2.fromOffset(12, 12)
 	key.Text = KEY_TEXT[tool.Key] or ""
-	key.TextColor3 = UiTheme.INK
-	key.TextTransparency = 0.2
-	key.Font = Enum.Font.GothamBold
-	key.TextSize = 11
 	key.Parent = button
+	UiTheme.Text(key, 12)
 	button.Activated:Connect(function()
 		selectTool(tool.Name)
 	end)

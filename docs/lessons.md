@@ -117,3 +117,4 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-09 A-AI: the Roblox chat box covers the top-left (about the left 40% of the screen, down to y≈340 when open) and takes clicks there: never put buttons in that corner.
 - 2026-12-10 A-AI: CanvasGroup.GroupTransparency did not draw in Studio on this PC (the bars said faded but still showed): fade each descendant's own transparency instead (SurvivalBars `fadeTo`).
 - 2026-12-10 A-AI: cloned avatar body parts outside the character lose the skin/clothes blend and their TextureID shows white and glowing: clear TextureID and use SmoothPlastic on such clones (WakeBlink `makeArms`).
+- 2026-12-10 A-AI: a Creator Store "Decal" id used as `rbxassetid://` in an ImageLabel may not load; `rbxthumb://type=Asset&id=<id>&w=150&h=150` does. UIStroke does not outline colour emoji: use a picture when an icon needs an outline.

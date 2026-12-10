@@ -30,6 +30,11 @@ Icons.IMAGES = {
 	Water = "rbxassetid://13492318033", -- white drop, tinted blue (NyamusChan)
 	Map = "rbxassetid://71159256446538", -- treasure map (emanuel14480)
 	Crown = "rbxassetid://125916107464931", -- gold crown (HerrorS2)
+	-- 2026-12-10 Dock buttons (emoji can't take an outline): free Creator Store pictures, checked by eye.
+	Medal = "rbxthumb://type=Asset&id=17679796949&w=150&h=150", -- decals: the thumbnail link loads, the bare id doesn't -- gold star medal, red ribbon (The C O O L People "gold_medal")
+	Calendar = "rbxthumb://type=Asset&id=117288212045826&w=150&h=150", -- cartoon "31" calendar page (Medo Hub)
+	Gear = "rbxthumb://type=Asset&id=7059346386&w=150&h=150", -- white cog, tinted below (Mwystik "Gear/Settings/Options Icon")
+	Quests = "rbxassetid://121588188091233", -- the rolled scroll (same picture as Bottle)
 } :: { [string]: string }
 
 -- White silhouettes get a colour.
@@ -37,7 +42,39 @@ Icons.TINT = {
 	Health = Color3.fromRGB(235, 60, 70),
 	Food = Color3.fromRGB(235, 150, 80),
 	Water = Color3.fromRGB(70, 160, 240),
+	Crew = Color3.fromRGB(110, 190, 255), -- the grey people picture, made bright
+	Gear = Color3.fromRGB(120, 175, 240),
 } :: { [string]: Color3 }
+
+-- Every picture gets a thick dark outline, like the hits' buttons (brother A 2026-12-10, with screenshots: "none of the
+-- UI has backgrounds, they are outlined and saturated"): 8 dark copies of the picture nudged round it, under it.
+local INK = Color3.fromRGB(24, 22, 28)
+local DIRS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 0.71, 0.71 }, { -0.71, 0.71 }, { 0.71, -0.71 }, { -0.71, -0.71 } }
+local NO_INK = { [Icons.IMAGES.Fight] = true } -- thin pictures that already have their own outline
+local function outline(label: GuiObject, pic: ImageLabel)
+	local px = if NO_INK[pic.Image] then 0 else 3
+	for i, d in DIRS do
+		local name = "Ink" .. i
+		local c = label:FindFirstChild(name) :: ImageLabel?
+		if not c then
+			local made = Instance.new("ImageLabel")
+			made.Name = name
+			made.BackgroundTransparency = 1
+			made.AnchorPoint = pic.AnchorPoint
+			made.ScaleType = Enum.ScaleType.Fit
+			made.ImageColor3 = INK
+			made.Parent = label
+			c = made
+		end
+		local copy = c :: ImageLabel
+		copy.Position = pic.Position + UDim2.fromOffset(d[1] * px, d[2] * px)
+		copy.Size = pic.Size
+		copy.Image = pic.Image
+		copy.Visible = pic.Visible and px > 0
+		copy.ZIndex = label.ZIndex
+	end
+	pic.ZIndex = label.ZIndex + 1
+end
 
 -- The emoji the game used before: each one maps to its picture.
 local BY_EMOJI: { [string]: string } = {
@@ -62,6 +99,9 @@ local BY_EMOJI: { [string]: string } = {
 	["👥"] = "Crew",
 	["🗺️"] = "Map",
 	["👑"] = "Crown",
+	["🏅"] = "Medal",
+	["🎄"] = "Calendar",
+	["📜"] = "Quests",
 }
 
 function Icons.Image(key: string): string?
@@ -72,7 +112,7 @@ end
 function Icons.Put(label: GuiObject, key: string, inset: number?)
 	local image = Icons.Image(key)
 	local pic = label:FindFirstChild("Pic") :: ImageLabel?
-	local emoji = key
+	local emoji = if Icons.IMAGES[key] then "" else key -- an emoji stays as its own fallback; a picture name shows nothing
 	for e, name in BY_EMOJI do -- a name key ("Fight") falls back to its emoji
 		if name == key and Icons.IMAGES[name] then
 			emoji = e
@@ -83,6 +123,7 @@ function Icons.Put(label: GuiObject, key: string, inset: number?)
 	if not image then
 		if pic then
 			pic.Visible = false
+			outline(label, pic)
 		end
 		return
 	end
@@ -108,6 +149,7 @@ function Icons.Put(label: GuiObject, key: string, inset: number?)
 	p.Image = image
 	p.ImageColor3 = Icons.TINT[BY_EMOJI[key] or key] or Color3.new(1, 1, 1)
 	p.Visible = true
+	outline(label, p)
 	if p.IsLoaded then
 		(label :: any).Text = ""
 	end

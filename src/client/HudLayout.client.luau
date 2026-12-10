@@ -89,7 +89,7 @@ for i, info in BUTTONS do
 	keyLabel.Size = UDim2.fromOffset(14, 14)
 	keyLabel.Text = info.Key
 	UiTheme.Text(keyLabel, 13)
-	keyLabel.ZIndex = 2
+	keyLabel.ZIndex = 4
 	keyLabel.Parent = button
 	Icons.Put(button, info.Text, 5)
 	button.Parent = if i <= TOP_COUNT then column else side
@@ -101,7 +101,7 @@ for i, info in BUTTONS do
 	word.Position = UDim2.new(0.5, 0, 1, 1)
 	word.Size = UDim2.fromOffset(BUTTON_SIZE + 16, 18)
 	word.Text = info.Word
-	UiTheme.Text(word, 15)
+	UiTheme.Word(word, 17)
 	word.Parent = button
 	-- Just the picture and its word, no box (brother A 2026-12-10: "transparent, no outline").
 	UiTheme.IconButton(button)

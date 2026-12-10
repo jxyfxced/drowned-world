@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
 local Audio = require(script.Parent:WaitForChild("Audio")) :: any
 
 local player = Players.LocalPlayer
@@ -92,8 +93,10 @@ for i, b in { { "Quests", "📜" }, { "Badges", "🏅" }, { "Calendar", "🎄" }
 	btn.Text = ""
 	btn.Parent = rightBox
 	UiTheme.IconButton(btn) -- no box, no outline: the picture and its word
-	text(btn, b[2], UDim2.fromScale(0.12, 0.04), UDim2.fromScale(0.76, 0.62))
-	text(btn, b[1], UDim2.fromScale(0.04, 0.66), UDim2.fromScale(0.92, 0.3))
+	local pic = text(btn, "", UDim2.fromScale(0.12, 0.04), UDim2.fromScale(0.76, 0.62))
+	UiTheme.Word(pic)
+	Icons.Put(pic, if b[1] == "Settings" then "Gear" else b[2], 0) -- a real picture with a dark outline
+	UiTheme.Word(text(btn, b[1], UDim2.fromScale(0.04, 0.66), UDim2.fromScale(0.92, 0.3)))
 	btn.Activated:Connect(function()
 		openOnly(b[1])
 	end)
