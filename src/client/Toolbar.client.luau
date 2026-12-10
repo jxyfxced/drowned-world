@@ -29,7 +29,7 @@ local TOOLS: { Tool } = {
 	{ Name = "Weapon", Icon = "🔱", Label = "Spear", Key = Enum.KeyCode.Four },
 }
 -- Piece stacks: the first takes key 2 (where the Build hammer was), the next ones 5, 6, ... (4 = Fight)
-local PIECE_KEYS = { Enum.KeyCode.Two, Enum.KeyCode.Five, Enum.KeyCode.Six, Enum.KeyCode.Seven }
+local PIECE_KEYS = { Enum.KeyCode.Two, Enum.KeyCode.Five, Enum.KeyCode.Six, Enum.KeyCode.Seven, Enum.KeyCode.Eight, Enum.KeyCode.Nine }
 for i, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string, Icon: string, Label: string } } do
 	if PIECE_KEYS[i] then
 		table.insert(TOOLS, if i == 1 then 2 else #TOOLS + 1, {
@@ -44,7 +44,7 @@ for i, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string, Ic
 end
 local KEY_TEXT: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.One] = "1", [Enum.KeyCode.Two] = "2", [Enum.KeyCode.Three] = "3",
-	[Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6", [Enum.KeyCode.Seven] = "7", [Enum.KeyCode.Q] = "Q",
+	[Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6", [Enum.KeyCode.Seven] = "7", [Enum.KeyCode.Eight] = "8", [Enum.KeyCode.Nine] = "9", [Enum.KeyCode.Q] = "Q",
 }
 
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))

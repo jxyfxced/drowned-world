@@ -189,4 +189,23 @@ function Places.LootSpots(entry: Entry): { [string]: { offset: Vector3, size: Ve
 	return spots
 end
 
+-- Is this missing person's place known to the crew (brother A 2026-12-10: "all missing people shouldn't be labeled,
+-- some not until finding the board")? Nothing before the crew has its MISSING board (raft "BoardFound"); then the
+-- board's posters tell the near places (Config.MISSING_KNOWN_DISTANCE); a far one is "???" until the crew has been
+-- there (raft "Found_<Place>", DiscoveryService). PlaceMarkers and the board use it.
+function Places.MissingKnown(raft: Instance?, place: string): boolean
+	if not raft or raft:GetAttribute("BoardFound") ~= true then
+		return false
+	end
+	if raft:GetAttribute("Found_" .. place) == true then
+		return true
+	end
+	for _, e in Places.List() do
+		if e.Name == place then
+			return (e :: any).Distance <= Config.MISSING_KNOWN_DISTANCE
+		end
+	end
+	return false
+end
+
 return Places

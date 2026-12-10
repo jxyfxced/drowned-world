@@ -220,6 +220,7 @@ Sunny Bay Marina sank with its boats still tied up. Its little white dinghies fl
 outboard motors still run after a dry-out: bring planks, plastic and scrap to your Workbench
 and you can patch one up. The crew's dinghy waits at the raft's east edge; it is how you reach the far places (the
 School, the Mall, the missing people) faster than swimming, and how you get home before dark.
+Two more come from the same drowned marina (brother A: "couple different boats, something they have in Florida"): a rental Jet Ski from the beach hut (fast, two riders) and a swamp-tour Airboat from the Gator Golf tour dock (a big fan, four seats, it slides in turns). Better boats take a hotter fire to fix: the Workbench needs fire level 2, 3 and 4.
 
 ### Captain Lou's swap boat (the shop; A-AI 2026-12-10, brother A: "shops shouldn't be from missing NPCs")
 Lou Batiste ran the shrimp boat *Miss Sunny* out of the Sunny Bay marina. He was out on the water when the sea came

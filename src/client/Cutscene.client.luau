@@ -19,6 +19,7 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "Cutscene"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
+gui.ScreenInsets = Enum.ScreenInsets.None -- phones: letterbox bars reach the notch and rounded corners
 gui.DisplayOrder = 50
 gui.Enabled = false
 gui.Parent = playerGui

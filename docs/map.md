@@ -89,6 +89,7 @@ All tags with CollectionService (Studio: Tag Editor / Properties "Tags"). Attrib
 | `PlaceLoot` | invisible Part where a place's prize spawns (first: `Pier.Markers.TopLoot`) | `Index` (1, 2…) | place loot code (A-AI): spawn the reward here |
 | `HunterZone` | invisible box (CanQuery off) where water hunters gather (canals, ponds, under piers) | none | `HunterService` (A-AI): more gators inside |
 | `IguanaSpot` | a flat Part iguanas live on: a roof in a place template (then only tagged parts of that place are used) or a server-made part in workspace (drifter decks) | `Count` (how many, default 1; workspace parts only) | `IguanaService` (B-AI) |
+| `BoatLook` | a Studio AI boat Model in `Map.Act1.Vehicles` (A-AI 2026-12-10: DinghyLook, JetSkiLook, AirboatLook) | `Kind` ("Dinghy"/"JetSki"/"Airboat"), `Yaw` (degrees that turn its bow to -Z) | `BoatService`: the boat's look (scaled to its length); plain parts if missing |
 
 Rules for tagged pieces:
 - Positions code needs are read **relative to the `Anchor`** (`Anchor.CFrame:ToObjectSpace(part.CFrame)`), never

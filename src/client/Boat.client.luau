@@ -1,5 +1,5 @@
 --!strict
--- Dinghy hint (BoatService): while you sit in a crew dinghy, a small card at the bottom says how to drive and get out.
+-- Boat hint (BoatService): while you sit in a crew boat, a small card at the bottom says how to drive and get out.
 -- Display only.
 local Players = game:GetService("Players")
 
@@ -37,7 +37,8 @@ local function watch(char: Model)
 	local hum = char:WaitForChild("Humanoid") :: Humanoid
 	hum:GetPropertyChangedSignal("SeatPart"):Connect(function()
 		local seat = hum.SeatPart
-		local inBoat = seat ~= nil and seat.Parent ~= nil and seat.Parent.Name == "Dinghy"
+		local boat = seat and seat.Parent
+		local inBoat = boat ~= nil and boat:GetAttribute("Boat") ~= nil
 		gui.Enabled = inBoat
 		if inBoat and seat then
 			local driver = seat.Name == "DriverSeat"

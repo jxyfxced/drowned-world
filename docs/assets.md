@@ -161,3 +161,10 @@ assets don't need a line unless they are uploaded as their own asset.
 | Creator Store audio 9114374050 "Fast Pass By Airy Whooshes Windy 10" (ProSoundEffects) | skipping the wake-up | `Config.AUDIO_SFX.Whoosh` |
 | Catalog (free) 116755543753352 "Summer Sunglasses", 93014436321898 "White Glasses", 75860614660627 "Red Retro Glasses", 80713227268380 "Tower-Tool Belt Accessory" | Rosa, Nurse June, Grandpa Joe, Hank | `NpcLooks` Wear |
 | Catalog shirt 92363826850916 "Red Polo Shirt" (Pyaqy) | Coach Dale (replaces a shirt with a real sports logo) | `NpcLooks` |
+
+## 2026-12-10 (A-AI) boats (Studio AI, generate_mesh)
+| Id | Name | Creator | Where |
+|---|---|---|---|
+| 118565618655990 | DinghyLook | Studio AI: "Small white fishing dinghy rowboat with a red stripe, two wooden bench seats, small outboard motor..." | `Map.Act1.Vehicles`, tag `BoatLook`, `BoatService` |
+| 114180928283041 | JetSkiLook | Studio AI: "Bright yellow and blue jet ski personal watercraft, long saddle seat, handlebars..." | `Map.Act1.Vehicles`, tag `BoatLook`, `BoatService` |
+| 96698458855997 | AirboatLook | Studio AI: "Florida swamp airboat, flat aluminium teal hull, raised driver chair, big round orange fan cage..." | `Map.Act1.Vehicles`, tag `BoatLook`, `BoatService` |

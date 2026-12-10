@@ -30,7 +30,7 @@ local heldPiece: string? = nil
 local function pieceFromTool(tool: any): string?
 	if typeof(tool) == "string" and tool:sub(1, 6) == "Piece:" then
 		local pieceType = tool:sub(7)
-		if (Config.RAFT_PIECES :: any)[pieceType] or Config.TORCH_KINDS[pieceType] then
+		if (Config.RAFT_PIECES :: any)[pieceType] or Config.TORCH_KINDS[pieceType] or (Config.FLOOR_ADDONS :: any)[pieceType] then
 			return pieceType
 		end
 	end
@@ -154,9 +154,9 @@ local function updateHover()
 	local flat = Vector3.new(look.X, 0, look.Z)
 	flat = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
 	local hit = root.Position + flat * Config.RAFT_CELL_SIZE * 0.85
-	local isTorch = heldPiece ~= nil and Config.TORCH_KINDS[heldPiece :: string] ~= nil
+	local isTorch = heldPiece ~= nil and (Config.TORCH_KINDS[heldPiece :: string] ~= nil or (Config.FLOOR_ADDONS :: any)[heldPiece :: string] ~= nil)
 	if isTorch then
-		-- A torch goes on a floor: the one ahead if there is one, else the one you stand on.
+		-- A torch (wall, tower) goes on a floor: the one ahead if there is one, else the one you stand on.
 		local ax = math.round((hit.X - origin.X) / Config.RAFT_CELL_SIZE)
 		local az = math.round((hit.Z - origin.Z) / Config.RAFT_CELL_SIZE)
 		if not raft:FindFirstChild(`{ax},{az}`) then
@@ -180,9 +180,17 @@ local function updateHover()
 	local icon = if taken then "🔧" elseif nextTo then "👆" else "✖"
 	if isTorch then
 		local piece = raft:FindFirstChild(`{x},{z}`)
-		local free = piece ~= nil and piece:GetAttribute("Torch") == nil
+		local addonKind = (Config.FLOOR_ADDONS :: any)[heldPiece :: string] and heldPiece
+		local free = piece ~= nil and (if addonKind then piece:GetAttribute("Addon") == nil else piece:GetAttribute("Torch") == nil)
+		if free and addonKind == "Wall" then -- a wall needs a side facing the water
+			local edge = false
+			for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+				edge = edge or raft:FindFirstChild(`{x + d[1]},{z + d[2]}`) == nil
+			end
+			free = edge
+		end
 		color = if free then Color3.fromRGB(255, 170, 60) else Color3.fromRGB(240, 80, 70)
-		icon = if free then "🔥" else "✖"
+		icon = if not free then "✖" elseif addonKind == "Wall" then "🚧" elseif addonKind then "🗼" else "🔥"
 	end
 	ghost.Color = color
 	ghostGlow.Color3 = color
@@ -215,7 +223,10 @@ end
 local function send(action: string)
 	if hoverX and hoverZ then
 		local isTorch = heldPiece ~= nil and Config.TORCH_KINDS[heldPiece :: string] ~= nil
-		if action == "Place" and isTorch then
+		local isAddon = heldPiece ~= nil and (Config.FLOOR_ADDONS :: any)[heldPiece :: string] ~= nil
+		if action == "Place" and isAddon then
+			requestEvent:FireServer("Addon", hoverX, hoverZ, heldPiece)
+		elseif action == "Place" and isTorch then
 			requestEvent:FireServer("Torch", hoverX, hoverZ, heldPiece)
 		else
 			requestEvent:FireServer(action, hoverX, hoverZ, if action == "Place" then heldPiece else nil)

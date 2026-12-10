@@ -11,7 +11,7 @@ local Config = {
 	-- Groups
 	CREW_SIZE = 4, -- used only when CREW_SIZE_SERVER_MAX is false
 	START_FLOORS = 2, -- every player sets out with 2 Floors in hand (brother A 2026-12-09)
-	CREW_SIZE_SERVER_MAX = true, -- brother A 2026-12-09: "lobby ... should be max amount for multiplayer server": a crew can be the whole server (Players.MaxPlayers)
+	CREW_SIZE_SERVER_MAX = false, -- 2026-12-10 brother A asked "should we reduce players each run": back to crews of CREW_SIZE (the Everyone pad sails a full server as several boats). Before: brother A 2026-12-09: "lobby ... should be max amount for multiplayer server": a crew can be the whole server (Players.MaxPlayers)
 	ALLIANCE_MAX_CREWS = 2,
 
 	-- Survival (SurvivalService). One day+night = 240 s.
@@ -53,6 +53,16 @@ local Config = {
 		{ Piece = "Reinforced", Item = "Reinforced", Icon = "🧱", Label = "Strong" },
 		{ Piece = "Torch", Item = "Torch", Icon = "🔥", Label = "Torch" }, -- goes ON a floor (RaftService "Torch")
 		{ Piece = "Lantern", Item = "Lantern", Icon = "🏮", Label = "Lantern" },
+		{ Piece = "Wall", Item = "Wall", Icon = "🚧", Label = "Wall" }, -- goes ON an edge floor (FLOOR_ADDONS)
+		{ Piece = "Lookout", Item = "Lookout", Icon = "🗼", Label = "Tower" },
+	},
+	-- Things built ON a floor (brother A 2026-12-10: "machines etc based on fire level to build better base and walls
+	-- and stairs, not too much, no ceilings, popular amounts"). Raft piece attribute "Addon" = kind (RaftService).
+	-- Wall: a half wall (jump over it) on every side of that floor that faces the water; the floor takes WallDamage x
+	-- the hits. Lookout: a tower: stairs up to a railed top deck (Height studs over the deck). Tier is on the recipe.
+	FLOOR_ADDONS = {
+		Wall = { Height = 3.4, WallDamage = 0.5 },
+		Lookout = { Height = 10, MaxPerRaft = 2 },
 	},
 	RAFT_PIECES = {
 		-- Cost = items taken from the builder's inventory when placed (given back when removed; nothing back
@@ -289,14 +299,25 @@ local Config = {
 		{ Name = "Reinforced", Tier = 3, Amount = 1, Cost = { Plank = 3, Scrap = 2, Rope = 1 } }, -- Tier = campfire level at the Supply Bench (1..6)
 		{ Name = "Torch", Tier = 1, Amount = 1, Cost = { Plank = 2, Rope = 1 } }, -- light: grows the safe circle (TORCH_KINDS)
 		{ Name = "Lantern", Tier = 2, Amount = 1, Cost = { Scrap = 3, Plastic = 2, Rope = 1 } },
+		{ Name = "Wall", Tier = 2, Amount = 2, Cost = { Plank = 4, Rope = 1 } }, -- half walls round an edge floor (FLOOR_ADDONS)
+		{ Name = "Lookout", Tier = 3, Amount = 1, Cost = { Plank = 12, Rope = 2, Scrap = 2 } }, -- stairs + a top deck
 		{ Name = "Dinghy", Tier = 2, Amount = 1, Cost = { Plank = 8, Plastic = 4, Scrap = 3 } }, -- a boat to drive (BoatService)
+		{ Name = "JetSki", Tier = 3, Amount = 1, Cost = { Plastic = 8, Scrap = 6, Rope = 1 } }, -- fast, 2 seats
+		{ Name = "Airboat", Tier = 4, Amount = 1, Cost = { Plank = 10, Scrap = 8, Plastic = 4, Rope = 2 } }, -- big fan, 4 seats
 	},
 
-	-- Dinghy (brother A 2026-12-10: "also transportation"; BoatService): a crew's boat moored at the raft.
-	BOAT_SPEED = 34, -- studs a second flat out (swimming is ~16)
-	BOAT_ACCEL = 14, -- studs a second, each second
-	BOAT_TURN = 1.6, -- radians a second at full speed
+	-- Boats (brother A 2026-12-10: "also transportation", then "couple different boats, something they have in Florida,
+	-- boat physics, a better 3D boat"; BoatService). A crew's boats are moored at the raft while anyone owns one.
+	-- Speed = studs a second flat out (swimming ~16), Accel = studs/s each second, Turn = radians a second,
+	-- Grip = how fast sideways sliding stops (low = drifts in turns), Seats = riders including the driver.
+	BOATS = {
+		Dinghy = { Title = "Dinghy", Icon = "🚤", Speed = 34, Accel = 14, Turn = 1.7, Grip = 3.5, Seats = 2, Size = Vector3.new(4.4, 1.2, 9) },
+		JetSki = { Title = "Jet Ski", Icon = "🛥️", Speed = 52, Accel = 26, Turn = 2.6, Grip = 2.2, Seats = 2, Size = Vector3.new(2.8, 1.2, 7) },
+		Airboat = { Title = "Airboat", Icon = "🌀", Speed = 46, Accel = 17, Turn = 2.1, Grip = 1.3, Seats = 4, Size = Vector3.new(6.5, 1.2, 12) },
+	},
+	BOAT_ORDER = { "Dinghy", "JetSki", "Airboat" }, -- mooring order along the raft's east edge
 	BOAT_RETURN_SECONDS = 90, -- left empty this long away from the raft: it drifts home
+	BOAT_BOUNCE = 0.35, -- hitting land or a wall throws you back this much of your speed
 
 	-- Light and the safe circle (brother A 2026-12-09: "torches give the raft its circle perimeter, expanded based on
 	-- where the torch is and what kind"). Like the campfire circle in the survival hits: the light is your base. Mimics
@@ -608,6 +629,7 @@ local Config = {
 	-- Lie = lying flat on the back, Rise = sits up, looks at the hands and around, stands up (WakeBlink.client).
 	WAKE_ANIMS = { Lie = "rbxassetid://96957259319325", Rise = "rbxassetid://88305631841349" },
 	MISSING_BOARD_FIND = { Bearing = 12, Distance = 120 },
+	MISSING_KNOWN_DISTANCE = 300, -- the board names places this close; farther ones say "???" until you go there
 	ACT1_PLACES = {
 		{ Name = "GasStation", Sink = 14, Title = "Sunny Bay Gas", Icon = "⛽", Bearing = 0, Distance = 200, Loot = { "convenience-store" } },
 		{ Name = "WaterPark", Sink = 24, Title = "Splash Cove", Icon = "💦", Bearing = 75, Distance = 230, Loot = { "snack-roof" } },

@@ -19,7 +19,7 @@ folder.Parent = workspace
 
 local RED_ORANGE = Color3.fromRGB(255, 92, 40)
 
-type View = { border: { { part: BasePart, lit: boolean, outline: boolean? } }, key: string, torches: { [BasePart]: Model }, sealed: boolean }
+type View = { border: { Bar }, key: string, torches: { [BasePart]: Model }, sealed: boolean }
 local views: { [Model]: View } = {}
 
 local function part(name: string, size: Vector3, color: Color3, material: Enum.Material): Part
@@ -36,104 +36,70 @@ local function part(name: string, size: Vector3, color: Color3, material: Enum.M
 	return p
 end
 
--- The base border (brother A 2026-12-10: "torches add safety (circle red-orange) perimeter outside of base ... once
--- completely around base random enemies can't get in"): a glowing line on the water just outside every outer side
--- of the floors. A side glows red-orange when a torch covers its floor (the same rule as the lock, shared
--- Light.TorchesAround); where no torch covers it yet, faint white dashes show the gap to fill.
+-- Lines on the water (brother A 2026-12-10, after trying the edge border: "the circles you had earlier for the torches
+-- were good", "base outline is a circle"). Drawn only over water: a segment over a floor is left out.
+--  * Each torch: a red-orange circle at its light's edge (its safe circle, Config.TORCH_KINDS Radius).
+--  * The base: one big gold circle round the full floor rectangle (Light.BaseRect), growing when a whole new row is
+--    built; red-orange and brighter when the torches lock the base (raft attribute "Sealed").
 local LINE_Y = Config.RAFT_DECK_Y + 0.2 -- the terrain sea comes up to the deck's middle: the line sits just on it
-local DIRS = { Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1) }
+local OUTLINE = Color3.fromRGB(255, 214, 90)
+type Bar = { part: BasePart, lit: boolean, outline: boolean? }
 
-local function buildBorder(raft: Model, parent: Instance): { { part: BasePart, lit: boolean, outline: boolean? } }
-	local at: { [string]: boolean } = {}
-	local pieces = {}
+local function floorsOf(raft: Model): { BasePart }
+	local list = {}
 	for _, c in raft:GetChildren() do
-		local gx, gz = c:GetAttribute("GridX"), c:GetAttribute("GridZ")
-		if c:IsA("BasePart") and typeof(gx) == "number" and typeof(gz) == "number" then
-			at[`{gx},{gz}`] = true
-			table.insert(pieces, c)
+		if c:IsA("BasePart") and c:GetAttribute("GridX") ~= nil then
+			table.insert(list, c)
 		end
 	end
-	local torches = {}
+	return list
+end
+
+local function wet(floors: { BasePart }, x: number, z: number): boolean
+	for _, c in floors do
+		if math.abs(x - c.Position.X) < c.Size.X / 2 + 0.6 and math.abs(z - c.Position.Z) < c.Size.Z / 2 + 0.6 then
+			return false
+		end
+	end
+	return true
+end
+
+local function circleLine(out: { Bar }, parent: Instance, floors: { BasePart }, centre: Vector3, radius: number, color: Color3, width: number, name: string, outline: boolean)
+	local n = math.clamp(math.floor(radius * 1.2), 18, 120)
+	local seg = 2 * math.pi * radius / n
+	for k = 0, n - 1 do
+		local a = (k + 0.5) / n * math.pi * 2
+		local c = centre + Vector3.new(math.cos(a), 0, math.sin(a)) * radius
+		if wet(floors, c.X, c.Z) then
+			local tangent = Vector3.new(-math.sin(a), 0, math.cos(a))
+			local bar = part(name, Vector3.new(width, 0.12, seg + 0.08), color, Enum.Material.Neon)
+			bar.CFrame = CFrame.lookAt(Vector3.new(c.X, LINE_Y, c.Z), Vector3.new(c.X, LINE_Y, c.Z) + tangent)
+			bar.Parent = parent
+			table.insert(out, { part = bar, lit = true, outline = outline })
+		end
+	end
+end
+
+local function buildBorder(raft: Model, parent: Instance): { Bar }
+	local out: { Bar } = {}
+	local floors = floorsOf(raft)
 	for _, c in Light.Circles(raft) do
 		if not c.fire then
-			table.insert(torches, c)
-		end
-	end
-	local out = {}
-	for _, piece in pieces do
-		local gx, gz = piece:GetAttribute("GridX") :: number, piece:GetAttribute("GridZ") :: number
-		local centre = Vector3.new(piece.Position.X, 0, piece.Position.Z)
-		local lit = false
-		for _, t in torches do
-			if (centre - t.centre).Magnitude <= t.radius + Config.LIGHT_SEAL_GIVE then
-				lit = true
-				break
-			end
-		end
-		local half = piece.Size.X / 2
-		for _, d in DIRS do
-			if not at[`{gx + d.X},{gz + d.Z}`] then
-				local mid = centre + d * (half + 1.6)
-				local along = Vector3.new(d.Z, 0, -d.X)
-				local len = piece.Size.X + 3.2 -- reaches the corners so the line closes
-				local bits = if lit then 1 else 4 -- unlit: dashes
-				for b = 1, bits do
-					local seg = len / bits
-					local c = mid + along * (-len / 2 + seg * (b - 0.5))
-					local bar = part(if lit then "BorderLit" else "BorderGap", Vector3.new(if lit then 0.6 else 0.3, 0.12, if lit then seg else seg * 0.55), if lit then RED_ORANGE else Color3.fromRGB(255, 255, 255), Enum.Material.Neon)
-					bar.CFrame = CFrame.lookAt(Vector3.new(c.X, LINE_Y, c.Z), Vector3.new(c.X, LINE_Y, c.Z) + along)
-					bar.Parent = parent
-					table.insert(out, { part = bar, lit = lit })
-				end
-			end
+			circleLine(out, parent, floors, c.centre, c.radius, RED_ORANGE, 0.45, "TorchRing", false)
 		end
 	end
 	return out
 end
 
--- The big base outline: a gold line on the water round the full floor rectangle (Light.BaseRect), growing when a
--- whole new row is built. It is drawn only over water: where a half-built row sticks out, the line breaks there.
-local OUTLINE = Color3.fromRGB(255, 214, 90)
-local function buildOutline(raft: Model, parent: Instance): { { part: BasePart, lit: boolean, outline: boolean? } }
-	local out = {}
-	local r = Light.BaseRect(raft, Config.BASE_OUTLINE_PAD)
+local function buildOutline(raft: Model, parent: Instance): { Bar }
+	local out: { Bar } = {}
+	local r = Light.BaseRect(raft, 0)
 	if not r then
 		return out
 	end
-	local floors = {}
-	for _, c in raft:GetChildren() do
-		if c:IsA("BasePart") and c:GetAttribute("GridX") ~= nil then
-			table.insert(floors, c)
-		end
-	end
-	local function wet(x: number, z: number): boolean
-		for _, c in floors do
-			if math.abs(x - c.Position.X) < c.Size.X / 2 + 0.8 and math.abs(z - c.Position.Z) < c.Size.Z / 2 + 0.8 then
-				return false
-			end
-		end
-		return true
-	end
-	local STEP = 3
-	local corners = {
-		Vector3.new(r.minX, 0, r.minZ), Vector3.new(r.maxX, 0, r.minZ), Vector3.new(r.maxX, 0, r.maxZ), Vector3.new(r.minX, 0, r.maxZ),
-	}
-	for i = 1, 4 do
-		local a, b = corners[i], corners[i % 4 + 1]
-		local len = (b - a).Magnitude
-		local dir = (b - a).Unit
-		local n = math.max(1, math.floor(len / STEP + 0.5))
-		local seg = len / n
-		for k = 1, n do
-			local c = a + dir * (seg * (k - 0.5))
-			if wet(c.X, c.Z) then
-				local bar = part("BaseOutline", Vector3.new(0.9, 0.12, seg + 0.05), OUTLINE, Enum.Material.Neon)
-				bar.CFrame = CFrame.lookAt(Vector3.new(c.X, LINE_Y, c.Z), Vector3.new(c.X, LINE_Y, c.Z) + dir)
-				bar.Parent = parent
-				table.insert(out, { part = bar, lit = true, outline = true })
-			end
-		end
-	end
+	local centre = Vector3.new((r.minX + r.maxX) / 2, 0, (r.minZ + r.maxZ) / 2)
+	local radius = Vector3.new(r.maxX - centre.X, 0, r.maxZ - centre.Z).Magnitude + Config.BASE_OUTLINE_PAD
+	circleLine(out, parent, floorsOf(raft), centre, radius, OUTLINE, 0.9, "BaseOutline", true)
 	return out
 end
 
@@ -298,11 +264,8 @@ local function refresh()
 				-- the big outline: soft gold, bright when the base is locked
 				b.part.Transparency = if sealed then 0 elseif night then 0.3 else 0.5
 				b.part.Color = if sealed then RED_ORANGE else OUTLINE
-			elseif b.lit then
-				b.part.Transparency = if night then 0 else 0.25
-				b.part.Size = Vector3.new(if sealed then 0.85 else 0.6, b.part.Size.Y, b.part.Size.Z)
 			else
-				b.part.Transparency = if night then 0.35 else 0.55
+				b.part.Transparency = if night then 0 else 0.25
 			end
 		end
 		if sealed and not v.sealed and raft.Name == `Raft_{game:GetService("Players").LocalPlayer.UserId}` then

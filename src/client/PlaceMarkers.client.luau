@@ -146,7 +146,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 	if typeof(list) == "string" then
 		for _, pair in string.split(list, ",") do
 			local who, place = string.match(pair, "^(.-):(.*)$")
-			if who and place and raft:GetAttribute("Met_" .. string.gsub(who, "[^%w_]", "")) ~= true then
+			if who and place and raft:GetAttribute("Met_" .. string.gsub(who, "[^%w_]", "")) ~= true
+				and Places.MissingKnown(raft, place) then
 				wanted[place] = who
 			end
 		end

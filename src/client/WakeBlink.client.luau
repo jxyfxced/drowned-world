@@ -23,6 +23,7 @@ player.CameraMaxZoomDistance = math.max(player.CameraMaxZoomDistance, 200) -- se
 local gui = Instance.new("ScreenGui")
 gui.Name = "WakeBlink"
 gui.IgnoreGuiInset = true
+gui.ScreenInsets = Enum.ScreenInsets.None -- phones: cover the notch and rounded corners too (brother A 2026-12-10)
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 50
 gui.Enabled = false
@@ -34,7 +35,7 @@ local function lid(top: boolean): Frame
 	local f = Instance.new("Frame")
 	f.Name = if top then "Top" else "Bottom"
 	f.AnchorPoint = Vector2.new(0.5, if top then 1 else 0)
-	f.Size = UDim2.fromScale(1.6, 0.75)
+	f.Size = UDim2.fromScale(2.2, 0.8) -- wide enough for a phone held sideways
 	f.BackgroundColor3 = Color3.new(0, 0, 0)
 	f.BorderSizePixel = 0
 	f.Parent = gui

@@ -1,18 +1,21 @@
 --!strict
--- The dinghy (brother A 2026-12-10: "also transportation"). Places are 200-800 studs from the raft and swimming
--- there is slow, so a crew can craft a Dinghy at the Workbench (Config.CRAFT_RECIPES): a little white boat with an
--- outboard motor from the drowned Sunny Bay marina (story.md "The dinghy"). While anyone on the crew has one in their
--- bag, the boat is moored at the raft's east edge.
---  * Press "Drive" (crew only): you sit in the driver's seat. W/S or the thumbstick = go/back, A/D = turn, jump = out.
---    A second seat takes a passenger.
---  * The server moves it (anchored, CFrame each Heartbeat from the VehicleSeat's Throttle/Steer): it stays on open water
---    (stops at land, buildings and rafts) and bobs on the waves.
+-- Boats (brother A 2026-12-10: "also transportation", then "couple different boats, add something they have in
+-- Florida", "boat physics", "a better graphic boat 3d"). Places are 200-800 studs from the raft, so a crew can craft a
+-- boat (Config.CRAFT_RECIPES): a Dinghy from the drowned marina, a Jet Ski (fast) or a Florida swamp Airboat (big fan,
+-- 4 seats, slides in turns). While anyone on the crew has one in their bag, it is moored at the raft's east edge.
+--  * "Drive" (crew only) seats you at the wheel; W/S or the stick = go/back, A/D = turn, jump = out. "Ride" = a seat.
+--  * Arcade boat physics on the server (anchored, CFrame each Heartbeat from the VehicleSeat's Throttle/Steer):
+--    momentum, sideways drift that the hull's Grip slowly stops, smooth turning, nose up with speed, lean in turns,
+--    bob on the waves, a bounce back off land, buildings and rafts. It stays on open water.
+--  * Looks: plain parts, or a Studio AI mesh when the place has one (MapTemplates model tagged "BoatLook", attribute
+--    Kind = the boat, optional Yaw degrees to turn its bow to -Z); the plain parts then hide, the seats stay.
 --  * Left empty far away for BOAT_RETURN_SECONDS, it drifts home to its mooring.
--- Tunables: Config "-- Dinghy" (BOAT_*).
+-- Tunables: Config.BOATS, BOAT_ORDER, BOAT_RETURN_SECONDS, BOAT_BOUNCE.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
@@ -25,15 +28,19 @@ local HULL_Y = SEA_Y + 0.35
 
 type Boat = {
 	raft: Model,
+	kind: string,
 	model: Model,
 	seat: VehicleSeat,
 	yaw: number,
+	yawRate: number,
 	pos: Vector3,
-	speed: number,
+	vel: Vector3,
 	home: CFrame,
 	idleSince: number,
+	bumpAt: number,
+	blades: { { part: BasePart, offset: CFrame } },
 }
-local boats: { [Model]: Boat } = {}
+local boats: { [Model]: { [string]: Boat } } = {}
 local folder: Folder
 
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
@@ -61,8 +68,8 @@ local function wedge(parent: Instance, name: string, size: Vector3, cf: CFrame, 
 	w.Parent = parent
 end
 
--- Where the boat waits: off the raft's easternmost edge floor, bow pointing out to sea.
-local function mooring(raft: Model): CFrame?
+-- Where a boat waits: off the raft's easternmost edge floor, bow out to sea; each kind a little further along.
+local function mooring(raft: Model, kind: string): CFrame?
 	local best: BasePart? = nil
 	for _, p in Light.EdgePieces(raft) do
 		if not best or p.Position.X > best.Position.X then
@@ -72,70 +79,187 @@ local function mooring(raft: Model): CFrame?
 	if not best then
 		return nil
 	end
-	local at = Vector3.new(best.Position.X + best.Size.X / 2 + 4, HULL_Y, best.Position.Z)
+	-- in a row along the edge, bow to stern with a 2-stud gap, centred on that floor
+	local total = 0
+	for _, k in Config.BOAT_ORDER do
+		total += Config.BOATS[k].Size.Z + 2
+	end
+	local z = best.Position.Z - total / 2
+	for _, k in Config.BOAT_ORDER do
+		local len = Config.BOATS[k].Size.Z
+		if k == kind then
+			z += len / 2
+			break
+		end
+		z += len + 2
+	end
+	local at = Vector3.new(best.Position.X + best.Size.X / 2 + Config.BOATS[kind].Size.X / 2 + 1, HULL_Y, z)
 	return CFrame.lookAt(at, at + Vector3.new(0, 0, -1))
 end
 
--- A small white dinghy with a red stripe, two bench seats and an outboard motor. Built at the origin facing -Z.
-local function build(raft: Model, home: CFrame): (Model, VehicleSeat)
-	local m = Instance.new("Model")
-	m.Name = "Dinghy"
-	m:SetAttribute("Raft", raft.Name)
-	local WHITE = Color3.fromRGB(245, 245, 240)
-	local RED = Color3.fromRGB(220, 60, 50)
-	local WOOD = Color3.fromRGB(150, 104, 64)
-	local o = CFrame.new()
-	local hull = part(m, "Hull", Vector3.new(4.4, 1.2, 7), o, WHITE)
-	m.PrimaryPart = hull
-	part(m, "Stripe", Vector3.new(4.5, 0.3, 7.05), o * CFrame.new(0, 0.3, 0), RED)
-	part(m, "Floor", Vector3.new(3.6, 0.1, 6.4), o * CFrame.new(0, 0.62, 0), WOOD, Enum.Material.WoodPlanks)
-	wedge(m, "Bow", Vector3.new(4.4, 1.2, 2.4), o * CFrame.new(0, 0, -4.7) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, math.pi), WHITE)
-	for _, x in { -2.15, 2.15 } do
-		part(m, "Rail", Vector3.new(0.3, 0.4, 7), o * CFrame.new(x, 0.75, 0), WHITE)
-	end
-	part(m, "Bench", Vector3.new(3.6, 0.3, 1), o * CFrame.new(0, 0.9, -1.6), WOOD, Enum.Material.Wood)
-	local seat = Instance.new("VehicleSeat")
-	seat.Name = "DriverSeat"
+local function seatOf(m: Model, name: string, cf: CFrame, size: Vector3, driver: boolean): Seat | VehicleSeat
+	local seat: any = Instance.new(if driver then "VehicleSeat" else "Seat")
+	seat.Name = name
 	seat.Anchored = true
-	seat.Size = Vector3.new(2, 0.4, 1.6)
-	seat.CFrame = o * CFrame.new(0, 0.95, 1.9)
-	seat.Color = WOOD
-	seat.Material = Enum.Material.Wood
-	seat.CanTouch = false -- no sitting by bumping into it: the Drive prompt seats you
-	seat.HeadsUpDisplay = false
-	seat.MaxSpeed = Config.BOAT_SPEED
+	seat.Size = size
+	seat.CFrame = cf
+	seat.Transparency = 1
+	seat.CanTouch = false -- no sitting by bumping into it: the prompts seat you
+	if driver then
+		seat.HeadsUpDisplay = false
+	end
 	seat.Parent = m
-	local back = Instance.new("Seat")
-	back.Name = "PassengerSeat"
-	back.Anchored = true
-	back.Size = Vector3.new(2, 0.4, 1.4)
-	back.CFrame = o * CFrame.new(0, 0.95, -1.6)
-	back.Transparency = 1
-	back.CanTouch = false
-	back.Parent = m
-	part(m, "Motor", Vector3.new(1, 1.4, 1), o * CFrame.new(0, 1.1, 3.8), Color3.fromRGB(40, 44, 52), Enum.Material.Metal)
-	part(m, "MotorCap", Vector3.new(1.1, 0.4, 1.1), o * CFrame.new(0, 1.9, 3.8), RED)
-	part(m, "Prop", Vector3.new(0.3, 1.4, 0.3), o * CFrame.new(0, -0.2, 3.8), Color3.fromRGB(70, 74, 80), Enum.Material.Metal)
+	return seat
+end
+
+-- The plain-parts look of each boat, built at the origin facing -Z. Returns the driver seat.
+local WHITE = Color3.fromRGB(245, 245, 240)
+local RED = Color3.fromRGB(220, 60, 50)
+local WOOD = Color3.fromRGB(150, 104, 64)
+local DARK = Color3.fromRGB(40, 44, 52)
+local LOOKS: { [string]: (Model) -> () } = {
+	Dinghy = function(m: Model)
+		local o = CFrame.new()
+		m.PrimaryPart = part(m, "Hull", Vector3.new(4.4, 1.2, 7), o, WHITE)
+		part(m, "Stripe", Vector3.new(4.5, 0.3, 7.05), o * CFrame.new(0, 0.3, 0), RED)
+		part(m, "Floor", Vector3.new(3.6, 0.1, 6.4), o * CFrame.new(0, 0.62, 0), WOOD, Enum.Material.WoodPlanks)
+		wedge(m, "Bow", Vector3.new(4.4, 1.2, 2.4), o * CFrame.new(0, 0, -4.7) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, math.pi), WHITE)
+		for _, x in { -2.15, 2.15 } do
+			part(m, "Rail", Vector3.new(0.3, 0.4, 7), o * CFrame.new(x, 0.75, 0), WHITE)
+		end
+		part(m, "Bench", Vector3.new(3.6, 0.3, 1), o * CFrame.new(0, 0.9, -1.6), WOOD, Enum.Material.Wood)
+		part(m, "BackBench", Vector3.new(2, 0.3, 1.4), o * CFrame.new(0, 0.9, 1.9), WOOD, Enum.Material.Wood)
+		seatOf(m, "DriverSeat", o * CFrame.new(0, 0.95, 1.9), Vector3.new(2, 0.4, 1.6), true)
+		seatOf(m, "Seat1", o * CFrame.new(0, 0.95, -1.6), Vector3.new(2, 0.4, 1.4), false)
+		part(m, "Motor", Vector3.new(1, 1.4, 1), o * CFrame.new(0, 1.1, 3.8), DARK, Enum.Material.Metal)
+		part(m, "MotorCap", Vector3.new(1.1, 0.4, 1.1), o * CFrame.new(0, 1.9, 3.8), RED)
+		part(m, "Prop", Vector3.new(0.3, 1.4, 0.3), o * CFrame.new(0, -0.2, 3.8), Color3.fromRGB(70, 74, 80), Enum.Material.Metal)
+	end,
+	JetSki = function(m: Model)
+		local o = CFrame.new()
+		local YELLOW = Color3.fromRGB(255, 205, 40)
+		local BLUE = Color3.fromRGB(30, 120, 220)
+		m.PrimaryPart = part(m, "Hull", Vector3.new(2.8, 1.1, 5), o, YELLOW)
+		wedge(m, "Bow", Vector3.new(2.8, 1.1, 2), o * CFrame.new(0, 0, -3.5) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, math.pi), YELLOW)
+		part(m, "Stripe", Vector3.new(2.85, 0.3, 5.05), o * CFrame.new(0, -0.2, 0), BLUE)
+		part(m, "Saddle", Vector3.new(1.4, 0.6, 3.2), o * CFrame.new(0, 0.85, 0.6), DARK)
+		part(m, "Dash", Vector3.new(2, 0.8, 1), o * CFrame.new(0, 0.9, -1.6), BLUE)
+		part(m, "Bars", Vector3.new(2.4, 0.25, 0.25), o * CFrame.new(0, 1.55, -1.3), DARK, Enum.Material.Metal)
+		part(m, "Rear", Vector3.new(2.4, 0.3, 0.6), o * CFrame.new(0, 0.6, 2.4), BLUE)
+		seatOf(m, "DriverSeat", o * CFrame.new(0, 1.15, -0.1), Vector3.new(1.4, 0.4, 1.4), true)
+		seatOf(m, "Seat1", o * CFrame.new(0, 1.15, 1.5), Vector3.new(1.4, 0.4, 1.2), false)
+		part(m, "Prop", Vector3.new(0.6, 0.6, 0.4), o * CFrame.new(0, -0.3, 2.6), DARK, Enum.Material.Metal)
+	end,
+	Airboat = function(m: Model)
+		local o = CFrame.new()
+		local TEAL = Color3.fromRGB(30, 170, 160)
+		local ORANGE = Color3.fromRGB(255, 140, 40)
+		m.PrimaryPart = part(m, "Hull", Vector3.new(6.5, 1, 10), o, TEAL)
+		wedge(m, "Bow", Vector3.new(6.5, 1, 2), o * CFrame.new(0, 0.35, -5.9) * CFrame.Angles(math.rad(-20), 0, 0) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, math.pi), TEAL)
+		part(m, "Deck", Vector3.new(6.1, 0.1, 9.6), o * CFrame.new(0, 0.52, 0), Color3.fromRGB(110, 110, 104), Enum.Material.DiamondPlate)
+		for _, x in { -3.15, 3.15 } do
+			part(m, "Rail", Vector3.new(0.3, 0.5, 10), o * CFrame.new(x, 0.75, 0), ORANGE)
+		end
+		part(m, "Bench", Vector3.new(5, 0.5, 1.2), o * CFrame.new(0, 1, -2.4), WOOD, Enum.Material.Wood)
+		part(m, "Tower", Vector3.new(1.6, 2.6, 1.6), o * CFrame.new(0, 1.8, 1.8), Color3.fromRGB(80, 84, 90), Enum.Material.Metal)
+		part(m, "Chair", Vector3.new(1.8, 0.4, 1.8), o * CFrame.new(0, 3.2, 1.8), WOOD, Enum.Material.Wood)
+		seatOf(m, "DriverSeat", o * CFrame.new(0, 3.45, 1.8), Vector3.new(1.6, 0.4, 1.6), true)
+		for i, x in { -1.6, 0, 1.6 } do
+			seatOf(m, `Seat{i}`, o * CFrame.new(x, 1.35, -2.4), Vector3.new(1.4, 0.4, 1.1), false)
+		end
+		local cage = part(m, "Cage", Vector3.new(0.4, 6, 6), o * CFrame.new(0, 3.8, 4.4) * CFrame.Angles(0, math.rad(90), 0), ORANGE, Enum.Material.Metal)
+		cage.Shape = Enum.PartType.Cylinder
+		cage.Transparency = 0.55
+		part(m, "Engine", Vector3.new(1.6, 1.6, 1.4), o * CFrame.new(0, 3.8, 3.5), DARK, Enum.Material.Metal)
+		for b = 0, 1 do
+			part(m, "Blade", Vector3.new(0.6, 5.2, 0.2), o * CFrame.new(0, 3.8, 4.15) * CFrame.Angles(0, 0, b * math.pi / 2), Color3.fromRGB(240, 240, 240))
+		end
+		part(m, "Prop", Vector3.new(0.4, 0.4, 0.4), o * CFrame.new(0, 3.8, 4.6), DARK)
+	end,
+}
+
+-- A Studio AI mesh for this boat, if the shared place has one (MapService moved Workspace.Map to MapTemplates).
+local function meshLook(kind: string): Instance?
+	for _, t in CollectionService:GetTagged("BoatLook") do
+		if t:GetAttribute("Kind") == kind and t:IsDescendantOf(game:GetService("ReplicatedStorage")) then
+			return t
+		end
+	end
+	return nil
+end
+
+local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSeat)
+	local info = Config.BOATS[kind]
+	local m = Instance.new("Model")
+	m.Name = kind
+	m:SetAttribute("Raft", raft.Name)
+	m:SetAttribute("Boat", kind)
+	LOOKS[kind](m)
+	local hull = m.PrimaryPart :: BasePart
+	local seat = m:FindFirstChild("DriverSeat") :: VehicleSeat
+	seat.MaxSpeed = info.Speed
+	local look = meshLook(kind)
+	if look then
+		-- The mesh is the look: scale it to the boat's length, sit it on the hull; the plain parts hide (seats stay).
+		local clone = look:Clone()
+		for _, d in clone:GetDescendants() do
+			if d:IsA("Script") or d:IsA("LocalScript") then
+				d:Destroy()
+			end
+		end
+		CollectionService:RemoveTag(clone, "BoatLook")
+		local cf, size
+		if clone:IsA("Model") then
+			cf, size = clone:GetBoundingBox()
+		else
+			cf, size = (clone :: BasePart).CFrame, (clone :: BasePart).Size
+		end
+		local yaw = math.rad(tonumber(look:GetAttribute("Yaw")) or 0)
+		local turned = math.abs(math.sin(yaw)) > 0.7 -- turned a quarter: its length is along X
+		local long = if turned then size.X else size.Z
+		local scale = info.Size.Z / math.max(long, 0.1)
+		if clone:IsA("Model") then
+			clone:ScaleTo(clone:GetScale() * scale)
+			cf, size = clone:GetBoundingBox()
+			clone:PivotTo(CFrame.new(0, size.Y / 2 - 0.6, 0) * CFrame.Angles(0, yaw, 0) * (cf:Inverse() * clone:GetPivot()))
+		elseif clone:IsA("BasePart") then
+			clone.Size *= scale
+			clone.CFrame = CFrame.new(0, clone.Size.Y / 2 - 0.6, 0) * CFrame.Angles(0, yaw, 0) * (cf.Rotation)
+		end
+		clone.Name = "Look"
+		clone.Parent = m
+		for _, d in m:GetChildren() do
+			if d:IsA("BasePart") and not d:IsA("Seat") and not d:IsA("VehicleSeat") then
+				d.Transparency = 1
+			end
+		end
+	end
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
-			p.CanCollide = p == hull or p.Name == "Floor" or p.Name == "Rail"
+			p.Anchored = true
+			p.CanCollide = p == hull or p.Name == "Floor" or p.Name == "Deck" or p.Name == "Rail"
+			p.CanTouch = false
 			p.Massless = true
 		end
 	end
-	-- prompts: Drive (driver seat) and Ride (passenger seat)
+	-- prompts: Drive (driver seat) and Ride (every other seat)
 	local drive = Instance.new("ProximityPrompt")
 	drive.Name = "DrivePrompt"
 	drive.ActionText = "Drive"
-	drive.ObjectText = "🚤 Dinghy"
+	drive.ObjectText = `{info.Icon} {info.Title}`
 	drive.HoldDuration = 0
 	drive.MaxActivationDistance = 12
 	drive.RequiresLineOfSight = false
 	drive.Parent = seat
-	local ride = drive:Clone()
-	ride.Name = "RidePrompt"
-	ride.ActionText = "Ride"
-	ride.KeyboardKeyCode = Enum.KeyCode.R
-	ride.Parent = back
+	for _, s in m:GetChildren() do
+		if s:IsA("Seat") then
+			local ride = drive:Clone()
+			ride.Name = "RidePrompt"
+			ride.ActionText = "Ride"
+			ride.KeyboardKeyCode = Enum.KeyCode.R
+			ride.Parent = s
+		end
+	end
 	-- the wake behind the motor
 	local wake = Instance.new("ParticleEmitter")
 	wake.Name = "Wake"
@@ -146,15 +270,19 @@ local function build(raft: Model, home: CFrame): (Model, VehicleSeat)
 	wake.Lifetime = NumberRange.new(0.8, 1.4)
 	wake.Speed = NumberRange.new(1, 3)
 	wake.Rate = 0
-	wake.Parent = m:FindFirstChild("Prop")
+	local holder = Instance.new("Attachment")
+	holder.Name = "WakeAt"
+	holder.Position = Vector3.new(0, -0.3, info.Size.Z / 2 - 0.5)
+	holder.Parent = hull
+	wake.Parent = holder
 	m:PivotTo(home)
 	m.Parent = folder
 	return m, seat
 end
 
-local function crewHasBoat(raft: Model): boolean
+local function owns(raft: Model, kind: string): boolean
 	for _, p in Players:GetPlayers() do
-		if RaftService.GetPlayRaft(p) == raft and ((p:GetAttribute("Item_Dinghy") :: number?) or 0) > 0 then
+		if RaftService.GetPlayRaft(p) == raft and ((p:GetAttribute(`Item_{kind}`) :: number?) or 0) > 0 then
 			return true
 		end
 	end
@@ -171,40 +299,45 @@ local function sitIn(player: Player, seat: Seat | VehicleSeat, b: Boat)
 	end
 end
 
-local function make(raft: Model)
-	local home = mooring(raft)
+local function make(raft: Model, kind: string)
+	local home = mooring(raft, kind)
 	if not home then
 		return
 	end
-	local model, seat = build(raft, home)
+	local model, seat = build(raft, kind, home)
 	local _, yaw, _ = home:ToOrientation()
-	local b: Boat = { raft = raft, model = model, seat = seat, yaw = yaw, pos = home.Position, speed = 0, home = home, idleSince = os.clock() }
-	boats[raft] = b
-	local drive = seat:FindFirstChild("DrivePrompt") :: ProximityPrompt
-	drive.Triggered:Connect(function(player)
-		sitIn(player, seat, b)
-	end)
-	local back = model:FindFirstChild("PassengerSeat") :: Seat
-	local ride = back:FindFirstChild("RidePrompt") :: ProximityPrompt
-	ride.Triggered:Connect(function(player)
-		sitIn(player, back, b)
-	end)
-	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
-		drive.Enabled = seat.Occupant == nil
-		if seat.Occupant == nil then
-			b.idleSince = os.clock()
+	local b: Boat = { raft = raft, kind = kind, model = model, seat = seat, yaw = yaw, yawRate = 0, pos = home.Position, vel = Vector3.zero, home = home, idleSince = os.clock(), bumpAt = 0, blades = {} }
+	local pivot = model:GetPivot()
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and d.Name == "Blade" then
+			table.insert(b.blades, { part = d, offset = pivot:ToObjectSpace(d.CFrame) })
 		end
-	end)
-	back:GetPropertyChangedSignal("Occupant"):Connect(function()
-		ride.Enabled = back.Occupant == nil
-	end)
+	end
+	boats[raft] = boats[raft] or {}
+	boats[raft][kind] = b
+	for _, s in model:GetChildren() do
+		local prompt = (s:FindFirstChild("DrivePrompt") or s:FindFirstChild("RidePrompt")) :: ProximityPrompt?
+		if prompt and (s:IsA("Seat") or s:IsA("VehicleSeat")) then
+			local sitPart = s :: Seat
+			prompt.Triggered:Connect(function(player)
+				sitIn(player, sitPart, b)
+			end)
+			sitPart:GetPropertyChangedSignal("Occupant"):Connect(function()
+				prompt.Enabled = sitPart.Occupant == nil
+				if sitPart == (seat :: any) and seat.Occupant == nil then
+					b.idleSince = os.clock()
+				end
+			end)
+		end
+	end
 end
 
-local function remove(raft: Model)
-	local b = boats[raft]
+local function remove(raft: Model, kind: string)
+	local list = boats[raft]
+	local b = list and list[kind]
 	if b then
 		b.model:Destroy()
-		boats[raft] = nil
+		list[kind] = nil
 	end
 end
 
@@ -235,49 +368,76 @@ local function blocked(b: Boat, from: Vector3, dir: Vector3, dist: number): bool
 	return hit ~= nil and hit.Instance.CanCollide
 end
 
+local function stepBoat(b: Boat, dt: number, now: number)
+	local info = Config.BOATS[b.kind]
+	local seat = b.seat
+	local driving = seat.Occupant ~= nil
+	local throttle = if driving then seat.ThrottleFloat else 0
+	local steer = if driving then seat.SteerFloat else 0
+	local look = Vector3.new(-math.sin(b.yaw), 0, -math.cos(b.yaw))
+	local right = Vector3.new(-look.Z, 0, look.X)
+	local fwd = b.vel:Dot(look)
+	local side = b.vel:Dot(right)
+	-- thrust toward the wanted speed (backing up is slow); with no throttle the boat glides to a stop
+	local target = throttle * (if throttle < 0 then info.Speed * 0.4 else info.Speed)
+	local accel = if throttle ~= 0 and math.abs(target) > math.abs(fwd) then info.Accel else info.Accel * 0.6
+	fwd += math.clamp(target - fwd, -accel * dt, accel * dt)
+	side *= math.exp(-info.Grip * dt) -- the hull grips the water: sliding stops slowly (drift in turns)
+	-- turning eases in and out, works best when moving (a little on the spot so you can line up)
+	local speedFrac = math.clamp(math.abs(fwd) / info.Speed, 0, 1)
+	local wantRate = -steer * info.Turn * (0.3 + 0.7 * speedFrac) * (if fwd < -0.5 then -1 else 1)
+	b.yawRate += (wantRate - b.yawRate) * math.min(1, dt * 5)
+	b.yaw += b.yawRate * dt
+	b.vel = look * fwd + right * side
+	local move = b.vel * dt
+	if move.Magnitude > 1e-3 then
+		local dir = move.Unit
+		local nose = b.pos + dir * (info.Size.Z / 2)
+		if blocked(b, nose, dir, move.Magnitude + 1.2) or not openWater(b.pos + move + dir * (info.Size.Z / 2)) then
+			b.vel = -b.vel * Config.BOAT_BOUNCE -- bump: bounce back off land, buildings and rafts
+			b.bumpAt = now
+		else
+			b.pos += move
+		end
+	end
+	-- empty and far from home for a while: drift back to the mooring
+	if not driving and (b.pos - b.home.Position).Magnitude > 30 and now - b.idleSince > Config.BOAT_RETURN_SECONDS then
+		local _, yaw, _ = b.home:ToOrientation()
+		b.pos, b.yaw, b.vel, b.yawRate = b.home.Position, yaw, Vector3.zero, 0
+		b.idleSince = now
+	end
+	-- the look: bob on the waves, nose up when fast, lean into turns, a shake after a bump
+	local bob = math.sin(now * 1.8 + b.pos.X * 0.05) * 0.14 + speedFrac * 0.25
+	local shake = if now - b.bumpAt < 0.4 then math.sin(now * 60) * 0.05 * (1 - (now - b.bumpAt) / 0.4) else 0
+	local pitch = speedFrac * 0.09 * (if fwd >= 0 then 1 else -1) + math.sin(now * 1.1 + b.pos.Z * 0.04) * 0.02 + shake
+	local roll = math.sin(now * 1.3) * 0.03 + b.yawRate * speedFrac * 0.12 + side / info.Speed * 0.15
+	local cf = CFrame.new(b.pos.X, HULL_Y + bob, b.pos.Z) * CFrame.Angles(0, b.yaw, 0) * CFrame.Angles(pitch, 0, roll)
+	b.model:PivotTo(cf)
+	if #b.blades > 0 then -- the airboat's fan spins with the throttle
+		local spin = now * (6 + math.abs(throttle) * 30)
+		for i, bl in b.blades do
+			bl.part.CFrame = cf * bl.offset * CFrame.Angles(0, 0, spin + i)
+		end
+	end
+	local wake = b.model:FindFirstChild("Wake", true) :: ParticleEmitter?
+	if wake then
+		wake.Rate = b.vel.Magnitude * 1.5
+	end
+end
+
 local function step(dt: number)
 	local now = os.clock()
-	for _, b in boats do
-		local seat = b.seat
-		local driving = seat.Occupant ~= nil
-		local throttle = if driving then seat.ThrottleFloat else 0
-		local steer = if driving then seat.SteerFloat else 0
-		local target = throttle * (if throttle < 0 then Config.BOAT_SPEED * 0.4 else Config.BOAT_SPEED)
-		local accel = if math.abs(target) > math.abs(b.speed) then Config.BOAT_ACCEL else Config.BOAT_ACCEL * 1.5
-		b.speed += math.clamp(target - b.speed, -accel * dt, accel * dt)
-		-- turning works best when moving (a little on the spot so you can line up)
-		local turnRate = Config.BOAT_TURN * (0.35 + 0.65 * math.min(1, math.abs(b.speed) / Config.BOAT_SPEED))
-		b.yaw -= steer * turnRate * dt * (if b.speed < -0.5 then -1 else 1)
-		local look = Vector3.new(-math.sin(b.yaw), 0, -math.cos(b.yaw))
-		local move = look * b.speed * dt
-		if move.Magnitude > 0 then
-			local bow = b.pos + look * (if b.speed >= 0 then 4.6 else -4.2)
-			local next = b.pos + move
-			if blocked(b, bow, if b.speed >= 0 then look else -look, move.Magnitude + 1.5) or not openWater(next + look * (if b.speed >= 0 then 4 else -4)) then
-				b.speed = 0 -- bump: stop at land, buildings and rafts
-			else
-				b.pos = next
-			end
-		end
-		-- empty and far from home for a while: drift back to the mooring
-		if not driving and (b.pos - b.home.Position).Magnitude > 30 and now - b.idleSince > Config.BOAT_RETURN_SECONDS then
-			local _, yaw, _ = b.home:ToOrientation()
-			b.pos, b.yaw, b.speed = b.home.Position, yaw, 0
-			b.idleSince = now
-		end
-		local bob = math.sin(now * 1.8 + b.pos.X * 0.05) * 0.12
-		local roll = math.sin(now * 1.3) * 0.03 - steer * math.min(1, math.abs(b.speed) / Config.BOAT_SPEED) * 0.12
-		local pitch = math.clamp(b.speed / Config.BOAT_SPEED, -1, 1) * 0.06
-		b.model:PivotTo(CFrame.new(b.pos.X, HULL_Y + bob, b.pos.Z) * CFrame.Angles(0, b.yaw, 0) * CFrame.Angles(pitch, 0, roll))
-		local wake = b.model:FindFirstChild("Wake", true) :: ParticleEmitter?
-		if wake then
-			wake.Rate = math.abs(b.speed) * 1.5
+	for _, list in boats do
+		for _, b in list do
+			stepBoat(b, dt, now)
 		end
 	end
 end
 
-function BoatService.Get(raft: Model): Model?
-	local b = boats[raft]
+-- The crew's boat of a kind (nil if they have none moored).
+function BoatService.Get(raft: Model, kind: string?): Model?
+	local list = boats[raft]
+	local b = list and list[kind or "Dinghy"]
 	return b and b.model
 end
 
@@ -292,16 +452,25 @@ function BoatService.Start()
 	task.spawn(function()
 		while true do
 			local rafts = workspace:FindFirstChild("Rafts")
-			for raft in boats do
-				if not raft.Parent or not crewHasBoat(raft) then
-					remove(raft)
+			for raft, list in boats do
+				for kind in list do
+					if not raft.Parent or not owns(raft, kind) then
+						remove(raft, kind)
+					end
+				end
+				if not raft.Parent then
+					boats[raft] = nil
 				end
 			end
 			for _, raft in if rafts then rafts:GetChildren() else {} do
-				if raft:IsA("Model") and not boats[raft] and raft:GetAttribute("OriginX") ~= nil and crewHasBoat(raft) then
-					local ok, err = pcall(make, raft)
-					if not ok then
-						warn("BoatService:", err)
+				if raft:IsA("Model") and raft:GetAttribute("OriginX") ~= nil then
+					for _, kind in Config.BOAT_ORDER do
+						if not (boats[raft] and boats[raft][kind]) and owns(raft, kind) then
+							local ok, err = pcall(make, raft, kind)
+							if not ok then
+								warn("BoatService:", err)
+							end
+						end
 					end
 				end
 			end

@@ -31,7 +31,7 @@ local RaftSpots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local CrewService = require(script.Parent:WaitForChild("CrewService")) -- requires RaftService lazily: no cycle
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
-export type PieceData = { x: number, z: number, pieceType: string, health: number }
+export type PieceData = { x: number, z: number, pieceType: string, health: number, addon: string? }
 
 local RaftService = {}
 
@@ -313,6 +313,19 @@ local function remove(player: Player, raft: Model, x: number, z: number, _pieceT
 		return false, "no piece"
 	end
 	local pieceType = piece:GetAttribute("PieceType")
+	local addonKind = piece:GetAttribute("Addon")
+	if typeof(addonKind) == "string" then -- a wall / tower comes off first, back to the bag
+		if not InventoryService.HasRoom(player, addonKind) then
+			return false, "bag full"
+		end
+		piece:SetAttribute("Addon", nil)
+		local parts = piece:FindFirstChild("AddonParts")
+		if parts then
+			parts:Destroy()
+		end
+		InventoryService.Add(player, addonKind, 1)
+		return true, nil
+	end
 	if pieceType == "Core" or pieceType == "Hearth" then
 		return false, "this floor stays"
 	end
@@ -382,7 +395,171 @@ local function torch(player: Player, raft: Model, x: number, z: number, kind: an
 	return true, nil
 end
 
+-- Floor add-ons (Config.FLOOR_ADDONS): the shape is plain anchored parts in a "AddonParts" folder under the floor,
+-- rebuilt whenever the raft's floors change (a wall only stands on sides that face the water).
+local WOOD = Color3.fromRGB(196, 136, 82)
+local WOOD_DARK = Color3.fromRGB(150, 100, 62)
+local FLAG = Color3.fromRGB(255, 92, 40)
+local function addonPart(folder: Instance, size: Vector3, cf: CFrame, color: Color3): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = Enum.Material.WoodPlanks
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanTouch = false
+	p.Parent = folder
+	return p
+end
+
+local function buildAddon(raft: Model, piece: BasePart)
+	local old = piece:FindFirstChild("AddonParts")
+	if old then
+		old:Destroy()
+	end
+	local kind = piece:GetAttribute("Addon")
+	local info = if typeof(kind) == "string" then (Config.FLOOR_ADDONS :: any)[kind] else nil
+	if not info then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "AddonParts"
+	local cell = Config.RAFT_CELL_SIZE
+	local half = cell / 2
+	local top = piece.Position.Y + piece.Size.Y / 2
+	local base = CFrame.new(piece.Position.X, top, piece.Position.Z)
+	local gx, gz = piece:GetAttribute("GridX") :: number, piece:GetAttribute("GridZ") :: number
+	if kind == "Wall" then
+		local h = info.Height
+		for _, d in NEIGHBOURS do
+			if not getPiece(raft, gx + d[1], gz + d[2]) then
+				local dir = Vector3.new(d[1], 0, d[2])
+				local side = base * CFrame.lookAt(Vector3.zero, dir) -- -Z of this frame points out to the water
+				local edge = side * CFrame.new(0, 0, -(half - 0.45))
+				for b = 0, 2 do -- three boards with gaps
+					addonPart(folder, Vector3.new(cell - 0.4, h * 0.24, 0.5), edge * CFrame.new(0, h * (0.17 + b * 0.31), 0), WOOD)
+				end
+				for _, x in { -(half - 0.5), half - 0.5 } do
+					addonPart(folder, Vector3.new(0.9, h + 0.4, 0.9), edge * CFrame.new(x, (h + 0.4) / 2, 0), WOOD_DARK)
+				end
+			end
+		end
+	elseif kind == "Lookout" then
+		local h = info.Height
+		-- Stairs along -X side going up toward +Z, a top deck over the rest (and a bit past the floor), rails, a flag.
+		local steps = math.ceil(h)
+		local run = cell - 2
+		for k = 1, steps do
+			local rise = h * k / steps
+			local z0 = -run / 2 + run * (k - 1) / steps
+			addonPart(folder, Vector3.new(4.5, rise, run / steps), base * CFrame.new(-half + 2.25, rise / 2, z0 + run / steps / 2), if k % 2 == 0 then WOOD else WOOD_DARK)
+		end
+		local deck = addonPart(folder, Vector3.new(9, 0.8, 15), base * CFrame.new(3, h - 0.4, 0), WOOD)
+		deck.Name = "LookoutDeck"
+		addonPart(folder, Vector3.new(4.5, 0.8, 2.5), base * CFrame.new(-half + 2.25, h - 0.4, run / 2 + 1.25), WOOD)
+		for _, at in { Vector3.new(7, 0, 7), Vector3.new(7, 0, -7), Vector3.new(-1, 0, -7), Vector3.new(-1, 0, 7) } do
+			addonPart(folder, Vector3.new(1, h, 1), base * CFrame.new(at.X, h / 2, at.Z), WOOD_DARK)
+		end
+		local rail = 3
+		local function railBar(size: Vector3, at: Vector3)
+			addonPart(folder, size, base * CFrame.new(at.X, h + rail - 0.2, at.Z), WOOD_DARK)
+			addonPart(folder, Vector3.new(size.X, 0.3, size.Z), base * CFrame.new(at.X, h + rail * 0.45, at.Z), WOOD_DARK)
+		end
+		railBar(Vector3.new(0.5, 0.4, 15), Vector3.new(7.3, 0, 0))
+		railBar(Vector3.new(13.5, 0.4, 0.5), Vector3.new(0.75, 0, 7.3))
+		railBar(Vector3.new(9, 0.4, 0.5), Vector3.new(3, 0, -7.3))
+		railBar(Vector3.new(0.5, 0.4, 11), Vector3.new(-1.3, 0, -2))
+		railBar(Vector3.new(0.5, 0.4, 2.5), Vector3.new(-half + 0.2, 0, run / 2 + 1.25))
+		for _, at in { Vector3.new(7.3, 0, 7.3), Vector3.new(7.3, 0, -7.3), Vector3.new(-1.3, 0, -7.3), Vector3.new(-half + 0.2, 0, 7.3) } do
+			addonPart(folder, Vector3.new(0.5, rail, 0.5), base * CFrame.new(at.X, h + rail / 2, at.Z), WOOD_DARK)
+		end
+		local pole = addonPart(folder, Vector3.new(0.35, 7, 0.35), base * CFrame.new(6.8, h + 3.5, 6.8), Color3.fromRGB(240, 240, 240))
+		pole.Material = Enum.Material.SmoothPlastic
+		local flag = addonPart(folder, Vector3.new(0.15, 1.8, 3), base * CFrame.new(6.8, h + 6, 5.2), FLAG)
+		flag.Material = Enum.Material.Fabric
+	end
+	folder.Parent = piece
+end
+
+local function rebuildAddons(raft: Model)
+	for _, p in raft:GetChildren() do
+		if p:IsA("BasePart") and p:GetAttribute("Addon") ~= nil then
+			buildAddon(raft, p)
+		end
+	end
+end
+
+-- A floor added or gone changes which sides face the water: rebuild the walls once, a moment later.
+local addonDirty: { [Model]: boolean } = {}
+local function watchRaft(raft: Instance)
+	if not raft:IsA("Model") then
+		return
+	end
+	local function dirty()
+		if addonDirty[raft] then
+			return
+		end
+		addonDirty[raft] = true
+		task.defer(function()
+			addonDirty[raft] = nil
+			if raft.Parent then
+				rebuildAddons(raft)
+			end
+		end)
+	end
+	raft.ChildAdded:Connect(dirty)
+	raft.ChildRemoved:Connect(dirty)
+end
+
+-- Puts a wall / tower item on a floor (Config.FLOOR_ADDONS): raft piece attribute "Addon" = kind.
+local function addon(player: Player, raft: Model, x: number, z: number, kind: any): (boolean, string?)
+	local info = if typeof(kind) == "string" then (Config.FLOOR_ADDONS :: any)[kind] else nil
+	if not info then
+		return false, "bad addon"
+	end
+	local piece = getPiece(raft, x, z)
+	if not piece then
+		return false, "no piece"
+	end
+	local pieceType = piece:GetAttribute("PieceType")
+	if piece:GetAttribute("Addon") ~= nil or pieceType == "Core" or pieceType == "Hearth" or piece:GetAttribute("Machine") ~= nil then
+		return false, "no room here"
+	end
+	if kind == "Lookout" then
+		if piece:GetAttribute("Torch") ~= nil then
+			return false, "no room here"
+		end
+		local count = 0
+		for _, p in raft:GetChildren() do
+			if p:GetAttribute("Addon") == "Lookout" then
+				count += 1
+			end
+		end
+		if count >= info.MaxPerRaft then
+			return false, "too many towers"
+		end
+	elseif kind == "Wall" then
+		local edge = false
+		for _, d in NEIGHBOURS do
+			edge = edge or getPiece(raft, x + d[1], z + d[2]) == nil
+		end
+		if not edge then
+			return false, "walls go on the edge"
+		end
+	end
+	if InventoryService.Get(player, kind) < 1 then
+		return false, `need 1 {kind}`
+	end
+	InventoryService.Remove(player, kind, 1)
+	piece:SetAttribute("Addon", kind)
+	buildAddon(raft, piece)
+	return true, nil
+end
+
 local ACTIONS: { [string]: (Player, Model, number, number, any) -> (boolean, string?) } = {
+	Addon = addon,
 	Torch = torch,
 	Place = place,
 	Remove = remove,
@@ -575,6 +752,9 @@ function RaftService.Damage(raft: Model, x: number, z: number, amount: number): 
 	if not piece or typeof(amount) ~= "number" or not (amount > 0) then
 		return false
 	end
+	if piece:GetAttribute("Addon") == "Wall" then
+		amount *= Config.FLOOR_ADDONS.Wall.WallDamage -- the wall takes part of the hit
+	end
 	local health = (piece:GetAttribute("Health") :: number) - amount
 	local kind = piece:GetAttribute("PieceType")
 	if kind == "Core" or kind == "Hearth" then
@@ -640,6 +820,7 @@ function RaftService.GetLayout(player: Player): { PieceData }
 				z = child:GetAttribute("GridZ") :: number,
 				pieceType = child:GetAttribute("PieceType") :: string,
 				health = child:GetAttribute("Health") :: number,
+				addon = child:GetAttribute("Addon") :: string?,
 			})
 		end
 	end
@@ -665,7 +846,10 @@ function RaftService.LoadLayout(player: Player, layout: { PieceData })
 				and Config.RAFT_PIECES[pieceType] ~= nil
 				and not getPiece(raft, entry.x, entry.z)
 			then
-				makePiece(raft, entry.x, entry.z, pieceType, if typeof(entry.health) == "number" and entry.health == entry.health then entry.health else nil)
+				local p = makePiece(raft, entry.x, entry.z, pieceType, if typeof(entry.health) == "number" and entry.health == entry.health then entry.health else nil)
+				if typeof(entry.addon) == "string" and (Config.FLOOR_ADDONS :: any)[entry.addon] then
+					p:SetAttribute("Addon", entry.addon)
+				end
 			end
 		end
 	end
@@ -701,6 +885,10 @@ end
 
 function RaftService.Start()
 	requestEvent.OnServerEvent:Connect(onRequest)
+	raftsFolder.ChildAdded:Connect(watchRaft)
+	for _, r in raftsFolder:GetChildren() do
+		watchRaft(r)
+	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	for _, player in Players:GetPlayers() do

@@ -184,7 +184,7 @@ local function poster(parent: Instance, person: Person, pos: UDim2, size: UDim2,
 	end
 	label(paper, person.name, UDim2.fromScale(0.04, 0.72), UDim2.fromScale(0.92, 0.12), INK, Enum.Font.GothamBold, 3)
 	local entry = placeOf(person.place)
-	local where = if entry then `{entry.Icon} {entry.Title}` else "?"
+	local where = if entry and Places.MissingKnown(myRaft(), person.place) then `{entry.Icon} {entry.Title}` else "???"
 	label(paper, if person.saved then "✅ On your raft!" elseif person.found then "🆘 Help them!" else `Last seen: {where}`, UDim2.fromScale(0.04, 0.85), UDim2.fromScale(0.92, 0.12), if person.found then GREEN else Color3.fromRGB(90, 70, 60), Enum.Font.GothamBold, 3)
 	return paper
 end
