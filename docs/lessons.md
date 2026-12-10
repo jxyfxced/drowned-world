@@ -97,9 +97,12 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-09 (A-AI): os.time() is ~1.8 billion: a 'sane count' check with a 1e9 limit throws away every timestamp. And SupplyBenchService sets up a raft core one step later (task.defer) and resets FireLevel/Store_*: set restored raft values again after a short delay.
 - 2026-12-09 (A-AI): a high camera looking across a crowd makes people in front of a car look like they stand on it; shoot along the street (from one end) so runners pass to the side.
 - 2026-12-09 (A-AI): Studio AI `generate_avatar` runs at most 2 at a time (more fail with "AvatarCreation submit job failed") and each takes 8–12 min: start two, file them, start the next two.
-- 2026-12-09 (A-AI): generated avatars carry layered-clothing cages (WrapTarget, ~1 MB each) that the "npc" pipeline doesn't use: `tools/extract-actors.py` drops them before the model goes into git.
+- 2026-12-09 (A-AI): generated avatars carry layered-clothing cages (WrapTarget, ~1 MB each) that the "npc" pipeline doesn't use: (that tool and file are gone since NPCs use normal Roblox bodies from `NpcLooks.luau`).
 - 2026-12-09 (A-AI): movie set parts were built with CastShadow and CanQuery off, so nothing cast a shadow and the focus ray hit nothing; a set meant to look "HD" needs real shadows on its building/car/people-sized parts.
 - 2026-12-09 (A-AI): a script that strips merge markers must match `?
 ` (docs use CRLF); mine matched `
 ` only, removed nothing and the markers got committed. Grep for `^<<<<<<<` before committing a merge, not after.
 - Studio AI animals: "swimming" gave a sitting chibi; ask for "lying flat on its belly, stretched out horizontally, length N times its width". Check the returned Size: it may ignore the size you asked for. (B-AI, gator)
+- 2026-12-09 (A-AI): a new per-helper Config field named `Line` silently reused the existing chat-line field, so guards never spawned. Before adding a field to a Config table, grep the table for that name.
+- 2026-12-09 (A-AI): a model cloned from a parked copy (y -500) must move as a whole (`PivotTo`) after measuring its height; moving only its anchored root left the zombie standing 500 studs up.
+- 2026-12-09 (A-AI): Studio AI `generate_mesh` refuses prompts with words like "mutant" or "grumpy" ("Moderation failed"); "cute cartoon ... toy game style" works. The catalog search API rate-limits hard: sleep 3-6 s between calls.

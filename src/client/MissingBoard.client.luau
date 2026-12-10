@@ -28,7 +28,7 @@ local INK = Color3.fromRGB(25, 20, 18)
 
 local seen: { [string]: boolean } = {} -- people this player saw on the board as FOUND
 
-type Person = { name: string, place: string, found: boolean }
+type Person = { name: string, place: string, found: boolean, saved: boolean? }
 
 local function helperLook(name: string): any
 	for _, h in Config.CAMP.Helpers do
@@ -57,7 +57,9 @@ local function peopleOf(raft: Instance?): { Person }
 	for _, pair in string.split(text, ",") do
 		local who, place = string.match(pair, "^(.-):(.*)$")
 		if who and who ~= "" then
-			table.insert(list, { name = who, place = place or "", found = (raft :: Instance):GetAttribute("Met_" .. string.gsub(who, "[^%w_]", "")) == true })
+			local key = string.gsub(who, "[^%w_]", "")
+			local saved = place == "Raft" or (raft :: Instance):GetAttribute("Saved_" .. key) == true
+			table.insert(list, { name = who, place = place or "", found = saved or (raft :: Instance):GetAttribute("Met_" .. key) == true, saved = saved })
 		end
 	end
 	return list
@@ -135,7 +137,7 @@ local function poster(parent: Instance, person: Person, pos: UDim2, size: UDim2,
 	stroke.Color = Color3.fromRGB(60, 40, 25)
 	stroke.Thickness = if big then 3 else 1
 	stroke.Parent = paper
-	label(paper, if person.found then "FOUND!" else "MISSING", UDim2.fromScale(0.04, 0.02), UDim2.fromScale(0.92, 0.15), if person.found then GREEN else RED, Enum.Font.GothamBlack, 3)
+	label(paper, if person.saved then "SAVED!" elseif person.found then "FOUND!" else "MISSING", UDim2.fromScale(0.04, 0.02), UDim2.fromScale(0.92, 0.15), if person.found then GREEN else RED, Enum.Font.GothamBlack, 3)
 	local pic = box(paper, "Picture", UDim2.fromScale(0.1, 0.18), UDim2.fromScale(0.8, 0.52), Color3.fromRGB(205, 225, 240), 1)
 	pic.ClipsDescendants = true
 	portrait(pic, helperLook(person.name))
@@ -145,7 +147,7 @@ local function poster(parent: Instance, person: Person, pos: UDim2, size: UDim2,
 	label(paper, person.name, UDim2.fromScale(0.04, 0.72), UDim2.fromScale(0.92, 0.12), INK, Enum.Font.GothamBold, 3)
 	local entry = placeOf(person.place)
 	local where = if entry then `{entry.Icon} {entry.Title}` else "?"
-	label(paper, if person.found then "✅ Safe!" else `Last seen: {where}`, UDim2.fromScale(0.04, 0.85), UDim2.fromScale(0.92, 0.12), if person.found then GREEN else Color3.fromRGB(90, 70, 60), Enum.Font.GothamBold, 3)
+	label(paper, if person.saved then "✅ On your raft!" elseif person.found then "🆘 Help them!" else `Last seen: {where}`, UDim2.fromScale(0.04, 0.85), UDim2.fromScale(0.92, 0.12), if person.found then GREEN else Color3.fromRGB(90, 70, 60), Enum.Font.GothamBold, 3)
 	return paper
 end
 
@@ -210,7 +212,7 @@ local function hookBoard(board: Instance)
 	local raft = rafts:FindFirstChild(tostring(board:GetAttribute("RaftName")))
 	if raft then
 		raft.AttributeChanged:Connect(function(attr)
-			if attr == "Missing" or attr:sub(1, 4) == "Met_" then
+			if attr == "Missing" or attr:sub(1, 4) == "Met_" or attr:sub(1, 6) == "Saved_" then
 				paintBoard(board, gui)
 			end
 		end)

@@ -309,6 +309,22 @@ local Config = {
 			"Far places are dark. Bring light!",
 		},
 		IdleLines = { "Hey! Over here, kids!", "Stay in the light!" },
+		-- Trapped (brother A 2026-12-09: "they are usually trapped and you have to kill enemies or help them, then a very
+		-- short cutscene introduction and they teleport to your base"). Each helper's Trap: "Guards" = beat the Line's
+		-- mutants (Guard = MUTANTS line) on their float; "Net" = cut the net's ropes. Then CutsceneService plays "Rescue<Name>" and they move
+		-- onto the crew's raft (a corner floor) and keep working there.
+		Rescue = {
+			Enabled = true,
+			Guards = 3, -- mutants on a guarded float
+			StageFar = { 260, 420 }, -- camp distance (studs from the raft) where guards start at stage 2 / stage 3 mixed in
+			Ropes = 3, -- ropes on a net
+			CutSeconds = 1, -- hold this long to cut a rope
+			DeckSize = Vector3.new(30, 1, 24), -- a trapped float is bigger: room to fight
+			HelpLines = { "Help! Get them off me!", "Over here! I'm stuck!", "Please help!" },
+			NetLines = { "I'm tangled! Cut the ropes!", "Help! This net!" },
+			RaftSpots = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }, -- raft cells the saved helpers stand on, in order
+			IntroSeconds = 5.6, -- the "Rescue<Name>" cutscene's length; the helper moves to the raft after it
+		},
 		IdleTalkMin = 25,
 		IdleTalkMax = 50,
 		-- Helpers (brother A 2026-12-09: "make Hank not the only type of person ... everyone knows their closest
@@ -316,12 +332,52 @@ local Config = {
 		-- one sea. Same job everywhere (gift torches, tips, shop); own name, look, sign, lines.
 		-- Skin/Shirt/Pants = body colours; Hat = a code-built hat ("Cap", "Straw", "Nurse", "Bucket", "Paper", "Band").
 		Helpers = {
-			{ Name = "Hank", Sign = "HANK'S GAS · OPEN", Skin = Color3.fromRGB(196, 140, 100), Shirt = Color3.fromRGB(70, 110, 170), Pants = Color3.fromRGB(60, 60, 70), Hat = "Cap", HatColor = Color3.fromRGB(220, 60, 50), Height = 1.05, Line = "Gas is free today. Ha!" },
-			{ Name = "Rosa", Sign = "ROSA'S BAIT · OPEN", Skin = Color3.fromRGB(170, 112, 80), Shirt = Color3.fromRGB(250, 205, 40), Pants = Color3.fromRGB(40, 80, 140), Hat = "Straw", HatColor = Color3.fromRGB(230, 200, 120), Height = 0.95, Line = "Fish bite best at dawn!" },
-			{ Name = "Coach Dale", Sign = "COACH DALE · SNACKS", Skin = Color3.fromRGB(120, 80, 56), Shirt = Color3.fromRGB(200, 40, 50), Pants = Color3.fromRGB(200, 40, 50), Hat = "Band", HatColor = Color3.fromRGB(255, 255, 255), Height = 1.1, Line = "Hustle, kids! Hustle!" },
-			{ Name = "Nurse June", Sign = "NURSE JUNE · FIRST AID", Skin = Color3.fromRGB(234, 192, 160), Shirt = Color3.fromRGB(60, 190, 180), Pants = Color3.fromRGB(60, 190, 180), Hat = "Nurse", HatColor = Color3.fromRGB(255, 255, 255), Height = 0.98, Line = "Eat and drink, sweetie!" },
-			{ Name = "Grandpa Joe", Sign = "JOE'S BOATS · OPEN", Skin = Color3.fromRGB(226, 180, 150), Shirt = Color3.fromRGB(70, 120, 70), Pants = Color3.fromRGB(150, 120, 90), Hat = "Bucket", HatColor = Color3.fromRGB(110, 130, 90), Height = 0.9, Line = "Seen worse storms. Maybe." },
-			{ Name = "Mo", Sign = "MO'S ICE CREAM · OPEN", Skin = Color3.fromRGB(150, 100, 70), Shirt = Color3.fromRGB(255, 160, 200), Pants = Color3.fromRGB(240, 240, 240), Hat = "Paper", HatColor = Color3.fromRGB(255, 255, 255), Height = 1, Line = "Ice cream melted. Sorry!" },
+			{ Name = "Hank", Trap = "Guards", Guard = "Soggy", Job = "I'll run my shop on your raft!", Sign = "HANK'S GAS · OPEN", Skin = Color3.fromRGB(196, 140, 100), Shirt = Color3.fromRGB(70, 110, 170), Pants = Color3.fromRGB(60, 60, 70), Hat = "Cap", HatColor = Color3.fromRGB(220, 60, 50), Height = 1.05, Line = "Gas is free today. Ha!" },
+			{ Name = "Rosa", Trap = "Net", Job = "I'll trade bait and tips. Let's go!", Sign = "ROSA'S BAIT · OPEN", Skin = Color3.fromRGB(170, 112, 80), Shirt = Color3.fromRGB(250, 205, 40), Pants = Color3.fromRGB(40, 80, 140), Hat = "Straw", HatColor = Color3.fromRGB(230, 200, 120), Height = 0.95, Line = "Fish bite best at dawn!" },
+			{ Name = "Coach Dale", Trap = "Guards", Guard = "Soggy", Job = "Hustle! I'll cheer your crew on!", Sign = "COACH DALE · SNACKS", Skin = Color3.fromRGB(120, 80, 56), Shirt = Color3.fromRGB(200, 40, 50), Pants = Color3.fromRGB(200, 40, 50), Hat = "Band", HatColor = Color3.fromRGB(255, 255, 255), Height = 1.1, Line = "Hustle, kids! Hustle!" },
+			{ Name = "Nurse June", Trap = "Net", Job = "I'll keep your crew healthy!", Sign = "NURSE JUNE · FIRST AID", Skin = Color3.fromRGB(234, 192, 160), Shirt = Color3.fromRGB(60, 190, 180), Pants = Color3.fromRGB(60, 190, 180), Hat = "Nurse", HatColor = Color3.fromRGB(255, 255, 255), Height = 0.98, Line = "Eat and drink, sweetie!" },
+			{ Name = "Grandpa Joe", Trap = "Guards", Guard = "Crab", Job = "I'll fix boats on your raft!", Sign = "JOE'S BOATS · OPEN", Skin = Color3.fromRGB(226, 180, 150), Shirt = Color3.fromRGB(70, 120, 70), Pants = Color3.fromRGB(150, 120, 90), Hat = "Bucket", HatColor = Color3.fromRGB(110, 130, 90), Height = 0.9, Line = "Seen worse storms. Maybe." },
+			{ Name = "Mo", Trap = "Guards", Guard = "Raccoon", Job = "Ice cream for everyone... someday!", Sign = "MO'S ICE CREAM · OPEN", Skin = Color3.fromRGB(150, 100, 70), Shirt = Color3.fromRGB(255, 160, 200), Pants = Color3.fromRGB(240, 240, 240), Hat = "Paper", HatColor = Color3.fromRGB(255, 255, 255), Height = 1, Line = "Ice cream melted. Sorry!" },
+		},
+	},
+
+	-- Mutants (MutantService; story.md "Mutants"; brother A 2026-12-09: "zombies from being mutated and animals that are
+	-- mutated and different evolutions"). Three lines, three stages each; stage = the Stages index (1..3).
+	MUTANTS = {
+		Enabled = true,
+		TickSeconds = 0.1,
+		AggroRange = 30, -- a player this close (flat) and level with its float: it chases
+		VerticalRange = 8, -- players more than this above/below the float are ignored (swimming under, flying)
+		AttackRange = 3, -- added to its body size: how close it must be to hit you
+		TellSeconds = 0.6, -- it stops and glows red this long before it hits (the tell)
+		AttackCooldown = 2,
+		HitRange = 9, -- how close you must be to hit it (plus its body size)
+		HitCooldown = 0.4,
+		PlayerHitBase = 12, -- one hit = GearService.Damage(player, this)
+		WanderSpeed = 3,
+		EvolveSeconds = 60, -- a player near it this long without beating it: it evolves to the next stage
+		HitSlowsEvolve = 4, -- each hit takes this many seconds off that clock
+		EvolveFlashSeconds = 1.2,
+		CoinsPerStage = 3, -- coins for beating one = this x its stage
+		WalkAnim = "616168032", -- Roblox's Zombie walk (free for every game)
+		IdleAnim = "616158929", -- Roblox's Zombie idle
+		TurnBackLines = { "Huh? Where am I?", "Thanks, kid...", "I feel better!", "Is it over?" },
+		Lines = {
+			Soggy = { Body = "Person", Stages = {
+				{ Title = "Soggy", Health = 40, Speed = 7, Damage = 6, Scale = 1, Coral = 0, Look = "Soggy1" },
+				{ Title = "Barnacle", Health = 90, Speed = 9, Damage = 10, Scale = 1.25, Coral = 7, Look = "Soggy2" },
+				{ Title = "Brute", Health = 180, Speed = 8, Damage = 16, Scale = 1.6, Coral = 14, Look = "Soggy3" },
+			} },
+			Crab = { Body = "Mesh", Stages = {
+				{ Title = "Snapper", Health = 30, Speed = 10, Damage = 4, Mesh = "135102681465684", Texture = "118862010650000", Size = Vector3.new(3.7, 3, 2.5) },
+				{ Title = "Clawster", Health = 80, Speed = 10, Damage = 9, Mesh = "77549199942232", Texture = "90165059117491", Size = Vector3.new(5.4, 4.8, 4.5) },
+				{ Title = "Tank Crab", Health = 170, Speed = 7, Damage = 15, Mesh = "131675690020093", Texture = "77934586540563", Size = Vector3.new(7.6, 7.8, 8.7) },
+			} },
+			Raccoon = { Body = "Mesh", Stages = {
+				{ Title = "Bandit", Health = 30, Speed = 12, Damage = 4, Mesh = "139858885779911", Texture = "137011345030585", Size = Vector3.new(2.6, 3.25, 3.4) },
+				{ Title = "Coral Coon", Health = 80, Speed = 11, Damage = 9, Mesh = "90098819336671", Texture = "77425034226219", Size = Vector3.new(3.5, 4.5, 5.2) },
+				{ Title = "Brute Coon", Health = 170, Speed = 9, Damage = 15, Mesh = "76268672775229", Texture = "140308535295253", Size = Vector3.new(6.4, 7.5, 7.6) },
+			} },
 		},
 	},
 

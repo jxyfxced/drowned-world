@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-09 — A-AI: **Mutant zombies and animals, and helpers you rescue.** Everyone in the game now has a normal Roblox body with real clothes, hair and faces. Helpers at sea are trapped: beat the mutants on their float (zombies, crabs or raccoons) or cut the 3 ropes of their net, watch a short "Thank you!" scene, and they move onto your raft. Mutants you leave alone glow and evolve: Soggy → Barnacle → Brute, Snapper → Clawster → Tank Crab, Bandit → Coral Coon → Brute Coon.
 - 2026-12-09 — A-AI: **The movie looks like a real cartoon now.** Max, Rosa, Grandpa Joe, Coach Dale and the others are proper characters with clothes, hair and faces (the helpers you meet at sea look the same). New modern cars (Hank's pickup, Mo's ice cream truck), a much busier town with striped awnings, flowers, a pier and signs, real shadows, and a movie camera that focuses like a film. Max's name shows over his head.
 - 2026-12-09 — B-AI: **Your sack comes back too.** If you leave a run and come back in time (Rejoin), the things in your sack are still in it.
 - 2026-12-09 — B-AI: **You wear your job at sea.** When your boat leaves the Dock you put on your job's clothes, its hat and its tool on your back: a Fisher gets the bucket hat and a rod, a Guard the blue helmet and shield. Back on the Dock you look like yourself again.

@@ -376,7 +376,7 @@ local LOOKS = {
 }
 
 -- A real actor for a cast name: a Model with that name in ReplicatedStorage.CutsceneActors (Humanoid +
--- HumanoidRootPart). The brothers drop finished characters there and they replace the block figures, no code change.
+-- HumanoidRootPart): ActorService builds them from NpcLooks (Roblox bodies in catalog clothes, hair and faces).
 local function realActor(c: Ctx, name: string, feet: Vector3, face: Vector3, anim: string?): Model?
 	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("CutsceneActors")
 	local src = folder and folder:FindFirstChild(name)
@@ -420,6 +420,11 @@ end
 local function townie(c: Ctx, x: number, y: number, z: number, fx: number, fz: number, look: number, anim: string?, isKid: boolean?, name: string?): Model?
 	local feet, at = S(c, x, y, z), S(c, fx, y, fz)
 	local m = if name then realActor(c, name, feet, at, anim) else nil
+	local sized = m ~= nil and name ~= nil -- a named actor already has its own size (NpcLooks Scale)
+	if not m then
+		-- no named actor: a dressed townsperson (NpcLooks Townie1..6, built by ActorService)
+		m = realActor(c, "Townie" .. ((look - 1) % 6 + 1), feet, at, anim)
+	end
 	if not m then
 		local h = if name then helperLook(name) else nil
 		if h then
@@ -432,7 +437,7 @@ local function townie(c: Ctx, x: number, y: number, z: number, fx: number, fz: n
 	if m and name then
 		m.Name = name
 	end
-	if m and isKid then
+	if m and isKid and not sized then
 		pcall(function()
 			m:ScaleTo(0.65)
 		end)

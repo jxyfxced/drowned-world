@@ -1,0 +1,680 @@
+--!strict
+-- Mutants (story.md "Mutants"; Config.MUTANTS; brother A 2026-12-09: "zombies from being mutated and animals that
+-- are mutated and different evolutions"). Hollow water changed them: Soggies (people, Roblox bodies in torn clothes),
+-- crabs and raccoons, each in 3 stages. A mutant a player stays near for EvolveSeconds without beating it glows and
+-- grows into the next stage. Beaten people turn back into people and swim off; animals shrink back and scurry away.
+-- The server runs them all on flat "areas" (a float's deck top); they never leave it, so you can always swim away.
+-- Models in workspace.Mutants: PrimaryPart = the root, attributes Line, Stage, Title, State
+-- ("Idle" | "Chase" | "Tell" | "Evolve" | "Beaten"), Health, MaxHealth, Group.
+-- Tell: before it hits, a mutant stops and glows red for TellSeconds (a Highlight), so kids can step away.
+-- Client request: Remotes.MutantRequest:FireServer("Hit", model); the server checks a live mutant, the player alive,
+-- range (HitRange) and cooldown. Answers FireClient(player, "Hit", ok, reason).
+-- Server API:
+--   MutantService.Spawn(line, stage, area, group?, at?): Model?  -- area = { cf: CFrame (deck top centre, level),
+--                                                                    half: Vector2 }; at = local X/Z spot (Vector2)
+--   MutantService.Alive(group): number                            -- live mutants of that group
+--   MutantService.Clear(group)                                    -- remove a group (its float went away)
+--   MutantService.Beaten: RBXScriptSignal                         -- (group: string?, player: Player?)
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local AssetService = game:GetService("AssetService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local ActorService = require(script.Parent:WaitForChild("ActorService"))
+local GearService = require(script.Parent:WaitForChild("GearService"))
+local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+
+local MutantService = {}
+
+local C = Config.MUTANTS
+local beatenEvent = Instance.new("BindableEvent")
+MutantService.Beaten = beatenEvent.Event
+
+export type Area = { cf: CFrame, half: Vector2 }
+type Mutant = {
+	model: Model,
+	root: BasePart,
+	line: string,
+	stage: number,
+	def: any,
+	area: Area,
+	pos: Vector2,
+	yaw: number,
+	state: string,
+	stateUntil: number,
+	target: Player?,
+	lastAttack: number,
+	health: number,
+	awake: number,
+	group: string?,
+	lift: number,
+	person: boolean,
+	walk: AnimationTrack?,
+	idle: AnimationTrack?,
+	wanderTo: Vector2?,
+	moving: boolean,
+	bar: Frame?,
+}
+
+local folder: Folder
+local requestEvent: RemoteEvent
+local mutants: { [Model]: Mutant } = {}
+local lastHit: { [Player]: number } = {}
+local rng = Random.new()
+local meshCache: { [string]: MeshPart } = {}
+
+local CORAL = { Color3.fromRGB(255, 110, 150), Color3.fromRGB(255, 150, 80), Color3.fromRGB(255, 90, 120) }
+local GLOW = Color3.fromRGB(80, 255, 210)
+
+local function stageDef(line: string, stage: number): any
+	local l = C.Lines[line]
+	return l and l.Stages[math.clamp(stage, 1, #l.Stages)]
+end
+
+-- Coral lumps and glowing spots stuck on a Soggy (stage 2 and 3); added before the model is scaled.
+local function coral(m: Model, count: number)
+	local spots = { "UpperTorso", "LeftUpperArm", "RightUpperArm", "UpperTorso", "LowerTorso", "Head", "LeftUpperLeg", "RightLowerArm" }
+	for i = 1, count do
+		local host = m:FindFirstChild(spots[(i - 1) % #spots + 1]) :: BasePart?
+		if host then
+			local p = Instance.new("Part")
+			p.Name = "Coral"
+			p.Shape = Enum.PartType.Ball
+			local glow = i % 3 == 0
+			local s = if glow then 0.5 else rng:NextNumber(0.7, 1.15)
+			p.Size = Vector3.new(s, s, s)
+			p.Color = if glow then GLOW else CORAL[(i - 1) % #CORAL + 1]
+			p.Material = if glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+			local hs = host.Size / 2
+			local off = Vector3.new(rng:NextNumber(-hs.X, hs.X) * 0.8, rng:NextNumber(-hs.Y, hs.Y) * 0.7, hs.Z * 0.9)
+			p.CFrame = host.CFrame * CFrame.new(off)
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = host, p
+			w.Parent = p
+			p.Parent = m
+		end
+	end
+end
+
+local function loadMesh(id: string, tex: string): MeshPart?
+	local cached = meshCache[id]
+	if not cached then
+		local ok, result = pcall(function()
+			return AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. id), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		end)
+		if not ok or not result then
+			warn("[Mutant] mesh did not load:", result)
+			return nil
+		end
+		cached = result :: MeshPart
+		cached.TextureID = "rbxassetid://" .. tex
+		meshCache[id] = cached
+	end
+	return cached:Clone()
+end
+
+-- The name + health bar over its head.
+local function healthBar(m: Mutant)
+	local b = Instance.new("BillboardGui")
+	b.Name = "Bar"
+	b.Size = UDim2.fromOffset(110, 30)
+	b.StudsOffsetWorldSpace = Vector3.new(0, 1.2, 0)
+	b.MaxDistance = 90
+	b.Adornee = m.model:FindFirstChild("Head") or m.root
+	local name = Instance.new("TextLabel")
+	name.Size = UDim2.new(1, 0, 0.6, 0)
+	name.BackgroundTransparency = 1
+	name.Font = Enum.Font.FredokaOne
+	name.TextScaled = true
+	name.TextColor3 = if m.stage >= 3 then Color3.fromRGB(255, 120, 120) elseif m.stage == 2 then Color3.fromRGB(255, 200, 90) else Color3.new(1, 1, 1)
+	name.TextStrokeTransparency = 0.3
+	name.Text = m.def.Title .. string.rep("★", m.stage)
+	name.Parent = b
+	local back = Instance.new("Frame")
+	back.Position = UDim2.fromScale(0.1, 0.68)
+	back.Size = UDim2.fromScale(0.8, 0.26)
+	back.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	back.BorderSizePixel = 0
+	back.Parent = b
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = Color3.fromRGB(110, 230, 90)
+	fill.BorderSizePixel = 0
+	fill.Parent = back
+	for _, f in { back, fill } do
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = f
+	end
+	b.Parent = m.model
+	m.bar = fill
+end
+
+local function updateBar(m: Mutant)
+	if m.bar then
+		m.bar.Size = UDim2.fromScale(math.clamp(m.health / m.def.Health, 0, 1), 1)
+	end
+	m.model:SetAttribute("Health", m.health)
+end
+
+local function place(m: Mutant, bob: number?, tilt: number?)
+	local cf = m.area.cf * CFrame.new(m.pos.X, m.lift + (bob or 0), m.pos.Y) * CFrame.Angles(0, m.yaw, 0)
+	if tilt then
+		cf *= CFrame.Angles(0, 0, tilt)
+	end
+	m.root.CFrame = cf
+end
+
+local function setState(m: Mutant, state: string, seconds: number?)
+	m.state = state
+	m.stateUntil = os.clock() + (seconds or 0)
+	m.model:SetAttribute("State", state)
+	local glow = m.model:FindFirstChild("Tell")
+	if state == "Tell" and not glow then
+		local h = Instance.new("Highlight")
+		h.Name = "Tell"
+		h.FillColor = Color3.fromRGB(255, 60, 60)
+		h.FillTransparency = 0.45
+		h.OutlineColor = Color3.fromRGB(255, 220, 220)
+		h.Parent = m.model
+	elseif state ~= "Tell" and glow then
+		glow:Destroy()
+	end
+end
+
+local function playAnims(m: Mutant)
+	if not m.person then
+		return
+	end
+	local h = m.model:FindFirstChildOfClass("Humanoid")
+	local animator = h and (h:FindFirstChildOfClass("Animator") or Instance.new("Animator", h))
+	if not animator then
+		return
+	end
+	local function load(id: string): AnimationTrack?
+		local a = Instance.new("Animation")
+		a.AnimationId = "rbxassetid://" .. id
+		local ok, t = pcall(function()
+			return (animator :: Animator):LoadAnimation(a)
+		end)
+		if ok and t then
+			t.Looped = true
+			return t
+		end
+		return nil
+	end
+	m.walk = load(C.WalkAnim)
+	m.idle = load(C.IdleAnim)
+	if m.idle then
+		m.idle:Play()
+	end
+end
+
+local function build(line: string, stage: number): (Model?, BasePart?, boolean)
+	local def = stageDef(line, stage)
+	local lineDef = C.Lines[line]
+	if not def or not lineDef then
+		return nil, nil, false
+	end
+	if lineDef.Body == "Person" then
+		local m = ActorService.Get(def.Look)
+		if not m then
+			return nil, nil, true
+		end
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanCollide = false
+				d.CanTouch = false
+			end
+		end
+		coral(m, def.Coral or 0)
+		if def.Scale ~= 1 then
+			pcall(function()
+				m:ScaleTo(m:GetScale() * def.Scale)
+			end)
+		end
+		local root = m:FindFirstChild("HumanoidRootPart") :: BasePart
+		root.Anchored = true
+		m.PrimaryPart = root
+		local h = m:FindFirstChildOfClass("Humanoid")
+		if h then
+			h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		end
+		if stage >= 2 then
+			local light = Instance.new("PointLight")
+			light.Color = GLOW
+			light.Range = 6 + stage * 2
+			light.Brightness = 1.2
+			light.Parent = root
+		end
+		return m, root, true
+	end
+	local mesh = loadMesh(def.Mesh, def.Texture)
+	if not mesh then
+		return nil, nil, false
+	end
+	local m = Instance.new("Model")
+	mesh.Name = "Body"
+	mesh.Size = def.Size
+	mesh.Anchored = true
+	mesh.CanCollide = false
+	mesh.CanTouch = false
+	mesh.CanQuery = true
+	mesh.Parent = m
+	m.PrimaryPart = mesh
+	local head = Instance.new("Part") -- where the bar sits: just over the body
+	head.Name = "Head"
+	head.Transparency = 1
+	head.Size = Vector3.new(0.2, 0.2, 0.2)
+	head.CanCollide, head.CanQuery, head.CanTouch = false, false, false
+	head.CFrame = mesh.CFrame * CFrame.new(0, def.Size.Y / 2 + 0.6, 0)
+	local w = Instance.new("WeldConstraint")
+	w.Part0, w.Part1 = mesh, head
+	w.Parent = head
+	head.Anchored = false
+	head.Massless = true
+	head.Parent = m
+	if stage >= 2 then
+		local light = Instance.new("PointLight")
+		light.Color = GLOW
+		light.Range = 5 + stage * 2
+		light.Brightness = 1.2
+		light.Parent = mesh
+	end
+	return m, mesh, false
+end
+
+function MutantService.Spawn(line: string, stage: number, area: Area, group: string?, at: Vector2?): Model?
+	if not C.Enabled then
+		return nil
+	end
+	local def = stageDef(line, stage)
+	local model, root, person = build(line, stage)
+	if not (def and model and root) then
+		return nil
+	end
+	local m: Mutant = {
+		model = model,
+		root = root,
+		line = line,
+		stage = math.clamp(stage, 1, 3),
+		def = def,
+		area = area,
+		pos = at or Vector2.new(rng:NextNumber(-area.half.X, area.half.X), rng:NextNumber(-area.half.Y, area.half.Y)),
+		yaw = rng:NextNumber(0, math.pi * 2),
+		state = "Idle",
+		stateUntil = 0,
+		target = nil,
+		lastAttack = 0,
+		health = def.Health,
+		awake = 0,
+		group = group,
+		lift = 0,
+		person = person,
+		moving = false,
+	}
+	model.Name = "Mutant"
+	model:SetAttribute("Line", line)
+	model:SetAttribute("Stage", m.stage)
+	model:SetAttribute("Title", def.Title)
+	model:SetAttribute("MaxHealth", def.Health)
+	model:SetAttribute("Group", group)
+	-- feet on the deck: how far the root sits above the model's lowest point
+	-- feet on the deck: how far the root sits above the model's lowest point, measured where the model was built
+	-- (all its parts agree there), then the whole model moves (moving only the anchored root would leave the limbs
+	-- behind until the next physics step)
+	local box, size = model:GetBoundingBox()
+	m.lift = root.Position.Y - (box.Position.Y - size.Y / 2)
+	local goal = m.area.cf * CFrame.new(m.pos.X, m.lift, m.pos.Y) * CFrame.Angles(0, m.yaw, 0)
+	model:PivotTo(goal * root.CFrame:ToObjectSpace(model:GetPivot()))
+	healthBar(m)
+	updateBar(m)
+	setState(m, "Idle")
+	model.Parent = folder
+	mutants[model] = m
+	playAnims(m) -- after it is in workspace, or the animation never reaches the players
+	return model
+end
+
+function MutantService.Alive(group: string): number
+	local n = 0
+	for _, m in mutants do
+		if m.group == group and m.state ~= "Beaten" then
+			n += 1
+		end
+	end
+	return n
+end
+
+function MutantService.Clear(group: string)
+	for model, m in mutants do
+		if m.group == group then
+			mutants[model] = nil
+			model:Destroy()
+		end
+	end
+end
+
+local function say(model: Model, text: string)
+	local b = Instance.new("BillboardGui")
+	b.Size = UDim2.fromOffset(170, 40)
+	b.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
+	b.Adornee = model:FindFirstChild("Head") or model.PrimaryPart
+	b.MaxDistance = 80
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundColor3 = Color3.new(1, 1, 1)
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextColor3 = Color3.fromRGB(40, 40, 50)
+	t.Text = text
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.3, 0)
+	c.Parent = t
+	t.Parent = b
+	b.Parent = model
+end
+
+-- Beaten: the Hollow lets go. People turn back (normal skin, a smile, "Huh?") and swim off; animals shrink away.
+local function beat(m: Mutant, by: Player?)
+	setState(m, "Beaten")
+	local model = m.model
+	local bar = model:FindFirstChild("Bar")
+	if bar then
+		bar:Destroy()
+	end
+	local flash = Instance.new("Highlight")
+	flash.FillColor = Color3.new(1, 1, 1)
+	flash.FillTransparency = 0
+	flash.OutlineTransparency = 1
+	flash.Parent = model
+	TweenService:Create(flash, TweenInfo.new(0.8), { FillTransparency = 1 }):Play()
+	if by and C.CoinsPerStage > 0 then
+		InventoryService.Add(by, "Coins", C.CoinsPerStage * m.stage)
+		HitMarkerService.Show(by, m.root.Position + Vector3.new(0, 3, 0), `+{C.CoinsPerStage * m.stage} coins`)
+	end
+	beatenEvent:Fire(m.group, by)
+	task.spawn(function()
+		if m.person then
+			for _, d in model:GetDescendants() do
+				if d.Name == "Coral" or d:IsA("PointLight") then
+					d:Destroy()
+				elseif d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" and d.Name ~= "Handle" and not d:FindFirstAncestorOfClass("Accessory") then
+					d.Color = Color3.fromRGB(226, 180, 150)
+				elseif d:IsA("Decal") and d.Name == "face" then
+					d.Texture = "rbxasset://textures/face.png"
+				end
+			end
+			if m.idle then
+				m.idle:Play()
+			end
+			if m.walk then
+				m.walk:Stop()
+			end
+			say(model, C.TurnBackLines[rng:NextInteger(1, #C.TurnBackLines)])
+			task.wait(2.2)
+			-- swims off: walks to the deck edge and sinks out of sight
+			local away = m.pos.Unit
+			if away ~= away or m.pos.Magnitude < 0.1 then
+				away = Vector2.new(1, 0)
+			end
+			m.yaw = math.atan2(-away.X, -away.Y)
+			if m.walk then
+				m.walk:Play()
+			end
+			for _ = 1, 20 do
+				m.pos += away * 0.5
+				m.lift -= 0.12
+				place(m)
+				task.wait(0.06)
+			end
+		else
+			local body = m.root
+			TweenService:Create(body, TweenInfo.new(1.4), { Size = body.Size * 0.4, Transparency = 1 }):Play()
+			say(model, "squeak!")
+			for _ = 1, 20 do
+				m.pos += Vector2.new(math.sin(m.yaw), math.cos(m.yaw)) * -0.4
+				place(m)
+				task.wait(0.07)
+			end
+		end
+		mutants[model] = nil
+		model:Destroy()
+	end)
+end
+
+-- Evolve: it glows, shakes, and grows into the next stage in the same spot.
+local function evolve(m: Mutant)
+	setState(m, "Evolve", C.EvolveFlashSeconds)
+	local ball = Instance.new("Part")
+	ball.Shape = Enum.PartType.Ball
+	ball.Material = Enum.Material.Neon
+	ball.Color = GLOW
+	ball.Anchored, ball.CanCollide, ball.CanQuery, ball.CanTouch = true, false, false, false
+	ball.Size = Vector3.new(2, 2, 2)
+	ball.Transparency = 0.3
+	ball.CFrame = m.root.CFrame
+	ball.Parent = folder
+	TweenService:Create(ball, TweenInfo.new(C.EvolveFlashSeconds), { Size = Vector3.new(12, 12, 12), Transparency = 1 }):Play()
+	task.delay(C.EvolveFlashSeconds, function()
+		ball:Destroy()
+		if mutants[m.model] ~= m or m.state ~= "Evolve" then
+			return
+		end
+		local newer = MutantService.Spawn(m.line, m.stage + 1, m.area, m.group, m.pos)
+		mutants[m.model] = nil
+		m.model:Destroy()
+		if newer then
+			say(newer, "It evolved!")
+			task.delay(2, function()
+				for _, d in newer:GetChildren() do
+					if d:IsA("BillboardGui") and d.Name ~= "Bar" then
+						d:Destroy()
+					end
+				end
+			end)
+		end
+	end)
+end
+
+local function nearestPlayer(m: Mutant): (Player?, number, Humanoid?)
+	local best, bestD, bestH = nil, C.AggroRange, nil
+	local here = m.root.Position
+	for _, p in Players:GetPlayers() do
+		local char = p.Character
+		local r = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local h = char and char:FindFirstChildOfClass("Humanoid")
+		if r and h and h.Health > 0 and p:GetAttribute("InLobby") ~= true and math.abs(r.Position.Y - m.area.cf.Position.Y) <= C.VerticalRange then
+			local d = (Vector3.new(r.Position.X, 0, r.Position.Z) - Vector3.new(here.X, 0, here.Z)).Magnitude
+			if d < bestD then
+				best, bestD, bestH = p, d, h
+			end
+		end
+	end
+	return best, bestD, bestH
+end
+
+-- How close a player must be for it to hit: its own body size plus AttackRange.
+local function reachOf(m: Mutant): number
+	local body = if m.def.Size then math.max(m.def.Size.X, m.def.Size.Z) / 2 else (m.def.Scale or 1)
+	return C.AttackRange + body
+end
+
+local function clampToArea(m: Mutant, v: Vector2): Vector2
+	return Vector2.new(math.clamp(v.X, -m.area.half.X, m.area.half.X), math.clamp(v.Y, -m.area.half.Y, m.area.half.Y))
+end
+
+local function stepTo(m: Mutant, goal: Vector2, speed: number, dt: number)
+	local d = goal - m.pos
+	if d.Magnitude < 0.2 then
+		m.moving = false
+		return
+	end
+	local stepLen = math.min(d.Magnitude, speed * dt)
+	m.pos = clampToArea(m, m.pos + d.Unit * stepLen)
+	m.yaw = math.atan2(-d.X, -d.Y)
+	m.moving = true
+end
+
+local function tick(dt: number)
+	local now = os.clock()
+	for _, m in mutants do
+		if m.state == "Beaten" or m.state == "Evolve" or not m.model.Parent then
+			continue
+		end
+		local target, dist, hum = nearestPlayer(m)
+		m.moving = false
+		if target then
+			m.awake += dt
+			if m.awake >= C.EvolveSeconds and m.stage < 3 then
+				evolve(m)
+				continue
+			end
+		end
+		if m.state == "Tell" then
+			if now >= m.stateUntil then
+				local reach = reachOf(m) + 1.5
+				if target and hum and dist <= reach then
+					GearService.Hurt(hum, m.def.Damage)
+					m.model:SetAttribute("Hits", (m.model:GetAttribute("Hits") or 0) + 1)
+				end
+				m.lastAttack = now
+				setState(m, if target then "Chase" else "Idle")
+			end
+		elseif target then
+			if m.state ~= "Chase" then
+				setState(m, "Chase")
+			end
+			local r = (target.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
+			local goal = (m.area.cf:PointToObjectSpace(r.Position))
+			local g = Vector2.new(goal.X, goal.Z)
+			local reach = reachOf(m)
+			if (g - m.pos).Magnitude <= reach then
+				local d = g - m.pos
+				m.yaw = math.atan2(-d.X, -d.Y)
+				if now - m.lastAttack >= C.AttackCooldown then
+					setState(m, "Tell", C.TellSeconds)
+				end
+			else
+				stepTo(m, g, m.def.Speed, dt)
+			end
+		else
+			if m.state ~= "Idle" then
+				setState(m, "Idle")
+			end
+			if not m.wanderTo or (m.wanderTo - m.pos).Magnitude < 0.5 then
+				if rng:NextNumber() < dt * 0.4 then
+					m.wanderTo = Vector2.new(rng:NextNumber(-m.area.half.X, m.area.half.X), rng:NextNumber(-m.area.half.Y, m.area.half.Y))
+				end
+			else
+				stepTo(m, m.wanderTo, C.WanderSpeed, dt)
+			end
+		end
+		if m.person then
+			if m.walk and m.idle then
+				if m.moving and not m.walk.IsPlaying then
+					m.walk:Play()
+					m.idle:Stop()
+				elseif not m.moving and m.walk.IsPlaying then
+					m.walk:Stop()
+					m.idle:Play()
+				end
+			end
+			place(m)
+		else
+			local t = now * (if m.state == "Chase" then 18 else 9)
+			local shake = if m.state == "Tell" then math.sin(now * 60) * 0.12 else 0
+			place(m, if m.moving then math.abs(math.sin(t)) * 0.15 else 0, if m.moving then math.sin(t) * 0.12 else shake)
+		end
+	end
+end
+
+local function onRequest(player: Player, action: any, model: any)
+	if action ~= "Hit" then
+		return
+	end
+	local m = typeof(model) == "Instance" and mutants[model :: any]
+	if not m or m.state == "Beaten" then
+		requestEvent:FireClient(player, "Hit", false, "gone")
+		return
+	end
+	local now = os.clock()
+	if now - (lastHit[player] or 0) < C.HitCooldown then
+		return
+	end
+	local char = player.Character
+	local r = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local h = char and char:FindFirstChildOfClass("Humanoid")
+	if not (r and h and h.Health > 0) then
+		return
+	end
+	if (r.Position - m.root.Position).Magnitude > C.HitRange + reachOf(m) - C.AttackRange then
+		requestEvent:FireClient(player, "Hit", false, "too far")
+		return
+	end
+	lastHit[player] = now
+	local dmg = GearService.Damage(player, C.PlayerHitBase)
+	m.health -= dmg
+	HitMarkerService.Show(player, m.root.Position + Vector3.new(0, 2, 0), math.floor(dmg + 0.5))
+	-- a little knock back, away from the player
+	local mine = m.area.cf:PointToObjectSpace(r.Position)
+	local push = m.pos - Vector2.new(mine.X, mine.Z)
+	if push.Magnitude > 0.1 then
+		m.pos = clampToArea(m, m.pos + push.Unit * 1.2)
+	end
+	m.awake = math.max(0, m.awake - C.HitSlowsEvolve) -- fighting it keeps it from evolving
+	updateBar(m)
+	if m.health <= 0 then
+		beat(m, player)
+		requestEvent:FireClient(player, "Hit", true, "beaten")
+	else
+		requestEvent:FireClient(player, "Hit", true, "hit")
+	end
+end
+
+function MutantService.Init()
+	folder = Instance.new("Folder")
+	folder.Name = "Mutants"
+	folder.Parent = workspace
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	requestEvent = Instance.new("RemoteEvent")
+	requestEvent.Name = "MutantRequest"
+	requestEvent.Parent = remotes
+	requestEvent.OnServerEvent:Connect(onRequest)
+	Players.PlayerRemoving:Connect(function(p)
+		lastHit[p] = nil
+	end)
+end
+
+function MutantService.Start()
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc >= C.TickSeconds then
+			tick(acc)
+			acc = 0
+		end
+	end)
+	-- Studio test hook: ServerStorage.MutantDebug:Invoke(line, stage, cframe) spawns one on a 20x20 area there.
+	if RunService:IsStudio() then
+		local hook = Instance.new("BindableFunction")
+		hook.Name = "MutantDebug"
+		hook.OnInvoke = function(line: string, stage: number, cf: CFrame)
+			return MutantService.Spawn(line, stage, { cf = cf, half = Vector2.new(9, 9) }, "debug")
+		end
+		hook.Parent = game:GetService("ServerStorage")
+	end
+end
+
+return MutantService

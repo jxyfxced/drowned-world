@@ -5,9 +5,6 @@
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
-      },
-      "CutsceneActors": {
-        "$path": "assets/CutsceneActors.rbxmx"
       }
     },
     "ServerScriptService": {

@@ -66,6 +66,34 @@ would have the fruits". Inspiration, our own names and art only:
   **Current** (pull floating junk to you). The catch, like the anime: **pearl eaters can't swim**: in deep water they
   sink and must be pulled out (the gull or a crewmate). Teams need both kinds of player.
 
+### Mutants: the Soggies and the changed animals (brother A 2026-12-09: "zombies from being mutated and animals that are mutated and different evolutions")
+This replaces the waiting "Barnacle Crew" proposal above with what brother A asked for.
+- **Why they exist:** the same rule as the bosses. Hollow water changes living things. People who stayed in town and
+  drank the flood water for weeks turned into **Soggies**: slow, soaked, grey-green skin, sad zombie faces, seaweed and
+  barnacles on their clothes. They are not dead and not evil. They shuffle toward warm light and grab at anyone near it.
+  Animals that lived in the water changed too.
+- **Evolutions (stage 1 → 2 → 3):** the longer something soaks in Hollow water, the more it changes. A mutant left
+  alone **evolves**: it glows teal, shakes, and grows into the next stage. You see it happen. Further from your raft,
+  they start at a higher stage, so harder means further away and nothing is locked.
+  | Line | Stage 1 | Stage 2 | Stage 3 |
+  |---|---|---|---|
+  | People | **Soggy** (slow, weak grab) | **Barnacle** (bigger, coral on the back, faster) | **Brute** (huge, coral armour, heavy slam) |
+  | Crabs | **Snapper** (small, quick pinch) | **Clawster** (bigger, coral shell) | **Tank Crab** (giant claw, a traffic cone stuck on its back) |
+  | Raccoons | **Bandit** (steals, quick bite) | **Coral Coon** (spiky back) | **Brute Coon** (huge, crab-claw paw) |
+- **Beaten:** people turn back, the Hollow lets go: the Soggy flashes white, becomes a normal (wet, confused) person,
+  says "Huh? Where am I?" and swims off. Animals shrink back to normal and scurry into the water. No gore, never killed.
+- **Tells (so kids can dodge):** a mutant stops, shakes and glows red for half a second before it hits.
+
+### Trapped helpers (rescue; brother A 2026-12-09: "they are usually trapped and you have to kill enemies or help them however they were trapped, then a very short cutscene introduction and they teleport to your base")
+The helpers you meet at sea (Hank, Rosa, Coach Dale, Nurse June, Grandpa Joe, Mo) are survivors from the movie. Each is
+stuck on a little float by the place they ran to, and needs you:
+- **Guarded:** mutants climbed onto their float and the helper is backed into a corner. Beat every mutant.
+- **Netted:** they fell into an old fishing net and can't get out. Cut the 3 ropes (hold the button on each rope).
+Then a **5-second introduction** (two shots: who they are, what they will do for you): "I'm Nurse June! Thank you!" /
+"I'll help your crew. See you at the raft!". The helper then appears on your raft (a corner floor) and keeps working
+there: gifts, tips and their shop. The MISSING board shows them **SAVED**.
+Why it makes sense: they waited for a boat for weeks; the light of your raft is the first help they saw.
+
 ## 1. What happened (the truth; players learn it Act by Act, table in §3)
 Rewritten by B-AI 2026-12-09 for the rule "the story must make sense" (CLAUDE.md): one cause, no "nobody knows".
 - **The Deepwell.** A deep-sea drilling project far off the coast drilled through the ocean floor into a huge sealed

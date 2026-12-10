@@ -189,6 +189,22 @@ do
 	end
 end
 
+-- Rescued helpers (CampService, story.md "Trapped helpers"): "Rescue<Name without spaces>", two short shots. Anchor =
+-- the helper's feet, turned so the helper faces anchor -Z (the camera starts in front of the face).
+do
+	local Config = require(script.Parent:WaitForChild("Config")) :: any
+	local V = Vector3.new
+	for _, h in Config.CAMP.Helpers do
+		local id = "Rescue" .. string.gsub(h.Name, "[^%w]", "")
+		Cutscenes.Defs[id] = {
+			Shots = {
+				shot(V(1.8, 3.8, -9), V(0.8, 3.4, -7.2), V(0, 2.6, 0), 2.8, `I'm {h.Name}! Thank you!`, h.Name),
+				shot(V(-9, 6, -8), V(-6, 4.5, -10), V(0, 2, 0), 2.8, h.Job or "See you at the raft!", h.Name),
+			},
+		}
+	end
+end
+
 -- Total length of a cutscene in seconds (0 if the id is unknown).
 function Cutscenes.Length(id: string): number
 	local def = Cutscenes.Defs[id]

@@ -69,7 +69,7 @@ local MAIN_SCALE = 1.45 -- the main button is this much bigger than the small on
 -- Is an enemy close enough that the main button should be Hit?
 local function enemyNear(): boolean
 	if HudBus.GetState("IguanaNear") == true or HudBus.GetState("DogNear") == true or HudBus.GetState("BirdNear") == true
-		or HudBus.GetState("HunterNear") == true then
+		or HudBus.GetState("HunterNear") == true or HudBus.GetState("MutantNear") == true then
 		return true
 	end
 	local character = player.Character
@@ -192,6 +192,8 @@ HudBus.RegisterAction("Hit", function(down: boolean)
 	end
 	if best then
 		mimicEvent:FireServer("Hit", best)
+	elseif HudBus.GetState("MutantNear") == true then
+		HudBus.Action("MutantHit", true) -- a mutant in range (Mutant.client.luau)
 	elseif HudBus.GetState("IguanaNear") == true then
 		HudBus.Action("IguanaHit", true) -- an iguana in range (Iguana.client.luau)
 	elseif HudBus.GetState("DogNear") == true then
@@ -389,7 +391,7 @@ HudBus.StateChanged:Connect(function(key: string)
 	end
 	if key == "Building" or key == "Tool" then
 		refresh()
-	elseif key == "FishState" or key == "IguanaNear" or key == "DogNear" or key == "BirdNear" or key == "HunterNear" then
+	elseif key == "FishState" or key == "IguanaNear" or key == "DogNear" or key == "BirdNear" or key == "HunterNear" or key == "MutantNear" then
 		updateFishText()
 		layout()
 	end

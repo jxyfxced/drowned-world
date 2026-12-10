@@ -27,6 +27,8 @@ local ORDER = {
 	"CraftingService",
 	"ObjectiveService",
 	"MimicService",
+	"ActorService",
+	"MutantService",
 	"IguanaService",
 	"DogService",
 	"MachineService",
