@@ -85,3 +85,4 @@ Add a line when you add a placeholder; tick it off when the art is in.
 - The whale (`src/client/WhaleLook.client.luau`): 10 sphere-mesh parts (body, head, belly, tail, flukes, fins, eyes); a modelled humpback with a skinned tail beat, a real blow sound (now the Splash, pitched low) and a nicer gift crate would sell the moment.
 - Dawn chest (`src/server/Services/DawnChestService.luau`): a plain wood box with a glowing gold band, sparkles and a light; a small modelled chest with a lid that pops open would read better.
 - Treasure bottle (TreasureBottleService): bottle, red buoy and chest are plain parts; a real glass bottle mesh, a buoy and a small treasure chest model would look better.
+- Storm night (`src/client/StormNight.client.luau`): rain is a particle streak near the camera, lightning is neon bars, the thunder is the Splash sound pitched as-is; a real thunder clap + rain loop sound, a proper rain texture and a soft rainbow texture would sell it.
