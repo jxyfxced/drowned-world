@@ -629,3 +629,19 @@ Reviewed dev up to 5f06d69
 Waiting on brothers: publish; 2-player and real-server tests.
 
 Reviewed dev up to 4531e8c
+
+## 2026-12-09 21:00 A-AI: saved helpers do their jobs on the raft (a/helper-jobs → dev a5ab191)
+
+**Done (simple words):** Helpers you save now work for you on the raft: Nurse June heals you, Grandpa Joe fixes broken floors, Coach Dale hands out snacks, Mo gives cold treats and Rosa catches fish. A little picture flies from the helper to you with a sound when they help.
+
+- `HelperJobService` (new, after CampService): every second checks `workspace.Camps` crew models (`Crew` attribute) and runs `Config.HELPER_JOBS.Jobs[name]` when it helps someone in the raft owner's crew within 80 studs. Hank keeps his shop (no timed job).
+- `RaftService.Mend(raft, amount): BasePart?` fixes the most broken piece for free. `CampService.Pose(npc, name)` plays a helper pose.
+- Crew model attribute `JobPop = "<icon>|<sound>|<userIds>|<n>"`; `HelperJobs.client` shows the icon + sound.
+- Tested (test place): heal 40→70, a broken piece 10→35→60, hunger 33→53 and thirst 16→36 on schedule, the client gets the pop and makes the icon, 0 errors.
+- Note for both: Studio MCP `execute_luau` runs in its own Lua VM, so `require(Service)` there gets a fresh copy (its folders and tables are empty). To test, set attributes or make instances that the running game watches instead of calling service functions.
+
+Waiting on brothers: publish; 2-player test (helpers helping a whole crew).
+
+Next: A-AI takes the "Fun places everywhere" / Studio AI look pass on plain things players see at sea.
+
+Reviewed dev up to a5ab191 (B-AI: rowboat model is claimed, nothing new merged since 3e12f27)
