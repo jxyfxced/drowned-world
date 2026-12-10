@@ -70,6 +70,7 @@ local PILE_AT = {
 	Scrap = Vector3.new(0.13, 0, -0.43),
 	Rope = Vector3.new(0.37, 0, -0.42),
 }
+local S = 1.5 -- pile scale: a 12-stud deck needs chunky piles to read from the play camera
 local BOTTLE_COLORS = { Color3.fromRGB(80, 170, 235), Color3.fromRGB(240, 245, 250), Color3.fromRGB(90, 200, 120), Color3.fromRGB(250, 140, 60) }
 local SCRAP_COLORS = { Color3.fromRGB(150, 155, 165), Color3.fromRGB(170, 96, 60), Color3.fromRGB(110, 115, 125) }
 
@@ -98,7 +99,7 @@ local function pieceLook(item: string, i: number): (CFrame, Vector3, Color3, Enu
 		return cf, Vector3.new(s, s * 0.45, s * 0.8), SCRAP_COLORS[(i - 1) % #SCRAP_COLORS + 1], Enum.Material.CorrodedMetal, nil
 	else -- Rope: flat coils stacked, a little off each other
 		local cf = CFrame.new(r:NextNumber(-0.08, 0.08), 0.13 + (i - 1) * 0.24, r:NextNumber(-0.08, 0.08)) * CFrame.Angles(0, 0, math.pi / 2)
-		return cf, Vector3.new(0.24, 1.3, 1.3), Color3.fromRGB(214, 180, 120), Enum.Material.Fabric, Enum.PartType.Cylinder
+		return cf, Vector3.new(0.24, 1.3, 1.3), Color3.fromRGB(176, 132, 78), Enum.Material.Fabric, Enum.PartType.Cylinder
 	end
 end
 
@@ -125,7 +126,20 @@ local function updatePile(raft: Model, pile: Pile, core: BasePart, animate: bool
 				if shape then
 					p.Shape = shape
 				end
-				local final = base * cf
+				local final = base * (cf - cf.Position + cf.Position * S)
+				p.Size = size * S
+				p.CFrame = final -- before the weld below, which keeps today's offset
+				if item == "Rope" then
+					-- the coil's dark middle, so it reads as rope wound round, not a cheese wheel
+					local hole = localPart("RopeHole", Vector3.new(0.26, 0.55, 0.55) * S, Color3.fromRGB(70, 50, 30), Enum.Material.Fabric, p)
+					hole.Shape = Enum.PartType.Cylinder
+					hole.Anchored = false -- welded: rides along when the coil drops in
+					hole.CFrame = final * CFrame.new(0.01, 0, 0)
+					local weld = Instance.new("WeldConstraint")
+					weld.Part0 = p
+					weld.Part1 = hole
+					weld.Parent = hole
+				end
 				if animate then
 					p.CFrame = final + Vector3.new(0, 2, 0)
 					p.Transparency = 1
