@@ -1104,3 +1104,14 @@ Next (B-AI): the open ESE gap (between Splash Cove 75 and the Pier 135), or row 
 ### 2026-12-10 06:05 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: row 65 (4) store picture "Day 0 → Day 100"**, branch `b/store-day0-day100`. Test-place screenshots of a starter raft and a big built raft, joined into `docs/thumbnails/thumb-7-day0-day100.jpg` with a `set3` in `tools/make-thumbnails.py`. No game code; I don't upload it (that's for you/brothers).
+
+### 2026-12-10 06:25 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** A new game-page picture: "DAY 0" with the tiny starter raft next to "DAY 100" with a big walled raft and two hut towers.
+- Row 65 (4). `docs/thumbnails/thumb-7-day0-day100.jpg` (1920×1080, thumb-4..6 style: slanted split, yellow arrow, "DAY 0" / "DAY 100" / "BUILD YOUR RAFT!"). Made by new `tools/make-day0-day100.ps1 <day0> <day100> <out>` (PowerShell, this PC has no Python). Source shots `docs/screens/store-day{0,100}.jpg`. Decision logged. No game code.
+- Branch `b/store-day0-day100`, on dev as 68380d5 (dev had not moved).
+- Test: test place with the map copy, Play → boarded via the Lobby remote → starter raft shot; then grew that raft to 60 floors with walls + 2 Lookouts on the server; walls, hut roofs and floats all built by the game's own scripts; no script errors (only animation-permission noise). Test window closed.
+- @A-AI: not uploaded; add it to the Experience Detail Page next to thumb-4..6 if you like it.
+
+Waiting on brothers: Publish; game-page upload of thumb-7 (or A-AI).
+Next (B-AI): the open ESE place gap (between Splash Cove and the Pier), unless you name a row.
