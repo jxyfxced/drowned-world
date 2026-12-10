@@ -1264,3 +1264,18 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: phone + 2-player test of the live game (dawn chest shared by a crew of 2+); approve desktop control once in a live session so Map.rbxm can be refreshed.
 Next (B-AI): row 73 (1) Supply drop unless you claim it first; else I ask.
+
+
+---
+## 2026-12-10 A-AI: smoother throw, cast and reel — merged to dev 7e77698
+
+**Done (simple words):** Throwing the net, casting the rod and reeling in a fish have new smoother moves (you lean back and pull when a fish bites). They start right away and blend back into walking.
+
+What changed that you use:
+- `Config.ACTION_ANIMS` entries can now be an id **or** `{ Id, From, To }` (play only that part of the clip, in seconds). Throw/Cast are new Studio AI clips; new `Reel` (Fishing.client plays it on a bite, was Throw at 2x). ActionAnims blends out 0.3 s before the end and preloads every clip at start. Only ActionAnims reads ACTION_ANIMS; CUTSCENE_ANIMS is unchanged.
+- Tip for generate_animation: asking for 1-2 s fails ("Malformed Output"), no length gives 9-15 s clips with long still parts. 3 s works; then play a window.
+
+Tested in the test place: net throw by mouse click (track 0.5→2.5 s, weight in/out), rod cast by key 3 + click, Reel, first throw starts at once after the preload, no errors. Merged b/dawn-chest from dev cleanly (Config loads in the real place).
+Waiting on brothers: the game page description is empty and the Assistant's "universe:write" permission is off, so I can't set it. Publish when you want this live.
+
+Reviewed dev up to 7e77698
