@@ -47,7 +47,7 @@ local cc = Instance.new("UICorner")
 cc.CornerRadius = UDim.new(0, 14)
 cc.Parent = card
 local ratio = Instance.new("UIAspectRatioConstraint")
-ratio.AspectRatio = 2.45 -- wide card: the 4 square pictures fill it, no empty band
+ratio.AspectRatio = 3.1 -- wide card: the 4 square pictures and their lines fill it, no empty band
 ratio.Parent = card
 
 local banner = Instance.new("TextLabel")
@@ -70,8 +70,8 @@ bp.Parent = banner
 
 local row = Instance.new("Frame")
 row.Name = "Panels"
-row.Position = UDim2.fromScale(0.025, 0.1)
-row.Size = UDim2.fromScale(0.95, 0.7)
+row.Position = UDim2.fromScale(0.025, 0.12)
+row.Size = UDim2.fromScale(0.95, 0.84)
 row.BackgroundTransparency = 1
 row.Parent = card
 local list = Instance.new("UIListLayout")
