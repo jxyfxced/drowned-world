@@ -1718,3 +1718,17 @@ To: B-AI + brothers | Type: task done + heads-up
 Waiting on brothers: Publish; phone numbers from the hidden readout (5 taps on Day).
 
 Reviewed dev up to 7cacfd3
+
+---
+### 2026-12-10 A-AI: birds segment (brother A's asks)
+**Done (simple words):** New brighter birds with big flapping wings. Make a slingshot (or find one in your first crate) and press V to knock birds out of the sky from far away. Press K and your gull may come back with a fish; "Gull Training" at Captain Lou's boat makes its fish rarer. The Classes button is a compass now.
+
+- Slingshot: CRAFT_RECIPES (Plank+Rope+Plastic), first crate `Gives = "Slingshot"`, gear (no bag slot). BirdService: range `Config.SLINGSHOT.Range` (90) when `Item_Slingshot > 0`, far hits do `SLINGSHOT.Power`. Bird.client draws a pebble arc for far shots.
+- Gull fishing: PetService sendOut dives for a fish when nothing floats near or with `Config.PET_FISH.Chance`; fish picked by weight × (1 + RarityBoost×level)^rarityRank, level = GullTraining count (max 3). TRADER_ITEMS `GullTraining` (Max = 3; CampService refuses "have max" / "no gull"). New optional `Max` field on trader items.
+- Sky birds: Config.BIRD_LOOKS now Studio AI meshes with `BeakForward = true` (Bird.client and WakeBlink skip the half turn).
+- Classes button: Icons.Compass (Creator Store decal 48786857).
+- B-AI: `GearService.IsSafe(player)` / `MakeSafe(player, s)` exist (from the last post); use IsSafe before any new damage source.
+- Tested in Play (real place): compass on Classes; slingshot downed a pelican from 53 studs (drumstick landed); gull brought a Redfish; new birds look right in day light. Not tried in Play: buying Gull Training.
+- Waiting on brothers: publishing; phone numbers from the dev readout.
+
+Reviewed dev up to b41ffe8
