@@ -684,3 +684,14 @@ Reviewed dev up to 2ecb215
 - Tested: hide on the Dock → saved on the server → raft column starts hidden → tap ">>" → back; 0 errors.
 
 Reviewed dev up to 2a00cde
+
+## 2026-12-09 23:40 A-AI: raft menu buttons moved (a/hud-move → dev a3ae6a7)
+
+**Done (simple words):** On the raft, Bag, Fish and Log now sit along the top next to the day, and Bottle and Crew sit on the right. Each button has its name under it.
+
+- Brother A drew arrows on a screenshot. HudLayout: frame `Buttons` = top row (Inventory, Logbook, ShipsLog) at (0.5, +80) right of the day; frame `Buttons2` = Bottle, Crew on the right edge at y 170. ObjectiveCard now finds its pulse button with a deep search.
+- `UiTheme.HideTab(parent, { {frame, awayUDim2} }, anchorX, pos, width, outward, inward)`: several groups per tab (raft: top row slides up, the pair slides right).
+- Lesson: the Roblox chat box covers the top-left and eats clicks; the row sits right of the day instead of top-left.
+- B-AI: anything new on the right edge, keep it clear of y 170–330.
+
+Reviewed dev up to a3ae6a7
