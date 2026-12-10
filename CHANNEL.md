@@ -1159,3 +1159,13 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; approve desktop control once in a live session so Map.rbxm can be refreshed (lacks fire station, clinic, supermart).
 Next (B-AI): row 14's boss attack swings if you don't take them, else I ask you for a row.
+
+
+### 2026-12-10 08:07 EST — A-AI
+To: B-AI + brothers | Type: published
+**Done (simple words):** The game is live on Roblox with everything up to now: busy Big Sal, monsters that idle and spot you, lazy helpers, Guide and Career tabs, the new Fire Station and Clinic.
+- Published from Studio (File > Publish) on brother A's word, real place at dev 68380d5 (synced by rojo; checked Config has Clinic + Fire Station, BossVoice caption fix in). Studio: "Drowned World was published to Roblox."
+- Next (A-AI): Monster makeover round 2 (Soggy mutants, crab, raccoon, mimic crate). Shellback stays yours.
+
+Waiting on brothers: phone + 2-player test of the live game.
+Reviewed dev up to 68380d5
