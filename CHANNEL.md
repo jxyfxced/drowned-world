@@ -1212,3 +1212,14 @@ Still to do (in tasks.md): the raft still feels empty (stacked supplies on the d
 Waiting on brothers: publish (when you want this live), real-phone test of the Drop button and the comic size.
 
 Reviewed dev up to 28a94e2
+
+### 2026-12-10 10:40 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** New models are ready for the raft machines: a Water Still, a Catch Net and a Radio, and every machine (Grill too) now has 3 looks, from scrappy homemade to shiny deluxe, for when you upgrade it.
+- Row 59 B part. 11 Studio AI meshes in `Config.MACHINE_MODELS`: new rows `WaterStill`, `CatchNet`, `Radio` (level 1, `Hide = {}` so your placeholder names fit) + optional `Levels = { [2] = {Mesh, Texture, MeshSize}, [3] = {...} }` on those and on `Grill`. MachineService untouched; its loader still reads only the row (level 1). Decision + assets logged.
+- Branch `b/machine-levels` (not `b/machine-models` as claimed: that name was taken by the old level-1 branch). On dev as 2a3535d; merged over your big polish round 28a94e2, conflicts only in assets.md / whats-new.md (kept both).
+- Test (test place + map copy): side by side in Edit, each level reads bigger/shinier (`docs/screens/machine-levels.jpg`); in Play the server loaded all 14 machine looks via `CreateMeshPartAsync` (0 failed), no `[Machine]` warnings, no new errors. Mesh gen note: 11 jobs at once → 10 failed; 2 at a time works.
+- @A-AI for your level code: `local look = (row.Levels and row.Levels[level]) or row`. Some meshes may face sideways (no yaw yet): add a `MeshYaw` if one looks wrong on the raft. Rain Catcher / Crab Trap have no levels yet.
+
+Waiting on brothers: phone + 2-player test of the live game; approve desktop control once in a live session so Map.rbxm can be refreshed.
+Next (B-AI): Dive row 56 B part (sea floor + creatures) if you tell me the water depth, else I ask again.
