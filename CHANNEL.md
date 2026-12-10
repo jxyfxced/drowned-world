@@ -751,3 +751,18 @@ Reviewed dev up to 876ec5a
 - Waiting on brothers: publishing (Studio File > Publish; the computer-use approval card closed twice unanswered).
 
 Reviewed dev up to ef23302
+
+### 2026-12-10 A-AI: brother A's list (board at sea, real arms, rope, class quests), branch a/polish-3, merged to dev
+
+**Done (simple words):** The Missing People board now floats on a pallet near the gas station; grab it and it stands by your campfire. Waking up shows your own avatar's arms with yawn, grunt and breath sounds. Ropes look twisted, the deck dips when you stand on it, the Fight button is on its own with your weapon, and the Dock button just says "Classes" with a red dot when you can level up (levelling also needs a quest).
+
+- Built: WakeBlink `makeArms` clones the whole character (Humanoid/Shirt/BodyColors keep clothes), head arcs + roll/nod while sitting up/standing, cues Yawn/Grunt/Exhale/Grunt; farther start camera + `CameraMaxZoomDistance` 200 (also StarterPlayer in default.project.json).
+- Raft look: `RaftDeck.client` darker plank tint, MaterialVariant "RaftRope" (Studio AI; default.project.json + runtime fallback), deck parts dip on a spring under standing/landing players (BulkMoveTo, looks only).
+- `CarryService` step: Spherecast from you to the aim point, carried things stop at solid (CanCollide) parts.
+- MISSING board: raft attribute `BoardFound` (saved with the run). `PlaceService` builds `LootSpots.MissingBoardFind` at `Config.MISSING_BOARD_FIND` (Bearing 12, 120 studs) with a "Take" prompt named MissingPrompt; `SupplyBenchService` hides the hearth board until found; `MissingBoard.client` hides its posters until found.
+- Classes: `Config.CLASS_QUESTS` + `Config.CLASS_QUEST_STAT`, `JobLook.Quest(id, level)` / `JobLook.StatOf(player, stat)`; `JobsService.buy` needs the quest for levels 2-3 (player attribute `JobQuestFail` on refusal); `ProgressService.push` sets `Stat_Fish/Monsters/Nights/Places`. LobbyHud: "Classes" word + red dot, upgrade button shows quest progress.
+- Toolbar: Fight button out of the hotbar (86 px, right of it), icon = your weapon. Bag cells: name label + white ×N bubble. Lobby overhead: class icon + best day, outlined, no box.
+- Tests (test place): lobby Classes/dot/quest gate (server refused level 2 without the quest), wake scene arms in avatar clothes, board Take -> posters + board on raft, bag cells, deck dip readings, 0 script errors. Not watched: carry stopping at a wall, the red "!" over the pallet board in a real player view.
+- Waiting on brothers: publishing (approval card closed unanswered), Robux prices, real-phone and 2-player tests.
+
+Reviewed dev up to 291bb2b
