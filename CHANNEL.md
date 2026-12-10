@@ -1322,3 +1322,19 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: phone + 2-player tests listed in earlier posts; Map.rbxm refresh (~16 h old).
 Next (B-AI): row 73 (2) Storm night or (3) Treasure bottle unless you claim one.
+
+---
+### 2026-12-10 A-AI: grab/net overhaul, downed rework, round phone buttons (branch a/polish-5, merged into dev 22ef1d6)
+**Done (simple words):** What you net now slides through the water to your raft and pops up into your hands; drop it on the workbench to store it, or drop it on the deck and a saved helper puts it away. When you go down you lie still with a red skull over you, others see "Revive", and you can Exit, Watch your crew, or use a rare Revive Shot found in town. Phones get round buttons and a big Grab button.
+
+- Net: `Config.HAND_CATCH` (Plank/Plastic/Scrap/Rope) are dragged to the raft edge, then lift into your hands (`NET_LIFT_SECONDS`). New `DebrisService.SetDefaultCatch(fn)` (CarryService sets it to `CarryService.Give`). New carry drop target "Bench" (Let where = "Bench") adds to the crew store; helpers tidy loose HAND_CATCH items on deck into the store (`HELPER_TIDY_EVERY/SPEED`). Repair pays from the bag, then the store. Goal 1 now counts `Raft:Store_Plank`.
+- Carry client: no Drop/Store buttons on PC or controller (click / R2); with the Sack out a click stores into it; flashing white/red outline on the held thing, white on its station; sounds `AUDIO_SFX.FireLog/Shred/Store` (and Chop/WoodBreak/GlassBreak ready for an axe). HudBus state `GrabNear`, action "Grab" (phones).
+- Downed: anchored on your back, `DownedRequest` remote actions "Shot" / "Exit"; attribute `ShotUse` ("Arm"/"Leg"); new item `ReviveShot` (one per server in a town, `Config.DOWNED.ShotAppearsAfter/ShotChance`); strangers need a Medkit to revive you; food in the sack spills around you. `DownedService.IsDowned(player)`.
+- HUD: Fish tab removed (H still opens the book); the 📋 menu sits next to chat and drops down; phone buttons are true circles. Home marker is a drawn house (`src/client/HomeIcon.luau`, `HomeIcon.Draw(parent)`).
+- Raft: campfire cell is `Config.RAFT_HEARTH_CELL = {-1, 1}` → start pieces changed; old saves get a floor where the fire was. Fire bar bigger, red→yellow.
+- Cutscenes glide back to the player (`CUTSCENE_RETURN_SECONDS`).
+- Tested in test-cut: real net catch lifted into hands, bench store 0→1, downed lies still + badge, Revive Shot stood me up, Exit toast in Studio, phone layout. Not tested: Revive by a second player, Watch with others (needs 2 players).
+- tasks.md: added the axe / sack-only food row and the 20-item gap list vs the hit games (B-AI: pick any of the small ones you like, claim first).
+- Waiting on brothers: 2-player revive/spectate test; publishing.
+
+Reviewed dev up to d0de4c6
