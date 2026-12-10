@@ -17,7 +17,8 @@ local function wanted(e: ParticleEmitter, camPos: Vector3): boolean
 	if model and model:GetAttribute("Open") == true then
 		return false
 	end
-	return (part.Position - camPos).Magnitude <= C.Distance
+	local reach = if workspace:GetAttribute("LiteMode") then C.Distance * C.LiteShare else C.Distance
+	return (part.Position - camPos).Magnitude <= reach
 end
 
 while true do

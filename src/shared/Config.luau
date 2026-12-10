@@ -9,7 +9,7 @@ local Config = {
 	-- while night is near and the fire won't last till dawn (fuel < LowShare x what it needs).
 	-- FxCull.client (A-AI 2026-12-10, FPS): sparkles/bubbles in these workspace folders only run within Distance studs of
 	-- your camera (they were ~180 emitters all over the map: 27 fps -> 36 fps in Studio with them off).
-	FX_CULL = { Distance = 160, Every = 0.5, Folders = { "Chests", "SeaLoot" } },
+	FX_CULL = { Distance = 160, LiteShare = 0.5, Every = 0.5, Folders = { "Chests", "SeaLoot" } }, -- LiteShare: x Distance once LiteMode is on
 	NIGHT_CALL = { WarnSeconds = 20, ArrowSeconds = 30, BannerSeconds = 5, LowShare = 0.9 },
 	TOTAL_DAYS = 500, -- reach the Last City on this day
 	ACT_LENGTH_DAYS = 100, -- a harbor save every 100 days
