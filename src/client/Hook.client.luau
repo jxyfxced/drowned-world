@@ -264,6 +264,11 @@ local function throw()
 	end
 	lastThrow = os.clock()
 	local at = aimAt
+	-- face the spot first, so the net flies out in front of you (it used to fly out sideways or behind)
+	local root = rootPart()
+	if root then
+		root.CFrame = CFrame.lookAt(root.Position, Vector3.new(at.X, root.Position.Y, at.Z))
+	end
 	requestEvent:FireServer("Net", at)
 	ActionAnims.Play("Throw", 1.4)
 	flyNet(at)
@@ -294,6 +299,28 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 	if key and holdingNet() and player:GetAttribute("Carrying") == nil then
 		throw()
+	end
+end)
+
+-- Show the net in your hand while it is the picked tool (the crew sees it too; DebrisService "Hold").
+-- The net is the tool you start with (Toolbar sets it before this script listens), so check once at the start too.
+local holding = false
+local function syncHold()
+	if holdingNet() ~= holding then
+		holding = holdingNet()
+		requestEvent:FireServer("Hold", holding)
+	end
+end
+HudBus.StateChanged:Connect(function(key: string)
+	if key == "Tool" then
+		syncHold()
+	end
+end)
+syncHold()
+player.CharacterAdded:Connect(function()
+	task.wait(1)
+	if holding then
+		requestEvent:FireServer("Hold", true)
 	end
 end)
 

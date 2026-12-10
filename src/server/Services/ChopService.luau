@@ -242,7 +242,7 @@ end
 function ChopService.Start()
 	remote.OnServerEvent:Connect(function(player: Player, action: any, arg: any)
 		if action == "Hold" and typeof(arg) == "boolean" then
-			GearService.ShowInHand(player, if arg then AXE else nil)
+			GearService.ShowInHand(player, if arg then AXE else nil, AXE.Name)
 		elseif action == "Chop" then
 			chop(player, arg)
 		end

@@ -186,14 +186,19 @@ local function updateHeld(player: Player)
 	look.Parent = char
 end
 
--- Another tool in your hand (the Axe, ChopService): w = { Name, Mesh, Texture, Length, Grip } or nil to put it away.
--- Same look and grip rules as a weapon; named "HeldTool" so it never clashes with HeldWeapon.
-function GearService.ShowInHand(player: Player, w: any)
+-- Another tool in your hand (the Axe, ChopService; the throw net, DebrisService): w = { Name, Mesh, Texture, Length,
+-- Grip } or nil to put it away. Same look and grip rules as a weapon; named "HeldTool" so it never clashes with
+-- HeldWeapon. w.Look (a ready BasePart) hangs down from the fist instead. `only`: with w = nil, put it away only if
+-- the tool in hand is that one (so the axe putting itself away never takes the net that was just picked).
+function GearService.ShowInHand(player: Player, w: any, only: string?)
 	local char = player.Character
 	if not char then
 		return
 	end
 	local old = char:FindFirstChild("HeldTool")
+	if old and not w and only and old:GetAttribute("Tool") ~= only then
+		return
+	end
 	if old then
 		old:Destroy()
 	end
@@ -204,8 +209,27 @@ function GearService.ShowInHand(player: Player, w: any)
 	if not hand or not hand:IsA("BasePart") then
 		return
 	end
+	if w.Look then
+		local look = (w.Look :: BasePart):Clone()
+		look.Name = "HeldTool"
+		look:SetAttribute("Tool", w.Name)
+		for _, p in (look :: Instance):GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, false, true
+			end
+		end
+		look.Anchored, look.CanCollide, look.CanQuery, look.CanTouch, look.Massless = false, false, false, false, true
+		look:PivotTo(hand.CFrame * CFrame.new(0, -hand.Size.Y / 2 - look.Size.Y / 2 + 0.25, 0))
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = hand
+		weld.Part1 = look
+		weld.Parent = look
+		look.Parent = char
+		return
+	end
 	local look = makeLook(w)
 	look.Name = "HeldTool"
+	look:SetAttribute("Tool", w.Name)
 	look.Anchored = false
 	look.CanCollide = false
 	look.CanQuery = false

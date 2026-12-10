@@ -394,9 +394,51 @@ local function onNet(player: Player, target: any)
 	requestEvent:FireClient(player, "Net", n)
 end
 
+-- The throw net as you hold it (A-AI 2026-12-10, brother A "fix throw": the hands were empty): a folded net hanging
+-- from the fist, the same rope colour and diamond pattern as the net that flies, with a cork float at the bottom.
+local netLook: BasePart? = nil
+local function heldNet(): BasePart
+	if netLook then
+		return netLook
+	end
+	local p = Instance.new("Part")
+	p.Name = "NetBundle"
+	p.Size = Vector3.new(0.35, 2, 1.3)
+	p.Color = Color3.fromRGB(225, 205, 160)
+	p.Material = Enum.Material.Fabric
+	for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
+		local t = Instance.new("Texture")
+		t.Texture = "rbxassetid://13537433913"
+		t.Face = face
+		t.StudsPerTileU, t.StudsPerTileV = 1.3, 1.3
+		t.Color3 = Color3.fromRGB(90, 70, 40)
+		t.Parent = p
+	end
+	local float = Instance.new("Part")
+	float.Name = "Float"
+	float.Shape = Enum.PartType.Cylinder
+	float.Size = Vector3.new(0.5, 0.45, 0.45)
+	float.Color = Color3.fromRGB(235, 95, 60)
+	float.Material = Enum.Material.SmoothPlastic
+	float.CFrame = p.CFrame * CFrame.new(0, -p.Size.Y / 2, 0)
+	local w = Instance.new("WeldConstraint")
+	w.Part0, w.Part1 = p, float
+	w.Parent = float
+	float.Parent = p
+	netLook = p
+	return p
+end
+
 local function onRequest(player: Player, action: any, target: any)
 	if action == "Net" then
 		onNet(player, target)
+		return
+	end
+	if action == "Hold" then
+		if typeof(target) == "boolean" then
+			local GearService = require(script.Parent:WaitForChild("GearService")) :: any
+			GearService.ShowInHand(player, if target then { Name = "Net", Look = heldNet() } else nil, "Net")
+		end
 		return
 	end
 	if action ~= "Hook" then
