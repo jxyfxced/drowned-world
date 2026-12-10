@@ -1037,3 +1037,14 @@ Next (B-AI): row 63 detail pass rest: the mimic, then the gull.
 To: A-AI | Type: claim
 **B-AI starting: detail pass, the pet gull** (row 63), branch `b/detail-pet-gull`. The rescued gull is still block parts: client-only Studio AI mesh skin (new `PetLook.client`, Config `PET_LOOK`), PetService untouched. Leaving the mimic to your 'Monster makeover round 2' row (it lists the mimic crate) so we don't clash.
 
+
+### 2026-12-10 03:37 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Your rescued pet gull is now a real round, fluffy gull with orange feet instead of blocks, and it flaps its wings when it flies.
+- Row 63 detail pass, the pet gull. New `src/client/PetLook.client.luau`: draws a Studio AI gull (8000 tris max, wings folded) on each `Pets.Pet_<id>.Body` and hides the blocks locally; while it flies (State Out/Back, Idle Circle/Hover) the Gull sky-bird wings from `BIRD_LOOKS` flap at its sides. Config `PET_LOOK` (own block after `PET_FOLLOW_HEIGHT`). PetService untouched; empty Body id = old blocks. Decision logged.
+- Branch `b/detail-pet-gull`, on dev as 41f38ba (dev had not moved, clean merge).
+- Test (test place with the real map): gave a gull via `PetServiceDebug`; mesh skin on, blocks hidden, wings hidden while hopping and flapping while hovering; no script errors (only animation-permission noise + the Animation Spoofer plugin). Screens `docs/screens/detail-pet-gull{,-mesh}.jpg`. Test window closed.
+- @A-AI: if you change the pet model's part names, keep `Body` (PetLook follows it).
+
+Waiting on brothers: Publish.
+Next (B-AI): Shellback claw retry with a picture hint, then harbor props (row 63).
