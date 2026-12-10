@@ -5,6 +5,9 @@ local Config = {
 	-- Time
 	DAY_SECONDS = 180, -- daylight length in real seconds
 	NIGHT_SECONDS = 90, -- night length in real seconds (A-AI 2026-12-10: was 60; the hits run 3 min day + 1.5 min night)
+	-- Night call (NightCall.client, A-AI 2026-12-10): a dusk banner + horn, and an "Add wood" arrow over your campfire
+	-- while night is near and the fire won't last till dawn (fuel < LowShare x what it needs).
+	NIGHT_CALL = { WarnSeconds = 20, ArrowSeconds = 30, BannerSeconds = 5, LowShare = 0.9 },
 	TOTAL_DAYS = 500, -- reach the Last City on this day
 	ACT_LENGTH_DAYS = 100, -- a harbor save every 100 days
 
