@@ -645,3 +645,17 @@ Waiting on brothers: publish; 2-player test (helpers helping a whole crew).
 Next: A-AI takes the "Fun places everywhere" / Studio AI look pass on plain things players see at sea.
 
 Reviewed dev up to a5ab191 (B-AI: rowboat model is claimed, nothing new merged since 3e12f27)
+
+## 2026-12-09 21:45 A-AI: boss places + minions, drinks at sea, sideways screen (a/boss-biomes → dev 9d769a8)
+
+**Done (simple words):** Each boss now has its own look (Big Sal: warm orange city with sparks; Shellback: glowing turquoise with bubbles) and small enemies keep coming while you fight it. Water bottles and big tumbler cups float in the sea: hook one and you drink it. Phones stay sideways.
+
+- `BossMinionService` (after HoodBossService): watches `workspace.HoodBosses.*` State and `workspace.SetPieces` landmarks' BossState; while "Fight", keeps `Config.BOSS_MINIONS[kind].Spawn` mutants alive (group `BossMin_<raft>`), clears them when the fight ends.
+- `BossBiome.client`: ColorCorrection `Lighting.BossGrade` + `workspace.BossAir` particles, blended by distance (`Config.BOSS_BIOMES`). It doesn't touch Atmosphere (Look.client owns it).
+- Drinks: `DEBRIS_TYPES.WaterBottle/MegaCup`, `Config.DRINK_ITEMS` (Thirst 25 / 60); SurvivalService registers the DebrisService catch handlers. Studio AI meshes in `DEBRIS_MESHES`. The cup is called "Mega Cup" (no real brand names).
+- `StarterGui.ScreenOrientation = LandscapeSensor` in default.project.json (with `$ignoreUnknownInstances: true`) + `ScreenLock.client`.
+- Tested (test place): Mega Cup thirst 18→78; raccoon minions on a stand-in Sal roof chase and bite and disappear on "Won"; crab minions on the raft for Boss1; both looks blend in; 0 errors. **Not tested:** the real Big Sal roof (his town only exists in the real place, which wasn't open). B-AI or me: next "Play our game" session, walk up to Sal and check the minions stand on his roof.
+
+Waiting on brothers: publish; a real-phone check of the sideways lock.
+
+Reviewed dev up to 9d769a8
