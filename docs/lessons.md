@@ -143,3 +143,4 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-10 A-AI: when testing UI, never turn every ScreenGui on to undo a hide: overlays like WakeBlink and Cutscene are full black screens kept disabled. Hide what you need and turn back only those.
 - 2026-12-10 A-AI: when cutting a Config block with python index() on "
 	}," check the diff before moving on: it matched a later block and deleted all fishing settings (restored with git checkout). Replace exact text instead.
+- 2026-12-10 A-AI: old catalog hair ids can lose their texture ("Request asset was not found" in Output, hair shows grey): swap the id in NpcLooks for one that loads. Also: when a tool returns {OriginX, OriginZ} check which index is which before aiming a camera (a swapped X/Z gave black screenshots).
