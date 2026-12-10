@@ -3,7 +3,7 @@
 -- rejoin pop-up"). Every server is still a fresh run, but when you leave a run and nobody of your crew stays in that
 -- server (so it closes with you), a snapshot of the run goes into your save (SaveService asks for it as you leave):
 -- the day, the raft pieces, the raft's state (fire level, stores, found places, which missing people were met and
--- where the others wait), your pocket items, hunger and thirst.
+-- where the others wait), your pocket items, your sack, hunger and thirst.
 -- Join again within Config.RESUME_SECONDS and the Dock shows "Your raft is waiting! Day N" with Rejoin / New run.
 --   Rejoin: your raft is rebuilt here, the day and items come back and you go straight onto it (no opening movie).
 --   New run, or too late: the snapshot is thrown away.
@@ -30,6 +30,7 @@ export type Snapshot = {
 	Raft: { [string]: any }, -- raft attributes (string/number/boolean)
 	Missing: string?, -- "Name:Place,..." (CampService.Rebuild)
 	Items: { [string]: number },
+	Sack: { { item: string, amount: number } }?, -- what was in the sack (CarryService), last in = last
 	Hunger: number,
 	Thirst: number,
 }
@@ -102,6 +103,10 @@ function ResumeService.Snapshot(player: Player): Snapshot?
 	local ok, items = pcall(function()
 		return Inventory.GetAll(player)
 	end)
+	local Carry = service("CarryService")
+	local sackOk, sack = pcall(function()
+		return Carry.GetSack(player)
+	end)
 	local missing = raft:GetAttribute("Missing")
 	local function num(name: string, default: number): number
 		local v = player:GetAttribute(name)
@@ -116,6 +121,7 @@ function ResumeService.Snapshot(player: Player): Snapshot?
 		Raft = state,
 		Missing = if typeof(missing) == "string" then missing else nil,
 		Items = if ok and typeof(items) == "table" then table.clone(items) else {},
+		Sack = if sackOk and typeof(sack) == "table" and #sack > 0 then sack else nil,
 		Hunger = num("Hunger", Config.MAX_HUNGER),
 		Thirst = num("Thirst", Config.MAX_THIRST),
 	}
@@ -159,6 +165,9 @@ local function restore(player: Player, s: Snapshot)
 	end
 	if typeof(s.Items) == "table" then
 		pcall(service("InventoryService").SetAll, player, s.Items) -- SetAll checks every name and amount
+	end
+	if typeof(s.Sack) == "table" then
+		pcall(service("CarryService").SetSack, player, s.Sack) -- SetSack checks every entry and the size
 	end
 	player:SetAttribute("LobbyBoat", nil)
 	player:SetAttribute("InLobby", false)

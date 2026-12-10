@@ -5,7 +5,8 @@
 --   The server checks: on the Dock, a real job, not max level, enough Tickets, cooldown. A new job is also picked.
 -- * Player attributes "Job_<Id>" = level owned (0 = not owned; the first Config.FREE_JOBS are 1 for free).
 -- * When the boat leaves the Dock (InLobby -> false): the picked job's level gives its Starter items and its
---   HealthBonus (also after each respawn in the run).
+--   HealthBonus (also after each respawn in the run), and the player wears the job's outfit (colours, hat, back
+--   tool; Config.JOB_OUTFIT, JobLook.Dress) until back on the Dock.
 -- * Builds the Jobs shop on the Dock: the jobs stand in its windows as mannequins with their price (tag
 --   "JobMannequin", attribute JobId; LobbyHud opens the picker on that job).
 -- Public: JobsService.Owns(player, id): boolean, JobsService.LevelOf(player, id): number.
@@ -96,6 +97,92 @@ local function levelPerks(player: Player): { [string]: any }?
 	return job.Levels[level]
 end
 
+-- Job outfit in the run (Config.JOB_OUTFIT): body parts take the job's shirt / pants colours, the avatar's own
+-- clothing (and HideAccessories) wait in ServerStorage, the job hat and back tool come from JobLook.Dress.
+local stashes: { [Player]: Folder } = {}
+
+local function bodyColour(name: string, look: { [string]: any }): Color3?
+	if string.find(name, "Arm") or string.find(name, "Hand") or name == "UpperTorso" or name == "Torso" then
+		return look.Shirt
+	elseif string.find(name, "Leg") or string.find(name, "Foot") or name == "LowerTorso" then
+		return look.Pants
+	end
+	return nil
+end
+
+local function undress(player: Player)
+	local character = player.Character
+	local stash = stashes[player]
+	stashes[player] = nil
+	if not character then
+		if stash then
+			stash:Destroy()
+		end
+		return
+	end
+	local outfit = character:FindFirstChild("JobOutfit")
+	if outfit then
+		outfit:Destroy()
+	end
+	character:SetAttribute("JobOutfit", nil)
+	for _, p in character:GetChildren() do
+		local orig = p:GetAttribute("JobOrigColor")
+		if p:IsA("BasePart") and typeof(orig) == "Color3" then
+			p.Color = orig
+			p:SetAttribute("JobOrigColor", nil)
+		end
+	end
+	if stash then
+		for _, item in stash:GetChildren() do
+			item.Parent = character
+		end
+		stash:Destroy()
+	end
+end
+
+local function dress(player: Player)
+	local C = Config.JOB_OUTFIT
+	local character = player.Character
+	local _, job = jobIndex(player:GetAttribute("Class"))
+	if not C.Enabled or not character or not job or player:GetAttribute("InLobby") == true then
+		return
+	end
+	-- already dressed for this job: only put away clothing that arrived late (appearance loads after spawn)
+	local same = character:FindFirstChild("JobOutfit") ~= nil and character:GetAttribute("JobOutfit") == job.Id
+	if not same then
+		undress(player)
+	end
+	local look = job.Look or {}
+	local stash = stashes[player]
+	if not stash then
+		stash = Instance.new("Folder")
+		stash.Name = `JobStash_{player.UserId}`
+		stash.Parent = game:GetService("ServerStorage")
+		stashes[player] = stash
+	end
+	for _, item in character:GetChildren() do
+		local hide = item:IsA("Shirt") or item:IsA("Pants") or item:IsA("ShirtGraphic") or item:IsA("BodyColors")
+		if item:IsA("Accessory") and table.find(C.HideAccessories, item.AccessoryType.Name) then
+			hide = true
+		end
+		if hide then
+			item.Parent = stash
+		elseif item:IsA("BasePart") then
+			local colour = bodyColour(item.Name, look)
+			if colour and item:GetAttribute("JobOrigColor") == nil then
+				item:SetAttribute("JobOrigColor", item.Color)
+				item.Color = colour
+			end
+		end
+	end
+	if same then
+		return
+	end
+	-- the player's own skin stays (look.Skin is only for mannequins): only the clothes change
+	JobLook.Dress(job, character)
+	character:SetAttribute("JobOutfit", job.Id)
+end
+
 local function applyHealth(player: Player)
 	local perks = levelPerks(player)
 	local character = player.Character
@@ -142,9 +229,24 @@ local function onPlayer(player: Player)
 		end
 		wasInLobby = inLobby
 		applyHealth(player)
+		if inLobby then
+			undress(player)
+		else
+			dress(player)
+		end
 	end)
 	player.CharacterAdded:Connect(function()
+		local old = stashes[player]
+		stashes[player] = nil
+		if old then
+			old:Destroy() -- the old body's clothes; the new body comes with its own
+		end
 		task.defer(applyHealth, player)
+		task.delay(1, dress, player) -- in case the appearance had loaded already
+	end)
+	-- dress after the avatar's clothing has arrived (it would cover the job colours)
+	player.CharacterAppearanceLoaded:Connect(function()
+		dress(player)
 	end)
 	if player.Character then
 		applyHealth(player)
@@ -271,6 +373,11 @@ function JobsService.Start()
 	end
 	Players.PlayerRemoving:Connect(function(p)
 		lastBuy[p] = nil
+		local stash = stashes[p]
+		stashes[p] = nil
+		if stash then
+			stash:Destroy()
+		end
 	end)
 	for _, booth in CollectionService:GetTagged("LobbyJobs") do
 		if booth:IsA("BasePart") then

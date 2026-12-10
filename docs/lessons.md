@@ -19,6 +19,7 @@ Short and concrete; newest at the bottom of each section.
 - Event/loot debris (`DebrisService.Spawn` with an offset) must start up-current of the raft: past `DEBRIS_DESPAWN_DOWNSTREAM` it is removed at once (tanker crates vanished).
 - "Everyone is down" checks must run on a short timer, not between attacks: a solo player respawns (5 s) before the next attack looks, so the fight was never lost. (A-AI, Act I boss)
 - Story/cutscene captions: about 120 letters at most. Shots last letters / `STORY_CUTSCENE_READ_SPEED` (15/s), capped at 8 s, so longer text can't be read. (B-AI, story-sense)
+- The movie's "you" actors are clones of your character: anything welded onto the player (gear, job outfit) shows up in the movie unless `CutsceneSets.actor` drops it. (B-AI, job outfit)
 - `InventoryService.Add` can now return 0 (bag full, new kind): anything that takes something first and gives an item after (craft, removing a raft piece, trades) must check `InventoryService.HasRoom` before taking, or the item is lost. (B-AI, backpacks)
 - Don't use Glass material in front of signs: SurfaceGui text behind a Glass part does not draw (the Jobs Shop price plaques were blank). Use SmoothPlastic with Transparency instead. (B-AI, jobs)
 
