@@ -54,7 +54,7 @@ type Action = { Name: string, Text: string, Action: string?, Toggle: string? }
 -- "Main" has no fixed action: mainAction() picks it at the moment you press.
 local NORMAL: { Action } = {
 	{ Name = "Main", Text = "" },
-	{ Name = "Run", Text = "🏃\nRun", Action = "Sprint" }, -- toggles running (Sprint.client.luau)
+	{ Name = "Run", Text = "🏃\nSprint", Action = "Sprint" }, -- toggles running (Sprint.client.luau)
 	{ Name = "Gull", Text = "🐦\nGull", Action = "Pet" }, -- no Build button: hold a piece stack in the tool bar (Toolbar.client.luau)
 }
 local BUILDING: { Action } = {

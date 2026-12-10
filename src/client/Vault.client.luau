@@ -280,7 +280,7 @@ corner.Parent = hint
 local function jumpWord(): string
 	local pref = UserInputService.PreferredInput
 	if pref == Enum.PreferredInput.Touch then
-		return "Run + ⤴"
+		return "Sprint + ⤴"
 	elseif pref == Enum.PreferredInput.Gamepad then
 		return "Ⓐ"
 	end
