@@ -189,40 +189,47 @@ local function raftOrigin(): Vector3?
 	return Vector3.new(x, 0, z)
 end
 
--- Per frame -----------------------------------------------------------------------------------------------
+-- Updates -------------------------------------------------------------------------------------------------
+-- FPS segment 2 (docs/perf.md: Compass was 166-190 ms of script time per second, mostly Places.Radius measuring every
+-- place's bounding box every frame). Now: radii are measured once; what each icon IS (found / spotted / ❓, colour,
+-- which ❓ show, where you are) is worked out every SLOW seconds; per frame only the bar turns, and a property is
+-- written only when its value changed.
 local half = VIEW / 2
+local SLOW = 0.25
 local function xFor(offset: number): number
 	return 0.5 + offset / VIEW
 end
 
-RunService.RenderStepped:Connect(function()
-	local cam = workspace.CurrentCamera
-	if not cam then
-		return
+local radiusOf: { [string]: number } = {}
+local function radius(entry: Places.Entry): number
+	local r = radiusOf[entry.Name]
+	if not r then
+		r = Places.Radius(entry)
+		radiusOf[entry.Name] = r
 	end
-	local heading = Places.BearingOf(flatUnit(cam.CFrame.LookVector, Places.NORTH))
-	strip:SetAttribute("Heading", math.floor(heading + 0.5) % 360) -- for tests
+	return r
+end
 
-	for _, m in marks do
-		local off = wrap180(m.bearing - heading)
-		m.gui.Visible = math.abs(off) <= half
-		if m.gui.Visible then
-			m.gui.Position = UDim2.new(xFor(off), 0, 0.5, 0)
-		end
+-- Write a property only when it changes (GUI property writes are what cost most).
+local function set(obj: Instance, prop: string, value: any)
+	if (obj :: any)[prop] ~= value then
+		(obj :: any)[prop] = value
 	end
+end
 
-	local origin = raftOrigin()
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local me = if root and root:IsA("BasePart") then root.Position else cam.CFrame.Position
-	local best: PlaceIcon? = nil
-	local bestOff = math.huge
-	-- Fewer ❓ (brother A 2026-12-10: "lower amount of question marks"): only the nearest few places not found yet
-	-- show; found places always show. Finding one lets the next ❓ appear.
+type Slow = { show: boolean, known: boolean, centre: Vector3 }
+local slow: { [PlaceIcon]: Slow } = {}
+local origin: Vector3? = nil
+local lastSlow = -math.huge
+
+local function slowUpdate(me: Vector3)
+	origin = raftOrigin()
+	local raft = currentRaft
 	local nearUnknown: { [any]: boolean } = {}
 	if origin then
 		local unknown = {}
 		for _, icon in icons do
-			if icon.entry ~= homeEntry and not (currentRaft ~= nil and currentRaft:GetAttribute("Found_" .. icon.entry.Name) == true) then
+			if icon.entry ~= homeEntry and not (raft ~= nil and raft:GetAttribute("Found_" .. icon.entry.Name) == true) then
 				local c = (currentTown or origin) + Places.Offset(icon.entry.Bearing, icon.entry.Distance)
 				table.insert(unknown, { icon = icon, d = Vector3.new(c.X - me.X, 0, c.Z - me.Z).Magnitude })
 			end
@@ -234,51 +241,27 @@ RunService.RenderStepped:Connect(function()
 			nearUnknown[unknown[i].icon] = true
 		end
 	end
+	local here: Places.Entry? = nil
+	local hereD = math.huge
 	for _, icon in icons do
 		if not origin then
-			icon.gui.Visible = false
+			slow[icon] = { show = false, known = false, centre = Vector3.zero }
 			continue
 		end
-		if icon.entry ~= homeEntry and not (currentRaft ~= nil and currentRaft:GetAttribute("Found_" .. icon.entry.Name) == true)
-			and not nearUnknown[icon] and not (currentRaft ~= nil and currentRaft:GetAttribute("Spotted_" .. icon.entry.Name) == true) then
-			icon.gui.Visible = false
-			continue
+		local home = icon.entry == homeEntry
+		local found = raft ~= nil and raft:GetAttribute("Found_" .. icon.entry.Name) == true
+		local spotted = raft ~= nil and raft:GetAttribute("Spotted_" .. icon.entry.Name) == true
+		local centre = (if home then origin else currentTown or origin) + Places.Offset(icon.entry.Bearing, icon.entry.Distance)
+		local d = Vector3.new(centre.X - me.X, 0, centre.Z - me.Z).Magnitude
+		local show = home or found or nearUnknown[icon] == true or spotted
+		if home and d < Config.MARKER_HOME_HIDE then
+			show = false -- you are home
 		end
-		local centre = (if icon.entry == homeEntry then origin else currentTown or origin) + Places.Offset(icon.entry.Bearing, icon.entry.Distance)
-		if icon.entry == homeEntry and (Vector3.new(centre.X - me.X, 0, centre.Z - me.Z)).Magnitude < Config.MARKER_HOME_HIDE then
-			icon.gui.Visible = false -- you are home
-			continue
-		end
-		local off = wrap180(Places.BearingOf(Vector3.new(centre.X - me.X, 0, centre.Z - me.Z)) - heading)
-		local inside = math.abs(off) <= half - 6
-		local centred = inside and math.abs(off) < 10
-		local size = if centred then ICON + 8 elseif inside then ICON else ICON - 10
-		-- Not found yet this run: a grey ❓ (DiscoveryService sets Found_<Name> on the crew raft).
-		local known = icon.entry == homeEntry or (currentRaft ~= nil and currentRaft:GetAttribute("Found_" .. icon.entry.Name) == true)
-		icon.label.Text = if known then icon.entry.Icon else "❓"
-		icon.gui.BackgroundColor3 = if icon.entry == homeEntry then icon.gui.BackgroundColor3
-			elseif known then Color3.fromRGB(40, 150, 230) else Color3.fromRGB(120, 130, 140)
-		icon.gui.Visible = true
-		icon.gui.Position = UDim2.new(if inside then xFor(off) elseif off < 0 then 0.05 else 0.95, 0, 0.5, 0)
-		icon.gui.Size = UDim2.fromOffset(size, size)
-		icon.gui.BackgroundTransparency = if inside then 0 else 0.35
-		icon.gui.ZIndex = if centred then 5 else 3
-		icon.label.ZIndex = icon.gui.ZIndex + 1
-		if inside and math.abs(off) < bestOff then
-			best, bestOff = icon, math.abs(off)
-		end
-	end
-	-- The place name shows when you arrive somewhere, for NAME_SHOW_SECONDS, then fades (brother A 2026-12-09).
-	local here: Places.Entry? = nil
-	if origin then
-		local bestD = math.huge
-		for _, icon in icons do
-			local centre = (if icon.entry == homeEntry then origin else currentTown or origin) + Places.Offset(icon.entry.Bearing, icon.entry.Distance)
-			local d = Vector3.new(centre.X - me.X, 0, centre.Z - me.Z).Magnitude
-			local r = if icon.entry == homeEntry then Config.MARKER_HOME_HIDE else Places.Radius(icon.entry) + 10
-			if d < r and d < bestD then
-				here, bestD = icon.entry, d
-			end
+		slow[icon] = { show = show, known = home or found, centre = centre }
+		-- The place name shows when you arrive somewhere, for NAME_SHOW_SECONDS, then fades (brother A 2026-12-09).
+		local r = if home then Config.MARKER_HOME_HIDE else radius(icon.entry) + 10
+		if d < r and d < hereD then
+			here, hereD = icon.entry, d
 		end
 	end
 	if here ~= shownPlace then
@@ -288,8 +271,82 @@ RunService.RenderStepped:Connect(function()
 			shownAt = os.clock()
 		end
 	end
-	local age = os.clock() - shownAt
-	nameTag.TextTransparency = math.clamp((age - Config.NAME_SHOW_SECONDS) / 1.5, 0, 1)
-	nameTag.TextStrokeTransparency = 0.2 + 0.8 * nameTag.TextTransparency
-	strip:SetAttribute("Looking", if best and bestOff < 10 then best.entry.Name else nil) -- for tests
+	for icon, st in slow do
+		if st.show then
+			set(icon.label, "Text", if st.known then icon.entry.Icon else "❓")
+			if icon.entry ~= homeEntry then
+				set(icon.gui, "BackgroundColor3", if st.known then Color3.fromRGB(40, 150, 230) else Color3.fromRGB(120, 130, 140))
+			end
+		end
+	end
+end
+
+local lastHeading = math.huge
+local lastLooking: string? = nil
+RunService.RenderStepped:Connect(function()
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local me = if root and root:IsA("BasePart") then root.Position else cam.CFrame.Position
+	local now = os.clock()
+	local fresh = now - lastSlow >= SLOW
+	if fresh then
+		lastSlow = now
+		slowUpdate(me)
+	end
+
+	local heading = Places.BearingOf(flatUnit(cam.CFrame.LookVector, Places.NORTH))
+	local turned = math.abs(wrap180(heading - lastHeading)) > 0.05
+	if turned then
+		lastHeading = heading
+		strip:SetAttribute("Heading", math.floor(heading + 0.5) % 360) -- for tests
+		for _, m in marks do
+			local off = wrap180(m.bearing - heading)
+			local vis = math.abs(off) <= half
+			set(m.gui, "Visible", vis)
+			if vis then
+				set(m.gui, "Position", UDim2.new(xFor(off), 0, 0.5, 0))
+			end
+		end
+	end
+
+	-- Icons move when you turn or walk; walking is slow, so between slow updates only turning matters much. Redo
+	-- icon positions when you turned or on a slow tick.
+	if turned or fresh then
+		local best: PlaceIcon? = nil
+		local bestOff = math.huge
+		for _, icon in icons do
+			local st = slow[icon]
+			if not (st and st.show) then
+				set(icon.gui, "Visible", false)
+				continue
+			end
+			local c = st.centre
+			local off = wrap180(Places.BearingOf(Vector3.new(c.X - me.X, 0, c.Z - me.Z)) - heading)
+			local inside = math.abs(off) <= half - 6
+			local centred = inside and math.abs(off) < 10
+			local size = if centred then ICON + 8 elseif inside then ICON else ICON - 10
+			set(icon.gui, "Visible", true)
+			set(icon.gui, "Position", UDim2.new(if inside then xFor(off) elseif off < 0 then 0.05 else 0.95, 0, 0.5, 0))
+			set(icon.gui, "Size", UDim2.fromOffset(size, size))
+			set(icon.gui, "BackgroundTransparency", if inside then 0 else 0.35)
+			set(icon.gui, "ZIndex", if centred then 5 else 3)
+			set(icon.label, "ZIndex", if centred then 6 else 4)
+			if inside and math.abs(off) < bestOff then
+				best, bestOff = icon, math.abs(off)
+			end
+		end
+		local looking = if best and bestOff < 10 then best.entry.Name else nil
+		if looking ~= lastLooking then
+			lastLooking = looking
+			strip:SetAttribute("Looking", looking) -- for tests
+		end
+	end
+
+	local age = now - shownAt
+	local fadeT = math.clamp((age - Config.NAME_SHOW_SECONDS) / 1.5, 0, 1)
+	set(nameTag, "TextTransparency", fadeT)
+	set(nameTag, "TextStrokeTransparency", 0.2 + 0.8 * fadeT)
 end)

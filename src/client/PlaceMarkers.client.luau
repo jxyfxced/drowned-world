@@ -115,14 +115,28 @@ local function crewRaft(): Model?
 	return if raft and raft:IsA("Model") then raft else nil
 end
 
+-- FPS segment 2 (docs/perf.md): a place's top is measured once (it was a whole-model GetBoundingBox for every place
+-- 10 times a second); GUI properties are written only when they change.
+local topCache: { [string]: number } = {}
 local function topOf(name: string): number
+	local cached = topCache[name]
+	if cached then
+		return cached
+	end
 	local view = workspace:FindFirstChild("TownView")
 	local model = view and view:FindFirstChild(name)
 	if model and model:IsA("Model") and #model:GetChildren() > 0 then
 		local cf, size = model:GetBoundingBox()
-		return cf.Position.Y + size.Y / 2
+		topCache[name] = cf.Position.Y + size.Y / 2
+		return topCache[name]
 	end
 	return Config.MARKER_DEFAULT_TOP
+end
+
+local function set(obj: Instance, prop: string, value: any)
+	if (obj :: any)[prop] ~= value then
+		(obj :: any)[prop] = value
+	end
 end
 
 -- Where each marker is (10 times a second), then place them on screen every frame.
@@ -168,11 +182,13 @@ RunService.Heartbeat:Connect(function(dt: number)
 			-- missing person waits there: a yellow ❗ (the quest).
 			local who = wanted[m.entry.Name]
 			m.active = who ~= nil
-			m.label.Text = "❗"
-			m.badge.BackgroundColor3 = Color3.fromRGB(255, 196, 40)
 			m.who = who
-			local c = (Places.TownOf(raft) or origin) + Places.Offset(m.entry.Bearing, m.entry.Distance)
-			m.at = Vector3.new(c.X, topOf(m.entry.Name) + Config.MARKER_LIFT, c.Z)
+			if who then
+				set(m.label, "Text", "❗")
+				set(m.badge, "BackgroundColor3", Color3.fromRGB(255, 196, 40))
+				local c = (Places.TownOf(raft) or origin) + Places.Offset(m.entry.Bearing, m.entry.Distance)
+				m.at = Vector3.new(c.X, topOf(m.entry.Name) + Config.MARKER_LIFT, c.Z)
+			end
 		else
 			m.at = Vector3.new(origin.X, Config.RAFT_DECK_Y + Config.MARKER_HOME_LIFT, origin.Z)
 		end
@@ -183,7 +199,7 @@ RunService.RenderStepped:Connect(function()
 	local cam = workspace.CurrentCamera
 	if hidden or not cam then
 		for _, m in markers do
-			m.gui.Visible = false
+			set(m.gui, "Visible", false)
 		end
 		return
 	end
@@ -193,10 +209,15 @@ RunService.RenderStepped:Connect(function()
 	-- marker over the skull and the gull's words). Nearest first keeps its spot.
 	local shown: { { m: Marker, x: number, y: number, d: number } } = {}
 	for _, m in markers do
+		if m.active == false then
+			set(m.gui, "Visible", false)
+			continue
+		end
 		local d = (Vector3.new(m.at.X, 0, m.at.Z) - Vector3.new(me.X, 0, me.Z)).Magnitude
 		local p, onScreen = cam:WorldToViewportPoint(m.at)
-		m.gui.Visible = onScreen and d > m.radius and m.active ~= false
-		if m.gui.Visible then
+		local vis = onScreen and d > m.radius
+		set(m.gui, "Visible", vis)
+		if vis then
 			table.insert(shown, { m = m, x = p.X, y = p.Y, d = d })
 		end
 	end
@@ -221,9 +242,15 @@ RunService.RenderStepped:Connect(function()
 		end
 		table.insert(placed, Vector2.new(x, y))
 		local m = s.m
-		m.gui.Position = UDim2.fromOffset(x, y)
-		m.gui.ZIndex = 1000 - math.floor(math.min(s.d, 999)) -- near markers on top
-		m.dist.Text = if m.who then `{m.who} {math.floor(s.d + 0.5)}m` else `{math.floor(s.d + 0.5)}m`
+		set(m.gui, "Position", UDim2.fromOffset(math.floor(x + 0.5), math.floor(y + 0.5)))
+		set(m.gui, "ZIndex", 1000 - math.floor(math.min(s.d, 999))) -- near markers on top
+		local metres = math.floor(s.d + 0.5)
+		if (m :: any).lastMetres ~= metres or (m :: any).lastWho ~= m.who then
+			(m :: any).lastMetres, (m :: any).lastWho = metres, m.who
+			m.dist.Text = if m.who then `{m.who} {metres}m` else `{metres}m`
+		end
 	end
-	screen:SetAttribute("HomeShown", home.gui.Visible) -- for tests
+	if screen:GetAttribute("HomeShown") ~= home.gui.Visible then
+		screen:SetAttribute("HomeShown", home.gui.Visible) -- for tests
+	end
 end)
