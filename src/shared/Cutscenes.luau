@@ -75,9 +75,9 @@ Cutscenes.Defs = {
 				return s
 			end)(),
 			shot(Vector3.new(0, 34, -118), Vector3.new(0, 30, -90), Vector3.new(0, 30, 114), 4, "Old stadium. Scoreboard stuck on MARCH 14."),
-			shot(Vector3.new(-20, 22, 58), Vector3.new(-8, 18, 70), Vector3.new(0, 34, 114), 4, "That's no scoreboard. It's a mimic!", "Juno (radio)"),
+			shot(Vector3.new(-46, 26, 30), Vector3.new(-36, 23, 42), Vector3.new(0, 34, 114), 4, "That's no scoreboard. It's a mimic!", "Juno (radio)"),
 			-- your crew on the deck, looking up at it (story.md §6 "Your crew in the movie")
-			withSet(shot(Vector3.new(12, 7, -16), Vector3.new(6, 6, -10), Vector3.new(0, 40, 104), 4, "THE SCOREBOARD! Dodge red. Hit glowing boxes!"), "CrewReady", Vector3.new(0, 0, 2)),
+			withSet(shot(Vector3.new(9, 11, -21), Vector3.new(5, 9.5, -16), Vector3.new(0, 24, 100), 4, "THE SCOREBOARD! Dodge red. Hit glowing boxes!"), "CrewReady", Vector3.new(0, 0, -5)),
 		},
 	},
 	-- Hood boss intro (story.md "Palmetto Courts"). Anchor = Big Sal's spot on his roof, facing the raft side (-Z).
@@ -106,7 +106,7 @@ Cutscenes.Defs = {
 		Shots = {
 			shot(Vector3.new(-30, 20, 40), Vector3.new(-10, 14, 50), Vector3.new(0, 26, 114), 3.5, "It's dark! The scoreboard goes out."),
 			withSet(shot(Vector3.new(-50, -11, 38), Vector3.new(-42, -15, 50), Vector3.new(-10, -20, 96), 4.5, "It sinks deep. A badge floats up!"), "BadgeRise", Vector3.new(-30, 0, 100), 70),
-			withSet(shot(Vector3.new(3, 5.5, -16), Vector3.new(0, 4.8, -11), Vector3.new(0, 3.6, 2), 4, "Keep that badge. The harbor is safe!", "Juno (radio)"), "CrewCheer", Vector3.new(0, 0, 2)),
+			withSet(shot(Vector3.new(4, 9, -19), Vector3.new(1.5, 8, -15), Vector3.new(0, 3.5, -5), 4, "Keep that badge. The harbor is safe!", "Juno (radio)"), "CrewCheer", Vector3.new(0, 0, -5), 60),
 		},
 	},
 	-- Alien night arrival (AlienService.run, story.md 4e). Anchor = the crew raft, -Z facing the mothership (430 studs
