@@ -75,6 +75,7 @@ local LOOK: { [string]: { Size: Vector3, Color: Color3, Material: Enum.Material,
 	Stew = { Size = Vector3.new(0.7, 1.7, 1.7), Color = Color3.fromRGB(236, 226, 205), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Cylinder },
 	Cup = { Size = Vector3.new(0.9, 1.4, 0.9), Color = Color3.fromRGB(120, 200, 255), Material = Enum.Material.Glass },
 	MegaCup = { Size = Vector3.new(1.3, 2, 1.3), Color = Color3.fromRGB(255, 140, 190), Material = Enum.Material.SmoothPlastic },
+	Tomato = { Size = Vector3.new(1.1, 1.1, 1.1), Color = Color3.fromRGB(220, 40, 35), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball }, -- B-AI: raft garden fruit
 	GrilledFish = { Size = Vector3.new(2, 0.9, 0.7), Color = Color3.fromRGB(196, 120, 60), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball },
 	-- Net catches (Config.HAND_CATCH), the same looks as the floating debris.
 	Plank = { Size = Vector3.new(3.4, 0.7, 2.5), Color = Color3.fromRGB(160, 110, 60), Material = Enum.Material.WoodPlanks }, -- + PlankLook mesh
