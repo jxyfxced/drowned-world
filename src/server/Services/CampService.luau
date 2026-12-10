@@ -546,7 +546,8 @@ local function buildCamp(raft: Model, entry: any, who: any): Model?
 	local radius = Places.Radius(entry)
 	local dist = math.max(C.MinDistance, entry.Distance - radius - C.Gap)
 	local surface = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
-	local at = Vector3.new(ox, surface, oz) + Places.Offset(entry.Bearing, dist)
+	local town = Places.TownOf(raft) or Vector3.new(ox, 0, oz) -- places sit round the town centre
+	local at = Vector3.new(town.X, surface, town.Z) + Places.Offset(entry.Bearing, dist)
 	local toRaft = Vector3.new(ox, surface, oz) - at
 	local face = CFrame.lookAt(at, at + Vector3.new(toRaft.X, 0, toRaft.Z))
 	local trap = if R.Enabled then who.Trap else nil

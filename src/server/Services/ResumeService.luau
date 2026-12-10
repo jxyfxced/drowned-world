@@ -42,7 +42,7 @@ local offers: { [Player]: number } = {} -- player -> os.clock() until which the 
 local lastRequest: { [Player]: number } = {}
 
 -- Raft attributes that belong to this server's raft, not to the run.
-local KEEP_OUT: { [string]: boolean } = { OwnerUserId = true, OriginX = true, OriginY = true, OriginZ = true, Missing = true }
+local KEEP_OUT: { [string]: boolean } = { OwnerUserId = true, OriginX = true, OriginY = true, OriginZ = true, TownX = true, TownZ = true, Missing = true }
 
 local function service(name: string): any
 	local module = script.Parent:FindFirstChild(name)

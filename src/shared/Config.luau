@@ -43,6 +43,17 @@ local Config = {
 	-- (RAFT_SPOT_TURN_STEP degrees at a time) and spreads it from RAFT_SLOT_SPACING up to RAFT_SLOT_SPACING_MAX
 	-- (RAFT_SLOT_SPACING_STEP at a time) and keeps the first grid that fits.
 	RAFT_SPOT_CLEAR = 150,
+	-- Where in its own town a raft starts (Places.StartSpots; brother A 2026-12-10: "random every run with 25 other
+	-- spots"): a START_SPOT_GRID x START_SPOT_GRID grid START_SPOT_SPACING studs apart round the town centre, kept
+	-- START_SPOT_PLACE_CLEAR from every place centre, the START_SPOT_COUNT nearest the middle. One is picked at random.
+	-- Downed, not dead (DownedService; brother A 2026-12-10): at 0 health you fall and crawl with a red skull over you.
+	-- A friend holds "Help up" (ReviveHold s) to stand you up with ReviveHealth of your health; after RespawnButtonAfter s
+	-- a big "Home" button respawns you on your raft; after Seconds it happens by itself.
+	DOWNED = { Seconds = 30, CrawlSpeed = 3, ReviveHold = 2, ReviveHealth = 0.5, ReviveReach = 10, RespawnButtonAfter = 3 },
+	START_SPOT_GRID = 7,
+	START_SPOT_SPACING = 80,
+	START_SPOT_PLACE_CLEAR = 170,
+	START_SPOT_COUNT = 25,
 	RAFT_SPOT_TURN_STEP = 5,
 	RAFT_SLOT_SPACING_STEP = 10,
 	RAFT_SLOT_SPACING_MAX = 1700, -- A-AI 2026-12-10: was 1200; the town is MAP_SPREAD (1.35x) wider now
@@ -1731,9 +1742,9 @@ local Config = {
 	LOOK_QUALITY = {
 		-- Waves (brother A 2026-12-10: "make waves look bigger and not detailed"): big slow swells, little glare.
 		-- 2026-12-10 later: "float, not too much commotion": calmer swells that stay under the deck.
-		{ Shadows = false, ShadowSoftness = 0.5, Bloom = false, FarBlur = false, WaveSize = 0.28, Reflectance = 0.08 }, -- low (phones)
-		{ Shadows = true, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.32, Reflectance = 0.12 }, -- mid
-		{ Shadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.35, Reflectance = 0.15 }, -- high
+		{ Shadows = false, ShadowSoftness = 0.5, Bloom = false, FarBlur = false, WaveSize = 0.08, Reflectance = 0.08 }, -- low (phones). Waves kept under 0.1: the deck top is only 0.5 above the sea and bigger waves washed over it (brother A 2026-12-10 "no water should get on raft")
+		{ Shadows = true, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.1, Reflectance = 0.12 }, -- mid
+		{ Shadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.1, Reflectance = 0.15 }, -- high
 	},
 	-- Cutscenes: thicker far haze + blur so the camera never sees where the world ends (brother A 2026-12-09).
 	LOOK_CUTSCENE_DENSITY = 0.08, -- added to Atmosphere.Density

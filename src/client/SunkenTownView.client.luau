@@ -100,7 +100,8 @@ local function rebuild()
 	end
 	builtFor = key
 	view:ClearAllChildren()
-	local origin = Vector3.new(x, 0, z)
+	local tx, tz = raft:GetAttribute("TownX"), raft:GetAttribute("TownZ") -- the town centre (the raft starts inside it)
+	local origin = if typeof(tx) == "number" and typeof(tz) == "number" then Vector3.new(tx, 0, tz) else Vector3.new(x, 0, z)
 	for i, h in SunkenTown.Houses() do
 		house(h, origin, view)
 		if i % 6 == 0 then

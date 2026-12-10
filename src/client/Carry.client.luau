@@ -386,9 +386,50 @@ UserInputService.TouchTapInWorld:Connect(function(pos, processed)
 	end
 end)
 
+-- The server can hand you a part it made this frame (a net catch, a thing out of the sack): the "Hold" event then
+-- arrives before the part does, as nil, and the Drop button never showed (brother A 2026-12-10 "drop button does not
+-- work"). So also follow the player's "Carrying" attribute and find the part by its CarriedBy mark.
+local findingHeld = false
+local function findHeld()
+	if findingHeld then
+		return
+	end
+	findingHeld = true
+	task.spawn(function()
+		for _ = 1, 20 do
+			if held or player:GetAttribute("Carrying") == nil then
+				break
+			end
+			for _, d in workspace:GetDescendants() do
+				if d:IsA("BasePart") and d:GetAttribute("CarriedBy") == player.UserId then
+					held = d
+					refreshButtons()
+					break
+				end
+			end
+			task.wait(0.1)
+		end
+		findingHeld = false
+	end)
+end
+player:GetAttributeChangedSignal("Carrying"):Connect(function()
+	if player:GetAttribute("Carrying") == nil then
+		if held then
+			held = nil
+			refreshButtons()
+		end
+	elseif not held then
+		findHeld()
+	end
+end)
+
 carryEvent.OnClientEvent:Connect(function(action, a, where)
-	if action == "Hold" and typeof(a) == "Instance" and a:IsA("BasePart") then
-		held = a
+	if action == "Hold" then
+		if typeof(a) == "Instance" and a:IsA("BasePart") then
+			held = a
+		else
+			findHeld()
+		end
 	elseif action == "Let" then
 		held = nil
 		local text = if where == "Fire" then "🔥 Fire bigger!"

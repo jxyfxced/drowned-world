@@ -116,7 +116,7 @@ local function addSpots(raft: Model)
 		end
 	end
 	for _, entry in Places.List() do
-		local centre = origin + Places.Offset(entry.Bearing, entry.Distance)
+		local centre = (Places.TownOf(raft) or origin) + Places.Offset(entry.Bearing, entry.Distance)
 		local r = math.min(Places.Radius(entry) * 0.6, 40)
 		for _ = 1, C.PlaceCount do
 			local a = rng:NextNumber(0, math.pi * 2)

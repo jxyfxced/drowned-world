@@ -49,6 +49,7 @@ local pieces: { Piece } = {}
 local rng = Random.new()
 
 -- The crew's raft (its leader's), else our own; same rule as RaftBuild.client.luau.
+local town: Vector3? = nil -- the crew's town centre (Places.TownOf): place footprints sit round it
 local function raftOrigin(): Vector3?
 	local leaderId = player:GetAttribute("CrewLeaderId")
 	local raft = (if typeof(leaderId) == "number" then rafts:FindFirstChild(`Raft_{leaderId}`) else nil)
@@ -60,6 +61,7 @@ local function raftOrigin(): Vector3?
 	if typeof(x) ~= "number" or typeof(z) ~= "number" then
 		return nil
 	end
+	town = Places.TownOf(raft)
 	return Vector3.new(x, SEA_Y, z)
 end
 
@@ -102,7 +104,9 @@ local function footprints(origin: Vector3): { { centre: Vector3, radius: number 
 			fp = { centre = Places.Offset(entry.Bearing, entry.Distance), radius = r }
 			footprintCache[entry.Name] = fp
 		end
-		table.insert(list, { centre = origin + fp.centre, radius = fp.radius })
+		local t = town
+		local at = if t then Vector3.new(t.X, origin.Y, t.Z) else origin
+		table.insert(list, { centre = at + fp.centre, radius = fp.radius })
 	end
 	return list
 end

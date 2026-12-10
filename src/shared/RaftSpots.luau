@@ -66,7 +66,8 @@ function RaftSpots.Layout(): Layout
 		local o = Places.Offset(entry.Bearing, entry.Distance)
 		table.insert(places, Vector2.new(o.X, o.Z))
 	end
-	local clear = Config.RAFT_SPOT_CLEAR + 2 * Config.RAFT_SPOT_JITTER -- both rafts may be nudged
+	-- Both rafts may be nudged, and a raft starts up to StartSpotReach() from its own town centre (the grid points).
+	local clear = Config.RAFT_SPOT_CLEAR + 2 * Config.RAFT_SPOT_JITTER + Places.StartSpotReach()
 	local found: Layout? = nil
 	local spacing = Config.RAFT_SLOT_SPACING
 	while spacing <= Config.RAFT_SLOT_SPACING_MAX and not found do

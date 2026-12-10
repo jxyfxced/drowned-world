@@ -28,6 +28,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local RaftSpots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaftSpots"))
+local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
 local CrewService = require(script.Parent:WaitForChild("CrewService")) -- requires RaftService lazily: no cycle
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
@@ -247,7 +248,12 @@ local function createRaft(player: Player): Model
 	local raft = Instance.new("Model")
 	raft.Name = `Raft_{player.UserId}`
 	raft:SetAttribute("OwnerUserId", player.UserId)
-	local spot = spotOf(slot)
+	-- The slot is the crew's town centre; the raft starts at a random spot inside that town, so each run looks different.
+	local town = spotOf(slot)
+	local starts = Places.StartSpots()
+	local spot = town + starts[spotRng:NextInteger(1, #starts)]
+	raft:SetAttribute("TownX", math.floor(town.X + 0.5))
+	raft:SetAttribute("TownZ", math.floor(town.Y + 0.5))
 	raft:SetAttribute("OriginX", math.floor(spot.X + 0.5))
 	raft:SetAttribute("OriginY", Config.RAFT_DECK_Y)
 	raft:SetAttribute("OriginZ", math.floor(spot.Y + 0.5))

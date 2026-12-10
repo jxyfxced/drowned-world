@@ -80,7 +80,7 @@ local function build()
 	view:ClearAllChildren()
 	Wreck.Prune()
 	table.clear(looks)
-	local origin = Vector3.new(x, 0, z)
+	local origin = Places.TownOf(raft) or Vector3.new(x, 0, z) -- the town centre (the raft starts somewhere inside it)
 	for _, entry in Places.List() do
 		local centre = origin + Places.Offset(entry.Bearing, entry.Distance)
 		local place = Instance.new("Model")

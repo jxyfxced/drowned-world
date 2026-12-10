@@ -10,6 +10,7 @@ local ORDER = {
 	"LobbyService", -- early: players must be marked InLobby before the raft/story/survival handlers see them
 	"DayCycleService",
 	"SurvivalService",
+	"DownedService",
 	"GearService",
 	"HitMarkerService",
 	"BossVoiceService",

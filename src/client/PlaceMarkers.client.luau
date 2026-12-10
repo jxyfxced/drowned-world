@@ -170,7 +170,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 			m.label.Text = "❗"
 			m.badge.BackgroundColor3 = Color3.fromRGB(255, 196, 40)
 			m.who = who
-			local c = origin + Places.Offset(m.entry.Bearing, m.entry.Distance)
+			local c = (Places.TownOf(raft) or origin) + Places.Offset(m.entry.Bearing, m.entry.Distance)
 			m.at = Vector3.new(c.X, topOf(m.entry.Name) + Config.MARKER_LIFT, c.Z)
 		else
 			m.at = Vector3.new(origin.X, Config.RAFT_DECK_Y + Config.MARKER_HOME_LIFT, origin.Z)

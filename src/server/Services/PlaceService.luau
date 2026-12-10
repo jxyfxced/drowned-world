@@ -146,7 +146,7 @@ local function makeSpots(raft: Model)
 	end
 	local list = {}
 	for _, entry in Places.List() do
-		local centre = origin + Places.Offset(entry.Bearing, entry.Distance)
+		local centre = (Places.TownOf(raft) or origin) + Places.Offset(entry.Bearing, entry.Distance)
 		for id, spotInfo in Places.LootSpots(entry) do
 			local spot = Instance.new("Part")
 			spot.Name = "LootSpot"

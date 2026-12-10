@@ -15,6 +15,8 @@ a phone-size screen (`rbx-device-simulator-lua` skill), ≤ 8 easy words per lab
 | Brother A 2026-12-10 big list: Drop button + "put it here" box, bigger fire that grows into a brick pit, rescuer tosses you onto the raft, comic "what happened" pop-up at the Dock, 12 goals to beat the game, punchier hits | A-AI | Done (a/polish-5) |
 | Still from that list: raft life feels empty (visible stacked supplies, "+" build spots, loot sparkles that pull you off the raft) | A | To do |
 | Smoother Throw/Cast animations (+ a Reel move) | A-AI | Done (a/polish-5) |
+| Downed + revive + Home button; random start spot in the town; no water on the raft; Drop button fix (brother A 2026-12-10) | A-AI | Done (a/polish-5) |
+| Downed: test "Help up" with 2 real players; maybe block actions (fishing, building) while downed | Brothers / A-AI | Waiting (2 players) |
 | Game page description (it is empty) | Brothers | Waiting: the Assistant's "universe:write" permission is off, so the AI can't set it |
 | Brother A 2026-12-10: Everyone runs of up to 25 players (one crew), private up to 4; town 1.35x wider (MAP_SPREAD); more mimics for big crews | A | Done (a/polish-5) |
 | Server size: the place is at 50 (fits a full 25 crew); set 25 in Game Settings > Places if you want one crew per server. Published by A-AI on brother A's word 2026-12-10 | Brothers | Optional |

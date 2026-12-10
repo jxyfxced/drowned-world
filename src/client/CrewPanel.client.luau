@@ -109,7 +109,8 @@ local function refresh()
 			local buttons = if iLead and other ~= player
 				then { { "Kick", function() crewRequest:FireServer("Kick", other.UserId) end } }
 				else nil
-			row(name, buttons)
+			local downed = other:GetAttribute("Downed") ~= nil -- DownedService: needs help
+			row(if downed then "💀 " .. name else name, buttons, if downed then Color3.fromRGB(255, 80, 70) else nil)
 		end
 	end
 	if crewCount > 1 then
@@ -176,6 +177,18 @@ local function toggle()
 	end
 end
 HudBus.Register("Crew", toggle)
+-- A crewmate going down (or back up) shows at once while the panel is open.
+local function watchDowned(other: Player)
+	other:GetAttributeChangedSignal("Downed"):Connect(function()
+		if panel.Visible then
+			refresh()
+		end
+	end)
+end
+Players.PlayerAdded:Connect(watchDowned)
+for _, other in Players:GetPlayers() do
+	watchDowned(other)
+end
 
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.P then

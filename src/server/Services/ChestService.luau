@@ -24,7 +24,8 @@ local chestsByRaft: { [Model]: { Model } } = {}
 local rng = Random.new()
 
 local function originOf(raft: Model): Vector3?
-	local x, z = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
+	-- The sunken town is laid out round the crew's town centre (the raft starts somewhere inside it).
+	local x, z = raft:GetAttribute("TownX") or raft:GetAttribute("OriginX"), raft:GetAttribute("TownZ") or raft:GetAttribute("OriginZ")
 	if typeof(x) == "number" and typeof(z) == "number" then
 		return Vector3.new(x, 0, z)
 	end

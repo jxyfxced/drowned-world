@@ -230,7 +230,7 @@ local function homeFor(raft: Model): CFrame?
 	if not spot then
 		return nil
 	end
-	local centre = Vector3.new(x, 0, z) + Places.Offset(e.Bearing, e.Distance)
+	local centre = (Places.TownOf(raft) or Vector3.new(x, 0, z)) + Places.Offset(e.Bearing, e.Distance)
 	local at = centre + spot.Position
 	-- Face the raft side so the crew sees his front as they come in.
 	local toward = flat(Vector3.new(x, 0, z) - at)

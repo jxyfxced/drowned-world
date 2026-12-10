@@ -171,6 +171,7 @@ end
 
 -- The crew raft's origin (same rule as PlacesView / RaftBuild).
 local currentRaft: Instance? = nil
+local currentTown: Vector3? = nil -- the town centre (Places.TownOf): places sit round it, the raft starts inside it
 local function raftOrigin(): Vector3?
 	local leaderId = player:GetAttribute("CrewLeaderId")
 	local raft = (if typeof(leaderId) == "number" then rafts:FindFirstChild(`Raft_{leaderId}`) else nil)
@@ -183,6 +184,7 @@ local function raftOrigin(): Vector3?
 	if typeof(x) ~= "number" or typeof(z) ~= "number" then
 		return nil
 	end
+	currentTown = Places.TownOf(raft)
 	return Vector3.new(x, 0, z)
 end
 
@@ -218,7 +220,7 @@ RunService.RenderStepped:Connect(function()
 			icon.gui.Visible = false
 			continue
 		end
-		local centre = origin + Places.Offset(icon.entry.Bearing, icon.entry.Distance)
+		local centre = (if icon.entry == homeEntry then origin else currentTown or origin) + Places.Offset(icon.entry.Bearing, icon.entry.Distance)
 		if icon.entry == homeEntry and (Vector3.new(centre.X - me.X, 0, centre.Z - me.Z)).Magnitude < Config.MARKER_HOME_HIDE then
 			icon.gui.Visible = false -- you are home
 			continue
@@ -247,7 +249,7 @@ RunService.RenderStepped:Connect(function()
 	if origin then
 		local bestD = math.huge
 		for _, icon in icons do
-			local centre = origin + Places.Offset(icon.entry.Bearing, icon.entry.Distance)
+			local centre = (if icon.entry == homeEntry then origin else currentTown or origin) + Places.Offset(icon.entry.Bearing, icon.entry.Distance)
 			local d = Vector3.new(centre.X - me.X, 0, centre.Z - me.Z).Magnitude
 			local r = if icon.entry == homeEntry then Config.MARKER_HOME_HIDE else Places.Radius(icon.entry) + 10
 			if d < r and d < bestD then

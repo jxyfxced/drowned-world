@@ -73,6 +73,9 @@ end
 
 local function setSprint(player: Player, on: boolean)
 	local humanoid = getHumanoid(player)
+	if player:GetAttribute("Downed") ~= nil then
+		return -- DownedService owns your speed while you're down
+	end
 	if on and (not Config.SPRINT.Enabled or not humanoid or humanoid.Health <= 0
 		or ((player:GetAttribute("Thirst") :: number?) or 0) < Config.SPRINT.MinThirst) then
 		on = false

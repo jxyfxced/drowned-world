@@ -38,6 +38,69 @@ function Places.Sink(entry: Entry): number
 	return entry.Sink or Config.PLACE_SINK_DEFAULT
 end
 
+-- The centre of a raft's town: raft attributes TownX/TownZ (RaftService). The raft starts at a random one of
+-- Places.StartSpots() inside its town, so each run starts somewhere else (brother A 2026-12-10: "why do my base always
+-- spawn where it does"). A raft without them: its core. Nil while the raft has no origin yet.
+function Places.TownOf(raft: Instance?): Vector3?
+	if not raft then
+		return nil
+	end
+	local x = raft:GetAttribute("TownX") or raft:GetAttribute("OriginX")
+	local z = raft:GetAttribute("TownZ") or raft:GetAttribute("OriginZ")
+	if typeof(x) ~= "number" or typeof(z) ~= "number" then
+		return nil
+	end
+	return Vector3.new(x, 0, z)
+end
+
+-- Where a raft may start, from its town centre: a grid of Config.START_SPOT_GRID x START_SPOT_GRID points
+-- START_SPOT_SPACING apart, kept START_SPOT_PLACE_CLEAR from every place centre, at most START_SPOT_COUNT (nearest the
+-- middle first). Same on server and client; computed once.
+local startSpots: { Vector2 }? = nil
+function Places.StartSpots(): { Vector2 }
+	if startSpots then
+		return startSpots
+	end
+	local list: { Vector2 } = {}
+	local n = Config.START_SPOT_GRID
+	for i = 0, n - 1 do
+		for j = 0, n - 1 do
+			local p = Vector2.new(i - (n - 1) / 2, j - (n - 1) / 2) * Config.START_SPOT_SPACING
+			local ok = true
+			for _, entry in Config.ACT1_PLACES :: { any } do
+				local o = Places.Offset(entry.Bearing, entry.Distance)
+				if (Vector2.new(o.X, o.Z) - p).Magnitude < Config.START_SPOT_PLACE_CLEAR then
+					ok = false
+					break
+				end
+			end
+			if ok then
+				table.insert(list, p)
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.Magnitude < b.Magnitude
+	end)
+	while #list > Config.START_SPOT_COUNT do
+		table.remove(list)
+	end
+	if #list == 0 then
+		list = { Vector2.zero }
+	end
+	startSpots = list
+	return list
+end
+
+-- The farthest start spot from its town centre (RaftSpots keeps other crews' towns that much further away).
+function Places.StartSpotReach(): number
+	local r = 0
+	for _, p in Places.StartSpots() do
+		r = math.max(r, p.Magnitude)
+	end
+	return r
+end
+
 function Places.List(): { Entry }
 	return Config.ACT1_PLACES :: any
 end

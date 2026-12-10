@@ -160,7 +160,7 @@ local function build()
 	local centres: { [string]: Vector3 } = {}
 	local keepOut: { { at: Vector3, r: number } } = { { at = origin, r = Config.ROUTE_DECK_CLEAR } }
 	for _, entry in Places.List() do
-		local c = origin + Places.Offset(entry.Bearing, entry.Distance)
+		local c = (Places.TownOf(raft) or origin) + Places.Offset(entry.Bearing, entry.Distance)
 		centres[entry.Name] = c
 		local r = Places.Radius(entry)
 		if r > 0 then

@@ -310,7 +310,7 @@ local function targetPosition(kind: string, from: Vector3): Vector3?
 		local best: Vector3?, bestD = nil, math.huge
 		for _, entry in Places.List() do
 			if raft:GetAttribute("Found_" .. entry.Name) ~= true then
-				local c = Vector3.new(ox, 0, oz) + Places.Offset(entry.Bearing, entry.Distance)
+				local c = (Places.TownOf(raft) or Vector3.new(ox, 0, oz)) + Places.Offset(entry.Bearing, entry.Distance)
 				local d = (Vector3.new(c.X, from.Y, c.Z) - from).Magnitude
 				if d < bestD then
 					best, bestD = Vector3.new(c.X, 2, c.Z), d

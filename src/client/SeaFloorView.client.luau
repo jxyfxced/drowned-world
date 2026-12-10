@@ -469,7 +469,7 @@ local function placeThings(origin: Vector3, rng: Random)
 		if not theme then
 			continue
 		end
-		local centre = origin + Places.Offset(entry.Bearing, entry.Distance)
+		local centre = (Places.TownOf(myRaft()) or origin) + Places.Offset(entry.Bearing, entry.Distance)
 		local ring = Places.Radius(entry) + 10
 		for n = 1, 10 do
 			local a = rng:NextNumber(0, math.pi * 2)
