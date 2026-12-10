@@ -135,6 +135,11 @@ workspace:GetAttributeChangedSignal("RaidNight"):Connect(function()
 		bigPop("⚠️ Raid! Guard the fire!", Color3.fromRGB(255, 90, 70))
 	end
 end)
+workspace:GetAttributeChangedSignal("DayRaid"):Connect(function()
+	if workspace:GetAttribute("DayRaid") == true then
+		bigPop("🚤 Raiders! Grab your weapon!", Color3.fromRGB(255, 90, 70))
+	end
+end)
 
 -- Shop panel: Captain Lou's chalkboard (story.md "Captain Lou"; brother A 2026-12-10: "shops should have way more and
 -- better UI based on story theme"). A wooden frame round a green chalkboard, chalk words, three wooden tabs (Build /

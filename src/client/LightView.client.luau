@@ -19,7 +19,7 @@ folder.Parent = workspace
 
 local RED_ORANGE = Color3.fromRGB(255, 92, 40)
 
-type View = { border: { { part: BasePart, lit: boolean } }, key: string, torches: { [BasePart]: Model }, sealed: boolean }
+type View = { border: { { part: BasePart, lit: boolean, outline: boolean? } }, key: string, torches: { [BasePart]: Model }, sealed: boolean }
 local views: { [Model]: View } = {}
 
 local function part(name: string, size: Vector3, color: Color3, material: Enum.Material): Part
@@ -43,7 +43,7 @@ end
 local LINE_Y = Config.RAFT_DECK_Y + 0.2 -- the terrain sea comes up to the deck's middle: the line sits just on it
 local DIRS = { Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1) }
 
-local function buildBorder(raft: Model, parent: Instance): { { part: BasePart, lit: boolean } }
+local function buildBorder(raft: Model, parent: Instance): { { part: BasePart, lit: boolean, outline: boolean? } }
 	local at: { [string]: boolean } = {}
 	local pieces = {}
 	for _, c in raft:GetChildren() do
@@ -85,6 +85,52 @@ local function buildBorder(raft: Model, parent: Instance): { { part: BasePart, l
 					bar.Parent = parent
 					table.insert(out, { part = bar, lit = lit })
 				end
+			end
+		end
+	end
+	return out
+end
+
+-- The big base outline: a gold line on the water round the full floor rectangle (Light.BaseRect), growing when a
+-- whole new row is built. It is drawn only over water: where a half-built row sticks out, the line breaks there.
+local OUTLINE = Color3.fromRGB(255, 214, 90)
+local function buildOutline(raft: Model, parent: Instance): { { part: BasePart, lit: boolean, outline: boolean? } }
+	local out = {}
+	local r = Light.BaseRect(raft, Config.BASE_OUTLINE_PAD)
+	if not r then
+		return out
+	end
+	local floors = {}
+	for _, c in raft:GetChildren() do
+		if c:IsA("BasePart") and c:GetAttribute("GridX") ~= nil then
+			table.insert(floors, c)
+		end
+	end
+	local function wet(x: number, z: number): boolean
+		for _, c in floors do
+			if math.abs(x - c.Position.X) < c.Size.X / 2 + 0.8 and math.abs(z - c.Position.Z) < c.Size.Z / 2 + 0.8 then
+				return false
+			end
+		end
+		return true
+	end
+	local STEP = 3
+	local corners = {
+		Vector3.new(r.minX, 0, r.minZ), Vector3.new(r.maxX, 0, r.minZ), Vector3.new(r.maxX, 0, r.maxZ), Vector3.new(r.minX, 0, r.maxZ),
+	}
+	for i = 1, 4 do
+		local a, b = corners[i], corners[i % 4 + 1]
+		local len = (b - a).Magnitude
+		local dir = (b - a).Unit
+		local n = math.max(1, math.floor(len / STEP + 0.5))
+		local seg = len / n
+		for k = 1, n do
+			local c = a + dir * (seg * (k - 0.5))
+			if wet(c.X, c.Z) then
+				local bar = part("BaseOutline", Vector3.new(0.9, 0.12, seg + 0.05), OUTLINE, Enum.Material.Neon)
+				bar.CFrame = CFrame.lookAt(Vector3.new(c.X, LINE_Y, c.Z), Vector3.new(c.X, LINE_Y, c.Z) + dir)
+				bar.Parent = parent
+				table.insert(out, { part = bar, lit = true, outline = true })
 			end
 		end
 	end
@@ -241,11 +287,18 @@ local function refresh()
 				b.part:Destroy()
 			end
 			v.border = buildBorder(raft, folder)
+			for _, o in buildOutline(raft, folder) do
+				table.insert(v.border, o)
+			end
 			v.key = key
 		end
 		local sealed = raft:GetAttribute("Sealed") == true
 		for _, b in v.border do
-			if b.lit then
+			if b.outline then
+				-- the big outline: soft gold, bright when the base is locked
+				b.part.Transparency = if sealed then 0 elseif night then 0.3 else 0.5
+				b.part.Color = if sealed then RED_ORANGE else OUTLINE
+			elseif b.lit then
 				b.part.Transparency = if night then 0 else 0.25
 				b.part.Size = Vector3.new(if sealed then 0.85 else 0.6, b.part.Size.Y, b.part.Size.Z)
 			else

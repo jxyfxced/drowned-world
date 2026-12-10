@@ -765,6 +765,22 @@ local function onNightChanged()
 	else
 		workspace:SetAttribute("RaidNight", false)
 		clearAll()
+		-- Some raids come by day (brother A 2026-12-10: "some raids don't happen at night, some happen during day"):
+		-- on some days (never the first) a raider boat rows in at a random moment of the day.
+		local day = (workspace:GetAttribute("ServerDay") :: number?) or 1
+		if day > 1 and math.random() < Config.MIMIC_DAY_RAID_CHANCE then
+			task.delay(Config.DAY_SECONDS * (0.25 + math.random() * 0.45), function()
+				if token == nightToken and workspace:GetAttribute("IsNight") ~= true then
+					workspace:SetAttribute("DayRaid", true)
+					for _, raft in playRafts() do
+						raiderBoat(raft, Config.MIMIC_DAY_RAID_SIZE)
+					end
+					task.delay(30, function()
+						workspace:SetAttribute("DayRaid", nil)
+					end)
+				end
+			end)
+		end
 	end
 end
 

@@ -10,6 +10,8 @@ a phone-size screen (`rbx-device-simulator-lua` skill), ≤ 8 easy words per lab
 (Lobby systems, First 5 minutes, Shellback fight, Fin, Revive): fit them in by the day list under the table.
 | Task | Owner | Status |
 |---|---|---|
+| Brother A's 2026-12-10 second list: dinghy, growing base outline, fire bar, wake-up Skip button, compass back, weapon slot + Hit button, day raids, lighter nights, phone menu fix | A | Done (a/polish-5) |
+| Boss upgrade (story.md §4-up: call bosses yourself, 3 phases, HIT arrow, helpers join, rematch stars, loot fountain) | A | Waiting for brother A's yes |
 | Brother A's 2026-12-10 phone list: helpers work the base, Captain Lou's swap boat, torch border lock, monsters stay in the water, tap to use, underwater look + sea-floor loot, cork board, craft menu, phone HUD, deck colour | A | Done (a/polish-5) |
 | Dark cover before the wake-up, wake-up animation everyone sees, crew spawn floors, wind + sea ambience, satisfying skip, stir-the-pot cooking, Radar + Army Radar finds, helper accessories (brother A 2026-12-10) | A-AI | Done 2026-12-10 (a/polish-4) |
 | Brother A's 2026-12-10 list: missing board found at sea, real wake-up arms + sounds + head sway, twisted rope, darker wood, deck dip, carry stops at walls, bag names + ×N bubble, Fight button alone, Classes button + red dot + level quests, overhead class + best day, farther zoom | A | Done (a/polish-3) |

@@ -34,7 +34,7 @@ type Station = {
 	core: BasePart?,
 	hearth: BasePart?,
 	storeCounts: { [string]: TextLabel }?, -- the tally board on the Workbench's back
-	fireLevel: TextLabel?, -- the wooden sign by the campfire
+	fireLevel: TextLabel?, -- the floating bar over the campfire
 	fireFill: Frame?,
 	fireNext: TextLabel?,
 	levelStones: { BasePart }?, -- one stone per fire level around the pit, lit = reached
@@ -108,7 +108,7 @@ local function refresh(st: Station)
 		local fed = (raft:GetAttribute("FireFed") :: number?) or 0
 		local nextNeed = Config.FIRE_LEVEL_FED[level + 1]
 		if st.fireLevel and st.fireFill and st.fireNext then
-			st.fireLevel.Text = if fuel > 0 then `🔥 {level}` else "OUT!"
+			st.fireLevel.Text = if fuel > 0 then `🔥{level}` else "💨"
 			local f = math.clamp(fuel / Config.FIRE_MAX_FUEL, 0, 1)
 			st.fireFill.Size = UDim2.fromScale(f, 1)
 			st.fireFill.BackgroundColor3 = if f < 0.25 then Color3.fromRGB(226, 70, 50) else Color3.fromRGB(255, 170, 40)
@@ -799,24 +799,49 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	end
 	showBoard()
 	raft:GetAttributeChangedSignal("BoardFound"):Connect(showBoard)
-	-- A wooden sign stuck in the deck beside the pit, facing the Workbench floor: fire level, fuel, wood to the next level.
-	local signCf = pitCf * CFrame.new(3.8, 0, -2.6) * CFrame.Angles(0, math.rad(-25), 0)
-	part("SignPost", Vector3.new(0.35, 2.9, 0.35), signCf * CFrame.new(0, 1.45, 0), Color3.fromRGB(70, 46, 28), Enum.Material.Wood, hearth)
-	local sign = part("FireSign", Vector3.new(3.4, 2.2, 0.2), signCf * CFrame.new(0, 2.9, 0) * CFrame.Angles(math.rad(-12), 0, 0), Color3.fromRGB(92, 60, 36), Enum.Material.WoodPlanks, hearth)
-	local signGui = surface(sign, Enum.NormalId.Front)
-	st.fireLevel = text(signGui, "🔥 1", UDim2.fromScale(0.06, 0.04), UDim2.fromScale(0.5, 0.42))
-	st.fireNext = text(signGui, "", UDim2.fromScale(0.54, 0.08), UDim2.fromScale(0.42, 0.34))
+	-- Over the fire (brother A 2026-12-10: "instead of board by campfire add UI over it, bar, level and icon"): a
+	-- floating 🔥 badge with the level, a fuel bar, and the wood still needed for the next level.
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "FireBar"
+	bb.Size = UDim2.fromScale(5.2, 1.6) -- studs: it shrinks with distance like the fire itself (a phone screen is small)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 4.2, 0)
+	bb.MaxDistance = 70
+	bb.LightInfluence = 0
+	bb.Adornee = flame
+	bb.Parent = flame
+	local badge = Instance.new("Frame")
+	badge.Size = UDim2.fromScale(0.3, 1)
+	badge.BackgroundColor3 = Color3.fromRGB(60, 34, 20)
+	badge.Parent = bb
+	local bc = Instance.new("UICorner")
+	bc.CornerRadius = UDim.new(1, 0)
+	bc.Parent = badge
+	local bs = Instance.new("UIStroke")
+	bs.Color = Color3.fromRGB(255, 190, 70)
+	bs.Thickness = 3
+	bs.Parent = badge
+	st.fireLevel = text(badge, "🔥 1", UDim2.fromScale(0.08, 0.12), UDim2.fromScale(0.84, 0.76))
+	st.fireNext = text(bb, "", UDim2.fromScale(0.35, 0), UDim2.fromScale(0.65, 0.44))
+	st.fireNext.TextXAlignment = Enum.TextXAlignment.Left
 	local barBack = Instance.new("Frame")
-	barBack.Position = UDim2.fromScale(0.07, 0.6)
-	barBack.Size = UDim2.fromScale(0.86, 0.26)
+	barBack.Position = UDim2.fromScale(0.35, 0.52)
+	barBack.Size = UDim2.fromScale(0.63, 0.34)
 	barBack.BackgroundColor3 = Color3.fromRGB(40, 26, 16)
-	barBack.Parent = signGui
-	Instance.new("UICorner").Parent = barBack
+	barBack.Parent = bb
+	local bk = Instance.new("UICorner")
+	bk.CornerRadius = UDim.new(1, 0)
+	bk.Parent = barBack
+	local ks = Instance.new("UIStroke")
+	ks.Color = Color3.fromRGB(20, 12, 8)
+	ks.Thickness = 2
+	ks.Parent = barBack
 	local fill = Instance.new("Frame")
 	fill.Size = UDim2.fromScale(1, 1)
 	fill.BackgroundColor3 = Color3.fromRGB(255, 170, 40)
 	fill.Parent = barBack
-	Instance.new("UICorner").Parent = fill
+	local fk = Instance.new("UICorner")
+	fk.CornerRadius = UDim.new(1, 0)
+	fk.Parent = fill
 	st.fireFill = fill
 	local woodPrompt = prompt(flame, "FirePrompt", "Add wood", "Campfire")
 	woodPrompt.Triggered:Connect(function(player)

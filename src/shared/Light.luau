@@ -119,6 +119,51 @@ function Light.PushOut(raft: Model, pos: Vector3, gap: number, circles: { Circle
 	return Vector3.new(p.X, pos.Y, p.Z)
 end
 
+-- The base outline (brother A 2026-12-10: "bigger outline for base perimeter that expands when crafting wooden floors
+-- complete row"): the biggest full rectangle of floors grown out from the core one row or column at a time (a side
+-- grows only when its whole new row is built), padded with water. Returns the world rectangle (min/max X and Z).
+export type Rect = { minX: number, maxX: number, minZ: number, maxZ: number }
+function Light.BaseRect(raft: Model, pad: number): Rect?
+	local at: { [string]: BasePart } = {}
+	local core: BasePart? = nil
+	for _, c in raft:GetChildren() do
+		local gx, gz = c:GetAttribute("GridX"), c:GetAttribute("GridZ")
+		if c:IsA("BasePart") and typeof(gx) == "number" and typeof(gz) == "number" then
+			at[`{gx},{gz}`] = c
+			if gx == 0 and gz == 0 then
+				core = c
+			end
+		end
+	end
+	if not core then
+		return nil
+	end
+	local x0, x1, z0, z1 = 0, 0, 0, 0
+	local function full(ax: number, bx: number, az: number, bz: number): boolean
+		for x = ax, bx do
+			for z = az, bz do
+				if not at[`{x},{z}`] then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	local grew = true
+	while grew do
+		grew = false
+		if full(x1 + 1, x1 + 1, z0, z1) then x1 += 1; grew = true end
+		if full(x0 - 1, x0 - 1, z0, z1) then x0 -= 1; grew = true end
+		if full(x0, x1, z1 + 1, z1 + 1) then z1 += 1; grew = true end
+		if full(x0, x1, z0 - 1, z0 - 1) then z0 -= 1; grew = true end
+	end
+	local a, b = at[`{x0},{z0}`], at[`{x1},{z1}`]
+	local half = core.Size.X / 2 + pad
+	local ax, bx = math.min(a.Position.X, b.Position.X), math.max(a.Position.X, b.Position.X)
+	local az, bz = math.min(a.Position.Z, b.Position.Z), math.max(a.Position.Z, b.Position.Z)
+	return { minX = ax - half, maxX = bx + half, minZ = az - half, maxZ = bz + half }
+end
+
 -- Sea creatures stay in the water (brother A 2026-12-10: "no random monsters get on base"): a spot over the raft's
 -- floors is moved straight out from the raft's middle until it is past the edge (plus margin). Y is kept.
 function Light.OffFloors(raft: Model, at: Vector3, margin: number): Vector3

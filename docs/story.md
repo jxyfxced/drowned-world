@@ -215,6 +215,12 @@ A slow flood (one floor a week) doesn't empty a town in a day. What real floods 
 
 **Rosa's cast net (2026-12-10).** You don't throw a hook: Rosa ran the bait shop on the pier, and the net you throw is the bait shop's cast net she kept on her balloon cart. When you find Rosa she can say it is hers (line still to add to her talk); the net is the tool every crew starts with because she handed them out the morning of the flood.
 
+### The dinghy (A-AI 2026-12-10, brother A: "also transportation")
+Sunny Bay Marina sank with its boats still tied up. Its little white dinghies float upside down among the junk, and their
+outboard motors still run after a dry-out: bring planks, plastic and scrap to your Workbench
+and you can patch one up. The crew's dinghy waits at the raft's east edge; it is how you reach the far places (the
+School, the Mall, the missing people) faster than swimming, and how you get home before dark.
+
 ### Captain Lou's swap boat (the shop; A-AI 2026-12-10, brother A: "shops shouldn't be from missing NPCs")
 Lou Batiste ran the shrimp boat *Miss Sunny* out of the Sunny Bay marina. He was out on the water when the sea came
 up, so his boat floated instead of sinking, and now he putters between the rafts swapping what he salvages (planks,
@@ -335,6 +341,27 @@ Order of regions from ideas.md #5: suburbs → downtown → airport → port →
 | III | Airport: runways under water, a control tower | Radio day 201: the eastern harbor went quiet; "if you see their lights, they are not ours". Boss clue: a flight log, the last planes flew the Deepwell crew east | Control tower → **The Beacon**, a giant anglerfish |
 | IV | Container port: cranes, stacked boxes, red tide at night | Radio day 301: crews are taking from crews. Boss clue: in the hull, the seawall plans dated a year *before* the flood (the company knew) | Container ship → **The Harbormaster**, a changed captain |
 | V | The approach: the seawall and the Last City | Radio day 401: Juno says the truth on air and opens the gates to every crew; the first mimic waits under the harbor | The seawall gate → **The Mother**, the first Hollow creature |
+
+## 4-up. Boss upgrade plan (A-AI 2026-12-10, brother A: "make better bosses compared to popular games, can change story a bit"). WAITING FOR A YES BEFORE BUILDING
+What the hit games do that ours don't yet (study-99nights.md, played.md, the boss videos), and what we change:
+1. **You call the boss yourself, any day** (99 Nights summons its bosses by doing things; our rule "nothing is locked").
+   Each lair has one thing to do that wakes it: Shellback wakes when you **switch the stadium scoreboard back on**
+   (find 3 fuses in the drowned locker room, plug them in at the stadium); Big Sal when you **knock on his door 3 times**.
+   Story why: Hollow creatures sleep until something lights up or makes noise (mimics already love light, §0). Day 100
+   still brings Shellback to you if you never went.
+2. **Three phases, each looks and plays different** (the hits' bosses change at 2/3 and 1/3 health): a 2-second roar,
+   camera shake and a new look each time. Shellback: phase 1 floodlight + claw; phase 2 the scoreboard cracks, it
+   starts **throwing footballs** (red circles rain on the deck); phase 3 **angry red**, attacks 30% faster and the
+   stadium lights fall into the water around the raft (edge tiles splash).
+3. **Bigger, clearer hit moments:** when the weak spot opens, a huge bouncing "HIT!" arrow over it, slow-motion flash on
+   each hit, the boss staggers and shouts. Kids always know when to swing.
+4. **Helpers join the fight:** rescued helpers on the raft cheer and do one small thing (Nurse June heals once a phase,
+   Coach Dale throws a ball at the weak spot). Rescuing people makes bosses easier.
+5. **Rematch for more:** after a win, the boss can be woken again as ★★ then ★★★ (harder, faster, more loot), like the
+   strongholds' "harder each clear". Each star gives a trophy for the raft (Shellback's floodlight becomes a raft lamp).
+6. **Loot fountain** on the win: the chest bursts and items fly out onto the deck to grab (not just numbers in the bag).
+Shellback's story tweak: the scoreboard still reads MARCH 14 (flood day); switching it on is what woke him, and when he
+sinks the board finally flips to **HOME 1 · AWAY 0**: the town's last game, won.
 
 ## 4. Bosses (redesigned 2026-12-09, brother A: "monsters, creatures, deformed mutated humans; creative, all ages")
 Common rules for all five (so A-AI can build them the same way):

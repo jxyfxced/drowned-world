@@ -17,6 +17,7 @@ local BASE: { [string]: Info } = {
 	Reinforced = { Icon = "🧱", Title = "Strong Floor" },
 	Torch = { Icon = "🔥", Title = "Torch" },
 	Lantern = { Icon = "🏮", Title = "Lantern" },
+	Dinghy = { Icon = "🚤", Title = "Dinghy" },
 	Coins = { Icon = "💰", Title = "Coins" },
 	AirTank = { Icon = "💨", Title = "Air Tank" },
 	Medkit = { Icon = "💊", Title = "Medkit" },

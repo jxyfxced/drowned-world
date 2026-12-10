@@ -289,7 +289,14 @@ local Config = {
 		{ Name = "Reinforced", Tier = 3, Amount = 1, Cost = { Plank = 3, Scrap = 2, Rope = 1 } }, -- Tier = campfire level at the Supply Bench (1..6)
 		{ Name = "Torch", Tier = 1, Amount = 1, Cost = { Plank = 2, Rope = 1 } }, -- light: grows the safe circle (TORCH_KINDS)
 		{ Name = "Lantern", Tier = 2, Amount = 1, Cost = { Scrap = 3, Plastic = 2, Rope = 1 } },
+		{ Name = "Dinghy", Tier = 2, Amount = 1, Cost = { Plank = 8, Plastic = 4, Scrap = 3 } }, -- a boat to drive (BoatService)
 	},
+
+	-- Dinghy (brother A 2026-12-10: "also transportation"; BoatService): a crew's boat moored at the raft.
+	BOAT_SPEED = 34, -- studs a second flat out (swimming is ~16)
+	BOAT_ACCEL = 14, -- studs a second, each second
+	BOAT_TURN = 1.6, -- radians a second at full speed
+	BOAT_RETURN_SECONDS = 90, -- left empty this long away from the raft: it drifts home
 
 	-- Light and the safe circle (brother A 2026-12-09: "torches give the raft its circle perimeter, expanded based on
 	-- where the torch is and what kind"). Like the campfire circle in the survival hits: the light is your base. Mimics
@@ -303,6 +310,7 @@ local Config = {
 	LIGHT_FIRE_RADIUS = 26, -- the campfire is your main safe circle (around the core)
 	LIGHT_FIRE_PER_LEVEL = 3,
 	LIGHT_SEAL_GIVE = 2.5, -- studs: an edge floor this far outside a torch circle still counts as ringed (a torch on every other edge floor seals it)
+	BASE_OUTLINE_PAD = 7, -- studs of water between the full floor rectangle and the big base outline (LightView)
 	LIGHT_UPDATE_SECONDS = 1,
 	LIGHT_EDGE_GAP = 2, -- studs: mimics stay this far outside the circle
 	TORCH_KINDS = {
@@ -315,6 +323,8 @@ local Config = {
 	-- the nearest loose thing on/near your raft (grabs it and swims off: hit it to make it drop it) or else the fire
 	-- (each hit takes MIMIC_RAID_DOUSE fuel). Normal nights: they only bite what is in the dark.
 	MIMIC_RAID_EVERY = 3,
+	MIMIC_DAY_RAID_CHANCE = 0.35, -- chance a day (not day 1) gets a raider boat at a random moment (brother A 2026-12-10)
+	MIMIC_DAY_RAID_SIZE = 2, -- raiders on a day boat
 	MIMIC_RAID_EXTRA = 2, -- extra mimics per raft on a raid night
 	MIMIC_RAID_DOUSE = 4, -- fire fuel one raider hit puts out (12 put a full fire out in 6 s in the test: no time to fight)
 	MIMIC_RAID_FLEE = 70, -- studs from the raft core a thief swims to before it is gone with your thing
@@ -1035,7 +1045,7 @@ local Config = {
 	-- HUD compass strip (Compass.client.luau, design.md §8). Client display only: a strip under the day counter that
 	-- scrolls with the camera heading and marks the way to the Last City and the next harbor (both ahead, up-current)
 	-- with days left (from RunDay, ACT_LENGTH_DAYS, TOTAL_DAYS). "East" = against DEBRIS_CURRENT_DIRECTION (story: "Sail east").
-	COMPASS_ENABLED = false, -- off (brother A 2026-12-09: place icons only on the map; quest/boss markers in the world)
+	COMPASS_ENABLED = true, -- back on (brother A 2026-12-10: "what happened to compass"); was off 2026-12-09 (place icons only on the map)
 	COMPASS_WIDTH = 420, -- pixels
 	COMPASS_HEIGHT = 40, -- pixels (place icons and N/E/S/W)
 	COMPASS_TOP = 8, -- screen pixels from the very top (brother A 2026-12-09: compass first, day under it, all higher)
@@ -1327,15 +1337,16 @@ local Config = {
 	-- ColorCorrection named "LookGrade". Keys must be sorted by Time (0..24); it wraps around midnight.
 	-- Fields: Ambient, Outdoor (OutdoorAmbient), Bright (Brightness), Shift (ColorShift_Top), Exposure
 	-- (ExposureCompensation), Air (Atmosphere.Color), Decay (Atmosphere.Decay), Density, Haze, Glare, Tint, Sat, Contrast.
+	-- Night lifted 2026-12-10 (brother A: "make night less dark"): brighter moonlit ambient, higher exposure, thinner air.
 	LOOK_KEYS = {
-		{ Time = 0, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.24, Contrast = 0.08 },
-		{ Time = 5.4, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.24, Contrast = 0.08 },
+		{ Time = 0, Ambient = Color3.fromRGB(92, 90, 150), Outdoor = Color3.fromRGB(132, 128, 196), Bright = 1.7, Shift = Color3.fromRGB(160, 145, 240), Exposure = 0.7, Air = Color3.fromRGB(78, 66, 140), Decay = Color3.fromRGB(52, 40, 104), Density = 0.27, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.24, Contrast = 0.08 },
+		{ Time = 5.4, Ambient = Color3.fromRGB(92, 90, 150), Outdoor = Color3.fromRGB(132, 128, 196), Bright = 1.7, Shift = Color3.fromRGB(160, 145, 240), Exposure = 0.7, Air = Color3.fromRGB(78, 66, 140), Decay = Color3.fromRGB(52, 40, 104), Density = 0.27, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.24, Contrast = 0.08 },
 		{ Time = 6.4, Ambient = Color3.fromRGB(150, 110, 120), Outdoor = Color3.fromRGB(190, 140, 140), Bright = 2.2, Shift = Color3.fromRGB(255, 150, 110), Exposure = 0.2, Air = Color3.fromRGB(255, 170, 140), Decay = Color3.fromRGB(194, 91, 170), Density = 0.3, Haze = 1.6, Glare = 0.6, Tint = Color3.fromRGB(255, 232, 222), Sat = 0.24, Contrast = 0.06 },
 		{ Time = 8, Ambient = Color3.fromRGB(92, 100, 116), Outdoor = Color3.fromRGB(128, 136, 150), Bright = 3, Shift = Color3.fromRGB(255, 226, 170), Exposure = -0.05, Air = Color3.fromRGB(196, 222, 245), Decay = Color3.fromRGB(150, 196, 236), Density = 0.32, Haze = 1.2, Glare = 0.2, Tint = Color3.fromRGB(255, 248, 236), Sat = 0.28, Contrast = 0.15 }, -- sunny but grounded: low ambient = real shadows, saturation back up (brother A 2026-12-09 later: "saturate colors")
 		{ Time = 16, Ambient = Color3.fromRGB(92, 100, 116), Outdoor = Color3.fromRGB(128, 136, 150), Bright = 3, Shift = Color3.fromRGB(255, 226, 170), Exposure = -0.05, Air = Color3.fromRGB(196, 222, 245), Decay = Color3.fromRGB(150, 196, 236), Density = 0.32, Haze = 1.2, Glare = 0.2, Tint = Color3.fromRGB(255, 248, 236), Sat = 0.28, Contrast = 0.15 }, -- sunny but grounded: low ambient = real shadows, saturation back up (brother A 2026-12-09 later: "saturate colors")
 		{ Time = 17.5, Ambient = Color3.fromRGB(170, 110, 100), Outdoor = Color3.fromRGB(200, 130, 110), Bright = 2.1, Shift = Color3.fromRGB(255, 170, 120), Exposure = 0.2, Air = Color3.fromRGB(255, 138, 91), Decay = Color3.fromRGB(194, 91, 170), Density = 0.34, Haze = 2.2, Glare = 1.6, Tint = Color3.fromRGB(255, 226, 210), Sat = 0.32, Contrast = 0.1 },
 		{ Time = 18.6, Ambient = Color3.fromRGB(110, 80, 120), Outdoor = Color3.fromRGB(130, 100, 150), Bright = 1.6, Shift = Color3.fromRGB(200, 110, 170), Exposure = 0.35, Air = Color3.fromRGB(150, 80, 140), Decay = Color3.fromRGB(70, 50, 110), Density = 0.32, Haze = 1.8, Glare = 0.4, Tint = Color3.fromRGB(235, 215, 245), Sat = 0.3, Contrast = 0.08 },
-		{ Time = 19.6, Ambient = Color3.fromRGB(62, 56, 122), Outdoor = Color3.fromRGB(96, 90, 172), Bright = 1.2, Shift = Color3.fromRGB(150, 130, 235), Exposure = 0.45, Air = Color3.fromRGB(60, 46, 116), Decay = Color3.fromRGB(40, 28, 86), Density = 0.32, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.24, Contrast = 0.08 },
+		{ Time = 19.6, Ambient = Color3.fromRGB(92, 90, 150), Outdoor = Color3.fromRGB(132, 128, 196), Bright = 1.7, Shift = Color3.fromRGB(160, 145, 240), Exposure = 0.7, Air = Color3.fromRGB(78, 66, 140), Decay = Color3.fromRGB(52, 40, 104), Density = 0.27, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.24, Contrast = 0.08 },
 	},
 	LOOK_BLOOM = { Intensity = 0.35, Size = 24, Threshold = 1.8 }, -- glints and lanterns glow, the rest does not (0.8 / 1.2 looked "cartoony pop", 2026-12-09)
 	LOOK_FAR_BLUR = { FarIntensity = 0.25, FocusDistance = 120, InFocusRadius = 140 }, -- soft blur far away: hides the edge of what is loaded (brother A)

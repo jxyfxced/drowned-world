@@ -372,9 +372,38 @@ local function wakeScene(): boolean
 	local T_END = 9
 	local t = 0
 	local dir = (UP + F * 0.35).Unit
+	-- Only a Skip button skips (brother A 2026-12-10: "basically skipped waking up scene"): any key or touch used to
+	-- end it, so pressing W or touching the phone's joystick at the start threw it away.
+	local skipGui = Instance.new("ScreenGui")
+	skipGui.Name = "WakeSkip"
+	skipGui.IgnoreGuiInset = true
+	skipGui.DisplayOrder = 52
+	skipGui.ResetOnSpawn = false
+	local skipBtn = Instance.new("TextButton")
+	skipBtn.AnchorPoint = Vector2.new(1, 1)
+	skipBtn.Position = UDim2.new(1, -18, 1, -18)
+	skipBtn.Size = UDim2.fromOffset(120, 46)
+	skipBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 36)
+	skipBtn.BackgroundTransparency = 0.35
+	skipBtn.TextColor3 = Color3.new(1, 1, 1)
+	skipBtn.Font = Enum.Font.FredokaOne
+	skipBtn.TextSize = 24
+	skipBtn.Text = "Skip ⏩"
+	skipBtn.Visible = false
+	skipBtn.Parent = skipGui
+	local sc = Instance.new("UICorner")
+	sc.CornerRadius = UDim.new(0, 12)
+	sc.Parent = skipBtn
+	skipGui.Parent = player.PlayerGui
+	task.delay(1.2, function()
+		skipBtn.Visible = true
+	end)
+	skipBtn.Activated:Connect(function()
+		skipped = true
+		skipBtn.Visible = false
+	end)
 	local skipConn = UserInputService.InputBegan:Connect(function(input)
-		local k = input.UserInputType
-		if t > 1.2 and (k == Enum.UserInputType.MouseButton1 or k == Enum.UserInputType.Touch or k == Enum.UserInputType.Keyboard) then
+		if t > 1.2 and (input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.Return) then
 			skipped = true
 		end
 	end)
@@ -508,6 +537,7 @@ local function wakeScene(): boolean
 	end
 	root.CFrame = CFrame.lookAt(S, S + F)
 	skipConn:Disconnect()
+	skipGui:Destroy()
 	folder:Destroy()
 	blur:Destroy()
 	gui.Enabled = false

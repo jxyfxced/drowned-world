@@ -96,10 +96,15 @@ end
 local function mainAction(): string?
 	local fishing = (HudBus.GetState("FishState") or "Idle") ~= "Idle"
 	local tool = HudBus.GetState("Tool")
+	-- An enemy close and no weapon out: the weapon slot glows red (Toolbar) so you know what to pick.
+	local danger = tool ~= "Weapon" and enemyNear()
+	if HudBus.GetState("EnemyNear") ~= danger then
+		HudBus.SetState("EnemyNear", danger)
+	end
 	if fishing then
 		return "Fish" -- finish the cast you started
-	elseif tool == "Weapon" or enemyNear() then
-		return "Hit"
+	elseif tool == "Weapon" then
+		return "Hit" -- only with the weapon in your hand (brother A 2026-12-10)
 	elseif tool == "Rod" then
 		return "Fish"
 	elseif tool == "Hook" then
@@ -403,6 +408,21 @@ mimicsFolder.ChildAdded:Connect(refresh)
 mimicsFolder.ChildRemoved:Connect(refresh)
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(refresh)
 refresh()
+-- A cutscene (the wake-up, a boss intro) hides every HUD and turns them back on after; if that leaves this one off
+-- (it was off at that moment), the phone had no menu and no buttons at all (2026-12-10 phone test): check again.
+player:GetAttributeChangedSignal("InCutscene"):Connect(function()
+	if player:GetAttribute("InCutscene") == nil then
+		task.delay(0.5, refresh)
+	end
+end)
+task.spawn(function()
+	while true do
+		task.wait(2)
+		if not gui.Enabled and player:GetAttribute("InCutscene") == nil and Config.MOBILE_HUD_ENABLED and HudBus.IsTouch() then
+			refresh()
+		end
+	end
+end)
 
 -- Studio only, for tests: gui.TestPress:Fire("Hook", true) presses a button the way a finger does
 -- (arc button names; "Menu" opens/closes the menu; a menu entry name like "Craft" taps that entry).

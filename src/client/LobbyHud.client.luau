@@ -69,6 +69,18 @@ gstroke.Parent = goal
 local bounce = Instance.new("UIScale")
 bounce.Parent = goal
 TweenService:Create(bounce, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.06 }):Play()
+-- A phone held sideways is ~340 high: the title ran into the day pill and the goal line into the PLAY button
+-- (2026-12-10 phone test). There the big PLAY button says it all, so both words hide.
+local function fitShort()
+	local cam = workspace.CurrentCamera
+	local short = cam ~= nil and cam.ViewportSize.Y < 500
+	title.Visible = not short
+	goal.Visible = not short
+end
+fitShort()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitShort)
+end
 
 -- One big green PLAY button (like the hits' lobbies): puts you in the 🌊 Everyone dome. Walking into a dome still works.
 local play = Instance.new("TextButton")
@@ -582,7 +594,7 @@ local function refresh()
 	setGameHud(false) -- again each time: some HUD scripts turn themselves back on
 	local boat = myBoat()
 	card.Visible = boat ~= nil
-	goal.Visible = boat == nil
+	goal.Visible = boat == nil and (workspace.CurrentCamera == nil or workspace.CurrentCamera.ViewportSize.Y >= 500)
 	play.Visible = boat == nil
 	arrow.Visible = boat == nil
 	goal.Text = if player:GetAttribute("LobbyBlocked") == true then "🔒 Friends only! Try 🌊 Everyone"
