@@ -6,7 +6,7 @@
 -- a tip each time. Places further out have no light: that is where it gets dangerous.
 -- Found, not given (brother A 2026-12-09): each raft's sea gets C.PerRaft camps, each a random helper by a random
 -- place (Places.luau), removed with the raft. Coming within C.FoundDistance the first time: the helper waves and
--- Remotes.Shop ("Found", name) pops "You found <name>!" on that player's screen.
+-- Before they are saved they only call for help; Remotes.Shop ("Saved", name) pops "You saved <name>!" after the rescue intro.
 -- He is also the trader (brother A 2026-12-09 "chests give currency for a trader"): prompt "Trade" opens his shelf
 -- (Config.TRADER_ITEMS, always the same three, also in workspace attribute "TraderStock"). Remotes.Shop:
 --   client -> server: ("Buy", item); server -> client: ("Open") | ("Buy", ok, reason)
@@ -28,6 +28,7 @@ local CarryService = require(script.Parent:WaitForChild("CarryService"))
 local ActorService = require(script.Parent:WaitForChild("ActorService"))
 local MutantService = require(script.Parent:WaitForChild("MutantService"))
 local CutsceneService = require(script.Parent:WaitForChild("CutsceneService"))
+local CrewService = require(script.Parent:WaitForChild("CrewService"))
 local TweenService = game:GetService("TweenService")
 
 local CampService = {}
@@ -478,6 +479,12 @@ local function free(raft: Model, camp: Model, who: any, by: Player?)
 		local missing = tostring(raft:GetAttribute("Missing") or "")
 		local place = tostring(camp:GetAttribute("Place") or "")
 		raft:SetAttribute("Missing", (string.gsub(missing, `{who.Name}:{place}`, `{who.Name}:Raft`)))
+		-- their name is only told now (brother A: "an intro when saved, not before")
+		if by then
+			for _, p in CrewService.GetMembers(by) do
+				shopEvent:FireClient(p, "Saved", who.Name)
+			end
+		end
 	end)
 end
 
@@ -778,7 +785,6 @@ function CampService.Start()
 							mine[camp] = true
 							found[p] = mine
 							local name = tostring(hank:GetAttribute("HelperName") or "a helper")
-							shopEvent:FireClient(p, "Found", name)
 							local raftName = camp:GetAttribute("RaftName")
 							local raftsFolder = workspace:FindFirstChild("Rafts")
 							local home = raftsFolder and typeof(raftName) == "string" and raftsFolder:FindFirstChild(raftName)
@@ -790,7 +796,7 @@ function CampService.Start()
 								local lines = if hank:GetAttribute("Trap") == "Net" then R.NetLines else R.HelpLines
 								say(hank, lines[rng:NextInteger(1, #lines)])
 							else
-								say(hank, `Hey! Over here! I'm {name}!`)
+								say(hank, "Hey! Over here!")
 							end
 						end
 					end

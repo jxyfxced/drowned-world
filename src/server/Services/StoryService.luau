@@ -76,6 +76,13 @@ function StoryService.PlayIntro(player: Player): boolean
 		return false
 	end
 	introPlayed[player] = true
+	-- test place only (tools/test.project.json sets it): no 40-second movie before every test
+	if game:GetService("RunService"):IsStudio() and workspace:GetAttribute("TestSkipIntro") == true then
+		if count(player:GetAttribute("StoryAct")) < 1 then
+			player:SetAttribute("StoryAct", 1)
+		end
+		return true
+	end
 	if not playCutscene({ player }, "Intro") then
 		storyEvent:FireClient(player, "Intro") -- fallback: panels
 	end

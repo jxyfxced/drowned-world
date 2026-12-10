@@ -106,3 +106,10 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-09 (A-AI): a new per-helper Config field named `Line` silently reused the existing chat-line field, so guards never spawned. Before adding a field to a Config table, grep the table for that name.
 - 2026-12-09 (A-AI): a model cloned from a parked copy (y -500) must move as a whole (`PivotTo`) after measuring its height; moving only its anchored root left the zombie standing 500 studs up.
 - 2026-12-09 (A-AI): Studio AI `generate_mesh` refuses prompts with words like "mutant" or "grumpy" ("Moderation failed"); "cute cartoon ... toy game style" works. The catalog search API rate-limits hard: sleep 3-6 s between calls.
+- 2026-12-09 (A-AI): what slowed every test: opening Studio (~60 s of guessing), adding a SpawnLocation by hand, and
+  sitting through the 40-second intro movie. Now `tools/test-place.ps1` does it all (~25 s) and `tools/test.project.json`
+  sets Workspace `TestSkipIntro` (Studio only). To watch the movie in a test, set that attribute false before Play.
+- 2026-12-09 (A-AI): text edits by sed/python can silently turn CRLF files into mixed endings; use `tools/ed.py`
+  (`edit`/`rep`), which keeps the file's endings and fails if the old text isn't there exactly once.
+- 2026-12-09 (A-AI): `user_keyboard_input` key presses sometimes don't reach the game right after a teleport by
+  script; if a V press does nothing, send it again before deciding the feature is broken.

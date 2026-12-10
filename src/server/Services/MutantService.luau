@@ -437,7 +437,6 @@ local function beat(m: Mutant, by: Player?)
 		else
 			local body = m.root
 			TweenService:Create(body, TweenInfo.new(1.4), { Size = body.Size * 0.4, Transparency = 1 }):Play()
-			say(model, "squeak!")
 			for _ = 1, 20 do
 				m.pos += Vector2.new(math.sin(m.yaw), math.cos(m.yaw)) * -0.4
 				place(m)

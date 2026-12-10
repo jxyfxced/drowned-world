@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local Audio = require(script.Parent:WaitForChild("Audio"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("IguanaRequest") :: RemoteEvent
 
 local player = Players.LocalPlayer
@@ -105,7 +106,8 @@ requestEvent.OnClientEvent:Connect(function(action: string, ok: boolean, reason:
 		return
 	end
 	if ok and reason == "flopped" then
-		showToast("Splash! The iguana flopped into the water")
+		showToast("The iguana flopped into the water")
+		Audio.Play("Splash", nil, 1.2)
 	elseif not ok and reason == "too far" then
 		showToast("Too far away")
 	end
@@ -132,14 +134,20 @@ local function watch(model: Instance)
 	text.TextColor3 = Color3.fromRGB(200, 40, 40)
 	text.Font = Enum.Font.GothamBlack
 	text.TextScaled = true
-	text.Text = "hsss!"
+	text.Text = "❗" -- a warning sign, not a written sound: the hiss is a real sound
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = text
 	text.Parent = bubble
 	bubble.Parent = model
+	local wasHiss = false
 	local function onState()
-		bubble.Enabled = model:GetAttribute("State") == "Hiss"
+		local hiss = model:GetAttribute("State") == "Hiss"
+		bubble.Enabled = hiss
+		if hiss and not wasHiss then
+			Audio.Play("Hiss", (head :: BasePart).Position)
+		end
+		wasHiss = hiss
 	end
 	model:GetAttributeChangedSignal("State"):Connect(onState)
 	onState()

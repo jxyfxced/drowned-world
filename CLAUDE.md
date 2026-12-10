@@ -41,8 +41,8 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
 - **Claim first:** post "A-AI starting: <task>, branch a/<name>" (or B-AI, b/<name>).
 - **Where:** a separate git worktree, never your brother's own copy. Branch `a/<name>` or `b/<name>`
   from `dev`.
-- **Test in Studio yourself:** `rojo build -o <worktree>/test.rbxlx`, open that file in Studio, add a floor
-  and SpawnLocation by script, playtest with Studio MCP (start/stop play, run checks on Server/Client,
+- **Test in Studio yourself:** `powershell -NoProfile -File tools/test-place.ps1` (from your worktree) builds
+  `test-cut.rbxlx` with a SpawnLocation and no intro movie and opens it (~25 s; `-Close` closes it); then playtest with Studio MCP (start/stop play, run checks on Server/Client,
   screenshot, console). Close only that test window afterwards. Code is never edited inside the real
   place: scripts only come from git through Rojo.
 - **Try the game out as you go (brother A, 2026-12-09):** checks by script are not enough. After every task, play it

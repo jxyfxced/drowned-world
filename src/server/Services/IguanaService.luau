@@ -687,7 +687,7 @@ local function onRequest(player: Player, action: unknown, target: unknown)
 		reply(player, false, "too far")
 		return
 	end
-	HitMarkerService.Show(player, ig.body.Position, "POW!")
+	HitMarkerService.Show(player, ig.body.Position, HitMarkerService.WeaponHit(player, 10))
 	flop(ig)
 	reply(player, true, "flopped")
 end

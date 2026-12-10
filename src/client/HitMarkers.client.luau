@@ -16,26 +16,46 @@ gui.IgnoreGuiInset = true
 gui.DisplayOrder = 5
 gui.Parent = player:WaitForChild("PlayerGui")
 
-type Pop = { label: TextLabel, at: Vector3, born: number, drift: Vector2 }
+type Pop = { label: TextLabel, at: Vector3, born: number, drift: Vector2, size: number }
 local pops: { Pop } = {}
 local LIFE = 0.9
 
-remote.OnClientEvent:Connect(function(at: any, what: any)
+-- weapon tiers: plain spear yellow, then orange, red, purple (Config.GEAR_WEAPONS Power 1.3 .. 3.3)
+local function tierColor(power: number): Color3
+	if power >= 3 then
+		return Color3.fromRGB(215, 120, 255)
+	elseif power >= 2.3 then
+		return Color3.fromRGB(255, 90, 90)
+	elseif power >= 1.8 then
+		return Color3.fromRGB(255, 160, 60)
+	end
+	return Color3.fromRGB(255, 236, 120)
+end
+
+remote.OnClientEvent:Connect(function(at: any, what: any, icon: any, power: any)
 	if typeof(at) ~= "Vector3" then
 		return
 	end
 	local label = Instance.new("TextLabel")
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Size = UDim2.fromOffset(120, 40)
+	label.Size = UDim2.fromOffset(180, 50)
+	label.RichText = true
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.FredokaOne
 	label.TextSize = 30
-	label.TextColor3 = if typeof(what) == "number" then Color3.fromRGB(255, 236, 120) else Color3.fromRGB(140, 255, 160)
+	local p = if typeof(power) == "number" then power else 1
+	label.TextColor3 = if typeof(what) == "number" then tierColor(p) else Color3.fromRGB(140, 255, 160)
 	label.TextStrokeColor3 = Color3.fromRGB(60, 20, 0)
 	label.TextStrokeTransparency = 0.1
-	label.Text = if typeof(what) == "number" then tostring(math.floor(what + 0.5)) else tostring(what)
+	if typeof(what) == "number" then
+		local n = tostring(math.floor(what + 0.5))
+		label.Text = if typeof(icon) == "string" and icon ~= "" then `<font size="22">{icon}</font> {n}` else n
+	else
+		label.Text = tostring(what)
+	end
 	label.Parent = gui
-	table.insert(pops, { label = label, at = at, born = os.clock(), drift = Vector2.new(math.random(-30, 30), 0) })
+	local size = if typeof(what) == "number" then math.clamp(24 + p * 6, 26, 46) else 30
+	table.insert(pops, { label = label, at = at, born = os.clock(), drift = Vector2.new(math.random(-30, 30), 0), size = size })
 end)
 
 RunService.RenderStepped:Connect(function()
@@ -52,7 +72,7 @@ RunService.RenderStepped:Connect(function()
 		local v, onScreen = cam:WorldToViewportPoint(p.at)
 		p.label.Visible = onScreen
 		local pop = if age < 0.15 then 0.6 + age / 0.15 * 0.6 else 1.2 - math.min(0.2, (age - 0.15))
-		p.label.TextSize = 30 * pop
+		p.label.TextSize = p.size * pop
 		p.label.Position = UDim2.fromOffset(v.X + p.drift.X * age, v.Y - 60 * age)
 		local fade = math.clamp((age - 0.6) / 0.4, 0, 1)
 		p.label.TextTransparency = fade

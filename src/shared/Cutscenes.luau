@@ -102,6 +102,7 @@ do
 	-- flood is built high above the sea), then your raft today; the last frame is where you stand when it ends (or when
 	-- you skip). Anchor -Z = east (StoryService).
 	local Places = require(script.Parent:WaitForChild("Places")) :: any
+	local TownWide = require(script.Parent:WaitForChild("TownWide")) :: any
 	local toAnchor = CFrame.lookAt(Vector3.zero, Places.EAST)
 	local function placeAt(name: string?): Vector3?
 		for _, entry in Places.List() do
@@ -139,6 +140,13 @@ do
 				break -- the last shot of the movie is the title card + the game camera (below)
 			end
 			local cam = sh.Cam or { V(-10, 8, 16), V(-6, 6, 11), V(0, 3, 0) }
+			if scene.Set == "Town" then -- the wide street (TownWide): cameras move with the town
+				local wide = {}
+				for k, v in cam do
+					wide[k] = TownWide.P(v)
+				end
+				cam = wide
+			end
 			local s = shot(stage * cam[1], stage * cam[2], stage * cam[3], sh.T, sh.Text, sh.Speaker or scene.Speaker, sh.Fx or scene.Fx)
 			if cam[4] then
 				s.To = CFrame.lookAt(stage * cam[2], stage * cam[4])

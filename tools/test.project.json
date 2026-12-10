@@ -1,0 +1,57 @@
+{
+  "name": "drowned-world-test",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "../src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "../src/server"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "../src/client"
+        }
+      }
+    },
+    "MaterialService": {
+      "RaftPlanks": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "WoodPlanks",
+          "ColorMap": "rbxassetid://136065948925381",
+          "NormalMap": "rbxassetid://92094415611630",
+          "RoughnessMap": "rbxassetid://105196479096908",
+          "MetalnessMap": "rbxassetid://109870013040642",
+          "StudsPerTile": 6
+        }
+      }
+    },
+    "Workspace": {
+      "TestSpawn": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            12,
+            1,
+            12
+          ],
+          "Position": [
+            0,
+            1,
+            -6000
+          ]
+        }
+      },
+      "$attributes": {
+        "TestSkipIntro": true
+      }
+    }
+  }
+}

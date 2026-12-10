@@ -726,11 +726,11 @@ local Config = {
 	PET_TALK_MIN = 25, -- seconds between lines
 	PET_TALK_MAX = 55,
 	PET_LINES = {
-		Idle = { "Caw!", "Nice raft, boss!", "I smell fish...", "Look! Junk over there!", "Squawk! Sail east!" },
+		Idle = { "Nice raft, boss!", "I smell fish...", "Look! Junk over there!", "Sail east!" },
 		Night = { "It's dark... stay close!", "Guard the fire!", "Something moved out there!" },
 		Hungry = { "Fish? Fish? FISH!", "Your tummy is loud!", "Drink something, boss!" },
 		Water = { "Swim back! Gators!", "Get out of the water!" },
-		Fetch = { "Got it! Caw!", "Look what I found!", "For you, boss!" },
+		Fetch = { "Got it!", "Look what I found!", "For you, boss!" },
 	} :: { [string]: { string } },
 	PET_REQUEST_COOLDOWN = 0.5, -- seconds between any "Pet" requests from one player
 
@@ -996,6 +996,18 @@ local Config = {
 		HitBig = { Id = "rbxassetid://79476956608476", Volume = 0.7 }, -- combo finisher lands
 		Chest = { Id = "rbxassetid://9120829478", Volume = 0.6 }, -- wood creak: a chest opens
 		Bubbles = { Id = "rbxassetid://9113604121", Volume = 0.4 }, -- diving down
+		-- Hit and creature sounds (brother A 2026-12-09: "no visual sounds like the hss, only sfx; grunts when hit, the
+		-- length depends on what's being hit"): short grunt for a person, long groan for a Soggy, quick clicks for a crab.
+		Grunt = { Id = "rbxassetid://9120417632", Volume = 0.55 }, -- 0.4 s, Pro Sound Effects "Video Game Effects 25"
+		GruntBig = { Id = "rbxassetid://9125651619", Volume = 0.55 }, -- 0.6 s, PSE short yelling burst (big hits)
+		Gasp = { Id = "rbxassetid://9114029937", Volume = 0.5 }, -- 0.8 s, PSE pained gasp (a Soggy turns back)
+		Groan = { Id = "rbxassetid://109819443674858", Volume = 0.5 }, -- 2.2 s, zombie groan (nightmaregamer410)
+		CrabClick = { Id = "rbxassetid://9113957586", Volume = 0.6 }, -- 0.3 s, PSE crab claw clicks
+		Squeak = { Id = "rbxassetid://106265129561095", Volume = 0.55 }, -- 0.2 s, small animal squeak (railfanning_matrix63)
+		Hiss = { Id = "rbxassetid://95722591785076", Volume = 0.5 }, -- 1.8 s, snake hiss (Zelgraz), the iguana
+		Growl = { Id = "rbxassetid://82717166507256", Volume = 0.5 }, -- 2 s, dog growl (nicenameforalt)
+		Sniff = { Id = "rbxassetid://3136676504", Volume = 0.4 }, -- 1.8 s, dog sniffing (Zed_Fox)
+		Clang = { Id = "rbxassetid://9116659157", Volume = 0.5 }, -- 1.5 s, PSE steel plate hit (valves, fuses)
 	},
 	AUDIO_MUSIC_CUTSCENE_DUCK = 0.15, -- gameplay music share while a cutscene plays its own music
 	CUTSCENE_SFX = {

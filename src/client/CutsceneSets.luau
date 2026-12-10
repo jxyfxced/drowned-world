@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local AssetService = game:GetService("AssetService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local TownWide = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TownWide"))
 
 local player = Players.LocalPlayer
 local SURFACE = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
@@ -20,7 +21,7 @@ local Sets = {}
 -- stage: the scene's frame in world space (x right, y up, -z out to sea); marks: seconds into the scene each shot
 -- starts, so a set can time what happens to the cuts.
 -- t0 = os.clock() when the scene started (after() times things from it, so a slow build doesn't make them late).
-type Ctx = { folder: Folder, anchor: CFrame, at: Vector3, seconds: number, stage: CFrame, marks: { number }, t0: number }
+type Ctx = { folder: Folder, anchor: CFrame, at: Vector3, seconds: number, stage: CFrame, marks: { number }, t0: number, wide: boolean? }
 
 local function alive(c: Ctx): boolean
 	return c.folder.Parent ~= nil
@@ -291,9 +292,20 @@ local function after(c: Ctx, seconds: number, fn: () -> ())
 	end)
 end
 
--- Stage space -> world.
+-- Stage space -> world. In the Town set (c.wide) x is spread to the wide street (TownWide).
 local function S(c: Ctx, x: number, y: number, z: number): Vector3
+	if c.wide then
+		x = TownWide.X(x, z)
+	end
 	return c.stage * V(x, y, z)
+end
+
+-- Stage space CFrame (x, y, z); same widening as S.
+local function SC(c: Ctx, x: number, y: number, z: number): CFrame
+	if c.wide then
+		x = TownWide.X(x, z)
+	end
+	return c.stage * CFrame.new(x, y, z)
 end
 
 local function mark(c: Ctx, i: number): number
@@ -306,6 +318,16 @@ end
 
 -- A part in stage space (centre x, y, z), turned `ry` radians round its up axis.
 local function box(c: Ctx, size: Vector3, x: number, y: number, z: number, color: Color3, mat: Enum.Material?, ry: number?, shape: Enum.PartType?): Part
+	if c.wide then
+		if size.X >= 4 and (ry or 0) == 0 and not shape then
+			-- a road, sidewalk or wall strip: stretch its edges with the street
+			local a, b = TownWide.X(x - size.X / 2, z), TownWide.X(x + size.X / 2, z)
+			size = V(b - a, size.Y, size.Z)
+			x = (a + b) / 2
+		else
+			x = TownWide.X(x, z)
+		end
+	end
 	return part(c, size, c.stage * CFrame.new(x, y, z) * CFrame.Angles(0, ry or 0, 0), color, mat, shape)
 end
 
@@ -588,12 +610,12 @@ local function car(c: Ctx, color: Color3, kind: number?): Model
 end
 
 local function carAt(c: Ctx, m: Model, x: number, z: number, ry: number)
-	m:PivotTo(c.stage * CFrame.new(x, 0.1, z) * CFrame.Angles(0, ry, 0))
+	m:PivotTo(SC(c, x, 0.1, z) * CFrame.Angles(0, ry, 0))
 end
 
 local function palm(c: Ctx, x: number, y: number, z: number, seed: number)
 	local rng = Random.new(seed)
-	local base = c.stage * CFrame.new(x, y, z) * CFrame.Angles(rng:NextNumber(-0.08, 0.08), rng:NextNumber(0, 6.28), rng:NextNumber(-0.08, 0.08))
+	local base = SC(c, x, y, z) * CFrame.Angles(rng:NextNumber(-0.08, 0.08), rng:NextNumber(0, 6.28), rng:NextNumber(-0.08, 0.08))
 	part(c, V(0.9, 13, 0.9), base * CFrame.new(0, 6.5, 0), Color3.fromRGB(150, 110, 70), Enum.Material.Wood)
 	local crown = base * CFrame.new(0, 13, 0)
 	for i = 1, 7 do
@@ -628,8 +650,13 @@ end
 local function shop(c: Ctx, side: number, z: number, wall: Color3, awning: Color3, name: string)
 	local fx = side * 11.9 -- the front wall
 	local out = -side -- towards the street
-	box(c, V(16, 12, 16), side * 20, 6, z, wall, Enum.Material.Plaster)
-	box(c, V(16.8, 0.9, 16.8), side * 20, 12.45, z, awning) -- cornice
+	box(c, V(16, 20, 16), side * 20, 10, z, wall, Enum.Material.Plaster) -- two storeys: the shop, a flat above
+	box(c, V(16.8, 0.9, 16.8), side * 20, 20.45, z, awning) -- cornice
+	box(c, V(0.3, 0.5, 16.2), fx + out * 0.1, 12.4, z, WHITE) -- floor band between the storeys
+	for _, dz in { -4.5, 0, 4.5 } do -- the flat's windows, with sills
+		box(c, V(0.3, 3.6, 2.6), fx, 16, z + dz, GLASS, Enum.Material.Glass)
+		box(c, V(0.6, 0.3, 3), fx + out * 0.2, 14.1, z + dz, WHITE)
+	end
 	box(c, V(0.4, 1.4, 16), fx + out * 0.15, 1.2, z, Color3.fromRGB(170, 95, 75), Enum.Material.Brick) -- brick base
 	box(c, V(0.3, 5, 8), fx, 4.2, z + 2.5, GLASS, Enum.Material.Glass) -- shop window
 	for _, dz in { -4.1, 0, 4.1 } do
@@ -642,7 +669,7 @@ local function shop(c: Ctx, side: number, z: number, wall: Color3, awning: Color
 	box(c, V(0.35, 3.6, 2), fx + out * 0.03, 4.4, z - 4.5, GLASS, Enum.Material.Glass)
 	box(c, V(0.4, 0.3, 0.5), fx + out * 0.2, 3.4, z - 3.4, Color3.fromRGB(230, 190, 60), Enum.Material.Metal) -- handle
 	box(c, V(0.5, 0.5, 0.5), fx + out * 0.4, 7.6, z - 4.5, Color3.fromRGB(255, 240, 200), Enum.Material.Neon, nil, Enum.PartType.Ball) -- porch light
-	local tilt = c.stage * CFrame.new(side * 10.5, 8.6, z) * CFrame.Angles(0, 0, side * math.rad(18))
+	local tilt = SC(c, side * 10.5, 8.6, z) * CFrame.Angles(0, 0, side * math.rad(18))
 	for i = 0, 7 do -- striped awning
 		part(c, V(3.2, 0.3, 2), tilt * CFrame.new(0, 0, -7 + i * 2), if i % 2 == 0 then awning else WHITE, Enum.Material.Fabric)
 	end
@@ -651,12 +678,12 @@ local function shop(c: Ctx, side: number, z: number, wall: Color3, awning: Color
 	planter(c, fx + out * 0.8, 0.5, z + 2.5, 7.4)
 	if name == "SURF SHOP" then
 		for i, col in { Color3.fromRGB(255, 120, 60), Color3.fromRGB(60, 190, 230), Color3.fromRGB(255, 220, 60) } do
-			part(c, V(0.25, 6, 1.5), c.stage * CFrame.new(fx + out * 0.6, 3.4, z + 8.6 + (i - 2) * 1.7) * CFrame.Angles(0, 0, side * math.rad(8)), col, Enum.Material.SmoothPlastic)
+			part(c, V(0.25, 6, 1.5), SC(c, fx + out * 0.6, 3.4, z + 8.6 + (i - 2) * 1.7) * CFrame.Angles(0, 0, side * math.rad(8)), col, Enum.Material.SmoothPlastic)
 		end
 	elseif name == "ICE CREAM" then
-		part(c, V(4, 2.2, 2.2), c.stage * CFrame.new(side * 20, 14.6, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(225, 175, 105), Enum.Material.Wood, Enum.PartType.Cylinder)
-		box(c, V(3.4, 3.4, 3.4), side * 20, 17.4, z, Color3.fromRGB(255, 160, 200), Enum.Material.SmoothPlastic, nil, Enum.PartType.Ball)
-		box(c, V(0.8, 0.8, 0.8), side * 20, 19.3, z, Color3.fromRGB(220, 30, 50), Enum.Material.SmoothPlastic, nil, Enum.PartType.Ball)
+		part(c, V(4, 2.2, 2.2), SC(c, side * 20, 22.6, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(225, 175, 105), Enum.Material.Wood, Enum.PartType.Cylinder)
+		box(c, V(3.4, 3.4, 3.4), side * 20, 25.4, z, Color3.fromRGB(255, 160, 200), Enum.Material.SmoothPlastic, nil, Enum.PartType.Ball)
+		box(c, V(0.8, 0.8, 0.8), side * 20, 27.3, z, Color3.fromRGB(220, 30, 50), Enum.Material.SmoothPlastic, nil, Enum.PartType.Ball)
 	elseif name == "DINER" then
 		box(c, V(0.2, 1, 3), fx + out * 0.2, 5.2, z + 4.5, Color3.fromRGB(255, 70, 90), Enum.Material.Neon) -- OPEN light
 		for _, dz in { -1.5, 1.5 } do
@@ -674,7 +701,7 @@ local function house(c: Ctx, side: number, z: number, wall: Color3, roofCol: Col
 	local out = -side
 	box(c, V(14, 10, 14), cx, 5, z, wall, Enum.Material.Plaster)
 	box(c, V(14.3, 0.8, 14.3), cx, 0.4, z, Color3.fromRGB(190, 185, 175), Enum.Material.Concrete) -- foundation
-	part(c, V(10.6, 10.6, 15.2), c.stage * CFrame.new(cx, 10, z) * CFrame.Angles(0, 0, math.rad(45)), roofCol, Enum.Material.ClayRoofTiles)
+	part(c, V(10.6, 10.6, 15.2), SC(c, cx, 10, z) * CFrame.Angles(0, 0, math.rad(45)), roofCol, Enum.Material.ClayRoofTiles)
 	box(c, V(1.6, 4, 1.6), cx - side * 3, 15, z + 4.5, Color3.fromRGB(170, 95, 75), Enum.Material.Brick) -- chimney
 	box(c, V(0.3, 7, 3.4), side * 17.9, 3.6, z, WHITE, Enum.Material.Wood)
 	box(c, V(0.4, 0.4, 0.4), side * 17.9 + out * 0.25, 3.4, z + 1.1, Color3.fromRGB(230, 190, 60), Enum.Material.Metal, nil, Enum.PartType.Ball)
@@ -688,7 +715,7 @@ local function house(c: Ctx, side: number, z: number, wall: Color3, roofCol: Col
 		planter(c, side * 17.9 + out * 0.6, 3.1, z + dz, 3)
 	end
 	box(c, V(2.6, 0.6, 8), side * 16.6, 0.3, z, Color3.fromRGB(190, 150, 110), Enum.Material.WoodPlanks) -- porch
-	part(c, V(3, 0.3, 8.6), c.stage * CFrame.new(side * 16.5, 8, z) * CFrame.Angles(0, 0, side * math.rad(-12)), roofCol, Enum.Material.Slate) -- porch roof
+	part(c, V(3, 0.3, 8.6), SC(c, side * 16.5, 8, z) * CFrame.Angles(0, 0, side * math.rad(-12)), roofCol, Enum.Material.Slate) -- porch roof
 	for _, dz in { -3.9, 3.9 } do
 		box(c, V(0.3, 7.7, 0.3), side * 15.5, 4.2, z + dz, WHITE)
 	end
@@ -712,7 +739,7 @@ end
 local function cottage(c: Ctx, x: number, z: number, wall: Color3, roofCol: Color3)
 	box(c, V(12, 9, 11), x, 4.5, z, wall, Enum.Material.Plaster)
 	box(c, V(1.4, 3.5, 1.4), x + 3, 13.5, z + 2, Color3.fromRGB(170, 95, 75), Enum.Material.Brick) -- chimney
-	part(c, V(9.2, 9.2, 11.8), c.stage * CFrame.new(x, 9, z) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, math.rad(45)), roofCol, Enum.Material.RoofShingles)
+	part(c, V(9.2, 9.2, 11.8), SC(c, x, 9, z) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, math.rad(45)), roofCol, Enum.Material.RoofShingles)
 	box(c, V(3, 6.5, 0.3), x, 3.25, z - 5.6, WHITE, Enum.Material.Wood)
 	for _, dx in { -3.6, 3.6 } do
 		box(c, V(2.6, 2.6, 0.3), x + dx, 5, z - 5.6, GLASS, Enum.Material.Glass)
@@ -775,7 +802,7 @@ local function town(c: Ctx): number
 	for z = -8, 260, 10 do
 		box(c, V(0.4, 0.06, 4), 0, 0.18, z, Color3.fromRGB(250, 210, 60))
 	end
-	for x = -6, 6, 2 do -- crosswalk from Palm Street to the beach walk
+	for x = -6.5, 6.5, 1 do -- crosswalk from Palm Street to the beach walk (spread over the wide street)
 		box(c, V(1.1, 0.06, 9), x, 0.18, -17, WHITE)
 	end
 	-- the sea wall's railing along the beach walk, steps down to the sand
@@ -822,7 +849,7 @@ local function town(c: Ctx): number
 	local trims = { Color3.fromRGB(230, 90, 70), Color3.fromRGB(40, 120, 190), Color3.fromRGB(250, 170, 40) }
 	for _, side in { -1, 1 } do
 		for i, x in { 40, 62, 84, 106, 128, 150, 172, 194 } do
-			local h = if i == 3 and side == -1 then 30 else rng:NextNumber(10, 18)
+			local h = if i == 3 and side == -1 then 38 else rng:NextNumber(16, 26) -- 2-3 storeys
 			box(c, V(19, h, 14), side * x, h / 2, -3, fronts[rng:NextInteger(1, #fronts)], Enum.Material.Plaster)
 			box(c, V(19.4, 0.6, 14.4), side * x, h + 0.3, -3, trims[rng:NextInteger(1, #trims)])
 			for y = 3.5, h - 3, 5 do
@@ -830,7 +857,7 @@ local function town(c: Ctx): number
 			end
 			local awn = trims[rng:NextInteger(1, #trims)]
 			for k = 0, 7 do -- striped awning
-				part(c, V(2.125, 0.3, 3.2), c.stage * CFrame.new(side * x - 7.44 + k * 2.125, 8.2, -11.4) * CFrame.Angles(math.rad(-15), 0, 0), if k % 2 == 0 then awn else WHITE, Enum.Material.Fabric)
+				part(c, V(2.125, 0.3, 3.2), SC(c, side * x - 7.44 + k * 2.125, 8.2, -11.4) * CFrame.Angles(math.rad(-15), 0, 0), if k % 2 == 0 then awn else WHITE, Enum.Material.Fabric)
 			end
 			local label = SHORE_NAMES[(i - 1 + (if side == 1 then 0 else 4)) % #SHORE_NAMES + 1]
 			sign(c, V(11, 1.8, 0.3), CFrame.lookAt(S(c, side * x, 10, -10.4), S(c, side * x, 10, -40)), WHITE, label, awn)
@@ -866,7 +893,7 @@ local function town(c: Ctx): number
 	carAt(c, car(c, Color3.fromRGB(230, 70, 60), 2), 5.2, 150, 0)
 	-- the beach: an umbrella and a towel, a lifeguard tower, a sandcastle
 	box(c, V(0.3, 7, 0.3), -22, 2.3, -50, WHITE)
-	part(c, V(0.4, 8, 8), c.stage * CFrame.new(-22, 5.8, -50) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 120, 80), Enum.Material.Fabric, Enum.PartType.Cylinder)
+	part(c, V(0.4, 8, 8), SC(c, -22, 5.8, -50) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 120, 80), Enum.Material.Fabric, Enum.PartType.Cylinder)
 	box(c, V(3, 0.1, 5), -19, -1.15, -50, Color3.fromRGB(80, 160, 230), Enum.Material.Fabric)
 	for _, x in { -1.5, 1.5 } do
 		for _, z in { -1.5, 1.5 } do
@@ -878,7 +905,7 @@ local function town(c: Ctx): number
 	for i, at in { { -40, -48 }, { 14, -52 }, { 52, -47 }, { -62, -55 } } do -- more umbrellas and towels
 		local col = BALLOONS[i % #BALLOONS + 1]
 		box(c, V(0.3, 7, 0.3), at[1], 2.3, at[2], WHITE)
-		part(c, V(0.4, 8, 8), c.stage * CFrame.new(at[1], 5.8, at[2]) * CFrame.Angles(0, 0, math.rad(90)), col, Enum.Material.Fabric, Enum.PartType.Cylinder)
+		part(c, V(0.4, 8, 8), SC(c, at[1], 5.8, at[2]) * CFrame.Angles(0, 0, math.rad(90)), col, Enum.Material.Fabric, Enum.PartType.Cylinder)
 		box(c, V(3, 0.1, 5), at[1] + 3, -1.15, at[2], BALLOONS[(i + 2) % #BALLOONS + 1], Enum.Material.Fabric)
 	end
 	box(c, V(1.6, 1.6, 1.6), 20, -0.4, -60, Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic, nil, Enum.PartType.Ball) -- beach ball
@@ -908,7 +935,7 @@ local function town(c: Ctx): number
 			box(c, V(0.6, 26, 0.6), 70 + x, 13, 300 + z, Color3.fromRGB(150, 160, 170), Enum.Material.Metal)
 		end
 	end
-	part(c, V(12, 11, 11), c.stage * CFrame.new(70, 31, 300) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(120, 200, 230), Enum.Material.Metal, Enum.PartType.Cylinder)
+	part(c, V(12, 11, 11), SC(c, 70, 31, 300) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(120, 200, 230), Enum.Material.Metal, Enum.PartType.Cylinder)
 	sign(c, V(9, 2.4, 0.2), CFrame.lookAt(S(c, 70, 31, 294.3), S(c, 70, 31, 0)), Color3.fromRGB(120, 200, 230), "SUNNY BAY", WHITE)
 	return sea
 end
@@ -1017,6 +1044,7 @@ local builders: { [string]: (Ctx) -> () } = {}
 -- alert; everyone runs home; the sea comes up Palm Street when you are almost at your gate. Everyone stands where
 -- what they do makes sense: the vendor behind her cart, the kid by her mom, the man at the rail, people on sidewalks.
 builders.Town = function(c)
+	c.wide = true -- wide Palm Street (TownWide)
 	hideMe(c)
 	-- It is 2 pm in the story: hold the sun there on this screen while the set lives (the server's clock wins after).
 	local Lighting = game:GetService("Lighting")
@@ -1352,13 +1380,13 @@ builders.Town = function(c)
 				front, h, level = -70 + e * 158, 24 - k * 11, sea - 0.5 + e * 9.5
 			end
 			wall.Size = V(800, h, 14)
-			wall.CFrame = c.stage * CFrame.new(0, sea + h / 2, front - 7)
-			crest.CFrame = c.stage * CFrame.new(0, sea + h - 0.5, front - 3)
+			wall.CFrame = SC(c, 0, sea + h / 2, front - 7)
+			crest.CFrame = SC(c, 0, sea + h - 0.5, front - 3)
 			local floor = if front < -73 then sea elseif front < -34 then -1.2 else 0.5 -- sea, sand, street
-			skirt.CFrame = c.stage * CFrame.new(0, math.max(level, floor) + 0.6, front + 0.5)
+			skirt.CFrame = SC(c, 0, math.max(level, floor) + 0.6, front + 0.5)
 			local back, bottom = -600, sea - 6
 			flood.Size = V(800, level - bottom, front - back)
-			flood.CFrame = c.stage * CFrame.new(0, (level + bottom) / 2, (front + back) / 2)
+			flood.CFrame = SC(c, 0, (level + bottom) / 2, (front + back) / 2)
 			task.wait()
 		end
 	end)

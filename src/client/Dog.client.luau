@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local Audio = require(script.Parent:WaitForChild("Audio"))
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("DogRequest") :: RemoteEvent
 
@@ -169,7 +170,9 @@ requestEvent.OnClientEvent:Connect(function(action: string, ok: boolean, reason:
 end)
 
 -- Bubbles per dog.
-local BUBBLE: { [string]: string } = { Growl = "grrr!", Sniff = "sniff?" }
+-- Signs, not written sounds (the growl and sniff are real sounds).
+local BUBBLE: { [string]: string } = { Growl = "❗", Sniff = "❓" }
+local SOUND: { [string]: string } = { Growl = "Growl", Sniff = "Sniff" }
 
 local function watch(model: Instance)
 	if not model:IsA("Model") then
@@ -196,16 +199,22 @@ local function watch(model: Instance)
 	text.Parent = bubble
 	bubble.Parent = model
 	local hearts = false
+	local lastState = ""
 	local function onState()
 		if hearts then
 			return
 		end
-		local word = BUBBLE[(model:GetAttribute("State") :: string?) or ""]
+		local state = (model:GetAttribute("State") :: string?) or ""
+		local word = BUBBLE[state]
 		bubble.Enabled = word ~= nil
 		if word then
 			text.Text = word
-			text.TextColor3 = if word == "grrr!" then Color3.fromRGB(200, 40, 40) else Color3.fromRGB(120, 80, 40)
+			text.TextColor3 = if state == "Growl" then Color3.fromRGB(200, 40, 40) else Color3.fromRGB(120, 80, 40)
 		end
+		if SOUND[state] and state ~= lastState then
+			Audio.Play(SOUND[state], (body :: BasePart).Position)
+		end
+		lastState = state
 	end
 	model:GetAttributeChangedSignal("State"):Connect(onState)
 	onState()
