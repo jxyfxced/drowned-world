@@ -1554,6 +1554,8 @@ local Config = {
 		Hammer = { Id = "rbxassetid://9114756916", Volume = 0.55 }, -- placing / fixing a piece
 		Coin = { Id = "rbxassetid://1169806635", Volume = 0.5 }, -- coins (Everyedit, free to use)
 		Pickup = { Id = "rbxassetid://1169806635", Volume = 0.25, Pitch = 1.5 }, -- an item into your bag
+		UiClick = { Id = "rbxassetid://15675059323", Volume = 0.35 }, -- any button pressed (Roblox "Roblox_UI_Bright_Click"; B-AI UiFeel)
+		UiHover = { Id = "rbxassetid://139719503904449", Volume = 0.12 }, -- mouse onto a button (CoreCraft Studio "UI_3_Clicks_02_Hover")
 		Hit = { Id = "rbxassetid://126976659766267", Volume = 0.6 }, -- your swing lands (lorenzosaudiostash)
 		HitBig = { Id = "rbxassetid://79476956608476", Volume = 0.7 }, -- combo finisher lands
 		Chest = { Id = "rbxassetid://9120829478", Volume = 0.6 }, -- wood creak: a chest opens
@@ -2490,6 +2492,22 @@ local Config = {
 			Water = "Water",
 		},
 		Default = "Wood", -- plastic decks, crates and odd parts sound like the raft
+	},
+
+	-- UI feel (tasks.md row 31 gap list, B-AI, UiFeel.client; look/sound only, no server): every button ticks when
+	-- pressed (softer tick on mouse-over), and a new item's picture pops up where you stand and flies to the Backpack
+	-- button, which bumps. Sounds: AUDIO_SFX.UiClick / UiHover. Free Creator Store sounds (docs/assets.md).
+	UI_FEEL = {
+		ClickGap = 0.05, -- seconds between two click ticks
+		HoverGap = 0.08, -- seconds between two mouse-over ticks
+		IconSize = 46, -- px, the flying picture
+		Rise = 40, -- px it pops up before flying
+		Hang = 0.25, -- seconds it waits before flying
+		FlySeconds = 0.45,
+		BagBump = 1.18, -- the Backpack button grows to this, then back
+		MaxFlying = 6, -- more at once are skipped (big hauls)
+		StartQuiet = 4, -- seconds after join with no flying (the save loads the whole bag)
+		Skip = { Coins = true } :: { [string]: boolean }, -- coins have their own counter and chime
 	},
 
 	-- Supply drop (tasks.md row 73 extra 1, AI-picked, SupplyDropService): by day now and then a crate on a parachute

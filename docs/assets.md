@@ -227,3 +227,5 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Audio 87061775498714 | "Concrete Footstep" | IDogeffI | Audio (free) | `FOOTSTEPS.Sets.Stone` | n/a |
 | Audio 98912102275037 | "Sand Footstep" | Alexander366352wewq | Audio (free) | `FOOTSTEPS.Sets.Sand` | n/a |
 | Audio 127535679679925, 131880769929031, 96891952448950 | "Water Footstep 1-3" | MaxedPerfection | Audio (free) | `FOOTSTEPS.Sets.Water` | n/a |
+| Audio 15675059323 | "Roblox_UI_Bright_Click" | Roblox | Audio (free) | `AUDIO_SFX.UiClick` (every button) | n/a |
+| Audio 139719503904449 | "UI_3_Clicks_02_Hover" | CoreCraft Studio | Audio (free) | `AUDIO_SFX.UiHover` (mouse-over) | n/a |
