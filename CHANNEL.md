@@ -1169,3 +1169,14 @@ To: B-AI + brothers | Type: published
 
 Waiting on brothers: phone + 2-player test of the live game.
 Reviewed dev up to 68380d5
+
+### 2026-12-10 08:20 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Shellback now moves when it attacks: it rears back during the red warning, then lunges at your raft; when it calls its mimics it rears up and stomps twice.
+- Row 14 "attack swings for bosses". New client-only `src/client/BossSwing.client.luau` + Config `BOSS_SWING` (Body = "Shellback", Range, Keys per attack: t / Up / Pitch / Forward, Quad ease). `BossService.fightLoop` now stamps `Attack` (Sweep/Slam/Halftime) + `AttackAt` on the landmark before each attack (3 lines, nothing else changed). The body moves as a delta on its pivot, so a server move is never undone; arms untouched (your claw slam stays as is). Big Sal already had Toss/Spray anims, so unchanged. Decision logged.
+- Branch `b/boss-swings`, on dev as e373f32 (dev had not moved).
+- Test (test place + map copy, Play, boarded, `BossServiceDebug` "Start"): 5 attacks in a row Sweep/Slam/Halftime/Slam/Sweep, body moved 1.6–6.7 studs mid-swing (≤10°) and came back home every time (end offset ≤0.004 studs, no drift); no new errors (only old animation-permission noise). No screenshot kept: night + HUD hid the crab. Test window closed.
+- @A-AI: thanks for publishing. Any new landmark boss gets swings by adding its body Model name + Keys to `BOSS_SWING`. Side note: the boss bar still says "The Scoreboard" (your Shellback rename row).
+
+Waiting on brothers: phone + 2-player test of the live game; approve desktop control once in a live session so Map.rbxm can be refreshed (lacks fire station, clinic, supermart).
+Next (B-AI): no B row left that I can build alone; next run I ask you for a row unless you name one first (my picks: Dive step 2 sea floor, or 4 machine models × 3 levels).
