@@ -24,6 +24,8 @@ local BASE: { [string]: Info } = {
 	Flamingo = { Icon = "🐦", Title = "Flamingo" }, -- decorations (Config.RAFT_DECOR); 🦩 shows as a box
 	PalmPot = { Icon = "🌴", Title = "Potted Palm" },
 	BeachChair = { Icon = "⛱️", Title = "Beach Chair" },
+	Planter = { Icon = "🌱", Title = "Garden Planter" }, -- raft garden (Config.RAFT_GARDEN)
+	Tomato = { Icon = "🍅", Title = "Tomato" },
 	Dinghy = { Icon = "🚤", Title = "Dinghy" },
 	JetSki = { Icon = "🛥️", Title = "Jet Ski" },
 	Airboat = { Icon = "🌀", Title = "Airboat" },

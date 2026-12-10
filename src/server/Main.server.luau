@@ -21,6 +21,7 @@ local ORDER = {
 	"RareFindService",
 	"DebrisService",
 	"CarryService",
+	"GardenService", -- B-AI: raft garden (after RaftService + CarryService)
 	"MedkitService",
 	"BirdService",
 	"NightHunterService",

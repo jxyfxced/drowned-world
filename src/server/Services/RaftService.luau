@@ -510,6 +510,14 @@ local function buildAddon(raft: Model, piece: BasePart)
 				end
 			end
 		end
+	elseif info.Garden then
+		-- B-AI: raft garden planter: a low wooden box of soil. GardenService grows the plant on "Soil" (Plants folder).
+		local box = addonPart(folder, Vector3.new(cell * 0.7, 1.4, cell * 0.45), base * CFrame.new(0, 0.7, 0), WOOD_DARK)
+		box.Name = "Box"
+		local soil = addonPart(folder, Vector3.new(cell * 0.7 - 0.5, 0.2, cell * 0.45 - 0.5), base * CFrame.new(0, 1.45, 0), Color3.fromRGB(78, 52, 34))
+		soil.Name = "Soil"
+		soil.Material = Enum.Material.Ground
+		soil.CanCollide = false
 	elseif info.Decor then
 		-- B-AI: a decoration (DecorLook), turned to face the raft's core so it shows off to the crew
 		local toCore = Vector3.new(-gx, 0, -gz)

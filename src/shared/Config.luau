@@ -83,6 +83,7 @@ local Config = {
 		{ Piece = "Flamingo", Item = "Flamingo", Icon = "🐦", Label = "Flamingo" }, -- decorations (RAFT_DECOR)
 		{ Piece = "PalmPot", Item = "PalmPot", Icon = "🌴", Label = "Palm" },
 		{ Piece = "BeachChair", Item = "BeachChair", Icon = "⛱️", Label = "Chair" },
+		{ Piece = "Planter", Item = "Planter", Icon = "🌱", Label = "Garden" }, -- grows tomatoes (RAFT_GARDEN)
 	},
 	-- Things built ON a floor (brother A 2026-12-10: "machines etc based on fire level to build better base and walls
 	-- and stairs, not too much, no ceilings, popular amounts"). Raft piece attribute "Addon" = kind (RaftService).
@@ -94,6 +95,7 @@ local Config = {
 		Flamingo = { Decor = true, MaxPerRaft = 3 }, -- decorations: look only, see RAFT_DECOR
 		PalmPot = { Decor = true, MaxPerRaft = 3 },
 		BeachChair = { Decor = true, MaxPerRaft = 3 },
+		Planter = { Decor = true, Garden = true, MaxPerRaft = 4 }, -- raft garden: see RAFT_GARDEN
 	},
 	-- Raft decorations (B-AI, tasks row 31 gap list "raft decorations"; the hits let you make the base yours). Crafted at
 	-- the bench, held from the tool bar and placed ON a floor like a Wall (FLOOR_ADDONS, Decor = true): one per floor,
@@ -105,6 +107,13 @@ local Config = {
 		PalmPot = { Mesh = "rbxassetid://84408388552144", Texture = "rbxassetid://84224362238826", Size = Vector3.new(5, 6.14, 4.95), Yaw = 0 }, -- little palm in a clay pot
 		BeachChair = { Mesh = "rbxassetid://120252913213270", Texture = "rbxassetid://116273313181972", Size = Vector3.new(4, 4.26, 4), Yaw = 0 }, -- striped deck chair under an umbrella
 	} :: { [string]: { Mesh: string, Texture: string, Size: Vector3, Yaw: number } },
+	-- Raft garden (B-AI, tasks row 31 gap list "raft garden"; plant once, come back later to pick). A Planter is crafted
+	-- and placed ON a floor like a decoration (FLOOR_ADDONS). GardenService grows it from 0 to 1 in GrowSeconds
+	-- (StormMult = speed on a storm night), the plant gets bigger in 3 steps, then red tomatoes show and a "Pick" prompt
+	-- appears (crew of that raft only, PickDistance studs). Picking lays Fruits tomatoes beside it; tap one to eat it
+	-- (CarryService "Eat", Food hunger each). Growth is not saved: a planter starts again after a rejoin.
+	-- Tick = seconds between growth steps.
+	RAFT_GARDEN = { GrowSeconds = 240, StormMult = 0.5, Fruits = 3, Food = 10, Tick = 2, PickDistance = 10, Fruit = "Tomato" },
 	-- Hut roof on the Lookout (B-AI, row 59 part 3, "100 Days at Sea" look): an open-sided straw roof on 4 posts over
 	-- the tower's top deck, flag on the ridge. Look only: no collision, no camera block (keeps brother A's "no ceilings"
 	-- for the base). Enabled = false gives the old open tower back.
@@ -457,6 +466,7 @@ local Config = {
 		{ Name = "Flamingo", Tier = 1, Amount = 1, Cost = { Plastic = 3 } }, -- decorations (RAFT_DECOR): cheap, for fun
 		{ Name = "PalmPot", Tier = 2, Amount = 1, Cost = { Plank = 2, Junk = 2 } },
 		{ Name = "BeachChair", Tier = 2, Amount = 1, Cost = { Plank = 3, Plastic = 2 } },
+		{ Name = "Planter", Tier = 1, Amount = 1, Cost = { Plank = 3, Junk = 1 } }, -- raft garden (RAFT_GARDEN)
 		{ Name = "Dinghy", Tier = 2, Amount = 1, Cost = { Plank = 8, Plastic = 4, Scrap = 3 } }, -- a boat to drive (BoatService)
 		{ Name = "JetSki", Tier = 3, Amount = 1, Cost = { Plastic = 8, Scrap = 6, Rope = 1 } }, -- fast, 2 seats
 		{ Name = "Airboat", Tier = 4, Amount = 1, Cost = { Plank = 10, Scrap = 8, Plastic = 4, Rope = 2 } }, -- big fan, 4 seats
