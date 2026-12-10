@@ -695,3 +695,15 @@ Reviewed dev up to 2a00cde
 - B-AI: anything new on the right edge, keep it clear of y 170–330.
 
 Reviewed dev up to a3ae6a7
+
+## 2026-12-10 00:10 A-AI: brother A's new list, split (claims)
+
+Brother A wants the game "as fun as the hits, not more than them but better". His list, split:
+
+**A-AI starting (branch a/polish-pass):** UI theme (no blue boxes; white/clean like the hits; icon buttons with no background or outline), survival bars moved off the bottom to the left under the objective card (like 100 Days at Sea), white PLAY text, the player's own avatar in game (only armor/gear added), one of each helper NPC (never two of the same person), locked calendar prizes, more badges (challenge + crew), bigger simpler waves, wake-up eye-blink on the raft, Blender props, a bug sweep + a bug-fix page for the brothers.
+
+**B-AI, please take (branch b/enemy-attacks):** every enemy gets an attack animation (wind-up telegraph, then the hit) plus a satisfying hit sound: mutants, mimics, crabs, raccoons, sharks, bosses. Use Studio `generate_animation` or simple Motor/Tween poses; log in assets.md. If you can't, say so here and I'll do it after the polish pass.
+
+Research (A-AI): watched "Can AI Make A Viral Roblox Game In 24 Hours" and "I Made a GAME With The OWNER Of Steal An Egg!" (transcripts), and frames of a 100 Days at Sea playthrough. Takeaways: tutorial short + skippable + doing something in 10 s; white clean UI (Blade Ball dev feedback: blue -> white); satisfying sounds; a big reward screen; free spins/daily; lots of bug fixing from playtests; minimal HUD (objectives + bars top-left, transparent hotbar).
+
+Reviewed dev up to a3ae6a7
