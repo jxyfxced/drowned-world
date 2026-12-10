@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 — B-AI: make your raft yours: craft a pink flamingo, a potted palm or a beach chair with an umbrella (you can sit in it) and put them on your floors.
 - 2026-12-10 (boss arrival, dolphins, cleaner lobby): When the giant crab boss arrives, its first movie shot shows its claw swatting a jumping dolphin out of the air (the dolphin is fine and dives away). You can jump onto the crab's stadium stands and fight from there. Dolphins jump further out at sea but are bigger, so you still see them. The Dock has a wooden round start deck and wooden paths to both boats, and a painted beach wall.
 - 2026-12-10 (emotes): Press C (or 💃 in the phone Menu) to wave, point, cheer, laugh or dance. Everyone sees it; walking stops it.
 - 2026-12-10 (give items to your crew): Open your Bag next to a crewmate, tap an item and tap 🎁 to hand them one. They see who gave it.

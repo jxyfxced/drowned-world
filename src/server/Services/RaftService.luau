@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local RaftSpots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaftSpots"))
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
+local DecorLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DecorLook"))
 local CrewService = require(script.Parent:WaitForChild("CrewService")) -- requires RaftService lazily: no cycle
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
@@ -398,6 +399,11 @@ local function torch(player: Player, raft: Model, x: number, z: number, kind: an
 	if piece:GetAttribute("Torch") ~= nil then
 		return false, "has a torch"
 	end
+	local addonKind = piece:GetAttribute("Addon")
+	local addonInfo = if typeof(addonKind) == "string" then (Config.FLOOR_ADDONS :: any)[addonKind] else nil
+	if addonInfo and addonInfo.Decor then -- B-AI: a decoration already stands there
+		return false, "no room here"
+	end
 	local count = 0
 	for _, p in raft:GetChildren() do
 		if p:GetAttribute("Torch") ~= nil then
@@ -504,6 +510,11 @@ local function buildAddon(raft: Model, piece: BasePart)
 				end
 			end
 		end
+	elseif info.Decor then
+		-- B-AI: a decoration (DecorLook), turned to face the raft's core so it shows off to the crew
+		local toCore = Vector3.new(-gx, 0, -gz)
+		local face = if toCore.Magnitude > 0 then CFrame.lookAt(Vector3.zero, toCore) else CFrame.identity
+		DecorLook.Build(kind, folder, base * face)
 	elseif kind == "Lookout" then
 		local h = info.Height
 		-- Stairs along -X side going up toward +Z, a top deck over the rest (and a bit past the floor), rails, a flag.
@@ -590,20 +601,23 @@ local function addon(player: Player, raft: Model, x: number, z: number, kind: an
 	if piece:GetAttribute("Addon") ~= nil or pieceType == "Core" or pieceType == "Hearth" or piece:GetAttribute("Machine") ~= nil then
 		return false, "no room here"
 	end
-	if kind == "Lookout" then
+	if kind == "Lookout" or info.Decor then
 		if piece:GetAttribute("Torch") ~= nil then
 			return false, "no room here"
 		end
+	end
+	if info.MaxPerRaft then -- B-AI: any add-on with a limit (towers, decorations)
 		local count = 0
 		for _, p in raft:GetChildren() do
-			if p:GetAttribute("Addon") == "Lookout" then
+			if p:GetAttribute("Addon") == kind then
 				count += 1
 			end
 		end
 		if count >= info.MaxPerRaft then
-			return false, "too many towers"
+			return false, if kind == "Lookout" then "too many towers" else "too many of those"
 		end
-	elseif kind == "Wall" then
+	end
+	if kind == "Wall" then
 		local edge = false
 		for _, d in NEIGHBOURS do
 			edge = edge or getPiece(raft, x + d[1], z + d[2]) == nil
@@ -969,6 +983,15 @@ function RaftService.Start()
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
 	end
+	-- B-AI: decoration meshes load in the background; decorations placed before that are redrawn with the mesh.
+	task.spawn(function()
+		DecorLook.Load()
+		for _, r in raftsFolder:GetChildren() do
+			if r:IsA("Model") then
+				rebuildAddons(r)
+			end
+		end
+	end)
 end
 
 return RaftService
