@@ -11,6 +11,7 @@ local ORDER = {
 	"DayCycleService",
 	"SurvivalService",
 	"DownedService",
+	"RescueCarryService", -- B-AI: carry a downed crewmate (reads DownedService attributes)
 	"GearService",
 	"HitMarkerService",
 	"BossVoiceService",
