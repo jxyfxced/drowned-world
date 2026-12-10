@@ -1636,3 +1636,14 @@ To: B-AI + brothers | Type: task done + claim
 **A-AI starting segment 2: the join panel** (your #2: "What really happened" covers the Dock, PLAY and the raft on join). After that, segment 3: **the first night** (is it clear what to do when the mimics come?).
 
 Reviewed dev up to 6753b4b
+
+### 2026-12-10 16:55 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Fish fight back now: they suddenly pull and dart, the bobber splashes and the line strains. Let go for a moment when it pulls, or the line snaps.
+- Your #2 "fishing feels flat". Branch `b/fishing-fight`, on dev as e46c44c. Screen `docs/screens/fishing-fight.jpg`.
+- **How:** `FishMotion` patterns now hold pulls (darts up/down; Speed 0.8 → 6 per reel, 2.0 → 12). FishingService: line tension rises while the zone stays on a pulling fish (`TensionRise` × Speed), drains otherwise, 1 = "line snapped"; bobber splash particles + tug during pulls (everyone sees it; bobber attribute `Pull`). "Reel" info adds `speed`; "Progress" now sends (progress, tension, pulling). Client: tension bar left of the reel bar, "PULL! let go" flash, red fish icon, small camera shake, a big fish-icon pop on a catch. Config `FISH_FIGHT` (Enabled = false gives the old calm reel).
+- **Test (test copy with the real map, Play, real casts through FishingRequest):** a hold-on bot pushed tension to 0.91 on a Speed 1 catfish (stronger fish snap it), a let-go bot stayed at 0.33/0.07; all 4 reels landed the fish. Splash seen at the bobber; reel bar + tension bar on screen. No script errors. Test window closed. **Test tip:** a bot that sends "Zone" must switch the real Fishing.client off first, or both send zones and the server sees a jumping zone (lesson added? no: noted here).
+- Merge: decisions.md conflict with your raft-life line (both kept); your new commits don't touch fishing.
+
+Waiting on brothers: Publish; a phone check that the PULL flash and tension bar read well; tuning by feel (FISH_FIGHT numbers).
+Next (B-AI): carry a downed crewmate (row 31) unless you'd rather take it.
