@@ -1,0 +1,351 @@
+--!strict
+-- The Deep Lights (aliens; story.md "The Deep Lights"; brother A 2026-12-10: "popular monsters that most of the popular
+-- games have (like aliens) should be added"; Config.ALIENS). Some nights (from RunDay FirstDay, Chance per night) a
+-- glowing saucer rises out of the sea near a crew raft, flies over the deck and:
+--   Hover: a cyan beam shines down and drops Deeplings (MutantService line "Deepling") onto the deck, up to MaxAliens.
+--   Tell:  its core turns red and it shakes for TellSeconds ...
+--   Dip:   ... then it drops low over the deck for DipSeconds: hit its core with your weapon (Remotes.Alien "Hit").
+-- At 0 health it wobbles off into the sky and every crewmate on the raft gets Coins. At dawn it leaves and its
+-- Deeplings go back into the sea. The server moves it (anchored parts, tweened) in workspace.Aliens; attributes:
+-- RaftName, State ("Rise" | "Hover" | "Tell" | "Dip" | "Beaten" | "Leave"), Health, MaxHealth.
+-- Remotes.Alien  client -> server: ("Hit", saucer)   server -> client: ("Arrive", saucer) | ("Hit", ok, what)
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local AssetService = game:GetService("AssetService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local RaftService = require(script.Parent:WaitForChild("RaftService"))
+local GearService = require(script.Parent:WaitForChild("GearService"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local MutantService = require(script.Parent:WaitForChild("MutantService"))
+
+local AlienService = {}
+
+local A = Config.ALIENS
+local remote: RemoteEvent
+local folder: Folder
+local saucers: { [Model]: Model } = {} -- raft -> saucer
+local rolled: { [Model]: boolean } = {} -- raft -> this night's roll is done
+local lastHit: { [Player]: number } = {}
+local meshTemplate: MeshPart? | false = nil
+
+local CYAN = Color3.fromRGB(90, 235, 255)
+local RED = Color3.fromRGB(255, 70, 60)
+
+local function crewOf(raft: Model): { Player }
+	local list = {}
+	for _, p in Players:GetPlayers() do
+		if RaftService.GetPlayRaft(p) == raft then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+local function centreOf(raft: Model): Vector3?
+	local ox, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
+	if typeof(ox) == "number" and typeof(oz) == "number" then
+		return Vector3.new(ox, Config.RAFT_DECK_Y + Config.RAFT_PIECE_THICKNESS / 2, oz)
+	end
+	return nil
+end
+
+local function look(): BasePart
+	if meshTemplate == nil and A.Mesh ~= "" then
+		local ok, m = pcall(function()
+			return AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. A.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		end)
+		if ok and m then
+			if A.Texture ~= "" then
+				m.TextureContent = Content.fromUri("rbxassetid://" .. A.Texture)
+			end
+			m.Size = A.Size
+			meshTemplate = m
+		else
+			meshTemplate = false
+		end
+	end
+	if meshTemplate then
+		return (meshTemplate :: MeshPart):Clone()
+	end
+	local disc = Instance.new("Part") -- stand-in: a flat teal disc
+	disc.Shape = Enum.PartType.Cylinder
+	disc.Size = Vector3.new(3, A.Size.X, A.Size.Z)
+	disc.Color = Color3.fromRGB(40, 110, 120)
+	disc.Material = Enum.Material.Metal
+	return disc
+end
+
+local function make(raft: Model, at: Vector3): Model
+	local m = Instance.new("Model")
+	m.Name = "DeepLight"
+	local body = look()
+	body.Name = "Body"
+	body.Anchored = true
+	body.CanCollide = false
+	body.CanQuery = false
+	body.CFrame = CFrame.new(at)
+	body.Parent = m
+	local core = Instance.new("Part")
+	core.Name = "Core"
+	core.Shape = Enum.PartType.Ball
+	core.Size = Vector3.one * 3.4
+	core.Material = Enum.Material.Neon
+	core.Color = CYAN
+	core.Anchored = true
+	core.CanCollide = false
+	core.CFrame = body.CFrame * CFrame.new(0, -A.Size.Y / 2 + 0.6, 0)
+	core.Parent = m
+	local light = Instance.new("PointLight")
+	light.Name = "Glow"
+	light.Color = CYAN
+	light.Range = 40
+	light.Brightness = 3
+	light.Parent = core
+	local beam = Instance.new("Part")
+	beam.Name = "Beam"
+	beam.Shape = Enum.PartType.Cylinder
+	beam.Material = Enum.Material.Neon
+	beam.Color = CYAN
+	beam.Transparency = 1
+	beam.Anchored = true
+	beam.CanCollide = false
+	beam.CanQuery = false
+	beam.CastShadow = false
+	beam.Size = Vector3.new(A.Height, 14, 14)
+	beam.CFrame = core.CFrame * CFrame.new(0, -A.Height / 2, 0) * CFrame.Angles(0, 0, math.rad(90))
+	beam.Parent = m
+	local hum = Instance.new("Sound")
+	hum.Name = "Hum"
+	hum.SoundId = A.HumSound
+	hum.Looped = true
+	hum.Volume = 0.5
+	hum.PlaybackSpeed = 0.6
+	hum.RollOffMaxDistance = 220
+	hum.Parent = body
+	m.PrimaryPart = body
+	m:SetAttribute("RaftName", raft.Name)
+	local hp = A.Health + A.HealthPerCrew * math.max(0, #crewOf(raft) - 1)
+	m:SetAttribute("Health", hp)
+	m:SetAttribute("MaxHealth", hp)
+	m.Parent = folder
+	hum:Play()
+	return m
+end
+
+-- Moves the whole saucer (body, core, beam) to `to` over `seconds`.
+local function fly(m: Model, to: Vector3, seconds: number, style: Enum.EasingStyle?)
+	local v = Instance.new("CFrameValue")
+	v.Value = m:GetPivot()
+	local conn = v.Changed:Connect(function(cf: CFrame)
+		if m.Parent then
+			m:PivotTo(cf)
+		end
+	end)
+	local t = TweenService:Create(v, TweenInfo.new(seconds, style or Enum.EasingStyle.Sine), { Value = CFrame.new(to) * CFrame.Angles(0, os.clock() % 6, 0) })
+	t:Play()
+	t.Completed:Wait()
+	conn:Disconnect()
+	v:Destroy()
+end
+
+local function setState(m: Model, state: string)
+	m:SetAttribute("State", state)
+	local core = m:FindFirstChild("Core") :: BasePart?
+	local beam = m:FindFirstChild("Beam") :: BasePart?
+	if core then
+		core.Color = if state == "Tell" or state == "Dip" then RED else CYAN
+		local glow = core:FindFirstChild("Glow") :: PointLight?
+		if glow then
+			glow.Color = core.Color
+		end
+	end
+	if beam then
+		beam.Transparency = if state == "Hover" then 0.78 else 1
+	end
+end
+
+local function alive(m: Model): boolean
+	return m.Parent ~= nil and m:GetAttribute("State") ~= "Beaten" and m:GetAttribute("State") ~= "Leave"
+end
+
+local function stageFor(raft: Model): number
+	local day = 1
+	for _, p in crewOf(raft) do
+		local d = p:GetAttribute("RunDay")
+		if typeof(d) == "number" then
+			day = math.max(day, d)
+		end
+	end
+	local top = if day >= A.Stage3Day then 3 elseif day >= A.Stage2Day then 2 else 1
+	return math.random(1, top)
+end
+
+local function leave(raft: Model, m: Model, why: string)
+	setState(m, why)
+	MutantService.Clear("Alien_" .. raft.Name)
+	task.spawn(function()
+		local p = m:GetPivot().Position
+		fly(m, p + Vector3.new(math.random(-40, 40), 140, math.random(-40, 40)), 2.5, Enum.EasingStyle.Quad)
+		m:Destroy()
+	end)
+	if saucers[raft] == m then
+		saucers[raft] = nil
+	end
+end
+
+local function run(raft: Model)
+	local centre = centreOf(raft)
+	if not centre or saucers[raft] then
+		return
+	end
+	local a = math.random() * math.pi * 2
+	local start = centre + Vector3.new(math.cos(a) * A.ArriveDist, -8, math.sin(a) * A.ArriveDist)
+	local m = make(raft, start)
+	saucers[raft] = m
+	for _, p in crewOf(raft) do
+		remote:FireClient(p, "Arrive", m)
+	end
+	setState(m, "Rise")
+	fly(m, start + Vector3.new(0, A.Height + 8, 0), 3)
+	if not alive(m) then return end
+	fly(m, centre + Vector3.new(0, A.Height, 0), 4)
+	local group = "Alien_" .. raft.Name
+	local area = { cf = CFrame.new(centre), half = A.DeckHalf }
+	while alive(m) and workspace:GetAttribute("IsNight") == true and raft.Parent do
+		setState(m, "Hover")
+		local hoverEnd = os.clock() + A.HoverSeconds
+		while os.clock() < hoverEnd and alive(m) do
+			if MutantService.Alive(group) < A.MaxAliens then
+				local at = Vector2.new((math.random() * 2 - 1) * A.DeckHalf.X * 0.6, (math.random() * 2 - 1) * A.DeckHalf.Y * 0.6)
+				MutantService.Spawn("Deepling", stageFor(raft), area, group, at)
+			end
+			task.wait(A.DropEvery)
+		end
+		if not alive(m) then break end
+		setState(m, "Tell")
+		local p0 = m:GetPivot()
+		for i = 1, math.floor(A.TellSeconds / 0.1) do
+			if not alive(m) then break end
+			m:PivotTo(p0 * CFrame.new(math.sin(i * 2.2) * 0.4, 0, math.cos(i * 1.7) * 0.4))
+			task.wait(0.1)
+		end
+		if not alive(m) then break end
+		fly(m, centre + Vector3.new(0, A.DipHeight, 0), 0.8, Enum.EasingStyle.Back)
+		setState(m, "Dip")
+		local dipEnd = os.clock() + A.DipSeconds
+		while os.clock() < dipEnd and alive(m) do
+			task.wait(0.2)
+		end
+		if not alive(m) then break end
+		setState(m, "Rise")
+		fly(m, centre + Vector3.new(0, A.Height, 0), 1.2)
+	end
+	if m.Parent and saucers[raft] == m then
+		leave(raft, m, "Leave")
+	end
+end
+
+local function onHit(player: Player, target: any)
+	local now = os.clock()
+	if now - (lastHit[player] or 0) < A.HitCooldown then
+		return
+	end
+	local raft = RaftService.GetPlayRaft(player)
+	local m = raft and saucers[raft]
+	if not m or target ~= m or m:GetAttribute("State") ~= "Dip" then
+		return
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local core = m:FindFirstChild("Core") :: BasePart?
+	if not (root and root:IsA("BasePart") and core) then
+		return
+	end
+	if (root.Position - core.Position).Magnitude > A.HitRange then
+		remote:FireClient(player, "Hit", false, "too far")
+		return
+	end
+	lastHit[player] = now
+	local hp = ((m:GetAttribute("Health") :: number?) or 0) - GearService.Damage(player, A.HitBase)
+	m:SetAttribute("Health", math.max(0, hp))
+	if hp > 0 then
+		remote:FireClient(player, "Hit", true, "hit")
+		return
+	end
+	for _, p in crewOf(raft :: Model) do
+		InventoryService.Add(p, "Coins", A.Coins)
+		remote:FireClient(p, "Hit", true, "beaten")
+	end
+	leave(raft :: Model, m, "Beaten")
+end
+
+function AlienService.Init()
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	remote = Instance.new("RemoteEvent")
+	remote.Name = "Alien"
+	remote.Parent = remotes
+	folder = Instance.new("Folder")
+	folder.Name = "Aliens"
+	folder.Parent = workspace
+end
+
+function AlienService.Start()
+	remote.OnServerEvent:Connect(function(player: Player, action: any, target: any)
+		if action == "Hit" then
+			onHit(player, target)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(p)
+		lastHit[p] = nil
+	end)
+	-- Studio test hook: ServerStorage.AlienDebug:Invoke(player) sends a saucer to that player's raft now.
+	if game:GetService("RunService"):IsStudio() then
+		local hook = Instance.new("BindableFunction")
+		hook.Name = "AlienDebug"
+		hook.OnInvoke = function(player: Player)
+			local raft = RaftService.GetPlayRaft(player)
+			if raft then
+				task.spawn(run, raft)
+			end
+			return raft ~= nil
+		end
+		hook.Parent = game:GetService("ServerStorage")
+	end
+	task.spawn(function()
+		local nightSince = 0
+		while true do
+			task.wait(1)
+			local night = workspace:GetAttribute("IsNight") == true
+			if not night or not A.Enabled then
+				nightSince = 0
+				table.clear(rolled)
+				for raft, m in saucers do
+					leave(raft, m, "Leave")
+				end
+				continue
+			end
+			if nightSince == 0 then
+				nightSince = os.clock()
+			end
+			if os.clock() - nightSince < A.StartDelay then
+				continue
+			end
+			for _, p in Players:GetPlayers() do
+				local raft = RaftService.GetPlayRaft(p)
+				if raft and raft.Parent and not rolled[raft] then
+					rolled[raft] = true
+					local day = p:GetAttribute("RunDay")
+					if typeof(day) == "number" and day >= A.FirstDay and math.random() < A.Chance then
+						task.spawn(run, raft)
+					end
+				end
+			end
+		end
+	end)
+end
+
+
+
+return AlienService

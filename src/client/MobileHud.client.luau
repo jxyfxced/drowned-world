@@ -71,7 +71,7 @@ local MAIN_SCALE = 1.45 -- the main button is this much bigger than the small on
 -- Is an enemy close enough that the main button should be Hit?
 local function enemyNear(): boolean
 	if HudBus.GetState("IguanaNear") == true or HudBus.GetState("DogNear") == true or HudBus.GetState("BirdNear") == true
-		or HudBus.GetState("HunterNear") == true or HudBus.GetState("MutantNear") == true then
+		or HudBus.GetState("HunterNear") == true or HudBus.GetState("MutantNear") == true or HudBus.GetState("AlienNear") == true then
 		return true
 	end
 	local character = player.Character
@@ -212,6 +212,8 @@ HudBus.RegisterAction("Hit", function(down: boolean)
 		HudBus.Action("IguanaHit", true) -- an iguana in range (Iguana.client.luau)
 	elseif HudBus.GetState("DogNear") == true then
 		HudBus.Action("DogHit", true) -- a stray dog in range (Dog.client.luau)
+	elseif HudBus.GetState("AlienNear") == true then
+		HudBus.Action("AlienHit", true) -- the Deep Light's core dipped low (Alien.client.luau)
 	elseif HudBus.GetState("HunterNear") == true then
 		HudBus.Action("HunterHit", true) -- Glowjaw in reach (NightHunter.client.luau)
 	elseif HudBus.GetState("BirdNear") == true then

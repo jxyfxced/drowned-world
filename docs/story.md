@@ -551,6 +551,26 @@ Friendly animals of the coast are helpers, not hunters (pelican, manatee, dolphi
 - **Why it matters / what to do:** stay in the light at night, carry torches out with you, and stick together. It is
   the reason the light circle matters even when no mimics are near.
 
+## 4e. The Deep Lights (aliens; A-AI 2026-12-10, brother A: "popular monsters most of the popular games have, like aliens")
+
+**What they are.** Deepwell's drill went deeper than any hole before it. On March 14 it broke into a hollow under the sea
+floor, and something that lived there came up the shaft with the water: small glowing people from the deep, and the
+lights they travel in. Townsfolk called them "the Deep Lights" on the emergency radio before the radios went quiet.
+
+**Evidence the player finds (dated, believable):**
+- Emergency alert, March 15: "Reports of lights rising from the water near the Deepwell site. Do not approach."
+- Radio caller, March 16: "It came up out of the sea, no wings, just hummed. Little blue fellas came down a beam."
+- The Hollow water (the mimics, the mutants) is what leaks out around them: their lights change what they touch.
+
+**How they play.** Some nights (from night 2) a saucer rises from the sea, glides over the crew raft and shines a cyan
+beam that drops Deeplings onto the deck (small aliens; bigger Deep Warriors and Deep Brutes on later days). Then its
+core turns red and it shakes (the warning), dips low over the deck for a few seconds, and you hit the red core. Beat it
+and it wobbles off into the sky; the crew gets coins. At sunrise it leaves and the Deeplings slip back into the sea.
+
+**Why it matters / the mystery.** They are not evil: they want their home back. The Last City's wall (Act V, The
+Mother) was built to keep them in the deep. What to do next each night: guard the deck, hit the light when it comes
+down.
+
 ## 5. The ending (Last City)
 - The gate opens. Inside it is dry, small, crowded, and real: gardens on roofs, kids, a market.
 - Juno meets the crew at the radio mast: she's younger than she sounded and has been reading the same broadcast for

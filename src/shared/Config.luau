@@ -4,7 +4,7 @@
 local Config = {
 	-- Time
 	DAY_SECONDS = 180, -- daylight length in real seconds
-	NIGHT_SECONDS = 60, -- night length in real seconds
+	NIGHT_SECONDS = 90, -- night length in real seconds (A-AI 2026-12-10: was 60; the hits run 3 min day + 1.5 min night)
 	TOTAL_DAYS = 500, -- reach the Last City on this day
 	ACT_LENGTH_DAYS = 100, -- a harbor save every 100 days
 
@@ -658,12 +658,30 @@ local Config = {
 				{ Title = "Clawster", Health = 80, Speed = 10, Damage = 9, Mesh = "113506183651286", Texture = "82291161811191", Size = Vector3.new(5.22, 4, 3.53) },
 				{ Title = "Tank Crab", Health = 170, Speed = 7, Damage = 15, Mesh = "130731487883354", Texture = "120254541395871", Size = Vector3.new(8.86, 7.2, 6.04) },
 			} },
+			-- The Deep Lights' little aliens (AlienService; story.md "The Deep Lights"), Studio AI meshes 2026-12-10
+			Deepling = { Body = "Mesh", Stages = {
+				{ Title = "Deepling", Health = 35, Speed = 10, Damage = 5, Mesh = "80236799037767", Texture = "78975116478115", Size = Vector3.new(3.64, 4.09, 2.39) },
+				{ Title = "Deep Warrior", Health = 85, Speed = 10, Damage = 10, Mesh = "106084311484690", Texture = "110463344026894", Size = Vector3.new(4.56, 6.42, 3.92) },
+				{ Title = "Deep Brute", Health = 180, Speed = 8, Damage = 16, Mesh = "127295830633321", Texture = "113839455293842", Size = Vector3.new(8.45, 8.2, 6.75) },
+			} },
 			Raccoon = { Body = "Mesh", Stages = {
 				{ Title = "Bandit", Health = 30, Speed = 12, Damage = 4, Mesh = "99080899202754", Texture = "125989942908624", Size = Vector3.new(2.6, 2.87, 3.44) },
 				{ Title = "Coral Coon", Health = 80, Speed = 11, Damage = 9, Mesh = "124958753053770", Texture = "122468578819458", Size = Vector3.new(4.03, 3.55, 5) },
 				{ Title = "Brute Coon", Health = 170, Speed = 9, Damage = 15, Mesh = "115918676213845", Texture = "119123581748577", Size = Vector3.new(7.68, 7.15, 5.53) },
 			} },
 		},
+	},
+
+	-- The Deep Lights (AlienService; brother A 2026-12-10 "aliens like the popular games"; research: 99 Nights, Dead Rails
+	-- and 100 Days at Sea all have a UFO / alien night). Some nights a saucer rises from the sea over a crew raft, beams
+	-- Deeplings onto the deck, then dips low with a red core (the tell): hit the core. Beaten = Coins for the crew.
+	ALIENS = {
+		Enabled = true, FirstDay = 2, Chance = 0.45, StartDelay = 15,
+		Height = 34, DipHeight = 18, ArriveDist = 110, HoverSeconds = 8, DropEvery = 2.5, TellSeconds = 1.5, DipSeconds = 5,
+		MaxAliens = 3, DeckHalf = Vector2.new(14, 14), Stage2Day = 6, Stage3Day = 15,
+		Health = 60, HealthPerCrew = 25, HitBase = 10, HitRange = 16, HitCooldown = 0.4, Coins = 10,
+		Mesh = "127386463372025", Texture = "102976194871315", Size = Vector3.new(21.7, 22.8, 21.9), -- Studio AI saucer
+		HumSound = "rbxassetid://1843867314", -- the night drone, slowed down
 	},
 
 	-- Stations (SupplyBenchService, brother A 2026-12-09): Workbench + Shredder on the core floor (junk -> crew store;

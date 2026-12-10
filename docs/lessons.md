@@ -138,3 +138,4 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-10 A-AI: two ProximityPrompts within reach of each other: E picks only one (the closest). Keep prompts on a landmark top a few studs apart.
 - 2026-12-10 A-AI: a GuiObject with Rotation ~= 0 does not clip its children (ClipsDescendants is ignored): size or hide children yourself.
 - 2026-12-10 A-AI: two client keys on one action: G was both the Bag and "take out of sack". Grep the KeyCode before giving a key a new job.
+- 2026-12-10 A-AI: require() from execute_luau in a play session returns a separate copy of a ModuleScript (its tables and state are not the game's). To poke a running service, give it a Studio-only BindableFunction in ServerStorage (MutantDebug, AlienDebug).
