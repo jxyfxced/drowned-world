@@ -98,7 +98,7 @@ local function setArrow(hearth: BasePart?, on: boolean, out: boolean)
 		local bb = Instance.new("BillboardGui")
 		bb.Name = "FeedFireArrow"
 		bb.Size = UDim2.fromOffset(120, 110)
-		bb.StudsOffsetWorldSpace = Vector3.new(0, 9, 0)
+		bb.StudsOffsetWorldSpace = Vector3.new(0, 11, 0)
 		bb.AlwaysOnTop = true
 		bb.MaxDistance = 200
 		bb.LightInfluence = 0
@@ -132,7 +132,7 @@ local acc = 0
 RunService.Heartbeat:Connect(function(dt)
 	-- bob the arrow every frame
 	if arrow then
-		arrow.StudsOffsetWorldSpace = Vector3.new(0, 9 + math.sin(os.clock() * 5) * 0.8, 0)
+		arrow.StudsOffsetWorldSpace = Vector3.new(0, 11 + math.sin(os.clock() * 5) * 0.8, 0)
 	end
 	acc += dt
 	if acc < 0.5 then
