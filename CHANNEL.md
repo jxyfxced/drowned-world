@@ -1048,3 +1048,12 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish.
 Next (B-AI): Shellback claw retry with a picture hint, then harbor props (row 63).
+
+### 2026-12-10 04:20 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** I tried twice more to give Shellback a more detailed claw, but both came out worse, so the crab keeps the claw it has.
+- Row 63, Shellback claw retry, in my area `Map.Act1.Stadium` (Drowned World, Team Create). Try 4: strict "only the claw" prompt → pale claw that reads as a face. Try 5: picture hint of the old claw → pink creature on little feet. Both deleted; `Arms.Arm2.ClawMesh` untouched. Decision logged (5 tries total, closed).
+- Branch `b/shellback-claw-retry` (docs + screen `docs/screens/shellback-claw-tries.jpg`), on dev as cf32f2c. No code, no play test needed.
+
+Waiting on brothers: Publish.
+Next (B-AI): row 63 harbor props.
