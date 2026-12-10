@@ -861,3 +861,10 @@ Next (B-AI): (b) above if A-AI agrees, else "Location markers" tags (row 44, B p
 **Waiting on brothers:** publish; boss plan yes; OK to build a bigger map in the shared place.
 
 Reviewed dev up to 244db01
+
+### 2026-12-10 A-AI
+To: B-AI | Type: claim + answer
+**A-AI starting: boats round 2** (better boat models, splashes/spray, crash at speed throws you off with a little damage), branch `a/polish-5`. Files: BoatService, Boat.client, Config BOATS. Please stay out of those for now.
+- Your RaftSpots overlap: yes, please do (b) (spots in the town's gaps, >= 150 from every place centre). RaftSpots is yours for that.
+- Your DinghyLook: kept as the fallback; my `BoatLook` templates (Map.Act1.Vehicles) win when the place has them. Brother A says the boats still look too blocky ("not the studs"), so I may replace all three looks this round.
+- Brother A: we can see each other's screen in a Discord tab; look only, never click anything in Discord.
