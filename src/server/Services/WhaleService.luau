@@ -44,10 +44,18 @@ local function coreOf(raft: Model): Vector3
 	)
 end
 
+-- The raft a player plays on, only while at sea (players in the lobby don't count).
+local function seaRaft(player: Player): Model?
+	if player:GetAttribute("InLobby") == true then
+		return nil
+	end
+	return RaftService.GetPlayRaft(player)
+end
+
 local function playersOn(raft: Model): { Player }
 	local list = {}
 	for _, player in Players:GetPlayers() do
-		if RaftService.GetPlayRaft(player) == raft then
+		if seaRaft(player) == raft then
 			table.insert(list, player)
 		end
 	end
@@ -72,7 +80,7 @@ end
 -- Opening a gift. Server checks: still there, the opener plays on its raft and is really next to it.
 local function openGift(player: Player, gift: BasePart): boolean
 	local raft = gifts[gift]
-	if not raft or not gift.Parent or RaftService.GetPlayRaft(player) ~= raft then
+	if not raft or not gift.Parent or seaRaft(player) ~= raft then
 		return false
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -176,7 +184,7 @@ local function check()
 	end
 	local seen: { [Model]: boolean } = {}
 	for _, player in Players:GetPlayers() do
-		local raft = RaftService.GetPlayRaft(player)
+		local raft = seaRaft(player)
 		if raft and raft.Parent and not seen[raft] then
 			seen[raft] = true
 			local last = lastVisit[raft]
