@@ -71,16 +71,7 @@ bounce.Parent = goal
 TweenService:Create(bounce, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.06 }):Play()
 -- A phone held sideways is ~340 high: the title ran into the day pill and the goal line into the PLAY button
 -- (2026-12-10 phone test). There the big PLAY button says it all, so both words hide.
-local function fitShort()
-	local cam = workspace.CurrentCamera
-	local short = cam ~= nil and cam.ViewportSize.Y < 500
-	title.Visible = not short
-	goal.Visible = not short
-end
-fitShort()
-if workspace.CurrentCamera then
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitShort)
-end
+-- (fitShort, further down, also lifts the PLAY button, the boat card and the Classes button on phones)
 
 -- One big green PLAY button (like the hits' lobbies): puts you in the 🌊 Everyone dome. Walking into a dome still works.
 local play = Instance.new("TextButton")
@@ -112,18 +103,25 @@ TweenService:Create(glowStroke, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.E
 play.Activated:Connect(function()
 	remote:FireServer("Play")
 end)
+-- The arrow bounces inside a holder that sits on top of the PLAY button (fitShort moves the holder on phones).
+local arrowHolder = Instance.new("Frame")
+arrowHolder.Name = "ArrowHolder"
+arrowHolder.AnchorPoint = Vector2.new(0.5, 1)
+arrowHolder.BackgroundTransparency = 1
+arrowHolder.Position = UDim2.new(0.5, 0, 1, -118)
+arrowHolder.Size = UDim2.fromOffset(60, 40)
+arrowHolder.Parent = gui
 local arrow = Instance.new("TextLabel")
 arrow.Name = "Arrow"
-arrow.AnchorPoint = Vector2.new(0.5, 1)
 arrow.BackgroundTransparency = 1
-arrow.Position = UDim2.new(0.5, 0, 1, -118)
-arrow.Size = UDim2.fromOffset(60, 40)
+arrow.Position = UDim2.new()
+arrow.Size = UDim2.fromScale(1, 1)
 arrow.Font = UiTheme.TITLE_FONT
 arrow.TextSize = 40
 arrow.TextColor3 = UiTheme.TEXT
 arrow.Text = "⬇"
-arrow.Parent = gui
-TweenService:Create(arrow, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(0.5, 0, 1, -106) }):Play()
+arrow.Parent = arrowHolder
+TweenService:Create(arrow, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.fromOffset(0, 12) }):Play()
 
 -- Aboard: the countdown card.
 local card = Instance.new("Frame")
@@ -203,6 +201,26 @@ jobButton.Position = UDim2.new(0, 14, 0.5, 0)
 jobButton.Size = UDim2.fromOffset(92, 92)
 jobButton.Text = ""
 jobButton.Parent = gui
+
+-- Phones (brother A 2026-12-10: "put lobby ui higher for mobile"): a phone held sideways is ~340 high and Roblox's
+-- thumbstick and jump button fill its bottom corners, so the PLAY button, the boat card and the Classes button sit
+-- higher there and PLAY is a bit smaller. The title and goal line hide (they ran into the day pill and PLAY).
+local function fitShort()
+	local cam = workspace.CurrentCamera
+	local short = cam ~= nil and cam.ViewportSize.Y < 500
+	title.Visible = not short
+	goal.Visible = not short
+	play.Size = if short then UDim2.fromOffset(270, 74) else UDim2.fromOffset(320, 92)
+	play.Position = UDim2.new(0.5, 0, 1, if short then -84 else -24)
+	arrowHolder.Position = UDim2.new(0.5, 0, 1, -118)
+	arrowHolder.Visible = not short -- no room above PLAY on a phone (it hit the pearl counter); PLAY says it all
+	card.Position = UDim2.new(0.5, 0, 1, if short then -6 else -30) -- phones: under the pearl counter (the card never reaches the stick or jump button)
+	jobButton.Position = UDim2.new(0, 14, if short then 0.4 else 0.5, 0)
+end
+fitShort()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitShort)
+end
 -- Just the word "Classes", big and outlined, no box (brother A 2026-12-10: "should just say classes and a red dot if
 -- players have enough currency to upgrade the class they have"). The red dot: Pearls enough AND the quest done.
 UiTheme.IconButton(jobButton)

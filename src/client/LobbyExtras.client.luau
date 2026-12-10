@@ -122,6 +122,27 @@ end
 buttons.Calendar.Visible = false -- December only (state.Advent.On)
 -- A small tab under the buttons slides them off the right edge and back; a red dot on it when something waits.
 local setTabDot = UiTheme.HideTab(gui, { { rightBox, UDim2.fromOffset(220, 0) } }, 1, UDim2.new(1, -14, 0.36, 96 + 42 + 8), 64, ">", "<")
+-- Phones (brother A 2026-12-10: "put lobby ui higher for mobile"): on a short screen the lower row sat on Roblox's
+-- jump button, so the buttons start higher and stack closer; the hide tab follows them.
+local function fitButtons()
+	local cam = workspace.CurrentCamera
+	local short = cam ~= nil and cam.ViewportSize.Y < 500
+	local y, step = if short then 0.25 else 0.36, if short then 86 else 96
+	for i, name in { "Quests", "Badges", "Calendar", "Settings" } do
+		local col, row = (i - 1) % 2, (i - 1) // 2
+		buttons[name].Position = UDim2.new(1, -14 - (1 - col) * 92, y, row * step)
+	end
+	-- the hide tab sat on the jump button; on a phone the buttons no longer cover anything, so it goes
+	local tab = gui:FindFirstChild("HideTab")
+	if tab and tab:IsA("GuiObject") then
+		tab.Position = UDim2.new(1, -14, y, step + 42 + 8)
+		tab.Visible = not short
+	end
+end
+fitButtons()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitButtons)
+end
 local glow = dots.Quests
 
 local function panel(name: string, icon: string, w: number, h: number): Frame
