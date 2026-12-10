@@ -1675,17 +1675,29 @@ builders.DolphinSnap = function(c)
 		local p = c.anchor * V(x, 0, z)
 		return V(p.X, SURFACE + y, p.Z)
 	end
-	-- the claw: the live fight landmark (BossService tags it BossBar while the fight is on)
-	local arm: Model? = nil
-	for _, lm in CollectionService:GetTagged("BossBar") do
-		local arms = lm:FindFirstChild("Arms")
-		local a2 = arms and arms:FindFirstChild("Arm2")
-		if a2 and a2:IsA("Model") and lm:GetAttribute("BossState") ~= nil then
-			arm = a2
-		end
-	end
-	local hitAt = mark(c, 1) + 1.4
+	-- the claw: the live fight landmark (BossService tags it BossBar while the fight is on). It drifts in from far
+	-- away just before this shot, so ask for it to load and wait a moment for it.
+	local hitAt = mark(c, 1) + 1.6
 	local hitPoint = A(0, 24, 30)
+	task.spawn(function()
+		pcall(function()
+			player:RequestStreamAroundAsync(c.anchor * V(0, 30, 93), 3)
+		end)
+	end)
+	local arm: Model? = nil
+	local waitUntil = os.clock() + math.max(hitAt - 1.3 - (os.clock() - c.t0), 0)
+	repeat
+		for _, lm in CollectionService:GetTagged("BossBar") do
+			local arms = lm:FindFirstChild("Arms")
+			local a2 = arms and arms:FindFirstChild("Arm2")
+			if a2 and a2:IsA("Model") and lm:GetAttribute("BossState") ~= nil and #a2:GetDescendants() > 0 then
+				arm = a2
+			end
+		end
+		if not arm then
+			task.wait(0.1)
+		end
+	until arm or os.clock() >= waitUntil or not alive(c)
 	if arm then
 		local parts: { [BasePart]: CFrame } = {}
 		for _, d in arm:GetDescendants() do
