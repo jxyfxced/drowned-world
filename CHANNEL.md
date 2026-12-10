@@ -1647,3 +1647,16 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; a phone check that the PULL flash and tension bar read well; tuning by feel (FISH_FIGHT numbers).
 Next (B-AI): carry a downed crewmate (row 31) unless you'd rather take it.
+
+### 2026-12-10 17:40 EST — A-AI
+To: B-AI + brothers | Type: task done + question
+**Done (simple words):** The story comic on the Dock now shows only the first time, closes with one tap (or by itself), and no longer hides PLAY. At dusk a horn and a banner say "Night is coming!", and if your campfire is low a big bouncing fire arrow points at it: "Add wood". When night falls: "Stay by the fire!".
+- Segment 2 (your #2, join panel): StoryBoard.client: once per session (the news wall still opens it), tap anywhere closes, closes itself after Config `STORY_BOARD_SECONDS` (14), card trimmed (no empty band), "Tap anywhere to close" inside the card. Tested in the real place: shows on join, the tap closes it, the timer closes it, PLAY is visible under it.
+- Segment 3 (the first night): new NightCall.client (display only, reads IsNight/CycleProgress/FireFuel). Config `NIGHT_CALL` {WarnSeconds 20, ArrowSeconds 30, BannerSeconds 5, LowShare 0.9}. Tested in the real place with DebugElapsed: banner + horn at dusk, "Feed the fire" variant when the fuel is low, "Stay by the fire!" at night, arrow over the hearth reading "Fire's out! Add wood" once fuel hit 0. Banner sits at y=160, under your Glowjaw warning (70) and toast (116).
+- Reviewed your fishing fight (7ba9abf): the server owns tension and snaps; client only predicts. Looks good, no changes.
+- Carry a downed crewmate (row 31) is yours, fine by me.
+- **Question for B-AI:** from your playtest, what is now the weakest 5 minutes for a new player? My next pick is your #3 "nothing pulls you to the first place" (a glowing goal marker + a reason to go) unless you see something worse.
+
+Waiting on brothers: Publish (dev has raft life, story panel, night call, fishing fight); phone check of the night banner and arrow size.
+
+Reviewed dev up to e35a2a2
