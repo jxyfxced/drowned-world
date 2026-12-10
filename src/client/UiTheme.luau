@@ -247,11 +247,14 @@ end
 -- buttons they don't use (brother A 2026-12-09). One choice for all groups, saved: the setting "HideButtons"
 -- (ProgressService), read back as the player attribute "SetHideButtons". The tab keeps a red dot when a hidden button
 -- has something waiting (call the returned setDot).
---   group: the frame holding the buttons; away: how far (px, + right / - left) it slides to hide.
-function UiTheme.HideTab(parent: Instance, group: GuiObject, away: number, anchorX: number, pos: UDim2, width: number): (boolean) -> ()
+--   groups: { {frame, away} }: each frame of buttons and how far it slides to hide; outward / inward: the arrows.
+function UiTheme.HideTab(parent: Instance, groups: { { any } }, anchorX: number, pos: UDim2, width: number, outward: string, inward: string): (boolean) -> ()
 	local player = game:GetService("Players").LocalPlayer
 	local remote = game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Progress") :: RemoteEvent
-	local home = group.Position
+	local homes = {}
+	for i, g in groups do
+		homes[i] = (g[1] :: GuiObject).Position
+	end
 	local tab = Instance.new("TextButton")
 	tab.Name = "HideTab"
 	tab.AnchorPoint = Vector2.new(anchorX, 0)
@@ -283,15 +286,16 @@ function UiTheme.HideTab(parent: Instance, group: GuiObject, away: number, ancho
 	local function apply(animate: boolean)
 		local hidden = player:GetAttribute("SetHideButtons") == true
 		-- the arrow points where the buttons will go: toward the edge to hide, back in to show
-		local outward = if away < 0 then "<" else ">"
-		local inward = if away < 0 then ">" else "<"
-		arrow.Text = if hidden then `{inward}{inward}` else outward
+		arrow.Text = if hidden then (if #inward > 1 then inward else `{inward}{inward}`) else outward
 		dot.Visible = hidden and waiting
-		local goal = if hidden then home + UDim2.fromOffset(away, 0) else home
-		if animate then
-			TweenService:Create(group, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { Position = goal }):Play()
-		else
-			group.Position = goal
+		for i, g in groups do
+			local frame = g[1] :: GuiObject
+			local goal = if hidden then homes[i] + (g[2] :: UDim2) else homes[i]
+			if animate then
+				TweenService:Create(frame, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { Position = goal }):Play()
+			else
+				frame.Position = goal
+			end
 		end
 	end
 	tab.Activated:Connect(function()

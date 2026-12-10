@@ -119,7 +119,7 @@ for i, b in { { "Quests", "📜" }, { "Badges", "🏅" }, { "Calendar", "🎄" }
 end
 buttons.Calendar.Visible = false -- December only (state.Advent.On)
 -- A small tab under the buttons slides them off the right edge and back; a red dot on it when something waits.
-local setTabDot = UiTheme.HideTab(gui, rightBox, 220, 1, UDim2.new(1, -14, 0.36, 96 + 42 + 8), 64)
+local setTabDot = UiTheme.HideTab(gui, { { rightBox, UDim2.fromOffset(220, 0) } }, 1, UDim2.new(1, -14, 0.36, 96 + 42 + 8), 64, ">", "<")
 local glow = dots.Quests
 
 local function panel(name: string, icon: string, w: number, h: number): Frame

@@ -1,6 +1,7 @@
 --!strict
 -- HUD layout (design.md §8). Display only; everything it shows comes from replicated state.
---   Left edge, centred: icon buttons Bag (G), Fish book (H), Ship's log (J), Bottle (N), Crew (P) → HudBus.
+--   Top row: icon buttons Bag (G), Fish book (H), Ship's log (J); right side under the counters: Bottle (N),
+--   Crew (P) → HudBus.
 --   Bottom-centre: the tool bar (Toolbar.client.luau). Top-left: objective card (ObjectiveCard.client.luau).
 --   Top-left under the Roblox bar: crew portraits with health. Night: darker screen edges (no mimic HUD).
 -- The day counter is Main.client.luau; survival bars are SurvivalBars.client.luau.
@@ -38,30 +39,39 @@ local BUTTONS = {
 	-- An icon first (young kids read pictures), the key small under it. Build is the hammer in the tool bar now;
 	-- the Map button comes back when there is a map (cut, not shown greyed out). No Craft button: you craft at the
 	-- Workbench (brother A 2026-12-09: "craft should only be accessible when opening workbench").
-	{ Name = "Inventory", Text = "🎒", Key = "G", Kind = "info" },
-	{ Name = "Logbook", Text = "🐟", Key = "H", Kind = "go" },
-	{ Name = "ShipsLog", Text = "📖", Key = "J", Kind = "purple" },
-	{ Name = "Bottle", Text = "✉️", Key = "N", Kind = "info" },
-	{ Name = "Crew", Text = "👥", Key = "P", Kind = "go" },
+	{ Name = "Inventory", Word = "Bag", Text = "🎒", Key = "G", Kind = "info" },
+	{ Name = "Logbook", Word = "Fish", Text = "🐟", Key = "H", Kind = "go" },
+	{ Name = "ShipsLog", Word = "Log", Text = "📖", Key = "J", Kind = "purple" },
+	{ Name = "Bottle", Word = "Bottle", Text = "✉️", Key = "N", Kind = "info" },
+	{ Name = "Crew", Word = "Crew", Text = "👥", Key = "P", Kind = "go" },
 }
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local BUTTON_SIZE = 54
 
--- One column on the left edge, centred top to bottom (brother A 2026-12-09: "not under health, perfectly and simply
--- scattered"): menus on the left, what you watch (bars + tool bar) bottom-centre, where to go (compass, day) top.
-local column = Instance.new("Frame")
-column.Name = "Buttons"
-column.AnchorPoint = Vector2.new(0, 0.5)
-column.Position = UDim2.new(0, 14, 0.5, 20)
-column.Size = UDim2.fromOffset(BUTTON_SIZE, #BUTTONS * (BUTTON_SIZE + 8))
-column.BackgroundTransparency = 1
-column.Parent = gui
-
-local columnLayout = Instance.new("UIListLayout")
-columnLayout.FillDirection = Enum.FillDirection.Vertical
-columnLayout.Padding = UDim.new(0, 8)
-columnLayout.SortOrder = Enum.SortOrder.LayoutOrder
-columnLayout.Parent = column
+-- Where the menu buttons sit (brother A 2026-12-09, drawn on a screenshot): the bag, fish book and ship's log in a
+-- row along the top (right of the day), the bottle and crew in a short column on the right under the counters.
+-- The left edge stays clear for the objective card and crew portraits.
+local TOP_COUNT = 3
+local function group(name: string, fill: Enum.FillDirection, count: number): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundTransparency = 1
+	local gap = if fill == Enum.FillDirection.Horizontal then 12 else 24 -- room for the word under each button
+	f.Size = if fill == Enum.FillDirection.Horizontal then UDim2.fromOffset(count * (BUTTON_SIZE + gap), BUTTON_SIZE)
+		else UDim2.fromOffset(BUTTON_SIZE, count * (BUTTON_SIZE + gap))
+	f.Parent = gui
+	local l = Instance.new("UIListLayout")
+	l.FillDirection = fill
+	l.Padding = UDim.new(0, gap)
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Parent = f
+	return f
+end
+local column = group("Buttons", Enum.FillDirection.Horizontal, TOP_COUNT) -- top row (name kept: ObjectiveCard looks here)
+column.Position = UDim2.new(0.5, 80, 0, 4) -- right of the day: the Roblox chat box covers the top-left and eats clicks there
+local side = group("Buttons2", Enum.FillDirection.Vertical, #BUTTONS - TOP_COUNT)
+side.AnchorPoint = Vector2.new(1, 0)
+side.Position = UDim2.new(1, -14, 0, 170) -- under the counters and the dog's buttons
 
 for i, info in BUTTONS do
 	local button = Instance.new("TextButton")
@@ -84,7 +94,17 @@ for i, info in BUTTONS do
 	keyLabel.ZIndex = 2
 	keyLabel.Parent = button
 	Icons.Put(button, info.Text, 5)
-	button.Parent = column
+	button.Parent = if i <= TOP_COUNT then column else side
+	-- one short word under the picture, so nobody has to guess what a ✉️ or 👥 button is
+	local word = Instance.new("TextLabel")
+	word.Name = "Word"
+	word.BackgroundTransparency = 1
+	word.AnchorPoint = Vector2.new(0.5, 0)
+	word.Position = UDim2.new(0.5, 0, 1, 1)
+	word.Size = UDim2.fromOffset(BUTTON_SIZE + 16, 18)
+	word.Text = info.Word
+	UiTheme.Text(word, 15)
+	word.Parent = button
 	-- Chunky coloured buttons (UiTheme): each menu its own colour, so kids find it by colour + picture.
 	UiTheme.Chunky(button, info.Kind)
 	corner(button, 16)
@@ -93,14 +113,16 @@ for i, info in BUTTONS do
 	end)
 end
 
--- A small tab under the column slides it off the left edge and back (the keys still work while it's hidden).
-UiTheme.HideTab(gui, column, -(BUTTON_SIZE + 30), 0, UDim2.new(0, 14, 0.5, 20 + #BUTTONS * (BUTTON_SIZE + 8) / 2 + 4), BUTTON_SIZE)
+-- A small tab after the top row slides both groups off the screen edges and back (the keys still work while hidden).
+UiTheme.HideTab(gui, { { column, UDim2.fromOffset(0, -(BUTTON_SIZE + 90)) }, { side, UDim2.fromOffset(BUTTON_SIZE + 40, 0) } },
+	0, UDim2.new(0.5, 80 + TOP_COUNT * (BUTTON_SIZE + 12), 0, 16), 34, "▲", "▼")
 local hideTab = gui:FindFirstChild("HideTab") :: GuiObject
 
 -- Touch: these menus fold into one expandable button (MobileHud.client.luau), so the column hides.
 local UserInputService = game:GetService("UserInputService")
 local function updateColumn()
 	column.Visible = not HudBus.IsTouch()
+	side.Visible = column.Visible
 	hideTab.Visible = column.Visible
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(updateColumn)

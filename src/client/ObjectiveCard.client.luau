@@ -185,8 +185,7 @@ local function refreshPulse()
 		return
 	end
 	local hud = player.PlayerGui:FindFirstChild("HudLayout")
-	local buttons = hud and hud:FindFirstChild("Buttons")
-	local button = buttons and buttons:FindFirstChild(step.Button)
+	local button = hud and hud:FindFirstChild(step.Button, true) -- top row or the right-side pair
 	if not button then
 		return
 	end
