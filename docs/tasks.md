@@ -10,6 +10,7 @@ a phone-size screen (`rbx-device-simulator-lua` skill), ≤ 8 easy words per lab
 (Lobby systems, First 5 minutes, Shellback fight, Fin, Revive): fit them in by the day list under the table.
 | Task | Owner | Status |
 |---|---|---|
+| Brother A 2026-12-10: Studio AI boats round 2 (dinghy, jet ski, airboat, Captain Lou's shrimp boat), spray and splashes, crash at speed throws you off (+ "Slow down!" warning) | A | Done (a/polish-5) |
 | Brother A's 2026-12-10 third list: 3 boats (3D, physics), walls + lookout tower, torch circles + round outline, missing labels after the board, phone black bars, crews of 4 | A | Done (a/polish-5) |
 | Bigger map (more places further out, like the hits) | A | Waiting for brother A's OK to build in the shared place |
 | Brother A's 2026-12-10 second list: dinghy, growing base outline, fire bar, wake-up Skip button, compass back, weapon slot + Hit button, day raids, lighter nights, phone menu fix | A | Done (a/polish-5) |

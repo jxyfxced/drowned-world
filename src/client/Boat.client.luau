@@ -1,7 +1,10 @@
 --!strict
 -- Boat hint (BoatService): while you sit in a crew boat, a small card at the bottom says how to drive and get out.
--- Display only.
+-- While you're going fast at land or a wall (boat attribute SlowDown, set by the server) a big red "Slow down!"
+-- shows. Remotes.BoatCrash (server: you crashed) throws your own character with the velocity it sends: the
+-- character's physics belong to your client, so the fling happens here. Damage was already done on the server.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
@@ -33,6 +36,28 @@ pad.PaddingTop = UDim.new(0, 4)
 pad.PaddingBottom = UDim.new(0, 4)
 pad.Parent = card
 
+local warnCard = Instance.new("TextLabel")
+warnCard.Name = "SlowDown"
+warnCard.AnchorPoint = Vector2.new(0.5, 0)
+warnCard.Position = UDim2.fromScale(0.5, 0.22)
+warnCard.Size = UDim2.fromOffset(280, 64)
+warnCard.BackgroundColor3 = Color3.fromRGB(220, 40, 40)
+warnCard.TextColor3 = Color3.new(1, 1, 1)
+warnCard.Font = Enum.Font.FredokaOne
+warnCard.TextScaled = true
+warnCard.Text = "⚠️ Slow down!"
+warnCard.Visible = false
+warnCard.Parent = gui
+local warnCorner = Instance.new("UICorner")
+warnCorner.CornerRadius = UDim.new(0, 16)
+warnCorner.Parent = warnCard
+local warnStroke = Instance.new("UIStroke")
+warnStroke.Thickness = 3
+warnStroke.Color = Color3.new(1, 1, 1)
+warnStroke.Parent = warnCard
+
+local boatConn: RBXScriptConnection? = nil
+
 local function watch(char: Model)
 	local hum = char:WaitForChild("Humanoid") :: Humanoid
 	hum:GetPropertyChangedSignal("SeatPart"):Connect(function()
@@ -40,6 +65,18 @@ local function watch(char: Model)
 		local boat = seat and seat.Parent
 		local inBoat = boat ~= nil and boat:GetAttribute("Boat") ~= nil
 		gui.Enabled = inBoat
+		if boatConn then
+			boatConn:Disconnect()
+			boatConn = nil
+		end
+		warnCard.Visible = false
+		if inBoat and boat then
+			local function show()
+				warnCard.Visible = boat:GetAttribute("SlowDown") == true
+			end
+			boatConn = boat:GetAttributeChangedSignal("SlowDown"):Connect(show)
+			show()
+		end
 		if inBoat and seat then
 			local driver = seat.Name == "DriverSeat"
 			if HudBus.IsTouch() then
@@ -54,3 +91,24 @@ if player.Character then
 	task.spawn(watch, player.Character)
 end
 player.CharacterAdded:Connect(watch)
+
+-- You crashed: tumble off the boat (no walking for a moment), then stand up again.
+local crash = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BoatCrash") :: RemoteEvent
+crash.OnClientEvent:Connect(function(fling: Vector3)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not (hum and root) or typeof(fling) ~= "Vector3" or fling.Magnitude > 200 then
+		return
+	end
+	hum.Sit = false
+	hum.PlatformStand = true
+	root.AssemblyLinearVelocity = fling
+	root.AssemblyAngularVelocity = Vector3.new(math.random(-6, 6), 0, math.random(-6, 6))
+	task.delay(1.1, function()
+		if hum.Parent then
+			hum.PlatformStand = false
+			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end
+	end)
+end)

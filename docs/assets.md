@@ -168,4 +168,16 @@ assets don't need a line unless they are uploaded as their own asset.
 | 118565618655990 | DinghyLook | Studio AI: "Small white fishing dinghy rowboat with a red stripe, two wooden bench seats, small outboard motor..." | `Map.Act1.Vehicles`, tag `BoatLook`, `BoatService` |
 | 114180928283041 | JetSkiLook | Studio AI: "Bright yellow and blue jet ski personal watercraft, long saddle seat, handlebars..." | `Map.Act1.Vehicles`, tag `BoatLook`, `BoatService` |
 | 96698458855997 | AirboatLook | Studio AI: "Florida swamp airboat, flat aluminium teal hull, raised driver chair, big round orange fan cage..." | `Map.Act1.Vehicles`, tag `BoatLook`, `BoatService` |
+
+Round 2 (A-AI 2026-12-10, brother A: "find better boats not the studs"); these replace the three above in `Map.Act1.Vehicles`.
+All Studio AI `generate_mesh`, no segmentation, prompts end "stylized cartoon look, smooth rounded shapes, high detail,
+soft bevels, detailed texture, bright colors, kid-friendly, no studs". Creator Store boats were looked at first and
+not used: copies of other games' boats, scripts inside, or dull grey.
+
+| Id | Name | Prompt (start) | Where |
+|---|---|---|---|
+| 117782575618201 | DinghyLook (9000 tris) | "a small Florida fishing skiff with an outboard motor, white fiberglass hull with a bright red stripe..." | `Map.Act1.Vehicles`, tag `BoatLook`, `BoatService` |
+| 137176966977635 | JetSkiLook (9000 tris) | "a sporty two-seat jet ski personal watercraft, glossy sunshine yellow and ocean blue body..." | same |
+| 124542275608505 | AirboatLook (10000 tris) | "a Florida swamp airboat, flat teal aluminum hull, tall raised driver chair at the back in front of a big round caged propeller fan..." | same |
+| 139173485811902 | TraderLook (10000 tris) | "a friendly Gulf-coast shrimp boat used as a floating shop, white hull with a red stripe, small wheelhouse cabin..., striped awning..." | same, `Kind` "Trader", `TraderService` (Captain Lou's Miss Sunny) |
 | Studio AI generated mesh 135315832758646 + texture 77866218567668 "white motor dinghy" (B-AI) | crew Dinghy (BoatService) | `Config.BOAT_LOOK` |

@@ -5,9 +5,13 @@
 -- nets, crates with price tags, a chalkboard "SWAP SHOP" and Lou behind the counter. His one prompt "Shop" opens the
 -- shop (Remotes.Shop "Open"; CampService does the buying and checks you are within TRADER_DISTANCE of a trader).
 -- Models: workspace.Traders["Trader_<raft>"], the NPC is named "Trader". Removed with the raft.
+-- Look: when the place has a Studio AI shrimp boat (MapTemplates model tagged "BoatLook", attribute Kind = "Trader",
+-- optional Yaw degrees), it is the hull, cabin and booms; those plain parts hide (the deck still holds Lou up) and the
+-- counter, crates, chalkboard, tyres, step and lamp stay.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local ActorService = require(script.Parent:WaitForChild("ActorService"))
@@ -187,6 +191,52 @@ local function build(raft: Model): Model?
 		s.Thickness = 3
 		s.Color = Color3.fromRGB(40, 30, 20)
 		s.Parent = icon
+	end
+	-- The Studio AI boat, if the place has one: scaled to the hull's length, bottom at the hull's bottom.
+	for _, look in CollectionService:GetTagged("BoatLook") do
+		if look:GetAttribute("Kind") == "Trader" and look:IsDescendantOf(ReplicatedStorage) and look:IsA("Model") then
+			local clone = look:Clone()
+			for _, d in clone:GetDescendants() do
+				if d:IsA("LuaSourceContainer") then
+					d:Destroy()
+				elseif d:IsA("BasePart") then
+					d.Anchored = true
+					d.CanCollide = false
+					d.CanQuery = false
+					d.CanTouch = false
+				end
+			end
+			CollectionService:RemoveTag(clone, "BoatLook")
+			local yaw = math.rad(tonumber(look:GetAttribute("Yaw")) or 0)
+			local _, size = clone:GetBoundingBox()
+			local long = if math.abs(math.sin(yaw)) > 0.7 then size.X else size.Z
+			clone:ScaleTo(clone:GetScale() * Config.TRADER_LOOK_LENGTH / math.max(long, 0.1))
+			local cf
+			cf, size = clone:GetBoundingBox()
+			clone:PivotTo(base * CFrame.new(0, -2.4 + size.Y / 2, 0) * CFrame.Angles(0, yaw, 0) * (cf:Inverse() * clone:GetPivot()))
+			clone.Name = "Look"
+			clone.Parent = m
+			light.Brightness = 0.7 -- the mesh is brighter than the parts were: a softer lamp
+			if npc and npc.Parent == m then
+				npc:PivotTo(npc:GetPivot() + base.RightVector * 3) -- out of the mesh's cabin, under its awning
+			end
+			for _, name in { "Hull", "Stripe", "Bow", "Deck", "Name", "Cabin", "Roof", "Window", "Mast", "Boom", "ShrimpNet" } do
+				for _, d in m:GetChildren() do
+					if d.Name == name and d:IsA("BasePart") then
+						d.Transparency = 1
+						for _, g in d:GetChildren() do
+							if g:IsA("Decal") or g:IsA("SurfaceGui") then
+								g:Destroy()
+							end
+						end
+						if name ~= "Deck" and name ~= "Hull" and name ~= "Bow" and name ~= "Cabin" then -- those stay solid: boats bump them
+							d.CanCollide = false
+						end
+					end
+				end
+			end
+			break
+		end
 	end
 	m.Parent = folder
 	return m

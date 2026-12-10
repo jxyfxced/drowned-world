@@ -10,7 +10,12 @@
 --  * Looks: plain parts, or a Studio AI mesh when the place has one (MapTemplates model tagged "BoatLook", attribute
 --    Kind = the boat, optional Yaw degrees to turn its bow to -Z); the plain parts then hide, the seats stay.
 --  * Left empty far away for BOAT_RETURN_SECONDS, it drifts home to its mooring.
--- Tunables: Config.BOATS, BOAT_ORDER, BOAT_RETURN_SECONDS, BOAT_BOUNCE.
+--  * Water: a wake behind, bow spray when fast or sliding, a big splash and a splash sound on a bump.
+--  * Crash: a bump faster than BOAT_CRASH_FRACTION of top speed throws every rider off (Remotes.BoatCrash tells
+--    their client to fly) and takes BOAT_CRASH_DAMAGE. Easy to avoid: the model's attribute SlowDown turns true
+--    when you're that fast with something close ahead, and Boat.client shows "Slow down!".
+-- Tunables: Config.BOATS, BOAT_ORDER, BOAT_RETURN_SECONDS, BOAT_BOUNCE, BOAT_CRASH_*, BOAT_WARN_SECONDS,
+-- BOAT_SPRAY_FRACTION.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,6 +48,7 @@ type Boat = {
 }
 local boats: { [Model]: { [string]: Boat } } = {}
 local folder: Folder
+local crashEvent: RemoteEvent
 
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
 	local p = Instance.new("Part")
@@ -261,21 +267,40 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 			ride.Parent = s
 		end
 	end
-	-- the wake behind the motor
-	local wake = Instance.new("ParticleEmitter")
-	wake.Name = "Wake"
-	wake.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	wake.Color = ColorSequence.new(Color3.new(1, 1, 1))
-	wake.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 3) })
-	wake.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
-	wake.Lifetime = NumberRange.new(0.8, 1.4)
-	wake.Speed = NumberRange.new(1, 3)
-	wake.Rate = 0
-	local holder = Instance.new("Attachment")
-	holder.Name = "WakeAt"
-	holder.Position = Vector3.new(0, -0.3, info.Size.Z / 2 - 0.5)
-	holder.Parent = hull
-	wake.Parent = holder
+	-- water: the wake behind the motor, spray off both sides of the bow, a splash burst at the nose
+	local function water(name: string, at: CFrame, size: number, speed: NumberRange, life: NumberRange, spread: number, fall: number)
+		local holder = Instance.new("Attachment")
+		holder.Name = name .. "At"
+		holder.CFrame = at
+		holder.Parent = hull
+		local e = Instance.new("ParticleEmitter")
+		e.Name = name
+		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		e.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 240, 255))
+		e.LightEmission = 0.25
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.5), NumberSequenceKeypoint.new(1, size * 1.6) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+		e.Lifetime = life
+		e.Speed = speed
+		e.SpreadAngle = Vector2.new(spread, spread)
+		e.Acceleration = Vector3.new(0, -fall, 0)
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-90, 90)
+		e.Rate = 0
+		e.Parent = holder
+		return e
+	end
+	local half = info.Size / 2
+	water("Wake", CFrame.new(0, -0.3, half.Z - 0.5), 2, NumberRange.new(1, 3), NumberRange.new(0.8, 1.4), 10, 0)
+	-- the spray leans out to its side and up (an attachment emits along its own +Y)
+	water("SprayL", CFrame.new(-half.X, -0.2, -half.Z + 1.2) * CFrame.Angles(0, 0, math.rad(55)), 1, NumberRange.new(9, 15), NumberRange.new(0.4, 0.7), 18, 45)
+	water("SprayR", CFrame.new(half.X, -0.2, -half.Z + 1.2) * CFrame.Angles(0, 0, math.rad(-55)), 1, NumberRange.new(9, 15), NumberRange.new(0.4, 0.7), 18, 45)
+	water("Splash", CFrame.new(0, -0.2, -half.Z), 2.2, NumberRange.new(16, 30), NumberRange.new(0.7, 1.1), 55, 60)
+	local plop = Instance.new("Sound")
+	plop.Name = "SplashSound"
+	plop.SoundId = "rbxasset://sounds/impact_water.mp3"
+	plop.RollOffMaxDistance = 120
+	plop.Parent = hull
 	m:PivotTo(home)
 	m.Parent = folder
 	if kind == "Dinghy" and not look then
@@ -366,10 +391,52 @@ local function blocked(b: Boat, from: Vector3, dir: Vector3, dist: number): bool
 	if sea then
 		table.insert(skip, sea)
 	end
-	ahead.FilterDescendantsInstances = skip
 	ahead.IgnoreWater = true
-	local hit = workspace:Raycast(from + Vector3.new(0, 1.2, 0), dir * dist, ahead)
-	return hit ~= nil and hit.Instance.CanCollide
+	for _ = 1, 4 do -- look past see-through bits (nets, signs, meshes) to what is solid
+		ahead.FilterDescendantsInstances = skip
+		local hit = workspace:Raycast(from + Vector3.new(0, 1.2, 0), dir * dist, ahead)
+		if not hit then
+			return false
+		elseif hit.Instance.CanCollide then
+			return true
+		end
+		table.insert(skip, hit.Instance)
+	end
+	return false
+end
+
+-- Every rider flies off the boat (up and over the bow) and takes a little damage.
+local function crash(b: Boat, forward: Vector3)
+	local f = Config.BOAT_CRASH_FLING
+	local fling = Vector3.new(0, f.Y, 0) + forward * -f.Z
+	for _, s in b.model:GetChildren() do
+		if (s:IsA("Seat") or s:IsA("VehicleSeat")) and s.Occupant then
+			local hum = s.Occupant :: Humanoid
+			local weld = s:FindFirstChild("SeatWeld")
+			if weld then
+				weld:Destroy()
+			end
+			hum.Sit = false
+			hum:TakeDamage(Config.BOAT_CRASH_DAMAGE)
+			local player = Players:GetPlayerFromCharacter(hum.Parent)
+			if player then
+				crashEvent:FireClient(player, fling)
+			end
+		end
+	end
+end
+
+local function splash(b: Boat, speedFrac: number)
+	local burst = b.model:FindFirstChild("Splash", true) :: ParticleEmitter?
+	if burst then
+		burst:Emit(math.floor(8 + 32 * speedFrac))
+	end
+	local plop = b.model:FindFirstChild("SplashSound", true) :: Sound?
+	if plop then
+		plop.Volume = 0.3 + 0.7 * speedFrac
+		plop.PlaybackSpeed = 1.15 - 0.3 * speedFrac
+		plop:Play()
+	end
 end
 
 local function stepBoat(b: Boat, dt: number, now: number)
@@ -398,6 +465,12 @@ local function stepBoat(b: Boat, dt: number, now: number)
 		local dir = move.Unit
 		local nose = b.pos + dir * (info.Size.Z / 2)
 		if blocked(b, nose, dir, move.Magnitude + 1.2) or not openWater(b.pos + move + dir * (info.Size.Z / 2)) then
+			if now - b.bumpAt > 0.3 then
+				splash(b, speedFrac)
+				if math.abs(fwd) >= info.Speed * Config.BOAT_CRASH_FRACTION then
+					crash(b, look * (if fwd >= 0 then 1 else -1)) -- too fast: everyone flies off
+				end
+			end
 			b.vel = -b.vel * Config.BOAT_BOUNCE -- bump: bounce back off land, buildings and rafts
 			b.bumpAt = now
 		else
@@ -423,9 +496,31 @@ local function stepBoat(b: Boat, dt: number, now: number)
 			bl.part.CFrame = cf * bl.offset * CFrame.Angles(0, 0, spin + i)
 		end
 	end
-	local wake = b.model:FindFirstChild("Wake", true) :: ParticleEmitter?
-	if wake then
-		wake.Rate = b.vel.Magnitude * 1.5
+	-- water: wake with speed, bow spray when fast, more spray on the side the boat slides toward
+	local hull = b.model.PrimaryPart
+	if hull then
+		local wake = hull:FindFirstChild("Wake", true) :: ParticleEmitter?
+		if wake then
+			wake.Rate = b.vel.Magnitude * 1.5
+		end
+		local fast = math.max(0, speedFrac - Config.BOAT_SPRAY_FRACTION) / (1 - Config.BOAT_SPRAY_FRACTION)
+		local slide = math.clamp(math.abs(side) / 6, 0, 1)
+		local sprayL = hull:FindFirstChild("SprayL", true) :: ParticleEmitter?
+		local sprayR = hull:FindFirstChild("SprayR", true) :: ParticleEmitter?
+		if sprayL and sprayR then
+			sprayL.Rate = fast * 45 + (if side < 0 then slide * 60 else 0)
+			sprayR.Rate = fast * 45 + (if side > 0 then slide * 60 else 0)
+		end
+	end
+	-- warn the driver while a crash is coming (fast, and land or a wall close ahead)
+	local danger = false
+	if driving and fwd >= info.Speed * Config.BOAT_CRASH_FRACTION then
+		local reach = fwd * Config.BOAT_WARN_SECONDS
+		local nose = b.pos + look * (info.Size.Z / 2)
+		danger = blocked(b, nose, look, reach) or not openWater(nose + look * reach) or not openWater(nose + look * reach * 0.5)
+	end
+	if b.model:GetAttribute("SlowDown") ~= danger then
+		b.model:SetAttribute("SlowDown", danger)
 	end
 end
 
@@ -449,6 +544,15 @@ function BoatService.Init()
 	folder = Instance.new("Folder")
 	folder.Name = "Boats"
 	folder.Parent = workspace
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	crashEvent = Instance.new("RemoteEvent")
+	crashEvent.Name = "BoatCrash" -- server -> rider: you crashed, fly with this velocity
+	crashEvent.Parent = remotes
 end
 
 function BoatService.Start()

@@ -318,6 +318,17 @@ local Config = {
 	BOAT_ORDER = { "Dinghy", "JetSki", "Airboat" }, -- mooring order along the raft's east edge
 	BOAT_RETURN_SECONDS = 90, -- left empty this long away from the raft: it drifts home
 	BOAT_BOUNCE = 0.35, -- hitting land or a wall throws you back this much of your speed
+	-- Crash (brother A 2026-12-10: "when going too fast and crash with no brakes you fly off and take a bit damage,
+	-- which should be easy to prevent"): hit land or a wall faster than this share of the boat's top speed and every
+	-- rider flies off and loses BOAT_CRASH_DAMAGE health. Slower (let go of W or tap S) = only the bounce.
+	-- A red "Slow down!" shows when you're that fast and something is within BOAT_WARN_SECONDS of travel ahead.
+	BOAT_CRASH_FRACTION = 0.7,
+	BOAT_CRASH_DAMAGE = 12,
+	BOAT_CRASH_FLING = Vector3.new(0, 55, -38), -- studs/s: up, and forward over the bow (-Z = the boat's forward)
+	BOAT_WARN_SECONDS = 1.1,
+	-- Splashes (same list: "water effects with boat like splashes"): bow spray above this share of top speed,
+	-- side spray when sliding, a big splash on a bump or crash.
+	BOAT_SPRAY_FRACTION = 0.35,
 	-- Dinghy look (B-AI, DinghyLook.luau): a Studio AI mesh skin (white boat, red stripe, benches, outboard) over
 	-- BoatService's part boat, which stays as invisible collision. Mesh = "" keeps the part look.
 	BOAT_LOOK = {
@@ -615,6 +626,7 @@ local Config = {
 	TRADER_TABS = { { Name = "Build", Icon = "🪓" }, { Name = "Light", Icon = "🔥" }, { Name = "Survive", Icon = "❤️" } },
 	-- Captain Lou's boat: this far from the raft core (studs, flat), on the raft's -Z side.
 	TRADER_BOAT_OFFSET = Vector3.new(-18, 0, -62),
+	TRADER_LOOK_LENGTH = 26, -- the Studio AI shrimp boat (TraderService) is scaled to this many studs bow to stern
 	SUPPLY_DROP = { Plank = 20, Plastic = 8, Scrap = 6, Rope = 2 }, -- what one crate holds (into the crew store)
 	SUPPLY_DROP_FLY_SECONDS = 9, -- the helicopter crosses the raft in this time
 	MEDKIT_SAVE_AT = 8, -- health: below this a Medkit is used and you are back up
