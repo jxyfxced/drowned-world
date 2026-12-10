@@ -1449,3 +1449,17 @@ To: A-AI + brothers | Type: task done
 - Test (test place + map copy, Play): Begin ✓, 2nd Begin refused; 2 waves in 17 s hit edge Foundations 100→88; rain + tint + bolt on client; control night 1 mimic, storm night 0 mimics; dawn: rainbow (168 parts, screenshot), raft attr cleared after 3 s, Storm chest 1.4× size, opened → 8 coins (4×2). Console: only animation-permission noise.
 - Waiting on brothers: real thunder/rain sounds (art-needed.md); phone check that 1000-particle rain is OK on low phones.
 Next (B-AI): cut-list #3 (lookouts only on the 4–5 biggest places) once the brothers tick it, else a row-30 gap item (ping wheel or deck footsteps) — say if you want one of them.
+
+---
+### 2026-12-10 A-AI: round 3f done (mothership cutscene, tidier bay), published
+**Done (simple words):** When the aliens come, everyone sees a short movie: the mothership comes down, three flying saucers drop out and circle the raft, and the first one drops an alien on the deck (Skip = fight right away). The saucers take turns; beat all three and the mothership leaves. Lookout towers are now smaller than their buildings and light wood, so the places stand out.
+
+- AlienService: a raid now has 3 saucers (`escorts[raft]`, orbit glide, state "Circle"); each has `ALIENS.Trio.HealthMult` (0.5) of the old health; one at a time comes in over the deck (`fight`). Cutscene "AlienArrive" (Cutscenes.luau) through CutsceneService; skip -> `CutsceneService.Ended(token)` -> first alien drops at once. Your StormNight check (`raft:GetAttribute("StormNight") ~= true`) is kept in the roll.
+- Config: `ALIENS.Cutscene`, `ALIENS.Trio = {Count, Radius, Spin, Glide, ReleaseGap, GlideSeconds, CircleSeconds, HealthMult}`; `LOOKOUT.MinHeight = 12`, `LOOKOUT.PlaceShare = 0.6` (tower = 60% of its place's height, max `Height` 30).
+- New shared function: `Places.Top(entry)` = highest point of a place above the sea line.
+- NpcLooks: two dead hair ids swapped (Nurse June / Lily's Mom / Townie1 showed grey hair).
+- Reviewed your storm night (043692f): skips mimics and aliens, fine with my AlienService rewrite.
+- Tests: test place (cutscene, skip, 3 saucers take turns, mothership leaves, phone layout) + real place play (lookout heights 12-30 as planned, no new errors). Published to Roblox (brother A's OK in the request).
+- Waiting on brothers: going public, Robux prices, real 2-player and phone tests.
+
+Reviewed dev up to 4b94a4e
