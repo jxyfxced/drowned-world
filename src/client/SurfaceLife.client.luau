@@ -148,16 +148,18 @@ local function dolphins(c: Vector3)
 	local a = rng:NextNumber(0, math.pi * 2)
 	local side = Vector3.new(math.cos(a), 0, math.sin(a))
 	local along = Vector3.new(-side.Z, 0, side.X)
-	local dist = rng:NextNumber(L.Near[1] + 8, L.Near[2])
-	local start = Vector3.new(c.X, SEA_Y, c.Z) + side * dist - along * 40
+	local dist = rng:NextNumber(L.DolphinDist[1], L.DolphinDist[2])
+	local J = L.DolphinLeap
+	local start = Vector3.new(c.X, SEA_Y, c.Z) + side * dist - along * (J.Length * 2)
 	for i = 0, 1 do
 		task.spawn(function()
 			task.wait(i * 0.45)
 			local p = make("Dolphin", Color3.fromRGB(120, 150, 180))
-			local pos = start + side * (i * 4)
+			p.Size *= L.DolphinScale
+			local pos = start + side * (i * 6)
 			for _ = 1, 4 do
-				local nextPos = pos + along * 18
-				leap(p, pos, nextPos, 5, 1.3, 2.4, i == 0)
+				local nextPos = pos + along * J.Length
+				leap(p, pos, nextPos, J.Height, J.Seconds, 3.6, i == 0)
 				-- a short swim under the surface before the next leap
 				p.CFrame = CFrame.lookAt(nextPos - Vector3.new(0, 2, 0), nextPos - Vector3.new(0, 2, 0) + along)
 				task.wait(0.35)

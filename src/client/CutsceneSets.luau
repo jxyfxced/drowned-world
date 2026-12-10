@@ -1606,6 +1606,165 @@ builders.Raft = function(c)
 	end)
 end
 
+-- Shellback's arrival (story.md Act I "Arrival", brother A 2026-12-10: "it attacks a dolphin mid air on its way to
+-- you"). Two dolphins leap across in front of the crab; the giant claw (the live fight's Arms.Arm2, swung on this
+-- screen only and put back after) swats the first one out of the air. It tumbles, splashes, pops up and swims off fast:
+-- scared, not hurt. Anchor space: +Z = toward the crab (body at z 98), the claw's foot at about (0, -5, 93).
+local CollectionService = game:GetService("CollectionService")
+local function splashAt(c: Ctx, at: Vector3, size: number)
+	local ring = Instance.new("Part")
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Anchored, ring.CanCollide, ring.CanQuery, ring.CanTouch = true, false, false, false
+	ring.Material = Enum.Material.Neon
+	ring.Color = Color3.fromRGB(235, 250, 255)
+	ring.Transparency = 0.15
+	ring.Size = V(0.3, 2, 2)
+	ring.CFrame = CFrame.new(V(at.X, SURFACE + 0.1, at.Z)) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Parent = c.folder
+	tween(ring, 0.7, { Size = V(0.3, size * 2.4, size * 2.4), Transparency = 1 })
+	local spray = Instance.new("Part")
+	spray.Anchored, spray.CanCollide, spray.CanQuery, spray.CanTouch = true, false, false, false
+	spray.Material = Enum.Material.Neon
+	spray.Color = Color3.fromRGB(220, 245, 255)
+	spray.Transparency = 0.3
+	spray.Shape = Enum.PartType.Ball
+	spray.Size = V(size, size * 0.6, size)
+	spray.CFrame = CFrame.new(V(at.X, SURFACE, at.Z))
+	spray.Parent = c.folder
+	tween(spray, 0.55, { Size = V(size * 1.2, size * 2.2, size * 1.2), Transparency = 1, CFrame = spray.CFrame + V(0, size * 0.8, 0) })
+	local sfx = Instance.new("Sound")
+	sfx.SoundId = Config.SOUNDS.Splash.Id
+	sfx.Volume = 0.8
+	sfx.Parent = ring
+	sfx:Play()
+end
+
+-- Moves `p` along an arc from a to b (peak `height` above the straight line), nose along the path; spin = extra roll.
+local function arc(c: Ctx, p: BasePart, a: Vector3, b: Vector3, height: number, seconds: number, spin: number?)
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local k = math.min((os.clock() - t0) / seconds, 1)
+		if not alive(c) or not p.Parent then
+			conn:Disconnect()
+			return
+		end
+		local function at(t: number): Vector3
+			return a:Lerp(b, t) + V(0, math.sin(t * math.pi) * height, 0)
+		end
+		local here, ahead = at(k), at(math.min(k + 0.02, 1))
+		local dir = if (ahead - here).Magnitude > 1e-3 then ahead else here + (b - a)
+		p.CFrame = CFrame.lookAt(here, dir) * CFrame.Angles(0, 0, (spin or 0) * k)
+		if k >= 1 then
+			conn:Disconnect()
+		end
+	end)
+end
+
+builders.DolphinSnap = function(c)
+	local look = Config.SURFACE_LIFE.Dolphin
+	local function dolphin(): BasePart?
+		local d = mesh((look.Mesh :: string):gsub("^rbxassetid://", ""), (look.Texture :: string):gsub("^rbxassetid://", ""))
+		if d then
+			d.Size = look.Size * 2.2
+			d.Parent = c.folder
+		end
+		return d
+	end
+	local function A(x: number, y: number, z: number): Vector3
+		local p = c.anchor * V(x, 0, z)
+		return V(p.X, SURFACE + y, p.Z)
+	end
+	-- the claw: the live fight landmark (BossService tags it BossBar while the fight is on)
+	local arm: Model? = nil
+	for _, lm in CollectionService:GetTagged("BossBar") do
+		local arms = lm:FindFirstChild("Arms")
+		local a2 = arms and arms:FindFirstChild("Arm2")
+		if a2 and a2:IsA("Model") and lm:GetAttribute("BossState") ~= nil then
+			arm = a2
+		end
+	end
+	local hitAt = mark(c, 1) + 1.4
+	local hitPoint = A(0, 24, 30)
+	if arm then
+		local parts: { [BasePart]: CFrame } = {}
+		for _, d in arm:GetDescendants() do
+			if d:IsA("BasePart") then
+				parts[d] = d.CFrame
+			end
+		end
+		local box, size = arm:GetBoundingBox()
+		local pivot = c.anchor.Rotation + (box.Position - V(0, size.Y / 2, 0))
+		local rel = pivot:PointToObjectSpace(hitPoint)
+		local hitAngle = -math.atan2(-rel.Z, math.max(rel.Y, 1)) -- top of the claw swings toward the raft (-Z)
+		local swing = Instance.new("NumberValue")
+		swing.Parent = c.folder
+		local conn = RunService.RenderStepped:Connect(function()
+			local turn = pivot * CFrame.Angles(swing.Value, 0, 0) * pivot:Inverse()
+			for p, cf in parts do
+				p.CFrame = turn * cf
+			end
+		end)
+		c.folder.Destroying:Once(function()
+			conn:Disconnect()
+			for p, cf in parts do
+				if p.Parent then
+					p.CFrame = cf
+				end
+			end
+		end)
+		after(c, hitAt - 0.9, function() -- wind up: lean back a little
+			tween(swing, 0.55, { Value = math.rad(10) }, Enum.EasingStyle.Sine)
+		end)
+		after(c, hitAt - 0.35, function() -- SWAT
+			tween(swing, 0.35, { Value = hitAngle }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end)
+		after(c, hitAt + 0.5, function() -- and back up
+			tween(swing, 1.4, { Value = 0 }, Enum.EasingStyle.Sine)
+		end)
+	end
+	-- the one that gets swatted: leaps from the left, is hit at the top of its leap
+	local d1 = dolphin()
+	if d1 then
+		local from = A(-46, 0, 30)
+		after(c, hitAt - 1.1, function()
+			splashAt(c, from, 3)
+			arc(c, d1, from, A(0, 0, 30), 24, 1.1)
+		end)
+		after(c, hitAt, function()
+			-- knocked away, tumbling, into the sea to the right
+			local land = A(52, 0, 6)
+			arc(c, d1, hitPoint, land, 10, 1.0, math.rad(720))
+			task.delay(1.0, function()
+				if alive(c) then
+					splashAt(c, land, 6)
+				end
+			end)
+			task.delay(1.7, function() -- pops up and swims off, fine
+				if alive(c) and d1.Parent then
+					arc(c, d1, land, A(80, 0, -14), 6, 0.9)
+				end
+			end)
+		end)
+	end
+	-- its buddy leaps through just behind and gets away
+	local d2 = dolphin()
+	if d2 then
+		local from = A(-52, 0, 38)
+		after(c, hitAt - 0.7, function()
+			splashAt(c, from, 3)
+			arc(c, d2, from, A(-6, 0, 38), 20, 1.0)
+		end)
+		after(c, hitAt + 0.3, function()
+			arc(c, d2, A(-6, 0, 38), A(40, 0, 44), 18, 1.0)
+		end)
+		after(c, hitAt + 1.3, function()
+			splashAt(c, A(40, 0, 44), 3)
+			d2:Destroy()
+		end)
+	end
+end
+
 -- Builds set `name` into `folder`. anchor = the cutscene's anchor; at = the scene's spot (world); stage = the scene's
 -- frame (world; x right, y up, -z out to sea); marks = seconds into the scene each shot starts.
 function Sets.Build(name: string, folder: Folder, anchor: CFrame, at: Vector3, seconds: number, stage: CFrame?, marks: { number }?)

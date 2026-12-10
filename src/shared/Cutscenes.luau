@@ -58,6 +58,14 @@ Cutscenes.Defs = {
 	-- camera spots from the stadium's CameraShot parts (map.md §8).
 	Boss1 = {
 		Shots = {
+			-- Arrival (story.md Act I "Arrival"): it swats a dolphin out of the air on its way in (CutsceneSets DolphinSnap)
+			(function(): Shot
+				local s = shot(Vector3.new(-30, 9, -22), Vector3.new(-22, 11, -12), Vector3.new(0, 26, 40), 4.5, "It swats a dolphin out of the air!")
+				s.Set = "DolphinSnap"
+				s.At = Vector3.new(0, 0, 30)
+				s.Fov = 62
+				return s
+			end)(),
 			shot(Vector3.new(0, 34, -118), Vector3.new(0, 30, -90), Vector3.new(0, 30, 114), 4, "Old stadium. Scoreboard stuck on MARCH 14."),
 			shot(Vector3.new(-20, 22, 58), Vector3.new(-8, 18, 70), Vector3.new(0, 34, 114), 4, "That's no scoreboard. It's a mimic!", "Juno (radio)"),
 			shot(Vector3.new(14, 6, -14), Vector3.new(6, 5, -8), Vector3.new(0, 40, 104), 4, "THE SCOREBOARD! Dodge red. Hit glowing boxes!"),

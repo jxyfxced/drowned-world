@@ -132,6 +132,9 @@ local Config = {
 		MaxHeight = 30, -- studs above/below sea level you can be (not up on a tall roof)
 		FishEvery = { 1.5, 4 }, -- seconds between fish jumps
 		DolphinEvery = { 25, 50 },
+		-- further out but still easy to see (brother A 2026-12-10 "make dolphins further out but still visible"):
+		-- studs from you, a bigger body (x Scale), longer and higher leaps
+		DolphinDist = { 70, 120 }, DolphinScale = 1.6, DolphinLeap = { Length = 26, Height = 8, Seconds = 1.6 },
 		TurtleEvery = { 35, 70 },
 		TurtleSpeed = 3.5, -- studs a second
 		Fish = { Mesh = "rbxassetid://79356680468184", Texture = "rbxassetid://73622281126208", Size = Vector3.new(0.7, 0.6, 2.4) },

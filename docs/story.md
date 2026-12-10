@@ -431,6 +431,14 @@ Common rules for all five (so A-AI can build them the same way):
 - **How to win:** after a Claw slam the claw is stuck in the deck ~4 s and the **soft glowing joint** shows: hit it.
   Three hits = it pulls back into its shell and sinks.
 - **Clue:** a Deepwell crew badge stuck to its shell floats up when it sinks.
+- **Arrival (A-AI 2026-12-10, brother A: "when a boss arrives make a cutscene where it attacks a dolphin mid air on its
+  way to you; it can come on bigger transportation only for the boss, can't be found or used, but you can get on it to
+  attack enemies").** Shellback rides in on a broken-off piece of the stadium (bleachers and all), its own "boat": no
+  player can find one or steer it, but you can jump onto its bleachers to fight from there. First shot of the intro:
+  dolphins leap across in front of it, the giant claw swings down and swats one out of the air; the dolphin tumbles,
+  splashes, pops back up and swims off fast (scared, not hurt: all ages). Caption "It swats a dolphin out of the air!".
+  What it answers: what just happened (something huge and angry is coming), why it matters (that claw hits hard), what
+  to do (next shots: dodge red, hit the glowing boxes).
 - **Then:** "YOU WIN! 100 DAYS" — KEEP GOING / BACK TO DOCK. Juno: "You made it. The Last City is real. Sail east."
 
 ### Act II — The Lineman (drowned power station) · day 200
