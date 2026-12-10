@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (thumbnail): The game page on Roblox now has a thumbnail: the crew on their raft with Big Sal looming behind, "BEAT THE BOSS! SURVIVE 100 DAYS". Two more choices are saved in docs/thumbnails.
 - 2026-12-10 (guide + career): The ship's log (J) has two new pages: **Guide**, pictures of every item, creature, boss and place with one short line each, and **Career**, your saved totals for all time (best day, wins, time at sea, fish, monsters, places, bosses and more).
 - 2026-12-10 (hut roof): Your lookout tower now has a little straw hut roof on top, with the flag on its peak.
 - 2026-12-10 (25 players): Press EVERYONE in the lobby and up to 25 players sail together as one big crew on one raft (🔒 Private stays you + friends, up to 4); the town is spread out wider for all those people, and big crews get more mimics at night.

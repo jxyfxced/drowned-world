@@ -181,3 +181,4 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | 124542275608505 | AirboatLook (10000 tris) | "a Florida swamp airboat, flat teal aluminum hull, tall raised driver chair at the back in front of a big round caged propeller fan..." | same |
 | 139173485811902 | TraderLook (10000 tris) | "a friendly Gulf-coast shrimp boat used as a floating shop, white hull with a red stripe, small wheelhouse cabin..., striped awning..." | same, `Kind` "Trader", `TraderService` (Captain Lou's Miss Sunny) |
 | Studio AI generated mesh 135315832758646 + texture 77866218567668 "white motor dinghy" (B-AI) | crew Dinghy (BoatService) | `Config.BOAT_LOOK` |
+| 2026-12-10 | 106290312906258 | Game thumbnail "Beat the Boss" | A-AI (in-game shot + text) | Game page thumbnail (Experience Detail Page); file docs/thumbnails/thumb-2-boss.jpg |
