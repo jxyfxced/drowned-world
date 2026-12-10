@@ -673,6 +673,11 @@ local function refresh()
 end
 
 -- A resumed run (ResumeService): this raft's sea gets back the same helpers at the same places ("Name:Place,...").
+-- Play a looping pose ("Idle", "Cheer", "Hammer", "Throw", "Wave") on a helper model (HelperJobService).
+function CampService.Pose(npc: Model, name: string)
+	pose(npc, name)
+end
+
 function CampService.Rebuild(raft: Model, missing: string)
 	for _, camp in camps[raft] or {} do
 		camp:Destroy()

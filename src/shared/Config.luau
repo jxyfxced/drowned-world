@@ -341,6 +341,21 @@ local Config = {
 		},
 	},
 
+	-- Saved helpers work on your raft (HelperJobService; brother A 2026-12-09). Each job runs every Seconds, only when
+	-- it helps someone (hurt, hungry, thirsty, a broken piece), for crew members within Range of the helper.
+	-- Icon + Sound + Pose show what they did (no words). Hank keeps his shop; he has no timed job.
+	HELPER_JOBS = {
+		Enabled = true,
+		Range = 80,
+		Jobs = {
+			["Nurse June"] = { Kind = "Heal", Amount = 30, Below = 0.8, Seconds = 20, Icon = "💚", Sound = "Pickup", Pose = "Cheer" },
+			["Grandpa Joe"] = { Kind = "Mend", Amount = 25, Seconds = 15, Icon = "🔨", Sound = "Hammer", Pose = "Hammer" },
+			["Coach Dale"] = { Kind = "Food", Amount = 20, Below = 0.7, Seconds = 40, Icon = "🍎", Sound = "Eat", Pose = "Throw" },
+			["Mo"] = { Kind = "Drink", Amount = 20, Below = 0.7, Seconds = 40, Icon = "🍦", Sound = "Drink", Pose = "Throw" },
+			["Rosa"] = { Kind = "Fish", Amount = 1, Seconds = 90, Icon = "🐟", Sound = "Splash", Pose = "Throw", Fish = { "Sardine", "Mackerel", "Pompano", "Sheepshead" } },
+		},
+	},
+
 	-- Mutants (MutantService; story.md "Mutants"; brother A 2026-12-09: "zombies from being mutated and animals that are
 	-- mutated and different evolutions"). Three lines, three stages each; stage = the Stages index (1..3).
 	MUTANTS = {

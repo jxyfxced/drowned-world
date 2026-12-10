@@ -549,6 +549,23 @@ function RaftService.Damage(raft: Model, x: number, z: number, amount: number): 
 	return false
 end
 
+-- A helper fixes the most broken piece of a raft by `amount` (free). Returns the piece fixed, or nil if all are full.
+function RaftService.Mend(raft: Model, amount: number): BasePart?
+	local worst: BasePart? = nil
+	local worstPart = 1
+	for _, d in raft:GetDescendants() do
+		local h, m = d:GetAttribute("Health"), d:GetAttribute("MaxHealth")
+		if d:IsA("BasePart") and typeof(h) == "number" and typeof(m) == "number" and m > 0 and h < m and h / m < worstPart then
+			worst, worstPart = d, h / m
+		end
+	end
+	if worst then
+		local h, m = worst:GetAttribute("Health") :: number, worst:GetAttribute("MaxHealth") :: number
+		worst:SetAttribute("Health", math.min(h + amount, m))
+	end
+	return worst
+end
+
 function RaftService.GetLayout(player: Player): { PieceData }
 	local layout: { PieceData } = {}
 	local raft = raftByUserId[player.UserId]
