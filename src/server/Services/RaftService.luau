@@ -518,6 +518,47 @@ local function buildAddon(raft: Model, piece: BasePart)
 		soil.Name = "Soil"
 		soil.Material = Enum.Material.Ground
 		soil.CanCollide = false
+	elseif info.Palisade then
+		-- B-AI: a log fence on every water side (Config.PALISADE); a Gate leaves a gap in the middle of each side.
+		local look = Config.PALISADE
+		local h = info.Height
+		local gap = info.Gap or 0
+		for _, d in NEIGHBOURS do
+			if not getPiece(raft, gx + d[1], gz + d[2]) then
+				local dir = Vector3.new(d[1], 0, d[2])
+				local side = base * CFrame.lookAt(Vector3.zero, dir) -- -Z of this frame points out to the water
+				local edge = side * CFrame.new(0, 0, -(half - 0.65))
+				local count = math.floor(cell / look.LogWidth)
+				local w = cell / count
+				for i = 0, count - 1 do
+					local x = -half + w * (i + 0.5)
+					if math.abs(x) >= gap / 2 + w * 0.3 then
+						-- fixed per spot so the ragged top doesn't change when the raft is rebuilt
+						local jitter = look.HeightJitter * math.sin(gx * 12.9 + gz * 78.2 + d[1] * 3.1 + d[2] * 5.7 + i * 1.7)
+						local lh = h + jitter
+						local log = addonPart(folder, Vector3.new(lh, w * 0.92, w * 0.92), edge * CFrame.new(x, lh / 2, 0) * CFrame.Angles(0, 0, math.rad(90)), if i % 2 == 0 then look.Log else look.LogDark)
+						log.Shape = Enum.PartType.Cylinder
+						log.Material = Enum.Material.Wood
+						local s = w * 0.62
+						local tip = addonPart(folder, Vector3.new(s, s, s), edge * CFrame.new(x, lh, 0) * CFrame.Angles(math.rad(45), 0, math.rad(35.26)), look.LogDark)
+						tip.Material = Enum.Material.Wood
+					end
+				end
+				for _, y in { h * 0.3, h * 0.7 } do -- cross-beams on the deck side
+					if gap > 0 then
+						local seg = (cell - gap) / 2
+						for _, sx in { -1, 1 } do
+							addonPart(folder, Vector3.new(seg, 0.5, 0.4), edge * CFrame.new(sx * (gap / 2 + seg / 2), y, w * 0.55), look.Beam)
+						end
+					else
+						addonPart(folder, Vector3.new(cell, 0.5, 0.4), edge * CFrame.new(0, y, w * 0.55), look.Beam)
+					end
+				end
+				if gap > 0 then -- the gate's lintel: a beam over the gap you walk under
+					addonPart(folder, Vector3.new(gap + 1.2, 0.8, 0.8), edge * CFrame.new(0, h - 0.6, 0), look.Beam)
+				end
+			end
+		end
 	elseif info.Decor then
 		-- B-AI: a decoration (DecorLook), turned to face the raft's core so it shows off to the crew
 		local toCore = Vector3.new(-gx, 0, -gz)
@@ -625,7 +666,7 @@ local function addon(player: Player, raft: Model, x: number, z: number, kind: an
 			return false, if kind == "Lookout" then "too many towers" else "too many of those"
 		end
 	end
-	if kind == "Wall" then
+	if info.Edge then -- B-AI: walls, fences and gates
 		local edge = false
 		for _, d in NEIGHBOURS do
 			edge = edge or getPiece(raft, x + d[1], z + d[2]) == nil
@@ -842,8 +883,10 @@ function RaftService.Damage(raft: Model, x: number, z: number, amount: number): 
 	if not piece or typeof(amount) ~= "number" or not (amount > 0) then
 		return false
 	end
-	if piece:GetAttribute("Addon") == "Wall" then
-		amount *= Config.FLOOR_ADDONS.Wall.WallDamage -- the wall takes part of the hit
+	local addonKind = piece:GetAttribute("Addon")
+	local addonInfo = if typeof(addonKind) == "string" then (Config.FLOOR_ADDONS :: any)[addonKind] else nil
+	if addonInfo and addonInfo.WallDamage then
+		amount *= addonInfo.WallDamage -- the wall / fence / gate takes part of the hit
 	end
 	local health = (piece:GetAttribute("Health") :: number) - amount
 	local kind = piece:GetAttribute("PieceType")
