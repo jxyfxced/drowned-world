@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
+local DinghyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DinghyLook"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 
 local BoatService = {}
@@ -149,6 +150,7 @@ local function build(raft: Model, home: CFrame): (Model, VehicleSeat)
 	wake.Parent = m:FindFirstChild("Prop")
 	m:PivotTo(home)
 	m.Parent = folder
+	DinghyLook.Dress(m) -- B-AI: Studio AI mesh skin (Config.BOAT_LOOK); the parts stay as collision
 	return m, seat
 end
 

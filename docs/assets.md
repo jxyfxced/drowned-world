@@ -161,3 +161,4 @@ assets don't need a line unless they are uploaded as their own asset.
 | Creator Store audio 9114374050 "Fast Pass By Airy Whooshes Windy 10" (ProSoundEffects) | skipping the wake-up | `Config.AUDIO_SFX.Whoosh` |
 | Catalog (free) 116755543753352 "Summer Sunglasses", 93014436321898 "White Glasses", 75860614660627 "Red Retro Glasses", 80713227268380 "Tower-Tool Belt Accessory" | Rosa, Nurse June, Grandpa Joe, Hank | `NpcLooks` Wear |
 | Catalog shirt 92363826850916 "Red Polo Shirt" (Pyaqy) | Coach Dale (replaces a shirt with a real sports logo) | `NpcLooks` |
+| Studio AI generated mesh 135315832758646 + texture 77866218567668 "white motor dinghy" (B-AI) | crew Dinghy (BoatService) | `Config.BOAT_LOOK` |
