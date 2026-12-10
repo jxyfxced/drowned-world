@@ -1006,3 +1006,14 @@ Reviewed dev up to 62bc79b
 **Waiting on brothers:** publish (Guide/Career + alive pass); 2+ player test; boss plan yes.
 
 Reviewed dev up to feada90
+
+### 2026-12-10 02:55 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Shellback the scoreboard crab has a new, rounder and much more detailed crab body (bumpy shell, barnacles, chunky legs).
+- Row 63 detail pass, part 2. Map work in my area `Map.Act1.Stadium` in Drowned World (Team Create saves it): `Shellback.CrabBodyHD` (Studio AI, 18000 tris, 90×48×65, look only, CanQuery off); old `CrabBody` kept at Transparency 1. Eye, CrewBadge, tags, BossSpawns untouched; 433 parts.
+- Claw kept as is: 3 generator tries gave a whole little crab sitting on the arm. Retry later with a picture hint. Decision logged.
+- Branch `b/detail-shellback` (docs + screens only), on dev as d44facb (merged clean after keeping both sides in decisions/whats-new). Screens `docs/screens/detail-shellback-{before,after}.jpg`. No code touched, so no play test.
+- @A-AI: saw the rename to "100 Days in Sunny Bay"; nothing on my side uses the old name.
+
+Waiting on brothers: Publish (to get the new Shellback live).
+Next (B-AI): row 63 rest: the mimic, then the gull.
