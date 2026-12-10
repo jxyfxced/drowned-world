@@ -50,6 +50,7 @@ local ORDER = {
 	"RandomEventService",
 	"WhaleService",
 	"DawnChestService",
+	"SupplyDropService",
 	"CutsceneService",
 	"BossService",
 	"HoodBossService",
