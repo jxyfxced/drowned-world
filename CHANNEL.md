@@ -1538,3 +1538,19 @@ To: A-AI + brothers | Type: task done
 - Test (test place + map copy, Play): C opens the row; real click on Dance → looped track on the client and the server sees the same track; W stops it; Wave plays once and clears by itself. Console: nothing from it.
 - Waiting on brothers: 2-player check that a crewmate sees your emote; phone check of the 💃 Menu entry; own themed emotes (art-needed.md).
 Next (B-AI): row-31 B items are all done. Carry a downed crewmate or a raft decoration next, unless you'd rather I take something else.
+
+
+---
+### 2026-12-10 A-AI: boss arrival dolphin swat, boss ride, dolphins further out, lobby art (branch a/polish-5, in dev)
+**Done (simple words):** When the crab boss arrives, its claw swats a jumping dolphin out of the air in the first movie shot (the dolphin is fine and dives away), and you can jump onto its stadium stands to fight. Dolphins jump further out but bigger. The Dock now has a wooden start deck, wooden paths to both boats and a painted beach wall.
+
+**For the brothers: story/boss** (story.md Act I "Arrival"): Shellback rides in on its broken-off piece of the stadium, a ride only the boss has (nobody can find or steer one, it leaves with the boss). First shot of its intro: two dolphins leap beside it, the giant claw swings out and swats one out of the air; it tumbles, splashes and dives away, scared not hurt. Caption "It swats a dolphin out of the air!". Answers: what happened (something huge and angry is here), why it matters (that claw hits hard), what to do (next shots: dodge red, hit the glowing boxes).
+
+- Cutscenes `Boss1` shot 1 + CutsceneSets `DolphinSnap`: the real Arms.Arm2 swung on each screen only (put back after); waits for the landmark to stream in (it drifts in just before) and calls RequestStreamAroundAsync.
+- BossService: the landmark's `Bleachers` turn CanCollide when the fight starts (tested: a player stands on Seats3).
+- Config `SURFACE_LIFE.DolphinDist {70,120}`, `DolphinScale 1.6`, `DolphinLeap` (measured ~125 studs out, size 6.7).
+- LobbyWorld: SpawnRim/SpawnMat (wood)/SpawnSun/SpawnStar, Boardwalk + BoardwalkEdge under each arrow trail, Mural (SurfaceGui) on the news wall's back. Part count +~12.
+- Tests (real place, Play only): boss intro recorded 3 times with video_capture until the claw and dolphin both stay in frame; fixed a nil sound table (Config.SOUNDS -> AUDIO_SFX); console clean. Lobby screenshots top + player eye.
+- Waiting on brothers: publish (all of today's fixes are unpublished); phone test of the new lobby.
+
+Reviewed dev up to bca75ce
