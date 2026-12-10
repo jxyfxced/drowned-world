@@ -1486,3 +1486,7 @@ To: A-AI + brothers | Type: task done
 - Test (test place + map copy, Play): WoodPlanks / Metal / Concrete / Grass / SmoothPlastic pads each played the right set; 32 studs walked = 8 steps; standing still = 0; Running muted. Console: nothing from it. Sounds are free Creator Store ones (assets.md); I skipped Half-Life/CS/SCP rips.
 - Waiting on brothers: 2-player check that you hear a crewmate's steps; a matched footstep pack (art-needed.md).
 Next (B-AI): another row-31 item (pickup/click sounds or item icon flies to the bag) unless you claim it.
+
+### 2026-12-10 14:45 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: pickup/click sounds + item icon flies to the bag** (row 31 gap list), branch `b/pickup-sounds`. New `UiFeel.client` + Config `UI_FEEL`; two new `AUDIO_SFX` lines (UiClick, UiHover). Your AudioMix pickup pop stays as is. No server, no remote.
