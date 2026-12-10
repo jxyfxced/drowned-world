@@ -334,7 +334,7 @@ local function updateSign(boat: Boat)
 end
 
 -- Off the Dock: the boat's players are one crew and go to their raft; the voyage starts.
-local function launchGroup(members: { Player })
+local function launchGroup(members: { Player }, big: boolean?)
 	local leader: Player? = nil
 	for _, m in members do
 		if m.Parent == Players then
@@ -355,6 +355,9 @@ local function launchGroup(members: { Player })
 			end
 		end
 	end
+	if big then
+		CrewService.SetMax(leader, Config.EVERYONE_CREW_SIZE) -- one big crew: everyone from the Everyone pad together
+	end
 	for _, m in members do
 		if m.Parent == Players and m ~= leader then
 			local ok, why = CrewService.Join(m, leader)
@@ -372,9 +375,11 @@ local function launch(boat: Boat)
 	table.clear(boat.members)
 	boat.left = nil
 	updateSign(boat)
-	-- Everyone pad: crews of Seats, in the order they stepped in.
-	for i = 1, #members, seatCount() do
-		launchGroup(table.move(members, i, math.min(i + seatCount() - 1, #members), 1, {}))
+	-- Everyone pad (brother A 2026-12-10: "multiplayer bigger than private, enough for 25"): one crew of up to
+	-- EVERYONE_CREW_SIZE, in the order they stepped in. Private pad: one crew of Seats.
+	local size = if boat.kind == "Everyone" then Config.EVERYONE_CREW_SIZE else seatCount()
+	for i = 1, #members, size do
+		launchGroup(table.move(members, i, math.min(i + size - 1, #members), 1, {}), boat.kind == "Everyone")
 	end
 end
 

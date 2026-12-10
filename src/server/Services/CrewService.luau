@@ -5,7 +5,7 @@
 -- moves a player into another crew. The crew's raft is its leader's raft (RaftService.GetRaftOf).
 --
 -- Replicated state (read it on clients, never send it back):
---   Player attributes "CrewId" (string) and "CrewLeaderId" (number, a UserId).
+--   Player attributes "CrewId" (string), "CrewLeaderId" (number, a UserId), "CrewMax" (number, only on a big crew).
 --   Crewmates are the players with the same CrewId.
 --
 -- Client requests: ReplicatedStorage.Remotes.CrewRequest:FireServer(action, targetUserId?)
@@ -21,6 +21,7 @@
 --   CrewService.GetCrewRaft(player): Model?        -- the leader's raft
 --   CrewService.Join(player, leader): (boolean, string?)   -- server-side join, no invite needed
 --   CrewService.Leave(player)                       -- back to a solo crew
+--   CrewService.SetMax(player, max)                 -- this player's crew may grow to max (Everyone runs: 25)
 --   CrewService.CrewChanged: RBXScriptSignal       -- (player, crewId) after a player's crew changes
 --   CrewService.Rejoined: RBXScriptSignal          -- (player, leader) a dropped crewmate came back into their seat
 --   CrewService.GetSeat(userId): (string?, number?) -- held seat of a player who left: crewId, seconds left
@@ -34,7 +35,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
-export type Crew = { Id: string, Leader: Player, Members: { Player } }
+export type Crew = { Id: string, Leader: Player, Members: { Player }, Max: number? } -- Max: a big Everyone crew
 
 local CrewService = {}
 
@@ -61,6 +62,7 @@ local function syncAttributes(crew: Crew)
 	for _, member in crew.Members do
 		member:SetAttribute("CrewId", crew.Id)
 		member:SetAttribute("CrewLeaderId", crew.Leader.UserId)
+		member:SetAttribute("CrewMax", crew.Max) -- nil = the normal Config.CREW_SIZE; 25 = a big Everyone crew
 	end
 end
 
@@ -116,7 +118,11 @@ end
 
 -- Seats held for crewmates who dropped, not counting `except` (expired seats are cleared here).
 -- Most players in one crew: the whole server (brother A 2026-12-09), or Config.CREW_SIZE.
-local function crewSize(): number
+-- A crew that sailed from the 🌊 Everyone pad holds up to Config.EVERYONE_CREW_SIZE (crew.Max, CrewService.SetMax).
+local function crewSize(crew: Crew?): number
+	if crew and crew.Max then
+		return crew.Max
+	end
 	return if Config.CREW_SIZE_SERVER_MAX then math.max(1, Players.MaxPlayers) else Config.CREW_SIZE
 end
 
@@ -133,7 +139,7 @@ local function heldSeats(crew: Crew, except: number?): number
 end
 
 local function isFull(crew: Crew, joiningUserId: number?): boolean
-	return #crew.Members + heldSeats(crew, joiningUserId) >= crewSize()
+	return #crew.Members + heldSeats(crew, joiningUserId) >= crewSize(crew)
 end
 
 local function makeSoloCrew(player: Player)
@@ -169,6 +175,15 @@ end
 function CrewService.GetCrewRaft(player: Player): Model?
 	local crew = crewOf[player]
 	return if crew then getRaftOf(crew.Leader) else nil
+end
+
+-- Lets the player's crew grow to `max` players (LobbyService: a 🌊 Everyone run is one big crew).
+function CrewService.SetMax(player: Player, max: number)
+	local crew = crewOf[player]
+	if crew then
+		crew.Max = math.max(1, math.floor(max))
+		syncAttributes(crew)
+	end
 end
 
 -- Moves player into leader's crew. Server only: the caller decides it's allowed (invites do in accept()).

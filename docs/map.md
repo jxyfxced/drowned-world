@@ -341,6 +341,8 @@ matter for play. New places get a row here first (art-style.md rule 14).
 **Act I, Sunny Bay.** The deck floats over the old public beach, at the bottom of Main Street. North = inland (the
 town, higher ground), south = the open Gulf, east = the marina side, west = the old Beach Road.
 
+A-AI 2026-12-10: the game multiplies every Distance below by `Config.MAP_SPREAD` (1.35) for runs of up to 25 players, so in play the gas station is 270 studs out and the mall 1080.
+
 | Place (Model) | Bearing (0 = north) | Distance | Why it is there | Water line | Clue that fits (write in story.md first) |
 |---|---|---|---|---|---|
 | Sunny Bay Gas (`GasStation`) | 0 (N) | 200 (near) | On Coastal Highway right behind the beach: the first stop out of town | street level: half-sunk | pump screens still flash "EVACUATE"; a dated evacuation flyer on the store door |

@@ -627,6 +627,11 @@ local function spawnCFrame(player: Player, raft: Model): CFrame
 	local seat = crewSeat(player)
 	local cell = if seat > 1 then Config.RAFT_CREW_SPAWN_CELLS[seat - 1] else nil
 	if not cell then
+		if seat > 1 then -- a big Everyone crew (up to 25): spread the rest over the starter square, not all on the core
+			local a = seat * 2.39996 -- golden angle: even spread
+			local r = 5 + (seat % 3) * 4
+			return CFrame.new(getOrigin(raft) + Vector3.new(math.cos(a) * r, 4, math.sin(a) * r))
+		end
 		return CFrame.new(getOrigin(raft) + Config.RAFT_CORE_SPAWN_OFFSET)
 	end
 	if not getPiece(raft, cell[1], cell[2]) then

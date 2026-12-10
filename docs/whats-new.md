@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (25 players): Press EVERYONE in the lobby and up to 25 players sail together as one big crew on one raft (🔒 Private stays you + friends, up to 4); the town is spread out wider for all those people, and big crews get more mimics at night.
 - 2026-12-10 (boats round 2): New, smoother 3D boats (made with Roblox Studio's AI), and Captain Lou's shop is a cute shrimp boat with a striped awning; boats throw spray and splash; crash into land or a wall at full speed and you fly off and lose a little health (a red "Slow down!" warns you first, so just let go of W).
 - 2026-12-10 — B-AI: other crews' rafts no longer float inside your hotel, mall or other places; every raft now starts in a gap between the towns.
 - 2026-12-10 (third list): Three boats to drive (a dinghy, a fast jet ski and a Florida airboat) as real 3D models that drift, lean and bounce; build half walls on edge floors and a lookout tower with stairs; the torch circles are back and the base outline is a big gold circle; missing people get no marker until you find the MISSING board (far ones say ??? until you go there); black bars cover the whole phone screen; runs are crews of 4 again.

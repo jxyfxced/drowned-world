@@ -727,7 +727,15 @@ local function spawnForAllRafts()
 	local raid = day % Config.MIMIC_RAID_EVERY == 0
 	workspace:SetAttribute("RaidNight", raid)
 	for _, raft in playRafts() do
-		local total = Config.MIMIC_PER_RAFT + (if raid then Config.MIMIC_RAID_EXTRA else 0)
+		local aboard = 0
+		for _, p in Players:GetPlayers() do
+			if RaftService.GetPlayRaft(p) == raft then
+				aboard += 1
+			end
+		end
+		-- a big crew (Everyone runs, up to 25) gets a bigger night: one more mimic per MIMIC_PLAYERS_EACH players
+		local total = Config.MIMIC_PER_RAFT + math.floor(math.max(0, aboard - 1) / Config.MIMIC_PLAYERS_EACH)
+			+ (if raid then Config.MIMIC_RAID_EXTRA else 0)
 		local raiders = if raid then math.ceil(total / 2) else 0
 		-- On a raid night half of them are raiders (on their boat); the rest still hunt in the dark.
 		for _ = 1, total - raiders do

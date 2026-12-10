@@ -9,7 +9,11 @@ local Config = {
 	ACT_LENGTH_DAYS = 100, -- a harbor save every 100 days
 
 	-- Groups
-	CREW_SIZE = 4, -- used only when CREW_SIZE_SERVER_MAX is false
+	CREW_SIZE = 4, -- used only when CREW_SIZE_SERVER_MAX is false: a 🔒 Private run (you + friends) and invites
+	-- Brother A 2026-12-10: "multiplayer done bigger than private, enough for 25 players". A 🌊 Everyone run sails as
+	-- ONE crew of up to this many (one raft, one town); the place's server size should be 25 too (brothers: Game
+	-- Settings > Places > Server size, a publish step).
+	EVERYONE_CREW_SIZE = 25,
 	START_FLOORS = 2, -- every player sets out with 2 Floors in hand (brother A 2026-12-09)
 	CREW_SIZE_SERVER_MAX = false, -- 2026-12-10 brother A asked "should we reduce players each run": back to crews of CREW_SIZE (the Everyone pad sails a full server as several boats). Before: brother A 2026-12-09: "lobby ... should be max amount for multiplayer server": a crew can be the whole server (Players.MaxPlayers)
 	ALLIANCE_MAX_CREWS = 2,
@@ -41,7 +45,7 @@ local Config = {
 	RAFT_SPOT_CLEAR = 150,
 	RAFT_SPOT_TURN_STEP = 5,
 	RAFT_SLOT_SPACING_STEP = 10,
-	RAFT_SLOT_SPACING_MAX = 1200,
+	RAFT_SLOT_SPACING_MAX = 1700, -- A-AI 2026-12-10: was 1200; the town is MAP_SPREAD (1.35x) wider now
 	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } }, -- starter raft = core + hearth + these: a 3x3 square (brother A 2026-12-09: "instead of + wood floor, do a square")
 	RAFT_HEARTH_CELL = { 0, 1 }, -- the Campfire floor, in front of the spawn spot; fixed like the core (SupplyBenchService)
 	RAFT_MAX_RADIUS = 5, -- no piece further than this many cells from the core (5 x 12 = 60 studs)
@@ -209,6 +213,7 @@ local Config = {
 	-- It sinks away at dawn. Players hit it with V (Remotes.MimicRequest). Harder each Act (design.md §3).
 	MIMIC_SEEK_FIRE = true, -- story: they love heat and light, so they go for the burning campfire first
 	MIMIC_PER_RAFT = 1, -- mimics sent to each raft per night
+	MIMIC_PLAYERS_EACH = 4, -- one more mimic each night for every this many players on the raft past the first (25 -> 7)
 	MIMIC_SPAWN_DELAY = 4, -- seconds into the night before they appear
 	MIMIC_SPAWN_DISTANCE = 70, -- studs from the raft core where a mimic appears
 	MIMIC_REVEAL_DISTANCE = 18, -- studs from the nearest raft piece where it drops its disguise
@@ -657,6 +662,10 @@ local Config = {
 	-- The wake-up on the raft played on the real body, so crewmates see it (Studio AI animations, 2026-12-10):
 	-- Lie = lying flat on the back, Rise = sits up, looks at the hands and around, stands up (WakeBlink.client).
 	WAKE_ANIMS = { Lie = "rbxassetid://96957259319325", Rise = "rbxassetid://88305631841349" },
+	-- Map spread (brother A 2026-12-10: "map should be a bit larger since it's more people"): every ACT1_PLACES
+	-- Distance below, the PLACE_RINGS limits and MISSING_KNOWN_DISTANCE are multiplied by this once, at the end of
+	-- this file, so all code sees the same spread-out town. 1 = the old size. Buildings keep their size.
+	MAP_SPREAD = 1.35,
 	MISSING_BOARD_FIND = { Bearing = 12, Distance = 120 },
 	MISSING_KNOWN_DISTANCE = 300, -- the board names places this close; farther ones say "???" until you go there
 	-- Rings round the deck (B-AI, tasks row 53, map.md §9 "Rules for the layout"). A place's ring = the first ring whose
@@ -1715,7 +1724,7 @@ local Config = {
 		Countdown = 20, -- 🌊 EVERYONE pad: seconds after the first player steps in
 		PrivateCountdown = 10, -- 🔒 PRIVATE pad (you + Roblox friends)
 		FullCountdown = 3, -- a full private pad leaves this soon
-		EveryoneSeats = 40, -- the Everyone pad takes the whole lobby; it sails as crews of Seats
+		EveryoneSeats = 25, -- the Everyone pad: up to EVERYONE_CREW_SIZE players sail as one big crew
 		-- Lobby v2 (design.md §4c; brother A: "domes should be way larger to fit amount of people able to be in one
 		-- run"): a dome fits ~40 standing players.
 		PadRadius = 20, -- studs: the pad's size and "inside the dome"
@@ -1935,5 +1944,16 @@ local Config = {
 		BonkedDip = 1.8,
 	},
 }
+
+-- MAP_SPREAD (above): spread the town out once, here, so every service and client reads the same numbers.
+for _, entry in Config.ACT1_PLACES :: { any } do
+	entry.Distance = math.floor(entry.Distance * Config.MAP_SPREAD + 0.5)
+end
+for _, ring in Config.PLACE_RINGS do
+	if ring.MaxDistance ~= math.huge then
+		ring.MaxDistance *= Config.MAP_SPREAD
+	end
+end
+Config.MISSING_KNOWN_DISTANCE *= Config.MAP_SPREAD
 
 return Config
