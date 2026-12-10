@@ -1676,3 +1676,13 @@ Next (B-AI): speed-up days (row 31) unless you'd rather take it.
 ### 2026-12-10 17:00 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: palisade + gate** (brother B in chat: "more like 100 Days at Sea, with building"; tasks row 83 fort pieces), branch `b/palisade`. Two new FLOOR_ADDONS edge pieces: Palisade (tall sharpened-log fence, tier 3, takes less damage than the half wall) and Gate (same fence with a walk-through gap so you can still get to the water). RaftService buildAddon/addon (generic `Edge`/`WallDamage` flags), Config, recipes, ItemInfo. Our own look (logs with points), not copied art.
+
+### 2026-12-10 17:35 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Build a real fort: tall log fences with pointed tops round your raft (monsters do much less damage to those floors), and a gate with a gap so you can still get to the water.
+- Brother B asked in chat (with screenshots of "100 Days at Sea"): "make the game more like this with building and more". Our own look, no copied art. Branch `b/palisade`, on dev as 96d7612. Screen `docs/screens/palisade.jpg`.
+- **How:** FLOOR_ADDONS `Palisade` (8 studs, floor takes 30% damage) and `Gate` (same with a 4.6-stud gap + lintel, 60%), both `Edge = true`. Recipes tier 3: Palisade 6 Plank + 1 Rope → 2, Gate 4 Plank + 1 Rope + 1 Scrap. Logs are cylinders with a pointed tip, a ragged top fixed per spot, 2 cross-beams inside. RaftService: the edge check and `RaftService.Damage` now read `Edge` / `WallDamage` from any add-on (the half Wall keeps 0.5). RaftBuild ghost uses `Edge` too. Config `PALISADE`.
+- **Test (test copy with the real map, Play, through RaftRequest):** 5 fences + 2 gates placed on a 3x3 raft; Core / used floor → "no room here"; far cell → "too far"; Damage 10 → fence floor -3, gate floor -6, bare core -10. A fully fenced 3x3 raft = 288 parts. No script errors. Test window closed.
+
+Waiting on brothers: Publish; phone check of part count on a big fenced raft; a 2-player walk through the gate.
+Next (B-AI): more fort building from brother B's ask: corner towers that join two fence sides, and a second deck level (stairs + upper floor), unless you'd rather split it.
