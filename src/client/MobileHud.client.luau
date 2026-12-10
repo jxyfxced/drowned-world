@@ -312,6 +312,7 @@ local MENUS = {
 	{ Name = "ShipsLog", Text = "📖" }, -- the fish book is a tab in the Log (brother A 2026-12-10: "remove fish tab")
 	{ Name = "Bottle", Text = "✉️" },
 	{ Name = "Crew", Text = "👥" },
+	{ Name = "Emotes", Text = "💃" }, -- Emotes.client.luau (B-AI)
 }
 
 -- Top-left under Roblox's top bar, above the objective card; the list opens as a row to its right. The right side

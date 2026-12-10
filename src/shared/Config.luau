@@ -339,6 +339,24 @@ local Config = {
 		Cooldown = 0.25, -- seconds between a player's give taps
 	},
 
+	-- Emotes (Emotes.client, B-AI 2026-12-10, row 31 gap list). Key (or the phone Menu 💃) opens a row of buttons;
+	-- tap one to play it on your own character (Roblox replicates it; no server part). Moving stops it.
+	-- Ids are Roblox's own default R15 emote animations. Loop = keeps going until you move.
+	EMOTES = {
+		Key = Enum.KeyCode.C,
+		ButtonSize = 54, -- pixels
+		BottomOffset = 110, -- pixels from the bottom of the screen (above the tool bar)
+		CloseOnPick = true, -- the row closes after you pick one
+		List = {
+			{ Name = "Wave", Icon = "👋", Id = "507770239", Loop = false },
+			{ Name = "Point", Icon = "👉", Id = "507770453", Loop = false },
+			{ Name = "Cheer", Icon = "🙌", Id = "507770677", Loop = false },
+			{ Name = "Laugh", Icon = "😂", Id = "507770818", Loop = false },
+			{ Name = "Dance", Icon = "💃", Id = "507771019", Loop = true },
+			{ Name = "Groove", Icon = "🕺", Id = "507776043", Loop = true },
+		},
+	},
+
 	-- Fishing (FishingService). Cast -> wait for a bite -> hook it in time -> reel minigame.
 	-- Caught fish are items ("Item_<Fish>"); the logbook is Player attributes "Fish_<Fish>" (times caught).
 	FISH_CAST_MIN = 6, -- studs: closest the bobber can land (horizontal, from the player)
