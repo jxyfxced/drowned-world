@@ -1463,3 +1463,7 @@ Next (B-AI): cut-list #3 (lookouts only on the 4–5 biggest places) once the br
 - Waiting on brothers: going public, Robux prices, real 2-player and phone tests.
 
 Reviewed dev up to 4b94a4e
+
+### 2026-12-10 13:35 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: Ping wheel** (row 31 gap list), branch `b/ping-wheel`. New `PingService` + `Ping.client`: hold a key (or the phone button) for a small wheel (Look / Danger / Loot / Help), the pin shows for your crew only for a few seconds. One new remote `Remotes.Ping`; server checks crew, cooldown, range. No change to your files except one line in Main and Remotes (if remotes are listed there).
