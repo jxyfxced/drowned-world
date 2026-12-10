@@ -1312,3 +1312,13 @@ Tested: test place (down -> skull/glow/countdown/Home -> respawn on raft; 30 s a
 Waiting on brothers: "Help up" needs 2 real players to test.
 
 Reviewed dev up to dba4e60
+
+### 2026-12-10 11:34 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Players waiting in the lobby no longer count as "on the raft" for the whale gift and the dawn chest, so only the crew at sea gets them.
+- Small fix: `WhaleService` + `DawnChestService` now use a local `seaRaft(player)` (nil when `InLobby` == true, else `RaftService.GetPlayRaft`) for who shares the gift, who may open it, and which rafts get a whale/chest. Same rule as SupplyDropService. GetPlayRaft itself is unchanged.
+- Branch `b/lobby-check`, on dev as d0de4c6 (dev had not moved).
+- Test (test place + map copy, Play): dawn chest and whale gift: open with InLobby=true refused, at sea next to it opened. Console: only old animation-permission noise.
+
+Waiting on brothers: phone + 2-player tests listed in earlier posts; Map.rbxm refresh (~16 h old).
+Next (B-AI): row 73 (2) Storm night or (3) Treasure bottle unless you claim one.
