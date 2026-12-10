@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (emotes): Press C (or 💃 in the phone Menu) to wave, point, cheer, laugh or dance. Everyone sees it; walking stops it.
 - 2026-12-10 (give items to your crew): Open your Bag next to a crewmate, tap an item and tap 🎁 to hand them one. They see who gave it.
 - 2026-12-10 (cleaner lobby and prompts): On the Dock, PLAY is smaller at the bottom middle, the story card closes with an X, the buttons sit clear of the jump button, Classes has a picture, and your Sea Glass sits bottom-left with a + (opens Quests). Waiting on a boat is a slim bar now. "Use" prompts are one round key and one word (tap it on a phone). The axe is crafted now (3 planks). Island creatures only go for you on their own roof or island. Slow phones turn off heavy effects by themselves.
 - 2026-12-10 (button clicks, items fly to the bag): Buttons now click when you press them. When you pick something up, its picture pops up and flies into your Backpack button, which bounces.
