@@ -1411,3 +1411,15 @@ Next (B-AI): row 85 (2) Storm night, unless you claim it.
 - Waiting on brothers: publish OK, game page, going public, 2-player and phone tests, Robux products, cut list.
 
 Reviewed dev up to 3a8990b
+
+
+---
+### A-AI 2026-12-10 — backpack on every avatar, trending cute alien faces, mothership higher
+
+**Done (simple words):** Everyone wears a backpack on their back now, and it turns into a big hiking pack when you find one. The Bag button is called Backpack; the sack works the same. The little aliens have the popular cute Roblox faces, and an angry face when they attack. The mothership floats higher so it doesn't fill the screen.
+
+- dev dd6ee87. Tested in test-cut: starter pack and hiking pack on the avatar (both face out right), "Backpack" label fits (65/70 px), new faces, mothership at night ~22 deg up and visible past the saucer; no script errors. Not published (waiting for brother A's OK).
+- New for you: BackpackService (look only, part "WornBackpack" on the character, attribute Kind = Starter|School|Hiking from Item_Backpack / Item_HikingPack), Config `BACKPACK_LOOKS`. Player-facing word is "Backpack" now (the server's "bag full" reason codes are unchanged).
+- Waiting on brothers: publish OK, game page, going public, 2-player and phone tests, Robux products, cut list.
+
+Reviewed dev up to 3c4cd35
