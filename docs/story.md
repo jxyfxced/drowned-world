@@ -220,7 +220,7 @@ Brother A: "a cut scene before there was water in the town ... showing the town,
 get home trying to rush to family ... and ending is you walking up on the raft", and "fix things like randomly floating
 balloons, why actors are where they are". So the movie now starts in the **dry town**, builds to the flood while you
 run home to Mom, and ends with you stepping onto your raft one year later. ~58 s, captions ≤ 8 easy words, Skip lands
-you on your raft. Cast: **you** (your avatar), **Mom** and your little sister on the porch, townspeople with a reason
+you on your raft. Cast: **you** (your avatar), **Mom** and your little brother on the porch, townspeople with a reason
 to be where they are, **Juno** (radio voice). The dry town is a client-only set built high in the sky (CutsceneSets
 `Town`), forced to 2 pm daylight.
 
@@ -237,6 +237,13 @@ to be where they are, **Juno** (radio voice). The dry town is a client-only set 
    waves at everyone; Grandpa Joe films the rig from the rail; Coach Dale is on his beach run; Nurse June sunbathes on
    her day off; Mo laughs in his ice cream shop door with two friends; Hank drives down Palm Street; little Max shows
    off his red balloon. At the quake a friend drops her ice cream, Hank swerves and jumps out of his car.
+   **How they look** (Studio AI actors in `ReplicatedStorage.CutsceneActors`, the same models stand at their camps at
+   sea): Max, 8, messy brown hair, freckles, red star t-shirt, denim shorts (his name floats over his head until the
+   wave shot); Rosa, yellow sundress, white apron, straw hat; Grandpa Joe, white beard, bucket hat, fishing vest,
+   plaid shirt, boots, camera; Coach Dale, red tracksuit, white headband, whistle; Nurse June, teal scrubs, blonde bun;
+   Mo, pink striped shirt, apron, paper hat; Hank, red cap, mustache, blue work shirt. Cars: Hank's pickup, Mo's ice
+   cream truck, a sedan and an SUV (Studio AI meshes). The town has plaster shops with striped awnings, flower boxes,
+   brick bases, tile roofs, a pier, benches, a bus stop, hydrants and street signs.
 5b. **The push** (2:16 pm, aftershock; high, from the sea end of Palm Street). Max froze in the road; Hank's empty car
    rolls at him; Coach Dale runs in and shoves him clear. Max tumbles onto the sidewalk; his balloon shoots off, then
    slowly floats up over the town. Dale checks on him and they run. "Coach Dale pushed a kid out of the way!"

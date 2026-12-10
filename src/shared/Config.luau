@@ -572,6 +572,17 @@ local Config = {
 	-- Shot: T = seconds, Cam = { from, to, lookAt [, lookTo] } in stage space (x right, y up, -z out to sea; with
 	-- lookTo the camera pans while it moves), Fov = lens (small = close-up), Fx = "Past" (warm day) | "Shake" (quake
 	-- + rumble) | "Alert" (red pulse + alarm), Speaker = the small dated line over the caption, Text <= ~8 easy words.
+	-- The movie look while a cutscene set lives (CutsceneSets cinema()): auto-focus blur, richer colour, sharper shadows.
+	-- Movie cars (Studio AI generate_mesh, see docs/assets.md): 1 sedan, 2 SUV, 3 pickup (Hank's), 4 Mo's ice cream truck.
+	-- Front = -z. Size = studs in the movie (a person is about 5 tall).
+	CUTSCENE_CARS = {
+		{ Mesh = "118486900864888", Texture = "115550830576554", Size = Vector3.new(5.9, 4, 9.6), Yaw = 0 },
+		{ Mesh = "98666155734904", Texture = "137148770913639", Size = Vector3.new(5.6, 6, 8.7), Yaw = 0 },
+		{ Mesh = "81612292185511", Texture = "80968211646509", Size = Vector3.new(6.3, 6.25, 10.2), Yaw = 0 },
+		{ Mesh = "134571873151507", Texture = "105164135140387", Size = Vector3.new(6.7, 9.4, 10.1), Yaw = 0 },
+	},
+	CUTSCENE_CINEMA = { NearBlur = 0.25, FarBlur = 0.4, FocusRadius = 22, Contrast = 0.1, Saturation = 0.12, ShadowSoftness = 0.08, Specular = 1, Diffuse = 1 },
+
 	STORY_OPENING = {
 		{ Set = "Town", Offset = Vector3.new(0, 500, 0), Face = Vector3.new(0, 0, -1), Shots = {
 			-- establishing (wide, high, inland looking down Palm Street to the beach and the sea)
@@ -591,7 +602,7 @@ local Config = {
 				Cam = { Vector3.new(8.3, 6.4, 36), Vector3.new(8.8, 6.1, 33.5), Vector3.new(9.5, 5.2, 26) } },
 			-- high, from the sea end looking up Palm Street (the crowd runs off to the side): the aftershock rolls Hank's empty car at little Max, frozen in the
 			-- road; Coach Dale shoves him clear; his balloon zips off, then drifts up over the town
-			{ T = 4.5, Fx = "Shake", Fov = 55, Speaker = "Palm Street · 2:16 pm", Text = "Coach Dale pushed a kid out of the way!",
+			{ T = 4.5, Fx = "Shake", Fov = 55, Speaker = "Palm Street · 2:16 pm", Text = "Coach Dale pushed Max out of the way!",
 				Cam = { Vector3.new(-4, 20, 2), Vector3.new(-4, 20.5, 4.5), Vector3.new(-5, 1, 21), Vector3.new(-5.5, 3, 20) } },
 			-- tracking beside you as the town runs home (screen direction: always running to the right)
 			{ T = 4.5, Fx = "Alert", Fov = 70, Speaker = "Palm Street · 2:16 pm", Text = "Everyone ran home to their family.",

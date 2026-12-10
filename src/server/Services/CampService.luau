@@ -289,8 +289,21 @@ local function buildCamp(raft: Model, entry: any, who: any): Model?
 	torchPost(camp, (face * CFrame.new(-7, 0, -5)).Position + Vector3.new(0, top - at.Y, 0))
 	torchPost(camp, (face * CFrame.new(7, 0, -5)).Position + Vector3.new(0, top - at.Y, 0))
 
-	-- Hank.
+	-- Hank: the helper's Studio AI actor (ReplicatedStorage.CutsceneActors, real clothes and face, same as in the
+	-- movie) if there is one, else a body in the helper's colours with a code-built hat.
+	local actors = ReplicatedStorage:FindFirstChild("CutsceneActors")
+	local actorSrc = actors and actors:FindFirstChild(who.Name)
+	local fromActor = actorSrc ~= nil and actorSrc:IsA("Model") and actorSrc:FindFirstChildOfClass("Humanoid") ~= nil and actorSrc:FindFirstChild("HumanoidRootPart") ~= nil
 	local ok, hank = pcall(function()
+		if fromActor then
+			local m = (actorSrc :: Model):Clone()
+			for _, d in m:GetDescendants() do
+				if d:IsA("LuaSourceContainer") then
+					d:Destroy()
+				end
+			end
+			return m
+		end
 		local desc = Instance.new("HumanoidDescription")
 		desc.HeadColor = who.Skin
 		desc.TorsoColor = who.Shirt
@@ -307,7 +320,9 @@ local function buildCamp(raft: Model, entry: any, who: any): Model?
 		hank.Name = "Helper"
 		hank:SetAttribute("HelperName", who.Name)
 		camp:SetAttribute("Helper", who.Name)
-		hat(hank, who.Hat, who.HatColor)
+		if not fromActor then
+			hat(hank, who.Hat, who.HatColor)
+		end
 		local root = hank:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
 			root.Anchored = true
@@ -321,6 +336,38 @@ local function buildCamp(raft: Model, entry: any, who: any): Model?
 		local hipHeight = if humanoid then humanoid.HipHeight else 2
 		local rootHalf = if root then root.Size.Y / 2 else 1
 		hank:PivotTo(face * CFrame.new(0, top - at.Y + hipHeight + rootHalf, 1))
+		if fromActor then
+			-- an AI actor's pivot is not at its hips: stand it on the deck by its feet, and give it the idle loop
+			-- (it comes in a T-pose)
+			local box, size = hank:GetBoundingBox()
+			hank:PivotTo(hank:GetPivot() + Vector3.new(0, top - (box.Position.Y - size.Y / 2), 0))
+			local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+			if humanoid and not animator then
+				animator = Instance.new("Animator")
+				animator.Parent = humanoid
+			end
+			if animator then
+				-- started only once the camp is in the world, or it never reaches the players' screens
+				local actorModel = hank :: Model
+				task.spawn(function()
+					while actorModel.Parent and not actorModel:IsDescendantOf(workspace) do
+						task.wait(0.2)
+					end
+					if not actorModel.Parent then
+						return
+					end
+					local anim = Instance.new("Animation")
+					anim.AnimationId = "rbxassetid://" .. Config.CUTSCENE_ANIMS.Idle
+					local ok2, track = pcall(function()
+						return (animator :: Animator):LoadAnimation(anim)
+					end)
+					if ok2 and track then
+						track.Looped = true
+						track:Play()
+					end
+				end)
+			end
+		end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Talk"
 		prompt.ObjectText = who.Name

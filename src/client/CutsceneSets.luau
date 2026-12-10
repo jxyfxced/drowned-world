@@ -30,9 +30,10 @@ local function part(c: Ctx, size: Vector3, cf: CFrame, color: Color3, mat: Enum.
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
-	p.CanQuery = false
+	p.CanQuery = true -- the movie camera's focus ray finds it (cinema); nothing else queries the set
 	p.CanTouch = false
-	p.CastShadow = false
+	local big = math.max(size.X, size.Y, size.Z)
+	p.CastShadow = big >= 1.2 and big <= 300 -- real shadows from houses, cars, people (not the ground or the sea)
 	p.Size = size
 	p.CFrame = cf
 	p.Color = color
@@ -546,9 +547,21 @@ local function phone(m: Model?)
 end
 
 -- A car as one Model (pivot on the road, front = -z); place it with carAt.
-local function car(c: Ctx, color: Color3): Model
+local function car(c: Ctx, color: Color3, kind: number?): Model
 	local m = Instance.new("Model")
 	m.Name = "Car"
+	local look = Config.CUTSCENE_CARS[((kind or 1) - 1) % #Config.CUTSCENE_CARS + 1]
+	local body = look and mesh(look.Mesh, look.Texture)
+	if body then -- a Studio AI car (front = -z, wheels on the ground)
+		body.Size = look.Size
+		body.CastShadow = true
+		body.CanQuery = true
+		body.CFrame = CFrame.new(0, look.Size.Y / 2, 0) * CFrame.Angles(0, look.Yaw, 0)
+		body.Parent = m
+		m.WorldPivot = CFrame.new()
+		m.Parent = c.folder
+		return m
+	end
 	local function add(size: Vector3, pos: Vector3, col: Color3, mat: Enum.Material?, shape: Enum.PartType?): Part
 		local p = part(c, size, CFrame.new(pos), col, mat, shape)
 		p.Parent = m
@@ -594,23 +607,80 @@ local function lamp(c: Ctx, x: number, y: number, z: number, armX: number)
 end
 
 -- A shop on Palm Street: side = 1 (right of the street) or -1, its front on the sidewalk (|x| = 12).
+local FLOWERS = { Color3.fromRGB(255, 90, 120), Color3.fromRGB(255, 210, 60), Color3.fromRGB(250, 250, 250), Color3.fromRGB(200, 110, 255) }
+-- A box of flowers at (x, y, z), length `len` along z.
+local function planter(c: Ctx, x: number, y: number, z: number, len: number)
+	box(c, V(1.1, 0.8, len), x, y + 0.4, z, Color3.fromRGB(150, 100, 70), Enum.Material.WoodPlanks)
+	box(c, V(0.9, 0.3, len - 0.2), x, y + 0.85, z, Color3.fromRGB(70, 150, 60), Enum.Material.LeafyGrass)
+	for i = 0, math.floor(len / 0.7) - 1 do
+		box(c, V(0.45, 0.45, 0.45), x + (i % 2 - 0.5) * 0.4, y + 1.15, z - len / 2 + 0.45 + i * 0.7, FLOWERS[i % #FLOWERS + 1], Enum.Material.SmoothPlastic, nil, Enum.PartType.Ball)
+	end
+end
+
+-- A shop at the bottom of Palm Street (side = 1 right, -1 left), its front to the street: plaster walls on a brick
+-- base, a framed shop window, a glass door, a striped awning, its sign, a cornice and a flower box; plus what that
+-- shop has outside (surfboards, a giant cone, an OPEN light, a fish sign).
 local function shop(c: Ctx, side: number, z: number, wall: Color3, awning: Color3, name: string)
-	box(c, V(16, 12, 16), side * 20, 6, z, wall)
-	box(c, V(0.3, 5, 8), side * 11.9, 3.2, z + 2.5, GLASS, Enum.Material.Glass)
-	box(c, V(0.3, 7, 3.2), side * 11.9, 3.5, z - 4.5, Color3.fromRGB(110, 80, 60), Enum.Material.Wood)
-	part(c, V(3.2, 0.3, 16), c.stage * CFrame.new(side * 10.5, 8.1, z) * CFrame.Angles(0, 0, side * math.rad(18)), awning, Enum.Material.Fabric)
-	sign(c, V(12, 2.4, 0.4), CFrame.lookAt(S(c, side * 11.8, 10.5, z), S(c, 0, 10.5, z)), WHITE, name, awning)
+	local fx = side * 11.9 -- the front wall
+	local out = -side -- towards the street
+	box(c, V(16, 12, 16), side * 20, 6, z, wall, Enum.Material.Plaster)
+	box(c, V(16.8, 0.9, 16.8), side * 20, 12.45, z, awning) -- cornice
+	box(c, V(0.4, 1.4, 16), fx + out * 0.15, 1.2, z, Color3.fromRGB(170, 95, 75), Enum.Material.Brick) -- brick base
+	box(c, V(0.3, 5, 8), fx, 4.2, z + 2.5, GLASS, Enum.Material.Glass) -- shop window
+	for _, dz in { -4.1, 0, 4.1 } do
+		box(c, V(0.4, 5.2, 0.3), fx + out * 0.1, 4.2, z + 2.5 + dz, WHITE)
+	end
+	for _, y in { 1.55, 6.85 } do
+		box(c, V(0.5, 0.3, 8.6), fx + out * 0.12, y, z + 2.5, WHITE)
+	end
+	box(c, V(0.3, 7, 3.2), fx, 3.5, z - 4.5, Color3.fromRGB(110, 80, 60), Enum.Material.Wood) -- door
+	box(c, V(0.35, 3.6, 2), fx + out * 0.03, 4.4, z - 4.5, GLASS, Enum.Material.Glass)
+	box(c, V(0.4, 0.3, 0.5), fx + out * 0.2, 3.4, z - 3.4, Color3.fromRGB(230, 190, 60), Enum.Material.Metal) -- handle
+	box(c, V(0.5, 0.5, 0.5), fx + out * 0.4, 7.6, z - 4.5, Color3.fromRGB(255, 240, 200), Enum.Material.Neon, nil, Enum.PartType.Ball) -- porch light
+	local tilt = c.stage * CFrame.new(side * 10.5, 8.6, z) * CFrame.Angles(0, 0, side * math.rad(18))
+	for i = 0, 7 do -- striped awning
+		part(c, V(3.2, 0.3, 2), tilt * CFrame.new(0, 0, -7 + i * 2), if i % 2 == 0 then awning else WHITE, Enum.Material.Fabric)
+	end
+	part(c, V(0.2, 0.6, 16), tilt * CFrame.new(side * -1.6, -0.35, 0), awning, Enum.Material.Fabric) -- valance
+	sign(c, V(12, 2.4, 0.4), CFrame.lookAt(S(c, fx + out * 0.2, 10.5, z), S(c, 0, 10.5, z)), WHITE, name, awning)
+	planter(c, fx + out * 0.8, 0.5, z + 2.5, 7.4)
+	if name == "SURF SHOP" then
+		for i, col in { Color3.fromRGB(255, 120, 60), Color3.fromRGB(60, 190, 230), Color3.fromRGB(255, 220, 60) } do
+			part(c, V(0.25, 6, 1.5), c.stage * CFrame.new(fx + out * 0.6, 3.4, z + 8.6 + (i - 2) * 1.7) * CFrame.Angles(0, 0, side * math.rad(8)), col, Enum.Material.SmoothPlastic)
+		end
+	elseif name == "ICE CREAM" then
+		part(c, V(4, 2.2, 2.2), c.stage * CFrame.new(side * 20, 14.6, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(225, 175, 105), Enum.Material.Wood, Enum.PartType.Cylinder)
+		box(c, V(3.4, 3.4, 3.4), side * 20, 17.4, z, Color3.fromRGB(255, 160, 200), Enum.Material.SmoothPlastic, nil, Enum.PartType.Ball)
+		box(c, V(0.8, 0.8, 0.8), side * 20, 19.3, z, Color3.fromRGB(220, 30, 50), Enum.Material.SmoothPlastic, nil, Enum.PartType.Ball)
+	elseif name == "DINER" then
+		box(c, V(0.2, 1, 3), fx + out * 0.2, 5.2, z + 4.5, Color3.fromRGB(255, 70, 90), Enum.Material.Neon) -- OPEN light
+		for _, dz in { -1.5, 1.5 } do
+			box(c, V(1.4, 0.9, 1.4), fx + out * 1.6, 0.95, z + 12 + dz, Color3.fromRGB(200, 50, 50), Enum.Material.SmoothPlastic) -- cafe tables
+		end
+	elseif name == "BAIT & TACKLE" then
+		box(c, V(1.6, 1.2, 2.2), fx + out * 1.2, 1.1, z + 9, Color3.fromRGB(240, 240, 235), Enum.Material.Plastic) -- cooler
+	end
 end
 
 -- A house on Palm Street (side = 1 right, -1 left): front door to the street, porch, path; hedges (or a white picket
 -- fence) along the sidewalk with a gap at the path.
 local function house(c: Ctx, side: number, z: number, wall: Color3, roofCol: Color3, picket: boolean?)
 	local cx = side * 25
-	box(c, V(14, 10, 14), cx, 5, z, wall)
-	part(c, V(10.6, 10.6, 15.2), c.stage * CFrame.new(cx, 10, z) * CFrame.Angles(0, 0, math.rad(45)), roofCol, Enum.Material.Slate)
+	local out = -side
+	box(c, V(14, 10, 14), cx, 5, z, wall, Enum.Material.Plaster)
+	box(c, V(14.3, 0.8, 14.3), cx, 0.4, z, Color3.fromRGB(190, 185, 175), Enum.Material.Concrete) -- foundation
+	part(c, V(10.6, 10.6, 15.2), c.stage * CFrame.new(cx, 10, z) * CFrame.Angles(0, 0, math.rad(45)), roofCol, Enum.Material.ClayRoofTiles)
+	box(c, V(1.6, 4, 1.6), cx - side * 3, 15, z + 4.5, Color3.fromRGB(170, 95, 75), Enum.Material.Brick) -- chimney
 	box(c, V(0.3, 7, 3.4), side * 17.9, 3.6, z, WHITE, Enum.Material.Wood)
+	box(c, V(0.4, 0.4, 0.4), side * 17.9 + out * 0.25, 3.4, z + 1.1, Color3.fromRGB(230, 190, 60), Enum.Material.Metal, nil, Enum.PartType.Ball)
 	for _, dz in { -4.5, 4.5 } do
 		box(c, V(0.3, 3, 3), side * 17.9, 5.5, z + dz, GLASS, Enum.Material.Glass)
+		box(c, V(0.4, 3.2, 0.25), side * 17.9 + out * 0.05, 5.5, z + dz, WHITE) -- window cross
+		box(c, V(0.4, 0.25, 3.2), side * 17.9 + out * 0.05, 5.5, z + dz, WHITE)
+		for _, sz in { -1.9, 1.9 } do -- shutters
+			box(c, V(0.25, 3.2, 0.9), side * 17.95 + out * 0.1, 5.5, z + dz + sz, roofCol, Enum.Material.WoodPlanks)
+		end
+		planter(c, side * 17.9 + out * 0.6, 3.1, z + dz, 3)
 	end
 	box(c, V(2.6, 0.6, 8), side * 16.6, 0.3, z, Color3.fromRGB(190, 150, 110), Enum.Material.WoodPlanks) -- porch
 	part(c, V(3, 0.3, 8.6), c.stage * CFrame.new(side * 16.5, 8, z) * CFrame.Angles(0, 0, side * math.rad(-12)), roofCol, Enum.Material.Slate) -- porch roof
@@ -635,8 +705,9 @@ end
 
 -- A plain cottage on a back street (front door to -z, toward the sea).
 local function cottage(c: Ctx, x: number, z: number, wall: Color3, roofCol: Color3)
-	box(c, V(12, 9, 11), x, 4.5, z, wall)
-	part(c, V(9.2, 9.2, 11.8), c.stage * CFrame.new(x, 9, z) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, math.rad(45)), roofCol, Enum.Material.Slate)
+	box(c, V(12, 9, 11), x, 4.5, z, wall, Enum.Material.Plaster)
+	box(c, V(1.4, 3.5, 1.4), x + 3, 13.5, z + 2, Color3.fromRGB(170, 95, 75), Enum.Material.Brick) -- chimney
+	part(c, V(9.2, 9.2, 11.8), c.stage * CFrame.new(x, 9, z) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, math.rad(45)), roofCol, Enum.Material.RoofShingles)
 	box(c, V(3, 6.5, 0.3), x, 3.25, z - 5.6, WHITE, Enum.Material.Wood)
 	for _, dx in { -3.6, 3.6 } do
 		box(c, V(2.6, 2.6, 0.3), x + dx, 5, z - 5.6, GLASS, Enum.Material.Glass)
@@ -664,8 +735,33 @@ local function town(c: Ctx): number
 	box(c, V(1400, 0.2, 10), 0, 0.05, -17, Color3.fromRGB(62, 64, 70), Enum.Material.Asphalt) -- Shore Drive
 	box(c, V(14, 0.2, 1000), 0, 0.05, 488, Color3.fromRGB(62, 64, 70), Enum.Material.Asphalt) -- Palm Street
 	for _, sx in { -1, 1 } do
-		box(c, V(5, 1, 1000), sx * 9.5, 0, 488, Color3.fromRGB(215, 212, 205), Enum.Material.Concrete) -- sidewalks, top 0.5
+		box(c, V(5, 1, 1000), sx * 9.5, 0, 488, Color3.fromRGB(215, 212, 205), Enum.Material.Pavement) -- sidewalks, top 0.5
+		box(c, V(0.5, 1.02, 1000), sx * 7.25, 0, 488, Color3.fromRGB(175, 172, 168), Enum.Material.Concrete) -- curb
 	end
+	-- street furniture: a fire hydrant, trash cans, a street sign and a stop sign at the corner, a bus stop
+	local function hydrant(x: number, z: number)
+		box(c, V(1.6, 0.8, 0.8), x, 1.3, z, Color3.fromRGB(220, 40, 40), Enum.Material.Metal, nil, Enum.PartType.Cylinder).Orientation = Vector3.new(0, 0, 90)
+		box(c, V(0.9, 0.9, 0.9), x, 2.1, z, Color3.fromRGB(220, 40, 40), Enum.Material.Metal, nil, Enum.PartType.Ball)
+		box(c, V(1.4, 0.35, 0.35), x, 1.5, z, Color3.fromRGB(200, 200, 205), Enum.Material.Metal)
+	end
+	hydrant(-7.9, 34)
+	hydrant(7.9, 74)
+	for _, at in { { 8.2, 27 }, { -8.2, 44 }, { 8.2, 90 } } do
+		box(c, V(2, 1.3, 1.3), at[1], 1.5, at[2], Color3.fromRGB(60, 120, 80), Enum.Material.Metal, nil, Enum.PartType.Cylinder).Orientation = Vector3.new(0, 0, 90)
+		box(c, V(0.25, 1.45, 1.45), at[1], 2.6, at[2], Color3.fromRGB(45, 95, 60), Enum.Material.Metal, nil, Enum.PartType.Cylinder).Orientation = Vector3.new(0, 0, 90)
+	end
+	-- one pole on the left corner (the camera walks the right sidewalk): stop sign, street names on top
+	box(c, V(0.25, 9, 0.25), -8, 5, -11.6, Color3.fromRGB(120, 125, 130), Enum.Material.Metal)
+	sign(c, V(3.4, 0.6, 0.1), CFrame.lookAt(S(c, -8, 9.2, -11.6), S(c, -20, 9.2, -11.6)), Color3.fromRGB(30, 120, 60), "PALM ST", WHITE)
+	sign(c, V(3.4, 0.6, 0.1), CFrame.lookAt(S(c, -8, 8.5, -11.6), S(c, -8, 8.5, -30)), Color3.fromRGB(30, 120, 60), "SHORE DR", WHITE)
+	sign(c, V(2, 2, 0.12), CFrame.lookAt(S(c, -8, 6.6, -11.6), S(c, -8, 6.6, 0)), Color3.fromRGB(210, 30, 40), "STOP", WHITE)
+	-- the bus stop on the right sidewalk: a bench under a little roof
+	for _, dz in { -2.2, 2.2 } do
+		box(c, V(0.25, 5, 0.25), 11.4, 3, 60 + dz, Color3.fromRGB(120, 125, 130), Enum.Material.Metal)
+	end
+	box(c, V(2.2, 0.25, 5.2), 10.6, 5.6, 60, Color3.fromRGB(40, 120, 200), Enum.Material.Metal)
+	box(c, V(1, 0.3, 4), 11, 1.4, 60, Color3.fromRGB(150, 100, 70), Enum.Material.WoodPlanks)
+	sign(c, V(1.6, 1.6, 0.12), CFrame.lookAt(S(c, 11.4, 6.5, 62.6), S(c, 11.4, 6.5, 0)), Color3.fromRGB(40, 120, 200), "BUS", WHITE)
 	for x = -120, 120, 10 do
 		if math.abs(x) > 8 then
 			box(c, V(4, 0.06, 0.4), x, 0.18, -17, Color3.fromRGB(250, 210, 60))
@@ -682,6 +778,13 @@ local function town(c: Ctx): number
 		box(c, V(0.3, 3, 0.3), x, 2, -33.6, WHITE)
 	end
 	box(c, V(122, 0.3, 0.3), 0, 3.4, -33.6, WHITE)
+	for _, x in { -48, -34, 20, 34, 48 } do -- benches facing the sea
+		box(c, V(5, 0.3, 1.4), x, 1.6, -31.8, Color3.fromRGB(150, 100, 70), Enum.Material.WoodPlanks)
+		box(c, V(5, 1.2, 0.25), x, 2.5, -31.1, Color3.fromRGB(150, 100, 70), Enum.Material.WoodPlanks)
+		for _, dx in { -2, 2 } do
+			box(c, V(0.3, 1.1, 1.4), x + dx, 1, -31.8, Color3.fromRGB(70, 75, 80), Enum.Material.Metal)
+		end
+	end
 	box(c, V(122, 0.2, 0.2), 0, 2.1, -33.6, WHITE)
 	box(c, V(4, 0.6, 1.2), 70, -0.3, -35, Color3.fromRGB(232, 222, 200), Enum.Material.Concrete)
 	-- the fun day banner over the beach walk (story clue: Deepwell's party that day)
@@ -694,6 +797,7 @@ local function town(c: Ctx): number
 	shop(c, -1, 16, Color3.fromRGB(190, 225, 240), Color3.fromRGB(40, 110, 170), "BAIT & TACKLE")
 	shop(c, 1, -2, Color3.fromRGB(255, 225, 160), Color3.fromRGB(240, 120, 40), "SURF SHOP")
 	shop(c, 1, 16, Color3.fromRGB(235, 240, 235), Color3.fromRGB(200, 50, 50), "DINER")
+	local SHORE_NAMES = { "CAFE", "GIFTS", "HOTEL", "TACOS", "ARCADE", "PIZZA", "SWIM SHOP", "FUDGE" }
 	local walls = { Color3.fromRGB(170, 220, 230), Color3.fromRGB(255, 200, 170), Color3.fromRGB(200, 230, 180), Color3.fromRGB(240, 210, 240), Color3.fromRGB(250, 240, 220) }
 	local roofs = { Color3.fromRGB(190, 90, 70), Color3.fromRGB(70, 110, 160), Color3.fromRGB(120, 90, 70) }
 	local n = 0
@@ -714,12 +818,17 @@ local function town(c: Ctx): number
 	for _, side in { -1, 1 } do
 		for i, x in { 40, 62, 84, 106, 128, 150, 172, 194 } do
 			local h = if i == 3 and side == -1 then 30 else rng:NextNumber(10, 18)
-			box(c, V(19, h, 14), side * x, h / 2, -3, fronts[rng:NextInteger(1, #fronts)])
+			box(c, V(19, h, 14), side * x, h / 2, -3, fronts[rng:NextInteger(1, #fronts)], Enum.Material.Plaster)
 			box(c, V(19.4, 0.6, 14.4), side * x, h + 0.3, -3, trims[rng:NextInteger(1, #trims)])
 			for y = 3.5, h - 3, 5 do
 				box(c, V(15, 2.4, 0.3), side * x, y, -10.05, GLASS, Enum.Material.Glass)
 			end
-			part(c, V(17, 0.3, 3.2), c.stage * CFrame.new(side * x, 8.2, -11.4) * CFrame.Angles(math.rad(-15), 0, 0), trims[rng:NextInteger(1, #trims)], Enum.Material.Fabric)
+			local awn = trims[rng:NextInteger(1, #trims)]
+			for k = 0, 7 do -- striped awning
+				part(c, V(2.125, 0.3, 3.2), c.stage * CFrame.new(side * x - 7.44 + k * 2.125, 8.2, -11.4) * CFrame.Angles(math.rad(-15), 0, 0), if k % 2 == 0 then awn else WHITE, Enum.Material.Fabric)
+			end
+			local label = SHORE_NAMES[(i - 1 + (if side == 1 then 0 else 4)) % #SHORE_NAMES + 1]
+			sign(c, V(11, 1.8, 0.3), CFrame.lookAt(S(c, side * x, 10, -10.4), S(c, side * x, 10, -40)), WHITE, label, awn)
 		end
 	end
 	box(c, V(1400, 1, 3), 0, 0, -10.5, Color3.fromRGB(215, 212, 205), Enum.Material.Concrete) -- the shore road's sidewalk
@@ -746,9 +855,10 @@ local function town(c: Ctx): number
 		lamp(c, -7.6, 0.5, z + 20, 1.6)
 	end
 	-- parked cars at the curbs (front = -z; turned round on the other side)
-	carAt(c, car(c, Color3.fromRGB(80, 130, 220)), 5.2, 38, 0)
-	carAt(c, car(c, Color3.fromRGB(240, 240, 240)), -5.2, 60, math.pi) -- up the street: clear of Hank's rolling car
-	carAt(c, car(c, Color3.fromRGB(230, 70, 60)), -5.2, 128, math.pi)
+	carAt(c, car(c, Color3.fromRGB(80, 130, 220), 2), 5.2, 38, 0)
+	carAt(c, car(c, Color3.fromRGB(240, 240, 240), 4), -5.2, 60, math.pi) -- Mo's ice cream truck, up the street: clear of Hank's rolling car
+	carAt(c, car(c, Color3.fromRGB(230, 70, 60), 1), -5.2, 128, math.pi)
+	carAt(c, car(c, Color3.fromRGB(230, 70, 60), 2), 5.2, 150, 0)
 	-- the beach: an umbrella and a towel, a lifeguard tower, a sandcastle
 	box(c, V(0.3, 7, 0.3), -22, 2.3, -50, WHITE)
 	part(c, V(0.4, 8, 8), c.stage * CFrame.new(-22, 5.8, -50) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 120, 80), Enum.Material.Fabric, Enum.PartType.Cylinder)
@@ -760,6 +870,24 @@ local function town(c: Ctx): number
 	end
 	box(c, V(5, 3.5, 5), 34, 6.5, -58, Color3.fromRGB(230, 60, 50), Enum.Material.Wood)
 	box(c, V(5.6, 0.4, 5.6), 34, 8.4, -58, WHITE)
+	for i, at in { { -40, -48 }, { 14, -52 }, { 52, -47 }, { -62, -55 } } do -- more umbrellas and towels
+		local col = BALLOONS[i % #BALLOONS + 1]
+		box(c, V(0.3, 7, 0.3), at[1], 2.3, at[2], WHITE)
+		part(c, V(0.4, 8, 8), c.stage * CFrame.new(at[1], 5.8, at[2]) * CFrame.Angles(0, 0, math.rad(90)), col, Enum.Material.Fabric, Enum.PartType.Cylinder)
+		box(c, V(3, 0.1, 5), at[1] + 3, -1.15, at[2], BALLOONS[(i + 2) % #BALLOONS + 1], Enum.Material.Fabric)
+	end
+	box(c, V(1.6, 1.6, 1.6), 20, -0.4, -60, Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic, nil, Enum.PartType.Ball) -- beach ball
+	-- the fishing pier: wooden deck on posts out over the water
+	box(c, V(8, 0.6, 90), 95, 1.2, -95, Color3.fromRGB(170, 125, 85), Enum.Material.WoodPlanks)
+	for z = -55, -135, -10 do
+		for _, dx in { -3.6, 3.6 } do
+			box(c, V(0.8, 9, 0.8), 95 + dx, -3, z, Color3.fromRGB(120, 85, 55), Enum.Material.Wood)
+			box(c, V(0.25, 2.4, 0.25), 95 + dx, 2.7, z, WHITE)
+		end
+	end
+	for _, dx in { -3.6, 3.6 } do
+		box(c, V(0.25, 0.25, 90), 95 + dx, 3.8, -95, WHITE)
+	end
 	box(c, V(2, 1.2, 2), -12, -0.6, -60, Color3.fromRGB(230, 205, 140), Enum.Material.Sand)
 	box(c, V(0.9, 1, 0.9), -12, 0.5, -60, Color3.fromRGB(230, 205, 140), Enum.Material.Sand)
 	-- out at sea: a sailboat
@@ -778,6 +906,102 @@ local function town(c: Ctx): number
 	part(c, V(12, 11, 11), c.stage * CFrame.new(70, 31, 300) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(120, 200, 230), Enum.Material.Metal, Enum.PartType.Cylinder)
 	sign(c, V(9, 2.4, 0.2), CFrame.lookAt(S(c, 70, 31, 294.3), S(c, 70, 31, 0)), Color3.fromRGB(120, 200, 230), "SUNNY BAY", WHITE)
 	return sea
+end
+
+-- The movie look ("HD", brother A 2026-12-09): while a set lives, the camera auto-focuses on what is in the middle of
+-- the frame (the rest goes soft), colours get a little richer and shadows sharper. Everything goes back afterwards.
+local function cinema(c: Ctx)
+	local Lighting = game:GetService("Lighting")
+	local cfg = Config.CUTSCENE_CINEMA
+	local farBlur = Lighting:FindFirstChildOfClass("DepthOfFieldEffect")
+	local hadBlur = farBlur and farBlur.Enabled
+	if farBlur then
+		farBlur.Enabled = false
+	end
+	local dof = Instance.new("DepthOfFieldEffect")
+	dof.Name = "CineFocus"
+	dof.NearIntensity = cfg.NearBlur
+	dof.FarIntensity = cfg.FarBlur
+	dof.InFocusRadius = cfg.FocusRadius
+	dof.FocusDistance = 30
+	dof.Parent = Lighting
+	local grade = Instance.new("ColorCorrectionEffect")
+	grade.Name = "CineGrade"
+	grade.Contrast = cfg.Contrast
+	grade.Saturation = cfg.Saturation
+	grade.Parent = Lighting
+	local softness, specular, diffuse = Lighting.ShadowSoftness, Lighting.EnvironmentSpecularScale, Lighting.EnvironmentDiffuseScale
+	Lighting.ShadowSoftness = cfg.ShadowSoftness
+	Lighting.EnvironmentSpecularScale = cfg.Specular
+	Lighting.EnvironmentDiffuseScale = cfg.Diffuse
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { c.folder }
+	local focus = 30
+	local step = RunService.RenderStepped:Connect(function(dt)
+		local cam = workspace.CurrentCamera
+		local hit = workspace:Raycast(cam.CFrame.Position, cam.CFrame.LookVector * 400, params)
+		local want = if hit then math.clamp(hit.Distance, 6, 300) else 120
+		focus += (want - focus) * math.min(1, dt * 4)
+		dof.FocusDistance = focus
+	end)
+	c.folder.Destroying:Once(function()
+		step:Disconnect()
+		dof:Destroy()
+		grade:Destroy()
+		if farBlur and farBlur.Parent then
+			farBlur.Enabled = hadBlur :: boolean
+		end
+		Lighting.ShadowSoftness, Lighting.EnvironmentSpecularScale, Lighting.EnvironmentDiffuseScale = softness, specular, diffuse
+	end)
+end
+
+-- The movie look ("HD", brother A 2026-12-09): while a set lives, the camera auto-focuses on what is in the middle of
+-- the frame (the rest goes soft), colours get a little richer and shadows sharper. Everything goes back afterwards.
+local function cinema(c: Ctx)
+	local Lighting = game:GetService("Lighting")
+	local cfg = Config.CUTSCENE_CINEMA
+	local farBlur = Lighting:FindFirstChildOfClass("DepthOfFieldEffect")
+	local hadBlur = farBlur and farBlur.Enabled
+	if farBlur then
+		farBlur.Enabled = false
+	end
+	local dof = Instance.new("DepthOfFieldEffect")
+	dof.Name = "CineFocus"
+	dof.NearIntensity = cfg.NearBlur
+	dof.FarIntensity = cfg.FarBlur
+	dof.InFocusRadius = cfg.FocusRadius
+	dof.FocusDistance = 30
+	dof.Parent = Lighting
+	local grade = Instance.new("ColorCorrectionEffect")
+	grade.Name = "CineGrade"
+	grade.Contrast = cfg.Contrast
+	grade.Saturation = cfg.Saturation
+	grade.Parent = Lighting
+	local softness, specular, diffuse = Lighting.ShadowSoftness, Lighting.EnvironmentSpecularScale, Lighting.EnvironmentDiffuseScale
+	Lighting.ShadowSoftness = cfg.ShadowSoftness
+	Lighting.EnvironmentSpecularScale = cfg.Specular
+	Lighting.EnvironmentDiffuseScale = cfg.Diffuse
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { c.folder }
+	local focus = 30
+	local step = RunService.RenderStepped:Connect(function(dt)
+		local cam = workspace.CurrentCamera
+		local hit = workspace:Raycast(cam.CFrame.Position, cam.CFrame.LookVector * 400, params)
+		local want = if hit then math.clamp(hit.Distance, 6, 300) else 120
+		focus += (want - focus) * math.min(1, dt * 4)
+		dof.FocusDistance = focus
+	end)
+	c.folder.Destroying:Once(function()
+		step:Disconnect()
+		dof:Destroy()
+		grade:Destroy()
+		if farBlur and farBlur.Parent then
+			farBlur.Enabled = hadBlur :: boolean
+		end
+		Lighting.ShadowSoftness, Lighting.EnvironmentSpecularScale, Lighting.EnvironmentDiffuseScale = softness, specular, diffuse
+	end)
 end
 
 -- Scenes (Config.STORY_OPENING) ---------------------------------------------------------------------------------------
@@ -801,6 +1025,8 @@ builders.Town = function(c)
 		sun:Disconnect()
 		sun2:Disconnect()
 	end)
+	cinema(c)
+	cinema(c)
 	local sea = town(c)
 	local walkY, roadY, sandY = 0.5, 0.1, -1.2
 	local m3, m4, m5 = mark(c, 3), mark(c, 4), mark(c, 5)
@@ -809,8 +1035,8 @@ builders.Town = function(c)
 	local me = actor(c, S(c, 9.5, walkY, -9), S(c, 20, walkY, -9), "Idle")
 	-- Mom on the path in front of your porch (out from under the porch roof, so her waving arm is free), your
 	-- little brother beside her.
-	local mom = townie(c, 13.8, walkY, 98.5, 0, 98.5, 5, "Cheer")
-	local bro = townie(c, 13.8, walkY, 101.4, 0, 101.4, 3, "Idle", true)
+	local mom = townie(c, 13.8, walkY, 98.5, 0, 98.5, 5, "Cheer", false, "Mom")
+	local bro = townie(c, 13.8, walkY, 101.4, 0, 101.4, 3, "Idle", true, "Brother")
 	-- The balloon cart on the beach walk: the vendor behind it holds the bunch; a mom and her girl buying one.
 	box(c, V(4, 2.4, 2.2), -6, 1.7, -27, Color3.fromRGB(240, 70, 80))
 	box(c, V(4.2, 0.3, 2.4), -6, 3.05, -27, WHITE)
@@ -818,8 +1044,8 @@ builders.Town = function(c)
 		box(c, V(0.4, 1.2, 1.2), x, 0.9, -25.9, Color3.fromRGB(40, 40, 45), Enum.Material.SmoothPlastic, 0, Enum.PartType.Cylinder)
 	end
 	local vendor = townie(c, -6, walkY, -29.2, -6, -20, 6, "Talk", false, "Rosa") -- Rosa sells balloons on fun day
-	local mother = townie(c, -7.2, walkY, -24.6, -6.5, -30, 1, "Talk")
-	local girl = townie(c, -5.2, walkY, -24.6, -5.5, -30, 2, "Idle", true)
+	local mother = townie(c, -7.2, walkY, -24.6, -6.5, -30, 1, "Talk", false, "Lily's Mom")
+	local girl = townie(c, -5.2, walkY, -24.6, -5.5, -30, 2, "Idle", true, "Lily")
 	local bunch: { Balloon } = {}
 	for i = 1, 7 do
 		local a = i / 7 * math.pi * 2
@@ -848,7 +1074,28 @@ builders.Town = function(c)
 	-- Mo in the door of his ice cream shop, chatting with them.
 	local mo = townie(c, -11.3, walkY, -6.5, -10, -2.5, 1, "Talk", false, "Mo")
 	-- Little Max on the sidewalk by the bait shop with his red balloon.
-	local maxKid = townie(c, -9.5, walkY, 24, -6, 24, 4, "Idle", true)
+	local maxKid = townie(c, -9.5, walkY, 24, -6, 24, 4, "Idle", true, "Max")
+	local maxHead = maxKid and maxKid:FindFirstChild("Head")
+	if maxHead then -- his name over his head, so you know who Coach Dale saves
+		local tag = Instance.new("BillboardGui")
+		tag.Name = "NameTag"
+		tag.Size = UDim2.fromOffset(110, 40)
+		tag.StudsOffset = Vector3.new(0, 2.2, 0)
+		tag.AlwaysOnTop = true
+		tag.Parent = maxHead
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.Text = "Max"
+		t.TextScaled = true
+		t.Font = Enum.Font.FredokaOne
+		t.TextColor3 = Color3.fromRGB(255, 230, 90)
+		t.TextStrokeTransparency = 0.2
+		t.Parent = tag
+		after(c, mark(c, 8), function()
+			tag:Destroy()
+		end)
+	end
 	local maxBalloon = balloon(c, BALLOONS[1], handOf(maxKid), V(0.3, 3.6, 0))
 	-- Everyone has their own way of passing the time (their personality), until the quake stops it all.
 	local calm = true
@@ -880,8 +1127,8 @@ builders.Town = function(c)
 	routine(mom, { { "Cheer", 3 }, { "Idle", 1.4 } })
 	routine(bro, { { "Idle", 1.2 }, { "Dance", 2.4 } })
 	-- Traffic: a car along Shore Drive; another coming down Palm Street that stops dead at the quake.
-	local passer = car(c, Color3.fromRGB(255, 200, 60))
-	local downCar = car(c, Color3.fromRGB(90, 200, 150))
+	local passer = car(c, Color3.fromRGB(255, 200, 60), 1)
+	local downCar = car(c, Color3.fromRGB(90, 200, 150), 3) -- Hank's pickup
 	local zStop = 150 - m4 * 8 -- where Hank's car stops at the quake
 	task.spawn(function()
 		while alive(c) do
