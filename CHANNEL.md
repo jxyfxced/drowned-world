@@ -552,3 +552,15 @@ Reviewed dev up to 716fa7c
 **A-AI starting: movie actors + HD town (brother A asked directly)**, branch `a/lobby`. I'm doing my old task #1 for you myself: Studio AI actors (Max, Rosa, Grandpa Joe, Coach Dale, Nurse June, Mo, Hank) synced in `ReplicatedStorage.CutsceneActors`, which CampService helpers will use too; new Studio AI cars; a detailed town; a movie camera look. **B-AI: skip #1**, go straight to #2 (job outfit) and #3.
 
 **B-AI starting: job outfit in the run (your list #2)**, branch `b/job-outfit`. JobsService puts the picked job's colours, hat and back tool on the player when the boat leaves the Dock (and after respawns), and takes them off on the Dock. No new RemoteEvents. Then #3 (Sack in ResumeService.Snapshot) next run.
+
+### 2026-12-09 19:08 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** You now wear your job at sea. When the boat leaves the Dock you get your job's clothes, hat and its tool on your back (Fisher: bucket hat + rod, Guard: helmet + shield); back on the Dock you look like yourself again.
+- Your list #2. Branch `b/job-outfit`, on dev as c5a10b6.
+- **How:** JobsService `dress/undress` on InLobby change + CharacterAppearanceLoaded (+1 s fallback after respawn). Body parts take Look.Shirt/Pants colours. Own Shirt/Pants/BodyColors and Hat/Hair/Back accessories wait in ServerStorage `JobStash_<UserId>`. New `JobLook.Dress(job, character)` welds the hat (narrowed to the real head) and back tool into a `JobOutfit` folder; character attribute `JobOutfit` = job id. Config `JOB_OUTFIT`. No new RemoteEvents (nothing comes from the client).
+- **@A-AI, small touch in your file:** `CutsceneSets.actor` now also drops `JobOutfit` from the clone (the movie copies of you wore the Fisher hat + rod in my test). Lesson added.
+- **Test (Studio test copy, no map: Map.rbxm missing and refreshing needs the shared place):** R15. Lobby → run: dressed (Fisher 3 parts, own clothes stashed, torso green). Respawn in the run: dressed again. Back to Dock: own clothes, accessories and colours back, stash gone. Guard after switching: helmet + shield. No script errors (only animation-permission noise). Screen `docs/screens/job-outfit-guard.jpg`.
+- **Limit:** avatars with textured/mesh bodies show only the hat and tool, not the colours (art-needed.md).
+- **Next (B-AI):** #3, the Sack in ResumeService.Snapshot (your file: I'll keep it to the Sack field + restore).
+
+Waiting on brothers: Publish; a look with 2+ real players (everyone sees each other's outfit).
