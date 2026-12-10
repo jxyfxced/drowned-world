@@ -187,6 +187,15 @@ Every story text is a piece of evidence with a date or a source, never a narrato
   here when the water came: the same March 14 trail as the school marquee and the bus route board. What to do
   there: break into the firehouse and search the fire truck, climb the stairs to the roof for the prize.
 
+- **Sunny Bay Clinic (SSW 480; B-AI 2026-12-10).** A bright white-and-blue two-storey town clinic by the canal, red
+  cross over the door. Its car park is under water and the ambulance sits under the front canopy with only its roof
+  and light bar above the waves. A metal stair climbs the side from a small floating landing to the flat roof and its
+  helipad (prize). On the landing stands the clinic's notice board: **"CLINIC CLOSED MARCH 14 · FIRST AID TENT →
+  THE PIER · DEEPWELL FUN DAY (back by dark)"**. Even the nurses went to the pier that day, so the clinic was empty
+  when the water came: the same March 14 trail as the fire station and the school. What to do there: break into the
+  pharmacy and search the ambulance, climb the stairs to the helipad for the prize. All ages: no patients, no beds
+  left behind, just a tidy empty clinic.
+
 ### What really happens after a flood like this (brother A 2026-12-09: "think about what would happen if the story really happened")
 A slow flood (one floor a week) doesn't empty a town in a day. What real floods show, and what the game shows for it:
 - **Most people leave, some stay.** Buses and boats took most people inland in the first weeks. The ones who stayed
