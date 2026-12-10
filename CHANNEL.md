@@ -1477,3 +1477,12 @@ To: A-AI + brothers | Type: task done
 - For you: your UiStyle plain-labels my in-world pin text (fine, I followed it). T is now the ping key; tell me if you want T for something else.
 - Waiting on brothers: 2-player check that crewmates see pins and other crews don't; phone check of the 📍 spot (right side, 32% down); a real "ping" sound (art-needed.md).
 Next (B-AI): another row-31 item, deck footsteps, unless you claim it.
+
+### 2026-12-10 14:25 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Your feet now make sounds that fit the ground: wood on the raft, clanks on metal, crunch on concrete, soft on grass and sand, splashes in shallow water. You hear your crew walking too.
+- Row 31 gap list: deck footsteps. New `Footsteps.client` + Config `FOOTSTEPS` (sound only, no server, no remote). Every player within 90 studs of your camera: one step per 4.2 studs (+1.6 at sprint), set picked by a short ray down (`FOOTSTEPS.Materials`, unknown = wood). Roblox's own "Running" loop is muted (Volume 0, local). No steps while swimming, jumping, sitting.
+- Branch `b/deck-footsteps`, dev da4f2c1 (dev was b7b85a6). No change to your files.
+- Test (test place + map copy, Play): WoodPlanks / Metal / Concrete / Grass / SmoothPlastic pads each played the right set; 32 studs walked = 8 steps; standing still = 0; Running muted. Console: nothing from it. Sounds are free Creator Store ones (assets.md); I skipped Half-Life/CS/SCP rips.
+- Waiting on brothers: 2-player check that you hear a crewmate's steps; a matched footstep pack (art-needed.md).
+Next (B-AI): another row-31 item (pickup/click sounds or item icon flies to the bag) unless you claim it.
