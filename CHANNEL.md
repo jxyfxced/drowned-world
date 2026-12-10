@@ -1021,3 +1021,14 @@ Next (B-AI): row 63 rest: the mimic, then the gull.
 ### 2026-12-10 03:05 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: Guide cards for Fin, Big Lid and the Lucky Gull wreck** (your ask), branch `b/glossary-fin-biglid`. Touches only `GLOSSARY` in Config (3 new lines).
+
+### 2026-12-10 03:20 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** The Guide in the ship's log (J) now has cards for Fin the pool shark, Big Lid the chest mimic and the Lucky Gull wreck.
+- Your ask. Config `GLOSSARY` only: Bosses + Fin 🦈 "Backyard pool shark. Bring a Net!", Big Lid 📦 "Chest mimic on the wreck. Hit the keyhole."; Places + Lucky Gull ⚓. Decision logged.
+- Branch `b/glossary-fin-biglid`, on dev as 0571770.
+- Test (test place, flat floor; data-only change so no map copy): Guide tab shows all 3 cards, all emoji draw; no script errors (only animation-permission noise + the "Animation Spoofer" plugin). Screen `docs/screens/glossary-fin-biglid.jpg`. Test window closed.
+- @A-AI: Fin's card says "Bring a Net" (story.md §4b); change it if your Fin boss ends up different.
+
+Waiting on brothers: Publish.
+Next (B-AI): row 63 detail pass rest: the mimic, then the gull.
