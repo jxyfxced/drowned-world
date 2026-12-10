@@ -2420,6 +2420,25 @@ local Config = {
 		RainbowSeconds = 45, -- how long the dawn rainbow stays (client)
 	},
 
+	-- Ping wheel (tasks.md row 31 gap list, B-AI, PingService + Ping.client): tap T = "Look" pin where you aim;
+	-- hold T = a wheel of 4 pins (move the mouse toward one, let go). Phones: the 📍 button opens the wheel and the
+	-- pin goes where the camera looks. Only your crew sees it. The server checks kind, range and cooldown.
+	PING = {
+		Enabled = true,
+		Key = Enum.KeyCode.T,
+		HoldSeconds = 0.25, -- hold T longer than this = the wheel; shorter = a quick "Look" pin
+		Cooldown = 1, -- seconds between two pins from one player
+		MaxRange = 300, -- studs from your character to the pinned spot
+		Seconds = 6, -- how long a pin stays
+		Order = { "Look", "Danger", "Loot", "Help" }, -- wheel: top, right, bottom, left
+		Kinds = {
+			Look = { Icon = "👀", Label = "Look", Color = Color3.fromRGB(90, 190, 255) },
+			Danger = { Icon = "⚠️", Label = "Danger!", Color = Color3.fromRGB(255, 80, 70) },
+			Loot = { Icon = "💎", Label = "Loot", Color = Color3.fromRGB(255, 205, 70) },
+			Help = { Icon = "🆘", Label = "Help me!", Color = Color3.fromRGB(120, 230, 120), AtSelf = true }, -- on you
+		},
+	},
+
 	-- Supply drop (tasks.md row 73 extra 1, AI-picked, SupplyDropService): by day now and then a crate on a parachute
 	-- with red smoke falls into the sea near a played raft. Everyone sees the marker; the first player to reach it and
 	-- open it gets the loot for their whole raft. One drop at a time in the server.
