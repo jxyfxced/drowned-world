@@ -60,10 +60,10 @@ Cutscenes.Defs = {
 		Shots = {
 			-- Arrival (story.md Act I "Arrival"): it swats a dolphin out of the air on its way in (CutsceneSets DolphinSnap)
 			(function(): Shot
-				local s = shot(Vector3.new(-30, 9, -22), Vector3.new(-22, 11, -12), Vector3.new(0, 26, 40), 4.5, "It swats a dolphin out of the air!")
+				local s = shot(Vector3.new(-95, 20, -70), Vector3.new(-84, 22, -57), Vector3.new(0, 32, 32), 4.5, "It swats a dolphin out of the air!")
 				s.Set = "DolphinSnap"
 				s.At = Vector3.new(0, 0, 30)
-				s.Fov = 62
+				s.Fov = 70
 				return s
 			end)(),
 			shot(Vector3.new(0, 34, -118), Vector3.new(0, 30, -90), Vector3.new(0, 30, 114), 4, "Old stadium. Scoreboard stuck on MARCH 14."),

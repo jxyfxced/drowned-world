@@ -1666,7 +1666,7 @@ builders.DolphinSnap = function(c)
 	local function dolphin(): BasePart?
 		local d = mesh((look.Mesh :: string):gsub("^rbxassetid://", ""), (look.Texture :: string):gsub("^rbxassetid://", ""))
 		if d then
-			d.Size = look.Size * 2.2
+			d.Size = look.Size * 3
 			d.Parent = c.folder
 		end
 		return d
