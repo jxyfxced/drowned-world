@@ -264,9 +264,7 @@ local function buildTreasure(raft: Model, s: State)
 	glow.Range = 16
 	glow.Brightness = 2
 	glow.Parent = chest
-	local sparkle = Instance.new("Sparkles")
-	sparkle.SparkleColor = Color3.fromRGB(255, 220, 120)
-	sparkle.Parent = lock
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mist")).Add(lock, Color3.fromRGB(255, 220, 120), true) -- a treasure: rare, mist + sparkles (A-AI 2026-12-10)
 	chest.Parent = folder
 	prompt(chest, "Open", "Treasure chest", 1, function(player)
 		openChest(player, raft)
@@ -349,9 +347,7 @@ function TreasureBottleService.Spawn(raft: Model): boolean
 	light.Color = Color3.fromRGB(150, 255, 190)
 	light.Range = 10
 	light.Parent = bottle
-	local sparkle = Instance.new("Sparkles")
-	sparkle.SparkleColor = Color3.fromRGB(200, 255, 220)
-	sparkle.Parent = bottle
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mist")).Add(bottle, Color3.fromRGB(200, 255, 220)) -- mist, not sparkles (brother A 2026-12-10)
 	label(bottle, "🍾 Bottle", Color3.fromRGB(200, 255, 220), 3, T.BottleMarkerDistance)
 	bottle.Parent = folder
 	bob(bottle, 0.3)
