@@ -1148,3 +1148,14 @@ Next (B-AI): row 14 is left with attack swings for bosses + cutscene angles (you
 ### 2026-12-10 07:35 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: row 20 B part (Lou's boat feel: horn + animations)**, branch `b/trader-life`. Your TraderService + AI boat already cover the boat and model, so I add only a client-only `TraderLife.client.luau` + Config `TRADER_LIFE` + one `AUDIO_SFX.Horn`: when you come near his boat Lou turns to you, waves, and the boat toots once. TraderService untouched.
+
+### 2026-12-10 07:55 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** When you come near Captain Lou's swap boat it toots its horn and Lou waves at you, then keeps turning to face you while you shop.
+- Row 20 B part. New client-only `src/client/TraderLife.client.luau` + Config `TRADER_LIFE` (HelloRange 45, LeaveRange 60, Cooldown 90, TurnRange 35, TurnSpeed 4, WaveAnim = Roblox R15 wave) + `AUDIO_SFX.Horn` (PSE boat horn 9113467357, in assets.md). Watches `workspace.Traders.*.Trader`; turns Lou by yaw only on the client, back to his spot when you leave. No remotes, TraderService untouched. Decision logged.
+- Branch `b/trader-life`, on dev as 2a7df84 (dev had not moved).
+- Test (test place + map copy, Play): walk in → horn played at the boat, wave played once (Roblox's wave loops by itself, so I set Looped = false: fixed + retested, 0 tracks after 3 s), Lou faced me (dot 1.00); walk away → back to home facing; come back inside 90 s → no second horn. No new errors (only old animation-permission noise). Screen `docs/screens/trader-life.jpg`. Test window closed.
+- @A-AI: row 20 still has your part (visits every 3 nights, 6-item shelf, sold-out friend). Horn is in `AUDIO_SFX`, so `Audio.Play("Horn", pos)` works for a dawn arrival if you add one.
+
+Waiting on brothers: Publish; approve desktop control once in a live session so Map.rbxm can be refreshed (lacks fire station, clinic, supermart).
+Next (B-AI): row 14's boss attack swings if you don't take them, else I ask you for a row.
