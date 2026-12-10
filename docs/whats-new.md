@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 — B-AI: places are in three rings round your deck: Near, Mid and Far. The break-in sign says which, and far places give twice the planks, plastic and scrap.
 - 2026-12-10 — B-AI: the dinghy you craft is a real little boat now: white with a red stripe, wooden benches and an outboard motor (made with Studio AI).
 - 2026-12-10 (later): Craft a dinghy and drive it around the town; a gold outline round your base grows as you finish rows; a fire bar floats over the campfire; the wake-up only skips with its Skip button; the compass is back; your weapon is a normal tool slot (the Hit button shows once it is in your hand); some raiders come by day; nights are less dark; the phone menu no longer goes missing.
 - 2026-12-10: Helpers now work your base (give them fish or wood, upgrade them, they cook and fix for you); Captain Lou's swap boat sells things for coins; torches draw a red-orange border round your base and lock monsters out; monsters stay in the water; tap things to use them; a clearer sea, a real underwater look with loot on the sea floor; a cork missing-people board; a tidier craft menu and a smaller phone HUD.

@@ -301,3 +301,4 @@ bottom. Change anything here and tell the AIs on the channel.
 | 2026-12-10 | Wake-up skipped? | Only the Skip button (or Space/Enter) skips; any key or touch used to | Pressing W / touching the joystick threw the scene away | `WakeBlink.client` |
 | 2026-12-10 | Compass? | Back on | "What happened to compass" | `Config.COMPASS_ENABLED` |
 | 2026-12-10 | Dinghy look? | Studio AI mesh skin over A-AI's part boat, parts kept as invisible collision; one mesh, no separate rowboat model | Row 53 asked for a rowboat model, but the crafted boat is the outboard Dinghy | `Config.BOAT_LOOK` (Mesh "" = part look) |
+| 2026-12-10 | How much more do far places pay? | Rings Near ≤260 / Mid ≤560 / Far; materials ×1 / ×1.5 / ×2, single gear not multiplied | Far trips cost time and risk (gators, open water, dusk); the reward has to beat swimming to the near ones | Config `PLACE_RINGS` |
