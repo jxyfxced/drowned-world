@@ -47,6 +47,26 @@ local function part(m: Model, size: Vector3, color: Color3, mat: Enum.Material?,
 	return p
 end
 
+-- Makeover (brother A 2026-12-10: "all bosses and monsters need complete make over"): a Studio AI head mesh
+-- (Config.NIGHT_HUNTER_HEAD) replaces the ball head, jaw, teeth and eyes; the body segments and lure stay.
+local headTemplate: MeshPart? = nil
+task.spawn(function()
+	local look = Config.NIGHT_HUNTER_HEAD
+	if not look or look.Mesh == "" then
+		return
+	end
+	local ok, mesh = pcall(function()
+		return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	end)
+	if ok and mesh then
+		mesh.TextureID = look.Texture
+		mesh.Size = look.Size
+		mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch, mesh.CastShadow = true, false, false, false, false
+		mesh.Name = "HeadMesh"
+		headTemplate = mesh
+	end
+end)
+
 local function build(src: BasePart): Look
 	local m = Instance.new("Model")
 	m.Name = "Glowjaw"
@@ -75,6 +95,15 @@ local function build(src: BasePart): Look
 	end
 	local tail = part(m, Vector3.new(0.3, 2.4, 2), BODY)
 	tail.Name = "Tail"
+	if headTemplate then
+		local hm = headTemplate:Clone()
+		hm.Parent = m
+		for _, d in m:GetChildren() do
+			if d:IsA("BasePart") and (d == head or d == jaw or string.match(d.Name, "^Tooth") or string.match(d.Name, "^Eye")) then
+				d.Transparency = 1
+			end
+		end
+	end
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(120, 14)
 	gui.StudsOffset = Vector3.new(0, 4.5, 0)
@@ -232,6 +261,12 @@ RunService.RenderStepped:Connect(function(dt)
 		local rear = vv.tellT * vv.tellT * (3 - 2 * vv.tellT)
 		cf = cf * CFrame.new(0, 2.2 * rear - 0.6 * snap, 1.6 * rear - 3.5 * snap) * CFrame.Angles(math.rad(25) * rear - math.rad(20) * snap, 0, 0)
 		v.head.CFrame = cf
+		local hm = v.model:FindFirstChild("HeadMesh") :: BasePart?
+		if hm then
+			local o = Config.NIGHT_HUNTER_HEAD.Offset
+			-- a little rear-back while it tells, so the head itself shows the bite is coming
+			hm.CFrame = cf * CFrame.new(o) * CFrame.Angles(if tell then math.rad(-8) + math.sin(t * 20) * 0.05 else 0, 0, 0)
+		end
 		local open = if snap > 0.05 then 0.02 elseif tell then 0.45 + math.sin(t * 20) * 0.1 else 0.12
 		v.jaw.CFrame = cf * CFrame.new(0, -1.1, -0.6) * CFrame.Angles(open, 0, 0) * CFrame.new(0, 0, -0.8)
 		for i = -2, 2 do

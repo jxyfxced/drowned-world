@@ -66,8 +66,11 @@ Cutscenes.Defs = {
 	-- Hood boss intro (story.md "Palmetto Courts"). Anchor = Big Sal's spot on his roof, facing the raft side (-Z).
 	HoodBoss = {
 		Shots = {
-			shot(Vector3.new(-40, 26, -70), Vector3.new(-20, 18, -50), Vector3.new(0, 6, 0), 3, "Palmetto Courts. They stayed when the water came.", "Painted on the roof"),
-			shot(Vector3.new(10, 9, -22), Vector3.new(4, 8, -16), Vector3.new(0, 8, 0), 3, "BIG SAL! \"Nobody takes my crates!\""),
+			-- Brother A 2026-12-10: the boss is busy until he spots you. Shots 1-2 he waters his plants (HOOD_BOSS
+			-- NoticeDelay = 6 s), shot 3 he spots the crew (❗, Notice animation), shot 4 the tip.
+			shot(Vector3.new(-40, 26, -70), Vector3.new(-20, 18, -50), Vector3.new(0, 6, 0), 3.5, "Shh! Big Sal is busy..."),
+			shot(Vector3.new(14, 10, 12), Vector3.new(9, 9, 8), Vector3.new(0, 7, 0), 2.5, "🎵 La la la, my plants... 🎵", "Big Sal"),
+			shot(Vector3.new(4, 9, -20), Vector3.new(2, 8, -14), Vector3.new(0, 8, 0), 3, "HEY! Nobody takes my crates!", "Big Sal"),
 			shot(Vector3.new(-8, 12, 14), Vector3.new(-4, 11, 10), Vector3.new(0, 8, 0), 3, "Dodge red. Hit the glowing valve!"),
 		},
 	},

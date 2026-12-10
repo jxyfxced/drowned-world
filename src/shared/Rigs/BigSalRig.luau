@@ -1,0 +1,48 @@
+--!strict
+-- Big Sal's rigged body (makeover 2026-12-10, brother A: "make boss look busy until spotting avatar in cut scene, it
+-- needs animations"). Studio AI generate_avatar (npc pipeline, assets.md) made an R15 avatar; its meshes, colour maps,
+-- sizes and rig attachments are copied here so HoodBossService can build him (Rig.Build) and animate him with
+-- R15 animations. Sizes are the avatar's own (about 5.4 studs tall); the service scales the model up.
+local I = CFrame.new
+return {
+	HipHeight = 1.9824,
+	RootSize = Vector3.new(2, 2, 1),
+	RootAttachment = I(0.0031, -0.7709, 0.0629),
+	Parts = {
+		LeftUpperArm = { Mesh = "rbxassetid://103857854393008", Texture = "rbxassetid://128505935331791", Size = Vector3.new(1.1877, 0.7317, 0.7385),
+			Attachments = { LeftShoulderAttachment = I(0.4073, 0.3428, -0.0405), LeftElbowRigAttachment = I(-0.4747, 0.0022, 0.015), LeftShoulderRigAttachment = I(0.5067, -0.0299, -0.0079) } },
+		LeftLowerArm = { Mesh = "rbxassetid://105782305011949", Texture = "rbxassetid://97653177442815", Size = Vector3.new(0.8056, 0.8134, 0.4912),
+			Attachments = { LeftWristRigAttachment = I(-0.2881, -0.1106, -0.0468), LeftElbowRigAttachment = I(0.3851, -0.1306, 0.0132) } },
+		RightLowerLeg = { Mesh = "rbxassetid://102997073301211", Texture = "rbxassetid://88538197047413", Size = Vector3.new(0.6429, 0.9652, 0.6847),
+			Attachments = { RightAnkleRigAttachment = I(-0.0113, -0.4151, 0.0268), RightKneeRigAttachment = I(-0.0113, 0.3864, -0.016) } },
+		RightUpperArm = { Mesh = "rbxassetid://111796578588622", Texture = "rbxassetid://127370275072707", Size = Vector3.new(1.031, 0.7214, 0.7322),
+			Attachments = { RightShoulderAttachment = I(-0.385, 0.3417, -0.0421), RightElbowRigAttachment = I(0.4429, -0.0075, 0.0239), RightShoulderRigAttachment = I(-0.4634, -0.025, -0.0072) } },
+		UpperTorso = { Mesh = "rbxassetid://134920160105650", Texture = "rbxassetid://83678989998389", Size = Vector3.new(3.2324, 2.7143, 1.7127),
+			Attachments = { BodyFrontAttachment = I(0.0037, 0.1235, -0.5343), BodyBackAttachment = I(0.0152, -0.2981, 0.737), LeftCollarAttachment = I(-0.5403, 0.3257, 0.1878),
+				RightCollarAttachment = I(0.5653, 0.3201, 0.1842), NeckAttachment = I(0.0064, 0.2603, -0.0779), NeckRigAttachment = I(0.016, 0.3427, 0.1714),
+				LeftShoulderRigAttachment = I(-0.7796, -0.0823, 0.2762), RightShoulderRigAttachment = I(0.7762, -0.0731, 0.2755), WaistRigAttachment = I(0.0078, -1.0715, 0.0716) } },
+		LeftFoot = { Mesh = "rbxassetid://93328534830128", Texture = "rbxassetid://110691304688966", Size = Vector3.new(0.5831, 0.3634, 0.9651),
+			Attachments = { LeftFootAttachment = I(-0.0258, -0.1541, 0.0371), LeftAnkleRigAttachment = I(-0.028, 0.1494, 0.2186) } },
+		RightLowerArm = { Mesh = "rbxassetid://124420919729282", Texture = "rbxassetid://98314837772771", Size = Vector3.new(0.9816, 0.8194, 0.5056),
+			Attachments = { RightWristRigAttachment = I(0.2922, -0.1135, -0.0398), RightElbowRigAttachment = I(-0.4419, -0.1338, 0.0226) } },
+		Head = { Mesh = "rbxassetid://79894718297337", Texture = "rbxassetid://97268744580344", Size = Vector3.new(1.0916, 1.526, 1.3776),
+			Attachments = { FaceFrontAttachment = I(0.018, 0.0694, -0.6888), HatAttachment = I(0.0083, 0.7611, -0.1932), HairAttachment = I(0.0083, 0.7611, -0.1932),
+				FaceCenterAttachment = I(0.013, 0.002, -0.1932), NeckRigAttachment = I(0.0351, -0.4963, -0.0132) } },
+		LeftLowerLeg = { Mesh = "rbxassetid://108537457339315", Texture = "rbxassetid://118622197081879", Size = Vector3.new(0.6458, 0.9133, 0.6856),
+			Attachments = { LeftAnkleRigAttachment = I(0.0164, -0.4179, 0.0264), LeftKneeRigAttachment = I(0.0164, 0.3729, -0.0122) } },
+		LeftUpperLeg = { Mesh = "rbxassetid://79733617480627", Texture = "rbxassetid://110675026400063", Size = Vector3.new(0.9706, 0.9892, 0.8986),
+			Attachments = { LeftKneeRigAttachment = I(0.1033, -0.4836, -0.0306), LeftHipRigAttachment = I(0.1033, 0.4147, 0.0026) } },
+		LowerTorso = { Mesh = "rbxassetid://127982870476321", Texture = "rbxassetid://117934522536669", Size = Vector3.new(2.1444, 0.8832, 1.7334),
+			Attachments = { WaistFrontAttachment = I(-0.028, 0.1647, -0.8341), WaistBackAttachment = I(0.0126, -0.0402, 0.849), WaistCenterAttachment = I(-0.0077, 0.1982, 0.0075),
+				RightHipRigAttachment = I(0.3988, -0.1767, 0.0998), WaistRigAttachment = I(0.0061, 0.5531, 0.0843), LeftHipRigAttachment = I(-0.4109, -0.1388, 0.0914),
+				RootRigAttachment = I(0.0028, 0.0524, 0.0726) } },
+		RightHand = { Mesh = "rbxassetid://96734079171589", Texture = "rbxassetid://99547714453116", Size = Vector3.new(0.528, 0.6696, 0.2118),
+			Attachments = { RightGripAttachment = CFrame.new(0.018, -0.0811, -0.0395, 0, 0, -1, 1, 0, 0, 0, -1, 0), RightWristRigAttachment = I(-0.3209, 0.0289, 0.0017) } },
+		LeftHand = { Mesh = "rbxassetid://118452629024204", Texture = "rbxassetid://125041096983427", Size = Vector3.new(0.5614, 0.6721, 0.2227),
+			Attachments = { LeftGripAttachment = CFrame.new(-0.0527, -0.0681, -0.0271, 0, 0, 1, -1, 0, 0, 0, -1, 0), LeftWristRigAttachment = I(0.2836, 0.0329, -0.0091) } },
+		RightFoot = { Mesh = "rbxassetid://77658364248700", Texture = "rbxassetid://121964416243721", Size = Vector3.new(0.5406, 0.3687, 0.9738),
+			Attachments = { RightFootAttachment = I(-0.0003, -0.1547, 0.0469), RightAnkleRigAttachment = I(-0.0169, 0.1603, 0.2225) } },
+		RightUpperLeg = { Mesh = "rbxassetid://109715372796823", Texture = "rbxassetid://93090862465466", Size = Vector3.new(1.6744, 2.5002, 1.3041),
+			Attachments = { RightKneeRigAttachment = I(0.2877, -0.1413, 0.1746), RightHipRigAttachment = I(0.2877, 0.7327, 0.2195) } },
+	},
+}

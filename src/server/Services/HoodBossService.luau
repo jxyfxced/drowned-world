@@ -64,6 +64,8 @@ type Sal = {
 	attackEvery: number?,
 	telegraphs: { BasePart },
 	retryAt: number,
+	waking: boolean?, -- the intro is playing: he is still busy, then spots you (wake)
+	tracks: { [string]: AnimationTrack }?, -- his animations when he is the rigged body (C.Rig)
 }
 
 local folder: Folder
@@ -72,6 +74,101 @@ local sals: { [Model]: Sal } = {}
 local lastHit: { [Player]: number } = {}
 local meshCache: MeshPart? = nil
 local canCache: MeshPart? = nil
+local rigTemplate: Model? = nil
+local rigTried = false
+
+-- Big Sal's rigged body (makeover 2026-12-10): built from Shared.Rigs.BigSalRig (a Studio AI avatar), scaled so his
+-- root sits where the old mesh's middle was (C.Size.Y / 2 over his spot), so every attack position stays the same.
+-- nil if any mesh fails: then the old single mesh is used.
+local function buildRig(): Model?
+	local R = require(Shared:WaitForChild("Rigs"):WaitForChild("BigSalRig")) :: any
+	local model = Instance.new("Model")
+	model.Name = "Rig"
+	local hrp = Instance.new("Part")
+	hrp.Name = "HumanoidRootPart"
+	hrp.Size = R.RootSize
+	hrp.Transparency = 1
+	hrp.Anchored = true
+	hrp.CanCollide, hrp.CanTouch, hrp.CanQuery = false, false, false
+	local ra = Instance.new("Attachment")
+	ra.Name = "RootRigAttachment"
+	ra.CFrame = R.RootAttachment
+	ra.Parent = hrp
+	hrp.Parent = model
+	for name, def in R.Parts do
+		local ok, mp = pcall(function()
+			return AssetService:CreateMeshPartAsync(Content.fromUri(def.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		end)
+		if not ok or not mp then
+			warn("[HoodBossService] rig mesh failed", name, mp)
+			return nil
+		end
+		local part = mp :: MeshPart
+		part.Name = name
+		part.Size = def.Size
+		part.TextureContent = Content.fromUri(def.Texture)
+		part.Anchored = false
+		part.Massless = true
+		part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+		for an, cf in def.Attachments do
+			local a = Instance.new("Attachment")
+			a.Name = an
+			a.CFrame = cf
+			a.Parent = part
+		end
+		part.Parent = model
+	end
+	local h = Instance.new("Humanoid")
+	h.RigType = Enum.HumanoidRigType.R15
+	h.HipHeight = R.HipHeight
+	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	h.Parent = model
+	Instance.new("Animator").Parent = h
+	model.PrimaryPart = hrp
+	h:BuildRigFromAttachments()
+	local scale = (C.Size.Y / 2) / (R.HipHeight + R.RootSize.Y / 2)
+	model:ScaleTo(scale)
+	return model
+end
+
+-- Plays one of his animations (C.Anims) on the rigged body; looped ones keep going until another plays.
+local function anim(sal: Sal, name: string, looped: boolean?)
+	local tracks = sal.tracks
+	if not tracks then
+		return
+	end
+	local track = tracks[name]
+	if not track then
+		local id = C.Anims[name]
+		local h = sal.model:FindFirstChildOfClass("Humanoid")
+		local animator = h and h:FindFirstChildOfClass("Animator")
+		if not id or not animator then
+			return
+		end
+		local a = Instance.new("Animation")
+		a.AnimationId = "rbxassetid://" .. id
+		local ok, t = pcall(function()
+			return (animator :: Animator):LoadAnimation(a)
+		end)
+		if not (ok and t) then
+			return
+		end
+		track = t
+		tracks[name] = t
+	end
+	local tr = track :: AnimationTrack
+	tr.Looped = looped == true
+	tr.Priority = if looped then Enum.AnimationPriority.Idle else Enum.AnimationPriority.Action
+	if looped then
+		for other, t in tracks do
+			if other ~= name and t.Looped then
+				t:Stop(0.3)
+			end
+		end
+	end
+	tr:Play(0.25)
+end
 
 local function entry(): Places.Entry?
 	for _, e in Places.List() do
@@ -151,6 +248,11 @@ local function setValve(sal: Sal, open: boolean)
 end
 
 local function setState(sal: Sal, state: string)
+	if state == "Sleep" and sal.state ~= "Sleep" or sal.tracks and next(sal.tracks) == nil and state == "Sleep" then
+		task.defer(anim, sal, "Busy", true) -- watering his plants until someone comes
+	elseif state == "Fight" and sal.tracks and sal.tracks.Busy then
+		sal.tracks.Busy:Stop(0.4)
+	end
 	sal.state = state
 	sal.model:SetAttribute("State", state)
 	sal.model:SetAttribute("Health", sal.health)
@@ -162,13 +264,26 @@ local function build(raft: Model): Sal?
 	if not home then
 		return nil
 	end
-	if not meshCache then
+	if C.Rig and not rigTried then
+		rigTried = true
+		rigTemplate = buildRig()
+	end
+	if not meshCache and not rigTemplate then
 		meshCache = loadMesh(C.MeshId, C.TextureId)
 	end
 	local model = Instance.new("Model")
 	model.Name = "BigSal"
 	local body: BasePart
-	if meshCache then
+	local isRig = false
+	if rigTemplate then
+		local rig = rigTemplate:Clone()
+		for _, d in rig:GetChildren() do
+			d.Parent = model
+		end
+		rig:Destroy()
+		body = model:FindFirstChild("HumanoidRootPart") :: BasePart
+		isRig = true
+	elseif meshCache then
 		body = meshCache:Clone()
 		body.Size = C.Size
 	else
@@ -177,7 +292,9 @@ local function build(raft: Model): Sal?
 		p.Color = Color3.fromRGB(60, 110, 170)
 		body = p
 	end
-	body.Name = "Body"
+	if not isRig then
+		body.Name = "Body"
+	end
 	body.Anchored = true
 	body.CanCollide = false
 	body.CanTouch = false
@@ -218,6 +335,7 @@ local function build(raft: Model): Sal?
 		sprays = 0,
 		telegraphs = {},
 		retryAt = 0,
+		tracks = if isRig then {} else nil,
 	}
 	setValve(sal, false)
 	setState(sal, "Sleep")
@@ -279,6 +397,7 @@ local function toss(sal: Sal, target: Player)
 		return
 	end
 	say(sal, "Attack")
+	anim(sal, "Toss")
 	local at = root.Position - Vector3.new(0, 2.8, 0)
 	faceTo(sal, at)
 	local ring = telegraph(sal, Vector3.new(0.3, C.TossRadius * 2, C.TossRadius * 2), CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2), Enum.PartType.Cylinder)
@@ -320,6 +439,7 @@ local function spray(sal: Sal, target: Player)
 		return
 	end
 	say(sal, "Attack")
+	anim(sal, "Spray")
 	local from = sal.body.Position - Vector3.new(0, C.Size.Y / 2 - 0.3, 0)
 	local dir = flat(root.Position - from)
 	if dir.Magnitude < 1 then
@@ -497,18 +617,35 @@ local function fightLoop(sal: Sal)
 	end
 end
 
+-- Brother A 2026-12-10: "make boss look busy until spotting avatar in cut scene". The intro opens on Sal still
+-- watering his plants (Busy); NoticeDelay seconds in (the cutscene's close-up) he spots the crew: the Notice
+-- animation (jumps, points, stomps), a ❗ over him (CreatureLife.client) and his wake line, then the fight starts.
 local function wake(sal: Sal, by: Player?)
-	if sal.state ~= "Sleep" or os.clock() < sal.retryAt then
+	if sal.state ~= "Sleep" or sal.waking or os.clock() < sal.retryAt then
 		return
 	end
-	sal.sprays = 0
-	sal.nextAttack = os.clock() + C.FirstAttackDelay
-	setState(sal, "Fight")
-	say(sal, "Wake")
+	sal.waking = true
 	if by then
 		CutsceneService.PlayForCrew(by, C.IntroCutscene, sal.home)
 	end
-	task.spawn(fightLoop, sal)
+	task.delay(if by then C.NoticeDelay else 0, function()
+		sal.waking = nil
+		if not sal.model.Parent or sal.state ~= "Sleep" then
+			return
+		end
+		if by then
+			local root = aliveRoot(by)
+			if root then
+				faceTo(sal, root.Position)
+			end
+		end
+		anim(sal, "Notice")
+		sal.sprays = 0
+		sal.nextAttack = os.clock() + C.FirstAttackDelay
+		setState(sal, "Fight")
+		say(sal, "Wake")
+		task.spawn(fightLoop, sal)
+	end)
 end
 
 local function onRequest(player: Player, action: any)

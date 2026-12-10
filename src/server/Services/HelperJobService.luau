@@ -30,6 +30,7 @@ local C = (Config :: any).HELPER_JOBS
 local lastRun: { [Model]: number } = {}
 local lastMax: { [Model]: number } = {}
 local lastAsk: { [Player]: number } = {}
+local lastWake: { [Instance]: number } = {}
 local pops = 0
 local helperEvent: RemoteEvent
 
@@ -300,8 +301,22 @@ local function tick()
 		local job, npc, raft = crewParts(crew)
 		if job and npc and raft then
 			setUp(crew)
+			if crew:GetAttribute("Slacking") == true then
+				continue -- napping: no jobs until someone wakes them
+			end
 			if now - (lastRun[crew :: Model] or 0) >= job.Seconds[level(crew)] then
 				lastRun[crew :: Model] = now
+				local S = C.Slack
+				if S and math.random() < S.Chance and now - (lastWake[crew] or 0) >= S.Rest then
+					lastWake[crew] = now -- (also the time they started slacking: no slacking right at server start)
+					crew:SetAttribute("Slacking", true)
+					CampService.Pose(npc, "Slack")
+					local prompt = npc:FindFirstChild("TalkPrompt", true) :: ProximityPrompt?
+					if prompt then
+						prompt.ActionText = "Wake up!"
+					end
+					continue
+				end
 				local helped = work(crew, raft, npc, job)
 				if #helped > 0 then
 					popFor(crew, npc, job.Icon, job.Sound, job.Pose, helped)
@@ -320,6 +335,7 @@ local function tick()
 		if not crew.Parent then
 			lastRun[crew] = nil
 			lastMax[crew] = nil
+			lastWake[crew] = nil
 		end
 	end
 end
@@ -406,10 +422,25 @@ function HelperJobService.Init()
 	end)
 	-- The helper's prompt (CampService) opens their card for crew members.
 	CampService.SetOnHelper(function(player: Player, crew: Model)
-		if mayUse(player, crew) then
-			setUp(crew)
-			helperEvent:FireClient(player, "Open", crew)
+		local _, npc = mayUse(player, crew)
+		if not npc then
+			return
 		end
+		if crew:GetAttribute("Slacking") == true then
+			-- Back to work! They jump up and get a job done straight away.
+			crew:SetAttribute("Slacking", nil)
+			lastWake[crew] = os.clock()
+			lastRun[crew] = 0
+			local prompt = npc:FindFirstChild("TalkPrompt", true) :: ProximityPrompt?
+			if prompt then
+				prompt.ActionText = "Upgrade"
+			end
+			popFor(crew, npc, "💪", "Alert", "WakeUp", { player })
+			helperEvent:FireClient(player, "Woke", crew)
+			return
+		end
+		setUp(crew)
+		helperEvent:FireClient(player, "Open", crew)
 	end)
 end
 

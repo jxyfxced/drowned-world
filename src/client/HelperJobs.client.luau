@@ -73,6 +73,47 @@ local function watch(crew: Instance)
 	crew:GetAttributeChangedSignal("JobPop"):Connect(function()
 		task.spawn(pop, crew)
 	end)
+	-- Slacking (HELPER_JOBS.Slack): a big bobbing 💤 over their head until someone wakes them with their button.
+	local zzz: BillboardGui? = nil
+	local function slack()
+		local npc = crew:FindFirstChild("Helper") :: Model?
+		local on = crew:GetAttribute("Slacking") == true
+		if on and npc and not zzz then
+			local g = Instance.new("BillboardGui")
+			g.Name = "Zzz"
+			g.Size = UDim2.fromOffset(110, 56)
+			g.StudsOffset = Vector3.new(0, 3.6, 0)
+			g.AlwaysOnTop = true
+			g.MaxDistance = 90
+			g.LightInfluence = 0 -- readable at night too
+			g.Adornee = npc:FindFirstChild("Head") :: BasePart? or npc.PrimaryPart
+			local label = Instance.new("TextLabel")
+			label.Size = UDim2.fromScale(1, 1)
+			label.BackgroundTransparency = 1
+			label.Font = Enum.Font.FredokaOne
+			label.TextScaled = true
+			label.TextColor3 = Color3.fromRGB(200, 225, 255)
+			label.TextStrokeTransparency = 0.1
+			label.Text = "💤 Lazy!"
+			label.Parent = g
+			g.Parent = npc
+			zzz = g
+			Audio.Play("Yawn", npc:GetPivot().Position, 0.9)
+			task.spawn(function()
+				local t = 0
+				while zzz == g and g.Parent do
+					t += task.wait()
+					g.StudsOffset = Vector3.new(math.sin(t * 1.3) * 0.3, 3.6 + math.sin(t * 2.6) * 0.25, 0)
+					label.Rotation = math.sin(t * 2) * 6
+				end
+			end)
+		elseif not on and zzz then
+			zzz:Destroy()
+			zzz = nil
+		end
+	end
+	crew:GetAttributeChangedSignal("Slacking"):Connect(slack)
+	slack()
 end
 
 local folder = workspace:WaitForChild("Camps")

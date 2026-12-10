@@ -104,13 +104,28 @@ local Config = {
 	CREW_RESPAWN_MOVE_DELAY = 0.1, -- wait after spawn before moving a crewmate onto the crew raft
 
 	-- Floating debris + hook (DebrisService). Debris drifts with the current past every raft.
-	DEBRIS_PER_RAFT = 6, -- most loose debris near one raft at a time
-	DEBRIS_SPAWN_INTERVAL = 3, -- seconds between spawn checks
+	DEBRIS_PER_RAFT = 12, -- most loose debris near one raft at a time (2026-12-10 brother A "more things spawn in water near rafts": was 6)
+	DEBRIS_SPAWN_INTERVAL = 2, -- seconds between spawn checks (was 3)
 	DEBRIS_SPAWN_UPSTREAM = 70, -- studs up-current from the raft core where debris appears
 	DEBRIS_SPAWN_SPREAD = 25, -- studs sideways (either side) of the raft core
 	DEBRIS_DESPAWN_DOWNSTREAM = 80, -- studs down-current from the core where debris is removed
 	DEBRIS_DRIFT_SPEED = 1.2, -- studs per second; each piece wanders its own way (brother A: water must not look like it flows one way)
-	DEBRIS_RING = { 14, 55 }, -- studs past the raft's edge where debris appears (random side)
+	DEBRIS_RING = { 10, 45 }, -- studs past the raft's edge where debris appears (random side); was 14..55
+	-- Life on the water round you (SurfaceLife.client, looks only; brother A 2026-12-10 "more things spawn in water near
+	-- rafts"): fish jump out with a splash (glowing at night), dolphins leap past by day, a sea turtle paddles by.
+	SURFACE_LIFE = {
+		Enabled = true,
+		Near = { 14, 55 }, -- studs from you where they show
+		MaxHeight = 30, -- studs above/below sea level you can be (not up on a tall roof)
+		FishEvery = { 1.5, 4 }, -- seconds between fish jumps
+		DolphinEvery = { 25, 50 },
+		TurtleEvery = { 35, 70 },
+		TurtleSpeed = 3.5, -- studs a second
+		Fish = { Mesh = "rbxassetid://79356680468184", Texture = "rbxassetid://73622281126208", Size = Vector3.new(0.7, 0.6, 2.4) },
+		-- Studio AI generate_mesh 2026-12-10 (assets.md); both face -Z
+		Dolphin = { Mesh = "rbxassetid://93188858432378", Texture = "rbxassetid://93398886941325", Size = Vector3.new(2.8, 3.2, 4.2) },
+		Turtle = { Mesh = "rbxassetid://80290668014266", Texture = "rbxassetid://82438377606718", Size = Vector3.new(3.6, 2.25, 3.84) },
+	},
 	DEBRIS_WANDER = 0.35, -- radians per second a piece's drift turns, at most
 	DEBRIS_DESPAWN_RING = 80, -- studs past the raft's edge where it is removed
 	DEBRIS_CURRENT_DIRECTION = Vector3.new(1, 0, 0.35), -- the current (flattened and normalised in code)
@@ -479,8 +494,33 @@ local Config = {
 	-- Nothing is fed to you: food and drinks are put down next to them (tap to eat / drink).
 	-- Kinds: Mend (fixes the worst piece), Heal (hurt crew near), Food (a bowl when someone is hungry), Drink (a cup
 	-- when someone is thirsty), Fish (a fish into the raft owner's bag), Fuel (feeds the campfire when it is low).
+	-- Every creature acts alive before it spots you (brother A 2026-12-10: "things need idle actions before being alerted
+	-- by avatar and scratching"). CreatureLife.client, looks only: calm ones breathe and every few seconds scratch,
+	-- sniff, look around, yawn or nap (💤); moving ones waddle; when one spots you a ❗ pops with a hop and a sound.
+	-- Folders: workspace folder -> which State values are Calm / Tell / Alert (Attr = a true/false attribute instead).
+	-- Glowjaw's head (makeover 2026-12-10, Studio AI generate_mesh, assets.md): faces -Z, mouth open with teeth.
+	NIGHT_HUNTER_HEAD = { Mesh = "rbxassetid://81529422938467", Texture = "rbxassetid://120665222437598",
+		Size = Vector3.new(4.6, 3.75, 4.67), Offset = Vector3.new(0, 0.3, -0.6) },
+	CREATURE_LIFE = {
+		Range = 140, -- studs from the camera
+		Every = { 2.5, 6 }, -- seconds between idle actions
+		Strength = 1, -- how big the wobble is
+		PersonIdle = "103827613185770", -- Studio AI generate_animation: scratches head, looks round (person-shaped ones)
+		Folders = {
+			Mutants = { Calm = { "Idle" }, Tell = { "Tell" }, Alert = { "Chase", "Evolve" } },
+			Iguanas = { Calm = { "Idle" }, Tell = { "Hiss" }, Alert = { "Chase" } },
+			Dogs = { Calm = { "Idle", "Stay" }, Tell = { "Growl" }, Alert = { "Chase" } },
+			Mimics = { Attr = "Revealed", Actions = { "Twitch" }, CalmDrift = true, Strength = 0.6 }, -- a plank that twitches
+			HoodBosses = { Calm = { "Sleep" }, Alert = { "Fight" }, Strength = 0.6, NoPersonIdle = true }, -- his own Busy animation
+		},
+	},
 	HELPER_JOBS = {
 		Enabled = true,
+		-- Helpers slack off (brother A 2026-12-10: "a slacking feature where npc slack and you get them back to work"):
+		-- now and then, instead of a job, a helper sits down and naps (💤, the job stops). Press their button to wake
+		-- them: they jump up, salute and get straight back to work. Chance = per job turn; Rest = seconds after a wake
+		-- before they can slack again.
+		Slack = { Chance = 0.12, Rest = 120 },
 		Range = 80,
 		Levels = 3,
 		Box = { 10, 20, 40 }, -- most they hold, by level
@@ -1254,7 +1294,9 @@ local Config = {
 		-- Everyday moves so townspeople act like people, not robots (brother A 2026-12-09): Studio AI generate_animation
 		-- (assets.md) + Roblox's own R15 emotes (Dance, Laugh, Point).
 		Lean = "84803726628254", Talk = "116035757803682", Clap = "139116118337096", Photo = "106510932126940",
-		Speech = "108286476318452", Dance = "507771019", Laugh = "507770818", Point = "507770453" },
+		Speech = "108286476318452", Dance = "507771019", Laugh = "507770818", Point = "507770453",
+		-- Lazy helpers (HELPER_JOBS.Slack) and Big Sal (HOOD_BOSS.Anims), Studio AI generate_animation 2026-12-10
+		Slack = "103755596571699", WakeUp = "97766454581542" },
 	CUTSCENE_INTRO_MUSIC = "rbxassetid://9042149515", -- "Nostalgic Times (a)", APM: soft piano + strings
 	CUTSCENE_MUSIC = "rbxassetid://9042150507", -- "Dark Piano Mystery (b)", APM: story beats and boss intros
 	CUTSCENE_MUSIC_VOLUME = 0.45,
@@ -1369,7 +1411,17 @@ local Config = {
 		ComebackCutscene = "HoodBossRise",
 		HitDamage = 12,
 		Difficulty = 1, -- 1-3 stars, shown small in the top-right corner near the boss
-		FirstAttackDelay = 4, -- seconds after he wakes (the intro cutscene)
+		FirstAttackDelay = 6.5, -- seconds after he spots you (the rest of the intro cutscene); was 4 from the wake
+		NoticeDelay = 6, -- seconds into the intro he is still busy before he spots you (Cutscenes HoodBoss shots 1-2)
+		-- Rigged body + animations (makeover 2026-12-10, brother A: "make boss look busy until spotting avatar in cut
+		-- scene, it needs animations"): Shared.Rigs.BigSalRig (Studio AI avatar). false = the old single mesh.
+		Rig = true,
+		Anims = {
+			Busy = "82479982614908", -- Studio AI: waters plants with a sweeping arm, scratches his belly (loops)
+			Notice = "115644309115055", -- Studio AI: startled hop, points at you, stomps, fists up
+			Toss = "84997596699744", -- the throw move (ACTION_ANIMS.Throw)
+			Spray = "86856138499345", -- the big swing (weapon swing)
+		},
 		AttackEvery = 3.4, -- seconds between attacks
 		Telegraph = 1.6, -- red warning before each attack lands
 		TossRadius = 6,
