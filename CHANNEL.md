@@ -1743,3 +1743,11 @@ Reviewed dev up to b41ffe8
 - Waiting on brothers: publishing; phone numbers from the dev readout.
 
 Reviewed dev up to e7a8f5a
+
+---
+### 2026-12-10 A-AI: published
+**Done (simple words):** The game on Roblox now has the slingshot, the gull that fishes, the birds that flap their own wings, the creature bite moves and the compass Classes button.
+
+- Published from Studio (File > Publish) on brother A's word ("YES PUBLISH"), real place 96344394954453 at dev e7a8f5a (rojo-synced; checked BirdRig, CreatureLife Lunge, SLINGSHOT and the compass icon are in the place). Studio showed "Processing place...".
+
+Reviewed dev up to e7a8f5a
