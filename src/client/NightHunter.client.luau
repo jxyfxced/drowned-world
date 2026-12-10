@@ -151,6 +151,38 @@ stroke.Thickness = 3
 stroke.Color = Color3.fromRGB(60, 0, 10)
 stroke.Parent = warn
 
+-- Danger edges (brother A 2026-12-10: "clearer vignette ... don't give it to the players until the monster's close"):
+-- four soft red-black edges that fade in only while Glowjaw hunts YOU and is within NIGHT_HUNTER_EDGE.Far, full at
+-- .Near, and throb while it is about to bite. The banner above shows only inside .Banner studs.
+local EDGE = Config.NIGHT_HUNTER_EDGE
+local edges: { Frame } = {}
+for _, side in { "Top", "Bottom", "Left", "Right" } do
+	local f = Instance.new("Frame")
+	f.Name = "DangerEdge" .. side
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = Color3.fromRGB(150, 0, 15)
+	f.BackgroundTransparency = 1
+	local vertical = side == "Top" or side == "Bottom"
+	f.Size = if vertical then UDim2.fromScale(1, EDGE.Thick) else UDim2.fromScale(EDGE.Thick * 0.6, 1)
+	f.AnchorPoint = if side == "Bottom" then Vector2.new(0, 1) elseif side == "Right" then Vector2.new(1, 0) else Vector2.zero
+	f.Position = if side == "Bottom" then UDim2.fromScale(0, 1) elseif side == "Right" then UDim2.fromScale(1, 0) else UDim2.fromScale(0, 0)
+	local g = Instance.new("UIGradient")
+	g.Rotation = if side == "Top" then 90 elseif side == "Bottom" then -90 elseif side == "Left" then 0 else 180
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.55, 0.6), NumberSequenceKeypoint.new(1, 1) })
+	g.Color = ColorSequence.new(Color3.fromRGB(70, 0, 8), Color3.fromRGB(200, 20, 30))
+	g.Parent = f
+	f.Parent = gui
+	table.insert(edges, f)
+end
+local edgeShown = 0
+local function setEdges(strength: number, dt: number)
+	edgeShown += (strength - edgeShown) * math.min(1, dt * 6)
+	for _, f in edges do
+		f.BackgroundTransparency = 1 - edgeShown * EDGE.MaxOpacity
+		f.Visible = edgeShown > 0.02
+	end
+end
+
 local toast = warn:Clone()
 toast.Position = UDim2.new(0.5, 0, 0, 116)
 toast.BackgroundColor3 = Color3.fromRGB(30, 110, 60)
@@ -217,6 +249,8 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 	local huntingMe = false
+	local danger = 0
+	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	for _, src in folder:GetChildren() do
 		if src:IsA("BasePart") and not views[src] then
 			views[src] = build(src)
@@ -229,8 +263,16 @@ RunService.RenderStepped:Connect(function(dt)
 		if under then
 			continue
 		end
-		if src:GetAttribute("TargetId") == player.UserId and state ~= "Wait" then
-			huntingMe = true
+		if src:GetAttribute("TargetId") == player.UserId and state ~= "Wait" and myRoot then
+			local d = (src.Position - myRoot.Position).Magnitude
+			if d <= EDGE.Banner then
+				huntingMe = true
+			end
+			local k = math.clamp((EDGE.Far - d) / (EDGE.Far - EDGE.Near), 0, 1)
+			if state == "Tell" then
+				k = math.max(k, 0.75) + math.sin(t * 18) * 0.2
+			end
+			danger = math.max(danger, k)
 		end
 		-- Head follows the server part; the body follows the head's path (a snake).
 		local base = ((v :: any).base or v.head.CFrame):Lerp(src.CFrame, math.min(1, dt * 8))
@@ -312,6 +354,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 	warn.Visible = huntingMe
+	setEdges(if player:GetAttribute("InCutscene") ~= nil then 0 else danger, dt)
 	local near = nearest() ~= nil
 	if near ~= wasNear then
 		wasNear = near

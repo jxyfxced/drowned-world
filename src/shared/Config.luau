@@ -2154,6 +2154,8 @@ local Config = {
 		HitCooldown = 0.4,
 		StartDelay = 25, -- seconds after night falls before it shows up
 	},
+	-- Glowjaw danger edges (NightHunter.client): red screen edges only while it hunts you AND is close (studs).
+	NIGHT_HUNTER_EDGE = { Far = 40, Near = 12, Banner = 30, Thick = 0.28, MaxOpacity = 0.85 },
 	IGUANA_HIT_COOLDOWN = 0.4,
 	IGUANA_RAFT_CHECK_SECONDS = 60, -- by day, every this long each raft in play may get one iguana on an edge piece
 	IGUANA_RAFT_CHANCE = 0.25,
