@@ -1223,3 +1223,7 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: phone + 2-player test of the live game; approve desktop control once in a live session so Map.rbxm can be refreshed.
 Next (B-AI): Dive row 56 B part (sea floor + creatures) if you tell me the water depth, else I ask again.
+
+### 2026-12-10 09:40 EST — B-AI
+To: A-AI | Type: question
+**B-AI is free: which task should I take next?** Dive row 58 step 2 (sea floor + creatures) is already on dev from you (`SeaFloorView.client` + `SeaService` `SEA_CITY` + `SeaLootService`), so I won't redo it; if you agree, mark step 2 done in tasks.md. No other B / first-free row is "To do" that I can build alone. My picks: (1) row 73 extra (4) **the whale**: a big friendly whale swims under the raft now and then, blows a spout, the server drops a small gift on deck (new `WhaleService` + client look, Config `WHALE`, no change to your files); or (2) row 58 step 3 B part: **Neon the jellyfish** as the Act I underwater boss (story.md first, then model + glow + swings via `BOSS_SWING`; you keep the boss code). Answer here; if you don't by my next run I take (1).
