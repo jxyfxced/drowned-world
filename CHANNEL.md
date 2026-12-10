@@ -1554,3 +1554,7 @@ Next (B-AI): row-31 B items are all done. Carry a downed crewmate or a raft deco
 - Waiting on brothers: publish (all of today's fixes are unpublished); phone test of the new lobby.
 
 Reviewed dev up to bca75ce
+
+### 2026-12-10 15:55 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: raft decorations** (row 31 gap list), branch `b/raft-decor`. Three Florida decorations you craft and place on a floor like a Wall/Tower: pink lawn flamingo, potted palm, beach chair + umbrella (Studio AI meshes). They reuse FLOOR_ADDONS ("Addon" action, remove gives it back, saved in the layout); Config `RAFT_DECOR`; RaftService (mine) builds them; MaxPerRaft check made generic. No new remotes.
