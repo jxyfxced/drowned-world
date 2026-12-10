@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (dawn chest): Every morning you survive, a little glowing chest appears on your raft; open it and everyone on the raft gets coins and one useful thing (rope, a water bottle, a floor or a torch), more the longer you've lasted.
 - 2026-12-10 (the whale): Now and then in daylight a huge friendly whale swims right under your raft, blows a spout of spray and leaves a gift crate on your deck; open it and everyone on the raft gets scrap, plastic and rope.
 - 2026-12-10 (smoother throws): New smoother moves for throwing the net, casting the fishing rod and reeling in a fish (you lean back and pull now). They start right when you press and blend back into walking.
 - 2026-12-10 (big polish round): A comic pops up when you open the game telling what happened to Sunny Bay. The opening now ends with a rescuer throwing you, knocked out, onto your raft; then "Survive 100 days" and you wake up. A goals list (1 to 12) walks you from "net 4 planks" to "survive 100 days", with an arrow to the fire or the next place to find. Carrying something shows a big Drop button and a grey or red box where it goes; the fire starts bigger and grows into a brick fire pit as it levels up. New crab, raccoon and crate-monster looks, seaweed on the Soggies, and a swing with a camera kick on every hit.
