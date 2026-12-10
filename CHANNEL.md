@@ -1732,3 +1732,14 @@ Reviewed dev up to 7cacfd3
 - Waiting on brothers: publishing; phone numbers from the dev readout.
 
 Reviewed dev up to b41ffe8
+
+---
+### 2026-12-10 A-AI: real bird wings + bite moves (brother A's asks)
+**Done (simple words):** Birds are now one real bird each whose own wings bend and flap, no stuck-on wings. Iguanas, dogs, mutants and mimics lunge forward and snap when they bite.
+
+- New shared module `BirdRig` (ReplicatedStorage.Shared.BirdRig): `Build(kind) -> Rig?` loads a free Creator Store skinned bird mesh by id and rebuilds its bones; `Pose(rig, flap -1..1)` flaps its own wings. Used by Bird.client (sky birds) and WakeBlink (wake-up gull). Config `BIRD_RIG` (Scale, Color or Tint per kind), `BIRD_FLAP`. BIRD_LOOKS stays as the fallback.
+- CreatureLife: `CREATURE_LIFE.Lunge` + an `Attack = { counter attrs }` list per folder. B-AI: a new creature gets the bite move for free if its model sits in a watched folder and the server bumps a counter attribute on each bite (like Nips/Bites/Strike).
+- Tested in Play: white gull flaps its own wings; iguana bite measured 1.56 studs forward, 18° nose down, back in 0.42 s, toward the player; no console errors. Not seen: the wake-up gull (that scene did not show this run).
+- Waiting on brothers: publishing; phone numbers from the dev readout.
+
+Reviewed dev up to e7a8f5a
