@@ -1229,6 +1229,7 @@ local Config = {
 			{ Image = "rbxassetid://82109285788478", Text = "You have <b>100 DAYS</b> to sail east and find your family." },
 		},
 	},
+	STORY_BOARD_SECONDS = 14, -- the Dock's "what happened" board closes by itself this long after its panels are in
 	INTRO_GOALS_SECONDS = 6.5, -- how long the card stays (tap to skip)
 	GAME_TITLE = "100 Days in Sunny Bay", -- the game's name (brother A, 2026-12-09); shown as the intro's title card. Roblox page name = brothers at publish.
 	GAME_TITLE_TAGLINE = "Day 1", -- small line above the title card

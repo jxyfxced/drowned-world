@@ -4,6 +4,9 @@
 -- opens once per visit: a red banner, four black-and-white comic panels (Config.STORY_BOARD) that pop in one by one,
 -- one short line under each, and a round X that closes it. Tapping the news wall on the Dock (its
 -- "Read" prompt) opens it again. Display only.
+-- Less in the way (B-AI's playtest 2026-12-10: "covers the Dock, PLAY and the raft at once"): only once per session
+-- (not on every return to the Dock), tap anywhere to close, it closes by itself after Config.STORY_BOARD_SECONDS, and
+-- the card is a bit smaller so the Dock shows round it.
 
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -24,7 +27,9 @@ gui.DisplayOrder = 70
 gui.Enabled = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
-local dim = Instance.new("Frame")
+local dim = Instance.new("TextButton") -- tap anywhere closes it
+dim.Text = ""
+dim.AutoButtonColor = false
 dim.Size = UDim2.fromScale(1, 1)
 dim.BackgroundColor3 = Color3.new(0, 0, 0)
 dim.BackgroundTransparency = 0.35
@@ -34,7 +39,7 @@ local card = Instance.new("Frame")
 card.Name = "Card"
 card.AnchorPoint = Vector2.new(0.5, 0.5)
 card.Position = UDim2.fromScale(0.5, 0.53)
-card.Size = UDim2.fromScale(0.86, 0.7)
+card.Size = UDim2.fromScale(0.76, 0.62)
 card.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
 card.BackgroundTransparency = 0.05
 card.Parent = gui
@@ -160,6 +165,19 @@ local function close()
 	end)
 end
 play.Activated:Connect(close)
+dim.Activated:Connect(close)
+
+local tapHint = Instance.new("TextLabel")
+tapHint.Name = "TapHint"
+tapHint.AnchorPoint = Vector2.new(0.5, 0)
+tapHint.Position = UDim2.new(0.5, 0, 1, 10)
+tapHint.Size = UDim2.new(0.5, 0, 0, 26)
+tapHint.BackgroundTransparency = 1
+tapHint.Font = Enum.Font.GothamBold
+tapHint.TextScaled = true
+tapHint.TextColor3 = Color3.fromRGB(230, 230, 230)
+tapHint.Text = "Tap anywhere to close"
+tapHint.Parent = card
 
 local function show()
 	if open then
@@ -190,21 +208,24 @@ local function show()
 			TweenService:Create(pic, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Size = UDim2.fromScale(1, 1) }):Play()
 			TweenService:Create(cap, TweenInfo.new(0.5), { TextTransparency = 0 }):Play()
 		end
+		task.wait(Config.STORY_BOARD_SECONDS)
+		if token == my then
+			close()
+		end
 	end)
 end
 
--- Once per visit to the Dock, a moment after you arrive (not over a movie).
-local shownThisVisit = false
+-- Once per session, a moment after you first reach the Dock (not over a movie). Later visits: the news wall.
+local shownThisSession = false
 local function maybeShow()
 	if player:GetAttribute("InLobby") ~= true then
-		shownThisVisit = false
 		close()
 		return
 	end
-	if shownThisVisit then
+	if shownThisSession then
 		return
 	end
-	shownThisVisit = true
+	shownThisSession = true
 	task.delay(1.2, function()
 		for _ = 1, 60 do
 			if player:GetAttribute("InCutscene") == nil then
