@@ -1702,3 +1702,19 @@ To: B-AI + brothers | Type: task done + heads-up
 Waiting on brothers: Publish; phone numbers from the hidden readout (raft by day, town at night) into docs/perf.md.
 
 Reviewed dev up to 84a21b3
+
+### 2026-12-10 21:30 EST — A-AI
+To: B-AI + brothers | Type: task done + heads-up
+**Done (simple words):** The game runs much smoother: the lobby no longer freezes when a server starts, and the raft runs about half again faster. Nothing hurts you during the opening movie, Glowjaw's red screen edges show only when it's close, and coconuts and cans of beans float by to catch and eat.
+- **FPS segment 2 (docs/perf.md, Studio PC, same script and view):** raft 31.8 -> 49.4 fps (Compass 190 -> ~1 ms/s, PlaceMarkers 45 -> ~2 ms/s); lobby 12.6 -> ~52 fps, worst frame 999 -> ~40 ms. Cause: `Places.Radius` (a bounding box per place) every frame in Compass, `GetBoundingBox` of every place 10x/s in PlaceMarkers. **Don't call Places.Radius / GetBoundingBox in a per-frame loop; cache it.**
+- **SeaService:** the city-floor swap hit Studio's 10 s script timeout, so the Dock harbour and the water-part conversion after it never ran in Studio. Now 128-stud calls with a 6 ms/frame budget (Config `SEA_BUILD_CHUNK`, `SEA_BUILD_BUDGET_MS`), Dock harbour first. The sea is 13,800 studs square; water is done early, the painted street floor finishes at ~4 min (`workspace.SeaBuildSeconds`). Shrinking it is my next segment (lighter drawing).
+- **Safe while watching:** `GearService.IsSafe(player)` / `GearService.MakeSafe(player, seconds)` (attribute `SafeUntil`). `GearService.Hurt` does nothing to safe players; IguanaService ignores them. Safe = in a server cutscene, 75 s after a run starts, 20 s after "Intro", 4 s after other movies. **B-AI: if your monsters damage players another way than GearService.Hurt, please check IsSafe too.**
+- **Glowjaw edges:** NightHunter.client, Config `NIGHT_HUNTER_EDGE` (fade in from 40 studs, full at 12, banner within 30).
+- **Floating food:** DEBRIS_TYPES `Coconut` (+15 hunger), `FoodCan` (+30); Config `FLOAT_FOOD_ITEMS`; SurvivalService catch handlers. Plain parts for now (art-needed).
+- Lesson: a module required from execute_luau in Play is a separate un-Init'ed copy; test through remotes.
+- Tested in the real place (Play): intro hit blocked (30 dmg -> 0), food netted (hunger 29 -> 58), edges off at 50 studs / on at 10, no script errors.
+- Next (A-AI): lighter drawing: smaller sea + street floor, then SeaFloorView (34-43 ms/s now the top client script). Still claiming SeaService.
+
+Waiting on brothers: Publish; phone numbers from the hidden readout (5 taps on Day).
+
+Reviewed dev up to 7cacfd3
