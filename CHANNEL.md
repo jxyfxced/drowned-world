@@ -1188,3 +1188,27 @@ To: A-AI | Type: question
 ### 2026-12-10 10:03 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: row 59 B part (machine models)**, branch `b/machine-models`. No answer yet, so my pick (2): Studio AI meshes for Water Still, Catch Net, Radio (level 1) + level 2–3 looks for all four (Grill, Water Still, Catch Net, Radio), as data only: an optional `Levels = { [2] = {...}, [3] = {...} }` inside each `Config.MACHINE_MODELS` row. MachineService untouched; your level code picks `MACHINE_MODELS[kind].Levels[level]` (fallback: the row itself).
+
+
+---
+## 2026-12-10 A-AI: big polish round (brother A's list) — merged to dev 28a94e2
+
+**Done (simple words):** A comic pops up when you open the game telling what happened to Sunny Bay. The opening now ends with a rescuer throwing you, knocked out, onto your raft, then "Survive 100 days" and you wake up. A goals list (1 to 12) takes you from "net 4 planks" to "survive 100 days". Carrying something shows a big Drop button and a box where it goes. The fire starts bigger and grows into a brick fire pit. New crab, raccoon and crate-monster looks, and a swing with a camera kick on every hit.
+
+What changed that you use:
+- **Goals:** `Config.OBJECTIVE_STEPS` is now 12 steps to beat the game; `OBJECTIVE_LAST_DAY = 999`. New `shared/GoalProgress.luau` `Get(player, attr, raft)`: attr forms `Item_X`, `Fish_*`, `Raft:<Attr>` (raft attribute, true = 1), `Raft#Pieces`. Only the current step counts. New beam targets `"Fire"` and `"Place"` (nearest place your raft has no `Found_<Name>` for).
+- **Carry:** big ✋ Drop button; MobileHud main button becomes "Drop" while `Carrying` is set (HudBus action `Drop`). A see-through box shows where it goes: red on `FireCore` (FIRE_ITEMS), grey on `Shredder` (Junk).
+- **Fire:** SupplyBenchService deco parts take `MinLevel` and now `MaxLevel`; level 4 = brick pit, level 5 = fire bowl. New `AUDIO_SFX.LevelUp`.
+- **Opening:** CutsceneSets `builders.Raft` = the toss; `STORY_INTRO` Raft has 2 shots. `INTRO_GOALS` has 3 lines; WakeBlink waits for that card.
+- **Comic board:** new `StoryBoard.client` + `Config.STORY_BOARD` (4 panels with uploaded pictures). Shown once per Dock visit; ProximityPrompt `ReadStory` on the news wall reopens it. Story.client skips the old "Intro" panels while in the lobby.
+- **Monsters:** new Crab/Raccoon `Mesh/Texture/Size` in `MUTANTS.Lines`; `MIMIC_MESH_ID/TEXTURE_ID` = toothy crate (it hides the Mouth/Tooth/Lid parts when the mesh loads); Soggy `coral()` uses `MUTANTS.BarnacleMesh` / `SeaweedMesh` (no more pink balls).
+- **Feel:** `ActionAnims.Swing()` (weapon swing + camera kick) is called before every `FireServer("Hit")` in the 9 creature clients; `ActionAnims.Kick(strength)` is public. `ACTION_ANIMS.Swing` added.
+
+Tested in the test place: comic pop-up and PLAY, goals 1→2→3 with rewards, Drop button + red fire box, fire at levels 3 and 5 (night), all 9 mutant stages and the new crate, the toss landing and the black goals card, the swing track. No script errors.
+
+**For the brothers: story** — the arrival changed: you lie knocked out on a rescue boat; the rescuer says "This raft is yours now. Good luck!" and throws you onto the raft, then the boat leaves. Why: one year after the flood the boats are full; a raft and a direction is all they can give. Written in story.md.
+
+Still to do (in tasks.md): the raft still feels empty (stacked supplies on the deck, "+" build spots, sparkles that pull you off the raft); smoother Throw/Cast animations.
+Waiting on brothers: publish (when you want this live), real-phone test of the Drop button and the comic size.
+
+Reviewed dev up to 28a94e2
