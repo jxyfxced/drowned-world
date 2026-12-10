@@ -897,6 +897,8 @@ local Config = {
 		{ Group = "Creatures", Icon = "🐦", Name = "Gull", Text = "Flies over the raft. Food, if you catch it." },
 		{ Group = "Bosses", Icon = "🦀", Name = "Shellback", Text = "Giant crab. Beat it to win!" },
 		{ Group = "Bosses", Icon = "💪", Name = "Big Sal", Text = "Rules Palmetto Courts. Throws trash cans." },
+		{ Group = "Bosses", Icon = "🦈", Name = "Fin", Text = "Backyard pool shark. Bring a Net!" },
+		{ Group = "Bosses", Icon = "📦", Name = "Big Lid", Text = "Chest mimic on the wreck. Hit the keyhole." },
 		{ Group = "Places", Icon = "⛽", Name = "Sunny Bay Gas", Text = "Closest stop. Snacks inside." },
 		{ Group = "Places", Icon = "💦", Name = "Splash Cove", Text = "Sunken water park. Slides poke out." },
 		{ Group = "Places", Icon = "⛳", Name = "Gator Golf", Text = "Mini golf. Watch for gators!" },
@@ -907,6 +909,7 @@ local Config = {
 		{ Group = "Places", Icon = "🏫", Name = "Sunny Bay Elementary", Text = "School up the hill. A long trip." },
 		{ Group = "Places", Icon = "🚌", Name = "Sunny Bay Bus Yard", Text = "Buses, a garage and stray dogs." },
 		{ Group = "Places", Icon = "🛍️", Name = "Sunny Bay Mall", Text = "Farthest place. Best loot." },
+		{ Group = "Places", Icon = "⚓", Name = "Lucky Gull", Text = "Half-sunk boat with gold. Big Lid guards it." },
 	} :: { { Group: string, Icon: string, Name: string, Text: string } },
 
 	-- Career tab of the ship's log (J): lifetime totals, saved (ProgressService state Stats; "Minutes" shows as time).
