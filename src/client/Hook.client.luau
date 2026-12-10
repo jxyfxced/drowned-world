@@ -341,6 +341,9 @@ requestEvent.OnClientEvent:Connect(function(action: string, a: any, b: any)
 	elseif action == "Caught" and Config.DRINK_ITEMS[a] then
 		local info = Config.DRINK_ITEMS[a]
 		showToast(`{info.Icon} {info.Title}  +{info.Thirst}`)
+	elseif action == "Caught" and Config.FLOAT_FOOD_ITEMS[a] then
+		local info = Config.FLOAT_FOOD_ITEMS[a]
+		showToast(`{info.Icon} Yum! {info.Title}`)
 	elseif action == "Caught" then
 		local total = player:GetAttribute(`Item_{a}`)
 		showToast(`+{b} {a}` .. (if typeof(total) == "number" then `  ({total})` else ""))

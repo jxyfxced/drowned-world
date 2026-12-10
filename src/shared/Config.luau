@@ -233,6 +233,14 @@ local Config = {
 		-- Drinks (brother A 2026-12-09): hook one and you drink it right away (DRINK_ITEMS). The big cup is rare.
 		WaterBottle = { Weight = 8, Min = 1, Max = 1 },
 		MegaCup = { Weight = 2, Min = 1, Max = 1 },
+		-- Floating food (brother A 2026-12-10: "also add floating foods too"): hook one and you eat it (FLOAT_FOOD_ITEMS).
+		Coconut = { Weight = 8, Min = 1, Max = 1 },
+		FoodCan = { Weight = 4, Min = 1, Max = 1 },
+	},
+	-- Floating food: hunger filled when hooked (SurvivalService). Title/Icon for the pop-up.
+	FLOAT_FOOD_ITEMS = {
+		Coconut = { Hunger = 15, Title = "Coconut", Icon = "🥥" },
+		FoodCan = { Hunger = 30, Title = "Can of Beans", Icon = "🥫" },
 	},
 	-- Floating drinks: thirst restored when hooked (SurvivalService). Title/Icon for the pop-up.
 	-- MegaCup = the big steel tumbler with a handle (brother A asked for "Stanley cups"; a real brand name
@@ -2154,6 +2162,11 @@ local Config = {
 		HitCooldown = 0.4,
 		StartDelay = 25, -- seconds after night falls before it shows up
 	},
+	-- SeaService start-up terrain build: studs per terrain call, and ms of work per server frame before it yields.
+	SEA_BUILD_CHUNK = 128,
+	SEA_BUILD_BUDGET_MS = 6,
+	-- After the opening movie ("Intro"), the wake-up + goals card run on the client: stay safe this long after it.
+	INTRO_SAFE_AFTER = 20,
 	-- Glowjaw danger edges (NightHunter.client): red screen edges only while it hunts you AND is close (studs).
 	NIGHT_HUNTER_EDGE = { Far = 40, Near = 12, Banner = 30, Thick = 0.28, MaxOpacity = 0.85 },
 	IGUANA_HIT_COOLDOWN = 0.4,

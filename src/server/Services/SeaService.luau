@@ -18,7 +18,18 @@ local RaftSpots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local SeaService = {}
 
 local RES = 4
-local CHUNK = 512 -- studs per fill call along X and Z
+-- Studs per terrain call along X and Z. Small calls + a time budget per frame (FPS segment 2b, docs/perf.md): the
+-- whole build used to run in big unyielding calls (half a CPU core and ~1 s frames while the first crew stood on the
+-- Dock; in Studio the city-floor swap even hit the 10 s script timeout, so the Dock harbour and place water after it
+-- were never made). Now it works SEA_BUILD_BUDGET_MS per frame and then lets the server breathe.
+local CHUNK = Config.SEA_BUILD_CHUNK
+local sliceStart = os.clock()
+local function breathe()
+	if os.clock() - sliceStart > Config.SEA_BUILD_BUDGET_MS / 1000 then
+		task.wait()
+		sliceStart = os.clock()
+	end
+end
 local WATER_WORDS = { "water", "sea", "pool", "ocean", "pond" }
 
 local function snap(v: number, up: boolean): number
@@ -42,9 +53,9 @@ local function fillAir(minV: Vector3, maxV: Vector3, material: Enum.Material)
 			local ze = math.min(z + CHUNK, z1)
 			terrain:ReplaceMaterial(Region3.new(Vector3.new(x, y0, z), Vector3.new(xe, y1, ze)), RES, Enum.Material.Air, material)
 			z = ze
+			breathe()
 		end
 		x = xe
-		task.wait()
 	end
 end
 
@@ -62,6 +73,7 @@ local function swap(minV: Vector3, maxV: Vector3, from: Enum.Material, to: Enum.
 			local ze = math.min(z + CHUNK * 2, z1)
 			terrain:ReplaceMaterial(Region3.new(Vector3.new(x, y0, z), Vector3.new(xe, y1, ze)), RES, from, to)
 			z = ze
+			breathe()
 		end
 		x = xe
 	end
@@ -174,8 +186,15 @@ function SeaService.Init() end
 
 function SeaService.Start()
 	task.spawn(function()
+		local buildStart = os.clock()
 		local surface = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
 		local depth = Config.LOOK_WATER_DEPTH
+		-- 0. The Dock's harbour first: everyone starts there (the open sea is built while they play the lobby).
+		if Config.LOBBY.Enabled then
+			local o = Config.LOBBY.Origin
+			local h = Config.SEA_LOBBY_HALF
+			sea(Vector2.new(o.X - h.X, o.Z - h.Y), Vector2.new(o.X + h.X, o.Z + h.Y), surface, depth)
+		end
 		-- 1. Open sea: every raft slot (X = slot * spacing, z = 0) plus every place around it, with a margin.
 		local reach = 0
 		for _, entry in Config.ACT1_PLACES :: { any } do
@@ -187,12 +206,7 @@ function SeaService.Start()
 		if Config.SEA_CITY.Enabled then
 			cityFloor(lo - Vector2.new(reach, reach), hi + Vector2.new(reach, reach), surface - depth)
 		end
-		-- 2. The Dock's harbour.
-		if Config.LOBBY.Enabled then
-			local o = Config.LOBBY.Origin
-			local h = Config.SEA_LOBBY_HALF
-			sea(Vector2.new(o.X - h.X, o.Z - h.Y), Vector2.new(o.X + h.X, o.Z + h.Y), surface, depth)
-		end
+		Workspace:SetAttribute("SeaBuildSeconds", math.floor(os.clock() - buildStart))
 		Workspace:SetAttribute("LookWaterReady", true)
 		-- 3. Water parts in the map, the Dock and the places (now and later).
 		convertUnder(Workspace:FindFirstChild("Map"))

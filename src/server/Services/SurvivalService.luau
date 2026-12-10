@@ -152,6 +152,13 @@ function SurvivalService.Start()
 			return 1
 		end)
 	end
+	-- Floating food (Config.FLOAT_FOOD_ITEMS): hooking one eats it.
+	for item, info in Config.FLOAT_FOOD_ITEMS do
+		DebrisService.SetCatchHandler(item, function(player: Player, _amount: number, _part: BasePart): number
+			SurvivalService.Eat(player, info.Hunger)
+			return 1
+		end)
+	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)

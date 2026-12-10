@@ -71,6 +71,8 @@ local COLORS: { [string]: Color3 } = {
 	GasBig = Color3.fromRGB(240, 190, 30), -- the big one is yellow: rare, spot it
 	WaterBottle = Color3.fromRGB(150, 215, 255), -- clear blue plastic
 	MegaCup = Color3.fromRGB(255, 140, 190), -- a bright pink steel cup: rare, spot it
+	Coconut = Color3.fromRGB(120, 78, 45), -- brown and hairy
+	FoodCan = Color3.fromRGB(225, 60, 50), -- a red can floating on its side
 }
 local SIZES: { [string]: Vector3 } = {
 	Plank = Vector3.new(3.4, 0.7, 2.5), -- the plank bundle mesh's shape (PlankLook)
@@ -85,6 +87,8 @@ local SIZES: { [string]: Vector3 } = {
 	GasBig = Vector3.new(2.3, 2.8, 1.2),
 	WaterBottle = Vector3.new(0.7, 0.7, 1.8),
 	MegaCup = Vector3.new(1.3, 2, 1.3),
+	Coconut = Vector3.new(1.5, 1.5, 1.5),
+	FoodCan = Vector3.new(1.6, 1.1, 1.1), -- cylinder: X is its length
 }
 
 -- Studs from the core to the raft's outer edge (the raft grows, so debris rings follow it).
@@ -204,12 +208,32 @@ function DebrisService.Spawn(raft: Model, item: string?, offset: Vector3?): Base
 		elseif name == "Seagull" then Enum.Material.WoodPlanks
 		elseif name == "Bottle" then Enum.Material.Glass
 		elseif name == "Junk" then Enum.Material.Metal
+		elseif name == "Coconut" then Enum.Material.Fabric
+		elseif name == "FoodCan" then Enum.Material.Metal
 		else Enum.Material.Plastic
 	if name == "Plank" and not template then
 		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlankLook")).Apply(part)
 	end
 	if name == "Junk" and not template and part:IsA("Part") then
 		part.Shape = Enum.PartType.Cylinder -- a barrel floating on its side
+	end
+	if name == "FoodCan" and not template and part:IsA("Part") then
+		part.Shape = Enum.PartType.Cylinder
+		local label = Instance.new("Part") -- a white label band round the middle
+		label.Shape = Enum.PartType.Cylinder
+		label.Size = Vector3.new(0.7, 1.15, 1.15)
+		label.Color = Color3.fromRGB(250, 245, 230)
+		label.Material = Enum.Material.SmoothPlastic
+		label.CanCollide, label.CanQuery, label.CanTouch, label.Massless = false, false, false, true
+		label.CFrame = part.CFrame
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = part, label
+		w.Parent = label
+		label.Anchored = false
+		label.Parent = part
+	end
+	if name == "Coconut" and not template and part:IsA("Part") then
+		part.Shape = Enum.PartType.Ball
 	end
 	local _, rank = RareFindService.GetRarity(name)
 	if Config.RARE_DEBRIS_SPARKLE and rank >= Config.RARE_CALLOUT_MIN_RANK then

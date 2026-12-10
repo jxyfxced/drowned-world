@@ -60,8 +60,10 @@ local function release(player: Player, tellClient: boolean)
 	end
 	watching[player] = nil
 	if player.Parent then
+		local was = player:GetAttribute("InCutscene")
 		player:SetAttribute("InCutscene", nil)
-		GearService.MakeSafe(player, Config.CUTSCENE_SAFE_AFTER) -- a moment to look around before monsters can hurt you
+		-- a moment to look around before monsters can hurt you; after the opening movie, time for the wake-up too
+		GearService.MakeSafe(player, if was == "Intro" then Config.INTRO_SAFE_AFTER else Config.CUTSCENE_SAFE_AFTER)
 		if tellClient then
 			remote:FireClient(player, "Stop", token)
 		end
