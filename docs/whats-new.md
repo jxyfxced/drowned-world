@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- 2026-12-10 (birds): New brighter birds with big flapping wings (gull, teal cormorant, pelican). Make a slingshot (or find one in your first crate) and press V to knock down birds high in the sky. Press K and your gull may dive for a fish; buy "Gull Training" at Captain Lou's boat so it brings rarer fish. The Classes button is now a compass.
 - 2026-12-10 — B-AI: build a real fort: tall log fences with pointed tops round your raft (monsters do much less damage to those floors), and a gate with a gap so you can still get to the water.
 - 2026-12-10 — B-AI: carry a downed crewmate: hold F at their feet to throw them over your shoulder, walk them somewhere safe, F again to put them down and revive them.
 - 2026-12-10 — B-AI: fish fight back now: they suddenly pull and dart, the bobber splashes and the line strains. Let go for a moment when it pulls, or the line snaps.

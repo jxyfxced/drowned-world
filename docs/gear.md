@@ -21,7 +21,7 @@ and your best armor is always worn: no menus, no choosing. Every item is somethi
 | 3 | Boat Hook | 2.0 | craft, campfire level 2 (Plank 2, Scrap 3, Rope 1); reaches further | long poke |
 | 4 | Machete | 2.6 | found: rare in Palm Street garages and the Bus Yard | fast slash |
 | 5 | Big Sal's Wrench | 3.3 | Big Sal gives it when you beat him | heavy smash |
-Ranged (next pass): Slingshot (craft, pebbles = Scrap), Flare Gun (rare find; lights the night).
+Ranged: **Slingshot** (built 2026-12-10: craft Plank + Rope + Plastic, or the first crate; gear, no bag slot; V hits a bird up to `SLINGSHOT.Range` 90 studs away with a pebble, 1 damage; no ammo, to keep it simple for kids). Next pass: Flare Gun (rare find; lights the night).
 
 ## Armor (worn automatically, the best one you own). Cut = less damage taken.
 | Armor | Cut | How you get it |
