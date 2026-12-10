@@ -80,6 +80,9 @@ local Config = {
 		{ Piece = "Lantern", Item = "Lantern", Icon = "🏮", Label = "Lantern" },
 		{ Piece = "Wall", Item = "Wall", Icon = "🚧", Label = "Wall" }, -- goes ON an edge floor (FLOOR_ADDONS)
 		{ Piece = "Lookout", Item = "Lookout", Icon = "🗼", Label = "Tower" },
+		{ Piece = "Flamingo", Item = "Flamingo", Icon = "🐦", Label = "Flamingo" }, -- decorations (RAFT_DECOR)
+		{ Piece = "PalmPot", Item = "PalmPot", Icon = "🌴", Label = "Palm" },
+		{ Piece = "BeachChair", Item = "BeachChair", Icon = "⛱️", Label = "Chair" },
 	},
 	-- Things built ON a floor (brother A 2026-12-10: "machines etc based on fire level to build better base and walls
 	-- and stairs, not too much, no ceilings, popular amounts"). Raft piece attribute "Addon" = kind (RaftService).
@@ -88,7 +91,20 @@ local Config = {
 	FLOOR_ADDONS = {
 		Wall = { Height = 3.4, WallDamage = 0.5 },
 		Lookout = { Height = 10, MaxPerRaft = 2 },
+		Flamingo = { Decor = true, MaxPerRaft = 3 }, -- decorations: look only, see RAFT_DECOR
+		PalmPot = { Decor = true, MaxPerRaft = 3 },
+		BeachChair = { Decor = true, MaxPerRaft = 3 },
 	},
+	-- Raft decorations (B-AI, tasks row 31 gap list "raft decorations"; the hits let you make the base yours). Crafted at
+	-- the bench, held from the tool bar and placed ON a floor like a Wall (FLOOR_ADDONS, Decor = true): one per floor,
+	-- not on the Core/Hearth, X takes it back to the bag. Look only: no collision except the chair (you can sit on it).
+	-- Mesh = Studio AI mesh (sits on the floor); "" or a failed load = the code-built block look. Size = studs (the
+	-- generated size). Yaw = degrees to turn the mesh so its front faces -Z (the flamingo was made looking +X).
+	RAFT_DECOR = {
+		Flamingo = { Mesh = "rbxassetid://119793988350093", Texture = "rbxassetid://125649361251317", Size = Vector3.new(1.17, 4.23, 2.6), Yaw = 90 }, -- pink lawn flamingo (Florida)
+		PalmPot = { Mesh = "rbxassetid://84408388552144", Texture = "rbxassetid://84224362238826", Size = Vector3.new(5, 6.14, 4.95), Yaw = 0 }, -- little palm in a clay pot
+		BeachChair = { Mesh = "rbxassetid://120252913213270", Texture = "rbxassetid://116273313181972", Size = Vector3.new(4, 4.26, 4), Yaw = 0 }, -- striped deck chair under an umbrella
+	} :: { [string]: { Mesh: string, Texture: string, Size: Vector3, Yaw: number } },
 	-- Hut roof on the Lookout (B-AI, row 59 part 3, "100 Days at Sea" look): an open-sided straw roof on 4 posts over
 	-- the tower's top deck, flag on the ridge. Look only: no collision, no camera block (keeps brother A's "no ceilings"
 	-- for the base). Enabled = false gives the old open tower back.
@@ -420,6 +436,9 @@ local Config = {
 		{ Name = "Lantern", Tier = 2, Amount = 1, Cost = { Scrap = 3, Plastic = 2, Rope = 1 } },
 		{ Name = "Wall", Tier = 2, Amount = 2, Cost = { Plank = 4, Rope = 1 } }, -- half walls round an edge floor (FLOOR_ADDONS)
 		{ Name = "Lookout", Tier = 3, Amount = 1, Cost = { Plank = 12, Rope = 2, Scrap = 2 } }, -- stairs + a top deck
+		{ Name = "Flamingo", Tier = 1, Amount = 1, Cost = { Plastic = 3 } }, -- decorations (RAFT_DECOR): cheap, for fun
+		{ Name = "PalmPot", Tier = 2, Amount = 1, Cost = { Plank = 2, Junk = 2 } },
+		{ Name = "BeachChair", Tier = 2, Amount = 1, Cost = { Plank = 3, Plastic = 2 } },
 		{ Name = "Dinghy", Tier = 2, Amount = 1, Cost = { Plank = 8, Plastic = 4, Scrap = 3 } }, -- a boat to drive (BoatService)
 		{ Name = "JetSki", Tier = 3, Amount = 1, Cost = { Plastic = 8, Scrap = 6, Rope = 1 } }, -- fast, 2 seats
 		{ Name = "Airboat", Tier = 4, Amount = 1, Cost = { Plank = 10, Scrap = 8, Plastic = 4, Rope = 2 } }, -- big fan, 4 seats

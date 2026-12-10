@@ -21,6 +21,9 @@ local BASE: { [string]: Info } = {
 	Lantern = { Icon = "🏮", Title = "Lantern" },
 	Wall = { Icon = "🚧", Title = "Wall" },
 	Lookout = { Icon = "🗼", Title = "Tower" },
+	Flamingo = { Icon = "🐦", Title = "Flamingo" }, -- decorations (Config.RAFT_DECOR); 🦩 shows as a box
+	PalmPot = { Icon = "🌴", Title = "Potted Palm" },
+	BeachChair = { Icon = "⛱️", Title = "Beach Chair" },
 	Dinghy = { Icon = "🚤", Title = "Dinghy" },
 	JetSki = { Icon = "🛥️", Title = "Jet Ski" },
 	Airboat = { Icon = "🌀", Title = "Airboat" },
