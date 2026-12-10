@@ -37,6 +37,8 @@ Short and concrete; newest at the bottom of each section.
 
 - `generate_scene` leaves a big `Workspace.GeneratedLayout` Script and can paint Terrain water and sand in its box: delete the script, clear the terrain (`FillBlock` Air) and check surfaces are Smooth before you keep the result.
 
+- A `generate_avatar` rig (AnimationConstraint joints) can't be loaded by id: dump each part's mesh, colour map, size and attachments to a data module and rebuild it with CreateMeshPartAsync + `BuildRigFromAttachments` (src/shared/Rigs/BigSalRig.luau).
+- Two bottom captions at nearly the same height overlap (boss voice at -170, boss hint at -150..-190): check every bottom label's band before adding one.
 - `generate_scene` can come out far too heavy (a 694-part lighthouse): count parts per child after every scene and delete or replace the worst before keeping it (scenery place ≤ ~600 parts).
 
 ## Running unattended

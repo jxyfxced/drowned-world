@@ -204,6 +204,11 @@ A slow flood (one floor a week) doesn't empty a town in a day. What real floods 
   water and kept going. Months of Hollow water changed him: huge barnacle arms, a glowing blue-green water-tower
   tank on his back like a backpack, a ring of keys that rattles. He now keeps every crate on the roofs for "his
   people", and nobody may land. Funny-scary, never gory.
+- **His intro (brother A 2026-12-10: "busy until he spots you").** Walk up and Sal is busy: he counts and pats his
+  crates, scratches his belly, hums ("La la la, my crates..."). He doesn't see you until the close-up: he jumps,
+  points (a red ❗ over him) and shouts "HEY! Nobody takes my crates!". Then the tip: dodge red, hit the glowing valve.
+  Why it matters: he isn't a monster hunting you, he's a tired man guarding food for his people, so he only fights
+  when you come for his crates. What to do next: hit the valve when it glows.
 - **Fight (rooftops, any time; jobs first: hit 2 of his crate piles to make him come out).** Telegraphs: a red circle
   then **Trash Toss** (a barnacled trash can lands), **Hose Spray** (a red strip, pushes you back toward the edge),
   **Iguana Call** (2-3 iguanas climb up the walls). After each Hose Spray his tank glows: hit the **glowing valve on

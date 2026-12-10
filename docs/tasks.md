@@ -10,6 +10,8 @@ a phone-size screen (`rbx-device-simulator-lua` skill), ≤ 8 easy words per lab
 (Lobby systems, First 5 minutes, Shellback fight, Fin, Revive): fit them in by the day list under the table.
 | Task | Owner | Status |
 |---|---|---|
+| Brother A 2026-12-10: busy-then-notice Big Sal (rigged, animated), idle actions + ❗ for every monster, lazy helpers you wake, more debris + jumping fish/dolphins/turtles, Glowjaw head, niche-style thumbnails | A-AI | Done (a/polish-5) |
+| Monster makeover round 2: Soggy mutants (round pink barnacle blobs break art rule), crab/raccoon lines, mimic crate: regenerate with Studio AI at 6000-10000 tris | A | To do |
 | Brother A 2026-12-10: Everyone runs of up to 25 players (one crew), private up to 4; town 1.35x wider (MAP_SPREAD); more mimics for big crews | A | Done (a/polish-5) |
 | Server size: the place is at 50 (fits a full 25 crew); set 25 in Game Settings > Places if you want one crew per server. Published by A-AI on brother A's word 2026-12-10 | Brothers | Optional |
 | Ship's log: Guide tab (picture glossary) + Career tab (saved lifetime totals, time at sea) | A-AI | Done |

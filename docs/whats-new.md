@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (alive pass): Monsters now look alive before they see you: they scratch, sniff, look around, yawn and nap (💤); when they spot you a ❗ pops up and they hop. Big Sal has a real moving body: he is busy with his crates until he spots you in his intro. Helpers sometimes slack off (💤 Lazy!): walk up and press to wake them and they salute and get back to work. More junk floats near your raft, and fish, dolphins and turtles jump and swim around you. Glowjaw has a new big cartoon head. Three new thumbnails were made in the style of the big hits.
 - 2026-12-10 (detail pass): Fin the pool shark and Big Lid the chest mimic look much smoother and more detailed now (new high-detail models); Fin is a bit bigger and his glowing gill is easy to see.
 - 2026-12-10 (thumbnail): The game page on Roblox now has a thumbnail: the crew on their raft with Big Sal looming behind, "BEAT THE BOSS! SURVIVE 100 DAYS". Two more choices are saved in docs/thumbnails.
 - 2026-12-10 (guide + career): The ship's log (J) has two new pages: **Guide**, pictures of every item, creature, boss and place with one short line each, and **Career**, your saved totals for all time (best day, wins, time at sea, fish, monsters, places, bosses and more).
