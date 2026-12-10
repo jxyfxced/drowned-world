@@ -2394,6 +2394,43 @@ local Config = {
 		SmokeColor = Color3.fromRGB(255, 70, 50),
 		MarkerDistance = 1500, -- the billboard shows to this far
 	},
+	-- Treasure bottle (B-AI, tasks row 85 extra 3; TreasureBottleService, story.md "Treasure bottles"): by day a
+	-- bottle bobs near a raft; a crew member reads it, a red buoy marks a chest Depth studs under the sea; dive and open
+	-- it for Coins x the day multiplier (DAWN_CHEST.MultEveryDays/MultMax) + loot for everyone on that raft.
+	TREASURE_BOTTLE = {
+		FirstWaitSeconds = 300, -- no bottle for a raft in its first 5 minutes
+		CooldownSeconds = 540, -- per raft: at least 9 minutes after the last bottle/treasure ended
+		CheckSeconds = 60,
+		Chance = 0.3, -- per check once the cooldown is over (daylight only)
+		BottleMinDistance = 25, -- studs from the raft core: a short swim
+		BottleMaxDistance = 55,
+		BottleLifeSeconds = 180, -- an unread bottle drifts away after this
+		BottleMarkerDistance = 220,
+		TreasureMinDistance = 90, -- studs from the raft core to the red buoy
+		TreasureMaxDistance = 200,
+		TreasureLifeSeconds = 300, -- the chest is gone after this if nobody opens it
+		Depth = 14, -- studs under the sea surface (LOOK_WATER_DEPTH is 40)
+		Reach = 10,
+		MarkerDistance = 1200,
+		Coins = 10, -- per player on the raft, x the day multiplier
+		Rolls = 2,
+		Loot = {
+			{ Item = "Rope", Amount = 2, Weight = 3 },
+			{ Item = "Scrap", Amount = 3, Weight = 3 },
+			{ Item = "Plastic", Amount = 3, Weight = 2 },
+			{ Item = "WaterBottle", Amount = 1, Weight = 2 },
+			{ Item = "Torch", Amount = 1, Weight = 1 },
+		},
+		MaxEach = 10,
+		-- Notes inside the bottles (all ages; who wrote them: story.md "Treasure bottles").
+		Notes = {
+			"Day 9. Our boat got too heavy, so we dropped Grandpa's tackle box right here. Take it if you need it. Go east! - the Ortiz family",
+			"To whoever finds this: the lifeguards hid a spare kit under the red buoy. We're following the supply drops east. - Splash Cove crew",
+			"Day 21. Sal wanted our crate, so we dropped it over the side and marked it. Fair's fair: it's yours now. - Nurse Lee",
+			"Kid's map! X = where I dropped my coin jar off the bus roof. Don't tell my brother. - Danny, age 9",
+			"Deepwell's men left in a hurry and threw a box overboard. It's tied to a red float. Whatever they hid, use it well. - the pier radio op",
+		},
+	},
 }
 
 -- MAP_SPREAD (above): spread the town out once, here, so every service and client reads the same numbers.
