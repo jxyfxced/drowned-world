@@ -1,9 +1,11 @@
 --!strict
--- Ship's log on J (ideas.md #2): one journal with tabs Tips, Log, Fish, Builds, Stats. Display only.
+-- Ship's log on J (ideas.md #2): one journal with tabs Tips, Log, Fish, Builds, Guide, Career. Display only.
 --   Log    = lines the server writes (Remotes.ShipsLog "All" / "Entry"); newest first.
 --   Fish   = every species from Config.FISH_TYPES ("???" until caught); the button opens the fish logbook (H) to eat.
 --   Builds = Config.CRAFT_RECIPES with costs; "Track" asks the server to pin one (Player attribute "TrackedRecipe").
---   Stats  = Player attributes (RunDay, Act, Fish_*, RareFinds, MimicKills, Crafts).
+--   Guide  = picture glossary (Config.GLOSSARY_GROUPS / GLOSSARY), every entry shown from the start.
+--   Career = saved lifetime totals (Config.CAREER_TILES) from Remotes.Progress "State" (ProgressService); opening it
+--            asks "Hello" so the numbers are fresh. "This run" line = Player attribute RunDay.
 -- The tracker (pinned recipe, have/need per item) sits above the right-edge buttons while a recipe is tracked.
 -- TODO(brother): waterlogged-journal art, page-turn sound, Bestiary tab once there is more than one enemy,
 -- "complete a tab for a reward" (ideas.md #2) needs a saved "claimed" flag first.
@@ -26,7 +28,7 @@ local PAPER = Color3.fromRGB(226, 212, 176)
 local INK = Color3.fromRGB(45, 35, 25)
 local DARK = Color3.fromRGB(25, 25, 31)
 local LIGHT = Color3.fromRGB(235, 245, 255)
-local TABS = { "Tips", "Log", "Fish", "Builds", "Stats" }
+local TABS = { "Tips", "Log", "Fish", "Builds", "Guide", "Career" }
 
 local recipes = Config.CRAFT_RECIPES :: { Recipe }
 local fishTypes = Config.FISH_TYPES :: { [string]: FishType }
@@ -254,27 +256,132 @@ renderers.Builds = function()
 	end
 end
 
-renderers.Stats = function()
-	local caught, species = 0, 0
-	for name in fishTypes do
-		local n = num(player:GetAttribute(`Fish_{name}`))
-		caught += n
-		if n > 0 then
-			species += 1
+-- Cards (Guide and Career): a big icon, a bold line and a small line, in a grid.
+local function grid(order: number, cell: UDim2): Frame
+	local f = Instance.new("Frame")
+	f.Name = "Grid"
+	f.BackgroundTransparency = 1
+	f.Size = UDim2.new(1, -8, 0, 0)
+	f.AutomaticSize = Enum.AutomaticSize.Y
+	f.LayoutOrder = order
+	local g = Instance.new("UIGridLayout")
+	g.CellSize = cell
+	g.CellPadding = UDim2.fromOffset(6, 6)
+	g.SortOrder = Enum.SortOrder.LayoutOrder
+	g.Parent = f
+	f.Parent = page
+	return f
+end
+
+local function card(parent: Instance, order: number, icon: string, big: string, small: string, bigSize: number)
+	local c = Instance.new("Frame")
+	c.Name = "Card"
+	c.LayoutOrder = order
+	c.BackgroundColor3 = Color3.fromRGB(250, 243, 222)
+	c.Parent = parent
+	corner(c, 8)
+	local edge = Instance.new("UIStroke")
+	edge.Color = INK
+	edge.Thickness = 1.5
+	edge.Transparency = 0.55
+	edge.Parent = c
+	local i = Instance.new("TextLabel")
+	i.Name = "Icon"
+	i.BackgroundTransparency = 1
+	i.Position = UDim2.fromOffset(4, 0)
+	i.Size = UDim2.new(0, 42, 1, 0)
+	i.Font = Enum.Font.GothamBold
+	i.TextSize = 30
+	i.Text = icon
+	i.Parent = c
+	local t = Instance.new("TextLabel")
+	t.Name = "Big"
+	t.BackgroundTransparency = 1
+	t.Position = UDim2.fromOffset(50, 5)
+	t.Size = UDim2.new(1, -54, 0, bigSize + 4)
+	t.Font = Enum.Font.GothamBlack
+	t.TextSize = bigSize
+	t.TextColor3 = INK
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.TextTruncate = Enum.TextTruncate.AtEnd
+	t.Text = big
+	t.Parent = c
+	local d = Instance.new("TextLabel")
+	d.Name = "Small"
+	d.BackgroundTransparency = 1
+	d.Position = UDim2.fromOffset(50, bigSize + 9)
+	d.Size = UDim2.new(1, -54, 1, -(bigSize + 11))
+	d.Font = Enum.Font.Gotham
+	d.TextSize = 13
+	d.TextColor3 = INK
+	d.TextXAlignment = Enum.TextXAlignment.Left
+	d.TextYAlignment = Enum.TextYAlignment.Top
+	d.TextWrapped = true
+	d.Text = small
+	d.Parent = c
+end
+
+local function header(text: string, order: number)
+	local h = label(page, text, 26, order, true)
+	h.Font = Enum.Font.GothamBlack
+	h.TextSize = 17
+end
+
+renderers.Guide = function()
+	local order = 0
+	for _, group in Config.GLOSSARY_GROUPS :: { { Id: string, Title: string } } do
+		order += 1
+		header(group.Title, order)
+		order += 1
+		local g = grid(order, UDim2.new(0.5, -3, 0, 60))
+		for i, e in Config.GLOSSARY :: { { Group: string, Icon: string, Name: string, Text: string } } do
+			if e.Group == group.Id then
+				card(g, i, e.Icon, e.Name, e.Text, 16)
+			end
 		end
 	end
-	local lines = {
-		`Day {math.max(1, num(player:GetAttribute("RunDay")))} of {Config.TOTAL_DAYS}`,
-		`Act {math.max(1, num(player:GetAttribute("Act")))}`,
-		`Fish caught: {caught} ({species} species)`,
-		`Rare finds: {num(player:GetAttribute("RareFinds"))}`,
-		`Mimics sunk: {num(player:GetAttribute("MimicKills"))}`,
-		`Things crafted: {num(player:GetAttribute("Crafts"))}`,
-	}
-	for i, line in lines do
-		label(page, line, 24, i)
+end
+
+-- Career numbers: the latest "State" from ProgressService (lifetime, saved).
+local career: { [string]: number } = {}
+local progressRemote: RemoteEvent? = nil
+task.spawn(function()
+	local r = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Progress", 30)
+	if r and r:IsA("RemoteEvent") then
+		progressRemote = r
+		r.OnClientEvent:Connect(function(kind: any, state: any)
+			if kind == "State" and typeof(state) == "table" and typeof(state.Stats) == "table" then
+				career = {}
+				for k, v in state.Stats do
+					if typeof(k) == "string" and typeof(v) == "number" then
+						career[k] = v
+					end
+				end
+				if panel.Visible and currentTab == "Career" then
+					render()
+				end
+			end
+		end)
+		r:FireServer("Hello")
 	end
-	label(page, "Kills, finds and crafts count this session only.", 22, #lines + 1).TextTransparency = 0.4
+end)
+
+local function timeText(minutes: number): string
+	if minutes < 60 then
+		return `{minutes} min`
+	end
+	return `{minutes // 60}h {minutes % 60}m`
+end
+
+renderers.Career = function()
+	local day = math.max(1, num(player:GetAttribute("RunDay")))
+	header(`📅 This run: day {day}`, 1)
+	local g = grid(2, UDim2.new(1 / 3, -4, 0, 58))
+	for i, tile in Config.CAREER_TILES :: { { Stat: string, Icon: string, Label: string } } do
+		local v = career[tile.Stat] or 0
+		card(g, i, tile.Icon, if tile.Stat == "Minutes" then timeText(v) else tostring(v), tile.Label, 20)
+	end
+	label(page, "Saved forever. Keep playing to grow them!", 24, 3).TextTransparency = 0.35
 end
 
 render = function(resetScroll: boolean?)
@@ -294,7 +401,7 @@ for i, name in TABS do
 	local b = Instance.new("TextButton")
 	b.Name = name
 	b.LayoutOrder = i
-	b.Size = UDim2.fromOffset(96, 30)
+	b.Size = UDim2.fromOffset(80, 30)
 	b.Font = Enum.Font.GothamBold
 	b.TextSize = 15
 	b.Text = name
@@ -303,6 +410,9 @@ for i, name in TABS do
 	tabButtons[name] = b
 	b.Activated:Connect(function()
 		currentTab = name
+		if name == "Career" and progressRemote then
+			progressRemote:FireServer("Hello")
+		end
 		render(true)
 	end)
 end
@@ -427,7 +537,7 @@ player.AttributeChanged:Connect(function(name)
 	end
 	local relevant = name == "TrackedRecipe" or name == "RunDay" or name == "Act" or name == "RareFinds"
 		or name == "MimicKills" or name == "Crafts" or string.sub(name, 1, 5) == "Fish_"
-	if relevant and panel.Visible and currentTab ~= "Log" and currentTab ~= "Tips" then
+	if relevant and panel.Visible and currentTab ~= "Log" and currentTab ~= "Tips" and currentTab ~= "Guide" then
 		render()
 	end
 end)

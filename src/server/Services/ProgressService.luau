@@ -8,6 +8,7 @@
 --   Monsters a mimic beaten (MimicService.MimicKilled)
 --   Places   a new place your crew found (your raft's "PlacesFound" going up)
 --   Shellback / BigSal  a boss beaten by your crew (raft "Beat_Boss1" / "Beat_BigSal")
+--   Minutes  (lifetime only) a minute at sea, off the Dock; quiet: no push, the next push carries it
 --   Day      (quests only) the highest run day today
 -- Badges also read BestDay and Wins (SaveService attributes).
 --
@@ -108,6 +109,7 @@ local function stateOf(player: Player, pr: Progress): any
 		nBadges += 1
 	end
 	stats.Badges = nBadges
+	stats.Bosses = (pr.Stats.Shellback or 0) + (pr.Stats.BigSal or 0)
 	return {
 		Day = pr.QuestDay,
 		Quests = quests,
@@ -409,6 +411,18 @@ function ProgressService.Start()
 			end
 		end)
 	end
+	-- Time at sea (career page): one minute for each player in a run, saved with the rest.
+	task.spawn(function()
+		while true do
+			task.wait(60)
+			for _, p in Players:GetPlayers() do
+				local pr = SaveService.GetProgress(p)
+				if pr and p:GetAttribute("InLobby") ~= true and p:GetAttribute("DataLoaded") == true then
+					pr.Stats.Minutes = (pr.Stats.Minutes or 0) + 1
+				end
+			end
+		end
+	end)
 	local DayCycle = require(script.Parent:WaitForChild("DayCycleService")) :: any
 	if DayCycle.NightEnded then
 		DayCycle.NightEnded:Connect(function()

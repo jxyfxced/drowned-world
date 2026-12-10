@@ -69,7 +69,7 @@ export type SaveData = {
 }
 
 export type Progress = {
-	Stats: { [string]: number }, -- lifetime: Fish, Nights, Monsters, Places, Shellback, BigSal
+	Stats: { [string]: number }, -- lifetime: Fish, Nights, Monsters, Places, Shellback, BigSal, Rescues, Crafts, Minutes ...
 	QuestDay: number, -- UTC day number the quest progress below belongs to
 	Quest: { [string]: number }, -- today's progress per stat
 	Claimed: { [string]: boolean }, -- today's quests already claimed (Config.QUESTS Id)

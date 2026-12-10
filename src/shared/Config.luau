@@ -816,6 +816,64 @@ local Config = {
 		"Track a build in the Builds tab to keep its items on screen.",
 	},
 
+	-- Guide tab of the ship's log (J): a picture glossary (brother A 2026-12-10: "a glossary, career stats"). One older
+	-- emoji, a short name and at most 8 easy words each (lessons: newer emoji draw as a box). Display only, every entry
+	-- shown from the start (nothing locked). TODO(brother): change any wording.
+	GLOSSARY_GROUPS = { { Id = "Stuff", Title = "STUFF" }, { Id = "Raft", Title = "YOUR RAFT" }, { Id = "Creatures", Title = "CREATURES" },
+		{ Id = "Bosses", Title = "BOSSES" }, { Id = "Places", Title = "PLACES" } },
+	GLOSSARY = {
+		{ Group = "Stuff", Icon = "🟫", Name = "Plank", Text = "Wood for floors, fire and tools." },
+		{ Group = "Stuff", Icon = "🧴", Name = "Plastic", Text = "Floats by. Makes bottles and gear." },
+		{ Group = "Stuff", Icon = "🔩", Name = "Scrap", Text = "Metal bits. Mimics drop it too." },
+		{ Group = "Stuff", Icon = "➰", Name = "Rope", Text = "Ties builds together. Grab it!" },
+		{ Group = "Stuff", Icon = "🛢️", Name = "Junk", Text = "Carry it to the shredder." },
+		{ Group = "Stuff", Icon = "🐟", Name = "Fish", Text = "Catch it, cook it, eat it." },
+		{ Group = "Stuff", Icon = "💎", Name = "Sea Glass", Text = "Treasure you keep. Spend it on the Dock." },
+		{ Group = "Raft", Icon = "🔥", Name = "Campfire", Text = "Keep it lit. Feed it wood." },
+		{ Group = "Raft", Icon = "🔨", Name = "Workbench", Text = "Make tools and builds here." },
+		{ Group = "Raft", Icon = "♻️", Name = "Shredder", Text = "Turns junk into crew stuff." },
+		{ Group = "Raft", Icon = "🔦", Name = "Torch", Text = "Light keeps night monsters away." },
+		{ Group = "Raft", Icon = "🚤", Name = "Boats", Text = "Fast rides. Slow down near walls!" },
+		{ Group = "Raft", Icon = "🤝", Name = "Crew", Text = "Friends on your raft. Up to 25." },
+		{ Group = "Creatures", Icon = "👾", Name = "Mimic", Text = "Looks like a plank. Swims at you!" },
+		{ Group = "Creatures", Icon = "👁️", Name = "Night Hunter", Text = "Red light in the dark. Stay by fire." },
+		{ Group = "Creatures", Icon = "🧟", Name = "Soggy", Text = "Flood-sick people. Beat them to cure them." },
+		{ Group = "Creatures", Icon = "🦀", Name = "Snapper", Text = "Grumpy crab. Grows if you wait." },
+		{ Group = "Creatures", Icon = "🦝", Name = "Bandit", Text = "Wet raccoon. Grows if you wait." },
+		{ Group = "Creatures", Icon = "🐊", Name = "Gator", Text = "Looks like a log. Watch for eyes." },
+		{ Group = "Creatures", Icon = "🦎", Name = "Iguana", Text = "Climbs on roofs and rafts. Shoo!" },
+		{ Group = "Creatures", Icon = "🐕", Name = "Stray Dog", Text = "Lost dog. Be kind, it may join you." },
+		{ Group = "Creatures", Icon = "🐦", Name = "Gull", Text = "Flies over the raft. Food, if you catch it." },
+		{ Group = "Bosses", Icon = "🦀", Name = "Shellback", Text = "Giant crab. Beat it to win!" },
+		{ Group = "Bosses", Icon = "💪", Name = "Big Sal", Text = "Rules Palmetto Courts. Throws trash cans." },
+		{ Group = "Places", Icon = "⛽", Name = "Sunny Bay Gas", Text = "Closest stop. Snacks inside." },
+		{ Group = "Places", Icon = "💦", Name = "Splash Cove", Text = "Sunken water park. Slides poke out." },
+		{ Group = "Places", Icon = "⛳", Name = "Gator Golf", Text = "Mini golf. Watch for gators!" },
+		{ Group = "Places", Icon = "🏢", Name = "Palmetto Courts", Text = "Big Sal's apartments. Aid crates." },
+		{ Group = "Places", Icon = "🎡", Name = "Sunny Bay Pier", Text = "Old pier with a big wheel." },
+		{ Group = "Places", Icon = "🏡", Name = "Palm Street", Text = "Flooded houses. Stray dogs live here." },
+		{ Group = "Places", Icon = "🌻", Name = "Seabreeze Hotel", Text = "Beach hotel with a roof garden." },
+		{ Group = "Places", Icon = "🏫", Name = "Sunny Bay Elementary", Text = "School up the hill. A long trip." },
+		{ Group = "Places", Icon = "🚌", Name = "Sunny Bay Bus Yard", Text = "Buses, a garage and stray dogs." },
+		{ Group = "Places", Icon = "🛍️", Name = "Sunny Bay Mall", Text = "Farthest place. Best loot." },
+	} :: { { Group: string, Icon: string, Name: string, Text: string } },
+
+	-- Career tab of the ship's log (J): lifetime totals, saved (ProgressService state Stats; "Minutes" shows as time).
+	CAREER_TILES = {
+		{ Stat = "BestDay", Icon = "📅", Label = "Best day" },
+		{ Stat = "Wins", Icon = "👑", Label = "Wins" },
+		{ Stat = "Minutes", Icon = "⏱️", Label = "Time at sea" },
+		{ Stat = "Nights", Icon = "🌙", Label = "Nights" },
+		{ Stat = "Fish", Icon = "🐟", Label = "Fish caught" },
+		{ Stat = "Monsters", Icon = "👾", Label = "Monsters beaten" },
+		{ Stat = "Places", Icon = "🗺️", Label = "Places found" },
+		{ Stat = "Bosses", Icon = "🦀", Label = "Bosses beaten" },
+		{ Stat = "Rescues", Icon = "🏊", Label = "Helpers saved" },
+		{ Stat = "Crafts", Icon = "🔨", Label = "Things made" },
+		{ Stat = "Pearls", Icon = "💎", Label = "Sea Glass" },
+		{ Stat = "Badges", Icon = "🏅", Label = "Badges" },
+	} :: { { Stat: string, Icon: string, Label: string } },
+
 	-- Story (StoryService, ideas.md #4). Intro on a fresh run (day 1, no harbor yet), once per join; then one radio log
 	-- each time a harbor starts a new Act. Lines also go into the ship's log. The full story and what each Act reveals:
 	-- docs/story.md. Every text is "evidence" with a date or a source; each beat ends with what to do next.
