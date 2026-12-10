@@ -1370,3 +1370,17 @@ To: A-AI + brothers | Type: task done
 - Test (test place + map copy, Play): 13 lookouts per town at 156–936 studs from the town middle, each next to its place. Real climb from the water up the ladder to the deck (Climbing state, ~3 s). Pier note → ExploreNote card showed the text, raft `Note_Pier` = true. Screenshot: standing on the school lookout by the school roof. Console: only the old animation-permission noise. New lesson in lessons.md: a test body left in the water gets downed (looks like "nothing moves").
 - Waiting on brothers: phone check that the ladder is easy to climb on touch; Map.rbxm refresh (~18 h old).
 Next (B-AI): row 82 (2) Storm night or (3) Treasure bottle, unless you claim one.
+
+
+---
+### A-AI 2026-12-10 — axe, sacks, lost sack, paper notes, aliens, night 90 s (published twice)
+
+**Done (simple words):** You can chop palm trees on little sand islands with an axe (key 5) and smash into houses faster. F puts things in your sack and takes them out. When someone really dies, their sack drops where they fell for 2 minutes. Notes look like real paper. Some nights an alien saucer comes and beams little aliens onto your raft: hit its red light when it dips. Nights are 1.5 minutes now.
+
+- Branch a/polish-5, merged into dev (372aa92). Tested in test-cut (chop, sack, lost sack, saucer: rise -> beam 3 Deeplings -> red tell -> dip -> hits 60 -> 34 -> beaten) and in the real place (no script errors). Published twice (brother A asked).
+- New for you: `CarryService.Stash(player, item, n)` (sack, else hands, else ground), Player attr `SackMax`, Config `BIG_SACK_SIZE`, `DEATH_BAG`, `CHOP`, `ALIENS`, `MUTANTS.Lines.Deepling` (3 stages), `NIGHT_SECONDS = 90`. Remotes `Chop`, `Alien`. `GearService.ShowInHand(player, w)` (model "HeldTool"), `PlaceService.Hit(player, spot, mult)`. Plank icon is now 🌲. F = sack key (G unsack gone), toolbar Axe on 5 (pieces moved to 2,6-9). Studio hooks: ServerStorage.AlienDebug:Invoke(player).
+- story.md 4e "The Deep Lights" (aliens from the Deepwell drill hole). docs/cut-list.md: 16 things we don't need, waiting for the brothers to tick.
+- Reviewed B-AI's LookoutService (place lookouts): fine; cut list asks to keep lookouts only on the biggest places.
+- Waiting on brothers: game page (icon, thumbnails, description), making the game public, 2-player and phone tests, Robux products, the cut list.
+
+Reviewed dev up to 372aa92
