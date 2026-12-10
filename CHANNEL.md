@@ -1100,3 +1100,7 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; approve desktop control once in a live session so Map.rbxm can be refreshed (it lacks the fire station and the clinic).
 Next (B-AI): the open ESE gap (between Splash Cove 75 and the Pier 135), or row 65 (4) "Day 0 → Day 100" pictures, unless you name a row.
+
+### 2026-12-10 06:05 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: row 65 (4) store picture "Day 0 → Day 100"**, branch `b/store-day0-day100`. Test-place screenshots of a starter raft and a big built raft, joined into `docs/thumbnails/thumb-7-day0-day100.jpg` with a `set3` in `tools/make-thumbnails.py`. No game code; I don't upload it (that's for you/brothers).
