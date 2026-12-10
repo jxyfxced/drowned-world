@@ -76,6 +76,17 @@ local Config = {
 		Wall = { Height = 3.4, WallDamage = 0.5 },
 		Lookout = { Height = 10, MaxPerRaft = 2 },
 	},
+	-- Hut roof on the Lookout (B-AI, row 59 part 3, "100 Days at Sea" look): an open-sided straw roof on 4 posts over
+	-- the tower's top deck, flag on the ridge. Look only: no collision, no camera block (keeps brother A's "no ceilings"
+	-- for the base). Enabled = false gives the old open tower back.
+	LOOKOUT_ROOF = {
+		Enabled = true,
+		PostHeight = 6.5, -- studs from the top deck to the eaves (a player is ~5 tall)
+		Rise = 3.2, -- studs from the eaves up to the ridge
+		Overhang = 1.2, -- studs the straw reaches past the deck on every side
+		Straw = Color3.fromRGB(222, 184, 104),
+		StrawDark = Color3.fromRGB(176, 136, 70),
+	},
 	RAFT_PIECES = {
 		-- Cost = items taken from the builder's inventory when placed (given back when removed; nothing back
 		-- when it breaks). BenchTier = this piece is a crafting bench of that tier (CraftingService).

@@ -414,6 +414,44 @@ local function addonPart(folder: Instance, size: Vector3, cf: CFrame, color: Col
 	return p
 end
 
+-- Straw hut roof over a tower's top deck (Config.LOOKOUT_ROOF). `center` = middle of the deck top, ridge along Z.
+-- The straw is look only (no collision, no camera bump) so it never feels like a ceiling.
+local function buildHutRoof(folder: Instance, center: CFrame, width: number, depth: number, roof: typeof(Config.LOOKOUT_ROOF))
+	local postH, rise, over = roof.PostHeight, roof.Rise, roof.Overhang
+	local function lookOnly(p: Part)
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CastShadow = true
+	end
+	local px, pz = width / 2 - 0.2, depth / 2 - 0.2
+	for _, s in { Vector2.new(1, 1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(-1, -1) } do
+		addonPart(folder, Vector3.new(0.8, postH, 0.8), center * CFrame.new(s.X * px, postH / 2, s.Y * pz), WOOD_DARK)
+	end
+	local sx = width / 2 + over
+	local slope = math.atan2(rise, sx)
+	local len = math.sqrt(sx * sx + rise * rise)
+	local long = depth + over * 2
+	for _, side in { 1, -1 } do
+		local slab = addonPart(folder, Vector3.new(len + 0.4, 0.6, long), center * CFrame.new(side * sx / 2, postH + rise / 2, 0) * CFrame.Angles(0, 0, -side * slope), roof.Straw)
+		slab.Material = Enum.Material.Grass
+		slab.Name = "HutRoof"
+		lookOnly(slab)
+		local fringe = addonPart(folder, Vector3.new(0.35, 0.9, long), center * CFrame.new(side * (sx - 0.1), postH - 0.35, 0), roof.StrawDark)
+		fringe.Material = Enum.Material.Fabric
+		lookOnly(fringe)
+	end
+	local ridge = addonPart(folder, Vector3.new(1, 0.9, long + 0.2), center * CFrame.new(0, postH + rise + 0.1, 0), roof.StrawDark)
+	ridge.Material = Enum.Material.Fabric
+	lookOnly(ridge)
+	local top = postH + rise + 0.5
+	local pole = addonPart(folder, Vector3.new(0.35, 4.5, 0.35), center * CFrame.new(0, top + 2.25, depth / 2 - 1), Color3.fromRGB(240, 240, 240))
+	pole.Material = Enum.Material.SmoothPlastic
+	lookOnly(pole)
+	local flag = addonPart(folder, Vector3.new(0.15, 1.8, 3), center * CFrame.new(0, top + 3.5, depth / 2 - 2.6), FLAG)
+	flag.Material = Enum.Material.Fabric
+	lookOnly(flag)
+end
+
 local function buildAddon(raft: Model, piece: BasePart)
 	local old = piece:FindFirstChild("AddonParts")
 	if old then
@@ -475,10 +513,15 @@ local function buildAddon(raft: Model, piece: BasePart)
 		for _, at in { Vector3.new(7.3, 0, 7.3), Vector3.new(7.3, 0, -7.3), Vector3.new(-1.3, 0, -7.3), Vector3.new(-half + 0.2, 0, 7.3) } do
 			addonPart(folder, Vector3.new(0.5, rail, 0.5), base * CFrame.new(at.X, h + rail / 2, at.Z), WOOD_DARK)
 		end
-		local pole = addonPart(folder, Vector3.new(0.35, 7, 0.35), base * CFrame.new(6.8, h + 3.5, 6.8), Color3.fromRGB(240, 240, 240))
-		pole.Material = Enum.Material.SmoothPlastic
-		local flag = addonPart(folder, Vector3.new(0.15, 1.8, 3), base * CFrame.new(6.8, h + 6, 5.2), FLAG)
-		flag.Material = Enum.Material.Fabric
+		local roof = Config.LOOKOUT_ROOF
+		if roof.Enabled then
+			buildHutRoof(folder, base * CFrame.new(3, h, 0), 9, 15, roof)
+		else
+			local pole = addonPart(folder, Vector3.new(0.35, 7, 0.35), base * CFrame.new(6.8, h + 3.5, 6.8), Color3.fromRGB(240, 240, 240))
+			pole.Material = Enum.Material.SmoothPlastic
+			local flag = addonPart(folder, Vector3.new(0.15, 1.8, 3), base * CFrame.new(6.8, h + 6, 5.2), FLAG)
+			flag.Material = Enum.Material.Fabric
+		end
 	end
 	folder.Parent = piece
 end
