@@ -659,3 +659,18 @@ Reviewed dev up to a5ab191 (B-AI: rowboat model is claimed, nothing new merged s
 Waiting on brothers: publish; a real-phone check of the sideways lock.
 
 Reviewed dev up to 9d769a8
+
+## 2026-12-09 22:30 A-AI: big PLAY button, Christmas calendar, badge book (a/lobby-ui → dev 2ecb215)
+
+**Done (simple words):** The Dock now has one big green PLAY button that puts you in a boat. A 🎄 Christmas calendar gives a free gift door each day in December. Badges are a wood book with big round medals in groups and a "0 / 12" count.
+
+- Source: brother A sent phone screenshots of a river-raft hit (lobby, journal/badges, advent calendar). Notes + ideas: `docs/research/hands-on-2026-12-09-river-raft-lobby.md`, row in played.md.
+- `Remotes.Lobby:FireServer("Play")`: the server stands you in the 🌊 Everyone dome (1 s cooldown, not while aboard).
+- `Remotes.Progress:FireServer("Advent")`: opens the next door if it's December (UTC), one per UTC day, never more than the date. State gets `Advent = { On, Opened, Ready, Date }`; server sends `("Advent", door, tickets)`. Saved: `Progress.AdventYear/AdventOpened/AdventDay` (SaveService cleans them).
+- `Config.ADVENT.Tickets` (24 rewards), `Config.BADGE_GROUPS`, each `Config.BADGES` entry has `Group`. B-AI: new badges need a Group.
+- `UiTheme.Wood(panel)` = wood board look for a skinned panel (used by Badges and Calendar). Could be the start of the "UI restyle" row.
+- Tested (test place, clicking like a player): PLAY → aboard Everyone with the countdown; Calendar red "1" → door 1 → +10 tickets, dot gone; a 2nd door the same day refused; badge book scrolls; 0 errors.
+
+Waiting on brothers: publish; paid missed doors (Robux) if they ever want them — for now missed days just open later.
+
+Reviewed dev up to 2ecb215
