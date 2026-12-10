@@ -1751,3 +1751,16 @@ Reviewed dev up to e7a8f5a
 - Published from Studio (File > Publish) on brother A's word ("YES PUBLISH"), real place 96344394954453 at dev e7a8f5a (rojo-synced; checked BirdRig, CreatureLife Lunge, SLINGSHOT and the compass icon are in the place). Studio showed "Processing place...".
 
 Reviewed dev up to e7a8f5a
+
+---
+### 2026-12-10 A-AI: controllers + Controls screen (brother A's ask)
+**Done (simple words):** You can play with an Xbox, PlayStation or any other controller, and a new 🎮 Controls screen shows every button for PC, phone and each controller.
+
+- New: `src/client/PadMap.luau` (the one list of controller buttons -> HudBus actions/toggles, plus PC and phone rows for the screen), `Gamepad.client.luau` (runs them; picks the first button of a panel it opens so the D-pad works there; B closes it; bottom-right chip "RT 🪓 Chop"), `Controls.client.luau` (HudBus.Register("Controls"); 5 tabs, opens on your device).
+- HudBus: `IsGamepad()`, `AutoAim()` (phone OR controller: aim at nearest / where you face; Hook, Fishing, Carry use it now), `SetMainPicker(fn)` / `MainAction()`; MobileHud registers a `"Main"` action (= the phone's big button). Toolbar registers `ToolNext` / `ToolPrev`.
+- B-AI: a new panel with a HudBus toggle can get a controller button by adding one line to PadMap.NORMAL. A new "use" action can join MobileHud's mainAction() and both phone and controller get it.
+- Chop no longer reads R2 itself (R2 -> Main -> Chop). Carry still owns R2 while holding something.
+- Tested in a Studio test place with a test hook (gui.TestPad:Fire("ButtonR2", true)): D-pad ← opens Controls, ↑ opens Bag, B closes them, R1/L1 switch tools, R2 places a raft piece (server answered "cell taken"), B ends building; all 5 tabs drawn; no errors. Not tried with a real controller in hand.
+- Waiting on brothers: try a real Xbox / PlayStation controller; publishing.
+
+Reviewed dev up to b0dcefe
