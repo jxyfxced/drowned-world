@@ -2439,6 +2439,47 @@ local Config = {
 		},
 	},
 
+	-- Deck footsteps (tasks.md row 31 gap list, B-AI, Footsteps.client; look/sound only, no server): every walking
+	-- player's feet make a sound that fits what they stand on: wood creaks on the raft, clanks on metal, crunch on
+	-- concrete, soft on sand/grass, splashes in shallow water. Replaces Roblox's one plain "Running" sound.
+	-- Free Creator Store sounds, logged in docs/assets.md (art-needed.md: brothers may swap them).
+	FOOTSTEPS = {
+		Enabled = true,
+		StrideWalk = 4.2, -- studs walked per step sound
+		StrideRunBonus = 1.6, -- extra studs per step at full sprint (longer strides)
+		MinSpeed = 1.5, -- studs/s: slower than this = standing, no steps
+		HearRange = 90, -- only characters this close to your camera make steps (saves sounds on phones)
+		Volume = 0.35, -- master; other players' steps are 3D and fade with distance
+		Sets = {
+			Wood = {
+				Ids = { "rbxassetid://116028889166618", "rbxassetid://75982487060381", "rbxassetid://92705710431057", "rbxassetid://76286399907074" },
+				Volume = 1,
+			}, -- "footstep wood 1-4" (Robloxmastermanyay)
+			Metal = { Ids = { "rbxassetid://9125818616" }, Volume = 0.45, Pitch = 1.35 }, -- PSE "Robot Footsteps Walking Slowly Metal Surface 1", quick
+			Stone = { Ids = { "rbxassetid://87061775498714" }, Volume = 0.9 }, -- "Concrete Footstep" (IDogeffI)
+			Soft = {
+				Ids = { "rbxassetid://129956418693357", "rbxassetid://110522236020035", "rbxassetid://135037154891351" },
+				Volume = 0.9,
+			}, -- "footstep grass 1/3/4" (Robloxmastermanyay)
+			Sand = { Ids = { "rbxassetid://98912102275037" }, Volume = 0.9 }, -- "Sand Footstep" (Alexander366352wewq)
+			Water = {
+				Ids = { "rbxassetid://127535679679925", "rbxassetid://131880769929031", "rbxassetid://96891952448950" },
+				Volume = 0.8,
+			}, -- "Water Footstep 1-3" (MaxedPerfection)
+		},
+		-- Enum.Material name -> set. Anything not listed uses Default.
+		Materials = {
+			WoodPlanks = "Wood", Wood = "Wood", Fabric = "Wood",
+			Metal = "Metal", CorrodedMetal = "Metal", DiamondPlate = "Metal", Foil = "Metal",
+			Concrete = "Stone", Brick = "Stone", Cobblestone = "Stone", Slate = "Stone", Granite = "Stone",
+			Pavement = "Stone", Asphalt = "Stone", Rock = "Stone", Basalt = "Stone", Marble = "Stone", Limestone = "Stone",
+			Grass = "Soft", LeafyGrass = "Soft", Ground = "Soft", Mud = "Soft", Carpet = "Soft",
+			Sand = "Sand", Sandstone = "Sand", Salt = "Sand",
+			Water = "Water",
+		},
+		Default = "Wood", -- plastic decks, crates and odd parts sound like the raft
+	},
+
 	-- Supply drop (tasks.md row 73 extra 1, AI-picked, SupplyDropService): by day now and then a crate on a parachute
 	-- with red smoke falls into the sea near a played raft. Everyone sees the marker; the first player to reach it and
 	-- open it gets the loot for their whole raft. One drop at a time in the server.
