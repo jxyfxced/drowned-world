@@ -169,13 +169,13 @@ dim.Activated:Connect(function() close("tap") end)
 
 local tapHint = Instance.new("TextLabel")
 tapHint.Name = "TapHint"
-tapHint.AnchorPoint = Vector2.new(0.5, 0)
-tapHint.Position = UDim2.new(0.5, 0, 1, 10)
-tapHint.Size = UDim2.new(0.5, 0, 0, 26)
+tapHint.AnchorPoint = Vector2.new(0.5, 1)
+tapHint.Position = UDim2.new(0.5, 0, 1, -6) -- inside the card's bottom edge (below it sat on the Dock's "Press PLAY")
+tapHint.Size = UDim2.new(0.5, 0, 0.07, 0)
+tapHint.TextColor3 = Color3.fromRGB(170, 170, 175)
 tapHint.BackgroundTransparency = 1
 tapHint.Font = Enum.Font.GothamBold
 tapHint.TextScaled = true
-tapHint.TextColor3 = Color3.fromRGB(230, 230, 230)
 tapHint.Text = "Tap anywhere to close"
 tapHint.Parent = card
 
