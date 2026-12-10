@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (the whale): Now and then in daylight a huge friendly whale swims right under your raft, blows a spout of spray and leaves a gift crate on your deck; open it and everyone on the raft gets scrap, plastic and rope.
 - 2026-12-10 (big polish round): A comic pops up when you open the game telling what happened to Sunny Bay. The opening now ends with a rescuer throwing you, knocked out, onto your raft; then "Survive 100 days" and you wake up. A goals list (1 to 12) walks you from "net 4 planks" to "survive 100 days", with an arrow to the fire or the next place to find. Carrying something shows a big Drop button and a grey or red box where it goes; the fire starts bigger and grows into a brick fire pit as it levels up. New crab, raccoon and crate-monster looks, seaweed on the Soggies, and a swing with a camera kick on every hit.
 - 2026-12-10 (machine levels): New models are ready for the raft machines: a Water Still, a Catch Net and a Radio, and every machine (Grill too) now has 3 looks, from scrappy homemade to shiny deluxe, for when you upgrade it.
 - 2026-12-10 (boss swings): Shellback, the giant scoreboard crab, now moves when it attacks: it rears back during the red warning, then lunges at your raft; when it calls its mimics it rears up and stomps twice.

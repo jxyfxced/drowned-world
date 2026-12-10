@@ -82,3 +82,4 @@ Add a line when you add a placeholder; tick it off when the art is in.
 | Dinghy | `src/shared/DinghyLook.luau` | One stiff AI mesh stretched over the part boat; the motor does not tilt or spin | A modelled dinghy with a separate outboard (prop spins, motor tilts on turns) |
 | Raft floats | `src/client/RaftFloats.client.luau` | Plain cylinder drums with rim rings, half under water | Modelled plastic barrels / foam floats with a bit of grime and rope ties |
 - Store picture "Day 0 → Day 100" (`docs/thumbnails/thumb-7-day0-day100.jpg`): placeholder from test-place shots; a pro version could show the same crew on both sides and a wider, emptier sea on Day 0.
+- The whale (`src/client/WhaleLook.client.luau`): 10 sphere-mesh parts (body, head, belly, tail, flukes, fins, eyes); a modelled humpback with a skinned tail beat, a real blow sound (now the Splash, pitched low) and a nicer gift crate would sell the moment.

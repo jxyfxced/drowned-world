@@ -2208,6 +2208,30 @@ local Config = {
 		BonkedRollDegrees = 150,
 		BonkedDip = 1.8,
 	},
+
+	-- The whale (tasks.md row 73 extra 4; WhaleService + WhaleLook.client) ---------------------------------------
+	-- In daylight, every CheckSeconds each played raft past its cooldown rolls Chance; a whale then swims under it.
+	WHALE = {
+		CheckSeconds = 60,
+		Chance = 0.2, -- per check once the cooldown is over (about one whale per 15 min of daylight play)
+		CooldownSeconds = 600, -- min seconds between whales at one raft (also before the first one)
+		PassSeconds = 32, -- the whole pass, edge to edge
+		HalfLength = 150, -- studs from the raft core to each end of the path
+		SpoutAt = 0.5, -- fraction of the pass when it is under the raft: spout + gift
+		DeepY = 22, -- studs under the surface at the ends of the path (LOOK_WATER_DEPTH is 40)
+		ShallowY = 6, -- studs under the surface right under the raft (its back's centre)
+		Length = 46, -- body length in studs (client look)
+		Color = Color3.fromRGB(52, 66, 86), -- blue-grey back
+		BellyColor = Color3.fromRGB(170, 176, 180),
+		SpoutSeconds = 3,
+		BannerRange = 260, -- clients within this of the path's middle see "A whale!"
+		Gift = { Scrap = 4, Plastic = 4, Rope = 2 }, -- what everyone on the raft gets when one opens it
+		GiftSize = Vector3.new(2.6, 2, 2.6),
+		GiftColor = Color3.fromRGB(150, 110, 70),
+		GiftOffset = 5, -- studs from the raft core
+		GiftReach = 10,
+		GiftSeconds = 240, -- unopened gifts sink after this
+	},
 }
 
 -- MAP_SPREAD (above): spread the town out once, here, so every service and client reads the same numbers.
