@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (Lou says hello): When you come near Captain Lou's swap boat it toots its horn and Lou waves at you, then keeps turning to face you while you shop.
 - 2026-12-10 (hurt flash): When you hit a creature (mutants, dogs, mimics, Big Sal, birds, Glowjaw) it now flashes white and throws a little spray of sparks, so you can see every hit land.
 - 2026-12-10 (supermart): A new place to explore: Sunny Bay SuperMart, a green-and-cream supermarket on the beach side with its delivery truck half sunk at the dock. Break into the aisles, search the truck, and climb the side ladder to the roof for the prize.
 - 2026-12-10 (store picture): A new game-page picture: "DAY 0" with the tiny starter raft next to "DAY 100" with a big walled raft and two hut towers.

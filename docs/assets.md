@@ -192,3 +192,5 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Mesh 81529422938467, texture 120665222437598 | Glowjaw head (Studio AI `generate_mesh`, 9000 tris, "cartoon deep-sea fish head, big round yellow eyes, wide grin with white teeth, bright blue") | ours | Mesh | NightHunter.client | n/a |
 | Mesh 93188858432378 / tex 93398886941325; mesh 80290668014266 / tex 82438377606718 | Dolphin, sea turtle (Studio AI `generate_mesh`, cartoon, ~6000 tris) | ours | Mesh | SurfaceLife.client | n/a |
 | Mesh asset 112698534473198 (lattice mast section, texture dropped), mesh asset 138316817521213 (market stall table) | Studio AI `generate_mesh` (5000 / 6000 tris, cartoon) | ours | Mesh | Drowned World `Map.Act1.Harbor.Harbor` RadioMast.MastMesh, Market.TableMesh | n/a (no scripts) |
+| Audio 9113467357 | Boat Horn Short Long Blasts 1 (SFX) | ProSoundEffects | Audio | `AUDIO_SFX.Horn`, TraderLife.client (Lou's hello) | audio only, no scripts |
+| Animation 507770239 | R15 wave (Roblox default emote) | Roblox | Animation | `TRADER_LIFE.WaveAnim`, TraderLife.client | n/a |
