@@ -668,6 +668,16 @@ function BossService.StartFight(raft: Model, act: number): boolean
 		fight.state = "Fight"
 		landmark:SetAttribute("BossState", "Fight")
 		landmark:SetAttribute("BossActive", true)
+		-- The boss's own "boat" (story.md Act I "Arrival"): its bleachers turn solid once it has drifted in, so the
+		-- crew can jump on and fight from there. Nobody can find or steer one; it leaves with the boss.
+		local stands = landmark:FindFirstChild("Bleachers")
+		if stands then
+			for _, d in stands:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CanCollide = true
+				end
+			end
+		end
 		say(fight, "Wake")
 		fightLoop(fight)
 	end)
