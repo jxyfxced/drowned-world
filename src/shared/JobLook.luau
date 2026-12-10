@@ -131,6 +131,58 @@ function JobLook.Build(job: { [string]: any }, cf: CFrame): Model
 	return model
 end
 
+local function weldAll(from: Model, to: BasePart, folder: Folder)
+	for _, p in from:GetChildren() do
+		if p:IsA("BasePart") then
+			p.Anchored = false
+			p.Massless = true
+			p.CanCollide = false
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = to
+			weld.Part1 = p
+			weld.Parent = p
+			p.Parent = folder
+		end
+	end
+	from:Destroy()
+end
+
+-- The job's hat (on the head) and tool (slung on the back) for a real character in the run: welded, massless,
+-- no collision, in a Folder "JobOutfit" inside the character. Hats are made for a 2-wide block head, so they are
+-- narrowed to the character's head (Config.JOB_OUTFIT.HatFit). Returns nil without a Head and torso.
+function JobLook.Dress(job: { [string]: any }, character: Model): Folder?
+	local C = Config.JOB_OUTFIT
+	local look = job.Look or {}
+	local head = character:FindFirstChild("Head")
+	local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+	if not (head and head:IsA("BasePart") and torso and torso:IsA("BasePart")) then
+		return nil
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "JobOutfit"
+	local hats = Instance.new("Model")
+	local fit = math.clamp(head.Size.X / 2 * C.HatFit, C.HatMin, 1.2)
+	local tall = 0.5 + fit / 2
+	local top = head.CFrame * CFrame.new(0, head.Size.Y / 2 - 0.6 * tall, 0)
+	hat(hats, look.Hat or "", top, look.HatColor or WHITE)
+	for _, p in hats:GetChildren() do
+		if p:IsA("BasePart") then
+			-- narrow x/z (size and offset) to the real head, height a bit less, so the hat still sits on top
+			local rel = top:ToObjectSpace(p.CFrame)
+			local pos = rel.Position
+			p.Size = V(p.Size.X * fit, p.Size.Y * tall, p.Size.Z * fit)
+			p.CFrame = top * CFrame.new(pos.X * fit, pos.Y * tall, pos.Z * fit) * rel.Rotation
+		end
+	end
+	weldAll(hats, head, folder)
+	local tools = Instance.new("Model")
+	local back = torso.CFrame * CFrame.new(C.BackOffset) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, math.rad(C.BackTilt))
+	tool(tools, look.Tool or "", back, look.ToolColor or WHITE)
+	weldAll(tools, torso, folder)
+	folder.Parent = character
+	return folder
+end
+
 -- Short perk lines for a level table (Config.CLASSES[..].Levels[n]), e.g. "🎣 Bites 30% sooner".
 function JobLook.PerkLines(level: { [string]: any }): { string }
 	local out = {}

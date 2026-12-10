@@ -1443,6 +1443,19 @@ local Config = {
 	CLASS_DEFAULT = "Fisher",
 	FREE_JOBS = 3,
 	JOB_BUY_COOLDOWN = 0.5, -- seconds between two buy requests from one player
+	-- Job outfit in the run (JobsService + JobLook.Dress): when the boat leaves the Dock the player wears the
+	-- picked job's Look: shirt/pants colours (their own clothing is put away), the job hat, the job tool on the
+	-- back. All undone back on the Dock.
+	JOB_OUTFIT = {
+		Enabled = true,
+		-- avatar accessories put away during the run (Enum.AccessoryType names): the job hat would sit under big
+		-- hair / hats, and the back tool would clash with back items
+		HideAccessories = { "Hat", "Hair", "Back" },
+		HatFit = 1.15, -- job hats are made for a 2-wide head; scale = head width / 2 * HatFit
+		HatMin = 0.6, -- never narrower than this
+		BackOffset = Vector3.new(0, 0, 0.65), -- tool on the back, from the torso centre (+z = behind)
+		BackTilt = 30, -- degrees the back tool leans, like a slung rod
+	},
 	JOBS_SHOP = {
 		Offset = Vector3.new(-49, 0, 27), -- shop centre from the Crew Jobs booth (x along the plaza, z to the back)
 		Spacing = 8, -- studs between mannequins in a row (2 rows)

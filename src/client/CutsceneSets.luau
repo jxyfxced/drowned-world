@@ -156,7 +156,7 @@ local function actor(c: Ctx, feet: Vector3, face: Vector3, anim: string?): Model
 		end
 	end
 	for _, d in copy:GetChildren() do -- tools and held gear stay out of the movie
-		if d:IsA("Tool") or d:GetAttribute("GearLook") ~= nil then
+		if d:IsA("Tool") or d:GetAttribute("GearLook") ~= nil or d.Name == "JobOutfit" then
 			d:Destroy()
 		end
 	end
