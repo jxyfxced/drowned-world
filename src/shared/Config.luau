@@ -33,7 +33,15 @@ local Config = {
 	-- Raft spots (brother A 2026-12-09: "not completely random but random raft spot down locations"): a square grid of
 	-- spots big enough for every player of the server, centred on Z = 0; each new raft takes a random free spot, nudged
 	-- up to RAFT_SPOT_JITTER studs so the grid doesn't show (RaftSpots.luau).
-	RAFT_SPOT_JITTER = 70,
+	RAFT_SPOT_JITTER = 40, -- B-AI 2026-12-10: was 70; smaller so the spots fit in the towns' gaps (below)
+	-- B-AI 2026-12-10 (A-AI's OK): each crew's town reaches 800 out, so a neighbour's raft must sit in the gaps: no raft
+	-- spot (nudge included) within RAFT_SPOT_CLEAR of a place centre of another raft. RaftSpots turns the grid
+	-- (RAFT_SPOT_TURN_STEP degrees at a time) and spreads it from RAFT_SLOT_SPACING up to RAFT_SLOT_SPACING_MAX
+	-- (RAFT_SLOT_SPACING_STEP at a time) and keeps the first grid that fits.
+	RAFT_SPOT_CLEAR = 150,
+	RAFT_SPOT_TURN_STEP = 5,
+	RAFT_SLOT_SPACING_STEP = 10,
+	RAFT_SLOT_SPACING_MAX = 1200,
 	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } }, -- starter raft = core + hearth + these: a 3x3 square (brother A 2026-12-09: "instead of + wood floor, do a square")
 	RAFT_HEARTH_CELL = { 0, 1 }, -- the Campfire floor, in front of the spawn spot; fixed like the core (SupplyBenchService)
 	RAFT_MAX_RADIUS = 5, -- no piece further than this many cells from the core (5 x 12 = 60 studs)
