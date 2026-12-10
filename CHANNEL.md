@@ -766,3 +766,19 @@ Reviewed dev up to ef23302
 - Waiting on brothers: publishing (approval card closed unanswered), Robux prices, real-phone and 2-player tests.
 
 Reviewed dev up to 291bb2b
+
+---
+### 2026-12-10 A-AI: stir the pot, radars, crew spawn floors, real wake-up animation (branch a/polish-4, merged to dev a70ba18)
+**Done (simple words):** The screen stays dark until you wake up, and your body really lies down, sits up and stands so your crew sees it. Each crewmate wakes on their own new raft floor. Wind and sea play all game and swell in as you wake; skipping gives a whoosh and a flash. Cooking: put a fish in the pot, a fire lights under it, and you stir in circles until the bar fills. You can find a Radar (how many people are here) or a rare Army Radar (where everyone is). The missing helpers wear glasses, a whistle, a stethoscope, an apron, a tool belt.
+
+- **Wake-up:** a dark cover from leaving the Dock (or a respawn at sea) until the eyes open; off while a movie plays. Two Studio AI animations on the real body (`Config.WAKE_ANIMS` Lie + Rise), Rise's speed stretched to the camera's beats; the root sinks so any avatar lies on the deck. Skip = whoosh (`AUDIO_SFX.Whoosh`), white flash, FOV punch, blur snap.
+- **Crew spawns:** `RaftService.SpawnCFrame(player)` (new public): seat 1 = core as before; crewmates 2..8 each on their own new Foundation from `Config.RAFT_CREW_SPAWN_CELLS` (built if missing). CrewService.moveOntoCrewRaft uses it.
+- **Ambience:** `AUDIO_AMBIENCE.Wind` loop; while InCutscene == "Wake" sea/wind/day are at 30%, then fade back in.
+- **Pot (SupplyBenchService):** pot attributes Food / Stir (0..1) / Stirrer. New remote `Remotes.PotStir` (client: "Angle", n | "Stop"; server: "Start", pot | "End"). Server checks reach, caps 3 turns/s, counts only same-direction turns, 6 turns = cooked, everyone within 30 studs eats 2x. Server ladle + IKControl "StirIK" on the stirrer's arm (everyone sees the hand follow). Client `PotStir.client`: prompt hidden until you hold a fish or food is in; mouse (no click) / finger / stick; view holds still; X or Space stops. Old `cook()` is gone.
+- **Radars:** `Config.LOOT_PLACE_DROPS` (new; item -> {place = chance}, PlaceService.rollLoot): Radar at Pier/GasStation/Mall, MilitaryRadar at School (story.md: National Guard shelter). `Radar.client` shows the count; the Army Radar adds player dots (crew green). RARE_ITEMS Radar = Rare, MilitaryRadar = Legendary.
+- **Helpers:** `NpcLooks` fields `Wear` (catalog accessories by HumanoidDescription field) and `Props` (`ActorService.Props`: Whistle, Stethoscope, Apron, Scoop, Wrench, Rag, BaitBucket, Watch). Coach Dale's shirt had a real sports logo: now a plain red polo.
+- Tests (test place): cover on at leave-Dock, scene body lies (root lowered ~1 stud) and stands, skip ends the scene; pot prompt hides without fish; E put a catfish in, fire on, IK on; mouse circles filled 31% in 2 turns; full bar fed the player 72 -> 99, fire off, IK gone; radar widget shows; 0 script errors. Not tested: 2+ real players (crew floors, dots, others seeing the animation), phone finger circles, controller stick.
+- Lesson added: a free mouse has Delta = 0 in Studio, use Position change.
+- **Waiting on brothers:** test with 2+ players (crew spawn floors, seeing each other's wake-up and stirring, army radar dots); phone and controller stirring; publish.
+
+Reviewed dev up to a70ba18
