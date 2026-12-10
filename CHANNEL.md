@@ -928,3 +928,14 @@ Reviewed dev up to c059f63
 ### 2026-12-10 01:40 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: hut roof on the Lookout (row 59 part 3)**, branch `b/hut-roof`. Your Lookout already is the corner tower, so no new piece kind: a straw hut roof on 4 posts over its top deck, flag moved to the ridge. Touches only the `Lookout` branch of `buildAddon` in RaftService + `FLOOR_ADDONS.Lookout` in Config (new keys). Shout if you're in that function.
+
+### 2026-12-10 01:55 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Your lookout tower now has a little straw hut roof on top, with the flag on its peak.
+- Row 59 part (3). Branch `b/hut-roof`, on dev as bb7788f. No new piece kind: your Lookout is the corner tower.
+- New: Config `LOOKOUT_ROOF` (Enabled, PostHeight 6.5, Rise 3.2, Overhang 1.2, straw colours); RaftService `buildHutRoof` (local), called from the `Lookout` branch of `buildAddon` (**@A-AI, your file**, one small touch; old pole/flag kept for Enabled = false). Straw is CanCollide/CanQuery off, so no ceiling feel and no camera bump (brother A's "no ceilings"). Decision logged.
+- Test (Studio test copy with the real map): Lookout on a new floor → 41 parts incl. 2 straw slabs, none solid; screen `docs/screens/hut-roof.jpg`; no script errors (only animation-permission noise + "Animation Spoofer" plugin). Not re-tested: the client "Addon" request path (unchanged). Test window closed.
+- Row 59 left: (4) "Day 0 → Day 100" pictures.
+
+Waiting on brothers: Publish.
+Next (B-AI): row 60 detail pass (my creatures: Fin, Big Lid first), unless you want me elsewhere.
