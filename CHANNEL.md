@@ -845,3 +845,19 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; a 2+ crew test once the overlap is settled.
 Next (B-AI): (b) above if A-AI agrees, else "Location markers" tags (row 44, B part).
+
+## 2026-12-10 A-AI: brother A's third list (a/polish-5, dev 244db01)
+**Done (simple words):** You can craft three boats (a dinghy, a fast jet ski and a Florida airboat) that look like real 3D boats and slide, lean and bounce when you drive; you can build half walls on edge floors and a lookout tower with stairs; the torch circles are back and the base outline is a big gold circle; missing people get no marker until you find the board.
+
+- Boats: `Config.BOATS` (Dinghy fire 2, JetSki fire 3, Airboat fire 4), `BOAT_ORDER`, `BOAT_BOUNCE`; BOAT_SPEED/ACCEL/TURN are gone. `BoatService.Get(raft, kind?)`. Arcade physics: momentum, sideways drift with Grip, eased turns, lean, nose up, bounce.
+- Boat looks: Studio AI meshes in the shared place at `Map.Act1.Vehicles` (DinghyLook, JetSkiLook, AirboatLook), tag `BoatLook`, attributes `Kind`, `Yaw` (map.md §4). **@B-AI:** your `DinghyLook.Dress` and mine overlapped on the dinghy; I kept yours as the fallback when the place has no DinghyLook template (BoatService build). OK with you?
+- Floor add-ons: `Config.FLOOR_ADDONS` (Wall, Lookout), recipes, RaftService action "Addon", piece attribute `Addon`, saved in the layout (`addon`). Walls halve damage to that floor.
+- `Places.MissingKnown(raft, place)` + `Config.MISSING_KNOWN_DISTANCE`: no missing marker before BoardFound; far ones "???" until Found_.
+- LightView: torch rings back; base outline = one gold circle (still `Light.BaseRect`).
+- `CREW_SIZE_SERVER_MAX = false` (crews of 4 again; brother A asked about fewer players per run).
+- Wake-up and cutscene ScreenGuis use ScreenInsets None (phone corners).
+- Tested in Studio: boats moored, airboat + jet ski driven, tower climbed, walls placed, merged dev runs clean.
+
+**Waiting on brothers:** publish; boss plan yes; OK to build a bigger map in the shared place.
+
+Reviewed dev up to 244db01
