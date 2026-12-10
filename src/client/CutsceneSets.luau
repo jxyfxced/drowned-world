@@ -1678,7 +1678,8 @@ builders.DolphinSnap = function(c)
 	-- the claw: the live fight landmark (BossService tags it BossBar while the fight is on). It drifts in from far
 	-- away just before this shot, so ask for it to load and wait a moment for it.
 	local hitAt = mark(c, 1) + 1.6
-	local hitPoint = A(0, 24, 30)
+	-- the dolphin is hit at the top of its leap, beside the crab: the claw swings out sideways across the sky
+	local hitPoint = A(-55, 40, 64)
 	task.spawn(function()
 		pcall(function()
 			player:RequestStreamAroundAsync(c.anchor * V(0, 30, 93), 3)
@@ -1706,13 +1707,16 @@ builders.DolphinSnap = function(c)
 			end
 		end
 		local box, size = arm:GetBoundingBox()
-		local pivot = c.anchor.Rotation + (box.Position - V(0, size.Y / 2, 0))
-		local rel = pivot:PointToObjectSpace(hitPoint)
-		local hitAngle = -math.atan2(-rel.Z, math.max(rel.Y, 1)) -- top of the claw swings toward the raft (-Z)
+		local pivotPos = box.Position - V(0, size.Y / 2, 0)
+		local dir = (hitPoint - pivotPos).Unit
+		local up = V(0, 1, 0)
+		local axis = up:Cross(dir)
+		axis = if axis.Magnitude > 1e-3 then axis.Unit else V(1, 0, 0)
+		local hitAngle = math.acos(math.clamp(up:Dot(dir), -1, 1))
 		local swing = Instance.new("NumberValue")
 		swing.Parent = c.folder
 		local conn = RunService.RenderStepped:Connect(function()
-			local turn = pivot * CFrame.Angles(swing.Value, 0, 0) * pivot:Inverse()
+			local turn = CFrame.new(pivotPos) * CFrame.fromAxisAngle(axis, hitAngle * swing.Value) * CFrame.new(-pivotPos)
 			for p, cf in parts do
 				p.CFrame = turn * cf
 			end
@@ -1725,36 +1729,42 @@ builders.DolphinSnap = function(c)
 				end
 			end
 		end)
-		after(c, hitAt - 0.9, function() -- wind up: lean back a little
-			tween(swing, 0.55, { Value = math.rad(10) }, Enum.EasingStyle.Sine)
+		after(c, hitAt - 0.9, function() -- wind up: lean the other way a little
+			tween(swing, 0.55, { Value = -0.15 }, Enum.EasingStyle.Sine)
 		end)
 		after(c, hitAt - 0.35, function() -- SWAT
-			tween(swing, 0.35, { Value = hitAngle }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			tween(swing, 0.35, { Value = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		end)
 		after(c, hitAt + 0.5, function() -- and back up
 			tween(swing, 1.4, { Value = 0 }, Enum.EasingStyle.Sine)
 		end)
 	end
-	-- the one that gets swatted: leaps from the left, is hit at the top of its leap
+	-- the one that gets swatted: leaps up out of the sea and is hit at the top of its leap
 	local d1 = dolphin()
 	if d1 then
-		local from = A(-46, 0, 30)
-		after(c, hitAt - 1.1, function()
+		local from = A(-85, 0, 62)
+		after(c, hitAt - 0.9, function()
 			splashAt(c, from, 3)
-			arc(c, d1, from, A(0, 0, 30), 24, 1.1)
+			arc(c, d1, from, hitPoint, 12, 0.9)
 		end)
 		after(c, hitAt, function()
-			-- knocked away, tumbling, into the sea to the right
-			local land = A(52, 0, 6)
-			arc(c, d1, hitPoint, land, 10, 1.0, math.rad(720))
-			task.delay(1.0, function()
+			-- knocked away, tumbling, into the sea beside the raft
+			local land = A(-42, 0, 14)
+			arc(c, d1, hitPoint, land, 8, 0.9, math.rad(720))
+			task.delay(0.9, function()
 				if alive(c) then
 					splashAt(c, land, 6)
 				end
 			end)
-			task.delay(1.7, function() -- pops up and swims off, fine
+			task.delay(1.5, function() -- pops up, fine, and dives away
 				if alive(c) and d1.Parent then
-					arc(c, d1, land, A(80, 0, -14), 6, 0.9)
+					arc(c, d1, land, A(-52, -6, -4), 5, 0.8)
+				end
+			end)
+			task.delay(2.3, function()
+				if alive(c) and d1.Parent then
+					splashAt(c, A(-52, 0, -4), 3)
+					d1:Destroy()
 				end
 			end)
 		end)
@@ -1762,16 +1772,17 @@ builders.DolphinSnap = function(c)
 	-- its buddy leaps through just behind and gets away
 	local d2 = dolphin()
 	if d2 then
-		local from = A(-52, 0, 38)
-		after(c, hitAt - 0.7, function()
+		local from = A(-95, 0, 66)
+		after(c, hitAt - 0.6, function()
 			splashAt(c, from, 3)
-			arc(c, d2, from, A(-6, 0, 38), 20, 1.0)
+			arc(c, d2, from, A(-62, 0, 64), 26, 1.0)
 		end)
-		after(c, hitAt + 0.3, function()
-			arc(c, d2, A(-6, 0, 38), A(40, 0, 44), 18, 1.0)
+		after(c, hitAt + 0.4, function()
+			splashAt(c, A(-62, 0, 64), 3)
+			arc(c, d2, A(-62, 0, 64), A(-28, 0, 58), 20, 1.0)
 		end)
-		after(c, hitAt + 1.3, function()
-			splashAt(c, A(40, 0, 44), 3)
+		after(c, hitAt + 1.4, function()
+			splashAt(c, A(-28, 0, 58), 3)
 			d2:Destroy()
 		end)
 	end
