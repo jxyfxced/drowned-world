@@ -150,15 +150,13 @@ local function dropTarget(part: BasePart): string?
 		return nil
 	end
 	for _, d in rafts:GetDescendants() do
-		if d:IsA("BasePart") and (d.Name == "FireCore" or d.Name == "Shredder" or d.Name == "Workbench") then
+		if d:IsA("BasePart") and (d.Name == "FireCore" or d.Name == "Shredder") then
 			local off = part.Position - d.Position
 			if Vector3.new(off.X, 0, off.Z).Magnitude <= Config.CARRY_DROP_RADIUS and math.abs(off.Y) <= 10 then
 				if d.Name == "FireCore" and Config.FIRE_ITEMS[item] then
 					return "🔥 Let go!"
-				elseif d.Name == "Shredder" and item == "Junk" then
+				elseif d.Name == "Shredder" and (item == "Junk" or Config.HAND_CATCH[item]) then
 					return "⚙️ Let go!"
-				elseif d.Name == "Workbench" and Config.HAND_CATCH[item] then
-					return "📦 Store it!"
 				end
 			end
 		end
@@ -225,8 +223,8 @@ end
 
 -- The station on your raft (the nearest one) that `item` belongs in: its part and the box colour.
 local function goalFor(item: string): (BasePart?, Color3?)
-	-- Caught materials belong in the store (the Workbench); gas cans in the fire; junk in the shredder.
-	local want = if item == "Junk" then "Shredder" elseif Config.HAND_CATCH[item] then "Workbench"
+	-- Caught materials and junk go in the shredder (it fills the store on the workbench); gas cans in the fire.
+	local want = if item == "Junk" or Config.HAND_CATCH[item] then "Shredder"
 		elseif Config.FIRE_ITEMS[item] then "FireCore" else nil
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local rafts = workspace:FindFirstChild("Rafts")
@@ -242,7 +240,7 @@ local function goalFor(item: string): (BasePart?, Color3?)
 			end
 		end
 	end
-	return best, if want == "FireCore" then GOAL_RED elseif want == "Workbench" then GOAL_GREEN else GOAL_GREY
+	return best, if want == "FireCore" then GOAL_RED elseif want == "Shredder" and Config.HAND_CATCH[item] then GOAL_GREEN else GOAL_GREY
 end
 
 local function showGoal(item: string?, ready: boolean)
@@ -473,15 +471,15 @@ carryEvent.OnClientEvent:Connect(function(action, a, where)
 		end
 	elseif action == "Let" then
 		held = nil
-		local sound = if where == "Fire" then "FireLog" elseif where == "Shredder" then "Shred"
-			elseif where == "Bench" or where == "Bag" then "Store" else nil
+		local sound = if where == "Fire" then "FireLog"
+			elseif where == "Shredder" then "Shred"
+			elseif where == "Bag" then "Store" else nil
 		if sound then
 			local root = rootOf()
 			require(script.Parent:WaitForChild("Audio")).Play(sound, if root then root.Position else nil)
 		end
 		local text = if where == "Fire" then "🔥 Fire bigger!"
-			elseif where == "Shredder" then "⚙️ Shredded!"
-			elseif where == "Bench" then "📦 In the store!"
+			elseif where == "Shredder" then (if Config.HAND_CATCH[a] then "⚙️ Into the store!" else "⚙️ Shredded!")
 			elseif where == "Bag" then "🎒 In the sack!"
 			elseif where == "Full" then "🎒 Sack full!"
 			elseif where == "Opened" then "📦 Supplies in the store!"

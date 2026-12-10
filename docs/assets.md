@@ -207,3 +207,4 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | 9120951616 | "Wood Pound Dirt Two Wood Poles 21" (Pro Sound Effects) | Roblox / PSE | Audio | `AUDIO_SFX.Chop` (axe, not used yet) | n/a |
 | 9120964780 | "Wood Splinter 1" (Pro Sound Effects) | Roblox / PSE | Audio | `AUDIO_SFX.WoodBreak` (not used yet) | n/a |
 | 132457128699700 | "glass_shatter_07" (Creator Store, free) | Creator Store | Audio | `AUDIO_SFX.GlassBreak` (not used yet) | n/a |
+| Mesh 81714402661786 / tex 114466467230712 | Plank bundle: three boards tied with rope, lying flat (Studio AI `generate_mesh`, 3000 tris, no segmentation: "a small flat raft section lying horizontally ... three long wooden boards side by side ... rope band ... chunky stylized toy style") | Studio AI (this account) | Mesh | `Config.PLANK_MESH` (PlankLook) | n/a |

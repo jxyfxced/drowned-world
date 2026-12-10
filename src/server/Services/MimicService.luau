@@ -67,7 +67,8 @@ local killedEvent = Instance.new("BindableEvent")
 MimicService.MimicKilled = killedEvent.Event
 
 local BODY_SIZE = Vector3.new(3, 3.5, 3)
-local DISGUISE_SIZE = Vector3.new(4, 0.6, 1.6)
+local DISGUISE_SIZE = Vector3.new(3.4, 0.7, 2.5) -- same as a floating plank (PlankLook mesh)
+local PlankLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlankLook"))
 local DISGUISE_COLOR = Color3.fromRGB(140, 105, 70)
 local BODY_COLOR = Color3.fromRGB(92, 52, 120) -- deep purple: reads against the indigo night sea (quality pass)
 local TOOTH_COLOR = Color3.fromRGB(250, 245, 225)
@@ -207,6 +208,7 @@ local function reveal(m: Mimic)
 	m.model:SetAttribute("Revealed", true)
 	local body = m.body
 	local pos = flat(body.Position) + Vector3.new(0, deckTop() + BODY_SIZE.Y / 2, 0)
+	PlankLook.Remove(body)
 	body.Size = BODY_SIZE
 	body.Color = BODY_COLOR
 	body.Material = Enum.Material.SmoothPlastic
@@ -322,6 +324,7 @@ local function spawnAt(raft: Model, at: Vector3?, raid: boolean?): Model?
 	body.Size = DISGUISE_SIZE
 	body.Color = DISGUISE_COLOR
 	body.Material = Enum.Material.WoodPlanks
+	PlankLook.Apply(body) -- looks just like a real floating plank
 	body.Anchored = true
 	body.CanCollide = false
 	body.CanTouch = false

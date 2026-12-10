@@ -30,6 +30,10 @@ end
 
 function SurvivalService.Eat(player: Player, amount: number)
 	addTo(player, "Hunger", amount, Config.MAX_HUNGER)
+	if amount > 0 then
+		local meals = player:GetAttribute("Meals")
+		player:SetAttribute("Meals", (if typeof(meals) == "number" then meals else 0) + 1) -- objective "Eat some food"
+	end
 end
 
 function SurvivalService.Drink(player: Player, amount: number)

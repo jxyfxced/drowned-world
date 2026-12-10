@@ -216,8 +216,31 @@ RunService.RenderStepped:Connect(function()
 	local me = if root and root:IsA("BasePart") then root.Position else cam.CFrame.Position
 	local best: PlaceIcon? = nil
 	local bestOff = math.huge
+	-- Fewer ❓ (brother A 2026-12-10: "lower amount of question marks"): only the nearest few places not found yet
+	-- show; found places always show. Finding one lets the next ❓ appear.
+	local nearUnknown: { [any]: boolean } = {}
+	if origin then
+		local unknown = {}
+		for _, icon in icons do
+			if icon.entry ~= homeEntry and not (currentRaft ~= nil and currentRaft:GetAttribute("Found_" .. icon.entry.Name) == true) then
+				local c = (currentTown or origin) + Places.Offset(icon.entry.Bearing, icon.entry.Distance)
+				table.insert(unknown, { icon = icon, d = Vector3.new(c.X - me.X, 0, c.Z - me.Z).Magnitude })
+			end
+		end
+		table.sort(unknown, function(a, b)
+			return a.d < b.d
+		end)
+		for i = 1, math.min(Config.COMPASS_UNKNOWN_SHOWN, #unknown) do
+			nearUnknown[unknown[i].icon] = true
+		end
+	end
 	for _, icon in icons do
 		if not origin then
+			icon.gui.Visible = false
+			continue
+		end
+		if icon.entry ~= homeEntry and not (currentRaft ~= nil and currentRaft:GetAttribute("Found_" .. icon.entry.Name) == true)
+			and not nearUnknown[icon] and not (currentRaft ~= nil and currentRaft:GetAttribute("Spotted_" .. icon.entry.Name) == true) then
 			icon.gui.Visible = false
 			continue
 		end

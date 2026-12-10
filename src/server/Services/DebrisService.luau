@@ -71,7 +71,7 @@ local COLORS: { [string]: Color3 } = {
 	MegaCup = Color3.fromRGB(255, 140, 190), -- a bright pink steel cup: rare, spot it
 }
 local SIZES: { [string]: Vector3 } = {
-	Plank = Vector3.new(4, 0.6, 1.2),
+	Plank = Vector3.new(3.4, 0.7, 2.5), -- the plank bundle mesh's shape (PlankLook)
 	Junk = Vector3.new(2.6, 2, 2), -- cylinder: X is its length
 	Plastic = Vector3.new(1.6, 1.6, 1.6),
 	Scrap = Vector3.new(2, 0.8, 2),
@@ -203,6 +203,9 @@ function DebrisService.Spawn(raft: Model, item: string?, offset: Vector3?): Base
 		elseif name == "Bottle" then Enum.Material.Glass
 		elseif name == "Junk" then Enum.Material.Metal
 		else Enum.Material.Plastic
+	if name == "Plank" and not template then
+		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlankLook")).Apply(part)
+	end
 	if name == "Junk" and not template and part:IsA("Part") then
 		part.Shape = Enum.PartType.Cylinder -- a barrel floating on its side
 	end

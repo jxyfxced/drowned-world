@@ -51,7 +51,8 @@ local BUTTON_SIZE = 54
 -- Where the menu buttons sit (brother A 2026-12-09, drawn on a screenshot): the bag, fish book and ship's log in a
 -- row along the top (right of the day), the bottle and crew in a short column on the right under the counters.
 -- The left edge stays clear for the objective card and crew portraits.
-local TOP_COUNT = 2
+-- 2026-12-10 brother A: "on pc bag, fish, log is too close to [the compass]": all four go in the right column now.
+local TOP_COUNT = 0
 local function group(name: string, fill: Enum.FillDirection, count: number): Frame
 	local f = Instance.new("Frame")
 	f.Name = name
@@ -112,7 +113,7 @@ end
 
 -- A small tab after the top row slides both groups off the screen edges and back (the keys still work while hidden).
 UiTheme.HideTab(gui, { { column, UDim2.fromOffset(0, -(BUTTON_SIZE + 90)) }, { side, UDim2.fromOffset(BUTTON_SIZE + 40, 0) } },
-	0, UDim2.new(0.5, 80 + TOP_COUNT * (BUTTON_SIZE + 12), 0, 16), 34, "▲", "▼")
+	0, UDim2.new(1, -14 - (BUTTON_SIZE + 34) / 2 - 17, 0, 128), 34, "▶", "◀")
 local hideTab = gui:FindFirstChild("HideTab") :: GuiObject
 
 -- Touch: these menus fold into one expandable button (MobileHud.client.luau), so the column hides.

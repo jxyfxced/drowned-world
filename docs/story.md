@@ -567,3 +567,13 @@ Friendly animals of the coast are helpers, not hunters (pelican, manatee, dolphi
 | `Boss1`..`Boss5` | boss intro: 3–4 shots of the landmark, the boss waking, its name as a caption | with each boss (A for Act I) |
 | `BossWin1`..`5` | short: the boss sinks, the harbor lights up | with each boss |
 | `Ending` | after the Mother | last |
+
+## Landmarks (A-AI 2026-12-10, brother A: "make locations a lot more explorable")
+Three tall landmarks in every crew's town, each with a climb, a view and one dated note at the top (Config `LANDMARKS`):
+- **Water tower** (inland hill, NNW): "TOWN WATER LOG · MARCH 14 · 2:14 PM. The ground shook. Tank cracked. Deepwell
+  trucks came for our spare pumps and drove them EAST." Clue: Deepwell took what it needed east (to the wall) on day one.
+  Its binoculars spot the nearest places you haven't found.
+- **Lighthouse** (rocks at the SW point): the keeper's log: Fun Day, 2:14 pm the sea shook, Deepwell's boats sailed east
+  with no lights on. Clue: Deepwell left first, in secret. Its beam sweeps at night (a light to sail by).
+- **Church** (NNE, SOS on the roof): "We rang this bell for 3 days. No boats came. The radio says: we are dry, sail
+  east. We're going. — Pastor Ray & 12 others." Clue: the same radio you hear; others went east before you. Ring the bell.

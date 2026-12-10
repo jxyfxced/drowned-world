@@ -130,10 +130,10 @@ local function refreshCard()
 		card.Visible = false
 		return
 	end
-	header.Text = `GOALS · {index}/{#STEPS}`
+	header.Text = `OBJECTIVES · {index}/{#STEPS}`
 	local have = math.min(progress(step.Attr), step.Need)
 	stepLabel.TextColor3 = LIGHT
-	stepLabel.Text = if step.Need > 1 then `{step.Text}  {have}/{step.Need}` else step.Text
+	stepLabel.Text = if step.Need > 1 and (step :: any).Count ~= false then `{step.Text}  {have}/{step.Need}` else step.Text
 	local reward = rewardText(step.Reward)
 	rewardLabel.Text = if reward ~= "" then `Reward: {reward}` else ""
 	card.Visible = true
@@ -144,7 +144,7 @@ remote.OnClientEvent:Connect(function(action: any, index: any, reward: any)
 		return
 	end
 	doneUntil = os.clock() + Config.OBJECTIVE_DONE_SECONDS
-	header.Text = `GOALS · {index}/{#STEPS}`
+	header.Text = `OBJECTIVES · {index}/{#STEPS}`
 	stepLabel.TextColor3 = GREEN
 	stepLabel.Text = `✓ Done! {STEPS[index].Text}`
 	rewardLabel.Text = if typeof(reward) == "string" and reward ~= "" then `Got {reward}` else ""

@@ -56,6 +56,7 @@ local ORDER = {
 	"HoodBossService",
 	"BossMinionService",
 	"DiscoveryService",
+	"ExploreService", -- landmarks to climb (water tower, lighthouse, church)
 	"LeaderboardService",
 	"ProgressService",
 	"JobsService",

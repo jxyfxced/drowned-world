@@ -133,3 +133,5 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-10 A-AI: UiStyle clears BillboardGui label backgrounds unless the gui has attribute KeepBox, and an AlwaysOnTop billboard under the Head did not draw in tests: use AlwaysOnTop = false + KeepBox for badges over players.
 - 2026-12-10 A-AI: a second UICorner on a button does nothing when UiTheme already added one; reuse `FindFirstChildOfClass("UICorner")` (round buttons stayed rounded squares).
 - 2026-12-10 A-AI: when testing a drop target by script, the live mouse "Aim" keeps overriding yours; put the character next to the target instead of only sending Aim.
+- 2026-12-10 A-AI: generate_mesh made "three planks" standing upright; saying "lying horizontally on the ground, very low and wide, seen from above it is a rectangle" gave a flat one. A SpecialMesh (FileMesh) of the generated mesh id on a plain Part keeps code that expects a Part working; Scale = part size / MeshSize.
+- 2026-12-10 A-AI: two ProximityPrompts within reach of each other: E picks only one (the closest). Keep prompts on a landmark top a few studs apart.

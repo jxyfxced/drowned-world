@@ -185,10 +185,23 @@ end
 -- The MISSING board, found in the world (brother A 2026-12-10): torn off the gas station's wall, floating on a pallet
 -- on the near side of the station, the closest place to the raft. "Take" -> raft "BoardFound" = true (saved with the
 -- run); the board then stands behind your campfire (SupplyBenchService) and this one is gone.
+-- At most Config.MISSING_BOARD_PER_SERVER boards float at once in a server (brother A 2026-12-10: "one-2 ... each
+-- person can only get it once per base"); a base that took it never gets another. When one is taken, the next base
+-- still without it gets one.
 local boardFinds: { [Model]: Model } = {}
+local function boardCount(): number
+	local n = 0
+	for _ in boardFinds do
+		n += 1
+	end
+	return n
+end
 local function makeBoardFind(raft: Model)
 	local origin = originOf(raft)
-	if not origin or boardFinds[raft] or raft:GetAttribute("BoardFound") == true then
+	if not origin or boardFinds[raft] or raft:GetAttribute("BoardFound") == true or not raft.Parent then
+		return
+	end
+	if boardCount() >= Config.MISSING_BOARD_PER_SERVER then
 		return
 	end
 	local B = Config.MISSING_BOARD_FIND
@@ -263,9 +276,20 @@ local function makeBoardFind(raft: Model)
 		raft:SetAttribute("BoardFound", true)
 		boardFinds[raft] = nil
 		model:Destroy()
+		PlaceService.NextBoard()
 	end)
 	model.Parent = folder
 	boardFinds[raft] = model
+end
+
+-- A board slot is free: give one to the next base that has none yet.
+function PlaceService.NextBoard()
+	local rafts = workspace:FindFirstChild("Rafts")
+	for _, r in if rafts then rafts:GetChildren() else {} do
+		if r:IsA("Model") and not boardFinds[r] and r:GetAttribute("BoardFound") ~= true then
+			makeBoardFind(r)
+		end
+	end
 end
 
 function PlaceService.SpotsFor(raft: Model): { BasePart }
@@ -293,6 +317,7 @@ function PlaceService.Start()
 				if raft:GetAttribute("BoardFound") == true and boardFinds[raft] then
 					boardFinds[raft]:Destroy()
 					boardFinds[raft] = nil
+					PlaceService.NextBoard()
 				end
 			end)
 			raft.AncestryChanged:Connect(function()
@@ -303,6 +328,7 @@ function PlaceService.Start()
 					if boardFinds[raft] then
 						boardFinds[raft]:Destroy()
 						boardFinds[raft] = nil
+						task.defer(PlaceService.NextBoard)
 					end
 					spotsByRaft[raft] = nil
 				end

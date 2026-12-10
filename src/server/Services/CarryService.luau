@@ -70,7 +70,7 @@ local LOOK: { [string]: { Size: Vector3, Color: Color3, Material: Enum.Material,
 	MegaCup = { Size = Vector3.new(1.3, 2, 1.3), Color = Color3.fromRGB(255, 140, 190), Material = Enum.Material.SmoothPlastic },
 	GrilledFish = { Size = Vector3.new(2, 0.9, 0.7), Color = Color3.fromRGB(196, 120, 60), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball },
 	-- Net catches (Config.HAND_CATCH), the same looks as the floating debris.
-	Plank = { Size = Vector3.new(4, 0.5, 1.2), Color = Color3.fromRGB(160, 110, 60), Material = Enum.Material.WoodPlanks },
+	Plank = { Size = Vector3.new(3.4, 0.7, 2.5), Color = Color3.fromRGB(160, 110, 60), Material = Enum.Material.WoodPlanks }, -- + PlankLook mesh
 	Plastic = { Size = Vector3.new(1.6, 1.6, 1.6), Color = Color3.fromRGB(80, 170, 230), Material = Enum.Material.Plastic },
 	Scrap = { Size = Vector3.new(1.8, 0.8, 1.4), Color = Color3.fromRGB(150, 155, 165), Material = Enum.Material.Metal },
 	Rope = { Size = Vector3.new(1.6, 1.6, 1.6), Color = Color3.fromRGB(200, 170, 110), Material = Enum.Material.Fabric, Shape = Enum.PartType.Ball },
@@ -197,6 +197,9 @@ local function make(raft: Model?, item: string, amount: number, at: Vector3): Ba
 	part:SetAttribute("Amount", amount)
 	part:SetAttribute("RaftName", if raft then raft.Name else "")
 	decorate(part, item)
+	if item == "Plank" then
+		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlankLook")).Apply(part)
+	end
 	if item == "SupplyCrate" then
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Open"

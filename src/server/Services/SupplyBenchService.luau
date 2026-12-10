@@ -40,6 +40,7 @@ type Station = {
 	levelStones: { BasePart }?, -- one stone per fire level around the pit, lit = reached
 	fire: Fire?,
 	light: PointLight?,
+	fill: PointLight?,
 	flame: BasePart?,
 	sparks: ParticleEmitter?,
 	shredder: BasePart?,
@@ -140,8 +141,21 @@ local function refresh(st: Station)
 			-- The flame sits on top of whatever fireplace this level is (brick pit, iron bowl).
 			st.flame.CFrame = st.pitCf * CFrame.new(0, if level >= 5 then 4 elseif level >= 4 then 2.4 else 1.4, 0)
 		end
-		st.light.Range = math.min(75, 32 + (level - 1) * 8)
-		st.light.Brightness = 2 + level * 0.25
+		-- Night at the base reads warm and clear (brother A 2026-12-10 "make light at base at night a lot better";
+		-- numbers from the niche hits, docs/research/study-objectives-look-2026-12-10.md): a wide warm fire light with
+		-- shadows (Roblox caps Range at 60), a bright core in the flames, and a soft fill over the whole deck.
+		st.light.Range = math.min(60, Config.BASE_LIGHT.FireRange + (level - 1) * 5)
+		st.light.Brightness = Config.BASE_LIGHT.FireBrightness + level * 0.15
+		st.light.Shadows = true
+		local core = st.flame:FindFirstChild("CoreLight") :: PointLight?
+		if core then
+			core.Enabled = lit
+		end
+		local fill = st.fill
+		if fill then
+			-- dim, not dark, when the fire is out: you can still see your deck (and that the fire needs wood)
+			fill.Brightness = if lit then Config.BASE_LIGHT.FillBrightness else Config.BASE_LIGHT.FillBrightness * 0.4
+		end
 		-- The starter campfire model gives way to the brick pit at level 4 (each level is a new fireplace).
 		local hearthPart = st.hearth
 		local campMesh = hearthPart and hearthPart:FindFirstChild("CampfireMesh")
@@ -176,7 +190,7 @@ local function part(name: string, size: Vector3, cf: CFrame, color: Color3, mate
 	p.Material = material
 	if material == Enum.Material.WoodPlanks then
 		p.MaterialVariant = Config.LOOK_WOOD_VARIANT.Name -- detailed raft wood; colour = a light tint of it
-		p.Color = color:Lerp(Color3.fromRGB(150, 140, 140), 0.6) -- mid tint like the deck (RaftService COLORS)
+		p.Color = color:Lerp(Color3.fromRGB(128, 122, 132), 0.6) -- mid tint like the deck (RaftService COLORS)
 	end
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
@@ -656,6 +670,26 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	light.Range = 26
 	light.Brightness = 1.8
 	light.Parent = flame
+	local coreLight = Instance.new("PointLight")
+	coreLight.Name = "CoreLight"
+	coreLight.Color = Color3.fromRGB(255, 200, 120)
+	coreLight.Range = 12
+	coreLight.Brightness = 4
+	coreLight.Parent = flame
+	-- A soft warm fill high over the deck so the whole base is readable at night (no shadows: cheap on phones).
+	local fillPart = part("BaseFill", Vector3.new(0.2, 0.2, 0.2), pitCf * CFrame.new(0, Config.BASE_LIGHT.FillHeight, 0), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, hearth)
+	fillPart.Transparency = 1
+	fillPart.CanCollide = false
+	fillPart.CanQuery = false
+	fillPart.CanTouch = false
+	local fill = Instance.new("PointLight")
+	fill.Name = "BaseFill"
+	fill.Color = Config.BASE_LIGHT.FillColor
+	fill.Range = Config.BASE_LIGHT.FillRange
+	fill.Brightness = Config.BASE_LIGHT.FillBrightness
+	fill.Shadows = false
+	fill.Parent = fillPart
+	st.fill = fill
 	-- A small stack of firewood beside the pit shows where the wood goes.
 	for i = 0, 2 do
 		part("Firewood", Vector3.new(2.4, 0.6, 0.6), pitCf * CFrame.new(-4, 0.3 + i * 0.55, 2.6 + (i % 2) * 0.3), Color3.fromRGB(150, 96, 52), Enum.Material.Wood, hearth)
@@ -936,10 +970,15 @@ local function onDrop(player: Player, raft: Model, held: BasePart, item: string,
 		feedFire(st, item, amount)
 		return "Fire"
 	end
-	if near(st.bench) and Config.HAND_CATCH[item] then
-		addToStore(raft, item, amount) -- into the crew store (the tally board on the bench)
+	-- Caught materials go in the shredder too, and come out in the crew store on the workbench (brother A
+	-- 2026-12-10: "nothing should drop on workbench, it drops in shredder and it adds to workbench").
+	if near(st.shredder) and Config.HAND_CATCH[item] then
+		addToStore(raft, item, amount)
+		if st.sparks then
+			st.sparks:Emit(math.min(30, 6 * amount))
+		end
 		refresh(st)
-		return "Bench"
+		return "Shredder"
 	end
 	if near(st.shredder) and item == "Junk" then
 		for _ = 1, amount * Config.SHRED_PER_JUNK do
@@ -1019,7 +1058,7 @@ function SupplyBenchService.Start()
 		end
 	end
 	local function tidy(raft: Model, st: Station)
-		local bench = st.bench
+		local bench = st.shredder -- helpers drop what they pick up into the shredder (it fills the store)
 		local camps = workspace:FindFirstChild("Camps")
 		if not (bench and bench.Parent and camps) then
 			return
@@ -1061,6 +1100,9 @@ function SupplyBenchService.Start()
 				if thing.Parent and raft.Parent then
 					thing:Destroy()
 					addToStore(raft, item, amount)
+					if st.sparks then
+						st.sparks:Emit(12)
+					end
 					refresh(st)
 				end
 			end

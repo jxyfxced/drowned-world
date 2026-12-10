@@ -171,6 +171,11 @@ local Config = {
 	-- as planks (MimicService), so a plank must keep looking like a mimic's disguise.
 	-- If a mesh can't load (e.g. asset permission in a live server), that item keeps the plain part.
 	-- Size (optional) replaces the old part size for that item.
+	-- Planks everywhere (floating, carried, a mimic's disguise): a Studio AI mesh of three boards tied with rope
+	-- (shared/PlankLook.luau, docs/assets.md). MeshSize = the mesh's own size, to scale it to a part.
+	-- Base light at night (SupplyBenchService): the campfire's light, plus a soft fill over the deck.
+	BASE_LIGHT = { FireRange = 42, FireBrightness = 2.6, FillHeight = 14, FillRange = 46, FillBrightness = 0.9, FillColor = Color3.fromRGB(255, 196, 140) },
+	PLANK_MESH = { Mesh = "rbxassetid://81714402661786", Texture = "rbxassetid://114466467230712", MeshSize = Vector3.new(2.171, 0.438, 1.6) },
 	DEBRIS_MESHES = {
 		-- Drinks (Studio AI 2026-12-09, docs/assets.md): a blue water bottle on its side, a turquoise tumbler cup.
 		WaterBottle = { Mesh = "rbxassetid://113659630524209", Texture = "rbxassetid://124063749296491", Size = Vector3.new(1.05, 1.1, 2.4) },
@@ -795,6 +800,18 @@ local Config = {
 	-- this file, so all code sees the same spread-out town. 1 = the old size. Buildings keep their size.
 	MAP_SPREAD = 1.35,
 	MISSING_BOARD_FIND = { Bearing = 12, Distance = 120 },
+	-- Landmarks to explore (ExploreService, brother A 2026-12-10): tall, climbable, a view and a dated note at the top.
+	-- Bearing/Distance like ACT1_PLACES (Distance x MAP_SPREAD), picked in empty gaps of the town plan (docs/map.md §9).
+	LANDMARK_BASE_Y = 0, -- the sea line (places are built with Y 0 = the sea line)
+	LANDMARKS = {
+		WaterTower = { Bearing = 335, Distance = 340, Height = 44, Spots = 3,
+			Note = "TOWN WATER LOG · MARCH 14 · 2:14 PM. The ground shook. Tank cracked. Deepwell trucks came for our spare pumps and drove them EAST. Why east?" },
+		Lighthouse = { Bearing = 225, Distance = 300, Height = 46, StepRise = 1.1, StepTurn = 0.32, BeamSpeed = 0.9,
+			Note = "KEEPER'S LOG · MARCH 14. Fun Day at the pier, the whole town there. 2:14 pm the sea shook. By night the water was at my door. Deepwell's boats sailed east with no lights on." },
+		Church = { Bearing = 25, Distance = 330, Height = 34,
+			Note = "WE RANG THIS BELL FOR 3 DAYS. No boats came. The radio says: we are dry, sail east. We're going. — Pastor Ray & 12 others" },
+	},
+	MISSING_BOARD_PER_SERVER = 2, -- boards floating at once in a server; each base takes one only once (PlaceService)
 	MISSING_KNOWN_DISTANCE = 300, -- the board names places this close; farther ones say "???" until you go there
 	-- Rings round the deck (B-AI, tasks row 53, map.md §9 "Rules for the layout"). A place's ring = the first ring whose
 	-- MaxDistance its ACT1_PLACES Distance fits. Near = easy swim, Mid = take the boat, Far = open water and gators, so
@@ -886,21 +903,26 @@ local Config = {
 	-- Target = what the beam marks: "Debris" (nearest floating Plank), "Raft" (your raft's core), "Bench" (a bench on
 	-- your raft), "Water" (a fishing spot by the raft). Button = HUD button that pulses (for steps with no world target).
 	OBJECTIVE_STEPS = {
-		-- Goals to beat the game, in order (brother A 2026-12-10: "give objectives basically done in order to beat the
-		-- game / little tutorial"): the first ones teach the loop, the last ones are the run's big goals. Attr forms:
-		-- shared/GoalProgress.luau. At most ~6 easy words each.
-		{ Text = "Net 4 planks to the bench", Attr = "Raft:Store_Plank", Need = 4, Target = "Debris", Reward = { Plastic = 1 } }, -- caught planks land in your hands: drop them on the Workbench
-		{ Text = "Feed the fire 🔥", Attr = "Raft:FireFed", Need = 20, Target = "Fire", Reward = { Scrap = 1 } },
-		{ Text = "Craft a fishing rod", Attr = "Item_FishingRod", Need = 1, Button = "Craft", Reward = { Scrap = 2 } },
-		{ Text = "Catch a fish", Attr = "Fish_*", Need = 1, Target = "Water", Reward = { Plank = 3 } },
-		{ Text = "Build a new floor", Attr = "Raft#Pieces", Need = 10, Target = "Bench", Reward = { Rope = 1 } }, -- starter raft = 9
-		{ Text = "Survive your first night", Attr = "RunDay", Need = 2, Reward = { Plank = 4 } },
-		{ Text = "Grow the fire to level 3", Attr = "Raft:FireLevel", Need = 3, Target = "Fire", Reward = { Scrap = 3 } },
-		{ Text = "Find the missing board", Attr = "Raft:BoardFound", Need = 1, Target = "Place", Reward = { Rope = 2 } },
-		{ Text = "Find 5 places", Attr = "Raft:PlacesFound", Need = 5, Target = "Place", Reward = { Plastic = 4 } },
-		{ Text = "Beat Big Sal 👑", Attr = "Raft:Beat_BigSal", Need = 1, Reward = { Scrap = 6 } },
-		{ Text = "Beat Shellback 👑", Attr = "Raft:Beat_Boss1", Need = 1, Reward = { Scrap = 6 } },
-		{ Text = "Survive 100 days!", Attr = "RunDay", Need = 100 },
+		-- Objectives = how to beat the game, in order (brother A 2026-12-10: "objectives basically the instructions to
+		-- beating the game like the very popular ones"; research: docs/research/study-objectives-look-2026-12-10.md).
+		-- Like the hits: one step at a time, an icon + a verb + a thing you can see, 3-6 words, a count when there is
+		-- more than one (Count = false hides it), a reward pop. The first steps teach the loop (net -> shredder -> fire ->
+		-- rod -> fish -> eat -> build -> night), the middle ones send you exploring, the last ones are the run's big goals.
+		-- Attr forms: shared/GoalProgress.luau.
+		{ Text = "🌊 Net planks into the shredder", Attr = "Raft:Store_Plank", Need = 4, Target = "Debris", Reward = { Plastic = 1 } },
+		{ Text = "🔥 Drop a plank in the fire", Attr = "Raft:FireFed", Need = 20, Count = false, Target = "Fire", Reward = { Scrap = 1 } },
+		{ Text = "🎣 Craft a fishing rod", Attr = "Item_FishingRod", Need = 1, Button = "Craft", Reward = { Scrap = 2 } },
+		{ Text = "🐟 Catch a fish", Attr = "Fish_*", Need = 1, Target = "Water", Reward = { Plank = 3 } },
+		{ Text = "🍗 Eat some food", Attr = "Meals", Need = 1, Target = "Fire", Reward = { Rope = 1 } }, -- cook in the pot by the fire
+		{ Text = "🔨 Add a floor to your raft", Attr = "Raft#Pieces", Need = 10, Count = false, Target = "Bench", Reward = { Rope = 1 } }, -- starter raft = 9
+		{ Text = "🌙 Survive the night", Attr = "RunDay", Need = 2, Count = false, Reward = { Plank = 4 } },
+		{ Text = "🔥 Grow the fire to level 3", Attr = "Raft:FireLevel", Need = 3, Target = "Fire", Reward = { Scrap = 3 } },
+		{ Text = "📋 Find the missing people board", Attr = "Raft:BoardFound", Need = 1, Target = "Place", Reward = { Rope = 2 } },
+		{ Text = "🗺 Explore new places", Attr = "Raft:PlacesFound", Need = 5, Target = "Place", Reward = { Plastic = 4 } },
+		{ Text = "🏠 Bring the missing people home", Attr = "Raft:Saved_*", Need = 3, Target = "Place", Reward = { Scrap = 4 } }, -- CAMPS.PerRaft
+		{ Text = "👑 Beat Big Sal", Attr = "Raft:Beat_BigSal", Need = 1, Reward = { Scrap = 6 } },
+		{ Text = "👑 Beat Shellback", Attr = "Raft:Beat_Boss1", Need = 1, Reward = { Scrap = 6 } },
+		{ Text = "🏁 Survive 100 days!", Attr = "RunDay", Need = 100 },
 	},
 	OBJECTIVE_LAST_DAY = 999, -- the goals run the whole game now (was 3: a starter card only)
 	OBJECTIVE_DISMISS_COOLDOWN = 1, -- seconds between "Dismiss" requests from one player
@@ -1406,6 +1428,7 @@ local Config = {
 	CUTSCENE_SKIP_COOLDOWN = 0.5, -- seconds between Skip requests from one player
 	CUTSCENE_SKIP_DELAY = 1, -- seconds before the Skip button shows (stops accidental taps)
 	CUTSCENE_BAR_HEIGHT = 0.12, -- letterbox bar height, share of the screen (top and bottom)
+	COMPASS_UNKNOWN_SHOWN = 3, -- the compass shows only this many ❓ (nearest places not found yet); found ones always show
 	CUTSCENE_RETURN_SECONDS = 1.1, -- the camera glides from the last shot back to you this long (Cutscene.client)
 	CUTSCENE_FADE_TIME = 0.4, -- seconds for bars / captions to slide and fade
 	-- Movie feel (brother A 2026-12-09: "cutscenes need sound and camera focus like a movie"). Free licensed Store audio
@@ -1667,14 +1690,14 @@ local Config = {
 	-- (ExposureCompensation), Air (Atmosphere.Color), Decay (Atmosphere.Decay), Density, Haze, Glare, Tint, Sat, Contrast.
 	-- Night lifted 2026-12-10 (brother A: "make night less dark"): brighter moonlit ambient, higher exposure, thinner air.
 	LOOK_KEYS = {
-		{ Time = 0, Ambient = Color3.fromRGB(92, 90, 150), Outdoor = Color3.fromRGB(132, 128, 196), Bright = 1.7, Shift = Color3.fromRGB(160, 145, 240), Exposure = 0.7, Air = Color3.fromRGB(78, 66, 140), Decay = Color3.fromRGB(52, 40, 104), Density = 0.27, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.24, Contrast = 0.08 },
-		{ Time = 5.4, Ambient = Color3.fromRGB(92, 90, 150), Outdoor = Color3.fromRGB(132, 128, 196), Bright = 1.7, Shift = Color3.fromRGB(160, 145, 240), Exposure = 0.7, Air = Color3.fromRGB(78, 66, 140), Decay = Color3.fromRGB(52, 40, 104), Density = 0.27, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.24, Contrast = 0.08 },
-		{ Time = 6.4, Ambient = Color3.fromRGB(150, 110, 120), Outdoor = Color3.fromRGB(190, 140, 140), Bright = 2.2, Shift = Color3.fromRGB(255, 150, 110), Exposure = 0.2, Air = Color3.fromRGB(255, 170, 140), Decay = Color3.fromRGB(194, 91, 170), Density = 0.3, Haze = 1.6, Glare = 0.6, Tint = Color3.fromRGB(255, 232, 222), Sat = 0.24, Contrast = 0.06 },
-		{ Time = 8, Ambient = Color3.fromRGB(92, 100, 116), Outdoor = Color3.fromRGB(128, 136, 150), Bright = 3, Shift = Color3.fromRGB(255, 226, 170), Exposure = -0.05, Air = Color3.fromRGB(196, 222, 245), Decay = Color3.fromRGB(150, 196, 236), Density = 0.32, Haze = 1.2, Glare = 0.2, Tint = Color3.fromRGB(255, 248, 236), Sat = 0.28, Contrast = 0.15 }, -- sunny but grounded: low ambient = real shadows, saturation back up (brother A 2026-12-09 later: "saturate colors")
-		{ Time = 16, Ambient = Color3.fromRGB(92, 100, 116), Outdoor = Color3.fromRGB(128, 136, 150), Bright = 3, Shift = Color3.fromRGB(255, 226, 170), Exposure = -0.05, Air = Color3.fromRGB(196, 222, 245), Decay = Color3.fromRGB(150, 196, 236), Density = 0.32, Haze = 1.2, Glare = 0.2, Tint = Color3.fromRGB(255, 248, 236), Sat = 0.28, Contrast = 0.15 }, -- sunny but grounded: low ambient = real shadows, saturation back up (brother A 2026-12-09 later: "saturate colors")
-		{ Time = 17.5, Ambient = Color3.fromRGB(170, 110, 100), Outdoor = Color3.fromRGB(200, 130, 110), Bright = 2.1, Shift = Color3.fromRGB(255, 170, 120), Exposure = 0.2, Air = Color3.fromRGB(255, 138, 91), Decay = Color3.fromRGB(194, 91, 170), Density = 0.34, Haze = 2.2, Glare = 1.6, Tint = Color3.fromRGB(255, 226, 210), Sat = 0.32, Contrast = 0.1 },
-		{ Time = 18.6, Ambient = Color3.fromRGB(110, 80, 120), Outdoor = Color3.fromRGB(130, 100, 150), Bright = 1.6, Shift = Color3.fromRGB(200, 110, 170), Exposure = 0.35, Air = Color3.fromRGB(150, 80, 140), Decay = Color3.fromRGB(70, 50, 110), Density = 0.32, Haze = 1.8, Glare = 0.4, Tint = Color3.fromRGB(235, 215, 245), Sat = 0.3, Contrast = 0.08 },
-		{ Time = 19.6, Ambient = Color3.fromRGB(92, 90, 150), Outdoor = Color3.fromRGB(132, 128, 196), Bright = 1.7, Shift = Color3.fromRGB(160, 145, 240), Exposure = 0.7, Air = Color3.fromRGB(78, 66, 140), Decay = Color3.fromRGB(52, 40, 104), Density = 0.27, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0.24, Contrast = 0.08 },
+		{ Time = 0, Ambient = Color3.fromRGB(56, 56, 100), Outdoor = Color3.fromRGB(84, 82, 140), Bright = 1, Shift = Color3.fromRGB(160, 145, 240), Exposure = 0.25, Air = Color3.fromRGB(78, 66, 140), Decay = Color3.fromRGB(52, 40, 104), Density = 0.36, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0, Contrast = 0.12 },
+		{ Time = 5.4, Ambient = Color3.fromRGB(56, 56, 100), Outdoor = Color3.fromRGB(84, 82, 140), Bright = 1, Shift = Color3.fromRGB(160, 145, 240), Exposure = 0.25, Air = Color3.fromRGB(78, 66, 140), Decay = Color3.fromRGB(52, 40, 104), Density = 0.36, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0, Contrast = 0.12 },
+		{ Time = 6.4, Ambient = Color3.fromRGB(150, 110, 120), Outdoor = Color3.fromRGB(190, 140, 140), Bright = 2.2, Shift = Color3.fromRGB(255, 150, 110), Exposure = 0.2, Air = Color3.fromRGB(255, 170, 140), Decay = Color3.fromRGB(194, 91, 170), Density = 0.3, Haze = 1.6, Glare = 0.6, Tint = Color3.fromRGB(255, 232, 222), Sat = 0.14, Contrast = 0.1 },
+		{ Time = 8, Ambient = Color3.fromRGB(92, 100, 116), Outdoor = Color3.fromRGB(128, 136, 150), Bright = 3, Shift = Color3.fromRGB(255, 226, 170), Exposure = -0.05, Air = Color3.fromRGB(196, 222, 245), Decay = Color3.fromRGB(150, 196, 236), Density = 0.32, Haze = 1.2, Glare = 0.2, Tint = Color3.fromRGB(255, 248, 236), Sat = 0.12, Contrast = 0.15 }, -- sunny but grounded; saturation like the niche hits (brother A 2026-12-10 "fix saturation compared to the popular games": docs/research/study-objectives-look-2026-12-10.md)
+		{ Time = 16, Ambient = Color3.fromRGB(92, 100, 116), Outdoor = Color3.fromRGB(128, 136, 150), Bright = 3, Shift = Color3.fromRGB(255, 226, 170), Exposure = -0.05, Air = Color3.fromRGB(196, 222, 245), Decay = Color3.fromRGB(150, 196, 236), Density = 0.32, Haze = 1.2, Glare = 0.2, Tint = Color3.fromRGB(255, 248, 236), Sat = 0.12, Contrast = 0.15 }, -- sunny but grounded; saturation like the niche hits (brother A 2026-12-10 "fix saturation compared to the popular games": docs/research/study-objectives-look-2026-12-10.md)
+		{ Time = 17.5, Ambient = Color3.fromRGB(170, 110, 100), Outdoor = Color3.fromRGB(200, 130, 110), Bright = 2.1, Shift = Color3.fromRGB(255, 170, 120), Exposure = 0.2, Air = Color3.fromRGB(255, 138, 91), Decay = Color3.fromRGB(194, 91, 170), Density = 0.34, Haze = 2.2, Glare = 1.6, Tint = Color3.fromRGB(255, 226, 210), Sat = 0.16, Contrast = 0.12 },
+		{ Time = 18.6, Ambient = Color3.fromRGB(110, 80, 120), Outdoor = Color3.fromRGB(130, 100, 150), Bright = 1.6, Shift = Color3.fromRGB(200, 110, 170), Exposure = 0.35, Air = Color3.fromRGB(150, 80, 140), Decay = Color3.fromRGB(70, 50, 110), Density = 0.32, Haze = 1.8, Glare = 0.4, Tint = Color3.fromRGB(235, 215, 245), Sat = 0.1, Contrast = 0.12 },
+		{ Time = 19.6, Ambient = Color3.fromRGB(56, 56, 100), Outdoor = Color3.fromRGB(84, 82, 140), Bright = 1, Shift = Color3.fromRGB(160, 145, 240), Exposure = 0.25, Air = Color3.fromRGB(78, 66, 140), Decay = Color3.fromRGB(52, 40, 104), Density = 0.36, Haze = 1.2, Glare = 0, Tint = Color3.fromRGB(214, 204, 255), Sat = 0, Contrast = 0.12 },
 	},
 	LOOK_BLOOM = { Intensity = 0.35, Size = 24, Threshold = 1.8 }, -- glints and lanterns glow, the rest does not (0.8 / 1.2 looked "cartoony pop", 2026-12-09)
 	LOOK_FAR_BLUR = { FarIntensity = 0.25, FocusDistance = 120, InFocusRadius = 140 }, -- soft blur far away: hides the edge of what is loaded (brother A)
