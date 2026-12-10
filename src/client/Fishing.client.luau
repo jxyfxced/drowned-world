@@ -199,7 +199,7 @@ local function aheadPoint(): Vector3?
 end
 
 local function aimPoint(): Vector3?
-	if HudBus.IsTouch() then
+	if HudBus.AutoAim() then
 		return aheadPoint()
 	end
 	local mouse = UserInputService:GetMouseLocation()

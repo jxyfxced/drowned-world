@@ -44,6 +44,7 @@ local BUTTONS = {
 	{ Name = "ShipsLog", Word = "Log", Text = "📖", Key = "J", Kind = "purple" },
 	{ Name = "Bottle", Word = "Bottle", Text = "✉️", Key = "N", Kind = "info" },
 	{ Name = "Crew", Word = "Crew", Text = "👥", Key = "P", Kind = "go" },
+	{ Name = "Controls", Word = "Controls", Text = "🎮", Key = "", Kind = "info" }, -- Controls.client.luau
 }
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local BUTTON_SIZE = 54

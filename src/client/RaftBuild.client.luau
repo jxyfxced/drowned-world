@@ -105,6 +105,11 @@ local function hintText(): string
 	if HudBus.IsTouch() then
 		return `{labelOf(pieceType)}{count}  ·  tap the deck`
 	end
+	if HudBus.IsGamepad() then
+		local PadMap = require(script.Parent:WaitForChild("PadMap"))
+		local k = Enum.KeyCode
+		return `{labelOf(pieceType)}{count}  ·  {PadMap.Short(k.ButtonR2)}: place  ·  {PadMap.Short(k.ButtonL2)}: remove  ·  {PadMap.Short(k.ButtonY)}: fix  ·  {PadMap.Short(k.ButtonB)}: done`
+	end
 	return `{labelOf(pieceType)}{count}  ·  Click: place  ·  X: remove  ·  R: fix`
 end
 hint.Text = hintText()

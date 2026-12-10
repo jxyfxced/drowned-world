@@ -13,6 +13,7 @@ local Icons = {}
 -- one (a heart made of two pink spheres) was refused by Roblox moderation and put a warning on the account.
 -- No picture yet (emoji stays): Scrap, Plastic.
 Icons.IMAGES = {
+	Controller = "rbxthumb://type=Asset&id=82270605307346&w=150&h=150", -- white gamepad (xNoraStudio "gamepad icon"): Controls
 	Plank = "rbxassetid://100551514231419", -- painted log (srnatsuno "Icon Cartoon")
 	Rope = "rbxassetid://135134834531835", -- coiled rope (supperburnout280)
 	Fish = "rbxassetid://115778389886121", -- blue fish (HerrorS2 "Outline 256")
@@ -105,6 +106,7 @@ local BY_EMOJI: { [string]: string } = {
 	["👥"] = "Crew",
 	["🗺️"] = "Map",
 	["👑"] = "Crown",
+	["🎮"] = "Controller",
 	["🏅"] = "Medal",
 	["🎄"] = "Calendar",
 	["📜"] = "Quests",

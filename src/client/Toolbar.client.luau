@@ -200,6 +200,31 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
+-- Controllers (Gamepad.client): the bumpers step through the tools you have.
+local function cycle(step: number)
+	local list: { string } = {}
+	for _, tool in TOOLS do
+		if owned(tool) then
+			table.insert(list, tool.Name)
+		end
+	end
+	if #list == 0 then
+		return
+	end
+	local i = table.find(list, HudBus.GetState("Tool")) or (if step > 0 then 0 else 1)
+	HudBus.SetState("Tool", list[(i - 1 + step) % #list + 1])
+end
+HudBus.RegisterAction("ToolNext", function(down: boolean)
+	if down then
+		cycle(1)
+	end
+end)
+HudBus.RegisterAction("ToolPrev", function(down: boolean)
+	if down then
+		cycle(-1)
+	end
+end)
+
 HudBus.StateChanged:Connect(function(key: string)
 	if key == "Tool" or key == "EnemyNear" then
 		refresh()

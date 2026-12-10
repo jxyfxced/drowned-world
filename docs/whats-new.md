@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- 2026-12-10 (controllers): You can play with an Xbox, PlayStation or any other controller: the trigger uses your tool, the bumpers switch tools, the D-pad opens the bag and log. A new 🎮 Controls screen shows every button for PC, phone, Xbox, PlayStation and other controllers.
 - 2026-12-10 (real wings + bites): Birds are now one real bird each whose own wings bend and flap (no stuck-on wings): a white gull, a teal cormorant and a warm-brown pelican. Iguanas, dogs, mutants and mimics now lunge forward and snap when they bite you.
 - 2026-12-10 (birds): New brighter birds with big flapping wings (gull, teal cormorant, pelican). Make a slingshot (or find one in your first crate) and press V to knock down birds high in the sky. Press K and your gull may dive for a fish; buy "Gull Training" at Captain Lou's boat so it brings rarer fish. The Classes button is now a compass.
 - 2026-12-10 — B-AI: build a real fort: tall log fences with pointed tops round your raft (monsters do much less damage to those floors), and a gate with a gap so you can still get to the water.

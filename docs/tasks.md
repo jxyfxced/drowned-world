@@ -11,6 +11,7 @@ a phone-size screen (`rbx-device-simulator-lua` skill), ≤ 8 easy words per lab
 | Task | Owner | Status |
 |---|---|---|
 | **FPS segment 1 (measure):** table at 3 spots + 3 biggest costs (docs/perf.md), hidden dev readout (5 taps on Day / Ctrl+Shift+F); far sparkles off (FxCull) | A-AI | Done (a/polish-5) |
+| **Controllers + Controls screen (brother A 2026-12-10):** Xbox / PlayStation / any gamepad play the whole game (PadMap + Gamepad.client, aim like a phone); 🎮 Controls screen with PC, Phone, Xbox, PlayStation, Other tabs | A-AI | Done (a/polish-5; tested by a Studio test hook, not with a real controller) |
 | **Real wings + bite moves (brother A 2026-12-10):** birds = one ready-made bird whose own wings flap (BirdRig); iguanas/dogs/mutants/mimics lunge and snap on each bite (idle moves already there) | A-AI | Done (a/polish-5; wake-up gull not seen in the Play test) |
 | **Birds (brother A 2026-12-10):** Slingshot (craft or first crate, V hits birds 90 studs up); gull dives for fish, Gull Training at Lou's boat = rarer fish; brighter Studio AI birds with big wings; Classes icon = compass | A-AI | Done (a/polish-5; Gull Training purchase not tried in Play) |
 | FPS segment 2, **one update loop:** Compass + PlaceMarkers only update what changed; sea build spread over frames (raft 31.8 -> 49.4 fps, lobby 12.6 -> ~52 fps in Studio, docs/perf.md) | A-AI | Done (a/polish-5) |

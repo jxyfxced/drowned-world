@@ -278,7 +278,7 @@ local function aimPoint(): Vector3?
 	if not root then
 		return nil
 	end
-	if HudBus.IsTouch() then
+	if HudBus.AutoAim() then
 		return nil -- the server holds it in front of you
 	end
 	local m = UserInputService:GetMouseLocation()
@@ -564,7 +564,7 @@ end)
 task.spawn(function()
 	while true do
 		task.wait(0.3)
-		local near = HudBus.IsTouch() and held == nil and nearestLoose() ~= nil
+		local near = HudBus.AutoAim() and held == nil and nearestLoose() ~= nil
 		if HudBus.GetState("GrabNear") ~= near then
 			HudBus.SetState("GrabNear", near)
 		end
@@ -611,7 +611,7 @@ RunService.RenderStepped:Connect(function(dt)
 	heldGlow.Parent = nil
 	-- Not carrying: show what you can pick up (mouse only; phones tap).
 	hover = nil
-	if not HudBus.IsTouch() then
+	if not HudBus.AutoAim() then
 		local p = looseAt(UserInputService:GetMouseLocation())
 		local root = rootOf()
 		local reach = if sackOut() then Config.SACK_REACH else Config.CARRY_REACH + 2

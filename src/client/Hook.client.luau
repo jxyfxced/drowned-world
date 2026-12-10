@@ -168,7 +168,7 @@ local function updateAim()
 		return
 	end
 	local spot: Vector3? = nil
-	if HudBus.IsTouch() then
+	if HudBus.AutoAim() then
 		spot = bestSpot(root.Position)
 	else
 		local mouse = UserInputService:GetMouseLocation()

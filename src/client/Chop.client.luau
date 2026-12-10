@@ -95,7 +95,7 @@ UserInputService.InputBegan:Connect(function(input: InputObject, processed: bool
 	if processed then
 		return
 	end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then -- controllers: R2 -> "Main" (Gamepad.client)
 		swing()
 	end
 end)

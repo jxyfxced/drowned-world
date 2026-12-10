@@ -18,6 +18,26 @@ function HudBus.IsTouch(): boolean
 	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
 end
 
+-- True when the player plays with a controller (Xbox, PlayStation or any other gamepad).
+function HudBus.IsGamepad(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+end
+
+-- Aim at the nearest thing / where you face instead of the mouse: phones and controllers have no mouse pointer.
+function HudBus.AutoAim(): boolean
+	return HudBus.IsTouch() or HudBus.IsGamepad()
+end
+
+-- The one "use" action that fits right now (Chop, Fish, Hit, Hook, Grab, Drop or nil). MobileHud sets the picker;
+-- the phone's big button and the controller's trigger both use it.
+local mainPicker: (() -> string?)? = nil
+function HudBus.SetMainPicker(fn: () -> string?)
+	mainPicker = fn
+end
+function HudBus.MainAction(): string?
+	return if mainPicker then mainPicker() else nil
+end
+
 local toggles: { [string]: () -> () } = {}
 
 function HudBus.Register(name: string, toggle: () -> ())

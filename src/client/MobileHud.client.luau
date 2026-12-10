@@ -121,6 +121,21 @@ local function mainAction(): string?
 	return nil
 end
 
+HudBus.SetMainPicker(mainAction)
+-- "Main" for controllers (Gamepad.client's trigger): what the big button would do; release lets go of the same one.
+local mainHeld: string? = nil
+HudBus.RegisterAction("Main", function(down: boolean)
+	if down then
+		mainHeld = mainAction()
+		if mainHeld then
+			HudBus.Action(mainHeld, true)
+		end
+	elseif mainHeld then
+		HudBus.Action(mainHeld, false)
+		mainHeld = nil
+	end
+end)
+
 local arc = Instance.new("Frame")
 arc.Name = "Arc"
 arc.Size = UDim2.fromScale(1, 1)
@@ -313,6 +328,7 @@ local MENUS = {
 	{ Name = "Bottle", Text = "✉️" },
 	{ Name = "Crew", Text = "👥" },
 	{ Name = "Emotes", Text = "💃" }, -- Emotes.client.luau (B-AI)
+	{ Name = "Controls", Text = "🎮" }, -- Controls.client.luau: what each button does
 }
 
 -- Top-left under Roblox's top bar, above the objective card; the list opens as a row to its right. The right side
