@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (boss arrival, dolphins, cleaner lobby): When the giant crab boss arrives, its first movie shot shows its claw swatting a jumping dolphin out of the air (the dolphin is fine and dives away). You can jump onto the crab's stadium stands and fight from there. Dolphins jump further out at sea but are bigger, so you still see them. The Dock has a wooden round start deck and wooden paths to both boats, and a painted beach wall.
 - 2026-12-10 (emotes): Press C (or 💃 in the phone Menu) to wave, point, cheer, laugh or dance. Everyone sees it; walking stops it.
 - 2026-12-10 (give items to your crew): Open your Bag next to a crewmate, tap an item and tap 🎁 to hand them one. They see who gave it.
 - 2026-12-10 (cleaner lobby and prompts): On the Dock, PLAY is smaller at the bottom middle, the story card closes with an X, the buttons sit clear of the jump button, Classes has a picture, and your Sea Glass sits bottom-left with a + (opens Quests). Waiting on a boat is a slim bar now. "Use" prompts are one round key and one word (tap it on a phone). The axe is crafted now (3 planks). Island creatures only go for you on their own roof or island. Slow phones turn off heavy effects by themselves.
