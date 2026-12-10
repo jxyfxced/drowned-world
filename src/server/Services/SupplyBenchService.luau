@@ -124,14 +124,28 @@ local function refresh(st: Station)
 		local lit = fuel > 0
 		st.fire.Enabled = lit
 		st.light.Enabled = lit
-		st.fire.Size = 3 + level * 1.6
-		st.fire.Heat = 6 + level * 2.5
+		-- Bigger from the start, and much bigger each level (brother A 2026-12-10: "make fire originally a bit bigger
+		-- and when it levels up it gets bigger and turns into a better fireplace").
+		st.fire.Size = 5.5 + level * 2.2
+		st.fire.Heat = 8 + level * 3
 		st.flame.Transparency = if lit then 0.2 else 1
-		st.flame.Size = Vector3.new(1.4, 1.6, 1.4) * (1 + (level - 1) * 0.25)
-		st.light.Range = math.min(60, 26 + (level - 1) * 6)
+		st.flame.Size = Vector3.new(2, 2.2, 2) * (1 + (level - 1) * 0.3)
+		if st.pitCf then
+			-- The flame sits on top of whatever fireplace this level is (brick pit, iron bowl).
+			st.flame.CFrame = st.pitCf * CFrame.new(0, if level >= 5 then 4 elseif level >= 4 then 2.4 else 1.4, 0)
+		end
+		st.light.Range = math.min(75, 32 + (level - 1) * 8)
+		st.light.Brightness = 2 + level * 0.25
+		-- The starter campfire model gives way to the brick pit at level 4 (each level is a new fireplace).
+		local hearthPart = st.hearth
+		local campMesh = hearthPart and hearthPart:FindFirstChild("CampfireMesh")
+		if campMesh and campMesh:IsA("BasePart") then
+			campMesh.Transparency = if level >= 4 then 1 else 0
+		end
 		if st.levelDeco then
 			for _, p in st.levelDeco do
 				local show = level >= ((p:GetAttribute("MinLevel") :: number?) or 1)
+					and level <= ((p:GetAttribute("MaxLevel") :: number?) or 99)
 				local wantT = if not show then 1 elseif p.Name == "BeaconFlame" then (if lit then 0.1 else 1) else 0
 				if p.Transparency ~= wantT then
 					p.Transparency = wantT
@@ -616,7 +630,7 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	local stones = {}
 	for i = 1, #Config.FIRE_LEVEL_FED do
 		local a = (i - 1) / #Config.FIRE_LEVEL_FED * math.pi * 2 + math.pi / 2
-		local stone = part("LevelStone", Vector3.new(1.2, 0.8, 1.2), pitCf * CFrame.new(math.cos(a) * 3.6, 0.4, math.sin(a) * 3.6) * CFrame.Angles(0, a, math.rad(8)), Color3.fromRGB(112, 112, 120), Enum.Material.Slate, hearth)
+		local stone = part("LevelStone", Vector3.new(1.2, 0.8, 1.2), pitCf * CFrame.new(math.cos(a) * 4.6, 0.4, math.sin(a) * 4.6) * CFrame.Angles(0, a, math.rad(8)), Color3.fromRGB(112, 112, 120), Enum.Material.Slate, hearth)
 		stone:SetAttribute("Level", i)
 		table.insert(stones, stone)
 	end
@@ -641,34 +655,49 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	end
 	st.flame, st.fire, st.light = flame, fire, light
 	st.pitCf = pitCf
-	-- The bonfire grows with its level (brother A 2026-12-09 "each level visually upgrades the bonfire"): pieces
-	-- that show from their MinLevel up. 2: more logs. 3: a log teepee. 4: a big stone ring. 5: a metal fire
-	-- basket. 6: four tall torch poles round it - a real beacon.
+	-- The bonfire grows with its level (brother A 2026-12-09 "each level visually upgrades the bonfire"; 2026-12-10
+	-- "turns into a better fireplace"): pieces show from MinLevel to MaxLevel, so each level is a new fireplace.
+	-- 1: the campfire model. 2: big logs. 3: a log teepee in a stone ring. 4: a red-brick fire pit (the campfire model
+	-- goes). 5: an iron fire bowl on the bricks. 6: four tall torch poles round it - a real beacon.
 	local deco = {}
-	local function at(minLevel: number, p: BasePart)
+	local function at(minLevel: number, p: BasePart, maxLevel: number?)
 		p:SetAttribute("MinLevel", minLevel)
+		if maxLevel then
+			p:SetAttribute("MaxLevel", maxLevel)
+		end
 		p.Transparency = 1
 		table.insert(deco, p)
 	end
 	local logColor = Color3.fromRGB(110, 66, 34)
 	for _, yaw in { 0, 60, 120 } do
-		at(2, part("BigLog", Vector3.new(4.2, 0.9, 0.9), pitCf * CFrame.new(0, 0.9, 0) * CFrame.Angles(0, math.rad(yaw + 15), 0), logColor, Enum.Material.Wood, hearth))
+		at(2, part("BigLog", Vector3.new(5, 1.1, 1.1), pitCf * CFrame.new(0, 1, 0) * CFrame.Angles(0, math.rad(yaw + 15), 0), logColor, Enum.Material.Wood, hearth), 4)
 	end
 	for i = 0, 3 do
 		local a = i * math.pi / 2 + math.pi / 4
-		at(3, part("Teepee", Vector3.new(0.6, 4.4, 0.6), pitCf * CFrame.new(math.cos(a) * 1.1, 1.9, math.sin(a) * 1.1) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(-22)), logColor, Enum.Material.Wood, hearth))
+		at(3, part("Teepee", Vector3.new(0.7, 5.2, 0.7), pitCf * CFrame.new(math.cos(a) * 1.3, 2.2, math.sin(a) * 1.3) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(-22)), logColor, Enum.Material.Wood, hearth), 4)
 	end
 	for i = 1, 10 do
 		local a = i / 10 * math.pi * 2
-		at(4, part("RingStone", Vector3.new(1.6, 1.1, 1.6), pitCf * CFrame.new(math.cos(a) * 4.8, 0.55, math.sin(a) * 4.8) * CFrame.Angles(0, a, 0), Color3.fromRGB(150, 140, 130), Enum.Material.Slate, hearth))
+		at(3, part("RingStone", Vector3.new(1.6, 1.1, 1.6), pitCf * CFrame.new(math.cos(a) * 3.6, 0.55, math.sin(a) * 3.6) * CFrame.Angles(0, a, 0), Color3.fromRGB(150, 140, 130), Enum.Material.Slate, hearth), 3)
 	end
+	-- Level 4+: a round red-brick fire pit, waist high, with a stone rim.
+	for i = 1, 14 do
+		local a = i / 14 * math.pi * 2
+		at(4, part("PitBrick", Vector3.new(1.7, 2.2, 0.9), pitCf * CFrame.new(math.cos(a) * 3.4, 1.1, math.sin(a) * 3.4) * CFrame.Angles(0, -a + math.pi / 2, 0), Color3.fromRGB(176, 82, 58), Enum.Material.Brick, hearth))
+		at(4, part("PitRim", Vector3.new(1.9, 0.35, 1.2), pitCf * CFrame.new(math.cos(a) * 3.4, 2.35, math.sin(a) * 3.4) * CFrame.Angles(0, -a + math.pi / 2, 0), Color3.fromRGB(200, 190, 175), Enum.Material.Slate, hearth))
+	end
+	at(4, part("PitCoals", Vector3.new(5.6, 0.5, 5.6), pitCf * CFrame.new(0, 0.6, 0), Color3.fromRGB(255, 110, 40), Enum.Material.CrackedLava, hearth))
 	for i = 0, 5 do
 		local a = i / 6 * math.pi * 2
-		at(5, part("Basket", Vector3.new(0.35, 2.6, 0.35), pitCf * CFrame.new(math.cos(a) * 2.6, 1.3, math.sin(a) * 2.6) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(-14)), Color3.fromRGB(60, 60, 66), Enum.Material.Metal, hearth))
+		at(5, part("Basket", Vector3.new(0.45, 3.4, 0.45), pitCf * CFrame.new(math.cos(a) * 2.5, 2.6, math.sin(a) * 2.5) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(-18)), Color3.fromRGB(60, 60, 66), Enum.Material.Metal, hearth))
 	end
+	-- Level 5+: a wide iron fire bowl sitting on the brick pit.
+	local bowl = part("FireBowl", Vector3.new(1.2, 6.4, 6.4), pitCf * CFrame.new(0, 2.6, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(70, 70, 78), Enum.Material.Metal, hearth)
+	bowl.Shape = Enum.PartType.Cylinder
+	at(5, bowl)
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
-			local pole = pitCf * CFrame.new(sx * 5.2, 0, sz * 5.2)
+			local pole = pitCf * CFrame.new(sx * 5.6, 0, sz * 5.6)
 			at(6, part("BeaconPole", Vector3.new(0.5, 6, 0.5), pole * CFrame.new(0, 3, 0), Color3.fromRGB(92, 60, 36), Enum.Material.Wood, hearth))
 			local top = part("BeaconFlame", Vector3.new(1, 1, 1), pole * CFrame.new(0, 6.4, 0), Color3.fromRGB(255, 160, 50), Enum.Material.Neon, hearth)
 			local f = Instance.new("Fire")

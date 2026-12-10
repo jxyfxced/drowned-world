@@ -593,6 +593,17 @@ local function wakeSoon(scene: boolean?)
 			end
 			task.wait(0.25)
 		end
+		-- The black "Survive 100 days" card comes first, then you wake up (brother A 2026-12-10).
+		task.wait(0.3)
+		local goals = player:WaitForChild("PlayerGui"):FindFirstChild("IntroGoals")
+		local goalsBack = goals and goals:FindFirstChild("Back")
+		for _ = 1, 80 do
+			if not (goalsBack and goalsBack:GetAttribute("Open")) then
+				break
+			end
+			showCover()
+			task.wait(0.25)
+		end
 		if player:GetAttribute("InLobby") ~= true then
 			if not (scene and wakeScene()) then
 				blink()

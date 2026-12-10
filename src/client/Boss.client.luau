@@ -146,6 +146,7 @@ end)
 local function tryHit(): boolean
 	local spot = nearestOpenSpot(current)
 	if spot then
+		require(script.Parent:WaitForChild("ActionAnims")).Swing()
 		requestEvent:FireServer("Hit", spot)
 		return true
 	end

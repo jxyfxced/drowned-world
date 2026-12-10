@@ -87,7 +87,10 @@ local function bigButton(text: string, color: Color3, x: number): TextButton
 	s.Parent = b
 	return b
 end
-local dropButton = bigButton("✋", Color3.fromRGB(230, 120, 40), -20)
+-- PC: a labelled Drop button. Phones: the big main action button turns into "Drop" (MobileHud), so this one hides
+-- there (it sat under the Run / Gull buttons on phones: brother A 2026-12-10 "you catch something and can't drop it").
+local dropButton = bigButton("✋\nDrop", Color3.fromRGB(230, 120, 40), -20)
+dropButton.TextSize = 24
 local bagButton = bigButton("🎒", Color3.fromRGB(60, 130, 200), -126)
 -- Sack out and something in it: take the last thing out into your hands (key G).
 local unsackButton = bigButton("📤", Color3.fromRGB(60, 130, 200), -20)
@@ -161,6 +164,82 @@ local function dropTarget(part: BasePart): string?
 	return nil
 end
 
+-- "Put it here" box (brother A 2026-12-10: "depending on what you pick up it gives the object you're supposed to put it
+-- in a transparent grey or red box"): while you carry something, the station it belongs in gets a see-through box with
+-- a bobbing arrow: red = the fire (gas cans, planks), grey = the shredder (junk). It glows brighter once letting go
+-- would put it in. Local only.
+local goalBox = Instance.new("Part")
+goalBox.Name = "CarryGoal"
+goalBox.Anchored = true
+goalBox.CanCollide = false
+goalBox.CanQuery = false
+goalBox.CanTouch = false
+goalBox.CastShadow = false
+goalBox.Material = Enum.Material.ForceField
+local goalEdge = Instance.new("SelectionBox")
+goalEdge.Adornee = goalBox
+goalEdge.LineThickness = 0.08
+goalEdge.SurfaceTransparency = 1
+goalEdge.Parent = goalBox
+local goalArrow = Instance.new("BillboardGui")
+goalArrow.Size = UDim2.fromOffset(70, 70)
+goalArrow.AlwaysOnTop = true
+goalArrow.LightInfluence = 0
+goalArrow.Adornee = goalBox
+goalArrow.Parent = goalBox
+local arrowText = Instance.new("TextLabel")
+arrowText.Size = UDim2.fromScale(1, 1)
+arrowText.BackgroundTransparency = 1
+arrowText.Font = Enum.Font.FredokaOne
+arrowText.TextScaled = true
+arrowText.TextStrokeTransparency = 0
+arrowText.Text = "⬇"
+arrowText.Parent = goalArrow
+local GOAL_RED, GOAL_GREY = Color3.fromRGB(255, 70, 50), Color3.fromRGB(205, 210, 220)
+
+-- The station on your raft (the nearest one) that `item` belongs in: its part and the box colour.
+local function goalFor(item: string): (BasePart?, Color3?)
+	local want = if item == "Junk" then "Shredder" elseif Config.FIRE_ITEMS[item] then "FireCore" else nil
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local rafts = workspace:FindFirstChild("Rafts")
+	if not want or not root or not rafts then
+		return nil, nil
+	end
+	local best, bestD = nil, 160
+	for _, d in rafts:GetDescendants() do
+		if d.Name == want and d:IsA("BasePart") then
+			local dist = (d.Position - root.Position).Magnitude
+			if dist < bestD then
+				best, bestD = d, dist
+			end
+		end
+	end
+	return best, if want == "FireCore" then GOAL_RED else GOAL_GREY
+end
+
+local function showGoal(item: string?, ready: boolean)
+	local target, colour = nil, nil
+	if item then
+		target, colour = goalFor(item)
+	end
+	if not target or not colour then
+		goalBox.Parent = nil
+		return
+	end
+	local size = if target.Name == "FireCore" then Vector3.new(7, 6, 7) else target.Size + Vector3.new(1.4, 2.2, 1.4)
+	local base = if target.Name == "FireCore" then target.Position + Vector3.new(0, 1.2, 0) else target.Position + Vector3.new(0, 0.6, 0)
+	local pulse = 0.5 + 0.5 * math.sin(os.clock() * 5)
+	goalBox.Size = size
+	goalBox.CFrame = CFrame.new(base)
+	goalBox.Color = colour
+	goalBox.Transparency = if ready then 0.25 else 0.45 + pulse * 0.15
+	goalEdge.Color3 = colour
+	goalEdge.LineThickness = if ready then 0.16 else 0.08
+	arrowText.TextColor3 = colour
+	goalArrow.StudsOffset = Vector3.new(0, size.Y / 2 + 1.6 + pulse * 0.8, 0)
+	goalBox.Parent = workspace
+end
+
 local function aimPoint(): Vector3?
 	local root = rootOf()
 	if not root then
@@ -192,8 +271,14 @@ end
 
 local function refreshButtons()
 	local carrying = held ~= nil
-	dropButton.Visible = carrying
+	dropButton.Visible = carrying and not HudBus.IsTouch()
 	bagButton.Visible = carrying and not sackOut()
+	if HudBus.IsTouch() then
+		-- Phones: the bag button sits right of the tool bar, clear of Run / Gull and the main button.
+		bagButton.AnchorPoint = Vector2.new(0.5, 1)
+		bagButton.Position = UDim2.new(0.5, 230, 1, -20)
+		bagButton.Size = UDim2.fromOffset(80, 80)
+	end
 	refreshSack()
 end
 
@@ -208,6 +293,11 @@ local function bag()
 	end
 end
 dropButton.Activated:Connect(letGo)
+HudBus.RegisterAction("Drop", function(down: boolean)
+	if down then
+		letGo()
+	end
+end)
 bagButton.Activated:Connect(bag)
 local function unsack()
 	carryEvent:FireServer("Unsack")
@@ -320,6 +410,31 @@ carryEvent.OnClientEvent:Connect(function(action, a, where)
 	refreshButtons()
 end)
 
+-- Fire level up near you: a big pop "🔥 Fire level 3!" (the fireplace itself changes look on the server).
+local function watchFire(raft: Instance)
+	local last = raft:GetAttribute("FireLevel")
+	raft:GetAttributeChangedSignal("FireLevel"):Connect(function()
+		local now = raft:GetAttribute("FireLevel")
+		local root = rootOf()
+		local core = raft:FindFirstChild("FireCore", true)
+		if typeof(now) == "number" and typeof(last) == "number" and now > last and root and core and core:IsA("BasePart")
+			and (core.Position - root.Position).Magnitude < 90 then
+			hint.Text = `🔥 Fire level {now}! Bigger fire!`
+			hint.Visible = true
+			popUntil = os.clock() + 2.5
+			hint.Size = UDim2.fromOffset(420, 70)
+			TweenService:Create(hint, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(340, 52) }):Play()
+			require(script.Parent:WaitForChild("Audio")).Play("LevelUp", core.Position)
+		end
+		last = now
+	end)
+end
+local raftsFolder = workspace:WaitForChild("Rafts")
+raftsFolder.ChildAdded:Connect(watchFire)
+for _, r in raftsFolder:GetChildren() do
+	watchFire(r)
+end
+
 local sendT = 0
 RunService.RenderStepped:Connect(function(dt)
 	if held and not held.Parent then
@@ -339,12 +454,14 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		local target = dropTarget(held)
 		local item = held:GetAttribute("Item")
+		showGoal(if typeof(item) == "string" then item else nil, target ~= nil)
 		hint.Text = target or (if typeof(item) == "string" then fuelTag(item) else "")
 		hint.BackgroundColor3 = if target then Color3.fromRGB(230, 120, 40) else Color3.fromRGB(25, 25, 31)
 		hint.Visible = true
 		return
 	end
 	hint.BackgroundColor3 = Color3.fromRGB(25, 25, 31)
+	goalBox.Parent = nil
 	-- Not carrying: show what you can pick up (mouse only; phones tap).
 	hover = nil
 	if not HudBus.IsTouch() then

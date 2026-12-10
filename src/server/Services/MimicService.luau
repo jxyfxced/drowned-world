@@ -79,7 +79,7 @@ local mimics: { [Model]: Mimic } = {}
 local lastHit: { [Player]: number } = {}
 local nightToken = 0
 local meshTemplate: MeshPart? = nil -- Config.MIMIC_MESH_ID, loaded once in Start; nil = old box look
-local MESH_SIZE = BODY_SIZE * 1.04 -- the crate mesh sits just outside the Body
+local MESH_SIZE = Vector3.new(4, 3.22, 3.15) * 1.1 -- the Studio AI toothy crate (makeover round 2), its own proportions
 
 local function deckTop(): number
 	return Config.RAFT_DECK_Y + Config.RAFT_PIECE_THICKNESS / 2
@@ -229,6 +229,9 @@ local function reveal(m: Mimic)
 	-- Quality pass: a box with a glowing mouth, teeth and its plank "lid" still on top, so a kid sees at once
 	-- that the plank was a monster. These only look; the Body stays the one part that is hit and moved.
 	local function deco(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material)
+		if meshTemplate and (name == "Mouth" or name == "Tooth" or name == "Lid") then
+			return -- the crate mesh has its own teeth, tongue and lid
+		end
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Size = size

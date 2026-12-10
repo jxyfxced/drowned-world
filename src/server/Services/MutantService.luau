@@ -69,7 +69,6 @@ local lastHit: { [Player]: number } = {}
 local rng = Random.new()
 local meshCache: { [string]: MeshPart } = {}
 
-local CORAL = { Color3.fromRGB(255, 110, 150), Color3.fromRGB(255, 150, 80), Color3.fromRGB(255, 90, 120) }
 local GLOW = Color3.fromRGB(80, 255, 210)
 
 local function stageDef(line: string, stage: number): any
@@ -77,33 +76,51 @@ local function stageDef(line: string, stage: number): any
 	return l and l.Stages[math.clamp(stage, 1, #l.Stages)]
 end
 
--- Coral lumps and glowing spots stuck on a Soggy (stage 2 and 3); added before the model is scaled.
+-- Barnacle crusts and seaweed stuck on a Soggy (makeover round 2, 2026-12-10: the old round pink coral blobs broke
+-- art rule "no round pink blobs"). Studio AI meshes (C.BarnacleMesh / C.SeaweedMesh); added before the model is
+-- scaled. Every Soggy gets a little seaweed; later stages get more, plus barnacle crusts.
+local loadMesh: (string, string) -> MeshPart?
 local function coral(m: Model, count: number)
+	local function stick(hostName: string, mesh: MeshPart?, size: Vector3, cf: (BasePart) -> CFrame)
+		local host = m:FindFirstChild(hostName) :: BasePart?
+		if not (host and mesh) then
+			return
+		end
+		mesh.Name = "Coral"
+		mesh.Size = size
+		mesh.CanCollide, mesh.CanQuery, mesh.CanTouch, mesh.Massless = false, false, false, true
+		mesh.Anchored = false
+		mesh.CFrame = cf(host)
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = host, mesh
+		w.Parent = mesh
+		mesh.Parent = m
+	end
+	local weed, crust = C.SeaweedMesh, C.BarnacleMesh
+	-- seaweed hanging off the head and shoulders (2 on every Soggy, more later)
+	local weedSpots = { "Head", "LeftUpperArm", "RightUpperArm", "UpperTorso", "LeftUpperLeg" }
+	for i = 1, math.min(#weedSpots, 2 + math.floor(count / 4)) do
+		local s = rng:NextNumber(0.9, 1.25)
+		stick(weedSpots[i], loadMesh(weed.Mesh, weed.Texture), Vector3.new(1.05, 1.25, 1.05) * s, function(host)
+			local hs = host.Size / 2
+			return host.CFrame * CFrame.new(rng:NextNumber(-hs.X, hs.X) * 0.6, hs.Y * 0.55, -hs.Z * 0.7) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
+		end)
+	end
+	-- barnacle crusts on the body, front and back
 	local spots = { "UpperTorso", "LeftUpperArm", "RightUpperArm", "UpperTorso", "LowerTorso", "Head", "LeftUpperLeg", "RightLowerArm" }
 	for i = 1, count do
-		local host = m:FindFirstChild(spots[(i - 1) % #spots + 1]) :: BasePart?
-		if host then
-			local p = Instance.new("Part")
-			p.Name = "Coral"
-			p.Shape = Enum.PartType.Ball
-			local glow = i % 3 == 0
-			local s = if glow then 0.5 else rng:NextNumber(0.7, 1.15)
-			p.Size = Vector3.new(s, s, s)
-			p.Color = if glow then GLOW else CORAL[(i - 1) % #CORAL + 1]
-			p.Material = if glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
-			p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+		local front = i % 2 == 0
+		local s = rng:NextNumber(0.6, 0.95)
+		stick(spots[(i - 1) % #spots + 1], loadMesh(crust.Mesh, crust.Texture), Vector3.new(1, 0.56, 0.99) * s, function(host)
 			local hs = host.Size / 2
-			local off = Vector3.new(rng:NextNumber(-hs.X, hs.X) * 0.8, rng:NextNumber(-hs.Y, hs.Y) * 0.7, hs.Z * 0.9)
-			p.CFrame = host.CFrame * CFrame.new(off)
-			local w = Instance.new("WeldConstraint")
-			w.Part0, w.Part1 = host, p
-			w.Parent = p
-			p.Parent = m
-		end
+			local z = if front then -hs.Z else hs.Z
+			return host.CFrame * CFrame.new(rng:NextNumber(-hs.X, hs.X) * 0.7, rng:NextNumber(-hs.Y, hs.Y) * 0.6, z)
+				* CFrame.Angles(math.rad(if front then -90 else 90), 0, rng:NextNumber(0, 6.28))
+		end)
 	end
 end
 
-local function loadMesh(id: string, tex: string): MeshPart?
+function loadMesh(id: string, tex: string): MeshPart?
 	local cached = meshCache[id]
 	if not cached then
 		local ok, result = pcall(function()

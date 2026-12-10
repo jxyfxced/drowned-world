@@ -232,6 +232,9 @@ end)
 
 remote.OnClientEvent:Connect(function(action: any, act: any)
 	if action == "Intro" then
+		if player:GetAttribute("InLobby") == true then
+			return -- at the Dock the comic pop-up tells it (StoryBoard.client); the movie plays when you reach the raft
+		end
 		openIntro()
 	elseif action == "Radio" and typeof(act) == "number" then
 		openRadio(act)

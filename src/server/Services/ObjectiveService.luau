@@ -20,6 +20,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local RaftService = require(script.Parent:WaitForChild("RaftService"))
+local GoalProgress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GoalProgress"))
 
 type Step = { Text: string, Attr: string, Need: number, Target: string?, Button: string?, Reward: { [string]: number }? }
 
@@ -33,18 +35,7 @@ local ready: { [Player]: boolean } = {}
 local lastDismiss: { [Player]: number } = {}
 
 local function progress(player: Player, attr: string): number
-	if attr:sub(-1) == "*" then
-		local prefix = attr:sub(1, -2)
-		local total = 0
-		for name, value in player:GetAttributes() do
-			if name:sub(1, #prefix) == prefix and typeof(value) == "number" then
-				total += value
-			end
-		end
-		return total
-	end
-	local value = player:GetAttribute(attr)
-	return if typeof(value) == "number" then value else 0
+	return GoalProgress.Get(player, attr, RaftService.GetPlayRaft(player))
 end
 
 local function rewardText(reward: { [string]: number }?): string
@@ -81,14 +72,12 @@ local function evaluate(player: Player)
 		ObjectiveService.Finish(player)
 		return
 	end
-	local met = 0
-	for i = #STEPS, step, -1 do
-		if progress(player, STEPS[i].Attr) >= STEPS[i].Need then
-			met = i -- a later step met counts the earlier ones as done
-			break
-		end
+	-- Steps go in order (a long chain mixes days, fights and crafting: a later one met early waits its turn).
+	local met = step - 1
+	while met < #STEPS and progress(player, STEPS[met + 1].Attr) >= STEPS[met + 1].Need do
+		met += 1
 	end
-	if met == 0 then
+	if met < step then
 		return
 	end
 	-- Move on first, then pay, so the reward's own attribute change can't pay twice.
@@ -112,16 +101,22 @@ local function begin(player: Player)
 	local day = player:GetAttribute("RunDay")
 	local step = 1
 	local saved = player:GetAttribute("ObjectiveStep") -- set by SaveService from the save, before DataLoaded
-	if typeof(saved) == "number" and saved >= 0 and saved <= #STEPS and saved % 1 == 0 then
+	-- A saved step counts mid-run only; 0 ("all done") only if the last goal is really met (saves from the old
+	-- 4-step starter card said 0 too).
+	local midRun = typeof(day) == "number" and day > 1
+	local allDone = progress(player, STEPS[#STEPS].Attr) >= STEPS[#STEPS].Need
+	if midRun and typeof(saved) == "number" and saved >= 1 and saved <= #STEPS and saved % 1 == 0 then
 		step = saved
+	elseif saved == 0 and allDone then
+		step = 0
 	elseif typeof(day) == "number" and day > Config.OBJECTIVE_LAST_DAY then
 		step = 0
 	else
-		for i = #STEPS, 1, -1 do
-			if progress(player, STEPS[i].Attr) >= STEPS[i].Need then
-				step = if i >= #STEPS then 0 else i + 1
-				break
-			end
+		while step <= #STEPS and progress(player, STEPS[step].Attr) >= STEPS[step].Need do
+			step += 1
+		end
+		if step > #STEPS then
+			step = 0
 		end
 	end
 	player:SetAttribute("ObjectiveStep", step)
@@ -176,6 +171,15 @@ function ObjectiveService.Start()
 	Players.PlayerRemoving:Connect(function(player)
 		ready[player] = nil
 		lastDismiss[player] = nil
+	end)
+	-- Raft goals (fire level, places, bosses, floors) change on the raft, not the player: look again now and then.
+	task.spawn(function()
+		while true do
+			task.wait(1.5)
+			for _, player in Players:GetPlayers() do
+				evaluate(player)
+			end
+		end
 	end)
 end
 

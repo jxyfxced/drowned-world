@@ -1495,16 +1495,31 @@ builders.Raft = function(c)
 	local pos = Instance.new("CFrameValue")
 	pos.Value = CFrame.lookAt(stop - fwd * 110, stop)
 	pos.Parent = c.folder
-	local me = actor(c, S(c, stop.X, sea + 1.5, stop.Z), S(c, 0, sea, 0), "Idle")
+	-- You are knocked out (brother A 2026-12-10: "a person on the boat throws avatar on raft while unconscious, then
+	-- the black screen saying survive, then wake up"): you lie on the boat's back deck; the rescuer picks you up and
+	-- tosses you onto your raft, where you land on your spot, still out cold. The wake-up (WakeBlink) starts there.
+	local me = actor(c, S(c, stop.X, sea + 1.5, stop.Z), S(c, 0, sea, 0), nil)
 	local driver = townie(c, stop.X, sea + 1.5, stop.Z, 0, 0, 6, "Idle")
-	local function onBoat(m: Model?, at: Vector3, look: Vector3)
-		local r = m and m:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if m and r then
-			local p = c.stage * (pos.Value * at) + V(0, upOf(m), 0)
-			r.CFrame = CFrame.lookAt(p, p + look)
+	local LIE = CFrame.Angles(math.rad(-90), 0, 0) -- on your back, face to the sky
+	local function stopAnims(m: Model?)
+		local h = m and m:FindFirstChildOfClass("Humanoid")
+		local an = h and h:FindFirstChildOfClass("Animator")
+		if an then
+			for _, t in (an :: Animator):GetPlayingAnimationTracks() do
+				t:Stop(0)
+			end
 		end
 	end
-	local onboard = true
+	stopAnims(me)
+	local function onBoat(m: Model?, at: Vector3, look: Vector3, lying: boolean?)
+		local r = m and m:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if m and r then
+			local p = c.stage * (pos.Value * at) + V(0, if lying then 0.6 else upOf(m), 0)
+			r.CFrame = CFrame.lookAt(p, p + look) * (if lying then LIE else CFrame.identity)
+		end
+	end
+	local phase = "Lying" -- Lying (on the deck) -> Carried (in the rescuer's arms) -> Flying -> Landed
+	local driverAt = V(-0.8, 1.5, 3.8)
 	local conn: RBXScriptConnection
 	conn = RunService.RenderStepped:Connect(function()
 		if not alive(c) then
@@ -1513,36 +1528,80 @@ builders.Raft = function(c)
 		end
 		local cf = c.stage * pos.Value
 		boat:PivotTo(cf)
-		onBoat(driver, V(-0.8, 1.5, 3.8), cf.LookVector)
-		if onboard then
-			onBoat(me, V(1.8, 1.5, -2), cf.RightVector)
+		onBoat(driver, driverAt, cf.LookVector)
+		if phase == "Lying" then
+			onBoat(me, V(1.4, 1.5, 4.6), cf.LookVector, true)
+		elseif phase == "Carried" then
+			-- held across the rescuer's arms, chest high, beside the raft rail
+			local dr = driver and driver:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local mr = me and me:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if dr and mr then
+				mr.CFrame = dr.CFrame * CFrame.new(0, 1.2, -1.6) * CFrame.Angles(0, math.rad(90), 0) * LIE
+			end
 		end
 	end)
 	TweenService:Create(pos, TweenInfo.new(math.max(mark(c, 2) - 0.3, 1), Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = CFrame.lookAt(stop, stop + fwd) }):Play()
-	-- Shot 2: a plank across; you walk over onto your raft and stop on your spot, facing east.
+	-- Shot 2: the rescuer walks back, lifts you, swings and throws you over onto your raft.
 	after(c, mark(c, 2), function()
-		onboard = false
-		local from, to = S(c, side.X * (edge + 0.6), sea + 1.5, side.Z * (edge + 0.6)), S(c, side.X * (edge - 1.5), deck, side.Z * (edge - 1.5))
-		part(c, V(2.2, 0.3, (to - from).Magnitude + 1), CFrame.lookAt((from + to) / 2, to), Color3.fromRGB(170, 120, 72), Enum.Material.WoodPlanks)
-		local walk = mark(c, 3) - mark(c, 2) - 0.6
-		local e = side * (edge - 1.5)
-		local tw = move(c, me, e.X, deck, e.Z, walk * 0.4, "Walk", 1)
-		if tw then
-			tw.Completed:Once(function()
-				local t2 = if alive(c) then move(c, me, 0, deck, 0, walk * 0.6, "Walk", 1) else nil
-				if t2 then
-					t2.Completed:Once(function()
-						if alive(c) and me then
-							face(c, me, 0, -30)
-							play(me, "Idle", true)
-						end
-					end)
+		local d0 = driverAt
+		local walkTo = V(1.4, 1.5, 3.2)
+		local t0 = os.clock()
+		if driver then
+			play(driver, "Walk", true)
+		end
+		local w: RBXScriptConnection
+		w = RunService.RenderStepped:Connect(function()
+			local a = math.min(1, (os.clock() - t0) / 0.8)
+			driverAt = d0:Lerp(walkTo, a)
+			if a >= 1 then
+				w:Disconnect()
+			end
+		end)
+		after(c, mark(c, 2) + 0.9, function()
+			phase = "Carried"
+			if driver then
+				play(driver, "Idle", true)
+			end
+		end)
+		after(c, mark(c, 2) + 1.9, function()
+			if driver then
+				play(driver, "Throw", false, 1.2)
+			end
+		end)
+		after(c, mark(c, 2) + 2.2, function()
+			phase = "Flying"
+			local mr = me and me:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not mr then
+				return
+			end
+			local from = mr.CFrame
+			local land = S(c, 0, deck + 0.6, 0)
+			local look = c.stage:VectorToWorldSpace(V(0, 0, -1))
+			local endCf = CFrame.lookAt(land, land + look) * LIE
+			local tf = os.clock()
+			local fly = 1.05
+			local f: RBXScriptConnection
+			f = RunService.RenderStepped:Connect(function()
+				if not alive(c) then
+					f:Disconnect()
+					return
+				end
+				local a = math.min(1, (os.clock() - tf) / fly)
+				local p = from.Position:Lerp(land, a) + V(0, math.sin(a * math.pi) * 7, 0)
+				-- a lazy tumble in the air, settling flat for the landing
+				local spin = CFrame.Angles(math.sin(a * math.pi) * 1.2, 0, math.sin(a * math.pi) * 0.6)
+				mr.CFrame = from.Rotation:Lerp(endCf.Rotation, a) * spin + p
+				if a >= 1 then
+					f:Disconnect()
+					mr.CFrame = endCf
+					phase = "Landed"
+					require(script.Parent:WaitForChild("Audio")).Play("Hammer", land, 0.45) -- thump on the planks
 				end
 			end)
-		end
+		end)
 	end)
-	-- Title card: the boat heads back to the Dock.
-	after(c, mark(c, 3), function()
+	-- The boat heads back to the Dock.
+	after(c, mark(c, 2) + 3.6, function()
 		TweenService:Create(pos, TweenInfo.new(6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Value = CFrame.lookAt(stop + fwd * 160, stop + fwd * 161) }):Play()
 	end)
 end

@@ -33,7 +33,7 @@ local list = Instance.new("Frame")
 list.Name = "Lines"
 list.AnchorPoint = Vector2.new(0.5, 0.5)
 list.Position = UDim2.fromScale(0.5, 0.48)
-list.Size = UDim2.fromScale(0.8, 0.5)
+list.Size = UDim2.fromScale(0.8, 0.66)
 list.BackgroundTransparency = 1
 list.Parent = back
 local layout = Instance.new("UIListLayout")
@@ -91,9 +91,9 @@ local function show()
 	end
 	local labels = {}
 	for i, g in Config.INTRO_GOALS do
-		table.insert(labels, line(`• {g.Text}`, 0.24, i * 2))
+		table.insert(labels, line(`• {g.Text}`, 0.17, i * 2))
 		if g.Sub then
-			table.insert(labels, line(g.Sub, 0.16, i * 2 + 1))
+			table.insert(labels, line(g.Sub, 0.11, i * 2 + 1))
 		end
 	end
 	back.BackgroundTransparency = 0

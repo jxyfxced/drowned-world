@@ -332,9 +332,24 @@ to be where they are, **Juno** (radio voice). The dry town is a client-only set 
 8. **Mom's porch.** Mom and your sister reach out from the porch as you run to the gate; the water hits. "You were
    almost home..."
 9. **Black card.** "One year later" / "The sea never went back down."
-10. **The raft.** A small boat brings you alongside your raft while the radio plays. Juno: "We are dry. Sail east to
-    us!" You walk the plank onto the raft: "Your family is out there. Find them!"
-11. **Go.** Title card, then the camera lands behind you on your raft: "Grab, fish, build. Survive 100 days!"
+10. **The raft** (rewritten 2026-12-10, brother A: "a person on the boat throws the avatar on the raft while
+    unconscious"). You lie limp on the back deck of a rescue boat; the radio plays Juno: "We are dry. Sail east to us!"
+    The rescuer picks you up, says "This raft is yours now. Good luck!" and tosses you onto the empty raft. You land
+    flat and out cold; the boat leaves.
+11. **Black card.** "Survive 100 days · Find your family (sail east to the Last City) · Find the missing people (they
+    will help you)".
+12. **Wake up.** Your eyes blink open on the raft (first person), then the goals card starts: "GOALS 1/12".
+Why the rescuer leaves you: one year after the flood the boats are full and save who they can; a raft and a direction
+is all they can give. It matches the radio: the Last City is real and east.
+
+**The comic board** (2026-12-10): at the Dock a comic pops up the first time you open the game (like the hits' "what
+happened" boards; reopen it at the news wall). Four pictures: the Deepwell rig at sea / March 14: the ground shook, the
+sea came up / at night floating junk started to move / you have 100 days to sail east and find your family. It is the
+short version of the opening movie, for kids who skip it.
+
+**Goals to beat the game** (2026-12-10, `Config.OBJECTIVE_STEPS`): 12 steps in order, the first teach the loop, the
+last are the run's big goals: net planks, feed the fire, craft a rod, catch a fish, build a floor, survive the first
+night, fire level 3, find the missing board, find 5 places, beat Big Sal, beat Shellback, survive 100 days.
 What it answers: what happened (the Deepwell rig, a quake, the sea came up and stayed), why it matters (your family is
 lost somewhere out there), what to do (sail east to the Last City, survive 100 days).
 

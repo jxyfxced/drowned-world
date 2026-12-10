@@ -7,8 +7,32 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
+local RunService = game:GetService("RunService")
+
 local player = Players.LocalPlayer
 local ActionAnims = {}
+
+-- Punch (brother A 2026-12-10: "animations smooth, action packed"): a short camera kick that fades out fast, so a
+-- hit, a throw or a hammer blow is felt. Rides on top of the normal camera (it rewrites the camera every frame, so
+-- the kick never builds up) and stays off during cutscenes.
+local kick = 0
+RunService:BindToRenderStep("ActionKick", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	if kick <= 0.001 then
+		return
+	end
+	if player:GetAttribute("InCutscene") == nil then
+		local t = os.clock() * 38
+		local cam = workspace.CurrentCamera
+		cam.CFrame = cam.CFrame * CFrame.Angles(math.noise(t, 1.3) * kick * 0.045, math.noise(t, 7.1) * kick * 0.045, math.noise(t, 4.2) * kick * 0.02)
+	end
+	kick = math.max(0, kick - dt * 5)
+end)
+
+function ActionAnims.Kick(strength: number)
+	kick = math.max(kick, strength)
+end
+
+local KICK_OF: { [string]: number } = { Throw = 0.35, Cast = 0.25, Hammer = 0.5, Swing = 0.7 }
 
 local tracks: { [Animator]: { [string]: AnimationTrack } } = {}
 
@@ -19,6 +43,9 @@ function ActionAnims.Play(name: string, speed: number?)
 	if SOUND_OF[name] then
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		require(script.Parent:WaitForChild("Audio")).Play(SOUND_OF[name], root and root.Position)
+	end
+	if KICK_OF[name] then
+		task.delay(if name == "Swing" then 0.12 else 0.18, ActionAnims.Kick, KICK_OF[name])
 	end
 	local id = (Config.ACTION_ANIMS :: { [string]: string })[name]
 	local character = player.Character
@@ -56,8 +83,18 @@ function ActionAnims.Play(name: string, speed: number?)
 		mine[name] = track
 	end
 	local t = track :: AnimationTrack
-	t:Play(0.1)
+	t:Play(0.15) -- a soft blend in, so actions flow out of walking instead of snapping
 	t:AdjustSpeed(speed or 1)
+end
+
+-- A weapon swing for every hit on a monster (the server still decides if it lands). At most one per 0.3 s.
+local lastSwing = 0
+function ActionAnims.Swing()
+	if os.clock() - lastSwing < 0.3 then
+		return
+	end
+	lastSwing = os.clock()
+	ActionAnims.Play("Swing", 1.5)
 end
 
 -- Eating and drinking can happen from many places (fish log, campfire, purifier): play them when the bar goes up.

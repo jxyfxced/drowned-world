@@ -63,7 +63,7 @@ local BUILDING: { Action } = {
 }
 
 local FISH_TEXT: { [string]: string } = { Idle = "🎣\nFish", Waiting = "🎣\nReel", Bite = "❗\nHOOK!", Reeling = "🎣\nHold" }
-local MAIN_TEXT: { [string]: string } = { Hit = "⚔️\nHit", Hook = "⚓\nThrow" }
+local MAIN_TEXT: { [string]: string } = { Hit = "⚔️\nHit", Hook = "⚓\nThrow", Drop = "✋\nDrop" }
 local MAIN_SCALE = 1.45 -- the main button is this much bigger than the small ones
 
 -- Is an enemy close enough that the main button should be Hit?
@@ -101,7 +101,9 @@ local function mainAction(): string?
 	if HudBus.GetState("EnemyNear") ~= danger then
 		HudBus.SetState("EnemyNear", danger)
 	end
-	if fishing then
+	if player:GetAttribute("Carrying") ~= nil then
+		return "Drop" -- holding something (a net catch, a gas can): the big button lets go (brother A 2026-12-10)
+	elseif fishing then
 		return "Fish" -- finish the cast you started
 	elseif tool == "Weapon" then
 		return "Hit" -- only with the weapon in your hand (brother A 2026-12-10)
@@ -196,6 +198,7 @@ HudBus.RegisterAction("Hit", function(down: boolean)
 		end
 	end
 	if best then
+		require(script.Parent:WaitForChild("ActionAnims")).Swing()
 		mimicEvent:FireServer("Hit", best)
 	elseif HudBus.GetState("MutantNear") == true then
 		HudBus.Action("MutantHit", true) -- a mutant in range (Mutant.client.luau)
@@ -255,7 +258,7 @@ local function layout()
 				main.Text = if action == "Fish" then FISH_TEXT[HudBus.GetState("FishState") or "Idle"] or FISH_TEXT.Idle
 					else MAIN_TEXT[action]
 				main.TextColor3 = if HudBus.GetState("FishState") == "Bite" then GOLD else LIGHT
-				local k = UiTheme.KINDS[if action == "Hit" then "close" elseif action == "Fish" then "info" else "go"]
+				local k = UiTheme.KINDS[if action == "Hit" or action == "Drop" then "close" elseif action == "Fish" then "info" else "go"]
 				UiTheme.Gloss(main, k[1], k[2])
 				UiTheme.Outline(main, k[3], 4)
 				local p = centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP + big / 2, 0)
@@ -404,6 +407,7 @@ end)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
 player:GetAttributeChangedSignal("ForceMobileHud"):Connect(refresh)
 player:GetAttributeChangedSignal("HasPet"):Connect(refresh)
+player:GetAttributeChangedSignal("Carrying"):Connect(refresh)
 mimicsFolder.ChildAdded:Connect(refresh)
 mimicsFolder.ChildRemoved:Connect(refresh)
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(refresh)

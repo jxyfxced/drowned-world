@@ -260,8 +260,9 @@ local Config = {
 	MIMIC_TICK_SECONDS = 0.05, -- server AI step
 	-- Revealed mimic look (AI art pass 4): a Studio AI purple crate mesh over the Body. "" = the old box parts.
 	-- If the mesh can't load (e.g. asset permission in a live server), the old box look is used.
-	MIMIC_MESH_ID = "rbxassetid://103641538369444",
-	MIMIC_TEXTURE_ID = "rbxassetid://85000540234028",
+	-- Makeover round 2 (2026-12-10): a toothy wooden crate with a tongue and glowing eyes (Studio AI, assets.md).
+	MIMIC_MESH_ID = "rbxassetid://133596853348787",
+	MIMIC_TEXTURE_ID = "rbxassetid://110862319838861",
 
 	-- Inventory (InventoryService). Items are Player attributes "Item_<Name>".
 	INVENTORY_MAX_PER_ITEM = 999,
@@ -587,6 +588,9 @@ local Config = {
 	-- Mutants (MutantService; story.md "Mutants"; brother A 2026-12-09: "zombies from being mutated and animals that are
 	-- mutated and different evolutions"). Three lines, three stages each; stage = the Stages index (1..3).
 	MUTANTS = {
+		-- Soggy dressing (makeover round 2, Studio AI, assets.md): barnacle crusts + hanging seaweed instead of round blobs
+		BarnacleMesh = { Mesh = "129520629175444", Texture = "131802913195025" },
+		SeaweedMesh = { Mesh = "76757283848248", Texture = "76414337117808" },
 		Enabled = true,
 		TickSeconds = 0.1,
 		AggroRange = 30, -- a player this close (flat) and level with its float: it chases
@@ -613,14 +617,15 @@ local Config = {
 				{ Title = "Brute", Health = 180, Speed = 8, Damage = 16, Scale = 1.6, Coral = 14, Look = "Soggy3" },
 			} },
 			Crab = { Body = "Mesh", Stages = {
-				{ Title = "Snapper", Health = 30, Speed = 10, Damage = 4, Mesh = "135102681465684", Texture = "118862010650000", Size = Vector3.new(3.7, 3, 2.5) },
-				{ Title = "Clawster", Health = 80, Speed = 10, Damage = 9, Mesh = "77549199942232", Texture = "90165059117491", Size = Vector3.new(5.4, 4.8, 4.5) },
-				{ Title = "Tank Crab", Health = 170, Speed = 7, Damage = 15, Mesh = "131675690020093", Texture = "77934586540563", Size = Vector3.new(7.6, 7.8, 8.7) },
+				-- makeover round 2 (2026-12-10, Studio AI, assets.md): new crabs and raccoons, sizes = each mesh's own shape
+				{ Title = "Snapper", Health = 30, Speed = 10, Damage = 4, Mesh = "104443964525154", Texture = "135451239659414", Size = Vector3.new(3.6, 3, 2.33) },
+				{ Title = "Clawster", Health = 80, Speed = 10, Damage = 9, Mesh = "113506183651286", Texture = "82291161811191", Size = Vector3.new(5.22, 4, 3.53) },
+				{ Title = "Tank Crab", Health = 170, Speed = 7, Damage = 15, Mesh = "130731487883354", Texture = "120254541395871", Size = Vector3.new(8.86, 7.2, 6.04) },
 			} },
 			Raccoon = { Body = "Mesh", Stages = {
-				{ Title = "Bandit", Health = 30, Speed = 12, Damage = 4, Mesh = "139858885779911", Texture = "137011345030585", Size = Vector3.new(2.6, 3.25, 3.4) },
-				{ Title = "Coral Coon", Health = 80, Speed = 11, Damage = 9, Mesh = "90098819336671", Texture = "77425034226219", Size = Vector3.new(3.5, 4.5, 5.2) },
-				{ Title = "Brute Coon", Health = 170, Speed = 9, Damage = 15, Mesh = "76268672775229", Texture = "140308535295253", Size = Vector3.new(6.4, 7.5, 7.6) },
+				{ Title = "Bandit", Health = 30, Speed = 12, Damage = 4, Mesh = "99080899202754", Texture = "125989942908624", Size = Vector3.new(2.6, 2.87, 3.44) },
+				{ Title = "Coral Coon", Health = 80, Speed = 11, Damage = 9, Mesh = "124958753053770", Texture = "122468578819458", Size = Vector3.new(4.03, 3.55, 5) },
+				{ Title = "Brute Coon", Health = 170, Speed = 9, Damage = 15, Mesh = "115918676213845", Texture = "119123581748577", Size = Vector3.new(7.68, 7.15, 5.53) },
 			} },
 		},
 	},
@@ -862,12 +867,23 @@ local Config = {
 	-- Target = what the beam marks: "Debris" (nearest floating Plank), "Raft" (your raft's core), "Bench" (a bench on
 	-- your raft), "Water" (a fishing spot by the raft). Button = HUD button that pulses (for steps with no world target).
 	OBJECTIVE_STEPS = {
-		{ Text = "Throw your net at junk", Attr = "Item_Plank", Need = 4, Target = "Debris", Reward = { Plastic = 1 } },
-		{ Text = "Craft a fishing rod (C)", Attr = "Item_FishingRod", Need = 1, Button = "Craft", Reward = { Scrap = 2 } },
-		{ Text = "Pick the rod (3), catch a fish", Attr = "Fish_*", Need = 1, Target = "Water", Reward = { Plank = 3 } },
-		{ Text = "Craft rope at the Workbench", Attr = "Item_Rope", Need = 1, Target = "Bench", Reward = { Scrap = 3 } },
+		-- Goals to beat the game, in order (brother A 2026-12-10: "give objectives basically done in order to beat the
+		-- game / little tutorial"): the first ones teach the loop, the last ones are the run's big goals. Attr forms:
+		-- shared/GoalProgress.luau. At most ~6 easy words each.
+		{ Text = "Net 4 planks from the sea", Attr = "Item_Plank", Need = 4, Target = "Debris", Reward = { Plastic = 1 } },
+		{ Text = "Feed the fire 🔥", Attr = "Raft:FireFed", Need = 20, Target = "Fire", Reward = { Scrap = 1 } },
+		{ Text = "Craft a fishing rod", Attr = "Item_FishingRod", Need = 1, Button = "Craft", Reward = { Scrap = 2 } },
+		{ Text = "Catch a fish", Attr = "Fish_*", Need = 1, Target = "Water", Reward = { Plank = 3 } },
+		{ Text = "Build a new floor", Attr = "Raft#Pieces", Need = 10, Target = "Bench", Reward = { Rope = 1 } }, -- starter raft = 9
+		{ Text = "Survive your first night", Attr = "RunDay", Need = 2, Reward = { Plank = 4 } },
+		{ Text = "Grow the fire to level 3", Attr = "Raft:FireLevel", Need = 3, Target = "Fire", Reward = { Scrap = 3 } },
+		{ Text = "Find the missing board", Attr = "Raft:BoardFound", Need = 1, Target = "Place", Reward = { Rope = 2 } },
+		{ Text = "Find 5 places", Attr = "Raft:PlacesFound", Need = 5, Target = "Place", Reward = { Plastic = 4 } },
+		{ Text = "Beat Big Sal 👑", Attr = "Raft:Beat_BigSal", Need = 1, Reward = { Scrap = 6 } },
+		{ Text = "Beat Shellback 👑", Attr = "Raft:Beat_Boss1", Need = 1, Reward = { Scrap = 6 } },
+		{ Text = "Survive 100 days!", Attr = "RunDay", Need = 100 },
 	},
-	OBJECTIVE_LAST_DAY = 3, -- the card and beam go away once your crew's RunDay passes this
+	OBJECTIVE_LAST_DAY = 999, -- the goals run the whole game now (was 3: a starter card only)
 	OBJECTIVE_DISMISS_COOLDOWN = 1, -- seconds between "Dismiss" requests from one player
 	-- Studio AI oil rig for the opening (mesh, texture, size): the Deepwell rig out at sea.
 	CUTSCENE_RIG_MESH = { "82743867083736", "104490346213092", Vector3.new(28.4, 44, 28.4) },
@@ -995,7 +1011,20 @@ local Config = {
 	-- card, brother A's screenshots 2026-12-09): lines fade in one by one on black. IntroGoals.client.
 	INTRO_GOALS = {
 		{ Text = "Survive 100 days" },
+		{ Text = "Find your family", Sub = "Sail east to the Last City" },
 		{ Text = "Find the missing people", Sub = "They will help you" },
+	},
+	-- "What happened" comic pop-up at the Dock (StoryBoard.client; brother A 2026-12-10, like 99 Nights' opening
+	-- board). Image = a black-and-white comic panel (tools/make-comic.py from Studio shots; docs/assets.md); Text = one
+	-- line under it, <b>bold</b> for the key words. Same panels on the Dock's news wall (LobbyWorld).
+	STORY_BOARD = {
+		Title = "SUNNY BAY · WHAT REALLY HAPPENED",
+		Panels = {
+			{ Image = "rbxassetid://124369883798688", Text = "<b>Deepwell</b> drilled the deepest hole ever, out at sea." },
+			{ Image = "rbxassetid://82471887588154", Text = "March 14: the ground shook. <b>The sea came up.</b>" },
+			{ Image = "rbxassetid://98686067852644", Text = "At night, floating junk <b>started to move.</b>" },
+			{ Image = "rbxassetid://82109285788478", Text = "You have <b>100 DAYS</b> to sail east and find your family." },
+		},
 	},
 	INTRO_GOALS_SECONDS = 6.5, -- how long the card stays (tap to skip)
 	GAME_TITLE = "100 Days in Sunny Bay", -- the game's name (brother A, 2026-12-09); shown as the intro's title card. Roblox page name = brothers at publish.
@@ -1065,9 +1094,10 @@ local Config = {
 		{ Set = "Raft", Shots = {
 			{ T = 5.5, Fov = 60, Speaker = "Juno · Last City radio", Text = "We are dry. Sail east to us!",
 				Cam = { Vector3.new(-30, 42, 70), Vector3.new(-20, 30, 52), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
-			{ T = 5, Fov = 60, Speaker = "Your raft", Text = "Your family is out there. Find them!",
-				Cam = { Vector3.new(12, 24, 42), Vector3.new(7, 17, 30), Vector3.new(0, 1, 0) } },
-			{ T = 4.5, Speaker = "Your raft", Text = "Grab, fish, build. Survive 100 days!" },
+			-- the rescuer tosses you (out cold) onto your raft (CutsceneSets builders.Raft); then the black "Survive" card
+			-- (IntroGoals) and the wake-up (WakeBlink)
+			{ T = 5.5, Fov = 55, Speaker = "Rescuer", Text = "This raft is yours now. Good luck!",
+				Cam = { Vector3.new(14, 20, 34), Vector3.new(9, 13, 24), Vector3.new(0, 1, 0) } },
 		} },
 	},
 	STORY_RADIO = { -- [Act] = radio log heard when that Act begins at a harbor. Text = what happened and why; Next = what to do;
@@ -1248,7 +1278,7 @@ local Config = {
 		Campfire = {
 			Mesh = "rbxassetid://89443664053010",
 			Texture = "rbxassetid://75627628357084",
-			Size = Vector3.new(5.4, 2.6, 5.4),
+			Size = Vector3.new(6.6, 3.2, 6.6), -- a bit bigger (brother A 2026-12-10)
 			Yaw = 0,
 			Tilt = 0,
 			Lift = 0,
@@ -1414,6 +1444,7 @@ local Config = {
 		Growl = { Id = "rbxassetid://82717166507256", Volume = 0.5 }, -- 2 s, dog growl (nicenameforalt)
 		Sniff = { Id = "rbxassetid://3136676504", Volume = 0.4 }, -- 1.8 s, dog sniffing (Zed_Fox)
 		Clang = { Id = "rbxassetid://9116659157", Volume = 0.5 },
+		LevelUp = { Id = "rbxassetid://9114374050", Volume = 0.75, Pitch = 0.65 }, -- the fire roars up a level (the Whoosh, low)
 		Horn = { Id = "rbxassetid://9113467357", Volume = 0.45 }, -- 2.8 s, PSE boat horn short + long blast (Lou's hello)
 		Swoosh = { Id = "rbxassetid://9040280284", Volume = 0.35, Pitch = 1.6 }, -- an enemy's strike (the APM wave whoosh, sped up) -- 1.5 s, PSE steel plate hit (valves, fuses)
 	},
@@ -1433,6 +1464,7 @@ local Config = {
 		Eat = "rbxassetid://73373137249563",
 		Drink = "rbxassetid://123796460581041",
 		Craft = "rbxassetid://136174424124834",
+		Swing = "rbxassetid://86856138499345", -- hitting a monster (the big weapon swing, also the boss's Spray)
 	},
 	-- How you move (Movement.client; brother A 2026-12-09: "more realistic, ragdoll, smoother, nothing janky,
 	-- robotic or static"). Roblox's own Rthro animation pack (free for every game, made for natural motion)

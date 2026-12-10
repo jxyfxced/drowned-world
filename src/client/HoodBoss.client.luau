@@ -94,6 +94,7 @@ local function tryHit(): boolean
 	local sal = mySal()
 	local valve = sal and sal:FindFirstChild("Valve")
 	if valve and valve:GetAttribute("Open") == true then
+		require(script.Parent:WaitForChild("ActionAnims")).Swing()
 		remote:FireServer("Hit")
 		return true
 	end

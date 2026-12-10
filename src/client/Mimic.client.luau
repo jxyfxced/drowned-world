@@ -80,6 +80,7 @@ UserInputService.InputBegan:Connect(function(input: InputObject, processed: bool
 	end
 	local target = nearestMimic(false)
 	if target then
+		require(script.Parent:WaitForChild("ActionAnims")).Swing()
 		requestEvent:FireServer("Hit", target)
 	end
 end)

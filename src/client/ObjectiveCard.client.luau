@@ -91,19 +91,12 @@ close.Activated:Connect(function()
 	remote:FireServer("Dismiss")
 end)
 
+local GoalProgress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GoalProgress"))
 local function progress(attr: string): number
-	if attr:sub(-1) == "*" then
-		local prefix = attr:sub(1, -2)
-		local total = 0
-		for name, value in player:GetAttributes() do
-			if name:sub(1, #prefix) == prefix and typeof(value) == "number" then
-				total += value
-			end
-		end
-		return total
-	end
-	local value = player:GetAttribute(attr)
-	return if typeof(value) == "number" then value else 0
+	local leaderId = player:GetAttribute("CrewLeaderId")
+	local raft = (if typeof(leaderId) == "number" then rafts:FindFirstChild(`Raft_{leaderId}`) else nil)
+		or rafts:FindFirstChild(`Raft_{player.UserId}`)
+	return GoalProgress.Get(player, attr, raft)
 end
 
 local function rewardText(reward: { [string]: number }?): string
@@ -137,7 +130,7 @@ local function refreshCard()
 		card.Visible = false
 		return
 	end
-	header.Text = `FIRST DAYS · STEP {index}/{#STEPS}`
+	header.Text = `GOALS · {index}/{#STEPS}`
 	local have = math.min(progress(step.Attr), step.Need)
 	stepLabel.TextColor3 = LIGHT
 	stepLabel.Text = if step.Need > 1 then `{step.Text}  {have}/{step.Need}` else step.Text
@@ -151,7 +144,7 @@ remote.OnClientEvent:Connect(function(action: any, index: any, reward: any)
 		return
 	end
 	doneUntil = os.clock() + Config.OBJECTIVE_DONE_SECONDS
-	header.Text = `FIRST DAYS · STEP {index}/{#STEPS}`
+	header.Text = `GOALS · {index}/{#STEPS}`
 	stepLabel.TextColor3 = GREEN
 	stepLabel.Text = `✓ Done! {STEPS[index].Text}`
 	rewardLabel.Text = if typeof(reward) == "string" and reward ~= "" then `Got {reward}` else ""
@@ -161,6 +154,12 @@ end)
 
 player.AttributeChanged:Connect(refreshCard)
 refreshCard()
+task.spawn(function() -- raft goals (fire level, places, floors) change on the raft
+	while true do
+		task.wait(1.5)
+		refreshCard()
+	end
+end)
 
 -- HUD button pulse (steps done in a panel) ------------------------------------------------------------
 
@@ -301,7 +300,28 @@ local function targetPosition(kind: string, from: Vector3): Vector3?
 	if not raft or not core then
 		return nil
 	end
-	if kind == "Raft" then
+	if kind == "Place" then
+		-- the nearest place your crew hasn't found yet: the beam pulls you off the raft to explore
+		local ox, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
+		if typeof(ox) ~= "number" or typeof(oz) ~= "number" then
+			return nil
+		end
+		local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
+		local best: Vector3?, bestD = nil, math.huge
+		for _, entry in Places.List() do
+			if raft:GetAttribute("Found_" .. entry.Name) ~= true then
+				local c = Vector3.new(ox, 0, oz) + Places.Offset(entry.Bearing, entry.Distance)
+				local d = (Vector3.new(c.X, from.Y, c.Z) - from).Magnitude
+				if d < bestD then
+					best, bestD = Vector3.new(c.X, 2, c.Z), d
+				end
+			end
+		end
+		return best
+	elseif kind == "Fire" then
+		local fire = raft:FindFirstChild("FireCore", true) :: BasePart?
+		return if fire and fire:IsA("BasePart") then fire.Position else core.Position
+	elseif kind == "Raft" then
 		return core.Position
 	elseif kind == "Water" then
 		return core.Position + Vector3.new(Config.OBJECTIVE_WATER_OFFSET, -1, 0)

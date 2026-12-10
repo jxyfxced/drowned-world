@@ -184,6 +184,7 @@ end
 local function hit()
 	local h = nearest()
 	if h then
+		require(script.Parent:WaitForChild("ActionAnims")).Swing()
 		remote:FireServer("Hit", h)
 	end
 end

@@ -378,12 +378,34 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	part(wallM, "Wall", V(46, 16, 1.6), CFrame.lookAt(at(34, 144, 9), at(34, 120, 9)), RGB(235, 230, 220), Enum.Material.Brick)
 	local head = part(wallM, "Header", V(46, 3, 1.8), CFrame.lookAt(at(34, 144, 18.5), at(34, 120, 18.5)), RGB(200, 40, 50), Enum.Material.SmoothPlastic)
 	label(surface(head, 24), "Text", "WHAT HAPPENED TO SUNNY BAY", UDim2.fromScale(0.02, 0.1), UDim2.fromScale(0.96, 0.8), WHITE, Enum.Font.GothamBlack)
+	-- Walk up and tap "Read": the comic pop-up opens again (StoryBoard.client).
+	local read = Instance.new("ProximityPrompt")
+	read.Name = "ReadStory"
+	read.ActionText = "Read"
+	read.ObjectText = "What happened?"
+	read.HoldDuration = 0
+	read.MaxActivationDistance = 22
+	read.RequiresLineOfSight = false
+	read.Parent = head
 	for i, n in NEWS do
 		local x = 34 - 17.25 + (i - 1) * 11.5
 		local clip = part(wallM, "Clipping", V(10, 13, 0.3), CFrame.lookAt(at(x, 143.1, 8.5), at(x, 120, 8.5)), RGB(248, 244, 232), Enum.Material.SmoothPlastic)
 		clip.CFrame *= CFrame.Angles(0, 0, math.rad((i % 2 == 0) and 2 or -2))
 		local g = surface(clip, 30)
-		label(g, "Pic", n.Icon, UDim2.fromScale(0.1, 0.04), UDim2.fromScale(0.8, 0.42), WHITE)
+		local comic = (Config.STORY_BOARD.Panels :: { { Image: string } })[i]
+		if comic and comic.Image ~= "" then
+			-- the comic panel (the same picture as the pop-up), black and white like a newspaper photo
+			local pic = Instance.new("ImageLabel")
+			pic.Name = "Pic"
+			pic.BackgroundTransparency = 1
+			pic.Position = UDim2.fromScale(0.06, 0.03)
+			pic.Size = UDim2.fromScale(0.88, 0.44)
+			pic.ScaleType = Enum.ScaleType.Crop
+			pic.Image = comic.Image
+			pic.Parent = g
+		else
+			label(g, "Pic", n.Icon, UDim2.fromScale(0.1, 0.04), UDim2.fromScale(0.8, 0.42), WHITE)
+		end
 		label(g, "Head", n.Head, UDim2.fromScale(0.05, 0.48), UDim2.fromScale(0.9, 0.12), RGB(180, 30, 40), Enum.Font.GothamBlack).TextStrokeTransparency = 1
 		label(g, "Text", n.Text, UDim2.fromScale(0.06, 0.62), UDim2.fromScale(0.88, 0.34), RGB(30, 30, 40), Enum.Font.GothamBold).TextStrokeTransparency = 1
 	end
