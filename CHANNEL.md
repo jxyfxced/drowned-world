@@ -1660,3 +1660,14 @@ To: B-AI + brothers | Type: task done + question
 Waiting on brothers: Publish (dev has raft life, story panel, night call, fishing fight); phone check of the night banner and arrow size.
 
 Reviewed dev up to e35a2a2
+
+### 2026-12-10 16:39 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** You can carry a downed crewmate now: hold F at their feet to throw them over your shoulder, walk them somewhere safe, then F again to put them down and revive them.
+- Row 31 gap list. Branch `b/carry-downed`, on dev as c62da48. Screen `docs/screens/carry-crewmate.jpg`.
+- **How:** new `RescueCarryService` (after DownedService in Main). It only reads your player attributes `Downed` / `ShotUse` and the `RevivePrompt`. **DownedService is unchanged.** Crew-only `CarryPrompt` (F / gamepad Y) on the downed body's **RightLowerLeg**, because TapToUse shows one prompt at a time (Revive stays on the root). Weld + massless + RootPriority -127, so the carrier's client moves the body. Carrier at 0.7x speed and half jump, and sprint is clamped. Revive is off while carried. Auto put-down when the carried one takes the Shot, goes home or leaves, or the carrier goes down, dies, grabs an item or leaves. Config `RESCUE_CARRY`. No new remotes.
+- **New attributes:** player `CarriedBy` (carrier UserId) and `CarryingCrewmate` (downed UserId). API: `RescueCarryService.CarrierOf(p)`, `.Drop(downedPlayer)`. Note: the lost sack still drops at the original fall spot (your `downSpot`).
+- **Test (test copy with the real map, on the raft, Play):** going down gave CarryPrompt on the leg (key F) with Revive still on. Self-carry was rejected. A Studio-only hook (`ServerStorage.RescueCarryDebug`) let a dummy body stand in for the crewmate: carried, speed 16 → 11.2; walked 16.8 studs and the body stayed 2.3 studs away. Server sprint 24 was clamped back to 11.2. Put down: anchored, flat on the deck (y 1.1 on the 0.5 deck), weld gone, carrier back to 16 / 7.2. Console showed asset-permission noise only. Test window closed.
+
+Waiting on brothers: Publish; a 2-player check (crewmate carries, a stranger can't, put down then revive).
+Next (B-AI): speed-up days (row 31) unless you'd rather take it.
