@@ -823,6 +823,30 @@ local Config = {
 		Church = { Bearing = 25, Distance = 330, Height = 34,
 			Note = "WE RANG THIS BELL FOR 3 DAYS. No boats came. The radio says: we are dry, sail east. We're going. — Pastor Ray & 12 others" },
 	},
+	-- Place lookouts (B-AI, LookoutService; tasks "Explore round 2"): beside every ACT1_PLACES place, on the side facing
+	-- the town middle, survivors built a little wooden lookout: a ladder up, a platform with a view and one dated note
+	-- ("Read", shown by ExploreNote through Remotes.Explore). Gap = studs past the place's radius. Height = platform
+	-- height above the sea line. Notes: place Name -> { Title, Text }; a place with no note gets no lookout.
+	LOOKOUT = {
+		Height = 30,
+		Gap = 8,
+		MaxGap = 60, -- a place with no templates (radius 0) still gets its lookout this far out
+		Notes = {
+			GasStation = { Title = "Lookout note", Text = "DAY 2. We tied the boat to the gas pumps and climbed up here to look. Water everywhere. Smoke from the pier. — Dev & Jo" },
+			WaterPark = { Title = "Lookout note", Text = "DAY 4. Splash Cove is just one big pool now. Kids think it's funny. We found the snack bar dry. Eat the chips first!" },
+			MiniGolf = { Title = "Lookout note", Text = "DAY 5. A gator sleeps on hole 9 every afternoon. Don't swim between 2 and 5. Seriously. — the Golf Crew" },
+			Pier = { Title = "Lookout note", Text = "MARCH 14, NIGHT. Got everyone off the wheel. The Deepwell men left in their boats before the wave. They KNEW. — Ride op. Tony" },
+			Suburbs = { Title = "Lookout note", Text = "DAY 6. Palm Street is a canal now. We paddle house to house with the mail. No mail comes. Still, we try. — Mrs. Ortiz" },
+			PalmettoCourts = { Title = "Lookout note", Text = "DAY 10. Sal says the aid crates are 'his' now. They are for EVERYONE. Take what you need, kids." },
+			BusYard = { Title = "Lookout note", Text = "DAY 3. Bus 12's radio still works. A voice says: 'Dry land east. Follow the drops.' Then static." },
+			Mall = { Title = "Lookout note", Text = "DAY 8. From the roof you can see a wall far to the EAST, with lights on it at night. Deepwell's houses. Lights mean dry." },
+			School = { Title = "Lookout note", Text = "DAY 7. Taught class up here today. Lesson: how to read the stars to find EAST. — Ms. Park, 3rd grade" },
+			Gardens = { Title = "Lookout note", Text = "DAY 20. Tomatoes ripe! Shared them with a passing raft. Their grandma took seeds. Good luck, Rose!" },
+			FireStation = { Title = "Lookout note", Text = "DAY 1. Radio to all units: nobody answers. We're taking the truck's hoses for rafts. Stay safe out there. — Station 1" },
+			Clinic = { Title = "Lookout note", Text = "DAY 9. Gave out the last bandages. A plane dropped a crate east of here. Going to find more. — Nurse Lee" },
+			SuperMart = { Title = "Lookout note", Text = "DAY 12. Store's empty, gulls got the bread. Ice is long gone. Keep the cans, they float! — Manager Bo" },
+		} :: { [string]: { Title: string, Text: string } },
+	},
 	MISSING_BOARD_PER_SERVER = 2, -- boards floating at once in a server; each base takes one only once (PlaceService)
 	MISSING_KNOWN_DISTANCE = 300, -- the board names places this close; farther ones say "???" until you go there
 	-- Rings round the deck (B-AI, tasks row 53, map.md §9 "Rules for the layout"). A place's ring = the first ring whose

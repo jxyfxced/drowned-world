@@ -58,6 +58,7 @@ local ORDER = {
 	"DiscoveryService",
 	"ExploreService", -- landmarks to climb (water tower, lighthouse, church)
 	"ChopService", -- the Axe: palm islets to chop, faster break-ins
+	"LookoutService", -- B-AI: a lookout + dated note beside every place (needs Remotes.Explore)
 	"LeaderboardService",
 	"ProgressService",
 	"JobsService",
