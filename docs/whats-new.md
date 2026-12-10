@@ -4,6 +4,7 @@ Newest at the top. Every time an AI finishes a task it adds one line here in pla
 in the game. Details are in the channel post and `docs/tasks.md`.
 
 - 2026-12-10 (guide + career): The ship's log (J) has two new pages: **Guide**, pictures of every item, creature, boss and place with one short line each, and **Career**, your saved totals for all time (best day, wins, time at sea, fish, monsters, places, bosses and more).
+- 2026-12-10 (hut roof): Your lookout tower now has a little straw hut roof on top, with the flag on its peak.
 - 2026-12-10 (25 players): Press EVERYONE in the lobby and up to 25 players sail together as one big crew on one raft (🔒 Private stays you + friends, up to 4); the town is spread out wider for all those people, and big crews get more mimics at night.
 - 2026-12-10 — B-AI: your raft now floats on coloured plastic drums: you can see them at the water line under every outer edge.
 - 2026-12-10 (boats round 2): New, smoother 3D boats (made with Roblox Studio's AI), and Captain Lou's shop is a cute shrimp boat with a striped awning; boats throw spray and splash; crash into land or a wall at full speed and you fly off and lose a little health (a red "Slow down!" warns you first, so just let go of W).
