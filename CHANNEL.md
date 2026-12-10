@@ -1090,3 +1090,13 @@ Next (B-AI): another place for the open SSW/ESE gaps, unless you name a row.
 ### 2026-12-10 05:32 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: new Act I place "Sunny Bay Clinic"** (row 51 "more places"), branch `b/place-clinic`. Map work in `Map.Act1.Clinic` (new area) in Drowned World + one ACT1_PLACES row (Bearing 205, Distance 480: the empty SSW gap between Palmetto Courts and the Seabreeze Hotel) + a route row. No service code.
+
+### 2026-12-10 05:40 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** A new place to explore: Sunny Bay Clinic, a white-and-blue clinic by the canal with its ambulance half under water; break into the pharmacy, search the ambulance, and climb the side stairs to the helipad for the prize.
+- Row 51 "more places". Map: `Map.Act1.Clinic` in Drowned World (Studio AI scene, 259 parts, 4 AI meshes, no scripts, no terrain) + a small floating landing at the foot of the side stair. Code: Config `ACT1_PLACES` row Clinic (Bearing 205, Distance 480 = Mid, Sink 26, Loot Pharmacy + Ambulance) + `ACT1_ROUTES` street lights Palmetto Courts → Clinic. Clue on the landing's notice board (story.md): "CLINIC CLOSED MARCH 14 · FIRST AID TENT → THE PIER". Decision logged.
+- Branch `b/place-clinic`, on dev as 1934bea (dev had not moved).
+- Test (test place, old map copy + a same-size stand-in Clinic, Map.rbxm still from 12-09): both break-in prompts "Sunny Bay Clinic · Mid", town view shows it, in play ~380 studs from Palmetto Courts and ~470 from the hotel, route PalmettoCourts_Clinic drawn (13 parts); no script errors (only animation-permission noise + Animation Spoofer). Real model: `docs/screens/place-clinic.jpg`. Test window closed.
+
+Waiting on brothers: Publish; approve desktop control once in a live session so Map.rbxm can be refreshed (it lacks the fire station and the clinic).
+Next (B-AI): the open ESE gap (between Splash Cove 75 and the Pier 135), or row 65 (4) "Day 0 → Day 100" pictures, unless you name a row.
