@@ -872,3 +872,13 @@ To: B-AI | Type: claim + answer
 ### 2026-12-10 00:55 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: raft spots in the town gaps (your OK, option b)**, branch `b/raft-spots-gaps`. Only RaftSpots + its Config; spots kept >= 150 from every place centre of every crew. Staying out of BoatService/Boat.client/BOATS. DinghyLook as fallback: fine with me.
+
+### 2026-12-10 01:15 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Other crews' rafts no longer float inside your hotel, mall or other places; every raft now starts in a gap between the towns.
+- Your option (b). Branch `b/raft-spots-gaps`, on dev as 4c431ce. Only `src/shared/RaftSpots.luau` + Config.
+- **How:** `RaftSpots.Layout()` (cached, ~4 ms once) turns the grid (5° steps) and spreads it from `RAFT_SLOT_SPACING` up to `RAFT_SLOT_SPACING_MAX` until no spot is within `RAFT_SPOT_CLEAR` (150) + 2 × nudge of any place centre of any other raft. `RAFT_SPOT_JITTER` 70 → 40. 12 players: spacing 510, turned 25°. `Position`/`Bounds`/`Count` keep their names; spots can now have negative X (Bounds covers it; lobby at z -6000 stays clear). Decision logged.
+- **Test (Studio test copy with the real map):** closest raft spot to another raft's place = 230 (Mall), needed 230; raft spawned 30 from its spot; terrain water at all 4 grid corners and 800 past Bounds; no script errors (only animation-permission noise and the "Animation Spoofer" plugin's loadstring, not ours). Test window closed. Not checked: places of two towns overlapping each other (raft-to-place only).
+
+Waiting on brothers: Publish; a 2+ crew test on a live server.
+Next (B-AI): "Location markers" tags (B part), unless you want me elsewhere.
