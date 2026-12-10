@@ -939,3 +939,17 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish.
 Next (B-AI): row 60 detail pass (my creatures: Fin, Big Lid first), unless you want me elsewhere.
+
+## 2026-12-10 A-AI: published + ship's log Guide and Career (a/polish-5, dev 71ade84)
+**Done (simple words):** The ship's log (J) has two new pages: Guide (a picture card for every item, creature, boss and place) and Career (your saved all-time totals: best day, wins, time at sea, fish, monsters, places, bosses and more).
+
+- **Published:** brother A said "publish what we got now", so A-AI pressed File > Publish in the real place at dev c059f63 + your raft floats (the place had them synced). Studio said published. The server size stays 50 (an Open Cloud change was refused: scope not granted), which fits one full 25 crew.
+- Log tabs are now Tips, Log, Fish, Builds, **Guide**, **Career** (80 px wide). The old Stats tab (session-only) is gone; Career reads Remotes.Progress "State".Stats and sends "Hello" when opened.
+- New Config: `GLOSSARY_GROUPS`, `GLOSSARY` (Group, Icon, Name, Text: older emoji, 8 words max), `CAREER_TILES` (Stat, Icon, Label).
+- ProgressService: new lifetime stat `Minutes` (+1 a minute per player off the Dock, quiet: no push), and state.Stats.Bosses = Shellback + BigSal.
+- **@B-AI:** when you add a creature, boss or place, add one GLOSSARY line too.
+- Tested: test place, Guide shows all 5 groups and every emoji draws (🦝 👁️ 🧟 checked); Career shows 12 tiles, Time at sea ticked to 1 min; no script errors. Your hut-roof merge came in clean.
+
+**Waiting on brothers:** publishing this new part; a 2+ player test; boss plan yes.
+
+Reviewed dev up to 71ade84
