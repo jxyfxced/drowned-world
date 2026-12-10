@@ -12,7 +12,7 @@
 --   "Cast", ok, reason? | "Hook", ok, reason? | "Eat", ok, reasonOrFish, food?
 --   "Bite"                      -- a fish is on: hook it now
 --   "Reel", info                -- reel started: { pattern, zone, gain, loss, start, maxSeconds }
---   "Progress", progress        -- server's reel progress (0..1), a few times a second
+--   "Progress", progress, tension, pulling -- server's reel progress + line tension (0..1), a few times a second
 --   "Caught", fishName, firstTime
 --   "Ended", reason             -- "got away", "too slow", "line snapped", "cancelled", "died"
 --
@@ -58,6 +58,8 @@ type Session = {
 	zone: number,
 	zoneTime: number,
 	progress: number,
+	tension: number?, -- B-AI fishing fight: line tension 0..1 (Config.FISH_FIGHT); 1 = the line snaps
+	bobberHome: CFrame?, -- where the bobber floats when the fish isn't pulling
 	reelStart: number,
 	lastProgressSent: number,
 }
@@ -159,6 +161,21 @@ local function makeBobber(player: Player, root: BasePart, position: Vector3): (P
 	beam.FaceCamera = true
 	beam.Parent = bobber
 
+	-- B-AI fishing fight: white splash while the fish pulls (fight() below).
+	local splash = Instance.new("ParticleEmitter")
+	splash.Name = "Splash"
+	splash.Enabled = false
+	splash.Rate = Config.FISH_FIGHT.SplashRate
+	splash.Lifetime = NumberRange.new(0.35, 0.6)
+	splash.Speed = NumberRange.new(6, 10)
+	splash.SpreadAngle = Vector2.new(35, 35)
+	splash.EmissionDirection = Enum.NormalId.Top
+	splash.Acceleration = Vector3.new(0, -30, 0)
+	splash.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0.1) })
+	splash.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	splash.Color = ColorSequence.new(Color3.fromRGB(235, 248, 255))
+	splash.Parent = bobber
+
 	bobber.Parent = bobberFolder
 	return bobber, handAttachment
 end
@@ -247,13 +264,15 @@ local function onHook(player: Player): (boolean, string?)
 	end
 	local fish = fishTypes[fishName]
 	local now = os.clock()
-	local pattern = FishMotion.NewPattern(fish.Speed, rng)
+	local pattern = FishMotion.NewPattern(fish.Speed, rng, Config.FISH_FIGHT, Config.FISH_REEL_MAX_SECONDS)
 	s.state = "Reeling"
 	s.fish = fishName
 	s.pattern = pattern
 	s.zone = 0.5
 	s.zoneTime = now
 	s.progress = Config.FISH_REEL_START
+	s.tension = 0
+	s.bobberHome = s.bobber.CFrame
 	s.reelStart = now
 	s.lastProgressSent = now
 	s.bobber:SetAttribute("Bite", false)
@@ -264,6 +283,7 @@ local function onHook(player: Player): (boolean, string?)
 		loss = fish.Loss,
 		start = Config.FISH_REEL_START,
 		maxSeconds = Config.FISH_REEL_MAX_SECONDS,
+		speed = fish.Speed, -- B-AI fishing fight: the client predicts tension with this (the server decides)
 	})
 	return true, nil
 end
@@ -349,6 +369,36 @@ local function caught(player: Player, s: Session)
 	RareFindService.Announce(player, fishName, count == 0)
 end
 
+-- B-AI fishing fight (Config.FISH_FIGHT): during a pull the line strains if the zone stays on the fish, and the bobber
+-- splashes and tugs (everyone sees it). Returns whether the fish is pulling now.
+local function fight(s: Session, fish: FishType, t: number, inZone: boolean, dt: number): boolean
+	local cfg = Config.FISH_FIGHT
+	local pattern = s.pattern :: FishMotion.Pattern
+	local pull, a = FishMotion.PullAt(pattern, t)
+	local tension = s.tension or 0
+	if pull and inZone then
+		tension = math.min(tension + cfg.TensionRise * fish.Speed * dt, 1)
+	else
+		tension = math.max(tension - cfg.TensionDrain * dt, 0)
+	end
+	s.tension = tension
+	local splash = s.bobber:FindFirstChild("Splash")
+	if splash and splash:IsA("ParticleEmitter") then
+		splash.Enabled = pull ~= nil
+	end
+	s.bobber:SetAttribute("Pull", pull ~= nil)
+	local home = s.bobberHome
+	if home then
+		if pull then
+			local dip = cfg.BobberTug * math.sin(a * math.pi)
+			s.bobber.CFrame = home * CFrame.new(math.sin(t * 31) * dip * 0.5, -dip, math.cos(t * 27) * dip * 0.5)
+		else
+			s.bobber.CFrame = home
+		end
+	end
+	return pull ~= nil
+end
+
 local function step(dt: number)
 	local now = os.clock()
 	for player, s in sessions do
@@ -377,18 +427,22 @@ local function step(dt: number)
 			local fish = fishTypes[s.fish]
 			local t = now - s.reelStart
 			local fishY = FishMotion.Position(s.pattern, t)
-			if FishMotion.InZone(fishY, s.zone, fish.Zone) then
+			local inZone = FishMotion.InZone(fishY, s.zone, fish.Zone)
+			if inZone then
 				s.progress += Config.FISH_REEL_GAIN_PER_SEC * dt
 			else
 				s.progress -= fish.Loss * dt
 			end
-			if s.progress >= 1 then
+			local pulling = fight(s, fish, t, inZone, dt)
+			if (s.tension or 0) >= 1 then
+				endSession(player, "line snapped")
+			elseif s.progress >= 1 then
 				caught(player, s)
 			elseif s.progress <= 0 or t > Config.FISH_REEL_MAX_SECONDS then
 				endSession(player, "got away")
 			elseif now - s.lastProgressSent >= PROGRESS_SEND_INTERVAL then
 				s.lastProgressSent = now
-				requestEvent:FireClient(player, "Progress", s.progress)
+				requestEvent:FireClient(player, "Progress", s.progress, s.tension, pulling)
 			end
 		end
 	end

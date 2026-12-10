@@ -9,6 +9,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -31,12 +32,15 @@ local reel: {
 	gain: number,
 	loss: number,
 	maxSeconds: number,
+	speed: number,
 }? = nil
 local reelStart = 0
 local zone = 0.5
 local zoneVel = 0
 local progress = 0
 local lastZoneSent = 0
+local tension = 0 -- B-AI fishing fight: predicted line tension; the server's "Progress" corrects it
+local pullNow = false
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "Fishing"
@@ -99,6 +103,67 @@ progressFill.BackgroundColor3 = Color3.fromRGB(255, 200, 60)
 progressFill.BorderSizePixel = 0
 progressFill.Parent = progressBack
 
+-- B-AI fishing fight (Config.FISH_FIGHT): a line-tension bar left of the reel bar, a "PULL!" flash over it.
+local tensionBack = Instance.new("Frame")
+tensionBack.Position = UDim2.new(0, -16, 0, 0)
+tensionBack.Size = UDim2.new(0, 10, 1, 0)
+tensionBack.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+tensionBack.BorderSizePixel = 0
+tensionBack.Parent = bar
+
+local tensionFill = Instance.new("Frame")
+tensionFill.AnchorPoint = Vector2.new(0, 1)
+tensionFill.Position = UDim2.fromScale(0, 1)
+tensionFill.Size = UDim2.fromScale(1, 0)
+tensionFill.BackgroundColor3 = Color3.fromRGB(255, 70, 50)
+tensionFill.BorderSizePixel = 0
+tensionFill.Parent = tensionBack
+
+local pullLabel = Instance.new("TextLabel")
+pullLabel.AnchorPoint = Vector2.new(0.5, 1)
+pullLabel.Position = UDim2.new(0.5, 0, 0, -6)
+pullLabel.Size = UDim2.fromOffset(110, 30)
+pullLabel.BackgroundTransparency = 1
+pullLabel.Text = "PULL! let go"
+pullLabel.TextColor3 = Color3.fromRGB(255, 80, 60)
+pullLabel.TextStrokeTransparency = 0.3
+pullLabel.Font = Enum.Font.GothamBlack
+pullLabel.TextScaled = true
+pullLabel.Visible = false
+pullLabel.Parent = bar
+
+-- A caught fish pops up from the middle of the screen and fades.
+local function catchPop(text: string)
+	local pop = Instance.new("TextLabel")
+	pop.AnchorPoint = Vector2.new(0.5, 0.5)
+	pop.Position = UDim2.fromScale(0.5, 0.45)
+	pop.Size = UDim2.fromOffset(60, 60)
+	pop.BackgroundTransparency = 1
+	pop.Text = text
+	pop.TextColor3 = Color3.fromRGB(255, 230, 120)
+	pop.TextStrokeTransparency = 0.2
+	pop.Font = Enum.Font.GothamBlack
+	pop.TextScaled = true
+	pop.Parent = gui
+	local info = TweenInfo.new(0.9, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	TweenService:Create(pop, info, { Size = UDim2.fromOffset(150, 150), Position = UDim2.fromScale(0.5, 0.32) }):Play()
+	task.delay(0.9, function()
+		TweenService:Create(pop, TweenInfo.new(0.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		task.delay(0.5, function()
+			pop:Destroy()
+		end)
+	end)
+end
+
+-- Small camera shake while the fish pulls (after the camera scripts have placed the camera).
+RunService:BindToRenderStep("FishFightShake", Enum.RenderPriority.Camera.Value + 1, function()
+	if pullNow and state == "Reeling" then
+		local d = math.rad(Config.FISH_FIGHT.ShakeDegrees)
+		local t = os.clock()
+		camera.CFrame = camera.CFrame * CFrame.Angles(math.sin(t * 41) * d, math.cos(t * 37) * d, 0)
+	end
+end)
+
 local statusToken = 0
 local function setStatus(text: string?, seconds: number?)
 	statusToken += 1
@@ -117,6 +182,7 @@ end
 local function stopReel()
 	reel = nil
 	bar.Visible = false
+	pullNow = false
 end
 
 -- Touch: straight ahead of the camera, at MOBILE_HUD_CAST_RANGE of the full cast range.
@@ -240,11 +306,24 @@ RunService.RenderStepped:Connect(function(dt)
 
 	-- Predict progress; the server's "Progress" messages correct it.
 	local fishY = FishMotion.Position(r.pattern, t)
-	if FishMotion.InZone(fishY, zone, r.zone) then
+	local inZone = FishMotion.InZone(fishY, zone, r.zone)
+	if inZone then
 		progress = math.min(progress + r.gain * dt, 1)
 	else
 		progress = math.max(progress - r.loss * dt, 0)
 	end
+	-- Fishing fight: same tension rule as the server (it decides the snap).
+	local fight = Config.FISH_FIGHT
+	pullNow = FishMotion.Pulling(r.pattern, t)
+	if pullNow and inZone then
+		tension = math.min(tension + fight.TensionRise * r.speed * dt, 1)
+	else
+		tension = math.max(tension - fight.TensionDrain * dt, 0)
+	end
+	tensionFill.Size = UDim2.fromScale(1, tension)
+	tensionFill.BackgroundColor3 = if tension > 0.6 then Color3.fromRGB(255, 40, 30) else Color3.fromRGB(255, 150, 60)
+	pullLabel.Visible = pullNow
+	fishIcon.TextColor3 = if pullNow then Color3.fromRGB(255, 90, 70) else Color3.fromRGB(255, 230, 120)
 
 	zoneFrame.Size = UDim2.fromScale(1, r.zone)
 	zoneFrame.Position = UDim2.fromScale(0, 1 - zone)
@@ -292,7 +371,10 @@ requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any
 			gain = a.gain,
 			loss = a.loss,
 			maxSeconds = a.maxSeconds,
+			speed = if typeof(a.speed) == "number" then a.speed else 1,
 		}
+		tension = 0
+		pullNow = false
 		reelStart = os.clock()
 		zone = 0.5
 		zoneVel = 0
@@ -302,12 +384,16 @@ requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any
 		if typeof(a) == "number" then
 			progress = a
 		end
+		if typeof(b) == "number" then
+			tension = b
+		end
 	elseif kind == "Caught" then
 		state = "Idle"
 		stopReel()
 		status.TextColor3 = Color3.fromRGB(255, 230, 120)
 		local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo")) :: any
 		setStatus((if b then "NEW! " else "") .. ItemInfo.Label(tostring(a)) .. "!", 2.5)
+		catchPop(ItemInfo.Get(tostring(a)).Icon)
 	elseif kind == "Ended" then
 		state = "Idle"
 		stopReel()
