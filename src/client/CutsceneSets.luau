@@ -441,11 +441,39 @@ end
 -- a real actor model if there is one, else a helper's colours, else LOOKS[look].
 local function townie(c: Ctx, x: number, y: number, z: number, fx: number, fz: number, look: number, anim: string?, isKid: boolean?, name: string?): Model?
 	local feet, at = S(c, x, y, z), S(c, fx, y, fz)
+	-- Never the same person twice in one shot (brother A 2026-12-10: "there shouldn't be 2 of the same female,
+	-- always 1 of the same person"): a name already standing here is skipped, and townspeople take the next unused
+	-- look; when all six are out, nobody extra is added.
+	local used = (c :: any).usedPeople
+	if not used then
+		used = {}
+		;(c :: any).usedPeople = used
+	end
+	if name and used[name] then
+		return nil
+	end
 	local m = if name then realActor(c, name, feet, at, anim) else nil
 	local sized = m ~= nil and name ~= nil -- a named actor already has its own size (NpcLooks Scale)
+	if m and name then
+		used[name] = true
+	end
 	if not m then
-		-- no named actor: a dressed townsperson (NpcLooks Townie1..6, built by ActorService)
-		m = realActor(c, "Townie" .. ((look - 1) % 6 + 1), feet, at, anim)
+		-- no named actor: a dressed townsperson (NpcLooks Townie1..6, built by ActorService), each only once
+		local pick: string? = nil
+		for i = 0, 5 do
+			local t = "Townie" .. ((look - 1 + i) % 6 + 1)
+			if not used[t] then
+				pick = t
+				break
+			end
+		end
+		if not pick then
+			return nil
+		end
+		m = realActor(c, pick, feet, at, anim)
+		if m then
+			used[pick] = true
+		end
 	end
 	if not m then
 		local h = if name then helperLook(name) else nil

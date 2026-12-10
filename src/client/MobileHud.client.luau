@@ -27,7 +27,7 @@ local playerGui = player:WaitForChild("PlayerGui")
 local camera = workspace.CurrentCamera
 local mimicsFolder = workspace:WaitForChild("Mimics")
 
-local DARK = Color3.fromRGB(10, 25, 40)
+local DARK = Color3.fromRGB(25, 25, 31)
 local LIGHT = Color3.fromRGB(235, 245, 255)
 local GOLD = Color3.fromRGB(255, 210, 90)
 

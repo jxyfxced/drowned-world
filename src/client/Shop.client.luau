@@ -14,7 +14,7 @@ local Audio = require(script.Parent:WaitForChild("Audio"))
 local player = Players.LocalPlayer
 local shopEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Shop") :: RemoteEvent
 
-local DARK = Color3.fromRGB(10, 25, 40)
+local DARK = Color3.fromRGB(25, 25, 31)
 local GOLD = Color3.fromRGB(255, 210, 90)
 
 local gui = Instance.new("ScreenGui")
@@ -208,7 +208,7 @@ local function fill()
 		local card = Instance.new("TextButton")
 		card.Name = item
 		card.Size = UDim2.fromOffset(148, 196)
-		card.BackgroundColor3 = if can then Color3.fromRGB(40, 90, 130) else Color3.fromRGB(60, 66, 74)
+		card.BackgroundColor3 = if can then Color3.fromRGB(87, 87, 93) else Color3.fromRGB(60, 66, 74)
 		card.AutoButtonColor = can
 		card.Text = ""
 		card.Parent = row

@@ -1278,7 +1278,7 @@ local Config = {
 	LOOK_WATER_COLOR = Color3.fromRGB(12, 86, 160), -- deeper, less neon (2026-12-09 "too cartoony pop"); was 6, 88, 196 -- bright ocean blue with sun glints (brother A, 2026-12-09: "like 100 Days at Sea"; art-style.md)
 	LOOK_DEEP_COLOR = Color3.fromRGB(22, 104, 176), -- was 20, 120, 210 -- matched to the clearer terrain water so no hard line shows at the horizon (2026-12-09)
 	-- was 14, 96, 200; -- far water (the part sea): the same bright blue a little deeper, never navy
-	LOOK_WATER_WAVE_SPEED = 3, -- slow: fast waves read as a river flowing one way (brother A); calmer again 2026-12-09
+	LOOK_WATER_WAVE_SPEED = 5, -- big swells roll a bit faster (2026-12-10) -- slow: fast waves read as a river flowing one way (brother A); calmer again 2026-12-09
 	LOOK_WATER_TRANSPARENCY = 0.55, -- a bit see-through: the sand floor and sea life show (brother A 2026-12-09)
 	LOOK_SEABED_THICK = 4, -- studs of sand under the terrain water
 	-- The sea floor is the drowned town (brother A 2026-12-09: "instead of sand underwater should be city floor, roads,
@@ -1305,9 +1305,10 @@ local Config = {
 	LOOK_QUALITY_LOW = 3, -- this level and under = low
 	LOOK_QUALITY_HIGH = 8, -- this level and over = high
 	LOOK_QUALITY = {
-		{ Shadows = false, ShadowSoftness = 0.5, Bloom = false, FarBlur = false, WaveSize = 0.05, Reflectance = 0.2 }, -- low (phones)
-		{ Shadows = true, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.12, Reflectance = 0.4 }, -- mid
-		{ Shadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.15, Reflectance = 0.5 }, -- high
+		-- Waves (brother A 2026-12-10: "make waves look bigger and not detailed"): big slow swells, little glare.
+		{ Shadows = false, ShadowSoftness = 0.5, Bloom = false, FarBlur = false, WaveSize = 0.45, Reflectance = 0.08 }, -- low (phones)
+		{ Shadows = true, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.6, Reflectance = 0.12 }, -- mid
+		{ Shadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.65, Reflectance = 0.15 }, -- high
 	},
 	-- Cutscenes: thicker far haze + blur so the camera never sees where the world ends (brother A 2026-12-09).
 	LOOK_CUTSCENE_DENSITY = 0.08, -- added to Atmosphere.Density
@@ -1580,7 +1581,9 @@ local Config = {
 	-- picked job's Look: shirt/pants colours (their own clothing is put away), the job hat, the job tool on the
 	-- back. All undone back on the Dock.
 	JOB_OUTFIT = {
-		Enabled = true,
+		-- Off (brother A 2026-12-10): "the player's avatar should be their avatar; only in-game attachments are worn
+		-- (armor etc.)". The job still gives its starter items and health; GearService armor still shows.
+		Enabled = false,
 		-- avatar accessories put away during the run (Enum.AccessoryType names): the job hat would sit under big
 		-- hair / hats, and the back tool would clash with back items
 		HideAccessories = { "Hat", "Hair", "Back" },
@@ -1689,6 +1692,13 @@ local Config = {
 		{ Id = "Night10", Group = "Days", Icon = "🌙", Title = "Night Owl", Text = "Survive 10 nights", Stat = "Nights", Goal = 10, Stars = 1 },
 		{ Id = "Places10", Group = "Finds", Icon = "🗺️", Title = "Explorer", Text = "Find 10 places", Stat = "Places", Goal = 10, Stars = 2 },
 		{ Id = "Win", Group = "Fights", Icon = "👑", Title = "Winner", Text = "Win a run", Stat = "Wins", Goal = 1, Stars = 5 },
+		-- Crew, rescue, craft and challenge badges (brother A 2026-12-10 "yes add badges", from the river-raft hit's book)
+		{ Id = "Rescue1", Group = "Crew", Icon = "🏊", Title = "Lifeguard", Text = "Save a helper", Stat = "Rescues", Goal = 1, Stars = 1 },
+		{ Id = "Rescue5", Group = "Crew", Icon = "🦸", Title = "Hero", Text = "Save 5 helpers", Stat = "Rescues", Goal = 5, Stars = 3 },
+		{ Id = "CrewUp", Group = "Crew", Icon = "🤝", Title = "Crew Up", Text = "Sail with a friend", Stat = "CrewSails", Goal = 1, Stars = 1 },
+		{ Id = "Solo10", Group = "Crew", Icon = "🧭", Title = "Lone Sailor", Text = "Day 10 alone", Stat = "Solo10", Goal = 1, Stars = 4 },
+		{ Id = "Craft10", Group = "Finds", Icon = "🔨", Title = "Handy", Text = "Craft 10 things", Stat = "Crafts", Goal = 10, Stars = 1 },
+		{ Id = "Craft50", Group = "Finds", Icon = "🛠️", Title = "Builder", Text = "Craft 50 things", Stat = "Crafts", Goal = 50, Stars = 3 },
 	} :: { { Id: string, Group: string, Icon: string, Title: string, Text: string, Stat: string, Goal: number, Stars: number } }, -- Stars 1..5 = how hard (99 Nights badge stars)
 
 	-- Christmas calendar (ProgressService "Advent"; brother A's reference game 2026-12-09). In December one door opens
@@ -1700,7 +1710,7 @@ local Config = {
 	},
 
 	-- Badge book groups, in order (LobbyExtras): Group id -> heading.
-	BADGE_GROUPS = { { Id = "Days", Title = "DAYS AT SEA" }, { Id = "Fights", Title = "FIGHTS" }, { Id = "Finds", Title = "FISH AND FINDS" } },
+	BADGE_GROUPS = { { Id = "Days", Title = "DAYS AT SEA" }, { Id = "Fights", Title = "FIGHTS" }, { Id = "Finds", Title = "FISH, FINDS, CRAFTS" }, { Id = "Crew", Title = "CREW AND HELPERS" } },
 
 	-- Codes (Settings panel): CODE = Pearls, once per player. Upper case; spaces are ignored.
 	CODES = {

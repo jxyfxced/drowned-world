@@ -14,7 +14,7 @@ local bottleEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Bott
 
 local player = Players.LocalPlayer
 
-local DARK = Color3.fromRGB(20, 30, 40)
+local DARK = Color3.fromRGB(30, 30, 36)
 local LIGHT = Color3.fromRGB(235, 240, 245)
 local PAPER = Color3.fromRGB(238, 226, 196)
 local INK = Color3.fromRGB(60, 45, 30)
@@ -129,7 +129,7 @@ for i, text in Config.BOTTLE_MESSAGES do
 	button.Name = `Message{i}`
 	button.LayoutOrder = i
 	button.Size = UDim2.new(1, -8, 0, 36)
-	button.BackgroundColor3 = Color3.fromRGB(40, 60, 80)
+	button.BackgroundColor3 = Color3.fromRGB(60, 60, 66)
 	button.AutoButtonColor = true
 	button.Font = Enum.Font.Gotham
 	button.TextSize = 14

@@ -18,16 +18,19 @@ local TweenService = game:GetService("TweenService")
 
 local UiTheme = {}
 
-UiTheme.BODY = Color3.fromRGB(22, 52, 82)
-UiTheme.BODY_TOP = Color3.fromRGB(38, 92, 132)
-UiTheme.ROW = Color3.fromRGB(36, 78, 112)
+-- Theme (brother A 2026-12-10: "blue backgrounds look bad, look at other games"): dark glass panels with a gold
+-- edge, like the hits' objective cards (100 Days at Sea) and the Blade Ball dev's "white, not blue" advice: neutral
+-- charcoal so the white text and the coloured buttons carry the colour, not the window.
+UiTheme.BODY = Color3.fromRGB(26, 26, 32)
+UiTheme.BODY_TOP = Color3.fromRGB(52, 50, 58)
+UiTheme.ROW = Color3.fromRGB(58, 56, 64)
 UiTheme.EDGE = Color3.fromRGB(255, 205, 90)
 UiTheme.RIBBON = Color3.fromRGB(255, 140, 60)
 UiTheme.GO = Color3.fromRGB(70, 190, 100)
 UiTheme.OFF = Color3.fromRGB(95, 105, 115)
-UiTheme.PLAIN = Color3.fromRGB(60, 140, 210)
+UiTheme.PLAIN = Color3.fromRGB(90, 88, 98)
 UiTheme.TEXT = Color3.fromRGB(245, 250, 255)
-UiTheme.SOFT = Color3.fromRGB(190, 215, 235)
+UiTheme.SOFT = Color3.fromRGB(220, 216, 206)
 UiTheme.TITLE_FONT = Enum.Font.FredokaOne
 
 local function corner(parent: Instance, r: number)
@@ -36,16 +39,16 @@ local function corner(parent: Instance, r: number)
 	c.Parent = parent
 end
 
-UiTheme.INK = Color3.fromRGB(18, 38, 66) -- outlines and text strokes
+UiTheme.INK = Color3.fromRGB(24, 22, 28) -- outlines and text strokes
 -- top, bottom, outline per kind (forgeui.md: colour means action).
 UiTheme.KINDS = {
 	go = { Color3.fromRGB(123, 227, 90), Color3.fromRGB(47, 165, 59), Color3.fromRGB(20, 90, 30) },
 	main = { Color3.fromRGB(255, 225, 90), Color3.fromRGB(255, 165, 31), Color3.fromRGB(138, 75, 0) },
-	info = { Color3.fromRGB(108, 203, 255), Color3.fromRGB(42, 134, 224), Color3.fromRGB(18, 63, 122) },
+	info = { Color3.fromRGB(110, 106, 120), Color3.fromRGB(62, 60, 70), Color3.fromRGB(24, 22, 28) }, -- neutral (was blue)
 	close = { Color3.fromRGB(255, 122, 122), Color3.fromRGB(224, 59, 59), Color3.fromRGB(122, 20, 20) },
 	off = { Color3.fromRGB(170, 180, 190), Color3.fromRGB(110, 120, 132), Color3.fromRGB(50, 56, 64) },
 	purple = { Color3.fromRGB(205, 150, 255), Color3.fromRGB(135, 75, 225), Color3.fromRGB(60, 20, 120) },
-	tile = { Color3.fromRGB(255, 250, 236), Color3.fromRGB(222, 204, 170), Color3.fromRGB(18, 38, 66) },
+	tile = { Color3.fromRGB(255, 250, 236), Color3.fromRGB(222, 204, 170), Color3.fromRGB(24, 22, 28) },
 }
 
 function UiTheme.Gloss(frame: GuiObject, top: Color3, bottom: Color3)
@@ -147,6 +150,19 @@ end
 function UiTheme.Button(button: GuiButton, kind: string?)
 	-- Old kinds map onto the chunky ones: go = green, off = grey, plain = blue.
 	UiTheme.Chunky(button, if kind == "go" then "go" elseif kind == "off" then "off" elseif kind == "main" then "main" else "info")
+end
+
+-- An icon button with no box and no outline (brother A 2026-12-10: "better transparent, no outline"): just the
+-- picture, its key and word in outlined white text, and a squash when pressed.
+function UiTheme.IconButton(button: GuiButton)
+	button.BackgroundTransparency = 1
+	button.BorderSizePixel = 0
+	for _, c in button:GetChildren() do
+		if c:IsA("UIGradient") or c.Name == "ThemeStroke" or c.Name == "Shine" then
+			c:Destroy()
+		end
+	end
+	UiTheme.Pressable(button)
 end
 
 function UiTheme.Row(frame: Frame)
@@ -262,14 +278,14 @@ function UiTheme.HideTab(parent: Instance, groups: { { any } }, anchorX: number,
 	tab.Size = UDim2.fromOffset(width, 30)
 	tab.Text = ""
 	tab.Parent = parent
-	UiTheme.Button(tab, "off")
-	corner(tab, 10)
+	UiTheme.IconButton(tab)
 	local arrow = Instance.new("TextLabel")
 	arrow.BackgroundTransparency = 1
 	arrow.Size = UDim2.fromScale(1, 1)
 	arrow.Font = Enum.Font.GothamBlack -- FredokaOne has no arrow glyphs
-	arrow.TextSize = 20
+	arrow.TextSize = 22
 	arrow.TextColor3 = UiTheme.TEXT
+	arrow.TextStrokeTransparency = 0.2
 	arrow.ZIndex = tab.ZIndex + 2
 	arrow.Parent = tab
 	local dot = Instance.new("Frame")

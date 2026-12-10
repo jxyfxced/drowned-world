@@ -653,9 +653,27 @@ local function refresh()
 	end
 	for _, raft in rafts:GetChildren() do
 		if raft:IsA("Model") and not camps[raft] and raft:GetAttribute("OriginX") ~= nil then
-			-- Random places and random people, no repeats in one sea.
+			-- Random places and random people, no repeats in one sea, and never a person another raft in this server
+			-- already has (brother A 2026-12-10: "always 1 of the same person"), unless everyone is taken.
 			local places = table.clone(Places.List())
-			local people = table.clone(C.Helpers)
+			local taken = {}
+			for _, other in rafts:GetChildren() do
+				if other ~= raft then
+					for _, pair in string.split(tostring(other:GetAttribute("Missing") or ""), ",") do
+						local name = string.match(pair, "^(.-):")
+						if name then
+							taken[name] = true
+						end
+					end
+				end
+			end
+			local people, spare = {}, {}
+			for _, h in C.Helpers do
+				table.insert(if taken[h.Name] then spare else people, h)
+			end
+			while #people < (C.PerRaft or 1) and #spare > 0 do
+				table.insert(people, table.remove(spare, rng:NextInteger(1, #spare)))
+			end
 			local list, missing = {}, {}
 			for _ = 1, math.min(C.PerRaft or 1, #places, #people) do
 				local entry = table.remove(places, rng:NextInteger(1, #places))

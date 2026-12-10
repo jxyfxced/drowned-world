@@ -24,7 +24,7 @@ type FishType = { Weight: number, Food: number, Time: string }
 
 local PAPER = Color3.fromRGB(226, 212, 176)
 local INK = Color3.fromRGB(45, 35, 25)
-local DARK = Color3.fromRGB(10, 25, 40)
+local DARK = Color3.fromRGB(25, 25, 31)
 local LIGHT = Color3.fromRGB(235, 245, 255)
 local TABS = { "Tips", "Log", "Fish", "Builds", "Stats" }
 

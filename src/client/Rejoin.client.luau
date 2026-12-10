@@ -78,7 +78,7 @@ title.Position = UDim2.fromOffset(16, 14)
 title.Size = UDim2.new(1, -32, 0, 44)
 title.Font = Enum.Font.GothamBlack
 title.TextScaled = true
-title.TextColor3 = Color3.fromRGB(30, 90, 110)
+title.TextColor3 = Color3.fromRGB(77, 77, 83)
 title.Text = "Your crew is still sailing!"
 title.Parent = card
 

@@ -19,7 +19,7 @@ local player = Players.LocalPlayer
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
 
-local DARK = Color3.fromRGB(10, 25, 40)
+local DARK = Color3.fromRGB(25, 25, 31)
 local LIGHT = Color3.fromRGB(235, 245, 255)
 
 local gui = Instance.new("ScreenGui")
@@ -78,8 +78,6 @@ for i, info in BUTTONS do
 	button.Name = info.Name
 	button.LayoutOrder = i
 	button.Size = UDim2.fromOffset(BUTTON_SIZE, BUTTON_SIZE)
-	button.BackgroundColor3 = DARK
-	button.BackgroundTransparency = 0.3
 	button.Font = Enum.Font.GothamBold
 	button.TextSize = 24
 	button.TextColor3 = LIGHT
@@ -105,9 +103,8 @@ for i, info in BUTTONS do
 	word.Text = info.Word
 	UiTheme.Text(word, 15)
 	word.Parent = button
-	-- Chunky coloured buttons (UiTheme): each menu its own colour, so kids find it by colour + picture.
-	UiTheme.Chunky(button, info.Kind)
-	corner(button, 16)
+	-- Just the picture and its word, no box (brother A 2026-12-10: "transparent, no outline").
+	UiTheme.IconButton(button)
 	button.Activated:Connect(function()
 		HudBus.Toggle(info.Name)
 	end)
@@ -226,7 +223,8 @@ end)
 local function refreshCrewSpot()
 	local step = player:GetAttribute("ObjectiveStep")
 	local cardShown = typeof(step) == "number" and step > 0
-	crewFrame.Position = UDim2.fromOffset(16, 70 + (if cardShown then OBJECTIVE_CARD_SPACE else 0))
+	-- under the card and the survival bars (SurvivalBars: 3 bars, 94 px)
+	crewFrame.Position = UDim2.fromOffset(16, 70 + (if cardShown then OBJECTIVE_CARD_SPACE else 0) + 104)
 end
 player:GetAttributeChangedSignal("ObjectiveStep"):Connect(refreshCrewSpot)
 refreshCrewSpot()

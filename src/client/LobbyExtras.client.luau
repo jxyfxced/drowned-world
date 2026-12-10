@@ -55,15 +55,13 @@ pearls.Name = "Pearls"
 pearls.AnchorPoint = Vector2.new(0.5, 0)
 pearls.Position = UDim2.new(0.5, 0, 0, 74)
 pearls.Size = UDim2.fromOffset(170, 52)
-pearls.BackgroundColor3 = Color3.fromRGB(120, 80, 170)
+pearls.BackgroundTransparency = 1 -- no box, like the hits' currency (icon + number)
 pearls.Font = UiTheme.TITLE_FONT
-pearls.TextSize = 28
+pearls.TextSize = 34
 pearls.TextColor3 = UiTheme.TEXT
 pearls.Text = "🎟️ 0"
 pearls.Parent = gui
-corner(pearls, 16)
-UiTheme.Outline(pearls, UiTheme.INK, 3)
-UiTheme.Text(pearls, 28)
+UiTheme.Text(pearls, 34)
 local function refreshPearls()
 	pearls.Text = `🎟️ {tonumber(player:GetAttribute("Pearls")) or 0}` -- shown as Tickets (saved as "Pearls")
 end
@@ -93,7 +91,7 @@ for i, b in { { "Quests", "📜" }, { "Badges", "🏅" }, { "Calendar", "🎄" }
 	btn.Size = UDim2.fromOffset(84, 84)
 	btn.Text = ""
 	btn.Parent = rightBox
-	UiTheme.Button(btn, "plain")
+	UiTheme.IconButton(btn) -- no box, no outline: the picture and its word
 	text(btn, b[2], UDim2.fromScale(0.12, 0.04), UDim2.fromScale(0.76, 0.62))
 	text(btn, b[1], UDim2.fromScale(0.04, 0.66), UDim2.fromScale(0.92, 0.3))
 	btn.Activated:Connect(function()
@@ -153,7 +151,7 @@ for i = 1, Config.QUESTS_PER_DAY do
 	local back = Instance.new("Frame")
 	back.Position = UDim2.fromScale(0.16, 0.58)
 	back.Size = UDim2.fromScale(0.4, 0.26)
-	back.BackgroundColor3 = Color3.fromRGB(16, 30, 48)
+	back.BackgroundColor3 = Color3.fromRGB(31, 31, 37)
 	back.Parent = r
 	corner(back, 8)
 	local bar = Instance.new("Frame")
@@ -265,7 +263,7 @@ UiTheme.Wood(calPanel)
 local doorsFrame = Instance.new("Frame")
 doorsFrame.Position = UDim2.new(0, 16, 0, 36)
 doorsFrame.Size = UDim2.new(1, -32, 1, -96)
-doorsFrame.BackgroundColor3 = Color3.fromRGB(40, 70, 110)
+doorsFrame.BackgroundColor3 = UiTheme.WOOD_INK
 doorsFrame.Parent = calPanel
 corner(doorsFrame, 12)
 local dgl = Instance.new("UIGridLayout")
@@ -336,7 +334,7 @@ box.Size = UDim2.fromScale(0.6, 0.72)
 box.BackgroundColor3 = Color3.fromRGB(240, 245, 250)
 box.Font = UiTheme.TITLE_FONT
 box.TextScaled = true
-box.TextColor3 = Color3.fromRGB(30, 40, 60)
+box.TextColor3 = Color3.fromRGB(43, 43, 49)
 box.PlaceholderText = "Code"
 box.Text = ""
 box.ClearTextOnFocus = false
@@ -384,6 +382,26 @@ local function setText(board: Instance, name: string, t: string)
 		l.Text = t
 	end
 end
+
+-- The note under the doors: "Tap the green door!" or a countdown to the next door (UTC midnight), like the hits.
+local calReady = false
+local function updateCalNote()
+	if calReady then
+		calNote.Text = "Tap the green door!"
+		return
+	end
+	local t = os.date("!*t")
+	local left = 86400 - (t.hour * 3600 + t.min * 60 + t.sec)
+	calNote.Text = `🔒 Next door in {left // 3600}h {(left % 3600) // 60}m`
+end
+task.spawn(function()
+	while true do
+		task.wait(20)
+		if calPanel.Visible then
+			updateCalNote()
+		end
+	end
+end)
 
 local function refresh()
 	local s = state
@@ -471,12 +489,14 @@ local function refresh()
 				sub.Text = "OPEN"
 				num.TextTransparency = 0
 			else
-				door.BackgroundColor3 = if d == #Config.ADVENT.Tickets then Color3.fromRGB(215, 50, 60) else Color3.fromRGB(70, 110, 160)
-				sub.Text = ""
-				num.TextTransparency = 0
+				-- locked (like the hits' calendars): a padlock, the big last door shows its gift
+				door.BackgroundColor3 = if d == #Config.ADVENT.Tickets then Color3.fromRGB(190, 45, 55) else Color3.fromRGB(150, 40, 48)
+				sub.Text = if d == #Config.ADVENT.Tickets then "🎁" else "🔒"
+				num.TextTransparency = 0.25
 			end
 		end
-		calNote.Text = if adv.Ready then "Tap the green door!" else "Come back tomorrow!"
+		calReady = adv.Ready == true
+		updateCalNote()
 	end
 	-- Your stats board
 	local st = s.Stats

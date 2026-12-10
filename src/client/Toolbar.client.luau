@@ -48,7 +48,7 @@ local KEY_TEXT: { [Enum.KeyCode]: string } = {
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local SLOT = 64
 local GAP = 8
-local DARK = Color3.fromRGB(10, 25, 40)
+local DARK = Color3.fromRGB(25, 25, 31)
 local GOLD = Color3.fromRGB(255, 210, 90)
 
 local gui = Instance.new("ScreenGui")

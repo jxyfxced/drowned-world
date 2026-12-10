@@ -37,7 +37,7 @@ card.Text = ""
 card.AnchorPoint = Vector2.new(0, 1)
 card.Position = UDim2.new(0, 16, 1, -84) -- above the hotbar row (HudLayout)
 card.Size = UDim2.fromOffset(320, 150)
-card.BackgroundColor3 = Color3.fromRGB(16, 28, 40)
+card.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
 card.BackgroundTransparency = 0.08
 card.Visible = false
 card.Parent = gui
@@ -129,7 +129,7 @@ local function addFeedLine(text: string, color: Color3)
 	line.Name = "Line"
 	line.LayoutOrder = feedOrder
 	line.Size = UDim2.new(1, 0, 0, 24)
-	line.BackgroundColor3 = Color3.fromRGB(16, 28, 40)
+	line.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
 	line.BackgroundTransparency = 0.35
 	line.Font = Enum.Font.GothamBold
 	line.TextScaled = true

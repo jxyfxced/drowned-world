@@ -82,7 +82,7 @@ local function text(name: string, y: number, height: number, font: Enum.Font, co
 end
 
 local winTitle = text("Title", 14, 64, Enum.Font.GothamBlack, Color3.fromRGB(235, 140, 20))
-local winDays = text("Days", 80, 36, Enum.Font.GothamBold, Color3.fromRGB(30, 90, 110))
+local winDays = text("Days", 80, 36, Enum.Font.GothamBold, Color3.fromRGB(77, 77, 83))
 local winPearls = text("Pearls", 120, 30, Enum.Font.GothamBold, Color3.fromRGB(120, 80, 160))
 local winWait = text("Wait", 186, 40, Enum.Font.GothamBold, Color3.fromRGB(70, 60, 50))
 winWait.Text = "Captain picks!"

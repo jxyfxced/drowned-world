@@ -25,7 +25,7 @@ local HEIGHT: number = Config.COMPASS_HEIGHT
 local VIEW: number = Config.COMPASS_VIEW_DEGREES
 local ICON = 34
 local WHITE = Color3.fromRGB(255, 255, 255)
-local INK = Color3.fromRGB(30, 50, 70)
+local INK = Color3.fromRGB(50, 50, 56)
 
 local function flatUnit(v: Vector3, fallback: Vector3): Vector3
 	local f = Vector3.new(v.X, 0, v.Z)

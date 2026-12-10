@@ -25,6 +25,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local SaveService = require(script.Parent:WaitForChild("SaveService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
+local CrewService = require(script.Parent:WaitForChild("CrewService"))
+local CraftingService = require(script.Parent:WaitForChild("CraftingService"))
 
 local ProgressService = {}
 
@@ -33,7 +35,7 @@ type Progress = SaveService.Progress
 local remote: RemoteEvent
 local lastAsk: { [Player]: number } = {}
 local fishSeen: { [Player]: { [string]: number } } = {}
-local raftSeen: { [Player]: { raft: Model?, places: number, boss: { [string]: boolean } } } = {}
+local raftSeen: { [Player]: { raft: Model?, places: number, boss: { [string]: boolean }, saved: number, crew: boolean } } = {}
 
 -- UTC day number: quests change at midnight UTC for everyone.
 local function today(): number
@@ -180,6 +182,10 @@ local function setDay(player: Player, day: number)
 		pr.Quest.Day = day
 		push(player)
 	end
+	-- challenge badge "Lone Sailor": day 10 with nobody else in your crew
+	if day >= 10 and (pr.Stats.Solo10 or 0) == 0 and #CrewService.GetMembers(player) <= 1 then
+		ProgressService.Add(player, "Solo10", 1)
+	end
 end
 
 local function okToAsk(player: Player): boolean
@@ -312,6 +318,15 @@ end
 
 -- Places and bosses are raft attributes: check each player's raft every 2 s; a rise counts for the crew on it.
 local BOSS_STAT = { Beat_Boss1 = "Shellback", Beat_BigSal = "BigSal" }
+local function savedOn(raft: Instance): number
+	local n = 0
+	for name, v in raft:GetAttributes() do
+		if v == true and string.sub(name, 1, 6) == "Saved_" then
+			n += 1
+		end
+	end
+	return n
+end
 local function pollRafts()
 	for _, player in Players:GetPlayers() do
 		if player:GetAttribute("InLobby") == true or player:GetAttribute("DataLoaded") ~= true then
@@ -330,8 +345,18 @@ local function pollRafts()
 			for attr in BOSS_STAT do
 				boss[attr] = raft:GetAttribute(attr) == true
 			end
-			raftSeen[player] = { raft = raft, places = places, boss = boss }
+			raftSeen[player] = { raft = raft, places = places, boss = boss, saved = savedOn(raft), crew = false }
 			continue
+		end
+		-- helpers rescued onto this raft (CampService sets Saved_<name>), and a first sail with a friend
+		local saved = savedOn(raft)
+		if saved > seen.saved then
+			ProgressService.Add(player, "Rescues", saved - seen.saved)
+			seen.saved = saved
+		end
+		if not seen.crew and #CrewService.GetMembers(player) >= 2 then
+			seen.crew = true
+			ProgressService.Add(player, "CrewSails", 1)
 		end
 		if places > seen.places then
 			ProgressService.Add(player, "Places", places - seen.places)
@@ -361,6 +386,9 @@ end
 
 function ProgressService.Start()
 	remote.OnServerEvent:Connect(onRequest)
+	CraftingService.Crafted:Connect(function(player: Player, _recipe: string, amount: number)
+		ProgressService.Add(player, "Crafts", amount)
+	end)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, p in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, p)

@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 — A-AI: **New look and wake-up.** Menus are dark glass with gold edges (no more blue), buttons are just pictures, health/food/drink sit on the left under your task, you keep your own avatar, you wake up on the raft with a blink, waves are big and smooth, future calendar doors are locked with a countdown, 6 new badges, and no person ever shows up twice.
 - 2026-12-09 — A-AI: **Menu buttons moved.** On the raft, Bag, Fish and Log sit along the top next to the day; Bottle and Crew sit on the right. Each button has its name under it.
 - 2026-12-09 — A-AI: **Hide buttons.** A small arrow tab under the side buttons slides them away for a clean screen and brings them back. The game remembers it next time.
 - 2026-12-09 — A-AI: **Big PLAY button, Christmas calendar, badge book.** The Dock has one big green PLAY button. A 🎄 calendar gives a free gift door every day in December. Badges are now a wood book with big round medals in groups.

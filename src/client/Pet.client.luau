@@ -26,7 +26,7 @@ status.AnchorPoint = Vector2.new(0.5, 1)
 status.Position = UDim2.new(0.5, 0, 1, -290)
 status.Size = UDim2.fromOffset(260, 24)
 status.BackgroundTransparency = 0.45
-status.BackgroundColor3 = Color3.fromRGB(20, 40, 60)
+status.BackgroundColor3 = Color3.fromRGB(40, 40, 46)
 status.TextColor3 = Color3.fromRGB(230, 245, 255)
 status.Font = Enum.Font.GothamBold
 status.TextScaled = true
@@ -156,7 +156,7 @@ local function bubble(model: Model)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundColor3 = Color3.new(1, 1, 1)
-	label.TextColor3 = Color3.fromRGB(30, 40, 60)
+	label.TextColor3 = Color3.fromRGB(43, 43, 49)
 	label.Font = Enum.Font.FredokaOne
 	label.TextScaled = true
 	label.Text = text

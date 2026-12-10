@@ -46,7 +46,7 @@ hint.Name = "CarryHint"
 hint.AnchorPoint = Vector2.new(0.5, 1)
 hint.Position = UDim2.new(0.5, 0, 1, -170)
 hint.Size = UDim2.fromOffset(300, 46)
-hint.BackgroundColor3 = Color3.fromRGB(10, 25, 40)
+hint.BackgroundColor3 = Color3.fromRGB(25, 25, 31)
 hint.BackgroundTransparency = 0.2
 hint.TextColor3 = Color3.new(1, 1, 1)
 hint.Font = Enum.Font.FredokaOne
@@ -319,11 +319,11 @@ RunService.RenderStepped:Connect(function(dt)
 		local target = dropTarget(held)
 		local item = held:GetAttribute("Item")
 		hint.Text = target or (if typeof(item) == "string" then fuelTag(item) else "")
-		hint.BackgroundColor3 = if target then Color3.fromRGB(230, 120, 40) else Color3.fromRGB(10, 25, 40)
+		hint.BackgroundColor3 = if target then Color3.fromRGB(230, 120, 40) else Color3.fromRGB(25, 25, 31)
 		hint.Visible = true
 		return
 	end
-	hint.BackgroundColor3 = Color3.fromRGB(10, 25, 40)
+	hint.BackgroundColor3 = Color3.fromRGB(25, 25, 31)
 	-- Not carrying: show what you can pick up (mouse only; phones tap).
 	hover = nil
 	if not HudBus.IsTouch() then

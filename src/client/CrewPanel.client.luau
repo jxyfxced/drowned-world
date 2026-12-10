@@ -77,7 +77,7 @@ local function row(text: string, buttons: { { any } }?, color: Color3?)
 		button.AnchorPoint = Vector2.new(1, 0)
 		button.Position = UDim2.new(1, -(i - 1) * 72, 0, 2)
 		button.Size = UDim2.fromOffset(68, 24)
-		button.BackgroundColor3 = Color3.fromRGB(40, 90, 120)
+		button.BackgroundColor3 = Color3.fromRGB(83, 83, 89)
 		button.TextColor3 = Color3.new(1, 1, 1)
 		button.Font = Enum.Font.GothamBold
 		button.TextScaled = true

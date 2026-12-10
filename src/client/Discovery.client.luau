@@ -45,7 +45,7 @@ remote.OnClientEvent:Connect(function(kind: string, info: any)
 	line.TextSize = 20
 	line.TextXAlignment = Enum.TextXAlignment.Right
 	line.TextColor3 = if info.Mine then Color3.fromRGB(255, 226, 120) else Color3.new(1, 1, 1)
-	line.TextStrokeColor3 = Color3.fromRGB(20, 40, 70)
+	line.TextStrokeColor3 = Color3.fromRGB(43, 43, 49)
 	line.TextStrokeTransparency = 0.35
 	line.Text = string.format("%s %s found %s!", tostring(info.Icon or "📍"), if info.Mine then "You" else tostring(info.By), tostring(info.Title))
 	line.Parent = list

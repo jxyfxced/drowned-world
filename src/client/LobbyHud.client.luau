@@ -189,7 +189,7 @@ jobButton.Position = UDim2.new(0, 14, 0.5, 0)
 jobButton.Size = UDim2.fromOffset(170, 52)
 jobButton.TextSize = 24
 jobButton.Parent = gui
-UiTheme.Button(jobButton, "plain")
+UiTheme.Button(jobButton, "main") -- gold: the plain kind is grey now and read as "off"
 local jobPulse = Instance.new("UIScale")
 jobPulse.Parent = jobButton
 TweenService:Create(jobPulse, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.05 }):Play()

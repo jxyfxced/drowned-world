@@ -1,6 +1,7 @@
 --!strict
--- Survival bars: health, hunger, thirst in one small row right above the tool bar (brother A 2026-12-09: "UI
--- perfectly and simply scattered": what you watch while playing sits where your eyes already are; menus left).
+-- Survival bars: health, hunger, thirst stacked on the left, right under the objective card (brother A 2026-12-10:
+-- "move health and thirst, no game puts them at the bottom"; 100 Days at Sea keeps its bar under the objectives).
+-- They move up when the card is gone; the crew portraits sit under them (HudLayout).
 -- Display only: values come from the server (Humanoid.Health, Player attributes Hunger/Thirst).
 -- A full bar fades out; it comes back as soon as it drops. Art: docs/art-needed.md.
 
@@ -24,17 +25,15 @@ gui.Parent = player:WaitForChild("PlayerGui")
 
 local column = Instance.new("Frame")
 column.Name = "Meters"
-local METER_W, METER_H, METER_GAP = 112, 28, 12
-column.AnchorPoint = Vector2.new(0.5, 1)
-column.Position = UDim2.new(0.5, 0, 1, -92) -- the tool bar is 64-70 px tall, 12 px off the bottom
-column.Size = UDim2.fromOffset(3 * METER_W + 2 * METER_GAP, METER_H)
+local METER_W, METER_H, METER_GAP = 170, 26, 8
+column.Position = UDim2.fromOffset(26, 70)
+column.Size = UDim2.fromOffset(METER_W, 3 * METER_H + 2 * METER_GAP)
 column.BackgroundTransparency = 1
 column.Parent = gui
 
 local layout = Instance.new("UIListLayout")
 layout.Padding = UDim.new(0, METER_GAP)
-layout.FillDirection = Enum.FillDirection.Horizontal
-layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout.FillDirection = Enum.FillDirection.Vertical
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Parent = column
 
@@ -149,3 +148,12 @@ player.CharacterAdded:Connect(watchCharacter)
 if player.Character then
 	task.spawn(watchCharacter, player.Character)
 end
+
+-- Under the objective card while it shows (ObjectiveCard is 84 px tall at y 70), else at its place.
+local function placeColumn()
+	local step = player:GetAttribute("ObjectiveStep")
+	local cardShown = typeof(step) == "number" and step > 0
+	column.Position = UDim2.fromOffset(26, 70 + (if cardShown then 92 else 0))
+end
+player:GetAttributeChangedSignal("ObjectiveStep"):Connect(placeColumn)
+placeColumn()

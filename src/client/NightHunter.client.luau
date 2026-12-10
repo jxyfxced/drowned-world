@@ -22,7 +22,7 @@ looks.Parent = workspace
 
 local SEGMENTS = 7
 local GAP = 2.2
-local BODY = Color3.fromRGB(40, 50, 70)
+local BODY = Color3.fromRGB(53, 53, 59)
 local BELLY = Color3.fromRGB(90, 110, 140)
 local LURE_HUNT = Color3.fromRGB(255, 230, 120)
 local LURE_TELL = Color3.fromRGB(255, 60, 50)

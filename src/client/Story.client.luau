@@ -20,7 +20,7 @@ local panels = Config.STORY_INTRO_PANELS :: { Beat }
 local radio = Config.STORY_RADIO :: { [number]: Beat }
 
 local INK = Color3.fromRGB(235, 228, 210)
-local SEA = Color3.fromRGB(10, 22, 34)
+local SEA = Color3.fromRGB(22, 22, 28)
 local GOLD = Color3.fromRGB(230, 190, 90)
 
 local gui = Instance.new("ScreenGui")

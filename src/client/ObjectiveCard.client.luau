@@ -16,7 +16,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 type Step = { Text: string, Attr: string, Need: number, Target: string?, Button: string?, Reward: { [string]: number }? }
 
 local STEPS = Config.OBJECTIVE_STEPS :: { Step }
-local DARK = Color3.fromRGB(10, 25, 40)
+local DARK = Color3.fromRGB(25, 25, 31)
 local LIGHT = Color3.fromRGB(235, 245, 255)
 local GOLD = Color3.fromRGB(255, 225, 140)
 local GREEN = Color3.fromRGB(120, 230, 130)
