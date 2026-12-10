@@ -1360,7 +1360,11 @@ local Config = {
 	-- A lively gull (brother A 2026-12-09: "bird isn't stationary, it talks too sometimes, have it do an action while
 	-- not doing anything"): while perched it hops about the deck, circles the raft, rides your shoulder or hovers, a few
 	-- seconds each; now and then it says a short line that fits the moment (shown as a bubble over it).
-	PET_IDLE_WEIGHTS = { Hop = 0.4, Circle = 0.25, Shoulder = 0.2 }, -- the rest = Hover
+	-- Brother A 2026-12-10: "bird sits on shoulder when not working, as much": the shoulder is its main resting spot
+	-- and it stays there longer (x PET_SHOULDER_STAY); hops/circles/hovers are short breaks.
+	PET_IDLE_WEIGHTS = { Hop = 0.15, Circle = 0.1, Shoulder = 0.65 }, -- the rest = Hover
+	PET_SHOULDER_STAY = 2.5,
+	PET_SHOULDER_OFFSET = Vector3.new(1.15, 1.95, 0.1), -- right, up, back from your HumanoidRootPart
 	PET_IDLE_MIN = 5, -- seconds per idle action, at least
 	PET_IDLE_MAX = 11,
 	PET_CIRCLE_RADIUS = 20,

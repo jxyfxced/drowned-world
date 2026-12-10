@@ -3,6 +3,7 @@
 -- stays the real thing; this client hides its blocks and draws a Studio AI gull (Config.PET_LOOK) on its Body.
 -- While it flies (State Out / Back, or Idle Circle / Hover) the Gull sky-bird wings (Config.BIRD_LOOKS) flap at its
 -- sides; while it hops or rides a shoulder they fold away. If a mesh fails to load, the blocks stay visible.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local AssetService = game:GetService("AssetService")
@@ -120,6 +121,14 @@ RunService.RenderStepped:Connect(function()
 		local fly = flying(src)
 		local bob = if fly then math.sin(t * LOOK.FlapSpeed + v.phase) * 0.15 else 0
 		local at = v.body.CFrame * CFrame.new(0, bob, 0)
+		if src:GetAttribute("Seated") and src:GetAttribute("State") == "Perch" then
+			-- on its owner's shoulder: glue it to the shoulder here, every frame (the server copy lags a network tick)
+			local owner = Players:GetPlayerByUserId(src:GetAttribute("OwnerId") or 0)
+			local hrp = owner and owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
+			if hrp and hrp:IsA("BasePart") then
+				at = hrp.CFrame * CFrame.new(Config.PET_SHOULDER_OFFSET)
+			end
+		end
 		v.mesh.CFrame = at
 		local base = at * TURN
 		for i, w in v.wings do

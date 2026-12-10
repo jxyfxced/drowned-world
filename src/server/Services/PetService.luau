@@ -331,7 +331,9 @@ local function idleGoal(player: Player, pet: PetState, perch: Vector3, now: numb
 			pet.idleKind = "Shoulder" -- scared at night: stays close
 		end
 		pet.idleUntil = now + rng:NextNumber(Config.PET_IDLE_MIN, Config.PET_IDLE_MAX)
+			* (if pet.idleKind == "Shoulder" then Config.PET_SHOULDER_STAY else 1)
 		pet.idleSpot = nil
+		pet.model:SetAttribute("Seated", nil)
 		pet.nextHop = 0
 		pet.model:SetAttribute("Idle", pet.idleKind)
 	end
@@ -364,7 +366,7 @@ local function idleGoal(player: Player, pet: PetState, perch: Vector3, now: numb
 		local a = now * 0.55
 		return perch + Vector3.new(math.cos(a) * r, 3 + math.sin(now * 1.3), math.sin(a) * r)
 	elseif kind == "Shoulder" and root then
-		return root.Position + root.CFrame.RightVector * 1.1 + Vector3.new(0, 1.9, 0)
+		return (root.CFrame * CFrame.new(Config.PET_SHOULDER_OFFSET)).Position
 	end
 	return perch + Vector3.new(0, math.sin(now * 2) * 0.15, 0)
 end
@@ -372,6 +374,7 @@ end
 local function setState(pet: PetState, state: string)
 	pet.state = state
 	pet.model:SetAttribute("State", state)
+	pet.model:SetAttribute("Seated", nil) -- flies back to the shoulder after a trip, never pops there
 end
 
 local function sendOut(pet: PetState, perch: Vector3): boolean
@@ -398,12 +401,15 @@ local function step(dt: number)
 		end
 		if pet.state == "Perch" then
 			local goal = idleGoal(player, pet, perch, now)
-			local arrived = flyToward(pet, goal, dt)
-			if arrived and pet.idleKind == "Shoulder" then
-				local root = rootOf(player)
-				if root then -- ride along facing the same way as its owner
-					pet.model:PivotTo(CFrame.new(pet.root.Position) * root.CFrame.Rotation)
-				end
+			local root = rootOf(player)
+			if pet.idleKind == "Shoulder" and root and not awayFromRaft(player)
+				and (pet.model:GetAttribute("Seated") or (goal - pet.root.Position).Magnitude < 0.8) then
+				-- seated: ride along exactly (no trailing behind a walking owner); PetLook.client draws it glued locally
+				pet.model:PivotTo(CFrame.new(goal) * root.CFrame.Rotation)
+				pet.model:SetAttribute("Seated", true)
+			else
+				pet.model:SetAttribute("Seated", nil)
+				flyToward(pet, goal, dt)
 			end
 			if now >= pet.nextTalk then
 				say(pet, talkKind(player))
