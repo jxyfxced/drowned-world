@@ -79,3 +79,32 @@ the numbers here.
 |---|---|---|---|---|---|---|---|
 | (brother's phone) | raft, day 1 | | | | | | |
 | (brother's phone) | town, night | | | | | | |
+
+## Segment 2 results (A-AI, 2026-12-10): one update loop + spread-out sea build
+Same place, same PC, same measuring script, camera pointed at the horizon like the first table.
+
+| Raft, day | Before | After |
+|---|---|---|
+| **FPS** | 31.8 | **49.4** |
+| Frame ms (avg / p95 / worst) | 31.4 / 45.4 / 55.0 | 20.2 / 23.8 / 25.8 |
+| Draw calls / triangles in view | 873 / 737k | 732 / 816k (about the same view) |
+| Client scripts, ms/s | 350 | ~185-250 (day; the rest is Roblox's own camera/input scripts and SeaFloorView) |
+| Compass, ms/s | 190.4 | **0.6-1.5** |
+| PlaceMarkers, ms/s | 44.6 | **2.0-2.5** |
+
+| Lobby (first minute of a new server) | Before | After |
+|---|---|---|
+| FPS | 12.6 | **~50-54** |
+| Worst frame | 999 ms | 27-41 ms |
+| Server SeaService | 518 ms/s, then a **script timeout** (10 s unyielding city-floor swap: the Dock harbour and the map's water parts after it were never built in Studio) | 6 ms per frame, no timeout |
+| Whole sea built | never (timed out) | water everywhere first; the painted street floor finishes in the background at ~4 min (`workspace.SeaBuildSeconds`) |
+
+What did it: the compass measured every place's 3D bounding box (`Places.Radius`) every frame and rewrote every icon
+every frame; now radii are measured once, the slow state (found / ❓ / where you are) updates 4 times a second, and GUI
+properties are written only when they change. PlaceMarkers measured every place model's top 10 times a second; now once.
+The sea is 13,800 x 13,800 studs (every raft slot + places + margin); it is built in 128-stud calls with a 6 ms budget
+per server frame, Dock harbour first.
+
+Next top costs on the raft: **SeaFloorView 34-43 ms/s**, Wreck 16 ms/s (client), DebrisService 15-19 ms/s (server),
+and terrain draws (~545 of 732). Next segment: lighter drawing (smaller sea and street floor = fewer terrain draws and
+a much shorter build).

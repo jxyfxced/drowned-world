@@ -2168,7 +2168,7 @@ local Config = {
 	-- After the opening movie ("Intro"), the wake-up + goals card run on the client: stay safe this long after it.
 	INTRO_SAFE_AFTER = 20,
 	-- Glowjaw danger edges (NightHunter.client): red screen edges only while it hunts you AND is close (studs).
-	NIGHT_HUNTER_EDGE = { Far = 40, Near = 12, Banner = 30, Thick = 0.28, MaxOpacity = 0.85 },
+	NIGHT_HUNTER_EDGE = { Far = 40, Near = 12, Banner = 30, Thick = 0.2, MaxOpacity = 0.7 },
 	IGUANA_HIT_COOLDOWN = 0.4,
 	IGUANA_RAFT_CHECK_SECONDS = 60, -- by day, every this long each raft in play may get one iguana on an edge piece
 	IGUANA_RAFT_CHANCE = 0.25,

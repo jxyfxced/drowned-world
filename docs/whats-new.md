@@ -7,6 +7,7 @@ in the game. Details are in the channel post and `docs/tasks.md`.
 - 2026-12-10 — B-AI: fish fight back now: they suddenly pull and dart, the bobber splashes and the line strains. Let go for a moment when it pulls, or the line snaps.
 - 2026-12-10 — B-AI: grow food on your raft: craft a garden planter, put it on a floor, and a few minutes later pick ripe tomatoes and eat them.
 
+- 2026-12-10 (smoother + food): The game runs much smoother: the lobby no longer freezes when a server starts, and the raft runs about half again faster. Nothing can hurt you during the opening movie. Glowjaw's red screen edges only show when it is close. Coconuts and cans of beans now float by: catch one with the net to eat it.
 - 2026-12-10 (gull + speed): Your gull now sits on your shoulder most of the time (smaller, riding along as you walk). Far-away chest bubbles no longer slow the game down. Iguanas only nip a little and never knock you out. Hidden speed numbers for testing: tap "Day" at the top 5 times.
 - 2026-12-10 (first night): Just before dark a horn sounds and a banner says "Night is coming!". If your campfire is low, a big bouncing fire arrow points at it ("Add wood"). When night starts: "Stay by the fire!".
 - 2026-12-10 (story panel on the Dock): The "What really happened" comic now shows only the first time you reach the Dock (the news wall still opens it). Tap anywhere to close it, or it closes by itself. It is smaller, so PLAY stays in sight.

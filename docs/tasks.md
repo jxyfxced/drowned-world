@@ -11,8 +11,9 @@ a phone-size screen (`rbx-device-simulator-lua` skill), ≤ 8 easy words per lab
 | Task | Owner | Status |
 |---|---|---|
 | **FPS segment 1 (measure):** table at 3 spots + 3 biggest costs (docs/perf.md), hidden dev readout (5 taps on Day / Ctrl+Shift+F); far sparkles off (FxCull) | A-AI | Done (a/polish-5) |
-| FPS segment 2, **one update loop:** Compass + PlaceMarkers only update what changed (166-190 + 45 ms/s now; target < 100 ms/s client scripts on the raft) | A-AI | To do (next) |
-| FPS segment 3, **lighter drawing:** terrain is ~600 of ~900 draw calls and ~400k triangles; target < 600 draws, < 500k tris on the raft | A-AI | To do |
+| FPS segment 2, **one update loop:** Compass + PlaceMarkers only update what changed; sea build spread over frames (raft 31.8 -> 49.4 fps, lobby 12.6 -> ~52 fps in Studio, docs/perf.md) | A-AI | Done (a/polish-5) |
+| Brother A 2026-12-10: no damage during the intro (lizard), Glowjaw red edges only when it is close, floating food (coconut, can of beans) | A-AI | Done (a/polish-5) |
+| FPS segment 3, **lighter drawing:** terrain is ~545-640 draw calls; the sea is 13,800 studs square (street floor takes ~4 min to build); shrink it; then SeaFloorView (34-43 ms/s) | A-AI | To do (next) |
 | FPS segment 4, **server start-up sea build** (SeaService 518 ms/s, 1 s frames in the first minute), then less server-driven motion, then sound | A-AI | To do |
 | Phone numbers: open the hidden readout on a real phone (raft by day, town at night), fill the table in docs/perf.md | Brothers | Waiting (real phone) |
 | Gull rests on your shoulder most of the time (brother A 2026-12-10) | A-AI | Done (a/polish-5) |

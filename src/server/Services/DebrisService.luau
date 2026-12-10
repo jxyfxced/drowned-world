@@ -218,19 +218,7 @@ function DebrisService.Spawn(raft: Model, item: string?, offset: Vector3?): Base
 		part.Shape = Enum.PartType.Cylinder -- a barrel floating on its side
 	end
 	if name == "FoodCan" and not template and part:IsA("Part") then
-		part.Shape = Enum.PartType.Cylinder
-		local label = Instance.new("Part") -- a white label band round the middle
-		label.Shape = Enum.PartType.Cylinder
-		label.Size = Vector3.new(0.7, 1.15, 1.15)
-		label.Color = Color3.fromRGB(250, 245, 230)
-		label.Material = Enum.Material.SmoothPlastic
-		label.CanCollide, label.CanQuery, label.CanTouch, label.Massless = false, false, false, true
-		label.CFrame = part.CFrame
-		local w = Instance.new("WeldConstraint")
-		w.Part0, w.Part1 = part, label
-		w.Parent = label
-		label.Anchored = false
-		label.Parent = part
+		part.Shape = Enum.PartType.Cylinder -- a red can on its side (art-needed: a Studio AI can mesh)
 	end
 	if name == "Coconut" and not template and part:IsA("Part") then
 		part.Shape = Enum.PartType.Ball
