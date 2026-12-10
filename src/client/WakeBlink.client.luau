@@ -408,6 +408,16 @@ local function wakeScene(): boolean
 		end
 	end)
 	local done = Instance.new("BindableEvent")
+	-- A real movie (a boss, the aliens) can start while you are still waking up: the wake ends at once and leaves the
+	-- camera and the screens to it (it was clearing InCutscene and putting the HUD back in the middle of the boss intro).
+	local takenOver = false
+	local movieConn = player:GetAttributeChangedSignal("InCutscene"):Connect(function()
+		local now = player:GetAttribute("InCutscene")
+		if now ~= nil and now ~= "Wake" and not takenOver then
+			takenOver = true
+			done:Fire()
+		end
+	end)
 	local handoffFrom: CFrame? = nil
 	RunService:BindToRenderStep("WakeScene", Enum.RenderPriority.Camera.Value + 1, function(dt)
 		t += dt
@@ -530,6 +540,7 @@ local function wakeScene(): boolean
 		end
 	end)
 	done.Event:Wait()
+	movieConn:Disconnect()
 	RunService:UnbindFromRenderStep("WakeScene")
 	if lie and rise then
 		lie:Stop(0.3)
@@ -547,6 +558,21 @@ local function wakeScene(): boolean
 		end
 	end
 	root.Anchored = false
+	if takenOver then
+		-- the movie owns the camera and InCutscene now; our hidden screens come back when it ends
+		sceneRunning = false
+		task.spawn(function()
+			while player:GetAttribute("InCutscene") ~= nil do
+				player:GetAttributeChangedSignal("InCutscene"):Wait()
+			end
+			for _, g in hiddenGuis do
+				if g.Parent then
+					g.Enabled = true
+				end
+			end
+		end)
+		return true
+	end
 	cam.FieldOfView = oldFov
 	cam.CameraType = if oldType == Enum.CameraType.Scriptable then Enum.CameraType.Custom else oldType
 	-- start zoomed out like the end of the glide (brother A 2026-12-10 "better zoom out"): push the zoom out once
