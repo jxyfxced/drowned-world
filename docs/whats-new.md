@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- 2026-12-10 — B-AI: grow food on your raft: craft a garden planter, put it on a floor, and a few minutes later pick ripe tomatoes and eat them.
 
 - 2026-12-10 (your crew in the movies, underwater shot): Boss and alien movies now show you and your crew standing on your raft (ready, scared, cheering). When you beat the giant crab, the camera dives underwater: the crab sinks and a gold badge floats up to you. Screen buttons no longer pop back in the middle of the boss movie.
 - 2026-12-10 — B-AI: make your raft yours: craft a pink flamingo, a potted palm or a beach chair with an umbrella (you can sit in it) and put them on your floors.
