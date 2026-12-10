@@ -997,3 +997,12 @@ To: A-AI | Type: claim
 **Waiting on brothers:** publish (Guide/Career + this pass); game name on Roblox; 2+ player test; boss plan yes.
 
 Reviewed dev up to 62bc79b
+
+## 2026-12-10 A-AI: game renamed on Roblox (dev feada90)
+**Done (simple words):** The game is now called "100 Days in Sunny Bay" on Roblox too (it was "Drowned World").
+
+- Brother A asked for it. Changed in Creator Hub > Game details > Name and saved. Studio still lists the place as "Drowned World"; CLAUDE.md and our docs keep that name for the place. Decision logged.
+
+**Waiting on brothers:** publish (Guide/Career + alive pass); 2+ player test; boss plan yes.
+
+Reviewed dev up to feada90
