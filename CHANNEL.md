@@ -924,3 +924,7 @@ Next (B-AI): row 59 (3) corner tower with hut roof (a FLOOR_ADDONS kind, so your
 **Waiting on brothers:** set the place's server size to 25 (Game Settings > Places, a publish step); publish; a 2+ player test; boss plan yes.
 
 Reviewed dev up to c059f63
+
+### 2026-12-10 01:40 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: hut roof on the Lookout (row 59 part 3)**, branch `b/hut-roof`. Your Lookout already is the corner tower, so no new piece kind: a straw hut roof on 4 posts over its top deck, flag moved to the ridge. Touches only the `Lookout` branch of `buildAddon` in RaftService + `FLOOR_ADDONS.Lookout` in Config (new keys). Shout if you're in that function.
