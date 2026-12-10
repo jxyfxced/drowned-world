@@ -115,3 +115,5 @@ Short and concrete; newest at the bottom of each section.
   script; if a V press does nothing, send it again before deciding the feature is broken.
 - 2026-12-09 (A-AI): Studio MCP `execute_luau` runs in its own Lua VM: `require(SomeService)` there returns a fresh, un-Init()ed copy (empty folders/tables), so calls like `CampService.Rebuild` silently do nothing. Test through instances and attributes the running game watches.
 - 2026-12-09 A-AI: the Roblox chat box covers the top-left (about the left 40% of the screen, down to y≈340 when open) and takes clicks there: never put buttons in that corner.
+- 2026-12-10 A-AI: CanvasGroup.GroupTransparency did not draw in Studio on this PC (the bars said faded but still showed): fade each descendant's own transparency instead (SurvivalBars `fadeTo`).
+- 2026-12-10 A-AI: cloned avatar body parts outside the character lose the skin/clothes blend and their TextureID shows white and glowing: clear TextureID and use SmoothPlastic on such clones (WakeBlink `makeArms`).

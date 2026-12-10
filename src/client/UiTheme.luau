@@ -259,6 +259,119 @@ function UiTheme.Wood(panel: Frame)
 	end
 end
 
+-- Story looks (brother A 2026-12-10: "theme it off the story, not only colour: where a book matters, the book is the
+-- UI; keep it simple"). Each menu looks like the thing it is in Sunny Bay, after UiTheme.Skin:
+--   canvas = your Bag, a canvas duffel with a stitched seam and a leather tag
+--   tide   = the Fish Book, a waterproof fishing guide (Old Gil's tide chart blue)
+--   paper  = a Bottle note, an old page with a strip of tape for its title
+--   radio  = the Crew, a walkie-talkie: dark plastic and a green screen for its title (Juno's radio)
+--   cork   = the Dock's notice board (the marina): cork with coloured pins
+--   wood   = the workbench / the Dock's boards
+-- (The Log is already a paper logbook of its own, ShipsLog.client.)
+local function rgb(r: number, g: number, b: number): Color3
+	return Color3.fromRGB(r, g, b)
+end
+local STORY = {
+	canvas = { body = rgb(172, 148, 100), top = rgb(198, 176, 126), edge = rgb(70, 54, 32), tag = { rgb(178, 104, 58), rgb(132, 70, 36), rgb(66, 34, 16) }, seam = rgb(224, 208, 168) },
+	tide = { body = rgb(188, 220, 230), top = rgb(220, 240, 245), edge = rgb(36, 78, 98), tag = { rgb(72, 156, 196), rgb(40, 104, 146), rgb(18, 48, 68) }, ink = true },
+	paper = { body = rgb(228, 212, 172), top = rgb(244, 234, 206), edge = rgb(122, 92, 54), tag = { rgb(240, 228, 170), rgb(222, 206, 146), rgb(150, 126, 76) }, ink = true, tape = true },
+	radio = { body = rgb(42, 46, 42), top = rgb(66, 72, 64), edge = rgb(16, 18, 16), tag = { rgb(150, 232, 120), rgb(78, 170, 70), rgb(18, 46, 18) }, lcd = true },
+	cork = { body = rgb(190, 142, 88), top = rgb(212, 166, 110), edge = rgb(86, 56, 28), tag = { rgb(250, 242, 222), rgb(226, 212, 180), rgb(86, 56, 28) }, pins = true },
+	wood = { body = rgb(122, 78, 44), top = rgb(150, 100, 58), edge = rgb(48, 26, 12), tag = nil },
+}
+local INK_BROWN = rgb(58, 40, 24)
+function UiTheme.Story(panel: Frame, kind: string)
+	local s = STORY[kind]
+	if not s then
+		return
+	end
+	panel.BackgroundColor3 = s.body
+	local grad = panel:FindFirstChildOfClass("UIGradient")
+	if grad then
+		grad.Color = ColorSequence.new(s.top, s.body)
+	end
+	local stroke = panel:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = s.edge
+	end
+	local ribbon = panel:FindFirstChild("Ribbon") :: TextLabel?
+	if ribbon and s.tag then
+		UiTheme.Gloss(ribbon, s.tag[1], s.tag[2])
+		UiTheme.Outline(ribbon, s.tag[3], 3)
+		if s.lcd or s.tape or s.pins then -- dark letters on a light screen / tape / card
+			ribbon.TextColor3 = s.tag[3]
+			local ts = ribbon:FindFirstChild("TextStroke") :: UIStroke?
+			if ts then
+				ts.Transparency = 1
+			end
+		end
+		if s.tape then
+			ribbon.Rotation = -3
+			ribbon.BackgroundTransparency = 0.08
+		end
+		local shine = ribbon:FindFirstChild("Shine")
+		if shine and (s.tape or s.lcd) then
+			shine:Destroy()
+		end
+	end
+	if s.seam then -- a stitched seam just inside the edge
+		local seam = Instance.new("Frame")
+		seam.Name = "Seam"
+		seam.BackgroundTransparency = 1
+		seam.Position = UDim2.fromOffset(7, 7)
+		seam.Size = UDim2.new(1, -14, 1, -14)
+		seam.ZIndex = 0
+		seam.Parent = panel
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 15)
+		c.Parent = seam
+		local st = Instance.new("UIStroke")
+		st.Color = s.seam
+		st.Thickness = 2
+		st.Transparency = 0.35
+		st.Parent = seam
+	end
+	if s.pins then -- four push pins hold the card to the board
+		for i, at in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1) } do
+			local pin = Instance.new("Frame")
+			pin.Name = "Pin"
+			pin.AnchorPoint = Vector2.new(0.5, 0.5)
+			pin.Position = UDim2.new(at.X, if at.X == 0 then 16 else -16, at.Y, if at.Y == 0 then 16 else -16)
+			pin.Size = UDim2.fromOffset(12, 12)
+			pin.BackgroundColor3 = ({ rgb(220, 60, 60), rgb(60, 130, 220), rgb(240, 200, 60), rgb(70, 170, 90) })[i]
+			pin.ZIndex = 19
+			pin.Parent = panel
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(1, 0)
+			c.Parent = pin
+			local st = Instance.new("UIStroke")
+			st.Color = s.edge
+			st.Thickness = 1.5
+			st.Parent = pin
+		end
+	end
+	if s.ink then -- on paper, plain light words turn to brown ink (outlined words stay as they are)
+		local function inkify(d: Instance)
+			if (d:IsA("TextLabel") or d:IsA("TextButton")) and not d:FindFirstChild("TextStroke") and d ~= ribbon then
+				local c = d.TextColor3
+				if (c.R + c.G + c.B) / 3 > 0.62 and d.TextStrokeTransparency >= 0.9 then
+					local parent = d.Parent
+					-- only words that sit on the page itself (not inside a dark row or button)
+					if parent == panel or (parent and parent:IsA("GuiObject") and parent.BackgroundTransparency > 0.9) then
+						d.TextColor3 = INK_BROWN
+					end
+				end
+			end
+		end
+		for _, d in panel:GetDescendants() do
+			inkify(d)
+		end
+		panel.DescendantAdded:Connect(function(d)
+			task.defer(inkify, d)
+		end)
+	end
+end
+
 -- A small tab with an arrow that slides a group of buttons off the screen edge and back, so a player can hide the
 -- buttons they don't use (brother A 2026-12-09). One choice for all groups, saved: the setting "HideButtons"
 -- (ProgressService), read back as the player attribute "SetHideButtons". The tab keeps a red dot when a hidden button

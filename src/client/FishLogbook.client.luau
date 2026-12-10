@@ -42,6 +42,7 @@ local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 UiTheme.Skin(gui, panel, "Fish Book", "🐟", function()
 	gui.Enabled = false
 end)
+UiTheme.Story(panel, "tide") -- looks like the real thing in the story (UiTheme.Story)
 
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, 0, 0, 36)

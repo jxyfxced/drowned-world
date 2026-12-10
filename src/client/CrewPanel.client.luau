@@ -29,6 +29,7 @@ local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 UiTheme.Skin(gui, panel, "Crew", "👥", function()
 	panel.Visible = false
 end)
+UiTheme.Story(panel, "radio") -- looks like the real thing in the story (UiTheme.Story)
 
 local list = Instance.new("ScrollingFrame")
 list.Name = "List"

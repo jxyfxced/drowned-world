@@ -224,7 +224,7 @@ local function refreshCrewSpot()
 	local step = player:GetAttribute("ObjectiveStep")
 	local cardShown = typeof(step) == "number" and step > 0
 	-- under the card and the survival bars (SurvivalBars: 3 bars, 94 px)
-	crewFrame.Position = UDim2.fromOffset(16, 70 + (if cardShown then OBJECTIVE_CARD_SPACE else 0) + 104)
+	crewFrame.Position = UDim2.fromOffset(16, 70 + (if cardShown then OBJECTIVE_CARD_SPACE else 0) + 142) -- under the bars and the fire flames
 end
 player:GetAttributeChangedSignal("ObjectiveStep"):Connect(refreshCrewSpot)
 refreshCrewSpot()

@@ -1,11 +1,20 @@
 --!strict
--- Waking up on the raft (brother A 2026-12-10: "when waking up on raft, full screen, blink eyes open"): when you
--- land on the raft (leaving the Dock, after any movie) and after each respawn at sea, the screen starts black and two
--- eyelids blink open twice, with a soft blur that clears. Display only.
+-- Waking up on the raft (brother A 2026-12-10). Display only, this player's screen.
+--  * Landing on the raft (leaving the Dock, after any movie): a first-person wake-up in one shot, no cuts (brother A:
+--    "start on raft laying down, first person, opening eyes, sitting up while looking at hands, then locks on to a
+--    bird and follows it, looks at the workbench and fire, and gets up; not too long but smooth"). About 9 seconds;
+--    a tap or key skips it.
+--  * After a respawn at sea: just the eyelids blinking open with a blur that clears.
 
+local AssetService = game:GetService("AssetService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local player = Players.LocalPlayer
 
@@ -85,8 +94,339 @@ local function blink()
 	running = false
 end
 
+
+-- The first-person wake-up ---------------------------------------------------------------------------------------
+local function ease(a: number, b: number, t: number): number
+	local k = math.clamp((t - a) / (b - a), 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
+local function myRaft(): Instance?
+	local rafts = workspace:FindFirstChild("Rafts")
+	if not rafts then
+		return nil
+	end
+	local leaderId = player:GetAttribute("CrewLeaderId")
+	return (if typeof(leaderId) == "number" then rafts:FindFirstChild(`Raft_{leaderId}`) else nil)
+		or rafts:FindFirstChild(`Raft_{player.UserId}`)
+end
+
+-- A gull: the Studio AI gull meshes (Config.BIRD_LOOKS.Gull) with flapping wings, else a plain-parts gull.
+type Gull = { model: Model, body: BasePart, wings: { BasePart }, hinge: { CFrame }, off: { CFrame } }
+local function makeGull(parent: Instance): Gull
+	local m = Instance.new("Model")
+	m.Name = "WakeGull"
+	local function part(size: Vector3, color: Color3): BasePart
+		local p = Instance.new("Part")
+		p.Size = size
+		p.Color = color
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Parent = m
+		return p
+	end
+	local look = (Config :: any).BIRD_LOOKS and (Config :: any).BIRD_LOOKS.Gull
+	if look then
+		local ok, built = pcall(function()
+			local function mesh(info: any): MeshPart
+				local p = AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. info[1]), { CollisionFidelity = Enum.CollisionFidelity.Box })
+				p.TextureContent = Content.fromUri("rbxassetid://" .. info[2])
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+				p.Size = info[3] * look.Scale
+				p.Parent = m
+				return p
+			end
+			local body = mesh(look.Body)
+			local wings, hinge, off = {}, {}, {}
+			for i, info in { look.L, look.R } do
+				local w = mesh(info)
+				local o = info[4] * look.Scale
+				local sideSign = if i == 1 then -1 else 1
+				local h = Vector3.new(o.X - sideSign * w.Size.X / 2, o.Y - w.Size.Y / 2, o.Z)
+				table.insert(wings, w)
+				table.insert(hinge, CFrame.new(h))
+				table.insert(off, CFrame.new(o - h))
+			end
+			return { model = m, body = body, wings = wings, hinge = hinge, off = off, mesh = true }
+		end)
+		if ok and built then
+			m.Parent = parent
+			return built :: any
+		end
+		m:ClearAllChildren()
+	end
+	local body = part(Vector3.new(1.1, 1, 2.8), Color3.fromRGB(248, 248, 244))
+	local w1 = part(Vector3.new(4.6, 0.2, 1.3), Color3.fromRGB(205, 210, 218))
+	local w2 = part(Vector3.new(4.6, 0.2, 1.3), Color3.fromRGB(205, 210, 218))
+	m.Parent = parent
+	return {
+		model = m,
+		body = body,
+		wings = { w1, w2 },
+		hinge = { CFrame.new(-0.4, 0.2, 0), CFrame.new(0.4, 0.2, 0) },
+		off = { CFrame.new(-2.3, 0, 0), CFrame.new(2.3, 0, 0) },
+	}
+end
+
+local function catmull(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: number): Vector3
+	local t2, t3 = t * t, t * t * t
+	return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+end
+local function along(pts: { Vector3 }, u: number): Vector3
+	local n = #pts - 1
+	local x = math.clamp(u, 0, 0.9999) * n
+	local i = math.floor(x) + 1
+	local f = x - (i - 1)
+	return catmull(pts[math.max(1, i - 1)], pts[i], pts[i + 1], pts[math.min(#pts, i + 2)], f)
+end
+
+-- A copy of your own forearms and hands, held in front of the camera (the real body is hidden while the camera is
+-- in your head).
+type Arm = { hand: BasePart, lower: BasePart?, side: number }
+local function makeArms(char: Model, parent: Instance): { Arm }
+	local arms = {}
+	for _, sideName in { "Left", "Right" } do
+		local hand = char:FindFirstChild(sideName .. "Hand") or char:FindFirstChild(sideName .. " Arm")
+		local lower = char:FindFirstChild(sideName .. "LowerArm")
+		if hand and hand:IsA("BasePart") then
+			local function copy(p: BasePart): BasePart
+				local c = p:Clone()
+				for _, d in c:GetChildren() do
+					if not (d:IsA("SpecialMesh") or d:IsA("Decal") or d:IsA("SurfaceAppearance")) then
+						d:Destroy()
+					end
+				end
+				c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow = true, false, false, false, false
+				c.LocalTransparencyModifier = 0
+				c.Transparency = 0
+				if c:IsA("MeshPart") then
+					c.TextureID = "" -- outside the body the skin+clothes blend is lost and the raw texture shows white
+				end
+				c.Material = Enum.Material.SmoothPlastic
+				c.Parent = parent
+				return c
+			end
+			table.insert(arms, {
+				hand = copy(hand),
+				lower = if lower and lower:IsA("BasePart") then copy(lower) else nil,
+				side = if sideName == "Left" then -1 else 1,
+			})
+		end
+	end
+	return arms
+end
+
+local function placeArms(arms: { Arm }, cam: CFrame, raise: number, roll: number)
+	for _, a in arms do
+		local s = a.side
+		local shown = Vector3.new(0.38 * s, -0.3, -1.9)
+		local hidden = Vector3.new(0.55 * s, -2.4, -1.0)
+		local handPos = cam:PointToWorldSpace(hidden:Lerp(shown, raise))
+		local elbowPos = cam:PointToWorldSpace(Vector3.new(0.95 * s, -1.9, -0.7))
+		local up = (elbowPos - handPos).Unit
+		local right = cam.RightVector
+		local x = (right - up * right:Dot(up)).Unit
+		local frame = CFrame.fromMatrix(handPos, x, up) * CFrame.Angles(0, roll * s, 0)
+		a.hand.CFrame = frame
+		if a.lower then
+			a.lower.CFrame = frame * CFrame.new(0, a.hand.Size.Y / 2 + a.lower.Size.Y / 2 - 0.15, 0)
+		elseif a.hand.Size.Y > 1.5 then -- an R6 arm is one long part
+			a.hand.CFrame = frame * CFrame.new(0, a.hand.Size.Y / 2 - 0.4, 0)
+		end
+	end
+end
+
+local sceneRunning = false
+local function wakeScene(): boolean
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local raft = myRaft()
+	if sceneRunning or not (char and root and hum and raft) then
+		return false
+	end
+	-- wait until we are standing on our raft (the boat ride puts us there)
+	for _ = 1, 50 do
+		if (root.Position - (raft :: any):GetPivot().Position).Magnitude < 70 then
+			break
+		end
+		task.wait(0.1)
+	end
+	local bench = raft:FindFirstChild("Workbench", true) :: BasePart?
+	local fire = raft:FindFirstChild("FireCore", true) :: BasePart?
+	if not (bench and fire and bench:IsA("BasePart") and fire:IsA("BasePart")) then
+		return false
+	end
+	sceneRunning = true
+
+	local cam = workspace.CurrentCamera
+	local S = root.Position
+	local deckY = S.Y - hum.HipHeight - root.Size.Y / 2
+	local W, C = bench.Position, fire.Position
+	local M = (W + C) / 2
+	local flat = Vector3.new(M.X - S.X, 0, M.Z - S.Z)
+	local F = if flat.Magnitude > 1 then flat.Unit else Vector3.new(0, 0, -1)
+	local side = F:Cross(Vector3.yAxis).Unit
+	local UP = Vector3.yAxis
+
+	local lying = Vector3.new(S.X, deckY + 0.75, S.Z) - F * 1.6
+	local sitting = Vector3.new(S.X, deckY + 2.6, S.Z) - F * 0.5
+	local standing = Vector3.new(S.X, S.Y + 1.5, S.Z)
+	local birdPts = {
+		M - side * 46 + UP * 13 + F * 6,
+		M - side * 20 + UP * 8 + F * 5,
+		W + Vector3.new(W.X - S.X, 0, W.Z - S.Z).Unit * 5 + UP * 6, -- past the bench, a little beyond it (never overhead)
+		C + Vector3.new(C.X - S.X, 0, C.Z - S.Z).Unit * 5 + UP * 5.5,
+		C + side * 20 + F * 16 + UP * 14,
+		C + side * 52 + F * 40 + UP * 30,
+	}
+
+	-- set up: hold the body still facing the bench and fire, hide it and the HUD, own the camera
+	root.Anchored = true
+	root.CFrame = CFrame.lookAt(S, S + F)
+	player:SetAttribute("InCutscene", "Wake")
+	local hiddenGuis = {}
+	for _, g in player.PlayerGui:GetChildren() do
+		if g:IsA("ScreenGui") and g.Enabled and g ~= gui then
+			g.Enabled = false
+			table.insert(hiddenGuis, g)
+		end
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "WakeScene"
+	folder.Parent = workspace
+	local arms = makeArms(char, folder)
+	local gull = makeGull(folder)
+	local oldType, oldFov = cam.CameraType, cam.FieldOfView
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.FieldOfView = 70
+
+	-- eyes: black, a sleepy peek, a blink, then wide open; a blur that clears
+	gui.Enabled = true
+	back.BackgroundTransparency = 0
+	local a0, b0 = place(0)
+	top.Position, bottom.Position = a0.Position, b0.Position
+	local blur = Instance.new("BlurEffect")
+	blur.Name = "WakeBlur"
+	blur.Size = 22
+	blur.Parent = Lighting
+	local skipped = false
+	task.spawn(function()
+		task.wait(0.35)
+		back.BackgroundTransparency = 1
+		for _, step in { { 0.4, 0.35 }, { 0, 0.15 }, { 0.75, 0.3 }, { 1.05, 0.45 } } do
+			if skipped then
+				return
+			end
+			if step[1] == 0.75 then
+				TweenService:Create(blur, TweenInfo.new(1.6), { Size = 0 }):Play()
+			end
+			to(step[1], step[2])
+		end
+		gui.Enabled = false
+	end)
+
+	local T_END = 9
+	local t = 0
+	local dir = (UP + F * 0.35).Unit
+	local skipConn = UserInputService.InputBegan:Connect(function(input)
+		local k = input.UserInputType
+		if t > 1.2 and (k == Enum.UserInputType.MouseButton1 or k == Enum.UserInputType.Touch or k == Enum.UserInputType.Keyboard) then
+			skipped = true
+		end
+	end)
+	local done = Instance.new("BindableEvent")
+	local handoffFrom: CFrame? = nil
+	RunService:BindToRenderStep("WakeScene", Enum.RenderPriority.Camera.Value + 1, function(dt)
+		t += dt
+		if skipped and t < 8.1 then
+			t = 8.1
+			local a1, b1 = place(1.05)
+			top.Position, bottom.Position = a1.Position, b1.Position
+			gui.Enabled = false
+			blur.Size = 0
+		end
+		for _, d in char:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 1
+			end
+		end
+		-- where the head is: lying, sitting up (1.5-3.0 s), standing up (7.0-8.1 s), with a slow breath
+		local pos = lying:Lerp(sitting, ease(1.5, 3.0, t)):Lerp(standing, ease(7.0, 8.1, t))
+		pos += UP * math.sin(t * 1.8) * 0.05 * (1 - ease(6.5, 7.5, t))
+		-- what the eyes want: the sky, then the hands, then the gull, then the fire, then straight ahead
+		local handsDir = (F * 0.85 - UP * 0.6).Unit
+		local want = (UP + F * 0.35).Unit:Lerp(handsDir, ease(1.6, 3.0, t))
+		local u = math.clamp((t - 4.2) / 3.4, 0, 1)
+		local birdPos = along(birdPts, u)
+		want = want:Lerp((birdPos - pos).Unit, ease(4.3, 4.9, t))
+		want = want:Lerp((C - pos).Unit, ease(6.5, 7.1, t))
+		want = want:Lerp((F - UP * 0.08).Unit, ease(7.6, 8.3, t))
+		want = want.Unit
+		if t > 4 and want.Y > 0.45 then -- following the gull: never crane the neck straight up
+			local flatW = Vector3.new(want.X, 0, want.Z)
+			flatW = if flatW.Magnitude > 0.01 then flatW.Unit else F
+			want = (flatW * 0.89 + UP * 0.45).Unit
+		end
+		dir = dir:Lerp(want, 1 - math.exp(-6 * dt)).Unit
+		local upHint = UP:Lerp(-F, math.clamp(dir.Y, 0, 1) ^ 3)
+		local camCf = CFrame.lookAt(pos, pos + dir, upHint)
+		-- after standing: glide back to the normal camera behind you, then hand over
+		if t >= 8.1 then
+			handoffFrom = handoffFrom or camCf
+			local head = standing
+			local behind = CFrame.lookAt(head - F * 11 + UP * 3.5, head + F * 2)
+			camCf = (handoffFrom :: CFrame):Lerp(behind, ease(8.1, 8.9, t))
+		end
+		cam.CFrame = camCf
+		-- hands come up, turn over (palms up), go down
+		local raise = ease(2.6, 3.3, t) * (1 - ease(4.3, 4.9, t))
+		placeArms(arms, camCf, raise, ease(3.4, 4.2, t) * math.rad(150))
+		for _, a in arms do
+			a.hand.Transparency = if raise <= 0.01 then 1 else 0
+			if a.lower then
+				a.lower.Transparency = a.hand.Transparency
+			end
+		end
+		-- the gull: glides along its path, flapping, facing where it flies
+		local ahead = along(birdPts, math.min(1, u + 0.02))
+		local face = if (ahead - birdPos).Magnitude > 0.01 then CFrame.lookAt(birdPos, ahead) else CFrame.new(birdPos)
+		local bank = CFrame.Angles(0, 0, math.sin(t * 1.3) * 0.25)
+		local bodyCf = face * bank * (if (gull :: any).mesh then CFrame.Angles(0, math.pi, 0) else CFrame.identity)
+		gull.body.CFrame = bodyCf
+		local flap = math.sin(t * 9) * 0.6
+		for i, w in gull.wings do
+			local sgn = if i == 1 then -1 else 1
+			w.CFrame = bodyCf * gull.hinge[i] * CFrame.Angles(0, 0, sgn * flap) * gull.off[i]
+		end
+		gull.model.Parent = if t > 4.0 and t < 7.8 then folder else nil
+		if t >= T_END then
+			done:Fire()
+		end
+	end)
+	done.Event:Wait()
+	RunService:UnbindFromRenderStep("WakeScene")
+	skipConn:Disconnect()
+	folder:Destroy()
+	blur:Destroy()
+	gui.Enabled = false
+	for _, d in char:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = 0
+		end
+	end
+	root.Anchored = false
+	cam.FieldOfView = oldFov
+	cam.CameraType = if oldType == Enum.CameraType.Scriptable then Enum.CameraType.Custom else oldType
+	for _, g in hiddenGuis do
+		g.Enabled = true
+	end
+	player:SetAttribute("InCutscene", nil)
+	sceneRunning = false
+	return true
+end
+
 -- Wait out any movie, then blink once the character is standing on the raft.
-local function wakeSoon()
+local function wakeSoon(scene: boolean?)
 	task.spawn(function()
 		task.wait(1) -- a movie may start a moment after the boat leaves
 		for _ = 1, 120 do
@@ -96,7 +436,9 @@ local function wakeSoon()
 			task.wait(0.5)
 		end
 		if player:GetAttribute("InLobby") ~= true then
-			blink()
+			if not (scene and wakeScene()) then
+				blink()
+			end
 		end
 	end)
 end
@@ -105,7 +447,7 @@ local wasInLobby = player:GetAttribute("InLobby") == true
 player:GetAttributeChangedSignal("InLobby"):Connect(function()
 	local now = player:GetAttribute("InLobby") == true
 	if wasInLobby and not now then
-		wakeSoon()
+		wakeSoon(true)
 	end
 	wasInLobby = now
 end)

@@ -47,6 +47,7 @@ limit.Parent = panel
 UiTheme.Skin(gui, panel, "Craft", "🔨", function()
 	gui.Enabled = false
 end)
+UiTheme.Story(panel, "wood") -- looks like the real thing in the story (UiTheme.Story)
 
 local benchLabel = Instance.new("TextLabel")
 benchLabel.Position = UDim2.fromOffset(0, 26)

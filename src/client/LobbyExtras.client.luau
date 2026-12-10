@@ -131,6 +131,7 @@ local function panel(name: string, icon: string, w: number, h: number): Frame
 	UiTheme.Skin(gui, f, name, icon, function()
 		f.Visible = false
 	end)
+	UiTheme.Story(f, "cork") -- the marina's notice board (UiTheme.Story)
 	panels[name] = f
 	return f
 end

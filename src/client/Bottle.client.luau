@@ -47,6 +47,7 @@ end
 UiTheme.Skin(gui, panel, "Bottle", "✉️", function()
 	closeBottle()
 end)
+UiTheme.Story(panel, "paper") -- looks like the real thing in the story (UiTheme.Story)
 
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -60, 0, 34)

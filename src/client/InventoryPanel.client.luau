@@ -16,8 +16,13 @@ local bagRequest = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BagRe
 local player = Players.LocalPlayer
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
+-- A grid of squares (brother A 2026-12-10: "bag in grid not list"), like the hits' backpacks: one square per slot,
+-- the item's picture with its count in the corner, empty squares for free space. Tap a square: its name and a
+-- throw-away button show under the grid (tap twice to throw).
 local ROW_H = 30
-local MAX_ROWS = 14
+local COLS, CELL, GAP = 5, 58, 8
+local MAX_ROWS = 4 -- rows of squares shown (20 squares)
+local GRID_W = COLS * CELL + (COLS - 1) * GAP
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "InventoryPanel"
@@ -30,13 +35,15 @@ local panel = Instance.new("Frame")
 panel.Name = "Panel"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.5)
-panel.Size = UDim2.fromOffset(320, 70 + MAX_ROWS * ROW_H)
+panel.Size = UDim2.fromOffset(GRID_W + 40, 70 + MAX_ROWS * (CELL + GAP) + 52)
 panel.Parent = gui
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo"))
+local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
 UiTheme.Skin(gui, panel, "Bag", "🎒", function()
 	gui.Enabled = false
 end)
+UiTheme.Story(panel, "canvas") -- looks like the real thing in the story (UiTheme.Story)
 -- Weapons and armor are worn (GearService): shown with "worn", no throw-away button.
 local worn: { [string]: boolean } = {}
 for _, list in { Config.GEAR_WEAPONS, Config.GEAR_ARMOR } :: { { any } } do
@@ -110,7 +117,66 @@ local function showToast(text: string)
 	end)
 end
 
-local rows: { Frame } = {}
+local grid = Instance.new("UIGridLayout")
+grid.CellSize = UDim2.fromOffset(CELL, CELL)
+grid.CellPadding = UDim2.fromOffset(GAP, GAP)
+grid.SortOrder = Enum.SortOrder.LayoutOrder
+grid.Parent = list
+list.Size = UDim2.new(0, GRID_W, 0, MAX_ROWS * (CELL + GAP))
+list.Position = UDim2.fromOffset(20, 54)
+empty.Size = UDim2.fromOffset(0, 0) -- the empty squares say "empty" now
+empty.Visible = false
+
+-- Under the grid: the picked item's name and its throw-away button.
+local info = Instance.new("Frame")
+info.Name = "Picked"
+info.AnchorPoint = Vector2.new(0.5, 1)
+info.Position = UDim2.new(0.5, 0, 1, -10)
+info.Size = UDim2.fromOffset(GRID_W, 40)
+info.BackgroundTransparency = 1
+info.Parent = panel
+local infoName = Instance.new("TextLabel")
+infoName.Size = UDim2.new(1, -60, 1, 0)
+infoName.BackgroundTransparency = 1
+UiTheme.Text(infoName, 18)
+infoName.TextXAlignment = Enum.TextXAlignment.Left
+infoName.Text = ""
+infoName.Parent = info
+local throw = Instance.new("TextButton")
+throw.Name = "Drop"
+throw.AnchorPoint = Vector2.new(1, 0.5)
+throw.Position = UDim2.new(1, 0, 0.5, 0)
+throw.Size = UDim2.fromOffset(48, 36)
+throw.BackgroundColor3 = Color3.fromRGB(90, 40, 40)
+throw.Font = Enum.Font.GothamBold
+throw.TextSize = 20
+throw.TextColor3 = Color3.fromRGB(255, 235, 235)
+throw.Text = "🗑"
+throw.Visible = false
+throw.Parent = info
+Instance.new("UICorner").Parent = throw
+local picked: string? = nil
+local armed = false
+throw.Activated:Connect(function()
+	if not picked then
+		return
+	end
+	if not armed then -- first tap arms it, second tap throws the stack away
+		armed = true
+		throw.Text = "?"
+		throw.BackgroundColor3 = Color3.fromRGB(170, 50, 50)
+		task.delay(2, function()
+			armed = false
+			throw.Text = "🗑"
+			throw.BackgroundColor3 = Color3.fromRGB(90, 40, 40)
+		end)
+		return
+	end
+	bagRequest:FireServer("Drop", picked)
+	picked = nil
+end)
+
+local rows: { GuiObject } = {}
 local function refresh()
 	local used = player:GetAttribute("BagUsed")
 	local slots = player:GetAttribute("BagSlots")
@@ -134,61 +200,83 @@ local function refresh()
 		row:Destroy()
 	end
 	table.clear(rows)
-	empty.Visible = #items == 0
-	for i, item in items do
-		if i > MAX_ROWS then
-			break
-		end
-		local pack = packs[item.name]
-		local row = Instance.new("Frame")
-		row.Size = UDim2.new(1, 0, 0, ROW_H - 4)
-		row.Position = UDim2.fromOffset(0, (i - 1) * ROW_H)
-		row.Parent = list
-		UiTheme.Row(row)
-		local label = Instance.new("TextLabel")
-		label.Position = UDim2.fromOffset(8, 0)
-		label.Size = UDim2.new(1, -44, 1, 0)
-		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.GothamBold
-		label.TextSize = 16
-		label.TextColor3 = if pack then Color3.fromRGB(255, 230, 120) else Color3.fromRGB(220, 235, 245)
-		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.Text = if pack then `{pack.Icon} {pack.Title} (no slot)`
-			elseif worn[item.name] then `{ItemInfo.Label(item.name)}  (worn)`
-			else `{ItemInfo.Label(item.name)}  ×{item.count}`
-		label.Parent = row
-		if not pack and not worn[item.name] then
-			local drop = Instance.new("TextButton")
-			drop.Name = "Drop"
-			drop.AnchorPoint = Vector2.new(1, 0.5)
-			drop.Position = UDim2.new(1, 0, 0.5, 0)
-			drop.Size = UDim2.fromOffset(28, ROW_H - 4)
-			drop.BackgroundColor3 = Color3.fromRGB(90, 40, 40)
-			drop.Font = Enum.Font.GothamBold
-			drop.TextSize = 14
-			drop.TextColor3 = Color3.fromRGB(255, 235, 235)
-			drop.Text = "🗑"
-			drop.Parent = row
-			Instance.new("UICorner").Parent = drop
-			local armed = false
-			drop.Activated:Connect(function()
-				if not armed then -- first tap arms it, second tap throws the stack away
-					armed = true
-					drop.Text = "?"
-					drop.BackgroundColor3 = Color3.fromRGB(170, 50, 50)
-					task.delay(2, function()
-						if drop.Parent then
-							armed = false
-							drop.Text = "🗑"
-							drop.BackgroundColor3 = Color3.fromRGB(90, 40, 40)
-						end
-					end)
-					return
-				end
-				bagRequest:FireServer("Drop", item.name)
+	local slots = if typeof(player:GetAttribute("BagSlots")) == "number" then player:GetAttribute("BagSlots") :: number else 0
+	local total = math.clamp(math.max(slots, #items), COLS * 2, COLS * MAX_ROWS)
+	local rowsUsed = math.ceil(total / COLS)
+	panel.Size = UDim2.fromOffset(GRID_W + 40, 70 + rowsUsed * (CELL + GAP) + 52) -- fits the squares
+	local stillThere = false
+	for i = 1, total do
+		local item = items[i]
+		local cell = Instance.new("TextButton")
+		cell.Name = if item then item.name else "Empty"
+		cell.LayoutOrder = i
+		cell.AutoButtonColor = false
+		cell.Text = ""
+		cell.BackgroundColor3 = if item then Color3.fromRGB(122, 100, 64) else Color3.fromRGB(140, 118, 78) -- canvas pockets
+		cell.BackgroundTransparency = if item then 0 else 0.35
+		cell.Parent = list
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0, 10)
+		round.Parent = cell
+		if item then
+			local pack = packs[item.name]
+			local itemInfo = ItemInfo.Get(item.name)
+			local icon = Instance.new("TextLabel")
+			icon.Name = "Icon"
+			icon.Size = UDim2.fromScale(1, 1)
+			icon.BackgroundTransparency = 1
+			icon.TextScaled = true
+			icon.Font = Enum.Font.GothamBold
+			icon.Parent = cell
+			local pad = Instance.new("UIPadding")
+			pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 9), UDim.new(0, 9)
+			pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 9), UDim.new(0, 9)
+			pad.Parent = icon
+			Icons.Put(icon, itemInfo.Icon, 0)
+			if not pack and not worn[item.name] and item.count > 1 then
+				local count = Instance.new("TextLabel")
+				count.Name = "Count"
+				count.AnchorPoint = Vector2.new(1, 1)
+				count.Position = UDim2.new(1, -3, 1, -1)
+				count.Size = UDim2.fromOffset(40, 18)
+				count.BackgroundTransparency = 1
+				UiTheme.Text(count, 16)
+				count.TextXAlignment = Enum.TextXAlignment.Right
+				count.Text = `{item.count}`
+				count.ZIndex = 3
+				count.Parent = cell
+			end
+			if pack or worn[item.name] then -- worn gear and packs: a gold edge, they take no slot
+				local edge = Instance.new("UIStroke")
+				edge.Color = Color3.fromRGB(255, 205, 80)
+				edge.Thickness = 2
+				edge.Parent = cell
+			end
+			if picked == item.name then
+				stillThere = true
+				cell.BackgroundColor3 = UiTheme.PLAIN
+			end
+			cell.Activated:Connect(function()
+				picked = item.name
+				armed = false
+				refresh()
 			end)
 		end
-		table.insert(rows, row)
+		table.insert(rows, cell)
+	end
+	if not stillThere then
+		picked = nil
+	end
+	if picked then
+		local pack = packs[picked]
+		local count = (player:GetAttribute("Item_" .. picked) :: number?) or 0
+		infoName.Text = if pack then `{pack.Icon} {pack.Title}`
+			elseif worn[picked] then `{ItemInfo.Label(picked)} (worn)`
+			else `{ItemInfo.Label(picked)}  ×{count}`
+		throw.Visible = not pack and not worn[picked]
+	else
+		infoName.Text = if #items == 0 then "Empty. Hook things from the sea!" else "Tap an item"
+		throw.Visible = false
 	end
 end
 

@@ -123,6 +123,7 @@ card.Parent = gui
 UiTheme.Skin(gui, card, "Boat", "⛵", function()
 	remote:FireServer("Leave")
 end)
+UiTheme.Story(card, "wood") -- a boat's wooden sign
 local cardClose = card:FindFirstChild("Close")
 if cardClose then
 	cardClose:Destroy() -- the big Leave button below does it
@@ -207,6 +208,7 @@ picker.Parent = gui
 UiTheme.Skin(gui, picker, "Crew Jobs", "🧭", function()
 	picker.Visible = false
 end)
+UiTheme.Story(picker, "cork") -- the marina's job board
 
 -- Job picker (B-AI, brother A: like 99 Nights' class shop): the job list on the left, the character big in the
 -- middle, its perks on the right, buy / level up / pick, a big Exit. JobsService checks every buy (Remotes.Jobs).

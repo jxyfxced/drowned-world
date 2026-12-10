@@ -799,7 +799,7 @@ local Config = {
 	SEA_LOBBY_HALF = Vector2.new(320, 240), -- half size (X, Z) of the Dock's harbour water around LOBBY.Origin
 	SEA_PART_DEPTH = 10, -- studs of water under a water part's top (pools, fountains, harbour parts)
 	WATER_SHOW_SEA = true, -- false = no sea surface part (if the place gets real water)
-	WATER_SURFACE_OFFSET = -0.3, -- studs from RAFT_DECK_Y to the sea surface
+	WATER_SURFACE_OFFSET = -0.7, -- 2026-12-10 (brother A: "raft should float on water, not too much water on them"): was -0.3, waves washed over the deck -- studs from RAFT_DECK_Y to the sea surface
 	WATER_SEA_CENTER_X = 1000, -- the sea is 3x3 tiles of 2048 studs around this X (rafts sit along +X, z = 0)
 	WATER_DROP_PER_STAGE = 14, -- studs the water goes down at each new stage
 	WATER_DROP_SECONDS = 25, -- how long one drop takes on screen (snaps on join)
@@ -1280,7 +1280,7 @@ local Config = {
 	LOOK_WATER_COLOR = Color3.fromRGB(12, 86, 160), -- deeper, less neon (2026-12-09 "too cartoony pop"); was 6, 88, 196 -- bright ocean blue with sun glints (brother A, 2026-12-09: "like 100 Days at Sea"; art-style.md)
 	LOOK_DEEP_COLOR = Color3.fromRGB(22, 104, 176), -- was 20, 120, 210 -- matched to the clearer terrain water so no hard line shows at the horizon (2026-12-09)
 	-- was 14, 96, 200; -- far water (the part sea): the same bright blue a little deeper, never navy
-	LOOK_WATER_WAVE_SPEED = 5, -- big swells roll a bit faster (2026-12-10) -- slow: fast waves read as a river flowing one way (brother A); calmer again 2026-12-09
+	LOOK_WATER_WAVE_SPEED = 3, -- slow and calm (2026-12-10 "not too much commotion") -- slow: fast waves read as a river flowing one way (brother A); calmer again 2026-12-09
 	LOOK_WATER_TRANSPARENCY = 0.55, -- a bit see-through: the sand floor and sea life show (brother A 2026-12-09)
 	LOOK_SEABED_THICK = 4, -- studs of sand under the terrain water
 	-- The sea floor is the drowned town (brother A 2026-12-09: "instead of sand underwater should be city floor, roads,
@@ -1308,9 +1308,10 @@ local Config = {
 	LOOK_QUALITY_HIGH = 8, -- this level and over = high
 	LOOK_QUALITY = {
 		-- Waves (brother A 2026-12-10: "make waves look bigger and not detailed"): big slow swells, little glare.
-		{ Shadows = false, ShadowSoftness = 0.5, Bloom = false, FarBlur = false, WaveSize = 0.45, Reflectance = 0.08 }, -- low (phones)
-		{ Shadows = true, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.6, Reflectance = 0.12 }, -- mid
-		{ Shadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.65, Reflectance = 0.15 }, -- high
+		-- 2026-12-10 later: "float, not too much commotion": calmer swells that stay under the deck.
+		{ Shadows = false, ShadowSoftness = 0.5, Bloom = false, FarBlur = false, WaveSize = 0.28, Reflectance = 0.08 }, -- low (phones)
+		{ Shadows = true, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.32, Reflectance = 0.12 }, -- mid
+		{ Shadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.35, Reflectance = 0.15 }, -- high
 	},
 	-- Cutscenes: thicker far haze + blur so the camera never sees where the world ends (brother A 2026-12-09).
 	LOOK_CUTSCENE_DENSITY = 0.08, -- added to Atmosphere.Density
