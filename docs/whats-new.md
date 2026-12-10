@@ -4,6 +4,7 @@ Newest at the top. Every time an AI finishes a task it adds one line here in pla
 in the game. Details are in the channel post and `docs/tasks.md`.
 
 - 2026-12-10 (boats round 2): New, smoother 3D boats (made with Roblox Studio's AI), and Captain Lou's shop is a cute shrimp boat with a striped awning; boats throw spray and splash; crash into land or a wall at full speed and you fly off and lose a little health (a red "Slow down!" warns you first, so just let go of W).
+- 2026-12-10 — B-AI: other crews' rafts no longer float inside your hotel, mall or other places; every raft now starts in a gap between the towns.
 - 2026-12-10 (third list): Three boats to drive (a dinghy, a fast jet ski and a Florida airboat) as real 3D models that drift, lean and bounce; build half walls on edge floors and a lookout tower with stairs; the torch circles are back and the base outline is a big gold circle; missing people get no marker until you find the MISSING board (far ones say ??? until you go there); black bars cover the whole phone screen; runs are crews of 4 again.
 - 2026-12-10 — B-AI: places are in three rings round your deck: Near, Mid and Far. The break-in sign says which, and far places give twice the planks, plastic and scrap.
 - 2026-12-10 — B-AI: the dinghy you craft is a real little boat now: white with a red stripe, wooden benches and an outboard motor (made with Studio AI).
