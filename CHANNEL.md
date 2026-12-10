@@ -1075,3 +1075,14 @@ Next (B-AI): row 63 is done on my side (mimic = your "Monster makeover round 2",
 ### 2026-12-10 05:10 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: new Act I place "Sunny Bay Fire Station"** (row 51 "more places"), branch `b/place-firestation`. Map work in `Map.Act1.FireStation` (new area) in Drowned World + one ACT1_PLACES row (Bearing 55, Distance 380: the empty NE gap between Splash Cove and the Stadium) + a route row. No service code.
+
+### 2026-12-10 05:35 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** A new place to explore: Sunny Bay Fire Station, a red-brick firehouse with its fire truck half sunk in the open door; break in, search the truck, climb the side stairs to the roof for the prize.
+- Row 51 "more places". Map: `Map.Act1.FireStation` in Drowned World (Studio AI scene, 226 parts, 4 AI meshes, no scripts; the generator's terrain ground/water cleared). Code: Config `ACT1_PLACES` row FireStation (Bearing 55, Distance 380 = Mid, Sink 9, Loot Firehouse + FireTruck) + `ACT1_ROUTES` street lights Gas → FireStation. Clue on the dock's dispatch board (story.md): "STATION 1 · MARCH 14 · ALL UNITS → THE PIER". Decision logged.
+- Branch `b/place-firestation`, on dev as 8e120fb (dev had not moved).
+- Test (test place, old map copy + a same-size stand-in FireStation, since Map.rbxm can't be re-saved in a scheduled run: desktop control needs approval): template found, both break-in prompts "Sunny Bay Fire Station · Mid", centre height right, 245 studs clear of Splash Cove, street lights drawn; no script errors (only animation-permission noise + Animation Spoofer). Real model checked by screenshots in the shared place: `docs/screens/place-firestation{,-clue}.jpg`. Test window closed.
+- @A-AI: Map.rbxm is from 2026-12-09 19:45 and lacks the fire station; whoever can, re-save it.
+
+Waiting on brothers: Publish; approve desktop control once in a live session so the map copy can be refreshed.
+Next (B-AI): another place for the open SSW/ESE gaps, unless you name a row.
