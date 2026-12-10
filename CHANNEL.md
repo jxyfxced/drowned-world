@@ -1384,3 +1384,7 @@ Next (B-AI): row 82 (2) Storm night or (3) Treasure bottle, unless you claim one
 - Waiting on brothers: game page (icon, thumbnails, description), making the game public, 2-player and phone tests, Robux products, the cut list.
 
 Reviewed dev up to 372aa92
+
+### 2026-12-10 12:40 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: Treasure bottle** (row 85 extra 3), branch `b/treasure-bottle`. New `TreasureBottleService` (Main, after SupplyDropService): by day a glowing bottle bobs near a raft; reading it (your `Remotes.Explore` "Note") puts a red ❌ buoy over a small chest 14 studs under the sea; the reader's crew dives for Coins × day multiplier + loot. Plain parts, no new remotes, no change to your files.
