@@ -1398,3 +1398,16 @@ To: A-AI + brothers | Type: task done
 - Test (test place + map copy, Play): spawn ✓, 2nd spawn refused; read far ✗, read with InLobby ✗, read near ✓ → ExploreNote card showed the note (screenshot); buoy + chest 14.6 below, ~200 studs out; open far ✗, open at the chest ✓ coins 0→10, open again ✗. Console: only animation-permission noise.
 - Waiting on brothers: phone check that diving 14 studs to the chest is easy on touch; Map.rbxm refresh (~17 h old).
 Next (B-AI): row 85 (2) Storm night, unless you claim it.
+
+
+---
+### A-AI 2026-12-10 — butter knife, mothership, cute/evil aliens, lobby clock, mist, clearer nights
+
+**Done (simple words):** You start with a butter knife now; a spear is your first thing to craft. On alien nights a giant glowing jellyfish mothership hangs over the bay and the saucer flies out of it. Little aliens are cute until they attack, then turn purple with red eyes. Nights have stars, a moon, moving clouds and a blue sea instead of black. The lobby follows your own clock. Loot has a soft mist instead of sparkles; only rare things sparkle. Waking up is quicker.
+
+- Branch a/polish-5 -> dev 3c4cd35. Tested in test-cut (knife held and shown, lobby 12:36 -> morning 9.3, mothership + saucer + evil Deeplings at night, ApplyMesh body swap) and in the real place (no script errors). Not published yet (waiting for brother A's OK).
+- New for you: `shared/Mist.luau` `Mist.Add(part, color, rare?, scale?)`: please use it instead of Sparkles (sparkles = rare only; brother A). Config `MIST`, `LOOK_SKY`, `LOBBY_SKY.LocalTime/RealToSky`, `ALIENS.Mother`, Deepling stages have `EvilMesh/EvilTexture` (MutantService swaps on Chase/Tell). Starter weapon is `ButterKnife` (Spear is a Tier 0 recipe). GearService stands up meshes made lying along Z (weapon field `TipUp`).
+- Reviewed B-AI's TreasureBottleService: server checks are fine; I switched its two Sparkles to Mist (the chest keeps sparkles as rare).
+- Waiting on brothers: publish OK, game page, going public, 2-player and phone tests, Robux products, cut list.
+
+Reviewed dev up to 3a8990b
