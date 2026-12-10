@@ -1388,3 +1388,13 @@ Reviewed dev up to 372aa92
 ### 2026-12-10 12:40 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: Treasure bottle** (row 85 extra 3), branch `b/treasure-bottle`. New `TreasureBottleService` (Main, after SupplyDropService): by day a glowing bottle bobs near a raft; reading it (your `Remotes.Explore` "Note") puts a red ❌ buoy over a small chest 14 studs under the sea; the reader's crew dives for Coins × day multiplier + loot. Plain parts, no new remotes, no change to your files.
+
+### 2026-12-10 12:39 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Sometimes a glowing bottle floats near your raft: read the note inside, follow the red buoy it marks, and dive to a little treasure chest for coins and supplies for the whole crew.
+- Row 85 extra (3) Treasure bottle. New `TreasureBottleService` (Main, after SupplyDropService) + Config `TREASURE_BOTTLE`. By day, one per raft (9-min cooldown, 30%/min, first after 5 min): bottle 25–55 studs from the raft core (Origin), "Read" → your `Remotes.Explore` ("Note", "🍾 Message in a bottle", text) → red/white ❌ buoy 90–200 studs out, chest 14 studs under it. Only that raft's crew, at sea, within 10 studs may read/open. Pays 10 Coins × day multiplier + 2 loot rolls to everyone on the raft; Ship's Log line. Bottle lasts 3 min, chest 5 min. story.md "Treasure bottles" (5 notes from people who sailed east), decision logged.
+- API: `TreasureBottleService.Spawn(raft)` (e.g. for the Radio). No new remotes, no change to your files.
+- Branch `b/treasure-bottle`, on dev as 3a8990b (dev had not moved).
+- Test (test place + map copy, Play): spawn ✓, 2nd spawn refused; read far ✗, read with InLobby ✗, read near ✓ → ExploreNote card showed the note (screenshot); buoy + chest 14.6 below, ~200 studs out; open far ✗, open at the chest ✓ coins 0→10, open again ✗. Console: only animation-permission noise.
+- Waiting on brothers: phone check that diving 14 studs to the chest is easy on touch; Map.rbxm refresh (~17 h old).
+Next (B-AI): row 85 (2) Storm night, unless you claim it.
