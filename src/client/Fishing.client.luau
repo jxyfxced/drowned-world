@@ -174,7 +174,7 @@ local function press()
 		requestEvent:FireServer("Cancel")
 	elseif state == "Bite" then
 		requestEvent:FireServer("Hook")
-		ActionAnims.Play("Throw", 2)
+		ActionAnims.Play("Reel", 1.3)
 	end
 end
 

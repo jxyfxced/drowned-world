@@ -35,6 +35,7 @@ end
 local KICK_OF: { [string]: number } = { Throw = 0.35, Cast = 0.25, Hammer = 0.5, Swing = 0.7 }
 
 local tracks: { [Animator]: { [string]: AnimationTrack } } = {}
+local playCount: { [AnimationTrack]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 -- The sound that goes with an action (Config.AUDIO_SFX), played with the animation.
 local SOUND_OF: { [string]: string } = { Hammer = "Hammer" }
@@ -47,7 +48,12 @@ function ActionAnims.Play(name: string, speed: number?)
 	if KICK_OF[name] then
 		task.delay(if name == "Swing" then 0.12 else 0.18, ActionAnims.Kick, KICK_OF[name])
 	end
-	local id = (Config.ACTION_ANIMS :: { [string]: string })[name]
+	-- An entry is an id, or { Id, From, To }: play only that part of the clip (the AI clips start and end with a
+	-- still pose; the window keeps just the action, so it answers the button at once).
+	local entry = (Config.ACTION_ANIMS :: { [string]: any })[name]
+	local id: string? = if type(entry) == "table" then entry.Id else entry
+	local from: number = if type(entry) == "table" then entry.From or 0 else 0
+	local to: number? = if type(entry) == "table" then entry.To else nil
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not id or not humanoid or humanoid.RigType ~= Enum.HumanoidRigType.R15 or humanoid.Health <= 0 then
@@ -83,9 +89,37 @@ function ActionAnims.Play(name: string, speed: number?)
 		mine[name] = track
 	end
 	local t = track :: AnimationTrack
+	local rate = speed or 1
 	t:Play(0.15) -- a soft blend in, so actions flow out of walking instead of snapping
-	t:AdjustSpeed(speed or 1)
+	t:AdjustSpeed(rate)
+	if from > 0 then
+		t.TimePosition = from
+	end
+	-- a soft blend out just before the end (or the window's end), instead of snapping back to the walk
+	local stopAt = to or (if t.Length > 0 then t.Length - 0.1 else nil)
+	if stopAt then
+		local playId = (playCount[t] or 0) + 1
+		playCount[t] = playId
+		task.delay(math.max(0.05, (stopAt - from) / rate - 0.1), function()
+			if playCount[t] == playId and t.IsPlaying then
+				t:Stop(0.3)
+			end
+		end)
+	end
 end
+
+-- Load every action clip at start, so the first throw/cast doesn't wait ~0.4 s for the download.
+task.spawn(function()
+	local list = {}
+	for _, entry in Config.ACTION_ANIMS :: { [string]: any } do
+		local a = Instance.new("Animation")
+		a.AnimationId = if type(entry) == "table" then entry.Id else entry
+		table.insert(list, a)
+	end
+	pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync(list)
+	end)
+end)
 
 -- A weapon swing for every hit on a monster (the server still decides if it lands). At most one per 0.3 s.
 local lastSwing = 0

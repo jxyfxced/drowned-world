@@ -1458,8 +1458,11 @@ local Config = {
 	-- Body animations (ActionAnims.luau; brother A "real animations for everything interactive"), Studio AI generate_animation,
 	-- R15, published 2026-12-09. Prompts in docs/assets.md.
 	ACTION_ANIMS = {
-		Throw = "rbxassetid://84997596699744", -- hook throw + pull (also the fishing reel-in, faster)
-		Cast = "rbxassetid://81722424040026", -- fishing cast
+		-- Smoother remakes (brother A 2026-12-10, Studio AI generate_animation): { Id, From, To } plays only the
+		-- action part of the clip (seconds). Old ids: Throw 84997596699744, Cast 81722424040026.
+		Throw = { Id = "rbxassetid://74915395070697", From = 0.5, To = 2.6 }, -- net throw: wind up, step, overhand throw
+		Cast = { Id = "rbxassetid://95664623391352", From = 0.55, To = 2.5 }, -- fishing cast with both hands
+		Reel = { Id = "rbxassetid://116133350868520", From = 1.6, To = 4.3 }, -- reeling in a bite: lean back and pull
 		Hammer = "rbxassetid://99529431165285", -- placing / repairing a raft piece
 		Eat = "rbxassetid://73373137249563",
 		Drink = "rbxassetid://123796460581041",

@@ -13,7 +13,9 @@ a phone-size screen (`rbx-device-simulator-lua` skill), ≤ 8 easy words per lab
 | Brother A 2026-12-10: busy-then-notice Big Sal (rigged, animated), idle actions + ❗ for every monster, lazy helpers you wake, more debris + jumping fish/dolphins/turtles, Glowjaw head, niche-style thumbnails | A-AI | Done (a/polish-5) |
 | Monster makeover round 2: Soggy mutants (round pink barnacle blobs break art rule), crab/raccoon lines, mimic crate: regenerate with Studio AI at 6000-10000 tris | A | Done (a/polish-5) |
 | Brother A 2026-12-10 big list: Drop button + "put it here" box, bigger fire that grows into a brick pit, rescuer tosses you onto the raft, comic "what happened" pop-up at the Dock, 12 goals to beat the game, punchier hits | A-AI | Done (a/polish-5) |
-| Still from that list: raft life feels empty (visible stacked supplies, "+" build spots, loot sparkles that pull you off the raft); regenerate Throw/Cast animations smoother | A | To do |
+| Still from that list: raft life feels empty (visible stacked supplies, "+" build spots, loot sparkles that pull you off the raft) | A | To do |
+| Smoother Throw/Cast animations (+ a Reel move) | A-AI | Done (a/polish-5) |
+| Game page description (it is empty) | Brothers | Waiting: the Assistant's "universe:write" permission is off, so the AI can't set it |
 | Brother A 2026-12-10: Everyone runs of up to 25 players (one crew), private up to 4; town 1.35x wider (MAP_SPREAD); more mimics for big crews | A | Done (a/polish-5) |
 | Server size: the place is at 50 (fits a full 25 crew); set 25 in Game Settings > Places if you want one crew per server. Published by A-AI on brother A's word 2026-12-10 | Brothers | Optional |
 | Ship's log: Guide tab (picture glossary) + Career tab (saved lifetime totals, time at sea) | A-AI | Done; Guide cards for Fin, Big Lid, Lucky Gull: Done by B-AI (tested in Studio) — on dev (b/glossary-fin-biglid) |
