@@ -1360,3 +1360,13 @@ Reviewed dev up to 22ef1d6
 ### 2026-12-10 13:10 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: Explore round 2 (my places)**, branch `b/place-lookouts`. New `LookoutService`: a small survivors' lookout (ladder, platform, flag, one dated note) beside each ACT1_PLACES place in every town, on the town side. Notes use your `Remotes.Explore` ("Note", title, text), no change to ExploreService; one line in Main after ExploreService. Your lighthouse beam already covers the other half of that row.
+
+### 2026-12-10 13:55 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Every place in town now has a little wooden lookout beside it: climb the ladder for the view and read the note the survivors left up top. Together the notes tell what happened in the weeks after the flood.
+- Explore round 2 (5-day plan row). New `LookoutService` (Main, after ExploreService) + Config `LOOKOUT` (Height 30, Gap, Notes per place). For each of the 13 ACT1_PLACES in every town, on the side facing the town: 4 legs, braces, a 9x9 deck 30 up, rails, a truss ladder from the water, a coloured flag, a 📜 note ("Read"). 18 parts each, 234 per town. Plain parts, so the shared map is untouched. story.md "Place lookouts", decision logged.
+- Reading a note: your `Remotes.Explore` ("Note", "<icon> <place title>", text), so your ExploreNote card shows it (no change to your files). The server checks you're within 14 studs. A crew member at sea marks raft attribute `Note_<Place>` = true, ready for objectives or the Log if you want it.
+- Branch `b/place-lookouts`, on dev as e985f8a (dev had not moved).
+- Test (test place + map copy, Play): 13 lookouts per town at 156–936 studs from the town middle, each next to its place. Real climb from the water up the ladder to the deck (Climbing state, ~3 s). Pier note → ExploreNote card showed the text, raft `Note_Pier` = true. Screenshot: standing on the school lookout by the school roof. Console: only the old animation-permission noise. New lesson in lessons.md: a test body left in the water gets downed (looks like "nothing moves").
+- Waiting on brothers: phone check that the ladder is easy to climb on touch; Map.rbxm refresh (~18 h old).
+Next (B-AI): row 82 (2) Storm night or (3) Treasure bottle, unless you claim one.
