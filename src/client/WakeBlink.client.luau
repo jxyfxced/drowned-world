@@ -315,6 +315,22 @@ local function wakeScene(): boolean
 	folder.Parent = workspace
 	local arms = makeArms(char, folder)
 	local gull = makeGull(folder)
+	-- the real body wakes up too, so crewmates see you lie there, sit up and get up (brother A 2026-12-10)
+	local animator = hum:FindFirstChildOfClass("Animator")
+	local lie: AnimationTrack?, rise: AnimationTrack? = nil, nil
+	if animator then
+		local function track(id: string): AnimationTrack
+			local a = Instance.new("Animation")
+			a.AnimationId = id
+			local tr = animator:LoadAnimation(a)
+			tr.Priority = Enum.AnimationPriority.Action4
+			tr.Looped = false
+			return tr
+		end
+		lie, rise = track(Config.WAKE_ANIMS.Lie), track(Config.WAKE_ANIMS.Rise)
+		;(lie :: AnimationTrack):Play(0, 1, 0.4)
+	end
+	local riseStarted, riseSpeed = false, -1
 	local oldType, oldFov = cam.CameraType, cam.FieldOfView
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 70
@@ -371,12 +387,57 @@ local function wakeScene(): boolean
 			local a1, b1 = place(1.05)
 			top.Position, bottom.Position = a1.Position, b1.Position
 			gui.Enabled = false
-			blur.Size = 0
+			-- a skip that feels good: a whoosh, a flash, a quick zoom punch and a blur that snaps clear
+			Audio.Play("Whoosh")
+			local flash = Instance.new("ColorCorrectionEffect")
+			flash.Name = "SkipFlash"
+			flash.Brightness = 0.3
+			flash.Parent = Lighting
+			TweenService:Create(flash, TweenInfo.new(0.45, Enum.EasingStyle.Quad), { Brightness = 0 }):Play()
+			task.delay(0.5, function()
+				flash:Destroy()
+			end)
+			blur.Size = 14
+			TweenService:Create(blur, TweenInfo.new(0.4, Enum.EasingStyle.Quad), { Size = 0 }):Play()
+			cam.FieldOfView = 84
+			TweenService:Create(cam, TweenInfo.new(0.55, Enum.EasingStyle.Back), { FieldOfView = 70 }):Play()
+			if lie and rise then
+				lie:Stop(0.15)
+				if not riseStarted then
+					riseStarted = true
+					rise:Play(0.15)
+				end
+				rise.TimePosition = 4.8
+			end
 		end
+		-- the body's pose (everyone sees it): Lie until 1.5 s, then Rise, its speed stretched to the camera's beats
+		-- (sits up 1.5-3.0, sits 3.0-7.0, stands up 7.0-8.1)
+		if lie and rise then
+			if t >= 1.5 and not riseStarted then
+				riseStarted = true
+				rise:Play(0.8, 1, 1.07)
+				lie:Stop(0.8)
+			end
+			local speed = if t < 3.0 then 1.07 elseif t < 7.0 then 0.45 elseif t < 8.1 then 1.36 else 1
+			if riseStarted and speed ~= riseSpeed then
+				riseSpeed = speed
+				rise:AdjustSpeed(speed)
+			end
+		end
+		-- hide the body from this player's own eyes; keep the animated body on the deck (any avatar size)
+		local low = math.huge
 		for _, d in char:GetDescendants() do
 			if d:IsA("BasePart") then
 				d.LocalTransparencyModifier = 1
+				if d.Parent == char and d ~= root then
+					local cf, sz = d.CFrame, d.Size
+					local half = (math.abs(cf.RightVector.Y) * sz.X + math.abs(cf.UpVector.Y) * sz.Y + math.abs(cf.LookVector.Y) * sz.Z) / 2
+					low = math.min(low, d.Position.Y - half)
+				end
 			end
+		end
+		if lie and low < math.huge then
+			root.CFrame -= UP * (low - deckY) * math.min(1, dt * 10)
 		end
 		-- where the head is: lying, sitting up (1.5-3.0 s), standing up (7.0-8.1 s), with a slow breath
 		local sitK, standK = ease(1.5, 3.0, t), ease(7.0, 8.1, t)
@@ -441,6 +502,11 @@ local function wakeScene(): boolean
 	end)
 	done.Event:Wait()
 	RunService:UnbindFromRenderStep("WakeScene")
+	if lie and rise then
+		lie:Stop(0.3)
+		rise:Stop(0.5)
+	end
+	root.CFrame = CFrame.lookAt(S, S + F)
 	skipConn:Disconnect()
 	folder:Destroy()
 	blur:Destroy()
@@ -467,20 +533,43 @@ local function wakeScene(): boolean
 	return true
 end
 
+-- A dark cover from the moment you leave the Dock (or respawn at sea) until the eyes open, so nobody sees their
+-- character already standing on the raft first (brother A 2026-12-10). Off while a movie plays (it has its own picture).
+local coverOn = false
+local function showCover()
+	if running or sceneRunning then
+		return
+	end
+	gui.Enabled = coverOn and player:GetAttribute("InCutscene") == nil
+	back.BackgroundTransparency = 0
+	local a, b = place(0)
+	top.Position, bottom.Position = a.Position, b.Position
+end
+
 -- Wait out any movie, then blink once the character is standing on the raft.
 local function wakeSoon(scene: boolean?)
+	coverOn = true
+	showCover()
 	task.spawn(function()
-		task.wait(1) -- a movie may start a moment after the boat leaves
-		for _ = 1, 120 do
+		for _ = 1, 4 do -- a movie may start a moment after the boat leaves
+			task.wait(0.25)
+			showCover()
+		end
+		for _ = 1, 240 do
+			showCover()
 			if player:GetAttribute("InCutscene") == nil then
 				break
 			end
-			task.wait(0.5)
+			task.wait(0.25)
 		end
 		if player:GetAttribute("InLobby") ~= true then
 			if not (scene and wakeScene()) then
 				blink()
 			end
+		end
+		coverOn = false
+		if not (running or sceneRunning) then
+			gui.Enabled = false
 		end
 	end)
 end

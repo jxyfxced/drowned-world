@@ -45,6 +45,11 @@ type Station = {
 	shredder: BasePart?,
 	pot: BasePart?,
 	potSteam: ParticleEmitter?,
+	potFire: BasePart?, -- the little fire under the pot: lit while food is in
+	potBar: Frame?, -- the bar over the pot that fills while you stir
+	ladle: BasePart?,
+	stirrer: Player?,
+	stirLast: { angle: number, at: number, dir: number }?,
 	pitCf: CFrame?, -- the fire pit's top centre (level looks grow from here)
 	levelDeco: { BasePart }?, -- bonfire pieces that show from attribute MinLevel up (brother A 2026-12-09)
 }
@@ -331,28 +336,172 @@ local function addWood(player: Player, st: Station, at: BasePart)
 	feedFire(st, "Plank", 1)
 end
 
--- The Pot by the fire: cook one fish from your bag; everyone near the pot eats (brother A 2026-12-09 "foods in pot").
-local function cook(player: Player, st: Station, pot: BasePart)
-	if not canUse(player, st.raft, pot) then
+-- The Pot by the fire (brother A 2026-12-09 "foods in pot", 2026-12-10 "stir it"): put your best fish in, a fire
+-- lights under the pot, stir in circles until the bar is full, then everyone near the pot eats.
+-- Pot attributes (clients read them): Food = the fish in it (nil = empty), Stir = 0..1, Stirrer = UserId.
+local potEvent: RemoteEvent? = nil
+
+local function showPot(st: Station)
+	local pot = st.pot
+	if not pot then
 		return
 	end
-	local best, bestFood = nil, 0
-	for name, info in Config.FISH_TYPES do
-		if InventoryService.Get(player, name) > 0 and info.Food > bestFood then
-			best, bestFood = name, info.Food
+	local food = pot:GetAttribute("Food")
+	local stir = (pot:GetAttribute("Stir") :: number?) or 0
+	local prompt = pot:FindFirstChild("PotPrompt") :: ProximityPrompt?
+	if prompt then
+		prompt.ActionText = if food then "Stir" else "Put fish in"
+		prompt.Enabled = st.stirrer == nil
+	end
+	if st.potFire then
+		local fire = st.potFire:FindFirstChildOfClass("Fire")
+		local light = st.potFire:FindFirstChildOfClass("PointLight")
+		if fire then
+			fire.Enabled = food ~= nil
+		end
+		if light then
+			light.Enabled = food ~= nil
 		end
 	end
-	if not best or not InventoryService.Remove(player, best, 1) then
-		return
-	end
-	for _, p in Players:GetPlayers() do
-		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") and (root.Position - pot.Position).Magnitude <= Config.POT_SHARE_DISTANCE then
-			SurvivalService.Eat(p, bestFood * Config.POT_FOOD_MULT)
+	if st.potBar then
+		st.potBar.Size = UDim2.fromScale(math.clamp(stir, 0, 1), 1)
+		local gui = st.potBar:FindFirstAncestorOfClass("BillboardGui")
+		if gui then
+			gui.Enabled = food ~= nil
 		end
 	end
 	if st.potSteam then
-		st.potSteam:Emit(30)
+		st.potSteam.Rate = if food then 2 + 10 * stir else 2
+	end
+end
+
+local function placeLadle(st: Station, angle: number)
+	local pot, ladle = st.pot, st.ladle
+	if not (pot and ladle) then
+		return
+	end
+	local top = pot.Position + Vector3.new(0, pot.Size.X / 2, 0)
+	local at = top + Vector3.new(math.cos(angle) * 0.6, 0.6, math.sin(angle) * 0.6)
+	-- the handle leans out from the middle, the bowl down in the soup
+	ladle.CFrame = CFrame.lookAt(at, at + Vector3.new(math.cos(angle) * 0.35, 1, math.sin(angle) * 0.35)) * CFrame.Angles(-math.pi / 2, 0, 0)
+end
+
+local function stopStir(st: Station)
+	local p = st.stirrer
+	st.stirrer, st.stirLast = nil, nil
+	if st.pot then
+		st.pot:SetAttribute("Stirrer", nil)
+	end
+	if p then
+		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		local ik = hum and hum:FindFirstChild("StirIK")
+		if ik then
+			ik:Destroy()
+		end
+		if potEvent and p.Parent then
+			potEvent:FireClient(p, "End")
+		end
+	end
+	showPot(st)
+end
+
+local function finishCooking(st: Station)
+	local pot = st.pot :: BasePart
+	local food = pot:GetAttribute("Food")
+	local info = typeof(food) == "string" and Config.FISH_TYPES[food] or nil
+	pot:SetAttribute("Food", nil)
+	pot:SetAttribute("Stir", 0)
+	stopStir(st)
+	if info then
+		for _, p in Players:GetPlayers() do
+			local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") and (root.Position - pot.Position).Magnitude <= Config.POT_SHARE_DISTANCE then
+				SurvivalService.Eat(p, info.Food * Config.POT_FOOD_MULT)
+			end
+		end
+	end
+	if st.potSteam then
+		st.potSteam:Emit(40)
+	end
+	showPot(st)
+end
+
+local function usePot(player: Player, st: Station, pot: BasePart)
+	if not canUse(player, st.raft, pot) or st.stirrer then
+		return
+	end
+	if pot:GetAttribute("Food") == nil then
+		local best, bestFood = nil, 0
+		for name, info in Config.FISH_TYPES do
+			if InventoryService.Get(player, name) > 0 and info.Food > bestFood then
+				best, bestFood = name, info.Food
+			end
+		end
+		if not best or not InventoryService.Remove(player, best, 1) then
+			return
+		end
+		pot:SetAttribute("Food", best)
+		pot:SetAttribute("Stir", 0)
+	end
+	-- start stirring: the hand reaches for the ladle (an IK the server makes, so everyone sees it)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not (char and hum and st.ladle) then
+		showPot(st)
+		return
+	end
+	st.stirrer = player
+	pot:SetAttribute("Stirrer", player.UserId)
+	local hand = char:FindFirstChild("RightHand")
+	local upper = char:FindFirstChild("RightUpperArm")
+	local grip = st.ladle:FindFirstChild("Grip")
+	if hand and upper and grip then
+		local ik = Instance.new("IKControl")
+		ik.Name = "StirIK"
+		ik.Type = Enum.IKControlType.Position
+		ik.ChainRoot = upper
+		ik.EndEffector = hand
+		ik.Target = grip
+		ik.Priority = 5
+		ik.Parent = hum
+	end
+	if potEvent then
+		potEvent:FireClient(player, "Start", pot)
+	end
+	showPot(st)
+end
+
+-- A stirring player's hand angle (radians around the pot), sent a few times a second.
+local function onStir(player: Player, st: Station, angle: number)
+	local pot = st.pot
+	if st.stirrer ~= player or not pot or pot:GetAttribute("Food") == nil then
+		return
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) or (root.Position - pot.Position).Magnitude > Config.POT_STIR_REACH then
+		stopStir(st)
+		return
+	end
+	local now = os.clock()
+	local last = st.stirLast
+	placeLadle(st, angle)
+	if last then
+		local d = (angle - last.angle + math.pi) % (2 * math.pi) - math.pi
+		local maxStep = Config.POT_STIR_MAX_TURNS_PER_SECOND * 2 * math.pi * math.max(now - last.at, 0.03)
+		d = math.clamp(d, -maxStep, maxStep)
+		local dir = if d > 0 then 1 elseif d < 0 then -1 else 0
+		if dir ~= 0 and dir == last.dir then -- only turns that keep going the same way count (no wiggling)
+			local stir = ((pot:GetAttribute("Stir") :: number?) or 0) + math.abs(d) / (2 * math.pi * Config.POT_STIR_TURNS)
+			pot:SetAttribute("Stir", math.min(1, stir))
+			if stir >= 1 then
+				finishCooking(st)
+				return
+			end
+			showPot(st)
+		end
+		st.stirLast = { angle = angle, at = now, dir = if dir ~= 0 then dir else last.dir }
+	else
+		st.stirLast = { angle = angle, at = now, dir = 0 }
 	end
 end
 
@@ -540,10 +689,65 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	steam.EmissionDirection = Enum.NormalId.Right
 	steam.Parent = pot
 	st.pot, st.potSteam = pot, steam
-	local potPrompt = prompt(pot, "PotPrompt", "Cook fish", "Pot")
+	-- a little fire under the pot, lit while food is in it
+	local potFire = part("PotFire", Vector3.new(1.4, 0.3, 1.4), potCf * CFrame.new(0, 0.2, 0), Color3.fromRGB(60, 40, 30), Enum.Material.Slate, hearth)
+	local pf = Instance.new("Fire")
+	pf.Size = 3
+	pf.Heat = 4
+	pf.Enabled = false
+	pf.Parent = potFire
+	local pl = Instance.new("PointLight")
+	pl.Color = Color3.fromRGB(255, 150, 60)
+	pl.Range = 10
+	pl.Brightness = 1.5
+	pl.Enabled = false
+	pl.Parent = potFire
+	st.potFire = potFire
+	-- the ladle resting in the pot
+	local ladle = part("Ladle", Vector3.new(0.22, 2.6, 0.22), pot.CFrame, Color3.fromRGB(150, 100, 60), Enum.Material.Wood, hearth)
+	ladle.CanCollide = false
+	ladle.CanQuery = false
+	local grip = Instance.new("Attachment")
+	grip.Name = "Grip"
+	grip.Position = Vector3.new(0, 1.2, 0)
+	grip.Parent = ladle
+	local bowl = part("LadleBowl", Vector3.new(0.7, 0.3, 0.7), ladle.CFrame * CFrame.new(0, -1.3, 0), Color3.fromRGB(150, 100, 60), Enum.Material.Wood, ladle)
+	bowl.CanCollide = false
+	local bowlWeld = Instance.new("WeldConstraint")
+	bowlWeld.Part0, bowlWeld.Part1 = ladle, bowl
+	bowlWeld.Parent = bowl
+	bowl.Anchored = false
+	st.ladle = ladle
+	placeLadle(st, 0.8)
+	-- the bar over the pot that fills while you stir
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "PotBar"
+	bb:SetAttribute("KeepBox", true)
+	bb.Size = UDim2.fromScale(3.2, 0.5)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 3.2, 0)
+	bb.AlwaysOnTop = true
+	bb.Enabled = false
+	bb.Parent = pot
+	local barBack = Instance.new("Frame")
+	barBack.Size = UDim2.fromScale(1, 1)
+	barBack.BackgroundColor3 = Color3.fromRGB(40, 26, 16)
+	barBack.Parent = bb
+	Instance.new("UICorner").Parent = barBack
+	local barStroke = Instance.new("UIStroke")
+	barStroke.Color = Color3.new(1, 1, 1)
+	barStroke.Thickness = 2
+	barStroke.Parent = barBack
+	local barFill = Instance.new("Frame")
+	barFill.Size = UDim2.fromScale(0, 1)
+	barFill.BackgroundColor3 = Color3.fromRGB(120, 220, 90)
+	barFill.Parent = barBack
+	Instance.new("UICorner").Parent = barFill
+	st.potBar = barFill
+	local potPrompt = prompt(pot, "PotPrompt", "Put fish in", "Pot")
 	potPrompt.Triggered:Connect(function(player)
-		cook(player, st, pot)
+		usePot(player, st, pot)
 	end)
+	showPot(st)
 	dress("Campfire", pitCf, hearth)
 	-- MISSING board (99 Nights' missing-kid board, brother A 2026-12-09): on the hearth's far edge, behind the fire,
 	-- facing the core so you see it from the spawn spot. MissingBoard.client paints the posters (raft "Missing").
@@ -656,6 +860,36 @@ local function onDrop(player: Player, raft: Model, held: BasePart, item: string,
 end
 
 function SupplyBenchService.Start()
+	-- Remotes.PotStir  client -> server: ("Angle", number) | ("Stop");  server -> client: ("Start", pot) | ("End")
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	local ev = Instance.new("RemoteEvent")
+	ev.Name = "PotStir"
+	ev.Parent = remotes
+	potEvent = ev
+	ev.OnServerEvent:Connect(function(player: Player, kind: unknown, angle: unknown)
+		for _, st in stations do
+			if st.stirrer == player then
+				if kind == "Angle" and typeof(angle) == "number" and angle == angle and math.abs(angle) < 1e6 then
+					onStir(player, st, angle)
+				elseif kind == "Stop" then
+					stopStir(st)
+				end
+				return
+			end
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		for _, st in stations do
+			if st.stirrer == player then
+				stopStir(st)
+			end
+		end
+	end)
 	local CarryService = require(script.Parent:WaitForChild("CarryService")) :: any
 	CarryService.SetDropHandler(onDrop)
 	CarryService.SetStoreAdder(function(raft: Model, item: string, n: number)

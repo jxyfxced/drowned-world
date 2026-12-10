@@ -38,6 +38,7 @@ local amb = {
 	Day = loop(Config.AUDIO_AMBIENCE.Day, "Ambience", "AmbDay"),
 	Night = loop(Config.AUDIO_AMBIENCE.Night, "Ambience", "AmbNight"),
 	Under = loop(Config.AUDIO_AMBIENCE.Under, "Ambience", "AmbUnder"),
+	Wind = loop(Config.AUDIO_AMBIENCE.Wind, "Ambience", "AmbWind"),
 }
 
 -- Underwater muffle on music + ambience + sfx (a low-pass via EqualizerSoundEffect).
@@ -90,7 +91,9 @@ local function update()
 	local cut = player:GetAttribute("InCutscene") ~= nil
 	local lobby = player:GetAttribute("InLobby") == true
 	local under = cameraUnderwater()
-	local key = `{night}{cut}{lobby}{under}`
+	-- waking up: the sea and wind stay soft, then swell in as the scene ends (brother A 2026-12-10)
+	local waking = player:GetAttribute("InCutscene") == "Wake"
+	local key = `{night}{cut}{lobby}{under}{waking}`
 	if key == state then
 		return
 	end
@@ -98,8 +101,10 @@ local function update()
 	local m = if cut then Config.AUDIO_MUSIC_CUTSCENE_DUCK else 1
 	fade(music.Day, if night then 0 else m)
 	fade(music.Night, if night then m else 0)
-	fade(amb.Sea, if under then 0.3 else 1)
-	fade(amb.Day, if night or under then 0 else 1)
+	local w = if waking then 0.3 else 1
+	fade(amb.Sea, if under then 0.3 else w)
+	fade(amb.Wind, if under then 0 else w)
+	fade(amb.Day, if night or under then 0 else w)
 	fade(amb.Night, if night and not under then 1 else 0)
 	fade(amb.Under, if under then 1 else 0)
 	tint.Enabled = under

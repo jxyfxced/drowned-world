@@ -55,6 +55,16 @@ end
 local function rollLoot(player: Player, place: any): { [string]: number }
 	local got = {}
 	rollPack(player, place, got)
+	if typeof(place) == "string" then
+		for item, chances in Config.LOOT_PLACE_DROPS do
+			local chance = chances[place]
+			if chance and InventoryService.Get(player, item) == 0 and rng:NextNumber() <= chance then
+				if InventoryService.Add(player, item, 1) > 0 then
+					got[item] = 1
+				end
+			end
+		end
+	end
 	for item, roll in Config.LOOT_DROPS do
 		if rng:NextNumber() <= roll[3] then
 			local n = rng:NextInteger(roll[1], roll[2])

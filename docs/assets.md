@@ -155,3 +155,9 @@ assets don't need a line unless they are uploaded as their own asset.
 | Studio AI MaterialVariant "RaftRope" (color 102915814617192, normal 123121379685274, rough 72116402704958, metal 83616826090402) | "thick twisted hemp rope surface seen up close: diagonal twisted strands of coarse natural tan fibres, clear spiral grooves between strands, warm sandy brown, stylized bright game texture, tileable" | raft rope lashings and knots (default.project.json; RaftDeck fallback) |
 | Creator Store audio 134954058497351 "male_yawn_1" (CoolShk3d) | wake-up yawn | `Config.AUDIO_SFX.Yawn` |
 | Creator Store audio 115965873098851 "Exhale" (NNTTWW7) | wake-up breath out | `Config.AUDIO_SFX.Exhale` |
+| Studio AI animations 96957259319325 (lie flat) + 88305631841349 (sit up, look around, stand) | "a person lies flat on their back..., sits up, looks at both hands, looks left and right, then stands up" | wake-up on the raft (`Config.WAKE_ANIMS`) |
+| Studio AI animation 99741967148552 | "a person stands in place leaning slightly forward and stirs a big pot..." | stirring the pot (`Config.POT_STIR_ANIM`) |
+| Creator Store audio 551546110 "Snowstorm" (ZacAttackk) | soft wind loop all game | `Config.AUDIO_AMBIENCE.Wind` |
+| Creator Store audio 9114374050 "Fast Pass By Airy Whooshes Windy 10" (ProSoundEffects) | skipping the wake-up | `Config.AUDIO_SFX.Whoosh` |
+| Catalog (free) 116755543753352 "Summer Sunglasses", 93014436321898 "White Glasses", 75860614660627 "Red Retro Glasses", 80713227268380 "Tower-Tool Belt Accessory" | Rosa, Nurse June, Grandpa Joe, Hank | `NpcLooks` Wear |
+| Catalog shirt 92363826850916 "Red Polo Shirt" (Pyaqy) | Coach Dale (replaces a shirt with a real sports logo) | `NpcLooks` |

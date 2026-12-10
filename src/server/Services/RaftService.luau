@@ -421,6 +421,43 @@ local function onRequest(player: Player, action: any, x: any, z: any, pieceType:
 	reply(handler(player, raft, x, z, pieceType))
 end
 
+-- Crew spawn spots (brother A 2026-12-10: "when more than one person spawns on the raft they are in different parts,
+-- and depending on how many are in the crew add more raft floors for them to spawn on"). Seat 1 (the leader, or a
+-- solo player) wakes on the core as before; seat 2, 3, ... each get their own new floor outside the starter square
+-- (Config.RAFT_CREW_SPAWN_CELLS), built when they arrive if it isn't there yet.
+local function crewSeat(player: Player): number
+	local crewId = player:GetAttribute("CrewId")
+	if crewId == nil then
+		return 1
+	end
+	local leaderId = player:GetAttribute("CrewLeaderId")
+	local members = {}
+	for _, other in Players:GetPlayers() do
+		if other:GetAttribute("CrewId") == crewId then
+			table.insert(members, other)
+		end
+	end
+	table.sort(members, function(a, b)
+		if (a.UserId == leaderId) ~= (b.UserId == leaderId) then
+			return a.UserId == leaderId
+		end
+		return a.UserId < b.UserId
+	end)
+	return table.find(members, player) or 1
+end
+
+local function spawnCFrame(player: Player, raft: Model): CFrame
+	local seat = crewSeat(player)
+	local cell = if seat > 1 then Config.RAFT_CREW_SPAWN_CELLS[seat - 1] else nil
+	if not cell then
+		return CFrame.new(getOrigin(raft) + Config.RAFT_CORE_SPAWN_OFFSET)
+	end
+	if not getPiece(raft, cell[1], cell[2]) then
+		makePiece(raft, cell[1], cell[2], "Foundation")
+	end
+	return CFrame.new(cellWorldPosition(raft, cell[1], cell[2]) + Vector3.new(0, 4, 0))
+end
+
 local function moveOntoRaft(player: Player, character: Model)
 	local root = character:WaitForChild("HumanoidRootPart", 5)
 	if not root then
@@ -432,7 +469,7 @@ local function moveOntoRaft(player: Player, character: Model)
 	end
 	local raft = raftFor(player) -- the crew's raft for crewmates
 	if raft and raft.Parent and character.Parent then
-		character:PivotTo(CFrame.new(getOrigin(raft) + Config.RAFT_CORE_SPAWN_OFFSET))
+		character:PivotTo(spawnCFrame(player, raft))
 	end
 end
 
@@ -510,6 +547,12 @@ end
 -- Public API ---------------------------------------------------------------
 
 -- Puts the player's character on their (crew's) raft: LobbyService calls it when a boat leaves the Dock.
+-- Where this player wakes on their (crew's) raft; adds their spawn floor if needed.
+function RaftService.SpawnCFrame(player: Player): CFrame?
+	local raft = raftFor(player)
+	return if raft and raft.Parent then spawnCFrame(player, raft) else nil
+end
+
 function RaftService.MoveOntoRaft(player: Player)
 	if player.Character then
 		task.spawn(moveOntoRaft, player, player.Character)

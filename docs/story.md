@@ -166,7 +166,10 @@ Every story text is a piece of evidence with a date or a source, never a narrato
   whole school was out at the pier party, so the classrooms were empty when the water came (all ages: nobody
   inside). In a classroom window hangs a science-fair poster: "MY VOLCANO by Mia, 3rd grade · Deepwell drills to
   the middle of the Earth!" (a kid's joke that is closer to the truth than anyone knew). What to do there: break
-  into the classrooms and the gym, climb the stairs to the roof for the prize.
+  into the classrooms and the gym, climb the stairs to the roof for the prize. The gym was the town's storm shelter:
+  a National Guard team set up there the night before and left in a hurry, so a rare **Army Radar** (dots for where
+  everyone is) can still be found in it (A-AI 2026-12-10, `Config.LOOT_PLACE_DROPS`). Plain boat **Radars** come
+  from the pier's boats, the gas station's marine shop and the mall's electronics store.
 - **Seabreeze Hotel (the rooftop garden, WSW 450; B-AI draft 2026-12-09).** A pink three-storey beach hotel on
   Beach Road, past Gator Golf; the ground floor is under water. On its flat roof the people who stayed grew a real
   garden: raised boxes of tomatoes, sunflowers and corn, a little glass greenhouse, a tool shed, rain barrels,

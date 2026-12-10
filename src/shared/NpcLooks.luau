@@ -7,6 +7,9 @@
 -- Shirt / Pants = classic clothing asset ids; Hair = hair accessory ids (comma list, "" = bald); Face = face id;
 -- Skin = body colour; Legs = leg colour where the pants have no texture; Hat = a code-built hat (ActorService.Hat):
 -- "Cap" | "Straw" | "Nurse" | "Bucket" | "Paper" | "Band"; Scale = body size (kids 0.75).
+-- Wear = more catalog accessories, by HumanoidDescription field (FaceAccessory = glasses, WaistAccessory = a belt...);
+-- Props = small code-built things on the body (ActorService.Props): "Whistle" | "Stethoscope" | "Apron" | "Scoop" |
+-- "Wrench" | "Rag" | "BaitBucket" | "Watch" (brother A 2026-12-10: "missing people: more detail, more accessories").
 -- Ids are free-to-wear catalog items (an NPC wears them without owning them); swap any id here, no code change.
 
 export type Look = {
@@ -19,18 +22,20 @@ export type Look = {
 	Hat: string?,
 	HatColor: Color3?,
 	Scale: number?,
+	Wear: { [string]: string }?,
+	Props: { string }?,
 }
 
 local C = Color3.fromRGB
 
 local NpcLooks: { [string]: Look } = {
 	-- The helpers (Config.CAMP.Helpers) and the movie's grown-ups.
-	Hank = { Shirt = 9001255051, Pants = 203906064, Hair = "27171262", Face = 86487700, Skin = C(196, 140, 100), Hat = "Cap", HatColor = C(220, 60, 50) },
-	Rosa = { Shirt = 81685448506120, Pants = 4831133446, Hair = "3814496544", Face = 209995366, Skin = C(170, 112, 80), Hat = "Straw", HatColor = C(230, 200, 120) },
-	["Coach Dale"] = { Shirt = 107779451785649, Pants = 92580907715261, Hair = "", Face = 7074786, Skin = C(120, 80, 56), Hat = "Band", HatColor = C(255, 255, 255), Scale = 1.08 },
-	["Nurse June"] = { Shirt = 1055692307, Pants = 134311133355357, Hair = "63688835", Face = 7317793, Skin = C(234, 192, 160), Legs = C(60, 190, 180), Hat = "Nurse", HatColor = C(255, 255, 255) },
-	["Grandpa Joe"] = { Shirt = 6054104526, Pants = 7214407214, Hair = "12270145", Face = 7075434, Skin = C(226, 180, 150), Hat = "Bucket", HatColor = C(110, 130, 90) },
-	Mo = { Shirt = 12015198973, Pants = 7967531206, Hair = "3814450142", Face = 20722130, Skin = C(150, 100, 70), Hat = "Paper", HatColor = C(255, 255, 255) },
+	Hank = { Shirt = 9001255051, Pants = 203906064, Hair = "27171262", Face = 86487700, Skin = C(196, 140, 100), Hat = "Cap", HatColor = C(220, 60, 50), Wear = { WaistAccessory = "80713227268380" }, Props = { "Rag", "Wrench", "Watch" } },
+	Rosa = { Shirt = 81685448506120, Pants = 4831133446, Hair = "3814496544", Face = 209995366, Skin = C(170, 112, 80), Hat = "Straw", HatColor = C(230, 200, 120), Wear = { FaceAccessory = "116755543753352" }, Props = { "BaitBucket", "Watch" } },
+	["Coach Dale"] = { Shirt = 92363826850916, Pants = 92580907715261, Hair = "", Face = 7074786, Skin = C(120, 80, 56), Hat = "Band", HatColor = C(255, 255, 255), Scale = 1.08, Props = { "Whistle", "Watch" } },
+	["Nurse June"] = { Shirt = 1055692307, Pants = 134311133355357, Hair = "63688835", Face = 7317793, Skin = C(234, 192, 160), Legs = C(60, 190, 180), Hat = "Nurse", HatColor = C(255, 255, 255), Wear = { FaceAccessory = "93014436321898" }, Props = { "Stethoscope", "Watch" } },
+	["Grandpa Joe"] = { Shirt = 6054104526, Pants = 7214407214, Hair = "12270145", Face = 7075434, Skin = C(226, 180, 150), Hat = "Bucket", HatColor = C(110, 130, 90), Wear = { FaceAccessory = "75860614660627" }, Props = { "Wrench", "Rag" } },
+	Mo = { Shirt = 12015198973, Pants = 7967531206, Hair = "3814450142", Face = 20722130, Skin = C(150, 100, 70), Hat = "Paper", HatColor = C(255, 255, 255), Props = { "Apron", "Scoop" } },
 	Mom = { Shirt = 11434261929, Pants = 4831133446, Hair = "12819292", Face = 209995366, Skin = C(234, 192, 160) },
 	["Lily's Mom"] = { Shirt = 5833025308, Pants = 8046599603, Hair = "63688835", Face = 616380929, Skin = C(170, 120, 90) },
 	-- Kids.

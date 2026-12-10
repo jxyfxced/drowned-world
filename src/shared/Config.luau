@@ -37,6 +37,8 @@ local Config = {
 	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } }, -- starter raft = core + hearth + these: a 3x3 square (brother A 2026-12-09: "instead of + wood floor, do a square")
 	RAFT_HEARTH_CELL = { 0, 1 }, -- the Campfire floor, in front of the spawn spot; fixed like the core (SupplyBenchService)
 	RAFT_MAX_RADIUS = 5, -- no piece further than this many cells from the core (5 x 12 = 60 studs)
+	-- Crewmates 2, 3, 4... wake on their own new floor here (RaftService spawnCFrame), outside the 3x3 starter square.
+	RAFT_CREW_SPAWN_CELLS = { { 0, -2 }, { -2, 0 }, { 2, 0 }, { -2, -1 }, { 2, -1 }, { -2, 1 }, { 2, 1 } },
 	RAFT_CORE_SPAWN_OFFSET = Vector3.new(0, 4, 4), -- where players appear on the core: beside the Supply Bench, not on it
 	RAFT_REACH = 30, -- studs: max distance from a player to a cell they build on or repair (cells are 12 studs)
 	RAFT_ACTION_COOLDOWN = 0.25, -- seconds between a player's raft actions
@@ -163,6 +165,12 @@ local Config = {
 	},
 	POT_FOOD_MULT = 2, -- the Pot by the fire: "Cook fish" takes your best fish; everyone near eats 2x its raw food
 	POT_SHARE_DISTANCE = 30,
+	-- Stirring the pot (brother A 2026-12-10): put a fish in, a fire lights under the pot, then stir in circles (mouse
+	-- moves, a finger circles, a stick spins) until the bar is full. Server counts turns that keep one direction.
+	POT_STIR_TURNS = 6, -- full circles to cook the food
+	POT_STIR_MAX_TURNS_PER_SECOND = 3, -- faster spinning than this counts as this
+	POT_STIR_REACH = 9, -- studs from the pot to keep stirring
+	POT_STIR_ANIM = "rbxassetid://99741967148552", -- lean in over the pot (Studio AI); the hand follows the ladle (IK)
 	HOOK_MAX_PULL_SECONDS = 6, -- give up (debris floats free) after this long
 
 	-- Saves (SaveService). Harbor save every ACT_LENGTH_DAYS of a crew's own day count; also on leave + autosave.
@@ -526,6 +534,9 @@ local Config = {
 	PLACE_DEBRIS_BOB = 0.25, -- studs up and down
 	PLACE_DEBRIS_RANGE = 650, -- studs: only junk this close to the camera bobs (phones)
 	-- Where the MISSING board floats at the start (PlaceService): the near side of the gas station (Bearing 0, 200).
+	-- The wake-up on the raft played on the real body, so crewmates see it (Studio AI animations, 2026-12-10):
+	-- Lie = lying flat on the back, Rise = sits up, looks at the hands and around, stands up (WakeBlink.client).
+	WAKE_ANIMS = { Lie = "rbxassetid://96957259319325", Rise = "rbxassetid://88305631841349" },
 	MISSING_BOARD_FIND = { Bearing = 12, Distance = 120 },
 	ACT1_PLACES = {
 		{ Name = "GasStation", Sink = 14, Title = "Sunny Bay Gas", Icon = "⛽", Bearing = 0, Distance = 200, Loot = { "convenience-store" } },
@@ -581,6 +592,15 @@ local Config = {
 		HardHat = { 1, 1, 0.06 },
 		Wetsuit = { 1, 1, 0.03 },
 	},
+	-- Finds that only some places have (brother A 2026-12-10 "find a radar that shows how many people are in the game,
+	-- and a rare military radar that shows where everyone is"). item = { [place] = chance per break-in }; one copy is
+	-- enough, so you never get a second. Radar: a boat radar (pier, marine shop at the gas station, mall electronics).
+	-- MilitaryRadar: left by the National Guard at the school shelter (docs/story.md). Shown by Radar.client.
+	LOOT_PLACE_DROPS = {
+		Radar = { Pier = 0.15, GasStation = 0.08, Mall = 0.06 },
+		MilitaryRadar = { School = 0.04 },
+	} :: { [string]: { [string]: number } },
+	RADAR_RANGE = 1200, -- studs from you to the edge of the army radar's screen (further players sit on the edge)
 
 	-- HUD (client display only, design.md §8). The starter objectives are in "-- Objective card" below.
 	HUD_NIGHT_EDGE_DARKNESS = 0.55, -- 0..1, how dark the screen edges get at night (night mimics have no HUD element)
@@ -633,6 +653,8 @@ local Config = {
 		Seagull = "Rare", -- rescuing the pet gull (PetService)
 		Rope = "Rare", -- a drifting coil of rope (DEBRIS_TYPES); also craftable, but only hooked rope is announced
 		Crate = "Epic", -- a loot crate off the random-event tanker (RandomEventService)
+		Radar = "Rare",
+		MilitaryRadar = "Legendary",
 	},
 	RARE_CALLOUT_MIN_RANK = 2, -- Rare and up are announced
 	RARE_TAG_SECONDS = 6, -- how long the tag stays over the finder's head
@@ -1042,6 +1064,7 @@ local Config = {
 		Day = { Id = "rbxassetid://9112751340", Volume = 0.3 }, -- surf + seagulls loop
 		Night = { Id = "rbxassetid://9112764573", Volume = 0.18 }, -- crickets from the roofs
 		Under = { Id = "rbxassetid://9112889917", Volume = 0.55 }, -- underwater bubbles drone
+		Wind = { Id = "rbxassetid://551546110", Volume = 0.12 }, -- soft wind all game ("Snowstorm", ZacAttackk), with the sea (brother A 2026-12-10)
 	},
 	AUDIO_SFX = {
 		Splash = { Id = "rbxassetid://9125703162", Volume = 0.6 }, -- jumping into the water
@@ -1056,6 +1079,7 @@ local Config = {
 		-- length depends on what's being hit"): short grunt for a person, long groan for a Soggy, quick clicks for a crab.
 		Yawn = { Id = "rbxassetid://134954058497351", Volume = 0.45 }, -- wake-up scene (CoolShk3d "male_yawn_1")
 		Exhale = { Id = "rbxassetid://115965873098851", Volume = 0.4 }, -- wake-up scene (NNTTWW7 "Exhale")
+		Whoosh = { Id = "rbxassetid://9114374050", Volume = 0.55 }, -- skipping a scene ("Fast Pass By Airy Whooshes Windy 10", ProSoundEffects)
 		Grunt = { Id = "rbxassetid://9120417632", Volume = 0.55 }, -- 0.4 s, Pro Sound Effects "Video Game Effects 25"
 		GruntBig = { Id = "rbxassetid://9125651619", Volume = 0.55 }, -- 0.6 s, PSE short yelling burst (big hits)
 		Gasp = { Id = "rbxassetid://9114029937", Volume = 0.5 }, -- 0.8 s, PSE pained gasp (a Soggy turns back)

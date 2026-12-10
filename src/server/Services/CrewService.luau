@@ -85,7 +85,11 @@ local function moveOntoCrewRaft(player: Player)
 	end
 	local raft = getRaftOf(crew.Leader)
 	if raft and raft.Parent then
-		character:PivotTo(CFrame.new(raft:GetPivot().Position + Vector3.new(0, 4, 0)))
+		-- each crewmate gets their own spot (and floor) on the raft: RaftService.SpawnCFrame
+		local module = script.Parent:FindFirstChild("RaftService")
+		local RaftService = if module and module:IsA("ModuleScript") then require(module) :: any else nil
+		local at = if RaftService and RaftService.SpawnCFrame then RaftService.SpawnCFrame(player) else nil
+		character:PivotTo(at or CFrame.new(raft:GetPivot().Position + Vector3.new(0, 4, 0)))
 	end
 end
 
