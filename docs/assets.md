@@ -168,3 +168,4 @@ assets don't need a line unless they are uploaded as their own asset.
 | 118565618655990 | DinghyLook | Studio AI: "Small white fishing dinghy rowboat with a red stripe, two wooden bench seats, small outboard motor..." | `Map.Act1.Vehicles`, tag `BoatLook`, `BoatService` |
 | 114180928283041 | JetSkiLook | Studio AI: "Bright yellow and blue jet ski personal watercraft, long saddle seat, handlebars..." | `Map.Act1.Vehicles`, tag `BoatLook`, `BoatService` |
 | 96698458855997 | AirboatLook | Studio AI: "Florida swamp airboat, flat aluminium teal hull, raised driver chair, big round orange fan cage..." | `Map.Act1.Vehicles`, tag `BoatLook`, `BoatService` |
+| Studio AI generated mesh 135315832758646 + texture 77866218567668 "white motor dinghy" (B-AI) | crew Dinghy (BoatService) | `Config.BOAT_LOOK` |

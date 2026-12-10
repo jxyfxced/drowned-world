@@ -42,6 +42,29 @@ function Places.List(): { Entry }
 	return Config.ACT1_PLACES :: any
 end
 
+export type Ring = { Name: string, MaxDistance: number, LootMult: number, Label: string }
+
+-- B-AI: the ring (Config.PLACE_RINGS) a place sits in, from its Distance. Never nil (the last ring catches all).
+function Places.Ring(entry: Entry): Ring
+	local rings: { Ring } = Config.PLACE_RINGS :: any
+	for _, ring in rings do
+		if entry.Distance <= ring.MaxDistance then
+			return ring
+		end
+	end
+	return rings[#rings]
+end
+
+-- B-AI: the ACT1_PLACES entry with this Name, or nil.
+function Places.Get(name: string): Entry?
+	for _, entry in Places.List() do
+		if entry.Name == name then
+			return entry
+		end
+	end
+	return nil
+end
+
 -- The template folder tree from the shared place (MapService moves Workspace.Map there at server start).
 local function templateRoot(): Instance?
 	local root = ReplicatedStorage:FindFirstChild("MapTemplates")

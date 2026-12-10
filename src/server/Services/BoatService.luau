@@ -19,6 +19,7 @@ local CollectionService = game:GetService("CollectionService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
+local DinghyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DinghyLook"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 
 local BoatService = {}
@@ -277,6 +278,9 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 	wake.Parent = holder
 	m:PivotTo(home)
 	m.Parent = folder
+	if kind == "Dinghy" and not look then
+		DinghyLook.Dress(m) -- B-AI: Studio AI mesh skin (Config.BOAT_LOOK) when the place has no DinghyLook template
+	end
 	return m, seat
 end
 

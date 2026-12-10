@@ -318,6 +318,15 @@ local Config = {
 	BOAT_ORDER = { "Dinghy", "JetSki", "Airboat" }, -- mooring order along the raft's east edge
 	BOAT_RETURN_SECONDS = 90, -- left empty this long away from the raft: it drifts home
 	BOAT_BOUNCE = 0.35, -- hitting land or a wall throws you back this much of your speed
+	-- Dinghy look (B-AI, DinghyLook.luau): a Studio AI mesh skin (white boat, red stripe, benches, outboard) over
+	-- BoatService's part boat, which stays as invisible collision. Mesh = "" keeps the part look.
+	BOAT_LOOK = {
+		Mesh = "rbxassetid://135315832758646",
+		Texture = "rbxassetid://77866218567668",
+		Size = Vector3.new(4.4, 2.4, 8.6), -- stretched to the part boat (hull 4.4 wide, bow to motor ~9)
+		Offset = Vector3.new(0, 0.6, -0.6), -- from the Hull centre: bottom at the hull bottom, bow at the wedge tip
+		Hide = { "Hull", "Stripe", "Floor", "Bow", "Rail", "Bench", "Motor", "MotorCap", "Prop", "DriverSeat" },
+	},
 
 	-- Light and the safe circle (brother A 2026-12-09: "torches give the raft its circle perimeter, expanded based on
 	-- where the torch is and what kind"). Like the campfire circle in the survival hits: the light is your base. Mimics
@@ -630,6 +639,15 @@ local Config = {
 	WAKE_ANIMS = { Lie = "rbxassetid://96957259319325", Rise = "rbxassetid://88305631841349" },
 	MISSING_BOARD_FIND = { Bearing = 12, Distance = 120 },
 	MISSING_KNOWN_DISTANCE = 300, -- the board names places this close; farther ones say "???" until you go there
+	-- Rings round the deck (B-AI, tasks row 53, map.md §9 "Rules for the layout"). A place's ring = the first ring whose
+	-- MaxDistance its ACT1_PLACES Distance fits. Near = easy swim, Mid = take the boat, Far = open water and gators, so
+	-- far break-ins pay more: each LOOT_DROPS amount is multiplied by LootMult (rounded). Label goes on the break-in
+	-- prompt ("Sunny Bay Mall · Far").
+	PLACE_RINGS = {
+		{ Name = "Near", MaxDistance = 260, LootMult = 1, Label = "Near" },
+		{ Name = "Mid", MaxDistance = 560, LootMult = 1.5, Label = "Mid" },
+		{ Name = "Far", MaxDistance = math.huge, LootMult = 2, Label = "Far" },
+	} :: { { Name: string, MaxDistance: number, LootMult: number, Label: string } },
 	ACT1_PLACES = {
 		{ Name = "GasStation", Sink = 14, Title = "Sunny Bay Gas", Icon = "⛽", Bearing = 0, Distance = 200, Loot = { "convenience-store" } },
 		{ Name = "WaterPark", Sink = 24, Title = "Splash Cove", Icon = "💦", Bearing = 75, Distance = 230, Loot = { "snack-roof" } },
