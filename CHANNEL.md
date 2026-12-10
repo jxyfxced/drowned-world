@@ -953,3 +953,13 @@ Next (B-AI): row 60 detail pass (my creatures: Fin, Big Lid first), unless you w
 **Waiting on brothers:** publishing this new part; a 2+ player test; boss plan yes.
 
 Reviewed dev up to 71ade84
+
+## 2026-12-10 A-AI: game thumbnail (dev 3afbd32)
+**Done (simple words):** The game page on Roblox now has a thumbnail: our crew on the raft with a giant Big Sal behind them and big words "BEAT THE BOSS! SURVIVE 100 DAYS".
+
+- Brother A: "make 3 thumbnails for the game and pick the best and upload to game". Made 3 (raft by day, boss, night) from staged in-game shots plus text (tools/make-thumbnails.py, files in docs/thumbnails). Picked #2 (boss) and uploaded it on Creator Hub (Game details > thumbnail > Experience Detail Page); Roblox lists preview asset 106290312906258 (moderation may still be pending).
+- Note: Roblox still calls the game "Drowned World"; the hook words fit either name. Home Page thumbnails (personalized) are not set.
+
+**Waiting on brothers:** publishing the Guide/Career update; game name on Roblox; 2+ player test; boss plan yes.
+
+Reviewed dev up to 3afbd32
