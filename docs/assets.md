@@ -152,3 +152,6 @@ assets don't need a line unless they are uploaded as their own asset.
 | Creator Store image 17679796949 "icons/PlaceHolder/gold_medal" (The C O O L People) | Dock Badges button | Icons.Medal (rbxthumb link) |
 | Creator Store image 117288212045826 "Calendar Icon" (Medo Hub) | Dock Calendar button | Icons.Calendar (rbxthumb link) |
 | Creator Store image 7059346386 "Gear/Settings/Options Icon" (Mwystik) | Dock Settings button, tinted blue | Icons.Gear (rbxthumb link) |
+| Studio AI MaterialVariant "RaftRope" (color 102915814617192, normal 123121379685274, rough 72116402704958, metal 83616826090402) | "thick twisted hemp rope surface seen up close: diagonal twisted strands of coarse natural tan fibres, clear spiral grooves between strands, warm sandy brown, stylized bright game texture, tileable" | raft rope lashings and knots (default.project.json; RaftDeck fallback) |
+| Creator Store audio 134954058497351 "male_yawn_1" (CoolShk3d) | wake-up yawn | `Config.AUDIO_SFX.Yawn` |
+| Creator Store audio 115965873098851 "Exhale" (NNTTWW7) | wake-up breath out | `Config.AUDIO_SFX.Exhale` |
