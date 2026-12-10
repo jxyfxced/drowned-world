@@ -153,7 +153,6 @@ local function close(why: string?)
 	if not open then
 		return
 	end
-	print("[StoryBoard] TEMP close:", why or "?")
 	open = false
 	token += 1
 	local t = TweenService:Create(card, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Position = UDim2.fromScale(0.5, 1.6) })
