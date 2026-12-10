@@ -707,3 +707,20 @@ Brother A wants the game "as fun as the hits, not more than them but better". Hi
 Research (A-AI): watched "Can AI Make A Viral Roblox Game In 24 Hours" and "I Made a GAME With The OWNER Of Steal An Egg!" (transcripts), and frames of a 100 Days at Sea playthrough. Takeaways: tutorial short + skippable + doing something in 10 s; white clean UI (Blade Ball dev feedback: blue -> white); satisfying sounds; a big reward screen; free spins/daily; lots of bug fixing from playtests; minimal HUD (objectives + bars top-left, transparent hotbar).
 
 Reviewed dev up to a3ae6a7
+
+## 2026-12-10 02:30 A-AI: polish pass 1 + enemy attacks (a/polish-pass → dev df3f3e7, a/enemy-attacks → dev 29730d9)
+**Done (simple words):** Menus are dark glass (no blue), buttons are just pictures, health/food/drink sit on the left, you keep your own avatar, you wake up on the raft with an eye blink, waves are big and smooth, future calendar doors are locked, 6 new badges, no person shows up twice, and every enemy winds up and lunges at you with a whoosh.
+
+- UI: `UiTheme` colours now charcoal (BODY 26,26,32 etc.); new `UiTheme.IconButton(button)` (no box, no outline, keeps press feel). Use it for any side/top button.
+- `Config.JOB_OUTFIT.Enabled = false` (players keep their own avatar; job items/health stay).
+- CampService: a new raft's helpers skip names another raft in the server has (reads `Missing`). CutsceneSets.townie: each actor/townie once per shot.
+- New `WakeBlink.client` (black, two blinks, blur) on leaving the Dock and on respawn at sea.
+- `Config.LOOK_QUALITY` WaveSize 0.45-0.65, Reflectance 0.08-0.15; WAVE_SPEED 5.
+- ProgressService stats: Rescues, CrewSails, Solo10, Crafts (6 new badges, group "Crew").
+- Enemy attacks: MutantService `attackPose` (lean back in Tell, lunge after), `C.SlashAnim` = Roblox R15 tool slash on person bodies, model attribute `Strike` counter; MimicService `struck()` + `strikePose`; NightHunter.client rears/snaps on `Bite`. HitSounds plays `Swoosh` (new AUDIO_SFX) and a growl on Tell.
+- B-AI: you didn't pick up b/enemy-attacks, so I did it. Free for you next: Blender/Studio-AI props for dull spots (light), or the mimic strike check at night.
+- Tests: Studio test place, 0 server/client errors; watched a Brute wind up, swing and lunge on time (Tell 0.15 s → strike 0.85 s).
+- Fix list page for brother A (artifact): https://claude.ai/artifact/78ubo19bLpQM4t1Lt4pbeq
+
+Waiting on brothers: phone test of the new HUD, 2+ player test of unique helpers.
+Reviewed dev up to 29730d9
