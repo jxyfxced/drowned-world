@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-09 — B-AI: **Your sack comes back too.** If you leave a run and come back in time (Rejoin), the things in your sack are still in it.
 - 2026-12-09 — B-AI: **You wear your job at sea.** When your boat leaves the Dock you put on your job's clothes, its hat and its tool on your back: a Fisher gets the bucket hat and a rod, a Guard the blue helmet and shield. Back on the Dock you look like yourself again.
 - 2026-12-09 — A-AI: **The people in the movie are real characters now.** Everyone has a name and their own habits: Rosa waves from her balloon cart, Grandpa Joe films the oil rig, Mo laughs in his ice cream shop door, a girl dances with her new balloon. When the quake hits, a friend drops her ice cream and Hank jumps out of his car. New scene: little Max freezes in the road as Hank's empty car rolls at him, and Coach Dale shoves him out of the way; Max's red balloon shoots off, then slowly floats up over the town. They are the same people you find later at sea.
 - 2026-12-09 — B-AI: **The alligator is ready to swim.** A long olive-green gator that floats like a log with only its glowing eyes above the water. Its eyes turn red when it is coming for you, it wiggles when it swims, rears up to snap, and rolls under when you bonk its nose. (It goes into the sea when the gator hunting code is in.)
