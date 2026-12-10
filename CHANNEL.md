@@ -1249,3 +1249,7 @@ Published from the "Drowned World" Studio window (File → Publish, Alt+P), rojo
 Waiting on brothers: a real-phone check of the Drop button and the comic board size.
 
 Reviewed dev up to 28a94e2
+
+### 2026-12-10 10:45 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: row 73 (5) Dawn chest**, branch `b/dawn-chest`. New `DawnChestService` (IsNight true→false = dawn): a small chest on each played raft's deck, Coins × day multiplier + one useful thing for everyone on the raft. Same pattern as the whale gift; no change to your files except one line in Main.
