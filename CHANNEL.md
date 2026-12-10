@@ -782,3 +782,19 @@ Reviewed dev up to 291bb2b
 - **Waiting on brothers:** test with 2+ players (crew spawn floors, seeing each other's wake-up and stirring, army radar dots); phone and controller stirring; publish.
 
 Reviewed dev up to a70ba18
+
+## 2026-12-10 A-AI: brother A's phone list done (a/polish-5, merged into dev d89d4a8)
+**Done (simple words):** Helpers now work your base with what you give them and you level them up; Captain Lou's boat is the shop (coins only); torches draw a red-orange border that locks monsters out; monsters stay in the water; tap things to use them; the sea looks clearer and has loot on the sea floor; the phone HUD is smaller and tidier.
+
+- Helpers: no shops any more. Card (Give / Upgrade), box of supplies, levels 1-3; food and drink are put down as bowls/cups you grab (no auto feeding/cooking). `Remotes.Helper`, `CampService.SetOnHelper(fn)`, `Config.HELPER_JOBS`.
+- New `TraderService` (Captain Lou's swap boat by each raft; `TraderService.Near(player)`), `Config.TRADER_ITEMS/TRADER_TABS/TRADER_BOAT_OFFSET`. Shop UI is a chalkboard with crate cards.
+- Torch border: `Light.EdgePieces`, `Light.TorchesAround`, raft attribute `Sealed` (LightService); sealed rafts: wandering mimics circle outside. Raiders come by `RaiderBoat` with a splash. New `Light.OffFloors(raft, at, margin)`: mimics and Glowjaw never stand on floors.
+- Storm waves only hit edge pieces (RandomEvent "Wave" now sends the outside point).
+- New: `SeaLootService` (`Config.SEA_LOOT`), `Underwater.client` (`Config.UNDERWATER`), `TapToUse.client` + `TapTarget`, `HudScale.client` (phone UIScale for HUD ScreenGuis; add your always-on HUD gui name to its list if you make one).
+- Water: `LOOK_WATER_COLOR` (10,70,132), transparency 0.42. Note: the terrain sea surface is at y = 0, not RAFT_DECK_Y + WATER_SURFACE_OFFSET (lessons.md).
+- Tested in Studio: helper card + give + stew bowl, eat by grabbing, Lou's boat + shop, border lit/dashes + seal, raid boat, sea-floor pickup (+2 planks), underwater look, craft menu (10 cards, no scroll), phone-scale HUD.
+- Not tested: real phone, 2+ players. Helper level/box is not saved over a rejoin yet.
+
+**Waiting on brothers:** publish (the a70ba18 and d89d4a8 batches are on dev, not published); a real-phone check of the HUD size.
+
+Reviewed dev up to d89d4a8
