@@ -1364,7 +1364,8 @@ local Config = {
 	-- and it stays there longer (x PET_SHOULDER_STAY); hops/circles/hovers are short breaks.
 	PET_IDLE_WEIGHTS = { Hop = 0.15, Circle = 0.1, Shoulder = 0.65 }, -- the rest = Hover
 	PET_SHOULDER_STAY = 2.5,
-	PET_SHOULDER_OFFSET = Vector3.new(1.15, 1.95, 0.1), -- right, up, back from your HumanoidRootPart
+	PET_SHOULDER_OFFSET = Vector3.new(0.8, 2.25, 0.15), -- right, up, back from your HumanoidRootPart (R15 shoulder top ~ 0.7, 1.37)
+	PET_SHOULDER_SCALE = 0.6, -- the look shrinks while it sits there (at full PET_LOOK.Scale it's bigger than your head)
 	PET_IDLE_MIN = 5, -- seconds per idle action, at least
 	PET_IDLE_MAX = 11,
 	PET_CIRCLE_RADIUS = 20,

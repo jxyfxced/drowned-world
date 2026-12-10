@@ -19,7 +19,7 @@ looksFolder.Parent = workspace
 
 local TURN = CFrame.Angles(0, math.pi, 0) -- the sky-bird wing offsets face +Z; the gull body faces -Z like the server's
 
-type View = { src: Model, body: BasePart, mesh: BasePart, wings: { BasePart }, hinge: { CFrame }, wingOff: { CFrame }, phase: number, hidden: { BasePart } }
+type View = { src: Model, body: BasePart, mesh: BasePart, wings: { BasePart }, hinge: { CFrame }, wingOff: { CFrame }, phase: number, hidden: { BasePart }, seated: boolean? }
 local views: { [Model]: View } = {}
 
 local meshCache: { [string]: MeshPart | false } = {}
@@ -121,13 +121,19 @@ RunService.RenderStepped:Connect(function()
 		local fly = flying(src)
 		local bob = if fly then math.sin(t * LOOK.FlapSpeed + v.phase) * 0.15 else 0
 		local at = v.body.CFrame * CFrame.new(0, bob, 0)
+		local seated = false
 		if src:GetAttribute("Seated") and src:GetAttribute("State") == "Perch" then
 			-- on its owner's shoulder: glue it to the shoulder here, every frame (the server copy lags a network tick)
 			local owner = Players:GetPlayerByUserId(src:GetAttribute("OwnerId") or 0)
 			local hrp = owner and owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
 			if hrp and hrp:IsA("BasePart") then
 				at = hrp.CFrame * CFrame.new(Config.PET_SHOULDER_OFFSET)
+				seated = true
 			end
+		end
+		if v.seated ~= seated then -- small on the shoulder, full size again when it flies off
+			v.seated = seated
+			v.mesh.Size = LOOK.Body[3] * LOOK.Scale * (if seated then Config.PET_SHOULDER_SCALE else 1)
 		end
 		v.mesh.CFrame = at
 		local base = at * TURN
