@@ -1052,6 +1052,18 @@ local Config = {
 	PET_CIRCLE_RADIUS = 20,
 	PET_FOLLOW_DISTANCE = 60, -- studs from the raft core: further than this, the gull follows its owner and fetches there
 	PET_FOLLOW_HEIGHT = 7,
+	-- Pet gull look (PetLook.client, detail pass row 63; looks only, PetService's block gull stays as the real thing,
+	-- hidden on each client). Body = Studio AI gull with wings folded { MeshId, TextureId, size in mesh studs }, beak
+	-- points -Z like the server gull (8000 tris max). Wings = which BIRD_LOOKS kind lends its flapping wings while it
+	-- flies (Out / Back / Circle / Hover); folded away while it hops or rides a shoulder. Scale = size in game.
+	-- Empty Body id = the old blocks.
+	PET_LOOK = {
+		Body = { "84623822364539", "107709975036999", Vector3.new(1.144, 1.6, 1.666) },
+		Scale = 1.8,
+		Wings = "Gull",
+		WingScale = 1.5,
+		FlapSpeed = 9, -- radians per second of flap
+	},
 	PET_TALK_MIN = 25, -- seconds between lines
 	PET_TALK_MAX = 55,
 	PET_LINES = {
