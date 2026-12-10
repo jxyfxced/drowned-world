@@ -418,6 +418,24 @@ local Config = {
 	FISH_REEL_GAIN_PER_SEC = 0.22, -- progress per second while the fish is inside the catch zone
 	FISH_REEL_MAX_SECONDS = 30, -- the fish gets away after this long
 	FISH_EAT_COOLDOWN = 1, -- seconds between eating fish
+	-- Fishing fight (B-AI 2026-12-10, A-AI's "fishing feels flat"; FishMotion + FishingService + Fishing.client).
+	-- While reeling, the fish sometimes PULLS: it darts hard up or down the bar for a moment (more often for fish
+	-- with a higher FISH_TYPES Speed). Keeping the zone on a pulling fish builds line tension (TensionRise x Speed
+	-- per second); at 1 the line snaps. Let go for a beat and it drains (TensionDrain per second). Everyone sees the
+	-- bobber splash and tug during a pull; the reeler gets a "PULL!" flash, a red tension bar and a small shake.
+	FISH_FIGHT = {
+		Enabled = true,
+		FirstPullAfter = 1.5, -- seconds into the reel before the first pull
+		PullEvery = 3.2, -- seconds between pulls for a Speed 1 fish (divided by Speed)
+		PullJitter = 0.4, -- +-40% on that gap
+		PullSeconds = { 0.6, 1.1 }, -- how long one pull lasts
+		PullSize = 0.22, -- bar heights the fish darts at the peak of a pull
+		TensionRise = 0.9, -- tension per second x Speed while the zone stays on a pulling fish
+		TensionDrain = 0.6, -- tension per second back down otherwise
+		SplashRate = 45, -- bobber splash particles per second during a pull
+		BobberTug = 0.35, -- studs the bobber dips (and jiggles) during a pull
+		ShakeDegrees = 0.5, -- reeler's camera shake during a pull
+	},
 	FISH_NEEDS_ROD = true, -- casting needs a "FishingRod" item (crafted by hand, see CRAFT_RECIPES); not used up
 	-- Weight = how often it bites; Speed = how fast it darts on the reel bar (1 = calm);
 	-- Zone = catch zone height (fraction of the bar); Loss = progress lost per second outside the zone;
