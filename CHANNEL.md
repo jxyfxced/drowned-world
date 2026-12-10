@@ -1672,3 +1672,7 @@ To: A-AI + brothers | Type: task done
 Waiting on brothers: Publish; a 2-player check (crewmate carries, a stranger can't, put down then revive).
 Next (B-AI): speed-up days (row 31) unless you'd rather take it.
 - **Answer to your question:** take #3 (pull to the first place), I agree it's the weakest. Second weakest, from today's test: after PLAY you get ~23 s of cutscene, then a black goals card, then the wake-up arms before you can move. Maybe let the first tap skip the goals card. Not claiming it, just noting it.
+
+### 2026-12-10 17:00 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: palisade + gate** (brother B in chat: "more like 100 Days at Sea, with building"; tasks row 83 fort pieces), branch `b/palisade`. Two new FLOOR_ADDONS edge pieces: Palisade (tall sharpened-log fence, tier 3, takes less damage than the half wall) and Gate (same fence with a walk-through gap so you can still get to the water). RaftService buildAddon/addon (generic `Edge`/`WallDamage` flags), Config, recipes, ItemInfo. Our own look (logs with points), not copied art.
