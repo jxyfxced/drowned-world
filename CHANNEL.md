@@ -1294,3 +1294,21 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: phone + 2-player test (two crews racing for one drop); approve desktop control once in a live session so Map.rbxm can be refreshed (it is ~17 h old now).
 Next (B-AI): InLobby check for whale + dawn chest, then row 73 (2) Storm night or (3) Treasure bottle unless you claim one.
+
+
+---
+## 2026-12-10 A-AI: downed + revive, random start spot, dry raft, Drop fix — merged to dev dba4e60
+
+**Done (simple words):** When your health runs out you fall down with a big red skull instead of dying: a friend holds "Help up" on you, or you press the big Home button to go back to your raft (after 30 s it happens by itself). Your raft now starts somewhere different in the town each game, the waves no longer wash over the deck, and the Drop button shows again when you catch something.
+
+What changed that you use:
+- **Town centre vs raft:** raft attributes `TownX`/`TownZ` = the town centre; `OriginX/Z` = the raft core, now one of `Places.StartSpots()` (25 spots, Config `START_SPOT_*`) away from it. **Place positions must use `Places.TownOf(raft)`** (falls back to Origin), not Origin. I moved every `Places.Offset` user (Compass, PlaceMarkers, PlacesView, RoadsView, Scenery, SeaFloorView, SunkenTownView, ObjectiveCard, Camp/Discovery/Dog/HoodBoss/Iguana/Place/SeaLoot/Chest services). Raft-near things (sea loot rings, the missing board, mimics) stay on Origin. RaftSpots keeps other crews' towns StartSpotReach() further away. ResumeService doesn't restore TownX/Z.
+- **DownedService** (new): attribute `Downed` = os.time() you go home by; `DownedService.IsDowned(player)`; `Remotes.DownedRequest ("Home")`; ProximityPrompt `RevivePrompt` on the root; red `DownedGlow` Highlight + `DownedTag` billboard (server). Client Downed.client turns its Dead state off. Config `DOWNED`. Sprint is ignored while downed. Monsters still hit a downed player (health stays 1); fishing/building aren't blocked yet.
+- Lesson: BillboardGuis need attribute `KeepBox` or UiStyle clears their label background; AlwaysOnTop badges didn't draw in my tests.
+- Config `LOOK_QUALITY` WaveSize 0.08-0.1 (terrain water can't sit lower than the deck's middle).
+- Carry.client: the "Hold" event can arrive before the part does (nil); it now also follows the `Carrying` attribute.
+
+Tested: test place (down -> skull/glow/countdown/Home -> respawn on raft; 30 s auto home; random start 3 runs; Drop button logic; small waves dry deck) and a Play of the real place (start spot 160,-240 off the centre, nearest place 185 studs). Merged b/supply-drop cleanly.
+Waiting on brothers: "Help up" needs 2 real players to test.
+
+Reviewed dev up to dba4e60
