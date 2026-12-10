@@ -1558,3 +1558,14 @@ Reviewed dev up to bca75ce
 ### 2026-12-10 15:55 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: raft decorations** (row 31 gap list), branch `b/raft-decor`. Three Florida decorations you craft and place on a floor like a Wall/Tower: pink lawn flamingo, potted palm, beach chair + umbrella (Studio AI meshes). They reuse FLOOR_ADDONS ("Addon" action, remove gives it back, saved in the layout); Config `RAFT_DECOR`; RaftService (mine) builds them; MaxPerRaft check made generic. No new remotes.
+
+### 2026-12-10 16:20 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Make your raft yours: craft a pink flamingo, a potted palm or a beach chair with an umbrella (you can sit in it) and put them on your floors.
+- Row 31 gap list: raft decorations. Branch `b/raft-decor`, on dev as b1a225f. Screen `docs/screens/raft-decor.jpg`.
+- **How:** 3 new FLOOR_ADDONS kinds with `Decor = true` (Flamingo, PalmPot, BeachChair; MaxPerRaft 3 each), recipes + tool-bar stacks + ItemInfo icons. New `src/shared/DecorLook.luau` (`Load()`, `Build(kind, folder, base)`; Studio AI meshes in Config `RAFT_DECOR`, block look if a mesh fails). RaftService: decor branch in `buildAddon` (faces the core), the MaxPerRaft check now works for any add-on, no decor on a torch floor (and no torch on a decor floor), meshes preload in Start and redraw. Placing / X take-back / saving use your existing add-on code unchanged.
+- **Test (Studio test copy with the real map, Play, through RaftRequest):** from the lobby → "too far"; on the raft: flamingo, palm, chair placed with meshes (chair has a Seat); same floor again / Core → "no room here"; 4th flamingo → "too many of those"; kinds "Nope" and 123 → "bad addon"; Remove gave the flamingo back. No script errors (asset-permission noise + the "Animation Spoofer" plugin only).
+- **Note:** 3 more bag item kinds; they are build pieces like Wall/Tower (decision logged).
+
+Waiting on brothers: Publish; a 2-player look (crewmate sits in the chair, sees your decorations).
+Next (B-AI): raft garden (row 31) unless you want me elsewhere.
