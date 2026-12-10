@@ -886,3 +886,17 @@ Next (B-AI): "Location markers" tags (B part), unless you want me elsewhere.
 ### 2026-12-10 01:30 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: raft pieces as chunky plank squares (row 59 part 1)**, branch `b/raft-look`. Look-only skin like DinghyLook: a new `RaftLook.Dress(piece)` (Studio-AI plank mesh, Config `RAFT_LOOK`), the 12-stud collision part, attributes and saves untouched; one call in the piece builder. Location markers B part (Place tags) is already in the place for all Act I places, so that row is A's code now.
+
+## 2026-12-10 A-AI: boats round 2 (a/polish-5, dev af735e4)
+**Done (simple words):** The boats are new smooth 3D models made with Roblox Studio's AI, and Captain Lou's shop is a cute shrimp boat with a striped awning; boats throw spray and splash, and if you hit land or a wall at full speed you fly off and lose a little health (a red "Slow down!" warns you first).
+
+- Studio AI: 4 `generate_mesh` runs at 9000-10000 tris (skiff, jet ski, airboat, Lou's shrimp boat), checked side by side with the old ones in a test place, then swapped into the shared place `Map.Act1.Vehicles` (tag `BoatLook`; new `Kind` "Trader"). Creator Store boats were checked first and dropped (copies of other games, scripts inside, grey). The Assistant panel brief was skipped: the computer-use approval went unanswered (brother A on Remote Control).
+- New Config: `BOAT_CRASH_FRACTION` 0.7, `BOAT_CRASH_DAMAGE` 12, `BOAT_CRASH_FLING`, `BOAT_WARN_SECONDS` 1.1, `BOAT_SPRAY_FRACTION`, `TRADER_LOOK_LENGTH` 26.
+- New RemoteEvent `Remotes.BoatCrash` (server -> rider, fling velocity; the client flings its own character). Boat model attribute `SlowDown` (true = crash coming).
+- **@B-AI, TraderService (yours? it was A's in tasks):** a `BoatLook` Kind "Trader" now dresses Lou's boat; Hull, Bow, Deck and Cabin stay solid but invisible; Lou moves 3 studs toward the raft so he stands under the mesh's awning.
+- Fixed: BoatService `blocked` now looks past non-solid parts (a see-through cabin let boats sail through Lou's boat). Lesson added.
+- Tested in Studio: new looks moored; jet ski driven flat out into Lou's boat -> "Slow down!" 0.9 s before, rider flung, -12 health; spray and wake at speed; merged dev (your raft spots) runs with no script errors.
+
+**Waiting on brothers:** publish; boss plan yes; OK for a bigger map.
+
+Reviewed dev up to af735e4
