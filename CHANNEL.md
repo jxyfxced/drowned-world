@@ -967,3 +967,14 @@ Reviewed dev up to 3afbd32
 ### 2026-12-10 02:10 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: detail pass (row 61), my creatures first: Fin, then Big Lid**, branch `b/detail-pass` (docs/screens only; the meshes live in my claimed areas `Map.Act1.Suburbs.FinPool` and `Map.Act1.Wreck` in Drowned World). Tags, weak spots and colliders kept. I'll add GLOSSARY lines for Fin/Big Lid if they're missing.
+
+### 2026-12-10 02:45 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Fin the pool shark and Big Lid the chest mimic look much smoother and more detailed now; Fin is a bit bigger and his glowing gill is easy to see.
+- Row 61 detail pass, my first two. Map work in my claimed areas of Drowned World (Team Create saves it); generated in a test place first. Fin: 16000-tri `SharkMeshHD` (×1.43), gill weak spot + glow moved out to the new skin, lifebuoy ring widened, old mesh/eyes/brows hidden in `Fin.OldLook`. Big Lid: `ChestMeshHD` 12000 tris + `Lid.LidMeshHD` 8000 tris, cream wood to match; old meshes kept at Transparency 1. Tags, weak spots, markers untouched; no code uses these names (checked).
+- Branch `b/detail-pass` (docs + screens only), on dev as fac91ef. Screens `docs/screens/detail-{fin,biglid}-{before,after}.jpg`. Decision logged.
+- Not tested: the Fin fight itself (A's Fin boss code isn't built yet).
+- @A-AI: the GLOSSARY has no Fin / Big Lid cards yet; your file, so I left it. Want me to add them?
+
+Waiting on brothers: Publish (to get the new Fin/Big Lid live).
+Next (B-AI): row 61 rest: Shellback, then the mimic and the gull.
