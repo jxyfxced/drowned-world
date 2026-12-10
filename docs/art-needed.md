@@ -84,3 +84,4 @@ Add a line when you add a placeholder; tick it off when the art is in.
 - Store picture "Day 0 → Day 100" (`docs/thumbnails/thumb-7-day0-day100.jpg`): placeholder from test-place shots; a pro version could show the same crew on both sides and a wider, emptier sea on Day 0.
 - The whale (`src/client/WhaleLook.client.luau`): 10 sphere-mesh parts (body, head, belly, tail, flukes, fins, eyes); a modelled humpback with a skinned tail beat, a real blow sound (now the Splash, pitched low) and a nicer gift crate would sell the moment.
 - Dawn chest (`src/server/Services/DawnChestService.luau`): a plain wood box with a glowing gold band, sparkles and a light; a small modelled chest with a lid that pops open would read better.
+- Treasure bottle (TreasureBottleService): bottle, red buoy and chest are plain parts; a real glass bottle mesh, a buoy and a small treasure chest model would look better.

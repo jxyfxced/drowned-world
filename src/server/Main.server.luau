@@ -51,6 +51,7 @@ local ORDER = {
 	"WhaleService",
 	"DawnChestService",
 	"SupplyDropService",
+	"TreasureBottleService", -- B-AI: bottle -> note -> red buoy -> dive for a chest (uses Remotes.Explore)
 	"CutsceneService",
 	"BossService",
 	"HoodBossService",

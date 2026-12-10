@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (treasure bottles): Sometimes a glowing bottle floats near your raft. Read the note inside, follow the red buoy it marks, and dive down to a little treasure chest: coins and supplies for the whole crew.
 - 2026-12-10 (aliens, longer nights): Some nights a glowing alien saucer (a "Deep Light") rises out of the sea, beams little aliens onto your raft, then dips low with a red light: hit the light to drive it off and the whole crew gets coins. Nights now last 1.5 minutes like the popular games, so there's time for a real fight.
 - 2026-12-10 (axe, sacks, lost sack, notes): Everyone has an axe (key 5): chop palm trees on little sand islands around town for planks, or break into buildings twice as fast. F puts things in your sack or takes the last one out, whatever you're holding; craft a Big Sack to carry 10. When someone fully dies, their sack drops right there for 2 minutes and the crew can take it back. Notes now look like real paper notes.
 - 2026-12-10 (place lookouts): Every place in town now has a little wooden lookout beside it: climb the ladder for the view and read the note the survivors left up top; together the notes tell what happened in the weeks after the flood.

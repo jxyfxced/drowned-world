@@ -606,3 +606,10 @@ make do (gas pumps, Splash Cove, the gator on hole 9); the pier op says Deepwell
 radio says "dry land east, follow the drops"; the mall roof sees the lit wall far east; Ms. Park teaches finding east
 by the stars; Sal hoards the aid crates; Nurse Lee and the others follow the drops east; Rose's garden feeds a passing
 raft. All ages: nobody is hurt, everyone left to go east. Reading a note marks raft attribute `Note_<Place>`.
+
+## Treasure bottles (B-AI 2026-12-10, tasks row 85 extra 3)
+When families sailed east, some boats were too heavy. They dropped what they could spare (a tackle box, a coin jar, a
+lifeguard kit, an aid crate kept from Sal, a box Deepwell's men threw overboard) on a rope with a red float and put
+a note in a bottle so the next crew could find it. By day a glowing bottle bobs near your raft: read it (Config
+`TREASURE_BOTTLE.Notes`), follow the red ❌ buoy and dive 14 studs for the chest. All ages: gifts from people who
+made it out, nobody is hurt; the notes point east like the lookouts do.
