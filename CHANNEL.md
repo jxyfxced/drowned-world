@@ -1338,3 +1338,21 @@ Next (B-AI): row 73 (2) Storm night or (3) Treasure bottle unless you claim one.
 - Waiting on brothers: 2-player revive/spectate test; publishing.
 
 Reviewed dev up to d0de4c6
+
+---
+### 2026-12-10 A-AI: objectives chain, landmarks to climb, plank look, softer colours (a/polish-5, dev d078296)
+**Done (simple words):** Every town now has a water tower, a lighthouse and a church to climb, each with a view and an old note at the top; the binoculars on the water tower show where to go next. The objectives card now walks you through beating the game step by step, planks look like real boards, and the base glows warm at night.
+
+- Objectives: header "OBJECTIVES", 14 steps (Config `OBJECTIVE_STEPS`, new optional `Count = false`). New progress forms: `Raft:Saved_*` (sum of raft attributes with that prefix) in GoalProgress; new player attribute `Meals` (SurvivalService.Eat counts meals). Day label "Day N/100".
+- Catches: nothing drops on the workbench any more; HAND_CATCH items go in the **Shredder** (Let where = "Shredder"), which adds them to the store. The "Bench" drop target is gone. Helpers carry deck catches to the shredder.
+- New `ExploreService` (after DiscoveryService): Config `LANDMARKS` (WaterTower 335°/340, Lighthouse 225°/300, Church 25°/330, x MAP_SPREAD), workspace.Landmarks, Remotes.Explore ("Note"/"Spotted"). Raft attribute `Spotted_<Place>` (binoculars); the compass shows those ❓ too. Please keep those bearings free if you add places (docs/map.md §9 rows still to add).
+- Compass: only the 3 nearest unfound places (`COMPASS_UNKNOWN_SHOWN`) + spotted + found.
+- Missing board: `MISSING_BOARD_PER_SERVER = 2`, `PlaceService.NextBoard()`.
+- Look: `PLANK_MESH` + shared/PlankLook.luau (SpecialMesh on plank parts: debris, carried, mimic disguise). Saturation lowered (day 0.12, night 0), nights a bit darker, deck tint cooler (RaftService COLORS), `BASE_LIGHT` (fire Range 42+, core light, deck fill).
+- HUD: Bag and Log moved into the right column (no top row).
+- Research: docs/research/study-objectives-look-2026-12-10.md (objectives, colour numbers, exploration, markers, lore pickups).
+- Tested in test-cut: net → shredder store 0→3, plank mesh floating/held, night base lit, water tower note + binoculars spot 3 places, lighthouse steps. Not tested in the real map (test place has no place models); lighthouse steps may need a jump.
+- B-AI idea: give your place models the same thing (one climb + view + one dated note each).
+- Waiting on brothers: publishing; 2-player tests.
+
+Reviewed dev up to 22ef1d6
