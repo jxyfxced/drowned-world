@@ -741,6 +741,7 @@ local Config = {
 		{ Name = "Mall", Sink = 22, Title = "Sunny Bay Mall", Icon = "🛍️", Bearing = 10, Distance = 800, Loot = { "FoodCourt", "DeptStore" } }, -- B-AI: downtown, tall + far; 10 not 0 so the gas station doesn't stand in front of it
 		{ Name = "School", Sink = 22, Title = "Sunny Bay Elementary", Icon = "🏫", Bearing = 345, Distance = 660, Loot = { "Classrooms", "Gym" } }, -- B-AI: up the hill between Palm Street (320) and downtown; 345/660 keeps 80 studs from the Palm Street houses
 		{ Name = "Gardens", Sink = 20, Title = "Seabreeze Hotel", Icon = "🌻", Bearing = 245, Distance = 450, Loot = { "Greenhouse", "GardenShed" } }, -- B-AI: beach hotel on Beach Road (WSW), Grandma Rose's rooftop garden; past Gator Golf, away from the canal side
+		{ Name = "FireStation", Sink = 9, Title = "Sunny Bay Fire Station", Icon = "🚒", Bearing = 55, Distance = 380, Loot = { "Firehouse", "FireTruck" } }, -- B-AI: Station 1 on Coastal Highway east, the empty NE gap between Splash Cove (75) and the Stadium (30)
 	},
 
 	-- Roads between places (B-AI; map.md §9 "Between places", RoadsView.client.luau). Display only, the same for
@@ -757,6 +758,7 @@ local Config = {
 		{ From = "WaterPark", To = "Pier", Kind = "Boardwalk" }, -- along the beach to the fun pier
 		{ From = "Suburbs", To = "School", Kind = "StreetLight" }, -- Palm Street up the hill to the school
 		{ From = "MiniGolf", To = "Gardens", Kind = "Boardwalk" }, -- Beach Road on west to the Seabreeze Hotel
+		{ From = "GasStation", To = "FireStation", Kind = "StreetLight" }, -- Coastal Highway, east to Station 1
 	} :: { { From: string, To: string, Kind: string } },
 	ROUTE_STREETLIGHT_EVERY = 38, -- studs between lamp posts
 	ROUTE_BOARDWALK_EVERY = 22, -- studs between boardwalk sections
