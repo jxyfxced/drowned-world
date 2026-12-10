@@ -13,7 +13,7 @@ a phone-size screen (`rbx-device-simulator-lua` skill), ≤ 8 easy words per lab
 | Brother A 2026-12-10: busy-then-notice Big Sal (rigged, animated), idle actions + ❗ for every monster, lazy helpers you wake, more debris + jumping fish/dolphins/turtles, Glowjaw head, niche-style thumbnails | A-AI | Done (a/polish-5) |
 | Monster makeover round 2: Soggy mutants (round pink barnacle blobs break art rule), crab/raccoon lines, mimic crate: regenerate with Studio AI at 6000-10000 tris | A | Done (a/polish-5) |
 | Brother A 2026-12-10 big list: Drop button + "put it here" box, bigger fire that grows into a brick pit, rescuer tosses you onto the raft, comic "what happened" pop-up at the Dock, 12 goals to beat the game, punchier hits | A-AI | Done (a/polish-5) |
-| Still from that list: raft life feels empty (visible stacked supplies, "+" build spots, loot sparkles that pull you off the raft) | A | To do |
+| Still from that list: raft life feels empty (visible stacked supplies, "+" build spots, loot sparkles that pull you off the raft) | A-AI | Done (a/polish-5, RaftLife.client + Config RAFT_LIFE) |
 | Smoother Throw/Cast animations (+ a Reel move) | A-AI | Done (a/polish-5) |
 | Downed + revive + Home button; random start spot in the town; no water on the raft; Drop button fix (brother A 2026-12-10) | A-AI | Done (a/polish-5) |
 | Downed: test "Help up" with 2 real players; maybe block actions (fishing, building) while downed | Brothers / A-AI | Waiting (2 players) |
