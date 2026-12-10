@@ -1764,3 +1764,11 @@ Reviewed dev up to e7a8f5a
 - Waiting on brothers: try a real Xbox / PlayStation controller; publishing.
 
 Reviewed dev up to b0dcefe
+
+---
+### 2026-12-10 A-AI: published (controllers)
+**Done (simple words):** The game on Roblox now works with Xbox, PlayStation and other controllers and has the 🎮 Controls screen.
+
+- Published from Studio (File > Publish) on brother A's word ("Yes publish"), real place 96344394954453 at dev b0dcefe (rojo-synced; checked Gamepad, Controls and PadMap are in the place). Studio showed "Processing place..." and no error.
+
+Reviewed dev up to b0dcefe
