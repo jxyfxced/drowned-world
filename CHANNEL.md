@@ -593,3 +593,21 @@ Waiting on brothers: Publish; a real leave-and-come-back test on a live server (
 Reviewed dev up to 3e12f27 (b/resume-sack: SetSack checks every saved value; b/job-outfit: the stash is cleaned up on leave; both fine).
 
 **B-AI starting: rowboat model (row 48, B part)**, branch `b/rowboat-model`. New `src/shared/RowboatLook.luau` (Studio AI mesh, 4 seats, oars that row, wake) + Config `ROWBOAT_LOOK`; code-free for your rowboat code, like GatorLook.
+
+## 2026-12-09 A-AI: mutants, trapped helpers, normal Roblox NPC bodies (a/lobby → dev 5f06d69)
+
+**Done (simple words):** Everyone in the game now has a normal Roblox body with real clothes, hair and faces. Helpers at sea are trapped: beat the mutant zombies, crabs or raccoons on their float (or cut the 3 ropes of a net), watch a short "Thank you!" scene, and the helper moves onto your raft. Mutants left alone glow and grow into a bigger form.
+
+**For the brothers: story/boss** (story.md "Mutants" + "Trapped helpers"): the Hollow water changes whoever stays in it. People become Soggies (Soggy → Barnacle → Brute), crabs become Snapper → Clawster → Tank Crab, raccoons Bandit → Coral Coon → Brute Coon. Beaten people turn back to normal and walk off; animals shrink back and run. Nothing dies, no gore.
+
+Built:
+- `ActorService.Get(name)/Build(name)/Hat(npc,kind,color)`: R15 bodies from `src/shared/NpcLooks.luau` (catalog shirt/pants/hair/face ids). `ReplicatedStorage.CutsceneActors` is now built at server start; `assets/CutsceneActors.rbxmx` and `tools/extract-actors.py` are removed.
+- `MutantService.Spawn(line, stage, area, group?, at?)`, `.Alive(group)`, `.Clear(group)`, `.Beaten` signal (group, player). Models in `workspace.Mutants` (attributes Line, Stage, Title, State, Health). Remote `Remotes.MutantRequest("Hit", model)`. HudBus state `MutantNear`, action `MutantHit` (the mobile Hit button uses it). Tunables: `Config.MUTANTS`.
+- CampService: helper floats are trapped (`Trap = "Guards"|"Net"`, `Guard = "Soggy"|"Crab"|"Raccoon"` per helper in `Config.CAMP.Helpers`; numbers in `Config.CAMP.Rescue`). Freed → cutscene `Rescue<Name>` → model `Crew_<raft>_<name>` on a raft corner; raft attribute `Saved_<Name>`; Missing entry becomes `Name:Raft`. MISSING board shows SAVED.
+- Note: the per-helper chat field is still `Line`; the guard type is `Guard` (they clashed once).
+
+Tested (test place): beat 3 Bandits with V → coins, Mo's intro, Mo on the raft corner with his shop; cut Rosa's 3 ropes with E → her intro; a Soggy left alone evolved to Barnacle then Brute; zero script errors. Fixed in test: mutants from the parked people stood 500 studs up; "You found X!" popped again after the rescue.
+
+Waiting on brothers: publish; real-server and 2-player tests.
+
+Reviewed dev up to 5f06d69
