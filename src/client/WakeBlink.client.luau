@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local BirdRig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BirdRig"))
 local Audio = require(script.Parent:WaitForChild("Audio")) :: any
 
 local player = Players.LocalPlayer
@@ -113,8 +114,8 @@ local function myRaft(): Instance?
 		or rafts:FindFirstChild(`Raft_{player.UserId}`)
 end
 
--- A gull: the Studio AI gull meshes (Config.BIRD_LOOKS.Gull) with flapping wings, else a plain-parts gull.
-type Gull = { model: Model, body: BasePart, wings: { BasePart }, hinge: { CFrame }, off: { CFrame } }
+-- A gull: the ready-made flapping bird (BirdRig), else the Studio AI gull meshes (Config.BIRD_LOOKS.Gull), else plain parts.
+type Gull = { model: Model, body: BasePart, wings: { BasePart }, hinge: { CFrame }, off: { CFrame }, rig: BirdRig.Rig? }
 local function makeGull(parent: Instance): Gull
 	local m = Instance.new("Model")
 	m.Name = "WakeGull"
@@ -125,6 +126,13 @@ local function makeGull(parent: Instance): Gull
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 		p.Parent = m
 		return p
+	end
+	-- the ready-made bird whose own wings flap (shared/BirdRig), like the sky gulls
+	local rig = BirdRig.Build("Gull")
+	if rig then
+		rig.model.Name = "WakeGull"
+		rig.model.Parent = parent
+		return { model = rig.model, body = rig.body, wings = {}, hinge = {}, off = {}, rig = rig } :: any
 	end
 	local look = (Config :: any).BIRD_LOOKS and (Config :: any).BIRD_LOOKS.Gull
 	if look then
@@ -528,6 +536,9 @@ local function wakeScene(): boolean
 		local face = if (ahead - birdPos).Magnitude > 0.01 then CFrame.lookAt(birdPos, ahead) else CFrame.new(birdPos)
 		local bank = CFrame.Angles(0, 0, math.sin(t * 1.3) * 0.25)
 		local bodyCf = face * bank * (if (gull :: any).mesh and not (Config :: any).BIRD_LOOKS.Gull.BeakForward then CFrame.Angles(0, math.pi, 0) else CFrame.identity)
+		if gull.rig then
+			BirdRig.Pose(gull.rig, math.sin(t * 9) * 0.8)
+		end
 		gull.body.CFrame = bodyCf
 		local flap = math.sin(t * 9) * 0.6
 		for i, w in gull.wings do

@@ -38,6 +38,8 @@ type Rec = {
 	actionAt: number,
 	nextAction: number,
 	alertAt: number,
+	attackAt: number,
+	attackSeen: { [string]: any },
 	bubble: BillboardGui?,
 	parts: { BasePart },
 	partsAt: number,
@@ -152,9 +154,14 @@ local function track(model: Model, kind: any)
 		actionAt = 0,
 		nextAction = os.clock() + rng:NextNumber(0.5, 3),
 		alertAt = -100,
+		attackAt = -100,
+		attackSeen = {},
 		parts = {},
 		partsAt = -100,
 	}
+	for _, key in kind.Attack or {} do -- counters as they are now; only a later bump is a bite
+		recs[model].attackSeen[key] = model:GetAttribute(key) or 0
+	end
 	model.Destroying:Once(function()
 		recs[model] = nil
 	end)
@@ -212,6 +219,16 @@ local function offsetFor(rec: Rec, now: number, state: string): CFrame
 		y += ease(since / 0.45) * 1.4 * s
 		pitch -= ease(since / 0.45) * math.rad(10) * s
 	end
+	local L = C.Lunge
+	local hit = (now - rec.attackAt) / L.Seconds
+	if hit >= 0 and hit < 1 then -- the bite: a fast snap forward (first quarter), then ease back
+		local k = if hit < 0.25 then math.sin(hit / 0.25 * math.pi / 2) else 1 - (hit - 0.25) / 0.75
+		k = k * k * (3 - 2 * k)
+		local z = -L.Forward * k * s
+		y += L.Rise * math.sin(hit * math.pi) * s
+		pitch -= math.rad(L.Dip) * k * s
+		return CFrame.new(0, y, z) * CFrame.Angles(pitch, yaw, roll)
+	end
 	local a = rec.action
 	if a and state == "Calm" and rec.speed <= 1.5 then
 		local p = (now - rec.actionAt) / (LENGTH[a] or 1)
@@ -265,6 +282,17 @@ RunService.RenderStepped:Connect(function(dt: number)
 		local far = (pos - camPos).Magnitude > C.Range
 
 		local state = stateOf(rec)
+		-- a bite counter went up: play the attack move
+		if rec.kind.Attack then
+			for _, key in rec.kind.Attack do
+				local v = model:GetAttribute(key) or 0
+				if v ~= rec.attackSeen[key] then
+					rec.attackSeen[key] = v
+					rec.attackAt = now
+					rec.action = nil
+				end
+			end
+		end
 		local wasCalm = rec.calm
 		rec.calm = state == "Calm"
 		if wasCalm == true and (state == "Alert" or state == "Tell") then

@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local BirdRig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BirdRig"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BirdRequest") :: RemoteEvent
 
 local player = Players.LocalPlayer
@@ -19,7 +20,7 @@ local looks = Instance.new("Folder")
 looks.Name = "BirdLooks"
 looks.Parent = workspace
 
-type Look = { model: Model, body: BasePart, wings: { BasePart }, wingOff: { CFrame }, hinge: { CFrame }?, rest: { BasePart }, restOff: { CFrame }, phase: number, marker: BillboardGui, turn: CFrame? }
+type Look = { model: Model, body: BasePart, wings: { BasePart }, wingOff: { CFrame }, hinge: { CFrame }?, rest: { BasePart }, restOff: { CFrame }, phase: number, marker: BillboardGui, turn: CFrame?, rig: BirdRig.Rig? }
 local views: { [BasePart]: Look } = {}
 
 local function part(m: Model, size: Vector3, color: Color3, shape: Enum.PartType?): Part
@@ -113,6 +114,15 @@ end
 
 local function build(src: BasePart): Look
 	local kind = src:GetAttribute("Kind")
+	local rigLook = (Config :: any).BIRD_RIG and (Config :: any).BIRD_RIG[if typeof(kind) == "string" then kind else ""]
+	if rigLook then
+		local rig = BirdRig.Build(kind :: string)
+		if rig then
+			rig.model.Parent = looks
+			local span = 11 * rigLook.Scale
+			return { model = rig.model, body = rig.body, wings = {}, wingOff = {}, rest = {}, restOff = {}, phase = math.random() * 6, marker = marker(rig.body, span * 0.45), turn = nil, rig = rig }
+		end
+	end
 	local look = (Config.BIRD_LOOKS or {})[if typeof(kind) == "string" then kind else ""]
 	if look then
 		local v = buildMesh(kind :: string, look)
@@ -281,6 +291,10 @@ RunService.RenderStepped:Connect(function(dt)
 		v.body.CFrame = cf
 		local swoop = src:GetAttribute("Swoop") == true
 		local flap = math.sin((t + v.phase) * (if swoop then 6 else 10)) * (if swoop then 0.25 else 0.7)
+		if v.rig then
+			local F = (Config :: any).BIRD_FLAP
+			BirdRig.Pose(v.rig, math.sin((t + v.phase) * (if swoop then F.SwoopSpeed else F.Speed)) * (if swoop then F.SwoopSize else F.Size))
+		end
 		for i, w in v.wings do
 			local side = if i == 1 then -1 else 1
 			if v.hinge then

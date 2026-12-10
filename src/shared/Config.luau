@@ -700,12 +700,15 @@ local Config = {
 		Range = 140, -- studs from the camera
 		Every = { 2.5, 6 }, -- seconds between idle actions
 		Strength = 1, -- how big the wobble is
+		-- Attack move (brother A 2026-12-10 "simple attack animation"): when a counter in a folder's Attack list goes
+		-- up (the server bumps it on every bite), the creature lunges forward with its nose down, then springs back.
+		Lunge = { Seconds = 0.42, Forward = 1.6, Dip = 18, Rise = 0.35 }, -- studs, degrees, studs (times Strength)
 		PersonIdle = "103827613185770", -- Studio AI generate_animation: scratches head, looks round (person-shaped ones)
 		Folders = {
-			Mutants = { Calm = { "Idle" }, Tell = { "Tell" }, Alert = { "Chase", "Evolve" } },
-			Iguanas = { Calm = { "Idle" }, Tell = { "Hiss" }, Alert = { "Chase" } },
-			Dogs = { Calm = { "Idle", "Stay" }, Tell = { "Growl" }, Alert = { "Chase" } },
-			Mimics = { Attr = "Revealed", Actions = { "Twitch" }, CalmDrift = true, Strength = 0.6 }, -- a plank that twitches
+			Mutants = { Calm = { "Idle" }, Tell = { "Tell" }, Alert = { "Chase", "Evolve" }, Attack = { "Strike", "Hits" } },
+			Iguanas = { Calm = { "Idle" }, Tell = { "Hiss" }, Alert = { "Chase" }, Attack = { "Nips" } },
+			Dogs = { Calm = { "Idle", "Stay" }, Tell = { "Growl" }, Alert = { "Chase" }, Attack = { "Bites" } },
+			Mimics = { Attr = "Revealed", Actions = { "Twitch" }, CalmDrift = true, Strength = 0.6, Attack = { "Strike" } }, -- a plank that twitches
 			HoodBosses = { Calm = { "Sleep" }, Alert = { "Fight" }, Strength = 0.6, NoPersonIdle = true }, -- his own Busy animation
 		},
 	},
@@ -2133,6 +2136,15 @@ local Config = {
 	} :: { [string]: { Weight: number, Health: number, Food: number, Size: number, Body: Color3, Wing: Color3, Beak: Color3 } },
 	-- Studio AI bird meshes (body + 2 wings, so wings flap). Off = offset from the body, in mesh studs; Scale = size in
 	-- game. Their beaks point +Z (Bird.client turns them round). Missing kind = built from parts.
+	-- Sky birds drawn as one ready-made bird whose own wings flap (shared/BirdRig, brother A 2026-12-10: "actual wings
+	-- flap not added ones"). Scale: 1 = an 11-stud wingspan. Color = plain colour (no feathers); Tint = feathers tinted.
+	-- A kind missing here falls back to BIRD_LOOKS below.
+	BIRD_RIG = {
+		Gull = { Scale = 0.4, Color = Color3.fromRGB(246, 248, 252) },
+		Cormorant = { Scale = 0.42, Tint = Color3.fromRGB(90, 190, 180) },
+		Pelican = { Scale = 0.55, Tint = Color3.fromRGB(255, 225, 170) },
+	} :: { [string]: any },
+	BIRD_FLAP = { Speed = 9, SwoopSpeed = 5, Size = 0.9, SwoopSize = 0.3 }, -- wing beats (radians/s) and how far
 	-- 2026-12-10 brother A "birds look dull, new birds better wings": brighter Studio AI birds (one generation each,
 	-- split into body + left wing + right wing; docs/assets.md). BeakForward = the beak is at the mesh's -Z already
 	-- (no half turn in Bird.client).
