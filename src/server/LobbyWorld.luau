@@ -393,7 +393,42 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	local wallM = Instance.new("Model")
 	wallM.Name = "NewsWall"
 	wallM.Parent = world
-	part(wallM, "Wall", V(46, 16, 1.6), CFrame.lookAt(at(34, 144, 9), at(34, 120, 9)), RGB(235, 230, 220), Enum.Material.Brick)
+	local wallPart = part(wallM, "Wall", V(46, 16, 1.6), CFrame.lookAt(at(34, 144, 9), at(34, 120, 9)), RGB(235, 230, 220), Enum.Material.Brick)
+	-- Its back (seen from the back of the plaza) is a painted beach mural, not bare grey brick (A-AI 2026-12-10,
+	-- "clean artwork like the hits"): sky, a sun, the sea in two blues and white foam waves.
+	do
+		local mural = surface(wallPart, 16)
+		mural.Name = "Mural"
+		mural.Face = Enum.NormalId.Back
+		local function paint(name: string, pos: UDim2, size: UDim2, color: Color3, round: number?): Frame
+			local f = Instance.new("Frame")
+			f.Name = name
+			f.Position = pos
+			f.Size = size
+			f.BackgroundColor3 = color
+			f.BorderSizePixel = 0
+			f.Parent = mural
+			if round then
+				local c = Instance.new("UICorner")
+				c.CornerRadius = UDim.new(round, 0)
+				c.Parent = f
+			end
+			return f
+		end
+		local sky = paint("Sky", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), RGB(120, 210, 245))
+		local g = Instance.new("UIGradient")
+		g.Rotation = 90
+		g.Color = ColorSequence.new(RGB(90, 190, 240), RGB(200, 240, 255))
+		g.Parent = sky
+		paint("Sun", UDim2.fromScale(0.72, 0.1), UDim2.fromScale(0.13, 0.36), RGB(255, 214, 80), 0.5)
+		paint("SeaFar", UDim2.fromScale(0, 0.52), UDim2.fromScale(1, 0.2), RGB(40, 160, 210))
+		paint("SeaNear", UDim2.fromScale(0, 0.7), UDim2.fromScale(1, 0.3), RGB(20, 120, 190))
+		for i = 0, 6 do -- foam crests
+			paint("Wave", UDim2.fromScale(-0.04 + i * 0.16, 0.66), UDim2.fromScale(0.13, 0.1), RGB(245, 252, 255), 0.5)
+		end
+		paint("Boat", UDim2.fromScale(0.2, 0.44), UDim2.fromScale(0.14, 0.12), RGB(235, 90, 70), 0.3)
+		paint("Sail", UDim2.fromScale(0.25, 0.18), UDim2.fromScale(0.05, 0.27), RGB(255, 255, 255), 0.2)
+	end
 	local head = part(wallM, "Header", V(46, 3, 1.8), CFrame.lookAt(at(34, 144, 18.5), at(34, 120, 18.5)), RGB(200, 40, 50), Enum.Material.SmoothPlastic)
 	label(surface(head, 24), "Text", "WHAT HAPPENED TO SUNNY BAY", UDim2.fromScale(0.02, 0.1), UDim2.fromScale(0.96, 0.8), WHITE, Enum.Font.GothamBlack)
 	-- Walk up and tap "Read": the comic pop-up opens again (StoryBoard.client).
