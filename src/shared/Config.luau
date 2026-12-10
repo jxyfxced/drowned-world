@@ -297,6 +297,15 @@ local Config = {
 	BOAT_ACCEL = 14, -- studs a second, each second
 	BOAT_TURN = 1.6, -- radians a second at full speed
 	BOAT_RETURN_SECONDS = 90, -- left empty this long away from the raft: it drifts home
+	-- Dinghy look (B-AI, DinghyLook.luau): a Studio AI mesh skin (white boat, red stripe, benches, outboard) over
+	-- BoatService's part boat, which stays as invisible collision. Mesh = "" keeps the part look.
+	BOAT_LOOK = {
+		Mesh = "rbxassetid://135315832758646",
+		Texture = "rbxassetid://77866218567668",
+		Size = Vector3.new(4.4, 2.4, 8.6), -- stretched to the part boat (hull 4.4 wide, bow to motor ~9)
+		Offset = Vector3.new(0, 0.6, -0.6), -- from the Hull centre: bottom at the hull bottom, bow at the wedge tip
+		Hide = { "Hull", "Stripe", "Floor", "Bow", "Rail", "Bench", "Motor", "MotorCap", "Prop", "DriverSeat" },
+	},
 
 	-- Light and the safe circle (brother A 2026-12-09: "torches give the raft its circle perimeter, expanded based on
 	-- where the torch is and what kind"). Like the campfire circle in the survival hits: the light is your base. Mimics
