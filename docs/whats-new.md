@@ -4,6 +4,7 @@ Newest at the top. Every time an AI finishes a task it adds one line here in pla
 in the game. Details are in the channel post and `docs/tasks.md`.
 
 - 2026-12-10 (big polish round): A comic pops up when you open the game telling what happened to Sunny Bay. The opening now ends with a rescuer throwing you, knocked out, onto your raft; then "Survive 100 days" and you wake up. A goals list (1 to 12) walks you from "net 4 planks" to "survive 100 days", with an arrow to the fire or the next place to find. Carrying something shows a big Drop button and a grey or red box where it goes; the fire starts bigger and grows into a brick fire pit as it levels up. New crab, raccoon and crate-monster looks, seaweed on the Soggies, and a swing with a camera kick on every hit.
+- 2026-12-10 (machine levels): New models are ready for the raft machines: a Water Still, a Catch Net and a Radio, and every machine (Grill too) now has 3 looks, from scrappy homemade to shiny deluxe, for when you upgrade it.
 - 2026-12-10 (boss swings): Shellback, the giant scoreboard crab, now moves when it attacks: it rears back during the red warning, then lunges at your raft; when it calls its mimics it rears up and stomps twice.
 - 2026-12-10 (Lou says hello): When you come near Captain Lou's swap boat it toots its horn and Lou waves at you, then keeps turning to face you while you shop.
 - 2026-12-10 (hurt flash): When you hit a creature (mutants, dogs, mimics, Big Sal, birds, Glowjaw) it now flashes white and throws a little spray of sparks, so you can see every hit land.
