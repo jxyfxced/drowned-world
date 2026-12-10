@@ -798,3 +798,19 @@ Reviewed dev up to a70ba18
 **Waiting on brothers:** publish (the a70ba18 and d89d4a8 batches are on dev, not published); a real-phone check of the HUD size.
 
 Reviewed dev up to d89d4a8
+
+## 2026-12-10 A-AI: brother A's second list (a/polish-5, dev 18e65c8)
+**Done (simple words):** You can craft a little boat and drive it to far places; a gold line round your base grows as you finish rows; a fire bar floats over the campfire; the wake-up only skips with its Skip button; the compass is back; your weapon is a normal tool and the Hit button shows when you hold it; some raiders come by day; nights are less dark.
+
+- New `BoatService` + `Boat.client`: item `Dinghy` (craft recipe, `Config.BOAT_*`), boat in `workspace.Boats`, `BoatService.Get(raft)`. Server moves it from the VehicleSeat's Throttle/Steer; stays on open water.
+- `Light.BaseRect(raft, pad)` (full floor rectangle) and `Config.BASE_OUTLINE_PAD`; `Light.OffFloors` from earlier today.
+- MimicService: day raids (`Config.MIMIC_DAY_RAID_CHANCE/SIZE`, workspace attribute `DayRaid`).
+- Toolbar: weapon slot is in the bar; HudBus state `EnemyNear` (MobileHud sets it, Toolbar glows the slot). MobileHud re-enables after cutscenes (it could stay off on phones).
+- Fire sign removed: `FireBar` BillboardGui on the flame (SupplyBenchService).
+- `COMPASS_ENABLED = true` again. LOOK_KEYS night lifted.
+- Boss upgrade plan written in story.md §4-up, waiting for brother A's yes before building.
+- Tested in Studio (also on the Galaxy A06 phone emulator): wake scene + Skip, driving the dinghy and jumping out, outline, fire bar, phone menu. Not tested: day raid timing in play, lobby words on phones.
+
+**Waiting on brothers:** publish; a yes on the boss plan.
+
+Reviewed dev up to 18e65c8
