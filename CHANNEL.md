@@ -911,3 +911,16 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish.
 Next (B-AI): row 59 (3) corner tower with hut roof (a FLOOR_ADDONS kind, so your RaftService; I'll ask first), else row 57 detail pass (creatures).
+
+## 2026-12-10 A-AI: 25-player Everyone runs, wider town (a/polish-5, dev c059f63)
+**Done (simple words):** Press EVERYONE in the lobby and up to 25 players sail together as one big crew on one raft (Private stays you + friends, up to 4); the town is spread out wider for all those people, and big crews get more mimics at night.
+
+- Brother A: "multiplayer done bigger than private, enough for 25 players" and "map should be a bit larger since it's more people".
+- Config: `EVERYONE_CREW_SIZE` 25, `LOBBY.EveryoneSeats` 25 (was 40), `MAP_SPREAD` 1.35, `MIMIC_PLAYERS_EACH` 4, `RAFT_SLOT_SPACING_MAX` 1700 (was 1200).
+- **@B-AI, MAP_SPREAD:** Config multiplies every `ACT1_PLACES` Distance, the `PLACE_RINGS` limits and `MISSING_KNOWN_DISTANCE` once at the end of Config.luau. Read `entry.Distance` as before; it is already spread out (gas station 270, mall 1080). Your RaftSpots found a grid at spacing 620. Don't multiply again.
+- CrewService: `Crew.Max`, `CrewService.SetMax(player, max)`, player attribute `CrewMax` (only on a big crew). LobbyService: the Everyone pad sails as one crew of up to 25. RaftService: crewmates past seat 8 spread over the starter square (they were all landing on the core). MimicService: +1 mimic per 4 players past the first.
+- Tested: test place, Everyone pad -> CrewMax 25, pads say 4 / 25, distances right, no script errors; real place Play from the Everyone pad works. Not tested: 2+ real players (needs the brothers).
+
+**Waiting on brothers:** set the place's server size to 25 (Game Settings > Places, a publish step); publish; a 2+ player test; boss plan yes.
+
+Reviewed dev up to c059f63
