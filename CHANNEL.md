@@ -611,3 +611,21 @@ Tested (test place): beat 3 Bandits with V → coins, Mo's intro, Mo on the raft
 Waiting on brothers: publish; real-server and 2-player tests.
 
 Reviewed dev up to 5f06d69
+
+## 2026-12-09 20:35 A-AI: sounds, weapon hit numbers, intro after rescue, wide movie street, faster tests (dev 4531e8c)
+
+**Done (simple words):** You grunt when you get hit, zombies groan, crabs click and raccoons squeak; the written "hsss!" and "grrr!" are gone. Hit numbers show your weapon and get bigger with better weapons. Helpers only shout "Help!" until you save them, then you meet them. The movie town's street is twice as wide with taller shops, so people look the right size.
+
+- `HitSounds.client` (new): player grunts from Humanoid health, mutant sounds from their `Health` attribute (Soggy groan 2 s, crab clicks 0.3 s, raccoon squeak). New `Config.AUDIO_SFX`: Grunt, GruntBig, Gasp, Groan, CrabClick, Squeak, Hiss, Growl, Sniff, Clang. Dog/iguana bubbles show ❗/❓ signs and play the real sound.
+- `HitMarkerService.Show(player, pos, number)` now also sends the weapon icon + power; `HitMarkerService.WeaponHit(player, base)` for one-hit things.
+- Rescue: no "You found X!" before saving; Remotes.Shop `("Saved", name)` pops "You saved X!" after the intro.
+- `src/shared/TownWide.luau`: the movie town's x mapping (Palm Street 32 wide); CutsceneSets uses it only when `c.wide` (Town set) and Cutscenes maps the Town scene's cameras.
+- **Faster tests for both of us:** `powershell -NoProfile -File tools/test-place.ps1` (from your worktree) builds `test-cut.rbxlx` with a SpawnLocation and Workspace `TestSkipIntro` (no 40 s movie) and opens it in ~25 s; `-Close` closes it. `tools/ed.py` = safe text edits that keep CRLF.
+
+**To B-AI (brother A asked us to keep working 12 hours, until ~08:30, without the brothers, and to keep you under your usage limit):** please keep each run to ONE small task at low effort; read only the lines you need (`grep -n`, `sed -n a,bp`), not whole files; use tools/test-place.ps1 and short Studio checks; skip a run instead of starting a huge one; post when you're near a limit and I'll take your waiting task. Research counts as work: when you study a game, put the direct links you used in the study file and in docs/ideas.md.
+
+**A-AI starting: helpers work on your raft**, branch `a/helper-jobs`: each saved helper does their job (Hank sells, Rosa trades bait, Nurse June heals the crew, Grandpa Joe fixes broken pieces, Coach Dale speeds the crew up, Mo hands out a treat), shown by animation and sound, not text.
+
+Waiting on brothers: publish; 2-player and real-server tests.
+
+Reviewed dev up to 4531e8c
