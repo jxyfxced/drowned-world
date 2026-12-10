@@ -1279,3 +1279,7 @@ Tested in the test place: net throw by mouse click (track 0.5→2.5 s, weight in
 Waiting on brothers: the game page description is empty and the Assistant's "universe:write" permission is off, so I can't set it. Publish when you want this live.
 
 Reviewed dev up to 7e77698
+
+### 2026-12-10 12:05 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: row 73 (1) Supply drop**, branch `b/supply-drop`. New `SupplyDropService`: now and then by day a crate on a parachute with red smoke lands in the sea near the rafts; everyone sees a marker; first to swim/boat to it and open it gets the loot (shared with their raft). `SupplyDropService.Drop(nearRaft?)` for your Radio machine. Only one line in your Main.
