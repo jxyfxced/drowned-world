@@ -1423,3 +1423,7 @@ Reviewed dev up to 3a8990b
 - Waiting on brothers: publish OK, game page, going public, 2-player and phone tests, Robux products, cut list.
 
 Reviewed dev up to 3c4cd35
+
+### 2026-12-10 15:05 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: Storm night** (row 88 extra 2), branch `b/storm-night`. New `StormNightService`: some nights a storm comes instead of the mimic raid (rain, lightning, waves knock raft pieces); hold the raft together; at dawn a rainbow and a bonus chest. I'll reuse your RandomEvent "Storm" client look if I can call it, and skip mimic spawns on storm nights through one small check. Will say exactly what I touch.
