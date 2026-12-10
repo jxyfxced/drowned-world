@@ -2,7 +2,7 @@
 -- "What happened" comic pop-up (brother A 2026-12-10, with a 99 Nights screenshot: "this board should be improved
 -- like the reference and it should pop up when game opens like the popular games"). When you arrive at the Dock it
 -- opens once per visit: a red banner, four black-and-white comic panels (Config.STORY_BOARD) that pop in one by one,
--- one short line under each, and one big green PLAY button that closes it. Tapping the news wall on the Dock (its
+-- one short line under each, and a round X that closes it. Tapping the news wall on the Dock (its
 -- "Read" prompt) opens it again. Display only.
 
 local Players = game:GetService("Players")
@@ -122,19 +122,23 @@ for i, p in board.Panels do
 	panels[i] = f
 end
 
+-- A round red X on the card's corner (brother A 2026-12-10: "there's two [Play buttons] when spawning in lobby,
+-- replace with close button"): the Dock's own PLAY is the only Play button.
 local play = Instance.new("TextButton")
-play.Name = "Play"
-play.AnchorPoint = Vector2.new(0.5, 1)
-play.Position = UDim2.fromScale(0.5, 0.95)
-play.Size = UDim2.fromScale(0.3, 0.15)
-play.Font = Enum.Font.FredokaOne
-play.TextScaled = true
-play.Text = "PLAY"
+play.Name = "Close"
+play.AnchorPoint = Vector2.new(0.5, 0.5)
+play.Position = UDim2.new(1, -8, 0, 8)
+play.Size = UDim2.fromOffset(46, 46)
+play.BackgroundColor3 = Color3.fromRGB(235, 70, 70)
+play.TextSize = 24
+play.Text = "X"
 play.TextColor3 = Color3.new(1, 1, 1)
+play.ZIndex = 5
 play.Parent = card
-UiTheme.Chunky(play, "go")
+UiTheme.Chunky(play, "close")
+play.Font = Enum.Font.GothamBlack -- FredokaOne has no X weight that reads at this size
 local pc = Instance.new("UICorner")
-pc.CornerRadius = UDim.new(0.3, 0)
+pc.CornerRadius = UDim.new(0.5, 0)
 pc.Parent = play
 
 local open = false

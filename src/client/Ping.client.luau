@@ -325,8 +325,12 @@ phoneButton.Parent = gui
 round(phoneButton)
 
 local function refreshPhone()
-	phoneButton.Visible = P.Enabled and HudBus.IsTouch() and player:GetAttribute("InCutscene") == nil
+	phoneButton.Visible = P.Enabled
+		and HudBus.IsTouch()
+		and player:GetAttribute("InCutscene") == nil
+		and player:GetAttribute("InLobby") ~= true -- the Dock has no crew to ping (it sat under the Badges button)
 end
+player:GetAttributeChangedSignal("InLobby"):Connect(refreshPhone)
 phoneButton.Activated:Connect(function()
 	if busy() then
 		return

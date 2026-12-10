@@ -99,7 +99,44 @@ local function tool(model: Model, kind: string, hand: CFrame, color: Color3)
 end
 
 -- A standing job character, feet at cf's position, facing cf's look vector. Anchored, no collision.
+-- A real character for the class when one is loaded (Config.CLASS_AVATARS; JobsService puts them in
+-- ReplicatedStorage.ClassModels): brother A 2026-12-10 "upgrade all classes characters like popular games".
+-- Stands with its feet on cf, facing cf's front (-Z), anchored, no scripts.
+local function avatarFor(job: { [string]: any }, cf: CFrame): Model?
+	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("ClassModels")
+	local src = folder and folder:FindFirstChild(job.Id)
+	if not (src and src:IsA("Model")) then
+		return nil
+	end
+	local m = src:Clone()
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanTouch = false
+			d.CanQuery = true
+		elseif d:IsA("LuaSourceContainer") then
+			d:Destroy()
+		end
+	end
+	local hum = m:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
+	local box, size = m:GetBoundingBox()
+	local _, yaw, _ = box:ToEulerAnglesYXZ()
+	local flat = CFrame.new(box.Position) * CFrame.Angles(0, yaw, 0)
+	local bottom = flat * CFrame.new(0, -size.Y / 2, 0)
+	m:PivotTo(cf * bottom:ToObjectSpace(m:GetPivot()))
+	m.Name = job.Id
+	return m
+end
+
 function JobLook.Build(job: { [string]: any }, cf: CFrame): Model
+	local real = avatarFor(job, cf)
+	if real then
+		return real
+	end
 	local look = job.Look or {}
 	local skin: Color3 = look.Skin or Color3.fromRGB(234, 184, 146)
 	local shirt: Color3 = look.Shirt or Color3.fromRGB(90, 120, 160)

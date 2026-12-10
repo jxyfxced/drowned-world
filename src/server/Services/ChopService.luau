@@ -18,6 +18,7 @@ local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Pl
 local CarryService = require(script.Parent:WaitForChild("CarryService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local PlaceService = require(script.Parent:WaitForChild("PlaceService"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
 local ChopService = {}
 
@@ -191,6 +192,9 @@ local function chop(player: Player, target: any)
 	if typeof(target) ~= "Instance" then
 		return
 	end
+	if InventoryService.Get(player, "Axe") < 1 then
+		return -- the axe is crafted now (CRAFT_RECIPES), not a starter tool
+	end
 	local now = os.clock()
 	if now - (lastChop[player] or 0) < C.Cooldown then
 		return
@@ -242,7 +246,7 @@ end
 function ChopService.Start()
 	remote.OnServerEvent:Connect(function(player: Player, action: any, arg: any)
 		if action == "Hold" and typeof(arg) == "boolean" then
-			GearService.ShowInHand(player, if arg then AXE else nil, AXE.Name)
+			GearService.ShowInHand(player, if arg and InventoryService.Get(player, "Axe") >= 1 then AXE else nil, AXE.Name)
 		elseif action == "Chop" then
 			chop(player, arg)
 		end

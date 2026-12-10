@@ -298,6 +298,51 @@ local function shopPart(model: Model, name: string, size: Vector3, cf: CFrame, c
 	return p
 end
 
+-- The class characters (Config.CLASS_AVATARS, Studio AI avatars): loaded once into ReplicatedStorage.ClassModels so
+-- the shop mannequins and the Classes picker (JobLook.Build) use them; the block figure stays where one is missing.
+local function loadAvatars()
+	local ids = Config.CLASS_AVATARS or {}
+	if next(ids) == nil then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "ClassModels"
+	for jobId, assetId in ids do
+		local ok, got = pcall(function()
+			return game:GetService("InsertService"):LoadAsset(assetId)
+		end)
+		local body = ok and got and got:FindFirstChildWhichIsA("Model", true)
+		if ok and got and got:FindFirstChildOfClass("Humanoid") then
+			body = got
+		end
+		if body then
+			for _, d in body:GetDescendants() do
+				if d:IsA("LuaSourceContainer") then
+					d:Destroy()
+				end
+			end
+			body.Name = jobId
+			body.Parent = folder
+		else
+			warn("[JobsService] class avatar did not load:", jobId, assetId, got)
+		end
+	end
+	folder.Parent = ReplicatedStorage
+	-- swap the block mannequins already standing in the shop
+	local shop = workspace:FindFirstChild("JobsShop", true)
+	if shop then
+		for _, job in Config.CLASSES do
+			local old = shop:FindFirstChild(job.Id)
+			if old and old:IsA("Model") and folder:FindFirstChild(job.Id) then
+				local feet = old:GetPivot() * CFrame.new(0, -3, 0) -- the block figure's pivot is its torso, 3 up
+				local new = JobLook.Build(job, feet)
+				old:Destroy()
+				new.Parent = shop
+			end
+		end
+	end
+end
+
 local function buildShop(booth: BasePart)
 	if workspace:FindFirstChild("JobsShop", true) then
 		return
@@ -396,6 +441,7 @@ function JobsService.Start()
 			buildShop(booth)
 		end
 	end
+	task.spawn(loadAvatars)
 	CollectionService:GetInstanceAddedSignal("LobbyJobs"):Connect(function(booth)
 		if booth:IsA("BasePart") then
 			buildShop(booth)

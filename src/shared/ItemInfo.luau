@@ -42,6 +42,7 @@ local BASE: { [string]: Info } = {
 	Floor = { Icon = "🟫", Title = "Floor" },
 	Junk = { Icon = "🗑️", Title = "Junk" },
 	FishingRod = { Icon = "🎣", Title = "Fishing Rod" },
+	Axe = { Icon = "🪓", Title = "Axe" },
 	Radar = { Icon = "📡", Title = "Radar" },
 	MilitaryRadar = { Icon = "🛰️", Title = "Army Radar" },
 	Sardine = { Icon = "🐟", Title = "Sardine" },

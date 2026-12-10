@@ -221,8 +221,8 @@ local Config = {
 	-- Drag them (aim) and let go over the Fire, the Shredder or the Pot; let go anywhere else and they lie loose on
 	-- the deck (raiders can steal loose things!). Hold the bag key / button to put a carried thing in your bag.
 	SACK_SIZE = 5, -- things the sack holds (99 Nights starts at 5); Carry "Sack"/"Unsack"
-	-- The Axe (ChopService; brother A 2026-12-10 "add the axe"; 99 Nights hands you an old axe at the start): always in
-	-- your tool bar (key 5). Chop palms on the little sand islets round the town for planks, and break into buildings
+	-- The Axe (ChopService; brother A 2026-12-10 "add the axe", then "axe isn't starter, have to craft it"): crafted by
+	-- hand (CRAFT_RECIPES, 3 planks), then it sits in your tool bar (key 5). Chop palms on the little sand islets round the town for planks, and break into buildings
 	-- faster than by hand. Islets: a few per town between the places; a chopped palm grows back after Regrow seconds.
 	CHOP = {
 		Hits = 4, Planks = 3, Regrow = 180, Reach = 11, Cooldown = 0.45, BreakMult = 2,
@@ -281,6 +281,13 @@ local Config = {
 	MIMIC_SPEED = 6, -- studs per second while disguised (drifting)
 	MIMIC_CHASE_SPEED = 11, -- studs per second once revealed
 	MIMIC_MAX_HEALTH = 60,
+	-- Creatures on a roof / island / deck (mutants, iguanas, dogs) only go for a player standing on their own patch
+	-- (its footprint + this margin, studs); off it they mind their own business and wander (brother A 2026-12-10:
+	-- "monsters should only attack when in perimeter, otherwise they mind their business").
+	MONSTER_PERIMETER_MARGIN = 4,
+	-- Lite mode (LiteMode.client): under BelowFps for SlowSeconds in a row (after Warmup seconds) this device drops
+	-- sun shadows, bloom, sun rays and far blur. Look only.
+	LITE_MODE = { BelowFps = 40, SlowSeconds = 4, Warmup = 20 },
 	MIMIC_AGGRO_RANGE = 22, -- studs: a revealed mimic goes for a player this close (else a raft piece)
 	MIMIC_LEASH = 45, -- studs from the raft core: it won't chase a player further out than this
 	MIMIC_ATTACK_RANGE = 5, -- studs from its body centre to the target
@@ -371,6 +378,7 @@ local Config = {
 	CRAFT_RECIPES = {
 		{ Name = "FishingRod", Tier = 0, Amount = 1, Cost = { Plank = 2, Plastic = 1 } },
 		{ Name = "Floor", Tier = 0, Amount = 1, Cost = { Plank = 2 } }, -- a raft floor in your hand (tool bar); by hand, anywhere
+		{ Name = "Axe", Tier = 0, Amount = 1, Cost = { Plank = 3 } }, -- brother A 2026-12-10: "axe isn't starter, have to craft it"
 		{ Name = "Rope", Tier = 1, Amount = 1, Cost = { Plastic = 2 } },
 		{ Name = "Spear", Tier = 0, Amount = 1, Cost = { Plank = 2, Scrap = 1 } }, -- the first real weapon (the start is a butter knife)
 		{ Name = "Crowbar", Tier = 1, Amount = 1, Cost = { Scrap = 3, Plank = 1 } }, -- gear (docs/gear.md)
@@ -2171,6 +2179,10 @@ local Config = {
 	-- Beanie, Wide, Top, Hood, Band), HatColor, Tool (Rod, Axe, Shield, Box, Tank, Ring, Pan, Lamp, Wrench, Rope,
 	-- Bag, Stick, Map), ToolColor.
 	CLASS_DEFAULT = "Fisher",
+	-- Real characters for the classes (brother A 2026-12-10: "upgrade all classes characters like popular games"):
+	-- class Id = model asset id of a Studio AI avatar (docs/assets.md). JobsService loads them (InsertService) for the
+	-- shop mannequins and the Classes picker; a class without one keeps the JobLook block figure.
+	CLASS_AVATARS = {} :: { [string]: number },
 	FREE_JOBS = 3,
 	JOB_BUY_COOLDOWN = 0.5, -- seconds between two buy requests from one player
 	-- Job outfit in the run (JobsService + JobLook.Dress): when the boat leaves the Dock the player wears the

@@ -346,6 +346,14 @@ local function playerRoot(player: Player): (BasePart?, Humanoid?)
 end
 
 -- Nearest live player level with the perch within `range` (flat studs from the iguana).
+-- On its own roof / deck? (Config.MONSTER_PERIMETER_MARGIN)
+local function onPerch(perch: Perch, at: Vector3): boolean
+	local p = perch.cf:PointToObjectSpace(at)
+	local edge = Config.MONSTER_PERIMETER_MARGIN
+	return math.abs(p.X) <= perch.half.X + edge and math.abs(p.Z) <= perch.half.Y + edge
+end
+IguanaService.OnPerch = onPerch
+
 local function nearestPlayer(ig: Iguana, range: number): (Player?, BasePart?, Humanoid?)
 	local here = worldOf(ig).Position
 	local best, bestRoot, bestHum, bestD = nil, nil, nil, range
@@ -354,7 +362,7 @@ local function nearestPlayer(ig: Iguana, range: number): (Player?, BasePart?, Hu
 		if root and hum then
 			local dy = root.Position.Y - 3 - ig.perch.cf.Y
 			local d = Vector3.new(root.Position.X - here.X, 0, root.Position.Z - here.Z).Magnitude
-			if math.abs(dy) <= Config.IGUANA_VERTICAL_RANGE and d <= bestD then
+			if math.abs(dy) <= Config.IGUANA_VERTICAL_RANGE and d <= bestD and onPerch(ig.perch, root.Position) then
 				best, bestRoot, bestHum, bestD = player, root, hum, d
 			end
 		end
@@ -418,7 +426,8 @@ local function step(ig: Iguana, dt: number, now: number)
 		local here = worldOf(ig).Position
 		local flatD = if root then Vector3.new(root.Position.X - here.X, 0, root.Position.Z - here.Z).Magnitude else math.huge
 		local dy = if root then root.Position.Y - 3 - ig.perch.cf.Y else math.huge
-		if not (root and hum) or flatD > Config.IGUANA_GIVE_UP_RANGE or math.abs(dy) > Config.IGUANA_VERTICAL_RANGE or isNight() then
+		if not (root and hum) or flatD > Config.IGUANA_GIVE_UP_RANGE or math.abs(dy) > Config.IGUANA_VERTICAL_RANGE or isNight()
+			or not onPerch(ig.perch, (root :: BasePart).Position) then
 			ig.target = nil
 			setState(ig, "Idle", now + 2)
 		else

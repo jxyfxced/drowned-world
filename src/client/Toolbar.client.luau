@@ -27,8 +27,8 @@ local TOOLS: { Tool } = {
 	-- Your weapon is a plain slot named after it (brother A 2026-12-10: "it shouldn't be a fight thing, that should
 	-- only be a button after a weapon is in hand"): pick it, then the big Hit button shows (MobileHud) / click swings.
 	{ Name = "Weapon", Icon = "🍴", Label = "Butter Knife", Key = Enum.KeyCode.Four },
-	-- The Axe (ChopService, Chop.client): chop palms for planks, break into buildings faster. Everyone has one.
-	{ Name = "Axe", Icon = "🪓", Label = "Axe", Key = Enum.KeyCode.Five },
+	-- The Axe (ChopService, Chop.client): chop palms for planks, break into buildings faster. Crafted (3 planks).
+	{ Name = "Axe", Icon = "🪓", Label = "Axe", Key = Enum.KeyCode.Five, Needs = "Item_Axe" },
 }
 -- Piece stacks: the first takes key 2 (where the Build hammer was), the next ones 5, 6, ... (4 = Fight)
 local PIECE_KEYS = { Enum.KeyCode.Two, Enum.KeyCode.Six, Enum.KeyCode.Seven, Enum.KeyCode.Eight, Enum.KeyCode.Nine } -- 5 = Axe

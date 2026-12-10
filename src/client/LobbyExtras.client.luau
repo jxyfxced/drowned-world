@@ -54,16 +54,55 @@ end
 -- before that 2026-12-09: not Pearls, something that makes sense in a flooded city). Saved under the old name "Pearls".
 local pearls = Instance.new("TextLabel")
 pearls.Name = "Pearls"
-pearls.AnchorPoint = Vector2.new(0.5, 0)
-pearls.Position = UDim2.new(0.5, 0, 0, 74)
-pearls.Size = UDim2.fromOffset(170, 52)
-pearls.BackgroundTransparency = 1 -- no box, like the hits' currency (icon + number)
+-- Bottom-left corner on a dark pill with a green + (brother A 2026-12-10: "diamonds go on bottom left corner with +
+-- button"), like the hits' currency. On a phone it sits just above the thumbstick. The + opens Quests, where Sea
+-- Glass is earned (a Robux shop behind it waits on the brothers).
+pearls.AnchorPoint = Vector2.new(0, 1)
+pearls.Position = UDim2.new(0, 14, 1, -14)
+pearls.Size = UDim2.fromOffset(150, 44)
+pearls.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
+pearls.BackgroundTransparency = 0.25
+pearls.TextXAlignment = Enum.TextXAlignment.Left
 pearls.Font = UiTheme.TITLE_FONT
-pearls.TextSize = 34
+pearls.TextSize = 28
 pearls.TextColor3 = UiTheme.TEXT
 pearls.Text = "💎 0"
 pearls.Parent = gui
-UiTheme.Text(pearls, 34)
+UiTheme.Text(pearls, 28)
+do
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.5, 0)
+	c.Parent = pearls
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 12)
+	pad.Parent = pearls
+	UiTheme.Outline(pearls, UiTheme.INK, 3)
+end
+local morePearls = Instance.new("TextButton")
+morePearls.Name = "More"
+morePearls.AnchorPoint = Vector2.new(0.5, 0.5)
+morePearls.Position = UDim2.new(1, -4, 0.5, 0)
+morePearls.Size = UDim2.fromOffset(40, 40)
+morePearls.BackgroundColor3 = Color3.fromRGB(80, 200, 90)
+morePearls.Text = ""
+morePearls.ZIndex = pearls.ZIndex + 2
+morePearls.Parent = pearls
+UiTheme.Chunky(morePearls, "go")
+do
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.5, 0)
+	c.Parent = morePearls
+	-- the + is a child label: the button's gloss gradient would tint its own text
+	local plus = Instance.new("TextLabel")
+	plus.BackgroundTransparency = 1
+	plus.Size = UDim2.fromScale(1, 1)
+	plus.Font = Enum.Font.GothamBlack
+	plus.TextSize = 30
+	plus.TextColor3 = UiTheme.TEXT
+	plus.Text = "+"
+	plus.ZIndex = morePearls.ZIndex + 1
+	plus.Parent = morePearls
+end
 local function refreshPearls()
 	pearls.Text = `💎 {tonumber(player:GetAttribute("Pearls")) or 0}` -- shown as Sea Glass 💎 (saved as "Pearls"; was Tickets, brother A 2026-12-10 "i don't like tickets")
 end
@@ -120,6 +159,9 @@ for i, b in { { "Quests", "📜" }, { "Badges", "🏅" }, { "Calendar", "🎄" }
 	dots[b[1]] = dot
 end
 buttons.Calendar.Visible = false -- December only (state.Advent.On)
+morePearls.Activated:Connect(function()
+	openOnly("Quests") -- where Sea Glass is earned
+end)
 -- A small tab under the buttons slides them off the right edge and back; a red dot on it when something waits.
 local setTabDot = UiTheme.HideTab(gui, { { rightBox, UDim2.fromOffset(220, 0) } }, 1, UDim2.new(1, -14, 0.36, 96 + 42 + 8), 64, ">", "<")
 -- Phones (brother A 2026-12-10: "put lobby ui higher for mobile"): on a short screen the lower row sat on Roblox's
@@ -127,11 +169,16 @@ local setTabDot = UiTheme.HideTab(gui, { { rightBox, UDim2.fromOffset(220, 0) } 
 local function fitButtons()
 	local cam = workspace.CurrentCamera
 	local short = cam ~= nil and cam.ViewportSize.Y < 500
-	local y, step = if short then 0.25 else 0.36, if short then 86 else 96
+	-- phones: the grid starts at the very top (brother A 2026-12-10 "move up, it's all over the jump button") and the
+	-- buttons shrink a bit; the pearl counter moves up off the thumbstick
+	local y, step = if short then 0 else 0.36, if short then 78 else 96
+	local first = if short then 42 else 0
 	for i, name in { "Quests", "Badges", "Calendar", "Settings" } do
 		local col, row = (i - 1) % 2, (i - 1) // 2
-		buttons[name].Position = UDim2.new(1, -14 - (1 - col) * 92, y, row * step)
+		buttons[name].Size = if short then UDim2.fromOffset(74, 74) else UDim2.fromOffset(84, 84)
+		buttons[name].Position = UDim2.new(1, -14 - (1 - col) * (if short then 80 else 92), y, first + row * step)
 	end
+	pearls.Position = UDim2.new(0, 14, 1, if short then -116 else -14)
 	-- the hide tab sat on the jump button; on a phone the buttons no longer cover anything, so it goes
 	local tab = gui:FindFirstChild("HideTab")
 	if tab and tab:IsA("GuiObject") then

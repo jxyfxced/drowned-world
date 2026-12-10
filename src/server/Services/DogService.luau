@@ -352,7 +352,7 @@ local function nearestPlayer(dog: Dog, range: number): (Player?, BasePart?)
 		if root then
 			local dy = root.Position.Y - 3 - perch.cf.Y
 			local d = Vector3.new(root.Position.X - here.X, 0, root.Position.Z - here.Z).Magnitude
-			if math.abs(dy) <= D.VerticalRange and d <= bestD then
+			if math.abs(dy) <= D.VerticalRange and d <= bestD and IguanaService.OnPerch(perch, root.Position) then
 				best, bestRoot, bestD = player, root, d
 			end
 		end
@@ -418,7 +418,8 @@ local function stepWild(dog: Dog, dt: number, now: number)
 		local here = worldOf(dog).Position
 		local flatD = if root then Vector3.new(root.Position.X - here.X, 0, root.Position.Z - here.Z).Magnitude else math.huge
 		local dy = if root then root.Position.Y - 3 - perch.cf.Y else math.huge
-		if not (root and hum) or flatD > D.GiveUpRange or math.abs(dy) > D.VerticalRange then
+		if not (root and hum) or flatD > D.GiveUpRange or math.abs(dy) > D.VerticalRange
+			or not IguanaService.OnPerch(perch, (root :: BasePart).Position) then
 			dog.target = nil
 			setState(dog, "Idle", now + 2)
 		else

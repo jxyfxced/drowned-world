@@ -123,54 +123,57 @@ arrow.Text = "⬇"
 arrow.Parent = arrowHolder
 TweenService:Create(arrow, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.fromOffset(0, 12) }):Play()
 
--- Aboard: the countdown card.
+-- Aboard: a slim dark bar at the bottom middle, where PLAY was (brother A 2026-12-10: the old wooden card filled the
+-- middle of a phone screen and covered the people on the boat). "1/4 👤   18   [Leave]".
 local card = Instance.new("Frame")
 card.Name = "Aboard"
 card.AnchorPoint = Vector2.new(0.5, 1)
-card.Position = UDim2.new(0.5, 0, 1, -30)
-card.Size = UDim2.fromOffset(420, 150)
+card.Position = UDim2.new(0.5, 0, 1, -22)
+card.Size = UDim2.fromOffset(330, 62)
+card.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
+card.BackgroundTransparency = 0.2
 card.Visible = false
 card.Parent = gui
-UiTheme.Skin(gui, card, "Boat", "⛵", function()
-	remote:FireServer("Leave")
-end)
-UiTheme.Story(card, "wood") -- a boat's wooden sign
-local cardClose = card:FindFirstChild("Close")
-if cardClose then
-	cardClose:Destroy() -- the big Leave button below does it
+do
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.5, 0)
+	c.Parent = card
+	UiTheme.Outline(card, UiTheme.INK, 3)
 end
-local ribbon = card:FindFirstChild("Ribbon") :: TextLabel?
+local ribbon: TextLabel? = nil
 
 local count = Instance.new("TextLabel")
 count.Name = "Count"
-count.Position = UDim2.fromOffset(16, 30)
-count.Size = UDim2.new(0.5, -16, 0, 60)
+count.Position = UDim2.fromScale(0.04, 0.1)
+count.Size = UDim2.fromScale(0.3, 0.8)
 count.BackgroundTransparency = 1
 count.Font = UiTheme.TITLE_FONT
-count.TextSize = 40
+count.TextScaled = true
 count.TextColor3 = UiTheme.TEXT
 count.Text = "1/4 👤"
 count.Parent = card
+UiTheme.Word(count)
 
 local timer = Instance.new("TextLabel")
 timer.Name = "Timer"
-timer.Position = UDim2.new(0.5, 0, 0, 22)
-timer.Size = UDim2.new(0.5, -16, 0, 76)
+timer.Position = UDim2.fromScale(0.34, 0.02)
+timer.Size = UDim2.fromScale(0.24, 0.96)
 timer.BackgroundTransparency = 1
 timer.Font = UiTheme.TITLE_FONT
-timer.TextSize = 64
+timer.TextScaled = true
 timer.TextColor3 = Color3.fromRGB(255, 225, 120)
-timer.TextStrokeTransparency = 0.4
 timer.Text = "20"
 timer.Parent = card
+UiTheme.Word(timer)
+timer.TextColor3 = Color3.fromRGB(255, 225, 120)
 local timerScale = Instance.new("UIScale")
 timerScale.Parent = timer
 
 local leave = Instance.new("TextButton")
 leave.Name = "Leave"
-leave.AnchorPoint = Vector2.new(0.5, 1)
-leave.Position = UDim2.new(0.5, 0, 1, -10)
-leave.Size = UDim2.fromOffset(200, 40)
+leave.AnchorPoint = Vector2.new(1, 0.5)
+leave.Position = UDim2.new(1, -8, 0.5, 0)
+leave.Size = UDim2.new(0.38, 0, 1, -14)
 leave.TextSize = 22
 leave.Text = "Leave"
 leave.Parent = card
@@ -196,9 +199,9 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 
 local jobButton = Instance.new("TextButton")
 jobButton.Name = "Job"
-jobButton.AnchorPoint = Vector2.new(0, 0.5)
-jobButton.Position = UDim2.new(0, 14, 0.5, 0)
-jobButton.Size = UDim2.fromOffset(92, 92)
+jobButton.AnchorPoint = Vector2.new(0, 0)
+jobButton.Position = UDim2.new(0, 14, 0, 16)
+jobButton.Size = UDim2.fromOffset(80, 80)
 jobButton.Text = ""
 jobButton.Parent = gui
 
@@ -210,36 +213,48 @@ local function fitShort()
 	local short = cam ~= nil and cam.ViewportSize.Y < 500
 	title.Visible = not short
 	goal.Visible = not short
-	play.Size = if short then UDim2.fromOffset(270, 74) else UDim2.fromOffset(320, 92)
-	play.Position = UDim2.new(0.5, 0, 1, if short then -84 else -24)
+	-- brother A 2026-12-10: "play button is too big", "play button stays lower bottom middle": a phone has room
+	-- between the thumbstick and the jump button for a 200-wide PLAY at the very bottom.
+	play.Size = if short then UDim2.fromOffset(200, 58) else UDim2.fromOffset(250, 72)
+	play.Position = UDim2.new(0.5, 0, 1, if short then -10 else -22)
+	playText.TextSize = if short then 40 else 48
 	arrowHolder.Position = UDim2.new(0.5, 0, 1, -118)
 	arrowHolder.Visible = not short -- no room above PLAY on a phone (it hit the pearl counter); PLAY says it all
-	card.Position = UDim2.new(0.5, 0, 1, if short then -6 else -30) -- phones: under the pearl counter (the card never reaches the stick or jump button)
-	jobButton.Position = UDim2.new(0, 14, if short then 0.4 else 0.5, 0)
+	card.Position = UDim2.new(0.5, 0, 1, if short then -10 else -22) -- where PLAY sits
+	card.Size = if short then UDim2.fromOffset(280, 54) else UDim2.fromOffset(330, 62)
+	-- top-left (the pearl counter sits in the bottom-left corner, LobbyExtras)
+	jobButton.Position = UDim2.new(0, 14, 0, if short then 4 else 16)
 end
 fitShort()
 if workspace.CurrentCamera then
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitShort)
 end
--- Just the word "Classes", big and outlined, no box (brother A 2026-12-10: "should just say classes and a red dot if
--- players have enough currency to upgrade the class they have"). The red dot: Pearls enough AND the quest done.
+-- A picture with a small "Classes" under it, like the Quests / Badges buttons (brother A 2026-12-10: "make classes
+-- text smaller and add icon"; before: just the big word). The red dot: Pearls enough AND the quest done.
 UiTheme.IconButton(jobButton)
+local jobPic = Instance.new("TextLabel")
+jobPic.Name = "Pic"
+jobPic.BackgroundTransparency = 1
+jobPic.Position = UDim2.fromScale(0.12, 0.02)
+jobPic.Size = UDim2.fromScale(0.76, 0.64)
+jobPic.TextScaled = true
+jobPic.Text = ""
+jobPic.Parent = jobButton
+UiTheme.Word(jobPic)
+Icons.Put(jobPic, "👥", 0)
 local jobWord = Instance.new("TextLabel")
 jobWord.Name = "Word"
 jobWord.BackgroundTransparency = 1
-jobWord.AnchorPoint = Vector2.new(0, 0.5)
-jobWord.Position = UDim2.fromScale(0, 0.5)
-jobWord.Size = UDim2.new(1.5, 0, 0, 34)
+jobWord.Position = UDim2.fromScale(-0.1, 0.66)
+jobWord.Size = UDim2.fromScale(1.2, 0.3)
 jobWord.TextScaled = true
-jobWord.TextXAlignment = Enum.TextXAlignment.Left
 jobWord.Text = "Classes"
 jobWord.Parent = jobButton
 UiTheme.Word(jobWord)
-jobButton.Size = UDim2.fromOffset(92, 48)
 local jobDot = Instance.new("Frame")
 jobDot.Name = "Dot"
 jobDot.AnchorPoint = Vector2.new(0.5, 0.5)
-jobDot.Position = UDim2.new(1.42, 0, 0.5, -16)
+jobDot.Position = UDim2.new(1, -6, 0, 6)
 jobDot.Size = UDim2.fromOffset(18, 18)
 jobDot.BackgroundColor3 = Color3.fromRGB(235, 40, 40)
 jobDot.Visible = false

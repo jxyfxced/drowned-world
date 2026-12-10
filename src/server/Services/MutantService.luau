@@ -554,6 +554,13 @@ local function evolve(m: Mutant)
 	end)
 end
 
+-- On its own patch? (Config.MONSTER_PERIMETER_MARGIN)
+local function onPatch(m: Mutant, at: Vector3): boolean
+	local p = m.area.cf:PointToObjectSpace(at)
+	local edge = Config.MONSTER_PERIMETER_MARGIN
+	return math.abs(p.X) <= m.area.half.X + edge and math.abs(p.Z) <= m.area.half.Y + edge
+end
+
 local function nearestPlayer(m: Mutant): (Player?, number, Humanoid?)
 	local best, bestD, bestH = nil, C.AggroRange, nil
 	local here = m.root.Position
@@ -561,7 +568,7 @@ local function nearestPlayer(m: Mutant): (Player?, number, Humanoid?)
 		local char = p.Character
 		local r = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local h = char and char:FindFirstChildOfClass("Humanoid")
-		if r and h and h.Health > 0 and p:GetAttribute("InLobby") ~= true and math.abs(r.Position.Y - m.area.cf.Position.Y) <= C.VerticalRange then
+		if r and h and h.Health > 0 and p:GetAttribute("InLobby") ~= true and math.abs(r.Position.Y - m.area.cf.Position.Y) <= C.VerticalRange and onPatch(m, r.Position) then
 			local d = (Vector3.new(r.Position.X, 0, r.Position.Z) - Vector3.new(here.X, 0, here.Z)).Magnitude
 			if d < bestD then
 				best, bestD, bestH = p, d, h
