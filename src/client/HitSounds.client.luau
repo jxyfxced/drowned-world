@@ -78,7 +78,18 @@ local function watchMutant(m: Instance)
 			play(m, name, m:GetPivot().Position, 1.15 - (stage - 1) * 0.15)
 		end
 	end)
+	-- Its attack (2026-12-10): a warning sound when it winds up (glows red), a whoosh when it strikes.
+	m:GetAttributeChangedSignal("Strike"):Connect(function()
+		Audio.Play("Swoosh", m:GetPivot().Position, 1.45 + math.random() * 0.35)
+	end)
 	m:GetAttributeChangedSignal("State"):Connect(function()
+		if m:GetAttribute("State") == "Tell" then
+			local line = tostring(m:GetAttribute("Line") or "")
+			local cue = if line == "Soggy" then "Growl" else BY_LINE[line]
+			if cue then
+				Audio.Play(cue, m:GetPivot().Position, if line == "Soggy" then 1.25 else 1)
+			end
+		end
 		if m:GetAttribute("State") == "Beaten" then
 			last[m] = nil
 			local line = tostring(m:GetAttribute("Line") or "")
@@ -93,3 +104,30 @@ if folder then
 	end
 	folder.ChildAdded:Connect(watchMutant)
 end
+
+-- Mimics and the night hunter strike too (2026-12-10): the same whoosh, a snap for the hunter's jaw.
+local function watchStrike(folderName: string, attr: string, pitch: number)
+	task.spawn(function()
+		local f = workspace:WaitForChild(folderName, 60)
+		if not f then
+			return
+		end
+		local function hook(x: Instance)
+			x:GetAttributeChangedSignal(attr):Connect(function()
+				local at = if x:IsA("Model") then x:GetPivot().Position elseif x:IsA("BasePart") then x.Position else nil
+				if at then
+					Audio.Play("Swoosh", at, pitch)
+					if folderName == "NightHunters" then
+						Audio.Play("CrabClick", at, 0.6) -- jaw snap
+					end
+				end
+			end)
+		end
+		for _, x in f:GetChildren() do
+			hook(x)
+		end
+		f.ChildAdded:Connect(hook)
+	end)
+end
+watchStrike("Mimics", "Strike", 1.75)
+watchStrike("NightHunters", "Bite", 1.3)

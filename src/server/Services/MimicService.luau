@@ -53,6 +53,8 @@ type Mimic = {
 	scale: number,
 	revealed: boolean,
 	nextAttack: number,
+	strikeAt: number?,
+	poseOff: Vector3?,
 	dead: boolean,
 	bar: Frame?,
 	raid: boolean, -- a raid-night mimic: ignores the light, steals loose things, puts out the fire
@@ -350,10 +352,29 @@ local function spawnAt(raft: Model, at: Vector3?, raid: boolean?): Model?
 	return model
 end
 
+-- The bite (brother A 2026-12-10: "all enemies have attack animations"): a quick hop forward with the front tipped
+-- down, then it settles back. Drawn on top of where it really is (poseOff), so it never drifts.
+local function strikePose(m: Mimic): CFrame
+	local since = os.clock() - (m.strikeAt or -math.huge)
+	if since >= 0.4 then
+		return CFrame.identity
+	end
+	local k = if since < 0.08 then since / 0.08 else 1 - (since - 0.08) / 0.32
+	local e = math.sin(k * math.pi / 2)
+	return CFrame.new(0, 0.7 * e, -1.8 * e) * CFrame.Angles(-math.rad(18) * e, 0, 0)
+end
+
+-- An attack happened: wait for the next one, lunge, and tell clients (HitSounds plays the whoosh).
+local function struck(m: Mimic, now: number)
+	m.nextAttack = now + Config.MIMIC_ATTACK_COOLDOWN
+	m.strikeAt = os.clock()
+	m.model:SetAttribute("Strike", (m.model:GetAttribute("Strike") or 0) + 1)
+end
+
 -- Moves the mimic toward `target` (flat), stopping `stopAt` studs short. Faces the target.
 local function moveToward(m: Mimic, target: Vector3, speed: number, stopAt: number, dt: number)
 	local body = m.body
-	local here = body.Position
+	local here = body.Position - (m.poseOff or Vector3.zero)
 	local offset = flat(target) - flat(here)
 	local dist = offset.Magnitude
 	local y = if m.revealed then deckTop() + BODY_SIZE.Y / 2 else here.Y
@@ -363,7 +384,9 @@ local function moveToward(m: Mimic, target: Vector3, speed: number, stopAt: numb
 		newPos += offset.Unit * step
 	end
 	local look = if dist > 1e-3 then Vector3.new(target.X, y, target.Z) else newPos + body.CFrame.LookVector
-	m.model:PivotTo(CFrame.lookAt(newPos, look))
+	local cf = CFrame.lookAt(newPos, look) * strikePose(m)
+	m.poseOff = cf.Position - newPos
+	m.model:PivotTo(cf)
 end
 
 -- The light (shared Light.luau): the campfire's big circle ("SafeRadius") and a small circle round every torch.
@@ -465,7 +488,7 @@ local function raidStep(m: Mimic, dt: number, now: number, core: Vector3)
 	end)
 	if root and humanoid and now >= m.nextAttack and math.abs(root.Position.Y - here.Y) <= 10 then
 		GearService.Hurt(humanoid, Config.MIMIC_PLAYER_DAMAGE * m.scale)
-		m.nextAttack = now + Config.MIMIC_ATTACK_COOLDOWN
+		struck(m, now)
 	end
 	if best then
 		moveToward(m, best.Position, Config.MIMIC_CHASE_SPEED, 1, dt)
@@ -482,7 +505,7 @@ local function raidStep(m: Mimic, dt: number, now: number, core: Vector3)
 		if now >= m.nextAttack and (flat(fire.Position) - flat(m.body.Position)).Magnitude <= reach then
 			local fuel = (raft:GetAttribute("FireFuel") :: number?) or 0
 			raft:SetAttribute("FireFuel", math.max(0, fuel - Config.MIMIC_RAID_DOUSE))
-			m.nextAttack = now + Config.MIMIC_ATTACK_COOLDOWN
+			struck(m, now)
 		end
 		return
 	end
@@ -495,7 +518,7 @@ local function raidStep(m: Mimic, dt: number, now: number, core: Vector3)
 			if typeof(gx) == "number" and typeof(gz) == "number" then
 				RaftService.Damage(raft, gx, gz, Config.MIMIC_RAFT_DAMAGE * m.scale)
 			end
-			m.nextAttack = now + Config.MIMIC_ATTACK_COOLDOWN
+			struck(m, now)
 		end
 	end
 end
@@ -574,7 +597,7 @@ local function step(m: Mimic, dt: number, now: number)
 			RaftService.Damage(raft, gx, gz, Config.MIMIC_RAFT_DAMAGE * m.scale)
 		end
 	end
-	m.nextAttack = now + Config.MIMIC_ATTACK_COOLDOWN
+	struck(m, now)
 end
 
 local function spawnForAllRafts()

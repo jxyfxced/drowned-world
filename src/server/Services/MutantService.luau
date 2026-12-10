@@ -55,6 +55,8 @@ type Mutant = {
 	person: boolean,
 	walk: AnimationTrack?,
 	idle: AnimationTrack?,
+	slash: AnimationTrack?,
+	strikeAt: number?,
 	wanderTo: Vector2?,
 	moving: boolean,
 	bar: Frame?,
@@ -162,12 +164,30 @@ local function updateBar(m: Mutant)
 	m.model:SetAttribute("Health", m.health)
 end
 
+-- The attack move (brother A 2026-12-10: "all enemies have attack animations"): while it glows red it leans back
+-- and rises a little (the wind-up), then it lunges forward and dips its head when it strikes, and settles back.
+local function attackPose(m: Mutant): CFrame
+	local now = os.clock()
+	if m.state == "Tell" then
+		local k = math.clamp(1 - (m.stateUntil - now) / C.TellSeconds, 0, 1)
+		local e = k * k * (3 - 2 * k)
+		return CFrame.new(0, 0.3 * e, 0.6 * e) * CFrame.Angles(math.rad(14) * e, 0, 0)
+	end
+	local since = if m.strikeAt then now - m.strikeAt else math.huge
+	if since < 0.45 then
+		local k = if since < 0.1 then since / 0.1 else 1 - (since - 0.1) / 0.35 -- fast out, slower back
+		local e = math.sin(k * math.pi / 2)
+		return CFrame.new(0, -0.15 * e, -2.2 * e) * CFrame.Angles(-math.rad(22) * e, 0, 0)
+	end
+	return CFrame.identity
+end
+
 local function place(m: Mutant, bob: number?, tilt: number?)
 	local cf = m.area.cf * CFrame.new(m.pos.X, m.lift + (bob or 0), m.pos.Y) * CFrame.Angles(0, m.yaw, 0)
 	if tilt then
 		cf *= CFrame.Angles(0, 0, tilt)
 	end
-	m.root.CFrame = cf
+	m.root.CFrame = cf * attackPose(m)
 end
 
 local function setState(m: Mutant, state: string, seconds: number?)
@@ -210,6 +230,11 @@ local function playAnims(m: Mutant)
 	end
 	m.walk = load(C.WalkAnim)
 	m.idle = load(C.IdleAnim)
+	m.slash = load(C.SlashAnim) -- an arm swing on the strike (Roblox's own R15 tool slash, free for every game)
+	if m.slash then
+		m.slash.Looped = false
+		m.slash.Priority = Enum.AnimationPriority.Action
+	end
 	if m.idle then
 		m.idle:Play()
 	end
@@ -542,6 +567,11 @@ local function tick(dt: number)
 				if target and hum and dist <= reach then
 					GearService.Hurt(hum, m.def.Damage)
 					m.model:SetAttribute("Hits", (m.model:GetAttribute("Hits") or 0) + 1)
+				end
+				m.strikeAt = now
+				m.model:SetAttribute("Strike", (m.model:GetAttribute("Strike") or 0) + 1) -- HitSounds: the whoosh
+				if m.slash then
+					m.slash:Play(0.05, 1, 1.6)
 				end
 				m.lastAttack = now
 				setState(m, if target then "Chase" else "Idle")

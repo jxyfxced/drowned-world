@@ -414,6 +414,7 @@ local Config = {
 		CoinsPerStage = 3, -- coins for beating one = this x its stage
 		WalkAnim = "616168032", -- Roblox's Zombie walk (free for every game)
 		IdleAnim = "616158929", -- Roblox's Zombie idle
+		SlashAnim = "522635514", -- Roblox's R15 tool slash: the arm swing when a person-shaped mutant strikes
 		TurnBackLines = { "Huh? Where am I?", "Thanks, kid...", "I feel better!", "Is it over?" },
 		Lines = {
 			Soggy = { Body = "Person", Stages = {
@@ -1060,7 +1061,8 @@ local Config = {
 		Hiss = { Id = "rbxassetid://95722591785076", Volume = 0.5 }, -- 1.8 s, snake hiss (Zelgraz), the iguana
 		Growl = { Id = "rbxassetid://82717166507256", Volume = 0.5 }, -- 2 s, dog growl (nicenameforalt)
 		Sniff = { Id = "rbxassetid://3136676504", Volume = 0.4 }, -- 1.8 s, dog sniffing (Zed_Fox)
-		Clang = { Id = "rbxassetid://9116659157", Volume = 0.5 }, -- 1.5 s, PSE steel plate hit (valves, fuses)
+		Clang = { Id = "rbxassetid://9116659157", Volume = 0.5 },
+		Swoosh = { Id = "rbxassetid://9040280284", Volume = 0.35, Pitch = 1.6 }, -- an enemy's strike (the APM wave whoosh, sped up) -- 1.5 s, PSE steel plate hit (valves, fuses)
 	},
 	AUDIO_MUSIC_CUTSCENE_DUCK = 0.15, -- gameplay music share while a cutscene plays its own music
 	CUTSCENE_SFX = {

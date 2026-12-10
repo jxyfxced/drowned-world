@@ -203,12 +203,36 @@ RunService.RenderStepped:Connect(function(dt)
 			huntingMe = true
 		end
 		-- Head follows the server part; the body follows the head's path (a snake).
-		local cf = v.head.CFrame:Lerp(src.CFrame, math.min(1, dt * 8))
+		local base = ((v :: any).base or v.head.CFrame):Lerp(src.CFrame, math.min(1, dt * 8))
+		;(v :: any).base = base
 		local bob = math.sin(t * 2) * 0.3
-		cf = CFrame.new(cf.Position + Vector3.new(0, bob, 0)) * cf.Rotation
-		v.head.CFrame = cf
+		local cf = CFrame.new(base.Position + Vector3.new(0, bob, 0)) * base.Rotation
 		local tell = state == "Tell"
-		local open = if tell then 0.45 + math.sin(t * 20) * 0.1 else 0.12
+		-- The attack (brother A 2026-12-10: "all enemies have attack animations"): it rears up and back while the
+		-- lure is red, then snaps forward with its jaw shut when it bites.
+		local vv = v :: any
+		if tell then
+			vv.tellT = math.min(1, (vv.tellT or 0) + dt / Config.NIGHT_HUNTER.TellSeconds)
+		else
+			vv.tellT = math.max(0, (vv.tellT or 0) - dt * 4)
+		end
+		local bite = src:GetAttribute("Bite")
+		if bite ~= vv.lastBite then
+			if vv.lastBite ~= nil then
+				vv.biteAt = t
+			end
+			vv.lastBite = bite
+		end
+		local since = if vv.biteAt then t - vv.biteAt else math.huge
+		local snap = 0
+		if since < 0.45 then
+			local k = if since < 0.1 then since / 0.1 else 1 - (since - 0.1) / 0.35
+			snap = math.sin(k * math.pi / 2)
+		end
+		local rear = vv.tellT * vv.tellT * (3 - 2 * vv.tellT)
+		cf = cf * CFrame.new(0, 2.2 * rear - 0.6 * snap, 1.6 * rear - 3.5 * snap) * CFrame.Angles(math.rad(25) * rear - math.rad(20) * snap, 0, 0)
+		v.head.CFrame = cf
+		local open = if snap > 0.05 then 0.02 elseif tell then 0.45 + math.sin(t * 20) * 0.1 else 0.12
 		v.jaw.CFrame = cf * CFrame.new(0, -1.1, -0.6) * CFrame.Angles(open, 0, 0) * CFrame.new(0, 0, -0.8)
 		for i = -2, 2 do
 			local tooth = v.model:FindFirstChild("Tooth" .. i) :: BasePart?
