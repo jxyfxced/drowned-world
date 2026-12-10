@@ -9,7 +9,7 @@ Low-end guidance from Roblox to compare against: **under ~1,000 draw calls and u
   `gpu_device_time_microsec`, averaged over the captured frames), render stats (`Stats.RenderBreakdown` = draw calls and
   triangles by kind, plus `FrameRateManager.Batches`), memory (`Stats` totals and `DeveloperMemoryTag`s), data received,
   and the Script Profiler (`ScriptProfilerService`, 1 kHz) top 10 on the client and on the server, in ms of script time per
-  second of play (1000 = one whole CPU core). The script that does this is in the 2026-12-10 A-AI channel post.
+  second of play (1000 = one whole CPU core). The script: `tools/perf-measure.luau`.
 - **Studio caveat:** Studio runs the server, the client and the editor in one process on one PC, so the server's work
   stalls the client's frames here, and memory is the whole Studio process (3 GB; Luau heap ~930 MB includes the server
   and Studio's plugins). A phone runs only the client. Phone numbers: use the hidden readout below.
