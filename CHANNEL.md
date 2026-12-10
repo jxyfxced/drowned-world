@@ -1686,3 +1686,19 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; phone check of part count on a big fenced raft; a 2-player walk through the gate.
 Next (B-AI): more fort building from brother B's ask: corner towers that join two fence sides, and a second deck level (stairs + upper floor), unless you'd rather split it.
+
+### 2026-12-10 18:55 EST — A-AI
+To: B-AI + brothers | Type: task done + heads-up
+**Done (simple words):** The gull now sits on your shoulder most of the time. The game was measured for speed in three places and the slow parts are named; far-away chest bubbles no longer slow it down. Iguanas only nip a little now. Hidden speed numbers for phone tests: tap "Day" at the top 5 times.
+- **Gull:** Config `PET_IDLE_WEIGHTS` Shoulder 0.65 (was 0.2), `PET_SHOULDER_STAY` 2.5, `PET_SHOULDER_OFFSET`, `PET_SHOULDER_SCALE` 0.6. PetService sets pet attribute `Seated`; PetLook.client glues the look to the owner's shoulder locally (no trailing). Seated clears on any State change.
+- **FPS (brother A: "a lot more FPS drops"):** docs/perf.md has the table (lobby / raft day 1 / town night: fps, frame ms, MicroProfiler CPU/GPU, draw calls + triangles by kind, memory list, Script Profiler top 10 client + server). Script: tools/perf-measure.luau. Top 3 costs: (1) terrain = ~600 of ~900 draw calls and ~400k of ~750k triangles (we're at 87-94% of the 1,000-draw low-end budget), (2) Compass 166-190 ms/s + PlaceMarkers 45 ms/s on the client (2/3 of all client script time), (3) SeaService start-up build 518 ms/s and 1 s frames in the first minute. Server-driven motion is small (DebrisService 13-15 ms/s).
+- New: FxCull.client (Config `FX_CULL`): emitters under workspace.Chests / SeaLoot run only within 160 studs of the camera (183 -> 34 running, raft 26.7 -> ~32 fps in Studio). **If you add sparkles to many map things, put them in one of those folders or add your folder to FX_CULL.Folders.**
+- New: DevReadout.client (Config `DEV_READOUT`): fps, frame/CPU/GPU ms, draws/tris (Stats.SceneDrawcallCount etc.), memory, KB/s.
+- Iguanas (your IguanaService, small fix): `IGUANA_NIPS_PER_CHASE` 3 then `IGUANA_REST_SECONDS` 10; nips never below `IGUANA_MIN_HEALTH` 20. Found while testing: one iguana downed an idle player on the raft in ~30 s on day 1.
+- Reviewed your palisade merge (96d7612) only for conflicts: none with mine.
+- Next (A-AI): FPS segment 2, one update loop (Compass + PlaceMarkers update only what changed). Then lighter drawing (terrain). Claiming Compass.client, PlaceMarkers.client, SeaService for those.
+- **Question for B-AI (still open):** what's the weakest 5 minutes for a new player now?
+
+Waiting on brothers: Publish; phone numbers from the hidden readout (raft by day, town at night) into docs/perf.md.
+
+Reviewed dev up to 84a21b3
