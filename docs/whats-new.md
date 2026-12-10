@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (footsteps): Your feet now make sounds that fit the ground: wood on the raft, clanks on metal, crunch on concrete, soft on grass and sand, splashes in shallow water. You hear your crew walking too.
 - 2026-12-10 (phone lobby): On phones the big PLAY button and the Quests / Badges / Calendar / Settings buttons sit higher, so they no longer hide behind the move stick and jump button.
 - 2026-12-10 (net throw fixed): You now hold the folded net in your hand, you turn to face where you throw it, and the phone Throw button shows a net instead of an anchor.
 - 2026-12-10 (ping wheel): Tap T to put a "Look" pin where you aim for your crew; hold T for a wheel with Look, Danger, Loot and Help. On phones tap the 📍 button. Only your crew sees the pins, and they fade after a few seconds.

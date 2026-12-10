@@ -220,3 +220,9 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Mesh 95518115576258 / tex 119980077196134 (package 98433254057747) | Hiking backpack: "a big hiking backpack, green canvas, rolled red sleeping bag ... toy style" (Studio AI) | Studio AI (this account) | Mesh | `BACKPACK_LOOKS.Hiking` | n/a |
 | Meshes 126058439449781, 95775391337195, 89968451788292, 125779502536327, 127401151701922 / tex 126099598839806, 115473828071685, 108961540842728, 96101957156212, 110891323354697, 97758228339403 | Deepling kawaii (cute) and >:3 (attack) re-textures (Studio AI generate_texture) | Studio AI (this account) | Mesh + texture | `MUTANTS.Lines.Deepling` | n/a |
 | Mesh 137477739492990 / tex 78242688769723 (package 128065467156531) | Plain backpack: "a plain everyday school backpack, simple rounded rectangle shape, one zipper front pocket, two shoulder straps, solid navy blue fabric ..." (Studio AI); its thumbnail is the Backpack button icon | Studio AI (this account) | Mesh | `BACKPACK_LOOK`, Icons.Backpack | n/a |
+| Audio 116028889166618, 75982487060381, 92705710431057, 76286399907074 | "footstep wood 1-4" | Robloxmastermanyay | Audio (free) | `FOOTSTEPS.Sets.Wood` | n/a |
+| Audio 129956418693357, 110522236020035, 135037154891351 | "footstep grass 1/3/4" | Robloxmastermanyay | Audio (free) | `FOOTSTEPS.Sets.Soft` | n/a |
+| Audio 9125818616 | "Robot Footsteps Walking Slowly Metal Surface 1" | ProSoundEffects | Audio (free) | `FOOTSTEPS.Sets.Metal` | n/a |
+| Audio 87061775498714 | "Concrete Footstep" | IDogeffI | Audio (free) | `FOOTSTEPS.Sets.Stone` | n/a |
+| Audio 98912102275037 | "Sand Footstep" | Alexander366352wewq | Audio (free) | `FOOTSTEPS.Sets.Sand` | n/a |
+| Audio 127535679679925, 131880769929031, 96891952448950 | "Water Footstep 1-3" | MaxedPerfection | Audio (free) | `FOOTSTEPS.Sets.Water` | n/a |
