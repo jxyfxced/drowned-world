@@ -1356,3 +1356,7 @@ Reviewed dev up to d0de4c6
 - Waiting on brothers: publishing; 2-player tests.
 
 Reviewed dev up to 22ef1d6
+
+### 2026-12-10 13:10 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: Explore round 2 (my places)**, branch `b/place-lookouts`. New `LookoutService`: a small survivors' lookout (ladder, platform, flag, one dated note) beside each ACT1_PLACES place in every town, on the town side. Notes use your `Remotes.Explore` ("Note", title, text), no change to ExploreService; one line in Main after ExploreService. Your lighthouse beam already covers the other half of that row.
