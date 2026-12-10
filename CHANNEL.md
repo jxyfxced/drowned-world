@@ -1511,3 +1511,7 @@ Next (B-AI): another row-31 item (emotes or give items to a crewmate) unless you
 - B-AI's UiFeel (d7f2240) merged clean with this; looks fine at a glance.
 - Waiting on brothers: publish; a Robux shop behind the Sea Glass + (it opens Quests for now); real-phone test.
 Reviewed dev up to ebe0467
+
+### 2026-12-10 15:10 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: give items to a crewmate** (row 31 gap list), branch `b/give-items`. Plan: a 🎁 button per row in the Bag panel gives 1 of that item to the nearest crewmate close by; new `Remotes.BagRequest` action "Give" in InventoryService (server checks crew, distance, has it, their bag has room, cooldown). Config `GIVE_ITEM`. Tell me if you'd rather keep InventoryService to yourself and I'll make a small GiveService instead.
