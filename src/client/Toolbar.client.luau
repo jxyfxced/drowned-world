@@ -24,7 +24,7 @@ local TOOLS: { Tool } = {
 	{ Name = "Sack", Icon = "🎒", Label = "Sack", Key = Enum.KeyCode.Q, Count = true },
 	{ Name = "Hook", Icon = "⚓", Label = "Hook", Key = Enum.KeyCode.One },
 	{ Name = "Rod", Icon = "🎣", Label = "Fish", Key = Enum.KeyCode.Three, Needs = "Item_FishingRod" },
-	{ Name = "Weapon", Icon = "🛶", Label = "Fight", Key = Enum.KeyCode.Four },
+	{ Name = "Weapon", Icon = "🔱", Label = "Fight", Key = Enum.KeyCode.Four },
 }
 -- Piece stacks: the first takes key 2 (where the Build hammer was), the next ones 5, 6, ... (4 = Fight)
 local PIECE_KEYS = { Enum.KeyCode.Two, Enum.KeyCode.Five, Enum.KeyCode.Six, Enum.KeyCode.Seven }
@@ -50,6 +50,7 @@ local SLOT = 64
 local GAP = 8
 local DARK = Color3.fromRGB(25, 25, 31)
 local GOLD = Color3.fromRGB(255, 210, 90)
+local FIGHT = 86 -- the Fight button stands on its own, bigger, right of the hotbar (brother A 2026-12-10)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "Toolbar"
@@ -102,7 +103,8 @@ local function refresh()
 		slot.stroke.Color = if on then Color3.fromRGB(255, 210, 70) else Color3.new(1, 1, 1)
 		slot.stroke.Transparency = if on then 0 else 0.75
 		slot.stroke.Thickness = if on then 4 else 2
-		slot.button.Size = UDim2.fromOffset(SLOT, if on then SLOT + 8 else SLOT)
+		local size = if slot.tool.Name == "Weapon" then FIGHT else SLOT
+		slot.button.Size = UDim2.fromOffset(size, if on then size + 8 else size)
 	end
 end
 
@@ -121,7 +123,15 @@ for i, tool in TOOLS do
 	button.BackgroundColor3 = DARK
 	button.AutoButtonColor = true
 	button.Text = ""
-	button.Parent = bar
+	button.Parent = if tool.Name == "Weapon" then gui else bar
+	if tool.Name == "Weapon" then
+		button.AnchorPoint = Vector2.new(0, 1)
+		local function placeFight()
+			button.Position = UDim2.new(0.5, list.AbsoluteContentSize.X / 2 + 26, 1, -12)
+		end
+		placeFight()
+		list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(placeFight)
+	end
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, 12)
 	c.Parent = button
@@ -136,7 +146,7 @@ for i, tool in TOOLS do
 	icon.TextScaled = true
 	icon.Font = Enum.Font.GothamBold
 	icon.Parent = button
-	Icons.Put(icon, if tool.Name == "Weapon" then "Fight" else tool.Icon, 0)
+	Icons.Put(icon, tool.Icon, 0)
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.AnchorPoint = Vector2.new(0, 1)
@@ -191,16 +201,18 @@ HudBus.StateChanged:Connect(function(key: string)
 		refresh()
 	end
 end)
--- The Fight slot shows the weapon you have now.
+-- The Fight button shows the weapon you have now (its own picture or emoji; the starter spear is the trident).
 local function weaponIcon()
 	local name = player:GetAttribute("Weapon")
+	local icon = "🔱"
 	for _, w in Config.GEAR_WEAPONS :: { any } do
-		if w.Name == name then
-			for _, slot in slots do
-				if slot.tool.Name == "Weapon" then
-					Icons.Put(slot.button:FindFirstChild("Icon") :: TextLabel, if Icons.Image(w.Icon) then w.Icon else "Fight", 0)
-				end
-			end
+		if w.Name == name or (name == nil and w.Starter) then
+			icon = w.Icon
+		end
+	end
+	for _, slot in slots do
+		if slot.tool.Name == "Weapon" then
+			Icons.Put(slot.button:FindFirstChild("Icon") :: TextLabel, icon, 0)
 		end
 	end
 end

@@ -229,22 +229,56 @@ local function refresh()
 			icon.Font = Enum.Font.GothamBold
 			icon.Parent = cell
 			local pad = Instance.new("UIPadding")
-			pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 9), UDim.new(0, 9)
-			pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 9), UDim.new(0, 9)
+			pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 7), UDim.new(0, 15)
+			pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
 			pad.Parent = icon
 			Icons.Put(icon, itemInfo.Icon, 0)
+			-- Its name, small but readable, along the bottom (brother A 2026-12-10).
+			local name = Instance.new("TextLabel")
+			name.Name = "ItemName"
+			name.AnchorPoint = Vector2.new(0.5, 1)
+			name.Position = UDim2.new(0.5, 0, 1, -1)
+			name.Size = UDim2.new(1, -2, 0, 14)
+			name.BackgroundTransparency = 1
+			name.TextScaled = true
+			name.Text = ItemInfo.Get(item.name).Title -- the word only: the picture is right above it
+			name.ZIndex = 3
+			name.Parent = cell
+			UiTheme.Text(name)
+			local fit = Instance.new("UITextSizeConstraint")
+			fit.MaxTextSize = 13
+			fit.MinTextSize = 9
+			fit.Parent = name
+			-- How many: a white bubble top-right with a black "×5", only when more than one.
 			if not pack and not worn[item.name] and item.count > 1 then
 				local count = Instance.new("TextLabel")
 				count.Name = "Count"
-				count.AnchorPoint = Vector2.new(1, 1)
-				count.Position = UDim2.new(1, -3, 1, -1)
-				count.Size = UDim2.fromOffset(40, 18)
-				count.BackgroundTransparency = 1
-				UiTheme.Text(count, 16)
-				count.TextXAlignment = Enum.TextXAlignment.Right
-				count.Text = `{item.count}`
-				count.ZIndex = 3
+				count.AnchorPoint = Vector2.new(1, 0)
+				count.Position = UDim2.new(1, 5, 0, -5)
+				count.Size = UDim2.fromOffset(0, 22)
+				count.AutomaticSize = Enum.AutomaticSize.X
+				count.BackgroundColor3 = Color3.new(1, 1, 1)
+				count.Font = UiTheme.TITLE_FONT
+				count.TextSize = 14
+				count.TextColor3 = Color3.fromRGB(15, 15, 20)
+				count.RichText = true
+				count.Text = `<font size="10">×</font>{item.count}`
+				count.ZIndex = 4
 				count.Parent = cell
+				local round = Instance.new("UICorner")
+				round.CornerRadius = UDim.new(1, 0)
+				round.Parent = count
+				local inner = Instance.new("UIPadding")
+				inner.PaddingLeft, inner.PaddingRight = UDim.new(0, 6), UDim.new(0, 6)
+				inner.Parent = count
+				local sizeMin = Instance.new("UISizeConstraint")
+				sizeMin.MinSize = Vector2.new(22, 22)
+				sizeMin.Parent = count
+				local ring = Instance.new("UIStroke")
+				ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+				ring.Color = Color3.fromRGB(15, 15, 20)
+				ring.Thickness = 1.5
+				ring.Parent = count
 			end
 			if pack or worn[item.name] then -- worn gear and packs: a gold edge, they take no slot
 				local edge = Instance.new("UIStroke")

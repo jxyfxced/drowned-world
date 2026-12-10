@@ -15,8 +15,10 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Audio = require(script.Parent:WaitForChild("Audio")) :: any
 
 local player = Players.LocalPlayer
+player.CameraMaxZoomDistance = math.max(player.CameraMaxZoomDistance, 200) -- see the whole raft and the town (2026-12-10)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "WakeBlink"
@@ -183,31 +185,48 @@ end
 -- in your head).
 type Arm = { hand: BasePart, lower: BasePart?, side: number }
 local function makeArms(char: Model, parent: Instance): { Arm }
+	-- Your own arms (brother A 2026-12-10: "the literal arms / hands the character playing has"): a copy of your whole
+	-- avatar with its Humanoid, shirt and skin colours, so the sleeves and skin look exactly like yours; only the arms show.
+	local was = char.Archivable
+	char.Archivable = true
+	local ok, body = pcall(function()
+		return char:Clone()
+	end)
+	char.Archivable = was
+	if not ok or not body then
+		return {}
+	end
+	body.Name = "WakeBody"
+	for _, d in body:GetDescendants() do
+		if d:IsA("LuaSourceContainer") or d:IsA("JointInstance") or d:IsA("Constraint") or d:IsA("Accessory")
+			or d:IsA("ForceField") or d:IsA("Sound") or d:IsA("BillboardGui") then
+			d:Destroy()
+		end
+	end
+	local hum = body:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.RequiresNeck = false
+		hum.BreakJointsOnDeath = false
+		hum:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
+	local keep = { LeftHand = true, RightHand = true, LeftLowerArm = true, RightLowerArm = true, ["Left Arm"] = true, ["Right Arm"] = true }
+	for _, p in body:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			p.LocalTransparencyModifier = 0
+			p.Transparency = if keep[p.Name] then 0 else 1
+		end
+	end
+	body.Parent = parent
 	local arms = {}
 	for _, sideName in { "Left", "Right" } do
-		local hand = char:FindFirstChild(sideName .. "Hand") or char:FindFirstChild(sideName .. " Arm")
-		local lower = char:FindFirstChild(sideName .. "LowerArm")
+		local hand = body:FindFirstChild(sideName .. "Hand") or body:FindFirstChild(sideName .. " Arm")
+		local lower = body:FindFirstChild(sideName .. "LowerArm")
 		if hand and hand:IsA("BasePart") then
-			local function copy(p: BasePart): BasePart
-				local c = p:Clone()
-				for _, d in c:GetChildren() do
-					if not (d:IsA("SpecialMesh") or d:IsA("Decal") or d:IsA("SurfaceAppearance")) then
-						d:Destroy()
-					end
-				end
-				c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow = true, false, false, false, false
-				c.LocalTransparencyModifier = 0
-				c.Transparency = 0
-				if c:IsA("MeshPart") then
-					c.TextureID = "" -- outside the body the skin+clothes blend is lost and the raw texture shows white
-				end
-				c.Material = Enum.Material.SmoothPlastic
-				c.Parent = parent
-				return c
-			end
 			table.insert(arms, {
-				hand = copy(hand),
-				lower = if lower and lower:IsA("BasePart") then copy(lower) else nil,
+				hand = hand,
+				lower = if lower and lower:IsA("BasePart") then lower else nil,
 				side = if sideName == "Left" then -1 else 1,
 			})
 		end
@@ -325,6 +344,15 @@ local function wakeScene(): boolean
 		gui.Enabled = false
 	end)
 
+	-- waking sounds: a yawn as the eyes open, a grunt to sit up, a breath out, a grunt to stand
+	for _, cue in { { 0.8, "Yawn", 1 }, { 1.55, "Grunt", 0.85 }, { 3.3, "Exhale", 1 }, { 7.05, "Grunt", 0.78 } } do
+		task.delay(cue[1], function()
+			if not skipped then
+				Audio.Play(cue[2], nil, cue[3])
+			end
+		end)
+	end
+
 	local T_END = 9
 	local t = 0
 	local dir = (UP + F * 0.35).Unit
@@ -351,8 +379,11 @@ local function wakeScene(): boolean
 			end
 		end
 		-- where the head is: lying, sitting up (1.5-3.0 s), standing up (7.0-8.1 s), with a slow breath
-		local pos = lying:Lerp(sitting, ease(1.5, 3.0, t)):Lerp(standing, ease(7.0, 8.1, t))
+		local sitK, standK = ease(1.5, 3.0, t), ease(7.0, 8.1, t)
+		local pos = lying:Lerp(sitting, sitK):Lerp(standing, standK)
 		pos += UP * math.sin(t * 1.8) * 0.05 * (1 - ease(6.5, 7.5, t))
+		-- a body moves in arcs: the head swings forward while sitting up, dips forward before standing
+		pos += F * math.sin(math.pi * sitK) * 0.45 + F * math.sin(math.pi * standK) * 0.6 - UP * math.sin(math.pi * standK) * 0.25
 		-- what the eyes want: the sky, then the hands, then the gull, then the fire, then straight ahead
 		local handsDir = (F * 0.85 - UP * 0.6).Unit
 		local want = (UP + F * 0.35).Unit:Lerp(handsDir, ease(1.6, 3.0, t))
@@ -370,11 +401,16 @@ local function wakeScene(): boolean
 		dir = dir:Lerp(want, 1 - math.exp(-6 * dt)).Unit
 		local upHint = UP:Lerp(-F, math.clamp(dir.Y, 0, 1) ^ 3)
 		local camCf = CFrame.lookAt(pos, pos + dir, upHint)
+		-- the head tips while pushing up, a groggy sway after, a small lurch when getting up
+		local roll = math.sin(math.pi * sitK) * 0.14 + math.sin(t * 1.3) * 0.035 * ease(3.0, 3.4, t) * (1 - ease(6.4, 7.0, t))
+			- math.sin(math.pi * standK) * 0.08
+		local nod = math.sin(math.pi * sitK) * 0.1 + math.sin(math.pi * standK) * 0.12
+		camCf *= CFrame.Angles(-nod, 0, roll)
 		-- after standing: glide back to the normal camera behind you, then hand over
 		if t >= 8.1 then
 			handoffFrom = handoffFrom or camCf
 			local head = standing
-			local behind = CFrame.lookAt(head - F * 11 + UP * 3.5, head + F * 2)
+			local behind = CFrame.lookAt(head - F * 17 + UP * 6, head + F * 2) -- the game's farther start view
 			camCf = (handoffFrom :: CFrame):Lerp(behind, ease(8.1, 8.9, t))
 		end
 		cam.CFrame = camCf
@@ -417,6 +453,12 @@ local function wakeScene(): boolean
 	root.Anchored = false
 	cam.FieldOfView = oldFov
 	cam.CameraType = if oldType == Enum.CameraType.Scriptable then Enum.CameraType.Custom else oldType
+	-- start zoomed out like the end of the glide (brother A 2026-12-10 "better zoom out"): push the zoom out once
+	local minZoom = player.CameraMinZoomDistance
+	player.CameraMinZoomDistance = math.max(minZoom, 18)
+	task.delay(0.2, function()
+		player.CameraMinZoomDistance = minZoom
+	end)
 	for _, g in hiddenGuis do
 		g.Enabled = true
 	end

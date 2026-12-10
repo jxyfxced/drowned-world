@@ -16,10 +16,29 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 
 local SIZE = Config.RAFT_CELL_SIZE
 local LOG_COLORS = { Color3.fromRGB(112, 78, 50), Color3.fromRGB(124, 88, 56), Color3.fromRGB(102, 70, 44) }
-local BOARD = Color3.fromRGB(236, 214, 186) -- light tint: the wood texture shows its own colours
+local BOARD = Color3.fromRGB(188, 164, 140) -- tint over the wood texture; darker so the bright streaks calm down (2026-12-10)
 local STRONG = Color3.fromRGB(150, 126, 104)
-local ROPE = Color3.fromRGB(198, 164, 108)
+local ROPE = Color3.fromRGB(232, 200, 150) -- light: the rope texture brings its own dark grooves
 local STRAP = Color3.fromRGB(96, 100, 108)
+
+-- The rope texture comes with a full rojo build (default.project.json). Where the place doesn't have it yet, make it
+-- here (looks only, this player's screen); if the engine refuses, the rope stays plain fabric.
+do
+	local MaterialService = game:GetService("MaterialService")
+	if not MaterialService:FindFirstChild("RaftRope") then
+		pcall(function()
+			local v = Instance.new("MaterialVariant")
+			v.Name = "RaftRope"
+			v.BaseMaterial = Enum.Material.Fabric
+			v.ColorMap = "rbxassetid://102915814617192"
+			v.NormalMap = "rbxassetid://123121379685274"
+			v.RoughnessMap = "rbxassetid://72116402704958"
+			v.MetalnessMap = "rbxassetid://83616826090402"
+			v.StudsPerTile = 2
+			v.Parent = MaterialService
+		end)
+	end
+end
 
 local PLANKS = 6
 local LOG_RADIUS = 1.05
@@ -47,6 +66,11 @@ local function cylinderAlongX(parent: Instance, name: string, length: number, ra
 	p.Shape = Enum.PartType.Cylinder -- a cylinder's axis is its X
 	return p
 end
+
+-- Light reaction (brother A 2026-12-10: "lightweight reaction when on anything on water"): a deck piece sinks a
+-- little under whoever stands on it and dips more when someone lands on it, then springs back. Looks only.
+type Deck = { parts: { BasePart }, homes: { CFrame }, off: number, vel: number, piece: BasePart }
+local decks: { [BasePart]: Deck } = {}
 
 local function build(piece: BasePart)
 	if piece:FindFirstChild("Deck") then
@@ -77,7 +101,7 @@ local function build(piece: BasePart)
 		local cf = base
 			* CFrame.new(x, top - h / 2 + rng:NextNumber(-0.03, 0.03), rng:NextNumber(-0.15, 0.15))
 			* CFrame.Angles(0, math.rad(rng:NextNumber(-1.2, 1.2)), math.rad(rng:NextNumber(-0.8, 0.8)))
-		local shade = rng:NextNumber(0.9, 1.05)
+		local shade = rng:NextNumber(0.86, 1.0)
 		local color = if strong then STRONG else BOARD
 		local plank = deco(folder, "Plank", Vector3.new(width - 0.14, h, SIZE - rng:NextNumber(0, 0.4)), cf,
 			Color3.new(math.min(color.R * shade, 1), math.min(color.G * shade, 1), math.min(color.B * shade, 1)), Enum.Material.WoodPlanks)
@@ -90,16 +114,29 @@ local function build(piece: BasePart)
 		if strong then
 			deco(folder, "Strap", Vector3.new(SIZE - 0.2, 0.14, 0.7), cf, STRAP, Enum.Material.DiamondPlate)
 		else
-			cylinderAlongX(folder, "Rope", SIZE - 0.3, 0.16, cf, ROPE, Enum.Material.Fabric)
+			local rope = cylinderAlongX(folder, "Rope", SIZE - 0.3, 0.2, cf, ROPE, Enum.Material.Fabric)
+			rope.MaterialVariant = "RaftRope" -- twisted strands (Studio AI material, default.project.json)
 			for _, x in { -SIZE / 2 + 0.25, SIZE / 2 - 0.25 } do
 				local knot = deco(folder, "Knot", Vector3.new(0.6, 0.9, 0.9), base * CFrame.new(x, top - 0.25, z), ROPE, Enum.Material.Fabric)
 				knot.Shape = Enum.PartType.Ball
+				knot.MaterialVariant = "RaftRope"
 			end
 		end
 	end
 
 	folder.Parent = piece
 	piece.Transparency = 1 -- the flat server floor hides; it still holds you up
+	local parts, homes = {}, {}
+	for _, p in folder:GetChildren() do
+		if p:IsA("BasePart") then
+			table.insert(parts, p)
+			table.insert(homes, base:ToObjectSpace(p.CFrame))
+		end
+	end
+	decks[piece] = { parts = parts, homes = homes, off = 0, vel = 0, piece = piece }
+	piece.Destroying:Connect(function()
+		decks[piece] = nil
+	end)
 end
 
 local function isPiece(inst: Instance): boolean
@@ -124,3 +161,51 @@ for _, raft in rafts:GetChildren() do
 	watchRaft(raft)
 end
 rafts.ChildAdded:Connect(watchRaft)
+
+-- Who is standing on which piece: a short ray down from each nearby character.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Include
+local lastPiece: { [Model]: BasePart? } = {}
+RunService.Heartbeat:Connect(function(dt)
+	local list = {}
+	for piece in decks do
+		table.insert(list, piece)
+	end
+	if #list == 0 then
+		return
+	end
+	rayParams.FilterDescendantsInstances = list
+	local load: { [BasePart]: number } = {}
+	local cam = Workspace.CurrentCamera
+	for _, plr in Players:GetPlayers() do
+		local char = plr.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if char and root and cam and (root.Position - cam.CFrame.Position).Magnitude < 120 then
+			local hit = Workspace:Raycast(root.Position, Vector3.new(0, -4.5, 0), rayParams)
+			local piece = hit and hit.Instance :: BasePart?
+			if piece and decks[piece] then
+				load[piece] = (load[piece] or 0) + 1
+				if lastPiece[char] ~= piece and root.AssemblyLinearVelocity.Y < -6 then
+					decks[piece].vel -= math.min(-root.AssemblyLinearVelocity.Y * 0.06, 1.6) -- landing dip
+				end
+			end
+			lastPiece[char] = piece
+		end
+	end
+	dt = math.min(dt, 0.05)
+	for piece, d in decks do
+		local target = -math.min((load[piece] or 0) * 0.1, 0.25)
+		d.vel += ((target - d.off) * 60 - d.vel * 7) * dt -- soft spring
+		d.off += d.vel * dt
+		if math.abs(d.off) > 0.002 or math.abs(d.vel) > 0.002 or target ~= 0 then
+			local base = piece.CFrame * CFrame.new(0, d.off, 0)
+			local cfs = table.create(#d.parts)
+			for i, home in d.homes do
+				cfs[i] = base * home
+			end
+			Workspace:BulkMoveTo(d.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+	end
+end)

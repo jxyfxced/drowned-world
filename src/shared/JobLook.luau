@@ -222,4 +222,21 @@ function JobLook.Find(id: any): { [string]: any }?
 	return nil
 end
 
+-- The quest a class needs for `level` (2 or 3), or nil (level 1, or unknown). Have = from player attributes the server
+-- sets (BestDay; Stat_<name> from ProgressService), so the client can show it; JobsService checks the save itself.
+function JobLook.Quest(id: any, level: number): { Icon: string, Text: string, Stat: string, Goal: number }?
+	local stat = Config.CLASS_QUEST_STAT[tostring(id)]
+	local q = stat and Config.CLASS_QUESTS[stat]
+	local goal = q and q.Goals[level - 1]
+	if not q or not goal then
+		return nil
+	end
+	return { Icon = q.Icon, Text = (string.gsub(q.Text, "{n}", tostring(goal))), Stat = stat :: string, Goal = goal }
+end
+
+function JobLook.StatOf(player: Player, stat: string): number
+	local v = player:GetAttribute(if stat == "BestDay" then "BestDay" else "Stat_" .. stat)
+	return if typeof(v) == "number" then v else 0
+end
+
 return JobLook

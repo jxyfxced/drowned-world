@@ -131,6 +131,9 @@ local function push(player: Player)
 			end
 		end
 		player:SetAttribute("QuestsReady", ready) -- the Quests button glows (LobbyHud)
+		for _, k in { "Fish", "Monsters", "Nights", "Places" } do -- class level-up quests (JobLook.Quest) read these
+			player:SetAttribute("Stat_" .. k, pr.Stats[k] or 0)
+		end
 	end
 end
 

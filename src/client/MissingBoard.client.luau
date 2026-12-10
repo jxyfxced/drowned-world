@@ -210,10 +210,17 @@ local function hookBoard(board: Instance)
 	boards[board] = gui
 	paintBoard(board, gui)
 	local raft = rafts:FindFirstChild(tostring(board:GetAttribute("RaftName")))
+	-- The raft's board shows once the crew found it out in the world (raft "BoardFound"); the found one always shows.
+	local function shown()
+		gui.Enabled = board:GetAttribute("Find") == true or (raft ~= nil and raft:GetAttribute("BoardFound") == true)
+	end
+	shown()
 	if raft then
 		raft.AttributeChanged:Connect(function(attr)
 			if attr == "Missing" or attr:sub(1, 4) == "Met_" or attr:sub(1, 6) == "Saved_" then
 				paintBoard(board, gui)
+			elseif attr == "BoardFound" then
+				shown()
 			end
 		end)
 	end

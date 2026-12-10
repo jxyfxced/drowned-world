@@ -525,6 +525,19 @@ local function step()
 		if off.Magnitude > Config.CARRY_REACH then
 			off = off.Unit * Config.CARRY_REACH
 		end
+		-- It stops at anything solid you can't walk through (brother A 2026-12-10): a sweep from you to where you aim.
+		local blockParams = RaycastParams.new()
+		blockParams.FilterType = Enum.RaycastFilterType.Exclude
+		blockParams.FilterDescendantsInstances = { player.Character :: Instance, folder }
+		blockParams.IgnoreWater = true
+		blockParams.RespectCanCollide = true
+		local radius = math.clamp(math.min(part.Size.X, part.Size.Y, part.Size.Z) / 2, 0.3, 1.5)
+		if off.Magnitude > 0.1 then
+			local hit = workspace:Spherecast(root.Position, radius, off, blockParams)
+			if hit then
+				off = off.Unit * math.max(hit.Distance - 0.05, 0)
+			end
+		end
 		local target = root.Position + off
 		target = Vector3.new(target.X, math.max(target.Y, surfaceY() + 1), target.Z) -- floats above the water
 		local cf = part.CFrame

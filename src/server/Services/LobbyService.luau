@@ -83,15 +83,15 @@ local function updateBadge(player: Player)
 		local label = Instance.new("TextLabel")
 		label.Name = "Text"
 		label.Size = UDim2.fromScale(1, 1)
-		label.BackgroundColor3 = Color3.fromRGB(22, 52, 82)
-		label.BackgroundTransparency = 0.25
-		label.TextColor3 = Color3.new(1, 1, 1)
+		label.BackgroundTransparency = 1 -- outlined words, no box (like the hits' overheads)
+		label.TextColor3 = Color3.fromRGB(255, 222, 90)
 		label.Font = Enum.Font.FredokaOne
 		label.TextScaled = true
 		label.Parent = b
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.5, 0)
-		corner.Parent = label
+		local ink = Instance.new("UIStroke")
+		ink.Thickness = 2.5
+		ink.Color = Color3.fromRGB(20, 16, 12)
+		ink.Parent = label
 		b.Parent = character
 		badge = b
 	end
@@ -99,8 +99,7 @@ local function updateBadge(player: Player)
 	local class = classOf(player:GetAttribute("Class"))
 	local best = tonumber(player:GetAttribute("BestDay")) or 0
 	if label and label:IsA("TextLabel") then
-		label.Text = if (tonumber(best) or 0) > 0 then `{if class then class.Icon else "⛵"} Day {best}`
-			else `{if class then class.Icon else "⛵"} New sailor`
+		label.Text = `{if class then class.Icon else "⛵"}  🏆 Day {best}` -- class + the most days you survived
 	end
 end
 

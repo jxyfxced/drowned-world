@@ -18,6 +18,9 @@
       "$properties": { "ScreenOrientation": "LandscapeSensor" }
     },
     "StarterPlayer": {
+      "$properties": {
+        "CameraMaxZoomDistance": 200
+      },
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
@@ -34,6 +37,17 @@
           "RoughnessMap": "rbxassetid://105196479096908",
           "MetalnessMap": "rbxassetid://109870013040642",
           "StudsPerTile": 6
+        }
+      },
+      "RaftRope": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Fabric",
+          "ColorMap": "rbxassetid://102915814617192",
+          "NormalMap": "rbxassetid://123121379685274",
+          "RoughnessMap": "rbxassetid://72116402704958",
+          "MetalnessMap": "rbxassetid://83616826090402",
+          "StudsPerTile": 2
         }
       }
     }

@@ -191,24 +191,34 @@ jobButton.Position = UDim2.new(0, 14, 0.5, 0)
 jobButton.Size = UDim2.fromOffset(92, 92)
 jobButton.Text = ""
 jobButton.Parent = gui
--- A picture and its word, no box (brother A 2026-12-10, screenshots of the hits: "none of the UI has backgrounds").
+-- Just the word "Classes", big and outlined, no box (brother A 2026-12-10: "should just say classes and a red dot if
+-- players have enough currency to upgrade the class they have"). The red dot: Pearls enough AND the quest done.
 UiTheme.IconButton(jobButton)
-local jobIcon = Instance.new("TextLabel")
-jobIcon.Name = "Icon"
-jobIcon.BackgroundTransparency = 1
-jobIcon.Size = UDim2.fromScale(1, 0.68)
-jobIcon.TextScaled = true
-jobIcon.Parent = jobButton
-UiTheme.Word(jobIcon)
-Icons.Put(jobIcon, "Craft", 4) -- hammer, wrench and hard hat = "your job", outlined
 local jobWord = Instance.new("TextLabel")
 jobWord.Name = "Word"
 jobWord.BackgroundTransparency = 1
-jobWord.Position = UDim2.fromScale(-0.2, 0.68)
-jobWord.Size = UDim2.fromScale(1.4, 0.3)
+jobWord.AnchorPoint = Vector2.new(0, 0.5)
+jobWord.Position = UDim2.fromScale(0, 0.5)
+jobWord.Size = UDim2.new(1.5, 0, 0, 34)
 jobWord.TextScaled = true
+jobWord.TextXAlignment = Enum.TextXAlignment.Left
+jobWord.Text = "Classes"
 jobWord.Parent = jobButton
 UiTheme.Word(jobWord)
+jobButton.Size = UDim2.fromOffset(92, 48)
+local jobDot = Instance.new("Frame")
+jobDot.Name = "Dot"
+jobDot.AnchorPoint = Vector2.new(0.5, 0.5)
+jobDot.Position = UDim2.new(1.42, 0, 0.5, -16)
+jobDot.Size = UDim2.fromOffset(18, 18)
+jobDot.BackgroundColor3 = Color3.fromRGB(235, 40, 40)
+jobDot.Visible = false
+jobDot.Parent = jobButton
+Instance.new("UICorner", jobDot).CornerRadius = UDim.new(0.5, 0)
+local dotRing = Instance.new("UIStroke")
+dotRing.Thickness = 2.5
+dotRing.Color = Color3.new(1, 1, 1)
+dotRing.Parent = jobDot
 local jobPulse = Instance.new("UIScale")
 jobPulse.Parent = jobButton
 TweenService:Create(jobPulse, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.05 }):Play()
@@ -223,7 +233,7 @@ pickerMax.MaxSize = Vector2.new(820, 440)
 pickerMax.Parent = picker
 picker.Visible = false
 picker.Parent = gui
-UiTheme.Skin(gui, picker, "Crew Jobs", "🧭", function()
+UiTheme.Skin(gui, picker, "Classes", "🧭", function()
 	picker.Visible = false
 end)
 UiTheme.Story(picker, "cork") -- the marina's job board
@@ -413,10 +423,40 @@ refreshPicker = function()
 		upgrade.Text = "MAX level"
 		UiTheme.Button(upgrade, "off")
 	elseif level >= 1 then
-		upgrade.Text = `Level up  🎟️ {job.Price[level + 1]}`
-		UiTheme.Button(upgrade, "purple")
+		local quest = JobLook.Quest(job.Id, level + 1)
+		local have = if quest then JobLook.StatOf(player, quest.Stat) else 0
+		if quest and have < quest.Goal then -- the quest first: what to do and how far you are
+			upgrade.Text = `{quest.Icon} {quest.Text}  {have}/{quest.Goal}`
+			UiTheme.Button(upgrade, "off")
+		else
+			upgrade.Text = `Level up  🎟️ {job.Price[level + 1]}`
+			UiTheme.Button(upgrade, "purple")
+		end
 	end
 end
+
+-- Red dot on "Classes": your class can level up now (enough Pearls and its quest done).
+local function refreshDot()
+	local id = player:GetAttribute("Class")
+	local job = JobLook.Find(id)
+	local level = if job then levelOf(job.Id) else 0
+	local can = false
+	if job and level >= 1 and level < #job.Levels then
+		local quest = JobLook.Quest(job.Id, level + 1)
+		local pearls = tonumber(player:GetAttribute("Pearls")) or 0
+		can = pearls >= (job.Price[level + 1] or math.huge) and (quest == nil or JobLook.StatOf(player, quest.Stat) >= quest.Goal)
+	end
+	jobDot.Visible = can
+end
+player.AttributeChanged:Connect(function(attr)
+	if attr == "Pearls" or attr == "Class" or attr == "BestDay" or attr:sub(1, 5) == "Stat_" or attr:sub(1, 4) == "Job_" then
+		refreshDot()
+		if attr:sub(1, 5) == "Stat_" or attr == "BestDay" then
+			refreshPicker()
+		end
+	end
+end)
+task.defer(refreshDot)
 
 action.Activated:Connect(function()
 	local level = levelOf(selected)
@@ -428,6 +468,10 @@ action.Activated:Connect(function()
 end)
 upgrade.Activated:Connect(function()
 	jobsRemote:FireServer("Buy", selected)
+end)
+player:GetAttributeChangedSignal("JobQuestFail"):Connect(function()
+	upgrade.Text = "Do the quest first"
+	task.delay(1.2, refreshPicker)
 end)
 player:GetAttributeChangedSignal("JobBuyFail"):Connect(function()
 	local b = if levelOf(selected) == 0 then action else upgrade
@@ -456,8 +500,6 @@ local function openPicker(id: string?)
 end
 
 local function refreshJob()
-	local current = JobLook.Find(player:GetAttribute("Class")) or Config.CLASSES[1]
-	jobWord.Text = current.Title
 	refreshPicker()
 end
 player:GetAttributeChangedSignal("Class"):Connect(refreshJob)

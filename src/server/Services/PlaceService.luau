@@ -166,6 +166,92 @@ local function makeSpots(raft: Model)
 	spotsByRaft[raft] = list
 end
 
+-- The MISSING board, found in the world (brother A 2026-12-10): torn off the gas station's wall, floating on a pallet
+-- on the near side of the station, the closest place to the raft. "Take" -> raft "BoardFound" = true (saved with the
+-- run); the board then stands behind your campfire (SupplyBenchService) and this one is gone.
+local boardFinds: { [Model]: Model } = {}
+local function makeBoardFind(raft: Model)
+	local origin = originOf(raft)
+	if not origin or boardFinds[raft] or raft:GetAttribute("BoardFound") == true then
+		return
+	end
+	local B = Config.MISSING_BOARD_FIND
+	local at = origin + Places.Offset(B.Bearing, B.Distance)
+	local seaY = Config.RAFT_DECK_Y + 0.4 -- the pallet's top sits level with your raft deck, above the waves
+	local face = CFrame.lookAt(Vector3.new(at.X, seaY, at.Z), Vector3.new(origin.X, seaY, origin.Z)) -- faces your raft
+	local model = Instance.new("Model")
+	model.Name = "MissingBoardFind"
+	local function piece(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, collide: boolean): Part
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.CanCollide = collide
+		p.Size = size
+		p.CFrame = cf
+		p.Color = color
+		p.Material = material
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = model
+		return p
+	end
+	for i = -2, 2 do -- the pallet: five boards on two runners, just above the water, you can stand on it
+		piece("Slat", Vector3.new(1.3, 0.35, 8), face * CFrame.new(i * 1.65, 0.55, 0), Color3.fromRGB(176, 140, 96), Enum.Material.WoodPlanks, true)
+	end
+	for _, z in { -3, 3 } do
+		piece("Runner", Vector3.new(8.4, 0.6, 1), face * CFrame.new(0, 0.1, z), Color3.fromRGB(120, 88, 56), Enum.Material.Wood, true)
+	end
+	for _, sx in { -2.6, 2.6 } do
+		piece("MissingPost", Vector3.new(0.4, 5.4, 0.4), face * CFrame.new(sx, 3.4, 1.5), Color3.fromRGB(70, 46, 28), Enum.Material.Wood, false)
+	end
+	local board = piece("MissingBoard", Vector3.new(6, 3.2, 0.25), face * CFrame.new(0, 4.6, 1.35) * CFrame.Angles(math.rad(8), 0, 0), Color3.fromRGB(110, 72, 42), Enum.Material.WoodPlanks, false)
+	board:SetAttribute("RaftName", raft.Name)
+	board:SetAttribute("Find", true)
+	game:GetService("CollectionService"):AddTag(board, "MissingBoard")
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "MissingPrompt" -- MissingBoard.client shows the posters big when you take it
+	prompt.ActionText = "Take"
+	prompt.ObjectText = "Missing people"
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = 0.4
+	prompt.MaxActivationDistance = 14
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = board
+	local mark = Instance.new("BillboardGui") -- a big "!" you see from the raft
+	mark.Name = "FindMark"
+	mark.Size = UDim2.fromOffset(46, 46)
+	mark.StudsOffsetWorldSpace = Vector3.new(0, 4.5, 0)
+	mark.MaxDistance = 400
+	mark.AlwaysOnTop = true
+	mark:SetAttribute("KeepBox", true) -- UiStyle leaves the red circle as it is
+	mark.Parent = board
+	local bang = Instance.new("TextLabel")
+	bang.Size = UDim2.fromScale(1, 1)
+	bang.BackgroundColor3 = Color3.fromRGB(215, 30, 30)
+	bang.Text = "!"
+	bang.TextScaled = true
+	bang.Font = Enum.Font.GothamBlack
+	bang.TextColor3 = Color3.new(1, 1, 1)
+	bang.Parent = mark
+	Instance.new("UICorner", bang).CornerRadius = UDim.new(0.5, 0)
+	local ring = Instance.new("UIStroke")
+	ring.Thickness = 3
+	ring.Color = Color3.new(1, 1, 1)
+	ring.Parent = bang
+	prompt.Triggered:Connect(function(player)
+		local mine = RaftService.GetPlayRaft(player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if mine ~= raft or not (root and root:IsA("BasePart")) or (root.Position - board.Position).Magnitude > 22 then
+			return
+		end
+		raft:SetAttribute("BoardFound", true)
+		boardFinds[raft] = nil
+		model:Destroy()
+	end)
+	model.Parent = folder
+	boardFinds[raft] = model
+end
+
 function PlaceService.SpotsFor(raft: Model): { BasePart }
 	return spotsByRaft[raft] or {}
 end
@@ -181,14 +267,26 @@ function PlaceService.Start()
 	local function onRaft(raft: Instance)
 		if raft:IsA("Model") then
 			task.defer(makeSpots, raft)
+			task.delay(1, makeBoardFind, raft) -- after a resumed run has put back "BoardFound"
 			-- The raft may get its origin a moment after it appears: make the spots then (once).
 			raft:GetAttributeChangedSignal("OriginZ"):Connect(function()
 				makeSpots(raft)
+				task.delay(1, makeBoardFind, raft)
+			end)
+			raft:GetAttributeChangedSignal("BoardFound"):Connect(function()
+				if raft:GetAttribute("BoardFound") == true and boardFinds[raft] then
+					boardFinds[raft]:Destroy()
+					boardFinds[raft] = nil
+				end
 			end)
 			raft.AncestryChanged:Connect(function()
 				if not raft.Parent then
 					for _, spot in spotsByRaft[raft] or {} do
 						spot:Destroy()
+					end
+					if boardFinds[raft] then
+						boardFinds[raft]:Destroy()
+						boardFinds[raft] = nil
 					end
 					spotsByRaft[raft] = nil
 				end

@@ -525,6 +525,8 @@ local Config = {
 	PLACE_DEBRIS_COUNT = 12, -- floating junk around each place (planks, barrels, tyres, coolers, roof sheets)
 	PLACE_DEBRIS_BOB = 0.25, -- studs up and down
 	PLACE_DEBRIS_RANGE = 650, -- studs: only junk this close to the camera bobs (phones)
+	-- Where the MISSING board floats at the start (PlaceService): the near side of the gas station (Bearing 0, 200).
+	MISSING_BOARD_FIND = { Bearing = 12, Distance = 120 },
 	ACT1_PLACES = {
 		{ Name = "GasStation", Sink = 14, Title = "Sunny Bay Gas", Icon = "⛽", Bearing = 0, Distance = 200, Loot = { "convenience-store" } },
 		{ Name = "WaterPark", Sink = 24, Title = "Splash Cove", Icon = "💦", Bearing = 75, Distance = 230, Loot = { "snack-roof" } },
@@ -1052,6 +1054,8 @@ local Config = {
 		Bubbles = { Id = "rbxassetid://9113604121", Volume = 0.4 }, -- diving down
 		-- Hit and creature sounds (brother A 2026-12-09: "no visual sounds like the hss, only sfx; grunts when hit, the
 		-- length depends on what's being hit"): short grunt for a person, long groan for a Soggy, quick clicks for a crab.
+		Yawn = { Id = "rbxassetid://134954058497351", Volume = 0.45 }, -- wake-up scene (CoolShk3d "male_yawn_1")
+		Exhale = { Id = "rbxassetid://115965873098851", Volume = 0.4 }, -- wake-up scene (NNTTWW7 "Exhale")
 		Grunt = { Id = "rbxassetid://9120417632", Volume = 0.55 }, -- 0.4 s, Pro Sound Effects "Video Game Effects 25"
 		GruntBig = { Id = "rbxassetid://9125651619", Volume = 0.55 }, -- 0.6 s, PSE short yelling burst (big hits)
 		Gasp = { Id = "rbxassetid://9114029937", Volume = 0.5 }, -- 0.8 s, PSE pained gasp (a Soggy turns back)
@@ -1650,6 +1654,22 @@ local Config = {
 			Look = { Shirt = Color3.fromRGB(170, 120, 70), Pants = Color3.fromRGB(90, 70, 50), Skin = Color3.fromRGB(240, 200, 165), Hat = "Wide", HatColor = Color3.fromRGB(110, 70, 40), Tool = "Map", ToolColor = Color3.fromRGB(240, 220, 170) },
 			Levels = { { LootMult = 1.4, Starter = { Coins = 10 } }, { LootMult = 1.7, Starter = { Coins = 20 } }, { LootMult = 2, Starter = { Coins = 30 } } } },
 	} :: { { Id: string, Title: string, Icon: string, Stars: number, Price: { number }, Look: { [string]: any }, Levels: { { [string]: any } } } },
+
+	-- Class level-up quests (brother A 2026-12-10: "can only be upgraded if you do quests based on level"): levelling a
+	-- class to level 2 / 3 costs Pearls AND needs its quest done. Each class has the stat that fits it; Goals[1] is for
+	-- level 2, Goals[2] for level 3. Lifetime stats (ProgressService) or BestDay. Buying level 1 needs no quest.
+	CLASS_QUESTS = {
+		Fish = { Icon = "🐟", Text = "Catch {n} fish", Goals = { 25, 80 } },
+		Monsters = { Icon = "👾", Text = "Beat {n} monsters", Goals = { 10, 40 } },
+		Nights = { Icon = "🌙", Text = "Survive {n} nights", Goals = { 5, 20 } },
+		Places = { Icon = "🗺️", Text = "Find {n} places", Goals = { 5, 15 } },
+		BestDay = { Icon = "📅", Text = "Reach day {n}", Goals = { 10, 30 } },
+	} :: { [string]: { Icon: string, Text: string, Goals: { number } } },
+	CLASS_QUEST_STAT = {
+		Fisher = "Fish", Cook = "Fish", Captain = "BestDay", Scavenger = "Places", Diver = "Places", Mechanic = "Places",
+		Beachcomber = "Places", Treasure = "Places", Guard = "Monsters", Ranger = "Monsters", Firefighter = "Monsters",
+		Medic = "Nights", Lifeguard = "Nights", Lamplighter = "Nights", Rigger = "BestDay", Trader = "BestDay",
+	} :: { [string]: string },
 
 	-- Run goals (brother A 2026-12-09: "amount found x/x ... only like 2 categories that everyone can complete in the
 	-- full run or speed run"). Shown top-left in the game: 🗺️ places found x/N (DiscoveryService, raft attribute

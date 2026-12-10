@@ -75,6 +75,18 @@ local function buy(player: Player, id: any)
 	if level >= #job.Levels then
 		return
 	end
+	local quest = JobLook.Quest(job.Id, level + 1) -- levels 2 and 3 also need the class's quest (Config.CLASS_QUESTS)
+	if quest then
+		local have = if quest.Stat == "BestDay" then tonumber(player:GetAttribute("BestDay")) or 0 else 0
+		if quest.Stat ~= "BestDay" then
+			local pr = SaveService.GetProgress(player)
+			have = if pr and pr.Stats then pr.Stats[quest.Stat] or 0 else 0
+		end
+		if have < quest.Goal then
+			player:SetAttribute("JobQuestFail", (tonumber(player:GetAttribute("JobQuestFail")) or 0) + 1)
+			return
+		end
+	end
 	local price = job.Price[level + 1] or 0
 	if not SaveService.SpendPearls(player, price) then
 		player:SetAttribute("JobBuyFail", (tonumber(player:GetAttribute("JobBuyFail")) or 0) + 1) -- client: "Not enough"
