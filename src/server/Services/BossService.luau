@@ -536,6 +536,9 @@ local function fightLoop(fight: Fight)
 		setLabels(fight, nil)
 		local attack = ATTACKS[pattern[i]]
 		if attack then
+			-- Looks only: BossSwing.client rears the body back and lunges (Config.BOSS_SWING).
+			fight.landmark:SetAttribute("Attack", pattern[i])
+			fight.landmark:SetAttribute("AttackAt", workspace:GetServerTimeNow())
 			attack(fight)
 		end
 		if not running(fight) then

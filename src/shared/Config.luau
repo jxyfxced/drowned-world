@@ -526,6 +526,37 @@ local Config = {
 		BigHitSparks = 18, -- sparks when the hit was the last one (Health 0)
 		Range = 160, -- studs from the camera; farther hits are skipped
 	},
+	-- Boss attack swings (row 14, B-AI 2026-12-10). BossSwing.client, looks only: when BossService starts an attack it
+	-- stamps the landmark's "Attack" (Sweep/Slam/Halftime) + "AttackAt"; the boss body (the look-only Model named Body
+	-- inside the landmark) rears back during the red warning, then lunges at the raft and settles. Keys per attack:
+	-- { t = seconds from the start, Up = studs, Pitch = degrees (+ = nose up / rear back), Forward = studs to the raft }.
+	-- Between keys it eases (Quad). The arms are never touched (BossService swings the claw in Slam).
+	BOSS_SWING = {
+		Body = "Shellback", -- look-only Model inside the landmark that moves
+		Range = 900, -- studs from the camera; farther bosses don't animate
+		Keys = {
+			Sweep = { -- eye beam: lean back, then thrust the eye forward
+				{ t = 0, Up = 0, Pitch = 0, Forward = 0 },
+				{ t = 1.5, Up = 2.5, Pitch = 7, Forward = -3 },
+				{ t = 1.75, Up = 0.5, Pitch = -4, Forward = 4 },
+				{ t = 3.2, Up = 0, Pitch = 0, Forward = 0 },
+			},
+			Slam = { -- claw slam: rear up, body follows the claw down
+				{ t = 0, Up = 0, Pitch = 0, Forward = 0 },
+				{ t = 1.5, Up = 3.5, Pitch = 9, Forward = -2 },
+				{ t = 1.7, Up = -1, Pitch = -6, Forward = 5 },
+				{ t = 2.6, Up = 0, Pitch = 0, Forward = 0 },
+			},
+			Halftime = { -- calls its mimics: rear up high and stomp twice
+				{ t = 0, Up = 0, Pitch = 0, Forward = 0 },
+				{ t = 0.9, Up = 4, Pitch = 10, Forward = -2 },
+				{ t = 1.1, Up = -1, Pitch = -3, Forward = 1 },
+				{ t = 1.5, Up = 2, Pitch = 5, Forward = 0 },
+				{ t = 1.7, Up = -1, Pitch = -3, Forward = 1 },
+				{ t = 2.6, Up = 0, Pitch = 0, Forward = 0 },
+			},
+		},
+	},
 	HELPER_JOBS = {
 		Enabled = true,
 		-- Helpers slack off (brother A 2026-12-10: "a slacking feature where npc slack and you get them back to work"):
