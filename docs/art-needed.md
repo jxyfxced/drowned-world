@@ -86,3 +86,4 @@ Add a line when you add a placeholder; tick it off when the art is in.
 - Dawn chest (`src/server/Services/DawnChestService.luau`): a plain wood box with a glowing gold band, sparkles and a light; a small modelled chest with a lid that pops open would read better.
 - Treasure bottle (TreasureBottleService): bottle, red buoy and chest are plain parts; a real glass bottle mesh, a buoy and a small treasure chest model would look better.
 - Storm night (`src/client/StormNight.client.luau`): rain is a particle streak near the camera, lightning is neon bars, the thunder is the Splash sound pitched as-is; a real thunder clap + rain loop sound, a proper rain texture and a soft rainbow texture would sell it.
+- Ping wheel (`src/client/Ping.client.luau`): pins are emoji + neon post + ring and the sound is the Pickup sound pitched up; a real "ping" blip sound and small pin icons would feel more polished.

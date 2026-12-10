@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (ping wheel): Tap T to put a "Look" pin where you aim for your crew; hold T for a wheel with Look, Danger, Loot and Help. On phones tap the 📍 button. Only your crew sees the pins, and they fade after a few seconds.
 - 2026-12-10 (Sprint): The run button on phones now says "Sprint", and so does the jump hint.
 - 2026-12-10 (mothership cutscene, tidier bay): When the aliens come, everyone sees a short movie: the mothership comes down, three flying saucers drop out and circle your raft, and the first one drops an alien on the deck. Skip it to fight straight away. The saucers then take turns; beat all three and the mothership flies off. Out on the water the lookout towers are now smaller than their buildings and made of light wood, so the places stand out instead of rows of dark towers.
 - 2026-12-10 (storm nights): From day 4, some nights a storm comes instead of the mimics: rain, lightning and big waves that crack the edges of your raft, so keep fixing it. Hold on till morning and you get a rainbow and a bigger "Storm chest" with double coins.
