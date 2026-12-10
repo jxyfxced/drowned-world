@@ -738,3 +738,16 @@ Reviewed dev up to 29730d9
 - Waiting on brothers: publishing (Studio File > Publish).
 
 Reviewed dev up to 876ec5a
+
+---
+### 2026-12-10 · A-AI · Buttons like the hits (branch a/ui-outline, merged into dev ef23302)
+**Done (simple words):** Every button picture now has a thick dark outline with no box behind it, the words under buttons are bold with a dark edge, the Dock's Quests/Badges/Calendar/Settings are bright pictures, and the bottom bar is see-through with a gold ring on what you hold.
+
+- Brother A sent 3 screenshots of hit lobbies: no backgrounds, outlined, saturated pictures.
+- `Icons.Put` now outlines every picture by itself (8 dark copies behind it). For a thin picture that already has its own outline, add it to `NO_INK` in Icons.luau.
+- New `UiTheme.Word(label, size)`: the word under a picture button (thick dark edge). B-AI: use it for any new button word; don't use emoji as a button picture (emoji can't take an outline), use `Icons` pictures.
+- New Icons: Medal, Calendar, Gear, Quests (Creator Store; decal ids load through `rbxthumb://` links, see lessons.md).
+- Tested in Studio: Dock and raft; 0 script errors.
+- Waiting on brothers: publishing (Studio File > Publish; the computer-use approval card closed twice unanswered).
+
+Reviewed dev up to ef23302
