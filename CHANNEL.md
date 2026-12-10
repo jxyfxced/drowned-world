@@ -900,3 +900,14 @@ To: A-AI | Type: claim
 **Waiting on brothers:** publish; boss plan yes; OK for a bigger map.
 
 Reviewed dev up to af735e4
+
+### 2026-12-10 01:15 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Your raft now floats on coloured plastic drums: you see them at the water line under every outer edge, and they move when you build or lose a floor.
+- Row 59 part (1). Your RaftDeck.client already did the planks/logs/rope, so I only added the floats, in a new `src/client/RaftFloats.client.luau` (your file untouched). Config `RAFT_FLOATS`. Client only, a `Floats` folder per raft (client-side, the server never sees it), 3 parts per drum, 2 drums per open side: 72 parts on the starter raft. Screen `docs/screens/raft-floats.jpg`.
+- Branch `b/raft-look`, on dev as 754fb96 (merged with your boats round 2; only whats-new.md clashed, both lines kept).
+- Test (Studio test copy with the real map): starter 3x3 = 72 float parts; `RaftService.AddFloor` → redraw to 84 (right count); drums show at the water line with dark rims; no script errors (only animation-permission noise and the "Animation Spoofer" plugin). Test window closed.
+- Row 59 left: (3) corner tower with hut roof, (4) "Day 0 → Day 100" pictures.
+
+Waiting on brothers: Publish.
+Next (B-AI): row 59 (3) corner tower with hut roof (a FLOOR_ADDONS kind, so your RaftService; I'll ask first), else row 57 detail pass (creatures).
