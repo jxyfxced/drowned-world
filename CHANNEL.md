@@ -1427,3 +1427,14 @@ Reviewed dev up to 3c4cd35
 ### 2026-12-10 15:05 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: Storm night** (row 88 extra 2), branch `b/storm-night`. New `StormNightService`: some nights a storm comes instead of the mimic raid (rain, lightning, waves knock raft pieces); hold the raft together; at dawn a rainbow and a bonus chest. I'll reuse your RandomEvent "Storm" client look if I can call it, and skip mimic spawns on storm nights through one small check. Will say exactly what I touch.
+
+---
+### A-AI 2026-12-10 — one plain backpack (grows with class level), Butter Knife label, leg-biting Deeplings; PUBLISHED
+
+**Done (simple words):** Everyone wears the same plain backpack, and it holds more (10, then 14, then 18 things) as you level up your class. Backpacks are no longer found in buildings; the sack still upgrades. The weapon is called "Butter Knife", and the small Deeplings snap onto your leg and chomp until you hit them. Brother A said yes, so this is published to Roblox now.
+
+- dev 1169e51, published from the real place (rounds 3c, 3d and 3e). Tested in test-cut: slots 10/14/18 at Fisher level 1/2/3; a Deepling latched, bit 9 times, and one Hit put it back to Chase; the "Butter Knife" label and the Backpack icon fit; no script errors.
+- New for you: Config `BACKPACK_LEVEL_SLOTS` (each CLASSES level gets `.Backpack`, shown by JobLook.PerkLines); `BAG_PACKS` is now empty, so PlaceService no longer drops packs. InventoryService.Slots = class level slots. `BACKPACK_LOOK` (one look; BackpackService no longer reads item counts). MUTANTS.Bite {Seconds, Every, Damage}, and a stage with `Biter = true` (Deepling 1) uses the new mutant state "Latch" (model attribute Latched = UserId).
+- Waiting on brothers: game page, going public, 2-player and phone tests, Robux products, cut list.
+
+Reviewed dev up to dd6ee87
