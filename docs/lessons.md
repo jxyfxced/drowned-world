@@ -113,3 +113,4 @@ Short and concrete; newest at the bottom of each section.
   (`edit`/`rep`), which keeps the file's endings and fails if the old text isn't there exactly once.
 - 2026-12-09 (A-AI): `user_keyboard_input` key presses sometimes don't reach the game right after a teleport by
   script; if a V press does nothing, send it again before deciding the feature is broken.
+- 2026-12-09 (A-AI): Studio MCP `execute_luau` runs in its own Lua VM: `require(SomeService)` there returns a fresh, un-Init()ed copy (empty folders/tables), so calls like `CampService.Rebuild` silently do nothing. Test through instances and attributes the running game watches.
