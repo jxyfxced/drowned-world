@@ -310,6 +310,13 @@ local Config = {
 	-- The Bag panel (G) has a throw-away button per row (Remotes.BagRequest "Drop", item).
 	-- Player attributes for the HUD: "BagSlots", "BagUsed"; "BagFull" = the item last refused, "BagFullCount" ticks.
 	BAG_SLOTS = 10, -- slots with no backpack
+	-- The backpack everyone wears on their back (BackpackService; brother A 2026-12-10). Studio AI meshes. Height = studs
+	-- tall; Up = studs up from the torso centre; Sink = how far into the back (1 = just touching); Yaw = turn (degrees).
+	BACKPACK_LOOKS = {
+		Starter = { Mesh = "97734455081001", Texture = "74429215314183", Height = 1.9, Up = 0, Sink = 0.85, Yaw = 180 },
+		School = { Mesh = "97734455081001", Texture = "74429215314183", Height = 2.2, Up = 0.05, Sink = 0.85, Yaw = 180 },
+		Hiking = { Mesh = "95518115576258", Texture = "119980077196134", Height = 2.4, Up = 0.2, Sink = 0.85, Yaw = 180 },
+	},
 	BAG_PACKS = { -- Item = inventory item name; Places = ACT1_PLACES Name -> chance per break-in (only if you lack it or better)
 		{ Item = "Backpack", Title = "School Backpack", Icon = "🎒", Slots = 14, Places = { School = 0.5, BusYard = 0.3, Suburbs = 0.15 } },
 		{ Item = "HikingPack", Title = "Hiking Pack", Icon = "🏕️", Slots = 18, Places = { Mall = 0.35, Gardens = 0.25 } },
@@ -661,10 +668,12 @@ local Config = {
 			} },
 			-- The Deep Lights' little aliens (AlienService; story.md "The Deep Lights"), Studio AI meshes 2026-12-10
 			Deepling = { Body = "Mesh", Stages = {
-				-- Cute (mint/teal) until they attack, then evil-cute (purple, red eyes): brother A 2026-12-10. Studio AI re-textures.
-				{ Title = "Deepling", Health = 35, Speed = 10, Damage = 5, Mesh = "87107731667253", Texture = "116677658682603", EvilMesh = "136425909738899", EvilTexture = "112753070338917", Size = Vector3.new(3.64, 4.09, 2.39) },
-				{ Title = "Deep Warrior", Health = 85, Speed = 10, Damage = 10, Mesh = "137208840099406", Texture = "126961522693358", EvilMesh = "137208840099406", EvilTexture = "112865323397016", Size = Vector3.new(4.56, 6.42, 3.92) },
-				{ Title = "Deep Brute", Health = 180, Speed = 8, Damage = 16, Mesh = "127401151701922", Texture = "119512756906487", EvilMesh = "72791886658221", EvilTexture = "116334868065639", Size = Vector3.new(8.45, 8.2, 6.75) },
+				-- Cute (mint/teal) until they attack, then evil-cute (purple, red eyes): brother A 2026-12-10. Studio AI re-textures
+				-- in the trending Roblox "kawaii" face style (brother A: "use the popular cute faces on roblox in trending
+				-- niches"): glossy eyes with sparkle highlights, :3 mouth, blush; attack face = red eyes, angry brows, >:3.
+				{ Title = "Deepling", Health = 35, Speed = 10, Damage = 5, Mesh = "126058439449781", Texture = "126099598839806", EvilMesh = "95775391337195", EvilTexture = "115473828071685", Size = Vector3.new(3.64, 4.09, 2.39) },
+				{ Title = "Deep Warrior", Health = 85, Speed = 10, Damage = 10, Mesh = "89968451788292", Texture = "108961540842728", EvilMesh = "89968451788292", EvilTexture = "96101957156212", Size = Vector3.new(4.56, 6.42, 3.92) },
+				{ Title = "Deep Brute", Health = 180, Speed = 8, Damage = 16, Mesh = "125779502536327", Texture = "110891323354697", EvilMesh = "127401151701922", EvilTexture = "97758228339403", Size = Vector3.new(8.45, 8.2, 6.75) },
 			} },
 			Raccoon = { Body = "Mesh", Stages = {
 				{ Title = "Bandit", Health = 30, Speed = 12, Damage = 4, Mesh = "99080899202754", Texture = "125989942908624", Size = Vector3.new(2.6, 2.87, 3.44) },
@@ -686,7 +695,8 @@ local Config = {
 		HumSound = "rbxassetid://1843867314", -- the night drone, slowed down
 		-- The mothership (brother A 2026-12-10 "include mothership too"): hangs high over the bay on an alien night;
 		-- the saucer comes out of its hatch and goes back in. Look only (can't be hit). Studio AI mesh.
-		Mother = { Enabled = true, Dist = 260, Height = 130, Size = Vector3.new(110, 110, 110),
+		-- brother A 2026-12-10 "make ship higher but still in view to not clutter": high and far (~22 deg up), not overhead.
+		Mother = { Enabled = true, Dist = 430, Height = 175, Size = Vector3.new(130, 130, 130),
 			Mesh = "78291672037618", Texture = "111025492690117" },
 	},
 

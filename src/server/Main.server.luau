@@ -60,6 +60,7 @@ local ORDER = {
 	"ExploreService", -- landmarks to climb (water tower, lighthouse, church)
 	"ChopService", -- the Axe: palm islets to chop, faster break-ins
 	"AlienService", -- the Deep Lights: a saucer some nights, Deeplings on the deck
+	"BackpackService", -- a backpack on every avatar (look only)
 	"LookoutService", -- B-AI: a lookout + dated note beside every place (needs Remotes.Explore)
 	"LeaderboardService",
 	"ProgressService",

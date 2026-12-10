@@ -40,7 +40,7 @@ panel.Parent = gui
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo"))
 local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
-UiTheme.Skin(gui, panel, "Bag", "🎒", function()
+UiTheme.Skin(gui, panel, "Backpack", "🎒", function()
 	gui.Enabled = false
 end)
 UiTheme.Story(panel, "canvas") -- looks like the real thing in the story (UiTheme.Story)
@@ -316,12 +316,12 @@ end
 
 player.AttributeChanged:Connect(function(attribute)
 	if attribute == "BagFullCount" then
-		showToast("🎒 Bag full! Throw something away (G)")
+		showToast("🎒 Backpack full! Throw something away (G)")
 		return
 	end
 	local name = attribute:sub(6)
 	if attribute:sub(1, 5) == "Item_" and packs[name] and (player:GetAttribute(attribute) :: number?) == 1 then
-		showToast(`{packs[name].Icon} Found a {packs[name].Title}! Bag: {packs[name].Slots} slots`)
+		showToast(`{packs[name].Icon} Found a {packs[name].Title}! {packs[name].Slots} slots`)
 	end
 	if gui.Enabled and (attribute:sub(1, 5) == "Item_" or attribute == "BagUsed" or attribute == "BagSlots") then
 		refresh()

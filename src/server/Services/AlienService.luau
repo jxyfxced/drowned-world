@@ -301,7 +301,7 @@ local function run(raft: Model)
 		fly(m, start + Vector3.new(0, A.Height + 8, 0), 3)
 	end
 	if not alive(m) then return end
-	fly(m, centre + Vector3.new(0, A.Height, 0), if mother then 6 else 4)
+	fly(m, centre + Vector3.new(0, A.Height, 0), if mother then 7 else 4)
 	local group = "Alien_" .. raft.Name
 	local area = { cf = CFrame.new(centre), half = A.DeckHalf }
 	while alive(m) and workspace:GetAttribute("IsNight") == true and raft.Parent do

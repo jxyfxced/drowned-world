@@ -39,7 +39,7 @@ local BUTTONS = {
 	-- An icon first (young kids read pictures), the key small under it. Build is the hammer in the tool bar now;
 	-- the Map button comes back when there is a map (cut, not shown greyed out). No Craft button: you craft at the
 	-- Workbench (brother A 2026-12-09: "craft should only be accessible when opening workbench").
-	{ Name = "Inventory", Word = "Bag", Text = "🎒", Key = "G", Kind = "info" },
+	{ Name = "Inventory", Word = "Backpack", Text = "🎒", Key = "G", Kind = "info" },
 	-- No Fish button: the fish book is the Fish tab in the Log (brother A 2026-12-10). H still opens it.
 	{ Name = "ShipsLog", Word = "Log", Text = "📖", Key = "J", Kind = "purple" },
 	{ Name = "Bottle", Word = "Bottle", Text = "✉️", Key = "N", Kind = "info" },
