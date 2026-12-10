@@ -20,6 +20,8 @@
 --   CarryService.SetDropHandler(fn(player, raft, part, item, amount) -> string?)  -- returns where it went, or nil
 --   CarryService.SetStoreAdder(fn(raft, item, n))      -- where a Supply crate's materials go (the crew store)
 --   CarryService.SupplyDrop(raft)                       -- a helicopter drops a Supply crate on the raft
+--   CarryService.GetSack(player): { {item, amount} }    -- a copy of the sack (ResumeService snapshot)
+--   CarryService.SetSack(player, list)                  -- replace the sack; checks names/amounts, max SACK_SIZE
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -43,7 +45,7 @@ local dropHandler: ((Player, Model, BasePart, string, number) -> string?)? = nil
 local storeAdder: ((Model, string, number) -> ())? = nil
 -- The sack (99 Nights' sack, brother A 2026-12-09: "you can't pick up items, do it like the popular games"): tap a thing
 -- with the Sack out and it flies in; Unsack takes the last one out into your hands. Player attributes "SackCount" and
--- "Sack" (item names, comma list, for the HUD). Lost when you leave.
+-- "Sack" (item names, comma list, for the HUD). Lost when you leave, unless ResumeService keeps it in a run snapshot.
 local sacks: { [Player]: { { item: string, amount: number } } } = {}
 
 local function showSack(player: Player)
@@ -310,6 +312,34 @@ function CarryService.SetStoreAdder(fn: (Model, string, number) -> ())
 	storeAdder = fn
 end
 
+-- A copy of the player's sack (ResumeService takes it while the player leaves).
+function CarryService.GetSack(player: Player): { { item: string, amount: number } }
+	local out = {}
+	for _, e in sacks[player] or {} do
+		table.insert(out, { item = e.item, amount = e.amount })
+	end
+	return out
+end
+
+-- Replace the sack (ResumeService restore; the list comes from a save, so every entry is checked).
+function CarryService.SetSack(player: Player, list: any)
+	local clean = {}
+	if typeof(list) == "table" then
+		for _, e in list do
+			if #clean >= Config.SACK_SIZE then
+				break
+			end
+			if typeof(e) == "table" and typeof(e.item) == "string" and #e.item > 0 and #e.item <= 32
+				and string.match(e.item, "^%a+$") ~= nil and typeof(e.amount) == "number" and e.amount == e.amount
+				and e.amount >= 1 and e.amount % 1 == 0 then
+				table.insert(clean, { item = e.item, amount = math.min(e.amount, Config.INVENTORY_MAX_PER_ITEM) })
+			end
+		end
+	end
+	sacks[player] = clean
+	showSack(player)
+end
+
 -- Helicopter drop: a little chopper crosses over the raft and drops a Supply crate on a parachute.
 function CarryService.SupplyDrop(raft: Model)
 	local ox, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
@@ -525,7 +555,10 @@ function CarryService.Init()
 	carryEvent.Name = "Carry"
 	carryEvent.Parent = remotes
 	Players.PlayerRemoving:Connect(function(player)
-		sacks[player] = nil
+		-- Cleared a moment later: SaveService's own PlayerRemoving handler reads it for the run snapshot first.
+		task.delay(Config.SACK_FORGET_DELAY, function()
+			sacks[player] = nil
+		end)
 	end)
 end
 
