@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (your crew in the movies, underwater shot): Boss and alien movies now show you and your crew standing on your raft (ready, scared, cheering). When you beat the giant crab, the camera dives underwater: the crab sinks and a gold badge floats up to you. Screen buttons no longer pop back in the middle of the boss movie.
 - 2026-12-10 — B-AI: make your raft yours: craft a pink flamingo, a potted palm or a beach chair with an umbrella (you can sit in it) and put them on your floors.
 - 2026-12-10 (boss arrival, dolphins, cleaner lobby): When the giant crab boss arrives, its first movie shot shows its claw swatting a jumping dolphin out of the air (the dolphin is fine and dives away). You can jump onto the crab's stadium stands and fight from there. Dolphins jump further out at sea but are bigger, so you still see them. The Dock has a wooden round start deck and wooden paths to both boats, and a painted beach wall.
 - 2026-12-10 (emotes): Press C (or 💃 in the phone Menu) to wave, point, cheer, laugh or dance. Everyone sees it; walking stops it.
