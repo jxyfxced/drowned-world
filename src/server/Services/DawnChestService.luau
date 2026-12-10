@@ -119,6 +119,10 @@ local function open(player: Player, chest: BasePart): boolean
 	local coins = D.Coins * mult
 	local item, amount = rollExtra()
 	amount = math.min(amount * mult, D.MaxExtra)
+	if chest:GetAttribute("Storm") == true then -- after a storm night the crew earned more (StormNightService)
+		coins *= Config.STORM_NIGHT.ChestCoinsMult
+		amount += Config.STORM_NIGHT.ChestExtraBonus
+	end
 	local at = chest.Position + Vector3.new(0, 3, 0)
 	remove(chest)
 	for _, member in playersOn(raft) do
@@ -146,14 +150,19 @@ function DawnChestService.Drop(raft: Model): boolean
 	chest.CanCollide = false
 	chest.CFrame = CFrame.new(deckSpot(raft)) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0)
 	chest:SetAttribute("RaftName", raft.Name)
+	local storm = raft:GetAttribute("StormNight") == true
+	if storm then
+		chest:SetAttribute("Storm", true) -- bigger chest after a storm night (StormNightService)
+		chest.Size = D.Size * 1.4
+	end
 	local band = Instance.new("Part")
 	band.Name = "Band"
-	band.Size = Vector3.new(D.Size.X + 0.1, D.Size.Y * 0.2, D.Size.Z + 0.1)
+	band.Size = Vector3.new(chest.Size.X + 0.1, chest.Size.Y * 0.2, chest.Size.Z + 0.1)
 	band.Color = D.BandColor
 	band.Material = Enum.Material.Neon
 	band.Anchored = true
 	band.CanCollide = false
-	band.CFrame = chest.CFrame * CFrame.new(0, D.Size.Y * 0.2, 0)
+	band.CFrame = chest.CFrame * CFrame.new(0, chest.Size.Y * 0.2, 0)
 	band.Parent = chest
 	local light = Instance.new("PointLight")
 	light.Color = D.BandColor
@@ -163,7 +172,7 @@ function DawnChestService.Drop(raft: Model): boolean
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mist")).Add(chest, D.BandColor) -- mist, not sparkles
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Open"
-	prompt.ObjectText = "Dawn chest"
+	prompt.ObjectText = if storm then "Storm chest" else "Dawn chest"
 	prompt.HoldDuration = 0.5
 	prompt.MaxActivationDistance = D.Reach
 	prompt.RequiresLineOfSight = false

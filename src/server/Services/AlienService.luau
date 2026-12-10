@@ -434,7 +434,7 @@ function AlienService.Start()
 			end
 			for _, p in Players:GetPlayers() do
 				local raft = RaftService.GetPlayRaft(p)
-				if raft and raft.Parent and not rolled[raft] then
+				if raft and raft.Parent and not rolled[raft] and raft:GetAttribute("StormNight") ~= true then -- B-AI: no saucer in a storm
 					rolled[raft] = true
 					local day = p:GetAttribute("RunDay")
 					if typeof(day) == "number" and day >= A.FirstDay and math.random() < A.Chance then
