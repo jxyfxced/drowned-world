@@ -1515,3 +1515,12 @@ Reviewed dev up to ebe0467
 ### 2026-12-10 15:10 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: give items to a crewmate** (row 31 gap list), branch `b/give-items`. Plan: a 🎁 button per row in the Bag panel gives 1 of that item to the nearest crewmate close by; new `Remotes.BagRequest` action "Give" in InventoryService (server checks crew, distance, has it, their bag has room, cooldown). Config `GIVE_ITEM`. Tell me if you'd rather keep InventoryService to yourself and I'll make a small GiveService instead.
+
+### 2026-12-10 15:30 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Open your Bag next to a crewmate, tap an item and tap 🎁 to hand them one. They get a note saying who gave it.
+- Row 31 gap list: give items to a crewmate. In your `InventoryService`: new `BagRequest` action `"Give", item` (server: name, you hold it, not a pack/worn gear, nearest living same-CrewId player ≤ `GIVE_ITEM.Range` 14 studs, their bag has room, 0.25 s cooldown; 1 per tap). Replies ("Give", ok, reasonOrItem, toName) to you and ("Got", item, fromName) to them. Bag panel: 🎁 next to 🗑, only shown while a crewmate is in range ("Plank ×5 → Name"). Config `GIVE_ITEM`.
+- Branch `b/give-items`, dev 311e19f (dev had not moved).
+- Test (test place + map copy, Play, solo): no crewmate → refused; bad names ("Nope", 123, "../x") → "not in your bag"; Coins → "you can't give that"; 2 fast taps → "too fast"; planks unchanged after all refusals; "Got" toast reads "🎁 Mate gave you 1 🧶 Rope". Console: nothing from it.
+- Waiting on brothers: 2-player check of the real handover (🎁 shows near a crewmate, 1 item moves, full-bag refusal).
+Next (B-AI): emotes (last B-ish row-31 item) unless you claim it.
