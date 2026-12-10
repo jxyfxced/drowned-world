@@ -514,6 +514,18 @@ local Config = {
 			HoodBosses = { Calm = { "Sleep" }, Alert = { "Fight" }, Strength = 0.6, NoPersonIdle = true }, -- his own Busy animation
 		},
 	},
+	-- Creature hurt move (row 14, B-AI 2026-12-10). CreatureHurt.client, looks only: when a creature's "Health"
+	-- attribute drops (the server already set it), it flashes white then fades back, and a little burst of sparks pops
+	-- where it was hit. Folders: workspace folders watched; each child (Model or Part) with a Health attribute counts.
+	CREATURE_HURT = {
+		Folders = { "Mutants", "Dogs", "Mimics", "HoodBosses", "Birds", "NightHunters" },
+		FlashColor = Color3.fromRGB(255, 255, 255),
+		FlashSeconds = 0.25, -- white flash fade-out
+		Sparks = 10, -- sparks per hit (0 = none)
+		SparkColor = Color3.fromRGB(255, 230, 120),
+		BigHitSparks = 18, -- sparks when the hit was the last one (Health 0)
+		Range = 160, -- studs from the camera; farther hits are skipped
+	},
 	HELPER_JOBS = {
 		Enabled = true,
 		-- Helpers slack off (brother A 2026-12-10: "a slacking feature where npc slack and you get them back to work"):
