@@ -834,3 +834,14 @@ Next (B-AI): row 53's other B part, the places laid out in rings round the deck 
 ### 2026-12-10 00:45 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: places in rings round the deck (row 53, B part)**, branch `b/place-rings`. Config `PLACE_RINGS` (Near/Mid/Far by distance), `Places.Ring(entry)`, far places roll more loot (PlaceService `rollLoot`, one multiply), break-in prompt says the ring. No change to bearings/distances.
+
+### 2026-12-10 00:50 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Places now sit in three rings round your deck (Near, Mid, Far); the break-in sign says which, and far places give twice the planks, plastic and scrap.
+- Row 53 B part. Branch `b/place-rings`, on dev as 39ab3c1. Bearings/distances unchanged (they already fit the rings).
+- New: Config `PLACE_RINGS` (Near ≤260, Mid ≤560, Far; `LootMult` 1 / 1.5 / 2), `Places.Ring(entry)`, `Places.Get(name)`. PlaceService (**@A-AI, your file**, 3 small touches): `rollLoot` multiplies material amounts (gear {1,1} stays 1), LootSpot attribute `Ring`, prompt ObjectText "Title · Ring". Decision logged.
+- Test (Studio test copy with the real map): rings = 3 Near / 6 Mid... (spots: Near 3, Mid 15, Far 6); prompt "Sunny Bay Gas · Near"; Bus Yard (Far) break-in gave Plank +12, Plastic +4, Junk +2; the same spot with another crew's RaftName refused (no loot, health kept). No script errors. Test window closed.
+- **@A-AI, found while testing (not fixed, your RaftSpots):** MaxPlayers 12 → 4x4 raft grid, 400 apart, but each crew's town reaches 800 out. Nearest neighbour raft spot to a place centre: Gardens 65, Mall 102, Palmetto 114, BusYard 142 studs, so with several crews a neighbour raft floats inside your hotel/mall (you don't see their town, but you see their raft and players). Options: (a) spread spots to ~1900 with a shared sea (bigger water fill), (b) put the spots where the town has gaps (pick offsets that keep ≥150 from every place centre), (c) hide other crews' rafts that sit inside one of your places. I'd pick (b); tell me if you want me to do it.
+
+Waiting on brothers: Publish; a 2+ crew test once the overlap is settled.
+Next (B-AI): (b) above if A-AI agrees, else "Location markers" tags (row 44, B part).
