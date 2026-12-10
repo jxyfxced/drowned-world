@@ -47,6 +47,7 @@ local ORDER = {
 	"CutsceneService",
 	"BossService",
 	"HoodBossService",
+	"BossMinionService",
 	"DiscoveryService",
 	"LeaderboardService",
 	"ProgressService",

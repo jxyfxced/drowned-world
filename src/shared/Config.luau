@@ -93,6 +93,16 @@ local Config = {
 		GasSmall = { Weight = 7, Min = 1, Max = 1 },
 		GasMedium = { Weight = 3, Min = 1, Max = 1 },
 		GasBig = { Weight = 1, Min = 1, Max = 1 },
+		-- Drinks (brother A 2026-12-09): hook one and you drink it right away (DRINK_ITEMS). The big cup is rare.
+		WaterBottle = { Weight = 8, Min = 1, Max = 1 },
+		MegaCup = { Weight = 2, Min = 1, Max = 1 },
+	},
+	-- Floating drinks: thirst restored when hooked (SurvivalService). Title/Icon for the pop-up.
+	-- MegaCup = the big steel tumbler with a handle (brother A asked for "Stanley cups"; a real brand name
+	-- can't be used without a license, so it's shaped like one and called Mega Cup).
+	DRINK_ITEMS = {
+		WaterBottle = { Thirst = 25, Title = "Water Bottle", Icon = "💧" },
+		MegaCup = { Thirst = 60, Title = "Mega Cup", Icon = "🥤" },
 	},
 	-- Debris look (AI art pass 5): Studio AI meshes for some debris items, stretched to the old part size.
 	-- Delete an entry for that item's old plain part. Plank stays a part on purpose: night mimics disguise
@@ -100,6 +110,9 @@ local Config = {
 	-- If a mesh can't load (e.g. asset permission in a live server), that item keeps the plain part.
 	-- Size (optional) replaces the old part size for that item.
 	DEBRIS_MESHES = {
+		-- Drinks (Studio AI 2026-12-09, docs/assets.md): a blue water bottle on its side, a turquoise tumbler cup.
+		WaterBottle = { Mesh = "rbxassetid://113659630524209", Texture = "rbxassetid://124063749296491", Size = Vector3.new(1.05, 1.1, 2.4) },
+		MegaCup = { Mesh = "rbxassetid://77970948536192", Texture = "rbxassetid://105802520599277", Size = Vector3.new(1.8, 3.4, 1.3) },
 		Plastic = { Mesh = "rbxassetid://122071241721029", Texture = "rbxassetid://99560809295538" }, -- blue barrel
 		Rope = {
 			Mesh = "rbxassetid://83643560617061",
@@ -338,6 +351,31 @@ local Config = {
 			{ Name = "Nurse June", Trap = "Net", Job = "I'll keep your crew healthy!", Sign = "NURSE JUNE · FIRST AID", Skin = Color3.fromRGB(234, 192, 160), Shirt = Color3.fromRGB(60, 190, 180), Pants = Color3.fromRGB(60, 190, 180), Hat = "Nurse", HatColor = Color3.fromRGB(255, 255, 255), Height = 0.98, Line = "Eat and drink, sweetie!" },
 			{ Name = "Grandpa Joe", Trap = "Guards", Guard = "Crab", Job = "I'll fix boats on your raft!", Sign = "JOE'S BOATS · OPEN", Skin = Color3.fromRGB(226, 180, 150), Shirt = Color3.fromRGB(70, 120, 70), Pants = Color3.fromRGB(150, 120, 90), Hat = "Bucket", HatColor = Color3.fromRGB(110, 130, 90), Height = 0.9, Line = "Seen worse storms. Maybe." },
 			{ Name = "Mo", Trap = "Guards", Guard = "Raccoon", Job = "Ice cream for everyone... someday!", Sign = "MO'S ICE CREAM · OPEN", Skin = Color3.fromRGB(150, 100, 70), Shirt = Color3.fromRGB(255, 160, 200), Pants = Color3.fromRGB(240, 240, 240), Hat = "Paper", HatColor = Color3.fromRGB(255, 255, 255), Height = 1, Line = "Ice cream melted. Sorry!" },
+		},
+	},
+
+	-- Boss minions (BossMinionService; brother A 2026-12-09: "little enemies with them"). While a boss fight runs,
+	-- these mutants keep coming (up to N alive, a new one every RespawnSeconds) where the crew fights:
+	-- Big Sal's roof (half = the roof's walkable half-size) or the crew raft for the sea boss.
+	BOSS_MINIONS = {
+		Enabled = true,
+		RespawnSeconds = 12,
+		BigSal = { Half = Vector2.new(15, 8), Spawn = { { Line = "Raccoon", Stage = 1, N = 2 }, { Line = "Soggy", Stage = 1, N = 1 } } },
+		Boss1 = { Half = Vector2.new(6, 6), Spawn = { { Line = "Crab", Stage = 1, N = 2 } } },
+	},
+	-- Boss areas have their own look (BossBiome.client; brother A 2026-12-09: "give bosses their own biome"). Near a
+	-- boss (Radius studs; full look inside Inner) the screen colour, light and floating bits blend to that boss's
+	-- place. Bright and fun, not grey (art-style.md).
+	BOSS_BIOMES = {
+		BigSal = { -- Palmetto Courts: a hot, hazy orange city evening, dust and sparks in the air
+			Radius = 170, Inner = 70,
+			Tint = Color3.fromRGB(255, 222, 190), Saturation = 0.18, Contrast = 0.1, Brightness = 0.02,
+			Bits = Color3.fromRGB(255, 170, 70), BitsRate = 14, BitsGlow = 0.6,
+		},
+		Boss1 = { -- Shellback: deep, glowing turquoise water and rising bubbles
+			Radius = 220, Inner = 90,
+			Tint = Color3.fromRGB(190, 240, 255), Saturation = 0.25, Contrast = 0.08, Brightness = 0,
+			Bits = Color3.fromRGB(140, 255, 235), BitsRate = 18, BitsGlow = 0.8,
 		},
 	},
 

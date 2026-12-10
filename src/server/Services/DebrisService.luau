@@ -60,6 +60,8 @@ local COLORS: { [string]: Color3 } = {
 	GasSmall = Color3.fromRGB(230, 50, 40), -- red jerry cans: bigger = more fire (FIRE_ITEMS)
 	GasMedium = Color3.fromRGB(230, 50, 40),
 	GasBig = Color3.fromRGB(240, 190, 30), -- the big one is yellow: rare, spot it
+	WaterBottle = Color3.fromRGB(150, 215, 255), -- clear blue plastic
+	MegaCup = Color3.fromRGB(255, 140, 190), -- a bright pink steel cup: rare, spot it
 }
 local SIZES: { [string]: Vector3 } = {
 	Plank = Vector3.new(4, 0.6, 1.2),
@@ -72,6 +74,8 @@ local SIZES: { [string]: Vector3 } = {
 	GasSmall = Vector3.new(1.2, 1.5, 0.7),
 	GasMedium = Vector3.new(1.7, 2.1, 0.9),
 	GasBig = Vector3.new(2.3, 2.8, 1.2),
+	WaterBottle = Vector3.new(0.7, 0.7, 1.8),
+	MegaCup = Vector3.new(1.3, 2, 1.3),
 }
 
 -- Studs from the core to the raft's outer edge (the raft grows, so debris rings follow it).

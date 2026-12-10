@@ -137,6 +137,14 @@ function SurvivalService.Init()
 end
 
 function SurvivalService.Start()
+	-- Floating drinks (Config.DRINK_ITEMS): hooking one drinks it.
+	local DebrisService = require(script.Parent:WaitForChild("DebrisService")) :: any
+	for item, info in Config.DRINK_ITEMS do
+		DebrisService.SetCatchHandler(item, function(player: Player, _amount: number, _part: BasePart): number
+			SurvivalService.Drink(player, info.Thirst)
+			return 1
+		end)
+	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
