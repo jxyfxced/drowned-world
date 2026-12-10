@@ -28,7 +28,7 @@ export type Shot = {
 	Fov: number?, -- lens (field of view, degrees); default Config.CUTSCENE_FOV. Small = close-up / long lens
 }
 
-export type Def = { Shots: { Shot }, Music: string? } -- Music: a sound id; default Config.CUTSCENE_MUSIC
+export type Def = { Shots: { Shot }, Music: string?, SinkAt: number? } -- Music: a sound id; default Config.CUTSCENE_MUSIC. SinkAt: (boss wins) seconds in when the landmark starts to sink
 type Beat = { Title: string, Text: string, Speaker: string?, Next: string? }
 
 local function shot(from: Vector3, to: Vector3, lookAt: Vector3, duration: number, caption: string?, speaker: string?, fx: string?): Shot
@@ -41,6 +41,14 @@ local function shot(from: Vector3, to: Vector3, lookAt: Vector3, duration: numbe
 		Fx = fx,
 		Focus = lookAt,
 	}
+end
+
+-- A shot that builds set `set` round `at` (anchor space), e.g. the crew posed on the raft (CutsceneSets "Crew...").
+local function withSet(s: Shot, set: string, at: Vector3, fov: number?): Shot
+	s.Set = set
+	s.At = at
+	s.Fov = fov
+	return s
 end
 
 local Cutscenes = {}
@@ -68,7 +76,8 @@ Cutscenes.Defs = {
 			end)(),
 			shot(Vector3.new(0, 34, -118), Vector3.new(0, 30, -90), Vector3.new(0, 30, 114), 4, "Old stadium. Scoreboard stuck on MARCH 14."),
 			shot(Vector3.new(-20, 22, 58), Vector3.new(-8, 18, 70), Vector3.new(0, 34, 114), 4, "That's no scoreboard. It's a mimic!", "Juno (radio)"),
-			shot(Vector3.new(14, 6, -14), Vector3.new(6, 5, -8), Vector3.new(0, 40, 104), 4, "THE SCOREBOARD! Dodge red. Hit glowing boxes!"),
+			-- your crew on the deck, looking up at it (story.md §6 "Your crew in the movie")
+			withSet(shot(Vector3.new(12, 7, -16), Vector3.new(6, 6, -10), Vector3.new(0, 40, 104), 4, "THE SCOREBOARD! Dodge red. Hit glowing boxes!"), "CrewReady", Vector3.new(0, 0, 2)),
 		},
 	},
 	-- Hood boss intro (story.md "Palmetto Courts"). Anchor = Big Sal's spot on his roof, facing the raft side (-Z).
@@ -90,10 +99,14 @@ Cutscenes.Defs = {
 		},
 	},
 	-- Act I boss beaten: the board goes dark and sinks.
+	-- The board goes dark; under the sea it sinks into the deep while the Deepwell badge floats up past you (story.md
+	-- §6 "Underwater shots"); then your crew cheers on the raft. The landmark starts to sink at SinkAt (BossService).
 	BossWin1 = {
+		SinkAt = 3.5,
 		Shots = {
-			shot(Vector3.new(-30, 20, 40), Vector3.new(-10, 14, 50), Vector3.new(0, 26, 114), 4, "It's dark! A Deepwell badge floats up."),
-			shot(Vector3.new(0, 30, -60), Vector3.new(0, 40, -90), Vector3.new(0, 0, 0), 4, "Keep that badge. The harbor is safe!", "Juno (radio)"),
+			shot(Vector3.new(-30, 20, 40), Vector3.new(-10, 14, 50), Vector3.new(0, 26, 114), 3.5, "It's dark! The scoreboard goes out."),
+			withSet(shot(Vector3.new(-50, -11, 38), Vector3.new(-42, -15, 50), Vector3.new(-10, -20, 96), 4.5, "It sinks deep. A badge floats up!"), "BadgeRise", Vector3.new(-30, 0, 100), 70),
+			withSet(shot(Vector3.new(3, 5.5, -16), Vector3.new(0, 4.8, -11), Vector3.new(0, 3.6, 2), 4, "Keep that badge. The harbor is safe!", "Juno (radio)"), "CrewCheer", Vector3.new(0, 0, 2)),
 		},
 	},
 	-- Alien night arrival (AlienService.run, story.md 4e). Anchor = the crew raft, -Z facing the mothership (430 studs
@@ -103,7 +116,7 @@ Cutscenes.Defs = {
 			shot(Vector3.new(8, 5, 16), Vector3.new(5, 6, 12), Vector3.new(0, 190, -430), 5, "A mothership is coming!"),
 			shot(Vector3.new(22, 10, 30), Vector3.new(26, 16, 20), Vector3.new(0, 70, -190), 5, "Three saucers fly out!"),
 			shot(Vector3.new(-75, 55, 45), Vector3.new(-55, 60, -55), Vector3.new(0, 28, 0), 3, "They circle our raft!"),
-			shot(Vector3.new(18, 13, 22), Vector3.new(13, 10, 15), Vector3.new(0, 12, 0), 3, "First alien drops! Hit it!"),
+			withSet(shot(Vector3.new(18, 13, 22), Vector3.new(13, 10, 15), Vector3.new(0, 12, 0), 3, "First alien drops! Hit it!"), "CrewScared", Vector3.new(0, 0, 8)),
 		},
 	},
 } :: { [string]: Def }

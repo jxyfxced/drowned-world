@@ -504,7 +504,8 @@ local function endFight(fight: Fight, won: boolean)
 			ShipsLogService.AddEntry(p, Config.BOSS1_LOG)
 		end
 		beatenEvent:Fire(fight.raft, fight.act, crew)
-		task.delay(Cutscenes.Length(`BossWin{fight.act}`) * 0.5, function()
+		local winDef = Cutscenes.Defs[`BossWin{fight.act}`]
+		task.delay(if winDef and winDef.SinkAt then winDef.SinkAt else Cutscenes.Length(`BossWin{fight.act}`) * 0.5, function()
 			MapService.Remove(fight.landmark, Config.BOSS_SINK_SECONDS)
 		end)
 	else

@@ -1788,6 +1788,197 @@ builders.DolphinSnap = function(c)
 	end
 end
 
+-- Your crew in the movie (story.md §6, brother A 2026-12-10: "some cut scenes can include players' crew avatars
+-- too"): every crewmate on this screen (same CrewId, close to the shot, up to 6, you in the middle) is copied, posed in
+-- a row on the deck and the real ones are hidden for the shot, so nobody is seen twice.
+local function crewNear(at: Vector3): { Player }
+	local mine = player:GetAttribute("CrewId")
+	local list: { Player } = { player }
+	for _, p in Players:GetPlayers() do
+		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if p ~= player and mine ~= nil and p:GetAttribute("CrewId") == mine and root and (root.Position - at).Magnitude < 80 then
+			table.insert(list, p)
+		end
+	end
+	while #list > 6 do
+		table.remove(list)
+	end
+	return list
+end
+
+local function copyOf(c: Ctx, who: Player): Model?
+	local char = who.Character
+	if not (char and char:FindFirstChildOfClass("Humanoid") and char:FindFirstChild("HumanoidRootPart")) then
+		return nil
+	end
+	char.Archivable = true
+	local ok, copy = pcall(function()
+		return char:Clone()
+	end)
+	if not ok or not copy then
+		return nil
+	end
+	for _, d in copy:GetDescendants() do
+		if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("ForceField") or d:IsA("BillboardGui") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+			d.LocalTransparencyModifier = 0
+		end
+	end
+	for _, d in copy:GetChildren() do -- tools and held gear stay out of the movie
+		if d:IsA("Tool") or d:GetAttribute("GearLook") ~= nil or d.Name == "JobOutfit" then
+			d:Destroy()
+		end
+	end
+	local h = copy:FindFirstChildOfClass("Humanoid") :: Humanoid
+	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	h.PlatformStand = true
+	;(copy:FindFirstChild("HumanoidRootPart") :: BasePart).Anchored = true
+	copy.Name = "CrewActor"
+	-- hide the real one on this screen for the shot
+	for _, d in char:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			d.LocalTransparencyModifier = 1
+		end
+	end
+	c.folder.Destroying:Once(function()
+		for _, d in char:GetDescendants() do
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				d.LocalTransparencyModifier = 0
+			end
+		end
+	end)
+	return copy
+end
+
+-- The deck under `pos`: the first thing below that is not a player or the movie itself, else the sea.
+local function deckAt(c: Ctx, pos: Vector3): number
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	local ex: { Instance } = { c.folder }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(ex, p.Character)
+		end
+	end
+	rp.FilterDescendantsInstances = ex
+	rp.IgnoreWater = true
+	local hit = workspace:Raycast(pos + V(0, 8, 0), V(0, -24, 0), rp)
+	return math.max(if hit then hit.Position.Y else SURFACE, SURFACE)
+end
+
+-- Row of the crew round c.at (along the anchor's x), all facing `face` (world), playing `anims` (one each, in turn).
+local function crewRow(c: Ctx, face: (Vector3) -> Vector3, anims: { string })
+	local crew = crewNear(c.at)
+	local n = #crew
+	-- you stand in the middle: order the row so the local player is at the centre spot
+	local order: { Player } = {}
+	for i = 2, n do
+		table.insert(order, crew[i])
+	end
+	table.insert(order, math.ceil(n / 2), player)
+	local right = c.anchor.RightVector
+	for i, who in order do
+		local copy = copyOf(c, who)
+		if copy then
+			local p = c.at + right * ((i - (n + 1) / 2) * 3.6)
+			local feet = V(p.X, deckAt(c, p), p.Z)
+			put(copy, feet, face(feet))
+			copy.Parent = c.folder
+			play(copy, anims[(i - 1) % #anims + 1], true)
+		end
+	end
+end
+
+-- Boss intro: the crew looks up at the boss (the anchor's +Z side), the middle one points.
+builders.CrewReady = function(c)
+	local boss = c.anchor * V(0, 0, 100)
+	crewRow(c, function()
+		return boss
+	end, { "Idle", "Point", "Idle" })
+end
+-- Alien drop: the crew backs off from the raft's middle, scared.
+builders.CrewScared = function(c)
+	local mid = c.anchor.Position
+	crewRow(c, function()
+		return mid
+	end, { "Scared", "Point", "Scared" })
+end
+-- Boss beaten: the crew cheers, facing the camera side (the anchor's -Z).
+builders.CrewCheer = function(c)
+	local front = c.anchor * V(0, 0, -40)
+	crewRow(c, function()
+		return front
+	end, { "Cheer", "Dance", "Cheer", "Clap" })
+end
+
+-- Under the sea after the win (story.md §6 "Underwater shots"): the Deepwell badge from the crab's shell floats up
+-- from the deep past the camera toward the light, trailing bubbles. The real badge on the sinking shell is hidden.
+builders.BadgeRise = function(c)
+	for _, lm in CollectionService:GetTagged("BossBar") do
+		local b = lm:FindFirstChild("CrewBadge", true)
+		if b and b:IsA("BasePart") then
+			b.LocalTransparencyModifier = 1
+			c.folder.Destroying:Once(function()
+				if b.Parent then
+					b.LocalTransparencyModifier = 0
+				end
+			end)
+		end
+	end
+	local function A(x: number, y: number, z: number): Vector3
+		return c.anchor * V(x, y, z)
+	end
+	local badge = Instance.new("Part")
+	badge.Name = "Badge"
+	badge.Shape = Enum.PartType.Cylinder
+	badge.Size = V(0.5, 3.4, 3.4)
+	badge.Color = Color3.fromRGB(255, 200, 60)
+	badge.Material = Enum.Material.Metal
+	badge.Anchored, badge.CanCollide, badge.CanQuery, badge.CanTouch = true, false, false, false
+	badge.Parent = c.folder
+	local face = Instance.new("Part")
+	face.Name = "BadgeStar"
+	face.Shape = Enum.PartType.Cylinder
+	face.Size = V(0.56, 1.6, 1.6)
+	face.Color = Color3.fromRGB(255, 245, 190)
+	face.Material = Enum.Material.Neon
+	face.Anchored, face.CanCollide, face.CanQuery, face.CanTouch = true, false, false, false
+	face.Parent = c.folder
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(255, 220, 120)
+	glow.Range = 14
+	glow.Brightness = 2
+	glow.Parent = badge
+	local bubbles = Instance.new("ParticleEmitter")
+	bubbles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	bubbles.Color = ColorSequence.new(Color3.fromRGB(230, 250, 255))
+	bubbles.Size = NumberSequence.new(0.35, 0.1)
+	bubbles.Lifetime = NumberRange.new(1, 1.6)
+	bubbles.Rate = 18
+	bubbles.Speed = NumberRange.new(3, 5)
+	bubbles.SpreadAngle = Vector2.new(25, 25)
+	bubbles.EmissionDirection = Enum.NormalId.Top
+	bubbles.Parent = badge
+	local from, to = A(-18, -34, 94), A(-38, -4, 60)
+	local t0 = os.clock()
+	local seconds = math.max(c.seconds - 0.3, 1)
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		if not alive(c) then
+			conn:Disconnect()
+			return
+		end
+		local k = math.min((os.clock() - t0) / seconds, 1)
+		local e = 1 - (1 - k) * (1 - k) -- eases out as it nears the light
+		local pos = from:Lerp(to, e) + V(math.sin(k * 7) * 0.8, 0, 0)
+		local cf = CFrame.new(pos) * CFrame.Angles(0, k * 5, 0) -- a coin standing up, turning
+		badge.CFrame = cf
+		face.CFrame = cf
+	end)
+end
+
 -- Builds set `name` into `folder`. anchor = the cutscene's anchor; at = the scene's spot (world); stage = the scene's
 -- frame (world; x right, y up, -z out to sea); marks = seconds into the scene each shot starts.
 function Sets.Build(name: string, folder: Folder, anchor: CFrame, at: Vector3, seconds: number, stage: CFrame?, marks: { number }?)

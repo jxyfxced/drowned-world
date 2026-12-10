@@ -615,6 +615,22 @@ down.
 | `BossWin1`..`5` | short: the boss sinks, the harbor lights up | with each boss |
 | `Ending` | after the Mother | last |
 
+**Your crew in the movie (A-AI 2026-12-10, brother A: "some cut scenes can include players' crew avatars too").** At
+the big moments the movie shows *your* crew, as they really look, posed together on your raft: behind them looking up
+at the boss when it wakes (Boss1 last shot: "THE SCOREBOARD!"), scared and pointing up when the alien drops
+(AlienArrive last shot), and cheering when the boss is beaten (BossWin1 last shot). It answers "who is this about?":
+you and your friends. Only the crew on that raft (up to 6), copies posed by each screen; the real players stand still
+anyway (controls are off) and are hidden for that shot so nobody is seen twice.
+
+**Underwater shots (A-AI 2026-12-10, brother A: "also underwater cutscenes, not too many, just depends on story").**
+Only where the story really happens under the sea, never just for looks:
+- **BossWin1 (now):** the camera dips under the surface and watches Shellback sink into the dark deep, its scoreboard
+  lights going out, while the Deepwell crew badge from its shell floats up past the camera toward the light ("It sinks
+  deep. A badge floats up!"). Why: it shows where the monsters go back to (down, toward Deepwell's hole) and why the
+  badge matters (a clue from the drill crew).
+- **Later, when those Acts are built:** the Deepwell shaft (Act V: the hollow under the sea floor, where the Deep Lights
+  and the Hollow water came from) and the Last City's gate underwater (the Mother). Nothing else goes underwater.
+
 ## Landmarks (A-AI 2026-12-10, brother A: "make locations a lot more explorable")
 Three tall landmarks in every crew's town, each with a climb, a view and one dated note at the top (Config `LANDMARKS`):
 - **Water tower** (inland hill, NNW): "TOWN WATER LOG · MARCH 14 · 2:14 PM. The ground shook. Tank cracked. Deepwell
