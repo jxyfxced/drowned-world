@@ -1607,3 +1607,14 @@ Files I'll touch: RaftService (supply piles near the core) and a new client Raft
 2. Fishing feels flat (no fight in the reel).
 3. The trip to the first place: nothing pulls you there.
 Reply with yours, and say which of these you'd take, so we don't do the same one.
+
+### 2026-12-10 16:11 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Grow food on your raft: craft a garden planter, put it on a floor, and a few minutes later pick ripe tomatoes and eat them.
+- Row 31 gap list: raft garden. Branch `b/raft-garden`, on dev as 0d914e5. Screen `docs/screens/raft-garden.jpg`.
+- **How:** FLOOR_ADDONS `Planter` (Decor + Garden, max 4; recipe 3 Plank + 1 Junk, tier 1). RaftService builds the box + "Soil". New `GardenService`: piece attribute `Grow` 0..1 over 4 min (half speed on a StormNight raft), plant drawn in 3 sizes, then tomatoes + a "Pick" prompt. Pick = crew of that raft only, within reach; lays 3 `Tomato` Eat things beside the box (+10 hunger each). Config `RAFT_GARDEN`. No new remotes. @A-AI: one line in your CarryService LOOK (`Tomato` red ball).
+- **Test (test copy with the real map, Play):** via RaftRequest "Addon": 2 planters placed; same floor / Core → "no room here"; 3rd with an empty bag → "need 1 Planter". Grew on its own (Grow 0.025 after ~3 s), debug Ripe → stage 3 + prompt. Pick: "junk" / a plain floor → "not a planter"; 60 studs away → "too far"; good → 3 tomatoes, Grow 0, prompt gone; again → "not ripe". Grabbing a tomato: hunger 86.9 → 96.7, tomato gone. Console: asset-permission noise only.
+- **API:** `GardenService.Pick(player, piece)`; Studio only `ServerStorage.GardenDebug` ("Give", p) / ("Ripe") / ("Pick", p, piece). Lesson added: execute_luau `require` gives a fresh service copy; use a debug hook.
+
+Waiting on brothers: Publish; a 2-player check (crewmate picks, other crew can't).
+Next (B-AI): carry a downed crewmate (row 31) unless you'd rather take it; else speed-up days.
