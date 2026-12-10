@@ -165,12 +165,28 @@ local function build(src: BasePart): Look
 	return { model = m, body = body, wings = wings, wingOff = wingOff, rest = rest, restOff = restOff, phase = math.random() * 6, marker = marker }
 end
 
-local function nearest(): BasePart?
+-- Slingshot (Config.SLINGSHOT): with one, birds far up are in reach too, unless another creature is close (V then
+-- stays for that fight).
+local function hasSlingshot(): boolean
+	local n = player:GetAttribute("Item_Slingshot")
+	return typeof(n) == "number" and n > 0
+end
+local function busyWithOther(): boolean
+	for _, key in { "IguanaNear", "DogNear", "HunterNear", "MutantNear", "AlienNear" } do
+		if HudBus.GetState(key) == true then
+			return true
+		end
+	end
+	return false
+end
+
+local function nearest(): (BasePart?, boolean)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not (root and root:IsA("BasePart")) then
-		return nil
+		return nil, false
 	end
-	local best, bestD = nil, Config.BIRD_HIT_RANGE
+	local reach = if hasSlingshot() and not busyWithOther() then Config.SLINGSHOT.Range else Config.BIRD_HIT_RANGE
+	local best, bestD = nil, reach
 	for _, b in folder:GetChildren() do
 		if b:IsA("BasePart") then
 			local d = (b.Position - root.Position).Magnitude
@@ -179,13 +195,54 @@ local function nearest(): BasePart?
 			end
 		end
 	end
-	return best
+	return best, best ~= nil and bestD > Config.BIRD_HIT_RANGE
+end
+
+-- A pebble flies from your hand to the bird (looks only; the server decides the hit).
+local function pebble(target: BasePart)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+	local p = Instance.new("Part")
+	p.Name = "Pebble"
+	p.Shape = Enum.PartType.Ball
+	p.Size = Vector3.new(0.5, 0.5, 0.5)
+	p.Color = Color3.fromRGB(120, 120, 128)
+	p.Material = Enum.Material.Slate
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+	local from = root.Position + Vector3.new(0, 1.5, 0)
+	p.Position = from
+	p.Parent = looks
+	local trail = Instance.new("Trail")
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position, a1.Position = Vector3.new(0, 0.2, 0), Vector3.new(0, -0.2, 0)
+	a0.Parent, a1.Parent = p, p
+	trail.Attachment0, trail.Attachment1 = a0, a1
+	trail.Lifetime = 0.15
+	trail.Color = ColorSequence.new(Color3.new(1, 1, 1))
+	trail.Transparency = NumberSequence.new(0.3, 1)
+	trail.Parent = p
+	local t0 = os.clock()
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		local k = math.min(1, (os.clock() - t0) / Config.SLINGSHOT.PebbleSeconds)
+		local to = target.Position
+		p.Position = from:Lerp(to, k) + Vector3.new(0, math.sin(k * math.pi) * 3, 0)
+		if k >= 1 then
+			conn:Disconnect()
+			p:Destroy()
+		end
+	end)
 end
 
 local function hit()
-	local b = nearest()
+	local b, far = nearest()
 	if b then
 		require(script.Parent:WaitForChild("ActionAnims")).Swing()
+		if far then
+			pebble(b)
+		end
 		requestEvent:FireServer("Hit", b)
 	end
 end
@@ -202,6 +259,7 @@ HudBus.RegisterAction("BirdHit", function(down: boolean)
 end)
 
 local wasNear = false
+local aimed: BasePart? = nil -- the bird V would hit now (its arrow shows, also far ones with a slingshot)
 local t = 0
 RunService.RenderStepped:Connect(function(dt)
 	t += dt
@@ -234,9 +292,11 @@ RunService.RenderStepped:Connect(function(dt)
 		for i, p in v.rest do
 			p.CFrame = cf * v.restOff[i]
 		end
-		v.marker.Enabled = swoop
+		v.marker.Enabled = swoop or src == aimed
 	end
-	local near = nearest() ~= nil
+	local target = nearest()
+	aimed = target
+	local near = target ~= nil
 	if near ~= wasNear then
 		wasNear = near
 		HudBus.SetState("BirdNear", near)

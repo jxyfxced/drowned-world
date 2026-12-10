@@ -519,6 +519,7 @@ local Config = {
 		{ Name = "Rope", Tier = 1, Amount = 1, Cost = { Plastic = 2 } },
 		{ Name = "Spear", Tier = 0, Amount = 1, Cost = { Plank = 2, Scrap = 1 } }, -- the first real weapon (the start is a butter knife)
 		{ Name = "Crowbar", Tier = 1, Amount = 1, Cost = { Scrap = 3, Plank = 1 } }, -- gear (docs/gear.md)
+		{ Name = "Slingshot", Tier = 1, Amount = 1, Cost = { Plank = 1, Rope = 1, Plastic = 1 } }, -- hits birds up high (SLINGSHOT)
 		{ Name = "BigSack", Tier = 1, Amount = 1, Cost = { Plastic = 3, Rope = 1 } }, -- sack holds BIG_SACK_SIZE
 		{ Name = "LifeJacket", Tier = 1, Amount = 1, Cost = { Plastic = 4, Rope = 1 } },
 		{ Name = "BoatHook", Tier = 2, Amount = 1, Cost = { Plank = 2, Scrap = 3, Rope = 1 } },
@@ -906,7 +907,7 @@ local Config = {
 	CHEST_TIERS = {
 		-- 2026-12-09 brother A "coins way less easy, high amounts for longer play, not hardcore": a dive of 4-5 crates
 		-- buys a Supply Drop; a Medkit takes a few dives over a couple of days.
-		Crate = { Coins = { 2, 4 }, Respawn = 600, Hold = 1, Color = Color3.fromRGB(196, 140, 80), Glow = Color3.fromRGB(255, 220, 150), Title = "Crate" },
+		Crate = { Coins = { 2, 4 }, Respawn = 600, Hold = 1, Gives = "Slingshot", Color = Color3.fromRGB(196, 140, 80), Glow = Color3.fromRGB(255, 220, 150), Title = "Crate" },
 		Lockbox = { Coins = { 6, 9 }, Respawn = 900, Hold = 1, Color = Color3.fromRGB(70, 140, 220), Glow = Color3.fromRGB(120, 200, 255), Title = "Lockbox" },
 		Safe = { Coins = { 18, 26 }, Respawn = 1500, Hold = 2, Color = Color3.fromRGB(240, 190, 40), Glow = Color3.fromRGB(255, 220, 80), Title = "Gold Safe" },
 		-- Dive locker (brother A 2026-12-09 "find something in the water that helps you breathe a lot longer"): in a
@@ -961,6 +962,9 @@ local Config = {
 		{ Item = "SupplyDrop", Amount = 1, Price = 15, Icon = "🚁", Label = "Supplies", Tab = "Survive" },
 		{ Item = "AirTank", Amount = 1, Price = 40, Icon = "💨", Label = "Air Tank", Tab = "Survive" },
 		{ Item = "Medkit", Amount = 1, Price = 70, Icon = "💊", Label = "Medkit", Tab = "Survive" },
+		-- Gull Training (brother A 2026-12-10: "your bird can catch fish, upgrading changes rarity"): each level makes
+		-- the fish your gull dives for rarer (PET_FISH). Needs a gull; at most Max.
+		{ Item = "GullTraining", Amount = 1, Price = 30, Icon = "🐟", Label = "Gull Training", Tab = "Survive", Max = 3 },
 	},
 	TRADER_TABS = { { Name = "Build", Icon = "🌲" }, { Name = "Light", Icon = "🔥" }, { Name = "Survive", Icon = "❤️" } },
 	-- Captain Lou's boat: this far from the raft core (studs, flat), on the raft's -Z side.
@@ -1403,6 +1407,10 @@ local Config = {
 	PET_FLY_SPEED = 16, -- studs per second
 	PET_FETCH_MAX_SECONDS = 12, -- a trip out longer than this is given up (it flies back empty)
 	PET_SEND_COOLDOWN = 15, -- seconds between K presses that send it out
+	-- The gull fishes (brother A 2026-12-10): on a trip it dives for a fish instead of junk this often (always when no
+	-- junk is near). Each Gull Training level multiplies the weight of a fish by (1 + RarityBoost * level) ^ rank, rank
+	-- = 0 Common .. 4 Legendary (RARE_ITEMS), so training makes rare fish likelier. The fish goes in your bag.
+	PET_FISH = { Chance = 0.5, Range = 35, RarityBoost = 0.7, MaxLevel = 3 },
 	-- A lively gull (brother A 2026-12-09: "bird isn't stationary, it talks too sometimes, have it do an action while
 	-- not doing anything"): while perched it hops about the deck, circles the raft, rides your shoulder or hovers, a few
 	-- seconds each; now and then it says a short line that fits the moment (shown as a bubble over it).
@@ -2142,6 +2150,10 @@ local Config = {
 	BIRD_SWOOP_SECONDS = 4.5,
 	BIRD_RING = { 20, 45 }, -- studs from the raft core they circle
 	BIRD_HIT_RANGE = 12,
+	-- Slingshot (brother A 2026-12-10: "weapon to catch birds but have to be found or crafted"): crafted at the bench
+	-- (CRAFT_RECIPES) or found in your first Crate (CHEST_TIERS.Crate.Gives). With it, V / Hit shoots a pebble at a bird
+	-- up to Range studs away (when no other creature is close). Power = damage per pebble (a gull has 1 health).
+	SLINGSHOT = { Range = 90, Power = 1, PebbleSeconds = 0.3 },
 	BIRD_HIT_COOLDOWN = 0.4,
 	BIRD_RESPAWN = 20, -- seconds before a new bird comes
 	-- Glowjaw, the night hunter (NightHunterService; story.md §4d; brother A 2026-12-09 "a monster that finds you at

@@ -241,7 +241,7 @@ jobPic.TextScaled = true
 jobPic.Text = ""
 jobPic.Parent = jobButton
 UiTheme.Word(jobPic)
-Icons.Put(jobPic, "👥", 0)
+Icons.Put(jobPic, "Compass", 0) -- brother A 2026-12-10: "change classes icon to compass"
 local jobWord = Instance.new("TextLabel")
 jobWord.Name = "Word"
 jobWord.BackgroundTransparency = 1

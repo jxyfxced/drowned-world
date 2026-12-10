@@ -51,6 +51,8 @@ gear.Coins = true
 gear.Medkit = true
 gear.ScubaGear = true
 gear.AirTank = true
+gear.Slingshot = true -- kept like gear: no bag slot
+gear.GullTraining = true
 local requestEvent: RemoteEvent
 local lastDrop: { [Player]: number } = {}
 local lastGive: { [Player]: number } = {}

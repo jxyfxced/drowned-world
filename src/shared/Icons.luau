@@ -30,6 +30,7 @@ Icons.IMAGES = {
 	Food = "rbxassetid://13312411553", -- white drumstick, tinted (DesignWithMarko)
 	Water = "rbxassetid://13492318033", -- white drop, tinted blue (NyamusChan)
 	Map = "rbxassetid://71159256446538", -- treasure map (emanuel14480)
+	Compass = "rbxthumb://type=Asset&id=48786857&w=150&h=150", -- blue compass (franch112 decal "Compass-icon"): the Classes button (brother A 2026-12-10)
 	Crown = "rbxassetid://125916107464931", -- gold crown (HerrorS2)
 	-- 2026-12-10 Dock buttons (emoji can't take an outline): free Creator Store pictures, checked by eye.
 	Medal = "rbxthumb://type=Asset&id=17679796949&w=150&h=150", -- decals: the thumbnail link loads, the bare id doesn't -- gold star medal, red ribbon (The C O O L People "gold_medal")

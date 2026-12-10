@@ -229,3 +229,4 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Audio 127535679679925, 131880769929031, 96891952448950 | "Water Footstep 1-3" | MaxedPerfection | Audio (free) | `FOOTSTEPS.Sets.Water` | n/a |
 | Audio 15675059323 | "Roblox_UI_Bright_Click" | Roblox | Audio (free) | `AUDIO_SFX.UiClick` (every button) | n/a |
 | Audio 139719503904449 | "UI_3_Clicks_02_Hover" | CoreCraft Studio | Audio (free) | `AUDIO_SFX.UiHover` (mouse-over) | n/a |
+- 2026-12-10 A-AI: Creator Store decal 48786857 "Compass-icon" by franch112 (free), shown via rbxthumb on the Classes button (Icons.Compass).

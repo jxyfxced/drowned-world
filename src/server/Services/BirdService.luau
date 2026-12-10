@@ -172,11 +172,15 @@ local function onRequest(player: Player, action: any, target: any)
 	if not b or not root then
 		return
 	end
-	if (root.Position - b.part.Position).Magnitude > Config.BIRD_HIT_RANGE then
+	local d = (root.Position - b.part.Position).Magnitude
+	local sling = player:GetAttribute("Item_Slingshot")
+	local hasSling = typeof(sling) == "number" and sling > 0
+	if d > (if hasSling then Config.SLINGSHOT.Range else Config.BIRD_HIT_RANGE) then
 		requestEvent:FireClient(player, "Hit", false, "too far")
 		return
 	end
-	b.health -= GearService.WeaponOf(player).Power
+	-- close: your weapon; far: a slingshot pebble
+	b.health -= if d > Config.BIRD_HIT_RANGE then Config.SLINGSHOT.Power else GearService.WeaponOf(player).Power
 	b.part:SetAttribute("Health", math.max(0, b.health))
 	requestEvent:FireClient(player, "Hit", true, if b.health <= 0 then "down" else "hit")
 	if b.health <= 0 then

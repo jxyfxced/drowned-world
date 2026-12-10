@@ -168,6 +168,10 @@ local function buy(player: Player, item: any)
 		reason = "have max"
 	elseif item == "Medkit" and InventoryService.Get(player, "Medkit") >= Config.MEDKIT_MAX then
 		reason = "have max"
+	elseif (def :: any).Max and InventoryService.Get(player, item) >= (def :: any).Max then
+		reason = "have max"
+	elseif item == "GullTraining" and not require(script.Parent:WaitForChild("PetService")).HasPet(player) then
+		reason = "no gull"
 	elseif item == "SupplyDrop" and not RaftService.GetPlayRaft(player) then
 		reason = "no raft"
 	elseif item ~= "SupplyDrop" and not InventoryService.HasRoom(player, item) then

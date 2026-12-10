@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 local petEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Pet") :: RemoteEvent
 
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local player = Players.LocalPlayer
 local petsFolder = workspace:WaitForChild("Pets")
@@ -123,6 +124,9 @@ petEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 		showToast("You rescued a seagull! It fetches floating items. K: send it", 4)
 	elseif kind == "Flock" then
 		showToast("You already have a gull. This one flew off.", 2.5)
+	elseif kind == "Fetched" and (Config.FISH_TYPES :: any)[a] then
+		local info = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo")).Get(a)
+		showToast(`🐟 Your gull caught a {info.Title}!`, 3) -- PET_FISH; Gull Training makes them rarer
 	elseif kind == "Fetched" then
 		local total = player:GetAttribute(`Item_{a}`)
 		showToast(`Your gull brought +{b or 0} {a}` .. (if typeof(total) == "number" then `  ({total})` else ""), 2.5)

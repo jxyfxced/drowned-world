@@ -32,6 +32,7 @@ type PetState = {
 	root: BasePart,
 	state: string, -- "Perch" | "Out" | "Back"
 	target: BasePart?,
+	fishSpot: Vector3?, -- diving for a fish here (PET_FISH)
 	carrying: { item: string, amount: number }?,
 	outStart: number,
 	nextFetch: number,
@@ -377,11 +378,47 @@ local function setState(pet: PetState, state: string)
 	pet.model:SetAttribute("Seated", nil) -- flies back to the shoulder after a trip, never pops there
 end
 
+-- A fish for the gull (PET_FISH): like the rod's pick (time of day), with rare fish likelier per Gull Training level.
+local function gullFish(player: Player): string?
+	local F = Config.PET_FISH
+	local level = math.clamp(InventoryService.Get(player, "GullTraining"), 0, F.MaxLevel)
+	local RareFindService = require(script.Parent:WaitForChild("RareFindService")) :: any
+	local isNight = workspace:GetAttribute("IsNight") == true
+	local pool, total = {}, 0
+	for name, fish in Config.FISH_TYPES :: { [string]: any } do
+		if fish.Time == "Any" or (fish.Time == "Night") == isNight then
+			local _, rank = RareFindService.GetRarity(name)
+			local w = fish.Weight * (1 + F.RarityBoost * level) ^ (rank or 0)
+			table.insert(pool, { name = name, w = w })
+			total += w
+		end
+	end
+	table.sort(pool, function(a, b)
+		return a.name < b.name
+	end)
+	local roll = rng:NextNumber() * total
+	for _, e in pool do
+		roll -= e.w
+		if roll <= 0 then
+			return e.name
+		end
+	end
+	return if #pool > 0 then pool[#pool].name else nil
+end
+
 local function sendOut(pet: PetState, perch: Vector3): boolean
 	local target = DebrisService.FindNearest(perch, Config.PET_FETCH_RANGE)
-	if not target then
-		return false
+	if not target or rng:NextNumber() < Config.PET_FISH.Chance then
+		-- dive for a fish: a spot on the water a little way out
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = rng:NextNumber(12, Config.PET_FISH.Range)
+		pet.fishSpot = Vector3.new(perch.X + math.cos(a) * r, Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET + 0.5, perch.Z + math.sin(a) * r)
+		pet.target = nil
+		pet.outStart = os.clock()
+		setState(pet, "Out")
+		return true
 	end
+	pet.fishSpot = nil
 	pet.target = target
 	pet.outStart = os.clock()
 	setState(pet, "Out")
@@ -420,6 +457,20 @@ local function step(dt: number)
 				end
 				pet.nextFetch = now + 5 -- nothing near (or night): look again soon
 			end
+		elseif pet.state == "Out" and pet.fishSpot then
+			local spot = pet.fishSpot :: Vector3
+			if now - pet.outStart > Config.PET_FETCH_MAX_SECONDS then
+				pet.fishSpot = nil
+				setState(pet, "Back")
+			elseif flyToward(pet, spot, dt) then
+				pet.fishSpot = nil
+				local fish = gullFish(player)
+				if fish then
+					pet.carrying = { item = fish, amount = 1 }
+					pet.model:SetAttribute("Carrying", fish)
+				end
+				setState(pet, "Back")
+			end
 		elseif pet.state == "Out" then
 			local target = pet.target
 			if not target or not target.Parent or target:GetAttribute("HookedBy") ~= nil
@@ -443,6 +494,10 @@ local function step(dt: number)
 				if carrying then
 					local added = InventoryService.Add(player, carrying.item, carrying.amount)
 					petEvent:FireClient(player, "Fetched", carrying.item, added)
+					if added > 0 and (Config.FISH_TYPES :: any)[carrying.item] then
+						local RareFindService = require(script.Parent:WaitForChild("RareFindService")) :: any
+						RareFindService.Announce(player, carrying.item) -- a rare fish from your gull gets the big call-out
+					end
 					say(pet, "Fetch")
 				end
 				pet.carrying = nil
