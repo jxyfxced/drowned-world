@@ -733,6 +733,9 @@ local function spawnForAllRafts()
 	local raid = day % Config.MIMIC_RAID_EVERY == 0
 	workspace:SetAttribute("RaidNight", raid)
 	for _, raft in playRafts() do
+		if raft:GetAttribute("StormNight") == true then
+			continue -- B-AI: a storm night instead of mimics (StormNightService)
+		end
 		local aboard = 0
 		for _, p in Players:GetPlayers() do
 			if RaftService.GetPlayRaft(p) == raft then

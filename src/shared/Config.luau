@@ -2394,6 +2394,24 @@ local Config = {
 		Seconds = 300, -- unopened chests sink after this (before the next night)
 	},
 
+	-- Storm night (tasks.md row 88 extra 2, B-AI): some nights a storm comes instead of the mimics/aliens.
+	-- Rain + lightning, waves crack edge pieces; survive it and dawn brings a rainbow and a bigger dawn chest.
+	STORM_NIGHT = {
+		Enabled = true,
+		FirstDay = 4, -- crew RunDay from which storms can come (the first nights are for learning the mimics)
+		Chance = 0.2, -- per night per raft, once the cooldown is over
+		CooldownNights = 3, -- nights after a storm before the next one can roll
+		WarnSeconds = 4, -- banner before the first wave
+		WaveGap = 8, -- seconds between waves (each hits one edge piece, never the core)
+		WaveDamage = 12, -- per wave (Foundation has 100); a 90 s night = ~10 waves spread over the edge
+		BoltGap = { 6, 12 }, -- seconds between lightning strikes (look only, they hit the sea 40-120 studs out)
+		BoltDistance = { 40, 120 },
+		WashUp = 6, -- debris that washes up by the raft at dawn
+		ChestCoinsMult = 2, -- the dawn chest after a storm: coins x this
+		ChestExtraBonus = 2, -- and this many more of its extra item (MaxExtra still caps it, + this)
+		RainbowSeconds = 45, -- how long the dawn rainbow stays (client)
+	},
+
 	-- Supply drop (tasks.md row 73 extra 1, AI-picked, SupplyDropService): by day now and then a crate on a parachute
 	-- with red smoke falls into the sea near a played raft. Everyone sees the marker; the first player to reach it and
 	-- open it gets the loot for their whole raft. One drop at a time in the server.
