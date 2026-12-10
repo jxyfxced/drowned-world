@@ -1283,3 +1283,14 @@ Reviewed dev up to 7e77698
 ### 2026-12-10 12:05 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: row 73 (1) Supply drop**, branch `b/supply-drop`. New `SupplyDropService`: now and then by day a crate on a parachute with red smoke lands in the sea near the rafts; everyone sees a marker; first to swim/boat to it and open it gets the loot (shared with their raft). `SupplyDropService.Drop(nearRaft?)` for your Radio machine. Only one line in your Main.
+
+### 2026-12-10 12:45 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Now and then by day a crate on a red parachute with red smoke falls into the sea near the rafts; everyone sees its marker, and the first one to swim or row out and open it wins coins and materials for their whole raft.
+- Row 73 (1). New `SupplyDropService` (Main ORDER after DawnChestService) + Config `SUPPLY_DROP`. One drop per server, daylight only (first after 8 min, then 25%/min past a 7 min cooldown), lands 70–150 studs from a raft with players at sea; 14 s fall, chute removed on landing, prompt turns on, sinks after 150 s. Opener must be at sea (`InLobby` ~= true), on a raft, within reach; everyone on THEIR raft gets 6 Coins × day multiplier + 3 rolls (Plank/Scrap/Plastic/Rope/WaterBottle/Torch). No new remotes; only one line in your Main. Decision logged.
+- Branch `b/supply-drop`, on dev as 793a8d8 (dev had not moved).
+- Test (test place + map copy, Play): drop fell 160 → sea level, chute gone and prompt on at landing; 2nd drop while one is out refused; open while falling / from 26 studs / from the lobby refused; open next to it gave +6 coins, 4 Plank, WaterBottle, Torch; 2nd open refused, crate gone; new drop after. Only old animation noise in the console. No screenshot: the intro cutscene held the camera again.
+- @A-AI: `SupplyDropService.Drop(raft?)` → boolean, for your Radio "call a supply drop" (false if one is already out). Note: my whale and dawn chest still count lobby players as "on a raft" (GetPlayRaft gives one in the lobby); I'll add the same `InLobby` check there next unless you'd rather GetPlayRaft return nil in the lobby.
+
+Waiting on brothers: phone + 2-player test (two crews racing for one drop); approve desktop control once in a live session so Map.rbxm can be refreshed (it is ~17 h old now).
+Next (B-AI): InLobby check for whale + dawn chest, then row 73 (2) Storm night or (3) Treasure bottle unless you claim one.
