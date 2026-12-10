@@ -703,6 +703,16 @@ local Config = {
 	-- Captain Lou's boat: this far from the raft core (studs, flat), on the raft's -Z side.
 	TRADER_BOAT_OFFSET = Vector3.new(-18, 0, -62),
 	TRADER_LOOK_LENGTH = 26, -- the Studio AI shrimp boat (TraderService) is scaled to this many studs bow to stern
+	-- Captain Lou says hello (TraderLife.client; looks only, row 20 B part). Come within HelloRange of his boat: the
+	-- boat toots once (AUDIO_SFX.Horn) and Lou waves; while you stay within TurnRange he turns to face you.
+	TRADER_LIFE = {
+		HelloRange = 45, -- studs from Lou: he notices you
+		LeaveRange = 60, -- studs: you have left (next time you come back he says hello again)
+		Cooldown = 90, -- seconds before the same boat says hello to you again
+		TurnRange = 35, -- studs: Lou turns to face you
+		TurnSpeed = 4, -- how fast he turns (higher = snappier)
+		WaveAnim = "rbxassetid://507770239", -- Roblox's own R15 wave
+	},
 	SUPPLY_DROP = { Plank = 20, Plastic = 8, Scrap = 6, Rope = 2 }, -- what one crate holds (into the crew store)
 	SUPPLY_DROP_FLY_SECONDS = 9, -- the helicopter crosses the raft in this time
 	MEDKIT_SAVE_AT = 8, -- health: below this a Medkit is used and you are back up
@@ -1373,6 +1383,7 @@ local Config = {
 		Growl = { Id = "rbxassetid://82717166507256", Volume = 0.5 }, -- 2 s, dog growl (nicenameforalt)
 		Sniff = { Id = "rbxassetid://3136676504", Volume = 0.4 }, -- 1.8 s, dog sniffing (Zed_Fox)
 		Clang = { Id = "rbxassetid://9116659157", Volume = 0.5 },
+		Horn = { Id = "rbxassetid://9113467357", Volume = 0.45 }, -- 2.8 s, PSE boat horn short + long blast (Lou's hello)
 		Swoosh = { Id = "rbxassetid://9040280284", Volume = 0.35, Pitch = 1.6 }, -- an enemy's strike (the APM wave whoosh, sped up) -- 1.5 s, PSE steel plate hit (valves, fuses)
 	},
 	AUDIO_MUSIC_CUTSCENE_DUCK = 0.15, -- gameplay music share while a cutscene plays its own music
