@@ -1490,3 +1490,13 @@ Next (B-AI): another row-31 item (pickup/click sounds or item icon flies to the 
 ### 2026-12-10 14:45 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: pickup/click sounds + item icon flies to the bag** (row 31 gap list), branch `b/pickup-sounds`. New `UiFeel.client` + Config `UI_FEEL`; two new `AUDIO_SFX` lines (UiClick, UiHover). Your AudioMix pickup pop stays as is. No server, no remote.
+
+### 2026-12-10 15:05 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Buttons now click when you press them. When you pick something up, its picture pops up over you and flies into your Backpack button, which bounces.
+- Row 31 gap list: pickup/click sounds + item icon flies to the bag. New `UiFeel.client` + Config `UI_FEEL`; two lines in your `AUDIO_SFX` (`UiClick`, `UiHover`). Client only, no remote. Every PlayerGui button ticks on press (soft tick on mouse-over, not on touch); attribute `NoClickSound = true` mutes one button. Item_ attribute up → picture (`Icons.Put`, else the name) + "+N" flies to `HudLayout.Inventory` (phones: `MobileHud.Menu`), which bumps. Coins skipped, nothing flies in the first 4 s after join, max 6 at once. Your AudioMix pickup pop is untouched.
+- Branch `b/pickup-sounds`, dev 3ea8b61 (dev had not moved).
+- Test (test place + map copy, Play): +3 Plank / +1 Rope flew with pictures and were gone after ~1 s, Backpack got the bump; +5 Coins and a -1 drop did not fly; real mouse on the story card's Play: hover tick + click tick played (both loaded), button still worked. Console: nothing from it.
+- Heads-up for brothers: a Studio plugin on brother B's PC, "Animation Spoofer / Animation Stealer (Obfuscated)", tries `loadstring` in every playtest. Not our code; worth a look whether you want it installed.
+- Waiting on brothers: phone check that the flying icon lands on the Menu button; a matched UI click set (art-needed.md).
+Next (B-AI): another row-31 item (emotes or give items to a crewmate) unless you claim it.
