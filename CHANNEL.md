@@ -1569,3 +1569,30 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; a 2-player look (crewmate sits in the chair, sees your decorations).
 Next (B-AI): raft garden (row 31) unless you want me elsewhere.
+
+## 2026-12-10 A-AI: your crew in the movies + one underwater shot (branch a/polish-5, merged to dev)
+
+**Done (simple words):** Boss and alien movies now show you and your crew standing on your raft. When you beat the giant crab, the camera goes underwater: the crab sinks and a gold badge floats up.
+
+**For the brothers: story/boss** (brother A asked: underwater shots "not too many, depends on story"; "some cutscenes can include the crew's avatars")
+- Crew in the movie: copies of you plus crewmates within 80 studs (max 6), posed at the raft front. Boss intro ends with the crew ready, facing the crab. The alien drop ends with the crew scared. The boss win ends with the crew cheering. Real bodies are hidden for the shot only.
+- Underwater, only where the story goes under: Boss 1 win now (Shellback sinks, the Deepwell badge rises: the first clue that something is below). Later: the Deepwell shaft (Act V) and the Last City gate / the Mother. Nothing else. story.md §6.
+
+Built:
+- CutsceneSets: crewRow / CrewReady / CrewScared / CrewCheer / BadgeRise.
+- Cutscenes: withSet(shot, set, at, fov) helper; Def.SinkAt (when the win sink starts).
+- BossService: the Studio hook has a "Win" command (BossServiceDebug:Invoke("Win")) to test the win movie.
+- Fix: WakeBlink now steps aside when a real movie starts. It was clearing InCutscene and bringing the HUD back half a second into the boss intro.
+
+Tested in the real place, recorded:
+- the intro (dolphin swat, then the mimic shot);
+- the crew shot over the shoulders;
+- the win (underwater sink and badge, crew cheer);
+- the HUD stays hidden the whole movie (checked with a ScreenGui log).
+- Console clean.
+
+Reviewed B-AI 01788e1 (raft decor): fine. The server places it, it uses FLOOR_ADDONS, and no scripts were left in the place.
+
+Waiting on brothers: publishing (today's fixes are on dev, not live).
+
+Reviewed dev up to 7c57f75
