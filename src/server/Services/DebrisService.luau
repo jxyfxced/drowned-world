@@ -15,6 +15,7 @@
 -- in your hands); the rest still go to InventoryService.Add. Then DebrisRequest:FireClient(player, "Caught", item, n).
 --
 -- Server API: DebrisService.Spawn(raft, item?, offset?): BasePart  -- for tests / events
+--   SpawnShiny(raft): BasePart?  -- a shiny bundle now (Config.RAFT_LIFE; attribute Shiny); nil if that raft has one
 --   SetCatchHandler(item, fn(player, amount, part) -> number): a caught piece of that item calls fn instead of
 --     InventoryService.Add (e.g. PetService's "Seagull", BottleService's "Bottle"; part is still in the workspace). Items with Weight 0 in DEBRIS_TYPES only appear via Spawn.
 --   FindNearest(position, range): BasePart?  -- nearest free piece (not hooked, no catch handler)
@@ -42,6 +43,7 @@ type DebrisInfo = {
 	handAttachment: Attachment?,
 	liftStart: number?, -- os.clock() when it started popping up out of the water
 	liftFrom: CFrame?,
+	shinyUntil: number?, -- shiny loot (Config.RAFT_LIFE): holds still and goes at this os.clock()
 }
 
 local DebrisService = {}
@@ -233,6 +235,70 @@ function DebrisService.Spawn(raft: Model, item: string?, offset: Vector3?): Base
 	return part
 end
 
+-- Shiny loot (Config.RAFT_LIFE): one bundle at a time per raft, just past net range, holding still.
+local shinyNext: { [Model]: number } = {}
+local function hasShiny(raft: Model): boolean
+	for _, info in debris do
+		if info.raft == raft and info.shinyUntil then
+			return true
+		end
+	end
+	return false
+end
+local function pickShiny(): (string, number)
+	local list = Config.RAFT_LIFE.ShinyLoot
+	local total = 0
+	for _, e in list do
+		total += e.Weight
+	end
+	local roll = rng:NextNumber(0, total)
+	for _, e in list do
+		roll -= e.Weight
+		if roll <= 0 then
+			return e.Item, e.Amount
+		end
+	end
+	return list[1].Item, list[1].Amount
+end
+function DebrisService.SpawnShiny(raft: Model): BasePart?
+	if hasShiny(raft) then
+		return nil
+	end
+	local L = Config.RAFT_LIFE
+	local item, amount = pickShiny()
+	local angle = rng:NextNumber(0, math.pi * 2)
+	local dist = raftEdge(raft) + rng:NextNumber(L.ShinyDistance[1], L.ShinyDistance[2])
+	local part = DebrisService.Spawn(raft, item, Vector3.new(math.cos(angle), 0, math.sin(angle)) * dist)
+	part:SetAttribute("Amount", amount)
+	part:SetAttribute("Shiny", true)
+	local info = debris[part]
+	if info then
+		info.amount = amount
+		info.shinyUntil = os.clock() + L.ShinyLifeSeconds
+	end
+	return part
+end
+local function shinyTick()
+	local now = os.clock()
+	local L = Config.RAFT_LIFE
+	for _, raft in workspace:WaitForChild("Rafts"):GetChildren() do
+		if raft:IsA("Model") and raft:GetAttribute("OriginX") ~= nil and not hasShiny(raft) then
+			local at = shinyNext[raft]
+			if not at then
+				shinyNext[raft] = now + L.ShinyFirstWait
+			elseif now >= at then
+				DebrisService.SpawnShiny(raft)
+				shinyNext[raft] = now + L.ShinyLifeSeconds + rng:NextNumber(L.ShinyEvery[1], L.ShinyEvery[2])
+			end
+		end
+	end
+	for raft in shinyNext do
+		if not raft.Parent then
+			shinyNext[raft] = nil
+		end
+	end
+end
+
 local function countFor(raft: Model): number
 	local n = 0
 	for _, info in debris do
@@ -314,6 +380,15 @@ local function step(dt: number)
 		end
 		local core = raftCore(info.raft)
 		local bob = math.sin(now * 1.5 + info.bobPhase) * 0.15
+		if info.shinyUntil then
+			-- shiny loot stays where it is (you swim to it) and goes when its time is up
+			if now > info.shinyUntil then
+				removeDebris(part)
+			else
+				part.CFrame = (part.CFrame - part.Position) * CFrame.Angles(0, dt * 0.6, 0) + Vector3.new(part.Position.X, core.Y + bob, part.Position.Z)
+			end
+			continue
+		end
 		info.heading += info.turn * dt
 		local p = part.Position + Vector3.new(math.cos(info.heading), 0, math.sin(info.heading)) * Config.DEBRIS_DRIFT_SPEED * dt
 		local flat = Vector3.new(p.X - core.X, 0, p.Z - core.Z)
@@ -568,6 +643,12 @@ function DebrisService.Start()
 			release(part)
 		end
 		lastHook[player] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(5)
+			shinyTick()
+		end
 	end)
 	while true do
 		task.wait(Config.DEBRIS_SPAWN_INTERVAL)

@@ -158,6 +158,24 @@ local Config = {
 		Dolphin = { Mesh = "rbxassetid://93188858432378", Texture = "rbxassetid://93398886941325", Size = Vector3.new(2.8, 3.2, 4.2) },
 		Turtle = { Mesh = "rbxassetid://80290668014266", Texture = "rbxassetid://82438377606718", Size = Vector3.new(3.6, 2.25, 3.84) },
 	},
+	-- Raft life (5-day plan "raft life feels empty", A-AI 2026-12-10): RaftLife.client draws the crew store as piles on
+	-- the core (Store_<Item> counts), "+" on every spot a held floor can go, and a gold beam over shiny loot.
+	-- Shiny loot (DebrisService): now and then one floating bundle just past net range from the deck (you swim a bit,
+	-- then hook it). It holds still, sparkles, and goes after LifeSeconds.
+	RAFT_LIFE = {
+		PileStep = { Plank = 3, Plastic = 2, Scrap = 2, Rope = 1 }, -- store count per piece shown in the pile
+		PileMax = 10, -- pieces per pile at most
+		ShinyFirstWait = 40, -- seconds after a raft starts playing before its first shiny bundle
+		ShinyEvery = { 55, 90 }, -- seconds between shiny bundles per raft (after the last one ended)
+		ShinyDistance = { 50, 62 }, -- studs past the raft's edge (net range 45 from the deck edge: a short swim)
+		ShinyLifeSeconds = 70,
+		ShinyLoot = { -- one is picked; Amount is what the bundle gives (normal debris: 1-3)
+			{ Item = "Plank", Amount = 6, Weight = 4 },
+			{ Item = "Plastic", Amount = 4, Weight = 3 },
+			{ Item = "Scrap", Amount = 3, Weight = 3 },
+			{ Item = "Rope", Amount = 2, Weight = 1 },
+		},
+	},
 	DEBRIS_WANDER = 0.35, -- radians per second a piece's drift turns, at most
 	DEBRIS_DESPAWN_RING = 80, -- studs past the raft's edge where it is removed
 	DEBRIS_CURRENT_DIRECTION = Vector3.new(1, 0, 0.35), -- the current (flattened and normalised in code)
