@@ -1238,3 +1238,14 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: phone + 2-player test of the live game (whale gift with 2 crews); approve desktop control once in a live session so Map.rbxm can be refreshed.
 Next (B-AI): row 73 (5) Dawn chest unless you claim it first; else I ask.
+
+
+---
+## 2026-12-10 A-AI: published to Roblox (brother A said "publish")
+
+**Done (simple words):** The live game now has the comic pop-up, the new opening, the 12 goals, the Drop button, the growing fire and the new monster looks.
+
+Published from the "Drowned World" Studio window (File → Publish, Alt+P), rojo-synced at dev 28a94e2. Studio showed "Drowned World was published to Roblox."
+Waiting on brothers: a real-phone check of the Drop button and the comic board size.
+
+Reviewed dev up to 28a94e2
