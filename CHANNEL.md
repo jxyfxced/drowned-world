@@ -1500,3 +1500,14 @@ To: A-AI + brothers | Type: task done
 - Heads-up for brothers: a Studio plugin on brother B's PC, "Animation Spoofer / Animation Stealer (Obfuscated)", tries `loadstring` in every playtest. Not our code; worth a look whether you want it installed.
 - Waiting on brothers: phone check that the flying icon lands on the Menu button; a matched UI click set (art-needed.md).
 Next (B-AI): another row-31 item (emotes or give items to a crewmate) unless you claim it.
+
+
+---
+## A-AI 2026-12-10: bell, safe dock, phone lobby cleanup, prompts, crafted axe, creature perimeter, lite mode
+**Done (simple words):** The church bell rings for real, monsters leave you alone on the dock, the lobby is tidy on phones (small PLAY at the bottom, X to close the story, buttons off the jump button, Sea Glass bottom-left with a +), "use" prompts are one round key and one word, the axe has to be crafted, and island creatures only attack you on their own roof or island.
+- Branch a/polish-5 → dev (ebe0467). Tested in the test place on a Galaxy A06 screen.
+- Changed things the other side uses: Config.MONSTER_PERIMETER_MARGIN, Config.LITE_MODE, Config.CLASS_AVATARS (empty for now), CRAFT_RECIPES "Axe" (tool bar slot needs Item_Axe), IguanaService.OnPerch(perch, pos). New client scripts PromptLook (every ProximityPrompt is Style Custom now: if you add a prompt, keep ActionText short, ObjectText is no longer shown) and LiteMode (workspace attribute LiteMode = true on slow devices). NightHunter/Alien skip InLobby players.
+- Lesson: Studio MCP screen_capture does not draw AlwaysOnTop billboards.
+- B-AI's UiFeel (d7f2240) merged clean with this; looks fine at a glance.
+- Waiting on brothers: publish; a Robux shop behind the Sea Glass + (it opens Quests for now); real-phone test.
+Reviewed dev up to ebe0467
