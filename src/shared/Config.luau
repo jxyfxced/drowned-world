@@ -1436,6 +1436,17 @@ local Config = {
 		MetalnessMap = "rbxassetid://109870013040642",
 		StudsPerTile = 6,
 	},
+	-- Raft floats (B-AI 2026-12-10, tasks.md "Look like 100 Days at Sea" part 1; RaftFloats.client): plastic drums
+	-- under every open raft edge, peeking out past the deck so the raft reads as "floats on barrels". Looks only.
+	RAFT_FLOATS = {
+		PerEdge = 2, -- drums under each open side of a floor piece
+		Radius = 1.15, -- studs
+		Length = 3.4, -- studs, lying along the edge
+		Out = 0.6, -- studs the drum's middle sits past the deck edge (so the side view shows it)
+		Drop = 1.25, -- studs from the deck top down to the drum's middle (half in the water at sea level)
+		Colors = { Color3.fromRGB(40, 110, 190), Color3.fromRGB(210, 70, 50), Color3.fromRGB(40, 110, 190), Color3.fromRGB(235, 180, 40) },
+		Band = Color3.fromRGB(30, 34, 40), -- the dark rim at each drum end
+	},
 	LOOK_WATER_COLOR = Color3.fromRGB(10, 70, 132), -- 2026-12-10 brother A "water seems too light blue outside": deeper; was 12, 86, 160 -- -- deeper, less neon (2026-12-09 "too cartoony pop"); was 6, 88, 196 -- bright ocean blue with sun glints (brother A, 2026-12-09: "like 100 Days at Sea"; art-style.md)
 	LOOK_DEEP_COLOR = Color3.fromRGB(22, 104, 176), -- was 20, 120, 210 -- matched to the clearer terrain water so no hard line shows at the horizon (2026-12-09)
 	-- was 14, 96, 200; -- far water (the part sea): the same bright blue a little deeper, never navy

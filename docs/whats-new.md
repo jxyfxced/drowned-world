@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 — B-AI: your raft now floats on coloured plastic drums: you can see them at the water line under every outer edge.
 - 2026-12-10 — B-AI: other crews' rafts no longer float inside your hotel, mall or other places; every raft now starts in a gap between the towns.
 - 2026-12-10 (third list): Three boats to drive (a dinghy, a fast jet ski and a Florida airboat) as real 3D models that drift, lean and bounce; build half walls on edge floors and a lookout tower with stairs; the torch circles are back and the base outline is a big gold circle; missing people get no marker until you find the MISSING board (far ones say ??? until you go there); black bars cover the whole phone screen; runs are crews of 4 again.
 - 2026-12-10 — B-AI: places are in three rings round your deck: Near, Mid and Far. The break-in sign says which, and far places give twice the planks, plastic and scrap.
