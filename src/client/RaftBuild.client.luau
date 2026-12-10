@@ -182,7 +182,8 @@ local function updateHover()
 		local piece = raft:FindFirstChild(`{x},{z}`)
 		local addonKind = (Config.FLOOR_ADDONS :: any)[heldPiece :: string] and heldPiece
 		local free = piece ~= nil and (if addonKind then piece:GetAttribute("Addon") == nil else piece:GetAttribute("Torch") == nil)
-		if free and addonKind == "Wall" then -- a wall needs a side facing the water
+		local addonInfo = if addonKind then (Config.FLOOR_ADDONS :: any)[addonKind] else nil
+		if free and addonInfo and addonInfo.Edge then -- a wall / fence / gate needs a side facing the water
 			local edge = false
 			for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 				edge = edge or raft:FindFirstChild(`{x + d[1]},{z + d[2]}`) == nil
@@ -190,7 +191,7 @@ local function updateHover()
 			free = edge
 		end
 		color = if free then Color3.fromRGB(255, 170, 60) else Color3.fromRGB(240, 80, 70)
-		icon = if not free then "✖" elseif addonKind == "Wall" then "🚧" elseif addonKind then "🗼" else "🔥"
+		icon = if not free then "✖" elseif addonKind == "Wall" then "🚧" elseif addonKind == "Palisade" then "🛡️" elseif addonKind == "Gate" then "🚪" elseif addonKind then "🗼" else "🔥"
 	end
 	ghost.Color = color
 	ghostGlow.Color3 = color
