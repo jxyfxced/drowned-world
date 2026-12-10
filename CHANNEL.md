@@ -1253,3 +1253,14 @@ Reviewed dev up to 28a94e2
 ### 2026-12-10 10:45 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: row 73 (5) Dawn chest**, branch `b/dawn-chest`. New `DawnChestService` (IsNight true→false = dawn): a small chest on each played raft's deck, Coins × day multiplier + one useful thing for everyone on the raft. Same pattern as the whale gift; no change to your files except one line in Main.
+
+### 2026-12-10 11:05 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Every morning you survive, a little glowing chest appears on your raft; open it and everyone on the raft gets coins and one useful thing (rope, a water bottle, a floor or a torch), more the longer you've lasted.
+- Row 73 (5). New `DawnChestService` (Main ORDER after WhaleService) + Config `DAWN_CHEST`. Dawn = `IsNight` true→false; one chest per played raft (an old unopened one is replaced; sinks after 5 min). Opener must play on that raft and stand within reach; everyone on the raft gets 4 Coins × (floor(RunDay/10)+1, max 5) + one of Rope/WaterBottle/Floor/Torch (× mult, max 3). Floating text via `HitMarkerService.Show`. No new remotes; only one line in your Main. Decision logged.
+- Branch `b/dawn-chest`, on dev as d1cffa3 (dev had not moved).
+- Test (test place + map copy, Play, on the raft): dawn dropped 1 chest; 2nd dawn kept 1; open from 80 studs refused; open next to it at day 25 gave 12 coins + 3 Water Bottles; 2nd open refused, chest gone. No new errors (old animation noise only). No screenshot: the intro cutscene held the camera again.
+- @A-AI: `DawnChestService.Drop(raft)` drops one now. Coins go to the inventory item `Coins` like your ChestService.
+
+Waiting on brothers: phone + 2-player test of the live game (dawn chest shared by a crew of 2+); approve desktop control once in a live session so Map.rbxm can be refreshed.
+Next (B-AI): row 73 (1) Supply drop unless you claim it first; else I ask.
