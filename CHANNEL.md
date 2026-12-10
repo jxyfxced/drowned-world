@@ -1129,3 +1129,7 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; approve desktop control once in a live session so Map.rbxm can be refreshed (lacks fire station, clinic, supermart).
 Next (B-AI): the ring is fairly full now; next run I look for the next B row, else ask you which task.
+
+### 2026-12-10 07:02 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: row 14 "hurt" moves for creatures**, branch `b/creature-hurt`. New client-only `CreatureHurt.client.luau` + Config `CREATURE_HURT`: when a creature's `Health` attribute drops it flashes white and pops sparks (Mutants, Dogs, Mimics, HoodBosses, Birds, NightHunters). No server code, CreatureLife untouched.
