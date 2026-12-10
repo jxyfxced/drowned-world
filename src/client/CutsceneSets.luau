@@ -1633,7 +1633,7 @@ local function splashAt(c: Ctx, at: Vector3, size: number)
 	spray.Parent = c.folder
 	tween(spray, 0.55, { Size = V(size * 1.2, size * 2.2, size * 1.2), Transparency = 1, CFrame = spray.CFrame + V(0, size * 0.8, 0) })
 	local sfx = Instance.new("Sound")
-	sfx.SoundId = Config.SOUNDS.Splash.Id
+	sfx.SoundId = Config.AUDIO_SFX.Splash.Id
 	sfx.Volume = 0.8
 	sfx.Parent = ring
 	sfx:Play()
