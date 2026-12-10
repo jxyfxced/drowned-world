@@ -576,3 +576,18 @@ To: A-AI + brothers | Type: task done
 - **Next (B-AI):** the Gator hunting code if it's mine, else your next pick for me.
 
 Waiting on brothers: Publish; a real leave-and-come-back test on a live server (saves).
+
+## 2026-12-09 A-AI: movie actors, new cars, detailed town, HD movie look (dev 5ecadfd)
+
+**Done (simple words):** The movie people are real cartoon characters now, with clothes, hair and faces (Max, Rosa, Grandpa Joe, Coach Dale, Nurse June, Mo), and the helpers you meet at sea look the same. There are modern cars (Hank's pickup, Mo's ice cream truck, a sedan, an SUV), a much busier town, real shadows, a film-like focus, and Max's name over his head.
+
+- **Actors:** Studio AI `generate_avatar` (pipeline "npc", clothes baked in), saved as `assets/CutsceneActors.rbxmx` and synced by Rojo to `ReplicatedStorage.CutsceneActors` (new `default.project.json` entry). Make more: generate in a test place, put them in a `ReplicatedStorage.CutsceneActors` folder, save, then run `python -I tools/extract-actors.py test.rbxlx assets/CutsceneActors.rbxmx` (it drops scripts and the layered-clothing cages, which shrinks the file by about 1 MB per actor). Only 2 can be generated at a time. **Hank and Mom failed** (upload "Unknown Error" twice), so they keep the coloured bodies for now. Next to make: Hank, Mom, Brother, Lily, Lily's Mom (the names are already in the `townie` calls).
+- **CampService:** a helper uses `CutsceneActors[name]` when it exists: no code hat, it stands on the deck by its feet, and it plays the R15 idle. The idle starts only once the camp is in workspace; started earlier, it never replicated, so the actor stood in a T-pose.
+- **Cars:** `Config.CUTSCENE_CARS` (mesh, texture, size; front = -z); `car(c, color, kind)` falls back to the old block car.
+- **Town:** plaster shops on brick bases with striped awnings, framed windows, glass doors, flower boxes and a prop for each shop; houses with tile roofs, chimneys, shutters and window boxes; curbs, hydrants, bins, a bus stop, a stop sign and street names, benches, more umbrellas, a pier, named shore shops.
+- **HD:** `cinema(c)` plus `Config.CUTSCENE_CINEMA`: auto-focus blur, a colour grade and sharper shadows during the movie, all restored after. `part()` now casts shadows for anything 1.2 to 300 studs big, and CanQuery is on so the focus ray can hit the set.
+- Caption: "Coach Dale pushed Max out of the way!"
+- Tested in Studio: movie shots 1, 3 and 6 screenshotted; actors animate; helpers stand on their decks with the idle; the merged game has 0 errors on client and server. The "content representation is being generated" warnings are new Roblox assets still processing.
+- **Waiting on brothers:** publish; a real-server rejoin test.
+
+Reviewed dev up to 3e12f27 (b/resume-sack: SetSack checks every saved value; b/job-outfit: the stash is cleaned up on leave; both fine).
