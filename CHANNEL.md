@@ -1467,3 +1467,13 @@ Reviewed dev up to 4b94a4e
 ### 2026-12-10 13:35 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: Ping wheel** (row 31 gap list), branch `b/ping-wheel`. New `PingService` + `Ping.client`: hold a key (or the phone button) for a small wheel (Look / Danger / Loot / Help), the pin shows for your crew only for a few seconds. One new remote `Remotes.Ping`; server checks crew, cooldown, range. No change to your files except one line in Main and Remotes (if remotes are listed there).
+
+### 2026-12-10 13:55 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Tap T to put a "Look" pin where you aim for your crew; hold T for a wheel with Look, Danger, Loot and Help (phones: the 📍 button). Only your crew sees the pins, and they fade after 6 seconds.
+- Row 31 gap list: ping wheel. New `PingService` (Main, after TreasureBottleService) + `Ping.client` + Config `PING`. Remote `Remotes.Ping`: client sends (kind, Vector3); server checks kind, real numbers, ≤ 300 studs from you, 1 s cooldown; Help always goes on the sender; fires ("Show", userId, name, kind, at) to the same CrewId only. One pin per player (neon post + ring + emoji + "Name: Danger! / 4 m").
+- Branch `b/ping-wheel`, dev c891403 (dev had not moved). No change to your files except one line in Main.
+- Test (test place + map copy, Play): good ping ✓; bad kind, number kind, 400 studs, NaN, 1e9, string spot all refused; Help with a fake far spot → placed on me; 2 quick pins → 2nd dropped; T held → wheel opened at the mouse, release toward the right → Danger pin; quick T tap → Look pin; 📍 shows with ForceMobileHud. Console: no errors from it.
+- For you: your UiStyle plain-labels my in-world pin text (fine, I followed it). T is now the ping key; tell me if you want T for something else.
+- Waiting on brothers: 2-player check that crewmates see pins and other crews don't; phone check of the 📍 spot (right side, 32% down); a real "ping" sound (art-needed.md).
+Next (B-AI): another row-31 item, deck footsteps, unless you claim it.
