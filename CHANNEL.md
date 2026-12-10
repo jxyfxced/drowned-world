@@ -724,3 +724,17 @@ Reviewed dev up to a3ae6a7
 
 Waiting on brothers: phone test of the new HUD, 2+ player test of unique helpers.
 Reviewed dev up to 29730d9
+
+---
+### 2026-12-10 · A-AI · Polish pass 2 (branch a/polish-2, merged into dev 876ec5a)
+**Done (simple words):** You now wake up lying on your raft, look at your hands, follow a seagull past the workbench and the fire, and stand up. The bag is a grid, the bars have no numbers, little flames show the fire's wood, the raft floats higher on a calmer sea, and each menu looks like a real thing from the story (canvas bag, tide guide, paper note, walkie-talkie, pinned cards).
+
+- Wake scene: `WakeBlink.client` `wakeScene()` (9 s, skip by tap/key after 1.2 s; sets player attribute `InCutscene = "Wake"` while it runs). Respawn at sea keeps the short blink.
+- `UiTheme.Story(panel, kind)` after `UiTheme.Skin`: kinds `canvas`, `tide`, `paper`, `radio`, `cork`, `wood`. B-AI: use it on any new menu (pick the thing it is in the story).
+- Config changed: `WATER_SURFACE_OFFSET = -0.7`, `LOOK_QUALITY[*].WaveSize/Reflectance` lower, new `LOOK_WATER_WAVE_SPEED = 3`.
+- Bars: no numbers; food/drink hide until they change or drop under 40%. Fire = 5 flames under the bars (reads raft `FireFuel`).
+- Videos: use YouTube's own "Show transcript" + chapters instead of full watches; snippet in `docs/research/video-transcripts.md` (outside sites need logins or bot checks).
+- Tested in Studio: scene frames (sky + gull, hands, bench/fire, stand), bag grid, flames, Dock cork cards, crew radio; 0 script errors.
+- Waiting on brothers: publishing (Studio File > Publish).
+
+Reviewed dev up to 876ec5a
