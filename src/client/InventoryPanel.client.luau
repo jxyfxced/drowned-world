@@ -155,8 +155,49 @@ throw.Text = "🗑"
 throw.Visible = false
 throw.Parent = info
 Instance.new("UICorner").Parent = throw
+-- 🎁 Give: 1 of the picked item to the nearest crewmate close by (Config.GIVE_ITEM; the server checks it all).
+-- Shown only while a crewmate is within range, so the button means "you can hand this over now".
+local give = Instance.new("TextButton")
+give.Name = "Give"
+give.AnchorPoint = Vector2.new(1, 0.5)
+give.Position = UDim2.new(1, -56, 0.5, 0)
+give.Size = UDim2.fromOffset(48, 36)
+give.BackgroundColor3 = Color3.fromRGB(50, 110, 60)
+give.Font = Enum.Font.GothamBold
+give.TextSize = 20
+give.TextColor3 = Color3.fromRGB(235, 255, 235)
+give.Text = "🎁"
+give.Visible = false
+give.Parent = info
+Instance.new("UICorner").Parent = give
 local picked: string? = nil
 local armed = false
+local function crewmateNear(): Player?
+	local crewId = player:GetAttribute("CrewId")
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if typeof(crewId) ~= "string" or not root then
+		return nil
+	end
+	local best: Player? = nil
+	local bestDist = Config.GIVE_ITEM.Range
+	for _, other in Players:GetPlayers() do
+		local otherChar = other.Character
+		local otherRoot = otherChar and otherChar:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if other ~= player and otherRoot and other:GetAttribute("CrewId") == crewId then
+			local d = (otherRoot.Position - root.Position).Magnitude
+			if d <= bestDist then
+				best, bestDist = other, d
+			end
+		end
+	end
+	return best
+end
+give.Activated:Connect(function()
+	if picked then
+		bagRequest:FireServer("Give", picked)
+	end
+end)
 throw.Activated:Connect(function()
 	if not picked then
 		return
@@ -308,11 +349,28 @@ local function refresh()
 			elseif worn[picked] then `{ItemInfo.Label(picked)} (worn)`
 			else `{ItemInfo.Label(picked)}  ×{count}`
 		throw.Visible = not pack and not worn[picked]
+		local mate = if throw.Visible then crewmateNear() else nil
+		give.Visible = mate ~= nil
+		if mate then
+			infoName.Text ..= `  → {mate.DisplayName}`
+		end
 	else
 		infoName.Text = if #items == 0 then "Empty. Hook things from the sea!" else "Tap an item"
 		throw.Visible = false
+		give.Visible = false
 	end
+	infoName.Size = UDim2.new(1, if give.Visible then -112 else -60, 1, 0)
 end
+
+-- While the bag is open, show/hide 🎁 as crewmates walk in and out of range.
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		if gui.Enabled and picked and (crewmateNear() ~= nil) ~= give.Visible then
+			refresh()
+		end
+	end
+end)
 
 player.AttributeChanged:Connect(function(attribute)
 	if attribute == "BagFullCount" then
@@ -327,9 +385,14 @@ player.AttributeChanged:Connect(function(attribute)
 		refresh()
 	end
 end)
-bagRequest.OnClientEvent:Connect(function(action, ok, info)
+bagRequest.OnClientEvent:Connect(function(action, ok, info, ...)
 	if action == "Drop" and ok and typeof(info) == "string" then
 		showToast(`Threw away the {info}`)
+	elseif action == "Give" and typeof(info) == "string" then
+		local to = select(1, ...)
+		showToast(if ok then `🎁 Gave 1 {ItemInfo.Label(info)} to {to}` else `Can't give: {info}`)
+	elseif action == "Got" and typeof(ok) == "string" and typeof(info) == "string" then
+		showToast(`🎁 {info} gave you 1 {ItemInfo.Label(ok)}`)
 	end
 end)
 refresh()
