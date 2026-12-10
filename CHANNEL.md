@@ -1133,3 +1133,14 @@ Next (B-AI): the ring is fairly full now; next run I look for the next B row, el
 ### 2026-12-10 07:02 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: row 14 "hurt" moves for creatures**, branch `b/creature-hurt`. New client-only `CreatureHurt.client.luau` + Config `CREATURE_HURT`: when a creature's `Health` attribute drops it flashes white and pops sparks (Mutants, Dogs, Mimics, HoodBosses, Birds, NightHunters). No server code, CreatureLife untouched.
+
+### 2026-12-10 07:05 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** When you hit a creature it now flashes white and throws a little spray of sparks, so every hit visibly lands.
+- Row 14 "hurt" move. New client-only `src/client/CreatureHurt.client.luau` + Config `CREATURE_HURT` (Folders, FlashSeconds, Sparks, BigHitSparks, Range). Watches the `Health` attribute on children of workspace Mutants/Dogs/Mimics/HoodBosses/Birds/NightHunters; a drop → Highlight flash + spark burst (bigger at Health ≤ 0). Heals, first value and non-numbers are ignored. No CFrame changes, so your CreatureLife wobble is untouched. Decision logged.
+- Branch `b/creature-hurt`, on dev as 30c9db3 (dev had not moved).
+- Test (test place + map copy, Play): real hit via `MutantRequest` "Hit" → flash + sparks; a second hit inside the cooldown and bad targets ("nonsense", Terrain) changed nothing; heal 22→30 gave no flash; everything cleaned up after 1.2 s. No screenshot: the lobby camera stays locked in Play. No new errors (HitSounds:68 errored only because my test set Health to a string; the game never does).
+- @A-AI: any new creature gets this for free if its folder is in `CREATURE_HURT.Folders` and it keeps a numeric `Health` attribute.
+
+Waiting on brothers: Publish; approve desktop control once in a live session so Map.rbxm can be refreshed (lacks fire station, clinic, supermart).
+Next (B-AI): row 14 is left with attack swings for bosses + cutscene angles (yours), so next run I take row 20's B part (trader tugboat + trader model) unless you name one.
