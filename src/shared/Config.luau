@@ -50,6 +50,7 @@ local Config = {
 	-- crewmate holds "Revive" (ReviveHold s) to stand you up with ReviveHealth of your health (anyone else needs a Medkit);
 	-- a 💉 Revive Shot (at most one per server, ShotChance, ShotAppearsAfter s in) gets you up yourself in ShotSeconds;
 	-- after Seconds you wake on your raft. Spectate shows crewmates, friends and anyone within SpectateReach studs.
+	DEATH_BAG = { Seconds = 120 }, -- a fully dead player's sack lies where they fell this long (DownedService)
 	DOWNED = { Seconds = 30, ReviveHold = 2, ReviveHealth = 0.5, ReviveReach = 10, ShotSeconds = 1.6, ShotAppearsAfter = 45, ShotChance = 0.5, SpectateReach = 250 },
 	START_SPOT_GRID = 7,
 	START_SPOT_SPACING = 80,
@@ -220,6 +221,16 @@ local Config = {
 	-- Drag them (aim) and let go over the Fire, the Shredder or the Pot; let go anywhere else and they lie loose on
 	-- the deck (raiders can steal loose things!). Hold the bag key / button to put a carried thing in your bag.
 	SACK_SIZE = 5, -- things the sack holds (99 Nights starts at 5); Carry "Sack"/"Unsack"
+	-- The Axe (ChopService; brother A 2026-12-10 "add the axe"; 99 Nights hands you an old axe at the start): always in
+	-- your tool bar (key 5). Chop palms on the little sand islets round the town for planks, and break into buildings
+	-- faster than by hand. Islets: a few per town between the places; a chopped palm grows back after Regrow seconds.
+	CHOP = {
+		Hits = 4, Planks = 3, Regrow = 180, Reach = 11, Cooldown = 0.45, BreakMult = 2,
+		Islets = 7, IsletDist = { 40, 170 }, IsletClear = 45, PalmsPerIslet = 2, PalmScale = 1.5, -- IsletDist: studs past the raft start ring
+		AxeMesh = "123010745683821", AxeTexture = "125255676106007", -- Studio AI (docs/assets.md)
+		 AxeLength = 3.6, AxeGrip = -0.36,
+	},
+	BIG_SACK_SIZE = 10, -- with a crafted Big Sack (player attribute "SackMax" shows the size)
 	SACK_REACH = 22, -- tap a thing this close to suck it into the sack
 	SACK_FORGET_DELAY = 5, -- seconds after leaving before the sack is forgotten (the run snapshot reads it first)
 	CARRY_ITEMS = { Junk = true, GasSmall = true, GasMedium = true, GasBig = true, SupplyCrate = true },
@@ -357,6 +368,7 @@ local Config = {
 		{ Name = "Floor", Tier = 0, Amount = 1, Cost = { Plank = 2 } }, -- a raft floor in your hand (tool bar); by hand, anywhere
 		{ Name = "Rope", Tier = 1, Amount = 1, Cost = { Plastic = 2 } },
 		{ Name = "Crowbar", Tier = 1, Amount = 1, Cost = { Scrap = 3, Plank = 1 } }, -- gear (docs/gear.md)
+		{ Name = "BigSack", Tier = 1, Amount = 1, Cost = { Plastic = 3, Rope = 1 } }, -- sack holds BIG_SACK_SIZE
 		{ Name = "LifeJacket", Tier = 1, Amount = 1, Cost = { Plastic = 4, Rope = 1 } },
 		{ Name = "BoatHook", Tier = 2, Amount = 1, Cost = { Plank = 2, Scrap = 3, Rope = 1 } },
 		{ Name = "BarnacleArmor", Tier = 4, Amount = 1, Cost = { Scrap = 8, Rope = 3 } },
@@ -748,7 +760,7 @@ local Config = {
 	-- story theme". The shop is now Captain Lou's swap boat (TraderService, story.md "Captain Lou"), moored near each
 	-- raft. Three tabs (Tab), up to 5 cards each, no scrolling.
 	TRADER_ITEMS = {
-		{ Item = "Plank", Amount = 10, Price = 6, Icon = "🪓", Label = "Planks", Tab = "Build" },
+		{ Item = "Plank", Amount = 10, Price = 6, Icon = "🌲", Label = "Planks", Tab = "Build" },
 		{ Item = "Plastic", Amount = 6, Price = 8, Icon = "🧴", Label = "Plastic", Tab = "Build" },
 		{ Item = "Scrap", Amount = 4, Price = 10, Icon = "⚙️", Label = "Scrap", Tab = "Build" },
 		{ Item = "Rope", Amount = 3, Price = 8, Icon = "🧶", Label = "Rope", Tab = "Build" },
@@ -759,7 +771,7 @@ local Config = {
 		{ Item = "AirTank", Amount = 1, Price = 40, Icon = "💨", Label = "Air Tank", Tab = "Survive" },
 		{ Item = "Medkit", Amount = 1, Price = 70, Icon = "💊", Label = "Medkit", Tab = "Survive" },
 	},
-	TRADER_TABS = { { Name = "Build", Icon = "🪓" }, { Name = "Light", Icon = "🔥" }, { Name = "Survive", Icon = "❤️" } },
+	TRADER_TABS = { { Name = "Build", Icon = "🌲" }, { Name = "Light", Icon = "🔥" }, { Name = "Survive", Icon = "❤️" } },
 	-- Captain Lou's boat: this far from the raft core (studs, flat), on the raft's -Z side.
 	TRADER_BOAT_OFFSET = Vector3.new(-18, 0, -62),
 	TRADER_LOOK_LENGTH = 26, -- the Studio AI shrimp boat (TraderService) is scaled to this many studs bow to stern

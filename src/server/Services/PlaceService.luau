@@ -82,7 +82,22 @@ local function rollLoot(player: Player, place: any): { [string]: number }
 	return got
 end
 
-local function hit(player: Player, spot: BasePart)
+local function hitSound(spot: BasePart, name: string)
+	local info = Config.AUDIO_SFX[name]
+	if not info then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = info.Id
+	s.Volume = info.Volume
+	s.RollOffMaxDistance = 120
+	s.Parent = spot
+	s:Play()
+	game:GetService("Debris"):AddItem(s, 4)
+end
+
+-- mult: the axe hits harder (ChopService: Config.CHOP.BreakMult); the prompt's hand hit is 1.
+local function hit(player: Player, spot: BasePart, mult: number?)
 	local now = os.clock()
 	if now - (lastHit[player] or 0) < Config.LOOT_HIT_COOLDOWN then
 		return
@@ -110,12 +125,15 @@ local function hit(player: Player, spot: BasePart)
 		return
 	end
 	lastHit[player] = now
-	local health = ((spot:GetAttribute("Health") :: number?) or Config.LOOT_MAX_HEALTH) - GearService.LootDamage(player, Config.LOOT_HIT_DAMAGE)
+	local health = ((spot:GetAttribute("Health") :: number?) or Config.LOOT_MAX_HEALTH)
+		- GearService.LootDamage(player, Config.LOOT_HIT_DAMAGE) * (mult or 1)
 	spot:SetAttribute("Health", math.max(0, health))
 	spot:SetAttribute("HitCount", ((spot:GetAttribute("HitCount") :: number?) or 0) + 1) -- clients shake on change
 	if health > 0 then
+		hitSound(spot, "WoodBreak")
 		return
 	end
+	hitSound(spot, "GlassBreak") -- the window gives way
 	spot:SetAttribute("Looted", true)
 	local prompt = spot:FindFirstChildOfClass("ProximityPrompt")
 	if prompt then
@@ -289,6 +307,13 @@ function PlaceService.NextBoard()
 		if r:IsA("Model") and not boardFinds[r] and r:GetAttribute("BoardFound") ~= true then
 			makeBoardFind(r)
 		end
+	end
+end
+
+-- A break-in hit from somewhere else (the axe, ChopService); same checks as the prompt.
+function PlaceService.Hit(player: Player, spot: BasePart, mult: number?)
+	if spot.Parent == folder then
+		hit(player, spot, mult)
 	end
 end
 

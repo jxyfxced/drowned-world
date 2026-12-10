@@ -118,14 +118,16 @@ sackText.Parent = sackTag
 local function refreshSack()
 	local n = player:GetAttribute("SackCount")
 	n = if typeof(n) == "number" then n else 0
-	sackText.Text = `{n}/{Config.SACK_SIZE}`
-	sackText.TextColor3 = if n >= Config.SACK_SIZE then Color3.fromRGB(255, 90, 80) else Color3.new(1, 1, 1)
+	local max = (player:GetAttribute("SackMax") :: number?) or Config.SACK_SIZE
+	sackText.Text = `{n}/{max}`
+	sackText.TextColor3 = if n >= max then Color3.fromRGB(255, 90, 80) else Color3.new(1, 1, 1)
 	local head = player.Character and player.Character:FindFirstChild("Head")
 	sackTag.Adornee = head
 	sackTag.Enabled = sackOut() and head ~= nil
 	unsackButton.Visible = sackOut() and n > 0 and held == nil and HudBus.IsTouch()
 end
 player:GetAttributeChangedSignal("SackCount"):Connect(refreshSack)
+player:GetAttributeChangedSignal("SackMax"):Connect(refreshSack)
 HudBus.StateChanged:Connect(function(key: string)
 	if key == "Tool" then
 		refreshSack()
@@ -410,8 +412,16 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		if sackOut() then bag() else letGo() end -- controller
 	elseif input.KeyCode == Enum.KeyCode.B and held then
 		bag()
-	elseif input.KeyCode == Enum.KeyCode.G and sackOut() then
-		unsack()
+	elseif input.KeyCode == Enum.KeyCode.F and HudBus.GetState("Tool") ~= "Hook" then
+		-- F is the sack key, whatever tool is out (99 Nights: aim + F stores, F again takes the last one out).
+		-- G stays the Bag. With the net out, F throws the net (Hook.client).
+		if held then
+			bag()
+		elseif hover then
+			sackIt(hover)
+		elseif ((player:GetAttribute("SackCount") :: number?) or 0) > 0 then
+			unsack()
+		end
 	end
 end)
 UserInputService.TouchTapInWorld:Connect(function(pos, processed)

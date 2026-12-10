@@ -115,7 +115,7 @@ local function build(raft: Model): Model?
 	local side = 3.2 -- toward the raft is +X in boat space
 	part(m, "Counter", Vector3.new(1.6, 2.6, 8), base * CFrame.new(side, deckY + 1.5, -3), WOOD, Enum.Material.WoodPlanks)
 	local crateColors = { Color3.fromRGB(196, 140, 80), Color3.fromRGB(170, 120, 70), Color3.fromRGB(205, 160, 95) }
-	local items = { "🪓", "🔥", "💊", "🧶" }
+	local items = { "🌲", "🔥", "💊", "🧶" }
 	for i = 1, 4 do
 		local c = part(m, "Crate", Vector3.new(2, 2, 2), base * CFrame.new(-2.6, deckY + 1.2, -9 + i * 2.6) * CFrame.Angles(0, math.rad(i * 9), 0), crateColors[i % 3 + 1], Enum.Material.WoodPlanks)
 		local tag = part(m, "PriceTag", Vector3.new(0.1, 0.8, 1.1), c.CFrame * CFrame.new(1.06, 0.2, 0), Color3.fromRGB(235, 210, 160), Enum.Material.Cardboard)

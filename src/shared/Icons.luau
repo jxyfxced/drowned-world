@@ -35,6 +35,7 @@ Icons.IMAGES = {
 	Calendar = "rbxthumb://type=Asset&id=117288212045826&w=150&h=150", -- cartoon "31" calendar page (Medo Hub)
 	Gear = "rbxthumb://type=Asset&id=7059346386&w=150&h=150", -- white cog, tinted below (Mwystik "Gear/Settings/Options Icon")
 	Quests = "rbxassetid://121588188091233", -- the rolled scroll (same picture as Bottle)
+	Axe = "rbxthumb://type=Asset&id=121124054442155&w=150&h=150", -- our Studio AI axe (Config.CHOP.AxeMesh), its thumbnail
 } :: { [string]: string }
 
 -- White silhouettes get a colour.
@@ -85,7 +86,8 @@ local BY_EMOJI: { [string]: string } = {
 	["🎣"] = "Rod",
 	["🛶"] = "Fight",
 	["🔱"] = "Fight",
-	["🪓"] = "Plank",
+	["🌲"] = "Plank",
+	["🪓"] = "Axe",
 	["🧴"] = "Plastic",
 	["⚙️"] = "Scrap",
 	["🧶"] = "Rope",

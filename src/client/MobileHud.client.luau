@@ -65,7 +65,7 @@ local BUILDING: { Action } = {
 }
 
 local FISH_TEXT: { [string]: string } = { Idle = "🎣\nFish", Waiting = "🎣\nReel", Bite = "❗\nHOOK!", Reeling = "🎣\nHold" }
-local MAIN_TEXT: { [string]: string } = { Hit = "⚔️\nHit", Hook = "⚓\nThrow", Drop = "✋\nDrop", Grab = "✊\nGrab" }
+local MAIN_TEXT: { [string]: string } = { Chop = "🪓\nChop", Hit = "⚔️\nHit", Hook = "⚓\nThrow", Drop = "✋\nDrop", Grab = "✊\nGrab" }
 local MAIN_SCALE = 1.45 -- the main button is this much bigger than the small ones
 
 -- Is an enemy close enough that the main button should be Hit?
@@ -111,6 +111,8 @@ local function mainAction(): string?
 		return "Fish" -- finish the cast you started
 	elseif tool == "Weapon" then
 		return "Hit" -- only with the weapon in your hand (brother A 2026-12-10)
+	elseif tool == "Axe" then
+		return "Chop" -- Chop.client: the nearest palm / building in reach
 	elseif tool == "Rod" then
 		return "Fish"
 	elseif tool == "Hook" then

@@ -8,7 +8,10 @@
 --   * A crewmate holds "Revive" on you: you stand up at DOWNED.ReviveHealth.
 --   * Anyone else needs a 💊 Medkit to revive you (it is used up).
 --   * A 💉 Revive Shot in your bag (very rare: one lies somewhere in town per server) lets you get up yourself.
---   * Food in your sack falls out around you; everything else stays.
+--   * Nothing falls out while you are down. Only when you fully die (the timer runs out, or you Exit / leave while
+--     down) does your sack drop as a "Lost sack" on that spot: anyone can take from it there for DEATH_BAG.Seconds,
+--     then it is gone (brother A 2026-12-10: "can only loot bag of location where someone fully died at and within
+--     certain time limit").
 --   * After DOWNED.Seconds you wake up on your raft (RaftService moves every new character onto the crew raft).
 -- The client turns its own Humanoid's Dead state off (only the character's owner can), so health 0 lands here.
 -- Remotes.DownedRequest  client -> server: ("Shot") | ("Exit")   (checked: you are down; you have a shot)
@@ -35,6 +38,7 @@ local D = Config.DOWNED
 local requestEvent: RemoteEvent
 local downedAt: { [Player]: number } = {} -- os.clock() when they went down
 local shotBusy: { [Player]: boolean } = {}
+local downSpot: { [Player]: Vector3 } = {} -- where they fell (the lost sack lands here)
 
 function DownedService.IsDowned(player: Player): boolean
 	return downedAt[player] ~= nil
@@ -113,6 +117,7 @@ end
 
 local function clear(player: Player)
 	downedAt[player] = nil
+	downSpot[player] = nil
 	shotBusy[player] = nil
 	player:SetAttribute("Downed", nil)
 	player:SetAttribute("ShotUse", nil)
@@ -123,38 +128,98 @@ local function clear(player: Player)
 	setLook(player, false)
 end
 
+-- The lost sack: everything in the dead player's sack, on the spot where they fell, for DEATH_BAG.Seconds.
+local bagFolder: Folder? = nil
+local function dropLostSack(player: Player)
+	local at = downSpot[player]
+	downSpot[player] = nil
+	local list = CarryService.GetSack(player)
+	if not at or #list == 0 then
+		return
+	end
+	CarryService.SetSack(player, {})
+	if not bagFolder then
+		local f = Instance.new("Folder")
+		f.Name = "LostSacks"
+		f.Parent = workspace
+		bagFolder = f
+	end
+	local bag = Instance.new("Part")
+	bag.Name = "LostSack"
+	bag.Shape = Enum.PartType.Block
+	bag.Size = Vector3.new(2.6, 2.4, 2.6)
+	bag.Material = Enum.Material.Fabric
+	bag.Color = Color3.fromRGB(150, 112, 70)
+	bag.Anchored = true
+	bag.CanCollide = false
+	bag.CFrame = CFrame.new(at + Vector3.new(0, 1.2, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
+	bag:SetAttribute("Owner", player.UserId)
+	local tie = Instance.new("Part")
+	tie.Name = "Tie"
+	tie.Shape = Enum.PartType.Cylinder
+	tie.Size = Vector3.new(0.9, 1.1, 1.1)
+	tie.Material = Enum.Material.Fabric
+	tie.Color = Color3.fromRGB(120, 86, 52)
+	tie.Anchored = true
+	tie.CanCollide = false
+	tie.CFrame = bag.CFrame * CFrame.new(0, 1.6, 0) * CFrame.Angles(0, 0, math.rad(90))
+	tie.Parent = bag
+	local tag = Instance.new("BillboardGui")
+	tag.Name = "Tag"
+	tag.Size = UDim2.fromOffset(150, 46)
+	tag.StudsOffset = Vector3.new(0, 3, 0)
+	tag.AlwaysOnTop = true
+	tag.MaxDistance = 90
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.LuckiestGuy
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(255, 225, 120)
+	label.TextStrokeTransparency = 0
+	label.Parent = tag
+	tag.Parent = bag
+	local take = Instance.new("ProximityPrompt")
+	take.ActionText = "Take"
+	take.ObjectText = `{player.DisplayName}'s sack`
+	take.HoldDuration = 0.4
+	take.MaxActivationDistance = 10
+	take.RequiresLineOfSight = false
+	take.Parent = bag
+	bag.Parent = bagFolder
+	local left = list
+	take.Triggered:Connect(function(who: Player)
+		local root = who.Character and who.Character:FindFirstChild("HumanoidRootPart")
+		if not (root and root:IsA("BasePart")) or (root.Position - bag.Position).Magnitude > 12 or downedAt[who] then
+			return
+		end
+		local e = table.remove(left, 1)
+		if e then
+			CarryService.Stash(who, e.item, e.amount)
+		end
+		if #left == 0 then
+			bag:Destroy()
+		end
+	end)
+	task.spawn(function()
+		local endAt = os.clock() + Config.DEATH_BAG.Seconds
+		while bag.Parent and os.clock() < endAt do
+			label.Text = `💀 {#left} · {math.ceil(endAt - os.clock())}s`
+			task.wait(1)
+		end
+		if bag.Parent then
+			bag:Destroy()
+		end
+	end)
+end
+
 local function goHome(player: Player)
 	if not downedAt[player] or player.Parent ~= Players then
 		return
 	end
+	dropLostSack(player)
 	clear(player)
 	player:LoadCharacter() -- RaftService / CrewService put the new character on the crew raft
-end
-
-local FOOD = { Drumstick = true, Stew = true, GrilledFish = true, Coconut = true, Cup = true, MegaCup = true }
-local function isFood(item: string): boolean
-	return FOOD[item] == true or (Config.FISH_TYPES :: any)[item] ~= nil
-end
-
--- Food in the sack falls out around you (everything else stays with you).
-local function spillFood(player: Player, root: BasePart)
-	local list = CarryService.GetSack(player)
-	local keep, spill = {}, {}
-	for _, e in list do
-		table.insert(if isFood(e.item) then spill else keep, e)
-	end
-	if #spill == 0 then
-		return
-	end
-	CarryService.SetSack(player, keep)
-	local raft = RaftService.GetPlayRaft(player)
-	if not raft then
-		return
-	end
-	for i, e in spill do
-		local a = (i / #spill) * math.pi * 2
-		CarryService.Spawn(raft, e.item, e.amount, root.Position + Vector3.new(math.cos(a) * 3.5, 0, math.sin(a) * 3.5))
-	end
 end
 
 -- Lie on your back where you fell (the root is anchored so you can't move or be pushed).
@@ -186,7 +251,7 @@ local function down(player: Player, hum: Humanoid)
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if character and root and root:IsA("BasePart") then
 		lieDown(character, root)
-		spillFood(player, root)
+		downSpot[player] = root.Position
 	end
 	local p = prompt(player)
 	if p then
@@ -424,6 +489,7 @@ function DownedService.Start()
 			useShot(player)
 		elseif action == "Exit" then
 			-- To the lobby: a fresh server's Dock (your crew keeps your seat for a while; RejoinService).
+			dropLostSack(player) -- you gave up: that is a full death
 			task.spawn(function()
 				local ok = pcall(function()
 					TeleportService:TeleportAsync(game.PlaceId, { player })
@@ -447,6 +513,10 @@ function DownedService.Start()
 		added(player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
+		if downedAt[player] then
+			dropLostSack(player) -- left while down: a full death
+		end
+		downSpot[player] = nil
 		downedAt[player] = nil
 		shotBusy[player] = nil
 	end)

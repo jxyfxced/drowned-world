@@ -10,7 +10,9 @@ export type Info = { Icon: string, Title: string }
 local ItemInfo = {}
 
 local BASE: { [string]: Info } = {
-	Plank = { Icon = "🪓", Title = "Plank" }, -- newer emoji (🪵 🪢) show as empty boxes in Roblox fonts
+	Plank = { Icon = "🌲", Title = "Plank" }, -- newer emoji (🪵 🪢) show as empty boxes in Roblox fonts; 🪓 is the Axe
+	Axe = { Icon = "🪓", Title = "Axe" },
+	BigSack = { Icon = "🎒", Title = "Big Sack" },
 	Plastic = { Icon = "🧴", Title = "Plastic" },
 	Scrap = { Icon = "⚙️", Title = "Scrap" },
 	Rope = { Icon = "🧶", Title = "Rope" },

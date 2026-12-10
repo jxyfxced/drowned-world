@@ -188,12 +188,24 @@ card.BackgroundColor3 = PAPER
 card.AutoButtonColor = false
 card.Text = ""
 card.Visible = false
+card.Rotation = 2 -- a real rolled-up note, a bit crooked (brother A 2026-12-10: notes look like real notes)
 card.Parent = gui
-corner(card, 4)
+corner(card, 2)
 local stroke = Instance.new("UIStroke")
-stroke.Color = Color3.fromRGB(150, 120, 80)
-stroke.Thickness = 2
+stroke.Color = Color3.fromRGB(190, 160, 110)
+stroke.Thickness = 1
 stroke.Parent = card
+-- curled ends of the rolled paper (top and bottom) and a bit of string
+for _, y in { 0, 1 } do
+	local curl = Instance.new("Frame")
+	curl.AnchorPoint = Vector2.new(0.5, 0.5)
+	curl.Position = UDim2.fromScale(0.5, y)
+	curl.Size = UDim2.new(1, 16, 0, 14)
+	curl.BackgroundColor3 = Color3.fromRGB(226, 205, 160)
+	curl.BorderSizePixel = 0
+	curl.Parent = card
+	corner(curl, 7)
+end
 
 local function cardLabel(name: string, y: number, h: number, font: Enum.Font, size: number): TextLabel
 	local label = Instance.new("TextLabel")
@@ -208,9 +220,9 @@ local function cardLabel(name: string, y: number, h: number, font: Enum.Font, si
 	label.Parent = card
 	return label
 end
-local cardTitle = cardLabel("Title", 12, 22, Enum.Font.GothamBold, 15)
-local cardBody = cardLabel("Body", 40, 110, Enum.Font.Merriweather, 18)
-local cardSign = cardLabel("Sign", 152, 22, Enum.Font.Merriweather, 14)
+local cardTitle = cardLabel("Title", 14, 22, Enum.Font.PermanentMarker, 16)
+local cardBody = cardLabel("Body", 40, 110, Enum.Font.PatrickHand, 22)
+local cardSign = cardLabel("Sign", 152, 22, Enum.Font.PatrickHand, 18)
 cardSign.TextXAlignment = Enum.TextXAlignment.Right
 local cardHint = cardLabel("Hint", 182, 18, Enum.Font.Gotham, 12)
 cardHint.TextColor3 = Color3.fromRGB(130, 110, 85)

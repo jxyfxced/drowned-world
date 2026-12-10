@@ -21,7 +21,8 @@
 --   CarryService.SetStoreAdder(fn(raft, item, n))      -- where a Supply crate's materials go (the crew store)
 --   CarryService.SupplyDrop(raft)                       -- a helicopter drops a Supply crate on the raft
 --   CarryService.GetSack(player): { {item, amount} }    -- a copy of the sack (ResumeService snapshot)
---   CarryService.SetSack(player, list)                  -- replace the sack; checks names/amounts, max SACK_SIZE
+--   CarryService.SetSack(player, list)                  -- replace the sack; checks names/amounts, max SackMax
+--   CarryService.Stash(player, item, amount) -> "Sack"|"Hands"|"Ground"  -- a found thing: sack, else hands, else feet
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -48,8 +49,14 @@ local storeAdder: ((Model, string, number) -> ())? = nil
 -- "Sack" (item names, comma list, for the HUD). Lost when you leave, unless ResumeService keeps it in a run snapshot.
 local sacks: { [Player]: { { item: string, amount: number } } } = {}
 
+-- How many things your sack holds: 5, or BIG_SACK_SIZE once you crafted a Big Sack (99 Nights: Old Sack 5 -> bigger).
+local function sackMax(player: Player): number
+	return if InventoryService.Get(player, "BigSack") > 0 then Config.BIG_SACK_SIZE else Config.SACK_SIZE
+end
+
 local function showSack(player: Player)
 	local list = sacks[player] or {}
+	player:SetAttribute("SackMax", sackMax(player))
 	local names = {}
 	for _, e in list do
 		table.insert(names, e.item)
@@ -272,7 +279,7 @@ local function toBag(player: Player, part: BasePart): boolean
 	local item = part:GetAttribute("Item") :: string
 	local amount = (part:GetAttribute("Amount") :: number?) or 1
 	local list = sacks[player] or {}
-	if #list >= Config.SACK_SIZE then
+	if #list >= sackMax(player) then
 		return false
 	end
 	table.insert(list, { item = item, amount = amount })
@@ -333,6 +340,31 @@ function CarryService.Give(player: Player, item: string, amount: number, from: V
 	startCarry(player, part)
 end
 
+-- A thing found by the player (break-in loot, a chopped tree, a lost sack): into the sack if there is room, else into
+-- empty hands, else it lands at their feet. Returns where it went: "Sack" | "Hands" | "Ground".
+function CarryService.Stash(player: Player, item: string, amount: number): string
+	local list = sacks[player] or {}
+	if #list < sackMax(player) then
+		table.insert(list, { item = item, amount = amount })
+		sacks[player] = list
+		showSack(player)
+		return "Sack"
+	end
+	local root = rootOf(player)
+	local raft = RaftService.GetPlayRaft(player)
+	if not root then
+		return "Ground"
+	end
+	local at = root.Position + root.CFrame.LookVector * Config.CARRY_HOLD_DISTANCE
+	local part = make(raft, item, amount, at)
+	if not carrying[player] then
+		startCarry(player, part)
+		return "Hands"
+	end
+	layDown(part, at + Vector3.new(math.random() * 2 - 1, 0, math.random() * 2 - 1))
+	return "Ground"
+end
+
 function CarryService.Spawn(raft: Model, item: string, amount: number, at: Vector3): BasePart
 	local part = make(raft, item, amount, at)
 	layDown(part, at)
@@ -384,7 +416,7 @@ function CarryService.SetSack(player: Player, list: any)
 	local clean = {}
 	if typeof(list) == "table" then
 		for _, e in list do
-			if #clean >= Config.SACK_SIZE then
+			if #clean >= sackMax(player) then
 				break
 			end
 			if typeof(e) == "table" and typeof(e.item) == "string" and #e.item > 0 and #e.item <= 32
@@ -644,6 +676,16 @@ end
 function CarryService.Start()
 	carryEvent.OnServerEvent:Connect(onRequest)
 	RunService.Heartbeat:Connect(step)
+	local function watchSack(player: Player)
+		showSack(player)
+		player:GetAttributeChangedSignal("Item_BigSack"):Connect(function()
+			showSack(player) -- a crafted Big Sack: the size goes up
+		end)
+	end
+	Players.PlayerAdded:Connect(watchSack)
+	for _, p in Players:GetPlayers() do
+		task.spawn(watchSack, p)
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		local part = carrying[player]
 		if part and part.Parent then

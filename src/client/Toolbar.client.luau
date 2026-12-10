@@ -27,9 +27,11 @@ local TOOLS: { Tool } = {
 	-- Your weapon is a plain slot named after it (brother A 2026-12-10: "it shouldn't be a fight thing, that should
 	-- only be a button after a weapon is in hand"): pick it, then the big Hit button shows (MobileHud) / click swings.
 	{ Name = "Weapon", Icon = "🔱", Label = "Spear", Key = Enum.KeyCode.Four },
+	-- The Axe (ChopService, Chop.client): chop palms for planks, break into buildings faster. Everyone has one.
+	{ Name = "Axe", Icon = "🪓", Label = "Axe", Key = Enum.KeyCode.Five },
 }
 -- Piece stacks: the first takes key 2 (where the Build hammer was), the next ones 5, 6, ... (4 = Fight)
-local PIECE_KEYS = { Enum.KeyCode.Two, Enum.KeyCode.Five, Enum.KeyCode.Six, Enum.KeyCode.Seven, Enum.KeyCode.Eight, Enum.KeyCode.Nine }
+local PIECE_KEYS = { Enum.KeyCode.Two, Enum.KeyCode.Six, Enum.KeyCode.Seven, Enum.KeyCode.Eight, Enum.KeyCode.Nine } -- 5 = Axe
 for i, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string, Icon: string, Label: string } } do
 	if PIECE_KEYS[i] then
 		table.insert(TOOLS, if i == 1 then 2 else #TOOLS + 1, {
@@ -94,7 +96,7 @@ local function refresh()
 			slot.count.Text = `×{if typeof(n) == "number" then n else 0}`
 		elseif slot.count and slot.tool.Name == "Sack" then
 			local n = player:GetAttribute("SackCount")
-			slot.count.Text = `{if typeof(n) == "number" then n else 0}/{Config.SACK_SIZE}`
+			slot.count.Text = `{if typeof(n) == "number" then n else 0}/{(player:GetAttribute("SackMax") :: number?) or Config.SACK_SIZE}`
 		end
 		local on = current == slot.tool.Name
 		-- See-through dark slots (brother A 2026-12-10, screenshots of the hits: "none of the UI has backgrounds"):

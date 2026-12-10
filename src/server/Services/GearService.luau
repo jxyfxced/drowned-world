@@ -170,6 +170,41 @@ local function updateHeld(player: Player)
 	look.Parent = char
 end
 
+-- Another tool in your hand (the Axe, ChopService): w = { Name, Mesh, Texture, Length, Grip } or nil to put it away.
+-- Same look and grip rules as a weapon; named "HeldTool" so it never clashes with HeldWeapon.
+function GearService.ShowInHand(player: Player, w: any)
+	local char = player.Character
+	if not char then
+		return
+	end
+	local old = char:FindFirstChild("HeldTool")
+	if old then
+		old:Destroy()
+	end
+	if not w then
+		return
+	end
+	local hand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")
+	if not hand or not hand:IsA("BasePart") then
+		return
+	end
+	local look = makeLook(w)
+	look.Name = "HeldTool"
+	look.Anchored = false
+	look.CanCollide = false
+	look.CanQuery = false
+	look.CanTouch = false
+	look.Massless = true
+	local flip = if w.Grip > 0 then CFrame.Angles(math.pi, 0, 0) else CFrame.identity
+	local grip = math.abs(w.Grip) * look.Size.Y
+	look.CFrame = hand.CFrame * CFrame.new(0, -hand.Size.Y / 2, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, grip, 0) * flip
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = hand
+	weld.Part1 = look
+	weld.Parent = look
+	look.Parent = char
+end
+
 local function refresh(player: Player)
 	player:SetAttribute("Weapon", GearService.WeaponOf(player).Name)
 	local armor = GearService.ArmorOf(player)
