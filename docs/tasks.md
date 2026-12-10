@@ -10,6 +10,12 @@ a phone-size screen (`rbx-device-simulator-lua` skill), ≤ 8 easy words per lab
 (Lobby systems, First 5 minutes, Shellback fight, Fin, Revive): fit them in by the day list under the table.
 | Task | Owner | Status |
 |---|---|---|
+| **FPS segment 1 (measure):** table at 3 spots + 3 biggest costs (docs/perf.md), hidden dev readout (5 taps on Day / Ctrl+Shift+F); far sparkles off (FxCull) | A-AI | Done (a/polish-5) |
+| FPS segment 2, **one update loop:** Compass + PlaceMarkers only update what changed (166-190 + 45 ms/s now; target < 100 ms/s client scripts on the raft) | A-AI | To do (next) |
+| FPS segment 3, **lighter drawing:** terrain is ~600 of ~900 draw calls and ~400k triangles; target < 600 draws, < 500k tris on the raft | A-AI | To do |
+| FPS segment 4, **server start-up sea build** (SeaService 518 ms/s, 1 s frames in the first minute), then less server-driven motion, then sound | A-AI | To do |
+| Phone numbers: open the hidden readout on a real phone (raft by day, town at night), fill the table in docs/perf.md | Brothers | Waiting (real phone) |
+| Gull rests on your shoulder most of the time (brother A 2026-12-10) | A-AI | Done (a/polish-5) |
 | Brother A 2026-12-10: busy-then-notice Big Sal (rigged, animated), idle actions + ❗ for every monster, lazy helpers you wake, more debris + jumping fish/dolphins/turtles, Glowjaw head, niche-style thumbnails | A-AI | Done (a/polish-5) |
 | Monster makeover round 2: Soggy mutants (round pink barnacle blobs break art rule), crab/raccoon lines, mimic crate: regenerate with Studio AI at 6000-10000 tris | A | Done (a/polish-5) |
 | Brother A 2026-12-10 big list: Drop button + "put it here" box, bigger fire that grows into a brick pit, rescuer tosses you onto the raft, comic "what happened" pop-up at the Dock, 12 goals to beat the game, punchier hits | A-AI | Done (a/polish-5) |
