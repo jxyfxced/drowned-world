@@ -161,13 +161,16 @@ local function step(dt: number)
 		end
 		local speed = H.Speed * (1 + h.returns * H.AngrierPerReturn)
 		local move = if dist > H.Reach - 2 then flat.Unit * math.min(dist - (H.Reach - 2), speed * dt) else Vector3.zero -- stops at biting distance, never on top of you
-		local y = math.max(SURFACE + 0.5, goal.Y - 1)
+		-- A sea creature: it swims at the surface and never climbs onto the floors (brother A 2026-12-10: "no random
+		-- monsters get on base"), so it only reaches you near a dark edge.
+		local y = SURFACE + 0.5
 		local nextPos = Vector3.new(here.X + move.X, here.Y + (y - here.Y) * math.min(1, dt * 3), here.Z + move.Z)
 		-- It cannot come into the light: stop at the edge.
 		local pushed = Light.PushOut(raft, nextPos, 1, circles)
 		if pushed then
 			nextPos = Vector3.new(pushed.X, nextPos.Y, pushed.Z)
 		end
+		nextPos = Light.OffFloors(raft, nextPos, 1.5)
 		local face = if dist > 0.1 then Vector3.new(goal.X, nextPos.Y, goal.Z) else nextPos + h.part.CFrame.LookVector
 		h.part.CFrame = CFrame.lookAt(nextPos, face)
 	end

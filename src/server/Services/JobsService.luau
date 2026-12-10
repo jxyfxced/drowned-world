@@ -280,7 +280,7 @@ local function plaque(parent: BasePart, job: { [string]: any })
 	t.Font = Enum.Font.FredokaOne
 	t.TextColor3 = Color3.new(1, 1, 1)
 	t.TextStrokeTransparency = 0.3
-	t.Text = `{job.Title}\n{if job.Price[1] > 0 then "🎟️ " .. job.Price[1] else "FREE"}`
+	t.Text = `{job.Title}\n{if job.Price[1] > 0 then "💎 " .. job.Price[1] else "FREE"}`
 	t.Parent = gui
 end
 

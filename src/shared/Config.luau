@@ -142,6 +142,13 @@ local Config = {
 	HOOK_COOLDOWN = 0.25, -- seconds between hook requests from one player
 	HOOK_PULL_SPEED = 34, -- studs per second the hooked debris flies to you (was 14: too slow)
 	HOOK_CATCH_DISTANCE = 5, -- studs: debris this close is caught
+	-- Throw net (the "Hook" tool slot; brother A 2026-12-10 "you don't use hook"): Rosa's cast net lands in a circle
+	-- and pulls in everything inside it at once (DebrisService "Net", Hook.client).
+	NET_RANGE = 40, -- studs: farthest you can throw it
+	NET_RADIUS = 7, -- studs: the circle it covers where it lands
+	NET_MAX = 5, -- pieces one throw can hold
+	NET_COOLDOWN = 1.1, -- seconds between throws
+	NET_FLY_SECONDS = 0.45, -- the net's flight; pulling starts when it lands
 
 	-- Carrying (CarryService; brother A 2026-12-09 "pick up / drag items in the air to drop in the fire, shredder,
 	-- food in the pot", like 99 Nights). These items don't go in the bag when hooked: they float in front of you.
@@ -164,7 +171,8 @@ local Config = {
 		GasBig = { Fuel = 100, Fed = 300 },
 	},
 	POT_FOOD_MULT = 2, -- the Pot by the fire: "Cook fish" takes your best fish; everyone near eats 2x its raw food
-	POT_SHARE_DISTANCE = 30,
+	POT_SHARE_DISTANCE = 30, -- crew this close when the stew is done get a bowl each (tap it to eat)
+	POT_BOWLS_MAX = 4,
 	-- Stirring the pot (brother A 2026-12-10): put a fish in, a fire lights under the pot, then stir in circles (mouse
 	-- moves, a finger circles, a stick spins) until the bar is full. Server counts turns that keep one direction.
 	POT_STIR_TURNS = 6, -- full circles to cook the food
@@ -294,6 +302,7 @@ local Config = {
 	-- Raid nights (MIMIC_RAID_*) ignore the light: raiders go for the fire and for loose things.
 	LIGHT_FIRE_RADIUS = 26, -- the campfire is your main safe circle (around the core)
 	LIGHT_FIRE_PER_LEVEL = 3,
+	LIGHT_SEAL_GIVE = 2.5, -- studs: an edge floor this far outside a torch circle still counts as ringed (a torch on every other edge floor seals it)
 	LIGHT_UPDATE_SECONDS = 1,
 	LIGHT_EDGE_GAP = 2, -- studs: mimics stay this far outside the circle
 	TORCH_KINDS = {
@@ -387,18 +396,33 @@ local Config = {
 		},
 	},
 
-	-- Saved helpers work on your raft (HelperJobService; brother A 2026-12-09). Each job runs every Seconds, only when
-	-- it helps someone (hurt, hungry, thirsty, a broken piece), for crew members within Range of the helper.
-	-- Icon + Sound + Pose show what they did (no words). Hank keeps his shop; he has no timed job.
+	-- Saved helpers work your base (HelperJobService). 2026-12-10 brother A: "shops shouldn't be from missing NPCs,
+	-- they only work base; you interact with them by upgrading them; they only work with what you give, so they can't
+	-- craft or build unless max level, and have build and crafting limits". So each helper has a box: you Give them
+	-- their Needs (from your bag), each job uses Use of it. Level 1..3 (Upgrade costs Coins + their Needs): faster,
+	-- more each time, a bigger box. Only at level 3 they also make Max.Makes from the box, at most Max.PerDay a day.
+	-- Nothing is fed to you: food and drinks are put down next to them (tap to eat / drink).
+	-- Kinds: Mend (fixes the worst piece), Heal (hurt crew near), Food (a bowl when someone is hungry), Drink (a cup
+	-- when someone is thirsty), Fish (a fish into the raft owner's bag), Fuel (feeds the campfire when it is low).
 	HELPER_JOBS = {
 		Enabled = true,
 		Range = 80,
+		Levels = 3,
+		Box = { 10, 20, 40 }, -- most they hold, by level
 		Jobs = {
-			["Nurse June"] = { Kind = "Heal", Amount = 30, Below = 0.8, Seconds = 20, Icon = "💚", Sound = "Pickup", Pose = "Cheer" },
-			["Grandpa Joe"] = { Kind = "Mend", Amount = 25, Seconds = 15, Icon = "🔨", Sound = "Hammer", Pose = "Hammer" },
-			["Coach Dale"] = { Kind = "Food", Amount = 20, Below = 0.7, Seconds = 40, Icon = "🍎", Sound = "Eat", Pose = "Throw" },
-			["Mo"] = { Kind = "Drink", Amount = 20, Below = 0.7, Seconds = 40, Icon = "🍦", Sound = "Drink", Pose = "Throw" },
-			["Rosa"] = { Kind = "Fish", Amount = 1, Seconds = 90, Icon = "🐟", Sound = "Splash", Pose = "Throw", Fish = { "Sardine", "Mackerel", "Pompano", "Sheepshead" } },
+			["Grandpa Joe"] = { Kind = "Mend", Needs = "Plank", Use = 1, Amount = { 25, 40, 60 }, Seconds = { 15, 11, 8 }, Icon = "🔨", Sound = "Hammer", Pose = "Hammer", Does = "Fixes the raft",
+				Upgrade = { { Coins = 15, Need = 6 }, { Coins = 40, Need = 12 } }, Max = { Makes = "Floor", Use = 3, PerDay = 2, Icon = "🟫", Says = "Builds floors" } },
+			["Nurse June"] = { Kind = "Heal", Needs = "Plastic", Use = 1, Amount = { 25, 35, 50 }, Below = 0.8, Seconds = { 20, 15, 10 }, Icon = "💚", Sound = "Pickup", Pose = "Cheer", Does = "Heals the crew",
+				Upgrade = { { Coins = 15, Need = 6 }, { Coins = 40, Need = 12 } }, Max = { Makes = "Medkit", Use = 6, PerDay = 1, Icon = "💊", Says = "Makes a Medkit" } },
+			["Coach Dale"] = { Kind = "Food", Needs = "Fish", Use = 1, Amount = { 30, 40, 50 }, Below = 0.7, Seconds = { 30, 22, 15 }, Icon = "🍲", Sound = "Eat", Pose = "Throw", Does = "Cooks stew",
+				Upgrade = { { Coins = 15, Need = 4 }, { Coins = 40, Need = 8 } }, Max = { Makes = "Stew", Use = 1, PerDay = 4, Icon = "🍲", Says = "Extra bowls" } },
+			["Mo"] = { Kind = "Drink", Needs = "Plastic", Use = 1, Amount = { 25, 35, 45 }, Below = 0.7, Seconds = { 30, 22, 15 }, Icon = "🍦", Sound = "Drink", Pose = "Throw", Does = "Makes cold drinks",
+				Upgrade = { { Coins = 15, Need = 6 }, { Coins = 40, Need = 12 } }, Max = { Makes = "MegaCup", Use = 3, PerDay = 2, Icon = "🥤", Says = "Makes Mega Cups" } },
+			["Rosa"] = { Kind = "Fish", Needs = "Rope", Use = 1, Amount = { 1, 1, 2 }, Seconds = { 90, 70, 50 }, Icon = "🐟", Sound = "Splash", Pose = "Throw", Does = "Catches fish",
+				Fish = { "Sardine", "Mackerel", "Pompano", "Sheepshead" },
+				Upgrade = { { Coins = 15, Need = 3 }, { Coins = 40, Need = 6 } }, Max = { Makes = "Redfish", Use = 2, PerDay = 2, Icon = "🐠", Says = "Catches big fish" } },
+			["Hank"] = { Kind = "Fuel", Needs = "Plank", Use = 1, Amount = { 15, 20, 25 }, Below = 0.4, Seconds = { 20, 15, 10 }, Icon = "🔥", Sound = "Pickup", Pose = "Throw", Does = "Keeps the fire going",
+				Upgrade = { { Coins = 15, Need = 6 }, { Coins = 40, Need = 12 } }, Max = { Makes = "Torch", Use = 3, PerDay = 2, Icon = "🔦", Says = "Makes torches" } },
 		},
 	},
 
@@ -501,6 +525,29 @@ local Config = {
 		Locker = { Coins = { 6, 9 }, Respawn = 900, Hold = 1.5, Gives = "ScubaGear", Color = Color3.fromRGB(240, 120, 30), Glow = Color3.fromRGB(80, 240, 255), Title = "Dive Locker" },
 	},
 	DIVE_LOCKER_PLACES = { "Pier", "WaterPark" },
+	-- Loose loot on the sea floor (SeaLootService; brother A 2026-12-10: "add more loose loot in underwater locations
+	-- and increase everything in water, more scarce the further from raft, others only in certain locations").
+	-- Rings round each raft: lots close by, fewer far out. Swim over a thing to pick it up. Places add their own.
+	SEA_LOOT = {
+		Rings = { { Inner = 22, Outer = 70, Count = 14 }, { Inner = 70, Outer = 150, Count = 9 }, { Inner = 150, Outer = 260, Count = 5 } },
+		Items = {
+			{ Item = "Plank", Weight = 5, Amount = { 2, 4 } },
+			{ Item = "Plastic", Weight = 4, Amount = { 1, 3 } },
+			{ Item = "Rope", Weight = 2, Amount = { 1, 2 } },
+			{ Item = "Scrap", Weight = 2, Amount = { 1, 2 } },
+			{ Item = "Coins", Weight = 1, Amount = { 1, 2 } },
+		},
+		-- Only at the drowned places: better finds (this many per place, near its centre).
+		PlaceCount = 5,
+		PlaceItems = {
+			{ Item = "Scrap", Weight = 4, Amount = { 2, 3 } },
+			{ Item = "Coins", Weight = 3, Amount = { 3, 6 } },
+			{ Item = "Rope", Weight = 2, Amount = { 2, 3 } },
+			{ Item = "AirTank", Weight = 1, Amount = { 1, 1 } },
+		},
+		Respawn = 150, -- seconds before a picked spot has something again
+		PickupDistance = 6,
+	},
 	SCUBA_SECONDS = 90, -- Scuba Gear: this much more air (40 -> 130)
 	CHEST_SHARE_DISTANCE = 60, -- crewmates this close get the same coins
 	CHEST_PROMPT_DISTANCE = 12,
@@ -510,17 +557,30 @@ local Config = {
 	-- bulk (helicopter drop) or rare, like the medkit to revive in 100 Days at Sea". Three cards, always the same.
 	--   SupplyDrop: a helicopter flies over your raft and drops a crate (a loose thing: carry it, open it = materials
 	--     into the crew store). Medkit: when you would fall (health under MEDKIT_SAVE_AT), it picks you right back up.
+	-- 2026-12-10 brother A: "shops shouldn't be from missing NPCs ... shops should have way more and better UI based on
+	-- story theme". The shop is now Captain Lou's swap boat (TraderService, story.md "Captain Lou"), moored near each
+	-- raft. Three tabs (Tab), up to 5 cards each, no scrolling.
 	TRADER_ITEMS = {
-		{ Item = "SupplyDrop", Amount = 1, Price = 15, Icon = "🚁", Label = "Supplies" },
-		{ Item = "AirTank", Amount = 1, Price = 40, Icon = "💨", Label = "Air Tank" },
-		{ Item = "Medkit", Amount = 1, Price = 70, Icon = "💊", Label = "Medkit" },
+		{ Item = "Plank", Amount = 10, Price = 6, Icon = "🪓", Label = "Planks", Tab = "Build" },
+		{ Item = "Plastic", Amount = 6, Price = 8, Icon = "🧴", Label = "Plastic", Tab = "Build" },
+		{ Item = "Scrap", Amount = 4, Price = 10, Icon = "⚙️", Label = "Scrap", Tab = "Build" },
+		{ Item = "Rope", Amount = 3, Price = 8, Icon = "🧶", Label = "Rope", Tab = "Build" },
+		{ Item = "Floor", Amount = 2, Price = 10, Icon = "🟫", Label = "Floors", Tab = "Build" },
+		{ Item = "Torch", Amount = 2, Price = 10, Icon = "🔥", Label = "Torches", Tab = "Light" },
+		{ Item = "Lantern", Amount = 1, Price = 25, Icon = "🏮", Label = "Lantern", Tab = "Light" },
+		{ Item = "SupplyDrop", Amount = 1, Price = 15, Icon = "🚁", Label = "Supplies", Tab = "Survive" },
+		{ Item = "AirTank", Amount = 1, Price = 40, Icon = "💨", Label = "Air Tank", Tab = "Survive" },
+		{ Item = "Medkit", Amount = 1, Price = 70, Icon = "💊", Label = "Medkit", Tab = "Survive" },
 	},
+	TRADER_TABS = { { Name = "Build", Icon = "🪓" }, { Name = "Light", Icon = "🔥" }, { Name = "Survive", Icon = "❤️" } },
+	-- Captain Lou's boat: this far from the raft core (studs, flat), on the raft's -Z side.
+	TRADER_BOAT_OFFSET = Vector3.new(-18, 0, -62),
 	SUPPLY_DROP = { Plank = 20, Plastic = 8, Scrap = 6, Rope = 2 }, -- what one crate holds (into the crew store)
 	SUPPLY_DROP_FLY_SECONDS = 9, -- the helicopter crosses the raft in this time
 	MEDKIT_SAVE_AT = 8, -- health: below this a Medkit is used and you are back up
 	MEDKIT_HEAL_TO = 70,
 	MEDKIT_MAX = 3,
-	TRADER_DISTANCE = 16, -- studs from Hank to buy
+	TRADER_DISTANCE = 18, -- studs from Captain Lou to buy
 	PLACE_WRECK_FALLEN = 0.14, -- chance a small prop (lamp, sign, chair, railing) is knocked over
 	PLACE_WRECK_GONE = 0.06, -- ...or washed away
 	PLACE_WRECK_LEAN = 0.2, -- ...or leans a bit
@@ -613,7 +673,7 @@ local Config = {
 	-- Target = what the beam marks: "Debris" (nearest floating Plank), "Raft" (your raft's core), "Bench" (a bench on
 	-- your raft), "Water" (a fishing spot by the raft). Button = HUD button that pulses (for steps with no world target).
 	OBJECTIVE_STEPS = {
-		{ Text = "Hook planks: click them", Attr = "Item_Plank", Need = 4, Target = "Debris", Reward = { Plastic = 1 } },
+		{ Text = "Throw your net at junk", Attr = "Item_Plank", Need = 4, Target = "Debris", Reward = { Plastic = 1 } },
 		{ Text = "Craft a fishing rod (C)", Attr = "Item_FishingRod", Need = 1, Button = "Craft", Reward = { Scrap = 2 } },
 		{ Text = "Pick the rod (3), catch a fish", Attr = "Fish_*", Need = 1, Target = "Water", Reward = { Plank = 3 } },
 		{ Text = "Craft rope at the Workbench", Attr = "Item_Rope", Need = 1, Target = "Bench", Reward = { Scrap = 3 } },
@@ -1115,7 +1175,7 @@ local Config = {
 	-- land, and a short ragdoll tumble after a big fall.
 	MOVE = {
 		Anims = {
-			idle = { "2510196951", "2510197257" }, walk = { "2510202577" }, run = { "2510198475" },
+			idle = { "2510196951", "2510196951" }, -- one calm idle (2026-12-10 brother A: avatars kept doing an animation over and over; the 2nd Rthro idle 2510197257 is a look-around) walk = { "2510202577" }, run = { "2510198475" },
 			jump = { "2510197830" }, fall = { "2510195892" }, climb = { "2510192778" },
 			swim = { "2510199791" }, swimidle = { "2510201162" },
 		},
@@ -1284,6 +1344,18 @@ local Config = {
 	-- Real Terrain water (waves) in a band around the raft lane, drawn by each client (local, no server cost). The
 	-- old part sea from WaterLevel.client then sits LOOK_PART_SEA_DROP studs lower, painted as deep water.
 	LOOK_TERRAIN_WATER = true,
+	-- Underwater look (Underwater.client; brother A 2026-12-10 "too dark inside, improve underwater look, learn from
+	-- popular underwater games"): a teal tint, a lift at night so you can still see, light shafts and drifting specks.
+	UNDERWATER = {
+		Tint = Color3.fromRGB(196, 228, 250), -- cool blue-teal (a greener tint turned the sand and grass neon)
+		Saturation = 0.02,
+		Contrast = 0.12,
+		DayBrightness = 0.02,
+		NightBrightness = 0.22, -- night under the sea is dim, not black
+		NightTint = Color3.fromRGB(150, 205, 235),
+		Shafts = 5, -- sun shafts round you by day
+		Blur = 2,
+	},
 	LOOK_WATER_X = { -600, 3200 }, -- X range of the terrain water (rafts sit at X = slot * RAFT_SLOT_SPACING)
 	LOOK_WATER_HALF_Z = 700, -- studs each side of the lane (z = 0)
 	LOOK_WATER_DEPTH = 40, -- studs of water under the surface: deep enough for the drowned town to dive into (brother A 2026-12-09 "a lot more drowned", was 12)
@@ -1305,11 +1377,11 @@ local Config = {
 		MetalnessMap = "rbxassetid://109870013040642",
 		StudsPerTile = 6,
 	},
-	LOOK_WATER_COLOR = Color3.fromRGB(12, 86, 160), -- deeper, less neon (2026-12-09 "too cartoony pop"); was 6, 88, 196 -- bright ocean blue with sun glints (brother A, 2026-12-09: "like 100 Days at Sea"; art-style.md)
+	LOOK_WATER_COLOR = Color3.fromRGB(10, 70, 132), -- 2026-12-10 brother A "water seems too light blue outside": deeper; was 12, 86, 160 -- -- deeper, less neon (2026-12-09 "too cartoony pop"); was 6, 88, 196 -- bright ocean blue with sun glints (brother A, 2026-12-09: "like 100 Days at Sea"; art-style.md)
 	LOOK_DEEP_COLOR = Color3.fromRGB(22, 104, 176), -- was 20, 120, 210 -- matched to the clearer terrain water so no hard line shows at the horizon (2026-12-09)
 	-- was 14, 96, 200; -- far water (the part sea): the same bright blue a little deeper, never navy
 	LOOK_WATER_WAVE_SPEED = 3, -- slow and calm (2026-12-10 "not too much commotion") -- slow: fast waves read as a river flowing one way (brother A); calmer again 2026-12-09
-	LOOK_WATER_TRANSPARENCY = 0.55, -- a bit see-through: the sand floor and sea life show (brother A 2026-12-09)
+	LOOK_WATER_TRANSPARENCY = 0.42, -- 2026-12-10: was 0.55 (the sand floor glowed through: too light) -- -- a bit see-through: the sand floor and sea life show (brother A 2026-12-09)
 	LOOK_SEABED_THICK = 4, -- studs of sand under the terrain water
 	-- The sea floor is the drowned town (brother A 2026-12-09: "instead of sand underwater should be city floor, roads,
 	-- sidewalks, everything"). SeaService lays a street grid in terrain over the open sea: Asphalt roads every Block
@@ -1545,6 +1617,7 @@ local Config = {
 		-- you (the Pot shares your best fish 2x with the crew). Cap 1 / Every = it heats up again Every seconds.
 		Grill = { Title = "Grill", Icon = "🔥", Cost = { Scrap = 4, Plank = 3 }, Tier = 1, Max = 2, Every = 20, Cap = 1, Grill = 3 },
 	} :: { [string]: any },
+	GRILL_COOK_SECONDS = 6, -- the fish sizzles this long, then a grilled fish lies on the rack to tap and eat
 	-- Machine models (B-AI 2026-12-09, Studio AI generate_mesh, assets.md). The mesh stands on the floor piece at
 	-- MeshSize and replaces the placeholder parts named in Hide; the other placeholder parts (tarp, coals, buoy) stay.
 	-- Mesh = "" = placeholder parts only. If a mesh fails to load, the placeholder parts show.

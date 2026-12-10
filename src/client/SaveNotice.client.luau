@@ -119,7 +119,7 @@ local function showCard(title: string, days: string, pearls: number, captain: bo
 	local mine = cardToken
 	winTitle.Text = title
 	winDays.Text = days
-	winPearls.Text = `+{pearls} 🎟️ Tickets`
+	winPearls.Text = `+{pearls} 💎 Sea Glass`
 	keep.Visible = captain
 	dock.Visible = captain
 	winWait.Visible = not captain
@@ -144,7 +144,7 @@ notice.OnClientEvent:Connect(function(kind: any, a: any, b: any, c: any)
 	if kind == "Harbor" and typeof(a) == "number" and typeof(b) == "number" then
 		show(`⚓ Harbor! Day {a}. Act {ROMAN[b] or tostring(b)} next.`, 6)
 	elseif kind == "Dawn" and typeof(a) == "number" and typeof(b) == "number" then
-		show(`☀ DAY {a}!   +{b} 🎟️`, 4)
+		show(`☀ DAY {a}!   +{b} 💎`, 4)
 	elseif kind == "Win" and typeof(a) == "number" and typeof(b) == "number" then
 		showCard("YOU WIN!", `{a} DAYS`, b, c == true, Config.RUN_CHOICE_SECONDS)
 	elseif kind == "Ending" and typeof(b) == "number" then

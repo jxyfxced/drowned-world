@@ -413,11 +413,23 @@ local function finishCooking(st: Station)
 	pot:SetAttribute("Stir", 0)
 	stopStir(st)
 	if info then
+		-- Bowls of stew next to the pot, one for each person near (brother A 2026-12-10: "you don't get fed
+		-- automatically"): tap a bowl to eat it (CarryService "Eat" things).
+		local n = 0
 		for _, p in Players:GetPlayers() do
 			local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 			if root and root:IsA("BasePart") and (root.Position - pot.Position).Magnitude <= Config.POT_SHARE_DISTANCE then
-				SurvivalService.Eat(p, info.Food * Config.POT_FOOD_MULT)
+				n += 1
 			end
+		end
+		n = math.clamp(n, 1, Config.POT_BOWLS_MAX)
+		local CarryService = require(script.Parent:WaitForChild("CarryService")) :: any
+		local deckTop = pot.Position.Y - pot.Size.Y / 2
+		for i = 1, n do
+			local a = math.rad(-40 + (i - 1) * (80 / math.max(1, n - 1 + 0.001)))
+			local at = (pot.CFrame * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -2.6)).Position
+			local bowl = CarryService.Spawn(st.raft, "Stew", 1, Vector3.new(at.X, deckTop, at.Z))
+			bowl:SetAttribute("Eat", info.Food * Config.POT_FOOD_MULT)
 		end
 	end
 	if st.potSteam then
@@ -758,8 +770,20 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	for _, sx in { -2.6, 2.6 } do
 		table.insert(boardParts, part("MissingPost", Vector3.new(0.4, 5.4, 0.4), boardCf * CFrame.new(sx, 2.7, 0.15), Color3.fromRGB(70, 46, 28), Enum.Material.Wood, hearth))
 	end
-	local missingBoard = part("MissingBoard", Vector3.new(6, 3.2, 0.25), boardCf * CFrame.new(0, 4, 0), Color3.fromRGB(110, 72, 42), Enum.Material.WoodPlanks, hearth)
+	-- A real bulletin board (brother A 2026-12-10: "improve boards like bulletin boards with pins"): cork in a wooden
+	-- frame with a little roof; the posters and pins are painted on it (MissingBoard.client).
+	local missingBoard = part("MissingBoard", Vector3.new(6, 3.2, 0.25), boardCf * CFrame.new(0, 4, 0), Color3.fromRGB(186, 138, 84), Enum.Material.Fabric, hearth)
 	missingBoard:SetAttribute("RaftName", raft.Name)
+	local FRAME = Color3.fromRGB(92, 58, 32)
+	for _, f in {
+		{ Vector3.new(6.5, 0.35, 0.45), CFrame.new(0, 1.62, 0) },
+		{ Vector3.new(6.5, 0.35, 0.45), CFrame.new(0, -1.62, 0) },
+		{ Vector3.new(0.35, 3.6, 0.45), CFrame.new(3.08, 0, 0) },
+		{ Vector3.new(0.35, 3.6, 0.45), CFrame.new(-3.08, 0, 0) },
+	} do
+		table.insert(boardParts, part("BoardFrame", f[1], missingBoard.CFrame * f[2], FRAME, Enum.Material.Wood, hearth))
+	end
+	table.insert(boardParts, part("BoardRoof", Vector3.new(7, 0.25, 1.1), missingBoard.CFrame * CFrame.new(0, 1.95, -0.3) * CFrame.Angles(math.rad(-18), 0, 0), Color3.fromRGB(150, 50, 40), Enum.Material.WoodPlanks, hearth))
 	game:GetService("CollectionService"):AddTag(missingBoard, "MissingBoard")
 	local missingPrompt = prompt(missingBoard, "MissingPrompt", "Look", "Missing people")
 	missingPrompt.MaxActivationDistance = 14

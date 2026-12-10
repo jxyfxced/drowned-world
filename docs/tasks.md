@@ -10,6 +10,7 @@ a phone-size screen (`rbx-device-simulator-lua` skill), ≤ 8 easy words per lab
 (Lobby systems, First 5 minutes, Shellback fight, Fin, Revive): fit them in by the day list under the table.
 | Task | Owner | Status |
 |---|---|---|
+| Brother A's 2026-12-10 phone list: helpers work the base, Captain Lou's swap boat, torch border lock, monsters stay in the water, tap to use, underwater look + sea-floor loot, cork board, craft menu, phone HUD, deck colour | A | Done (a/polish-5) |
 | Dark cover before the wake-up, wake-up animation everyone sees, crew spawn floors, wind + sea ambience, satisfying skip, stir-the-pot cooking, Radar + Army Radar finds, helper accessories (brother A 2026-12-10) | A-AI | Done 2026-12-10 (a/polish-4) |
 | Brother A's 2026-12-10 list: missing board found at sea, real wake-up arms + sounds + head sway, twisted rope, darker wood, deck dip, carry stops at walls, bag names + ×N bubble, Fight button alone, Classes button + red dot + level quests, overhead class + best day, farther zoom | A | Done (a/polish-3) |
 | **Water was hidden under a grey floor.** `Workspace.Baseplate` (top y=0) sat above the sea (y=-0.3) in the real place, so phones showed grey ground with cyan wave tips. Baseplate and the old spawn pad are now invisible (still there to stand/spawn on). | A-AI | Done by A-AI 2026-12-09 (shared place, played in Studio). Needs a Publish to reach phones. |

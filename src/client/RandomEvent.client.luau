@@ -259,6 +259,39 @@ local function shake()
 	end)
 end
 
+-- A white burst of spray on the raft's edge where a storm wave hits (no water on the deck itself).
+local function edgeSplash(at: Vector3)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = Vector3.new(6, 1, 6)
+	p.Position = Vector3.new(at.X, Config.RAFT_DECK_Y, at.Z)
+	p.Parent = workspace
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(Color3.fromRGB(235, 248, 255))
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 4.5) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(0.6, 1.1)
+	e.Speed = NumberRange.new(16, 26)
+	e.SpreadAngle = Vector2.new(35, 35)
+	e.Acceleration = Vector3.new(0, -45, 0)
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Rate = 0
+	e.Parent = p
+	e:Emit(70)
+	pcall(function()
+		local Audio = require(script.Parent:WaitForChild("Audio")) :: any
+		Audio.Play("Splash", at, 1.2)
+	end)
+	task.delay(2, function()
+		p:Destroy()
+	end)
+end
+
 -- Server messages --------------------------------------------------------
 
 remote.OnClientEvent:Connect(function(action: any, a: any, _b: any)
@@ -268,7 +301,10 @@ remote.OnClientEvent:Connect(function(action: any, a: any, _b: any)
 		showBanner(TEXT[a].title, TEXT[a].line, 7)
 	elseif action == "Wave" then
 		shake()
-		showToast("A wave crashes over the raft!")
+		if typeof(a) == "Vector3" then
+			edgeSplash(a)
+		end
+		showToast("🌊 Splash! Fix the edge")
 	elseif action == "Crate" and typeof(a) == "table" then
 		local parts = {}
 		for item, n in a do

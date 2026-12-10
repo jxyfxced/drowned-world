@@ -256,6 +256,8 @@ local function step(dt: number)
 			local root = if hooker.Parent then rootOf(hooker) else nil
 			if not root or now - info.hookStart > Config.HOOK_MAX_PULL_SECONDS then
 				release(part) -- player died, left, or took too long: it floats free
+			elseif now < info.hookStart then
+				continue -- a thrown net is still in the air
 			else
 				local target = Vector3.new(root.Position.X, part.Position.Y, root.Position.Z)
 				local toTarget = target - part.Position
@@ -310,7 +312,56 @@ local function attachLine(part: BasePart, root: BasePart): (Beam, Attachment)
 	return beam, hand
 end
 
+-- The throw net (brother A 2026-12-10: "you don't use hook, find something like a harpoon but not that"): Rosa's
+-- cast net. ("Net", Vector3) = throw it at that spot on the water; every free piece within NET_RADIUS of it (up to
+-- NET_MAX) is pulled in together. Replies ("Net", n) = how many it caught (0 = missed).
+local lastNet: { [Player]: number } = {}
+local function onNet(player: Player, target: any)
+	local now = os.clock()
+	if now - (lastNet[player] or 0) < Config.NET_COOLDOWN then
+		return
+	end
+	lastNet[player] = now
+	local root = rootOf(player)
+	if not root or typeof(target) ~= "Vector3" then
+		return
+	end
+	local flat = Vector3.new(target.X - root.Position.X, 0, target.Z - root.Position.Z)
+	if flat.Magnitude > Config.NET_RANGE + 2 then
+		flat = flat.Unit * Config.NET_RANGE
+	end
+	local centre = Vector3.new(root.Position.X + flat.X, 0, root.Position.Z + flat.Z)
+	local list = {}
+	for part, info in debris do
+		if part.Parent and not info.hookedBy then
+			local d = Vector3.new(part.Position.X - centre.X, 0, part.Position.Z - centre.Z).Magnitude
+			if d <= Config.NET_RADIUS then
+				table.insert(list, { part = part, d = d })
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.d < b.d
+	end)
+	local n = 0
+	for _, e in list do
+		if n >= Config.NET_MAX then
+			break
+		end
+		local info = debris[e.part]
+		info.hookedBy = player
+		info.hookStart = now + Config.NET_FLY_SECONDS -- it waits for the net to land
+		e.part:SetAttribute("HookedBy", player.UserId)
+		n += 1
+	end
+	requestEvent:FireClient(player, "Net", n)
+end
+
 local function onRequest(player: Player, action: any, target: any)
+	if action == "Net" then
+		onNet(player, target)
+		return
+	end
 	if action ~= "Hook" then
 		return -- not a real action: ignore without a reply
 	end

@@ -1,23 +1,25 @@
 --!strict
 -- Draws the light around every raft (LightService): a torch post with a flame and a real light on each floor with a
--- "Torch" attribute, and a ring of little glowing floats on the water where the safe circle ends (raft attribute
--- "SafeRadius"). The ring shows more at night, when it matters. Display only.
+-- "Torch" attribute, and a border line on the water round the base: red-orange where torches cover it, white dashes
+-- where a torch is still missing (brother A 2026-12-10: "torches add safety (red-orange) perimeter outside of base";
+-- the old glowing dots read as "random studs"). When torches go all the way round (raft attribute "Sealed") the
+-- line gets thicker and you get a "Base locked!" pop. It shows more at night, when it matters. Display only.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
 
 local rafts = workspace:WaitForChild("Rafts")
 local folder = Instance.new("Folder")
 folder.Name = "LightView"
 folder.Parent = workspace
 
-local RING_DOTS = 40
-local surface = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+local RED_ORANGE = Color3.fromRGB(255, 92, 40)
 
-type View = { ring: { BasePart }, torches: { [BasePart]: Model }, radius: number }
+type View = { border: { { part: BasePart, lit: boolean } }, key: string, torches: { [BasePart]: Model }, sealed: boolean }
 local views: { [Model]: View } = {}
 
 local function part(name: string, size: Vector3, color: Color3, material: Enum.Material): Part
@@ -32,6 +34,73 @@ local function part(name: string, size: Vector3, color: Color3, material: Enum.M
 	p.Color = color
 	p.Material = material
 	return p
+end
+
+-- The base border (brother A 2026-12-10: "torches add safety (circle red-orange) perimeter outside of base ... once
+-- completely around base random enemies can't get in"): a glowing line on the water just outside every outer side
+-- of the floors. A side glows red-orange when a torch covers its floor (the same rule as the lock, shared
+-- Light.TorchesAround); where no torch covers it yet, faint white dashes show the gap to fill.
+local LINE_Y = Config.RAFT_DECK_Y + 0.2 -- the terrain sea comes up to the deck's middle: the line sits just on it
+local DIRS = { Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1) }
+
+local function buildBorder(raft: Model, parent: Instance): { { part: BasePart, lit: boolean } }
+	local at: { [string]: boolean } = {}
+	local pieces = {}
+	for _, c in raft:GetChildren() do
+		local gx, gz = c:GetAttribute("GridX"), c:GetAttribute("GridZ")
+		if c:IsA("BasePart") and typeof(gx) == "number" and typeof(gz) == "number" then
+			at[`{gx},{gz}`] = true
+			table.insert(pieces, c)
+		end
+	end
+	local torches = {}
+	for _, c in Light.Circles(raft) do
+		if not c.fire then
+			table.insert(torches, c)
+		end
+	end
+	local out = {}
+	for _, piece in pieces do
+		local gx, gz = piece:GetAttribute("GridX") :: number, piece:GetAttribute("GridZ") :: number
+		local centre = Vector3.new(piece.Position.X, 0, piece.Position.Z)
+		local lit = false
+		for _, t in torches do
+			if (centre - t.centre).Magnitude <= t.radius + Config.LIGHT_SEAL_GIVE then
+				lit = true
+				break
+			end
+		end
+		local half = piece.Size.X / 2
+		for _, d in DIRS do
+			if not at[`{gx + d.X},{gz + d.Z}`] then
+				local mid = centre + d * (half + 1.6)
+				local along = Vector3.new(d.Z, 0, -d.X)
+				local len = piece.Size.X + 3.2 -- reaches the corners so the line closes
+				local bits = if lit then 1 else 4 -- unlit: dashes
+				for b = 1, bits do
+					local seg = len / bits
+					local c = mid + along * (-len / 2 + seg * (b - 0.5))
+					local bar = part(if lit then "BorderLit" else "BorderGap", Vector3.new(if lit then 0.6 else 0.3, 0.12, if lit then seg else seg * 0.55), if lit then RED_ORANGE else Color3.fromRGB(255, 255, 255), Enum.Material.Neon)
+					bar.CFrame = CFrame.lookAt(Vector3.new(c.X, LINE_Y, c.Z), Vector3.new(c.X, LINE_Y, c.Z) + along)
+					bar.Parent = parent
+					table.insert(out, { part = bar, lit = lit })
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- Changes when floors or torches change (so the border is rebuilt only then).
+local function borderKey(raft: Model): string
+	local bits = {}
+	for _, c in raft:GetChildren() do
+		if c:IsA("BasePart") and c:GetAttribute("GridX") ~= nil then
+			table.insert(bits, `{c.Name}{c:GetAttribute("Torch") or ""}`)
+		end
+	end
+	table.sort(bits)
+	return table.concat(bits, ";")
 end
 
 local function makeTorch(piece: BasePart, kind: string): Model
@@ -76,18 +145,6 @@ local function makeTorch(piece: BasePart, kind: string): Model
 	light.Shadows = false
 	light.Parent = lamp
 	-- Its own small circle of light (brother A 2026-12-09: torches protect the dark parts of the boat).
-	local ring = Config.TORCH_KINDS[kind]
-	if ring then
-		local n = math.max(10, math.floor(ring.Radius * 1.2))
-		for i = 1, n do
-			local a = (i / n) * math.pi * 2
-			local dot = part("TorchRing", Vector3.new(1.1, 0.4, 1.1), ring.Light, Enum.Material.Neon)
-			dot.Shape = Enum.PartType.Ball
-			-- Just above the deck top, so the circle shows on the floors and over the water next to them.
-			dot.Position = Vector3.new(piece.Position.X + math.cos(a) * ring.Radius, math.max(surface, piece.Position.Y + piece.Size.Y / 2) + 0.25, piece.Position.Z + math.sin(a) * ring.Radius)
-			dot.Parent = model
-		end
-	end
 	model.Parent = folder
 	return model
 end
@@ -95,13 +152,7 @@ end
 local function viewOf(raft: Model): View
 	local v = views[raft]
 	if not v then
-		v = { ring = {}, torches = {}, radius = -1 }
-		for i = 1, RING_DOTS do
-			local dot = part("RingDot", Vector3.new(1.2, 0.4, 1.2), Color3.fromRGB(255, 214, 120), Enum.Material.Neon)
-			dot.Shape = Enum.PartType.Ball
-			dot.Parent = folder
-			v.ring[i] = dot
-		end
+		v = { border = {}, key = "", torches = {}, sealed = false }
 		views[raft] = v
 	end
 	return v
@@ -112,13 +163,44 @@ local function dropView(raft: Model)
 	if not v then
 		return
 	end
-	for _, d in v.ring do
-		d:Destroy()
+	for _, b in v.border do
+		b.part:Destroy()
 	end
 	for _, m in v.torches do
 		m:Destroy()
 	end
 	views[raft] = nil
+end
+
+-- "Base locked!" when your torches first go all the way round.
+local function sealedPop()
+	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not gui then
+		return
+	end
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "SealedPop"
+	sg.ResetOnSpawn = false
+	sg.Parent = gui
+	local l = Instance.new("TextLabel")
+	l.AnchorPoint = Vector2.new(0.5, 0.5)
+	l.Position = UDim2.fromScale(0.5, 0.3)
+	l.Size = UDim2.fromOffset(520, 70)
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.FredokaOne
+	l.TextSize = 44
+	l.TextColor3 = RED_ORANGE
+	l.TextStrokeTransparency = 0.1
+	l.Text = "🔥 Base locked! Monsters stay out"
+	l.Parent = sg
+	pcall(function()
+		local Audio = require(script.Parent:WaitForChild("Audio")) :: any
+		Audio.Play("Chest")
+	end)
+	game:GetService("TweenService"):Create(l, TweenInfo.new(3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	task.delay(3.1, function()
+		sg:Destroy()
+	end)
 end
 
 local function refresh()
@@ -152,22 +234,28 @@ local function refresh()
 				v.torches[piece] = model
 			end
 		end
-		-- Ring
-		local r = raft:GetAttribute("SafeRadius")
-		local radius = if typeof(r) == "number" then r else 0
-		for i, dot in v.ring do
-			local a = (i / RING_DOTS) * math.pi * 2
-			dot.Position = Vector3.new(ox + math.cos(a) * radius, surface + 0.1, oz + math.sin(a) * radius)
-			dot.Transparency = if radius <= 0 then 1 elseif night then 0.1 else 0.6
+		-- The border (rebuilt when floors or torches change).
+		local key = borderKey(raft)
+		if key ~= v.key then
+			for _, b in v.border do
+				b.part:Destroy()
+			end
+			v.border = buildBorder(raft, folder)
+			v.key = key
 		end
-		v.radius = radius
-		for _, model in v.torches do
-			for _, d in model:GetChildren() do
-				if d.Name == "TorchRing" and d:IsA("BasePart") then
-					d.Transparency = if night then 0.2 else 0.7
-				end
+		local sealed = raft:GetAttribute("Sealed") == true
+		for _, b in v.border do
+			if b.lit then
+				b.part.Transparency = if night then 0 else 0.25
+				b.part.Size = Vector3.new(if sealed then 0.85 else 0.6, b.part.Size.Y, b.part.Size.Z)
+			else
+				b.part.Transparency = if night then 0.35 else 0.55
 			end
 		end
+		if sealed and not v.sealed and raft.Name == `Raft_{game:GetService("Players").LocalPlayer.UserId}` then
+			sealedPop()
+		end
+		v.sealed = sealed
 	end
 end
 

@@ -54,6 +54,18 @@ hint.TextSize = 26
 hint.Visible = false
 hint.Parent = gui
 round(hint, 12)
+-- On a phone 170 px up from the bottom is the middle of the screen (brother A's screenshot: "Small Gas" mid-view):
+-- there it sits small at the top instead, under the day counter.
+local function placeHint()
+	if HudBus.IsTouch() then
+		hint.AnchorPoint = Vector2.new(0.5, 0)
+		hint.Position = UDim2.new(0.5, 0, 0, 104)
+		hint.Size = UDim2.fromOffset(220, 34)
+		hint.TextSize = 20
+	end
+end
+placeHint()
+task.delay(2, placeHint) -- touch can be found a moment after start
 
 local function bigButton(text: string, color: Color3, x: number): TextButton
 	local b = Instance.new("TextButton")
@@ -252,6 +264,14 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		return
 	end
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if not hover and not held then
+			-- RenderStepped may not have seen the mouse yet: look under it now.
+			local p = looseAt(UserInputService:GetMouseLocation())
+			local root = rootOf()
+			if p and root and p:GetAttribute("StolenBy") == nil and (p.Position - root.Position).Magnitude <= Config.CARRY_REACH + 2 then
+				hover = p
+			end
+		end
 		if held then
 			letGo()
 		elseif hover and sackOut() then
@@ -286,7 +306,8 @@ carryEvent.OnClientEvent:Connect(function(action, a, where)
 			elseif where == "Bag" then "🎒 In the sack!"
 			elseif where == "Full" then "🎒 Sack full!"
 			elseif where == "Opened" then "📦 Supplies in the store!"
-			elseif where == "Ate" then "🍗 Yum!"
+			elseif where == "Drank" then "🥤 Ahh!"
+			elseif where == "Ate" then (if a == "Stew" then "🍲 Yum!" elseif a == "GrilledFish" then "🐟 Yum!" else "🍗 Yum!")
 			else nil
 		if text then
 			hint.Text = text
@@ -338,7 +359,8 @@ RunService.RenderStepped:Connect(function(dt)
 		highlight.Adornee = hover
 		highlight.Parent = hover
 		local item = hover:GetAttribute("Item")
-		hint.Text = `{if sackOut() then "🎒" else "Click:"} {if typeof(item) == "string" then fuelTag(item) else ""}`
+		local verb = if hover:GetAttribute("Eat") ~= nil then "Eat:" elseif hover:GetAttribute("Drink") ~= nil then "Drink:" else "Click:"
+		hint.Text = `{if sackOut() then "🎒" else verb} {if typeof(item) == "string" then fuelTag(item) else ""}`
 		hint.Visible = true
 	else
 		highlight.Parent = nil

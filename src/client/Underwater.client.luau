@@ -1,0 +1,109 @@
+--!strict
+-- How it looks under the sea (brother A 2026-12-10: "water seems too light blue outside and too dark inside, also
+-- improve underwater look, try learning from popular underwater games"). What the underwater hits do: a teal
+-- colour grade instead of flat blue, sun shafts slanting down from the surface, specks drifting in the water, a
+-- slight soft focus, and nights that are dim but never black. Only while the camera is below the water surface.
+-- Tunables: Config.UNDERWATER. Display only.
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
+local U = Config.UNDERWATER
+local SURFACE = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+
+local grade = Instance.new("ColorCorrectionEffect")
+grade.Name = "UnderwaterGrade"
+grade.Enabled = false
+grade.Parent = Lighting
+local blur = Instance.new("BlurEffect")
+blur.Name = "UnderwaterBlur"
+blur.Size = U.Blur
+blur.Enabled = false
+blur.Parent = Lighting
+
+-- Everything that follows the camera lives in one folder that is hidden above water.
+local folder = Instance.new("Folder")
+folder.Name = "UnderwaterFx"
+local anchor = Instance.new("Part")
+anchor.Name = "Specks"
+anchor.Anchored = true
+anchor.CanCollide = false
+anchor.CanQuery = false
+anchor.CanTouch = false
+anchor.Transparency = 1
+anchor.Size = Vector3.new(40, 24, 40)
+anchor.Parent = folder
+local specks = Instance.new("ParticleEmitter")
+specks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+specks.Color = ColorSequence.new(Color3.fromRGB(220, 250, 255))
+specks.Size = NumberSequence.new(0.12)
+specks.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.45), NumberSequenceKeypoint.new(1, 1) })
+specks.Lifetime = NumberRange.new(4, 7)
+specks.Rate = 30
+specks.Speed = NumberRange.new(0.3, 0.9)
+specks.SpreadAngle = Vector2.new(180, 180)
+specks.Acceleration = Vector3.new(0, 0.15, 0)
+specks.LightEmission = 0.4
+specks.Shape = Enum.ParticleEmitterShape.Box
+specks.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
+specks.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+specks.Parent = anchor
+
+-- Sun shafts: tall thin glowing slabs, slanted like light through waves, swaying slowly.
+local shafts: { { part: Part, off: Vector3, phase: number } } = {}
+local rng = Random.new(7)
+for i = 1, U.Shafts do
+	local s = Instance.new("Part")
+	s.Name = "Shaft"
+	s.Anchored = true
+	s.CanCollide = false
+	s.CanQuery = false
+	s.CanTouch = false
+	s.CastShadow = false
+	s.Material = Enum.Material.Neon
+	s.Color = Color3.fromRGB(210, 250, 255)
+	s.Size = Vector3.new(rng:NextNumber(0.8, 2.2), 60, 0.1)
+	s.Transparency = 0.96
+	s.Parent = folder
+	local a = (i / U.Shafts) * math.pi * 2
+	table.insert(shafts, { part = s, off = Vector3.new(math.cos(a) * rng:NextNumber(10, 26), 0, math.sin(a) * rng:NextNumber(10, 26)), phase = rng:NextNumber(0, 6.28) })
+end
+
+local under = false
+local function setUnder(on: boolean)
+	if on == under then
+		return
+	end
+	under = on
+	grade.Enabled = on
+	blur.Enabled = on
+	folder.Parent = if on then workspace else nil
+end
+
+RunService.RenderStepped:Connect(function()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local cam = camera.CFrame.Position
+	setUnder(cam.Y < SURFACE - 0.3)
+	if not under then
+		return
+	end
+	local t = os.clock()
+	local clock = Lighting.ClockTime % 24
+	local night = clock >= 18.7 or clock < 5.6
+	grade.TintColor = if night then U.NightTint else U.Tint
+	grade.Brightness = if night then U.NightBrightness else U.DayBrightness
+	grade.Saturation = U.Saturation
+	grade.Contrast = U.Contrast
+	anchor.Position = cam
+	-- Shafts hang from the surface around you; by night they fade out (no sun).
+	for _, sh in shafts do
+		local sway = math.sin(t * 0.4 + sh.phase) * 6
+		local top = Vector3.new(cam.X + sh.off.X, SURFACE - 1, cam.Z + sh.off.Z)
+		sh.part.CFrame = CFrame.new(top) * CFrame.Angles(0, sh.phase, math.rad(12 + sway)) * CFrame.new(0, -30, 0)
+		sh.part.Transparency = if night then 1 else 0.95 + math.sin(t * 0.7 + sh.phase) * 0.02
+	end
+end)

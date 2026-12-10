@@ -1,5 +1,6 @@
 --!strict
--- Hank's shop and your coins (brother A 2026-12-09: "chests give currency for a trader").
+-- Captain Lou's swap shop and your coins (brother A 2026-12-09: "chests give currency for a trader"; 2026-12-10 the
+-- shop moved off the helpers onto Lou's boat, TraderService).
 -- * Coin counter (top right): 💰 and the number, always there once you have coins.
 -- * Shop panel: opens when you pick "Trade" at Hank (server sends "Open"). Three big cards (icon, name, price);
 --   tap one to buy (the server checks everything, Remotes.Shop). Grey card = not enough coins. Closes when you walk off.
@@ -135,53 +136,93 @@ workspace:GetAttributeChangedSignal("RaidNight"):Connect(function()
 	end
 end)
 
--- Shop panel
+-- Shop panel: Captain Lou's chalkboard (story.md "Captain Lou"; brother A 2026-12-10: "shops should have way more and
+-- better UI based on story theme"). A wooden frame round a green chalkboard, chalk words, three wooden tabs (Build /
+-- Light / Survive) and up to 5 crate cards a tab with a cardboard price tag: all visible at once, no scrolling.
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local WOOD = Color3.fromRGB(122, 78, 44)
+local WOOD_DARK = Color3.fromRGB(74, 44, 24)
+local CHALK_BOARD = Color3.fromRGB(34, 58, 44)
+local CHALK = Color3.fromRGB(245, 245, 232)
+local TAG = Color3.fromRGB(232, 200, 140)
+
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Position = UDim2.fromScale(0.5, 0.52)
-panel.Size = UDim2.fromOffset(520, 290)
-panel.BackgroundColor3 = DARK
-panel.BackgroundTransparency = 0.08
+panel.Position = UDim2.fromScale(0.5, 0.53)
+panel.Size = UDim2.fromOffset(700, 380)
+panel.BackgroundColor3 = WOOD
 panel.Visible = false
 panel.Parent = gui
 round(panel, 18)
-stroke(panel, GOLD, 3)
+stroke(panel, WOOD_DARK, 5)
 local scale = Instance.new("UIScale")
 scale.Parent = panel
 
+local board = Instance.new("Frame")
+board.Position = UDim2.fromOffset(16, 64)
+board.Size = UDim2.new(1, -32, 1, -80)
+board.BackgroundColor3 = CHALK_BOARD
+board.Parent = panel
+round(board, 10)
+stroke(board, WOOD_DARK, 3)
+do -- a little chalk dust shading
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 210, 205))
+	g.Parent = board
+end
+
 local title = Instance.new("TextLabel")
 title.BackgroundTransparency = 1
-title.Position = UDim2.fromOffset(20, 10)
-title.Size = UDim2.new(1, -80, 0, 44)
-title.Font = Enum.Font.FredokaOne
-title.TextSize = 30
+title.Position = UDim2.fromOffset(22, 8)
+title.Size = UDim2.fromOffset(240, 50)
+title.Font = Enum.Font.PermanentMarker
+title.TextSize = 32
 title.TextColor3 = Color3.new(1, 1, 1)
 title.TextXAlignment = Enum.TextXAlignment.Left
-title.Text = "🛒 Shop"
+title.Text = "Swap Shop"
 title.Parent = panel
+UiTheme.Text(title, 32)
 
 local close = Instance.new("TextButton")
-close.AnchorPoint = Vector2.new(1, 0)
-close.Position = UDim2.new(1, -12, 0, 10)
+close.AnchorPoint = Vector2.new(0.5, 0.5)
+close.Position = UDim2.new(1, -6, 0, 6)
 close.Size = UDim2.fromOffset(46, 46)
 close.BackgroundColor3 = Color3.fromRGB(220, 70, 60)
-close.Font = Enum.Font.FredokaOne
-close.TextSize = 28
+close.Font = Enum.Font.GothamBlack
+close.TextSize = 24
 close.TextColor3 = Color3.new(1, 1, 1)
 close.Text = "X"
+close.ZIndex = 5
 close.Parent = panel
+UiTheme.Chunky(close, "close")
+close.Font = Enum.Font.GothamBlack
 round(close, 23)
+
+-- Tabs: wooden tags along the top edge.
+local tabRow = Instance.new("Frame")
+tabRow.BackgroundTransparency = 1
+tabRow.AnchorPoint = Vector2.new(1, 0)
+tabRow.Position = UDim2.new(1, -40, 0, 10)
+tabRow.Size = UDim2.fromOffset(390, 48)
+tabRow.Parent = panel
+local tabLayout = Instance.new("UIListLayout")
+tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+tabLayout.Padding = UDim.new(0, 8)
+tabLayout.Parent = tabRow
 
 local row = Instance.new("Frame")
 row.BackgroundTransparency = 1
-row.Position = UDim2.fromOffset(20, 66)
-row.Size = UDim2.new(1, -40, 0, 200)
-row.Parent = panel
+row.Position = UDim2.fromOffset(12, 14)
+row.Size = UDim2.new(1, -24, 1, -28)
+row.Parent = board
 local layout = Instance.new("UIListLayout")
 layout.FillDirection = Enum.FillDirection.Horizontal
 layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-layout.Padding = UDim.new(0, 16)
+layout.VerticalAlignment = Enum.VerticalAlignment.Center
+layout.Padding = UDim.new(0, 12)
 layout.Parent = row
 
 local function defOf(item: string): any
@@ -193,54 +234,102 @@ local function defOf(item: string): any
 	return nil
 end
 
+local tab = (Config :: any).TRADER_TABS[1].Name
+local tabButtons: { [string]: TextButton } = {}
 local cards: { TextButton } = {}
-local function fill()
+local fill: () -> ()
+
+for _, t in (Config :: any).TRADER_TABS do
+	local b = Instance.new("TextButton")
+	b.Name = t.Name
+	b.Size = UDim2.fromOffset(124, 46)
+	b.BackgroundColor3 = WOOD_DARK
+	b.Font = Enum.Font.FredokaOne
+	b.TextSize = 24
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Text = `{t.Icon} {t.Name}`
+	b.Parent = tabRow
+	round(b, 12)
+	stroke(b, Color3.fromRGB(40, 22, 10), 3)
+	UiTheme.Text(b, 24)
+	b.Activated:Connect(function()
+		tab = t.Name
+		fill()
+	end)
+	tabButtons[t.Name] = b
+end
+
+fill = function()
 	for _, c in cards do
 		c:Destroy()
 	end
 	table.clear(cards)
-	for item in string.gmatch((workspace:GetAttribute("TraderStock") :: string?) or "", "[^,]+") do
-		local d = defOf(item)
-		if not d then
+	for name, b in tabButtons do
+		b.BackgroundColor3 = if name == tab then Color3.fromRGB(255, 190, 70) else WOOD_DARK
+	end
+	for _, d in Config.TRADER_ITEMS do
+		if (d :: any).Tab ~= tab then
 			continue
 		end
+		local item = d.Item
 		local can = coins() >= d.Price
+		-- A crate card: wood box, chalk picture, the name, a cardboard price tag hanging on a string.
 		local card = Instance.new("TextButton")
 		card.Name = item
-		card.Size = UDim2.fromOffset(148, 196)
-		card.BackgroundColor3 = if can then Color3.fromRGB(87, 87, 93) else Color3.fromRGB(60, 66, 74)
+		card.Size = UDim2.fromOffset(118, 236)
+		card.BackgroundColor3 = if can then Color3.fromRGB(176, 126, 76) else Color3.fromRGB(110, 92, 74)
 		card.AutoButtonColor = can
 		card.Text = ""
 		card.Parent = row
-		round(card, 14)
-		stroke(card, if can then GOLD else Color3.fromRGB(110, 110, 110), 2)
+		round(card, 12)
+		stroke(card, WOOD_DARK, 3)
+		UiTheme.Pressable(card)
+		for _, y in { 0.3, 0.62 } do -- crate slats
+			local slat = Instance.new("Frame")
+			slat.BackgroundColor3 = WOOD_DARK
+			slat.BackgroundTransparency = 0.55
+			slat.BorderSizePixel = 0
+			slat.Position = UDim2.new(0, 6, y, 0)
+			slat.Size = UDim2.new(1, -12, 0, 3)
+			slat.Parent = card
+		end
 		local icon = Instance.new("TextLabel")
 		icon.BackgroundTransparency = 1
 		icon.Position = UDim2.fromOffset(0, 10)
-		icon.Size = UDim2.new(1, 0, 0, 80)
+		icon.Size = UDim2.new(1, 0, 0, 74)
 		icon.TextScaled = true
 		icon.Text = d.Icon
 		icon.Parent = card
 		local name = Instance.new("TextLabel")
 		name.BackgroundTransparency = 1
-		name.Position = UDim2.fromOffset(0, 94)
-		name.Size = UDim2.new(1, 0, 0, 34)
+		name.Position = UDim2.fromOffset(4, 88)
+		name.Size = UDim2.new(1, -8, 0, 30)
 		name.Font = Enum.Font.FredokaOne
-		name.TextSize = 24
+		name.TextScaled = true
 		name.TextColor3 = Color3.new(1, 1, 1)
-		name.Text = d.Label
+		name.Text = if d.Amount > 1 then `{d.Label} ×{d.Amount}` else d.Label
 		name.Parent = card
+		UiTheme.Text(name, 22)
+		local string_ = Instance.new("Frame")
+		string_.BackgroundColor3 = Color3.fromRGB(240, 230, 200)
+		string_.BorderSizePixel = 0
+		string_.AnchorPoint = Vector2.new(0.5, 0)
+		string_.Position = UDim2.new(0.5, 0, 0, 120)
+		string_.Size = UDim2.fromOffset(2, 26)
+		string_.Parent = card
 		local price = Instance.new("TextLabel")
 		price.AnchorPoint = Vector2.new(0.5, 1)
-		price.Position = UDim2.new(0.5, 0, 1, -10)
-		price.Size = UDim2.new(1, -20, 0, 42)
-		price.BackgroundColor3 = if can then Color3.fromRGB(90, 200, 90) else Color3.fromRGB(90, 90, 90)
-		price.Font = Enum.Font.FredokaOne
-		price.TextSize = 26
-		price.TextColor3 = Color3.new(1, 1, 1)
-		price.Text = `💰 {d.Price}`
+		price.Position = UDim2.new(0.5, 0, 1, -14)
+		price.Size = UDim2.new(1, -18, 0, 58)
+		price.BackgroundColor3 = if can then TAG else Color3.fromRGB(150, 140, 125)
+		price.Font = Enum.Font.PermanentMarker
+		price.TextSize = 28
+		price.TextColor3 = if can then Color3.fromRGB(60, 40, 20) else Color3.fromRGB(90, 80, 70)
+		price.Text = `💰{d.Price}`
+		price.Rotation = -4
 		price.Parent = card
-		round(price, 10)
+		round(price, 8)
+		stroke(price, Color3.fromRGB(120, 90, 50), 2)
 		card.Activated:Connect(function()
 			shopEvent:FireServer("Buy", item)
 		end)
@@ -254,18 +343,20 @@ local function setOpen(on: boolean)
 	panel.Visible = on
 	if on then
 		fill()
-		scale.Scale = 0.8
-		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		local view = workspace.CurrentCamera.ViewportSize
+		local fit = math.min(1, view.X * 0.94 / 700, view.Y * 0.86 / 380)
+		scale.Scale = fit * 0.8
+		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = fit }):Play()
 	end
 end
 close.Activated:Connect(function()
 	setOpen(false)
 end)
 
-local shopTitle = "🛒 Shop"
+local shopTitle = "Swap Shop"
 shopEvent.OnClientEvent:Connect(function(action, ok, reason)
 	if action == "Open" then
-		shopTitle = if typeof(ok) == "string" then `🛒 {ok}'s Shop` else "🛒 Shop"
+		shopTitle = "Swap Shop" -- Lou's name is over his head; a long title runs into the tabs
 		title.Text = shopTitle
 		setOpen(true)
 	elseif action == "Saved" then
@@ -274,20 +365,16 @@ shopEvent.OnClientEvent:Connect(function(action, ok, reason)
 	elseif action == "Buy" then
 		if ok then
 			Audio.Play("Coin", nil, 0.8)
+			title.Text = "Thanks, kid!"
 		else
-			title.Text = if reason == "need coins" then "🛒 Need more 💰" elseif reason == "have max" then "🛒 You have enough" else shopTitle
-			task.delay(1.6, function()
-				title.Text = "🛒 Shop"
-			end)
+			title.Text = if reason == "need coins" then "Need more 💰" elseif reason == "have max" then "You have enough" elseif reason == "bag full" then "Bag full!" else shopTitle
 		end
+		task.delay(1.6, function()
+			title.Text = shopTitle
+		end)
 		if open then
 			fill()
 		end
-	end
-end)
-workspace:GetAttributeChangedSignal("TraderStock"):Connect(function()
-	if open then
-		fill()
 	end
 end)
 player:GetAttributeChangedSignal("Item_Coins"):Connect(function()
@@ -303,11 +390,11 @@ task.spawn(function()
 		if open then
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local near = false
-			local camps = workspace:FindFirstChild("Camps")
-			if root and camps then
-				for _, camp in camps:GetChildren() do
-					local hank = camp:FindFirstChild("Helper")
-					if hank and hank:IsA("Model") and (hank:GetPivot().Position - root.Position).Magnitude <= Config.TRADER_DISTANCE + 4 then
+			local traders = workspace:FindFirstChild("Traders")
+			if root and traders then
+				for _, boat in traders:GetChildren() do
+					local lou = boat:FindFirstChild("Trader")
+					if lou and lou:IsA("Model") and (lou:GetPivot().Position - root.Position).Magnitude <= Config.TRADER_DISTANCE + 4 then
 						near = true
 					end
 				end

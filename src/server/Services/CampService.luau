@@ -43,6 +43,7 @@ local tipIndex: { [Player]: number } = {}
 local rng = Random.new()
 local shopEvent: RemoteEvent
 local lastBuy: { [Player]: number } = {}
+local onHelper: ((Player, Model) -> ())? = nil -- HelperJobService: open a saved helper's work card
 
 local function traderDef(item: string): any
 	for _, d in Config.TRADER_ITEMS do
@@ -142,22 +143,6 @@ local function onTalk(player: Player, hank: Model)
 	say(hank, C.Tips[i])
 end
 
-local function nearHank(player: Player): Model?
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root then
-		return nil
-	end
-	for _, list in camps do
-		for _, camp in list do
-			local hank = camp:FindFirstChild("Helper") :: Model?
-			if hank and (hank:GetPivot().Position - root.Position).Magnitude <= Config.TRADER_DISTANCE then
-				return hank
-			end
-		end
-	end
-	return nil
-end
-
 local function buy(player: Player, item: any)
 	local now = os.clock()
 	if now - (lastBuy[player] or 0) < 0.3 then
@@ -168,7 +153,8 @@ local function buy(player: Player, item: any)
 		return
 	end
 	local def = traderDef(item)
-	local hank = nearHank(player)
+	local TraderService = require(script.Parent:WaitForChild("TraderService")) :: any
+	local hank = TraderService.Near(player) -- Captain Lou's boat (helpers don't sell any more, 2026-12-10)
 	local reason: string? = nil
 	if not def then
 		reason = "not sold"
@@ -199,7 +185,7 @@ local function buy(player: Player, item: any)
 	end
 	shopEvent:FireClient(player, "Buy", true, item)
 	if hank then
-		say(hank, "Pleasure doing business!")
+		say(hank, "Pleasure doing business, kid!")
 	end
 end
 
@@ -309,32 +295,30 @@ local function makeHelper(who: any): Model?
 	prompt.MaxActivationDistance = 14
 	prompt.Parent = root or npc
 	prompt.Triggered:Connect(function(player)
-		if npc:GetAttribute("Trapped") ~= true then
-			onTalk(player, npc)
-		end
-	end)
-	local trade = Instance.new("ProximityPrompt")
-	trade.Name = "TradePrompt"
-	trade.ActionText = "Trade"
-	trade.ObjectText = "Shop"
-	trade.KeyboardKeyCode = Enum.KeyCode.F
-	trade.RequiresLineOfSight = false
-	trade.MaxActivationDistance = 14
-	trade.UIOffset = Vector2.new(0, 70) -- under "Talk"
-	trade.Parent = root or npc
-	trade.Triggered:Connect(function(player)
 		if npc:GetAttribute("Trapped") == true then
 			return
 		end
-		if player:GetAttribute("MetHank") ~= true then
-			onTalk(player, npc) -- meet him first: the gift
+		local crew = npc.Parent
+		if crew and crew:GetAttribute("Crew") ~= nil and onHelper then
+			-- On your raft: their work card (HelperJobService; brother A 2026-12-10: no shops, you upgrade them).
+			if player:GetAttribute("MetHank") ~= true then
+				onTalk(player, npc) -- the first time: the torch gift
+			end
+			onHelper(player, crew :: Model)
+		else
+			onTalk(player, npc)
 		end
-		shopEvent:FireClient(player, "Open", who.Name)
+	end)
+	-- Saved and on the raft, the prompt opens their work card.
+	npc.AncestryChanged:Connect(function()
+		local crew = npc.Parent
+		if crew and crew:GetAttribute("Crew") ~= nil then
+			prompt.ActionText = "Upgrade"
+		end
 	end)
 	local function promptsOn()
 		local on = npc:GetAttribute("Trapped") ~= true
 		prompt.Enabled = on
-		trade.Enabled = on
 		local s = npc:FindFirstChild("ShopSign", true) :: BillboardGui?
 		if s then
 			s.Enabled = on
@@ -351,7 +335,9 @@ local function makeHelper(who: any): Model?
 	local icon = Instance.new("TextLabel")
 	icon.Size = UDim2.fromScale(1, 1)
 	icon.BackgroundColor3 = Color3.fromRGB(255, 205, 70)
-	icon.Text = "🛒"
+	local jobs = (Config :: any).HELPER_JOBS
+	local job = jobs and jobs.Jobs[who.Name]
+	icon.Text = if job then job.Icon else "⭐" -- what they do (no more 🛒: helpers don't sell, brother A 2026-12-10)
 	icon.TextScaled = true
 	icon.Parent = sign
 	local corner = Instance.new("UICorner")
@@ -731,6 +717,10 @@ function CampService.Rebuild(raft: Model, missing: string)
 	end
 	camps[raft] = list
 	raft:SetAttribute("Missing", table.concat(kept, ","))
+end
+
+function CampService.SetOnHelper(fn: (Player, Model) -> ())
+	onHelper = fn
 end
 
 function CampService.Init()

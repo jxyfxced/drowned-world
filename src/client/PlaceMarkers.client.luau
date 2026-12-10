@@ -187,15 +187,41 @@ RunService.RenderStepped:Connect(function()
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local me = if root and root:IsA("BasePart") then root.Position else cam.CFrame.Position
+	-- Markers that land on top of each other stack upward instead (brother A's phone screenshot: Nurse June's
+	-- marker over the skull and the gull's words). Nearest first keeps its spot.
+	local shown: { { m: Marker, x: number, y: number, d: number } } = {}
 	for _, m in markers do
 		local d = (Vector3.new(m.at.X, 0, m.at.Z) - Vector3.new(me.X, 0, me.Z)).Magnitude
 		local p, onScreen = cam:WorldToViewportPoint(m.at)
 		m.gui.Visible = onScreen and d > m.radius and m.active ~= false
 		if m.gui.Visible then
-			m.gui.Position = UDim2.fromOffset(p.X, p.Y)
-			m.gui.ZIndex = 1000 - math.floor(math.min(d, 999)) -- near markers on top
-			m.dist.Text = if m.who then `{m.who} {math.floor(d + 0.5)}m` else `{math.floor(d + 0.5)}m`
+			table.insert(shown, { m = m, x = p.X, y = p.Y, d = d })
 		end
+	end
+	table.sort(shown, function(a, b)
+		return a.d < b.d
+	end)
+	local placed: { Vector2 } = {}
+	local W, H = SIZE + 110, SIZE + 4 -- the icon and its "name 120m" words beside it
+	for _, s in shown do
+		local x, y = s.x, s.y
+		for _ = 1, 6 do
+			local hit = false
+			for _, q in placed do
+				if math.abs(q.X - x) < W and math.abs(q.Y - y) < H then
+					y = q.Y - H
+					hit = true
+				end
+			end
+			if not hit then
+				break
+			end
+		end
+		table.insert(placed, Vector2.new(x, y))
+		local m = s.m
+		m.gui.Position = UDim2.fromOffset(x, y)
+		m.gui.ZIndex = 1000 - math.floor(math.min(s.d, 999)) -- near markers on top
+		m.dist.Text = if m.who then `{m.who} {math.floor(s.d + 0.5)}m` else `{math.floor(s.d + 0.5)}m`
 	end
 	screen:SetAttribute("HomeShown", home.gui.Visible) -- for tests
 end)

@@ -22,7 +22,7 @@ type Tool = { Name: string, Icon: string, Label: string, Key: Enum.KeyCode, Need
 local TOOLS: { Tool } = {
 	-- The Sack (99 Nights' slot 1): tap things to put them in, take them out to throw in the fire/shredder (Carry.client).
 	{ Name = "Sack", Icon = "🎒", Label = "Sack", Key = Enum.KeyCode.Q, Count = true },
-	{ Name = "Hook", Icon = "⚓", Label = "Hook", Key = Enum.KeyCode.One },
+	{ Name = "Hook", Icon = "⚓", Label = "Net", Key = Enum.KeyCode.One }, -- the throw net (tool id stays "Hook")
 	{ Name = "Rod", Icon = "🎣", Label = "Fish", Key = Enum.KeyCode.Three, Needs = "Item_FishingRod" },
 	{ Name = "Weapon", Icon = "🔱", Label = "Fight", Key = Enum.KeyCode.Four },
 }

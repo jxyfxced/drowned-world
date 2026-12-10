@@ -35,6 +35,56 @@ function Light.Circles(raft: Model): { Circle }
 	return list
 end
 
+-- Floors on the raft's outside edge (a side with no floor next to it).
+function Light.EdgePieces(raft: Model): { BasePart }
+	local at: { [string]: boolean } = {}
+	local pieces = {}
+	for _, c in raft:GetChildren() do
+		local gx, gz = c:GetAttribute("GridX"), c:GetAttribute("GridZ")
+		if c:IsA("BasePart") and typeof(gx) == "number" and typeof(gz) == "number" then
+			at[`{gx},{gz}`] = true
+			table.insert(pieces, c)
+		end
+	end
+	local edge = {}
+	for _, c in pieces do
+		local gx, gz = c:GetAttribute("GridX") :: number, c:GetAttribute("GridZ") :: number
+		if not (at[`{gx + 1},{gz}`] and at[`{gx - 1},{gz}`] and at[`{gx},{gz + 1}`] and at[`{gx},{gz - 1}`]) then
+			table.insert(edge, c)
+		end
+	end
+	return edge
+end
+
+-- Torches all the way round (brother A 2026-12-10: "once completely around base random enemies can't get in, unless
+-- the raiders come on their boats"): every edge floor is inside a torch / lantern circle (a little give, so a torch
+-- on every other edge floor does it). Only torches count, not the campfire.
+function Light.TorchesAround(raft: Model): boolean
+	local torches = {}
+	for _, c in Light.Circles(raft) do
+		if not c.fire then
+			table.insert(torches, c)
+		end
+	end
+	if #torches == 0 then
+		return false
+	end
+	for _, piece in Light.EdgePieces(raft) do
+		local p = flat(piece.Position)
+		local covered = false
+		for _, c in torches do
+			if (p - c.centre).Magnitude <= c.radius + Config.LIGHT_SEAL_GIVE then
+				covered = true
+				break
+			end
+		end
+		if not covered then
+			return false
+		end
+	end
+	return true
+end
+
 -- Is this spot inside any light circle? (circles: pass Light.Circles(raft) when checking many spots)
 function Light.IsLit(raft: Model, pos: Vector3, circles: { Circle }?): boolean
 	for _, c in circles or Light.Circles(raft) do
@@ -67,6 +117,40 @@ function Light.PushOut(raft: Model, pos: Vector3, gap: number, circles: { Circle
 		return nil
 	end
 	return Vector3.new(p.X, pos.Y, p.Z)
+end
+
+-- Sea creatures stay in the water (brother A 2026-12-10: "no random monsters get on base"): a spot over the raft's
+-- floors is moved straight out from the raft's middle until it is past the edge (plus margin). Y is kept.
+function Light.OffFloors(raft: Model, at: Vector3, margin: number): Vector3
+	local floors = {}
+	local mid = Vector3.zero
+	for _, c in raft:GetChildren() do
+		if c:IsA("BasePart") and c:GetAttribute("GridX") ~= nil then
+			table.insert(floors, c)
+			mid += c.Position
+		end
+	end
+	if #floors == 0 then
+		return at
+	end
+	mid /= #floors
+	local out = Vector3.new(at.X - mid.X, 0, at.Z - mid.Z)
+	out = if out.Magnitude > 1e-3 then out.Unit else Vector3.new(1, 0, 0)
+	local p = at
+	for _ = 1, 24 do
+		local on = false
+		for _, c in floors do
+			if math.abs(p.X - c.Position.X) < c.Size.X / 2 + margin and math.abs(p.Z - c.Position.Z) < c.Size.Z / 2 + margin then
+				on = true
+				break
+			end
+		end
+		if not on then
+			return p
+		end
+		p += out * 2
+	end
+	return p
 end
 
 return Light

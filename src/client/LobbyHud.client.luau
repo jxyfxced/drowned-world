@@ -237,6 +237,11 @@ UiTheme.Skin(gui, picker, "Classes", "🧭", function()
 	picker.Visible = false
 end)
 UiTheme.Story(picker, "cork") -- the marina's job board
+-- Open, the Classes panel draws over the Dock buttons (LobbyExtras' gui is DisplayOrder 6; the phone screenshots
+-- showed Quests / Badges / PLAY on top of it).
+picker:GetPropertyChangedSignal("Visible"):Connect(function()
+	gui.DisplayOrder = if picker.Visible then 25 else 5
+end)
 
 -- Job picker (B-AI, brother A: like 99 Nights' class shop): the job list on the left, the character big in the
 -- middle, its perks on the right, buy / level up / pick, a big Exit. JobsService checks every buy (Remotes.Jobs).
@@ -381,7 +386,7 @@ refreshPicker = function()
 		local c = JobLook.Find(r.id)
 		r.state.Text = if player:GetAttribute("Class") == r.id then "✓ Lv " .. lv
 			elseif lv > 0 then "Lv " .. lv
-			elseif c and c.Price[1] > 0 then "🎟️ " .. c.Price[1]
+			elseif c and c.Price[1] > 0 then "💎 " .. c.Price[1]
 			else "FREE"
 		r.button.BackgroundTransparency = if r.id == job.Id then 0 else 0.35
 	end
@@ -409,7 +414,7 @@ refreshPicker = function()
 		nextText.Text = ""
 	end
 	if level == 0 then
-		action.Text = `Buy  🎟️ {job.Price[1]}`
+		action.Text = `Buy  💎 {job.Price[1]}`
 		UiTheme.Button(action, "main")
 	elseif mine then
 		action.Text = "✓ Yours"
@@ -429,7 +434,7 @@ refreshPicker = function()
 			upgrade.Text = `{quest.Icon} {quest.Text}  {have}/{quest.Goal}`
 			UiTheme.Button(upgrade, "off")
 		else
-			upgrade.Text = `Level up  🎟️ {job.Price[level + 1]}`
+			upgrade.Text = `Level up  💎 {job.Price[level + 1]}`
 			UiTheme.Button(upgrade, "purple")
 		end
 	end
@@ -475,7 +480,7 @@ player:GetAttributeChangedSignal("JobQuestFail"):Connect(function()
 end)
 player:GetAttributeChangedSignal("JobBuyFail"):Connect(function()
 	local b = if levelOf(selected) == 0 then action else upgrade
-	b.Text = "Not enough 🎟️"
+	b.Text = "Not enough 💎"
 	task.delay(1.2, refreshPicker)
 end)
 for _, c in Config.CLASSES do

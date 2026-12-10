@@ -129,10 +129,48 @@ local function scribble(parent: Instance)
 end
 
 -- One poster: big = the on-screen view (adds "Last seen").
+local PIN_COLORS = { Color3.fromRGB(230, 50, 50), Color3.fromRGB(40, 120, 230), Color3.fromRGB(250, 200, 40), Color3.fromRGB(60, 180, 80) }
+local pinN = 0
+
+-- A push pin: a round coloured head with a white shine and a little shadow.
+local function pin(parent: Instance, pos: UDim2, size: number)
+	pinN += 1
+	local shadow = box(parent, "PinShadow", pos + UDim2.fromScale(0.012, 0.02), UDim2.fromScale(size, size), Color3.fromRGB(40, 25, 15), 6)
+	shadow.AnchorPoint = Vector2.new(0.5, 0.5)
+	shadow.SizeConstraint = Enum.SizeConstraint.RelativeXX
+	shadow.BackgroundTransparency = 0.55
+	Instance.new("UICorner", shadow).CornerRadius = UDim.new(0.5, 0)
+	local head = box(parent, "Pin", pos, UDim2.fromScale(size, size), PIN_COLORS[(pinN - 1) % #PIN_COLORS + 1], 7)
+	head.AnchorPoint = Vector2.new(0.5, 0.5)
+	head.SizeConstraint = Enum.SizeConstraint.RelativeXX
+	Instance.new("UICorner", head).CornerRadius = UDim.new(0.5, 0)
+	local shine = box(head, "Shine", UDim2.fromScale(0.22, 0.18), UDim2.fromScale(0.3, 0.3), Color3.new(1, 1, 1), 8)
+	shine.BackgroundTransparency = 0.25
+	Instance.new("UICorner", shine).CornerRadius = UDim.new(0.5, 0)
+end
+
+-- Cork: a warm tan board with darker speckles (the same spots every time).
+local function cork(parent: Instance)
+	local back = box(parent, "Cork", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Color3.fromRGB(196, 146, 92), 0)
+	local rng = Random.new(42)
+	for _ = 1, 70 do
+		local s = rng:NextNumber(0.006, 0.016)
+		local dot = box(back, "Speck", UDim2.fromScale(rng:NextNumber(0.01, 0.98), rng:NextNumber(0.01, 0.97)), UDim2.fromScale(s, s), Color3.fromRGB(150, 100, 58), 0)
+		dot.SizeConstraint = Enum.SizeConstraint.RelativeXX
+		dot.BackgroundTransparency = rng:NextNumber(0.2, 0.6)
+		Instance.new("UICorner", dot).CornerRadius = UDim.new(0.5, 0)
+	end
+end
+
 local function poster(parent: Instance, person: Person, pos: UDim2, size: UDim2, tilt: number, big: boolean): Frame
+	-- A soft shadow behind the paper, as if it stands off the cork a little.
+	local drop = box(parent, "PosterShadow", pos + UDim2.fromScale(0.008, 0.018), size, Color3.fromRGB(70, 45, 25), 0)
+	drop.Rotation = tilt
+	drop.BackgroundTransparency = 0.6
 	local paper = box(parent, "Poster_" .. person.name, pos, size, PAPER, 1)
 	paper.Rotation = tilt
 	paper.ClipsDescendants = false
+	pin(paper, UDim2.fromScale(0.5, 0.035), if big then 0.09 else 0.12)
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.fromRGB(60, 40, 25)
 	stroke.Thickness = if big then 3 else 1
@@ -157,9 +195,16 @@ local TILTS = { -4, 2, -2, 3 }
 
 local function paintBoard(board: BasePart, gui: SurfaceGui)
 	gui:ClearAllChildren()
+	pinN = 0
+	cork(gui)
 	local raft = rafts:FindFirstChild(tostring(board:GetAttribute("RaftName")))
 	local people = peopleOf(raft)
-	label(gui, "MISSING PEOPLE", UDim2.fromScale(0.1, 0.03), UDim2.fromScale(0.8, 0.16), Color3.fromRGB(255, 245, 225), Enum.Font.FredokaOne, 2)
+	-- The heading: a strip of white paper pinned at both ends.
+	local strip = box(gui, "Heading", UDim2.fromScale(0.22, 0.03), UDim2.fromScale(0.56, 0.16), Color3.fromRGB(250, 248, 240), 1)
+	strip.Rotation = -1
+	label(strip, "MISSING PEOPLE", UDim2.fromScale(0.04, 0.08), UDim2.fromScale(0.92, 0.84), RED, Enum.Font.FredokaOne, 2)
+	pin(strip, UDim2.fromScale(0.03, 0.5), 0.05)
+	pin(strip, UDim2.fromScale(0.97, 0.5), 0.05)
 	local n = math.max(1, #people)
 	local news = false
 	for i, person in people do
@@ -256,10 +301,10 @@ dim.Text = ""
 dim.AutoButtonColor = false
 dim.Parent = screen
 
-local boardFrame = box(screen, "Board", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.86, 0.72), Color3.fromRGB(110, 72, 42), 1)
+local boardFrame = box(screen, "Board", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.86, 0.72), Color3.fromRGB(196, 146, 92), 1)
 boardFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-Instance.new("UICorner", boardFrame).CornerRadius = UDim.new(0, 18)
-UiTheme.Outline(boardFrame, Color3.fromRGB(60, 38, 20), 6)
+Instance.new("UICorner", boardFrame).CornerRadius = UDim.new(0, 10)
+UiTheme.Outline(boardFrame, Color3.fromRGB(92, 58, 32), 12) -- a thick wooden frame round the cork
 local aspect = Instance.new("UIAspectRatioConstraint")
 aspect.AspectRatio = 1.9
 aspect.Parent = boardFrame

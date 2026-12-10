@@ -23,7 +23,7 @@ Icons.IMAGES = {
 	Crew = "rbxassetid://14761436224", -- two people (Svogic)
 	Rod = "rbxassetid://97251558021176", -- red fishing rod (jn7jj)
 	-- 2026-12-09 brother A "change hook and fight logo": a bright orange hook and a gold sword.
-	Hook = "rbxassetid://135286437949434", -- orange fish hook (xcrslayer17 "fishing", decal 114099995602759)
+	Hook = "rbxassetid://109128381395665", -- the throw net (Brave_WhiteTigerz "Net for fishing", decal 89733137508493); was the orange hook 135286437949434
 	Fight = "rbxassetid://293066161", -- trident, yellow outline (TemplarJackal, decal 293066162); was the sword 125410429782579
 	Health = "rbxassetid://13321877099", -- white heart, tinted red below (NyamusChan)
 	Food = "rbxassetid://13312411553", -- white drumstick, tinted (DesignWithMarko)

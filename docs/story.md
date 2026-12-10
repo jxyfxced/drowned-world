@@ -213,6 +213,17 @@ A slow flood (one floor a week) doesn't empty a town in a day. What real floods 
   DROPS → DEEPWELL SITE B (THE WALL)". What it means: the help was sent somewhere else. Why it matters: someone
   chose the walled town over Sunny Bay. Next: "Follow the planes. Sail on."
 
+**Rosa's cast net (2026-12-10).** You don't throw a hook: Rosa ran the bait shop on the pier, and the net you throw is the bait shop's cast net she kept on her balloon cart. When you find Rosa she can say it is hers (line still to add to her talk); the net is the tool every crew starts with because she handed them out the morning of the flood.
+
+### Captain Lou's swap boat (the shop; A-AI 2026-12-10, brother A: "shops shouldn't be from missing NPCs")
+Lou Batiste ran the shrimp boat *Miss Sunny* out of the Sunny Bay marina. He was out on the water when the sea came
+up, so his boat floated instead of sinking, and now he putters between the rafts swapping what he salvages (planks,
+rope, torches, air tanks, medkits) for the old town's coins that wash out of the drowned cash registers and safes.
+He is not a missing person and never joins your crew: he is the one grown-up who stayed afloat on his own. His boat
+is moored a short swim from every raft: orange vest, navy cap, a chalkboard "SWAP SHOP" menu and price tags on
+crates. Why coins still matter: "Money's money, kid. When the Last City opens its gates, they'll want to see some."
+(a small hook for Act V). The rescued helpers no longer sell anything: they work your base (HelperJobService).
+
 ### Drifters: other people's rafts (side quests; brother A: "NPC rafts you raid ... little but crucial things on their base, base made from their personality")
 Other survivors' rafts drift around the town. Each raft is built from its owner's life, so you can tell who lives
 there before you meet them. Board it, find the owner's **stash**, and take the one small thing that matters. Some

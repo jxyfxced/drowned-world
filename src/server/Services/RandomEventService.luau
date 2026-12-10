@@ -178,10 +178,12 @@ end
 
 -- Storm ------------------------------------------------------------------
 
+-- A floor on the raft's edge (brother A 2026-12-10: "no water gets on the raft, only splashes on the edges").
 local function randomPiece(raft: Model): BasePart?
+	local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light")) :: any
 	local pieces = {}
-	for _, child in raft:GetChildren() do
-		if child:IsA("BasePart") and child:GetAttribute("GridX") ~= nil and child:GetAttribute("PieceType") ~= "Core" then
+	for _, child in Light.EdgePieces(raft) do
+		if child:GetAttribute("PieceType") ~= "Core" then
 			table.insert(pieces, child)
 		end
 	end
@@ -196,15 +198,21 @@ local function runStorm(a: Active, token: number)
 			return
 		end
 		local piece = randomPiece(a.raft)
+		local at: Vector3? = nil
 		if piece then
 			local gx = piece:GetAttribute("GridX")
 			local gz = piece:GetAttribute("GridZ")
 			if typeof(gx) == "number" and typeof(gz) == "number" then
 				RaftService.Damage(a.raft, gx, gz, Config.EVENT_STORM_WAVE_DAMAGE)
 			end
+			-- The splash is on the outside of that floor, away from the core.
+			local ox, oz = a.raft:GetAttribute("OriginX"), a.raft:GetAttribute("OriginZ")
+			local out = Vector3.new(piece.Position.X - ((ox :: number?) or 0), 0, piece.Position.Z - ((oz :: number?) or 0))
+			out = if out.Magnitude > 1e-3 then out.Unit else Vector3.new(1, 0, 0)
+			at = piece.Position + out * (piece.Size.X / 2 + 1)
 		end
 		a.waves += 1
-		tell(a.raft, "Wave")
+		tell(a.raft, "Wave", at)
 	end
 end
 

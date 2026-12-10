@@ -5,11 +5,14 @@
 -- of their own (shared Light.luau, brother A 2026-12-09). MimicService keeps mimics out of every circle (except on
 -- raid nights); LightView.client draws the rings and the torch flames.
 --
+-- Raft attribute "Sealed" = torches all the way round the edge (shared Light.TorchesAround): random mimics stay
+-- outside and can't hit anything; only raid-night raiders (on their boats) come aboard.
 -- Server API: LightService.SafeRadius(raft): number
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
 
 local LightService = {}
 
@@ -41,6 +44,11 @@ function LightService.Start()
 						local r = math.floor(compute(raft) * 10 + 0.5) / 10
 						if raft:GetAttribute("SafeRadius") ~= r then
 							raft:SetAttribute("SafeRadius", r)
+						end
+						-- "Sealed": torches all the way round; random mimics stay outside (MimicService).
+						local sealed = Light.TorchesAround(raft)
+						if raft:GetAttribute("Sealed") ~= sealed then
+							raft:SetAttribute("Sealed", sealed)
 						end
 					end
 				end

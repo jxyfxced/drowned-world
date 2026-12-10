@@ -49,8 +49,9 @@ local function text(parent: Instance, t: string, pos: UDim2, size: UDim2, color:
 	return l
 end
 
--- Tickets, top centre under the title, big (like the hits' currency counter). Boardwalk arcade prize tickets washed up all over the flooded town
--- (brother A 2026-12-09: not Pearls, something that makes sense in a flooded city). Saved under the old name "Pearls".
+-- Sea Glass 💎, top centre under the title, big (like the hits' currency counter). Smooth bits of coloured glass from the
+-- drowned town's windows and bottles that wash up everywhere (brother A 2026-12-10: "new currency, i don't like tickets";
+-- before that 2026-12-09: not Pearls, something that makes sense in a flooded city). Saved under the old name "Pearls".
 local pearls = Instance.new("TextLabel")
 pearls.Name = "Pearls"
 pearls.AnchorPoint = Vector2.new(0.5, 0)
@@ -60,11 +61,11 @@ pearls.BackgroundTransparency = 1 -- no box, like the hits' currency (icon + num
 pearls.Font = UiTheme.TITLE_FONT
 pearls.TextSize = 34
 pearls.TextColor3 = UiTheme.TEXT
-pearls.Text = "🎟️ 0"
+pearls.Text = "💎 0"
 pearls.Parent = gui
 UiTheme.Text(pearls, 34)
 local function refreshPearls()
-	pearls.Text = `🎟️ {tonumber(player:GetAttribute("Pearls")) or 0}` -- shown as Tickets (saved as "Pearls")
+	pearls.Text = `💎 {tonumber(player:GetAttribute("Pearls")) or 0}` -- shown as Sea Glass 💎 (saved as "Pearls"; was Tickets, brother A 2026-12-10 "i don't like tickets")
 end
 player:GetAttributeChangedSignal("Pearls"):Connect(refreshPearls)
 refreshPearls()
@@ -427,11 +428,11 @@ local function refresh()
 				row.claim.Text = "✓ Done"
 				UiTheme.Button(row.claim, "off")
 			elseif done then
-				row.claim.Text = `Get 🎟️{q.Pearls}`
+				row.claim.Text = `Get 💎{q.Pearls}`
 				UiTheme.Button(row.claim, "go")
 				ready += 1
 			else
-				row.claim.Text = `🎟️{q.Pearls}`
+				row.claim.Text = `💎{q.Pearls}`
 				UiTheme.Button(row.claim, "off")
 			end
 		end
@@ -486,7 +487,7 @@ local function refresh()
 			num.Text = tostring(d)
 			if opened then
 				door.BackgroundColor3 = Color3.fromRGB(90, 70, 50)
-				sub.Text = `🎟️{Config.ADVENT.Tickets[d]}`
+				sub.Text = `💎{Config.ADVENT.Tickets[d]}`
 				num.TextTransparency = 0.5
 			elseif isNext then
 				door.BackgroundColor3 = Color3.fromRGB(80, 200, 90)
@@ -580,7 +581,7 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 	elseif kind == "Advent" and typeof(b) == "number" then
 		Audio.Play("Chest")
 		Audio.Play("Coin", nil, 1.2)
-		toast.Text = `🎄 Door {a}: +{b} 🎟️`
+		toast.Text = `🎄 Door {a}: +{b} 💎`
 		toast.Visible = true
 		TweenService:Create(toast, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, 90) }):Play()
 		task.delay(2.5, function()
@@ -591,7 +592,7 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 			t:Play()
 		end)
 	elseif kind == "Code" then
-		codeSays.Text = if a == true then `🎉 +{b} Tickets!` else `❌ {tostring(b)}`
+		codeSays.Text = if a == true then `🎉 +{b} Sea Glass!` else `❌ {tostring(b)}`
 		if a == true then
 			box.Text = ""
 		end

@@ -23,7 +23,9 @@ local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 type Recipe = { Name: string, Tier: number, Amount: number, Cost: { [string]: number } }
 local recipes = Config.CRAFT_RECIPES :: { Recipe }
 
-local CARD_W, CARD_H = 150, 178
+-- Compact cards (brother A 2026-12-10: "better craft UI, more organized and more visible before scrolling"): six
+-- across and two rows fit on a phone without scrolling.
+local CARD_W, CARD_H = 106, 124
 local RED = Color3.fromRGB(255, 120, 110)
 local GREEN = Color3.fromRGB(140, 240, 150)
 
@@ -38,10 +40,10 @@ local panel = Instance.new("Frame")
 panel.Name = "Panel"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.53)
-panel.Size = UDim2.fromScale(0.92, 0.8)
+panel.Size = UDim2.fromScale(0.94, 0.86)
 panel.Parent = gui
 local limit = Instance.new("UISizeConstraint")
-limit.MaxSize = Vector2.new(4 * CARD_W + 3 * 12 + 40, 2 * CARD_H + 12 + 112)
+limit.MaxSize = Vector2.new(6 * CARD_W + 5 * 8 + 40, 2 * CARD_H + 8 + 96)
 limit.Parent = panel
 
 UiTheme.Skin(gui, panel, "Craft", "🔨", function()
@@ -60,8 +62,8 @@ benchLabel.Parent = panel
 
 local list = Instance.new("ScrollingFrame")
 list.Name = "Cards"
-list.Position = UDim2.fromOffset(16, 54)
-list.Size = UDim2.new(1, -32, 1, -92)
+list.Position = UDim2.fromOffset(16, 50)
+list.Size = UDim2.new(1, -32, 1, -80)
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
 list.ScrollBarThickness = 6
@@ -72,7 +74,7 @@ list.ScrollingDirection = Enum.ScrollingDirection.Y
 list.Parent = panel
 local grid = Instance.new("UIGridLayout")
 grid.CellSize = UDim2.fromOffset(CARD_W, CARD_H)
-grid.CellPadding = UDim2.fromOffset(12, 12)
+grid.CellPadding = UDim2.fromOffset(8, 8)
 grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
 grid.SortOrder = Enum.SortOrder.LayoutOrder
 grid.Parent = list
@@ -112,8 +114,8 @@ for i, recipe in recipes do
 	local pic = Instance.new("TextLabel")
 	pic.Name = "Icon"
 	pic.AnchorPoint = Vector2.new(0.5, 0)
-	pic.Position = UDim2.new(0.5, 0, 0, 8)
-	pic.Size = UDim2.fromOffset(64, 56)
+	pic.Position = UDim2.new(0.5, 0, 0, 5)
+	pic.Size = UDim2.fromOffset(46, 40)
 	pic.BackgroundTransparency = 1
 	pic.TextScaled = true
 	pic.Font = Enum.Font.GothamBold
@@ -146,25 +148,26 @@ for i, recipe in recipes do
 	owned.Parent = card
 
 	local name = Instance.new("TextLabel")
-	name.Position = UDim2.fromOffset(4, 66)
-	name.Size = UDim2.new(1, -8, 0, 22)
+	name.Position = UDim2.fromOffset(3, 45)
+	name.Size = UDim2.new(1, -6, 0, 18)
 	name.BackgroundTransparency = 1
 	name.Font = UiTheme.TITLE_FONT
-	name.TextSize = 18
+	name.TextSize = 15
 	name.TextColor3 = UiTheme.TEXT
 	name.TextTruncate = Enum.TextTruncate.AtEnd
 	name.Text = info.Title
 	name.Parent = card
 
-	-- Cost chips: "🪵 1/2"
+	-- Cost chips: the picture and how many it takes ("🪵 2"), green with a tick when you have enough. No "46/2"
+	-- (brother A's phone screenshot: confusing numbers).
 	local costRow = Instance.new("Frame")
-	costRow.Position = UDim2.fromOffset(4, 92)
-	costRow.Size = UDim2.new(1, -8, 0, 36)
+	costRow.Position = UDim2.fromOffset(2, 62)
+	costRow.Size = UDim2.new(1, -4, 0, 24)
 	costRow.BackgroundTransparency = 1
 	costRow.Parent = card
 	local cl = Instance.new("UIGridLayout")
-	cl.CellSize = UDim2.fromOffset(66, 16)
-	cl.CellPadding = UDim2.fromOffset(4, 2)
+	cl.CellSize = UDim2.fromOffset(32, 24)
+	cl.CellPadding = UDim2.fromOffset(1, 0)
 	cl.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	cl.SortOrder = Enum.SortOrder.Name
 	cl.Parent = costRow
@@ -174,7 +177,7 @@ for i, recipe in recipes do
 		chip.Name = item
 		chip.BackgroundTransparency = 1
 		chip.Font = Enum.Font.GothamBold
-		chip.TextSize = 14
+		chip.TextScaled = true
 		chip.Parent = costRow
 		costs[item] = chip
 	end
@@ -182,9 +185,9 @@ for i, recipe in recipes do
 	local button = Instance.new("TextButton")
 	button.Name = "Craft"
 	button.AnchorPoint = Vector2.new(0.5, 1)
-	button.Position = UDim2.new(0.5, 0, 1, -8)
-	button.Size = UDim2.new(1, -16, 0, 38)
-	button.TextSize = 20
+	button.Position = UDim2.new(0.5, 0, 1, -5)
+	button.Size = UDim2.new(1, -10, 0, 30)
+	button.TextSize = 17
 	button.Text = "Craft"
 	button.Parent = card
 	UiTheme.Button(button, "go")
@@ -217,7 +220,7 @@ local function refresh()
 			local enough = h >= n
 			canPay = canPay and enough
 			local chip = c.costs[item]
-			chip.Text = `{ItemInfo.Get(item).Icon} {math.min(h, 99)}/{n}`
+			chip.Text = `{ItemInfo.Get(item).Icon}{n}`
 			chip.TextColor3 = if enough then GREEN else RED
 		end
 		local n = have(c.recipe.Name)

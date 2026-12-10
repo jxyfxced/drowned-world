@@ -593,6 +593,24 @@ function RaftService.Damage(raft: Model, x: number, z: number, amount: number): 
 end
 
 -- A helper fixes the most broken piece of a raft by `amount` (free). Returns the piece fixed, or nil if all are full.
+-- A helper builds a plain floor on the free cell nearest the core that touches the raft (Grandpa Joe at max level).
+function RaftService.AddFloor(raft: Model): BasePart?
+	local best: { number }? = nil
+	local bestD = math.huge
+	for x = -8, 8 do
+		for z = -8, 8 do
+			local d = math.abs(x) + math.abs(z) + math.abs(x) * 0.01
+			if d < bestD and not getPiece(raft, x, z) and hasNeighbour(raft, x, z) then
+				best, bestD = { x, z }, d
+			end
+		end
+	end
+	if not best then
+		return nil
+	end
+	return makePiece(raft, best[1], best[2], "Foundation")
+end
+
 function RaftService.Mend(raft: Model, amount: number): BasePart?
 	local worst: BasePart? = nil
 	local worstPart = 1

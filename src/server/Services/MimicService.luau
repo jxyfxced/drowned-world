@@ -397,12 +397,13 @@ local function safeOf(raft: Model): number
 	return if typeof(r) == "number" then r else 0
 end
 
--- Nearest raft piece in the dark (nil if the light covers the whole raft).
+-- Nearest EDGE floor in the dark (nil if the light covers the whole edge). Random mimics stay in the water
+-- (brother A 2026-12-10: "no random monsters get on base"), so they only reach the outside floors.
 local function nearestOutside(raft: Model, from: Vector3, circles: { Light.Circle }): BasePart?
 	local best: BasePart? = nil
 	local bestDist = math.huge
-	for _, child in raft:GetChildren() do
-		if child:IsA("BasePart") and child:GetAttribute("GridX") ~= nil and not Light.IsLit(raft, child.Position, circles) then
+	for _, child in Light.EdgePieces(raft) do
+		if not Light.IsLit(raft, child.Position, circles) then
 			local d = (flat(child.Position) - flat(from)).Magnitude
 			if d < bestDist then
 				best, bestDist = child, d
@@ -410,6 +411,46 @@ local function nearestOutside(raft: Model, from: Vector3, circles: { Light.Circl
 		end
 	end
 	return best
+end
+
+-- Random mimics never stand on a floor: push the body out over the water, away from the core.
+local function offDeck(m: Mimic)
+	local raft = m.raft
+	local here = m.body.Position
+	local out = flat(here) - flat(coreOf(raft))
+	out = if out.Magnitude > 1e-3 then out.Unit else Vector3.new(1, 0, 0)
+	local p = flat(here)
+	for _ = 1, 16 do
+		local on = false
+		for _, c in raft:GetChildren() do
+			if c:IsA("BasePart") and c:GetAttribute("GridX") ~= nil then
+				local d = p - flat(c.Position)
+				if math.abs(d.X) < c.Size.X / 2 + 1.5 and math.abs(d.Z) < c.Size.Z / 2 + 1.5 then
+					on = true
+					break
+				end
+			end
+		end
+		if not on then
+			break
+		end
+		p += out * 3
+	end
+	local move = p - flat(here)
+	if move.Magnitude > 1e-3 then
+		m.model:PivotTo(m.model:GetPivot() + move)
+	end
+end
+
+-- How far out the torch ring reaches (the farthest floor + a torch circle).
+local function ringRadius(raft: Model, core: Vector3): number
+	local far = 0
+	for _, c in raft:GetChildren() do
+		if c:IsA("BasePart") and c:GetAttribute("GridX") ~= nil then
+			far = math.max(far, (flat(c.Position) - flat(core)).Magnitude)
+		end
+	end
+	return far + Config.RAFT_CELL_SIZE / 2 + Config.TORCH_KINDS.Torch.Radius
 end
 
 -- A point on the fire light's edge, a little round from where the mimic is (it circles the light).
@@ -541,6 +582,14 @@ local function step(m: Mimic, dt: number, now: number)
 		return not Light.IsLit(raft, pos, circles)
 	end
 
+	if raft:GetAttribute("Sealed") == true then
+		-- Torches all the way round (LightService): it can't get in. It circles outside the ring and waits.
+		moveToward(m, edgePoint(core, here, math.max(safe, ringRadius(raft, core)), 0.35), Config.MIMIC_SPEED, 0, dt)
+		keepOut(m, circles)
+		offDeck(m)
+		return
+	end
+
 	if not m.revealed then
 		-- Drawn to the light: the fire (or nearest floor) if it's outside the light, else the light's edge.
 		local piece = firePiece(raft) or nearestPiece(raft, here)
@@ -549,11 +598,12 @@ local function step(m: Mimic, dt: number, now: number)
 			return
 		end
 		local goal = if dark(piece.Position) then piece.Position else edgePoint(core, here, safe, 0)
-		if (flat(goal) - flat(here)).Magnitude <= Config.MIMIC_REVEAL_DISTANCE then
+		if (flat(goal) - flat(here)).Magnitude <= Config.MIMIC_REVEAL_DISTANCE + Config.RAFT_CELL_SIZE / 2 then
 			reveal(m)
 		else
 			moveToward(m, goal, Config.MIMIC_SPEED, 0, dt)
 			keepOut(m, circles)
+			offDeck(m)
 		end
 		return
 	end
@@ -571,12 +621,15 @@ local function step(m: Mimic, dt: number, now: number)
 	else
 		moveToward(m, edgePoint(core, here, safe, 0.35), Config.MIMIC_SPEED, 0, dt)
 		keepOut(m, circles)
+		offDeck(m)
 		return
 	end
 
-	local reach = Config.MIMIC_ATTACK_RANGE
-	moveToward(m, targetPos, Config.MIMIC_CHASE_SPEED, reach * 0.6, dt)
+	-- It bites from the water: a floor from beside it, a player only when they stand near the edge.
+	local reach = Config.MIMIC_ATTACK_RANGE + (if piece then Config.RAFT_CELL_SIZE / 2 else 0)
+	moveToward(m, targetPos, Config.MIMIC_CHASE_SPEED, if piece then Config.RAFT_CELL_SIZE / 2 + 1 else reach * 0.6, dt)
 	keepOut(m, circles)
+	offDeck(m)
 
 	if now < m.nextAttack then
 		return
@@ -600,14 +653,88 @@ local function step(m: Mimic, dt: number, now: number)
 	struck(m, now)
 end
 
+-- Raiders come on a boat (brother A 2026-12-10: "unless the random raiders come on their boats ... splashes on edges
+-- when enemies come on boats"): a dark dinghy rows in from the sea to the raft's edge, a big splash, and the raiders
+-- climb aboard there. The boat waits at the edge until dawn (clearAll) as the sign of where they came from.
+local boats: { Model } = {}
+local function raiderBoat(raft: Model, count: number)
+	local core = coreOf(raft)
+	local angle = math.random() * math.pi * 2
+	local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
+	local surface = Config.RAFT_DECK_Y + 0.2 -- the terrain sea rounds up to the deck's middle
+	local from = Vector3.new(core.X, surface, core.Z) + dir * Config.MIMIC_SPAWN_DISTANCE
+	local edge = Vector3.new(core.X, surface, core.Z) + dir * (ringRadius(raft, core) - Config.TORCH_KINDS.Torch.Radius + 4)
+	local m = Instance.new("Model")
+	m.Name = "RaiderBoat"
+	local hull = Instance.new("Part")
+	hull.Name = "Hull"
+	hull.Size = Vector3.new(5, 1.6, 11)
+	hull.Color = Color3.fromRGB(58, 48, 44)
+	hull.Material = Enum.Material.WoodPlanks
+	hull.Anchored = true
+	hull.CanCollide = false
+	hull.CFrame = CFrame.lookAt(from, edge)
+	hull.Parent = m
+	local function stick(name: string, size: Vector3, off: CFrame, color: Color3)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.Color = color
+		p.Material = Enum.Material.Wood
+		p.Anchored = false
+		p.CanCollide = false
+		p.Massless = true
+		p.CFrame = hull.CFrame * off
+		p.Parent = m
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = hull
+		w.Part1 = p
+		w.Parent = p
+	end
+	stick("Rim", Vector3.new(5.4, 0.5, 11.4), CFrame.new(0, 0.9, 0), Color3.fromRGB(120, 30, 30))
+	stick("Oar", Vector3.new(0.3, 0.3, 7), CFrame.new(-3.4, 0.6, 0) * CFrame.Angles(0, math.rad(70), math.rad(-20)), Color3.fromRGB(110, 80, 50))
+	stick("Oar", Vector3.new(0.3, 0.3, 7), CFrame.new(3.4, 0.6, 0) * CFrame.Angles(0, math.rad(-70), math.rad(20)), Color3.fromRGB(110, 80, 50))
+	stick("Flag", Vector3.new(0.15, 2.2, 1.6), CFrame.new(0, 2.6, 4.5), Color3.fromRGB(200, 40, 40))
+	local splash = Instance.new("ParticleEmitter")
+	splash.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	splash.Color = ColorSequence.new(Color3.fromRGB(235, 248, 255))
+	splash.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 5) })
+	splash.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	splash.Lifetime = NumberRange.new(0.6, 1.1)
+	splash.Speed = NumberRange.new(14, 24)
+	splash.SpreadAngle = Vector2.new(50, 50)
+	splash.Acceleration = Vector3.new(0, -40, 0)
+	splash.EmissionDirection = Enum.NormalId.Top
+	splash.Rate = 0
+	splash.Parent = hull
+	m.Parent = workspace
+	table.insert(boats, m)
+	local seconds = 7
+	TweenService:Create(hull, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { CFrame = CFrame.lookAt(edge, edge + dir * -1) }):Play()
+	task.delay(seconds, function()
+		if not m.Parent or not raft.Parent then
+			return
+		end
+		splash:Emit(60) -- they jump aboard
+		for i = 1, count do
+			spawnAt(raft, edge + Vector3.new(math.random(-3, 3), 0, math.random(-3, 3)) + dir * (i - 1) * 0.5, true)
+		end
+	end)
+end
+
 local function spawnForAllRafts()
 	local day = (workspace:GetAttribute("ServerDay") :: number?) or 1
 	local raid = day % Config.MIMIC_RAID_EVERY == 0
 	workspace:SetAttribute("RaidNight", raid)
 	for _, raft in playRafts() do
-		for i = 1, Config.MIMIC_PER_RAFT + (if raid then Config.MIMIC_RAID_EXTRA else 0) do
-			-- On a raid night half of them are raiders; the rest still hunt in the dark.
-			spawnAt(raft, nil, raid and i % 2 == 1)
+		local total = Config.MIMIC_PER_RAFT + (if raid then Config.MIMIC_RAID_EXTRA else 0)
+		local raiders = if raid then math.ceil(total / 2) else 0
+		-- On a raid night half of them are raiders (on their boat); the rest still hunt in the dark.
+		for _ = 1, total - raiders do
+			spawnAt(raft, nil, false)
+		end
+		if raiders > 0 then
+			raiderBoat(raft, raiders)
 		end
 	end
 end
@@ -620,6 +747,10 @@ local function clearAll()
 	for _, m in list do
 		despawn(m)
 	end
+	for _, b in boats do
+		b:Destroy()
+	end
+	table.clear(boats)
 end
 
 local function onNightChanged()

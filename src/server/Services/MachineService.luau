@@ -286,7 +286,29 @@ function MachineService.Use(player: Player, piece: BasePart): (boolean, string?)
 		if not small or not InventoryService.Remove(player, small, 1) then
 			return false, "no fish"
 		end
-		SurvivalService.Eat(player, smallFood * info.Grill)
+		-- Not eaten at once (brother A 2026-12-10 "you don't cook automatically"): the fish sizzles on the rack,
+		-- then a grilled fish lies there; tap it to eat (CarryService "Eat" thing).
+		local rack = piece:FindFirstChild("Rack", true) :: BasePart?
+		local at = if rack then rack.Position + Vector3.new(0, 0.6, 0) else piece.Position + Vector3.new(0, 3.5, 0)
+		local raft = piece.Parent :: Model
+		local sizzle = Instance.new("ParticleEmitter")
+		sizzle.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		sizzle.Color = ColorSequence.new(Color3.fromRGB(240, 240, 240))
+		sizzle.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) })
+		sizzle.Size = NumberSequence.new(0.6, 2)
+		sizzle.Rate = 12
+		sizzle.Speed = NumberRange.new(2, 4)
+		sizzle.Lifetime = NumberRange.new(1, 1.5)
+		sizzle.Parent = rack or piece
+		task.delay(Config.GRILL_COOK_SECONDS, function()
+			sizzle.Enabled = false
+			game:GetService("Debris"):AddItem(sizzle, 2)
+			if raft.Parent then
+				local CarryService = require(script.Parent:WaitForChild("CarryService")) :: any
+				local fish = CarryService.Spawn(raft, "GrilledFish", 1, at)
+				fish:SetAttribute("Eat", smallFood * info.Grill)
+			end
+		end)
 	else
 		local total = 0
 		for _, l in info.Loot do

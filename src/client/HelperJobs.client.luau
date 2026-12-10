@@ -82,3 +82,195 @@ end
 folder.ChildAdded:Connect(function(c)
 	task.defer(watch, c)
 end)
+
+-- A saved helper's work card (HelperJobService; brother A 2026-12-10: "you interact with them by upgrading them,
+-- they only work with what you give"). Their job in a few words, their stars, their supply box, and two big
+-- buttons: Give (their supplies from your bag) and Upgrade (coins + supplies). Level 3 shows what they make a day.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
+local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo"))
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local helperEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Helper") :: RemoteEvent
+local J = Config.HELPER_JOBS
+local me = Players.LocalPlayer
+
+local cardGui = Instance.new("ScreenGui")
+cardGui.Name = "HelperCard"
+cardGui.ResetOnSpawn = false
+cardGui.DisplayOrder = 12
+cardGui.IgnoreGuiInset = true
+cardGui.Enabled = false
+cardGui.Parent = me:WaitForChild("PlayerGui")
+
+local open: Instance? = nil
+local panel = Instance.new("Frame")
+panel.AnchorPoint = Vector2.new(0.5, 0.5)
+panel.Position = UDim2.fromScale(0.5, 0.52)
+panel.Size = UDim2.fromOffset(460, 330)
+panel.Parent = cardGui
+local ribbon = UiTheme.Skin(cardGui, panel, "Helper", "⭐", function()
+	cardGui.Enabled = false
+	open = nil
+end)
+
+local function label(text: string, pos: UDim2, size: UDim2, ts: number): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Position = pos
+	l.Size = size
+	l.Text = text
+	l.TextColor3 = UiTheme.TEXT
+	l.Font = UiTheme.TITLE_FONT
+	l.TextSize = ts
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.Parent = panel
+	UiTheme.Text(l, ts)
+	return l
+end
+
+local does = label("", UDim2.fromOffset(28, 34), UDim2.new(1, -56, 0, 40), 30)
+local stars = label("", UDim2.fromOffset(28, 74), UDim2.new(1, -56, 0, 30), 26)
+stars.TextColor3 = Color3.fromRGB(255, 215, 80)
+
+-- The supply box: what they use, as a fill bar.
+local barBack = Instance.new("Frame")
+barBack.Position = UDim2.fromOffset(28, 116)
+barBack.Size = UDim2.new(1, -56, 0, 40)
+barBack.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+barBack.Parent = panel
+Instance.new("UICorner", barBack).CornerRadius = UDim.new(0, 12)
+local barFill = Instance.new("Frame")
+barFill.Size = UDim2.fromScale(0.5, 1)
+barFill.BackgroundColor3 = Color3.fromRGB(110, 200, 110)
+barFill.Parent = barBack
+Instance.new("UICorner", barFill).CornerRadius = UDim.new(0, 12)
+local barText = Instance.new("TextLabel")
+barText.BackgroundTransparency = 1
+barText.Size = UDim2.fromScale(1, 1)
+barText.Font = UiTheme.TITLE_FONT
+barText.TextSize = 24
+barText.TextColor3 = UiTheme.TEXT
+barText.ZIndex = 3
+barText.Parent = barBack
+UiTheme.Text(barText, 24)
+
+local maxLine = label("", UDim2.fromOffset(28, 164), UDim2.new(1, -56, 0, 30), 22)
+maxLine.TextColor3 = UiTheme.SOFT
+
+local function bigButton(x: number, kind: string): TextButton
+	local b = Instance.new("TextButton")
+	b.AnchorPoint = Vector2.new(0.5, 1)
+	b.Position = UDim2.new(x, 0, 1, -22)
+	b.Size = UDim2.fromOffset(190, 76)
+	b.Font = UiTheme.TITLE_FONT
+	b.TextSize = 26
+	b.TextColor3 = UiTheme.TEXT
+	b.Parent = panel
+	UiTheme.Chunky(b, kind)
+	UiTheme.Text(b, 26)
+	return b
+end
+local give = bigButton(0.27, "go")
+local upgrade = bigButton(0.73, "main")
+
+local function needIcon(need: string): string
+	return if need == "Fish" then "🐟" else ItemInfo.Get(need).Icon
+end
+
+local function haveNeed(need: string): number
+	if need ~= "Fish" then
+		return tonumber(me:GetAttribute("Item_" .. need)) or 0
+	end
+	local n = 0
+	for name in Config.FISH_TYPES do
+		n += tonumber(me:GetAttribute("Item_" .. name)) or 0
+	end
+	return n
+end
+
+local function refresh()
+	local crew = open
+	if not crew or not crew.Parent then
+		cardGui.Enabled = false
+		return
+	end
+	local name = tostring(crew:GetAttribute("Crew"))
+	local job = J.Jobs[name]
+	if not job then
+		return
+	end
+	local lv = tonumber(crew:GetAttribute("Level")) or 1
+	local box = tonumber(crew:GetAttribute("Box")) or 0
+	local boxMax = tonumber(crew:GetAttribute("BoxMax")) or J.Box[1]
+	ribbon.Text = `{job.Icon}  {name}`
+	does.Text = `{job.Icon} {job.Does}`
+	stars.Text = string.rep("★", lv) .. string.rep("☆", J.Levels - lv)
+	local icon = needIcon(job.Needs)
+	barFill.Size = UDim2.fromScale(math.clamp(box / math.max(boxMax, 1), 0.04, 1), 1)
+	barFill.BackgroundColor3 = if box <= 0 then Color3.fromRGB(220, 80, 70) else Color3.fromRGB(110, 200, 110)
+	barText.Text = if box <= 0 then `{icon} Empty! Give me some` else `{icon} {box} / {boxMax}`
+	local made = tonumber(crew:GetAttribute("Made")) or 0
+	maxLine.Text = if lv >= J.Levels then `{job.Max.Icon} {job.Max.Says}: {made}/{job.Max.PerDay} today`
+		else `🔒 ★★★: {job.Max.Says}`
+	local mine = haveNeed(job.Needs)
+	give.Text = `Give {icon} {math.min(mine, boxMax - box)}`
+	give.AutoButtonColor = mine > 0 and box < boxMax
+	give.BackgroundTransparency = if mine > 0 and box < boxMax then 0 else 0.5
+	local cost = job.Upgrade[lv]
+	if cost then
+		upgrade.Text = `⭐ 💰{cost.Coins} {icon}{cost.Need}`
+		local coins = tonumber(me:GetAttribute("Item_Coins")) or 0
+		upgrade.BackgroundTransparency = if coins >= cost.Coins and mine >= cost.Need then 0 else 0.5
+	else
+		upgrade.Text = "⭐ MAX"
+		upgrade.BackgroundTransparency = 0.5
+	end
+end
+
+give.Activated:Connect(function()
+	if open then
+		helperEvent:FireServer("Give", open)
+	end
+end)
+upgrade.Activated:Connect(function()
+	if open then
+		helperEvent:FireServer("Upgrade", open)
+	end
+end)
+
+local watchConn: RBXScriptConnection? = nil
+helperEvent.OnClientEvent:Connect(function(action: string, a: any, b: any)
+	if action == "Open" and typeof(a) == "Instance" then
+		open = a
+		if watchConn then
+			watchConn:Disconnect()
+		end
+		watchConn = a.AttributeChanged:Connect(refresh)
+		refresh()
+		cardGui.Enabled = true
+	elseif action == "Result" then
+		local text = tostring(b or "")
+		does.Text = if a then `✅ {text}` else `❌ {text}`
+		task.delay(1.2, refresh)
+	end
+end)
+me.AttributeChanged:Connect(function(attr)
+	if cardGui.Enabled and string.sub(attr, 1, 5) == "Item_" then
+		refresh()
+	end
+end)
+-- Walk away: the card closes.
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		local crew = open
+		if cardGui.Enabled and crew then
+			local npc = crew:FindFirstChild("Helper") :: Model?
+			local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not npc or not root or (root.Position - npc:GetPivot().Position).Magnitude > 24 then
+				cardGui.Enabled = false
+				open = nil
+			end
+		end
+	end
+end)

@@ -30,12 +30,14 @@ local C = Color3.fromRGB
 
 local NpcLooks: { [string]: Look } = {
 	-- The helpers (Config.CAMP.Helpers) and the movie's grown-ups.
-	Hank = { Shirt = 9001255051, Pants = 203906064, Hair = "27171262", Face = 86487700, Skin = C(196, 140, 100), Hat = "Cap", HatColor = C(220, 60, 50), Wear = { WaistAccessory = "80713227268380" }, Props = { "Rag", "Wrench", "Watch" } },
+	Hank = { Shirt = 7444471847, Pants = 203906064, Hair = "27171262", Face = 86487700, Skin = C(196, 140, 100), Hat = "Cap", HatColor = C(220, 60, 50), Wear = { WaistAccessory = "80713227268380" }, Props = { "Rag", "Wrench", "Watch" } },
 	Rosa = { Shirt = 81685448506120, Pants = 4831133446, Hair = "3814496544", Face = 209995366, Skin = C(170, 112, 80), Hat = "Straw", HatColor = C(230, 200, 120), Wear = { FaceAccessory = "116755543753352" }, Props = { "BaitBucket", "Watch" } },
 	["Coach Dale"] = { Shirt = 92363826850916, Pants = 92580907715261, Hair = "", Face = 7074786, Skin = C(120, 80, 56), Hat = "Band", HatColor = C(255, 255, 255), Scale = 1.08, Props = { "Whistle", "Watch" } },
 	["Nurse June"] = { Shirt = 1055692307, Pants = 134311133355357, Hair = "63688835", Face = 7317793, Skin = C(234, 192, 160), Legs = C(60, 190, 180), Hat = "Nurse", HatColor = C(255, 255, 255), Wear = { FaceAccessory = "93014436321898" }, Props = { "Stethoscope", "Watch" } },
 	["Grandpa Joe"] = { Shirt = 6054104526, Pants = 7214407214, Hair = "12270145", Face = 7075434, Skin = C(226, 180, 150), Hat = "Bucket", HatColor = C(110, 130, 90), Wear = { FaceAccessory = "75860614660627" }, Props = { "Wrench", "Rag" } },
 	Mo = { Shirt = 12015198973, Pants = 7967531206, Hair = "3814450142", Face = 20722130, Skin = C(150, 100, 70), Hat = "Paper", HatColor = C(255, 255, 255), Props = { "Apron", "Scoop" } },
+	-- The trader (TraderService; story.md "Captain Lou"): orange fisherman's vest, a navy cap.
+	["Captain Lou"] = { Shirt = 733260904, Pants = 203906064, Hair = "", Face = 86487700, Skin = C(150, 104, 72), Hat = "Cap", HatColor = C(30, 50, 90), Wear = { FaceAccessory = "116755543753352" }, Props = { "Watch", "Rag" } },
 	Mom = { Shirt = 11434261929, Pants = 4831133446, Hair = "12819292", Face = 209995366, Skin = C(234, 192, 160) },
 	["Lily's Mom"] = { Shirt = 5833025308, Pants = 8046599603, Hair = "63688835", Face = 616380929, Skin = C(170, 120, 90) },
 	-- Kids.

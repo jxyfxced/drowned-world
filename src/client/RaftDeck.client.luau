@@ -16,8 +16,8 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 
 local SIZE = Config.RAFT_CELL_SIZE
 local LOG_COLORS = { Color3.fromRGB(112, 78, 50), Color3.fromRGB(124, 88, 56), Color3.fromRGB(102, 70, 44) }
-local BOARD = Color3.fromRGB(188, 164, 140) -- tint over the wood texture; darker so the bright streaks calm down (2026-12-10)
-local STRONG = Color3.fromRGB(150, 126, 104)
+local BOARD = Color3.fromRGB(128, 124, 122) -- tint over the wood texture: weathered, not bright brown (brother A 2026-12-10 "i don't like the bright brown on wooden floor"; was 188,164,140)
+local STRONG = Color3.fromRGB(108, 102, 98)
 local ROPE = Color3.fromRGB(232, 200, 150) -- light: the rope texture brings its own dark grooves
 local STRAP = Color3.fromRGB(96, 100, 108)
 
@@ -92,6 +92,12 @@ local function build(piece: BasePart)
 		local cf = base * CFrame.new(rng:NextNumber(-0.3, 0.3), y, z + rng:NextNumber(-0.2, 0.2)) * CFrame.Angles(rng:NextNumber(0, 6.28), 0, 0)
 		cylinderAlongX(folder, "Log", len, LOG_RADIUS + rng:NextNumber(-0.08, 0.1), cf, LOG_COLORS[(i - 1) % #LOG_COLORS + 1], Enum.Material.Wood)
 	end
+
+	-- A dark board under the planks, a bit wider than the floor: no sea shows through the plank gaps or between
+	-- floors (brother A 2026-12-10: "blue water patches on the deck").
+	-- The terrain sea rounds up to the deck's middle (y 0) and its waves reach ~0.35, so the board sits just under
+	-- the plank tops (0.35..0.45), above the waves; only the gaps show it.
+	deco(folder, "Underlay", Vector3.new(SIZE + 0.6, 0.1, SIZE + 0.6), base * CFrame.new(0, top - 0.1, 0), Color3.fromRGB(52, 38, 28), Enum.Material.Wood)
 
 	-- Planks: run along Z (across the logs), small gaps, each a bit uneven.
 	local width = SIZE / PLANKS

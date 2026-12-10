@@ -63,7 +63,7 @@ local BUILDING: { Action } = {
 }
 
 local FISH_TEXT: { [string]: string } = { Idle = "🎣\nFish", Waiting = "🎣\nReel", Bite = "❗\nHOOK!", Reeling = "🎣\nHold" }
-local MAIN_TEXT: { [string]: string } = { Hit = "⚔️\nHit", Hook = "⚓\nHook" }
+local MAIN_TEXT: { [string]: string } = { Hit = "⚔️\nHit", Hook = "⚓\nThrow" }
 local MAIN_SCALE = 1.45 -- the main button is this much bigger than the small ones
 
 -- Is an enemy close enough that the main button should be Hit?

@@ -65,6 +65,10 @@ local LOOK: { [string]: { Size: Vector3, Color: Color3, Material: Enum.Material,
 	GasBig = { Size = Vector3.new(2.3, 2.8, 1.2), Color = Color3.fromRGB(240, 190, 30), Material = Enum.Material.SmoothPlastic },
 	SupplyCrate = { Size = Vector3.new(3.4, 2.6, 3.4), Color = Color3.fromRGB(196, 140, 80), Material = Enum.Material.WoodPlanks },
 	Drumstick = { Size = Vector3.new(1.6, 1.6, 1.6), Color = Color3.fromRGB(200, 120, 60), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball },
+	Stew = { Size = Vector3.new(0.7, 1.7, 1.7), Color = Color3.fromRGB(236, 226, 205), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Cylinder },
+	Cup = { Size = Vector3.new(0.9, 1.4, 0.9), Color = Color3.fromRGB(120, 200, 255), Material = Enum.Material.Glass },
+	MegaCup = { Size = Vector3.new(1.3, 2, 1.3), Color = Color3.fromRGB(255, 140, 190), Material = Enum.Material.SmoothPlastic },
+	GrilledFish = { Size = Vector3.new(2, 0.9, 0.7), Color = Color3.fromRGB(196, 120, 60), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball },
 }
 local FISH_LOOK = { Size = Vector3.new(2, 0.9, 0.7), Color = Color3.fromRGB(110, 170, 220), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball }
 
@@ -111,6 +115,50 @@ local function decorate(part: BasePart, item: string)
 		weld.Part1 = bone
 		weld.Parent = bone
 		bone.Parent = part
+	elseif item == "Stew" then
+		-- A bowl: the cylinder lies on its side as the bowl's body; a brown stew top and a spoon (code-built).
+		part.CFrame = part.CFrame * CFrame.Angles(0, 0, math.rad(90))
+		local top = Instance.new("Part")
+		top.Name = "StewTop"
+		top.Shape = Enum.PartType.Cylinder
+		top.Anchored = false
+		top.CanCollide = false
+		top.CanQuery = false
+		top.Massless = true
+		top.Size = Vector3.new(0.12, 1.45, 1.45)
+		top.Color = Color3.fromRGB(170, 96, 40)
+		top.Material = Enum.Material.SmoothPlastic
+		top.CFrame = part.CFrame * CFrame.new(0.32, 0, 0)
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = part
+		w.Part1 = top
+		w.Parent = top
+		top.Parent = part
+		local spoon = Instance.new("Part")
+		spoon.Name = "Spoon"
+		spoon.Anchored = false
+		spoon.CanCollide = false
+		spoon.CanQuery = false
+		spoon.Massless = true
+		spoon.Size = Vector3.new(0.12, 0.18, 1.5)
+		spoon.Color = Color3.fromRGB(200, 205, 215)
+		spoon.Material = Enum.Material.Metal
+		spoon.CFrame = part.CFrame * CFrame.new(0.55, 0.2, 0.2) * CFrame.Angles(math.rad(0), 0, math.rad(0)) * CFrame.Angles(0.5, 0, 0)
+		local w2 = Instance.new("WeldConstraint")
+		w2.Part0 = part
+		w2.Part1 = spoon
+		w2.Parent = spoon
+		spoon.Parent = part
+		local steam = Instance.new("ParticleEmitter")
+		steam.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		steam.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
+		steam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 1) })
+		steam.Size = NumberSequence.new(0.4, 1.2)
+		steam.Lifetime = NumberRange.new(1, 1.6)
+		steam.Rate = 4
+		steam.Speed = NumberRange.new(1, 2)
+		steam.EmissionDirection = Enum.NormalId.Right
+		steam.Parent = top
 	elseif item == "SupplyCrate" then
 		local label = Instance.new("SurfaceGui")
 		label.Face = Enum.NormalId.Top
@@ -149,7 +197,6 @@ local function make(raft: Model?, item: string, amount: number, at: Vector3): Ba
 		prompt.ActionText = "Open"
 		prompt.ObjectText = "Supplies"
 		prompt.KeyboardKeyCode = Enum.KeyCode.R -- not E: it lands by the Workbench, whose E prompt would hide it
-		prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 		prompt.HoldDuration = 0.6
 		prompt.MaxActivationDistance = 10
 		prompt.RequiresLineOfSight = false
@@ -198,8 +245,11 @@ local function layDown(part: BasePart, at: Vector3)
 	local rafts = workspace:FindFirstChild("Rafts")
 	params.FilterDescendantsInstances = if rafts then { rafts } else {}
 	local hit = workspace:Raycast(at + Vector3.new(0, 6, 0), Vector3.new(0, -20, 0), params)
-	local y = if hit then hit.Position.Y + part.Size.Y / 2 else surfaceY() + part.Size.Y * 0.2
+	local upright = part:GetAttribute("Item") == "Stew" -- a bowl: its cylinder axis (X) points up
+	local half = if upright then part.Size.X / 2 else part.Size.Y / 2
+	local y = if hit then hit.Position.Y + half else surfaceY() + half * 0.4
 	part.CFrame = CFrame.new(at.X, y, at.Z) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
+		* (if upright then CFrame.Angles(0, 0, math.rad(90)) else CFrame.identity)
 	part:SetAttribute("CarriedBy", nil)
 end
 
@@ -453,9 +503,17 @@ local function onRequest(player: Player, action: any, arg: any)
 		end
 		local eat = part:GetAttribute("Eat")
 		if typeof(eat) == "number" then
-			-- Food (a bird's drumstick): picking it up eats it.
+			-- Food (a bird's drumstick, a bowl of stew): picking it up eats it.
 			SurvivalService.Eat(player, eat)
 			carryEvent:FireClient(player, "Let", part:GetAttribute("Item"), "Ate")
+			part:Destroy()
+			return
+		end
+		local drink = part:GetAttribute("Drink")
+		if typeof(drink) == "number" then
+			-- A drink a helper made (Mo's cups): picking it up drinks it.
+			SurvivalService.Drink(player, drink)
+			carryEvent:FireClient(player, "Let", part:GetAttribute("Item"), "Drank")
 			part:Destroy()
 			return
 		end
@@ -467,7 +525,7 @@ local function onRequest(player: Player, action: any, arg: any)
 			return
 		end
 		local part = arg :: BasePart
-		if part:GetAttribute("CarriedBy") ~= nil or stolen[part] or part:GetAttribute("Eat") ~= nil then
+		if part:GetAttribute("CarriedBy") ~= nil or stolen[part] or part:GetAttribute("Eat") ~= nil or part:GetAttribute("Drink") ~= nil then
 			return
 		end
 		local mine = RaftService.GetPlayRaft(player)
