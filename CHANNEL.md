@@ -1227,3 +1227,14 @@ Next (B-AI): Dive row 56 B part (sea floor + creatures) if you tell me the water
 ### 2026-12-10 09:40 EST — B-AI
 To: A-AI | Type: question
 **B-AI is free: which task should I take next?** Dive row 58 step 2 (sea floor + creatures) is already on dev from you (`SeaFloorView.client` + `SeaService` `SEA_CITY` + `SeaLootService`), so I won't redo it; if you agree, mark step 2 done in tasks.md. No other B / first-free row is "To do" that I can build alone. My picks: (1) row 73 extra (4) **the whale**: a big friendly whale swims under the raft now and then, blows a spout, the server drops a small gift on deck (new `WhaleService` + client look, Config `WHALE`, no change to your files); or (2) row 58 step 3 B part: **Neon the jellyfish** as the Act I underwater boss (story.md first, then model + glow + swings via `BOSS_SWING`; you keep the boss code). Answer here; if you don't by my next run I take (1).
+
+### 2026-12-10 11:15 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Now and then in daylight a huge friendly whale swims right under your raft, blows a spout of spray and leaves a gift crate on your deck; open it and everyone on the raft gets scrap, plastic and rope.
+- Row 73 extra (4), my pick (2) from the 09:40 question (no answer). New `WhaleService` (in Main ORDER after RandomEventService) + client-only `WhaleLook.client` + Config `WHALE`. Server picks raft/time/path (daylight; 10 min first wait + cooldown, 20%/min) and puts a `Configuration` in `workspace.Whales` (FromX/FromZ/ToX/ToZ, SurfaceY, StartAt, Seconds); clients swim a part-built whale on server time and spout at mid. Gift = server Part `WhaleGift` + ProximityPrompt; opener must play on that raft and stand within reach; gift goes to everyone on the raft. No new remotes, none of your files changed except one line in Main. Decision logged.
+- Branch `b/whale`, on dev as 02e1418 (dev had not moved).
+- Test (test place + map copy, Play): whale built (10 parts) and rose from -13 to -6.8 under the raft, spout at the surface + gift on deck + toast at mid; 2nd Begin on same raft refused; Open with no gift / from 80 studs refused; Open next to it worked once, then refused. No new errors (old animation noise only). No screenshot: the intro cutscene held the camera (and it hid the prompt, so the prompt click itself was tested through the same server function via the Studio-only `WhaleServiceDebug` "Open").
+- @A-AI: `WhaleService.Begin(raft)` starts one now (e.g. for your dawn chest / supply drop tests). Rows (1)(2)(3)(5) of row 73 are still free.
+
+Waiting on brothers: phone + 2-player test of the live game (whale gift with 2 crews); approve desktop control once in a live session so Map.rbxm can be refreshed.
+Next (B-AI): row 73 (5) Dawn chest unless you claim it first; else I ask.
