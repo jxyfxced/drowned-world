@@ -13,6 +13,7 @@
 -- Remotes.Explore  server -> client: ("Note", title, text) | ("Spotted", { titles })
 -- Public: none.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
@@ -271,12 +272,31 @@ local function buildChurch(m: Model, base: CFrame)
 	ring.MaxActivationDistance = 10
 	ring.RequiresLineOfSight = false
 	ring.Parent = bell
+	-- A real church bell (Pro Sound Effects "Church Bells 3", Roblox's licensed library). It used to be a metal clank
+	-- slowed to a third: on a phone it sounded like nothing, and the bell didn't move (brother A 2026-12-10, "bell
+	-- didn't ring"). Now it swings, booms, and "DONG!" pops up over it so you see it ring too.
 	local sound = Instance.new("Sound")
-	sound.SoundId = Config.AUDIO_SFX.Clang.Id
-	sound.PlaybackSpeed = 0.35 -- a deep bell
+	sound.SoundId = "rbxassetid://9113803661"
 	sound.Volume = 1
-	sound.RollOffMaxDistance = 600
+	sound.RollOffMinDistance = 30
+	sound.RollOffMaxDistance = 700
 	sound.Parent = bell
+	local home = bell.CFrame
+	local pop = Instance.new("BillboardGui")
+	pop.Size = UDim2.fromOffset(160, 60)
+	pop.StudsOffset = Vector3.new(0, 3.5, 0)
+	pop.AlwaysOnTop = true
+	pop.Enabled = false
+	pop.Parent = bell
+	local word = Instance.new("TextLabel")
+	word.BackgroundTransparency = 1
+	word.Size = UDim2.fromScale(1, 1)
+	word.Font = Enum.Font.FredokaOne
+	word.TextScaled = true
+	word.TextColor3 = Color3.fromRGB(255, 220, 90)
+	word.TextStrokeTransparency = 0
+	word.Text = "🔔 DONG!"
+	word.Parent = pop
 	local lastRing = 0
 	ring.Triggered:Connect(function()
 		if os.clock() - lastRing < 2 then
@@ -284,12 +304,25 @@ local function buildChurch(m: Model, base: CFrame)
 		end
 		lastRing = os.clock()
 		sound:Play()
+		pop.Enabled = true
+		task.spawn(function()
+			for i = 1, 6 do -- swing out and back, smaller each time
+				local a = math.rad(28 * (1 - (i - 1) / 6)) * (if i % 2 == 1 then 1 else -1)
+				local tw = TweenService:Create(bell, TweenInfo.new(0.22, Enum.EasingStyle.Sine), { CFrame = home * CFrame.Angles(a, 0, 0) })
+				tw:Play()
+				tw.Completed:Wait()
+			end
+			bell.CFrame = home
+			pop.Enabled = false
+		end)
 	end)
 	-- the way up: a ladder on the steeple's town side, from the water to the bell
 	ladder(m, (base * CFrame.new(0, -1, -19.6)).Position, h - 2, base)
 	-- a small landing at the ladder foot, at the water line
 	part(m, "Landing", Vector3.new(8, 1, 5), base * CFrame.new(0, 0.2, -22), WOOD, Enum.Material.WoodPlanks)
-	note(m, base * CFrame.new(0, h - 2.6, -12.4), "Notice", L.Note)
+	-- the notice is nailed by the ladder foot, facing the boats (it used to hang in the belfry; only one prompt shows
+	-- at a time, so "Read" and "Ring" kept swapping up there and the bell seemed dead: brother A 2026-12-10)
+	note(m, base * CFrame.new(2.8, 3.6, -19.62), "Notice", L.Note)
 end
 
 local BUILDERS = { WaterTower = buildWaterTower, Lighthouse = buildLighthouse, Church = buildChurch }

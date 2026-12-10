@@ -42,7 +42,7 @@ local RED = Color3.fromRGB(255, 70, 60)
 local function crewOf(raft: Model): { Player }
 	local list = {}
 	for _, p in Players:GetPlayers() do
-		if RaftService.GetPlayRaft(p) == raft then
+		if RaftService.GetPlayRaft(p) == raft and p:GetAttribute("InLobby") ~= true then -- the Dock is safe
 			table.insert(list, p)
 		end
 	end
@@ -564,7 +564,8 @@ function AlienService.Start()
 			end
 			for _, p in Players:GetPlayers() do
 				local raft = RaftService.GetPlayRaft(p)
-				if raft and raft.Parent and not rolled[raft] and raft:GetAttribute("StormNight") ~= true then -- B-AI: no saucer in a storm
+				if raft and raft.Parent and not rolled[raft] and raft:GetAttribute("StormNight") ~= true -- B-AI: no saucer in a storm
+					and p:GetAttribute("InLobby") ~= true then -- nobody out at sea: no raid
 					rolled[raft] = true
 					local day = p:GetAttribute("RunDay")
 					if typeof(day) == "number" and day >= A.FirstDay and math.random() < A.Chance then

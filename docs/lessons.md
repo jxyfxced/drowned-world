@@ -146,3 +146,4 @@ Short and concrete; newest at the bottom of each section.
 	}," check the diff before moving on: it matched a later block and deleted all fishing settings (restored with git checkout). Replace exact text instead.
 - 2026-12-10 A-AI: old catalog hair ids can lose their texture ("Request asset was not found" in Output, hair shows grey): swap the id in NpcLooks for one that loads. Also: when a tool returns {OriginX, OriginZ} check which index is which before aiming a camera (a swapped X/Z gave black screenshots).
 - 2026-12-10 A-AI: a client script that listens to HudBus StateChanged misses a state set before it connected (the net is the starting tool): also check the state once right after connecting.
+- 2026-12-10 A-AI: a player on the Dock can still have a raft (a crew's raft): anything that hunts or targets "the crew" must skip InLobby players. And with MaxPromptsVisible = 1, two prompts within reach of one spot fight for the slot: keep them apart.

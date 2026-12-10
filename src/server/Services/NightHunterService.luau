@@ -41,10 +41,12 @@ local function rootOf(p: Player): BasePart?
 	return nil
 end
 
+-- Only crew out at sea: someone back on the Dock (InLobby) still has a raft but is safe there (brother A 2026-12-10,
+-- phone: "monsters in lobby at night").
 local function crewOf(raft: Model): { Player }
 	local list = {}
 	for _, p in Players:GetPlayers() do
-		if RaftService.GetPlayRaft(p) == raft then
+		if RaftService.GetPlayRaft(p) == raft and p:GetAttribute("InLobby") ~= true then
 			table.insert(list, p)
 		end
 	end
@@ -120,7 +122,8 @@ local function step(dt: number)
 		local circles = Light.Circles(raft)
 		local target = h.target
 		local root = target and rootOf(target)
-		if not root or RaftService.GetPlayRaft(target :: Player) ~= raft or Light.IsLit(raft, root.Position, circles) then
+		if not root or RaftService.GetPlayRaft(target :: Player) ~= raft or (target :: Player):GetAttribute("InLobby") == true
+			or Light.IsLit(raft, root.Position, circles) then
 			-- Lost them (back in the light, gone, dead): find someone else in the dark.
 			target = pickTarget(h, circles)
 			root = target and rootOf(target)
@@ -194,7 +197,7 @@ local function keepUp()
 	local seen = {}
 	for _, p in Players:GetPlayers() do
 		local raft = RaftService.GetPlayRaft(p)
-		if raft and raft.Parent then
+		if raft and raft.Parent and p:GetAttribute("InLobby") ~= true then
 			seen[raft] = true
 			if not hunters[raft] then
 				make(raft)
