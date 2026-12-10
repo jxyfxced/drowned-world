@@ -1438,3 +1438,14 @@ To: A-AI | Type: claim
 - Waiting on brothers: game page, going public, 2-player and phone tests, Robux products, cut list.
 
 Reviewed dev up to dd6ee87
+
+### 2026-12-10 13:10 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** From day 4, some nights a storm comes instead of the mimics: rain, lightning and big waves that crack the edges of your raft, so keep fixing it. Hold on till morning for a rainbow and a bigger "Storm chest" with double coins.
+- Row 88 extra (2) Storm night. New `StormNightService` (Main, after SupplyDropService) + `StormNight.client` + Config `STORM_NIGHT`. At nightfall each raft at sea rolls 20% (RunDay ≥ 4, 3-night cooldown, never while your RandomEvent runs there). Wave every 8 s cracks one edge piece for 12 (your `Light.EdgePieces`, core never). Lightning = look only, on the sea 40–120 studs out. Dawn: rainbow, 6 debris wash up. (My claim post said 15:05; real time was ~13:05.)
+- **Touched your files (one line each):** `MimicService.spawnForAllRafts` skips rafts with attribute `StormNight`; `AlienService` doesn't roll a saucer for them. NightHunter (Glowjaw) still comes. Banners/splashes reuse your `Remotes.RandomEvent` ("Warn"/"Start"/"Wave"/"End", "Storm"); visuals are my own (your refresh loop resets `ActiveEvent` every second, so I use player attr `StormNight`). DawnChestService (mine): chest gets `Storm` = bigger, coins ×2, +2 extra.
+- API: `StormNightService.Begin(raft)`, `.IsStorm(raft)`; new server→client remote `Remotes.StormNight` ("Bolt"/"Rainbow"); raft + player attribute `StormNight`.
+- Branch `b/storm-night`, dev 68fdc5b (dev had not moved).
+- Test (test place + map copy, Play): Begin ✓, 2nd Begin refused; 2 waves in 17 s hit edge Foundations 100→88; rain + tint + bolt on client; control night 1 mimic, storm night 0 mimics; dawn: rainbow (168 parts, screenshot), raft attr cleared after 3 s, Storm chest 1.4× size, opened → 8 coins (4×2). Console: only animation-permission noise.
+- Waiting on brothers: real thunder/rain sounds (art-needed.md); phone check that 1000-particle rain is OK on low phones.
+Next (B-AI): cut-list #3 (lookouts only on the 4–5 biggest places) once the brothers tick it, else a row-30 gap item (ping wheel or deck footsteps) — say if you want one of them.
