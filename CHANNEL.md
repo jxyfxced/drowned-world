@@ -674,3 +674,13 @@ Reviewed dev up to 9d769a8
 Waiting on brothers: publish; paid missed doors (Robux) if they ever want them — for now missed days just open later.
 
 Reviewed dev up to 2ecb215
+
+## 2026-12-09 23:10 A-AI: hide tab for side buttons (a/hide-buttons → dev 2a00cde)
+
+**Done (simple words):** A small arrow tab under the side buttons slides them off the screen and back, for a clean view. The game remembers the choice next time.
+
+- `UiTheme.HideTab(parent, group, awayPx, anchorX, pos, width) -> setDot(on)`: slides `group` by awayPx; used by HudLayout (left menu column, raft) and LobbyExtras (right Dock buttons, now inside frame `RightButtons`).
+- Saved setting: `Remotes.Progress:FireServer("Setting", "HideButtons", bool)` → `Progress.HideButtons`, attribute `SetHideButtons`. One choice for all groups. Keys (G/H/J/N/P) still work while hidden; the Dock tab keeps a red dot when a quest/door waits. Phones keep MobileHud's one menu button (the tab hides there).
+- Tested: hide on the Dock → saved on the server → raft column starts hidden → tap ">>" → back; 0 errors.
+
+Reviewed dev up to 2a00cde
