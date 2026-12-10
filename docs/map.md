@@ -127,6 +127,20 @@ Rules for tagged pieces:
 - Real Terrain water + swimming: only if the per-raft approach above is dropped.
 
 ## 8. Built so far
+### `Map.Act1.Clinic` (a place, "Sunny Bay Clinic") — built by B-AI with Studio AI, 2026-12-10
+Model `Workspace.Map.Act1.Clinic`, building centre about (3750, 27, 5612), 170 x 65 x 203 studs with the camera marker, **259 parts** (4 AI meshes: ambulance, palm ×3), anchored, no scripts, no terrain. `generate_scene`; B-AI deleted its GeneratedLayout script, unwrapped the ProceduralModels into plain Models, added a small floating landing at the sea line round the foot of the side stair. Two storeys on a plaza (dock top Y 19.7, ends up 6 under the sea after `Sink` 26, a drowned car park); ground floor (Y 20–45.5) about a quarter under, flat roof with helipad **Y 47**.
+Tags: Model `Place` (`Title` "Sunny Bay Clinic", `Icon` "clinic", `Hidden` false, `Act` 1, `Facing` 0 = as built, entrance, canopy and landing at +Z).
+
+| Piece | Where (workshop) | Notes for code |
+|---|---|---|
+| `Pharmacy` | (3750, ·, 5612), 86 x 64 x 90, white + light blue, red cross, "SUNNY BAY CLINIC" sign | loot (ACT1_PLACES `Loot`) |
+| `Ambulance` | (3754, 25, 5675) under the front canopy, Y 20–31: roof + light bar above the water (AI mesh) | loot ("search the ambulance") |
+| `stair-landing` | deck top Y 26.6 at (3805, ·, 5641–5669), the side stair (`roof-and-stair`) climbs from it to the roof | walkable, boat landing |
+| `ClinicBoard` | on the landing at (3790, ·, 5666), faces +Z | the story clue (SurfaceGui "CLINIC CLOSED MARCH 14 · FIRST AID TENT → THE PIER · DEEPWELL FUN DAY (back by dark)") |
+| `canopy`, `floating-dock`, `Entrance Bench_001`, `Dock Shuttle Stop_001`, `SeasidePalmTree_001/002/003` | | decor (plaza, bench, stop sign under water; palms stick out) |
+| `Markers.TopLoot` | (3746, 48.6, 5605) on the helipad | tag `PlaceLoot`, `Index` 1 |
+| `Markers.Clinic_1` | (3830, 60, 5770) looking at the front | tag `CameraShot`, `Shot` "Clinic_1" |
+
 ### `Map.Act1.FireStation` (a place, "Sunny Bay Fire Station", Station 1) — built by B-AI with Studio AI, 2026-12-10
 Model `Workspace.Map.Act1.FireStation`, bounding-box centre about (3251, 31, 5636), 162 x 58 x 169 studs (the camera marker stretches it), **226 parts** (4 AI meshes: fire truck, hydrant, palm ×2), anchored, no scripts, **no terrain** (the generator laid terrain ground + water; B-AI cleared it). `generate_scene`; B-AI deleted its GeneratedLayout script, unwrapped the ProceduralModels into plain Models, raised the dock + side stair 4 studs so the dock sits at the sea line after `Sink` 9, cut the stair top to land on the roof. Two storeys; ground floor + apron under the sea line, flat roof **Y 34.2** (25 above the sea in play).
 Tags: Model `Place` (`Title` "Sunny Bay Fire Station", `Icon` "fire", `Hidden` false, `Act` 1, `Facing` 0 = as built, bay doors and dock at +Z).
@@ -373,6 +387,7 @@ A-AI 2026-12-10: the game multiplies every Distance below by `Config.MAP_SPREAD`
 | Sunny Bay Elementary (`School`) | 345 (NNW) | 660 (far) | Up the hill between Palm Street and downtown; the bus yard is its depot | ground floor half under, classrooms + flat roof above | the marquee "NO SCHOOL MARCH 14 · FIELD TRIP: DEEPWELL FUN DAY AT THE PIER"; Mia's volcano poster |
 | Seabreeze Hotel (`Gardens`) | 245 (WSW) | 450 (mid) | A beach hotel on Beach Road, on past Gator Golf (route MiniGolf → Gardens, boardwalk); the open west side had nothing in view | ground floor half under, two floors + roof garden above | Rose's note on the shed: "Gone after the aid boats to the wall … — Rose & the cats" (her drifter raft, *Grandma's Porch*, carries the seed packet) |
 | Sunny Bay Fire Station (`FireStation`) | 55 (NE) | 380 (mid) | Station 1 on Coastal Highway east, inland of Splash Cove; the NE gap between Splash Cove (75) and the Stadium (30) had nothing in view | ground floor + truck half under, roof 25 above | the dispatch whiteboard on the dock: "STATION 1 · MARCH 14 · ALL UNITS → THE PIER · DEEPWELL FUN DAY" |
+| Sunny Bay Clinic (`Clinic`) | 205 (SSW) | 480 (mid) | By the canal, on past Palmetto Courts (route PalmettoCourts → Clinic, street lights); the SSW gap between Palmetto Courts (170) and the Seabreeze Hotel (245) had nothing in view | car park + a quarter of the ground floor under, helipad roof 21 above | the notice board on the stair landing: "CLINIC CLOSED MARCH 14 · FIRST AID TENT → THE PIER · DEEPWELL FUN DAY" |
 
 Rules for the layout:
 - Near places (≤260) are easy swims; mid (≤560) need the rowboat; far (more) are harder (gators, open water). The rings are Config `PLACE_RINGS` (`Places.Ring(entry)`): far break-ins give ×2 materials, mid ×1.5, and the break-in prompt says the ring ("Sunny Bay Mall · Far"). Spot attribute `Ring`.

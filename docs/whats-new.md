@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (clinic): A new place to explore: Sunny Bay Clinic, a white-and-blue clinic by the canal with its ambulance half under water. Break into the pharmacy, search the ambulance, and climb the side stairs to the helipad for the prize.
 - 2026-12-10 (fire station): A new place to explore: Sunny Bay Fire Station, a red-brick firehouse with its fire truck half sunk in the open door. Break in, search the truck, and climb the side stairs to the roof for the prize.
 - 2026-12-10 (harbor mast): The harbor's radio mast is now a real red-and-white steel lattice tower, and the market stalls have proper wooden tables with a shelf underneath.
 - 2026-12-10 (pet gull): Your rescued pet gull is now a real round, fluffy gull with orange feet instead of blocks, and it flaps its wings when it flies.
