@@ -3,6 +3,7 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 
+- 2026-12-10 (supply drop): Now and then by day a crate on a red parachute with red smoke falls into the sea near the rafts; everyone sees its marker, and the first one to swim or row out and open it wins coins and materials for their whole raft.
 - 2026-12-10 (dawn chest): Every morning you survive, a little glowing chest appears on your raft; open it and everyone on the raft gets coins and one useful thing (rope, a water bottle, a floor or a torch), more the longer you've lasted.
 - 2026-12-10 (the whale): Now and then in daylight a huge friendly whale swims right under your raft, blows a spout of spray and leaves a gift crate on your deck; open it and everyone on the raft gets scrap, plastic and rope.
 - 2026-12-10 (smoother throws): New smoother moves for throwing the net, casting the fishing rod and reeling in a fish (you lean back and pull now). They start right when you press and blend back into walking.

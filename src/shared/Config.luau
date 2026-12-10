@@ -2257,6 +2257,38 @@ local Config = {
 		Reach = 10,
 		Seconds = 300, -- unopened chests sink after this (before the next night)
 	},
+
+	-- Supply drop (tasks.md row 73 extra 1, AI-picked, SupplyDropService): by day now and then a crate on a parachute
+	-- with red smoke falls into the sea near a played raft. Everyone sees the marker; the first player to reach it and
+	-- open it gets the loot for their whole raft. One drop at a time in the server.
+	SUPPLY_DROP = {
+		FirstWaitSeconds = 480, -- no drop in the first 8 minutes of the server
+		CooldownSeconds = 420, -- at least 7 minutes between drops
+		CheckSeconds = 60,
+		Chance = 0.25, -- per check once the cooldown is over (daylight only)
+		MinDistance = 70, -- studs from the raft core where it lands: a short swim or dinghy trip
+		MaxDistance = 150,
+		FallHeight = 160, -- starts this high over the sea
+		FallSeconds = 14,
+		LifeSeconds = 150, -- unopened crates sink after landing + this
+		Reach = 10,
+		Coins = 6, -- per player on the opener's raft, × the day multiplier (DAWN_CHEST.MultEveryDays/MultMax)
+		Rolls = 3, -- loot rolls, each Amount × multiplier (capped at MaxEach)
+		Loot = {
+			{ Item = "Plank", Amount = 4, Weight = 3 },
+			{ Item = "Scrap", Amount = 3, Weight = 3 },
+			{ Item = "Plastic", Amount = 3, Weight = 2 },
+			{ Item = "Rope", Amount = 2, Weight = 2 },
+			{ Item = "WaterBottle", Amount = 1, Weight = 2 },
+			{ Item = "Torch", Amount = 1, Weight = 1 },
+		},
+		MaxEach = 10,
+		CrateSize = Vector3.new(3, 2.4, 3),
+		CrateColor = Color3.fromRGB(120, 140, 90), -- army green
+		ChuteColor = Color3.fromRGB(235, 70, 55), -- red canopy, seen from far
+		SmokeColor = Color3.fromRGB(255, 70, 50),
+		MarkerDistance = 1500, -- the billboard shows to this far
+	},
 }
 
 -- MAP_SPREAD (above): spread the town out once, here, so every service and client reads the same numbers.
