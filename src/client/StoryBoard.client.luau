@@ -149,10 +149,11 @@ pc.Parent = play
 local open = false
 local token = 0
 
-local function close()
+local function close(why: string?)
 	if not open then
 		return
 	end
+	print("[StoryBoard] TEMP close:", why or "?")
 	open = false
 	token += 1
 	local t = TweenService:Create(card, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Position = UDim2.fromScale(0.5, 1.6) })
@@ -164,8 +165,8 @@ local function close()
 		end
 	end)
 end
-play.Activated:Connect(close)
-dim.Activated:Connect(close)
+play.Activated:Connect(function() close("X") end)
+dim.Activated:Connect(function() close("tap") end)
 
 local tapHint = Instance.new("TextLabel")
 tapHint.Name = "TapHint"
@@ -210,7 +211,7 @@ local function show()
 		end
 		task.wait(Config.STORY_BOARD_SECONDS)
 		if token == my then
-			close()
+			close("timer")
 		end
 	end)
 end
@@ -219,7 +220,7 @@ end
 local shownThisSession = false
 local function maybeShow()
 	if player:GetAttribute("InLobby") ~= true then
-		close()
+		close("left lobby")
 		return
 	end
 	if shownThisSession then
