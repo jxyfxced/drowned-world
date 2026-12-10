@@ -2133,16 +2133,19 @@ local Config = {
 	} :: { [string]: { Weight: number, Health: number, Food: number, Size: number, Body: Color3, Wing: Color3, Beak: Color3 } },
 	-- Studio AI bird meshes (body + 2 wings, so wings flap). Off = offset from the body, in mesh studs; Scale = size in
 	-- game. Their beaks point +Z (Bird.client turns them round). Missing kind = built from parts.
+	-- 2026-12-10 brother A "birds look dull, new birds better wings": brighter Studio AI birds (one generation each,
+	-- split into body + left wing + right wing; docs/assets.md). BeakForward = the beak is at the mesh's -Z already
+	-- (no half turn in Bird.client).
 	BIRD_LOOKS = {
-		Gull = { Scale = 1.7, Body = { "71989506353505", "70967232738698", Vector3.new(0.739, 1.03, 1.751) },
-			L = { "86698256685881", "76652555628867", Vector3.new(1.115, 1.042, 0.541), Vector3.new(-0.636, 0.564, -0.209) },
-			R = { "118161657594055", "96392479996691", Vector3.new(1.113, 1.041, 0.542), Vector3.new(0.637, 0.565, -0.209) } },
-		Pelican = { Scale = 1.6, Body = { "78531425469718", "133172530378996", Vector3.new(0.819, 1.699, 2.841) },
-			L = { "108326327437816", "101748485857706", Vector3.new(1.451, 1.529, 0.643), Vector3.new(-0.833, 0.786, -0.122) },
-			R = { "137287471602282", "94104890039893", Vector3.new(1.452, 1.528, 0.641), Vector3.new(0.833, 0.786, -0.123) } },
-		Cormorant = { Scale = 1.7, Body = { "137369649359738", "104462768397260", Vector3.new(0.608, 1.389, 2.038) },
-			L = { "85220372660945", "75666694325075", Vector3.new(1.196, 1.064, 0.416), Vector3.new(-0.624, 0.572, -0.03) },
-			R = { "138817382889211", "118840326855349", Vector3.new(1.198, 1.064, 0.416), Vector3.new(0.631, 0.573, -0.03) } },
+		Gull = { Scale = 2.1, BeakForward = true, Body = { "130527232311014", "118206624326560", Vector3.new(0.527, 0.843, 1.403) },
+			L = { "112421720932512", "103762603777795", Vector3.new(0.863, 0.888, 0.569), Vector3.new(-0.505, 0.535, -0.095) },
+			R = { "131732407280724", "90217042066355", Vector3.new(0.866, 0.888, 0.568), Vector3.new(0.505, 0.535, -0.095) } },
+		Cormorant = { Scale = 1.9, BeakForward = true, Body = { "132479754462448", "76889976669510", Vector3.new(0.529, 0.960, 1.853) },
+			L = { "112154112408499", "121957772013718", Vector3.new(1.120, 0.908, 0.614), Vector3.new(-0.505, 0.565, 0.07) },
+			R = { "130396102245886", "131645169983256", Vector3.new(1.122, 0.906, 0.617), Vector3.new(0.505, 0.565, 0.07) } },
+		Pelican = { Scale = 1.75, BeakForward = true, Body = { "73586810908239", "74659120071473", Vector3.new(0.758, 1.159, 2.614) },
+			L = { "139892457217602", "93781777960839", Vector3.new(1.377, 1.262, 1.220), Vector3.new(-0.778, 0.589, 0.093) },
+			R = { "134612934451782", "133574984556964", Vector3.new(1.378, 1.262, 1.219), Vector3.new(0.780, 0.589, 0.093) } },
 	} :: { [string]: any },
 	BIRD_HIGH = { 45, 70 }, -- studs over the deck they circle at (brother A 2026-12-09: "keep birds higher in the air")
 	BIRD_LOW = 4.5, -- studs over the deck at the bottom of a swoop (in reach)

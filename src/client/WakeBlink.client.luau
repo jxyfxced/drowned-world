@@ -527,7 +527,7 @@ local function wakeScene(): boolean
 		local ahead = along(birdPts, math.min(1, u + 0.02))
 		local face = if (ahead - birdPos).Magnitude > 0.01 then CFrame.lookAt(birdPos, ahead) else CFrame.new(birdPos)
 		local bank = CFrame.Angles(0, 0, math.sin(t * 1.3) * 0.25)
-		local bodyCf = face * bank * (if (gull :: any).mesh then CFrame.Angles(0, math.pi, 0) else CFrame.identity)
+		local bodyCf = face * bank * (if (gull :: any).mesh and not (Config :: any).BIRD_LOOKS.Gull.BeakForward then CFrame.Angles(0, math.pi, 0) else CFrame.identity)
 		gull.body.CFrame = bodyCf
 		local flap = math.sin(t * 9) * 0.6
 		for i, w in gull.wings do

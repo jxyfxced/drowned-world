@@ -230,3 +230,7 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Audio 15675059323 | "Roblox_UI_Bright_Click" | Roblox | Audio (free) | `AUDIO_SFX.UiClick` (every button) | n/a |
 | Audio 139719503904449 | "UI_3_Clicks_02_Hover" | CoreCraft Studio | Audio (free) | `AUDIO_SFX.UiHover` (mouse-over) | n/a |
 - 2026-12-10 A-AI: Creator Store decal 48786857 "Compass-icon" by franch112 (free), shown via rbxthumb on the Classes button (Icons.Compass).
+- 2026-12-10 A-AI, Studio AI generate_mesh (explicit parts body / left wing / right wing), sky birds (Config.BIRD_LOOKS), replacing the duller ones:
+  - Gull (8000 tris): "Bright stylized cartoon seagull in flight, wings spread wide ... white and soft blue-grey feathers and crisp black wing tips ... glossy yellow beak with a red dot ..." (asset 136341286977400)
+  - Cormorant (8000): "Bright stylized cartoon cormorant ... glossy teal-green and black layered feathers ... orange-yellow hooked beak ..." (asset 87754826797057)
+  - Pelican (9000): "Bright stylized cartoon brown pelican flying, both wings stretched straight out ... caramel brown and cream ... long orange-yellow bill with a pouch ..." (asset 125439928984614; a first try with a literal crown was dropped)

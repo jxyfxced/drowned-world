@@ -108,7 +108,7 @@ local function buildMesh(kind: string, look: any): Look?
 	end
 	m.Parent = looks
 	local _ = kind
-	return { model = m, body = body, wings = wings, wingOff = wingOff, hinge = hinge, rest = {}, restOff = {}, phase = math.random() * 6, marker = marker(body, 2.5 * k), turn = CFrame.Angles(0, math.pi, 0) }
+	return { model = m, body = body, wings = wings, wingOff = wingOff, hinge = hinge, rest = {}, restOff = {}, phase = math.random() * 6, marker = marker(body, 2.5 * k), turn = if look.BeakForward then CFrame.identity else CFrame.Angles(0, math.pi, 0) }
 end
 
 local function build(src: BasePart): Look
