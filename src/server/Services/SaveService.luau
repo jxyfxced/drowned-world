@@ -77,6 +77,9 @@ export type Progress = {
 	Codes: { [string]: boolean }, -- Config.CODES used
 	Music: boolean, -- settings
 	Sounds: boolean,
+	AdventYear: number, -- Christmas calendar (Config.ADVENT): the year of the doors below
+	AdventOpened: number, -- doors opened that year
+	AdventDay: number, -- UTC day number of the last door opened (one door a day)
 }
 
 type Entry = {
@@ -132,7 +135,7 @@ local function newData(): SaveData
 		ObjectiveStep = nil,
 		Migrated = nil,
 		Jobs = {},
-		Progress = { Stats = {}, QuestDay = 0, Quest = {}, Claimed = {}, Badges = {}, Codes = {}, Music = true, Sounds = true },
+		Progress = { Stats = {}, QuestDay = 0, Quest = {}, Claimed = {}, Badges = {}, Codes = {}, Music = true, Sounds = true, AdventYear = 0, AdventOpened = 0, AdventDay = 0 },
 	}
 end
 
@@ -220,6 +223,9 @@ local function clean(raw: any): SaveData
 		data.Progress.Codes = cleanFlags(pr.Codes)
 		data.Progress.Music = pr.Music ~= false
 		data.Progress.Sounds = pr.Sounds ~= false
+		data.Progress.AdventYear = if isCount(pr.AdventYear) then pr.AdventYear else 0
+		data.Progress.AdventOpened = if isCount(pr.AdventOpened) then math.min(pr.AdventOpened, #Config.ADVENT.Tickets) else 0
+		data.Progress.AdventDay = if isCount(pr.AdventDay) then pr.AdventDay else 0
 	end
 	return data
 end

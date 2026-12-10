@@ -1,7 +1,8 @@
 --!strict
 -- The Dock's screen (A-AI 2026-12-09; LobbyService). While Player attribute InLobby is true:
 --   * the game HUD (bars, tool bar, compass, objective...) is hidden: nothing to do with it yet;
---   * a big title "THE DOCK" and one clear goal at the bottom: "Walk into a dome to play!";
+--   * a big title "THE DOCK" and one big green PLAY button at the bottom ("Press PLAY to start"; walking into a
+--     dome works too);
 --   * inside a dome (🔒 Private or 🌊 Everyone): a card with the count, a big timer and a red Leave button;
 --   * a beep each second of the last 5, a horn at 0.
 -- Display only: LobbyService decides who is aboard and when the boat leaves.
@@ -50,14 +51,14 @@ tstroke.Parent = title
 local goal = Instance.new("TextLabel")
 goal.Name = "Goal"
 goal.AnchorPoint = Vector2.new(0.5, 1)
-goal.Position = UDim2.new(0.5, 0, 1, -40)
+goal.Position = UDim2.new(0.5, 0, 1, -150)
 goal.Size = UDim2.fromOffset(460, 56)
 goal.BackgroundColor3 = UiTheme.BODY
 goal.BackgroundTransparency = 0.1
 goal.Font = UiTheme.TITLE_FONT
 goal.TextSize = 30
 goal.TextColor3 = UiTheme.TEXT
-goal.Text = "Walk into a dome to play!"
+goal.Text = "Press PLAY to start"
 goal.Parent = gui
 local gcorner = Instance.new("UICorner")
 gcorner.CornerRadius = UDim.new(0, 16)
@@ -67,6 +68,49 @@ gstroke.Parent = goal
 local bounce = Instance.new("UIScale")
 bounce.Parent = goal
 TweenService:Create(bounce, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.06 }):Play()
+
+-- One big green PLAY button (like the hits' lobbies): puts you in the 🌊 Everyone dome. Walking into a dome still works.
+local play = Instance.new("TextButton")
+play.Name = "Play"
+play.AnchorPoint = Vector2.new(0.5, 1)
+play.Position = UDim2.new(0.5, 0, 1, -24)
+play.Size = UDim2.fromOffset(320, 92)
+play.Text = ""
+play.Parent = gui
+UiTheme.Button(play, "go")
+UiTheme.Outline(play, UiTheme.INK, 4)
+local playText = Instance.new("TextLabel") -- a child label: the button's gloss gradient would tint its own text green
+playText.BackgroundTransparency = 1
+playText.Size = UDim2.fromScale(1, 1)
+playText.Font = UiTheme.TITLE_FONT
+playText.TextSize = 62
+playText.TextColor3 = UiTheme.TEXT
+playText.Text = "PLAY"
+playText.ZIndex = play.ZIndex + 2
+playText.Parent = play
+UiTheme.Text(playText, 62)
+local glowStroke = Instance.new("UIStroke")
+glowStroke.Color = Color3.fromRGB(255, 240, 90)
+glowStroke.Thickness = 6
+glowStroke.Transparency = 0.2
+glowStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+glowStroke.Parent = play
+TweenService:Create(glowStroke, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.8 }):Play()
+play.Activated:Connect(function()
+	remote:FireServer("Play")
+end)
+local arrow = Instance.new("TextLabel")
+arrow.Name = "Arrow"
+arrow.AnchorPoint = Vector2.new(0.5, 1)
+arrow.BackgroundTransparency = 1
+arrow.Position = UDim2.new(0.5, 0, 1, -118)
+arrow.Size = UDim2.fromOffset(60, 40)
+arrow.Font = UiTheme.TITLE_FONT
+arrow.TextSize = 40
+arrow.TextColor3 = UiTheme.TEXT
+arrow.Text = "⬇"
+arrow.Parent = gui
+TweenService:Create(arrow, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(0.5, 0, 1, -106) }):Play()
 
 -- Aboard: the countdown card.
 local card = Instance.new("Frame")
@@ -472,8 +516,10 @@ local function refresh()
 	local boat = myBoat()
 	card.Visible = boat ~= nil
 	goal.Visible = boat == nil
+	play.Visible = boat == nil
+	arrow.Visible = boat == nil
 	goal.Text = if player:GetAttribute("LobbyBlocked") == true then "🔒 Friends only! Try 🌊 Everyone"
-		else "Walk into a dome to play!"
+		else "Press PLAY to start"
 	if boat then
 		local n = tonumber(boat:GetAttribute("Count")) or 1
 		local seats = tonumber(boat:GetAttribute("Seats")) or 4

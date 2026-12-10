@@ -48,13 +48,13 @@ local function text(parent: Instance, t: string, pos: UDim2, size: UDim2, color:
 	return l
 end
 
--- Tickets, bottom-left (like the hits' gem counter). Boardwalk arcade prize tickets washed up all over the flooded town
+-- Tickets, top centre under the title, big (like the hits' currency counter). Boardwalk arcade prize tickets washed up all over the flooded town
 -- (brother A 2026-12-09: not Pearls, something that makes sense in a flooded city). Saved under the old name "Pearls".
 local pearls = Instance.new("TextLabel")
 pearls.Name = "Pearls"
-pearls.AnchorPoint = Vector2.new(0, 1)
-pearls.Position = UDim2.new(0, 14, 1, -14)
-pearls.Size = UDim2.fromOffset(150, 50)
+pearls.AnchorPoint = Vector2.new(0.5, 0)
+pearls.Position = UDim2.new(0.5, 0, 0, 74)
+pearls.Size = UDim2.fromOffset(170, 52)
 pearls.BackgroundColor3 = Color3.fromRGB(120, 80, 170)
 pearls.Font = UiTheme.TITLE_FONT
 pearls.TextSize = 28
@@ -70,7 +70,7 @@ end
 player:GetAttributeChangedSignal("Pearls"):Connect(refreshPearls)
 refreshPearls()
 
--- Right side: three big square buttons.
+-- Right side: big buttons in two columns (like the hits), each with a red count dot when something waits there.
 local panels: { [string]: Frame } = {}
 local function openOnly(name: string?)
 	for n, p in panels do
@@ -78,12 +78,14 @@ local function openOnly(name: string?)
 	end
 end
 local buttons: { [string]: TextButton } = {}
-for i, b in { { "Quests", "📜" }, { "Badges", "🏅" }, { "Settings", "⚙️" } } do
+local dots: { [string]: TextLabel } = {}
+for i, b in { { "Quests", "📜" }, { "Badges", "🏅" }, { "Calendar", "🎄" }, { "Settings", "⚙️" } } do
 	local btn = Instance.new("TextButton")
 	btn.Name = b[1] .. "Button"
 	btn.AnchorPoint = Vector2.new(1, 0.5)
-	btn.Position = UDim2.new(1, -14, 0.3, (i - 1) * 74)
-	btn.Size = UDim2.fromOffset(66, 66)
+	local col, row = (i - 1) % 2, (i - 1) // 2
+	btn.Position = UDim2.new(1, -14 - (1 - col) * 92, 0.36, row * 96)
+	btn.Size = UDim2.fromOffset(84, 84)
 	btn.Text = ""
 	btn.Parent = gui
 	UiTheme.Button(btn, "plain")
@@ -93,22 +95,25 @@ for i, b in { { "Quests", "📜" }, { "Badges", "🏅" }, { "Settings", "⚙️"
 		openOnly(b[1])
 	end)
 	buttons[b[1]] = btn
+	local dot = Instance.new("TextLabel")
+	dot.Name = "Ready"
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.new(1, -4, 0, 4)
+	dot.Size = UDim2.fromOffset(28, 28)
+	dot.BackgroundColor3 = Color3.fromRGB(235, 50, 50)
+	dot.Font = UiTheme.TITLE_FONT
+	dot.TextSize = 18
+	dot.TextColor3 = UiTheme.TEXT
+	dot.Text = "1"
+	dot.ZIndex = 5
+	dot.Visible = false
+	dot.Parent = btn
+	corner(dot, 14)
+	UiTheme.Outline(dot, Color3.new(1, 1, 1), 2)
+	dots[b[1]] = dot
 end
--- The Quests button glows when a quest is ready to claim.
-local glow = Instance.new("TextLabel")
-glow.Name = "Ready"
-glow.AnchorPoint = Vector2.new(0.5, 0.5)
-glow.Position = UDim2.new(0, 6, 0, 6)
-glow.Size = UDim2.fromOffset(26, 26)
-glow.BackgroundColor3 = Color3.fromRGB(235, 60, 60)
-glow.Font = UiTheme.TITLE_FONT
-glow.TextSize = 18
-glow.TextColor3 = UiTheme.TEXT
-glow.Text = "!"
-glow.ZIndex = 5
-glow.Visible = false
-glow.Parent = buttons.Quests
-corner(glow, 13)
+buttons.Calendar.Visible = false -- December only (state.Advent.On)
+local glow = dots.Quests
 
 local function panel(name: string, icon: string, w: number, h: number): Frame
 	local f = Instance.new("Frame")
@@ -162,38 +167,132 @@ end
 local questNote = text(questPanel, "New quests every day!", UDim2.new(0, 16, 1, -36), UDim2.new(1, -32, 0, 26), UiTheme.SOFT)
 questNote.Font = Enum.Font.GothamBold
 
--- 🏅 Badges: a grid, grey until earned.
-local badgePanel = panel("Badges", "🏅", 560, 400)
-local grid = Instance.new("Frame")
-grid.BackgroundTransparency = 1
-grid.Position = UDim2.new(0, 16, 0, 34)
-grid.Size = UDim2.new(1, -32, 1, -50)
-grid.Parent = badgePanel
-local gl = Instance.new("UIGridLayout")
-gl.CellSize = UDim2.new(0.25, -8, 0.333, -8)
-gl.CellPadding = UDim2.fromOffset(8, 8)
-gl.SortOrder = Enum.SortOrder.LayoutOrder
-gl.Parent = grid
+-- 🏅 Badges: a wood book (like the hits' journal): the count on the left, round medals in groups on the right,
+-- grey until earned.
+local badgePanel = panel("Badges", "🏅", 640, 420)
+UiTheme.Wood(badgePanel)
+local side = Instance.new("Frame")
+side.Position = UDim2.new(0, 16, 0, 36)
+side.Size = UDim2.new(0, 150, 1, -52)
+side.BackgroundColor3 = UiTheme.WOOD_DARK
+side.Parent = badgePanel
+corner(side, 12)
+text(side, "BADGES", UDim2.fromScale(0.1, 0.3), UDim2.fromScale(0.8, 0.1), Color3.fromRGB(255, 205, 70))
+local badgeCount = text(side, "0 / 0", UDim2.fromScale(0.08, 0.42), UDim2.fromScale(0.84, 0.18))
+local countBack = Instance.new("Frame")
+countBack.Position = UDim2.fromScale(0.12, 0.64)
+countBack.Size = UDim2.fromScale(0.76, 0.06)
+countBack.BackgroundColor3 = UiTheme.WOOD_INK
+countBack.Parent = side
+corner(countBack, 6)
+local countBar = Instance.new("Frame")
+countBar.Size = UDim2.fromScale(0, 1)
+countBar.BackgroundColor3 = Color3.fromRGB(255, 205, 70)
+countBar.Parent = countBack
+corner(countBar, 6)
+local list = Instance.new("ScrollingFrame")
+list.Position = UDim2.new(0, 178, 0, 36)
+list.Size = UDim2.new(1, -194, 1, -52)
+list.BackgroundColor3 = UiTheme.WOOD_DARK
+list.BorderSizePixel = 0
+list.ScrollBarThickness = 8
+list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+list.CanvasSize = UDim2.new()
+list.Parent = badgePanel
+corner(list, 12)
+local ll = Instance.new("UIListLayout")
+ll.SortOrder = Enum.SortOrder.LayoutOrder
+ll.Padding = UDim.new(0, 6)
+ll.Parent = list
+local lpad = Instance.new("UIPadding")
+lpad.PaddingLeft, lpad.PaddingRight, lpad.PaddingTop, lpad.PaddingBottom = UDim.new(0, 12), UDim.new(0, 12), UDim.new(0, 8), UDim.new(0, 12)
+lpad.Parent = list
 local badgeCells: { [string]: Frame } = {}
-for i, b in Config.BADGES do
-	local cell = Instance.new("Frame")
-	cell.Name = b.Id
-	cell.LayoutOrder = i
-	cell.Parent = grid
-	UiTheme.Row(cell)
-	local icon = text(cell, b.Icon, UDim2.fromScale(0.2, 0.03), UDim2.fromScale(0.6, 0.31))
-	icon.Name = "Icon"
-	-- How hard, 1..5 stars (99 Nights' badge stars).
-	local stars = text(cell, string.rep("★", b.Stars) .. string.rep("☆", 5 - b.Stars), UDim2.fromScale(0.02, 0.33), UDim2.fromScale(0.96, 0.21), Color3.fromRGB(255, 205, 60))
-	stars.Name = "Stars"
-	stars.Font = Enum.Font.GothamBlack
-	local title = text(cell, b.Title, UDim2.fromScale(0.05, 0.54), UDim2.fromScale(0.9, 0.22))
-	title.Name = "Title"
-	local how = text(cell, b.Text, UDim2.fromScale(0.05, 0.76), UDim2.fromScale(0.9, 0.2), UiTheme.SOFT)
-	how.Name = "How"
-	how.Font = Enum.Font.GothamBold
-	badgeCells[b.Id] = cell
+for gi, g in Config.BADGE_GROUPS do
+	local head = text(list, g.Title, UDim2.new(), UDim2.new(1, 0, 0, 30), Color3.fromRGB(255, 205, 70))
+	head.TextXAlignment = Enum.TextXAlignment.Left
+	head.LayoutOrder = gi * 2 - 1
+	local grid = Instance.new("Frame")
+	grid.BackgroundTransparency = 1
+	grid.Size = UDim2.new(1, 0, 0, 0)
+	grid.AutomaticSize = Enum.AutomaticSize.Y
+	grid.LayoutOrder = gi * 2
+	grid.Parent = list
+	local gl = Instance.new("UIGridLayout")
+	gl.CellSize = UDim2.new(0.333, -8, 0, 150)
+	gl.CellPadding = UDim2.fromOffset(8, 6)
+	gl.SortOrder = Enum.SortOrder.LayoutOrder
+	gl.Parent = grid
+	for i, b in Config.BADGES do
+		if b.Group == g.Id then
+			local cell = Instance.new("Frame")
+			cell.Name = b.Id
+			cell.LayoutOrder = i
+			cell.BackgroundTransparency = 1
+			cell.Parent = grid
+			local medal = Instance.new("Frame")
+			medal.Name = "Medal"
+			medal.AnchorPoint = Vector2.new(0.5, 0)
+			medal.Position = UDim2.fromScale(0.5, 0)
+			medal.Size = UDim2.fromOffset(92, 92)
+			medal.BackgroundColor3 = Color3.fromRGB(60, 46, 36)
+			medal.Parent = cell
+			corner(medal, 46)
+			UiTheme.Outline(medal, UiTheme.WOOD_INK, 5)
+			local icon = text(medal, b.Icon, UDim2.fromScale(0.15, 0.15), UDim2.fromScale(0.7, 0.7))
+			icon.Name = "Icon"
+			icon.TextStrokeTransparency = 1
+			local title = text(cell, b.Title, UDim2.new(0, 0, 0, 96), UDim2.new(1, 0, 0, 26))
+			title.Name = "Title"
+			local how = text(cell, b.Text, UDim2.new(0, 0, 0, 122), UDim2.new(1, 0, 0, 22), Color3.fromRGB(240, 220, 190))
+			how.Name = "How"
+			how.Font = Enum.Font.GothamBold
+			badgeCells[b.Id] = cell
+		end
+	end
 end
+
+-- 🎄 Christmas calendar (December): 24 doors; the next one glows OPEN once a day (ProgressService "Advent").
+local calPanel = panel("Calendar", "🎄", 640, 380)
+UiTheme.Wood(calPanel)
+local doorsFrame = Instance.new("Frame")
+doorsFrame.Position = UDim2.new(0, 16, 0, 36)
+doorsFrame.Size = UDim2.new(1, -32, 1, -96)
+doorsFrame.BackgroundColor3 = Color3.fromRGB(40, 70, 110)
+doorsFrame.Parent = calPanel
+corner(doorsFrame, 12)
+local dgl = Instance.new("UIGridLayout")
+dgl.CellSize = UDim2.new(0.125, -6, 0.333, -6)
+dgl.CellPadding = UDim2.fromOffset(6, 6)
+dgl.SortOrder = Enum.SortOrder.LayoutOrder
+dgl.Parent = doorsFrame
+local dpad = Instance.new("UIPadding")
+dpad.PaddingLeft, dpad.PaddingTop, dpad.PaddingRight, dpad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8), UDim.new(0, 2), UDim.new(0, 2)
+dpad.Parent = doorsFrame
+local doors: { TextButton } = {}
+for d = 1, #Config.ADVENT.Tickets do
+	local door = Instance.new("TextButton")
+	door.Name = `Door{d}`
+	door.LayoutOrder = d
+	door.Text = ""
+	door.AutoButtonColor = false
+	door.BackgroundColor3 = if d == #Config.ADVENT.Tickets then Color3.fromRGB(215, 50, 60) else Color3.fromRGB(230, 240, 250)
+	door.Parent = doorsFrame
+	corner(door, 8)
+	UiTheme.Outline(door, UiTheme.WOOD_INK, 3)
+	local num = text(door, tostring(d), UDim2.fromScale(0.1, 0.06), UDim2.fromScale(0.8, 0.5), Color3.fromRGB(255, 205, 70))
+	num.Name = "Num"
+	num.TextStrokeTransparency = 0
+	local sub = text(door, "", UDim2.fromScale(0.05, 0.58), UDim2.fromScale(0.9, 0.36))
+	sub.Name = "Sub"
+	sub.TextStrokeTransparency = 0.3
+	door.Activated:Connect(function()
+		remote:FireServer("Advent")
+	end)
+	doors[d] = door
+end
+local calNote = text(calPanel, "Come back every day!", UDim2.new(0, 16, 1, -52), UDim2.new(1, -32, 0, 34), Color3.fromRGB(255, 240, 210))
+calNote.Name = "Note"
 
 -- ⚙️ Settings: music, sounds, a code box.
 local setPanel = panel("Settings", "⚙️", 460, 300)
@@ -309,6 +408,7 @@ local function refresh()
 		end
 	end
 	glow.Visible = ready > 0
+	glow.Text = tostring(ready)
 	for _, board in CollectionService:GetTagged("LobbyQuests") do
 		for i = 1, Config.QUESTS_PER_DAY do
 			local q = s.Quests[i]
@@ -320,14 +420,11 @@ local function refresh()
 		local got = s.Badges[b.Id] == true
 		local cell = badgeCells[b.Id]
 		if cell then
-			cell.BackgroundColor3 = if got then Color3.fromRGB(70, 140, 90) else UiTheme.ROW
-			local icon = cell:FindFirstChild("Icon") :: TextLabel?
+			local medal = cell:FindFirstChild("Medal") :: Frame
+			medal.BackgroundColor3 = if got then Color3.fromRGB(255, 196, 70) else Color3.fromRGB(60, 46, 36)
+			local icon = medal:FindFirstChild("Icon") :: TextLabel?
 			if icon then
-				icon.TextTransparency = if got then 0 else 0.7
-			end
-			local stars = cell:FindFirstChild("Stars") :: TextLabel?
-			if stars then
-				stars.TextColor3 = if got then Color3.fromRGB(255, 205, 60) else Color3.fromRGB(215, 222, 230)
+				icon.TextTransparency = if got then 0 else 0.55
 			end
 		end
 		for _, board in CollectionService:GetTagged("LobbyBadges") do
@@ -337,6 +434,41 @@ local function refresh()
 				l.BackgroundColor3 = if got then Color3.fromRGB(70, 140, 90) else Color3.fromRGB(40, 20, 50)
 			end
 		end
+	end
+	local nGot, nAll = 0, #Config.BADGES
+	for _, b in Config.BADGES do
+		if s.Badges[b.Id] then
+			nGot += 1
+		end
+	end
+	badgeCount.Text = `{nGot} / {nAll}`
+	countBar.Size = UDim2.fromScale(nGot / math.max(nAll, 1), 1)
+	-- Christmas calendar
+	local adv = (s :: any).Advent
+	buttons.Calendar.Visible = adv ~= nil and adv.On == true
+	dots.Calendar.Visible = adv ~= nil and adv.Ready == true
+	if adv then
+		for d, door in doors do
+			local opened = d <= adv.Opened
+			local isNext = d == adv.Opened + 1 and adv.Ready
+			local num = door:FindFirstChild("Num") :: TextLabel
+			local sub = door:FindFirstChild("Sub") :: TextLabel
+			num.Text = tostring(d)
+			if opened then
+				door.BackgroundColor3 = Color3.fromRGB(90, 70, 50)
+				sub.Text = `🎟️{Config.ADVENT.Tickets[d]}`
+				num.TextTransparency = 0.5
+			elseif isNext then
+				door.BackgroundColor3 = Color3.fromRGB(80, 200, 90)
+				sub.Text = "OPEN"
+				num.TextTransparency = 0
+			else
+				door.BackgroundColor3 = if d == #Config.ADVENT.Tickets then Color3.fromRGB(215, 50, 60) else Color3.fromRGB(70, 110, 160)
+				sub.Text = ""
+				num.TextTransparency = 0
+			end
+		end
+		calNote.Text = if adv.Ready then "Tap the green door!" else "Come back tomorrow!"
 	end
 	-- Your stats board
 	local st = s.Stats
@@ -413,6 +545,19 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 		refresh()
 	elseif kind == "Badge" and typeof(a) == "string" then
 		showBadge(a)
+	elseif kind == "Advent" and typeof(b) == "number" then
+		Audio.Play("Chest")
+		Audio.Play("Coin", nil, 1.2)
+		toast.Text = `🎄 Door {a}: +{b} 🎟️`
+		toast.Visible = true
+		TweenService:Create(toast, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, 90) }):Play()
+		task.delay(2.5, function()
+			local t = TweenService:Create(toast, TweenInfo.new(0.3), { Position = UDim2.new(0.5, 0, 0, -80) })
+			t.Completed:Once(function()
+				toast.Visible = false
+			end)
+			t:Play()
+		end)
 	elseif kind == "Code" then
 		codeSays.Text = if a == true then `🎉 +{b} Tickets!` else `❌ {tostring(b)}`
 		if a == true then

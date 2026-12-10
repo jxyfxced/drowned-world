@@ -227,4 +227,20 @@ function UiTheme.Skin(gui: ScreenGui, panel: Frame, title: string, icon: string,
 	return ribbon, close
 end
 
+-- Wood board look for a skinned panel (driftwood, like the hits' journal books): warm brown body, dark brown edge.
+UiTheme.WOOD = Color3.fromRGB(122, 78, 44)
+UiTheme.WOOD_DARK = Color3.fromRGB(74, 44, 24)
+UiTheme.WOOD_INK = Color3.fromRGB(48, 26, 12)
+function UiTheme.Wood(panel: Frame)
+	panel.BackgroundColor3 = UiTheme.WOOD
+	local grad = panel:FindFirstChildOfClass("UIGradient")
+	if grad then
+		grad.Color = ColorSequence.new(Color3.fromRGB(150, 100, 58), UiTheme.WOOD)
+	end
+	local stroke = panel:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = UiTheme.WOOD_INK
+	end
+end
+
 return UiTheme

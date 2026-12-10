@@ -12,9 +12,9 @@
 -- Badges also read BestDay and Wins (SaveService attributes).
 --
 -- Remotes.Progress:
---   client -> server: ("Claim", questId) | ("Code", text) | ("Setting", "Music"|"Sounds", on) | ("Hello")
+--   client -> server: ("Advent") = open today's calendar door | ("Claim", questId) | ("Code", text) | ("Setting", "Music"|"Sounds", on) | ("Hello")
 --   server -> client: ("State", state) after any change; ("Badge", badgeId) when one is earned;
---                     ("Code", ok, pearlsOrReason)
+--                     ("Code", ok, pearlsOrReason); ("Advent", door, tickets) when a door opens
 --   state = { Day, Quests = { {Id, Icon, Text, Goal, Pearls, Have, Claimed} }, Badges = { [id] = true },
 --             Stats = {...}, Music, Sounds }
 -- The server decides everything: a client only asks.
@@ -71,6 +71,18 @@ local function freshDay(pr: Progress)
 	end
 end
 
+-- Christmas calendar: is December on (UTC), how many doors are opened this year, can the next one open today?
+local function adventOf(pr: Progress): any
+	local A = Config.ADVENT
+	local now = os.date("!*t")
+	if pr.AdventYear ~= now.year then
+		pr.AdventYear, pr.AdventOpened, pr.AdventDay = now.year, 0, 0
+	end
+	local on = now.month == A.Month
+	local ready = on and pr.AdventOpened < math.min(#A.Tickets, now.day) and pr.AdventDay ~= today()
+	return { On = on, Opened = pr.AdventOpened, Ready = ready, Date = now.day }
+end
+
 local function stateOf(player: Player, pr: Progress): any
 	freshDay(pr)
 	local quests = {}
@@ -101,6 +113,7 @@ local function stateOf(player: Player, pr: Progress): any
 		Stats = stats,
 		Music = pr.Music,
 		Sounds = pr.Sounds,
+		Advent = adventOf(pr),
 	}
 end
 
@@ -201,6 +214,17 @@ local function onRequest(player: Player, action: any, a: any, b: any)
 				push(player)
 				return
 			end
+		end
+	elseif action == "Advent" then
+		-- Open the next calendar door: December only, one a day, never more doors than today's date.
+		local adv = adventOf(pr)
+		if adv.Ready then
+			pr.AdventOpened += 1
+			pr.AdventDay = today()
+			local tickets = Config.ADVENT.Tickets[pr.AdventOpened]
+			SaveService.AddPearls(player, tickets)
+			remote:FireClient(player, "Advent", pr.AdventOpened, tickets)
+			push(player)
 		end
 	elseif action == "Code" and typeof(a) == "string" and #a <= 40 then
 		local code = string.upper((string.gsub(a, "%s", "")))

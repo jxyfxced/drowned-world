@@ -1677,19 +1677,30 @@ local Config = {
 	-- Badges (ProgressService): earned once, kept forever, shown grey until then. Stat as above plus BestDay, Wins,
 	-- Shellback, BigSal (bosses beaten). Lifetime totals, not one run.
 	BADGES = {
-		{ Id = "Day10", Icon = "📅", Title = "Day 10", Text = "Survive 10 days", Stat = "BestDay", Goal = 10, Stars = 1 },
-		{ Id = "Day30", Icon = "📅", Title = "Day 30", Text = "Survive 30 days", Stat = "BestDay", Goal = 30, Stars = 2 },
-		{ Id = "Day50", Icon = "🗓️", Title = "Day 50", Text = "Survive 50 days", Stat = "BestDay", Goal = 50, Stars = 3 },
-		{ Id = "Day100", Icon = "🏆", Title = "Day 100", Text = "Survive 100 days", Stat = "BestDay", Goal = 100, Stars = 5 },
-		{ Id = "Shellback", Icon = "🦀", Title = "Crab Cracker", Text = "Beat Shellback", Stat = "Shellback", Goal = 1, Stars = 3 },
-		{ Id = "BigSal", Icon = "💪", Title = "Roof Boss", Text = "Beat Big Sal", Stat = "BigSal", Goal = 1, Stars = 4 },
-		{ Id = "Fish25", Icon = "🐟", Title = "Fisher", Text = "Catch 25 fish", Stat = "Fish", Goal = 25, Stars = 1 },
-		{ Id = "Fish100", Icon = "🐋", Title = "Big Fisher", Text = "Catch 100 fish", Stat = "Fish", Goal = 100, Stars = 3 },
-		{ Id = "Mon25", Icon = "👾", Title = "Brave", Text = "Beat 25 monsters", Stat = "Monsters", Goal = 25, Stars = 2 },
-		{ Id = "Night10", Icon = "🌙", Title = "Night Owl", Text = "Survive 10 nights", Stat = "Nights", Goal = 10, Stars = 1 },
-		{ Id = "Places10", Icon = "🗺️", Title = "Explorer", Text = "Find 10 places", Stat = "Places", Goal = 10, Stars = 2 },
-		{ Id = "Win", Icon = "👑", Title = "Winner", Text = "Win a run", Stat = "Wins", Goal = 1, Stars = 5 },
-	} :: { { Id: string, Icon: string, Title: string, Text: string, Stat: string, Goal: number, Stars: number } }, -- Stars 1..5 = how hard (99 Nights badge stars)
+		{ Id = "Day10", Group = "Days", Icon = "📅", Title = "Day 10", Text = "Survive 10 days", Stat = "BestDay", Goal = 10, Stars = 1 },
+		{ Id = "Day30", Group = "Days", Icon = "📅", Title = "Day 30", Text = "Survive 30 days", Stat = "BestDay", Goal = 30, Stars = 2 },
+		{ Id = "Day50", Group = "Days", Icon = "🗓️", Title = "Day 50", Text = "Survive 50 days", Stat = "BestDay", Goal = 50, Stars = 3 },
+		{ Id = "Day100", Group = "Days", Icon = "🏆", Title = "Day 100", Text = "Survive 100 days", Stat = "BestDay", Goal = 100, Stars = 5 },
+		{ Id = "Shellback", Group = "Fights", Icon = "🦀", Title = "Crab Cracker", Text = "Beat Shellback", Stat = "Shellback", Goal = 1, Stars = 3 },
+		{ Id = "BigSal", Group = "Fights", Icon = "💪", Title = "Roof Boss", Text = "Beat Big Sal", Stat = "BigSal", Goal = 1, Stars = 4 },
+		{ Id = "Fish25", Group = "Finds", Icon = "🐟", Title = "Fisher", Text = "Catch 25 fish", Stat = "Fish", Goal = 25, Stars = 1 },
+		{ Id = "Fish100", Group = "Finds", Icon = "🐋", Title = "Big Fisher", Text = "Catch 100 fish", Stat = "Fish", Goal = 100, Stars = 3 },
+		{ Id = "Mon25", Group = "Fights", Icon = "👾", Title = "Brave", Text = "Beat 25 monsters", Stat = "Monsters", Goal = 25, Stars = 2 },
+		{ Id = "Night10", Group = "Days", Icon = "🌙", Title = "Night Owl", Text = "Survive 10 nights", Stat = "Nights", Goal = 10, Stars = 1 },
+		{ Id = "Places10", Group = "Finds", Icon = "🗺️", Title = "Explorer", Text = "Find 10 places", Stat = "Places", Goal = 10, Stars = 2 },
+		{ Id = "Win", Group = "Fights", Icon = "👑", Title = "Winner", Text = "Win a run", Stat = "Wins", Goal = 1, Stars = 5 },
+	} :: { { Id: string, Group: string, Icon: string, Title: string, Text: string, Stat: string, Goal: number, Stars: number } }, -- Stars 1..5 = how hard (99 Nights badge stars)
+
+	-- Christmas calendar (ProgressService "Advent"; brother A's reference game 2026-12-09). In December one door opens
+	-- each day you play, free (no Robux), for Tickets. A missed day is never lost: you just open the next door the next
+	-- time you come (one per day). Door 24 is the big one. Dates are UTC.
+	ADVENT = {
+		Month = 12,
+		Tickets = { 10, 10, 15, 10, 15, 30, 10, 15, 15, 20, 15, 40, 15, 20, 20, 25, 20, 50, 20, 25, 25, 30, 40, 150 },
+	},
+
+	-- Badge book groups, in order (LobbyExtras): Group id -> heading.
+	BADGE_GROUPS = { { Id = "Days", Title = "DAYS AT SEA" }, { Id = "Fights", Title = "FIGHTS" }, { Id = "Finds", Title = "FISH AND FINDS" } },
 
 	-- Codes (Settings panel): CODE = Pearls, once per player. Upper case; spaces are ignored.
 	CODES = {

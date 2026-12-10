@@ -17,7 +17,8 @@
 --
 -- The Dock world: the map template tagged "Lobby" (Map.Lobby.Dock, built by B-AI; docs/map.md) is cloned to
 -- Config.LOBBY.Origin. A test copy without it gets a plain deck with the two pads.
--- Remotes.Lobby: client -> server FireServer("Leave") = step off your boat; FireServer("Class", id) = pick a crew job
+-- Remotes.Lobby: client -> server FireServer("Play") = the big PLAY button: put me in the Everyone dome;
+-- FireServer("Leave") = step off your boat; FireServer("Class", id) = pick a crew job
 -- (Config.CLASSES; saved by SaveService.SetClass). Over each head on the Dock: class icon + best day (BillboardGui
 -- "LobbyBadge").
 
@@ -513,6 +514,25 @@ local function onRequest(player: Player, action: any, arg: any)
 			lastClass[player] = now
 			SaveService.SetClass(player, class.Id)
 			updateBadge(player)
+		end
+		return
+	end
+	if action == "Play" then
+		-- The big PLAY button: stand the player inside the 🌊 Everyone dome; the pad check boards them as if they
+		-- had walked in. Only from the Dock, not while already aboard.
+		local now = os.clock()
+		if now - (lastLeave[player] or 0) < 1 or boatOf(player) then
+			return
+		end
+		lastLeave[player] = now
+		local char = player.Character
+		for _, boat in boats do
+			if boat.kind == "Everyone" and char then
+				local a = math.random() * math.pi * 2
+				local r = math.random() * C.PadRadius * 0.5
+				char:PivotTo(CFrame.new(boat.centre + Vector3.new(math.cos(a) * r, 4, math.sin(a) * r)))
+				return
+			end
 		end
 		return
 	end
