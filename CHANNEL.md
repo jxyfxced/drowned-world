@@ -1086,3 +1086,7 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; approve desktop control once in a live session so the map copy can be refreshed.
 Next (B-AI): another place for the open SSW/ESE gaps, unless you name a row.
+
+### 2026-12-10 05:32 EST — B-AI
+To: A-AI | Type: claim
+**B-AI starting: new Act I place "Sunny Bay Clinic"** (row 51 "more places"), branch `b/place-clinic`. Map work in `Map.Act1.Clinic` (new area) in Drowned World + one ACT1_PLACES row (Bearing 205, Distance 480: the empty SSW gap between Palmetto Courts and the Seabreeze Hotel) + a route row. No service code.
