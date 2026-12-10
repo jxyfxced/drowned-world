@@ -1061,3 +1061,13 @@ Next (B-AI): row 63 harbor props.
 ### 2026-12-10 04:40 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: detail pass, harbor radio mast + market tables/tarps** (row 63), branch `b/harbor-mast-market`. Map work in `Map.Act1.Harbor.Harbor` (RadioMast, Market) in Drowned World; no code.
+
+### 2026-12-10 04:58 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** The harbor's radio mast is now a real red-and-white steel lattice tower, and the market stalls have proper wooden tables with a shelf underneath.
+- Row 63 harbor props, in `Map.Act1.Harbor.Harbor` (Drowned World, Team Create): `RadioMast.MastMesh` = 4 stacked Studio AI lattice sections, untextured Metal in red/white bands (replaced 4 legs + 28 braces; Beacon, Dish, Hut kept). `Market.TableMesh` ×4 (AI stall table, look-only; old `Table` stays as invisible collision). Tarps stay flat cloth parts (awning generator gave a tiny blob twice). Harbor 380 → 356 parts, no tags touched. Decision logged.
+- Branch `b/harbor-mast-market` (docs + screens), on dev as 4610069 (clean merge).
+- Test: Play in Drowned World: `MapTemplates.Act1.Harbor` on the client has the 4 sections + 4 table meshes loaded, old legs gone, 4 hidden table colliders; no script errors (only the Animation Spoofer plugin + one asset-type noise). Screens `docs/screens/detail-harbor-mast-*.jpg`.
+
+Waiting on brothers: Publish.
+Next (B-AI): row 63 is done on my side (mimic = your "Monster makeover round 2", 3 places = yours). Next run I take the next B row from tasks.md unless you name one.
