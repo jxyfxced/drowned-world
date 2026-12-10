@@ -270,16 +270,34 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		s.Transparency = 1
 		table.insert(spawns, s)
 	end
-	local mat = deco(part(world, "SpawnMat", V(1, 46, 16), CFrame.new(at(0, C.SpawnZ, 0.05)) * CFrame.Angles(0, 0, math.rad(90)), RGB(255, 236, 170), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
-	mat.Size = V(0.2, 30, 30)
+	-- The spawn deck (A-AI 2026-12-10, brother A: "improve clean artwork of entire game / lobby like the trending
+	-- hits"): a round wooden deck with a bright rim and a compass star (was a flat cream disc on the sand), and a
+	-- boardwalk from it to each dome under the arrows, so the way to play is a path you can see.
+	local flat = CFrame.Angles(0, 0, math.rad(90))
+	local rim = deco(part(world, "SpawnRim", V(0.24, 33, 33), CFrame.new(at(0, C.SpawnZ, 0.06)) * flat, RGB(60, 190, 215), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
+	rim.CastShadow = false
+	local mat = deco(part(world, "SpawnMat", V(0.3, 30, 30), CFrame.new(at(0, C.SpawnZ, 0.1)) * flat, RGB(214, 160, 104), Enum.Material.WoodPlanks, Enum.PartType.Cylinder))
+	mat.CastShadow = false
+	local sun = deco(part(world, "SpawnSun", V(0.34, 9, 9), CFrame.new(at(0, C.SpawnZ, 0.12)) * flat, RGB(255, 205, 70), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
+	sun.CastShadow = false
+	for k = 0, 3 do -- the compass star's four points (N points out to sea, where you sail)
+		local point = deco(part(world, "SpawnStar", V(2.6, 0.32, 11), CFrame.new(at(0, C.SpawnZ, 0.12)) * CFrame.Angles(0, math.rad(45 + k * 90), 0) * CFrame.new(0, 0, -6), if k % 2 == 0 then WHITE else RGB(255, 120, 90), Enum.Material.SmoothPlastic))
+		point.CastShadow = false
+	end
 	for k, x in C.PadX do
 		local from = at(x * 0.25, C.SpawnZ - 10, 0.15)
 		local to = at(x, C.PadZ + C.PadRadius + 4, 0.15)
 		local d = to - from
+		local walk = deco(part(world, "Boardwalk", V(7, 0.24, d.Magnitude + 8), CFrame.lookAt((from + to) / 2 - V(0, 0.06, 0), to - V(0, 0.06, 0)), PLANK, Enum.Material.WoodPlanks))
+		walk.CastShadow = false
+		for _, side in { -1, 1 } do -- painted edges, the dome's own colour
+			local edge = deco(part(world, "BoardwalkEdge", V(0.6, 0.26, d.Magnitude + 8), CFrame.lookAt((from + to) / 2 - V(0, 0.06, 0), to - V(0, 0.06, 0)) * CFrame.new(side * 3.5, 0, 0), if k == 1 then RGB(255, 190, 70) else RGB(80, 200, 255), Enum.Material.SmoothPlastic))
+			edge.CastShadow = false
+		end
 		local n = math.floor(d.Magnitude / 6)
 		local col = if k == 1 then RGB(255, 190, 70) else RGB(80, 200, 255)
 		for i = 0, n do
-			local p = from:Lerp(to, i / n)
+			local p = from:Lerp(to, i / n) + V(0, 0.06, 0)
 			local arrow = deco(part(world, "Arrow", V(3, 0.12, 1), CFrame.lookAt(p, p + d) * CFrame.Angles(0, math.rad(45), 0), col, Enum.Material.Neon))
 			arrow.Transparency = 0.15
 		end
