@@ -4,9 +4,15 @@
 -- boat (Config.CRAFT_RECIPES): a Dinghy from the drowned marina, a Jet Ski (fast) or a Florida swamp Airboat (big fan,
 -- 4 seats, slides in turns). While anyone on the crew has one in their bag, it is moored at the raft's east edge.
 --  * "Drive" (crew only) seats you at the wheel; W/S or the stick = go/back, A/D = turn, jump = out. "Ride" = a seat.
---  * Arcade boat physics on the server (anchored, CFrame each Heartbeat from the VehicleSeat's Throttle/Steer):
---    momentum, sideways drift that the hull's Grip slowly stops, smooth turning, nose up with speed, lean in turns,
---    bob on the waves, a bounce back off land, buildings and rafts. It stays on open water.
+--  * Arcade boat physics (Shared.BoatSim, rework 2026-12-11 "everything is slop rn"): momentum, throttle and steering
+--    that ease in, hard braking, drift in turns, nose up with speed, lean in turns, bob on the waves, a bounce back
+--    off land, buildings and rafts. It stays on open water.
+--  * Smooth on every screen: the driver's client runs BoatSim from its own stick at once (no wait for the server)
+--    and sends its boat here 20 times a second (Remotes.BoatDrive); this server checks it (that player drives this
+--    boat, not too fast, not too far from where the server thinks it is, open water, nothing solid in between) and
+--    takes it, else keeps its own. Between messages the server runs BoatSim itself (also when nobody drives).
+--    It sends every boat to every client (Remotes.BoatState, unreliable, 20 a second); BoatView.client glides the
+--    boats between those and sets their look each frame. The server moves its own copy 10 times a second.
 --  * Looks: plain parts, or a Studio AI mesh when the place has one (MapTemplates model tagged "BoatLook", attribute
 --    Kind = the boat, optional Yaw degrees to turn its bow to -Z); the plain parts then hide, the seats stay.
 --  * Left empty far away for BOAT_RETURN_SECONDS, it drifts home to its mooring.
@@ -25,6 +31,7 @@ local CollectionService = game:GetService("CollectionService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
 local DinghyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DinghyLook"))
+local BoatSim = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoatSim"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 
 local BoatService = {}
@@ -37,18 +44,18 @@ type Boat = {
 	kind: string,
 	model: Model,
 	seat: VehicleSeat,
-	yaw: number,
-	yawRate: number,
-	pos: Vector3,
-	vel: Vector3,
+	sim: BoatSim.State,
 	home: CFrame,
 	idleSince: number,
-	bumpAt: number,
-	blades: { { part: BasePart, offset: CFrame } },
+	sentAt: number,
+	posedAt: number,
 }
 local boats: { [Model]: { [string]: Boat } } = {}
+local byModel: { [Model]: Boat } = {}
 local folder: Folder
 local crashEvent: RemoteEvent
+local stateEvent: UnreliableRemoteEvent
+local driveEvent: UnreliableRemoteEvent
 
 -- In a movie or just spawned: no harm (GearService.IsSafe; brother A 2026-12-11 "nothing should be able to harm you
 -- 15s in"). Required lazily: GearService loads after this service.
@@ -342,15 +349,10 @@ local function make(raft: Model, kind: string)
 	end
 	local model, seat = build(raft, kind, home)
 	local _, yaw, _ = home:ToOrientation()
-	local b: Boat = { raft = raft, kind = kind, model = model, seat = seat, yaw = yaw, yawRate = 0, pos = home.Position, vel = Vector3.zero, home = home, idleSince = os.clock(), bumpAt = 0, blades = {} }
-	local pivot = model:GetPivot()
-	for _, d in model:GetChildren() do
-		if d:IsA("BasePart") and d.Name == "Blade" then
-			table.insert(b.blades, { part = d, offset = pivot:ToObjectSpace(d.CFrame) })
-		end
-	end
+	local b: Boat = { raft = raft, kind = kind, model = model, seat = seat, sim = BoatSim.New(home.Position, yaw), home = home, idleSince = os.clock(), sentAt = 0, posedAt = 0 }
 	boats[raft] = boats[raft] or {}
 	boats[raft][kind] = b
+	byModel[model] = b
 	for _, s in model:GetChildren() do
 		local prompt = (s:FindFirstChild("DrivePrompt") or s:FindFirstChild("RidePrompt")) :: ProximityPrompt?
 		if prompt and (s:IsA("Seat") or s:IsA("VehicleSeat")) then
@@ -372,44 +374,17 @@ local function remove(raft: Model, kind: string)
 	local list = boats[raft]
 	local b = list and list[kind]
 	if b then
+		byModel[b.model] = nil
 		b.model:Destroy()
 		list[kind] = nil
 	end
 end
 
--- Is this spot open water (terrain water at the surface, not land) with nothing solid just ahead?
-local params = RaycastParams.new()
-params.FilterType = Enum.RaycastFilterType.Include
 local function openWater(at: Vector3): boolean
-	params.FilterDescendantsInstances = { workspace.Terrain }
-	local hit = workspace:Raycast(Vector3.new(at.X, SEA_Y + 12, at.Z), Vector3.new(0, -24, 0), params)
-	return hit ~= nil and hit.Material == Enum.Material.Water
+	return BoatSim.OpenWater(at, SEA_Y)
 end
-local ahead = RaycastParams.new()
-ahead.FilterType = Enum.RaycastFilterType.Exclude
 local function blocked(b: Boat, from: Vector3, dir: Vector3, dist: number): boolean
-	local skip: { Instance } = { b.model, folder }
-	for _, p in Players:GetPlayers() do
-		if p.Character then
-			table.insert(skip, p.Character)
-		end
-	end
-	local sea = workspace:FindFirstChild("SeaLoot")
-	if sea then
-		table.insert(skip, sea)
-	end
-	ahead.IgnoreWater = true
-	for _ = 1, 4 do -- look past see-through bits (nets, signs, meshes) to what is solid
-		ahead.FilterDescendantsInstances = skip
-		local hit = workspace:Raycast(from + Vector3.new(0, 1.2, 0), dir * dist, ahead)
-		if not hit then
-			return false
-		elseif hit.Instance.CanCollide then
-			return true
-		end
-		table.insert(skip, hit.Instance)
-	end
-	return false
+	return BoatSim.Blocked(b.model, from, dir, dist)
 end
 
 -- Every rider flies off the boat (up and over the bow) and takes a little damage.
@@ -448,98 +423,95 @@ local function splash(b: Boat, speedFrac: number)
 	end
 end
 
-local function stepBoat(b: Boat, dt: number, now: number)
+local function stepBoat(b: Boat, dt: number, now: number, serverNow: number)
 	local info = Config.BOATS[b.kind]
 	local seat = b.seat
+	local sim = b.sim
 	local driving = seat.Occupant ~= nil
 	local throttle = if driving then seat.ThrottleFloat else 0
 	local steer = if driving then seat.SteerFloat else 0
-	local look = Vector3.new(-math.sin(b.yaw), 0, -math.cos(b.yaw))
-	local right = Vector3.new(-look.Z, 0, look.X)
-	local fwd = b.vel:Dot(look)
-	local side = b.vel:Dot(right)
-	-- thrust toward the wanted speed (backing up is slow); with no throttle the boat glides to a stop
-	local target = throttle * (if throttle < 0 then info.Speed * 0.4 else info.Speed)
-	local accel = if throttle ~= 0 and math.abs(target) > math.abs(fwd) then info.Accel else info.Accel * 0.6
-	fwd += math.clamp(target - fwd, -accel * dt, accel * dt)
-	side *= math.exp(-info.Grip * dt) -- the hull grips the water: sliding stops slowly (drift in turns)
-	-- turning eases in and out, works best when moving (a little on the spot so you can line up)
-	local speedFrac = math.clamp(math.abs(fwd) / info.Speed, 0, 1)
-	local wantRate = -steer * info.Turn * (0.3 + 0.7 * speedFrac) * (if fwd < -0.5 then -1 else 1)
-	b.yawRate += (wantRate - b.yawRate) * math.min(1, dt * 5)
-	b.yaw += b.yawRate * dt
-	b.vel = look * fwd + right * side
-	local move = b.vel * dt
-	if move.Magnitude > 1e-3 then
-		local dir = move.Unit
-		local nose = b.pos + dir * (info.Size.Z / 2)
-		if blocked(b, nose, dir, move.Magnitude + 1.2) or not openWater(b.pos + move + dir * (info.Size.Z / 2)) then
-			if now - b.bumpAt > 0.3 then
-				splash(b, speedFrac)
-				if math.abs(fwd) >= info.Speed * Config.BOAT_CRASH_FRACTION then
-					crash(b, look * (if fwd >= 0 then 1 else -1)) -- too fast: everyone flies off
-				end
-			end
-			b.vel = -b.vel * Config.BOAT_BOUNCE -- bump: bounce back off land, buildings and rafts
-			b.bumpAt = now
-		else
-			b.pos += move
+	local speedFrac, fwd, _side, bumped = BoatSim.Step(sim, info, throttle, steer, dt, BoatSim.Free(b.model, SEA_Y))
+	local look = BoatSim.Look(sim.yaw)
+	if bumped and serverNow - sim.bumpAt > 0.3 then
+		splash(b, speedFrac)
+		if math.abs(fwd) >= info.Speed * Config.BOAT_CRASH_FRACTION then
+			crash(b, look * (if fwd >= 0 then 1 else -1)) -- too fast: everyone flies off
 		end
+		sim.bumpAt = serverNow
 	end
 	-- empty and far from home for a while: drift back to the mooring
-	if not driving and (b.pos - b.home.Position).Magnitude > 30 and now - b.idleSince > Config.BOAT_RETURN_SECONDS then
+	if not driving and (sim.pos - b.home.Position).Magnitude > 30 and now - b.idleSince > Config.BOAT_RETURN_SECONDS then
 		local _, yaw, _ = b.home:ToOrientation()
-		b.pos, b.yaw, b.vel, b.yawRate = b.home.Position, yaw, Vector3.zero, 0
+		b.sim = BoatSim.New(b.home.Position, yaw)
+		sim = b.sim
 		b.idleSince = now
 	end
-	-- the look: bob on the waves, nose up when fast, lean into turns, a shake after a bump
-	local bob = math.sin(now * 1.8 + b.pos.X * 0.05) * 0.14 + speedFrac * 0.25
-	local shake = if now - b.bumpAt < 0.4 then math.sin(now * 60) * 0.05 * (1 - (now - b.bumpAt) / 0.4) else 0
-	local pitch = speedFrac * 0.09 * (if fwd >= 0 then 1 else -1) + math.sin(now * 1.1 + b.pos.Z * 0.04) * 0.02 + shake
-	local roll = math.sin(now * 1.3) * 0.03 + b.yawRate * speedFrac * 0.12 + side / info.Speed * 0.15
-	local cf = CFrame.new(b.pos.X, HULL_Y + bob, b.pos.Z) * CFrame.Angles(0, b.yaw, 0) * CFrame.Angles(pitch, 0, roll)
-	b.model:PivotTo(cf)
-	if #b.blades > 0 then -- the airboat's fan spins with the throttle
-		local spin = now * (6 + math.abs(throttle) * 30)
-		for i, bl in b.blades do
-			bl.part.CFrame = cf * bl.offset * CFrame.Angles(0, 0, spin + i)
-		end
-	end
-	-- water: wake with speed, bow spray when fast, more spray on the side the boat slides toward
-	local hull = b.model.PrimaryPart
-	if hull then
-		local wake = hull:FindFirstChild("Wake", true) :: ParticleEmitter?
-		if wake then
-			wake.Rate = b.vel.Magnitude * 1.5
-		end
-		local fast = math.max(0, speedFrac - Config.BOAT_SPRAY_FRACTION) / (1 - Config.BOAT_SPRAY_FRACTION)
-		local slide = math.clamp(math.abs(side) / 6, 0, 1)
-		local sprayL = hull:FindFirstChild("SprayL", true) :: ParticleEmitter?
-		local sprayR = hull:FindFirstChild("SprayR", true) :: ParticleEmitter?
-		if sprayL and sprayR then
-			sprayL.Rate = fast * 45 + (if side < 0 then slide * 60 else 0)
-			sprayR.Rate = fast * 45 + (if side > 0 then slide * 60 else 0)
-		end
+	-- tell every screen where it is (they glide between these); a resting boat only twice a second
+	local H = Config.BOAT_HANDLING
+	local moving = sim.vel.Magnitude > 0.05 or math.abs(sim.yawRate) > 0.01 or driving
+	if now - b.sentAt >= (if moving then 1 / H.SendHz else 0.5) then
+		b.sentAt = now
+		stateEvent:FireAllClients(b.model, sim.pos, sim.yaw, sim.vel, sim.yawRate, sim.thr, sim.steer, sim.bumpAt, serverNow)
 	end
 	-- warn the driver while a crash is coming (fast, and land or a wall close ahead)
 	local danger = false
 	if driving and fwd >= info.Speed * Config.BOAT_CRASH_FRACTION then
 		local reach = fwd * Config.BOAT_WARN_SECONDS
-		local nose = b.pos + look * (info.Size.Z / 2)
+		local nose = sim.pos + look * (info.Size.Z / 2)
 		danger = blocked(b, nose, look, reach) or not openWater(nose + look * reach) or not openWater(nose + look * reach * 0.5)
 	end
 	if b.model:GetAttribute("SlowDown") ~= danger then
 		b.model:SetAttribute("SlowDown", danger)
 	end
+	-- the server's own copy (prompts, distance checks, riders on the server) moves 10 times a second; each client
+	-- sets the look, spins the airboat fan and runs the wake and spray every frame itself (BoatView.client)
+	if now - b.posedAt >= 0.1 then
+		b.posedAt = now
+		b.model:PivotTo(BoatSim.Pose(sim, info, serverNow, HULL_Y))
+	end
 end
 
 local function step(dt: number)
 	local now = os.clock()
+	local serverNow = workspace:GetServerTimeNow()
 	for _, list in boats do
 		for _, b in list do
-			stepBoat(b, dt, now)
+			stepBoat(b, dt, now, serverNow)
 		end
 	end
+end
+
+-- The driver's client says where its boat is. Take it only if it makes sense; else the server keeps its own.
+local function finite(n: any): boolean
+	return typeof(n) == "number" and n == n and math.abs(n) < 1e6
+end
+local function finiteV(v: any): boolean
+	return typeof(v) == "Vector3" and finite(v.X) and finite(v.Y) and finite(v.Z)
+end
+local function onDrive(player: Player, model: any, pos: any, yaw: any, vel: any, yawRate: any)
+	local b = typeof(model) == "Instance" and byModel[model :: Model]
+	if not b or not finiteV(pos) or not finite(yaw) or not finiteV(vel) or not finite(yawRate) then
+		return
+	end
+	local hum = b.seat.Occupant
+	if not hum or hum.Parent ~= player.Character then
+		return -- only the one at the wheel
+	end
+	local info = Config.BOATS[b.kind]
+	local flatVel = Vector3.new(vel.X, 0, vel.Z)
+	if flatVel.Magnitude > info.Speed * 1.1 or math.abs(yawRate) > info.Turn * 1.5 then
+		return
+	end
+	local sim = b.sim
+	local flatPos = Vector3.new(pos.X, sim.pos.Y, pos.Z)
+	local gap = flatPos - sim.pos
+	if gap.Magnitude > 10 + info.Speed * 0.35 then
+		return -- too far from where the server has it: the client snaps back to the server's boat
+	end
+	if gap.Magnitude > 0.05 and (blocked(b, sim.pos, gap.Unit, gap.Magnitude) or not openWater(flatPos)) then
+		return
+	end
+	sim.pos, sim.yaw, sim.vel, sim.yawRate = flatPos, yaw, flatVel, yawRate
 end
 
 -- The crew's boat of a kind (nil if they have none moored).
@@ -562,6 +534,13 @@ function BoatService.Init()
 	crashEvent = Instance.new("RemoteEvent")
 	crashEvent.Name = "BoatCrash" -- server -> rider: you crashed, fly with this velocity
 	crashEvent.Parent = remotes
+	stateEvent = Instance.new("UnreliableRemoteEvent")
+	stateEvent.Name = "BoatState" -- server -> all: (model, pos, yaw, vel, yawRate, thr, steer, bumpAt, serverTime)
+	stateEvent.Parent = remotes
+	driveEvent = Instance.new("UnreliableRemoteEvent")
+	driveEvent.Name = "BoatDrive" -- driver -> server: (model, pos, yaw, vel, yawRate), checked in onDrive
+	driveEvent.Parent = remotes
+	driveEvent.OnServerEvent:Connect(onDrive)
 end
 
 function BoatService.Start()

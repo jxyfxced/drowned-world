@@ -602,6 +602,31 @@ local Config = {
 		JetSki = { Title = "Jet Ski", Icon = "🛥️", Speed = 52, Accel = 26, Turn = 2.6, Grip = 2.2, Seats = 2, Size = Vector3.new(2.8, 1.2, 7) },
 		Airboat = { Title = "Airboat", Icon = "🌀", Speed = 46, Accel = 17, Turn = 2.1, Grip = 1.3, Seats = 4, Size = Vector3.new(6.5, 1.2, 12) },
 	},
+	-- Boat feel (BoatSim, rework 2026-12-11, brother A: "everything is slop rn"): how input eases in, brakes, turns and
+	-- how the hull rides the water. Per-boat speed/turn/grip stay in BOATS.
+	BOAT_HANDLING = {
+		ThrottleIn = 2.5, -- throttle per second toward full (0.4 s from stop to full power)
+		ThrottleOut = 4, -- per second back to zero when you let go
+		SteerEase = 7, -- how fast steering follows the stick
+		ReverseShare = 0.4, -- top speed backwards, as a share of forward
+		BrakeMult = 2.2, -- pulling back while moving forward slows this many times faster than speeding up
+		CoastMult = 0.5, -- off the throttle: glide down at this share of the boat's acceleration
+		TurnStill = 0.35, -- share of full turning while barely moving
+		TurnTopLoss = 0.2, -- a little wider turns at top speed
+		TurnEase = 5, -- how fast the turn rate follows the steering
+		CarveSlide = 0.35, -- how much a turn throws the stern out (drift)
+		LeanTurn = 0.14, -- lean into turns
+		LeanSlide = 0.15, -- lean while sliding
+		PlaneLift = 0.25, -- studs the hull rises at top speed
+		NoseUp = 0.08, -- nose up at top speed (radians)
+		SquatPitch = 0.06, -- extra nose lift while speeding up
+		SendHz = 20, -- server boat updates per second (the clients glide between them)
+		CorrectRate = 2.5, -- the driver's screen eases toward the server this fast (per second)
+		SnapDistance = 14, -- further off than this: glide back to the server's spot
+	},
+	-- The driver holds the handlebars and sways with the waves (Studio AI generate_animation, 3 s loop: "a person sits on
+	-- a low seat with knees bent forward, holds a boat steering handlebar in front of the chest with both hands...")
+	BOAT_DRIVE_ANIM = "rbxassetid://89696119956746",
 	BOAT_ORDER = { "Dinghy", "JetSki", "Airboat" }, -- mooring order along the raft's east edge
 	BOAT_RETURN_SECONDS = 90, -- left empty this long away from the raft: it drifts home
 	BOAT_BOUNCE = 0.35, -- hitting land or a wall throws you back this much of your speed

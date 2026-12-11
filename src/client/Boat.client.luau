@@ -57,6 +57,10 @@ warnStroke.Color = Color3.new(1, 1, 1)
 warnStroke.Parent = warnCard
 
 local boatConn: RBXScriptConnection? = nil
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local driveTrack: AnimationTrack? = nil
+local driveAnim = Instance.new("Animation")
+driveAnim.AnimationId = Config.BOAT_DRIVE_ANIM
 
 local function watch(char: Model)
 	local hum = char:WaitForChild("Humanoid") :: Humanoid
@@ -77,8 +81,25 @@ local function watch(char: Model)
 			boatConn = boat:GetAttributeChangedSignal("SlowDown"):Connect(show)
 			show()
 		end
+		if driveTrack then
+			driveTrack:Stop(0.25)
+			driveTrack = nil
+		end
 		if inBoat and seat then
 			local driver = seat.Name == "DriverSeat"
+			-- at the wheel: hands on the handlebars (the track plays from our own character, so everyone sees it)
+			local animator = hum:FindFirstChildOfClass("Animator")
+			if driver and animator then
+				local ok, track = pcall(function()
+					return animator:LoadAnimation(driveAnim)
+				end)
+				if ok and track then
+					track.Priority = Enum.AnimationPriority.Action
+					track.Looped = true
+					track:Play(0.3)
+					driveTrack = track
+				end
+			end
 			if HudBus.IsTouch() then
 				card.Text = if driver then "🕹️ Stick to drive · ⬆ Jump out" else "🚤 Riding! ⬆ Jump out"
 			else

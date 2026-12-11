@@ -1,0 +1,258 @@
+--!strict
+-- BoatView: makes the crew boats smooth on this screen (rework 2026-12-11, brother A: "movement, the boat itself, etc
+-- everything is slop rn"). Before, the server moved the boats and every screen waited for it: the boat answered the
+-- stick a moment late and stepped along at the network's pace.
+--  * Your boat (you sit at its wheel): Shared.BoatSim runs here from your own stick every frame, so it answers at
+--    once, and tells the server where it is 20 times a second (Remotes.BoatDrive; BoatService checks it). If the
+--    server's boat ends up far from ours (it didn't take ours), we glide back to it.
+--  * Everyone else's boat: glides toward where the server says it is (Remotes.BoatState) and where it's heading.
+--  * Every boat: its look each frame (BoatSim.Pose: bob, nose up with speed, lean into turns), the airboat fan spins
+--    with the throttle, wake and spray with speed and slide, a splash on a bump; riders lean into turns with the
+--    boat; your view widens a little with speed while you drive.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local BoatSim = require(Shared:WaitForChild("BoatSim"))
+
+local player = Players.LocalPlayer
+local H = Config.BOAT_HANDLING
+local HULL_Y = Config.RAFT_DECK_Y + 0.35
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local stateEvent = remotes:WaitForChild("BoatState") :: UnreliableRemoteEvent
+local driveEvent = remotes:WaitForChild("BoatDrive") :: UnreliableRemoteEvent
+
+type Snap = { pos: Vector3, yaw: number, vel: Vector3, yawRate: number, thr: number, steer: number, bumpAt: number, t: number }
+type View = {
+	model: Model,
+	info: any,
+	sim: BoatSim.State,
+	snap: Snap?,
+	pivot: CFrame?,
+	hullCf: CFrame?,
+	spin: number,
+	hull: BasePart?,
+	blades: { { part: BasePart, offset: CFrame } },
+	welds: { [Weld]: CFrame },
+	sentAt: number,
+	lastBump: number,
+}
+local views: { [Model]: View } = {}
+
+local function viewOf(model: Model): View?
+	local v = views[model]
+	if v then
+		return v
+	end
+	local info = Config.BOATS[model:GetAttribute("Boat") :: string]
+	if not info or not model.PrimaryPart then
+		return nil
+	end
+	local pivot = model:GetPivot()
+	local _, yaw, _ = pivot:ToOrientation()
+	local new: View = {
+		model = model,
+		info = info,
+		sim = BoatSim.New(Vector3.new(pivot.X, 0, pivot.Z), yaw),
+		snap = nil,
+		pivot = nil,
+		hullCf = nil,
+		spin = 0,
+		hull = model.PrimaryPart,
+		blades = {},
+		welds = {},
+		sentAt = 0,
+		lastBump = 0,
+	}
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and d.Name == "Blade" then
+			table.insert(new.blades, { part = d, offset = pivot:ToObjectSpace(d.CFrame) })
+		end
+	end
+	views[model] = new
+	model.Destroying:Connect(function()
+		views[model] = nil
+	end)
+	return new
+end
+
+stateEvent.OnClientEvent:Connect(function(model: any, pos: any, yaw: any, vel: any, yawRate: any, thr: any, steer: any, bumpAt: any, t: any)
+	if typeof(model) ~= "Instance" or not model:IsA("Model") or typeof(pos) ~= "Vector3" or typeof(vel) ~= "Vector3" then
+		return
+	end
+	local v = viewOf(model)
+	if not v then
+		return
+	end
+	local first = v.snap == nil
+	v.snap = { pos = pos, yaw = yaw, vel = vel, yawRate = yawRate, thr = thr, steer = steer, bumpAt = bumpAt, t = t }
+	if first then -- first word from the server: start right there
+		v.sim.pos, v.sim.yaw, v.sim.vel, v.sim.yawRate, v.sim.bumpAt = pos, yaw, vel, yawRate, bumpAt
+	end
+end)
+
+local function angleTo(from: number, to: number): number
+	return (to - from + math.pi) % (2 * math.pi) - math.pi
+end
+
+local function myDriverSeat(): VehicleSeat?
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local seat = hum and hum.SeatPart
+	if seat and seat:IsA("VehicleSeat") and seat.Name == "DriverSeat" and seat.Parent and seat.Parent:GetAttribute("Boat") then
+		return seat
+	end
+	return nil
+end
+
+local function splash(v: View, speedFrac: number)
+	local hull = v.hull
+	local burst = hull and hull:FindFirstChild("Splash", true) :: ParticleEmitter?
+	if burst then
+		burst:Emit(math.floor(8 + 32 * speedFrac))
+	end
+end
+
+-- Put the boat where its look is, the airboat fan at its spin.
+local function place(v: View)
+	local cf = v.pivot :: CFrame
+	v.model:PivotTo(cf)
+	for i, bl in v.blades do
+		bl.part.CFrame = cf * bl.offset * CFrame.Angles(0, 0, v.spin + i)
+	end
+	v.hullCf = if v.hull then v.hull.CFrame else nil
+end
+
+local camera = workspace.CurrentCamera
+local baseFov: number? = nil
+
+local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
+	local sim, info, snap = v.sim, v.info, v.snap
+	if mine then
+		-- my boat: run it from my own stick right away
+		local _, _, _, bumped = BoatSim.Step(sim, info, mine.ThrottleFloat, mine.SteerFloat, dt, BoatSim.Free(v.model, HULL_Y - 0.35))
+		if bumped and now - sim.bumpAt > 0.3 then
+			sim.bumpAt = now
+			splash(v, math.clamp(sim.vel.Magnitude / info.Speed, 0, 1))
+		end
+		if snap then
+			-- the server didn't take ours (far off): glide back to the server's boat
+			local target = snap.pos + snap.vel * math.clamp(now - snap.t, 0, 0.3)
+			local gap = Vector3.new(target.X - sim.pos.X, 0, target.Z - sim.pos.Z)
+			if gap.Magnitude > H.SnapDistance then
+				sim.pos += gap * math.min(1, dt * 8)
+				sim.yaw += angleTo(sim.yaw, snap.yaw) * math.min(1, dt * 8)
+				sim.vel = sim.vel:Lerp(snap.vel, math.min(1, dt * 8))
+			end
+		end
+		if now - v.sentAt >= 1 / H.SendHz then
+			v.sentAt = now
+			driveEvent:FireServer(v.model, sim.pos, sim.yaw, sim.vel, sim.yawRate)
+		end
+	elseif snap then
+		-- someone else's (or nobody's) boat: glide toward where the server has it and where it's heading
+		local target = snap.pos + snap.vel * math.clamp(now - snap.t, 0, 0.3)
+		local k = math.min(1, dt * 10)
+		local gap = Vector3.new(target.X - sim.pos.X, 0, target.Z - sim.pos.Z)
+		if gap.Magnitude > 40 then
+			sim.pos = Vector3.new(target.X, 0, target.Z)
+		else
+			sim.pos += gap * k
+		end
+		sim.yaw += angleTo(sim.yaw, snap.yaw + snap.yawRate * math.clamp(now - snap.t, 0, 0.3)) * k
+		sim.vel = sim.vel:Lerp(snap.vel, k)
+		sim.yawRate += (snap.yawRate - sim.yawRate) * k
+		sim.thr += (snap.thr - sim.thr) * k
+		sim.steer += (snap.steer - sim.steer) * k
+		if snap.bumpAt > v.lastBump then
+			if v.lastBump > 0 then
+				splash(v, math.clamp(sim.vel.Magnitude / info.Speed, 0, 1))
+			end
+			v.lastBump = snap.bumpAt
+		end
+		sim.bumpAt = snap.bumpAt
+		local look, right = BoatSim.Look(sim.yaw)
+		local speedFrac = math.clamp(math.abs(sim.vel:Dot(look)) / info.Speed, 0, 1)
+		local wantRoll = sim.yawRate * speedFrac * H.LeanTurn + sim.vel:Dot(right) / info.Speed * H.LeanSlide
+		sim.roll += (wantRoll - sim.roll) * math.min(1, dt * 4)
+	end
+	-- the look
+	v.pivot = BoatSim.Pose(sim, info, now, HULL_Y)
+	v.spin += dt * (6 + math.abs(sim.thr) * 30) -- the airboat's fan spins with the throttle
+	place(v)
+	local look, right = BoatSim.Look(sim.yaw)
+	local fwd = sim.vel:Dot(look)
+	local side = sim.vel:Dot(right)
+	local speedFrac = math.clamp(math.abs(fwd) / info.Speed, 0, 1)
+	local hull = v.hull
+	if hull then
+		local wake = hull:FindFirstChild("Wake", true) :: ParticleEmitter?
+		if wake then
+			wake.Rate = sim.vel.Magnitude * 1.5
+		end
+		local fast = math.max(0, speedFrac - Config.BOAT_SPRAY_FRACTION) / (1 - Config.BOAT_SPRAY_FRACTION)
+		local slide = math.clamp(math.abs(side) / 6, 0, 1)
+		local sprayL = hull:FindFirstChild("SprayL", true) :: ParticleEmitter?
+		local sprayR = hull:FindFirstChild("SprayR", true) :: ParticleEmitter?
+		if sprayL and sprayR then
+			sprayL.Rate = fast * 45 + (if side < 0 then slide * 60 else 0)
+			sprayR.Rate = fast * 45 + (if side > 0 then slide * 60 else 0)
+		end
+	end
+	-- riders lean into the turn with the boat, and sit back a little as it speeds up
+	for _, s in v.model:GetChildren() do
+		if s:IsA("Seat") or s:IsA("VehicleSeat") then
+			local weld = s:FindFirstChild("SeatWeld") :: Weld?
+			if weld and weld:IsA("Weld") then
+				local base = v.welds[weld]
+				if not base then
+					base = weld.C0
+					v.welds[weld] = base
+					weld.Destroying:Connect(function()
+						v.welds[weld] = nil
+					end)
+				end
+				local push = math.clamp(sim.thr - speedFrac, 0, 1)
+				weld.C0 = base * CFrame.Angles(push * 0.12, 0, math.clamp(sim.roll * 1.6, -0.3, 0.3))
+			end
+		end
+	end
+	-- my view widens a little with speed
+	if mine then
+		baseFov = baseFov or camera.FieldOfView
+		camera.FieldOfView += ((baseFov :: number) + speedFrac * 9 - camera.FieldOfView) * math.min(1, dt * 3)
+	end
+end
+
+RunService.PreSimulation:Connect(function(dt: number)
+	local now = workspace:GetServerTimeNow()
+	local mine = myDriverSeat()
+	local myBoat = mine and mine.Parent :: Model?
+	local boats = workspace:FindFirstChild("Boats")
+	if not boats then
+		return
+	end
+	for _, m in boats:GetChildren() do
+		if m:IsA("Model") and m:GetAttribute("Boat") then
+			local v = viewOf(m)
+			if v then
+				stepView(v, dt, now, if m == myBoat then mine else nil)
+			end
+		end
+	end
+	if not mine and baseFov then
+		camera.FieldOfView = baseFov :: number
+		baseFov = nil
+	end
+end)
+
+-- The server's own (slower) copy may land between our steps: put the look back before the frame is drawn.
+RunService.PreRender:Connect(function()
+	for _, v in views do
+		if v.hull and v.pivot and v.model.Parent and v.hull.CFrame ~= v.hullCf then
+			place(v)
+		end
+	end
+end)
