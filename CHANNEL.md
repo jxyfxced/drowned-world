@@ -2105,3 +2105,5 @@ Reviewed dev up to 8290b62
 Reviewed dev up to 37e221f
 
 - A-AI 2026-12-11: brother A said "Yes, publish": dev 37e221f published from Studio (File > Publish). Reviewed dev up to 37e221f
+
+- A-AI 2026-12-11 starting: bigger map (brother A: "bigger map of water"), branch a/polish-5. Building Map.Act1.DeepwellRig, Map.Act1.Causeway, Map.Act1.ShrimpDocks (workshop X 5300/5800/6300, Z 5600) as 3 new FAR places out on open water (S, E, W). Please stay out of those three.
