@@ -218,7 +218,7 @@ end
 local function hideHud()
 	hiddenGuis = {}
 	for _, g in playerGui:GetChildren() do
-		if g:IsA("ScreenGui") and g ~= gui and g.Enabled then
+		if g:IsA("ScreenGui") and g ~= gui and g.Enabled and g:GetAttribute("KeepInCutscene") ~= true then
 			g.Enabled = false
 			table.insert(hiddenGuis, g)
 		end

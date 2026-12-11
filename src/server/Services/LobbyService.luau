@@ -25,6 +25,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TeleportService = game:GetService("TeleportService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local CrewService = require(script.Parent:WaitForChild("CrewService"))
@@ -46,6 +47,72 @@ type Boat = { index: number, kind: string, model: Model, centre: Vector3, member
 local remote: RemoteEvent
 local root: Folder
 local boats: { Boat } = {}
+
+-- One run per server (Config.LOBBY.JoinWindow; brother A 2026-12-11). runStarted = os.clock() when the first crew
+-- sailed; nil = no run yet (or everyone has left the sea). Workspace attributes for the Dock HUD:
+-- "RunOpen" (false = this server's run sailed: PLAY / a dome go to a new server), "RunClosesAt" (server time).
+local runStarted: number? = nil
+local function runPlayers(): number
+	local n = 0
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("InLobby") ~= true then
+			n += 1
+		end
+	end
+	return n
+end
+local function windowLeft(): number?
+	return if runStarted then C.JoinWindow - (os.clock() - runStarted) else nil
+end
+local function runOpen(extra: number?): boolean
+	-- Studio tests only: workspace attribute DebugRunClosed = true acts as if this server's run sailed long ago.
+	if workspace:GetAttribute("DebugRunClosed") == true and game:GetService("RunService"):IsStudio() then
+		return false
+	end
+	local left = windowLeft()
+	if left == nil then
+		return true
+	end
+	return left > -0.5 and runPlayers() + (extra or 0) <= (C.RunMax or Players.MaxPlayers)
+end
+local function publishRun()
+	local open = runOpen()
+	if workspace:GetAttribute("RunOpen") ~= open then
+		workspace:SetAttribute("RunOpen", open)
+	end
+end
+-- This server's run already sailed: off to a fresh server's Dock, together (a dome's group stays one group).
+local function toNewServer(members: { Player })
+	local list = {}
+	for _, m in members do
+		if m.Parent == Players then
+			m:SetAttribute("LobbyBoat", nil)
+			m:SetAttribute("LobbyNotice", "NewGame")
+			table.insert(list, m)
+		end
+	end
+	if #list == 0 then
+		return
+	end
+	task.spawn(function()
+		local ok, err = pcall(function()
+			TeleportService:TeleportAsync(game.PlaceId, list)
+		end)
+		if not ok then
+			warn(`[LobbyService] new-server teleport failed: {err}`)
+			for _, m in list do
+				if m.Parent == Players then
+					m:SetAttribute("LobbyNotice", "NoServer")
+					task.delay(4, function()
+						if m.Parent == Players and m:GetAttribute("LobbyNotice") == "NoServer" then
+							m:SetAttribute("LobbyNotice", nil)
+						end
+					end)
+				end
+			end
+		end
+	end)
+end
 local spawns: { BasePart } = {}
 local spawnFallback = C.Origin + Vector3.new(0, 4, 48)
 local lastLeave: { [Player]: number } = {}
@@ -328,13 +395,20 @@ local function updateSign(boat: Boat)
 	local status = sign and sign:FindFirstChild("Status", true)
 	if status and status:IsA("TextLabel") then
 		local seats = if boat.kind == "Private" then seatCount() else C.EveryoneSeats
-		status.Text = if boat.left then `👥 {count}/{seats} · GO IN {math.ceil(boat.left)}`
+		status.Text = if not runOpen() then (if boat.left then `⛵ NEW GAME IN {math.ceil(boat.left)}` else "⛵ New game")
+			elseif boat.left then `👥 {count}/{seats} · GO IN {math.ceil(boat.left)}`
 			else `👥 {count}/{seats} · {if boat.kind == "Private" then "You + friends" else "Play with all"}`
 	end
 end
 
 -- Off the Dock: the boat's players are one crew and go to their raft; the voyage starts.
 local function launchGroup(members: { Player }, big: boolean?)
+	if not runStarted then -- the first crew to sail starts this server's run, and its day 1 morning
+		runStarted = os.clock()
+		workspace:SetAttribute("RunClosesAt", workspace:GetServerTimeNow() + C.JoinWindow)
+		local DayCycleService = require(script.Parent:WaitForChild("DayCycleService")) :: any
+		DayCycleService.StartRun()
+	end
 	local leader: Player? = nil
 	for _, m in members do
 		if m.Parent == Players then
@@ -375,6 +449,10 @@ local function launch(boat: Boat)
 	table.clear(boat.members)
 	boat.left = nil
 	updateSign(boat)
+	if not runOpen(#members) then
+		toNewServer(members)
+		return
+	end
 	-- Everyone pad (brother A 2026-12-10: "multiplayer bigger than private, enough for 25"): one crew of up to
 	-- EVERYONE_CREW_SIZE, in the order they stepped in. Private pad: one crew of Seats.
 	local size = if boat.kind == "Everyone" then Config.EVERYONE_CREW_SIZE else seatCount()
@@ -402,6 +480,11 @@ local function areFriends(a: Player, b: Player): boolean?
 end
 
 local function tick(dt: number)
+	if runStarted and runPlayers() == 0 and (windowLeft() or 0) <= 0 then
+		runStarted = nil -- the sea is empty again: the next crew to sail starts a fresh run
+		workspace:SetAttribute("RunClosesAt", nil)
+	end
+	publishRun()
 	-- Who stands on which boat (the server checks real positions; a client never says it).
 	for _, player in Players:GetPlayers() do
 		if player:GetAttribute("InLobby") ~= true then
@@ -450,6 +533,11 @@ local function tick(dt: number)
 		if #boat.members == 0 then
 			boat.left = nil
 		elseif boat.left then
+			-- A run sailed a moment ago: this dome leaves before the join window shuts, so it is never far behind.
+			local wl = windowLeft()
+			if wl and wl > 0 then
+				boat.left = math.min(boat.left, wl)
+			end
 			if boat.kind == "Private" and #boat.members >= seatCount() then
 				boat.left = math.min(boat.left, C.FullCountdown)
 			end
@@ -529,6 +617,10 @@ local function onRequest(player: Player, action: any, arg: any)
 			return
 		end
 		lastLeave[player] = now
+		if not runOpen(1) then -- this server's run already sailed: a fresh server for you
+			toNewServer({ player })
+			return
+		end
 		local char = player.Character
 		for _, boat in boats do
 			if boat.kind == "Everyone" and char then

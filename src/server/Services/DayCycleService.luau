@@ -28,6 +28,14 @@ local function setLighting(isNight: boolean, phaseProgress: number)
 	end
 end
 
+-- The server's run begins (LobbyService, the first crew sails): the clock starts again at morning of day 1, so the
+-- crews that sail in the join window all start their first day together (brother A 2026-12-11).
+function DayCycleService.StartRun()
+	elapsed = 0
+	serverDay = 1
+	workspace:SetAttribute("ServerDay", serverDay)
+end
+
 function DayCycleService.Init()
 	workspace:SetAttribute("ServerDay", serverDay)
 	workspace:SetAttribute("IsNight", false)

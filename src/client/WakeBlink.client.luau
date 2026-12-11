@@ -319,7 +319,7 @@ local function wakeScene(): boolean
 	player:SetAttribute("InCutscene", "Wake")
 	local hiddenGuis = {}
 	for _, g in player.PlayerGui:GetChildren() do
-		if g:IsA("ScreenGui") and g.Enabled and g ~= gui then
+		if g:IsA("ScreenGui") and g.Enabled and g ~= gui and g:GetAttribute("KeepInCutscene") ~= true then
 			g.Enabled = false
 			table.insert(hiddenGuis, g)
 		end

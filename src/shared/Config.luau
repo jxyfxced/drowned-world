@@ -1344,10 +1344,11 @@ local Config = {
 	-- TODO(brother): change any wording you like (keep each Text short: about 120 letters fits one cutscene shot).
 	-- Goals card after the opening movie (99 Nights' black "Survive 99 Nights / Finding the missing children will help"
 	-- card, brother A's screenshots 2026-12-09): lines fade in one by one on black. IntroGoals.client.
+	-- Three lines only (brother A 2026-12-11: "too much text ... have only 3 lines"); was 5 (two small sub-lines).
 	INTRO_GOALS = {
 		{ Text = "Survive 100 days" },
-		{ Text = "Find your family", Sub = "Sail east to the Last City" },
-		{ Text = "Find the missing people", Sub = "They will help you" },
+		{ Text = "Sail east to find your family" },
+		{ Text = "Find missing people to help you" },
 	},
 	-- "What happened" comic pop-up at the Dock (StoryBoard.client; brother A 2026-12-10, like 99 Nights' opening
 	-- board). Image = a black-and-white comic panel (tools/make-comic.py from Studio shots; docs/assets.md); Text = one
@@ -2442,6 +2443,12 @@ local Config = {
 		Origin = Vector3.new(0, 0, -6000), -- where the Dock's Anchor goes (docs/map.md: Map.Lobby)
 		Seats = 4, -- players per boat (= max crew)
 		Countdown = 20, -- 🌊 EVERYONE pad: seconds after the first player steps in
+		-- One run per server (brother A 2026-12-11: "a crew shouldn't be able to sail into a server run that already
+		-- started unless it's been less than 25s and isn't at max capacity"). The first crew to sail starts the run
+		-- (and the day clock at morning, day 1); other domes can still sail for JoinWindow seconds (their countdown is
+		-- cut to fit), so everyone is at most that far behind. After that a dome (or PLAY) sends you to a new server.
+		JoinWindow = 25,
+		RunMax = nil :: number?, -- most players in one run; nil = the server's MaxPlayers
 		PrivateCountdown = 10, -- 🔒 PRIVATE pad (you + Roblox friends)
 		FullCountdown = 3, -- a full private pad leaves this soon
 		EveryoneSeats = 25, -- the Everyone pad: up to EVERYONE_CREW_SIZE players sail as one big crew

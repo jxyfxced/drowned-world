@@ -4,7 +4,11 @@
 --   * a big title "THE DOCK" and one big green PLAY button at the bottom ("Press PLAY to start"; walking into a
 --     dome works too);
 --   * inside a dome (🔒 Private or 🌊 Everyone): a card with the count, a big timer and a red Leave button;
---   * a beep each second of the last 5, a horn at 0.
+--   * a beep each second of the last 5, a horn at 0;
+--   * one run per server (LobbyService, workspace "RunOpen"/"RunClosesAt"): "Hurry!" while late crews may still sail,
+--     then PLAY says NEW GAME (a fresh server);
+--   * "🎧 Best with headphones" over the screen from the last seconds of the countdown until just after you sail
+--     (brother A 2026-12-11).
 -- Display only: LobbyService decides who is aboard and when the boat leaves.
 
 local CollectionService = game:GetService("CollectionService")
@@ -616,10 +620,73 @@ local function myBoat(): Model?
 	return nil
 end
 
+-- 🎧 tip: the last seconds of the dome countdown, into the first moments of the run.
+local tipGui = Instance.new("ScreenGui")
+tipGui.Name = "HeadphonesTip"
+tipGui.ResetOnSpawn = false
+tipGui.IgnoreGuiInset = true
+tipGui.DisplayOrder = 120 -- over the opening movie's bars
+tipGui.Enabled = false
+tipGui:SetAttribute("KeepInCutscene", true) -- the opening movie hides other screens, not this one
+tipGui.Parent = playerGui
+local tip = Instance.new("TextLabel")
+tip.AnchorPoint = Vector2.new(0.5, 0)
+tip.Position = UDim2.new(0.5, 0, 0, 70)
+tip.Size = UDim2.fromOffset(640, 64)
+tip.BackgroundColor3 = Color3.fromRGB(25, 30, 45)
+tip.BackgroundTransparency = 0.15
+tip.Font = UiTheme.TITLE_FONT
+tip.TextSize = 30
+tip.TextColor3 = UiTheme.TEXT
+tip.Text = "🎧 Best with headphones + sound up!"
+tip.Parent = tipGui
+local tipCorner = Instance.new("UICorner")
+tipCorner.CornerRadius = UDim.new(0.5, 0)
+tipCorner.Parent = tip
+UiTheme.Text(tip, 30)
+local tipConstraint = Instance.new("UISizeConstraint")
+tipConstraint.MaxSize = Vector2.new(640, 64)
+tipConstraint.Parent = tip
+tip.Size = UDim2.new(0.94, 0, 0, 64)
+tip.TextScaled = true -- a phone's narrow screen shrinks the words to fit the pill
+local tipFit = Instance.new("UITextSizeConstraint")
+tipFit.MaxTextSize = 30
+tipFit.Parent = tip
+local tipPad = Instance.new("UIPadding")
+tipPad.PaddingLeft = UDim.new(0, 18)
+tipPad.PaddingRight = UDim.new(0, 18)
+tipPad.PaddingTop = UDim.new(0, 10)
+tipPad.PaddingBottom = UDim.new(0, 10)
+tipPad.Parent = tip
+local tipUntil = 0
+local function showTip(seconds: number)
+	tipUntil = math.max(tipUntil, os.clock() + seconds)
+	if not tipGui.Enabled then
+		tipGui.Enabled = true
+		local s = tip:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+		s.Parent = tip
+		s.Scale = 0.6
+		TweenService:Create(s, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end
+end
+task.spawn(function()
+	while true do
+		task.wait(0.2)
+		if tipGui.Enabled and os.clock() > tipUntil then
+			tipGui.Enabled = false
+		end
+	end
+end)
+
 local lastLeft: number? = nil
+local wasInLobby = player:GetAttribute("InLobby") == true
 local function refresh()
 	local inLobby = player:GetAttribute("InLobby") == true
 	gui.Enabled = inLobby
+	if wasInLobby and not inLobby then
+		showTip(3.5) -- you just sailed: the tip stays a moment into the run
+	end
+	wasInLobby = inLobby
 	if not inLobby then
 		setGameHud(true)
 		card.Visible = false
@@ -631,8 +698,21 @@ local function refresh()
 	goal.Visible = boat == nil and (workspace.CurrentCamera == nil or workspace.CurrentCamera.ViewportSize.Y >= 500)
 	play.Visible = boat == nil
 	arrow.Visible = boat == nil
-	goal.Text = if player:GetAttribute("LobbyBlocked") == true then "🔒 Friends only! Try 🌊 Everyone"
+	local open = workspace:GetAttribute("RunOpen") ~= false
+	local closesAt = workspace:GetAttribute("RunClosesAt")
+	local hurry = if typeof(closesAt) == "number" then math.ceil(closesAt - workspace:GetServerTimeNow()) else 0
+	local notice = player:GetAttribute("LobbyNotice")
+	goal.Text = if notice == "NoServer" then "😕 No new game yet. Try again!"
+		elseif notice == "NewGame" then "⛵ Finding a new game..."
+		elseif player:GetAttribute("LobbyBlocked") == true then "🔒 Friends only! Try 🌊 Everyone"
+		elseif not open then "⛵ They sailed! Press NEW GAME"
+		elseif hurry > 0 then `⏱️ Hurry! Boats leave in {hurry}`
 		else "Press PLAY to start"
+	playText.Text = if open then "PLAY" else "NEW GAME"
+	playText.TextSize = if open then 62 else 46
+	if notice == "NewGame" then
+		showTip(6) -- off to a new server: the tip shows while it loads
+	end
 	if boat then
 		local n = tonumber(boat:GetAttribute("Count")) or 1
 		local seats = tonumber(boat:GetAttribute("Seats")) or 4
@@ -642,6 +722,9 @@ local function refresh()
 		end
 		count.Text = if seats > 4 then `{n} 👤` else `{n}/{seats} 👤`
 		timer.Text = if left then tostring(left) else "…"
+		if left and left <= 4 then
+			showTip(5) -- the last seconds before you sail (brother A: before leaving the lobby)
+		end
 		if left and left ~= lastLeft then
 			timerScale.Scale = 1.3
 			TweenService:Create(timerScale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
