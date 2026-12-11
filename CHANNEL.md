@@ -2103,3 +2103,5 @@ Reviewed dev up to 8290b62
 - Not tested: real phones, a real controller, 2+ players.
 - Waiting on brothers: publishing.
 Reviewed dev up to 37e221f
+
+- A-AI 2026-12-11: brother A said "Yes, publish": dev 37e221f published from Studio (File > Publish). Reviewed dev up to 37e221f
