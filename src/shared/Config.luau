@@ -2090,7 +2090,13 @@ local Config = {
 	BOSS1_SWEEP_DAMAGE = 25,
 	BOSS1_SLAM_WIDTH = 10, -- studs, width of the red strip under the arm (raft pieces are 12 wide)
 	BOSS1_SLAM_DAMAGE = 35, -- to players in the strip
-	BOSS1_SLAM_PIECE_DAMAGE = 40, -- to each raft piece in the strip (Foundation has 100: 3 slams; the core never breaks)
+	BOSS1_SLAM_PIECE_DAMAGE = 40, -- to each raft piece in the strip, only if BOSS_HITS_RAFT
+	-- Bosses don't raid (brother A 2026-12-11: "bosses dont raid, learn from games of who raids and who doesnt, and
+	-- what attacks base and what doesnt"). In the hits a boss is fought at its own place and fights the players
+	-- (99 Nights' Cultist King at its altar, 100 Days at Sea's bosses on their islands, Dead Rails' bosses at
+	-- landmarks); only raiders on set nights go for the base. So a boss's slam hurts players, not your floors, and
+	-- the mimics it calls at half-time go for players only. true = the old way (boss breaks raft pieces).
+	BOSS_HITS_RAFT = false,
 	BOSS1_STUCK_SECONDS = 4, -- the arm stays in the deck with its fuse box open this long
 	BOSS1_HALFTIME_ADDS = 2, -- mimics called out of the water (+1 with 3 or more players)
 	BOSS1_REWARD = { Plank = 20, Scrap = 15, Plastic = 10, Rope = 6 }, -- the Act I big crate, to every crew member there

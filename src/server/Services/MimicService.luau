@@ -639,7 +639,8 @@ local function step(m: Mimic, dt: number, now: number)
 	-- Revealed: nearest living player close to it and outside the light, else the nearest floor outside the light,
 	-- else it circles the edge and waits.
 	local targetRoot, targetHumanoid = nearestPlayer(here, core, Config.MIMIC_AGGRO_RANGE, dark)
-	local piece = if targetRoot then nil else nearestOutside(raft, here, circles)
+	-- PlayersOnly (a boss's half-time helpers, Config.BOSS_HITS_RAFT): never bites floors, only players.
+	local piece = if targetRoot or m.model:GetAttribute("PlayersOnly") == true then nil else nearestOutside(raft, here, circles)
 
 	local targetPos: Vector3
 	if targetRoot then

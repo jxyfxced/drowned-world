@@ -8,7 +8,8 @@
 --
 -- Act I attacks (every one shows a red telegraph for BOSS_TELEGRAPH_SECONDS first):
 --   Sweep    - a red circle follows one player, stops, then the floodlight beam hits it.
---   Slam     - a light-pole arm falls across the raft along a red strip: damages players and raft pieces under it.
+--   Slam     - a light-pole arm falls across the raft along a red strip: damages players under it (raft pieces only
+--              if Config.BOSS_HITS_RAFT: bosses don't raid).
 --              The arm then stays in the deck BOSS1_STUCK_SECONDS with its fuse box open (the weak spot).
 --   Halftime - 2–3 night mimics come out of the water at the BossSpawn parts (MimicService.SpawnAt).
 -- Win: every fuse box broken. Lose: nobody in the fight is alive; the boss sinks, players respawn at
@@ -421,8 +422,10 @@ local function slam(fight: Fight)
 			table.insert(hits, { x = child:GetAttribute("GridX") :: number, z = child:GetAttribute("GridZ") :: number })
 		end
 	end
-	for _, h in hits do
-		RaftService.Damage(fight.raft, h.x, h.z, Config.BOSS1_SLAM_PIECE_DAMAGE)
+	if Config.BOSS_HITS_RAFT then -- bosses don't raid: off by default (Config.BOSS_HITS_RAFT)
+		for _, h in hits do
+			RaftService.Damage(fight.raft, h.x, h.z, Config.BOSS1_SLAM_PIECE_DAMAGE)
+		end
 	end
 
 	-- Stuck: the fuse box is open.
@@ -467,6 +470,9 @@ local function halftime(fight: Fight)
 		if running(fight) then
 			local mimic = MimicService.SpawnAt(fight.raft, ring.pos)
 			if mimic then
+				if not Config.BOSS_HITS_RAFT then
+					mimic:SetAttribute("PlayersOnly", true) -- a boss's helpers fight the crew, not the raft
+				end
 				table.insert(fight.adds, mimic)
 			end
 		end

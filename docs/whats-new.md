@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Bosses don't raid (2026-12-11):** bosses fight you, not your raft: the Scoreboard's slam no longer breaks your floors, and the mimics it calls only go after players. Only raiders and aliens on their set nights go for your raft.
 - **Dome counts (2026-12-11):** each dome always shows how full it is, over the dome and on your screen when you step in: Private now fits 5 (x/5), Everyone fits 25 (x/25).
 - **"6 7" on the Scoreboard (2026-12-11):** when you hit the Scoreboard boss, its numbers spin, and sometimes they stop on 6 - 7.
 - **Character classes (2026-12-11):** four new top classes in the shop: Pirate (starts with a machete and coins), Ninja (2x hits on mimics), Vampire (lots of health, 2x hits on Glowjaw) and Robot (tough, 2x hits on aliens).
