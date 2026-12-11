@@ -31,7 +31,7 @@ local Config = {
 	ALLIANCE_MAX_CREWS = 2,
 
 	-- Survival (SurvivalService). One day+night = 240 s.
-	MAX_HEALTH = 100,
+	MAX_HEALTH = 115, -- was 100; brother A 2026-12-10 "make it a bit harder to die just a bit" (+15%: every hit, fall and starve tick is ~13% less of you)
 	MAX_HUNGER = 100,
 	MAX_THIRST = 100,
 	HUNGER_DRAIN_PER_SEC = 100 / 480, -- full -> empty in 2 days

@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- 2026-12-10 (tougher + diamonds): You are a bit harder to kill (more health, same hits). On phones the 💎 counter now sits right down in the bottom-left corner. The game page shows only the new monster-raft picture.
 - 2026-12-10 (lobby phone fix): **Phones: no more blinking buttons in the lobby.** The action buttons and menu now stay hidden at the Dock and come back when you sail.
 - 2026-12-10 (controllers): You can play with an Xbox, PlayStation or any other controller: the trigger uses your tool, the bumpers switch tools, the D-pad opens the bag and log. A new 🎮 Controls screen shows every button for PC, phone, Xbox, PlayStation and other controllers.
 - 2026-12-10 (real wings + bites): Birds are now one real bird each whose own wings bend and flap (no stuck-on wings): a white gull, a teal cormorant and a warm-brown pelican. Iguanas, dogs, mutants and mimics now lunge forward and snap when they bite you.

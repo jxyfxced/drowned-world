@@ -203,7 +203,7 @@ local function applyHealth(player: Player)
 		return
 	end
 	local bonus = if perks and player:GetAttribute("InLobby") ~= true then perks.HealthBonus or 0 else 0
-	local max = 100 + bonus
+	local max = Config.MAX_HEALTH + bonus
 	if humanoid.MaxHealth ~= max then
 		local full = humanoid.Health >= humanoid.MaxHealth
 		humanoid.MaxHealth = max

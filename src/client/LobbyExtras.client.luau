@@ -55,7 +55,7 @@ end
 local pearls = Instance.new("TextLabel")
 pearls.Name = "Pearls"
 -- Bottom-left corner on a dark pill with a green + (brother A 2026-12-10: "diamonds go on bottom left corner with +
--- button"), like the hits' currency. On a phone it sits just above the thumbstick. The + opens Quests, where Sea
+-- button"), like the hits' currency. The + opens Quests, where Sea
 -- Glass is earned (a Robux shop behind it waits on the brothers).
 pearls.AnchorPoint = Vector2.new(0, 1)
 pearls.Position = UDim2.new(0, 14, 1, -14)
@@ -170,7 +170,7 @@ local function fitButtons()
 	local cam = workspace.CurrentCamera
 	local short = cam ~= nil and cam.ViewportSize.Y < 500
 	-- phones: the grid starts at the very top (brother A 2026-12-10 "move up, it's all over the jump button") and the
-	-- buttons shrink a bit; the pearl counter moves up off the thumbstick
+	-- buttons shrink a bit
 	local y, step = if short then 0 else 0.36, if short then 78 else 96
 	local first = if short then 42 else 0
 	for i, name in { "Quests", "Badges", "Calendar", "Settings" } do
@@ -178,7 +178,9 @@ local function fitButtons()
 		buttons[name].Size = if short then UDim2.fromOffset(74, 74) else UDim2.fromOffset(84, 84)
 		buttons[name].Position = UDim2.new(1, -14 - (1 - col) * (if short then 80 else 92), y, first + row * step)
 	end
-	pearls.Position = UDim2.new(0, 14, 1, if short then -116 else -14)
+	-- down in the corner on phones too (brother A 2026-12-10: "lower diamonds a lot more in bottom left corner"; it
+	-- sat 116 px up to clear the thumbstick). The label lets touches through, so the stick still works around it.
+	pearls.Position = UDim2.new(0, if short then 10 else 14, 1, if short then -10 else -14)
 	-- the hide tab sat on the jump button; on a phone the buttons no longer cover anything, so it goes
 	local tab = gui:FindFirstChild("HideTab")
 	if tab and tab:IsA("GuiObject") then
