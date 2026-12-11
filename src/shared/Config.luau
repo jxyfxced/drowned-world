@@ -2620,6 +2620,14 @@ local Config = {
 		FollowDistance = 4, -- studs behind you
 		CatchUpDistance = 70, -- farther than this from you (Follow): it pops next to you
 		CmdCooldown = 0.3,
+		-- Dogs v2 "Attack" (B-AI 2026-12-11): a tame dog in Attack mode runs at the nearest wild dog or iguana within
+		-- AttackRange of its owner and bites it; nothing near = it follows like Follow. It never bites players or rafts.
+		AttackRange = 30, -- studs from the OWNER (so it never runs off far away)
+		AttackVertical = 8, -- the target's feet at most this far above/below the owner's feet
+		AttackSpeed = 20, -- a bit faster than Follow
+		AttackBiteRange = 3.6,
+		AttackDamage = 15, -- vs a wild dog (Health 40: 3 bites); one bite flops an iguana (like a player's hit)
+		AttackCooldown = 1.0,
 		TickSeconds = 0.1,
 		TrotDegrees = 6, -- body rock while moving (no rig: the server poses it)
 		TrotBob = 0.18,

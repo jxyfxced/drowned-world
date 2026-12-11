@@ -15,6 +15,7 @@
 --   It answers IguanaRequest:FireClient(player, "Hit", ok, reason)  -- reason: "flopped" | why not.
 -- Server API: IguanaService.SpawnOn(part: BasePart): Model?   -- one iguana on the top of any part (tests, events)
 --             IguanaService.Count(): number
+--             IguanaService.Knock(model: Model): boolean   -- flop it into the water (a tame dog's bite, DogService)
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -772,6 +773,16 @@ function IguanaService.SpawnOn(part: BasePart): Model?
 		groups[key] = group
 	end
 	return spawnOn(group :: Group, perch)
+end
+
+-- Knock one iguana off its perch (a tame dog's bite, DogService Attack). false if it isn't a live iguana.
+function IguanaService.Knock(model: Model): boolean
+	local ig = iguanas[model]
+	if not ig or ig.dead or ig.state == "Flop" then
+		return false
+	end
+	flop(ig)
+	return true
 end
 
 function IguanaService.Count(): number

@@ -5,11 +5,14 @@
 --   * carrying a Config.DOGS.TameFoods item -> State "Sniff" (wags, no attack); its E prompt (hold) feeds it -> tamed.
 --   * else -> State "Growl" (eyes turn red: the tell), then "Chase" and bite (GearService.Hurt).
 -- Hits take GearService.Damage(player, HitBase) off Health; at 0 it jumps into the sea (State "Flee") and goes.
--- Tame dogs (attribute Owner = UserId) leave their roof and trot after their owner ("Follow") or wait ("Stay").
+-- Tame dogs (attribute Owner = UserId) leave their roof and trot after their owner ("Follow"), wait ("Stay") or
+-- ("Attack", Dogs v2) run at the nearest wild dog / iguana within DOGS.AttackRange of the owner and bite it (wild dog
+-- Health - AttackDamage, iguana knocked off its roof); with nothing near, Attack follows like Follow. Never players.
 -- They go when the owner leaves or goes back to the Dock (InLobby). Max DOGS.MaxPerPlayer each.
--- Dogs are Models in workspace.Dogs, attributes State, Health, Owner, Bites; PrimaryPart "Body".
--- Player attributes: Dogs (how many you own), DogMode ("Follow" | "Stay").
--- Client requests: ReplicatedStorage.Remotes.DogRequest:FireServer("Hit", dogModel) | ("Cmd", "Follow" | "Stay")
+-- Dogs are Models in workspace.Dogs, attributes State, Health, Owner, Bites; tame: Prey (name of what it goes for,
+-- Attack only), AttackBites (bites landed); PrimaryPart "Body".
+-- Player attributes: Dogs (how many you own), DogMode ("Follow" | "Stay" | "Attack").
+-- Client requests: ReplicatedStorage.Remotes.DogRequest:FireServer("Hit", dogModel) | ("Cmd", "Follow" | "Stay" | "Attack")
 --   The server checks: a live wild dog, cooldown, range, alive (Hit); a real mode, cooldown, owns a dog (Cmd).
 --   Reply DogRequest:FireClient(player, action, ok, reason)  -- Hit: "hit" | "fled" | why not; Cmd: mode | why not;
 --   also ("Tame", true, "tamed") after a feed.
@@ -61,6 +64,7 @@ type Dog = {
 	owner: Player?,
 	health: number,
 	lastBite: number,
+	prey: Model?, -- Attack mode: what it is going for
 	dead: boolean,
 	moving: boolean,
 }
@@ -77,6 +81,7 @@ local meshTemplate: MeshPart? = nil
 local FUR = Color3.fromRGB(150, 104, 62)
 local DARK = Color3.fromRGB(96, 64, 38)
 local EYE_RED = Color3.fromRGB(255, 30, 30)
+local MODES: { [string]: boolean } = { Follow = true, Stay = true, Attack = true }
 
 local function count(): number
 	local n = 0
@@ -315,7 +320,8 @@ local function tame(dog: Dog, player: Player)
 	dog.model:SetAttribute("Owner", player.UserId)
 	dog.model:SetAttribute("Group", nil)
 	refreshOwner(player)
-	setState(dog, if player:GetAttribute("DogMode") == "Stay" then "Stay" else "Follow")
+	local mode = player:GetAttribute("DogMode")
+	setState(dog, if typeof(mode) == "string" and MODES[mode] then mode else "Follow")
 end
 
 onPrompt = function(dog: Dog, player: Player)
@@ -389,7 +395,7 @@ local function pose(dog: Dog, now: number): CFrame
 	if dog.state == "Growl" then
 		return CFrame.Angles(math.rad(-D.GrowlCrouchDegrees), 0, 0)
 	elseif dog.moving then
-		local rate = if dog.state == "Chase" or dog.state == "Follow" then D.TrotRate * 1.4 else D.TrotRate
+		local rate = if dog.state == "Chase" or dog.state == "Follow" or dog.state == "Attack" then D.TrotRate * 1.4 else D.TrotRate
 		local s = math.sin(now * rate)
 		return CFrame.new(0, math.abs(s) * D.TrotBob, 0) * CFrame.Angles(0, 0, s * math.rad(D.TrotDegrees))
 	elseif dog.state == "Sniff" then
@@ -465,6 +471,92 @@ local function stepWild(dog: Dog, dt: number, now: number)
 	dog.model:PivotTo(worldOf(dog) * pose(dog, now))
 end
 
+-- Attack mode: the nearest wild dog (not fleeing) or iguana (not flopped) within AttackRange of the owner, its feet
+-- level with the owner's (AttackVertical). Returns the model and where its feet are.
+local function findPrey(dog: Dog, root: BasePart, feetY: number): (Model?, Vector3?)
+	local best: Model?, bestAt: Vector3?, bestD = nil, nil, D.AttackRange
+	local function consider(model: Model, at: Vector3)
+		if math.abs(at.Y - feetY) > D.AttackVertical then
+			return
+		end
+		local d = Vector3.new(at.X - root.Position.X, 0, at.Z - root.Position.Z).Magnitude
+		if d <= bestD then
+			best, bestAt, bestD = model, at, d
+		end
+	end
+	for model, other in dogs do
+		if other ~= dog and not other.owner and not other.dead and other.state ~= "Flee" then
+			consider(model, worldOf(other).Position)
+		end
+	end
+	local iguanaFolder = workspace:FindFirstChild("Iguanas")
+	if iguanaFolder then
+		for _, model in iguanaFolder:GetChildren() do
+			if model:IsA("Model") and model.PrimaryPart and model:GetAttribute("State") ~= "Flop" then
+				consider(model, model:GetPivot().Position)
+			end
+		end
+	end
+	return best, bestAt
+end
+
+-- One bite from a tame dog: a wild dog loses AttackDamage (flees at 0), an iguana is knocked into the water.
+local function attackBite(dog: Dog, owner: Player, prey: Model)
+	local wild = dogs[prey]
+	local at: Vector3
+	if wild then
+		if wild.dead or wild.owner or wild.state == "Flee" then
+			return
+		end
+		at = wild.body.Position
+		wild.health = math.max(0, wild.health - D.AttackDamage)
+		wild.model:SetAttribute("Health", wild.health)
+		if wild.health <= 0 then
+			flee(wild)
+		end
+	else
+		at = prey:GetPivot().Position
+		if not IguanaService.Knock(prey) then
+			return
+		end
+	end
+	HitMarkerService.Show(owner, at, D.AttackDamage)
+	dog.model:SetAttribute("AttackBites", ((dog.model:GetAttribute("AttackBites") :: number?) or 0) + 1)
+end
+
+-- Runs at and bites the prey; false when there is none (then the Follow code moves it).
+local function stepAttack(dog: Dog, owner: Player, root: BasePart, feetY: number, dt: number, now: number): boolean
+	local ownerFlat = Vector3.new(root.Position.X - dog.world.X, 0, root.Position.Z - dog.world.Z).Magnitude
+	local prey: Model?, at: Vector3? = nil, nil
+	if ownerFlat <= D.CatchUpDistance then
+		prey, at = findPrey(dog, root, feetY)
+	end
+	if dog.prey ~= prey then
+		dog.prey = prey
+		dog.model:SetAttribute("Prey", if prey then prey.Name else nil)
+	end
+	if not prey or not at then
+		return false
+	end
+	local flat = Vector3.new(at.X - dog.world.X, 0, at.Z - dog.world.Z)
+	local dist = flat.Magnitude
+	local y = dog.world.Y + (at.Y - dog.world.Y) * math.min(1, dt * 8)
+	if dist > D.AttackBiteRange * 0.8 then
+		local p = dog.world + flat.Unit * math.min(dist, D.AttackSpeed * dt)
+		dog.world = Vector3.new(p.X, y, p.Z)
+		dog.moving = true
+		faceWorld(dog, flat)
+	else
+		dog.world = Vector3.new(dog.world.X, y, dog.world.Z)
+		turnToward(dog, at)
+	end
+	if dist <= D.AttackBiteRange and math.abs(at.Y - dog.world.Y) <= 3 and now - dog.lastBite >= D.AttackCooldown then
+		dog.lastBite = now
+		attackBite(dog, owner, prey)
+	end
+	return true
+end
+
 local function stepTame(dog: Dog, dt: number, now: number)
 	local owner = dog.owner :: Player
 	if not owner.Parent or owner:GetAttribute("InLobby") == true then
@@ -472,7 +564,17 @@ local function stepTame(dog: Dog, dt: number, now: number)
 		return
 	end
 	local root, hum = playerRoot(owner)
-	if dog.state == "Follow" and root and hum then
+	if dog.state == "Attack" and root and hum then
+		local feetY = root.Position.Y - root.Size.Y / 2 - hum.HipHeight
+		if stepAttack(dog, owner, root, feetY, dt, now) then
+			dog.model:PivotTo(worldOf(dog) * pose(dog, now))
+			return
+		end
+	elseif dog.prey then
+		dog.prey = nil
+		dog.model:SetAttribute("Prey", nil)
+	end
+	if (dog.state == "Follow" or dog.state == "Attack") and root and hum then
 		local index = table.find(ownedBy(owner), dog) or 1
 		local side = if index % 2 == 0 then 1.6 else -1.6
 		local flatLook = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
@@ -643,7 +745,7 @@ local function onCmd(player: Player, mode: unknown)
 		return
 	end
 	lastCmd[player] = now
-	if mode ~= "Follow" and mode ~= "Stay" then
+	if typeof(mode) ~= "string" or not MODES[mode] then
 		requestEvent:FireClient(player, "Cmd", false, "bad command")
 		return
 	end
@@ -667,13 +769,20 @@ local function onRequest(player: Player, action: unknown, arg: unknown)
 	end
 end
 
--- Studio-only test hook: ServerStorage.DogServiceDebug:Invoke("SpawnOn", part) | ("List")
+-- Studio-only test hook: ServerStorage.DogServiceDebug:Invoke("SpawnOn", part) | ("List") | ("Tame", { dog, player })
 local function makeStudioDebugHook()
 	local hook = Instance.new("BindableFunction")
 	hook.Name = "DogServiceDebug"
 	hook.OnInvoke = function(command: string, arg: any): any
 		if command == "SpawnOn" then
 			return DogService.SpawnOn(arg)
+		elseif command == "Tame" then -- arg = { dog model, player }: the feed prompt's path (checks + 1 fish)
+			local dog = typeof(arg) == "table" and dogs[arg[1]]
+			if dog and typeof(arg[2]) == "Instance" and arg[2]:IsA("Player") then
+				onPrompt(dog, arg[2])
+				return dog.owner == arg[2]
+			end
+			return false
 		elseif command == "List" then
 			local out = {}
 			for _, dog in dogs do
