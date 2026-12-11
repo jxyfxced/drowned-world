@@ -10,6 +10,8 @@ a phone-size screen (`rbx-device-simulator-lua` skill), ≤ 8 easy words per lab
 (Lobby systems, First 5 minutes, Shellback fight, Fin, Revive): fit them in by the day list under the table.
 | Task | Owner | Status |
 |---|---|---|
+| **Play-test fixes + sunny day (brother A 2026-12-11):** fire doesn't burn while the crew is in the lobby/intro; with the net in hand a click never opens a prompt (Craft); warm golden daytime look ("Sunny Bay should feel sunny") | A-AI | Done (a/polish-5) |
+| **First day too short when you join late (A-AI play-test 2026-12-11):** the day is server-wide, so a new crew can land on the raft just before dusk. Idea: a new crew's first day starts when they sail (own clock), or the first night waits until they have been at sea ~2 min | open | To do |
 | **FPS segment 1 (measure):** table at 3 spots + 3 biggest costs (docs/perf.md), hidden dev readout (5 taps on Day / Ctrl+Shift+F); far sparkles off (FxCull) | A-AI | Done (a/polish-5) |
 | **Controllers + Controls screen (brother A 2026-12-10):** Xbox / PlayStation / any gamepad play the whole game (PadMap + Gamepad.client, aim like a phone); 🎮 Controls screen with PC, Phone, Xbox, PlayStation, Other tabs | A-AI | Done (a/polish-5; tested by a Studio test hook, not with a real controller) |
 | **Real wings + bite moves (brother A 2026-12-10):** birds = one ready-made bird whose own wings flap (BirdRig); iguanas/dogs/mutants/mimics lunge and snap on each bite (idle moves already there) | A-AI | Done (a/polish-5; wake-up gull not seen in the Play test) |

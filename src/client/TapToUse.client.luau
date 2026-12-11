@@ -8,6 +8,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
 
 local TapTarget = require(script.Parent:WaitForChild("TapTarget"))
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
 ProximityPromptService.MaxPromptsVisible = 1
 
@@ -35,6 +36,11 @@ end)
 
 UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 	if processed or input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+		return
+	end
+	-- With the net in hand the click throws the net (Hook.client): a bench or pot between you and the junk must not
+	-- open instead (A-AI play-test 2026-12-11: aiming at a plank behind the Workbench opened Craft). E still works.
+	if HudBus.GetState("Tool") == "Hook" then
 		return
 	end
 	use(TapTarget.PromptAt(UserInputService:GetMouseLocation()))

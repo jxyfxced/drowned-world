@@ -1146,13 +1146,24 @@ function SupplyBenchService.Start()
 		task.wait(tick)
 		local night = workspace:GetAttribute("IsNight") == true
 		local burn = Config.FIRE_BURN_PER_SECOND * tick * (if night then Config.FIRE_NIGHT_BURN_MULT else 1)
+		-- The fire only burns while someone of the crew is out at sea (A-AI play-test 2026-12-11: it burned all through
+		-- the lobby and the intro, so a new player landed at a dying fire and it went out on the first evening).
+		local atSea: { [Instance]: boolean } = {}
+		for _, p in Players:GetPlayers() do
+			if p:GetAttribute("InLobby") ~= true then
+				local r = RaftService.GetPlayRaft(p)
+				if r then
+					atSea[r] = true
+				end
+			end
+		end
 		for raft, st in stations do
 			if not raft.Parent then
 				stations[raft] = nil
 				continue
 			end
 			local fuel = (raft:GetAttribute("FireFuel") :: number?) or 0
-			if fuel > 0 and st.hearth and st.hearth.Parent then
+			if fuel > 0 and st.hearth and st.hearth.Parent and atSea[raft] then
 				raft:SetAttribute("FireFuel", math.max(0, fuel - burn))
 			end
 			refresh(st)
