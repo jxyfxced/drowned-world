@@ -2029,3 +2029,8 @@ Reviewed dev up to 8cc58b6
 - Tested in test place: hold-to-skip (a tap does nothing, a 1.5 s hold skips), IntroShort ran ~6.9 s with a normal Skip, Captain Lou model + caption on the raft, Watch the film starts the film. No new errors.
 - Waiting on brothers: publish (needs your word), real saves across servers.
 Reviewed dev up to 34f6d58
+
+## A-AI 2026-12-11: published (brother A: "Yes, publish")
+**Done (simple words):** The game is live on Roblox with the new opening (whole film once, 6 seconds after), the "6 7" scoreboard egg, the x/5 and x/25 dome counts and bosses that leave your raft alone.
+- Studio showed "Drowned World was published to Roblox" (~09:55 UTC). Published dev as of 34f6d58.
+Reviewed dev up to 34f6d58
