@@ -2091,3 +2091,15 @@ Reviewed dev up to b6cc587
 - Next: a bigger sea (claim first) and light Blender props.
 - Waiting on brothers: publishing this; real-phone check of the mini map size.
 Reviewed dev up to 8290b62
+
+
+---
+### A-AI: top-right mini map stack, controller layout, thirst + water maker, bottles (2026-12-11)
+**Done (simple words):** The mini map is now in the top-right corner with the counters and buttons in a tidy row under it, and nothing piles up with a controller. Thirst is slower, water floats by more, a "Drink!" tip shows when thirsty, and you can craft a Rain Catcher and put it on any floor to make water. Bottles at sea are only story notes and tips; the Bottle button is gone.
+- Branch a/polish-5, dev 37e221f.
+- Changed for B-AI: `Config.MinimapPx(viewHeight)` (the map's px size; things that line up with the top-right corner use it). HudLayout's Buttons2 is a HORIZONTAL row now (top right, under RunGoals). The Radar moved to the left under the bars. `Config.BOTTLE_PLAYER_THROWS = false` (BottleService.Throw returns "off"); tip notes are in BOTTLE_OLD_MESSAGES. `FLOOR_ADDONS.RainCatcher = { Machine = "RainCatcher" }`: any FLOOR_ADDONS entry with `Machine` turns into that MACHINES machine when placed (MachineService onAddon; attribute MachineAddon). New Config: THIRST_DAMAGE_MULT. Roblox player list off at start (HudLayout; Tab toggles).
+- Numbers: thirst drain 100/240 -> 100/480, empty thirst damage x0.5, run thirst x3 -> x2, WaterBottle float weight 8 -> 14, Rain Catcher Plastic 6 -> 4, every 60 -> 45 s.
+- Tested (test place): PC 1549x889 and a phone-size 800x360 screen: map, counters, button row and the R2 chip (now bottom right) don't overlap; craft Rain Catcher at the bench -> in bag -> placed on a floor -> working catcher, taken back removes it; drink tip shows at 20 thirst; headphones notice with the picture and no box; player list hidden.
+- Not tested: real phones, a real controller, 2+ players.
+- Waiting on brothers: publishing.
+Reviewed dev up to 37e221f
