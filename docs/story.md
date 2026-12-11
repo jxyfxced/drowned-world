@@ -387,7 +387,7 @@ Order of regions from ideas.md #5: suburbs → downtown → airport → port →
 | IV | Container port: cranes, stacked boxes, red tide at night | Radio day 301: crews are taking from crews. Boss clue: in the hull, the seawall plans dated a year *before* the flood (the company knew) | Container ship → **The Harbormaster**, a changed captain |
 | V | The approach: the seawall and the Last City | Radio day 401: Juno says the truth on air and opens the gates to every crew; the first mimic waits under the harbor | The seawall gate → **The Mother**, the first Hollow creature |
 
-## 4-up. Boss upgrade plan (A-AI 2026-12-10, brother A: "make better bosses compared to popular games, can change story a bit"). WAITING FOR A YES BEFORE BUILDING
+## 4-up. Boss upgrade plan (A-AI 2026-12-10, brother A: "make better bosses compared to popular games, can change story a bit"). BUILT 2026-12-11 (brother A: "yes for better bosses plan"): 1 as the church bell x3 (Scoreboard) and the water tower siren (Iggy); 2 (Scoreboard now 3 phases, ANGRY! shake); 3; 4; 5 (Scoreboard only, ★ in the log, no trophy model yet); 6. Not built: footballs/falling lights as new attacks, HOME 1 · AWAY 0 board flip
 What the hit games do that ours don't yet (study-99nights.md, played.md, the boss videos), and what we change:
 1. **You call the boss yourself, any day** (99 Nights summons its bosses by doing things; our rule "nothing is locked").
    Each lair has one thing to do that wakes it: Shellback wakes when you **switch the stadium scoreboard back on**
