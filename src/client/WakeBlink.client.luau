@@ -204,10 +204,16 @@ local function makeArms(char: Model, parent: Instance): { Arm }
 	if not ok or not body then
 		return {}
 	end
+	local keepParts = { LeftHand = true, RightHand = true, LeftLowerArm = true, RightLowerArm = true, ["Left Arm"] = true, ["Right Arm"] = true }
 	body.Name = "WakeBody"
+	local held = body:FindFirstChild("HeldTool") -- the net / weapon in your hand stays out of the shot (brother A 2026-12-11)
+	if held then
+		held:Destroy()
+	end
 	for _, d in body:GetDescendants() do
 		if d:IsA("LuaSourceContainer") or d:IsA("JointInstance") or d:IsA("Constraint") or d:IsA("Accessory")
-			or d:IsA("ForceField") or d:IsA("Sound") or d:IsA("BillboardGui") then
+			or d:IsA("ForceField") or d:IsA("Sound") or d:IsA("BillboardGui")
+			or (d:IsA("Decal") and d.Parent and not keepParts[d.Parent.Name]) then -- pictures show even on a see-through part
 			d:Destroy()
 		end
 	end
@@ -218,7 +224,7 @@ local function makeArms(char: Model, parent: Instance): { Arm }
 		hum:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
 		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	end
-	local keep = { LeftHand = true, RightHand = true, LeftLowerArm = true, RightLowerArm = true, ["Left Arm"] = true, ["Right Arm"] = true }
+	local keep = keepParts
 	for _, p in body:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
@@ -474,7 +480,9 @@ local function wakeScene(): boolean
 		-- hide the body from this player's own eyes; keep the animated body on the deck (any avatar size)
 		local low = math.huge
 		for _, d in char:GetDescendants() do
-			if d:IsA("BasePart") then
+			if d:IsA("Decal") then -- Decal and Texture: the net's mesh pattern showed over the camera (brother A 2026-12-11)
+				d.LocalTransparencyModifier = 1
+			elseif d:IsA("BasePart") then
 				d.LocalTransparencyModifier = 1
 				if d.Parent == char and d ~= root then
 					local cf, sz = d.CFrame, d.Size
@@ -564,7 +572,7 @@ local function wakeScene(): boolean
 	blur:Destroy()
 	gui.Enabled = false
 	for _, d in char:GetDescendants() do
-		if d:IsA("BasePart") then
+		if d:IsA("BasePart") or d:IsA("Decal") then
 			d.LocalTransparencyModifier = 0
 		end
 	end

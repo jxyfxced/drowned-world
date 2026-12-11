@@ -72,12 +72,65 @@ list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 list.CanvasSize = UDim2.new()
 list.ScrollingDirection = Enum.ScrollingDirection.Y
 list.Parent = panel
-local grid = Instance.new("UIGridLayout")
-grid.CellSize = UDim2.fromOffset(CARD_W, CARD_H)
-grid.CellPadding = UDim2.fromOffset(8, 8)
-grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
-grid.SortOrder = Enum.SortOrder.LayoutOrder
-grid.Parent = list
+-- One section per fire level, and inside a level the same kinds next to each other (brother A 2026-12-11:
+-- "categorize work bench by level and each level put same categories in the level near each other").
+local listLayout = Instance.new("UIListLayout")
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Padding = UDim.new(0, 6)
+listLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+listLayout.Parent = list
+local sections: { [number]: Frame } = {}
+local function sectionFor(level: number): Frame
+	local found = sections[level]
+	if found then
+		return found
+	end
+	local sec = Instance.new("Frame")
+	sec.Name = "Level" .. level
+	sec.LayoutOrder = level
+	sec.BackgroundTransparency = 1
+	sec.Size = UDim2.new(1, -8, 0, 0)
+	sec.AutomaticSize = Enum.AutomaticSize.Y
+	sec.Parent = list
+	local secLayout = Instance.new("UIListLayout")
+	secLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	secLayout.Padding = UDim.new(0, 4)
+	secLayout.Parent = sec
+	local head = Instance.new("TextLabel")
+	head.Name = "Header"
+	head.LayoutOrder = 0
+	head.Size = UDim2.new(1, 0, 0, 26)
+	head.BackgroundTransparency = 1
+	head.Font = UiTheme.TITLE_FONT
+	head.TextSize = 20
+	head.TextXAlignment = Enum.TextXAlignment.Left
+	head.TextColor3 = Color3.fromRGB(255, 205, 90)
+	head.Text = `🔥 Level {level}`
+	head.Parent = sec
+	local cardsFrame = Instance.new("Frame")
+	cardsFrame.Name = "Cards"
+	cardsFrame.LayoutOrder = 1
+	cardsFrame.BackgroundTransparency = 1
+	cardsFrame.Size = UDim2.new(1, 0, 0, 0)
+	cardsFrame.AutomaticSize = Enum.AutomaticSize.Y
+	cardsFrame.Parent = sec
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.fromOffset(CARD_W, CARD_H)
+	grid.CellPadding = UDim2.fromOffset(8, 8)
+	grid.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = cardsFrame
+	sections[level] = sec
+	return sec
+end
+local KIND_ORDER: { [string]: number } = {}
+for i, kind in Config.CRAFT_KIND_ORDER do
+	KIND_ORDER[kind] = i
+end
+local function kindRank(name: string): number
+	local kind = Config.CRAFT_KIND[name]
+	return if kind then (KIND_ORDER[kind] or 99) else 99
+end
 local pad = Instance.new("UIPadding")
 pad.PaddingTop = UDim.new(0, 4)
 pad.PaddingBottom = UDim.new(0, 4)
@@ -107,8 +160,8 @@ for i, recipe in recipes do
 	local info = ItemInfo.Get(recipe.Name)
 	local card = Instance.new("Frame")
 	card.Name = recipe.Name
-	card.LayoutOrder = i
-	card.Parent = list
+	card.LayoutOrder = kindRank(recipe.Name) * 100 + i -- same kinds side by side, in recipe order
+	card.Parent = (sectionFor(math.max(1, recipe.Tier)) :: any).Cards -- Tier 0 (no fire needed) shows under Level 1
 	UiTheme.Row(card)
 
 	local pic = Instance.new("TextLabel")
@@ -234,7 +287,6 @@ local function refresh()
 		local ready = canPay and tierOk
 		c.button.Text = if ready then "Craft" elseif not tierOk then `🔥 Lv {c.recipe.Tier}` else "Need more"
 		UiTheme.Button(c.button, if ready then "go" else "off")
-		c.frame.LayoutOrder = (if ready then 0 else 100 + c.recipe.Tier * 100) + c.index -- what you can make now first, then by level
 	end
 end
 

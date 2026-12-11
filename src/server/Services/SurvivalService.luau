@@ -12,6 +12,13 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 
 local SurvivalService = {}
 
+-- In a movie or just spawned: no harm (GearService.IsSafe; brother A 2026-12-11 "nothing should be able to harm you
+-- 15s in"). Required lazily: GearService loads after this service.
+local function safe(hum: Humanoid): boolean
+	local player = Players:GetPlayerFromCharacter(hum.Parent)
+	return player ~= nil and (require(script.Parent:WaitForChild("GearService")) :: any).IsSafe(player)
+end
+
 local function getHumanoid(player: Player): Humanoid?
 	local character = player.Character
 	if not character then
@@ -118,6 +125,9 @@ local function tick(player: Player, dt: number)
 
 	local emptyMeters = (if hunger <= 0 then 1 else 0) + (if thirst <= 0 then 1 else 0)
 	if emptyMeters > 0 then
+		if safe(humanoid) then
+			return
+		end
 		humanoid:TakeDamage(Config.STARVE_DAMAGE_PER_SEC * emptyMeters * dt)
 	elseif hunger > Config.MAX_HUNGER * Config.REGEN_THRESHOLD and thirst > Config.MAX_THIRST * Config.REGEN_THRESHOLD then
 		humanoid.Health = math.min(humanoid.Health + Config.HEALTH_REGEN_PER_SEC * dt, humanoid.MaxHealth)

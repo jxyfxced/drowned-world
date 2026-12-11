@@ -363,7 +363,10 @@ local function addWood(player: Player, st: Station, at: BasePart)
 	if fuel >= Config.FIRE_MAX_FUEL then
 		return
 	end
-	local paid = SupplyBenchService.Take(raft, "Plank", 1) or InventoryService.Remove(player, "Plank", 1)
+	-- Wood goes to the fire OR the workbench, and that choice is final (brother A 2026-12-11: "wood can go in either
+	-- one but once it goes in workbench cant be used for fire and vice versa"): the fire never takes the crew store's
+	-- planks, only one from your bag (or one you drop on it).
+	local paid = InventoryService.Remove(player, "Plank", 1)
 	if not paid then
 		return
 	end
@@ -1093,6 +1096,30 @@ function SupplyBenchService.Start()
 				break
 			end
 		end
+		-- Food and drinks lying on the deck go to whoever on the crew needs them most, who eats / drinks it (brother A
+		-- 2026-12-11: "it only puts stuff in shredder and leaves food on deck floor").
+		local feed: Player? = nil
+		if not target then
+			for _, p in CarryService.LooseFor(raft) do
+				local eat, drink = p:GetAttribute("Eat"), p:GetAttribute("Drink")
+				if p.Position.Y >= deckTop - 0.3 and (typeof(eat) == "number" or typeof(drink) == "number") then
+					local meter = if typeof(eat) == "number" then "Hunger" else "Thirst"
+					local max = if meter == "Hunger" then Config.MAX_HUNGER else Config.MAX_THIRST
+					local best, low = nil, max * 0.8 -- only someone who isn't nearly full
+					for _, pl in Players:GetPlayers() do
+						local v = pl:GetAttribute(meter)
+						local hum = pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
+						if typeof(v) == "number" and v < low and hum and hum.Health > 0 and RaftService.GetPlayRaft(pl) == raft then
+							best, low = pl, v
+						end
+					end
+					if best then
+						target, feed = p, best
+						break
+					end
+				end
+			end
+		end
 		if not target then
 			return
 		end
@@ -1102,7 +1129,24 @@ function SupplyBenchService.Start()
 		task.spawn(function()
 			local home = helper:GetPivot()
 			glide(helper, thing.Position, 1.5)
-			if thing.Parent and thing:GetAttribute("CarriedBy") == nil and thing:GetAttribute("StolenBy") == nil then
+			if thing.Parent and thing:GetAttribute("CarriedBy") == nil and thing:GetAttribute("StolenBy") == nil and feed then
+				CarryService.Steal(thing, helper)
+				local root = feed.Character and feed.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if root then
+					glide(helper, root.Position, 3)
+				end
+				if thing.Parent and feed.Parent and RaftService.GetPlayRaft(feed) == raft then
+					local eat, drink = thing:GetAttribute("Eat"), thing:GetAttribute("Drink")
+					if typeof(eat) == "number" then
+						SurvivalService.Eat(feed, eat)
+					elseif typeof(drink) == "number" then
+						SurvivalService.Drink(feed, drink)
+					end
+					thing:Destroy()
+				elseif thing.Parent then
+					CarryService.Release(thing, helper:GetPivot().Position) -- they left: put it back down
+				end
+			elseif thing.Parent and thing:GetAttribute("CarriedBy") == nil and thing:GetAttribute("StolenBy") == nil then
 				local item, amount = thing:GetAttribute("Item") :: string, (thing:GetAttribute("Amount") :: number?) or 1
 				CarryService.Steal(thing, helper) -- rides over the helper's head
 				glide(helper, bench.Position, 3)

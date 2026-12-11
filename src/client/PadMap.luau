@@ -35,7 +35,7 @@ PadMap.NORMAL = {
 	{ Key = K.DPadUp, Icon = "🎒", Word = "Bag", Toggle = "Inventory" },
 	{ Key = K.DPadRight, Icon = "📖", Word = "Log", Toggle = "ShipsLog" },
 	{ Key = K.DPadDown, Icon = "🐦", Word = "Gull", Action = "Pet" },
-	{ Key = K.DPadLeft, Icon = "🎮", Word = "Controls", Toggle = "Controls" },
+	-- No Controls button: Controls open only from ⚙️ Settings (brother A 2026-12-11 "controls are only in settings").
 }
 
 -- Holding a raft piece (RaftBuild.client.luau): the same buttons build.

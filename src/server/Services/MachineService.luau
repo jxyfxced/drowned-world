@@ -349,12 +349,14 @@ local function setUpBoard(raft: Model, hearth: BasePart)
 	if hearth:FindFirstChild("MachineBoard") then
 		return
 	end
-	-- On the hearth's free +X side (the fire's level-6 poles take the corners, the firewood the -X side).
-	local top = hearth.CFrame * CFrame.new(5.2, hearth.Size.Y / 2, 0)
+	-- On the hearth's outer -X edge, away from the firewood (+Z) and behind the fire as you walk up from the raft's
+	-- middle (brother A 2026-12-11 "no add wood button in fire": the board stood on the near +X side, and with one
+	-- prompt at a time its "Build" prompts hid the fire's "Add wood").
+	local top = hearth.CFrame * CFrame.new(-5.2, hearth.Size.Y / 2, -3)
 	local post = part("MachineBoard", Vector3.new(0.4, 3.4, 0.4), top * CFrame.new(0, 1.7, 0), Color3.fromRGB(110, 70, 40), Enum.Material.Wood, hearth)
 	local board = part("Sign", Vector3.new(0.2, 1.4, 2.4), top * CFrame.new(0, 3.2, 0), Color3.fromRGB(170, 120, 70), Enum.Material.WoodPlanks, post)
 	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Left
+	gui.Face = Enum.NormalId.Right -- faces the fire and the raft
 	gui.PixelsPerStud = 40
 	gui.Parent = board
 	local label = Instance.new("TextLabel")
@@ -368,6 +370,7 @@ local function setUpBoard(raft: Model, hearth: BasePart)
 	for kind, info in Config.MACHINES do
 		local pp = prompt(post, "Build_" .. kind, `Build {info.Icon} {info.Title}`, costText(info.Cost))
 		pp.HoldDuration = 0.3
+		pp.MaxActivationDistance = 6 -- walk round to the board; near the fire, "Add wood" shows
 		pp.Triggered:Connect(function(player: Player)
 			if cooled(player) then
 				MachineService.Build(player, kind)

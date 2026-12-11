@@ -274,6 +274,14 @@ local function refresh(player: Player)
 end
 
 local function watch(player: Player)
+	-- Nothing can hurt you for your first SPAWN_SAFE_SECONDS after any spawn (brother A 2026-12-11: "nothing should be
+	-- able to harm you 15s in"): a respawn, joining a crew mid-night, or the run start (which gets the longer time).
+	player.CharacterAdded:Connect(function()
+		GearService.MakeSafe(player, Config.SPAWN_SAFE_SECONDS)
+	end)
+	if player.Character then
+		GearService.MakeSafe(player, Config.SPAWN_SAFE_SECONDS)
+	end
 	player:GetAttributeChangedSignal("InLobby"):Connect(function()
 		if player:GetAttribute("InLobby") == false then
 			GearService.MakeSafe(player, Config.RUN_START_SAFE_SECONDS) -- the intro movie + goals card + wake-up

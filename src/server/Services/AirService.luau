@@ -12,6 +12,13 @@ local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
 local AirService = {}
 
+-- In a movie or just spawned: no harm (GearService.IsSafe; brother A 2026-12-11 "nothing should be able to harm you
+-- 15s in"). Required lazily: GearService loads after this service.
+local function safe(hum: Humanoid): boolean
+	local player = Players:GetPlayerFromCharacter(hum.Parent)
+	return player ~= nil and (require(script.Parent:WaitForChild("GearService")) :: any).IsSafe(player)
+end
+
 local function surfaceY(): number
 	return Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
 end
@@ -49,7 +56,7 @@ local function tick(dt: number)
 				end
 			end
 			air = math.max(0, air - dt * rate)
-			if air <= 0 then
+			if air <= 0 and not safe(hum) then
 				hum:TakeDamage(Config.AIR_DROWN_DAMAGE * dt)
 			end
 		else

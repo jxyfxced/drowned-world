@@ -44,7 +44,9 @@ local BUTTONS = {
 	{ Name = "ShipsLog", Word = "Log", Text = "📖", Key = "J", Kind = "purple" },
 	{ Name = "Bottle", Word = "Bottle", Text = "✉️", Key = "N", Kind = "info" },
 	{ Name = "Crew", Word = "Crew", Text = "👥", Key = "P", Kind = "go" },
-	{ Name = "Controls", Word = "Controls", Text = "🎮", Key = "", Kind = "info" }, -- Controls.client.luau
+	-- No Controls button: Controls live only in ⚙️ Settings (brother A 2026-12-11: "controls are only in settings"), and
+	-- Settings (music, sounds, codes, Controls) opens at sea too.
+	{ Name = "Settings", Word = "Settings", Text = "Gear", Key = "", Kind = "info" }, -- LobbyExtras.client.luau
 }
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local BUTTON_SIZE = 54

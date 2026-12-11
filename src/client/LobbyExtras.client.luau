@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
 local Audio = require(script.Parent:WaitForChild("Audio")) :: any
 
@@ -374,8 +375,9 @@ end
 local calNote = text(calPanel, "Come back every day!", UDim2.new(0, 16, 1, -52), UDim2.new(1, -32, 0, 34), Color3.fromRGB(255, 240, 210))
 calNote.Name = "Note"
 
--- ⚙️ Settings: music, sounds, a code box.
-local setPanel = panel("Settings", "⚙️", 460, 300)
+-- ⚙️ Settings: music, sounds, a code box, and the 🎮 Controls screen (the only way to it: brother A 2026-12-11
+-- "controls are only in settings").
+local setPanel = panel("Settings", "⚙️", 460, 370)
 local toggles: { [string]: TextButton } = {}
 for i, name in { "Music", "Sounds" } do
 	local r = Instance.new("Frame")
@@ -423,6 +425,39 @@ redeem.TextScaled = true
 redeem.Text = "Use"
 redeem.Parent = codeRow
 UiTheme.Button(redeem, "go")
+local controlsRow = Instance.new("Frame")
+controlsRow.Position = UDim2.new(0, 16, 0, 250)
+controlsRow.Size = UDim2.new(1, -32, 0, 60)
+controlsRow.Parent = setPanel
+UiTheme.Row(controlsRow)
+local controlsWord = text(controlsRow, "🎮 Controls", UDim2.fromScale(0.04, 0.15), UDim2.fromScale(0.5, 0.7))
+controlsWord.TextXAlignment = Enum.TextXAlignment.Left
+local controlsOpen = Instance.new("TextButton")
+controlsOpen.AnchorPoint = Vector2.new(1, 0.5)
+controlsOpen.Position = UDim2.new(1, -8, 0.5, 0)
+controlsOpen.Size = UDim2.fromScale(0.3, 0.76)
+controlsOpen.TextScaled = true
+controlsOpen.Text = "Open"
+controlsOpen.Parent = controlsRow
+UiTheme.Button(controlsOpen, "go")
+controlsOpen.Activated:Connect(function()
+	setPanel.Visible = false -- the Controls screen sits under the lobby panels
+	HudBus.Toggle("Controls")
+end)
+-- At sea the lobby screen is off, so the ⚙️ HUD button shows the same panel on a screen of its own.
+local seaGui = Instance.new("ScreenGui")
+seaGui.Name = "SettingsAtSea"
+seaGui.ResetOnSpawn = false
+seaGui.DisplayOrder = 6
+seaGui.Parent = playerGui
+HudBus.Register("Settings", function()
+	if setPanel.Visible then
+		setPanel.Visible = false
+		return
+	end
+	setPanel.Parent = if gui.Enabled then gui else seaGui
+	setPanel.Visible = true
+end)
 local codeSays = text(setPanel, "", UDim2.new(0, 16, 1, -50), UDim2.new(1, -32, 0, 30), UiTheme.SOFT)
 redeem.Activated:Connect(function()
 	if #box.Text > 0 then
@@ -672,6 +707,7 @@ end)
 local function onLobby()
 	local inLobby = player:GetAttribute("InLobby") == true
 	gui.Enabled = inLobby
+	setPanel.Parent = gui -- back on the lobby screen (the sea copy shows it only while open at sea)
 	if not inLobby then
 		openOnly(nil)
 		for _, p in panels do

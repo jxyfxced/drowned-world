@@ -328,7 +328,8 @@ local MENUS = {
 	{ Name = "Bottle", Text = "✉️" },
 	{ Name = "Crew", Text = "👥" },
 	-- Emotes left the menu (brother A 2026-12-10: "remove emotes from drop-down in game"); C still opens them.
-	{ Name = "Controls", Text = "🎮" }, -- Controls.client.luau: what each button does
+	-- Controls left the menu too: only in ⚙️ Settings (brother A 2026-12-11 "controls are only in settings").
+	{ Name = "Settings", Text = "Gear" }, -- LobbyExtras.client.luau: music, sounds, codes, Controls
 }
 
 -- Top-left under Roblox's top bar, above the objective card; the list opens as a row to its right. The right side

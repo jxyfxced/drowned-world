@@ -226,7 +226,7 @@ task.spawn(function()
 		end
 		mainChip.Visible = text ~= nil
 		mainText.Text = text or ""
-		helpChip.Visible = pad and os.clock() < helpUntil
+		helpChip.Visible = false -- Controls open only from ⚙️ Settings now (brother A 2026-12-11)
 	end
 end)
 

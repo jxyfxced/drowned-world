@@ -50,6 +50,13 @@ local boats: { [Model]: { [string]: Boat } } = {}
 local folder: Folder
 local crashEvent: RemoteEvent
 
+-- In a movie or just spawned: no harm (GearService.IsSafe; brother A 2026-12-11 "nothing should be able to harm you
+-- 15s in"). Required lazily: GearService loads after this service.
+local function safe(hum: Humanoid): boolean
+	local player = Players:GetPlayerFromCharacter(hum.Parent)
+	return player ~= nil and (require(script.Parent:WaitForChild("GearService")) :: any).IsSafe(player)
+end
+
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
 	local p = Instance.new("Part")
 	p.Name = name
@@ -417,7 +424,9 @@ local function crash(b: Boat, forward: Vector3)
 				weld:Destroy()
 			end
 			hum.Sit = false
-			hum:TakeDamage(Config.BOAT_CRASH_DAMAGE)
+			if not safe(hum) then
+				hum:TakeDamage(Config.BOAT_CRASH_DAMAGE)
+			end
 			local player = Players:GetPlayerFromCharacter(hum.Parent)
 			if player then
 				crashEvent:FireClient(player, fling)

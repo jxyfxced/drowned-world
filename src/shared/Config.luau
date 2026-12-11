@@ -10,6 +10,7 @@ local Config = {
 	-- No damage while watching (GearService.IsSafe): a run start is safe this long (opening movie + goals + wake-up run on
 	-- the client, ~70 s for a first run), and every server movie ends with CUTSCENE_SAFE_AFTER more.
 	RUN_START_SAFE_SECONDS = 75,
+	SPAWN_SAFE_SECONDS = 15, -- after every spawn nothing can hurt you (brother A 2026-12-11; GearService.IsSafe)
 	CUTSCENE_SAFE_AFTER = 4,
 	-- Hidden developer readout (DevReadout.client): tap the Day label Taps times within TapWindow seconds, or Ctrl+Shift+F.
 	DEV_READOUT = { Taps = 5, TapWindow = 3, Every = 0.5 },
@@ -517,6 +518,17 @@ local Config = {
 	CRAFT_REQUEST_COOLDOWN = 0.3, -- seconds between craft requests from one player
 	CRAFT_BENCH_REACH = 12, -- studs from the bench piece's centre
 	CRAFT_BENCH_SCAN_SECONDS = 0.3, -- how often the server refreshes the "BenchTier" Player attribute (for the UI)
+	-- Craft panel groups (brother A 2026-12-11: by level, same kinds together): each recipe's kind, in this order.
+	CRAFT_KIND_ORDER = { "Tools", "Gear", "Raft", "Light", "Decor", "Boats", "Materials" },
+	CRAFT_KIND = {
+		FishingRod = "Tools", Axe = "Tools", Spear = "Tools", Crowbar = "Tools", Slingshot = "Tools", BoatHook = "Tools",
+		BigSack = "Gear", LifeJacket = "Gear", BarnacleArmor = "Gear",
+		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft",
+		Torch = "Light", Lantern = "Light",
+		Flamingo = "Decor", PalmPot = "Decor", BeachChair = "Decor", Planter = "Decor",
+		Dinghy = "Boats", JetSki = "Boats", Airboat = "Boats",
+		Rope = "Materials",
+	} :: { [string]: string },
 	CRAFT_RECIPES = {
 		{ Name = "FishingRod", Tier = 0, Amount = 1, Cost = { Plank = 2, Plastic = 1 } },
 		{ Name = "Floor", Tier = 0, Amount = 1, Cost = { Plank = 2 } }, -- a raft floor in your hand (tool bar); by hand, anywhere
@@ -895,7 +907,7 @@ local Config = {
 	FIRE_BURN_PER_SECOND = 0.4, -- a full fire lasts about a day (250 s)
 	FIRE_NIGHT_BURN_MULT = 2, -- burns twice as fast at night
 	FIRE_TICK_SECONDS = 1,
-	FIRE_LEVEL_FED = { 0, 60, 160, 320, 560, 900 }, -- total fed to reach level 1..6 (Planks: 3, 8, 16, 28, 45)
+	FIRE_LEVEL_FED = { 0, 120, 320, 640, 1120, 1800 }, -- total fed to reach level 1..6 (Planks: 6, 16, 32, 56, 90). Doubled 2026-12-11 (brother A: "each fire level should be longer to get to"); was 0, 60, 160, 320, 560, 900
 
 	-- The town around the deck (Places.luau, PlaceService, PlacesView; docs/map.md §9). Each place a client sees
 	-- around its crew raft; buildings in Loot (or the Suburbs houses) can be broken into: hit them (E, hold) until

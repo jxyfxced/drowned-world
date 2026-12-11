@@ -19,7 +19,7 @@ local ROW_H, CHIP_W = 44, 118
 local gui = Instance.new("ScreenGui")
 gui.Name = "Controls"
 gui.ResetOnSpawn = false
-gui.DisplayOrder = 4
+gui.DisplayOrder = 12 -- over the lobby words (Controls open from Settings, also on the Dock)
 gui.Enabled = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
