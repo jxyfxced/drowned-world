@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- 2026-12-11 (Old Gus round 2): **The binoculars look better and move smoothly** (the screen clears, glass lenses, a gentle breathing sway, a zoom number). **Old Gus now locks on:** his head turns left, right, then snaps onto you... then he bursts into a real run (and swim) around things to reach you. He holds out the cookie with a big 🍪 Take button, and if you don't take it, he follows you everywhere until you do.
 - 2026-12-11 (easter egg: Old Gus): **The water tower binoculars now really zoom** (drag to look, scroll or + − to zoom). Somewhere out there, Old Gus is nailing down his roof... stare at him through the binoculars and he notices you, his eyes go red, and he runs (and swims) all the way to you, then grins and hands you a 🍪 cookie. Once per game.
 - 2026-12-11 (floating dome names): **The two domes on the Dock show their names floating above them** (🔒 PRIVATE / 🌊 EVERYONE, how many are in and the countdown) as words with no box, instead of signs on posts.
 - 2026-12-11 (one run per server, headphones tip, shorter goals): **Crews can only join a server's game in its first 25 seconds**, so everyone is on the same day (the first day now always starts in the morning). After that, PLAY says NEW GAME and takes you to a fresh server. A "🎧 Best with headphones + sound up!" tip shows as the dome countdown ends. The goals screen is 3 short lines now.

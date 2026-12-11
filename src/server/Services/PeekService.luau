@@ -2,19 +2,26 @@
 -- Easter egg: Old Gus and the cookie (brother A 2026-12-11; docs/story.md "Old Gus", Config.PEEK).
 -- Every crew town gets Old Gus on a roof between the water tower and the town middle, nailing down a loose board.
 -- Watch him through the water tower's binoculars (Binoculars.client, zoomed view) and keep him in the middle of the
--- lens: the client asks ("Stare"), the server checks you really are at your tower's binoculars, then plays it out:
---   Busy -> Notice (stops, looks around) -> Mad (turns to you: red eyes, mad brows) -> Chase (runs, swims, never
---   gives up; hops ahead if stuck; pops up behind you after ChaseMax) -> Caught (a little scene on your screen, a
---   smile, "Here's a cookie!", a 🍪 into your hand) -> poof, back home, hammering again.
--- He never hurts anyone. Once per player per game (a surprise, not a farm).
--- NPC model: workspace.Peek.<RaftName> (tag "PeekGus"; attributes RaftName, State, Target = UserId while chasing).
--- Remotes.Peek client -> server: ("Stare", npc) | server -> client: ("Caught", npc, line, name).
+-- lens: the client asks ("Stare"), the server checks you really are at your tower's binoculars, then plays it out
+-- (brother A 2026-12-11: "he moves his head locking on to binoculars first then boom running, avoids obstacles all the
+-- way to you and have running animation"):
+--   Busy (hammering) -> Notice (stops, head looks left, right) -> turns round -> Locked (head snaps up onto you) ->
+--   Mad (red eyes) -> Chase (runs with Roblox's run / swim moves, a path round things, a hop when stuck; pops up in
+--   front of you after ChaseMax) -> Offer (a grin, "Here's a cookie!", the scene with a Take button on your screen)
+--   -> taken: Happy, poof, home. Not taken: Follow (he follows you everywhere, "Cookie? 🍪" over his head, a
+--   "Take 🍪" prompt only you see, keeps FollowGap away, pops up behind you if you sail off) until you take it
+--   (brother A: "if you don't take the cookie he follows you throughout the game trying to give you the cookie").
+-- He never hurts anyone. Once you have the cookie, never again this game (a surprise, not a farm).
+-- NPC model: workspace.Peek.<RaftName> (tag "PeekGus"; attributes RaftName, State, Target = UserId while it's yours).
+-- Remotes.Peek client -> server: ("Stare", npc) | ("Take", npc); server -> client: ("Caught", npc, line, name).
 -- Public: none.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local PathfindingService = game:GetService("PathfindingService")
+local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local ActorService = require(script.Parent:WaitForChild("ActorService"))
@@ -27,7 +34,10 @@ local PeekService = {}
 
 local remote: RemoteEvent
 local folder: Folder
-type Gus = { npc: Model, raftName: string, home: CFrame, busy: boolean, hammer: AnimationTrack? }
+type Gus = {
+	npc: Model, raftName: string, home: CFrame, busy: boolean, anims: { [string]: AnimationTrack },
+	neck: Instance?, neckBase: CFrame?, offerTo: Player?, taken: boolean,
+}
 local gusOf: { [string]: Gus } = {} -- raft name -> his
 local done: { [number]: boolean } = {} -- user ids that got their cookie this game
 local lastStare: { [Player]: number } = {}
@@ -198,37 +208,142 @@ local function rootOf(m: Model?): BasePart?
 	return if m then m:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
 end
 
-local function startHammering(g: Gus)
-	local hum = g.npc:FindFirstChildOfClass("Humanoid")
+local function humOf(g: Gus): Humanoid?
+	return g.npc:FindFirstChildOfClass("Humanoid")
+end
+
+-- ===== His body: animations and the neck =====
+-- Roblox's own R15 moves (free for every game): run, swim, float in water, stand.
+local MOVES: { [string]: string } = {
+	Run = "rbxassetid://913376220",
+	Swim = "rbxassetid://913384386",
+	SwimIdle = "rbxassetid://913389285",
+	Idle = "rbxassetid://507766666",
+}
+
+local function track(g: Gus, name: string, id: string, priority: Enum.AnimationPriority): AnimationTrack?
+	local have = g.anims[name]
+	if have then
+		return have
+	end
+	local hum = humOf(g)
 	local animator = hum and hum:FindFirstChildOfClass("Animator")
 	if not animator then
-		return
+		return nil
 	end
-	if not g.hammer then
-		local a = Instance.new("Animation")
-		a.AnimationId = Config.ACTION_ANIMS.Hammer
-		local ok, track = pcall(function()
-			return (animator :: Animator):LoadAnimation(a)
-		end)
-		if ok and track then
-			track.Looped = true
-			g.hammer = track
+	local a = Instance.new("Animation")
+	a.AnimationId = id
+	local ok, t = pcall(function()
+		return (animator :: Animator):LoadAnimation(a)
+	end)
+	if ok and t then
+		t.Looped = true
+		t.Priority = priority
+		g.anims[name] = t
+		return t
+	end
+	return nil
+end
+
+-- One movement loop at a time (nil = none); speed scales the run so his feet match the ground.
+local function pose(g: Gus, name: string?, speed: number?)
+	for n, t in g.anims do
+		if n ~= name and n ~= "Hammer" and t.IsPlaying then
+			t:Stop(0.2)
 		end
 	end
-	if g.hammer then
-		g.hammer:Play(0.2)
+	if name then
+		local t = track(g, name, MOVES[name], Enum.AnimationPriority.Movement)
+		if t then
+			if not t.IsPlaying then
+				t:Play(0.15)
+			end
+			if speed then
+				t:AdjustSpeed(speed)
+			end
+		end
 	end
 end
 
-local function goHome(g: Gus)
+-- The pose that fits how he is moving right now.
+local function movePose(g: Gus)
+	local hum = humOf(g)
 	local root = rootOf(g.npc)
-	if not root then
+	if not hum or not root then
 		return
 	end
-	-- a puff where he stood, then he's back on his roof
-	local puff = part("Puff", Vector3.new(1, 1, 1), root.CFrame, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, workspace)
-	puff.Transparency = 1
-	puff.CanCollide = false
+	local v = root.AssemblyLinearVelocity
+	local speed = Vector3.new(v.X, 0, v.Z).Magnitude
+	if hum:GetState() == Enum.HumanoidStateType.Swimming then
+		pose(g, if speed > 1.5 then "Swim" else "SwimIdle")
+	elseif speed > 1.5 then
+		pose(g, "Run", math.clamp(speed / 16, 0.8, 1.7))
+	else
+		pose(g, "Idle")
+	end
+end
+
+local function hammering(g: Gus, on: boolean)
+	local t = track(g, "Hammer", Config.ACTION_ANIMS.Hammer, Enum.AnimationPriority.Action)
+	if t then
+		if on then
+			t:Play(0.2)
+		else
+			t:Stop(0.15)
+		end
+	end
+end
+
+-- His neck: an R15 Motor6D (C0), or with the newer avatar joints the torso's NeckRigAttachment.
+local function findNeck(npc: Model): (Instance?, CFrame?)
+	local head = npc:FindFirstChild("Head")
+	local m = head and head:FindFirstChild("Neck")
+	if m and m:IsA("Motor6D") then
+		return m, m.C0
+	end
+	local torso = npc:FindFirstChild("UpperTorso")
+	local att = torso and torso:FindFirstChild("NeckRigAttachment")
+	if att and att:IsA("Attachment") then
+		return att, att.CFrame
+	end
+	return nil, nil
+end
+
+-- Turn his head to look at a point (nil = straight ahead) over `seconds`.
+local function lookAt(g: Gus, at: Vector3?, seconds: number, style: Enum.EasingStyle?)
+	local joint, base = g.neck, g.neckBase
+	if not joint or not base then
+		return
+	end
+	local goal = base
+	local torso = g.npc:FindFirstChild("UpperTorso") :: BasePart?
+	if at and torso then
+		local rel = torso.CFrame:PointToObjectSpace(at)
+		local yaw = math.clamp(math.atan2(-rel.X, -rel.Z), -1.2, 1.2)
+		local pitch = math.clamp(math.atan2(rel.Y, Vector2.new(rel.X, rel.Z).Magnitude), -0.6, 0.6)
+		goal = base * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
+	end
+	local prop = if joint:IsA("Motor6D") then "C0" else "CFrame"
+	TweenService:Create(joint, TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { [prop] = goal }):Play()
+end
+
+-- "🍪?" over his head and the Take prompt, while he holds out the cookie.
+local function offering(g: Gus, on: boolean)
+	local bubble = g.npc:FindFirstChild("CookieBubble", true) :: BillboardGui?
+	if bubble then
+		bubble.Enabled = on
+	end
+	local prompt = g.npc:FindFirstChild("TakePrompt", true) :: ProximityPrompt?
+	if prompt then
+		prompt.Enabled = on
+	end
+end
+
+local function puff(at: CFrame)
+	local p = part("Puff", Vector3.new(1, 1, 1), at, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, workspace)
+	p.Transparency = 1
+	p.CanCollide = false
+	p.CanQuery = false
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
 	e.Lifetime = NumberRange.new(0.5, 0.9)
@@ -236,11 +351,22 @@ local function goHome(g: Gus)
 	e.SpreadAngle = Vector2.new(180, 180)
 	e.Size = NumberSequence.new(2.2, 4)
 	e.Transparency = NumberSequence.new(0.2, 1)
-	e.Parent = puff
+	e.Parent = p
 	e:Emit(24)
-	game:GetService("Debris"):AddItem(puff, 2)
+	Debris:AddItem(p, 2)
+end
+
+local function goHome(g: Gus)
+	local root = rootOf(g.npc)
+	if not root then
+		return
+	end
+	puff(root.CFrame) -- a puff where he stood, then he's back on his roof
 	setFace(g.npc, nil)
-	local hum = g.npc:FindFirstChildOfClass("Humanoid")
+	offering(g, false)
+	pose(g, nil)
+	lookAt(g, nil, 0.01)
+	local hum = humOf(g)
 	if hum then
 		hum:MoveTo(root.Position)
 	end
@@ -248,8 +374,10 @@ local function goHome(g: Gus)
 	g.npc:PivotTo(g.home * CFrame.new(0, 3, 0))
 	g.npc:SetAttribute("State", "Busy")
 	g.npc:SetAttribute("Target", nil)
+	g.offerTo = nil
+	g.taken = false
 	g.busy = false
-	startHammering(g)
+	hammering(g, true)
 end
 
 local function alive(player: Player): boolean
@@ -258,94 +386,228 @@ local function alive(player: Player): boolean
 		and player:GetAttribute("Downed") == nil
 end
 
--- The whole bit, from "he noticed" to "back home".
-local function play(g: Gus, player: Player)
-	g.busy = true
+-- ===== Getting to you: a path around things, a hop when stuck =====
+-- Runs until `arrive` and he is within `stopAt` of you ("reached"), you are gone ("lost"), `keepGoing` says stop
+-- ("stopped") or maxTime passes ("timeout"). Without `arrive` he just stays near you (following).
+local function travel(g: Gus, player: Player, speed: number, stopAt: number, arrive: boolean, maxTime: number?,
+	keepGoing: () -> boolean, teleportFar: number?): string
 	local npc = g.npc
 	local root = rootOf(npc) :: BasePart
-	local hum = npc:FindFirstChildOfClass("Humanoid") :: Humanoid
-	if g.hammer then
-		g.hammer:Stop(0.2)
-	end
-	-- Notice: he stops and looks around (left, right), then turns to you.
-	npc:SetAttribute("State", "Notice")
-	local at = root.CFrame
-	for _, yaw in { 55, -55, 0 } do
-		local t = TweenService:Create(root, TweenInfo.new(0.45, Enum.EasingStyle.Sine), { CFrame = at * CFrame.Angles(0, math.rad(yaw), 0) })
-		t:Play()
-		task.wait(0.75)
-	end
-	local you = rootOf(player.Character)
-	if not you then
-		goHome(g)
-		return
-	end
-	local flatYou = Vector3.new(you.Position.X, root.Position.Y, you.Position.Z)
-	TweenService:Create(root, TweenInfo.new(0.5, Enum.EasingStyle.Back), { CFrame = CFrame.lookAt(root.Position, flatYou) }):Play()
-	task.wait(1)
-	-- Mad: red eyes, locked on.
-	setFace(npc, "Mad")
-	npc:SetAttribute("State", "Mad")
-	npc:SetAttribute("Target", player.UserId)
-	task.wait(1.3)
-	-- Chase: runs (and swims) at you, faster than you; hops ahead when stuck; pops up behind you at the end.
-	npc:SetAttribute("State", "Chase")
+	local hum = humOf(g) :: Humanoid
 	root.Anchored = false
 	pcall(function()
 		root:SetNetworkOwner(nil)
 	end)
-	hum.WalkSpeed = P.ChaseSpeed
+	hum.WalkSpeed = speed
+	local path = PathfindingService:CreatePath({
+		AgentRadius = 2,
+		AgentHeight = 5,
+		AgentCanJump = true,
+		AgentCanClimb = true,
+		WaypointSpacing = 6,
+		Costs = { Water = 2 },
+	})
+	local wps: { PathWaypoint }? = nil
+	local wi = 0
+	local lastGoal = Vector3.new(math.huge, 0, 0)
+	local lastPathAt = 0
 	local started = os.clock()
-	local lastCheck, lastDist = os.clock(), math.huge
+	local lastCheck, lastPos = os.clock(), root.Position
 	while true do
-		task.wait(0.2)
+		task.wait(0.12)
+		if not keepGoing() then
+			return "stopped"
+		end
 		if not alive(player) or not npc.Parent then
-			goHome(g)
-			return
+			return "lost"
 		end
-		you = rootOf(player.Character)
+		local you = rootOf(player.Character)
 		if not you then
-			goHome(g)
-			return
+			return "lost"
 		end
-		local d = Vector3.new(you.Position.X - root.Position.X, 0, you.Position.Z - root.Position.Z)
-		local dist = d.Magnitude
-		if dist <= P.CatchRange then
-			break
-		end
-		if os.clock() - started > P.ChaseMax then
-			npc:PivotTo(CFrame.lookAt(you.Position - you.CFrame.LookVector * 6, you.Position))
-			break
-		end
-		hum:MoveTo(you.Position)
-		if os.clock() - lastCheck > 2 then
-			if lastDist - dist < 3 then -- stuck on something: a big hop toward you
-				local step = math.min(24, dist - P.CatchRange)
-				local to = root.Position + d.Unit * step
-				npc:PivotTo(CFrame.lookAt(Vector3.new(to.X, math.max(to.Y, waterY() + 2) + 2, to.Z), Vector3.new(you.Position.X, to.Y, you.Position.Z)))
+		movePose(g)
+		local goal = you.Position
+		local flat = Vector3.new(goal.X - root.Position.X, 0, goal.Z - root.Position.Z)
+		local dist = flat.Magnitude
+		local now = os.clock()
+		if dist <= stopAt then
+			if arrive then
+				return "reached"
 			end
-			lastCheck, lastDist = os.clock(), dist
+			hum:MoveTo(root.Position) -- close enough: stand and face you
+			root.CFrame = CFrame.lookAt(root.Position, Vector3.new(goal.X, root.Position.Y, goal.Z))
+			wps = nil
+			lastCheck, lastPos = now, root.Position
+			continue
+		end
+		if maxTime and now - started > maxTime then
+			return "timeout"
+		end
+		if teleportFar and dist > teleportFar then -- you sailed off: he pops up behind you
+			local back = you.Position - you.CFrame.LookVector * (stopAt + 2)
+			puff(root.CFrame)
+			npc:PivotTo(CFrame.lookAt(Vector3.new(back.X, math.max(back.Y, waterY() + 2), back.Z), goal))
+			puff(rootOf(npc) and (rootOf(npc) :: BasePart).CFrame or CFrame.new(back))
+			wps = nil
+			lastCheck, lastPos = now, root.Position
+			continue
+		end
+		-- a fresh path when you moved, every couple of seconds, or when the last one ran out
+		if not wps or (goal - lastGoal).Magnitude > 8 or now - lastPathAt > 2 then
+			lastGoal, lastPathAt = goal, now
+			local ok = pcall(function()
+				path:ComputeAsync(root.Position, goal)
+			end)
+			if ok and path.Status == Enum.PathStatus.Success then
+				wps = path:GetWaypoints()
+				wi = 2
+			else
+				wps = nil -- open water or no way round: straight at you
+			end
+		end
+		local list = wps
+		if list and list[wi] then
+			local wp = list[wi]
+			if Vector3.new(wp.Position.X - root.Position.X, 0, wp.Position.Z - root.Position.Z).Magnitude < 3.5 then
+				wi += 1
+				wp = list[wi]
+			end
+			if wp then
+				if wp.Action == Enum.PathWaypointAction.Jump then
+					hum.Jump = true
+				end
+				hum:MoveTo(wp.Position)
+			else
+				hum:MoveTo(goal)
+			end
+		else
+			hum:MoveTo(goal)
+		end
+		-- stuck on something: a big hop toward you, then a new path
+		if now - lastCheck > 1.5 then
+			if (root.Position - lastPos).Magnitude < 2 then
+				local step = math.min(24, dist - stopAt)
+				local to = root.Position + flat.Unit * step
+				npc:PivotTo(CFrame.lookAt(Vector3.new(to.X, math.max(to.Y, waterY() + 2) + 2, to.Z), Vector3.new(goal.X, to.Y, goal.Z)))
+				wps = nil
+			end
+			lastCheck, lastPos = now, root.Position
 		end
 	end
-	-- Caught: he stands in front of you, smiles, the scene plays on your screen, the cookie goes in your hand.
-	you = rootOf(player.Character)
-	if not you then
+end
+
+-- You took it (the scene's button or his prompt): into your hand, then he goes home. Hand full: he keeps offering.
+local function onTake(g: Gus, player: Player)
+	if g.offerTo ~= player or g.taken then
+		return
+	end
+	if FoodService.ToHand(player, "Cookie", P.Hunger) then
+		g.taken = true
+		done[player.UserId] = true
+	end
+end
+
+-- ===== The whole bit, from "he noticed" to "back home" =====
+local function play(g: Gus, player: Player)
+	g.busy = true
+	local npc = g.npc
+	local root = rootOf(npc) :: BasePart
+	local hum = humOf(g) :: Humanoid
+	local function youAt(): Vector3?
+		local c = player.Character
+		local h = c and c:FindFirstChild("Head") :: BasePart?
+		return h and h.Position
+	end
+	-- 1. Notice: the hammer stops; his head looks left, then right...
+	hammering(g, false)
+	npc:SetAttribute("State", "Notice")
+	npc:SetAttribute("Target", player.UserId)
+	task.wait(0.5)
+	local torso = npc:FindFirstChild("UpperTorso") :: BasePart?
+	if torso then
+		lookAt(g, torso.Position + torso.CFrame.RightVector * -10 + torso.CFrame.LookVector * 6, 0.5)
+		task.wait(0.8)
+		lookAt(g, torso.Position + torso.CFrame.RightVector * 10 + torso.CFrame.LookVector * 6, 0.6)
+		task.wait(0.9)
+	end
+	-- 2. ...he turns round, slowly, to face your tower...
+	local at = youAt()
+	if not at then
 		goHome(g)
 		return
 	end
+	lookAt(g, nil, 0.3)
+	TweenService:Create(root, TweenInfo.new(0.9, Enum.EasingStyle.Sine), {
+		CFrame = CFrame.lookAt(root.Position, Vector3.new(at.X, root.Position.Y, at.Z)),
+	}):Play()
+	task.wait(1)
+	-- 3. ...and his head snaps up onto the binoculars. Locked on. Red eyes.
+	at = youAt()
+	if not at then
+		goHome(g)
+		return
+	end
+	lookAt(g, at, 0.18, Enum.EasingStyle.Back)
+	npc:SetAttribute("State", "Locked")
+	task.wait(0.45)
+	setFace(npc, "Mad")
+	npc:SetAttribute("State", "Mad")
+	task.wait(P.LockSeconds)
+	-- 4. BOOM: he runs. Around things, through the water, faster than you.
+	lookAt(g, nil, 0.1)
+	npc:SetAttribute("State", "Chase")
+	local result = travel(g, player, P.ChaseSpeed, P.CatchRange, true, P.ChaseMax, function()
+		return true
+	end, nil)
+	local you = rootOf(player.Character)
+	if result == "lost" or not you then
+		goHome(g)
+		return
+	end
+	-- 5. Caught (or time up: he pops up right in front of you). A grin, the cookie held out.
 	hum:MoveTo(root.Position)
 	root.Anchored = true
-	local front = you.Position + Vector3.new(you.CFrame.LookVector.X, 0, you.CFrame.LookVector.Z).Unit * 5
-	npc:PivotTo(CFrame.lookAt(Vector3.new(front.X, you.Position.Y, front.Z), Vector3.new(you.Position.X, you.Position.Y, you.Position.Z)))
-	setFace(npc, "Happy")
-	npc:SetAttribute("State", "Happy")
-	done[player.UserId] = true
-	remote:FireClient(player, "Caught", npc, P.Line, P.Name)
-	task.wait(3)
-	if player.Parent == Players then
-		FoodService.ToHand(player, "Cookie", P.Hunger)
+	pose(g, "Idle")
+	-- a spot 5 studs from you with floor under it (in front if it can be), so he never stands on air
+	local fwd = Vector3.new(you.CFrame.LookVector.X, 0, you.CFrame.LookVector.Z).Unit
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { npc, player.Character :: Instance }
+	local spot = you.Position + fwd * 5
+	for _, turn in { 0, 60, -60, 120, -120, 180 } do
+		local dir = CFrame.Angles(0, math.rad(turn), 0):VectorToWorldSpace(fwd)
+		local try = you.Position + dir * 5
+		local hit = workspace:Raycast(try + Vector3.new(0, 2, 0), Vector3.new(0, -7, 0), params)
+		if hit then
+			spot = Vector3.new(try.X, hit.Position.Y + (you.Position.Y - (you.Position.Y - 3)), try.Z)
+			break
+		end
 	end
-	task.wait(2.2)
+	npc:PivotTo(CFrame.lookAt(spot, Vector3.new(you.Position.X, spot.Y, you.Position.Z)))
+	setFace(npc, "Happy")
+	npc:SetAttribute("State", "Offer")
+	g.offerTo = player
+	g.taken = false
+	offering(g, true)
+	remote:FireClient(player, "Caught", npc, P.Line, P.Name)
+	local t0 = os.clock()
+	while not g.taken and os.clock() - t0 < P.OfferSeconds and alive(player) do
+		task.wait(0.2)
+	end
+	-- 6. Not taken? He follows you with it, wherever you go, until you take it.
+	if not g.taken and alive(player) then
+		npc:SetAttribute("State", "Follow")
+		travel(g, player, P.FollowSpeed, P.FollowGap, false, nil, function()
+			return not g.taken
+		end, P.FollowTeleport)
+	end
+	if g.taken then
+		offering(g, false)
+		npc:SetAttribute("State", "Happy")
+		root.Anchored = true
+		pose(g, "Idle")
+		task.wait(1.6)
+	end
 	goHome(g)
 end
 
@@ -376,12 +638,56 @@ local function makeGus(raftName: string, tower: BasePart, toward: Vector3)
 		root.Anchored = true
 	end
 	giveHammer(npc)
+	-- what he says while he follows you, and his Take prompt (PeekScene's client shows it only to you)
+	local head = npc:FindFirstChild("Head") :: BasePart?
+	if head then
+		local bubble = Instance.new("BillboardGui")
+		bubble.Name = "CookieBubble"
+		bubble.Size = UDim2.fromOffset(130, 52)
+		bubble.StudsOffset = Vector3.new(0, 3.2, 0)
+		bubble.MaxDistance = 120
+		bubble.LightInfluence = 0
+		bubble.Enabled = false
+		bubble.Parent = head
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundColor3 = Color3.new(1, 1, 1)
+		l.BackgroundTransparency = 0
+		l.Text = "Cookie? 🍪"
+		l.Font = Enum.Font.FredokaOne
+		l.TextScaled = true
+		l.TextColor3 = Color3.fromRGB(60, 40, 30)
+		l.Parent = bubble
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.4, 0)
+		c.Parent = l
+		local pad = Instance.new("UIPadding")
+		pad.PaddingTop = UDim.new(0.15, 0)
+		pad.PaddingBottom = UDim.new(0.15, 0)
+		pad.Parent = l
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "TakePrompt"
+	prompt.ActionText = "Take 🍪"
+	prompt.ObjectText = P.Name
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.MaxActivationDistance = 14
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false
+	prompt.Parent = root or npc
 	npc:PivotTo(home * CFrame.new(0, 3, 0))
 	CollectionService:AddTag(npc, "PeekGus")
 	npc.Parent = folder
-	local g: Gus = { npc = npc, raftName = raftName, home = home, busy = false, hammer = nil }
+	local neck, neckBase = findNeck(npc)
+	local g: Gus = {
+		npc = npc, raftName = raftName, home = home, busy = false, anims = {}, neck = neck, neckBase = neckBase,
+		offerTo = nil, taken = false,
+	}
 	gusOf[raftName] = g
-	startHammering(g)
+	prompt.Triggered:Connect(function(player)
+		onTake(g, player)
+	end)
+	hammering(g, true)
 end
 
 -- A crew town's landmarks were built (ExploreService): find its water tower's binoculars, put Gus out that way.
@@ -400,18 +706,30 @@ local function onLandmarks(m: Instance)
 	end)
 end
 
+local function gusFor(player: Player, npc: any): Gus?
+	if typeof(npc) ~= "Instance" or not npc:IsA("Model") or not CollectionService:HasTag(npc, "PeekGus") then
+		return nil
+	end
+	for _, g in gusOf do
+		if g.npc == npc then
+			return g
+		end
+	end
+	return nil
+end
+
 local function onStare(player: Player, npc: any)
 	local now = os.clock()
 	if now - (lastStare[player] or 0) < 1 then
 		return
 	end
 	lastStare[player] = now
-	if done[player.UserId] or typeof(npc) ~= "Instance" or not npc:IsA("Model") or not CollectionService:HasTag(npc, "PeekGus") then
+	if done[player.UserId] then
 		return
 	end
 	local raft = RaftService.GetPlayRaft(player)
-	local g = raft and gusOf[raft.Name]
-	if not g or g.npc ~= npc or g.busy or not alive(player) then
+	local g = gusFor(player, npc)
+	if not g or not raft or g.raftName ~= raft.Name or g.busy or not alive(player) then
 		return
 	end
 	-- you really are up at your own tower's binoculars
@@ -446,6 +764,13 @@ function PeekService.Start()
 	remote.OnServerEvent:Connect(function(player: Player, action: any, npc: any)
 		if action == "Stare" then
 			onStare(player, npc)
+		elseif action == "Take" then
+			local g = gusFor(player, npc)
+			local you = rootOf(player.Character)
+			local root = g and rootOf(g.npc)
+			if g and you and root and (you.Position - root.Position).Magnitude < 25 then
+				onTake(g, player)
+			end
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
@@ -458,7 +783,7 @@ function PeekService.Start()
 			onLandmarks(m)
 		end
 	end)
-	-- a crew's raft went away (everyone left): his home and him go too
+	-- a crew's town went away (everyone left): his home and him go too
 	task.spawn(function()
 		while true do
 			task.wait(5)

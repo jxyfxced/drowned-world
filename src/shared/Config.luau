@@ -1094,7 +1094,12 @@ local Config = {
 		CatchRange = 9, -- studs (flat) = he reached you
 		ChaseMax = 70, -- seconds; then he pops up right behind you
 		Hunger = 10, -- the cookie's food
-		ZoomFov = { 28, 6, 16 }, -- binocular view: widest, closest, start (degrees)
+		ZoomFov = { 28, 5, 16 }, -- binocular view: widest, closest, start (degrees)
+		LockSeconds = 1.1, -- his head locked on you before he bursts into a run
+		OfferSeconds = 9, -- the cookie scene waits this long for "Take"; then he follows you with it
+		FollowSpeed = 20, -- following you around (you walk 16)
+		FollowGap = 8, -- studs he keeps from you (never in your way)
+		FollowTeleport = 90, -- further than this (you sailed off): he pops up behind you
 	},
 	-- Place lookouts (B-AI, LookoutService; tasks "Explore round 2"): beside every ACT1_PLACES place, on the side facing
 	-- the town middle, survivors built a little wooden lookout: a ladder up, a platform with a view and one dated note

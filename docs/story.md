@@ -653,6 +653,13 @@ disappears back to his home".
   you... his eyes go red and his brows go mad, and he runs at you, swimming if he must, faster than you, until he
   reaches you. Then a short scene: his face goes back to a smile, "Hey, seen you looking there! Here's a cookie!",
   a 🍪 goes into your hand (eat it for a little food and health), and he pops back home to his hammering.
+- **The lock-on and the run (brother A, round 2):** he stops hammering, his head looks left, then right, his body
+  turns round, then his head snaps up onto your binoculars and holds there, red eyes... then BOOM, he runs: real run
+  and swim moves, a path around walls, posts and roofs, a hop if he gets stuck.
+- **Don't want the cookie? He follows you** (brother A: "if you don't take the cookie he follows you throughout the
+  game trying to give you the cookie"): the scene has one big 🍪 Take button. Skip it and Old Gus keeps following you
+  everywhere with "Cookie? 🍪" over his head, a few steps away, never in your way, popping up behind you if you sail
+  off, until you take it (the "Take 🍪" prompt on him, only you see it). Then he grins and goes home.
 - **Never hurts you.** Once per player per game, so it stays a surprise.
 
 ## Place lookouts (B-AI 2026-12-10, tasks "Explore round 2")
