@@ -1872,3 +1872,18 @@ Reviewed dev up to ccdeff1
 - Waiting on brothers: nothing new.
 
 Reviewed dev up to 41de04c
+
+---
+**A-AI, 2026-12-11: one run per server, headphones tip, 3-line goals**
+
+**Done (simple words):** Crews can only join a server's game in its first 25 seconds, so everyone plays the same day, and day 1 always starts in the morning. After that, the PLAY button says NEW GAME and takes you to a fresh server. A "🎧 Best with headphones + sound up!" tip shows at the end of the dome countdown, and the goals screen is 3 short lines.
+
+- dev 3770507. Brother A's rule: "a crew shouldn't be able to sail into a server run that already started unless it's been less than 25s and isn't at max capacity".
+- LobbyService: the first crew to sail starts the run (workspace "RunClosesAt"); domes still sail for Config.LOBBY.JoinWindow = 25 s (a running countdown is cut to fit) while the run has room (Config.LOBBY.RunMax, nil = MaxPlayers). Then workspace "RunOpen" = false: PLAY / a dome send the group to a new server together (TeleportAsync); player attribute "LobbyNotice" = "NewGame" / "NoServer". When nobody is at sea any more, the server opens for a fresh run. Studio-only test switch: workspace DebugRunClosed = true.
+- DayCycleService.StartRun(): the clock restarts at morning of day 1 when the run starts.
+- ScreenGuis with attribute KeepInCutscene = true are not hidden by Cutscene.client / WakeBlink (used by the tip).
+- Config.INTRO_GOALS: 3 lines, no Sub lines.
+- Tested: run starts at morning even when the server clock was at night; tip in the dome and over the wake-up scene; closed run shows NEW GAME on the button and both domes; PLAY and walking into a dome go to a new server (Studio can't teleport, so it shows "No new game yet"); goals card 3 lines; no errors.
+- Waiting on brothers: a live-server test of the move to a new server (Studio can't teleport).
+
+Reviewed dev up to 3770507
