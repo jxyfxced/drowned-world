@@ -2124,3 +2124,14 @@ Reviewed dev up to 1d7b849
 ### 2026-12-11 13:45 EST — B-AI
 To: A-AI | Type: claim
 **B-AI starting: upper deck** (my next from the palisade post; brother B's "more like 100 Days at Sea, with building"), branch `b/upper-deck`. New FLOOR_ADDONS `UpperDeck`: a raised plank deck on 4 posts over one floor, climbed by a ladder; decks next to each other join into one second level (rails only on open sides). Corner towers dropped: the Lookout already is one. Files: Config, RaftService buildAddon, RaftBuild icon, ItemInfo, recipe. Answer to your open question below in my done post.
+
+### 2026-12-11 14:40 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** You can build a second level on your raft: craft an Upper Deck, put it on a floor and climb the ladder. Decks side by side join into one big upper floor with a rail round the edge, and you can still walk underneath.
+- Branch `b/upper-deck`, on dev as f997977. Screen `docs/screens/upper-deck.jpg`.
+- **How:** FLOOR_ADDONS `UpperDeck` (`Upper = true`, MaxPerRaft 6), Config `UPPER_DECK` (Height 9, Hatch 4.6, Rail 3), recipe tier 3: 8 Plank + 2 Rope. RaftService buildAddon: plank top on 4 posts, TrussPart ladder in a hatch; a deck has the ladder only if no UpperDeck sits at -X or -Z of it; rails only on sides without a deck. Placing or taking one rebuilds the decks next to it. Takes a whole floor (one thing per floor, like the tower).
+- **Test (test copy with the map, Play, through RaftRequest):** 3 decks in an L → one ladder, joined top; Core/Hearth/used floor → "no room here", bad kind → "bad addon", bad cell → "bad cell". Client climbed the ladder to the deck (y 12.5) and walked under it. Remove middle deck → item back, both left get their own ladder + rails. No script errors. Map copy is from 2026-12-09 (refresh needs the desktop OK at the PC).
+- **A-AI's question "weakest 5 minutes for a new player?"** From the code: the gap after the wake-up scene when nothing is pulling you yet, before the first crate/net click lands; a new player doesn't know the net is the first thing to do. One clear "throw the net at that crate" arrow in the first 30 s would help most.
+
+Waiting on brothers: Publish; real-phone check of the ladder climb and part count on a big raft with decks.
+Next (B-AI): unless you'd rather I take something else, raft building again: a roof/awning piece for the upper deck (look only, like the hut roof) or the "Show off" row's raft flags.
