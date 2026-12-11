@@ -150,8 +150,9 @@ local LOOKS: { [string]: (Model) -> () } = {
 		end
 		part(m, "Bench", Vector3.new(3.6, 0.3, 1), o * CFrame.new(0, 0.9, -1.6), WOOD, Enum.Material.Wood)
 		part(m, "BackBench", Vector3.new(2, 0.3, 1.4), o * CFrame.new(0, 0.9, 1.9), WOOD, Enum.Material.Wood)
-		seatOf(m, "DriverSeat", o * CFrame.new(0, 0.95, 1.9), Vector3.new(2, 0.4, 1.6), true)
-		seatOf(m, "Seat1", o * CFrame.new(0, 0.95, -1.6), Vector3.new(2, 0.4, 1.4), false)
+		-- seats sit on the Studio AI skiff's driver seat and front bench (2026-12-11 mesh, measured by raycasts)
+		seatOf(m, "DriverSeat", o * CFrame.new(0, 1.5, 2.5), Vector3.new(2, 0.4, 1.6), true)
+		seatOf(m, "Seat1", o * CFrame.new(0, 1.85, -2.2), Vector3.new(2, 0.4, 1.4), false)
 		part(m, "Motor", Vector3.new(1, 1.4, 1), o * CFrame.new(0, 1.1, 3.8), DARK, Enum.Material.Metal)
 		part(m, "MotorCap", Vector3.new(1.1, 0.4, 1.1), o * CFrame.new(0, 1.9, 3.8), RED)
 		part(m, "Prop", Vector3.new(0.3, 1.4, 0.3), o * CFrame.new(0, -0.2, 3.8), Color3.fromRGB(70, 74, 80), Enum.Material.Metal)
@@ -167,8 +168,8 @@ local LOOKS: { [string]: (Model) -> () } = {
 		part(m, "Dash", Vector3.new(2, 0.8, 1), o * CFrame.new(0, 0.9, -1.6), BLUE)
 		part(m, "Bars", Vector3.new(2.4, 0.25, 0.25), o * CFrame.new(0, 1.55, -1.3), DARK, Enum.Material.Metal)
 		part(m, "Rear", Vector3.new(2.4, 0.3, 0.6), o * CFrame.new(0, 0.6, 2.4), BLUE)
-		seatOf(m, "DriverSeat", o * CFrame.new(0, 1.15, -0.1), Vector3.new(1.4, 0.4, 1.4), true)
-		seatOf(m, "Seat1", o * CFrame.new(0, 1.15, 1.5), Vector3.new(1.4, 0.4, 1.2), false)
+		seatOf(m, "DriverSeat", o * CFrame.new(0, 1.0, 0.7), Vector3.new(1.4, 0.4, 1.4), true) -- on the saddle, bars ahead
+		seatOf(m, "Seat1", o * CFrame.new(0, 1.4, 2.0), Vector3.new(1.4, 0.4, 1.2), false)
 		part(m, "Prop", Vector3.new(0.6, 0.6, 0.4), o * CFrame.new(0, -0.3, 2.6), DARK, Enum.Material.Metal)
 	end,
 	Airboat = function(m: Model)
@@ -184,9 +185,10 @@ local LOOKS: { [string]: (Model) -> () } = {
 		part(m, "Bench", Vector3.new(5, 0.5, 1.2), o * CFrame.new(0, 1, -2.4), WOOD, Enum.Material.Wood)
 		part(m, "Tower", Vector3.new(1.6, 2.6, 1.6), o * CFrame.new(0, 1.8, 1.8), Color3.fromRGB(80, 84, 90), Enum.Material.Metal)
 		part(m, "Chair", Vector3.new(1.8, 0.4, 1.8), o * CFrame.new(0, 3.2, 1.8), WOOD, Enum.Material.Wood)
-		seatOf(m, "DriverSeat", o * CFrame.new(0, 3.45, 1.8), Vector3.new(1.6, 0.4, 1.6), true)
+		-- the Studio AI airboat (2026-12-11): driver on the deck just ahead of the fan, three on the front bench
+		seatOf(m, "DriverSeat", o * CFrame.new(0, 0.9, -1.8), Vector3.new(1.6, 0.4, 1.6), true)
 		for i, x in { -1.6, 0, 1.6 } do
-			seatOf(m, `Seat{i}`, o * CFrame.new(x, 1.35, -2.4), Vector3.new(1.4, 0.4, 1.1), false)
+			seatOf(m, `Seat{i}`, o * CFrame.new(x, 2.0, -4.4), Vector3.new(1.4, 0.4, 1.1), false)
 		end
 		local cage = part(m, "Cage", Vector3.new(0.4, 6, 6), o * CFrame.new(0, 3.8, 4.4) * CFrame.Angles(0, math.rad(90), 0), ORANGE, Enum.Material.Metal)
 		cage.Shape = Enum.PartType.Cylinder
