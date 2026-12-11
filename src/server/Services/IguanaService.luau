@@ -332,7 +332,20 @@ local function flop(ig: Iguana)
 			ig.model:PivotTo(CFrame.new(p.X, y, p.Z) * CFrame.Angles(math.pi * a, ig.yaw, 0))
 			task.wait()
 		end
-		task.wait(0.6)
+		-- in the water it swims off, away from where it was knocked (brother A 2026-12-11: "unless caught in water
+		-- and swim"): never back up onto a roof or a raft; out of sight it's gone
+		local flat = Vector3.new(dir.X, 0, dir.Z)
+		local away = if flat.Magnitude > 0.1 then flat.Unit else Vector3.xAxis
+		local at = start.Position + dir * 8
+		local yaw = math.atan2(-away.X, -away.Z)
+		local s0 = os.clock()
+		while os.clock() - s0 < Config.IGUANA_SWIM_SECONDS and not ig.dead and ig.model.Parent do
+			local t = os.clock() - s0
+			local wobble = math.sin(t * 9) * 0.25
+			local p = at + away * (Config.IGUANA_SWIM_SPEED * t)
+			ig.model:PivotTo(CFrame.new(p.X, sea + 0.15 + math.sin(t * 4) * 0.08, p.Z) * CFrame.Angles(0, yaw + wobble, 0))
+			task.wait()
+		end
 		removeIguana(ig)
 	end)
 end

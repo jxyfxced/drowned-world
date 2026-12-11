@@ -7,21 +7,26 @@
 -- sparkles so you can spot it from above. Swim over it (PickupDistance) and it goes in your bag: no button.
 -- An empty spot gets something new after Respawn seconds. Models: workspace.SeaLoot (parts "SeaLoot", attributes
 -- Item, Amount, RaftName). The server checks the distance; the client only gets a toast (DebrisRequest "Caught").
+-- Floating on top (SEA_LOOT.Float, brother A 2026-12-11): over each drowned place a small cluster bobs on the surface
+-- and shows what's below (food cans over the food court, metal parts over the bus garage...). Swim or boat into one
+-- (FloatPickup). Food goes into your hand (FoodService.ToHand); everything else into your bag.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config")) :: any
 local Places = require(Shared:WaitForChild("Places"))
+local ItemInfo = require(Shared:WaitForChild("ItemInfo"))
 local SunkenTown = require(Shared:WaitForChild("SunkenTown"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local FoodService = require(script.Parent:WaitForChild("FoodService"))
 
 local SeaLootService = {}
 
 local C = Config.SEA_LOOT
 local folder: Folder
 local rng = Random.new()
-type Spot = { raft: Model, at: Vector3, items: { any }, part: BasePart?, ready: number }
+type Spot = { raft: Model, at: Vector3, items: { any }, part: BasePart?, ready: number, float: boolean? }
 local spots: { Spot } = {}
 local done: { [Model]: boolean } = {}
 
@@ -32,6 +37,8 @@ local LOOK: { [string]: { size: Vector3, color: Color3, material: Enum.Material,
 	Scrap = { size = Vector3.new(1.8, 0.8, 1.4), color = Color3.fromRGB(150, 155, 165), material = Enum.Material.CorrodedMetal },
 	Coins = { size = Vector3.new(0.5, 1.6, 1.6), color = Color3.fromRGB(255, 205, 60), material = Enum.Material.Metal, shape = Enum.PartType.Cylinder },
 	AirTank = { size = Vector3.new(2.4, 0.9, 0.9), color = Color3.fromRGB(240, 120, 40), material = Enum.Material.Metal, shape = Enum.PartType.Cylinder },
+	FoodCan = { size = Vector3.new(1.3, 1, 1), color = Color3.fromRGB(225, 60, 50), material = Enum.Material.Metal, shape = Enum.PartType.Cylinder },
+	Coconut = { size = Vector3.new(1.3, 1.3, 1.3), color = Color3.fromRGB(120, 80, 45), material = Enum.Material.Wood, shape = Enum.PartType.Ball },
 }
 
 local function pick(items: { any }): any
@@ -57,16 +64,36 @@ local function place(spot: Spot)
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanTouch = false
-	p.Size = look.size
+	p.Size = if spot.float then look.size * 1.6 else look.size
 	p.Color = look.color
 	p.Material = look.material
 	if look.shape then
 		p.Shape = look.shape
 	end
-	p.CFrame = CFrame.new(spot.at + Vector3.new(0, look.size.Y / 2 + 0.1, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
 	p:SetAttribute("Item", it.Item)
 	p:SetAttribute("Amount", rng:NextInteger(it.Amount[1], it.Amount[2]))
 	p:SetAttribute("RaftName", spot.raft.Name)
+	if spot.float then -- riding on the water, tipped a little, with its picture over it so you know what's below
+		p.CFrame = CFrame.new(spot.at + Vector3.new(0, p.Size.Y * 0.3, 0))
+			* CFrame.Angles(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, 6.28), rng:NextNumber(-0.25, 0.25))
+		local tag = Instance.new("BillboardGui")
+		tag.Size = UDim2.fromOffset(34, 34)
+		tag.StudsOffsetWorldSpace = Vector3.new(0, 2.6, 0)
+		tag.MaxDistance = 90
+		tag.LightInfluence = 0
+		tag.Parent = p
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundTransparency = 1
+		l.Text = ItemInfo.Get(it.Item).Icon
+		l.TextScaled = true
+		l.Parent = tag
+		p.Parent = folder
+		spot.part = p
+		return
+	else
+		p.CFrame = CFrame.new(spot.at + Vector3.new(0, look.size.Y / 2 + 0.1, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
+	end
 	-- A soft glow and a slow sparkle: you see it from the surface, and in the dark.
 	local glow = if it.Item == "Coins" or it.Item == "AirTank" then Color3.fromRGB(255, 220, 120) else Color3.fromRGB(170, 240, 255)
 	if it.Item == "Coins" or it.Item == "AirTank" then -- lights only on the good finds (phones: few lights)
@@ -117,6 +144,16 @@ local function addSpots(raft: Model)
 			local p = centre + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
 			table.insert(spots, { raft = raft, at = floorAt(p.X, p.Z), items = C.PlaceItems, part = nil, ready = 0 })
 		end
+		local float = C.Float and C.Float[entry.Name]
+		if float then
+			local sea = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+			for _ = 1, float.Count do
+				local a = rng:NextNumber(0, math.pi * 2)
+				local d = rng:NextNumber(3, math.max(8, r * 0.8))
+				local p = centre + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+				table.insert(spots, { raft = raft, at = Vector3.new(p.X, sea - 0.1, p.Z), items = float.Items, part = nil, ready = 0, float = true })
+			end
+		end
 	end
 end
 
@@ -137,6 +174,15 @@ local function collect(player: Player, spot: Spot)
 	local p = spot.part :: BasePart
 	local item = p:GetAttribute("Item") :: string
 	local n = p:GetAttribute("Amount") :: number
+	if Config.FOODS[item] then -- a food can or a coconut: into your hand (full hand: it stays floating)
+		if not FoodService.ToHand(player, item, 15) then
+			return
+		end
+		p:Destroy()
+		spot.part = nil
+		spot.ready = os.clock() + C.Respawn
+		return
+	end
 	if item ~= "Coins" and not InventoryService.HasRoom(player, item) then
 		return
 	end
@@ -194,10 +240,14 @@ function SeaLootService.Start()
 				local char = player.Character
 				local hum = char and char:FindFirstChildOfClass("Humanoid")
 				local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-				if root and hum and hum.Health > 0 and root.Position.Y < Config.RAFT_DECK_Y - 3 then
+				if root and hum and hum.Health > 0 then
+					local under = root.Position.Y < Config.RAFT_DECK_Y - 3
 					for _, s in spots do
-						if s.part and (s.part.Position - root.Position).Magnitude <= C.PickupDistance then
-							collect(player, s)
+						if s.part then
+							local reach = if s.float then C.FloatPickup else C.PickupDistance
+							if (s.float or under) and (s.part.Position - root.Position).Magnitude <= reach then
+								collect(player, s)
+							end
 						end
 					end
 				end

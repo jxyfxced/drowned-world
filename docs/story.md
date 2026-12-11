@@ -660,6 +660,8 @@ disappears back to his home".
   game trying to give you the cookie"): the scene has one big 🍪 Take button. Skip it and Old Gus keeps following you
   everywhere with "Cookie? 🍪" over his head, a few steps away, never in your way, popping up behind you if you sail
   off, until you take it (the "Take 🍪" prompt on him, only you see it). Then he grins and goes home.
+- **Speed:** he runs a little faster than you walk but slower than you run (brother A: "he shouldn't get to you that
+  fast"), so you see him coming and can try to run; he never gives up.
 - **Never hurts you.** Once per player per game, so it stays a surprise.
 
 ## Place lookouts (B-AI 2026-12-10, tasks "Explore round 2")

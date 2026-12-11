@@ -1000,6 +1000,28 @@ local Config = {
 		},
 		Respawn = 150, -- seconds before a picked spot has something again
 		PickupDistance = 6,
+		-- Floating on top (brother A 2026-12-11: "it can float basically showing what kind of location is below like a
+		-- lot of food usually big popular restaurant, a lot of ammo mean popular ammunition store"): over each drowned
+		-- place a little cluster of things bobbing on the surface tells you what's under there; more of them = a
+		-- bigger place. Swim or boat into one to grab it. Our own versions of his examples: food cans over the food
+		-- court / store / snack shacks, metal parts (Scrap, what weapons are made of; the game has no ammo) over the
+		-- bus garage and fire station, planks over the houses, coconuts over the hotel gardens. Count = how many
+		-- float there (kept low for phones).
+		FloatPickup = 7, -- studs: close enough to grab a floating thing (on the surface or from a boat)
+		Float = {
+			Mall = { Count = 7, Items = { { Item = "FoodCan", Weight = 4, Amount = { 1, 1 } }, { Item = "Coins", Weight = 1, Amount = { 2, 3 } } } },
+			SuperMart = { Count = 6, Items = { { Item = "FoodCan", Weight = 4, Amount = { 1, 1 } }, { Item = "Plastic", Weight = 2, Amount = { 1, 2 } } } },
+			Pier = { Count = 4, Items = { { Item = "FoodCan", Weight = 3, Amount = { 1, 1 } }, { Item = "Rope", Weight = 1, Amount = { 1, 1 } } } },
+			GasStation = { Count = 3, Items = { { Item = "FoodCan", Weight = 2, Amount = { 1, 1 } }, { Item = "Plastic", Weight = 2, Amount = { 1, 2 } } } },
+			WaterPark = { Count = 3, Items = { { Item = "Plastic", Weight = 3, Amount = { 1, 2 } }, { Item = "FoodCan", Weight = 1, Amount = { 1, 1 } } } },
+			PalmettoCourts = { Count = 4, Items = { { Item = "FoodCan", Weight = 2, Amount = { 1, 1 } }, { Item = "Plank", Weight = 2, Amount = { 2, 3 } } } },
+			Suburbs = { Count = 4, Items = { { Item = "Plank", Weight = 3, Amount = { 2, 3 } }, { Item = "FoodCan", Weight = 1, Amount = { 1, 1 } } } },
+			BusYard = { Count = 5, Items = { { Item = "Scrap", Weight = 4, Amount = { 1, 2 } }, { Item = "Rope", Weight = 1, Amount = { 1, 1 } } } },
+			FireStation = { Count = 4, Items = { { Item = "Scrap", Weight = 2, Amount = { 1, 2 } }, { Item = "Rope", Weight = 2, Amount = { 1, 2 } } } },
+			Gardens = { Count = 4, Items = { { Item = "Coconut", Weight = 3, Amount = { 1, 1 } }, { Item = "Plank", Weight = 1, Amount = { 2, 2 } } } },
+			School = { Count = 3, Items = { { Item = "Plastic", Weight = 3, Amount = { 1, 2 } }, { Item = "Plank", Weight = 1, Amount = { 2, 2 } } } },
+			Clinic = { Count = 3, Items = { { Item = "Plastic", Weight = 3, Amount = { 1, 2 } }, { Item = "Rope", Weight = 1, Amount = { 1, 1 } } } },
+		},
 	},
 	SCUBA_SECONDS = 90, -- Scuba Gear: this much more air (40 -> 130)
 	CHEST_SHARE_DISTANCE = 60, -- crewmates this close get the same coins
@@ -1090,9 +1112,10 @@ local Config = {
 		StareSeconds = 1.5, -- seconds he must stay in the middle of the lens
 		StareAngle = 3, -- degrees from the middle of the lens that count as "on him"
 		HomeDistance = { 150, 180, 120, 210, 95 }, -- studs from the tower toward the town middle to try for his roof
-		ChaseSpeed = 26, -- faster than you (16): you can't get away
+		ChaseSpeed = 18, -- a bit faster than walking (16), slower than running (SPRINT 24): you see him coming and can
+		-- run for it, but running makes you thirsty and he never gives up (brother A: "he shouldn't get to you that fast")
 		CatchRange = 9, -- studs (flat) = he reached you
-		ChaseMax = 70, -- seconds; then he pops up right behind you
+		ChaseMax = 120, -- seconds; then he pops up right behind you
 		Hunger = 10, -- the cookie's food
 		ZoomFov = { 28, 5, 16 }, -- binocular view: widest, closest, start (degrees)
 		LockSeconds = 1.1, -- his head locked on you before he bursts into a run
@@ -2336,7 +2359,9 @@ local Config = {
 	NIGHT_HUNTER_EDGE = { Far = 40, Near = 12, Banner = 30, Thick = 0.2, MaxOpacity = 0.7 },
 	IGUANA_HIT_COOLDOWN = 0.4,
 	IGUANA_RAFT_CHECK_SECONDS = 60, -- by day, every this long each raft in play may get one iguana on an edge piece
-	IGUANA_RAFT_CHANCE = 0.25,
+	IGUANA_RAFT_CHANCE = 0, -- brother A 2026-12-11: lizards never spawn on (or get onto) your base; was 0.25
+	IGUANA_SWIM_SECONDS = 4, -- knocked into the water it swims away this long, then it's gone
+	IGUANA_SWIM_SPEED = 5,
 	IGUANA_TICK_SECONDS = 0.1, -- how often the server moves them
 	-- Iguana look (B-AI, Studio AI generate_mesh): the mesh stands on the feet pivot facing -Z; the block body stays
 	-- as the invisible hit box. Mesh "" = keep the green blocks. Size = mesh size in studs; Yaw = turn in degrees.
@@ -2503,9 +2528,9 @@ local Config = {
 
 	-- Crew jobs (classes), picked on the Dock (brother A 2026-12-09: "many more jobs, each a character, 3 levels, a
 	-- Jobs shop with mannequins"; research: docs/research/study-lobbies-classes.md). JobsService sells them for
-	-- Tickets (player attribute Pearls) and saves each job's level (1-3); the first FREE_JOBS are free at level 1.
+	-- Sea Glass 💎 (the main currency, saved as player attribute Pearls; brother A 2026-12-11 "yes if that's the currency") and saves each job's level (1-3); the first FREE_JOBS are free at level 1.
 	-- The last pick is saved and is the default next time.
-	-- Price[n] = Tickets to get level n. Levels[n] = the perks at that level (GearService.ClassOf returns it):
+	-- Price[n] = Sea Glass to get level n. Levels[n] = the perks at that level (GearService.ClassOf returns it):
 	--   BiteMult (<1: fish bite sooner), LootMult (break in faster), DamageMult (hit harder), HealthBonus (+max
 	--   health in the run), Starter = { Item = amount } given when the boat leaves the Dock (InventoryService names).
 	-- Look = the mannequin / picker character (src/shared/JobLook): Shirt, Pants, Skin, Hat (Cap, Helmet, Bucket,

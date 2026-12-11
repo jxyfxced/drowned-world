@@ -103,43 +103,29 @@ corner(lens, 0.5)
 stroke(lens, 3000, Color3.new(0, 0, 0))
 local lensScale = Instance.new("UIScale")
 lensScale.Parent = lens
-for _, x in { 0.27, 0.73 } do -- each lens: a dark rim, a soft shadow inside it, a glint of glass
-	local ring = Instance.new("Frame")
-	ring.AnchorPoint = Vector2.new(0.5, 0.5)
-	ring.Position = UDim2.fromScale(x, 0.5)
-	ring.Size = UDim2.fromScale(0.56, 1)
-	ring.BackgroundTransparency = 1
-	ring.Parent = lens
-	local ra = Instance.new("UIAspectRatioConstraint")
-	ra.Parent = ring
-	corner(ring, 0.5)
-	stroke(ring, 10, Color3.fromRGB(16, 18, 26), 0.1)
-	local shade = Instance.new("Frame")
-	shade.AnchorPoint = Vector2.new(0.5, 0.5)
-	shade.Position = UDim2.fromScale(0.5, 0.5)
-	shade.Size = UDim2.fromScale(0.97, 0.97)
-	shade.BackgroundTransparency = 1
-	shade.Parent = ring
-	corner(shade, 0.5)
-	stroke(shade, 26, Color3.new(0, 0, 0), 0.7)
+-- Two round lenses, joined: the black narrows in at the top and bottom middle (a binocular shape), and nothing is drawn
+-- across the view itself (brother A: "no lines in middle of binoculars view"). Just a faint glint of glass on each.
+for _, y in { 0, 1 } do
+	local notch = Instance.new("Frame")
+	notch.AnchorPoint = Vector2.new(0.5, 0.5)
+	notch.Position = UDim2.fromScale(0.5, y)
+	notch.Size = UDim2.fromScale(0.16, 0.26)
+	notch.BackgroundColor3 = Color3.new(0, 0, 0)
+	notch.BorderSizePixel = 0
+	notch.Parent = lens
+	corner(notch, 0.5)
+end
+for _, x in { 0.2, 0.62 } do
 	local glint = Instance.new("Frame")
 	glint.AnchorPoint = Vector2.new(0.5, 0.5)
-	glint.Position = UDim2.fromScale(0.3, 0.22)
-	glint.Size = UDim2.fromScale(0.2, 0.06)
+	glint.Position = UDim2.fromScale(x, 0.18)
+	glint.Size = UDim2.fromScale(0.1, 0.05)
 	glint.Rotation = -32
 	glint.BackgroundColor3 = Color3.new(1, 1, 1)
-	glint.BackgroundTransparency = 0.82
-	glint.Parent = ring
+	glint.BackgroundTransparency = 0.85
+	glint.Parent = lens
 	corner(glint, 0.5)
 end
-local dot = Instance.new("Frame") -- a tiny middle mark: "look here"
-dot.AnchorPoint = Vector2.new(0.5, 0.5)
-dot.Position = UDim2.fromScale(0.5, 0.5)
-dot.Size = UDim2.fromOffset(8, 8)
-dot.BackgroundColor3 = Color3.new(1, 1, 1)
-dot.BackgroundTransparency = 0.45
-dot.Parent = gui
-corner(dot, 0.5)
 
 local function button(text: string, pos: UDim2, size: number): TextButton
 	local b = Instance.new("TextButton")
@@ -234,7 +220,7 @@ local function stopScope()
 	cam.CameraType = Enum.CameraType.Custom
 	gui.Enabled = true
 	lens.Visible = false
-	for _, b in { closeB, plusB, minusB, zoomLabel, hint, dot } :: { GuiObject } do
+	for _, b in { closeB, plusB, minusB, zoomLabel, hint } :: { GuiObject } do
 		b.Visible = false
 	end
 	local t = TweenService:Create(blink, TweenInfo.new(0.25), { BackgroundTransparency = 1 })
@@ -305,7 +291,7 @@ local function startScope(at: Vector3, look: Vector3)
 	-- raise them: black, then the lenses open
 	gui.Enabled = true
 	lens.Visible = true
-	for _, b in { closeB, plusB, minusB, zoomLabel, hint, dot } :: { GuiObject } do
+	for _, b in { closeB, plusB, minusB, zoomLabel, hint } :: { GuiObject } do
 		b.Visible = true
 	end
 	hint.TextTransparency = 0
@@ -470,10 +456,8 @@ local box = Instance.new("Frame")
 box.AnchorPoint = Vector2.new(0.5, 1)
 box.Position = UDim2.new(0.5, 0, 0.86, 0)
 box.Size = UDim2.new(0.8, 0, 0.17, 0)
-box.BackgroundColor3 = Color3.fromRGB(255, 250, 235)
+box.BackgroundTransparency = 1 -- no box behind the words (brother A: "no background in captions or take cookie")
 box.Parent = scene
-corner(box, 0.2)
-stroke(box, 4, Color3.fromRGB(60, 40, 30))
 local who = Instance.new("TextLabel")
 who.BackgroundTransparency = 1
 who.Position = UDim2.fromScale(0.04, 0.06)
@@ -481,8 +465,9 @@ who.Size = UDim2.fromScale(0.5, 0.32)
 who.Font = Enum.Font.FredokaOne
 who.TextScaled = true
 who.TextXAlignment = Enum.TextXAlignment.Left
-who.TextColor3 = Color3.fromRGB(220, 120, 40)
+who.TextColor3 = Color3.fromRGB(255, 190, 70)
 who.Parent = box
+stroke(who, 3, Color3.fromRGB(40, 25, 15))
 local says = Instance.new("TextLabel")
 says.BackgroundTransparency = 1
 says.Position = UDim2.fromScale(0.04, 0.4)
@@ -490,21 +475,21 @@ says.Size = UDim2.fromScale(0.92, 0.52)
 says.Font = Enum.Font.FredokaOne
 says.TextScaled = true
 says.TextXAlignment = Enum.TextXAlignment.Left
-says.TextColor3 = Color3.fromRGB(40, 40, 60)
+says.TextColor3 = Color3.new(1, 1, 1)
 says.Parent = box
+stroke(says, 3.5, Color3.fromRGB(30, 30, 45))
 local take = Instance.new("TextButton") -- the one big button
 take.AnchorPoint = Vector2.new(0.5, 1)
 take.Size = UDim2.fromScale(0.26, 0.1)
 take.Position = UDim2.fromScale(0.5, 0.67)
-take.BackgroundColor3 = Color3.fromRGB(110, 210, 90)
+take.BackgroundTransparency = 1 -- just the cookie and the word, outlined
 take.Text = "🍪 Take"
 take.Font = Enum.Font.FredokaOne
 take.TextScaled = true
-take.TextColor3 = Color3.new(1, 1, 1)
+take.TextColor3 = Color3.fromRGB(150, 245, 120)
 take.Visible = false
 take.Parent = scene
-corner(take, 0.3)
-stroke(take, 4, Color3.fromRGB(40, 110, 40))
+stroke(take, 4, Color3.fromRGB(30, 90, 30))
 local takeScale = Instance.new("UIScale")
 takeScale.Parent = take
 local tpad = Instance.new("UIPadding")
