@@ -10,7 +10,8 @@
 -- Remotes.Food client -> server: ("Eat") eat the top one | ("Hold", fishName) move 1 fish from the bag into your hand.
 --   server -> client: ("Ate", item) | ("Held", item) | ("Full").
 -- Server API: FoodService.Eat(player, item, hunger), FoodService.ToHand(player, item, hunger) -> boolean,
---   FoodService.HealOf(item) -> number. Your hand empties when you go back to the Dock or leave.
+--   FoodService.HealOf(item) -> number, FoodService.HandHas(player, items) -> string?,
+--   FoodService.TakeFromHand(player, items) -> string? (removes the top meal whose item is in `items`; dogs). Your hand empties when you go back to the Dock or leave.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -70,6 +71,31 @@ function FoodService.ToHand(player: Player, item: string, hunger: number): boole
 		foodEvent:FireClient(player, "Held", item)
 	end
 	return true
+end
+
+-- The top meal in your hand whose item is one of `items`, or nil.
+function FoodService.HandHas(player: Player, items: { string }): string?
+	local list = hands[player] or {}
+	for i = #list, 1, -1 do
+		if table.find(items, list[i].item) then
+			return list[i].item
+		end
+	end
+	return nil
+end
+
+-- Take that meal out of your hand (not eaten: given away, e.g. to a stray dog); its item name, or nil.
+function FoodService.TakeFromHand(player: Player, items: { string }): string?
+	local list = hands[player] or {}
+	for i = #list, 1, -1 do
+		local item = list[i].item
+		if table.find(items, item) then
+			table.remove(list, i)
+			show(player)
+			return item
+		end
+	end
+	return nil
 end
 
 local function clear(player: Player)

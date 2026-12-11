@@ -281,7 +281,7 @@ When Sunny Bay flooded, families left in a hurry and many dogs were left behind.
 roofs (Palm Street's houses, the Bus Yard office and garage) and waited. They are **hungry and scared, not evil**.
 - Come close with nothing to give and a stray growls, its eyes flash red (the tell), then it runs at you and bites
   (a bit harder than an iguana). Hit it a few times and it yelps and jumps into the sea to swim off.
-- Come close **with a fish in your bag** and it sniffs and wags instead. Hold E to feed it: hearts, and it's yours.
+- Come close **holding a grilled fish** (Dogs v2: cooked food in your hand, not a raw fish in the bag; it smells it from the roof) and it sniffs and wags instead. Hold E to feed it: hearts, and it's yours.
   It trots after you (Follow) or waits where you left it (Stay). Up to 2 dogs each. They go home with you at the
   end of a run (they reset with everything else).
 - Meaning: the flood broke homes, not loyalty. A dog you feed stays by you, like the gull. All ages: no blood.
