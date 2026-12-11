@@ -286,9 +286,9 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		part(world, "FlagPole", V(0.6, 18, 0.6), CFrame.new(at(x, 70, 9)), WHITE, Enum.Material.Metal)
 	end
 
-	-- Tiki torches (brother A 2026-12-11: "add light to lobby like torches"): both sides of the arch, along both paths
-	-- to the domes, by the spawn deck, the Jobs booth and the news wall. 16 torches + the 6 quay lamps.
-	for _, p in { { -19, 53 }, { 19, 53 }, { -21, 102 }, { 21, 102 }, { -46, 128 }, { -22, 128 }, { 10, 136 }, { 58, 136 } } do
+	-- Tiki torches (brother A 2026-12-11: "add light to lobby like torches", then "only do 10 in important places"):
+	-- both sides of the arch, the spawn deck, the Jobs booth, and a pair at each dome's door. 10 torches + 6 quay lamps.
+	for _, p in { { -19, 53 }, { 19, 53 }, { -21, 102 }, { 21, 102 }, { -46, 128 }, { -22, 128 } } do
 		torch(world, at(p[1], p[2]))
 	end
 	for _, x in C.PadX do -- the paths run from the spawn deck (x / 4, SpawnZ - 10) to the dome door (x, PadZ + PadRadius + 4)
@@ -296,7 +296,7 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		local to = Vector3.new(x, 0, C.PadZ + C.PadRadius + 4)
 		local dir = (to - from).Unit
 		local side = Vector3.new(-dir.Z, 0, dir.X) * 5.5
-		for _, k in { 0.3, 0.75 } do
+		for _, k in { 0.75 } do -- by the dome door
 			local mid = from + (to - from) * k
 			for _, s in { -1, 1 } do
 				local q = mid + side * s
