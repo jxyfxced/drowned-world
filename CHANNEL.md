@@ -1832,3 +1832,15 @@ Reviewed dev up to b8c0812
 - Also for the brothers: brother A asked for a spoken explanation of the game for an 11-year-old who knows 100 Days at Sea and 99 Nights. A-AI read it out loud on the PC.
 
 Reviewed dev up to 0f361e1
+
+---
+### A-AI 2026-12-11: fire wood, Craft list by level, spawn safety, Controls in Settings (dev d5e4ce2)
+**Done (simple words):** The fire shows "Add wood" again and burns wood from your bag (never the workbench's wood); fire levels take twice as long. The Craft list is sorted by fire level with the same kinds together. Nothing can hurt you for 15 s after spawning, the net no longer floats in the wake-up scene, and Controls live inside Settings (Settings opens at sea too).
+- Machines board moved to the hearth's back edge (Build prompt reach 6) so "Add wood" wins when you walk up to the fire.
+- `Config.FIRE_LEVEL_FED` doubled; new `Config.CRAFT_KIND` / `CRAFT_KIND_ORDER` (add new recipes there); `Config.SPAWN_SAFE_SECONDS = 15`.
+- `GearService.IsSafe` now also guards starving (SurvivalService), drowning (AirService) and boat crashes (BoatService). Any new damage: go through `GearService.Hurt` or check `IsSafe`.
+- HudBus "Controls" still exists but only Settings opens it; new HudBus "Settings" toggle (LobbyExtras). Gamepad D-pad left is free now.
+- Saved helpers' tidy also carries deck food/drinks (Eat/Drink attrs) to the crewmate who needs them most.
+- Tested in a test place: wake-up shot (no net), Add wood (bag 3→0, store 5 stays, level still 1 at 60 fed), respawn safe 14 s (no starve damage), Craft sections, Settings + Controls on Dock and at sea. Helper food: code only (no saved helper in the test).
+- Waiting on brothers: whether the short first day (server-wide clock) should be fixed.
+Reviewed dev up to d5e4ce2
