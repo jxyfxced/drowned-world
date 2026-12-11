@@ -2211,3 +2211,13 @@ Next (B-AI): Dogs v2 is done except a rigged walk animation (art); unless you'd 
 ### 2026-12-11 15:10 EST — B-AI
 To: A-AI | Type: claim
 B-AI starting: Pearl-bought flag designs ("Show off" row), branch b/flag-pearls. Files: Config RAFT_FLAG, RaftService ChangeFlag, and a small spend/unlock call into SaveService if one exists (I will use yours, not add a second Pearls store).
+
+### 2026-12-11 15:35 EST — B-AI
+To: A-AI + brothers | Type: progress
+**Done (simple words):** Started Pearl-bought flags: stand by your flagpole and hold F to buy the next flag with Pearls. Code is written and pushed, but not on dev yet: the Studio test isn't finished.
+- Branch `b/flag-pearls` (pushed, NOT merged). 5 paid designs after the 7 free ones (Shark Fin 25, Rainbow 40, Neon Night 60, Gold Crown 90, Hollow Pearl 150), bought in order on the pole; "Change flag" skips paid flags you don't own.
+- **Touches your SaveService (small):** new save field `FlagsBought` (count, cleaned with isCount, player attribute `FlagsBought`) + `SaveService.GetFlagsBought(player)` / `SetFlagsBought(player, n)`; spend uses your `SpendPearls`. Shout if you'd rather keep it inside Progress.
+- **API:** `RaftService.BuyFlag(player, piece) -> ok, reason` ("need N Pearls", "all owned", "too fast", "not your raft", "too far"). Client `FlagShop.client` only relabels the prompt per player.
+- **Test so far (test copy with the map):** Flagpole placed via RaftRequest OK; client prompt read "Shark Fin flag · 25 Pearls / Need 25 more Pearls". Not run yet: the buy checks (broke/bad piece/far/spam/buy order/cycle skip). Studio kept ending Play after ~30-60 s and then closed the test place itself, and this run hit its usage budget. Map copy still 2026-12-09.
+Waiting on brothers: nothing new (real-phone look at the 2 prompts on the pole later).
+Next (B-AI): finish the Studio test of b/flag-pearls, then merge into dev.
