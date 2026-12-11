@@ -156,11 +156,15 @@ local function makeLook(w: Weapon): BasePart
 				local holder = Instance.new("Part")
 				holder.Transparency = 1
 				holder.Size = Vector3.new(0.3, w.Length, 0.3)
-				m.CFrame = holder.CFrame * CFrame.Angles(math.rad(if (w :: any).TipUp then 90 else -90), 0, 0)
 				m.Anchored, m.CanCollide, m.CanQuery, m.CanTouch, m.Massless = false, false, false, false, true
-				local weld = Instance.new("WeldConstraint")
+				-- A Weld with a fixed offset, not a WeldConstraint: a WeldConstraint keeps whatever gap the two parts
+				-- have when they enter the world, and the holder is moved to the hand first, so the mesh was left
+				-- ~600 studs away and the butter knife never showed in your hand (fixed 2026-12-11).
+				local weld = Instance.new("Weld")
 				weld.Part0 = holder
 				weld.Part1 = m
+				weld.C0 = CFrame.Angles(math.rad(if (w :: any).TipUp then 90 else -90), 0, 0)
+				m.CFrame = holder.CFrame * weld.C0
 				weld.Parent = m
 				m.Parent = holder
 				return holder
@@ -211,10 +215,12 @@ local function updateHeld(player: Player)
 	-- (Grip > 0) turns it round so the business end still points away.
 	local flip = if w.Grip > 0 then CFrame.Angles(math.pi, 0, 0) else CFrame.identity
 	local grip = math.abs(w.Grip) * look.Size.Y
-	look.CFrame = hand.CFrame * CFrame.new(0, -hand.Size.Y / 2, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, grip, 0) * flip
-	local weld = Instance.new("WeldConstraint")
+	local inHand = CFrame.new(0, -hand.Size.Y / 2, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, grip, 0) * flip
+	look.CFrame = hand.CFrame * inHand
+	local weld = Instance.new("Weld") -- fixed offset (see makeLook): a WeldConstraint here let it drift away
 	weld.Part0 = hand
 	weld.Part1 = look
+	weld.C0 = inHand
 	weld.Parent = look
 	look.Parent = char
 end
@@ -252,10 +258,12 @@ function GearService.ShowInHand(player: Player, w: any, only: string?)
 			end
 		end
 		look.Anchored, look.CanCollide, look.CanQuery, look.CanTouch, look.Massless = false, false, false, false, true
-		look:PivotTo(hand.CFrame * CFrame.new(0, -hand.Size.Y / 2 - look.Size.Y / 2 + 0.25, 0))
-		local weld = Instance.new("WeldConstraint")
+		local inHand = CFrame.new(0, -hand.Size.Y / 2 - look.Size.Y / 2 + 0.25, 0)
+		look:PivotTo(hand.CFrame * inHand)
+		local weld = Instance.new("Weld")
 		weld.Part0 = hand
 		weld.Part1 = look
+		weld.C0 = inHand
 		weld.Parent = look
 		look.Parent = char
 		return
@@ -270,10 +278,12 @@ function GearService.ShowInHand(player: Player, w: any, only: string?)
 	look.Massless = true
 	local flip = if w.Grip > 0 then CFrame.Angles(math.pi, 0, 0) else CFrame.identity
 	local grip = math.abs(w.Grip) * look.Size.Y
-	look.CFrame = hand.CFrame * CFrame.new(0, -hand.Size.Y / 2, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, grip, 0) * flip
-	local weld = Instance.new("WeldConstraint")
+	local inHand = CFrame.new(0, -hand.Size.Y / 2, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, grip, 0) * flip
+	look.CFrame = hand.CFrame * inHand
+	local weld = Instance.new("Weld") -- fixed offset (see makeLook): a WeldConstraint here let it drift away
 	weld.Part0 = hand
 	weld.Part1 = look
+	weld.C0 = inHand
 	weld.Parent = look
 	look.Parent = char
 end

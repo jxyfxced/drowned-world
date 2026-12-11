@@ -67,6 +67,24 @@ task.spawn(function()
 	end
 end)
 
+-- Polish pass (A-AI 2026-12-11, user: "better graphics on enemies"): the body segments wear one reused eel-body mesh
+-- (Config.NIGHT_HUNTER_BODY: navy, glowing cyan dots) instead of plain balls. Same 7 parts, so no extra cost.
+local segTemplate: MeshPart? = nil
+task.spawn(function()
+	local look = (Config :: any).NIGHT_HUNTER_BODY
+	if not look or look.Mesh == "" then
+		return
+	end
+	local ok, mesh = pcall(function()
+		return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	end)
+	if ok and mesh then
+		mesh.TextureID = look.Texture
+		mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch, mesh.CastShadow = true, false, false, false, false
+		segTemplate = mesh
+	end
+end)
+
 local function build(src: BasePart): Look
 	local m = Instance.new("Model")
 	m.Name = "Glowjaw"
@@ -88,12 +106,19 @@ local function build(src: BasePart): Look
 	light.Brightness = 3
 	light.Color = LURE_HUNT
 	light.Parent = lure
-	local segs = {}
+	local segs: { BasePart } = {}
 	for i = 1, SEGMENTS do
 		local s = 3.4 - i * 0.35
-		table.insert(segs, part(m, Vector3.new(s, s * 0.8, 3), BODY:Lerp(BELLY, i / SEGMENTS * 0.3), nil, Enum.PartType.Ball))
+		if segTemplate then
+			local seg = segTemplate:Clone()
+			seg.Size = Vector3.new(s, s * 0.8, 3)
+			seg.Parent = m
+			table.insert(segs, seg)
+		else
+			table.insert(segs, part(m, Vector3.new(s, s * 0.8, 3), BODY:Lerp(BELLY, i / SEGMENTS * 0.3), nil, Enum.PartType.Ball))
+		end
 	end
-	local tail = part(m, Vector3.new(0.3, 2.4, 2), BODY)
+	local tail = part(m, Vector3.new(0.3, 2.4, 2), if segTemplate then Color3.fromRGB(40, 60, 150) else BODY)
 	tail.Name = "Tail"
 	if headTemplate then
 		local hm = headTemplate:Clone()

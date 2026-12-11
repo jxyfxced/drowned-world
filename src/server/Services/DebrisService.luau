@@ -508,8 +508,9 @@ local function heldNet(): BasePart
 	float.Color = Color3.fromRGB(235, 95, 60)
 	float.Material = Enum.Material.SmoothPlastic
 	float.CFrame = p.CFrame * CFrame.new(0, -p.Size.Y / 2, 0)
-	local w = Instance.new("WeldConstraint")
+	local w = Instance.new("Weld") -- fixed offset: a WeldConstraint left the float behind when the net moved to a hand
 	w.Part0, w.Part1 = p, float
+	w.C0 = CFrame.new(0, -p.Size.Y / 2, 0)
 	w.Parent = float
 	float.Parent = p
 	netLook = p

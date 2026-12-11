@@ -287,6 +287,35 @@ local function playAnims(m: Mutant)
 	end
 end
 
+-- A Soggy carries what the flood left in its hand (C.Weapons): pointing forward out of the fist like the players'
+-- weapons, held near one end, so the slash animation swings it. Look only (no collision, no hits).
+local function holdWeapon(m: Model, name: string?)
+	local w = name and C.Weapons and C.Weapons[name]
+	local hand = m:FindFirstChild("RightHand") or m:FindFirstChild("Right Arm")
+	if not w or not hand or not hand:IsA("BasePart") then
+		return
+	end
+	local mesh = loadMesh(w.Mesh, w.Texture)
+	if not mesh then
+		return
+	end
+	local ms = mesh.MeshSize
+	local lying = ms.Z > ms.Y -- made lying down: turn its long side up first
+	local length = w.Length
+	mesh.Size = ms * (length / math.max(if lying then ms.Z else ms.Y, 0.01))
+	mesh.Name = "HeldWeapon"
+	mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch, mesh.Massless = false, false, false, false, true
+	local upright = if lying then CFrame.Angles(math.rad(90), 0, 0) else CFrame.identity
+	local flip = if w.Flip then CFrame.Angles(math.pi, 0, 0) else CFrame.identity
+	local weld = Instance.new("Weld")
+	weld.Part0 = hand
+	weld.Part1 = mesh
+	weld.C0 = CFrame.new(0, -hand.Size.Y / 2, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, length * 0.35, 0) * flip
+	weld.C1 = upright:Inverse()
+	weld.Parent = mesh
+	mesh.Parent = m
+end
+
 local function build(line: string, stage: number): (Model?, BasePart?, boolean)
 	local def = stageDef(line, stage)
 	local lineDef = C.Lines[line]
@@ -305,6 +334,7 @@ local function build(line: string, stage: number): (Model?, BasePart?, boolean)
 			end
 		end
 		coral(m, def.Coral or 0)
+		holdWeapon(m, (def :: any).Weapon) -- before ScaleTo, which then grows it with the body
 		if def.Scale ~= 1 then
 			pcall(function()
 				m:ScaleTo(m:GetScale() * def.Scale)

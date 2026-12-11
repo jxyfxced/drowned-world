@@ -761,6 +761,9 @@ local Config = {
 	-- Glowjaw's head (makeover 2026-12-10, Studio AI generate_mesh, assets.md): faces -Z, mouth open with teeth.
 	NIGHT_HUNTER_HEAD = { Mesh = "rbxassetid://81529422938467", Texture = "rbxassetid://120665222437598",
 		Size = Vector3.new(4.6, 3.75, 4.67), Offset = Vector3.new(0, 0.3, -0.6) },
+	-- Glowjaw's body segments (polish pass 2026-12-11): a navy eel-body mesh with glowing cyan dots instead of plain
+	-- balls. Same 7 segments, one reused mesh. Mesh "" = the old balls.
+	NIGHT_HUNTER_BODY = { Mesh = "rbxassetid://91798933238555", Texture = "rbxassetid://92114411594072" },
 	CREATURE_LIFE = {
 		Range = 140, -- studs from the camera
 		Every = { 2.5, 6 }, -- seconds between idle actions
@@ -852,6 +855,13 @@ local Config = {
 	MUTANTS = {
 		-- Soggy dressing (makeover round 2, Studio AI, assets.md): barnacle crusts + hanging seaweed instead of round blobs
 		BarnacleMesh = { Mesh = "129520629175444", Texture = "131802913195025" },
+		-- What a Soggy holds (polish pass 2026-12-11, user: "see weapons in hand"): Studio AI meshes, one per stage
+		-- (a stage's Weapon names one). Length = studs at Scale 1; Flip = hold it by the other end.
+		Weapons = {
+			Oar = { Mesh = "116093166637702", Texture = "93949861329304", Length = 2.6 },
+			Pipe = { Mesh = "127783152789142", Texture = "98368617107126", Length = 2.6 },
+			Anchor = { Mesh = "134044614980428", Texture = "99348467451943", Length = 2.6, Flip = true },
+		},
 		SeaweedMesh = { Mesh = "76757283848248", Texture = "76414337117808" },
 		Enabled = true,
 		TickSeconds = 0.1,
@@ -876,9 +886,9 @@ local Config = {
 		TurnBackLines = { "Huh? Where am I?", "Thanks, kid...", "I feel better!", "Is it over?" },
 		Lines = {
 			Soggy = { Body = "Person", Stages = {
-				{ Title = "Soggy", Health = 40, Speed = 7, Damage = 6, Scale = 1, Coral = 0, Look = "Soggy1" },
-				{ Title = "Barnacle", Health = 90, Speed = 9, Damage = 10, Scale = 1.25, Coral = 7, Look = "Soggy2" },
-				{ Title = "Brute", Health = 180, Speed = 8, Damage = 16, Scale = 1.6, Coral = 14, Look = "Soggy3" },
+				{ Title = "Soggy", Health = 40, Speed = 7, Damage = 6, Scale = 1, Coral = 0, Look = "Soggy1", Weapon = "Oar" },
+				{ Title = "Barnacle", Health = 90, Speed = 9, Damage = 10, Scale = 1.25, Coral = 7, Look = "Soggy2", Weapon = "Pipe" },
+				{ Title = "Brute", Health = 180, Speed = 8, Damage = 16, Scale = 1.6, Coral = 14, Look = "Soggy3", Weapon = "Anchor" },
 			} },
 			Crab = { Body = "Mesh", Stages = {
 				-- makeover round 2 (2026-12-10, Studio AI, assets.md): new crabs and raccoons, sizes = each mesh's own shape
@@ -2031,9 +2041,9 @@ local Config = {
 	GEAR_WEAPONS = {
 		-- Starter (brother A 2026-12-10 "instead of spear to start off have a butter knife"): a butter knife, Studio AI
 		-- mesh (lying along Z: GearService stands it up). The spear is now the first weapon you craft (CRAFT_RECIPES).
-		{ Name = "ButterKnife", Title = "Butter Knife", Icon = "🍴", Power = 1, LootMult = 1, Starter = true, Mesh = "103878407405865", Texture = "133555179446621", Length = 1.6, Grip = -0.3, TipUp = true }, -- TipUp: its blade is at the mesh -Z end
+		{ Name = "ButterKnife", Title = "Butter Knife", Icon = "🍴", Power = 1, LootMult = 1, Starter = true, Mesh = "103878407405865", Texture = "133555179446621", Length = 2, Grip = -0.3, TipUp = true }, -- TipUp: its blade is at the mesh -Z end
 		{ Name = "Spear", Title = "Fishing Spear", Icon = "🔱", Power = 1.3, LootMult = 1, Mesh = "107897375879109", Texture = "138643937763805", Length = 4.6, Grip = -0.15 },
-		{ Name = "Crowbar", Title = "Crowbar", Icon = "🔩", Power = 1.5, LootMult = 2.5, Mesh = "88985664370229", Texture = "130527610479063", Length = 3.0, Grip = -0.38 },
+		{ Name = "Crowbar", Title = "Crowbar", Icon = "🔩", Power = 1.5, LootMult = 2.5, Mesh = "139764452369090", Texture = "75419341006534", Length = 3.0, Grip = -0.38 }, -- polish pass 2026-12-11: a real crowbar (claw + wedge), was an orange stick
 		{ Name = "BoatHook", Title = "Boat Hook", Icon = "🏑", Power = 2, LootMult = 1.2, Mesh = "138423423316886", Texture = "133899272297424", Length = 3.2, Grip = 0.4 },
 		{ Name = "Machete", Title = "Machete", Icon = "🔪", Power = 2.6, LootMult = 1.5, Mesh = "137938088073167", Texture = "77787178876634", Length = 2.8, Grip = -0.38 },
 		{ Name = "SalsWrench", Title = "Big Sal's Wrench", Icon = "🔧", Power = 3.3, LootMult = 2, Mesh = "80771429012063", Texture = "86839185177084", Length = 3.4, Grip = -0.38 },
@@ -2427,9 +2437,11 @@ local Config = {
 	-- Iguana look (B-AI, Studio AI generate_mesh): the mesh stands on the feet pivot facing -Z; the block body stays
 	-- as the invisible hit box. Mesh "" = keep the green blocks. Size = mesh size in studs; Yaw = turn in degrees.
 	IGUANA_MESH = {
-		Mesh = "rbxassetid://116196485853566",
-		Texture = "rbxassetid://117212675187556",
-		Size = Vector3.new(1.23, 2.08, 3.13),
+		-- Polish pass (A-AI 2026-12-11, user: "better graphics on enemies more polished/detailed"): a more detailed
+		-- Studio AI iguana (8000 tris, big eyes, striped tail, orange crest). Old blocky one: 116196485853566.
+		Mesh = "rbxassetid://138541819134857",
+		Texture = "rbxassetid://101293606323341",
+		Size = Vector3.new(1.52, 2.2, 2.36),
 		Yaw = 0,
 		Lift = 0,
 	} :: { Mesh: string, Texture: string, Size: Vector3, Yaw: number, Lift: number },
