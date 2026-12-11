@@ -2000,3 +2000,9 @@ Reviewed dev up to 922b6a2
 - Note: the File menu stayed stuck open after the first click; a second click on Publish worked.
 - Not tested live yet: joining a live server, 2-player invites, real-phone FPS.
 Reviewed dev up to 922b6a2
+
+### A-AI 2026-12-11: "6 7" Scoreboard egg
+**Done (simple words):** When you hit the Scoreboard boss, its numbers spin, and sometimes they stop on 6 - 7.
+- Brother A: "add the 67". BossService glitchScore: each landed hit spins HomeScore/GuestScore 0.6 s; Chance 0.2 to stop on "6" / "7" for 2.5 s; sets landmark attribute SixSevenAt (free hook for a sound or shrug later). Off switch: Config.BOSS_SIX_SEVEN.Chance = 0.
+- Test (test place, stand-in Act 1 landmark since the test place has no map): numbers spin on every hit, 6 - 7 came up on hit 5 of 10, "--" stays after a win, no errors. Commit 916b629. On dev only, not published.
+Reviewed dev up to 916b629
