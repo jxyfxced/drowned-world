@@ -101,6 +101,7 @@ local Config = {
 		{ Piece = "Lookout", Item = "Lookout", Icon = "🗼", Label = "Tower" },
 		{ Piece = "Palisade", Item = "Palisade", Icon = "🛡️", Label = "Fence" }, -- tall log fence, edge floors (PALISADE)
 		{ Piece = "Gate", Item = "Gate", Icon = "🚪", Label = "Gate" },
+		{ Piece = "UpperDeck", Item = "UpperDeck", Icon = "🪜", Label = "Deck" }, -- raised deck, second level (UPPER_DECK)
 		{ Piece = "Flamingo", Item = "Flamingo", Icon = "🐦", Label = "Flamingo" }, -- decorations (RAFT_DECOR)
 		{ Piece = "PalmPot", Item = "PalmPot", Icon = "🌴", Label = "Palm" },
 		{ Piece = "BeachChair", Item = "BeachChair", Icon = "⛱️", Label = "Chair" },
@@ -120,6 +121,9 @@ local Config = {
 		-- the middle of each side so the crew still gets to the water. Look in PALISADE.
 		Palisade = { Height = 8, WallDamage = 0.3, Edge = true, Palisade = true },
 		Gate = { Height = 8, WallDamage = 0.6, Edge = true, Palisade = true, Gap = 4.6 },
+		-- B-AI (same ask): a second level. A plank deck on posts over one floor, ladder up; decks side by side join
+		-- into one big upper floor (rails only on open sides, one ladder per group). Look in UPPER_DECK.
+		UpperDeck = { Upper = true, MaxPerRaft = 6 },
 		Flamingo = { Decor = true, MaxPerRaft = 3 }, -- decorations: look only, see RAFT_DECOR
 		PalmPot = { Decor = true, MaxPerRaft = 3 },
 		BeachChair = { Decor = true, MaxPerRaft = 3 },
@@ -139,6 +143,17 @@ local Config = {
 		Log = Color3.fromRGB(150, 98, 58),
 		LogDark = Color3.fromRGB(112, 72, 42),
 		Beam = Color3.fromRGB(120, 80, 48),
+	},
+	-- Upper deck look (B-AI; FLOOR_ADDONS UpperDeck, RaftService buildAddon). Height = studs from the floor to the deck
+	-- top (a player is ~5 tall, so you walk under it). Hatch = the hole the ladder comes up through (studs square).
+	-- Rail = rail height on open sides. A deck gets the ladder unless an UpperDeck sits at -X or -Z of it (one per group).
+	UPPER_DECK = {
+		Height = 9,
+		Thickness = 0.8,
+		Hatch = 4.6, -- ladder (2) + room for the climber's body; 2.6 was too small (head hit the deck)
+		Rail = 3,
+		Plank = Color3.fromRGB(196, 136, 82),
+		PlankDark = Color3.fromRGB(150, 100, 62),
 	},
 	-- Raft decorations (B-AI, tasks row 31 gap list "raft decorations"; the hits let you make the base yours). Crafted at
 	-- the bench, held from the tool bar and placed ON a floor like a Wall (FLOOR_ADDONS, Decor = true): one per floor,
@@ -558,7 +573,7 @@ local Config = {
 	CRAFT_KIND = {
 		FishingRod = "Tools", Axe = "Tools", Spear = "Tools", Crowbar = "Tools", Slingshot = "Tools", BoatHook = "Tools",
 		BigSack = "Gear", LifeJacket = "Gear", BarnacleArmor = "Gear",
-		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft",
+		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft", UpperDeck = "Raft",
 		Torch = "Light", Lantern = "Light",
 		Flamingo = "Decor", PalmPot = "Decor", BeachChair = "Decor", Planter = "Decor", RainCatcher = "Raft",
 		Dinghy = "Boats", JetSki = "Boats", Airboat = "Boats",
@@ -583,6 +598,7 @@ local Config = {
 		{ Name = "Palisade", Tier = 3, Amount = 2, Cost = { Plank = 6, Rope = 1 } }, -- tall log fence (B-AI)
 		{ Name = "Gate", Tier = 3, Amount = 1, Cost = { Plank = 4, Rope = 1, Scrap = 1 } }, -- the fence with a way out
 		{ Name = "Lookout", Tier = 3, Amount = 1, Cost = { Plank = 12, Rope = 2, Scrap = 2 } }, -- stairs + a top deck
+		{ Name = "UpperDeck", Tier = 3, Amount = 1, Cost = { Plank = 8, Rope = 2 } }, -- second level over a floor (B-AI)
 		{ Name = "Flamingo", Tier = 1, Amount = 1, Cost = { Plastic = 3 } }, -- decorations (RAFT_DECOR): cheap, for fun
 		{ Name = "PalmPot", Tier = 2, Amount = 1, Cost = { Plank = 2, Junk = 2 } },
 		{ Name = "BeachChair", Tier = 2, Amount = 1, Cost = { Plank = 3, Plastic = 2 } },

@@ -25,6 +25,7 @@ local BASE: { [string]: Info } = {
 	Lookout = { Icon = "🗼", Title = "Tower" },
 	Palisade = { Icon = "🛡️", Title = "Log Fence" }, -- B-AI: FLOOR_ADDONS Palisade
 	Gate = { Icon = "🚪", Title = "Fence Gate" },
+	UpperDeck = { Icon = "🪜", Title = "Upper Deck" }, -- B-AI: FLOOR_ADDONS UpperDeck
 	Flamingo = { Icon = "🐦", Title = "Flamingo" }, -- decorations (Config.RAFT_DECOR); 🦩 shows as a box
 	PalmPot = { Icon = "🌴", Title = "Potted Palm" },
 	BeachChair = { Icon = "⛱️", Title = "Beach Chair" },
