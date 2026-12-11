@@ -2641,6 +2641,15 @@ local Config = {
 		MeshSize = Vector3.new(1.6, 2.5, 2.9),
 		MeshYaw = 0,
 		Eye = Vector3.new(0.24, 1.95, -1.3),
+		-- Dogs v2 kinds (B-AI 2026-12-11). Each stray rolls one by Weight. A kind's numbers replace Health / BiteDamage /
+		-- RunSpeed / AttackDamage above (missing = the value above); Scale = model size; Collar = a coloured collar
+		-- block (nil = none) so a Hound reads different at a glance. Tame dogs keep their kind (Hound bites harder).
+		Kinds = {
+			Mutt = { Weight = 75, Title = "Stray dog", Scale = 1 },
+			Hound = { Weight = 25, Title = "Big hound", Scale = 1.35, Health = 70, BiteDamage = 12, RunSpeed = 13,
+				AttackDamage = 22, Collar = Color3.fromRGB(200, 40, 40) },
+		} :: { [string]: { Weight: number, Title: string, Scale: number, Health: number?, BiteDamage: number?,
+			RunSpeed: number?, AttackDamage: number?, Collar: Color3? } },
 	},
 
 	-- Raft machines v1 (B-AI 2026-12-09, docs/gear.md "Machines on the raft"; MachineService). Built at the Machine

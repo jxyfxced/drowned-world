@@ -17,7 +17,8 @@
 --   The server checks: a live wild dog, cooldown, range, alive (Hit); a real mode, cooldown, owns a dog (Cmd).
 --   Reply DogRequest:FireClient(player, action, ok, reason)  -- Hit: "hit" | "fled" | why not; Cmd: mode | why not;
 --   also ("Tame", true, "tamed") after a feed.
--- Server API: DogService.SpawnOn(part: BasePart): Model?  -- one stray on top of a part (tests)
+-- Server API: DogService.SpawnOn(part: BasePart, kind: string?): Model?  -- one stray on top of a part (tests);
+--             kind = a Config.DOGS.Kinds key (nil = rolled by Weight). Model attribute Kind.
 --             DogService.Count(): number;  DogService.Owned(player): number
 
 local Players = game:GetService("Players")
@@ -68,6 +69,7 @@ type Dog = {
 	prey: Model?, -- Attack mode: what it is going for
 	dead: boolean,
 	moving: boolean,
+	kind: string, -- Config.DOGS.Kinds key
 }
 
 local folder: Folder
@@ -83,6 +85,28 @@ local FUR = Color3.fromRGB(150, 104, 62)
 local DARK = Color3.fromRGB(96, 64, 38)
 local EYE_RED = Color3.fromRGB(255, 30, 30)
 local MODES: { [string]: boolean } = { Follow = true, Stay = true, Attack = true }
+
+-- A dog's number for `key`: its kind's value, else the DOGS default.
+local function stat(dog: Dog, key: string): number
+	local row = D.Kinds[dog.kind] :: any
+	local v = row and row[key]
+	return if typeof(v) == "number" then v else (D :: any)[key]
+end
+
+local function rollKind(): string
+	local total = 0
+	for _, row in D.Kinds do
+		total += row.Weight
+	end
+	local pick = rng:NextNumber(0, total)
+	for name, row in D.Kinds do
+		pick -= row.Weight
+		if pick <= 0 then
+			return name
+		end
+	end
+	return "Mutt"
+end
 
 local function count(): number
 	local n = 0
@@ -129,7 +153,7 @@ end
 
 -- A chunky cartoon dog, pivot at its feet, facing -Z. Blocks are the fallback look; with the mesh loaded they go
 -- invisible and Body stays as the hit box. The two Eye parts are always there: invisible, red Neon when angry.
-local function buildModel(): (Model, BasePart, { BasePart })
+local function buildModel(kind: string): (Model, BasePart, { BasePart })
 	local model = Instance.new("Model")
 	model.Name = "Dog"
 	local body = block(model, "Body", Vector3.new(1.3, 1.1, 2.6), CFrame.new(0, 1.35, 0), FUR)
@@ -162,6 +186,13 @@ local function buildModel(): (Model, BasePart, { BasePart })
 		eye.Material = Enum.Material.Neon
 		eye.Transparency = 1
 		table.insert(eyes, eye)
+	end
+	local row = D.Kinds[kind]
+	if row and row.Collar then
+		block(model, "Collar", Vector3.new(1.15, 0.3, 0.55), CFrame.new(0, 1.6, -1.0), row.Collar)
+	end
+	if row and row.Scale ~= 1 then
+		model:ScaleTo(row.Scale)
 	end
 	return model, body, eyes
 end
@@ -218,14 +249,16 @@ end
 
 local onPrompt: (Dog, Player) -> ()
 
-local function spawnOn(group: Group, perch: Perch): Model?
+local function spawnOn(group: Group, perch: Perch, kindName: string?): Model?
 	if count() >= D.MaxTotal then
 		return nil
 	end
-	local model, body, eyes = buildModel()
+	local kind = if kindName and D.Kinds[kindName] then kindName else rollKind()
+	local health = D.Kinds[kind].Health or D.Health
+	local model, body, eyes = buildModel(kind)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Feed"
-	prompt.ObjectText = "Stray dog"
+	prompt.ObjectText = D.Kinds[kind].Title
 	prompt.HoldDuration = D.TameHoldSeconds
 	prompt.MaxActivationDistance = D.TameRange
 	prompt.RequiresLineOfSight = false
@@ -246,17 +279,19 @@ local function spawnOn(group: Group, perch: Perch): Model?
 		wanderTo = nil,
 		target = nil,
 		owner = nil,
-		health = D.Health,
+		health = health,
 		lastBite = 0,
 		dead = false,
 		moving = false,
+		kind = kind,
 	}
 	prompt.Triggered:Connect(function(player: Player)
 		onPrompt(dog, player)
 	end)
 	model:SetAttribute("Group", group.key)
 	model:SetAttribute("State", "Idle")
-	model:SetAttribute("Health", D.Health)
+	model:SetAttribute("Health", health)
+	model:SetAttribute("Kind", kind)
 	model:PivotTo(worldOf(dog))
 	model.Parent = folder
 	dogs[model] = dog
@@ -432,12 +467,12 @@ local function stepWild(dog: Dog, dt: number, now: number)
 			setState(dog, "Idle", now + 2)
 		else
 			local localP = perch.cf:PointToObjectSpace((root :: BasePart).Position)
-			moveOnPerch(dog, Vector2.new(localP.X, localP.Z), D.RunSpeed, dt)
+			moveOnPerch(dog, Vector2.new(localP.X, localP.Z), stat(dog, "RunSpeed"), dt)
 			here = worldOf(dog).Position
 			flatD = Vector3.new(root.Position.X - here.X, 0, root.Position.Z - here.Z).Magnitude
-			if flatD <= D.BiteRange and now - dog.lastBite >= D.BiteCooldown then
+			if flatD <= D.BiteRange * D.Kinds[dog.kind].Scale and now - dog.lastBite >= D.BiteCooldown then
 				dog.lastBite = now
-				GearService.Hurt(hum :: Humanoid, D.BiteDamage)
+				GearService.Hurt(hum :: Humanoid, stat(dog, "BiteDamage"))
 				dog.model:SetAttribute("Bites", ((dog.model:GetAttribute("Bites") :: number?) or 0) + 1)
 			end
 		end
@@ -511,7 +546,7 @@ local function attackBite(dog: Dog, owner: Player, prey: Model)
 			return
 		end
 		at = wild.body.Position
-		wild.health = math.max(0, wild.health - D.AttackDamage)
+		wild.health = math.max(0, wild.health - stat(dog, "AttackDamage"))
 		wild.model:SetAttribute("Health", wild.health)
 		if wild.health <= 0 then
 			flee(wild)
@@ -522,7 +557,7 @@ local function attackBite(dog: Dog, owner: Player, prey: Model)
 			return
 		end
 	end
-	HitMarkerService.Show(owner, at, D.AttackDamage)
+	HitMarkerService.Show(owner, at, stat(dog, "AttackDamage"))
 	dog.model:SetAttribute("AttackBites", ((dog.model:GetAttribute("AttackBites") :: number?) or 0) + 1)
 end
 
@@ -777,7 +812,10 @@ local function makeStudioDebugHook()
 	local hook = Instance.new("BindableFunction")
 	hook.Name = "DogServiceDebug"
 	hook.OnInvoke = function(command: string, arg: any): any
-		if command == "SpawnOn" then
+		if command == "SpawnOn" then -- arg = part, or { part, kind }
+			if typeof(arg) == "table" then
+				return DogService.SpawnOn(arg[1], arg[2])
+			end
 			return DogService.SpawnOn(arg)
 		elseif command == "Tame" then -- arg = { dog model, player }: the feed prompt's path (checks + 1 fish)
 			local dog = typeof(arg) == "table" and dogs[arg[1]]
@@ -794,7 +832,7 @@ local function makeStudioDebugHook()
 		elseif command == "List" then
 			local out = {}
 			for _, dog in dogs do
-				table.insert(out, { state = dog.state, health = dog.health, owner = dog.owner and dog.owner.Name, pos = dog.body.Position })
+				table.insert(out, { state = dog.state, health = dog.health, owner = dog.owner and dog.owner.Name, kind = dog.kind, pos = dog.body.Position })
 			end
 			return out
 		end
@@ -805,7 +843,7 @@ end
 
 -- Public API -------------------------------------------------------------------------------------------------------
 
-function DogService.SpawnOn(part: BasePart): Model?
+function DogService.SpawnOn(part: BasePart, kind: string?): Model?
 	local top = part.CFrame * CFrame.new(0, part.Size.Y / 2, 0)
 	local perch: Perch = {
 		cf = CFrame.new(top.Position),
@@ -818,7 +856,7 @@ function DogService.SpawnOn(part: BasePart): Model?
 		group = { key = key, centre = nil, perches = { perch }, slots = 0, dogs = {}, nextSpawn = 0, lastNear = 0, raft = nil }
 		groups[key] = group
 	end
-	return spawnOn(group :: Group, perch)
+	return spawnOn(group :: Group, perch, kind)
 end
 
 function DogService.Count(): number
