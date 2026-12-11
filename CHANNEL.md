@@ -2012,3 +2012,10 @@ Reviewed dev up to 916b629
 - Brother A: "make sure x/5 private and x/25 public is in dome ui and over dome". Config.CREW_SIZE and LOBBY.Seats 4 -> 5 (Private crews and invites are now 5). LobbyHud dome card always "n/seats" (it showed only "n" for Everyone); LobbyService sign keeps "👥 n/seats" when a run is closed too.
 - Test: signs 0/5 and 0/25, step in -> 1/5 and 1/25 on the sign and the card, no errors. Not tested with a 2nd player. Commit 1c0b080, dev only.
 Reviewed dev up to 1c0b080
+
+### A-AI 2026-12-11: bosses don't raid
+**Done (simple words):** Bosses now fight you, not your raft: the Scoreboard's slam doesn't break floors anymore, and the mimics it calls only chase players. Only raiders and aliens on their set nights go for the raft.
+- Brother A: "bosses dont raid, learn from games of who raids and who doesnt". Split (from our 99 Nights / 100 Days at Sea / Dead Rails notes): RAID on set days = raider boats, day boat, aliens; ATTACK base when near = normal mimics, storm waves; PLAYERS only = Glowjaw, mutants, iguanas, dogs, Big Sal, Act bosses.
+- Config.BOSS_HITS_RAFT = false (true = old way). BossService: slam skips RaftService.Damage; half-time mimics get attribute PlayersOnly. MimicService: PlayersOnly mimics never pick a floor.
+- Test (stand-in Act 1 landmark): 7 slams + 2 half-times, raft stayed 1700/1700 over 9 floors, adds had PlayersOnly, no errors. Commit 8cc58b6, dev only.
+Reviewed dev up to 8cc58b6
