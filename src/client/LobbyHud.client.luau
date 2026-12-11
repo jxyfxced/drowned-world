@@ -521,13 +521,13 @@ refreshPicker = function()
 			upgrade.Text = `{quest.Icon} {quest.Text}  {have}/{quest.Goal}`
 			UiTheme.Button(upgrade, "off")
 		else
-			upgrade.Text = `Level up  💎 {job.Price[level + 1]}`
+			upgrade.Text = "⬆️ Level up!" -- free once the quest is done (Config.CLASSES)
 			UiTheme.Button(upgrade, "purple")
 		end
 	end
 end
 
--- Red dot on "Classes": your class can level up now (enough Pearls and its quest done).
+-- Red dot on "Classes": your class can level up now (its quest is done).
 local function refreshDot()
 	local id = player:GetAttribute("Class")
 	local job = JobLook.Find(id)
@@ -535,8 +535,7 @@ local function refreshDot()
 	local can = false
 	if job and level >= 1 and level < #job.Levels then
 		local quest = JobLook.Quest(job.Id, level + 1)
-		local pearls = tonumber(player:GetAttribute("Pearls")) or 0
-		can = pearls >= (job.Price[level + 1] or math.huge) and (quest == nil or JobLook.StatOf(player, quest.Stat) >= quest.Goal)
+		can = quest == nil or JobLook.StatOf(player, quest.Stat) >= quest.Goal
 	end
 	jobDot.Visible = can
 end

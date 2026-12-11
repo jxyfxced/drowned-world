@@ -230,7 +230,7 @@ local function onRequest(player: Player, action: any, target: any)
 		remote:FireClient(player, "Hit", false, "too far")
 		return
 	end
-	h.health -= GearService.WeaponOf(player).Power
+	h.health -= GearService.WeaponOf(player).Power * GearService.FoeMult(player, "Glowjaw")
 	h.tellAt = nil -- a hit stops a bite
 	h.part:SetAttribute("Health", math.max(0, h.health))
 	if h.health <= 0 then

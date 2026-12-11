@@ -676,7 +676,7 @@ local function onRequest(player: Player, action: any)
 		return
 	end
 	-- The valve stays open until its time runs out: hit it as often as you can.
-	local damage = GearService.Damage(player, C.HitDamage)
+	local damage = GearService.Damage(player, C.HitDamage, "Boss")
 	sal.health = math.max(0, sal.health - damage)
 	sal.model:SetAttribute("Health", sal.health)
 	HitMarkerService.Show(player, sal.valve.Position, damage)

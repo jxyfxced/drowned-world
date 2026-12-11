@@ -4,7 +4,9 @@
 -- Everyone has the Fishing Spear; better ones are inventory items (Item_<Name>) you craft, find or win.
 --
 -- Other services ask:
---   GearService.Damage(player, base): number   -- a hit's damage with the player's weapon (base * Power)
+--   GearService.Damage(player, base, foe?): number -- a hit's damage with the player's weapon (base * Power); foe =
+--                                                     "Boss" | "Mimic" | "Alien" | ... for the top jobs' FoeMult
+--   GearService.FoeMult(player, foe): number     -- 1, or the job's FoeMult when its Foe is this foe
 --   GearService.LootDamage(player, base): number -- a break-in hit (base * LootMult: a crowbar opens doors fastest)
 --   GearService.Hurt(humanoid, amount)          -- TakeDamage, less the armor's Cut if it is a player
 -- Player attributes (for the UI): Weapon (name), Armor (name or nil).
@@ -62,9 +64,19 @@ function GearService.ClassOf(player: Player): { [string]: any }?
 	return nil
 end
 
-function GearService.Damage(player: Player, base: number): number
+-- The top jobs hit their own foe harder (Config.CLASSES Foe / FoeMult): Gator Ranger vs Glowjaw, Firefighter vs
+-- mimics, Captain vs bosses, Treasure Hunter vs the Deep Lights.
+function GearService.FoeMult(player: Player, foe: string?): number
 	local class = GearService.ClassOf(player)
-	local mult = if class and class.DamageMult then class.DamageMult else 1
+	if foe and class and class.Foe == foe and typeof(class.FoeMult) == "number" then
+		return class.FoeMult
+	end
+	return 1
+end
+
+function GearService.Damage(player: Player, base: number, foe: string?): number
+	local class = GearService.ClassOf(player)
+	local mult = (if class and class.DamageMult then class.DamageMult else 1) * GearService.FoeMult(player, foe)
 	return math.max(1, math.floor(base * GearService.WeaponOf(player).Power * mult + 0.5))
 end
 

@@ -235,6 +235,10 @@ function JobLook.PerkLines(level: { [string]: any }): { string }
 	if level.HealthBonus then
 		table.insert(out, `❤️ +{level.HealthBonus} health`)
 	end
+	if level.Foe and level.FoeMult then
+		local who = ({ Glowjaw = "🐊 Glowjaw", Mimic = "👻 mimics", Boss = "👑 bosses", Alien = "👽 aliens" })[level.Foe] or level.Foe
+		table.insert(out, `💥 {level.FoeMult}x hits on {who}`)
+	end
 	if level.Backpack then
 		table.insert(out, `🎒 Backpack {level.Backpack} slots`)
 	end

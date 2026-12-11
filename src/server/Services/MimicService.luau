@@ -873,7 +873,7 @@ local function onRequest(player: Player, action: any, target: any)
 	end
 
 	reveal(m)
-	local damage = GearService.Damage(player, Config.MIMIC_HIT_DAMAGE) -- better weapon, bigger hit
+	local damage = GearService.Damage(player, Config.MIMIC_HIT_DAMAGE, "Mimic") -- better weapon, bigger hit
 	m.health -= damage
 	updateBar(m)
 	HitMarkerService.Show(player, m.body.Position + Vector3.new(0, 2, 0), damage)

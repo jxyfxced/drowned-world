@@ -735,7 +735,7 @@ local function onRequest(player: Player, action: any, target: any)
 		return
 	end
 
-	local damage = GearService.Damage(player, Config.BOSS_HIT_DAMAGE)
+	local damage = GearService.Damage(player, Config.BOSS_HIT_DAMAGE, "Boss")
 	fuse.health -= damage
 	fuse.part:SetAttribute("Health", math.max(fuse.health, 0))
 	HitMarkerService.Show(player, fuse.part.Position, damage)

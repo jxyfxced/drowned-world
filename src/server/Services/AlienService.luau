@@ -473,7 +473,7 @@ local function onHit(player: Player, target: any)
 		return
 	end
 	lastHit[player] = now
-	local hp = ((m:GetAttribute("Health") :: number?) or 0) - GearService.Damage(player, A.HitBase)
+	local hp = ((m:GetAttribute("Health") :: number?) or 0) - GearService.Damage(player, A.HitBase, "Alien")
 	m:SetAttribute("Health", math.max(0, hp))
 	if hp > 0 then
 		remote:FireClient(player, "Hit", true, "hit")
