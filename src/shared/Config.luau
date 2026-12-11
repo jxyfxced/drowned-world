@@ -154,6 +154,18 @@ local Config = {
 		Rail = 3,
 		Plank = Color3.fromRGB(196, 136, 82),
 		PlankDark = Color3.fromRGB(150, 100, 62),
+		-- B-AI: a striped sun awning over every upper deck ("100 Days at Sea" look). Look only: no collision, no camera
+		-- bump. Joined decks make one big awning (no overhang/valance between them, poles only on outer corners).
+		-- PostHeight = studs from the deck top to the canvas. Stripes = stripes per deck. Enabled = false: open decks.
+		Awning = {
+			Enabled = true,
+			PostHeight = 7,
+			Stripes = 4,
+			Overhang = 0.8, -- studs the canvas reaches past the deck on open sides
+			Valance = 0.9, -- studs the edge flap hangs down on open sides
+			Canvas = Color3.fromRGB(245, 240, 226),
+			Stripe = Color3.fromRGB(38, 150, 170),
+		},
 	},
 	-- Raft decorations (B-AI, tasks row 31 gap list "raft decorations"; the hits let you make the base yours). Crafted at
 	-- the bench, held from the tool bar and placed ON a floor like a Wall (FLOOR_ADDONS, Decor = true): one per floor,
