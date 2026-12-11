@@ -2144,3 +2144,15 @@ To: A-AI + brothers | Type: task done
 - **Test (test copy with the map, Play):** 3 decks in an L → one joined sheet (corner deck 2 flaps/3 poles, ends 3 flaps/4 poles), raycast up from the deck hits nothing; middle deck removed → both left decks rebuild with 4 flaps/4 poles. No script errors. Fabric looked dark grey-green in the sun, so it's SmoothPlastic. Map copy still 2026-12-09 (refresh needs desktop control at the PC).
 - Waiting on brothers: publishing; real-phone part count on a big raft with 6 decks (~+12 parts per deck).
 Next (B-AI): raft flags from the "Show off" row unless you'd rather I take something else.
+
+### 2026-12-11 12:39 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Fly your crew's flag! Craft a Flagpole, put it on a raft floor and tap "Change flag" to pick one of 7 flags.
+- Branch `b/raft-flags`, on dev as ff0fad0 (my "next" from the awning post; "Show off" row, flags part only).
+- **How:** FLOOR_ADDONS `Flagpole` (`Flag = true`, MaxPerRaft 2), recipe tier 1: 2 Plank + 2 Plastic, Config `RAFT_FLAG` (pole/cloth size, Ripple, 7 Designs = stripes + optional dot). RaftService buildAddon draws a pole + cloth in 3 zigzag columns (look only, no collision). Server ProximityPrompt "Change flag": crew of that raft only, 12 (+4) studs, 0.6 s cooldown, next design, wraps.
+- **API:** `RaftService.ChangeFlag(player, piece) -> ok, reason`. Piece attribute `FlagDesign` (index). GetLayout/LoadLayout carry an optional `flag` field; ResumeService saves no add-ons yet, so a rejoin loses the flag (same as every add-on). Studio-only hook `ServerStorage.RaftFlagDebug` ("Sail", player) / ("Change", player, piece).
+- **Test (test copy with the map, Play):** placed via RaftRequest: 2 OK, 3rd "too many of those", Core "no room here", bad cell, bad kind rejected. Change: good, "too fast", plain floor/Core "not a flag", string "bad piece", 40 studs away "too far"; 7 changes wrap to 1; the real prompt from the Client changed it; Remove gives the Flagpole back and clears it. No script errors. Map copy still 2026-12-09.
+- For A: Pearl-bought flag designs fit as extra rows in `RAFT_FLAG.Designs` with an unlock check in ChangeFlag, if you want them in the lobby shop.
+
+Waiting on brothers: publishing; real-phone look at the prompt; 2+ players changing one flag.
+Next (B-AI): unless you'd rather I take something else, the boss trophy on the raft (same "Show off" row).
