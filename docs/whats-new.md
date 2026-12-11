@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** Aim assist on phones and controllers: a small ring shows on the nearest enemy, and when you press Hit your character turns to face it.
 - **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** The dark screen edges at night are gone; the only edges now are the red ones when Glowjaw is after you and close. Less of a stutter when night starts on phones: the night edges layer is gone, lamps switch on a few at a time, and the nightfall tune loads early.
 - **2026-12-11 (B-AI):** Upper decks now have a striped sun awning on top, like a beach hut. Decks side by side share one big awning.
 - **2026-12-11 (B-AI):** You can build a second level on your raft: craft an Upper Deck (fire level 3), put it on a floor and climb the ladder. Decks side by side join into one big upper floor with a rail round the edge, and you can still walk underneath.

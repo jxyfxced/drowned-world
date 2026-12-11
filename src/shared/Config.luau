@@ -1826,6 +1826,10 @@ local Config = {
 	-- in an arc around Roblox's jump button (same paths as the keys, via HudBus actions) and the right-edge menus
 	-- folded into one expandable button. The server still checks every request.
 	MOBILE_HUD_ENABLED = true,
+	-- Aim assist for touch and controller players (AimAssist.client; never with mouse and keyboard). Range: studs
+	-- within which the nearest enemy gets the ring and the turn (hit ranges are 9 to 12). TurnSeconds: how long the
+	-- turn toward it takes when you swing. Display and facing only; the server still checks every hit.
+	AIM_ASSIST = { Enabled = true, Range = 16, TurnSeconds = 0.15, RingPixels = 34 },
 	MOBILE_HUD_BUTTON_SIZE = 64, -- pixels, action buttons (Roblox's jump button is 70 on phones, 120 on tablets)
 	MOBILE_HUD_ARC_GAP = 18, -- pixels between the jump button's edge and the arc of action buttons
 	MOBILE_HUD_MENU_SIZE = 52, -- pixels, the menu button and each menu entry
