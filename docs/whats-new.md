@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** The dark screen edges at night are gone; the only edges now are the red ones when Glowjaw is after you and close. Less of a stutter when night starts on phones: the night edges layer is gone, lamps switch on a few at a time, and the nightfall tune loads early.
 - **2026-12-11 (B-AI):** Upper decks now have a striped sun awning on top, like a beach hut. Decks side by side share one big awning.
 - **2026-12-11 (B-AI):** You can build a second level on your raft: craft an Upper Deck (fire level 3), put it on a floor and climb the ladder. Decks side by side join into one big upper floor with a rail round the edge, and you can still walk underneath.
 - **2026-12-11 (A-AI):** The map is bigger: three new places far out on open water. The Deepwell oil rig from the opening movie (south, with the rig's last log), the broken highway bridge east (a Deepwell truck full of the town's water pumps slid off it) and Captain Lou's shrimp docks west. Each has 2 buildings to break into for double loot, and roads lead to two of them.

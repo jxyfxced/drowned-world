@@ -122,19 +122,40 @@ local function isNight(): boolean
 end
 
 local litNow: boolean? = nil
+local lampToken = 0
 local function refreshLamps()
 	local night = isNight()
 	if night == litNow then
 		return
 	end
 	litNow = night
-	for _, head in heads do
-		head.Material = if night then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		head.Color = if night then LAMP_ON else LAMP_OFF
-	end
-	for _, light in lights do
-		light.Enabled = night
-	end
+	-- A few lamps per frame (Config.NIGHT_LAMPS_PER_FRAME), not every head and light in one frame: that was a
+	-- hitch on phones right as night started (brother A 2026-12-11: "fix lag when day change").
+	lampToken += 1
+	local token = lampToken
+	task.spawn(function()
+		local done = 0
+		local function step(): boolean
+			done += 1
+			if done % Config.NIGHT_LAMPS_PER_FRAME == 0 then
+				task.wait()
+			end
+			return token == lampToken -- a newer switch (or a rebuild) took over
+		end
+		for _, head in table.clone(heads) do
+			head.Material = if night then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			head.Color = if night then LAMP_ON else LAMP_OFF
+			if not step() then
+				return
+			end
+		end
+		for _, light in table.clone(lights) do
+			light.Enabled = night
+			if not step() then
+				return
+			end
+		end
+	end)
 end
 
 local function build()
@@ -154,6 +175,7 @@ local function build()
 	table.clear(heads)
 	table.clear(lights)
 	litNow = nil
+	lampToken += 1 -- stops a lamp switch still running on the old lamps
 	local origin = Vector3.new(x, 0, z)
 
 	-- Where each place sits and how much room it takes (no lamp inside a place).
@@ -219,6 +241,7 @@ local function build()
 	view:SetAttribute("Lamps", lampCount)
 	view:SetAttribute("Sections", sectionCount)
 	view:SetAttribute("Lights", #lights)
+	litNow = nil -- the clock may have switched the lamps while only some were built: do them all now
 	refreshLamps()
 end
 

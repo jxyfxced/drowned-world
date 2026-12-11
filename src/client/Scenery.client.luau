@@ -464,20 +464,32 @@ local function gullTarget(origin: Vector3, index: number): Vector3
 end
 
 local gullsShown = true
+local lampOn: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- last state written per lamp
 task.spawn(function()
 	while true do
 		task.wait(0.5)
 		local night = isNight()
 		local blinkOn = (os.clock() % 2) < 1
+		-- Only lamps whose state changes are touched, and at dusk and dawn only a few per frame
+		-- (Config.NIGHT_LAMPS_PER_FRAME): switching every lamp's light and material in one frame hitched phones
+		-- right as night started (brother A 2026-12-11: "fix lag when day change").
+		local changed = 0
 		for _, piece in pieces do
 			for _, lampPart in piece.lamps do
 				local on = night and (lampPart.Name ~= "Blink" or blinkOn)
-				local light = lampPart:FindFirstChildOfClass("PointLight")
-				if light then
-					light.Enabled = on
+				if lampOn[lampPart] ~= on and lampPart.Parent then
+					lampOn[lampPart] = on
+					local light = lampPart:FindFirstChildOfClass("PointLight")
+					if light then
+						light.Enabled = on
+					end
+					lampPart.Material = if on then Enum.Material.Neon else Enum.Material.Glass
+					lampPart.Transparency = if on then 0 else 0.3
+					changed += 1
+					if changed % Config.NIGHT_LAMPS_PER_FRAME == 0 then
+						task.wait()
+					end
 				end
-				lampPart.Material = if on then Enum.Material.Neon else Enum.Material.Glass
-				lampPart.Transparency = if on then 0 else 0.3
 			end
 		end
 		gullsShown = not night

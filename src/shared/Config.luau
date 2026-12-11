@@ -1297,7 +1297,6 @@ local Config = {
 	RADAR_RANGE = 1200, -- studs from you to the edge of the army radar's screen (further players sit on the edge)
 
 	-- HUD (client display only, design.md §8). The starter objectives are in "-- Objective card" below.
-	HUD_NIGHT_EDGE_DARKNESS = 0.55, -- 0..1, how dark the screen edges get at night (night mimics have no HUD element)
 	HUD_CREW_MAX_SHOWN = 4, -- crew portraits, top-left under the Roblox bar
 
 	-- Objective card + world beam (ObjectiveService, ideas.md #3). A top-left card shows one starter step and its reward;
@@ -1792,6 +1791,8 @@ local Config = {
 	SCENERY_CLUSTER_EXTRA = 2, -- most extra pieces in one cluster (Near/Any only)
 	SCENERY_NIGHT_START = 18.3, -- ClockTime when scenery lamps light up (buoys and lighthouse blink)
 	SCENERY_NIGHT_END = 6,
+	-- Nightfall on phones: lamps switch on a few per frame instead of all in one frame (Scenery.client, RoadsView.client).
+	NIGHT_LAMPS_PER_FRAME = 4,
 	SCENERY_GULLS = 6, -- gulls circling over scenery by day (3 parts each)
 	SCENERY_VIEW_RANGE = 700, -- studs: farthest piece counted in the SceneryView "InView" test attribute
 
