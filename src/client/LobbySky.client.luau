@@ -72,18 +72,35 @@ RunService:BindToRenderStep("LobbySky", Enum.RenderPriority.First.Value, apply)
 Lighting:GetPropertyChangedSignal("ClockTime"):Connect(apply)
 
 -- Tiki torches on the Dock (tag LobbyTorch, built by LobbyWorld; brother A 2026-12-11: "add light to lobby like
--- torches"): each flame and its light flicker on their own beat, and glow brighter after dark. ~15 times a second,
--- only while you're on the Dock.
-local torches: { { flame: BasePart, light: PointLight?, seed: number } } = {}
+-- torches", "give torches a better light it gives off but doesn't cause lag"): each flame, its light, its halo and the
+-- warm pool on the ground flicker smoothly on their own beat; after dark the light reaches further and the halo and
+-- pool show (unlit UI rings, no extra real lights). ~30 times a second, only while you're on the Dock.
+local wasDark: boolean? = nil
+type Torch = { flame: BasePart, light: PointLight?, halo: BillboardGui?, pool: SurfaceGui?, seed: number }
+local torches: { Torch } = {}
 local function addTorch(flame: Instance)
-	if flame:IsA("BasePart") then
-		table.insert(torches, { flame = flame, light = flame:FindFirstChildOfClass("PointLight"), seed = #torches * 1.37 + 0.5 })
+	if not flame:IsA("BasePart") then
+		return
 	end
+	local link = flame:WaitForChild("PoolLink", 5) :: ObjectValue?
+	local poolPart = link and link.Value
+	local halo = flame:FindFirstChild("Glow")
+	local pool = poolPart and poolPart:FindFirstChild("Pool")
+	table.insert(torches, {
+		flame = flame,
+		light = flame:FindFirstChildOfClass("PointLight"),
+		halo = if halo and halo:IsA("BillboardGui") then halo else nil,
+		pool = if pool and pool:IsA("SurfaceGui") then pool else nil,
+		seed = #torches * 1.37 + 0.5,
+	})
+	wasDark = nil -- show or hide this torch's halo and pool on the next beat
 end
 for _, f in CollectionService:GetTagged("LobbyTorch") do
-	addTorch(f)
+	task.spawn(addTorch, f)
 end
-CollectionService:GetInstanceAddedSignal("LobbyTorch"):Connect(addTorch)
+CollectionService:GetInstanceAddedSignal("LobbyTorch"):Connect(function(f)
+	task.spawn(addTorch, f)
+end)
 
 local flickerWait = 0
 RunService.Heartbeat:Connect(function(dt: number)
@@ -91,22 +108,36 @@ RunService.Heartbeat:Connect(function(dt: number)
 	if flickerWait > 0 or #torches == 0 or not onDock() then
 		return
 	end
-	flickerWait = 1 / 15
+	flickerWait = 1 / 30
 	local t = os.clock()
 	local hour = Lighting.ClockTime
-	local dark = hour < 6.3 or hour > 17.7
-	local base = if dark then 2.6 else 1.2
+	local dark = hour < 6.4 or hour > 17.6
+	local base = if dark then 2.2 else 1
 	for i = #torches, 1, -1 do
 		local tr = torches[i]
 		if not tr.flame.Parent then
 			table.remove(torches, i)
 			continue
 		end
-		local n = math.noise(t * 3.5, tr.seed)
-		tr.flame.Transparency = 0.15 + math.abs(n) * 0.35
+		-- two slow waves and a quick one: a calm flame with small jumps, never a strobe
+		local n = math.noise(t * 1.6, tr.seed) * 0.6 + math.noise(t * 5.5, tr.seed + 10) * 0.4
+		tr.flame.Transparency = 0.15 + math.abs(n) * 0.3
 		if tr.light then
-			tr.light.Brightness = base * (1 + n * 0.45)
-			tr.light.Range = if dark then 20 else 14
+			tr.light.Brightness = base * (1 + n * 0.3)
+			tr.light.Range = if dark then 24 else 16
+		end
+		if dark ~= wasDark then
+			if tr.halo then
+				tr.halo.Enabled = dark
+			end
+			if tr.pool then
+				tr.pool.Enabled = dark
+			end
+		end
+		if dark and tr.halo then
+			local k = 7 + n * 0.8
+			tr.halo.Size = UDim2.new(k, 0, k, 0)
 		end
 	end
+	wasDark = dark
 end)

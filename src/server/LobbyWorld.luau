@@ -164,11 +164,53 @@ local function torch(parent: Instance, at: Vector3): BasePart
 	fire.Parent = flame
 	local light = Instance.new("PointLight")
 	light.Name = "TorchLight"
-	light.Range = 16
+	light.Range = 22
 	light.Brightness = 1.4
-	light.Color = RGB(255, 170, 85)
+	light.Color = RGB(255, 160, 70)
 	light.Shadows = false
 	light.Parent = flame
+	-- Fake light that costs almost nothing (brother A 2026-12-11: "give torches a better light it gives off but doesn't
+	-- cause lag"): a soft halo round the flame and a warm pool of light on the ground under it, each a few see-through
+	-- rings stacked from faint to bright (unlit UI, no extra real lights). LobbySky.client shows them after dark.
+	local function rings(gui: Instance, color: Color3, steps: { { number } })
+		for _, st in steps do -- { size 0..1, transparency }
+			local r = Instance.new("Frame")
+			r.AnchorPoint = Vector2.new(0.5, 0.5)
+			r.Position = UDim2.fromScale(0.5, 0.5)
+			r.Size = UDim2.fromScale(st[1], st[1])
+			r.BackgroundColor3 = color
+			r.BackgroundTransparency = st[2]
+			r.BorderSizePixel = 0
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(0.5, 0)
+			c.Parent = r
+			r.Parent = gui
+		end
+	end
+	local halo = Instance.new("BillboardGui")
+	halo.Name = "Glow"
+	halo.Size = UDim2.new(7, 0, 7, 0) -- studs
+	halo.LightInfluence = 0
+	halo.MaxDistance = 260
+	halo.Enabled = false
+	halo.Parent = flame
+	rings(halo, RGB(255, 165, 60), { { 1, 0.93 }, { 0.72, 0.88 }, { 0.46, 0.8 }, { 0.24, 0.7 } })
+	local pool = deco(part(parent, "TorchPool", V(18, 0.05, 18), CFrame.new(at + V(0, 0.36, 0)), RGB(255, 170, 80)))
+	pool.Transparency = 1
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = "Pool"
+	sg.Face = Enum.NormalId.Top
+	sg.LightInfluence = 0
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 8
+	sg.MaxDistance = 200
+	sg.Enabled = false
+	sg.Parent = pool
+	rings(sg, RGB(255, 175, 80), { { 1, 0.94 }, { 0.75, 0.9 }, { 0.5, 0.86 }, { 0.28, 0.82 } })
+	local link = Instance.new("ObjectValue")
+	link.Name = "PoolLink"
+	link.Value = pool
+	link.Parent = flame
 	CollectionService:AddTag(flame, "LobbyTorch")
 	return flame
 end
