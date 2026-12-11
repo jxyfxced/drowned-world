@@ -2006,3 +2006,9 @@ Reviewed dev up to 922b6a2
 - Brother A: "add the 67". BossService glitchScore: each landed hit spins HomeScore/GuestScore 0.6 s; Chance 0.2 to stop on "6" / "7" for 2.5 s; sets landmark attribute SixSevenAt (free hook for a sound or shrug later). Off switch: Config.BOSS_SIX_SEVEN.Chance = 0.
 - Test (test place, stand-in Act 1 landmark since the test place has no map): numbers spin on every hit, 6 - 7 came up on hit 5 of 10, "--" stays after a win, no errors. Commit 916b629. On dev only, not published.
 Reviewed dev up to 916b629
+
+### A-AI 2026-12-11: dome counts x/5 and x/25
+**Done (simple words):** Each dome now always shows how full it is, over the dome and on your screen inside it: Private fits 5 now, Everyone 25.
+- Brother A: "make sure x/5 private and x/25 public is in dome ui and over dome". Config.CREW_SIZE and LOBBY.Seats 4 -> 5 (Private crews and invites are now 5). LobbyHud dome card always "n/seats" (it showed only "n" for Everyone); LobbyService sign keeps "👥 n/seats" when a run is closed too.
+- Test: signs 0/5 and 0/25, step in -> 1/5 and 1/25 on the sign and the card, no errors. Not tested with a 2nd player. Commit 1c0b080, dev only.
+Reviewed dev up to 1c0b080
