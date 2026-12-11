@@ -659,6 +659,58 @@ local function buildAddon(raft: Model, piece: BasePart)
 				end
 			end
 		end
+		local aw = look.Awning
+		if aw.Enabled then
+			-- B-AI: striped sun awning (Config.UPPER_DECK.Awning), look only. Open sides get overhang + a valance flap;
+			-- sides joined to another deck reach the cell edge so the awnings meet in one sheet.
+			local function lookOnly(p: Part)
+				p.CanCollide = false
+				p.CanQuery = false
+				p.Material = Enum.Material.SmoothPlastic -- Fabric read dark grey-green in the sun; plastic keeps the stripes bright
+			end
+			local ay = h + aw.PostHeight
+			local openPX, openNX = not isUpper(1, 0), not isUpper(-1, 0)
+			local openPZ, openNZ = not isUpper(0, 1), not isUpper(0, -1)
+			local x0 = -half - (if openNX then aw.Overhang else 0)
+			local x1 = half + (if openPX then aw.Overhang else 0)
+			local z0 = -half - (if openNZ then aw.Overhang else 0)
+			local z1 = half + (if openPZ then aw.Overhang else 0)
+			-- stripes run along Z, fixed to the cell width so neighbours' stripes line up
+			local n = math.max(1, aw.Stripes)
+			local sw = cell / n
+			for i = 0, n - 1 do
+				local a = if i == 0 then x0 else -half + sw * i
+				local b = if i == n - 1 then x1 else -half + sw * (i + 1)
+				local stripe = addonPart(folder, Vector3.new(b - a, 0.25, z1 - z0), base * CFrame.new((a + b) / 2, ay, (z0 + z1) / 2), if (gx * n + i) % 2 == 0 then aw.Stripe else aw.Canvas)
+				stripe.Name = "Awning"
+				lookOnly(stripe)
+			end
+			local v = aw.Valance
+			local flaps: { { any } } = {
+				{ openPX, Vector3.new(0.15, v, z1 - z0), CFrame.new(x1, ay - v / 2, (z0 + z1) / 2) },
+				{ openNX, Vector3.new(0.15, v, z1 - z0), CFrame.new(x0, ay - v / 2, (z0 + z1) / 2) },
+				{ openPZ, Vector3.new(x1 - x0, v, 0.15), CFrame.new((x0 + x1) / 2, ay - v / 2, z1) },
+				{ openNZ, Vector3.new(x1 - x0, v, 0.15), CFrame.new((x0 + x1) / 2, ay - v / 2, z0) },
+			}
+			for _, f in flaps do
+				if f[1] then
+					local flap = addonPart(folder, f[2], base * f[3], aw.Stripe)
+					flap.Name = "AwningFlap"
+					lookOnly(flap)
+				end
+			end
+			-- a pole at a corner unless both sides there join other decks (keeps the middle of a big deck clear)
+			for _, s in { Vector2.new(1, 1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(-1, -1) } do
+				local sideX = if s.X > 0 then openPX else openNX
+				local sideZ = if s.Y > 0 then openPZ else openNZ
+				if sideX or sideZ then
+					local pole = addonPart(folder, Vector3.new(0.35, aw.PostHeight, 0.35), base * CFrame.new(s.X * (half - 0.25), h + aw.PostHeight / 2, s.Y * (half - 0.25)), Color3.fromRGB(240, 240, 240))
+					pole.Name = "AwningPole"
+					pole.Material = Enum.Material.SmoothPlastic
+					pole.CanQuery = false
+				end
+			end
+		end
 	elseif kind == "Lookout" then
 		local h = info.Height
 		-- Stairs along -X side going up toward +Z, a top deck over the rest (and a bit past the floor), rails, a flag.
