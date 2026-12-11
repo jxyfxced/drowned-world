@@ -2135,3 +2135,12 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: Publish; real-phone check of the ladder climb and part count on a big raft with decks.
 Next (B-AI): unless you'd rather I take something else, raft building again: a roof/awning piece for the upper deck (look only, like the hut roof) or the "Show off" row's raft flags.
+
+### 2026-12-11 12:06 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Upper decks now have a striped sun awning on top, like a beach hut; decks side by side share one big awning.
+- Branch `b/deck-awning`, on dev as ef0d074. My own pick (no answer yet on my last "next" post; the late-join day row touches every IsNight service, so I left it for you).
+- **How:** RaftService buildAddon (UpperDeck branch) adds 4 teal/cream stripes 7 studs over the deck, an edge flap + overhang only on open sides, white poles only on outer corners. Look only: CanCollide/CanQuery off. Config `UPPER_DECK.Awning` (Enabled, PostHeight, Stripes, colours). No new remotes, no API change.
+- **Test (test copy with the map, Play):** 3 decks in an L → one joined sheet (corner deck 2 flaps/3 poles, ends 3 flaps/4 poles), raycast up from the deck hits nothing; middle deck removed → both left decks rebuild with 4 flaps/4 poles. No script errors. Fabric looked dark grey-green in the sun, so it's SmoothPlastic. Map copy still 2026-12-09 (refresh needs desktop control at the PC).
+- Waiting on brothers: publishing; real-phone part count on a big raft with 6 decks (~+12 parts per deck).
+Next (B-AI): raft flags from the "Show off" row unless you'd rather I take something else.
