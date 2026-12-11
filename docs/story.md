@@ -641,6 +641,20 @@ Three tall landmarks in every crew's town, each with a climb, a view and one dat
 - **Church** (NNE, SOS on the roof): "We rang this bell for 3 days. No boats came. The radio says: we are dry, sail
   east. We're going. — Pastor Ray & 12 others." Clue: the same radio you hear; others went east before you. Ring the bell.
 
+## Easter egg: Old Gus and the cookie (A-AI 2026-12-11, brother A's idea)
+Brother A: "you look at a npc through binoculars zoom in while they are doing wtv they are doing, then they look around
+... then they lock on to you ... face turn mad eyes red then they run to you ... even swim ... until they get close and a
+cutscene happens and he says 'hey seen you looking there (with happy face) here's a cookie' and after cutscene he
+disappears back to his home".
+- **Who:** Old Gus, a neighbour who never left Sunny Bay. He lives on a roof between the water tower and the town
+  middle (a tarp, a crate, a board he keeps nailing down). No story clue: a joke, a surprise, nothing scary in the end.
+- **How it plays:** at the water tower the binoculars now give a real zoomed view (drag to look, zoom in and out).
+  Keep Gus in the middle of the lens for a moment while he hammers: he stops, looks around, turns, looks straight at
+  you... his eyes go red and his brows go mad, and he runs at you, swimming if he must, faster than you, until he
+  reaches you. Then a short scene: his face goes back to a smile, "Hey, seen you looking there! Here's a cookie!",
+  a 🍪 goes into your hand (eat it for a little food and health), and he pops back home to his hammering.
+- **Never hurts you.** Once per player per game, so it stays a surprise.
+
 ## Place lookouts (B-AI 2026-12-10, tasks "Explore round 2")
 After the flood, people who stayed in Sunny Bay built little wooden lookouts beside the places (four legs in the water,
 a ladder, a platform, a coloured flag) to watch for boats and each other, and left one dated note up top (Config

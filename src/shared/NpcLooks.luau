@@ -40,6 +40,8 @@ local NpcLooks: { [string]: Look } = {
 	["Captain Lou"] = { Shirt = 733260904, Pants = 203906064, Hair = "", Face = 86487700, Skin = C(150, 104, 72), Hat = "Cap", HatColor = C(30, 50, 90), Wear = { FaceAccessory = "116755543753352" }, Props = { "Watch", "Rag" } },
 	Mom = { Shirt = 11434261929, Pants = 4831133446, Hair = "12819292", Face = 209995366, Skin = C(234, 192, 160) },
 	["Lily's Mom"] = { Shirt = 5833025308, Pants = 8046599603, Hair = "376548738", Face = 616380929, Skin = C(170, 120, 90) },
+	-- Old Gus, the neighbour on the roof (PeekService easter egg): straw hat, a friendly smile.
+	["Old Gus"] = { Shirt = 6054104526, Pants = 203906064, Hair = "12270145", Face = 144075659, Skin = C(196, 140, 100), Hat = "Straw", HatColor = C(225, 195, 120), Props = { "Watch" } },
 	-- Kids.
 	Max = { Shirt = 5451063196, Pants = 6453058049, Hair = "20372960", Face = 7699174, Skin = C(234, 192, 160), Scale = 0.75 },
 	Brother = { Shirt = 15773319820, Pants = 12465054486, Hair = "30332157", Face = 15885121, Skin = C(234, 192, 160), Scale = 0.7 },

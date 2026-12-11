@@ -39,6 +39,7 @@ local BASE: { [string]: Info } = {
 	ReviveShot = { Icon = "💉", Title = "Revive Shot" }, -- DownedService: get up by yourself (very rare)
 	ScubaGear = { Icon = "🤿", Title = "Scuba Gear" },
 	Drumstick = { Icon = "🍗", Title = "Bird Meat" },
+	Cookie = { Icon = "🍪", Title = "Cookie" }, -- from Old Gus (PEEK)
 	Stew = { Icon = "🍲", Title = "Fish Stew" },
 	MissingBoard = { Icon = "📋", Title = "Missing Board" },
 	Cup = { Icon = "🍦", Title = "Cold Drink" },

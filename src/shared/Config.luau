@@ -261,6 +261,7 @@ local Config = {
 		FoodCan = { Heal = 10 },
 		Tomato = { Heal = 5 }, -- the raft garden
 		Coconut = { Heal = 5 },
+		Cookie = { Cooked = true, Heal = 5 }, -- Old Gus's cookie (PEEK): handed to you, so it goes in your hand
 	} :: { [string]: { Cooked: boolean?, Heal: number } },
 	FOOD_RAW_FISH_HEAL = 5, -- every raw fish from the backpack
 	FOOD_HAND_MAX = 6, -- meals you can hold at once
@@ -1078,6 +1079,22 @@ local Config = {
 			Note = "KEEPER'S LOG · MARCH 14. Fun Day at the pier, the whole town there. 2:14 pm the sea shook. By night the water was at my door. Deepwell's boats sailed east with no lights on." },
 		Church = { Bearing = 25, Distance = 330, Height = 34,
 			Note = "WE RANG THIS BELL FOR 3 DAYS. No boats came. The radio says: we are dry, sail east. We're going. — Pastor Ray & 12 others" },
+	},
+	-- Easter egg (brother A 2026-12-11; PeekService, Binoculars.client, story.md "Old Gus"): the water tower's
+	-- binoculars give a zoomed view; keep Old Gus (on a roof between the tower and the town middle) in the lens for
+	-- StareSeconds and he catches you watching: looks around, red eyes, runs (and swims) at you, then hands you a
+	-- cookie and goes home. Never hurts. Once per player per game.
+	PEEK = {
+		Name = "Old Gus",
+		Line = "Hey, seen you looking there! Here's a cookie!",
+		StareSeconds = 1.5, -- seconds he must stay in the middle of the lens
+		StareAngle = 3, -- degrees from the middle of the lens that count as "on him"
+		HomeDistance = { 150, 180, 120, 210, 95 }, -- studs from the tower toward the town middle to try for his roof
+		ChaseSpeed = 26, -- faster than you (16): you can't get away
+		CatchRange = 9, -- studs (flat) = he reached you
+		ChaseMax = 70, -- seconds; then he pops up right behind you
+		Hunger = 10, -- the cookie's food
+		ZoomFov = { 28, 6, 16 }, -- binocular view: widest, closest, start (degrees)
 	},
 	-- Place lookouts (B-AI, LookoutService; tasks "Explore round 2"): beside every ACT1_PLACES place, on the side facing
 	-- the town middle, survivors built a little wooden lookout: a ladder up, a platform with a view and one dated note

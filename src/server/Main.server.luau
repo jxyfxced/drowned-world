@@ -63,6 +63,7 @@ local ORDER = {
 	"BossMinionService",
 	"DiscoveryService",
 	"ExploreService", -- landmarks to climb (water tower, lighthouse, church)
+	"PeekService", -- easter egg: Old Gus catches you watching through the binoculars, brings a cookie
 	"ChopService", -- the Axe: palm islets to chop, faster break-ins
 	"AlienService", -- the Deep Lights: a saucer some nights, Deeplings on the deck
 	"BackpackService", -- a backpack on every avatar (look only)

@@ -10,7 +10,8 @@
 --               the keeper's log is up top.
 --   Church      a little white church with SOS painted on the roof; a ladder up the steeple to the bell (Ring).
 -- Every top has a dated note ("Read"), part of the story (docs/story.md "Landmarks").
--- Remotes.Explore  server -> client: ("Note", title, text) | ("Spotted", { titles })
+-- Remotes.Explore  server -> client: ("Note", title, text) | ("Spotted", { titles }) | ("Scope", eye, lookDir) = look
+--                  through the water tower binoculars (Binoculars.client)
 -- Public: none.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -133,6 +134,7 @@ local function buildWaterTower(m: Model, base: CFrame, raft: Model)
 	-- binoculars on the catwalk, looking out to sea
 	local stand = part(m, "BinocularStand", Vector3.new(0.4, 3, 0.4), base * CFrame.new(0, top + 2, -11), STEEL, Enum.Material.Metal)
 	local bino = part(m, "Binoculars", Vector3.new(2, 1, 1.4), stand.CFrame * CFrame.new(0, 1.8, 0), Color3.fromRGB(40, 40, 46), Enum.Material.Metal)
+	bino:SetAttribute("Look", base.LookVector) -- the way they point (toward the town middle; PeekService puts Old Gus there)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Look"
 	prompt.ObjectText = "🔭 Binoculars"
@@ -166,6 +168,8 @@ local function buildWaterTower(m: Model, base: CFrame, raft: Model)
 			table.insert(titles, `{list[i].entry.Icon} {list[i].entry.Title}`)
 		end
 		remote:FireClient(player, "Spotted", titles)
+		-- and a real look through them: a zoomed view toward the town (Binoculars.client; Old Gus lives that way)
+		remote:FireClient(player, "Scope", bino.Position + base.LookVector * 2.6 + Vector3.new(0, 0.6, 0), base.LookVector, bino) -- past the rail
 	end)
 	note(m, base * CFrame.new(0, top + 2.6, 10.2), "Water log", L.Note) -- the far side of the catwalk from the binoculars
 end
