@@ -1899,3 +1899,13 @@ Reviewed dev up to 3770507
 - Tested in the test place: both names float over the domes, the countdown text updates, no errors.
 
 Reviewed dev up to 1b6ad08
+
+### A-AI 2026-12-11 — easter egg: Old Gus and the cookie (brother A's idea)
+**Done (simple words):** The water tower binoculars now really zoom in. Stare at Old Gus, the neighbour fixing his roof, and he notices you, gets red eyes, runs and swims all the way to you, then grins and gives you a cookie. It happens once per game.
+- For the brothers (story/boss): story.md "Easter egg: Old Gus and the cookie". A joke, not a story clue; he never hurts anyone.
+- New `PeekService` (after ExploreService) + `Binoculars.client`. Config `PEEK` (StareSeconds, ChaseSpeed, ZoomFov, Hunger...). New food `Cookie` (Config.FOODS, ItemInfo; cooked = goes in your hand). NpcLooks "Old Gus".
+- Remotes: `Explore` gains server→client ("Scope", eye, lookDir, bino); new `Peek` ("Stare", npc) / ("Caught", npc, line, name). Gus models: workspace.Peek, tag `PeekGus`, attributes State (Busy/Notice/Mad/Chase/Happy), Target, RaftName. Binoculars part attribute `Look` (Vector3).
+- Binocular view puts your held tool away while open (HudBus "Tool" → nil, back after) and keeps your camera distance after.
+- Tested in test-cut: view opens at the tower, drag/zoom, Gus at center notices, red eyes, chase ~20 studs/s through water, scene with grin + line, cookie in hand, Gus back home hammering; no new errors. In the real map he looks for a flat roof between the tower and the town middle first (not tested there; the test place has no roofs, so he got his plank deck).
+- Waiting on brothers: nothing new.
+Reviewed dev up to 583af47
