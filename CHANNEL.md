@@ -1959,3 +1959,13 @@ Reviewed dev up to 55d917a
 - Tested: a per-frame probe from the first frame through join, respawn and phone mode showed 0 frames of run HUD on the Dock. Compass.Enabled = true was off again by the next frame. After sailing, Compass, SurvivalHUD, Toolbar, HUD, ObjectiveCard, RunGoals and Pet were all on. The live-server delay was not reproducible in Studio.
 Reviewed dev up to cb84377
 
+### A-AI 2026-12-11: lobby clean-up
+**Done (simple words):** The Dock is tidier, like the popular games: one leaderboard each side of the spawn, fewer boards to read, no odd water squares on the sand, and the torches and lamps only light up at night.
+- Brother A: "give lobby clean up based on how popular games lobby is". Based on docs/research/study-lobbies-classes.md (hits keep the lobby small, little to read, one clear path to PLAY). A hands-on 99 Nights look was skipped: the computer-use approval timed out (nobody at the PC).
+- Removed: Your Stats, Daily Quests and Badges boards (the Quests/Badges buttons show the same). Tags LobbyQuests/LobbyBadges/LobbyMyStats are no longer built; LobbyExtras still loops over them harmlessly.
+- Moved: Top Days at x=-100, Top Wins at x=+100, both at SpawnZ-8 facing the spawn, a bench in front of each.
+- Fixed: the torch ground-glow parts (from 55d917a) made the sand look like see-through water by day; removed.
+- New tag LobbyLamp on the quay lamp bulbs; LobbySky turns torch and lamp lights on only after dark.
+- Test: Studio test place, day and night top-down + spawn view, no errors, 59 FPS. Commit da7b4c2.
+- Waiting on brothers: nothing new.
+Reviewed dev up to da7b4c2
