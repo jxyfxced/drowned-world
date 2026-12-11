@@ -22,7 +22,7 @@ local Config = {
 	ACT_LENGTH_DAYS = 100, -- a harbor save every 100 days
 
 	-- Groups
-	CREW_SIZE = 4, -- used only when CREW_SIZE_SERVER_MAX is false: a 🔒 Private run (you + friends) and invites
+	CREW_SIZE = 5, -- used only when CREW_SIZE_SERVER_MAX is false: a 🔒 Private run (you + friends) and invites (brother A 2026-12-11: "x/5 private")
 	-- Brother A 2026-12-10: "multiplayer done bigger than private, enough for 25 players". A 🌊 Everyone run sails as
 	-- ONE crew of up to this many (one raft, one town); the place's server size should be 25 too (brothers: Game
 	-- Settings > Places > Server size, a publish step).
@@ -2491,7 +2491,7 @@ local Config = {
 	LOBBY = {
 		Enabled = true,
 		Origin = Vector3.new(0, 0, -6000), -- where the Dock's Anchor goes (docs/map.md: Map.Lobby)
-		Seats = 4, -- players per boat (= max crew)
+		Seats = 5, -- players per 🔒 Private dome (= max crew, = CREW_SIZE); brother A 2026-12-11: "x/5 private and x/25 public"
 		Countdown = 20, -- 🌊 EVERYONE pad: seconds after the first player steps in
 		-- One run per server (brother A 2026-12-11: "a crew shouldn't be able to sail into a server run that already
 		-- started unless it's been less than 25s and isn't at max capacity"). The first crew to sail starts the run

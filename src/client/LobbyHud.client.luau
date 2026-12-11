@@ -191,7 +191,7 @@ count.BackgroundTransparency = 1
 count.Font = UiTheme.TITLE_FONT
 count.TextScaled = true
 count.TextColor3 = UiTheme.TEXT
-count.Text = "1/4 👤"
+count.Text = "1/5 👤"
 count.Parent = card
 UiTheme.Word(count)
 
@@ -749,12 +749,12 @@ local function refresh()
 	end
 	if boat then
 		local n = tonumber(boat:GetAttribute("Count")) or 1
-		local seats = tonumber(boat:GetAttribute("Seats")) or 4
+		local seats = tonumber(boat:GetAttribute("Seats")) or 5
 		local left = tonumber(boat:GetAttribute("Left"))
 		if ribbon then
 			ribbon.Text = tostring(boat:GetAttribute("Title") or "Play")
 		end
-		count.Text = if seats > 4 then `{n} 👤` else `{n}/{seats} 👤`
+		count.Text = `{n}/{seats} 👤` -- always "x/5" or "x/25" (brother A 2026-12-11)
 		timer.Text = if left then tostring(left) else "…"
 		if left and left <= 4 then
 			showTip(5) -- the last seconds before you sail (brother A: before leaving the lobby)

@@ -394,7 +394,8 @@ local function updateSign(boat: Boat)
 	local status = sign and sign:FindFirstChild("Status", true)
 	if status and status:IsA("TextLabel") then
 		local seats = if boat.kind == "Private" then seatCount() else C.EveryoneSeats
-		status.Text = if not runOpen() then (if boat.left then `⛵ NEW GAME IN {math.ceil(boat.left)}` else "⛵ New game")
+		-- Always shows "👥 x/5" (Private) or "👥 x/25" (Everyone) over the dome (brother A 2026-12-11).
+		status.Text = if not runOpen() then (if boat.left then `👥 {count}/{seats} · NEW GAME IN {math.ceil(boat.left)}` else `👥 {count}/{seats} · ⛵ New game`)
 			elseif boat.left then `👥 {count}/{seats} · GO IN {math.ceil(boat.left)}`
 			else `👥 {count}/{seats} · {if boat.kind == "Private" then "You + friends" else "Play with all"}`
 	end
