@@ -120,6 +120,29 @@ local function onRequest(player: Player, action: any, arg: any)
 			return
 		end
 		local C = Config :: any
+		if arg == "Medkit" then
+			-- Boss 2026-12-11: a Medkit can be used by hand too (it still saves you by itself when you would fall)
+			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if not humanoid or humanoid.Health <= 0 then
+				return
+			end
+			local goal = humanoid.MaxHealth * C.MEDKIT_HEAL_TO / 100
+			if humanoid.Health >= humanoid.MaxHealth * (C.MEDKIT_USE_BELOW or 100) / 100 or humanoid.Health >= goal then
+				if foodEvent then
+					foodEvent:FireClient(player, "Healthy")
+				end
+				return
+			end
+			lastEat[player] = now
+			if InventoryService.Remove(player, "Medkit", 1) then
+				humanoid.Health = goal
+				player:SetAttribute("MedkitUsed", ((player:GetAttribute("MedkitUsed") :: number?) or 0) + 1)
+				if foodEvent then
+					foodEvent:FireClient(player, "Ate", arg)
+				end
+			end
+			return
+		end
 		local drink = C.DRINK_ITEMS[arg]
 		local floatFood = C.FLOAT_FOOD_ITEMS[arg]
 		local hunger = if floatFood then floatFood.Hunger else (C.BAG_FOOD_HUNGER or {})[arg]

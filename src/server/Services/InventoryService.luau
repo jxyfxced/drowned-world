@@ -262,7 +262,8 @@ local function onRequest(player: Player, action: any, item: any)
 		requestEvent:FireClient(player, "Drop", false, "not in your bag")
 		return
 	end
-	if packIndex[item] or gear[item] or item == "MissingBoard" then -- the board: one per base, place it instead
+	-- Boss 2026-12-11: coins, medkits, tanks, scuba, slingshot, weapons and armor can be dropped too (BAG_NO_DROP stays)
+	if packIndex[item] or ((Config :: any).BAG_NO_DROP or {})[item] or item == "MissingBoard" then -- the board: one per base, place it instead
 		requestEvent:FireClient(player, "Drop", false, "keep your pack")
 		return
 	end

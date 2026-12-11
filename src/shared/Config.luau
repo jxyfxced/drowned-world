@@ -482,6 +482,10 @@ local Config = {
 	-- again, CarryService) instead of deleting it. false = the old throw-away.
 	BAG_DROP_LOOSE = true,
 	-- Things that are kept, never dropped (worn or used by themselves). The bag shows what each one does instead.
+	-- Boss 2026-12-11 ("yes" to Use or Drop for these too): BAG_KEPT now only means "takes no bag slot". What can
+	-- never be dropped is BAG_NO_DROP (a learned skill; packs and the Missing board are blocked in InventoryService).
+	BAG_NO_DROP = { GullTraining = true },
+	MEDKIT_USE_BELOW = 100, -- the bag's Use button heals with a Medkit while health is under this percent (it still saves you by itself)
 	BAG_KEPT = { Coins = true, Medkit = true, ScubaGear = true, AirTank = true, Slingshot = true, GullTraining = true },
 	-- "Use" in the bag eats or drinks 1 (FoodService "Use"). Hunger for foods that have no number elsewhere
 	-- (FLOAT_FOOD_ITEMS has Coconut and FoodCan). These numbers are cloud Claude's pick.

@@ -439,11 +439,11 @@ local function refresh()
 		infoName.Text = if pack then `{pack.Icon} {pack.Title}`
 			elseif worn[picked] then `{ItemInfo.Label(picked)} (worn)`
 			else `{ItemInfo.Label(picked)}  ×{count}`
-		throw.Visible = not pack and not worn[picked] and not ((Config :: any).BAG_KEPT or {})[picked]
+		throw.Visible = not pack and not ((Config :: any).BAG_NO_DROP or {})[picked]
 		hint.Text = ItemInfo.Hint(picked)
 		local useKind = ItemInfo.UseKind(picked)
 		use.Visible = useKind ~= nil
-		use.Text = if useKind == "drink" then "💧" elseif useKind == "throw" then "🚁" else "🍴"
+		use.Text = if useKind == "drink" then "💧" elseif useKind == "throw" then "🚁" elseif useKind == "heal" then "💊" else "🍴"
 		local mate = if throw.Visible then crewmateNear() else nil
 		give.Visible = mate ~= nil
 		if mate then

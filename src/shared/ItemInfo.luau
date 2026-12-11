@@ -106,7 +106,7 @@ local SHORT: { [string]: string } = {
 -- What you do with it, in a few easy words (the bag shows it under the item; boss 2026-12-11 "usable or dropped").
 local HINT: { [string]: string } = {
 	Coins = "Spend at Hank's shop",
-	Medkit = "Saves you when you're hurt",
+	Medkit = "Use to heal. Saves you too",
 	ReviveShot = "Gets you back up",
 	AirTank = "More air when you dive",
 	ScubaGear = "Dive much longer",
@@ -157,10 +157,13 @@ function ItemInfo.Hint(item: string): string
 	return HINT[item] or kind[item] or "Craft with it at the bench"
 end
 
--- "eat" | "drink" | "throw" | nil: what the bag's Use button does with it (FoodService "Use").
+-- "eat" | "drink" | "throw" | "heal" | nil: what the bag's Use button does with it (FoodService "Use").
 function ItemInfo.UseKind(item: string): string?
 	if item == "SupplyDrop" then
 		return "throw"
+	end
+	if item == "Medkit" then
+		return "heal"
 	end
 	if (Config.DRINK_ITEMS or {})[item] then
 		return "drink"

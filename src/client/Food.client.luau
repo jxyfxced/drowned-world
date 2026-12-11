@@ -64,7 +64,11 @@ local function show(text: string)
 end
 
 foodEvent.OnClientEvent:Connect(function(kind: string, item: any)
-	if kind == "Ate" and typeof(item) == "string" then
+	if kind == "Ate" and item == "Medkit" then
+		show("💊 Healed!")
+	elseif kind == "Healthy" then
+		show("❤ You're not hurt!")
+	elseif kind == "Ate" and typeof(item) == "string" then
 		local f = Config.FOODS[item]
 		local heal = if f then f.Heal elseif (Config.FISH_TYPES :: any)[item] then Config.FOOD_RAW_FISH_HEAL else 0
 		show(`{ItemInfo.Get(item).Icon} Yum!{if heal > 0 then `  +{heal} ❤` else ""}`)
