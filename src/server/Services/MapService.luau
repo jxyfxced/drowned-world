@@ -10,6 +10,7 @@
 --   MapService.GetTemplate(kind, act): Model?
 --       kind = a tag from docs/map.md ("Landmark" | "Harbor" | ...); the first template with that tag and
 --       attribute Act = act. nil if none (e.g. a test place without the shared map).
+--   MapService.GetTemplateById(kind, bossId): Model?  -- the template with that BossId attribute
 --   MapService.PlaceAt(template, raft, driftSeconds?): Model
 --       clones the template into workspace.SetPieces and pivots its Anchor (PrimaryPart, tag MapAnchor) onto
 --       the raft core, keeping the Anchor's height above the workshop sea level (Y = 0 = deck). With
@@ -76,6 +77,16 @@ end
 function MapService.GetTemplate(kind: string, act: number): Model?
 	for _, d in templates:GetDescendants() do
 		if d:IsA("Model") and CollectionService:HasTag(d, kind) and d:GetAttribute("Act") == act then
+			return d
+		end
+	end
+	return nil
+end
+
+-- The template with tag `kind` whose BossId attribute is `bossId` (two Act I landmarks: the stadium, the water tower).
+function MapService.GetTemplateById(kind: string, bossId: string): Model?
+	for _, d in templates:GetDescendants() do
+		if d:IsA("Model") and CollectionService:HasTag(d, kind) and d:GetAttribute("BossId") == bossId then
 			return d
 		end
 	end

@@ -128,7 +128,11 @@ local function put(model: Model, feet: Vector3, face: Vector3, drop: number?)
 	local r = model:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if r then
 		local y = feet.Y + upOf(model) - (drop or 0)
-		r.CFrame = CFrame.lookAt(V(feet.X, y, feet.Z), V(face.X, y, face.Z))
+		local want = CFrame.lookAt(V(feet.X, y, feet.Z), V(face.X, y, face.Z))
+		-- Move the whole model, not only the root: code-built hats and props are held by WeldConstraints, which keep
+		-- the gap they had when the model enters the world (moving only the root left them behind).
+		model:PivotTo(want * r.CFrame:ToObjectSpace(model:GetPivot()))
+		r.CFrame = want
 	end
 end
 
@@ -1907,6 +1911,24 @@ builders.CrewScared = function(c)
 	end, { "Scared", "Point", "Scared" })
 end
 -- Boss beaten: the crew cheers, facing the camera side (the anchor's -Z).
+-- Iggy Rex beaten (Cutscenes BossWinIggy): Rex the pipe man sits at the set's spot, facing the camera side (-Z),
+-- a little green iguana and a red crab scurry off to the sea beside him.
+builders.RexSits = function(c)
+	hideMe(c) -- he sits where you may be standing
+	local face = c.anchor * V(0, 0, -40)
+	realActor(c, "Rex", c.at, face, "Sit")
+	local look = CFrame.lookAt(c.at, Vector3.new(face.X, c.at.Y, face.Z))
+	local lizard = part(c, Vector3.new(1.2, 0.8, 3), look * CFrame.new(3, 0.4, 0), Color3.fromRGB(90, 190, 70))
+	local crab = part(c, Vector3.new(1.6, 0.7, 1.2), look * CFrame.new(-3, 0.35, 0.5), Color3.fromRGB(230, 70, 50))
+	task.spawn(function()
+		local t = 0
+		while alive(c) and t < c.seconds do
+			t += task.wait()
+			lizard.CFrame = look * CFrame.new(3 + t * 4, 0.4, t * 1.5)
+			crab.CFrame = look * CFrame.new(-3 - t * 4, 0.35, 0.5 + t)
+		end
+	end)
+end
 builders.CrewCheer = function(c)
 	local front = c.anchor * V(0, 0, -40)
 	crewRow(c, function()

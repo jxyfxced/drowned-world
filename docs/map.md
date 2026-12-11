@@ -420,3 +420,11 @@ Rules for the layout:
 - A place's centre is its Model bounding-box centre; height 0 in its workshop spot = the sea line.
 
 Palmetto Courts (A-AI 2026-12-09, replaces the three islands): `Map.Act1.PalmettoCourts`, workshop centre (0, 0, 7000), 167 parts, no scripts. Built by `tools/build-palmetto.luau` (run in Edit on Drowned World; it replaces the model). Loot: `CornerStore`, `TopFloor` (plain block walls, see-through break-in). `SalSpot` = where Big Sal stands (HoodBossService). 5 `IguanaSpot` parts (tag IguanaSpot, attribute Place) for B-AI's iguanas.
+
+### `Map.Act1.WaterTower` (landmark, BossId "Iggy" — Iggy Rex, the day 100 boss) — built by A-AI 2026-12-11
+Model `Workspace.Map.Act1.WaterTower`, template spot (4750, 0, 5600), 14 parts, nothing collides, no scripts. Tag `Landmark`,
+attributes `Act = 1`, `BossId = "Iggy"`; PrimaryPart `Anchor` (tag `MapAnchor`) = the raft core when placed. `Tower`
+(Studio AI mesh, x1.3) at +Z 122 with `TankSign` ("SUNNY BAY"); `Perch` = where Iggy waits on the catwalk before the
+fight. `Iggy` (Model, PrimaryPart `Root` = his feet, home at (0, -12, 80), faces -Z): `Body`, `Head`, `Claw`, `Tail`
+(Studio AI meshes, x1.2), `Throat1..3` (tag `BossWeakSpot`, `Index` 1-3: one per phase), `FuseGlow` (the throat flap
+glow), `Mouth` (where the tongue starts). BossService moves `Iggy` (Config.BOSSES.Iggy.Body).

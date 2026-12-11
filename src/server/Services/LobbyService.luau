@@ -650,6 +650,23 @@ local function onRequest(player: Player, action: any, arg: any)
 	end
 end
 
+-- After the day 100 win, BACK TO DOCK (SaveService.onRunChoice): the crew splits up (each goes back to a crew of
+-- one, like on joining) and everyone stands on the Dock again, ready for a new game.
+function LobbyService.ReturnToDock(players: { Player })
+	for _, p in players do
+		if p.Parent ~= Players then
+			continue
+		end
+		CrewService.Leave(p)
+		p:SetAttribute("LobbyBoat", nil)
+		p:SetAttribute("InLobby", true)
+		local character = p.Character
+		if character then
+			task.spawn(placeOnDock, p, character)
+		end
+	end
+end
+
 function LobbyService.IsInLobby(player: Player): boolean
 	return player:GetAttribute("InLobby") == true
 end

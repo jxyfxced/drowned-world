@@ -7,7 +7,7 @@
 --   Nights   a night survived at sea (DayCycleService.NightEnded, players not on the Dock)
 --   Monsters a mimic beaten (MimicService.MimicKilled)
 --   Places   a new place your crew found (your raft's "PlacesFound" going up)
---   Shellback / BigSal  a boss beaten by your crew (raft "Beat_Boss1" / "Beat_BigSal")
+--   Shellback / BigSal / Iggy  a boss beaten by your crew (raft "Beat_Boss1" / "Beat_BigSal" / "Beat_Iggy")
 --   Minutes  (lifetime only) a minute at sea, off the Dock; quiet: no push, the next push carries it
 --   Day      (quests only) the highest run day today
 -- Badges also read BestDay and Wins (SaveService attributes).
@@ -109,7 +109,7 @@ local function stateOf(player: Player, pr: Progress): any
 		nBadges += 1
 	end
 	stats.Badges = nBadges
-	stats.Bosses = (pr.Stats.Shellback or 0) + (pr.Stats.BigSal or 0)
+	stats.Bosses = (pr.Stats.Shellback or 0) + (pr.Stats.BigSal or 0) + (pr.Stats.Iggy or 0)
 	return {
 		Day = pr.QuestDay,
 		Quests = quests,
@@ -322,7 +322,7 @@ local function onPlayerAdded(player: Player)
 end
 
 -- Places and bosses are raft attributes: check each player's raft every 2 s; a rise counts for the crew on it.
-local BOSS_STAT = { Beat_Boss1 = "Shellback", Beat_BigSal = "BigSal" }
+local BOSS_STAT = { Beat_Boss1 = "Shellback", Beat_BigSal = "BigSal", Beat_Iggy = "Iggy" }
 local function savedOn(raft: Instance): number
 	local n = 0
 	for name, v in raft:GetAttributes() do

@@ -51,7 +51,13 @@ function ActorService.Props(npc: Model, kinds: { string })
 	end
 	local SILVER = Color3.fromRGB(205, 210, 220)
 	local torso, lower, rHand, lHand, lArm = on("UpperTorso"), on("LowerTorso"), on("RightHand"), on("LeftHand"), on("LeftLowerArm")
+	local head = on("Head")
 	for _, kind in kinds do
+		if kind == "Moustache" and head then -- a bushy moustache under the nose (Rex)
+			for _, sx in { -1, 1 } do
+				piece(head, Vector3.new(0.42, 0.16, 0.14), CFrame.new(sx * 0.2, -0.12, -head.Size.Z / 2 - 0.04) * CFrame.Angles(0, 0, sx * math.rad(-12)), Color3.fromRGB(70, 45, 30))
+			end
+		end
 		if kind == "Whistle" and torso then -- a cord round the neck, the whistle on the chest
 			local front = -torso.Size.Z / 2 - 0.04
 			for _, sx in { -1, 1 } do
@@ -131,6 +137,10 @@ function ActorService.Hat(npc: Model, kind: string, color: Color3)
 		piece(Vector3.new(0.12, 2, 2), CFrame.new(0, top, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
 	elseif kind == "Paper" then
 		piece(Vector3.new(1.3, 0.6, 0.6), CFrame.new(0, top + 0.3, 0))
+	elseif kind == "Hard" then -- a construction hard hat: dome + brim all round (Rex, the Deepwell pipe man)
+		piece(Vector3.new(1.0, 1.45, 1.45), CFrame.new(0, top + 0.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+		piece(Vector3.new(0.12, 1.9, 1.9), CFrame.new(0, top - 0.05, -0.05) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+		piece(Vector3.new(0.2, 0.25, 1.5), CFrame.new(0, top + 0.6, 0))
 	elseif kind == "Band" then
 		piece(Vector3.new(1.25, 0.25, 1.25), CFrame.new(0, top - 0.25, 0)) -- the whistle is a prop now (Props "Whistle")
 	end

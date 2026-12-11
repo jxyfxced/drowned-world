@@ -561,8 +561,9 @@ end
 
 -- Act I boss beaten = the run is won ("YOU WIN! 100 DAYS"). Each fighter gets a win and the bonus; the
 -- captain gets the KEEP GOING / BACK TO DOCK choice.
-local function onBossBeaten(_raft: Instance, act: number, players: { Player })
-	if act ~= 1 then
+-- Only the day 100 boss (Config.BOSS_DAY100, Iggy Rex) wins the run; the mid-game Scoreboard does not.
+local function onBossBeaten(_raft: Instance, _act: number, players: { Player }, bossId: string?)
+	if bossId ~= Config.BOSS_DAY100 then
 		return
 	end
 	local CrewService = service("CrewService")
@@ -577,7 +578,8 @@ local function onBossBeaten(_raft: Instance, act: number, players: { Player })
 		entry.Profile:Save()
 	end
 	-- The card shows after the boss-win cutscene; the captain's choice opens with it.
-	local ok, length = pcall(Cutscenes.Length, `BossWin{act}`)
+	local def = (Config.BOSSES :: any)[bossId]
+	local ok, length = pcall(Cutscenes.Length, if def and def.Win then def.Win else "BossWin1")
 	task.delay(if ok and typeof(length) == "number" then length else 0, function()
 		for _, member in players do
 			local entry = profiles[member]
@@ -615,9 +617,25 @@ local function onRunChoice(player: Player, choice: any)
 	if crew and crew.Leader ~= player then
 		return -- no longer the captain
 	end
+	-- A short cutscene for the whole crew either way (story.md "Then the stay or leave choice").
+	local members: { Player } = if crew and #crew.Members > 0 then table.clone(crew.Members) else { player }
+	local Cutscene = service("CutsceneService")
+	local Story = service("StoryService")
+	local anchor = if Story then Story.GetAnchor(player) else nil
+	local id = if choice == "Dock" then "RunStay" else "RunLeave"
+	local length = if Cutscene then Cutscene.Play(members, id, anchor) else nil
 	if choice == "Dock" then
-		-- TODO(brother): phase 2 lobby place: teleport the crew to The Dock instead (design.md §4b).
-		resetCrew(player)
+		-- Captain Lou tows you home: the run starts over and the crew stands on the Dock again.
+		task.delay(if typeof(length) == "number" then length else 0, function()
+			if player.Parent == nil then
+				return
+			end
+			resetCrew(player)
+			local Lobby = service("LobbyService")
+			if Lobby then
+				Lobby.ReturnToDock(members)
+			end
+		end)
 	end
 end
 

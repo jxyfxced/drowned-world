@@ -441,7 +441,7 @@ Common rules for all five (so A-AI can build them the same way):
   to do (next shots: dodge red, hit the glowing boxes).
 - **Then:** "YOU WIN! 100 DAYS" — KEEP GOING / BACK TO DOCK. Juno: "You made it. The Last City is real. Sail east."
 
-### Day 100 boss: Iggy Rex, the lizard-man crab (PLAN, A-AI 2026-12-11, brother A: "giant lizard 100", "mutated with human", "and crab"). NOT BUILT YET: waiting for brother A's "build it"
+### Day 100 boss: Iggy Rex, the lizard-man crab (A-AI 2026-12-11, brother A: "giant lizard 100", "mutated with human", "and crab"). BUILT 2026-12-11 (brother A: "Yes, build it"); not built: visiting the tower before day 100, the catwalk, the Iggy statue; the Scoreboard comes on day 50 (decisions.md)
 **Who it was:** **Rex Marlow**, the Deepwell pipe foreman (orange hard hat, Deepwell vest). On flood day, March 14, he
 went into the big drainage pipe that runs from town out to the Deepwell site to shut its valve and stop the sea coming
 up. The pipe filled with Hollow water with him inside, together with the iguanas sheltering in it and the crabs that

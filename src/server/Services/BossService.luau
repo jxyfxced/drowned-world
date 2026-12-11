@@ -1,10 +1,22 @@
 --!strict
--- Landmark bosses (story.md §4). Act I = The Scoreboard; the code is shared so Acts II–V add a pattern + attacks.
+-- Landmark bosses (story.md §4). Each boss is a `Landmark` template (MapService) with a BossId and a row in
+-- Config.BOSSES (name, health, attack patterns, reward, win cutscene).
+--   * Iggy Rex (BossId "Iggy", the water tower; story.md "Day 100 boss"): comes on day 100 (SaveService.HarborReached);
+--     beating him wins the run (SaveService listens to BossBeaten). Config.BOSS_DAY100.
+--   * The Scoreboard (BossId "Boss1", the stadium): the mid-game boss, comes on day BOSS_MIDGAME.Day.
+-- The landmark drifts in around the crew raft, the boss intro cutscene (id = BossId) plays for the crew, then the
+-- boss runs its attack pattern (Config.BOSSES[id].Patterns, one per phase). One fight per raft: only players whose
+-- play raft is that raft take part (other crews can't join or steal it).
 --
--- When a crew reaches its harbor day at the end of an Act (SaveService.HarborReached), the Act's `Landmark`
--- template (MapService) drifts in around the crew raft, the boss intro cutscene (id = the landmark's BossId)
--- plays for the crew, then the boss runs its attack pattern (Config.BOSS1_PATTERN). One fight per raft:
--- only players whose play raft is that raft take part (other crews can't join or steal it).
+-- Iggy Rex's attacks (Config.IGGY; he only goes for players, never the raft):
+--   TailSweep  - a red strip across the raft, the tail whips along it low: jump it. Then he lays his chin on the raft
+--                edge and his throat flap glows (the weak spot, one of 3 = one per phase) for IGGY.PuffSeconds.
+--   ClawSnap   - a red strip from his side of the raft toward one player, the crab claw snaps along it.
+--   TongueGrab - a red circle follows one player; the tongue shoots out. Caught: you're held at the tongue tip
+--                (hit it IGGY.TongueHits times, you or your crew, to get free) or spat into the sea.
+--   TowerShake - (phase 2+) coconuts fall on red circles and little iguanas climb onto the raft.
+-- Phase 3 he turns red (a Highlight) and attacks faster (IGGY.AngrySpeed). Beaten: he shrinks back down (Rex is a
+-- man again, in the win cutscene).
 --
 -- Act I attacks (every one shows a red telegraph for BOSS_TELEGRAPH_SECONDS first):
 --   Sweep    - a red circle follows one player, stops, then the floodlight beam hits it.
@@ -26,9 +38,10 @@
 --   Server -> crew: BossRequest:FireClient(player, "End", bossId, won)
 --
 -- Server API:
---   BossService.StartFight(raft, act): boolean   -- starts that Act's boss at a raft (false if none / running)
+--   BossService.StartFight(raft, bossId): boolean -- starts that boss at a raft (false if none / running);
+--                                                    a number = that Act's first landmark (old way)
 --   BossService.IsInFight(raft): boolean
---   BossService.BossBeaten: RBXScriptSignal       -- (raft, act, players)
+--   BossService.BossBeaten: RBXScriptSignal       -- (raft, act, players, bossId)
 -- TODO(brother): boss sounds (beam hum, slam crash, fuse pop), real floodlight beam effect; see docs/art-needed.md.
 
 local CollectionService = game:GetService("CollectionService")
@@ -75,6 +88,11 @@ type Fight = {
 	adds: { Model },
 	state: string,
 	telegraphs: { BasePart },
+	def: any, -- Config.BOSSES[bossId]
+	phase: number, -- 1 + weak spots broken
+	body: Model?, -- the boss's moving body (Config.BOSSES[id].Body), moved by the server
+	bodyHome: CFrame?, -- the body's fight spot, relative to the anchor
+	tongue: { tip: BasePart, line: BasePart, target: Player?, root: BasePart?, hits: number }?,
 }
 
 local BossService = {}
@@ -266,7 +284,7 @@ end
 -- Attacks ---------------------------------------------------------------------
 
 local function say(fight: Fight, moment: string)
-	BossVoiceService.Say("Shellback", moment, fight.anchor)
+	BossVoiceService.Say(fight.def.Voice or "Shellback", moment, fight.anchor)
 end
 
 local function hurt(fight: Fight, humanoid: Humanoid, amount: number)
@@ -479,15 +497,424 @@ local function halftime(fight: Fight)
 	end
 end
 
+
+-- Iggy Rex (story.md "Day 100 boss"; Config.IGGY) ----------------------------
+
+local IG = Config.IGGY
+
+local function deckTop(): number
+	return Config.RAFT_DECK_Y + Config.RAFT_PIECE_THICKNESS / 2
+end
+
+local function homeOf(fight: Fight): CFrame
+	return fight.anchor.CFrame * (fight.bodyHome or CFrame.identity)
+end
+
+-- Flat unit vector from the raft core toward the boss.
+local function bossDir(fight: Fight): Vector3
+	local d = flat(homeOf(fight).Position - coreOf(fight.raft))
+	return if d.Magnitude > 1 then d.Unit else Vector3.zAxis
+end
+
+local function deckPieces(raft: Model): { BasePart }
+	local list = {}
+	for _, child in raft:GetChildren() do
+		if child:IsA("BasePart") and child:GetAttribute("GridX") ~= nil then
+			table.insert(list, child)
+		end
+	end
+	return list
+end
+
+local function pickTarget(fight: Fight): (Player?, BasePart?)
+	local targets = fighters(fight)
+	if #targets == 0 then
+		return nil, nil
+	end
+	local p = targets[math.random(1, #targets)]
+	local r = aliveRoot(p)
+	return p, r
+end
+
+-- After a Tail Sweep: he lays his chin on the raft edge and the next throat flap glows for IGGY.PuffSeconds.
+local function puff(fight: Fight)
+	local body = fight.body
+	local fuse: Fuse? = nil
+	for _, f in fight.fuses do
+		if not f.broken then
+			fuse = f
+			break
+		end
+	end
+	if not body or not fuse then
+		return
+	end
+	local core = coreOf(fight.raft)
+	local dir = bossDir(fight)
+	local edge = raftEdge(fight.raft, core, dir, 14)
+	local home = homeOf(fight)
+	local throatRel = body:GetPivot():PointToObjectSpace(fuse.part.Position)
+	local want = Vector3.new(core.X, deckTop() + IG.ChinHeight, core.Z) + dir * (edge + Config.RAFT_CELL_SIZE / 2 + IG.ChinGap)
+	local down = CFrame.new(want - home.Rotation:VectorToWorldSpace(throatRel)) * home.Rotation
+	moveArm(body, down, 0.6)
+	if not running(fight) then
+		return
+	end
+	fuse.open = true
+	setGlow(fuse, true)
+	if fuse.glow then
+		fuse.glow.Transparency = 0.05
+	end
+	fight.landmark:SetAttribute("Attack", "Puff")
+	fight.landmark:SetAttribute("AttackAt", workspace:GetServerTimeNow())
+	local t = 0
+	while t < IG.PuffSeconds and running(fight) and not fuse.broken do
+		t += task.wait(0.1)
+	end
+	fuse.open = false
+	setGlow(fuse, false)
+	if fuse.glow then
+		fuse.glow.Transparency = 1
+	end
+	if running(fight) then
+		moveArm(body, homeOf(fight), 0.8)
+	end
+end
+
+local function tailSweep(fight: Fight)
+	say(fight, "Attack")
+	local core = coreOf(fight.raft)
+	local dir = bossDir(fight)
+	local side = dir:Cross(Vector3.yAxis).Unit
+	local reach = math.max(raftEdge(fight.raft, core, side, 500), raftEdge(fight.raft, core, -side, 500)) + Config.RAFT_CELL_SIZE / 2 + 6
+	local y = deckTop()
+	local mid = Vector3.new(core.X, y + 0.1, core.Z)
+	local a, b = mid - side * reach, mid + side * reach
+	local strip = makeTelegraph(fight, Vector3.new(IG.TailWidth, 0.2, reach * 2), CFrame.lookAt(mid, b), Enum.PartType.Block)
+	task.wait(Config.BOSS_TELEGRAPH_SECONDS)
+	removeTelegraph(fight, strip)
+	if not running(fight) then
+		return
+	end
+	-- The tail: a green log lying across the strip that whips from one end to the other, low over the deck.
+	local tail = Instance.new("Part")
+	tail.Name = "IggyTail"
+	tail.Shape = Enum.PartType.Cylinder
+	tail.Size = Vector3.new(IG.TailWidth + 4, 3.2, 3.2)
+	tail.Color = Color3.fromRGB(90, 170, 70)
+	tail.Material = Enum.Material.SmoothPlastic
+	tail.Anchored, tail.CanCollide, tail.CanTouch, tail.CanQuery = true, false, false, false
+	tail.CFrame = CFrame.fromMatrix(a + Vector3.new(0, 1.8, 0), dir, Vector3.yAxis)
+	tail.Parent = fight.landmark
+	table.insert(fight.telegraphs, tail) -- cleaned up with the telegraphs if the fight ends now
+	local hit: { [Player]: boolean } = {}
+	local t = 0
+	while t < IG.TailSeconds and running(fight) do
+		t += task.wait()
+		local k = math.clamp(t / IG.TailSeconds, 0, 1)
+		local at = a:Lerp(b, k)
+		tail.CFrame = CFrame.fromMatrix(at + Vector3.new(0, 1.8, 0), dir, Vector3.yAxis)
+		for _, p in fighters(fight) do
+			local r, humanoid = aliveRoot(p)
+			if r and humanoid and not hit[p] then
+				local rel = flat(r.Position - at)
+				local across = math.abs(rel:Dot(dir)) -- how far off the strip's middle line
+				local along = math.abs(rel:Dot(side)) -- how far from the tail right now
+				if across <= IG.TailWidth / 2 + 1 and along <= 4 and r.Position.Y - y < IG.JumpClear then
+					hit[p] = true
+					hurt(fight, humanoid, IG.TailDamage)
+				end
+			end
+		end
+	end
+	removeTelegraph(fight, tail)
+	if running(fight) then
+		puff(fight)
+	end
+end
+
+local function clawSnap(fight: Fight)
+	local _, root = pickTarget(fight)
+	local body = fight.body
+	if not root or not body then
+		return
+	end
+	say(fight, "Attack")
+	local core = coreOf(fight.raft)
+	local dir = bossDir(fight)
+	local edge = raftEdge(fight.raft, core, dir, 14)
+	local y = deckTop() + 0.1
+	local start = Vector3.new(core.X, y, core.Z) + dir * (edge + Config.RAFT_CELL_SIZE / 2 + 2)
+	local toTarget = flat(root.Position - start)
+	local aim = if toTarget.Magnitude > 1 then toTarget.Unit else -dir
+	local a, b = start, start + aim * IG.ClawLength
+	local strip = makeTelegraph(fight, Vector3.new(IG.ClawWidth, 0.2, IG.ClawLength), CFrame.lookAt((a + b) / 2, b), Enum.PartType.Block)
+	local home = homeOf(fight)
+	task.spawn(moveArm, body, home + dir * 3, Config.BOSS_TELEGRAPH_SECONDS * 0.8) -- wind-up: leans back
+	task.wait(Config.BOSS_TELEGRAPH_SECONDS)
+	removeTelegraph(fight, strip)
+	if not running(fight) then
+		return
+	end
+	moveArm(body, home - dir * 10, 0.18) -- SNAP
+	for _, p in fighters(fight) do
+		local r, humanoid = aliveRoot(p)
+		if r and humanoid and segmentDistance(r.Position, a, b) <= IG.ClawWidth / 2 + 1 and math.abs(r.Position.Y - y) < 10 then
+			hurt(fight, humanoid, IG.ClawDamage)
+		end
+	end
+	task.wait(0.3)
+	if running(fight) then
+		moveArm(body, home, 0.6)
+	end
+end
+
+local function letGo(fight: Fight, spit: boolean)
+	local tg = fight.tongue
+	if not tg then
+		return
+	end
+	fight.tongue = nil
+	local root = tg.root
+	if root and root.Parent then
+		if spit then
+			-- Spat into the sea beside the raft: swim back.
+			local core = coreOf(fight.raft)
+			local side = bossDir(fight):Cross(Vector3.yAxis).Unit * (if math.random() < 0.5 then 1 else -1)
+			local edge = raftEdge(fight.raft, core, side, 500) + Config.RAFT_CELL_SIZE / 2 + 12
+			root.CFrame = CFrame.new(Vector3.new(core.X, deckTop() + 1, core.Z) + side * edge)
+		else
+			root.CFrame = CFrame.new(root.Position.X, deckTop() + 4, root.Position.Z)
+		end
+		root.Anchored = false
+	end
+	for _, part in { tg.tip, tg.line } do
+		local i = table.find(fight.telegraphs, part)
+		if i then
+			table.remove(fight.telegraphs, i)
+		end
+		part:Destroy()
+	end
+	if spit and tg.target then
+		local _, humanoid = aliveRoot(tg.target)
+		if humanoid then
+			hurt(fight, humanoid, IG.TongueDamage)
+		end
+	end
+end
+
+local function tongueGrab(fight: Fight)
+	local target, root = pickTarget(fight)
+	local body = fight.body
+	local mouth = body and body:FindFirstChild("Mouth", true)
+	if not target or not root or not body or not (mouth and mouth:IsA("BasePart")) then
+		return
+	end
+	say(fight, "Attack")
+	local radius = IG.TongueRadius
+	local circle = makeTelegraph(fight, Vector3.new(0.2, radius * 2, radius * 2), circleCFrame(root.Position), Enum.PartType.Cylinder)
+	local spot = root.Position
+	local t = 0
+	while t < IG.TongueTrack and running(fight) do
+		t += task.wait(0.05)
+		local r = aliveRoot(target)
+		if r then
+			spot = r.Position
+			circle.CFrame = circleCFrame(spot)
+		end
+	end
+	task.wait(math.max(Config.BOSS_TELEGRAPH_SECONDS - IG.TongueTrack, 0.6))
+	removeTelegraph(fight, circle)
+	if not running(fight) then
+		return
+	end
+	local from = (mouth :: BasePart).Position
+	local tip = Instance.new("Part")
+	tip.Name = "TongueTip"
+	tip.Shape = Enum.PartType.Ball
+	tip.Size = Vector3.new(3.2, 3.2, 3.2)
+	tip.Color = Color3.fromRGB(255, 120, 160)
+	tip.Material = Enum.Material.SmoothPlastic
+	tip.Anchored, tip.CanCollide, tip.CanTouch = true, false, false
+	tip.CFrame = CFrame.new(from)
+	local line = tip:Clone()
+	line.Name = "Tongue"
+	line.Shape = Enum.PartType.Block
+	line.Size = Vector3.new(1.4, 0.6, 1)
+	line.CanQuery = false
+	tip.Parent = fight.landmark
+	line.Parent = fight.landmark
+	table.insert(fight.telegraphs, tip)
+	table.insert(fight.telegraphs, line)
+	local function stretch(to: Vector3)
+		tip.CFrame = CFrame.new(to)
+		local m = (mouth :: BasePart).Position
+		local len = math.max((to - m).Magnitude, 0.5)
+		line.Size = Vector3.new(1.4, 0.6, len)
+		line.CFrame = CFrame.lookAt((m + to) / 2, to)
+	end
+	local aimAt = Vector3.new(spot.X, deckTop() + 2.5, spot.Z)
+	t = 0
+	while t < 0.25 and running(fight) do
+		t += task.wait()
+		stretch(from:Lerp(aimAt, math.clamp(t / 0.25, 0, 1)))
+	end
+	local r = aliveRoot(target)
+	local caught = r ~= nil and running(fight) and (flat(r.Position) - flat(spot)).Magnitude <= radius + 1 and math.abs(r.Position.Y - aimAt.Y) < 8
+	if not caught or not r then
+		t = 0
+		while t < 0.3 and tip.Parent do
+			t += task.wait()
+			stretch(aimAt:Lerp((mouth :: BasePart).Position, math.clamp(t / 0.3, 0, 1)))
+		end
+		fight.tongue = { tip = tip, line = line, hits = 0 }
+		letGo(fight, false)
+		return
+	end
+	-- Caught: held at the tip while it pulls back; the tip is a weak spot anyone near can hit to get them free.
+	r.Anchored = true
+	fight.tongue = { tip = tip, line = line, target = target, root = r, hits = 0 }
+	CollectionService:AddTag(tip, "BossWeakSpot")
+	tip:SetAttribute("Open", true)
+	tip:SetAttribute("Tongue", true)
+	local start = os.clock()
+	while running(fight) and fight.tongue and os.clock() - start < IG.TongueHold do
+		local k = math.clamp((os.clock() - start) / IG.TongueHold, 0, 1) * 0.5
+		local at = aimAt:Lerp((mouth :: BasePart).Position, k)
+		stretch(at)
+		if r.Parent and target.Parent then
+			r.CFrame = CFrame.new(at - Vector3.new(0, 1.5, 0)) * (r.CFrame - r.CFrame.Position)
+		else
+			break
+		end
+		if fight.tongue.hits >= IG.TongueHits then
+			letGo(fight, false)
+			return
+		end
+		task.wait()
+	end
+	letGo(fight, fight.tongue ~= nil and running(fight))
+end
+
+local function towerShake(fight: Fight)
+	say(fight, "Attack")
+	local body = fight.body
+	local core = coreOf(fight.raft)
+	local y = deckTop()
+	local list = fighters(fight)
+	local spots: { Vector3 } = {}
+	local pieces = deckPieces(fight.raft)
+	for i = 1, IG.ShakeDrops + #list do
+		local p = list[(i - 1) % math.max(#list, 1) + 1]
+		local r = p and aliveRoot(p)
+		local base = if r and i <= #list then r.Position
+			elseif #pieces > 0 then pieces[math.random(1, #pieces)].Position
+			else core
+		local jitter = if i <= #list then Vector3.zero else Vector3.new(math.random(-4, 4), 0, math.random(-4, 4))
+		table.insert(spots, Vector3.new(base.X, y, base.Z) + jitter)
+	end
+	local rings = {}
+	for _, at in spots do
+		table.insert(rings, makeTelegraph(fight, Vector3.new(0.2, IG.ShakeRadius * 2, IG.ShakeRadius * 2), circleCFrame(at), Enum.PartType.Cylinder))
+	end
+	if body then
+		task.spawn(function()
+			local home = homeOf(fight)
+			for i = 1, 8 do
+				if not running(fight) then
+					break
+				end
+				body:PivotTo(home * CFrame.new(math.random(-10, 10) / 10, 0, 0) * CFrame.Angles(0, 0, math.rad(math.random(-4, 4))))
+				task.wait(Config.BOSS_TELEGRAPH_SECONDS / 8)
+			end
+			if running(fight) then
+				body:PivotTo(home)
+			end
+		end)
+	end
+	task.wait(Config.BOSS_TELEGRAPH_SECONDS - 0.45)
+	for i, at in spots do
+		local nut = Instance.new("Part")
+		nut.Name = "Coconut"
+		nut.Shape = Enum.PartType.Ball
+		nut.Size = Vector3.new(2.6, 2.6, 2.6)
+		nut.Color = Color3.fromRGB(120, 80, 45)
+		nut.Anchored, nut.CanCollide, nut.CanTouch, nut.CanQuery = true, false, false, false
+		nut.CFrame = CFrame.new(at + Vector3.new(0, 40, 0))
+		nut.Parent = fight.landmark
+		table.insert(fight.telegraphs, nut)
+		task.spawn(function()
+			local t = 0
+			while t < 0.45 and nut.Parent do
+				t += task.wait()
+				nut.CFrame = CFrame.new(at + Vector3.new(0, 40 * (1 - math.clamp(t / 0.45, 0, 1)) + 1.3, 0))
+			end
+			removeTelegraph(fight, rings[i])
+			if running(fight) then
+				for _, p in fighters(fight) do
+					local r, humanoid = aliveRoot(p)
+					if r and humanoid and (flat(r.Position) - flat(at)).Magnitude <= IG.ShakeRadius and math.abs(r.Position.Y - y) < 10 then
+						hurt(fight, humanoid, IG.ShakeDamage)
+					end
+				end
+			end
+			task.wait(0.15)
+			removeTelegraph(fight, nut)
+		end)
+	end
+	task.wait(0.6)
+	-- Little iguanas from the tower climb onto the raft (IguanaService, required late: no load-order loop).
+	local mod = script.Parent:FindFirstChild("IguanaService")
+	local Iguanas = mod and (require(mod) :: any)
+	if Iguanas and running(fight) and #pieces > 0 then
+		for _ = 1, IG.ShakeIguanas do
+			pcall(Iguanas.SpawnOn, pieces[math.random(1, #pieces)])
+		end
+	end
+end
+
+-- A new phase each time a throat flap breaks: a roar, and in the last phase he turns red and gets faster.
+local function setPhase(fight: Fight)
+	local broken = 0
+	for _, f in fight.fuses do
+		if f.broken then
+			broken += 1
+		end
+	end
+	local phase = math.min(broken + 1, #fight.def.Patterns)
+	if phase == fight.phase then
+		return
+	end
+	fight.phase = phase
+	fight.landmark:SetAttribute("Phase", phase)
+	if phase >= 2 then
+		say(fight, "Comeback")
+	end
+	if phase >= 3 and fight.body and not fight.body:FindFirstChild("Angry") then
+		local glow = Instance.new("Highlight")
+		glow.Name = "Angry"
+		glow.FillColor = Color3.fromRGB(255, 60, 40)
+		glow.FillTransparency = 0.65
+		glow.OutlineTransparency = 1
+		glow.Parent = fight.body
+		fight.landmark:SetAttribute("Angry", true)
+	end
+end
+
 local ATTACKS: { [string]: (Fight) -> () } = {
 	Sweep = sweep,
 	Slam = slam,
 	Halftime = halftime,
+	TailSweep = tailSweep,
+	ClawSnap = clawSnap,
+	TongueGrab = tongueGrab,
+	TowerShake = towerShake,
 }
 
 -- Fight flow ----------------------------------------------------------------
 
 local function cleanup(fight: Fight)
+	letGo(fight, false) -- never leave a player held by the tongue
 	for _, mimic in fight.adds do
 		MimicService.Remove(mimic)
 	end
@@ -535,17 +962,35 @@ local function endFight(fight: Fight, won: boolean)
 			end
 		end
 		setLabels(fight, "--")
+		local body = fight.body
+		if body then
+			-- Beaten: back to his spot, then he shrinks down (the win cutscene shows Rex, a man again).
+			body:PivotTo(homeOf(fight))
+			local angry = body:FindFirstChild("Angry")
+			if angry then
+				angry:Destroy()
+			end
+			task.spawn(function()
+				local t = 0
+				while t < IG.ShrinkSeconds and body.Parent do
+					t += task.wait()
+					pcall(body.ScaleTo, body, math.max(1 - 0.95 * math.clamp(t / IG.ShrinkSeconds, 0, 1), 0.05))
+				end
+				body:Destroy()
+			end)
+		end
 		local anchorCFrame = fight.anchor.CFrame
-		CutsceneService.Play(crew, `BossWin{fight.act}`, anchorCFrame)
+		local winId = fight.def.Win or `BossWin{fight.act}`
+		CutsceneService.Play(crew, winId, anchorCFrame)
 		for _, p in crew do
-			for item, amount in Config.BOSS1_REWARD do
+			for item, amount in fight.def.Reward or Config.BOSS1_REWARD do
 				InventoryService.Add(p, item, amount)
 			end
-			ShipsLogService.AddEntry(p, Config.BOSS1_LOG)
+			ShipsLogService.AddEntry(p, fight.def.Log or Config.BOSS1_LOG)
 		end
-		beatenEvent:Fire(fight.raft, fight.act, crew)
-		local winDef = Cutscenes.Defs[`BossWin{fight.act}`]
-		task.delay(if winDef and winDef.SinkAt then winDef.SinkAt else Cutscenes.Length(`BossWin{fight.act}`) * 0.5, function()
+		beatenEvent:Fire(fight.raft, fight.act, crew, fight.bossId)
+		local winDef = Cutscenes.Defs[winId]
+		task.delay(if winDef and winDef.SinkAt then winDef.SinkAt else Cutscenes.Length(winId) * 0.5, function()
 			MapService.Remove(fight.landmark, Config.BOSS_SINK_SECONDS)
 		end)
 	else
@@ -555,24 +1000,24 @@ local function endFight(fight: Fight, won: boolean)
 		end
 		MapService.Remove(fight.landmark, Config.BOSS_SINK_SECONDS)
 		retryAt[fight.raft] = untilTime
-		local raft, act = fight.raft, fight.act
+		local raft, bossId = fight.raft, fight.bossId
 		task.delay(Config.BOSS_RETRY_SECONDS, function()
 			retryAt[raft] = nil
 			if raft.Parent and #crewOn(raft) > 0 then
-				BossService.StartFight(raft, act)
+				BossService.StartFight(raft, bossId)
 			end
 		end)
 	end
 end
 
 local function fightLoop(fight: Fight)
-	local pattern = Config.BOSS1_PATTERN
 	local i = 0
 	while running(fight) do
 		if #fighters(fight) == 0 then
 			endFight(fight, false)
 			return
 		end
+		local pattern = fight.def.Patterns[fight.phase] or fight.def.Patterns[1]
 		i = i % #pattern + 1
 		setLabels(fight, nil)
 		local attack = ATTACKS[pattern[i]]
@@ -585,7 +1030,7 @@ local function fightLoop(fight: Fight)
 		if not running(fight) then
 			return
 		end
-		task.wait(Config.BOSS_ATTACK_GAP)
+		task.wait(Config.BOSS_ATTACK_GAP * (if fight.landmark:GetAttribute("Angry") == true then IG.AngrySpeed else 1))
 	end
 end
 
@@ -628,23 +1073,32 @@ local function findFuses(landmark: Model, maxHealth: number): { Fuse }
 	return list
 end
 
-function BossService.StartFight(raft: Model, act: number): boolean
+function BossService.StartFight(raft: Model, which: any): boolean
 	if fights[raft] or not raft.Parent then
 		return false
 	end
 	if retryAt[raft] and os.clock() < retryAt[raft] then
 		return false
 	end
-	local template = MapService.GetTemplate("Landmark", act)
+	local template = if typeof(which) == "string" then MapService.GetTemplateById("Landmark", which)
+		elseif which == 1 then MapService.GetTemplateById("Landmark", "Boss1") -- Act I's old boss (debug hook "Start", 1)
+		elseif typeof(which) == "number" then MapService.GetTemplate("Landmark", which)
+		else nil
 	if not template then
-		warn(`[BossService] no Landmark template for Act {act}`)
+		warn(`[BossService] no Landmark template for {which}`)
 		return false
 	end
 	local bossId = template:GetAttribute("BossId")
 	if typeof(bossId) ~= "string" or Cutscenes.Length(bossId) <= 0 then
-		warn(`[BossService] Act {act} landmark has no BossId with a cutscene`)
+		warn(`[BossService] landmark {template.Name} has no BossId with a cutscene`)
 		return false
 	end
+	local def = (Config.BOSSES :: any)[bossId]
+	if not def then
+		warn(`[BossService] no Config.BOSSES entry for {bossId}`)
+		return false
+	end
+	local act = def.Act or 1
 	local crew = crewOn(raft)
 	if #crew == 0 then
 		return false
@@ -656,7 +1110,7 @@ function BossService.StartFight(raft: Model, act: number): boolean
 		MapService.Remove(landmark)
 		return false
 	end
-	local fuseHealth = Config.BOSS1_FUSE_HP_PER_PLAYER * math.clamp(#crew, 1, 4)
+	local fuseHealth = def.HpPerPlayer * math.clamp(#crew, 1, Config.CREW_SIZE)
 	local fight: Fight = {
 		raft = raft,
 		act = act,
@@ -667,7 +1121,24 @@ function BossService.StartFight(raft: Model, act: number): boolean
 		adds = {},
 		state = "Intro",
 		telegraphs = {},
+		def = def,
+		phase = 1,
 	}
+	-- A boss with a moving body (Iggy): remember its fight spot, put it on its perch (the tower top) for the intro.
+	local body = if def.Body then landmark:FindFirstChild(def.Body, true) else nil
+	if body and body:IsA("Model") then
+		fight.body = body
+		fight.bodyHome = anchor.CFrame:ToObjectSpace(body:GetPivot())
+		local perch = landmark:FindFirstChild("Perch", true)
+		if perch and perch:IsA("BasePart") then
+			body:PivotTo(CFrame.new(perch.Position) * body:GetPivot().Rotation)
+		end
+		for _, f in fight.fuses do
+			if f.glow then
+				f.glow.Transparency = 1
+			end
+		end
+	end
 	if #fight.fuses == 0 then
 		warn("[BossService] landmark has no BossWeakSpot parts")
 		MapService.Remove(landmark)
@@ -676,11 +1147,12 @@ function BossService.StartFight(raft: Model, act: number): boolean
 	fights[raft] = fight
 	raft:SetAttribute("BossFight", bossId)
 	landmark:SetAttribute("BossId", bossId)
-	landmark:SetAttribute("BossName", Config.BOSS1_NAME)
+	landmark:SetAttribute("BossName", def.Name)
 	landmark:SetAttribute("BossState", "Intro")
 	landmark:SetAttribute("FusesTotal", #fight.fuses)
 	landmark:SetAttribute("FusesLeft", #fight.fuses)
-	landmark:SetAttribute("Difficulty", Config.BOSS1_DIFFICULTY)
+	landmark:SetAttribute("Difficulty", def.Difficulty)
+	landmark:SetAttribute("Phase", 1)
 	updateBossHealth(fight)
 	CollectionService:AddTag(landmark, "BossBar")
 
@@ -720,6 +1192,9 @@ function BossService.StartFight(raft: Model, act: number): boolean
 			end
 		end
 		say(fight, "Wake")
+		if fight.body then
+			moveArm(fight.body, homeOf(fight), 1.2) -- he jumps down off the tower into the sea by your raft
+		end
 		fightLoop(fight)
 	end)
 	return true
@@ -758,6 +1233,17 @@ local function onRequest(player: Player, action: any, target: any)
 	end
 	if typeof(target) ~= "Instance" then
 		reply(player, false, "nothing")
+		return
+	end
+	local tg = fight.tongue
+	if tg and target == tg.tip then
+		if (root.Position - tg.tip.Position).Magnitude > Config.BOSS_HIT_RANGE + 3 then
+			reply(player, false, "too far")
+			return
+		end
+		tg.hits += 1
+		HitMarkerService.Show(player, tg.tip.Position, GearService.Damage(player, Config.BOSS_HIT_DAMAGE, "Boss"))
+		reply(player, true, "hit")
 		return
 	end
 	local fuse: Fuse? = nil
@@ -807,18 +1293,50 @@ local function onRequest(player: Player, action: any, target: any)
 	reply(player, true, "broken")
 	if left == 0 then
 		endFight(fight, true)
+	else
+		setPhase(fight)
 	end
 end
 
 local function onHarborReached(player: Player, day: number, _nextAct: number)
 	local act = math.floor(day / Config.ACT_LENGTH_DAYS)
 	local raft = RaftService.GetPlayRaft(player)
-	if act >= 1 and raft and not fights[raft] and MapService.GetTemplate("Landmark", act) then
+	if not raft or fights[raft] then
+		return
+	end
+	if act == 1 and Config.BOSS_DAY100 then
+		BossService.StartFight(raft, Config.BOSS_DAY100) -- day 100: Iggy Rex
+	elseif act >= 2 and MapService.GetTemplate("Landmark", act) then
 		BossService.StartFight(raft, act)
 	end
 end
 
--- Studio-only test hook: ServerStorage.BossServiceDebug:Invoke("Start", act?) | ("State") | ("OpenAll") | ("Win") | ("Lose").
+-- The mid-game boss (Config.BOSS_MIDGAME): once a run, a little after the dawn of its day. Raft attribute
+-- "Met_<id>" = it came this run (cleared when the run starts again at day 1).
+local function onRunDay(player: Player)
+	local mid = Config.BOSS_MIDGAME
+	local raft = RaftService.GetPlayRaft(player)
+	if not mid or not raft then
+		return
+	end
+	local day = player:GetAttribute("RunDay")
+	if day == 1 then
+		raft:SetAttribute("Met_" .. mid.Id, nil)
+		return
+	end
+	if day ~= mid.Day or player:GetAttribute("InLobby") == true or raft:GetAttribute("Met_" .. mid.Id) == true then
+		return
+	end
+	raft:SetAttribute("Met_" .. mid.Id, true)
+	task.delay(mid.Delay or 0, function()
+		if raft.Parent and not fights[raft] and #crewOn(raft) > 0 then
+			BossService.StartFight(raft, mid.Id)
+		end
+	end)
+end
+
+-- Studio-only test hook: ServerStorage.BossServiceDebug:Invoke("Start", bossId | act?) | ("State") | ("OpenAll") | ("Win")
+-- | ("Lose") | ("Attack", name) = run one attack now.
 local function makeStudioDebugHook()
 	local hook = Instance.new("BindableFunction")
 	hook.Name = "BossServiceDebug"
@@ -830,7 +1348,7 @@ local function makeStudioDebugHook()
 		end
 		local fight = fights[raft]
 		if command == "Start" then
-			return BossService.StartFight(raft, if typeof(arg) == "number" then arg else 1)
+			return BossService.StartFight(raft, if arg ~= nil then arg else 1)
 		elseif command == "State" then
 			if not fight then
 				return { running = false, retry = retryAt[raft] ~= nil }
@@ -839,7 +1357,7 @@ local function makeStudioDebugHook()
 			for _, f in fight.fuses do
 				table.insert(fuses, { index = f.index, health = f.health, open = f.open, broken = f.broken, pos = f.part.Position })
 			end
-			return { running = true, state = fight.state, adds = #fight.adds, fuses = fuses }
+			return { running = true, id = fight.bossId, state = fight.state, phase = fight.phase, adds = #fight.adds, fuses = fuses, held = fight.tongue ~= nil and fight.tongue.target ~= nil }
 		elseif command == "OpenAll" and fight then
 			for _, f in fight.fuses do
 				if not f.broken then
@@ -850,6 +1368,9 @@ local function makeStudioDebugHook()
 			return true
 		elseif command == "Win" and fight then
 			endFight(fight, true)
+			return true
+		elseif command == "Attack" and fight and typeof(arg) == "string" and ATTACKS[arg] then
+			ATTACKS[arg](fight)
 			return true
 		elseif command == "Lose" and fight then
 			endFight(fight, false)
@@ -881,6 +1402,9 @@ function BossService.Start()
 	end)
 	-- After a lost fight the crew wakes up on the raft at half health.
 	local function watch(player: Player)
+		player:GetAttributeChangedSignal("RunDay"):Connect(function()
+			onRunDay(player)
+		end)
 		player.CharacterAdded:Connect(function(character)
 			local untilTime = wakeHalf[player]
 			if not untilTime or os.clock() > untilTime then

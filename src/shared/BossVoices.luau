@@ -56,6 +56,24 @@ BossVoices.Bosses = {
 			PlayerDown = { "Sacked!", "And they're down!", "Somebody check the injury report." },
 		},
 	},
+	-- Iggy Rex (story.md "Day 100 boss"): Rex the pipe foreman, half lizard and half crab now. A gruff work boss who
+	-- still talks like he's on the job; hisses and clicks between words.
+	Iggy = {
+		Name = "Iggy Rex",
+		VoiceId = "3",
+		Pitch = -6,
+		Speed = 0.95,
+		Grunt = "rbxassetid://74991546350354",
+		Lines = {
+			Wake = { "Hssss! This is MY tower!", "Hard hats on! Hssss!", "Nobody passes the tower!", "Shift starts... NOW!" },
+			Attack = { "Snip snap!", "Tail coming through!", "Hssss! Gotcha!", "Coffee break is OVER!" },
+			Hurt = { "Ow! My flap!", "Hey! Watch the throat!", "Hssss!", "Safety first, kid!" },
+			Low = { "So... sleepy... sun...", "My hat... is slipping...", "Who... am I...?" },
+			Comeback = { "Now I'm REALLY mad! Hssss!", "Back to work!", "Snap snap SNAP!", "Overtime, hssss!" },
+			Beaten = { "Hssss... huh? Where am I?", "My head... my hat...", "I... I remember..." },
+			PlayerDown = { "Clocked out!", "Hssss! Lunch break!", "Shift over for you!" },
+		},
+	},
 } :: { [string]: Boss }
 
 -- Lines 1..3 (or 1..2 when there are 3) at random; the last of 3-4 lines is the rare one.

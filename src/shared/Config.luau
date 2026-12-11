@@ -723,6 +723,7 @@ local Config = {
 		RespawnSeconds = 12,
 		BigSal = { Half = Vector2.new(15, 8), Spawn = { { Line = "Raccoon", Stage = 1, N = 2 }, { Line = "Soggy", Stage = 1, N = 1 } } },
 		Boss1 = { Half = Vector2.new(6, 6), Spawn = { { Line = "Crab", Stage = 1, N = 2 } } },
+		Iggy = { Half = Vector2.new(6, 6), Spawn = { { Line = "Crab", Stage = 1, N = 1 } } }, -- his crab half's little crabs
 	},
 	-- Boss areas have their own look (BossBiome.client; brother A 2026-12-09: "give bosses their own biome"). Near a
 	-- boss (Radius studs; full look inside Inner) the screen colour, light and floating bits blend to that boss's
@@ -737,6 +738,11 @@ local Config = {
 			Radius = 220, Inner = 90,
 			Tint = Color3.fromRGB(190, 240, 255), Saturation = 0.25, Contrast = 0.08, Brightness = 0,
 			Bits = Color3.fromRGB(140, 255, 235), BitsRate = 18, BitsGlow = 0.8,
+		},
+		Iggy = { -- the water tower: hot bright sun, warm haze, little green leaves in the air
+			Radius = 220, Inner = 90,
+			Tint = Color3.fromRGB(255, 240, 205), Saturation = 0.22, Contrast = 0.1, Brightness = 0.03,
+			Bits = Color3.fromRGB(150, 230, 90), BitsRate = 12, BitsGlow = 0.3,
 		},
 	},
 
@@ -1262,6 +1268,7 @@ local Config = {
 		{ Text = "👑 Beat Big Sal", Attr = "Raft:Beat_BigSal", Need = 1, Reward = { Scrap = 6 } },
 		{ Text = "👑 Beat Shellback", Attr = "Raft:Beat_Boss1", Need = 1, Reward = { Scrap = 6 } },
 		{ Text = "🏁 Survive 100 days!", Attr = "RunDay", Need = 100 },
+		{ Text = "👑 Beat Iggy Rex", Attr = "Raft:Beat_Iggy", Need = 1, Reward = { Scrap = 8 } },
 	},
 	OBJECTIVE_LAST_DAY = 999, -- the goals run the whole game now (was 3: a starter card only)
 	OBJECTIVE_DISMISS_COOLDOWN = 1, -- seconds between "Dismiss" requests from one player
@@ -1350,7 +1357,8 @@ local Config = {
 		{ Group = "Creatures", Icon = "🦎", Name = "Iguana", Text = "Climbs on roofs and rafts. Shoo!" },
 		{ Group = "Creatures", Icon = "🐕", Name = "Stray Dog", Text = "Lost dog. Be kind, it may join you." },
 		{ Group = "Creatures", Icon = "🐦", Name = "Gull", Text = "Flies over the raft. Food, if you catch it." },
-		{ Group = "Bosses", Icon = "🦀", Name = "Shellback", Text = "Giant crab. Beat it to win!" },
+		{ Group = "Bosses", Icon = "🦎", Name = "Iggy Rex", Text = "Lizard, crab and man. Day 100. Beat him to win!" },
+		{ Group = "Bosses", Icon = "🦀", Name = "Shellback", Text = "The Scoreboard crab. Comes on day 50." },
 		{ Group = "Bosses", Icon = "💪", Name = "Big Sal", Text = "Rules Palmetto Courts. Throws trash cans." },
 		{ Group = "Bosses", Icon = "🦈", Name = "Fin", Text = "Backyard pool shark. Bring a Net!" },
 		{ Group = "Bosses", Icon = "📦", Name = "Big Lid", Text = "Chest mimic on the wreck. Hit the keyhole." },
@@ -2108,6 +2116,44 @@ local Config = {
 	BOSS1_REWARD = { Plank = 20, Scrap = 15, Plastic = 10, Rope = 6 }, -- the Act I big crate, to every crew member there
 	BOSS1_LOG = "Act I: the Scoreboard went dark.",
 
+	-- Bosses by id (BossService; brother A 2026-12-11: "giant lizard 100", "mutated with human", "and crab"; story.md
+	-- "Day 100 boss"). Each landmark template (tag Landmark) has attribute BossId; the fight looks up its boss here.
+	-- Iggy Rex comes on day 100 and beating him wins the run; the Scoreboard became the mid-game boss (day 50).
+	BOSS_DAY100 = "Iggy",
+	BOSS_MIDGAME = { Id = "Boss1", Day = 50, Delay = 25 }, -- comes this many seconds after that day's dawn
+	BOSSES = {
+		Boss1 = {
+			Name = "The Scoreboard", Act = 1, Difficulty = 2, HpPerPlayer = 90, Voice = "Shellback", Win = "BossWin1",
+			Patterns = { { "Sweep", "Slam", "Sweep", "Slam", "Halftime", "Slam" } },
+			Reward = { Plank = 20, Scrap = 15, Plastic = 10, Rope = 6 },
+			Log = "Day 50: the Scoreboard went dark.",
+		},
+		Iggy = {
+			Name = "Iggy Rex", Act = 1, Difficulty = 3, HpPerPlayer = 100, Voice = "Iggy", Win = "BossWinIggy",
+			Body = "Iggy", -- the Model inside the landmark that BossService moves (perch -> fight spot -> chin on the raft)
+			-- one pattern per phase (phase = throat flaps broken + 1); every Tail Sweep ends with the throat open
+			Patterns = {
+				{ "TailSweep", "ClawSnap", "TongueGrab", "ClawSnap" },
+				{ "TailSweep", "TowerShake", "TongueGrab", "ClawSnap" },
+				{ "TailSweep", "ClawSnap", "TowerShake", "TongueGrab" },
+			},
+			Reward = { Plank = 30, Scrap = 20, Plastic = 15, Rope = 10 },
+			Log = "Day 100: Iggy Rex turned back into Rex, the Deepwell pipe man.",
+		},
+	},
+	-- Iggy Rex's attacks (BossService). Studs and seconds; every attack shows red for BOSS_TELEGRAPH_SECONDS first.
+	IGGY = {
+		TailWidth = 8, TailSeconds = 0.5, TailDamage = 20,
+		JumpClear = 4.3, -- a player's root this high over the deck top is jumping: the tail passes under
+		ChinGap = 3, ChinHeight = 3.5, -- the throat lands this far past the raft edge and this high over the deck
+		PuffSeconds = 4.5, -- the throat flap glows (the weak spot) this long after a Tail Sweep
+		ClawLength = 30, ClawWidth = 12, ClawDamage = 30,
+		TongueTrack = 2, TongueRadius = 5, TongueHold = 3.5, TongueHits = 3, TongueDamage = 10,
+		ShakeDrops = 4, ShakeRadius = 5, ShakeDamage = 15, ShakeIguanas = 2,
+		AngrySpeed = 0.7, -- phase 3: attack gaps this much shorter
+		ShrinkSeconds = 2.5, -- beaten: he shrinks back down (the win cutscene shows it)
+	},
+
 	-- Look pass (Look.client.luau, docs/art-style.md). Client display only: the client blends these keys by
 	-- Lighting.ClockTime (DayCycleService: day 06->18, night 18->30) into Lighting, Atmosphere, Bloom, SunRays and a
 	-- ColorCorrection named "LookGrade". Keys must be sorted by Time (0..24); it wraps around midnight.
@@ -2671,7 +2717,7 @@ local Config = {
 	-- Run goals (brother A 2026-12-09: "amount found x/x ... only like 2 categories that everyone can complete in the
 	-- full run or speed run"). Shown top-left in the game: 🗺️ places found x/N (DiscoveryService, raft attribute
 	-- PlacesFound) and 👑 bosses beaten x/N (raft attribute Beat_<BossId>, set by BossService/HoodBossService).
-	RUN_GOAL_BOSSES = { "Boss1", "BigSal" },
+	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal" },
 
 	-- Lobby world props (LobbyWorld, Studio AI meshes; docs/assets.md): { mesh, texture, size }.
 	LOBBY_MESHES = {
@@ -2705,6 +2751,7 @@ local Config = {
 		{ Id = "Day50", Group = "Days", Icon = "🗓️", Title = "Day 50", Text = "Survive 50 days", Stat = "BestDay", Goal = 50, Stars = 3 },
 		{ Id = "Day100", Group = "Days", Icon = "🏆", Title = "Day 100", Text = "Survive 100 days", Stat = "BestDay", Goal = 100, Stars = 5 },
 		{ Id = "Shellback", Group = "Fights", Icon = "🦀", Title = "Crab Cracker", Text = "Beat Shellback", Stat = "Shellback", Goal = 1, Stars = 3 },
+		{ Id = "Iggy", Group = "Fights", Icon = "🦎", Title = "Lizard Tamer", Text = "Beat Iggy Rex", Stat = "Iggy", Goal = 1, Stars = 3 },
 		{ Id = "BigSal", Group = "Fights", Icon = "💪", Title = "Roof Boss", Text = "Beat Big Sal", Stat = "BigSal", Goal = 1, Stars = 4 },
 		{ Id = "Fish25", Group = "Finds", Icon = "🐟", Title = "Fisher", Text = "Catch 25 fish", Stat = "Fish", Goal = 25, Stars = 1 },
 		{ Id = "Fish100", Group = "Finds", Icon = "🐋", Title = "Big Fisher", Text = "Catch 100 fish", Stat = "Fish", Goal = 100, Stars = 3 },

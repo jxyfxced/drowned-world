@@ -6,10 +6,10 @@
 -- the same person you saw in the movie.
 -- Shirt / Pants = classic clothing asset ids; Hair = hair accessory ids (comma list, "" = bald); Face = face id;
 -- Skin = body colour; Legs = leg colour where the pants have no texture; Hat = a code-built hat (ActorService.Hat):
--- "Cap" | "Straw" | "Nurse" | "Bucket" | "Paper" | "Band"; Scale = body size (kids 0.75).
+-- "Cap" | "Straw" | "Nurse" | "Bucket" | "Paper" | "Band" | "Hard"; Scale = body size (kids 0.75).
 -- Wear = more catalog accessories, by HumanoidDescription field (FaceAccessory = glasses, WaistAccessory = a belt...);
 -- Props = small code-built things on the body (ActorService.Props): "Whistle" | "Stethoscope" | "Apron" | "Scoop" |
--- "Wrench" | "Rag" | "BaitBucket" | "Watch" (brother A 2026-12-10: "missing people: more detail, more accessories").
+-- "Wrench" | "Rag" | "BaitBucket" | "Watch" | "Moustache" (brother A 2026-12-10: "missing people: more detail, more accessories").
 -- Ids are free-to-wear catalog items (an NPC wears them without owning them); swap any id here, no code change.
 
 export type Look = {
@@ -37,6 +37,9 @@ local NpcLooks: { [string]: Look } = {
 	["Grandpa Joe"] = { Shirt = 6054104526, Pants = 7214407214, Hair = "12270145", Face = 7075434, Skin = C(226, 180, 150), Hat = "Bucket", HatColor = C(110, 130, 90), Wear = { FaceAccessory = "75860614660627" }, Props = { "Wrench", "Rag" } },
 	Mo = { Shirt = 12015198973, Pants = 7967531206, Hair = "3814450142", Face = 20722130, Skin = C(150, 100, 70), Hat = "Paper", HatColor = C(255, 255, 255), Props = { "Apron", "Scoop" } },
 	-- The trader (TraderService; story.md "Captain Lou"): orange fisherman's vest, a navy cap.
+	-- Rex Marlow, the Deepwell pipe man (story.md "Day 100 boss"): Iggy Rex turned back into a man. Orange vest,
+	-- orange hard hat, a bushy moustache.
+	Rex = { Shirt = 733260904, Pants = 7214407214, Hair = "", Face = 7074786, Skin = C(214, 160, 120), Hat = "Hard", HatColor = C(255, 140, 30), Scale = 1.05, Props = { "Moustache", "Watch" } },
 	["Captain Lou"] = { Shirt = 733260904, Pants = 203906064, Hair = "", Face = 86487700, Skin = C(150, 104, 72), Hat = "Cap", HatColor = C(30, 50, 90), Wear = { FaceAccessory = "116755543753352" }, Props = { "Watch", "Rag" } },
 	Mom = { Shirt = 11434261929, Pants = 4831133446, Hair = "12819292", Face = 209995366, Skin = C(234, 192, 160) },
 	["Lily's Mom"] = { Shirt = 5833025308, Pants = 8046599603, Hair = "376548738", Face = 616380929, Skin = C(170, 120, 90) },

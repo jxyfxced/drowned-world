@@ -140,7 +140,15 @@ RunService.RenderStepped:Connect(function()
 		local left = (landmark:GetAttribute("FusesLeft") :: number?) or 0
 		pips.Text = `Fuse boxes  {string.rep("● ", left)}{string.rep("○ ", total - left)}`
 	end
-	hint.Visible = fighting and nearestOpenSpot(landmark) ~= nil
+	local spot = if fighting then nearestOpenSpot(landmark) else nil
+	hint.Visible = spot ~= nil
+	if spot then
+		-- What to hit, in kid words: the Scoreboard's fuse box, Iggy Rex's throat, or his tongue holding a crewmate.
+		local what = if spot:GetAttribute("Tongue") == true then "hit the tongue!"
+			elseif string.sub(spot.Name, 1, 6) == "Throat" then "hit the glowing throat!"
+			else "break the fuse box!"
+		hint.Text = if HudBus.IsTouch() then `Hit: {what}` else `V: {what}`
+	end
 end)
 
 local function tryHit(): boolean
@@ -168,7 +176,7 @@ HudBus.RegisterAction("BossHit", function(down: boolean)
 end)
 
 local REASONS: { [string]: string } = {
-	["too far"] = "Get closer to the fuse box",
+	["too far"] = "Get closer!",
 	["closed"] = "Wait until it glows",
 	["dead"] = "You can't fight now",
 }

@@ -106,7 +106,43 @@ Cutscenes.Defs = {
 		Shots = {
 			shot(Vector3.new(-30, 20, 40), Vector3.new(-10, 14, 50), Vector3.new(0, 26, 114), 3.5, "It's dark! The scoreboard goes out."),
 			withSet(shot(Vector3.new(-50, -11, 38), Vector3.new(-42, -15, 50), Vector3.new(-10, -20, 96), 4.5, "It sinks deep. A badge floats up!"), "BadgeRise", Vector3.new(-30, 0, 100), 70),
-			withSet(shot(Vector3.new(4, 9, -19), Vector3.new(1.5, 8, -15), Vector3.new(0, 3.5, -5), 4, "Keep that badge. The harbor is safe!", "Juno (radio)"), "CrewCheer", Vector3.new(0, 0, -5), 60),
+			withSet(shot(Vector3.new(4, 9, -19), Vector3.new(1.5, 8, -15), Vector3.new(0, 3.5, -5), 4, "Scoreboard down! Next: day 100!", "Juno (radio)"), "CrewCheer", Vector3.new(0, 0, -5), 60),
+		},
+	},
+	-- Day 100 boss intro (story.md "Day 100 boss"). Anchor = the water tower's Anchor (raft core); the tower stands at
+	-- +Z ~122, Iggy Rex waits on its tank (Perch) and jumps down to +Z ~80 when the fight starts.
+	Iggy = {
+		Shots = {
+			shot(Vector3.new(-20, 14, -50), Vector3.new(-12, 18, -30), Vector3.new(0, 40, 122), 3.5, "Day 100. The old water tower..."),
+			shot(Vector3.new(-40, 40, 30), Vector3.new(-30, 46, 50), Vector3.new(0, 55, 108), 3.5, "Something big is up there!"),
+			shot(Vector3.new(16, 52, 50), Vector3.new(12, 56, 60), Vector3.new(0, 66, 108), 3.5, "IGGY REX! Half lizard, half crab... half man?!"),
+			withSet(shot(Vector3.new(5, 7.5, -15), Vector3.new(3, 6.8, -12), Vector3.new(0, 30, 90), 4, "Jump the tail! Hit the glowing throat!", "Juno (radio)"), "CrewReady", Vector3.new(0, 0, -5)),
+		},
+	},
+	-- Iggy Rex beaten: he shrinks (BossService), the lizard and crab fall away and Rex the pipe man sits on your raft
+	-- edge, tired. His line is the Act I clue; then the crew cheers.
+	BossWinIggy = {
+		SinkAt = 9,
+		Shots = {
+			shot(Vector3.new(-26, 18, 30), Vector3.new(-18, 12, 44), Vector3.new(0, 16, 80), 3, "He's shrinking!"),
+			withSet(shot(Vector3.new(-6, 6, 1), Vector3.new(-4, 5, 4), Vector3.new(0, 3, 9), 3.5, "It's Rex, the pipe man! A man again!"), "RexSits", Vector3.new(0, 0, 9), 55),
+			withSet(shot(Vector3.new(3, 5, 3), Vector3.new(2, 4.6, 5), Vector3.new(0, 3.6, 9), 4.5, "We drilled too deep. Get to the Last City and tell them.", "Rex"), "RexSits", Vector3.new(0, 0, 9), 50),
+			withSet(shot(Vector3.new(4, 9, -19), Vector3.new(1.5, 8, -15), Vector3.new(0, 3.5, -5), 3.5, "YOU DID IT! Day 100!", "Juno (radio)"), "CrewCheer", Vector3.new(0, 0, -5), 60),
+		},
+	},
+	-- After the day 100 win, the captain's choice (SaveService.onRunChoice). Anchor = the crew raft, -Z = east.
+	RunLeave = { -- KEEP GOING: the way east is open
+		Shots = {
+			shot(Vector3.new(34, 26, 44), Vector3.new(24, 20, 26), Vector3.new(0, 4, -60), 3.5, "The way east is open!"),
+			shot(Vector3.new(-8, 9, -34), Vector3.new(-4, 10, -52), Vector3.new(0, 3, 0), 3.5, "You made it out. Keep sailing east!", "Juno (radio)"),
+			withSet(shot(Vector3.new(0, 10, 20), Vector3.new(0, 12, 22), Vector3.new(0, 0, -40), 3, "ACT II: DOWNTOWN", "Coming next"), "Black", Vector3.new(0, 0, 0)),
+		},
+	},
+	RunStay = { -- BACK TO DOCK: Captain Lou tows you home
+		Shots = {
+			shot(Vector3.new(-30, 14, -20), Vector3.new(-26, 12, 0), Vector3.new(0, 3, 0), 3.5, "I'll tow you home, kid.", "Captain Lou"),
+			shot(Vector3.new(30, 30, 40), Vector3.new(36, 34, 56), Vector3.new(0, 0, 0), 3.5, "Sunny Bay is safe. For now."),
+			withSet(shot(Vector3.new(0, 10, 20), Vector3.new(0, 12, 22), Vector3.new(0, 0, -40), 2, "Back to the Dock!"), "Black", Vector3.new(0, 0, 0)),
 		},
 	},
 	-- Alien night arrival (AlienService.run, story.md 4e). Anchor = the crew raft, -Z facing the mothership (430 studs
