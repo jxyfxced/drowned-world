@@ -1161,7 +1161,10 @@ local Config = {
 	-- right"): round, in the top-right corner, turns with your view. Its width = screen height x Size, kept between
 	-- MinPx and MaxPx (HudLayout and RunGoals line up under / beside it with the same rule: Config.MinimapPx).
 	-- IconSize = share of the map; Range = studs from you to the rim (further sits on the rim). Tap it or M: the big map.
-	MINIMAP = { Enabled = true, Right = 14, Top = 8, Size = 0.2, MinPx = 110, MaxPx = 170, IconSize = 0.17, Range = 500,
+	-- Boss 2026-12-11: "pin is over map, map can be higher too". Top was 8 (under Roblox's top bar); -40 lifts the map,
+	-- and everything lined up under it, into the empty space beside the top bar. The phone's pin button now sits
+	-- left of the map (Ping.client), PinGap px away. Both numbers are cloud Claude's pick, NOT TESTED on a phone.
+	MINIMAP = { Enabled = true, Right = 14, Top = -40, PinGap = 10, Size = 0.2, MinPx = 110, MaxPx = 170, IconSize = 0.17, Range = 500,
 		BigSize = 0.82, BigIconSize = 0.065, BigRange = 1200, Every = 0.05, Slow = 0.25, HomeHide = 30 },
 	MISSING_BOARD_FIND = { Bearing = 12, Distance = 120 },
 	-- Landmarks to explore (ExploreService, brother A 2026-12-10): tall, climbable, a view and a dated note at the top.

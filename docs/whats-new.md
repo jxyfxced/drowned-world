@@ -2,6 +2,9 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** The mini map sits higher on the screen, and the phone's pin button moved to the left of it so it no longer covers the map.
+- **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** An Air Drop you buy now goes in your bag. Throw it from the bag: a red flare lands in front of you, the helicopter drops the crate there, and you see a short scene of it. (Also fixed: a bought crate was reading the wrong list of what is inside.)
+- **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** Every item in the backpack now says what it is for. Food and drinks have a Use button, and the bin became a Drop button that lays the item on the ground next to you. Cut-off names are fixed (Water Bottle, Mackerel, Sal's Wrench) and the rod's hotbar slot says Rod.
 - **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** Your gull brings fish less often (about half as many dives, and half of them miss), and a fish it catches is dropped next to you to pick up instead of going straight into your bag.
 - **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** Fixed the stuck screen after "Watch the film" on the Dock: the closed news board no longer comes back as an invisible layer that eats every tap.
 - **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** Aim assist on phones and controllers: a small ring shows on the nearest enemy, and when you press Hit your character turns to face it.
