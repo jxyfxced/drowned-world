@@ -1478,7 +1478,9 @@ local Config = {
 				Cam = { Vector3.new(-30, 42, 70), Vector3.new(-20, 30, 52), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
 			-- the rescuer tosses you (out cold) onto your raft (CutsceneSets builders.Raft); then the black "Survive" card
 			-- (IntroGoals) and the wake-up (WakeBlink)
-			{ T = 5.5, Fov = 55, Speaker = "Rescuer", Text = "This raft is yours now. Good luck!",
+			-- the rescuer is Captain Lou (brother A 2026-12-11: "better personalized actors, a part of the story"): the
+			-- shrimper who stayed afloat; you meet him again later at his swap boat.
+			{ T = 5.5, Fov = 55, Speaker = "Captain Lou", Text = "This raft is yours now. Good luck!",
 				Cam = { Vector3.new(14, 20, 34), Vector3.new(9, 13, 24), Vector3.new(0, 1, 0) } },
 		} },
 	},
@@ -1777,6 +1779,10 @@ local Config = {
 	CUTSCENE_END_GRACE = 1.5, -- seconds after the last shot before the server ends it for everyone
 	CUTSCENE_SKIP_COOLDOWN = 0.5, -- seconds between Skip requests from one player
 	CUTSCENE_SKIP_DELAY = 1, -- seconds before the Skip button shows (stops accidental taps)
+	-- The opening film once, then 6 seconds (brother A 2026-12-11, cutscene idea 6): your first run plays the whole
+	-- film and Skip must be held this long (a stray tap can't lose the story); every run after plays "IntroShort"
+	-- (your raft, Juno's line, the title, go). "Watch the film" on the Dock's news board plays the whole film again.
+	CUTSCENE_SKIP_HOLD = 1,
 	CUTSCENE_BAR_HEIGHT = 0.12, -- letterbox bar height, share of the screen (top and bottom)
 	COMPASS_UNKNOWN_SHOWN = 3, -- the compass shows only this many ❓ (nearest places not found yet); found ones always show
 	CUTSCENE_RETURN_SECONDS = 1.1, -- the camera glides from the last shot back to you this long (Cutscene.client)

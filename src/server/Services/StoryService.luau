@@ -30,6 +30,7 @@ local SaveService = require(script.Parent:WaitForChild("SaveService")) :: any
 local ShipsLogService = require(script.Parent:WaitForChild("ShipsLogService")) :: any
 local CrewService = require(script.Parent:WaitForChild("CrewService")) :: any
 local CutsceneService = require(script.Parent:WaitForChild("CutsceneService")) :: any
+local Cutscenes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Cutscenes")) :: any
 
 type Beat = { Title: string, Text: string, Log: string? }
 
@@ -83,7 +84,23 @@ function StoryService.PlayIntro(player: Player): boolean
 		end
 		return true
 	end
-	if not playCutscene({ player }, "Intro") then
+	-- The whole film once, then 6 seconds (Config.CUTSCENE_SKIP_HOLD note). Saved: Progress.SeenFilm.
+	local pr = SaveService.GetProgress(player)
+	local first = not (pr and pr.SeenFilm == true)
+	local id = if first then "Intro" else "IntroShort"
+	if first then
+		player:SetAttribute("FilmFirst", true) -- Cutscene.client: Skip must be held (a stray tap can't lose the story)
+		task.delay(Cutscenes.Length("Intro") + 5, function()
+			if player.Parent == Players then
+				player:SetAttribute("FilmFirst", nil)
+			end
+		end)
+	end
+	if playCutscene({ player }, id) then
+		if pr then
+			pr.SeenFilm = true
+		end
+	elseif first then
 		storyEvent:FireClient(player, "Intro") -- fallback: panels
 	end
 	if count(player:GetAttribute("StoryAct")) < 1 then

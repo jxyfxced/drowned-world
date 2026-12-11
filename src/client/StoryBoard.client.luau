@@ -167,6 +167,28 @@ end
 play.Activated:Connect(function() close("X") end)
 dim.Activated:Connect(function() close("tap") end)
 
+-- "Watch the film" (brother A 2026-12-11, cutscene idea 6): later runs only get the 6-second opening, so the whole
+-- film is here for anyone who wants it again. Under the card's right corner (the Dock's PLAY is in the middle).
+local storyRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Story", 10) :: RemoteEvent?
+local watch = Instance.new("TextButton")
+watch.Name = "WatchFilm"
+watch.AnchorPoint = Vector2.new(1, 0)
+watch.Position = UDim2.new(1, 0, 1, 10)
+watch.Size = UDim2.fromScale(0.26, 0.13)
+watch.BackgroundColor3 = Color3.fromRGB(60, 170, 255)
+watch.TextColor3 = Color3.new(1, 1, 1)
+watch.TextScaled = true
+watch.Text = "🎬 Watch the film"
+watch.ZIndex = 5
+watch.Parent = card
+UiTheme.Chunky(watch, "purple")
+watch.Activated:Connect(function()
+	close("film")
+	if storyRemote then
+		storyRemote:FireServer("Replay")
+	end
+end)
+
 local tapHint = Instance.new("TextLabel")
 tapHint.Name = "TapHint"
 tapHint.AnchorPoint = Vector2.new(0.5, 1)

@@ -214,6 +214,18 @@ do
 	end
 	Cutscenes.Defs.Intro = { Shots = intro, Music = Config.CUTSCENE_INTRO_MUSIC }
 
+	-- Every run after the first (StoryService, Config.CUTSCENE_SKIP_HOLD note): 6 seconds. Your raft and Juno's
+	-- line, the title card, then down behind you. No set to build: you already stand on your raft.
+	local juno = scenes[#scenes].Shots[1]
+	local short: { Shot } = {
+		shot(V(-30, 42, 70), V(-20, 30, 52), V(0, 0, 0), 2.5, juno.Text, juno.Speaker),
+	}
+	if Config.GAME_TITLE then
+		table.insert(short, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 2, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
+	end
+	table.insert(short, shot(you + V(8, 9, 20), you + V(0, 6, 14), you + V(0, 2.5, 0), if Config.GAME_TITLE then 1.5 else 3.5, "Sail east!"))
+	Cutscenes.Defs.IntroShort = { Shots = short, Music = Config.CUTSCENE_INTRO_MUSIC }
+
 	-- ActII..ActV: the raft from above with the Act's title, the radio log while looking east, then what to do next (Next).
 	local ROMAN = { "I", "II", "III", "IV", "V" }
 	for act, beat in Config.STORY_RADIO :: { [number]: Beat } do

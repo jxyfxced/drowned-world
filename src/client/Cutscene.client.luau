@@ -244,7 +244,7 @@ local function finish(token: number)
 	currentToken = nil
 	clearSet()
 	player:SetAttribute("InCutscene", nil) -- Look / PlaceMarkers read it
-	if currentId == "Intro" then
+	if currentId == "Intro" and player:GetAttribute("InLobby") ~= true then -- not after "Watch the film" on the Dock
 		player:SetAttribute("IntroDone", os.clock()) -- the goals card (IntroGoals.client)
 	end
 	currentId = nil
@@ -317,6 +317,7 @@ local function play(id: string, anchor: CFrame, token: number)
 	local info = TweenInfo.new(Config.CUTSCENE_FADE_TIME)
 	TweenService:Create(topBar, info, { Position = UDim2.fromScale(0, Config.CUTSCENE_BAR_HEIGHT) }):Play()
 	TweenService:Create(bottomBar, info, { Position = UDim2.fromScale(0, 1 - Config.CUTSCENE_BAR_HEIGHT) }):Play()
+	skipButton.Text = if id == "Intro" and player:GetAttribute("FilmFirst") == true then "Hold to skip ▶" else "Skip ▶"
 	task.delay(Config.CUTSCENE_SKIP_DELAY, function()
 		if currentToken == token then
 			skipButton.Visible = true
@@ -405,11 +406,65 @@ local function play(id: string, anchor: CFrame, token: number)
 	end)
 end
 
-skipButton.Activated:Connect(function()
+-- The first time you see the whole film, Skip must be held (Config.CUTSCENE_SKIP_HOLD): a fill grows across the
+-- button; let go early and nothing happens. Every other cutscene skips on a tap.
+local holdFill = Instance.new("Frame")
+holdFill.Name = "HoldFill"
+holdFill.BackgroundColor3 = Color3.fromRGB(120, 210, 255)
+holdFill.BackgroundTransparency = 0.55
+holdFill.BorderSizePixel = 0
+holdFill.Size = UDim2.fromScale(0, 1)
+holdFill.ZIndex = 0
+holdFill.Parent = skipButton
+local holdCorner = Instance.new("UICorner")
+holdCorner.CornerRadius = UDim.new(0.3, 0)
+holdCorner.Parent = holdFill
+
+local function needsHold(): boolean
+	return currentId == "Intro" and player:GetAttribute("FilmFirst") == true
+end
+
+local function skipNow()
 	local token = currentToken
 	if token then
 		remote:FireServer("Skip", token)
 		finish(token)
+	end
+end
+
+local holding = 0
+skipButton.InputBegan:Connect(function(input: InputObject)
+	if not needsHold() then
+		return
+	end
+	if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+		return
+	end
+	holding += 1
+	local mine = holding
+	local start = os.clock()
+	while holding == mine and currentToken do
+		local a = math.clamp((os.clock() - start) / Config.CUTSCENE_SKIP_HOLD, 0, 1)
+		holdFill.Size = UDim2.fromScale(a, 1)
+		if a >= 1 then
+			holding += 1
+			holdFill.Size = UDim2.fromScale(0, 1)
+			skipNow()
+			return
+		end
+		RunService.RenderStepped:Wait()
+	end
+end)
+skipButton.InputEnded:Connect(function(input: InputObject)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		holding += 1
+		holdFill.Size = UDim2.fromScale(0, 1)
+	end
+end)
+
+skipButton.Activated:Connect(function()
+	if not needsHold() then
+		skipNow()
 	end
 end)
 

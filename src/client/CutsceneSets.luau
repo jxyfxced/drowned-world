@@ -1499,7 +1499,8 @@ builders.Raft = function(c)
 	-- the black screen saying survive, then wake up"): you lie on the boat's back deck; the rescuer picks you up and
 	-- tosses you onto your raft, where you land on your spot, still out cold. The wake-up (WakeBlink) starts there.
 	local me = actor(c, S(c, stop.X, sea + 1.5, stop.Z), S(c, 0, sea, 0), nil)
-	local driver = townie(c, stop.X, sea + 1.5, stop.Z, 0, 0, 6, "Idle")
+	-- The rescuer is Captain Lou (brother A 2026-12-11: actors from the story): you meet him again at his swap boat.
+	local driver = townie(c, stop.X, sea + 1.5, stop.Z, 0, 0, 6, "Idle", false, "Captain Lou")
 	local LIE = CFrame.Angles(math.rad(-90), 0, 0) -- on your back, face to the sky
 	local function stopAnims(m: Model?)
 		local h = m and m:FindFirstChildOfClass("Humanoid")
