@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local RaidDays = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaidDays"))
 
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -144,14 +145,9 @@ notice.OnClientEvent:Connect(function(kind: any, a: any, b: any, c: any)
 	if kind == "Harbor" and typeof(a) == "number" and typeof(b) == "number" then
 		show(`⚓ Harbor! Day {a}. Act {ROMAN[b] or tostring(b)} next.`, 6)
 	elseif kind == "Dawn" and typeof(a) == "number" and typeof(b) == "number" then
-		-- raid days are set (MimicService): say so at dawn, so the crew can get ready
-		local function on(first: number, every: number): boolean
-			return a >= first and (a - first) % every == 0
-		end
-		local raid = if on(Config.MIMIC_RAID_FIRST, Config.MIMIC_RAID_EVERY) then "   ⚠️ Raid tonight!"
-			elseif on(Config.MIMIC_DAY_RAID_FIRST, Config.MIMIC_DAY_RAID_EVERY) then "   🚤 Raiders today!"
-			else ""
-		show(`☀ DAY {a}!   +{b} 💎{raid}`, if raid ~= "" then 6 else 4)
+		-- raid days are set (RaidDays): say so at dawn, so the crew can get ready
+		local raid = RaidDays.Dawn(a)
+		show(`☀ DAY {a}!   +{b} 💎{if raid ~= "" then "   " .. raid else ""}`, if raid ~= "" then 6 else 4)
 	elseif kind == "Win" and typeof(a) == "number" and typeof(b) == "number" then
 		showCard("YOU WIN!", `{a} DAYS`, b, c == true, Config.RUN_CHOICE_SECONDS)
 	elseif kind == "Ending" and typeof(b) == "number" then

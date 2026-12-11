@@ -57,6 +57,13 @@ local function prompt(parent: Instance, name: string, action: string, object: st
 	return pp
 end
 
+-- A tower, decoration or planter fills the floor; a wall on the edge doesn't.
+local function addonTakesFloor(p: BasePart): boolean
+	local kind = p:GetAttribute("Addon")
+	local info = if typeof(kind) == "string" then (Config.FLOOR_ADDONS :: any)[kind] else nil
+	return info ~= nil and not info.Edge
+end
+
 function MachineService.Count(raft: Model, kind: string): number
 	local n = 0
 	for _, p in raft:GetChildren() do
@@ -238,7 +245,8 @@ function MachineService.Build(player: Player, kind: any): (boolean, string?)
 	local best, bestDist = nil, math.huge
 	for _, p in raft:GetChildren() do
 		if p:IsA("BasePart") and Config.MACHINE_FLOOR_TYPES[p:GetAttribute("PieceType") :: any]
-			and p:GetAttribute("Machine") == nil and p:GetAttribute("Torch") == nil then
+			and p:GetAttribute("Machine") == nil and p:GetAttribute("Torch") == nil
+			and not addonTakesFloor(p) then -- one thing per floor (brother A 2026-12-10)
 			local d = (p.Position - hearth.Position).Magnitude
 			if d < bestDist then
 				best, bestDist = p, d

@@ -185,6 +185,32 @@ local function decorate(part: BasePart, item: string)
 	end
 end
 
+-- Makes a thing and its little extra parts (a cap, a bone, a spoon) `scale` times bigger, keeping them in place
+-- (brother A 2026-12-10: "make all items slightly bigger").
+local function grow(part: BasePart, scale: number)
+	if scale == 1 then
+		return
+	end
+	local welds = {}
+	for _, d in part:GetDescendants() do
+		if d:IsA("WeldConstraint") and d.Enabled then
+			d.Enabled = false
+			table.insert(welds, d)
+		end
+	end
+	for _, d in part:GetDescendants() do
+		if d:IsA("BasePart") then
+			local rel = part.CFrame:ToObjectSpace(d.CFrame)
+			d.Size *= scale
+			d.CFrame = part.CFrame * (rel - rel.Position + rel.Position * scale)
+		end
+	end
+	part.Size *= scale
+	for _, w in welds do
+		w.Enabled = true
+	end
+end
+
 -- A loose thing (not yet anywhere special).
 local function make(raft: Model?, item: string, amount: number, at: Vector3): BasePart
 	local look = LOOK[item] or FISH_LOOK
@@ -205,6 +231,7 @@ local function make(raft: Model?, item: string, amount: number, at: Vector3): Ba
 	part:SetAttribute("Amount", amount)
 	part:SetAttribute("RaftName", if raft then raft.Name else "")
 	decorate(part, item)
+	grow(part, Config.ITEM_SCALE)
 	if item == "Plank" then
 		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlankLook")).Apply(part)
 	end

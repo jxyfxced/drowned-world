@@ -199,8 +199,8 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 
 local jobButton = Instance.new("TextButton")
 jobButton.Name = "Job"
-jobButton.AnchorPoint = Vector2.new(0, 0)
-jobButton.Position = UDim2.new(0, 14, 0, 16)
+jobButton.AnchorPoint = Vector2.new(0, 0.5)
+jobButton.Position = UDim2.new(0, 14, 0.5, 0)
 jobButton.Size = UDim2.fromOffset(80, 80)
 jobButton.Text = ""
 jobButton.Parent = gui
@@ -222,8 +222,9 @@ local function fitShort()
 	arrowHolder.Visible = not short -- no room above PLAY on a phone (it hit the pearl counter); PLAY says it all
 	card.Position = UDim2.new(0.5, 0, 1, if short then -10 else -22) -- where PLAY sits
 	card.Size = if short then UDim2.fromOffset(280, 54) else UDim2.fromOffset(330, 62)
-	-- top-left (the pearl counter sits in the bottom-left corner, LobbyExtras)
-	jobButton.Position = UDim2.new(0, 14, 0, if short then 4 else 16)
+	-- middle left (brother A 2026-12-10: "classes should be on middle left ... in the lobby shouldn't be able to view
+	-- in game": this whole gui is off outside the lobby). The pearl counter sits in the bottom-left corner below it.
+	jobButton.Position = UDim2.new(0, 14, 0.5, 0)
 end
 fitShort()
 if workspace.CurrentCamera then

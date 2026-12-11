@@ -196,7 +196,7 @@ function DebrisService.Spawn(raft: Model, item: string?, offset: Vector3?): Base
 	part.CanTouch = false
 	part.CanQuery = true -- clients aim at it with the mouse
 	local look = Config.DEBRIS_MESHES[name]
-	part.Size = (template and look and look.Size) or SIZES[name] or Vector3.new(2, 1, 2)
+	part.Size = ((template and look and look.Size) or SIZES[name] or Vector3.new(2, 1, 2)) * Config.ITEM_SCALE -- a bit bigger (brother A 2026-12-10)
 	if not template then
 		part.Color = COLORS[name] or Color3.fromRGB(200, 200, 200)
 	end

@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- 2026-12-10 (cooking + raids v2): **The camera no longer gets stuck after cooking.** The pot has its own corner of the raft, so the middle is clear. A floor holds one thing: once a machine, pot, fire, tower or decoration is on it, nothing else goes there. Things on the raft and in the sea are a bit bigger. Raids come on set days by kind: raider nights on days 4, 8, 12 ..., raider boats at midday on days 6, 10, 14 ..., aliens on nights 7, 13, 19 .... Raider boats now row in from far away instead of popping up next to you. In the lobby the Classes button sits middle-left, and the phone menu has no Emotes (C still opens them).
 - 2026-12-10 (raid days): Raids now come on set days, never early: raid nights on days 5, 10, 15 ... and raider boats at midday on days 8, 13, 18 .... The morning banner warns you ("Raid tonight!" or "Raiders today!").
 - 2026-12-10 (tougher + diamonds): You are a bit harder to kill (more health, same hits). On phones the 💎 counter now sits right down in the bottom-left corner. The game page shows only the new monster-raft picture.
 - 2026-12-10 (lobby phone fix): **Phones: no more blinking buttons in the lobby.** The action buttons and menu now stay hidden at the Dock and come back when you sail.

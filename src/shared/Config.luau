@@ -72,6 +72,9 @@ local Config = {
 	RAFT_SLOT_SPACING_STEP = 10,
 	RAFT_SLOT_SPACING_MAX = 1700, -- A-AI 2026-12-10: was 1200; the town is MAP_SPREAD (1.35x) wider now
 	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { 0, 1 }, { 1, -1 }, { -1, -1 } }, -- starter raft = core + hearth + these: a 3x3 square (brother A 2026-12-09: "instead of + wood floor, do a square")
+	-- The cooking Pot gets its own floor in the other back corner (brother A 2026-12-10: "move cooking to another part of
+	-- raft clearing space"; it stood squeezed by the fire). Fixed like the Hearth; nothing else goes on it.
+	RAFT_KITCHEN_CELL = { 1, 1 },
 	RAFT_HEARTH_CELL = { -1, 1 }, -- the Campfire floor: a back corner, away from the bench and the spawn spot (brother A 2026-12-10: "move campfire to make beginning raft less clutter"); fixed like the core (SupplyBenchService)
 	RAFT_MAX_RADIUS = 5, -- no piece further than this many cells from the core (5 x 12 = 60 studs)
 	-- Crewmates 2, 3, 4... wake on their own new floor here (RaftService spawnCFrame), outside the 3x3 starter square.
@@ -158,6 +161,7 @@ local Config = {
 		-- when it breaks). BenchTier = this piece is a crafting bench of that tier (CraftingService).
 		Core = { MaxHealth = 500, BenchTier = 1 }, -- never destroyed or removed (design.md §5); it is the Supply Bench (tier 1), so every raft can craft from the start
 		Hearth = { MaxHealth = 300 }, -- the Campfire floor: a starter piece, never removed or destroyed
+		Kitchen = { MaxHealth = 300 }, -- the cooking Pot's own floor (RAFT_KITCHEN_CELL): a starter piece like the Hearth
 		Foundation = { MaxHealth = 100, Cost = { Floor = 1 } }, -- a Floor in hand (brother A 2026-12-09: "give wooden floor ... in hand"); craft: 2 Planks; every player starts with START_FLOORS
 		Reinforced = { MaxHealth = 250, Cost = { Reinforced = 1 } }, -- crafted at the bench (campfire level 3)
 		Workbench = { MaxHealth = 120, BenchTier = 1, Cost = { Workbench = 1 } },
@@ -323,6 +327,7 @@ local Config = {
 	NET_LIFT_SECONDS = 0.35, -- the caught thing pops up out of the water into your hands this fast
 	HELPER_TIDY_EVERY = 2, -- seconds: a free saved helper looks for a caught material on the deck to carry to the store
 	HELPER_TIDY_SPEED = 10, -- studs per second the helper walks while tidying
+	ITEM_SCALE = 1.2, -- things lying on the raft and floating in the sea are this much bigger than their look size (brother A 2026-12-10: "make all items slightly bigger")
 	CARRY_REACH = 14, -- studs from you the carried thing can be
 	CARRY_HOLD_DISTANCE = 7, -- studs in front of you by default
 	CARRY_DROP_RADIUS = 5, -- studs: let go this close to a station and it goes in
@@ -594,17 +599,25 @@ local Config = {
 	} :: { [string]: { Radius: number, Order: number, Light: Color3 } },
 	TORCH_MAX = 10, -- torches per raft
 	-- Raids (MimicService; brother A 2026-12-09 "when enemies raid they try to put out the fire and steal valuables
-	-- that are loose"): raids come on set days, none early (brother A 2026-12-10 "make certain raids on certain days not
-	-- too early in game"): a raid night on day MIMIC_RAID_FIRST, then every MIMIC_RAID_EVERY days (5, 10, 15 ...); a
-	-- raider boat by day on day MIMIC_DAY_RAID_FIRST, then every MIMIC_DAY_RAID_EVERY days (8, 13, 18 ...), at midday.
-	-- The dawn banner says which. On a raid night: more mimics; they ignore the light; each one goes for
+	-- that are loose"): raids come on set crew days per kind (RAID_DAYS, shared RaidDays.luau). The dawn banner says
+	-- which. On a raid night: more mimics; they ignore the light; each one goes for
 	-- the nearest loose thing on/near your raft (grabs it and swims off: hit it to make it drop it) or else the fire
 	-- (each hit takes MIMIC_RAID_DOUSE fuel). Normal nights: they only bite what is in the dark.
-	MIMIC_RAID_FIRST = 5, -- first raid night (days 1-4 are calm: learn to build, fish and light the fire)
-	MIMIC_RAID_EVERY = 5,
-	MIMIC_DAY_RAID_FIRST = 8, -- first raider boat by day (brother A 2026-12-10 "some raids happen during day")
-	MIMIC_DAY_RAID_EVERY = 5,
+	-- Set days per raid kind, on the crew's own day (brother A 2026-12-10: "make certain raids on certain days not too
+	-- early in game", "make raids around same days and depending on which type of raid"). The hits: 99 Nights'
+	-- cultists start around day 3-4; 100 Days at Sea has one special raid a night. First day, then every N days.
+	-- Raiders 4, 8, 12 ... / Aliens 7, 13, 19 ... (odd: never a Raiders night) / DayBoat 6, 10, 14 ... (by day).
+	RAID_DAYS = {
+		Raiders = { First = 4, Every = 4 }, -- raider boats at night (MimicService)
+		Aliens = { First = 7, Every = 6 }, -- saucers from the mothership (AlienService)
+		DayBoat = { First = 6, Every = 4 }, -- a raider boat at midday (MimicService)
+	},
 	MIMIC_DAY_RAID_AT = 0.45, -- share of the day gone when the day boat rows in
+	-- Raider boats come from far off (brother A 2026-12-10: "make them come in ... from a distance where you cant just
+	-- see them spawn"): they appear this far out, faded in, and row to the raft at this speed.
+	RAIDER_BOAT_FROM = 420, -- studs from the raft core
+	RAIDER_BOAT_SPEED = 18, -- studs per second (~22 s to arrive)
+	RAIDER_BOAT_FADE = 3, -- seconds to fade in out there
 	MIMIC_DAY_RAID_SIZE = 2, -- raiders on a day boat
 	MIMIC_RAID_EXTRA = 2, -- extra mimics per raft on a raid night
 	MIMIC_RAID_DOUSE = 4, -- fire fuel one raider hit puts out (12 put a full fire out in 6 s in the test: no time to fight)
@@ -848,7 +861,7 @@ local Config = {
 	-- and 100 Days at Sea all have a UFO / alien night). Some nights a saucer rises from the sea over a crew raft, beams
 	-- Deeplings onto the deck, then dips low with a red core (the tell): hit the core. Beaten = Coins for the crew.
 	ALIENS = {
-		Enabled = true, FirstDay = 2, Chance = 0.45, StartDelay = 15,
+		Enabled = true, StartDelay = 15, -- which nights: Config.RAID_DAYS.Aliens (was FirstDay 2, Chance 0.45)
 		Height = 34, DipHeight = 18, ArriveDist = 110, HoverSeconds = 8, DropEvery = 2.5, TellSeconds = 1.5, DipSeconds = 5,
 		MaxAliens = 3, DeckHalf = Vector2.new(14, 14), Stage2Day = 6, Stage3Day = 15,
 		Health = 60, HealthPerCrew = 25, HitBase = 10, HitRange = 16, HitCooldown = 0.4, Coins = 10,

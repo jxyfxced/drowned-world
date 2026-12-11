@@ -327,7 +327,7 @@ local MENUS = {
 	{ Name = "ShipsLog", Text = "📖" }, -- the fish book is a tab in the Log (brother A 2026-12-10: "remove fish tab")
 	{ Name = "Bottle", Text = "✉️" },
 	{ Name = "Crew", Text = "👥" },
-	{ Name = "Emotes", Text = "💃" }, -- Emotes.client.luau (B-AI)
+	-- Emotes left the menu (brother A 2026-12-10: "remove emotes from drop-down in game"); C still opens them.
 	{ Name = "Controls", Text = "🎮" }, -- Controls.client.luau: what each button does
 }
 

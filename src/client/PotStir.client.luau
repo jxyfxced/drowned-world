@@ -119,6 +119,15 @@ local remote: RemoteEvent? = nil
 local stirring = false
 local cleanup: { () -> () } = {}
 
+-- A cleanup step that disconnects a connection. Was `(conn :: any).Disconnect` called as f() with no self: it threw,
+-- and every step after it (the RenderStepped that holds the view) never ran, so the camera stayed stuck after
+-- cooking (brother A 2026-12-10: "after cooking camera got stuck").
+local function disconnecter(conn: RBXScriptConnection): () -> ()
+	return function()
+		conn:Disconnect()
+	end
+end
+
 local function stop(tellServer: boolean)
 	if not stirring then
 		return
@@ -126,7 +135,10 @@ local function stop(tellServer: boolean)
 	stirring = false
 	gui.Enabled = false
 	for _, f in cleanup do
-		f()
+		local ok, err = pcall(f) -- one bad step must never leave the camera held
+		if not ok then
+			warn("[PotStir] cleanup:", err)
+		end
 	end
 	table.clear(cleanup)
 	if tellServer and remote then
@@ -232,7 +244,7 @@ local function start(pot: BasePart)
 	end
 	-- a free mouse reports no Delta (only Position), a locked one (first person) only Delta: use whichever moved
 	local lastPos: { [Enum.UserInputType]: Vector3 } = {}
-	table.insert(cleanup, (UserInputService.InputChanged:Connect(function(input)
+	table.insert(cleanup, disconnecter(UserInputService.InputChanged:Connect(function(input)
 		local t = input.UserInputType
 		if t == Enum.UserInputType.MouseMovement or t == Enum.UserInputType.Touch then
 			local d = input.Delta
@@ -250,18 +262,18 @@ local function start(pot: BasePart)
 				v = p.Unit
 			end
 		end
-	end) :: any).Disconnect)
-	table.insert(cleanup, (UserInputService.InputBegan:Connect(function(input)
+	end) :: any))
+	table.insert(cleanup, disconnecter(UserInputService.InputBegan:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonB then
 			stop(true)
 		end
-	end) :: any).Disconnect)
-	table.insert(cleanup, (stopBtn.Activated:Connect(function()
+	end) :: any))
+	table.insert(cleanup, disconnecter(stopBtn.Activated:Connect(function()
 		stop(true)
-	end) :: any).Disconnect)
-	table.insert(cleanup, (hum.Died:Connect(function()
+	end) :: any))
+	table.insert(cleanup, disconnecter(hum.Died:Connect(function()
 		stop(true)
-	end) :: any).Disconnect)
+	end) :: any))
 
 	local sendAt, lastAngle, rate = 0, 0, 0
 	local conn = RunService.RenderStepped:Connect(function(dt)

@@ -1,6 +1,6 @@
 --!strict
 -- The Deep Lights (aliens; story.md "The Deep Lights"; brother A 2026-12-10: "popular monsters that most of the popular
--- games have (like aliens) should be added"; Config.ALIENS). Some nights (from RunDay FirstDay, Chance per night) a
+-- games have (like aliens) should be added"; Config.ALIENS). On set nights (Config.RAID_DAYS.Aliens, shared RaidDays) a
 -- glowing saucer rises out of the sea near a crew raft, flies over the deck and:
 --   Hover: a cyan beam shines down and drops Deeplings (MutantService line "Deepling") onto the deck, up to MaxAliens.
 --   Tell:  its core turns red and it shakes for TellSeconds ...
@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local AssetService = game:GetService("AssetService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local RaidDays = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaidDays"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
@@ -568,7 +569,7 @@ function AlienService.Start()
 					and p:GetAttribute("InLobby") ~= true then -- nobody out at sea: no raid
 					rolled[raft] = true
 					local day = p:GetAttribute("RunDay")
-					if typeof(day) == "number" and day >= A.FirstDay and math.random() < A.Chance then
+					if typeof(day) == "number" and RaidDays.Night(day) == "Aliens" then -- set nights (Config.RAID_DAYS)
 						task.spawn(run, raft)
 					end
 				end

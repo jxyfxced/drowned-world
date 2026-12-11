@@ -43,6 +43,7 @@ local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local CarryService = require(script.Parent:WaitForChild("CarryService"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
+local RaidDays = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaidDays"))
 
 type Mimic = {
 	model: Model,
@@ -110,6 +111,27 @@ local function actOf(raft: Model): number
 end
 
 -- Every raft somebody is playing on right now (no mimics at empty or offline rafts).
+-- The crew's own day on this raft (highest RunDay aboard; raid days count on it, not the server's day).
+local function crewDay(raft: Model): number
+	local best = 0
+	for _, p in Players:GetPlayers() do
+		local d = p:GetAttribute("RunDay")
+		if typeof(d) == "number" and d > best and RaftService.GetPlayRaft(p) == raft then
+			best = d
+		end
+	end
+	return if best > 0 then best else (workspace:GetAttribute("ServerDay") :: number?) or 1
+end
+
+-- Tell the crew on this raft (Shop.client pops "Raid!"): Player attribute RaidNight / DayRaid.
+local function markCrew(raft: Model, attribute: string, value: boolean?)
+	for _, p in Players:GetPlayers() do
+		if RaftService.GetPlayRaft(p) == raft then
+			p:SetAttribute(attribute, value)
+		end
+	end
+end
+
 local function playRafts(): { Model }
 	local seen: { [Model]: boolean } = {}
 	local list: { Model } = {}
@@ -668,7 +690,8 @@ local function raiderBoat(raft: Model, count: number)
 	local angle = math.random() * math.pi * 2
 	local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
 	local surface = Config.RAFT_DECK_Y + 0.2 -- the terrain sea rounds up to the deck's middle
-	local from = Vector3.new(core.X, surface, core.Z) + dir * Config.MIMIC_SPAWN_DISTANCE
+	-- far out where nobody sees it appear (brother A 2026-12-10 "from a distance where you cant just see them spawn")
+	local from = Vector3.new(core.X, surface, core.Z) + dir * Config.RAIDER_BOAT_FROM
 	local edge = Vector3.new(core.X, surface, core.Z) + dir * (ringRadius(raft, core) - Config.TORCH_KINDS.Torch.Radius + 4)
 	local m = Instance.new("Model")
 	m.Name = "RaiderBoat"
@@ -713,9 +736,16 @@ local function raiderBoat(raft: Model, count: number)
 	splash.EmissionDirection = Enum.NormalId.Top
 	splash.Rate = 0
 	splash.Parent = hull
+	-- fade in out there (in the haze), then row all the way in
+	for _, part in m:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Transparency = 1
+			TweenService:Create(part, TweenInfo.new(Config.RAIDER_BOAT_FADE), { Transparency = 0 }):Play()
+		end
+	end
 	m.Parent = workspace
 	table.insert(boats, m)
-	local seconds = 7
+	local seconds = (from - edge).Magnitude / Config.RAIDER_BOAT_SPEED
 	TweenService:Create(hull, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { CFrame = CFrame.lookAt(edge, edge + dir * -1) }):Play()
 	task.delay(seconds, function()
 		if not m.Parent or not raft.Parent then
@@ -728,19 +758,14 @@ local function raiderBoat(raft: Model, count: number)
 	end)
 end
 
--- Set raid days, none early (brother A 2026-12-10 "make certain raids on certain days not too early in game").
-local function onSchedule(day: number, first: number, every: number): boolean
-	return day >= first and (day - first) % every == 0
-end
-
 local function spawnForAllRafts()
-	local day = (workspace:GetAttribute("ServerDay") :: number?) or 1
-	local raid = onSchedule(day, Config.MIMIC_RAID_FIRST, Config.MIMIC_RAID_EVERY)
-	workspace:SetAttribute("RaidNight", raid)
 	for _, raft in playRafts() do
 		if raft:GetAttribute("StormNight") == true then
 			continue -- B-AI: a storm night instead of mimics (StormNightService)
 		end
+		-- set raid nights per crew (RaidDays, Config.RAID_DAYS.Raiders)
+		local raid = RaidDays.Night(crewDay(raft)) == "Raiders"
+		markCrew(raft, "RaidNight", if raid then true else nil)
 		local aboard = 0
 		for _, p in Players:GetPlayers() do
 			if RaftService.GetPlayRaft(p) == raft then
@@ -785,24 +810,26 @@ local function onNightChanged()
 			end
 		end)
 	else
-		workspace:SetAttribute("RaidNight", false)
+		for _, p in Players:GetPlayers() do
+			p:SetAttribute("RaidNight", nil)
+		end
 		clearAll()
 		-- Some raids come by day (brother A 2026-12-10: "some raids don't happen at night, some happen during day"):
-		-- on set days a raider boat rows in at midday.
-		local day = (workspace:GetAttribute("ServerDay") :: number?) or 1
-		if onSchedule(day, Config.MIMIC_DAY_RAID_FIRST, Config.MIMIC_DAY_RAID_EVERY) then
-			task.delay(Config.DAY_SECONDS * Config.MIMIC_DAY_RAID_AT, function()
-				if token == nightToken and workspace:GetAttribute("IsNight") ~= true then
-					workspace:SetAttribute("DayRaid", true)
-					for _, raft in playRafts() do
-						raiderBoat(raft, Config.MIMIC_DAY_RAID_SIZE)
-					end
+		-- on set crew days (Config.RAID_DAYS.DayBoat) a raider boat rows in at midday.
+		task.delay(Config.DAY_SECONDS * Config.MIMIC_DAY_RAID_AT, function()
+			if token ~= nightToken or workspace:GetAttribute("IsNight") == true then
+				return
+			end
+			for _, raft in playRafts() do
+				if RaidDays.DayBoat(crewDay(raft)) then
+					markCrew(raft, "DayRaid", true)
+					raiderBoat(raft, Config.MIMIC_DAY_RAID_SIZE)
 					task.delay(30, function()
-						workspace:SetAttribute("DayRaid", nil)
+						markCrew(raft, "DayRaid", nil)
 					end)
 				end
-			end)
-		end
+			end
+		end)
 	end
 end
 

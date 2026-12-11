@@ -130,13 +130,13 @@ end)
 player:GetAttributeChangedSignal("MedkitUsed"):Connect(function()
 	bigPop("💊 Back up!", Color3.fromRGB(120, 255, 140))
 end)
-workspace:GetAttributeChangedSignal("RaidNight"):Connect(function()
-	if workspace:GetAttribute("RaidNight") == true then
+player:GetAttributeChangedSignal("RaidNight"):Connect(function() -- per crew (MimicService)
+	if player:GetAttribute("RaidNight") == true then
 		bigPop("⚠️ Raid! Guard the fire!", Color3.fromRGB(255, 90, 70))
 	end
 end)
-workspace:GetAttributeChangedSignal("DayRaid"):Connect(function()
-	if workspace:GetAttribute("DayRaid") == true then
+player:GetAttributeChangedSignal("DayRaid"):Connect(function()
+	if player:GetAttribute("DayRaid") == true then
 		bigPop("🚤 Raiders! Grab your weapon!", Color3.fromRGB(255, 90, 70))
 	end
 end)

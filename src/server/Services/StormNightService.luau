@@ -23,6 +23,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local RaidDays = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaidDays"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light")) :: any
 local DebrisService = require(script.Parent:WaitForChild("DebrisService")) :: any
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
@@ -213,6 +214,7 @@ local function onNightChanged()
 				local since = (nightsSince[raft] or S.CooldownNights) + 1
 				nightsSince[raft] = since
 				if since > S.CooldownNights and leaderDay(raft) >= S.FirstDay
+					and RaidDays.Night(leaderDay(raft)) == nil -- a raid night keeps its raid (Config.RAID_DAYS)
 					and RandomEventService.GetActive(raft) == nil and rng:NextNumber() < S.Chance then
 					StormNightService.Begin(raft)
 				end

@@ -750,17 +750,26 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 		end
 	end
 	st.levelDeco = deco
-	-- The Pot: a black pot on three legs by the fire. Cook a fish here and everyone near eats.
-	local potCf = pitCf * CFrame.new(-4.2, 0, -3)
+	-- The Pot: a black pot on three legs. Cook a fish here and everyone near eats. It stands in the middle of its own
+	-- Kitchen floor (Config.RAFT_KITCHEN_CELL; brother A 2026-12-10 "move cooking to another part of raft clearing
+	-- space"), a bit bigger than before; by the fire only on a raft without one.
+	local potFloor: BasePart = hearth
+	for _, child in raft:GetChildren() do
+		if child:IsA("BasePart") and child:GetAttribute("PieceType") == "Kitchen" then
+			potFloor = child
+		end
+	end
+	local potCf = if potFloor ~= hearth then potFloor.CFrame * CFrame.new(0, potFloor.Size.Y / 2, 0) * CFrame.Angles(0, math.pi, 0)
+		else pitCf * CFrame.new(-4.2, 0, -3)
 	for i = 0, 2 do
 		local a = i / 3 * math.pi * 2
-		part("PotLeg", Vector3.new(0.3, 2.4, 0.3), potCf * CFrame.new(math.cos(a) * 1.1, 1.1, math.sin(a) * 1.1) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(12)), Color3.fromRGB(60, 60, 66), Enum.Material.Metal, hearth)
+		part("PotLeg", Vector3.new(0.3, 2.4, 0.3), potCf * CFrame.new(math.cos(a) * 1.1, 1.1, math.sin(a) * 1.1) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(12)), Color3.fromRGB(60, 60, 66), Enum.Material.Metal, potFloor)
 	end
-	local pot = part("Pot", Vector3.new(2.6, 1.8, 2.6), potCf * CFrame.new(0, 1.9, 0), Color3.fromRGB(40, 40, 46), Enum.Material.Metal, hearth)
+	local pot = part("Pot", Vector3.new(2.6, 1.8, 2.6), potCf * CFrame.new(0, 1.9, 0), Color3.fromRGB(40, 40, 46), Enum.Material.Metal, potFloor)
 	pot.Shape = Enum.PartType.Cylinder
 	pot.CFrame = potCf * CFrame.new(0, 1.9, 0) * CFrame.Angles(0, 0, math.rad(90))
 	pot.Size = Vector3.new(1.8, 2.6, 2.6)
-	part("Soup", Vector3.new(0.1, 2.2, 2.2), potCf * CFrame.new(0, 2.82, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(230, 150, 70), Enum.Material.SmoothPlastic, hearth).Shape = Enum.PartType.Cylinder
+	part("Soup", Vector3.new(0.1, 2.2, 2.2), potCf * CFrame.new(0, 2.82, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(230, 150, 70), Enum.Material.SmoothPlastic, potFloor).Shape = Enum.PartType.Cylinder
 	local steam = Instance.new("ParticleEmitter")
 	steam.Rate = 2
 	steam.Lifetime = NumberRange.new(1, 2)
@@ -772,7 +781,7 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	steam.Parent = pot
 	st.pot, st.potSteam = pot, steam
 	-- a little fire under the pot, lit while food is in it
-	local potFire = part("PotFire", Vector3.new(1.4, 0.3, 1.4), potCf * CFrame.new(0, 0.2, 0), Color3.fromRGB(60, 40, 30), Enum.Material.Slate, hearth)
+	local potFire = part("PotFire", Vector3.new(1.4, 0.3, 1.4), potCf * CFrame.new(0, 0.2, 0), Color3.fromRGB(60, 40, 30), Enum.Material.Slate, potFloor)
 	local pf = Instance.new("Fire")
 	pf.Size = 3
 	pf.Heat = 4
@@ -786,7 +795,7 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	pl.Parent = potFire
 	st.potFire = potFire
 	-- the ladle resting in the pot
-	local ladle = part("Ladle", Vector3.new(0.22, 2.6, 0.22), pot.CFrame, Color3.fromRGB(150, 100, 60), Enum.Material.Wood, hearth)
+	local ladle = part("Ladle", Vector3.new(0.22, 2.6, 0.22), pot.CFrame, Color3.fromRGB(150, 100, 60), Enum.Material.Wood, potFloor)
 	ladle.CanCollide = false
 	ladle.CanQuery = false
 	local grip = Instance.new("Attachment")

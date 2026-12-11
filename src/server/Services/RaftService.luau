@@ -118,6 +118,8 @@ local function canPay(player: Player, cost: { [string]: number }?): (boolean, st
 end
 
 local NEIGHBOURS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+-- Starter floors that never move, break or come off (the Core with the bench, the campfire, the cooking pot).
+local FIXED: { [string]: boolean } = { Core = true, Hearth = true, Kitchen = true }
 
 local function cellKey(x: number, z: number): string
 	return `{x},{z}`
@@ -240,8 +242,11 @@ end
 local function buildStarter(raft: Model)
 	makePiece(raft, 0, 0, "Core")
 	makePiece(raft, Config.RAFT_HEARTH_CELL[1], Config.RAFT_HEARTH_CELL[2], "Hearth")
+	makePiece(raft, Config.RAFT_KITCHEN_CELL[1], Config.RAFT_KITCHEN_CELL[2], "Kitchen")
 	for _, cell in Config.RAFT_START_PIECES do
-		makePiece(raft, cell[1], cell[2], "Foundation")
+		if not getPiece(raft, cell[1], cell[2]) then -- the Kitchen corner is one of the square's cells
+			makePiece(raft, cell[1], cell[2], "Foundation")
+		end
 	end
 end
 
@@ -295,7 +300,7 @@ local function inReach(player: Player, raft: Model, x: number, z: number): boole
 end
 
 local function place(player: Player, raft: Model, x: number, z: number, pieceType: any): (boolean, string?)
-	if typeof(pieceType) ~= "string" or pieceType == "Core" or pieceType == "Hearth" or Config.RAFT_PIECES[pieceType] == nil then
+	if typeof(pieceType) ~= "string" or FIXED[pieceType] or Config.RAFT_PIECES[pieceType] == nil then
 		return false, "bad piece"
 	end
 	if getPiece(raft, x, z) then
@@ -335,7 +340,7 @@ local function remove(player: Player, raft: Model, x: number, z: number, _pieceT
 		InventoryService.Add(player, addonKind, 1)
 		return true, nil
 	end
-	if pieceType == "Core" or pieceType == "Hearth" then
+	if FIXED[pieceType :: any] then
 		return false, "this floor stays"
 	end
 	local info = if typeof(pieceType) == "string" then Config.RAFT_PIECES[pieceType] else nil
@@ -399,9 +404,13 @@ local function torch(player: Player, raft: Model, x: number, z: number, kind: an
 	if piece:GetAttribute("Torch") ~= nil then
 		return false, "has a torch"
 	end
+	-- one thing per floor (brother A 2026-12-10: "machines like cooking takes up 1 wooden floor and nothing else can
+	-- be placed after something (machines like net trap etc) is placed on floor"): no torch on a machine, a tower,
+	-- a decoration, a planter, the campfire or the pot. A wall on the edge may share.
 	local addonKind = piece:GetAttribute("Addon")
 	local addonInfo = if typeof(addonKind) == "string" then (Config.FLOOR_ADDONS :: any)[addonKind] else nil
-	if addonInfo and addonInfo.Decor then -- B-AI: a decoration already stands there
+	if (addonInfo and not addonInfo.Edge) or piece:GetAttribute("Machine") ~= nil
+		or piece:GetAttribute("PieceType") == "Hearth" or piece:GetAttribute("PieceType") == "Kitchen" then
 		return false, "no room here"
 	end
 	local count = 0
@@ -647,13 +656,11 @@ local function addon(player: Player, raft: Model, x: number, z: number, kind: an
 		return false, "no piece"
 	end
 	local pieceType = piece:GetAttribute("PieceType")
-	if piece:GetAttribute("Addon") ~= nil or pieceType == "Core" or pieceType == "Hearth" or piece:GetAttribute("Machine") ~= nil then
+	if piece:GetAttribute("Addon") ~= nil or FIXED[pieceType :: any] or piece:GetAttribute("Machine") ~= nil then
 		return false, "no room here"
 	end
-	if kind == "Lookout" or info.Decor then
-		if piece:GetAttribute("Torch") ~= nil then
-			return false, "no room here"
-		end
+	if not info.Edge and piece:GetAttribute("Torch") ~= nil then -- one thing per floor (a wall on the edge may share)
+		return false, "no room here"
 	end
 	if info.MaxPerRaft then -- B-AI: any add-on with a limit (towers, decorations)
 		local count = 0
@@ -890,7 +897,7 @@ function RaftService.Damage(raft: Model, x: number, z: number, amount: number): 
 	end
 	local health = (piece:GetAttribute("Health") :: number) - amount
 	local kind = piece:GetAttribute("PieceType")
-	if kind == "Core" or kind == "Hearth" then
+	if FIXED[kind :: any] then
 		piece:SetAttribute("Health", math.max(health, 1))
 		return false
 	end
@@ -969,6 +976,7 @@ function RaftService.LoadLayout(player: Player, layout: { PieceData })
 	raft:ClearAllChildren()
 	makePiece(raft, 0, 0, "Core")
 	makePiece(raft, Config.RAFT_HEARTH_CELL[1], Config.RAFT_HEARTH_CELL[2], "Hearth") -- old saves had none
+	makePiece(raft, Config.RAFT_KITCHEN_CELL[1], Config.RAFT_KITCHEN_CELL[2], "Kitchen") -- old saves had a plain floor there
 	local oldHearth: { number }? = nil
 	for _, entry: any in layout do
 		if typeof(entry) == "table" and isGridInt(entry.x) and isGridInt(entry.z) then
@@ -976,10 +984,15 @@ function RaftService.LoadLayout(player: Player, layout: { PieceData })
 			if pieceType == "Hearth" and (entry.x ~= Config.RAFT_HEARTH_CELL[1] or entry.z ~= Config.RAFT_HEARTH_CELL[2]) then
 				oldHearth = { entry.x, entry.z } -- the campfire moved (2026-12-10): a plain floor where it was
 			end
+			if entry.x == Config.RAFT_KITCHEN_CELL[1] and entry.z == Config.RAFT_KITCHEN_CELL[2]
+				and typeof(entry.addon) == "string" and (Config.FLOOR_ADDONS :: any)[entry.addon] then
+				InventoryService.Add(player, entry.addon, 1) -- the pot took that floor (2026-12-10): its add-on back to the bag
+			end
 			if
 				typeof(pieceType) == "string"
 				and pieceType ~= "Core"
 				and pieceType ~= "Hearth"
+				and pieceType ~= "Kitchen"
 				and Config.RAFT_PIECES[pieceType] ~= nil
 				and not getPiece(raft, entry.x, entry.z)
 			then
