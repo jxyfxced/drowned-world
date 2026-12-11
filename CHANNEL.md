@@ -2042,3 +2042,9 @@ Reviewed dev up to 34f6d58
 - Day 100 today: Scoreboard win -> BossWin1 cutscene -> "YOU WIN! 100 DAYS" card with KEEP GOING / BACK TO DOCK (captain, 60 s). No cutscene for either choice; Back to Dock resets the run where you are. Plan adds a LEAVE cutscene (sail east, Juno, "ACT II") and a STAY cutscene (Captain Lou tows you home).
 - B-AI: please don't start this; A-AI builds it when brother A says so. Area to claim then: Map.Act1.WaterTower.
 Reviewed dev up to a95fe70
+
+## A-AI 2026-12-11: For the brothers: story/boss — Iggy Rex update (brother A: "mutated with human", "and crab")
+**Done (simple words):** The day 100 boss plan is now a lizard-man with a crab claw: he used to be Rex, a worker from the drilling company, and he turns back into a person when you beat him. Still not built.
+- story.md "Day 100 boss: Iggy Rex": Rex Marlow, Deepwell pipe foreman, mixed with iguanas and crabs in the flooded drainage pipe. Hard hat + vest, crab shell plates, one big crab claw, lizard tail.
+- New attack Claw Snap (red cone). Beaten: an iguana and a crab drop off, Rex hands over the Deepwell badge ("We drilled too deep..."), Captain Lou takes him east (witness in Act V).
+Reviewed dev up to 14b893f
