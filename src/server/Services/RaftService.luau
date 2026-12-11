@@ -20,6 +20,7 @@
 --   RaftService.GetPlayRaft(player): Model?   -- the raft the player plays on (crew raft, else own)
 --   RaftService.Damage(raft, x, z, amount): boolean   -- true if the piece broke
 --   RaftService.ChangeFlag(player, piece): (boolean, string?)   -- B-AI: next crew flag design (Config.RAFT_FLAG)
+--   RaftService.BuyFlag(player, piece): (boolean, string?)      -- B-AI: buy the next Pearl flag and fly it
 --   RaftService.GetLayout(player): { {x, z, pieceType, health} }   -- for SaveService
 --   RaftService.LoadLayout(player, layout)   -- rebuilds the raft from a saved layout
 --   RaftService.ResetToStarter(player): boolean   -- the player's own raft back to the fresh starter raft (new run)
@@ -677,6 +678,21 @@ local function buildAddon(raft: Model, piece: BasePart)
 		prompt.Triggered:Connect(function(player: Player)
 			RaftService.ChangeFlag(player, piece)
 		end)
+		-- B-AI: "Buy flag" (Pearl flags). Hold, other key, so nobody buys by accident; FlagShop.client shows each
+		-- player which flag is next and its price (the server still decides in BuyFlag).
+		local buy = Instance.new("ProximityPrompt")
+		buy.Name = "BuyFlagPrompt"
+		buy.ActionText = "Buy flag"
+		buy.ObjectText = "Pearls"
+		buy.KeyboardKeyCode = Enum.KeyCode.F
+		buy.GamepadKeyCode = Enum.KeyCode.ButtonY
+		buy.HoldDuration = 0.6
+		buy.MaxActivationDistance = look.ChangeDistance
+		buy.RequiresLineOfSight = false
+		buy.Parent = at
+		buy.Triggered:Connect(function(player: Player)
+			RaftService.BuyFlag(player, piece)
+		end)
 	elseif info.Decor then
 		-- B-AI: a decoration (DecorLook), turned to face the raft's core so it shows off to the crew
 		local toCore = Vector3.new(-gx, 0, -gz)
@@ -1119,6 +1135,97 @@ end
 -- B-AI: "Change flag" on a Flagpole (Config.RAFT_FLAG): the next design. Only the crew of that raft, close by, not
 -- faster than ChangeCooldown. The prompt calls this; tests call it too. Returns ok, reason.
 local lastFlagChange: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+local lastFlagBuy: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+-- B-AI: Pearl flags. Can this player fly design idx? Free designs: yes; a priced one: if it is among the first
+-- FlagsBought priced designs (SaveService). Required late: SaveService finds other services lazily too.
+local function flagsBought(player: Player): number
+	local SaveService = require(script.Parent:WaitForChild("SaveService")) :: any
+	local n = SaveService.GetFlagsBought(player)
+	return if typeof(n) == "number" then n else 0
+end
+
+local function canFly(player: Player, idx: number): boolean
+	local designs = Config.RAFT_FLAG.Designs
+	if not designs[idx].Price then
+		return true
+	end
+	local k = 0
+	for i = 1, idx do
+		if designs[i].Price then
+			k += 1
+		end
+	end
+	return k <= flagsBought(player)
+end
+
+-- Same checks for Change and Buy: a real Flagpole on the player's own raft, close by. Returns raft or nil, reason.
+local function flagCheck(player: Player, piece: any): (Model?, string?)
+	if typeof(piece) ~= "Instance" or not piece:IsA("BasePart") or not piece:IsDescendantOf(workspace) then
+		return nil, "bad piece"
+	end
+	local kind = piece:GetAttribute("Addon")
+	local info = if typeof(kind) == "string" then (Config.FLOOR_ADDONS :: any)[kind] else nil
+	if not info or not info.Flag then
+		return nil, "not a flag"
+	end
+	local raft = piece.Parent
+	if not raft or not raft:IsA("Model") or raftFor(player) ~= raft then
+		return nil, "not your raft"
+	end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return nil, "too far"
+	end
+	local flat = Vector3.new(root.Position.X - piece.Position.X, 0, root.Position.Z - piece.Position.Z)
+	if flat.Magnitude > Config.RAFT_FLAG.ChangeDistance + 4 or math.abs(root.Position.Y - piece.Position.Y) > 20 then
+		return nil, "too far"
+	end
+	return raft, nil
+end
+
+-- B-AI: "Buy flag" on a Flagpole: spends Pearls on the cheapest Pearl flag this player doesn't own yet, saves it,
+-- and flies it on this pole. Returns ok, reason ("all owned", "need N Pearls", "not loaded" or a flagCheck reason).
+function RaftService.BuyFlag(player: Player, piece: any): (boolean, string?)
+	local raft, why = flagCheck(player, piece)
+	if not raft then
+		return false, why
+	end
+	local look = Config.RAFT_FLAG
+	local now = os.clock()
+	if now - (lastFlagBuy[player] or -math.huge) < look.BuyCooldown then
+		return false, "too fast"
+	end
+	lastFlagBuy[player] = now
+	local SaveService = require(script.Parent:WaitForChild("SaveService")) :: any
+	local owned = SaveService.GetFlagsBought(player)
+	if typeof(owned) ~= "number" then
+		return false, "not loaded"
+	end
+	local k, nextIdx = 0, nil
+	for i, d in look.Designs do
+		if d.Price then
+			k += 1
+			if k == owned + 1 then
+				nextIdx = i
+				break
+			end
+		end
+	end
+	if not nextIdx then
+		return false, "all owned"
+	end
+	local price = look.Designs[nextIdx].Price :: number
+	if not SaveService.SpendPearls(player, price) then
+		return false, `need {price} Pearls`
+	end
+	SaveService.SetFlagsBought(player, owned + 1)
+	piece:SetAttribute("FlagDesign", nextIdx)
+	buildAddon(raft, piece)
+	return true, nil
+end
+
 function RaftService.ChangeFlag(player: Player, piece: any): (boolean, string?)
 	if typeof(piece) ~= "Instance" or not piece:IsA("BasePart") or not piece:IsDescendantOf(workspace) then
 		return false, "bad piece"
@@ -1151,7 +1258,15 @@ function RaftService.ChangeFlag(player: Player, piece: any): (boolean, string?)
 	if typeof(idx) ~= "number" or idx < 1 or idx > #look.Designs or idx % 1 ~= 0 then
 		idx = 1
 	end
-	piece:SetAttribute("FlagDesign", (idx :: number) % #look.Designs + 1)
+	-- B-AI: skip Pearl flags this player hasn't bought (a crewmate's bought flag on the pole is skipped past too)
+	local nextIdx = idx :: number
+	for _ = 1, #look.Designs do
+		nextIdx = nextIdx % #look.Designs + 1
+		if canFly(player, nextIdx) then
+			break
+		end
+	end
+	piece:SetAttribute("FlagDesign", nextIdx)
 	buildAddon(raft, piece)
 	return true, nil
 end
@@ -1325,6 +1440,18 @@ function RaftService.Init()
 				return true
 			elseif command == "Change" and player then
 				return RaftService.ChangeFlag(player, piece)
+			elseif command == "Buy" and player then
+				return RaftService.BuyFlag(player, piece)
+			elseif command == "Pearls" and player and typeof(piece) == "number" then
+				-- ("Pearls", player, n): n > 0 adds, n < 0 spends (tests of "Buy flag")
+				local SaveService = require(script.Parent:WaitForChild("SaveService")) :: any
+				if piece > 0 then
+					SaveService.AddPearls(player, piece)
+					return true
+				end
+				return SaveService.SpendPearls(player, -piece)
+			elseif command == "Flagpole" and player then
+				return InventoryService.Add(player, "Flagpole", 1) > 0
 			end
 			return false, "command"
 		end

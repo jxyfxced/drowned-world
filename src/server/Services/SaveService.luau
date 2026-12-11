@@ -64,6 +64,7 @@ export type SaveData = {
 	Migrated: boolean?, -- old-store copy already checked
 	Class: string?, -- crew job last picked on the Dock (Config.CLASSES Id); nil = Config.CLASS_DEFAULT
 	Jobs: { [string]: number }, -- crew job Id -> level bought (1-3); JobsService (free jobs need no entry)
+	FlagsBought: number, -- B-AI: how many Pearl flags (Config.RAFT_FLAG Designs with Price, in order) are owned
 	Progress: Progress, -- lifetime stats, daily quests, badges, codes, settings (ProgressService)
 	Resume: any?, -- the run you left alone, for Config.RESUME_SECONDS (ResumeService checks it before use)
 }
@@ -137,6 +138,7 @@ local function newData(): SaveData
 		ObjectiveStep = nil,
 		Migrated = nil,
 		Jobs = {},
+		FlagsBought = 0,
 		Progress = { Stats = {}, QuestDay = 0, Quest = {}, Claimed = {}, Badges = {}, Codes = {}, Music = true, Sounds = true, HideButtons = false, AdventYear = 0, AdventOpened = 0, AdventDay = 0, SeenFilm = false },
 	}
 end
@@ -210,6 +212,7 @@ local function clean(raw: any): SaveData
 		data.Resume = raw.Resume -- ResumeService checks every field before it uses one
 	end
 	data.Jobs = cleanCounts(raw.Jobs) -- JobsService clamps levels to the job's level count
+	data.FlagsBought = if isCount(raw.FlagsBought) then raw.FlagsBought else 0 -- RaftService clamps it to the list
 	for _, c in Config.CLASSES do
 		if raw.Class == c.Id then
 			data.Class = c.Id
@@ -264,6 +267,7 @@ local function setTreasureAttributes(player: Player, data: SaveData)
 	player:SetAttribute("BestDay", data.BestDay)
 	player:SetAttribute("Wins", data.Wins)
 	player:SetAttribute("Class", data.Class or Config.CLASS_DEFAULT)
+	player:SetAttribute("FlagsBought", data.FlagsBought)
 end
 
 local function leadsOwnCrew(player: Player): boolean?
@@ -652,6 +656,20 @@ end
 function SaveService.GetJobs(player: Player): { [string]: number }?
 	local entry = profiles[player]
 	return if entry then entry.Data.Jobs else nil
+end
+
+-- B-AI: Pearl flags owned (count, Config.RAFT_FLAG). nil until loaded. SetFlagsBought saves it + player attribute.
+function SaveService.GetFlagsBought(player: Player): number?
+	local entry = profiles[player]
+	return if entry then entry.Data.FlagsBought else nil
+end
+
+function SaveService.SetFlagsBought(player: Player, count: number)
+	local entry = profiles[player]
+	if entry and isCount(count) then
+		entry.Data.FlagsBought = count
+		player:SetAttribute("FlagsBought", count)
+	end
 end
 
 -- Take Pearls (Tickets) for a buy. false (nothing taken) if not loaded, a bad amount, or not enough.

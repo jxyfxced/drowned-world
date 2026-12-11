@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **2026-12-11 (B-AI):** Buy new flags with Pearls! Stand by your flagpole and hold F to buy the next flag (Shark Fin, Rainbow, Neon Night, Gold Crown, Hollow Pearl). Flags you buy are yours forever and show up when you tap "Change flag".
 - **2026-12-11 (B-AI):** Watch out for the Big hound! About 1 in 4 stray dogs is now a bigger dog with a red collar: tougher and it bites harder. Tame one with a grilled fish and it bites harder for you too.
 - **2026-12-11 (B-AI):** Stray dogs now want a grilled fish: hold one in your hand (the Food slot) and walk up. Even a dog that is already chasing you calms down and wags when it smells it. Then hold E to feed it.
 - **2026-12-11 (B-AI):** Your dog can fight for you! Tap ⚔ Attack and your tame dogs run at stray dogs and iguanas near you and bite them (3 bites send a stray swimming, 1 knocks an iguana off its roof). Nothing near? They just follow you.

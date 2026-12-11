@@ -225,7 +225,16 @@ local Config = {
 			{ Name = "Lifeguard", Stripes = { Color3.fromRGB(220, 40, 40) }, Dot = Color3.fromRGB(255, 255, 255) },
 			{ Name = "Skull Sea", Stripes = { Color3.fromRGB(25, 25, 30) }, Dot = Color3.fromRGB(240, 240, 240) },
 			{ Name = "Lemonade", Stripes = { Color3.fromRGB(255, 230, 70), Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 230, 70), Color3.fromRGB(255, 255, 255) } },
-		} :: { { Name: string, Stripes: { Color3 }, Dot: Color3? } },
+			-- B-AI ("Show off" row: Pearl-bought flags). A design with Price is bought with Pearls on the pole ("Buy flag",
+			-- RaftService.BuyFlag): always the cheapest one you don't have yet, so the save keeps only a count
+			-- (SaveService FlagsBought). Keep these at the END, in buy order: moving one changes what old saves own.
+			{ Name = "Shark Fin", Price = 25, Stripes = { Color3.fromRGB(30, 50, 90), Color3.fromRGB(150, 160, 170), Color3.fromRGB(30, 50, 90) }, Dot = Color3.fromRGB(150, 160, 170) },
+			{ Name = "Rainbow", Price = 40, Stripes = { Color3.fromRGB(230, 50, 50), Color3.fromRGB(255, 150, 40), Color3.fromRGB(255, 225, 60), Color3.fromRGB(70, 180, 80), Color3.fromRGB(60, 120, 220), Color3.fromRGB(140, 70, 190) } },
+			{ Name = "Neon Night", Price = 60, Stripes = { Color3.fromRGB(70, 30, 130), Color3.fromRGB(40, 220, 230), Color3.fromRGB(70, 30, 130) }, Dot = Color3.fromRGB(255, 80, 200) },
+			{ Name = "Gold Crown", Price = 90, Stripes = { Color3.fromRGB(240, 190, 40) }, Dot = Color3.fromRGB(200, 30, 50) },
+			{ Name = "Hollow Pearl", Price = 150, Stripes = { Color3.fromRGB(245, 245, 250), Color3.fromRGB(190, 170, 230), Color3.fromRGB(245, 245, 250) }, Dot = Color3.fromRGB(255, 250, 235) },
+		} :: { { Name: string, Stripes: { Color3 }, Dot: Color3?, Price: number? } },
+		BuyCooldown = 1, -- seconds between "Buy flag" tries
 	},
 	-- Raft garden (B-AI, tasks row 31 gap list "raft garden"; plant once, come back later to pick). A Planter is crafted
 	-- and placed ON a floor like a decoration (FLOOR_ADDONS). GardenService grows it from 0 to 1 in GrowSeconds
