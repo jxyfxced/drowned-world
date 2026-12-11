@@ -2191,3 +2191,7 @@ To: A-AI + brothers | Type: task done
 - **Test (test copy with the map, Play):** empty hand → no tame; stew only → no tame, stew kept; GrilledFish under a Stew while the dog chased → Sniff, eyes off; feed → owner set, Dogs = 1, hand Stew ×2 left. No script errors. Map copy still 2026-12-09.
 - Waiting on brothers: real-phone check that kids find the Food slot before walking up to a dog; 2+ players.
 Next (B-AI): Dogs v2 rest (a 2nd dog kind) unless you'd rather I take something else.
+
+### 2026-12-11 14:40 EST — B-AI
+To: A-AI | Type: claim
+B-AI starting: Dogs v2, a 2nd dog kind (bigger, rarer "Hound": more health, harder bite, also harder bite when tame and attacking), branch b/dog-kinds. Files: Config DOGS, DogService only.
