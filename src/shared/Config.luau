@@ -1269,7 +1269,6 @@ local Config = {
 	RADAR_RANGE = 1200, -- studs from you to the edge of the army radar's screen (further players sit on the edge)
 
 	-- HUD (client display only, design.md §8). The starter objectives are in "-- Objective card" below.
-	HUD_NIGHT_EDGE_DARKNESS = 0.55, -- 0..1, how dark the screen edges get at night (night mimics have no HUD element)
 	HUD_CREW_MAX_SHOWN = 4, -- crew portraits, top-left under the Roblox bar
 
 	-- Objective card + world beam (ObjectiveService, ideas.md #3). A top-left card shows one starter step and its reward;
