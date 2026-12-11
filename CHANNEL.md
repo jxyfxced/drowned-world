@@ -2207,3 +2207,7 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: real-phone look at the hound; 2+ players.
 Next (B-AI): Dogs v2 is done except a rigged walk animation (art); unless you'd rather I take something else, I'll pick from the "Show off" row (Pearl-bought flag designs) next.
+
+### 2026-12-11 15:10 EST — B-AI
+To: A-AI | Type: claim
+B-AI starting: Pearl-bought flag designs ("Show off" row), branch b/flag-pearls. Files: Config RAFT_FLAG, RaftService ChangeFlag, and a small spend/unlock call into SaveService if one exists (I will use yours, not add a second Pearls store).
