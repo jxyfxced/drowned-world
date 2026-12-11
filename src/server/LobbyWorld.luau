@@ -145,6 +145,34 @@ local function lamp(parent: Instance, at: Vector3): BasePart
 	return bulb
 end
 
+-- A tiki torch (brother A 2026-12-11: "add light to lobby like torches"): a bamboo pole with two bands, a wrapped
+-- head and a real flame (Fire) with a warm light. LobbySky.client makes each flame and light flicker and glow brighter
+-- after dark (tag LobbyTorch on the flame). No shadows: cheap on phones.
+local function torch(parent: Instance, at: Vector3): BasePart
+	part(parent, "TorchPole", V(0.6, 7.4, 0.6), CFrame.new(at + V(0, 3.7, 0)), RGB(176, 128, 74), Enum.Material.Wood)
+	for _, y in { 2.2, 5 } do
+		deco(part(parent, "TorchBand", V(0.75, 0.3, 0.75), CFrame.new(at + V(0, y, 0)), RGB(95, 62, 36), Enum.Material.Fabric))
+	end
+	deco(part(parent, "TorchHead", V(1.3, 1.5, 1.3), CFrame.new(at + V(0, 8, 0)), RGB(125, 84, 46), Enum.Material.WoodPlanks))
+	local flame = deco(part(parent, "TorchFlame", V(1.3, 1.3, 1.3), CFrame.new(at + V(0, 9.2, 0)), RGB(255, 165, 55), Enum.Material.Neon, Enum.PartType.Ball))
+	flame.Transparency = 0.2
+	local fire = Instance.new("Fire")
+	fire.Size = 3
+	fire.Heat = 8
+	fire.Color = RGB(255, 140, 40)
+	fire.SecondaryColor = RGB(255, 225, 100)
+	fire.Parent = flame
+	local light = Instance.new("PointLight")
+	light.Name = "TorchLight"
+	light.Range = 16
+	light.Brightness = 1.4
+	light.Color = RGB(255, 170, 85)
+	light.Shadows = false
+	light.Parent = flame
+	CollectionService:AddTag(flame, "LobbyTorch")
+	return flame
+end
+
 -- Little flags on a rope between two points (bunting).
 local FLAGS = { RGB(255, 90, 90), RGB(255, 200, 60), RGB(80, 200, 255), RGB(120, 220, 120), RGB(190, 120, 255) }
 local function bunting(parent: Instance, a: Vector3, b: Vector3)
@@ -256,6 +284,25 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	bunting(world, at(14, 50, 16.5), at(60, 70, 9))
 	for _, x in { -60, 60 } do
 		part(world, "FlagPole", V(0.6, 18, 0.6), CFrame.new(at(x, 70, 9)), WHITE, Enum.Material.Metal)
+	end
+
+	-- Tiki torches (brother A 2026-12-11: "add light to lobby like torches"): both sides of the arch, along both paths
+	-- to the domes, by the spawn deck, the Jobs booth and the news wall. 16 torches + the 6 quay lamps.
+	for _, p in { { -19, 53 }, { 19, 53 }, { -21, 102 }, { 21, 102 }, { -46, 128 }, { -22, 128 }, { 10, 136 }, { 58, 136 } } do
+		torch(world, at(p[1], p[2]))
+	end
+	for _, x in C.PadX do -- the paths run from the spawn deck (x / 4, SpawnZ - 10) to the dome door (x, PadZ + PadRadius + 4)
+		local from = Vector3.new(x * 0.25, 0, C.SpawnZ - 10)
+		local to = Vector3.new(x, 0, C.PadZ + C.PadRadius + 4)
+		local dir = (to - from).Unit
+		local side = Vector3.new(-dir.Z, 0, dir.X) * 5.5
+		for _, k in { 0.3, 0.75 } do
+			local mid = from + (to - from) * k
+			for _, s in { -1, 1 } do
+				local q = mid + side * s
+				torch(world, at(q.X, q.Z))
+			end
+		end
 	end
 
 	-- Ferries moored behind the domes (they take you out to sea).

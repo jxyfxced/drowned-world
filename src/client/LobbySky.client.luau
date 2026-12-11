@@ -6,6 +6,7 @@
 -- Look.client blends the sky colours, fog and shadows from ClockTime as usual. Leaving the Dock hands the sky back
 -- to the sea clock (the server's next ClockTime replicates in).
 
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -69,3 +70,43 @@ end
 -- and the renderer both see the Dock hour.
 RunService:BindToRenderStep("LobbySky", Enum.RenderPriority.First.Value, apply)
 Lighting:GetPropertyChangedSignal("ClockTime"):Connect(apply)
+
+-- Tiki torches on the Dock (tag LobbyTorch, built by LobbyWorld; brother A 2026-12-11: "add light to lobby like
+-- torches"): each flame and its light flicker on their own beat, and glow brighter after dark. ~15 times a second,
+-- only while you're on the Dock.
+local torches: { { flame: BasePart, light: PointLight?, seed: number } } = {}
+local function addTorch(flame: Instance)
+	if flame:IsA("BasePart") then
+		table.insert(torches, { flame = flame, light = flame:FindFirstChildOfClass("PointLight"), seed = #torches * 1.37 + 0.5 })
+	end
+end
+for _, f in CollectionService:GetTagged("LobbyTorch") do
+	addTorch(f)
+end
+CollectionService:GetInstanceAddedSignal("LobbyTorch"):Connect(addTorch)
+
+local flickerWait = 0
+RunService.Heartbeat:Connect(function(dt: number)
+	flickerWait -= dt
+	if flickerWait > 0 or #torches == 0 or not onDock() then
+		return
+	end
+	flickerWait = 1 / 15
+	local t = os.clock()
+	local hour = Lighting.ClockTime
+	local dark = hour < 6.3 or hour > 17.7
+	local base = if dark then 2.6 else 1.2
+	for i = #torches, 1, -1 do
+		local tr = torches[i]
+		if not tr.flame.Parent then
+			table.remove(torches, i)
+			continue
+		end
+		local n = math.noise(t * 3.5, tr.seed)
+		tr.flame.Transparency = 0.15 + math.abs(n) * 0.35
+		if tr.light then
+			tr.light.Brightness = base * (1 + n * 0.45)
+			tr.light.Range = if dark then 20 else 14
+		end
+	end
+end)
