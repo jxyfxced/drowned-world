@@ -6,8 +6,10 @@
 --
 -- State: pos (sea-level point under the hull), yaw, vel (flat), yawRate, thr (smoothed throttle -1..1),
 -- steer (smoothed steer -1..1), bumpAt (server time of the last bump), roll (smoothed lean).
--- Step(state, info, throttleIn, steerIn, dt, free) moves it. free(from, dir, dist) says whether the water ahead is
--- open (BoatSim.Free does the raycasts); on a bump the boat bounces back. Returns speedFrac, fwd, side, bumped.
+-- Step(state, info, throttleIn, steerIn, dt, free) moves it. free(from, dir, dist) returns nil when the way is open,
+-- else the wall's normal (BoatSim.Free does the raycasts). On a bump only the part of the speed going into the wall
+-- bounces back, so scraping along a shore just slides along it. The hull won't swing into a wall when turning.
+-- Returns speedFrac, fwd, side, impact (speed into the wall this step, 0 when no bump).
 -- Pose(state, info, now, seaY) is where the hull sits on the waves: bob, nose up with speed, lean into turns,
 -- little slaps on the chop when fast, a shake after a bump. now = workspace:GetServerTimeNow(), so every screen
 -- bobs the same boat the same way.
@@ -37,7 +39,9 @@ local function look(yaw: number): (Vector3, Vector3)
 end
 BoatSim.Look = look
 
-function BoatSim.Step(s: State, info: any, throttleIn: number, steerIn: number, dt: number, free: (Vector3, Vector3, number) -> boolean): (number, number, number, boolean)
+export type Free = (Vector3, Vector3, number) -> Vector3?
+
+function BoatSim.Step(s: State, info: any, throttleIn: number, steerIn: number, dt: number, free: Free): (number, number, number, number)
 	local H = Config.BOAT_HANDLING
 	dt = math.min(dt, 0.1)
 	-- keys and sticks ease in (a key press is not a jolt), and let go a little faster
@@ -63,18 +67,39 @@ function BoatSim.Step(s: State, info: any, throttleIn: number, steerIn: number, 
 	local turnCurve = H.TurnStill + (1 - H.TurnStill) * math.sin(math.min(speedFrac * 1.6, 1) * math.pi / 2) - speedFrac * H.TurnTopLoss
 	local wantRate = -s.steer * info.Turn * turnCurve * (if fwd < -0.5 then -1 else 1)
 	s.yawRate += (wantRate - s.yawRate) * math.min(1, dt * H.TurnEase)
+	if math.abs(s.yawRate) > 0.02 then
+		-- don't swing the bow or stern into a pier or the shore (an end already stuck may still turn free)
+		local half = info.Size.Z / 2 + 1.2 -- free() checks water at dist - 1.2 = the bow or stern tip
+		local newYaw = s.yaw + s.yawRate * dt
+		local oldLook, newLook = fwdDir, look(newYaw)
+		local hit = (free(s.pos, newLook, half) ~= nil and free(s.pos, oldLook, half) == nil)
+			or (free(s.pos, -newLook, half) ~= nil and free(s.pos, -oldLook, half) == nil)
+		if hit then
+			s.yawRate = 0
+		end
+	end
 	s.yaw += s.yawRate * dt
 	-- part of the speed carries on sideways as the nose swings: a turn throws the stern out
 	local newFwd, newRight = look(s.yaw)
 	side += s.yawRate * fwd * H.CarveSlide * dt
+	side = math.clamp(side, -info.Speed * H.MaxSlide, info.Speed * H.MaxSlide)
 	s.vel = newFwd * fwd + newRight * side
-	local bumped = false
+	local impact = 0
 	local move = s.vel * dt
 	if move.Magnitude > 1e-3 then
 		local dir = move.Unit
-		if not free(s.pos + dir * (info.Size.Z / 2), dir, move.Magnitude + 1.2) then
-			s.vel = -s.vel * Config.BOAT_BOUNCE
-			bumped = true
+		local normal = free(s.pos + dir * (info.Size.Z / 2), dir, move.Magnitude + 1.2)
+		if normal then
+			-- bounce only the part going into the wall; the rest slides along it
+			local n = Vector3.new(normal.X, 0, normal.Z)
+			n = if n.Magnitude > 1e-3 then n.Unit else -dir
+			local into = s.vel:Dot(n)
+			if into < 0 then
+				s.vel -= (1 + Config.BOAT_BOUNCE) * into * n
+				impact = -into
+			else
+				impact = 0.01
+			end
 		else
 			s.pos += move
 		end
@@ -82,7 +107,7 @@ function BoatSim.Step(s: State, info: any, throttleIn: number, steerIn: number, 
 	-- the lean follows the turn and the slide, smoothly
 	local wantRoll = s.yawRate * speedFrac * H.LeanTurn + side / info.Speed * H.LeanSlide
 	s.roll += (wantRoll - s.roll) * math.min(1, dt * 4)
-	return speedFrac, fwd, side, bumped
+	return speedFrac, fwd, side, impact
 end
 
 -- Is this spot open water (terrain water at the surface, not land)?
@@ -98,39 +123,57 @@ end
 local aheadParams = RaycastParams.new()
 aheadParams.FilterType = Enum.RaycastFilterType.Exclude
 aheadParams.IgnoreWater = true
-function BoatSim.Blocked(model: Instance, from: Vector3, dir: Vector3, dist: number): boolean
-	local Players = game:GetService("Players")
-	local skip: { Instance } = { model }
-	local boats = workspace:FindFirstChild("Boats")
-	if boats then
-		table.insert(skip, boats)
-	end
-	for _, p in Players:GetPlayers() do
-		if p.Character then
-			table.insert(skip, p.Character)
+local baseSkip: { Instance } = {}
+local baseAt = -math.huge
+local function skipList(): { Instance }
+	local now = os.clock()
+	if now - baseAt > 1 then -- people, loot and the boats folder, rebuilt once a second
+		baseAt = now
+		table.clear(baseSkip)
+		local boats = workspace:FindFirstChild("Boats")
+		if boats then
+			table.insert(baseSkip, boats)
+		end
+		for _, p in game:GetService("Players"):GetPlayers() do
+			if p.Character then
+				table.insert(baseSkip, p.Character)
+			end
+		end
+		local sea = workspace:FindFirstChild("SeaLoot")
+		if sea then
+			table.insert(baseSkip, sea)
 		end
 	end
-	local sea = workspace:FindFirstChild("SeaLoot")
-	if sea then
-		table.insert(skip, sea)
-	end
-	for _ = 1, 4 do -- look past see-through bits (nets, signs, meshes) to what is solid
-		aheadParams.FilterDescendantsInstances = skip
-		local hit = workspace:Raycast(from + Vector3.new(0, 1.2, 0), dir * dist, aheadParams)
-		if not hit then
-			return false
-		elseif hit.Instance.CanCollide then
-			return true
-		end
-		table.insert(skip, hit.Instance)
-	end
-	return false
+	return baseSkip
 end
 
--- The free() Step wants: nothing in the way and open water just past the nose.
-function BoatSim.Free(model: Instance, seaY: number): (Vector3, Vector3, number) -> boolean
-	return function(nose: Vector3, dir: Vector3, dist: number): boolean
-		return not BoatSim.Blocked(model, nose, dir, dist) and BoatSim.OpenWater(nose + dir * (dist - 1.2), seaY)
+-- The normal of the solid thing in the way, or nil.
+function BoatSim.Blocked(model: Instance, from: Vector3, dir: Vector3, dist: number): Vector3?
+	aheadParams.FilterDescendantsInstances = skipList()
+	aheadParams:AddToFilter(model)
+	for _ = 1, 4 do -- look past see-through bits (nets, signs, meshes) to what is solid
+		local hit = workspace:Raycast(from + Vector3.new(0, 1.2, 0), dir * dist, aheadParams)
+		if not hit then
+			return nil
+		elseif hit.Instance.CanCollide then
+			return hit.Normal
+		end
+		aheadParams:AddToFilter(hit.Instance)
+	end
+	return nil
+end
+
+-- The free() Step wants: nothing in the way and open water just past the nose (the shore's normal is "back").
+function BoatSim.Free(model: Instance, seaY: number): Free
+	return function(nose: Vector3, dir: Vector3, dist: number): Vector3?
+		local wall = BoatSim.Blocked(model, nose, dir, dist)
+		if wall then
+			return wall
+		end
+		if not BoatSim.OpenWater(nose + dir * (dist - 1.2), seaY) then
+			return -dir
+		end
+		return nil
 	end
 end
 

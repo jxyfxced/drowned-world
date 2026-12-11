@@ -615,6 +615,7 @@ local Config = {
 		TurnTopLoss = 0.2, -- a little wider turns at top speed
 		TurnEase = 5, -- how fast the turn rate follows the steering
 		CarveSlide = 0.35, -- how much a turn throws the stern out (drift)
+		MaxSlide = 0.45, -- sideways slide is at most this share of top speed (the server checks the same)
 		LeanTurn = 0.14, -- lean into turns
 		LeanSlide = 0.15, -- lean while sliding
 		PlaneLift = 0.25, -- studs the hull rises at top speed

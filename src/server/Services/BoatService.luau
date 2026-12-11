@@ -49,6 +49,10 @@ type Boat = {
 	idleSince: number,
 	sentAt: number,
 	posedAt: number,
+	free: BoatSim.Free,
+	driveT: number, -- the driver's last accepted message (its server-time stamp)
+	driveAt: number, -- when it came (os.clock)
+	drivePos: Vector3, -- where it put the boat
 }
 local boats: { [Model]: { [string]: Boat } } = {}
 local byModel: { [Model]: Boat } = {}
@@ -351,7 +355,7 @@ local function make(raft: Model, kind: string)
 	end
 	local model, seat = build(raft, kind, home)
 	local _, yaw, _ = home:ToOrientation()
-	local b: Boat = { raft = raft, kind = kind, model = model, seat = seat, sim = BoatSim.New(home.Position, yaw), home = home, idleSince = os.clock(), sentAt = 0, posedAt = 0 }
+	local b: Boat = { raft = raft, kind = kind, model = model, seat = seat, sim = BoatSim.New(home.Position, yaw), home = home, idleSince = os.clock(), sentAt = 0, posedAt = 0, free = BoatSim.Free(model, SEA_Y), driveT = 0, driveAt = 0, drivePos = home.Position }
 	boats[raft] = boats[raft] or {}
 	boats[raft][kind] = b
 	byModel[model] = b
@@ -364,8 +368,11 @@ local function make(raft: Model, kind: string)
 			end)
 			sitPart:GetPropertyChangedSignal("Occupant"):Connect(function()
 				prompt.Enabled = sitPart.Occupant == nil
-				if sitPart == (seat :: any) and seat.Occupant == nil then
-					b.idleSince = os.clock()
+				if sitPart == (seat :: any) then
+					b.driveT, b.driveAt = 0, 0 -- a new driver starts fresh
+					if seat.Occupant == nil then
+						b.idleSince = os.clock()
+					end
 				end
 			end)
 		end
@@ -386,7 +393,7 @@ local function openWater(at: Vector3): boolean
 	return BoatSim.OpenWater(at, SEA_Y)
 end
 local function blocked(b: Boat, from: Vector3, dir: Vector3, dist: number): boolean
-	return BoatSim.Blocked(b.model, from, dir, dist)
+	return BoatSim.Blocked(b.model, from, dir, dist) ~= nil
 end
 
 -- Every rider flies off the boat (up and over the bow) and takes a little damage.
@@ -432,12 +439,13 @@ local function stepBoat(b: Boat, dt: number, now: number, serverNow: number)
 	local driving = seat.Occupant ~= nil
 	local throttle = if driving then seat.ThrottleFloat else 0
 	local steer = if driving then seat.SteerFloat else 0
-	local speedFrac, fwd, _side, bumped = BoatSim.Step(sim, info, throttle, steer, dt, BoatSim.Free(b.model, SEA_Y))
+	local fwd0 = sim.vel:Dot(BoatSim.Look(sim.yaw))
+	local speedFrac, fwd, _side, impact = BoatSim.Step(sim, info, throttle, steer, dt, b.free)
 	local look = BoatSim.Look(sim.yaw)
-	if bumped and serverNow - sim.bumpAt > 0.3 then
-		splash(b, speedFrac)
-		if math.abs(fwd) >= info.Speed * Config.BOAT_CRASH_FRACTION then
-			crash(b, look * (if fwd >= 0 then 1 else -1)) -- too fast: everyone flies off
+	if impact > 0 and serverNow - sim.bumpAt > 0.3 then
+		splash(b, math.clamp(impact / info.Speed, 0, 1))
+		if impact >= info.Speed * Config.BOAT_CRASH_FRACTION then
+			crash(b, look * (if fwd0 >= 0 then 1 else -1)) -- hit a wall too fast: everyone flies off
 		end
 		sim.bumpAt = serverNow
 	end
@@ -467,7 +475,7 @@ local function stepBoat(b: Boat, dt: number, now: number, serverNow: number)
 	end
 	-- the server's own copy (prompts, distance checks, riders on the server) moves 10 times a second; each client
 	-- sets the look, spins the airboat fan and runs the wake and spray every frame itself (BoatView.client)
-	if now - b.posedAt >= 0.1 then
+	if now - b.posedAt >= (if moving then 0.1 else 2) then
 		b.posedAt = now
 		b.model:PivotTo(BoatSim.Pose(sim, info, serverNow, HULL_Y))
 	end
@@ -490,22 +498,37 @@ end
 local function finiteV(v: any): boolean
 	return typeof(v) == "Vector3" and finite(v.X) and finite(v.Y) and finite(v.Z)
 end
-local function onDrive(player: Player, model: any, pos: any, yaw: any, vel: any, yawRate: any)
+local function onDrive(player: Player, model: any, pos: any, yaw: any, vel: any, yawRate: any, t: any)
 	local b = typeof(model) == "Instance" and byModel[model :: Model]
-	if not b or not finiteV(pos) or not finite(yaw) or not finiteV(vel) or not finite(yawRate) then
+	if not b or not finiteV(pos) or not finite(yaw) or not finiteV(vel) or not finite(yawRate) or not finite(t) then
 		return
+	end
+	local serverNow = workspace:GetServerTimeNow()
+	if t <= b.driveT or t > serverNow + 1 then
+		return -- an old message that came late (unreliable messages can swap order), or a made-up time
 	end
 	local hum = b.seat.Occupant
 	if not hum or hum.Parent ~= player.Character then
 		return -- only the one at the wheel
 	end
 	local info = Config.BOATS[b.kind]
+	local H = Config.BOAT_HANDLING
 	local flatVel = Vector3.new(vel.X, 0, vel.Z)
-	if flatVel.Magnitude > info.Speed * 1.1 or math.abs(yawRate) > info.Turn * 1.5 then
-		return
+	local look, right = BoatSim.Look(yaw)
+	if math.abs(flatVel:Dot(look)) > info.Speed * 1.1 or math.abs(flatVel:Dot(right)) > info.Speed * H.MaxSlide + 1
+		or math.abs(yawRate) > info.Turn * 1.5 then
+		return -- faster than the boat goes (forward and sliding are checked apart: a hard drift is legal)
 	end
+	local now = os.clock()
 	local sim = b.sim
 	local flatPos = Vector3.new(pos.X, sim.pos.Y, pos.Z)
+	if b.driveAt > 0 then
+		-- no further than the boat could go since the last message (no teleports, however many are sent)
+		local since = math.clamp(now - b.driveAt, 0, 0.5)
+		if (flatPos - b.drivePos).Magnitude > info.Speed * 1.2 * since + 2.5 then
+			return
+		end
+	end
 	local gap = flatPos - sim.pos
 	if gap.Magnitude > 10 + info.Speed * 0.35 then
 		return -- too far from where the server has it: the client snaps back to the server's boat
@@ -513,6 +536,7 @@ local function onDrive(player: Player, model: any, pos: any, yaw: any, vel: any,
 	if gap.Magnitude > 0.05 and (blocked(b, sim.pos, gap.Unit, gap.Magnitude) or not openWater(flatPos)) then
 		return
 	end
+	b.driveT, b.driveAt, b.drivePos = t, now, flatPos
 	sim.pos, sim.yaw, sim.vel, sim.yawRate = flatPos, yaw, flatVel, yawRate
 end
 
@@ -540,7 +564,7 @@ function BoatService.Init()
 	stateEvent.Name = "BoatState" -- server -> all: (model, pos, yaw, vel, yawRate, thr, steer, bumpAt, serverTime)
 	stateEvent.Parent = remotes
 	driveEvent = Instance.new("UnreliableRemoteEvent")
-	driveEvent.Name = "BoatDrive" -- driver -> server: (model, pos, yaw, vel, yawRate), checked in onDrive
+	driveEvent.Name = "BoatDrive" -- driver -> server: (model, pos, yaw, vel, yawRate, serverTime), checked in onDrive
 	driveEvent.Parent = remotes
 	driveEvent.OnServerEvent:Connect(onDrive)
 end

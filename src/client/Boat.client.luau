@@ -59,6 +59,7 @@ warnStroke.Parent = warnCard
 local boatConn: RBXScriptConnection? = nil
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local driveTrack: AnimationTrack? = nil
+local loaded: { [Animator]: AnimationTrack } = {}
 local driveAnim = Instance.new("Animation")
 driveAnim.AnimationId = Config.BOAT_DRIVE_ANIM
 
@@ -90,12 +91,22 @@ local function watch(char: Model)
 			-- at the wheel: hands on the handlebars (the track plays from our own character, so everyone sees it)
 			local animator = hum:FindFirstChildOfClass("Animator")
 			if driver and animator then
-				local ok, track = pcall(function()
-					return animator:LoadAnimation(driveAnim)
-				end)
-				if ok and track then
-					track.Priority = Enum.AnimationPriority.Action
-					track.Looped = true
+				local track = loaded[animator]
+				if not track then -- load once per character, reuse each time you take the wheel
+					local ok, t = pcall(function()
+						return animator:LoadAnimation(driveAnim)
+					end)
+					if ok and t then
+						t.Priority = Enum.AnimationPriority.Action
+						t.Looped = true
+						loaded[animator] = t
+						animator.Destroying:Connect(function()
+							loaded[animator] = nil
+						end)
+						track = t
+					end
+				end
+				if track then
 					track:Play(0.3)
 					driveTrack = track
 				end

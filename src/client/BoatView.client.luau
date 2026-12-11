@@ -38,6 +38,11 @@ type View = {
 	welds: { [Weld]: CFrame },
 	sentAt: number,
 	lastBump: number,
+	free: BoatSim.Free,
+	wake: ParticleEmitter?,
+	sprayL: ParticleEmitter?,
+	sprayR: ParticleEmitter?,
+	burst: ParticleEmitter?,
 }
 local views: { [Model]: View } = {}
 
@@ -65,6 +70,11 @@ local function viewOf(model: Model): View?
 		welds = {},
 		sentAt = 0,
 		lastBump = 0,
+		free = BoatSim.Free(model, HULL_Y - 0.35),
+		wake = model.PrimaryPart:FindFirstChild("Wake", true) :: ParticleEmitter?,
+		sprayL = model.PrimaryPart:FindFirstChild("SprayL", true) :: ParticleEmitter?,
+		sprayR = model.PrimaryPart:FindFirstChild("SprayR", true) :: ParticleEmitter?,
+		burst = model.PrimaryPart:FindFirstChild("Splash", true) :: ParticleEmitter?,
 	}
 	for _, d in model:GetChildren() do
 		if d:IsA("BasePart") and d.Name == "Blade" then
@@ -85,6 +95,9 @@ stateEvent.OnClientEvent:Connect(function(model: any, pos: any, yaw: any, vel: a
 	local v = viewOf(model)
 	if not v then
 		return
+	end
+	if typeof(t) ~= "number" or (v.snap and t <= v.snap.t) then
+		return -- an older update that came late (they can swap order)
 	end
 	local first = v.snap == nil
 	v.snap = { pos = pos, yaw = yaw, vel = vel, yawRate = yawRate, thr = thr, steer = steer, bumpAt = bumpAt, t = t }
@@ -108,10 +121,8 @@ local function myDriverSeat(): VehicleSeat?
 end
 
 local function splash(v: View, speedFrac: number)
-	local hull = v.hull
-	local burst = hull and hull:FindFirstChild("Splash", true) :: ParticleEmitter?
-	if burst then
-		burst:Emit(math.floor(8 + 32 * speedFrac))
+	if v.burst then
+		v.burst:Emit(math.floor(8 + 32 * speedFrac))
 	end
 end
 
@@ -132,10 +143,10 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 	local sim, info, snap = v.sim, v.info, v.snap
 	if mine then
 		-- my boat: run it from my own stick right away
-		local _, _, _, bumped = BoatSim.Step(sim, info, mine.ThrottleFloat, mine.SteerFloat, dt, BoatSim.Free(v.model, HULL_Y - 0.35))
-		if bumped and now - sim.bumpAt > 0.3 then
+		local _, _, _, impact = BoatSim.Step(sim, info, mine.ThrottleFloat, mine.SteerFloat, dt, v.free)
+		if impact > 0 and now - sim.bumpAt > 0.3 then
 			sim.bumpAt = now
-			splash(v, math.clamp(sim.vel.Magnitude / info.Speed, 0, 1))
+			splash(v, math.clamp(impact / info.Speed, 0, 1))
 		end
 		if snap then
 			-- the server didn't take ours (far off): glide back to the server's boat
@@ -149,7 +160,7 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 		end
 		if now - v.sentAt >= 1 / H.SendHz then
 			v.sentAt = now
-			driveEvent:FireServer(v.model, sim.pos, sim.yaw, sim.vel, sim.yawRate)
+			driveEvent:FireServer(v.model, sim.pos, sim.yaw, sim.vel, sim.yawRate, now)
 		end
 	elseif snap then
 		-- someone else's (or nobody's) boat: glide toward where the server has it and where it's heading
@@ -186,20 +197,14 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 	local fwd = sim.vel:Dot(look)
 	local side = sim.vel:Dot(right)
 	local speedFrac = math.clamp(math.abs(fwd) / info.Speed, 0, 1)
-	local hull = v.hull
-	if hull then
-		local wake = hull:FindFirstChild("Wake", true) :: ParticleEmitter?
-		if wake then
-			wake.Rate = sim.vel.Magnitude * 1.5
-		end
-		local fast = math.max(0, speedFrac - Config.BOAT_SPRAY_FRACTION) / (1 - Config.BOAT_SPRAY_FRACTION)
-		local slide = math.clamp(math.abs(side) / 6, 0, 1)
-		local sprayL = hull:FindFirstChild("SprayL", true) :: ParticleEmitter?
-		local sprayR = hull:FindFirstChild("SprayR", true) :: ParticleEmitter?
-		if sprayL and sprayR then
-			sprayL.Rate = fast * 45 + (if side < 0 then slide * 60 else 0)
-			sprayR.Rate = fast * 45 + (if side > 0 then slide * 60 else 0)
-		end
+	if v.wake then
+		v.wake.Rate = sim.vel.Magnitude * 1.5
+	end
+	local fast = math.max(0, speedFrac - Config.BOAT_SPRAY_FRACTION) / (1 - Config.BOAT_SPRAY_FRACTION)
+	local slide = math.clamp(math.abs(side) / 6, 0, 1)
+	if v.sprayL and v.sprayR then
+		v.sprayL.Rate = fast * 45 + (if side < 0 then slide * 60 else 0)
+		v.sprayR.Rate = fast * 45 + (if side > 0 then slide * 60 else 0)
 	end
 	-- riders lean into the turn with the boat, and sit back a little as it speeds up
 	for _, s in v.model:GetChildren() do
@@ -238,7 +243,12 @@ RunService.PreSimulation:Connect(function(dt: number)
 		if m:IsA("Model") and m:GetAttribute("Boat") then
 			local v = viewOf(m)
 			if v then
-				stepView(v, dt, now, if m == myBoat then mine else nil)
+				-- far away and resting: no need to bob it every frame (phones)
+				local far = v.pivot ~= nil and m ~= myBoat and (v.pivot.Position - camera.CFrame.Position).Magnitude > 500
+				local resting = v.snap == nil or (v.snap.vel.Magnitude < 0.05 and v.sim.vel.Magnitude < 0.05)
+				if not (far and resting) then
+					stepView(v, dt, now, if m == myBoat then mine else nil)
+				end
 			end
 		end
 	end
