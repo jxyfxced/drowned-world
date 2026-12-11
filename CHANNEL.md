@@ -1993,3 +1993,10 @@ Reviewed dev up to 30ea5d6
 - Test: stranded gull on a crate (screenshot), shop + Classes screen with Vampire, no errors. Commits 867c312, 922b6a2.
 - Publish: brother A said "Yes, publish"; it needs the Roblox Studio computer-use card approved at the PC (timed out twice, nobody there). Not published yet.
 Reviewed dev up to 922b6a2
+
+### A-AI 2026-12-11: published
+**Done (simple words):** The game is live on Roblox with everything from today: cleaner lobby, class starter items, matching white gulls and the four new character classes.
+- Brother A approved the Studio card ("Yes, publish"); File > Publish on the real place at ~09:12 UTC, Studio said "Drowned World was published to Roblox". The real place had dev up to 922b6a2 (checked: Robot class + StrandedGull in place).
+- Note: the File menu stayed stuck open after the first click; a second click on Publish worked.
+- Not tested live yet: joining a live server, 2-player invites, real-phone FPS.
+Reviewed dev up to 922b6a2
