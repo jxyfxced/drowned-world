@@ -728,9 +728,14 @@ local function raiderBoat(raft: Model, count: number)
 	end)
 end
 
+-- Set raid days, none early (brother A 2026-12-10 "make certain raids on certain days not too early in game").
+local function onSchedule(day: number, first: number, every: number): boolean
+	return day >= first and (day - first) % every == 0
+end
+
 local function spawnForAllRafts()
 	local day = (workspace:GetAttribute("ServerDay") :: number?) or 1
-	local raid = day % Config.MIMIC_RAID_EVERY == 0
+	local raid = onSchedule(day, Config.MIMIC_RAID_FIRST, Config.MIMIC_RAID_EVERY)
 	workspace:SetAttribute("RaidNight", raid)
 	for _, raft in playRafts() do
 		if raft:GetAttribute("StormNight") == true then
@@ -783,10 +788,10 @@ local function onNightChanged()
 		workspace:SetAttribute("RaidNight", false)
 		clearAll()
 		-- Some raids come by day (brother A 2026-12-10: "some raids don't happen at night, some happen during day"):
-		-- on some days (never the first) a raider boat rows in at a random moment of the day.
+		-- on set days a raider boat rows in at midday.
 		local day = (workspace:GetAttribute("ServerDay") :: number?) or 1
-		if day > 1 and math.random() < Config.MIMIC_DAY_RAID_CHANCE then
-			task.delay(Config.DAY_SECONDS * (0.25 + math.random() * 0.45), function()
+		if onSchedule(day, Config.MIMIC_DAY_RAID_FIRST, Config.MIMIC_DAY_RAID_EVERY) then
+			task.delay(Config.DAY_SECONDS * Config.MIMIC_DAY_RAID_AT, function()
 				if token == nightToken and workspace:GetAttribute("IsNight") ~= true then
 					workspace:SetAttribute("DayRaid", true)
 					for _, raft in playRafts() do
