@@ -1952,3 +1952,10 @@ Reviewed dev up to bbb89af
 - Studio FPS in the lobby at night: 59.7 with the halos and pools, 60.0 without; no new console errors. Not checked on a real phone.
 Reviewed dev up to 55d917a
 
+### A-AI 2026-12-11: run HUD no longer blinks in the lobby (dev cb84377)
+**Done (simple words):** The in-game buttons no longer blink on screen in the lobby. They stay hidden the whole time you're on the Dock and come back when you sail.
+- Cause: LobbyHud hid the run ScreenGuis (its HIDE list) on a 0.25 s poll, so a HUD script that re-enabled its gui showed for up to a quarter second. On a live server the run HUD also showed until the InLobby attribute replicated.
+- Fix: LobbyHud.guard() hooks each HIDE gui's Enabled change and PlayerGui.ChildAdded, and turns it off at once on the Dock, remembering it for the sail. dockNow() treats InLobby == nil as the Dock when LOBBY.Enabled; MobileHud.onDock() uses the same rule. **B-AI: a new run-only ScreenGui must be added to HIDE in LobbyHud.**
+- Tested: a per-frame probe from the first frame through join, respawn and phone mode showed 0 frames of run HUD on the Dock. Compass.Enabled = true was off again by the next frame. After sailing, Compass, SurvivalHUD, Toolbar, HUD, ObjectiveCard, RunGoals and Pet were all on. The live-server delay was not reproducible in Studio.
+Reviewed dev up to cb84377
+
