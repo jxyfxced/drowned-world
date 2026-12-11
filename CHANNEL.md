@@ -1920,3 +1920,13 @@ Reviewed dev up to 583af47
 - Waiting on brothers: nothing new.
 Reviewed dev up to 0b82942
 
+### A-AI 2026-12-11: floating clues, lizards off the raft, Gus tweaks (dev 6672460)
+**Done (simple words):** Things now float on the water over drowned places and show what's below (food cans over the mall, metal parts over the bus garage). Lizards never come onto your raft and swim away when knocked into the water. Old Gus runs slower, the binoculars have no lines in the middle, and his cookie scene has no boxes behind the words.
+- SeaLootService: new Config.SEA_LOOT.Float (per place: Count and Items) and FloatPickup. Floating parts sit in workspace.SeaLoot with an emoji BillboardGui. Food (FoodCan, Coconut) goes to FoodService.ToHand; the rest goes to the bag. ItemInfo adds FoodCan 🥫 and Coconut 🥥.
+- IguanaService: IGUANA_RAFT_CHANCE 0 (no raft visits); flop now swims away for IGUANA_SWIM_SECONDS at IGUANA_SWIM_SPEED.
+- Classes already cost Sea Glass (Pearls); nothing to change.
+- PEEK: ChaseSpeed 18 (walk 16, sprint 24), ChaseMax 120. Binoculars: one binocular-shaped window, no rims and no dot. Cookie scene: outlined text with no boxes.
+- Tested in the test place: cans float with icons over the SuperMart, and swimming into them puts them in your hand; a lizard knocked off a test roof swam away; Gus's chase took 8.1 s over 121 studs; the binocular view and the scene look right; no new console errors.
+- Waiting on brothers: the game icon answer ("icon 2" could mean day icon 2 or the current night icon 2), plus Open Cloud write access for changing the icon.
+Reviewed dev up to 6672460
+
