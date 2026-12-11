@@ -99,7 +99,7 @@ local function tool(model: Model, kind: string, hand: CFrame, color: Color3)
 end
 
 -- A standing job character, feet at cf's position, facing cf's look vector. Anchored, no collision.
--- A real character for the class when one is loaded (Config.CLASS_AVATARS; JobsService puts them in
+-- A real character for the class when one is loaded (Shared.Rigs.ClassRigs; JobsService puts them in
 -- ReplicatedStorage.ClassModels): brother A 2026-12-10 "upgrade all classes characters like popular games".
 -- Stands with its feet on cf, facing cf's front (-Z), anchored, no scripts.
 local function avatarFor(job: { [string]: any }, cf: CFrame): Model?
@@ -129,6 +129,12 @@ local function avatarFor(job: { [string]: any }, cf: CFrame): Model?
 	local bottom = flat * CFrame.new(0, -size.Y / 2, 0)
 	m:PivotTo(cf * bottom:ToObjectSpace(m:GetPivot()))
 	m.Name = job.Id
+	-- the class's starter tool in its right hand (the hits show each class holding what it starts with)
+	local look = job.Look or {}
+	local rh = m:FindFirstChild("RightHand")
+	if rh and rh:IsA("BasePart") and look.Tool then
+		tool(m, look.Tool, CFrame.new(rh.Position) * cf.Rotation * CFrame.new(0.1, 0.1, -0.3), look.ToolColor or WHITE)
+	end
 	return m
 end
 

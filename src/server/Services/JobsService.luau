@@ -298,34 +298,66 @@ local function shopPart(model: Model, name: string, size: Vector3, cf: CFrame, c
 	return p
 end
 
--- The class characters (Config.CLASS_AVATARS, Studio AI avatars): loaded once into ReplicatedStorage.ClassModels so
--- the shop mannequins and the Classes picker (JobLook.Build) use them; the block figure stays where one is missing.
+-- The class characters (Shared.Rigs.ClassRigs, Studio AI avatars): built once from their mesh data into
+-- ReplicatedStorage.ClassModels so the shop mannequins and the Classes picker (JobLook.Build) use them; the block
+-- figure stays where one is missing. Each class's meshes load side by side; a class whose mesh fails is skipped.
+local function buildAvatar(id: string, parts: { any }): Model?
+	local AssetService = game:GetService("AssetService")
+	local model = Instance.new("Model")
+	model.Name = id
+	local left, failed = #parts, false
+	for _, def in parts do
+		task.spawn(function()
+			local ok, mp = pcall(function()
+				return AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. def.M), { CollisionFidelity = Enum.CollisionFidelity.Box })
+			end)
+			if ok and mp then
+				local part = mp :: MeshPart
+				part.Name = def.N
+				part.Size = def.S
+				part.CFrame = def.C
+				part.TextureContent = Content.fromUri("rbxassetid://" .. def.T)
+				part.Anchored = true
+				part.CanCollide, part.CanTouch = false, false
+				part.Parent = model
+			else
+				failed = true
+				warn("[JobsService] class avatar mesh failed:", id, def.N, mp)
+			end
+			left -= 1
+		end)
+	end
+	while left > 0 do
+		task.wait()
+	end
+	if failed then
+		model:Destroy()
+		return nil
+	end
+	model.WorldPivot = CFrame.new()
+	return model
+end
+
 local function loadAvatars()
-	local ids = Config.CLASS_AVATARS or {}
-	if next(ids) == nil then
+	local rigs = require(Shared:WaitForChild("Rigs"):WaitForChild("ClassRigs")) :: any
+	if next(rigs) == nil then
 		return
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "ClassModels"
-	for jobId, assetId in ids do
-		local ok, got = pcall(function()
-			return game:GetService("InsertService"):LoadAsset(assetId)
-		end)
-		local body = ok and got and got:FindFirstChildWhichIsA("Model", true)
-		if ok and got and got:FindFirstChildOfClass("Humanoid") then
-			body = got
-		end
-		if body then
-			for _, d in body:GetDescendants() do
-				if d:IsA("LuaSourceContainer") then
-					d:Destroy()
-				end
+	local left = 0
+	for jobId, parts in rigs do
+		left += 1
+		task.spawn(function()
+			local body = buildAvatar(jobId, parts)
+			if body then
+				body.Parent = folder
 			end
-			body.Name = jobId
-			body.Parent = folder
-		else
-			warn("[JobsService] class avatar did not load:", jobId, assetId, got)
-		end
+			left -= 1
+		end)
+	end
+	while left > 0 do
+		task.wait()
 	end
 	folder.Parent = ReplicatedStorage
 	-- swap the block mannequins already standing in the shop

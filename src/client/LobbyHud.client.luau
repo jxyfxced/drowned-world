@@ -363,10 +363,19 @@ list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 list.CanvasSize = UDim2.new()
 list.ScrollBarThickness = 6
 list.Parent = picker
-local listLayout = Instance.new("UIListLayout")
-listLayout.Padding = UDim.new(0, 6)
+-- a grid of picture tiles, each class's face over its price (brother A 2026-12-11: like the hits' class shops)
+local listLayout = Instance.new("UIGridLayout")
+listLayout.CellPadding = UDim2.fromOffset(6, 6)
+listLayout.CellSize = UDim2.new(1 / 3, -6, 0, 86)
 listLayout.SortOrder = Enum.SortOrder.LayoutOrder
 listLayout.Parent = list
+local function fitTiles()
+	local w = list.AbsoluteSize.X
+	if w > 0 then
+		listLayout.CellSize = UDim2.new(1 / 3, -6, 0, math.floor((w / 3 - 6) * 1.15))
+	end
+end
+list:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitTiles)
 
 local middle = Instance.new("Frame")
 middle.Name = "Character"
@@ -377,6 +386,7 @@ middle.Parent = picker
 local view = Instance.new("ViewportFrame")
 view.Name = "View"
 view.BackgroundTransparency = 1
+view.Position = UDim2.fromScale(0, 0.12)
 view.Size = UDim2.fromScale(1, 0.62)
 view.Ambient = Color3.fromRGB(170, 170, 170)
 view.LightColor = Color3.fromRGB(255, 250, 235)
@@ -384,23 +394,28 @@ view.LightDirection = Vector3.new(-0.4, -1, 0.6)
 view.Parent = middle
 local viewCam = Instance.new("Camera")
 viewCam.FieldOfView = 40
-viewCam.CFrame = CFrame.lookAt(Vector3.new(0, 3.4, -13), Vector3.new(0, 3, 0))
+viewCam.CFrame = CFrame.lookAt(Vector3.new(0, 3.3, -10.5), Vector3.new(0, 2.7, 0))
 viewCam.Parent = view
 view.CurrentCamera = viewCam
-local jobName = textLabel(middle, "Name", UDim2.fromScale(0, 0.62), UDim2.fromScale(1, 0.12))
+-- the pedestal the character stands on (a round stage, like the hits' shop stands)
+local stage = Instance.new("Part")
+stage.Name = "Pedestal"
+stage.Shape = Enum.PartType.Cylinder
+stage.Size = Vector3.new(0.8, 4.6, 4.6)
+stage.CFrame = CFrame.new(0, -0.4, 0) * CFrame.Angles(0, 0, math.rad(90))
+stage.Color = Color3.fromRGB(255, 205, 90)
+stage.Material = Enum.Material.SmoothPlastic
+stage.Anchored = true
+stage.Parent = view
+local rim = stage:Clone()
+rim.Name = "PedestalRim"
+rim.Size = Vector3.new(0.5, 5.2, 5.2)
+rim.CFrame = CFrame.new(0, -0.75, 0) * CFrame.Angles(0, 0, math.rad(90))
+rim.Color = Color3.fromRGB(120, 70, 30)
+rim.Parent = view
+local jobName = textLabel(middle, "Name", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.12))
+UiTheme.Text(jobName)
 local jobStars = textLabel(middle, "Stars", UDim2.fromScale(0, 0.74), UDim2.fromScale(1, 0.08), UiTheme.EDGE)
-local exit = Instance.new("TextButton")
-exit.Name = "Exit"
-exit.AnchorPoint = Vector2.new(0.5, 1)
-exit.Position = UDim2.fromScale(0.5, 1)
-exit.Size = UDim2.fromScale(0.7, 0.15)
-exit.TextScaled = true
-exit.Text = "Exit"
-exit.Parent = middle
-UiTheme.Button(exit, "close")
-exit.Activated:Connect(function()
-	picker.Visible = false
-end)
 
 local right = Instance.new("Frame")
 right.Name = "Perks"
@@ -422,10 +437,10 @@ nextText.TextYAlignment = Enum.TextYAlignment.Top
 local action = Instance.new("TextButton")
 action.Name = "Action"
 action.AnchorPoint = Vector2.new(0.5, 1)
-action.Position = UDim2.new(0.5, 0, 1, -54)
-action.Size = UDim2.new(1, 0, 0, 44)
+action.Position = UDim2.fromScale(0.5, 1)
+action.Size = UDim2.new(0.86, 0, 0.15, 0)
 action.TextScaled = true
-action.Parent = right
+action.Parent = middle
 local upgrade = Instance.new("TextButton")
 upgrade.Name = "Upgrade"
 upgrade.AnchorPoint = Vector2.new(0.5, 1)
@@ -434,30 +449,60 @@ upgrade.Size = UDim2.new(1, 0, 0, 44)
 upgrade.TextScaled = true
 upgrade.Parent = right
 
-type Row = { id: string, button: TextButton, state: TextLabel }
+type Row = { id: string, button: TextButton, state: TextLabel, face: ViewportFrame }
 local rows: { Row } = {}
 local shown: Model? = nil
+local shownBase = CFrame.new()
 local refreshPicker: () -> ()
+
+-- A tile's picture: the class character's head and shoulders (the real avatar once ClassModels has it).
+local function paintFace(r: Row)
+	r.face:ClearAllChildren()
+	local job = JobLook.Find(r.id)
+	if not job then
+		return
+	end
+	local m = JobLook.Build(job, CFrame.new())
+	local _, size = m:GetBoundingBox()
+	local h = math.min(size.Y, 6.4)
+	m.Parent = r.face
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	cam.CFrame = CFrame.lookAt(Vector3.new(0.6, h * 0.8, -5.2), Vector3.new(0, h * 0.74, 0))
+	cam.Parent = r.face
+	r.face.CurrentCamera = cam
+end
 
 for i, c in Config.CLASSES do
 	local b = Instance.new("TextButton")
 	b.Name = c.Id
 	b.LayoutOrder = i
-	b.Size = UDim2.new(1, -8, 0, 40)
 	b.Text = ""
 	b.AutoButtonColor = true
 	b.Parent = list
 	UiTheme.Row(b :: any)
-	local name = textLabel(b, "Name", UDim2.new(0, 6, 0, 4), UDim2.new(0.62, -6, 1, -8))
-	name.TextXAlignment = Enum.TextXAlignment.Left
-	name.Text = `{c.Icon} {c.Title}`
-	local state = textLabel(b, "State", UDim2.new(0.62, 0, 0, 6), UDim2.new(0.38, -6, 1, -12), UiTheme.SOFT)
-	state.TextXAlignment = Enum.TextXAlignment.Right
+	local face = Instance.new("ViewportFrame")
+	face.Name = "Face"
+	face.BackgroundTransparency = 1
+	face.Size = UDim2.new(1, 0, 0.78, 0)
+	face.Ambient = Color3.fromRGB(180, 180, 180)
+	face.LightColor = Color3.fromRGB(255, 250, 235)
+	face.LightDirection = Vector3.new(-0.4, -1, 0.6)
+	face.Parent = b
+	local state = textLabel(b, "State", UDim2.new(0, 3, 0.76, 0), UDim2.new(1, -6, 0.22, 0))
+	UiTheme.Text(state)
+	local stroke = Instance.new("UIStroke")
+	stroke.Name = "Picked"
+	stroke.Thickness = 3
+	stroke.Color = UiTheme.EDGE
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = b
 	b.Activated:Connect(function()
 		selected = c.Id
 		refreshPicker()
 	end)
-	table.insert(rows, { id = c.Id, button = b, state = state })
+	local r: Row = { id = c.Id, button = b, state = state, face = face }
+	table.insert(rows, r)
 end
 
 local function lines(t: { string }): string
@@ -476,12 +521,17 @@ refreshPicker = function()
 			elseif c and c.Price[1] > 0 then "💎 " .. c.Price[1]
 			else "FREE"
 		r.button.BackgroundTransparency = if r.id == job.Id then 0 else 0.35
+		local pickedStroke = r.button:FindFirstChild("Picked")
+		if pickedStroke and pickedStroke:IsA("UIStroke") then
+			pickedStroke.Enabled = r.id == job.Id
+		end
 	end
 	if not shown or shown.Name ~= job.Id then
 		if shown then
 			shown:Destroy()
 		end
 		shown = JobLook.Build(job, CFrame.new())
+		shownBase = (shown :: Model):GetPivot()
 		;(shown :: Model).Parent = view
 	end
 	jobName.Text = `{job.Icon} {job.Title}`
@@ -579,12 +629,40 @@ task.spawn(function()
 		local dt = task.wait()
 		if picker.Visible and shown then
 			angle += dt * 0.8
-			shown:PivotTo(CFrame.new(0, 3, 0) * CFrame.Angles(0, math.sin(angle) * 0.6, 0))
+			shown:PivotTo(CFrame.Angles(0, math.sin(angle) * 0.6, 0) * shownBase)
 		end
 	end
 end)
 
+-- tile pictures: drawn the first time the picker opens, and again when the real characters arrive
+local facesDrawn = false
+local function drawFaces()
+	facesDrawn = true
+	fitTiles()
+	for _, r in rows do
+		paintFace(r)
+	end
+end
+task.spawn(function()
+	local models = ReplicatedStorage:WaitForChild("ClassModels", 120)
+	if not models then
+		return
+	end
+	task.wait(1) -- they arrive together
+	if facesDrawn then
+		drawFaces()
+	end
+	if shown then
+		shown:Destroy()
+		shown = nil
+		refreshPicker()
+	end
+end)
+
 local function openPicker(id: string?)
+	if not facesDrawn then
+		drawFaces()
+	end
 	selected = if id and JobLook.Find(id) then id else (player:GetAttribute("Class") :: string?) or Config.CLASS_DEFAULT
 	refreshPicker()
 	picker.Visible = true

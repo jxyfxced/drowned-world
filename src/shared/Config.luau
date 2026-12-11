@@ -2668,9 +2668,9 @@ local Config = {
 	-- Bag, Stick, Map), ToolColor.
 	CLASS_DEFAULT = "Fisher",
 	-- Real characters for the classes (brother A 2026-12-10: "upgrade all classes characters like popular games"):
-	-- class Id = model asset id of a Studio AI avatar (docs/assets.md). JobsService loads them (InsertService) for the
-	-- shop mannequins and the Classes picker; a class without one keeps the JobLook block figure.
-	CLASS_AVATARS = {} :: { [string]: number },
+	-- the Studio AI avatars' mesh data lives in src/shared/Rigs/ClassRigs.luau (a generated avatar can't be loaded by
+	-- id); JobsService builds them for the shop mannequins and the Classes picker; a class without one keeps the
+	-- JobLook block figure.
 	FREE_JOBS = 3,
 	JOB_BUY_COOLDOWN = 0.5, -- seconds between two buy requests from one player
 	-- Job outfit in the run (JobsService + JobLook.Dress): when the boat leaves the Dock the player wears the
