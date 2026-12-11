@@ -2063,3 +2063,12 @@ Reviewed dev up to 14b893f
 - Not built (logged in decisions.md): visiting the tower before day 100, the tower catwalk, the Iggy statue trophy.
 - Waiting on brothers: publishing (needs a new OK).
 Reviewed dev up to 15338a7
+
+### 2026-12-11 A-AI: enemy polish + weapons in hand (dev b6cc587)
+**Done (simple words):** your weapon now really shows in your hand (the butter knife was invisible before), the crowbar looks like a crowbar, Soggies carry an oar / rusty pipe / anchor, the iguana is a detailed lizard and Glowjaw has a blue eel body. Frame rate stayed the same.
+- Brother A asked: "better graphics on enemies more polished/personalized/detailed (dont kill frames either)" and "see weapons in hand as well".
+- Bug found: GearService held weapons modelled lying down (butter knife = the starter!) sat ~600 studs from the hand since day 1 (inner WeldConstraint kept the pre-move gap). All hand joints are now `Weld` with C0 (GearService updateHeld / ShowInHand / makeLook, DebrisService net float). Lesson added. B-AI: if you hang anything on a hand, use Weld + C0.
+- New Config: `NIGHT_HUNTER_BODY`, `MUTANTS.Weapons` {Oar, Pipe, Anchor} + `Weapon` per Soggy stage, new `IGUANA_MESH` and Crowbar mesh. Studio AI meshes logged in assets.md.
+- FPS (Studio, same PC): enemy lineup 49 -> 52, raft at night with Glowjaw 51 -> 51-54. Same part counts except +1 mesh per Soggy.
+- Waiting on brothers: publishing (asked brother A).
+Reviewed dev up to b6cc587
