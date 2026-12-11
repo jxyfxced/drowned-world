@@ -72,47 +72,59 @@ RunService:BindToRenderStep("LobbySky", Enum.RenderPriority.First.Value, apply)
 Lighting:GetPropertyChangedSignal("ClockTime"):Connect(apply)
 
 -- Tiki torches on the Dock (tag LobbyTorch, built by LobbyWorld; brother A 2026-12-11: "add light to lobby like
--- torches", "give torches a better light it gives off but doesn't cause lag"): each flame, its light, its halo and the
--- warm pool on the ground flicker smoothly on their own beat; after dark the light reaches further and the halo and
--- pool show (unlit UI rings, no extra real lights). ~30 times a second, only while you're on the Dock.
+-- torches", "give torches a better light it gives off but doesn't cause lag"): each flame, its light and its halo
+-- flicker smoothly on their own beat. Real lights (torches and the quay lamps, tag LobbyLamp) are on only after dark:
+-- by day they only washed the sand out yellow and cost frames. ~30 times a second, only while you're on the Dock.
 local wasDark: boolean? = nil
-type Torch = { flame: BasePart, light: PointLight?, halo: BillboardGui?, pool: SurfaceGui?, seed: number }
+type Torch = { flame: BasePart, light: PointLight?, halo: BillboardGui?, seed: number }
 local torches: { Torch } = {}
+local lamps: { PointLight } = {}
 local function addTorch(flame: Instance)
 	if not flame:IsA("BasePart") then
 		return
 	end
-	local link = flame:WaitForChild("PoolLink", 5) :: ObjectValue?
-	local poolPart = link and link.Value
 	local halo = flame:FindFirstChild("Glow")
-	local pool = poolPart and poolPart:FindFirstChild("Pool")
 	table.insert(torches, {
 		flame = flame,
 		light = flame:FindFirstChildOfClass("PointLight"),
 		halo = if halo and halo:IsA("BillboardGui") then halo else nil,
-		pool = if pool and pool:IsA("SurfaceGui") then pool else nil,
 		seed = #torches * 1.37 + 0.5,
 	})
-	wasDark = nil -- show or hide this torch's halo and pool on the next beat
+	wasDark = nil -- show or hide this torch's light and halo on the next beat
+end
+local function addLamp(bulb: Instance)
+	local light = bulb:FindFirstChildOfClass("PointLight")
+	if light then
+		table.insert(lamps, light)
+		wasDark = nil
+	end
 end
 for _, f in CollectionService:GetTagged("LobbyTorch") do
-	task.spawn(addTorch, f)
+	addTorch(f)
 end
-CollectionService:GetInstanceAddedSignal("LobbyTorch"):Connect(function(f)
-	task.spawn(addTorch, f)
-end)
+CollectionService:GetInstanceAddedSignal("LobbyTorch"):Connect(addTorch)
+for _, b in CollectionService:GetTagged("LobbyLamp") do
+	addLamp(b)
+end
+CollectionService:GetInstanceAddedSignal("LobbyLamp"):Connect(addLamp)
 
 local flickerWait = 0
 RunService.Heartbeat:Connect(function(dt: number)
 	flickerWait -= dt
-	if flickerWait > 0 or #torches == 0 or not onDock() then
+	if flickerWait > 0 or #torches + #lamps == 0 or not onDock() then
 		return
 	end
 	flickerWait = 1 / 30
 	local t = os.clock()
 	local hour = Lighting.ClockTime
 	local dark = hour < 6.4 or hour > 17.6
-	local base = if dark then 2.2 else 1
+	local switch = dark ~= wasDark
+	wasDark = dark
+	if switch then
+		for _, l in lamps do
+			l.Enabled = dark
+		end
+	end
 	for i = #torches, 1, -1 do
 		local tr = torches[i]
 		if not tr.flame.Parent then
@@ -122,22 +134,23 @@ RunService.Heartbeat:Connect(function(dt: number)
 		-- two slow waves and a quick one: a calm flame with small jumps, never a strobe
 		local n = math.noise(t * 1.6, tr.seed) * 0.6 + math.noise(t * 5.5, tr.seed + 10) * 0.4
 		tr.flame.Transparency = 0.15 + math.abs(n) * 0.3
-		if tr.light then
-			tr.light.Brightness = base * (1 + n * 0.3)
-			tr.light.Range = if dark then 24 else 16
-		end
-		if dark ~= wasDark then
+		if switch then
+			if tr.light then
+				tr.light.Enabled = dark
+			end
 			if tr.halo then
 				tr.halo.Enabled = dark
 			end
-			if tr.pool then
-				tr.pool.Enabled = dark
+		end
+		if dark then
+			if tr.light then
+				tr.light.Brightness = 2.2 * (1 + n * 0.3)
+				tr.light.Range = 24
+			end
+			if tr.halo then
+				local k = 7 + n * 0.8
+				tr.halo.Size = UDim2.new(k, 0, k, 0)
 			end
 		end
-		if dark and tr.halo then
-			local k = 7 + n * 0.8
-			tr.halo.Size = UDim2.new(k, 0, k, 0)
-		end
 	end
-	wasDark = dark
 end)

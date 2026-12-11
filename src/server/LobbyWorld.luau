@@ -6,8 +6,7 @@
 --   z 0..46    the quay (boardwalk): the two domes (Config.LOBBY.PadX, PadZ), lamp posts and bunting
 --   z 50       the marina arch
 --   z 46..170  the sand plaza: spawn (Config.LOBBY.SpawnZ) with glowing arrows to the domes;
---              left: 3 leaderboards (tags LobbyBoard Stat=BestDay / Wins, LobbyMyStats);
---              right: Daily Quests and Badges boards (tags LobbyQuests, LobbyBadges);
+--              a leaderboard each side of the spawn (tag LobbyBoard, Stat = BestDay left / Wins right);
 --              behind the spawn: the Crew Jobs booth (ProximityPrompt "Jobs") and the news wall (the story so far).
 -- Clients fill the boards that differ per player (LobbyHud). Props: Studio AI meshes (Config.LOBBY_MESHES).
 -- Display only, nothing here decides anything.
@@ -141,7 +140,9 @@ local function lamp(parent: Instance, at: Vector3): BasePart
 	light.Range = 18
 	light.Brightness = 1.2
 	light.Color = RGB(255, 220, 150)
+	light.Shadows = false
 	light.Parent = bulb
+	CollectionService:AddTag(bulb, "LobbyLamp") -- LobbySky.client: light on only after dark
 	return bulb
 end
 
@@ -170,8 +171,9 @@ local function torch(parent: Instance, at: Vector3): BasePart
 	light.Shadows = false
 	light.Parent = flame
 	-- Fake light that costs almost nothing (brother A 2026-12-11: "give torches a better light it gives off but doesn't
-	-- cause lag"): a soft halo round the flame and a warm pool of light on the ground under it, each a few see-through
-	-- rings stacked from faint to bright (unlit UI, no extra real lights). LobbySky.client shows them after dark.
+	-- cause lag"): a soft halo round the flame, a few see-through rings stacked from faint to bright (unlit UI, no extra
+	-- real lights). LobbySky.client shows it and the real light only after dark. (A ground glow on an invisible part was
+	-- tried and dropped: an invisible part over the sand let the sea under the Dock show through in daylight.)
 	local function rings(gui: Instance, color: Color3, steps: { { number } })
 		for _, st in steps do -- { size 0..1, transparency }
 			local r = Instance.new("Frame")
@@ -195,22 +197,6 @@ local function torch(parent: Instance, at: Vector3): BasePart
 	halo.Enabled = false
 	halo.Parent = flame
 	rings(halo, RGB(255, 165, 60), { { 1, 0.93 }, { 0.72, 0.88 }, { 0.46, 0.8 }, { 0.24, 0.7 } })
-	local pool = deco(part(parent, "TorchPool", V(18, 0.05, 18), CFrame.new(at + V(0, 0.36, 0)), RGB(255, 170, 80)))
-	pool.Transparency = 1
-	local sg = Instance.new("SurfaceGui")
-	sg.Name = "Pool"
-	sg.Face = Enum.NormalId.Top
-	sg.LightInfluence = 0
-	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	sg.PixelsPerStud = 8
-	sg.MaxDistance = 200
-	sg.Enabled = false
-	sg.Parent = pool
-	rings(sg, RGB(255, 175, 80), { { 1, 0.94 }, { 0.75, 0.9 }, { 0.5, 0.86 }, { 0.28, 0.82 } })
-	local link = Instance.new("ObjectValue")
-	link.Name = "PoolLink"
-	link.Value = pool
-	link.Parent = flame
 	CollectionService:AddTag(flame, "LobbyTorch")
 	return flame
 end
@@ -392,14 +378,16 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		end
 	end
 
-	-- Left: three leaderboards facing the middle.
+	-- Lobby clean-up (brother A 2026-12-11: "give lobby clean up based on how popular games lobby is"): the hits keep
+	-- the lobby small with few things to read (docs/research/study-lobbies-classes.md). Two leaderboards, one each side
+	-- of the spawn facing it; the Your Stats, Daily Quests and Badges boards are gone (the Quests and Badges buttons
+	-- show the same, with a red dot).
 	local boards = {
-		{ Stat = "BestDay", Title = "🏆 TOP DAYS", z = 66 },
-		{ Stat = "Wins", Title = "👑 TOP WINS", z = 92 },
-		{ Stat = nil, Title = "⭐ YOUR STATS", z = 118 },
+		{ Stat = "BestDay", Title = "🏆 TOP DAYS", x = -100, face = 1 },
+		{ Stat = "Wins", Title = "👑 TOP WINS", x = 100, face = -1 },
 	}
 	for _, b in boards do
-		local board = stand(world, "Leaderboard", at(-100, b.z), V(1, 0, 0), 20, 15, RGB(26, 70, 50))
+		local board = stand(world, "Leaderboard", at(b.x, C.SpawnZ - 8), V(b.face, 0, 0), 20, 15, RGB(26, 70, 50))
 		local g = surface(board, 30)
 		local list = Instance.new("UIListLayout")
 		list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -414,52 +402,12 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 			t.LayoutOrder = i
 			t.TextXAlignment = if i == 1 then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
 		end
-		if b.Stat then
-			CollectionService:AddTag(board, "LobbyBoard")
-			board:SetAttribute("Stat", b.Stat)
-		else
-			CollectionService:AddTag(board, "LobbyMyStats")
-		end
+		CollectionService:AddTag(board, "LobbyBoard")
+		board:SetAttribute("Stat", b.Stat)
+		bench(world, CFrame.lookAt(at(b.x + b.face * 20, C.SpawnZ - 8), at(b.x, C.SpawnZ - 8)))
 	end
-	bench(world, CFrame.lookAt(at(-80, 79), at(-100, 79)))
-	bench(world, CFrame.lookAt(at(-80, 105), at(-100, 105)))
 
-	-- Right: Daily Quests and Badges, facing the middle.
-	local quests = stand(world, "QuestBoard", at(100, 74), V(-1, 0, 0), 22, 15, RGB(30, 60, 110))
-	CollectionService:AddTag(quests, "LobbyQuests")
-	local qg = surface(quests, 30)
-	label(qg, "Title", "📜 DAILY QUESTS", UDim2.fromScale(0.04, 0.03), UDim2.fromScale(0.92, 0.18), GOLD)
-	for i = 1, Config.QUESTS_PER_DAY do
-		local t = label(qg, `Quest{i}`, "", UDim2.fromScale(0.05, 0.25 + (i - 1) * 0.2), UDim2.fromScale(0.9, 0.17), WHITE)
-		t.TextXAlignment = Enum.TextXAlignment.Left
-	end
-	label(qg, "Hint", "New quests every day!", UDim2.fromScale(0.05, 0.86), UDim2.fromScale(0.9, 0.1), RGB(180, 220, 255), Enum.Font.GothamBold)
-	local badges = stand(world, "BadgeBoard", at(100, 106), V(-1, 0, 0), 22, 15, RGB(90, 40, 100))
-	CollectionService:AddTag(badges, "LobbyBadges")
-	local bg = surface(badges, 30)
-	label(bg, "Title", "🏅 BADGES", UDim2.fromScale(0.04, 0.03), UDim2.fromScale(0.92, 0.18), GOLD)
-	local grid = Instance.new("Frame")
-	grid.Name = "Grid"
-	grid.BackgroundTransparency = 1
-	grid.Position = UDim2.fromScale(0.04, 0.24)
-	grid.Size = UDim2.fromScale(0.92, 0.72)
-	grid.Parent = bg
-	local gl = Instance.new("UIGridLayout")
-	gl.CellSize = UDim2.fromScale(0.155, 0.31)
-	gl.CellPadding = UDim2.fromScale(0.012, 0.03)
-	gl.SortOrder = Enum.SortOrder.LayoutOrder
-	gl.Parent = grid
-	for i, b in Config.BADGES do
-		local t = label(grid, b.Id, b.Icon, UDim2.new(), UDim2.new(), WHITE)
-		t.LayoutOrder = i
-		t.BackgroundTransparency = 0.4
-		t.BackgroundColor3 = RGB(40, 20, 50)
-		t.TextTransparency = 0.7
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.3, 0)
-		corner.Parent = t
-	end
-	umbrella(world, at(78, 90), RGB(255, 120, 150))
+	umbrella(world, at(78, 128), RGB(255, 120, 150))
 	umbrella(world, at(-78, 132), RGB(90, 200, 230))
 
 	-- Behind the spawn: the Crew Jobs booth (walk up: pick a job) and the news wall.

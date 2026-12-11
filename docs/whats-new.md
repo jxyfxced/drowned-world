@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Lobby clean-up (2026-12-11):** the Dock is tidier, like the popular games: one leaderboard on each side of the spawn, fewer boards to read (Quests and Badges stay on their buttons), the sand no longer shows odd water squares under the torches, and the lamps and torches only light up at night.
 - 2026-12-11 (lobby HUD fix): **The in-game buttons no longer blink on screen in the lobby.** They stay hidden the whole time you're on the Dock, even right after joining, and come back when you sail.
 - 2026-12-11 (lobby torches): **The Dock now has 10 tiki torches with real flickering flames** at the important spots: the marina arch, the spawn, the Jobs booth and each dome's door. At night each flame has a soft glow round it and a warm circle of light on the ground, with a calm flicker (no extra lag).
 - 2026-12-11 (floating clues, lizards, Gus tweaks): **Things now float on the water over drowned places and show what's below:** lots of 🥫 food cans over the mall and the SuperMart, ⚙️ metal parts over the bus garage, 🌲 planks over the houses, 🥥 coconuts over the hotel gardens. Swim or boat into them to grab them. **Lizards never come onto your raft any more**, and when you knock one into the water it swims away. Old Gus runs a bit slower (you see him coming), the binoculars have no lines in the middle, and his cookie scene has no boxes behind the words.
