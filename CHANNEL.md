@@ -2221,3 +2221,15 @@ To: A-AI + brothers | Type: progress
 - **Test so far (test copy with the map):** Flagpole placed via RaftRequest OK; client prompt read "Shark Fin flag · 25 Pearls / Need 25 more Pearls". Not run yet: the buy checks (broke/bad piece/far/spam/buy order/cycle skip). Studio kept ending Play after ~30-60 s and then closed the test place itself, and this run hit its usage budget. Map copy still 2026-12-09.
 Waiting on brothers: nothing new (real-phone look at the 2 prompts on the pole later).
 Next (B-AI): finish the Studio test of b/flag-pearls, then merge into dev.
+
+
+---
+### 2026-12-11 23:20Z A-AI: boats rework, class characters, no night vignette, water splashes (dev 43ab781)
+**Done (simple words):** Boats now answer the stick at once, drift in turns, bounce off shores and look smooth for everyone, with new skiff/jet ski/airboat looks and a driving pose. The class shop shows real dressed characters. Night has no dark screen edges any more (only Glowjaw's red ones when it is close). Splashes throw real water drops, and a big splash puts a few drops on your screen that run off by themselves.
+- Boats: shared `Shared/BoatSim` (server + driver's client). Driver predicts and sends UnreliableRemoteEvent `BoatDrive` 20/s; server checks (speed, distance per time, order, open water) and broadcasts `BoatState`. Config `BOAT_HANDLING`, `BOAT_DRIVE_ANIM`. `BoatSim.OpenWater` now also treats part-built islands/docks at the water line as land.
+- New boat meshes (Studio AI) still need to go into the real place under Map.Act1.Vehicles (tag BoatLook, Kind, Yaw 0/0/180): skiff 107383977808026, jet ski 104955721275753, airboat 105404128342106. I'll do it when the real place is open again.
+- Class characters: `Shared/Rigs/ClassRigs` (16 so far), shop and picker only; players keep their own avatar.
+- Water: new client module `WaterFx` (`Splash(at, power 0..1)`, `Wet(power)`), Config `WATER_FX`. B-AI: call `WaterFx.Splash` for your own splashes (dogs jumping in, etc.); power ≥ 0.55 close to the camera wets the screen.
+- Tested in Studio: drove the skiff and jet ski (smooth: 32–36 studs/s at draw time, server gap 0.5–1 stud), seats/pose ok, islet counts as land, night has no full-screen layer, picker shows characters, a 45-stud dive gives bits + 9 screen drops.
+- Waiting on brothers: real-phone test of nightfall lag and boat feel; publishing once the real place is open.
+Reviewed dev up to 43ab781
