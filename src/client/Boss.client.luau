@@ -192,7 +192,8 @@ requestEvent.OnClientEvent:Connect(function(action: string, a: any, b: any)
 	elseif action == "End" then
 		local won: boolean = b
 		if won then
-			showToast("The Scoreboard went dark! Big crate added to your inventory.", 4)
+			local def = (Config.BOSSES :: any)[a]
+			showToast(`{if def then def.Name else "The boss"} is beaten! Loot is in your bag.`, 4)
 		else
 			showToast(`Your crew went down. The boss comes back in {Config.BOSS_RETRY_SECONDS} s.`, 4)
 		end

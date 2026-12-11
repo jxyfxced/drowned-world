@@ -2135,6 +2135,23 @@ local Config = {
 	-- "Day 100 boss"). Each landmark template (tag Landmark) has attribute BossId; the fight looks up its boss here.
 	-- Iggy Rex comes on day 100 and beating him wins the run; the Scoreboard became the mid-game boss (day 50).
 	BOSS_DAY100 = "Iggy",
+	-- Helpers join boss fights (story.md §4-up idea 4; BossService): rescued helpers on your raft help.
+	-- Healer: once each new phase, everyone fighting gets full health. Thrower: ThrowDelay s after a weak spot opens he
+	-- throws a ball at it (ThrowShare x one hit's damage). Lines show over the boss bar (BossHitArrow.client).
+	-- Call a boss yourself (story.md §4-up ideas 1 + 5; ExploreService + BossService.Call): ring the church bell
+	-- BellRings times within BellWindow seconds = the Scoreboard; the water tower siren = Iggy Rex. A beaten boss comes
+	-- back as a rematch with one more star (max 3). Per star: Health x, attack Gap x (smaller = faster), Loot x.
+	BOSS_CALL = {
+		BellRings = 3,
+		BellWindow = 12,
+		Stars = {
+			{ Health = 1, Gap = 1, Loot = 1 },
+			{ Health = 1.4, Gap = 0.85, Loot = 1.6 },
+			{ Health = 1.8, Gap = 0.7, Loot = 2.4 },
+		},
+	},
+	BOSS_HELPERS = { Healer = "Nurse June", HealLine = "Hold still, sweetie! All better!", Thrower = "Coach Dale",
+		ThrowLine = "Hustle! Right in the weak spot!", ThrowDelay = 1.2, ThrowSeconds = 0.7, ThrowShare = 1 },
 	BOSS_MIDGAME = { Id = "Boss1", Day = 50, Delay = 25 }, -- comes this many seconds after that day's dawn
 	BOSSES = {
 		Boss1 = {

@@ -22,10 +22,27 @@ local RaftService = require(script.Parent:WaitForChild("RaftService"))
 
 local ExploreService = {}
 
+
 local remote: RemoteEvent
 local folder: Folder
 local built: { [Model]: Model } = {}
 local lamps: { BasePart } = {}
+
+-- Call a boss (story.md §4-up idea 1): noise wakes Hollow creatures. BossService is loaded late (it needs a lot).
+local CALL_WORDS: { [string]: { string } } = {
+	Coming = { "Something big is coming!", "Get ready on your raft!" },
+	Busy = { "A boss is already here!", "Fight it first!" },
+	Beaten = { "It's beaten already!", "The town is quiet now." },
+	Wait = { "Nothing answers...", "Try again soon, from your raft's town." },
+}
+local function callBoss(player: Player, bossId: string)
+	local ok, Boss = pcall(require, script.Parent:WaitForChild("BossService") :: ModuleScript)
+	if not ok or not Boss.Call then
+		return
+	end
+	local said = CALL_WORDS[Boss.Call(player, bossId)] or CALL_WORDS.Wait
+	remote:FireClient(player, "Note", said[1], said[2])
+end
 
 local WHITE = Color3.fromRGB(240, 238, 230)
 local RED = Color3.fromRGB(205, 60, 50)
@@ -172,6 +189,41 @@ local function buildWaterTower(m: Model, base: CFrame, raft: Model)
 		remote:FireClient(player, "Scope", bino.Position + base.LookVector * 2.6 + Vector3.new(0, 0.6, 0), base.LookVector, bino) -- past the rail
 	end)
 	note(m, base * CFrame.new(0, top + 2.6, 10.2), "Water log", L.Note) -- the far side of the catwalk from the binoculars
+	-- The town's flood siren on the catwalk (§4-up idea 1): sound it and Iggy Rex wakes, any day.
+	local post = part(m, "SirenPost", Vector3.new(0.4, 3, 0.4), base * CFrame.new(-11, top + 2, 0), STEEL, Enum.Material.Metal)
+	local horn = cylinder(m, "Siren", 2.4, 2.2, post.CFrame * CFrame.new(0, 2.2, 0) * CFrame.Angles(0, 0, math.rad(90)), RED, Enum.Material.Metal)
+	horn.CanCollide = false
+	local light = part(m, "SirenLight", Vector3.new(0.9, 0.9, 0.9), post.CFrame * CFrame.new(0, 3.7, 0), Color3.fromRGB(255, 80, 60), Enum.Material.Neon)
+	light.Shape = Enum.PartType.Ball
+	local wail = Instance.new("Sound")
+	wail.SoundId = "rbxassetid://9114024787" -- Damage Zone Alarm 2 (ProSoundEffects), already our "Alert"
+	wail.Volume = 0.8
+	wail.RollOffMinDistance = 40
+	wail.RollOffMaxDistance = 900
+	wail.Parent = horn
+	local siren = Instance.new("ProximityPrompt")
+	siren.ActionText = "Sound it"
+	siren.ObjectText = "🚨 Siren"
+	siren.KeyboardKeyCode = Enum.KeyCode.E
+	siren.HoldDuration = 0.6
+	siren.MaxActivationDistance = 10
+	siren.RequiresLineOfSight = false
+	siren.Parent = horn
+	local lastWail = 0
+	siren.Triggered:Connect(function(player: Player)
+		if os.clock() - lastWail < 4 or RaftService.GetPlayRaft(player) ~= raft then
+			return
+		end
+		lastWail = os.clock()
+		wail:Play()
+		task.spawn(function() -- the light flashes while it wails
+			for i = 1, 8 do
+				light.Color = if i % 2 == 1 then Color3.fromRGB(255, 230, 80) else Color3.fromRGB(255, 80, 60)
+				task.wait(0.3)
+			end
+		end)
+		task.delay(1.5, callBoss, player, Config.BOSS_DAY100)
+	end)
 end
 
 local function buildLighthouse(m: Model, base: CFrame)
@@ -229,7 +281,7 @@ local function buildLighthouse(m: Model, base: CFrame)
 	note(m, base * CFrame.new(0, top + 3.2, -6.4) * CFrame.Angles(0, math.rad(180), 0), "Keeper's log", L.Note)
 end
 
-local function buildChurch(m: Model, base: CFrame)
+local function buildChurch(m: Model, base: CFrame, raft: Model)
 	local L = Config.LANDMARKS.Church
 	-- the hall, half under water, with a pitched roof you can walk on
 	part(m, "Hall", Vector3.new(16, 14, 26), base * CFrame.new(0, 2, 0), WHITE, Enum.Material.SmoothPlastic)
@@ -302,12 +354,28 @@ local function buildChurch(m: Model, base: CFrame)
 	word.Text = "🔔 DONG!"
 	word.Parent = pop
 	local lastRing = 0
-	ring.Triggered:Connect(function()
+	local rings, firstRing = 0, 0
+	local CALL = Config.BOSS_CALL
+	ring.Triggered:Connect(function(player: Player)
 		if os.clock() - lastRing < 2 then
 			return
 		end
 		lastRing = os.clock()
 		sound:Play()
+		-- Ring it BellRings times (within BellWindow s) and the Scoreboard wakes up (§4-up idea 1).
+		if RaftService.GetPlayRaft(player) == raft and CALL then
+			if os.clock() - firstRing > CALL.BellWindow then
+				rings, firstRing = 0, os.clock()
+			end
+			rings += 1
+			word.Text = `🔔 DONG! {rings}/{CALL.BellRings}`
+			if rings >= CALL.BellRings then
+				rings = 0
+				task.delay(1, callBoss, player, Config.BOSS_MIDGAME.Id)
+			end
+		else
+			word.Text = "🔔 DONG!"
+		end
 		pop.Enabled = true
 		task.spawn(function()
 			for i = 1, 6 do -- swing out and back, smaller each time

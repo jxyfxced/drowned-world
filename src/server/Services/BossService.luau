@@ -90,6 +90,7 @@ type Fight = {
 	telegraphs: { BasePart },
 	def: any, -- Config.BOSSES[bossId]
 	phase: number, -- 1 + weak spots broken
+	stars: number, -- 1 = first fight; 2-3 = a rematch (Config.BOSS_CALL.Stars), harder and more loot
 	body: Model?, -- the boss's moving body (Config.BOSSES[id].Body), moved by the server
 	bodyHome: CFrame?, -- the body's fight spot, relative to the anchor
 	tongue: { tip: BasePart, line: BasePart, target: Player?, root: BasePart?, hits: number }?,
@@ -102,6 +103,7 @@ BossService.BossBeaten = beatenEvent.Event
 
 local requestEvent: RemoteEvent
 local fights: { [Model]: Fight } = {}
+local helpersJoin: (Fight) -> () -- Coach Dale's throws (below onRequest)
 local retryAt: { [Model]: number } = {}
 local lastHit: { [Player]: number } = {}
 local wakeHalf: { [Player]: number } = {} -- player -> os.clock() until which a respawn comes back at half health
@@ -873,6 +875,63 @@ local function towerShake(fight: Fight)
 	end
 end
 
+-- Helpers join the fight (story.md §4-up idea 4, brother A 2026-12-11 "yes for better bosses plan"): rescued helpers
+-- standing on this raft (workspace.Camps crew models, attributes Crew / RaftName) help. Config.BOSS_HELPERS.
+local function helperOn(raft: Model, name: string): Model?
+	local camps = workspace:FindFirstChild("Camps")
+	for _, crew in if camps then camps:GetChildren() else {} do
+		if crew:IsA("Model") and crew:GetAttribute("RaftName") == raft.Name and crew:GetAttribute("Crew") == name then
+			return crew
+		end
+	end
+	return nil
+end
+
+local function helperPose(crew: Model, pose: string)
+	local ok, Camp = pcall(require, Services:FindFirstChild("CampService") :: ModuleScript)
+	local npc = crew:FindFirstChildWhichIsA("Model")
+	if ok and Camp and Camp.Pose and npc then
+		pcall(Camp.Pose, npc, pose)
+	end
+end
+
+-- A green sparkle on a healed player for a moment.
+local function sparkle(root: BasePart, color: Color3)
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Color = ColorSequence.new(color)
+	e.Rate = 60
+	e.Lifetime = NumberRange.new(0.6, 1)
+	e.Speed = NumberRange.new(4, 8)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Size = NumberSequence.new(0.6, 0)
+	e.Parent = root
+	task.delay(1.2, function()
+		e.Enabled = false
+		task.wait(1)
+		e:Destroy()
+	end)
+end
+
+-- Nurse June: once a phase, everyone fighting gets back to full health.
+local function juneHeals(fight: Fight)
+	local H = Config.BOSS_HELPERS
+	local crew = H and helperOn(fight.raft, H.Healer)
+	if not crew then
+		return
+	end
+	helperPose(crew, "Cheer")
+	for _, p in fighters(fight) do
+		local root, hum = aliveRoot(p)
+		if root and hum then
+			hum.Health = hum.MaxHealth
+			sparkle(root, Color3.fromRGB(110, 255, 140))
+		end
+	end
+	fight.landmark:SetAttribute("HelperSaid", `{H.Healer}: {H.HealLine}`)
+	fight.landmark:SetAttribute("HelperSaidN", ((fight.landmark:GetAttribute("HelperSaidN") :: number?) or 0) + 1) -- the same line twice still shows
+end
+
 -- A new phase each time a throat flap breaks: a roar, and in the last phase he turns red and gets faster.
 local function setPhase(fight: Fight)
 	local broken = 0
@@ -889,6 +948,11 @@ local function setPhase(fight: Fight)
 	fight.landmark:SetAttribute("Phase", phase)
 	if phase >= 2 then
 		say(fight, "Comeback")
+		task.delay(1.5, function()
+			if running(fight) then
+				juneHeals(fight)
+			end
+		end)
 	end
 	if phase >= 3 and fight.body and not fight.body:FindFirstChild("Angry") then
 		local glow = Instance.new("Highlight")
@@ -982,13 +1046,31 @@ local function endFight(fight: Fight, won: boolean)
 		local anchorCFrame = fight.anchor.CFrame
 		local winId = fight.def.Win or `BossWin{fight.act}`
 		CutsceneService.Play(crew, winId, anchorCFrame)
+		local more = Config.BOSS_CALL.Stars[fight.stars].Loot
+		local reward: { [string]: number } = {}
+		for item, amount in fight.def.Reward or Config.BOSS1_REWARD do
+			reward[item] = math.floor(amount * more)
+		end
+		if fight.stars > 1 then
+			fight.raft:SetAttribute("Stars_" .. fight.bossId, fight.stars) -- trophy level for this run
+		end
 		for _, p in crew do
-			for item, amount in fight.def.Reward or Config.BOSS1_REWARD do
+			for item, amount in reward do
 				InventoryService.Add(p, item, amount)
 			end
-			ShipsLogService.AddEntry(p, fight.def.Log or Config.BOSS1_LOG)
+			ShipsLogService.AddEntry(p, if fight.stars > 1 then `{string.rep("★", fight.stars)} {fight.def.Name} beaten again!` else fight.def.Log or Config.BOSS1_LOG)
 		end
 		beatenEvent:Fire(fight.raft, fight.act, crew, fight.bossId)
+		-- Loot fountain (story.md §4-up idea 6): after the win scene the reward bursts up from the boss's spot,
+		-- lands on the deck and flies to each player (BossHitArrow.client; the items are already in the bag).
+		local burstAt = homeOf(fight).Position
+		task.delay(Cutscenes.Length(winId) + 0.3, function()
+			for _, p in crew do
+				if p.Parent == Players then
+					requestEvent:FireClient(p, "Fountain", burstAt, reward)
+				end
+			end
+		end)
 		local winDef = Cutscenes.Defs[winId]
 		task.delay(if winDef and winDef.SinkAt then winDef.SinkAt else Cutscenes.Length(winId) * 0.5, function()
 			MapService.Remove(fight.landmark, Config.BOSS_SINK_SECONDS)
@@ -1030,7 +1112,8 @@ local function fightLoop(fight: Fight)
 		if not running(fight) then
 			return
 		end
-		task.wait(Config.BOSS_ATTACK_GAP * (if fight.landmark:GetAttribute("Angry") == true then IG.AngrySpeed else 1))
+		task.wait(Config.BOSS_ATTACK_GAP * (if fight.landmark:GetAttribute("Angry") == true then IG.AngrySpeed else 1)
+			* Config.BOSS_CALL.Stars[fight.stars].Gap)
 	end
 end
 
@@ -1073,7 +1156,7 @@ local function findFuses(landmark: Model, maxHealth: number): { Fuse }
 	return list
 end
 
-function BossService.StartFight(raft: Model, which: any): boolean
+function BossService.StartFight(raft: Model, which: any, stars: number?): boolean
 	if fights[raft] or not raft.Parent then
 		return false
 	end
@@ -1110,7 +1193,8 @@ function BossService.StartFight(raft: Model, which: any): boolean
 		MapService.Remove(landmark)
 		return false
 	end
-	local fuseHealth = def.HpPerPlayer * math.clamp(#crew, 1, Config.CREW_SIZE)
+	local star = math.clamp(math.floor(stars or 1), 1, 3)
+	local fuseHealth = def.HpPerPlayer * math.clamp(#crew, 1, Config.CREW_SIZE) * Config.BOSS_CALL.Stars[star].Health
 	local fight: Fight = {
 		raft = raft,
 		act = act,
@@ -1123,6 +1207,7 @@ function BossService.StartFight(raft: Model, which: any): boolean
 		telegraphs = {},
 		def = def,
 		phase = 1,
+		stars = star,
 	}
 	-- A boss with a moving body (Iggy): remember its fight spot, put it on its perch (the tower top) for the intro.
 	local body = if def.Body then landmark:FindFirstChild(def.Body, true) else nil
@@ -1151,7 +1236,8 @@ function BossService.StartFight(raft: Model, which: any): boolean
 	landmark:SetAttribute("BossState", "Intro")
 	landmark:SetAttribute("FusesTotal", #fight.fuses)
 	landmark:SetAttribute("FusesLeft", #fight.fuses)
-	landmark:SetAttribute("Difficulty", def.Difficulty)
+	landmark:SetAttribute("Difficulty", if star > 1 then star else def.Difficulty)
+	landmark:SetAttribute("Stars", star)
 	landmark:SetAttribute("Phase", 1)
 	updateBossHealth(fight)
 	CollectionService:AddTag(landmark, "BossBar")
@@ -1195,9 +1281,39 @@ function BossService.StartFight(raft: Model, which: any): boolean
 		if fight.body then
 			moveArm(fight.body, homeOf(fight), 1.2) -- he jumps down off the tower into the sea by your raft
 		end
+		task.spawn(helpersJoin, fight)
 		fightLoop(fight)
 	end)
 	return true
+end
+
+-- Call a boss yourself (story.md §4-up ideas 1 and 5; ExploreService: the church bell rung BellRings times wakes the
+-- Scoreboard, the water tower siren wakes Iggy Rex). Nothing is locked: any day. Beaten already this run: it comes
+-- back as a rematch, one more star each time (★★, ★★★: harder, faster, more loot). Iggy Rex ends the run when beaten,
+-- so he has no rematch. Returns a short word for the caller to show: "Coming" | "Busy" | "Beaten" | "Wait".
+function BossService.Call(player: Player, bossId: string): string
+	local raft = RaftService.GetPlayRaft(player)
+	if not raft or player:GetAttribute("InLobby") == true then
+		return "Wait"
+	end
+	if fights[raft] then
+		return "Busy"
+	end
+	if retryAt[raft] and os.clock() < retryAt[raft] then
+		return "Wait"
+	end
+	local stars = 1
+	if raft:GetAttribute("Beat_" .. bossId) == true then
+		if bossId == Config.BOSS_DAY100 then
+			return "Beaten"
+		end
+		stars = math.min(((raft:GetAttribute("Stars_" .. bossId) :: number?) or 1) + 1, 3)
+	end
+	local mid = Config.BOSS_MIDGAME
+	if mid and bossId == mid.Id then
+		raft:SetAttribute("Met_" .. mid.Id, true) -- called early: it doesn't come again by itself on its day
+	end
+	return if BossService.StartFight(raft, bossId, stars) then "Coming" else "Wait"
 end
 
 function BossService.IsInFight(raft: Model): boolean
@@ -1206,6 +1322,7 @@ end
 
 -- Requests ----------------------------------------------------------------------
 
+local damageFuse: (Fight, Fuse, number) -> string
 local function reply(player: Player, ok: boolean, reason: string)
 	requestEvent:FireClient(player, "Hit", ok, reason)
 end
@@ -1262,9 +1379,66 @@ local function onRequest(player: Player, action: any, target: any)
 	end
 
 	local damage = GearService.Damage(player, Config.BOSS_HIT_DAMAGE, "Boss")
+	HitMarkerService.Show(player, fuse.part.Position, damage)
+	reply(player, true, damageFuse(fight, fuse, damage))
+end
+
+-- Coach Dale: each time a weak spot opens, he throws a football at it after ThrowDelay (one hit's damage).
+helpersJoin = function(fight: Fight)
+	local H = Config.BOSS_HELPERS
+	if not H then
+		return
+	end
+	local thrown: { [Fuse]: boolean } = {}
+	while running(fight) do
+		task.wait(0.3)
+		local coach = helperOn(fight.raft, H.Thrower)
+		for _, f in fight.fuses do
+			if not (f.open and not f.broken) then
+				thrown[f] = nil
+			elseif coach and not thrown[f] then
+				thrown[f] = true
+				task.delay(H.ThrowDelay, function()
+					local npc = coach:FindFirstChildWhichIsA("Model")
+					local from = if npc then npc:GetPivot().Position + Vector3.new(0, 2, 0) else nil
+					if not (running(fight) and f.open and not f.broken and from) then
+						return
+					end
+					helperPose(coach, "Throw")
+					local ball = Instance.new("Part")
+					ball.Name = "CoachBall"
+					ball.Shape = Enum.PartType.Ball
+					ball.Size = Vector3.new(1.4, 1.4, 1.4)
+					ball.Color = Color3.fromRGB(150, 80, 40)
+					ball.Material = Enum.Material.SmoothPlastic
+					ball.Anchored = true
+					ball.CanCollide = false
+					ball.CanQuery = false
+					ball.Position = from
+					ball.Parent = fight.landmark
+					local to = f.part.Position
+					local t0 = os.clock()
+					while os.clock() - t0 < H.ThrowSeconds do -- an arc
+						local a = (os.clock() - t0) / H.ThrowSeconds
+						ball.Position = from:Lerp(to, a) + Vector3.new(0, math.sin(a * math.pi) * 8, 0)
+						task.wait()
+					end
+					ball:Destroy()
+					if running(fight) and f.open and not f.broken then
+						fight.landmark:SetAttribute("HelperSaid", `{H.Thrower}: {H.ThrowLine}`)
+						fight.landmark:SetAttribute("HelperSaidN", ((fight.landmark:GetAttribute("HelperSaidN") :: number?) or 0) + 1) -- the same line twice still shows
+						damageFuse(fight, f, Config.BOSS_HIT_DAMAGE * H.ThrowShare)
+					end
+				end)
+			end
+		end
+	end
+end
+
+-- Damage a weak spot (a player's hit or a helper's throw). Returns "hit" or "broken" (and ends the phase or fight).
+function damageFuse(fight: Fight, fuse: Fuse, damage: number): string
 	fuse.health -= damage
 	fuse.part:SetAttribute("Health", math.max(fuse.health, 0))
-	HitMarkerService.Show(player, fuse.part.Position, damage)
 	updateBossHealth(fight)
 	glitchScore(fight)
 	local max = (fight.landmark:GetAttribute("MaxHealth") :: number?) or 1
@@ -1276,8 +1450,7 @@ local function onRequest(player: Player, action: any, target: any)
 		say(fight, "Hurt")
 	end
 	if fuse.health > 0 then
-		reply(player, true, "hit")
-		return
+		return "hit"
 	end
 	fuse.broken = true
 	fuse.open = false
@@ -1290,12 +1463,12 @@ local function onRequest(player: Player, action: any, target: any)
 		end
 	end
 	fight.landmark:SetAttribute("FusesLeft", left)
-	reply(player, true, "broken")
 	if left == 0 then
-		endFight(fight, true)
+		task.defer(endFight, fight, true)
 	else
 		setPhase(fight)
 	end
+	return "broken"
 end
 
 local function onHarborReached(player: Player, day: number, _nextAct: number)
@@ -1369,6 +1542,13 @@ local function makeStudioDebugHook()
 		elseif command == "Win" and fight then
 			endFight(fight, true)
 			return true
+		elseif command == "Break" and fight then -- break the first open weak spot (as if the crew hit it to 0)
+			for _, f in fight.fuses do
+				if f.open and not f.broken then
+					return damageFuse(fight, f, f.health)
+				end
+			end
+			return "none open"
 		elseif command == "Attack" and fight and typeof(arg) == "string" and ATTACKS[arg] then
 			ATTACKS[arg](fight)
 			return true

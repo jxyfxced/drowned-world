@@ -537,6 +537,8 @@ local function win(sal: Sal)
 		end
 		ShipsLogService.AddEntry(p, C.LogEntry)
 		remote:FireClient(p, "Won", C.WinLine)
+		-- Loot fountain (story.md §4-up idea 6): his reward bursts out of him and flies to you (BossHitArrow.client).
+		remote:FireClient(p, "Fountain", sal.body.Position + Vector3.new(0, C.Size.Y / 2, 0), C.Reward)
 	end
 end
 
