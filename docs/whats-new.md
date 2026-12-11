@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **2026-12-11 (B-AI):** Your dog can fight for you! Tap ⚔ Attack and your tame dogs run at stray dogs and iguanas near you and bite them (3 bites send a stray swimming, 1 knocks an iguana off its roof). Nothing near? They just follow you.
 - **2026-12-11 (B-AI):** Beat a boss, win a trophy! Beating Shellback, Big Sal or Iggy Rex puts a trophy in your backpack (a red crab claw, a red valve wheel, a little Iggy statue with a crown); put it on a raft floor to show it off. Win a ★★ or ★★★ rematch and the trophy gets more gold stars.
 - **2026-12-11 (B-AI):** Fly your crew's flag! Craft a Flagpole (fire level 1), put it on a raft floor and tap "Change flag" to pick one of 7 flags (Sunny Bay, Sunset, Flamingo, Gator, Lifeguard, Skull Sea, Lemonade).
 - **2026-12-11 (B-AI):** Upper decks now have a striped sun awning on top, like a beach hut. Decks side by side share one big awning.
