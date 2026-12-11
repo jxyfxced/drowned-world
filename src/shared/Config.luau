@@ -109,6 +109,9 @@ local Config = {
 		{ Piece = "Planter", Item = "Planter", Icon = "🌱", Label = "Garden" }, -- grows tomatoes (RAFT_GARDEN)
 		{ Piece = "RainCatcher", Item = "RainCatcher", Icon = "💧", Label = "Water" }, -- makes drinking water (MACHINES)
 		{ Piece = "MissingBoard", Item = "MissingBoard", Icon = "📋", Label = "Board" }, -- found, not crafted
+		{ Piece = "TrophyClaw", Item = "TrophyClaw", Icon = "🦀", Label = "Trophy" }, -- boss trophies (BOSS_TROPHY): won, not crafted
+		{ Piece = "TrophyValve", Item = "TrophyValve", Icon = "🔴", Label = "Trophy" },
+		{ Piece = "TrophyIggy", Item = "TrophyIggy", Icon = "🦎", Label = "Trophy" },
 	},
 	-- Things built ON a floor (brother A 2026-12-10: "machines etc based on fire level to build better base and walls
 	-- and stairs, not too much, no ceilings, popular amounts"). Raft piece attribute "Addon" = kind (RaftService).
@@ -138,6 +141,10 @@ local Config = {
 		-- The MISSING board (brother A 2026-12-11: "an item you pick up into your backpack, then go to base and place on
 		-- a floor, takes up one floor"): found by the gas station, placed like any piece, picked up again to move it.
 		MissingBoard = { Board = true, MaxPerRaft = 1 },
+		-- B-AI ("Show off" row: boss trophy on the raft): won by beating a boss (TrophyService), placed like a decoration.
+		TrophyClaw = { Trophy = true, MaxPerRaft = 1 },
+		TrophyValve = { Trophy = true, MaxPerRaft = 1 },
+		TrophyIggy = { Trophy = true, MaxPerRaft = 1 },
 	},
 	-- Palisade / Gate look (B-AI; FLOOR_ADDONS Palisade/Gate, RaftService buildAddon). Plain parts, our own look: logs
 	-- standing side by side, each a little taller or shorter, a pointed tip, two cross-beams on the deck side.
@@ -181,6 +188,23 @@ local Config = {
 		PalmPot = { Mesh = "rbxassetid://84408388552144", Texture = "rbxassetid://84224362238826", Size = Vector3.new(5, 6.14, 4.95), Yaw = 0 }, -- little palm in a clay pot
 		BeachChair = { Mesh = "rbxassetid://120252913213270", Texture = "rbxassetid://116273313181972", Size = Vector3.new(4, 4.26, 4), Yaw = 0 }, -- striped deck chair under an umbrella
 	} :: { [string]: { Mesh: string, Texture: string, Size: Vector3, Yaw: number } },
+	-- Boss trophies (B-AI, tasks "Show off" row: "boss trophy on the raft"; story.md §4/§4-up). The first time a crew
+	-- beats a boss in a run (raft attribute Beat_<BossId>), TrophyService puts that boss's trophy in the bag of the raft's
+	-- owner (or a crewmate if the owner is away or has a full bag); it is placed on a floor from the backpack's 🔨 Place,
+	-- like a decoration (FLOOR_ADDONS, one of each per raft), X takes it back. Look only, built from parts (TrophyLook):
+	-- a wooden plinth with a gold plate + the boss's piece; gold stars on the plate for a ★★/★★★ rematch win (raft
+	-- attribute Stars_<BossId>). A new run clears Beat_, so the next win gives a new one. Tick = seconds between checks.
+	BOSS_TROPHY = {
+		Tick = 2,
+		Bosses = {
+			Boss1 = { Item = "TrophyClaw", Name = "Shellback's Claw" },
+			BigSal = { Item = "TrophyValve", Name = "Big Sal's Valve" },
+			Iggy = { Item = "TrophyIggy", Name = "Iggy Statue" },
+		} :: { [string]: { Item: string, Name: string } },
+		Log = "🏆 Trophy won: %s! Put it on your raft (backpack 🔨).",
+		Plinth = Color3.fromRGB(120, 78, 46),
+		Gold = Color3.fromRGB(240, 190, 60),
+	},
 	-- Raft flag (B-AI, tasks "Show off" row: flags). A Flagpole placed on a floor flies one of Designs; the crew of
 	-- that raft taps "Change flag" (ChangeDistance studs, ChangeCooldown s per player) for the next one. RaftService
 	-- GetLayout/LoadLayout carry it (field "flag"), but the resume save keeps no add-ons yet, so a rejoin loses it. Stripes = colours top to bottom; Dot = a round badge in the middle.
