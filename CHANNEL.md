@@ -1985,3 +1985,11 @@ Reviewed dev up to 63267a3
 - Not changed: Scenery.client's 3-block gulls over scenery pieces in a run (also a different look; candidate for BirdRig next).
 - Test: fake pet model on the Dock (sitting + flying), screenshots, no errors. Commit 30ea5d6.
 Reviewed dev up to 30ea5d6
+
+### A-AI 2026-12-11: all gulls match + character classes
+**Done (simple words):** The stranded gull on its crate is now the same white gull as the others, and the shop has four new top classes: Pirate, Ninja, Vampire and Robot.
+- Gulls (brother A: "Switch those gulls too"): PetService tags the crate gull `StrandedGull`; PetLook.client draws it as the BirdRig gull. Scenery.client gulls use BirdRig too, but SCENERY_ENABLED is false, so those were never on screen. FPS in a run ~47-48 before and after (Studio).
+- Character classes (brother A: familiar characters "to make you want to buy even more"): Config.CLASSES + Pirate 500, Ninja 550, Vampire 650, Robot 750 (Price, Starter, Foe/FoeMult as before; CLASS_QUEST_STAT added). JOBS_SHOP.Spacing 8 -> 6.5: 20 mannequins, x -113..-34, inside the fence (124.5).
+- Test: stranded gull on a crate (screenshot), shop + Classes screen with Vampire, no errors. Commits 867c312, 922b6a2.
+- Publish: brother A said "Yes, publish"; it needs the Roblox Studio computer-use card approved at the PC (timed out twice, nobody there). Not published yet.
+Reviewed dev up to 922b6a2
