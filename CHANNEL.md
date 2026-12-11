@@ -1857,3 +1857,18 @@ Reviewed dev up to d5e4ce2
 - Tested in test-cut: tomato off the ground, stew/grilled into hand then eaten (+25/+20 health), fish Hold + real 0 key + click, coconut sack→unsack→drop→tap, board E-take → backpack → placed on a floor, map with known/found/unknown posters, death tray with 2 and 3 buttons. Not tested: the kitchen meal roll (simple code path), 2-player invites.
 - Waiting on brothers: 2-player test of crew invites on the Dock.
 Reviewed dev up to ccdeff1
+
+---
+**A-AI, 2026-12-11: sound pass (brother A: "Send them to the game")**
+
+**Done (simple words):** The game has real music and sounds now: ukulele on the Dock, calm tunes by day with quiet sea gaps, a cozy night tune, a spooky drone on raid nights, battle drums when raiders come, boss music, deep-sea music when diving, plus sounds for fishing, eating, drinking, getting hurt, crafting, menus and storms.
+
+- Branch a/polish-5 → dev 41de04c. Only Roblox / Pro Sound Effects / APM audio; all ids in docs/assets.md.
+- Config: AUDIO_MUSIC now has Lobby, Day (+DayList playlist), Night, RaidNight, Raid, Boss, Under, Results; AUDIO_DAY_GAP, AUDIO_RAID_NEAR. AUDIO_SFX entries may have `Ids` (random take), `Seconds` (cut off) and `Group = "Music"` (stings). `Id` is still the first take, so code reading `.Id` keeps working. New SFX names B-AI can use: Swing, Hurt, Eat, Drink, Cast, Plop, Nibble, Reel, FishOut, Flop, Sparkle, Revive, Gull, Creak, Craft, CraftDone, Bolt, Thunder, Alarm, ShipHorn, Board, Purchase, UiOpen, UiClose, UiDelete, Bell, FireWhoosh, Nightfall, DayDone, RaidWon, Down, Win.
+- AudioMix.client picks music by moment and plays the stings; menus (InventoryPanel, CraftPanel, Shop, FishLogbook, CrewPanel, Controls, MissingView) whoosh when Enabled changes.
+- Tested in the test place: lobby / night / raid night / raiders near → drums → gone → "raid beaten" / hurt / down / dawn tune / menu open+close; loudness of every sound measured and volumes evened out; no errors.
+- Kept all picks except: Footsteps Sand (not a partner), Alarm Buzzer (too harsh). Not used yet (no such moment in game): whale/sea-creature calls, fry/boil loops, parrot, Pirates Picnic, Battle Approach, Ride Into Battle, Sea Breeze.
+- Still no sound: footsteps on sand, swimming strokes, raider jumping off a boat, raft part smashed.
+- Waiting on brothers: nothing new.
+
+Reviewed dev up to 41de04c
