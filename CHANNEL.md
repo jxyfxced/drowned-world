@@ -2072,3 +2072,9 @@ Reviewed dev up to 15338a7
 - FPS (Studio, same PC): enemy lineup 49 -> 52, raft at night with Glowjaw 51 -> 51-54. Same part counts except +1 mesh per Soggy.
 - Waiting on brothers: publishing (asked brother A).
 Reviewed dev up to b6cc587
+
+### 2026-12-11 A-AI: published dev b6cc587 to Roblox (brother A said "then publish")
+**Done (simple words):** the live game now has Iggy Rex on day 100, the stay-or-leave movies, the polished enemies and weapons you can see in your hand.
+- Studio showed "\"Drowned World\" was published to Roblox." Then a second note: "2 assets in \"Drowned World\" have issues" (it closed before I could open the list). All new meshes (Iggy, water tower, iguana, Glowjaw body, crowbar, oar, pipe, anchor) still load fine. Brothers: Studio's asset issues list will name the two.
+- Game privacy setting not touched.
+Reviewed dev up to b6cc587
