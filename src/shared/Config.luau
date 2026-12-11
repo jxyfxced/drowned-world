@@ -488,6 +488,20 @@ local Config = {
 	-- Lite mode (LiteMode.client): under BelowFps for SlowSeconds in a row (after Warmup seconds) this device drops
 	-- sun shadows, bloom, sun rays and far blur. Look only.
 	LITE_MODE = { BelowFps = 40, SlowSeconds = 4, Warmup = 20 },
+	-- Water splashes (brother A 2026-12-11: "bits of water to splash, hard splashes get a little water on screen that
+	-- wipes off automatically"). Every splash throws droplets (Splash(at, power 0..1)); a hard one (power >= HardAt)
+	-- close to the camera (Reach + ReachPerPower*power studs) also puts drops on the screen that run down and fade by
+	-- themselves. Drops also come when the camera comes up out of the water. Pictures: WaterFx.luau.
+	WATER_FX = {
+		Droplets = { Min = 6, PerPower = 34 }, -- how many water bits fly up (halved in Lite mode)
+		HardAt = 0.55, -- power from which the screen gets wet
+		Reach = 8, ReachPerPower = 12, -- how close the camera must be (studs)
+		MaxDrops = 10, -- screen drops at once
+		DropLife = { Min = 1.1, Max = 2.4 }, -- seconds a drop stays before it has run off
+		Cooldown = 0.35, -- seconds between two wet-screen bursts
+		SurfaceDrops = 0.6, -- power of the drops when the camera comes up out of the water
+		FallSpeed = { Soft = 12, Hard = 60 }, -- landing in the water: fall speed (studs/s) for power 0 and 1
+	},
 	MIMIC_AGGRO_RANGE = 22, -- studs: a revealed mimic goes for a player this close (else a raft piece)
 	MIMIC_LEASH = 45, -- studs from the raft core: it won't chase a player further out than this
 	MIMIC_ATTACK_RANGE = 5, -- studs from its body centre to the target

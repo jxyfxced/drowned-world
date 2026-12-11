@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local WaterFx = require(script.Parent:WaitForChild("WaterFx"))
 
 local L = Config.SURFACE_LIFE
 local player = Players.LocalPlayer
@@ -75,6 +76,7 @@ local function splash(at: Vector3, size: number, sound: boolean)
 	ring.Color = Color3.fromRGB(235, 250, 255)
 	ring.Transparency = 0.25
 	ring.Parent = folder
+	WaterFx.Splash(Vector3.new(at.X, SEA_Y, at.Z), 0.12)
 	TweenService:Create(ring, TweenInfo.new(0.7, Enum.EasingStyle.Quad), { Size = Vector3.new(0.15, size * 3, size * 3), Transparency = 1 }):Play()
 	task.delay(0.75, function()
 		ring:Destroy()

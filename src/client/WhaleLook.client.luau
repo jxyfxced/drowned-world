@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local WaterFx = require(script.Parent:WaitForChild("WaterFx"))
 
 local W = Config.WHALE
 local player = Players.LocalPlayer
@@ -181,6 +182,7 @@ local function swim(pass: Instance)
 			local head = base * CFrame.new(0, 0, -W.Length * 0.3)
 			local spout = makeSpout(Vector3.new(head.X, surfaceY + 0.5, head.Z))
 			Audio.Play("Splash", spout.Position, 0.55)
+			WaterFx.Splash(spout.Position, 0.9) -- close to a whale's spout: wet screen
 			task.delay(W.SpoutSeconds, function()
 				local e = spout:FindFirstChildOfClass("ParticleEmitter")
 				if e then

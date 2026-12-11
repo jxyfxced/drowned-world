@@ -284,6 +284,10 @@ local function edgeSplash(at: Vector3)
 	e.Parent = p
 	e:Emit(70)
 	pcall(function()
+		local WaterFx = require(script.Parent:WaitForChild("WaterFx")) :: any
+		WaterFx.Splash(Vector3.new(at.X, Config.RAFT_DECK_Y, at.Z), 0.85) -- a storm wave: wet screen when close
+	end)
+	pcall(function()
 		local Audio = require(script.Parent:WaitForChild("Audio")) :: any
 		Audio.Play("Splash", at, 1.2)
 	end)

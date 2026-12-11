@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local BoatSim = require(Shared:WaitForChild("BoatSim"))
+local WaterFx = require(script.Parent:WaitForChild("WaterFx"))
 
 local player = Players.LocalPlayer
 local H = Config.BOAT_HANDLING
@@ -123,6 +124,10 @@ end
 local function splash(v: View, speedFrac: number)
 	if v.burst then
 		v.burst:Emit(math.floor(8 + 32 * speedFrac))
+		local at = v.burst.Parent
+		if at and at:IsA("Attachment") then
+			WaterFx.Splash(at.WorldPosition, speedFrac) -- water bits; a hard crash wets the riders' screens
+		end
 	end
 end
 
