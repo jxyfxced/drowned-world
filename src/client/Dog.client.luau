@@ -62,6 +62,16 @@ panel.Size = UDim2.fromOffset(236, 42)
 panel.BackgroundTransparency = 1
 panel.Visible = false
 panel.Parent = gui
+-- Left of the mini map (top-right corner is the mini map's, brother A 2026-12-11).
+local function besideMap()
+	local cam = workspace.CurrentCamera
+	local px = (Config :: any).MinimapPx(if cam then cam.ViewportSize.Y else 720)
+	panel.Position = UDim2.new(1, -(Config.MINIMAP.Right + px + (if px > 0 then 12 else 0)), panel.Position.Y.Scale, panel.Position.Y.Offset)
+end
+besideMap()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(besideMap)
+end
 local list = Instance.new("UIListLayout")
 list.FillDirection = Enum.FillDirection.Horizontal
 list.HorizontalAlignment = Enum.HorizontalAlignment.Center

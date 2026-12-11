@@ -663,35 +663,37 @@ tipGui.DisplayOrder = 120 -- over the opening movie's bars
 tipGui.Enabled = false
 tipGui:SetAttribute("KeepInCutscene", true) -- the opening movie hides other screens, not this one
 tipGui.Parent = playerGui
-local tip = Instance.new("TextLabel")
+-- Brother A 2026-12-11: "for best with headphones use headphones icon and no background behind text": a headphones
+-- picture, then the words with a thick dark outline straight on the screen (no box).
+local tip = Instance.new("Frame")
 tip.AnchorPoint = Vector2.new(0.5, 0)
 tip.Position = UDim2.new(0.5, 0, 0, 70)
-tip.Size = UDim2.fromOffset(640, 64)
-tip.BackgroundColor3 = Color3.fromRGB(25, 30, 45)
-tip.BackgroundTransparency = 0.15
-tip.Font = UiTheme.TITLE_FONT
-tip.TextSize = 30
-tip.TextColor3 = UiTheme.TEXT
-tip.Text = "🎧 Best with headphones + sound up!"
-tip.Parent = tipGui
-local tipCorner = Instance.new("UICorner")
-tipCorner.CornerRadius = UDim.new(0.5, 0)
-tipCorner.Parent = tip
-UiTheme.Text(tip, 30)
-local tipConstraint = Instance.new("UISizeConstraint")
-tipConstraint.MaxSize = Vector2.new(640, 64)
-tipConstraint.Parent = tip
 tip.Size = UDim2.new(0.94, 0, 0, 64)
-tip.TextScaled = true -- a phone's narrow screen shrinks the words to fit the pill
+tip.BackgroundTransparency = 1
+tip.Parent = tipGui
+local tipConstraint = Instance.new("UISizeConstraint")
+tipConstraint.MaxSize = Vector2.new(560, 64)
+tipConstraint.Parent = tip
+local tipIcon = Instance.new("TextLabel")
+tipIcon.Name = "Icon"
+tipIcon.BackgroundTransparency = 1
+tipIcon.Size = UDim2.fromOffset(64, 64)
+tipIcon.TextScaled = true
+tipIcon.Parent = tip
+Icons.Put(tipIcon, "🎧", 2)
+local tipText = Instance.new("TextLabel")
+tipText.Name = "Words"
+tipText.BackgroundTransparency = 1
+tipText.Position = UDim2.fromOffset(74, 0)
+tipText.Size = UDim2.new(1, -74, 1, 0)
+tipText.TextXAlignment = Enum.TextXAlignment.Left
+tipText.Text = "Best with headphones!"
+tipText.TextScaled = true -- a phone's narrow screen shrinks the words to fit
+tipText.Parent = tip
+UiTheme.Text(tipText, 34, 3.5)
 local tipFit = Instance.new("UITextSizeConstraint")
-tipFit.MaxTextSize = 30
-tipFit.Parent = tip
-local tipPad = Instance.new("UIPadding")
-tipPad.PaddingLeft = UDim.new(0, 18)
-tipPad.PaddingRight = UDim.new(0, 18)
-tipPad.PaddingTop = UDim.new(0, 10)
-tipPad.PaddingBottom = UDim.new(0, 10)
-tipPad.Parent = tip
+tipFit.MaxTextSize = 40
+tipFit.Parent = tipText
 local tipUntil = 0
 local function showTip(seconds: number)
 	tipUntil = math.max(tipUntil, os.clock() + seconds)

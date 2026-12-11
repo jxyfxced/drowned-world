@@ -425,7 +425,8 @@ function UiTheme.HideTab(parent: Instance, groups: { { any } }, anchorX: number,
 		dot.Visible = hidden and waiting
 		for i, g in groups do
 			local frame = g[1] :: GuiObject
-			local goal = if hidden then homes[i] + (g[2] :: UDim2) else homes[i]
+			local home = if g[3] then (g[3] :: () -> UDim2)() else homes[i] -- optional: a home that moves with the screen
+			local goal = if hidden then home + (g[2] :: UDim2) else home
 			if animate then
 				TweenService:Create(frame, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { Position = goal }):Play()
 			else

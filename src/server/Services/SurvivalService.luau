@@ -123,7 +123,7 @@ local function tick(player: Player, dt: number)
 	local hunger = (player:GetAttribute("Hunger") :: number?) or 0
 	local thirst = (player:GetAttribute("Thirst") :: number?) or 0
 
-	local emptyMeters = (if hunger <= 0 then 1 else 0) + (if thirst <= 0 then 1 else 0)
+	local emptyMeters = (if hunger <= 0 then 1 else 0) + (if thirst <= 0 then Config.THIRST_DAMAGE_MULT else 0)
 	if emptyMeters > 0 then
 		if safe(humanoid) then
 			return

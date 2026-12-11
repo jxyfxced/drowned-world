@@ -26,8 +26,18 @@ gui.Parent = player:WaitForChild("PlayerGui")
 local bar = Instance.new("Frame")
 bar.Name = "Bar"
 bar.AnchorPoint = Vector2.new(1, 0)
-bar.Position = UDim2.new(1, -14, 0, 8) -- top-right corner, level with the compass (the "You found" feed is below)
+bar.Position = UDim2.new(1, -14, 0, 8) -- top-right, under the mini map (set below)
 bar.Size = UDim2.fromOffset(190, 44)
+-- Under the mini map (brother A 2026-12-11: "mini map goes far top right").
+local function underMap()
+	local cam = workspace.CurrentCamera
+	local px = (Config :: any).MinimapPx(if cam then cam.ViewportSize.Y else 720)
+	bar.Position = UDim2.new(1, -14, 0, Config.MINIMAP.Top + px + (if px > 0 then 8 else 0))
+end
+underMap()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(underMap)
+end
 bar.BackgroundColor3 = UiTheme.BODY
 bar.BackgroundTransparency = 0.15
 bar.Parent = gui

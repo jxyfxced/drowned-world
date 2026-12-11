@@ -36,7 +36,10 @@ local Config = {
 	MAX_HUNGER = 100,
 	MAX_THIRST = 100,
 	HUNGER_DRAIN_PER_SEC = 100 / 480, -- full -> empty in 2 days
-	THIRST_DRAIN_PER_SEC = 100 / 240, -- full -> empty in 1 day
+	-- Thirst (brother A 2026-12-11: "thirst kills too quickly for how hard it is to find water"): was 100 / 240 (empty in
+	-- 1 day, then 2 health a second); now empty in 2 days like hunger, and an empty thirst bar hurts half as fast.
+	THIRST_DRAIN_PER_SEC = 100 / 480, -- full -> empty in 2 days
+	THIRST_DAMAGE_MULT = 0.5, -- share of STARVE_DAMAGE_PER_SEC an empty thirst bar does
 	STARVE_DAMAGE_PER_SEC = 2, -- per empty meter (hunger and thirst stack)
 	HEALTH_REGEN_PER_SEC = 0.5, -- only while hunger and thirst are both above the threshold
 	REGEN_THRESHOLD = 0.5, -- fraction of max
@@ -102,6 +105,7 @@ local Config = {
 		{ Piece = "PalmPot", Item = "PalmPot", Icon = "🌴", Label = "Palm" },
 		{ Piece = "BeachChair", Item = "BeachChair", Icon = "⛱️", Label = "Chair" },
 		{ Piece = "Planter", Item = "Planter", Icon = "🌱", Label = "Garden" }, -- grows tomatoes (RAFT_GARDEN)
+		{ Piece = "RainCatcher", Item = "RainCatcher", Icon = "💧", Label = "Water" }, -- makes drinking water (MACHINES)
 		{ Piece = "MissingBoard", Item = "MissingBoard", Icon = "📋", Label = "Board" }, -- found, not crafted
 	},
 	-- Things built ON a floor (brother A 2026-12-10: "machines etc based on fire level to build better base and walls
@@ -120,6 +124,9 @@ local Config = {
 		PalmPot = { Decor = true, MaxPerRaft = 3 },
 		BeachChair = { Decor = true, MaxPerRaft = 3 },
 		Planter = { Decor = true, Garden = true, MaxPerRaft = 4 }, -- raft garden: see RAFT_GARDEN
+		-- The water maker (brother A 2026-12-11: "something to make waters can be crafted like a dispenser"): crafted,
+		-- sits in the bag, placed on one floor; MachineService turns it into a working Rain Catcher (MACHINES).
+		RainCatcher = { Machine = "RainCatcher", MaxPerRaft = 2 },
 		-- The MISSING board (brother A 2026-12-11: "an item you pick up into your backpack, then go to base and place on
 		-- a floor, takes up one floor"): found by the gas station, placed like any piece, picked up again to move it.
 		MissingBoard = { Board = true, MaxPerRaft = 1 },
@@ -240,7 +247,7 @@ local Config = {
 		GasMedium = { Weight = 3, Min = 1, Max = 1 },
 		GasBig = { Weight = 1, Min = 1, Max = 1 },
 		-- Drinks (brother A 2026-12-09): hook one and you drink it right away (DRINK_ITEMS). The big cup is rare.
-		WaterBottle = { Weight = 8, Min = 1, Max = 1 },
+		WaterBottle = { Weight = 14, Min = 1, Max = 1 }, -- was 8 (brother A 2026-12-11: water too hard to find)
 		MegaCup = { Weight = 2, Min = 1, Max = 1 },
 		-- Floating food (brother A 2026-12-10: "also add floating foods too"): hook one and you eat it (FLOAT_FOOD_ITEMS).
 		Coconut = { Weight = 8, Min = 1, Max = 1 },
@@ -553,7 +560,7 @@ local Config = {
 		BigSack = "Gear", LifeJacket = "Gear", BarnacleArmor = "Gear",
 		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft",
 		Torch = "Light", Lantern = "Light",
-		Flamingo = "Decor", PalmPot = "Decor", BeachChair = "Decor", Planter = "Decor",
+		Flamingo = "Decor", PalmPot = "Decor", BeachChair = "Decor", Planter = "Decor", RainCatcher = "Raft",
 		Dinghy = "Boats", JetSki = "Boats", Airboat = "Boats",
 		Rope = "Materials",
 	} :: { [string]: string },
@@ -580,6 +587,7 @@ local Config = {
 		{ Name = "PalmPot", Tier = 2, Amount = 1, Cost = { Plank = 2, Junk = 2 } },
 		{ Name = "BeachChair", Tier = 2, Amount = 1, Cost = { Plank = 3, Plastic = 2 } },
 		{ Name = "Planter", Tier = 1, Amount = 1, Cost = { Plank = 3, Junk = 1 } }, -- raft garden (RAFT_GARDEN)
+		{ Name = "RainCatcher", Tier = 1, Amount = 1, Cost = { Plastic = 4, Rope = 1 } }, -- water maker (MACHINES.RainCatcher)
 		{ Name = "Dinghy", Tier = 2, Amount = 1, Cost = { Plank = 8, Plastic = 4, Scrap = 3 } }, -- a boat to drive (BoatService)
 		{ Name = "JetSki", Tier = 3, Amount = 1, Cost = { Plastic = 8, Scrap = 6, Rope = 1 } }, -- fast, 2 seats
 		{ Name = "Airboat", Tier = 4, Amount = 1, Cost = { Plank = 10, Scrap = 8, Plastic = 4, Rope = 2 } }, -- big fan, 4 seats
@@ -1106,10 +1114,11 @@ local Config = {
 	-- Distance below, the PLACE_RINGS limits and MISSING_KNOWN_DISTANCE are multiplied by this once, at the end of
 	-- this file, so all code sees the same spread-out town. 1 = the old size. Buildings keep their size.
 	MAP_SPREAD = 1.35,
-	-- Mini map (Minimap.client, brother A 2026-12-11 "a mini map available to find"): round, on the left under the
-	-- bars, turns with your view. Size/Top = shares of the screen height; IconSize = share of the map; Range = studs
-	-- from you to the rim (further sits on the rim). Tap it or M: the big map (north up, whole town).
-	MINIMAP = { Enabled = true, Left = 16, Top = 0.43, Size = 0.2, IconSize = 0.17, Range = 500,
+	-- Mini map (Minimap.client, brother A 2026-12-11 "a mini map available to find", then "mini map goes far top
+	-- right"): round, in the top-right corner, turns with your view. Its width = screen height x Size, kept between
+	-- MinPx and MaxPx (HudLayout and RunGoals line up under / beside it with the same rule: Config.MinimapPx).
+	-- IconSize = share of the map; Range = studs from you to the rim (further sits on the rim). Tap it or M: the big map.
+	MINIMAP = { Enabled = true, Right = 14, Top = 8, Size = 0.2, MinPx = 110, MaxPx = 170, IconSize = 0.17, Range = 500,
 		BigSize = 0.82, BigIconSize = 0.065, BigRange = 1200, Every = 0.05, Slow = 0.25, HomeHide = 30 },
 	MISSING_BOARD_FIND = { Bearing = 12, Distance = 120 },
 	-- Landmarks to explore (ExploreService, brother A 2026-12-10): tall, climbable, a view and a dated note at the top.
@@ -1625,7 +1634,11 @@ local Config = {
 		"Good luck, sailor.",
 		"We named our raft after this bottle. Pass it on.",
 	},
-	BOTTLE_OLD_MESSAGES = { -- notes from before the flood, for when no player bottle is waiting
+	-- Only story and tip bottles (brother A 2026-12-11: "remove random bottles not apart of story, and that aren't
+	-- tips ... and remove the bottle tab on ui"): players no longer throw preset bottles to other servers. The notes
+	-- below drift in instead: story notes from before and after the flood, and tip notes written by other survivors.
+	BOTTLE_PLAYER_THROWS = false,
+	BOTTLE_OLD_MESSAGES = { -- story notes, then tip notes (BottleService picks one at random)
 		"Day 3 of the rain. The radio says stay home. We're going to the roof.",
 		"Day 30. To whoever finds this: the north towers held longest. Head east.",
 		"Day 9. Mum, we got on the ferry. Don't wait for us at the station.",
@@ -1634,6 +1647,13 @@ local Config = {
 		"Day 41. Built a raft from doors. Feels like a house that forgot its walls.",
 		"Day 2. Dad works for the Deepwell. He says the quake was not their fault. He won't look at me.",
 		"Day 55. Something that looked like a crate followed our boat all night. In the morning it was gone.",
+		-- tips (a survivor's advice)
+		"TIP: Drink every day! Put a Rain Catcher on your raft and it fills with water.",
+		"TIP: Build walls before night. Things climb aboard in the dark.",
+		"TIP: A plank that floats alone at night might be a mimic. Hook it from far away.",
+		"TIP: Cook your fish on the fire. Raw fish makes you sick.",
+		"TIP: Keep the fire going. Feed it planks and it keeps the dark away.",
+		"TIP: Rescue the missing people. They help on your raft, even in boss fights!",
 	},
 	BOTTLE_COST = { Plastic = 1 }, -- items one throw costs (an empty plastic bottle)
 	BOTTLE_THROW_COOLDOWN = 120, -- seconds between throws by one player
@@ -1642,7 +1662,7 @@ local Config = {
 	BOTTLE_POOL_MAX = 40, -- bottles a server keeps waiting to drift in (oldest dropped first)
 	BOTTLE_SPAWN_INTERVAL = 60, -- seconds between drift-in rolls for each raft
 	BOTTLE_SPAWN_CHANCE = 0.5, -- chance per roll that a waiting player bottle drifts in
-	BOTTLE_OLD_CHANCE = 0.15, -- chance per roll of an old pre-flood bottle when no player bottle is waiting
+	BOTTLE_OLD_CHANCE = 0.3, -- chance per roll of a story/tip bottle (was 0.15 when thrown player bottles came too)
 	BOTTLE_MAX_PER_RAFT = 1, -- bottles drifting near one raft at a time
 
 	-- Scenery spawner (Scenery.client.luau, docs/map.md §2). Client display only: clones MapScenery templates of the
@@ -2072,7 +2092,7 @@ local Config = {
 	SPRINT = {
 		Enabled = true,
 		Speed = 24, -- WalkSpeed while running (walking = StarterPlayer.CharacterWalkSpeed, 16)
-		ThirstMult = 3,
+		ThirstMult = 2, -- was 3 (2026-12-11 thirst fix)
 		HungerMult = 2,
 		MinThirst = 10,
 		MovingSpeed = 8, -- studs/s: drain only counts while you are actually moving
@@ -2533,7 +2553,9 @@ local Config = {
 	-- Rain Catcher: "Drink" = SurvivalService.Drink(Drink). Crab Trap: "Pull trap" = 1 roll of Loot into your bag
 	-- (fish and junk only: no new item kinds, design.md §3b.8). Tier = campfire level needed to build it.
 	MACHINES = {
-		RainCatcher = { Title = "Rain Catcher", Icon = "💧", Cost = { Plastic = 6, Rope = 1 }, Tier = 1, Max = 2, Every = 60, Cap = 3, Drink = 30 },
+		-- Rain Catcher: also crafted at the bench and placed on a floor (FLOOR_ADDONS.RainCatcher, 2026-12-11). Was Plastic 6 /
+		-- Every 60; cheaper and faster with the thirst fix (brother A: "thirst kills too quickly for how hard it is to find water").
+		RainCatcher = { Title = "Rain Catcher", Icon = "💧", Cost = { Plastic = 4, Rope = 1 }, Tier = 1, Max = 2, Every = 45, Cap = 3, Drink = 30 },
 		CrabTrap = { Title = "Crab Trap", Icon = "🦀", Cost = { Plank = 6, Rope = 2 }, Tier = 2, Max = 3, Every = 120, Cap = 2,
 			Loot = { { Item = "Sardine", Weight = 45 }, { Item = "Mackerel", Weight = 30 }, { Item = "Junk", Weight = 25 } } },
 		-- Grill (machines v2): "Grill fish" takes your SMALLEST fish (FISH_TYPES Food) and you eat Food x Grill. Just for
@@ -3077,6 +3099,12 @@ for _, c in Config.CLASSES do
 	for i, level in c.Levels do
 		(level :: any).Backpack = Config.BACKPACK_LEVEL_SLOTS[i]
 	end
+end
+
+-- The mini map's width in px for a screen this high (Minimap, HudLayout and RunGoals line up with it).
+(Config :: any).MinimapPx = function(viewHeight: number): number
+	local M = Config.MINIMAP
+	return if M.Enabled then math.floor(math.clamp(viewHeight * M.Size, M.MinPx, M.MaxPx)) else 0
 end
 
 return Config

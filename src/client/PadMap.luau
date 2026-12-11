@@ -49,7 +49,7 @@ PadMap.BUILDING = {
 }
 
 -- PC keys (the scripts that own them: Weapon/Mimic V, Carry F, Toolbar 1-9 Q, InventoryPanel G, ShipsLog J, Pet K,
--- Emotes C, Ping T, Bottle N, CrewPanel P, Sprint Shift).
+-- Emotes C, Ping T, CrewPanel P, Sprint Shift).
 PadMap.PC = {
 	{ Chip = "W A S D", Icon = "🚶", Word = "Walk" },
 	{ Chip = "Space", Icon = "⬆️", Word = "Jump" },
@@ -65,7 +65,6 @@ PadMap.PC = {
 	{ Chip = "K", Icon = "🐦", Word = "Gull" },
 	{ Chip = "C", Icon = "💃", Word = "Dance" },
 	{ Chip = "T", Icon = "📍", Word = "Point" },
-	{ Chip = "N", Icon = "✉️", Word = "Bottle" },
 	{ Chip = "P", Icon = "👥", Word = "Crew" },
 }
 

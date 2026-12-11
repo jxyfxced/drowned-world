@@ -327,7 +327,6 @@ end
 local MENUS = {
 	{ Name = "Inventory", Text = "🎒" },
 	{ Name = "ShipsLog", Text = "📖" }, -- the fish book is a tab in the Log (brother A 2026-12-10: "remove fish tab")
-	{ Name = "Bottle", Text = "✉️" },
 	{ Name = "Crew", Text = "👥" },
 	-- Emotes left the menu (brother A 2026-12-10: "remove emotes from drop-down in game"); C still opens them.
 	-- Controls left the menu too: only in ⚙️ Settings (brother A 2026-12-11 "controls are only in settings").

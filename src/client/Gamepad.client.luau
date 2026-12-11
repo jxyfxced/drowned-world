@@ -184,7 +184,9 @@ local function chip(name: string, y: number): (Frame, TextLabel, ImageLabel)
 	return f, t, img
 end
 
-local mainChip, mainText, mainImg = chip("Main", -150)
+-- Bottom-right corner, beside the tool bar (brother A 2026-12-11: on a phone with a controller the chip at -150 rode up
+-- over the Backpack button and the counters; the menu buttons are a row at the top now).
+local mainChip, mainText, mainImg = chip("Main", -18)
 local helpChip, helpText, helpImg = chip("Help", -96)
 helpText.Text = "🎮 Controls"
 

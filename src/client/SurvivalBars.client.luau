@@ -184,9 +184,49 @@ local function refreshHunger()
 	setMeter(hunger, "🍗", if typeof(value) == "number" then value else Config.MAX_HUNGER, Config.MAX_HUNGER)
 end
 
+-- Drink tip (brother A 2026-12-11: "add tip to drink water"): beside the water bar while it is low, a blue
+-- "Drink! Hook water bottles" (or the Rain Catcher, once the raft has one), so a kid knows what to do about it.
+local DRINK_TIP_AT = 0.35 -- share of MAX_THIRST
+local drinkTip = Instance.new("TextLabel")
+drinkTip.Name = "DrinkTip"
+drinkTip.AnchorPoint = Vector2.new(0, 0.5)
+drinkTip.Position = UDim2.new(1, 10, 0.5, 0)
+drinkTip.Size = UDim2.fromOffset(260, 26)
+drinkTip.BackgroundTransparency = 1
+drinkTip.TextXAlignment = Enum.TextXAlignment.Left
+drinkTip.Visible = false
+drinkTip.ZIndex = 4
+UiTheme.Text(drinkTip, 20, 2.5)
+drinkTip.TextColor3 = Color3.fromRGB(150, 215, 255)
+drinkTip.Parent = thirst.group:FindFirstAncestorWhichIsA("ScreenGui") -- not in the bar: the pill clips what sticks out
+local function hasCatcher(): boolean
+	local rafts = workspace:FindFirstChild("Rafts")
+	local leaderId = player:GetAttribute("CrewLeaderId")
+	local raft = rafts and ((if typeof(leaderId) == "number" then rafts:FindFirstChild(`Raft_{leaderId}`) else nil)
+		or rafts:FindFirstChild(`Raft_{player.UserId}`))
+	for _, p in (if raft then raft:GetChildren() else {}) do
+		if p:GetAttribute("Machine") == "RainCatcher" then
+			return true
+		end
+	end
+	return false
+end
+
 local function refreshThirst()
 	local value = player:GetAttribute("Thirst")
-	setMeter(thirst, "💧", if typeof(value) == "number" then value else Config.MAX_THIRST, Config.MAX_THIRST)
+	local v = if typeof(value) == "number" then value else Config.MAX_THIRST
+	setMeter(thirst, "💧", v, Config.MAX_THIRST)
+	local low = v < Config.MAX_THIRST * DRINK_TIP_AT and player:GetAttribute("InLobby") ~= true
+	if low and not drinkTip.Visible then
+		drinkTip.Text = if hasCatcher() then "Drink! Go to your Rain Catcher" else "Drink! Hook water bottles"
+	end
+	drinkTip.Visible = low
+	if low then -- just right of the water bar, wherever the bars sit now
+		local g = thirst.group
+		local root = drinkTip.Parent :: ScreenGui
+		drinkTip.Position = UDim2.fromOffset(g.AbsolutePosition.X + g.AbsoluteSize.X + 10 - root.AbsolutePosition.X,
+			g.AbsolutePosition.Y + g.AbsoluteSize.Y / 2 - root.AbsolutePosition.Y)
+	end
 end
 
 player:GetAttributeChangedSignal("Hunger"):Connect(refreshHunger)

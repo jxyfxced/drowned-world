@@ -113,6 +113,16 @@ feed.AnchorPoint = Vector2.new(1, 0)
 feed.Position = UDim2.new(1, -16, 0, 70) -- top-right, above the HUD button column
 feed.Size = UDim2.fromOffset(340, FEED_MAX * 28)
 feed.Parent = gui
+-- Left of the mini map (top-right corner is the mini map's, brother A 2026-12-11).
+local function besideMap()
+	local cam = workspace.CurrentCamera
+	local px = (Config :: any).MinimapPx(if cam then cam.ViewportSize.Y else 720)
+	feed.Position = UDim2.new(1, -(Config.MINIMAP.Right + px + (if px > 0 then 12 else 0)), feed.Position.Y.Scale, feed.Position.Y.Offset)
+end
+besideMap()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(besideMap)
+end
 
 local layout = Instance.new("UIListLayout")
 layout.SortOrder = Enum.SortOrder.LayoutOrder

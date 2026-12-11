@@ -24,6 +24,19 @@ list.Position = UDim2.new(1, -16, 0, Config.DISCOVERY_FEED_TOP)
 list.Size = UDim2.fromOffset(340, 200)
 list.BackgroundTransparency = 1
 list.Parent = gui
+-- Under the top-right stack: mini map, places/bosses counter, menu button row (brother A 2026-12-11, HudLayout).
+local function besideMap()
+	local cam = workspace.CurrentCamera
+	local h = if cam then cam.ViewportSize.Y else 720
+	local f = math.clamp(h / 560, 0.7, 1)
+	local px = (Config :: any).MinimapPx(h)
+	local inset = if gui.IgnoreGuiInset then game:GetService("GuiService"):GetGuiInset().Y else 0 -- this screen starts under the Roblox bar
+	list.Position = UDim2.new(1, -16, 0, math.floor(inset + Config.MINIMAP.Top + px + 8 + 44 * f + 10 + 80 * f + 6))
+end
+besideMap()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(besideMap)
+end
 local layout = Instance.new("UIListLayout")
 layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
 layout.SortOrder = Enum.SortOrder.LayoutOrder

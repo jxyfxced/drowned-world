@@ -1,5 +1,6 @@
 --!strict
--- Mini map (brother A 2026-12-11: "a mini map available to find"): a round map on the left under the bars that turns
+-- Mini map (brother A 2026-12-11: "a mini map available to find", "mini map goes far top right", "mini map activates
+-- the full in game map w discovered and undiscovered like popular games"): a round map in the top-right corner that turns
 -- with your view (what is ahead of you is up), so you can find your way and find places.
 --   You: the gold arrow in the middle. Your raft: the house. Crewmates: green dots.
 --   Places (Places.luau): same rules as the compass bar: found or spotted places show their icon, the nearest few you
@@ -110,7 +111,18 @@ local function makeMap(name: string, anchor: Vector2, pos: UDim2, size: number, 
 	return { frame = f, icons = icons }
 end
 
-local mini = makeMap("Mini", Vector2.new(0, 0), UDim2.new(0, C.Left, C.Top, 0), C.Size, 0.16)
+local mini = makeMap("Mini", Vector2.new(1, 0), UDim2.new(1, -C.Right, 0, C.Top), C.Size, 0.16)
+-- Top-right corner, a fixed px size from the screen height (Config.MinimapPx; HudLayout/RunGoals line up with it).
+mini.frame.SizeConstraint = Enum.SizeConstraint.RelativeXY
+local function sizeMini()
+	local cam = workspace.CurrentCamera
+	local px = (Config :: any).MinimapPx(if cam then cam.ViewportSize.Y else 720)
+	mini.frame.Size = UDim2.fromOffset(px, px)
+end
+sizeMini()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(sizeMini)
+end
 local big = makeMap("Big", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.52), C.BigSize, 0.06)
 big.frame.Visible = false
 big.frame.BackgroundTransparency = 0

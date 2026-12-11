@@ -256,3 +256,5 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Mesh 127783152789142, texture 98368617107126 | Barnacle Soggy's rusty pipe (2500 tris; prompt "Rusty bent metal water pipe club with a pipe elbow joint at the top end, orange rust spots and white barnacles"). Config.MUTANTS.Weapons.Pipe |
 | Mesh 134044614980428, texture 99348467451943 | Brute Soggy's anchor (3000 tris; prompt "Small heavy iron ship anchor held as a club, dark iron with green algae and white barnacles, a short frayed rope"). Config.MUTANTS.Weapons.Anchor |
 - Dropped tries: a crowbar that came out as a hammer, an oar held by a little wooden man, an eel segment that came out as a whole fish.
+
+- 103081816845736 | "Headphones Icon" (white headphones decal) | Ma1lo037 | Creator Store, free | the "Best with headphones" notice (Icons.IMAGES.Headphones) | 2026-12-11 A-AI

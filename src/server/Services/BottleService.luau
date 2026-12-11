@@ -83,6 +83,9 @@ local function canAfford(player: Player): (boolean, string?)
 end
 
 function BottleService.Throw(player: Player, index: any): (boolean, string?)
+	if not Config.BOTTLE_PLAYER_THROWS then
+		return false, "off" -- brother A 2026-12-11: only story and tip bottles, no thrown ones
+	end
 	local i = validIndex(index, Config.BOTTLE_MESSAGES)
 	if not i then
 		return false, "bad message"
@@ -122,6 +125,9 @@ function BottleService.Throw(player: Player, index: any): (boolean, string?)
 end
 
 local function onRemoteBottle(message: any)
+	if not Config.BOTTLE_PLAYER_THROWS then
+		return
+	end
 	local data = typeof(message) == "table" and message.Data
 	if typeof(data) ~= "table" or data.j == game.JobId then
 		return

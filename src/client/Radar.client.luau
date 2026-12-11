@@ -20,8 +20,8 @@ gui.Enabled = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local screen = Instance.new("Frame")
-screen.AnchorPoint = Vector2.new(1, 0)
-screen.Position = UDim2.new(1, -14, 0.5, 0) -- under the Bottle and Crew buttons
+screen.AnchorPoint = Vector2.new(0, 0)
+screen.Position = UDim2.new(0, 16, 0.43, 0) -- left, under the survival bars (the top-right corner is the mini map's)
 screen.Size = UDim2.fromOffset(SIZE, SIZE)
 screen.BackgroundColor3 = Color3.fromRGB(14, 46, 32)
 screen.BackgroundTransparency = 0.15

@@ -29,6 +29,7 @@ local BASE: { [string]: Info } = {
 	PalmPot = { Icon = "🌴", Title = "Potted Palm" },
 	BeachChair = { Icon = "⛱️", Title = "Beach Chair" },
 	Planter = { Icon = "🌱", Title = "Garden Planter" }, -- raft garden (Config.RAFT_GARDEN)
+	RainCatcher = { Icon = "💧", Title = "Rain Catcher" }, -- water maker, placed on a floor (Config.FLOOR_ADDONS)
 	Tomato = { Icon = "🍅", Title = "Tomato" },
 	Dinghy = { Icon = "🚤", Title = "Dinghy" },
 	JetSki = { Icon = "🛥️", Title = "Jet Ski" },

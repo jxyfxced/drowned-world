@@ -379,6 +379,30 @@ local function setUpBoard(raft: Model, hearth: BasePart)
 	end
 end
 
+-- A machine item placed on a floor (Config.FLOOR_ADDONS[kind].Machine; RaftService sets "Addon"): the floor works
+-- like a board-built machine. Taking the item back (X) takes the machine away. Attribute "MachineAddon" = true.
+local function onAddon(piece: BasePart)
+	local kind = piece:GetAttribute("Addon")
+	local info = if typeof(kind) == "string" then (Config.FLOOR_ADDONS :: any)[kind] else nil
+	local machine = info and info.Machine
+	if machine and Config.MACHINES[machine] and piece:GetAttribute("Machine") == nil then
+		piece:SetAttribute("Machine", machine)
+		piece:SetAttribute("MachineReady", 0)
+		piece:SetAttribute("MachineAddon", true)
+		timers[piece] = 0
+		dress(piece, machine)
+	elseif not machine and piece:GetAttribute("MachineAddon") == true then
+		local old = piece:FindFirstChild("Machine_" .. tostring(piece:GetAttribute("Machine")))
+		if old then
+			old:Destroy()
+		end
+		piece:SetAttribute("Machine", nil)
+		piece:SetAttribute("MachineReady", nil)
+		piece:SetAttribute("MachineAddon", nil)
+		timers[piece] = nil
+	end
+end
+
 local function watchRaft(raft: Instance)
 	if not raft:IsA("Model") then
 		return
@@ -386,6 +410,12 @@ local function watchRaft(raft: Instance)
 	local function onChild(child: Instance)
 		if child:IsA("BasePart") and child:GetAttribute("PieceType") == "Hearth" then
 			task.defer(setUpBoard, raft, child)
+		end
+		if child:IsA("BasePart") and child:GetAttribute("PieceType") ~= nil then
+			child:GetAttributeChangedSignal("Addon"):Connect(function()
+				onAddon(child)
+			end)
+			task.defer(onAddon, child)
 		end
 	end
 	raft.ChildAdded:Connect(onChild)

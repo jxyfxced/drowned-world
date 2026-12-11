@@ -39,6 +39,7 @@ Icons.IMAGES = {
 	Gear = "rbxthumb://type=Asset&id=7059346386&w=150&h=150", -- white cog, tinted below (Mwystik "Gear/Settings/Options Icon")
 	Quests = "rbxassetid://121588188091233", -- the rolled scroll (same picture as Bottle)
 	Axe = "rbxthumb://type=Asset&id=121124054442155&w=150&h=150",
+	Headphones = "rbxthumb://type=Asset&id=103081816845736&w=150&h=150", -- white headphones (Ma1lo037 decal "Headphones Icon"): the sound tip
 	Knife = "rbxthumb://type=Asset&id=76800587656626&w=150&h=150", -- our Studio AI butter knife (the starter weapon), its thumbnail -- our Studio AI axe (Config.CHOP.AxeMesh), its thumbnail
 } :: { [string]: string }
 
@@ -110,6 +111,7 @@ local BY_EMOJI: { [string]: string } = {
 	["🏅"] = "Medal",
 	["🎄"] = "Calendar",
 	["📜"] = "Quests",
+	["🎧"] = "Headphones",
 }
 
 function Icons.Image(key: string): string?

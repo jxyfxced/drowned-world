@@ -10,6 +10,30 @@
 -- TODO(brother): Blood Tide timer (Stage 2), final art (docs/art-needed.md).
 
 local Players = game:GetService("Players")
+
+-- Roblox's player list (the top-right leaderboard) starts hidden (brother A 2026-12-11: "leaderboard is auto hidden"):
+-- the mini map has that corner. Tab still shows / hides it on a keyboard.
+do
+	local StarterGui = game:GetService("StarterGui")
+	local function setList(on: boolean)
+		for _ = 1, 10 do
+			if pcall(function()
+				StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, on)
+			end) then
+				return
+			end
+			task.wait(0.5)
+		end
+	end
+	task.spawn(setList, false)
+	local listOn = false
+	game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
+		if input.KeyCode == Enum.KeyCode.Tab and not processed then
+			listOn = not listOn
+			setList(listOn)
+		end
+	end)
+end
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -42,7 +66,8 @@ local BUTTONS = {
 	{ Name = "Inventory", Word = "Backpack", Text = "Backpack", Key = "G", Kind = "info" },
 	-- No Fish button: the fish book is the Fish tab in the Log (brother A 2026-12-10). H still opens it.
 	{ Name = "ShipsLog", Word = "Log", Text = "📖", Key = "J", Kind = "purple" },
-	{ Name = "Bottle", Word = "Bottle", Text = "✉️", Key = "N", Kind = "info" },
+	-- No Bottle button (brother A 2026-12-11: "remove the bottle tab on ui"): players don't throw bottles any more;
+	-- a bottle you hook shows its note and is kept in the Log.
 	{ Name = "Crew", Word = "Crew", Text = "👥", Key = "P", Kind = "go" },
 	-- No Controls button: Controls live only in ⚙️ Settings (brother A 2026-12-11: "controls are only in settings"), and
 	-- Settings (music, sounds, codes, Controls) opens at sea too.
@@ -60,7 +85,7 @@ local function group(name: string, fill: Enum.FillDirection, count: number): Fra
 	local f = Instance.new("Frame")
 	f.Name = name
 	f.BackgroundTransparency = 1
-	local gap = if fill == Enum.FillDirection.Horizontal then 12 else 24 -- room for the word under each button
+	local gap = if fill == Enum.FillDirection.Horizontal then 18 else 24 -- room for the word under / beside each button
 	f.Size = if fill == Enum.FillDirection.Horizontal then UDim2.fromOffset(count * (BUTTON_SIZE + gap), BUTTON_SIZE)
 		else UDim2.fromOffset(BUTTON_SIZE, count * (BUTTON_SIZE + gap))
 	f.Parent = gui
@@ -73,9 +98,25 @@ local function group(name: string, fill: Enum.FillDirection, count: number): Fra
 end
 local column = group("Buttons", Enum.FillDirection.Horizontal, TOP_COUNT) -- top row (name kept: ObjectiveCard looks here)
 column.Position = UDim2.new(0.5, 80, 0, 4) -- right of the day: the Roblox chat box covers the top-left and eats clicks there
-local side = group("Buttons2", Enum.FillDirection.Vertical, #BUTTONS - TOP_COUNT)
+-- The menu buttons: one row in the top-right corner under the mini map and the places/bosses counter (brother A
+-- 2026-12-11: "when on controller right side of screen is cluttered organize better"; the old column ran down into the
+-- controller's R2 chip and off the bottom of a phone). Its top follows the mini map's size (Config.MinimapPx).
+local side = group("Buttons2", Enum.FillDirection.Horizontal, #BUTTONS - TOP_COUNT)
 side.AnchorPoint = Vector2.new(1, 0)
-side.Position = UDim2.new(1, -14, 0, 170) -- under the counters and the dog's buttons
+local function hudFactor(): number -- the same shrink HudScale.client gives HUD pieces on short screens
+	local cam = workspace.CurrentCamera
+	return math.clamp((if cam then cam.ViewportSize.Y else 720) / 560, 0.7, 1)
+end
+local function sideTop(): number
+	local cam = workspace.CurrentCamera
+	local px = (Config :: any).MinimapPx(if cam then cam.ViewportSize.Y else 720)
+	local goalsBottom = Config.MINIMAP.Top + px + (if px > 0 then 8 else 0) + 44 * hudFactor() -- RunGoals' bar
+	return math.floor(goalsBottom + 10)
+end
+local function sideHome(): UDim2
+	return UDim2.new(1, -14, 0, sideTop())
+end
+side.Position = sideHome()
 
 for i, info in BUTTONS do
 	local button = Instance.new("TextButton")
@@ -115,9 +156,21 @@ for i, info in BUTTONS do
 end
 
 -- A small tab after the top row slides both groups off the screen edges and back (the keys still work while hidden).
-UiTheme.HideTab(gui, { { column, UDim2.fromOffset(0, -(BUTTON_SIZE + 90)) }, { side, UDim2.fromOffset(BUTTON_SIZE + 40, 0) } },
-	0, UDim2.new(1, -14 - (BUTTON_SIZE + 34) / 2 - 17, 0, 128), 34, "▶", "◀")
+UiTheme.HideTab(gui, { { column, UDim2.fromOffset(0, -(BUTTON_SIZE + 90)) }, { side, UDim2.fromOffset(side.Size.X.Offset + 40, 0), sideHome } },
+	0, UDim2.new(1, 0, 0, 0), 34, "▶", "◀")
 local hideTab = gui:FindFirstChild("HideTab") :: GuiObject
+-- The tab sits just left of the row, level with the buttons.
+local function placeSide()
+	local f = hudFactor()
+	if player:GetAttribute("SetHideButtons") ~= true then
+		side.Position = sideHome()
+	end
+	hideTab.Position = UDim2.new(1, -14 - side.Size.X.Offset * f - 40, 0, sideTop() + math.floor((BUTTON_SIZE * f - 30) / 2))
+end
+placeSide()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(placeSide)
+end
 
 -- Touch: these menus fold into one expandable button (MobileHud.client.luau), so the column hides.
 local UserInputService = game:GetService("UserInputService")

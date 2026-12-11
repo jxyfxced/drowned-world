@@ -172,7 +172,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.N then
+	if input.KeyCode == Enum.KeyCode.N and Config.BOTTLE_PLAYER_THROWS then -- off: only story/tip bottles (2026-12-11)
 		setOpen(not panel.Visible)
 	end
 end)
