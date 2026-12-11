@@ -170,6 +170,41 @@ give.Text = "🎁"
 give.Visible = false
 give.Parent = info
 Instance.new("UICorner").Parent = give
+-- ✋ Hold: a fish goes from the backpack into your hand (the 🍽 Food slot), to eat it there (FoodService; brother A
+-- 2026-12-11 "be able to move food that goes in backpack into hand to eat").
+local hold = Instance.new("TextButton")
+hold.Name = "Hold"
+hold.AnchorPoint = Vector2.new(1, 0.5)
+hold.Position = UDim2.new(1, -56, 0.5, 0)
+hold.Size = UDim2.fromOffset(48, 36)
+hold.BackgroundColor3 = Color3.fromRGB(200, 140, 40)
+hold.Font = Enum.Font.GothamBold
+hold.TextSize = 20
+hold.TextColor3 = Color3.new(1, 1, 1)
+hold.Text = "✋"
+hold.Visible = false
+hold.Parent = info
+Instance.new("UICorner").Parent = hold
+local foodEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Food") :: RemoteEvent
+-- 🔨 Place: anything you put on a floor (the missing board, decorations, towers...) goes in your hands in build mode
+-- (brother A 2026-12-11: "an item you pick up into inventory, then go to base to place on floor; make other things the
+-- same way"). Same as its hotbar slot; things with no hotbar slot are placed only from here.
+local placeOf: { [string]: string } = {}
+for _, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string } } do
+	placeOf[stack.Item] = stack.Piece
+end
+local place = Instance.new("TextButton")
+place.Name = "Place"
+place.AnchorPoint = Vector2.new(1, 0.5)
+place.Size = UDim2.fromOffset(48, 36)
+place.BackgroundColor3 = Color3.fromRGB(60, 150, 70)
+place.Font = Enum.Font.GothamBold
+place.TextSize = 20
+place.TextColor3 = Color3.new(1, 1, 1)
+place.Text = "🔨"
+place.Visible = false
+place.Parent = info
+Instance.new("UICorner").Parent = place
 local picked: string? = nil
 local armed = false
 local function crewmateNear(): Player?
@@ -193,6 +228,18 @@ local function crewmateNear(): Player?
 	end
 	return best
 end
+place.Activated:Connect(function()
+	local piece = if picked then placeOf[picked] else nil
+	if piece then
+		HudBus.SetState("Tool", `Piece:{piece}`)
+		gui.Enabled = false -- back to the raft to put it down
+	end
+end)
+hold.Activated:Connect(function()
+	if picked and (Config.FISH_TYPES :: any)[picked] then
+		foodEvent:FireServer("Hold", picked)
+	end
+end)
 give.Activated:Connect(function()
 	if picked then
 		bagRequest:FireServer("Give", picked)
@@ -354,12 +401,28 @@ local function refresh()
 		if mate then
 			infoName.Text ..= `  → {mate.DisplayName}`
 		end
+		hold.Visible = (Config.FISH_TYPES :: any)[picked] ~= nil
+		place.Visible = placeOf[picked] ~= nil
+		if picked == "MissingBoard" then
+			throw.Visible = false -- one per base: place it, don't throw it
+		end
+		local x = if throw.Visible then -56 else 0
+		for _, b in { give, hold, place } do
+			if b.Visible then
+				b.Position = UDim2.new(1, x, 0.5, 0)
+				x -= 52
+			end
+		end
 	else
 		infoName.Text = if #items == 0 then "Empty. Hook things from the sea!" else "Tap an item"
 		throw.Visible = false
 		give.Visible = false
+		hold.Visible = false
+		place.Visible = false
 	end
-	infoName.Size = UDim2.new(1, if give.Visible then -112 else -60, 1, 0)
+	local buttons = (if throw.Visible then 1 else 0) + (if give.Visible then 1 else 0) + (if hold.Visible then 1 else 0)
+		+ (if place.Visible then 1 else 0)
+	infoName.Size = UDim2.new(1, -8 - buttons * 52, 1, 0)
 end
 
 -- While the bag is open, show/hide 🎁 as crewmates walk in and out of range.

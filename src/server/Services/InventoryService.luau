@@ -259,7 +259,7 @@ local function onRequest(player: Player, action: any, item: any)
 		requestEvent:FireClient(player, "Drop", false, "not in your bag")
 		return
 	end
-	if packIndex[item] or gear[item] then
+	if packIndex[item] or gear[item] or item == "MissingBoard" then -- the board: one per base, place it instead
 		requestEvent:FireClient(player, "Drop", false, "keep your pack")
 		return
 	end

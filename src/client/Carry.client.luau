@@ -623,7 +623,9 @@ RunService.RenderStepped:Connect(function(dt)
 		highlight.Adornee = hover
 		highlight.Parent = hover
 		local item = hover:GetAttribute("Item")
-		local verb = if hover:GetAttribute("Eat") ~= nil then "Eat:" elseif hover:GetAttribute("Drink") ~= nil then "Drink:" else "Click:"
+		local cooked = Config.FOODS[hover:GetAttribute("Item") :: string]
+		local verb = if hover:GetAttribute("Eat") ~= nil and cooked and cooked.Cooked then "Take:"
+			elseif hover:GetAttribute("Eat") ~= nil then "Eat:" elseif hover:GetAttribute("Drink") ~= nil then "Drink:" else "Click:"
 		hint.Text = `{if sackOut() then "🎒" else verb} {if typeof(item) == "string" then fuelTag(item) else ""}`
 		hint.Visible = true
 	else

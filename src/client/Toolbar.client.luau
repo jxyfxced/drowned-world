@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
+local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo"))
 
 local player = Players.LocalPlayer
 
@@ -29,6 +30,11 @@ local TOOLS: { Tool } = {
 	{ Name = "Weapon", Icon = "🍴", Label = "Butter Knife", Key = Enum.KeyCode.Four },
 	-- The Axe (ChopService, Chop.client): chop palms for planks, break into buildings faster. Crafted (3 planks).
 	{ Name = "Axe", Icon = "🪓", Label = "Axe", Key = Enum.KeyCode.Five, Needs = "Item_Axe" },
+	-- Food in your hand (FoodService; brother A 2026-12-11): cooked meals and fish you took out of the backpack. Pick it,
+	-- then click / the big button to eat one. Shows only while you hold food; icon = the food on top.
+	{ Name = "Food", Icon = "🍲", Label = "Food", Key = Enum.KeyCode.Zero, Needs = "HandFoodCount", Count = true },
+	-- The MISSING board while you carry it home (brother A 2026-12-11): pick it, then tap a floor to put it there.
+	{ Name = "Piece:MissingBoard", Icon = "📋", Label = "Board", Key = Enum.KeyCode.T, Needs = "Item_MissingBoard" },
 }
 -- Piece stacks: the first takes key 2 (where the Build hammer was), the next ones 5, 6, ... (4 = Fight)
 local PIECE_KEYS = { Enum.KeyCode.Two, Enum.KeyCode.Six, Enum.KeyCode.Seven, Enum.KeyCode.Eight, Enum.KeyCode.Nine } -- 5 = Axe
@@ -46,7 +52,7 @@ for i, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string, Ic
 end
 local KEY_TEXT: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.One] = "1", [Enum.KeyCode.Two] = "2", [Enum.KeyCode.Three] = "3",
-	[Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6", [Enum.KeyCode.Seven] = "7", [Enum.KeyCode.Eight] = "8", [Enum.KeyCode.Nine] = "9", [Enum.KeyCode.Q] = "Q",
+	[Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6", [Enum.KeyCode.Seven] = "7", [Enum.KeyCode.Eight] = "8", [Enum.KeyCode.Nine] = "9", [Enum.KeyCode.Zero] = "0", [Enum.KeyCode.T] = "T", [Enum.KeyCode.Q] = "Q",
 }
 
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
@@ -251,10 +257,39 @@ local function weaponIcon()
 end
 weaponIcon()
 
+-- The Food slot shows the food on top of your hand.
+local function foodIcon()
+	local item = player:GetAttribute("HandFood")
+	for _, slot in slots do
+		if slot.tool.Name == "Food" and typeof(item) == "string" then
+			local info = ItemInfo.Get(item)
+			Icons.Put(slot.button:FindFirstChild("Icon") :: TextLabel, info.Icon, 0)
+			local word = slot.button:FindFirstChild("Word") :: TextLabel?
+			if word then
+				word.Text = info.Title
+			end
+		end
+	end
+end
+foodIcon()
+
 player.AttributeChanged:Connect(function(attribute)
 	if attribute == "Weapon" then
 		weaponIcon()
 		return
+	end
+	if attribute == "HandFood" then
+		foodIcon()
+		return
+	end
+	-- A piece picked from the backpack's 🔨 Place (no hotbar slot): when the last one is down, back to the net.
+	local tool = HudBus.GetState("Tool")
+	if typeof(tool) == "string" and tool:sub(1, 6) == "Piece:" and attribute:sub(1, 5) == "Item_" then
+		for _, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string } } do
+			if tool == `Piece:{stack.Piece}` and attribute == `Item_{stack.Item}` and ((player:GetAttribute(attribute) :: number?) or 0) < 1 then
+				HudBus.SetState("Tool", "Hook")
+			end
+		end
 	end
 	if attribute == "SackCount" then
 		refresh()

@@ -47,7 +47,7 @@ local storeAdder: ((Model, string, number) -> ())? = nil
 -- The sack (99 Nights' sack, brother A 2026-12-09: "you can't pick up items, do it like the popular games"): tap a thing
 -- with the Sack out and it flies in; Unsack takes the last one out into your hands. Player attributes "SackCount" and
 -- "Sack" (item names, comma list, for the HUD). Lost when you leave, unless ResumeService keeps it in a run snapshot.
-local sacks: { [Player]: { { item: string, amount: number } } } = {}
+local sacks: { [Player]: { { item: string, amount: number, eat: number? } } } = {} -- eat: a food's hunger (Eat)
 
 -- How many things your sack holds: 5, or BIG_SACK_SIZE once you crafted a Big Sack (99 Nights: Old Sack 5 -> bigger).
 local function sackMax(player: Player): number
@@ -310,7 +310,8 @@ local function toBag(player: Player, part: BasePart): boolean
 	if #list >= sackMax(player) then
 		return false
 	end
-	table.insert(list, { item = item, amount = amount })
+	local eat = part:GetAttribute("Eat")
+	table.insert(list, { item = item, amount = amount, eat = if typeof(eat) == "number" then eat else nil })
 	sacks[player] = list
 	showSack(player)
 	part:Destroy()
@@ -434,7 +435,7 @@ end
 function CarryService.GetSack(player: Player): { { item: string, amount: number } }
 	local out = {}
 	for _, e in sacks[player] or {} do
-		table.insert(out, { item = e.item, amount = e.amount })
+		table.insert(out, { item = e.item, amount = e.amount, eat = e.eat })
 	end
 	return out
 end
@@ -450,7 +451,8 @@ function CarryService.SetSack(player: Player, list: any)
 			if typeof(e) == "table" and typeof(e.item) == "string" and #e.item > 0 and #e.item <= 32
 				and string.match(e.item, "^%a+$") ~= nil and typeof(e.amount) == "number" and e.amount == e.amount
 				and e.amount >= 1 and e.amount % 1 == 0 then
-				table.insert(clean, { item = e.item, amount = math.min(e.amount, Config.INVENTORY_MAX_PER_ITEM) })
+				local eat = if typeof(e.eat) == "number" and e.eat == e.eat and e.eat > 0 then math.min(e.eat, Config.MAX_HUNGER) else nil
+				table.insert(clean, { item = e.item, amount = math.min(e.amount, Config.INVENTORY_MAX_PER_ITEM), eat = eat })
 			end
 		end
 	end
@@ -571,9 +573,20 @@ local function onRequest(player: Player, action: any, arg: any)
 		end
 		local eat = part:GetAttribute("Eat")
 		if typeof(eat) == "number" then
-			-- Food (a bird's drumstick, a bowl of stew): picking it up eats it.
-			SurvivalService.Eat(player, eat)
-			carryEvent:FireClient(player, "Let", part:GetAttribute("Item"), "Ate")
+			-- Food (brother A 2026-12-11): food that needs no cooking is eaten right off the ground; cooked food (a
+			-- bowl of stew, a grilled fish) goes into your hand (FoodService: the Food slot), to eat when you pick it.
+			local FoodService = require(script.Parent:WaitForChild("FoodService")) :: any
+			local item = part:GetAttribute("Item") :: string
+			local food = Config.FOODS[item]
+			if food and food.Cooked then
+				if FoodService.ToHand(player, item, eat) then
+					carryEvent:FireClient(player, "Let", item, "Hand")
+					part:Destroy()
+				end
+				return
+			end
+			FoodService.Eat(player, item, eat)
+			carryEvent:FireClient(player, "Let", item, "Ate")
 			part:Destroy()
 			return
 		end
@@ -593,8 +606,10 @@ local function onRequest(player: Player, action: any, arg: any)
 			return
 		end
 		local part = arg :: BasePart
-		if part:GetAttribute("CarriedBy") ~= nil or stolen[part] or part:GetAttribute("Eat") ~= nil or part:GetAttribute("Drink") ~= nil then
-			return
+		local cooked = Config.FOODS[part:GetAttribute("Item") :: string]
+		if part:GetAttribute("CarriedBy") ~= nil or stolen[part] or part:GetAttribute("Drink") ~= nil
+			or (cooked and cooked.Cooked) then
+			return -- raw food goes in the sack (brother A 2026-12-11); cooked food goes in your hand, drinks are drunk
 		end
 		local mine = RaftService.GetPlayRaft(player)
 		local name = part:GetAttribute("RaftName")
@@ -624,6 +639,9 @@ local function onRequest(player: Player, action: any, arg: any)
 		showSack(player)
 		local raft = RaftService.GetPlayRaft(player)
 		local part = make(raft, e.item, e.amount, root.Position + root.CFrame.LookVector * Config.CARRY_HOLD_DISTANCE)
+		if e.eat then
+			part:SetAttribute("Eat", e.eat) -- food out of the sack: drop it, then tap it to eat
+		end
 		startCarry(player, part)
 	elseif action == "Drop" then
 		letGo(player, false)

@@ -65,6 +65,15 @@ local function rollLoot(player: Player, place: any): { [string]: number }
 			end
 		end
 	end
+	-- Ready cooked food where someone was cooking when the water came (Config.MEAL_PLACES; brother A 2026-12-11): it
+	-- goes straight into your hand (FoodService), like any cooked food.
+	local meal = if typeof(place) == "string" then Config.MEAL_PLACES[place] else nil
+	if meal and rng:NextNumber() <= meal.Chance then
+		local FoodService = require(script.Parent:WaitForChild("FoodService")) :: any
+		if FoodService.ToHand(player, meal.Item, meal.Hunger) then
+			got[meal.Item] = 1
+		end
+	end
 	local entry = if typeof(place) == "string" then Places.Get(place) else nil
 	local mult = if entry then Places.Ring(entry).LootMult else 1 -- B-AI: far rings pay more (Config.PLACE_RINGS)
 	for item, roll in Config.LOOT_DROPS do
@@ -201,8 +210,8 @@ local function makeSpots(raft: Model)
 end
 
 -- The MISSING board, found in the world (brother A 2026-12-10): torn off the gas station's wall, floating on a pallet
--- on the near side of the station, the closest place to the raft. "Take" -> raft "BoardFound" = true (saved with the
--- run); the board then stands behind your campfire (SupplyBenchService) and this one is gone.
+-- on the near side of the station, the closest place to the raft. "Take" -> the item MissingBoard in your backpack and
+-- raft "BoardFound" = true (saved with the run); you place it on a floor of your base (RaftService, FLOOR_ADDONS).
 -- At most Config.MISSING_BOARD_PER_SERVER boards float at once in a server (brother A 2026-12-10: "one-2 ... each
 -- person can only get it once per base"); a base that took it never gets another. When one is taken, the next base
 -- still without it gets one.
@@ -291,6 +300,10 @@ local function makeBoardFind(raft: Model)
 		if mine ~= raft or not (root and root:IsA("BasePart")) or (root.Position - board.Position).Magnitude > 22 then
 			return
 		end
+		-- Into your backpack (brother A 2026-12-11): take it home and place it on a floor (build slot "Board").
+		if InventoryService.Add(player, "MissingBoard", 1) < 1 then
+			return -- backpack full: the bag shows "Bag full!"
+		end
 		raft:SetAttribute("BoardFound", true)
 		boardFinds[raft] = nil
 		model:Destroy()
@@ -298,6 +311,24 @@ local function makeBoardFind(raft: Model)
 	end)
 	model.Parent = folder
 	boardFinds[raft] = model
+end
+
+-- A run saved before the board became an item (2026-12-11) has "BoardFound" but no board on a floor: the raft's owner
+-- gets the item back to place it.
+local function boardBack(raft: Model)
+	if raft:GetAttribute("BoardFound") ~= true or not raft.Parent then
+		return
+	end
+	for _, p in raft:GetChildren() do
+		if p:GetAttribute("Addon") == "MissingBoard" then
+			return
+		end
+	end
+	local id = tonumber(string.match(raft.Name, "^Raft_(%d+)$") or "")
+	local owner = if id then Players:GetPlayerByUserId(id) else nil
+	if owner and InventoryService.Get(owner, "MissingBoard") < 1 then
+		InventoryService.Add(owner, "MissingBoard", 1)
+	end
 end
 
 -- A board slot is free: give one to the next base that has none yet.
@@ -333,6 +364,7 @@ function PlaceService.Start()
 		if raft:IsA("Model") then
 			task.defer(makeSpots, raft)
 			task.delay(1, makeBoardFind, raft) -- after a resumed run has put back "BoardFound"
+			task.delay(8, boardBack, raft) -- after the resumed floors and bag are back
 			-- The raft may get its origin a moment after it appears: make the spots then (once).
 			raft:GetAttributeChangedSignal("OriginZ"):Connect(function()
 				makeSpots(raft)

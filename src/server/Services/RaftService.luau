@@ -568,6 +568,41 @@ local function buildAddon(raft: Model, piece: BasePart)
 				end
 			end
 		end
+	elseif info.Board then
+		-- The MISSING board (brother A 2026-12-11): cork on two posts with a little roof, facing the raft's core.
+		-- MissingBoard.client paints the posters (tag "MissingBoard", attribute RaftName); "Look" opens the map.
+		local toCore = Vector3.new(-gx, 0, -gz)
+		local face = base * (if toCore.Magnitude > 0 then CFrame.lookAt(Vector3.zero, toCore) else CFrame.identity)
+		local DARK = Color3.fromRGB(70, 46, 28)
+		local FRAME = Color3.fromRGB(92, 58, 32)
+		for _, sx in { -2.6, 2.6 } do
+			local post = addonPart(folder, Vector3.new(0.4, 5.6, 0.4), face * CFrame.new(sx, 2.8, 0.15), DARK)
+			post.Material = Enum.Material.Wood
+		end
+		local board = addonPart(folder, Vector3.new(6, 3.2, 0.25), face * CFrame.new(0, 4, 0), Color3.fromRGB(186, 138, 84))
+		board.Name = "MissingBoard"
+		board.Material = Enum.Material.Fabric
+		board:SetAttribute("RaftName", raft.Name)
+		for _, f in {
+			{ Vector3.new(6.5, 0.35, 0.45), CFrame.new(0, 1.62, 0) },
+			{ Vector3.new(6.5, 0.35, 0.45), CFrame.new(0, -1.62, 0) },
+			{ Vector3.new(0.35, 3.6, 0.45), CFrame.new(3.08, 0, 0) },
+			{ Vector3.new(0.35, 3.6, 0.45), CFrame.new(-3.08, 0, 0) },
+		} do
+			local bar = addonPart(folder, f[1], board.CFrame * f[2], FRAME)
+			bar.Material = Enum.Material.Wood
+		end
+		addonPart(folder, Vector3.new(7, 0.25, 1.1), board.CFrame * CFrame.new(0, 1.95, -0.3) * CFrame.Angles(math.rad(-18), 0, 0), Color3.fromRGB(150, 50, 40))
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "MissingPrompt" -- MissingBoard.client opens the map with the posters
+		prompt.ActionText = "Look"
+		prompt.ObjectText = "Missing people"
+		prompt.KeyboardKeyCode = Enum.KeyCode.R
+		prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+		prompt.MaxActivationDistance = 14
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = board
+		game:GetService("CollectionService"):AddTag(board, "MissingBoard")
 	elseif info.Decor then
 		-- B-AI: a decoration (DecorLook), turned to face the raft's core so it shows off to the crew
 		local toCore = Vector3.new(-gx, 0, -gz)

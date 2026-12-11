@@ -235,9 +235,18 @@ local function targetFrom(userId: any): Player?
 	return Players:GetPlayerByUserId(userId)
 end
 
+-- New people can't join a run that already started (brother A 2026-12-11): crews form on the Dock only, so a whole
+-- crew always starts together on day 1. A dropped crewmate's held seat (rejoin) still works.
+local function onDock(p: Player): boolean
+	return p:GetAttribute("InLobby") == true
+end
+
 local function invite(player: Player, target: Player?): (boolean, string?)
 	if not target or target == player then
 		return false, "bad player"
+	end
+	if not onDock(player) or not onDock(target) then
+		return false, "only on the Dock"
 	end
 	if CrewService.AreCrewmates(player, target) then
 		return false, "already in crew"
@@ -265,6 +274,9 @@ local function accept(player: Player, inviter: Player?): (boolean, string?)
 	pending[inviter] = nil
 	if os.clock() > expires then
 		return false, "invite expired"
+	end
+	if not onDock(player) or not onDock(inviter) then
+		return false, "only on the Dock"
 	end
 	return CrewService.Join(player, inviter)
 end

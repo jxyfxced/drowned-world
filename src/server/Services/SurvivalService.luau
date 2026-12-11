@@ -165,7 +165,8 @@ function SurvivalService.Start()
 	-- Floating food (Config.FLOAT_FOOD_ITEMS): hooking one eats it.
 	for item, info in Config.FLOAT_FOOD_ITEMS do
 		DebrisService.SetCatchHandler(item, function(player: Player, _amount: number, _part: BasePart): number
-			SurvivalService.Eat(player, info.Hunger)
+			local FoodService = require(script.Parent:WaitForChild("FoodService")) :: any
+			FoodService.Eat(player, item, info.Hunger) -- hunger plus this food's heal (Config.FOODS)
 			return 1
 		end)
 	end

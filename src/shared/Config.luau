@@ -102,6 +102,7 @@ local Config = {
 		{ Piece = "PalmPot", Item = "PalmPot", Icon = "🌴", Label = "Palm" },
 		{ Piece = "BeachChair", Item = "BeachChair", Icon = "⛱️", Label = "Chair" },
 		{ Piece = "Planter", Item = "Planter", Icon = "🌱", Label = "Garden" }, -- grows tomatoes (RAFT_GARDEN)
+		{ Piece = "MissingBoard", Item = "MissingBoard", Icon = "📋", Label = "Board" }, -- found, not crafted
 	},
 	-- Things built ON a floor (brother A 2026-12-10: "machines etc based on fire level to build better base and walls
 	-- and stairs, not too much, no ceilings, popular amounts"). Raft piece attribute "Addon" = kind (RaftService).
@@ -119,6 +120,9 @@ local Config = {
 		PalmPot = { Decor = true, MaxPerRaft = 3 },
 		BeachChair = { Decor = true, MaxPerRaft = 3 },
 		Planter = { Decor = true, Garden = true, MaxPerRaft = 4 }, -- raft garden: see RAFT_GARDEN
+		-- The MISSING board (brother A 2026-12-11: "an item you pick up into your backpack, then go to base and place on
+		-- a floor, takes up one floor"): found by the gas station, placed like any piece, picked up again to move it.
+		MissingBoard = { Board = true, MaxPerRaft = 1 },
 	},
 	-- Palisade / Gate look (B-AI; FLOOR_ADDONS Palisade/Gate, RaftService buildAddon). Plain parts, our own look: logs
 	-- standing side by side, each a little taller or shorter, a pointed tip, two cross-beams on the deck side.
@@ -247,6 +251,29 @@ local Config = {
 		Coconut = { Hunger = 15, Title = "Coconut", Icon = "🥥" },
 		FoodCan = { Hunger = 30, Title = "Can of Beans", Icon = "🥫" },
 	},
+	-- Food rules (FoodService; brother A 2026-12-11, the way the hits do it): food that needs no cooking is eaten off the
+	-- ground with a tap; Cooked food is picked up into your hand (the Food slot on the hotbar, never the backpack or
+	-- sack), then you pick the slot and eat. Heal = health each one gives back (cooked heals most; some are the same).
+	FOODS = {
+		Stew = { Cooked = true, Heal = 25 }, -- the pot by the fire, helpers, found in kitchens
+		GrilledFish = { Cooked = true, Heal = 20 }, -- the Grill
+		Drumstick = { Heal = 10 }, -- a bird you knocked down
+		FoodCan = { Heal = 10 },
+		Tomato = { Heal = 5 }, -- the raft garden
+		Coconut = { Heal = 5 },
+	} :: { [string]: { Cooked: boolean?, Heal: number } },
+	FOOD_RAW_FISH_HEAL = 5, -- every raw fish from the backpack
+	FOOD_HAND_MAX = 6, -- meals you can hold at once
+	FOOD_EAT_COOLDOWN = 0.6,
+	-- Ready cooked food where someone was cooking when the water came (break into a building there): Hunger = how
+	-- much the found meal fills.
+	MEAL_PLACES = {
+		Pier = { Item = "GrilledFish", Chance = 0.5, Hunger = 30 }, -- the fish shack's grill
+		FireStation = { Item = "Stew", Chance = 0.5, Hunger = 40 }, -- the firefighters' kitchen
+		Suburbs = { Item = "Stew", Chance = 0.3, Hunger = 40 }, -- family kitchens
+		PalmettoCourts = { Item = "Stew", Chance = 0.3, Hunger = 40 }, -- apartment kitchens
+		Mall = { Item = "GrilledFish", Chance = 0.25, Hunger = 30 }, -- the food court
+	} :: { [string]: { Item: string, Chance: number, Hunger: number } },
 	-- Floating drinks: thirst restored when hooked (SurvivalService). Title/Icon for the pop-up.
 	-- MegaCup = the big steel tumbler with a handle (brother A asked for "Stanley cups"; a real brand name
 	-- can't be used without a license, so it's shaped like one and called Mega Cup).

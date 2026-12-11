@@ -1,7 +1,7 @@
 --!strict
 -- Downed, not dead (DownedService). Turns this character's Dead state off so health 0 goes to the server's downed
 -- rule instead. While you are down (you can't move): a red edge on the screen, "Wait for help!", the seconds left
--- and round buttons along the bottom (brother A 2026-12-10: "exit button (to lobby) and spectate button (only your
+-- and three menu-style tiles along the bottom (brother A 2026-12-10: "exit button (to lobby) and spectate button (only your
 -- crew or friends or anyone that gets in radius)"):
 --   Exit     -> to the lobby (tap twice: "Sure?" first, so a kid can't leave by accident)
 --   Watch    -> the camera follows a crewmate, a friend or anyone near (tap again for the next one, then back)
@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -71,7 +72,7 @@ title.Parent = gui
 
 local count = title:Clone()
 count.Name = "Count"
-count.Position = UDim2.new(0.5, 0, 1, -245) -- above the buttons (higher up it sat on the 💀 badge over your head)
+count.Position = UDim2.new(0.5, 0, 1, -300) -- above the buttons (higher up it sat on the 💀 badge over your head)
 count.Size = UDim2.fromOffset(160, 56)
 count.TextColor3 = Color3.new(1, 1, 1)
 count.Text = ""
@@ -106,60 +107,111 @@ local function wordOf(b: TextButton): TextLabel
 	return b:FindFirstChild("Word") :: TextLabel
 end
 
-local function roundButton(name: string, word: string, key: string, color: Color3, x: number): TextButton
+-- The buttons look like the rest of the game's menus (brother A 2026-12-11: "they look ... just put there"): chunky
+-- coloured tiles (UiTheme.Chunky) with the picture and the word inside, a key chip on PC, all on one dark tray.
+local TILE = 118
+local tray = Instance.new("Frame")
+tray.Name = "Tray"
+tray.AnchorPoint = Vector2.new(0.5, 1)
+tray.Position = UDim2.new(0.5, 0, 1, -104) -- above the hotbar
+tray.Size = UDim2.fromOffset(3 * TILE + 2 * 22 + 36, TILE + 36)
+tray.BackgroundColor3 = UiTheme.INK
+tray.BackgroundTransparency = 0.35
+tray.Parent = gui
+do
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 24)
+	c.Parent = tray
+	local s = Instance.new("UIStroke")
+	s.Color = Color3.new(1, 1, 1)
+	s.Transparency = 0.7
+	s.Thickness = 2
+	s.Parent = tray
+end
+
+local function roundButton(name: string, word: string, key: string, kind: string, x: number): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = name
 	b.AnchorPoint = Vector2.new(0.5, 0.5)
-	b.Position = UDim2.new(0.5, x, 1, -150)
-	b.Size = UDim2.fromOffset(92, 92)
-	b.BackgroundColor3 = color
+	b.Position = UDim2.new(0.5, x, 0.5, 0)
+	b.Size = UDim2.fromOffset(TILE, TILE)
 	b.Text = ""
-	b.AutoButtonColor = true
 	b.Modal = true -- frees the mouse in first person so the buttons can be clicked
 	b:SetAttribute("Word", word)
 	b:SetAttribute("Key", key)
-	b.Parent = gui
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0.5, 0)
-	c.Parent = b
-	local s = Instance.new("UIStroke")
-	s.Thickness = 4
-	s.Color = Color3.new(1, 1, 1)
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Parent = b
+	b.Parent = tray
+	UiTheme.Chunky(b, kind)
+	b.Text = ""
+	local art = Instance.new("Frame") -- the drawn picture sits in the top part
+	art.Name = "Art"
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.Position = UDim2.fromScale(0.5, 0.4)
+	art.Size = UDim2.fromOffset(70, 60)
+	art.BackgroundTransparency = 1
+	art.Parent = b
 	local label = Instance.new("TextLabel")
 	label.Name = "Word"
-	label.AnchorPoint = Vector2.new(0.5, 0)
-	label.Position = UDim2.new(0.5, 0, 1, 6)
-	label.Size = UDim2.fromOffset(130, 30)
+	label.AnchorPoint = Vector2.new(0.5, 1)
+	label.Position = UDim2.new(0.5, 0, 1, -8)
+	label.Size = UDim2.new(1, -14, 0, 26)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.LuckiestGuy
-	label.TextScaled = true
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0
-	label.Text = if pcKeys() then `{word} ({key})` else word
+	label.Text = word
 	label.Parent = b
+	UiTheme.Word(label, 24)
+	label.TextScaled = true
+	local chip = Instance.new("TextLabel") -- the PC key, a little white chip in the corner
+	chip.Name = "Key"
+	chip.AnchorPoint = Vector2.new(1, 0)
+	chip.Position = UDim2.new(1, 6, 0, -6)
+	chip.Size = UDim2.fromOffset(30, 30)
+	chip.BackgroundColor3 = Color3.new(1, 1, 1)
+	chip.Font = Enum.Font.FredokaOne
+	chip.TextSize = 18
+	chip.TextColor3 = UiTheme.INK
+	chip.Text = key
+	chip.Visible = pcKeys()
+	chip.Parent = b
+	local cc = Instance.new("UICorner")
+	cc.CornerRadius = UDim.new(0.5, 0)
+	cc.Parent = chip
+	local cs = Instance.new("UIStroke")
+	cs.Color = UiTheme.INK
+	cs.Thickness = 2
+	cs.Parent = chip
 	return b
 end
+local function artOf(b: TextButton): Frame
+	return b:FindFirstChild("Art") :: Frame
+end
 local function resetWord(b: TextButton)
-	local word, key = b:GetAttribute("Word"), b:GetAttribute("Key")
-	wordOf(b).Text = if pcKeys() then `{word} ({key})` else tostring(word)
+	wordOf(b).Text = tostring(b:GetAttribute("Word"))
+	local chip = b:FindFirstChild("Key")
+	if chip and chip:IsA("GuiObject") then
+		chip.Visible = pcKeys()
+	end
 end
 
 local WHITE = Color3.new(1, 1, 1)
-local exitButton = roundButton("Exit", "Exit", "X", Color3.fromRGB(210, 70, 60), -120)
--- Door: a white door with a dark knob.
-shape(exitButton, UDim2.fromOffset(34, 52), UDim2.fromScale(0.5, 0.5), WHITE, UDim.new(0, 4))
-shape(exitButton, UDim2.fromOffset(8, 8), UDim2.new(0.5, 9, 0.5, 2), Color3.fromRGB(60, 40, 30), UDim.new(0.5, 0))
+local GAP = TILE + 22
+local exitButton = roundButton("Exit", "Leave", "X", "close", -GAP)
+-- Door: a white door in a dark frame with a knob, and an arrow out.
+local door = shape(artOf(exitButton), UDim2.fromOffset(34, 50), UDim2.new(0.5, -6, 0.5, 0), UiTheme.INK, UDim.new(0, 6))
+shape(door, UDim2.fromOffset(26, 42), UDim2.fromScale(0.5, 0.5), WHITE, UDim.new(0, 4))
+shape(door, UDim2.fromOffset(7, 7), UDim2.new(0.5, 7, 0.5, 2), UiTheme.INK, UDim.new(0.5, 0))
+local arrow = shape(artOf(exitButton), UDim2.fromOffset(22, 8), UDim2.new(0.5, 20, 0.5, 0), WHITE, UDim.new(0, 3))
+local tip = shape(arrow, UDim2.fromOffset(12, 12), UDim2.new(1, 0, 0.5, 0), WHITE, UDim.new(0, 2))
+tip.Rotation = 45
 
-local watchButton = roundButton("Spectate", "Watch", "V", Color3.fromRGB(60, 130, 210), 120)
--- Eye: a white oval with a dark pupil.
-shape(watchButton, UDim2.fromOffset(58, 32), UDim2.fromScale(0.5, 0.5), WHITE, UDim.new(0.5, 0))
-shape(watchButton, UDim2.fromOffset(20, 20), UDim2.fromScale(0.5, 0.5), Color3.fromRGB(30, 40, 60), UDim.new(0.5, 0))
+local watchButton = roundButton("Spectate", "Watch", "V", "purple", GAP)
+-- Eye: a white almond with a blue iris and a dark pupil.
+local eye = shape(artOf(watchButton), UDim2.fromOffset(62, 34), UDim2.fromScale(0.5, 0.5), WHITE, UDim.new(0.5, 0))
+shape(eye, UDim2.fromOffset(26, 26), UDim2.fromScale(0.5, 0.5), Color3.fromRGB(70, 140, 230), UDim.new(0.5, 0))
+shape(eye, UDim2.fromOffset(12, 12), UDim2.fromScale(0.5, 0.5), UiTheme.INK, UDim.new(0.5, 0))
+shape(eye, UDim2.fromOffset(5, 5), UDim2.new(0.5, 4, 0.5, -4), WHITE, UDim.new(0.5, 0))
 
-local shotButton = roundButton("Shot", "Shot", "R", Color3.fromRGB(60, 190, 90), 0)
+local shotButton = roundButton("Shot", "Get up", "R", "go", 0)
 -- Syringe: a white barrel with a green fill, a needle and a plunger.
-local barrel = shape(shotButton, UDim2.fromOffset(46, 16), UDim2.fromScale(0.5, 0.5), WHITE, UDim.new(0, 4))
+local barrel = shape(artOf(shotButton), UDim2.fromOffset(46, 16), UDim2.fromScale(0.5, 0.5), WHITE, UDim.new(0, 4))
 barrel.Rotation = -35
 shape(barrel, UDim2.fromOffset(24, 10), UDim2.new(0.5, 4, 0.5, 0), Color3.fromRGB(110, 240, 130), UDim.new(0, 3))
 shape(barrel, UDim2.fromOffset(16, 3), UDim2.new(0, -8, 0.5, 0), Color3.fromRGB(220, 225, 235), nil)
@@ -365,7 +417,13 @@ RunService.RenderStepped:Connect(function()
 	if typeof(untilT) == "number" then
 		count.Text = tostring(math.max(0, math.ceil(untilT - os.time())))
 	end
-	shotButton.Visible = hasShot()
+	local shot = hasShot()
+	if shotButton.Visible ~= shot then -- two tiles close up when there is no Revive Shot
+		shotButton.Visible = shot
+		tray.Size = UDim2.fromOffset((if shot then 3 else 2) * TILE + (if shot then 2 else 1) * 22 + 36, TILE + 36)
+		exitButton.Position = UDim2.new(0.5, if shot then -GAP else -GAP / 2, 0.5, 0)
+		watchButton.Position = UDim2.new(0.5, if shot then GAP else GAP / 2, 0.5, 0)
+	end
 	if exitArmed > 0 and os.clock() - exitArmed >= 3 then
 		exitArmed = 0
 		resetWord(exitButton)

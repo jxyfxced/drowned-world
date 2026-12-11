@@ -325,7 +325,8 @@ local function onEat(player: Player, fishName: any): (boolean, string?, number?)
 	end
 	lastEat[player] = now
 	local food = fishTypes[fishName].Food
-	SurvivalService.Eat(player, food)
+	local FoodService = require(script.Parent:WaitForChild("FoodService")) :: any
+	FoodService.Eat(player, fishName, food) -- hunger plus a raw fish's heal
 	return true, fishName, food
 end
 

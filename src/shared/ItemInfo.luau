@@ -40,6 +40,7 @@ local BASE: { [string]: Info } = {
 	ScubaGear = { Icon = "🤿", Title = "Scuba Gear" },
 	Drumstick = { Icon = "🍗", Title = "Bird Meat" },
 	Stew = { Icon = "🍲", Title = "Fish Stew" },
+	MissingBoard = { Icon = "📋", Title = "Missing Board" },
 	Cup = { Icon = "🍦", Title = "Cold Drink" },
 	MegaCup = { Icon = "🥤", Title = "Mega Cup" },
 	GrilledFish = { Icon = "🐟", Title = "Grilled Fish" },

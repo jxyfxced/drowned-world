@@ -843,44 +843,8 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	end)
 	showPot(st)
 	dress("Campfire", pitCf, hearth)
-	-- MISSING board (99 Nights' missing-kid board, brother A 2026-12-09): on the hearth's far edge, behind the fire,
-	-- facing the core so you see it from the spawn spot. MissingBoard.client paints the posters (raft "Missing").
-	-- It starts out in the world (brother A 2026-12-10: "has to be found in the world, an easy place"): PlaceService
-	-- floats it on a pallet by the gas station; "Take" sets raft "BoardFound" and it shows up here.
-	local boardCf = pitCf * CFrame.new(0, 0, 5.1)
-	local boardParts = {}
-	for _, sx in { -2.6, 2.6 } do
-		table.insert(boardParts, part("MissingPost", Vector3.new(0.4, 5.4, 0.4), boardCf * CFrame.new(sx, 2.7, 0.15), Color3.fromRGB(70, 46, 28), Enum.Material.Wood, hearth))
-	end
-	-- A real bulletin board (brother A 2026-12-10: "improve boards like bulletin boards with pins"): cork in a wooden
-	-- frame with a little roof; the posters and pins are painted on it (MissingBoard.client).
-	local missingBoard = part("MissingBoard", Vector3.new(6, 3.2, 0.25), boardCf * CFrame.new(0, 4, 0), Color3.fromRGB(186, 138, 84), Enum.Material.Fabric, hearth)
-	missingBoard:SetAttribute("RaftName", raft.Name)
-	local FRAME = Color3.fromRGB(92, 58, 32)
-	for _, f in {
-		{ Vector3.new(6.5, 0.35, 0.45), CFrame.new(0, 1.62, 0) },
-		{ Vector3.new(6.5, 0.35, 0.45), CFrame.new(0, -1.62, 0) },
-		{ Vector3.new(0.35, 3.6, 0.45), CFrame.new(3.08, 0, 0) },
-		{ Vector3.new(0.35, 3.6, 0.45), CFrame.new(-3.08, 0, 0) },
-	} do
-		table.insert(boardParts, part("BoardFrame", f[1], missingBoard.CFrame * f[2], FRAME, Enum.Material.Wood, hearth))
-	end
-	table.insert(boardParts, part("BoardRoof", Vector3.new(7, 0.25, 1.1), missingBoard.CFrame * CFrame.new(0, 1.95, -0.3) * CFrame.Angles(math.rad(-18), 0, 0), Color3.fromRGB(150, 50, 40), Enum.Material.WoodPlanks, hearth))
-	game:GetService("CollectionService"):AddTag(missingBoard, "MissingBoard")
-	local missingPrompt = prompt(missingBoard, "MissingPrompt", "Look", "Missing people")
-	missingPrompt.MaxActivationDistance = 14
-	missingPrompt.KeyboardKeyCode = Enum.KeyCode.R -- the Machines board right beside it has E
-	missingPrompt.GamepadKeyCode = Enum.KeyCode.ButtonY
-	table.insert(boardParts, missingBoard)
-	local function showBoard()
-		local found = raft:GetAttribute("BoardFound") == true
-		for _, bp in boardParts do
-			bp.Transparency = if found then 0 else 1
-		end
-		missingPrompt.Enabled = found
-	end
-	showBoard()
-	raft:GetAttributeChangedSignal("BoardFound"):Connect(showBoard)
+	-- The MISSING board is no longer fixed here (brother A 2026-12-11): it is an item you place on any floor
+	-- (Config.FLOOR_ADDONS.MissingBoard, RaftService).
 	-- Over the fire (brother A 2026-12-10: "instead of board by campfire add UI over it, bar, level and icon"): a
 	-- floating 🔥 badge with the level, a fuel bar, and the wood still needed for the next level.
 	local bb = Instance.new("BillboardGui")
@@ -1138,7 +1102,8 @@ function SupplyBenchService.Start()
 				if thing.Parent and feed.Parent and RaftService.GetPlayRaft(feed) == raft then
 					local eat, drink = thing:GetAttribute("Eat"), thing:GetAttribute("Drink")
 					if typeof(eat) == "number" then
-						SurvivalService.Eat(feed, eat)
+						local FoodService = require(script.Parent:WaitForChild("FoodService")) :: any
+						FoodService.Eat(feed, thing:GetAttribute("Item") :: string, eat)
 					elseif typeof(drink) == "number" then
 						SurvivalService.Drink(feed, drink)
 					end

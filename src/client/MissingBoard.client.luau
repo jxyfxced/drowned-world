@@ -191,6 +191,108 @@ end
 
 local TILTS = { -4, 2, -2, 3 }
 
+-- A map of the town (brother A 2026-12-11: "the missing person board should have the pictures on a map of the game"):
+-- the sea with your raft in the middle and every place's icon where it really is (north up), and each person's
+-- poster pinned beside the place they were last seen, a red dotted trail to it. Not known yet: a "?" poster in the
+-- bottom corner. On your raft: beside the raft.
+local SEA = Color3.fromRGB(70, 165, 215)
+local function drawMap(parent: Instance, raft: Instance?, people: { Person }, big: boolean, top: number)
+	local map = box(parent, "Map", UDim2.fromScale(0.03, top), UDim2.fromScale(0.94, 0.97 - top), SEA, 1)
+	Instance.new("UICorner", map).CornerRadius = UDim.new(0.04, 0)
+	local edge = Instance.new("UIStroke")
+	edge.Color = Color3.fromRGB(250, 248, 240)
+	edge.Thickness = if big then 6 else 2
+	edge.Parent = map
+	-- Two layers: the town underneath, the posters always on top of it.
+	local town = box(map, "Town", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), SEA, 1)
+	town.BackgroundTransparency = 1
+	local papers = box(map, "Posters", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), SEA, 5)
+	papers.BackgroundTransparency = 1
+	local list = Places.List()
+	local far = 1
+	for _, e in list do
+		far = math.max(far, e.Distance)
+	end
+	-- Map frame is wide; keep the town round: x shrinks by the frame's shape.
+	-- Square root of the distance: the places close to the raft spread out instead of piling up in the middle.
+	local wide = 2.1
+	local function at(bearing: number, distance: number): Vector2
+		local r = math.sqrt(distance / far) * 0.42
+		local rad = math.rad(bearing)
+		return Vector2.new(0.5 + math.sin(rad) * r / wide, 0.5 - math.cos(rad) * r)
+	end
+	local where: { [string]: Vector2 } = {}
+	for _, e in list do
+		local p = at(e.Bearing, e.Distance)
+		where[e.Name] = p
+		-- Icons only (no names: they piled on each other); the poster says the place.
+		local icon = label(town, e.Icon, UDim2.fromScale(p.X, p.Y), UDim2.fromScale(0.1, 0.1), Color3.new(1, 1, 1), nil, 3)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	end
+	local raftDot = label(town, "⛵", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.11, 0.11), Color3.new(1, 1, 1), nil, 4)
+	raftDot.AnchorPoint = Vector2.new(0.5, 0.5)
+	raftDot.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	local PW, PH = if big then 0.13 else 0.15, if big then 0.46 else 0.5
+	local used: { Vector2 } = {}
+	local unknown = 0
+	for i, person in people do
+		local target: Vector2? = nil
+		if person.saved then
+			target = Vector2.new(0.5, 0.5)
+		elseif placeOf(person.place) and Places.MissingKnown(raft, person.place) then
+			target = where[person.place]
+		end
+		local c: Vector2
+		if target then
+			local side = if target.X >= 0.5 then 1 else -1
+			c = Vector2.new(math.clamp(target.X + side * (PW * 0.5 + 0.06), PW / 2 + 0.01, 0.99 - PW / 2), math.clamp(target.Y, PH / 2 + 0.02, 0.98 - PH / 2))
+		else
+			-- Not known yet: down the left and right edges, clear of the town in the middle.
+			unknown += 1
+			local col = (unknown - 1) % 2
+			local row = math.floor((unknown - 1) / 2)
+			c = Vector2.new(if col == 0 then 0.02 + PW / 2 + row * (PW + 0.01) else 0.98 - PW / 2 - row * (PW + 0.01), 0.5)
+		end
+		for _ = 1, 4 do -- don't cover another poster
+			local hit = false
+			for _, u in used do
+				if math.abs(u.X - c.X) < PW and math.abs(u.Y - c.Y) < PH * 0.9 then
+					hit = true
+				end
+			end
+			if not hit then
+				break
+			end
+			c = Vector2.new(math.clamp(c.X + (if c.X > 0.5 then -1 else 1) * (PW + 0.02), PW / 2, 1 - PW / 2), c.Y)
+		end
+		table.insert(used, c)
+		if target then
+			-- A red ring on the place and a dotted trail to the poster.
+			local ring = box(town, "Ring", UDim2.fromScale(target.X, target.Y), UDim2.fromScale(0.13, 0.13), RED, 2)
+			ring.AnchorPoint = Vector2.new(0.5, 0.5)
+			ring.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			ring.BackgroundTransparency = 1
+			Instance.new("UICorner", ring).CornerRadius = UDim.new(0.5, 0)
+			local rs = Instance.new("UIStroke")
+			rs.Color = if person.found then GREEN else RED
+			rs.Thickness = if big then 4 else 1.5
+			rs.Parent = ring
+			for k = 1, 5 do
+				local t = k / 6
+				local d = box(town, "Trail", UDim2.fromScale(target.X + (c.X - target.X) * t, target.Y + (c.Y - target.Y) * t), UDim2.fromScale(0.012, 0.012), if person.found then GREEN else RED, 2)
+				d.AnchorPoint = Vector2.new(0.5, 0.5)
+				d.SizeConstraint = Enum.SizeConstraint.RelativeXX
+				Instance.new("UICorner", d).CornerRadius = UDim.new(0.5, 0)
+			end
+		end
+		poster(papers, person, UDim2.fromScale(c.X - PW / 2, c.Y - PH / 2), UDim2.fromScale(PW, PH), TILTS[i] or 0, big)
+	end
+	if #people == 0 then
+		label(map, if big then "Sail out to find them!" else "...", UDim2.fromScale(0.2, 0.8), UDim2.fromScale(0.6, 0.12), Color3.fromRGB(255, 245, 225), Enum.Font.FredokaOne, 5)
+	end
+end
+
 -- The board in the world --------------------------------------------------------------------------------------
 
 local function paintBoard(board: BasePart, gui: SurfaceGui)
@@ -205,17 +307,12 @@ local function paintBoard(board: BasePart, gui: SurfaceGui)
 	label(strip, "MISSING PEOPLE", UDim2.fromScale(0.04, 0.08), UDim2.fromScale(0.92, 0.84), RED, Enum.Font.FredokaOne, 2)
 	pin(strip, UDim2.fromScale(0.03, 0.5), 0.05)
 	pin(strip, UDim2.fromScale(0.97, 0.5), 0.05)
-	local n = math.max(1, #people)
+	drawMap(gui, raft, people, false, 0.21)
 	local news = false
-	for i, person in people do
-		local w = 0.84 / n
-		poster(gui, person, UDim2.fromScale(0.08 + (i - 1) * w + w * 0.08, 0.24), UDim2.fromScale(w * 0.84, 0.7), TILTS[i] or 0, false)
+	for _, person in people do
 		if person.found and not seen[person.name] and raft == myRaft() then
 			news = true
 		end
-	end
-	if #people == 0 then
-		label(gui, "...", UDim2.fromScale(0.3, 0.4), UDim2.fromScale(0.4, 0.3), Color3.fromRGB(255, 245, 225), nil, 2)
 	end
 	if news then -- a red "!" bubble: someone new was found
 		local bang = Instance.new("TextLabel")
@@ -336,17 +433,12 @@ dim.Activated:Connect(close)
 local function open()
 	content:ClearAllChildren()
 	local people = peopleOf(myRaft())
-	label(content, "MISSING PEOPLE", UDim2.fromScale(0.15, 0.03), UDim2.fromScale(0.7, 0.13), Color3.fromRGB(255, 245, 225), Enum.Font.FredokaOne, 2)
-	local n = math.max(1, #people)
-	for i, person in people do
-		local w = 0.9 / n
-		poster(content, person, UDim2.fromScale(0.05 + (i - 1) * w + w * 0.06, 0.19), UDim2.fromScale(w * 0.88, 0.76), TILTS[i] or 0, true)
+	label(content, "MISSING PEOPLE", UDim2.fromScale(0.15, 0.02), UDim2.fromScale(0.7, 0.1), Color3.fromRGB(255, 245, 225), Enum.Font.FredokaOne, 2)
+	drawMap(content, myRaft(), people, true, 0.13)
+	for _, person in people do
 		if person.found then
 			seen[person.name] = true
 		end
-	end
-	if #people == 0 then
-		label(content, "Sail out to find them!", UDim2.fromScale(0.15, 0.45), UDim2.fromScale(0.7, 0.14), Color3.fromRGB(255, 245, 225), Enum.Font.FredokaOne, 2)
 	end
 	screen.Enabled = true
 	boardFrame.Size = UDim2.fromScale(0.6, 0.5)

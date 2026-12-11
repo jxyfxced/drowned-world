@@ -22,6 +22,7 @@ local ORDER = {
 	"RareFindService",
 	"DebrisService",
 	"CarryService",
+	"FoodService", -- food in your hand (cooked meals, backpack fish), heal per food
 	"GardenService", -- B-AI: raft garden (after RaftService + CarryService)
 	"MedkitService",
 	"BirdService",
