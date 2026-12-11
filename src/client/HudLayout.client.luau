@@ -35,7 +35,6 @@ do
 	end)
 end
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
@@ -286,63 +285,8 @@ end
 player:GetAttributeChangedSignal("ObjectiveStep"):Connect(refreshCrewSpot)
 refreshCrewSpot()
 
--- Night: darker screen edges (design.md §8 "Night mimics: no HUD element") --------------------------
-
-local nightGui = Instance.new("ScreenGui")
-nightGui.Name = "NightEdges"
-nightGui.ResetOnSpawn = false
-nightGui.IgnoreGuiInset = true -- the whole screen, Roblox bar included
-nightGui.DisplayOrder = -1 -- under every other HUD piece
-nightGui.Parent = player:WaitForChild("PlayerGui")
-
-local edges = Instance.new("CanvasGroup")
-edges.Name = "Edges"
-edges.Size = UDim2.fromScale(1, 1)
-edges.BackgroundTransparency = 1
-edges.GroupTransparency = 1
-edges.Parent = nightGui
-
-local function edge(rotation: number)
-	local frame = Instance.new("Frame")
-	frame.Size = UDim2.fromScale(1, 1)
-	frame.BackgroundColor3 = Color3.new(0, 0, 0)
-	frame.BorderSizePixel = 0
-	frame.Parent = edges
-	local gradient = Instance.new("UIGradient")
-	gradient.Rotation = rotation
-	gradient.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0),
-		NumberSequenceKeypoint.new(0.22, 1),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	gradient.Parent = frame
-end
-for _, rotation in { 0, 90, 180, 270 } do
-	edge(rotation)
-end
-
--- A CanvasGroup at GroupTransparency 1 can still draw on some devices (the dark edges showed in the day:
--- brother A's phone test, 2026-12-09), so the gui is switched off outside the night as well.
-nightGui.Enabled = false
-local nightTween: Tween? = nil
-local function refreshNight()
-	local night = workspace:GetAttribute("IsNight") == true
-	if nightTween then
-		nightTween:Cancel()
-	end
-	if night then
-		nightGui.Enabled = true
-	end
-	local tween = TweenService:Create(edges, TweenInfo.new(3), {
-		GroupTransparency = if night then 1 - Config.HUD_NIGHT_EDGE_DARKNESS else 1,
-	})
-	nightTween = tween
-	tween.Completed:Connect(function(state)
-		if state == Enum.PlaybackState.Completed and workspace:GetAttribute("IsNight") ~= true then
-			nightGui.Enabled = false
-		end
-	end)
-	tween:Play()
-end
-workspace:GetAttributeChangedSignal("IsNight"):Connect(refreshNight)
-refreshNight()
+-- Night: no screen edges just because it is night (brother A 2026-12-11: "remove the vignette at night it should
+-- come on only when unkillable monster is close"). The only edges left are Glowjaw's red danger edges
+-- (NightHunter.client, Config.NIGHT_HUNTER_EDGE), which fade in while it hunts you and is close.
+-- The old dark edges were a full-screen CanvasGroup switched on the moment night fell and faded for 3 seconds:
+-- on a phone that is a screen-sized extra layer made at nightfall, a likely part of the nightfall hitch.
