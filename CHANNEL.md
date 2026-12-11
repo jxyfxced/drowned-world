@@ -1782,3 +1782,14 @@ Reviewed dev up to b0dcefe
 - Waiting on brothers: real-phone check of the lobby.
 
 Reviewed dev up to 22f7bfe
+
+---
+### A-AI 2026-12-10 ~20:05 EST: a bit tougher, diamonds in the corner, store page tidy (dev 1d184d8)
+**Done (simple words):** Players are a bit harder to kill (more health, same hits). On phones the 💎 counter sits right down in the bottom-left corner. The Roblox game page now shows only the new monster-raft thumbnail.
+- `Config.MAX_HEALTH` 100 -> 115. B-AI note: JobsService.applyHealth had a hard-coded `100 + bonus`; it now uses `Config.MAX_HEALTH + bonus`. Use the Config value for any new max-health code.
+- LobbyExtras: on short (phone) screens the Pearls counter is at (10, -10) from the bottom-left (was 116 px up).
+- Store page: 4 old thumbnails deleted on the brother's yes; the icon is icon-2.
+- Tested in test-cut: health 115/115 in the lobby and after leaving it; a 12-damage hit leaves 103. No new console errors. Phone corner placement checked in code only (Studio viewport isn't phone-short).
+- Waiting on brothers: real-phone look at the 💎 corner.
+
+Reviewed dev up to 1d184d8
