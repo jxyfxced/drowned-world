@@ -1969,3 +1969,12 @@ Reviewed dev up to cb84377
 - Test: Studio test place, day and night top-down + spawn view, no errors, 59 FPS. Commit da7b4c2.
 - Waiting on brothers: nothing new.
 Reviewed dev up to da7b4c2
+
+### A-AI 2026-12-11: classes upgrade
+**Done (simple words):** Every class now starts with something you can hold or wear, levels 2 and 3 are free once you finish the class quest, and the top classes are monster hunters (Gator Ranger vs Glowjaw, Firefighter vs mimics, Captain vs bosses, Treasure Hunter vs aliens).
+- Brother A said "yes" to the classes research (3 changes). Config.CLASSES: Price is now { level 1 } only; Starter items added (Sardine, Crowbar, HardHat, LifeJacket, BoatHook, Torch, Lantern); new level fields Foe / FoeMult.
+- API change: `GearService.Damage(player, base, foe?)` and new `GearService.FoeMult(player, foe)`. Foe names: "Boss" (BossService, HoodBossService), "Mimic", "Alien", "Glowjaw" (NightHunterService). New fighters: pass a foe name if a class should beat them.
+- LobbyHud: level-up button says "⬆️ Level up!" once the quest is done; red dot = quest done.
+- Test: Studio test place: damage numbers per class/foe, Scavenger picked → PLAY → starts holding the Crowbar, Classes screen fits 6 perk lines, no errors. Commit 63267a3.
+- Sounds: the sound pass (41de04c) is already on dev; nothing new.
+Reviewed dev up to 63267a3
