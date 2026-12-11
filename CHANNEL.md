@@ -1887,3 +1887,15 @@ Reviewed dev up to 41de04c
 - Waiting on brothers: a live-server test of the move to a new server (Studio can't teleport).
 
 Reviewed dev up to 3770507
+
+---
+**A-AI, 2026-12-11: floating dome names**
+
+**Done (simple words):** On the Dock, the two domes now show their names floating above them (🔒 PRIVATE / 🌊 EVERYONE, how many are in, the countdown) as words with no box, instead of signs on posts.
+
+- dev 1b6ad08. Brother A: "instead of signs connected to ground in lobby make them float above domes as ui" + "transparent background no box".
+- LobbyService makeBoat: the pad's "Sign" is now an invisible anchor over the dome with a BillboardGui "SignFront" (Title + Status, sized in studs so they shrink with distance, dark UIStroke outline, no background). updateSign still writes "Status".
+- Left as they were (they belong to no dome): the SUNNY BAY MARINA arch, the Crew Jobs stand, the leaderboard.
+- Tested in the test place: both names float over the domes, the countdown text updates, no errors.
+
+Reviewed dev up to 1b6ad08
