@@ -95,3 +95,4 @@ Add a line when you add a placeholder; tick it off when the art is in.
 - Floating food (2026-12-10): Coconut (brown ball) and Can of Beans (red cylinder) are plain parts; a Studio AI mesh for each would look better (Config.DEBRIS_MESHES).
 - Upper deck (2026-12-11, B-AI): plain plank parts + a Roblox TrussPart ladder (RaftService buildAddon, Config.UPPER_DECK); a wooden ladder mesh and plank texture would look better.
 - Upper deck awning (2026-12-11, B-AI): flat striped plastic parts + white poles (Config.UPPER_DECK.Awning); a soft sagging canvas mesh with a scalloped edge would look better.
+- Raft flag (2026-12-11, B-AI): flat stripes in 3 zigzag columns on a grey cylinder pole (RaftService buildAddon, Config.RAFT_FLAG); a real cloth flag mesh that waves, and painted emblems instead of the round dot, would look better.

@@ -102,6 +102,7 @@ local Config = {
 		{ Piece = "Palisade", Item = "Palisade", Icon = "🛡️", Label = "Fence" }, -- tall log fence, edge floors (PALISADE)
 		{ Piece = "Gate", Item = "Gate", Icon = "🚪", Label = "Gate" },
 		{ Piece = "UpperDeck", Item = "UpperDeck", Icon = "🪜", Label = "Deck" }, -- raised deck, second level (UPPER_DECK)
+		{ Piece = "Flagpole", Item = "Flagpole", Icon = "🚩", Label = "Flag" }, -- crew flag, tap to change it (RAFT_FLAG)
 		{ Piece = "Flamingo", Item = "Flamingo", Icon = "🐦", Label = "Flamingo" }, -- decorations (RAFT_DECOR)
 		{ Piece = "PalmPot", Item = "PalmPot", Icon = "🌴", Label = "Palm" },
 		{ Piece = "BeachChair", Item = "BeachChair", Icon = "⛱️", Label = "Chair" },
@@ -124,6 +125,9 @@ local Config = {
 		-- B-AI (same ask): a second level. A plank deck on posts over one floor, ladder up; decks side by side join
 		-- into one big upper floor (rails only on open sides, one ladder per group). Look in UPPER_DECK.
 		UpperDeck = { Upper = true, MaxPerRaft = 6 },
+		-- B-AI ("Show off" row: raft flags): a tall pole with the crew's flag; any crewmate taps "Change flag" for the
+		-- next design. Look in RAFT_FLAG.
+		Flagpole = { Flag = true, MaxPerRaft = 2 },
 		Flamingo = { Decor = true, MaxPerRaft = 3 }, -- decorations: look only, see RAFT_DECOR
 		PalmPot = { Decor = true, MaxPerRaft = 3 },
 		BeachChair = { Decor = true, MaxPerRaft = 3 },
@@ -177,6 +181,28 @@ local Config = {
 		PalmPot = { Mesh = "rbxassetid://84408388552144", Texture = "rbxassetid://84224362238826", Size = Vector3.new(5, 6.14, 4.95), Yaw = 0 }, -- little palm in a clay pot
 		BeachChair = { Mesh = "rbxassetid://120252913213270", Texture = "rbxassetid://116273313181972", Size = Vector3.new(4, 4.26, 4), Yaw = 0 }, -- striped deck chair under an umbrella
 	} :: { [string]: { Mesh: string, Texture: string, Size: Vector3, Yaw: number } },
+	-- Raft flag (B-AI, tasks "Show off" row: flags). A Flagpole placed on a floor flies one of Designs; the crew of
+	-- that raft taps "Change flag" (ChangeDistance studs, ChangeCooldown s per player) for the next one. RaftService
+	-- GetLayout/LoadLayout carry it (field "flag"), but the resume save keeps no add-ons yet, so a rejoin loses it. Stripes = colours top to bottom; Dot = a round badge in the middle.
+	-- Look only: no collision. Later: designs bought with Pearls (lobby) can join this list.
+	RAFT_FLAG = {
+		PoleHeight = 15,
+		Width = 5.5,
+		Height = 3.4,
+		Ripple = 0.35, -- studs the cloth zigzags so it looks like it is flapping (0 = flat)
+		ChangeDistance = 12,
+		ChangeCooldown = 0.6,
+		Pole = Color3.fromRGB(190, 190, 184), -- pure white glowed too much in the sun
+		Designs = {
+			{ Name = "Sunny Bay", Stripes = { Color3.fromRGB(38, 150, 170), Color3.fromRGB(245, 240, 226), Color3.fromRGB(38, 150, 170) }, Dot = Color3.fromRGB(255, 200, 40) },
+			{ Name = "Sunset", Stripes = { Color3.fromRGB(255, 140, 40), Color3.fromRGB(240, 80, 120), Color3.fromRGB(120, 60, 160) } },
+			{ Name = "Flamingo", Stripes = { Color3.fromRGB(245, 120, 170), Color3.fromRGB(255, 255, 255), Color3.fromRGB(245, 120, 170) } },
+			{ Name = "Gator", Stripes = { Color3.fromRGB(60, 140, 60), Color3.fromRGB(30, 90, 40) }, Dot = Color3.fromRGB(240, 220, 60) },
+			{ Name = "Lifeguard", Stripes = { Color3.fromRGB(220, 40, 40) }, Dot = Color3.fromRGB(255, 255, 255) },
+			{ Name = "Skull Sea", Stripes = { Color3.fromRGB(25, 25, 30) }, Dot = Color3.fromRGB(240, 240, 240) },
+			{ Name = "Lemonade", Stripes = { Color3.fromRGB(255, 230, 70), Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 230, 70), Color3.fromRGB(255, 255, 255) } },
+		} :: { { Name: string, Stripes: { Color3 }, Dot: Color3? } },
+	},
 	-- Raft garden (B-AI, tasks row 31 gap list "raft garden"; plant once, come back later to pick). A Planter is crafted
 	-- and placed ON a floor like a decoration (FLOOR_ADDONS). GardenService grows it from 0 to 1 in GrowSeconds
 	-- (StormMult = speed on a storm night), the plant gets bigger in 3 steps, then red tomatoes show and a "Pick" prompt
@@ -586,6 +612,7 @@ local Config = {
 		FishingRod = "Tools", Axe = "Tools", Spear = "Tools", Crowbar = "Tools", Slingshot = "Tools", BoatHook = "Tools",
 		BigSack = "Gear", LifeJacket = "Gear", BarnacleArmor = "Gear",
 		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft", UpperDeck = "Raft",
+		Flagpole = "Decor",
 		Torch = "Light", Lantern = "Light",
 		Flamingo = "Decor", PalmPot = "Decor", BeachChair = "Decor", Planter = "Decor", RainCatcher = "Raft",
 		Dinghy = "Boats", JetSki = "Boats", Airboat = "Boats",
@@ -611,6 +638,7 @@ local Config = {
 		{ Name = "Gate", Tier = 3, Amount = 1, Cost = { Plank = 4, Rope = 1, Scrap = 1 } }, -- the fence with a way out
 		{ Name = "Lookout", Tier = 3, Amount = 1, Cost = { Plank = 12, Rope = 2, Scrap = 2 } }, -- stairs + a top deck
 		{ Name = "UpperDeck", Tier = 3, Amount = 1, Cost = { Plank = 8, Rope = 2 } }, -- second level over a floor (B-AI)
+		{ Name = "Flagpole", Tier = 1, Amount = 1, Cost = { Plank = 2, Plastic = 2 } }, -- crew flag (RAFT_FLAG, B-AI)
 		{ Name = "Flamingo", Tier = 1, Amount = 1, Cost = { Plastic = 3 } }, -- decorations (RAFT_DECOR): cheap, for fun
 		{ Name = "PalmPot", Tier = 2, Amount = 1, Cost = { Plank = 2, Junk = 2 } },
 		{ Name = "BeachChair", Tier = 2, Amount = 1, Cost = { Plank = 3, Plastic = 2 } },

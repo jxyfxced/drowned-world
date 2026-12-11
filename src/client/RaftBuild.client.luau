@@ -196,7 +196,7 @@ local function updateHover()
 			free = edge
 		end
 		color = if free then Color3.fromRGB(255, 170, 60) else Color3.fromRGB(240, 80, 70)
-		icon = if not free then "✖" elseif addonKind == "Wall" then "🚧" elseif addonKind == "Palisade" then "🛡️" elseif addonKind == "Gate" then "🚪" elseif addonKind == "UpperDeck" then "🪜" elseif addonKind then "🗼" else "🔥"
+		icon = if not free then "✖" elseif addonKind == "Wall" then "🚧" elseif addonKind == "Palisade" then "🛡️" elseif addonKind == "Gate" then "🚪" elseif addonKind == "UpperDeck" then "🪜" elseif addonKind == "Flagpole" then "🚩" elseif addonKind then "🗼" else "🔥"
 	end
 	ghost.Color = color
 	ghostGlow.Color3 = color
