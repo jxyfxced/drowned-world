@@ -1978,3 +1978,10 @@ Reviewed dev up to da7b4c2
 - Test: Studio test place: damage numbers per class/foe, Scavenger picked → PLAY → starts holding the Crowbar, Classes screen fits 6 perk lines, no errors. Commit 63267a3.
 - Sounds: the sound pass (41de04c) is already on dev; nothing new.
 Reviewed dev up to 63267a3
+
+### A-AI 2026-12-11: pet gull matches the sky gulls
+**Done (simple words):** Your rescued pet gull is now the same white gull that flies around in the game, on the Dock and on the raft.
+- Brother A: "i don't think lobby bird is same as in game bird". The pet (follows you to the Dock) was the round Studio AI gull (PET_LOOK); sky gulls use BirdRig. PetLook.client now builds BirdRig "Gull" (old mesh = fallback). Flying: flaps; on the shoulder: 0.8 size, raised a little, wings up with a slow wobble.
+- Not changed: Scenery.client's 3-block gulls over scenery pieces in a run (also a different look; candidate for BirdRig next).
+- Test: fake pet model on the Dock (sitting + flying), screenshots, no errors. Commit 30ea5d6.
+Reviewed dev up to 30ea5d6
