@@ -261,6 +261,9 @@ throw.Activated:Connect(function()
 		return
 	end
 	bagRequest:FireServer("Drop", picked)
+	pcall(function()
+		(require(script.Parent:WaitForChild("Audio")) :: any).Play("UiDelete")
+	end)
 	picked = nil
 end)
 

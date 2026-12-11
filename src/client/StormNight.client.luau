@@ -143,7 +143,10 @@ local function bolt(at: Vector3)
 	end)
 	pcall(function()
 		local Audio = require(script.Parent:WaitForChild("Audio")) :: any
-		Audio.Play("Splash", at, 0.6) -- TODO(brother): a real thunder sound (docs/art-needed.md)
+		Audio.Play("Bolt", at) -- the crack, then the rumble rolling in (Pro Sound Effects)
+		task.delay(0.6, function()
+			Audio.Play("Thunder")
+		end)
 	end)
 end
 

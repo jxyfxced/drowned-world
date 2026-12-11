@@ -487,6 +487,11 @@ carryEvent.OnClientEvent:Connect(function(action, a, where)
 		if sound then
 			local root = rootOf()
 			require(script.Parent:WaitForChild("Audio")).Play(sound, if root then root.Position else nil)
+			if sound == "FireLog" then -- the log lands, then the fire takes it
+				task.delay(0.3, function()
+					require(script.Parent:WaitForChild("Audio")).Play("FireWhoosh", if root then root.Position else nil)
+				end)
+			end
 		end
 		local text = if where == "Fire" then "🔥 Fire bigger!"
 			elseif where == "Shredder" then (if Config.HAND_CATCH[a] then "⚙️ Into the store!" else "⚙️ Shredded!")

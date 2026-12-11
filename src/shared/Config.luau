@@ -1756,26 +1756,82 @@ local Config = {
 	-- (Audio.luau): every sound plays in a group; groups set the balance, the music ducks under cutscenes and goes
 	-- muffled underwater. All Pro Sound Effects / APM tracks from the Creator Store (licensed by Roblox for every game).
 	AUDIO_GROUPS = { Music = 0.45, Ambience = 0.6, Sfx = 0.8, Voice = 1, Story = 1 }, -- Story = cutscene music + effects -- master volume per group
+	-- Music by moment (brother A 2026-12-11 "send them to the game": the picks from Roblox's own licensed packs, APM
+	-- Music, sorted by most used; every id checked to load in Studio). Quiet under everything (Roblox's sound pages:
+	-- music about 0.2). Day = a playlist with quiet gaps (DayGap seconds) so the sea and wind carry the scene between
+	-- tracks. AudioMix.client picks the one that fits: Boss > Raid fight > underwater > Lobby > night > day.
 	AUDIO_MUSIC = {
-		Day = { Id = "rbxassetid://1839821481", Volume = 0.35 }, -- "Optimistic Side", APM: bright, easy
-		Night = { Id = "rbxassetid://1843867314", Volume = 0.3 }, -- "Tension Repeat Drones 29", APM: night is tense
+		Lobby = { Id = "rbxassetid://1848260695", Volume = 0.3 }, -- "Breezy Hawaii", APM: ukulele on the Dock
+		Day = { Id = "rbxassetid://1839848880", Volume = 0.4 }, -- "Island Dawn", APM (first of the day playlist)
+		DayList = { "rbxassetid://1839848880", "rbxassetid://1835287276", "rbxassetid://1836052528" }, -- Island Dawn, Calm Seas, Along The Shoreline
+		Night = { Id = "rbxassetid://1845456667", Volume = 0.25 }, -- "Oceans Of Calm", APM: a safe night by the fire
+		RaidNight = { Id = "rbxassetid://1843756318", Volume = 0.3 }, -- "Low Drone 27", APM: a raid night before they come
+		Raid = { Id = "rbxassetid://9047425352", Volume = 0.32 }, -- "Drums of Battle", APM: raiders on the raft / boats in
+		Boss = { Id = "rbxassetid://9043110758", Volume = 0.34 }, -- "Sea Monster", APM: a boss fight
+		Under = { Id = "rbxassetid://1844643643", Volume = 0.28 }, -- "Deep Ocean", APM: diving
+		Results = { Id = "rbxassetid://1836490797", Volume = 0.6 }, -- "Victory Fanfare 60", APM: after the win
 	},
+	AUDIO_DAY_GAP = { 60, 110 }, -- seconds of only sea and wind between day tracks
+	AUDIO_RAID_NEAR = 160, -- studs: a raider this close (or raider boats coming) = fight music
 	AUDIO_AMBIENCE = {
-		Sea = { Id = "rbxassetid://9112871350", Volume = 0.25 }, -- ship stern wash loop (always: the sea around you)
-		Day = { Id = "rbxassetid://9112751340", Volume = 0.3 }, -- surf + seagulls loop
-		Night = { Id = "rbxassetid://9112764573", Volume = 0.18 }, -- crickets from the roofs
-		Under = { Id = "rbxassetid://9112889917", Volume = 0.55 }, -- underwater bubbles drone
-		Wind = { Id = "rbxassetid://551546110", Volume = 0.12 }, -- soft wind all game ("Snowstorm", ZacAttackk), with the sea (brother A 2026-12-10)
+		Sea = { Id = "rbxassetid://9120572331", Volume = 1.5 }, -- PSE "Water Lap Small Waves 1": the sea round the raft
+		Day = { Id = "rbxassetid://9112870701", Volume = 2 }, -- PSE "Seagulls 2" (distant): gulls by day only
+		Night = { Id = "rbxassetid://9112764573", Volume = 2 }, -- crickets from the roofs
+		NightWind = { Id = "rbxassetid://9113732046", Volume = 0.4 }, -- PSE "Cavernous Winds Empty Eerie Gusts Tonal 1"
+		Under = { Id = "rbxassetid://9112889917", Volume = 4 }, -- PSE "Underwater Ambience 1"
+		Wind = { Id = "rbxassetid://9114057128", Volume = 1.5 }, -- PSE "Desert Wind Whistley Light Gusts 2", soft, all day
+		Dock = { Id = "rbxassetid://9120570661", Volume = 1.5 }, -- PSE "Water Lap Active 2": water under the Dock (lobby)
+		DockCreak = { Id = "rbxassetid://9117340096", Volume = 0.15 }, -- PSE "Pier Light Dock Creak 3" (lobby)
+		DockGulls = { Id = "rbxassetid://9112870623", Volume = 2 }, -- PSE "Seagulls 1" distant (lobby)
+		Rain = { Id = "rbxassetid://9112794265", Volume = 0.6 }, -- PSE "Heavy Rain 1": storm nights
+		Surf = { Id = "rbxassetid://9126201834", Volume = 0.4 }, -- PSE "Waves Long Rolling In ... Heavy Surf": storm nights
 	},
+	-- One-shots (Audio.Play). Ids = takes of the same sound, one picked at random each time (Roblox's sound pages:
+	-- about three takes for a sound you hear a lot); Id stays the first take for code that reads one id.
+	-- Seconds = cut it off after that long (a long recording where only the start is wanted).
+	-- Group = "Music" for the short music stings (they follow the music volume, not the effects).
+	-- 2026-12-11 sound pass (brother A "send them to the game"): @Roblox UI pack, Pro Sound Effects, APM; ids in docs/assets.md.
 	AUDIO_SFX = {
-		Splash = { Id = "rbxassetid://9125703162", Volume = 0.6 }, -- jumping into the water
-		Hammer = { Id = "rbxassetid://9114756916", Volume = 0.55 }, -- placing / fixing a piece
-		Coin = { Id = "rbxassetid://1169806635", Volume = 0.5 }, -- coins (Everyedit, free to use)
-		Pickup = { Id = "rbxassetid://1169806635", Volume = 0.25, Pitch = 1.5 }, -- an item into your bag
-		UiClick = { Id = "rbxassetid://15675059323", Volume = 0.35 }, -- any button pressed (Roblox "Roblox_UI_Bright_Click"; B-AI UiFeel)
-		UiHover = { Id = "rbxassetid://139719503904449", Volume = 0.12 }, -- mouse onto a button (CoreCraft Studio "UI_3_Clicks_02_Hover")
-		Hit = { Id = "rbxassetid://126976659766267", Volume = 0.6 }, -- your swing lands (lorenzosaudiostash)
-		HitBig = { Id = "rbxassetid://79476956608476", Volume = 0.7 }, -- combo finisher lands
+		Splash = { Id = "rbxassetid://9120585530", Ids = { "rbxassetid://9120585530", "rbxassetid://9120585252" }, Volume = 0.5 }, -- PSE "Water Splash Big ... Dive In 3 / 1": into the water
+		Hammer = { Id = "rbxassetid://9114756916", Ids = { "rbxassetid://9114756916", "rbxassetid://9114756004", "rbxassetid://9114755635", "rbxassetid://9114756724" }, Volume = 0.4, Seconds = 1.6 }, -- PSE "Hammer Nail Into Wood 25/7/1/22": placing / fixing a piece
+		Board = { Id = "rbxassetid://9113466920", Volume = 0.35 }, -- PSE "Board Drops Wood Impacts Wobble 3": a floor set down
+		Coin = { Id = "rbxassetid://9113849731", Ids = { "rbxassetid://9113849731", "rbxassetid://9113849583" }, Volume = 0.3, Seconds = 1.2 }, -- PSE "Coin Throws 2"
+		Pickup = { Id = "rbxassetid://15675055424", Volume = 0.2, Seconds = 0.8 }, -- Roblox "Roblox_UI_Cute_Pop": an item into your bag
+		Purchase = { Id = "rbxassetid://10066947742", Volume = 1 }, -- Roblox "RBLX UI Purchase": bought something
+		UiClick = { Id = "rbxassetid://15675032796", Volume = 0.5 }, -- Roblox "Roblox_UI_Small_Click": any button (B-AI UiFeel)
+		UiHover = { Id = "rbxassetid://10066931761", Ids = { "rbxassetid://10066931761", "rbxassetid://10066936758", "rbxassetid://10066942189" }, Volume = 0.3 }, -- Roblox "RBLX UI Hover 01-03"
+		UiOpen = { Id = "rbxassetid://15675024286", Ids = { "rbxassetid://15675024286", "rbxassetid://15675012262" }, Volume = 0.15 }, -- Roblox "Roblox_UI_Whoosh_01 / 04": a menu opens
+		UiClose = { Id = "rbxassetid://10066914500", Volume = 0.8 }, -- Roblox "RBLX UI Back": a menu closes
+		UiDelete = { Id = "rbxassetid://15675075163", Volume = 0.35 }, -- Roblox "Roblox_UI_Delete": thrown away / dropped
+		Bell = { Id = "rbxassetid://9114059123", Volume = 0.6, Seconds = 2 }, -- PSE "Desk Bell Rings 11": a meal is ready
+		Hit = { Id = "rbxassetid://9113502506", Volume = 0.45 }, -- PSE "Body Hits 8": your swing lands
+		HitBig = { Id = "rbxassetid://9113502506", Volume = 0.7, Pitch = 0.8 }, -- the same, deeper: combo finisher
+		Swing = { Id = "rbxassetid://9119738197", Ids = { "rbxassetid://9119738197", "rbxassetid://9119738827", "rbxassetid://9119739198", "rbxassetid://9119741246", "rbxassetid://9119741493" }, Volume = 0.4 }, -- PSE "Swoosh Pack High End 4/12/1/5/8": your weapon swing
+		Hurt = { Id = "rbxassetid://9120417141", Ids = { "rbxassetid://9120417141", "rbxassetid://9120417632", "rbxassetid://9120416464", "rbxassetid://9120417581" }, Volume = 0.9 }, -- PSE "Video Game Effects 21/25/12/23": you get hurt
+		Eat = { Id = "rbxassetid://9113138415", Volume = 1.5, Seconds = 1 }, -- PSE "Apple Chew 2" (the first second)
+		Drink = { Id = "rbxassetid://9114172109", Ids = { "rbxassetid://9114172109", "rbxassetid://9114172114", "rbxassetid://9114171960", "rbxassetid://9114171955" }, Volume = 0.45 }, -- PSE "Drinking Cu Gulping 6/7/5/3"
+		Cast = { Id = "rbxassetid://9119738197", Volume = 0.4, Pitch = 0.85 }, -- PSE swoosh: the rod casts
+		Plop = { Id = "rbxassetid://9119479417", Volume = 0.15, Pitch = 1.5, Seconds = 1 }, -- PSE "Splashes Large Objects Thrown In Water 6", quiet and small: the line lands
+		Nibble = { Id = "rbxassetid://9120312969", Volume = 0.9, Seconds = 1.5 }, -- PSE "Underwater Bubbles Small To Med Light 5": a bite
+		Reel = { Id = "rbxassetid://9114451733", Ids = { "rbxassetid://9114451733", "rbxassetid://9114449412", "rbxassetid://9114451555" }, Volume = 0.25 }, -- PSE "Fishing Reel 5/19/1"
+		FishOut = { Id = "rbxassetid://9126173160", Volume = 0.6, Seconds = 1.5 }, -- PSE "Water Burst Movement Out Of Liquid Splashing"
+		Flop = { Id = "rbxassetid://9114447546", Ids = { "rbxassetid://9114447546", "rbxassetid://9114447775", "rbxassetid://9114447579" }, Volume = 0.25, Seconds = 1.2 }, -- PSE "Fish Flop Gooshy 1/5/2"
+		Sparkle = { Id = "rbxassetid://9116394876", Volume = 1.5 }, -- PSE "Magic Glows ... Chiming Hits 2": a new / rare catch
+		Revive = { Id = "rbxassetid://9116395089", Volume = 2 }, -- PSE "Magic Glows ... Chiming Hits 4": back up after being down
+		Gull = { Id = "rbxassetid://9118858259", Ids = { "rbxassetid://9118858279", "rbxassetid://9118858265", "rbxassetid://9118858259" }, Volume = 0.8, Seconds = 2.5 }, -- PSE "Seagull Squawks 1/2/3"
+		Creak = { Id = "rbxassetid://9120839010", Ids = { "rbxassetid://9120839010", "rbxassetid://9120839174" }, Volume = 0.3, Pitch = 0.8 }, -- PSE "Wood Door Creak Squeak 2/3": the raft creaks now and then
+		Craft = { Id = "rbxassetid://9114769979", Ids = { "rbxassetid://9114769979", "rbxassetid://9114770237" }, Volume = 0.35, Seconds = 1.1 }, -- PSE "Handsaw Cuts Wood 6/4"
+		CraftDone = { Id = "rbxassetid://9116785204", Volume = 1.2 }, -- PSE "Metal Ratchet Small Ratchet Clicks 13"
+		Bolt = { Id = "rbxassetid://9126069838", Volume = 0.8, Seconds = 3 }, -- PSE "Synth Lightning Crack Sharp": a storm strike
+		Thunder = { Id = "rbxassetid://9120018411", Volume = 0.6, Seconds = 6 }, -- PSE "Thunder Distant Rumble 1"
+		Alarm = { Id = "rbxassetid://9113584742", Volume = 0.35, Seconds = 3 }, -- PSE "Brass Hand Bell 1": raiders coming
+		ShipHorn = { Id = "rbxassetid://9119077419", Volume = 0.4 }, -- PSE "Ship Horn Uss Constellation 2": raider boats sighted
+		-- Short music stings (Group Music: follow the music volume).
+		Nightfall = { Id = "rbxassetid://1841186475", Volume = 0.35, Group = "Music" }, -- APM "Goodnight Mr Uke" (5 s)
+		DayDone = { Id = "rbxassetid://1848272088", Volume = 0.35, Group = "Music" }, -- APM "Breezy Hawaii - Tag2" (7 s): a day survived
+		RaidWon = { Id = "rbxassetid://9038308445", Volume = 0.3, Group = "Music" }, -- APM "Trip to the Coast (sting)": raid beaten
+		Down = { Id = "rbxassetid://9042970982", Volume = 0.3, Group = "Music", Seconds = 6 }, -- APM "Fade Into Black Sting": you are down
+		Win = { Id = "rbxassetid://1836473422", Volume = 0.45, Group = "Music" }, -- APM "Victory Fanfare Sting" (10 s): you made it
 		Chest = { Id = "rbxassetid://9120829478", Volume = 0.6 }, -- wood creak: a chest opens
 		Bubbles = { Id = "rbxassetid://9113604121", Volume = 0.4 }, -- diving down
 		-- Hit and creature sounds (brother A 2026-12-09: "no visual sounds like the hss, only sfx; grunts when hit, the
@@ -1793,14 +1849,15 @@ local Config = {
 		Growl = { Id = "rbxassetid://82717166507256", Volume = 0.5 }, -- 2 s, dog growl (nicenameforalt)
 		Sniff = { Id = "rbxassetid://3136676504", Volume = 0.4 }, -- 1.8 s, dog sniffing (Zed_Fox)
 		Clang = { Id = "rbxassetid://9116659157", Volume = 0.5 },
-		LevelUp = { Id = "rbxassetid://9114374050", Volume = 0.75, Pitch = 0.65 }, -- the fire roars up a level (the Whoosh, low)
+		LevelUp = { Id = "rbxassetid://9116394545", Volume = 2 }, -- PSE "Magic Glows ... Chiming Hits 1": the fire goes up a level
 		Horn = { Id = "rbxassetid://9113467357", Volume = 0.45 }, -- 2.8 s, PSE boat horn short + long blast (Lou's hello)
 		-- Letting go of a carried thing (brother A 2026-12-10: "drop in fire has a log in fire sfx, shredder a shredding
 		-- sfx"); free Creator Store sounds, logged in docs/assets.md.
-		FireLog = { Id = "rbxassetid://9120262464", Volume = 0.7, Pitch = 0.9 }, -- PSE "Tree Limb Drop To Ground Smaller 4"
+		FireLog = { Id = "rbxassetid://9120871244", Volume = 0.2 }, -- PSE "Wood Drop Wooden Log Fall 2" (+ FireWhoosh): wood into the fire
+		FireWhoosh = { Id = "rbxassetid://9114446852", Volume = 0.4 }, -- PSE "Fire Whoosh 15": the fire takes the wood
 		Shred = { Id = "rbxassetid://9117127625", Volume = 0.45, Pitch = 0.55 }, -- PSE "Nose Hair Trimmer 11", slowed to a grinder
 		Store = { Id = "rbxassetid://9113563538", Volume = 0.6 }, -- PSE "Box Grab Department Store Type 19": into the store
-		Chop = { Id = "rbxassetid://9120951616", Volume = 0.6 }, -- PSE "Wood Pound Dirt Two Wood Poles 21" (axe, later)
+		Chop = { Id = "rbxassetid://9120807060", Ids = { "rbxassetid://9120807060", "rbxassetid://9120808413", "rbxassetid://9126236679", "rbxassetid://9126237063" }, Volume = 0.55, Seconds = 1.2 }, -- PSE "Wood Chopping Exterior Single Hits 2/8", "Wood Chops ... Sharp Cracking Strikes 1"
 		GlassBreak = { Id = "rbxassetid://132457128699700", Volume = 0.55 }, -- "glass_shatter_07" (windows, later)
 		WoodBreak = { Id = "rbxassetid://9120964780", Volume = 0.55 }, -- PSE "Wood Splinter 1" (walls, later)
 		Swoosh = { Id = "rbxassetid://9040280284", Volume = 0.35, Pitch = 1.6 }, -- an enemy's strike (the APM wave whoosh, sped up) -- 1.5 s, PSE steel plate hit (valves, fuses)

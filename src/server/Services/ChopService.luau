@@ -35,7 +35,8 @@ local function sound(at: BasePart, name: string)
 		return
 	end
 	local s = Instance.new("Sound")
-	s.SoundId = info.Id
+	local ids = (info :: any).Ids
+	s.SoundId = if ids then ids[math.random(#ids)] else info.Id -- a random take (Config.AUDIO_SFX Ids)
 	s.Volume = info.Volume
 	s.RollOffMaxDistance = 120
 	s.Parent = at

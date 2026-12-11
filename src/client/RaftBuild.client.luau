@@ -238,6 +238,11 @@ local function send(action: string)
 			requestEvent:FireServer(action, hoverX, hoverZ, if action == "Place" then heldPiece else nil)
 		end
 		ActionAnims.Play("Hammer", 1.6)
+		if action == "Place" and heldPiece and (Config.RAFT_PIECES :: any)[heldPiece] then -- a floor set down: the boards thump first
+			pcall(function()
+				(require(script.Parent:WaitForChild("Audio")) :: any).Play("Board")
+			end)
+		end
 	end
 end
 

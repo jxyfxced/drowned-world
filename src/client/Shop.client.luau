@@ -369,7 +369,7 @@ shopEvent.OnClientEvent:Connect(function(action, ok, reason)
 		Audio.Play("Coin", nil, 0.5)
 	elseif action == "Buy" then
 		if ok then
-			Audio.Play("Coin", nil, 0.8)
+			Audio.Play("Purchase")
 			title.Text = "Thanks, kid!"
 		else
 			title.Text = if reason == "need coins" then "Need more 💰" elseif reason == "have max" then "You have enough" elseif reason == "bag full" then "Backpack full!" else shopTitle

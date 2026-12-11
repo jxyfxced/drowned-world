@@ -144,7 +144,11 @@ local function swing()
 		track:Play(0.05, 1, if comboStep == 3 then 1.3 else 1.6)
 	end
 	player:SetAttribute("Combo", comboStep)
-	whoosh.PlaybackSpeed = (if comboStep == 3 then 0.75 else 0.9) + math.random() * 0.25
+	-- A random take of the swing (Config.AUDIO_SFX.Swing, Pro Sound Effects), deeper on the combo finisher.
+	local swingIds = (Config.AUDIO_SFX :: any).Swing.Ids
+	whoosh.SoundId = swingIds[math.random(#swingIds)]
+	whoosh.Volume = (Config.AUDIO_SFX :: any).Swing.Volume
+	whoosh.PlaybackSpeed = (if comboStep == 3 then 0.8 else 0.95) + math.random() * 0.15
 	whoosh:Play()
 	player:SetAttribute("LastSwing", now) -- for tests
 	task.delay(Config.GEAR_SHOW_AFTER_SWING + 0.05, function()

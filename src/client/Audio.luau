@@ -45,10 +45,36 @@ local function template(name: string): Sound?
 	s.SoundId = def.Id
 	s.Volume = def.Volume
 	s.PlaybackSpeed = def.Pitch or 1
-	s.SoundGroup = Audio.Group("Sfx")
+	s.SoundGroup = Audio.Group(def.Group or "Sfx")
 	s.Parent = SoundService
 	templates[name] = s
 	return s
+end
+
+-- A random take (Config.AUDIO_SFX Ids) and the cut-off (Seconds) for one play.
+local function dress(name: string, s: Sound)
+	local def = (Config.AUDIO_SFX :: { [string]: any })[name]
+	if def and def.Ids then
+		s.SoundId = def.Ids[math.random(#def.Ids)]
+	end
+	if def and def.Seconds then
+		local secs = def.Seconds / math.max(0.1, s.PlaybackSpeed)
+		task.delay(secs, function()
+			if s.Parent then
+				local fade = game:GetService("TweenService"):Create(s, TweenInfo.new(0.15), { Volume = 0 })
+				fade:Play()
+				fade.Completed:Once(function()
+					s:Stop()
+					local holder = s.Parent -- a sound heard from a spot sits in its own attachment: remove both
+					if holder and holder:IsA("Attachment") then
+						holder:Destroy()
+					else
+						s:Destroy()
+					end
+				end)
+			end
+		end)
+	end
 end
 
 -- Plays a one-shot. at = a world position (heard from there, fades with distance) or nil (heard everywhere).
@@ -60,6 +86,7 @@ function Audio.Play(name: string, at: Vector3?, pitch: number?)
 	if not at then
 		local s = t:Clone()
 		s.PlaybackSpeed = (pitch or t.PlaybackSpeed) * (0.95 + math.random() * 0.1)
+		dress(name, s)
 		s.Parent = SoundService
 		s:Play()
 		s.Ended:Once(function()
@@ -72,6 +99,7 @@ function Audio.Play(name: string, at: Vector3?, pitch: number?)
 	holder.Parent = workspace.Terrain
 	local s = t:Clone()
 	s.PlaybackSpeed = (pitch or t.PlaybackSpeed) * (0.95 + math.random() * 0.1)
+	dress(name, s)
 	s.RollOffMinDistance = 10
 	s.RollOffMaxDistance = 140
 	s.Parent = holder

@@ -345,8 +345,13 @@ local END_TEXT = {
 }
 
 requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any)
+	local Audio = require(script.Parent:WaitForChild("Audio")) :: any
 	if kind == "Cast" then
 		if a then
+			Audio.Play("Cast") -- the line flies out, then lands
+			task.delay(0.7, function()
+				Audio.Play("Plop")
+			end)
 			state = "Waiting"
 			setStatus("Waiting for a bite...  (E: reel in)")
 		else
@@ -354,6 +359,7 @@ requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any
 			setStatus("Can't cast: " .. tostring(b), 1.6)
 		end
 	elseif kind == "Bite" then
+		Audio.Play("Nibble")
 		state = "Bite"
 		setStatus("! BITE !  Press E / click")
 		status.TextColor3 = Color3.fromRGB(255, 120, 90)
@@ -362,6 +368,7 @@ requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any
 			setStatus("Missed: " .. tostring(b), 1.6)
 		end
 	elseif kind == "Reel" then
+		Audio.Play("Reel")
 		state = "Reeling"
 		status.TextColor3 = Color3.fromRGB(235, 245, 255)
 		setStatus("Reel! Hold E / mouse to lift the zone")
@@ -388,6 +395,15 @@ requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any
 			tension = b
 		end
 	elseif kind == "Caught" then
+		Audio.Play("FishOut")
+		task.delay(0.5, function()
+			Audio.Play("Flop")
+		end)
+		if b then -- a new kind for the log book
+			task.delay(0.2, function()
+				Audio.Play("Sparkle")
+			end)
+		end
 		state = "Idle"
 		stopReel()
 		status.TextColor3 = Color3.fromRGB(255, 230, 120)

@@ -335,6 +335,13 @@ requestEvent.OnClientEvent:Connect(function(_action: string, ok: boolean, detail
 	statusToken += 1
 	local mine = statusToken
 	if ok and detail then
+		pcall(function() -- a quick saw, then the click of it done
+			local Audio = require(script.Parent:WaitForChild("Audio")) :: any
+			Audio.Play("Craft")
+			task.delay(0.9, function()
+				Audio.Play("CraftDone")
+			end)
+		end)
 		status.Text = `✨ Made a {ItemInfo.Get(detail).Title}!`
 		for _, c in cards do -- the card you made bounces
 			if c.recipe.Name == detail then

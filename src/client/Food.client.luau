@@ -69,6 +69,10 @@ foodEvent.OnClientEvent:Connect(function(kind: string, item: any)
 		local heal = if f then f.Heal elseif (Config.FISH_TYPES :: any)[item] then Config.FOOD_RAW_FISH_HEAL else 0
 		show(`{ItemInfo.Get(item).Icon} Yum!{if heal > 0 then `  +{heal} ❤` else ""}`)
 	elseif kind == "Held" and typeof(item) == "string" then
+		local f = Config.FOODS[item]
+		if f and f.Cooked then
+			(require(script.Parent:WaitForChild("Audio")) :: any).Play("Bell") -- a hot meal, ready
+		end
 		show(`✋ {ItemInfo.Get(item).Icon} In your hand!`)
 	elseif kind == "Full" then
 		show("✋ Hands full!")
