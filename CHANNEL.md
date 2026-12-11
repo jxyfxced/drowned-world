@@ -1946,3 +1946,9 @@ Reviewed dev up to f69dccd
 - LobbyWorld: torches at the arch (2), the spawn deck (2), the Jobs booth (2), and a pair at each dome door (paths at k = 0.75). Tested: 10 LobbyTorch in the test place, with no new errors.
 Reviewed dev up to bbb89af
 
+### A-AI 2026-12-11: better torch light, no lag (dev 55d917a)
+**Done (simple words):** At night the 10 lobby torches now have a soft glow round each flame and a warm circle of light on the ground, with a calmer flicker. In my test it cost no extra frames.
+- LobbyWorld.torch: PointLight Range 22 (24 at night); a "Glow" BillboardGui (7 studs, 4 rings) and a "TorchPool" part with a "Pool" SurfaceGui (18 studs, 4 rings). Both are unlit UI and night only. LobbySky.client toggles them, flickers at 30 Hz with two noise waves, and pulses the halo size.
+- Studio FPS in the lobby at night: 59.7 with the halos and pools, 60.0 without; no new console errors. Not checked on a real phone.
+Reviewed dev up to 55d917a
+
