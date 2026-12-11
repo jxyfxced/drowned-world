@@ -477,6 +477,15 @@ local Config = {
 	BAG_PACKS = {} :: { { Item: string, Title: string, Icon: string, Slots: number, Places: { [string]: number } } },
 	BACKPACK_LEVEL_SLOTS = { 10, 14, 18 }, -- slots at class level 1 / 2 / 3 (InventoryService.Slots; the Jobs shop shows it)
 	BAG_DROP_COOLDOWN = 0.3, -- seconds between a player's throw-away requests
+	-- Boss 2026-12-11: "everything in bag need to be usable or dropped". (cloud Claude, NOT TESTED)
+	-- BAG_DROP_LOOSE: the bag's drop button lays the stack on the ground next to you (a loose thing you can pick up
+	-- again, CarryService) instead of deleting it. false = the old throw-away.
+	BAG_DROP_LOOSE = true,
+	-- Things that are kept, never dropped (worn or used by themselves). The bag shows what each one does instead.
+	BAG_KEPT = { Coins = true, Medkit = true, ScubaGear = true, AirTank = true, Slingshot = true, GullTraining = true },
+	-- "Use" in the bag eats or drinks 1 (FoodService "Use"). Hunger for foods that have no number elsewhere
+	-- (FLOAT_FOOD_ITEMS has Coconut and FoodCan). These numbers are cloud Claude's pick.
+	BAG_FOOD_HUNGER = { Tomato = 10, Drumstick = 20, Cookie = 10, GrilledFish = 30, Stew = 40 },
 
 	-- Give items to a crewmate (InventoryService "Give", Bag panel 🎁 button; B-AI 2026-12-10, row 31 gap list).
 	-- One tap = 1 of the picked item to the nearest crewmate (same CrewId) within Range studs. Packs and worn gear

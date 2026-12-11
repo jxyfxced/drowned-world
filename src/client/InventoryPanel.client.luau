@@ -205,8 +205,41 @@ place.Text = "🔨"
 place.Visible = false
 place.Parent = info
 Instance.new("UICorner").Parent = place
+-- 🍴 Use: eat or drink 1 straight from the bag (boss 2026-12-11 "everything in bag need to be usable or dropped").
+local use = Instance.new("TextButton")
+use.Name = "Use"
+use.AnchorPoint = Vector2.new(1, 0.5)
+use.Size = UDim2.fromOffset(48, 36)
+use.BackgroundColor3 = Color3.fromRGB(60, 150, 70)
+use.Font = Enum.Font.GothamBold
+use.TextSize = 20
+use.TextColor3 = Color3.new(1, 1, 1)
+use.Text = "🍴"
+use.Visible = false
+use.Parent = info
+Instance.new("UICorner").Parent = use
+-- What the picked item is for, small, under its name.
+local hint = Instance.new("TextLabel")
+hint.Name = "Hint"
+hint.AnchorPoint = Vector2.new(0, 1)
+hint.Position = UDim2.new(0, 0, 1, 2)
+hint.Size = UDim2.new(1, -8, 0, 13)
+hint.BackgroundTransparency = 1
+hint.TextXAlignment = Enum.TextXAlignment.Left
+hint.TextTruncate = Enum.TextTruncate.AtEnd
+hint.Text = ""
+hint.Parent = info
+UiTheme.Text(hint, 12, 1.5)
+local DROP_LOOSE = (Config :: any).BAG_DROP_LOOSE == true
+local DROP_ICON = if DROP_LOOSE then "⬇" else "🗑"
+throw.Text = DROP_ICON
 local picked: string? = nil
 local armed = false
+use.Activated:Connect(function()
+	if picked and ItemInfo.UseKind(picked) then
+		foodEvent:FireServer("Use", picked)
+	end
+end)
 local function crewmateNear(): Player?
 	local crewId = player:GetAttribute("CrewId")
 	local character = player.Character
@@ -249,13 +282,13 @@ throw.Activated:Connect(function()
 	if not picked then
 		return
 	end
-	if not armed then -- first tap arms it, second tap throws the stack away
+	if not armed and not DROP_LOOSE then -- first tap arms it, second tap throws the stack away (a drop needs no second tap)
 		armed = true
 		throw.Text = "?"
 		throw.BackgroundColor3 = Color3.fromRGB(170, 50, 50)
 		task.delay(2, function()
 			armed = false
-			throw.Text = "🗑"
+			throw.Text = DROP_ICON
 			throw.BackgroundColor3 = Color3.fromRGB(90, 40, 40)
 		end)
 		return
@@ -332,7 +365,8 @@ local function refresh()
 			name.Size = UDim2.new(1, -2, 0, 14)
 			name.BackgroundTransparency = 1
 			name.TextScaled = true
-			name.Text = ItemInfo.Get(item.name).Title -- the word only: the picture is right above it
+			name.Text = ItemInfo.Short(item.name) -- the word only: the picture is right above it
+			name.TextWrapped = false -- one line, shrunk to fit (a wrapped name was cut: "Spanish", "Big Sal's")
 			name.ZIndex = 3
 			name.Parent = cell
 			UiTheme.Text(name)
@@ -398,7 +432,11 @@ local function refresh()
 		infoName.Text = if pack then `{pack.Icon} {pack.Title}`
 			elseif worn[picked] then `{ItemInfo.Label(picked)} (worn)`
 			else `{ItemInfo.Label(picked)}  ×{count}`
-		throw.Visible = not pack and not worn[picked]
+		throw.Visible = not pack and not worn[picked] and not ((Config :: any).BAG_KEPT or {})[picked]
+		hint.Text = ItemInfo.Hint(picked)
+		local useKind = ItemInfo.UseKind(picked)
+		use.Visible = useKind ~= nil
+		use.Text = if useKind == "drink" then "💧" else "🍴"
 		local mate = if throw.Visible then crewmateNear() else nil
 		give.Visible = mate ~= nil
 		if mate then
@@ -410,7 +448,7 @@ local function refresh()
 			throw.Visible = false -- one per base: place it, don't throw it
 		end
 		local x = if throw.Visible then -56 else 0
-		for _, b in { give, hold, place } do
+		for _, b in { give, hold, place, use } do
 			if b.Visible then
 				b.Position = UDim2.new(1, x, 0.5, 0)
 				x -= 52
@@ -422,10 +460,13 @@ local function refresh()
 		give.Visible = false
 		hold.Visible = false
 		place.Visible = false
+		use.Visible = false
+		hint.Text = ""
 	end
 	local buttons = (if throw.Visible then 1 else 0) + (if give.Visible then 1 else 0) + (if hold.Visible then 1 else 0)
-		+ (if place.Visible then 1 else 0)
-	infoName.Size = UDim2.new(1, -8 - buttons * 52, 1, 0)
+		+ (if place.Visible then 1 else 0) + (if use.Visible then 1 else 0)
+	infoName.Size = UDim2.new(1, -8 - buttons * 52, 1, -12) -- room for the hint line under it
+	hint.Size = UDim2.new(1, -8 - buttons * 52, 0, 13)
 end
 
 -- While the bag is open, show/hide 🎁 as crewmates walk in and out of range.
@@ -440,7 +481,7 @@ end)
 
 player.AttributeChanged:Connect(function(attribute)
 	if attribute == "BagFullCount" then
-		showToast("🎒 Backpack full! Throw something away (G)")
+		showToast("🎒 Backpack full! Drop something (G)")
 		return
 	end
 	local name = attribute:sub(6)
@@ -453,7 +494,7 @@ player.AttributeChanged:Connect(function(attribute)
 end)
 bagRequest.OnClientEvent:Connect(function(action, ok, info, ...)
 	if action == "Drop" and ok and typeof(info) == "string" then
-		showToast(`Threw away the {info}`)
+		showToast(if DROP_LOOSE then `⬇ Dropped {ItemInfo.Label(info)}` else `Threw away the {info}`)
 	elseif action == "Give" and typeof(info) == "string" then
 		local to = select(1, ...)
 		showToast(if ok then `🎁 Gave 1 {ItemInfo.Label(info)} to {to}` else `Can't give: {info}`)

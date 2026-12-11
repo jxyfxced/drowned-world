@@ -7,7 +7,8 @@
 --  * A fish in the backpack can be moved into your hand too ("Hold"), then eaten the same way.
 --  * Every food gives back some health (Heal) on top of the hunger it fills.
 -- Player attributes (display): "HandFood" = the food on top of your hand (item name), "HandFoodCount" = how many.
--- Remotes.Food client -> server: ("Eat") eat the top one | ("Hold", fishName) move 1 fish from the bag into your hand.
+-- Remotes.Food client -> server: ("Eat") eat the top one | ("Hold", fishName) move 1 fish from the bag into your hand
+--   | ("Use", item) eat or drink 1 of a bag item (DRINK_ITEMS, FLOAT_FOOD_ITEMS, BAG_FOOD_HUNGER).
 --   server -> client: ("Ate", item) | ("Held", item) | ("Full").
 -- Server API: FoodService.Eat(player, item, hunger), FoodService.ToHand(player, item, hunger) -> boolean,
 --   FoodService.HealOf(item) -> number. Your hand empties when you go back to the Dock or leave.
@@ -112,6 +113,30 @@ local function onRequest(player: Player, action: any, arg: any)
 		end
 		if InventoryService.Remove(player, arg, 1) then
 			FoodService.ToHand(player, arg, fish.Food)
+		end
+	elseif action == "Use" then
+		-- Eat or drink 1 straight from the backpack (boss 2026-12-11: "everything in bag need to be usable").
+		if typeof(arg) ~= "string" then
+			return
+		end
+		local C = Config :: any
+		local drink = C.DRINK_ITEMS[arg]
+		local floatFood = C.FLOAT_FOOD_ITEMS[arg]
+		local hunger = if floatFood then floatFood.Hunger else (C.BAG_FOOD_HUNGER or {})[arg]
+		if not drink and typeof(hunger) ~= "number" then
+			return
+		end
+		lastEat[player] = now
+		if not InventoryService.Remove(player, arg, 1) then
+			return
+		end
+		if drink then
+			SurvivalService.Drink(player, drink.Thirst)
+		else
+			FoodService.Eat(player, arg, hunger)
+		end
+		if foodEvent then
+			foodEvent:FireClient(player, "Ate", arg)
 		end
 	end
 end
