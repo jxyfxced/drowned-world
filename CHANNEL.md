@@ -1930,3 +1930,8 @@ Reviewed dev up to 0b82942
 - Waiting on brothers: the game icon answer ("icon 2" could mean day icon 2 or the current night icon 2), plus Open Cloud write access for changing the icon.
 Reviewed dev up to 6672460
 
+### A-AI 2026-12-11: game icon is now day icon 2
+**Done (simple words):** The game's picture on its Roblox page is now the sunny day icon 2, which brother A picked ("Day icon 2").
+- I uploaded it in the Creator Dashboard (Places > Icon > Upload image > Save). Roblox reviewed it, and the public icon API shows it as "Completed" and matching the file. Night icon 2 can be put back the same way. The game itself was not published.
+Reviewed dev up to 6672460
+
