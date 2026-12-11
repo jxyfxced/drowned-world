@@ -126,7 +126,7 @@ petEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 		showToast("You already have a gull. This one flew off.", 2.5)
 	elseif kind == "Fetched" and (Config.FISH_TYPES :: any)[a] then
 		local info = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo")).Get(a)
-		showToast(`🐟 Your gull caught a {info.Title}!`, 3) -- PET_FISH; Gull Training makes them rarer
+		showToast(if Config.PET_FISH.DropNear then `🐟 Your gull dropped a {info.Title} near you!` else `🐟 Your gull caught a {info.Title}!`, 3) -- PET_FISH; Gull Training makes them rarer
 	elseif kind == "Fetched" then
 		local total = player:GetAttribute(`Item_{a}`)
 		showToast(`Your gull brought +{b or 0} {a}` .. (if typeof(total) == "number" then `  ({total})` else ""), 2.5)

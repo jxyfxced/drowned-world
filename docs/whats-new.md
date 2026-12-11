@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** Your gull brings fish less often (about half as many dives, and half of them miss), and a fish it catches is dropped next to you to pick up instead of going straight into your bag.
 - **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** Fixed the stuck screen after "Watch the film" on the Dock: the closed news board no longer comes back as an invisible layer that eats every tap.
 - **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** Aim assist on phones and controllers: a small ring shows on the nearest enemy, and when you press Hit your character turns to face it.
 - **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** The dark screen edges at night are gone; the only edges now are the red ones when Glowjaw is after you and close. Less of a stutter when night starts on phones: the night edges layer is gone, lamps switch on a few at a time, and the nightfall tune loads early.

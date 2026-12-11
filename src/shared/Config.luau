@@ -1584,8 +1584,11 @@ local Config = {
 	PET_SEND_COOLDOWN = 15, -- seconds between K presses that send it out
 	-- The gull fishes (brother A 2026-12-10): on a trip it dives for a fish instead of junk this often (always when no
 	-- junk is near). Each Gull Training level multiplies the weight of a fish by (1 + RarityBoost * level) ^ rank, rank
-	-- = 0 Common .. 4 Legendary (RARE_ITEMS), so training makes rare fish likelier. The fish goes in your bag.
-	PET_FISH = { Chance = 0.5, Range = 35, RarityBoost = 0.7, MaxLevel = 3 },
+	-- = 0 Common .. 4 Legendary (RARE_ITEMS), so training makes rare fish likelier.
+	-- Boss 2026-12-11: "birds get too much fish and shouldnt auto go in bag they drop it near you". Chance was 0.5 and
+	-- every dive caught one; now Chance 0.25 and a dive catches a fish only Catch of the time (cloud Claude's pick, not
+	-- tested). The fish is dropped loose DropNear studs from its owner (0/nil = into the bag like before).
+	PET_FISH = { Chance = 0.25, Catch = 0.5, DropNear = 3, Range = 35, RarityBoost = 0.7, MaxLevel = 3 },
 	-- A lively gull (brother A 2026-12-09: "bird isn't stationary, it talks too sometimes, have it do an action while
 	-- not doing anything"): while perched it hops about the deck, circles the raft, rides your shoulder or hovers, a few
 	-- seconds each; now and then it says a short line that fits the moment (shown as a bubble over it).
