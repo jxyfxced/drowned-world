@@ -170,7 +170,18 @@ function BoatSim.Free(model: Instance, seaY: number): Free
 		if wall then
 			return wall
 		end
-		if not BoatSim.OpenWater(nose + dir * (dist - 1.2), seaY) then
+		local tip = nose + dir * (dist - 1.2)
+		if not BoatSim.OpenWater(tip, seaY) then
+			-- a low shore: guess its slant from which side still has water, so a glancing touch only slides along
+			local side = Vector3.new(-dir.Z, 0, dir.X)
+			local reach = dist - 1.2
+			local leftOpen = BoatSim.OpenWater(nose + (dir + side * 0.6).Unit * reach, seaY)
+			local rightOpen = BoatSim.OpenWater(nose + (dir - side * 0.6).Unit * reach, seaY)
+			if leftOpen and not rightOpen then
+				return (-dir + side).Unit
+			elseif rightOpen and not leftOpen then
+				return (-dir - side).Unit
+			end
 			return -dir
 		end
 		return nil

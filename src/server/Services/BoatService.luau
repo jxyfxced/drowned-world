@@ -500,8 +500,11 @@ local function finiteV(v: any): boolean
 end
 local function onDrive(player: Player, model: any, pos: any, yaw: any, vel: any, yawRate: any, t: any)
 	local b = typeof(model) == "Instance" and byModel[model :: Model]
-	if not b or not finiteV(pos) or not finite(yaw) or not finiteV(vel) or not finite(yawRate) or not finite(t) then
+	if not b or not finiteV(pos) or not finite(yaw) or not finiteV(vel) or not finite(yawRate) then
 		return
+	end
+	if typeof(t) ~= "number" or t ~= t or t <= 0 then
+		return -- t is the driver's server-time stamp (seconds since 1970)
 	end
 	local serverNow = workspace:GetServerTimeNow()
 	if t <= b.driveT or t > serverNow + 1 then
@@ -523,9 +526,11 @@ local function onDrive(player: Player, model: any, pos: any, yaw: any, vel: any,
 	local sim = b.sim
 	local flatPos = Vector3.new(pos.X, sim.pos.Y, pos.Z)
 	if b.driveAt > 0 then
-		-- no further than the boat could go since the last message (no teleports, however many are sent)
-		local since = math.clamp(now - b.driveAt, 0, 0.5)
-		if (flatPos - b.drivePos).Magnitude > info.Speed * 1.2 * since + 2.5 then
+		-- no further than the boat could go since the last message (no teleports, however many are sent). Timed by
+		-- the driver's own stamps (messages that arrive bunched together still pass), but never more time than
+		-- really went by here.
+		local since = math.clamp(t - b.driveT, 0, (now - b.driveAt) + 0.25)
+		if (flatPos - b.drivePos).Magnitude > info.Speed * 1.2 * math.max(since, 1 / H.SendHz) + 2.5 then
 			return
 		end
 	end

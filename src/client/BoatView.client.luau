@@ -245,7 +245,10 @@ RunService.PreSimulation:Connect(function(dt: number)
 			if v then
 				-- far away and resting: no need to bob it every frame (phones)
 				local far = v.pivot ~= nil and m ~= myBoat and (v.pivot.Position - camera.CFrame.Position).Magnitude > 500
-				local resting = v.snap == nil or (v.snap.vel.Magnitude < 0.05 and v.sim.vel.Magnitude < 0.05)
+				local snap = v.snap
+				local resting = snap == nil
+					or (snap.vel.Magnitude < 0.05 and v.sim.vel.Magnitude < 0.05
+						and (Vector3.new(snap.pos.X, 0, snap.pos.Z) - Vector3.new(v.sim.pos.X, 0, v.sim.pos.Z)).Magnitude < 1)
 				if not (far and resting) then
 					stepView(v, dt, now, if m == myBoat then mine else nil)
 				end
