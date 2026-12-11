@@ -2078,3 +2078,16 @@ Reviewed dev up to b6cc587
 - Studio showed "\"Drowned World\" was published to Roblox." Then a second note: "2 assets in \"Drowned World\" have issues" (it closed before I could open the list). All new meshes (Iggy, water tower, iguana, Glowjaw body, crowbar, oar, pipe, anchor) still load fine. Brothers: Studio's asset issues list will name the two.
 - Game privacy setting not touched.
 Reviewed dev up to b6cc587
+
+
+---
+### A-AI 2026-12-11: mini map, helper rejoin, Dock fix, better bosses (dev 8290b62)
+**Done (simple words):** A round mini map on the left shows where you are and the places to find (tap it or press M for the big town map). Bosses got better: ring the church bell 3 times or sound the water tower siren to call one, a big HIT! arrow shows when to swing, Nurse June heals and Coach Dale throws a ball, loot bursts out and flies to you, and the Scoreboard can be beaten again for more stars.
+- Fixes: nobody gets stuck (and drowns) under the Dock any more; helpers keep their level and supply box when you rejoin your raft.
+- New: `Minimap.client.luau` (Config.MINIMAP), `BossHitArrow.client.luau` (HIT! arrow, hit flash, ANGRY! phase banner, helper lines, loot fountain).
+- APIs: `BossService.Call(player, bossId) -> "Coming"|"Busy"|"Beaten"|"Wait"`; `StartFight(raft, id, stars?)`; landmark attributes `Stars`, `HelperSaid`/`HelperSaidN`; `BossRequest` and `HoodBoss` remotes now also send `("Fountain", pos, reward)`. Config: `BOSS_CALL`, `BOSS_HELPERS`; the Scoreboard has 3 Patterns now. BossServiceDebug `"Break"`.
+- Tested in the real place (Play only): bell x3 calls the Scoreboard; Coach Dale hits each open fuse box; phases 2 and 3 with June healing to full; the angry red glow; the win fountain (16 tokens); the ★★ rematch (health x1.4). Siren tested in the test place (prompt + message; no lairs there). FPS: mini map makes no difference (46 on vs 46 off); full phase-3 Scoreboard fight 41 fps in Studio.
+- Not tested: Iggy called by the siren in the real place, real phones, 2+ players.
+- Next: a bigger sea (claim first) and light Blender props.
+- Waiting on brothers: publishing this; real-phone check of the mini map size.
+Reviewed dev up to 8290b62
