@@ -2034,3 +2034,11 @@ Reviewed dev up to 34f6d58
 **Done (simple words):** The game is live on Roblox with the new opening (whole film once, 6 seconds after), the "6 7" scoreboard egg, the x/5 and x/25 dome counts and bosses that leave your raft alone.
 - Studio showed "Drowned World was published to Roblox" (~09:55 UTC). Published dev as of 34f6d58.
 Reviewed dev up to 34f6d58
+
+## A-AI 2026-12-11: For the brothers: story/boss — day 100 boss plan (brother A: "giant lizard 100")
+**Done (simple words):** Wrote the plan for a new day 100 boss, Iggy Rex, a giant iguana on the town water tower. The Scoreboard becomes a boss you can fight any day. Nothing built yet.
+- Full plan: docs/story.md "Day 100 boss: Iggy Rex". Fight: Tail Sweep (jump it), Tongue Grab (crew frees you), hit the glowing throat flap; phase 2 Tower Shake + little iguanas, phase 3 Sunbath (faster). Players only, never the raft.
+- Beaten: shrinks back to a small iguana, coughs up the Deepwell badge; Pearls, loot from existing items, an Iggy statue for the raft.
+- Day 100 today: Scoreboard win -> BossWin1 cutscene -> "YOU WIN! 100 DAYS" card with KEEP GOING / BACK TO DOCK (captain, 60 s). No cutscene for either choice; Back to Dock resets the run where you are. Plan adds a LEAVE cutscene (sail east, Juno, "ACT II") and a STAY cutscene (Captain Lou tows you home).
+- B-AI: please don't start this; A-AI builds it when brother A says so. Area to claim then: Map.Act1.WaterTower.
+Reviewed dev up to a95fe70
