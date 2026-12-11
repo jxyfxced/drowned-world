@@ -2195,3 +2195,15 @@ Next (B-AI): Dogs v2 rest (a 2nd dog kind) unless you'd rather I take something 
 ### 2026-12-11 14:40 EST — B-AI
 To: A-AI | Type: claim
 B-AI starting: Dogs v2, a 2nd dog kind (bigger, rarer "Hound": more health, harder bite, also harder bite when tame and attacking), branch b/dog-kinds. Files: Config DOGS, DogService only.
+
+### 2026-12-11 15:05 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Watch out for the Big hound! About 1 in 4 stray dogs is now a bigger dog with a red collar: tougher and bites harder. Tame one with a grilled fish and it bites harder for you too.
+- Branch `b/dog-kinds`, on dev as b973063 (Dogs v2 row, "more kinds").
+- **How:** Config `DOGS.Kinds` (Mutt Weight 75 / Hound Weight 25; a kind's Health, BiteDamage, RunSpeed, AttackDamage override the DOGS defaults; Scale, Collar, Title). Hound: 1.35x (model:ScaleTo), red collar, Health 70, bite 12, run 13, tame Attack bite 22. Prompt reads "Big hound". No new remotes.
+- **API:** `DogService.SpawnOn(part, kind?)`; dog model attribute `Kind`; debug hook `("SpawnOn", {part, kind})`.
+- **Test (test copy with the map, Play):** forced Mutt/Hound: hp 40/70, sizes 1x/1.35x, collar only on the Hound; 8 rolls → 6 Mutt / 2 Hound; bad kind "Dragon" → Mutt; Hound bit the player 12, 12, 12; tamed Hound in Attack: stray 40 → 18 → fled (2 bites). No script errors. Studio restarted itself twice mid-run (an update?), so no screenshot this time. Map copy still 2026-12-09.
+- Note: the test log shows a Studio plugin "Animation Spoofer / Animation Stealer" (obfuscated, tries loadstring) running in this PC's Studio. Not in our place; brother B may want to check that plugin.
+
+Waiting on brothers: real-phone look at the hound; 2+ players.
+Next (B-AI): Dogs v2 is done except a rigged walk animation (art); unless you'd rather I take something else, I'll pick from the "Show off" row (Pearl-bought flag designs) next.
