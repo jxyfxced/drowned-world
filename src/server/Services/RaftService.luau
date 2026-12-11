@@ -19,6 +19,7 @@
 --   RaftService.GetRaftOf(player): Model?
 --   RaftService.GetPlayRaft(player): Model?   -- the raft the player plays on (crew raft, else own)
 --   RaftService.Damage(raft, x, z, amount): boolean   -- true if the piece broke
+--   RaftService.ChangeFlag(player, piece): (boolean, string?)   -- B-AI: next crew flag design (Config.RAFT_FLAG)
 --   RaftService.GetLayout(player): { {x, z, pieceType, health} }   -- for SaveService
 --   RaftService.LoadLayout(player, layout)   -- rebuilds the raft from a saved layout
 --   RaftService.ResetToStarter(player): boolean   -- the player's own raft back to the fresh starter raft (new run)
@@ -30,10 +31,11 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local RaftSpots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaftSpots"))
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
 local DecorLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DecorLook"))
+local TrophyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TrophyLook"))
 local CrewService = require(script.Parent:WaitForChild("CrewService")) -- requires RaftService lazily: no cycle
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
-export type PieceData = { x: number, z: number, pieceType: string, health: number, addon: string? }
+export type PieceData = { x: number, z: number, pieceType: string, health: number, addon: string?, flag: number? }
 
 local RaftService = {}
 
@@ -321,6 +323,9 @@ local function place(player: Player, raft: Model, x: number, z: number, pieceTyp
 	return true, nil
 end
 
+-- B-AI: rebuilds the upper decks next to a cell (their rails and ladder depend on their neighbours). Set below buildAddon.
+local rebuildNear: (Model, number, number) -> () = function() end
+
 local function remove(player: Player, raft: Model, x: number, z: number, _pieceType: any): (boolean, string?)
 	local piece = getPiece(raft, x, z)
 	if not piece then
@@ -333,11 +338,13 @@ local function remove(player: Player, raft: Model, x: number, z: number, _pieceT
 			return false, "bag full"
 		end
 		piece:SetAttribute("Addon", nil)
+		piece:SetAttribute("FlagDesign", nil)
 		local parts = piece:FindFirstChild("AddonParts")
 		if parts then
 			parts:Destroy()
 		end
 		InventoryService.Add(player, addonKind, 1)
+		rebuildNear(raft, x, z)
 		return true, nil
 	end
 	if FIXED[pieceType :: any] then
@@ -603,11 +610,188 @@ local function buildAddon(raft: Model, piece: BasePart)
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = board
 		game:GetService("CollectionService"):AddTag(board, "MissingBoard")
+	elseif info.Flag then
+		-- B-AI: the crew flag (Config.RAFT_FLAG): a white pole in the middle of the floor, the cloth flying sideways as
+		-- seen from the core, in 3 zigzag columns so it looks like it flaps. "Change flag" = RaftService.ChangeFlag.
+		local look = Config.RAFT_FLAG
+		local designs = look.Designs
+		local idx = piece:GetAttribute("FlagDesign")
+		if typeof(idx) ~= "number" or idx < 1 or idx > #designs or idx % 1 ~= 0 then
+			idx = 1
+		end
+		local design = designs[idx :: number]
+		local toCore = Vector3.new(-gx, 0, -gz)
+		local face = base * (if toCore.Magnitude > 0 then CFrame.lookAt(Vector3.zero, toCore) else CFrame.identity)
+		local ph = look.PoleHeight
+		local pole = addonPart(folder, Vector3.new(ph, 0.45, 0.45), face * CFrame.new(0, ph / 2, 0) * CFrame.Angles(0, 0, math.rad(90)), look.Pole)
+		pole.Name = "FlagPole"
+		pole.Shape = Enum.PartType.Cylinder
+		pole.Material = Enum.Material.SmoothPlastic
+		pole.CanCollide = false
+		local knob = addonPart(folder, Vector3.new(0.8, 0.8, 0.8), face * CFrame.new(0, ph + 0.3, 0), Color3.fromRGB(230, 190, 60))
+		knob.Shape = Enum.PartType.Ball
+		knob.Material = Enum.Material.SmoothPlastic
+		knob.CanCollide = false
+		knob.CanQuery = false
+		local cols = 3
+		local stripes = design.Stripes
+		local sh = look.Height / #stripes
+		local topY = ph - 0.4
+		local pts = {}
+		for i = 0, cols do
+			local z = if i == 0 then 0 elseif i % 2 == 1 then look.Ripple else -look.Ripple
+			pts[i + 1] = Vector3.new(0.25 + look.Width * i / cols, 0, z)
+		end
+		for c = 1, cols do
+			local a, b = pts[c], pts[c + 1]
+			local mid = (a + b) / 2
+			local seg = CFrame.lookAt(mid, mid + (b - a)) -- -Z runs along the cloth
+			local len = (b - a).Magnitude + 0.05
+			for s, color in stripes do
+				local cloth = addonPart(folder, Vector3.new(0.12, sh, len), face * CFrame.new(0, topY - sh * (s - 0.5), 0) * seg, color)
+				cloth.Name = "FlagCloth"
+				cloth.Material = Enum.Material.Fabric
+				cloth.CanCollide = false
+				cloth.CanQuery = false
+			end
+			if c == 2 and design.Dot then
+				local d = math.min(look.Height * 0.55, len * 0.85)
+				local dot = addonPart(folder, Vector3.new(0.2, d, d), face * CFrame.new(0, topY - look.Height / 2, 0) * seg, design.Dot)
+				dot.Name = "FlagDot"
+				dot.Shape = Enum.PartType.Cylinder -- the axis (X) goes through the cloth
+				dot.Material = Enum.Material.Fabric
+				dot.CanCollide = false
+				dot.CanQuery = false
+			end
+		end
+		local at = Instance.new("Attachment")
+		at.Position = Vector3.new(-ph / 2 + 3, 0, 0) -- the pole's X is up: 3 studs over the floor
+		at.Parent = pole
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "FlagPrompt"
+		prompt.ActionText = "Change flag"
+		prompt.ObjectText = design.Name
+		prompt.MaxActivationDistance = look.ChangeDistance
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = at
+		prompt.Triggered:Connect(function(player: Player)
+			RaftService.ChangeFlag(player, piece)
+		end)
 	elseif info.Decor then
 		-- B-AI: a decoration (DecorLook), turned to face the raft's core so it shows off to the crew
 		local toCore = Vector3.new(-gx, 0, -gz)
 		local face = if toCore.Magnitude > 0 then CFrame.lookAt(Vector3.zero, toCore) else CFrame.identity
 		DecorLook.Build(kind, folder, base * face)
+	elseif info.Trophy then
+		-- B-AI: a boss trophy (TrophyLook), faces the core like a decoration; gold stars = the best ★ win this run
+		local toCore = Vector3.new(-gx, 0, -gz)
+		local face = if toCore.Magnitude > 0 then CFrame.lookAt(Vector3.zero, toCore) else CFrame.identity
+		local stars = 1
+		for bossId, t in Config.BOSS_TROPHY.Bosses do
+			if t.Item == kind then
+				stars = (raft:GetAttribute("Stars_" .. bossId) :: number?) or 1
+			end
+		end
+		TrophyLook.Build(kind, folder, base * face, stars)
+	elseif info.Upper then
+		-- B-AI: a raised deck over this floor (Config.UPPER_DECK). Plank top at Height with a hatch on the -X side for
+		-- the ladder; decks next to each other join (no rail between them, only one ladder per group).
+		local look = Config.UPPER_DECK
+		local h, t, hs = look.Height, look.Thickness, look.Hatch
+		local function isUpper(dx: number, dz: number): boolean
+			local n = getPiece(raft, gx + dx, gz + dz)
+			local k = n and n:GetAttribute("Addon")
+			local ni = if typeof(k) == "string" then (Config.FLOOR_ADDONS :: any)[k] else nil
+			return ni ~= nil and ni.Upper == true
+		end
+		local ladder = not isUpper(-1, 0) and not isUpper(0, -1)
+		local y = h - t / 2
+		if ladder then
+			local strip = (cell - hs) / 2
+			local main = addonPart(folder, Vector3.new(cell - hs, t, cell), base * CFrame.new(hs / 2, y, 0), look.Plank)
+			main.Name = "UpperDeckTop"
+			for _, sz in { -1, 1 } do
+				addonPart(folder, Vector3.new(hs, t, strip), base * CFrame.new(-half + hs / 2, y, sz * (hs / 2 + strip / 2)), look.Plank)
+			end
+			local truss = Instance.new("TrussPart")
+			truss.Name = "UpperDeckLadder"
+			truss.Anchored = true
+			truss.Size = Vector3.new(2, 10, 2)
+			truss.CFrame = base * CFrame.new(-half + 1, 5, 0) -- against the edge; you climb up on its +X side
+			truss.Color = look.PlankDark
+			truss.Material = Enum.Material.Wood
+			truss.CanTouch = false
+			truss.Parent = folder
+		else
+			local main = addonPart(folder, Vector3.new(cell, t, cell), base * CFrame.new(0, y, 0), look.Plank)
+			main.Name = "UpperDeckTop"
+		end
+		for _, s in { Vector2.new(1, 1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(-1, -1) } do
+			addonPart(folder, Vector3.new(0.9, h - t, 0.9), base * CFrame.new(s.X * (half - 0.45), (h - t) / 2, s.Y * (half - 0.45)), look.PlankDark)
+		end
+		local r = look.Rail
+		for _, d in NEIGHBOURS do
+			if not isUpper(d[1], d[2]) then
+				local side = base * CFrame.lookAt(Vector3.zero, Vector3.new(d[1], 0, d[2])) * CFrame.new(0, h, -(half - 0.25))
+				addonPart(folder, Vector3.new(cell, 0.4, 0.4), side * CFrame.new(0, r - 0.2, 0), look.PlankDark)
+				addonPart(folder, Vector3.new(cell, 0.3, 0.3), side * CFrame.new(0, r * 0.45, 0), look.PlankDark)
+				for _, px in { -(half - 0.25), 0, half - 0.25 } do
+					addonPart(folder, Vector3.new(0.4, r, 0.4), side * CFrame.new(px, r / 2, 0), look.PlankDark)
+				end
+			end
+		end
+		local aw = look.Awning
+		if aw.Enabled then
+			-- B-AI: striped sun awning (Config.UPPER_DECK.Awning), look only. Open sides get overhang + a valance flap;
+			-- sides joined to another deck reach the cell edge so the awnings meet in one sheet.
+			local function lookOnly(p: Part)
+				p.CanCollide = false
+				p.CanQuery = false
+				p.Material = Enum.Material.SmoothPlastic -- Fabric read dark grey-green in the sun; plastic keeps the stripes bright
+			end
+			local ay = h + aw.PostHeight
+			local openPX, openNX = not isUpper(1, 0), not isUpper(-1, 0)
+			local openPZ, openNZ = not isUpper(0, 1), not isUpper(0, -1)
+			local x0 = -half - (if openNX then aw.Overhang else 0)
+			local x1 = half + (if openPX then aw.Overhang else 0)
+			local z0 = -half - (if openNZ then aw.Overhang else 0)
+			local z1 = half + (if openPZ then aw.Overhang else 0)
+			-- stripes run along Z, fixed to the cell width so neighbours' stripes line up
+			local n = math.max(1, aw.Stripes)
+			local sw = cell / n
+			for i = 0, n - 1 do
+				local a = if i == 0 then x0 else -half + sw * i
+				local b = if i == n - 1 then x1 else -half + sw * (i + 1)
+				local stripe = addonPart(folder, Vector3.new(b - a, 0.25, z1 - z0), base * CFrame.new((a + b) / 2, ay, (z0 + z1) / 2), if (gx * n + i) % 2 == 0 then aw.Stripe else aw.Canvas)
+				stripe.Name = "Awning"
+				lookOnly(stripe)
+			end
+			local v = aw.Valance
+			local flaps: { { any } } = {
+				{ openPX, Vector3.new(0.15, v, z1 - z0), CFrame.new(x1, ay - v / 2, (z0 + z1) / 2) },
+				{ openNX, Vector3.new(0.15, v, z1 - z0), CFrame.new(x0, ay - v / 2, (z0 + z1) / 2) },
+				{ openPZ, Vector3.new(x1 - x0, v, 0.15), CFrame.new((x0 + x1) / 2, ay - v / 2, z1) },
+				{ openNZ, Vector3.new(x1 - x0, v, 0.15), CFrame.new((x0 + x1) / 2, ay - v / 2, z0) },
+			}
+			for _, f in flaps do
+				if f[1] then
+					local flap = addonPart(folder, f[2], base * f[3], aw.Stripe)
+					flap.Name = "AwningFlap"
+					lookOnly(flap)
+				end
+			end
+			-- a pole at a corner unless both sides there join other decks (keeps the middle of a big deck clear)
+			for _, s in { Vector2.new(1, 1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(-1, -1) } do
+				local sideX = if s.X > 0 then openPX else openNX
+				local sideZ = if s.Y > 0 then openPZ else openNZ
+				if sideX or sideZ then
+					local pole = addonPart(folder, Vector3.new(0.35, aw.PostHeight, 0.35), base * CFrame.new(s.X * (half - 0.25), h + aw.PostHeight / 2, s.Y * (half - 0.25)), Color3.fromRGB(240, 240, 240))
+					pole.Name = "AwningPole"
+					pole.Material = Enum.Material.SmoothPlastic
+					pole.CanQuery = false
+				end
+			end
+		end
 	elseif kind == "Lookout" then
 		local h = info.Height
 		-- Stairs along -X side going up toward +Z, a top deck over the rest (and a bit past the floor), rails, a flag.
@@ -654,6 +838,17 @@ local function rebuildAddons(raft: Model)
 	for _, p in raft:GetChildren() do
 		if p:IsA("BasePart") and p:GetAttribute("Addon") ~= nil then
 			buildAddon(raft, p)
+		end
+	end
+end
+
+rebuildNear = function(raft: Model, x: number, z: number)
+	for _, d in NEIGHBOURS do
+		local n = getPiece(raft, x + d[1], z + d[2])
+		local k = n and n:GetAttribute("Addon")
+		local ni = if typeof(k) == "string" then (Config.FLOOR_ADDONS :: any)[k] else nil
+		if n and ni and ni.Upper then
+			buildAddon(raft, n)
 		end
 	end
 end
@@ -723,6 +918,9 @@ local function addon(player: Player, raft: Model, x: number, z: number, kind: an
 	InventoryService.Remove(player, kind, 1)
 	piece:SetAttribute("Addon", kind)
 	buildAddon(raft, piece)
+	if info.Upper then
+		rebuildNear(raft, x, z) -- the deck next door drops its rail (and maybe its ladder)
+	end
 	return true, nil
 end
 
@@ -918,6 +1116,46 @@ function RaftService.GetPlayRaft(player: Player): Model?
 	return raftFor(player)
 end
 
+-- B-AI: "Change flag" on a Flagpole (Config.RAFT_FLAG): the next design. Only the crew of that raft, close by, not
+-- faster than ChangeCooldown. The prompt calls this; tests call it too. Returns ok, reason.
+local lastFlagChange: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+function RaftService.ChangeFlag(player: Player, piece: any): (boolean, string?)
+	if typeof(piece) ~= "Instance" or not piece:IsA("BasePart") or not piece:IsDescendantOf(workspace) then
+		return false, "bad piece"
+	end
+	local kind = piece:GetAttribute("Addon")
+	local info = if typeof(kind) == "string" then (Config.FLOOR_ADDONS :: any)[kind] else nil
+	if not info or not info.Flag then
+		return false, "not a flag"
+	end
+	local raft = piece.Parent
+	if not raft or not raft:IsA("Model") or raftFor(player) ~= raft then
+		return false, "not your raft"
+	end
+	local look = Config.RAFT_FLAG
+	local now = os.clock()
+	if now - (lastFlagChange[player] or -math.huge) < look.ChangeCooldown then
+		return false, "too fast"
+	end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return false, "too far"
+	end
+	local flat = Vector3.new(root.Position.X - piece.Position.X, 0, root.Position.Z - piece.Position.Z)
+	if flat.Magnitude > look.ChangeDistance + 4 or math.abs(root.Position.Y - piece.Position.Y) > 20 then
+		return false, "too far"
+	end
+	lastFlagChange[player] = now
+	local idx = piece:GetAttribute("FlagDesign")
+	if typeof(idx) ~= "number" or idx < 1 or idx > #look.Designs or idx % 1 ~= 0 then
+		idx = 1
+	end
+	piece:SetAttribute("FlagDesign", (idx :: number) % #look.Designs + 1)
+	buildAddon(raft, piece)
+	return true, nil
+end
+
 -- Damages one piece. The core never drops below 1 health. Returns true if the piece broke.
 -- Raids, mimics and storms call this from the server only.
 function RaftService.Damage(raft: Model, x: number, z: number, amount: number): boolean
@@ -996,6 +1234,7 @@ function RaftService.GetLayout(player: Player): { PieceData }
 				pieceType = child:GetAttribute("PieceType") :: string,
 				health = child:GetAttribute("Health") :: number,
 				addon = child:GetAttribute("Addon") :: string?,
+				flag = child:GetAttribute("FlagDesign") :: number?, -- B-AI: the crew flag's design (RAFT_FLAG)
 			})
 		end
 	end
@@ -1034,6 +1273,10 @@ function RaftService.LoadLayout(player: Player, layout: { PieceData })
 				local p = makePiece(raft, entry.x, entry.z, pieceType, if typeof(entry.health) == "number" and entry.health == entry.health then entry.health else nil)
 				if typeof(entry.addon) == "string" and (Config.FLOOR_ADDONS :: any)[entry.addon] then
 					p:SetAttribute("Addon", entry.addon)
+					local f = entry.flag
+					if typeof(f) == "number" and f >= 1 and f <= #Config.RAFT_FLAG.Designs and f % 1 == 0 then
+						p:SetAttribute("FlagDesign", f)
+					end
 				end
 			end
 		end
@@ -1069,6 +1312,24 @@ function RaftService.Init()
 	requestEvent = Instance.new("RemoteEvent")
 	requestEvent.Name = "RaftRequest"
 	requestEvent.Parent = remotes
+
+	-- B-AI, Studio tests only: ServerStorage.RaftFlagDebug ("Sail", player) takes the player from the lobby to their
+	-- raft; ("Change", player, piece) -> ok, reason (the same checks as the "Change flag" prompt).
+	if game:GetService("RunService"):IsStudio() then
+		local debug = Instance.new("BindableFunction")
+		debug.Name = "RaftFlagDebug"
+		debug.OnInvoke = function(command: string, player: Player?, piece: any): (boolean, string?)
+			if command == "Sail" and player then
+				player:SetAttribute("InLobby", false)
+				RaftService.MoveOntoRaft(player)
+				return true
+			elseif command == "Change" and player then
+				return RaftService.ChangeFlag(player, piece)
+			end
+			return false, "command"
+		end
+		debug.Parent = game:GetService("ServerStorage")
+	end
 end
 
 function RaftService.Start()

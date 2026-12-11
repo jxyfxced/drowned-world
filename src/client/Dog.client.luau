@@ -1,8 +1,8 @@
 --!strict
 -- Stray dogs (DogService). V hits the nearest wild dog in range (the mobile Hit button does the same through HudBus
 -- "DogHit"); the server checks everything. Bubbles over each dog: "grrr!" while it growls (its tell; the server also
--- turns its eyes red), "sniff?" while it smells your fish, hearts when it's tamed. While you own a dog, two buttons
--- on the right: Follow / Stay (Remotes.DogRequest "Cmd").
+-- turns its eyes red), "sniff?" while it smells your fish, hearts when it's tamed. While you own a dog, three buttons
+-- on the right: Follow / Stay / Attack (Remotes.DogRequest "Cmd").
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -58,7 +58,7 @@ local panel = Instance.new("Frame")
 panel.Name = "DogButtons"
 panel.AnchorPoint = Vector2.new(1, 0)
 panel.Position = UDim2.new(1, -12, 0, 120)
-panel.Size = UDim2.fromOffset(236, 42)
+panel.Size = UDim2.fromOffset(268, 42)
 panel.BackgroundTransparency = 1
 panel.Visible = false
 panel.Parent = gui
@@ -81,7 +81,7 @@ list.Parent = panel
 local function makeButton(name: string, text: string): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = name
-	b.Size = UDim2.new(0, 114, 1, 0)
+	b.Size = UDim2.new(0, 84, 1, 0)
 	b.Text = text
 	b.TextScaled = true
 	b.Parent = panel
@@ -90,13 +90,15 @@ local function makeButton(name: string, text: string): TextButton
 end
 local followBtn = makeButton("Follow", "🐾 Follow")
 local stayBtn = makeButton("Stay", "✋ Stay")
+local attackBtn = makeButton("Attack", "⚔ Attack")
 
 local function refreshPanel()
 	local owned = (player:GetAttribute("Dogs") :: number?) or 0
 	panel.Visible = owned > 0 and player:GetAttribute("InLobby") ~= true
 	local mode = player:GetAttribute("DogMode")
-	UiTheme.Button(followBtn, if mode ~= "Stay" then "go" else "plain")
+	UiTheme.Button(followBtn, if mode ~= "Stay" and mode ~= "Attack" then "go" else "plain")
 	UiTheme.Button(stayBtn, if mode == "Stay" then "go" else "plain")
+	UiTheme.Button(attackBtn, if mode == "Attack" then "go" else "plain")
 end
 player:GetAttributeChangedSignal("Dogs"):Connect(refreshPanel)
 player:GetAttributeChangedSignal("DogMode"):Connect(refreshPanel)
@@ -108,6 +110,9 @@ followBtn.Activated:Connect(function()
 end)
 stayBtn.Activated:Connect(function()
 	requestEvent:FireServer("Cmd", "Stay")
+end)
+attackBtn.Activated:Connect(function()
+	requestEvent:FireServer("Cmd", "Attack")
 end)
 
 -- Hitting wild dogs.
@@ -167,7 +172,7 @@ requestEvent.OnClientEvent:Connect(function(action: string, ok: boolean, reason:
 		elseif reason == "max" then
 			showToast(`You already have {D.MaxPerPlayer} dogs`)
 		elseif reason == "no food" then
-			showToast("It wants a fish")
+			showToast("It wants a grilled fish in your hand 🍖")
 		end
 	elseif action == "Hit" then
 		if ok and reason == "fled" then
@@ -176,7 +181,9 @@ requestEvent.OnClientEvent:Connect(function(action: string, ok: boolean, reason:
 			showToast("Too far away")
 		end
 	elseif action == "Cmd" and ok then
-		showToast(if reason == "Stay" then "✋ Your dogs stay here" else "🐾 Your dogs follow you")
+		showToast(if reason == "Stay" then "✋ Your dogs stay here"
+			elseif reason == "Attack" then "⚔ Your dogs chase off strays and lizards"
+			else "🐾 Your dogs follow you")
 	end
 end)
 

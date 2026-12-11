@@ -101,12 +101,17 @@ local Config = {
 		{ Piece = "Lookout", Item = "Lookout", Icon = "🗼", Label = "Tower" },
 		{ Piece = "Palisade", Item = "Palisade", Icon = "🛡️", Label = "Fence" }, -- tall log fence, edge floors (PALISADE)
 		{ Piece = "Gate", Item = "Gate", Icon = "🚪", Label = "Gate" },
+		{ Piece = "UpperDeck", Item = "UpperDeck", Icon = "🪜", Label = "Deck" }, -- raised deck, second level (UPPER_DECK)
+		{ Piece = "Flagpole", Item = "Flagpole", Icon = "🚩", Label = "Flag" }, -- crew flag, tap to change it (RAFT_FLAG)
 		{ Piece = "Flamingo", Item = "Flamingo", Icon = "🐦", Label = "Flamingo" }, -- decorations (RAFT_DECOR)
 		{ Piece = "PalmPot", Item = "PalmPot", Icon = "🌴", Label = "Palm" },
 		{ Piece = "BeachChair", Item = "BeachChair", Icon = "⛱️", Label = "Chair" },
 		{ Piece = "Planter", Item = "Planter", Icon = "🌱", Label = "Garden" }, -- grows tomatoes (RAFT_GARDEN)
 		{ Piece = "RainCatcher", Item = "RainCatcher", Icon = "💧", Label = "Water" }, -- makes drinking water (MACHINES)
 		{ Piece = "MissingBoard", Item = "MissingBoard", Icon = "📋", Label = "Board" }, -- found, not crafted
+		{ Piece = "TrophyClaw", Item = "TrophyClaw", Icon = "🦀", Label = "Trophy" }, -- boss trophies (BOSS_TROPHY): won, not crafted
+		{ Piece = "TrophyValve", Item = "TrophyValve", Icon = "🔴", Label = "Trophy" },
+		{ Piece = "TrophyIggy", Item = "TrophyIggy", Icon = "🦎", Label = "Trophy" },
 	},
 	-- Things built ON a floor (brother A 2026-12-10: "machines etc based on fire level to build better base and walls
 	-- and stairs, not too much, no ceilings, popular amounts"). Raft piece attribute "Addon" = kind (RaftService).
@@ -120,6 +125,12 @@ local Config = {
 		-- the middle of each side so the crew still gets to the water. Look in PALISADE.
 		Palisade = { Height = 8, WallDamage = 0.3, Edge = true, Palisade = true },
 		Gate = { Height = 8, WallDamage = 0.6, Edge = true, Palisade = true, Gap = 4.6 },
+		-- B-AI (same ask): a second level. A plank deck on posts over one floor, ladder up; decks side by side join
+		-- into one big upper floor (rails only on open sides, one ladder per group). Look in UPPER_DECK.
+		UpperDeck = { Upper = true, MaxPerRaft = 6 },
+		-- B-AI ("Show off" row: raft flags): a tall pole with the crew's flag; any crewmate taps "Change flag" for the
+		-- next design. Look in RAFT_FLAG.
+		Flagpole = { Flag = true, MaxPerRaft = 2 },
 		Flamingo = { Decor = true, MaxPerRaft = 3 }, -- decorations: look only, see RAFT_DECOR
 		PalmPot = { Decor = true, MaxPerRaft = 3 },
 		BeachChair = { Decor = true, MaxPerRaft = 3 },
@@ -130,6 +141,10 @@ local Config = {
 		-- The MISSING board (brother A 2026-12-11: "an item you pick up into your backpack, then go to base and place on
 		-- a floor, takes up one floor"): found by the gas station, placed like any piece, picked up again to move it.
 		MissingBoard = { Board = true, MaxPerRaft = 1 },
+		-- B-AI ("Show off" row: boss trophy on the raft): won by beating a boss (TrophyService), placed like a decoration.
+		TrophyClaw = { Trophy = true, MaxPerRaft = 1 },
+		TrophyValve = { Trophy = true, MaxPerRaft = 1 },
+		TrophyIggy = { Trophy = true, MaxPerRaft = 1 },
 	},
 	-- Palisade / Gate look (B-AI; FLOOR_ADDONS Palisade/Gate, RaftService buildAddon). Plain parts, our own look: logs
 	-- standing side by side, each a little taller or shorter, a pointed tip, two cross-beams on the deck side.
@@ -139,6 +154,29 @@ local Config = {
 		Log = Color3.fromRGB(150, 98, 58),
 		LogDark = Color3.fromRGB(112, 72, 42),
 		Beam = Color3.fromRGB(120, 80, 48),
+	},
+	-- Upper deck look (B-AI; FLOOR_ADDONS UpperDeck, RaftService buildAddon). Height = studs from the floor to the deck
+	-- top (a player is ~5 tall, so you walk under it). Hatch = the hole the ladder comes up through (studs square).
+	-- Rail = rail height on open sides. A deck gets the ladder unless an UpperDeck sits at -X or -Z of it (one per group).
+	UPPER_DECK = {
+		Height = 9,
+		Thickness = 0.8,
+		Hatch = 4.6, -- ladder (2) + room for the climber's body; 2.6 was too small (head hit the deck)
+		Rail = 3,
+		Plank = Color3.fromRGB(196, 136, 82),
+		PlankDark = Color3.fromRGB(150, 100, 62),
+		-- B-AI: a striped sun awning over every upper deck ("100 Days at Sea" look). Look only: no collision, no camera
+		-- bump. Joined decks make one big awning (no overhang/valance between them, poles only on outer corners).
+		-- PostHeight = studs from the deck top to the canvas. Stripes = stripes per deck. Enabled = false: open decks.
+		Awning = {
+			Enabled = true,
+			PostHeight = 7,
+			Stripes = 4,
+			Overhang = 0.8, -- studs the canvas reaches past the deck on open sides
+			Valance = 0.9, -- studs the edge flap hangs down on open sides
+			Canvas = Color3.fromRGB(245, 240, 226),
+			Stripe = Color3.fromRGB(38, 150, 170),
+		},
 	},
 	-- Raft decorations (B-AI, tasks row 31 gap list "raft decorations"; the hits let you make the base yours). Crafted at
 	-- the bench, held from the tool bar and placed ON a floor like a Wall (FLOOR_ADDONS, Decor = true): one per floor,
@@ -150,6 +188,45 @@ local Config = {
 		PalmPot = { Mesh = "rbxassetid://84408388552144", Texture = "rbxassetid://84224362238826", Size = Vector3.new(5, 6.14, 4.95), Yaw = 0 }, -- little palm in a clay pot
 		BeachChair = { Mesh = "rbxassetid://120252913213270", Texture = "rbxassetid://116273313181972", Size = Vector3.new(4, 4.26, 4), Yaw = 0 }, -- striped deck chair under an umbrella
 	} :: { [string]: { Mesh: string, Texture: string, Size: Vector3, Yaw: number } },
+	-- Boss trophies (B-AI, tasks "Show off" row: "boss trophy on the raft"; story.md §4/§4-up). The first time a crew
+	-- beats a boss in a run (raft attribute Beat_<BossId>), TrophyService puts that boss's trophy in the bag of the raft's
+	-- owner (or a crewmate if the owner is away or has a full bag); it is placed on a floor from the backpack's 🔨 Place,
+	-- like a decoration (FLOOR_ADDONS, one of each per raft), X takes it back. Look only, built from parts (TrophyLook):
+	-- a wooden plinth with a gold plate + the boss's piece; gold stars on the plate for a ★★/★★★ rematch win (raft
+	-- attribute Stars_<BossId>). A new run clears Beat_, so the next win gives a new one. Tick = seconds between checks.
+	BOSS_TROPHY = {
+		Tick = 2,
+		Bosses = {
+			Boss1 = { Item = "TrophyClaw", Name = "Shellback's Claw" },
+			BigSal = { Item = "TrophyValve", Name = "Big Sal's Valve" },
+			Iggy = { Item = "TrophyIggy", Name = "Iggy Statue" },
+		} :: { [string]: { Item: string, Name: string } },
+		Log = "🏆 Trophy won: %s! Put it on your raft (backpack 🔨).",
+		Plinth = Color3.fromRGB(120, 78, 46),
+		Gold = Color3.fromRGB(240, 190, 60),
+	},
+	-- Raft flag (B-AI, tasks "Show off" row: flags). A Flagpole placed on a floor flies one of Designs; the crew of
+	-- that raft taps "Change flag" (ChangeDistance studs, ChangeCooldown s per player) for the next one. RaftService
+	-- GetLayout/LoadLayout carry it (field "flag"), but the resume save keeps no add-ons yet, so a rejoin loses it. Stripes = colours top to bottom; Dot = a round badge in the middle.
+	-- Look only: no collision. Later: designs bought with Pearls (lobby) can join this list.
+	RAFT_FLAG = {
+		PoleHeight = 15,
+		Width = 5.5,
+		Height = 3.4,
+		Ripple = 0.35, -- studs the cloth zigzags so it looks like it is flapping (0 = flat)
+		ChangeDistance = 12,
+		ChangeCooldown = 0.6,
+		Pole = Color3.fromRGB(190, 190, 184), -- pure white glowed too much in the sun
+		Designs = {
+			{ Name = "Sunny Bay", Stripes = { Color3.fromRGB(38, 150, 170), Color3.fromRGB(245, 240, 226), Color3.fromRGB(38, 150, 170) }, Dot = Color3.fromRGB(255, 200, 40) },
+			{ Name = "Sunset", Stripes = { Color3.fromRGB(255, 140, 40), Color3.fromRGB(240, 80, 120), Color3.fromRGB(120, 60, 160) } },
+			{ Name = "Flamingo", Stripes = { Color3.fromRGB(245, 120, 170), Color3.fromRGB(255, 255, 255), Color3.fromRGB(245, 120, 170) } },
+			{ Name = "Gator", Stripes = { Color3.fromRGB(60, 140, 60), Color3.fromRGB(30, 90, 40) }, Dot = Color3.fromRGB(240, 220, 60) },
+			{ Name = "Lifeguard", Stripes = { Color3.fromRGB(220, 40, 40) }, Dot = Color3.fromRGB(255, 255, 255) },
+			{ Name = "Skull Sea", Stripes = { Color3.fromRGB(25, 25, 30) }, Dot = Color3.fromRGB(240, 240, 240) },
+			{ Name = "Lemonade", Stripes = { Color3.fromRGB(255, 230, 70), Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 230, 70), Color3.fromRGB(255, 255, 255) } },
+		} :: { { Name: string, Stripes: { Color3 }, Dot: Color3? } },
+	},
 	-- Raft garden (B-AI, tasks row 31 gap list "raft garden"; plant once, come back later to pick). A Planter is crafted
 	-- and placed ON a floor like a decoration (FLOOR_ADDONS). GardenService grows it from 0 to 1 in GrowSeconds
 	-- (StormMult = speed on a storm night), the plant gets bigger in 3 steps, then red tomatoes show and a "Pick" prompt
@@ -558,7 +635,8 @@ local Config = {
 	CRAFT_KIND = {
 		FishingRod = "Tools", Axe = "Tools", Spear = "Tools", Crowbar = "Tools", Slingshot = "Tools", BoatHook = "Tools",
 		BigSack = "Gear", LifeJacket = "Gear", BarnacleArmor = "Gear",
-		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft",
+		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft", UpperDeck = "Raft",
+		Flagpole = "Decor",
 		Torch = "Light", Lantern = "Light",
 		Flamingo = "Decor", PalmPot = "Decor", BeachChair = "Decor", Planter = "Decor", RainCatcher = "Raft",
 		Dinghy = "Boats", JetSki = "Boats", Airboat = "Boats",
@@ -583,6 +661,8 @@ local Config = {
 		{ Name = "Palisade", Tier = 3, Amount = 2, Cost = { Plank = 6, Rope = 1 } }, -- tall log fence (B-AI)
 		{ Name = "Gate", Tier = 3, Amount = 1, Cost = { Plank = 4, Rope = 1, Scrap = 1 } }, -- the fence with a way out
 		{ Name = "Lookout", Tier = 3, Amount = 1, Cost = { Plank = 12, Rope = 2, Scrap = 2 } }, -- stairs + a top deck
+		{ Name = "UpperDeck", Tier = 3, Amount = 1, Cost = { Plank = 8, Rope = 2 } }, -- second level over a floor (B-AI)
+		{ Name = "Flagpole", Tier = 1, Amount = 1, Cost = { Plank = 2, Plastic = 2 } }, -- crew flag (RAFT_FLAG, B-AI)
 		{ Name = "Flamingo", Tier = 1, Amount = 1, Cost = { Plastic = 3 } }, -- decorations (RAFT_DECOR): cheap, for fun
 		{ Name = "PalmPot", Tier = 2, Amount = 1, Cost = { Plank = 2, Junk = 2 } },
 		{ Name = "BeachChair", Tier = 2, Amount = 1, Cost = { Plank = 3, Plastic = 2 } },
@@ -2535,7 +2615,8 @@ local Config = {
 
 	-- Stray dogs (DogService, story.md "Stray dogs"; B-AI, Dogs v1). They live on the roofs of the places below like
 	-- iguanas (same perches). Near a player with no tame food: growl (eyes red, the tell), chase, bite. Near a player
-	-- carrying a TameFoods item: sniff and wag; hold E (prompt) to feed one and it becomes yours (Follow / Stay).
+	-- holding a TameFoods meal in hand (Dogs v2: a grilled fish in the Food slot): sniff and wag; hold E (prompt) to
+	-- feed it and it becomes yours (Follow / Stay / Attack).
 	-- Hits (V / Hit) take HitBase x weapon power off Health; at 0 it jumps into the sea and swims off.
 	DOGS = {
 		Places = { Suburbs = 2, BusYard = 2 } :: { [string]: number }, -- place Name -> strays there
@@ -2557,7 +2638,7 @@ local Config = {
 		BiteRange = 3.6,
 		BiteDamage = 8, -- iguana nip 5 x 1.5 (rounded up)
 		BiteCooldown = 1.4,
-		TameFoods = { "Sardine", "Mackerel", "Catfish", "Eel", "Tuna", "Moonfish" }, -- first one held is used; swap to cooked fish when it exists
+		TameFoods = { "GrilledFish" }, -- Dogs v2: a cooked meal in your hand (FoodService), not raw fish from the bag
 		TameHoldSeconds = 1, -- the E prompt hold
 		TameRange = 9,
 		MaxPerPlayer = 2,
@@ -2565,6 +2646,14 @@ local Config = {
 		FollowDistance = 4, -- studs behind you
 		CatchUpDistance = 70, -- farther than this from you (Follow): it pops next to you
 		CmdCooldown = 0.3,
+		-- Dogs v2 "Attack" (B-AI 2026-12-11): a tame dog in Attack mode runs at the nearest wild dog or iguana within
+		-- AttackRange of its owner and bites it; nothing near = it follows like Follow. It never bites players or rafts.
+		AttackRange = 30, -- studs from the OWNER (so it never runs off far away)
+		AttackVertical = 8, -- the target's feet at most this far above/below the owner's feet
+		AttackSpeed = 20, -- a bit faster than Follow
+		AttackBiteRange = 3.6,
+		AttackDamage = 15, -- vs a wild dog (Health 40: 3 bites); one bite flops an iguana (like a player's hit)
+		AttackCooldown = 1.0,
 		TickSeconds = 0.1,
 		TrotDegrees = 6, -- body rock while moving (no rig: the server poses it)
 		TrotBob = 0.18,
@@ -2577,6 +2666,15 @@ local Config = {
 		MeshSize = Vector3.new(1.6, 2.5, 2.9),
 		MeshYaw = 0,
 		Eye = Vector3.new(0.24, 1.95, -1.3),
+		-- Dogs v2 kinds (B-AI 2026-12-11). Each stray rolls one by Weight. A kind's numbers replace Health / BiteDamage /
+		-- RunSpeed / AttackDamage above (missing = the value above); Scale = model size; Collar = a coloured collar
+		-- block (nil = none) so a Hound reads different at a glance. Tame dogs keep their kind (Hound bites harder).
+		Kinds = {
+			Mutt = { Weight = 75, Title = "Stray dog", Scale = 1 },
+			Hound = { Weight = 25, Title = "Big hound", Scale = 1.35, Health = 70, BiteDamage = 12, RunSpeed = 13,
+				AttackDamage = 22, Collar = Color3.fromRGB(200, 40, 40) },
+		} :: { [string]: { Weight: number, Title: string, Scale: number, Health: number?, BiteDamage: number?,
+			RunSpeed: number?, AttackDamage: number?, Collar: Color3? } },
 	},
 
 	-- Raft machines v1 (B-AI 2026-12-09, docs/gear.md "Machines on the raft"; MachineService). Built at the Machine

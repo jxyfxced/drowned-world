@@ -22,6 +22,7 @@ Short and concrete; newest at the bottom of each section.
 - The movie's "you" actors are clones of your character: anything welded onto the player (gear, job outfit) shows up in the movie unless `CutsceneSets.actor` drops it. (B-AI, job outfit)
 - `InventoryService.Add` can now return 0 (bag full, new kind): anything that takes something first and gives an item after (craft, removing a raft piece, trades) must check `InventoryService.HasRoom` before taking, or the item is lost. (B-AI, backpacks)
 - Don't use Glass material in front of signs: SurfaceGui text behind a Glass part does not draw (the Jobs Shop price plaques were blank). Use SmoothPlastic with Transparency instead. (B-AI, jobs)
+- A ladder (TrussPart) up through a floor needs a hole of truss + body (~4.6 studs): a 2.6 hole let the climber's head hit the deck. Client characters: test climbing and walking from the Client (hum:MoveTo), server moves don't stick. (B-AI, upper deck)
 - Tests: `require` from execute_luau gives a fresh copy of a service (empty tables: GetPlayRaft was nil). Call the running one through a Studio-only BindableFunction hook in ServerStorage (`GardenDebug`, `DawnChestDebug`) or through its RemoteEvent. (B-AI, raft garden)
 
 ## Testing in Studio

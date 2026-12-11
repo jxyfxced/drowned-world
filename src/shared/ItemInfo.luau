@@ -25,6 +25,8 @@ local BASE: { [string]: Info } = {
 	Lookout = { Icon = "🗼", Title = "Tower" },
 	Palisade = { Icon = "🛡️", Title = "Log Fence" }, -- B-AI: FLOOR_ADDONS Palisade
 	Gate = { Icon = "🚪", Title = "Fence Gate" },
+	UpperDeck = { Icon = "🪜", Title = "Upper Deck" }, -- B-AI: FLOOR_ADDONS UpperDeck
+	Flagpole = { Icon = "🚩", Title = "Flagpole" }, -- B-AI: crew flag on the raft (Config.RAFT_FLAG)
 	Flamingo = { Icon = "🐦", Title = "Flamingo" }, -- decorations (Config.RAFT_DECOR); 🦩 shows as a box
 	PalmPot = { Icon = "🌴", Title = "Potted Palm" },
 	BeachChair = { Icon = "⛱️", Title = "Beach Chair" },
@@ -45,6 +47,9 @@ local BASE: { [string]: Info } = {
 	Coconut = { Icon = "🥥", Title = "Coconut" },
 	Stew = { Icon = "🍲", Title = "Fish Stew" },
 	MissingBoard = { Icon = "📋", Title = "Missing Board" },
+	TrophyClaw = { Icon = "🦀", Title = "Shellback's Claw" }, -- boss trophies (Config.BOSS_TROPHY)
+	TrophyValve = { Icon = "🔴", Title = "Big Sal's Valve" },
+	TrophyIggy = { Icon = "🦎", Title = "Iggy Statue" },
 	Cup = { Icon = "🍦", Title = "Cold Drink" },
 	MegaCup = { Icon = "🥤", Title = "Mega Cup" },
 	GrilledFish = { Icon = "🐟", Title = "Grilled Fish" },

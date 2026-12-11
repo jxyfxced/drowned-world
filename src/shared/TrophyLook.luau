@@ -1,0 +1,157 @@
+--!strict
+-- TrophyLook (B-AI): the boss trophies' looks (Config.BOSS_TROPHY). RaftService builds one on a floor:
+--
+--   TrophyLook.Build(kind, folder, base, stars)   -- base = CFrame on the floor's top, -Z = the way it faces
+--   TrophyLook.SetStars(folder, stars)            -- redraws the gold stars on the plate (★★/★★★ rematch wins)
+--
+-- A wooden plinth with a gold plate on the front and the boss's piece on top: Shellback's red claw with its glowing
+-- joint, Big Sal's red valve wheel on a rusty pipe, a little green Iggy statue with a gold crown. Built from parts
+-- (placeholder art, docs/art-needed.md). Look only: no collision, no touch, no camera bump.
+
+local Config = require(script.Parent:WaitForChild("Config"))
+
+local TrophyLook = {}
+
+local function part(folder: Instance, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = size.Magnitude > 1.5
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	if shape then
+		p.Shape = shape
+	end
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = folder
+	return p
+end
+
+local SHELL = Color3.fromRGB(205, 62, 42)
+local SHELL_DARK = Color3.fromRGB(120, 30, 25)
+local GLOW = Color3.fromRGB(255, 150, 40)
+local RUST = Color3.fromRGB(130, 90, 70)
+local VALVE = Color3.fromRGB(215, 40, 35)
+local IGGY = Color3.fromRGB(80, 170, 70)
+local IGGY_DARK = Color3.fromRGB(50, 120, 50)
+local SPINE = Color3.fromRGB(240, 140, 40)
+local UP = CFrame.Angles(0, 0, math.rad(90)) -- turns a Cylinder (axis X) to stand up
+
+local PLINTH_H = 1.6
+
+local function claw(folder: Instance, top: CFrame)
+	-- forearm rising from the plinth, leaning back, the glowing joint (the weak spot) at the elbow
+	part(folder, Vector3.new(0.9, 0.9, 0.9), top * CFrame.new(0, 0.45, 0.3), GLOW, Enum.Material.Neon, Enum.PartType.Ball)
+	part(folder, Vector3.new(0.8, 2.2, 0.8), top * CFrame.new(0, 1.5, 0.1) * CFrame.Angles(math.rad(-12), 0, 0), SHELL)
+	-- the big claw: palm + an upper pincer that opens up and a fixed lower one
+	local palm = top * CFrame.new(0, 3, -0.2) * CFrame.Angles(math.rad(-20), 0, 0)
+	part(folder, Vector3.new(1.5, 1.5, 1.9), palm, SHELL, nil, Enum.PartType.Ball)
+	local upper = palm * CFrame.new(0, 0.45, -0.8) * CFrame.Angles(math.rad(30), 0, 0)
+	part(folder, Vector3.new(0.7, 0.55, 1.9), upper * CFrame.new(0, 0, -0.8), SHELL)
+	part(folder, Vector3.new(0.5, 0.45, 0.6), upper * CFrame.new(0, -0.1, -1.9), SHELL_DARK)
+	local lower = palm * CFrame.new(0, -0.35, -0.8) * CFrame.Angles(math.rad(-12), 0, 0)
+	part(folder, Vector3.new(0.75, 0.6, 1.7), lower * CFrame.new(0, 0, -0.7), SHELL)
+	part(folder, Vector3.new(0.55, 0.5, 0.6), lower * CFrame.new(0, 0.1, -1.7), SHELL_DARK)
+	for i = -1, 1 do -- little bumps on the shell
+		part(folder, Vector3.new(0.3, 0.3, 0.3), palm * CFrame.new(i * 0.4, 0.7, 0.1), SHELL_DARK, nil, Enum.PartType.Ball)
+	end
+end
+
+local function valve(folder: Instance, top: CFrame)
+	-- rusty pipe up from the plinth, an elbow facing front, the red wheel on its end
+	part(folder, Vector3.new(2.4, 0.7, 0.7), top * CFrame.new(0, 1.2, 0.3) * UP, RUST, Enum.Material.CorrodedMetal, Enum.PartType.Cylinder)
+	part(folder, Vector3.new(0.9, 0.9, 0.9), top * CFrame.new(0, 2.5, 0.3), RUST, Enum.Material.CorrodedMetal, Enum.PartType.Ball)
+	local face = CFrame.Angles(0, math.rad(90), 0) -- Cylinder axis X -> along Z
+	part(folder, Vector3.new(1.2, 0.7, 0.7), top * CFrame.new(0, 2.5, -0.3) * face, RUST, Enum.Material.CorrodedMetal, Enum.PartType.Cylinder)
+	local wheel = top * CFrame.new(0, 2.5, -1)
+	part(folder, Vector3.new(0.4, 0.6, 0.6), wheel * face, VALVE, nil, Enum.PartType.Cylinder) -- hub
+	local segments, r = 10, 1.15
+	for i = 0, segments - 1 do
+		local a = i / segments * math.pi * 2
+		local seg = 2 * r * math.tan(math.pi / segments) + 0.08
+		part(folder, Vector3.new(seg, 0.28, 0.28), wheel * CFrame.Angles(0, 0, a) * CFrame.new(0, r, 0), VALVE)
+	end
+	for i = 0, 3 do -- spokes
+		part(folder, Vector3.new(0.16, r * 2, 0.16), wheel * CFrame.Angles(0, 0, i * math.pi / 4 + math.pi / 8), VALVE)
+	end
+end
+
+local function iggy(folder: Instance, top: CFrame)
+	-- a little iguana statue standing proud, head up, tail curled round the plinth, gold crown (he was the king)
+	local body = top * CFrame.new(0, 0.75, 0.1)
+	part(folder, Vector3.new(1.2, 0.9, 2.2), body, IGGY, nil, Enum.PartType.Ball)
+	local neck = body * CFrame.new(0, 0.5, -1) * CFrame.Angles(math.rad(35), 0, 0)
+	part(folder, Vector3.new(0.6, 0.6, 0.9), neck, IGGY)
+	local head = body * CFrame.new(0, 1.05, -1.45)
+	part(folder, Vector3.new(0.85, 0.7, 1.1), head, IGGY, nil, Enum.PartType.Ball)
+	part(folder, Vector3.new(0.5, 0.35, 0.5), head * CFrame.new(0, -0.15, -0.55), IGGY_DARK, nil, Enum.PartType.Ball) -- snout
+	part(folder, Vector3.new(0.4, 0.5, 0.25), head * CFrame.new(0, -0.45, 0), SPINE) -- dewlap
+	for s = -1, 1, 2 do
+		part(folder, Vector3.new(0.2, 0.2, 0.2), head * CFrame.new(s * 0.36, 0.12, -0.2), Config.BOSS_TROPHY.Gold, Enum.Material.Neon, Enum.PartType.Ball)
+		-- legs
+		part(folder, Vector3.new(0.3, 0.7, 0.3), body * CFrame.new(s * 0.6, -0.4, -0.6) * CFrame.Angles(0, 0, s * math.rad(25)), IGGY_DARK)
+		part(folder, Vector3.new(0.3, 0.7, 0.3), body * CFrame.new(s * 0.6, -0.4, 0.6) * CFrame.Angles(0, 0, s * math.rad(25)), IGGY_DARK)
+	end
+	-- crown: a gold ring with 4 points
+	local crown = head * CFrame.new(0, 0.45, 0.05)
+	part(folder, Vector3.new(0.18, 0.6, 0.6), crown * UP, Config.BOSS_TROPHY.Gold, Enum.Material.Metal, Enum.PartType.Cylinder)
+	for i = 0, 3 do
+		part(folder, Vector3.new(0.14, 0.3, 0.14), crown * CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, 0.2, -0.25), Config.BOSS_TROPHY.Gold, Enum.Material.Metal)
+	end
+	-- back spines
+	for i = 0, 3 do
+		part(folder, Vector3.new(0.12, 0.35, 0.3), body * CFrame.new(0, 0.5, -0.6 + i * 0.4), SPINE)
+	end
+	-- tail: curls round toward the front-right
+	local t = body * CFrame.new(0, -0.15, 1)
+	local size = 0.5
+	for _ = 1, 6 do
+		t = t * CFrame.Angles(0, math.rad(32), 0) * CFrame.new(0, 0, 0.45)
+		part(folder, Vector3.new(size, size * 0.8, 0.6), t, IGGY)
+		size = math.max(size * 0.82, 0.18)
+	end
+end
+
+local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy }
+
+function TrophyLook.Build(kind: string, folder: Instance, base: CFrame, stars: number?)
+	local look = LOOKS[kind]
+	if not look then
+		return
+	end
+	local cfg = Config.BOSS_TROPHY
+	part(folder, Vector3.new(3.2, PLINTH_H, 3.2), base * CFrame.new(0, PLINTH_H / 2, 0), cfg.Plinth, Enum.Material.Wood)
+	part(folder, Vector3.new(3.5, 0.25, 3.5), base * CFrame.new(0, PLINTH_H + 0.12, 0), cfg.Plinth, Enum.Material.Wood)
+	local plate = part(folder, Vector3.new(2.2, 0.8, 0.1), base * CFrame.new(0, PLINTH_H / 2, -1.62), cfg.Gold, Enum.Material.Metal)
+	plate.Name = "TrophyPlate"
+	look(folder, base * CFrame.new(0, PLINTH_H + 0.25, 0))
+	TrophyLook.SetStars(folder, stars or 1)
+end
+
+function TrophyLook.SetStars(folder: Instance, stars: number)
+	local plate = folder:FindFirstChild("TrophyPlate") :: BasePart?
+	if not plate then
+		return
+	end
+	for _, c in folder:GetChildren() do
+		if c.Name == "TrophyStar" then
+			c:Destroy()
+		end
+	end
+	local n = math.clamp(math.floor(stars), 1, 3)
+	for i = 1, n do
+		local x = (i - (n + 1) / 2) * 0.6
+		-- a star = two small squares turned 45° apart, sitting just in front of the plate
+		for _, a in { 0, 45 } do
+			local s = part(folder, Vector3.new(0.32, 0.32, 0.06), plate.CFrame * CFrame.new(x, 0, -0.07) * CFrame.Angles(0, 0, math.rad(a)), Color3.fromRGB(255, 245, 200), Enum.Material.Neon)
+			s.Name = "TrophyStar"
+		end
+	end
+end
+
+return TrophyLook
