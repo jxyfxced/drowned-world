@@ -70,6 +70,7 @@ type Fight = {
 	anchor: BasePart,
 	fuses: { Fuse },
 	saidLow: boolean?,
+	glitch: number?, -- "6 7" egg: bumps each spin so an older spin stops
 	adds: { Model },
 	state: string,
 	telegraphs: { BasePart },
@@ -198,6 +199,39 @@ local function setLabels(fight: Fight, text: string?)
 			d.Text = text or string.format("%02d", math.random(0, 99))
 		end
 	end
+end
+
+-- "6 7" egg (Config.BOSS_SIX_SEVEN): a hit makes the numbers spin, and sometimes they stop on 6 - 7.
+local function glitchScore(fight: Fight)
+	local egg = Config.BOSS_SIX_SEVEN
+	if not egg or (egg.Chance or 0) <= 0 then
+		return
+	end
+	local token = (fight.glitch or 0) + 1
+	fight.glitch = token
+	task.spawn(function()
+		local stopAt = os.clock() + egg.SpinSeconds
+		while os.clock() < stopAt and fight.glitch == token and fight.landmark.Parent and (fight.landmark:GetAttribute("Health") :: number? or 0) > 0 do
+			setLabels(fight, nil)
+			task.wait(0.08)
+		end
+		if fight.glitch ~= token or not fight.landmark.Parent or (fight.landmark:GetAttribute("Health") :: number? or 0) <= 0 then
+			return
+		end
+		if math.random() < egg.Chance then
+			for _, d in fight.landmark:GetDescendants() do
+				if d:IsA("TextLabel") and (d.Name == "HomeScore" or d.Name == "GuestScore") then
+					d.Text = if d.Name == "HomeScore" then "6" else "7"
+				end
+			end
+			fight.landmark:SetAttribute("SixSevenAt", workspace:GetServerTimeNow())
+			task.delay(egg.HoldSeconds, function()
+				if fight.glitch == token and fight.landmark.Parent and (fight.landmark:GetAttribute("Health") :: number? or 0) > 0 then
+					setLabels(fight, nil)
+				end
+			end)
+		end
+	end)
 end
 
 local function eyeOf(fight: Fight): BasePart?
@@ -740,6 +774,7 @@ local function onRequest(player: Player, action: any, target: any)
 	fuse.part:SetAttribute("Health", math.max(fuse.health, 0))
 	HitMarkerService.Show(player, fuse.part.Position, damage)
 	updateBossHealth(fight)
+	glitchScore(fight)
 	local max = (fight.landmark:GetAttribute("MaxHealth") :: number?) or 1
 	local hp = (fight.landmark:GetAttribute("Health") :: number?) or 0
 	if hp > 0 and not fight.saidLow and hp <= max * BossVoices.LowShare then

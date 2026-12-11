@@ -2071,6 +2071,9 @@ local Config = {
 	BOSS_HIT_RANGE = 11, -- studs from a player to an open weak spot to hit it
 	BOSS_HIT_COOLDOWN = 0.5, -- seconds between a player's hits (same as mimics)
 	BOSS_HIT_DAMAGE = 15, -- damage per hit on a weak spot
+	-- "6 7" easter egg (brother A 2026-12-11: "add the 67"; docs/research/study-look-ui-vibes.md #9): when a hit lands, the
+	-- Scoreboard's numbers spin and sometimes stop on 6 - 7. A meme: set Chance = 0 to turn it off.
+	BOSS_SIX_SEVEN = { Chance = 0.2, SpinSeconds = 0.6, HoldSeconds = 2.5 },
 	BOSS_LEASH = 150, -- studs from the raft core: farther players don't count as fighting
 	BOSS_RETRY_SECONDS = 45, -- after a lost fight the boss comes back this long later
 	BOSS_WAKE_HEALTH = 0.5, -- share of max health players respawn with after a lost fight
