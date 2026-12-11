@@ -414,10 +414,19 @@ placeMenu()
 
 -- Show / hide and keep the arc in place ---------------------------------------------------------------
 
+-- On the Dock, or joined and the server hasn't said yet (everyone joins on the Dock).
+local function onDock(): boolean
+	local v = player:GetAttribute("InLobby")
+	if v == nil then
+		return Config.LOBBY.Enabled == true
+	end
+	return v == true
+end
+
 local function refresh()
 	-- None in the Dock lobby (brother A 2026-12-10: "mobile hud button flicker in lobby should be none in lobby"):
 	-- LobbyHud hid this gui and the 2 s check below turned it back on, so it blinked.
-	local on = Config.MOBILE_HUD_ENABLED and HudBus.IsTouch() and player:GetAttribute("InLobby") ~= true
+	local on = Config.MOBILE_HUD_ENABLED and HudBus.IsTouch() and not onDock()
 	gui.Enabled = on
 	if not on then
 		setMenuOpen(false)
@@ -466,7 +475,7 @@ end)
 task.spawn(function()
 	while true do
 		task.wait(2)
-		if not gui.Enabled and player:GetAttribute("InCutscene") == nil and player:GetAttribute("InLobby") ~= true
+		if not gui.Enabled and player:GetAttribute("InCutscene") == nil and not onDock()
 			and Config.MOBILE_HUD_ENABLED and HudBus.IsTouch()
 		then
 			refresh()

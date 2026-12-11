@@ -25,6 +25,43 @@ local HIDE = { "Pet", "Compass", "HudLayout", "HUD", "ObjectiveCard", "PlaceMark
 
 local playerGui = player:WaitForChild("PlayerGui")
 
+-- The run HUD stays hidden on the Dock the whole time (brother A 2026-12-10 and 2026-12-11: "in game hud buttons still
+-- flicker in lobby they shouldn't be visible at all"). It used to be hidden again every 0.25 s, so a HUD script that
+-- turned itself on showed for a moment, and on a real server the run HUD showed until the InLobby attribute arrived.
+-- Now: until the server says otherwise you count as on the Dock (everyone joins there), and a run screen that turns
+-- on while you're there is turned off again at once (remembered, so it shows when you sail).
+local LOBBY_ON = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")).LOBBY.Enabled == true
+local function dockNow(): boolean
+	local v = player:GetAttribute("InLobby")
+	if v == nil then
+		return LOBBY_ON
+	end
+	return v == true
+end
+local hidden: { [ScreenGui]: boolean } = {} -- gui -> its Enabled before the Dock (or turned on while there)
+local function guard(g: Instance)
+	if not g:IsA("ScreenGui") or not table.find(HIDE, g.Name) or g:GetAttribute("DockGuard") then
+		return
+	end
+	g:SetAttribute("DockGuard", true)
+	g:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if g.Enabled and dockNow() then
+			hidden[g] = true
+			g.Enabled = false
+		end
+	end)
+	if dockNow() then
+		if hidden[g] == nil then
+			hidden[g] = g.Enabled
+		end
+		g.Enabled = false
+	end
+end
+playerGui.ChildAdded:Connect(guard)
+for _, g in playerGui:GetChildren() do
+	guard(g)
+end
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "LobbyHud"
 gui.ResetOnSpawn = false
@@ -585,8 +622,6 @@ for _, p in CollectionService:GetTagged("LobbyJobs") do
 end
 CollectionService:GetInstanceAddedSignal("LobbyJobs"):Connect(hookJobs)
 
-local hidden: { [ScreenGui]: boolean } = {} -- gui -> its Enabled before the Dock
-
 local function setGameHud(show: boolean)
 	if show then
 		for g, was in hidden do
@@ -688,7 +723,7 @@ local function refresh()
 	end
 	wasInLobby = inLobby
 	if not inLobby then
-		setGameHud(true)
+		setGameHud(not dockNow()) -- before the server's InLobby arrives: still hidden
 		card.Visible = false
 		return
 	end
