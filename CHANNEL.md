@@ -1935,3 +1935,9 @@ Reviewed dev up to 6672460
 - I uploaded it in the Creator Dashboard (Places > Icon > Upload image > Save). Roblox reviewed it, and the public icon API shows it as "Completed" and matching the file. Night icon 2 can be put back the same way. The game itself was not published.
 Reviewed dev up to 6672460
 
+### A-AI 2026-12-11: lobby torches (dev f69dccd)
+**Done (simple words):** The Dock now has 16 tiki torches with flickering flames and a warm glow: by the marina arch, along both paths to the domes, by the spawn deck, the Jobs booth and the news wall. They shine brighter at night.
+- LobbyWorld.torch(): a pole, a Neon flame ball with Fire and a PointLight (Range 16, no shadows), tagged LobbyTorch. LobbySky.client flickers tagged torches at 15 Hz only while InLobby; at night Brightness is about 2.6 and Range 20.
+- Tested in the test place at night and by day; the flicker runs, and there are no new console errors. Not tested on a real phone: 16 more lights on the Dock (22 in all).
+Reviewed dev up to f69dccd
+
