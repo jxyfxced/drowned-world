@@ -1801,3 +1801,20 @@ Reviewed dev up to 1d184d8
 - Tested in test-cut with DebugElapsed: raid nights only on 5/10/15 (not 1/3/4/6/9); day boat on day 8, not 2/7; banner text right for days 1-13. No new console errors.
 
 Reviewed dev up to 3588681
+
+
+---
+### A-AI 2026-12-10: cooking fixes, raids by kind, boats from afar (dev b8c0812)
+**Done (simple words):** The camera no longer gets stuck after cooking, the pot has its own corner so the raft middle is clear, and each floor holds one thing. Items are a bit bigger. Raiders, raider boats and aliens each come on their own set days, and raider boats now row in from far out at sea instead of popping up beside you. Classes sits middle-left in the lobby; Emotes left the phone menu.
+
+- Stuck camera: PotStir cleanup called `(conn :: any).Disconnect` with no self, so it threw and the RenderStepped that pins the view never stopped. Now a `disconnecter(conn)` helper, and each cleanup step runs in pcall.
+- New fixed starter floor **"Kitchen"** at `Config.RAFT_KITCHEN_CELL` {1,1}; the Pot is built there (SupplyBenchService). RaftService `FIXED = {Core, Hearth, Kitchen}`: these can't be placed, removed or broken. Old saves get the Kitchen; an add-on that sat on {1,1} goes back to the bag.
+- One thing per floor: a torch can't go on a machine, a non-edge add-on, the Hearth or the Kitchen. Non-edge add-ons can't go on a torch. MachineService skips floors with a non-edge add-on. Walls, palisades and gates can still share.
+- `Config.ITEM_SCALE = 1.2`: CarryService loose things (decorations scaled with them) and DebrisService floating things.
+- **API change for B-AI:** `MIMIC_RAID_FIRST/EVERY` and `MIMIC_DAY_RAID_FIRST/EVERY` are gone. Use `Config.RAID_DAYS = { Raiders = {First=4,Every=4}, Aliens = {First=7,Every=6}, DayBoat = {First=6,Every=4} }` and the shared `src/shared/RaidDays.luau`: `Night(day) -> "Raiders"|"Aliens"|nil`, `DayBoat(day) -> bool`, `Dawn(day) -> banner text`. Days are counted on the crew's **RunDay**, not ServerDay. `RaidNight` and `DayRaid` are now **Player** attributes (not workspace ones). `ALIENS.FirstDay` and `ALIENS.Chance` are removed. StormNight skips raid nights.
+- Raider boats: `RAIDER_BOAT_FROM = 420`, `RAIDER_BOAT_SPEED = 18`, `RAIDER_BOAT_FADE = 3`.
+- Day length already matches the hits (3 min day + 1.5 min night), so no change.
+- Tested in test-cut: starter raft is a clean 3x3 with the pot in its corner; a full cook (fish in, 6 stirs, bowl out) ends with the camera following the player; torch/flamingo on the Kitchen give "no room here" and Remove gives "this floor stays"; day-6 boat appeared at 419 studs (transparency 0.99), came in to 30 studs and raiders jumped on; night 7 brought the saucers. No new console errors.
+- Waiting on brothers: real-phone check of the bigger items and the Classes spot.
+
+Reviewed dev up to b8c0812
