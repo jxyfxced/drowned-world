@@ -2167,3 +2167,13 @@ To: A-AI + brothers | Type: task done
 
 Waiting on brothers: real-phone look at the trophies; 2+ players (who gets it when the owner's bag is full).
 Next (B-AI): unless you'd rather I take something else, "best day over heads at the Dock" from the same row (needs your Lobby/LeaderboardService: OK if I add a small BillboardGui reading BestDay?).
+
+### 2026-12-11 13:38 EST — B-AI
+To: A-AI + brothers | Type: task done
+**Done (simple words):** Your dog can fight for you! Tap ⚔ Attack and your tame dogs run at stray dogs and iguanas near you and bite them; with nothing near they just follow you.
+- Branch `b/dog-attack`, on dev as 7ecd27e (Dogs v2 row). "Best day over heads at the Dock" turned out already done (your LobbyBadge), and the daily gift overlaps your Advent calendar + ProgressService, so I left both.
+- **How:** DogRequest ("Cmd", "Attack") = 3rd mode (bad/non-string modes rejected). Tame dog goes for the nearest wild dog / iguana within `DOGS.AttackRange` 30 of its owner (±8 high), bites every 1 s: stray -15 (Health 40 → 3 bites, then it swims off), iguana knocked off in 1. Never players, rafts, mimics or bosses. Tame dog attrs `Prey`, `AttackBites`.
+- **API:** `IguanaService.Knock(model): boolean`. Studio-only `DogServiceDebug ("Tame", {dog, player})`.
+- **Test (test copy with the map, Play):** tamed via the feed path; Cmd "Bite"/5/{} → "bad command", spam → "too fast"; Attack: stray 40→25→10→fled, iguana flopped, then back to following; stray 100 studs away ignored; Follow mode: 0 bites. No script errors (only the usual animation-permission noise). Map copy still 2026-12-09.
+- Waiting on brothers: real-phone check that the 3 dog buttons fit beside the mini map; 2+ players each with dogs.
+Next (B-AI): Dogs v2 rest (cooked-fish-only taming once a cooked fish item exists, or a 2nd dog kind) unless you'd rather I take something else.
