@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Character classes (2026-12-11):** four new top classes in the shop: Pirate (starts with a machete and coins), Ninja (2x hits on mimics), Vampire (lots of health, 2x hits on Glowjaw) and Robot (tough, 2x hits on aliens).
 - **All gulls match (2026-12-11):** your pet gull and the stranded gull on its crate are now the same white gull you see flying in the game, on the Dock and on your raft.
 - **Classes upgrade (2026-12-11):** every class now starts the run with something you can hold or wear (bait, a crowbar, a hard hat, a life jacket, a boat hook, a lantern...). Levels 2 and 3 are free once you finish the class quest. The top classes are monster hunters: Gator Ranger hits Glowjaw twice as hard, Firefighter beats mimics, Captain beats bosses, Treasure Hunter beats the aliens.
 - **Lobby clean-up (2026-12-11):** the Dock is tidier, like the popular games: one leaderboard on each side of the spawn, fewer boards to read (Quests and Badges stay on their buttons), the sand no longer shows odd water squares under the torches, and the lamps and torches only light up at night.

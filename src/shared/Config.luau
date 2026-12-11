@@ -2560,7 +2560,7 @@ local Config = {
 	},
 	JOBS_SHOP = {
 		Offset = Vector3.new(-49, 0, 27), -- shop centre from the Crew Jobs booth (x along the plaza, z to the back)
-		Spacing = 8, -- studs between mannequins in a row (2 rows)
+		Spacing = 6.5, -- studs between mannequins in a row (2 rows; 20 jobs since the character classes, still inside the fence)
 		PromptReach = 7, -- "See job" prompt distance at each mannequin
 	},
 	-- Classes (A-AI 2026-12-11, brother A said "yes" to the classes research, docs/research/study-lobbies-classes.md): like the
@@ -2618,6 +2618,22 @@ local Config = {
 		{ Id = "Treasure", Title = "Treasure Hunter", Icon = "🗺️", Stars = 3, Price = { 400 },
 			Look = { Shirt = Color3.fromRGB(170, 120, 70), Pants = Color3.fromRGB(90, 70, 50), Skin = Color3.fromRGB(240, 200, 165), Hat = "Wide", HatColor = Color3.fromRGB(110, 70, 40), Tool = "Map", ToolColor = Color3.fromRGB(240, 220, 170) },
 			Levels = { { LootMult = 1.4, Starter = { Coins = 10 }, Foe = "Alien", FoeMult = 1.5 }, { LootMult = 1.7, Starter = { Coins = 20 }, Foe = "Alien", FoeMult = 1.5 }, { LootMult = 2, Starter = { Coins = 30 }, Foe = "Alien", FoeMult = 2 } } },
+		-- Character classes (brother A 2026-12-11: "the characters in classes on other games ... it's just to make you
+		-- want to buy even more", "can be familiar for players"): the hits top their class lists with characters
+		-- everyone knows (vampire, cyborg, werewolf...). Ours: four familiar types (no one's named character), the
+		-- priciest classes, each with its look on the mannequin and one clear power. You don't turn into it.
+		{ Id = "Pirate", Title = "Pirate", Icon = "☠️", Stars = 3, Price = { 500 },
+			Look = { Shirt = Color3.fromRGB(200, 40, 50), Pants = Color3.fromRGB(35, 35, 40), Skin = Color3.fromRGB(210, 160, 120), Hat = "Wide", HatColor = Color3.fromRGB(25, 25, 30), Tool = "Axe", ToolColor = Color3.fromRGB(200, 200, 210) },
+			Levels = { { Starter = { Machete = 1, Coins = 25 }, LootMult = 1.2 }, { Starter = { Machete = 1, Coins = 40 }, LootMult = 1.35 }, { Starter = { Machete = 1, Coins = 60 }, LootMult = 1.5 } } },
+		{ Id = "Ninja", Title = "Ninja", Icon = "🗡️", Stars = 3, Price = { 550 },
+			Look = { Shirt = Color3.fromRGB(30, 30, 38), Pants = Color3.fromRGB(30, 30, 38), Skin = Color3.fromRGB(230, 190, 150), Hat = "Hood", HatColor = Color3.fromRGB(25, 25, 32), Tool = "Stick", ToolColor = Color3.fromRGB(180, 40, 40) },
+			Levels = { { DamageMult = 1.3, Starter = { BoatHook = 1 }, Foe = "Mimic", FoeMult = 2 }, { DamageMult = 1.45, Starter = { BoatHook = 1 }, Foe = "Mimic", FoeMult = 2 }, { DamageMult = 1.6, Starter = { BoatHook = 1 }, Foe = "Mimic", FoeMult = 2.5 } } },
+		{ Id = "Vampire", Title = "Vampire", Icon = "🧛", Stars = 3, Price = { 650 },
+			Look = { Shirt = Color3.fromRGB(25, 20, 30), Pants = Color3.fromRGB(25, 20, 30), Skin = Color3.fromRGB(235, 225, 230), Hat = "Top", HatColor = Color3.fromRGB(140, 20, 40), Tool = "Stick", ToolColor = Color3.fromRGB(140, 20, 40) },
+			Levels = { { HealthBonus = 40, Starter = { Lantern = 1 }, Foe = "Glowjaw", FoeMult = 2 }, { HealthBonus = 55, Starter = { Lantern = 1 }, Foe = "Glowjaw", FoeMult = 2.5 }, { HealthBonus = 70, Starter = { Lantern = 1 }, Foe = "Glowjaw", FoeMult = 3 } } },
+		{ Id = "Robot", Title = "Robot", Icon = "🤖", Stars = 3, Price = { 750 },
+			Look = { Shirt = Color3.fromRGB(160, 170, 185), Pants = Color3.fromRGB(110, 120, 135), Skin = Color3.fromRGB(190, 200, 215), Hat = "Helmet", HatColor = Color3.fromRGB(60, 200, 230), Tool = "Wrench", ToolColor = Color3.fromRGB(60, 200, 230) },
+			Levels = { { HealthBonus = 50, Starter = { Scrap = 5, HardHat = 1 }, Foe = "Alien", FoeMult = 2 }, { HealthBonus = 70, Starter = { Scrap = 8, HardHat = 1 }, Foe = "Alien", FoeMult = 2 }, { HealthBonus = 90, Starter = { Scrap = 10, HardHat = 1 }, Foe = "Alien", FoeMult = 2.5 } } },
 	} :: { { Id: string, Title: string, Icon: string, Stars: number, Price: { number }, Look: { [string]: any }, Levels: { { [string]: any } } } },
 
 	-- Class level-up quests (brother A 2026-12-10: "can only be upgraded if you do quests based on level"): levelling a
@@ -2634,6 +2650,7 @@ local Config = {
 		Fisher = "Fish", Cook = "Fish", Captain = "BestDay", Scavenger = "Places", Diver = "Places", Mechanic = "Places",
 		Beachcomber = "Places", Treasure = "Places", Guard = "Monsters", Ranger = "Monsters", Firefighter = "Monsters",
 		Medic = "Nights", Lifeguard = "Nights", Lamplighter = "Nights", Rigger = "BestDay", Trader = "BestDay",
+		Pirate = "Places", Ninja = "Monsters", Vampire = "Nights", Robot = "BestDay",
 	} :: { [string]: string },
 
 	-- Run goals (brother A 2026-12-09: "amount found x/x ... only like 2 categories that everyone can complete in the
