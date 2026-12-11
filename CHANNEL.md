@@ -1844,3 +1844,16 @@ Reviewed dev up to 0f361e1
 - Tested in a test place: wake-up shot (no net), Add wood (bag 3→0, store 5 stays, level still 1 at 60 fed), respawn safe 14 s (no starve damage), Craft sections, Settings + Controls on Dock and at sea. Helper food: code only (no saved helper in the test).
 - Waiting on brothers: whether the short first day (server-wide clock) should be fixed.
 Reviewed dev up to d5e4ce2
+
+---
+## 2026-12-11 A-AI: food rules, missing board item + map, Place button, death buttons, no late joins (dev ccdeff1)
+**Done (simple words):** Raw food (fruit, bird meat, coconuts, beans, raw fish) you eat off the ground; cooked meals go in your hand and you pick the 🍽 slot to eat them, and every food heals you. The missing people board goes in your backpack and you put it on any floor; it shows a town map with each person's picture where they were last seen. Death-screen buttons are big bright picture buttons. Nobody can join a run that already started.
+- New **FoodService** (server): `FoodService.Eat(player, item, hunger)` (hunger + Config.FOODS heal), `FoodService.ToHand(player, item, hunger) -> bool`, `FoodService.HealOf(item)`. Remote `Remotes.Food`: ("Eat") | ("Hold", fishName). Player attrs `HandFood`, `HandFoodCount`. **Please call FoodService.Eat instead of SurvivalService.Eat for food** (CarryService, FishingService, float food and helper feeding already do).
+- Config: `FOODS` (Cooked flag + Heal), `FOOD_RAW_FISH_HEAL`, `FOOD_HAND_MAX`, `FOOD_EAT_COOLDOWN`, `MEAL_PLACES` (break-in kitchens give a cooked meal into your hand), `FLOOR_ADDONS.MissingBoard` (Board = true, MaxPerRaft = 1), stack `MissingBoard` in BUILD_PIECE_STACKS.
+- Sack now takes raw food (keeps its Eat); Unsack → drop → tap eats it. Cooked food never goes in the sack.
+- Missing board: the fixed hearth board is gone (SupplyBenchService); Take = item `MissingBoard` (can't be thrown away) + raft BoardFound; RaftService builds it on a floor (tag MissingBoard, prompt MissingPrompt R). Old runs with BoardFound get the item back.
+- Hotbar: 🍽 Food slot (key 0) and 📋 Board slot (key T) show only while held. Backpack: ✋ Hold (fish) and 🔨 Place (any placeable; also fixes towers/fences/gates/decor/garden having no hotbar slot).
+- CrewService: invite/accept only while both players are on the Dock.
+- Tested in test-cut: tomato off the ground, stew/grilled into hand then eaten (+25/+20 health), fish Hold + real 0 key + click, coconut sack→unsack→drop→tap, board E-take → backpack → placed on a floor, map with known/found/unknown posters, death tray with 2 and 3 buttons. Not tested: the kitchen meal roll (simple code path), 2-player invites.
+- Waiting on brothers: 2-player test of crew invites on the Dock.
+Reviewed dev up to ccdeff1
