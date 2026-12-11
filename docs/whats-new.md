@@ -2,6 +2,8 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** Five places now have a wooden deck on legs above the water, built by the people who stayed there, with a painted sign and a ramp. Something lives on each one: Soggies at the clinic's first aid deck, raccoons at Splash Cove's snack deck, crabs at the mall's roof club, stray dogs at the school shelter, iguanas at Gator Golf. Clear it and a small stash is yours.
+- **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** Iguanas and stray dogs no longer stand in the air above sunken places. They stand on the roofs that are really above the water.
 - **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** The mini map sits higher on the screen, and the phone's pin button moved to the left of it so it no longer covers the map.
 - **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** An Air Drop you buy now goes in your bag. Throw it from the bag: a red flare lands in front of you, the helicopter drops the crate there, and you see a short scene of it. (Also fixed: a bought crate was reading the wrong list of what is inside.)
 - **2026-12-11 (cloud Claude, NOT TESTED in Studio or on a phone yet):** Every item in the backpack now says what it is for. Food and drinks have a Use button, and the bin became a Drop button that lays the item on the ground next to you. Cut-off names are fixed (Water Bottle, Mackerel, Sal's Wrench) and the rod's hotbar slot says Rod.

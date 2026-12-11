@@ -1226,6 +1226,27 @@ local Config = {
 			SuperMart = { Title = "Lookout note", Text = "DAY 12. Store's empty, gulls got the bread. Ice is long gone. Keep the cans, they float! — Manager Bo" },
 		} :: { [string]: { Title: string, Text: string } },
 	},
+	-- Holdouts (cloud Claude 2026-12-11, user: "locations with a structure above water ... things that would be built if
+	-- the story actually happened and based on what built it will have enemies"). A stilt deck beside a place, built by
+	-- the people who stayed there (story.md "What really happens after a flood like this" + the lookout notes), with
+	-- whoever moved in after they left east. HoldoutService builds them from plain parts, per crew town.
+	-- Kind: a MUTANTS line ("Soggy" | "Crab" | "Raccoon") or "Iguana" | "Dog". Loot = the stash left on the deck
+	-- (after the mutants are beaten; straight away for iguanas and dogs). All numbers are first picks, NOT play-tested.
+	HOLDOUTS = {
+		Enabled = true,
+		Gap = 10, -- studs between the place's edge and the deck
+		Side = 90, -- degrees round from the place's own bearing (the lookout stands on the town side, Hank-style camps on the raft side)
+		DeckHeight = 5, -- deck top above the sea line
+		DeckSize = Vector3.new(28, 1, 22),
+		StageFar = { 260, 420 }, -- place distance where mutants start at stage 2 / stage 3 mixed in (same as CAMP.Rescue)
+		Places = {
+			Clinic = { Sign = "FIRST AID · FREE", Tarp = Color3.fromRGB(235, 235, 230), Trim = Color3.fromRGB(220, 60, 60), Kind = "Soggy", Count = 3, Loot = { Medkit = 1, Rope = 2 } },
+			WaterPark = { Sign = "SNACKS UP HERE!", Tarp = Color3.fromRGB(255, 200, 60), Trim = Color3.fromRGB(60, 170, 230), Kind = "Raccoon", Count = 3, Loot = { Cookie = 2, WaterBottle = 2 } },
+			Mall = { Sign = "ROOF CLUB · WE SEE EAST", Tarp = Color3.fromRGB(90, 200, 170), Trim = Color3.fromRGB(250, 250, 245), Kind = "Crab", Count = 3, Loot = { Scrap = 4, Plastic = 4 } },
+			School = { Sign = "SHELTER · PETS OK", Tarp = Color3.fromRGB(250, 170, 60), Trim = Color3.fromRGB(70, 120, 200), Kind = "Dog", Count = 2, Loot = { Plank = 6, Rope = 2 } },
+			MiniGolf = { Sign = "GOLF CREW · NO GATORS", Tarp = Color3.fromRGB(120, 210, 90), Trim = Color3.fromRGB(255, 255, 255), Kind = "Iguana", Count = 3, Loot = { Plank = 6, Plastic = 3 } },
+		} :: { [string]: { Sign: string, Tarp: Color3, Trim: Color3, Kind: string, Count: number, Loot: { [string]: number } } },
+	},
 	MISSING_BOARD_PER_SERVER = 2, -- boards floating at once in a server; each base takes one only once (PlaceService)
 	MISSING_KNOWN_DISTANCE = 300, -- the board names places this close; farther ones say "???" until you go there
 	-- Rings round the deck (B-AI, tasks row 53, map.md §9 "Rules for the layout"). A place's ring = the first ring whose
