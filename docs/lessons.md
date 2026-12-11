@@ -164,3 +164,5 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-11 (A-AI) `function (X :: any).Name()` is not valid Luau (parse error took down every script that requires Config): write `(X :: any).Name = function() ... end`.
 - 2026-12-11 (A-AI) A ScreenGui with IgnoreGuiInset = true measures from the very top: add GuiService:GetGuiInset().Y when lining it up with normal HUD screens. And a pill bar with ClipsDescendants hides any tip parented inside it.
 - 2026-12-11 (A-AI) Phone + controller is its own case: PreferredInput is Gamepad, so the PC layout shows on a ~360-high screen. Offsets from the bottom (like -150) land near the top there; test at 800x360 (StudioDeviceSimulatorService custom device, Desktop form).
+- Enum.Style is AlternatingSupports (not AlternateSupports): a wrong enum name stops a build script halfway, so build in a test place first.
+- A test place's ModuleScript.Source can't be set past 200,000 characters (Config is ~250k): use ScriptEditorService:UpdateSourceAsync.

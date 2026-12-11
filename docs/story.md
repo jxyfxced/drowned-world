@@ -749,3 +749,9 @@ lifeguard kit, an aid crate kept from Sal, a box Deepwell's men threw overboard)
 a note in a bottle so the next crew could find it. By day a glowing bottle bobs near your raft: read it (Config
 `TREASURE_BOTTLE.Notes`), follow the red ❌ buoy and dive 14 studs for the chest. All ages: gifts from people who
 made it out, nobody is hurt; the notes point east like the lookouts do.
+
+## Far places (A-AI 2026-12-11, brother A: "bigger map of water")
+Three places out past the town, one on each open side, each one a piece of evidence you can stand on:
+- **Deepwell Rig 7** (south, out in the Gulf): the rig from the opening movie. The control room board: "RIG 7 · MARCH 14 · 2:14 PM · DRILL HIT WATER AT 31,000 FT · ALL CREW TO BOATS · SAIL EAST · DO NOT RADIO THE TOWN". What it answers: the crew knew first and left without warning anyone. Break into the crew quarters and the control room.
+- **Sunny Bay Causeway** (east, the road to the mainland): the highway bridge, broken in the middle. A sign: "BRIDGE CLOSED · MARCH 14 · DEEPWELL TRUCKS ONLY"; a Deepwell truck loaded with the town's water pumps slid down the fallen span (the water tower note: "Deepwell trucks came for our spare pumps and drove them EAST"). Break into the toll booth and the truck.
+- **Batiste Shrimp Docks** (west, along the coast): Captain Lou's old docks. His chalkboard: "GONE SHRIMPIN' · MARCH 14 · BACK BY DARK - LOU": why he was on the water and floated. Two shrimp boats in the slips, one half sunk. Break into the fish market and the ice house.

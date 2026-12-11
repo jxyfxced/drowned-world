@@ -1207,6 +1207,11 @@ local Config = {
 		{ Name = "FireStation", Sink = 9, Title = "Sunny Bay Fire Station", Icon = "🚒", Bearing = 55, Distance = 380, Loot = { "Firehouse", "FireTruck" } }, -- B-AI: Station 1 on Coastal Highway east, the empty NE gap between Splash Cove (75) and the Stadium (30)
 		{ Name = "Clinic", Sink = 26, Title = "Sunny Bay Clinic", Icon = "🏥", Bearing = 205, Distance = 480, Loot = { "Pharmacy", "Ambulance" } }, -- B-AI: by the canal, the empty SSW gap between Palmetto Courts (170) and the Seabreeze Hotel (245); ~290 from Palmetto, ~320 from the hotel
 		{ Name = "SuperMart", Sink = 8, Title = "Sunny Bay SuperMart", Icon = "🛒", Bearing = 105, Distance = 430, Loot = { "Aisles", "DeliveryTruck" } }, -- B-AI: on Ocean Drive, the empty ESE gap between Splash Cove (75) and the Pier (135); ~260 from Splash Cove, ~230 from the Pier
+		-- Out on open water (A-AI 2026-12-11, brother A: "bigger map of water"; story.md "Far places"; built by
+		-- tools/build-farplaces.luau at the sea line, so Sink 0). Far ring: past every town place, one per side.
+		{ Name = "DeepwellRig", Sink = 0, Title = "Deepwell Rig 7", Icon = "🛢️", Bearing = 195, Distance = 1000, Loot = { "CrewQuarters", "ControlRoom" } }, -- the rig from the opening movie, out in the Gulf
+		{ Name = "Causeway", Sink = 0, Title = "Sunny Bay Causeway", Icon = "🌉", Bearing = 88, Distance = 950, Loot = { "TollBooth", "StuckTruck" } }, -- the highway bridge east to the mainland, broken in the middle
+		{ Name = "ShrimpDocks", Sink = 0, Title = "Batiste Shrimp Docks", Icon = "🦐", Bearing = 268, Distance = 900, Loot = { "FishMarket", "IceHouse" } }, -- Captain Lou's old docks, west along the coast
 	},
 
 	-- Roads between places (B-AI; map.md §9 "Between places", RoadsView.client.luau). Display only, the same for
@@ -1226,6 +1231,8 @@ local Config = {
 		{ From = "GasStation", To = "FireStation", Kind = "StreetLight" }, -- Coastal Highway, east to Station 1
 		{ From = "PalmettoCourts", To = "Clinic", Kind = "StreetLight" }, -- Canal Street, on from the apartments to the clinic
 		{ From = "WaterPark", To = "SuperMart", Kind = "StreetLight" }, -- Ocean Drive, from Splash Cove down to the supermarket
+		{ From = "SuperMart", To = "Causeway", Kind = "StreetLight" }, -- Ocean Drive on east, out to the causeway
+		{ From = "Gardens", To = "ShrimpDocks", Kind = "Boardwalk" }, -- Beach Road on west, past the hotel to the shrimp docks
 	} :: { { From: string, To: string, Kind: string } },
 	ROUTE_STREETLIGHT_EVERY = 38, -- studs between lamp posts
 	ROUTE_BOARDWALK_EVERY = 22, -- studs between boardwalk sections
