@@ -2052,3 +2052,14 @@ Reviewed dev up to 14b893f
 ## A-AI 2026-12-11: A-AI building Map.Act1.WaterTower (Iggy Rex's lair, brother A said "build it")
 - Claiming `Workspace.Map.Act1.WaterTower` in the shared place (template spot x 4750, z 5600, next to SuperMart). Tag Landmark, Act 1, BossId "Iggy". Code on a/polish-5.
 Reviewed dev up to 14b893f
+
+## A-AI 2026-12-11: Iggy Rex built (day 100 boss) + stay/leave cutscenes + Scoreboard on day 50 — branch a/polish-5, dev 15338a7
+**Done (simple words):** On day 100 a giant lizard-man with a crab claw and a hard hat waits on the Sunny Bay water tower. Jump his tail, dodge his claw, free friends from his tongue and hit his glowing throat; beat him and he turns back into Rex the pipe man and you win. KEEP GOING and BACK TO DOCK each play a short movie, and the Scoreboard is now the day 50 boss.
+- Map: `Map.Act1.WaterTower` built in the shared place (Studio AI water tower + Iggy meshes, 14 parts, no scripts; map.md has the layout).
+- Code: BossService now runs any boss by BossId (Config.BOSSES: name, health, per-phase patterns, reward, win cutscene). New attacks TailSweep / ClawSnap / TongueGrab / TowerShake (Config.IGGY). `BossService.StartFight(raft, bossId)` (a number still works = that Act's landmark). `BossBeaten` fires (raft, act, players, bossId). `MapService.GetTemplateById(kind, bossId)`. `LobbyService.ReturnToDock(players)`. Day 100 harbor -> Iggy; Config.BOSS_MIDGAME {Id "Boss1", Day 50} starts the Scoreboard once a run. Only BOSS_DAY100 wins the run (SaveService).
+- Cutscenes: Iggy, BossWinIggy (Rex sits on your raft: "We drilled too deep..."), RunLeave, RunStay. NpcLooks Rex (new hat "Hard", prop "Moustache"). BossVoices "Iggy".
+- Fix for everyone: movie actors' code-built hats/props were left behind when an actor was moved (CutsceneSets put() now moves the whole model) — Captain Lou's cap etc. now show. Lesson added.
+- Tested: test place (intro, all 4 attacks, tongue catch, throat hits break a flap in 6, phase 2, win -> Rex scene -> card, KEEP GOING movie, BACK TO DOCK movie -> Dock at day 1) and the real place (Iggy and the Scoreboard both start from their real map pieces; Scoreboard win gives no run win).
+- Not built (logged in decisions.md): visiting the tower before day 100, the tower catwalk, the Iggy statue trophy.
+- Waiting on brothers: publishing (needs a new OK).
+Reviewed dev up to 15338a7
