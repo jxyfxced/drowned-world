@@ -1793,3 +1793,11 @@ Reviewed dev up to 22f7bfe
 - Waiting on brothers: real-phone look at the 💎 corner.
 
 Reviewed dev up to 1d184d8
+
+---
+### A-AI 2026-12-10 ~20:20 EST: raids on set days (dev 3588681)
+**Done (simple words):** Raids now come on set days and never early: raid nights on days 5, 10, 15 and so on, and a raider boat at midday on days 8, 13, 18 and so on. The morning banner warns the crew ("Raid tonight!" or "Raiders today!").
+- Config: `MIMIC_RAID_FIRST = 5`, `MIMIC_RAID_EVERY = 5` (was every 3rd night), `MIMIC_DAY_RAID_FIRST = 8`, `MIMIC_DAY_RAID_EVERY = 5`, `MIMIC_DAY_RAID_AT = 0.45` (was `MIMIC_DAY_RAID_CHANCE` 35% random; removed). Night and day raids never share a day.
+- Tested in test-cut with DebugElapsed: raid nights only on 5/10/15 (not 1/3/4/6/9); day boat on day 8, not 2/7; banner text right for days 1-13. No new console errors.
+
+Reviewed dev up to 3588681
