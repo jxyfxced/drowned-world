@@ -31,6 +31,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local RaftSpots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaftSpots"))
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
 local DecorLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DecorLook"))
+local TrophyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TrophyLook"))
 local CrewService = require(script.Parent:WaitForChild("CrewService")) -- requires RaftService lazily: no cycle
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
@@ -681,6 +682,17 @@ local function buildAddon(raft: Model, piece: BasePart)
 		local toCore = Vector3.new(-gx, 0, -gz)
 		local face = if toCore.Magnitude > 0 then CFrame.lookAt(Vector3.zero, toCore) else CFrame.identity
 		DecorLook.Build(kind, folder, base * face)
+	elseif info.Trophy then
+		-- B-AI: a boss trophy (TrophyLook), faces the core like a decoration; gold stars = the best ★ win this run
+		local toCore = Vector3.new(-gx, 0, -gz)
+		local face = if toCore.Magnitude > 0 then CFrame.lookAt(Vector3.zero, toCore) else CFrame.identity
+		local stars = 1
+		for bossId, t in Config.BOSS_TROPHY.Bosses do
+			if t.Item == kind then
+				stars = (raft:GetAttribute("Stars_" .. bossId) :: number?) or 1
+			end
+		end
+		TrophyLook.Build(kind, folder, base * face, stars)
 	elseif info.Upper then
 		-- B-AI: a raised deck over this floor (Config.UPPER_DECK). Plank top at Height with a hatch on the -X side for
 		-- the ladder; decks next to each other join (no rail between them, only one ladder per group).
