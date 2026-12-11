@@ -172,7 +172,7 @@ requestEvent.OnClientEvent:Connect(function(action: string, ok: boolean, reason:
 		elseif reason == "max" then
 			showToast(`You already have {D.MaxPerPlayer} dogs`)
 		elseif reason == "no food" then
-			showToast("It wants a fish")
+			showToast("It wants a grilled fish in your hand 🍖")
 		end
 	elseif action == "Hit" then
 		if ok and reason == "fled" then

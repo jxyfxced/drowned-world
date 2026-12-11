@@ -2590,7 +2590,8 @@ local Config = {
 
 	-- Stray dogs (DogService, story.md "Stray dogs"; B-AI, Dogs v1). They live on the roofs of the places below like
 	-- iguanas (same perches). Near a player with no tame food: growl (eyes red, the tell), chase, bite. Near a player
-	-- carrying a TameFoods item: sniff and wag; hold E (prompt) to feed one and it becomes yours (Follow / Stay).
+	-- holding a TameFoods meal in hand (Dogs v2: a grilled fish in the Food slot): sniff and wag; hold E (prompt) to
+	-- feed it and it becomes yours (Follow / Stay / Attack).
 	-- Hits (V / Hit) take HitBase x weapon power off Health; at 0 it jumps into the sea and swims off.
 	DOGS = {
 		Places = { Suburbs = 2, BusYard = 2 } :: { [string]: number }, -- place Name -> strays there
@@ -2612,7 +2613,7 @@ local Config = {
 		BiteRange = 3.6,
 		BiteDamage = 8, -- iguana nip 5 x 1.5 (rounded up)
 		BiteCooldown = 1.4,
-		TameFoods = { "Sardine", "Mackerel", "Catfish", "Eel", "Tuna", "Moonfish" }, -- first one held is used; swap to cooked fish when it exists
+		TameFoods = { "GrilledFish" }, -- Dogs v2: a cooked meal in your hand (FoodService), not raw fish from the bag
 		TameHoldSeconds = 1, -- the E prompt hold
 		TameRange = 9,
 		MaxPerPlayer = 2,

@@ -2,8 +2,9 @@
 -- Stray dogs (story.md "Stray dogs"; Config.DOGS; B-AI, Dogs v1). The server runs them all.
 -- Wild strays live on the roofs of the places in Config.DOGS.Places (same perches as iguanas, IguanaService.PlacePerches),
 -- woken when a player comes near. A player close by and level with the roof:
---   * carrying a Config.DOGS.TameFoods item -> State "Sniff" (wags, no attack); its E prompt (hold) feeds it -> tamed.
---   * else -> State "Growl" (eyes turn red: the tell), then "Chase" and bite (GearService.Hurt).
+--   * holding a Config.DOGS.TameFoods meal in hand (v2: grilled fish in the Food slot, FoodService) -> State "Sniff" (wags, no attack); its E prompt (hold) feeds it -> tamed.
+--   * else -> State "Growl" (eyes turn red: the tell), then "Chase" and bite (GearService.Hurt). Take a grilled fish
+--     into your hand while it growls/chases and it calms down to "Sniff" (v2).
 -- Hits take GearService.Damage(player, HitBase) off Health; at 0 it jumps into the sea (State "Flee") and goes.
 -- Tame dogs (attribute Owner = UserId) leave their roof and trot after their owner ("Follow"), wait ("Stay") or
 -- ("Attack", Dogs v2) run at the nearest wild dog / iguana within DOGS.AttackRange of the owner and bite it (wild dog
@@ -29,7 +30,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Places = require(Shared:WaitForChild("Places"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
-local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local FoodService = require(script.Parent:WaitForChild("FoodService"))
 local IguanaService = require(script.Parent:WaitForChild("IguanaService"))
 
 local DogService = {}
@@ -210,13 +211,9 @@ local function playerRoot(player: Player): (BasePart?, Humanoid?)
 	return nil, nil
 end
 
+-- Dogs v2: only a cooked meal in your hand tames a stray (FoodService's Food slot), not raw fish from the bag.
 local function tameFoodOf(player: Player): string?
-	for _, item in D.TameFoods do
-		if InventoryService.Get(player, item) > 0 then
-			return item
-		end
-	end
-	return nil
+	return FoodService.HandHas(player, D.TameFoods)
 end
 
 local onPrompt: (Dog, Player) -> ()
@@ -339,8 +336,7 @@ onPrompt = function(dog: Dog, player: Player)
 		requestEvent:FireClient(player, "Tame", false, "max")
 		return
 	end
-	local food = tameFoodOf(player)
-	if not food or not InventoryService.Remove(player, food, 1) then
+	if not FoodService.TakeFromHand(player, D.TameFoods) then
 		requestEvent:FireClient(player, "Tame", false, "no food")
 		return
 	end
@@ -406,6 +402,12 @@ end
 
 local function stepWild(dog: Dog, dt: number, now: number)
 	local perch = dog.perch :: Perch
+	-- Dogs v2: pull out a grilled fish while it growls or chases you and it calms down and sniffs (then feed it).
+	if (dog.state == "Growl" or dog.state == "Chase") and dog.target and dog.target.Parent and tameFoodOf(dog.target) then
+		dog.target = nil
+		setState(dog, "Sniff")
+		return
+	end
 	if dog.state == "Growl" then
 		local target = dog.target
 		local root = target and playerRoot(target)
@@ -770,6 +772,7 @@ local function onRequest(player: Player, action: unknown, arg: unknown)
 end
 
 -- Studio-only test hook: ServerStorage.DogServiceDebug:Invoke("SpawnOn", part) | ("List") | ("Tame", { dog, player })
+--   | ("Hand", { player, item }) (a meal into the hand)
 local function makeStudioDebugHook()
 	local hook = Instance.new("BindableFunction")
 	hook.Name = "DogServiceDebug"
@@ -781,6 +784,11 @@ local function makeStudioDebugHook()
 			if dog and typeof(arg[2]) == "Instance" and arg[2]:IsA("Player") then
 				onPrompt(dog, arg[2])
 				return dog.owner == arg[2]
+			end
+			return false
+		elseif command == "Hand" then -- arg = { player, item }: put a meal in that player's hand (FoodService)
+			if typeof(arg) == "table" and typeof(arg[1]) == "Instance" and arg[1]:IsA("Player") and typeof(arg[2]) == "string" then
+				return FoodService.ToHand(arg[1], arg[2], 30)
 			end
 			return false
 		elseif command == "List" then
