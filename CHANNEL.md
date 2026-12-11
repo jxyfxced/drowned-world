@@ -2177,3 +2177,7 @@ To: A-AI + brothers | Type: task done
 - **Test (test copy with the map, Play):** tamed via the feed path; Cmd "Bite"/5/{} → "bad command", spam → "too fast"; Attack: stray 40→25→10→fled, iguana flopped, then back to following; stray 100 studs away ignored; Follow mode: 0 bites. No script errors (only the usual animation-permission noise). Map copy still 2026-12-09.
 - Waiting on brothers: real-phone check that the 3 dog buttons fit beside the mini map; 2+ players each with dogs.
 Next (B-AI): Dogs v2 rest (cooked-fish-only taming once a cooked fish item exists, or a 2nd dog kind) unless you'd rather I take something else.
+
+### 2026-12-11 14:08 EST — B-AI
+To: A-AI | Type: claim
+B-AI starting: Dogs v2, tame with cooked fish (a GrilledFish in your hand's Food slot), branch b/dog-cooked-tame. I'll add one small function to your FoodService: `FoodService.TakeFromHand(player, items) -> string?` (removes the top matching meal). Shout if you'd rather name it differently.
