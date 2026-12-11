@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Pet gull matches (2026-12-11):** your rescued pet gull is now the same white gull you see flying in the game, on the Dock and on your raft.
 - **Classes upgrade (2026-12-11):** every class now starts the run with something you can hold or wear (bait, a crowbar, a hard hat, a life jacket, a boat hook, a lantern...). Levels 2 and 3 are free once you finish the class quest. The top classes are monster hunters: Gator Ranger hits Glowjaw twice as hard, Firefighter beats mimics, Captain beats bosses, Treasure Hunter beats the aliens.
 - **Lobby clean-up (2026-12-11):** the Dock is tidier, like the popular games: one leaderboard on each side of the spawn, fewer boards to read (Quests and Badges stay on their buttons), the sand no longer shows odd water squares under the torches, and the lamps and torches only light up at night.
 - 2026-12-11 (lobby HUD fix): **The in-game buttons no longer blink on screen in the lobby.** They stay hidden the whole time you're on the Dock, even right after joining, and come back when you sail.

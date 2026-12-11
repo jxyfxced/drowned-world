@@ -3,12 +3,16 @@
 -- stays the real thing; this client hides its blocks and draws a Studio AI gull (Config.PET_LOOK) on its Body.
 -- While it flies (State Out / Back, or Idle Circle / Hover) the Gull sky-bird wings (Config.BIRD_LOOKS) flap at its
 -- sides; while it hops or rides a shoulder they fold away. If a mesh fails to load, the blocks stay visible.
+-- 2026-12-11 (brother A: "i don't think lobby bird is same as in game bird"): the pet now is the same white gull as
+-- the sky gulls in a run (BirdRig "Gull", wings that really flap); it follows you to the Dock, so it has to match.
+-- Wings flap while it flies and wobble gently while it sits. The old Studio AI gull (PET_LOOK) is the fallback.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local AssetService = game:GetService("AssetService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local BirdRig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BirdRig"))
 
 local petsFolder = workspace:WaitForChild("Pets")
 local LOOK = Config.PET_LOOK
@@ -19,7 +23,8 @@ looksFolder.Parent = workspace
 
 local TURN = CFrame.Angles(0, math.pi, 0) -- the sky-bird wing offsets face +Z; the gull body faces -Z like the server's
 
-type View = { src: Model, body: BasePart, mesh: BasePart, wings: { BasePart }, hinge: { CFrame }, wingOff: { CFrame }, phase: number, hidden: { BasePart }, seated: boolean? }
+type View = { src: Model, body: BasePart, mesh: BasePart, wings: { BasePart }, hinge: { CFrame }, wingOff: { CFrame }, phase: number, hidden: { BasePart }, seated: boolean?, rig: BirdRig.Rig? }
+local RIG_SCALE = ((Config :: any).BIRD_RIG and (Config :: any).BIRD_RIG.Gull and (Config :: any).BIRD_RIG.Gull.Scale) or 0.4
 local views: { [Model]: View } = {}
 
 local meshCache: { [string]: MeshPart | false } = {}
@@ -66,6 +71,20 @@ local function hook(src: Instance)
 	if not (body and body:IsA("BasePart")) or not src.Parent then
 		return
 	end
+	local rig = BirdRig.Build("Gull")
+	if rig and src.Parent then
+		local hidden = {}
+		for _, d in src:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 1
+				table.insert(hidden, d)
+			end
+		end
+		rig.model.Name = src.Name
+		rig.model.Parent = looksFolder
+		views[src] = { src = src, body = body, mesh = rig.body, wings = {}, hinge = {}, wingOff = {}, phase = math.random() * 6, hidden = hidden, rig = rig }
+		return
+	end
 	local mesh = meshPart(LOOK.Body[1], LOOK.Body[2])
 	if not mesh then
 		return -- keep the blocks
@@ -107,7 +126,11 @@ local function unhook(src: Instance)
 	local v = views[src :: Model]
 	if v then
 		views[src :: Model] = nil
-		v.mesh.Parent:Destroy()
+		if v.rig then
+			v.rig.model:Destroy()
+		elseif v.mesh.Parent then
+			v.mesh.Parent:Destroy()
+		end
 	end
 end
 
@@ -130,6 +153,17 @@ RunService.RenderStepped:Connect(function()
 				at = hrp.CFrame * CFrame.new(Config.PET_SHOULDER_OFFSET)
 				seated = true
 			end
+		end
+		local rig = v.rig
+		if rig then
+			if v.seated ~= seated then -- a bit smaller on the shoulder, full size again when it flies off
+				v.seated = seated
+				rig.model:ScaleTo(RIG_SCALE * (if seated then 0.8 else 1))
+			end
+			-- sitting: a little higher, so the head and hat don't hide it, wings held up with a slow balancing wobble
+			rig.model:PivotTo(if seated then at * CFrame.new(0.35, 0.55, 0) else at)
+			BirdRig.Pose(rig, if fly then math.sin(t * LOOK.FlapSpeed + v.phase) else -0.35 + math.sin(t * 2 + v.phase) * 0.12)
+			continue
 		end
 		if v.seated ~= seated then -- small on the shoulder, full size again when it flies off
 			v.seated = seated
