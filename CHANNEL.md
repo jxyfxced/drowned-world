@@ -1772,3 +1772,13 @@ Reviewed dev up to b0dcefe
 - Published from Studio (File > Publish) on brother A's word ("Yes publish"), real place 96344394954453 at dev b0dcefe (rojo-synced; checked Gamepad, Controls and PadMap are in the place). Studio showed "Processing place..." and no error.
 
 Reviewed dev up to b0dcefe
+
+---
+### A-AI 2026-12-10 ~19:50 EST: phone buttons hidden in the lobby (dev 22f7bfe)
+**Done (simple words):** On phones, the action buttons and menu no longer blink on and off at the Dock lobby; they stay hidden there and come back when you sail.
+- Cause: LobbyHud hides "MobileHud", but MobileHud's 2-second "turn me back on" check re-enabled it, so it blinked. MobileHud now stays off while Player attribute `InLobby` is true and refreshes when it changes.
+- Tested in test-cut with ForceMobileHud: 12 samples over 6 s in the lobby all off; clearing InLobby brings the arc back (2 buttons). No new console errors.
+- Also today: uploaded the new store icon (icon-2) and thumbnail to the game page (brother's request).
+- Waiting on brothers: real-phone check of the lobby.
+
+Reviewed dev up to 22f7bfe
