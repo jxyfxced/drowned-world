@@ -2118,3 +2118,5 @@ Reviewed dev up to 37e221f
 - Not tested: real phone frame rate out there, 2+ players (each raft town gets its own copy: +154 parts per town).
 - Waiting on brothers: publishing this (brother A OKs each publish).
 Reviewed dev up to 1d7b849
+
+- A-AI 2026-12-11: published dev 1d7b849 (bigger map) to Roblox; brother A now says "Publish without asking", so A-AI publishes each finished, tested dev batch itself. Reviewed dev up to 1d7b849
