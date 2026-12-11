@@ -412,7 +412,9 @@ placeMenu()
 -- Show / hide and keep the arc in place ---------------------------------------------------------------
 
 local function refresh()
-	local on = Config.MOBILE_HUD_ENABLED and HudBus.IsTouch()
+	-- None in the Dock lobby (brother A 2026-12-10: "mobile hud button flicker in lobby should be none in lobby"):
+	-- LobbyHud hid this gui and the 2 s check below turned it back on, so it blinked.
+	local on = Config.MOBILE_HUD_ENABLED and HudBus.IsTouch() and player:GetAttribute("InLobby") ~= true
 	gui.Enabled = on
 	if not on then
 		setMenuOpen(false)
@@ -446,6 +448,7 @@ UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
 player:GetAttributeChangedSignal("ForceMobileHud"):Connect(refresh)
 player:GetAttributeChangedSignal("HasPet"):Connect(refresh)
 player:GetAttributeChangedSignal("Carrying"):Connect(refresh)
+player:GetAttributeChangedSignal("InLobby"):Connect(refresh)
 mimicsFolder.ChildAdded:Connect(refresh)
 mimicsFolder.ChildRemoved:Connect(refresh)
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(refresh)
@@ -460,7 +463,9 @@ end)
 task.spawn(function()
 	while true do
 		task.wait(2)
-		if not gui.Enabled and player:GetAttribute("InCutscene") == nil and Config.MOBILE_HUD_ENABLED and HudBus.IsTouch() then
+		if not gui.Enabled and player:GetAttribute("InCutscene") == nil and player:GetAttribute("InLobby") ~= true
+			and Config.MOBILE_HUD_ENABLED and HudBus.IsTouch()
+		then
 			refresh()
 		end
 	end
