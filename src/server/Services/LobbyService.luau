@@ -479,6 +479,27 @@ local function areFriends(a: Player, b: Player): boolean?
 	return nil
 end
 
+-- Under the Dock (brother A's screenshot 2026-12-11: Health 0, only a head left under the dock): the quay and plaza
+-- slabs sit in the water, so a swimmer who drifts under them bumps the ceiling, can't come up for air and drowns.
+-- Anyone whose middle is below one of those slabs' bottom, inside its footprint, is lifted back onto the Dock.
+local function underTheDock(r: BasePart): boolean
+	local marina = root and root:FindFirstChild("Marina")
+	if not marina then
+		return false
+	end
+	for _, name in { "Quay", "Plaza" } do
+		local slab = marina:FindFirstChild(name)
+		if slab and slab:IsA("BasePart") then
+			local here = slab.CFrame:PointToObjectSpace(r.Position)
+			local half = slab.Size / 2
+			if math.abs(here.X) < half.X and math.abs(here.Z) < half.Z and here.Y < -half.Y then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function tick(dt: number)
 	if runStarted and runPlayers() == 0 and (windowLeft() or 0) <= 0 then
 		runStarted = nil -- the sea is empty again: the next crew to sail starts a fresh run
@@ -491,6 +512,10 @@ local function tick(dt: number)
 			continue
 		end
 		local r = rootOf(player)
+		if r and underTheDock(r) and player.Character then
+			player.Character:PivotTo(spawnPoint())
+			continue
+		end
 		local current = boatOf(player)
 		local onBoat: Boat? = nil
 		if r then

@@ -29,6 +29,7 @@ export type Snapshot = {
 	Pieces: { Piece },
 	Raft: { [string]: any }, -- raft attributes (string/number/boolean)
 	Missing: string?, -- "Name:Place,..." (CampService.Rebuild)
+	Helpers: { [string]: { Level: number, Box: number } }?, -- saved helpers' level and supply box (HelperJobService)
 	Items: { [string]: number },
 	Sack: { { item: string, amount: number } }?, -- what was in the sack (CarryService), last in = last
 	Hunger: number,
@@ -36,6 +37,18 @@ export type Snapshot = {
 }
 
 local ResumeService = {}
+
+-- The saved helpers standing on this raft (workspace.Camps crew models, attributes Crew / RaftName).
+local function helpersOn(raft: Model): { Model }
+	local out = {}
+	local folder = workspace:FindFirstChild("Camps")
+	for _, crew in if folder then folder:GetChildren() else {} do
+		if crew:IsA("Model") and crew:GetAttribute("RaftName") == raft.Name and typeof(crew:GetAttribute("Crew")) == "string" then
+			table.insert(out, crew)
+		end
+	end
+	return out
+end
 
 local remote: RemoteEvent
 local offers: { [Player]: number } = {} -- player -> os.clock() until which the offer is open
@@ -108,6 +121,15 @@ function ResumeService.Snapshot(player: Player): Snapshot?
 		return Carry.GetSack(player)
 	end)
 	local missing = raft:GetAttribute("Missing")
+	-- Helpers' level and supply box (brother A's list 2026-12-11: "helpers forget their level on rejoin").
+	local helpers: { [string]: { Level: number, Box: number } } = {}
+	for _, crew in helpersOn(raft) do
+		local lv, bx = crew:GetAttribute("Level"), crew:GetAttribute("Box")
+		helpers[crew:GetAttribute("Crew") :: string] = {
+			Level = if typeof(lv) == "number" then lv else 1,
+			Box = if typeof(bx) == "number" then bx else 0,
+		}
+	end
 	local function num(name: string, default: number): number
 		local v = player:GetAttribute(name)
 		return if typeof(v) == "number" and v == v then v else default
@@ -120,6 +142,7 @@ function ResumeService.Snapshot(player: Player): Snapshot?
 		Pieces = pieces,
 		Raft = state,
 		Missing = if typeof(missing) == "string" then missing else nil,
+		Helpers = if next(helpers) then helpers else nil,
 		Items = if ok and typeof(items) == "table" then table.clone(items) else {},
 		Sack = if sackOk and typeof(sack) == "table" and #sack > 0 then sack else nil,
 		Hunger = num("Hunger", Config.MAX_HUNGER),
@@ -161,6 +184,20 @@ local function restore(player: Player, s: Snapshot)
 		local Camp = service("CampService")
 		if typeof(s.Missing) == "string" and Camp and Camp.Rebuild then
 			pcall(Camp.Rebuild, raft, s.Missing)
+		end
+		-- Their level and box come back too (checked: a known level, a box that fits it).
+		local jobs = (Config :: any).HELPER_JOBS
+		if typeof(s.Helpers) == "table" and jobs then
+			for _, crew in helpersOn(raft) do
+				local saved = (s.Helpers :: any)[crew:GetAttribute("Crew")]
+				if typeof(saved) == "table" and typeof(saved.Level) == "number" and saved.Level == saved.Level
+					and typeof(saved.Box) == "number" and saved.Box == saved.Box then
+					local lv = math.clamp(math.floor(saved.Level), 1, jobs.Levels)
+					crew:SetAttribute("Level", lv)
+					crew:SetAttribute("BoxMax", jobs.Box[lv])
+					crew:SetAttribute("Box", math.clamp(math.floor(saved.Box), 0, jobs.Box[lv]))
+				end
+			end
 		end
 	end
 	if typeof(s.Items) == "table" then

@@ -1106,6 +1106,11 @@ local Config = {
 	-- Distance below, the PLACE_RINGS limits and MISSING_KNOWN_DISTANCE are multiplied by this once, at the end of
 	-- this file, so all code sees the same spread-out town. 1 = the old size. Buildings keep their size.
 	MAP_SPREAD = 1.35,
+	-- Mini map (Minimap.client, brother A 2026-12-11 "a mini map available to find"): round, on the left under the
+	-- bars, turns with your view. Size/Top = shares of the screen height; IconSize = share of the map; Range = studs
+	-- from you to the rim (further sits on the rim). Tap it or M: the big map (north up, whole town).
+	MINIMAP = { Enabled = true, Left = 16, Top = 0.43, Size = 0.2, IconSize = 0.17, Range = 500,
+		BigSize = 0.82, BigIconSize = 0.065, BigRange = 1200, Every = 0.05, Slow = 0.25, HomeHide = 30 },
 	MISSING_BOARD_FIND = { Bearing = 12, Distance = 120 },
 	-- Landmarks to explore (ExploreService, brother A 2026-12-10): tall, climbable, a view and a dated note at the top.
 	-- Bearing/Distance like ACT1_PLACES (Distance x MAP_SPREAD), picked in empty gaps of the town plan (docs/map.md §9).
