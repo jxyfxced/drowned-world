@@ -184,7 +184,7 @@ local function part(name: string, size: Vector3, cf: CFrame, color: Color3, mate
 	return p
 end
 
--- A Play pad: a round deck with a glowing edge under a grey see-through glass dome, a sign board at its door.
+-- A Play pad: a round deck with a glowing edge under a grey see-through glass dome, its name floating above.
 local PADS = {
 	{ Kind = "Private", Title = "🔒 PRIVATE", Sub = "You + friends", Color = Color3.fromRGB(255, 190, 70) },
 	{ Kind = "Everyone", Title = "🌊 EVERYONE", Sub = "Play with all", Color = Color3.fromRGB(80, 200, 255) },
@@ -207,44 +207,43 @@ local function makeBoat(index: number, centre: Vector3): Boat
 	dome.Reflectance = 0.15
 	dome.CanCollide = false
 	dome.CastShadow = false
-	-- The sign: a real board on two posts at the dome's door (facing the plaza), not a floating label, so the two
-	-- domes' signs never pile on top of each other on screen (brother A's phone screenshots).
-	local face = base * CFrame.new(0, 0, r + 6) -- the door side (+Z = the plaza)
-	local look = CFrame.lookAt(face.Position, face.Position + Vector3.new(0, 0, 1))
-	for _, x in { -9, 9 } do
-		part("SignPost", Vector3.new(1, 19, 1), look * CFrame.new(x, 9.5, 0), Color3.fromRGB(240, 240, 240), Enum.Material.Metal, model)
+	-- The sign: words floating over the dome, no board, no box (brother A 2026-12-11: "instead of signs connected to
+	-- ground in lobby make them float above domes as ui" + "transparent background no box"). Sized in studs, so it
+	-- shrinks with distance like a real thing and the two domes' words never pile up on a phone screen. A dark outline
+	-- keeps the letters readable against the sky. "Sign" is an invisible anchor; updateSign writes its "Status".
+	local anchor = part("Sign", Vector3.new(1, 1, 1), base * CFrame.new(0, r + 9, 0), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, model)
+	anchor.Transparency = 1
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.CastShadow = false
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "SignFront"
+	bb.Size = UDim2.new(34, 0, 13, 0) -- studs
+	bb.LightInfluence = 0
+	bb.MaxDistance = 300
+	bb.ResetOnSpawn = false
+	bb.Parent = anchor
+	local function words(name: string, text: string, color: Color3, y: number, h: number, font: Enum.Font): TextLabel
+		local t = Instance.new("TextLabel")
+		t.Name = name
+		t.Position = UDim2.fromScale(0, y)
+		t.Size = UDim2.fromScale(1, h)
+		t.BackgroundTransparency = 1
+		t.TextColor3 = color
+		t.Font = font
+		t.TextScaled = true
+		t.Text = text
+		local ink = Instance.new("UIStroke")
+		ink.Color = Color3.fromRGB(20, 22, 30)
+		ink.Thickness = 4
+		ink.LineJoinMode = Enum.LineJoinMode.Round
+		ink.Parent = t
+		t.Parent = bb
+		return t
 	end
-	local board = part("Sign", Vector3.new(19, 9, 0.8), look * CFrame.new(0, 14, 0), Color3.fromRGB(28, 34, 44), Enum.Material.SmoothPlastic, model)
-	part("SignEdge", Vector3.new(20, 10, 0.5), look * CFrame.new(0, 14, 0.4), def.Color, Enum.Material.Neon, model).CanCollide = false
-	local sg = Instance.new("SurfaceGui")
-	sg.Name = "SignFront"
-	sg.Face = Enum.NormalId.Front
-	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	sg.PixelsPerStud = 30
-	sg.LightInfluence = 0
-	sg.Parent = board
-	local title = Instance.new("TextLabel")
-	title.Name = "Title"
-	title.Position = UDim2.fromScale(0.04, 0.04)
-	title.Size = UDim2.fromScale(0.92, 0.4)
-	title.BackgroundTransparency = 1
-	title.TextColor3 = def.Color
-	title.TextStrokeTransparency = 0.5
-	title.Font = Enum.Font.GothamBlack
-	title.TextScaled = true
-	title.Text = def.Title
-	title.Parent = sg
-	local status = Instance.new("TextLabel")
-	status.Name = "Status"
-	status.Position = UDim2.fromScale(0.04, 0.5)
-	status.Size = UDim2.fromScale(0.92, 0.44)
-	status.BackgroundTransparency = 1
-	status.TextColor3 = Color3.new(1, 1, 1)
-	status.TextStrokeTransparency = 0.3
-	status.Font = Enum.Font.FredokaOne
-	status.TextScaled = true
-	status.Text = def.Sub
-	status.Parent = sg
+	words("Title", def.Title, def.Color, 0, 0.55, Enum.Font.GothamBlack)
+	words("Status", def.Sub, Color3.new(1, 1, 1), 0.58, 0.42, Enum.Font.FredokaOne)
 
 	local seats = if def.Kind == "Private" then seatCount() else C.EveryoneSeats
 	model:SetAttribute("Index", index)
