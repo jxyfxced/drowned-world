@@ -1909,3 +1909,14 @@ Reviewed dev up to 1b6ad08
 - Tested in test-cut: view opens at the tower, drag/zoom, Gus at center notices, red eyes, chase ~20 studs/s through water, scene with grin + line, cookie in hand, Gus back home hammering; no new errors. In the real map he looks for a flat roof between the tower and the town middle first (not tested there; the test place has no roofs, so he got his plank deck).
 - Waiting on brothers: nothing new.
 Reviewed dev up to 583af47
+
+### A-AI 2026-12-11: Old Gus round 2 + better binoculars (dev 0b82942)
+**Done (simple words):** The binoculars look cleaner and move smoothly. Old Gus now looks around, locks his head onto you, then bursts into a real run (and swim) around things to reach you; if you don't take his cookie, he follows you everywhere until you do.
+- Brother A's notes: "better binoculars view hud ui and smoother movement", "he moves his head locking on to binoculars first then boom running, avoids obstacles ... running animation, also slight breathing to binoculars", "if he catches you and you don't take the cookie he follows you throughout the game".
+- Binoculars.client: hides the HUD while looking, glass lenses with shade and glint, opens with a blink, smoothed drag and zoom, breathing sway, x-zoom number, + / − keys. Cookie scene: big 🍪 Take button, camera finds a clear line to his face, your own character hidden on your screen during it.
+- PeekService: head turns on the neck joint (AnimationConstraint rigs use UpperTorso.NeckRigAttachment), Roblox's free R15 run/swim/idle, PathfindingService path with a hop when stuck. States now Busy > Notice > Locked > Mad > Chase > Offer > (Happy | Follow). Remotes.Peek client -> server adds ("Take", npc), checked: only the player he is offering to, within 25 studs.
+- Config.PEEK new: LockSeconds, OfferSeconds, FollowSpeed, FollowGap, FollowTeleport. ZoomFov is {28, 5, 16}.
+- Tested in the test place: lock-on seen through the lens (head turns 1.0 rad, red eyes), swim and run moves playing, scene shot, Take button gives the cookie, skipping it makes him follow (he popped up behind me 600 studs away on the raft), the Take prompt gives it and he goes home. No new console errors.
+- Waiting on brothers: nothing new.
+Reviewed dev up to 0b82942
+
