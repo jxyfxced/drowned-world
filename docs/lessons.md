@@ -166,3 +166,8 @@ Short and concrete; newest at the bottom of each section.
 - 2026-12-11 (A-AI) Phone + controller is its own case: PreferredInput is Gamepad, so the PC layout shows on a ~360-high screen. Offsets from the bottom (like -150) land near the top there; test at 800x360 (StudioDeviceSimulatorService custom device, Desktop form).
 - Enum.Style is AlternatingSupports (not AlternateSupports): a wrong enum name stops a build script halfway, so build in a test place first.
 - A test place's ModuleScript.Source can't be set past 200,000 characters (Config is ~250k): use ScriptEditorService:UpdateSourceAsync.
+- Studio AI avatars can't be loaded back by asset id: dump each one's MeshId/TextureID/Size/CFrame right after it finishes (a Studio crash loses the rest), and don't open a second Studio while jobs run.
+- "upload and insert failed: Unknown Error" from generate_avatar is usually the TexturePack upload rate limit (429 in the Output, resets in about an hour): check get_console_output before retrying in a loop.
+- A Studio window in the background is throttled (~15 fps): bring it to the front before measuring frame rate.
+- GetServerTimeNow() is Unix time (~1.8e9): a "finite" check with a small bound rejects it. Check time stamps on their own.
+- Anti-cheat distance checks need time from the sender's stamps (bounded by real time), not a fixed cap from the last accepted message, or one hiccup locks an honest player out.
