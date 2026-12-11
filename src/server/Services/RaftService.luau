@@ -321,6 +321,9 @@ local function place(player: Player, raft: Model, x: number, z: number, pieceTyp
 	return true, nil
 end
 
+-- B-AI: rebuilds the upper decks next to a cell (their rails and ladder depend on their neighbours). Set below buildAddon.
+local rebuildNear: (Model, number, number) -> () = function() end
+
 local function remove(player: Player, raft: Model, x: number, z: number, _pieceType: any): (boolean, string?)
 	local piece = getPiece(raft, x, z)
 	if not piece then
@@ -338,6 +341,7 @@ local function remove(player: Player, raft: Model, x: number, z: number, _pieceT
 			parts:Destroy()
 		end
 		InventoryService.Add(player, addonKind, 1)
+		rebuildNear(raft, x, z)
 		return true, nil
 	end
 	if FIXED[pieceType :: any] then
@@ -608,6 +612,53 @@ local function buildAddon(raft: Model, piece: BasePart)
 		local toCore = Vector3.new(-gx, 0, -gz)
 		local face = if toCore.Magnitude > 0 then CFrame.lookAt(Vector3.zero, toCore) else CFrame.identity
 		DecorLook.Build(kind, folder, base * face)
+	elseif info.Upper then
+		-- B-AI: a raised deck over this floor (Config.UPPER_DECK). Plank top at Height with a hatch on the -X side for
+		-- the ladder; decks next to each other join (no rail between them, only one ladder per group).
+		local look = Config.UPPER_DECK
+		local h, t, hs = look.Height, look.Thickness, look.Hatch
+		local function isUpper(dx: number, dz: number): boolean
+			local n = getPiece(raft, gx + dx, gz + dz)
+			local k = n and n:GetAttribute("Addon")
+			local ni = if typeof(k) == "string" then (Config.FLOOR_ADDONS :: any)[k] else nil
+			return ni ~= nil and ni.Upper == true
+		end
+		local ladder = not isUpper(-1, 0) and not isUpper(0, -1)
+		local y = h - t / 2
+		if ladder then
+			local strip = (cell - hs) / 2
+			local main = addonPart(folder, Vector3.new(cell - hs, t, cell), base * CFrame.new(hs / 2, y, 0), look.Plank)
+			main.Name = "UpperDeckTop"
+			for _, sz in { -1, 1 } do
+				addonPart(folder, Vector3.new(hs, t, strip), base * CFrame.new(-half + hs / 2, y, sz * (hs / 2 + strip / 2)), look.Plank)
+			end
+			local truss = Instance.new("TrussPart")
+			truss.Name = "UpperDeckLadder"
+			truss.Anchored = true
+			truss.Size = Vector3.new(2, 10, 2)
+			truss.CFrame = base * CFrame.new(-half + 1, 5, 0) -- against the edge; you climb up on its +X side
+			truss.Color = look.PlankDark
+			truss.Material = Enum.Material.Wood
+			truss.CanTouch = false
+			truss.Parent = folder
+		else
+			local main = addonPart(folder, Vector3.new(cell, t, cell), base * CFrame.new(0, y, 0), look.Plank)
+			main.Name = "UpperDeckTop"
+		end
+		for _, s in { Vector2.new(1, 1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(-1, -1) } do
+			addonPart(folder, Vector3.new(0.9, h - t, 0.9), base * CFrame.new(s.X * (half - 0.45), (h - t) / 2, s.Y * (half - 0.45)), look.PlankDark)
+		end
+		local r = look.Rail
+		for _, d in NEIGHBOURS do
+			if not isUpper(d[1], d[2]) then
+				local side = base * CFrame.lookAt(Vector3.zero, Vector3.new(d[1], 0, d[2])) * CFrame.new(0, h, -(half - 0.25))
+				addonPart(folder, Vector3.new(cell, 0.4, 0.4), side * CFrame.new(0, r - 0.2, 0), look.PlankDark)
+				addonPart(folder, Vector3.new(cell, 0.3, 0.3), side * CFrame.new(0, r * 0.45, 0), look.PlankDark)
+				for _, px in { -(half - 0.25), 0, half - 0.25 } do
+					addonPart(folder, Vector3.new(0.4, r, 0.4), side * CFrame.new(px, r / 2, 0), look.PlankDark)
+				end
+			end
+		end
 	elseif kind == "Lookout" then
 		local h = info.Height
 		-- Stairs along -X side going up toward +Z, a top deck over the rest (and a bit past the floor), rails, a flag.
@@ -654,6 +705,17 @@ local function rebuildAddons(raft: Model)
 	for _, p in raft:GetChildren() do
 		if p:IsA("BasePart") and p:GetAttribute("Addon") ~= nil then
 			buildAddon(raft, p)
+		end
+	end
+end
+
+rebuildNear = function(raft: Model, x: number, z: number)
+	for _, d in NEIGHBOURS do
+		local n = getPiece(raft, x + d[1], z + d[2])
+		local k = n and n:GetAttribute("Addon")
+		local ni = if typeof(k) == "string" then (Config.FLOOR_ADDONS :: any)[k] else nil
+		if n and ni and ni.Upper then
+			buildAddon(raft, n)
 		end
 	end
 end
@@ -723,6 +785,9 @@ local function addon(player: Player, raft: Model, x: number, z: number, kind: an
 	InventoryService.Remove(player, kind, 1)
 	piece:SetAttribute("Addon", kind)
 	buildAddon(raft, piece)
+	if info.Upper then
+		rebuildNear(raft, x, z) -- the deck next door drops its rail (and maybe its ladder)
+	end
 	return true, nil
 end
 

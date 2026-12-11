@@ -93,3 +93,4 @@ Add a line when you add a placeholder; tick it off when the art is in.
 | Raft decorations (Flamingo, PalmPot, BeachChair) | Raft floors (`Config.RAFT_DECOR`, `src/shared/DecorLook.luau`) | Studio AI meshes (static) | More kinds, a gentle sway on the palm, themed sets per Act |
 | Raft garden (Planter box, plants, tomatoes) | Raft floors (`Config.RAFT_GARDEN`, `GardenService`, RaftService box) | Plain parts (box, green leaf blocks, red balls) | A planter mesh, real plant/tomato meshes, more crops (peppers, oranges), a watering can |
 - Floating food (2026-12-10): Coconut (brown ball) and Can of Beans (red cylinder) are plain parts; a Studio AI mesh for each would look better (Config.DEBRIS_MESHES).
+- Upper deck (2026-12-11, B-AI): plain plank parts + a Roblox TrussPart ladder (RaftService buildAddon, Config.UPPER_DECK); a wooden ladder mesh and plank texture would look better.
