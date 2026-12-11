@@ -954,13 +954,14 @@ local function setPhase(fight: Fight)
 			end
 		end)
 	end
-	if phase >= 3 and fight.body and not fight.body:FindFirstChild("Angry") then
+	local angryOn: Instance = fight.body or fight.landmark -- the Scoreboard has no moving body: the whole set piece glows
+	if phase >= 3 and not angryOn:FindFirstChild("Angry") then
 		local glow = Instance.new("Highlight")
 		glow.Name = "Angry"
 		glow.FillColor = Color3.fromRGB(255, 60, 40)
 		glow.FillTransparency = 0.65
 		glow.OutlineTransparency = 1
-		glow.Parent = fight.body
+		glow.Parent = angryOn
 		fight.landmark:SetAttribute("Angry", true)
 	end
 end
@@ -1194,7 +1195,7 @@ function BossService.StartFight(raft: Model, which: any, stars: number?): boolea
 		return false
 	end
 	local star = math.clamp(math.floor(stars or 1), 1, 3)
-	local fuseHealth = def.HpPerPlayer * math.clamp(#crew, 1, Config.CREW_SIZE) * Config.BOSS_CALL.Stars[star].Health
+	local fuseHealth = math.floor(def.HpPerPlayer * math.clamp(#crew, 1, Config.CREW_SIZE) * Config.BOSS_CALL.Stars[star].Health)
 	local fight: Fight = {
 		raft = raft,
 		act = act,

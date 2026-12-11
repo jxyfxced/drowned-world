@@ -2156,9 +2156,15 @@ local Config = {
 	BOSSES = {
 		Boss1 = {
 			Name = "The Scoreboard", Act = 1, Difficulty = 2, HpPerPlayer = 90, Voice = "Shellback", Win = "BossWin1",
-			Patterns = { { "Sweep", "Slam", "Sweep", "Slam", "Halftime", "Slam" } },
+			-- one pattern per phase (phase = fuse boxes broken + 1, story.md §4-up idea 2); every Slam opens a fuse box.
+			-- Phase 2 calls its little helpers more, phase 3 turns red and attacks faster (BossService.setPhase).
+			Patterns = {
+				{ "Sweep", "Slam", "Sweep", "Slam", "Halftime", "Slam" },
+				{ "Halftime", "Sweep", "Slam", "Halftime", "Slam" },
+				{ "Slam", "Sweep", "Halftime", "Slam", "Sweep", "Slam" },
+			},
 			Reward = { Plank = 20, Scrap = 15, Plastic = 10, Rope = 6 },
-			Log = "Day 50: the Scoreboard went dark.",
+			Log = "The Scoreboard went dark.",
 		},
 		Iggy = {
 			Name = "Iggy Rex", Act = 1, Difficulty = 3, HpPerPlayer = 100, Voice = "Iggy", Win = "BossWinIggy",
