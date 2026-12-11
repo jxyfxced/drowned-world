@@ -219,6 +219,7 @@ function PetService.SpawnStranded(raft: Model): BasePart?
 	weld.Part1 = body
 	weld.Parent = body
 	gull.Parent = crate
+	game:GetService("CollectionService"):AddTag(gull, "StrandedGull") -- PetLook.client draws it as the white sky gull
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "HelpTag"
 	tag.Size = UDim2.fromOffset(110, 26)

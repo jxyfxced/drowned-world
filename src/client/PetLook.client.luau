@@ -5,10 +5,12 @@
 -- sides; while it hops or rides a shoulder they fold away. If a mesh fails to load, the blocks stay visible.
 -- 2026-12-11 (brother A: "i don't think lobby bird is same as in game bird"): the pet now is the same white gull as
 -- the sky gulls in a run (BirdRig "Gull", wings that really flap); it follows you to the Dock, so it has to match.
--- Wings flap while it flies and wobble gently while it sits. The old Studio AI gull (PET_LOOK) is the fallback.
+-- Wings flap while it flies and wobble gently while it sits. The stranded gull on its crate (tag StrandedGull, before
+-- you rescue it) is drawn the same way. The old Studio AI gull (PET_LOOK) is the fallback.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 local AssetService = game:GetService("AssetService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
@@ -191,3 +193,10 @@ petsFolder.ChildAdded:Connect(function(c)
 	task.spawn(hook, c)
 end)
 petsFolder.ChildRemoved:Connect(unhook)
+for _, g in CollectionService:GetTagged("StrandedGull") do
+	task.spawn(hook, g)
+end
+CollectionService:GetInstanceAddedSignal("StrandedGull"):Connect(function(g)
+	task.spawn(hook, g)
+end)
+CollectionService:GetInstanceRemovedSignal("StrandedGull"):Connect(unhook)

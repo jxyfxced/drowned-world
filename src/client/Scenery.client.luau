@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local SceneryKit = require(script.Parent:WaitForChild("SceneryKit"))
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
+local BirdRig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BirdRig"))
 
 if not Config.SCENERY_ENABLED then
 	return
@@ -393,8 +394,10 @@ local function isNight(): boolean
 	return t >= Config.SCENERY_NIGHT_START or t < Config.SCENERY_NIGHT_END
 end
 
--- Gulls: a few birds circling over the nearest scenery by day (3 parts each, moved by code; none at night).
-type Gull = { body: Part, wings: { Part }, phase: number, radius: number, height: number, speed: number, center: Vector3 }
+-- Gulls: a few birds circling over the nearest scenery by day (moved by code; none at night). Since 2026-12-11
+-- (brother A: "Switch those gulls too"; scenery is off right now, SCENERY_ENABLED) each is the same white gull as the sky birds and the pet (BirdRig "Gull",
+-- wings that really flap); the 3 plain blocks below stay only until it loads, or if it can't.
+type Gull = { body: Part, wings: { Part }, phase: number, radius: number, height: number, speed: number, center: Vector3, rig: BirdRig.Rig? }
 local gulls: { Gull } = {}
 local gullFolder = Instance.new("Folder")
 gullFolder.Name = "Gulls"
@@ -429,6 +432,21 @@ for i = 1, Config.SCENERY_GULLS do
 		center = Vector3.zero,
 	})
 end
+
+task.spawn(function()
+	for _, g in gulls do
+		local rig = BirdRig.Build("Gull") -- the first one loads the mesh (yields), the rest are clones
+		if not rig then
+			return -- keep the blocks
+		end
+		rig.model.Parent = gullFolder
+		g.rig = rig
+		g.body.Transparency = 1
+		for _, w in g.wings do
+			w.Transparency = 1
+		end
+	end
+end)
 
 -- Where gulls circle: the nearest non-clutter piece in front of the raft, else over the raft itself.
 local function gullTarget(origin: Vector3, index: number): Vector3
@@ -500,6 +518,12 @@ RunService.RenderStepped:Connect(function(dt: number)
 		local pos = c + Vector3.new(math.cos(a) * g.radius, g.height + math.sin(t * 0.7 + g.phase) * 2, math.sin(a) * g.radius)
 		local ahead = c + Vector3.new(math.cos(a + 0.1 * math.sign(g.speed)) * g.radius, g.height, math.sin(a + 0.1 * math.sign(g.speed)) * g.radius)
 		local look = CFrame.lookAt(pos, Vector3.new(ahead.X, pos.Y, ahead.Z)) * CFrame.Angles(0, 0, -0.35 * math.sign(g.speed))
+		local rig = g.rig
+		if rig then
+			rig.model:PivotTo(look)
+			BirdRig.Pose(rig, math.sin(t * 6 + g.phase) * 0.8)
+			continue
+		end
 		g.body.CFrame = look
 		local flap = math.sin(t * 6 + g.phase) * 0.5
 		g.wings[1].CFrame = look * CFrame.new(0.3, 0.1, 0) * CFrame.Angles(0, 0, flap) * CFrame.new(1.5, 0, 0)
