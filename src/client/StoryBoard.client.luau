@@ -165,6 +165,12 @@ local function close(why: string?)
 	end)
 end
 play.Activated:Connect(function() close("X") end)
+-- Safety net for the same thing: if anything switches this screen on while the board is closed, switch it off.
+gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+	if gui.Enabled and not open then
+		gui.Enabled = false
+	end
+end)
 dim.Activated:Connect(function() close("tap") end)
 
 -- "Watch the film" (brother A 2026-12-11, cutscene idea 6): later runs only get the 6-second opening, so the whole
@@ -184,6 +190,11 @@ watch.Parent = card
 UiTheme.Chunky(watch, "purple")
 watch.Activated:Connect(function()
 	close("film")
+	-- Off right now, not after the closing slide (brother A 2026-12-11: "screen stuck after watching film in lobby").
+	-- The film starts while this board is still sliding shut; Cutscene.client hides every screen that is on and
+	-- turns them all back on when the film ends. That brought this board back closed: card off screen, and its
+	-- see-through full-screen "tap to close" button on top of everything, eating every tap.
+	gui.Enabled = false
 	if storyRemote then
 		storyRemote:FireServer("Replay")
 	end

@@ -323,6 +323,9 @@ local function play(id: string, anchor: CFrame, token: number)
 			skipButton.Visible = true
 		end
 	end)
+	-- Safety net: the server sends "Stop" when the time is up. If that message never comes, end it here a moment
+	-- later, so the camera, the controls and the HUD always come back. finish() does nothing if it already ended.
+	task.delay(Cutscenes.Length(id) + Config.CUTSCENE_END_GRACE + 2, finish, token)
 
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
