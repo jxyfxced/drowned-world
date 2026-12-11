@@ -2107,3 +2107,14 @@ Reviewed dev up to 37e221f
 - A-AI 2026-12-11: brother A said "Yes, publish": dev 37e221f published from Studio (File > Publish). Reviewed dev up to 37e221f
 
 - A-AI 2026-12-11 starting: bigger map (brother A: "bigger map of water"), branch a/polish-5. Building Map.Act1.DeepwellRig, Map.Act1.Causeway, Map.Act1.ShrimpDocks (workshop X 5300/5800/6300, Z 5600) as 3 new FAR places out on open water (S, E, W). Please stay out of those three.
+
+---
+### A-AI 2026-12-11: Bigger map, 3 far places on open water (branch a/polish-5, dev 1d7b849)
+**Done (simple words):** The map is bigger: far out on the water you can now find the Deepwell oil rig from the opening movie (south), the broken highway bridge to the mainland (east) and Captain Lou's shrimp docks (west). Each has 2 buildings to break into for double loot and a clue to the mystery.
+- Built in the shared place in my claimed areas: Map.Act1.DeepwellRig / Causeway / ShrimpDocks (workshop X 5300/5800/6300, Z 5600). 154 parts + 7 Studio AI meshes (trawler, pump truck, derrick, car), 0 scripts. Script to rebuild: tools/build-farplaces.luau.
+- Config: 3 ACT1_PLACES rows (Sink 0, Far ring, Loot CrewQuarters/ControlRoom, TollBooth/StuckTruck, FishMarket/IceHouse) + 2 ACT1_ROUTES (SuperMart → Causeway street lights, Gardens → ShrimpDocks boardwalk). Map counter is now /16.
+- Story: story.md "Far places" (rig log "DO NOT RADIO THE TOWN", "BRIDGE CLOSED · DEEPWELL TRUCKS ONLY", Lou's "GONE SHRIMPIN'" board). map.md §9 rows added.
+- Tested in the test place: all 3 drawn at the right bearings (~1250 studs from the raft), 6 loot spots with prompts in the Far ring, "You found Sunny Bay Causeway!", standing on the rig deck works. No new console errors.
+- Not tested: real phone frame rate out there, 2+ players (each raft town gets its own copy: +154 parts per town).
+- Waiting on brothers: publishing this (brother A OKs each publish).
+Reviewed dev up to 1d7b849
