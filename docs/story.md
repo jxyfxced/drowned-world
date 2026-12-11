@@ -441,6 +441,63 @@ Common rules for all five (so A-AI can build them the same way):
   to do (next shots: dodge red, hit the glowing boxes).
 - **Then:** "YOU WIN! 100 DAYS" — KEEP GOING / BACK TO DOCK. Juno: "You made it. The Last City is real. Sail east."
 
+### Day 100 boss: Iggy Rex, the giant iguana (PLAN, A-AI 2026-12-11, brother A: "giant lizard 100"). NOT BUILT YET: waiting for brother A's "build it"
+**Why a lizard fits the story:** Sunny Bay is full of iguanas (they climb onto anything dry, §Iguanas). The biggest one
+lived by the drainage pipe that runs out to the Deepwell site and drank Hollow water for a year. Now it is the size of
+a house and sits on the **Sunny Bay water tower**, the tallest dry thing in town, right where the boat channel leaves
+town to the east. It is the last thing between you and the way to the Last City: that is why it is the day 100 boss.
+
+**Where:** a new area `Map.Act1.WaterTower` (claimed on the channel before building): the town water tower at the east
+edge of Sunny Bay, standing in a flooded roundabout, with its round catwalk 25 studs up and the "SUNNY BAY" tank on top.
+Your raft parks beside the tower base; you fight from your raft and can jump onto the catwalk (like Shellback's
+bleachers). Tag `Landmark`, `Act = 1`, `BossId = "Iggy"` (BossService finds it the same way as the stadium).
+
+**When (nothing is locked):** at dawn of day 100 the tower drifts in to your raft and the fight starts (today's
+harbor flow). Any day before that you can sail to the tower and poke it awake; it is just as strong as on day 100, so
+early is very hard, not locked. Beating it is the run's win whenever it happens.
+
+**Look:** a giant bright green iguana with orange spikes down its back, a huge orange throat flap, goofy yellow eyes
+and a sunburnt nose; it wraps its tail round the tower. Chunky and funny, not scary-gross. Studio AI `generate_mesh`
+at 16000-20000 triangles + `generate_animation` (idle tail swish, roar, tongue flick, climb). The weak-spot parts stay
+real tagged parts on top of the mesh.
+
+**Intro cutscene (~8 s, whole crew):** 1) wide: gulls sit on the water tower; the tower's "legs" move, it is a tail.
+2) close: Iggy pokes its head over the tank, licks its eye, roars; the gulls fly off (scared, not hurt). 3) name card
+**IGGY REX**, caption "The giant lizard blocks the way east!" 4) over your shoulder at its throat: "Dodge red. Hit the
+glowing throat!". Answers: what happened (a giant lizard on the tower), why it matters (it blocks the way out), what to
+do (dodge, then hit the throat).
+
+**Fight (3 phases, each 1/3 of its health; it only goes for players, never the raft: BOSS_HITS_RAFT):**
+- **Tail Sweep:** a red strip across the deck for 1.5 s, then the tail swings low across it. Jump over it or step out.
+- **Tongue Grab:** a red circle follows one player for 2 s; the tongue shoots out. If it catches you, you are pulled
+  toward its mouth; crewmates hit the tongue 3 times to free you, or it spits you into the sea (swim back, no death).
+- **Throat Puff = the weak spot:** after each Tail Sweep it puffs its orange throat flap; it glows with a big bouncing
+  HIT arrow for 4 s. Hit it. Each phase needs a few hits (health scales with crew size, 1-5 players).
+- **Phase 2 (2/3 health): Tower Shake.** It climbs up and shakes the tower; coconuts and tank bolts fall on red
+  circles. Little iguanas (our existing iguanas) climb onto the raft to bother you.
+- **Phase 3 (1/3 health): Sunbath.** It turns red from the sun, moves 30% faster, and roars before each attack.
+- **Lose:** everyone down = it climbs back up and naps; you wake on your raft and can try again (today's rule).
+
+**When you beat it:** it shrinks back to a normal small iguana (the Hollow water wears off), squeaks and scurries off:
+a relief moment, nobody dies. It coughs up the **Deepwell crew badge** (the Act I clue moves here from the Scoreboard).
+
+**What it drops:** the win Pearls (PEARLS_WIN_BONUS), a loot fountain of the items we already have (planks, scrap,
+food, no new item kinds), and one raft trophy: an **Iggy statue** decoration for your raft (shows you won day 100).
+
+**Then the stay or leave choice** (the captain picks; today it is only a card):
+- **LEAVE (keep going east):** cutscene ~6 s: your raft sails through the open channel past the empty water tower,
+  the sun comes up ahead, Juno on the radio "You made it out. The Last City is real. Keep sailing east!", card
+  "ACT II: DOWNTOWN". Then day 101 goes on.
+- **STAY (back to the Dock):** cutscene ~6 s: Captain Lou's boat tows your raft home past Sunny Bay; the helpers you
+  saved wave from your raft; caption "Sunny Bay is safe. For now." Then you are back at the Dock with your Pearls and
+  wins, and a new run can start.
+
+**Where the Scoreboard goes:** it stays at the stadium as a **mid-game boss** you can wake any day (switch the stadium
+scoreboard back on, §4-up idea 1). Same fight, the "6 7" egg stays. Beating it no longer wins the run: it gives Pearls,
+a crate and its own raft trophy (its floodlight becomes a raft lamp). Changes when built: Config `RUN_GOAL_BOSSES`
+gets "Iggy"; the stadium fight starts from its own switch instead of the day 100 harbor; the win (SaveService
+onBossBeaten) listens for Iggy; the Codex row "Shellback: beat it to win" changes to Iggy.
+
 ### Act II — The Lineman (drowned power station) · day 200
 - **Who:** Ray, the power station's lineman, stayed behind to keep the lights on and lived in Hollow water for
   months. Now a tall, thin eel-man: blue glowing skin, fins on his arms, his hard hat grown into his head, power
