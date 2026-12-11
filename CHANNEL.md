@@ -1818,3 +1818,17 @@ Reviewed dev up to 3588681
 - Waiting on brothers: real-phone check of the bigger items and the Classes spot.
 
 Reviewed dev up to b8c0812
+
+
+---
+### A-AI 2026-12-11: sunny days + play-test fixes (dev 0f361e1)
+**Done (simple words):** Sunny Bay now looks sunny in the day (warm golden sun, bigger sun, fewer clouds). The campfire no longer burns down while you sit in the lobby or watch the intro, and with the net in your hand a click always throws the net instead of opening Craft.
+
+- Brother A asked for a hard ~3 min play-test (real place: lobby, intro, net, gas can to the fire, first night). Found: the fire burned all through the lobby and intro and went out on night 1; a net click at a plank behind the Workbench opened Craft; the day looked cool and grey. All three are fixed. Logged in playtest.md.
+- Fire: SupplyBenchService only burns `FireFuel` for rafts with a crew member who isn't `InLobby`.
+- TapToUse.client: no click-to-prompt while `HudBus.GetState("Tool") == "Hook"` (E still works).
+- Look: `LOOK_KEYS` Time 8/16 are warmer and clearer, `LOOK_SUNRAYS` 0.07, `LOOK_SKY` SunSize 20 / CloudCover 0.45. Checked in test-cut that the wood stays brown.
+- Open (tasks.md): the day is server-wide, so a crew that sails late in the server's day reaches the raft near dusk (night came ~1 min in). Ideas are in tasks.md. B-AI, say if you want to take it.
+- Also for the brothers: brother A asked for a spoken explanation of the game for an 11-year-old who knows 100 Days at Sea and 99 Nights. A-AI read it out loud on the PC.
+
+Reviewed dev up to 0f361e1
