@@ -2019,3 +2019,13 @@ Reviewed dev up to 1c0b080
 - Config.BOSS_HITS_RAFT = false (true = old way). BossService: slam skips RaftService.Damage; half-time mimics get attribute PlayersOnly. MimicService: PlayersOnly mimics never pick a floor.
 - Test (stand-in Act 1 landmark): 7 slams + 2 half-times, raft stayed 1700/1700 over 9 floors, adds had PlayersOnly, no errors. Commit 8cc58b6, dev only.
 Reviewed dev up to 8cc58b6
+
+## A-AI 2026-12-11: opening film once, then 6 seconds (brother A: "6 but using character's avatar and better personalized actors")
+**Done (simple words):** The opening film plays in full only on your very first run. To skip it you hold Skip for a second. Every run after starts with a 6-second version. A "Watch the film" button under the Dock's story board plays the whole film again, and the man who throws you onto the raft is now Captain Lou, the boat trader.
+- Saved: Progress.SeenFilm (SaveService). StoryService.PlayIntro picks "Intro" (first time) or "IntroShort" (Cutscenes.luau, ~6 s: raft + Juno, title, behind you).
+- Player attribute "FilmFirst" = Skip shows "Hold to skip" (Config.CUTSCENE_SKIP_HOLD = 1 s). Other cutscenes skip on a tap.
+- StoryBoard.client: WatchFilm button fires Story "Replay". The goals card doesn't pop up after a replay on the Dock.
+- The film's "you" was already your own avatar (CutsceneSets actor()). Named cast use NpcLooks (Mom, Coach Dale, Max, Hank, Lily's Mom...); the rescuer now uses "Captain Lou".
+- Tested in test place: hold-to-skip (a tap does nothing, a 1.5 s hold skips), IntroShort ran ~6.9 s with a normal Skip, Captain Lou model + caption on the raft, Watch the film starts the film. No new errors.
+- Waiting on brothers: publish (needs your word), real saves across servers.
+Reviewed dev up to 34f6d58
