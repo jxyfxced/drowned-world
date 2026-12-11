@@ -49,7 +49,7 @@ local BASE: { [string]: Info } = {
 	Cup = { Icon = "🍦", Title = "Cold Drink" },
 	MegaCup = { Icon = "🥤", Title = "Mega Cup" },
 	GrilledFish = { Icon = "🐟", Title = "Grilled Fish" },
-	SupplyDrop = { Icon = "🚁", Title = "Supplies" },
+	SupplyDrop = { Icon = "🚁", Title = "Air Drop" },
 	SupplyCrate = { Icon = "📦", Title = "Supplies" },
 	GasSmall = { Icon = "⛽", Title = "Small Gas" },
 	GasMedium = { Icon = "⛽", Title = "Gas Can" },
@@ -118,6 +118,7 @@ local HINT: { [string]: string } = {
 	JetSki = "Your boat. It waits by the raft",
 	Airboat = "Your boat. It waits by the raft",
 	Shell = "Trade it",
+	SupplyDrop = "Throw it. A crate drops there",
 }
 local kind: { [string]: string } = {}
 for _, g in Config.GEAR_WEAPONS or {} do
@@ -156,8 +157,11 @@ function ItemInfo.Hint(item: string): string
 	return HINT[item] or kind[item] or "Craft with it at the bench"
 end
 
--- "eat" | "drink" | nil: what the bag's Use button does with it (FoodService "Use").
+-- "eat" | "drink" | "throw" | nil: what the bag's Use button does with it (FoodService "Use").
 function ItemInfo.UseKind(item: string): string?
+	if item == "SupplyDrop" then
+		return "throw"
+	end
 	if (Config.DRINK_ITEMS or {})[item] then
 		return "drink"
 	end

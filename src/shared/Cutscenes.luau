@@ -62,6 +62,15 @@ Cutscenes.Defs = {
 			shot(Vector3.new(0, 6, 20), Vector3.new(0, 60, 120), Vector3.new(0, 0, 0), 3, "The Last City is out there."),
 		},
 	},
+	-- A thrown Air Drop (boss 2026-12-11 "short scene of drop off"; CarryService "AirDrop"). Anchor = where the flare
+	-- landed (no turn). The helicopter comes from -X at 45 studs up and lets the crate go right over the anchor
+	-- about 2 s into this scene; the crate floats down for 4 s. Not tested: timing and angles are a first guess.
+	AirDrop = {
+		Shots = {
+			shot(Vector3.new(14, 5, -20), Vector3.new(12, 6, -18), Vector3.new(-10, 44, 0), 2.2, "Air drop coming!"),
+			shot(Vector3.new(16, 8, -24), Vector3.new(13, 5, -18), Vector3.new(0, 14, 0), 3.3, "Supplies! Open the crate."),
+		},
+	},
 	-- Act I boss intro (story.md §4). Anchor = the stadium's Anchor (raft core); the scoreboard stands at +Z,
 	-- camera spots from the stadium's CameraShot parts (map.md §8).
 	Boss1 = {

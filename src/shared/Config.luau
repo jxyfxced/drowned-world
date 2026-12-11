@@ -1104,7 +1104,7 @@ local Config = {
 		{ Item = "Floor", Amount = 2, Price = 10, Icon = "🟫", Label = "Floors", Tab = "Build" },
 		{ Item = "Torch", Amount = 2, Price = 10, Icon = "🔥", Label = "Torches", Tab = "Light" },
 		{ Item = "Lantern", Amount = 1, Price = 25, Icon = "🏮", Label = "Lantern", Tab = "Light" },
-		{ Item = "SupplyDrop", Amount = 1, Price = 15, Icon = "🚁", Label = "Supplies", Tab = "Survive" },
+		{ Item = "SupplyDrop", Amount = 1, Price = 15, Icon = "🚁", Label = "Air Drop", Tab = "Survive" },
 		{ Item = "AirTank", Amount = 1, Price = 40, Icon = "💨", Label = "Air Tank", Tab = "Survive" },
 		{ Item = "Medkit", Amount = 1, Price = 70, Icon = "💊", Label = "Medkit", Tab = "Survive" },
 		-- Gull Training (brother A 2026-12-10: "your bird can catch fish, upgrading changes rarity"): each level makes
@@ -1125,7 +1125,13 @@ local Config = {
 		TurnSpeed = 4, -- how fast he turns (higher = snappier)
 		WaveAnim = "rbxassetid://507770239", -- Roblox's own R15 wave
 	},
-	SUPPLY_DROP = { Plank = 20, Plastic = 8, Scrap = 6, Rope = 2 }, -- what one crate holds (into the crew store)
+	-- Was also named SUPPLY_DROP, the same name as the sea drop's settings further down, so the later table replaced
+	-- this one and opening a bought crate read the wrong table (found by reading, cloud Claude 2026-12-11).
+	SUPPLY_CRATE = { Plank = 20, Plastic = 8, Scrap = 6, Rope = 2 }, -- what one crate holds (into the crew store)
+	-- Boss 2026-12-11: "airdrops should be throwable and short scene of drop off". Buying one now puts an Air Drop in
+	-- your bag; throw it from the bag (flare lands Throw studs in front of you), the helicopter drops the crate there
+	-- and the thrower sees a short scene (Cutscenes "AirDrop"; Scene = false turns it off). Numbers: cloud Claude's pick.
+	AIR_DROP = { Throw = 22, FlareSeconds = 0.8, Cooldown = 3, Scene = true, SceneDelay = 2.5 },
 	SUPPLY_DROP_FLY_SECONDS = 9, -- the helicopter crosses the raft in this time
 	MEDKIT_SAVE_AT = 8, -- health: below this a Medkit is used and you are back up
 	MEDKIT_HEAL_TO = 70,

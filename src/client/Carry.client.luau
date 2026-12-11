@@ -498,6 +498,7 @@ carryEvent.OnClientEvent:Connect(function(action, a, where)
 			elseif where == "Bag" then "🎒 In the sack!"
 			elseif where == "Full" then "🎒 Sack full!"
 			elseif where == "Opened" then "📦 Supplies in the store!"
+			elseif where == "Thrown" then "🚁 Air drop coming!"
 			elseif where == "Drank" then "🥤 Ahh!"
 			elseif where == "Ate" then (if a == "Stew" then "🍲 Yum!" elseif a == "GrilledFish" then "🐟 Yum!" else "🍗 Yum!")
 			else nil

@@ -236,7 +236,14 @@ throw.Text = DROP_ICON
 local picked: string? = nil
 local armed = false
 use.Activated:Connect(function()
-	if picked and ItemInfo.UseKind(picked) then
+	local k = if picked then ItemInfo.UseKind(picked) else nil
+	if k == "throw" then
+		local carry = ReplicatedStorage:WaitForChild("Remotes"):FindFirstChild("Carry")
+		if carry and carry:IsA("RemoteEvent") then
+			carry:FireServer("AirDrop")
+			gui.Enabled = false -- watch it come down
+		end
+	elseif k and picked then
 		foodEvent:FireServer("Use", picked)
 	end
 end)
@@ -436,7 +443,7 @@ local function refresh()
 		hint.Text = ItemInfo.Hint(picked)
 		local useKind = ItemInfo.UseKind(picked)
 		use.Visible = useKind ~= nil
-		use.Text = if useKind == "drink" then "💧" else "🍴"
+		use.Text = if useKind == "drink" then "💧" elseif useKind == "throw" then "🚁" else "🍴"
 		local mate = if throw.Visible then crewmateNear() else nil
 		give.Visible = mate ~= nil
 		if mate then
