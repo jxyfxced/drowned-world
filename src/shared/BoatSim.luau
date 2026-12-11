@@ -110,15 +110,6 @@ function BoatSim.Step(s: State, info: any, throttleIn: number, steerIn: number, 
 	return speedFrac, fwd, side, impact
 end
 
--- Is this spot open water (terrain water at the surface, not land)?
-local waterParams = RaycastParams.new()
-waterParams.FilterType = Enum.RaycastFilterType.Include
-function BoatSim.OpenWater(at: Vector3, seaY: number): boolean
-	waterParams.FilterDescendantsInstances = { workspace.Terrain }
-	local hit = workspace:Raycast(Vector3.new(at.X, seaY + 12, at.Z), Vector3.new(0, -24, 0), waterParams)
-	return hit ~= nil and hit.Material == Enum.Material.Water
-end
-
 -- Is anything solid in the way (land, buildings, rafts; not people, loot, or the boats' own see-through bits)?
 local aheadParams = RaycastParams.new()
 aheadParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -145,6 +136,26 @@ local function skipList(): { Instance }
 		end
 	end
 	return baseSkip
+end
+
+-- Is this spot open water? The first solid thing straight down must be the terrain's water: not terrain land, and
+-- not a flat sand island, dock or deck built from parts (those sit too low for Blocked's ray to see).
+local downParams = RaycastParams.new()
+downParams.FilterType = Enum.RaycastFilterType.Exclude
+function BoatSim.OpenWater(at: Vector3, seaY: number): boolean
+	downParams.FilterDescendantsInstances = skipList()
+	for _ = 1, 4 do -- look past see-through bits (leaves, signs) to what is solid
+		local hit = workspace:Raycast(Vector3.new(at.X, seaY + 12, at.Z), Vector3.new(0, -24, 0), downParams)
+		if not hit then
+			return false
+		elseif hit.Instance == workspace.Terrain then
+			return hit.Material == Enum.Material.Water
+		elseif hit.Instance.CanCollide and hit.Position.Y > seaY - 1.5 then
+			return false -- a solid part at the water line: an island, dock or raft
+		end
+		downParams:AddToFilter(hit.Instance)
+	end
+	return false
 end
 
 -- The normal of the solid thing in the way, or nil.

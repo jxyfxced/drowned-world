@@ -261,8 +261,9 @@ RunService.PreSimulation:Connect(function(dt: number)
 	end
 end)
 
--- The server's own (slower) copy may land between our steps: put the look back before the frame is drawn.
-RunService.PreRender:Connect(function()
+-- The server's own (slower) copy may land between our steps: put the look back before the frame is drawn, in a
+-- fixed slot just before the camera moves (so the camera follows our boat, not the server's copy).
+RunService:BindToRenderStep("BoatViewRestore", Enum.RenderPriority.Camera.Value - 1, function()
 	for _, v in views do
 		if v.hull and v.pivot and v.model.Parent and v.hull.CFrame ~= v.hullCf then
 			place(v)
