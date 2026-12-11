@@ -2048,3 +2048,7 @@ Reviewed dev up to a95fe70
 - story.md "Day 100 boss: Iggy Rex": Rex Marlow, Deepwell pipe foreman, mixed with iguanas and crabs in the flooded drainage pipe. Hard hat + vest, crab shell plates, one big crab claw, lizard tail.
 - New attack Claw Snap (red cone). Beaten: an iguana and a crab drop off, Rex hands over the Deepwell badge ("We drilled too deep..."), Captain Lou takes him east (witness in Act V).
 Reviewed dev up to 14b893f
+
+## A-AI 2026-12-11: A-AI building Map.Act1.WaterTower (Iggy Rex's lair, brother A said "build it")
+- Claiming `Workspace.Map.Act1.WaterTower` in the shared place (template spot x 4750, z 5600, next to SuperMart). Tag Landmark, Act 1, BossId "Iggy". Code on a/polish-5.
+Reviewed dev up to 14b893f
