@@ -441,11 +441,16 @@ Common rules for all five (so A-AI can build them the same way):
   to do (next shots: dodge red, hit the glowing boxes).
 - **Then:** "YOU WIN! 100 DAYS" — KEEP GOING / BACK TO DOCK. Juno: "You made it. The Last City is real. Sail east."
 
-### Day 100 boss: Iggy Rex, the giant iguana (PLAN, A-AI 2026-12-11, brother A: "giant lizard 100"). NOT BUILT YET: waiting for brother A's "build it"
-**Why a lizard fits the story:** Sunny Bay is full of iguanas (they climb onto anything dry, §Iguanas). The biggest one
-lived by the drainage pipe that runs out to the Deepwell site and drank Hollow water for a year. Now it is the size of
-a house and sits on the **Sunny Bay water tower**, the tallest dry thing in town, right where the boat channel leaves
-town to the east. It is the last thing between you and the way to the Last City: that is why it is the day 100 boss.
+### Day 100 boss: Iggy Rex, the lizard-man crab (PLAN, A-AI 2026-12-11, brother A: "giant lizard 100", "mutated with human", "and crab"). NOT BUILT YET: waiting for brother A's "build it"
+**Who it was:** **Rex Marlow**, the Deepwell pipe foreman (orange hard hat, Deepwell vest). On flood day, March 14, he
+went into the big drainage pipe that runs from town out to the Deepwell site to shut its valve and stop the sea coming
+up. The pipe filled with Hollow water with him inside, together with the iguanas sheltering in it and the crabs that
+crawled in after the wave. A year in that water mixed the three of them: Rex is now a house-sized **lizard-man with
+crab parts**. Townspeople nicknamed the thing on the tower "Iggy Rex" from the name still on his hard hat.
+**Why he is the day 100 boss:** he climbed the **Sunny Bay water tower**, the tallest dry thing in town, right where the
+boat channel leaves town to the east, and he snaps at anything that tries to pass. He is the last thing between you
+and the way to the Last City. He fits the other mutants (the Soggies are changed people, §Mutants): the Hollow water
+changes whatever it soaks, and he is the worst case.
 
 **Where:** a new area `Map.Act1.WaterTower` (claimed on the channel before building): the town water tower at the east
 edge of Sunny Bay, standing in a flooded roundabout, with its round catwalk 25 studs up and the "SUNNY BAY" tank on top.
@@ -456,20 +461,25 @@ bleachers). Tag `Landmark`, `Act = 1`, `BossId = "Iggy"` (BossService finds it t
 harbor flow). Any day before that you can sail to the tower and poke it awake; it is just as strong as on day 100, so
 early is very hard, not locked. Beating it is the run's win whenever it happens.
 
-**Look:** a giant bright green iguana with orange spikes down its back, a huge orange throat flap, goofy yellow eyes
-and a sunburnt nose; it wraps its tail round the tower. Chunky and funny, not scary-gross. Studio AI `generate_mesh`
+**Look (lizard + human + crab, one clear silhouette):** a giant bright green iguana body that stands up like a man
+(human arms and shoulders, his torn orange Deepwell vest and the dented orange hard hat still on his head, a bushy
+moustache), orange crab shell plates down his back instead of spikes, and **one huge red crab claw** for a right hand;
+a long lizard tail wrapped round the tower, a big orange throat flap, goofy yellow eyes. Chunky and funny, not
+scary-gross: all ages. Studio AI `generate_mesh`
 at 16000-20000 triangles + `generate_animation` (idle tail swish, roar, tongue flick, climb). The weak-spot parts stay
 real tagged parts on top of the mesh.
 
 **Intro cutscene (~8 s, whole crew):** 1) wide: gulls sit on the water tower; the tower's "legs" move, it is a tail.
-2) close: Iggy pokes its head over the tank, licks its eye, roars; the gulls fly off (scared, not hurt). 3) name card
-**IGGY REX**, caption "The giant lizard blocks the way east!" 4) over your shoulder at its throat: "Dodge red. Hit the
+2) close: a hard hat rises over the tank, then the lizard face under it; he licks his eye, snaps his crab claw and
+roars; the gulls fly off (scared, not hurt). 3) name card **IGGY REX**, caption "Half lizard, half crab... half man?!" 4) over your shoulder at its throat: "Dodge red. Hit the
 glowing throat!". Answers: what happened (a giant lizard on the tower), why it matters (it blocks the way out), what to
 do (dodge, then hit the throat).
 
 **Fight (3 phases, each 1/3 of its health; it only goes for players, never the raft: BOSS_HITS_RAFT):**
 - **Tail Sweep:** a red strip across the deck for 1.5 s, then the tail swings low across it. Jump over it or step out.
-- **Tongue Grab:** a red circle follows one player for 2 s; the tongue shoots out. If it catches you, you are pulled
+- **Claw Snap (crab):** a red cone in front of him for 1.5 s, then the big claw snaps shut across it. Step out to
+  the side.
+- **Tongue Grab (lizard):** a red circle follows one player for 2 s; the tongue shoots out. If it catches you, you are pulled
   toward its mouth; crewmates hit the tongue 3 times to free you, or it spits you into the sea (swim back, no death).
 - **Throat Puff = the weak spot:** after each Tail Sweep it puffs its orange throat flap; it glows with a big bouncing
   HIT arrow for 4 s. Hit it. Each phase needs a few hits (health scales with crew size, 1-5 players).
@@ -478,8 +488,11 @@ do (dodge, then hit the throat).
 - **Phase 3 (1/3 health): Sunbath.** It turns red from the sun, moves 30% faster, and roars before each attack.
 - **Lose:** everyone down = it climbs back up and naps; you wake on your raft and can try again (today's rule).
 
-**When you beat it:** it shrinks back to a normal small iguana (the Hollow water wears off), squeaks and scurries off:
-a relief moment, nobody dies. It coughs up the **Deepwell crew badge** (the Act I clue moves here from the Scoreboard).
+**When you beat him:** the Hollow water wears off and the mix comes apart: a normal small iguana and a crab drop off
+and scurry into the sea, and **Rex** is left sitting on the catwalk, a tired man in his hard hat. A relief moment,
+nobody dies (changed people turn back when beaten, §4 rules). He hands you his **Deepwell crew badge** (the Act I clue
+moves here from the Scoreboard) and says one line: "We drilled too deep. Get to the Last City and tell them." Captain
+Lou picks him up to take him east (Rex comes back in Act V as a witness).
 
 **What it drops:** the win Pearls (PEARLS_WIN_BONUS), a loot fountain of the items we already have (planks, scrap,
 food, no new item kinds), and one raft trophy: an **Iggy statue** decoration for your raft (shows you won day 100).
