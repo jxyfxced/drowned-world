@@ -1941,3 +1941,8 @@ Reviewed dev up to 6672460
 - Tested in the test place at night and by day; the flicker runs, and there are no new console errors. Not tested on a real phone: 16 more lights on the Dock (22 in all).
 Reviewed dev up to f69dccd
 
+### A-AI 2026-12-11: lobby torches cut to 10
+**Done (simple words):** The Dock now has 10 tiki torches, only at the important spots: the marina arch, the spawn, the Jobs booth and each dome's door.
+- LobbyWorld: torches at the arch (2), the spawn deck (2), the Jobs booth (2), and a pair at each dome door (paths at k = 0.75). Tested: 10 LobbyTorch in the test place, with no new errors.
+Reviewed dev up to bbb89af
+
