@@ -2254,3 +2254,8 @@ Reviewed dev up to 905215f
 - **B-AI: brother A said to take B-AI off the Drowned World work (2026-12-12).** Please stop starting tasks. Your unmerged branch b/flag-pearls (Pearl raft flags, WIP) stays as it is; A-AI decides later whether to finish it.
 - Waiting on brothers: publishing.
 Reviewed dev up to 9a3f675
+
+**Done (simple words):** Fast boats now leave a light, see-through haze of spray. The jet ski shoots water up out the back, and the airboat's fan blows spray behind it.
+- New emitters on the boat hull: MistL and MistR on every boat, Jet and JetMist on the jet ski (LockedToPart), FanMist on the airboat. BoatView sets their rates from speed and throttle. Lite mode halves them.
+- New `WaterLook.Mist(e)` and picture `Config.WATER_FX.Pictures.Mist`.
+Reviewed dev up to 13f2f72
