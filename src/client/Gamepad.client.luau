@@ -211,11 +211,12 @@ task.spawn(function()
 		task.wait(0.2)
 		local pad = HudBus.IsGamepad() and player:GetAttribute("InCutscene") == nil
 		local text: string? = nil
+		local action: string? = nil
 		if pad then
 			if HudBus.GetState("Building") == true then
 				text = "🧱 Place"
 			else
-				local action = HudBus.MainAction()
+				action = HudBus.MainAction()
 				if action == "Fish" then
 					text = FISH[HudBus.GetState("FishState") or "Idle"] or FISH.Idle
 				elseif action then
@@ -226,7 +227,7 @@ task.spawn(function()
 		mainChip.Visible = text ~= nil
 		mainText.Text = text or ""
 		helpChip.Visible = pad and HudBus.GetState("GrabNear") == true and player:GetAttribute("Carrying") == nil
-			and HudBus.GetState("Building") ~= true and text ~= nil and HudBus.MainAction() ~= "Grab"
+			and HudBus.GetState("Building") ~= true and text ~= nil and action ~= "Grab"
 	end
 end)
 

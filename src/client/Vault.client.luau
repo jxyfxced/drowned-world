@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local PadMap = require(script.Parent:WaitForChild("PadMap"))
 local V = Config.VAULT
 if not V or not V.Enabled then
 	return
@@ -283,7 +284,6 @@ local function jumpWord(): string
 		return "Sprint + ⤴"
 	elseif pref == Enum.PreferredInput.Gamepad then
 		-- the jump button's own name on this controller ("A" on Xbox, "×" on PlayStation; KeyHint / PadMap)
-		local PadMap = require(script.Parent:WaitForChild("PadMap")) :: any
 		return PadMap.Short(Enum.KeyCode.ButtonA)
 	end
 	return "W + Space"
