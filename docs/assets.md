@@ -291,3 +291,15 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Deep Lights UFO (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "cute cartoon flying saucer UFO, shiny silver and teal hull, clear glass dome, ring of round colorful lights, hatch underneath ..." |
 | Old Toot (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "friendly cartoon tugboat character with a face, red and white hull with black tire bumpers ..." |
 | Neon jellyfish (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "giant cute cartoon jellyfish, round glowing pink and cyan bell dome with big friendly eyes ..." |
+
+## 2026-12-11 (A-AI) Blender quadrupeds with real bones (branch a/blender-quad)
+Made in Blender 5.3 by headless scripts (art/blender/scripts/quad/), one skinned mesh + armature each, one painted
+colour-atlas PNG. Bones and roles: art/blender/<Name>.json. Posed in game by src/client/BoneRig.luau (not wired yet).
+Upload files in C:/Users/glory/Documents/SunnyBayUploads (FBX has the PNG embedded too).
+
+| Asset | Source | Files | Notes |
+| --- | --- | --- | --- |
+| Dog (stray mutt) | Blender (A-AI), not uploaded yet | Dog.fbx, Dog.png, art/blender/Dog.blend/.json | 8954 tris, 24 bones, ~4 studs long |
+| Bandit (raccoon) | Blender (A-AI), not uploaded yet | Bandit.fbx, Bandit.png, art/blender/Bandit.blend/.json | 8528 tris, 25 bones, ~3 studs long (+tail) |
+| Brute Coon | Blender (A-AI), not uploaded yet | BruteCoon.fbx, BruteCoon.png, art/blender/BruteCoon.blend/.json | 9384 tris, 25 bones, ~5 studs long, pail helmet, tyre pads, stop-sign plate |
+| Gator | Blender (A-AI), not uploaded yet | Gator.fbx, Gator.png, art/blender/Gator.blend/.json | 9984 tris, 24 bones (Jaw, Tail1-5), ~14.4 studs long |

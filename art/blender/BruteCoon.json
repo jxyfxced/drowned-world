@@ -1,0 +1,419 @@
+{
+  "name": "BruteCoon",
+  "size_studs": {
+    "length": 5.1,
+    "height": 3.6,
+    "note": "nose to rump ~5 studs; with tail ~6.3"
+  },
+  "source": "Blender 5.3 (A-AI), headless script; not uploaded yet",
+  "files": {
+    "fbx": "BruteCoon.fbx",
+    "png": "BruteCoon.png",
+    "blend": "art/blender/BruteCoon.blend",
+    "upload_folder": "C:/Users/glory/Documents/SunnyBayUploads"
+  },
+  "front": "Blender -Y. Exported with axis_forward -Z / axis_up Y, so in FBX file space the nose points along +Z (head values below are in that space: x, y up, z). If the import faces backwards, turn the MeshPart 180 degrees on Y. BoneRig finds the front from the Hips->Head bones, so posing works either way.",
+  "import_tip": "Roblox 3D Importer: skinned MeshPart with Bones (no Humanoid), set file dimensions/scale unit to Studs so it comes in at size_studs. The texture is embedded in the FBX and also given as the PNG.",
+  "bones": [
+    {
+      "name": "Root",
+      "parent": null,
+      "head": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "head_blender": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "role": "root"
+    },
+    {
+      "name": "Hips",
+      "parent": "Root",
+      "head": [
+        0.0,
+        1.7,
+        -0.85
+      ],
+      "head_blender": [
+        0.0,
+        0.85,
+        1.7
+      ],
+      "role": "hips"
+    },
+    {
+      "name": "Spine",
+      "parent": "Hips",
+      "head": [
+        0.0,
+        1.785,
+        -0.085
+      ],
+      "head_blender": [
+        0.0,
+        0.085,
+        1.785
+      ],
+      "role": "spine"
+    },
+    {
+      "name": "Chest",
+      "parent": "Spine",
+      "head": [
+        0.0,
+        1.7,
+        0.765
+      ],
+      "head_blender": [
+        0.0,
+        -0.765,
+        1.7
+      ],
+      "role": "chest"
+    },
+    {
+      "name": "Neck",
+      "parent": "Chest",
+      "head": [
+        0.0,
+        1.785,
+        1.275
+      ],
+      "head_blender": [
+        0.0,
+        -1.275,
+        1.785
+      ],
+      "role": "neck"
+    },
+    {
+      "name": "Head",
+      "parent": "Neck",
+      "head": [
+        0.0,
+        2.295,
+        1.785
+      ],
+      "head_blender": [
+        0.0,
+        -1.785,
+        2.295
+      ],
+      "role": "head"
+    },
+    {
+      "name": "Jaw",
+      "parent": "Head",
+      "head": [
+        0.0,
+        2.074,
+        2.04
+      ],
+      "head_blender": [
+        0.0,
+        -2.04,
+        2.074
+      ],
+      "role": "jaw"
+    },
+    {
+      "name": "Ear_L",
+      "parent": "Head",
+      "head": [
+        0.562,
+        2.856,
+        1.7
+      ],
+      "head_blender": [
+        0.562,
+        -1.7,
+        2.856
+      ],
+      "role": "ear"
+    },
+    {
+      "name": "Leg_FL_Upper",
+      "parent": "Chest",
+      "head": [
+        0.602,
+        1.615,
+        1.02
+      ],
+      "head_blender": [
+        0.602,
+        -1.02,
+        1.615
+      ],
+      "role": "leg_front_upper"
+    },
+    {
+      "name": "Leg_FL_Lower",
+      "parent": "Leg_FL_Upper",
+      "head": [
+        0.602,
+        0.884,
+        1.054
+      ],
+      "head_blender": [
+        0.602,
+        -1.054,
+        0.884
+      ],
+      "role": "leg_front_lower"
+    },
+    {
+      "name": "Leg_FL_Foot",
+      "parent": "Leg_FL_Lower",
+      "head": [
+        0.602,
+        0.238,
+        1.02
+      ],
+      "head_blender": [
+        0.602,
+        -1.02,
+        0.238
+      ],
+      "role": "foot"
+    },
+    {
+      "name": "Leg_BL_Upper",
+      "parent": "Hips",
+      "head": [
+        0.662,
+        1.615,
+        -0.85
+      ],
+      "head_blender": [
+        0.662,
+        0.85,
+        1.615
+      ],
+      "role": "leg_back_upper"
+    },
+    {
+      "name": "Leg_BL_Lower",
+      "parent": "Leg_BL_Upper",
+      "head": [
+        0.662,
+        0.935,
+        -0.612
+      ],
+      "head_blender": [
+        0.662,
+        0.612,
+        0.935
+      ],
+      "role": "leg_back_lower"
+    },
+    {
+      "name": "Leg_BL_Foot",
+      "parent": "Leg_BL_Lower",
+      "head": [
+        0.662,
+        0.425,
+        -1.02
+      ],
+      "head_blender": [
+        0.662,
+        1.02,
+        0.425
+      ],
+      "role": "foot"
+    },
+    {
+      "name": "Ear_R",
+      "parent": "Head",
+      "head": [
+        -0.562,
+        2.856,
+        1.7
+      ],
+      "head_blender": [
+        -0.562,
+        -1.7,
+        2.856
+      ],
+      "role": "ear"
+    },
+    {
+      "name": "Leg_FR_Upper",
+      "parent": "Chest",
+      "head": [
+        -0.602,
+        1.615,
+        1.02
+      ],
+      "head_blender": [
+        -0.602,
+        -1.02,
+        1.615
+      ],
+      "role": "leg_front_upper"
+    },
+    {
+      "name": "Leg_FR_Lower",
+      "parent": "Leg_FR_Upper",
+      "head": [
+        -0.602,
+        0.884,
+        1.054
+      ],
+      "head_blender": [
+        -0.602,
+        -1.054,
+        0.884
+      ],
+      "role": "leg_front_lower"
+    },
+    {
+      "name": "Leg_FR_Foot",
+      "parent": "Leg_FR_Lower",
+      "head": [
+        -0.602,
+        0.238,
+        1.02
+      ],
+      "head_blender": [
+        -0.602,
+        -1.02,
+        0.238
+      ],
+      "role": "foot"
+    },
+    {
+      "name": "Leg_BR_Upper",
+      "parent": "Hips",
+      "head": [
+        -0.662,
+        1.615,
+        -0.85
+      ],
+      "head_blender": [
+        -0.662,
+        0.85,
+        1.615
+      ],
+      "role": "leg_back_upper"
+    },
+    {
+      "name": "Leg_BR_Lower",
+      "parent": "Leg_BR_Upper",
+      "head": [
+        -0.662,
+        0.935,
+        -0.612
+      ],
+      "head_blender": [
+        -0.662,
+        0.612,
+        0.935
+      ],
+      "role": "leg_back_lower"
+    },
+    {
+      "name": "Leg_BR_Foot",
+      "parent": "Leg_BR_Lower",
+      "head": [
+        -0.662,
+        0.425,
+        -1.02
+      ],
+      "head_blender": [
+        -0.662,
+        1.02,
+        0.425
+      ],
+      "role": "foot"
+    },
+    {
+      "name": "Tail1",
+      "parent": "Hips",
+      "head": [
+        0.0,
+        1.904,
+        -1.445
+      ],
+      "head_blender": [
+        0.0,
+        1.445,
+        1.904
+      ],
+      "role": "tail"
+    },
+    {
+      "name": "Tail2",
+      "parent": "Tail1",
+      "head": [
+        0.0,
+        2.108,
+        -2.125
+      ],
+      "head_blender": [
+        0.0,
+        2.125,
+        2.108
+      ],
+      "role": "tail"
+    },
+    {
+      "name": "Tail3",
+      "parent": "Tail2",
+      "head": [
+        0.0,
+        2.414,
+        -2.72
+      ],
+      "head_blender": [
+        0.0,
+        2.72,
+        2.414
+      ],
+      "role": "tail"
+    },
+    {
+      "name": "Tail4",
+      "parent": "Tail3",
+      "head": [
+        0.0,
+        2.856,
+        -3.23
+      ],
+      "head_blender": [
+        0.0,
+        3.23,
+        2.856
+      ],
+      "role": "tail"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "BruteCoon",
+      "skinned": true,
+      "tris": 9384,
+      "verts": 4822,
+      "max_influences": 3
+    }
+  ],
+  "tris": 9384,
+  "texture": {
+    "file": "BruteCoon.png",
+    "size": 1024,
+    "kind": "palette atlas, 8x8 cells, painted eyes/details"
+  },
+  "bbox_studs_blender_xyz": [
+    2.35,
+    6.9,
+    3.57
+  ],
+  "notes": [
+    "Brute Coon: the Bandit's big cousin (1.7x, 18% wider). Same bone names as Bandit, so one BoneRig profile drives both. Armour is part of the one skinned mesh: dented rusty pail helmet + strap (Head), tyre shoulder pads (Chest/front upper legs), a stop sign worn as a chest plate (Chest/Spine). Angry sloped brows, orange eyes, two buck teeth.",
+    "Weights: distance-based per body part, each part limited to its own bones, max 3 influences, normalized.",
+    "Suggested BoneRig personality: Energy 0.7 (heavy), TailWag 0.5, habits Huff (chest puff), LookBack, Scratch."
+  ]
+}

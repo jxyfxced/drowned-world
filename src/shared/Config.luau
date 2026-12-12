@@ -1023,6 +1023,37 @@ local Config = {
 	-- Glowjaw's body segments (polish pass 2026-12-11): a navy eel-body mesh with glowing cyan dots instead of plain
 	-- balls. Same 7 segments, one reused mesh. Mesh "" = the old balls.
 	NIGHT_HUNTER_BODY = { Mesh = "rbxassetid://91798933238555", Texture = "rbxassetid://92114411594072" },
+	-- BoneRig (src/client/BoneRig.luau, 2026-12-11): poses the real bones of Blender-rigged skinned creatures
+	-- (art/blender/*.json) on each client. Looks only; the server still moves the creature and decides everything.
+	BONE_RIG = {
+		MaxDistance = 160, -- studs from the camera; past this a rig is not posed at all
+		LiteRange = 0.6, -- LiteMode: MaxDistance x this, and rigs are posed every other frame
+		Sharp = { Idle = 9, Walk = 14, Run = 16, Tell = 12, Attack = 28, Hit = 30, Beaten = 10 }, -- blend speed per state
+		-- Personality. Default first; a profile only lists what differs. Angles are radians, times seconds.
+		Default = {
+			Energy = 1, -- speed of idle motions (breathing, look-around, habits)
+			BreathHz = 0.35,
+			TailWag = 1, -- wag size
+			TailHz = 1.2,
+			WalkHz = 1.6, -- gait cycles per second while walking
+			RunHz = 2.8,
+			Stride = 0.45, -- leg swing
+			JawOpen = 0.55, -- how far the jaw opens on a bite
+			TellTime = 0.7, -- wind-up crouch length (match the server's tell)
+			AttackTime = 0.6, -- lunge + snap length
+			LookEvery = { 1.5, 4 },
+			HabitEvery = { 4, 9 },
+			Habits = { "Sniff", "LookBack", "Scratch" }, -- Sniff, Shake, Scratch, Yawn, LookBack, Huff, Wash
+		},
+		Profiles = {
+			Dog = { Energy = 1.2, TailWag = 1.4, TailHz = 2.4, Habits = { "Sniff", "Shake", "Scratch", "LookBack" } },
+			Bandit = { Energy = 1.3, TailWag = 0.8, WalkHz = 2, Habits = { "Sniff", "LookBack", "Scratch", "Wash" } },
+			BruteCoon = { Energy = 0.7, TailWag = 0.5, WalkHz = 1.2, RunHz = 2.1, Stride = 0.4, JawOpen = 0.6,
+				TellTime = 0.9, Habits = { "Huff", "LookBack", "Scratch" } },
+			Gator = { Energy = 0.5, TailWag = 0.6, TailHz = 0.5, WalkHz = 1, RunHz = 1.8, Stride = 0.35, JawOpen = 0.8,
+				TellTime = 0.9, AttackTime = 0.7, Habits = { "Yawn", "LookBack", "Huff" } },
+		},
+	},
 	CREATURE_LIFE = {
 		Range = 140, -- studs from the camera
 		Every = { 2.5, 6 }, -- seconds between idle actions
