@@ -88,6 +88,7 @@ local ORDER = {
 	"RaidService",
 	"RejoinService",
 	"ResumeService",
+	"RecapService", -- the run recap card when a run ends (SaveService calls it)
 	"BlenderModels", -- loads the Blender rigged models once into ReplicatedStorage.BlenderModels (looks only)
 }
 

@@ -393,6 +393,13 @@ local function caught(player: Player, s: Session)
 	player:SetAttribute(key, count + 1)
 	requestEvent:FireClient(player, "Caught", fishName, count == 0)
 	RareFindService.Announce(player, fishName, count == 0)
+	-- This run's fish for the recap card (RecapService): how many, and the rarest one.
+	player:SetAttribute("RunFish", ((player:GetAttribute("RunFish") :: number?) or 0) + 1)
+	local _, fishRank = RareFindService.GetRarity(fishName)
+	if fishRank >= ((player:GetAttribute("RunBestFishRank") :: number?) or -1) then
+		player:SetAttribute("RunBestFish", fishName)
+		player:SetAttribute("RunBestFishRank", fishRank)
+	end
 	-- The crew's first big fish: a saved run flag on the raft; Fin's pool can show up now (Config.FIN.AfterFlag).
 	local fin = (Config :: any).FIN
 	local _, rank = RareFindService.GetRarity(fishName)

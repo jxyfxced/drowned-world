@@ -4965,6 +4965,12 @@ local Config = {
 		},
 		Notes = { "Good morning! For your raft.", "Keep going east! A little help.", "From one raft to another.", "You're doing great. Here!" },
 	},
+	-- Run recap card (kept idea 6): when a crew's run ends (BACK TO DOCK, the Last City) each member gets a paper card:
+	-- days lived, fish caught, bosses beaten and the best moment. Boss names for "Beat <name>!".
+	RUN_RECAP = {
+		ShowSeconds = 20,
+		BossNames = { Boss1 = "Shellback", BigSal = "Big Sal", Iggy = "Iggy Rex", BigLid = "Big Lid", Fin = "Fin", Neon = "Neon" },
+	},
 	WELL_FED = { Above = 0.8, RegenMult = 3, DodgeCooldownMult = 0.6 },
 	-- Warm by the fire (SurvivalService): at night, within Radius studs of your raft's lit campfire = "Warm": you heal
 	-- HealPerSec (even when hungry) and glow warm orange (WellFed.client).

@@ -466,6 +466,10 @@ local function resetCrew(leader: Player)
 	local captain: Player = if crew then crew.Leader else leader
 	local members: { Player } = if crew and #crew.Members > 0 then table.clone(crew.Members) else { leader }
 	winChoice[captain] = nil
+	local Recap = service("RecapService") -- the run recap card, before the day and raft go back to the start
+	if Recap then
+		pcall(Recap.Show, captain, members)
+	end
 	local Raft = service("RaftService")
 	if Raft then
 		pcall(Raft.ResetToStarter, captain)
