@@ -17,9 +17,42 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local BirdRig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BirdRig"))
 local Audio = require(script.Parent:WaitForChild("Audio")) :: any
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
 local player = Players.LocalPlayer
 player.CameraMaxZoomDistance = math.max(player.CameraMaxZoomDistance, 200) -- see the whole raft and the town (2026-12-10)
+
+-- Empty hands until you wake up (brother A 2026-12-11: "make sure net or anything isn't in hand until you wake up"):
+-- at the Dock, through the boat ride / movie / goals card, and while the eyes open, HudBus "Tool" stays nil, so the
+-- net, axe and weapon scripts tell the server to take the thing out of your hand (the crew sees empty hands too).
+-- A tool picked meanwhile (a number key, a script) is remembered and put back to nil. fillHands gives it back: the
+-- run-start wake-up hands you the net as you grab it off the deck; a respawn blink gives back what you held.
+local handsEmpty, savedTool = false, nil :: any
+local function emptyHands()
+	if not handsEmpty then
+		handsEmpty = true
+		savedTool = HudBus.GetState("Tool")
+	end
+	HudBus.SetState("Tool", nil)
+end
+local function fillHands(tool: any)
+	if handsEmpty then
+		handsEmpty = false
+		if HudBus.GetState("Tool") == nil then
+			HudBus.SetState("Tool", if tool ~= nil then tool else savedTool)
+		end
+	end
+end
+HudBus.StateChanged:Connect(function(key: string, value: any)
+	if key == "Tool" and value ~= nil and handsEmpty then
+		savedTool = value
+		task.defer(function()
+			if handsEmpty then
+				HudBus.SetState("Tool", nil)
+			end
+		end)
+	end
+end)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "WakeBlink"
@@ -268,6 +301,62 @@ local function placeArms(arms: { Arm }, cam: CFrame, raise: number, roll: number
 	end
 end
 
+-- The throw net lying on the deck beside you, the same folded bundle you hold later (DebrisService heldNet: rope
+-- colour, diamond net pattern, orange cork float). Only this player's copy: the real one comes from the server.
+local function makeNet(parent: Instance): BasePart
+	local p = Instance.new("Part")
+	p.Name = "WakeNet"
+	p.Size = Vector3.new(0.35, 2, 1.3)
+	p.Color = Color3.fromRGB(225, 205, 160)
+	p.Material = Enum.Material.Fabric
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
+		local t = Instance.new("Texture")
+		t.Texture = "rbxassetid://13537433913"
+		t.Face = face
+		t.StudsPerTileU, t.StudsPerTileV = 1.3, 1.3
+		t.Color3 = Color3.fromRGB(90, 70, 40)
+		t.Parent = p
+	end
+	local float = Instance.new("Part")
+	float.Name = "Float"
+	float.Shape = Enum.PartType.Cylinder
+	float.Size = Vector3.new(0.5, 0.45, 0.45)
+	float.Color = Color3.fromRGB(235, 95, 60)
+	float.Material = Enum.Material.SmoothPlastic
+	float.Anchored, float.CanCollide, float.CanQuery, float.CanTouch, float.CastShadow = false, false, false, false, false
+	float.Massless = true
+	float.CFrame = p.CFrame * CFrame.new(0, -p.Size.Y / 2, 0)
+	local w = Instance.new("Weld")
+	w.Part0, w.Part1 = p, float
+	w.C0 = CFrame.new(0, -p.Size.Y / 2, 0)
+	w.Parent = float
+	float.Parent = p
+	p.Parent = parent
+	return p
+end
+
+-- The right hand reaching down to the net on the deck (reach 0..1), lifting it up in front of you (lift 0..1) and
+-- going down out of sight as you stand (drop 0..1). The arm hangs from an elbow below the camera like placeArms.
+local function placeReach(a: Arm, cam: CFrame, ground: Vector3, reach: number, lift: number, drop: number)
+	local hidden = cam:PointToWorldSpace(Vector3.new(0.55, -2.4, -1.0))
+	local held = cam:PointToWorldSpace(Vector3.new(0.45, -0.75, -1.8))
+	local handPos = hidden:Lerp(ground + Vector3.yAxis * 0.45, reach):Lerp(held, lift):Lerp(hidden, drop)
+	local elbowPos = cam:PointToWorldSpace(Vector3.new(0.95, -1.9, -0.7))
+	local d = elbowPos - handPos
+	local up = if d.Magnitude > 0.01 then d.Unit else cam.UpVector
+	local right = cam.RightVector
+	local x = right - up * right:Dot(up)
+	x = if x.Magnitude > 0.01 then x.Unit else cam.LookVector
+	local frame = CFrame.fromMatrix(handPos, x, up)
+	a.hand.CFrame = frame
+	if a.lower then
+		a.lower.CFrame = frame * CFrame.new(0, a.hand.Size.Y / 2 + a.lower.Size.Y / 2 - 0.15, 0)
+	elseif a.hand.Size.Y > 1.5 then
+		a.hand.CFrame = frame * CFrame.new(0, a.hand.Size.Y / 2 - 0.4, 0)
+	end
+end
+
 local sceneRunning = false
 local function wakeScene(): boolean
 	local char = player.Character
@@ -329,6 +418,12 @@ local function wakeScene(): boolean
 	folder.Parent = workspace
 	local arms = makeArms(char, folder)
 	local gull = makeGull(folder)
+	-- the throw net on the deck beside you, in reach of your right hand: you look down and pick it up before you stand
+	local netGround = Vector3.new(S.X, deckY, S.Z) + F * 1.25 + side * 0.85
+	local net = makeNet(folder)
+	local netFlat = CFrame.fromMatrix(netGround + UP * 0.18, UP, F)
+	net.CFrame = netFlat
+	local grabbed = false
 	-- the real body wakes up too, so crewmates see you lie there, sit up and get up (brother A 2026-12-10)
 	local animator = hum:FindFirstChildOfClass("Animator")
 	local lie: AnimationTrack?, rise: AnimationTrack? = nil, nil
@@ -477,13 +572,15 @@ local function wakeScene(): boolean
 				rise:AdjustSpeed(speed)
 			end
 		end
-		-- hide the body from this player's own eyes; keep the animated body on the deck (any avatar size)
+		-- hide the body from this player's own eyes while the camera is in the head, then fade it in as the camera
+		-- glides out behind you (8.1-8.9 s). It used to stay hidden until the very end and pop in at full size.
+		local hide = 1 - ease(8.25, 8.8, t)
 		local low = math.huge
 		for _, d in char:GetDescendants() do
 			if d:IsA("Decal") then -- Decal and Texture: the net's mesh pattern showed over the camera (brother A 2026-12-11)
-				d.LocalTransparencyModifier = 1
+				d.LocalTransparencyModifier = hide
 			elseif d:IsA("BasePart") then
-				d.LocalTransparencyModifier = 1
+				d.LocalTransparencyModifier = hide
 				if d.Parent == char and d ~= root then
 					local cf, sz = d.CFrame, d.Size
 					local half = (math.abs(cf.RightVector.Y) * sz.X + math.abs(cf.UpVector.Y) * sz.Y + math.abs(cf.LookVector.Y) * sz.Z) / 2
@@ -506,8 +603,9 @@ local function wakeScene(): boolean
 		local u = math.clamp((t - 4.2) / 3.4, 0, 1)
 		local birdPos = along(birdPts, u)
 		want = want:Lerp((birdPos - pos).Unit, ease(4.3, 4.9, t))
-		want = want:Lerp((C - pos).Unit, ease(6.5, 7.1, t))
-		want = want:Lerp((F - UP * 0.08).Unit, ease(7.6, 8.3, t))
+		want = want:Lerp((C - pos).Unit, ease(5.9, 6.4, t))
+		want = want:Lerp((netGround - pos).Unit, ease(6.4, 6.85, t)) -- down at the net
+		want = want:Lerp((F - UP * 0.08).Unit, ease(7.2, 7.9, t))
 		want = want.Unit
 		if t > 4 and want.Y > 0.45 then -- following the gull: never crane the neck straight up
 			local flatW = Vector3.new(want.X, 0, want.Z)
@@ -533,10 +631,44 @@ local function wakeScene(): boolean
 		-- hands come up, turn over (palms up), go down
 		local raise = ease(2.6, 3.3, t) * (1 - ease(4.3, 4.9, t))
 		placeArms(arms, camCf, raise, ease(3.4, 4.2, t) * math.rad(150))
+		-- then the right hand reaches down for the net (6.5-7.0), lifts it (7.0-7.45) and goes down as you stand
+		local reach, lift, drop = ease(6.5, 7.0, t), ease(7.0, 7.45, t), ease(7.55, 8.0, t)
+		local reaching = reach > 0.01 and drop < 0.99
 		for _, a in arms do
-			a.hand.Transparency = if raise <= 0.01 then 1 else 0
+			local shown = raise > 0.01
+			if a.side == 1 and reaching then
+				placeReach(a, camCf, netGround, reach, lift, drop)
+				shown = true
+			end
+			a.hand.Transparency = if shown then 0 else 1
 			if a.lower then
 				a.lower.Transparency = a.hand.Transparency
+			end
+		end
+		if t >= 7.0 and not grabbed then
+			-- got it: the real net goes into your hand now (the server puts it there for everyone), well before the
+			-- camera leaves your head, so it is already in your hand when your body fades in
+			grabbed = true
+			Audio.Play("Pickup")
+			fillHands("Hook")
+		end
+		if reach >= 1 then
+			local hand = nil :: BasePart?
+			for _, a in arms do
+				if a.side == 1 then
+					hand = a.hand
+				end
+			end
+			local handPos = if hand then hand.Position else netGround
+			local flatF = Vector3.new(camCf.LookVector.X, 0, camCf.LookVector.Z)
+			flatF = if flatF.Magnitude > 0.01 then flatF.Unit else F
+			local hang = CFrame.fromMatrix(handPos - UP * (net.Size.Y / 2 - 0.25), flatF, UP)
+			net.CFrame = netFlat:Lerp(hang, math.clamp(lift * 2.5, 0, 1))
+		end
+		net.Transparency = if drop >= 0.99 then 1 else 0 -- gone with the hand, out of sight below the camera
+		for _, d in net:GetDescendants() do
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				d.Transparency = net.Transparency
 			end
 		end
 		-- the gull: glides along its path, flapping, facing where it flies
@@ -624,6 +756,7 @@ end
 -- Wait out any movie, then blink once the character is standing on the raft.
 local function wakeSoon(scene: boolean?)
 	coverOn = true
+	emptyHands()
 	showCover()
 	task.spawn(function()
 		for _ = 1, 4 do -- a movie may start a moment after the boat leaves
@@ -652,6 +785,16 @@ local function wakeSoon(scene: boolean?)
 			if not (scene and wakeScene()) then
 				blink()
 			end
+			-- awake: the run start always hands you the net (the scene already did as you grabbed it); a respawn
+			-- gives back what you held
+			-- (another wake-up still playing: wait for it, or a respawn mid-scene after the grab left the hands empty
+			-- for good; fillHands does nothing if that scene already handed the net over)
+			while sceneRunning do
+				task.wait(0.1)
+			end
+			if player:GetAttribute("InLobby") ~= true then
+				fillHands(if scene then "Hook" else nil)
+			end
 		end
 		coverOn = false
 		if not (running or sceneRunning) then
@@ -661,10 +804,15 @@ local function wakeSoon(scene: boolean?)
 end
 
 local wasInLobby = player:GetAttribute("InLobby") == true
+if wasInLobby then
+	emptyHands() -- nothing in your hands at the Dock: you pick up the net when you wake on the raft
+end
 player:GetAttributeChangedSignal("InLobby"):Connect(function()
 	local now = player:GetAttribute("InLobby") == true
 	if wasInLobby and not now then
 		wakeSoon(true)
+	elseif now then
+		emptyHands()
 	end
 	wasInLobby = now
 end)
