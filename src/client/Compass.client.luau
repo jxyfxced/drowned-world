@@ -281,7 +281,9 @@ local function slowUpdate(me: Vector3)
 	end
 end
 
-local lastHeading = math.huge
+-- nil = not drawn yet. (It was math.huge: wrap180(heading - math.huge) is NaN, NaN > 0.05 is false, so the bar never
+-- counted as "turned" and every N / E / S / W letter and tick stayed bunched in the middle where it was made.)
+local lastHeading: number? = nil
 local lastLooking: string? = nil
 RunService.RenderStepped:Connect(function()
 	local cam = workspace.CurrentCamera
@@ -298,7 +300,7 @@ RunService.RenderStepped:Connect(function()
 	end
 
 	local heading = Places.BearingOf(flatUnit(cam.CFrame.LookVector, Places.NORTH))
-	local turned = math.abs(wrap180(heading - lastHeading)) > 0.05
+	local turned = lastHeading == nil or math.abs(wrap180(heading - (lastHeading :: number))) > 0.05
 	if turned then
 		lastHeading = heading
 		strip:SetAttribute("Heading", math.floor(heading + 0.5) % 360) -- for tests
