@@ -6,7 +6,8 @@
 --   * it glides at cruise speed, then now and then bursts forward for a moment (the tails beat fast, then go still);
 --   * every fish steers to its own place round the leader and keeps Spacing from the others, so it turns on its own
 --     curve a little after the leader and the school stretches and bunches like a real one;
---   * a player swimming within StartleRange makes the school dart away from them, then calm down and come home.
+--   * a player swimming within StareRange sometimes (StareChance, rolled once per approach) makes the school stop,
+--     hover and turn every fish to face them; within StartleRange the school darts away, then calms down and comes home.
 -- Cheap for phones: one Heartbeat loop for every school, one workspace:BulkMoveTo a frame, only schools within Range
 -- of the camera move (LiteRange once LiteMode is on), and at most MaxFish fish (LiteMaxFish) are ever made.
 local Players = game:GetService("Players")
@@ -39,6 +40,8 @@ type School = {
 	burstUntil: number,
 	fleeUntil: number,
 	fleeYaw: number,
+	stareRoll: boolean?, -- nil = not rolled for this approach yet
+	staring: Vector3?, -- who the school is staring at this frame
 	swimmers: { Swimmer },
 	rng: Random,
 }
@@ -153,20 +156,37 @@ local bulkParts: { BasePart } = {}
 local bulkCFs: { CFrame } = {}
 
 local function stepSchool(s: School, dt: number, now: number)
-	-- Startle: the nearest swimmer close to the school makes it dart straight away from them.
-	local range2 = C.StartleRange * C.StartleRange
+	-- The nearest player: close = startle (dart straight away), a bit further = maybe stop and stare.
+	local near: Vector3? = nil
+	local near2 = math.huge
 	for _, p in threats do
 		local d = s.pos - p
-		if d:Dot(d) < range2 then
-			if now >= s.fleeUntil then
-				s.fleeYaw = yawOf(Vector3.new(d.X, 0, d.Z) + Vector3.new(0.01, 0, 0))
-			end
-			s.fleeUntil = now + C.StartleSeconds
-			s.goal = pickGoal(s)
-			break
+		local m2 = d:Dot(d)
+		if m2 < near2 then
+			near, near2 = p, m2
 		end
 	end
+	if near and near2 < C.StartleRange * C.StartleRange then
+		local d = s.pos - near
+		if now >= s.fleeUntil then
+			s.fleeYaw = yawOf(Vector3.new(d.X, 0, d.Z) + Vector3.new(0.01, 0, 0))
+		end
+		s.fleeUntil = now + C.StartleSeconds
+		s.goal = pickGoal(s)
+	end
 	local fleeing = now < s.fleeUntil
+	s.staring = nil
+	if near and near2 < C.StareRange * C.StareRange then
+		if s.stareRoll == nil then
+			s.stareRoll = s.rng:NextNumber() < C.StareChance
+		end
+		if s.stareRoll and not fleeing then
+			s.staring = near
+		end
+	elseif near2 > (C.StareRange * 1.4) ^ 2 then
+		s.stareRoll = nil -- gone: roll again next time someone comes near
+	end
+	local staring = s.staring
 	-- Burst and glide.
 	if not fleeing and now >= s.nextBurst then
 		s.burstUntil = now + C.BurstSeconds
@@ -179,10 +199,12 @@ local function stepSchool(s: School, dt: number, now: number)
 		s.goal = pickGoal(s)
 		toGoal = s.goal - s.pos
 	end
-	local wantYaw = if fleeing then s.fleeYaw else yawOf(toGoal)
+	local wantYaw = if fleeing then s.fleeYaw
+		elseif staring then yawOf(Vector3.new(staring.X - s.pos.X, 0, staring.Z - s.pos.Z) + Vector3.new(0.01, 0, 0))
+		else yawOf(toGoal)
 	local turn = C.TurnRate * (if fleeing then 3 elseif bursting then 1.5 else 1)
 	s.yaw = turnToward(s.yaw, wantYaw, turn * dt)
-	local wantSpeed = if fleeing then C.StartleSpeed elseif bursting then C.Burst else C.Cruise
+	local wantSpeed = if fleeing then C.StartleSpeed elseif staring then 0 elseif bursting then C.Burst else C.Cruise
 	s.speed += (wantSpeed - s.speed) * math.min(1, dt * (if wantSpeed > s.speed then 6 else 1.5))
 	local fwd = Vector3.new(-math.sin(s.yaw), 0, -math.cos(s.yaw))
 	local y = s.pos.Y + math.clamp(toGoal.Y, -1, 1) * dt
@@ -194,7 +216,7 @@ local function stepSchool(s: School, dt: number, now: number)
 
 	local lead = CFrame.new(s.pos) * CFrame.Angles(0, s.yaw, 0)
 	local spread = if fleeing then 1.7 else 1
-	local wagWant = if fleeing then 1.2 elseif bursting then 1 else 0.35
+	local wagWant = if fleeing then 1.2 elseif staring then 0.12 elseif bursting then 1 else 0.35
 	local sep = C.Spacing * 0.8
 	local sep2 = sep * sep
 	local list = s.swimmers
@@ -215,13 +237,21 @@ local function stepSchool(s: School, dt: number, now: number)
 		local dir = to + push * 2
 		local flat = Vector3.new(dir.X, 0, dir.Z)
 		local want = if flat.Magnitude > 0.4 then yawOf(flat) else s.yaw
-		w.yaw = turnToward(w.yaw, want, C.TurnRate * 2.5 * (if fleeing then 2 else 1) * dt)
-		-- Speed: the school's, plus a little to catch up to its place (slower when it is ahead of it).
-		local ahead = -(lead:VectorToObjectSpace(to)).Z
-		local ws = math.clamp(s.speed + ahead * 1.2, s.speed * 0.4, s.speed * 1.6 + 2)
-		w.speed += (ws - w.speed) * math.min(1, dt * 4)
-		local wf = Vector3.new(-math.sin(w.yaw), 0, -math.cos(w.yaw))
-		w.pos += wf * w.speed * dt + Vector3.new(0, (to.Y + push.Y) * math.min(1, dt * 2), 0)
+		if staring then
+			-- Hover in place round the leader, each fish turned to look right at you.
+			want = yawOf(Vector3.new(staring.X - w.pos.X, 0, staring.Z - w.pos.Z) + Vector3.new(0.01, 0, 0))
+			w.yaw = turnToward(w.yaw, want, C.StareTurn * dt)
+			w.speed += (0 - w.speed) * math.min(1, dt * 4)
+			w.pos += dir * math.min(1, dt * 0.8)
+		else
+			w.yaw = turnToward(w.yaw, want, C.TurnRate * 2.5 * (if fleeing then 2 else 1) * dt)
+			-- Speed: the school's, plus a little to catch up to its place (slower when it is ahead of it).
+			local ahead = -(lead:VectorToObjectSpace(to)).Z
+			local ws = math.clamp(s.speed + ahead * 1.2, s.speed * 0.4, s.speed * 1.6 + 2)
+			w.speed += (ws - w.speed) * math.min(1, dt * 4)
+			local wf = Vector3.new(-math.sin(w.yaw), 0, -math.cos(w.yaw))
+			w.pos += wf * w.speed * dt + Vector3.new(0, (to.Y + push.Y) * math.min(1, dt * 2), 0)
+		end
 		-- Tail: beats faster the faster it swims; a glide lets it go nearly still.
 		w.wag += (wagWant - w.wag) * math.min(1, dt * 3)
 		w.phase += dt * math.pi * 2 * C.WagHz * (0.6 + w.speed / C.Cruise * 0.5)

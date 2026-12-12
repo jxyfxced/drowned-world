@@ -314,6 +314,11 @@ local Config = {
 		StartleRange = 14, -- studs: a player this close makes the school dart away
 		StartleSeconds = 1.8,
 		StartleSpeed = 22,
+		-- Sometimes a school stops and stares at a player swimming near, then darts off once they come close (brother A
+		-- 2026-12-12: "schools of fish sometimes stare to then once you come close, they run away").
+		StareRange = 32, -- studs: a player this close (but past StartleRange) may get stared at
+		StareChance = 0.5, -- share of approaches where the school stops to stare (rolled once each time you come near)
+		StareTurn = 2.2, -- radians a second the fish turn to face you
 		HoldSeconds = 2.5, -- a caught fish is held up in your hand this long
 		-- Which look each catch uses (4 looks; anything not listed is a "Sardine")
 		KindOf = {
