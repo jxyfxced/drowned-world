@@ -291,3 +291,13 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Deep Lights UFO (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "cute cartoon flying saucer UFO, shiny silver and teal hull, clear glass dome, ring of round colorful lights, hatch underneath ..." |
 | Old Toot (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "friendly cartoon tugboat character with a face, red and white hull with black tire bumpers ..." |
 | Neon jellyfish (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "giant cute cartoon jellyfish, round glowing pink and cyan bell dome with big friendly eyes ..." |
+
+## 2026-12-11 (A-AI) Blender rigged models: crabs + Big Lid (Blender (A-AI), not uploaded yet)
+Made in Blender 5.3 from scripts (`art/blender/build_crab_lid/`), real bones, one 512 px colour atlas each.
+Upload files wait in `C:/Users/glory/Documents/SunnyBayUploads/` until asset upload is turned on. Bone lists: `art/blender/<Name>.json`.
+
+| Name | Source | Files | Notes |
+|---|---|---|---|
+| Snapper (small crab, 3 studs) | Blender (A-AI), not uploaded yet | Snapper.fbx, Snapper.png, art/blender/Snapper.blend/.json | 1 skinned mesh, 7924 tris, 20 bones (6 legs x2, 2 claws upper+pincer, 2 eye stalks); grumpy brows |
+| Shellback boss (70 studs wide) | Blender (A-AI), not uploaded yet | Shellback.fbx, Shellback.png, art/blender/Shellback.blend/.json | 2 skinned meshes (Shellback_Body 6636, Shellback_Limbs 4864 tris), 21 bones (+Mouth jaw); big right claw, barnacles, floodlight eyes |
+| Big Lid (chest mimic, 12 studs tall) | Blender (A-AI), not uploaded yet | BigLid.fbx, BigLid.png, art/blender/BigLid.blend/.json | 1 skinned mesh 7798 tris + rigid Keyhole mesh 268 tris (glow purple); 10 bones: Lid hinge (0-80 deg), Tongue1-3, 4 legs |
