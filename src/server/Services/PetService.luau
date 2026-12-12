@@ -465,7 +465,7 @@ local function step(dt: number)
 				setState(pet, "Back")
 			elseif flyToward(pet, spot, dt) then
 				pet.fishSpot = nil
-				local fish = gullFish(player)
+				local fish = if rng:NextNumber() < Config.PET_FISH.Catch then gullFish(player) else nil -- some dives miss
 				if fish then
 					pet.carrying = { item = fish, amount = 1 }
 					pet.model:SetAttribute("Carrying", fish)
@@ -493,7 +493,20 @@ local function step(dt: number)
 			if flyToward(pet, perch, dt) then
 				local carrying = pet.carrying
 				if carrying then
-					local added = InventoryService.Add(player, carrying.item, carrying.amount)
+					local added = 0
+					if (Config.FISH_TYPES :: any)[carrying.item] and Config.PET_FISH.DropNear then
+						-- A fish is dropped next to its owner, not put in the bag (boss 2026-12-11: "shouldnt auto go
+						-- in bag they drop it near you"). It lies loose like any carried thing: pick it up to keep it.
+						local CarryService = require(script.Parent:WaitForChild("CarryService")) :: any
+						local ownerRoot = rootOf(player)
+						local base = if ownerRoot then ownerRoot.Position else perch
+						local a = rng:NextNumber(0, math.pi * 2)
+						local r = Config.PET_FISH.DropNear
+						CarryService.Spawn(RaftService.GetPlayRaft(player), carrying.item, carrying.amount, base + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r))
+						added = carrying.amount
+					else
+						added = InventoryService.Add(player, carrying.item, carrying.amount)
+					end
 					petEvent:FireClient(player, "Fetched", carrying.item, added)
 					if added > 0 and (Config.FISH_TYPES :: any)[carrying.item] then
 						local RareFindService = require(script.Parent:WaitForChild("RareFindService")) :: any

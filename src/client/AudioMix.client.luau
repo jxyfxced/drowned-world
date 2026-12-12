@@ -329,6 +329,8 @@ local function atSea(): boolean
 	return player:GetAttribute("InLobby") ~= true and player:GetAttribute("InCutscene") == nil
 end
 -- Nightfall: a short goodnight tune as the light goes.
+-- Loaded early so the first nightfall doesn't fetch it right as everything else changes (phones).
+task.delay(10, Audio.Warm, "Nightfall")
 workspace:GetAttributeChangedSignal("IsNight"):Connect(function()
 	if workspace:GetAttribute("IsNight") == true and atSea() then
 		Audio.Play("Nightfall")

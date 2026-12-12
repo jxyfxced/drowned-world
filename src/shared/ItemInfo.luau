@@ -53,7 +53,7 @@ local BASE: { [string]: Info } = {
 	Cup = { Icon = "🍦", Title = "Cold Drink" },
 	MegaCup = { Icon = "🥤", Title = "Mega Cup" },
 	GrilledFish = { Icon = "🐟", Title = "Grilled Fish" },
-	SupplyDrop = { Icon = "🚁", Title = "Supplies" },
+	SupplyDrop = { Icon = "🚁", Title = "Air Drop" },
 	SupplyCrate = { Icon = "📦", Title = "Supplies" },
 	GasSmall = { Icon = "⛽", Title = "Small Gas" },
 	GasMedium = { Icon = "⛽", Title = "Gas Can" },
@@ -94,9 +94,88 @@ end
 for _, stack in Config.BUILD_PIECE_STACKS or {} do
 	all[stack.Item] = all[stack.Item] or { Icon = stack.Icon, Title = stack.Label }
 end
+-- Drinks and floating food carry their own name and icon (a "WaterBottle" in the bag reads "Water Bottle").
+for _, list in { Config.DRINK_ITEMS or {}, Config.FLOAT_FOOD_ITEMS or {} } do
+	for name, d in list do
+		all[name] = all[name] or { Icon = d.Icon, Title = d.Title }
+	end
+end
+
+-- A short name that fits a small bag square ("Spanish Mackerel" was cut to "Spanish").
+local SHORT: { [string]: string } = {
+	Mackerel = "Mackerel", SpeckledTrout = "Trout", Tuna = "Tuna", RedSnapper = "Snapper", SalsWrench = "Sal's Wrench",
+	GullTraining = "Gull Skill", MissingBoard = "Board", Planter = "Planter", RainCatcher = "Rain Catcher",
+}
+
+-- What you do with it, in a few easy words (the bag shows it under the item; boss 2026-12-11 "usable or dropped").
+local HINT: { [string]: string } = {
+	Coins = "Spend at Hank's shop",
+	Medkit = "Use to heal. Saves you too",
+	ReviveShot = "Gets you back up",
+	AirTank = "More air when you dive",
+	ScubaGear = "Dive much longer",
+	Slingshot = "Shoots birds",
+	GullTraining = "Your gull finds rarer fish",
+	BigSack = "Your sack holds more",
+	FishingRod = "Pick Fish on your bar",
+	Dinghy = "Your boat. It waits by the raft",
+	JetSki = "Your boat. It waits by the raft",
+	Airboat = "Your boat. It waits by the raft",
+	Shell = "Trade it",
+	SupplyDrop = "Throw it. A crate drops there",
+}
+local kind: { [string]: string } = {}
+for _, g in Config.GEAR_WEAPONS or {} do
+	kind[g.Name] = "You fight with this"
+end
+for _, g in Config.GEAR_ARMOR or {} do
+	kind[g.Name] = "You wear this"
+end
+for _, pack in Config.BAG_PACKS or {} do
+	kind[pack.Item] = "A bigger backpack"
+end
+for _, stack in Config.BUILD_PIECE_STACKS or {} do
+	kind[stack.Item] = "Place it on your raft"
+end
+for name in Config.FISH_TYPES or {} do
+	kind[name] = "Hold it to eat, or cook it"
+end
+for name in Config.DRINK_ITEMS or {} do
+	kind[name] = "Drink it"
+end
+for _, list in { Config.FLOAT_FOOD_ITEMS or {}, Config.BAG_FOOD_HUNGER or {} } do
+	for name in list do
+		kind[name] = "Eat it"
+	end
+end
 
 function ItemInfo.Get(item: string): Info
 	return all[item] or { Icon = "📦", Title = item }
+end
+
+function ItemInfo.Short(item: string): string
+	return SHORT[item] or ItemInfo.Get(item).Title
+end
+
+function ItemInfo.Hint(item: string): string
+	return HINT[item] or kind[item] or "Craft with it at the bench"
+end
+
+-- "eat" | "drink" | "throw" | "heal" | nil: what the bag's Use button does with it (FoodService "Use").
+function ItemInfo.UseKind(item: string): string?
+	if item == "SupplyDrop" then
+		return "throw"
+	end
+	if item == "Medkit" then
+		return "heal"
+	end
+	if (Config.DRINK_ITEMS or {})[item] then
+		return "drink"
+	end
+	if (Config.FLOAT_FOOD_ITEMS or {})[item] or (Config.BAG_FOOD_HUNGER or {})[item] then
+		return "eat"
+	end
+	return nil
 end
 
 -- "🪵 Plank"

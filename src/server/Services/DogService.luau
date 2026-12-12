@@ -437,6 +437,10 @@ end
 
 local function stepWild(dog: Dog, dt: number, now: number)
 	local perch = dog.perch :: Perch
+	if perch.part and not perch.part.Parent and dog.state ~= "Flee" then
+		flee(dog) -- the deck it stood on is gone (a holdout rebuilt with its town): swim off, don't hang in the air
+		return
+	end
 	-- Dogs v2: pull out a grilled fish while it growls or chases you and it calms down and sniffs (then feed it).
 	if (dog.state == "Growl" or dog.state == "Chase") and dog.target and dog.target.Parent and tameFoodOf(dog.target) then
 		dog.target = nil

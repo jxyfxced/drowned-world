@@ -548,6 +548,19 @@ local Config = {
 	BAG_PACKS = {} :: { { Item: string, Title: string, Icon: string, Slots: number, Places: { [string]: number } } },
 	BACKPACK_LEVEL_SLOTS = { 10, 14, 18 }, -- slots at class level 1 / 2 / 3 (InventoryService.Slots; the Jobs shop shows it)
 	BAG_DROP_COOLDOWN = 0.3, -- seconds between a player's throw-away requests
+	-- Boss 2026-12-11: "everything in bag need to be usable or dropped". (cloud Claude, NOT TESTED)
+	-- BAG_DROP_LOOSE: the bag's drop button lays the stack on the ground next to you (a loose thing you can pick up
+	-- again, CarryService) instead of deleting it. false = the old throw-away.
+	BAG_DROP_LOOSE = true,
+	-- Things that are kept, never dropped (worn or used by themselves). The bag shows what each one does instead.
+	-- Boss 2026-12-11 ("yes" to Use or Drop for these too): BAG_KEPT now only means "takes no bag slot". What can
+	-- never be dropped is BAG_NO_DROP (a learned skill; packs and the Missing board are blocked in InventoryService).
+	BAG_NO_DROP = { GullTraining = true },
+	MEDKIT_USE_BELOW = 100, -- the bag's Use button heals with a Medkit while health is under this percent (it still saves you by itself)
+	BAG_KEPT = { Coins = true, Medkit = true, ScubaGear = true, AirTank = true, Slingshot = true, GullTraining = true },
+	-- "Use" in the bag eats or drinks 1 (FoodService "Use"). Hunger for foods that have no number elsewhere
+	-- (FLOAT_FOOD_ITEMS has Coconut and FoodCan). These numbers are cloud Claude's pick.
+	BAG_FOOD_HUNGER = { Tomato = 10, Drumstick = 20, Cookie = 10, GrilledFish = 30, Stew = 40 },
 
 	-- Give items to a crewmate (InventoryService "Give", Bag panel 🎁 button; B-AI 2026-12-10, row 31 gap list).
 	-- One tap = 1 of the picked item to the nearest crewmate (same CrewId) within Range studs. Packs and worn gear
@@ -1194,7 +1207,7 @@ local Config = {
 		{ Item = "Floor", Amount = 2, Price = 10, Icon = "🟫", Label = "Floors", Tab = "Build" },
 		{ Item = "Torch", Amount = 2, Price = 10, Icon = "🔥", Label = "Torches", Tab = "Light" },
 		{ Item = "Lantern", Amount = 1, Price = 25, Icon = "🏮", Label = "Lantern", Tab = "Light" },
-		{ Item = "SupplyDrop", Amount = 1, Price = 15, Icon = "🚁", Label = "Supplies", Tab = "Survive" },
+		{ Item = "SupplyDrop", Amount = 1, Price = 15, Icon = "🚁", Label = "Air Drop", Tab = "Survive" },
 		{ Item = "AirTank", Amount = 1, Price = 40, Icon = "💨", Label = "Air Tank", Tab = "Survive" },
 		{ Item = "Medkit", Amount = 1, Price = 70, Icon = "💊", Label = "Medkit", Tab = "Survive" },
 		-- Gull Training (brother A 2026-12-10: "your bird can catch fish, upgrading changes rarity"): each level makes
@@ -1215,7 +1228,13 @@ local Config = {
 		TurnSpeed = 4, -- how fast he turns (higher = snappier)
 		WaveAnim = "rbxassetid://507770239", -- Roblox's own R15 wave
 	},
-	SUPPLY_DROP = { Plank = 20, Plastic = 8, Scrap = 6, Rope = 2 }, -- what one crate holds (into the crew store)
+	-- Was also named SUPPLY_DROP, the same name as the sea drop's settings further down, so the later table replaced
+	-- this one and opening a bought crate read the wrong table (found by reading, cloud Claude 2026-12-11).
+	SUPPLY_CRATE = { Plank = 20, Plastic = 8, Scrap = 6, Rope = 2 }, -- what one crate holds (into the crew store)
+	-- Boss 2026-12-11: "airdrops should be throwable and short scene of drop off". Buying one now puts an Air Drop in
+	-- your bag; throw it from the bag (flare lands Throw studs in front of you), the helicopter drops the crate there
+	-- and the thrower sees a short scene (Cutscenes "AirDrop"; Scene = false turns it off). Numbers: cloud Claude's pick.
+	AIR_DROP = { Throw = 22, FlareSeconds = 0.8, Cooldown = 3, Scene = true, SceneDelay = 2.5 },
 	SUPPLY_DROP_FLY_SECONDS = 9, -- the helicopter crosses the raft in this time
 	MEDKIT_SAVE_AT = 8, -- health: below this a Medkit is used and you are back up
 	MEDKIT_HEAL_TO = 70,
@@ -1245,7 +1264,10 @@ local Config = {
 	-- right"): round, in the top-right corner, turns with your view. Its width = screen height x Size, kept between
 	-- MinPx and MaxPx (HudLayout and RunGoals line up under / beside it with the same rule: Config.MinimapPx).
 	-- IconSize = share of the map; Range = studs from you to the rim (further sits on the rim). Tap it or M: the big map.
-	MINIMAP = { Enabled = true, Right = 14, Top = 8, Size = 0.2, MinPx = 110, MaxPx = 170, IconSize = 0.17, Range = 500,
+	-- Boss 2026-12-11: "pin is over map, map can be higher too". Top was 8 (under Roblox's top bar); -40 lifts the map,
+	-- and everything lined up under it, into the empty space beside the top bar. The phone's pin button now sits
+	-- left of the map (Ping.client), PinGap px away. Both numbers are cloud Claude's pick, NOT TESTED on a phone.
+	MINIMAP = { Enabled = true, Right = 14, Top = -40, PinGap = 10, Size = 0.2, MinPx = 110, MaxPx = 170, IconSize = 0.17, Range = 500,
 		BigSize = 0.82, BigIconSize = 0.065, BigRange = 1200, Every = 0.05, Slow = 0.25, HomeHide = 30 },
 	MISSING_BOARD_FIND = { Bearing = 12, Distance = 120 },
 	-- Landmarks to explore (ExploreService, brother A 2026-12-10): tall, climbable, a view and a dated note at the top.
@@ -1306,6 +1328,27 @@ local Config = {
 			Clinic = { Title = "Lookout note", Text = "DAY 9. Gave out the last bandages. A plane dropped a crate east of here. Going to find more. — Nurse Lee" },
 			SuperMart = { Title = "Lookout note", Text = "DAY 12. Store's empty, gulls got the bread. Ice is long gone. Keep the cans, they float! — Manager Bo" },
 		} :: { [string]: { Title: string, Text: string } },
+	},
+	-- Holdouts (cloud Claude 2026-12-11, user: "locations with a structure above water ... things that would be built if
+	-- the story actually happened and based on what built it will have enemies"). A stilt deck beside a place, built by
+	-- the people who stayed there (story.md "What really happens after a flood like this" + the lookout notes), with
+	-- whoever moved in after they left east. HoldoutService builds them from plain parts, per crew town.
+	-- Kind: a MUTANTS line ("Soggy" | "Crab" | "Raccoon") or "Iguana" | "Dog". Loot = the stash left on the deck
+	-- (after the mutants are beaten; straight away for iguanas and dogs). All numbers are first picks, NOT play-tested.
+	HOLDOUTS = {
+		Enabled = true,
+		Gap = 10, -- studs between the place's edge and the deck
+		Side = 90, -- degrees round from the place's own bearing (the lookout stands on the town side, Hank-style camps on the raft side)
+		DeckHeight = 5, -- deck top above the sea line
+		DeckSize = Vector3.new(28, 1, 22),
+		StageFar = { 260, 420 }, -- place distance where mutants start at stage 2 / stage 3 mixed in (same as CAMP.Rescue)
+		Places = {
+			Clinic = { Sign = "FIRST AID · FREE", Tarp = Color3.fromRGB(235, 235, 230), Trim = Color3.fromRGB(220, 60, 60), Kind = "Soggy", Count = 3, Loot = { Medkit = 1, Rope = 2 } },
+			WaterPark = { Sign = "SNACKS UP HERE!", Tarp = Color3.fromRGB(255, 200, 60), Trim = Color3.fromRGB(60, 170, 230), Kind = "Raccoon", Count = 3, Loot = { Cookie = 2, WaterBottle = 2 } },
+			Mall = { Sign = "ROOF CLUB · WE SEE EAST", Tarp = Color3.fromRGB(90, 200, 170), Trim = Color3.fromRGB(250, 250, 245), Kind = "Crab", Count = 3, Loot = { Scrap = 4, Plastic = 4 } },
+			School = { Sign = "SHELTER · PETS OK", Tarp = Color3.fromRGB(250, 170, 60), Trim = Color3.fromRGB(70, 120, 200), Kind = "Dog", Count = 2, Loot = { Plank = 6, Rope = 2 } },
+			MiniGolf = { Sign = "GOLF CREW · NO GATORS", Tarp = Color3.fromRGB(120, 210, 90), Trim = Color3.fromRGB(255, 255, 255), Kind = "Iguana", Count = 3, Loot = { Plank = 6, Plastic = 3 } },
+		} :: { [string]: { Sign: string, Tarp: Color3, Trim: Color3, Kind: string, Count: number, Loot: { [string]: number } } },
 	},
 	MISSING_BOARD_PER_SERVER = 2, -- boards floating at once in a server; each base takes one only once (PlaceService)
 	MISSING_KNOWN_DISTANCE = 300, -- the board names places this close; farther ones say "???" until you go there
@@ -1683,8 +1726,11 @@ local Config = {
 	PET_SEND_COOLDOWN = 15, -- seconds between K presses that send it out
 	-- The gull fishes (brother A 2026-12-10): on a trip it dives for a fish instead of junk this often (always when no
 	-- junk is near). Each Gull Training level multiplies the weight of a fish by (1 + RarityBoost * level) ^ rank, rank
-	-- = 0 Common .. 4 Legendary (RARE_ITEMS), so training makes rare fish likelier. The fish goes in your bag.
-	PET_FISH = { Chance = 0.5, Range = 35, RarityBoost = 0.7, MaxLevel = 3 },
+	-- = 0 Common .. 4 Legendary (RARE_ITEMS), so training makes rare fish likelier.
+	-- Boss 2026-12-11: "birds get too much fish and shouldnt auto go in bag they drop it near you". Chance was 0.5 and
+	-- every dive caught one; now Chance 0.25 and a dive catches a fish only Catch of the time (cloud Claude's pick, not
+	-- tested). The fish is dropped loose DropNear studs from its owner (remove DropNear = into the bag like before).
+	PET_FISH = { Chance = 0.25, Catch = 0.5, DropNear = 3, Range = 35, RarityBoost = 0.7, MaxLevel = 3 },
 	-- A lively gull (brother A 2026-12-09: "bird isn't stationary, it talks too sometimes, have it do an action while
 	-- not doing anything"): while perched it hops about the deck, circles the raft, rides your shoulder or hovers, a few
 	-- seconds each; now and then it says a short line that fits the moment (shown as a bubble over it).
@@ -1890,6 +1936,8 @@ local Config = {
 	SCENERY_CLUSTER_EXTRA = 2, -- most extra pieces in one cluster (Near/Any only)
 	SCENERY_NIGHT_START = 18.3, -- ClockTime when scenery lamps light up (buoys and lighthouse blink)
 	SCENERY_NIGHT_END = 6,
+	-- Nightfall on phones: lamps switch on a few per frame instead of all in one frame (Scenery.client, RoadsView.client).
+	NIGHT_LAMPS_PER_FRAME = 4,
 	SCENERY_GULLS = 6, -- gulls circling over scenery by day (3 parts each)
 	SCENERY_VIEW_RANGE = 700, -- studs: farthest piece counted in the SceneryView "InView" test attribute
 
@@ -1923,6 +1971,10 @@ local Config = {
 	-- in an arc around Roblox's jump button (same paths as the keys, via HudBus actions) and the right-edge menus
 	-- folded into one expandable button. The server still checks every request.
 	MOBILE_HUD_ENABLED = true,
+	-- Aim assist for touch and controller players (AimAssist.client; never with mouse and keyboard). Range: studs
+	-- within which the nearest enemy gets the ring and the turn (hit ranges are 9 to 12). TurnSeconds: how long the
+	-- turn toward it takes when you swing. Display and facing only; the server still checks every hit.
+	AIM_ASSIST = { Enabled = true, Range = 16, TurnSeconds = 0.15, RingPixels = 34 },
 	MOBILE_HUD_BUTTON_SIZE = 64, -- pixels, action buttons (Roblox's jump button is 70 on phones, 120 on tablets)
 	MOBILE_HUD_ARC_GAP = 18, -- pixels between the jump button's edge and the arc of action buttons
 	MOBILE_HUD_MENU_SIZE = 52, -- pixels, the menu button and each menu entry

@@ -313,8 +313,24 @@ end)
 -- Phones: a 📍 button opens the wheel in the middle of the screen; the pin goes where the camera looks.
 local phoneButton = Instance.new("TextButton")
 phoneButton.Name = "PingButton"
-phoneButton.AnchorPoint = Vector2.new(1, 0.5)
-phoneButton.Position = UDim2.new(1, -12, 0.32, 0)
+phoneButton.AnchorPoint = Vector2.new(1, 0)
+-- Left of the mini map, level with its top, so it never covers the map (boss 2026-12-11: "pin is over map").
+local function placePhone()
+	local M = (Config :: any).MINIMAP
+	local cam = workspace.CurrentCamera
+	local px = if M and M.Enabled then (Config :: any).MinimapPx(if cam then cam.ViewportSize.Y else 720) else 0
+	if px > 0 then
+		-- this gui ignores the top-bar inset and the mini map's does not: add the inset to land level with the map
+		local inset = game:GetService("GuiService"):GetGuiInset().Y
+		phoneButton.Position = UDim2.new(1, -(M.Right + px + (M.PinGap or 10)), 0, math.max(4, inset + M.Top + 6))
+	else
+		phoneButton.Position = UDim2.new(1, -12, 0, 8)
+	end
+end
+placePhone()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(placePhone)
+end
 phoneButton.Size = UDim2.fromOffset(48, 48)
 phoneButton.BackgroundColor3 = Color3.fromRGB(25, 35, 45)
 phoneButton.BackgroundTransparency = 0.25

@@ -743,6 +743,19 @@ radio says "dry land east, follow the drops"; the mall roof sees the lit wall fa
 by the stars; Sal hoards the aid crates; Nurse Lee and the others follow the drops east; Rose's garden feeds a passing
 raft. All ages: nobody is hurt, everyone left to go east. Reading a note marks raft attribute `Note_<Place>`.
 
+## Holdouts (cloud Claude 2026-12-11, user: "things that would be built if the story actually happened and based on what built it will have enemies")
+Besides the lookouts, the people who stayed built bigger stilt decks beside five places: legs in the water, a plank ramp,
+a tarp roof, a painted sign, their crates. Everyone left east (the lookout notes), and whoever fits the builders moved in
+(Config `HOLDOUTS`, HoldoutService). NOT TESTED yet; all picks are the cloud session's and the brothers change any.
+| Place | Who built it | Sign | Who is there now, and why |
+|---|---|---|---|
+| Clinic | Nurse Lee and the staff: a dry deck to hand out bandages | FIRST AID · FREE | **Soggies**: the sick who waited there and drank the flood water |
+| Splash Cove | the families from the snack bar | SNACKS UP HERE! | **Raccoons** after the snacks |
+| Mall | the roof watchers who saw the wall to the east | ROOF CLUB · WE SEE EAST | **Crabs** that climbed the legs |
+| School | Ms. Park's shelter, pets allowed | SHELTER · PETS OK | **Stray dogs** left when the buses came (feed one and it's yours) |
+| Gator Golf | the Golf Crew, up away from the gator | GOLF CREW · NO GATORS | **Iguanas** sunning on the dry boards |
+Beat or befriend who is there and the builders' stash is on the deck. All ages: Soggies turn back into people, animals run off.
+
 ## Treasure bottles (B-AI 2026-12-10, tasks row 85 extra 3)
 When families sailed east, some boats were too heavy. They dropped what they could spare (a tackle box, a coin jar, a
 lifeguard kit, an aid crate kept from Sal, a box Deepwell's men threw overboard) on a rope with a red float and put

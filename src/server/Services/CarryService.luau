@@ -11,6 +11,7 @@
 -- StolenBy (true while a raider has it). Player attribute "Carrying" = item name while you hold one.
 --
 -- Remotes.Carry  client -> server: ("Grab", part) | ("Aim", Vector3) | ("Drop") | ("Bag") | ("Sack", part) | ("Unsack")
+--                client -> server also: ("AirDrop") throw an Air Drop from the bag (Config.AIR_DROP)
 --                server -> client: ("Hold", part) | ("Let", item, where) where = "Fire" | "Shredder" | "Pot" | "Deck" | "Bag" | "Sea"
 -- Server API:
 --   CarryService.Give(player, item, amount, from?)     -- the thing appears (at from) in the player's hands
@@ -42,6 +43,7 @@ local carrying: { [Player]: BasePart } = {}
 local aims: { [Player]: Vector3 } = {}
 local stolen: { [BasePart]: Model } = {}
 local lastRequest: { [Player]: number } = {}
+local lastAirDrop: { [Player]: number } = {}
 local dropHandler: ((Player, Model, BasePart, string, number) -> string?)? = nil
 local storeAdder: ((Model, string, number) -> ())? = nil
 -- The sack (99 Nights' sack, brother A 2026-12-09: "you can't pick up items, do it like the popular games"): tap a thing
@@ -83,6 +85,7 @@ local LOOK: { [string]: { Size: Vector3, Color: Color3, Material: Enum.Material,
 	Scrap = { Size = Vector3.new(1.8, 0.8, 1.4), Color = Color3.fromRGB(150, 155, 165), Material = Enum.Material.Metal },
 	Rope = { Size = Vector3.new(1.6, 1.6, 1.6), Color = Color3.fromRGB(200, 170, 110), Material = Enum.Material.Fabric, Shape = Enum.PartType.Ball },
 }
+local BUNDLE_LOOK = { Size = Vector3.new(1.4, 1.1, 1.4), Color = Color3.fromRGB(196, 160, 110), Material = Enum.Material.Fabric }
 local FISH_LOOK = { Size = Vector3.new(2, 0.9, 0.7), Color = Color3.fromRGB(110, 170, 220), Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball }
 
 local function surfaceY(): number
@@ -213,7 +216,8 @@ end
 
 -- A loose thing (not yet anywhere special).
 local function make(raft: Model?, item: string, amount: number, at: Vector3): BasePart
-	local look = LOOK[item] or FISH_LOOK
+	-- Anything dropped from the bag that has no look of its own and is not a fish: a small canvas bundle.
+	local look = LOOK[item] or (if (Config.FISH_TYPES :: any)[item] then FISH_LOOK else BUNDLE_LOOK)
 	local part = Instance.new("Part")
 	part.Name = "Loose"
 	part.Anchored = true
@@ -252,7 +256,7 @@ local function make(raft: Model?, item: string, amount: number, at: Vector3): Ba
 			if not mine or mine.Name ~= part:GetAttribute("RaftName") then
 				return
 			end
-			for mat, n in Config.SUPPLY_DROP do
+			for mat, n in (Config :: any).SUPPLY_CRATE do
 				if storeAdder then
 					storeAdder(mine, mat, n)
 				else
@@ -461,12 +465,13 @@ function CarryService.SetSack(player: Player, list: any)
 end
 
 -- Helicopter drop: a little chopper crosses over the raft and drops a Supply crate on a parachute.
-function CarryService.SupplyDrop(raft: Model)
+-- `at` (optional): where the crate comes down (a thrown Air Drop); default = by the raft's core.
+function CarryService.SupplyDrop(raft: Model, at: Vector3?)
 	local ox, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
-	if typeof(ox) ~= "number" or typeof(oz) ~= "number" then
+	if not at and (typeof(ox) ~= "number" or typeof(oz) ~= "number") then
 		return
 	end
-	local core = Vector3.new(ox, Config.RAFT_DECK_Y, oz)
+	local core = if at then Vector3.new(at.X, Config.RAFT_DECK_Y, at.Z) else Vector3.new(ox :: number, Config.RAFT_DECK_Y, oz :: number)
 	local heli = Instance.new("Model")
 	heli.Name = "SupplyHelicopter"
 	local function p(name: string, size: Vector3, offset: CFrame, color: Color3, mat: Enum.Material?): Part
@@ -514,7 +519,7 @@ function CarryService.SupplyDrop(raft: Model)
 		if not dropped and a >= 0.5 then
 			dropped = true
 			-- The crate falls under a parachute and lands by the core.
-			local land = core + Vector3.new(math.random(-4, 4), 0, math.random(-4, 4))
+			local land = if at then core else core + Vector3.new(math.random(-4, 4), 0, math.random(-4, 4))
 			local crate = make(raft, "SupplyCrate", 1, pos - Vector3.new(0, 3, 0))
 			crate:SetAttribute("CarriedBy", -1) -- nobody can grab it mid-air
 			local chute = Instance.new("Part")
@@ -643,6 +648,59 @@ local function onRequest(player: Player, action: any, arg: any)
 			part:SetAttribute("Eat", e.eat) -- food out of the sack: drop it, then tap it to eat
 		end
 		startCarry(player, part)
+	elseif action == "AirDrop" then
+		-- Throw an Air Drop from the bag (boss 2026-12-11): a red flare lands in front of you, the helicopter drops the
+		-- crate there, and the thrower sees a short scene. The server picks the spot from where the character faces.
+		local A = (Config :: any).AIR_DROP
+		local root = rootOf(player)
+		local raft = RaftService.GetPlayRaft(player)
+		if not root or not raft or player:GetAttribute("InLobby") == true or player:GetAttribute("InCutscene") ~= nil then
+			return
+		end
+		if now - (lastAirDrop[player] or 0) < A.Cooldown or not InventoryService.Remove(player, "SupplyDrop", 1) then
+			return
+		end
+		lastAirDrop[player] = now
+		local flat = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+		flat = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, -1)
+		local spot = Vector3.new(root.Position.X, Config.RAFT_DECK_Y, root.Position.Z) + flat * A.Throw
+		local flare = Instance.new("Part")
+		flare.Name = "AirDropFlare"
+		flare.Shape = Enum.PartType.Ball
+		flare.Size = Vector3.new(1, 1, 1)
+		flare.Color = Color3.fromRGB(255, 60, 50)
+		flare.Material = Enum.Material.Neon
+		flare.Anchored = true
+		flare.CanCollide = false
+		flare.CanQuery = false
+		flare.CFrame = CFrame.new(root.Position + Vector3.new(0, 2, 0))
+		local smoke = Instance.new("Smoke")
+		smoke.Color = Color3.fromRGB(255, 70, 60)
+		smoke.Size = 3
+		smoke.RiseVelocity = 8
+		smoke.Opacity = 0.6
+		smoke.Parent = flare
+		flare.Parent = workspace
+		TweenService:Create(flare, TweenInfo.new(A.FlareSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.new(spot + Vector3.new(0, 0.6, 0)) }):Play()
+		task.delay(Config.SUPPLY_DROP_FLY_SECONDS / 2 + 4 + 3, function() -- until the crate has landed, plus a moment
+			flare:Destroy()
+		end)
+		carryEvent:FireClient(player, "Let", "SupplyDrop", "Thrown")
+		task.delay(A.FlareSeconds, function()
+			if raft.Parent then
+				CarryService.SupplyDrop(raft, spot)
+			else
+				InventoryService.Add(player, "SupplyDrop", 1) -- the raft is gone: give it back
+			end
+		end)
+		if A.Scene then
+			task.delay(A.FlareSeconds + A.SceneDelay, function()
+				if player.Parent == Players and raft.Parent and rootOf(player) then
+					local CutsceneService = require(script.Parent:WaitForChild("CutsceneService")) :: any
+					CutsceneService.Play({ player }, "AirDrop", CFrame.new(spot))
+				end
+			end)
+		end
 	elseif action == "Drop" then
 		letGo(player, false)
 	elseif action == "Bag" then

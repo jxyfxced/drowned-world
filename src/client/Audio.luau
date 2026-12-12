@@ -109,4 +109,16 @@ function Audio.Play(name: string, at: Vector3?, pitch: number?)
 	end)
 end
 
+-- Loads a one-shot ahead of time, so its first play doesn't have to fetch and decode it at that moment (phones).
+function Audio.Warm(name: string)
+	local t = template(name)
+	if t then
+		task.spawn(function()
+			pcall(function()
+				game:GetService("ContentProvider"):PreloadAsync({ t })
+			end)
+		end)
+	end
+end
+
 return Audio

@@ -174,7 +174,7 @@ local function buy(player: Player, item: any)
 		reason = "no gull"
 	elseif item == "SupplyDrop" and not RaftService.GetPlayRaft(player) then
 		reason = "no raft"
-	elseif item ~= "SupplyDrop" and not InventoryService.HasRoom(player, item) then
+	elseif not InventoryService.HasRoom(player, item) then
 		reason = "bag full"
 	end
 	if reason then
@@ -182,11 +182,8 @@ local function buy(player: Player, item: any)
 		return
 	end
 	InventoryService.Remove(player, "Coins", def.Price)
-	if item == "SupplyDrop" then
-		CarryService.SupplyDrop(RaftService.GetPlayRaft(player) :: Model) -- the helicopter
-	else
-		InventoryService.Add(player, item, def.Amount)
-	end
+	-- An Air Drop goes in the bag now and is thrown from there (boss 2026-12-11; CarryService "AirDrop").
+	InventoryService.Add(player, item, def.Amount)
 	shopEvent:FireClient(player, "Buy", true, item)
 	if hank then
 		say(hank, "Pleasure doing business, kid!")

@@ -236,8 +236,12 @@ local function placePerches(entry: Places.Entry, origin: Vector3): { Perch }
 		return out
 	end
 	local c = bboxCentre(t)
+	-- The place is drawn Places.Sink(entry) studs lower than its template (Places.Pieces, PlacesView), so the roofs
+	-- are too. Without it iguanas and dogs stood that many studs up in the air over the roof (boss 2026-12-11:
+	-- "lizards and dogs in air"). Roofs that end up under the water are dropped by perchesIn. Not tested.
+	local sink = Places.Sink(entry)
 	local function toWorld(cf: CFrame): CFrame
-		return cf + Vector3.new(centre.X - c.X, 0, centre.Z - c.Z)
+		return cf + Vector3.new(centre.X - c.X, -sink, centre.Z - c.Z)
 	end
 	local tagged = false
 	for _, d in t:GetDescendants() do

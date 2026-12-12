@@ -53,6 +53,9 @@ gear.ScubaGear = true
 gear.AirTank = true
 gear.Slingshot = true -- kept like gear: no bag slot
 gear.GullTraining = true
+for name in (Config :: any).BAG_KEPT or {} do
+	gear[name] = true
+end
 local requestEvent: RemoteEvent
 local lastDrop: { [Player]: number } = {}
 local lastGive: { [Player]: number } = {}
@@ -259,11 +262,29 @@ local function onRequest(player: Player, action: any, item: any)
 		requestEvent:FireClient(player, "Drop", false, "not in your bag")
 		return
 	end
-	if packIndex[item] or gear[item] or item == "MissingBoard" then -- the board: one per base, place it instead
+	-- Boss 2026-12-11: coins, medkits, tanks, scuba, slingshot, weapons and armor can be dropped too (BAG_NO_DROP stays)
+	if packIndex[item] or ((Config :: any).BAG_NO_DROP or {})[item] or item == "MissingBoard" then -- the board: one per base, place it instead
 		requestEvent:FireClient(player, "Drop", false, "keep your pack")
 		return
 	end
-	InventoryService.Remove(player, item, InventoryService.Get(player, item))
+	local amount = InventoryService.Get(player, item)
+	if not InventoryService.Remove(player, item, amount) then
+		return
+	end
+	-- Boss 2026-12-11 "usable or dropped": the stack lands on the ground by you, to pick up again (BAG_DROP_LOOSE).
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if (Config :: any).BAG_DROP_LOOSE and root and root:IsA("BasePart") then
+		local CarryService = require(script.Parent:WaitForChild("CarryService")) :: any
+		local RaftService = require(script.Parent:WaitForChild("RaftService")) :: any
+		local at = root.Position + root.CFrame.LookVector * 3
+		local ok = pcall(CarryService.Spawn, RaftService.GetPlayRaft(player), item, amount, at)
+		if not ok then
+			InventoryService.Add(player, item, amount) -- could not lay it down: back in the bag
+			requestEvent:FireClient(player, "Drop", false, "not in your bag")
+			return
+		end
+	end
 	requestEvent:FireClient(player, "Drop", true, item)
 end
 
