@@ -29,8 +29,14 @@ local function setAnims(character: Model)
 			for _, a in folder:GetChildren() do
 				if a:IsA("Animation") then
 					i += 1
-					local id = ids[math.min(i, #ids)]
-					a.AnimationId = "rbxassetid://" .. id
+					if i > #ids then
+						-- An extra variant (the default idle's look-around, Animation2): the Animate script rolls a
+						-- random variant at every loop end and restarts the track when it picks another one, so a
+						-- standing player kept "doing an animation". One Animation = one steady loop.
+						a:Destroy()
+					else
+						a.AnimationId = "rbxassetid://" .. ids[i]
+					end
 				end
 			end
 		end
