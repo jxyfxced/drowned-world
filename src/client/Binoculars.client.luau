@@ -31,6 +31,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local Voice = require(script.Parent:WaitForChild("Voice")) -- Old Gus says his line out loud
 
 local P = Config.PEEK
 local B = Config.BINO
@@ -967,7 +968,8 @@ peek.OnClientEvent:Connect(function(kind: any, npc: any, line: any, name: any)
 	TweenService:Create(cam, TweenInfo.new(6, Enum.EasingStyle.Sine), { CFrame = CFrame.lookAt(face + dir * math.max(2, far - 1.4) + Vector3.new(0, 0.2, 0), aim) }):Play()
 	ghost(true) -- you stand where the camera is: hide yourself (only on your screen) so he fills the shot
 	-- the words appear a few at a time, then the big button pops up (and bounces now and then)
-	local text = tostring(line)
+	local text = Voice.Fill(tostring(line))
+	Voice.Say("OldGus", text, { at = head, interrupt = true })
 	task.spawn(function()
 		for i = 1, #text do
 			if token ~= sceneToken then

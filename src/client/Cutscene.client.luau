@@ -77,6 +77,11 @@ flash.Parent = gui
 -- Sound: music under the whole cutscene, one-shot effects per shot (Config.CUTSCENE_SFX).
 local SoundService = game:GetService("SoundService")
 local Audio = require(script.Parent:WaitForChild("Audio"))
+-- Captions are spoken (Voice.luau): the speaker line picks the voice (Juno = radio, a dated line = the narrator).
+local Voice = require(script.Parent:WaitForChild("Voice"))
+local function spoken(caption: string?): boolean
+	return caption ~= nil and caption ~= Config.GAME_TITLE and not string.match(caption, "^ACT %u+$")
+end
 local music = Instance.new("Sound")
 music.Name = "CutsceneMusic"
 music.SoundGroup = Audio.Group("Story")
@@ -337,6 +342,14 @@ local function play(id: string, anchor: CFrame, token: number)
 		music:Play()
 	end
 	TweenService:Create(music, TweenInfo.new(1.5), { Volume = Config.CUTSCENE_MUSIC_VOLUME }):Play()
+	-- load the spoken lines ahead, so each one starts with its shot
+	local lines = {}
+	for _, sh in def.Shots do
+		if spoken(sh.Caption) then
+			table.insert(lines, { Voice.CastFor(sh.Speaker), sh.Caption :: string })
+		end
+	end
+	Voice.Prefetch(lines)
 	local started = os.clock()
 	local shown = 0
 	RunService:BindToRenderStep("DrownedCutscene", Enum.RenderPriority.Camera.Value + 1, function()
@@ -401,7 +414,11 @@ local function play(id: string, anchor: CFrame, token: number)
 				local stage = if s.Stage then anchor * s.Stage else nil
 				task.spawn(CutsceneSets.Build, s.Set, f, anchor, at, s.SetSeconds or s.Duration, stage, s.Marks)
 			end
-			captionLabel.Text = s.Caption or ""
+			captionLabel.Text = if s.Caption then Voice.Fill(s.Caption) else ""
+			if spoken(s.Caption) then
+				-- the radio shots already play their own static (sfx "Radio" above)
+				Voice.Say(Voice.CastFor(s.Speaker), s.Caption :: string, { priority = 3, interrupt = true, maxWait = 1.5, crackle = false })
+			end
 			speakerLabel.Text = s.Speaker or ""
 			fade(captionLabel, if s.Caption then 0 else 1)
 			fade(speakerLabel, if s.Speaker then 0 else 1)
@@ -430,6 +447,7 @@ end
 local function skipNow()
 	local token = currentToken
 	if token then
+		Voice.Stop()
 		remote:FireServer("Skip", token)
 		finish(token)
 	end

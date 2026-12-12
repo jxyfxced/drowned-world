@@ -13,7 +13,8 @@
 -- Badges also read BestDay and Wins (SaveService attributes).
 --
 -- Remotes.Progress:
---   client -> server: ("Advent") = open today's calendar door | ("Claim", questId) | ("Code", text) | ("Setting", "Music"|"Sounds"|"HideButtons"|"FirstPerson", on) | ("Hello")
+--   client -> server: ("Advent") = open today's calendar door | ("Claim", questId) | ("Code", text) | ("Setting", "Music"|"Sounds"|"HideButtons"|"FirstPerson", on) |
+--                     ("Setting", "StoryVoice", "F"|"M"|"N"|"") ("" = guess from the avatar; StoryVoiceService) | ("Hello")
 --   server -> client: ("State", state) after any change; ("Badge", badgeId) when one is earned;
 --                     ("Code", ok, pearlsOrReason); ("Advent", door, tickets) when a door opens
 --   state = { Day, Quests = { {Id, Icon, Text, Goal, Pearls, Have, Claimed} }, Badges = { [id] = true },
@@ -262,6 +263,9 @@ local function onRequest(player: Player, action: any, a: any, b: any)
 		end
 		player:SetAttribute("Set" .. a, b)
 		push(player)
+	elseif action == "Setting" and a == "StoryVoice" and (b == "F" or b == "M" or b == "N" or b == "") then
+		pr.StoryVoice = b
+		player:SetAttribute("SetStoryVoice", b) -- StoryVoiceService turns it into StoryVoice
 	end
 end
 
@@ -316,6 +320,7 @@ local function onPlayerAdded(player: Player)
 			player:SetAttribute("SetSounds", pr.Sounds)
 			player:SetAttribute("SetHideButtons", pr.HideButtons)
 			player:SetAttribute("SetFirstPerson", pr.FirstPerson)
+			player:SetAttribute("SetStoryVoice", pr.StoryVoice)
 			checkBadges(player, pr)
 		end
 		push(player)

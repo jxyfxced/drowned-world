@@ -16,6 +16,7 @@ local ORDER = {
 	"HitMarkerService",
 	"CombatFeelService", -- dodge i-frames, combo damage, hit feel (Config.COMBAT_FEEL)
 	"BossVoiceService",
+	"StoryVoiceService", -- StoryVoice F/M/N per player: Settings pick, else a guess from the avatar (Voice.luau, StoryWords)
 	"InventoryService",
 	"RaftService",
 	"SupplyBenchService",

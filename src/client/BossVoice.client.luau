@@ -1,7 +1,8 @@
 --!strict
 -- Bosses talk (A-AI 2026-12-09; lines src/shared/BossVoices.luau, sent by BossVoiceService).
 -- Remotes.BossVoice (bossKey, line, at: BasePart): a short reaction noise, then the line spoken with Roblox
--- text-to-speech in that boss's voice (quieter the further away you are), and a caption "Big Sal: ..." above the hotbar.
+-- text-to-speech in that boss's voice (Config.VOICES Boss_<key>, heard from the boss in 3D), and a caption "Big Sal: ..."
+-- above the hotbar. Lines may use the story words ({kid}, {they}...: StoryWords.luau).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,18 +14,8 @@ local BossVoices = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BossVoice") :: RemoteEvent
 
--- One speaker for all boss lines (2D: the volume follows distance by hand, so no listener setup is needed).
-local output = Instance.new("AudioDeviceOutput")
-output.Name = "BossVoiceOut"
-output.Parent = SoundService
-local tts = Instance.new("AudioTextToSpeech")
-tts.Name = "BossVoiceTTS"
-tts.AutoLocalize = true
-tts.Parent = SoundService
-local wire = Instance.new("Wire")
-wire.SourceInstance = tts
-wire.TargetInstance = output
-wire.Parent = tts
+-- Spoken through the shared voice chain (Voice.luau: EQ, compressor, a touch of room), in 3D from the boss.
+local Voice = require(script.Parent:WaitForChild("Voice"))
 
 -- Caption ------------------------------------------------------------------------------------------------------------
 local gui = Instance.new("ScreenGui")
@@ -67,23 +58,17 @@ local function showCaption(name: string, line: string)
 end
 
 -- Voice ---------------------------------------------------------------------------------------------------------------
-local function volumeAt(at: BasePart): number
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then
-		return 1
-	end
-	local d = (root.Position - at.Position).Magnitude
-	return math.clamp(1.6 - d / BossVoices.Hear * 1.4, 0.25, 1.6)
-end
-
 local function speak(bossKey: string, line: string, at: BasePart)
 	local boss = BossVoices.Bosses[bossKey]
 	if not boss then
 		return
 	end
+	line = Voice.Fill(line)
 	showCaption(boss.Name, line)
 	player:SetAttribute("LastBossLine", line) -- for tests
-	local vol = volumeAt(at)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local d = if root and root:IsA("BasePart") then (root.Position - at.Position).Magnitude else 0
+	local vol = math.clamp(1.6 - d / BossVoices.Hear * 1.4, 0.25, 1.6) -- the grunt (a plain Sound) still fades by hand
 	if boss.Grunt ~= "" then
 		local s = Instance.new("Sound")
 		s.SoundId = boss.Grunt
@@ -100,25 +85,7 @@ local function speak(bossKey: string, line: string, at: BasePart)
 			end
 		end)
 	end
-	task.spawn(function()
-		if tts.IsPlaying then
-			tts:Pause()
-		end
-		tts.Text = line
-		tts.VoiceId = boss.VoiceId
-		tts.Pitch = boss.Pitch
-		tts.Speed = boss.Speed
-		tts.Volume = vol
-		tts.TimePosition = 0
-		local ok, status = pcall(function()
-			return tts:LoadAsync()
-		end)
-		if ok and status == Enum.AssetFetchStatus.Success then
-			tts:Play()
-		else
-			warn("[BossVoice] text-to-speech didn't load:", status)
-		end
-	end)
+	Voice.Say("Boss_" .. bossKey, line, { priority = 2, at = at, range = BossVoices.Hear, maxWait = 2, volume = 1.3 })
 end
 
 remote.OnClientEvent:Connect(function(bossKey: any, line: any, at: any)

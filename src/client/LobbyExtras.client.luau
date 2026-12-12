@@ -377,7 +377,7 @@ calNote.Name = "Note"
 
 -- ⚙️ Settings: music, sounds, a code box, 🎥 first / third person (CameraView.client), and the 🎮 Controls screen (the only way to it: brother A 2026-12-11
 -- "controls are only in settings").
-local setPanel = panel("Settings", "⚙️", 460, 440)
+local setPanel = panel("Settings", "⚙️", 460, 510)
 local toggles: { [string]: TextButton } = {}
 for i, name in { "Music", "Sounds" } do
 	local r = Instance.new("Frame")
@@ -464,6 +464,34 @@ controlsOpen.Activated:Connect(function()
 	setPanel.Visible = false -- the Controls screen sits under the lobby panels
 	HudBus.Toggle("Controls")
 end)
+-- 🗣️ Story voice: three picture buttons (girl / boy / kid). Your pick picks the story words and voices and is saved;
+-- tap it again to go back to automatic (StoryVoiceService guesses from your avatar; the guess is never shown).
+local voiceRow = Instance.new("Frame")
+voiceRow.Position = UDim2.new(0, 16, 0, 390)
+voiceRow.Size = UDim2.new(1, -32, 0, 60)
+voiceRow.Parent = setPanel
+UiTheme.Row(voiceRow)
+local voiceWord = text(voiceRow, "🗣️ Voice", UDim2.fromScale(0.04, 0.15), UDim2.fromScale(0.34, 0.7))
+voiceWord.TextXAlignment = Enum.TextXAlignment.Left
+local voiceButtons: { [string]: TextButton } = {}
+for i, pick in { { "F", "👧" }, { "M", "👦" }, { "N", "🧒" } } do
+	local b = Instance.new("TextButton")
+	b.Name = "Voice" .. pick[1]
+	b.AnchorPoint = Vector2.new(1, 0.5)
+	b.Position = UDim2.new(1, -8 - (3 - i) * 64, 0.5, 0)
+	b.Size = UDim2.new(0, 56, 0.8, 0)
+	b.TextScaled = true
+	b.Text = pick[2]
+	b.Parent = voiceRow
+	UiTheme.Button(b, "off")
+	b.Activated:Connect(function()
+		local now = player:GetAttribute("SetStoryVoice")
+		local want = if now == pick[1] then "" else pick[1]
+		player:SetAttribute("SetStoryVoice", want) -- shows now; the server saves it and sets the same value
+		remote:FireServer("Setting", "StoryVoice", want)
+	end)
+	voiceButtons[pick[1]] = b
+end
 -- At sea the lobby screen is off, so the ⚙️ HUD button shows the same panel on a screen of its own.
 local seaGui = Instance.new("ScreenGui")
 seaGui.Name = "SettingsAtSea"
@@ -501,10 +529,15 @@ local function applySettings()
 		UiTheme.Button(t, if on then "go" else "off")
 	end
 	viewButton.Text = if player:GetAttribute("SetFirstPerson") == true then "1st person" else "3rd person"
+	local pick = player:GetAttribute("SetStoryVoice")
+	for key, b in voiceButtons do
+		UiTheme.Button(b, if pick == key then "go" else "off")
+	end
 end
 player:GetAttributeChangedSignal("SetFirstPerson"):Connect(applySettings)
 player:GetAttributeChangedSignal("SetMusic"):Connect(applySettings)
 player:GetAttributeChangedSignal("SetSounds"):Connect(applySettings)
+player:GetAttributeChangedSignal("SetStoryVoice"):Connect(applySettings)
 applySettings()
 
 -- The boards in the world that differ per player.

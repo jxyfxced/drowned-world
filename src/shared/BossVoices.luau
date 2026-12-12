@@ -3,7 +3,8 @@
 -- personality, reaction sounds, 2-4 lines, the 4th usually rare". Lines 1-3 are picked at random; line 4 is rare
 -- (RareChance). BossVoiceService picks and sends; BossVoice.client.luau speaks it (Roblox text-to-speech) + caption.
 -- Voice: AudioTextToSpeech VoiceId (1 UK man, 3/5 US man, 9/10 retro, 11 host), Pitch in semitones (-12..12),
--- Speed 0.5..2. Grunt = a short sound played first (a reaction noise), "" = none.
+-- Speed 0.5..2 (Config.VOICES Boss_<key> wins when it has an entry). Grunt = a short sound played first (a reaction
+-- noise), "" = none. Lines may use the story words {kid} {they} {them} {their} (StoryWords.luau: girl/boy/kid ...).
 
 export type Boss = {
 	Name: string,
@@ -35,9 +36,9 @@ BossVoices.Bosses = {
 			Attack = { "Take out the trash!", "Cool off!", "Heads up!", "Pressure's up!" },
 			Hurt = { "Ow! My valve!", "Hey, that's city property!", "I'm calling the landlord!" },
 			Low = { "I can't... let go...", "Just a little more water...", "Mama always said I was stubborn." },
-			Comeback = { "Not yet, kid!", "I'm not done!", "Just one more sip...", "The water says I stay!" },
+			Comeback = { "Not yet, {kid}!", "I'm not done!", "Just one more sip...", "The water says I stay!" },
 			Beaten = { "I just wanted to keep them safe.", "Take the crates. Take care of them.", "Tell the kids on the third floor... I'm sorry." },
-			PlayerDown = { "Stay down, kid.", "Told you.", "Somebody get that kid a towel." },
+			PlayerDown = { "Stay down, {kid}.", "Told you.", "Somebody get that {kid} a towel." },
 			Taunt = { "Phew! Hot day for this.", "That all you got?", "Come on, come on!", "I've fixed tougher leaks than you." },
 		},
 	},
@@ -54,7 +55,7 @@ BossVoices.Bosses = {
 			Low = { "Two-minute warning!", "The Sharks are... losing...", "Final score... unknown." },
 			Comeback = { "Overtime!", "We're going to overtime!", "The crowd goes wild!", "Nobody leaves early!" },
 			Beaten = { "Game over. Drive home safe.", "That's the final buzzer!", "Thanks for coming. Please... find the exits." },
-			PlayerDown = { "Sacked!", "And they're down!", "Somebody check the injury report." },
+			PlayerDown = { "Sacked!", "And they're down!", "Somebody check on {them}!" },
 			Taunt = { "Give me a clap! Clap clap!", "The crowd goes... clack clack!", "Is that the best play?", "Wave! Everybody do the wave!" },
 		},
 	},
@@ -69,12 +70,12 @@ BossVoices.Bosses = {
 		Lines = {
 			Wake = { "Hssss! This is MY tower!", "Hard hats on! Hssss!", "Nobody passes the tower!", "Shift starts... NOW!" },
 			Attack = { "Snip snap!", "Tail coming through!", "Hssss! Gotcha!", "Coffee break is OVER!" },
-			Hurt = { "Ow! My flap!", "Hey! Watch the throat!", "Hssss!", "Safety first, kid!" },
+			Hurt = { "Ow! My flap!", "Hey! Watch the throat!", "Hssss!", "Safety first, {kid}!" },
 			Low = { "So... sleepy... sun...", "My hat... is slipping...", "Who... am I...?" },
 			Comeback = { "Now I'm REALLY mad! Hssss!", "Back to work!", "Snap snap SNAP!", "Overtime, hssss!" },
 			Beaten = { "Hssss... huh? Where am I?", "My head... my hat...", "I... I remember..." },
 			PlayerDown = { "Clocked out!", "Hssss! Lunch break!", "Shift over for you!" },
-			Taunt = { "Hard hat on tight! Hssss!", "Too slow, kid!", "Mmm, bugs! Hssss!", "Safety first... for ME!" },
+			Taunt = { "Hard hat on tight! Hssss!", "Too slow, {kid}!", "Mmm, bugs! Hssss!", "Safety first... for ME!" },
 		},
 	},
 } :: { [string]: Boss }

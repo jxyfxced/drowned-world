@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Voice = require(script.Parent:WaitForChild("Voice")) -- panels and broadcasts are spoken too
 
 type Beat = { Title: string, Text: string, Speaker: string?, Next: string? }
 
@@ -111,7 +112,8 @@ local function showPage(i: number)
 	page = i
 	local beat = panels[i]
 	introTitle.Text = beat.Title
-	introText.Text = beat.Text
+	introText.Text = Voice.Fill(beat.Text)
+	Voice.Say(Voice.CastFor(beat.Speaker), beat.Text, { interrupt = true })
 	local dots = {}
 	for j = 1, #panels do
 		table.insert(dots, if j == i then "●" else "○")
@@ -127,6 +129,7 @@ end
 
 local function closeIntro()
 	page = 0
+	Voice.Stop()
 	intro.Visible = false
 end
 
@@ -203,6 +206,9 @@ local function openRadio(act: number)
 	local mine = showing
 	cardTitle.Text = `📻  {beat.Title}`
 	local body = if beat.Next then `{beat.Text}\n\n▶ {beat.Next}` else beat.Text
+	body = Voice.Fill(body)
+	-- Juno reads it over the radio (static, band-pass), then what to do next
+	Voice.Say("Juno", if beat.Next then `{beat.Text} {beat.Next}` else beat.Text, { interrupt = true, maxWait = 3 })
 	cardText.Text = body
 	cardText.MaxVisibleGraphemes = 0
 	card.Visible = true

@@ -518,6 +518,7 @@ end
 
 local function say(model: Model, text: string)
 	local b = Instance.new("BillboardGui")
+	b.Name = "SayBubble" -- VoiceBubbles.client reads it out when the model has VoiceCast
 	b.Size = UDim2.fromOffset(170, 40)
 	b.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
 	b.Adornee = model:FindFirstChild("Head") or model.PrimaryPart
@@ -576,6 +577,7 @@ local function beat(m: Mutant, by: Player?)
 			if dizzy then
 				dizzy:Play(0.15, 1, if dizzy.Length > 0 then dizzy.Length / C.DizzySeconds else 1)
 			end
+			model:SetAttribute("VoiceCast", "Townsfolk") -- a person again: spoken (Config.VOICES)
 			say(model, C.TurnBackLines[rng:NextInteger(1, #C.TurnBackLines)])
 			if dizzy and dizzy.Length > 0 then
 				task.wait(C.DizzySeconds * 0.97)

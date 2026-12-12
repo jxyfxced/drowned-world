@@ -2453,6 +2453,73 @@ local Config = {
 	-- (Audio.luau): every sound plays in a group; groups set the balance, the music ducks under cutscenes and goes
 	-- muffled underwater. All Pro Sound Effects / APM tracks from the Creator Store (licensed by Roblox for every game).
 	AUDIO_GROUPS = { Music = 0.45, Ambience = 0.6, Sfx = 0.8, Voice = 1, Story = 1 }, -- Story = cutscene music + effects -- master volume per group
+
+	-- Voices (A-AI 2026-12-12, brother A: "change voices in game too, clear and high quality and clean; story adapts to
+	-- the player's gender"). Every spoken line goes through src/client/Voice.luau: Roblox text-to-speech -> EQ (mud cut,
+	-- presence lift) -> compressor -> a touch of room (outdoors, bosses) or a radio band-pass + grit (radio, news, alerts)
+	-- -> fader -> your speakers (or a 3D emitter on the speaker's head). Music and loud effects dip while a line plays.
+	-- Engine voices (AudioTextToSpeech VoiceId, docs "list of artificial voices"): 1 UK man, 2 UK woman, 3 US man #1,
+	-- 4 US woman #1, 5 US man #2, 6 US woman #2, 7 AU man, 8 AU woman, 9/10 retro, 11 host.
+	-- Cast: VoiceId, Pitch (semitones -12..12), Speed (0.5..2), Preset (VOICE_PRESETS). Narrator / Player have _F/_M/_N
+	-- versions picked from the player's StoryVoice ("F" | "M" | "N"; StoryVoiceService). Boss_<key> = BossVoices keys
+	-- (a boss with no entry here uses its BossVoices VoiceId/Pitch/Speed with the "Boss" chain).
+	VOICES = {
+		Narrator_F = { VoiceId = "2", Pitch = 0, Speed = 0.95, Preset = "Clean" }, -- UK woman: the warmest storyteller voice
+		Narrator_M = { VoiceId = "1", Pitch = -1, Speed = 0.95, Preset = "Clean" }, -- UK man: clear, calm storyteller
+		Narrator_N = { VoiceId = "11", Pitch = 0, Speed = 0.95, Preset = "Clean" }, -- host voice: friendly, not a "he" or "she"
+		Player_F = { VoiceId = "4", Pitch = 3, Speed = 1, Preset = "Clean" }, -- US woman #1 pitched up: a girl
+		Player_M = { VoiceId = "3", Pitch = 4, Speed = 1, Preset = "Clean" }, -- US man #1 pitched up: a boy
+		Player_N = { VoiceId = "11", Pitch = 3, Speed = 1, Preset = "Clean" }, -- host voice pitched up: a kid
+		Juno = { VoiceId = "4", Pitch = 0, Speed = 0.95, Preset = "Radio" }, -- Last City radio: the crispest US woman
+		News = { VoiceId = "5", Pitch = 0, Speed = 1, Preset = "Radio" }, -- Channel 6 anchor: steady US man
+		Alert = { VoiceId = "9", Pitch = 0, Speed = 0.9, Preset = "Radio" }, -- emergency alert: the robot voice
+		Lou = { VoiceId = "7", Pitch = -3, Speed = 0.92, Preset = "Outdoor" }, -- Captain Lou, old shrimper (AU man, lower)
+		OldGus = { VoiceId = "1", Pitch = -5, Speed = 0.9, Preset = "Clean" }, -- Old Gus: old man, slow
+		Townsfolk = { VoiceId = "7", Pitch = 0, Speed = 1, Preset = "Outdoor" }, -- people who turn back from mutants
+		Rex = { VoiceId = "3", Pitch = -3, Speed = 0.9, Preset = "Outdoor" }, -- Iggy Rex as a man again (the pipe foreman)
+		Helper_Hank = { VoiceId = "3", Pitch = -2, Speed = 1, Preset = "Outdoor" },
+		Helper_Rosa = { VoiceId = "8", Pitch = 0, Speed = 1, Preset = "Outdoor" },
+		Helper_CoachDale = { VoiceId = "5", Pitch = 0, Speed = 1.1, Preset = "Outdoor" },
+		Helper_NurseJune = { VoiceId = "6", Pitch = 1, Speed = 0.95, Preset = "Outdoor" },
+		Helper_GrandpaJoe = { VoiceId = "1", Pitch = -4, Speed = 0.88, Preset = "Outdoor" },
+		Helper_Mo = { VoiceId = "3", Pitch = 2, Speed = 1.05, Preset = "Outdoor" },
+		Boss_BigSal = { VoiceId = "5", Pitch = -5, Speed = 0.9, Preset = "Boss" },
+		Boss_Shellback = { VoiceId = "9", Pitch = 2, Speed = 1.1, Preset = "BossRadio" }, -- a stadium PA: the radio sound fits
+		Boss_Iggy = { VoiceId = "3", Pitch = -6, Speed = 0.95, Preset = "Boss" },
+	},
+	-- Level trim per VoiceId: each engine voice comes out at its own loudness (peaks 0.19-0.49 measured in Studio
+	-- 2026-12-12), so every voice reaches the compressor at about the same level.
+	VOICE_TRIM = { ["1"] = 1, ["2"] = 1.25, ["3"] = 1.6, ["4"] = 1.5, ["5"] = 1.9, ["6"] = 2.2, ["7"] = 1.2, ["8"] = 1.35,
+		["9"] = 1.1, ["10"] = 1.1, ["11"] = 1 },
+	-- Chains. Mud = EQ cut 180-450 Hz (dB); Air = lift above 2.5 kHz (dB); Room = reverb wet level (dB, nil = dry) and
+	-- Decay (s); Radio = band-pass 350-3200 Hz; Drive = distortion grit 0..1.
+	VOICE_PRESETS = {
+		Clean = { Mud = -3, Air = 2.5 },
+		Outdoor = { Mud = -3, Air = 2, Room = -24, Decay = 0.4 },
+		Boss = { Mud = -2, Air = 2, Room = -15, Decay = 1.1 },
+		Radio = { Mud = 0, Air = 0, Radio = true, Drive = 0.12 },
+		BossRadio = { Mud = 0, Air = 0, Radio = true, Drive = 0.18, Room = -14, Decay = 1.4 },
+	},
+	VOICE_COMPRESSOR = { Threshold = -20, Ratio = 4, Attack = 0.005, Release = 0.15, MakeupGain = 6 },
+	VOICE_DUCK = { Music = -8, Story = -6, Ambience = -5, Sfx = -3 }, -- dB dip per sound group while a line plays
+	VOICE_3D = { Full = 12, Half = 60, Range = 100 }, -- studs: full volume, half volume, silent (people and helpers)
+	-- Roblox limits text-to-speech: about 1 + 6 x players requests a minute for the whole game, 4 a second per player.
+	-- Repeated lines stay loaded (no new request). Story lines always try; bosses need room in the budget; small talk
+	-- keeps 3 spare. A failed load pauses non-story voices for VOICE_BACKOFF seconds; the caption still shows.
+	VOICE_PER_MINUTE = 8,
+	VOICE_BACKOFF = 15,
+	VOICE_CACHE = 24, -- loaded lines kept for replays
+	-- Story words for the player (shared StoryWords.luau): {they} {them} {their} {kid} (capitalised: {They} ...).
+	STORY_WORDS = {
+		F = { they = "she", them = "her", their = "her", kid = "girl" },
+		M = { they = "he", them = "him", their = "his", kid = "boy" },
+		N = { they = "they", them = "them", their = "their", kid = "kid" },
+	},
+	-- StoryVoiceService guesses from the avatar's body part names: only these whole words count; both kinds = no guess.
+	STORY_VOICE_WORDS = {
+		F = { woman = true, women = true, girl = true, female = true, lady = true, gal = true },
+		M = { man = true, men = true, boy = true, male = true, guy = true, gentleman = true },
+	},
 	-- Music by moment (brother A 2026-12-11 "send them to the game": the picks from Roblox's own licensed packs, APM
 	-- Music, sorted by most used; every id checked to load in Studio). Quiet under everything (Roblox's sound pages:
 	-- music about 0.2). Day = a playlist with quiet gaps (DayGap seconds) so the sea and wind carry the scene between
