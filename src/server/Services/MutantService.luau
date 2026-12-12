@@ -30,6 +30,7 @@ local GearService = require(script.Parent:WaitForChild("GearService"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local MutationService = require(script.Parent:WaitForChild("MutationService"))
 
 local MutantService = {}
 
@@ -464,6 +465,12 @@ function MutantService.Spawn(line: string, stage: number, area: Area, group: str
 	if not (def and model and root) then
 		return nil
 	end
+	-- a mutated one (MutationService rolls; Config.MUTATIONS): its own copy of the stage, tougher
+	local mut = MutationService.Apply(model, line, area.cf.Position)
+	if mut and mut.Health then
+		def = table.clone(def)
+		def.Health = math.floor(def.Health * mut.Health + 0.5)
+	end
 	local m: Mutant = {
 		model = model,
 		root = root,
@@ -566,6 +573,7 @@ local function beat(m: Mutant, by: Player?)
 		InventoryService.Add(by, "Coins", C.CoinsPerStage * m.stage)
 		HitMarkerService.Show(by, m.root.Position + Vector3.new(0, 3, 0), `+{C.CoinsPerStage * m.stage} coins`)
 	end
+	MutationService.Beaten(model, by) -- a mutated one's extra loot
 	beatenEvent:Fire(m.group, by)
 	for _, d in model:GetDescendants() do
 		if d.Name == "WeakGlow" then
@@ -654,6 +662,10 @@ local function evolve(m: Mutant)
 		ball:Destroy()
 		if mutants[m.model] ~= m or m.state ~= "Evolve" then
 			return
+		end
+		local mutation = m.model:GetAttribute("Mutation")
+		if typeof(mutation) == "string" then
+			MutationService.Force(mutation) -- it keeps its mutation when it grows
 		end
 		local newer = MutantService.Spawn(m.line, m.stage + 1, m.area, m.group, m.pos)
 		mutants[m.model] = nil

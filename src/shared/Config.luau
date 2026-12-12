@@ -1531,6 +1531,111 @@ local Config = {
 		RunSpeed = 7, -- studs/s: faster than this = the Run gait (Walk from 0.6)
 		LookRange = 40, -- studs: it watches the nearest player this close
 	},
+	-- Mutations (MutationService + Mutations.client; story.md "Mutations"; brother A 2026-12-12 phone test: "everything
+	-- that's in the game ... some type of mutation ... so enemies look cool ... more connected so it looks alive").
+	-- Deepwell gunk in the flood water glues bits of drowned things onto the creatures living in it. When a mimic,
+	-- bird, iguana or mutant appears, the server rolls: chance = Chance + FarChance x how far from the crew's town
+	-- (0 at the town, 1 at FarStuds) + NightChance at night, at most MaxChance. Never a lock: any mutation can show up
+	-- on day 1 near town, just rarely. Each one: a look (pieces drawn by Mutations.client, on top of whatever model the
+	-- creature has, so remade models keep them) and one twist: Health x (tougher), Speed x (mimics), Move (Spit = a red
+	-- circle under you, then a glob lands; Zap = a red ring round it, then a zap), Drop (extra loot to the one who beats
+	-- it). Seen within SeenRange (birds: SeenRangeSky) = its notebook card (J, Guide) unlocks for good (Progress stat
+	-- "Saw_<id>"). Host = "Mimic" | "Bird" | "Iguana" | a MUTANTS line ("Soggy", "Crab", "Raccoon", "Deepling").
+	-- Look pieces: Mesh = "Part/<CreatureParts key>/<piece name>" or a key of Meshes below; Chest = a mini mimic chest
+	-- (MIMIC_LIFE); Eyes = two googly eyes that follow the nearest player. At = spot as a share of the host's half size
+	-- from its middle (mimics: the chest box; On = "lid" = on top of the clanking lid); Fit = width as a share of the
+	-- host's width (FitY: height); Stretch = extra scale per axis; Rot = degrees; Anim = Skitter | Wobble | Rattle | Breathe | Pulse | Flap | Snap | Sway.
+	MUTATIONS = {
+		Enabled = true,
+		Chance = 0.05, -- near the town, by day
+		FarChance = 0.25, -- added at FarStuds from the crew's town
+		NightChance = 0.12, -- added at night
+		MaxChance = 0.45,
+		FarStuds = 1100,
+		SeenRange = 45, -- studs: this close and you saw it (its notebook card unlocks)
+		SeenRangeSky = 90, -- birds fly high
+		Range = 170, -- studs from the camera: looks are posed this close (half with LiteMode)
+		Glow = Color3.fromRGB(150, 255, 120), -- the mutant sparkle (slime green)
+		Moves = {
+			Spit = { Range = 30, Every = { 6, 10 }, Tell = 1.1, Radius = 4.5, Damage = 6, Fly = 0.35, Height = 10 },
+			Zap = { Range = 14, Every = { 7, 11 }, Tell = 1.2, Radius = 9, Damage = 5 },
+		},
+		-- Meshes not in Rigs.CreatureParts: Id, Tex, Size (the mesh's own size, for the SpecialMesh scale).
+		Meshes = {
+			Barnacle = { Id = "129520629175444", Tex = "131802913195025", Size = Vector3.new(1, 0.558, 0.988) }, -- MUTANTS.BarnacleMesh
+			Can = { Id = "123073385015754", Tex = "71818847844378", Size = Vector3.new(3, 3.729, 2.651) }, -- Big Sal's barnacle trash can
+			Cone = { Id = "76473940697931", Tex = "123905350387616", Size = Vector3.new(1.809, 3, 1.802) }, -- Studio AI traffic cone (assets.md 2026-12-12)
+		},
+		Order = { "LegChest", "ConeChest", "CanChest", "ChestCrab", "JellyCrab", "ShellGull", "FinLizard", "JellySoggy",
+			"TrashCoon", "ClawDeepling" },
+		List = {
+			LegChest = { Host = "Mimic", Name = "Crab-Leg Mimic", Icon = "🦀", Text = "A chest on crab legs. So fast!",
+				Speed = 1.6, Drop = { Scrap = 2 }, Look = {
+					{ Mesh = "Part/Crab/left legs", At = Vector3.new(-0.75, -0.85, 0), Fit = 0.55, Anim = "Skitter", Side = -1 },
+					{ Mesh = "Part/Crab/right legs", At = Vector3.new(0.75, -0.85, 0), Fit = 0.55, Anim = "Skitter", Side = 1 },
+				} },
+			ConeChest = { Host = "Mimic", Name = "Cone-Head Mimic", Icon = "🚧", Text = "Wears a traffic cone. Extra tough!",
+				Health = 1.8, Drop = { Scrap = 3 }, Look = {
+					{ Mesh = "Cone", On = "lid", Fit = 0.95, FitY = true, Anim = "Wobble" },
+				} },
+			CanChest = { Host = "Mimic", Name = "Trash-Can Mimic", Icon = "🗑️", Text = "Lives in a trash can. Spits junk!",
+				Move = "Spit", SpitColor = Color3.fromRGB(140, 200, 90), Health = 1.2, Drop = { Scrap = 2, Plastic = 3 }, Look = {
+					{ Mesh = "Can", At = Vector3.new(0, -1.2, 0), Fit = 1.3, Stretch = Vector3.new(1, 0.7, 1.3), Anim = "Rattle" },
+				} },
+			ChestCrab = { Host = "Crab", Name = "Chest Crab", Icon = "📦", Text = "A crab living in a mimic chest!",
+				Health = 1.5, Drop = { Coins = 8 }, Look = {
+					{ Chest = true, At = Vector3.new(0, 0.45, 0.1), Fit = 0.7 },
+				} },
+			JellyCrab = { Host = "Crab", Name = "Glow Crab", Icon = "✨", Text = "Jelly on its back. It zaps!",
+				Move = "Zap", Drop = { Coins = 4 }, Look = {
+					{ Mesh = "Part/Neon/bell", At = Vector3.new(0, 0.8, 0.1), Fit = 0.75, Anim = "Pulse", Light = Color3.fromRGB(120, 220, 255) },
+					{ Eyes = true, At = Vector3.new(0, 1.25, -0.35), Fit = 0.13 },
+				} },
+			ShellGull = { Host = "Bird", Name = "Barnacle Gull", Icon = "🐚", Text = "A gull in a shell. Hit it more!",
+				Health = 2, Drop = { Coins = 4 }, Look = {
+					{ Mesh = "Barnacle", At = Vector3.new(0, 0.5, 0.15), Fit = 0.4, Anim = "Breathe" },
+					{ Mesh = "Barnacle", At = Vector3.new(0.25, 0.2, 0.55), Fit = 0.2, Rot = Vector3.new(0, 70, 20), Anim = "Breathe" },
+				} },
+			FinLizard = { Host = "Iguana", Name = "Fin Lizard", Icon = "🦎", Text = "A lizard with fish fins. Spits water!",
+				Move = "Spit", SpitColor = Color3.fromRGB(90, 200, 255), Drop = { Coins = 4 }, Look = {
+					{ Mesh = "Part/Fin/dorsal fin", At = Vector3.new(0, 0.95, 0.1), Fit = 0.55, FitY = true, Anim = "Sway" },
+					{ Mesh = "Part/Fin/left fin", At = Vector3.new(-0.9, -0.2, -0.3), Fit = 0.45, Anim = "Flap", Side = -1 },
+					{ Mesh = "Part/Fin/right fin", At = Vector3.new(0.9, -0.2, -0.3), Fit = 0.45, Anim = "Flap", Side = 1 },
+				} },
+			JellySoggy = { Host = "Soggy", Name = "Jelly-Lamp Soggy", Icon = "💡", Text = "A jelly lamp on its head. Zaps!",
+				Move = "Zap", Health = 1.2, Drop = { Coins = 4 }, Look = {
+					{ Mesh = "Part/Neon/bell", At = Vector3.new(0, 1.05, 0), Fit = 0.75, Anim = "Pulse", Light = Color3.fromRGB(255, 120, 230) },
+					{ Mesh = "Part/Neon/tentacle front left", At = Vector3.new(-0.3, 0.75, -0.1), Fit = 0.22, Anim = "Sway" },
+					{ Mesh = "Part/Neon/tentacle back right", At = Vector3.new(0.3, 0.75, 0.2), Fit = 0.22, Anim = "Sway" },
+					{ Eyes = true, At = Vector3.new(0, 1.2, -0.45), Fit = 0.12 },
+				} },
+			TrashCoon = { Host = "Raccoon", Name = "Trash Bandit", Icon = "🦝", Text = "A raccoon in a trash can. Tough!",
+				Health = 1.7, Drop = { Scrap = 2, Plastic = 2 }, Look = {
+					{ Mesh = "Can", At = Vector3.new(0, 0.2, 0.3), Fit = 0.75, Stretch = Vector3.new(1, 0.8, 1), Rot = Vector3.new(-12, 0, 0), Anim = "Rattle" },
+				} },
+			ClawDeepling = { Host = "Deepling", Name = "Claw Deepling", Icon = "🦞", Text = "A Deepling with a big crab claw.",
+				Health = 1.5, Drop = { Coins = 5 }, Look = {
+					{ Mesh = "Part/Clawster/left claw", At = Vector3.new(1.05, 0.05, -0.2), Fit = 0.55, FitY = true, Anim = "Snap" },
+				} },
+		} :: { [string]: any },
+	},
+	-- Mimic chests that feel alive (Mutations.client; brother A 2026-12-12: "when they move the top of the chest clanks a
+	-- little bit, not fully closes, cause the tongue and eyes are out"). A revealed mimic is drawn as a small chest from
+	-- Big Lid's pieces (Rigs.CreatureParts BigLid) over its server body (looks only). The lid rests MinOpen degrees open
+	-- (the tongue and eyes are in the way), clanks down and bounces when it moves (every StepEvery s) and now and then
+	-- when it sits (Idle s); opens wide on a bite (Strike) or a hit. Eyes in the gap follow the nearest player.
+	MIMIC_LIFE = {
+		Enabled = true,
+		Width = 3.9, -- studs: the chest's width
+		MinOpen = 9, -- degrees: never shuts further (tongue and eyes)
+		Kick = 24, -- degrees the lid pops up on a clank
+		BiteOpen = 70,
+		HitOpen = 45,
+		StepEvery = 0.42, -- seconds between clanks while it moves
+		Idle = { 1.6, 3.6 }, -- seconds between clanks while it sits
+		Bounce = 0.42, -- share of speed kept when the lid hits the tongue
+		ClankVolume = 0.35,
+	},
 	CREATURE_LIFE = {
 		Range = 140, -- studs from the camera
 		Every = { 2.5, 6 }, -- seconds between idle actions

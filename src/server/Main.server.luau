@@ -18,6 +18,7 @@ local ORDER = {
 	"BossVoiceService",
 	"StoryVoiceService", -- StoryVoice F/M/N per player: Settings pick, else a guess from the avatar (Voice.luau, StoryWords)
 	"InventoryService",
+	"MutationService", -- mutated creatures (Config.MUTATIONS): mimics, birds, iguanas and mutants call Apply when they spawn
 	"RaftService",
 	"SupplyBenchService",
 	"PlaceService",

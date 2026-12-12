@@ -84,6 +84,33 @@ This replaces the waiting "Barnacle Crew" proposal above with what brother A ask
   says "Huh? Where am I?" and swims off. Animals shrink back to normal and scurry into the water. No gore, never killed.
 - **Tells (so kids can dodge):** a mutant stops, shakes and glows red for half a second before it hits.
 
+### Mutations: things glued together by the flood (A-AI 2026-12-12, brother A: "everything that's in the game ... some type of mutation ... so enemies look cool ... more connected so it looks alive")
+- **Why it happens:** Hollow water is sticky with Deepwell gunk (the drilling mud from Rig 7, §1). Out in the open sea
+  and at night, where the gunk is thickest and the Hollow glow comes up, it glues bits of drowned things onto the
+  creatures living in them: a mimic that hid in a trash can keeps the can, a crab that crawled into a chest keeps the
+  chest. Nothing new is invented: every mutation mixes two things the player already met. They are the same creature,
+  only "stuck together", so they are a bit tougher or have one new trick. Beaten, the gunk washes off (it fades away)
+  and the creature acts like its normal self (people still turn back, animals scurry off).
+- **Where:** anywhere, from day 1, but rare near your town and by day; much more common far from town and at night
+  (nothing locked, only harder further out). Seeing one puts its card in the Notebook (J, Guide, MUTANTS).
+- **The ten (Config.MUTATIONS):**
+  | Mutation | Made of | Twist |
+  |---|---|---|
+  | Crab-Leg Mimic | mimic chest + crab legs | runs much faster |
+  | Cone-Head Mimic | mimic chest + traffic cone on the lid | extra tough |
+  | Trash-Can Mimic | mimic chest inside a trash can | spits junk (red circle, step out) + Plastic drop |
+  | Chest Crab | Snapper living in a mini mimic chest | tough, drops coins |
+  | Glow Crab | crab + Neon's jelly on its back | zaps round itself (red ring) |
+  | Barnacle Gull | gull/cormorant/pelican + barnacle shell | takes more hits, drops coins |
+  | Fin Lizard | iguana + Fin's fish fins | spits water from far |
+  | Jelly-Lamp Soggy | Soggy + a glowing jelly on its head | zaps round itself |
+  | Trash Bandit | raccoon in a trash can | tough, drops Scrap and Plastic |
+  | Claw Deepling | Deepling + a Clawster claw | tough, snapping claw |
+- **Alive details (same day):** every mimic is now a little chest whose lid clanks and bounces when it moves and
+  never shuts, because its tongue and eyes are in the way; the eyes peek out and follow you. Mutation pieces move on
+  their own: legs skitter, the cone wobbles, the can lid rattles, the jelly pulses and glows, fins flap, the claw snaps,
+  googly eyes follow you and blink.
+
 ### Trapped helpers (rescue; brother A 2026-12-09: "they are usually trapped and you have to kill enemies or help them however they were trapped, then a very short cutscene introduction and they teleport to your base")
 The helpers you meet at sea (Hank, Rosa, Coach Dale, Nurse June, Grandpa Joe, Mo) are survivors from the movie. Each is
 stuck on a little float by the place they ran to, and needs you:

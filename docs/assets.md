@@ -494,3 +494,6 @@ Shots (local, not in git): `C:/Users/glory/Documents/SunnyBayShots/blender-2/` (
 | Crate mimic (rigged like Big Lid: Body, Lid, Tongue1-3, Leg_FL/FR/BL/BR) | 78696518433610 | 94405727135830 | `art/blender/build_crab_lid/cratemimic.py` → `art/blender/CrateMimic.blend/.json` | MimicSkin.client over revealed mimics/raiders (BLENDER_MODELS.CrateMimic, MIMIC_SKIN) | 4 tall; 6856 tris |
 Replaced looks (still the fallback if a model fails to load): Studio AI iguana mesh 138541819134857, Studio AI saucer
 mesh 127386463372025 (+ the old v1 Blender saucer 115232574083938, no longer drawn), Studio AI mimic crate 133596853348787.
+## Mutations (A-AI 2026-12-12, branch a/mutations)
+- Traffic cone: mesh 76473940697931, texture 123905350387616 (Studio AI `generate_mesh`, 3000 tris, one piece; prompt "bright orange traffic cone with two white reflective stripes, a few small barnacles and a strand of green seaweed on it, chunky stylized cartoon, bright colors, kid friendly") → Cone-Head Mimic (`Config.MUTATIONS.Meshes.Cone`).
+- Reused (no new upload): Big Lid chest/lid/tongue pieces (every mimic's chest + Chest Crab), Snapper legs, Clawster claw, Neon bell and tentacles, Fin fins, Soggy barnacle crust, Big Sal's barnacle trash can.

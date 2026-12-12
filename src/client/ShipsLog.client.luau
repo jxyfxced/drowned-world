@@ -478,6 +478,8 @@ local function header(text: string, order: number)
 	under.Parent = h
 end
 
+local career: { [string]: number } = {} -- Career tab numbers + saved Saw_<id> mutant cards (filled below)
+
 renderers.Guide = function()
 	local order = 0
 	for _, group in Config.GLOSSARY_GROUPS :: { { Id: string, Title: string } } do
@@ -491,10 +493,26 @@ renderers.Guide = function()
 			end
 		end
 	end
+	-- Mutants (Config.MUTATIONS): a card shows once you have seen that one (player attribute / saved stat Saw_<id>)
+	local M = Config.MUTATIONS
+	order += 1
+	header("MUTANTS", order)
+	order += 1
+	local g = grid(order, UDim2.new(0.5, -3, 0, 70))
+	for i, id in M.Order :: { string } do
+		local def = M.List[id]
+		if def then
+			local key = "Saw_" .. id
+			if player:GetAttribute(key) == true or (career[key] or 0) > 0 then
+				card(g, i, def.Icon, def.Name, def.Text, 16)
+			else
+				card(g, i, "❓", "???", "Not seen yet. Look far out at night!", 16)
+			end
+		end
+	end
 end
 
--- Career numbers: the latest "State" from ProgressService (lifetime, saved).
-local career: { [string]: number } = {}
+-- Career numbers: the latest "State" from ProgressService (lifetime, saved). (career is declared above the Guide tab)
 local progressRemote: RemoteEvent? = nil
 task.spawn(function()
 	local r = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Progress", 30)
