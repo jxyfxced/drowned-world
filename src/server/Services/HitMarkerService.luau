@@ -20,6 +20,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local W = Config.WEAK_SPOTS
+local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 
 local HitMarkerService = {}
 
@@ -43,6 +44,9 @@ end
 
 -- noFeel: a number that is not this player's own swing (their pet dog's bite): no hit-stop / camera punch.
 function HitMarkerService.Show(player: Player, position: Vector3, what: number | string, noFeel: boolean?, weak: boolean?)
+	if typeof(what) == "number" and what <= 0 and ShotNow.Gun(player) then
+		what = "💦" -- a Water Cannon blast: no damage, a splash
+	end
 	if remote and player.Parent then
 		if typeof(what) == "number" then
 			local icon, power = weaponOf(player)
@@ -92,6 +96,14 @@ function HitMarkerService.Contact(player: Player, enemy: Instance, aim: any): (V
 		return from or Vector3.zero, false
 	end
 	local half = size / 2
+	-- A shooter's shot (GunService): the point the server's own ray hit, from any distance.
+	local shotAt = ShotNow.At(player)
+	if shotAt then
+		local p = cf:PointToObjectSpace(shotAt)
+		if math.abs(p.X) <= half.X + W.AimSlack and math.abs(p.Y) <= half.Y + W.AimSlack and math.abs(p.Z) <= half.Z + W.AimSlack then
+			return clampInto(cf, half, shotAt), true
+		end
+	end
 	-- the client's aim point: only a real number, on (or just off) the enemy, and within reach of the hitter
 	if typeof(aim) == "Vector3" and aim == aim and from and (aim - from).Magnitude <= W.AimReach then
 		local p = cf:PointToObjectSpace(aim)

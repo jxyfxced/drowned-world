@@ -62,6 +62,7 @@ local Services = script.Parent
 local CutsceneService = require(Services:WaitForChild("CutsceneService"))
 local HitMarkerService = require(Services:WaitForChild("HitMarkerService"))
 local GearService = require(Services:WaitForChild("GearService"))
+local ShotNow = require((Services.Parent :: Instance):WaitForChild("ShotNow")) -- shooters (GunService)
 local BossVoiceService = require(Services:WaitForChild("BossVoiceService"))
 local BossVoices = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BossVoices"))
 local InventoryService = require(Services:WaitForChild("InventoryService"))
@@ -1426,12 +1427,15 @@ local function onRequest(player: Player, action: any, target: any)
 	if action ~= "Hit" then
 		return
 	end
+	local gun = ShotNow.Gun(player) -- a shooter's shot: GunService checked range, sight and its own cooldown
 	local now = os.clock()
-	if now - (lastHit[player] or -math.huge) < Config.BOSS_HIT_COOLDOWN then
+	if not gun and now - (lastHit[player] or -math.huge) < Config.BOSS_HIT_COOLDOWN then
 		reply(player, false, "too fast")
 		return
 	end
-	lastHit[player] = now
+	if not gun then
+		lastHit[player] = now
+	end
 	local raft = RaftService.GetPlayRaft(player)
 	local fight = raft and fights[raft]
 	if not fight or fight.state ~= "Fight" then
@@ -1449,7 +1453,7 @@ local function onRequest(player: Player, action: any, target: any)
 	end
 	local tg = fight.tongue
 	if tg and target == tg.tip then
-		if (root.Position - tg.tip.Position).Magnitude > Config.BOSS_HIT_RANGE + 3 then
+		if not gun and (root.Position - tg.tip.Position).Magnitude > Config.BOSS_HIT_RANGE + 3 then
 			reply(player, false, "too far")
 			return
 		end
@@ -1468,7 +1472,7 @@ local function onRequest(player: Player, action: any, target: any)
 		reply(player, false, "closed")
 		return
 	end
-	if (root.Position - fuse.part.Position).Magnitude > Config.BOSS_HIT_RANGE + 3 then -- slack: the server sees players a bit behind
+	if not gun and (root.Position - fuse.part.Position).Magnitude > Config.BOSS_HIT_RANGE + 3 then -- slack: the server sees players a bit behind
 		reply(player, false, "too far")
 		return
 	end
@@ -1670,6 +1674,22 @@ function BossService.Init()
 	requestEvent = Instance.new("RemoteEvent")
 	requestEvent.Name = "BossRequest"
 	requestEvent.Parent = remotes
+	-- Shooters (GunService): a shot on an open weak spot (a fuse, Iggy's tongue) lands like a swing.
+	ShotNow.Register("Boss", function(inst: Instance): Instance?
+		for _, fight in fights do
+			if fight.tongue and fight.tongue.tip == inst then
+				return inst
+			end
+			for _, f in fight.fuses do
+				if f.part == inst then
+					return inst
+				end
+			end
+		end
+		return nil
+	end, function(player: Player, target: Instance, _at: Vector3)
+		onRequest(player, "Hit", target)
+	end)
 end
 
 function BossService.Start()

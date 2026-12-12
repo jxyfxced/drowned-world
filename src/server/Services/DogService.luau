@@ -32,6 +32,7 @@ local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ca
 local Places = require(Shared:WaitForChild("Places"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
+local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService"))
 local FoodService = require(script.Parent:WaitForChild("FoodService"))
 local IguanaService = require(script.Parent:WaitForChild("IguanaService"))
@@ -738,11 +739,14 @@ end
 -- Requests -----------------------------------------------------------------------------------------------------------
 
 local function onHit(player: Player, target: unknown)
+	local gun = ShotNow.Gun(player) -- a shooter's shot: GunService checked range, sight and its own cooldown
 	local now = os.clock()
-	if now - (lastHit[player] or 0) < D.HitCooldown then
+	if not gun and now - (lastHit[player] or 0) < D.HitCooldown then
 		return
 	end
-	lastHit[player] = now
+	if not gun then
+		lastHit[player] = now
+	end
 	local root = playerRoot(player)
 	if not root then
 		requestEvent:FireClient(player, "Hit", false, "dead")
@@ -761,7 +765,7 @@ local function onHit(player: Player, target: unknown)
 		requestEvent:FireClient(player, "Hit", false, "no dog")
 		return
 	end
-	if (root.Position - dog.body.Position).Magnitude > D.HitRange then
+	if not gun and (root.Position - dog.body.Position).Magnitude > D.HitRange then
 		requestEvent:FireClient(player, "Hit", false, "too far")
 		return
 	end
@@ -900,6 +904,15 @@ function DogService.Init()
 	requestEvent = Instance.new("RemoteEvent")
 	requestEvent.Name = "DogRequest"
 	requestEvent.Parent = remotes
+	-- Shooters (GunService): a shot that hits a wild dog lands like a swing (a tamed dog is never a target).
+	ShotNow.Register("Dog", function(inst: Instance): Instance?
+		local dog = if inst:IsA("Model") then dogs[inst] else nil
+		return if dog and not dog.owner then inst else nil
+	end, function(player: Player, target: Instance, _at: Vector3)
+		if CanAct.Check(player) then
+			onHit(player, target)
+		end
+	end)
 end
 
 local function loadMesh()

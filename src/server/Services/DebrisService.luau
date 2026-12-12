@@ -31,6 +31,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow")) -- the Harpoon Gun pulls debris in (GunService)
 local RareFindService = require(script.Parent:WaitForChild("RareFindService"))
 
 type DebrisInfo = {
@@ -556,12 +557,15 @@ local function onRequest(player: Player, action: any, target: any)
 		requestEvent:FireClient(player, "Hook", ok, reason)
 	end
 
+	local gun = ShotNow.Gun(player) -- a harpoon shot: GunService checked range, sight and its own cooldown
 	local now = os.clock()
-	if now - (lastHook[player] or 0) < Config.HOOK_COOLDOWN then
+	if not gun and now - (lastHook[player] or 0) < Config.HOOK_COOLDOWN then
 		reply(false, "too fast")
 		return
 	end
-	lastHook[player] = now
+	if not gun then
+		lastHook[player] = now
+	end
 
 	if typeof(target) ~= "Instance" or not target:IsA("BasePart") or not debris[target] then
 		reply(false, "not debris")
@@ -582,7 +586,7 @@ local function onRequest(player: Player, action: any, target: any)
 		reply(false, "dead")
 		return
 	end
-	if (part.Position - root.Position).Magnitude > Config.HOOK_RANGE then
+	if not gun and (part.Position - root.Position).Magnitude > Config.HOOK_RANGE then
 		reply(false, "too far")
 		return
 	end
@@ -643,6 +647,15 @@ function DebrisService.Init()
 	requestEvent = Instance.new("RemoteEvent")
 	requestEvent.Name = "DebrisRequest"
 	requestEvent.Parent = remotes
+	-- Harpoon Gun (GunService, Config.GUNS Pull): a shot that hits floating debris drags it in like the net.
+	ShotNow.Register("Debris", function(inst: Instance): Instance?
+		return if inst:IsA("BasePart") and debris[inst] then inst else nil
+	end, function(player: Player, target: Instance, _at: Vector3)
+		local gun = ShotNow.Gun(player)
+		if gun and gun.Pull then
+			onRequest(player, "Hook", target)
+		end
+	end)
 end
 
 -- AI art pass 5: load each Config.DEBRIS_MESHES look once. A piece spawned before (or if) its mesh loads

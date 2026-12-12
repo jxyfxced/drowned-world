@@ -28,6 +28,7 @@ local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ca
 local ActorService = require(script.Parent:WaitForChild("ActorService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
+local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
 local MutantService = {}
@@ -921,8 +922,9 @@ local function onRequest(player: Player, action: any, model: any, aim: any)
 		requestEvent:FireClient(player, "Hit", false, "gone")
 		return
 	end
+	local gun = ShotNow.Gun(player) -- a shooter's shot: GunService checked range, sight and its own cooldown
 	local now = os.clock()
-	if now - (lastHit[player] or 0) < C.HitCooldown then
+	if not gun and now - (lastHit[player] or 0) < C.HitCooldown then
 		return
 	end
 	local char = player.Character
@@ -931,11 +933,13 @@ local function onRequest(player: Player, action: any, model: any, aim: any)
 	if not (r and h and h.Health > 0) then
 		return
 	end
-	if (r.Position - m.root.Position).Magnitude > C.HitRange + reachOf(m) - C.AttackRange then
+	if not gun and (r.Position - m.root.Position).Magnitude > C.HitRange + reachOf(m) - C.AttackRange then
 		requestEvent:FireClient(player, "Hit", false, "too far")
 		return
 	end
-	lastHit[player] = now
+	if not gun then
+		lastHit[player] = now
+	end
 	-- where the swing met it (the hit marker pops there) and whether that was its weak spot (server-checked)
 	local at, aimed = HitMarkerService.Contact(player, m.model, aim)
 	local weak = aimed and HitMarkerService.WeakHit(m.model, at)
@@ -984,6 +988,12 @@ function MutantService.Init()
 	requestEvent.Name = "MutantRequest"
 	requestEvent.Parent = remotes
 	requestEvent.OnServerEvent:Connect(onRequest)
+	-- Shooters (GunService): a shot that hits a mutant lands like a swing (push = the gun's Push).
+	ShotNow.Register("Mutant", function(inst: Instance): Instance?
+		return if mutants[inst :: any] then inst else nil
+	end, function(player: Player, target: Instance, at: Vector3)
+		onRequest(player, "Hit", target, at)
+	end)
 	Players.PlayerRemoving:Connect(function(p)
 		lastHit[p] = nil
 		latchedOn[p] = nil

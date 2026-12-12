@@ -83,7 +83,7 @@ local BUILDING: { Action } = {
 }
 
 local FISH_TEXT: { [string]: string } = { Idle = "🎣\nFish", Waiting = "🎣\nReel", Bite = "❗\nHOOK!", Reeling = "🎣\nHold" }
-local MAIN_TEXT: { [string]: string } = { Eat = "🍽\nEat", Chop = "🪓\nChop", Hit = "⚔️\nHit", Hook = "🥅\nThrow", Drop = "✋\nDrop", Grab = "✊\nGrab" }
+local MAIN_TEXT: { [string]: string } = { Eat = "🍽\nEat", Chop = "🪓\nChop", Hit = "⚔️\nHit", Hook = "🥅\nThrow", Drop = "✋\nDrop", Grab = "✊\nGrab", Shoot = "💥\nShoot" }
 local MAIN_SCALE = 1.45 -- the main button is this much bigger than the small ones
 
 -- Is an enemy close enough that the main button should be Hit?
@@ -117,7 +117,7 @@ local function mainAction(): string?
 	local fishing = (HudBus.GetState("FishState") or "Idle") ~= "Idle"
 	local tool = HudBus.GetState("Tool")
 	-- An enemy close and no weapon out: the weapon slot glows red (Toolbar) so you know what to pick.
-	local danger = tool ~= "Weapon" and enemyNear()
+	local danger = tool ~= "Weapon" and tool ~= "Gun" and enemyNear()
 	if HudBus.GetState("EnemyNear") ~= danger then
 		HudBus.SetState("EnemyNear", danger)
 	end
@@ -130,6 +130,8 @@ local function mainAction(): string?
 		return "Fish" -- finish the cast you started
 	elseif tool == "Weapon" then
 		return "Hit" -- only with the weapon in your hand (brother A 2026-12-10)
+	elseif tool == "Gun" then
+		return "Shoot" -- a shooter in your hand (Gun.client; hold to keep shooting)
 	elseif tool == "Axe" then
 		return "Chop" -- Chop.client: the nearest palm / building in reach
 	elseif tool == "Food" then
@@ -323,7 +325,7 @@ local function layout()
 				main.Text = if action == "Fish" then FISH_TEXT[HudBus.GetState("FishState") or "Idle"] or FISH_TEXT.Idle
 					else MAIN_TEXT[action]
 				main.TextColor3 = if HudBus.GetState("FishState") == "Bite" then GOLD else LIGHT
-				local k = UiTheme.KINDS[if action == "Hit" or action == "Drop" then "close" elseif action == "Fish" then "info" else "go"]
+				local k = UiTheme.KINDS[if action == "Hit" or action == "Shoot" or action == "Drop" then "close" elseif action == "Fish" then "info" else "go"]
 				UiTheme.Gloss(main, k[1], k[2])
 				UiTheme.Outline(main, k[3], 4)
 				local p = centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP + big / 2, 0)

@@ -71,6 +71,7 @@ PadMap.PC = {
 	{ Chip = "Shift", Icon = "🏃", Word = "Run / swim dash" }, -- under water: the burst kick (Swim.client)
 	{ Chip = "Shift ×2", Icon = "💨", Word = "Roll" }, -- Sprint.client -> CombatFeel.client
 	{ Chip = "1 - 9  Q", Icon = "🧰", Word = "Tools (again = ✋)" },
+	{ Chip = "-", Icon = "💥", Word = "Shooter (again = next)" }, -- Toolbar Gun slot; click shoots (Gun.client)
 	{ Chip = "G", Icon = "🎒", Word = "Bag" },
 	{ Chip = "J", Icon = "📖", Word = "Log" },
 	{ Chip = "K", Icon = "🐦", Word = "Gull" },

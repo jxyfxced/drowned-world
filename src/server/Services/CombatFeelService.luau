@@ -17,6 +17,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 
 local F = Config.COMBAT_FEEL
 
@@ -36,6 +37,9 @@ local lastMiss: { [Player]: number } = {}
 -- Counts one landed hit; returns the damage multiplier for it (the weapon kind's FinisherMult on its last hit).
 -- No weapon picked (GearService.ComboKind nil): no combo at all, multiplier 1.
 function CombatFeelService.CountHit(player: Player): number
+	if ShotNow.Gun(player) then
+		return 1 -- a shooter's shot: no combo (GunService)
+	end
 	local GearService = require(script.Parent:WaitForChild("GearService")) :: any
 	local kindName: string? = GearService.ComboKind(player)
 	local kind = if kindName then KINDS[kindName] else nil
@@ -76,6 +80,10 @@ local function fresh(player: Player): (number, Kind?)
 end
 
 function CombatFeelService.ShoveDist(player: Player): number
+	local gun = ShotNow.Gun(player)
+	if gun then
+		return gun.Push -- a shooter's knockback (Config.GUNS)
+	end
 	local _, fin = fresh(player)
 	return if fin then fin.FinisherShove else F.Shove
 end

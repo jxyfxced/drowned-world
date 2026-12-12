@@ -48,6 +48,7 @@ local ShipsLogService = require(Services:WaitForChild("ShipsLogService"))
 local CutsceneService = require(Services:WaitForChild("CutsceneService"))
 local HitMarkerService = require(Services:WaitForChild("HitMarkerService"))
 local GearService = require(Services:WaitForChild("GearService"))
+local ShotNow = require((Services.Parent :: Instance):WaitForChild("ShotNow")) -- shooters (GunService)
 local BossVoiceService = require(Services:WaitForChild("BossVoiceService"))
 
 local BigLidService = {}
@@ -801,17 +802,23 @@ local function onRequest(player: Player, action: any)
 	if not lid or lid.state ~= "Fight" then
 		return
 	end
+	local gun = ShotNow.Gun(player) -- a shooter's shot on the keyhole: GunService checked range, sight and cooldown
 	local t = os.clock()
-	if t - (lastHit[player] or 0) < C.HitCooldown then
+	if not gun and t - (lastHit[player] or 0) < C.HitCooldown then
 		return
 	end
-	lastHit[player] = t
+	if not gun then
+		lastHit[player] = t
+	end
 	local r = aliveRoot(player)
 	if not r then
 		return
 	end
 	local open = lid.keyhole:GetAttribute("Open") == true
-	if open and (r.Position - lid.keyhole.Position).Magnitude <= C.HitRange then
+	if gun and not open then
+		return -- a shot at the closed keyhole does nothing (no bonk from afar)
+	end
+	if open and (gun or (r.Position - lid.keyhole.Position).Magnitude <= C.HitRange) then
 		local damage = GearService.Damage(player, C.HitDamage, "Boss")
 		lid.health = math.max(0, lid.health - damage)
 		lid.model:SetAttribute("Health", lid.health)
@@ -865,6 +872,21 @@ function BigLidService.Init()
 	remote = Instance.new("RemoteEvent")
 	remote.Name = "BigLid"
 	remote.Parent = remotes
+	-- Shooters (GunService): a shot on Big Lid's open keyhole lands like a swing (your own raft's lid only).
+	ShotNow.Register("BigLid", function(inst: Instance): Instance?
+		for _, lid in lids do
+			if lid.keyhole == inst then
+				return inst
+			end
+		end
+		return nil
+	end, function(player: Player, target: Instance, _at: Vector3)
+		local raft = RaftService.GetPlayRaft(player)
+		local lid = raft and lids[raft]
+		if lid and lid.keyhole == target then
+			onRequest(player, "Hit")
+		end
+	end)
 end
 
 function BigLidService.Start()

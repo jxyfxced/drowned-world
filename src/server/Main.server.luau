@@ -69,6 +69,7 @@ local ORDER = {
 	"BigLidService", -- A-AI: Big Lid, the chest mimic boss on the Lucky Gull wreck (one per crew raft)
 	"FinService", -- Fin, the backyard pool shark (Config.FIN): needs DebrisService.NetLanded
 	"NeonService", -- Neon, the giant jellyfish under the water by the mall sign (underwater boss)
+	"GunService", -- the five shooters (Config.GUNS): enemy services register their hit code with ShotNow in Init
 	"TrophyService", -- B-AI: boss trophies for the raft (watches Beat_<BossId>)
 	"BossMinionService",
 	"DiscoveryService",

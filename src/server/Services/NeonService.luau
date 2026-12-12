@@ -48,6 +48,7 @@ local ShipsLogService = require(Services:WaitForChild("ShipsLogService")) :: any
 local CutsceneService = require(Services:WaitForChild("CutsceneService")) :: any
 local HitMarkerService = require(Services:WaitForChild("HitMarkerService")) :: any
 local GearService = require(Services:WaitForChild("GearService")) :: any
+local ShotNow = require((Services.Parent :: Instance):WaitForChild("ShotNow")) -- shooters (GunService)
 local BossVoiceService = require(Services:WaitForChild("BossVoiceService")) :: any
 
 local NeonService = {}
@@ -938,11 +939,14 @@ local function onHit(player: Player)
 	if not n or n.state ~= "Fight" then
 		return
 	end
+	local gun = ShotNow.Gun(player) -- a shooter's shot: GunService checked range, sight and its own cooldown
 	local now = os.clock()
-	if now - (lastHit[player] or 0) < C.HitCooldown then
+	if not gun and now - (lastHit[player] or 0) < C.HitCooldown then
 		return
 	end
-	lastHit[player] = now
+	if not gun then
+		lastHit[player] = now
+	end
 	local root = aliveRoot(player)
 	if not root then
 		remote:FireClient(player, "Hit", false, "dead")
@@ -952,7 +956,7 @@ local function onHit(player: Player)
 		remote:FireClient(player, "Hit", false, "closed")
 		return
 	end
-	if (root.Position - n.top.Position).Magnitude > C.HitRange then
+	if not gun and (root.Position - n.top.Position).Magnitude > C.HitRange then
 		remote:FireClient(player, "Hit", false, "too far")
 		return
 	end
@@ -1059,6 +1063,21 @@ function NeonService.Init()
 	remote = Instance.new("RemoteEvent")
 	remote.Name = "Neon"
 	remote.Parent = remotes
+	-- Shooters (GunService): a shot on Neon's open top lands like a swing (your own raft's Neon only).
+	ShotNow.Register("Neon", function(inst: Instance): Instance?
+		for _, n in neons do
+			if n.top == inst then
+				return inst
+			end
+		end
+		return nil
+	end, function(player: Player, target: Instance, _at: Vector3)
+		local raft = RaftService.GetPlayRaft(player)
+		local n = raft and neons[raft]
+		if n and n.top == target then
+			onHit(player)
+		end
+	end)
 end
 
 function NeonService.Start()

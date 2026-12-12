@@ -32,6 +32,16 @@ function Light.Circles(raft: Model): { Circle }
 			end
 		end
 	end
+	-- Burning flares from a Flare Gun (GunService: workspace.Flares, attribute Raft = this raft's name). Counted like the
+	-- campfire's circle (fire = true): they light the dark for a while but never seal the raft like torches.
+	local flares = workspace:FindFirstChild("Flares")
+	if flares then
+		for _, f in flares:GetChildren() do
+			if f:IsA("BasePart") and f:GetAttribute("Raft") == raft.Name then
+				table.insert(list, { centre = flat(f.Position), radius = Config.GUNS.FlareRadius, fire = true })
+			end
+		end
+	end
 	return list
 end
 

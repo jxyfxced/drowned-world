@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Five shooters (Dec 12):** a harpoon gun (works under water and pulls crates and fish to you), a quick nail gun, a flare gun that lights up the night and scares Glowjaw away, a water cannon that blasts monsters off your raft, and the big pipe blaster. Each shot uses a little scrap.
 - **Gull hats and tricks (Dec 12):** open chests and sometimes you find a hat for your gull: a captain's cap, a top hat, a crown or a flower. Press the gull button when there's nothing to fetch and it does a backflip.
 - **Foggy mornings (Dec 12):** some days start in thick, quiet fog: you can't see far and the sea is strangely calm until the fog lifts.
 - **Your voyage card (Dec 12):** when your run ends you get a paper card with how many days you lived, how many fish you caught, how many bosses you beat, and your best moment.

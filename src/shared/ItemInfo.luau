@@ -91,6 +91,9 @@ for _, list in { Config.GEAR_WEAPONS or {}, Config.GEAR_ARMOR or {} } do
 		all[g.Name] = { Icon = g.Icon, Title = g.Title }
 	end
 end
+for _, g in (Config.GUNS and Config.GUNS.List) or {} do
+	all[g.Name] = { Icon = g.Icon, Title = g.Title } -- shooters (Config.GUNS)
+end
 for _, pack in Config.BAG_PACKS or {} do
 	all[pack.Item] = { Icon = pack.Icon, Title = pack.Title }
 end
@@ -134,6 +137,9 @@ for _, g in Config.GEAR_WEAPONS or {} do
 end
 for _, g in Config.GEAR_ARMOR or {} do
 	kind[g.Name] = "You wear this"
+end
+for _, g in (Config.GUNS and Config.GUNS.List) or {} do
+	kind[g.Name] = "Shoots! Uses a little Scrap"
 end
 for _, pack in Config.BAG_PACKS or {} do
 	kind[pack.Item] = "A bigger backpack"

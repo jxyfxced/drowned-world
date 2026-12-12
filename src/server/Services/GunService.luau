@@ -1,0 +1,333 @@
+--!strict
+-- Shooters (A-AI 2026-12-12, brother A: "Send all five"; Config.GUNS). Harpoon Gun, Nail Gun, Flare Gun, Water Cannon,
+-- Pipe Blaster. The client (Gun.client) aims and asks; this server decides every shot:
+--   owns it (Item_<Name>), holds it ("Hold"), alive (CanAct), its cooldown, under water only the harpoon, Scrap from the
+--   bag (one Scrap every ShotsPerScrap shots), then its OWN ray from your head toward your aim, out to the gun's Range,
+--   through characters: the first thing it meets is what you hit (line of sight).
+-- What the ray hit is handed to the enemy service that owns it (ShotNow.Register: mimics, mutants, iguanas, wild dogs,
+-- Glowjaw, the bosses' open weak spots, Big Sal's valve, Big Lid's keyhole, Neon's top; the harpoon also pulls floating
+-- debris in), which lands it like a swing: damage = the gun's Power (no combos; weak spots x WEAK_SPOTS.Multiplier),
+-- hit marker at the real hit point, push = the gun's Push, a mimic knocked off the raft by a KnockOff gun.
+-- Flare Gun: a flare burns where the shot ends (workspace.Flares, attribute Raft): light for the raft (Light.luau) and
+-- Glowjaw dives away (NightHunterService). Harpoon into the sea: now and then a fish (GUNS.FishChance).
+--
+-- Remotes.Gun:
+--   client -> server: ("Hold", name: string?) show that gun in your hand / put it away; ("Shoot", name, aim: Vector3)
+--   server -> all:    ("Shot", shooter: Player, name, from: Vector3, to: Vector3, what: "hit" | "thing" | "miss")
+--   server -> you:    ("Empty") no Scrap: the click and the Scrap icon (Gun.client)
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local CanAct = require(Shared:WaitForChild("CanAct"))
+local GunLook = require(Shared:WaitForChild("GunLook"))
+local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local GearService = require(script.Parent:WaitForChild("GearService"))
+local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
+local RaftService = require(script.Parent:WaitForChild("RaftService"))
+
+local G = Config.GUNS
+local SURFACE = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+
+local GunService = {}
+
+local GUNS: { [string]: any } = {}
+for _, g in G.List do
+	GUNS[g.Name] = g
+end
+
+local remote: RemoteEvent
+local flares: Folder
+local held: { [Player]: string } = {}
+local lastShot: { [Player]: { [string]: number } } = {}
+local shotsLeft: { [Player]: { [string]: number } } = {} -- shots paid for by the last Scrap
+local lastFish: { [Player]: number } = {}
+local flareOf: { [Player]: BasePart } = {}
+
+local function owns(player: Player, name: string): boolean
+	local v = player:GetAttribute("Item_" .. name)
+	return typeof(v) == "number" and v >= 1
+end
+
+-- The gun in your hand (or none): built from GunLook, welded to the fist, named "HeldTool" like the axe and the net
+-- (one thing in your hand at a time; GearService.ShowInHand clears whatever was there).
+local function showInHand(player: Player, name: string?)
+	local char = player.Character
+	if not char then
+		return
+	end
+	local old = char:FindFirstChild("HeldTool")
+	if name == nil then
+		if old and old:GetAttribute("Tool") == "Gun" then
+			old:Destroy()
+		end
+		return
+	end
+	if old and old:GetAttribute("Tool") == "Gun" and old:GetAttribute("Gun") == name then
+		return
+	end
+	GearService.ShowInHand(player, nil) -- the axe / net away
+	local hand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")
+	if not hand or not hand:IsA("BasePart") then
+		return
+	end
+	local look = GunLook.Build(name)
+	look:SetAttribute("Tool", "Gun")
+	look:SetAttribute("Gun", name)
+	-- In the fist, pointing forward when the arm is raised (Gun.client plays the hold pose: arm out front).
+	local inHand = CFrame.new(0, -hand.Size.Y / 2, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
+	look.CFrame = hand.CFrame * inHand
+	local weld = Instance.new("Weld")
+	weld.Part0 = hand
+	weld.Part1 = look
+	weld.C0 = inHand
+	weld.Parent = look
+	look.Parent = char
+end
+
+-- Takes the Scrap for this shot when it is due. false = no Scrap.
+local function pay(player: Player, gun: any): boolean
+	local left = shotsLeft[player] or {}
+	shotsLeft[player] = left
+	if (left[gun.Name] or 0) <= 0 then
+		if not InventoryService.Remove(player, "Scrap", 1) then
+			return false
+		end
+		left[gun.Name] = gun.ShotsPerScrap
+	end
+	left[gun.Name] -= 1
+	return true
+end
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+rayParams.IgnoreWater = true
+
+-- The server's own ray: the first real thing between `from` and `to` (see-through, unowned parts are passed through).
+local function cast(from: Vector3, to: Vector3): RaycastResult?
+	local skip: { Instance } = { flares }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	local origin = from
+	for _ = 1, 5 do
+		rayParams.FilterDescendantsInstances = skip
+		local dir = to - origin
+		if dir.Magnitude < 0.05 then
+			return nil
+		end
+		local hit = workspace:Raycast(origin, dir, rayParams)
+		if not hit then
+			return nil
+		end
+		local inst = hit.Instance
+		if inst:IsA("BasePart") and inst.Transparency >= 0.98 and not ShotNow.Find(inst) then
+			table.insert(skip, inst) -- an invisible zone / trigger box: fly on through
+			origin = hit.Position
+		else
+			return hit
+		end
+	end
+	return nil
+end
+
+-- An open boss weak spot right next to where the shot ended (the boss's body around it took the ray).
+local function nearWeakSpot(at: Vector3): BasePart?
+	for _, p in CollectionService:GetTagged("BossWeakSpot") do
+		if p:IsA("BasePart") and p:GetAttribute("Open") == true and (p.Position - at).Magnitude <= math.max(3, p.Size.Magnitude / 2 + 1.5) then
+			return p
+		end
+	end
+	return nil
+end
+
+local function makeFlare(player: Player, at: Vector3)
+	local old = flareOf[player]
+	if old then
+		old:Destroy()
+	end
+	local raft = RaftService.GetPlayRaft(player)
+	local f = Instance.new("Part")
+	f.Name = "Flare"
+	f.Shape = Enum.PartType.Ball
+	f.Size = Vector3.new(1.6, 1.6, 1.6)
+	f.Material = Enum.Material.Neon
+	f.Color = Color3.fromRGB(255, 70, 50)
+	f.Anchored, f.CanCollide, f.CanTouch, f.CanQuery = true, false, false, false
+	f.CastShadow = false
+	f.Position = Vector3.new(at.X, math.max(at.Y, SURFACE + 2) + 8, at.Z) -- hangs up high so the light spreads
+	f:SetAttribute("Raft", if raft then raft.Name else "")
+	f:SetAttribute("Until", os.clock() + G.FlareSeconds)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 120, 90)
+	light.Range = 60 -- the most a PointLight reaches
+	light.Brightness = 8
+	light.Shadows = false
+	light.Parent = f
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 200, 120), Color3.fromRGB(255, 60, 40))
+	sparks.Size = NumberSequence.new(1, 0)
+	sparks.Lifetime = NumberRange.new(0.5, 0.9)
+	sparks.Rate = 18
+	sparks.Speed = NumberRange.new(1, 3)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Acceleration = Vector3.new(0, -6, 0)
+	sparks.LightEmission = 1
+	sparks.Parent = f
+	f.Parent = flares
+	flareOf[player] = f
+end
+
+local function onShoot(player: Player, name: any, aim: any)
+	if typeof(name) ~= "string" or typeof(aim) ~= "Vector3" or aim ~= aim then
+		return
+	end
+	local gun = GUNS[name]
+	if not gun or not owns(player, name) or held[player] ~= name or not CanAct.Check(player) then
+		return
+	end
+	if player:GetAttribute("InCutscene") ~= nil then
+		return
+	end
+	if player:GetAttribute("Underwater") == true and not gun.Underwater then
+		return -- only the harpoon works under water (Gun.client says so with a bubble)
+	end
+	local now = os.clock()
+	local last = lastShot[player] or {}
+	lastShot[player] = last
+	if now - (last[name] or -math.huge) < gun.Cooldown * G.CooldownSlack then
+		return
+	end
+	local char = player.Character
+	local head = char and (char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart"))
+	if not head or not head:IsA("BasePart") then
+		return
+	end
+	if not pay(player, gun) then
+		remote:FireClient(player, "Empty")
+		return
+	end
+	last[name] = now
+	local from = head.Position
+	local dir = aim - from
+	if dir.Magnitude < 0.1 then
+		dir = head.CFrame.LookVector
+	end
+	local to = from + dir.Unit * gun.Range
+	local hit = cast(from, to)
+	local endAt = if hit then hit.Position else to
+	local what = "miss"
+	if hit then
+		what = "thing"
+		local handler, target = ShotNow.Find(hit.Instance)
+		if not handler then
+			local spot = nearWeakSpot(hit.Position)
+			if spot then
+				handler, target = ShotNow.Find(spot)
+			end
+		end
+		if handler and target then
+			what = "hit"
+			local h = handler
+			local tgt = target
+			local at = hit.Position
+			ShotNow.Run(player, gun, at, function()
+				h.hit(player, tgt, at)
+			end)
+		end
+	end
+	-- Harpoon into the sea (or shot under water): now and then a fish comes back on the line.
+	if gun.FishChance and what ~= "hit" then
+		local under = player:GetAttribute("Underwater") == true
+		local wet: Vector3? = nil
+		if under then
+			wet = endAt
+		elseif from.Y > SURFACE and endAt.Y <= SURFACE + 0.5 then
+			local t = (from.Y - SURFACE) / math.max(0.01, from.Y - endAt.Y)
+			wet = from:Lerp(endAt, math.clamp(t, 0, 1))
+		end
+		if wet then
+			endAt = wet
+			if now - (lastFish[player] or -math.huge) >= G.FishCooldown and math.random() < gun.FishChance then
+				lastFish[player] = now
+				InventoryService.Add(player, G.FishItem, 1)
+				HitMarkerService.Show(player, wet, "🐟")
+				what = "hit"
+			end
+		end
+	end
+	if gun.Flare then
+		makeFlare(player, endAt)
+	end
+	remote:FireAllClients("Shot", player, name, from, endAt, what)
+end
+
+function GunService.Init()
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	remote = Instance.new("RemoteEvent")
+	remote.Name = "Gun"
+	remote.Parent = remotes
+	flares = Instance.new("Folder")
+	flares.Name = "Flares"
+	flares.Parent = workspace
+end
+
+function GunService.Start()
+	remote.OnServerEvent:Connect(function(player: Player, action: any, a: any, b: any)
+		if action == "Shoot" then
+			onShoot(player, a, b)
+		elseif action == "Hold" then
+			local name: string? = if typeof(a) == "string" and GUNS[a] and owns(player, a) and CanAct.Check(player) then a else nil
+			if held[player] == name then
+				return
+			end
+			held[player] = name
+			showInHand(player, name)
+		end
+	end)
+	local function watch(p: Player)
+		p.CharacterAdded:Connect(function()
+			held[p] = nil -- the client tells again after a respawn
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, p in Players:GetPlayers() do
+		watch(p)
+	end
+	Players.PlayerRemoving:Connect(function(p)
+		held[p], lastShot[p], shotsLeft[p], lastFish[p] = nil, nil, nil, nil
+		local f = flareOf[p]
+		if f then
+			f:Destroy()
+			flareOf[p] = nil
+		end
+	end)
+	-- Flares sink slowly while they burn, then go out.
+	RunService.Heartbeat:Connect(function(dt)
+		local now = os.clock()
+		for p, f in flareOf do
+			local untilT = f:GetAttribute("Until")
+			if not f.Parent or typeof(untilT) ~= "number" or now >= untilT then
+				f:Destroy()
+				flareOf[p] = nil
+			elseif f.Position.Y > SURFACE + 1.5 then
+				f.Position -= Vector3.new(0, G.FlareFall * dt, 0)
+			end
+		end
+	end)
+end
+
+return GunService

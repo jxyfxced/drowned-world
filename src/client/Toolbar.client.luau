@@ -58,6 +58,29 @@ for _, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string, Ic
 	end
 end
 table.insert(TOOLS, { Name = "Food", Icon = "🍲", Label = "Food", Key = Enum.KeyCode.Zero, Needs = "HandFoodCount", Count = true })
+-- Shooters (Config.GUNS; Gun.client shoots, GunService decides): one slot, key -, shown once you own one. It shows the
+-- shooter you hold (HudBus state "Gun"); tap it again for your next shooter, after the last one it goes away.
+table.insert(TOOLS, { Name = "Gun", Icon = "🔱", Label = "Shooter", Key = Config.GUNS.Key })
+local GUN_LIST = Config.GUNS.List :: { { Name: string, Title: string, Icon: string } }
+local function ownedGuns(): { string }
+	local out = {}
+	for _, g in GUN_LIST do
+		local v = player:GetAttribute("Item_" .. g.Name)
+		if typeof(v) == "number" and v >= 1 then
+			table.insert(out, g.Name)
+		end
+	end
+	return out
+end
+-- The shooter you hold: the one picked before if you still have it, else your first.
+local function pickGun(): string?
+	local list = ownedGuns()
+	local now = HudBus.GetState("Gun")
+	if typeof(now) == "string" and table.find(list, now) then
+		return now
+	end
+	return list[1]
+end
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
 local SLOT = 64
@@ -97,6 +120,9 @@ type Slot = { tool: Tool, button: TextButton, stroke: UIStroke, count: TextLabel
 local slots: { Slot } = {}
 
 local function owned(tool: Tool): boolean
+	if tool.Name == "Gun" then
+		return #ownedGuns() > 0
+	end
 	if not tool.Needs then
 		return true
 	end
@@ -136,6 +162,24 @@ end
 local function selectTool(name: string?)
 	if name ~= nil and not CanAct.Check(player) then
 		return -- down or dead: no tool switching
+	end
+	if name == "Gun" then
+		local list = ownedGuns()
+		local now = pickGun()
+		if HudBus.GetState("Tool") == "Gun" then
+			-- the Gun slot again: your next shooter; after the last one, put away (and start from the first next time)
+			local i = (now and table.find(list, now)) or #list
+			if i < #list then
+				HudBus.SetState("Gun", list[i + 1])
+				return
+			end
+			HudBus.SetState("Gun", list[1])
+			HudBus.SetState("Tool", nil)
+			return
+		end
+		HudBus.SetState("Gun", now)
+		HudBus.SetState("Tool", "Gun")
+		return
 	end
 	if HudBus.GetState("Tool") == name then
 		name = nil -- the same tool again puts it away
@@ -269,13 +313,24 @@ local HAND = "" -- empty hand in the cycle
 local function cycle(step: number)
 	local list: { string } = { HAND }
 	for _, tool in TOOLS do
-		if owned(tool) then
+		if tool.Name == "Gun" then
+			for _, g in ownedGuns() do
+				table.insert(list, "Gun|" .. g) -- each shooter is its own stop on the bumpers
+			end
+		elseif owned(tool) then
 			table.insert(list, tool.Name)
 		end
 	end
 	local now = HudBus.GetState("Tool")
+	if now == "Gun" then
+		now = "Gun|" .. tostring(HudBus.GetState("Gun"))
+	end
 	local i = table.find(list, if typeof(now) == "string" then now else HAND) or 1
 	local pick = list[(i - 1 + step) % #list + 1]
+	if pick:sub(1, 4) == "Gun|" then
+		HudBus.SetState("Gun", pick:sub(5))
+		pick = "Gun"
+	end
 	HudBus.SetState("Tool", if pick == HAND then nil else pick)
 end
 HudBus.RegisterAction("ToolNext", function(down: boolean)
@@ -289,10 +344,30 @@ HudBus.RegisterAction("ToolPrev", function(down: boolean)
 	end
 end)
 
+-- The Gun slot shows the shooter you hold (or your first one).
+local function gunIcon()
+	local name = pickGun()
+	for _, g in GUN_LIST do
+		if g.Name == name then
+			for _, slot in slots do
+				if slot.tool.Name == "Gun" then
+					Icons.Put(slot.button:FindFirstChild("Icon") :: TextLabel, g.Icon, 0)
+					local word = slot.button:FindFirstChild("Word") :: TextLabel?
+					if word then
+						word.Text = g.Title
+					end
+				end
+			end
+		end
+	end
+end
+
 HudBus.StateChanged:Connect(function(key: string)
 	if key == "Tool" or key == "EnemyNear" then
 		refresh()
 		refreshHand()
+	elseif key == "Gun" then
+		gunIcon()
 	end
 end)
 -- The Fight button shows the weapon you have now (its own picture or emoji; the starter spear is the trident).
@@ -331,6 +406,7 @@ local function foodIcon()
 	end
 end
 foodIcon()
+gunIcon()
 
 player.AttributeChanged:Connect(function(attribute)
 	if attribute == "Weapon" then
@@ -353,6 +429,21 @@ player.AttributeChanged:Connect(function(attribute)
 	if attribute == "SackCount" then
 		refresh()
 		return
+	end
+	if attribute:sub(1, 5) == "Item_" then
+		for _, g in GUN_LIST do
+			if attribute == "Item_" .. g.Name then
+				-- a shooter found / crafted / lost: the slot shows, hides or changes picture
+				if HudBus.GetState("Tool") == "Gun" and #ownedGuns() == 0 then
+					HudBus.SetState("Tool", "Hook")
+				elseif HudBus.GetState("Gun") ~= pickGun() then
+					HudBus.SetState("Gun", pickGun())
+				end
+				gunIcon()
+				refresh()
+				return
+			end
+		end
 	end
 	for _, tool in TOOLS do
 		if tool.Needs == attribute then

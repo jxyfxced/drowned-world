@@ -33,6 +33,7 @@ local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ca
 local Places = require(Shared:WaitForChild("Places"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
+local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 
 local IguanaService = {}
 
@@ -722,11 +723,14 @@ local function onRequest(player: Player, action: unknown, target: unknown)
 	if action ~= "Hit" then
 		return
 	end
+	local gun = ShotNow.Gun(player) -- a shooter's shot: GunService checked range, sight and its own cooldown
 	local now = os.clock()
-	if now - (lastHit[player] or 0) < Config.IGUANA_HIT_COOLDOWN then
+	if not gun and now - (lastHit[player] or 0) < Config.IGUANA_HIT_COOLDOWN then
 		return
 	end
-	lastHit[player] = now
+	if not gun then
+		lastHit[player] = now
+	end
 	local root = playerRoot(player)
 	if not root then
 		reply(player, false, "dead")
@@ -747,7 +751,7 @@ local function onRequest(player: Player, action: unknown, target: unknown)
 	end
 	local cold = ig.model:GetAttribute("Cold") == true
 	local range = Config.IGUANA_HIT_RANGE * (if cold then Config.EVENTS.ColdSnap.HitRangeMult else 1)
-	if (root.Position - ig.body.Position).Magnitude > range then
+	if not gun and (root.Position - ig.body.Position).Magnitude > range then
 		reply(player, false, "too far")
 		return
 	end
@@ -853,6 +857,12 @@ function IguanaService.Init()
 	requestEvent = Instance.new("RemoteEvent")
 	requestEvent.Name = "IguanaRequest"
 	requestEvent.Parent = remotes
+	-- Shooters (GunService): a shot that hits an iguana flops it like a swing.
+	ShotNow.Register("Iguana", function(inst: Instance): Instance?
+		return if inst:IsA("Model") and iguanas[inst] then inst else nil
+	end, function(player: Player, target: Instance, _at: Vector3)
+		onRequest(player, "Hit", target)
+	end)
 end
 
 -- Loads the Studio AI iguana mesh once; until (or if never) loaded, new iguanas use the block look.

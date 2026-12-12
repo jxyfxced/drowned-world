@@ -244,7 +244,7 @@ end)
 -- The trigger chip -------------------------------------------------------------------------------------
 
 local MAIN: { [string]: string } = {
-	Eat = "🍽 Eat", Chop = "🪓 Chop", Hit = "⚔️ Hit", Hook = "🥅 Throw", Drop = "👐 Drop", Grab = "✊ Grab",
+	Eat = "🍽 Eat", Chop = "🪓 Chop", Hit = "⚔️ Hit", Hook = "🥅 Throw", Drop = "👐 Drop", Grab = "✊ Grab", Shoot = "💥 Shoot",
 }
 local FISH: { [string]: string } = { Idle = "🎣 Fish", Waiting = "🎣 Reel", Bite = "❗ HOOK!", Reeling = "🎣 Hold" }
 

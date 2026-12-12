@@ -49,6 +49,7 @@ local WaterLook = require(ReplicatedStorage.Shared:WaitForChild("WaterLook"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
+local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local CarryService = require(script.Parent:WaitForChild("CarryService"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
@@ -933,13 +934,16 @@ local function onRequest(player: Player, action: any, target: any, aim: any)
 	if action ~= "Hit" then
 		return
 	end
+	local gun = ShotNow.Gun(player) -- a shooter's shot: GunService checked range, sight and its own cooldown
 	local now = os.clock()
 	local last = lastHit[player]
-	if last and now - last < Config.MIMIC_HIT_COOLDOWN then
+	if not gun and last and now - last < Config.MIMIC_HIT_COOLDOWN then
 		reply(player, false, "too fast")
 		return
 	end
-	lastHit[player] = now
+	if not gun then
+		lastHit[player] = now
+	end
 
 	local root = aliveRoot(player)
 	if not root then
@@ -959,7 +963,7 @@ local function onRequest(player: Player, action: any, target: any, aim: any)
 		reply(player, false, "no mimic")
 		return
 	end
-	if (root.Position - m.body.Position).Magnitude > Config.MIMIC_HIT_RANGE then
+	if not gun and (root.Position - m.body.Position).Magnitude > Config.MIMIC_HIT_RANGE then
 		reply(player, false, "too far")
 		return
 	end
@@ -999,6 +1003,9 @@ local function onRequest(player: Player, action: any, target: any, aim: any)
 		end
 		killedEvent:Fire(player, m.model)
 		reply(player, true, "killed")
+	elseif gun and gun.KnockOff and not m.guard then
+		despawn(m) -- Water Cannon / Pipe Blaster: knocked off the raft into the sea (no loot: it swims off)
+		reply(player, true, "knocked")
 	else
 		reply(player, true, "hit")
 	end
@@ -1096,6 +1103,12 @@ function MimicService.Init()
 	requestEvent = Instance.new("RemoteEvent")
 	requestEvent.Name = "MimicRequest"
 	requestEvent.Parent = remotes
+	-- Shooters (GunService): a shot that hits a mimic lands like a swing.
+	ShotNow.Register("Mimic", function(inst: Instance): Instance?
+		return if inst:IsA("Model") and mimics[inst] then inst else nil
+	end, function(player: Player, target: Instance, at: Vector3)
+		onRequest(player, "Hit", target, at)
+	end)
 end
 
 -- Loads the revealed-mimic crate mesh once (yields, so it runs in its own thread). Failure keeps the box look.

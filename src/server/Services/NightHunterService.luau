@@ -25,6 +25,8 @@ local GearService = require(script.Parent:WaitForChild("GearService"))
 local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local BossKit = require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("BossKit")) -- alive fights (Config.BOSS_LIFE)
+local ShotNow = require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("ShotNow")) -- shooters (GunService)
+local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 
 local NightHunterService = {}
 
@@ -221,6 +223,17 @@ local function step(dt: number)
 			remove(raft)
 			continue
 		end
+		-- A burning flare close by (Flare Gun, GunService): it dives away for a while.
+		local flares = workspace:FindFirstChild("Flares")
+		if flares and now >= h.underUntil and h.part.Position.Y > SURFACE - 10 then
+			for _, f in flares:GetChildren() do
+				if f:IsA("BasePart") and (f.Position - h.part.Position).Magnitude <= Config.GUNS.ScareRadius then
+					h.underUntil = now + Config.GUNS.ScareSeconds
+					h.target = nil
+					break
+				end
+			end
+		end
 		if now < h.underUntil then
 			cancelAttack(h)
 			h.dash = nil
@@ -363,22 +376,32 @@ local function onRequest(player: Player, action: any, target: any)
 	if action ~= "Hit" or typeof(target) ~= "Instance" then
 		return
 	end
+	local gun = ShotNow.Gun(player) -- a shooter's shot: GunService checked range, sight and its own cooldown
 	local now = os.clock()
-	if now - (lastHit[player] or 0) < H.HitCooldown then
+	if not gun and now - (lastHit[player] or 0) < H.HitCooldown then
 		return
 	end
-	lastHit[player] = now
+	if not gun then
+		lastHit[player] = now
+	end
 	local raft = RaftService.GetPlayRaft(player)
 	local h = raft and hunters[raft]
 	local root = rootOf(player)
 	if not h or h.part ~= target or not root or now < h.underUntil then
 		return
 	end
-	if (root.Position - h.part.Position).Magnitude > H.HitRange then
+	if not gun and (root.Position - h.part.Position).Magnitude > H.HitRange then
 		remote:FireClient(player, "Hit", false, "too far")
 		return
 	end
-	h.health -= GearService.WeaponOf(player).Power * GearService.FoeMult(player, "Glowjaw") * CombatFeelService.CountHit(player)
+	local dmg = GearService.WeaponOf(player).Power * GearService.FoeMult(player, "Glowjaw") * CombatFeelService.CountHit(player)
+	if gun then
+		HitMarkerService.Show(player, (HitMarkerService.Contact(player, h.part)), if dmg > 0 then math.max(1, math.floor(dmg + 0.5)) else 0)
+		if gun.Flare then
+			dmg = h.health -- a flare in the face: it dives away at once (Config.GUNS)
+		end
+	end
+	h.health -= dmg
 	CombatFeelService.Landed(player, h.part.Position) -- hit-stop + spark on your screen
 	cancelAttack(h) -- a hit stops a bite (or a splash / lunge being warned)
 	h.part:SetAttribute("Health", math.max(0, h.health))
@@ -426,6 +449,12 @@ function NightHunterService.Init()
 	remote = Instance.new("RemoteEvent")
 	remote.Name = "NightHunter"
 	remote.Parent = remotes
+	-- Shooters (GunService): a shot that hits Glowjaw lands like a swing (a flare sends it under at once).
+	ShotNow.Register("Glowjaw", function(inst: Instance): Instance?
+		return if inst:IsA("BasePart") and inst.Name == "Glowjaw" and inst.Parent == folder then inst else nil
+	end, function(player: Player, target: Instance, _at: Vector3)
+		onRequest(player, "Hit", target)
+	end)
 end
 
 function NightHunterService.Start()

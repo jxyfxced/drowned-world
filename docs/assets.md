@@ -474,3 +474,9 @@ texture: the server scales them to `Width` and puts the uploaded Image on every 
 | Bld_Tire | 93200109717976 (mesh 126598788561744) | kit | not used (lies flat; the kit hangs an upright tire) |
 | Bld_Driftwood | 112060870539978 (mesh 126128080235496) | kit | not used (a lying log; the kit turns an upright stump) |
 Not uploaded: Bld_Awning, Bld_Gutter, Bld_SolarPanel, Bld_FloodStain, Bld_FloatingRoof and the 5 whole buildings (no slot in the kit yet).
+
+## Shooters (2026-12-12, A-AI)
+- Gun looks: built in code from plain parts (src/shared/GunLook.luau), no outside asset.
+- Hold pose: rbxassetid://507768375, Roblox's own R15 "toolnone" animation (Config.GUNS.HoldAnim).
+- Sounds: existing Config.AUDIO_SFX ids re-pitched (hammer tap, heavy whoosh, fire whoosh, splash, axe thud, UI click): GunNail / GunHarpoon / GunFlare / GunWater / GunPipe / GunEmpty.
+- Flare sparks: rbxasset://textures/particles/sparkles_main.dds (built into Roblox).

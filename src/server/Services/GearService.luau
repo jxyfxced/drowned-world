@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
+local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 
 local GearService = {}
 
@@ -34,6 +35,11 @@ local function owns(player: Player, name: string): boolean
 end
 
 function GearService.WeaponOf(player: Player): Weapon
+	local gun = ShotNow.Gun(player)
+	if gun then
+		-- a shooter's shot (GunService): its Power, its icon on the hit marker
+		return { Name = gun.Name, Title = gun.Title, Icon = gun.Icon, Power = gun.Power, LootMult = 1, Mesh = "", Texture = "", Length = 1, Grip = 0 }
+	end
 	local best = WEAPONS[1]
 	for _, w in WEAPONS do
 		if w.Starter or owns(player, w.Name) then
@@ -79,6 +85,10 @@ end
 function GearService.Damage(player: Player, base: number, foe: string?): number
 	local class = GearService.ClassOf(player)
 	local mult = (if class and class.DamageMult then class.DamageMult else 1) * GearService.FoeMult(player, foe)
+	local gun = ShotNow.Gun(player)
+	if gun and gun.Power <= 0 then
+		return 0 -- the Water Cannon only pushes
+	end
 	-- Combo (CombatFeelService): every landed hit counts; the weapon's finisher hits harder. Server timing only.
 	local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService")) :: any
 	mult *= CombatFeelService.CountHit(player)

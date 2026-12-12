@@ -41,7 +41,7 @@ end
 local NAMES: { [string]: string } = {
 	LeftShift = "Shift", RightShift = "Shift", LeftControl = "Ctrl", RightControl = "Ctrl", Space = "Space",
 	Return = "Enter", Tab = "Tab", Escape = "Esc", Backspace = "Back",
-	Zero = "0", One = "1", Two = "2", Three = "3", Four = "4", Five = "5", Six = "6", Seven = "7", Eight = "8", Nine = "9",
+	Zero = "0", One = "1", Two = "2", Three = "3", Four = "4", Five = "5", Six = "6", Seven = "7", Eight = "8", Nine = "9", Minus = "-",
 }
 
 -- The short text printed on a keyboard key ("G", "1", "Shift"), in the player's own keyboard layout for letters.

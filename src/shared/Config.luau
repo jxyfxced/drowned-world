@@ -748,7 +748,8 @@ local Config = {
 	--   "Backpack" everything else: materials, fish, drinks, medkits, coins, decorations and towers (placed with 🔨).
 	-- Every GEAR_WEAPONS weapon, every Cooked FOODS meal and every CARRY_ITEMS thing is added by ItemInfo; list the rest here.
 	ITEM_SECTIONS = {
-		Hand = { FishingRod = true, Axe = true, Floor = true, Reinforced = true, Torch = true, Lantern = true, Wall = true },
+		Hand = { FishingRod = true, Axe = true, Floor = true, Reinforced = true, Torch = true, Lantern = true, Wall = true,
+			HarpoonGun = true, NailGun = true, FlareGun = true, WaterCannon = true, PipeBlaster = true }, -- shooters: the Gun slot
 		Grab = {} :: { [string]: boolean },
 	},
 	-- "Use" in the bag eats or drinks 1 (FoodService "Use"). Hunger for foods that have no number elsewhere
@@ -877,6 +878,7 @@ local Config = {
 	CRAFT_KIND_ORDER = { "Tools", "Gear", "Raft", "Light", "Decor", "Boats", "Materials" },
 	CRAFT_KIND = {
 		FishingRod = "Tools", Axe = "Tools", Spear = "Tools", Crowbar = "Tools", Slingshot = "Tools", BoatHook = "Tools",
+		NailGun = "Tools", HarpoonGun = "Tools", WaterCannon = "Tools",
 		BigSack = "Gear", LifeJacket = "Gear", BarnacleArmor = "Gear",
 		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft", UpperDeck = "Raft",
 		Flagpole = "Decor",
@@ -901,6 +903,9 @@ local Config = {
 		{ Name = "Spear", Tier = 0, Amount = 1, Cost = { Plank = 2, Scrap = 1 } }, -- the first real weapon (the start is a butter knife)
 		{ Name = "Crowbar", Tier = 1, Amount = 1, Cost = { Scrap = 3, Plank = 1 } }, -- gear (docs/gear.md)
 		{ Name = "Slingshot", Tier = 1, Amount = 1, Cost = { Plank = 1, Rope = 1, Plastic = 1 } }, -- hits birds up high (SLINGSHOT)
+		{ Name = "NailGun", Tier = 1, Amount = 1, Cost = { Scrap = 4, Plank = 2 } }, -- shooters (GUNS)
+		{ Name = "HarpoonGun", Tier = 2, Amount = 1, Cost = { Plank = 3, Rope = 2, Scrap = 3 } },
+		{ Name = "WaterCannon", Tier = 2, Amount = 1, Cost = { Plastic = 6, Rope = 1, Scrap = 1 } },
 		{ Name = "BigSack", Tier = 1, Amount = 1, Cost = { Plastic = 3, Rope = 1 } }, -- sack holds BIG_SACK_SIZE
 		{ Name = "LifeJacket", Tier = 1, Amount = 1, Cost = { Plastic = 4, Rope = 1 } },
 		{ Name = "BoatHook", Tier = 2, Amount = 1, Cost = { Plank = 2, Scrap = 3, Rope = 1 } },
@@ -934,6 +939,9 @@ local Config = {
 		Spear = "⚔️ Hit monsters harder",
 		Crowbar = "💥 Big, slow, strong hits",
 		Slingshot = "🐦 Shoot birds for food",
+		NailGun = "📌 Quick little shots",
+		HarpoonGun = "🔱 Shoots far, even under water",
+		WaterCannon = "💦 Blasts monsters off the raft",
 		BigSack = "🎒 Carry more stuff",
 		LifeJacket = "🦺 Take less damage",
 		BoatHook = "⚔️ Long reach weapon",
@@ -1882,8 +1890,8 @@ local Config = {
 		-- 2026-12-09 brother A "coins way less easy, high amounts for longer play, not hardcore": a dive of 4-5 crates
 		-- buys a Supply Drop; a Medkit takes a few dives over a couple of days.
 		Crate = { Coins = { 2, 4 }, Respawn = 600, Hold = 1, Gives = "Slingshot", Color = Color3.fromRGB(196, 140, 80), Glow = Color3.fromRGB(255, 220, 150), Title = "Crate" },
-		Lockbox = { Coins = { 6, 9 }, Respawn = 900, Hold = 1, Color = Color3.fromRGB(70, 140, 220), Glow = Color3.fromRGB(120, 200, 255), Title = "Lockbox" },
-		Safe = { Coins = { 18, 26 }, Respawn = 1500, Hold = 2, Color = Color3.fromRGB(240, 190, 40), Glow = Color3.fromRGB(255, 220, 80), Title = "Gold Safe" },
+		Lockbox = { Coins = { 6, 9 }, Respawn = 900, Hold = 1, Gives = "FlareGun", Color = Color3.fromRGB(70, 140, 220), Glow = Color3.fromRGB(120, 200, 255), Title = "Lockbox" },
+		Safe = { Coins = { 18, 26 }, Respawn = 1500, Hold = 2, Gives = "PipeBlaster", Color = Color3.fromRGB(240, 190, 40), Glow = Color3.fromRGB(255, 220, 80), Title = "Gold Safe" },
 		-- Dive locker (brother A 2026-12-09 "find something in the water that helps you breathe a lot longer"): in a
 		-- sunken house at the places a diver would keep gear (DIVE_LOCKER_PLACES). Gives Scuba Gear once (kept for
 		-- good: air lasts DIVE.ScubaDrain times longer); after that a few coins like a lockbox.
@@ -2247,7 +2255,7 @@ local Config = {
 		DeckSize = Vector3.new(28, 1, 22),
 		StageFar = { 260, 420 }, -- place distance where mutants start at stage 2 / stage 3 mixed in (same as CAMP.Rescue)
 		Places = {
-			Clinic = { Sign = "FIRST AID · FREE", Tarp = Color3.fromRGB(235, 235, 230), Trim = Color3.fromRGB(220, 60, 60), Kind = "Soggy", Count = 3, Loot = { Medkit = 1, Rope = 2 } },
+			Clinic = { Sign = "FIRST AID · FREE", Tarp = Color3.fromRGB(235, 235, 230), Trim = Color3.fromRGB(220, 60, 60), Kind = "Soggy", Count = 3, Loot = { Medkit = 1, Rope = 2, FlareGun = 1 } },
 			WaterPark = { Sign = "SNACKS UP HERE!", Tarp = Color3.fromRGB(255, 200, 60), Trim = Color3.fromRGB(60, 170, 230), Kind = "Raccoon", Count = 3, Loot = { Cookie = 2, WaterBottle = 2 } },
 			Mall = { Sign = "ROOF CLUB · WE SEE EAST", Tarp = Color3.fromRGB(90, 200, 170), Trim = Color3.fromRGB(250, 250, 245), Kind = "Crab", Count = 3, Loot = { Scrap = 4, Plastic = 4 } },
 			School = { Sign = "SHELTER · PETS OK", Tarp = Color3.fromRGB(250, 170, 60), Trim = Color3.fromRGB(70, 120, 200), Kind = "Dog", Count = 2, Loot = { Plank = 6, Rope = 2 } },
@@ -3409,6 +3417,13 @@ local Config = {
 		GlowjawBite = { Id = "rbxassetid://9120490790", Volume = 0.65, Pitch = 0.7, Seconds = 0.6 }, -- the shell crunch, low: Glowjaw's jaw snaps
 		BossRoar = { Id = "rbxassetid://9113980319", Volume = 0.6, Seconds = 2.4 }, -- PSE "Creature Mix Giant Crab Monster Roar Growl 1"
 		BossSlam = { Id = "rbxassetid://9113225986", Ids = { "rbxassetid://9113225986", "rbxassetid://9113525391" }, Volume = 0.85, Pitch = 0.65 }, -- PSE giant axe thud / body slam, deep: a boss smash lands
+		-- Shooters (GUNS): existing sounds, re-pitched.
+		GunNail = { Id = "rbxassetid://9114756916", Volume = 0.35, Pitch = 1.9, Seconds = 0.3 }, -- the hammer tap, high and short: a nail pops out
+		GunHarpoon = { Id = "rbxassetid://9119741246", Volume = 0.6, Pitch = 0.8 }, -- a heavy whoosh: the harpoon flies
+		GunFlare = { Id = "rbxassetid://9114446852", Volume = 0.55, Pitch = 1.3 }, -- the fire whoosh, higher: a flare fizzes up
+		GunWater = { Id = "rbxassetid://9120585530", Volume = 0.45, Pitch = 1.35, Seconds = 0.8 }, -- a splash, quick: the water blast
+		GunPipe = { Id = "rbxassetid://9113225986", Volume = 0.7, Pitch = 0.9 }, -- the axe thud, deep: the pipe blaster booms
+		GunEmpty = { Id = "rbxassetid://15675032796", Volume = 0.6, Pitch = 0.6 }, -- a dry click: no Scrap
 		WeakSpotOpen = { Id = "rbxassetid://15675043410", Volume = 0.5 }, -- Roblox "Roblox_UI_Tonal_Stinger": the weak spot glows, hit it!
 		BossPhase = { Id = "rbxassetid://1846902530", Volume = 0.4, Group = "Music" }, -- APM "Drama Sting 10" (brass stabs): the boss gets angry
 		BossBeaten = { Id = "rbxassetid://1836473422", Volume = 0.45, Group = "Music" }, -- APM "Victory Fanfare Sting": a boss is beaten
@@ -4278,6 +4293,43 @@ local Config = {
 	-- (CRAFT_RECIPES) or found in your first Crate (CHEST_TIERS.Crate.Gives). With it, V / Hit shoots a pebble at a bird
 	-- up to Range studs away (when no other creature is close). Power = damage per pebble (a gull has 1 health).
 	SLINGSHOT = { Range = 90, Power = 1, PebbleSeconds = 0.3 },
+	-- Shooters (brother A 2026-12-12 "Send all five"; GunService, Gun.client, GunLook). One hotbar slot "Gun" (key -):
+	-- it shows the shooter you hold; tap the slot again for your next one (after the last: put away). Click / the big
+	-- phone button / R2 shoots (hold = keep shooting). Each shot costs a little Scrap from the bag: one Scrap every
+	-- ShotsPerScrap shots (no ammo counter; with no Scrap it clicks and the Scrap icon pops up). The server checks it all:
+	-- owns it, holds it, cooldown, Range, line of sight (its own ray from your head to your aim), Scrap.
+	-- Power = damage like a weapon's Power (x the enemy's own hit damage; weak spots and bosses as usual; no combos).
+	-- Push = studs an enemy slides away (mutants, dogs); KnockOff = a mimic on the raft is knocked into the water.
+	-- Pull (harpoon) = a hit crate / floating thing is dragged to you; a shot into the sea may spear a fish (FishChance).
+	-- Flare = the shot hangs a bright flare where it lands for FlareSeconds: a light circle (shared Light.luau, mimics stay
+	-- out, Glowjaw can't come in) and Glowjaw within ScareRadius dives away for ScareSeconds.
+	-- Get: Nail Gun, Harpoon Gun and Water Cannon at the bench (CRAFT_RECIPES); Flare Gun found in your first Lockbox and
+	-- in holdout camps; Pipe Blaster found in a Gold Safe (rare, far out). Never a day lock.
+	GUNS = {
+		List = {
+			{ Name = "HarpoonGun", Title = "Harpoon", Icon = "🔱", Power = 1.4, Push = 2, Range = 60, Cooldown = 0.9, ShotsPerScrap = 1,
+				Speed = 140, Underwater = true, Pull = true, FishChance = 0.4, Sound = "GunHarpoon", Color = Color3.fromRGB(255, 200, 60) },
+			{ Name = "NailGun", Title = "Nail Gun", Icon = "📌", Power = 0.5, Push = 0.5, Range = 50, Cooldown = 0.2, ShotsPerScrap = 5,
+				Speed = 220, Sound = "GunNail", Color = Color3.fromRGB(220, 230, 240) },
+			{ Name = "FlareGun", Title = "Flare Gun", Icon = "🎆", Power = 0.6, Push = 1, Range = 70, Cooldown = 2.5, ShotsPerScrap = 1,
+				Speed = 90, Flare = true, Sound = "GunFlare", Color = Color3.fromRGB(255, 90, 60) },
+			{ Name = "WaterCannon", Title = "Water Cannon", Icon = "💦", Power = 0, Push = 14, Range = 34, Cooldown = 0.7, ShotsPerScrap = 3,
+				Speed = 110, KnockOff = true, Sound = "GunWater", Color = Color3.fromRGB(90, 200, 255) },
+			{ Name = "PipeBlaster", Title = "Pipe Blaster", Icon = "💥", Power = 2.6, Push = 12, Range = 22, Cooldown = 1.2, ShotsPerScrap = 1,
+				Speed = 160, KnockOff = true, Sound = "GunPipe", Color = Color3.fromRGB(255, 150, 40) },
+		},
+		Key = Enum.KeyCode.Minus, -- PC hotbar key (the bar reads Q 1-9 0 -)
+		CooldownSlack = 0.85, -- the server accepts a shot this share of the cooldown early (lag)
+		EmptySound = "GunEmpty",
+		FlareSeconds = 25, FlareRadius = 18, FlareFall = 0.35, -- studs/s it sinks while it burns
+		ScareRadius = 30, ScareSeconds = 25,
+		FishItem = "Sardine", -- what a harpoon shot into the sea brings back
+		FishCooldown = 4, -- seconds between harpoon fish
+		HoldAnim = "rbxassetid://507768375", -- Roblox's own R15 "tool hold" pose (arm out front) while a shooter is out
+		Recoil = { HarpoonGun = 6, NailGun = 2, FlareGun = 8, WaterCannon = 5, PipeBlaster = 14 }, -- degrees the body snaps back
+		AimLockAngle = 40, -- degrees off straight ahead the phone / controller aim ring still locks on (within the gun's Range)
+		ProjectilePool = 12, -- tracer parts each client keeps and reuses
+	},
 	BIRD_HIT_COOLDOWN = 0.4,
 	BIRD_RESPAWN = 20, -- seconds before a new bird comes
 	-- Glowjaw, the night hunter (NightHunterService; story.md §4d; brother A 2026-12-09 "a monster that finds you at

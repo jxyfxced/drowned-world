@@ -43,6 +43,7 @@ local ShipsLogService = require(Services:WaitForChild("ShipsLogService"))
 local CutsceneService = require(Services:WaitForChild("CutsceneService"))
 local HitMarkerService = require(Services:WaitForChild("HitMarkerService"))
 local GearService = require(Services:WaitForChild("GearService"))
+local ShotNow = require((Services.Parent :: Instance):WaitForChild("ShotNow")) -- shooters (GunService)
 local BossVoiceService = require(Services:WaitForChild("BossVoiceService"))
 local BossVoices = require(Shared:WaitForChild("BossVoices"))
 local BossKit = require((Services.Parent :: Instance):WaitForChild("BossKit")) -- alive fights (Config.BOSS_LIFE)
@@ -785,11 +786,14 @@ local function onRequest(player: Player, action: any)
 	if not sal or sal.state ~= "Fight" then
 		return
 	end
+	local gun = ShotNow.Gun(player) -- a shooter's shot: GunService checked range, sight and its own cooldown
 	local now = os.clock()
-	if now - (lastHit[player] or 0) < C.HitCooldown then
+	if not gun and now - (lastHit[player] or 0) < C.HitCooldown then
 		return
 	end
-	lastHit[player] = now
+	if not gun then
+		lastHit[player] = now
+	end
 	local root = aliveRoot(player)
 	if not root then
 		remote:FireClient(player, "Hit", false, "dead")
@@ -799,7 +803,7 @@ local function onRequest(player: Player, action: any)
 		remote:FireClient(player, "Hit", false, "closed")
 		return
 	end
-	if (root.Position - sal.valve.Position).Magnitude > C.HitRange then
+	if not gun and (root.Position - sal.valve.Position).Magnitude > C.HitRange then
 		remote:FireClient(player, "Hit", false, "too far")
 		return
 	end
@@ -858,6 +862,21 @@ function HoodBossService.Init()
 	remote = Instance.new("RemoteEvent")
 	remote.Name = "HoodBoss"
 	remote.Parent = remotes
+	-- Shooters (GunService): a shot on Big Sal's open valve lands like a swing (his own raft's Sal only).
+	ShotNow.Register("HoodBoss", function(inst: Instance): Instance?
+		for _, sal in sals do
+			if sal.valve == inst then
+				return inst
+			end
+		end
+		return nil
+	end, function(player: Player, target: Instance, _at: Vector3)
+		local raft = RaftService.GetPlayRaft(player)
+		local sal = raft and sals[raft]
+		if sal and sal.valve == target then
+			onRequest(player, "Hit")
+		end
+	end)
 end
 
 function HoodBossService.Start()
