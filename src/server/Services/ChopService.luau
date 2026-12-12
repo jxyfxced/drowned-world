@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
 local CarryService = require(script.Parent:WaitForChild("CarryService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
@@ -246,6 +247,9 @@ end
 
 function ChopService.Start()
 	remote.OnServerEvent:Connect(function(player: Player, action: any, arg: any)
+		if not CanAct.Check(player) and not (action == "Hold" and arg == false) then
+			return -- down or dead: hands off (CanAct); putting the axe away still works
+		end
 		if action == "Hold" and typeof(arg) == "boolean" then
 			GearService.ShowInHand(player, if arg and InventoryService.Get(player, "Axe") >= 1 then AXE else nil, AXE.Name)
 		elseif action == "Chop" then

@@ -28,6 +28,7 @@ local AssetService = game:GetService("AssetService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local Places = require(Shared:WaitForChild("Places"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
@@ -767,7 +768,7 @@ local function onHit(player: Player, target: unknown)
 	local dmg = GearService.Damage(player, D.HitBase)
 	dog.health = math.max(0, dog.health - dmg)
 	dog.model:SetAttribute("Health", dog.health)
-	HitMarkerService.Show(player, dog.body.Position, dmg)
+	HitMarkerService.Show(player, (HitMarkerService.Contact(player, dog.model)), dmg) -- where the swing met it
 	-- a shove away from the hitter (CombatFeelService; bigger on the combo finisher)
 	local perch = dog.perch
 	if perch then
@@ -815,6 +816,9 @@ local function onCmd(player: Player, mode: unknown)
 end
 
 local function onRequest(player: Player, action: unknown, arg: unknown)
+	if not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	if action == "Hit" then
 		onHit(player, arg)
 	elseif action == "Cmd" then

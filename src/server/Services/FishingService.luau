@@ -36,6 +36,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local FishMotion = require(Shared:WaitForChild("FishMotion"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local SurvivalService = require(script.Parent:WaitForChild("SurvivalService"))
@@ -331,6 +332,9 @@ local function onEat(player: Player, fishName: any): (boolean, string?, number?)
 end
 
 local function onRequest(player: Player, action: any, arg: any)
+	if action ~= "Cancel" and action ~= "Zone" and not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	if action == "Zone" then
 		onZone(player, arg)
 		return

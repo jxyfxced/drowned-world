@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
 local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo"))
 
@@ -131,6 +132,9 @@ local function refresh()
 end
 
 local function selectTool(name: string?)
+	if name ~= nil and not CanAct.Check(player) then
+		return -- down or dead: no tool switching
+	end
 	if HudBus.GetState("Tool") == name then
 		name = nil -- the same tool again puts it away
 	end
@@ -315,3 +319,10 @@ end)
 -- New players start holding the hook: the first thing to do is catch planks.
 HudBus.SetState("Tool", "Hook")
 refresh()
+
+-- Going down: the tool goes away (nothing in your hands until you are back up).
+player:GetAttributeChangedSignal("Downed"):Connect(function()
+	if player:GetAttribute("Downed") ~= nil and HudBus.GetState("Tool") ~= nil then
+		HudBus.SetState("Tool", nil)
+	end
+end)

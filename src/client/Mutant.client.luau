@@ -85,7 +85,7 @@ local function hit()
 	local target = nearest()
 	if target then
 		require(script.Parent:WaitForChild("ActionAnims")).Swing()
-		requestEvent:FireServer("Hit", target)
+		requestEvent:FireServer("Hit", target, require(script.Parent:WaitForChild("AimPoint")).On(target))
 	end
 end
 

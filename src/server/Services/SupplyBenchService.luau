@@ -20,6 +20,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local SurvivalService = require(script.Parent:WaitForChild("SurvivalService"))
@@ -982,6 +983,9 @@ function SupplyBenchService.Start()
 	ev.Parent = remotes
 	potEvent = ev
 	ev.OnServerEvent:Connect(function(player: Player, kind: unknown, angle: unknown)
+		if kind ~= "Stop" and not CanAct.Check(player) then
+			return -- down or dead: no stirring (CanAct)
+		end
 		for _, st in stations do
 			if st.stirrer == player then
 				if kind == "Angle" and typeof(angle) == "number" and angle == angle and math.abs(angle) < 1e6 then

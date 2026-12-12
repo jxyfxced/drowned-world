@@ -11,7 +11,8 @@
 --
 -- Mimics are Models in workspace.Mimics with attributes Health, MaxHealth, Revealed; PrimaryPart "Body".
 --
--- Client requests: ReplicatedStorage.Remotes.MimicRequest:FireServer("Hit", mimicModel)
+-- Client requests: ReplicatedStorage.Remotes.MimicRequest:FireServer("Hit", mimicModel, aim?)
+--   aim = where the client's camera ray met it (hit marker spot + weak-spot check, HitMarkerService.Contact).
 --   The server checks: alive, cooldown (MIMIC_HIT_COOLDOWN), a live mimic, within MIMIC_HIT_RANGE.
 --   It answers MimicRequest:FireClient(player, "Hit", ok, reason)  -- reason: "hit" | "killed" | why not.
 --   The killing hit gives Config.MIMIC_DROP to that player (InventoryService).
@@ -37,6 +38,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local WaterLook = require(ReplicatedStorage.Shared:WaitForChild("WaterLook"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
@@ -293,6 +295,9 @@ local function reveal(m: Mimic)
 		eye.CFrame = body.CFrame * CFrame.new(side, 0.8, front)
 		eye.Parent = m.model
 	end
+	-- Weak spot (WEAK_SPOTS): a glowing bulb on top, like a lure (hit it for more damage).
+	local topY = (if meshTemplate then MESH_SIZE.Y else BODY_SIZE.Y) / 2
+	HitMarkerService.AddWeakGlow(body, CFrame.new(0, topY + 0.55, 0.3), 1.1, m.model, false)
 	m.bar = makeBar(body)
 	updateBar(m)
 	-- Its first attack comes a moment after it shows itself, so players can react.
@@ -838,7 +843,10 @@ local function reply(player: Player, ok: boolean, reason: string)
 	requestEvent:FireClient(player, "Hit", ok, reason)
 end
 
-local function onRequest(player: Player, action: any, target: any)
+local function onRequest(player: Player, action: any, target: any, aim: any)
+	if not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	if action ~= "Hit" then
 		return
 	end
@@ -874,10 +882,17 @@ local function onRequest(player: Player, action: any, target: any)
 	end
 
 	reveal(m)
+	-- where the swing met it (the hit marker pops there) and whether that was the glowing bulb (server-checked)
+	local at, aimed = HitMarkerService.Contact(player, m.model, aim)
+	local weak = aimed and HitMarkerService.WeakHit(m.model, at)
 	local damage = GearService.Damage(player, Config.MIMIC_HIT_DAMAGE, "Mimic") -- better weapon, bigger hit
+	if weak then
+		damage *= Config.WEAK_SPOTS.Multiplier
+		HitMarkerService.WeakPulse(m.model)
+	end
 	m.health -= damage
 	updateBar(m)
-	HitMarkerService.Show(player, m.body.Position + Vector3.new(0, 2, 0), damage)
+	HitMarkerService.Show(player, at, damage, nil, weak)
 	local body = m.body
 	body.Color = Color3.fromRGB(200, 60, 60)
 	-- The Body is invisible under the crate mesh (AI art pass 4): flash the whole model with a Highlight too.

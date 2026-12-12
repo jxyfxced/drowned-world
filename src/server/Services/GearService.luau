@@ -18,6 +18,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 
 local GearService = {}
 
@@ -361,6 +362,9 @@ function GearService.Init()
 	remote.OnServerEvent:Connect(function(player: Player, action: any, on: any, out: any)
 		if action ~= "Hold" or typeof(on) ~= "boolean" then
 			return
+		end
+		if on and not CanAct.Check(player) then
+			on = false -- down or dead: nothing in your hands (CanAct)
 		end
 		armed[player] = on and out == true
 		if holding[player] == on then

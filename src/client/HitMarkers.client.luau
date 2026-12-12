@@ -34,7 +34,7 @@ local function tierColor(power: number): Color3
 	return Color3.fromRGB(255, 236, 120)
 end
 
-remote.OnClientEvent:Connect(function(at: any, what: any, icon: any, power: any)
+remote.OnClientEvent:Connect(function(at: any, what: any, icon: any, power: any, weak: any)
 	if typeof(at) ~= "Vector3" then
 		return
 	end
@@ -49,17 +49,31 @@ remote.OnClientEvent:Connect(function(at: any, what: any, icon: any, power: any)
 	label.TextColor3 = if typeof(what) == "number" then tierColor(p) else Color3.fromRGB(140, 255, 160)
 	label.TextStrokeColor3 = Color3.fromRGB(60, 20, 0)
 	label.TextStrokeTransparency = 0.1
-	if typeof(what) == "number" and what >= Config.FIGHT_SFX.CritDamage then
+	local isWeak = weak == true and typeof(what) == "number"
+	if isWeak then
+		-- a weak-spot hit (WEAK_SPOTS): gold, bigger, a 💥 and the bright sting, so kids notice "that spot hurts it"
+		label.TextColor3 = Config.WEAK_SPOTS.MarkerColor
+		label.TextStrokeColor3 = Color3.fromRGB(150, 40, 0)
+		FightSfx.Cue("HitCrit", at)
+	elseif typeof(what) == "number" and what >= Config.FIGHT_SFX.CritDamage then
 		FightSfx.Cue("HitCrit", at) -- a big number: a bright music hit on top of the thud
 	end
 	if typeof(what) == "number" then
 		local n = tostring(math.floor(what + 0.5))
-		label.Text = if typeof(icon) == "string" and icon ~= "" then `<font size="22">{icon}</font> {n}` else n
+		if isWeak then
+			label.Text = `<font size="26">💥</font> {n}`
+		else
+			label.Text = if typeof(icon) == "string" and icon ~= "" then `<font size="22">{icon}</font> {n}` else n
+		end
 	else
 		label.Text = tostring(what)
 	end
 	label.Parent = gui
 	local size = if typeof(what) == "number" then math.clamp(24 + p * 6, 26, 46) else 30
+	if isWeak then
+		size *= Config.WEAK_SPOTS.MarkerScale
+		label.Size = UDim2.fromOffset(240, 70)
+	end
 	table.insert(pops, { label = label, at = at, born = os.clock(), drift = Vector2.new(math.random(-30, 30), 0), size = size })
 end)
 

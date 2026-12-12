@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RareFindService = require(script.Parent:WaitForChild("RareFindService"))
 
@@ -530,6 +531,9 @@ local function heldNet(): BasePart
 end
 
 local function onRequest(player: Player, action: any, target: any)
+	if not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	if action == "Net" then
 		onNet(player, target)
 		return

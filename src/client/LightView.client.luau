@@ -115,14 +115,34 @@ local function borderKey(raft: Model): string
 	return table.concat(bits, ";")
 end
 
+-- Which corner of the floor the torch stands in: away from the water sides, because that is where a wall, fence or
+-- gate goes (brother A 2026-12-12: "you can still build walls without breaking the torch"). Per axis: +1 / -1 = the
+-- side with a floor next door, 0 = the middle (water on both sides). Returns the corner as "sx,sz" too (a change
+-- rebuilds the torch).
+local function torchCorner(piece: BasePart): (number, number, string)
+	local raft = piece.Parent
+	local gx, gz = piece:GetAttribute("GridX"), piece:GetAttribute("GridZ")
+	if not raft or typeof(gx) ~= "number" or typeof(gz) ~= "number" then
+		return 1, 1, "1,1"
+	end
+	local function has(dx: number, dz: number): boolean
+		return raft:FindFirstChild(`{gx + dx},{gz + dz}`) ~= nil
+	end
+	local sx = if has(1, 0) then 1 elseif has(-1, 0) then -1 else 0
+	local sz = if has(0, 1) then 1 elseif has(0, -1) then -1 else 0
+	return sx, sz, `{sx},{sz}`
+end
+
 local function makeTorch(piece: BasePart, kind: string): Model
 	local info = Config.TORCH_KINDS[kind]
 	local model = Instance.new("Model")
 	model.Name = "Torch_" .. piece.Name
 	local top = piece.Position + Vector3.new(0, piece.Size.Y / 2, 0)
-	-- At the floor's outer corner, so the middle stays free to walk.
-	local half = piece.Size.X / 2 - 1
-	local base = top + Vector3.new(half, 0, half)
+	-- In a corner, so the middle stays free to walk; the corner away from the water, clear of any wall.
+	local half = piece.Size.X / 2 - 1.6
+	local sx, sz, corner = torchCorner(piece)
+	model:SetAttribute("Corner", corner)
+	local base = top + Vector3.new(sx * half, 0, sz * half)
 	if kind == "Lantern" then
 		local pole = part("Pole", Vector3.new(0.5, 6, 0.5), Color3.fromRGB(70, 70, 76), Enum.Material.Metal)
 		pole.Position = base + Vector3.new(0, 3, 0)
@@ -233,7 +253,8 @@ local function refresh()
 		local v = viewOf(raft)
 		-- Torches
 		for piece, model in v.torches do
-			if not piece.Parent or piece.Parent ~= raft or piece:GetAttribute("Torch") ~= model:GetAttribute("Kind") then
+			if not piece.Parent or piece.Parent ~= raft or piece:GetAttribute("Torch") ~= model:GetAttribute("Kind")
+				or select(3, torchCorner(piece)) ~= model:GetAttribute("Corner") then
 				model:Destroy()
 				v.torches[piece] = nil
 			end

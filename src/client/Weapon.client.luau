@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 
 local player = Players.LocalPlayer
 local gearEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Gear") :: RemoteEvent
@@ -222,7 +223,7 @@ end
 
 local function swing()
 	local now = os.clock()
-	if now - lastSwing < Config.GEAR_SWING_COOLDOWN then
+	if now - lastSwing < Config.GEAR_SWING_COOLDOWN or not CanAct.Check(player) then
 		return
 	end
 	local kind = comboKind()

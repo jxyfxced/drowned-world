@@ -20,6 +20,7 @@ local TweenService = game:GetService("TweenService")
 local AssetService = game:GetService("AssetService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local RaidDays = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaidDays"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
@@ -655,6 +656,9 @@ local function run(raft: Model)
 end
 
 local function onHit(player: Player, target: any)
+	if not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	local now = os.clock()
 	if now - (lastHit[player] or 0) < A.HitCooldown then
 		return

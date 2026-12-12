@@ -239,7 +239,7 @@ HudBus.RegisterAction("Hit", function(down: boolean)
 	end
 	if best then
 		require(script.Parent:WaitForChild("ActionAnims")).Swing()
-		mimicEvent:FireServer("Hit", best)
+		mimicEvent:FireServer("Hit", best, require(script.Parent:WaitForChild("AimPoint")).On(best))
 	elseif HudBus.GetState("MutantNear") == true then
 		HudBus.Action("MutantHit", true) -- a mutant in range (Mutant.client.luau)
 	elseif HudBus.GetState("IguanaNear") == true then
