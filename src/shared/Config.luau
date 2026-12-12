@@ -4951,6 +4951,20 @@ local Config = {
 		{ Pieces = 14, Name = "Rail" }, -- a plank rail on posts
 		{ Pieces = 22, Name = "Painted", Trim = Color3.fromRGB(40, 170, 200), Stripe = Color3.fromRGB(255, 120, 90) }, -- painted rail + trim
 	},
+	-- Daily bottle (kept idea 5): every dawn, DelaySeconds later, one glowing gift bottle drifts by each raft at sea
+	-- (BottleService). Hook it: a paper note and one gift from Gifts for the one who hooked it.
+	DAILY_BOTTLE = {
+		Enabled = true,
+		DelaySeconds = 15,
+		Gifts = {
+			{ Item = "Plank", Amount = 3 },
+			{ Item = "Rope", Amount = 2 },
+			{ Item = "Scrap", Amount = 2 },
+			{ Item = "FoodCan", Amount = 1 },
+			{ Item = "Coins", Amount = 15 },
+		},
+		Notes = { "Good morning! For your raft.", "Keep going east! A little help.", "From one raft to another.", "You're doing great. Here!" },
+	},
 	WELL_FED = { Above = 0.8, RegenMult = 3, DodgeCooldownMult = 0.6 },
 	-- Warm by the fire (SurvivalService): at night, within Radius studs of your raft's lit campfire = "Warm": you heal
 	-- HealPerSec (even when hungry) and glow warm orange (WellFed.client).

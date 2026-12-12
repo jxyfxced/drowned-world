@@ -11,6 +11,8 @@
 -- BOTTLE_OLD_CHANCE for an old pre-flood note (Config.BOTTLE_OLD_MESSAGES). A player bottle that drifts away
 -- unread goes back into the pool.
 -- Read: hooking the bottle (F) shows the note to the hooker and writes it in the ship's log. Not an inventory item.
+-- Daily gift bottle (Config.DAILY_BOTTLE, kept idea 5): every dawn one gold glowing bottle per raft at sea; hooking it
+-- gives its gift to the hooker and shows ("Read", "Gift", giftIndex, day).
 -- Player attributes: BottlesThrown, BottlesFound (session counts).
 --
 -- Remotes.Bottle: client FireServer("Throw", index) -> ("Throw", ok, reason) with reason
@@ -33,7 +35,7 @@ local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local ShipsLogService = require(script.Parent:WaitForChild("ShipsLogService"))
 
 type Entry = {
-	kind: string, -- "Player" | "Old"
+	kind: string, -- "Player" | "Old" | "Gift" (the daily gift bottle: index = Config.DAILY_BOTTLE.Gifts)
 	index: number,
 	act: number?,
 	day: number?,
@@ -200,6 +202,16 @@ local function onBottleCaught(player: Player, _amount: number, part: BasePart): 
 	if not note then
 		return 0
 	end
+	if note.kind == "Gift" then
+		local gift = Config.DAILY_BOTTLE.Gifts[note.index]
+		if not gift then
+			return 0
+		end
+		InventoryService.Add(player, gift.Item, gift.Amount)
+		bottleEvent:FireClient(player, "Read", "Gift", note.index, note.day)
+		ShipsLogService.AddEntry(player, `Found the daily gift bottle: {gift.Amount} {gift.Item}.`)
+		return 0
+	end
 	local text = if note.kind == "Old"
 		then Config.BOTTLE_OLD_MESSAGES[note.index]
 		else Config.BOTTLE_MESSAGES[note.index]
@@ -247,6 +259,27 @@ local function spawnTick()
 			end
 		elseif rng:NextNumber() < Config.BOTTLE_OLD_CHANCE then
 			BottleService.SpawnBottle(raft, nil)
+		end
+	end
+end
+
+-- The daily gift bottle (Config.DAILY_BOTTLE): one for every raft somebody plays on, a little after dawn.
+local function dailyGifts(day: number)
+	local rafts: { [Model]: boolean } = {}
+	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("InLobby") ~= true then
+			local raft = RaftService.GetPlayRaft(player)
+			if raft then
+				rafts[raft] = true
+			end
+		end
+	end
+	for raft in rafts do
+		local part = BottleService.SpawnBottle(raft, { kind = "Gift", index = rng:NextInteger(1, #Config.DAILY_BOTTLE.Gifts), day = day })
+		if part then
+			part:SetAttribute("BottleKind", "Gift")
+			part.Color = Color3.fromRGB(255, 210, 90)
+			require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mist")).Add(part, Color3.fromRGB(255, 220, 120), true)
 		end
 	end
 end
@@ -303,6 +336,10 @@ local function makeStudioDebugHook()
 		if typeof(a) ~= "Instance" or not a:IsA("Player") then
 			return nil
 		end
+		if action == "Gift" then
+			dailyGifts(1)
+			return true
+		end
 		if action == "Spawn" then
 			local raft = RaftService.GetPlayRaft(a)
 			if not raft then
@@ -339,6 +376,12 @@ function BottleService.Start()
 			warn("[BottleService] subscribe failed (bottles stay on this server):", err)
 		end
 	end)
+	if Config.DAILY_BOTTLE.Enabled then
+		local DayCycleService = require(script.Parent:WaitForChild("DayCycleService")) :: any
+		DayCycleService.NightEnded:Connect(function(day: number)
+			task.delay(Config.DAILY_BOTTLE.DelaySeconds, dailyGifts, day)
+		end)
+	end
 	while true do
 		task.wait(Config.BOTTLE_SPAWN_INTERVAL)
 		spawnTick()

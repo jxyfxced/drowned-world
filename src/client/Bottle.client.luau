@@ -239,7 +239,26 @@ local function romanAct(act: any): string
 end
 
 bottleEvent.OnClientEvent:Connect(function(action: string, a: any, b: any, c: any, d: any)
-	if action == "Read" then
+	if action == "Read" and a == "Gift" then
+		-- The daily gift bottle (Config.DAILY_BOTTLE): a short note and the gift as a big picture.
+		local gift = Config.DAILY_BOTTLE.Gifts[b]
+		if not gift then
+			return
+		end
+		local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo")) :: any
+		local notes = Config.DAILY_BOTTLE.Notes
+		cardTitle.Text = "🎁 A gift bottle!"
+		cardBody.Text = `{notes[((if typeof(c) == "number" then c else 1) % #notes) + 1]}\n{ItemInfo.Get(gift.Item).Icon} x{gift.Amount}`
+		cardSign.Text = "— a friend at sea"
+		card.Visible = true
+		cardToken += 1
+		local mine = cardToken
+		task.delay(8, function()
+			if cardToken == mine then
+				card.Visible = false
+			end
+		end)
+	elseif action == "Read" then
 		local isOld = a == "Old"
 		local text = if isOld then Config.BOTTLE_OLD_MESSAGES[b] else Config.BOTTLE_MESSAGES[b]
 		if typeof(text) ~= "string" then
