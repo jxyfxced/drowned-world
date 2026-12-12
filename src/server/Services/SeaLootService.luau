@@ -20,6 +20,7 @@ local ItemInfo = require(Shared:WaitForChild("ItemInfo"))
 local SunkenTown = require(Shared:WaitForChild("SunkenTown"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local FoodService = require(script.Parent:WaitForChild("FoodService"))
+local DebrisService = require(script.Parent:WaitForChild("DebrisService"))
 
 local SeaLootService = {}
 
@@ -59,16 +60,24 @@ end
 local function place(spot: Spot)
 	local it = pick(spot.items)
 	local look = LOOK[it.Item] or LOOK.Scrap
-	local p = Instance.new("Part")
+	-- The item's Studio AI look when it has one (Scrap was a plain grey block here).
+	local mesh = DebrisService.MeshFor(it.Item)
+	local meshLook = (Config.DEBRIS_MESHES or {})[it.Item]
+	local p: BasePart = mesh or Instance.new("Part")
 	p.Name = "SeaLoot"
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanTouch = false
-	p.Size = if spot.float then look.size * 1.6 else look.size
-	p.Color = look.color
-	p.Material = look.material
-	if look.shape then
-		p.Shape = look.shape
+	local size = if mesh and meshLook and meshLook.Size then meshLook.Size else look.size
+	p.Size = if spot.float then size * 1.6 else size
+	if mesh then
+		p.Material = Enum.Material.Plastic -- the texture is the look
+	else
+		p.Color = look.color
+		p.Material = look.material
+		if look.shape and p:IsA("Part") then
+			p.Shape = look.shape
+		end
 	end
 	p:SetAttribute("Item", it.Item)
 	p:SetAttribute("Amount", rng:NextInteger(it.Amount[1], it.Amount[2]))
@@ -92,7 +101,7 @@ local function place(spot: Spot)
 		spot.part = p
 		return
 	else
-		p.CFrame = CFrame.new(spot.at + Vector3.new(0, look.size.Y / 2 + 0.1, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
+		p.CFrame = CFrame.new(spot.at + Vector3.new(0, size.Y / 2 + 0.1, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
 	end
 	-- A soft glow and a slow sparkle: you see it from the surface, and in the dark.
 	local glow = if it.Item == "Coins" or it.Item == "AirTank" then Color3.fromRGB(255, 220, 120) else Color3.fromRGB(170, 240, 255)

@@ -20,6 +20,8 @@
 --     InventoryService.Add (e.g. PetService's "Seagull", BottleService's "Bottle"; part is still in the workspace). Items with Weight 0 in DEBRIS_TYPES only appear via Spawn.
 --   FindNearest(position, range): BasePart?  -- nearest free piece (not hooked, no catch handler)
 --   Take(part): (string?, number)  -- removes a free piece and returns its item and amount (e.g. a pet fetching it)
+--   MeshFor(item): MeshPart?  -- a fresh copy of the item's Studio AI look (Config.DEBRIS_MESHES), nil if it has none
+--     or it did not load. CarryService and SeaLootService use it, so a caught/carried/dropped thing keeps its look.
 
 local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
@@ -57,6 +59,7 @@ local rng = Random.new()
 local catchHandlers: { [string]: (Player, number, BasePart) -> number } = {}
 local defaultCatch: ((Player, string, number, BasePart) -> number)? = nil
 local meshTemplates: { [string]: MeshPart } = {} -- item -> loaded AI mesh (Config.DEBRIS_MESHES), cloned per piece
+local meshesReady = false -- true once every DEBRIS_MESHES look has loaded (or failed)
 
 local COLORS: { [string]: Color3 } = {
 	Plank = Color3.fromRGB(150, 105, 60),
@@ -626,28 +629,46 @@ end
 
 -- AI art pass 5: load each Config.DEBRIS_MESHES look once. A piece spawned before (or if) its mesh loads
 -- keeps the plain-part look. The mesh is stretched to the part size, so hook aim and the gull's perch don't change.
+-- All looks load side by side (one after another took long enough that the first pieces were plain grey blocks).
 local function loadMeshes()
+	local left = 0
 	for item, look in Config.DEBRIS_MESHES do
-		local ok, result = pcall(function()
-			return AssetService:CreateMeshPartAsync(
-				Content.fromUri(look.Mesh),
-				{ CollisionFidelity = Enum.CollisionFidelity.Box }
-			)
-		end)
-		if ok and result then
-			local mesh = result :: MeshPart
-			if look.Texture and look.Texture ~= "" then
-				mesh.TextureID = look.Texture
+		left += 1
+		task.spawn(function()
+			local ok, result = pcall(function()
+				return AssetService:CreateMeshPartAsync(
+					Content.fromUri(look.Mesh),
+					{ CollisionFidelity = Enum.CollisionFidelity.Box }
+				)
+			end)
+			if ok and result then
+				local mesh = result :: MeshPart
+				if look.Texture and look.Texture ~= "" then
+					mesh.TextureID = look.Texture
+				end
+				meshTemplates[item] = mesh
+			else
+				warn("[DebrisService] mesh for " .. item .. " did not load, using the plain part:", result)
 			end
-			meshTemplates[item] = mesh
-		else
-			warn("[DebrisService] mesh for " .. item .. " did not load, using the plain part:", result)
-		end
+			left -= 1
+			if left == 0 then
+				meshesReady = true
+			end
+		end)
+	end
+	if left == 0 then
+		meshesReady = true
 	end
 end
 
+-- A fresh copy of the item's mesh look, or nil (no mesh for it, or it did not load).
+function DebrisService.MeshFor(item: string): MeshPart?
+	local template = meshTemplates[item]
+	return if template then template:Clone() else nil
+end
+
 function DebrisService.Start()
-	task.spawn(loadMeshes)
+	loadMeshes() -- starts the loads, does not wait
 	requestEvent.OnServerEvent:Connect(onRequest)
 	RunService.Heartbeat:Connect(step)
 	Players.PlayerRemoving:Connect(function(player)
@@ -663,6 +684,11 @@ function DebrisService.Start()
 			shinyTick()
 		end
 	end)
+	-- The first pieces wait for their looks (at most a few seconds), so nothing floats by as a plain block.
+	local waited = 0
+	while not meshesReady and waited < 15 do
+		waited += task.wait(0.25)
+	end
 	while true do
 		task.wait(Config.DEBRIS_SPAWN_INTERVAL)
 		spawnTick()

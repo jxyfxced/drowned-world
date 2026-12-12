@@ -316,8 +316,11 @@ local function refresh()
 		else ""
 	local items = {}
 	for attribute, value in player:GetAttributes() do
-		if attribute:sub(1, 5) == "Item_" and typeof(value) == "number" and value > 0 then
-			table.insert(items, { name = attribute:sub(6), count = value })
+		local name = attribute:sub(6)
+		-- Hand things (tools, weapons, hotbar build stacks; Config.ITEM_SECTIONS) live on the hotbar, not in a square.
+		local onHotbar = ItemInfo.Section(name) == "Hand" and not (Config :: any).FOODS[name]
+		if attribute:sub(1, 5) == "Item_" and typeof(value) == "number" and value > 0 and not onHotbar then
+			table.insert(items, { name = name, count = value })
 		end
 	end
 	table.sort(items, function(a, b)

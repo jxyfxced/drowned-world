@@ -24,6 +24,7 @@
 --   CarryService.GetSack(player): { {item, amount} }    -- a copy of the sack (ResumeService snapshot)
 --   CarryService.SetSack(player, list)                  -- replace the sack; checks names/amounts, max SackMax
 --   CarryService.Stash(player, item, amount) -> "Sack"|"Hands"|"Ground"  -- a found thing: sack, else hands, else feet
+--   Also InventoryService's "Grab" router: InventoryService.Add of a Grab item (Config.ITEM_SECTIONS) lands here (Stash).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -218,17 +219,26 @@ end
 local function make(raft: Model?, item: string, amount: number, at: Vector3): BasePart
 	-- Anything dropped from the bag that has no look of its own and is not a fish: a small canvas bundle.
 	local look = LOOK[item] or (if (Config.FISH_TYPES :: any)[item] then FISH_LOOK else BUNDLE_LOOK)
-	local part = Instance.new("Part")
+	-- The same Studio AI look it had floating in the sea (Scrap, Plastic, Rope, drinks...): a net catch or a bag drop
+	-- used to become a plain grey block here (scrap "turned into a stud"). Planks keep PlankLook below.
+	local mesh = if item ~= "Plank" then DebrisService.MeshFor(item) else nil
+	local part: BasePart = mesh or Instance.new("Part")
 	part.Name = "Loose"
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanTouch = false
 	part.CanQuery = true -- clients click it to pick it up
-	part.Size = look.Size
-	part.Color = look.Color
-	part.Material = look.Material
-	if look.Shape then
-		part.Shape = look.Shape
+	if mesh then
+		local meshLook = (Config.DEBRIS_MESHES :: any)[item]
+		part.Size = (meshLook and meshLook.Size) or look.Size
+		part.Material = Enum.Material.Plastic -- the texture is the look
+	else
+		part.Size = look.Size
+		part.Color = look.Color
+		part.Material = look.Material
+		if look.Shape and part:IsA("Part") then
+			part.Shape = look.Shape
+		end
 	end
 	part.CFrame = CFrame.new(at)
 	part:SetAttribute("Item", item)
@@ -797,6 +807,15 @@ function CarryService.Start()
 		end
 		stopCarry(player)
 		lastRequest[player] = nil
+	end)
+	-- Grab things (Config.ITEM_SECTIONS) never go in the backpack: a chest, a reward or a shop that gives one puts it in
+	-- your sack, else your hands, else at your feet.
+	InventoryService.SetRouter("Grab", function(player: Player, item: string, amount: number): number
+		if not rootOf(player) then
+			return 0
+		end
+		CarryService.Stash(player, item, amount)
+		return amount
 	end)
 	-- Net catches (Config.HAND_CATCH) pop up out of the water into your hands (DebrisService drags them to the edge).
 	DebrisService.SetDefaultCatch(function(player, item, amount, part)

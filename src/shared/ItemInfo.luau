@@ -178,6 +178,31 @@ function ItemInfo.UseKind(item: string): string?
 	return nil
 end
 
+-- Item sections (Config.ITEM_SECTIONS): "Hand" (hotbar, keys 1-0) | "Grab" (carried, sack) | "Backpack" (the bag).
+local section: { [string]: string } = {}
+local S = (Config :: any).ITEM_SECTIONS or {}
+for name in S.Hand or {} do
+	section[name] = "Hand"
+end
+for _, g in Config.GEAR_WEAPONS or {} do
+	section[g.Name] = "Hand" -- your best one is the hotbar's weapon slot
+end
+for name, f in (Config :: any).FOODS or {} do
+	if f.Cooked then
+		section[name] = "Hand" -- the hotbar's Food slot
+	end
+end
+for name in S.Grab or {} do
+	section[name] = "Grab"
+end
+for name in Config.CARRY_ITEMS or {} do
+	section[name] = "Grab"
+end
+
+function ItemInfo.Section(item: string): string
+	return section[item] or "Backpack"
+end
+
 -- "🪵 Plank"
 function ItemInfo.Label(item: string): string
 	local i = ItemInfo.Get(item)
