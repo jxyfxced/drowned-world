@@ -716,7 +716,7 @@ local Config = {
 	-- Speed = studs a second flat out (swimming ~16), Accel = studs/s each second, Turn = radians a second,
 	-- Grip = how fast sideways sliding stops (low = drifts in turns), Seats = riders including the driver.
 	BOATS = {
-		Dinghy = { Title = "Dinghy", Icon = "🚤", Speed = 34, Accel = 14, Turn = 1.7, Grip = 3.5, Seats = 2, Size = Vector3.new(4.4, 1.2, 9) },
+		Dinghy = { Title = "Dinghy", Icon = "🚤", Speed = 34, Accel = 14, Turn = 1.7, Grip = 3.5, Seats = 2, Size = Vector3.new(4.4, 1.2, 9), Boost = false },
 		JetSki = { Title = "Jet Ski", Icon = "🛥️", Speed = 52, Accel = 26, Turn = 2.6, Grip = 2.2, Seats = 2, Size = Vector3.new(2.8, 1.2, 7), Boost = true },
 		Airboat = { Title = "Airboat", Icon = "🌀", Speed = 46, Accel = 17, Turn = 2.1, Grip = 1.3, Seats = 4, Size = Vector3.new(6.5, 1.2, 12), Boost = true },
 	},

@@ -123,7 +123,8 @@ round(glow, UDim.new(0.5, 0))
 local icon = Instance.new("TextLabel")
 icon.Name = "Boost"
 icon.AnchorPoint = Vector2.new(0.5, 0.5)
-icon.Position = UDim2.new(1, -33, 0.5, 0)
+local ICON_POS = UDim2.new(1, -33, 0.5, 0)
+icon.Position = ICON_POS
 icon.Size = UDim2.fromOffset(46, 46)
 icon.Text = "🔥"
 icon.TextSize = 26
@@ -177,8 +178,11 @@ local phoneShade: Frame? = nil
 local function myBoat(): Model?
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local seat = hum and hum.SeatPart
-	if seat and seat:IsA("VehicleSeat") and seat.Name == "DriverSeat" and hum.Health > 0 then
+	if not hum or hum.Health <= 0 then
+		return nil
+	end
+	local seat = hum.SeatPart
+	if seat and seat:IsA("VehicleSeat") and seat.Name == "DriverSeat" then
 		local m = seat.Parent
 		if m and m:IsA("Model") and m:GetAttribute("Boat") then
 			return m
@@ -191,8 +195,7 @@ local function num(v: any): number
 	return if typeof(v) == "number" then v else 0
 end
 
-local function shake(obj: GuiObject)
-	local base = obj.Position
+local function shake(obj: GuiObject, base: UDim2) -- base: its resting spot (a second shake must not shift it)
 	local t = TweenService:Create(obj, TweenInfo.new(0.05, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), { Position = base + UDim2.fromOffset(4, 0) })
 	t:Play()
 	t.Completed:Once(function()
@@ -207,7 +210,7 @@ local function tryBoost()
 	end
 	local now = workspace:GetServerTimeNow()
 	if now < num(m:GetAttribute("BoostReady")) then
-		shake(icon) -- not ready yet
+		shake(icon, ICON_POS) -- not ready yet
 		return
 	end
 	-- start it here at once (the server checks it and sets the real times, which replace these)
@@ -260,6 +263,19 @@ local function phoneButtonShade(): Frame?
 	return s
 end
 
+-- The key under the 🔥: follows the device in use (checked when the gauge pops in, too).
+local function keyChip()
+	if HudBus.IsGamepad() then
+		local label = PadMap.Label(Enum.KeyCode.ButtonX)
+		chip.Text = if label.Text ~= "" then label.Text else "X"
+		chip.TextColor3 = label.Color or UiTheme.INK
+	else
+		chip.Text = "Shift"
+		chip.TextColor3 = UiTheme.INK
+	end
+	chip.Visible = not HudBus.IsTouch() -- phones press the big 🔥 button instead
+end
+
 local function setBoat(m: Model?)
 	boat = m
 	info = if m then Config.BOATS[m:GetAttribute("Boat") :: string] else nil
@@ -275,15 +291,7 @@ local function setBoat(m: Model?)
 	glow.Visible, icon.Visible, topTick.Visible = canBoost, canBoost, canBoost
 	if info then
 		topTick.Position = UDim2.fromScale(1 / B.SpeedMult, 0.5)
-		if HudBus.IsGamepad() then
-			local label = PadMap.Label(Enum.KeyCode.ButtonX)
-			chip.Text = if label.Text ~= "" then label.Text else "X"
-			chip.TextColor3 = label.Color or UiTheme.INK
-		else
-			chip.Text = "Shift"
-			chip.TextColor3 = UiTheme.INK
-		end
-		chip.Visible = not HudBus.IsTouch() -- phones press the big 🔥 button instead
+		keyChip()
 	end
 end
 
@@ -300,6 +308,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	if want ~= gui.Enabled then
 		gui.Enabled = want
 		if want then
+			keyChip()
 			pop.Scale = 0.6
 			TweenService:Create(pop, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		end

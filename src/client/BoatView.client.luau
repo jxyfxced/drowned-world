@@ -236,7 +236,8 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 		sim.roll += (wantRoll - sim.roll) * math.min(1, dt * 4)
 	end
 	-- the look
-	v.pivot = BoatSim.Pose(sim, info, now, HULL_Y)
+	local pose = BoatSim.Pose(sim, info, now, HULL_Y)
+	v.pivot = pose
 	-- the propeller follows the throttle: spins up quickly, winds down slowly to a stop; faster in a boost
 	local wantSpin = math.abs(sim.thr) * v.propSpin * (if boost then B.SpinMult else 1)
 	local ease = if wantSpin > v.spinRate then 3 else 1.1
@@ -245,13 +246,14 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 		v.spinRate = 0
 	end
 	v.spin = (v.spin + v.spinRate * dt) % (2 * math.pi)
-	v.propNear = v.propAt ~= nil and (v.pivot.Position - camera.CFrame.Position).Magnitude < Config.BOAT_PROP_VIEW_DISTANCE
-	if v.blur and v.propNear then
+	v.propNear = v.propAt ~= nil and (pose.Position - camera.CFrame.Position).Magnitude < Config.BOAT_PROP_VIEW_DISTANCE
+	local blur = v.blur
+	if blur and v.propNear then
 		-- a fast prop reads as a faint disc (cartoon motion blur)
 		local t = 1 - 0.3 * math.clamp((v.spinRate / v.propSpin - 0.35) / 0.65, 0, 1.3)
 		if math.abs(t - v.blurT) > 0.02 then
 			v.blurT = t
-			v.blur.Transparency = t
+			blur.Transparency = t
 		end
 	end
 	place(v)
