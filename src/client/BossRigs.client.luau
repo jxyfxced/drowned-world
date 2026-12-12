@@ -5,7 +5,7 @@
 -- The server keeps every part, hit box, weak spot and decision.
 --   Shellback (The Scoreboard, landmark tag BossBar with a "Shellback" model): follows the Shellback body (BossSwing
 --     still rears and lunges it), sized over CrabBodyHD. Claws clap and snap, legs scuttle, eye stalks look at you,
---     mandibles chew. Its 3 Arms hide while they rest upright with the fuse box shut; a slam shows the real arm again
+--     mandibles chew. Its 3 Arms hide while they rest at home with the fuse box shut; a slam's wind-up shows the real arm
 --     (the long claw on the raft with its pink fuse box). The floodlight Eye and the crew badge stay.
 --   Iggy Rex (landmark with an "Iggy" model): follows Iggy (BossService moves him), sized over Body/Head/Claw/Tail.
 --     Tail sways and whips, claw arm snaps, jaw opens on a roar, hard-hat adjust in a taunt. Throat flaps stay.
@@ -46,7 +46,8 @@ holder.Parent = workspace
 
 type Def = { Key: string, Body: string, Fit: { string }, Hide: { string }, Keep: { string }, Align: string, Scale: number, Raise: number }
 
-type Arm = { model: Model, rest: CFrame?, parts: { BasePart }, fuse: BasePart?, hidden: boolean }
+-- rest = its home pose, learned once it has stood still a moment with the fuse box shut (never mid-slam / taunt)
+type Arm = { model: Model, rest: CFrame?, last: CFrame?, stillAt: number, parts: { BasePart }, fuse: BasePart?, hidden: boolean }
 
 type Rec = {
 	key: string,
@@ -59,7 +60,8 @@ type Rec = {
 	hidden: { BasePart },
 	arms: { Arm },
 	flash: Highlight,
-	angry: Highlight,
+	angry: Highlight?, -- made the first time it turns red (fewer Highlights: the client has a limit)
+	scale0: number, -- the body's model scale when attached (Iggy shrinks with ScaleTo when beaten)
 	lastPos: Vector3?,
 	vel: Vector3,
 	speed: number,
@@ -185,7 +187,8 @@ local function newRec(key: string, host: Model, rig: JointRig.Rig, body: Instanc
 		hidden = hidden,
 		arms = {},
 		flash = highlight("HitFlash", Color3.new(1, 1, 1), 0.35, rig.model),
-		angry = highlight("Angry", Color3.fromRGB(255, 60, 40), 0.65, rig.model),
+		angry = nil,
+		scale0 = if body:IsA("Model") then (body :: Model):GetScale() else 1,
 		vel = Vector3.zero,
 		speed = 0,
 		lastHp = if typeof(hp) == "number" then hp else nil,
@@ -223,7 +226,6 @@ local function armsOf(host: Model): { Arm }
 	if not folder then
 		return list
 	end
-	local anchor = host:GetPivot()
 	for _, m in folder:GetChildren() do
 		if m:IsA("Model") then
 			local parts: { BasePart } = {}
@@ -236,10 +238,11 @@ local function armsOf(host: Model): { Arm }
 					end
 				end
 			end
-			local open = fuse ~= nil and fuse:GetAttribute("Open") == true
 			table.insert(list, {
 				model = m,
-				rest = if open then nil else anchor:ToObjectSpace(m:GetPivot()), -- taken as its resting pose
+				rest = nil,
+				last = nil,
+				stillAt = os.clock(),
 				parts = parts,
 				fuse = fuse,
 				hidden = false,
@@ -455,8 +458,10 @@ local function lookYaw(cf: CFrame): number?
 	return math.deg(math.atan2(-rel.X, -rel.Z))
 end
 
--- Shellback's arms: hidden while they rest upright with the fuse box shut, shown when one slams down.
-local function updateArms(rec: Rec)
+-- Shellback's arms: hidden while they rest upright with the fuse box shut, shown from the slam's wind-up (it leans
+-- back ~12 degrees during the red warning) until it is home again. Its rest pose is learned once it stood still
+-- ArmStillSeconds with the fuse shut, so an arm first seen mid-slam or mid-return is never taken as "home".
+local function updateArms(rec: Rec, now: number)
 	local anchor = rec.host:GetPivot()
 	local limit = math.cos(math.rad(C.ArmRestAngle))
 	for _, arm in rec.arms do
@@ -465,11 +470,14 @@ local function updateArms(rec: Rec)
 		end
 		local rel = anchor:ToObjectSpace(arm.model:GetPivot())
 		local open = arm.fuse ~= nil and arm.fuse:GetAttribute("Open") == true
-		local rest = arm.rest
-		if not rest and not open then
+		local last = arm.last
+		if open or last == nil or not same(last, rel) then
+			arm.stillAt = now
+		elseif arm.rest == nil and now - arm.stillAt >= C.ArmStillSeconds then
 			arm.rest = rel
-			rest = rel
 		end
+		arm.last = rel
+		local rest = arm.rest
 		local home = rest ~= nil and not open and rel.UpVector:Dot(rest.UpVector) >= limit
 		if home ~= arm.hidden then
 			arm.hidden = home
@@ -516,7 +524,15 @@ RunService.RenderStepped:Connect(function(dt: number)
 		end
 		local saucerRig = rec.key == "Saucer"
 		local frame = pivotOf(rec.body) * rec.turn
-		local rigCF = frame * rec.offset
+		local offset = rec.offset
+		local follow = rec.body
+		if follow:IsA("Model") then -- beaten Iggy shrinks (ScaleTo): keep the rig on the shrinking body
+			local k = (follow :: Model):GetScale() / rec.scale0
+			if math.abs(k - 1) > 1e-3 then
+				offset = CFrame.new(offset.Position * k) * offset.Rotation
+			end
+		end
+		local rigCF = frame * offset
 		-- now and then: look parts that streamed in late, the phase-3 red glow
 		if now >= rec.checkAt then
 			rec.checkAt = now + 1
@@ -530,8 +546,13 @@ RunService.RenderStepped:Connect(function(dt: number)
 			end
 			setHidden(rec.hidden, true)
 			local angry = host:GetAttribute("Angry") == true
-			if rec.angry.Enabled ~= angry then
-				rec.angry.Enabled = angry
+			local hl = rec.angry
+			if angry and not hl then
+				hl = highlight("Angry", Color3.fromRGB(255, 60, 40), 0.65, rec.rig.model)
+				rec.angry = hl
+			end
+			if hl and hl.Enabled ~= angry then
+				hl.Enabled = angry
 			end
 		end
 		-- how fast it moves, smoothed
@@ -588,7 +609,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 			rec.stateAt = now - since
 		end
 		if #rec.arms > 0 then
-			updateArms(rec)
+			updateArms(rec, now)
 		end
 		local range = (if saucerRig then C.SaucerRange else C.Range) * liteK
 		if (pos - camPos).Magnitude <= range or not rec.posed then

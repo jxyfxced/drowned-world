@@ -1106,7 +1106,7 @@ local Config = {
 	--   the rig is sized and placed over; Hide = look parts hidden while the rig shows (Fit + these, with their
 	--   children; never a BossWeakSpot or a Keep name); Align = "Bottom" (feet on the same spot) or "Middle";
 	--   Scale / Raise = fine tuning (x size, studs up). Shellback's Arms (Arm1..3: poles + claws) hide only while they
-	--   rest upright (ArmRestAngle degrees) with their fuse box shut; a slam shows the real arm again.
+	--   rest at home (within ArmRestAngle degrees) with their fuse box shut; a slam's wind-up shows the real arm again.
 	BOSS_RIGS = {
 		Enabled = true,
 		Range = 500, -- studs from the camera: bosses animate (LiteMode: x LiteRange); farther they hold the pose
@@ -1114,7 +1114,8 @@ local Config = {
 		LiteRange = 0.5,
 		Shuffle = 6, -- studs/s of leg scuttle while a boss warns or shows off (it stands in place)
 		ClapSqueeze = 0.16, -- Shellback's claws squeeze this much together on a clap
-		ArmRestAngle = 25,
+		ArmRestAngle = 6, -- degrees an arm may tip from its home before it shows (the slam wind-up leans ~12)
+		ArmStillSeconds = 1, -- an arm standing still this long with its fuse box shut = its home pose
 		Shellback = { Key = "Shellback", Body = "Shellback", Fit = { "CrabBodyHD" },
 			Hide = { "CrabBodyHD", "CrabBody", "EyeStalk", "EyeLens" }, Keep = { "Eye", "CrewBadge", "FuseBox", "FuseGlow" },
 			Align = "Middle", Scale = 1, Raise = 0 },

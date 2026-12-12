@@ -154,13 +154,14 @@ end
 
 local function roleOf(name: string, kind: string): string
 	local n = string.lower(name)
-	if string.find(n, "stalk") then -- Shellback's eye stalks
+	-- boss roles only for their own kinds (other creatures' pieces keep the old roles)
+	if kind == "Crab" and string.find(n, "stalk") then -- Shellback's eye stalks
 		return "stalk"
-	elseif n == "lure" or string.find(n, "fin") then -- Glowjaw
+	elseif kind == "Fish" and (n == "lure" or string.find(n, "fin")) then -- Glowjaw
 		return if n == "lure" then "lure" else "fin"
-	elseif n == "rim" or n == "hatch" or n == "dome" then -- the saucer
+	elseif kind == "Saucer" and (n == "rim" or n == "hatch" or n == "dome") then -- the saucer
 		return n
-	elseif n == "mouth" then -- Shellback's mandibles move like a jaw
+	elseif kind == "Crab" and n == "mouth" then -- Shellback's mandibles move like a jaw
 		return "jaw"
 	elseif kind == "Fish" and n == "head" then -- Glowjaw is all head: the head is its body
 		return "body"
