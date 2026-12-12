@@ -1528,6 +1528,7 @@ local Config = {
 		-- mothership, not JointRig (Rig = {}). Old v1 Blender saucer: Model 115232574083938, Texture 97223218313660.
 		Saucer = { Model = 97964189033817, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } },
 		-- Iguana (a/blender-2, boss: "lizards look like they have no limbs"): drawn by IguanaSkin.client.
+		MimicChest = { Model = 129478528532904, Texture = 136275559182750, Rig = {}, Surface = "MimicChest" }, -- realism-1: art/blender/scripts/real/mimic.py; pieces posed by Mutations.client (MIMIC_LIFE.Blender)
 		Gull = { Model = 95698561894858, Texture = 116607004161960, Rig = {}, Surface = "Gull" }, -- realism-1: art/blender/scripts/real/gull.py, flapped by shared/BirdRig
 		Iguana = { Model = 135740008965932, Texture = 73150090037314, Rig = {}, Profile = "Iguana", Surface = "Iguana" }, -- realism-1: art/blender/scripts/real/iguana.py, PBR in Looks/Iguana (was 93620938487083 / 110480476686613)
 		-- Crate mimic (a/blender-2): drawn by MimicSkin.client over revealed mimics (bones named like Big Lid's).
@@ -1645,6 +1646,10 @@ local Config = {
 		Idle = { 1.6, 3.6 }, -- seconds between clanks while it sits
 		Bounce = 0.42, -- share of speed kept when the lid hits the tongue
 		ClankVolume = 0.35,
+		-- realism-1: the weathered sea chest from Blender (BLENDER_MODELS.MimicChest: ChestBody / ChestLid made shut /
+		-- ChestTongue). Hinge and Mouth in the model's own studs (from art/blender/MimicChestReal.json). Missing = Big Lid's pieces.
+		Blender = { Model = "MimicChest", Hinge = Vector3.new(0, 1.1, 0.65), Mouth = Vector3.new(0, 1.1, -0.5),
+			EyeWhite = Color3.fromRGB(246, 238, 206), Pupil = Color3.fromRGB(30, 22, 18) },
 	},
 	CREATURE_LIFE = {
 		Range = 140, -- studs from the camera

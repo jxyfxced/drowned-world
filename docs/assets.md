@@ -520,3 +520,8 @@ Gull (same pass): `art/blender/scripts/real/gull.py`, herring gull in flight (gr
 mirrors, white trailing edge, yellow bill with red spot, pink feet tucked), 2,418 tris, bones named like the old
 Creator Store bird so `shared/BirdRig` flaps it. Model 95698561894858; ColorMap 116607004161960, NormalMap
 132458883372102, RoughnessMap 124262669679685 (`src/shared/Looks/Gull.model.json`). Manifest `art/blender/GullReal.json`.
+Mimic chest (same pass): `art/blender/scripts/real/mimic.py`, a weathered sea chest (grey-brown planks with grain
+and grooves, wet dark bottom with algae, rusted iron straps, corners, hasp and rivets, blunt teeth, wet pink tongue),
+3,776 tris in three pieces ChestBody 1,620 / ChestLid 1,656 (made shut, posed open by code) / ChestTongue 500, one
+shared 1024 map set. Model 129478528532904; ColorMap 136275559182750, NormalMap 100636777655782, RoughnessMap
+115184311505383 (`src/shared/Looks/MimicChest.model.json`). Manifest `art/blender/MimicChestReal.json`. Bake ~590 s.
