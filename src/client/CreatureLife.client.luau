@@ -6,7 +6,11 @@
 --     around, yawn or nap (a 💤 bubble). A disguised mimic plank only twitches now and then (a clue for sharp eyes).
 --   * moving: it waddles and bobs.
 --   * the moment it spots someone (its State turns to an alert one): a ❗ pops over it, a hop and the Alert sound.
---   * about to strike (a tell state): it leans back and shakes.
+--   * about to strike (a tell state): it crouches and pulls back over Windup.Seconds, shaking harder (the tell).
+--   * hit (its Health attribute drops): knocked back nose-up, then springs back (Recoil).
+--   * breathing always has a slow sway, so nothing stands frozen (not a disguised mimic: that would give it away).
+--   * dogs (Dog = true, 2026-12-11): wag their rear (and the block tail), sit, sniff the deck, tilt their head at you
+--     when you are close, and trot with a bigger bounce. One Heartbeat loop; LiteMode halves the range.
 -- Person-shaped ones (a Humanoid: Soggies, Big Sal) are animated by the server's Animator instead; here they only get
 -- the ❗ and, while calm, now and then the scratch-and-look-around move (PersonIdle) played on this client.
 --
@@ -44,13 +48,18 @@ type Rec = {
 	parts: { BasePart },
 	partsAt: number,
 	personTrack: AnimationTrack?,
+	tellAt: number,
+	hitAt: number,
+	lastHealth: number?,
+	tail: BasePart?,
+	tellState: string?,
 }
 
 local recs: { [Model]: Rec } = {}
 local rng = Random.new()
 
 -- How long each idle action lasts (seconds).
-local LENGTH = { Scratch = 1.4, Sniff = 1.2, Look = 2.2, Yawn = 1.6, Nap = 4.5, Twitch = 0.5 }
+local LENGTH = { Scratch = 1.4, Sniff = 1.2, Look = 2.2, Yawn = 1.6, Nap = 4.5, Twitch = 0.5, Wag = 1.8, Sit = 4, Tilt = 1.6 }
 local DEFAULT_ACTIONS = { "Scratch", "Sniff", "Look", "Scratch", "Yawn", "Nap" }
 
 local function stateOf(rec: Rec): string
@@ -158,6 +167,9 @@ local function track(model: Model, kind: any)
 		attackSeen = {},
 		parts = {},
 		partsAt = -100,
+		tellAt = -100,
+		hitAt = -100,
+		lastHealth = model:GetAttribute("Health") :: number?,
 	}
 	for _, key in kind.Attack or {} do -- counters as they are now; only a later bump is a bite
 		recs[model].attackSeen[key] = model:GetAttribute(key) or 0
@@ -199,32 +211,60 @@ local function ease(p: number): number
 	return math.sin(math.clamp(p, 0, 1) * math.pi)
 end
 
--- The offset (in the main part's space) for this frame.
-local function offsetFor(rec: Rec, now: number, state: string): CFrame
+local function smooth(p: number): number
+	p = math.clamp(p, 0, 1)
+	return p * p * (3 - 2 * p)
+end
+
+-- Up, hold, down: for poses held a while (a dog sitting).
+local function hold(p: number): number
+	return smooth(p / 0.2) * smooth((1 - p) / 0.2)
+end
+
+-- The offset (in the main part's space) for this frame. toMe = the camera in the creature's own space.
+local function offsetFor(rec: Rec, now: number, state: string, toMe: Vector3): CFrame
 	local t = now + rec.seed
 	local s = C.Strength * (rec.kind.Strength or 1)
-	local y, roll, pitch, yaw = math.sin(t * 2.2) * 0.04 * s, 0, 0, 0
+	local isDog = rec.kind.Dog == true
+	-- breathing and a slow sway: never frozen
+	local hidden = state == "Calm" and rec.kind.CalmDrift -- a disguised mimic plank must not sway like a creature
+	local y, roll, pitch, yaw, z = math.sin(t * 2.2) * 0.05 * s, if hidden then 0 else math.sin(t * 0.9) * math.rad(C.Sway) * s, 0, 0, 0
+	local front = CFrame.identity -- extra turn round the front feet (a dog sitting or wagging its rear)
 	if rec.speed > 1.5 and not (state == "Calm" and rec.kind.CalmDrift) then
 		local w = t * (6 + math.min(rec.speed, 20) * 0.35)
+		local bounce = if isDog then C.Dog.TrotBounce else 1
 		roll = math.sin(w) * math.rad(7) * s
-		y += math.abs(math.sin(w)) * 0.22 * s
-		pitch = math.rad(4) * s
+		y += math.abs(math.sin(w)) * 0.22 * s * bounce
+		pitch = math.rad(4) * s + (if isDog then math.sin(w * 2) * math.rad(3) * s else 0)
 	end
-	if state == "Tell" then
-		pitch = -math.rad(12) * s
-		roll = math.sin(t * 40) * math.rad(3) * s
+	if state == "Tell" then -- the wind-up: crouch and pull back over Windup.Seconds, shaking harder as it fills
+		local W = C.Windup
+		local k = smooth((now - rec.tellAt) / W.Seconds)
+		y -= W.Crouch * k * s
+		z += W.Back * k * s
+		pitch -= math.rad(W.Pitch) * k * s
+		roll = math.sin(t * 40) * math.rad(1 + 3 * k) * s
 	end
 	local since = now - rec.alertAt
 	if since < 0.45 then -- the hop when it spots you
 		y += ease(since / 0.45) * 1.4 * s
 		pitch -= ease(since / 0.45) * math.rad(10) * s
 	end
+	local R = C.Recoil
+	local hurt = (now - rec.hitAt) / R.Seconds
+	if hurt >= 0 and hurt < 1 then -- knocked back, nose up, springs back
+		local k = if hurt < 0.2 then hurt / 0.2 else 1 - (hurt - 0.2) / 0.8
+		k = smooth(k)
+		z += R.Back * k * s
+		pitch += math.rad(R.Pitch) * k * s
+		roll += math.sin(hurt * math.pi * 5) * math.rad(4) * (1 - hurt) * s
+	end
 	local L = C.Lunge
 	local hit = (now - rec.attackAt) / L.Seconds
 	if hit >= 0 and hit < 1 then -- the bite: a fast snap forward (first quarter), then ease back
 		local k = if hit < 0.25 then math.sin(hit / 0.25 * math.pi / 2) else 1 - (hit - 0.25) / 0.75
 		k = k * k * (3 - 2 * k)
-		local z = -L.Forward * k * s
+		z -= L.Forward * k * s
 		y += L.Rise * math.sin(hit * math.pi) * s
 		pitch -= math.rad(L.Dip) * k * s
 		return CFrame.new(0, y, z) * CFrame.Angles(pitch, yaw, roll)
@@ -238,6 +278,10 @@ local function offsetFor(rec: Rec, now: number, state: string): CFrame
 			y += math.abs(math.sin(t * 34)) * 0.06 * e * s
 		elseif a == "Sniff" then
 			pitch += math.max(0, math.sin(p * math.pi * 4)) * math.rad(11) * s
+			if isDog then -- nose to the deck, little steps of the head
+				pitch -= math.rad(14) * e * s
+				yaw += math.sin(p * math.pi * 3) * math.rad(10) * e * s
+			end
 		elseif a == "Look" then
 			yaw += math.sin(p * math.pi * 2) * math.rad(38) * s
 		elseif a == "Yawn" then
@@ -248,14 +292,31 @@ local function offsetFor(rec: Rec, now: number, state: string): CFrame
 			pitch += math.rad(6) * e * s + math.sin(t * 1.5) * math.rad(1.5) * s
 		elseif a == "Twitch" then
 			roll += math.sin(p * math.pi * 6) * math.rad(10) * e * s
+		elseif a == "Wag" then -- the whole rear wiggles, a happy little bounce
+			front = CFrame.Angles(0, math.sin(t * 18) * math.rad(C.Dog.Wag) * e * s, 0)
+			y += math.abs(math.sin(t * 9)) * 0.08 * e * s
+		elseif a == "Sit" then -- rear down, nose up, held
+			local h = hold(p)
+			front = CFrame.Angles(math.rad(22) * h * s, 0, 0)
+			roll *= 1 - h
+		elseif a == "Tilt" then -- turns to you and tilts its head: "huh?"
+			local want = math.clamp(math.atan2(-toMe.X, -toMe.Z), -math.rad(35), math.rad(35))
+			local h = hold(p)
+			yaw += want * h
+			roll += math.rad(14) * h * s * (if math.floor(rec.seed) % 2 == 0 then 1 else -1)
 		end
 	end
-	return CFrame.new(0, y, 0) * CFrame.Angles(pitch, yaw, roll)
+	local off = CFrame.new(0, y, z) * CFrame.Angles(pitch, yaw, roll)
+	if front ~= CFrame.identity then
+		off = off * CFrame.new(0, -0.4, -1) * front * CFrame.new(0, 0.4, 1)
+	end
+	return off
 end
 
-RunService.RenderStepped:Connect(function(dt: number)
+RunService.Heartbeat:Connect(function(dt: number)
 	local now = os.clock()
 	local camPos = camera.CFrame.Position
+	local range = C.Range * (if workspace:GetAttribute("LiteMode") == true then C.LiteRange else 1)
 	for model, rec in recs do
 		local root = model.PrimaryPart
 		if not root or not model.Parent then
@@ -279,7 +340,17 @@ RunService.RenderStepped:Connect(function(dt: number)
 			rec.speed += (v - rec.speed) * math.min(1, dt * 6)
 		end
 		rec.lastPos = pos
-		local far = (pos - camPos).Magnitude > C.Range
+		local far = (pos - camPos).Magnitude > range
+
+		-- its Health went down: the recoil
+		local hp = model:GetAttribute("Health")
+		if typeof(hp) == "number" then
+			local was = rec.lastHealth
+			if was and hp < was then
+				rec.hitAt = now
+			end
+			rec.lastHealth = hp
+		end
 
 		local state = stateOf(rec)
 		-- a bite counter went up: play the attack move
@@ -295,6 +366,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 		end
 		local wasCalm = rec.calm
 		rec.calm = state == "Calm"
+		if state == "Tell" and rec.tellState ~= "Tell" then
+			rec.tellAt = now
+		end
+		rec.tellState = state
 		if wasCalm == true and (state == "Alert" or state == "Tell") then
 			rec.alertAt = now
 			rec.action = nil
@@ -317,7 +392,11 @@ RunService.RenderStepped:Connect(function(dt: number)
 			end
 			rec.action = nil
 		end
-		if state == "Calm" and not rec.action and now >= rec.nextAction then
+		-- a dog on the move (a tame one following you) drops its sit/wag/tilt: those are for when it stops
+		if rec.kind.Dog and rec.action and rec.speed > 1.5 then
+			rec.action = nil
+		end
+		if state == "Calm" and not rec.action and now >= rec.nextAction and not (rec.kind.Dog and rec.speed > 1.5) then
 			rec.nextAction = now + rng:NextNumber(C.Every[1], C.Every[2])
 			if not far then
 				if isPerson then
@@ -327,6 +406,9 @@ RunService.RenderStepped:Connect(function(dt: number)
 				else
 					local list = rec.kind.Actions or DEFAULT_ACTIONS
 					local a = list[rng:NextInteger(1, #list)]
+					if rec.kind.Dog and (pos - camPos).Magnitude < C.Dog.TiltNear + 12 and rng:NextNumber() < 0.5 then
+						a = "Tilt" -- you are close: it looks at you, head on one side
+					end
 					rec.action = a
 					rec.actionAt = now
 					if a == "Nap" then
@@ -347,14 +429,18 @@ RunService.RenderStepped:Connect(function(dt: number)
 			continue
 		end
 		-- the wobble on every anchored part
-		local off = offsetFor(rec, now, state)
+		local off = offsetFor(rec, now, state, pivotBase:PointToObjectSpace(camPos))
 		local turn = pivotBase * off
 		if now - rec.partsAt > 1 then -- the server adds parts (a mimic's teeth when it shows itself)
 			rec.partsAt = now
 			table.clear(rec.parts)
+			rec.tail = nil
 			for _, d in model:GetDescendants() do
 				if d:IsA("BasePart") and d.Anchored then
 					table.insert(rec.parts, d)
+					if d.Name == "Tail" and rec.kind.Dog then
+						rec.tail = d
+					end
 				end
 			end
 		end
@@ -367,6 +453,11 @@ RunService.RenderStepped:Connect(function(dt: number)
 					end
 				end
 				local cf = turn * pivotBase:ToObjectSpace(rec.base[d])
+				if d == rec.tail and d.Transparency < 1 then -- the block dog's tail (the mesh dog has it built in)
+					local happy = if rec.action == "Wag" then 1 elseif state == "Calm" then 0.4 elseif state == "Tell" then 0 else 0.6
+					local half = d.Size.Z / 2
+					cf = cf * CFrame.new(0, 0, -half) * CFrame.Angles(0, math.sin((now + rec.seed) * 16) * math.rad(C.Dog.TailWag) * happy, 0) * CFrame.new(0, 0, half)
+				end
 				d.CFrame = cf
 				rec.set[d] = d.CFrame
 			end

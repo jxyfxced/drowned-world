@@ -275,7 +275,7 @@ builders.Bike = function(p, cf)
 end
 
 -- Life -----------------------------------------------------------------------------------------------------------------
-type Mover = { model: Instance, kind: string, centre: Vector3, r: number, speed: number, phase: number, parts: { BasePart }, offsets: { CFrame } }
+type Mover = { model: Instance, kind: string, centre: Vector3, r: number, speed: number, phase: number, parts: { BasePart }, offsets: { CFrame }, roles: { string }? }
 local movers: { Mover } = {}
 
 -- Fish schools: real-looking fish that swim on their own (FishLook / FishSchools; brother A 2026-12-11).
@@ -287,23 +287,26 @@ local function crab(p: Instance, at: Vector3, rng: Random)
 	local m = Instance.new("Model")
 	m.Name = "Crab"
 	local body = part(m, Vector3.new(1.8, 0.7, 1.3), CFrame.new(at + Vector3.new(0, 0.4, 0)), Color3.fromRGB(240, 90, 50))
-	local parts, offsets = { body }, { CFrame.new() }
+	local parts, offsets, roles = { body }, { CFrame.new() }, { "Body" }
 	for _, x in { -1, 1 } do
 		local claw = part(m, Vector3.new(0.6, 0.5, 0.6), body.CFrame * CFrame.new(x * 1.1, 0.1, -0.8), Color3.fromRGB(250, 110, 60))
 		claw.Shape = Enum.PartType.Ball
 		table.insert(parts, claw)
 		table.insert(offsets, CFrame.new(x * 1.1, 0.1, -0.8))
+		table.insert(roles, "Claw")
 		for i = -1, 1 do
 			local leg = part(m, Vector3.new(0.9, 0.15, 0.15), body.CFrame * CFrame.new(x * 1.2, -0.2, i * 0.4), Color3.fromRGB(220, 80, 40))
 			table.insert(parts, leg)
 			table.insert(offsets, CFrame.new(x * 1.2, -0.2, i * 0.4))
+			table.insert(roles, "Leg")
 		end
 		local eye = part(m, Vector3.new(0.25, 0.5, 0.25), body.CFrame * CFrame.new(x * 0.35, 0.5, -0.5), Color3.fromRGB(20, 20, 20))
 		table.insert(parts, eye)
 		table.insert(offsets, CFrame.new(x * 0.35, 0.5, -0.5))
+		table.insert(roles, "Eye")
 	end
 	m.Parent = p
-	table.insert(movers, { model = m, kind = "Crab", centre = at, r = rng:NextNumber(2, 5), speed = rng:NextNumber(0.4, 0.8), phase = rng:NextNumber(0, 6.28), parts = parts, offsets = offsets })
+	table.insert(movers, { model = m, kind = "Crab", centre = at, r = rng:NextNumber(2, 5), speed = rng:NextNumber(0.4, 0.8), phase = rng:NextNumber(0, 6.28), parts = parts, offsets = offsets, roles = roles })
 end
 
 local function jelly(p: Instance, at: Vector3, rng: Random)
@@ -490,7 +493,10 @@ local function rebuild()
 	placeThings(origin, rng)
 end
 
--- Life moves only when you are close (phones).
+-- Life moves only when you are close (phones; LiteMode halves the distance).
+-- Crabs (creature life pass 2026-12-11): scuttle sideways in quick bursts with skittering legs, then stop and look
+-- about; when you come close they raise both claws and snap them.
+local CRAB = Config.CREATURE_LIFE.Crab
 local t = 0
 RunService.Heartbeat:Connect(function(dt)
 	t += dt
@@ -499,17 +505,43 @@ RunService.Heartbeat:Connect(function(dt)
 		return
 	end
 	local here = cam.CFrame.Position
+	local reach = if workspace:GetAttribute("LiteMode") == true then 80 else 160
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local me = if root then root.Position else here
 	for _, m in movers do
-		if (m.centre - here).Magnitude > 160 then
+		if (m.centre - here).Magnitude > reach then
 			continue
 		end
 		local a = m.phase + t * m.speed
 		local base: CFrame
 		if m.kind == "Crab" then
-			local pos = m.centre + Vector3.new(math.sin(a) * m.r, 0.4, 0)
-			base = CFrame.new(pos)
+			-- a burst: each step it moves for the first Burst share, then rests
+			local step = math.floor(a)
+			local f = (a - step) / CRAB.Burst
+			local moving = f < 1
+			local along = step + (if moving then f * f * (3 - 2 * f) else 1)
+			local pos = m.centre + Vector3.new(math.sin(along * 1.7) * m.r, 0.4, 0)
+			local scuttle = if moving then math.sin(f * math.pi) else 0
+			local near = (me - pos).Magnitude < CRAB.ClawNear
+			local look = if moving then 0 else math.sin(t * 1.3 + m.phase) * 0.35 * math.max(0, math.sin(a * 2))
+			base = CFrame.new(pos + Vector3.new(0, math.abs(math.sin(t * 30)) * 0.12 * scuttle, 0))
+				* CFrame.Angles(0, look, math.sin(t * 30) * 0.06 * scuttle)
+			local roles = m.roles or {}
 			for i, p in m.parts do
-				p.CFrame = base * m.offsets[i]
+				local o = m.offsets[i]
+				local role = roles[i]
+				local side = if o.X < 0 then -1 else 1
+				if role == "Leg" then
+					p.CFrame = base * o * CFrame.Angles(0, math.sin(t * 32 + i) * 0.5 * scuttle, side * (0.25 + math.sin(t * 32 + i * 2) * 0.3 * scuttle))
+				elseif role == "Claw" then
+					local snap = if near then math.abs(math.sin(t * 9 + side)) else 0
+					p.CFrame = base * o * CFrame.new(side * (if near then 0.2 else 0), if near then 0.9 + snap * 0.2 else 0, 0)
+						* CFrame.Angles(if near then -0.5 - snap * 0.4 else 0, 0, 0)
+				elseif role == "Eye" then
+					p.CFrame = base * o * CFrame.Angles(math.sin(t * 2.3 + m.phase + side) * 0.25, 0, side * 0.1)
+				else
+					p.CFrame = base * o
+				end
 			end
 		elseif m.kind == "Jelly" then
 			local s = math.sin(a * 1.5)

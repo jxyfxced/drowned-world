@@ -14,9 +14,6 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 
 local C = Config.BOSS_SWING
 type Key = { t: number, Up: number, Pitch: number, Forward: number }
-type Swing = { last: CFrame, gen: number }
-
-local swings: { [Model]: Swing } = {}
 
 local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
@@ -50,67 +47,139 @@ local function forwardOf(landmark: Model, from: Vector3): Vector3
 	return if look.Magnitude > 0.01 then look.Unit else Vector3.new(0, 0, -1)
 end
 
+-- One record per boss body. Every frame (one Heartbeat loop) its pose = the attack keys (if one is playing) + slow
+-- breathing + a flinch when the landmark's Health drops (creature life pass 2026-12-11: never frozen, reacts to hits).
+type Boss = {
+	landmark: Model,
+	body: Model,
+	last: CFrame, -- the offset applied last frame (undone before the next one, so server moves are kept)
+	baseLocal: Vector3, -- bottom middle of the body, in its resting pivot's space
+	keys: { Key }?,
+	started: number,
+	hurtAt: number,
+	lastHp: number?,
+	phase: number,
+}
+local bosses: { [Model]: Boss } = {}
+
+local function bossOf(landmark: Model): Boss?
+	local b = bosses[landmark]
+	if b and b.body.Parent then
+		return b
+	end
+	local body = landmark:FindFirstChild(C.Body, true)
+	if not body or not body:IsA("Model") then
+		return nil
+	end
+	local cf, size = body:GetBoundingBox()
+	local bottom = cf.Position - Vector3.new(0, size.Y / 2, 0)
+	local hp = landmark:GetAttribute("Health")
+	local made: Boss = {
+		landmark = landmark,
+		body = body,
+		last = CFrame.identity,
+		baseLocal = body:GetPivot():PointToObjectSpace(bottom),
+		started = 0,
+		hurtAt = -100,
+		lastHp = if typeof(hp) == "number" then hp else nil,
+		phase = math.random() * 6,
+	}
+	bosses[landmark] = made
+	return made
+end
+
 local function play(landmark: Model)
 	local kind = landmark:GetAttribute("Attack")
 	local keys = (typeof(kind) == "string" and C.Keys[kind]) :: { Key }?
-	local body = landmark:FindFirstChild(C.Body, true)
-	if not keys or #keys < 2 or not body or not body:IsA("Model") then
+	local b = bossOf(landmark)
+	if not keys or #keys < 2 or not b then
 		return
 	end
+	b.keys = keys -- a newer attack takes over from the current pose
+	b.started = os.clock()
+end
+
+RunService.Heartbeat:Connect(function()
 	local camera = workspace.CurrentCamera
-	local bodyCf, size = body:GetBoundingBox()
-	if camera and (camera.CFrame.Position - bodyCf.Position).Magnitude > C.Range then
+	if not camera then
 		return
 	end
-	local swing = swings[body]
-	if not swing then
-		swing = { last = CFrame.identity, gen = 0 }
-		swings[body] = swing
-	end
-	swing.gen += 1
-	local gen = swing.gen
-	-- Pivot at the bottom middle of the body; forward is flat toward the raft.
-	local base = bodyCf.Position - Vector3.new(0, size.Y / 2, 0)
-	local fwd = forwardOf(landmark, base)
-	local right = fwd:Cross(Vector3.yAxis)
-	local function apply(up: number, pitch: number, forward: number)
+	local now = os.clock()
+	local camPos = camera.CFrame.Position
+	local lite = workspace:GetAttribute("LiteMode") == true
+	for landmark, b in bosses do
+		local body = b.body
+		if not body.Parent or not landmark.Parent then
+			bosses[landmark] = nil
+			continue
+		end
+		local hp = landmark:GetAttribute("Health")
+		if typeof(hp) == "number" then
+			local was = b.lastHp
+			if was and hp < was then
+				b.hurtAt = now
+			end
+			b.lastHp = hp
+		end
+		local rest = b.last:Inverse() * body:GetPivot()
+		local base = rest * b.baseLocal
+		local d = (camPos - base).Magnitude
+		local swinging = b.keys ~= nil
+		-- far away: only the attack plays (big moves seen from afar); breathing and flinches need you nearer
+		if d > C.Range or (not swinging and d > C.Range * (if lite then 0.15 else 0.35)) then
+			if b.last ~= CFrame.identity then
+				body:PivotTo(rest)
+				b.last = CFrame.identity
+			end
+			continue
+		end
+		local up, pitch, forward = 0, 0, 0
+		local keys = b.keys
+		if keys then
+			local t = now - b.started
+			if t >= keys[#keys].t then
+				b.keys = nil
+			else
+				up, pitch, forward = pose(keys, t)
+			end
+		end
+		local B = C.Breathe
+		local breath = math.sin((now / B.Seconds) * math.pi * 2 + b.phase)
+		up += breath * B.Up
+		pitch += breath * B.Pitch
+		local R = C.Recoil
+		local h = (now - b.hurtAt) / R.Seconds
+		if h >= 0 and h < 1 then
+			local k = math.sin((if h < 0.25 then h / 0.25 else 1 - (h - 0.25) / 0.75) * math.pi / 2)
+			up += R.Up * k
+			pitch += R.Pitch * k
+			forward += R.Forward * k
+		end
+		local fwd = forwardOf(landmark, base)
+		local right = fwd:Cross(Vector3.yAxis)
 		local offset = CFrame.new(base + Vector3.yAxis * up + fwd * forward)
 			* CFrame.fromAxisAngle(right, math.rad(pitch))
 			* CFrame.new(-base)
-		if body.Parent then
-			body:PivotTo(offset * swing.last:Inverse() * body:GetPivot())
-		end
-		swing.last = offset
+		body:PivotTo(offset * rest)
+		b.last = offset
 	end
-	local started = os.clock()
-	local finish = keys[#keys].t
-	local conn: RBXScriptConnection
-	conn = RunService.RenderStepped:Connect(function()
-		if swing.gen ~= gen then
-			conn:Disconnect() -- a newer attack took over from our current pose
-			return
-		end
-		if not body.Parent then
-			conn:Disconnect()
-			swings[body] = nil
-			return
-		end
-		local t = os.clock() - started
-		if t >= finish then
-			conn:Disconnect()
-			apply(0, 0, 0)
-			return
-		end
-		apply(pose(keys, t))
-	end)
-end
+end)
 
 local function watch(landmark: Instance)
 	if not landmark:IsA("Model") then
 		return
 	end
-	landmark:GetAttributeChangedSignal("AttackAt"):Connect(function()
-		play(landmark)
+	local lm = landmark :: Model
+	lm:GetAttributeChangedSignal("AttackAt"):Connect(function()
+		play(lm)
+	end)
+	task.spawn(function() -- breathe from the start (the body may be built a moment later)
+		for _ = 1, 20 do
+			if bossOf(lm) or not lm.Parent then
+				return
+			end
+			task.wait(1)
+		end
 	end)
 end
 

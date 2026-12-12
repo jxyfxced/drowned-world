@@ -25,7 +25,7 @@ looksFolder.Parent = workspace
 
 local TURN = CFrame.Angles(0, math.pi, 0) -- the sky-bird wing offsets face +Z; the gull body faces -Z like the server's
 
-type View = { src: Model, body: BasePart, mesh: BasePart, wings: { BasePart }, hinge: { CFrame }, wingOff: { CFrame }, phase: number, hidden: { BasePart }, seated: boolean?, rig: BirdRig.Rig? }
+type View = { src: Model, body: BasePart, mesh: BasePart, wings: { BasePart }, hinge: { CFrame }, wingOff: { CFrame }, phase: number, hidden: { BasePart }, seated: boolean?, rig: BirdRig.Rig?, head: Bone?, wasFly: boolean?, flyAt: number?, hopAt: number?, nextHop: number?, bank: number?, lastLook: Vector3? }
 local RIG_SCALE = ((Config :: any).BIRD_RIG and (Config :: any).BIRD_RIG.Gull and (Config :: any).BIRD_RIG.Gull.Scale) or 0.4
 local views: { [Model]: View } = {}
 
@@ -84,7 +84,8 @@ local function hook(src: Instance)
 		end
 		rig.model.Name = src.Name
 		rig.model.Parent = looksFolder
-		views[src] = { src = src, body = body, mesh = rig.body, wings = {}, hinge = {}, wingOff = {}, phase = math.random() * 6, hidden = hidden, rig = rig }
+		local head = rig.body:FindFirstChild("Head", true)
+		views[src] = { src = src, body = body, mesh = rig.body, wings = {}, hinge = {}, wingOff = {}, phase = math.random() * 6, hidden = hidden, rig = rig, head = if head and head:IsA("Bone") then head else nil }
 		return
 	end
 	local mesh = meshPart(LOOK.Body[1], LOOK.Body[2])
@@ -136,8 +137,21 @@ local function unhook(src: Instance)
 	end
 end
 
+-- Life (creature life pass 2026-12-11): on the deck it hops now and then and jerks its head about like a real gull,
+-- cocking it to one side; it beats its wings hard as it takes off and banks into turns in the air.
+local function smooth(p: number): number
+	p = math.clamp(p, 0, 1)
+	return p * p * (3 - 2 * p)
+end
+local lastT = os.clock()
+local camera = workspace.CurrentCamera
+
 RunService.RenderStepped:Connect(function()
 	local t = os.clock()
+	local dt = math.max(t - lastT, 1 / 240)
+	lastT = t
+	local camPos = camera.CFrame.Position
+	local range = 150 * (if workspace:GetAttribute("LiteMode") == true then Config.CREATURE_LIFE.LiteRange else 1)
 	for src, v in views do
 		if not src.Parent or not v.body.Parent then
 			unhook(src)
@@ -162,9 +176,59 @@ RunService.RenderStepped:Connect(function()
 				v.seated = seated
 				rig.model:ScaleTo(RIG_SCALE * (if seated then 0.8 else 1))
 			end
+			if (at.Position - camPos).Magnitude > range then
+				rig.model:PivotTo(if seated then at * CFrame.new(0.35, 0.55, 0) else at)
+				continue -- too far to see the life (phones)
+			end
+			if v.wasFly ~= fly then
+				v.wasFly = fly
+				if fly then
+					v.flyAt = t
+				end
+			end
+			local L = LOOK :: any
+			local pose = at
+			local flap = if fly then math.sin(t * LOOK.FlapSpeed + v.phase) else -0.35 + math.sin(t * 2 + v.phase) * 0.12
+			if fly then
+				-- take-off: big fast beats and a little lift for the first TakeOff seconds
+				local since = t - (v.flyAt or -100)
+				if since < L.TakeOff then
+					local k = 1 - since / L.TakeOff
+					flap = math.sin(t * LOOK.FlapSpeed * 1.8 + v.phase)
+					pose = pose * CFrame.new(0, k * 0.4, 0) * CFrame.Angles(math.rad(15) * k, 0, 0)
+				end
+				-- bank into turns: roll by how fast it is turning
+				local look = v.body.CFrame.LookVector
+				local turnRate = (v.lastLook or look):Cross(look).Y / dt
+				v.lastLook = look
+				local bank = (v.bank or 0) + (math.clamp(turnRate / 1.5, -1, 1) - (v.bank or 0)) * math.min(1, dt * 4)
+				v.bank = bank
+				pose = pose * CFrame.Angles(0, 0, bank * math.rad(L.Bank))
+			else
+				v.lastLook = nil
+				v.bank = 0
+				if not seated then -- on the deck or its crate: a hop now and then
+					if t >= (v.nextHop or 0) then
+						v.hopAt = t
+						v.nextHop = t + L.HopEvery[1] + math.random() * (L.HopEvery[2] - L.HopEvery[1])
+					end
+					local h = (t - (v.hopAt or -100)) / 0.35
+					if h >= 0 and h < 1 then
+						local up = math.sin(h * math.pi)
+						pose = pose * CFrame.new(0, up * L.Hop, 0) * CFrame.Angles(up * 0.15, 0, 0)
+						flap = -0.35 + up * 0.6 -- a little wing flick to keep balance
+					end
+				end
+			end
+			local head = v.head
+			if head then -- jerky bird looks (stepped, not smooth) and now and then the head on one side
+				local look = math.floor(math.noise(t * 0.7, v.phase) * 4 + 0.5) / 4 * 0.9
+				local cock = smooth((math.sin(t * 0.6 + v.phase) - 0.6) / 0.2) * math.rad(L.HeadCock)
+				head.Transform = CFrame.Angles(0, if fly then 0 else look, if fly then 0 else cock)
+			end
 			-- sitting: a little higher, so the head and hat don't hide it, wings held up with a slow balancing wobble
-			rig.model:PivotTo(if seated then at * CFrame.new(0.35, 0.55, 0) else at)
-			BirdRig.Pose(rig, if fly then math.sin(t * LOOK.FlapSpeed + v.phase) else -0.35 + math.sin(t * 2 + v.phase) * 0.12)
+			rig.model:PivotTo(if seated then pose * CFrame.new(0.35, 0.55, 0) else pose)
+			BirdRig.Pose(rig, flap)
 			continue
 		end
 		if v.seated ~= seated then -- small on the shoulder, full size again when it flies off
