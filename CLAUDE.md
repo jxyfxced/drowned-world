@@ -111,6 +111,9 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
 - **Art (placeholders allowed):** make it look decent now; the brothers replace it later. Everything visual
   follows `docs/art-style.md` (bright and fun like the niche hits, not grey and gloomy).
   - Studio AI generation (mesh, material, texture, procedural models) and simple modular parts: OK.
+  - **Motion capture for every animation (brother A, 2026-12-12):** any job that needs something to move follows
+    `docs/mocap-workflow.md`: find reference videos yourself (motion only, never the footage), Roblox Animation Capture
+    + Rokoko Vision (a brother's sign-in only), clean in Blender, upload, wire, test.
   - **Use Roblox Studio's AI tools for art (brother A, 2026-12-09), both AIs:** for creatures, bosses and any prop
     that looks blocky as plain parts, use the Studio MCP generators: `generate_mesh` (textured mesh from a prompt; set
     `maxTriangles`, raised 2026-12-09 because brother A found the look too low-poly: bosses 12000–20000, creatures and helpers 6000–10000, big set-piece meshes (statues, slides, ships) 6000–10000, props 2000–5000; phones stay fine because a place reuses its meshes and keeps parts low), `generate_texture` (re-texture a mesh),
