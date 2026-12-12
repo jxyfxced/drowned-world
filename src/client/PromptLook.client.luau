@@ -124,8 +124,8 @@ ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt, inp
 	local holder = Instance.new("Frame") -- ring + key pop together
 	holder.Name = "KeyArea"
 	holder.BackgroundTransparency = 1
-	holder.AnchorPoint = Vector2.new(0, 0.5)
-	holder.Position = UDim2.new(0, 0, 0.5, 0)
+	holder.AnchorPoint = Vector2.new(0.5, 0.5) -- centre anchor: the hold swell and the pop grow evenly, not onto the word
+	holder.Position = UDim2.new(0, box / 2, 0.5, 0)
 	holder.Size = UDim2.fromOffset(box, box)
 	holder.Parent = gui
 	local rightGrad: UIGradient?, leftGrad: UIGradient? = nil, nil
@@ -179,6 +179,7 @@ ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt, inp
 	TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 
 	local holdTweens: { Tween } = {}
+	local poppedAt = -1
 	local function stopHold()
 		for _, t in holdTweens do
 			t:Cancel()
@@ -210,9 +211,12 @@ ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt, inp
 			TweenService:Create(leftGrad, back, { Rotation = 180 }):Play()
 		end
 		TweenService:Create(bubble, back, { BackgroundColor3 = Color3.new(1, 1, 1) }):Play()
-		TweenService:Create(scale, back, { Scale = 1 }):Play()
+		if os.clock() - poppedAt > 0.1 then -- a finished hold ends right after Triggered: keep its pop
+			TweenService:Create(scale, back, { Scale = 1 }):Play()
+		end
 	end)
 	local c3 = prompt.Triggered:Connect(function()
+		poppedAt = os.clock()
 		scale.Scale = 1.25
 		TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	end)
