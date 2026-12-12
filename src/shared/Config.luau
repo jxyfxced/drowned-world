@@ -2263,6 +2263,7 @@ local Config = {
 			Seconds = 170, -- covers the fall (SUPPLY_DROP.FallSeconds) and the wait (LifeSeconds); then it sinks
 			RoofRing = { 70, 260 }, -- studs out from the raft's edge: a map roof (tag IguanaSpot) this far can catch it
 			RoofChance = 0.7, -- a roof is used when there is one in reach this often
+			RoofMaxHeight = 45, -- studs over the sea: higher roofs are skipped (a kid must be able to climb up to it)
 			Ring = { 120, 200 }, -- else it lands on the water this far out (sometimes on a code-built half-sunk roof)
 			Wind = 110, -- studs the wind pushes it sideways while it falls
 		},

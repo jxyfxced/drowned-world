@@ -133,6 +133,16 @@ local function stopSpot(raft: Model, want: Vector3, out: number): Vector3
 	return best
 end
 
+-- The line a boat comes in and leaves along: square to its stop spot's line from the raft core (so the closest it ever
+-- gets is the stop spot itself: it never crosses the raft, even when stopSpot turned the spot round), going the
+-- current's way. A flat unit vector.
+local function passLine(core: Vector3, stopAt: Vector3, dir: Vector3): Vector3
+	local out = K.flat(stopAt - core)
+	out = if out.Magnitude > 1e-3 then out.Unit else Vector3.new(-dir.Z, 0, dir.X)
+	local t = Vector3.new(-out.Z, 0, out.X)
+	return if t:Dot(dir) < 0 then -t else t
+end
+
 -- Puts a person model on a deck: facing `cf`, feet on world height `top`.
 local function stand(npc: Model, cf: CFrame, top: number)
 	npc:PivotTo(cf)
@@ -207,7 +217,7 @@ local function roofFor(ctx: Ctx): Vector3?
 			and inst.Size.X >= 6 and inst.Size.Z >= 6 then
 			local top = inst.Position.Y + inst.Size.Y / 2
 			local out = K.flat(inst.Position - core).Magnitude - edge
-			if top > SURFACE + 4 and top < SURFACE + 90 and out >= D.RoofRing[1] and out <= D.RoofRing[2] then
+			if top > SURFACE + 4 and top < SURFACE + (D.RoofMaxHeight or 45) and out >= D.RoofRing[1] and out <= D.RoofRing[2] then
 				table.insert(list, inst)
 			end
 		end
@@ -354,7 +364,8 @@ local function runTollBoat(ctx: Ctx)
 	local deckY = SURFACE + 1.3
 	local stopAt = Vector3.new(stopFlat.X, deckY, stopFlat.Z)
 	local look = face(stopAt, core)
-	local from = stopAt - dir * T.From
+	local pass = passLine(core, stopAt, dir)
+	local from = stopAt - pass * T.From
 	local boat, P = buildTollBoat()
 	boat:PivotTo(CFrame.new(from) * look.Rotation)
 	boat:SetAttribute("RaftName", raft.Name)
@@ -523,7 +534,7 @@ local function runTollBoat(ctx: Ctx)
 	end
 	MutantService.Clear(group)
 	local here = boat:GetPivot()
-	K.glide(boat, here, here + dir * T.From * 0.6, T.LeaveSeconds, ctx.alive)
+	K.glide(boat, here, here + pass * T.From * 0.6, T.LeaveSeconds, ctx.alive)
 	ctx.done()
 end
 
@@ -571,6 +582,7 @@ local function runLightFlyover(ctx: Ctx)
 				local root, hum = K.rootOf(player)
 				local character = player.Character
 				if root and hum and character and player:GetAttribute("Dodging") ~= true and player:GetAttribute("Downed") == nil
+					and not GearService.IsSafe(player)
 					and os.clock() - (lastLift[player] or -99) > L.LiftSeconds + 1.5
 					and K.flat(root.Position - at).Magnitude <= L.BeamRadius and not covered(ctx, character, root) then
 					caught[player] = true
@@ -701,7 +713,11 @@ local function runPowerBack(ctx: Ctx)
 	local core = K.coreOf(ctx.raft)
 	local east = K.flat(Places.EAST)
 	east = if east.Magnitude > 1e-3 then east.Unit else Vector3.new(1, 0, 0)
-	local spot = K.marker(ctx, core + east * P.Distance)
+	-- The marker stays near enough to stream in to every crewmate (the place streams the map); the town itself is drawn
+	-- "Far" studs further on by SeaEventsMore.client. The cue points along the same line.
+	local near = math.min(P.Distance, 180)
+	local spot = K.marker(ctx, core + east * near)
+	spot:SetAttribute("Far", P.Distance - near)
 	spot:SetAttribute("DX", east.X)
 	spot:SetAttribute("DZ", east.Z)
 	spot:SetAttribute("Width", P.Width)
@@ -714,6 +730,19 @@ local function runPowerBack(ctx: Ctx)
 end
 
 -- Lou is stuck --------------------------------------------------------------------------------------------------------
+
+-- Lou leaves his swap boat (or comes back): his Shop prompt and 🛒 sign go off, and "Away" tells TraderLife.client
+-- not to turn him (it would put him back behind the counter on that screen).
+local function awayFromBoat(npc: Model, away: boolean)
+	npc:SetAttribute("Away", if away then true else nil)
+	for _, d in npc:GetDescendants() do
+		if d:IsA("ProximityPrompt") and d.Name == "ShopPrompt" then
+			d.Enabled = not away
+		elseif d:IsA("BillboardGui") and d.Name == "ShopSign" then
+			d.Enabled = not away
+		end
+	end
+end
 
 local function traderLou(raft: Model): Model?
 	local traders = workspace:FindFirstChild("Traders")
@@ -752,7 +781,8 @@ local function runLouStuck(ctx: Ctx)
 	if home then
 		u.lou = home
 		u.louAt = home:GetPivot()
-		home:PivotTo(home:GetPivot() + Vector3.new(0, -60, 0)) -- off his boat (his Shop prompt goes with him)
+		awayFromBoat(home, true)
+		home:PivotTo(home:GetPivot() + Vector3.new(0, -60, 0)) -- off his boat (TraderService.Near fails meanwhile)
 	end
 	local core = K.coreOf(raft)
 	local at = K.ringSpot(raft, Lc.Ring)
@@ -877,12 +907,13 @@ local function runParadeFloat(ctx: Ctx)
 	local stopFlat = stopSpot(raft, Vector3.new(-dir.Z, 0, dir.X), Pf.Stop)
 	local stopAt = Vector3.new(stopFlat.X, SURFACE + 1.6, stopFlat.Z)
 	local look = face(stopAt, core)
+	local pass = passLine(core, stopAt, dir)
 	local float = buildFloat()
 	float:SetAttribute("RaftName", raft.Name)
-	float:PivotTo(CFrame.new(stopAt - dir * Pf.From) * look.Rotation)
+	float:PivotTo(CFrame.new(stopAt - pass * Pf.From) * look.Rotation)
 	float.Parent = ctx.folder
 	table.insert(ctx.parts, float)
-	local spot = K.marker(ctx, stopAt - dir * Pf.From)
+	local spot = K.marker(ctx, stopAt - pass * Pf.From)
 	K.glide(float, float:GetPivot(), look, Pf.InSeconds, ctx.alive)
 	if not ctx.alive() then
 		return
@@ -951,7 +982,7 @@ local function runParadeFloat(ctx: Ctx)
 		end
 	end
 	local here = float:GetPivot()
-	K.glide(float, here, here + dir * Pf.From, Pf.LeaveSeconds, ctx.alive)
+	K.glide(float, here, here + pass * Pf.From, Pf.LeaveSeconds, ctx.alive)
 	ctx.done()
 end
 
@@ -1028,6 +1059,7 @@ function SeaEventsMoreService.Cleanup(ctx: Ctx)
 	end
 	if u.lou and u.louAt and u.lou.Parent then
 		u.lou:PivotTo(u.louAt) -- Lou is back behind his counter
+		awayFromBoat(u.lou, false)
 	end
 	if u.crate and SupplyDropService.Current() == u.crate then
 		SupplyDropService.Clear() -- the blown-off crate sinks with the event

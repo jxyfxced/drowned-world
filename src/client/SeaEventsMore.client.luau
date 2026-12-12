@@ -317,6 +317,12 @@ local function clearSpout()
 	end
 end
 
+-- Where the funnel is at height y over its foot (it sways and bends more the higher it goes).
+local function bend(y: number, height: number, now: number): Vector3
+	local k = y / height
+	return Vector3.new(math.sin(now * 1.3 + k * 2) * k * k * 9, y, math.cos(now * 1.1 + k * 2) * k * k * 9)
+end
+
 local function stepSpout(now: number, serverNow: number)
 	if not spout then
 		local spot = eventThing("EventSpot", "Waterspout")
@@ -335,17 +341,13 @@ local function stepSpout(now: number, serverNow: number)
 	local height = if typeof(h) == "number" then h else 80
 	local n = 0
 	-- the funnel: each ring a little further over as it goes up (it sways and bends)
-	local function bend(y: number): Vector3
-		local k = y / height
-		return Vector3.new(math.sin(now * 1.3 + k * 2) * k * k * 9, y, math.cos(now * 1.1 + k * 2) * k * k * 9)
-	end
 	for i = 1, s.rings do
 		n += 1
 		local y = (i - 0.5) / s.rings * height
-		s.cfs[n] = CFrame.new(foot + bend(y)) * CFrame.Angles(0, now * 3 + i, math.rad(90))
+		s.cfs[n] = CFrame.new(foot + bend(y, height, now)) * CFrame.Angles(0, now * 3 + i, math.rad(90))
 	end
 	n += 1
-	s.cfs[n] = CFrame.new(foot + bend(height) + Vector3.new(0, 3, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	s.cfs[n] = CFrame.new(foot + bend(height, height, now) + Vector3.new(0, 3, 0)) * CFrame.Angles(0, 0, math.rad(90))
 	local junk = #s.parts - s.rings - 2
 	for i = 1, junk do
 		n += 1
@@ -353,7 +355,7 @@ local function stepSpout(now: number, serverNow: number)
 		local y = k * height * 0.9
 		local a = now * 4 + i * 2.1
 		local r = 3 + k * k * 15 + 2
-		s.cfs[n] = CFrame.new(foot + bend(y) + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)) * CFrame.Angles(a, a * 1.3, 0)
+		s.cfs[n] = CFrame.new(foot + bend(y, height, now) + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)) * CFrame.Angles(a, a * 1.3, 0)
 	end
 	n += 1
 	s.cfs[n] = CFrame.new(foot + Vector3.new(0, 0.5, 0))
@@ -464,11 +466,12 @@ local function billboard(anchor: Part, at: Vector3, size: Vector2): (BillboardGu
 end
 
 local function buildTown(spot: BasePart): Town
-	local anchor = look("EventTown", Vector3.one, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, 1)
-	anchor.CFrame = CFrame.new(Vector3.new(spot.Position.X, SURFACE, spot.Position.Z))
-	anchor.Parent = workspace
 	local dx, dz = spot:GetAttribute("DX"), spot:GetAttribute("DZ")
 	local east = Vector3.new(if typeof(dx) == "number" then dx else 1, 0, if typeof(dz) == "number" then dz else 0)
+	local far = spot:GetAttribute("Far")
+	local anchor = look("EventTown", Vector3.one, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, 1)
+	anchor.CFrame = CFrame.new(Vector3.new(spot.Position.X, SURFACE, spot.Position.Z) + east * (if typeof(far) == "number" then far else 0))
+	anchor.Parent = workspace
 	local side = Vector3.new(-east.Z, 0, east.X)
 	local w = spot:GetAttribute("Width")
 	local width = if typeof(w) == "number" then w else 300
