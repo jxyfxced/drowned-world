@@ -5,6 +5,7 @@
 --     first hungry / thirsty, first night, first time in the water, first planks in the bag, each starter job's "why"
 --     (Config.OBJECTIVE_WHY), each danger's "why" the first time its edge warning shows (Config.DANGER_WHY, via
 --     EdgeWarn.Shown), each place's "why" the first time you find it (Config.PLACE_WHY, Remotes.Discovery).
+--     Some tips are Mom's radio calls instead (Config.MOM.Calls): "📻 Mom: <line>", spoken in her voice.
 --   * Edge arrows (EdgeWarn guide cues): your snack crate (EarlyFoodService), the first helper to rescue
 --     (CampService camp attribute "First"), and home (your raft) when it is far and off screen.
 --   * Why you went down: a big icon + 2 words over the Downed screen (player attributes HurtBy / HurtAt).
@@ -17,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
 local EdgeWarn = require(script.Parent:WaitForChild("EdgeWarn"))
 local HomeIcon = require(script.Parent:WaitForChild("HomeIcon")) :: any
+local Voice = require(script.Parent:WaitForChild("Voice"))
 
 local player = Players.LocalPlayer
 local T = Config.KID_TIPS
@@ -67,6 +69,7 @@ limit.Parent = chip
 local seen: { [string]: boolean } = {}
 local queue: { string } = {}
 local showing = false
+local momSays: { [string]: string } = {} -- chip text -> Mom's line to speak when it shows (Config.MOM.Calls)
 
 local function pump()
 	if showing then
@@ -78,6 +81,10 @@ local function pump()
 	end
 	showing = true
 	chip.Text = text
+	local line = momSays[text]
+	if line then
+		Voice.Say("Mom", line, { priority = 2, maxWait = 4 })
+	end
 	chip.Visible = player:GetAttribute("InCutscene") == nil
 	local scale = chip:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	scale.Parent = chip
@@ -97,6 +104,11 @@ local function tip(id: string, text: string?)
 		return
 	end
 	seen[id] = true
+	local mom = Config.MOM.Calls[id] -- Mom's radio call: the same "why" in her voice (docs/story.md "Mom's story")
+	if mom then
+		text = "📻 Mom: " .. Voice.Fill(mom)
+		momSays[text] = mom
+	end
 	table.insert(queue, text)
 	pump()
 end

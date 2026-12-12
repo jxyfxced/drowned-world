@@ -97,6 +97,31 @@ local Config = {
 		["Sunny Bay SuperMart"] = "🛒 Food on the shelves",
 		["Deepwell Rig 7"] = "🛢️ Where the flood began...",
 	} :: { [string]: string },
+	-- Mom's story (docs/story.md "Mom's story"; brother A 2026-12-12 "Mix 1 and 2"). She is safe in the Last City and
+	-- calls on its radio (Config.VOICES.Mom). Lines: at most ~8 easy words; {kid} etc. follow the story voice.
+	-- Calls: [kid tip id] = Mom's line, said instead of that tip (KidTips.client): the same "why", in her voice.
+	-- Trail: [place Title] = the thing she left there (Icon, Thing = the card's words, Line = her radio line). Shown
+	-- when the crew reaches the place (DiscoveryService counts them on the raft: attribute "MomTrail"; MomTrail.client).
+	-- Done = her line when the whole trail is found. CardSeconds = how long the keepsake card stays.
+	MOM = {
+		Calls = {
+			Night = "Night now. Stay by the fire, my {kid}!",
+			Why2 = "Keep your fire going. Monsters hate light!",
+			Why3 = "Make a fishing rod. You need food!",
+			Why4 = "Eat your fish, sweetie. Stay strong!",
+			Why10 = "Find new places. I left you signs!",
+		} :: { [string]: string },
+		Trail = {
+			["Palm Street"] = { Icon = "📝", Thing = "Mom's note ❤", Line = "I came back home for you!" },
+			["Sunny Bay Pier"] = { Icon = "🧣", Thing = "Mom's scarf!", Line = "I tied my scarf there for you!" },
+			["Sunny Bay Clinic"] = { Icon = "📷", Thing = "A photo of you two!", Line = "Keep our photo safe for me!" },
+			["Seabreeze Hotel"] = { Icon = "🪧", Thing = "MOM WAS HERE ❤", Line = "I painted that sign for you!" },
+			["Sunny Bay Mall"] = { Icon = "👒", Thing = "Mom's sun hat!", Line = "My hat! Our boat stopped there." },
+			["Sunny Bay Fire Station"] = { Icon = "🔑", Thing = "Your house key!", Line = "Our key! We'll find a new home." },
+		} :: { [string]: { Icon: string, Thing: string, Line: string } },
+		Done = "You found them all! I'm so proud!",
+		CardSeconds = 4,
+	},
 
 	-- Raft (RaftService). One flat grid layer; cell (0, 0) is the core.
 	RAFT_CELL_SIZE = 12, -- studs per grid cell: one piece = the old spawn square (brother A, 2026-12-09: pieces were far too small)
@@ -2471,7 +2496,7 @@ local Config = {
 	-- Three lines only (brother A 2026-12-11: "too much text ... have only 3 lines"); was 5 (two small sub-lines).
 	INTRO_GOALS = {
 		{ Text = "Survive 100 days" },
-		{ Text = "Sail east to find your family" },
+		{ Text = "Sail east to find Mom ❤" },
 		{ Text = "Find missing people to help you" },
 	},
 	-- "What happened" comic pop-up at the Dock (StoryBoard.client; brother A 2026-12-10, like 99 Nights' opening
@@ -2483,7 +2508,7 @@ local Config = {
 			{ Image = "rbxassetid://124369883798688", Text = "<b>Deepwell</b> drilled the deepest hole ever, out at sea." },
 			{ Image = "rbxassetid://82471887588154", Text = "March 14: the ground shook. <b>The sea came up.</b>" },
 			{ Image = "rbxassetid://98686067852644", Text = "At night, floating junk <b>started to move.</b>" },
-			{ Image = "rbxassetid://82109285788478", Text = "You have <b>100 DAYS</b> to sail east and find your family." },
+			{ Image = "rbxassetid://82109285788478", Text = "Mom's boat leaves on <b>DAY 100</b>. Sail east to her!" },
 		},
 	},
 	STORY_BOARD_SECONDS = 14, -- the Dock's "what happened" board closes by itself this long after its panels are in
@@ -2494,7 +2519,8 @@ local Config = {
 		-- Young kids play: Text = one idea, at most ~8 easy words (CLAUDE.md). The dated Speaker carries the evidence.
 		{ Title = "EMERGENCY ALERT · March 14", Speaker = "Emergency alert · March 14", Text = "Quake at Deepwell! The sea is coming!" },
 		{ Title = "News clip · flood day 40", Speaker = "Channel 6 news · flood day 40", Text = "Still rising. And some driftwood moves..." },
-		{ Title = "Radio log · flood day 366", Speaker = "Last City radio · day 366", Text = "We are dry. Sail east to us!" },
+		{ Title = "Palm Street · 2:18 pm", Speaker = "Palm Street · 2:18 pm", Text = "The wave pulled you and Mom apart!" },
+		{ Title = "Radio · flood day 366", Speaker = "Mom · Last City radio", Text = "It's Mom! Boats leave day 100. Sail east!" },
 		{ Title = "A year later · your raft", Speaker = "Your raft", Text = "Grab, fish, build. Hit planks that move!" },
 	},
 	-- The opening movie (Cutscenes.Defs.Intro; story.md "The opening"). Brother A 2026-12-09: "a cut scene before there
@@ -2521,7 +2547,7 @@ local Config = {
 	STORY_OPENING = {
 		{ Set = "Town", Offset = Vector3.new(0, 500, 0), Face = Vector3.new(0, 0, -1), Shots = {
 			-- establishing (wide, high, inland looking down Palm Street to the beach and the sea)
-			{ T = 3, Fx = "Past", Fov = 60, Speaker = "Sunny Bay · March 14, 1:50 pm", Text = "Sunny Bay. A happy, sunny town.",
+			{ T = 2.5, Fx = "Past", Fov = 60, Speaker = "Sunny Bay · March 14, 1:50 pm", Text = "Sunny Bay. A happy, sunny town.",
 				Cam = { Vector3.new(48, 62, 190), Vector3.new(32, 40, 140), Vector3.new(0, 0, -40), Vector3.new(0, 2, -70) } },
 			-- medium: the fun day on the beach walk (balloon cart, a mom and her kid, a man at the rail)
 			{ T = 2.5, Fx = "Past", Fov = 55, Speaker = "The beach walk · 1:55 pm", Text = "Everyone was out by the beach.",
@@ -2530,10 +2556,10 @@ local Config = {
 			{ T = 2.5, Fx = "Past", Fov = 42, Speaker = "Palm Street · 2:10 pm", Text = "Mom was waiting for you at home.",
 				Cam = { Vector3.new(3.5, 7, -24), Vector3.new(4.5, 7, 10), Vector3.new(11, 5, 100) } },
 			-- wide again, out to sea: the Deepwell rig bursts
-			{ T = 3, Fx = "Shake", Fov = 50, Speaker = "Sunny Bay · 2:14 pm", Text = "Then the ground shook. Hard.",
+			{ T = 2.5, Fx = "Shake", Fov = 50, Speaker = "Sunny Bay · 2:14 pm", Text = "Then the ground shook. Hard.",
 				Cam = { Vector3.new(-2, 7, -16), Vector3.new(0, 6, -20), Vector3.new(-60, 12, -380) } },
 			-- close-up: every phone buzzes
-			{ T = 3, Fx = "Alert", Fov = 45, Speaker = "EMERGENCY ALERT · March 14, 2:15 pm", Text = "Big wave coming! Get to safety now!",
+			{ T = 2.5, Fx = "Alert", Fov = 45, Speaker = "EMERGENCY ALERT · March 14, 2:15 pm", Text = "Big wave coming! Get to safety now!",
 				Cam = { Vector3.new(8.3, 6.4, 36), Vector3.new(8.8, 6.1, 33.5), Vector3.new(9.5, 5.2, 26) } },
 			-- high, from the sea end looking up Palm Street (the crowd runs off to the side): the aftershock rolls Hank's empty car at little Max, frozen in the
 			-- road; Coach Dale shoves him clear; his balloon zips off, then drifts up over the town
@@ -2543,23 +2569,28 @@ local Config = {
 			{ T = 2.5, Fx = "Alert", Fov = 70, Speaker = "Palm Street · 2:16 pm", Text = "Everyone ran home to their family.",
 				Cam = { Vector3.new(-1, 6, 21), Vector3.new(-1, 6, 63), Vector3.new(7.5, 3, 26), Vector3.new(7.5, 3, 68) } },
 			-- over your shoulder: you look back, the sea rises over the beach
-			{ T = 3, Fx = "Shake", Fov = 45, Speaker = "2:17 pm", Text = "Then the sea came up the street.",
+			{ T = 2.7, Fx = "Shake", Fov = 45, Speaker = "2:17 pm", Text = "Then the sea came up the street.",
 				Cam = { Vector3.new(6.5, 7.5, 80), Vector3.new(7.5, 7, 77), Vector3.new(0, 8, -120), Vector3.new(0, 12, -80) } },
-			-- low, from your porch: you run for the gate, Mom reaching out, the water right behind you
-			{ T = 3, Fx = "Shake", Fov = 65, Text = "You were almost home...",
+			-- low, from your porch: you run for the gate, Mom reaching out, the wave hits and sweeps you away
+			{ T = 3, Fx = "Shake", Fov = 65, Text = "The wave pulled you and Mom apart!",
 				Cam = { Vector3.new(15.6, 3.5, 113), Vector3.new(15.2, 3.2, 110), Vector3.new(10, 4, 80), Vector3.new(11.5, 4.5, 94) } },
+			-- high over the flooded street (Mom's story, 2026-12-12): the lifeguards' RESCUE boat carries Mom and your
+			-- brother away up Palm Street, Mom pointing back to where you were (CutsceneSets Town, last shot)
+			{ T = 2.5, Fov = 55, Speaker = "Palm Street · 2:18 pm", Text = "A rescue boat pulled Mom out!",
+				Cam = { Vector3.new(-6, 22, 70), Vector3.new(-5, 20, 76), Vector3.new(8, 6, 100), Vector3.new(4, 6, 112) } },
 		} },
 		{ Set = "Black", Speaker = "One year later", Shots = { { T = 2.5, Text = "The sea never went back down." } } },
 		-- Your raft today: a Coast Guard rescue boat (the Dock's boats) brings you alongside (whichever side of your raft
 		-- is clear); you walk over a plank to your spot; title; then the camera lands behind you.
 		{ Set = "Raft", Shots = {
-			{ T = 4, Fov = 60, Speaker = "Juno · Last City radio", Text = "We are dry. Sail east to us!",
+			-- Mom on the Last City radio: the big why (docs/story.md "Mom's story"; brother A 2026-12-12 "Mix 1 and 2")
+			{ T = 3.5, Fov = 60, Speaker = "Mom · Last City radio", Text = "It's Mom! Boats leave day 100. Sail east!",
 				Cam = { Vector3.new(-30, 42, 70), Vector3.new(-20, 30, 52), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
 			-- the rescuer tosses you (out cold) onto your raft (CutsceneSets builders.Raft); then the black "Survive" card
 			-- (IntroGoals) and the wake-up (WakeBlink)
 			-- the rescuer is Captain Lou (brother A 2026-12-11: "better personalized actors, a part of the story"): the
 			-- shrimper who stayed afloat; you meet him again later at his swap boat.
-			{ T = 4.5, Fov = 55, Speaker = "Captain Lou", Text = "This raft is yours now. Good luck!",
+			{ T = 4.5, Fov = 55, Speaker = "Captain Lou", Text = "This raft is yours. Go find Mom!",
 				Cam = { Vector3.new(14, 20, 34), Vector3.new(9, 13, 24), Vector3.new(0, 1, 0) } },
 		} },
 	},
@@ -3108,6 +3139,7 @@ local Config = {
 		Player_M = { VoiceId = "3", Pitch = 4, Speed = 1, Preset = "Clean" }, -- US man #1 pitched up: a boy
 		Player_N = { VoiceId = "11", Pitch = 3, Speed = 1, Preset = "Clean" }, -- host voice pitched up: a kid
 		Juno = { VoiceId = "4", Pitch = 0, Speed = 0.95, Preset = "Radio" }, -- Last City radio: the crispest US woman
+		Mom = { VoiceId = "2", Pitch = -1, Speed = 0.92, Preset = "Radio" }, -- your mom on Juno's radio: warm UK woman, a bit slower
 		News = { VoiceId = "5", Pitch = 0, Speed = 1, Preset = "Radio" }, -- Channel 6 anchor: steady US man
 		Alert = { VoiceId = "9", Pitch = 0, Speed = 0.9, Preset = "Radio" }, -- emergency alert: the robot voice
 		Lou = { VoiceId = "7", Pitch = -3, Speed = 0.92, Preset = "Outdoor" }, -- Captain Lou, old shrimper (AU man, lower)

@@ -330,12 +330,14 @@ to be where they are, **Juno** (radio voice). The dry town is a client-only set 
    Everyone runs the same way on screen (180° rule). "Everyone ran home to their family."
 7. **Over the shoulder: the wave.** You look back, the wall of water comes up the street behind the runners.
    "Then the sea came up the street."
-8. **Mom's porch.** Mom and your sister reach out from the porch as you run to the gate; the water hits. "You were
-   almost home..."
+8. **Mom's porch.** Mom and your little brother reach out from the porch as you run to the gate; the wave hits and
+   sweeps you away. "The wave pulled you and Mom apart!"
+8b. **The rescue boat** (2:18 pm; Mom's story, 2026-12-12). The beach lifeguards' orange RESCUE boat rides the flood
+   up Palm Street; Mom and your brother are on it, Mom pointing back to where you were. "A rescue boat pulled Mom out!"
 9. **Black card.** "One year later" / "The sea never went back down."
 10. **The raft** (rewritten 2026-12-10, brother A: "a person on the boat throws the avatar on the raft while
-    unconscious"). You lie limp on the back deck of a rescue boat; the radio plays Juno: "We are dry. Sail east to us!"
-    The rescuer picks you up, says "This raft is yours now. Good luck!" and tosses you onto the empty raft. You land
+    unconscious"). You lie limp on the back deck of a rescue boat; the radio plays **Mom**: "It's Mom! Boats leave day 100. Sail
+    east!" The rescuer picks you up, says "This raft is yours. Go find Mom!" and tosses you onto the empty raft. You land
     flat and out cold; the boat leaves.
 11. **Black card.** "Survive 100 days · Find your family (sail east to the Last City) · Find the missing people (they
     will help you)".
@@ -365,10 +367,35 @@ lost somewhere out there), what to do (sail east to the Last City, survive 100 d
 - Motivated camera: the camera moves only with the action (tracking the run, over the shoulder to the wave); still
   shots are for calm moments.
 
+### Mom's story: the big why (A-AI 2026-12-12, brother A: "Mix 1 and 2"; tasks item 28e)
+**What happened.** On flood day the wave split you from Mom at your gate. The beach lifeguards' rescue boat pulled
+her and your little brother out of the water. You were swept away (a year later Captain Lou finds you and gives you
+a raft). Mom's boat went east, stopping at places across town to pick people up, and ended at the **Last City**. At
+every stop Mom left something for you, in case you were alive and came looking.
+**Why it matters (why day 100).** The Last City's rescue boats take the people there on to dry land far away. **The
+last boats leave on day 100.** Mom will wait for you until then. That is the run's 100 days: reach the way east
+(past Iggy Rex at the water tower) before the boats go.
+**What to do.** Survive, build, sail east. Her voice on the radio checks in as you go (she calls from Juno's radio
+room) and gives the "why" of some first jobs. Her trail through town is a goal of its own.
+- **Opening:** shots 8, 8b and 10 above. 40 s in all, the same as before (other shots trimmed by half a second).
+- **Mom's calls** (`Config.MOM.Calls`, spoken by the `Mom` voice: warm UK woman over the radio). They replace a few
+  kid tips with the same "why", once each: first night ("Night now. Stay by the fire, my {kid}!"), fire, rod,
+  eat your fish, new places ("Find new places. I left you signs!"). Story words ({kid}) follow the player's story voice.
+- **Mom's trail** (`Config.MOM.Trail`): 6 places, one keepsake each, shown when your crew reaches the place:
+  Palm Street: a note with a heart on your door. Sunny Bay Pier: her scarf tied to the rail. Sunny Bay Clinic: a
+  photo of you two. Seabreeze Hotel: a sign she painted on the roof, "MOM WAS HERE ❤". Sunny Bay Mall: her sun hat.
+  Sunny Bay Fire Station: your house key. Each find: a paper card with the thing, one short radio line from Mom, a
+  ship's log line, and the ❤ count in the goals bar (top right) goes up (❤ 2/6). All six: "You found them all! I'm so
+  proud!" With a crew: the same; each of you hears your own mom (the trail counts for the whole raft).
+- Not built yet: the keepsakes as real props you pick up at each place (needs placing in Studio), and a Mom scene at
+  the Last City / the day 100 win.
+
 ## 2. Who's on the radio
 - **The Last City**: one dry city behind a seawall, far east. Its radio repeats: "We are dry. Sail east. Five
   hundred days." (intro, third shot).
-- **Juno, the radio operator.** The only voice of the Last City players ever hear. Calm, tired, a bit funny. Reads
+- **Mom** (from 2026-12-12): your mom, safe in the Last City since flood day. She calls on Juno's radio now and
+  then (Mom's story above). Warm, short, always about you.
+- **Juno, the radio operator.** The main voice of the Last City players ever hear. Calm, tired, a bit funny. Reads
   the broadcasts at each harbor (`STORY_RADIO`), always dated ("Radio log · day 101"). Her mother was a Deepwell
   engineer; Juno learns what the company did at the same time as the players (Act IV) and says it on air (Act V).
   Never seen until the ending.

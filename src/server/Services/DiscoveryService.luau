@@ -6,6 +6,7 @@
 -- Remotes.Discovery: server -> client FireClient("Found", { Title, Icon, By (display name), Mine (boolean) }).
 -- Hidden until found (brother A 2026-12-09: "things aren't logoed until discovered in the run"): the crew raft gets
 -- attribute "Found_<PlaceName>" = true and "PlacesFound" = how many; compass and markers show ❓ until then.
+-- Mom's trail: a found place in Config.MOM.Trail adds 1 to raft attribute "MomTrail" (MomTrail.client shows it).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -71,7 +72,15 @@ local function check(player: Player)
 				n += 1
 			end
 			raft:SetAttribute("PlacesFound", n)
+			-- Mom's trail (Config.MOM.Trail, docs/story.md "Mom's story"): the thing she left at this place
+			local keepsake = (Config.MOM.Trail :: any)[entry.Title]
+			if keepsake then
+				raft:SetAttribute("MomTrail", (tonumber(raft:GetAttribute("MomTrail")) or 0) + 1)
+			end
 			for _, mate in crewOf(raft) do
+				if keepsake then
+					ShipsLogService.AddEntry(mate, string.format("Mom left something at %s: %s", entry.Title, keepsake.Thing))
+				end
 				remote:FireClient(mate, "Found", {
 					Title = entry.Title,
 					Icon = entry.Icon,

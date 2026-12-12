@@ -3,6 +3,7 @@
 -- complete in the full run or speed run"):  🗺️ 3/10   👑 0/2
 --   🗺️ places your crew found this run (crew raft attribute PlacesFound, DiscoveryService)
 --   👑 bosses your crew beat this run (crew raft attributes Beat_<BossId>, Config.RUN_GOAL_BOSSES)
+--   ❤️ things Mom left for you that your crew found (crew raft attribute MomTrail, Config.MOM.Trail)
 -- A goal pops and turns gold when it goes up; a full one stays gold. Display only.
 
 local Players = game:GetService("Players")
@@ -27,7 +28,7 @@ local bar = Instance.new("Frame")
 bar.Name = "Bar"
 bar.AnchorPoint = Vector2.new(1, 0)
 bar.Position = UDim2.new(1, -14, 0, 8) -- top-right, under the mini map (set below)
-bar.Size = UDim2.fromOffset(190, 44)
+bar.Size = UDim2.fromOffset(270, 44)
 -- Under the mini map (brother A 2026-12-11: "mini map goes far top right").
 local function underMap()
 	local cam = workspace.CurrentCamera
@@ -55,8 +56,8 @@ local function goal(name: string, order: number, icon: string): (TextLabel, UISc
 	local t = Instance.new("TextLabel")
 	t.Name = name
 	t.BackgroundTransparency = 1
-	t.Position = UDim2.fromScale((order - 1) * 0.5, 0)
-	t.Size = UDim2.fromScale(0.5, 1)
+	t.Position = UDim2.fromScale((order - 1) / 3, 0)
+	t.Size = UDim2.fromScale(1 / 3, 1)
 	t.Font = UiTheme.TITLE_FONT
 	t.TextSize = 24
 	t.TextColor3 = UiTheme.TEXT
@@ -81,10 +82,16 @@ local function goal(name: string, order: number, icon: string): (TextLabel, UISc
 end
 local placesLabel, placesPop = goal("Places", 1, "Map")
 local bossLabel, bossPop = goal("Bosses", 2, "Crown")
+-- Mom's trail (Config.MOM.Trail; crew raft attribute MomTrail, DiscoveryService): the things she left for you
+local momLabel, momPop = goal("Mom", 3, "❤️")
+local totalMom = 0
+for _ in Config.MOM.Trail do
+	totalMom += 1
+end
 
 local totalPlaces = #Places.MapList() -- the town and the outer ring (DiscoveryService counts both)
 local totalBosses = #Config.RUN_GOAL_BOSSES
-local last = { places = -1, bosses = -1 }
+local last = { places = -1, bosses = -1, mom = -1 }
 
 local function crewRaft(): Instance?
 	local leaderId = player:GetAttribute("CrewLeaderId")
@@ -109,6 +116,15 @@ local function refresh()
 			end
 		end
 	end
+	local mom = if raft then tonumber(raft:GetAttribute("MomTrail")) or 0 else 0
+	momLabel.Text = `{mom}/{totalMom}`
+	if last.mom >= 0 and mom > last.mom then
+		pop(momLabel, momPop)
+	elseif mom < totalMom then
+		momLabel.TextColor3 = UiTheme.TEXT
+	else
+		momLabel.TextColor3 = GOLD
+	end
 	placesLabel.Text = `{places}/{totalPlaces}`
 	bossLabel.Text = `{bosses}/{totalBosses}`
 	if last.places >= 0 and places > last.places then
@@ -127,7 +143,7 @@ local function refresh()
 	if bosses >= totalBosses then
 		bossLabel.TextColor3 = GOLD
 	end
-	last.places, last.bosses = places, bosses
+	last.places, last.bosses, last.mom = places, bosses, mom
 	gui.Enabled = player:GetAttribute("InLobby") ~= true and player:GetAttribute("InCutscene") == nil
 	bar:SetAttribute("Places", places) -- for tests
 	bar:SetAttribute("Bosses", bosses)

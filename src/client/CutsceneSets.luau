@@ -1096,6 +1096,8 @@ builders.Town = function(c)
 	local walkY, roadY, sandY = 0.5, 0.1, -1.2
 	local m3, m4, m5 = mark(c, 3), mark(c, 4), mark(c, 5)
 	local mPush, m6, m7, m8 = mark(c, 6), mark(c, 7), mark(c, 8), mark(c, 9)
+	local m9 = mark(c, 10) -- the rescue boat takes Mom (Mom's story); 0 if the scene has no such shot
+	local endRun = if m9 > m8 then m9 else c.seconds -- the porch shot ends here
 	-- You: looking in the surf shop window, then walking home up the right sidewalk.
 	local me = actor(c, S(c, 9.5, walkY, -9), S(c, 20, walkY, -9), "Idle")
 	-- Mom on the path in front of your porch (out from under the porch roof, so her waving arm is free), your
@@ -1374,12 +1376,73 @@ builders.Town = function(c)
 	end)
 	-- Shot 8: you run for your gate; Mom reaches out; the water comes up the street behind you.
 	after(c, m8, function()
-		move(c, me, 11.4, walkY, 98, (c.seconds - m8) * 0.95, "Run", 0.9)
+		move(c, me, 11.4, walkY, 98, (endRun - m8) * 0.95, "Run", 0.9)
 		face(c, mom, 9, 90)
 		if mom then
 			play(mom, "Point", true) -- reaching out to you
 		end
 	end)
+	-- Shot 9 (2:18, Mom's story; docs/story.md): the wave took you. The beach lifeguards' RESCUE boat rides the flood
+	-- up Palm Street, away from the sea, with Mom and your brother on board; Mom points back to where you were.
+	if m9 > m8 then
+		after(c, m9, function()
+			if me then
+				me:Destroy()
+			end
+			local orange = Color3.fromRGB(255, 120, 40)
+			local boat = Instance.new("Model")
+			boat.Name = "MomBoat"
+			local function add(size: Vector3, pos: Vector3, col: Color3, mat: Enum.Material?)
+				part(c, size, CFrame.new(pos), col, mat).Parent = boat
+			end
+			add(V(5.5, 2.2, 11), V(0, 0, 0), WHITE) -- hull (front = -z)
+			add(V(5.6, 0.5, 11.1), V(0, 0.6, 0), orange)
+			add(V(5, 0.3, 10.5), V(0, 1.1, 0), Color3.fromRGB(150, 155, 160), Enum.Material.DiamondPlate) -- deck, top 1.25
+			add(V(2.4, 1.8, 1.2), V(-0.8, 2.15, -1.5), WHITE) -- steering console
+			for _, sx in { 1, -1 } do
+				local label = sign(c, V(4.5, 0.9, 0.2), CFrame.new(sx * 2.85, 0, 0) * CFrame.Angles(0, -sx * math.pi / 2, 0), orange, "RESCUE", WHITE)
+				label.Parent = boat
+			end
+			boat.WorldPivot = CFrame.new()
+			boat.Parent = c.folder
+			local driver = townie(c, 8, walkY, 96, 8, 80, 4, "Idle", false, "Lifeguard")
+			face(c, mom, 11, 90)
+			face(c, bro, 11, 90)
+			if mom then
+				play(mom, "Point", true) -- reaching back to where you were
+			end
+			if bro then
+				play(bro, "Scared", true)
+			end
+			-- deck spots (boat space): Mom at the back rail looking back, your brother beside her, the driver at the wheel
+			local riders: { { m: Model?, at: Vector3, back: boolean } } = {
+				{ m = mom, at = V(0.6, 1.25, 3.2), back = true },
+				{ m = bro, at = V(-1.3, 1.25, 2.2), back = true },
+				{ m = driver, at = V(-0.8, 1.25, 0), back = false },
+			}
+			local from, to = V(8, 0, 96), V(2, 0, 118)
+			local dur = math.max(c.seconds - m9, 0.5)
+			local level = sea + 9.6 -- the flood (the wave below), boat's waterline
+			while alive(c) do
+				local k = math.clamp((os.clock() - c.t0 - m9) / dur, 0, 1)
+				local p = from:Lerp(to, k)
+				local pos, ahead = S(c, p.X, level, p.Z), S(c, p.X + (to.X - from.X) * 0.5, level, p.Z + (to.Z - from.Z) * 0.5)
+				local cf = CFrame.lookAt(pos, ahead) * CFrame.Angles(math.sin(os.clock() * 3) * 0.03, 0, math.sin(os.clock() * 2.2) * 0.04)
+				boat:PivotTo(cf)
+				for _, r in riders do
+					local m = r.m
+					local root = m and m:FindFirstChild("HumanoidRootPart") :: BasePart?
+					if m and root then
+						local feet = cf * r.at
+						local look = if r.back then -cf.LookVector else cf.LookVector
+						local at = feet + V(0, upOf(m), 0)
+						root.CFrame = CFrame.lookAt(at, at + V(look.X, 0, look.Z))
+					end
+				end
+				task.wait()
+			end
+		end)
+	end
 	-- The wave: a wall of water with a foam crest rolls in from the sea (shot 7), up the beach and Palm Street
 	-- (shot 8), the flood water rising behind it. It stops just short of your gate as the screen goes black.
 	after(c, m7, function()
@@ -1398,7 +1461,8 @@ builders.Town = function(c)
 		spray.Size = NumberSequence.new(3, 8)
 		spray.Transparency = NumberSequence.new(0.2, 1)
 		spray.Parent = crest
-		local t1, t2 = m8 - m7, c.seconds - m8
+		local t1, t2 = m8 - m7, endRun - m8
+		local t3 = math.max(c.seconds - endRun, 0.1)
 		local t0 = os.clock()
 		while alive(c) do
 			local t = os.clock() - t0
@@ -1406,6 +1470,10 @@ builders.Town = function(c)
 			if t < t1 then
 				local k = math.sin(t / t1 * math.pi / 2)
 				front, h, level = -420 + k * 350, 4 + k * 20, sea - 0.5
+			elseif t >= t1 + t2 and m9 > m8 then
+				-- the rescue boat shot: the wave rolls on past your gate and floods the porch
+				local k = math.clamp((t - t1 - t2) / t3, 0, 1)
+				front, h, level = 88 + k * 90, 13 - k * 6, sea + 9 + k
 			else
 				local k = math.clamp((t - t1) / t2, 0, 1)
 				local e = 1 - (1 - k) * (1 - k) -- rushes in fast, slows near your gate: seen in the short shot 8

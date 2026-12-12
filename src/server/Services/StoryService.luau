@@ -179,7 +179,7 @@ local function onLoaded(player: Player)
 			return
 		end
 		StoryService.PlayIntro(player)
-		ShipsLogService.AddEntry(player, Config.STORY_LOG_PREFIX .. "\"This is the Last City. Sail east.\"")
+		ShipsLogService.AddEntry(player, Config.STORY_LOG_PREFIX .. "Mom: \"Boats leave the Last City on day 100. Sail east!\"")
 	end)
 end
 

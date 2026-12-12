@@ -176,6 +176,9 @@ function Voice.CastFor(speaker: string?): string
 	if string.find(who, "news", 1, true) then
 		return "News"
 	end
+	if string.match(who, "^mom%f[%W]") then -- "Mom · Last City radio": Mom's voice, before the radio rule (Juno)
+		return "Mom"
+	end
 	if string.find(who, "radio", 1, true) or string.find(who, "juno", 1, true) then
 		return "Juno"
 	end

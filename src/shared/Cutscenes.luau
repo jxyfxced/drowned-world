@@ -285,7 +285,7 @@ do
 	-- line, the title card, then down behind you. No set to build: you already stand on your raft.
 	local juno = scenes[#scenes].Shots[1]
 	local short: { Shot } = {
-		shot(V(-30, 42, 70), V(-20, 30, 52), V(0, 0, 0), 2.5, juno.Text, juno.Speaker),
+		shot(V(-30, 42, 70), V(-20, 30, 52), V(0, 0, 0), 3, juno.Text, juno.Speaker), -- Mom on the radio (was Juno)
 	}
 	if Config.GAME_TITLE then
 		table.insert(short, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 2, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
