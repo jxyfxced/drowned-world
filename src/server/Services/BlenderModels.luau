@@ -55,7 +55,11 @@ local function prepare(name: string, def: any, container: Instance): Model?
 						old:Destroy()
 					end
 				end
-				look:Clone().Parent = d
+				local sa = look:Clone()
+				if string.find(d.Name, "Fur") then
+					sa.AlphaMode = Enum.AlphaMode.Transparency -- fur cards (realism-2): the colour map's alpha cuts the tufts out
+				end
+				sa.Parent = d
 			end
 			-- Retex = true: use def.Texture even over the texture baked into the uploaded model (a recolour without a
 			-- new model upload, e.g. the iguana's natural green 2026-12-12).

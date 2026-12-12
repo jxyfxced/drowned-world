@@ -525,3 +525,9 @@ and grooves, wet dark bottom with algae, rusted iron straps, corners, hasp and r
 3,776 tris in three pieces ChestBody 1,620 / ChestLid 1,656 (made shut, posed open by code) / ChestTongue 500, one
 shared 1024 map set. Model 129478528532904; ColorMap 136275559182750, NormalMap 100636777655782, RoughnessMap
 115184311505383 (`src/shared/Looks/MimicChest.model.json`). Manifest `art/blender/MimicChestReal.json`. Bake ~590 s.
+Detail pass (a/realism-2, "push the detail harder"): `art/blender/scripts/real/rdetail.py` adds per-pixel procedural
+detail to the bakes (wood grain, cracks, wet rot; rust pitting; tongue papillae; fur strands and clumps; scales; feather
+edges). Mimic v2: model 127386236406335; ColorMap 133960954791967, NormalMap 89028149024758, RoughnessMap
+138217087657507 (1024); 512 set 98561286291981 / 140384434298051 / 73203806513165. Dog v5 (adds the DogFur alpha
+cards, 144 tris): model 88851020610243; ColorMap 71710718675937, NormalMap 83644868319433, RoughnessMap
+97693590544996 (1024); 512 set 78579291692362 / 127363797725611 / 134087693541231.

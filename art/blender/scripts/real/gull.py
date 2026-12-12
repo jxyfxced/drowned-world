@@ -14,6 +14,7 @@ import importlib
 import rlib
 importlib.reload(rlib)
 from rlib import *
+from rdetail import set_detail, attr_float, attr_vec  # pass 2: per-pixel feathers
 import numpy as np
 from mathutils import Vector
 
@@ -23,7 +24,7 @@ MODE = argv[2] if len(argv) > 2 else "full"
 NAME = "Gull"
 os.makedirs(OUT, exist_ok=True)
 reset()
-TEX = 512
+TEX = 1024  # pass 2 (a 512 set is saved beside it)
 X0, SPAN = 0.18, 2.07  # wing root x, root -> tip length
 
 
@@ -53,7 +54,9 @@ def wing(side, nu=14, nv=6, name="Wing"):
         for j in range(nv + 1):
             v = j / nv
             x = (X0 + u * SPAN) * side
-            y = y_le(u) + v * chord(u)
+            # pass 2: the hand's trailing edge is notched, so the primaries separate into "fingers" at the tip
+            notch = 0.22 * (i % 2) * max(0.0, (u - 0.66) / 0.34) if j == nv and i < nu else 0.0
+            y = y_le(u) + v * chord(u) * (1 - notch)
             h = half_t(u, v) if i < nu else 0.0
             vt = bm.verts.new((x, y, zmid(u) + h))
             if h == 0.0:
@@ -116,7 +119,7 @@ EYES = [((0.072 * x, -0.69, 0.18), x) for x in (1, -1)]
 eyes = [uv_sphere("Eye%d" % i, c, EYE_R, (12, 8)) for i, (c, x) in enumerate(EYES)]
 feet = [tube("Foot%d" % i, [(0.05 * x, 0.22, -0.1), (0.055 * x, 0.38, -0.11), (0.05 * x, 0.52, -0.08)],
              [0.022, 0.018, 0.03], sides=5) for i, x in enumerate((1, -1))]
-wl = wing(1, name="WingL")
+wl = wing(1, nu=24, name="WingL")
 wr = duplicate(wl, "WingR")  # exact mirror of the left wing (normals reversed with it)
 Pm = verts_np(wr)
 Pm[:, 0] *= -1
@@ -198,6 +201,14 @@ def paint_wing(o):
 paint_body(body)
 paint_wing(wl_hi)
 paint_wing(wr_hi)
+# pass 2: layered feather edges per pixel: flight feathers overlap spanwise (each edge a lit step, a pale shaft),
+# coverts lie in scalloped rows; soft small plumage on the body
+for h in (wl_hi, wr_hi):
+    u, v = wing_uv(verts_np(h))
+    attr_vec(h, "FeatherUV", np.stack([u, v, np.zeros_like(u)], 1))
+    attr_float(h, "Flight", np.clip(smooth(0.42, 0.6, v) + smooth(0.55, 0.65, u), 0, 1))
+    set_detail(h, "feathers", count=24.0, rows=4.0, barb=70.0, barb_axis=(1.0, 14.0, 1.0), bump=0.8, dist=0.006)
+set_detail(body, "softfeathers", scale=55.0)
 beak_hi = hi_copy(beak, 2)
 Pk = verts_np(beak_hi)
 ck = np.tile(BILL, (len(Pk), 1))
@@ -301,6 +312,7 @@ scale_uv_islands(lo, lambda c: c.y < -0.6 and abs(c.x) < 0.12, 1.8)  # head, eye
 tick("uv")
 base = os.path.join(OUT, NAME)
 bake_set(lo, his, base, TEX, 1024, ext=0.03, ray=0.06)
+save_512(base)
 fbx_material(lo, base, NAME)
 export_fbx([lo], arm, os.path.join(OUT, NAME + ".fbx"))
 write_manifest(os.path.join(REPO, "art", "blender", "GullReal.json"), NAME, [lo], BONES,

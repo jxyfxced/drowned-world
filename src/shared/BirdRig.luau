@@ -46,6 +46,10 @@ export type Rig = {
 	tail: Bone?,
 	axis: { Vector3 }?, -- Blender birds: each wing bone's flap axis (the body's forward line, in that bone's space)
 	sign: { number }?, -- and which way round is "down"
+	hands: { Bone }?, -- realism-2: wing tips that trail the beat
+	handAx: { Vector3 }?,
+	tailAx: Vector3?,
+	lag: number?,
 }
 
 local BirdRig = {}
@@ -127,7 +131,12 @@ local function buildBlender(look: any): Rig?
 			sign[(i - 1) * 2 + k] = if y1 < y0 then 1 else -1
 		end
 	end
-	return { model = m, body = p, clav = clav, lower = lower, tail = bone("Tail"), axis = axis, sign = sign }
+	-- realism-2 secondary motion: the hands (wing tips) and the tail flex behind the beat
+	local tail = bone("Tail")
+	local handAx = { hands[1].WorldCFrame:VectorToObjectSpace(fwd), hands[2].WorldCFrame:VectorToObjectSpace(fwd) }
+	local tailAx = tail and tail.WorldCFrame:VectorToObjectSpace(p.CFrame.RightVector) or nil
+	return { model = m, body = p, clav = clav, lower = lower, tail = tail, axis = axis, sign = sign, hands = hands,
+		handAx = handAx, tailAx = tailAx, lag = 0 }
 end
 
 function BirdRig.Build(kind: string): Rig?
@@ -182,6 +191,18 @@ function BirdRig.Pose(rig: Rig, flap: number)
 		for i = 1, 2 do
 			rig.clav[i].Transform = CFrame.fromAxisAngle(ax[(i - 1) * 2 + 1], sg[(i - 1) * 2 + 1] * a)
 			rig.lower[i].Transform = CFrame.fromAxisAngle(ax[(i - 1) * 2 + 2], -sg[(i - 1) * 2 + 2] * flap * 0.35)
+		end
+		-- follow-through: the tips and tail trail the beat (lag = a smoothed flap), so they flex as the wing turns
+		local r = rig :: any
+		if r.hands then
+			r.lag += (flap - r.lag) * 0.2
+			local bend = math.clamp(flap - r.lag, -0.6, 0.6)
+			for i = 1, 2 do
+				r.hands[i].Transform = CFrame.fromAxisAngle(r.handAx[i], -sg[(i - 1) * 2 + 2] * bend * 0.8)
+			end
+			if r.tail and r.tailAx then
+				r.tail.Transform = CFrame.fromAxisAngle(r.tailAx, bend * 0.25)
+			end
 		end
 		return
 	end

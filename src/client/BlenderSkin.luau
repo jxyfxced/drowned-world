@@ -91,7 +91,11 @@ local function dress(m: Model, def: any, holder: Instance?)
 					old:Destroy()
 				end
 			end
-			look:Clone().Parent = d
+			local sa = look:Clone()
+			if string.find(d.Name, "Fur") then
+				sa.AlphaMode = Enum.AlphaMode.Transparency -- fur cards (realism-2)
+			end
+			sa.Parent = d
 		end
 	end
 end

@@ -258,9 +258,13 @@ def bake(lo, his, kind, size, path, attr=None, samples=4, extrusion=0.04, ray=0.
     img = bpy.data.images.new(os.path.basename(path), size, size, alpha=False, float_buffer=False)
     img.colorspace_settings.name = colorspace
     _target_mat(lo, img)
+    from rdetail import detail_material  # pass 2: per-pixel procedural detail on the high poly (rdetail.py)
     for h in his:
         if attr:
-            emit_material(h, attr)
+            if not detail_material(h, "emit", attr):
+                emit_material(h, attr)
+        elif not detail_material(h, "normal"):
+            h.data.materials.clear()
     bpy.ops.object.select_all(action="DESELECT")
     for h in his:
         h.select_set(True)
@@ -287,7 +291,7 @@ def img_np(img):
 
 def save_np(arr, path, size=None, colorspace="sRGB"):
     h, w = arr.shape[:2]
-    img = bpy.data.images.new(os.path.basename(path) + "_out", w, h, alpha=False)
+    img = bpy.data.images.new(os.path.basename(path) + "_out", w, h, alpha=arr.shape[2] == 4)
     img.colorspace_settings.name = colorspace
     a = np.ones((h, w, 4), dtype=np.float32)
     a[:, :, :arr.shape[2]] = arr[:, :, :4] if arr.shape[2] >= 3 else np.repeat(arr, 3, axis=2)
@@ -588,6 +592,18 @@ def bake_set(lo, his, out_base, tex=512, size=1024, ext=0.05, ray=0.1, ao_streng
     save_np(img_np(nimg)[:, :, :3], out_base + "_Normal.png", tex, "Non-Color")
     save_np(np.repeat(img_np(rimg)[:, :, :1], 3, 2), out_base + "_Rough.png", tex, "Non-Color")
     tick("maps")
+
+
+def save_512(out_base):
+    """Pass 2: a phone-budget 512 copy (<base>_Color_512.png ...) beside the 1024 maps, to pick per creature."""
+    for k in ("Color", "Normal", "Rough"):
+        im = bpy.data.images.load(out_base + "_" + k + ".png")
+        if k != "Color":
+            im.colorspace_settings.name = "Non-Color"
+        im.scale(512, 512)
+        im.filepath_raw = out_base + "_" + k + "_512.png"
+        im.file_format = "PNG"
+        im.save()
 
 
 def pbr_preview_material(lo, out_base):

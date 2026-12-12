@@ -1,6 +1,6 @@
 {
  "name": "MimicChest",
- "version": "realism-1",
+ "version": "realism-2",
  "meshes": {
   "ChestBody": 1620,
   "ChestLid": 1656,
@@ -31,18 +31,18 @@
  ],
  "lid_made": "shut (0 deg)",
  "times_s": {
-  "lo shapes": 1.0,
-  "hi shapes": 11.9,
-  "detail": 21.2,
-  "paint": 28.6,
-  "uv": 42.4,
-  "bake MimicChest_Normal_full.png": 95.0,
-  "bake MimicChest_AO_full.png": 211.8,
-  "bake MimicChest_Col_full.png": 399.6,
-  "bake MimicChest_Rough_full.png": 553.9,
-  "maps": 554.5,
-  "bake": 554.5,
-  "export": 555.8
+  "lo shapes": 1.1,
+  "hi shapes": 12.2,
+  "detail": 20.5,
+  "paint": 27.6,
+  "uv": 40.8,
+  "bake MimicChest_Normal_full.png": 96.2,
+  "bake MimicChest_AO_full.png": 445.9,
+  "bake MimicChest_Col_full.png": 665.7,
+  "bake MimicChest_Rough_full.png": 990.6,
+  "maps": 992.3,
+  "bake": 993.1,
+  "export": 1004.1
  },
  "script": "art/blender/scripts/real/mimic.py (+ rlib.py)"
 }

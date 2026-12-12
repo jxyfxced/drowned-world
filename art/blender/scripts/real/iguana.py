@@ -12,6 +12,7 @@ import importlib
 import rlib
 importlib.reload(rlib)
 from rlib import *
+from rdetail import set_detail, attr_float  # pass 2: per-pixel scales
 import numpy as np
 from mathutils import Vector, noise as mnoise
 
@@ -23,7 +24,7 @@ os.makedirs(OUT, exist_ok=True)
 reset()
 HI_VOX = 0.01
 LO_TRIS = 2500
-TEX = 512
+TEX = 1024  # pass 2 (a 512 set is saved beside it)
 
 # ------------------------------------------------------------------ skeleton (same names the game already poses)
 FX, BX = 1, 1
@@ -37,6 +38,7 @@ BONES = [
     ("Jaw", "Head", (0, -1.62, 0.42), (0, -2.0, 0.37)),
     ("Lid_L", "Head", (0.096, -1.77, 0.535), (0.096, -1.83, 0.535)),
     ("Lid_R", "Head", (-0.096, -1.77, 0.535), (-0.096, -1.83, 0.535)),
+    ("Dewlap", "Head", (0, -1.52, 0.3), (0, -1.6, 0.18)),  # pass 2: the chin flap sways on its own (BoneRig Sway)
 ]
 for s, x in (("L", 1), ("R", -1)):
     BONES += [
@@ -133,6 +135,16 @@ P = verts_np(body)
 big = (P[:, 1] < -1.55) | (P[:, 2] > 0.47)
 cells = scales_disp(body, big)
 displace(body, 0.0035 * np.clip(cells * 3.0, 0, 1) - 0.0015)
+# pass 2: skin folds that catch the light: rings round the neck, creases at the armpits / elbows / knees / groin
+P = verts_np(body)
+x, y, z = P[:, 0], P[:, 1], P[:, 2]
+neck = smooth(-1.28, -1.36, y) * smooth(-1.6, -1.52, y)
+folds = neck * np.sin((y + 1.3) * 95.0) ** 2
+for jx, jy, jz in ((0.16, -1.1, 0.3), (0.38, -1.2, 0.3), (0.17, -0.05, 0.3), (0.46, 0.0, 0.28)):
+    for sx in (1, -1):
+        d = np.sqrt((x - jx * sx) ** 2 + (y - jy) ** 2 + (z - jz) ** 2)
+        folds += smooth(0.12, 0.05, d) * np.sin(d * 120.0) ** 2 * 0.8
+displace(body, -0.006 * np.clip(folds, 0, 1))
 tick("scales")
 
 GREEN = srgb((92, 128, 66))
@@ -176,6 +188,14 @@ def skin(o):
 col, rough = skin(body)
 paint(body, "Col", col)
 paint(body, "Rough", np.repeat(rough[:, None], 3, 1))
+# pass 2: per-pixel scales: big plates on the head and along the back, fine beads on the belly and inner legs; dark
+# grime in the creases and folds, a slight sheen on each scale (wetter near the ground)
+Nb = normals_np(body)
+Pb = verts_np(body)
+mixm = np.clip(1 - (smooth(0.2, 0.7, Nb[:, 2]) * 0.8 + smooth(-1.5, -1.62, Pb[:, 1])), 0, 1)
+attr_float(body, "ScaleMix", mixm)
+set_detail(body, "scales", big=34.0, fine=95.0, crease_dark=0.5, sheen=0.18, grime=(0.025, 0.03, 0.015), bump=1.0,
+           dist=0.008)
 decimate(jaw_lo, 240)  # decimate first, so the bake source matches the final jaw (else the jaw bakes blank)
 jaw_hi = hi_copy(jaw_lo, 1)
 jc, jr = skin(jaw_hi)
@@ -195,6 +215,8 @@ for i, (c, sx) in enumerate(EYES):
     lc, lr = skin(h)
     paint(h, "Col", lc)
     paint(h, "Rough", np.repeat(lr[:, None], 3, 1))
+    attr_float(h, "ScaleMix", np.full(len(h.data.vertices), 1.0))
+    set_detail(h, "scales", big=60.0, fine=140.0, crease_dark=0.6, sheen=0.12, bump=0.7, dist=0.004)
     his.append(h)
 for o in toes:
     h = hi_copy(o, 1)
@@ -213,7 +235,16 @@ toe_lo = join(toes, "IgToes")
 spine_lo = join(spines, "IgSpines")
 arm = armature(NAME, BONES)
 body_all = join([body_lo, toe_lo, spine_lo], NAME)
-skin_auto(body_all, arm, exclude=("Root", "Jaw", "Lid_L", "Lid_R"))
+skin_auto(body_all, arm, exclude=("Root", "Jaw", "Lid_L", "Lid_R", "Dewlap"))
+# the dewlap: the throat skin under the chin follows the Dewlap bone (a soft blend into the neck)
+Pd = verts_np(body_all)
+wd = smooth(0.3, 0.2, Pd[:, 2]) * smooth(-1.36, -1.44, Pd[:, 1]) * smooth(-1.76, -1.68, Pd[:, 1]) *     smooth(0.12, 0.05, np.abs(Pd[:, 0]))
+gd = body_all.vertex_groups.new(name="Dewlap")
+for i in np.where(wd > 0.02)[0]:
+    w = float(wd[i])
+    for gr in body_all.data.vertices[i].groups:
+        gr.weight *= (1 - w)
+    gd.add([int(i)], w, "REPLACE")
 for o, bn in ((jaw_lo, "Jaw"), (eyes[0], "Head"), (eyes[1], "Head"), (lids[0], "Lid_L"), (lids[1], "Lid_R")):
     skin_rigid(o, arm, bn)
     select_only(o)
@@ -226,6 +257,7 @@ scale_uv_islands(lo, lambda c: any((c - Vector(e)).length < EYE_R * 1.4 for e, _
 tick("uv")
 base = os.path.join(OUT, NAME)
 bake_set(lo, his, base, TEX, 1024, ext=0.04, ray=0.12)
+save_512(base)
 fbx_material(lo, base, NAME)
 export_fbx([lo], arm, os.path.join(OUT, NAME + ".fbx"))
 write_manifest(os.path.join(REPO, "art", "blender", "IguanaReal.json"), NAME, [lo], BONES,

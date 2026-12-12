@@ -12,6 +12,8 @@ import importlib
 import rlib
 importlib.reload(rlib)
 from rlib import *
+from rdetail import set_detail, attr_float, attr_vec  # pass 2: per-pixel fur
+from mathutils import kdtree
 import numpy as np
 from mathutils import Vector
 
@@ -24,7 +26,7 @@ reset()
 
 HI_VOX = 0.014  # high poly detail (studs)
 LO_TRIS = 4300  # body budget (dog: 3000-6000 in all, research pass 2)
-TEX = 512  # all four maps (creature budget)
+TEX = 1024  # pass 2: 1024 (strands); a 512 set is saved beside it (Dog_*_512.png)
 
 # ------------------------------------------------------------------ skeleton (Blender coords, faces -Y)
 FX, BX = 0.205, 0.215  # front / hind leg spread
@@ -178,6 +180,13 @@ flow[:, 1] = 1.0
 flow[:, 2] = -0.25
 flow = mix(flow, np.array([0, 0.15, -1.0]), leg)
 flow = mix(flow, np.array([0, 0.5, -0.85]), tailw)
+# pass 2: the face combs back from the nose over the skull, ears hang down, the chest ruff falls down and forward
+headw = smooth(-1.45, -1.62, y) * smooth(2.35, 2.5, z)
+flow = mix(flow, np.array([0, 1.0, 0.12]), headw)
+earw = smooth(0.22, 0.26, np.abs(x)) * smooth(-1.42, -1.5, y) * smooth(-1.8, -1.72, y) * smooth(2.4, 2.5, z)
+flow = mix(flow, np.array([0, 0.15, -1.0]), earw)
+chestw = smooth(-0.85, -1.05, y) * smooth(2.25, 1.95, z) * smooth(1.1, 1.3, z) * (1 - earw)
+flow = mix(flow, np.array([0, -0.15, -1.0]), chestw)
 flow /= np.linalg.norm(flow, axis=1)[:, None]
 along = (P * flow).sum(1)
 perp = P - flow * along[:, None]
@@ -253,6 +262,60 @@ paint(jaw, "Col", jc)
 paint(jaw, "Rough", np.repeat(jr[:, None], 3, 1))
 
 
+# ---- pass 2: per-pixel fur (rdetail): strands that follow the coat, clumps, dark roots / light tips; bare skin
+# (nose leather, lips, paw pads, inner ears) gets a smoother, wetter cobbled leather instead
+def hair_dir(o, f):
+    N = normals_np(o)
+    f = f - N * (f * N).sum(1)[:, None]
+    ln = np.linalg.norm(f, axis=1)
+    f = np.where(ln[:, None] > 1e-4, f / np.maximum(ln, 1e-4)[:, None], np.array([0, 1.0, 0]))
+    attr_vec(o, "HairDir", f)
+
+
+def bare_mask(o):
+    P = verts_np(o)
+    N = normals_np(o)
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    ax = np.abs(x)
+    nose = smooth(-2.24, -2.29, y) * smooth(2.57, 2.62, z) * smooth(0.12, 0.08, ax)
+    lips = smooth(-1.85, -1.95, y) * smooth(2.56, 2.5, z) * smooth(2.42, 2.46, z)
+    pads = smooth(0.06, 0.025, z) * smooth(-0.2, -0.6, N[:, 2])
+    ear = smooth(0.22, 0.26, ax) * smooth(-1.42, -1.5, y) * smooth(-1.8, -1.72, y) * smooth(2.4, 2.5, z)
+    inner = ear * smooth(0.0, -0.4, np.sign(x) * N[:, 0]) * smooth(2.85, 2.6, z)
+    return np.clip(nose + lips + pads + inner * 0.8, 0, 1)
+
+
+FUR = dict(scale=46.0, clump=9.0, root=0.74, tip=1.14, along=0.07)  # strands ~4 px wide, ~60 px long at 1024
+hair_dir(body, flow)
+attr_float(body, "Bare", bare_mask(body))
+set_detail(body, "fur", alt="leather", alt_mask="Bare", **FUR)
+hair_dir(jaw, np.tile(np.array([0, 1.0, -0.15]), (len(jaw.data.vertices), 1)))
+attr_float(jaw, "Bare", bare_mask(jaw))
+set_detail(jaw, "fur", alt="leather", alt_mask="Bare", **dict(FUR, scale=60.0))
+tick("fur recipe")
+
+# where the alpha fur cards go (a ragged outline), coded on the low poly before the warp: 1 chest ruff, 2 backs of the
+# thighs, 3 elbows (backs of the front legs), 4 tail underside, 5 ear edges, 6 cheeks
+def regions(o):
+    P = verts_np(o)
+    N = normals_np(o)
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    ax = np.abs(x)
+    r = np.zeros(len(P))
+    r[(y > -1.28) & (y < -0.95) & (z > 1.5) & (z < 2.2) & (N[:, 1] < -0.35) & (ax < 0.24)] = 1
+    r[(y > 0.95) & (y < 1.32) & (z > 1.05) & (z < 1.7) & (N[:, 1] > 0.35)] = 2
+    r[(y > -0.98) & (y < -0.78) & (z > 0.95) & (z < 1.35) & (N[:, 1] > 0.35) & (ax > 0.1) & (ax < 0.36)] = 3
+    tl = (y > 1.25) & (z < 2.25) & (z > 1.0) & (ax < 0.14) & (N[:, 2] < -0.15)
+    r[tl] = 4
+    ear = (ax > 0.22) & (y < -1.42) & (y > -1.8) & (z > 2.4) & (z < 2.58)
+    r[ear & (N[:, 2] < 0.2)] = 5
+    r[(y > -1.86) & (y < -1.68) & (z > 2.45) & (z < 2.66) & (ax > 0.17) & (np.abs(N[:, 0]) > 0.6) & ~ear] = 6
+    return r
+
+
+attr_float(body_lo, "Region", regions(body_lo))
+
+
 def hi_copy(o, levels=2):
     h = duplicate(o, o.name + "_Hi")
     select_only(h)
@@ -289,12 +352,15 @@ for i, (c, sx) in enumerate(EYES):
     lc = mix(lc, LIP, rim)  # dark eyelid rim, like a real dog
     paint(h, "Col", lc)
     paint(h, "Rough", np.repeat(lr[:, None], 3, 1))
+    hair_dir(h, np.tile(np.array([0, 1.0, 0.2]), (len(h.data.vertices), 1)))
+    set_detail(h, "fur", **dict(FUR, scale=80.0))
     his.append(h)
 for o, rgb, r in ((tongue, (206, 104, 112), 0.28), (palate, (150, 70, 76), 0.4)):
     h = hi_copy(o, 2)
     n = noise3(verts_np(h), 25.0)
     paint(h, "Col", np.clip(np.tile(srgb(rgb), (len(n), 1)) * (1 + 0.1 * n[:, None]), 0, 1))
     paint(h, "Rough", np.repeat((r + 0.05 * n)[:, None], 3, 1))
+    set_detail(h, "flesh", scale=220.0)
     his.append(h)
 tick("paint")
 
@@ -369,6 +435,12 @@ try:
 except Exception:
     bpy.ops.uv.pack_islands(margin=0.006)
 bpy.ops.object.mode_set(mode="OBJECT")
+STRIP = 0.905  # pass 2: the top of the atlas holds the fur-tuft cells (alpha) for the cards
+uvd = np.zeros(len(lo.data.loops) * 2)
+lo.data.uv_layers.active.data.foreach_get("uv", uvd)
+uvd = uvd.reshape(-1, 2)
+uvd[:, 1] *= STRIP - 0.01
+lo.data.uv_layers.active.data.foreach_set("uv", uvd.ravel())
 tick("uv")
 
 # ================================================================== bake
@@ -383,9 +455,130 @@ ao = img_np(aoimg)[:, :, :1]
 colr = img_np(cimg)[:, :, :3]
 colr = colr * (0.55 + 0.45 * np.clip(ao, 0, 1))  # light AO multiply (art-style realism rule)
 rr = img_np(rimg)[:, :, :1]
-save_np(colr, base + "_Color.png", TEX, "sRGB")
-save_np(img_np(nimg)[:, :, :3], base + "_Normal.png", TEX, "Non-Color")
-save_np(np.repeat(rr, 3, 2), base + "_Rough.png", TEX, "Non-Color")
+nrm = img_np(nimg)[:, :, :3]
+rr3 = np.repeat(rr, 3, 2)
+
+# ---- pass 2: alpha fur cards along the outline. Each card is a two-sided quad rooted in the skin, combed along the
+# coat, mapped to a tuft cell in the atlas strip; the cell's colour is sampled from the baked coat where the cards sit.
+Hpx = colr.shape[0]
+regv = np.zeros(len(lo.data.vertices))
+lo.data.attributes["Region"].data.foreach_get("value", regv) if "Region" in lo.data.attributes else None
+uvd = np.zeros(len(lo.data.loops) * 2)
+lo.data.uv_layers.active.data.foreach_get("uv", uvd)
+uvd = uvd.reshape(-1, 2)
+lv = np.zeros(len(lo.data.loops), dtype=np.int64)
+lo.data.loops.foreach_get("vertex_index", lv)
+vuv = np.zeros((len(lo.data.vertices), 2))
+vuv[lv] = uvd
+Plo = verts_np(lo)
+Nlo = normals_np(lo)
+CARD = {1: ((0, -0.1, -1.0), 0.17, 10), 2: ((0, 0.4, -1.0), 0.15, 12), 3: ((0, 0.45, -1.0), 0.1, 6),
+        4: ((0, 0.35, -1.0), 0.15, 6), 5: ((0, 0.05, -1.0), 0.08, 6), 6: ((0, 0.7, -0.55), 0.08, 4)}
+NCELL = len(CARD)
+alpha = np.ones((Hpx, Hpx, 1))
+y0 = int(Hpx * STRIP)
+alpha[y0:] = 0.0
+rng = np.random.default_rng(7)
+cards = []
+for ci, (code, (dv, L, count)) in enumerate(sorted(CARD.items())):
+    idx = np.where(np.abs(regv - code) < 0.12)[0]
+    if len(idx) == 0:
+        print("rlib: no verts for fur region", code)
+        continue
+    px = np.clip((vuv[idx] * Hpx).astype(int), 0, Hpx - 1)
+    base_c = np.median(colr[px[:, 1], px[:, 0]], axis=0)
+    base_r = float(np.median(rr[px[:, 1], px[:, 0], 0]))
+    # draw the tuft cell: tapering strands, dark roots, light tips, a little curl
+    x0, x1 = int(Hpx * ci / NCELL) + 2, int(Hpx * (ci + 1) / NCELL) - 2
+    cw, ch = x1 - x0, Hpx - y0 - 4
+    sx = (np.arange(cw) + 0.5) / cw
+    tt = (np.arange(ch) + 0.5) / ch
+    S_, T_ = np.meshgrid(sx, tt)
+    a = np.zeros_like(S_)
+    shade = np.zeros_like(S_)
+    for k in range(16):
+        xi = rng.uniform(0.12, 0.88)
+        li = rng.uniform(0.55, 1.0)
+        curl = rng.uniform(-0.12, 0.12)
+        cx = xi + curl * T_ ** 2 + (0.5 - xi) * 0.35 * T_  # strands gather to a point (a clump)
+        w = 0.07 * (1 - np.clip(T_ / li, 0, 1)) ** 0.8 + 0.004
+        s_ = np.clip(1 - np.abs(S_ - cx) / w, 0, 1) * (T_ < li)
+        a = np.maximum(a, s_)
+        shade = np.maximum(shade, s_ * (0.8 + 0.35 * T_ / li) * rng.uniform(0.92, 1.08))
+    a = np.clip(a * 1.6, 0, 1)
+    cell = base_c[None, None, :] * np.clip(shade, 0.75, 1.2)[:, :, None]
+    colr[y0 + 2:y0 + 2 + ch, x0:x1] = np.where(a[:, :, None] > 0.02, cell, base_c[None, None, :])
+    alpha[y0 + 2:y0 + 2 + ch, x0:x1, 0] = a
+    nrm[y0:, x0:x1] = (0.5, 0.5, 1.0)
+    rr3[y0:, x0:x1] = min(base_r + 0.05, 1.0)
+    u0, u1 = (x0 + 1) / Hpx, (x1 - 1) / Hpx
+    v0, v1 = (y0 + 3) / Hpx, (Hpx - 3) / Hpx
+    # pick card roots: spread out over the region
+    rng.shuffle(idx)
+    chosen = []
+    for i in idx:
+        if all(np.linalg.norm(Plo[i] - Plo[j]) > 0.07 for j in chosen):
+            chosen.append(i)
+        if len(chosen) >= count:
+            break
+    for i in chosen:
+        n = Nlo[i]
+        d = np.array(dv, dtype=np.float64)
+        d = d - n * (d @ n)
+        d = d / max(np.linalg.norm(d), 1e-4)
+        t = d + n * 0.45  # lifted off the coat so it breaks the outline
+        t /= np.linalg.norm(t)
+        b = np.cross(n, d)
+        b /= max(np.linalg.norm(b), 1e-4)
+        Li = L * rng.uniform(0.8, 1.15)
+        w = Li * 0.7
+        root = Plo[i] - t * 0.015
+        q = [root - b * w / 2, root + b * w / 2, root + b * w / 2 + t * Li, root - b * w / 2 + t * Li]
+        cards.append((q, (u0, u1, v0, v1), i))
+print("rlib: fur cards", len(cards))
+fur = None
+if cards:
+    import bmesh as _bm
+    bmf = _bm.new()
+    uvl = bmf.loops.layers.uv.new("UVMap")
+    for q, (u0, u1, v0, v1), i in cards:
+        for flip in (False, True):  # two-sided: a back face with its own verts
+            vs = [bmf.verts.new(tuple(c)) for c in q]
+            order = [0, 1, 2, 3] if not flip else [1, 0, 3, 2]
+            f = bmf.faces.new([vs[o] for o in order])
+            uvs = {0: (u0, v0), 1: (u1, v0), 2: (u1, v1), 3: (u0, v1)}
+            for lp, o in zip(f.loops, order):
+                lp[uvl].uv = uvs[o]
+    mef = bpy.data.meshes.new("DogFur")
+    bmf.to_mesh(mef)
+    bmf.free()
+    fur = bpy.data.objects.new("DogFur", mef)
+    bpy.context.scene.collection.objects.link(fur)
+    # weights: copied from the nearest skin vertex
+    kd = kdtree.KDTree(len(Plo))
+    for i, c in enumerate(Plo):
+        kd.insert(c, i)
+    kd.balance()
+    vgs = {g.index: g.name for g in lo.vertex_groups}
+    for nm in vgs.values():
+        fur.vertex_groups.new(name=nm)
+    for v in fur.data.vertices:
+        _, j, _ = kd.find(v.co)
+        for gr in lo.data.vertices[j].groups:
+            fur.vertex_groups[vgs[gr.group]].add([v.index], gr.weight, "REPLACE")
+    md = fur.modifiers.new("Armature", "ARMATURE")
+    md.object = arm
+    fur.parent = arm
+    select_only(fur)
+    bpy.ops.object.shade_flat()
+
+col4 = np.concatenate([colr, alpha], 2)
+save_np(col4, base + "_Color.png", TEX, "sRGB")
+save_np(nrm, base + "_Normal.png", TEX, "Non-Color")
+save_np(rr3, base + "_Rough.png", TEX, "Non-Color")
+save_np(col4, base + "_Color_512.png", 512, "sRGB")
+save_np(nrm, base + "_Normal_512.png", 512, "Non-Color")
+save_np(rr3, base + "_Rough_512.png", 512, "Non-Color")
 tick("maps")
 
 # low poly material for the FBX (the importer's fallback texture = the colour map)
@@ -434,14 +627,14 @@ tick("collar (R=%.3f)" % R)
 
 # ================================================================== export + manifest
 lo_tris = tris_of(lo)
-export_fbx([lo, collar, tag], arm, os.path.join(OUT, NAME + ".fbx"))
+export_fbx([lo, collar, tag] + ([fur] if fur else []), arm, os.path.join(OUT, NAME + ".fbx"))
 man = dict(
-    name=NAME, version="realism-1",
+    name=NAME, version="realism-2",
     script="art/blender/scripts/real/dog.py (+ rlib.py)",
     size_studs=dict(length_nose_to_tail_tip=round(float(Pn[:, 1].max() - Pn[:, 1].min()), 2),
                     height=round(float(Pn[:, 2].max()), 2)),
-    meshes=dict(Dog=lo_tris, Collar=tris_of(collar), CollarTag=tris_of(tag)),
-    tris_total=lo_tris + tris_of(collar) + tris_of(tag),
+    meshes=dict(Dog=lo_tris, Collar=tris_of(collar), CollarTag=tris_of(tag), DogFur=tris_of(fur) if fur else 0),
+    tris_total=lo_tris + tris_of(collar) + tris_of(tag) + (tris_of(fur) if fur else 0),
     max_influences=max_influences(lo), unweighted_verts=bad,
     maps=dict(color=NAME + "_Color.png", normal=NAME + "_Normal.png (OpenGL tangent)", roughness=NAME + "_Rough.png",
               size=TEX),
@@ -472,6 +665,9 @@ nt.links.new(nm.outputs["Normal"], bs.inputs["Normal"])
 nt.links.new(t3.outputs["Color"], bs.inputs["Roughness"])
 lo.data.materials.clear()
 lo.data.materials.append(m2)
+if fur:  # the cards cut out by the colour map's alpha
+    nt.links.new(t1.outputs["Alpha"], bs.inputs["Alpha"])
+    fur.data.materials.append(m2)
 for o, rgb in ((collar, (0.05, 0.2, 0.8, 1)), (tag, (0.8, 0.6, 0.2, 1))):
     mc = bpy.data.materials.new("Mc")
     mc.use_nodes = True

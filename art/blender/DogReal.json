@@ -1,6 +1,6 @@
 {
  "name": "Dog",
- "version": "realism-1",
+ "version": "realism-2",
  "script": "art/blender/scripts/real/dog.py (+ rlib.py)",
  "size_studs": {
   "length_nose_to_tail_tip": 4.64,
@@ -9,16 +9,17 @@
  "meshes": {
   "Dog": 5472,
   "Collar": 336,
-  "CollarTag": 44
+  "CollarTag": 44,
+  "DogFur": 144
  },
- "tris_total": 5852,
+ "tris_total": 5996,
  "max_influences": 4,
  "unweighted_verts": 0,
  "maps": {
   "color": "Dog_Color.png",
   "normal": "Dog_Normal.png (OpenGL tangent)",
   "roughness": "Dog_Rough.png",
-  "size": 512
+  "size": 1024
  },
  "bones": [
   {
@@ -267,20 +268,21 @@
  ],
  "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
  "times_s": {
-  "metaballs": 0.6,
-  "parts": 0.7,
-  "remesh": 3.1,
-  "fur detail": 5.1,
-  "paint": 7.5,
-  "warp": 7.6,
-  "rig": 8.9,
-  "uv": 15.6,
-  "bake Dog_Normal_full.png": 21.5,
-  "bake Dog_AO_full.png": 56.3,
-  "bake Dog_Col_full.png": 66.5,
-  "bake Dog_Rough_full.png": 76.8,
-  "maps": 77.3,
-  "collar (R=0.327)": 77.6,
-  "export Dog.fbx": 78.2
+  "metaballs": 1.2,
+  "parts": 1.3,
+  "remesh": 7.0,
+  "fur detail": 9.6,
+  "fur recipe": 13.4,
+  "paint": 14.6,
+  "warp": 14.8,
+  "rig": 17.2,
+  "uv": 27.3,
+  "bake Dog_Normal_full.png": 48.5,
+  "bake Dog_AO_full.png": 212.6,
+  "bake Dog_Col_full.png": 238.4,
+  "bake Dog_Rough_full.png": 260.6,
+  "maps": 265.7,
+  "collar (R=0.327)": 265.9,
+  "export Dog.fbx": 269.4
  }
 }

@@ -13,6 +13,7 @@ import importlib
 import rlib
 importlib.reload(rlib)
 from rlib import *
+from rdetail import set_detail, attr_float  # pass 2: per-pixel grain, cracks, rot, pitting, papillae
 import numpy as np
 from mathutils import Vector
 
@@ -237,6 +238,9 @@ def paint_wood(o, groove, grain, lid=False):
     rough = 0.84 + 0.05 * n2 - 0.4 * wet - 0.45 * inside
     paint(o, "Col", np.clip(c, 0, 1))
     paint(o, "Rough", np.repeat(np.clip(rough, 0, 1)[:, None], 3, 1))
+    attr_float(o, "Wet", np.clip(wet + 0.35 * smooth(0.6, 0.2, z) * (1 - lid), 0, 1))  # rot creeps up from the wet
+    attr_float(o, "Inside", inside * 1.0)
+    set_detail(o, "wood", alt="flesh", alt_mask="Inside", along=0, alt_p=dict(scale=90.0))
 
 
 def paint_iron(o):
@@ -247,6 +251,7 @@ def paint_iron(o):
     c = mix(np.tile(IRON, (len(P), 1)), RUST, r)
     paint(o, "Col", np.clip(c, 0, 1))
     paint(o, "Rough", np.repeat((0.5 + 0.35 * r)[:, None], 3, 1))
+    set_detail(o, "iron")
 
 
 paint_wood(body_hi, gb, grb)
@@ -265,6 +270,7 @@ ct = mix(np.tile(TONGUE, (len(P), 1)), srgb((176, 66, 84)), smooth(0.04, 0.0, np
 ct = mix(ct, srgb((236, 130, 140)), smooth(0.85, 0.97, -P[:, 1]) * 0.4)
 paint(tongue_hi, "Col", np.clip(ct * (1 + 0.06 * n[:, None]), 0, 1))
 paint(tongue_hi, "Rough", np.repeat((0.12 + 0.05 * n)[:, None], 3, 1))  # wet
+set_detail(tongue_hi, "flesh", scale=160.0)
 tick("paint")
 
 # ------------------------------------------------------------------ low poly pieces, one atlas
@@ -286,7 +292,15 @@ scale_uv_islands(allp, lambda c: c.y < -0.62 and c.z > 0.6 and abs(c.x) < 0.25, 
 tick("uv")
 his = [body_hi, lid_hi, tongue_hi] + sbb_hi + slb_hi + rb_hi + rl_hi + tb_hi + tl_hi
 base = os.path.join(OUT, NAME)
-bake_set(allp, his, base, TEX, 1024, ext=0.025, ray=0.05)
+bake_set(allp, his, base, 1024, 1024, ext=0.025, ray=0.05)
+for k in ("Color", "Normal", "Rough"):  # the phone-budget 512 set beside the 1024 one (choose per creature)
+    im = bpy.data.images.load(base + "_" + k + ".png")
+    if k != "Color":
+        im.colorspace_settings.name = "Non-Color"
+    im.scale(512, 512)
+    im.filepath_raw = base + "_" + k + "_512.png"
+    im.file_format = "PNG"
+    im.save()
 tick("bake")
 # split back into the three pieces (same UVs, one texture set), each with its origin at its own centre
 select_only(allp)
@@ -363,7 +377,7 @@ bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, NAME + ".fbx"), use_selectio
                          axis_forward="Z", axis_up="Y", bake_anim=False, mesh_smooth_type="OFF", use_tspace=True,
                          use_triangles=True, path_mode="COPY", embed_textures=True)
 tick("export")
-man = dict(name=NAME, version="realism-1", meshes={k: tris_of(o) for k, o in pieces.items()},
+man = dict(name=NAME, version="realism-2", meshes={k: tris_of(o) for k, o in pieces.items()},
            tris_total=sum(tris_of(o) for o in pieces.values()),
            centres_fbx={k: fbxspace(o.location) for k, o in pieces.items()},
            hinge_fbx=fbxspace((0, D, H)), lid_made="shut (0 deg)", times_s=TIMES,
@@ -384,5 +398,6 @@ from mathutils import Matrix
 lidp.matrix_world = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(-14), 4, "X") @ Matrix.Translation(-piv) @ lidp.matrix_world
 preview(os.path.join(OUT, "mimic_lo_34.png"), (0, 0, 0.8), 6.5, direction=(-0.6, -1, 0.55))
 preview(os.path.join(OUT, "mimic_lo_front.png"), (0, -0.4, 0.9), 4.2, direction=(-0.2, -1, 0.3))
+preview(os.path.join(OUT, "mimic_lo_close.png"), (0.45, -0.66, 0.75), 1.6, direction=(-0.35, -1, 0.25))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(REPO, "art", "blender", "MimicChestReal.blend"), compress=True)
 tick("done")

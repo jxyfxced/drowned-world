@@ -1466,7 +1466,8 @@ local Config = {
 			-- Iguana (a/blender-2): quick little lizard steps, a lazy tail swish, looks round a lot.
 			Iguana = { Energy = 1.2, TailWag = 0.7, TailHz = 0.8, WalkHz = 2.4, RunHz = 3.6, Stride = 0.45, JawOpen = 0.5,
 				TellTime = 0.6, AttackTime = 0.45, Habits = { "LookBack", "Huff", "Yawn", "Sniff" },
-				StrideWalk = 0.9, StrideRun = 1.4, BlinkEvery = { 3, 8 }, Lift = 0.5, Crouch = 0.6 }, -- realism-1: stride per ground speed, blinking lids
+				StrideWalk = 0.9, StrideRun = 1.4, BlinkEvery = { 3, 8 }, Lift = 0.5, Crouch = 0.6,
+				Sway = { "Dewlap" }, SwayAmp = 0.14, SwayHz = 0.5 }, -- realism-1: stride per ground speed, blinking lids; realism-2: the chin flap sways
 			-- Non-quad rigs (2026-12-12 wiring): Bones = which real bone plays each role (else the default name);
 			-- Legs = { FL, FR, BL, BR } upper/lower/foot names; Sway = bone-name prefixes that drift on their own
 			-- (SwayAmp radians, SwayHz; wild x3 on an attack, x2 trembling on the tell); Chatter = jaw/lid flaps now
@@ -1512,7 +1513,7 @@ local Config = {
 		-- normal map + roughness + AO in a SurfaceAppearance (Surface = Shared.Looks.Dog), eyelids that blink, own
 		-- collar + tag meshes (Plain: shown and coloured per kind by BlenderSkin), tints per kind (Variants), casts a
 		-- shadow. Source art/blender/scripts/real/dog.py. Old toy dog: Model 111029846864381, Texture 118112719138076.
-		Dog = { Model = 137852605826724, Texture = 91865544861644, Rig = { "Dog" }, Profile = "Dog", Surface = "Dog",
+		Dog = { Model = 88851020610243, Texture = 71710718675937, Rig = { "Dog" }, Profile = "Dog", Surface = "Dog",
 			Variants = { Hound = "Dog_Hound", Pet = "Dog_Pet" }, Plain = { "Collar" }, Shadow = true },
 		Bandit = { Model = 94478271534608, Texture = 128513286123780, Rig = { "Coon", "CoralCoon" }, Profile = "Bandit" },
 		BruteCoon = { Model = 101063919426355, Texture = 110560942990523, Rig = { "BruteCoon" }, Profile = "BruteCoon" },
@@ -1528,7 +1529,7 @@ local Config = {
 		-- mothership, not JointRig (Rig = {}). Old v1 Blender saucer: Model 115232574083938, Texture 97223218313660.
 		Saucer = { Model = 97964189033817, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } },
 		-- Iguana (a/blender-2, boss: "lizards look like they have no limbs"): drawn by IguanaSkin.client.
-		MimicChest = { Model = 129478528532904, Texture = 136275559182750, Rig = {}, Surface = "MimicChest" }, -- realism-1: art/blender/scripts/real/mimic.py; pieces posed by Mutations.client (MIMIC_LIFE.Blender)
+		MimicChest = { Model = 127386236406335, Texture = 133960954791967, Rig = {}, Surface = "MimicChest" }, -- realism-1: art/blender/scripts/real/mimic.py; pieces posed by Mutations.client (MIMIC_LIFE.Blender)
 		Gull = { Model = 95698561894858, Texture = 116607004161960, Rig = {}, Surface = "Gull" }, -- realism-1: art/blender/scripts/real/gull.py, flapped by shared/BirdRig
 		Iguana = { Model = 135740008965932, Texture = 73150090037314, Rig = {}, Profile = "Iguana", Surface = "Iguana" }, -- realism-1: art/blender/scripts/real/iguana.py, PBR in Looks/Iguana (was 93620938487083 / 110480476686613)
 		-- Crate mimic (a/blender-2): drawn by MimicSkin.client over revealed mimics (bones named like Big Lid's).
