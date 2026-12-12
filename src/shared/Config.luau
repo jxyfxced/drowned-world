@@ -2347,6 +2347,8 @@ local Config = {
 	FIGHT_SFX = {
 		Wobble = 0.08, -- extra random pitch (+/-) on top of Audio's own, so repeats never sound robotic
 		NameGap = 0.06,
+		NameGapBy = { TellWarn = 0.18, HitCrit = 0.15, EnemyPoof = 0.1 }, -- longer same-sound gap anywhere (a crowd winding up = one ding, not six)
+		BossNear = 250, -- studs: boss stings heard everywhere (phase, beaten) only play for players this close to that boss
 		Gap = { HitFlesh = 0.12, HitShell = 0.12, HitWood = 0.12, HitMetal = 0.15, HitFinisher = 0.3, HitCrit = 0.4, TellWarn = 0.5,
 			BossRoar = 6, BossSlam = 0.4, WeakSpotOpen = 1, BossPhase = 8, BossBeaten = 20, GlowjawGrowl = 2.5, DogYelp = 0.4,
 			EnemyPoof = 0.5, Bite = 0.25, ClawSnap = 0.3, KnockDown = 1, Dodge = 0.25 },

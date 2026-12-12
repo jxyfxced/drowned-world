@@ -35,6 +35,12 @@ local function where(x: Instance): Vector3?
 	return nil
 end
 
+-- A sting heard everywhere (no position) only plays for players near that boss: another crew's boss far away stays quiet.
+local function nearBoss(at: Vector3?): boolean
+	local cam = workspace.CurrentCamera
+	return at ~= nil and cam ~= nil and (cam.CFrame.Position - (at :: Vector3)).Magnitude <= F.BossNear
+end
+
 -- Your 3rd combo swing just now (Weapon.client sets Combo + LastSwing): the hit gets the big finisher thud too.
 local function finisherNow(): boolean
 	local last = player:GetAttribute("LastSwing")
@@ -43,9 +49,10 @@ end
 
 -- Hits and beaten: anything in a fight folder with a Health attribute.
 local watched: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-local function watchHealth(x: Instance, folderName: string)
+-- Returns true the first time x is watched (so its other listeners are hooked only once).
+local function watchHealth(x: Instance, folderName: string): boolean
 	if watched[x] or not (x:IsA("Model") or x:IsA("BasePart")) then
-		return
+		return false
 	end
 	watched[x] = true
 	local last = x:GetAttribute("Health")
@@ -75,6 +82,7 @@ local function watchHealth(x: Instance, folderName: string)
 			FightSfx.Cue(if folderName == "HoodBosses" or folderName == "Boss" then "BossSlam" else "EnemyPoof", at, x)
 		end
 	end)
+	return true
 end
 
 -- Kind-specific moments on one enemy.
@@ -149,13 +157,13 @@ local function watchKind(x: Instance, folderName: string)
 			end
 			if state == "Fight" then
 				FightSfx.Cue("BossRoar", at, x, 1.15)
-			elseif state == "Won" then
+			elseif state == "Won" and nearBoss(at) then
 				FightSfx.Cue("BossBeaten", nil, x)
 			end
 		end)
 		x:GetAttributeChangedSignal("Phase"):Connect(function()
 			local at = where(x)
-			if at and x:GetAttribute("Phase") == 2 then
+			if at and x:GetAttribute("Phase") == 2 and nearBoss(at) then
 				FightSfx.Cue("BossPhase", nil, x)
 				FightSfx.Cue("BossRoar", at, x, 1.1)
 			end
@@ -205,8 +213,7 @@ for _, name in FOLDERS do
 		local function add(x: Instance)
 			-- Health / Line / Strike are set right after the model is parented: look a moment later.
 			task.defer(function()
-				watchHealth(x, name)
-				if x:IsA("Model") or x:IsA("BasePart") then
+				if watchHealth(x, name) then
 					watchKind(x, name)
 				end
 			end)
@@ -220,11 +227,13 @@ end
 
 -- Boss set pieces (BossService landmarks with BossName in workspace.SetPieces).
 local function watchBoss(lm: Instance)
-	if not lm:IsA("Model") or lm:GetAttribute("BossName") == nil or watched[lm] then
+	if not lm:IsA("Model") or lm:GetAttribute("BossName") == nil then
 		return
 	end
 	local landmark = lm :: Model
-	watchHealth(landmark, "Boss")
+	if not watchHealth(landmark, "Boss") then
+		return
+	end
 	local function at(): Vector3
 		return landmark:GetPivot().Position
 	end
@@ -243,18 +252,18 @@ local function watchBoss(lm: Instance)
 	end)
 	landmark:GetAttributeChangedSignal("Phase"):Connect(function()
 		local p = landmark:GetAttribute("Phase")
-		if typeof(p) == "number" and p >= 2 then
+		if typeof(p) == "number" and p >= 2 and nearBoss(at()) then
 			FightSfx.Cue("BossPhase", nil, landmark)
 			FightSfx.Cue("BossRoar", at(), landmark, 0.8)
 		end
 	end)
 	landmark:GetAttributeChangedSignal("BossState"):Connect(function()
 		local s = landmark:GetAttribute("BossState")
-		local cam = workspace.CurrentCamera
-		local near = cam ~= nil and (cam.CFrame.Position - at()).Magnitude <= Config.BOSS_LEASH + 100
-		if s == "Intro" then
+		-- "Intro" is set in the same frame the landmark appears, so a client only ever sees the change to "Fight"
+		-- (after the intro cutscene): the boss wakes up roaring then.
+		if s == "Fight" then
 			FightSfx.Cue("BossRoar", at(), landmark)
-		elseif s == "Won" and near then
+		elseif s == "Won" and nearBoss(at()) then
 			FightSfx.Cue("BossBeaten", nil, landmark)
 		end
 	end)
@@ -273,9 +282,12 @@ task.spawn(function()
 end)
 
 -- Weak spots open (boss fuses, Big Sal's valve): a bright chime, "hit it now!".
-local function watchSpot(part: Instance)
+local function watchSpot(part: Instance, isNew: boolean?)
 	if not part:IsA("BasePart") then
 		return
+	end
+	if isNew and part:GetAttribute("Open") == true then -- tagged already open (Iggy's tongue tip): chime now
+		FightSfx.Cue("WeakSpotOpen", part.Position, part)
 	end
 	part:GetAttributeChangedSignal("Open"):Connect(function()
 		if part:GetAttribute("Open") == true then
@@ -286,7 +298,9 @@ end
 for _, p in CollectionService:GetTagged("BossWeakSpot") do
 	watchSpot(p)
 end
-CollectionService:GetInstanceAddedSignal("BossWeakSpot"):Connect(watchSpot)
+CollectionService:GetInstanceAddedSignal("BossWeakSpot"):Connect(function(p: Instance)
+	watchSpot(p, true)
+end)
 task.spawn(function()
 	local hood = workspace:WaitForChild("HoodBosses", math.huge)
 	if not hood then

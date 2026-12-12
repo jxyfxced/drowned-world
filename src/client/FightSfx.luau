@@ -14,6 +14,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 
 local F = Config.FIGHT_SFX
 local GAP = F.Gap :: { [string]: number }
+local NAME_GAP_BY = F.NameGapBy :: { [string]: number }
 
 local FightSfx = {}
 
@@ -28,7 +29,7 @@ function FightSfx.Cue(name: string, at: Vector3?, owner: Instance?, pitch: numbe
 		return false
 	end
 	local now = os.clock()
-	if now - (lastByName[name] or -math.huge) < F.NameGap then
+	if now - (lastByName[name] or -math.huge) < (NAME_GAP_BY[name] or F.NameGap) then
 		return false
 	end
 	if owner then
