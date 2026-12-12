@@ -30,81 +30,183 @@ gui.Name = "CrewPanel"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
+-- The panel: a dock board for your crew (brother A 2026-12-12: "a plain dark box with YOUR CREW, one name and PLAY,
+-- mostly empty. Make it look full and alive without adding settings"). No new options, only looks:
+--   * a waving crew flag with the crew's name ("Sam's Crew") and how many are aboard;
+--   * one seat card per crew place (Config.CREW_SIZE): your crewmates' faces (Roblox head shots), ★ on the leader,
+--     a gentle bob; empty seats are friendly "➕ Invite" seats that pulse (a tap shows who you can invite below);
+--   * under the seats: invites to you, then ⭐ friends and everyone else, each with their face and one big ➕.
+local TweenService = game:GetService("TweenService")
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+
+local INK = Color3.fromRGB(58, 34, 16)
+local CREAM = Color3.fromRGB(255, 248, 230)
+local SEAT_W, SEAT_H, SEAT_GAP = 84, 118, 8
+local SEATS = math.max(2, Config.CREW_SIZE)
+local PANEL_W = SEATS * SEAT_W + (SEATS - 1) * SEAT_GAP + 40
+
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.52)
-panel.Size = UDim2.fromOffset(380, 440)
+panel.Size = UDim2.fromOffset(PANEL_W, 372)
 panel.Visible = false
 panel.Parent = gui
-local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 UiTheme.Skin(gui, panel, "Crew", "👥", function()
 	panel.Visible = false
 end)
-UiTheme.Story(panel, "radio") -- looks like the real thing in the story (UiTheme.Story)
--- Short phone screens: the whole panel shrinks to fit (buttons stay big enough for a thumb).
-local panelScale = Instance.new("UIScale")
-panelScale.Parent = panel
-local function fitPanel()
-	local cam = workspace.CurrentCamera
-	panelScale.Scale = math.clamp((if cam then cam.ViewportSize.Y else 720) / 520, 0.68, 1)
-end
-fitPanel()
-if workspace.CurrentCamera then
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitPanel)
+UiTheme.Story(panel, "wood") -- the Dock's planks (UiTheme.Story); bright cards on it
+
+local function round(o: GuiObject, r: number?)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = if r then UDim.new(0, r) else UDim.new(0.5, 0)
+	c.Parent = o
 end
 
+local function headshot(parent: Instance, userId: number, size: number, pos: UDim2): ImageLabel
+	local img = Instance.new("ImageLabel")
+	img.Name = "Face"
+	img.AnchorPoint = Vector2.new(0.5, 0)
+	img.Position = pos
+	img.Size = UDim2.fromOffset(size, size)
+	img.BackgroundColor3 = Color3.fromRGB(150, 210, 240)
+	img.Parent = parent
+	round(img)
+	UiTheme.Outline(img, INK, 3)
+	task.spawn(function()
+		local ok, content = pcall(function()
+			return Players:GetUserThumbnailAsync(userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
+		end)
+		if ok and img.Parent then
+			img.Image = content
+		end
+	end)
+	return img
+end
+
+local function word(parent: Instance, text: string, pos: UDim2, size: UDim2, color: Color3?, textSize: number?): TextLabel
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Position = pos
+	t.Size = size
+	t.Font = UiTheme.TITLE_FONT
+	t.TextScaled = textSize == nil
+	if textSize then
+		t.TextSize = textSize
+	end
+	t.TextColor3 = color or INK
+	t.TextTruncate = Enum.TextTruncate.AtEnd
+	t.Text = text
+	t.Parent = parent
+	return t
+end
+
+-- The crew flag: a gold pennant across the top, waving a little.
+local flagHolder = Instance.new("Frame")
+flagHolder.Name = "Flag"
+flagHolder.BackgroundTransparency = 1
+flagHolder.Position = UDim2.fromOffset(20, 28)
+flagHolder.Size = UDim2.new(1, -40, 0, 48)
+flagHolder.Parent = panel
+local flag = Instance.new("Frame")
+flag.Name = "Banner"
+flag.AnchorPoint = Vector2.new(0, 0.5)
+flag.Position = UDim2.fromScale(0, 0.5)
+flag.Size = UDim2.new(1, -96, 1, 0)
+flag.Parent = flagHolder
+UiTheme.Gloss(flag, Color3.fromRGB(80, 190, 240), Color3.fromRGB(30, 120, 200))
+UiTheme.Outline(flag, INK, 3)
+round(flag, 10)
+local flagText = word(flag, "", UDim2.fromOffset(12, 4), UDim2.new(1, -24, 1, -8), Color3.new(1, 1, 1))
+UiTheme.Text(flagText, nil, 3)
+flagText.TextScaled = true
+local countChip = Instance.new("TextLabel")
+countChip.Name = "Count"
+countChip.AnchorPoint = Vector2.new(1, 0.5)
+countChip.Position = UDim2.fromScale(1, 0.5)
+countChip.Size = UDim2.fromOffset(86, 40)
+countChip.Text = ""
+countChip.Parent = flagHolder
+UiTheme.Gloss(countChip, UiTheme.KINDS.main[1], UiTheme.KINDS.main[2])
+UiTheme.Outline(countChip, UiTheme.KINDS.main[3], 3)
+round(countChip, 12)
+UiTheme.Text(countChip, 24)
+
+-- The seat row.
+local seatRow = Instance.new("Frame")
+seatRow.Name = "Seats"
+seatRow.BackgroundTransparency = 1
+seatRow.Position = UDim2.fromOffset(20, 86)
+seatRow.Size = UDim2.new(1, -40, 0, SEAT_H)
+seatRow.Parent = panel
+
+-- Who you can invite: a list under the seats.
 local list = Instance.new("ScrollingFrame")
 list.Name = "List"
-list.Position = UDim2.fromOffset(12, 30)
-list.Size = UDim2.new(1, -24, 1, -66)
-list.BackgroundTransparency = 1
+list.Position = UDim2.fromOffset(20, 86 + SEAT_H + 12)
+list.Size = UDim2.new(1, -40, 1, -(86 + SEAT_H + 12) - 40)
+list.BackgroundColor3 = Color3.fromRGB(90, 56, 30)
+list.BackgroundTransparency = 0.35
+list.BorderSizePixel = 0
 list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 list.CanvasSize = UDim2.new()
-list.ScrollBarThickness = 4
+list.ScrollBarThickness = 6
 list.Parent = panel
+round(list, 12)
+local listPad = Instance.new("UIPadding")
+listPad.PaddingTop = UDim.new(0, 6)
+listPad.PaddingBottom = UDim.new(0, 6)
+listPad.PaddingLeft = UDim.new(0, 8)
+listPad.PaddingRight = UDim.new(0, 8)
+listPad.Parent = list
 local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 4)
+layout.Padding = UDim.new(0, 6)
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Parent = list
 
 local status = Instance.new("TextLabel")
 status.Name = "Status"
-status.Position = UDim2.new(0, 8, 1, -32)
-status.Size = UDim2.new(1, -16, 0, 24)
+status.Position = UDim2.new(0, 20, 1, -36)
+status.Size = UDim2.new(1, -40, 0, 26)
 status.BackgroundTransparency = 1
-status.TextColor3 = Color3.fromRGB(200, 220, 235)
-status.Font = Enum.Font.Gotham
+status.TextColor3 = CREAM
+status.Font = UiTheme.TITLE_FONT
 status.TextScaled = true
-status.Text = "👥 ➕"
+status.Text = ""
 status.Parent = panel
+UiTheme.Text(status, nil, 2)
+status.TextScaled = true
 
 local order = 0
-local BUTTON_W = 92
-local function row(text: string, buttons: { { any } }?, color: Color3?)
+local BUTTON_W = 104
+local function row(text: string, buttons: { { any } }?, color: Color3?, userId: number?)
 	order += 1
 	local frame = Instance.new("Frame")
 	frame.LayoutOrder = order
-	frame.Size = UDim2.new(1, 0, 0, 40)
-	frame.BackgroundTransparency = 1
+	frame.Size = UDim2.new(1, 0, 0, if userId then 44 else 26)
+	frame.BackgroundColor3 = CREAM
+	frame.BackgroundTransparency = if userId then 0 else 1
 	frame.Parent = list
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(1, -(if buttons then #buttons * (BUTTON_W + 4) else 0), 1, 0)
-	label.BackgroundTransparency = 1
+	if userId then
+		round(frame, 12)
+		headshot(frame, userId, 36, UDim2.fromOffset(24, 4))
+	end
+	local x = if userId then 50 else 4
+	local label = word(frame, text, UDim2.fromOffset(x, 0), UDim2.new(1, -(x + (if buttons then #buttons * (BUTTON_W + 6) else 0)), 1, 0),
+		color or (if userId then INK else CREAM))
 	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.TextColor3 = color or Color3.fromRGB(235, 245, 255)
-	label.Font = Enum.Font.GothamBold
-	label.TextScaled = true
-	label.TextTruncate = Enum.TextTruncate.AtEnd
-	label.Text = text
-	label.Parent = frame
+	if not userId then
+		UiTheme.Text(label, nil, 2)
+		label.TextScaled = true
+		label.TextColor3 = color or UiTheme.EDGE
+	end
 	for i, info in buttons or {} do
 		local button = Instance.new("TextButton")
-		button.AnchorPoint = Vector2.new(1, 0)
-		button.Position = UDim2.new(1, -(i - 1) * (BUTTON_W + 4), 0, 2)
+		button.AnchorPoint = Vector2.new(1, 0.5)
+		button.Position = UDim2.new(1, -4 - (i - 1) * (BUTTON_W + 6), 0.5, 0)
 		button.Size = UDim2.fromOffset(BUTTON_W, 36)
 		button.TextColor3 = Color3.new(1, 1, 1)
-		button.Font = Enum.Font.GothamBold
+		button.Font = UiTheme.TITLE_FONT
 		button.TextScaled = true
 		button.Text = info[1]
 		button.Selectable = true
@@ -166,8 +268,115 @@ local function canInvite(other: Player): (boolean, string?)
 end
 
 local function header(text: string)
-	row(text, nil, Color3.fromRGB(150, 200, 230))
+	row(text, nil, nil, nil)
 end
+
+-- Seat cards (rebuilt on each refresh; the bob and the pulse run while the panel is open).
+type Seat = { frame: Frame, filled: boolean, phase: number }
+local seats: { Seat } = {}
+local seen: { [number]: boolean } = {} -- members already shown: a new one pops in
+local function seatCard(i: number, member: Player?, leaderId: any, iLead: boolean)
+	local f = Instance.new("Frame")
+	f.Name = "Seat" .. i
+	f.Position = UDim2.fromOffset((i - 1) * (SEAT_W + SEAT_GAP), 0)
+	f.Size = UDim2.fromOffset(SEAT_W, SEAT_H)
+	f.Parent = seatRow
+	round(f, 14)
+	local scale = Instance.new("UIScale")
+	scale.Parent = f
+	if member then
+		f.BackgroundColor3 = CREAM
+		UiTheme.Outline(f, INK, 3)
+		local downed = member:GetAttribute("Downed") ~= nil -- DownedService: needs help
+		local face = headshot(f, member.UserId, 62, UDim2.new(0.5, 0, 0, 10))
+		if downed then
+			face.ImageTransparency = 0.5
+			word(face, "💀", UDim2.fromScale(0.15, 0.15), UDim2.fromScale(0.7, 0.7))
+		end
+		local name = word(f, member.DisplayName, UDim2.new(0, 4, 0, 76), UDim2.new(1, -8, 0, 20),
+			if downed then Color3.fromRGB(200, 40, 40) else INK)
+		name.TextScaled = true
+		local tag = word(f, if member == player then "YOU" else "", UDim2.new(0, 4, 0, 96), UDim2.new(1, -8, 0, 16), Color3.fromRGB(40, 140, 70))
+		tag.TextScaled = true
+		if member.UserId == leaderId then -- the captain's star
+			local star = word(f, "★", UDim2.new(1, -26, 0, -8), UDim2.fromOffset(32, 32), Color3.fromRGB(255, 200, 40))
+			UiTheme.Text(star, nil, 3)
+			star.TextColor3 = Color3.fromRGB(255, 205, 50)
+			star.TextScaled = true
+		end
+		if iLead and member ~= player then
+			local kick = Instance.new("TextButton")
+			kick.AnchorPoint = Vector2.new(0.5, 0.5)
+			kick.Position = UDim2.new(0, 6, 0, 6)
+			kick.Size = UDim2.fromOffset(30, 30)
+			kick.Text = "✖"
+			kick.Font = Enum.Font.GothamBlack
+			kick.TextScaled = true
+			kick.Parent = f
+			UiTheme.Chunky(kick, "close")
+			kick.Font = Enum.Font.GothamBlack
+			round(kick)
+			kick.Activated:Connect(function()
+				crewRequest:FireServer("Kick", member.UserId)
+			end)
+		end
+		if not seen[member.UserId] then -- a new crewmate pops in
+			seen[member.UserId] = true
+			scale.Scale = 0.4
+			TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+	else
+		-- a friendly empty seat: tap it to see who you can invite
+		f.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		f.BackgroundTransparency = 0.82
+		local edge = UiTheme.Outline(f, CREAM, 3)
+		edge.Transparency = 0.25
+		local plus = word(f, "➕", UDim2.new(0.5, -24, 0, 18), UDim2.fromOffset(48, 48), CREAM)
+		plus.Name = "Plus"
+		local inviteWord = word(f, "Invite", UDim2.new(0, 4, 0, 76), UDim2.new(1, -8, 0, 22), CREAM)
+		UiTheme.Text(inviteWord, nil, 2)
+		inviteWord.TextScaled = true
+		local tap = Instance.new("TextButton")
+		tap.Name = "Tap"
+		tap.BackgroundTransparency = 1
+		tap.Size = UDim2.fromScale(1, 1)
+		tap.Text = ""
+		tap.Parent = f
+		tap.Activated:Connect(function()
+			list.CanvasPosition = Vector2.zero
+			TweenService:Create(list, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 1, true),
+				{ BackgroundTransparency = 0 }):Play()
+			if #Players:GetPlayers() <= crewSizeOf(player) then
+				status.Text = "👋 No one else here yet"
+			end
+		end)
+	end
+	table.insert(seats, { frame = f, filled = member ~= nil, phase = i * 0.9 })
+end
+
+-- Bob the faces, pulse the empty seats, wave the flag (only while the panel is open).
+task.spawn(function()
+	local t = 0
+	while true do
+		local dt = task.wait(if panel.Visible then 0 else 0.3)
+		if panel.Visible then
+			t += dt
+			flag.Rotation = math.sin(t * 1.6) * 1.2
+			for _, s in seats do
+				if s.frame.Parent then
+					if s.filled then
+						s.frame.Position = UDim2.fromOffset(s.frame.Position.X.Offset, math.floor(math.sin(t * 2 + s.phase) * 2.5 + 0.5))
+					else
+						local plus = s.frame:FindFirstChild("Plus") :: TextLabel?
+						if plus then
+							plus.TextTransparency = 0.25 + 0.25 * (0.5 + 0.5 * math.sin(t * 3 + s.phase))
+						end
+					end
+				end
+			end
+		end
+	end
+end)
 
 refresh = function()
 	for _, child in list:GetChildren() do
@@ -175,26 +384,39 @@ refresh = function()
 			child:Destroy()
 		end
 	end
+	for _, child in seatRow:GetChildren() do
+		child:Destroy()
+	end
+	table.clear(seats)
 	order = 0
 	local now = os.clock()
 	local myCrew = player:GetAttribute("CrewId")
 	local leaderId = player:GetAttribute("CrewLeaderId")
 	local iLead = leaderId == player.UserId
 
-	header("👥 YOUR CREW")
-	local crewCount = 0
+	-- the crew: leader first, then you, then the rest A to Z
+	local members: { Player } = {}
 	for _, other in Players:GetPlayers() do
-		if other:GetAttribute("CrewId") == myCrew then
-			crewCount += 1
-			local name = (if other.UserId == leaderId then "★ " else "") .. other.DisplayName
-			local buttons = if iLead and other ~= player
-				then { { "❌", function() crewRequest:FireServer("Kick", other.UserId) end, "close" } }
-				else nil
-			local downed = other:GetAttribute("Downed") ~= nil -- DownedService: needs help
-			row(if downed then "💀 " .. name else name, buttons, if downed then Color3.fromRGB(255, 80, 70) else nil)
+		if other == player or (myCrew ~= nil and other:GetAttribute("CrewId") == myCrew) then
+			table.insert(members, other)
 		end
 	end
-	if crewCount > 1 then
+	table.sort(members, function(a, b)
+		if (a.UserId == leaderId) ~= (b.UserId == leaderId) then
+			return a.UserId == leaderId
+		end
+		if (a == player) ~= (b == player) then
+			return a == player
+		end
+		return string.lower(a.DisplayName) < string.lower(b.DisplayName)
+	end)
+	local leader = Players:GetPlayerByUserId(if typeof(leaderId) == "number" then leaderId else 0) or members[1] or player
+	flagText.Text = `⛵ {leader.DisplayName}'s Crew`
+	countChip.Text = `{#members}/{SEATS}`
+	for i = 1, SEATS do
+		seatCard(i, members[i], if typeof(leaderId) == "number" then leaderId else player.UserId, iLead)
+	end
+	if #members > 1 then
 		row("", { { "🚪 Leave", function() crewRequest:FireServer("Leave") end, "close" } })
 	end
 
@@ -203,20 +425,20 @@ refresh = function()
 		local inviter = Players:GetPlayerByUserId(inviterId)
 		if inviter and expires > now then
 			if not inviterRows then
-				header("✉️ INVITES")
+				header("✉️ Invites")
 				inviterRows = true
 			end
 			row(inviter.DisplayName, {
 				{ "❌", function() pendingInvites[inviterId] = nil; crewRequest:FireServer("Decline", inviterId) end, "close" },
 				{ "✅ Join", function() pendingInvites[inviterId] = nil; crewRequest:FireServer("Accept", inviterId) end, "go" },
-			})
+			}, nil, inviterId)
 		end
 	end
 
 	-- Everyone else: ⭐ friends first, then A to Z (brother A 2026-12-12: "friends showing first", rest "Alphabetical").
 	local friendsList: { Player }, othersList: { Player } = {}, {}
 	for _, other in Players:GetPlayers() do
-		if other ~= player and other:GetAttribute("CrewId") ~= myCrew then
+		if other ~= player and (myCrew == nil or other:GetAttribute("CrewId") ~= myCrew) then
 			table.insert(if isFriend(other) then friendsList else othersList, other)
 		end
 	end
@@ -229,28 +451,31 @@ refresh = function()
 		local name = (if star then "⭐ " else "") .. other.DisplayName
 		local ok, tag = canInvite(other)
 		if not ok then
-			row(if tag then `{name}  {tag}` else name, nil, Color3.fromRGB(170, 175, 185))
+			row(if tag then `{name}  {tag}` else name, nil, Color3.fromRGB(130, 110, 90), other.UserId)
 		elseif (sentTo[other.UserId] or 0) > now then
-			row(name, { { "⏳", function() end, "off" } })
+			row(name, { { "⏳", function() end, "off" } }, nil, other.UserId)
 		else
 			row(name, { { "➕ Invite", function()
 				sentTo[other.UserId] = os.clock() + Config.CREW_INVITE_SECONDS
 				crewRequest:FireServer("Invite", other.UserId)
 				refresh()
-			end, "go" } })
+			end, "go" } }, nil, other.UserId)
 		end
 	end
 	if #friendsList > 0 then
-		header("⭐ FRIENDS")
+		header("⭐ Friends")
 		for _, other in friendsList do
 			otherRow(other, true)
 		end
 	end
 	if #othersList > 0 then
-		header("🔤 PLAYERS")
+		header("👋 Players here")
 		for _, other in othersList do
 			otherRow(other, false)
 		end
+	end
+	if #friendsList + #othersList == 0 and not inviterRows then
+		header("👋 Friends who join show up here")
 	end
 end
 
@@ -559,6 +784,29 @@ dockIcon.Text = ""
 dockIcon.Selectable = true
 dockIcon.Parent = gui
 UiTheme.IconButton(dockIcon)
+-- Stack it right above the Classes button whatever the screen (on a phone the two overlapped, 2026-12-12).
+task.spawn(function()
+	local lobbyHud = player:WaitForChild("PlayerGui"):WaitForChild("LobbyHud", 30)
+	local job = lobbyHud and lobbyHud:WaitForChild("Job", 30) :: GuiObject?
+	if not job then
+		return
+	end
+	local inset = game:GetService("GuiService"):GetGuiInset().Y
+	local function place()
+		-- in screen pixels: a gui that keeps the top bar inset starts `inset` lower
+		local jobTop = job.AbsolutePosition.Y + (if (lobbyHud :: any).IgnoreGuiInset then 0 else inset)
+		local top = jobTop - (if (gui :: any).IgnoreGuiInset then 0 else inset)
+		local h = dockIcon.AbsoluteSize.Y
+		dockIcon.AnchorPoint = Vector2.new(0, 1)
+		dockIcon.Position = UDim2.new(0, 14, 0, math.max(h + 4, top - 10))
+	end
+	while dockIcon.Parent do -- cheap: the Classes button moves with the phone layout and the HUD scale
+		if dockIcon.Visible then
+			place()
+		end
+		task.wait(0.5)
+	end
+end)
 local dockPic = Instance.new("TextLabel")
 dockPic.BackgroundTransparency = 1
 dockPic.Position = UDim2.fromScale(0.12, 0.02)

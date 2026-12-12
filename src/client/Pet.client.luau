@@ -16,47 +16,17 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local player = Players.LocalPlayer
 local petsFolder = workspace:WaitForChild("Pets")
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "Pet"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
-
--- Above the mimic hint/toast (-224 / -257), clear of the hotbar (HudLayout).
-local status = Instance.new("TextLabel")
-status.AnchorPoint = Vector2.new(0.5, 1)
-status.Position = UDim2.new(0.5, 0, 1, -290)
-status.Size = UDim2.fromOffset(260, 24)
-status.BackgroundTransparency = 0.45
-status.BackgroundColor3 = Color3.fromRGB(40, 40, 46)
-status.TextColor3 = Color3.fromRGB(230, 245, 255)
-status.Font = Enum.Font.GothamBold
-status.TextScaled = true
-status.Visible = false
-status.Parent = gui
-
-local toast = status:Clone()
-toast.Position = UDim2.new(0.5, 0, 1, -318)
-toast.Size = UDim2.fromOffset(320, 26)
-toast.TextColor3 = Color3.fromRGB(255, 235, 140)
-toast.Parent = gui
-
-local toastToken = 0
+-- One message at a time (brother A 2026-12-12 phone test: "Your gull is already out" showed together with the old
+-- always-on "Gull: flying out..." line, and the coin counter covered both): no status line any more; a change of
+-- what the gull does and every answer is one short toast above the tool bar (Toast.luau) that blinks once and fades.
+local Toast = require(script.Parent:WaitForChild("Toast"))
 local function showToast(text: string, seconds: number?)
-	toastToken += 1
-	local mine = toastToken
-	toast.Text = text
-	toast.Visible = true
-	task.delay(seconds or 2, function()
-		if toastToken == mine then
-			toast.Visible = false
-		end
-	end)
+	Toast.Show(text, seconds)
 end
 
 local STATE_TEXT: { [string]: string } = {
-	Perch = "Gull: perched · K: fetch",
-	Out = "Gull: flying out…",
-	Back = "Gull: coming back",
+	Out = "🐦 Gull flying out!",
+	Back = "🐦 Gull coming back",
 }
 
 local function myPet(): Model?
@@ -64,22 +34,22 @@ local function myPet(): Model?
 	return if pet and pet:IsA("Model") then pet else nil
 end
 
+local lastText = ""
 local function refresh()
 	local pet = myPet()
 	if not pet then
-		status.Visible = false
+		lastText = ""
 		return
 	end
 	local state = pet:GetAttribute("State")
-	local text = STATE_TEXT[if typeof(state) == "string" then state else "Perch"] or "Gull"
 	local carrying = pet:GetAttribute("Carrying")
-	if typeof(carrying) == "string" then
-		text = `Gull: bringing {carrying}`
-	elseif HudBus.IsTouch() then
-		text = text:gsub("K: fetch", "tap Gull to fetch")
+	local text = if typeof(carrying) == "string" then `🐦 Bringing {carrying}!` else (STATE_TEXT[if typeof(state) == "string" then state else ""] or "")
+	if text ~= lastText then
+		lastText = text
+		if text ~= "" then
+			Toast.Show(text)
+		end
 	end
-	status.Text = "🐦 " .. text
-	status.Visible = true
 end
 
 local watched: Model? = nil
@@ -96,11 +66,11 @@ petsFolder.ChildRemoved:Connect(watch)
 watch()
 
 local REASONS: { [string]: string } = {
-	["no pet"] = "No gull yet. Rescue one from the debris.",
-	busy = "Your gull is already out.",
-	["too soon"] = "Your gull needs a rest.",
-	night = "Your gull won't fly in the dark.",
-	["nothing near"] = "Nothing floating close enough.",
+	["no pet"] = "🐦 No gull yet",
+	busy = "🐦 Gull is out",
+	["too soon"] = "🐦 Gull needs a rest",
+	night = "🌙 Too dark to fly",
+	["nothing near"] = "🐦 Nothing close",
 }
 
 UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
@@ -121,9 +91,9 @@ end)
 
 petEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 	if kind == "Rescued" then
-		showToast("You rescued a seagull! It fetches floating items. K: send it", 4)
+		showToast(if HudBus.IsTouch() then "🐦 You saved a gull! Tap Gull" else "🐦 You saved a gull! Press K", 3)
 	elseif kind == "Flock" then
-		showToast("You already have a gull. This one flew off.", 2.5)
+		showToast("🐦 You have a gull already", 1.6)
 	elseif kind == "Fetched" and (Config.FISH_TYPES :: any)[a] then
 		local info = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo")).Get(a)
 		showToast(if Config.PET_FISH.DropNear then `🐟 Your gull dropped a {info.Title} near you!` else `🐟 Your gull caught a {info.Title}!`, 3) -- PET_FISH; Gull Training makes them rarer
@@ -133,7 +103,7 @@ petEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 	elseif kind == "Hat" then
 		showToast("🎩 Your gull found a hat!", 3) -- Config.PET_HAT
 	elseif kind == "Send" and a == false then
-		showToast(REASONS[tostring(b)] or "Your gull didn't go.", 2)
+		showToast(REASONS[tostring(b)] or "🐦 Gull didn't go")
 	end
 end)
 

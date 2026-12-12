@@ -38,8 +38,9 @@ PadMap.NORMAL = {
 	{ Key = K.ButtonY, Icon = "📤", Word = "Out of sack", Action = "Unsack" }, -- Carry.client
 	{ Key = K.ButtonR1, Icon = "▶️", Word = "Next tool", Action = "ToolNext" }, -- ✋ empty hand is in the cycle
 	{ Key = K.ButtonL1, Icon = "◀️", Word = "Last tool", Action = "ToolPrev" },
-	-- Hold on land: the dance menu. Swimming: hold to dive instead (Dive.client; Gamepad.client skips the menu).
-	{ Key = K.ButtonL2, Icon = "💃", Word = "Hold: dance / dive", Toggle = "Emotes", Hold = true },
+	-- Swimming: hold to dive (Dive.client). On land it does nothing: no dance menu of our own (brother A 2026-12-12:
+	-- "no LT to emote, Roblox already has them").
+	{ Key = K.ButtonL2, Icon = "🤿", Word = "Hold: dive" },
 	-- Hold: the menu row (Bag, Log, Crew, Settings; HudLayout); the D-pad moves along it and A opens one.
 	{ Key = K.ButtonSelect, Icon = "📋", Word = "Hold: menu", Toggle = "Menu", Hold = true },
 	-- The gull flies off to fetch (an action, never a menu; the D-pad is free outside menus, and inside one Roblox
@@ -59,7 +60,7 @@ PadMap.BUILDING = {
 }
 
 -- PC keys (the scripts that own them: Weapon/Mimic V, Carry F, Toolbar 1-9 Q, InventoryPanel G, ShipsLog J, Pet K,
--- Emotes C, Ping T, CrewPanel P, Sprint Shift, CombatFeel R).
+-- Ping T, CrewPanel P, Sprint Shift, CombatFeel R).
 PadMap.PC = {
 	{ Chip = "W A S D", Icon = "🚶", Word = "Walk" },
 	{ Chip = "Space", Icon = "⬆️", Word = "Jump" },
@@ -73,9 +74,9 @@ PadMap.PC = {
 	{ Chip = "1 - 9  Q", Icon = "🧰", Word = "Tools (again = ✋)" },
 	{ Chip = "-", Icon = "💥", Word = "Shooter (again = next)" }, -- Toolbar Gun slot; click shoots (Gun.client)
 	{ Chip = "G", Icon = "🎒", Word = "Bag" },
-	{ Chip = "J", Icon = "📖", Word = "Log" },
+	{ Chip = "J", Icon = "📓", Word = "Notebook" },
 	{ Chip = "K", Icon = "🐦", Word = "Gull" },
-	{ Chip = "C  Ctrl", Icon = "💃", Word = "Dance / dive" }, -- swimming: hold to dive (Dive.client)
+	{ Chip = "C  Ctrl", Icon = "🤿", Word = "Dive" }, -- swimming: hold to dive (Dive.client)
 	{ Chip = "T", Icon = "📍", Word = "Point" },
 	{ Chip = "P", Icon = "👥", Word = "Crew" },
 	{ Chip = "Z", Icon = "🪑", Word = "Swap seat" }, -- in a boat (Boat.client, Config.BOAT_SEAT_SWAP)

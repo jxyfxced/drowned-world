@@ -134,6 +134,12 @@ layout.Parent = feed
 local feedOrder = 0
 
 local function addFeedLine(text: string, color: Color3)
+	-- Phone (short screen): one toast at a time above the tool bar instead of a feed column (Toast.luau).
+	local Toast = require(script.Parent:WaitForChild("Toast"))
+	if Toast.IsShort() then
+		Toast.Queue(text, 2.2, color)
+		return
+	end
 	feedOrder += 1
 	local line = Instance.new("TextLabel")
 	line.Name = "Line"

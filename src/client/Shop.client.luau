@@ -458,12 +458,19 @@ local function setOpen(on: boolean)
 	if on then
 		fill()
 		local view = workspace.CurrentCamera.ViewportSize
-		local fit = math.min(1, view.X * 0.94 / 736, view.Y * 0.8 / 440) -- (the awning sticks out above and to the sides)
+		local fx, fy = UiTheme.PanelFit() -- smaller on a phone (brother A 2026-12-12)
+		local fit = math.min(1, view.X * fx / 736, view.Y * math.min(fy, 0.8) / 440) -- (the awning sticks out above and to the sides)
+		UiTheme.ThumbClose(close, fit)
+		close.Position = UDim2.new(1, -4, 0, 4) -- on the corner: the tab tags sit just inside it
 		scale.Scale = fit * 0.8
 		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = fit }):Play()
 	end
 end
 close.Activated:Connect(function()
+	setOpen(false)
+end)
+-- Tap outside, B or Esc closes it too; it draws over the HUD while open (UiTheme.Modal).
+UiTheme.Modal(gui, panel, function()
 	setOpen(false)
 end)
 

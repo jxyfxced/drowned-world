@@ -835,24 +835,6 @@ local Config = {
 		Cooldown = 0.25, -- seconds between a player's give taps
 	},
 
-	-- Emotes (Emotes.client, B-AI 2026-12-10, row 31 gap list). Key (or the phone Menu 💃) opens a row of buttons;
-	-- tap one to play it on your own character (Roblox replicates it; no server part). Moving stops it.
-	-- Ids are Roblox's own default R15 emote animations. Loop = keeps going until you move.
-	EMOTES = {
-		Key = Enum.KeyCode.C,
-		ButtonSize = 54, -- pixels
-		BottomOffset = 110, -- pixels from the bottom of the screen (above the tool bar)
-		CloseOnPick = true, -- the row closes after you pick one
-		List = {
-			{ Name = "Wave", Icon = "👋", Id = "507770239", Loop = false },
-			{ Name = "Point", Icon = "👉", Id = "507770453", Loop = false },
-			{ Name = "Cheer", Icon = "🙌", Id = "507770677", Loop = false },
-			{ Name = "Laugh", Icon = "😂", Id = "507770818", Loop = false },
-			{ Name = "Dance", Icon = "💃", Id = "507771019", Loop = true },
-			{ Name = "Groove", Icon = "🕺", Id = "507776043", Loop = true },
-		},
-	},
-
 	-- Fishing (FishingService). Cast -> wait for a bite -> hook it in time -> reel minigame.
 	-- Caught fish are items ("Item_<Fish>"); the logbook is Player attributes "Fish_<Fish>" (times caught).
 	FISH_CAST_MIN = 6, -- studs: closest the bobber can land (horizontal, from the player)
@@ -1065,7 +1047,7 @@ local Config = {
 	-- free seat (driver <-> passenger). PC Key, controller Pad, phone the 🪑↔️ button above jump (MobileHud). The client
 	-- sends only a seat number; BoatService checks you sit in that boat, are alive, the seat is free, and the cooldown.
 	BOAT_SEAT_SWAP = {
-		Key = Enum.KeyCode.Z, -- free on PC (C = dance, F = grab, Shift = boost, E/R = prompts)
+		Key = Enum.KeyCode.Z, -- free on PC (C = dive, F = grab, Shift = boost, E/R = prompts)
 		Pad = Enum.KeyCode.DPadLeft, -- free on a controller (X = boost, Y = hit, B = drop, A = jump)
 		Cooldown = 0.6, -- seconds between two swaps
 	},
@@ -1951,8 +1933,8 @@ local Config = {
 		Speed = 14, -- studs a second down while held
 		FloatUp = 5, -- (old: float up when let go; now you hover, Config.SWIM)
 		FloatFrom = 2.5, -- studs under the surface: above this you just swim as normal
-		Keys = { Enum.KeyCode.LeftControl, Enum.KeyCode.RightControl, Enum.KeyCode.C }, -- C is Dance on land only
-		Pad = Enum.KeyCode.ButtonL2, -- Dance on land only (B grabs, L3 runs)
+		Keys = { Enum.KeyCode.LeftControl, Enum.KeyCode.RightControl, Enum.KeyCode.C }, -- C does nothing on land (no emotes of our own)
+		Pad = Enum.KeyCode.ButtonL2, -- nothing on land (B grabs, L3 runs)
 		ScubaDrain = 6, -- Scuba Gear: air goes this many times slower
 		ScubaSwim = 1.3, -- Scuba Gear: swim this much faster under water
 		LowAir = 0.25, -- share of air left: bubbles turn red and the "swim up" cue shows
@@ -3076,6 +3058,29 @@ local Config = {
 	MOBILE_HUD_ARC_GAP = 18, -- pixels between the jump button's edge and the arc of action buttons
 	MOBILE_HUD_MENU_SIZE = 52, -- pixels, the menu button and each menu entry
 	MOBILE_HUD_CAST_RANGE = 0.7, -- 0..1 of FISH_CAST_RANGE: touch casts this far straight ahead of the camera
+	-- Phone layout pass (brother A 2026-12-12, phone play-test: "too big, overlapping and crowded"). A "short" screen is
+	-- judged by the viewport height, never by TouchEnabled (a landscape phone is ~360-430 high). Display only.
+	UI_PHONE = {
+		ShortHeight = 500, -- px: a viewport lower than this gets the phone layout
+		InfoScaleDiv = 640, -- HUD read-only pieces (cards, bars, counters) scale = height / this ...
+		InfoScaleMin = 0.6, -- ... but never below this
+		ButtonScaleMin = 0.7, -- buttons you tap (tool bar, action arc) never go below this (thumb size)
+		PanelFitY = 0.8, -- a full panel fills at most this much of a short screen's height ...
+		PanelFitX = 0.7, -- ... and width (the side buttons stay in view)
+		PanelFitYBig = 0.86, -- the same on a PC / tablet screen
+		PanelFitXBig = 0.94,
+		CloseMinPx = 48, -- a panel's X is at least this big on screen (a thumb)
+		PanelOrder = 45, -- an open panel's ScreenGui draws above every HUD piece (cutscenes are 50)
+		BackdropDim = 0.55, -- the dark layer behind an open panel (tap it to close the panel)
+		ToastSeconds = 1.1, -- a short toast (gull, finds): pop, blink once, fade
+		ToastGap = 8, -- px above the tool bar
+		CueSizeShort = 30, -- px: edge cues (Help!, home) on a short screen (40 on a PC)
+		MarkerScaleShort = 0.72, -- world markers (❗, 💀, home) on a short screen
+		CentreFade = { X = 0.16, Y = 0.3, Low = 0.55 }, -- markers inside this ellipse round the player fade to `Low`
+		HudFade = 0.75, -- a marker over a HUD piece fades to this (it also draws under the HUD)
+		RaftPromptReach = 7, -- studs: raft prompts on touch (one bench, fire or shredder at a time)
+		TapReach = 6, -- studs: a tap on a thing that is not the shown prompt only uses it this close
+	},
 
 	-- Random event (RandomEventService, ideas.md #8). When and which: Config.EVENTS below (a small one every 2-3 crew
 	-- days, a big one about every 10). These are the Fog / Storm / Tanker numbers.
@@ -3598,7 +3603,7 @@ local Config = {
 		Craft = "rbxassetid://136174424124834",
 		Swing = "rbxassetid://86856138499345", -- hitting a monster (the big weapon swing, also the boss's Spray)
 		Heal = "rbxassetid://136174424124834", -- using a Medkit: the Craft clip (hands busy at the chest = bandaging)
-		StimUp = "rbxassetid://507770677", -- up after the Revive Shot: Roblox's default Cheer emote (EMOTES)
+		StimUp = "rbxassetid://507770677", -- up after the Revive Shot: Roblox's default Cheer emote
 	},
 	-- How you move (Movement.client; brother A 2026-12-09: "more realistic, ragdoll, smoother, nothing janky,
 	-- robotic or static"). Roblox's own Rthro animation pack (free for every game, made for natural motion)
@@ -4651,7 +4656,10 @@ local Config = {
 		PadX = { -52, 52 }, -- pads on the quay (x from the Dock anchor): 1 = Private, 2 = Everyone
 		PadZ = 24, -- the quay line, by the water (-Z = the sea)
 		UseTemplate = false, -- true = clone B-AI's old Map.Lobby.Dock template instead of the code-built marina (LobbyWorld)
-		SpawnZ = 92, -- spawn line on the plaza, facing the domes and the sea
+		SpawnZ = 122, -- spawn line on the plaza, facing the domes and the sea (was 92; moved back 2026-12-12 so the
+		-- boards, Jobs booth and news wall fit in front of it: Front)
+		-- Lobby things ahead of the spawn, outside the two boardwalks, turned to face it (studs; z is plaza depth).
+		Front = { BoardX = 80, BoardZ = 70, BoothX = 50, BoothZ = 92, WallX = 58, WallZ = 92 },
 		BoardSeconds = 8, -- the Dock's leaderboard swaps between Best Day and Wins this often
 		BoardRefresh = 120, -- seconds between global leaderboard reads (OrderedDataStore budget)
 		BoardRows = 5,

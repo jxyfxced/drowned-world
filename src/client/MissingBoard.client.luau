@@ -429,6 +429,8 @@ local function close()
 end
 closeButton.Activated:Connect(close)
 dim.Activated:Connect(close)
+-- B or Esc closes it too, and the HUD stays under it (UiTheme.Modal; its own dark layer is the tap-outside).
+UiTheme.Modal(screen, boardFrame, close, { backdrop = false })
 
 local function open()
 	content:ClearAllChildren()

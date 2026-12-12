@@ -8,7 +8,7 @@
 --    Zoom:  PC wheel or + / -  | controller RT / RB in, LT / LB out | phone pinch or the + / − buttons.
 --    Close: PC E, Q, Backspace (Esc too if Roblox passes it) | controller B | phone the big ✖. Walking away too.
 --    Every one of those keys is bound at high priority and sunk while you look (ContextActionService), so the tool
---    bar, the controller's Use / Drop / Dance and the prompts never fire under the lens (brother A 2026-12-11: "you
+--    bar, the controller's Use / Drop and the prompts never fire under the lens (brother A 2026-12-11: "you
 --    can't look around on controller or PC", "you cannot zoom in or exit out"). Closing lowers the binoculars again.
 --    Button pictures, not words: B / RT / LT from Roblox's own controller art, a key cap on PC.
 --  * Zoom to x10 or closer (PEEK.StareZoom) with Old Gus anywhere in the lens: the lens locks onto him for StareSeconds (2 s), then the server is asked ("Stare") and plays the
@@ -417,7 +417,7 @@ local ZOOM_KEYS: { [Enum.KeyCode]: number } = {
 	[K.Minus] = -1, [K.KeypadMinus] = -1, [K.ButtonL2] = -1, [K.ButtonL1] = -1,
 }
 local STICK_KEYS = { K.Thumbstick1, K.Thumbstick2 }
--- what the tool bar, the controller's Use / Hit / Bag / Dance, jump, run and Roblox's shift lock would do: nothing
+-- what the tool bar, the controller's Use / Hit / Bag, jump, run and Roblox's shift lock would do: nothing
 local SINK_KEYS = {
 	K.ButtonY, K.ButtonL3, K.ButtonR3, K.DPadUp, K.DPadDown, K.DPadLeft, K.DPadRight,
 	K.One, K.Two, K.Three, K.Four, K.Five, K.Six, K.Seven, K.Eight, K.Nine, K.Zero,

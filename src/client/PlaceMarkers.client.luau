@@ -16,6 +16,8 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Places = require(Shared:WaitForChild("Places"))
+local HudZones = require(script.Parent:WaitForChild("HudZones"))
+local UI = (Config :: any).UI_PHONE
 
 if not Config.MARKERS_ENABLED then
 	return
@@ -205,6 +207,8 @@ RunService.RenderStepped:Connect(function()
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local me = if root and root:IsA("BasePart") then root.Position else cam.CFrame.Position
+	local vp = cam.ViewportSize
+	local short = vp.Y < UI.ShortHeight
 	-- Markers that land on top of each other stack upward instead (brother A's phone screenshot: Nurse June's
 	-- marker over the skull and the gull's words). Nearest first keeps its spot.
 	local shown: { { m: Marker, x: number, y: number, d: number } } = {}
@@ -243,6 +247,42 @@ RunService.RenderStepped:Connect(function()
 		table.insert(placed, Vector2.new(x, y))
 		local m = s.m
 		set(m.gui, "Position", UDim2.fromOffset(math.floor(x + 0.5), math.floor(y + 0.5)))
+		-- Phone layout pass (brother A 2026-12-12: markers stacked over the HUD and the player): smaller on a short
+		-- screen; over the player (the middle of the view) or a HUD piece a marker fades (it also draws under the HUD).
+		local mm = m :: any
+		local scale = mm.scale :: UIScale?
+		if not scale then
+			local made = Instance.new("UIScale")
+			made.Parent = m.gui
+			mm.scale = made
+			scale = made
+			local fades = {}
+			for _, d in m.gui:GetDescendants() do
+				if d:IsA("GuiObject") then
+					table.insert(fades, { d, "BackgroundTransparency", d.BackgroundTransparency })
+				end
+				if d:IsA("TextLabel") then
+					table.insert(fades, { d, "TextTransparency", d.TextTransparency })
+					table.insert(fades, { d, "TextStrokeTransparency", d.TextStrokeTransparency })
+				elseif d:IsA("ImageLabel") then
+					table.insert(fades, { d, "ImageTransparency", d.ImageTransparency })
+				elseif d:IsA("UIStroke") then
+					table.insert(fades, { d, "Transparency", d.Transparency })
+				end
+			end
+			mm.fades = fades
+		end
+		local centre = HudZones.CentreFade(x, y, vp)
+		local fade = math.max(centre * (1 - UI.CentreFade.Low), if HudZones.Hit(x, y, 0) then UI.HudFade else 0)
+		fade = math.floor(fade * 20 + 0.5) / 20 -- write only when it really changes
+		set(scale :: UIScale, "Scale", (if short then UI.MarkerScaleShort else 1) * (1 - 0.3 * centre))
+		if mm.fade ~= fade then
+			mm.fade = fade
+			for _, f in mm.fades do
+				local base = f[3] :: number
+				(f[1] :: any)[f[2]] = base + (1 - base) * fade
+			end
+		end
 		set(m.gui, "ZIndex", 1000 - math.floor(math.min(s.d, 999))) -- near markers on top
 		local metres = math.floor(s.d + 0.5)
 		if (m :: any).lastMetres ~= metres or (m :: any).lastWho ~= m.who then

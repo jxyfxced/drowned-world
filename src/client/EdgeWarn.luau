@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local HudZones = require(script.Parent:WaitForChild("HudZones"))
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 
 export type Opts = {
@@ -42,6 +43,7 @@ type Cue = {
 	id: string,
 	opts: Opts,
 	root: Frame,
+	fades: { { any } }, -- (object, property, base value): the cue fades over the HUD / the player
 	glows: { Frame },
 	pointer: TextLabel,
 	born: number,
@@ -56,6 +58,7 @@ local shownEvent = Instance.new("BindableEvent")
 EdgeWarn.Shown = shownEvent.Event -- (id) fired when a new cue appears
 
 local player = Players.LocalPlayer
+local UI = (Config :: any).UI_PHONE
 local DEFAULT_COLOR = Color3.fromRGB(255, 70, 60)
 local TOP_SPAN = math.rad(55) -- straight ahead +- this: the top edge; further round: down the sides
 local BEHIND_HOLD = math.rad(25) -- about straight behind (within this of 180°): the cue stays on the side it was on
@@ -64,7 +67,7 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "EdgeWarn"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
-gui.DisplayOrder = 4
+gui.DisplayOrder = -1 -- under the HUD (brother A 2026-12-12 phone test: Help! sat on the objectives and health bar)
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local holder = Instance.new("Frame") -- hidden during cutscenes (Cutscene.client owns every screen's Enabled)
@@ -281,7 +284,9 @@ local function step(dt: number)
 	end
 	local vp = cam.ViewportSize
 	local now = os.clock()
-	local size = math.clamp(vp.Y * 0.09, 40, 72)
+	-- smaller on a short (phone) screen: brother A 2026-12-12 "too big, overlapping"
+	local short = vp.Y < UI.ShortHeight
+	local size = math.clamp(vp.Y * (if short then 0.08 else 0.09), if short then UI.CueSizeShort else 40, 72)
 	-- under the compass / day pill / place name (the pointer above a top cue reaches ~1.01 x size up)
 	local topY = math.max(GuiService:GetGuiInset().Y + size * 0.85 + 8, Config.DAY_PILL_TOP + 64 + size * 1.05)
 	local me = myPosition()
@@ -319,6 +324,20 @@ local function step(dt: number)
 				end
 				c.side = side
 				x, y = edgePoint(a, vp, size, wide, topY)
+				-- off the HUD (brother A 2026-12-12 phone test): step out past the piece it would sit on
+				for _ = 1, 4 do
+					local r = HudZones.Hit(x :: number, y :: number, size * 0.55)
+					if not r then
+						break
+					end
+					if math.abs(a) <= TOP_SPAN then
+						y = math.min(r.y1 + size * 0.75, vp.Y * 0.4)
+					elseif side < 0 then
+						x = math.min(r.x1 + size * 0.75, vp.X * 0.36)
+					else
+						x = math.max(r.x0 - size * 0.75, vp.X * 0.64)
+					end
+				end
 				rot = math.deg(a)
 			end
 		elseif at and not c.opts.topIfLost then
@@ -336,7 +355,17 @@ local function step(dt: number)
 		local cy = if oy then oy + ((y :: number) - oy) * k else y :: number
 		c.x, c.y = cx, cy
 		local grow = math.min(1, (now - c.born) / 0.25)
-		local s = size * (0.5 + 0.5 * grow) * (1 + math.sin(now * 7) * 0.05)
+		-- near the player (the middle of the view) a cue shrinks and fades; over a HUD piece it fades (it draws under it)
+		local centre = HudZones.CentreFade(cx, cy, vp)
+		local fade = math.max(centre * (1 - UI.CentreFade.Low), if HudZones.Hit(cx, cy, 0) then UI.HudFade else 0)
+		local s = size * (0.5 + 0.5 * grow) * (1 + math.sin(now * 7) * 0.05) * (1 - 0.3 * centre)
+		if (c :: any).fade ~= fade then
+			(c :: any).fade = fade
+			for _, f in c.fades do
+				local base = f[3] :: number
+				(f[1] :: any)[f[2]] = base + (1 - base) * fade
+			end
+		end
 		c.root.Size = UDim2.fromOffset(s * wide, s)
 		c.root.Position = UDim2.fromOffset(cx, cy)
 		c.root.Visible = true
@@ -346,7 +375,8 @@ local function step(dt: number)
 		c.pointer.Rotation = rot :: number
 		c.pointer.Visible = true
 		for i, g in c.glows do
-			g.BackgroundTransparency = (if i % 2 == 1 then 0.82 else 0.6) + math.sin(now * 6) * 0.08
+			local v = (if i % 2 == 1 then 0.82 else 0.6) + math.sin(now * 6) * 0.08
+			g.BackgroundTransparency = v + (1 - v) * fade
 		end
 	end
 	table.sort(placeless, function(a: Cue, b: Cue)
@@ -401,7 +431,27 @@ function EdgeWarn.Show(id: string, opts: Opts)
 			EdgeWarn.Hide(id)
 		end
 		local root, glows, pointer = build(opts)
-		cues[id] = { id = id, opts = opts, root = root, glows = glows, pointer = pointer, born = os.clock(), token = token }
+		local fades: { { any } } = {}
+		local isGlow: { [Instance]: boolean } = {}
+		for _, g in glows do
+			isGlow[g] = true
+		end
+		local parts: { Instance } = root:GetDescendants()
+		table.insert(parts, pointer)
+		for _, d in parts do
+			if d:IsA("GuiObject") and not isGlow[d] then
+				table.insert(fades, { d, "BackgroundTransparency", d.BackgroundTransparency })
+			end
+			if d:IsA("TextLabel") then
+				table.insert(fades, { d, "TextTransparency", d.TextTransparency })
+				table.insert(fades, { d, "TextStrokeTransparency", d.TextStrokeTransparency })
+			elseif d:IsA("ImageLabel") then
+				table.insert(fades, { d, "ImageTransparency", d.ImageTransparency })
+			elseif d:IsA("UIStroke") then
+				table.insert(fades, { d, "Transparency", d.Transparency })
+			end
+		end
+		cues[id] = { id = id, opts = opts, root = root, fades = fades, glows = glows, pointer = pointer, born = os.clock(), token = token }
 		shownEvent:Fire(id) -- KidTips: the first time a danger shows, say why it matters
 		local sound, at, pulse = opts.sound, opts.at, opts.pulse
 		if sound then

@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Phone-friendly screens (Dec 12):** on a phone the HUD is smaller and nothing sits on top of you; gull messages pop up once and fade; every panel fits the screen with a big X, and tapping outside closes it. The log is now your spiral **Notebook**, the crew board shows everyone's faces, and the lobby boards, Jobs booth and news wall are right in front of you. Our own dance button is gone (Roblox has its own).
 - **Backpacks fit (Dec 12):** your backpack now sits snug on your back whatever your avatar looks like, with straps over your shoulders and a buckle on your chest. It bounces as you run and jump, and a full bag hangs lower and swings heavier.
 - **One boat each (Dec 12):** everyone in the crew can have their own boat out at the same time, each in its own spot by the raft. Own more than one? Tap the anchor on a boat in your bag to swap it. You can make each boat only once, unless a thief keeps yours: then make a new one, or take it back with a lock pick for your boat or coins.
 - **Crew boats (Dec 12):** your crew shares one raft. Your own boat shows its picture over it, your crewmates' boats an arrow. A boat left behind comes back to the raft by itself. Other crews can only steal a boat with a lock pick, and it beeps, then sets off a loud alarm that you see from anywhere.
