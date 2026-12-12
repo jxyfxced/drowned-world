@@ -1097,6 +1097,10 @@ local function ensure(raft: Model)
 	if pools[raft] or not raft.Parent then
 		return
 	end
+	local flag = C.AfterFlag
+	if typeof(flag) == "string" and raft:GetAttribute(flag) ~= true then
+		return -- not happened yet for this crew (Config AfterFlag)
+	end
 	local pool = build(raft)
 	if pool then
 		pools[raft] = pool
@@ -1147,6 +1151,12 @@ function FinService.Start()
 			return
 		end
 		task.defer(ensure, raft)
+		local flag = C.AfterFlag
+		if typeof(flag) == "string" then
+			raft:GetAttributeChangedSignal(flag):Connect(function()
+				ensure(raft)
+			end)
+		end
 		for _, attr in { "OriginZ", "TownZ" } do
 			raft:GetAttributeChangedSignal(attr):Connect(function()
 				drop(raft)

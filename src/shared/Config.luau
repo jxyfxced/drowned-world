@@ -3329,6 +3329,9 @@ local Config = {
 	-- may do (each phase adds one). Tongue: jump over it (players in the air are missed).
 	BIG_LID = {
 		Enabled = true,
+		-- "Not happened yet" (CLAUDE.md, brother A 2026-12-12): the wreck + Big Lid first show after the crew's first storm
+		-- night ends (StormNightService sets this saved raft flag at dawn). nil = there from the start.
+		AfterFlag = "Seen_Storm" :: string?,
 		Name = "Big Lid",
 		Difficulty = 2,
 		Bearing = 180, -- like ACT1_PLACES (docs/map.md §9 "Treasure wreck"): south, out past Palmetto Courts
@@ -3375,6 +3378,10 @@ local Config = {
 	-- Throw the Net (slot 1) on him: he gets tangled, rolls belly up by the rim and his pink gill glows: hit it.
 	FIN = {
 		Enabled = true,
+		-- "Not happened yet": Fin's pool first shows after the crew's first big fish (FishingService sets this saved raft
+		-- flag on a catch of RARE_FINDS rank >= BigFishRank). nil = there from the start.
+		AfterFlag = "Seen_BigFish" :: string?,
+		BigFishRank = 2, -- Rare and up (RARE_RARITIES ranks)
 		Bearing = 290, Distance = 470, -- west of Palm Street, behind Gator Golf (clear of every place and road)
 		PoolHalf = Vector2.new(26, 18), -- code-built pool (no BiomeBoss template): water half size X / Z
 		HpPerPlayer = 70, MinHealth = 140, MaxHealth = 420,
@@ -3418,6 +3425,9 @@ local Config = {
 	-- OpenSeconds; hit it. Phases at 66% / 33% (Stages): faster attacks, more babies.
 	NEON = {
 		Enabled = true,
+		-- "Not happened yet": Neon first shows after the crew's first saucer win (AlienService sets this saved raft flag).
+		-- nil = there from the start.
+		AfterFlag = "Seen_SaucerWin" :: string?,
 		Name = "Neon",
 		Place = "Mall", -- ACT1_PLACES name: the lair sits in front of this place, on the side facing the raft
 		SpotName = "NeonSign", -- optional part in the Mall model (docs/map.md): where the sign stands (X/Z only)

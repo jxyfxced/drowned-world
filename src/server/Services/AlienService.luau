@@ -703,6 +703,7 @@ local function onHit(player: Player, target: any)
 		InventoryService.Add(p, "Coins", A.Coins)
 		remote:FireClient(p, "Hit", true, "beaten")
 	end
+	(raft :: Model):SetAttribute("Seen_SaucerWin", true) -- saved run flag: Neon can show up now (Config.NEON.AfterFlag)
 	leave(raft :: Model, m, "Beaten")
 end
 

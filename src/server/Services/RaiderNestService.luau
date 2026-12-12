@@ -82,6 +82,12 @@ local remote: RemoteEvent
 local nests: { [Model]: Nest } = {} -- by crew raft
 local stolenBy: { [Model]: { Loot } } = {} -- taken on this raft since its last nest
 local made: { [Model]: number } = {}
+-- Nests made this run, also kept as the saved raft attribute "NestsMade" (ResumeService keeps raft attributes), so
+-- "Old Toot in every 3rd nest" (BigEvery) still counts right after a rejoin.
+local function madeCount(raft: Model): number
+	local saved = raft:GetAttribute("NestsMade")
+	return math.max(made[raft] or 0, if typeof(saved) == "number" then saved else 0)
+end
 local cleared: { [Model]: number } = {}
 local raidRafts: { [Model]: boolean } = {} -- had a raider night that is not over yet
 local planned: { [Model]: Vector3 } = {} -- where the next nest goes (picked at the evening warning)
@@ -804,7 +810,7 @@ local function spawnNest(raft: Model, forceBig: boolean?): Model?
 	if not raft.Parent or spawning[raft] then
 		return nil
 	end
-	local count = (made[raft] or 0) + 1
+	local count = madeCount(raft) + 1
 	local big = forceBig == true or (C.BigEvery > 0 and count % C.BigEvery == 0)
 	local center = planned[raft] or pickSpot(raft, big)
 	planned[raft] = nil
@@ -828,6 +834,7 @@ local function spawnNest(raft: Model, forceBig: boolean?): Model?
 		table.remove(carried, 1)
 	end
 	made[raft] = count
+	raft:SetAttribute("NestsMade", count)
 	local done = cleared[raft] or 0
 	spawning[raft] = true
 	local built = table.pack(pcall(build, raft, center, big, count))
@@ -891,7 +898,7 @@ local function warnCrew(raft: Model)
 	local n = nests[raft]
 	local toward: Vector3? = if n and not n.gone then n.center else nil
 	if not toward then
-		local big = C.BigEvery > 0 and ((made[raft] or 0) + 1) % C.BigEvery == 0
+		local big = C.BigEvery > 0 and (madeCount(raft) + 1) % C.BigEvery == 0
 		toward = pickSpot(raft, big)
 		planned[raft] = toward
 	end

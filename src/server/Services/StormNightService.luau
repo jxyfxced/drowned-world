@@ -170,6 +170,7 @@ local function finish(raft: Model)
 	end
 	storms[raft] = nil
 	if raft.Parent then
+		raft:SetAttribute("Seen_Storm", true) -- saved run flag: Big Lid can show up now (Config.BIG_LID.AfterFlag)
 		tell(raft, "End", "Storm")
 		local c = core(raft)
 		for _, player in playersOn(raft) do

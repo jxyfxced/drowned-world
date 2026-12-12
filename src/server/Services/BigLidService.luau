@@ -778,6 +778,10 @@ local function ensure(raft: Model)
 	if lids[raft] or not raft.Parent then
 		return
 	end
+	local flag = C.AfterFlag
+	if typeof(flag) == "string" and raft:GetAttribute(flag) ~= true then
+		return -- not happened yet for this crew (Config AfterFlag)
+	end
 	local ok, lid = pcall(build, raft)
 	if not ok then
 		warn("[BigLidService] build failed", lid)
@@ -874,6 +878,12 @@ function BigLidService.Start()
 			return
 		end
 		task.defer(ensure, raft)
+		local flag = C.AfterFlag
+		if typeof(flag) == "string" then
+			raft:GetAttributeChangedSignal(flag):Connect(function()
+				ensure(raft)
+			end)
+		end
 		for _, attr in { "OriginZ", "TownZ" } do
 			raft:GetAttributeChangedSignal(attr):Connect(function()
 				drop(raft)

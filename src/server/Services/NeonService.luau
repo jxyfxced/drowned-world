@@ -1029,6 +1029,10 @@ local function ensure(raft: Model)
 	if neons[raft] or not raft.Parent then
 		return
 	end
+	local flag = C.AfterFlag
+	if typeof(flag) == "string" and raft:GetAttribute(flag) ~= true then
+		return -- not happened yet for this crew (Config AfterFlag)
+	end
 	local n = build(raft)
 	if n then
 		neons[raft] = n
@@ -1077,6 +1081,12 @@ function NeonService.Start()
 			return
 		end
 		task.defer(ensure, raft)
+		local flag = C.AfterFlag
+		if typeof(flag) == "string" then
+			raft:GetAttributeChangedSignal(flag):Connect(function()
+				ensure(raft)
+			end)
+		end
 		raft:GetAttributeChangedSignal("OriginZ"):Connect(function()
 			drop(raft)
 			ensure(raft)

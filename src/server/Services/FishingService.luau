@@ -42,6 +42,7 @@ local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local SurvivalService = require(script.Parent:WaitForChild("SurvivalService"))
 local RareFindService = require(script.Parent:WaitForChild("RareFindService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
+local RaftService = require(script.Parent:WaitForChild("RaftService"))
 
 local LOG_PREFIX = "Fish_"
 local PROGRESS_SEND_INTERVAL = 0.2
@@ -392,6 +393,15 @@ local function caught(player: Player, s: Session)
 	player:SetAttribute(key, count + 1)
 	requestEvent:FireClient(player, "Caught", fishName, count == 0)
 	RareFindService.Announce(player, fishName, count == 0)
+	-- The crew's first big fish: a saved run flag on the raft; Fin's pool can show up now (Config.FIN.AfterFlag).
+	local fin = (Config :: any).FIN
+	local _, rank = RareFindService.GetRarity(fishName)
+	if fin and rank >= (fin.BigFishRank or 2) then
+		local raft = RaftService.GetPlayRaft(player)
+		if raft and raft:GetAttribute("Seen_BigFish") ~= true then
+			raft:SetAttribute("Seen_BigFish", true)
+		end
+	end
 end
 
 -- B-AI fishing fight (Config.FISH_FIGHT): during a pull the line strains if the zone stays on the fish, and the bobber
