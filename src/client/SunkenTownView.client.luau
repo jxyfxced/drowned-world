@@ -78,6 +78,7 @@ type Drawn = {
 	detail: Instance, -- kelp, lamp post (parented while within Detail)
 	model: Model,
 	walls: { BasePart }, -- invisible gameplay walls, shown from inside (a camera inside sees walls, not the open sea)
+	shell: boolean, -- walls are a closed room (not the open stilt house): shown while you or the camera are inside
 	near: boolean,
 	far: boolean,
 	inside: boolean,
@@ -167,6 +168,7 @@ local function house(h: SunkenTown.House, origin: Vector3, parent: Instance)
 		detail = detail,
 		model = m,
 		walls = walls,
+		shell = not raised,
 		near = false,
 		far = false,
 		inside = false,
@@ -193,6 +195,7 @@ local function floatingRoof(h: SunkenTown.House, origin: Vector3, parent: Instan
 		detail = Instance.new("Folder"),
 		model = holder,
 		walls = {},
+		shell = false,
 		near = false,
 		far = false,
 		inside = false,
@@ -253,6 +256,12 @@ task.spawn(function()
 			continue
 		end
 		local eye = cam.CFrame.Position
+		-- Your character too: invisible walls do not stop the camera (it only stops at solid, see-through < 0.25
+		-- parts), so while you swim inside, the walls are shown and the camera stays in the room with you instead of
+		-- looking at the house mesh from outside.
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local body: Vector3? = if root and root:IsA("BasePart") then root.Position else nil
 		local share = if workspace:GetAttribute("LiteMode") == true then LOOK.LiteShare else 1
 		local drawR, detailR = LOOK.Draw * share, LOOK.Detail * share
 		for _, d in drawn do
@@ -268,9 +277,12 @@ task.spawn(function()
 				d.detail.Parent = if near then d.model else nil
 			end
 			local inside = false
-			if near and #d.walls > 0 then
-				local l = d.frame:PointToObjectSpace(eye)
-				inside = math.abs(l.X) < d.size.X * 0.41 and math.abs(l.Z) < d.size.Z * 0.41 and l.Y > 0 and l.Y < d.size.Y * 0.8
+			if near and d.shell then
+				local function within(w: Vector3): boolean
+					local l = d.frame:PointToObjectSpace(w)
+					return math.abs(l.X) < d.size.X * 0.41 and math.abs(l.Z) < d.size.Z * 0.41 and l.Y > 0 and l.Y < d.size.Y * 0.8
+				end
+				inside = within(eye) or (body ~= nil and within(body))
 			end
 			if inside ~= d.inside then
 				d.inside = inside
