@@ -6,8 +6,8 @@
 --
 -- State: pos (sea-level point under the hull), yaw, vel (flat), yawRate, thr (smoothed throttle -1..1),
 -- steer (smoothed steer -1..1), bumpAt (server time of the last bump), roll (smoothed lean).
--- Step(state, info, throttleIn, steerIn, dt, free) moves it. free(from, dir, dist) returns nil when the way is open,
--- else the wall's normal (BoatSim.Free does the raycasts). On a bump only the part of the speed going into the wall
+-- Step(state, info, throttleIn, steerIn, dt, free, boost?) moves it (boost = top-speed multiplier while boosting:
+-- full throttle and a hard pull). free(from, dir, dist) returns nil when the way is open, else the wall's normal (BoatSim.Free does the raycasts). On a bump only the part of the speed going into the wall
 -- bounces back, so scraping along a shore just slides along it. The hull won't swing into a wall when turning.
 -- Returns speedFrac, fwd, side, impact (speed into the wall this step, 0 when no bump).
 -- Pose(state, info, now, seaY) is where the hull sits on the waves: bob, nose up with speed, lean into turns,
@@ -41,9 +41,15 @@ BoatSim.Look = look
 
 export type Free = (Vector3, Vector3, number) -> Vector3?
 
-function BoatSim.Step(s: State, info: any, throttleIn: number, steerIn: number, dt: number, free: Free): (number, number, number, number)
+function BoatSim.Step(s: State, info: any, throttleIn: number, steerIn: number, dt: number, free: Free, boost: number?): (number, number, number, number)
 	local H = Config.BOAT_HANDLING
 	dt = math.min(dt, 0.1)
+	-- boost (Config.BOAT_BOOST): full throttle, a higher top speed and a hard pull for the short burst
+	local boostMult = boost or 1
+	local boosting = boostMult > 1
+	if boosting then
+		throttleIn = 1
+	end
 	-- keys and sticks ease in (a key press is not a jolt), and let go a little faster
 	local thrRate = if math.abs(throttleIn) > math.abs(s.thr) then H.ThrottleIn else H.ThrottleOut
 	s.thr += math.clamp(throttleIn - s.thr, -thrRate * dt, thrRate * dt)
@@ -51,10 +57,14 @@ function BoatSim.Step(s: State, info: any, throttleIn: number, steerIn: number, 
 	local fwdDir, right = look(s.yaw)
 	local fwd = s.vel:Dot(fwdDir)
 	local side = s.vel:Dot(right)
-	local target = s.thr * (if s.thr < 0 then info.Speed * H.ReverseShare else info.Speed)
+	local target = s.thr * (if s.thr < 0 then info.Speed * H.ReverseShare else info.Speed * boostMult)
 	local accel
 	if s.thr ~= 0 and math.sign(target) ~= math.sign(fwd) and math.abs(fwd) > 1 then
 		accel = info.Accel * H.BrakeMult -- pulling back while moving: brakes hard
+	elseif boosting and target > fwd then
+		accel = info.Accel * Config.BOAT_BOOST.AccelMult -- the boost kicks in hard
+	elseif math.abs(fwd) > info.Speed + 0.5 then
+		accel = info.Accel -- a boost just ended: settle back to the normal top speed quickly
 	elseif math.abs(target) > math.abs(fwd) then
 		accel = info.Accel * (1 - 0.45 * math.clamp(math.abs(fwd) / info.Speed, 0, 1)) -- strong pull, softer near top speed
 	else

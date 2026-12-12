@@ -12,7 +12,7 @@ local playerGui = player:WaitForChild("PlayerGui")
 -- Only always-on HUD pieces: counters, bars, buttons, the tool bar, cards, banners.
 local HUD: { [string]: boolean } = {
 	HudLayout = true, Toolbar = true, SurvivalHUD = true, ObjectiveCard = true, Compass = true, HUD = true,
-	MobileHud = true, Radar = true, RunGoals = true, IntroGoals = true, AirHud = true, Shop = true,
+	MobileHud = true, Radar = true, RunGoals = true, IntroGoals = true, AirHud = true, Shop = true, BoatGauge = true,
 	RandomEvent = true, DiscoveryFeed = true, SaveNotice = true, RareFind = true, Carry = true, Hook = true, BossBar = true,
 }
 local SKIP: { [string]: boolean } = { Panel = true } -- the shop's own panel fits itself

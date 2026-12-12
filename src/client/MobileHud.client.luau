@@ -56,6 +56,8 @@ local NORMAL: { Action } = {
 	{ Name = "Main", Text = "" },
 	{ Name = "Run", Text = "🏃\nSprint", Action = "Sprint" }, -- toggles running (Sprint.client.luau)
 	{ Name = "Gull", Text = "🐦\nGull", Action = "Pet" }, -- no Build button: hold a piece stack in the tool bar (Toolbar.client.luau)
+	-- Driving a boat with a boost (HudBus state "BoatBoost", BoatHud.client.luau): this takes the main button's spot
+	{ Name = "Boost", Text = "🔥", Action = "BoatBoost" },
 }
 local BUILDING: { Action } = {
 	{ Name = "Place", Text = "Place", Action = "BuildPlace" },
@@ -271,10 +273,26 @@ local function layout()
 	local size = Config.MOBILE_HUD_BUTTON_SIZE
 	local main = buttons.Main
 	main.Visible = false
+	local driving = not building and HudBus.GetState("BoatBoost") == true -- at the wheel of a boat with a boost
 	for _, info in list do
 		local ok = true
-		if info.Name == "Main" then
-			local action = mainAction()
+		if info.Name == "Boost" then
+			if driving then
+				-- big and round, straight left of the jump button (where the main button sits on foot)
+				local boost = buttons.Boost
+				local big = math.round(size * MAIN_SCALE)
+				boost.Size = UDim2.fromOffset(big, big)
+				boost.TextSize = 34
+				local k = UiTheme.KINDS.main
+				UiTheme.Gloss(boost, k[1], k[2])
+				UiTheme.Outline(boost, k[3], 4)
+				local p = centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP + big / 2, 0)
+				boost.Position = UDim2.fromOffset(math.round(p.X), math.round(p.Y))
+				boost.Visible = true
+			end
+			ok = false -- placed by hand, not on the arc
+		elseif info.Name == "Main" then
+			local action = if driving then nil else mainAction()
 			if action then
 				-- Big, straight left of the jump button: the one button a thumb finds without looking.
 				local big = math.round(size * MAIN_SCALE)
@@ -292,7 +310,7 @@ local function layout()
 			end
 			ok = false -- placed by hand, not on the arc
 		elseif info.Name == "Run" then
-			ok = Config.SPRINT ~= nil and Config.SPRINT.Enabled
+			ok = Config.SPRINT ~= nil and Config.SPRINT.Enabled and not driving -- no running at the wheel
 		elseif info.Name == "Gull" then
 			ok = player:GetAttribute("HasPet") == true
 		end
@@ -450,6 +468,8 @@ HudBus.StateChanged:Connect(function(key: string)
 	end
 	if key == "Building" or key == "Tool" then
 		refresh()
+	elseif key == "BoatBoost" then
+		layout()
 	elseif key == "FishState" or key == "GrabNear" or key == "IguanaNear" or key == "DogNear" or key == "BirdNear" or key == "HunterNear" or key == "MutantNear" then
 		updateFishText()
 		layout()

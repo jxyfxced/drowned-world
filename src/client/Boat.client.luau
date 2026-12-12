@@ -1,5 +1,6 @@
 --!strict
--- Boat hint (BoatService): while you sit in a crew boat, a small card at the bottom says how to drive and get out.
+-- Boat hint (BoatService): while you sit in a crew boat, a small card at the bottom says how to drive and get out
+-- (for the driver only the first Config.BOAT_BOOST.HintSeconds; then BoatHud.client's speed gauge has that spot).
 -- While you're going fast at land or a wall (boat attribute SlowDown, set by the server) a big red "Slow down!"
 -- shows. Remotes.BoatCrash (server: you crashed) throws your own character with the velocity it sends: the
 -- character's physics belong to your client, so the fling happens here. Damage was already done on the server.
@@ -60,6 +61,7 @@ local boatConn: RBXScriptConnection? = nil
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local driveTrack: AnimationTrack? = nil
 local loaded: { [Animator]: AnimationTrack } = {}
+local hintToken = 0
 local driveAnim = Instance.new("Animation")
 driveAnim.AnimationId = Config.BOAT_DRIVE_ANIM
 
@@ -115,6 +117,17 @@ local function watch(char: Model)
 				card.Text = if driver then "🕹️ Stick to drive · ⬆ Jump out" else "🚤 Riding! ⬆ Jump out"
 			else
 				card.Text = if driver then "🚤 W S go · A D turn · Space out" else "🚤 Riding! Space to get out"
+			end
+			-- the driver's card shows for a few seconds, then the speed gauge (BoatHud.client) takes its spot
+			card.Visible = true
+			hintToken += 1
+			local token = hintToken
+			if driver then
+				task.delay(Config.BOAT_BOOST.HintSeconds, function()
+					if token == hintToken and hum.SeatPart == seat then
+						card.Visible = false
+					end
+				end)
 			end
 		end
 	end)

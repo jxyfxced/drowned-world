@@ -6,9 +6,10 @@
 --    once, and tells the server where it is 20 times a second (Remotes.BoatDrive; BoatService checks it). If the
 --    server's boat ends up far from ours (it didn't take ours), we glide back to it.
 --  * Everyone else's boat: glides toward where the server says it is (Remotes.BoatState) and where it's heading.
---  * Every boat: its look each frame (BoatSim.Pose: bob, nose up with speed, lean into turns), the airboat fan spins
---    with the throttle, wake and spray with speed and slide, a splash on a bump; riders lean into turns with the
---    boat; your view widens a little with speed while you drive.
+--  * Every boat: its look each frame (BoatSim.Pose: bob, nose up with speed, lean into turns), its propeller spins
+--    with the throttle near the camera (BoatService addProp), wake and spray with speed and slide; a boost (model
+--    attribute BoostUntil) spins the prop faster, throws more water and kicks the driver's view out; a splash on a
+--    bump; riders lean into turns with the boat; your view widens a little with speed while you drive.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -34,6 +35,12 @@ type View = {
 	pivot: CFrame?,
 	hullCf: CFrame?,
 	spin: number,
+	spinRate: number,
+	propAt: CFrame?, -- the propeller's spin axis from the pivot (model attribute PropAt), nil = no propeller
+	propSpin: number,
+	propNear: boolean,
+	blur: BasePart?,
+	blurT: number,
 	hull: BasePart?,
 	blades: { { part: BasePart, offset: CFrame } },
 	welds: { [Weld]: CFrame },
@@ -44,6 +51,10 @@ type View = {
 	sprayL: ParticleEmitter?,
 	sprayR: ParticleEmitter?,
 	burst: ParticleEmitter?,
+	mistL: ParticleEmitter?,
+	mistR: ParticleEmitter?,
+	jet: ParticleEmitter?,
+	jetMist: ParticleEmitter?,
 }
 local views: { [Model]: View } = {}
 
@@ -66,6 +77,12 @@ local function viewOf(model: Model): View?
 		pivot = nil,
 		hullCf = nil,
 		spin = 0,
+		spinRate = 0,
+		propAt = nil,
+		propSpin = tonumber(model:GetAttribute("PropSpin")) or 30,
+		propNear = false,
+		blur = model:FindFirstChild("PropBlur") :: BasePart?,
+		blurT = 1,
 		hull = model.PrimaryPart,
 		blades = {},
 		welds = {},
@@ -81,9 +98,16 @@ local function viewOf(model: Model): View?
 		jet = model.PrimaryPart:FindFirstChild("Jet", true) :: ParticleEmitter?,
 		jetMist = (model.PrimaryPart:FindFirstChild("JetMist", true) or model.PrimaryPart:FindFirstChild("FanMist", true)) :: ParticleEmitter?,
 	}
-	for _, d in model:GetChildren() do
-		if d:IsA("BasePart") and d.Name == "Blade" then
-			table.insert(new.blades, { part = d, offset = pivot:ToObjectSpace(d.CFrame) })
+	-- the propeller (BoatService addProp): blades, hub and blur turn round its axis
+	local at = model:GetAttribute("PropAt")
+	if typeof(at) == "Vector3" then
+		local axis = CFrame.new(at)
+		new.propAt = axis
+		local axisWorld = pivot * axis
+		for _, d in model:GetChildren() do
+			if d:IsA("BasePart") and (d.Name == "Blade" or d.Name == "PropHub" or d.Name == "PropBlur") then
+				table.insert(new.blades, { part = d, offset = axisWorld:ToObjectSpace(d.CFrame) })
+			end
 		end
 	end
 	views[model] = new
@@ -136,14 +160,24 @@ local function splash(v: View, speedFrac: number)
 	end
 end
 
--- Put the boat where its look is, the airboat fan at its spin.
+-- Put the boat where its look is, the propeller at its spin (only near the camera: far props just ride along).
 local function place(v: View)
 	local cf = v.pivot :: CFrame
 	v.model:PivotTo(cf)
-	for i, bl in v.blades do
-		bl.part.CFrame = cf * bl.offset * CFrame.Angles(0, 0, v.spin + i)
+	local axis = v.propAt
+	if axis and v.propNear then
+		local turned = cf * axis * CFrame.Angles(0, 0, v.spin)
+		for _, bl in v.blades do
+			bl.part.CFrame = turned * bl.offset
+		end
 	end
 	v.hullCf = if v.hull then v.hull.CFrame else nil
+end
+
+-- Is this boat boosting right now? (server time; the driver's own press sets it on this screen at once)
+local function boosting(v: View, now: number): boolean
+	local untilT = v.model:GetAttribute("BoostUntil")
+	return typeof(untilT) == "number" and now < untilT
 end
 
 local camera = workspace.CurrentCamera
@@ -151,9 +185,11 @@ local baseFov: number? = nil
 
 local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 	local sim, info, snap = v.sim, v.info, v.snap
+	local boost = boosting(v, now)
+	local B = Config.BOAT_BOOST
 	if mine then
 		-- my boat: run it from my own stick right away
-		local _, _, _, impact = BoatSim.Step(sim, info, mine.ThrottleFloat, mine.SteerFloat, dt, v.free)
+		local _, _, _, impact = BoatSim.Step(sim, info, mine.ThrottleFloat, mine.SteerFloat, dt, v.free, if boost then B.SpeedMult else 1)
 		if impact > 0 and now - sim.bumpAt > 0.3 then
 			sim.bumpAt = now
 			splash(v, math.clamp(impact / info.Speed, 0, 1))
@@ -200,8 +236,26 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 		sim.roll += (wantRoll - sim.roll) * math.min(1, dt * 4)
 	end
 	-- the look
-	v.pivot = BoatSim.Pose(sim, info, now, HULL_Y)
-	v.spin += dt * (6 + math.abs(sim.thr) * 30) -- the airboat's fan spins with the throttle
+	local pose = BoatSim.Pose(sim, info, now, HULL_Y)
+	v.pivot = pose
+	-- the propeller follows the throttle: spins up quickly, winds down slowly to a stop; faster in a boost
+	local wantSpin = math.abs(sim.thr) * v.propSpin * (if boost then B.SpinMult else 1)
+	local ease = if wantSpin > v.spinRate then 3 else 1.1
+	v.spinRate += (wantSpin - v.spinRate) * math.min(1, dt * ease)
+	if v.spinRate < 0.05 and wantSpin == 0 then
+		v.spinRate = 0
+	end
+	v.spin = (v.spin + v.spinRate * dt) % (2 * math.pi)
+	v.propNear = v.propAt ~= nil and (pose.Position - camera.CFrame.Position).Magnitude < Config.BOAT_PROP_VIEW_DISTANCE
+	local blur = v.blur
+	if blur and v.propNear then
+		-- a fast prop reads as a faint disc (cartoon motion blur)
+		local t = 1 - 0.3 * math.clamp((v.spinRate / v.propSpin - 0.35) / 0.65, 0, 1.3)
+		if math.abs(t - v.blurT) > 0.02 then
+			v.blurT = t
+			blur.Transparency = t
+		end
+	end
 	place(v)
 	local look, right = BoatSim.Look(sim.yaw)
 	local fwd = sim.vel:Dot(look)
@@ -211,6 +265,9 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 		v.wake.Rate = sim.vel.Magnitude * 1.5
 	end
 	local fast = math.max(0, speedFrac - Config.BOAT_SPRAY_FRACTION) / (1 - Config.BOAT_SPRAY_FRACTION)
+	if boost then
+		fast *= B.SprayMult -- the burst throws much more water
+	end
 	local slide = math.clamp(math.abs(side) / 6, 0, 1)
 	if v.sprayL and v.sprayR then
 		v.sprayL.Rate = fast * 45 + (if side < 0 then slide * 60 else 0)
@@ -223,7 +280,7 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 		v.mistR.Rate = (fast * 10 + (if side > 0 then slide * 8 else 0)) * lite
 	end
 	-- water pushed out the back: grows with the throttle and the speed (the jet ski's rooster tail, the airboat's fan)
-	local push = math.clamp(math.max(sim.thr, 0), 0, 1) * (0.35 + 0.65 * speedFrac)
+	local push = math.clamp(math.max(sim.thr, 0), 0, 1) * (0.35 + 0.65 * speedFrac) * (if boost then B.SprayMult else 1)
 	if v.jet then
 		v.jet.Rate = push * 90 * lite
 	end
@@ -248,10 +305,11 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 			end
 		end
 	end
-	-- my view widens a little with speed
+	-- my view widens a little with speed, and kicks out quickly for a boost
 	if mine then
 		baseFov = baseFov or camera.FieldOfView
-		camera.FieldOfView += ((baseFov :: number) + speedFrac * 9 - camera.FieldOfView) * math.min(1, dt * 3)
+		local want = (baseFov :: number) + speedFrac * 9 + (if boost then B.FovKick else 0)
+		camera.FieldOfView += (want - camera.FieldOfView) * math.min(1, dt * (if boost then 8 else 3))
 	end
 end
 
