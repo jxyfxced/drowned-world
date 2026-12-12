@@ -288,6 +288,16 @@ do
 	end
 end
 
+-- Fin's intro (FinService, story.md §4b "Fin"). Anchor = the pool centre at the water, -Z = toward the raft. He
+-- circles fin-up, waves his tail (shot 2), spins (shot 3); the fight starts as it ends.
+Cutscenes.Defs.Fin = {
+	Shots = {
+		shot(Vector3.new(-22, 22, -50), Vector3.new(-12, 15, -36), Vector3.new(0, 0, 0), 3, "A shark fin... in a pool?"),
+		shot(Vector3.new(7, 4, -15), Vector3.new(5, 3.5, -11), Vector3.new(0, 1, 0), 2.8, "Ta-daa! I'm Fin! My pool!", "Fin"),
+		shot(Vector3.new(-14, 10, -22), Vector3.new(-9, 8, -16), Vector3.new(0, 0, 0), 3, "Net him ⚓. Hit the pink gill!"),
+	},
+}
+
 -- Rescued helpers (CampService, story.md "Trapped helpers"): "Rescue<Name without spaces>", two short shots. Anchor =
 -- the helper's feet, turned so the helper faces anchor -Z (the camera starts in front of the face).
 do

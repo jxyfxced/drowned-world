@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** A new boss, Fin the pool shark, lives in a backyard pool west of Palm Street. He circles with his fin up, shows off, charges, tail-slaps waves, shoves the pink flamingo float and dives to jump out at you. Throw your Net on him: he gets tangled, rolls belly up and his pink gill glows. Hit it! Beat him for loot and a Shark-Fin Flag for your raft.
 - **Done (simple words):** In the Private dome, players from another party look like see-through ghosts. While you stand in either dome, your gull sits on your shoulder.
 - **Staring fish (Dec 12):** sometimes a school of fish stops and stares at you as you swim near. Get close and they all dart away together.
 - **Helpers and the gull bring things (Dec 12):** saved helpers with nothing to do walk to the raft edge, throw a net and pull floating wood, plastic, scrap or rope onto the deck. Your gull flies right over you, drops what it caught with a happy flap, and the item pops with sparkles.

@@ -74,6 +74,23 @@ BossVoices.Bosses = {
 			PlayerDown = { "Clocked out!", "Hssss! Lunch break!", "Shift over for you!" },
 		},
 	},
+	-- Fin (story.md §4b "Fin"): the backyard pool shark, a cheerful show-off who thinks the pool is his stage. Never
+	-- mean, just proud; sulks when he loses.
+	Fin = {
+		Name = "Fin",
+		VoiceId = "11",
+		Pitch = 4,
+		Speed = 1.15,
+		Grunt = "",
+		Lines = {
+			Wake = { "Ta-daa! Welcome to Fin's pool!", "No running by the pool! Except me!", "Watch this! Watch this!", "Did you bring snacks? No? Okay!" },
+			Attack = { "Cannonball!", "Here comes the big splash!", "Shark attack! Haha, just kidding... mostly!", "Fin-tastic!" },
+			Hurt = { "Hey! No nets in my pool!", "Ow, my gill!", "That tickles!", "Not fair! I was showing off!" },
+			Low = { "Hmph. I'm going to the deep end.", "I'm not crying, it's pool water!", "Nobody likes a sore loser... but I am one." },
+			Beaten = { "Okay, okay... you win the pool.", "So... dizzy... the pool is spinning...", "Best... pool party... ever.", "Can I still be lifeguard?" },
+			PlayerDown = { "Splash! Gotcha!", "Out of the pool!", "Ten points for that splash!" },
+		},
+	},
 } :: { [string]: Boss }
 
 -- Lines 1..3 (or 1..2 when there are 3) at random; the last of 3-4 lines is the rare one.

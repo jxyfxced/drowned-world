@@ -589,6 +589,26 @@ All are Hollow-changed animals, funny-scary, no gore; they swim off when beaten 
 | Port | **Rusty**, a giant lobster living in a crane cab | 4: craft a Harpoon, find bait, light 2 crane lamps | Lobster-claw figurehead |
 | The approach | **The Keepers**, two changed lighthouse keepers (they turn back) | 5: light all 5 beacons along the seawall | Lighthouse lantern |
 
+### Fin, the backyard pool shark (Act I biome boss; built 2026-12-11, FinService)
+- **What happened:** the surge on day 1 pushed sea water up Palm Street and over the Marlowes' backyard fence. A young
+  bull shark came with it (bull sharks really swim up rivers and into flooded streets after hurricanes; the Day 3
+  emergency radio says it: "Bull sharks reported in flooded neighbourhoods. Stay out of standing water."). The water
+  went down a little and left him in the pool, the one warm, glowing, quiet place he could find. Hollow water turned
+  him big and very bright, but not mean: he thinks the pool is his stage. The neighbour kid painted the sign on the
+  lifeguard chair: "NO SWIMMING! SHARK IN POOL". The kids named him Fin.
+- **Why it matters:** he is the easy first water fight. He teaches the two things every water boss later needs: watch
+  the tell (he turns to you, a red strip and a white water bulge), and use your Net. He also guards loot the Marlowes
+  left on the patio.
+- **What to do:** walk or swim up to the pool (his intro plays: "Ta-daa! I'm Fin! My pool!"). Dodge his charge lane,
+  the tail-slap wave at the rim, the flamingo float he shoves and the bubbles where he will jump out. Throw the Net
+  (slot 1) on him: he thrashes, rolls belly up by the rim and his pink gill glows. Hit it from the rim (or dive a
+  little; bubbles round him give you air). At two-thirds and one-third health he sulks into the deep end, then comes
+  back faster.
+- **Beaten:** dizzy, belly up, he drifts to the deep end and stays there. The crew gets loot and the Marlowe kids' pool
+  flag (the Shark-Fin Flag trophy for the raft). Ship's Log: "Palm Street pool. Fin the shark: beaten!"
+- **Personality:** a cheerful show-off: tail waves, spins, "Watch this!". Hurt pride, never cruel ("I'm not crying,
+  it's pool water!").
+
 **Treasure wreck (Act I, optional, open from day 1; AI draft 2026-12-09):** the *Lucky Gull*, a Deepwell crew boat
 that ran supplies to the rig, lies half-sunk and tilted with its stern up, gold spilling from the hold. On the tilted
 deck sits a huge treasure chest... which is **Big Lid**, the biggest mimic in Act I: a chest as tall as a door,
