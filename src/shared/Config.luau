@@ -1434,6 +1434,7 @@ local Config = {
 		Hysteresis = 40,
 		LiteShare = 0.65,
 		MaxSwaps = 4,
+		ZoomMax = 4, -- binoculars (narrow field of view) stretch both distances by up to this much
 		Folders = {
 			TownView = { Detail = 650, Hide = 1900 }, -- the town's places (PlacesView): far places still show from the town middle
 			SunkenTownView = { Detail = 200, Hide = 420 }, -- drowned houses on the sea floor: only seen up close, under water

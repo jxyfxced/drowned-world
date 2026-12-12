@@ -11,7 +11,10 @@
 -- If the place is rebuilt (you join another crew) its Model is destroyed and its packed parts go with it.
 -- Looks only: loot, prompts and fights are the server's (PlaceService, LootSpots), never touched here.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local C = Config.PLACE_LOD
@@ -155,13 +158,24 @@ if C.Enabled then
 			if camera then
 				local at = camera.CFrame.Position
 				local flat = Vector3.new(at.X, 0, at.Z)
+				-- Review fix: also measure from your own character, so a far camera (cutscene, spectating) never packs
+				-- away the place you stand in (its floor and walls are these parts).
+				local character = player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				local body: Vector3? = if root and root:IsA("BasePart") then Vector3.new(root.Position.X, 0, root.Position.Z) else nil
 				local share = if workspace:GetAttribute("LiteMode") then C.LiteShare else 1
+				-- binoculars narrow the view: keep detail as far as the zoom reaches (capped so it never undoes LOD)
+				share *= math.clamp(70 / math.max(camera.FieldOfView, 1), 1, C.ZoomMax)
 				table.clear(list)
 				for model, e in entries do
 					if model.Parent == nil then
 						drop(model)
 					else
-						table.insert(list, { e = e, d = (e.centre - flat).Magnitude - e.radius })
+						local d = (e.centre - flat).Magnitude
+						if body then
+							d = math.min(d, (e.centre - body).Magnitude)
+						end
+						table.insert(list, { e = e, d = d - e.radius })
 					end
 				end
 				table.sort(list, function(a, b)
