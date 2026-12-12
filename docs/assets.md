@@ -119,7 +119,7 @@ assets don't need a line unless they are uploaded as their own asset.
 | 122438483411375 | wake up | Studio AI generate_animation ("a person lying on the ground slowly sits up, stands up, stretches") | opening movie |
 | 92964283785804 | radio + point | Studio AI generate_animation ("a person stands in place holding a radio to the right ear, then points forward with the left arm") | opening movie |
 | 293066161 | trident icon (decal 293066162, TemplarJackal) | Creator Store | Fight toolbar slot (replaces 125410429782579) |
-| 125354720681583 | stray dog mesh (texture 132694019524699) | Studio AI generate_mesh ("friendly cartoon stray dog...") | DogService (Config DOGS.Mesh) |
+| 125354720681583 | stray dog mesh (texture 132694019524699) | Studio AI generate_mesh ("friendly cartoon stray dog...") | DogService (Config DOGS.Mesh); hidden on clients by AnimalRigs.client (the jointed Dog is drawn instead) |
 | 2510196951, 2510197257, 2510202577, 2510198475, 2510197830, 2510195892, 2510192778, 2510199791, 2510201162 | Rthro animation pack (idle x2, walk, run, jump, fall, climb, swim, swim idle) | Roblox (free) | how every player moves (Config MOVE.Anims); the two Rthro idles are no longer used (2026-12-12) |
 | 507766388 | Roblox default R15 idle (gentle breathing; already listed below for the opening movie) | Roblox (free) | also the one idle loop when you stand still (Config MOVE.Anims.idle) |
 | 2506281703, 507766388, 507767714, 507777826 | Roblox default sit, idle, run, walk | Roblox (free) | actors in the opening movie (Config CUTSCENE_ANIMS) |
@@ -274,14 +274,14 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Fish mesh: Snapper (red) | Studio AI generate_mesh (body + tail fin parts), 2026-12-12 | FishLook.luau MESHES (fish schools, catch card, fish in hand) | prompt: "a stylized bright red snapper fish, side view classic fish shape, pointed snout, forked tail fin ..." |
 
 ## 2026-12-12 (A-AI) Jointed creatures (Studio AI generate_mesh, explicit parts; ids in src/shared/Rigs/CreatureParts.luau)
-| Dog | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "friendly cartoon stray dog standing on four legs, scruffy tan and white fur, floppy ears ... (body, head, 4 legs, tail)" |
+| Dog | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig); stray and tame dogs on every client (AnimalRigs.client, over DogService's hit box) | prompt: "friendly cartoon stray dog standing on four legs, scruffy tan and white fur, floppy ears ... (body, head, 4 legs, tail)" |
 | Crab (Snapper) | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "cute cartoon crab with a few small teal coral bumps ... (shell, 2 claws, left/right legs)" |
 | Clawster | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "cartoon crab with one huge claw and one small claw ..." |
 | Tank Crab | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "gigantic chunky cartoon king crab covered in a thick teal coral shell ..." |
 | Bandit coon | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "cartoon raccoon bandit on four legs ..." |
 | Coral Coon | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "cartoon raccoon on four legs with teal coral growing along its back ..." |
 | Brute Coon | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "big chunky cartoon raccoon brute standing tall on two legs like a wrestler ..." |
-| Gator | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "long low cartoon alligator standing on four short legs ... (body, head, jaw, 4 legs, tail)" |
+| Gator | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig); the water gator on every client (AnimalRigs.client, over GatorLook's hit box, stretched long and low by CREATURE_RIGS.GatorStretch) | prompt: "long low cartoon alligator standing on four short legs ... (body, head, jaw, 4 legs, tail)" |
 | Deepling | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "small cute kawaii alien creature standing on two short legs ..." |
 | Deep Warrior | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "cute kawaii alien warrior standing on two legs ..." |
 | Deep Brute | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "big chunky kawaii alien brute standing on two thick legs ..." |

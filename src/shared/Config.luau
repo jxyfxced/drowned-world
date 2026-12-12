@@ -1054,6 +1054,47 @@ local Config = {
 			HoodBosses = { Calm = { "Sleep" }, Alert = { "Fight" }, Strength = 0.6, NoPersonIdle = true }, -- his own Busy animation
 		},
 	},
+	-- Jointed creatures (JointRig + MutantRigs.client, brother A 2026-12-12 "give bones / bring to life"): on each
+	-- client a mutant whose Line/Stage is listed here hides its one-piece mesh and shows a Studio AI body in pieces
+	-- (Shared.Rigs.CreatureParts) with moving legs, head, tail, claws, jaw and arms. Looks only; the server's hit box
+	-- and every decision stay the same. Only rigs within Range (x LiteRange with LiteMode) animate, at most MaxAnimated
+	-- at once (the nearest); the rest hold their pose and just follow. HabitEvery = seconds between calm habits.
+	CREATURE_RIGS = {
+		Enabled = true,
+		Range = 150,
+		LiteRange = 0.5,
+		MaxAnimated = 25,
+		HabitEvery = { 3, 7 },
+		Lines = { -- MUTANTS line -> CreatureParts key per stage
+			Crab = { "Crab", "Clawster", "TankCrab" },
+			Raccoon = { "Coon", "CoralCoon", "BruteCoon" },
+			Deepling = { "Deepling", "DeepWarrior", "DeepBrute" },
+		},
+		EvilLines = { Deepling = true }, -- red eyes + tint while chasing / about to strike (was the EvilMesh swap)
+		EvilTint = Vector3.new(1, 0.55, 0.8), -- SpecialMesh.VertexColor (1,1,1 = normal)
+		EyeColor = Color3.fromRGB(255, 40, 40),
+		SoundRange = 90, -- the tell growl is heard from this close
+		TellSoundGap = 0.35, -- seconds between two tell growls (a pack winding up together)
+		HabitSoundRange = 45, -- calm habit sounds only this close
+		HabitSoundGap = 1.5, -- at most one calm habit sound every this many seconds
+		HabitSounds = { Yawn = "Yawn", Sniff = "Sniff", Shake = "Shake", Bubbles = "Bubbles", ClawWave = "CrabClick", ChestBeat = "GruntBig" },
+		-- where the glowing eyes sit on the head piece: X apart, Y up, Z forward(-)/back(+), as fractions of its size
+		EyeSpots = {
+			Default = Vector3.new(0.18, 0.06, -0.46),
+			Dog = Vector3.new(0.15, 0.12, -0.46),
+			Gator = Vector3.new(0.3, 0.46, 0.05), -- on top of the head: the eyes poke out of the water
+		},
+		-- Animals with joints (AnimalRigs.client, 2026-12-12): stray dogs (DOGS) and the gator (GATOR_LOOK).
+		AnimalMaxAnimated = 12, -- at most this many dogs + gators animate at once (the nearest)
+		SitAfter = 1.2, -- a tame dog sits this many seconds after it stops
+		LookRange = 22, -- a calm dog turns its head to you within this many studs
+		DogLength = 2.9, -- the dog's length in studs at Kind Scale 1 (DOGS.MeshSize.Z, the old one-piece look)
+		GatorTag = "HunterGator", -- CollectionService tag GatorLook.Build puts on every gator
+		GatorStretch = Vector3.new(0.7, 0.35, 1), -- the jointed gator is a chunky walker: long and low like a log
+		GatorRaise = 0, -- studs: move the jointed gator up (+) or down (-) from the hit box middle
+		GatorSnapAt = 0.55, -- part of the lunge when the jaw snaps shut (wide open before)
+		GatorFloatSeconds = 4, -- one slow tail sway while floating
+	},
 	-- Creature hurt move (row 14, B-AI 2026-12-10). CreatureHurt.client, looks only: when a creature's "Health"
 	-- attribute drops (the server already set it), it flashes white then fades back, and a little burst of sparks pops
 	-- where it was hit. Folders: workspace folders watched; each child (Model or Part) with a Health attribute counts.

@@ -3,6 +3,8 @@
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
 - **Done (simple words):** In the Private dome, players from another party look like see-through ghosts. While you stand in either dome, your gull sits on your shoulder.
+- **Dogs and gators come alive (Dec 12):** stray dogs wag, sniff, scratch, tilt their head and watch you. Before they bite they crouch low with red eyes. A tame dog wags fast, sits when you stop and does happy hops. Gators float like a log with only eyes showing, sweep their tail to swim, open their jaws wide and SNAP, and roll over dazed when you bonk them.
+- **Living monsters (Dec 12):** crabs, raccoons and Deeplings now move their legs, heads, tails and claws. They wag, sniff, yawn, wave and beat their chest when calm, crouch and growl before they hit, lunge or smash, stagger when you hit them, and flop over when beaten. Deeplings get glowing red eyes when they attack.
 - **Staring fish (Dec 12):** sometimes a school of fish stops and stares at you as you swim near. Get close and they all dart away together.
 - **Helpers and the gull bring things (Dec 12):** saved helpers with nothing to do walk to the raft edge, throw a net and pull floating wood, plastic, scrap or rope onto the deck. Your gull flies right over you, drops what it caught with a happy flap, and the item pops with sparkles.
 - **Craft bench (Dec 11):** the craft bench is now 3 tabs of big pictures. Each one shows what it needs; grey ones you can't make yet. Tap one, then the big Craft button (A on a controller).

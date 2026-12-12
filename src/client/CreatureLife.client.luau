@@ -53,6 +53,7 @@ type Rec = {
 	lastHealth: number?,
 	tail: BasePart?,
 	tellState: string?,
+	rigged: boolean?,
 }
 
 local recs: { [Model]: Rec } = {}
@@ -352,6 +353,19 @@ RunService.Heartbeat:Connect(function(dt: number)
 			rec.lastHealth = hp
 		end
 
+		-- a jointed body (MutantRigs.client) moves this one: no wobble and no idle actions here, only the ❗
+		local rigged = model:GetAttribute("Rigged") == true
+		if rigged and not rec.rigged then
+			rec.rigged = true
+			for d, cf in rec.base do -- put back where the server left it (undo this script's last wobble)
+				if d.Parent and d.Anchored then
+					d.CFrame = cf
+				end
+			end
+			rec.action = nil
+			bubble(rec, nil)
+		end
+
 		local state = stateOf(rec)
 		-- a bite counter went up: play the attack move
 		if rec.kind.Attack then
@@ -396,7 +410,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		if rec.kind.Dog and rec.action and rec.speed > 1.5 then
 			rec.action = nil
 		end
-		if state == "Calm" and not rec.action and now >= rec.nextAction and not (rec.kind.Dog and rec.speed > 1.5) then
+		if state == "Calm" and not rigged and not rec.action and now >= rec.nextAction and not (rec.kind.Dog and rec.speed > 1.5) then
 			rec.nextAction = now + rng:NextNumber(C.Every[1], C.Every[2])
 			if not far then
 				if isPerson then
@@ -425,7 +439,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 			rec.action = nil
 		end
 
-		if isPerson or far then
+		if isPerson or far or rigged then
 			continue
 		end
 		-- the wobble on every anchored part
