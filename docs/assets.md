@@ -285,3 +285,29 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Deepling | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "small cute kawaii alien creature standing on two short legs ..." |
 | Deep Warrior | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "cute kawaii alien warrior standing on two legs ..." |
 | Deep Brute | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "big chunky kawaii alien brute standing on two thick legs ..." |
+
+## 2026-12-11 (A-AI) Fight sound pass (brother A: "fights first ... better sfx")
+Every id loaded in Studio (Sound.IsLoaded, TimeLength read) before use. Pro Sound Effects and APM Music are licensed by
+Roblox for every game; the "Roblox" ones are Roblox's own UI pack. Played by `FightSfx.Cue` (FightSounds.client, Weapon.client, HitMarkers.client).
+
+| Asset id | Name | Creator | Type | Used where | Checked |
+|---|---|---|---|---|---|
+| Audio 9120413351, 9120415601 | "Video Game Effects 9 / 12" (fight kicks and punches, 0.85 / 0.98 s) | ProSoundEffects | Audio (free) | `AUDIO_SFX.HitFlesh` (hit lands on a Soggy, raccoon, Deepling, dog, Glowjaw, iguana) | loads |
+| Audio 9113502495 | "Body Hits 7" (1.27 s) | ProSoundEffects | Audio (free) | `AUDIO_SFX.HitFlesh` (3rd take) | loads |
+| Audio 9120490790, 9120490666 | "Walnuts Crunch Shell Crack Break 7 / 5" | ProSoundEffects | Audio (free) | `AUDIO_SFX.HitShell` (crabs), `Bite` and `GlowjawBite` (pitched) | loads |
+| Audio 9120888980, 9120888847, 9120888730 | "Wood Hits Board Impacts On Fence Post 7 / 5 / 3" | ProSoundEffects | Audio (free) | `AUDIO_SFX.HitWood` (mimic crates) | loads |
+| Audio 9118269934, 9125819216 | "Robot Impact Hollow Metal Hits Golf Club 3", "Robot Impact Miscellaneous Metal Clangs Clunks 4" (comic) | ProSoundEffects | Audio (free) | `AUDIO_SFX.HitMetal` (bosses, Big Sal) | loads |
+| Audio 9113225986, 9113225734 | "Axe Impact Giant Thuddy Hits On Wood Floor 5 / 2" | ProSoundEffects | Audio (free) | `AUDIO_SFX.HitFinisher` (3rd combo smash), `BossSlam` (deep) | loads |
+| Audio 9113525391 | "Body Impact 1" (big slams) | ProSoundEffects | Audio (free) | `AUDIO_SFX.KnockDown`, `BossSlam` (2nd take) | loads |
+| Audio 84561671025592 | "Fun Adventure - Hit2" | APMOfficial | Audio (free) | `AUDIO_SFX.HitCrit` (a big hit number) | loads |
+| Audio 15675028888, 15674975792 | "Roblox_UI_Whoosh_02 / 03" | Roblox | Audio (free) | `AUDIO_SFX.Dodge` (Dodging attribute) | loads |
+| Audio 15675085146 | "Roblox_UI_Indicator" | Roblox | Audio (free) | `AUDIO_SFX.TellWarn` (enemy wind-up, cut to 0.7 s) | loads |
+| Audio 15675043410 | "Roblox_UI_Tonal_Stinger" | Roblox | Audio (free) | `AUDIO_SFX.WeakSpotOpen` (fuse / valve glows) | loads |
+| Audio 9125640290, 9116405618, 9125641003 | "Magic Poofs Short Breathy Bursts" (Stings) | ProSoundEffects | Audio (free) | `AUDIO_SFX.EnemyPoof` (enemy beaten) | loads |
+| Audio 9118862367 | "Seahorse Whine 10" (Cartoon) | ProSoundEffects | Audio (free) | `AUDIO_SFX.DogYelp` (pitched up) | loads |
+| Audio 9125467848, 9125475729 | "Creature Growls Lion Deep Guttural Rumbling 3", "Creature Vocal Spider Growl Belch Hiss Snarl 3" | ProSoundEffects | Audio (free) | `AUDIO_SFX.GlowjawGrowl` | loads |
+| Audio 9113980319 | "Creature Mix Giant Crab Monster Roar Growl 1" (cut to 2.4 s) | ProSoundEffects | Audio (free) | `AUDIO_SFX.BossRoar` | loads |
+| Audio 1846902530 | "Drama Sting 10" (brass stabs) | APMOfficial | Audio (free) | `AUDIO_SFX.BossPhase` (Music group) | loads |
+| Audio 1836473422 | "Victory Fanfare Sting" (already `Win`) | APMOfficial | Audio (free) | `AUDIO_SFX.BossBeaten` (Music group) | loads |
+| Audio 9119738197, 9119738827, 9119739198, 9119741246, 9119741493 (reused) | PSE "Swoosh Pack High End" (already `Swing`) | ProSoundEffects | Audio (free) | `AUDIO_SFX.SwingLight` / `SwingHeavy` (pitched by weapon) | loads |
+| Audio 9113957586, 106265129561095, 95722591785076 (reused) | crab claw clicks, small squeak, snake hiss (listed above) | see above | Audio | `AUDIO_SFX.ClawSnap`, `DeeplingSqueak`, `GatorHiss` (pitched) | loads |

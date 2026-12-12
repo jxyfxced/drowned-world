@@ -2315,6 +2315,53 @@ local Config = {
 		GlassBreak = { Id = "rbxassetid://132457128699700", Volume = 0.55 }, -- "glass_shatter_07" (windows, later)
 		WoodBreak = { Id = "rbxassetid://9120964780", Volume = 0.55 }, -- PSE "Wood Splinter 1" (walls, later)
 		Swoosh = { Id = "rbxassetid://9040280284", Volume = 0.35, Pitch = 1.6 }, -- an enemy's strike (the APM wave whoosh, sped up) -- 1.5 s, PSE steel plate hit (valves, fuses)
+		-- Fight sounds (2026-12-11, brother A "fights first ... better sfx"): short, punchy, cartoon-bright; every id checked
+		-- to load in Studio. FightSfx.Cue plays them with pitch wobble + cooldowns (Config.FIGHT_SFX). Ids in docs/assets.md.
+		SwingLight = { Id = "rbxassetid://9119738197", Ids = { "rbxassetid://9119738197", "rbxassetid://9119738827", "rbxassetid://9119739198" }, Volume = 0.3, Pitch = 1.3 }, -- PSE swooshes, high: butter knife
+		SwingHeavy = { Id = "rbxassetid://9119741246", Ids = { "rbxassetid://9119741246", "rbxassetid://9119741493", "rbxassetid://9119738197" }, Volume = 0.5, Pitch = 0.72 }, -- PSE swooshes, low: crowbar, wrench, a Soggy's oar
+		HitFlesh = { Id = "rbxassetid://9120413351", Ids = { "rbxassetid://9120413351", "rbxassetid://9120415601", "rbxassetid://9113502495" }, Volume = 0.5, Seconds = 0.8 }, -- PSE "Video Game Effects 9 / 12" punches, "Body Hits 7"
+		HitShell = { Id = "rbxassetid://9120490790", Ids = { "rbxassetid://9120490790", "rbxassetid://9120490666" }, Volume = 0.55, Seconds = 0.7 }, -- PSE "Walnuts Crunch Shell Crack Break 7 / 5": crabs
+		HitWood = { Id = "rbxassetid://9120888980", Ids = { "rbxassetid://9120888980", "rbxassetid://9120888847", "rbxassetid://9120888730" }, Volume = 0.55 }, -- PSE "Wood Hits Board Impacts On Fence Post 7/5/3": mimics
+		HitMetal = { Id = "rbxassetid://9118269934", Ids = { "rbxassetid://9118269934", "rbxassetid://9125819216" }, Volume = 0.45, Seconds = 0.9 }, -- PSE "Robot Impact Hollow Metal Hits Golf Club 3", "Robot Impact ... Metal Clangs 4" (comic): bosses
+		HitFinisher = { Id = "rbxassetid://9113225986", Ids = { "rbxassetid://9113225986", "rbxassetid://9113225734" }, Volume = 0.6 }, -- PSE "Axe Impact Giant Thuddy Hits 5 / 2": the 3rd combo smash, on top of the hit
+		HitCrit = { Id = "rbxassetid://84561671025592", Volume = 0.35, Seconds = 1.1 }, -- APM "Fun Adventure - Hit2" (music hit): a big number
+		Dodge = { Id = "rbxassetid://15675028888", Ids = { "rbxassetid://15675028888", "rbxassetid://15674975792" }, Volume = 0.45, Seconds = 0.6 }, -- Roblox "Roblox_UI_Whoosh_02 / 03": a dodge roll
+		KnockDown = { Id = "rbxassetid://9113525391", Volume = 0.45 }, -- PSE "Body Impact 1" (big slams): you hit the deck
+		TellWarn = { Id = "rbxassetid://15675085146", Volume = 0.35, Seconds = 0.7 }, -- Roblox "Roblox_UI_Indicator": an enemy winds up (red glow)
+		Bite = { Id = "rbxassetid://9120490790", Volume = 0.45, Pitch = 1.25, Seconds = 0.5 }, -- the shell crunch, high and short: a small chomp
+		ClawSnap = { Id = "rbxassetid://9113957586", Volume = 0.7, Pitch = 0.75 }, -- the PSE crab claw clicks, lower: a claw snaps
+		EnemyPoof = { Id = "rbxassetid://9125640290", Ids = { "rbxassetid://9125640290", "rbxassetid://9116405618", "rbxassetid://9125641003" }, Volume = 0.5 }, -- PSE "Magic Poofs Short Breathy Bursts": an enemy is beaten
+		DogYelp = { Id = "rbxassetid://9118862367", Volume = 0.45, Pitch = 1.4 }, -- PSE "Seahorse Whine 10" (Cartoon), high: a dog is hit
+		DeeplingSqueak = { Id = "rbxassetid://106265129561095", Volume = 0.5, Pitch = 1.6 }, -- the Squeak, higher: a Deepling is hit
+		GatorHiss = { Id = "rbxassetid://95722591785076", Volume = 0.55, Pitch = 0.7, Seconds = 1.2 }, -- the Hiss, deeper (gators, when they come)
+		GlowjawGrowl = { Id = "rbxassetid://9125467848", Ids = { "rbxassetid://9125467848", "rbxassetid://9125475729" }, Volume = 0.55 }, -- PSE "Creature Growls Lion ... 3", "Creature Vocal Spider Growl ... 3": Glowjaw winds up
+		GlowjawBite = { Id = "rbxassetid://9120490790", Volume = 0.65, Pitch = 0.7, Seconds = 0.6 }, -- the shell crunch, low: Glowjaw's jaw snaps
+		BossRoar = { Id = "rbxassetid://9113980319", Volume = 0.6, Seconds = 2.4 }, -- PSE "Creature Mix Giant Crab Monster Roar Growl 1"
+		BossSlam = { Id = "rbxassetid://9113225986", Ids = { "rbxassetid://9113225986", "rbxassetid://9113525391" }, Volume = 0.85, Pitch = 0.65 }, -- PSE giant axe thud / body slam, deep: a boss smash lands
+		WeakSpotOpen = { Id = "rbxassetid://15675043410", Volume = 0.5 }, -- Roblox "Roblox_UI_Tonal_Stinger": the weak spot glows, hit it!
+		BossPhase = { Id = "rbxassetid://1846902530", Volume = 0.4, Group = "Music" }, -- APM "Drama Sting 10" (brass stabs): the boss gets angry
+		BossBeaten = { Id = "rbxassetid://1836473422", Volume = 0.45, Group = "Music" }, -- APM "Victory Fanfare Sting": a boss is beaten
+	},
+	-- Fight sound rules (FightSfx.luau / FightSounds.client). Gap = seconds before the same sound can play again on the
+	-- same enemy; NameGap = before the same sound plays again anywhere (stops a crowd turning into noise).
+	FIGHT_SFX = {
+		Wobble = 0.08, -- extra random pitch (+/-) on top of Audio's own, so repeats never sound robotic
+		NameGap = 0.06,
+		Gap = { HitFlesh = 0.12, HitShell = 0.12, HitWood = 0.12, HitMetal = 0.15, HitFinisher = 0.3, HitCrit = 0.4, TellWarn = 0.5,
+			BossRoar = 6, BossSlam = 0.4, WeakSpotOpen = 1, BossPhase = 8, BossBeaten = 20, GlowjawGrowl = 2.5, DogYelp = 0.4,
+			EnemyPoof = 0.5, Bite = 0.25, ClawSnap = 0.3, KnockDown = 1, Dodge = 0.25 },
+		HearRange = 170, -- studs from the camera; further fight sounds are skipped (LiteMode: half)
+		CritDamage = 25, -- your hit marker number this big = the crit sting
+		FinisherWindow = 0.6, -- seconds after your 3rd combo swing that a hit gets the finisher thud
+		-- Hit sound by what you hit: workspace folder, then a mutant's Line.
+		HitByFolder = { Mimics = "HitWood", Iguanas = "HitFlesh", HoodBosses = "HitMetal", Dogs = "HitFlesh", NightHunters = "HitFlesh", Mutants = "HitFlesh", Boss = "HitMetal" }, -- Boss = a boss set piece (SetPieces)
+		HitByLine = { Crab = "HitShell", Soggy = "HitFlesh", Raccoon = "HitFlesh", Deepling = "HitFlesh" },
+		-- A mutant's own strike sound (on top of the shared whoosh).
+		StrikeByLine = { Crab = "ClawSnap", Raccoon = "Bite", Deepling = "Bite", Soggy = "SwingHeavy" },
+		-- Your swing by weapon (Config.GEAR_WEAPONS Name; anything else = "Swing").
+		SwingByWeapon = { ButterKnife = "SwingLight", Spear = "Swing", Crowbar = "SwingHeavy", BoatHook = "Swing", Machete = "Swing", SalsWrench = "SwingHeavy" },
+		-- A big boss attack's sound when it lands (BOSS_TELEGRAPH_SECONDS after it starts). Others: just the warning.
+		BossImpact = { Slam = "BossSlam", Halftime = "BossSlam", TowerShake = "BossSlam", ClawSnap = "ClawSnap", Sweep = "SwingHeavy", TailSweep = "SwingHeavy", TongueGrab = "SwingHeavy" },
 	},
 	AUDIO_MUSIC_CUTSCENE_DUCK = 0.15, -- gameplay music share while a cutscene plays its own music
 	CUTSCENE_SFX = {
