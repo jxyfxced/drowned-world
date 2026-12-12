@@ -32,9 +32,9 @@ if player.Character then
 	task.spawn(onCharacter, player.Character)
 end
 
-local function pcKeys(): boolean
-	return UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
-end
+local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
+local PadMap = require(script.Parent:WaitForChild("PadMap"))
+local chipRefresh: { [TextButton]: () -> () } = {} -- each button's key chip: letter on PC, picture on a controller
 
 -- Your own screen ------------------------------------------------------------------------------------------
 local gui = Instance.new("ScreenGui")
@@ -129,7 +129,7 @@ do
 	s.Parent = tray
 end
 
-local function roundButton(name: string, word: string, key: string, kind: string, x: number): TextButton
+local function roundButton(name: string, word: string, key: Enum.KeyCode, pad: Enum.KeyCode, kind: string, x: number): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = name
 	b.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -138,7 +138,7 @@ local function roundButton(name: string, word: string, key: string, kind: string
 	b.Text = ""
 	b.Modal = true -- frees the mouse in first person so the buttons can be clicked
 	b:SetAttribute("Word", word)
-	b:SetAttribute("Key", key)
+	b:SetAttribute("Key", key.Name)
 	b.Parent = tray
 	UiTheme.Chunky(b, kind)
 	b.Text = ""
@@ -168,8 +168,6 @@ local function roundButton(name: string, word: string, key: string, kind: string
 	chip.Font = Enum.Font.FredokaOne
 	chip.TextSize = 18
 	chip.TextColor3 = UiTheme.INK
-	chip.Text = key
-	chip.Visible = pcKeys()
 	chip.Parent = b
 	local cc = Instance.new("UICorner")
 	cc.CornerRadius = UDim.new(0.5, 0)
@@ -178,6 +176,25 @@ local function roundButton(name: string, word: string, key: string, kind: string
 	cs.Color = UiTheme.INK
 	cs.Thickness = 2
 	cs.Parent = chip
+	local glyph = Instance.new("ImageLabel") -- controller: Roblox's picture of the button, no white chip behind it
+	glyph.BackgroundTransparency = 1
+	glyph.Size = UDim2.fromScale(1.2, 1.2)
+	glyph.AnchorPoint = Vector2.new(0.5, 0.5)
+	glyph.Position = UDim2.fromScale(0.5, 0.5)
+	glyph.ScaleType = Enum.ScaleType.Fit
+	glyph.Parent = chip
+	local function refresh()
+		local mode = KeyHint.Mode()
+		local img = if mode == "Gamepad" then KeyHint.PadImage(pad) else ""
+		glyph.Image = img
+		glyph.Visible = img ~= ""
+		chip.BackgroundTransparency = if img ~= "" then 1 else 0
+		cs.Enabled = img == ""
+		chip.Text = if img ~= "" then "" elseif mode == "Gamepad" then PadMap.Short(pad) else KeyHint.KeyText(key)
+		chip.Visible = mode ~= "Touch" -- a phone taps the tile itself
+	end
+	chipRefresh[b] = refresh
+	KeyHint.Watch(refresh)
 	return b
 end
 local function artOf(b: TextButton): Frame
@@ -185,15 +202,15 @@ local function artOf(b: TextButton): Frame
 end
 local function resetWord(b: TextButton)
 	wordOf(b).Text = tostring(b:GetAttribute("Word"))
-	local chip = b:FindFirstChild("Key")
-	if chip and chip:IsA("GuiObject") then
-		chip.Visible = pcKeys()
+	local refresh = chipRefresh[b]
+	if refresh then
+		refresh()
 	end
 end
 
 local WHITE = Color3.new(1, 1, 1)
 local GAP = TILE + 22
-local exitButton = roundButton("Exit", "Leave", "X", "close", -GAP)
+local exitButton = roundButton("Exit", "Leave", Enum.KeyCode.X, Enum.KeyCode.ButtonSelect, "close", -GAP)
 -- Door: a white door in a dark frame with a knob, and an arrow out.
 local door = shape(artOf(exitButton), UDim2.fromOffset(34, 50), UDim2.new(0.5, -6, 0.5, 0), UiTheme.INK, UDim.new(0, 6))
 shape(door, UDim2.fromOffset(26, 42), UDim2.fromScale(0.5, 0.5), WHITE, UDim.new(0, 4))
@@ -202,14 +219,14 @@ local arrow = shape(artOf(exitButton), UDim2.fromOffset(22, 8), UDim2.new(0.5, 2
 local tip = shape(arrow, UDim2.fromOffset(12, 12), UDim2.new(1, 0, 0.5, 0), WHITE, UDim.new(0, 2))
 tip.Rotation = 45
 
-local watchButton = roundButton("Spectate", "Watch", "V", "purple", GAP)
+local watchButton = roundButton("Spectate", "Watch", Enum.KeyCode.V, Enum.KeyCode.ButtonY, "purple", GAP)
 -- Eye: a white almond with a blue iris and a dark pupil.
 local eye = shape(artOf(watchButton), UDim2.fromOffset(62, 34), UDim2.fromScale(0.5, 0.5), WHITE, UDim.new(0.5, 0))
 shape(eye, UDim2.fromOffset(26, 26), UDim2.fromScale(0.5, 0.5), Color3.fromRGB(70, 140, 230), UDim.new(0.5, 0))
 shape(eye, UDim2.fromOffset(12, 12), UDim2.fromScale(0.5, 0.5), UiTheme.INK, UDim.new(0.5, 0))
 shape(eye, UDim2.fromOffset(5, 5), UDim2.new(0.5, 4, 0.5, -4), WHITE, UDim.new(0.5, 0))
 
-local shotButton = roundButton("Shot", "Get up", "R", "go", 0)
+local shotButton = roundButton("Shot", "Get up", Enum.KeyCode.R, Enum.KeyCode.ButtonX, "go", 0)
 -- Syringe: a white barrel with a green fill, a needle and a plunger.
 local barrel = shape(artOf(shotButton), UDim2.fromOffset(46, 16), UDim2.fromScale(0.5, 0.5), WHITE, UDim.new(0, 4))
 barrel.Rotation = -35

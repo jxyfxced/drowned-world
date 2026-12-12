@@ -20,6 +20,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local PadMap = require(script.Parent:WaitForChild("PadMap"))
+local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 
 local B = Config.BOAT_BOOST
@@ -264,17 +265,36 @@ local function phoneButtonShade(): Frame?
 end
 
 -- The key under the 🔥: follows the device in use (checked when the gauge pops in, too).
+-- Controller: Roblox's own picture of the button (KeyHint), no white key box behind it.
+local padGlyph = Instance.new("ImageLabel")
+padGlyph.Name = "Pad"
+padGlyph.BackgroundTransparency = 1
+padGlyph.AnchorPoint = Vector2.new(0.5, 0)
+padGlyph.Position = UDim2.new(0.5, 0, 0, -4)
+padGlyph.Size = UDim2.fromOffset(28, 28)
+padGlyph.ScaleType = Enum.ScaleType.Fit
+padGlyph.ZIndex = 5
+padGlyph.Parent = chip
 local function keyChip()
-	if HudBus.IsGamepad() then
+	local mode = KeyHint.Mode()
+	local img = if mode == "Gamepad" then KeyHint.PadImage(Enum.KeyCode.ButtonX) else ""
+	padGlyph.Image = img
+	padGlyph.Visible = img ~= ""
+	chip.BackgroundTransparency = if img ~= "" then 1 else 0
+	chipStroke.Enabled = img == ""
+	if img ~= "" then
+		chip.Text = ""
+	elseif mode == "Gamepad" then
 		local label = PadMap.Label(Enum.KeyCode.ButtonX)
 		chip.Text = if label.Text ~= "" then label.Text else "X"
 		chip.TextColor3 = label.Color or UiTheme.INK
 	else
-		chip.Text = "Shift"
+		chip.Text = KeyHint.KeyText(Enum.KeyCode.LeftShift)
 		chip.TextColor3 = UiTheme.INK
 	end
-	chip.Visible = not HudBus.IsTouch() -- phones press the big 🔥 button instead
+	chip.Visible = mode ~= "Touch" -- phones press the big 🔥 button instead
 end
+KeyHint.Watch(keyChip) -- swaps live when you pick up a controller at the wheel
 
 local function setBoat(m: Model?)
 	boat = m

@@ -28,7 +28,7 @@ PadMap.BUILT_IN = {
 PadMap.NORMAL = {
 	{ Key = K.ButtonR2, Icon = "✋", Word = "Use", Action = "Main" }, -- chop / fish / net / hit / grab: what fits now
 	{ Key = K.ButtonY, Icon = "⚔️", Word = "Hit", Action = "Hit" },
-	{ Key = K.ButtonB, Icon = "👐", Word = "Drop", Action = "Drop" },
+	{ Key = K.ButtonB, Icon = "✊", Word = "Grab / drop", Action = "Drop" }, -- Carry.client: grabs with empty hands
 	{ Key = K.ButtonR1, Icon = "▶️", Word = "Next tool", Action = "ToolNext" },
 	{ Key = K.ButtonL1, Icon = "◀️", Word = "Last tool", Action = "ToolPrev" },
 	{ Key = K.ButtonL2, Icon = "💃", Word = "Dance", Toggle = "Emotes" },

@@ -58,21 +58,23 @@ end
 
 -- Left button row (brother A 2026-12-09: "move UI from the side to the top and left, not right") -------------
 
-local BUTTONS = {
+type MenuButton = { Name: string, Word: string, Text: string, Key: Enum.KeyCode?, Pad: Enum.KeyCode?, Kind: string }
+local BUTTONS: { MenuButton } = {
 	-- An icon first (young kids read pictures), the key small under it. Build is the hammer in the tool bar now;
 	-- the Map button comes back when there is a map (cut, not shown greyed out). No Craft button: you craft at the
 	-- Workbench (brother A 2026-12-09: "craft should only be accessible when opening workbench").
-	{ Name = "Inventory", Word = "Backpack", Text = "Backpack", Key = "G", Kind = "info" },
+	{ Name = "Inventory", Word = "Backpack", Text = "Backpack", Key = Enum.KeyCode.G, Pad = Enum.KeyCode.DPadUp, Kind = "info" },
 	-- No Fish button: the fish book is the Fish tab in the Log (brother A 2026-12-10). H still opens it.
-	{ Name = "ShipsLog", Word = "Log", Text = "📖", Key = "J", Kind = "purple" },
+	{ Name = "ShipsLog", Word = "Log", Text = "📖", Key = Enum.KeyCode.J, Pad = Enum.KeyCode.DPadRight, Kind = "purple" },
 	-- No Bottle button (brother A 2026-12-11: "remove the bottle tab on ui"): players don't throw bottles any more;
 	-- a bottle you hook shows its note and is kept in the Log.
-	{ Name = "Crew", Word = "Crew", Text = "👥", Key = "P", Kind = "go" },
+	{ Name = "Crew", Word = "Crew", Text = "👥", Key = Enum.KeyCode.P, Kind = "go" },
 	-- No Controls button: Controls live only in ⚙️ Settings (brother A 2026-12-11: "controls are only in settings"), and
 	-- Settings (music, sounds, codes, Controls) opens at sea too.
-	{ Name = "Settings", Word = "Settings", Text = "Gear", Key = "", Kind = "info" }, -- LobbyExtras.client.luau
+	{ Name = "Settings", Word = "Settings", Text = "Gear", Kind = "info" }, -- LobbyExtras.client.luau
 }
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
 local BUTTON_SIZE = 54
 
 -- Where the menu buttons sit (brother A 2026-12-09, drawn on a screenshot): the bag, fish book and ship's log in a
@@ -126,15 +128,10 @@ for i, info in BUTTONS do
 	button.TextSize = 24
 	button.TextColor3 = LIGHT
 	button.Text = info.Text
-	local keyLabel = Instance.new("TextLabel")
-	keyLabel.BackgroundTransparency = 1
-	keyLabel.AnchorPoint = Vector2.new(1, 1)
-	keyLabel.Position = UDim2.new(1, -4, 1, -2)
-	keyLabel.Size = UDim2.fromOffset(14, 14)
-	keyLabel.Text = info.Key
-	UiTheme.Text(keyLabel, 13)
-	keyLabel.ZIndex = 4
-	keyLabel.Parent = button
+	-- the key in the corner: G on PC, the D-pad picture on a controller, none on a phone (KeyHint)
+	local keyChip = KeyHint.Chip(button, info.Key, info.Pad, 20, 13).Frame
+	keyChip.AnchorPoint = Vector2.new(1, 1)
+	keyChip.Position = UDim2.new(1, 0, 1, 0)
 	Icons.Put(button, info.Text, 5)
 	button.Parent = if i <= TOP_COUNT then column else side
 	-- one short word under the picture, so nobody has to guess what a ✉️ or 👥 button is

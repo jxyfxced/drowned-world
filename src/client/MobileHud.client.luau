@@ -54,6 +54,8 @@ type Action = { Name: string, Text: string, Action: string?, Toggle: string? }
 -- "Main" has no fixed action: mainAction() picks it at the moment you press.
 local NORMAL: { Action } = {
 	{ Name = "Main", Text = "" },
+	-- A loose thing in reach while a tool has the big button: grab it with this one (mainAction below).
+	{ Name = "Grab", Text = "✊\nGrab", Action = "Grab" },
 	{ Name = "Run", Text = "🏃\nSprint", Action = "Sprint" }, -- toggles running (Sprint.client.luau)
 	{ Name = "Gull", Text = "🐦\nGull", Action = "Pet" }, -- no Build button: hold a piece stack in the tool bar (Toolbar.client.luau)
 	-- Driving a boat with a boost (HudBus state "BoatBoost", BoatHud.client.luau): this takes the main button's spot
@@ -105,10 +107,11 @@ local function mainAction(): string?
 	if HudBus.GetState("EnemyNear") ~= danger then
 		HudBus.SetState("EnemyNear", danger)
 	end
+	-- The tool in your hand wins over a loose thing nearby (brother A 2026-12-11: "the action button near grabbables
+	-- blocks fishing"): with the rod, net, axe, knife or food out the big button does that, and a small ✊ Grab button
+	-- shows on the arc above the jump button (layout below; B on a controller). Empty hands: the big button grabs.
 	if player:GetAttribute("Carrying") ~= nil then
 		return "Drop" -- holding something (a net catch, a gas can): the big button lets go (brother A 2026-12-10)
-	elseif HudBus.GetState("GrabNear") == true and not fishing then
-		return "Grab" -- a loose thing within reach (Carry.client): the big button picks it up (brother A 2026-12-10)
 	elseif fishing then
 		return "Fish" -- finish the cast you started
 	elseif tool == "Weapon" then
@@ -121,6 +124,8 @@ local function mainAction(): string?
 		return "Fish"
 	elseif tool == "Hook" then
 		return "Hook"
+	elseif HudBus.GetState("GrabNear") == true then
+		return "Grab" -- a loose thing within reach (Carry.client): the big button picks it up (brother A 2026-12-10)
 	end
 	return nil
 end
@@ -313,6 +318,10 @@ local function layout()
 			ok = Config.SPRINT ~= nil and Config.SPRINT.Enabled and not driving -- no running at the wheel
 		elseif info.Name == "Gull" then
 			ok = player:GetAttribute("HasPet") == true
+		elseif info.Name == "Grab" then
+			-- only beside a tool's big button; with empty hands the big button is Grab itself
+			ok = not driving and HudBus.GetState("GrabNear") == true and player:GetAttribute("Carrying") == nil
+				and main.Visible and mainAction() ~= "Grab"
 		end
 		if ok then
 			table.insert(shown, buttons[info.Name])

@@ -228,12 +228,8 @@ hintPad.BackgroundTransparency = 1
 hintPad.ZIndex = 3
 hintPad.Parent = hint
 
-local function padImage(key: Enum.KeyCode): string
-	local ok, id = pcall(function()
-		return UserInputService:GetImageForKeyCode(key)
-	end)
-	return if ok and typeof(id) == "string" then id else ""
-end
+local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
+local padImage = KeyHint.PadImage -- Roblox's own button pictures, the same as every other key hint
 
 local function setBadge(bd: Badge, key: Enum.KeyCode?, cap: string?)
 	bd.img.Visible = key ~= nil
@@ -258,7 +254,7 @@ local function refreshBadges()
 		hintPad.Visible = false
 		hint.Text = "👆↔️ 👀    🤏 🔍"
 	else
-		setBadge(closeBadge, nil, "E")
+		setBadge(closeBadge, nil, KeyHint.KeyText(Enum.KeyCode.E))
 		setBadge(plusBadge, nil, "+")
 		setBadge(minusBadge, nil, "−")
 		hintPad.Visible = false
