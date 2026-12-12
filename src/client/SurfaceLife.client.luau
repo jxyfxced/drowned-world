@@ -10,7 +10,6 @@ local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
@@ -65,22 +64,9 @@ local function night(): boolean
 	return workspace:GetAttribute("IsNight") == true
 end
 
--- A white ring that grows and fades on the water.
+-- A little splash: crisp drops and a foam ring on the water (WaterFx; `size` stays for the callers).
 local function splash(at: Vector3, size: number, sound: boolean)
-	local ring = Instance.new("Part")
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Size = Vector3.new(0.15, size, size)
-	ring.CFrame = CFrame.new(at.X, SEA_Y + 0.1, at.Z) * CFrame.Angles(0, 0, math.rad(90))
-	ring.Anchored, ring.CanCollide, ring.CanQuery, ring.CanTouch, ring.CastShadow = true, false, false, false, false
-	ring.Material = Enum.Material.Neon
-	ring.Color = Color3.fromRGB(235, 250, 255)
-	ring.Transparency = 0.25
-	ring.Parent = folder
-	WaterFx.Splash(Vector3.new(at.X, SEA_Y, at.Z), 0.12)
-	TweenService:Create(ring, TweenInfo.new(0.7, Enum.EasingStyle.Quad), { Size = Vector3.new(0.15, size * 3, size * 3), Transparency = 1 }):Play()
-	task.delay(0.75, function()
-		ring:Destroy()
-	end)
+	WaterFx.Splash(Vector3.new(at.X, SEA_Y, at.Z), math.clamp(size / 20, 0.08, 0.3))
 	if sound then
 		Audio.Play("Splash", at, 1.25)
 	end

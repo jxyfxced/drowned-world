@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- 2026-12-11: Splashes are now crisp water drops plus a quick white foam ring on the sea (no blurry mist); big splashes near you put drops on the screen that run off by themselves. The sea is a little less see-through. Four new characters: Pirate, Ninja, Vampire, Robot.
 - **2026-12-11 (A-AI):** Water splashes for real now: little drops of water fly up when you jump in, crash a boat, a fish jumps or a storm wave hits. A big splash (a dive from a roof, a boat crash, a whale spout up close, coming up from under water) puts a few water drops on your screen that run down and dry by themselves.
 - **2026-12-11 (A-AI):** Boats drive much better: the boat answers your stick at once (no lag), speeds up and brakes smoothly, drifts in turns, slides along shores instead of crashing, and looks smooth for everyone. New good-looking skiff, jet ski and airboat; you hold the handlebars and lean into turns. The class shop now shows real dressed characters (lifeguard, firefighter, captain...) instead of block figures. No more dark screen edges at night (Glowjaw's red edges still warn you when it is close).
 - **2026-12-11 (B-AI):** Watch out for the Big hound! About 1 in 4 stray dogs is now a bigger dog with a red collar: tougher and it bites harder. Tame one with a grilled fish and it bites harder for you too.

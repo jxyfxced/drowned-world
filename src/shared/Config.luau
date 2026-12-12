@@ -501,6 +501,13 @@ local Config = {
 		Cooldown = 0.35, -- seconds between two wet-screen bursts
 		SurfaceDrops = 0.6, -- power of the drops when the camera comes up out of the water
 		FallSpeed = { Soft = 12, Hard = 60 }, -- landing in the water: fall speed (studs/s) for power 0 and 1
+		-- Crisp water only, never a soft smoke puff (brother A 2026-12-11: "i dont want the water to look like blurred
+		-- mist, i want splashes reacted by water, smooth, quick"). Pictures drawn by A-AI (tools/waterfx).
+		Pictures = {
+			Droplet = "rbxassetid://96442731133241", -- a flying water drop (points the way it flies)
+			Ring = "rbxassetid://137578003321407", -- a foam ring lying on the water
+			Foam = "rbxassetid://81255514047351", -- a patch of white foam bubbles (boat wake)
+		},
 	},
 	MIMIC_AGGRO_RANGE = 22, -- studs: a revealed mimic goes for a player this close (else a raft piece)
 	MIMIC_LEASH = 45, -- studs from the raft core: it won't chase a player further out than this
@@ -2419,7 +2426,7 @@ local Config = {
 	LOOK_DEEP_COLOR = Color3.fromRGB(22, 104, 176), -- was 20, 120, 210 -- matched to the clearer terrain water so no hard line shows at the horizon (2026-12-09)
 	-- was 14, 96, 200; -- far water (the part sea): the same bright blue a little deeper, never navy
 	LOOK_WATER_WAVE_SPEED = 3, -- slow and calm (2026-12-10 "not too much commotion") -- slow: fast waves read as a river flowing one way (brother A); calmer again 2026-12-09
-	LOOK_WATER_TRANSPARENCY = 0.42, -- 2026-12-10: was 0.55 (the sand floor glowed through: too light) -- -- a bit see-through: the sand floor and sea life show (brother A 2026-12-09)
+	LOOK_WATER_TRANSPARENCY = 0.3, -- 2026-12-11 brother A "make the actual entire water a bit less glassy see through": was 0.42 -- 2026-12-10: was 0.55 (the sand floor glowed through: too light) -- -- a bit see-through: the sand floor and sea life show (brother A 2026-12-09)
 	LOOK_SEABED_THICK = 4, -- studs of sand under the terrain water
 	-- The sea floor is the drowned town (brother A 2026-12-09: "instead of sand underwater should be city floor, roads,
 	-- sidewalks, everything"). SeaService lays a street grid in terrain over the open sea: Asphalt roads every Block
@@ -2448,8 +2455,8 @@ local Config = {
 		-- Waves (brother A 2026-12-10: "make waves look bigger and not detailed"): big slow swells, little glare.
 		-- 2026-12-10 later: "float, not too much commotion": calmer swells that stay under the deck.
 		{ Shadows = false, ShadowSoftness = 0.5, Bloom = false, FarBlur = false, WaveSize = 0.08, Reflectance = 0.08 }, -- low (phones). Waves kept under 0.1: the deck top is only 0.5 above the sea and bigger waves washed over it (brother A 2026-12-10 "no water should get on raft")
-		{ Shadows = true, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.1, Reflectance = 0.12 }, -- mid
-		{ Shadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.1, Reflectance = 0.15 }, -- high
+		{ Shadows = true, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.1, Reflectance = 0.1 }, -- mid (2026-12-11 less glassy: was 0.12)
+		{ Shadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.1, Reflectance = 0.12 }, -- high (2026-12-11 less glassy: was 0.15)
 	},
 	-- Cutscenes: thicker far haze + blur so the camera never sees where the world ends (brother A 2026-12-09).
 	LOOK_CUTSCENE_DENSITY = 0.08, -- added to Atmosphere.Density

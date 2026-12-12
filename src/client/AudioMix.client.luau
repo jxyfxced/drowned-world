@@ -221,7 +221,7 @@ local function hookCharacter(char: Model)
 		if new == Enum.HumanoidStateType.Freefall then
 			fall = 0
 			task.spawn(function()
-				while hum:GetState() == Enum.HumanoidStateType.Freefall and root do
+				while root and root.Parent and hum:GetState() == Enum.HumanoidStateType.Freefall do
 					fall = math.max(fall, -root.AssemblyLinearVelocity.Y)
 					task.wait()
 				end

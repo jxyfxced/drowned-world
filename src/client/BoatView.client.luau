@@ -122,12 +122,13 @@ local function myDriverSeat(): VehicleSeat?
 end
 
 local function splash(v: View, speedFrac: number)
-	if v.burst then
+	-- one crisp splash at the nose (drops + foam ring; a hard crash wets the riders' screens). The boat's own
+	-- burst emitter is not used as well, or a bump would throw two sets of drops.
+	local at = v.burst and v.burst.Parent
+	if at and at:IsA("Attachment") then
+		WaterFx.Splash(at.WorldPosition, speedFrac)
+	elseif v.burst then
 		v.burst:Emit(math.floor(8 + 32 * speedFrac))
-		local at = v.burst.Parent
-		if at and at:IsA("Attachment") then
-			WaterFx.Splash(at.WorldPosition, speedFrac) -- water bits; a hard crash wets the riders' screens
-		end
 	end
 end
 

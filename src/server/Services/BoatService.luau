@@ -288,6 +288,8 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 		end
 	end
 	-- water: the wake behind the motor, spray off both sides of the bow, a splash burst at the nose
+	-- crisp water only (brother A: no blurred mist): drops that point the way they fly, flat foam for the wake
+	local PIC = Config.WATER_FX.Pictures
 	local function water(name: string, at: CFrame, size: number, speed: NumberRange, life: NumberRange, spread: number, fall: number)
 		local holder = Instance.new("Attachment")
 		holder.Name = name .. "At"
@@ -295,23 +297,29 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 		holder.Parent = hull
 		local e = Instance.new("ParticleEmitter")
 		e.Name = name
-		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
-		e.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 240, 255))
-		e.LightEmission = 0.25
-		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.5), NumberSequenceKeypoint.new(1, size * 1.6) })
-		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+		local wake = name == "Wake"
+		e.Texture = if wake then PIC.Foam else PIC.Droplet
+		e.Orientation = if wake then Enum.ParticleOrientation.VelocityPerpendicular else Enum.ParticleOrientation.VelocityParallel
+		e.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(205, 242, 255))
+		e.LightEmission = 0.1
+		e.Size = if wake
+			then NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.6), NumberSequenceKeypoint.new(1, size * 1.5) })
+			else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3 + size * 0.15), NumberSequenceKeypoint.new(1, 0.1) })
+		e.Transparency = if wake
+			then NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+			else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 1) })
 		e.Lifetime = life
 		e.Speed = speed
 		e.SpreadAngle = Vector2.new(spread, spread)
 		e.Acceleration = Vector3.new(0, -fall, 0)
-		e.Rotation = NumberRange.new(0, 360)
-		e.RotSpeed = NumberRange.new(-90, 90)
+		e.Rotation = if wake then NumberRange.new(0, 360) else NumberRange.new(0)
 		e.Rate = 0
 		e.Parent = holder
 		return e
 	end
 	local half = info.Size / 2
-	water("Wake", CFrame.new(0, -0.3, half.Z - 0.5), 2, NumberRange.new(1, 3), NumberRange.new(0.8, 1.4), 10, 0)
+	-- the foam is left lying on the sea behind the boat (almost no speed: it must not float up as flat sheets)
+	water("Wake", CFrame.new(0, -0.2, half.Z - 0.5), 2, NumberRange.new(0.05), NumberRange.new(0.8, 1.4), 0, 0)
 	-- the spray leans out to its side and up (an attachment emits along its own +Y)
 	water("SprayL", CFrame.new(-half.X, -0.2, -half.Z + 1.2) * CFrame.Angles(0, 0, math.rad(55)), 1, NumberRange.new(9, 15), NumberRange.new(0.4, 0.7), 18, 45)
 	water("SprayR", CFrame.new(half.X, -0.2, -half.Z + 1.2) * CFrame.Angles(0, 0, math.rad(-55)), 1, NumberRange.new(9, 15), NumberRange.new(0.4, 0.7), 18, 45)

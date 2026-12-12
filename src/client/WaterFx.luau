@@ -5,7 +5,7 @@
 --     off the raft ~0.3, a boat crash or a dive from a roof ~1). A hard splash (Config.WATER_FX.HardAt) close to the
 --     camera also wets the screen.
 --   WaterFx.Wet(power) : drops on the screen that run down and fade by themselves (nothing to tap).
--- Cheap on phones: one attachment on the terrain with two emitters (world-space particles, so it is reused), and at
+-- Crisp water only (drops and a foam ring, no soft mist). Cheap on phones: one attachment on the terrain with one emitter (world-space particles, so it is reused), five reused ring parts and at
 -- most MaxDrops small picture labels; no full-screen layer (that was the nightfall lag on phones).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,7 +14,11 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local C = Config.WATER_FX
 
-local DROPLET = "rbxassetid://96442731133241" -- a chunky light-blue teardrop (A-AI, drawn for this)
+local PIC = C.Pictures
+local SEA_Y = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+local RING_TIME = 0.55 -- seconds a foam ring shows
+local RING_TWEEN = TweenInfo.new(RING_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local RING_FADE = TweenInfo.new(RING_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local LENS_DROP = "rbxassetid://106346832479202" -- a round water bead on glass
 local LENS_DRIP = "rbxassetid://86011286871790" -- a bead with the wet trail it leaves running down
 
@@ -24,44 +28,99 @@ local WaterFx = {}
 
 local holder: Attachment? = nil
 local bits: ParticleEmitter? = nil
-local mist: ParticleEmitter? = nil
+-- Foam rings: a few flat see-through parts with the ring picture on top, reused in turn (no new parts per splash).
+-- A particle can't be trusted to lie flat on the water, a thin part can.
+type Ring = { part: Part, decal: Decal, usedAt: number }
+local rings: { Ring } = {}
+local ringFolder: Folder? = nil
 
-local function emitters(): (Attachment, ParticleEmitter, ParticleEmitter)
-	if holder and holder.Parent and bits and mist then
-		return holder, bits, mist
+local function getRings(): { Ring }
+	if ringFolder and ringFolder.Parent then
+		return rings
+	end
+	table.clear(rings)
+	local f = Instance.new("Folder")
+	f.Name = "WaterFxRings"
+	f.Parent = workspace
+	for _ = 1, 5 do
+		local part = Instance.new("Part")
+		part.Name = "FoamRing"
+		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+		part.Transparency = 1
+		part.Size = Vector3.new(1, 0.05, 1)
+		part.CFrame = CFrame.new(0, -500, 0)
+		part.Parent = f
+		local d = Instance.new("Decal")
+		d.Texture = PIC.Ring
+		d.Face = Enum.NormalId.Top
+		d.Transparency = 1
+		d.Parent = part
+		table.insert(rings, { part = part, decal = d, usedAt = -math.huge })
+	end
+	ringFolder = f
+	return rings
+end
+
+-- Where the water's top really is here (the terrain's 4-stud cells put it a little above SEA_Y): one short ray.
+local surfaceParams = RaycastParams.new()
+surfaceParams.FilterType = Enum.RaycastFilterType.Include
+local function waterTop(at: Vector3): number?
+	surfaceParams.FilterDescendantsInstances = { workspace.Terrain }
+	local hit = workspace:Raycast(Vector3.new(at.X, SEA_Y + 6, at.Z), Vector3.new(0, -12, 0), surfaceParams)
+	if hit and hit.Material == Enum.Material.Water then
+		return hit.Position.Y
+	end
+	return nil
+end
+
+-- A foam ring opens fast and fades on the sea: the ring quiet longest; skipped if all five are still showing.
+local function ring(at: Vector3, top: number?, wide: number)
+	if not top then
+		return -- not on open water (a deck, a spout top, land): drops only
+	end
+	local now = os.clock()
+	local best: Ring? = nil
+	for _, r in getRings() do
+		if not best or r.usedAt < best.usedAt then
+			best = r
+		end
+	end
+	if not best or now - best.usedAt < RING_TIME then
+		return
+	end
+	best.usedAt = now
+	local part = best.part
+	part.Size = Vector3.new(wide * 0.3, 0.05, wide * 0.3)
+	part.CFrame = CFrame.new(at.X, top + 0.15, at.Z) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
+	best.decal.Transparency = 0.05
+	TweenService:Create(part, RING_TWEEN, { Size = Vector3.new(wide, 0.05, wide) }):Play()
+	TweenService:Create(best.decal, RING_FADE, { Transparency = 1 }):Play()
+end
+
+-- Crisp water only: drops that fly up and fall back fast, and a foam ring that opens on the water. No soft mist.
+local function emitters(): (Attachment, ParticleEmitter)
+	if holder and holder.Parent and bits then
+		return holder, bits
 	end
 	local a = Instance.new("Attachment")
 	a.Name = "WaterFx"
 	a.Parent = workspace.Terrain
 	local b = Instance.new("ParticleEmitter")
 	b.Name = "Bits"
-	b.Texture = DROPLET
+	b.Texture = PIC.Droplet
 	b.Orientation = Enum.ParticleOrientation.VelocityParallel -- the drops point the way they fly
-	b.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 240, 255))
-	b.LightEmission = 0.15
-	b.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.7, 0.45), NumberSequenceKeypoint.new(1, 0.15) })
-	b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.8, 0.1), NumberSequenceKeypoint.new(1, 1) })
-	b.Lifetime = NumberRange.new(0.55, 0.95)
-	b.SpreadAngle = Vector2.new(32, 32)
-	b.Acceleration = Vector3.new(0, -70, 0)
+	b.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(205, 242, 255))
+	b.LightEmission = 0.1
+	b.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.75, 0.5), NumberSequenceKeypoint.new(1, 0.15) })
+	b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 1) })
+	b.Lifetime = NumberRange.new(0.6, 0.8) -- long enough to fall back into the water before fading
+	b.SpreadAngle = Vector2.new(30, 30)
+	b.Acceleration = Vector3.new(0, -90, 0) -- quick: up and straight back down
 	b.EmissionDirection = Enum.NormalId.Top
 	b.Rate = 0
 	b.Parent = a
-	local m = Instance.new("ParticleEmitter")
-	m.Name = "Mist"
-	m.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	m.Color = ColorSequence.new(Color3.fromRGB(240, 250, 255))
-	m.LightEmission = 0.2
-	m.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
-	m.Lifetime = NumberRange.new(0.4, 0.7)
-	m.SpreadAngle = Vector2.new(60, 60)
-	m.Acceleration = Vector3.new(0, -12, 0)
-	m.Rotation = NumberRange.new(0, 360)
-	m.EmissionDirection = Enum.NormalId.Top
-	m.Rate = 0
-	m.Parent = a
-	holder, bits, mist = a, b, m
-	return a, b, m
+	holder, bits = a, b
+	return a, b
 end
 
 -- Screen drops -------------------------------------------------------------------------------------------------------
@@ -147,16 +206,20 @@ end
 function WaterFx.Splash(at: Vector3, power: number)
 	power = math.clamp(power, 0, 1)
 	local camera = workspace.CurrentCamera
-	local a, b, m = emitters()
+	local a, b = emitters()
+	local top = if math.abs(at.Y - SEA_Y) <= 2 then waterTop(at) else nil
+	if top then
+		at = Vector3.new(at.X, top, at.Z) -- splashes on the sea start at its real top, not under it
+	end
 	a.WorldPosition = at
 	local share = if workspace:GetAttribute("LiteMode") then 0.5 else 1
-	b.Speed = NumberRange.new(10 + 14 * power, 18 + 26 * power)
-	b:Emit(math.floor((C.Droplets.Min + C.Droplets.PerPower * power) * share))
-	if power > 0.3 then
-		local s = 1.5 + 3 * power
-		m.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, s * 0.5), NumberSequenceKeypoint.new(1, s) })
-		m.Speed = NumberRange.new(4, 6 + 8 * power)
-		m:Emit(math.floor((4 + 10 * power) * share))
+	b.Speed = NumberRange.new(8 + 10 * power, 13 + 17 * power) -- up and back down in about 0.6 s: quick
+	b:Emit(math.max(3, math.floor((C.Droplets.Min + C.Droplets.PerPower * power) * share)))
+	-- the foam ring opens fast and fades (one ring; a second, wider one for a hard splash)
+	local wide = 2.5 + 7 * power
+	ring(at, top, wide)
+	if power >= C.HardAt then
+		ring(at, top, wide * 1.6) -- a hard splash: a second, wider ring
 	end
 	if power >= C.HardAt and camera and (camera.CFrame.Position - at).Magnitude <= C.Reach + C.ReachPerPower * power then
 		WaterFx.Wet(power)
