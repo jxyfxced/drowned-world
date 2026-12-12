@@ -41,6 +41,7 @@ local BASE: { [string]: Info } = {
 	Medkit = { Icon = "💊", Title = "Medkit" },
 	ReviveShot = { Icon = "💉", Title = "Revive Shot" }, -- DownedService: get up by yourself (very rare)
 	ScubaGear = { Icon = "🤿", Title = "Scuba Gear" },
+	LockPick = { Icon = "🔓", Title = "Lock Pick" }, -- takes another crew's boat (Config.BOAT_THEFT)
 	Drumstick = { Icon = "🍗", Title = "Bird Meat" },
 	Cookie = { Icon = "🍪", Title = "Cookie" }, -- from Old Gus (PEEK)
 	FoodCan = { Icon = "🥫", Title = "Food Can" },
@@ -121,6 +122,7 @@ local HINT: { [string]: string } = {
 	ReviveShot = "Gets you back up",
 	AirTank = "More air when you dive",
 	ScubaGear = "Dive much longer",
+	LockPick = "Opens another crew's boat",
 	Slingshot = "Shoots birds",
 	GullTraining = "Your gull finds rarer fish",
 	BigSack = "Your sack holds more",

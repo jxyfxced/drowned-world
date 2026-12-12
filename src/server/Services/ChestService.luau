@@ -113,6 +113,11 @@ local function open(player: Player, chest: Model, raft: Model)
 			p:SetAttribute("LastChest", `{chest:GetAttribute("Tier")}|{coins}|{os.clock()}`)
 		end
 	end
+	-- A Lock Pick now and then from the better chests (Config.BOAT_THEFT: takes another crew's boat).
+	local pickChance = tonumber(tier.LockPickChance) or 0
+	if pickChance > 0 and rng:NextNumber() < pickChance and InventoryService.Get(player, "LockPick") < Config.BOAT_THEFT.MaxPicks then
+		InventoryService.Add(player, "LockPick", 1)
+	end
 	-- A hat for your gull now and then (Config.PET_HAT, kept idea 10).
 	if rng:NextNumber() < Config.PET_HAT.FindChance then
 		local ok, PetService = pcall(require, script.Parent:WaitForChild("PetService") :: ModuleScript)

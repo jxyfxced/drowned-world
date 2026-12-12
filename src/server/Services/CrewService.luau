@@ -248,10 +248,20 @@ function CrewService.AreFriends(a: Player, b: Player): boolean?
 end
 
 function CrewService.Leave(player: Player)
-	if not crewOf[player] then
+	local crew = crewOf[player]
+	if not crew then
 		return
 	end
+	local wasLeader = crew.Leader == player
 	removeFromCrew(player)
+	if wasLeader and #crew.Members > 0 then
+		-- one raft per crew (2026-12-12): the crew keeps its raft; the leaver gets a fresh one (RaftService)
+		local module = script.Parent:FindFirstChild("RaftService")
+		local RaftService = if module and module:IsA("ModuleScript") then require(module) :: any else nil
+		if RaftService and typeof(RaftService.HandOver) == "function" then
+			RaftService.HandOver(player, crew.Leader)
+		end
+	end
 	makeSoloCrew(player)
 end
 

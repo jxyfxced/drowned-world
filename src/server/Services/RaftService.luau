@@ -23,6 +23,9 @@
 --   RaftService.GetLayout(player): { {x, z, pieceType, health} }   -- for SaveService
 --   RaftService.LoadLayout(player, layout)   -- rebuilds the raft from a saved layout
 --   RaftService.ResetToStarter(player): boolean   -- the player's own raft back to the fresh starter raft (new run)
+--   RaftService.HandOver(from, heir): boolean   -- from's raft becomes heir's (CrewService: a leader leaves the crew)
+-- One raft per crew (2026-12-12): a player who joins a crew has their own raft folded in (built pieces back to the
+-- bag, the raft removed: foldIntoCrew); a leader left without a raft gets a fresh starter raft.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -1047,6 +1050,9 @@ local function moveOntoRaft(player: Player, character: Model)
 	end
 end
 
+local handOver: (Player, Player, Model) -> boolean
+local added: { [Player]: boolean } = {} -- onPlayerAdded ran for them
+
 -- The leaving leader's raft goes to the crew's new leader, who drops their own idle raft.
 -- Runs deferred so CrewService has already picked the new leader (handler order is not fixed).
 local function passRaftToNewLeader(leaver: Player, raft: Model): boolean
@@ -1064,6 +1070,12 @@ local function passRaftToNewLeader(leaver: Player, raft: Model): boolean
 	if not heir or raftByUserId[heir.UserId] == raft then
 		return false
 	end
+	return handOver(leaver, heir, raft)
+end
+
+-- The raft goes from `from` to `heir` (heir's own raft, if any, goes away). Used when a leader leaves the server and
+-- when a leader presses Leave but stays (RaftService.HandOver from CrewService): the crew keeps its raft.
+handOver = function(from: Player, heir: Player, raft: Model): boolean
 	local oldRaft = raftByUserId[heir.UserId]
 	if oldRaft then
 		oldRaft:Destroy()
@@ -1073,33 +1085,114 @@ local function passRaftToNewLeader(leaver: Player, raft: Model): boolean
 		usedSlots[oldSlot] = nil
 	end
 	raftByUserId[heir.UserId] = raft
-	slotByUserId[heir.UserId] = slotByUserId[leaver.UserId]
-	slotByUserId[leaver.UserId] = nil
+	slotByUserId[heir.UserId] = slotByUserId[from.UserId]
+	slotByUserId[from.UserId] = nil
+	if raftByUserId[from.UserId] == raft then
+		raftByUserId[from.UserId] = nil
+	end
 	raft.Name = `Raft_{heir.UserId}`
 	raft:SetAttribute("OwnerUserId", heir.UserId)
 	return true
 end
 
+-- One raft per crew (brother A 2026-12-12: "in a crew you all have same raft"). A player who joins a crew (on the Dock
+-- or at sea) has their own raft folded into the crew: what they built on it goes back into their bag (floors, walls,
+-- towers, torches; the starter floors were free), the old raft goes away and its spot is free again. Their boats are
+-- items in their bag, so BoatService moors them at the crew raft by itself. A crew leader without a raft (after
+-- leaving a crew) gets a fresh starter raft. Runs on every crew change; the state decides, not the order of events.
+local STARTER_CELLS: { [string]: boolean } = { ["0,0"] = true }
+for _, list in { Config.RAFT_START_PIECES, Config.RAFT_CREW_SPAWN_CELLS, { Config.RAFT_HEARTH_CELL, Config.RAFT_KITCHEN_CELL } } do
+	for _, cell in list do
+		STARTER_CELLS[`{cell[1]},{cell[2]}`] = true
+	end
+end
+local function refundRaft(player: Player, raft: Model)
+	for _, piece in raft:GetChildren() do
+		local pieceType = piece:GetAttribute("PieceType")
+		if piece:IsA("BasePart") and typeof(pieceType) == "string" then
+			local addonKind = piece:GetAttribute("Addon")
+			if typeof(addonKind) == "string" then
+				InventoryService.Add(player, addonKind, 1)
+			end
+			local torchKind = piece:GetAttribute("Torch")
+			if typeof(torchKind) == "string" then
+				InventoryService.Add(player, torchKind, 1)
+			end
+			local cell = `{piece:GetAttribute("GridX")},{piece:GetAttribute("GridZ")}`
+			local info = (Config.RAFT_PIECES :: any)[pieceType]
+			if not FIXED[pieceType] and not STARTER_CELLS[cell] and info then
+				for item, n in info.Cost or {} do
+					InventoryService.Add(player, item, n)
+				end
+			end
+		end
+	end
+end
+local function foldIntoCrew(player: Player)
+	if player.Parent ~= Players then
+		return
+	end
+	local crew = CrewService.GetCrewOf(player)
+	if not crew then
+		return
+	end
+	local own = raftByUserId[player.UserId]
+	if crew.Leader ~= player then
+		local crewRaft = raftByUserId[crew.Leader.UserId]
+		if own and own ~= crewRaft and crewRaft and crewRaft.Parent then
+			refundRaft(player, own)
+			raftByUserId[player.UserId] = nil
+			local slot = slotByUserId[player.UserId]
+			if slot then
+				usedSlots[slot] = nil
+			end
+			slotByUserId[player.UserId] = nil
+			own:Destroy()
+		end
+	elseif not own and added[player] then
+		-- a leader (solo again) needs a raft to stand on; a moment later, so a leaving leader's raft can pass to them
+		-- first (passRaftToNewLeader runs deferred too)
+		task.delay(0.5, function()
+			if raftByUserId[player.UserId] or not added[player] or player.Parent ~= Players then
+				return
+			end
+			local now = CrewService.GetCrewOf(player)
+			if not now or now.Leader ~= player then
+				return
+			end
+			createRaft(player)
+			if player:GetAttribute("InLobby") ~= true and player.Character then
+				task.spawn(moveOntoRaft, player, player.Character)
+			end
+		end)
+	end
+end
+
 local function onPlayerAdded(player: Player)
-	if raftByUserId[player.UserId] then
+	if added[player] then
 		return -- already set up (PlayerAdded and the Start() loop can both see a new player)
 	end
-	createRaft(player)
+	added[player] = true
+	if not raftByUserId[player.UserId] then
+		createRaft(player)
+	end
 	player.CharacterAdded:Connect(function(character)
 		moveOntoRaft(player, character)
 	end)
 	if player.Character then
 		task.spawn(moveOntoRaft, player, player.Character)
 	end
+	task.defer(foldIntoCrew, player) -- back into a held crew seat (CrewService): no raft of their own
 end
 
 local function onPlayerRemoving(player: Player)
 	-- No offline raids (design.md §5): the raft leaves with its owner.
 	-- A leader's raft stays with the crew instead (passRaftToNewLeader).
 	-- TODO(saves): SaveService should call RaftService.GetLayout(player) before this runs.
-	-- Decided (docs/decisions.md): a leader who uses "Leave" but stays in the server keeps their raft; the
-	-- crew moves to the new leader's own raft on its next respawn.
+	-- Changed 2026-12-12 (docs/decisions.md): a leader who uses "Leave" but stays hands the raft to the crew's new
+	-- leader (RaftService.HandOver) and gets a fresh starter raft (foldIntoCrew).
 	lastAction[player] = nil
+	added[player] = nil
 	local raft = raftByUserId[player.UserId]
 	raftByUserId[player.UserId] = nil
 	local wasLeader = player:GetAttribute("CrewLeaderId") == player.UserId
@@ -1131,6 +1224,16 @@ function RaftService.MoveOntoRaft(player: Player)
 	if player.Character then
 		task.spawn(moveOntoRaft, player, player.Character)
 	end
+end
+
+-- CrewService: a leader pressed Leave but stays in the server: the crew keeps the raft (the new leader owns it now);
+-- the leaver gets a fresh starter raft on their own crew change (foldIntoCrew).
+function RaftService.HandOver(from: Player, heir: Player): boolean
+	local raft = raftByUserId[from.UserId]
+	if not raft or from == heir then
+		return false
+	end
+	return handOver(from, heir, raft)
 end
 
 function RaftService.GetRaftOf(player: Player): Model?
@@ -1369,6 +1472,14 @@ function RaftService.Start()
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
 	end
+	CrewService.CrewChanged:Connect(function(player: Player)
+		task.defer(function()
+			-- everyone in that crew (a leader change touches them all), after this event's other handlers
+			for _, member in CrewService.GetMembers(player) do
+				foldIntoCrew(member)
+			end
+		end)
+	end)
 	-- B-AI: decoration meshes load in the background; decorations placed before that are redrawn with the mesh.
 	task.spawn(function()
 		DecorLook.Load()

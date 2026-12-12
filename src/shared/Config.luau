@@ -738,7 +738,7 @@ local Config = {
 	-- never be dropped is BAG_NO_DROP (a learned skill; packs and the Missing board are blocked in InventoryService).
 	BAG_NO_DROP = { GullTraining = true },
 	MEDKIT_USE_BELOW = 100, -- the bag's Use button heals with a Medkit while health is under this percent (it still saves you by itself)
-	BAG_KEPT = { Coins = true, Medkit = true, ScubaGear = true, AirTank = true, Slingshot = true, GullTraining = true },
+	BAG_KEPT = { Coins = true, Medkit = true, ScubaGear = true, AirTank = true, Slingshot = true, GullTraining = true, LockPick = true },
 	-- Item sections (brother A 2026-12-11: "limit what goes in backpack and can be picked up in hand (like for pc have to
 	-- use 1-0) and can grab, not limit but like section"). Every item is in exactly ONE (ItemInfo.Section):
 	--   "Hand"     held and picked on the hotbar (PC 1-0, pad bumpers, tap the slot): tools, weapons, the five build
@@ -1035,7 +1035,37 @@ local Config = {
 	-- a low seat with knees bent forward, holds a boat steering handlebar in front of the chest with both hands...")
 	BOAT_DRIVE_ANIM = "rbxassetid://89696119956746",
 	BOAT_ORDER = { "Dinghy", "JetSki", "Airboat" }, -- mooring order along the raft's east edge
-	BOAT_RETURN_SECONDS = 90, -- left empty this long away from the raft: it drifts home
+	BOAT_RETURN_SECONDS = 90, -- left empty this long further than BOAT_RETURN.FarStuds from the raft: it comes home
+	-- Boats come home (brother A 2026-12-12 "boats spawn back at raft if you are at raft and it isn't or too far away
+	-- for too long, unless another crew member gets on it"; BoatService). Never while anyone sits in it. Home = fade out,
+	-- a splash, fade back in at its mooring (FadeSeconds each way). Studs from its mooring; seconds.
+	BOAT_RETURN = {
+		NearStuds = 40, -- closer than this to its mooring counts as "at the raft" already
+		OwnerAtRaftStuds = 45, -- the owner (has the boat in their bag) stands this close to the mooring...
+		OwnerAtRaftSeconds = 3, -- ...this long, and the boat is away: it comes home
+		EmptySeconds = 10, -- and the boat has been empty at least this long (a crewmate who just hopped off isn't stranded)
+		CrewNearStuds = 25, -- a crewmate standing this close to the boat keeps it there (about to get back on)
+		FarStuds = 400, -- further than this...
+		StolenSeconds = 15, -- a stolen boat its thief left goes home after this long (any distance)
+		FadeSeconds = 0.6,
+	},
+	-- Boat theft (same ask: "they can only hijack the boat if they have lock pick ... anti theft and alarm"). Only a
+	-- player from another crew with a Lock Pick (found in Lockboxes and Gold Safes: CHEST_TIERS LockPickChance) can take
+	-- a boat: hold the "Pick" prompt Hold[boat] seconds. The first try only beeps (a warning, nothing happens); trying
+	-- again within WarnMemory seconds sets the alarm off and the thief takes the wheel (the pick is used up). The alarm:
+	-- siren, flashing lights and a 🚨 over the boat for everyone within SeeStuds; the boat's crew get a 🚨 and an arrow
+	-- on screen wherever they are. It rings AlarmSeconds, and stays on while the thief is aboard.
+	BOAT_THEFT = {
+		Hold = { Dinghy = 1.5, JetSki = 2.5, Airboat = 3.5 } :: { [string]: number },
+		PromptStuds = 10,
+		WarnMemory = 60,
+		TryCooldown = 1,
+		AlarmSeconds = 12,
+		SeeStuds = 220,
+		MaxPicks = 3, -- most Lock Picks one player carries
+		BeepSound = "rbxassetid://7743999789", -- "countdown-beep" (already used by LobbyHud)
+		SirenSound = "rbxassetid://9114024787", -- Damage Zone Alarm 2 (already our flood siren)
+	},
 	BOAT_BOUNCE = 0.35, -- hitting land or a wall throws you back this much of your speed
 	-- Crash (brother A 2026-12-10: "when going too fast and crash with no brakes you fly off and take a bit damage,
 	-- which should be easy to prevent"): hit land or a wall faster than this share of the boat's top speed and every
@@ -1890,8 +1920,9 @@ local Config = {
 		-- 2026-12-09 brother A "coins way less easy, high amounts for longer play, not hardcore": a dive of 4-5 crates
 		-- buys a Supply Drop; a Medkit takes a few dives over a couple of days.
 		Crate = { Coins = { 2, 4 }, Respawn = 600, Hold = 1, Gives = "Slingshot", Color = Color3.fromRGB(196, 140, 80), Glow = Color3.fromRGB(255, 220, 150), Title = "Crate" },
-		Lockbox = { Coins = { 6, 9 }, Respawn = 900, Hold = 1, Gives = "FlareGun", Color = Color3.fromRGB(70, 140, 220), Glow = Color3.fromRGB(120, 200, 255), Title = "Lockbox" },
-		Safe = { Coins = { 18, 26 }, Respawn = 1500, Hold = 2, Gives = "PipeBlaster", Color = Color3.fromRGB(240, 190, 40), Glow = Color3.fromRGB(255, 220, 80), Title = "Gold Safe" },
+		-- LockPickChance: after the first find, an opening also gives a Lock Pick this often (BOAT_THEFT)
+		Lockbox = { Coins = { 6, 9 }, Respawn = 900, Hold = 1, Gives = "FlareGun", LockPickChance = 0.2,Color = Color3.fromRGB(70, 140, 220), Glow = Color3.fromRGB(120, 200, 255), Title = "Lockbox" },
+		Safe = { Coins = { 18, 26 }, Respawn = 1500, Hold = 2, Gives = "PipeBlaster", LockPickChance = 0.5,Color = Color3.fromRGB(240, 190, 40), Glow = Color3.fromRGB(255, 220, 80), Title = "Gold Safe" },
 		-- Dive locker (brother A 2026-12-09 "find something in the water that helps you breathe a lot longer"): in a
 		-- sunken house at the places a diver would keep gear (DIVE_LOCKER_PLACES). Gives Scuba Gear once (kept for
 		-- good: air lasts DIVE.ScubaDrain times longer); after that a few coins like a lockbox.

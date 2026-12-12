@@ -15,7 +15,16 @@
 --    boats between those and sets their look each frame. The server moves its own copy 10 times a second.
 --  * Looks: plain parts, or a Studio AI mesh when the place has one (MapTemplates model tagged "BoatLook", attribute
 --    Kind = the boat, optional Yaw degrees to turn its bow to -Z); the plain parts then hide, the seats stay.
---  * Left empty far away for BOAT_RETURN_SECONDS, it drifts home to its mooring.
+--  * Coming home (Config.BOAT_RETURN, brother A 2026-12-12): never while anyone sits in it. It fades out, splashes
+--    and fades back in at its mooring when an owner (has it in their bag) stands at the raft and it is away, or when it
+--    sat empty further than FarStuds for BOAT_RETURN_SECONDS, or StolenSeconds after a thief left it. A crewmate
+--    standing by it keeps it where it is. Model attributes FadeOutAt / FadeInAt (server time) let clients fade it.
+--  * Crew + markers: model attribute CrewId = the crew whose raft it is (BoatMarks.client shows the owner the boat's
+--    icon over it, crewmates an arrow, everyone else nothing; it also hides Drive / Ride from other crews).
+--  * Theft (Config.BOAT_THEFT): "PickPrompt" on the wheel, shown only to other crews holding a Lock Pick. Server
+--    checks crew, pick, distance, the hold time, the cooldown. First try: model attribute WarnAt (a beep). Next try
+--    within WarnMemory: AlarmUntil (siren, lights, 🚨 for everyone near, 🚨 + arrow for the crew), the pick is used and
+--    the thief takes the wheel. A stolen boat comes home by the return rules once the thief gets off.
 --  * Water: a wake behind, bow spray when fast or sliding, a big splash and a splash sound on a bump.
 --  * Crash: a bump faster than BOAT_CRASH_FRACTION of top speed throws every rider off (Remotes.BoatCrash tells
 --    their client to fly) and takes BOAT_CRASH_DAMAGE. Easy to avoid: the model's attribute SlowDown turns true
@@ -39,6 +48,7 @@ local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Lig
 local DinghyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DinghyLook"))
 local BoatSim = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoatSim"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
+local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
 local BoatService = {}
 
@@ -61,8 +71,17 @@ type Boat = {
 	drivePos: Vector3, -- where it put the boat
 	boostUntil: number, -- server time the current boost ends (Config.BOAT_BOOST)
 	boostReady: number, -- server time the next boost is allowed
+	returning: boolean, -- fading out on its way home (Config.BOAT_RETURN)
+	checkedAt: number, -- os.clock of the last return check
+	ownerAtSince: number, -- os.clock an owner started standing at the raft while the boat was away (0 = not)
+	thief: Player?, -- a player of another crew who picked the lock and sits at the wheel
+	stolenLeftAt: number, -- os.clock the thief got off (0 = not stolen)
+	warned: { [Player]: number }, -- os.clock of each player's first (warning) try
 }
 local boats: { [Model]: { [string]: Boat } } = {}
+local forced: { [Model]: { [string]: boolean } } = {} -- Studio tests: a boat kept without an owner (BoatDebug)
+local holdStart: { [Player]: number } = {} -- os.clock a Pick hold began (the server times it too)
+local lastTry: { [Player]: number } = {}
 local byModel: { [Model]: Boat } = {}
 local folder: Folder
 local crashEvent: RemoteEvent
@@ -327,6 +346,16 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 	drive.MaxActivationDistance = 12
 	drive.RequiresLineOfSight = false
 	drive.Parent = seat
+	-- Pick (another crew's Lock Pick; BoatMarks.client shows it only to them): a hold, longer on better boats
+	local pick = Instance.new("ProximityPrompt")
+	pick.Name = "PickPrompt"
+	pick.ActionText = "Pick"
+	pick.ObjectText = "🔓"
+	pick.HoldDuration = Config.BOAT_THEFT.Hold[kind] or 2
+	pick.MaxActivationDistance = Config.BOAT_THEFT.PromptStuds
+	pick.RequiresLineOfSight = false
+	pick.Enabled = true -- while the wheel is free; each screen hides it unless it may pick (BoatMarks.client)
+	pick.Parent = seat
 	for _, s in m:GetChildren() do
 		if s:IsA("Seat") then
 			local ride = drive:Clone()
@@ -431,6 +460,9 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 end
 
 local function owns(raft: Model, kind: string): boolean
+	if forced[raft] and forced[raft][kind] then
+		return true
+	end
 	for _, p in Players:GetPlayers() do
 		if RaftService.GetPlayRaft(p) == raft and ((p:GetAttribute(`Item_{kind}`) :: number?) or 0) > 0 then
 			return true
@@ -440,8 +472,8 @@ local function owns(raft: Model, kind: string): boolean
 end
 
 local function sitIn(player: Player, seat: Seat | VehicleSeat, b: Boat)
-	if RaftService.GetPlayRaft(player) ~= b.raft then
-		return -- only the crew uses the crew's boat
+	if RaftService.GetPlayRaft(player) ~= b.raft or b.returning then
+		return -- only the crew uses the crew's boat (another crew needs a Lock Pick: tryPick)
 	end
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if hum and hum.Health > 0 and not seat.Occupant and not hum.SeatPart then
@@ -449,14 +481,26 @@ local function sitIn(player: Player, seat: Seat | VehicleSeat, b: Boat)
 	end
 end
 
-local function make(raft: Model, kind: string)
-	local home = mooring(raft, kind)
+local function anyAboard(b: Boat): boolean
+	for _, s in b.model:GetChildren() do
+		if (s:IsA("Seat") or s:IsA("VehicleSeat")) and s.Occupant ~= nil then
+			return true
+		end
+	end
+	return false
+end
+
+local tryPick: (Player, Boat) -> () -- below
+local checkReturn: (Boat, number) -> ()
+
+local function make(raft: Model, kind: string, at: CFrame?): Boat?
+	local home = at or mooring(raft, kind)
 	if not home then
-		return
+		return nil
 	end
 	local model, seat = build(raft, kind, home)
 	local _, yaw, _ = home:ToOrientation()
-	local b: Boat = { raft = raft, kind = kind, model = model, seat = seat, sim = BoatSim.New(home.Position, yaw), home = home, idleSince = os.clock(), sentAt = 0, posedAt = 0, free = BoatSim.Free(model, SEA_Y), driveT = 0, driveAt = 0, drivePos = home.Position, boostUntil = 0, boostReady = 0 }
+	local b: Boat = { raft = raft, kind = kind, model = model, seat = seat, sim = BoatSim.New(home.Position, yaw), home = home, idleSince = os.clock(), sentAt = 0, posedAt = 0, free = BoatSim.Free(model, SEA_Y), driveT = 0, driveAt = 0, drivePos = home.Position, boostUntil = 0, boostReady = 0, returning = false, checkedAt = 0, ownerAtSince = 0, thief = nil, stolenLeftAt = 0, warned = {} }
 	boats[raft] = boats[raft] or {}
 	boats[raft][kind] = b
 	byModel[model] = b
@@ -469,7 +513,14 @@ local function make(raft: Model, kind: string)
 			end)
 			sitPart:GetPropertyChangedSignal("Occupant"):Connect(function()
 				prompt.Enabled = sitPart.Occupant == nil
+				if not anyAboard(b) then
+					b.idleSince = os.clock() -- empty from now (Config.BOAT_RETURN.EmptySeconds)
+				end
 				if sitPart == (seat :: any) then
+					local pickPrompt = seat:FindFirstChild("PickPrompt") :: ProximityPrompt?
+					if pickPrompt then
+						pickPrompt.Enabled = seat.Occupant == nil
+					end
 					b.driveT, b.driveAt = 0, 0 -- a new driver starts fresh
 					if b.boostUntil > workspace:GetServerTimeNow() then
 						b.boostUntil = 0 -- a boost ends when its driver gets out (the cooldown stays)
@@ -478,10 +529,26 @@ local function make(raft: Model, kind: string)
 					if seat.Occupant == nil then
 						b.idleSince = os.clock()
 					end
+					local thief = b.thief
+					if thief and not (seat.Occupant and seat.Occupant.Parent == thief.Character) then
+						b.thief = nil -- the thief got off: it goes home (StolenSeconds)
+						b.stolenLeftAt = os.clock()
+						model:SetAttribute("Thief", nil)
+					end
 				end
 			end)
 		end
 	end
+	local pick = seat:FindFirstChild("PickPrompt") :: ProximityPrompt?
+	if pick then
+		pick.PromptButtonHoldBegan:Connect(function(player)
+			holdStart[player] = os.clock()
+		end)
+		pick.Triggered:Connect(function(player)
+			tryPick(player, b)
+		end)
+	end
+	return b
 end
 
 local function remove(raft: Model, kind: string)
@@ -490,6 +557,9 @@ local function remove(raft: Model, kind: string)
 	if b then
 		byModel[b.model] = nil
 		b.model:Destroy()
+		if forced[raft] then
+			forced[raft][kind] = nil
+		end
 		list[kind] = nil
 	end
 end
@@ -537,6 +607,144 @@ local function splash(b: Boat, speedFrac: number)
 	end
 end
 
+-- Home: fade out with a splash, then back at the mooring and fade in (clients fade on FadeOutAt / FadeInAt). Nothing on
+-- it is lost: nobody is aboard (checked again right before the move) and the boat is the same model.
+local function goHome(b: Boat)
+	if b.returning then
+		return
+	end
+	b.returning = true
+	b.ownerAtSince = 0
+	b.model:SetAttribute("FadeOutAt", workspace:GetServerTimeNow())
+	splash(b, 0.5)
+	task.delay(Config.BOAT_RETURN.FadeSeconds, function()
+		b.returning = false
+		if not b.model.Parent then
+			return
+		end
+		if anyAboard(b) then
+			b.model:SetAttribute("FadeInAt", workspace:GetServerTimeNow()) -- someone got on just now: it stays
+			return
+		end
+		local _, yaw, _ = b.home:ToOrientation()
+		b.sim = BoatSim.New(b.home.Position, yaw)
+		b.idleSince = os.clock()
+		b.thief, b.stolenLeftAt = nil, 0
+		b.model:SetAttribute("Thief", nil)
+		local serverNow = workspace:GetServerTimeNow()
+		b.model:PivotTo(BoatSim.Pose(b.sim, Config.BOATS[b.kind], serverNow, HULL_Y))
+		b.posedAt = os.clock()
+		b.sentAt = 0 -- tell every screen right away
+		b.model:SetAttribute("FadeInAt", serverNow)
+		splash(b, 0.5)
+	end)
+end
+
+local function rootOf(p: Player): BasePart?
+	local char = p.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+checkReturn = function(b: Boat, now: number)
+	if b.returning then
+		return
+	end
+	local R = Config.BOAT_RETURN
+	local home = b.home.Position
+	local pos = b.sim.pos
+	local away = Vector3.new(pos.X - home.X, 0, pos.Z - home.Z).Magnitude
+	if anyAboard(b) or away <= R.NearStuds then
+		b.ownerAtSince = 0
+		if away <= R.NearStuds then
+			b.stolenLeftAt = 0 -- back home by hand: not stolen any more
+		end
+		return
+	end
+	local crewNear, ownerAt = false, false
+	for _, p in Players:GetPlayers() do
+		local root = rootOf(p)
+		if root and RaftService.GetPlayRaft(p) == b.raft then
+			if (root.Position - pos).Magnitude <= R.CrewNearStuds then
+				crewNear = true
+			end
+			if ((p:GetAttribute(`Item_{b.kind}`) :: number?) or 0) > 0 and (root.Position - home).Magnitude <= R.OwnerAtRaftStuds then
+				ownerAt = true
+			end
+		end
+	end
+	if crewNear then
+		b.ownerAtSince = 0
+		return -- a crewmate is right by it (about to get back on)
+	end
+	if b.stolenLeftAt > 0 and now - b.stolenLeftAt >= R.StolenSeconds then
+		goHome(b)
+		return
+	end
+	if ownerAt then
+		if b.ownerAtSince == 0 then
+			b.ownerAtSince = now
+		end
+		if now - b.ownerAtSince >= R.OwnerAtRaftSeconds and now - b.idleSince >= R.EmptySeconds then
+			goHome(b)
+			return
+		end
+	else
+		b.ownerAtSince = 0
+	end
+	if away > R.FarStuds and now - b.idleSince >= Config.BOAT_RETURN_SECONDS then
+		goHome(b)
+	end
+end
+
+-- Another crew's player holds "Pick" on the wheel (Config.BOAT_THEFT). The server checks everything again.
+tryPick = function(player: Player, b: Boat)
+	local T = Config.BOAT_THEFT
+	local now = os.clock()
+	local began = holdStart[player]
+	holdStart[player] = nil
+	if not CanAct.Check(player) or b.returning or not b.model.Parent then
+		return
+	end
+	if RaftService.GetPlayRaft(player) == b.raft then
+		return -- your own crew's boat: just Drive
+	end
+	if InventoryService.Get(player, "LockPick") <= 0 then
+		return
+	end
+	if now - (lastTry[player] or 0) < T.TryCooldown then
+		return
+	end
+	local hold = T.Hold[b.kind] or 2
+	if not began or now - began < hold * 0.8 or now - began > hold + 10 then
+		return -- held long enough (a made-up trigger without the hold does nothing)
+	end
+	local root = rootOf(player)
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not root or not hum or hum.Health <= 0 or hum.SeatPart or (root.Position - b.seat.Position).Magnitude > T.PromptStuds + 4 then
+		return
+	end
+	if b.seat.Occupant then
+		return
+	end
+	lastTry[player] = now
+	local serverNow = workspace:GetServerTimeNow()
+	local first = b.warned[player]
+	if not first or now - first > T.WarnMemory then
+		b.warned[player] = now -- the first try: a warning beep, nothing opens
+		b.model:SetAttribute("WarnAt", serverNow)
+		return
+	end
+	-- tried again: the alarm goes off and the lock gives
+	b.warned[player] = nil
+	InventoryService.Remove(player, "LockPick", 1)
+	b.model:SetAttribute("AlarmUntil", serverNow + T.AlarmSeconds)
+	b.model:SetAttribute("Thief", player.UserId)
+	b.thief = player
+	b.stolenLeftAt = 0
+	b.seat:Sit(hum)
+end
+
 local function stepBoat(b: Boat, dt: number, now: number, serverNow: number)
 	local info = Config.BOATS[b.kind]
 	local seat = b.seat
@@ -555,12 +763,19 @@ local function stepBoat(b: Boat, dt: number, now: number, serverNow: number)
 		end
 		sim.bumpAt = serverNow
 	end
-	-- empty and far from home for a while: drift back to the mooring
-	if not driving and (sim.pos - b.home.Position).Magnitude > 30 and now - b.idleSince > Config.BOAT_RETURN_SECONDS then
-		local _, yaw, _ = b.home:ToOrientation()
-		b.sim = BoatSim.New(b.home.Position, yaw)
+	-- coming home (Config.BOAT_RETURN), checked twice a second
+	if now - b.checkedAt >= 0.5 then
+		b.checkedAt = now
+		checkReturn(b, now)
 		sim = b.sim
-		b.idleSince = now
+	end
+	-- the alarm rings on while the thief is at the wheel
+	local thief = b.thief
+	if thief and seat.Occupant and seat.Occupant.Parent == thief.Character then
+		local alarm = b.model:GetAttribute("AlarmUntil")
+		if typeof(alarm) ~= "number" or alarm - serverNow < 2 then
+			b.model:SetAttribute("AlarmUntil", serverNow + 4)
+		end
 	end
 	-- tell every screen where it is (they glide between these); a resting boat only twice a second
 	local H = Config.BOAT_HANDLING
@@ -771,7 +986,70 @@ function BoatService.Init()
 	seatEvent.OnServerEvent:Connect(onSeat)
 	Players.PlayerRemoving:Connect(function(p)
 		lastSwap[p] = nil
+		holdStart[p] = nil
+		lastTry[p] = nil
+		for _, list in boats do
+			for _, b in list do
+				b.warned[p] = nil
+			end
+		end
 	end)
+	-- Studio tests only: ServerStorage.BoatDebug (BOAT_THEFT / BOAT_RETURN with one player).
+	--   ("Fake", position, kind) -> boat model of a made-up other crew (CrewId "FAKE") at that spot
+	--   ("Force", raft, kind, on) keeps a boat on a raft without an owner; ("Make", raft, kind) builds it now
+	--   ("Home", model) sends it home; ("Move", model, position, idleSeconds); ("Alarm", model, seconds); ("State", model)
+	if RunService:IsStudio() then
+		local debug = Instance.new("BindableFunction")
+		debug.Name = "BoatDebug"
+		debug.OnInvoke = function(command: string, a: any, b2: any, c: any): any
+			if command == "Fake" then
+				local raft = Instance.new("Model")
+				raft.Name = "Raft_Fake"
+				raft:SetAttribute("CrewId", "FAKE")
+				local floor = part(raft, "0,0", Vector3.new(8, 1, 8), CFrame.new(a.X, SEA_Y - 0.4, a.Z), WOOD, Enum.Material.WoodPlanks)
+				floor:SetAttribute("GridX", 0)
+				floor:SetAttribute("GridZ", 0)
+				raft.Parent = workspace
+				forced[raft] = { [b2] = true }
+				local made = make(raft, b2) :: Boat
+				made.model:SetAttribute("CrewId", "FAKE")
+				return made.model
+			elseif command == "Force" then
+				forced[a] = forced[a] or {}
+				forced[a][b2] = if c then true else nil
+				return true
+			elseif command == "Make" then
+				forced[a] = forced[a] or {}
+				forced[a][b2] = true
+				if not (boats[a] and boats[a][b2]) then
+					make(a, b2)
+				end
+				return boats[a][b2].model
+			end
+			local boat = byModel[a]
+			if not boat then
+				return nil
+			end
+			if command == "Move" then -- (model, position): drop it there, empty, as if left there
+				boat.sim.pos = Vector3.new(b2.X, boat.sim.pos.Y, b2.Z)
+				boat.sim.vel = Vector3.zero
+				boat.idleSince = os.clock() - (c or 0)
+				boat.posedAt = 0
+				boat.sentAt = 0
+				return true
+			elseif command == "Home" then
+				goHome(boat)
+				return true
+			elseif command == "Alarm" then
+				boat.model:SetAttribute("AlarmUntil", workspace:GetServerTimeNow() + (b2 or 10))
+				return true
+			elseif command == "State" then
+				return { returning = boat.returning, thief = boat.thief and boat.thief.Name, stolenLeftAt = boat.stolenLeftAt, idle = os.clock() - boat.idleSince, away = (boat.sim.pos - boat.home.Position).Magnitude, ownerAtSince = boat.ownerAtSince }
+			end
+			return nil
+		end
+		debug.Parent = game:GetService("ServerStorage")
+	end
 end
 
 function BoatService.Start()
@@ -787,6 +1065,17 @@ function BoatService.Start()
 				end
 				if not raft.Parent then
 					boats[raft] = nil
+				end
+			end
+			-- each boat knows its crew (BoatMarks.client: icon for owners, arrow for crewmates, nothing for others)
+			for raft, list in boats do
+				local ownerId = raft:GetAttribute("OwnerUserId")
+				local owner = if typeof(ownerId) == "number" then Players:GetPlayerByUserId(ownerId) else nil
+				local crewId = if owner then owner:GetAttribute("CrewId") else raft:GetAttribute("CrewId")
+				for _, b in list do
+					if b.model:GetAttribute("CrewId") ~= crewId then
+						b.model:SetAttribute("CrewId", crewId)
+					end
 				end
 			end
 			for _, raft in if rafts then rafts:GetChildren() else {} do
