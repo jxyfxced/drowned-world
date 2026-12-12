@@ -461,6 +461,13 @@ local function start(raft: Model, kind: string): boolean
 	startedEvent:Fire(raft, kind)
 
 	task.spawn(function()
+		-- A fog morning is an eerie calm (Config.FOG_DAY): nothing starts until the fog lifts.
+		while workspace:GetAttribute("FogDay") == true and stillOn(a, token) do
+			task.wait(2)
+		end
+		if not stillOn(a, token) then
+			return
+		end
 		-- some events wait for their hour (the jelly bloom comes at dusk)
 		if not OWN_KINDS[kind] then
 			SeaEventsService.WaitForStart(kind, function(): boolean

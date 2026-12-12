@@ -10,6 +10,7 @@
 -- 4. Cutscenes (player attribute "InCutscene") get thicker far haze and blur so the edge of the world never shows.
 -- RandomEvent.client tweens the Atmosphere during Fog/Storm; while an event runs (Player attribute "ActiveEvent")
 -- and for LOOK_EVENT_HOLD seconds after, this script leaves Atmosphere density/haze alone.
+-- Fog days (workspace attribute FogDay, DayCycleService) blend the air to Config.FOG_DAY.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -146,7 +147,20 @@ local function duskK(t: number): (number, number)
 	return math.max(0, 1 - math.abs(t - 6.3) / 1), math.max(0, 1 - math.abs(t - 18.2) / 1.2)
 end
 
+-- Fog days (Config.FOG_DAY, workspace attribute FogDay): the air blends to thick, still grey fog and back.
+local FOG = Config.FOG_DAY
+local fogK = 0
+local lastFogAt = os.clock()
+local function stepFog()
+	local now = os.clock()
+	local dt = now - lastFogAt
+	lastFogAt = now
+	local want = if workspace:GetAttribute("FogDay") == true then 1 else 0
+	fogK += math.clamp(want - fogK, -dt / FOG.BlendSeconds, dt / FOG.BlendSeconds)
+end
+
 local function apply()
+	stepFog()
 	local a, b, f = around(Lighting.ClockTime % 24)
 	local clock = Lighting.ClockTime % 24
 	local n = nightK(clock)
@@ -165,8 +179,9 @@ local function apply()
 	atmosphere.Decay = a.Decay:Lerp(b.Decay, f)
 	atmosphere.Glare = lerp(a.Glare, b.Glare, f)
 	if not eventActive() then
-		atmosphere.Density = lerp(a.Density, b.Density, f)
-		atmosphere.Haze = lerp(a.Haze, b.Haze, f)
+		atmosphere.Density = lerp(lerp(a.Density, b.Density, f), FOG.Density, fogK)
+		atmosphere.Haze = lerp(lerp(a.Haze, b.Haze, f), FOG.Haze, fogK)
+		atmosphere.Color = atmosphere.Color:Lerp(FOG.Color, fogK)
 	end
 	lookGrade.TintColor = a.Tint:Lerp(b.Tint, f)
 	lookGrade.Saturation = lerp(a.Sat, b.Sat, f)

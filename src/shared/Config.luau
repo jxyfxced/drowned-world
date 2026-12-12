@@ -4971,6 +4971,10 @@ local Config = {
 		ShowSeconds = 20,
 		BossNames = { Boss1 = "Shellback", BigSal = "Big Sal", Iggy = "Iggy Rex", BigLid = "Big Lid", Fin = "Fin", Neon = "Neon" },
 	},
+	-- Fog days (kept idea 11): some mornings (Chance, never day 1) start in thick, still fog that lifts at ClearAt
+	-- (share of the daytime). DayCycleService sets workspace attribute "FogDay"; Look.client blends the air to
+	-- Density/Haze/Color; no sea event starts while it lasts (RandomEventService waits): an eerie calm.
+	FOG_DAY = { Chance = 0.2, ClearAt = 0.35, Density = 0.62, Haze = 2.6, Color = Color3.fromRGB(196, 204, 210), BlendSeconds = 6 },
 	WELL_FED = { Above = 0.8, RegenMult = 3, DodgeCooldownMult = 0.6 },
 	-- Warm by the fire (SurvivalService): at night, within Radius studs of your raft's lit campfire = "Warm": you heal
 	-- HealPerSec (even when hungry) and glow warm orange (WellFed.client).

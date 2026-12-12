@@ -1,7 +1,8 @@
 --!strict
 -- Server-wide day/night clock.
 -- Publishes state on workspace attributes so every client can read it:
---   ServerDay (number), IsNight (boolean), CycleProgress (0..1 through the current day+night)
+--   ServerDay (number), IsNight (boolean), CycleProgress (0..1 through the current day+night),
+--   FogDay (true on a foggy morning until the fog lifts, Config.FOG_DAY)
 -- NOTE: each crew's own day count (harbor saves) belongs in CrewService; see design.md §6.
 
 local Lighting = game:GetService("Lighting")
@@ -17,6 +18,7 @@ local nightEnded = Instance.new("BindableEvent")
 DayCycleService.NightEnded = nightEnded.Event
 
 local serverDay = 1
+local fogRng = Random.new()
 local elapsed = 0
 
 local function setLighting(isNight: boolean, phaseProgress: number)
@@ -34,6 +36,7 @@ function DayCycleService.StartRun()
 	elapsed = 0
 	serverDay = 1
 	workspace:SetAttribute("ServerDay", serverDay)
+	workspace:SetAttribute("FogDay", nil)
 end
 
 function DayCycleService.Init()
@@ -58,7 +61,18 @@ function DayCycleService.Start()
 			elapsed -= cycleLength
 			serverDay += 1
 			workspace:SetAttribute("ServerDay", serverDay)
+			-- Fog days (Config.FOG_DAY): some mornings start in still fog that lifts later in the day.
+			workspace:SetAttribute("FogDay", if fogRng:NextNumber() < Config.FOG_DAY.Chance then true else nil)
 			nightEnded:Fire(serverDay)
+		end
+
+		if workspace:GetAttribute("FogDay") == true and elapsed >= Config.DAY_SECONDS * Config.FOG_DAY.ClearAt then
+			workspace:SetAttribute("FogDay", nil) -- the fog lifts
+		end
+		-- Studio tests only: workspace attribute DebugFog = true starts a fog morning now.
+		if workspace:GetAttribute("DebugFog") == true and RunService:IsStudio() then
+			workspace:SetAttribute("DebugFog", nil)
+			workspace:SetAttribute("FogDay", true)
 		end
 
 		local isNight = elapsed >= Config.DAY_SECONDS
