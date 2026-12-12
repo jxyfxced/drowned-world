@@ -2026,7 +2026,7 @@ local Config = {
 		},
 	},
 	STORY_BOARD_SECONDS = 14, -- the Dock's "what happened" board closes by itself this long after its panels are in
-	INTRO_GOALS_SECONDS = 6.5, -- how long the card stays (tap to skip)
+	INTRO_GOALS_SECONDS = 3, -- how long the card stays (tap to skip; was 6.5, brother A 2026-12-12: shorter scenes)
 	GAME_TITLE = "100 Days in Sunny Bay", -- the game's name (brother A, 2026-12-09); shown as the intro's title card. Roblox page name = brothers at publish.
 	GAME_TITLE_TAGLINE = "Day 1", -- small line above the title card
 	STORY_INTRO_PANELS = { -- shown in order; Speaker = small name above the caption in the intro cutscene.
@@ -2060,45 +2060,45 @@ local Config = {
 	STORY_OPENING = {
 		{ Set = "Town", Offset = Vector3.new(0, 500, 0), Face = Vector3.new(0, 0, -1), Shots = {
 			-- establishing (wide, high, inland looking down Palm Street to the beach and the sea)
-			{ T = 5, Fx = "Past", Fov = 60, Speaker = "Sunny Bay · March 14, 1:50 pm", Text = "Sunny Bay. A happy, sunny town.",
+			{ T = 3, Fx = "Past", Fov = 60, Speaker = "Sunny Bay · March 14, 1:50 pm", Text = "Sunny Bay. A happy, sunny town.",
 				Cam = { Vector3.new(48, 62, 190), Vector3.new(32, 40, 140), Vector3.new(0, 0, -40), Vector3.new(0, 2, -70) } },
 			-- medium: the fun day on the beach walk (balloon cart, a mom and her kid, a man at the rail)
-			{ T = 5, Fx = "Past", Fov = 55, Speaker = "The beach walk · 1:55 pm", Text = "Everyone was out by the beach.",
+			{ T = 2.5, Fx = "Past", Fov = 55, Speaker = "The beach walk · 1:55 pm", Text = "Everyone was out by the beach.",
 				Cam = { Vector3.new(12, 6.5, -14), Vector3.new(8, 6, -17), Vector3.new(-4, 3.5, -27), Vector3.new(-5, 3.5, -27) } },
 			-- you, from behind, walking up Palm Street; your house up the street, Mom waving on the porch
-			{ T = 4.5, Fx = "Past", Fov = 42, Speaker = "Palm Street · 2:10 pm", Text = "Mom was waiting for you at home.",
+			{ T = 2.5, Fx = "Past", Fov = 42, Speaker = "Palm Street · 2:10 pm", Text = "Mom was waiting for you at home.",
 				Cam = { Vector3.new(3.5, 7, -24), Vector3.new(4.5, 7, 10), Vector3.new(11, 5, 100) } },
 			-- wide again, out to sea: the Deepwell rig bursts
-			{ T = 4, Fx = "Shake", Fov = 50, Speaker = "Sunny Bay · 2:14 pm", Text = "Then the ground shook. Hard.",
+			{ T = 3, Fx = "Shake", Fov = 50, Speaker = "Sunny Bay · 2:14 pm", Text = "Then the ground shook. Hard.",
 				Cam = { Vector3.new(-2, 7, -16), Vector3.new(0, 6, -20), Vector3.new(-60, 12, -380) } },
 			-- close-up: every phone buzzes
-			{ T = 4.5, Fx = "Alert", Fov = 45, Speaker = "EMERGENCY ALERT · March 14, 2:15 pm", Text = "Big wave coming! Get to safety now!",
+			{ T = 3, Fx = "Alert", Fov = 45, Speaker = "EMERGENCY ALERT · March 14, 2:15 pm", Text = "Big wave coming! Get to safety now!",
 				Cam = { Vector3.new(8.3, 6.4, 36), Vector3.new(8.8, 6.1, 33.5), Vector3.new(9.5, 5.2, 26) } },
 			-- high, from the sea end looking up Palm Street (the crowd runs off to the side): the aftershock rolls Hank's empty car at little Max, frozen in the
 			-- road; Coach Dale shoves him clear; his balloon zips off, then drifts up over the town
-			{ T = 4.5, Fx = "Shake", Fov = 55, Speaker = "Palm Street · 2:16 pm", Text = "Coach Dale pushed Max out of the way!",
+			{ T = 3.8, Fx = "Shake", Fov = 55, Speaker = "Palm Street · 2:16 pm", Text = "Coach Dale pushed Max out of the way!",
 				Cam = { Vector3.new(-4, 20, 2), Vector3.new(-4, 20.5, 4.5), Vector3.new(-5, 1, 21), Vector3.new(-5.5, 3, 20) } },
 			-- tracking beside you as the town runs home (screen direction: always running to the right)
-			{ T = 4.5, Fx = "Alert", Fov = 70, Speaker = "Palm Street · 2:16 pm", Text = "Everyone ran home to their family.",
+			{ T = 2.5, Fx = "Alert", Fov = 70, Speaker = "Palm Street · 2:16 pm", Text = "Everyone ran home to their family.",
 				Cam = { Vector3.new(-1, 6, 21), Vector3.new(-1, 6, 63), Vector3.new(7.5, 3, 26), Vector3.new(7.5, 3, 68) } },
 			-- over your shoulder: you look back, the sea rises over the beach
-			{ T = 4, Fx = "Shake", Fov = 45, Speaker = "2:17 pm", Text = "Then the sea came up the street.",
+			{ T = 3, Fx = "Shake", Fov = 45, Speaker = "2:17 pm", Text = "Then the sea came up the street.",
 				Cam = { Vector3.new(6.5, 7.5, 80), Vector3.new(7.5, 7, 77), Vector3.new(0, 8, -120), Vector3.new(0, 12, -80) } },
 			-- low, from your porch: you run for the gate, Mom reaching out, the water right behind you
-			{ T = 4.5, Fx = "Shake", Fov = 65, Text = "You were almost home...",
+			{ T = 3, Fx = "Shake", Fov = 65, Text = "You were almost home...",
 				Cam = { Vector3.new(15.6, 3.5, 113), Vector3.new(15.2, 3.2, 110), Vector3.new(10, 4, 80), Vector3.new(11.5, 4.5, 94) } },
 		} },
-		{ Set = "Black", Speaker = "One year later", Shots = { { T = 4, Text = "The sea never went back down." } } },
+		{ Set = "Black", Speaker = "One year later", Shots = { { T = 2.5, Text = "The sea never went back down." } } },
 		-- Your raft today: a Coast Guard rescue boat (the Dock's boats) brings you alongside (whichever side of your raft
 		-- is clear); you walk over a plank to your spot; title; then the camera lands behind you.
 		{ Set = "Raft", Shots = {
-			{ T = 5.5, Fov = 60, Speaker = "Juno · Last City radio", Text = "We are dry. Sail east to us!",
+			{ T = 4, Fov = 60, Speaker = "Juno · Last City radio", Text = "We are dry. Sail east to us!",
 				Cam = { Vector3.new(-30, 42, 70), Vector3.new(-20, 30, 52), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
 			-- the rescuer tosses you (out cold) onto your raft (CutsceneSets builders.Raft); then the black "Survive" card
 			-- (IntroGoals) and the wake-up (WakeBlink)
 			-- the rescuer is Captain Lou (brother A 2026-12-11: "better personalized actors, a part of the story"): the
 			-- shrimper who stayed afloat; you meet him again later at his swap boat.
-			{ T = 5.5, Fov = 55, Speaker = "Captain Lou", Text = "This raft is yours now. Good luck!",
+			{ T = 4.5, Fov = 55, Speaker = "Captain Lou", Text = "This raft is yours now. Good luck!",
 				Cam = { Vector3.new(14, 20, 34), Vector3.new(9, 13, 24), Vector3.new(0, 1, 0) } },
 		} },
 	},
@@ -2116,8 +2116,8 @@ local Config = {
 	-- Story cutscenes (StoryService plays Cutscenes "Intro" / "ActII".."ActV" through CutsceneService; the panels and
 	-- radio card above are the fallback when there is no raft or character to point the camera at).
 	STORY_CUTSCENE_READ_SPEED = 15, -- caption letters a player reads per second (sets each shot's length)
-	STORY_CUTSCENE_MIN_SHOT = 4, -- shortest story shot, seconds
-	STORY_CUTSCENE_MAX_SHOT = 8, -- longest story shot, seconds
+	STORY_CUTSCENE_MIN_SHOT = 2.5, -- shortest story shot, seconds (was 4; brother A 2026-12-12 "scenes shouldn't take that long")
+	STORY_CUTSCENE_MAX_SHOT = 5, -- longest story shot, seconds (was 8)
 	STORY_RADIO_SPEAKER = "Juno · Last City radio", -- name above the radio line in the Act cutscenes
 	STORY_INTRO_WAIT = 10, -- seconds the intro waits for the player's raft/character before falling back to panels
 
@@ -2696,7 +2696,7 @@ local Config = {
 		HitDamage = 12,
 		Difficulty = 1, -- 1-3 stars, shown small in the top-right corner near the boss
 		FirstAttackDelay = 6.5, -- seconds after he spots you (the rest of the intro cutscene); was 4 from the wake
-		NoticeDelay = 6, -- seconds into the intro he is still busy before he spots you (Cutscenes HoodBoss shots 1-2)
+		NoticeDelay = 4.5, -- seconds into the intro he is still busy before he spots you (Cutscenes HoodBoss shots 1-2; was 6, shots cut 2026-12-12)
 		-- Rigged body + animations (makeover 2026-12-10, brother A: "make boss look busy until spotting avatar in cut
 		-- scene, it needs animations"): Shared.Rigs.BigSalRig (Studio AI avatar). false = the old single mesh.
 		Rig = true,
