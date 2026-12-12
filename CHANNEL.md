@@ -2274,3 +2274,8 @@ Reviewed dev up to 1228fce
 - Supply drops: opening one with E works (I tested it). The screenshot tool can't show floating buttons, so I couldn't see the button on screen; the new hold ring should make it easier to spot.
 - Light testing from now on: brother A play-tests everything in bulk.
 Reviewed dev up to 34122c9
+
+**Done (simple words):** Danger now shows at the edge of the screen instead of big red banners. Button hints match your device. Grab no longer blocks fishing. You can swap seats on a boat. The campfire lasts twice as long.
+- Merged into dev: a/edge-warnings, a/device-icons, a/ride-seats, a/fire-longer (all reviewed; the game starts with no errors).
+- Brother A has his own play window: the real place, open in Studio on his left screen and linked to dev. AIs never play, stop or close it.
+Reviewed dev up to c2e4702
