@@ -6,7 +6,8 @@ local Config = {
 	DAY_SECONDS = 180, -- daylight length in real seconds
 	NIGHT_SECONDS = 90, -- night length in real seconds (A-AI 2026-12-10: was 60; the hits run 3 min day + 1.5 min night)
 	-- Night call (NightCall.client, A-AI 2026-12-10): a dusk edge cue (EdgeWarn) + horn, and an "Add wood" arrow over your campfire
-	-- while night is near and the fire won't last till dawn (fuel < LowShare x what it needs).
+	-- while night is near, the fire won't last till dawn (fuel < LowShare x what it needs) AND it goes out within
+	-- SoonSeconds at the night burn (2026-12-11: only when it's really close to out).
 	-- No damage while watching (GearService.IsSafe): a run start is safe this long (opening movie + goals + wake-up run on
 	-- the client, ~70 s for a first run), and every server movie ends with CUTSCENE_SAFE_AFTER more.
 	RUN_START_SAFE_SECONDS = 75,
@@ -17,7 +18,7 @@ local Config = {
 	-- FxCull.client (A-AI 2026-12-10, FPS): sparkles/bubbles in these workspace folders only run within Distance studs of
 	-- your camera (they were ~180 emitters all over the map: 27 fps -> 36 fps in Studio with them off).
 	FX_CULL = { Distance = 160, LiteShare = 0.5, Every = 0.5, Folders = { "Chests", "SeaLoot" } }, -- LiteShare: x Distance once LiteMode is on
-	NIGHT_CALL = { WarnSeconds = 20, ArrowSeconds = 30, BannerSeconds = 5, LowShare = 0.9 }, -- BannerSeconds: how long the dusk edge cue stays
+	NIGHT_CALL = { WarnSeconds = 20, ArrowSeconds = 30, BannerSeconds = 5, LowShare = 0.9, SoonSeconds = 40 }, -- BannerSeconds: how long the dusk edge cue stays
 	TOTAL_DAYS = 500, -- reach the Last City on this day
 	ACT_LENGTH_DAYS = 100, -- a harbor save every 100 days
 
@@ -1158,8 +1159,11 @@ local Config = {
 	FIRE_MAX_FUEL = 100,
 	FIRE_START_FUEL = 60,
 	FIRE_FUEL_PER_PLANK = 20, -- one Plank = this much fuel and this much towards the next level
-	FIRE_BURN_PER_SECOND = 0.4, -- a full fire lasts about a day (250 s)
-	FIRE_NIGHT_BURN_MULT = 2, -- burns twice as fast at night
+	-- Burn (2026-12-11, brother A "fire burns longer"; was 0.4/s day, x2 night: a plank lasted 25 s at night and a full
+	-- fire could not get through one day + night). Now: day 0.2/s, night 0.5/s. One plank = 100 s by day, 40 s at night;
+	-- a whole night costs 45 (~2 planks); a full fire lasts 200 s of night (two nights) or a full day + night (81).
+	FIRE_BURN_PER_SECOND = 0.2, -- by day: a full fire lasts 500 s
+	FIRE_NIGHT_BURN_MULT = 2.5, -- at night 0.5/s: the fire works hardest in the dark
 	FIRE_TICK_SECONDS = 1,
 	FIRE_LEVEL_FED = { 0, 120, 320, 640, 1120, 1800 }, -- total fed to reach level 1..6 (Planks: 6, 16, 32, 56, 90). Doubled 2026-12-11 (brother A: "each fire level should be longer to get to"); was 0, 60, 160, 320, 560, 900
 
