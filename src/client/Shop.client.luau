@@ -42,7 +42,16 @@ end
 local coinBox = Instance.new("TextLabel")
 coinBox.Name = "Coins"
 coinBox.AnchorPoint = Vector2.new(1, 0)
-coinBox.Position = UDim2.new(1, -14, 0, 116)
+-- In the row under the mini map, left of the map-pieces / crowns bar (brother A: money was hidden under the mini map)
+local function coinSpot()
+	local cam = workspace.CurrentCamera
+	local px = (Config :: any).MinimapPx(if cam then cam.ViewportSize.Y else 720)
+	coinBox.Position = UDim2.new(1, -14 - 190 - 8, 0, Config.MINIMAP.Top + px + (if px > 0 then 10 else 2))
+end
+coinSpot()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(coinSpot)
+end
 coinBox.Size = UDim2.fromOffset(120, 40)
 coinBox.BackgroundColor3 = DARK
 coinBox.BackgroundTransparency = 0.15
