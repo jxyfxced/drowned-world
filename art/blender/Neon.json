@@ -1,0 +1,812 @@
+{
+ "name": "Neon",
+ "size_studs": {
+  "target": "about 30 studs tall (bell top to tentacle tips), bell ~20 wide",
+  "actual_xyz_blender": [
+   19.39,
+   19.75,
+   27.9
+  ]
+ },
+ "units": "1 Blender unit = 1 stud; FBX exported at scale 1.0 (if the Roblox 3D Importer shows it 100x off, set its scale unit to Stud)",
+ "facing": "front = Blender -Y; FBX axis_forward -Z, axis_up Y (meant to face Roblox -Z). Character's left = +X = bones ending _L",
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0,
+    0,
+    0
+   ],
+   "tail": [
+    0,
+    0,
+    2
+   ],
+   "head_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "role": "root; place the jellyfish (bell rim is ~5 studs above it)"
+  },
+  {
+   "name": "BellRim",
+   "parent": "Root",
+   "head": [
+    0,
+    0,
+    5
+   ],
+   "tail": [
+    0,
+    0,
+    9.5
+   ],
+   "head_roblox": [
+    -0.0,
+    5.0,
+    0.0
+   ],
+   "role": "lower bell; pulse: move up/down, tilt"
+  },
+  {
+   "name": "BellTop",
+   "parent": "BellRim",
+   "head": [
+    0,
+    0,
+    9.5
+   ],
+   "tail": [
+    0,
+    0,
+    14
+   ],
+   "head_roblox": [
+    -0.0,
+    9.5,
+    0.0
+   ],
+   "role": "bell top; pulse: move down to squash, up to stretch"
+  },
+  {
+   "name": "Tentacle1_1",
+   "parent": "BellRim",
+   "head": [
+    2.411,
+    -5.82,
+    5.0
+   ],
+   "tail": [
+    2.755,
+    -6.652,
+    0.2
+   ],
+   "head_roblox": [
+    -2.411,
+    5.0,
+    -5.82
+   ],
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    -0.891,
+    -0.0,
+    -0.453
+   ]
+  },
+  {
+   "name": "Tentacle1_2",
+   "parent": "Tentacle1_1",
+   "head": [
+    2.755,
+    -6.652,
+    0.2
+   ],
+   "tail": [
+    2.985,
+    -7.206,
+    -4.4
+   ],
+   "head_roblox": [
+    -2.755,
+    0.2,
+    -6.652
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle1_3",
+   "parent": "Tentacle1_2",
+   "head": [
+    2.985,
+    -7.206,
+    -4.4
+   ],
+   "tail": [
+    3.023,
+    -7.299,
+    -9.0
+   ],
+   "head_roblox": [
+    -2.985,
+    -4.4,
+    -7.206
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle1_4",
+   "parent": "Tentacle1_3",
+   "head": [
+    3.023,
+    -7.299,
+    -9.0
+   ],
+   "tail": [
+    2.832,
+    -6.837,
+    -13.6
+   ],
+   "head_roblox": [
+    -3.023,
+    -9.0,
+    -7.299
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle2_1",
+   "parent": "BellRim",
+   "head": [
+    5.82,
+    -2.411,
+    5.0
+   ],
+   "tail": [
+    6.652,
+    -2.755,
+    0.2
+   ],
+   "head_roblox": [
+    -5.82,
+    5.0,
+    -2.411
+   ],
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    -0.213,
+    -0.0,
+    -0.977
+   ]
+  },
+  {
+   "name": "Tentacle2_2",
+   "parent": "Tentacle2_1",
+   "head": [
+    6.652,
+    -2.755,
+    0.2
+   ],
+   "tail": [
+    7.206,
+    -2.985,
+    -4.4
+   ],
+   "head_roblox": [
+    -6.652,
+    0.2,
+    -2.755
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle2_3",
+   "parent": "Tentacle2_2",
+   "head": [
+    7.206,
+    -2.985,
+    -4.4
+   ],
+   "tail": [
+    7.299,
+    -3.023,
+    -9.0
+   ],
+   "head_roblox": [
+    -7.206,
+    -4.4,
+    -2.985
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle2_4",
+   "parent": "Tentacle2_3",
+   "head": [
+    7.299,
+    -3.023,
+    -9.0
+   ],
+   "tail": [
+    6.837,
+    -2.832,
+    -13.6
+   ],
+   "head_roblox": [
+    -7.299,
+    -9.0,
+    -3.023
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle3_1",
+   "parent": "BellRim",
+   "head": [
+    5.82,
+    2.411,
+    5.0
+   ],
+   "tail": [
+    6.652,
+    2.755,
+    0.2
+   ],
+   "head_roblox": [
+    -5.82,
+    5.0,
+    2.411
+   ],
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    0.53,
+    0.0,
+    -0.848
+   ]
+  },
+  {
+   "name": "Tentacle3_2",
+   "parent": "Tentacle3_1",
+   "head": [
+    6.652,
+    2.755,
+    0.2
+   ],
+   "tail": [
+    7.206,
+    2.985,
+    -4.4
+   ],
+   "head_roblox": [
+    -6.652,
+    0.2,
+    2.755
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle3_3",
+   "parent": "Tentacle3_2",
+   "head": [
+    7.206,
+    2.985,
+    -4.4
+   ],
+   "tail": [
+    7.299,
+    3.023,
+    -9.0
+   ],
+   "head_roblox": [
+    -7.206,
+    -4.4,
+    2.985
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle3_4",
+   "parent": "Tentacle3_3",
+   "head": [
+    7.299,
+    3.023,
+    -9.0
+   ],
+   "tail": [
+    6.837,
+    2.832,
+    -13.6
+   ],
+   "head_roblox": [
+    -7.299,
+    -9.0,
+    3.023
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle4_1",
+   "parent": "BellRim",
+   "head": [
+    2.411,
+    5.82,
+    5.0
+   ],
+   "tail": [
+    2.755,
+    6.652,
+    0.2
+   ],
+   "head_roblox": [
+    -2.411,
+    5.0,
+    5.82
+   ],
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    0.947,
+    0.0,
+    -0.321
+   ]
+  },
+  {
+   "name": "Tentacle4_2",
+   "parent": "Tentacle4_1",
+   "head": [
+    2.755,
+    6.652,
+    0.2
+   ],
+   "tail": [
+    2.985,
+    7.206,
+    -4.4
+   ],
+   "head_roblox": [
+    -2.755,
+    0.2,
+    6.652
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle4_3",
+   "parent": "Tentacle4_2",
+   "head": [
+    2.985,
+    7.206,
+    -4.4
+   ],
+   "tail": [
+    3.023,
+    7.299,
+    -9.0
+   ],
+   "head_roblox": [
+    -2.985,
+    -4.4,
+    7.206
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle4_4",
+   "parent": "Tentacle4_3",
+   "head": [
+    3.023,
+    7.299,
+    -9.0
+   ],
+   "tail": [
+    2.832,
+    6.837,
+    -13.6
+   ],
+   "head_roblox": [
+    -3.023,
+    -9.0,
+    7.299
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle5_1",
+   "parent": "BellRim",
+   "head": [
+    -2.411,
+    5.82,
+    5.0
+   ],
+   "tail": [
+    -2.755,
+    6.652,
+    0.2
+   ],
+   "head_roblox": [
+    2.411,
+    5.0,
+    5.82
+   ],
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    0.947,
+    -0.0,
+    0.321
+   ]
+  },
+  {
+   "name": "Tentacle5_2",
+   "parent": "Tentacle5_1",
+   "head": [
+    -2.755,
+    6.652,
+    0.2
+   ],
+   "tail": [
+    -2.985,
+    7.206,
+    -4.4
+   ],
+   "head_roblox": [
+    2.755,
+    0.2,
+    6.652
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle5_3",
+   "parent": "Tentacle5_2",
+   "head": [
+    -2.985,
+    7.206,
+    -4.4
+   ],
+   "tail": [
+    -3.023,
+    7.299,
+    -9.0
+   ],
+   "head_roblox": [
+    2.985,
+    -4.4,
+    7.206
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle5_4",
+   "parent": "Tentacle5_3",
+   "head": [
+    -3.023,
+    7.299,
+    -9.0
+   ],
+   "tail": [
+    -2.832,
+    6.837,
+    -13.6
+   ],
+   "head_roblox": [
+    3.023,
+    -9.0,
+    7.299
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle6_1",
+   "parent": "BellRim",
+   "head": [
+    -5.82,
+    2.411,
+    5.0
+   ],
+   "tail": [
+    -6.652,
+    2.755,
+    0.2
+   ],
+   "head_roblox": [
+    5.82,
+    5.0,
+    2.411
+   ],
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    0.53,
+    -0.0,
+    0.848
+   ]
+  },
+  {
+   "name": "Tentacle6_2",
+   "parent": "Tentacle6_1",
+   "head": [
+    -6.652,
+    2.755,
+    0.2
+   ],
+   "tail": [
+    -7.206,
+    2.985,
+    -4.4
+   ],
+   "head_roblox": [
+    6.652,
+    0.2,
+    2.755
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle6_3",
+   "parent": "Tentacle6_2",
+   "head": [
+    -7.206,
+    2.985,
+    -4.4
+   ],
+   "tail": [
+    -7.299,
+    3.023,
+    -9.0
+   ],
+   "head_roblox": [
+    7.206,
+    -4.4,
+    2.985
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle6_4",
+   "parent": "Tentacle6_3",
+   "head": [
+    -7.299,
+    3.023,
+    -9.0
+   ],
+   "tail": [
+    -6.837,
+    2.832,
+    -13.6
+   ],
+   "head_roblox": [
+    7.299,
+    -9.0,
+    3.023
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle7_1",
+   "parent": "BellRim",
+   "head": [
+    -5.82,
+    -2.411,
+    5.0
+   ],
+   "tail": [
+    -6.652,
+    -2.755,
+    0.2
+   ],
+   "head_roblox": [
+    5.82,
+    5.0,
+    -2.411
+   ],
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    -0.213,
+    0.0,
+    0.977
+   ]
+  },
+  {
+   "name": "Tentacle7_2",
+   "parent": "Tentacle7_1",
+   "head": [
+    -6.652,
+    -2.755,
+    0.2
+   ],
+   "tail": [
+    -7.206,
+    -2.985,
+    -4.4
+   ],
+   "head_roblox": [
+    6.652,
+    0.2,
+    -2.755
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle7_3",
+   "parent": "Tentacle7_2",
+   "head": [
+    -7.206,
+    -2.985,
+    -4.4
+   ],
+   "tail": [
+    -7.299,
+    -3.023,
+    -9.0
+   ],
+   "head_roblox": [
+    7.206,
+    -4.4,
+    -2.985
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle7_4",
+   "parent": "Tentacle7_3",
+   "head": [
+    -7.299,
+    -3.023,
+    -9.0
+   ],
+   "tail": [
+    -6.837,
+    -2.832,
+    -13.6
+   ],
+   "head_roblox": [
+    7.299,
+    -9.0,
+    -3.023
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle8_1",
+   "parent": "BellRim",
+   "head": [
+    -2.411,
+    -5.82,
+    5.0
+   ],
+   "tail": [
+    -2.755,
+    -6.652,
+    0.2
+   ],
+   "head_roblox": [
+    2.411,
+    5.0,
+    -5.82
+   ],
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    -0.891,
+    0.0,
+    0.453
+   ]
+  },
+  {
+   "name": "Tentacle8_2",
+   "parent": "Tentacle8_1",
+   "head": [
+    -2.755,
+    -6.652,
+    0.2
+   ],
+   "tail": [
+    -2.985,
+    -7.206,
+    -4.4
+   ],
+   "head_roblox": [
+    2.755,
+    0.2,
+    -6.652
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle8_3",
+   "parent": "Tentacle8_2",
+   "head": [
+    -2.985,
+    -7.206,
+    -4.4
+   ],
+   "tail": [
+    -3.023,
+    -7.299,
+    -9.0
+   ],
+   "head_roblox": [
+    2.985,
+    -4.4,
+    -7.206
+   ],
+   "role": "tentacle wave"
+  },
+  {
+   "name": "Tentacle8_4",
+   "parent": "Tentacle8_3",
+   "head": [
+    -3.023,
+    -7.299,
+    -9.0
+   ],
+   "tail": [
+    -2.832,
+    -6.837,
+    -13.6
+   ],
+   "head_roblox": [
+    3.023,
+    -9.0,
+    -7.299
+   ],
+   "role": "tentacle wave"
+  }
+ ],
+ "bone_coords": "head/tail = Blender coords in studs (x = character's left, y = back, z = up); head_roblox = (-x, z, y), valid if the importer faces the model to -Z as intended",
+ "meshes": [
+  {
+   "name": "NeonBody",
+   "tris": 9684,
+   "skinned": true,
+   "weights": {
+    "unweighted": 0,
+    "over4": 0,
+    "not_normalized": 0
+   },
+   "bones_used": [
+    "BellRim",
+    "BellTop",
+    "Tentacle1_1",
+    "Tentacle1_2",
+    "Tentacle1_3",
+    "Tentacle1_4",
+    "Tentacle2_1",
+    "Tentacle2_2",
+    "Tentacle2_3",
+    "Tentacle2_4",
+    "Tentacle3_1",
+    "Tentacle3_2",
+    "Tentacle3_3",
+    "Tentacle3_4",
+    "Tentacle4_1",
+    "Tentacle4_2",
+    "Tentacle4_3",
+    "Tentacle4_4",
+    "Tentacle5_1",
+    "Tentacle5_2",
+    "Tentacle5_3",
+    "Tentacle5_4",
+    "Tentacle6_1",
+    "Tentacle6_2",
+    "Tentacle6_3",
+    "Tentacle6_4",
+    "Tentacle7_1",
+    "Tentacle7_2",
+    "Tentacle7_3",
+    "Tentacle7_4",
+    "Tentacle8_1",
+    "Tentacle8_2",
+    "Tentacle8_3",
+    "Tentacle8_4"
+   ]
+  }
+ ],
+ "tris": 9684,
+ "texture": "Neon.png",
+ "files": {
+  "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Neon.fbx",
+  "png": "C:/Users/glory/Documents/SunnyBayUploads/Neon.png",
+  "blend": "art/blender/Neon.blend"
+ },
+ "notes": "Giant jellyfish biome boss. One skinned mesh. Roblox bones have no scale, so pulse by moving BellTop down/up along its length and rotating the 8 Tentacle*_1 bones outward: each one's own axis is its flare_axis_local (bone space; positive angle = tip swings out), e.g. bone.Transform = CFrame.fromAxisAngle(Vector3.new(ax[1],ax[2],ax[3]), 0.4); one shared axis would swing them all the same way (the scalloped rim and frill follow them, so the bell flares). Tentacles: 8 chains of 4 (Tentacle1..8_1..4), numbered clockwise seen from above starting front-left. Code should make it glow (PointLight + Neon highlight), the texture is bright pink/cyan."
+}

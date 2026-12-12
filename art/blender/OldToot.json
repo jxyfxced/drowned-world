@@ -1,0 +1,284 @@
+{
+ "name": "OldToot",
+ "size_studs": {
+  "target": "about 45 studs long hull (bow tire to stern), ~57 with the tow rope trailing; water line at z=0",
+  "actual_xyz_blender": [
+   18.9,
+   60.23,
+   25.82
+  ]
+ },
+ "units": "1 Blender unit = 1 stud; FBX exported at scale 1.0 (if the Roblox 3D Importer shows it 100x off, set its scale unit to Stud)",
+ "facing": "front = Blender -Y; FBX axis_forward -Z, axis_up Y (meant to face Roblox -Z). Character's left = +X = bones ending _L",
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0,
+    0,
+    0
+   ],
+   "tail": [
+    0,
+    0,
+    2
+   ],
+   "head_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "role": "root at the water line; bob/rock the boat here"
+  },
+  {
+   "name": "Hull",
+   "parent": "Root",
+   "head": [
+    0,
+    12,
+    0.5
+   ],
+   "tail": [
+    0,
+    -12,
+    0.5
+   ],
+   "head_roblox": [
+    -0.0,
+    0.5,
+    12.0
+   ],
+   "role": "hull lean/roll"
+  },
+  {
+   "name": "Jaw",
+   "parent": "Hull",
+   "head": [
+    0,
+    -7.5,
+    -1.6
+   ],
+   "tail": [
+    0,
+    -21.5,
+    -0.9
+   ],
+   "head_roblox": [
+    -0.0,
+    -1.6,
+    -7.5
+   ],
+   "role": "bow mouth: rotate on local X (+ opens)"
+  },
+  {
+   "name": "Cabin",
+   "parent": "Hull",
+   "head": [
+    0,
+    -2.5,
+    5.0
+   ],
+   "tail": [
+    0,
+    -2.5,
+    15.5
+   ],
+   "head_roblox": [
+    -0.0,
+    5.0,
+    -2.5
+   ],
+   "role": "cabin = the head: turn/lean/look"
+  },
+  {
+   "name": "Smokestack",
+   "parent": "Cabin",
+   "head": [
+    0,
+    2.6,
+    11.0
+   ],
+   "tail": [
+    0,
+    4.0,
+    20.0
+   ],
+   "head_roblox": [
+    -0.0,
+    11.0,
+    2.6
+   ],
+   "role": "stack bend/puff (Stack band rides here)"
+  },
+  {
+   "name": "Rope1",
+   "parent": "Hull",
+   "head": [
+    0,
+    20.6,
+    5.2
+   ],
+   "tail": [
+    0,
+    23.3,
+    4.4
+   ],
+   "head_roblox": [
+    -0.0,
+    5.2,
+    20.6
+   ],
+   "role": "tow rope chain (root at the stern bitt)"
+  },
+  {
+   "name": "Rope2",
+   "parent": "Rope1",
+   "head": [
+    0,
+    23.3,
+    4.4
+   ],
+   "tail": [
+    0,
+    25.9,
+    3.1
+   ],
+   "head_roblox": [
+    -0.0,
+    4.4,
+    23.3
+   ],
+   "role": "tow rope chain"
+  },
+  {
+   "name": "Rope3",
+   "parent": "Rope2",
+   "head": [
+    0,
+    25.9,
+    3.1
+   ],
+   "tail": [
+    0,
+    28.4,
+    1.6
+   ],
+   "head_roblox": [
+    -0.0,
+    3.1,
+    25.9
+   ],
+   "role": "tow rope chain"
+  },
+  {
+   "name": "Rope4",
+   "parent": "Rope3",
+   "head": [
+    0,
+    28.4,
+    1.6
+   ],
+   "tail": [
+    0,
+    30.9,
+    0.4
+   ],
+   "head_roblox": [
+    -0.0,
+    1.6,
+    28.4
+   ],
+   "role": "tow rope chain"
+  },
+  {
+   "name": "Rope5",
+   "parent": "Rope4",
+   "head": [
+    0,
+    30.9,
+    0.4
+   ],
+   "tail": [
+    0,
+    33.4,
+    -0.4
+   ],
+   "head_roblox": [
+    -0.0,
+    0.4,
+    30.9
+   ],
+   "role": "tow rope chain"
+  },
+  {
+   "name": "Rope6",
+   "parent": "Rope5",
+   "head": [
+    0,
+    33.4,
+    -0.4
+   ],
+   "tail": [
+    0,
+    35.9,
+    -0.8
+   ],
+   "head_roblox": [
+    -0.0,
+    -0.4,
+    33.4
+   ],
+   "role": "tow rope chain"
+  }
+ ],
+ "bone_coords": "head/tail = Blender coords in studs (x = character's left, y = back, z = up); head_roblox = (-x, z, y), valid if the importer faces the model to -Z as intended",
+ "meshes": [
+  {
+   "name": "OldTootBody",
+   "tris": 9494,
+   "skinned": true,
+   "weights": {
+    "unweighted": 0,
+    "over4": 0,
+    "not_normalized": 0
+   },
+   "bones_used": [
+    "Cabin",
+    "Hull",
+    "Jaw",
+    "Rope1",
+    "Rope2",
+    "Rope3",
+    "Rope4",
+    "Rope5",
+    "Rope6",
+    "Smokestack"
+   ]
+  },
+  {
+   "name": "Stack",
+   "tris": 448,
+   "skinned": true,
+   "weights": {
+    "unweighted": 0,
+    "over4": 0,
+    "not_normalized": 0
+   },
+   "bones_used": [
+    "Smokestack"
+   ],
+   "rigid": true,
+   "attach_bone": "Smokestack",
+   "glow": true
+  }
+ ],
+ "tris": 9942,
+ "texture": "OldToot.png",
+ "files": {
+  "fbx": "C:/Users/glory/Documents/SunnyBayUploads/OldToot.fbx",
+  "png": "C:/Users/glory/Documents/SunnyBayUploads/OldToot.png",
+  "blend": "art/blender/OldToot.blend"
+ },
+ "notes": "Tugboat mimic boss. One skinned body + Stack (separate glowing band mesh on bone Smokestack; make it Neon). Bow mouth: Jaw + rotation on local X opens; chunky teeth, barnacles. Wheelhouse windows are the eyes (purple irises = mimic glow). Cabin bone = head (look/lean). Rope1..6 = tow rope, root at the stern bitt; whip it with Z rotations."
+}

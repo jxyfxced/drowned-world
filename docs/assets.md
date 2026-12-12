@@ -374,3 +374,14 @@ Upload files wait in `C:/Users/glory/Documents/SunnyBayUploads/` until asset upl
 | Snapper (small crab, 3 studs) | Blender (A-AI), not uploaded yet | Snapper.fbx, Snapper.png, art/blender/Snapper.blend/.json | 1 skinned mesh, 7924 tris, 20 bones (6 legs x2, 2 claws upper+pincer, 2 eye stalks); grumpy brows |
 | Shellback boss (70 studs wide) | Blender (A-AI), not uploaded yet | Shellback.fbx, Shellback.png, art/blender/Shellback.blend/.json | 2 skinned meshes (Shellback_Body 6636, Shellback_Limbs 4864 tris), 21 bones (+Mouth jaw); big right claw, barnacles, floodlight eyes |
 | Big Lid (chest mimic, 12 studs tall) | Blender (A-AI), not uploaded yet | BigLid.fbx, BigLid.png, art/blender/BigLid.blend/.json | 1 skinned mesh 7798 tris + Keyhole mesh 268 tris skinned to Body (set Neon purple); 10 bones: Lid hinge (0-80 deg), Tongue1-3, 4 legs |
+## 2026-12-11 (A-AI) Sea bosses made in Blender with real bones (Blender (A-AI), not uploaded yet)
+Built headless in Blender 5.3 from code (lofted shapes, no outside assets). One 512 px colour atlas each, one material,
+bones named in `art/blender/<Name>.json`. Upload files sit in `C:/Users/glory/Documents/SunnyBayUploads/` until
+asset:write is on.
+| Model | Made with | Files | Notes |
+|---|---|---|---|
+| Fin (pool shark boss) | Blender (A-AI), not uploaded yet | Fin.fbx, Fin.png; art/blender/Fin.blend, Fin.json | ~39 studs; 14 bones (Spine1-5 + Tail, Head, Jaw, Dorsal, Fin_L/R, Pupil_L/R); FinBody 5512 tris + Lifebuoy 768 (rigid on Spine2) |
+| Glowjaw (night anglerfish) | Blender (A-AI), not uploaded yet | Glowjaw.fbx, Glowjaw.png; art/blender/Glowjaw.blend, Glowjaw.json | ~10-12 studs; 9 bones (Body, Jaw, Lure1-3, Fin_L/R, Tail); body 5764 tris + Bulb 440 (rigid on Lure3) |
+| Neon (giant jellyfish boss) | Blender (A-AI), not uploaded yet | Neon.fbx, Neon.png; art/blender/Neon.blend, Neon.json | ~28 tall; 35 bones (BellRim, BellTop, Tentacle1..8_1..4); 9684 tris |
+| Old Toot (tugboat mimic boss) | Blender (A-AI), not uploaded yet | OldToot.fbx, OldToot.png; art/blender/OldToot.blend, OldToot.json | ~45 hull (+rope); 11 bones (Hull, Jaw, Cabin, Smokestack, Rope1-6); body 9494 tris + Stack glow band 448 (rigid on Smokestack) |
+| Saucer (Deep Lights UFO) | Blender (A-AI), not uploaded yet | Saucer.fbx, Saucer.png; art/blender/Saucer.blend, Saucer.json | ~22 wide; no bones; rigid meshes Hull, Rim, Dome, Hatch (origin = hinge), Light01-12 |

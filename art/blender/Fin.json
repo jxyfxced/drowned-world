@@ -1,0 +1,346 @@
+{
+ "name": "Fin",
+ "size_studs": {
+  "target": "about 39 studs long (nose to tail tip)",
+  "actual_xyz_blender": [
+   22.6,
+   39.3,
+   17.98
+  ]
+ },
+ "units": "1 Blender unit = 1 stud; FBX exported at scale 1.0 (if the Roblox 3D Importer shows it 100x off, set its scale unit to Stud)",
+ "facing": "front = Blender -Y; FBX axis_forward -Z, axis_up Y (meant to face Roblox -Z). Character's left = +X = bones ending _L",
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0,
+    0,
+    0
+   ],
+   "tail": [
+    0,
+    0,
+    2
+   ],
+   "head_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "role": "root; move/turn the whole shark here"
+  },
+  {
+   "name": "Spine1",
+   "parent": "Root",
+   "head": [
+    0,
+    -5,
+    0.4
+   ],
+   "tail": [
+    0,
+    0,
+    0.3
+   ],
+   "head_roblox": [
+    -0.0,
+    0.4,
+    -5.0
+   ],
+   "role": "chest; body sway"
+  },
+  {
+   "name": "Spine2",
+   "parent": "Spine1",
+   "head": [
+    0,
+    0,
+    0.3
+   ],
+   "tail": [
+    0,
+    4.5,
+    0.4
+   ],
+   "head_roblox": [
+    -0.0,
+    0.3,
+    0.0
+   ],
+   "role": "belly; body swim wave (Lifebuoy rides here, 100% on this bone)"
+  },
+  {
+   "name": "Spine3",
+   "parent": "Spine2",
+   "head": [
+    0,
+    4.5,
+    0.4
+   ],
+   "tail": [
+    0,
+    8.5,
+    0.6
+   ],
+   "head_roblox": [
+    -0.0,
+    0.4,
+    4.5
+   ],
+   "role": "waist; body swim wave"
+  },
+  {
+   "name": "Spine4",
+   "parent": "Spine3",
+   "head": [
+    0,
+    8.5,
+    0.6
+   ],
+   "tail": [
+    0,
+    11.8,
+    0.85
+   ],
+   "head_roblox": [
+    -0.0,
+    0.6,
+    8.5
+   ],
+   "role": "tail base; swim wave"
+  },
+  {
+   "name": "Spine5",
+   "parent": "Spine4",
+   "head": [
+    0,
+    11.8,
+    0.85
+   ],
+   "tail": [
+    0,
+    14.6,
+    1.05
+   ],
+   "head_roblox": [
+    -0.0,
+    0.85,
+    11.8
+   ],
+   "role": "tail; swim wave"
+  },
+  {
+   "name": "Tail",
+   "parent": "Spine5",
+   "head": [
+    0,
+    14.6,
+    1.05
+   ],
+   "tail": [
+    0,
+    19.0,
+    2.0
+   ],
+   "head_roblox": [
+    -0.0,
+    1.05,
+    14.6
+   ],
+   "role": "tail fin flick"
+  },
+  {
+   "name": "Head",
+   "parent": "Root",
+   "head": [
+    0,
+    -5,
+    0.4
+   ],
+   "tail": [
+    0,
+    -18,
+    1.5
+   ],
+   "head_roblox": [
+    -0.0,
+    0.4,
+    -5.0
+   ],
+   "role": "head turn / nod"
+  },
+  {
+   "name": "Jaw",
+   "parent": "Head",
+   "head": [
+    0,
+    -8.5,
+    -2.6
+   ],
+   "tail": [
+    0,
+    -18.5,
+    -2.9
+   ],
+   "head_roblox": [
+    -0.0,
+    -2.6,
+    -8.5
+   ],
+   "role": "mouth open (rotate on local X)"
+  },
+  {
+   "name": "Pupil_L",
+   "parent": "Head",
+   "head": [
+    2.5,
+    -15.0,
+    4.4
+   ],
+   "tail": [
+    2.5,
+    -16.0,
+    4.6
+   ],
+   "head_roblox": [
+    -2.5,
+    4.4,
+    -15.0
+   ],
+   "role": "googly pupil (rotate to roll eye)"
+  },
+  {
+   "name": "Pupil_R",
+   "parent": "Head",
+   "head": [
+    -2.5,
+    -15.0,
+    4.4
+   ],
+   "tail": [
+    -2.5,
+    -16.0,
+    4.6
+   ],
+   "head_roblox": [
+    2.5,
+    4.4,
+    -15.0
+   ],
+   "role": "googly pupil"
+  },
+  {
+   "name": "Dorsal",
+   "parent": "Spine1",
+   "head": [
+    0,
+    -1,
+    4.6
+   ],
+   "tail": [
+    0,
+    4.0,
+    11.0
+   ],
+   "head_roblox": [
+    -0.0,
+    4.6,
+    -1.0
+   ],
+   "role": "back fin wobble"
+  },
+  {
+   "name": "Fin_L",
+   "parent": "Spine1",
+   "head": [
+    4.6,
+    -6,
+    -2.0
+   ],
+   "tail": [
+    10.2,
+    -3.0,
+    -5.2
+   ],
+   "head_roblox": [
+    -4.6,
+    -2.0,
+    -6.0
+   ],
+   "role": "left side fin flap"
+  },
+  {
+   "name": "Fin_R",
+   "parent": "Spine1",
+   "head": [
+    -4.6,
+    -6,
+    -2.0
+   ],
+   "tail": [
+    -10.2,
+    -3.0,
+    -5.2
+   ],
+   "head_roblox": [
+    4.6,
+    -2.0,
+    -6.0
+   ],
+   "role": "right side fin flap"
+  }
+ ],
+ "bone_coords": "head/tail = Blender coords in studs (x = character's left, y = back, z = up); head_roblox = (-x, z, y), valid if the importer faces the model to -Z as intended",
+ "meshes": [
+  {
+   "name": "FinBody",
+   "tris": 5512,
+   "skinned": true,
+   "weights": {
+    "unweighted": 0,
+    "over4": 0,
+    "not_normalized": 0
+   },
+   "bones_used": [
+    "Dorsal",
+    "Fin_L",
+    "Fin_R",
+    "Head",
+    "Jaw",
+    "Pupil_L",
+    "Pupil_R",
+    "Spine1",
+    "Spine2",
+    "Spine3",
+    "Spine4",
+    "Spine5",
+    "Tail"
+   ]
+  },
+  {
+   "name": "Lifebuoy",
+   "tris": 768,
+   "skinned": true,
+   "weights": {
+    "unweighted": 0,
+    "over4": 0,
+    "not_normalized": 0
+   },
+   "bones_used": [
+    "Spine2"
+   ],
+   "rigid": true,
+   "attach_bone": "Spine2"
+  }
+ ],
+ "tris": 6280,
+ "texture": "Fin.png",
+ "files": {
+  "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Fin.fbx",
+  "png": "C:/Users/glory/Documents/SunnyBayUploads/Fin.png",
+  "blend": "art/blender/Fin.blend"
+ },
+ "notes": "Pool shark biome boss. One skinned body + Lifebuoy (separate mesh, 100% on bone Spine2). Rest pose = mouth slightly open grin; Jaw opens with + rotation on its local X (check sign in Studio). Pupils are on their own bones for googly eye rolls. Swim: rotate Spine2..Tail on local Z in a travelling wave. Colours: pool blue, cream belly, red/white lifebuoy, band-aid on dorsal fin."
+}
