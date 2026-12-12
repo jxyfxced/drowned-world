@@ -578,6 +578,34 @@ Code: `src/shared/BossVoices.luau` (all lines), `BossVoiceService`.
   Drive home safe." / "That's the final buzzer!" / rare "Thanks for coming. Please... find the exits.". Player down:
   "Sacked!" / "And he's down!" / rare "Somebody check the injury report.".
 
+## 4a1. Voices and the player's story voice (A-AI 2026-12-12, brother A: "voices in game, clear, high quality, clean; auto detect if the avatar is female or male so story voices and story adapt")
+Every spoken line in the game uses one voice system: `src/client/Voice.luau` (Roblox text-to-speech, mixed like a
+voice-over: mud cut, presence lift, compressor, a touch of room outdoors and for bosses, a radio band-pass + grit for
+Juno, the news and alerts; music and loud effects dip while a line plays; one line at a time, story first).
+Who speaks: cutscene captions (the speaker line picks the voice), the intro panels and radio cards (Juno), bosses
+(`BossVoices.luau`, now from the boss in 3D), rescued helpers' and turned-back townsfolk's speech bubbles, Old Gus.
+The cast (voice, pitch, speed, chain) is `Config.VOICES`; the reasons are in `docs/decisions.md` (2026-12-12).
+
+**The player's story voice.** Each player has `StoryVoice` = "F" (girl), "M" (boy) or "N" (neutral). The player picks it in
+⚙️ Settings (👧 👦 🧒; tap again = automatic). Automatic = a careful guess on the server from the avatar's body part names
+("Woman - Torso", "Man - Torso", "Stylish Female"...): whole words only, anything unclear = "N". The guess is never shown.
+It changes: the narrator's voice (UK woman / UK man / the friendly host voice), the player's own voice for lines spoken
+as "You", and the story words in captions and lines: `{they}` `{them}` `{their}` `{kid}` -> she/her/her/girl,
+he/him/his/boy, they/them/their/kid (`Config.STORY_WORDS`, `src/shared/StoryWords.luau`). Lines say "you" whenever
+they can; the tokens are for lines *about* the player ("I'll tow you home, {kid}.", "Somebody check on {them}!").
+
+**For other branches (new bosses, events, NPCs):**
+- Say a line: `Voice.Say(cast, text, { priority = 3|2|1, at = part?, interrupt = bool?, maxWait = s? })` from a client
+  script (`require(script.Parent.Voice)`). cast = a `Config.VOICES` key, or "Narrator" / "Player".
+- A new character: add one line to `Config.VOICES` (VoiceId, Pitch, Speed, Preset). A cutscene shot whose speaker name
+  matches the key (spaces dropped) is voiced by it automatically; otherwise the narrator reads it.
+- A new boss: `BossVoices.Bosses.<Key>` already works (its VoiceId with the "Boss" chain); add `Boss_<Key>` to
+  `Config.VOICES` to tune it.
+- An NPC bubble: name the BillboardGui "SayBubble" and give the model attribute `VoiceCast = "<cast>"`.
+- Captions you show yourself: `Voice.Fill(text)` fills the story words. Keep lines 6-8 easy words.
+- Text-to-speech is rate-limited by Roblox (about 6 lines a minute per player in the whole game): story lines always
+  try, small talk only when there is room; repeated lines are kept loaded. The caption always shows.
+
 ## 4b. Biome bosses (optional; AI draft 2026-12-09, brothers change anything)
 Brother A: two kinds of bosses. Story bosses (above) come on the day marks. **Biome bosses** live in a landmark of
 each biome, can be fought whenever the crew dares, and need **jobs** first; harder = more jobs = more days.

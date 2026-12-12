@@ -171,8 +171,8 @@ Cutscenes.Defs = {
 	},
 	RunStay = { -- BACK TO DOCK: Captain Lou tows you home
 		Shots = {
-			shot(Vector3.new(-30, 14, -20), Vector3.new(-26, 12, 0), Vector3.new(0, 3, 0), 2.5, "I'll tow you home, kid.", "Captain Lou"),
-			shot(Vector3.new(30, 30, 40), Vector3.new(36, 34, 56), Vector3.new(0, 0, 0), 2.5, "Sunny Bay is safe. For now."),
+			shot(Vector3.new(-30, 14, -20), Vector3.new(-26, 12, 0), Vector3.new(0, 3, 0), 3.5, "I'll tow you home, {kid}.", "Captain Lou"),
+			shot(Vector3.new(30, 30, 40), Vector3.new(36, 34, 56), Vector3.new(0, 0, 0), 3.5, "Sunny Bay is safe. For now."),
 			withSet(shot(Vector3.new(0, 10, 20), Vector3.new(0, 12, 22), Vector3.new(0, 0, -40), 2, "Back to the Dock!"), "Black", Vector3.new(0, 0, 0)),
 		},
 	},
