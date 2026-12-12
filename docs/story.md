@@ -812,7 +812,7 @@ smoke (☄️ pin), take the glowing bits, read the clue. Each wreck lies somewh
 replaces an old wreck nobody visited.
 
 ## What the bosses left behind (A-AI 2026-12-11; Config.AFTERMATH.Aid / .Stadium)
-**Big Sal's aid room.** Sal kept the last aid crates locked in the storage shed behind his water tank: a roll-up door,
+**Big Sal's aid room.** Sal kept the last aid crates locked in the storage shed on the garage roof next door: a roll-up door,
 a chain, a padlock. Beat him and he lets go of the keys: the door rolls up, the light comes on, and inside are three
 orange aid crates (food cans and water, a medkit and rope, scrap, plastic and coins) and Sal's own map on the wall.
 The map has a red X by the Causeway, "LAST CRATES FELL HERE · APRIL 2", and an arrow east, "PLANES WENT TO THE WALL".

@@ -992,8 +992,8 @@ local Config = {
 				"The third saucer crashed. Its map points at Deepwell Rig 7.",
 			},
 		},
-		-- Big Sal beaten: the aid-crate room on his roof at the Courts (a Part named "AidRoom" in the PalmettoCourts
-		-- template marks it; else next to "SalSpot"; else a code-built roof at the place) rolls its door up. Inside:
+		-- Big Sal beaten: the aid-crate shed by the Courts (a Part named "AidRoom" in the PalmettoCourts
+		-- template marks it; else a code-built garage roof just outside the Courts, raft side) rolls its door up. Inside:
 		-- crates (each opened once per run by one crewmate) and Sal's map; a 📦 pin and one last aid crate float by
 		-- NextPlace, where the drop planes went (east, the Deepwell trucks' road).
 		Aid = {

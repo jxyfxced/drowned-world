@@ -11,7 +11,7 @@
 --    "Look" at (a paper note, Remotes.Explore "Note"). Three looks in order: a sandbar, a drowned house roof, a car
 --    park roof. The third clue points at Deepwell Rig 7 (a cyan beam + a 👽 map pin): where the mothership lives.
 --    One site per crew; the next crash replaces it. No AlienService edit: it watches workspace.Aliens.
--- 2. Big Sal beaten (raft attribute "Beat_BigSal", set by HoodBossService.win): the aid-crate room on his roof at the
+-- 2. Big Sal beaten (raft attribute "Beat_BigSal", set by HoodBossService.win): the aid-crate shed by the
 --    Courts rolls its door up: crates inside, Sal's map on the wall, and a 📦 pin + one last aid crate floating by the
 --    Causeway (Aid.NextPlace).
 -- 3. Shellback beaten (raft attribute "Beat_Boss1", set by BossService.endFight): the stadium gate in town opens and
@@ -717,7 +717,7 @@ local function watchSaucer(m: Instance)
 		beatenTonight[name] = count
 		local raft = raftNamed(name)
 		if raft and count == A.Trio.Count then
-			task.spawn(lastSaucer, raft, m)
+			task.defer(lastSaucer, raft, m) -- after AlienService.leave has finished with it
 		end
 	end)
 end
@@ -912,13 +912,15 @@ local function roomSpot(raft: Model, kind: string): (CFrame?, boolean)
 			local at = centre + mark.Position
 			return CFrame.lookAt(at, at + toward), false
 		end
-		local sal = Places.PointOf(e, Config.HOOD_BOSS.SpotName)
-		if sal then -- his shed right behind him on his roof
-			local at = centre + sal.Position - toward * 9
-			return CFrame.lookAt(at, at + toward), false
+		-- no AidRoom mark: the shed on its own little roof just outside the Courts, on the raft side. (Not on Sal's
+		-- roof: a walled shed there would block walking round him in his fight and could hang off the roof edge.)
+		-- No Courts model at all (test place): Radius is 0 and the roof sits by the place's centre.
+		local r = 0
+		local okR, got = pcall(Places.Radius, e)
+		if okR and typeof(got) == "number" and got > 0 then
+			r = got + 24 -- the roof reaches 15 studs back toward the Courts
 		end
-		-- no Courts model (test place): our own roof at the place's centre, a little toward the raft
-		local at = Vector3.new(centre.X, SEA + 2, centre.Z) + toward * 20
+		local at = Vector3.new(centre.X, SEA + 2, centre.Z) + toward * math.max(20, r)
 		return CFrame.lookAt(at, at + toward), true
 	end
 	local at = town + Places.Offset(C.Stadium.Bearing, C.Stadium.Distance * Config.MAP_SPREAD)
@@ -1207,10 +1209,11 @@ local function rebuildRooms(raft: Model)
 	ensureRooms(raft)
 end
 
-local function watchRaft(raft: Instance)
-	if not raft:IsA("Model") then
+local function watchRaft(inst: Instance)
+	if not inst:IsA("Model") then
 		return
 	end
+	local raft: Model = inst
 	task.defer(ensureRooms, raft)
 	local moving = false
 	local function moved()
