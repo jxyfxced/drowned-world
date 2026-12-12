@@ -225,47 +225,7 @@ task.spawn(function()
 	end
 end)
 
--- Hits: anything that keeps a Health attribute (mimics, iguanas, bosses) thuds when it drops close to you.
-local watched: { [Instance]: boolean } = {}
-local function watch(model: Instance)
-	if watched[model] or model:GetAttribute("Health") == nil then
-		return
-	end
-	watched[model] = true
-	local last = model:GetAttribute("Health") :: number
-	model:GetAttributeChangedSignal("Health"):Connect(function()
-		local hp = model:GetAttribute("Health")
-		if typeof(hp) ~= "number" then
-			return
-		end
-		if hp < last then
-			local pos = if model:IsA("Model") then model:GetPivot().Position elseif model:IsA("BasePart") then model.Position else nil
-			local combo = player:GetAttribute("ComboStep") -- the server counts the combo (CombatFeelService)
-			Audio.Play(if combo == 3 then "HitBig" else "Hit", pos)
-		end
-		last = hp
-	end)
-	model.Destroying:Connect(function()
-		watched[model] = nil
-	end)
-end
-local function watchFolder(name: string)
-	task.spawn(function()
-		local folder = workspace:WaitForChild(name, 120)
-		if not folder then
-			return
-		end
-		for _, d in folder:GetDescendants() do
-			watch(d)
-		end
-		folder.DescendantAdded:Connect(function(d)
-			task.defer(watch, d)
-		end)
-	end)
-end
-for _, name in { "Mimics", "Iguanas", "HoodBosses" } do
-	watchFolder(name)
-end
+-- Hits land: FightSounds.client (a thud per material: flesh, shell, wood, metal; 2026-12-11 fight sound pass).
 
 -- A soft pop when anything lands in your bag (Item_<Name> attributes go up); coins chime.
 local lastItem: { [string]: number } = {}

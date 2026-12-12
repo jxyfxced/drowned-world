@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local FightSfx = require(script.Parent:WaitForChild("FightSfx"))
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("HitMarker") :: RemoteEvent
 
 local gui = Instance.new("ScreenGui")
@@ -47,6 +49,9 @@ remote.OnClientEvent:Connect(function(at: any, what: any, icon: any, power: any)
 	label.TextColor3 = if typeof(what) == "number" then tierColor(p) else Color3.fromRGB(140, 255, 160)
 	label.TextStrokeColor3 = Color3.fromRGB(60, 20, 0)
 	label.TextStrokeTransparency = 0.1
+	if typeof(what) == "number" and what >= Config.FIGHT_SFX.CritDamage then
+		FightSfx.Cue("HitCrit", at) -- a big number: a bright music hit on top of the thud
+	end
 	if typeof(what) == "number" then
 		local n = tostring(math.floor(what + 0.5))
 		label.Text = if typeof(icon) == "string" and icon ~= "" then `<font size="22">{icon}</font> {n}` else n

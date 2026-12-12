@@ -105,7 +105,7 @@ if folder then
 	folder.ChildAdded:Connect(watchMutant)
 end
 
--- Mimics and the night hunter strike too (2026-12-10): the same whoosh, a snap for the hunter's jaw.
+-- Mimics and the night hunter strike too (2026-12-10): the same whoosh.
 local function watchStrike(folderName: string, attr: string, pitch: number)
 	task.spawn(function()
 		local f = workspace:WaitForChild(folderName, 60)
@@ -116,10 +116,7 @@ local function watchStrike(folderName: string, attr: string, pitch: number)
 			x:GetAttributeChangedSignal(attr):Connect(function()
 				local at = if x:IsA("Model") then x:GetPivot().Position elseif x:IsA("BasePart") then x.Position else nil
 				if at then
-					Audio.Play("Swoosh", at, pitch)
-					if folderName == "NightHunters" then
-						Audio.Play("CrabClick", at, 0.6) -- jaw snap
-					end
+					Audio.Play("Swoosh", at, pitch) -- the hunter's jaw snap: GlowjawBite in FightSounds.client
 				end
 			end)
 		end

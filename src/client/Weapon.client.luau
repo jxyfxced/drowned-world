@@ -119,11 +119,10 @@ if player.Character then
 	task.spawn(hookFlinch, player.Character)
 end
 
-local whoosh = Instance.new("Sound")
-whoosh.SoundId = "rbxassetid://12222216" -- Roblox "swoosh"
-whoosh.Volume = 0.5
-whoosh.SoundGroup = (require(script.Parent:WaitForChild("Audio")) :: any).Group("Sfx")
-whoosh.Parent = script
+-- The swing whoosh fits the weapon (Config.FIGHT_SFX.SwingByWeapon: a light swish for the butter knife, a deep one
+-- for the crowbar and Sal's wrench), deeper on the combo finisher. FightSfx adds the pitch wobble.
+local FightSfx = require(script.Parent:WaitForChild("FightSfx"))
+local SWING_BY_WEAPON = Config.FIGHT_SFX.SwingByWeapon :: { [string]: string }
 
 local function swing()
 	local now = os.clock()
@@ -144,12 +143,11 @@ local function swing()
 		track:Play(0.05, 1, if comboStep == 3 then 1.3 else 1.6)
 	end
 	player:SetAttribute("Combo", comboStep)
-	-- A random take of the swing (Config.AUDIO_SFX.Swing, Pro Sound Effects), deeper on the combo finisher.
-	local swingIds = (Config.AUDIO_SFX :: any).Swing.Ids
-	whoosh.SoundId = swingIds[math.random(#swingIds)]
-	whoosh.Volume = (Config.AUDIO_SFX :: any).Swing.Volume
-	whoosh.PlaybackSpeed = (if comboStep == 3 then 0.8 else 0.95) + math.random() * 0.15
-	whoosh:Play()
+	local weapon = player:GetAttribute("Weapon")
+	local swingName = (if typeof(weapon) == "string" then SWING_BY_WEAPON[weapon] else nil) or "Swing"
+	local def = (Config.AUDIO_SFX :: any)[swingName]
+	local base = (def and def.Pitch) or 1
+	FightSfx.Cue(swingName, nil, nil, base * (if comboStep == 3 then 0.82 else 1) * (0.97 + comboStep * 0.03))
 	player:SetAttribute("LastSwing", now) -- for tests
 	task.delay(Config.GEAR_SHOW_AFTER_SWING + 0.05, function()
 		if not wantHeld() then
