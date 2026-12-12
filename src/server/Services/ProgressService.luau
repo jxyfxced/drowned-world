@@ -325,7 +325,7 @@ local function onPlayerAdded(player: Player)
 end
 
 -- Places and bosses are raft attributes: check each player's raft every 2 s; a rise counts for the crew on it.
-local BOSS_STAT = { Beat_Boss1 = "Shellback", Beat_BigSal = "BigSal", Beat_Iggy = "Iggy", Beat_BigLid = "BigLid" }
+local BOSS_STAT = { Beat_Boss1 = "Shellback", Beat_BigSal = "BigSal", Beat_Iggy = "Iggy", Beat_BigLid = "BigLid", Beat_Fin = "Fin" }
 local function savedOn(raft: Instance): number
 	local n = 0
 	for name, v in raft:GetAttributes() do

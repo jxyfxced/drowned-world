@@ -51,6 +51,7 @@ local BASE: { [string]: Info } = {
 	TrophyValve = { Icon = "🔴", Title = "Big Sal's Valve" },
 	TrophyIggy = { Icon = "🦎", Title = "Iggy Statue" },
 	TrophyLid = { Icon = "📦", Title = "Big Lid's Keyhole" },
+	TrophyFin = { Icon = "🦈", Title = "Shark-Fin Flag" },
 	Cup = { Icon = "🍦", Title = "Cold Drink" },
 	MegaCup = { Icon = "🥤", Title = "Mega Cup" },
 	GrilledFish = { Icon = "🐟", Title = "Grilled Fish" },

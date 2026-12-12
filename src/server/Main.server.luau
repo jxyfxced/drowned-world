@@ -63,6 +63,7 @@ local ORDER = {
 	"BossService",
 	"HoodBossService",
 	"BigLidService", -- A-AI: Big Lid, the chest mimic boss on the Lucky Gull wreck (one per crew raft)
+	"FinService", -- Fin, the backyard pool shark (Config.FIN): needs DebrisService.NetLanded
 	"TrophyService", -- B-AI: boss trophies for the raft (watches Beat_<BossId>)
 	"BossMinionService",
 	"DiscoveryService",

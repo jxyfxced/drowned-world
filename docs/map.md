@@ -316,6 +316,11 @@ A flooded backyard in Oakhaven: a glowing turquoise pool with white coping, a ho
 pickets, slide, diving board, lifeguard chair with a red flag, umbrella, a giant pink flamingo float and a donut ring.
 Signature props: the **glowing pool**, the **flamingo float**, the **lifeguard flag** (far-visible: flag pole 26, slide 15, flamingo 13, roof 16 studs).
 **Not `MapScenery`**: the scenery spawner ignores it; the biome-boss code places it (e.g. `MapService.GetTemplate("BiomeBoss", 1)`).
+**Used by FinService (2026-12-11):** one copy per crew raft at Config.FIN Bearing/Distance from that crew's town, the
+pool water at the sea line (`Markers.BossSpawn` = pool centre; the biggest part named "Water" = pool size). The copy's
+tags are removed and its static `Fin` model is deleted: a swimming Fin (server hit box + client jointed look) replaces
+it. A Model named like "Flamingo" becomes the float he shoves (else a Studio AI flamingo is added). Without the
+template a small code-built pool is used.
 Tags: Model `BiomeBoss` (attributes `Boss` = "Fin", `Act` = 1, `Biome` = "Suburbs", `Jobs` = 1); `Anchor` = PrimaryPart + `MapAnchor` (= the raft core). Offsets from the `Anchor`; +Z = toward the house.
 
 | Piece | Where (from Anchor) | Notes for code |

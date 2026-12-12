@@ -176,6 +176,7 @@ local Config = {
 		{ Piece = "TrophyValve", Item = "TrophyValve", Icon = "🔴", Label = "Trophy" },
 		{ Piece = "TrophyIggy", Item = "TrophyIggy", Icon = "🦎", Label = "Trophy" },
 		{ Piece = "TrophyLid", Item = "TrophyLid", Icon = "📦", Label = "Trophy" },
+		{ Piece = "TrophyFin", Item = "TrophyFin", Icon = "🦈", Label = "Trophy" },
 	},
 	-- Things built ON a floor (brother A 2026-12-10: "machines etc based on fire level to build better base and walls
 	-- and stairs, not too much, no ceilings, popular amounts"). Raft piece attribute "Addon" = kind (RaftService).
@@ -210,6 +211,7 @@ local Config = {
 		TrophyValve = { Trophy = true, MaxPerRaft = 1 },
 		TrophyIggy = { Trophy = true, MaxPerRaft = 1 },
 		TrophyLid = { Trophy = true, MaxPerRaft = 1 },
+		TrophyFin = { Trophy = true, MaxPerRaft = 1 },
 	},
 	-- Palisade / Gate look (B-AI; FLOOR_ADDONS Palisade/Gate, RaftService buildAddon). Plain parts, our own look: logs
 	-- standing side by side, each a little taller or shorter, a pointed tip, two cross-beams on the deck side.
@@ -266,6 +268,7 @@ local Config = {
 			BigSal = { Item = "TrophyValve", Name = "Big Sal's Valve" },
 			Iggy = { Item = "TrophyIggy", Name = "Iggy Statue" },
 			BigLid = { Item = "TrophyLid", Name = "Big Lid's Keyhole" },
+			Fin = { Item = "TrophyFin", Name = "Shark-Fin Flag" },
 		} :: { [string]: { Item: string, Name: string } },
 		Log = "🏆 Trophy won: %s! Put it on your raft (backpack 🔨).",
 		Plinth = Color3.fromRGB(120, 78, 46),
@@ -2149,7 +2152,7 @@ local Config = {
 		{ Group = "Bosses", Icon = "🦎", Name = "Iggy Rex", Text = "Lizard, crab and man. Day 100. Beat him to win!" },
 		{ Group = "Bosses", Icon = "🦀", Name = "Shellback", Text = "The Scoreboard crab. Comes on day 50." },
 		{ Group = "Bosses", Icon = "💪", Name = "Big Sal", Text = "Rules Palmetto Courts. Throws trash cans." },
-		{ Group = "Bosses", Icon = "🦈", Name = "Fin", Text = "Backyard pool shark. Bring a Net!" },
+		{ Group = "Bosses", Icon = "🦈", Name = "Fin", Text = "Backyard pool shark. Bring a Net!" }, -- FinService (Config.FIN)
 		{ Group = "Bosses", Icon = "📦", Name = "Big Lid", Text = "Chest mimic on the wreck. Hit the keyhole." },
 		{ Group = "Places", Icon = "⛽", Name = "Sunny Bay Gas", Text = "Closest stop. Snacks inside." },
 		{ Group = "Places", Icon = "💦", Name = "Splash Cove", Text = "Sunken water park. Slides poke out." },
@@ -2708,6 +2711,7 @@ local Config = {
 		RaidWon = { Id = "rbxassetid://9038308445", Volume = 0.3, Group = "Music" }, -- APM "Trip to the Coast (sting)": raid beaten
 		Down = { Id = "rbxassetid://9042970982", Volume = 0.3, Group = "Music", Seconds = 6 }, -- APM "Fade Into Black Sting": you are down
 		Win = { Id = "rbxassetid://1836473422", Volume = 0.45, Group = "Music" }, -- APM "Victory Fanfare Sting" (10 s): you made it
+		FinSting = { Id = "rbxassetid://1837737867", Volume = 0.45, Group = "Music" }, -- APM "Reveal the Sharks (sting)": Fin's fight starts (Fin.client)
 		Chest = { Id = "rbxassetid://9120829478", Volume = 0.6 }, -- wood creak: a chest opens
 		Bubbles = { Id = "rbxassetid://9113604121", Volume = 0.4 }, -- diving down
 		-- Hit and creature sounds (brother A 2026-12-09: "no visual sounds like the hss, only sfx; grunts when hit, the
@@ -2971,6 +2975,47 @@ local Config = {
 		IntroCutscene = "BigLid",
 		LiteEvery = 2, -- LiteMode: pose every Nth frame
 		DrawRange = 320, -- studs: the look only animates when the camera is this close
+	},
+	-- Fin, the backyard pool shark (FinService + Fin.client; story.md §4b "Fin"; brother A 2026-12-11 "add bosses",
+	-- "underwater bosses too", "personality ... no static fighting"). The easy FIRST water fight. One pool per crew raft,
+	-- in that crew's town (Bearing/Distance from the town centre, like a place). Fights only in its pool; never raids.
+	-- Throw the Net (slot 1) on him: he gets tangled, rolls belly up by the rim and his pink gill glows: hit it.
+	FIN = {
+		Enabled = true,
+		Bearing = 290, Distance = 470, -- west of Palm Street, behind Gator Golf (clear of every place and road)
+		PoolHalf = Vector2.new(26, 18), -- code-built pool (no BiomeBoss template): water half size X / Z
+		HpPerPlayer = 70, MinHealth = 140, MaxHealth = 420,
+		Difficulty = 1,
+		WakeRange = 42, -- studs from the pool centre: a crew player this close wakes him (intro cutscene)
+		LeashRange = 110, -- fighters = crew players alive this close to the pool centre
+		RetrySeconds = 20, -- after a lost fight
+		Size = Vector3.new(5.2, 5, 9.5), -- his hit box (the look is drawn over it, CreatureParts "Fin")
+		CircleRadius = 11, CircleSpeed = 0.55, -- radians a second while he circles, fin up
+		Telegraph = 1.1, -- seconds of tell (fin turns to you + a water bulge line) before any attack (>= 0.8)
+		Gap = { 3.4, 2.8, 2.2 }, -- seconds between attacks, per phase
+		Phases = { 0.66, 0.33 }, -- health shares where a new phase starts (he sulks into the deep end first)
+		Patterns = {
+			{ "Charge", "Slap", "Charge", "Float" },
+			{ "Charge", "Dive", "Slap", "Float", "Charge" },
+			{ "Dive", "Charge", "Charge", "Slap", "Float", "Dive" },
+		},
+		ChargeSpeed = 42, ChargeWidth = 6, ChargeDamage = 14, ChargePush = 38,
+		SlapRadius = 10, SlapDamage = 10, SlapPush = 45,
+		FloatTravel = 26, FloatSeconds = 1.1, FloatRadius = 5, FloatDamage = 6, FloatPush = 34,
+		DiveDepth = 8, DiveSeconds = 2.4, BreachRadius = 8, BreachDamage = 14, BreachHeight = 9,
+		NetReach = 5, -- extra studs on top of NET_RADIUS: a net this close to his middle tangles him
+		TangleThrash = 1, -- seconds he thrashes in the net before rolling belly up
+		GillSeconds = 4, -- the pink gill glows this long (>= 2) by the rim
+		NetCooldown = 2.5, -- seconds after a gill window before a net can catch him again
+		HitRange = 11, -- studs from the gill
+		HitDamage = 20, HitCooldown = 0.35,
+		AirRange = 14, -- underwater fighters this close to him get their air back while the gill glows (no drowning)
+		FloatMesh = { Mesh = "128464467033973", Tex = "70539935262516", Size = Vector3.new(5.564, 5.362, 6), Scale = 1.3 }, -- Studio AI flamingo float
+		IntroCutscene = "Fin",
+		Reward = { Plank = 12, Scrap = 8, Plastic = 8, Rope = 4 },
+		LogEntry = "Palm Street pool. Fin the shark: beaten! He sulks in the deep end now.",
+		RadioLog = "Old radio, day 3: \"Bull sharks in flooded streets. Stay out of standing water.\" One got stuck in a pool.",
+		WinLine = "Fin: \"Okay, okay... you win the pool.\"",
 	},
 	-- Gear (GearService, docs/gear.md; brother A 2026-12-09 "starter weapon, all weapons and damage, all armor").
 	-- Your best weapon is the one in your hand and your best armor is always worn: no choosing. Power multiplies
@@ -3869,7 +3914,7 @@ local Config = {
 	-- Run goals (brother A 2026-12-09: "amount found x/x ... only like 2 categories that everyone can complete in the
 	-- full run or speed run"). Shown top-left in the game: 🗺️ places found x/N (DiscoveryService, raft attribute
 	-- PlacesFound) and 👑 bosses beaten x/N (raft attribute Beat_<BossId>, set by BossService/HoodBossService).
-	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal", "BigLid" },
+	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal", "BigLid", "Fin" },
 
 	-- Lobby world props (LobbyWorld, Studio AI meshes; docs/assets.md): { mesh, texture, size }.
 	LOBBY_MESHES = {
@@ -3905,6 +3950,7 @@ local Config = {
 		{ Id = "Shellback", Group = "Fights", Icon = "🦀", Title = "Crab Cracker", Text = "Beat Shellback", Stat = "Shellback", Goal = 1, Stars = 3 },
 		{ Id = "Iggy", Group = "Fights", Icon = "🦎", Title = "Lizard Tamer", Text = "Beat Iggy Rex", Stat = "Iggy", Goal = 1, Stars = 3 },
 		{ Id = "BigSal", Group = "Fights", Icon = "💪", Title = "Roof Boss", Text = "Beat Big Sal", Stat = "BigSal", Goal = 1, Stars = 4 },
+		{ Id = "Fin", Group = "Fights", Icon = "🦈", Title = "Pool Champ", Text = "Beat Fin", Stat = "Fin", Goal = 1, Stars = 2 },
 		{ Id = "Fish25", Group = "Finds", Icon = "🐟", Title = "Fisher", Text = "Catch 25 fish", Stat = "Fish", Goal = 25, Stars = 1 },
 		{ Id = "Fish100", Group = "Finds", Icon = "🐋", Title = "Big Fisher", Text = "Catch 100 fish", Stat = "Fish", Goal = 100, Stars = 3 },
 		{ Id = "Mon25", Group = "Fights", Icon = "👾", Title = "Brave", Text = "Beat 25 monsters", Stat = "Monsters", Goal = 25, Stars = 2 },

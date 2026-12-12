@@ -135,7 +135,25 @@ local function lid(folder: Instance, top: CFrame)
 	part(folder, Vector3.new(0.18, 0.32, 0.06), body * CFrame.new(0, 0, -0.84), KEYHOLE, Enum.Material.Neon)
 end
 
-local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy, TrophyLid = lid }
+-- Fin's pool flag (story.md §4b "Fin"): the Marlowe kids' pool flag on a little pole, a blue shark fin painted on.
+local FLAG_BLUE = Color3.fromRGB(60, 150, 235)
+local FLAG_WHITE = Color3.fromRGB(245, 245, 240)
+local function finFlag(folder: Instance, top: CFrame)
+	part(folder, Vector3.new(3.2, 0.18, 0.18), top * CFrame.new(-0.9, 1.6, 0) * UP, Color3.fromRGB(230, 230, 230), Enum.Material.Metal, Enum.PartType.Cylinder)
+	part(folder, Vector3.new(0.35, 0.35, 0.35), top * CFrame.new(-0.9, 3.25, 0), Config.BOSS_TROPHY.Gold, Enum.Material.Metal, Enum.PartType.Ball)
+	local flag = top * CFrame.new(0.15, 2.5, 0) * CFrame.Angles(0, 0, math.rad(-4))
+	part(folder, Vector3.new(2, 1.3, 0.08), flag, FLAG_WHITE, Enum.Material.Fabric)
+	part(folder, Vector3.new(2, 0.18, 0.1), flag * CFrame.new(0, -0.55, 0), FLAG_BLUE, Enum.Material.Fabric)
+	-- the fin: a blue wedge standing on the wave stripe, both faces
+	for s = -1, 1, 2 do
+		local w = part(folder, Vector3.new(0.06, 0.8, 0.8), flag * CFrame.new(0.1, -0.05, s * 0.05) * CFrame.Angles(0, math.rad(90), 0), FLAG_BLUE)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Wedge
+		mesh.Parent = w
+	end
+end
+
+local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy, TrophyLid = lid, TrophyFin = finFlag }
 
 function TrophyLook.Build(kind: string, folder: Instance, base: CFrame, stars: number?)
 	local look = LOOKS[kind]

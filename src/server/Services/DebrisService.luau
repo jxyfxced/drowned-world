@@ -51,6 +51,9 @@ type DebrisInfo = {
 }
 
 local DebrisService = {}
+-- (player, centre: Vector3) each checked net throw, when it lands (FinService tangles Fin with it).
+local netLanded = Instance.new("BindableEvent")
+DebrisService.NetLanded = netLanded.Event
 
 local folder: Folder
 local requestEvent: RemoteEvent
@@ -492,6 +495,7 @@ local function onNet(player: Player, target: any)
 		n += 1
 	end
 	requestEvent:FireClient(player, "Net", n)
+	task.delay(Config.NET_FLY_SECONDS, netLanded.Fire, netLanded, player, centre)
 end
 
 -- The throw net as you hold it (A-AI 2026-12-10, brother A "fix throw": the hands were empty): a folded net hanging
