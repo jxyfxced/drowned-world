@@ -2240,7 +2240,11 @@ local Config = {
 	-- land, and a short ragdoll tumble after a big fall.
 	MOVE = {
 		Anims = {
-			idle = { "2510196951", "2510196951" }, -- one calm idle (2026-12-10 brother A: avatars kept doing an animation over and over; the 2nd Rthro idle 2510197257 is a look-around) walk = { "2510202577" }, run = { "2510198475" },
+			-- Standing still = ONE gentle idle, nothing else (brother A 2026-12-10/12: "keeps doing an animation").
+			-- Roblox's plain R15 breathing idle (507766388, the default idle's main loop; 507766666 is its look-around), not the busy Rthro sway (2510196951) or its look-around (2510197257).
+			-- Movement.client removes the Animate script's 2nd idle, so the loop never re-rolls or restarts.
+			idle = { "507766388" },
+			walk = { "2510202577" }, run = { "2510198475" }, -- (were stuck inside the comment above since 2026-12-10)
 			jump = { "2510197830" }, fall = { "2510195892" }, climb = { "2510192778" },
 			swim = { "2510199791" }, swimidle = { "2510201162" },
 		},
