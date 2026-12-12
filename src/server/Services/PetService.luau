@@ -674,6 +674,8 @@ local function makeStudioDebugHook()
 		end
 		if action == "Give" then
 			return PetService.GivePet(player)
+		elseif action == "Hat" then
+			return PetService.GiveHat(player)
 		elseif action == "Strand" then
 			local raft = RaftService.GetPlayRaft(player)
 			return raft and PetService.SpawnStranded(raft)
