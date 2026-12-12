@@ -10,7 +10,8 @@
 --   GearService.LootDamage(player, base): number -- a break-in hit (base * LootMult: a crowbar opens doors fastest)
 --   GearService.Hurt(humanoid, amount)          -- TakeDamage, less the armor's Cut if it is a player; none while Dodging
 -- Player attributes (for the UI): Weapon (name), Armor (name or nil).
--- Remotes.Gear: client -> server FireServer("Hold", on: boolean): show / hide the weapon in your hand (others see it).
+-- Remotes.Gear: client -> server FireServer("Hold", on: boolean, out: boolean?): show / hide the weapon in your hand
+-- (others see it); out = it is the picked tool (combos only then, GearService.ComboKind).
 
 local AssetService = game:GetService("AssetService")
 local Players = game:GetService("Players")
@@ -77,7 +78,7 @@ end
 function GearService.Damage(player: Player, base: number, foe: string?): number
 	local class = GearService.ClassOf(player)
 	local mult = (if class and class.DamageMult then class.DamageMult else 1) * GearService.FoeMult(player, foe)
-	-- Combo (CombatFeelService): every landed hit counts; the 3rd quick one hits harder. Server timing only.
+	-- Combo (CombatFeelService): every landed hit counts; the weapon's finisher hits harder. Server timing only.
 	local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService")) :: any
 	mult *= CombatFeelService.CountHit(player)
 	return math.max(1, math.floor(base * GearService.WeaponOf(player).Power * mult + 0.5))
@@ -136,6 +137,22 @@ end
 
 local meshCache: { [string]: MeshPart | false } = {}
 local holding: { [Player]: boolean } = {}
+local armed: { [Player]: boolean } = {} -- the weapon is the tool you picked (not just popped up by V with another tool)
+
+-- The combo kind of the weapon in your hand (Config.COMBOS.Kinds key), or nil: no combo with empty hands, another
+-- tool out (rod, net, axe, food) or the weapon only popped up for a V hit. The kind comes from the weapon the server
+-- says you own; the client only says which hotbar slot is picked (it can pick the weapon any time anyway).
+function GearService.ComboKind(player: Player): string?
+	if not holding[player] or not armed[player] then
+		return nil
+	end
+	local char = player.Character
+	if not char or char:FindFirstChild("HeldTool") then
+		return nil
+	end
+	local kind: string? = (Config.COMBOS.ByWeapon :: any)[GearService.WeaponOf(player).Name]
+	return if kind and (Config.COMBOS.Kinds :: any)[kind] then kind else nil
+end
 
 local function makeLook(w: Weapon): BasePart
 	if w.Mesh ~= "" then
@@ -325,6 +342,7 @@ local function watch(player: Player)
 	end)
 	player.CharacterAdded:Connect(function()
 		holding[player] = false
+		armed[player] = false
 		task.defer(refresh, player)
 	end)
 	refresh(player)
@@ -340,10 +358,11 @@ function GearService.Init()
 	local remote = Instance.new("RemoteEvent")
 	remote.Name = "Gear"
 	remote.Parent = remotes
-	remote.OnServerEvent:Connect(function(player: Player, action: any, on: any)
+	remote.OnServerEvent:Connect(function(player: Player, action: any, on: any, out: any)
 		if action ~= "Hold" or typeof(on) ~= "boolean" then
 			return
 		end
+		armed[player] = on and out == true
 		if holding[player] == on then
 			return
 		end
@@ -356,6 +375,7 @@ function GearService.Start()
 	Players.PlayerAdded:Connect(watch)
 	Players.PlayerRemoving:Connect(function(p)
 		holding[p] = nil
+		armed[p] = nil
 	end)
 	for _, p in Players:GetPlayers() do
 		task.spawn(watch, p)

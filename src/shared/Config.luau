@@ -2484,7 +2484,7 @@ local Config = {
 			EnemyPoof = 0.5, Bite = 0.25, ClawSnap = 0.3, KnockDown = 1, Dodge = 0.25 },
 		HearRange = 170, -- studs from the camera; further fight sounds are skipped (LiteMode: half)
 		CritDamage = 25, -- your hit marker number this big = the crit sting
-		FinisherWindow = 0.6, -- seconds after your 3rd combo swing that a hit gets the finisher thud
+		FinisherWindow = 0.6, -- seconds after your combo finisher swing (COMBOS) that a hit gets the finisher thud
 		-- Hit sound by what you hit: workspace folder, then a mutant's Line.
 		HitByFolder = { Mimics = "HitWood", Iguanas = "HitFlesh", HoodBosses = "HitMetal", Dogs = "HitFlesh", NightHunters = "HitFlesh", Mutants = "HitFlesh", Boss = "HitMetal" }, -- Boss = a boss set piece (SetPieces)
 		HitByLine = { Crab = "HitShell", Soggy = "HitFlesh", Raccoon = "HitFlesh", Deepling = "HitFlesh" },
@@ -2630,9 +2630,40 @@ local Config = {
 		{ Name = "BarnacleArmor", Title = "Barnacle Armor", Icon = "🐚", Cut = 0.4 },
 	},
 	GEAR_SWING_ANIM = "86856138499345", -- Studio AI generate_animation: one-handed club swing, in place
-	-- Combo (brother A 2026-12-09 "combat animations"): swings close together go 1 -> 2 -> 3 (Studio AI animations).
-	GEAR_COMBO_ANIMS = { "86856138499345", "97205761662929", "138790576571586" }, -- swing, backhand, overhead smash
-	GEAR_COMBO_WINDOW = 0.6, -- seconds after a swing that the next one continues the combo (= COMBAT_FEEL.ComboWindow)
+	-- Combo swing clips (brother A 2026-12-09 "combat animations", Studio AI): COMBOS moves pick one by number.
+	GEAR_COMBO_ANIMS = { "86856138499345", "97205761662929", "138790576571586" }, -- 1 swing, 2 backhand, 3 overhead smash
+	-- Combos by weapon (brother A 2026-12-11: "combos depend on weapon in hand and controls only show combo if weapon is
+	-- in hand"). Only with the weapon out (hotbar Fight slot): empty hands or a rod / net / axe / food = no combo.
+	-- CombatFeelService counts landed hits (each within Window s of the last, + COMBAT_FEEL.ComboSlack); hit number
+	-- Hits is the finisher: FinisherMult damage and FinisherShove studs of shove. The kind comes from the weapon the
+	-- server says you own (GearService.WeaponOf), never from the client. Weapon.client plays Moves[step]:
+	-- Anim = GEAR_COMBO_ANIMS clip, Speed = its play speed, Pose = a body move on top (ActionAnims.Strike: Poke, Lunge,
+	-- Smash, Sweep, Spin, Cross). Swings stay GEAR_SWING_COOLDOWN apart (the servers take a hit every 0.4 s).
+	-- Icon = the finisher picture on the combo pips above you (ComboHud.client).
+	COMBOS = {
+		ByWeapon = { ButterKnife = "Blade", Spear = "Pole", Crowbar = "Club", BoatHook = "Pole", Machete = "Blade", SalsWrench = "Heavy" },
+		Kinds = {
+			-- spear / pole: two quick pokes, then a long lunge forward
+			Pole = { Hits = 3, Window = 0.6, FinisherMult = 1.45, FinisherShove = 5, Icon = "⚡", Moves = {
+				{ Anim = 1, Speed = 2.2, Pose = "Poke" }, { Anim = 1, Speed = 2.2, Pose = "Poke" }, { Anim = 3, Speed = 1.5, Pose = "Lunge" },
+			} },
+			-- bat / pipe / club: two swings, then an overhead smash with a small ground shock
+			Club = { Hits = 3, Window = 0.65, FinisherMult = 1.5, FinisherShove = 3.5, Icon = "💥", Moves = {
+				{ Anim = 1, Speed = 1.6 }, { Anim = 2, Speed = 1.6 }, { Anim = 3, Speed = 1.25, Pose = "Smash" },
+			} },
+			-- anchor / heavy: a slow wide sweep, then a full spin
+			Heavy = { Hits = 2, Window = 0.9, FinisherMult = 1.8, FinisherShove = 5.5, Icon = "🌀", Moves = {
+				{ Anim = 2, Speed = 1.05, Pose = "Sweep" }, { Anim = 1, Speed = 1.2, Pose = "Spin" },
+			} },
+			-- blade / machete: three fast slashes, then a cross-cut
+			Blade = { Hits = 4, Window = 0.55, FinisherMult = 1.35, FinisherShove = 3, Icon = "❌", Moves = {
+				{ Anim = 1, Speed = 2.1 }, { Anim = 2, Speed = 2.1 }, { Anim = 1, Speed = 2.1 }, { Anim = 2, Speed = 1.7, Pose = "Cross" },
+			} },
+		},
+		LungeSpeed = 34, -- studs/s forward during the Pole finisher's lunge (client, your own body)
+		LungeTime = 0.16,
+		ShockRadius = 7, -- studs: the Club finisher's ground ring (a look; the server's shove is the push)
+	},
 	-- Fight feel (A-AI 2026-12-11, brother A: "I don't want static fighting. It feels boring."). CombatFeelService
 	-- (server: dodge i-frames, combo damage, enemy shove) + CombatFeel.client (roll, hit-stop, camera punch, sparks).
 	COMBAT_FEEL = {
@@ -2642,19 +2673,16 @@ local Config = {
 		DodgeIFrames = 0.35, -- seconds the server ignores hits on you (attribute "Dodging")
 		DodgeSlack = 0.08, -- extra server seconds for the time the request takes to arrive
 		DodgeCooldown = 1.2, -- seconds between rolls (the ring on the phone button)
-		-- Combo: landed hits within ComboWindow of the last one go 1 -> 2 -> 3; the 3rd is the finisher.
-		ComboWindow = 0.6,
+		-- Combo: per weapon kind, see COMBOS (hits, window, finisher damage and shove).
 		ComboSlack = 0.2, -- server: extra seconds for lag between hits
 		ComboSameHit = 0.15, -- server: hits closer than this are the same swing (it hit two things)
-		FinisherMult = 1.35, -- the 3rd hit's damage
 		-- Impact (on the hitter's screen).
 		HitStop = 0.06, -- seconds the swing pose freezes when it lands
 		FinisherHitStop = 0.11,
 		Punch = 0.35, -- camera kick (ActionAnims.Kick) on a landed hit
 		FinisherPunch = 0.8,
-		-- Enemy shove (server): studs a mutant / dog slides away from you. Bosses: none.
+		-- Enemy shove (server): studs a mutant / dog slides away from you (finisher: COMBOS FinisherShove). Bosses: none.
 		Shove = 1.4,
-		FinisherShove = 3.2,
 		-- Getting hit.
 		HurtMin = 2, -- health lost at once that counts as a hit (not hunger ticks)
 		HurtPunch = 0.6,

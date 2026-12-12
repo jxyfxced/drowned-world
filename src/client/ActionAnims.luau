@@ -65,6 +65,43 @@ function ActionAnims.RollPose(): (number, number)
 	return rollDir * e * 2 * math.pi, math.sin(t * math.pi) * 0.5 -- small dip: upside down, a bigger one puts the head in the floor
 end
 
+-- Weapon combo moves (Weapon.client, Config.COMBOS Moves[].Pose, 2026-12-11): a body move on the root joint on top of
+-- the swing clip. Movement.client adds StrikePose() to what it writes (one writer, no fight).
+--   Poke: a quick lean in. Lunge: a deep lean and dip. Smash: rear back, then fold down. Sweep: a wide twist.
+--   Spin: a full turn round. Cross: a fast twist one way and back.
+local STRIKE_TIME: { [string]: number } = { Poke = 0.22, Lunge = 0.36, Smash = 0.42, Sweep = 0.45, Spin = 0.45, Cross = 0.3 }
+local strikeName, strikeAt, strikeLen = "", -math.huge, 0.3
+function ActionAnims.Strike(pose: string)
+	if STRIKE_TIME[pose] then
+		strikeName, strikeAt, strikeLen = pose, os.clock(), STRIKE_TIME[pose]
+	end
+end
+-- (extra pitch, extra yaw in radians, extra dip in studs) right now; forward lean is negative pitch (as Roll's -1)
+function ActionAnims.StrikePose(): (number, number, number)
+	local t = (os.clock() - strikeAt) / strikeLen
+	if t < 0 or t >= 1 then
+		return 0, 0, 0
+	end
+	local s = math.sin(t * math.pi)
+	if strikeName == "Poke" then
+		return -math.rad(14) * s, 0, 0
+	elseif strikeName == "Lunge" then
+		return -math.rad(26) * s, 0, 0.35 * s
+	elseif strikeName == "Smash" then
+		local up = math.sin(math.pi * math.clamp(t / 0.4, 0, 1))
+		local down = math.sin(math.pi * math.clamp((t - 0.35) / 0.65, 0, 1))
+		return math.rad(10) * up - math.rad(28) * down, 0, 0.6 * down
+	elseif strikeName == "Sweep" then
+		return -math.rad(6) * s, -math.rad(45) * math.sin(t * 2 * math.pi), 0.2 * s
+	elseif strikeName == "Spin" then
+		local e = t * t * (3 - 2 * t)
+		return 0, e * 2 * math.pi, 0.25 * s
+	elseif strikeName == "Cross" then
+		return -math.rad(10) * s, math.rad(32) * math.sin(t * 2 * math.pi), 0
+	end
+	return 0, 0, 0
+end
+
 local KICK_OF: { [string]: number } = { Throw = 0.35, Cast = 0.25, Hammer = 0.5, Swing = 0.7 }
 
 local tracks: { [Animator]: { [string]: AnimationTrack } } = {}

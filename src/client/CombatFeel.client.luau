@@ -5,7 +5,7 @@
 --     action "Dodge". You roll the way you walk (backward when standing still), with a whoosh and a dust puff; the
 --     server makes you safe from hits for a moment. HudBus state "DodgeReadyAt" = os.clock() it can roll again.
 --   A landed hit (CombatFeelService.Landed): the swing pose freezes for a blink (hit-stop), the camera punches toward
---     it, a spark + flash pops there; the combo finisher (3rd quick hit) does all of it bigger.
+--     it, a spark + flash pops there; the weapon's combo finisher (Config.COMBOS) does all of it bigger.
 --   Getting hit: a red edge flash, a short camera jolt and a small shove backward.
 -- Camera moves skip when the player's "Reduce motion" setting is on (GuiService.ReducedMotionEnabled).
 -- Cheap: one pooled emitter attachment, a few pooled flash balls, one render-step bind that does nothing when idle.
@@ -201,11 +201,11 @@ end
 
 -- A landed hit ----------------------------------------------------------------------------------------------------
 
-remote.OnClientEvent:Connect(function(kind: any, at: any, step: any)
+remote.OnClientEvent:Connect(function(kind: any, at: any, _step: any, fin: any)
 	if kind ~= "Hit" or typeof(at) ~= "Vector3" then
 		return
 	end
-	local big = step == 3
+	local big = fin == true -- the weapon's combo finisher (Config.COMBOS)
 	hitStop(if big then F.FinisherHitStop else F.HitStop)
 	emit(spark, at, if big then 22 else 10)
 	flash(at, big)
