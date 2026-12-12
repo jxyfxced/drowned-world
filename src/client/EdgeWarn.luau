@@ -35,6 +35,7 @@ export type Opts = {
 	pitch: number?,
 	pulse: Color3?, -- a screen-edge pulse of this colour when it shows
 	seconds: number?, -- hides by itself after this
+	draw: ((Frame) -> ())?, -- draws the picture into the badge instead of `icon` (e.g. HomeIcon.Draw)
 }
 
 type Cue = {
@@ -51,6 +52,8 @@ type Cue = {
 }
 
 local EdgeWarn = {}
+local shownEvent = Instance.new("BindableEvent")
+EdgeWarn.Shown = shownEvent.Event -- (id) fired when a new cue appears
 
 local player = Players.LocalPlayer
 local DEFAULT_COLOR = Color3.fromRGB(255, 70, 60)
@@ -182,14 +185,25 @@ local function build(opts: Opts): (Frame, { Frame }, TextLabel)
 		rim.Color = color
 		rim.Thickness = 3
 		rim.Parent = badge
-		local pic = Instance.new("TextLabel")
-		pic.AnchorPoint = Vector2.new(0.5, 0.5)
-		pic.Position = UDim2.fromScale(0.5, 0.5)
-		pic.Size = UDim2.fromScale(0.68, 0.68)
-		pic.BackgroundTransparency = 1
-		pic.TextScaled = true
-		pic.Text = opts.icon or "⚠️"
-		pic.Parent = badge
+		local draw = opts.draw
+		if draw then
+			local holderPic = Instance.new("Frame")
+			holderPic.AnchorPoint = Vector2.new(0.5, 0.5)
+			holderPic.Position = UDim2.fromScale(0.5, 0.5)
+			holderPic.Size = UDim2.fromScale(0.68, 0.68)
+			holderPic.BackgroundTransparency = 1
+			holderPic.Parent = badge
+			draw(holderPic)
+		else
+			local pic = Instance.new("TextLabel")
+			pic.AnchorPoint = Vector2.new(0.5, 0.5)
+			pic.Position = UDim2.fromScale(0.5, 0.5)
+			pic.Size = UDim2.fromScale(0.68, 0.68)
+			pic.BackgroundTransparency = 1
+			pic.TextScaled = true
+			pic.Text = opts.icon or "⚠️"
+			pic.Parent = badge
+		end
 	end
 	local pointer = Instance.new("TextLabel")
 	pointer.Name = "Pointer"
@@ -388,6 +402,7 @@ function EdgeWarn.Show(id: string, opts: Opts)
 		end
 		local root, glows, pointer = build(opts)
 		cues[id] = { id = id, opts = opts, root = root, glows = glows, pointer = pointer, born = os.clock(), token = token }
+		shownEvent:Fire(id) -- KidTips: the first time a danger shows, say why it matters
 		local sound, at, pulse = opts.sound, opts.at, opts.pulse
 		if sound then
 			-- from where it is when it's close enough to hear that way, else heard everywhere

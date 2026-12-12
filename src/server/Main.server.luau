@@ -25,6 +25,7 @@ local ORDER = {
 	"CarryService",
 	"FoodService", -- food in your hand (cooked meals, backpack fish), heal per food
 	"GardenService", -- B-AI: raft garden (after RaftService + CarryService)
+	"EarlyFoodService", -- snack crates on the deck when you get hungry or thirsty on days 1-3
 	"MedkitService",
 	"BirdService",
 	"NightHunterService",

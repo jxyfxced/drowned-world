@@ -45,6 +45,57 @@ local Config = {
 	HEALTH_REGEN_PER_SEC = 0.5, -- only while hunger and thirst are both above the threshold
 	REGEN_THRESHOLD = 0.5, -- fraction of max
 	SURVIVAL_TICK_SECONDS = 1,
+	-- Easy early food and water (EarlyFoodService; brother A 2026-12-12: "once you get hungry it's very hard to get food
+	-- ... too deep to access for a kid", they starved on day 2). On run days 1..Days, when your hunger or thirst falls
+	-- under HungryAt (share of max), a snack crate washes up on your raft's deck: one tap eats and drinks (Hunger /
+	-- Thirst points). At most one crate per player; the next one comes Every seconds after one was taken. An arrow on
+	-- the screen edge points at it (KidTips.client). Reach = studs the server allows the tap from.
+	EARLY_FOOD = { Days = 3, HungryAt = 0.6, Hunger = 45, Thirst = 50, Every = 25, CheckSeconds = 2, Reach = 14 },
+	-- Kid tips (KidTips.client; brother A 2026-12-12): one short tip the first time something happens, each once.
+	-- HomeFar = studs from your raft before an edge arrow points home. DownSeconds: see DOWNED.Seconds.
+	KID_TIPS = { Seconds = 5, HomeFar = 90 },
+	-- Why each starter job matters (index = OBJECTIVE_STEPS step), shown once as a tip when the step comes up.
+	OBJECTIVE_WHY = {
+		[1] = "🌲 Planks build and fix your raft",
+		[2] = "🔥 Fire keeps night monsters away",
+		[3] = "🐟 A rod gets you food",
+		[4] = "🍗 Fish fills your tummy",
+		[5] = "🍗 Food keeps you alive",
+		[6] = "🏠 A bigger raft fits more stuff",
+		[7] = "🌙 Monsters come out at night",
+		[8] = "🔥 Bigger fire = better crafting",
+		[9] = "📋 It shows who needs help",
+		[10] = "🗺 New places have loot",
+		[11] = "🏠 Saved people help your raft",
+	} :: { [number]: string },
+	-- Why each danger matters (EdgeWarn cue id), shown once the first time that warning shows.
+	DANGER_WHY = {
+		Glowjaw = "👀 It hates light. Go to the fire!",
+		GlowjawLight = "🔥 Stand in the light!",
+		NightFire = "🔥 Feed the fire! Light keeps you safe",
+		Alien = "🛸 Aliens! Hit them back!",
+		Raid = "🚤 Raiders want your stuff. Guard it!",
+		BossAngry = "💢 Dodge the red, then hit!",
+		AirLow = "🫧 No air soon! Swim up!",
+		BoatSlow = "💥 Too fast! Slow down",
+	} :: { [string]: string },
+	-- Why each place matters (place Title from ACT1_PLACES), shown once the first time you reach it.
+	PLACE_WHY = {
+		["Sunny Bay Gas"] = "⛽ Snacks and scrap inside",
+		["Splash Cove"] = "💦 Snacks and water up top",
+		["Gator Golf"] = "⛳ Loot in the ticket booth",
+		["Sunny Bay Pier"] = "🐟 Grilled fish and good fishing",
+		["Palm Street"] = "🏡 Family kitchens: food inside",
+		["Palmetto Courts"] = "🏢 Big Sal guards aid crates",
+		["Sunny Bay Bus Yard"] = "🚌 Scrap and tools here",
+		["Sunny Bay Mall"] = "🛍️ Food court and lots of loot",
+		["Sunny Bay Elementary"] = "🏫 Search the classrooms",
+		["Seabreeze Hotel"] = "🌻 Rooftop garden food",
+		["Sunny Bay Fire Station"] = "🚒 Firefighters' kitchen: stew",
+		["Sunny Bay Clinic"] = "🏥 Medkits to heal",
+		["Sunny Bay SuperMart"] = "🛒 Food on the shelves",
+		["Deepwell Rig 7"] = "🛢️ Where the flood began...",
+	} :: { [string]: string },
 
 	-- Raft (RaftService). One flat grid layer; cell (0, 0) is the core.
 	RAFT_CELL_SIZE = 12, -- studs per grid cell: one piece = the old spawn square (brother A, 2026-12-09: pieces were far too small)
@@ -68,7 +119,7 @@ local Config = {
 	-- a 💉 Revive Shot (at most one per server, ShotChance, ShotAppearsAfter s in) gets you up yourself in ShotSeconds;
 	-- after Seconds you wake on your raft. Spectate shows crewmates, friends and anyone within SpectateReach studs.
 	DEATH_BAG = { Seconds = 120 }, -- a fully dead player's sack lies where they fell this long (DownedService)
-	DOWNED = { Seconds = 30, ReviveHold = 2, ReviveHealth = 0.5, ReviveReach = 10, ShotSeconds = 1.6, ShotAppearsAfter = 45, ShotChance = 0.5, SpectateReach = 250,
+	DOWNED = { Seconds = 20, ReviveHold = 2, ReviveHealth = 0.5, ReviveReach = 10, ShotSeconds = 1.6, ShotAppearsAfter = 45, ShotChance = 0.5, SpectateReach = 250,
 		FallSeconds = 0.45, -- the short fall onto your back when you go down (Downed.client, a tweened pose)
 		ShotBoostSeconds = 8, ShotBoostSpeed = 1.35, -- the Revive Shot (our stim): after it you run this much faster for a bit
 	},
@@ -964,6 +1015,10 @@ local Config = {
 		FoundDistance = 45, -- studs: closer than this the first time = "You found Rosa!"
 		Gap = 14, -- studs between the place's edge and the camp (raft side)
 		MinDistance = 70, -- studs from the raft core, at least
+		-- Early first rescue (brother A 2026-12-12 "Yes, add it"): each raft's first camp floats only FirstNear studs
+		-- from the raft, not trapped, with FirstPick (the fishing helper: food right away) when free. Camp attribute
+		-- "First" = true; KidTips.client points an edge arrow at it until someone frees the helper.
+		FirstNear = 55, FirstPick = "Rosa",
 		SafeRadius = 22,
 		GiftTorches = 2,
 		FirstLine = "Hi, I'm {name}! Light keeps mimics away. Take these!",
