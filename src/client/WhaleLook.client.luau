@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local WaterLook = require(ReplicatedStorage.Shared:WaitForChild("WaterLook"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local WaterFx = require(script.Parent:WaitForChild("WaterFx"))
 
@@ -117,11 +118,8 @@ local function makeSpout(at: Vector3): BasePart
 	p.CanTouch = false
 	p.Position = at
 	local e = Instance.new("ParticleEmitter")
-	e.Texture = Config.WATER_FX.Pictures.Droplet -- a column of crisp water drops, no soft mist
-	e.Orientation = Enum.ParticleOrientation.VelocityParallel
-	e.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(205, 242, 255))
-	e.LightEmission = 0.1
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0.25) })
+	WaterLook.Spray(e) -- a column of real-looking water beads, no soft mist
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0.2) })
 	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 1) })
 	e.Lifetime = NumberRange.new(1.2, 1.8)
 	e.Speed = NumberRange.new(22, 30)

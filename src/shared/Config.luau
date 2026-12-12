@@ -491,20 +491,23 @@ local Config = {
 	-- Water splashes (brother A 2026-12-11: "bits of water to splash, hard splashes get a little water on screen that
 	-- wipes off automatically"). Every splash throws droplets (Splash(at, power 0..1)); a hard one (power >= HardAt)
 	-- close to the camera (Reach + ReachPerPower*power studs) also puts drops on the screen that run down and fade by
-	-- themselves. Drops also come when the camera comes up out of the water. Pictures: WaterFx.luau.
+	-- themselves. Only boats wet the screen; the character makes no splash or drops (2026-12-12). Pictures: WaterFx.luau.
 	WATER_FX = {
-		Droplets = { Min = 6, PerPower = 34 }, -- how many water bits fly up (halved in Lite mode)
+		Droplets = { Min = 10, PerPower = 40 }, -- how many water bits fly up (halved in Lite mode)
 		HardAt = 0.55, -- power from which the screen gets wet
-		Reach = 8, ReachPerPower = 12, -- how close the camera must be (studs)
+		Reach = 14, ReachPerPower = 12, -- how close the camera must be (studs; a boat driver's camera sits ~19 behind the nose)
 		MaxDrops = 10, -- screen drops at once
-		DropLife = { Min = 1.1, Max = 2.4 }, -- seconds a drop stays before it has run off
+		DropLife = { Min = 1.6, Max = 2.8 }, -- seconds a drop stays before it has run off
 		Cooldown = 0.35, -- seconds between two wet-screen bursts
 		SurfaceDrops = 0.6, -- power of the drops when the camera comes up out of the water
 		FallSpeed = { Soft = 12, Hard = 60 }, -- landing in the water: fall speed (studs/s) for power 0 and 1
 		-- Crisp water only, never a soft smoke puff (brother A 2026-12-11: "i dont want the water to look like blurred
 		-- mist, i want splashes reacted by water, smooth, quick"). Pictures drawn by A-AI (tools/waterfx).
 		Pictures = {
-			Droplet = "rbxassetid://96442731133241", -- a flying water drop (points the way it flies)
+			Spray = "rbxassetid://127195701919732", -- 2x2: water beads with a short streak (splash drops, boat spray)
+			Sheet = "rbxassetid://80505156949289", -- 2x2: torn sheets of splashed water (a splash's crown)
+			LensDrop = "rbxassetid://121009842178470", -- a water bead on the camera lens
+			LensTrail = "rbxassetid://111665284015591", -- the wet streak a running lens drop leaves
 			Ring = "rbxassetid://137578003321407", -- a foam ring lying on the water
 			Foam = "rbxassetid://81255514047351", -- a patch of white foam bubbles (boat wake)
 		},

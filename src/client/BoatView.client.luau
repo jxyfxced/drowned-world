@@ -126,7 +126,7 @@ local function splash(v: View, speedFrac: number)
 	-- burst emitter is not used as well, or a bump would throw two sets of drops.
 	local at = v.burst and v.burst.Parent
 	if at and at:IsA("Attachment") then
-		WaterFx.Splash(at.WorldPosition, speedFrac)
+		WaterFx.Splash(at.WorldPosition, speedFrac, true) -- a boat: the only splash that wets the screen
 	elseif v.burst then
 		v.burst:Emit(math.floor(8 + 32 * speedFrac))
 	end

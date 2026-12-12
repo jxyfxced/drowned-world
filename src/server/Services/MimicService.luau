@@ -37,6 +37,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local WaterLook = require(ReplicatedStorage.Shared:WaitForChild("WaterLook"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
@@ -726,10 +727,8 @@ local function raiderBoat(raft: Model, count: number)
 	stick("Oar", Vector3.new(0.3, 0.3, 7), CFrame.new(3.4, 0.6, 0) * CFrame.Angles(0, math.rad(-70), math.rad(20)), Color3.fromRGB(110, 80, 50))
 	stick("Flag", Vector3.new(0.15, 2.2, 1.6), CFrame.new(0, 2.6, 4.5), Color3.fromRGB(200, 40, 40))
 	local splash = Instance.new("ParticleEmitter")
-	splash.Texture = Config.WATER_FX.Pictures.Droplet -- crisp water drops, no soft mist
-	splash.Orientation = Enum.ParticleOrientation.VelocityParallel
-	splash.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(205, 242, 255))
-	splash.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0.15) })
+	WaterLook.Spray(splash) -- real-looking water beads, no soft mist
+	splash.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0.12) })
 	splash.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 1) })
 	splash.Lifetime = NumberRange.new(0.5, 0.8)
 	splash.Speed = NumberRange.new(14, 24)

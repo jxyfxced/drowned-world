@@ -29,6 +29,7 @@ local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local WaterLook = require(ReplicatedStorage.Shared:WaitForChild("WaterLook"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
 local DinghyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DinghyLook"))
 local BoatSim = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoatSim"))
@@ -298,13 +299,17 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 		local e = Instance.new("ParticleEmitter")
 		e.Name = name
 		local wake = name == "Wake"
-		e.Texture = if wake then PIC.Foam else PIC.Droplet
-		e.Orientation = if wake then Enum.ParticleOrientation.VelocityPerpendicular else Enum.ParticleOrientation.VelocityParallel
-		e.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(205, 242, 255))
-		e.LightEmission = 0.1
+		if wake then
+			e.Texture = PIC.Foam
+			e.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
+			e.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(205, 242, 255))
+			e.LightEmission = 0.1
+		else
+			WaterLook.Spray(e) -- real-looking water beads with a streak, not a blurry mist (brother A 2026-12-12)
+		end
 		e.Size = if wake
 			then NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.6), NumberSequenceKeypoint.new(1, size * 1.5) })
-			else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3 + size * 0.15), NumberSequenceKeypoint.new(1, 0.1) })
+			else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.22 + size * 0.12), NumberSequenceKeypoint.new(1, 0.08) })
 		e.Transparency = if wake
 			then NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
 			else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 1) })
