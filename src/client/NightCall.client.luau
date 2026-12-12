@@ -153,14 +153,17 @@ RunService.Heartbeat:Connect(function(dt)
 	local need = if isNight
 		then (1 - (typeof(progress) == "number" and progress or 1)) * cycle * burn * Config.FIRE_NIGHT_BURN_MULT
 		else math.max(0, toNight) * burn + Config.NIGHT_SECONDS * burn * Config.FIRE_NIGHT_BURN_MULT
-	local low = fuel ~= nil and fuel < need * C.LowShare
+	-- short: won't last till dawn (dusk banner says "Feed the fire"); low: also goes out within SoonSeconds (arrow)
+	local short = fuel ~= nil and fuel < need * C.LowShare
+	-- (the arrow only shows near or at night, so measure "soon" at the night burn rate)
+	local low = short and fuel ~= nil and fuel <= burn * Config.FIRE_NIGHT_BURN_MULT * C.SoonSeconds
 	local out = fuel ~= nil and fuel <= 0
 
 	if playing and raft then
 		local day = workspace:GetAttribute("ServerDay")
 		if toNight <= C.WarnSeconds and toNight > 0 and calledDay ~= day then
 			calledDay = if typeof(day) == "number" then day else -1
-			say(if low then "🌙 Night is coming! Feed the fire 🔥" else "🌙 Night is coming! Stay near the fire", C.BannerSeconds)
+			say(if short then "🌙 Night is coming! Feed the fire 🔥" else "🌙 Night is coming! Stay near the fire", C.BannerSeconds)
 			Audio.Play("Horn", nil, 0.8)
 		end
 		if isNight and not wasNight then
