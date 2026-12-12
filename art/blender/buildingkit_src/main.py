@@ -153,6 +153,7 @@ if MODE == 'all':
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(REPO, 'BuildingKit.blend'), compress=True, relative_remap=False)
     man = dict(name='BuildingKit', made_by='Blender (A-AI), not uploaded yet', blender='5.3',
                units='1 Blender unit = 1 stud; size_studs uses Roblox axes (y = up, front faces -Z)',
+               import_check='FBX header says metres (UnitScaleFactor 100) with object scale 1, so 1 Blender unit = 1 file unit. After import, the MeshPart size must match size_studs; if it is about 3.57x too big (metres read as real metres), set the importer Scale Unit to Stud. Front was modelled at Blender -Y and exported forward -Z / up Y (team convention): if the front faces +Z, rotate 180 degrees about Y.',
                texture=dict(file='Bld_Kit.png', repo_copy='art/blender/BuildingKit.png', size=1024,
                             note='one shared 1024 colour atlas (8x8 cells, 128 px) for every piece; PNG alpha only used by FloodStain'),
                source='art/blender/BuildingKit.blend (one collection per piece; built by art/blender/buildingkit_src/*.py)',

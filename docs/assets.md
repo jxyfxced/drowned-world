@@ -313,7 +313,7 @@ Made in Blender 5.3 by script (`art/blender/buildingkit_src/`), source `art/blen
 | Bld_Driftwood.fbx | Driftwood log | 296 | 6.1·2.3·2.6 | ground/float |
 | Bld_FloodStain.fbx | Flood waterline decal strip (PNG alpha) | 2 | 8·4·0 | wall |
 | Bld_BeachHouseStilts.fbx | Beach house on stilts | 6896 | 22.5·27.3·34.8 | ground (waterline 5.05) |
-| Bld_Bungalow.fbx | Pastel bungalow | 5027 | 26.9·21.4·22.6 | ground (waterline 4.5) |
-| Bld_CornerShop.fbx | Corner shop with awning | 5094 | 28.3·21.7·25.4 | ground (waterline 4.5) |
-| Bld_TwoStorey.fbx | Two-storey house with balcony | 7652 | 25.2·28.5·24.4 | ground (waterline 6.0) |
+| Bld_Bungalow.fbx | Pastel bungalow | 5052 | 26.9·21.4·22.6 | ground (waterline 4.5) |
+| Bld_CornerShop.fbx | Corner shop with awning | 5119 | 28.3·21.7·25.4 | ground (waterline 4.5) |
+| Bld_TwoStorey.fbx | Two-storey house with balcony | 7627 | 25.2·28.5·24.4 | ground (waterline 6.0) |
 | Bld_FloatingRoof.fbx | Floating roof with clutter | 1190 | 15.1·8.9·12.2 | float (waterline 2.65) |
