@@ -14,6 +14,7 @@ local ORDER = {
 	"RescueCarryService", -- B-AI: carry a downed crewmate (reads DownedService attributes)
 	"GearService",
 	"HitMarkerService",
+	"CombatFeelService", -- dodge i-frames, combo damage, hit feel (Config.COMBAT_FEEL)
 	"BossVoiceService",
 	"InventoryService",
 	"RaftService",

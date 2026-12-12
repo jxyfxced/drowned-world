@@ -49,6 +49,22 @@ function ActionAnims.Lean(): number
 	return leanAmount * (1 - k) * (1 - k) -- easing upright
 end
 
+-- Dodge roll (CombatFeel.client, 2026-12-11): a full tuck-and-roll on the root joint, forward (dir -1) or backward
+-- (dir 1), over `seconds`. Movement.client adds RollPose() to the lean it writes (one writer, no fight).
+local rollDir, rollAt, rollLen = 0, -math.huge, 0.3
+function ActionAnims.Roll(dir: number, seconds: number)
+	rollDir, rollAt, rollLen = dir, os.clock(), math.max(0.05, seconds)
+end
+-- (extra pitch in radians, extra dip in studs) right now
+function ActionAnims.RollPose(): (number, number)
+	local t = (os.clock() - rollAt) / rollLen
+	if t < 0 or t >= 1 then
+		return 0, 0
+	end
+	local e = t * t * (3 - 2 * t) -- smooth in and out
+	return rollDir * e * 2 * math.pi, math.sin(t * math.pi) * 0.5 -- small dip: upside down, a bigger one puts the head in the floor
+end
+
 local KICK_OF: { [string]: number } = { Throw = 0.35, Cast = 0.25, Hammer = 0.5, Swing = 0.7 }
 
 local tracks: { [Animator]: { [string]: AnimationTrack } } = {}

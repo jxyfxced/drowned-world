@@ -19,6 +19,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local RaidDays = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaidDays"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
+local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local MutantService = require(script.Parent:WaitForChild("MutantService"))
 local CutsceneService = require(script.Parent:WaitForChild("CutsceneService")) :: any
@@ -475,6 +476,7 @@ local function onHit(player: Player, target: any)
 	lastHit[player] = now
 	local hp = ((m:GetAttribute("Health") :: number?) or 0) - GearService.Damage(player, A.HitBase, "Alien")
 	m:SetAttribute("Health", math.max(0, hp))
+	CombatFeelService.Landed(player, core.Position) -- hit-stop + spark on your screen
 	if hp > 0 then
 		remote:FireClient(player, "Hit", true, "hit")
 		return
