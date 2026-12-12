@@ -218,6 +218,12 @@ task.spawn(function()
 		hood.OnClientEvent:Connect(onReply)
 	end
 end)
+task.spawn(function()
+	local lid = remotes:WaitForChild("BigLid", 30) -- Big Lid's keyhole (BigLidService)
+	if lid and lid:IsA("RemoteEvent") then
+		lid.OnClientEvent:Connect(onReply)
+	end
+end)
 
 -- New phase (landmark attribute Phase goes up): a long shake, a red edge pulse and an angry cue at the screen edge on
 -- the boss's side (EdgeWarn; brother A 2026-12-11: no big words mid-screen, it was "ANGRY!").

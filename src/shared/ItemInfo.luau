@@ -50,6 +50,7 @@ local BASE: { [string]: Info } = {
 	TrophyClaw = { Icon = "🦀", Title = "Shellback's Claw" }, -- boss trophies (Config.BOSS_TROPHY)
 	TrophyValve = { Icon = "🔴", Title = "Big Sal's Valve" },
 	TrophyIggy = { Icon = "🦎", Title = "Iggy Statue" },
+	TrophyLid = { Icon = "📦", Title = "Big Lid's Keyhole" },
 	Cup = { Icon = "🍦", Title = "Cold Drink" },
 	MegaCup = { Icon = "🥤", Title = "Mega Cup" },
 	GrilledFish = { Icon = "🐟", Title = "Grilled Fish" },

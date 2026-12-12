@@ -597,6 +597,22 @@ purple glow inside, a long tongue, barnacles. It wakes when a raft comes close a
 Hit its glowing keyhole (weak spot) to make it spit out its loot and sink. Story clue: the wheelhouse board reads
 "RIG SAID DON'T STOP. SOMETHING KNOCKING ON THE HULL." No jobs first, just a tough fight; better loot than night crates.
 
+**Big Lid, the fight (A-AI 2026-12-11, built: BigLidService, Config BIG_LID).**
+- *What happened:* on March 14 the *Lucky Gull* was sent out to Rig 7 to bring back Deepwell's pay chest: the rig crew's
+  wages in coin and the company's cash, with orders on a tag inside the lid, "MOVE ALL FUNDS EAST". On the way back
+  something in the water knocked on the hull (the wheelhouse board). The boat went down by the stern, the crew rowed
+  off, and a Hollow mimic crawled into the pay chest. It copied the chest so well it now thinks it IS the chest: it
+  guards "its" coins, counts them, burps them up when it is full, sulks when nobody looks at it.
+- *How it plays:* from far it is a treasure chest on a wreck with gold everywhere. Step near the gold and it bursts
+  open (short cutscene: "Just an old chest... right?" then "MINE! ALL MINE!"). It bites at whoever is by the gold,
+  spits coins, and when it gets angry it hops and slams the deck and lashes its tongue (jump over it). Every attack
+  shows a red circle that fills first. After each attack it is out of breath with the lid up: its keyhole glows, and
+  that is where you hit it. Hitting the wood just goes *clunk*.
+- *Why it matters (the answer):* when it is beaten it spits out the pay chest's tag: "DEEPWELL RIG 7 · MOVE ALL FUNDS
+  EAST · MARCH 14" (Ship's Log). Deepwell moved its money out on the morning of the Fun Day, before the sea shook:
+  they knew. It points the same way as the water tower log (trucks driven EAST) and the rig's "DO NOT RADIO THE TOWN".
+- *What to do next:* take the loot (coins, scrap, rope, a medkit) and the trophy, then follow the money east.
+
 **Deep Tides (after day 100):** some nights a big wave of Hollow creatures attacks crews who kept going. Juno warns
 on the radio first ("Something big is rising. Hold on.").
 

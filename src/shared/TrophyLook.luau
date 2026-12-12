@@ -117,7 +117,25 @@ local function iggy(folder: Instance, top: CFrame)
 	end
 end
 
-local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy }
+local CHEST = Color3.fromRGB(196, 112, 62)
+local KEYHOLE = Color3.fromRGB(190, 90, 255)
+
+local function lid(folder: Instance, top: CFrame)
+	-- Big Lid's little twin: a wooden chest with gold bands, lid tipped open, the purple keyhole glowing on its front
+	local gold = Config.BOSS_TROPHY.Gold
+	local body = top * CFrame.new(0, 0.55, 0)
+	part(folder, Vector3.new(2, 1.1, 1.5), body, CHEST, Enum.Material.Wood)
+	for s = -1, 1, 2 do
+		part(folder, Vector3.new(0.18, 1.14, 1.54), body * CFrame.new(s * 0.75, 0, 0), gold, Enum.Material.Metal)
+	end
+	local hinge = top * CFrame.new(0, 1.1, 0.75) * CFrame.Angles(math.rad(35), 0, 0)
+	part(folder, Vector3.new(2, 0.45, 1.5), hinge * CFrame.new(0, 0.22, -0.75), CHEST, Enum.Material.Wood)
+	part(folder, Vector3.new(1.6, 0.2, 1.2), body * CFrame.new(0, 0.5, 0), KEYHOLE, Enum.Material.Neon) -- the glow inside
+	part(folder, Vector3.new(0.5, 0.6, 0.1), body * CFrame.new(0, 0.05, -0.78), gold, Enum.Material.Metal)
+	part(folder, Vector3.new(0.18, 0.32, 0.06), body * CFrame.new(0, 0, -0.84), KEYHOLE, Enum.Material.Neon)
+end
+
+local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy, TrophyLid = lid }
 
 function TrophyLook.Build(kind: string, folder: Instance, base: CFrame, stars: number?)
 	local look = LOOKS[kind]

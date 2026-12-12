@@ -108,6 +108,16 @@ Cutscenes.Defs = {
 			shot(Vector3.new(-15, 5, -9), Vector3.new(-10, 13, -15), Vector3.new(0, 9, 0), 2, "He's back up! Hit the valve again!"),
 		},
 	},
+	-- Big Lid wakes (BigLidService, Config BIG_LID). Anchor = the chest's spot on the deck (bottom middle), -Z = its
+	-- front. Shots 1-2 it is just a chest (NoticeDelay = 5.5 s), shot 3 the lid bursts open, shot 4 the tip.
+	BigLid = {
+		Shots = {
+			shot(Vector3.new(-34, 22, -48), Vector3.new(-20, 15, -36), Vector3.new(0, 4, -6), 3, "Gold! So much gold..."),
+			shot(Vector3.new(7, 6, -17), Vector3.new(5, 6, -13), Vector3.new(0, 4, 0), 2.5, "Just an old chest... right?"),
+			shot(Vector3.new(0, 7, -21), Vector3.new(0, 8, -16), Vector3.new(0, 6, 0), 2.5, "MINE! ALL MINE!", "Big Lid", "Shake"),
+			shot(Vector3.new(-11, 11, -19), Vector3.new(-8, 10, -15), Vector3.new(0, 4, 0), 2.5, "Dodge red. Hit the glowing keyhole!"),
+		},
+	},
 	-- Act I boss beaten: the board goes dark and sinks.
 	-- The board goes dark; under the sea it sinks into the deep while the Deepwell badge floats up past you (story.md
 	-- §6 "Underwater shots"); then your crew cheers on the raft. The landmark starts to sink at SinkAt (BossService).

@@ -175,6 +175,7 @@ local Config = {
 		{ Piece = "TrophyClaw", Item = "TrophyClaw", Icon = "🦀", Label = "Trophy" }, -- boss trophies (BOSS_TROPHY): won, not crafted
 		{ Piece = "TrophyValve", Item = "TrophyValve", Icon = "🔴", Label = "Trophy" },
 		{ Piece = "TrophyIggy", Item = "TrophyIggy", Icon = "🦎", Label = "Trophy" },
+		{ Piece = "TrophyLid", Item = "TrophyLid", Icon = "📦", Label = "Trophy" },
 	},
 	-- Things built ON a floor (brother A 2026-12-10: "machines etc based on fire level to build better base and walls
 	-- and stairs, not too much, no ceilings, popular amounts"). Raft piece attribute "Addon" = kind (RaftService).
@@ -208,6 +209,7 @@ local Config = {
 		TrophyClaw = { Trophy = true, MaxPerRaft = 1 },
 		TrophyValve = { Trophy = true, MaxPerRaft = 1 },
 		TrophyIggy = { Trophy = true, MaxPerRaft = 1 },
+		TrophyLid = { Trophy = true, MaxPerRaft = 1 },
 	},
 	-- Palisade / Gate look (B-AI; FLOOR_ADDONS Palisade/Gate, RaftService buildAddon). Plain parts, our own look: logs
 	-- standing side by side, each a little taller or shorter, a pointed tip, two cross-beams on the deck side.
@@ -263,6 +265,7 @@ local Config = {
 			Boss1 = { Item = "TrophyClaw", Name = "Shellback's Claw" },
 			BigSal = { Item = "TrophyValve", Name = "Big Sal's Valve" },
 			Iggy = { Item = "TrophyIggy", Name = "Iggy Statue" },
+			BigLid = { Item = "TrophyLid", Name = "Big Lid's Keyhole" },
 		} :: { [string]: { Item: string, Name: string } },
 		Log = "🏆 Trophy won: %s! Put it on your raft (backpack 🔨).",
 		Plinth = Color3.fromRGB(120, 78, 46),
@@ -2919,6 +2922,56 @@ local Config = {
 		SprayEvery = 3,
 		DoubleTossStage = 3, -- from this stage a toss throws two cans
 	},
+	-- Big Lid, the chest mimic on the Lucky Gull wreck (BigLidService + BigLid.client; story.md §4b, map.md
+	-- "Map.Act1.Wreck"). One wreck + one Big Lid per crew raft, at Bearing/Distance (x MAP_SPREAD) from its town. It
+	-- sits still like a normal chest until someone comes within WakeRange of the gold (or the chest), then fights only
+	-- inside LeashRange of its spot. Every attack shows a red circle that fills up for Tell seconds (never under MinTell);
+	-- after each attack the lid stays up and the keyhole glows OpenSeconds (never under MinOpen): hit it. Hits anywhere
+	-- else on the chest bonk off. Health = HpPerPlayer x crew in the lair when it wakes (1..CREW_SIZE).
+	-- Phases: at each At share of health it gets angrier: Speed multiplies tells, gaps and open windows; Moves = what it
+	-- may do (each phase adds one). Tongue: jump over it (players in the air are missed).
+	BIG_LID = {
+		Enabled = true,
+		Name = "Big Lid",
+		Difficulty = 2,
+		Bearing = 180, -- like ACT1_PLACES (docs/map.md §9 "Treasure wreck"): south, out past Palmetto Courts
+		Distance = 750, -- x MAP_SPREAD in BigLidService
+		Fallback = true, -- no TreasureWreck template (a test place): build a small code wreck deck so the fight still works
+		Rig = "BigLid", -- Shared.Rigs.CreatureParts key (its look)
+		Scale = 1.7, -- look size = CreatureParts size x Scale (about 12 tall with the lid up)
+		LidRest = 38, -- degrees the lid mesh was made open (shut = -LidRest)
+		WakeRange = 22, -- studs from a gold pile or the chest
+		LeashRange = 80, -- studs from its spot: crew further away is out of the fight
+		LeaveGrace = 4, -- seconds with nobody in the lair before it gives up and goes back to sleep (full health)
+		RetrySeconds = 30, -- after a lost fight
+		HpPerPlayer = 150,
+		HitDamage = 10, -- x weapon power (GearService.Damage, foe "Boss"); a butter knife needs ~15 keyhole hits alone
+		HitRange = 13, -- studs from the keyhole
+		BonkRange = 15, -- studs from the chest: a hit while the keyhole is dark bonks off (spark + clunk)
+		HitCooldown = 0.4,
+		NoticeDelay = 5.5, -- seconds into the intro (Cutscenes BigLid shots 1-2) it still sits like a chest
+		FirstAttackDelay = 5.5, -- seconds after it wakes (the rest of the intro)
+		Gap = 2.4, -- seconds between attacks (x Speed); it peeks, burps coins or sulks meanwhile
+		OpenSeconds = 2.4,
+		MinOpen = 1.2,
+		MinTell = 0.8,
+		Phases = {
+			{ At = 1, Speed = 1, Moves = { "Snap", "Coins" } },
+			{ At = 0.66, Speed = 0.85, Moves = { "Snap", "Coins", "Slam" } },
+			{ At = 0.33, Speed = 0.72, Moves = { "Snap", "Slam", "Coins", "Tongue" } },
+		},
+		PhasePause = 2, -- seconds it roars at a new phase (no attacks; the keyhole stays dark)
+		Snap = { Tell = 1.3, Reach = 20, Radius = 6, Damage = 14, Lunge = 0.35 }, -- bites at a player (one near the gold first)
+		Slam = { Tell = 1.4, Radius = 13, Damage = 12, Push = 45 }, -- hops up and slams down round itself
+		Coins = { Tell = 1.2, Count = 4, CountAngry = 6, Spread = 22, Radius = 4, Damage = 6, Push = 25, Fly = 0.6 },
+		Tongue = { Tell = 1.3, Length = 24, Arc = 130, Damage = 10, Push = 35 }, -- a sweep in front: jump it
+		Reward = { Coins = 60, Scrap = 6, Rope = 3, Medkit = 1 }, -- each fighter; bursts out of the chest (ItemPop)
+		LogEntry = "Lucky Gull. Big Lid spat out a payroll tag: DEEPWELL RIG 7 · MOVE ALL FUNDS EAST · MARCH 14. They knew.",
+		WinLine = "Big Lid: \"Burp... fine. Take it.\"",
+		IntroCutscene = "BigLid",
+		LiteEvery = 2, -- LiteMode: pose every Nth frame
+		DrawRange = 320, -- studs: the look only animates when the camera is this close
+	},
 	-- Gear (GearService, docs/gear.md; brother A 2026-12-09 "starter weapon, all weapons and damage, all armor").
 	-- Your best weapon is the one in your hand and your best armor is always worn: no choosing. Power multiplies
 	-- every hit on mimics, iguanas and bosses; LootMult is break-in speed (Crowbar best). Cut = share of damage armor takes off.
@@ -3816,7 +3869,7 @@ local Config = {
 	-- Run goals (brother A 2026-12-09: "amount found x/x ... only like 2 categories that everyone can complete in the
 	-- full run or speed run"). Shown top-left in the game: 🗺️ places found x/N (DiscoveryService, raft attribute
 	-- PlacesFound) and 👑 bosses beaten x/N (raft attribute Beat_<BossId>, set by BossService/HoodBossService).
-	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal" },
+	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal", "BigLid" },
 
 	-- Lobby world props (LobbyWorld, Studio AI meshes; docs/assets.md): { mesh, texture, size }.
 	LOBBY_MESHES = {

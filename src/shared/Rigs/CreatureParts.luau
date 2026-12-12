@@ -154,6 +154,13 @@ local CreatureParts: { [string]: Body } = {
 		P("tentacle back right", "130174209383413", "136174621181290", V(2.907, 5.340, 2.886), V(1.488, -1.830, 1.489)),
 		P("frills", "93508815028989", "130357025394233", V(5.558, 0.956, 5.361), V(-0.008, 0.479, -0.013)),
 	} },
+	-- Big Lid, the chest mimic boss on the Lucky Gull wreck (BigLid.client; A-AI 2026-12-11). Faces -Z (tongue at -Z).
+	-- The lid was made OPEN by Config.BIG_LID.LidRest degrees: turn it -LidRest about the body's back top edge to shut it.
+	BigLid = { Kind = "Chest", Size = V(6.343, 7.165, 8.000), Parts = {
+		P("chest body", "88006012187379", "71422331426265", V(6.335, 3.684, 5.655), V(0.004, -1.741, 0.981)),
+		P("lid", "108854652818217", "123160419573202", V(6.333, 3.813, 5.075), V(-0.005, 1.676, 1.462)),
+		P("tongue", "96581111039026", "120720066667042", V(1.529, 2.714, 2.868), V(0.013, -1.990, -2.566)),
+	} },
 }
 
 return CreatureParts

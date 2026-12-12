@@ -77,6 +77,23 @@ BossVoices.Bosses = {
 			Taunt = { "Hard hat on tight! Hssss!", "Too slow, kid!", "Mmm, bugs! Hssss!", "Safety first... for ME!" },
 		},
 	},
+	-- Big Lid (story.md §4b): the chest mimic on the Lucky Gull that swallowed Deepwell's pay chest and now thinks it
+	-- IS the pay chest. Greedy, grumpy, a bit of a baby: burps, sulks, counts its coins. Creaky wood groan first.
+	BigLid = {
+		Name = "Big Lid",
+		VoiceId = "9",
+		Pitch = -8,
+		Speed = 0.85,
+		Grunt = "rbxassetid://9120829478",
+		Lines = {
+			Wake = { "MINE! All mine!", "Hands off my gold!", "Who's poking my coins?", "Payday is CANCELLED!" },
+			Attack = { "Chomp!", "Back off!", "Coin shower!", "Snap snap!" },
+			Hurt = { "Ow! My keyhole!", "Hey! No peeking!", "Ouchie!", "That tickles... NOT!" },
+			Low = { "My lid... is wobbly...", "Okay okay... one coin?", "I'm just a little box..." },
+			Beaten = { "Burp... fine. Take it.", "My shiny coins...", "Ugh... I feel empty." },
+			PlayerDown = { "Ha! Locked out!", "Stay out of my box!", "Gulp!" },
+		},
+	},
 } :: { [string]: Boss }
 
 -- Lines 1..3 (or 1..2 when there are 3) at random; the last of 3-4 lines is the rare one.

@@ -109,7 +109,7 @@ local function stateOf(player: Player, pr: Progress): any
 		nBadges += 1
 	end
 	stats.Badges = nBadges
-	stats.Bosses = (pr.Stats.Shellback or 0) + (pr.Stats.BigSal or 0) + (pr.Stats.Iggy or 0)
+	stats.Bosses = (pr.Stats.Shellback or 0) + (pr.Stats.BigSal or 0) + (pr.Stats.Iggy or 0) + (pr.Stats.BigLid or 0)
 	return {
 		Day = pr.QuestDay,
 		Quests = quests,
@@ -325,7 +325,7 @@ local function onPlayerAdded(player: Player)
 end
 
 -- Places and bosses are raft attributes: check each player's raft every 2 s; a rise counts for the crew on it.
-local BOSS_STAT = { Beat_Boss1 = "Shellback", Beat_BigSal = "BigSal", Beat_Iggy = "Iggy" }
+local BOSS_STAT = { Beat_Boss1 = "Shellback", Beat_BigSal = "BigSal", Beat_Iggy = "Iggy", Beat_BigLid = "BigLid" }
 local function savedOn(raft: Instance): number
 	local n = 0
 	for name, v in raft:GetAttributes() do
