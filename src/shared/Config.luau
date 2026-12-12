@@ -1838,8 +1838,15 @@ local Config = {
 		-- with nothing else to do, walks to the deck edge and nets one floating material (Config.HAND_CATCH) within
 		-- Reach of the edge; it lands on the deck by them (the deck tidy carries it to the store). Every = seconds per
 		-- helper between grabs; MaxLying = their grabs still lying on the deck before they stop; Walk = studs/s.
-		Grab = { Jobs = { Rosa = true, ["Grandpa Joe"] = true, Hank = true }, Every = 45, Range = 40, Reach = 16,
-			MaxWalk = 30, MaxLying = 2, Walk = 7, PullSeconds = 0.9 },
+		-- Workers really gather (brother A phone test 2026-12-12: "the workers actually get stuff out the water ... when
+		-- you come back they are like you have materials ... faster as you upgrade them, not OP"): All = every saved
+		-- helper does it (Jobs only matters when All is false). Every = seconds between pulls by their Level (1..3).
+		-- With no floating thing in reach they FishUp anyway: walk to the deck edge facing a random way, cast, and pull
+		-- one of Finds (weights) up from the water OutReach studs out. What they pull goes into the raft's worker crate
+		-- (WorkerStashService, Config.WORKER_STASH), not onto the deck; a full crate = they stop. Balance in decisions.md.
+		Grab = { All = true, Jobs = { Rosa = true, ["Grandpa Joe"] = true, Hank = true }, Every = { 80, 60, 45 }, Range = 40, Reach = 16,
+			MaxWalk = 30, MaxLying = 2, Walk = 7, PullSeconds = 0.9, TossSeconds = 0.6,
+			FishUp = true, OutReach = 8, Finds = { Plank = 4, Plastic = 3, Rope = 2, Scrap = 1 } },
 		Range = 80,
 		Levels = 3,
 		Box = { 10, 20, 40 }, -- most they hold, by level
@@ -1858,6 +1865,20 @@ local Config = {
 			["Hank"] = { Kind = "Fuel", Needs = "Plank", Use = 1, Amount = { 15, 20, 25 }, Below = 0.4, Seconds = { 20, 15, 10 }, Icon = "🔥", Sound = "Pickup", Pose = "Throw", Does = "Keeps the fire going",
 				Upgrade = { { Coins = 15, Need = 6 }, { Coins = 40, Need = 12 } }, Max = { Makes = "Torch", Use = 3, PerDay = 2, Icon = "🔦", Says = "Makes torches" } },
 		},
+	},
+	-- The worker crate (WorkerStashService; brother A phone test 2026-12-12): what saved helpers pull from the water
+	-- (HELPER_JOBS.Grab) goes in a crate on the core floor with a count bubble ("🟫 5 🧴 3"). Tap "Take" and it all
+	-- goes to the crew store at the bench. Max = most the crate holds (then the helpers rest), so a long trip pays a
+	-- little, never a pile. Coming back: a player who was AwayDistance+ studs from the raft for AwaySeconds+ and comes
+	-- within BackDistance gets a short "Look what we got!" card if the crate got anything meanwhile.
+	WORKER_STASH = {
+		Enabled = true,
+		Max = 20,
+		AwayDistance = 90,
+		AwaySeconds = 30,
+		BackDistance = 40,
+		Icons = { Plank = "🟫", Plastic = "🧴", Scrap = "🔩", Rope = "➰" }, -- older emoji only (billboard fonts)
+		Spot = { X = 0.36, Z = 0.3 }, -- where on the core floor (fractions of the cell; +Z = the front, by the spawn spot)
 	},
 
 	-- Mutants (MutantService; story.md "Mutants"; brother A 2026-12-09: "zombies from being mutated and animals that are

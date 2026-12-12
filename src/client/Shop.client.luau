@@ -482,6 +482,25 @@ shopEvent.OnClientEvent:Connect(function(action, ok, reason)
 		setOpen(true)
 	elseif action == "Saved" then
 		bigPop(`🎉 You saved {if typeof(ok) == "string" then ok else "a helper"}!`, Color3.fromRGB(120, 230, 255))
+		if typeof(ok) == "string" then
+			-- their real face over the words (Portrait.luau), the same person now on your raft
+			local frame = Instance.new("Frame")
+			frame.AnchorPoint = Vector2.new(0.5, 1)
+			frame.Position = UDim2.new(0.5, 0, 0.32, -36)
+			frame.Size = UDim2.fromOffset(120, 120)
+			frame.BackgroundColor3 = Color3.fromRGB(150, 200, 235)
+			frame.ClipsDescendants = true
+			frame.Parent = gui
+			Instance.new("UICorner", frame).CornerRadius = UDim.new(0.2, 0)
+			local edge = Instance.new("UIStroke")
+			edge.Color = Color3.fromRGB(255, 255, 255)
+			edge.Thickness = 4
+			edge.Parent = frame
+			require(script.Parent:WaitForChild("Portrait")).Make(frame, ok)
+			task.delay(2.6, function()
+				frame:Destroy()
+			end)
+		end
 		Audio.Play("Coin", nil, 0.5)
 	elseif action == "Buy" then
 		if ok then

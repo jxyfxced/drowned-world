@@ -14,6 +14,7 @@
 --   SupplyBenchService.LitFirePos(raft): Vector3?           -- the campfire while it burns (warm by the fire)
 --   SupplyBenchService.Count(raft, item): number
 --   SupplyBenchService.Take(raft, item, n): boolean        -- all or nothing
+--   SupplyBenchService.Add(raft, item, n): number          -- into the store; returns how many fit
 --   SupplyBenchService.FireTier(raft): number               -- crafting level the bench gives right now
 
 local AssetService = game:GetService("AssetService")
@@ -75,6 +76,13 @@ end
 
 local function addToStore(raft: Model, item: string, n: number)
 	raft:SetAttribute(STORE .. item, math.min(Config.SUPPLY_STORE_MAX, SupplyBenchService.Count(raft, item) + n))
+end
+
+-- Put materials in the crew store (the worker crate's "Take", WorkerStashService). Returns how many fit.
+function SupplyBenchService.Add(raft: Model, item: string, n: number): number
+	local before = SupplyBenchService.Count(raft, item)
+	addToStore(raft, item, n)
+	return SupplyBenchService.Count(raft, item) - before
 end
 
 local function levelFor(fed: number): number

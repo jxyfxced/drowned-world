@@ -47,6 +47,7 @@ local ORDER = {
 	"SeaService",
 	"LightService",
 	"CampService",
+	"WorkerStashService", -- the worker crate: what saved helpers pull from the water (before HelperJobService)
 	"HelperJobService",
 	"TraderService",
 	"BoatService",
