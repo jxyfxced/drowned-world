@@ -408,7 +408,9 @@ end)
 
 -- Keys and buttons while you look: bound above everything else and sunk, so nothing else uses them meanwhile.
 local K = Enum.KeyCode
-local EXIT_KEYS = { K.E, K.Q, K.Backspace, K.ButtonB }
+-- A, B and X all put them down on a controller, Space and E on PC (brother A 2026-12-12: stuck under the lens on a
+-- phone with a controller, "have to leave the game"): closing is never hard to find.
+local EXIT_KEYS = { K.E, K.Q, K.Backspace, K.Space, K.ButtonB, K.ButtonA, K.ButtonX }
 local ZOOM_KEYS: { [Enum.KeyCode]: number } = {
 	[K.Equals] = 1, [K.KeypadPlus] = 1, [K.ButtonR2] = 1, [K.ButtonR1] = 1,
 	[K.Minus] = -1, [K.KeypadMinus] = -1, [K.ButtonL2] = -1, [K.ButtonL1] = -1,
@@ -416,9 +418,9 @@ local ZOOM_KEYS: { [Enum.KeyCode]: number } = {
 local STICK_KEYS = { K.Thumbstick1, K.Thumbstick2 }
 -- what the tool bar, the controller's Use / Hit / Bag / Dance, jump, run and Roblox's shift lock would do: nothing
 local SINK_KEYS = {
-	K.ButtonA, K.ButtonX, K.ButtonY, K.ButtonL3, K.ButtonR3, K.DPadUp, K.DPadDown, K.DPadLeft, K.DPadRight,
+	K.ButtonY, K.ButtonL3, K.ButtonR3, K.DPadUp, K.DPadDown, K.DPadLeft, K.DPadRight,
 	K.One, K.Two, K.Three, K.Four, K.Five, K.Six, K.Seven, K.Eight, K.Nine, K.Zero,
-	K.F, K.G, K.J, K.K, K.C, K.T, K.P, K.R, K.V, K.X, K.Space, K.LeftShift, K.RightShift,
+	K.F, K.G, K.J, K.K, K.C, K.T, K.P, K.R, K.V, K.X, K.LeftShift, K.RightShift,
 }
 local ACTIONS = { "BinoArrows", "BinoExit", "BinoZoom", "BinoLook", "BinoSink" }
 local PRIORITY = Enum.ContextActionPriority.High.Value + 100
@@ -537,7 +539,7 @@ local function lensUp()
 	end)
 end
 
-local function startScope(at: Vector3, look: Vector3)
+local function startScopeInner(at: Vector3, look: Vector3)
 	if scoping then
 		return
 	end
@@ -574,8 +576,8 @@ local function startScope(at: Vector3, look: Vector3)
 	heldTool = HudBus.GetState("Tool")
 	HudBus.SetState("Tool", nil)
 	task.delay(B.RaiseSeconds, function()
-		if scoping and openId == id then
-			lensUp()
+		if scoping and openId == id and not pcall(lensUp) then
+			stopScope()
 		end
 	end)
 
@@ -680,7 +682,7 @@ local function startScope(at: Vector3, look: Vector3)
 			pinch = nil
 		end
 	end))
-	table.insert(conns, RunService.RenderStepped:Connect(function(dt)
+	local function frame(dt: number)
 		local r = myRoot()
 		if not r or (r.Position - standAt).Magnitude > 6 or player:GetAttribute("Downed") ~= nil then
 			stopScope()
@@ -749,7 +751,39 @@ local function startScope(at: Vector3, look: Vector3)
 				stareTime = 0 -- looked away or zoomed out: start over
 			end
 		end
+	end
+	-- one bad frame must never leave you stuck under the lens: put them down instead
+	table.insert(conns, RunService.RenderStepped:Connect(function(dt)
+		local ok, err = pcall(frame, dt)
+		if not ok then
+			warn("[Binoculars] frame failed, closing:", err)
+			stopScope()
+		end
 	end))
+end
+
+-- Fail-safe open (brother A 2026-12-12, phone + controller: no lens, no way out). Anything that goes wrong while
+-- lifting them puts them down again and gives the controls back; a lens that never came up is forced up, and if
+-- even that fails they are put down.
+local function startScope(at: Vector3, look: Vector3)
+	GuiService.SelectedObject = nil -- a menu's selection would take the sticks and B away from the lens
+	local ok, err = pcall(startScopeInner, at, look)
+	if not ok then
+		warn("[Binoculars] open failed, closing:", err)
+		scoping = true
+		stopScope()
+		controls(true)
+		showHud()
+		return
+	end
+	local id = openId
+	task.delay(B.RaiseSeconds + 1.2, function()
+		if scoping and not looking and openId == id then
+			if not pcall(lensUp) then
+				stopScope()
+			end
+		end
+	end)
 end
 
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
