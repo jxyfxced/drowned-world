@@ -12,8 +12,8 @@
     "blend": "art/blender/Gator.blend",
     "upload_folder": "C:/Users/glory/Documents/SunnyBayUploads"
   },
-  "front": "Blender -Y. Exported with axis_forward -Z / axis_up Y, so in FBX file space the nose points along +Z (head values below are in that space: x, y up, z). If the import faces backwards, turn the MeshPart 180 degrees on Y. BoneRig finds the front from the Hips->Head bones, so posing works either way.",
-  "import_tip": "Roblox 3D Importer: skinned MeshPart with Bones (no Humanoid), set file dimensions/scale unit to Studs so it comes in at size_studs. The texture is embedded in the FBX and also given as the PNG.",
+  "front": "Blender -Y. Exported with axis_forward Z / axis_up Y and Apply Scalings = FBX Unit Scale (the settings in Roblox's Blender export guide), so the nose points along -Z = Roblox front. 'head' values are in Roblox/FBX space (x right, y up, -z forward), studs. BoneRig finds the front from the Hips->Head bones, so posing works either way.",
+  "import_tip": "Roblox 3D Importer: skinned MeshPart with Bones (no Humanoid). File Transform: World Forward = Front, World Up = Top. File Geometry: Scale Unit = Stud, so it comes in at size_studs (the FBX states 1 unit = 1 m with raw values in studs). The texture is embedded in the FBX and also given as the PNG.",
   "bones": [
     {
       "name": "Root",
@@ -21,7 +21,7 @@
       "head": [
         0.0,
         0.0,
-        -0.0
+        0.0
       ],
       "head_blender": [
         0.0,
@@ -36,7 +36,7 @@
       "head": [
         0.0,
         1.5,
-        -1.6
+        1.6
       ],
       "head_blender": [
         0.0,
@@ -51,7 +51,7 @@
       "head": [
         0.0,
         1.6,
-        -0.0
+        0.0
       ],
       "head_blender": [
         0.0,
@@ -66,7 +66,7 @@
       "head": [
         0.0,
         1.6,
-        1.6
+        -1.6
       ],
       "head_blender": [
         0.0,
@@ -81,7 +81,7 @@
       "head": [
         0.0,
         1.6,
-        2.8
+        -2.8
       ],
       "head_blender": [
         0.0,
@@ -96,7 +96,7 @@
       "head": [
         0.0,
         1.65,
-        3.6
+        -3.6
       ],
       "head_blender": [
         0.0,
@@ -111,7 +111,7 @@
       "head": [
         0.0,
         1.25,
-        3.75
+        -3.75
       ],
       "head_blender": [
         0.0,
@@ -124,9 +124,9 @@
       "name": "Leg_FL_Upper",
       "parent": "Chest",
       "head": [
-        1.25,
+        -1.25,
         1.35,
-        2.2
+        -2.2
       ],
       "head_blender": [
         1.25,
@@ -139,9 +139,9 @@
       "name": "Leg_FL_Lower",
       "parent": "Leg_FL_Upper",
       "head": [
-        2.1,
+        -2.1,
         0.9,
-        2.3
+        -2.3
       ],
       "head_blender": [
         2.1,
@@ -154,9 +154,9 @@
       "name": "Leg_FL_Foot",
       "parent": "Leg_FL_Lower",
       "head": [
-        2.2,
+        -2.2,
         0.28,
-        2.4
+        -2.4
       ],
       "head_blender": [
         2.2,
@@ -169,9 +169,9 @@
       "name": "Leg_BL_Upper",
       "parent": "Hips",
       "head": [
-        1.3,
+        -1.3,
         1.35,
-        -1.8
+        1.8
       ],
       "head_blender": [
         1.3,
@@ -184,9 +184,9 @@
       "name": "Leg_BL_Lower",
       "parent": "Leg_BL_Upper",
       "head": [
-        2.3,
+        -2.3,
         0.95,
-        -1.6
+        1.6
       ],
       "head_blender": [
         2.3,
@@ -199,9 +199,9 @@
       "name": "Leg_BL_Foot",
       "parent": "Leg_BL_Lower",
       "head": [
-        2.4,
+        -2.4,
         0.28,
-        -1.9
+        1.9
       ],
       "head_blender": [
         2.4,
@@ -214,9 +214,9 @@
       "name": "Leg_FR_Upper",
       "parent": "Chest",
       "head": [
-        -1.25,
+        1.25,
         1.35,
-        2.2
+        -2.2
       ],
       "head_blender": [
         -1.25,
@@ -229,9 +229,9 @@
       "name": "Leg_FR_Lower",
       "parent": "Leg_FR_Upper",
       "head": [
-        -2.1,
+        2.1,
         0.9,
-        2.3
+        -2.3
       ],
       "head_blender": [
         -2.1,
@@ -244,9 +244,9 @@
       "name": "Leg_FR_Foot",
       "parent": "Leg_FR_Lower",
       "head": [
-        -2.2,
+        2.2,
         0.28,
-        2.4
+        -2.4
       ],
       "head_blender": [
         -2.2,
@@ -259,9 +259,9 @@
       "name": "Leg_BR_Upper",
       "parent": "Hips",
       "head": [
-        -1.3,
+        1.3,
         1.35,
-        -1.8
+        1.8
       ],
       "head_blender": [
         -1.3,
@@ -274,9 +274,9 @@
       "name": "Leg_BR_Lower",
       "parent": "Leg_BR_Upper",
       "head": [
-        -2.3,
+        2.3,
         0.95,
-        -1.6
+        1.6
       ],
       "head_blender": [
         -2.3,
@@ -289,9 +289,9 @@
       "name": "Leg_BR_Foot",
       "parent": "Leg_BR_Lower",
       "head": [
-        -2.4,
+        2.4,
         0.28,
-        -1.9
+        1.9
       ],
       "head_blender": [
         -2.4,
@@ -306,7 +306,7 @@
       "head": [
         0.0,
         1.55,
-        -2.6
+        2.6
       ],
       "head_blender": [
         0.0,
@@ -321,7 +321,7 @@
       "head": [
         0.0,
         1.38,
-        -3.7
+        3.7
       ],
       "head_blender": [
         0.0,
@@ -336,7 +336,7 @@
       "head": [
         0.0,
         1.15,
-        -4.75
+        4.75
       ],
       "head_blender": [
         0.0,
@@ -351,7 +351,7 @@
       "head": [
         0.0,
         0.9,
-        -5.7
+        5.7
       ],
       "head_blender": [
         0.0,
@@ -366,7 +366,7 @@
       "head": [
         0.0,
         0.68,
-        -6.5
+        6.5
       ],
       "head_blender": [
         0.0,
@@ -402,5 +402,15 @@
     "Tail has 5 bones (Tail1..Tail5) for a slow S-sway; legs sprawl to the sides like a real gator.",
     "Weights: distance-based per body part, each part limited to its own bones, max 3 influences, normalized.",
     "Suggested BoneRig personality: Energy 0.5 (lazy), TailWag 0.6 (slow sway), habits Yawn (big jaw gape), LookBack, Huff."
-  ]
+  ],
+  "export_settings": {
+    "axis_forward": "Z",
+    "axis_up": "Y",
+    "apply_scale_options": "FBX_SCALE_UNITS",
+    "global_scale": 1.0,
+    "add_leaf_bones": false,
+    "bake_anim": false,
+    "primary_bone_axis": "Y",
+    "secondary_bone_axis": "X"
+  }
 }

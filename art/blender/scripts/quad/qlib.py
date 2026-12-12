@@ -336,15 +336,16 @@ def export(cr, upload_dir, blend_path, json_path, size_note, notes, extra=None):
     bpy.ops.wm.save_as_mainfile(filepath=blend_path, compress=True)
     fbx = os.path.join(upload_dir, cr.name + ".fbx")
     bpy.ops.export_scene.fbx(filepath=fbx, use_selection=True, object_types={"ARMATURE", "MESH"},
-                             global_scale=1.0, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE",
-                             axis_forward="-Z", axis_up="Y", bake_anim=False, add_leaf_bones=False,
+                             global_scale=1.0, apply_unit_scale=True, apply_scale_options="FBX_SCALE_UNITS",
+                             axis_forward="Z", axis_up="Y", bake_anim=False, add_leaf_bones=False,
                              primary_bone_axis="Y", secondary_bone_axis="X", use_armature_deform_only=True,
                              mesh_smooth_type="OFF", use_triangles=True, use_mesh_modifiers=False,
                              path_mode="COPY", embed_textures=True)
     st = cr.stats()
 
     def fbxspace(v):
-        return [round(v.x, 3), round(v.z, 3), round(-v.y, 3)]
+        # Roblox/FBX space after axis_forward Z / axis_up Y: x right = -Blender x, y up = Blender z, z = Blender y
+        return [round(-v.x, 3) + 0.0, round(v.z, 3) + 0.0, round(v.y, 3) + 0.0]
 
     man = dict(
         name=cr.name,
@@ -352,11 +353,16 @@ def export(cr, upload_dir, blend_path, json_path, size_note, notes, extra=None):
         source="Blender 5.3 (A-AI), headless script; not uploaded yet",
         files=dict(fbx=cr.name + ".fbx", png=cr.name + ".png", blend="art/blender/%s.blend" % cr.name,
                    upload_folder="C:/Users/glory/Documents/SunnyBayUploads"),
-        front=("Blender -Y. Exported with axis_forward -Z / axis_up Y, so in FBX file space the nose points along +Z "
-               "(head values below are in that space: x, y up, z). If the import faces backwards, turn the MeshPart "
-               "180 degrees on Y. BoneRig finds the front from the Hips->Head bones, so posing works either way."),
-        import_tip=("Roblox 3D Importer: skinned MeshPart with Bones (no Humanoid), set file dimensions/scale unit to "
-                    "Studs so it comes in at size_studs. The texture is embedded in the FBX and also given as the PNG."),
+        front=("Blender -Y. Exported with axis_forward Z / axis_up Y and Apply Scalings = FBX Unit Scale (the settings "
+               "in Roblox's Blender export guide), so the nose points along -Z = Roblox front. 'head' values are in "
+               "Roblox/FBX space (x right, y up, -z forward), studs. BoneRig finds the front from the Hips->Head "
+               "bones, so posing works either way."),
+        import_tip=("Roblox 3D Importer: skinned MeshPart with Bones (no Humanoid). File Transform: World Forward = "
+                    "Front, World Up = Top. File Geometry: Scale Unit = Stud, so it comes in at size_studs (the FBX "
+                    "states 1 unit = 1 m with raw values in studs). The texture is embedded in the FBX and also "
+                    "given as the PNG."),
+        export_settings=dict(axis_forward="Z", axis_up="Y", apply_scale_options="FBX_SCALE_UNITS", global_scale=1.0,
+                             add_leaf_bones=False, bake_anim=False, primary_bone_axis="Y", secondary_bone_axis="X"),
         bones=[dict(name=b["name"], parent=b["parent"], head=fbxspace(b["head"]),
                     head_blender=[round(b["head"].x, 3), round(b["head"].y, 3), round(b["head"].z, 3)],
                     role=b["role"]) for b in cr.bones],

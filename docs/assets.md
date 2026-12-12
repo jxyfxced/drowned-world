@@ -296,6 +296,8 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 Made in Blender 5.3 by headless scripts (art/blender/scripts/quad/), one skinned mesh + armature each, one painted
 colour-atlas PNG. Bones and roles: art/blender/<Name>.json. Posed in game by src/client/BoneRig.luau (not wired yet).
 Upload files in C:/Users/glory/Documents/SunnyBayUploads (FBX has the PNG embedded too).
+Exported with Roblox's Blender guide settings (Forward Z, Up Y, Apply Scalings = FBX Unit Scale): in the 3D Importer
+set World Forward = Front, World Up = Top, Scale Unit = Stud; the nose then faces Roblox -Z at the stud size below.
 
 | Asset | Source | Files | Notes |
 | --- | --- | --- | --- |

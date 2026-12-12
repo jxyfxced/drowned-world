@@ -12,8 +12,8 @@
     "blend": "art/blender/Dog.blend",
     "upload_folder": "C:/Users/glory/Documents/SunnyBayUploads"
   },
-  "front": "Blender -Y. Exported with axis_forward -Z / axis_up Y, so in FBX file space the nose points along +Z (head values below are in that space: x, y up, z). If the import faces backwards, turn the MeshPart 180 degrees on Y. BoneRig finds the front from the Hips->Head bones, so posing works either way.",
-  "import_tip": "Roblox 3D Importer: skinned MeshPart with Bones (no Humanoid), set file dimensions/scale unit to Studs so it comes in at size_studs. The texture is embedded in the FBX and also given as the PNG.",
+  "front": "Blender -Y. Exported with axis_forward Z / axis_up Y and Apply Scalings = FBX Unit Scale (the settings in Roblox's Blender export guide), so the nose points along -Z = Roblox front. 'head' values are in Roblox/FBX space (x right, y up, -z forward), studs. BoneRig finds the front from the Hips->Head bones, so posing works either way.",
+  "import_tip": "Roblox 3D Importer: skinned MeshPart with Bones (no Humanoid). File Transform: World Forward = Front, World Up = Top. File Geometry: Scale Unit = Stud, so it comes in at size_studs (the FBX states 1 unit = 1 m with raw values in studs). The texture is embedded in the FBX and also given as the PNG.",
   "bones": [
     {
       "name": "Root",
@@ -21,7 +21,7 @@
       "head": [
         0.0,
         0.0,
-        -0.0
+        0.0
       ],
       "head_blender": [
         0.0,
@@ -36,7 +36,7 @@
       "head": [
         0.0,
         1.45,
-        -0.62
+        0.62
       ],
       "head_blender": [
         0.0,
@@ -51,7 +51,7 @@
       "head": [
         0.0,
         1.47,
-        -0.05
+        0.05
       ],
       "head_blender": [
         0.0,
@@ -66,7 +66,7 @@
       "head": [
         0.0,
         1.52,
-        0.6
+        -0.6
       ],
       "head_blender": [
         0.0,
@@ -81,7 +81,7 @@
       "head": [
         0.0,
         1.7,
-        1.0
+        -1.0
       ],
       "head_blender": [
         0.0,
@@ -96,7 +96,7 @@
       "head": [
         0.0,
         2.3,
-        1.42
+        -1.42
       ],
       "head_blender": [
         0.0,
@@ -111,7 +111,7 @@
       "head": [
         0.0,
         2.2,
-        1.66
+        -1.66
       ],
       "head_blender": [
         0.0,
@@ -124,9 +124,9 @@
       "name": "Ear_L",
       "parent": "Head",
       "head": [
-        0.36,
+        -0.36,
         2.82,
-        1.38
+        -1.38
       ],
       "head_blender": [
         0.36,
@@ -139,9 +139,9 @@
       "name": "Leg_FL_Upper",
       "parent": "Chest",
       "head": [
-        0.36,
+        -0.36,
         1.38,
-        0.78
+        -0.78
       ],
       "head_blender": [
         0.36,
@@ -154,9 +154,9 @@
       "name": "Leg_FL_Lower",
       "parent": "Leg_FL_Upper",
       "head": [
-        0.36,
+        -0.36,
         0.76,
-        0.82
+        -0.82
       ],
       "head_blender": [
         0.36,
@@ -169,9 +169,9 @@
       "name": "Leg_FL_Foot",
       "parent": "Leg_FL_Lower",
       "head": [
-        0.36,
+        -0.36,
         0.2,
-        0.8
+        -0.8
       ],
       "head_blender": [
         0.36,
@@ -184,9 +184,9 @@
       "name": "Leg_BL_Upper",
       "parent": "Hips",
       "head": [
-        0.38,
+        -0.38,
         1.36,
-        -0.72
+        0.72
       ],
       "head_blender": [
         0.38,
@@ -199,9 +199,9 @@
       "name": "Leg_BL_Lower",
       "parent": "Leg_BL_Upper",
       "head": [
-        0.38,
+        -0.38,
         0.8,
-        -0.52
+        0.52
       ],
       "head_blender": [
         0.38,
@@ -214,9 +214,9 @@
       "name": "Leg_BL_Foot",
       "parent": "Leg_BL_Lower",
       "head": [
-        0.38,
+        -0.38,
         0.36,
-        -0.86
+        0.86
       ],
       "head_blender": [
         0.38,
@@ -229,9 +229,9 @@
       "name": "Ear_R",
       "parent": "Head",
       "head": [
-        -0.36,
+        0.36,
         2.82,
-        1.38
+        -1.38
       ],
       "head_blender": [
         -0.36,
@@ -244,9 +244,9 @@
       "name": "Leg_FR_Upper",
       "parent": "Chest",
       "head": [
-        -0.36,
+        0.36,
         1.38,
-        0.78
+        -0.78
       ],
       "head_blender": [
         -0.36,
@@ -259,9 +259,9 @@
       "name": "Leg_FR_Lower",
       "parent": "Leg_FR_Upper",
       "head": [
-        -0.36,
+        0.36,
         0.76,
-        0.82
+        -0.82
       ],
       "head_blender": [
         -0.36,
@@ -274,9 +274,9 @@
       "name": "Leg_FR_Foot",
       "parent": "Leg_FR_Lower",
       "head": [
-        -0.36,
+        0.36,
         0.2,
-        0.8
+        -0.8
       ],
       "head_blender": [
         -0.36,
@@ -289,9 +289,9 @@
       "name": "Leg_BR_Upper",
       "parent": "Hips",
       "head": [
-        -0.38,
+        0.38,
         1.36,
-        -0.72
+        0.72
       ],
       "head_blender": [
         -0.38,
@@ -304,9 +304,9 @@
       "name": "Leg_BR_Lower",
       "parent": "Leg_BR_Upper",
       "head": [
-        -0.38,
+        0.38,
         0.8,
-        -0.52
+        0.52
       ],
       "head_blender": [
         -0.38,
@@ -319,9 +319,9 @@
       "name": "Leg_BR_Foot",
       "parent": "Leg_BR_Lower",
       "head": [
-        -0.38,
+        0.38,
         0.36,
-        -0.86
+        0.86
       ],
       "head_blender": [
         -0.38,
@@ -336,7 +336,7 @@
       "head": [
         0.0,
         1.62,
-        -1.12
+        1.12
       ],
       "head_blender": [
         0.0,
@@ -351,7 +351,7 @@
       "head": [
         0.0,
         1.98,
-        -1.42
+        1.42
       ],
       "head_blender": [
         0.0,
@@ -366,7 +366,7 @@
       "head": [
         0.0,
         2.38,
-        -1.56
+        1.56
       ],
       "head_blender": [
         0.0,
@@ -401,5 +401,15 @@
     "Weights: distance-based per body part (each part limited to its own bones, max 3 influences, normalized). Bone-heat automatic weights bled ears into the head and the jaw into the muzzle on this many-piece mesh.",
     "Jaw bone opens the lower jaw + tongue; mouth roof is dark red so an open mouth reads.",
     "Suggested BoneRig personality: Energy 1.2, TailWag 1.4, habits Sniff, Shake, Scratch, LookBack."
-  ]
+  ],
+  "export_settings": {
+    "axis_forward": "Z",
+    "axis_up": "Y",
+    "apply_scale_options": "FBX_SCALE_UNITS",
+    "global_scale": 1.0,
+    "add_leaf_bones": false,
+    "bake_anim": false,
+    "primary_bone_axis": "Y",
+    "secondary_bone_axis": "X"
+  }
 }

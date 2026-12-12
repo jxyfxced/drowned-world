@@ -64,6 +64,7 @@ export type Rig = {
 	rest: { CFrame },
 	rot: { CFrame }, -- rest rotation of each bone in the creature's frame
 	rotInv: { CFrame },
+	frameLocal: CFrame, -- creature frame (right / up / forward) relative to the root part, rotation only
 	tp: { number }, -- target pitch / yaw / roll per bone (creature frame, radians)
 	ty: { number },
 	tr: { number },
@@ -202,7 +203,8 @@ function BoneRig.new(container: Instance, profile: (string | { [string]: any })?
 			fwd = d.Unit
 		end
 	end
-	local frameWorld = rootCF * CFrame.lookAt(Vector3.zero, fwd, Vector3.yAxis)
+	local frameLocal = CFrame.lookAt(Vector3.zero, fwd, Vector3.yAxis)
+	local frameWorld = rootCF * frameLocal
 
 	local n = #bones
 	local rest: { CFrame }, rot: { CFrame }, rotInv: { CFrame } = table.create(n), table.create(n), table.create(n)
@@ -242,6 +244,7 @@ function BoneRig.new(container: Instance, profile: (string | { [string]: any })?
 		rest = rest,
 		rot = rot,
 		rotInv = rotInv,
+		frameLocal = frameLocal,
 		tp = table.create(n, 0),
 		ty = table.create(n, 0),
 		tr = table.create(n, 0),
@@ -313,16 +316,12 @@ local function idle(rig: Rig, dt: number)
 	-- look around, or at someone
 	rig.nextLook -= dt * e
 	if rig.lookTarget then
-		local rel = rig.root.CFrame:PointToObjectSpace(rig.lookTarget :: Vector3)
-		-- creature frame is the part frame turned to face forward; rot of the Root bone holds it, so use the head bone
-		local yaw = 0
-		if rig.iHead > 0 then
-			local h = rig.bones[rig.iHead].WorldCFrame
-			local lv = h:PointToObjectSpace(rig.lookTarget :: Vector3)
-			yaw = math.atan2(-lv.X, -lv.Z)
-		end
-		rig.lookYaw = math.clamp(yaw, -0.9, 0.9)
-		rig.lookPitch = math.clamp(rel.Y * 0.02, -0.2, 0.3)
+		-- aim in the creature's own frame (bone axes are not forward = -Z after an FBX import)
+		local from = if rig.iHead > 0 then rig.bones[rig.iHead].WorldPosition else rig.root.Position
+		local lv = (rig.root.CFrame * rig.frameLocal).Rotation:VectorToObjectSpace((rig.lookTarget :: Vector3) - from)
+		local flat = math.sqrt(lv.X * lv.X + lv.Z * lv.Z)
+		rig.lookYaw = math.clamp(math.atan2(-lv.X, -lv.Z), -0.9, 0.9)
+		rig.lookPitch = math.clamp(math.atan2(lv.Y, math.max(flat, 1e-3)), -0.2, 0.3)
 	elseif rig.nextLook <= 0 then
 		rig.nextLook = rig.rng:NextNumber(P.LookEvery[1], P.LookEvery[2])
 		rig.lookYaw = if rig.rng:NextNumber() < 0.3 then 0 else rig.rng:NextNumber(-0.7, 0.7)

@@ -12,8 +12,8 @@
     "blend": "art/blender/Bandit.blend",
     "upload_folder": "C:/Users/glory/Documents/SunnyBayUploads"
   },
-  "front": "Blender -Y. Exported with axis_forward -Z / axis_up Y, so in FBX file space the nose points along +Z (head values below are in that space: x, y up, z). If the import faces backwards, turn the MeshPart 180 degrees on Y. BoneRig finds the front from the Hips->Head bones, so posing works either way.",
-  "import_tip": "Roblox 3D Importer: skinned MeshPart with Bones (no Humanoid), set file dimensions/scale unit to Studs so it comes in at size_studs. The texture is embedded in the FBX and also given as the PNG.",
+  "front": "Blender -Y. Exported with axis_forward Z / axis_up Y and Apply Scalings = FBX Unit Scale (the settings in Roblox's Blender export guide), so the nose points along -Z = Roblox front. 'head' values are in Roblox/FBX space (x right, y up, -z forward), studs. BoneRig finds the front from the Hips->Head bones, so posing works either way.",
+  "import_tip": "Roblox 3D Importer: skinned MeshPart with Bones (no Humanoid). File Transform: World Forward = Front, World Up = Top. File Geometry: Scale Unit = Stud, so it comes in at size_studs (the FBX states 1 unit = 1 m with raw values in studs). The texture is embedded in the FBX and also given as the PNG.",
   "bones": [
     {
       "name": "Root",
@@ -21,7 +21,7 @@
       "head": [
         0.0,
         0.0,
-        -0.0
+        0.0
       ],
       "head_blender": [
         0.0,
@@ -36,7 +36,7 @@
       "head": [
         0.0,
         1.0,
-        -0.5
+        0.5
       ],
       "head_blender": [
         0.0,
@@ -51,7 +51,7 @@
       "head": [
         0.0,
         1.05,
-        -0.05
+        0.05
       ],
       "head_blender": [
         0.0,
@@ -66,7 +66,7 @@
       "head": [
         0.0,
         1.0,
-        0.45
+        -0.45
       ],
       "head_blender": [
         0.0,
@@ -81,7 +81,7 @@
       "head": [
         0.0,
         1.05,
-        0.75
+        -0.75
       ],
       "head_blender": [
         0.0,
@@ -96,7 +96,7 @@
       "head": [
         0.0,
         1.35,
-        1.05
+        -1.05
       ],
       "head_blender": [
         0.0,
@@ -111,7 +111,7 @@
       "head": [
         0.0,
         1.22,
-        1.2
+        -1.2
       ],
       "head_blender": [
         0.0,
@@ -124,9 +124,9 @@
       "name": "Ear_L",
       "parent": "Head",
       "head": [
-        0.28,
+        -0.28,
         1.68,
-        1.0
+        -1.0
       ],
       "head_blender": [
         0.28,
@@ -139,9 +139,9 @@
       "name": "Leg_FL_Upper",
       "parent": "Chest",
       "head": [
-        0.3,
+        -0.3,
         0.95,
-        0.6
+        -0.6
       ],
       "head_blender": [
         0.3,
@@ -154,9 +154,9 @@
       "name": "Leg_FL_Lower",
       "parent": "Leg_FL_Upper",
       "head": [
-        0.3,
+        -0.3,
         0.52,
-        0.62
+        -0.62
       ],
       "head_blender": [
         0.3,
@@ -169,9 +169,9 @@
       "name": "Leg_FL_Foot",
       "parent": "Leg_FL_Lower",
       "head": [
-        0.3,
+        -0.3,
         0.14,
-        0.6
+        -0.6
       ],
       "head_blender": [
         0.3,
@@ -184,9 +184,9 @@
       "name": "Leg_BL_Upper",
       "parent": "Hips",
       "head": [
-        0.33,
+        -0.33,
         0.95,
-        -0.5
+        0.5
       ],
       "head_blender": [
         0.33,
@@ -199,9 +199,9 @@
       "name": "Leg_BL_Lower",
       "parent": "Leg_BL_Upper",
       "head": [
-        0.33,
+        -0.33,
         0.55,
-        -0.36
+        0.36
       ],
       "head_blender": [
         0.33,
@@ -214,9 +214,9 @@
       "name": "Leg_BL_Foot",
       "parent": "Leg_BL_Lower",
       "head": [
-        0.33,
+        -0.33,
         0.25,
-        -0.6
+        0.6
       ],
       "head_blender": [
         0.33,
@@ -229,9 +229,9 @@
       "name": "Ear_R",
       "parent": "Head",
       "head": [
-        -0.28,
+        0.28,
         1.68,
-        1.0
+        -1.0
       ],
       "head_blender": [
         -0.28,
@@ -244,9 +244,9 @@
       "name": "Leg_FR_Upper",
       "parent": "Chest",
       "head": [
-        -0.3,
+        0.3,
         0.95,
-        0.6
+        -0.6
       ],
       "head_blender": [
         -0.3,
@@ -259,9 +259,9 @@
       "name": "Leg_FR_Lower",
       "parent": "Leg_FR_Upper",
       "head": [
-        -0.3,
+        0.3,
         0.52,
-        0.62
+        -0.62
       ],
       "head_blender": [
         -0.3,
@@ -274,9 +274,9 @@
       "name": "Leg_FR_Foot",
       "parent": "Leg_FR_Lower",
       "head": [
-        -0.3,
+        0.3,
         0.14,
-        0.6
+        -0.6
       ],
       "head_blender": [
         -0.3,
@@ -289,9 +289,9 @@
       "name": "Leg_BR_Upper",
       "parent": "Hips",
       "head": [
-        -0.33,
+        0.33,
         0.95,
-        -0.5
+        0.5
       ],
       "head_blender": [
         -0.33,
@@ -304,9 +304,9 @@
       "name": "Leg_BR_Lower",
       "parent": "Leg_BR_Upper",
       "head": [
-        -0.33,
+        0.33,
         0.55,
-        -0.36
+        0.36
       ],
       "head_blender": [
         -0.33,
@@ -319,9 +319,9 @@
       "name": "Leg_BR_Foot",
       "parent": "Leg_BR_Lower",
       "head": [
-        -0.33,
+        0.33,
         0.25,
-        -0.6
+        0.6
       ],
       "head_blender": [
         -0.33,
@@ -336,7 +336,7 @@
       "head": [
         0.0,
         1.12,
-        -0.85
+        0.85
       ],
       "head_blender": [
         0.0,
@@ -351,7 +351,7 @@
       "head": [
         0.0,
         1.24,
-        -1.25
+        1.25
       ],
       "head_blender": [
         0.0,
@@ -366,7 +366,7 @@
       "head": [
         0.0,
         1.42,
-        -1.6
+        1.6
       ],
       "head_blender": [
         0.0,
@@ -381,7 +381,7 @@
       "head": [
         0.0,
         1.68,
-        -1.9
+        1.9
       ],
       "head_blender": [
         0.0,
@@ -415,5 +415,15 @@
     "Bandit: masked raccoon, grey fur, black mask with white brows and cheek fluff, amber eyes, dark gloves, big ringed tail (4 bones).",
     "Weights: distance-based per body part, each part limited to its own bones, max 3 influences, normalized.",
     "Suggested BoneRig personality: Energy 1.3 (twitchy), TailWag 0.8, habits Sniff, LookBack, Scratch, Wash (paws)."
-  ]
+  ],
+  "export_settings": {
+    "axis_forward": "Z",
+    "axis_up": "Y",
+    "apply_scale_options": "FBX_SCALE_UNITS",
+    "global_scale": 1.0,
+    "add_leaf_bones": false,
+    "bake_anim": false,
+    "primary_bone_axis": "Y",
+    "secondary_bone_axis": "X"
+  }
 }
