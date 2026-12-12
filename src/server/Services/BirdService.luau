@@ -84,6 +84,14 @@ local function spawn(raft: Model)
 	if core then
 		p.CFrame = CFrame.new(core + Vector3.new(math.cos(b.angle) * 120, b.height + 20, math.sin(b.angle) * 120))
 	end
+	-- a mutated bird (MutationService; Config.MUTATIONS): tougher, extra loot
+	local MutationService = require(script.Parent:WaitForChild("MutationService")) :: any
+	local mut = MutationService.Apply(p, "Bird", p.Position)
+	if mut and mut.Health then
+		b.health = math.ceil(info.Health * mut.Health)
+		p:SetAttribute("Health", b.health)
+		p:SetAttribute("MaxHealth", b.health)
+	end
 	p.Parent = folder
 	birds[p] = b
 end
@@ -195,6 +203,8 @@ local function onRequest(player: Player, action: any, target: any)
 	if b.health <= 0 then
 		local info = Config.BIRD_KINDS[b.kind]
 		local at = b.part.Position
+		local MutationService = require(script.Parent:WaitForChild("MutationService")) :: any
+		MutationService.Beaten(b.part, player) -- a mutated one's extra loot
 		remove(b)
 		-- It drops: a drumstick lands where the bird fell (deck or water).
 		local raft = RaftService.GetPlayRaft(player)

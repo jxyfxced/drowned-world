@@ -52,6 +52,7 @@ local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local CarryService = require(script.Parent:WaitForChild("CarryService"))
+local MutationService = require(script.Parent:WaitForChild("MutationService"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
 local RaidDays = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaidDays"))
 
@@ -74,6 +75,8 @@ type Mimic = {
 	leash: number?,
 	windup: number?, -- a guard rears back this long before it bites (a clear tell)
 	windAt: number?, -- os.clock() its current wind-up began
+	speedMult: number, -- a mutation's Speed (Config.MUTATIONS), else 1
+	healthMult: number, -- a mutation's Health, else 1
 }
 
 local MimicService = {}
@@ -374,7 +377,10 @@ local function spawnAt(raft: Model, at: Vector3?, raid: boolean?): Model?
 	body.Parent = model
 	model.PrimaryPart = body
 
-	local maxHealth = math.floor(Config.MIMIC_MAX_HEALTH * scale + 0.5)
+	-- a mutated mimic (MutationService rolls: more often far out and at night): tougher and/or faster
+	local mut = MutationService.Apply(model, "Mimic", pos)
+	local healthMult = (mut and mut.Health) or 1
+	local maxHealth = math.floor(Config.MIMIC_MAX_HEALTH * scale * healthMult + 0.5)
 	model:SetAttribute("Health", maxHealth)
 	model:SetAttribute("MaxHealth", maxHealth)
 	model:SetAttribute("Revealed", false)
@@ -394,6 +400,8 @@ local function spawnAt(raft: Model, at: Vector3?, raid: boolean?): Model?
 		bar = nil,
 		raid = raid == true,
 		loot = nil,
+		speedMult = (mut and mut.Speed) or 1,
+		healthMult = healthMult,
 	}
 	model:SetAttribute("Raider", raid == true)
 	return model
@@ -428,6 +436,7 @@ end
 
 -- Moves the mimic toward `target` (flat), stopping `stopAt` studs short. Faces the target.
 local function moveToward(m: Mimic, target: Vector3, speed: number, stopAt: number, dt: number)
+	speed *= m.speedMult
 	local body = m.body
 	local here = body.Position - (m.poseOff or Vector3.zero)
 	local offset = flat(target) - flat(here)
@@ -1001,6 +1010,7 @@ local function onRequest(player: Player, action: any, target: any, aim: any)
 		for item, amount in Config.MIMIC_DROP do
 			InventoryService.Add(player, item, amount)
 		end
+		MutationService.Beaten(m.model, player) -- a mutated one's extra loot
 		killedEvent:Fire(player, m.model)
 		reply(player, true, "killed")
 	elseif gun and gun.KnockOff and not m.guard then
@@ -1060,7 +1070,7 @@ function MimicService.SpawnGuard(home: Model, at: Vector3, scale: number, leash:
 	m.leash = leash
 	m.windup = windup or 0.8
 	m.scale = scale
-	m.maxHealth = math.floor(Config.MIMIC_MAX_HEALTH * scale + 0.5)
+	m.maxHealth = math.floor(Config.MIMIC_MAX_HEALTH * scale * m.healthMult + 0.5)
 	m.health = m.maxHealth
 	model:SetAttribute("MaxHealth", m.maxHealth)
 	model:SetAttribute("Guard", true)

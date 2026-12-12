@@ -480,3 +480,7 @@ Not uploaded: Bld_Awning, Bld_Gutter, Bld_SolarPanel, Bld_FloodStain, Bld_Floati
 - Hold pose: rbxassetid://507768375, Roblox's own R15 "toolnone" animation (Config.GUNS.HoldAnim).
 - Sounds: existing Config.AUDIO_SFX ids re-pitched (hammer tap, heavy whoosh, fire whoosh, splash, axe thud, UI click): GunNail / GunHarpoon / GunFlare / GunWater / GunPipe / GunEmpty.
 - Flare sparks: rbxasset://textures/particles/sparkles_main.dds (built into Roblox).
+
+## Mutations (A-AI 2026-12-12, branch a/mutations)
+- Traffic cone: mesh 76473940697931, texture 123905350387616 (Studio AI `generate_mesh`, 3000 tris, one piece; prompt "bright orange traffic cone with two white reflective stripes, a few small barnacles and a strand of green seaweed on it, chunky stylized cartoon, bright colors, kid friendly") → Cone-Head Mimic (`Config.MUTATIONS.Meshes.Cone`).
+- Reused (no new upload): Big Lid chest/lid/tongue pieces (every mimic's chest + Chest Crab), Snapper legs, Clawster claw, Neon bell and tentacles, Fin fins, Soggy barnacle crust, Big Sal's barnacle trash can.

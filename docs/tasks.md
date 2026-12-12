@@ -205,4 +205,4 @@ Blood Tide raids · Alliances of 2 crews · Relics · Acts II–V · Last City e
 Tutorial by doing · Mobile controls · Settings (graphics, sound, keybinds) · Cosmetics shop · Balance
 
 ## Done
-(nothing yet)
+- 2026-12-12 (A-AI, branch a/mutations, not merged): Mutations (brother A phone test: "everything ... some type of mutation", "the chest lid clanks, never fully closes") — 10 mutated creatures (Config.MUTATIONS, MutationService, Mutations.client), living mimic chests (Config.MIMIC_LIFE), notebook MUTANTS cards. Untested: real phones, 2+ players, real saves of Saw_<id>, the real place.

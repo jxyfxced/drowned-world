@@ -32,6 +32,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local Places = require(Shared:WaitForChild("Places"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
+local MutationService = require(script.Parent:WaitForChild("MutationService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 
@@ -326,6 +327,7 @@ local function spawnOn(group: Group, perch: Perch): Model?
 	model:SetAttribute("Group", group.key)
 	model:SetAttribute("State", "Idle")
 	model:PivotTo(worldOf(ig))
+	MutationService.Apply(model, "Iguana", model:GetPivot().Position) -- a mutated one (Config.MUTATIONS): its Move + Drop
 	model.Parent = folder
 	iguanas[model] = ig
 	group.iguanas[model] = true
@@ -758,6 +760,7 @@ local function onRequest(player: Player, action: unknown, target: unknown)
 	HitMarkerService.Show(player, (HitMarkerService.Contact(player, ig.model)), HitMarkerService.WeaponHit(player, 10)) -- where the swing met it
 	local at = ig.body.Position
 	flop(ig)
+	MutationService.Beaten(ig.model, player) -- a mutated one's extra loot
 	local catch = coldCatch
 	if cold and catch then
 		task.spawn(catch, player, at)
