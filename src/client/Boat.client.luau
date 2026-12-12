@@ -73,7 +73,8 @@ local SWAP = Config.BOAT_SEAT_SWAP
 local swapButton = Instance.new("TextButton")
 swapButton.Name = "SeatSwap"
 swapButton.AnchorPoint = Vector2.new(0.5, 1)
-swapButton.Position = UDim2.new(0.5, -196, 1, -102) -- left of the 300-wide card and the speed gauge, same height
+local SWAP_POS = UDim2.new(0.5, -196, 1, -102) -- left of the 300-wide card and the speed gauge, same height
+swapButton.Position = SWAP_POS
 swapButton.Size = UDim2.fromOffset(54, 54)
 swapButton.Text = "🪑↔️"
 swapButton.TextSize = 22
@@ -172,7 +173,7 @@ local function trySwap()
 		end
 	end
 	-- every seat taken: a little shake says "no"
-	local base = swapButton.Position
+	local base = SWAP_POS -- not the live Position: a 2nd press mid-shake would keep the offset
 	local t = TweenService:Create(swapButton, TweenInfo.new(0.05, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), { Position = base + UDim2.fromOffset(4, 0) })
 	t:Play()
 	t.Completed:Once(function()

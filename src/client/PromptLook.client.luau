@@ -111,7 +111,33 @@ boatScreen.Parent = playerGui
 local function isBoatPrompt(prompt: ProximityPrompt): boolean
 	local seat = prompt.Parent
 	local boat = seat and seat.Parent
-	return (prompt.Name == "DrivePrompt" or prompt.Name == "RidePrompt") and boat ~= nil and boat:GetAttribute("Boat") ~= nil
+	if not ((prompt.Name == "DrivePrompt" or prompt.Name == "RidePrompt") and boat ~= nil and boat:GetAttribute("Boat") ~= nil) then
+		return false
+	end
+	-- already sitting in a boat: the driving card / gauge has the side spot, so another boat's prompt stays on its seat
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local mine = hum and hum.SeatPart
+	local myBoat = mine and mine.Parent
+	return not (myBoat ~= nil and myBoat:GetAttribute("Boat") ~= nil)
+end
+
+-- Drive (E) and Ride (R) show together by the boat: each takes its own row at the side spot so they never overlap.
+local boatSlots: { [number]: ProximityPrompt } = {}
+local function takeSlot(prompt: ProximityPrompt): number
+	local i = 0
+	while boatSlots[i] ~= nil do
+		i += 1
+	end
+	boatSlots[i] = prompt
+	return i
+end
+local function freeSlot(prompt: ProximityPrompt)
+	for i, p in boatSlots do
+		if p == prompt then
+			boatSlots[i] = nil
+		end
+	end
 end
 
 -- Where the phone's bubble goes (screen pixels of the TouchGui), from Roblox's jump button like MobileHud's arc.
@@ -159,15 +185,20 @@ ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt, inp
 		local spot = Instance.new("Frame") -- a fixed side spot on the screen, never over the player (see isBoatPrompt)
 		spot.Name = "PromptLook"
 		spot.BackgroundTransparency = 1
-		spot.Size = UDim2.fromOffset(box + 136, math.max(box, 60))
+		local high = math.max(box, 60)
+		spot.Size = UDim2.fromOffset(box + 136, high)
+		local rise = takeSlot(prompt) * (high + 6) -- a 2nd boat prompt sits one row higher
 		if touch then
 			local at = phoneSpot(box)
 			spot.AnchorPoint = Vector2.new(1, 0.5) -- the bubble's centre on the spot, the word to its left (below)
-			spot.Position = UDim2.fromOffset(math.round(at.X + box / 2), math.round(at.Y))
+			spot.Position = UDim2.fromOffset(math.round(at.X + box / 2), math.round(at.Y - rise))
 		else
 			spot.AnchorPoint = Vector2.new(0.5, 1)
-			spot.Position = UDim2.new(0.5, 0, 1, -100)
+			spot.Position = UDim2.new(0.5, 0, 1, -100 - rise)
 		end
+		spot.Destroying:Connect(function()
+			freeSlot(prompt)
+		end)
 		gui = spot
 	else
 		local bb = Instance.new("BillboardGui")
