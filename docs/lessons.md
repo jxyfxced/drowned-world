@@ -176,3 +176,4 @@ Short and concrete; newest at the bottom of each section.
 
 - Test an effect the way the player meets it (drive the boat), not by jumping in; and ask "who causes this?" before adding screen effects (2026-12-12, water drops from the character were not wanted).
 - Particles behind a fast moving part are left behind at once (world space): use LockedToPart for a jet or trail that must stay with the boat; streak drops seen end-on vanish (2026-12-12).
+- Never seed a "last value" with math.huge for an angle change check: (x - math.huge) % 360 is NaN and NaN > eps is false, so the first update never runs (compass letters stuck in the middle). Use nil = not drawn yet.
