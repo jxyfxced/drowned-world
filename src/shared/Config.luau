@@ -118,7 +118,7 @@ local Config = {
 		{ Piece = "TrophyClaw", Item = "TrophyClaw", Icon = "🦀", Label = "Trophy" }, -- boss trophies (BOSS_TROPHY): won, not crafted
 		{ Piece = "TrophyValve", Item = "TrophyValve", Icon = "🔴", Label = "Trophy" },
 		{ Piece = "TrophyIggy", Item = "TrophyIggy", Icon = "🦎", Label = "Trophy" },
-		{ Piece = "TrophyNeon", Item = "TrophyNeon", Icon = "🪼", Label = "Trophy" },
+		{ Piece = "TrophyNeon", Item = "TrophyNeon", Icon = "💡", Label = "Trophy" },
 	},
 	-- Things built ON a floor (brother A 2026-12-10: "machines etc based on fire level to build better base and walls
 	-- and stairs, not too much, no ceilings, popular amounts"). Raft piece attribute "Addon" = kind (RaftService).
@@ -2484,6 +2484,10 @@ local Config = {
 		FromPlace = 40, -- no NeonSign part: studs past the place's edge toward the raft
 		FallbackBearing = 10, -- no Mall in ACT1_PLACES: this bearing / distance from the raft
 		FallbackDistance = 320,
+		MinDepth = 30, -- studs of water the sign needs; shallower (a bank, an island) -> step DeepStep toward the raft, up to DeepTries
+		DeepStep = 20,
+		DeepTries = 8,
+		InWaterAbove = 2, -- studs over the sea surface a crew root may be and still count as in the fight (a raft deck is higher)
 		Scale = 2.2, -- look size x the generated mesh (CreatureParts.Neon, 9 studs tall) = about 20 studs tall
 		HoverOverFloor = 20, -- studs: Neon's middle over the sea floor (kept CeilingGap under the surface)
 		CeilingGap = 12,
@@ -2538,7 +2542,7 @@ local Config = {
 		HitCooldown = 0.4,
 		Reward = { Plastic = 8, Scrap = 6, Rope = 3 },
 		LogEntry = "Sunny Bay Mall. The jelly let go of the sign and swam out to sea, blinking like the big light over the bay. The sign's power box: DEEPWELL SPONSOR · NEVER SWITCH OFF.",
-		WinLine = "🪼 Neon swims home!",
+		WinLine = "💡 Neon swims home!",
 		Pink = Color3.fromRGB(255, 120, 200),
 	},
 	-- Gear (GearService, docs/gear.md; brother A 2026-12-09 "starter weapon, all weapons and damage, all armor").
@@ -3318,7 +3322,7 @@ local Config = {
 		{ Id = "Shellback", Group = "Fights", Icon = "🦀", Title = "Crab Cracker", Text = "Beat Shellback", Stat = "Shellback", Goal = 1, Stars = 3 },
 		{ Id = "Iggy", Group = "Fights", Icon = "🦎", Title = "Lizard Tamer", Text = "Beat Iggy Rex", Stat = "Iggy", Goal = 1, Stars = 3 },
 		{ Id = "BigSal", Group = "Fights", Icon = "💪", Title = "Roof Boss", Text = "Beat Big Sal", Stat = "BigSal", Goal = 1, Stars = 4 },
-		{ Id = "Neon", Group = "Fights", Icon = "🪼", Title = "Light Diver", Text = "Beat Neon", Stat = "Neon", Goal = 1, Stars = 4 },
+		{ Id = "Neon", Group = "Fights", Icon = "💡", Title = "Light Diver", Text = "Beat Neon", Stat = "Neon", Goal = 1, Stars = 4 },
 		{ Id = "Fish25", Group = "Finds", Icon = "🐟", Title = "Fisher", Text = "Catch 25 fish", Stat = "Fish", Goal = 25, Stars = 1 },
 		{ Id = "Fish100", Group = "Finds", Icon = "🐋", Title = "Big Fisher", Text = "Catch 100 fish", Stat = "Fish", Goal = 100, Stars = 3 },
 		{ Id = "Mon25", Group = "Fights", Icon = "👾", Title = "Brave", Text = "Beat 25 monsters", Stat = "Monsters", Goal = 25, Stars = 2 },

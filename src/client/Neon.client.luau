@@ -26,6 +26,7 @@ local CreatureParts = require(Shared:WaitForChild("Rigs"):WaitForChild("Creature
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local EdgeWarn = require(script.Parent:WaitForChild("EdgeWarn"))
 local Audio = require(script.Parent:WaitForChild("Audio")) :: any
+local ActionAnims = require(script.Parent:WaitForChild("ActionAnims")) :: any
 
 local C = Config.NEON
 if not C or not C.Enabled then
@@ -341,7 +342,7 @@ local CUES: { [string]: { icon: string, sound: string } } = {
 	Zap = { icon = "⚡", sound = "Bolt" },
 	Ring = { icon = "⭕", sound = "Swoosh" },
 	Suck = { icon = "🌀", sound = "Whoosh" },
-	Babies = { icon = "🪼", sound = "Squeak" },
+	Babies = { icon = "🎐", sound = "Squeak" }, -- (🪼 is too new for many phones' emoji fonts)
 }
 
 local function attackCue(model: Model, kind: string)
@@ -550,8 +551,9 @@ RunService.Heartbeat:Connect(function(dt: number)
 			continue
 		end
 		local body = child.PrimaryPart
-		local near = body ~= nil and (body.Position - camPos).Magnitude <= LOOK_RANGE
 		local l = looks[child]
+		-- a little slack before dropping a look, so it is not rebuilt every frame at the edge
+		local near = body ~= nil and (body.Position - camPos).Magnitude <= LOOK_RANGE + (if l then 30 else 0)
 		if near and not l then
 			l = buildLook(child)
 			looks[child] = l
@@ -611,7 +613,14 @@ RunService.Heartbeat:Connect(function(dt: number)
 		end
 	end
 	for _, p in babyFolder:GetChildren() do
-		if p:IsA("BasePart") and (p.Position - camPos).Magnitude <= LOOK_RANGE then
+		if p:IsA("BasePart") and (p.Position - camPos).Magnitude > LOOK_RANGE + 30 then
+			local far = babies[p]
+			if far then -- out of sight: drop its look (no frozen jelly left behind, no pop)
+				far.bell:Destroy()
+				far.arm:Destroy()
+				babies[p] = nil
+			end
+		elseif p:IsA("BasePart") and (p.Position - camPos).Magnitude <= LOOK_RANGE then
 			local b = babies[p]
 			if not b then
 				b = buildBaby(p)
@@ -684,9 +693,15 @@ end
 
 UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 	if not processed and input.KeyCode == Enum.KeyCode.V then
+		local mine = myNeon()
+		if mine and mine:GetAttribute("State") == "Fight" then
+			ActionAnims.Swing()
+		end
 		tryHit()
 	end
 end)
+-- A weapon click on PC (Weapon.client stamps LastSwing on every swing) hits too.
+player:GetAttributeChangedSignal("LastSwing"):Connect(tryHit)
 -- The phone's Hit button, a weapon click and the controller's Hit all set "Swing" (MobileHud's Hit action).
 HudBus.StateChanged:Connect(function(key: string)
 	if key == "Swing" then

@@ -119,13 +119,14 @@ local function aliveRoot(player: Player): (BasePart?, Humanoid?)
 	return nil, nil
 end
 
--- Crew of this raft, alive, in the lair (flat LeashRange from the sign) and in or just over the water.
+-- Crew of this raft, alive, in the lair (flat LeashRange from the sign) and in the water (not standing on a raft deck or
+-- a mall roof above it: they would keep the fight going and catch zaps without ever diving).
 local function fighters(n: Neon): { Player }
 	local list = {}
 	for _, p in Players:GetPlayers() do
 		if RaftService.GetPlayRaft(p) == n.raft then
 			local root = aliveRoot(p)
-			if root and (flat(root.Position) - flat(n.lair.Position)).Magnitude <= C.LeashRange and root.Position.Y < SURFACE + 6 then
+			if root and (flat(root.Position) - flat(n.lair.Position)).Magnitude <= C.LeashRange and root.Position.Y < SURFACE + C.InWaterAbove then
 				table.insert(list, p)
 			end
 		end
@@ -159,7 +160,8 @@ local function floorAt(x: number, z: number): number
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { workspace.Terrain }
 	params.IgnoreWater = true
-	local hit = workspace:Raycast(Vector3.new(x, SURFACE - 2, z), Vector3.new(0, -Config.LOOK_WATER_DEPTH - 30, 0), params)
+	-- from high up, so land or a shallow bank above the sea shows as high ground (a ray that starts inside terrain misses it)
+	local hit = workspace:Raycast(Vector3.new(x, SURFACE + 80, z), Vector3.new(0, -Config.LOOK_WATER_DEPTH - 110, 0), params)
 	return if hit then hit.Position.Y else SunkenTown.Floor()
 end
 
@@ -187,8 +189,18 @@ local function lairFor(raft: Model): CFrame?
 	else
 		at = origin + Places.Offset(C.FallbackBearing, C.FallbackDistance)
 	end
+	-- too shallow there (a bank or an island by the mall)? step toward the raft until the water is deep enough to fight in
+	local toward0 = flat(origin - at)
+	local stepDir = if toward0.Magnitude > C.DeepStep then toward0.Unit else Vector3.zero
 	local y = floorAt(at.X, at.Z)
-	local foot = Vector3.new(at.X, y, at.Z)
+	for _ = 1, C.DeepTries do
+		if y <= SURFACE - C.MinDepth or stepDir == Vector3.zero then
+			break
+		end
+		at += stepDir * C.DeepStep
+		y = floorAt(at.X, at.Z)
+	end
+	local foot = Vector3.new(at.X, math.min(y, SURFACE - C.MinDepth), at.Z)
 	local toward = flat(origin - foot)
 	return CFrame.lookAt(foot, foot + (if toward.Magnitude > 1 then toward.Unit else Vector3.zAxis))
 end

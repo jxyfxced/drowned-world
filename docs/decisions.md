@@ -575,3 +575,5 @@ bottom. Change anything here and tell the AIs on the channel.
 - 2026-12-11 (A-AI) Neon's pull is done by each client on its own body (the server only decides the time and the damage) → no fighting Roblox's physics ownership; worst case a cheater is not pulled, which only makes the fight easier for them → Neon.client, Config.NEON.SuckPull.
 - 2026-12-11 (A-AI) Neon has no jobs first (story.md §4b listed 2) → "nothing is locked" → —
 - 2026-12-11 (A-AI) Neon counts as a run-goal boss with its own badge ("Light Diver", 4 stars) and trophy (Neon Lamp) → same reward pattern as the other bosses → Config.RUN_GOAL_BOSSES, BADGES, BOSS_TROPHY.
+- 2026-12-11 (A-AI review) Neon's icons → 💡 (trophy, badge, goal, win line) and 🎐 (baby cue) instead of 🪼 → the jellyfish emoji is too new for many phones' emoji fonts (shows a box) → Config.NEON.WinLine, BUILD_PIECE_STACKS, BADGES, ItemInfo, Neon.client CUES.
+- 2026-12-11 (A-AI review) Neon's lair needs 30 studs of water → if the spot by the mall is shallow it steps 20 studs at a time toward the raft (up to 8) → Neon never pokes out of the sea → Config.NEON.MinDepth/DeepStep/DeepTries.
