@@ -625,6 +625,14 @@ local Config = {
 	POT_FOOD_MULT = 2, -- the Pot by the fire: "Cook fish" takes your best fish; everyone near eats 2x its raw food
 	POT_SHARE_DISTANCE = 30, -- crew this close when the stew is done get a bowl each (tap it to eat)
 	POT_BOWLS_MAX = 4,
+	-- Meal recipes (brother A's kept idea 2, A-AI 2026-12-12): a fish plus what's in your bag makes a better stew.
+	-- The pot takes the first recipe you have the extras for (best first) along with the fish; each bowl fills Mult x
+	-- more. The little sign by the pot shows them as pictures. Tomato = the raft garden, Coconut = palm islets / the sea.
+	POT_RECIPES = {
+		{ Name = "Feast", Icon = "🍲", Extras = { Tomato = 1, Coconut = 1 }, Mult = 2, Stars = "⭐⭐" },
+		{ Name = "Tomato Soup", Icon = "🍅", Extras = { Tomato = 1 }, Mult = 1.5, Stars = "⭐" },
+		{ Name = "Coconut Curry", Icon = "🥥", Extras = { Coconut = 1 }, Mult = 1.5, Stars = "⭐" },
+	},
 	-- Stirring the pot (brother A 2026-12-10): put a fish in, a fire lights under the pot, then stir in circles (mouse
 	-- moves, a finger circles, a stick spins) until the bar is full. Server counts turns that keep one direction.
 	POT_STIR_TURNS = 6, -- full circles to cook the food

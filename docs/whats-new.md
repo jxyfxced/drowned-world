@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Recipes (Dec 12):** carry a tomato or a coconut when you put a fish in the cooking pot and it makes a bigger meal: tomato soup, coconut curry, or a feast with both. The little wooden sign by the pot shows the recipes in pictures.
 - **Full belly and a warm fire (Dec 12):** eat and drink until both bars are nearly full and you glow gold with little sparkles: you heal faster and your roll comes back quicker. At night, stand by your raft's campfire and you glow warm orange and slowly heal.
 - **One flooded city (Dec 12):** the sea between places is now the drowned streets of Sunny Bay: straight streets with yellow lines show through the water and run past every place, with lamp posts, green street-name signs, palm trees, pink, mint and yellow rooftops sticking out, two broken bridges you can climb onto, and trails of floating crates, tyres, beach balls, coolers and palm leaves drifting away from each place.
 - **Find Mom (Dec 12):** in the opening movie the giant wave pulls you away from Mom, and a rescue boat takes her. Now she calls you on the radio: the last boats leave the Last City on day 100, so sail east! Her voice gives some of the first tips, and in 6 places around town you find something she left for you (her scarf, a note with a heart, a photo...). The ❤️ count at the top right shows how many.

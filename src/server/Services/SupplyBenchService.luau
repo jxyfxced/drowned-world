@@ -388,7 +388,8 @@ end
 
 -- The Pot by the fire (brother A 2026-12-09 "foods in pot", 2026-12-10 "stir it"): put your best fish in, a fire
 -- lights under the pot, stir in circles until the bar is full, then everyone near the pot eats.
--- Pot attributes (clients read them): Food = the fish in it (nil = empty), Stir = 0..1, Stirrer = UserId.
+-- Pot attributes (clients read them): Food = the fish in it (nil = empty), Stir = 0..1, Stirrer = UserId,
+-- Recipe = index in Config.POT_RECIPES when your bag had its extras (a better stew; the sign by the pot shows them).
 local potEvent: RemoteEvent? = nil
 
 local function showPot(st: Station)
@@ -412,6 +413,11 @@ local function showPot(st: Station)
 		if light then
 			light.Enabled = food ~= nil
 		end
+	end
+	local recipeIcon = st.potBar and st.potBar.Parent and st.potBar.Parent:FindFirstChild("RecipeIcon")
+	if recipeIcon and recipeIcon:IsA("TextLabel") then
+		local recipe = Config.POT_RECIPES[(pot:GetAttribute("Recipe") :: number?) or 0]
+		recipeIcon.Text = if recipe then `{recipe.Icon}{recipe.Stars}` else ""
 	end
 	if st.potBar then
 		st.potBar.Size = UDim2.fromScale(math.clamp(stir, 0, 1), 1)
@@ -459,6 +465,8 @@ local function finishCooking(st: Station)
 	local pot = st.pot :: BasePart
 	local food = pot:GetAttribute("Food")
 	local info = typeof(food) == "string" and Config.FISH_TYPES[food] or nil
+	local recipe = Config.POT_RECIPES[(pot:GetAttribute("Recipe") :: number?) or 0]
+	pot:SetAttribute("Recipe", nil)
 	pot:SetAttribute("Food", nil)
 	pot:SetAttribute("Stir", 0)
 	stopStir(st)
@@ -479,7 +487,22 @@ local function finishCooking(st: Station)
 			local a = math.rad(-40 + (i - 1) * (80 / math.max(1, n - 1 + 0.001)))
 			local at = (pot.CFrame * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -2.6)).Position
 			local bowl = CarryService.Spawn(st.raft, "Stew", 1, Vector3.new(at.X, deckTop, at.Z))
-			bowl:SetAttribute("Eat", info.Food * Config.POT_FOOD_MULT)
+			bowl:SetAttribute("Eat", info.Food * Config.POT_FOOD_MULT * (if recipe then recipe.Mult else 1))
+			if recipe then
+				bowl:SetAttribute("Recipe", recipe.Name)
+				local sign = Instance.new("BillboardGui") -- the meal's picture over its bowl
+				sign.Name = "MealIcon"
+				sign.Size = UDim2.fromScale(1.6, 1.6)
+				sign.StudsOffsetWorldSpace = Vector3.new(0, 1.6, 0)
+				sign.MaxDistance = 40
+				sign.Parent = bowl
+				local t = Instance.new("TextLabel")
+				t.BackgroundTransparency = 1
+				t.Size = UDim2.fromScale(1, 1)
+				t.TextScaled = true
+				t.Text = recipe.Icon
+				t.Parent = sign
+			end
 		end
 	end
 	if st.potSteam then
@@ -504,6 +527,23 @@ local function usePot(player: Player, st: Station, pot: BasePart)
 		end
 		pot:SetAttribute("Food", best)
 		pot:SetAttribute("Stir", 0)
+		-- Meal recipes (Config.POT_RECIPES): the best one you have the extras for goes in with the fish.
+		pot:SetAttribute("Recipe", nil)
+		for i, recipe in Config.POT_RECIPES do
+			local has = true
+			for item, n in recipe.Extras do
+				if InventoryService.Get(player, item) < n then
+					has = false
+				end
+			end
+			if has then
+				for item, n in recipe.Extras do
+					InventoryService.Remove(player, item, n)
+				end
+				pot:SetAttribute("Recipe", i)
+				break
+			end
+		end
 	end
 	-- start stirring: the hand reaches for the ladle (an IK the server makes, so everyone sees it)
 	local char = player.Character
@@ -850,6 +890,29 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	barFill.Parent = barBack
 	Instance.new("UICorner").Parent = barFill
 	st.potBar = barFill
+	local recipeIcon = text(barBack, "", UDim2.new(0, 0, -1.6, 0), UDim2.new(1, 0, 1.5, 0))
+	recipeIcon.Name = "RecipeIcon"
+	-- The recipe sign (Config.POT_RECIPES): a little wooden board on a stick by the pot, pictures only:
+	-- 🐟 + 🍅 + 🥥 = 🍲 ⭐⭐ and so on.
+	local signCf = potCf * CFrame.new(2.4, 0, 1.2) * CFrame.Angles(0, math.rad(-30), 0)
+	part("RecipeStick", Vector3.new(0.25, 2.6, 0.25), signCf * CFrame.new(0, 1.3, 0), Color3.fromRGB(120, 82, 50), Enum.Material.Wood, potFloor)
+	local board = part("RecipeBoard", Vector3.new(2.6, 1.9, 0.15), signCf * CFrame.new(0, 3.2, 0), Color3.fromRGB(196, 150, 96), Enum.Material.Wood, potFloor)
+	board.CanCollide = false
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local gui = surface(board, face)
+		gui.Name = "RecipeSign"
+		gui.MaxDistance = 40
+		local n = #Config.POT_RECIPES
+		for i, recipe in Config.POT_RECIPES do
+			local parts = { "🐟" }
+			for _, item in { "Tomato", "Coconut" } do
+				if recipe.Extras[item] then
+					table.insert(parts, if item == "Tomato" then "🍅" else "🥥")
+				end
+			end
+			text(gui, `{table.concat(parts, "+")} = {recipe.Icon}{recipe.Stars}`, UDim2.fromScale(0.04, (i - 1) / n + 0.02), UDim2.fromScale(0.92, 1 / n - 0.04), Color3.fromRGB(60, 36, 18)).TextStrokeTransparency = 1
+		end
+	end
 	local potPrompt = prompt(pot, "PotPrompt", "Put fish in", "Pot")
 	potPrompt.Triggered:Connect(function(player)
 		usePot(player, st, pot)
