@@ -73,7 +73,7 @@ BossVoices.Bosses = {
 			Low = { "Two-minute warning!", "The Sharks are... losing...", "Final score... unknown." },
 			Comeback = { "Overtime!", "We're going to overtime!", "The crowd goes wild!", "Nobody leaves early!" },
 			Beaten = { "Game over. Drive home safe.", "That's the final buzzer!", "Thanks for coming. Please... find the exits." },
-			PlayerDown = { "Sacked!", "And they're down!", "Somebody check on {them}!" },
+			PlayerDown = { "Sacked!", "And they're down!", "Somebody check the injury report." },
 			Taunt = { "Give me a clap! Clap clap!", "The crowd goes... clack clack!", "Is that the best play?", "Wave! Everybody do the wave!" },
 		},
 	},

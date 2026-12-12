@@ -26,6 +26,7 @@
 --   Voice.Fill(text) -> text with the story words filled in for this player (use it on captions you show).
 --   Voice.Stop()          stop the line playing and clear the queue (e.g. a skipped cutscene).
 --   Voice.IsSpeaking() -> boolean
+--   Voice.Grunt(cast, text, at) -> boolean  a short enemy sound in 3D (Config.ENEMY_VOICE caps); false = skipped.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -101,7 +102,12 @@ placeListener()
 
 -- Ducking: an EQ dip on each sound group while someone speaks ---------------------------------------------------------
 local dips: { [string]: EqualizerSoundEffect } = {}
+local ducked = false
 local function setDuck(on: boolean)
+	if on == ducked then
+		return
+	end
+	ducked = on
 	for group, db in Config.VOICE_DUCK :: { [string]: number } do
 		local eq = dips[group]
 		if not eq then
@@ -244,11 +250,15 @@ local function remember(key: string, tts: AudioTextToSpeech)
 end
 
 -- A loaded speech object for this line (from the cache, or a new request). nil = not now.
-local function load(def: CastDef, text: string, prio: number): AudioTextToSpeech?
+-- noCopy: when the cached copy is playing right now, give up instead of loading a second copy (enemy sounds).
+local function load(def: CastDef, text: string, prio: number, noCopy: boolean?): AudioTextToSpeech?
 	local key = keyOf(def, text)
 	local hit = cache[key]
 	if hit and hit.Parent and hit.IsLoaded and not busy[hit] then
 		return hit
+	end
+	if noCopy and hit and hit.Parent then
+		return nil
 	end
 	if not mayLoad(prio) then
 		return nil
@@ -433,7 +443,7 @@ local function speak(item: Item)
 	local conn = tts.Ended:Connect(function()
 		done = true
 	end)
-	local deadline = os.clock() + math.max(tts.TimeLength, 0.5) + 1
+	local deadline = os.clock() + math.max(tts.TimeLength / math.max(tts.Speed, 0.5), 0.5) + 1 -- never blocks the queue
 	while not done and not item.stopped and os.clock() < deadline do
 		task.wait()
 	end
@@ -485,6 +495,7 @@ task.spawn(function()
 				setDuck(false)
 			end
 		else
+			setDuck(false) -- the queue only held stale lines: music back up
 			task.wait(0.05)
 		end
 	end
@@ -529,6 +540,72 @@ function Voice.Say(cast: string, text: string, opts: {
 		cur.stopped = true
 	end
 	table.insert(queue, item)
+end
+
+-- Enemy sounds (brother A 2026-12-12: "Enemies and bosses too"): short groans, shouts, gurgles and giggles. They skip
+-- the story queue and never dip the music; at most Config.ENEMY_VOICE.MaxAtOnce play together, only from enemies
+-- within Range of the camera, in 3D from the enemy. Lines already loaded replay for free; new ones need room in the
+-- small-talk budget, else the sound is skipped (the game goes on the same).
+local gruntsPlaying = 0
+function Voice.Grunt(cast: string, text: string, at: Instance): boolean
+	local E = Config.ENEMY_VOICE
+	if gruntsPlaying >= E.MaxAtOnce or player:GetAttribute("InCutscene") ~= nil or not at.Parent then
+		return false
+	end
+	local pos = if at:IsA("BasePart") then (at :: BasePart).Position elseif at:IsA("Attachment") then (at :: Attachment).WorldPosition else nil
+	local cam = workspace.CurrentCamera
+	if not pos or not cam or (cam.CFrame.Position - pos).Magnitude > E.Range then
+		return false
+	end
+	local def = defOf(cast)
+	if not def then
+		return false
+	end
+	gruntsPlaying += 1
+	task.spawn(function()
+		local ok, err = pcall(function()
+			local tts = load(def, text, 1, true)
+			if not tts or not at.Parent then
+				return
+			end
+			busy[tts] = true
+			local item: Item = {
+				cast = cast,
+				text = text,
+				prio = 0,
+				at = at,
+				range = E.Range,
+				expires = os.clock() + 2,
+				crackle = false,
+				volume = E.Volume,
+				seq = 0,
+				stopped = false,
+			}
+			local preset = (Config.VOICE_PRESETS :: any)[def.Preset] or (Config.VOICE_PRESETS :: any).Clean
+			local f = chain(tts, preset, item)
+			local done = false
+			local conn = tts.Ended:Connect(function()
+				done = true
+			end)
+			tts.TimePosition = 0
+			tts:Play()
+			local deadline = os.clock() + math.min(math.max(tts.TimeLength / math.max(tts.Speed, 0.5), 0.3) + 0.3, E.MaxSeconds)
+			while not done and not item.stopped and os.clock() < deadline do
+				task.wait()
+			end
+			conn:Disconnect()
+			if tts.IsPlaying then
+				tts:Pause()
+			end
+			f:Destroy()
+			busy[tts] = nil
+		end)
+		gruntsPlaying -= 1
+		if not ok then
+			warn("[Voice] enemy sound:", err)
+		end
+	end)
+	return true
 end
 
 function Voice.Stop()

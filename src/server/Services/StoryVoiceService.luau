@@ -89,6 +89,9 @@ local function guess(player: Player, char: Model)
 			v = guessFrom(saved)
 		end
 	end
+	if player.Parent ~= Players then
+		return -- left while we looked (PlayerRemoving already cleared it)
+	end
 	guessed[player] = v
 	apply(player)
 end

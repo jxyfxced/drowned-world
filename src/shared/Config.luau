@@ -3123,6 +3123,16 @@ local Config = {
 		Boss_BigSal = { VoiceId = "5", Pitch = -5, Speed = 0.9, Preset = "Boss" },
 		Boss_Shellback = { VoiceId = "9", Pitch = 2, Speed = 1.1, Preset = "BossRadio" }, -- a stadium PA: the radio sound fits
 		Boss_Iggy = { VoiceId = "3", Pitch = -6, Speed = 0.95, Preset = "Boss" },
+		Boss_BigLid = { VoiceId = "9", Pitch = -8, Speed = 0.85, Preset = "Boss" }, -- a greedy creaky chest
+		Boss_Fin = { VoiceId = "11", Pitch = 4, Speed = 1.15, Preset = "Outdoor" }, -- a show-off at his own pool party
+		Boss_Neon = { VoiceId = "11", Pitch = 3, Speed = 1.05, Preset = "BossRadio" }, -- the mall's old speaker on the sign
+		-- Enemies (lines: shared EnemyVoices.luau; spoken by EnemyVoices.client through Voice.Grunt)
+		Enemy_Soggy = { VoiceId = "7", Pitch = -9, Speed = 0.7, Preset = "Outdoor" }, -- slow, soggy groans
+		Enemy_Raider = { VoiceId = "5", Pitch = -2, Speed = 1.15, Preset = "Outdoor" }, -- quick shouts
+		Enemy_Deepling = { VoiceId = "10", Pitch = 7, Speed = 1.3, Preset = "Outdoor" }, -- little gurgles
+		Enemy_Crab = { VoiceId = "9", Pitch = 11, Speed = 1.7, Preset = "Clean" }, -- tiny clicky chitter
+		Enemy_Raccoon = { VoiceId = "11", Pitch = 10, Speed = 1.5, Preset = "Clean" }, -- squeaky chitter
+		Enemy_Mimic = { VoiceId = "10", Pitch = 5, Speed = 0.8, Preset = "Boss" }, -- a creepy giggle with an echo
 	},
 	-- Level trim per VoiceId: each engine voice comes out at its own loudness (peaks 0.19-0.49 measured in Studio
 	-- 2026-12-12), so every voice reaches the compressor at about the same level.
@@ -3145,7 +3155,11 @@ local Config = {
 	-- keeps 3 spare. A failed load pauses non-story voices for VOICE_BACKOFF seconds; the caption still shows.
 	VOICE_PER_MINUTE = 8,
 	VOICE_BACKOFF = 15,
-	VOICE_CACHE = 24, -- loaded lines kept for replays
+	VOICE_CACHE = 48, -- loaded lines kept for replays (story + the small set of enemy sounds)
+	-- Enemy sounds (Voice.Grunt, EnemyVoices.client): only enemies this close to the camera, at most MaxAtOnce at a time,
+	-- each enemy at most once per Cooldown s (Beaten always), the same kind + moment at most once per KindGap s;
+	-- HurtChance of hits make a sound. Volume = loudness; MaxSeconds = longest a sound may play.
+	ENEMY_VOICE = { Range = 60, MaxAtOnce = 2, Cooldown = 4, KindGap = 1.5, HurtChance = 0.5, Volume = 0.9, MaxSeconds = 2.5 },
 	-- Story words for the player (shared StoryWords.luau): {they} {them} {their} {kid} (capitalised: {They} ...).
 	STORY_WORDS = {
 		F = { they = "she", them = "her", their = "her", kid = "girl" },
