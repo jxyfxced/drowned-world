@@ -285,3 +285,18 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Deepling | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "small cute kawaii alien creature standing on two short legs ..." |
 | Deep Warrior | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "cute kawaii alien warrior standing on two legs ..." |
 | Deep Brute | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "big chunky kawaii alien brute standing on two thick legs ..." |
+
+## 2026-12-11 (A-AI) Enemy moves for person-shaped mutants (Studio AI generate_animation, default R15 rig; ids in Config.MUTANTS.Anims)
+| Clip | Id | Where | Prompt |
+|---|---|---|---|
+| Walk (in place) | 98849210805616 | MutantService (all Soggy stages) | "a soggy zombie walks in place on the spot without moving forward, slow heavy shambling steps, both arms stretched forward, dragging its feet, head tilted, seamless walk cycle loop" (2 s) |
+| Idle | 117737372631068 | MutantService | "a goofy zombie stands in place swaying slowly side to side, then scratches its head with the right hand, lowers the hand and keeps swaying, ends in the same pose it started" |
+| WindUp | 115435646264576 | MutantService (red Tell) | "a zombie stands in place and winds up for an attack: pulls the right arm far back behind the shoulder and leans the upper body back, holding the pose, exaggerated and cartoony" (1 s) |
+| Swipe | 85602607946534 | MutantService (default strike) | "a zombie lunges one step forward and swipes the right arm across in front of its body in a big fast claw swipe, then steps back to where it started, cartoony and readable" (1.5 s) |
+| Swing | 88197637474687 | MutantService (Soggy with Oar, Barnacle with Pipe) | "a zombie holding a club in the right hand stands in place, raises the right arm up over the right shoulder, then swings it down and across diagonally in a big strong overhead swing, follows through, then returns to standing" (1.5 s) |
+| Smash | 97514727162085 | MutantService (Brute with Anchor) | "a big heavy brute stands in place, raises both arms high above its head with hands together, then smashes both arms down hard in front of it, bending forward, then straightens up, heavy and powerful" (2 s) |
+| Flinch | 116912545124373 | MutantService (hit) | "a person gets hit in the chest and flinches, staggering one short step backward with arms up, then recovers to standing, quick" (1 s) |
+| Dizzy | 87025775644819 | MutantService (Beaten) | "a dizzy cartoon zombie wobbles in place, staggers in a small circle, then plops down to sit on the ground and stays sitting, swaying its head dizzily, ends sitting" |
+| Taunt | 113649548553984 | MutantService (Idle) | "a cheeky zombie stands in place and taunts: beckons twice with the right hand toward itself as if saying come here, bobbing its head, then lowers the hand, playful" |
+| (unused) walk with root motion | 74275435997119 | none: walked 8 studs forward inside the clip; replaced by the in-place walk | "a soggy zombie walks forward slowly ... both arms stretched forward ..." |
+| (unused) long swipe / smash / swing | 128765742910537, 99767559545214, 126836011650700 | none: 6-12 s long; regenerated at 1.5-2 s | same prompts without a length |

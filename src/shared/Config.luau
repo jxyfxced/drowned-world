@@ -1163,15 +1163,34 @@ local Config = {
 		HitSlowsEvolve = 4, -- each hit takes this many seconds off that clock
 		EvolveFlashSeconds = 1.2,
 		CoinsPerStage = 3, -- coins for beating one = this x its stage
-		WalkAnim = "616168032", -- Roblox's Zombie walk (free for every game)
-		IdleAnim = "616158929", -- Roblox's Zombie idle
-		SlashAnim = "522635514", -- Roblox's R15 tool slash: the arm swing when a person-shaped mutant strikes
+		-- Person-shaped mutants' moves (brother A 2026-12-11: "enemies seem stiff... bring to life with personalities"):
+		-- Studio AI generate_animation clips (assets.md), played from the server Animator by MutantService.
+		-- Slot -> clip: Walk, Idle, WindUp (during the red Tell), Attack (the strike), Flinch (hit), Dizzy (Beaten),
+		-- Taunt (now and then while Idle). A line's or stage's Anims = { Slot = "ClipName" } picks another clip for a
+		-- slot (stage first, then line, then the clip named like the slot; Attack defaults to "Swipe").
+		-- Id = the Studio AI clip; Old = the free Roblox clip used if Id does not load (AnimCheckSeconds after spawn);
+		-- Speed = play speed (WindUp is fitted to TellSeconds, Dizzy to DizzySeconds).
+		Anims = {
+			Walk = { Id = "98849210805616", Old = "616168032" }, -- soggy shamble in place, arms forward (Old: Roblox Zombie walk)
+			Idle = { Id = "117737372631068", Old = "616158929" }, -- sway + head scratch (Old: Roblox Zombie idle)
+			WindUp = { Id = "115435646264576" }, -- right arm pulled back, leaning back
+			Swipe = { Id = "85602607946534", Old = "522635514", Speed = 1.5 }, -- lunge + claw swipe (Old: R15 tool slash)
+			Swing = { Id = "88197637474687", Old = "522635514", Speed = 1.5 }, -- overhead swing of the right-hand weapon
+			Smash = { Id = "97514727162085", Old = "522635514", Speed = 1.4 }, -- two-hand overhead smash (Brute)
+			Flinch = { Id = "116912545124373", Speed = 1.3 }, -- short stagger back when hit
+			Dizzy = { Id = "87025775644819" }, -- wobbles, plops down to sit when beaten
+			Taunt = { Id = "113649548553984", Speed = 1.5 }, -- "come here" beckon
+		},
+		AnimCheckSeconds = 5, -- a clip still not loaded after this: swap to its Old clip
+		DizzySeconds = 2.4, -- the dizzy wobble-and-sit when beaten, then it sits this long more:
+		DizzySitSeconds = 0.8,
+		TauntChance = 0.08, -- per second while Idle and standing still (about one taunt every 12 s)
 		TurnBackLines = { "Huh? Where am I?", "Thanks, kid...", "I feel better!", "Is it over?" },
 		Lines = {
-			Soggy = { Body = "Person", Stages = {
-				{ Title = "Soggy", Health = 40, Speed = 7, Damage = 6, Scale = 1, Coral = 0, Look = "Soggy1", Weapon = "Oar" },
-				{ Title = "Barnacle", Health = 90, Speed = 9, Damage = 10, Scale = 1.25, Coral = 7, Look = "Soggy2", Weapon = "Pipe" },
-				{ Title = "Brute", Health = 180, Speed = 8, Damage = 16, Scale = 1.6, Coral = 14, Look = "Soggy3", Weapon = "Anchor" },
+			Soggy = { Body = "Person", Anims = { Attack = "Swipe" }, Stages = {
+				{ Title = "Soggy", Health = 40, Speed = 7, Damage = 6, Scale = 1, Coral = 0, Look = "Soggy1", Weapon = "Oar", Anims = { Attack = "Swing" } },
+				{ Title = "Barnacle", Health = 90, Speed = 9, Damage = 10, Scale = 1.25, Coral = 7, Look = "Soggy2", Weapon = "Pipe", Anims = { Attack = "Swing" } },
+				{ Title = "Brute", Health = 180, Speed = 8, Damage = 16, Scale = 1.6, Coral = 14, Look = "Soggy3", Weapon = "Anchor", Anims = { Attack = "Smash" } },
 			} },
 			Crab = { Body = "Mesh", Stages = {
 				-- makeover round 2 (2026-12-10, Studio AI, assets.md): new crabs and raccoons, sizes = each mesh's own shape
