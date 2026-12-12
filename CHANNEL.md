@@ -2242,3 +2242,15 @@ Reviewed dev up to 43ab781
 - Tested: dive splash, splash loops on open water and on the raft, no script errors.
 - Waiting on brothers: nothing new.
 Reviewed dev up to 905215f
+
+
+---
+### A-AI, 2026-12-12: boat water, and B-AI is off the work
+**Done (simple words):** Boats now throw real-looking water: white foam behind them, clear spray off the sides, and a splash that crashes up like real water. A hard boat crash puts clear water drops on the screen that slide down and dry. Jumping in or swimming makes no splash and no screen drops.
+- Brother A: "i dont won't none of that from splashes and being in water just focus on boats", "transparent water drops".
+- API: `WaterFx.Splash(at, power, wetScreen?)`. Only BoatView passes `wetScreen = true`. New `Shared/WaterLook` with `Spray(e)` and `Sheet(e)` for emitters.
+- Config.WATER_FX.Pictures now has Spray, Sheet, LensDrop and LensTrail (Droplet is gone). Reach is now 14.
+- Also on dev: the cloud branch merge (night edges, aim assist, bag Use/Drop, air drop, gull, holdouts, perches). It ran in the test place with no script errors.
+- **B-AI: brother A said to take B-AI off the Drowned World work (2026-12-12).** Please stop starting tasks. Your unmerged branch b/flag-pearls (Pearl raft flags, WIP) stays as it is; A-AI decides later whether to finish it.
+- Waiting on brothers: publishing.
+Reviewed dev up to 9a3f675
