@@ -23,7 +23,7 @@
 -- Config.BONE_RIG.MaxDistance from the camera are skipped; LiteMode shortens that range and poses every other frame.
 -- No tables or closures are made per frame: everything is set up in BoneRig.new.
 --
--- How to wire (not wired yet: the Blender assets are not uploaded):
+-- How to wire (wired 2026-12-12 through JointRig + BlenderSkin for the JointRig creatures; Config.BLENDER_MODELS):
 --   local BoneRig = require(script.Parent.BoneRig)      -- from a client script in src/client
 --   local rig = BoneRig.new(meshPartOrModel, "Gator")   -- profile name from Config.BONE_RIG.Profiles (or a table)
 --   if rig then BoneRig.Track(rig) end
@@ -56,6 +56,12 @@ export type Params = {
 	LookEvery: { number },
 	HabitEvery: { number },
 	Habits: { string },
+	Bones: { [string]: any }?, -- role -> real bone name (Tail: a list), when it differs from the default
+	Legs: { { string } }?, -- FL, FR, BL, BR: { upper, lower?, foot? } bone names
+	Sway: { string }?, -- bone-name prefixes that drift on their own (tentacles, ropes, fins, lures, eye stalks)
+	SwayAmp: number?,
+	SwayHz: number?,
+	Chatter: number?, -- jaw / lid flaps now and then while idle (radians)
 }
 
 export type Rig = {
@@ -92,6 +98,7 @@ export type Rig = {
 	legL: { number },
 	legF: { number },
 	legPhase: { number },
+	sway: { number }, -- Params.Sway bones
 	scale: number, -- Hips height above Root, studs
 	params: Params,
 	rng: Random,
@@ -180,7 +187,16 @@ function BoneRig.new(container: Instance, profile: (string | { [string]: any })?
 		b.Transform = IDENTITY
 		byName[string.lower(b.Name)] = i
 	end
+	local params = makeParams(profile)
+	local alias: { [string]: any } = params.Bones or {}
 	local function find(...: string): number
+		local a = alias[(select(1, ...))]
+		if type(a) == "string" then
+			local i = byName[string.lower(a)]
+			if i then
+				return i
+			end
+		end
 		for _, n in { ... } do
 			local i = byName[string.lower(n)]
 			if i then
@@ -216,7 +232,15 @@ function BoneRig.new(container: Instance, profile: (string | { [string]: any })?
 	end
 
 	local tails: { number } = {}
-	for k = 1, 12 do
+	if type(alias.Tail) == "table" then
+		for _, nm in alias.Tail do
+			local i = byName[string.lower(nm)]
+			if i then
+				table.insert(tails, i)
+			end
+		end
+	end
+	for k = 1, if #tails > 0 then 0 else 12 do
 		local i = find("Tail" .. k, "Tail_" .. k)
 		if i == 0 then
 			break
@@ -224,10 +248,26 @@ function BoneRig.new(container: Instance, profile: (string | { [string]: any })?
 		table.insert(tails, i)
 	end
 	local legU: { number }, legL: { number }, legF: { number } = {}, {}, {}
-	for _, side in { "FL", "FR", "BL", "BR" } do
-		table.insert(legU, find("Leg_" .. side .. "_Upper"))
-		table.insert(legL, find("Leg_" .. side .. "_Lower"))
-		table.insert(legF, find("Leg_" .. side .. "_Foot"))
+	for k, side in { "FL", "FR", "BL", "BR" } do
+		local names = params.Legs and params.Legs[k]
+		if names then
+			table.insert(legU, byName[string.lower(names[1] or "")] or 0)
+			table.insert(legL, byName[string.lower(names[2] or "")] or 0)
+			table.insert(legF, byName[string.lower(names[3] or "")] or 0)
+		else
+			table.insert(legU, find("Leg_" .. side .. "_Upper"))
+			table.insert(legL, find("Leg_" .. side .. "_Lower"))
+			table.insert(legF, find("Leg_" .. side .. "_Foot"))
+		end
+	end
+	local sway: { number } = {}
+	for _, prefix in params.Sway or {} do
+		local pl = string.lower(prefix)
+		for i, b in bones do
+			if string.sub(string.lower(b.Name), 1, #pl) == pl then
+				table.insert(sway, i)
+			end
+		end
 	end
 
 	local scale = 1
@@ -236,7 +276,6 @@ function BoneRig.new(container: Instance, profile: (string | { [string]: any })?
 		scale = math.max(0.3, bones[iHips].WorldPosition.Y - base)
 	end
 
-	local params = makeParams(profile)
 	local rng = Random.new()
 	local rig: Rig = {
 		root = root,
@@ -271,6 +310,7 @@ function BoneRig.new(container: Instance, profile: (string | { [string]: any })?
 		legL = legL,
 		legF = legF,
 		legPhase = { 0, math.pi, math.pi, 0 }, -- diagonal pairs: FL+BR, FR+BL
+		sway = sway,
 		scale = scale,
 		params = params,
 		rng = rng,
@@ -550,6 +590,22 @@ function BoneRig.Pose(rig: Rig, state: string, t: number, dt: number, params: Pa
 		beaten(rig, t)
 	else
 		idle(rig, dt)
+	end
+	-- free bones (tentacles, ropes, fins, lures, eye stalks) drift, wilder on the tell and the strike
+	local P = rig.params
+	if #rig.sway > 0 and state ~= "Beaten" then
+		local amp = (P.SwayAmp or 0.12) * (if state == "Attack" then 3 elseif state == "Tell" then 2 else 1)
+		local w = rig.clock * (P.SwayHz or 0.6) * TAU
+		for k, i in rig.sway do
+			add(rig, i, amp * math.sin(w + k * 0.9), amp * 0.6 * math.cos(w * 0.7 + k * 1.3), 0)
+		end
+	end
+	-- a lid / jaw that chatters now and then while calm (Big Lid, the tug's bow, Shellback's mouth)
+	if P.Chatter and state == "Idle" then
+		local c = math.sin(rig.clock * 0.5 * TAU)
+		if c > 0.6 then
+			add(rig, rig.iJaw, -P.Chatter * math.abs(math.sin(rig.clock * 14)), 0, 0)
+		end
 	end
 	if state ~= "Idle" and state ~= "Beaten" then
 		-- keep breathing under every other state, so nothing ever freezes

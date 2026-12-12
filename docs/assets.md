@@ -440,3 +440,37 @@ Made in Blender 5.3 by script (`art/blender/buildingkit_src/`), source `art/blen
 | 1950s convertible | Studio AI generate_mesh, 3000 tris (2026-12-11, a/map-wide) | CreatureParts.luau `DriveInCar`; OuterRingService (DriveIn, 4 half-sunk cars) | prompt: "retro 1950s convertible car, turquoise and white, rounded chunky toy style, stylized, bright" |
 | WAVE 98.1 radio studio | Studio AI generate_mesh, 7000 tris (2026-12-11, a/map-wide) | CreatureParts.luau `RadioShack`; OuterRingService (RadioStation) | prompt: "small cheerful retro radio station building with a big round satellite dish on the flat roof and a neon ON AIR sign, teal and orange, chunky toy style" |
 | Coast Guard lifeboat | Studio AI generate_mesh, 6000 tris (2026-12-11, a/map-wide) | CreatureParts.luau `Lifeboat`; OuterRingService (CoastGuard) | prompt: "coast guard rescue lifeboat, bright orange and white hull with a small cabin, chunky toy style, stylized, friendly" |
+
+## 2026-12-12 (A-AI, a/blender-wire) Blender models uploaded (Blender, ours; Open Cloud, creator user 108805097)
+All approved by moderation. Ids also in `Config.BLENDER_MODELS` (creatures) and `Config.BUILDING_DRESS.Meshes` (kit).
+Loaded at runtime by `BlenderModels` (server) into ReplicatedStorage.BlenderModels; drawn by `BlenderSkin` (client).
+Import notes: quads/crabs/Deepling/Iggy/Big Lid/Shellback came in at the right stud size with the texture; Fin, Neon,
+Old Toot, Saucer, Glowjaw came in 100x too big (Fin/Neon/Old Toot/Saucer clamped at 2048 studs, uniformly) and with no
+texture: the server scales them to `Width` and puts the uploaded Image on every mesh.
+
+| Model | Model asset | Texture (Image) | Used in |
+|---|---|---|---|
+| Dog | 111029846864381 | 118112719138076 | JointRig `Dog` (stray dogs) |
+| Bandit (raccoon) | 94478271534608 | 128513286123780 | JointRig `Coon`, `CoralCoon` |
+| Brute Coon | 101063919426355 (name moderated to ####) | 110560942990523 | JointRig `BruteCoon` |
+| Gator | 127849939921370 | 121632456070816 | JointRig `Gator` |
+| Deepling | 88331500521169 | 139759269536198; angry 87456408326013 | JointRig `Deepling`, `DeepWarrior`, `DeepBrute` |
+| Snapper | 133611071462889 | 103700775220125 | JointRig `Crab`, `Clawster`, `TankCrab` |
+| Shellback | 121574721250604 | 74169723549422 | JointRig `Shellback` (BossRigs) |
+| Iggy Rex | 134253468159857 | 109833601488939 | JointRig `Iggy` (BossRigs) |
+| Glowjaw | 98418011617351 | 125365002420093 | JointRig `Glowjaw` (NightHunter) |
+| Saucer | 115232574083938 | 97223218313660 | JointRig `Saucer` (BossRigs; no bones) |
+| Fin | 137047240913430 | 94013217695711 | loaded, not drawn yet (Fin.client has its own look) |
+| Neon | 134917659441394 | 122534790884508 | loaded, not drawn yet (Neon.client) |
+| Old Toot | 97734142206390 | 127767157121225 | loaded, not drawn yet (RaiderNest) |
+| Big Lid | 80113548141883 | 94023177225412 | loaded, not drawn yet (BigLid.client) |
+| Kit texture Bld_Kit.png | - | 137487116627785 | BUILDING_DRESS.Meshes AC/Tank/Dish/Boarded/Laundry |
+| Bld_ACUnit | 95778877988255 (mesh 89818971494129) | kit | BUILDING_DRESS.Meshes.AC |
+| Bld_WaterTank | 97097571005859 (mesh 139030633662881) | kit | BUILDING_DRESS.Meshes.Tank |
+| Bld_SatelliteDish | 112838795840600 (mesh 129011925065377) | kit | BUILDING_DRESS.Meshes.Dish |
+| Bld_WindowBoarded | 90331119244645 (mesh 122025166678198) | kit | BUILDING_DRESS.Meshes.Boarded |
+| Bld_LaundryLine | 82624222054771 (mesh 78185615585018) | kit | BUILDING_DRESS.Meshes.Laundry |
+| Bld_WindowFrame | 114063969914158 (mesh 118581391927559) | kit | not used (wider frame than the kit's window slot) |
+| Bld_Tire | 93200109717976 (mesh 126598788561744) | kit | not used (lies flat; the kit hangs an upright tire) |
+| Bld_Driftwood | 112060870539978 (mesh 126128080235496) | kit | not used (a lying log; the kit turns an upright stump) |
+Not uploaded: Bld_Awning, Bld_Gutter, Bld_SolarPanel, Bld_FloodStain, Bld_FloatingRoof and the 5 whole buildings (no slot in the kit yet).

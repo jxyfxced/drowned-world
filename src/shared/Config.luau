@@ -1302,7 +1302,68 @@ local Config = {
 				TellTime = 0.9, Habits = { "Huff", "LookBack", "Scratch" } },
 			Gator = { Energy = 0.5, TailWag = 0.6, TailHz = 0.5, WalkHz = 1, RunHz = 1.8, Stride = 0.35, JawOpen = 0.8,
 				TellTime = 0.9, AttackTime = 0.7, Habits = { "Yawn", "LookBack", "Huff" } },
+			-- Non-quad rigs (2026-12-12 wiring): Bones = which real bone plays each role (else the default name);
+			-- Legs = { FL, FR, BL, BR } upper/lower/foot names; Sway = bone-name prefixes that drift on their own
+			-- (SwayAmp radians, SwayHz; wild x3 on an attack, x2 trembling on the tell); Chatter = jaw/lid flaps now
+			-- and then while idle (radians).
+			Deepling = { Energy = 1.1, WalkHz = 1.8, Habits = { "LookBack", "Huff", "Shake" }, Sway = { "Fin_" },
+				Legs = { { "UpperArm_L", "LowerArm_L", "Hand_L" }, { "UpperArm_R", "LowerArm_R", "Hand_R" },
+					{ "UpperLeg_L", "LowerLeg_L", "Foot_L" }, { "UpperLeg_R", "LowerLeg_R", "Foot_R" } } },
+			Snapper = { Energy = 1.4, WalkHz = 2.6, Stride = 0.35, JawOpen = 0.7, Habits = { "LookBack", "Shake" },
+				Bones = { Hips = "Body", Jaw = "Claw_R_Pincer" }, Sway = { "EyeStalk", "Claw_L", "Leg_L2", "Leg_R2" },
+				Legs = { { "Leg_L1_Upper", "Leg_L1_Lower" }, { "Leg_R1_Upper", "Leg_R1_Lower" },
+					{ "Leg_L3_Upper", "Leg_L3_Lower" }, { "Leg_R3_Upper", "Leg_R3_Lower" } } },
+			Shellback = { Energy = 0.5, WalkHz = 0.8, Stride = 0.25, JawOpen = 0.5, TellTime = 1, AttackTime = 0.9,
+				Bones = { Hips = "Body", Jaw = "Mouth" }, Sway = { "EyeStalk", "Claw_", "Leg_L2", "Leg_R2" }, Chatter = 0.12,
+				Habits = { "Huff", "LookBack" },
+				Legs = { { "Leg_L1_Upper", "Leg_L1_Lower" }, { "Leg_R1_Upper", "Leg_R1_Lower" },
+					{ "Leg_L3_Upper", "Leg_L3_Lower" }, { "Leg_R3_Upper", "Leg_R3_Lower" } } },
+			IggyRex = { Energy = 0.6, TailWag = 1.2, TailHz = 0.6, WalkHz = 0.9, Stride = 0.3, JawOpen = 0.7, TellTime = 1,
+				AttackTime = 0.9, Habits = { "Yawn", "Huff", "LookBack" }, Sway = { "Tongue", "Dewlap", "Pincer_" },
+				Legs = { { "UpperArm_L", "LowerArm_L", "Hand_L" }, { "UpperArm_R", "LowerArm_R", "Hand_R" },
+					{ "UpperLeg_L", "LowerLeg_L", "Foot_L" }, { "UpperLeg_R", "LowerLeg_R", "Foot_R" } } },
+			Glowjaw = { Energy = 0.8, TailWag = 1.5, TailHz = 0.9, JawOpen = 0.8, Habits = { "Yawn", "LookBack" },
+				Bones = { Hips = "Body", Tail = { "Tail" } }, Sway = { "Lure", "Fin_" }, SwayAmp = 0.18 },
+			Fin = { Energy = 0.7, TailWag = 1.6, TailHz = 0.8, JawOpen = 0.7, Habits = { "LookBack", "Huff" },
+				Bones = { Hips = "Spine1", Spine = "Spine2", Tail = { "Spine3", "Spine4", "Spine5", "Tail" } },
+				Sway = { "Dorsal", "Fin_", "Pupil_" } },
+			Neon = { Energy = 0.5, BreathHz = 0.5, Habits = {}, Bones = { Hips = "BellTop", Chest = "BellRim" },
+				Sway = { "Tentacle" }, SwayAmp = 0.22, SwayHz = 0.35 },
+			OldToot = { Energy = 0.6, JawOpen = 0.5, Habits = { "Huff" }, Chatter = 0.1,
+				Bones = { Hips = "Hull", Head = "Cabin", Chest = "Smokestack" }, Sway = { "Rope" }, SwayAmp = 0.2, SwayHz = 0.4 },
+			BigLid = { Energy = 1, JawOpen = 0.9, Habits = { "Huff", "LookBack" }, Chatter = 0.18,
+				Bones = { Hips = "Body", Jaw = "Lid" }, Sway = { "Tongue" }, SwayAmp = 0.2,
+				Legs = { { "Leg_FL" }, { "Leg_FR" }, { "Leg_BL" }, { "Leg_BR" } } },
 		},
+	},
+	-- Blender-made rigged models (uploaded 2026-12-12, docs/assets.md "Blender"): Model + Texture (Image) asset ids.
+	-- BlenderModels (server) loads each once into ReplicatedStorage.BlenderModels; clients (BlenderSkin via JointRig)
+	-- put the skinned look over the old part look, which stays as the fallback. Rig = the JointRig keys it covers;
+	-- Profile = BONE_RIG.Profiles name; Width = true width in studs when the import came in at the wrong size
+	-- (the 2048-stud import cap shrank the big sea ones); Glow = mesh names drawn as Neon.
+	BLENDER_MODELS = {
+		Enabled = true,
+		Dog = { Model = 111029846864381, Texture = 118112719138076, Rig = { "Dog" }, Profile = "Dog" },
+		Bandit = { Model = 94478271534608, Texture = 128513286123780, Rig = { "Coon", "CoralCoon" }, Profile = "Bandit" },
+		BruteCoon = { Model = 101063919426355, Texture = 110560942990523, Rig = { "BruteCoon" }, Profile = "BruteCoon" },
+		Gator = { Model = 127849939921370, Texture = 121632456070816, Rig = { "Gator" }, Profile = "Gator" },
+		Deepling = { Model = 88331500521169, Texture = 139759269536198, Angry = 87456408326013,
+			Rig = { "Deepling", "DeepWarrior", "DeepBrute" }, Profile = "Deepling" },
+		Snapper = { Model = 133611071462889, Texture = 103700775220125, Rig = { "Crab", "Clawster", "TankCrab" }, Profile = "Snapper" },
+		Shellback = { Model = 121574721250604, Texture = 74169723549422, Rig = { "Shellback" }, Profile = "Shellback" },
+		IggyRex = { Model = 134253468159857, Texture = 109833601488939, Rig = { "Iggy" }, Profile = "IggyRex" },
+		Glowjaw = { Model = 98418011617351, Texture = 125365002420093, Rig = { "Glowjaw" }, Profile = "Glowjaw",
+			Width = 11.84, Glow = { "Bulb" } },
+		Saucer = { Model = 115232574083938, Texture = 97223218313660, Rig = { "Saucer" }, Width = 23.3,
+			Glow = { "Light" }, KeepOld = true }, -- no bones: the old rig's spinning rim lights stay on top
+		-- Own clients (BigLid/Fin/Neon/RaiderNest), not JointRig: loaded and ready, not drawn yet (docs/tasks.md).
+		Fin = { Model = 137047240913430, Texture = 94013217695711, Rig = {}, Profile = "Fin", Width = 22.6 },
+		Neon = { Model = 134917659441394, Texture = 122534790884508, Rig = {}, Profile = "Neon", Width = 19.39 },
+		OldToot = { Model = 97734142206390, Texture = 127767157121225, Rig = {}, Profile = "OldToot", Width = 18.9,
+			Glow = { "Stack" } },
+		BigLid = { Model = 80113548141883, Texture = 94023177225412, Rig = {}, Profile = "BigLid", Glow = { "Keyhole" } },
+		RunSpeed = 7, -- studs/s: faster than this = the Run gait (Walk from 0.6)
+		LookRange = 40, -- studs: it watches the nearest player this close
 	},
 	CREATURE_LIFE = {
 		Range = 140, -- studs from the camera
@@ -1954,12 +2015,14 @@ local Config = {
 		WallLighten = 0.1, -- the materials are near-white (they keep the wall's colour); lift it this much toward white
 		Variants = { House = "BD_WhiteSiding", Shack = "BD_WhiteSiding", Shop = "BD_WhiteStucco", Motel = "BD_WhiteStucco", Tall = "BD_WhiteStucco" },
 		Meshes = {
-			AC = { Mesh = "rbxassetid://126666273961202", Texture = "rbxassetid://75726069808382", Native = Vector3.new(2.336, 3, 2.332), Size = Vector3.new(3, 2.6, 3) },
-			Tank = { Mesh = "rbxassetid://132133555026500", Texture = "rbxassetid://74451285386272", Native = Vector3.new(5, 5.56, 4.19), Size = Vector3.new(4.2, 4.7, 3.5) },
-			Dish = { Mesh = "rbxassetid://116933404937022", Texture = "rbxassetid://126850278932299", Native = Vector3.new(3, 3.302, 1.825), Size = Vector3.new(2.6, 2.9, 1.6) },
+			-- Blender kit (2026-12-12, Bld_*.fbx + Bld_Kit.png, assets.md): AC, Tank, Dish, Boarded, Laundry. Window, Tire and
+			-- Driftwood keep the Studio AI meshes (the Blender ones are shaped / turned differently from how the kit places them).
+			AC = { Mesh = "rbxassetid://89818971494129", Texture = "rbxassetid://137487116627785", Native = Vector3.new(3.8, 3.29, 4.616), Size = Vector3.new(3, 2.6, 3.6) },
+			Tank = { Mesh = "rbxassetid://139030633662881", Texture = "rbxassetid://137487116627785", Native = Vector3.new(4.2, 9.45, 4.5), Size = Vector3.new(3.4, 7.6, 3.6) }, -- a tank on legs
+			Dish = { Mesh = "rbxassetid://129011925065377", Texture = "rbxassetid://137487116627785", Native = Vector3.new(3.4, 3.907, 2.612), Size = Vector3.new(2.6, 3, 2) },
 			Window = { Mesh = "rbxassetid://92862473066237", Texture = "rbxassetid://86291505322058", Native = Vector3.new(1.146, 1.49, 0.6), Size = Vector3.new(3, 4, 0.35) },
-			Boarded = { Mesh = "rbxassetid://72570392031637", Texture = "rbxassetid://132738667622029", Native = Vector3.new(1.965, 1.97, 0.5), Size = Vector3.new(3.2, 3.6, 0.3) },
-			Laundry = { Mesh = "rbxassetid://100969205339488", Texture = "rbxassetid://135776309440920", Native = Vector3.new(3.367, 2.392, 0.6), Size = Vector3.new(5, 3.5, 0.9) },
+			Boarded = { Mesh = "rbxassetid://122025166678198", Texture = "rbxassetid://137487116627785", Native = Vector3.new(5.82, 6.175, 1), Size = Vector3.new(3.2, 3.6, 0.45) },
+			Laundry = { Mesh = "rbxassetid://78185615585018", Texture = "rbxassetid://137487116627785", Native = Vector3.new(10.35, 6.4, 2), Size = Vector3.new(5, 3.2, 0.9) },
 			Tire = { Mesh = "rbxassetid://108120585507151", Texture = "rbxassetid://134085757070164", Native = Vector3.new(2.967, 3, 1.09), Size = Vector3.new(2.4, 2.4, 0.9) },
 			Driftwood = { Mesh = "rbxassetid://117823316248609", Texture = "rbxassetid://96446593027693", Native = Vector3.new(1.632, 1.5, 1.093), Size = Vector3.new(1.4, 4.5, 1.2) }, -- an upright stump mesh: laid on its side
 		} :: { [string]: { Mesh: string, Texture: string, Native: Vector3, Size: Vector3 } },

@@ -87,6 +87,7 @@ local ORDER = {
 	"RaidService",
 	"RejoinService",
 	"ResumeService",
+	"BlenderModels", -- loads the Blender rigged models once into ReplicatedStorage.BlenderModels (looks only)
 }
 
 local loaded = {}

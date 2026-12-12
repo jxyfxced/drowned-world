@@ -34,6 +34,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local CreatureParts = require(Shared:WaitForChild("Rigs"):WaitForChild("CreatureParts"))
+local BlenderSkin = require(script.Parent:WaitForChild("BlenderSkin"))
 
 local C = Config.CREATURE_RIGS
 local CB = Config.BOSS_RIGS
@@ -97,6 +98,8 @@ export type Rig = {
 	rimJoint: Joint?,
 	pair: Joint?, -- Shellback's claws (both in one piece): squeezed together to clap
 	pinched: boolean,
+	skin: BlenderSkin.Skin?, -- the Blender skinned look on top (BlenderSkin); the pieces are hidden while it is on
+	skinTry: number, -- when to look for it next
 }
 
 export type Params = {
@@ -286,6 +289,7 @@ function JointRig.Build(key: string, scale: number, stretch: Vector3?, boss: boo
 		spinRate = 0,
 		lightIdx = 0,
 		pinched = false,
+		skinTry = 0,
 	}
 	for _, n in CHANNELS do
 		rig.ch[n] = 0
@@ -458,6 +462,7 @@ local function makeEyes(rig: Rig): { BasePart }?
 		e.CastShadow = false
 		local d = math.max(0.12, hs.X * 0.11) * rig.scale
 		e.Size = Vector3.new(d, d, d)
+		e.LocalTransparencyModifier = if rig.skin then 1 else 0 -- the skinned look has its own eyes
 		e.Parent = rig.model
 		table.insert(eyes, e)
 		table.insert(eyeAt, head.at + Vector3.new(sx * hs.X * spot.X, hs.Y * spot.Y, hs.Z * spot.Z))
@@ -501,6 +506,9 @@ function JointRig.SetEvil(rig: Rig, on: boolean)
 		return
 	end
 	rig.evil = on
+	if rig.skin then
+		BlenderSkin.SetAngry(rig.skin, on)
+	end
 	JointRig.SetEyes(rig, if on then C.EyeColor else nil)
 	local tint = if on then C.EvilTint else Vector3.one
 	for _, j in rig.joints do
@@ -1373,6 +1381,31 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 		end
 	end
 	place(rig, rootCF)
+	-- the Blender skinned look (Config.BLENDER_MODELS): put on once it has loaded, then posed from this state
+	local skin = rig.skin
+	if skin then
+		BlenderSkin.Drive(skin, state, t, params, rootCF)
+	elseif t >= rig.skinTry then
+		rig.skinTry = t + 2
+		local name = BlenderSkin.For(rig.key)
+		local body = rig.model.PrimaryPart
+		local bi = if name and body then table.find(rig.parts, body) else nil
+		if name and body and bi then
+			local made = BlenderSkin.Attach(name, body, rig.cframes[bi], rootCF, rig.size * rig.stretch * rig.scale)
+			if made then
+				rig.skin = made
+				local keep = (Config.BLENDER_MODELS :: any)[name].KeepOld and rig.lights
+				for _, p in rig.parts do
+					if not (keep and table.find(keep, p)) then
+						p.LocalTransparencyModifier = 1
+					end
+				end
+				if rig.evil then
+					BlenderSkin.SetAngry(made, true)
+				end
+			end
+		end
+	end
 	return started
 end
 
