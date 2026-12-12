@@ -127,6 +127,9 @@ end)
 -- Buttons -------------------------------------------------------------------------------------------
 
 local function setOpen(open: boolean)
+	if open and HudBus.GetState("Swimming") == true then
+		open = false -- in the water C / L2 dive instead (Dive.client)
+	end
 	row.Visible = open
 end
 

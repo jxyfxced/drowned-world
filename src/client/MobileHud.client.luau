@@ -63,6 +63,9 @@ local NORMAL: { Action } = {
 	-- In a boat (HudBus state "BoatSeats", Boat.client.luau): move to the next free seat. On the small arc above jump,
 	-- clear of the 🔥 button and the speed gauge.
 	{ Name = "Seat", Text = "🪑\n↔️", Action = "BoatSeat" },
+	-- Swimming (HudBus state "Swimming", Dive.client): hold to dive down. Big in the main spot when that is free,
+	-- else on the small arc. Comes after Main: it needs to know whether Main is shown.
+	{ Name = "Dive", Text = "🤿", Action = "Dive" },
 }
 local BUILDING: { Action } = {
 	{ Name = "Place", Text = "Place", Action = "BuildPlace" },
@@ -322,6 +325,25 @@ local function layout()
 			ok = Config.SPRINT ~= nil and Config.SPRINT.Enabled and not driving and not seated -- no running in a boat
 		elseif info.Name == "Seat" then
 			ok = seated
+		elseif info.Name == "Dive" then
+			ok = not driving and not seated and HudBus.GetState("Swimming") == true
+			if ok and not main.Visible then
+				local dive = buttons.Dive
+				local big = math.round(size * MAIN_SCALE)
+				dive.Size = UDim2.fromOffset(big, big)
+				dive.TextSize = 34
+				local k = UiTheme.KINDS.info
+				UiTheme.Gloss(dive, k[1], k[2])
+				UiTheme.Outline(dive, k[3], 4)
+				local p = centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP + big / 2, 0)
+				dive.Position = UDim2.fromOffset(math.round(p.X), math.round(p.Y))
+				dive.Visible = true
+				ok = false -- placed by hand, not on the arc
+			elseif ok then
+				buttons.Dive.Size = UDim2.fromOffset(size, size)
+				buttons.Dive.TextSize = 24
+				UiTheme.Outline(buttons.Dive, UiTheme.KINDS.info[3], 3) -- back to the small buttons' outline
+			end
 		elseif info.Name == "Gull" then
 			ok = player:GetAttribute("HasPet") == true
 		elseif info.Name == "Grab" then
@@ -483,7 +505,7 @@ HudBus.StateChanged:Connect(function(key: string)
 	end
 	if key == "Building" or key == "Tool" then
 		refresh()
-	elseif key == "BoatBoost" or key == "BoatSeats" then
+	elseif key == "BoatBoost" or key == "BoatSeats" or key == "Swimming" then
 		layout()
 	elseif key == "FishState" or key == "GrabNear" or key == "IguanaNear" or key == "DogNear" or key == "BirdNear" or key == "HunterNear" or key == "MutantNear" then
 		updateFishText()

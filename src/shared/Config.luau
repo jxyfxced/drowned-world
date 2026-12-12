@@ -1199,6 +1199,18 @@ local Config = {
 	AIR_REFILL_SECONDS = 2, -- surface: full again this fast
 	AIR_DROWN_DAMAGE = 10, -- per second with no air left
 	AIR_TICK = 0.25,
+	-- Diving (Dive.client + AirService; brother A 2026-12-11 "dive mechanism ... or a scuba suit? Both"). While you
+	-- swim, hold Dive (PC Ctrl or C, controller L2, phone the round 🤿 button) to swim down; let go and you float up.
+	DIVE = {
+		Speed = 14, -- studs a second down while held
+		FloatUp = 5, -- studs a second up when let go under water (slow: time to grab sea-floor loot)
+		FloatFrom = 2.5, -- studs under the surface: above this you just swim as normal
+		Keys = { Enum.KeyCode.LeftControl, Enum.KeyCode.RightControl, Enum.KeyCode.C }, -- C is Dance on land only
+		Pad = Enum.KeyCode.ButtonL2, -- Dance on land only (B grabs, L3 runs)
+		ScubaDrain = 6, -- Scuba Gear: air goes this many times slower
+		ScubaSwim = 1.3, -- Scuba Gear: swim this much faster under water
+		LowAir = 0.25, -- share of air left: bubbles turn red and the "swim up" cue shows
+	},
 
 	-- Chests (ChestService; Sea of Thieves / Fisch style). Coins buy things from Hank (TRADER_ITEMS).
 	CHEST_TIERS = {
@@ -1209,7 +1221,7 @@ local Config = {
 		Safe = { Coins = { 18, 26 }, Respawn = 1500, Hold = 2, Color = Color3.fromRGB(240, 190, 40), Glow = Color3.fromRGB(255, 220, 80), Title = "Gold Safe" },
 		-- Dive locker (brother A 2026-12-09 "find something in the water that helps you breathe a lot longer"): in a
 		-- sunken house at the places a diver would keep gear (DIVE_LOCKER_PLACES). Gives Scuba Gear once (kept for
-		-- good: SCUBA_SECONDS more air); after that a few coins like a lockbox.
+		-- good: air lasts DIVE.ScubaDrain times longer); after that a few coins like a lockbox.
 		Locker = { Coins = { 6, 9 }, Respawn = 900, Hold = 1.5, Gives = "ScubaGear", Color = Color3.fromRGB(240, 120, 30), Glow = Color3.fromRGB(80, 240, 255), Title = "Dive Locker" },
 	},
 	DIVE_LOCKER_PLACES = { "Pier", "WaterPark" },
@@ -1258,7 +1270,6 @@ local Config = {
 			Clinic = { Count = 3, Items = { { Item = "Plastic", Weight = 3, Amount = { 1, 2 } }, { Item = "Rope", Weight = 1, Amount = { 1, 1 } } } },
 		},
 	},
-	SCUBA_SECONDS = 90, -- Scuba Gear: this much more air (40 -> 130)
 	CHEST_SHARE_DISTANCE = 60, -- crewmates this close get the same coins
 	CHEST_PROMPT_DISTANCE = 12,
 	CHEST_FLOOR_CRATES = 2, -- crates lying on the sea floor near each place (plus one in every sunken house)
@@ -1280,6 +1291,7 @@ local Config = {
 		{ Item = "Lantern", Amount = 1, Price = 25, Icon = "🏮", Label = "Lantern", Tab = "Light" },
 		{ Item = "SupplyDrop", Amount = 1, Price = 15, Icon = "🚁", Label = "Air Drop", Tab = "Survive" },
 		{ Item = "AirTank", Amount = 1, Price = 40, Icon = "💨", Label = "Air Tank", Tab = "Survive" },
+		{ Item = "ScubaGear", Amount = 1, Price = 120, Icon = "🤿", Label = "Scuba Gear", Tab = "Survive", Max = 1 },
 		{ Item = "Medkit", Amount = 1, Price = 70, Icon = "💊", Label = "Medkit", Tab = "Survive" },
 		-- Gull Training (brother A 2026-12-10: "your bird can catch fish, upgrading changes rarity"): each level makes
 		-- the fish your gull dives for rarer (PET_FISH). Needs a gull; at most Max.

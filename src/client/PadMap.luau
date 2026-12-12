@@ -32,7 +32,7 @@ PadMap.NORMAL = {
 	{ Key = K.ButtonB, Icon = "✊", Word = "Grab / drop", Action = "Drop" }, -- Carry.client: grabs with empty hands
 	{ Key = K.ButtonR1, Icon = "▶️", Word = "Next tool", Action = "ToolNext" },
 	{ Key = K.ButtonL1, Icon = "◀️", Word = "Last tool", Action = "ToolPrev" },
-	{ Key = K.ButtonL2, Icon = "💃", Word = "Dance", Toggle = "Emotes" },
+	{ Key = K.ButtonL2, Icon = "💃", Word = "Dance / dive", Toggle = "Emotes" }, -- swimming: hold to dive (Dive.client)
 	{ Key = K.DPadUp, Icon = "🎒", Word = "Bag", Toggle = "Inventory" },
 	{ Key = K.DPadRight, Icon = "📖", Word = "Log", Toggle = "ShipsLog" },
 	{ Key = K.DPadDown, Icon = "🐦", Word = "Gull", Action = "Pet" },
@@ -64,7 +64,7 @@ PadMap.PC = {
 	{ Chip = "G", Icon = "🎒", Word = "Bag" },
 	{ Chip = "J", Icon = "📖", Word = "Log" },
 	{ Chip = "K", Icon = "🐦", Word = "Gull" },
-	{ Chip = "C", Icon = "💃", Word = "Dance" },
+	{ Chip = "C  Ctrl", Icon = "💃", Word = "Dance / dive" }, -- swimming: hold to dive (Dive.client)
 	{ Chip = "T", Icon = "📍", Word = "Point" },
 	{ Chip = "P", Icon = "👥", Word = "Crew" },
 	{ Chip = "Z", Icon = "🪑", Word = "Swap seat" }, -- in a boat (Boat.client, Config.BOAT_SEAT_SWAP)
@@ -81,6 +81,7 @@ PadMap.PHONE = {
 	{ Chip = "🐦", Icon = "🐦", Word = "Gull" },
 	{ Chip = "📋", Icon = "🎒", Word = "Bag, log, crew" },
 	{ Chip = "🪑↔️", Icon = "🪑", Word = "Swap seat" },
+	{ Chip = "🤿", Icon = "🤿", Word = "Dive" }, -- while swimming (Dive.client)
 }
 
 local XBOX: { [Enum.KeyCode]: Label } = {
