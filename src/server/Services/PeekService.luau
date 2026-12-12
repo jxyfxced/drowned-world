@@ -1,13 +1,13 @@
 --!strict
 -- Easter egg: Old Gus and the cookie (brother A 2026-12-11; docs/story.md "Old Gus", Config.PEEK).
 -- Every crew town gets Old Gus on a roof far off to the EAST of the water tower (Config.PEEK.HomeBearing /
--- HomeDistance), nailing down a loose board. The binoculars start out pointing at the town, so you have to turn and
+-- HomeDistance), sneaking his cookie jar into a crate. The binoculars start out pointing at the town, so you have to turn and
 -- look east to find him (brother A 2026-12-11: "the npc is further away you have to look east").
 -- Watch him through the water tower's binoculars (Binoculars.client, zoomed view) and keep him in the middle of the
 -- lens: the client asks ("Stare"), the server checks you really are at your tower's binoculars, then plays it out
 -- (brother A 2026-12-11: "he moves his head locking on to binoculars first then boom running, avoids obstacles all the
 -- way to you and have running animation"):
---   Busy (hammering) -> Notice (stops, head looks left, right) -> turns round -> Locked (head snaps up onto you) ->
+--   Busy (sneaky: hands in his crate, looks over his shoulders, ducks, peeks) -> Notice (stops, head looks left, right) -> turns round -> Locked (head snaps up onto you) ->
 --   Mad (red eyes) -> Chase (runs with Roblox's run / swim moves, a path round things, a hop when stuck; pops up in
 --   front of you after ChaseMax) -> Offer (a grin, "Here's a cookie!", the scene with a Take button on your screen)
 --   -> taken: Happy, poof, home. Not taken: Follow (he follows you everywhere, "Cookie? 🍪" over his head, a
@@ -109,7 +109,7 @@ local function findHome(tower: BasePart, eye: Vector3, toward: Vector3): CFrame
 	return CFrame.lookAt(Vector3.new(at.X, waterY() + 1.2, at.Z), Vector3.new(at.X, waterY() + 1.2, at.Z) - flat)
 end
 
--- His bit of roof: a tarp lean-to, a crate, and the board he keeps nailing down (on a plank deck if there's no roof).
+-- His bit of roof: a tarp lean-to, a crate, and his secret stash (an open crate and a cookie jar) (on a plank deck if there's no roof).
 local function buildHome(raftName: string, home: CFrame): Model
 	local m = Instance.new("Model")
 	m.Name = `GusHome_{raftName}`
@@ -126,26 +126,24 @@ local function buildHome(raftName: string, home: CFrame): Model
 		part("Pole", Vector3.new(0.4, 4.6, 0.4), home * CFrame.new(x, 2.3, 1.6), wood, Enum.Material.Wood, m)
 	end
 	part("Crate", Vector3.new(2.4, 2.4, 2.4), home * CFrame.new(-5, 1.2, 4), Color3.fromRGB(170, 125, 75), Enum.Material.WoodPlanks, m)
-	part("Board", Vector3.new(5, 0.4, 1.2), home * CFrame.new(0, 0.2, -2.2), Color3.fromRGB(190, 145, 95), Enum.Material.WoodPlanks, m)
+	-- his secret stash right in front of him (toward the binoculars): an open crate and his big cookie jar
+	part("StashCrate", Vector3.new(2.6, 2.2, 2.2), home * CFrame.new(0, 1.1, -2.7), Color3.fromRGB(165, 118, 70), Enum.Material.WoodPlanks, m)
+	local lid = part("StashLid", Vector3.new(2.6, 0.25, 2.2), home * CFrame.new(0, 2.6, -1.4) * CFrame.Angles(math.rad(-70), 0, 0), Color3.fromRGB(185, 135, 85), Enum.Material.WoodPlanks, m)
+	lid.CanCollide = false
+	local jar = part("CookieJar", Vector3.new(1.5, 1.3, 1.3), home * CFrame.new(0, 2.85, -2.7) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(205, 235, 245), Enum.Material.Glass, m)
+	jar.Shape = Enum.PartType.Cylinder
+	jar.Transparency = 0.55
+	jar.CanCollide = false
+	local cap = part("JarLid", Vector3.new(0.3, 1.35, 1.35), jar.CFrame * CFrame.new(0.85, 0, 0), Color3.fromRGB(215, 60, 55), Enum.Material.SmoothPlastic, m)
+	cap.Shape = Enum.PartType.Cylinder
+	cap.CanCollide = false
+	for i, y in { -0.4, 0, 0.35 } do -- cookies stacked inside
+		local c = part("Cookie", Vector3.new(0.18, 0.95, 0.95), jar.CFrame * CFrame.new(y, 0, 0) * CFrame.Angles(math.rad(i * 25), 0, 0), Color3.fromRGB(150, 92, 42), Enum.Material.Sand, m)
+		c.Shape = Enum.PartType.Cylinder
+		c.CanCollide = false
+	end
 	m.Parent = folder
 	return m
-end
-
--- A hammer in his right hand.
-local function giveHammer(npc: Model)
-	local hand = npc:FindFirstChild("RightHand") :: BasePart?
-	if not hand then
-		return
-	end
-	local handle = part("HammerHandle", Vector3.new(0.18, 1.2, 0.18), hand.CFrame * CFrame.new(0, -0.5, -0.1), Color3.fromRGB(120, 80, 45), Enum.Material.Wood, npc)
-	local head = part("HammerHead", Vector3.new(0.5, 0.25, 0.25), handle.CFrame * CFrame.new(0, -0.55, 0), Color3.fromRGB(90, 95, 105), Enum.Material.Metal, npc)
-	for _, p in { handle, head } do
-		p.Anchored = false
-		p.CanCollide = false
-		p.Massless = true
-	end
-	weld(hand, handle)
-	weld(handle, head)
 end
 
 -- His face for the moment: "Mad" = red glowing eyes and angry brows, "Happy" = ^ ^ eyes and a big grin (handing you
@@ -286,8 +284,9 @@ local function movePose(g: Gus)
 	end
 end
 
+-- His hands busy in the crate (the craft move: hunched over, both hands working). Keyed "Hammer" so pose() leaves it.
 local function hammering(g: Gus, on: boolean)
-	local t = track(g, "Hammer", Config.ACTION_ANIMS.Hammer, Enum.AnimationPriority.Action)
+	local t = track(g, "Hammer", Config.ACTION_ANIMS.Craft, Enum.AnimationPriority.Action)
 	if t then
 		if on then
 			t:Play(0.2)
@@ -614,6 +613,80 @@ local function play(g: Gus, player: Player)
 	goHome(g)
 end
 
+-- What he's up to (brother A 2026-12-12: "make the npc doing something suspect ... to make them want to look and zoom
+-- in"): something sneaky from far off, and clean up close. He is hiding his cookie jar: hands in the crate, a glance
+-- over each shoulder, ducks down behind the crate, peeks back up, ducks again. The punchline when he catches you
+-- watching: the cookie he hands you comes out of that jar. Stops the moment he notices you (g.busy).
+local function sneaking(g: Gus)
+	local root = rootOf(g.npc)
+	if not root then
+		return
+	end
+	local stand = root.CFrame
+	local function still(): boolean
+		return g.npc.Parent ~= nil and not g.busy and g.npc:GetAttribute("State") == "Busy"
+	end
+	local function hold(seconds: number): boolean -- wait, but give up at once if he's no longer sneaking
+		local t = 0
+		while t < seconds do
+			if not still() then
+				return false
+			end
+			t += task.wait(0.1)
+		end
+		return still()
+	end
+	local function crouch(depth: number, seconds: number)
+		TweenService:Create(root, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { CFrame = stand * CFrame.new(0, -depth, 0) }):Play()
+	end
+	task.spawn(function()
+		while g.npc.Parent do
+			if not still() then
+				root.CFrame = stand -- caught: stand straight up for the turn round
+				repeat
+					task.wait(0.3)
+				until not g.npc.Parent or still()
+				if not g.npc.Parent then
+					return
+				end
+				stand = root.CFrame
+				hammering(g, true)
+			end
+			local torso = g.npc:FindFirstChild("UpperTorso") :: BasePart?
+			local ok = hold(2.4 + math.random()) -- hands in the crate
+			if ok and torso then -- what was that? a look over one shoulder, then the other
+				hammering(g, false)
+				lookAt(g, torso.Position + torso.CFrame.RightVector * -10 + torso.CFrame.LookVector * -4, 0.35)
+				ok = hold(0.7)
+				if ok then
+					lookAt(g, torso.Position + torso.CFrame.RightVector * 10 + torso.CFrame.LookVector * -4, 0.4)
+					ok = hold(0.7)
+				end
+			end
+			if ok then -- duck behind the crate...
+				lookAt(g, nil, 0.2)
+				crouch(1.6, 0.22)
+				ok = hold(1.1)
+			end
+			if ok and torso then -- ...peek up over it, straight out at the sea (and at you)...
+				crouch(0.7, 0.35)
+				lookAt(g, torso.Position + torso.CFrame.LookVector * 30 + Vector3.new(0, 3, 0), 0.3)
+				ok = hold(0.9)
+			end
+			if ok then -- ...down again, then back to it as if nothing happened
+				crouch(1.6, 0.18)
+				ok = hold(0.8)
+			end
+			lookAt(g, nil, 0.25)
+			crouch(0, 0.3)
+			if ok then
+				hold(0.35)
+				hammering(g, true)
+			end
+		end
+	end)
+end
+
 local function makeGus(raftName: string, tower: BasePart, toward: Vector3)
 	if gusOf[raftName] then
 		return
@@ -640,7 +713,6 @@ local function makeGus(raftName: string, tower: BasePart, toward: Vector3)
 	if root then
 		root.Anchored = true
 	end
-	giveHammer(npc)
 	-- what he says while he follows you, and his Take prompt (PeekScene's client shows it only to you)
 	local head = npc:FindFirstChild("Head") :: BasePart?
 	if head then
@@ -691,6 +763,7 @@ local function makeGus(raftName: string, tower: BasePart, toward: Vector3)
 		onTake(g, player)
 	end)
 	hammering(g, true)
+	sneaking(g)
 end
 
 -- A crew town's landmarks were built (ExploreService): find its water tower's binoculars, put Gus out that way.

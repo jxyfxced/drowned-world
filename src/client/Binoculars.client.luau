@@ -424,7 +424,7 @@ local SINK_KEYS = {
 	K.One, K.Two, K.Three, K.Four, K.Five, K.Six, K.Seven, K.Eight, K.Nine, K.Zero,
 	K.F, K.G, K.J, K.K, K.C, K.T, K.P, K.R, K.V, K.X, K.Space, K.LeftShift, K.RightShift,
 }
-local ACTIONS = { "BinoExit", "BinoZoom", "BinoLook", "BinoSink" }
+local ACTIONS = { "BinoArrows", "BinoExit", "BinoZoom", "BinoLook", "BinoSink" }
 local PRIORITY = Enum.ContextActionPriority.High.Value + 100
 
 local function prompts(on: boolean)
@@ -615,6 +615,16 @@ local function startScope(at: Vector3, look: Vector3)
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, PRIORITY, table.unpack(STICK_KEYS))
+	-- Look: the arrow keys too (PC, besides the mouse), held like a stick
+	local ARROWS = { [Enum.KeyCode.Left] = Vector2.new(-1, 0), [Enum.KeyCode.Right] = Vector2.new(1, 0), [Enum.KeyCode.Up] = Vector2.new(0, 1), [Enum.KeyCode.Down] = Vector2.new(0, -1) }
+	ContextActionService:BindActionAtPriority("BinoArrows", function(_, state: Enum.UserInputState, input: InputObject)
+		if state == Enum.UserInputState.Begin then
+			sticks[input.KeyCode] = ARROWS[input.KeyCode]
+		elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+			sticks[input.KeyCode] = nil
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, PRIORITY, Enum.KeyCode.Left, Enum.KeyCode.Right, Enum.KeyCode.Up, Enum.KeyCode.Down)
 	ContextActionService:BindActionAtPriority("BinoSink", function()
 		return Enum.ContextActionResult.Sink
 	end, false, PRIORITY, table.unpack(SINK_KEYS))

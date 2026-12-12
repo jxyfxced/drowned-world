@@ -716,8 +716,12 @@ Brother A: "you look at a npc through binoculars zoom in while they are doing wt
 ... then they lock on to you ... face turn mad eyes red then they run to you ... even swim ... until they get close and a
 cutscene happens and he says 'hey seen you looking there (with happy face) here's a cookie' and after cutscene he
 disappears back to his home".
-- **Who:** Old Gus, a neighbour who never left Sunny Bay. He lives on a roof between the water tower and the town
-  middle (a tarp, a crate, a board he keeps nailing down). No story clue: a joke, a surprise, nothing scary in the end.
+- **Who:** Old Gus, a neighbour who never left Sunny Bay. He lives on a roof far to the EAST of the water tower (you
+  have to turn the binoculars to find him), with a tarp, a crate and his secret: a big cookie jar.
+- **What he's up to (brother A 2026-12-12, "doing something suspect ... to make them want to look and zoom in"):**
+  from far off he looks sneaky: hands busy in an open crate, a look over each shoulder, he ducks down behind the
+  crate, peeks back up, ducks again. Zoom in and it's harmless and silly: he's hiding his cookie jar. That's the
+  punchline when he catches you: the cookie he hands you comes from that jar. Nothing else, ever (a kids' game). No story clue: a joke, a surprise, nothing scary in the end.
 - **How it plays:** at the water tower the binoculars now give a real zoomed view (drag to look, zoom in and out).
   Keep Gus in the middle of the lens for a moment while he hammers: he stops, looks around, turns, looks straight at
   you... his eyes go red and his brows go mad, and he runs at you, swimming if he must, faster than you, until he
