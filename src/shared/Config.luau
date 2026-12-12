@@ -1454,7 +1454,10 @@ local Config = {
 			Habits = { "Sniff", "LookBack", "Scratch" }, -- Sniff, Shake, Scratch, Yawn, LookBack, Huff, Wash
 		},
 		Profiles = {
-			Dog = { Energy = 1.2, TailWag = 1.4, TailHz = 2.4, Habits = { "Sniff", "Shake", "Scratch", "LookBack" } },
+			-- Dog (realism pass): strides measured from slow-motion dog walk / trot reference (a walk cycle ~1.1 x the
+			-- hips height, a trot ~1.7 x), blinks, pants when idle (a hot Gulf-coast stray).
+			Dog = { Energy = 1.2, TailWag = 1.4, TailHz = 2.4, Habits = { "Sniff", "Shake", "Scratch", "LookBack", "Pant" },
+				StrideWalk = 1.1, StrideRun = 1.7, BlinkEvery = { 2, 6 }, Stride = 0.3, Lift = 0.45, Crouch = 0.55 },
 			Bandit = { Energy = 1.3, TailWag = 0.8, WalkHz = 2, Habits = { "Sniff", "LookBack", "Scratch", "Wash" } },
 			BruteCoon = { Energy = 0.7, TailWag = 0.5, WalkHz = 1.2, RunHz = 2.1, Stride = 0.4, JawOpen = 0.6,
 				TellTime = 0.9, Habits = { "Huff", "LookBack", "Scratch" } },
@@ -1504,7 +1507,12 @@ local Config = {
 	-- (the 2048-stud import cap shrank the big sea ones); Glow = mesh names drawn as Neon.
 	BLENDER_MODELS = {
 		Enabled = true,
-		Dog = { Model = 111029846864381, Texture = 118112719138076, Rig = { "Dog" }, Profile = "Dog" },
+		-- Dog v2, realism pass (a/realism-1, boss: "a lot of stuff looks like plain toys"): real proportions, baked fur
+		-- normal map + roughness + AO in a SurfaceAppearance (Surface = Shared.Looks.Dog), eyelids that blink, own
+		-- collar + tag meshes (Plain: shown and coloured per kind by BlenderSkin), tints per kind (Variants), casts a
+		-- shadow. Source art/blender/scripts/real/dog.py. Old toy dog: Model 111029846864381, Texture 118112719138076.
+		Dog = { Model = 133095517367209, Texture = 73107557767790, Rig = { "Dog" }, Profile = "Dog", Surface = "Dog",
+			Variants = { Hound = "Dog_Hound", Pet = "Dog_Pet" }, Plain = { "Collar" }, Shadow = true },
 		Bandit = { Model = 94478271534608, Texture = 128513286123780, Rig = { "Coon", "CoralCoon" }, Profile = "Bandit" },
 		BruteCoon = { Model = 101063919426355, Texture = 110560942990523, Rig = { "BruteCoon" }, Profile = "BruteCoon" },
 		Gator = { Model = 127849939921370, Texture = 121632456070816, Rig = { "Gator" }, Profile = "Gator" },

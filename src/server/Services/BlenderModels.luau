@@ -15,6 +15,17 @@ local B = Config.BLENDER_MODELS
 local BlenderModels = {}
 
 local folder: Folder
+local looks = ReplicatedStorage:WaitForChild("Shared"):FindFirstChild("Looks")
+
+-- def.Plain = mesh-name prefixes that get no texture (BlenderSkin colours them)
+local function isPlain(def: any, name: string): boolean
+	for _, p in def.Plain or {} do
+		if string.sub(name, 1, #p) == p then
+			return true
+		end
+	end
+	return false
+end
 
 local function prepare(name: string, def: any, container: Instance): Model?
 	local inner = container:FindFirstChildWhichIsA("Model") or container
@@ -30,7 +41,22 @@ local function prepare(name: string, def: any, container: Instance): Model?
 			d.Anchored = true
 			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
 		end
-		if d:IsA("MeshPart") then
+		if d:IsA("MeshPart") and isPlain(def, d.Name) then
+			-- a plain piece (a dog's collar): no texture, coloured per creature by the client (BlenderSkin)
+			d.TextureID = ""
+			d.Material = Enum.Material.SmoothPlastic
+		elseif d:IsA("MeshPart") then
+			-- Surface = a SurfaceAppearance in ReplicatedStorage.Shared.Looks (PBR colour / normal / roughness maps,
+			-- realism pass a/realism-1): it goes on every non-plain mesh and wins over any texture
+			local look = def.Surface and looks and looks:FindFirstChild(def.Surface)
+			if look and look:IsA("SurfaceAppearance") then
+				for _, old in d:GetChildren() do
+					if old:IsA("SurfaceAppearance") then
+						old:Destroy()
+					end
+				end
+				look:Clone().Parent = d
+			end
 			-- Retex = true: use def.Texture even over the texture baked into the uploaded model (a recolour without a
 			-- new model upload, e.g. the iguana's natural green 2026-12-12).
 			if (d.TextureID == "" or def.Retex) and not d:FindFirstChildWhichIsA("SurfaceAppearance") then

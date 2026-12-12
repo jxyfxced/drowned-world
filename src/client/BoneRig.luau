@@ -62,6 +62,13 @@ export type Params = {
 	SwayAmp: number?,
 	SwayHz: number?,
 	Chatter: number?, -- jaw / lid flaps now and then while idle (radians)
+	-- realism pass (a/realism-1): feet that match the ground speed. One gait cycle covers StrideWalk / StrideRun x
+	-- the hips height (studs); the cycle rate then follows the creature's real speed (no foot sliding).
+	StrideWalk: number?,
+	StrideRun: number?,
+	BlinkEvery: { number }?, -- seconds between blinks (Lid_L / Lid_R bones)
+	Lift: number?, -- how far the lower leg folds as a foot swings forward (radians; default 0.7)
+	Crouch: number?, -- size of the Tell crouch (1 = default; real-proportion legs want less)
 }
 
 export type Rig = {
@@ -119,6 +126,14 @@ export type Rig = {
 	frame: number,
 	acc: number,
 	tracked: boolean,
+	-- realism pass
+	iLidL: number,
+	iLidR: number,
+	blinkT: number, -- 0..1 while a blink runs
+	nextBlink: number,
+	gaitPhase: number,
+	moveSpeed: number, -- studs/s, from the owner (BoneRig.SetSpeed)
+	lag: { number }, -- per bone: < 1 = follows later (tail, ears: follow-through and overlap)
 }
 
 local C = Config.BONE_RIG
@@ -130,6 +145,7 @@ local HABIT_LEN: { [string]: number } = {
 	LookBack = 1.7,
 	Huff = 1.2,
 	Wash = 2.0,
+	Pant = 3.0,
 }
 local TAU = math.pi * 2
 local IDENTITY = CFrame.identity
@@ -331,7 +347,26 @@ function BoneRig.new(container: Instance, profile: (string | { [string]: any })?
 		frame = 0,
 		acc = 0,
 		tracked = false,
+		iLidL = find("Lid_L"),
+		iLidR = find("Lid_R"),
+		blinkT = 0,
+		nextBlink = rng:NextNumber(1, 4),
+		gaitPhase = rng:NextNumber(0, TAU),
+		moveSpeed = 0,
+		lag = table.create(n, 1),
 	}
+	-- follow-through: each tail bone a bit later than the one before it, ears and jaw a little late too
+	for k, i in tails do
+		rig.lag[i] = 0.85 ^ k
+	end
+	for _, i in { rig.iEarL, rig.iEarR } do
+		if i > 0 then
+			rig.lag[i] = 0.6
+		end
+	end
+	if rig.iJaw > 0 then
+		rig.lag[rig.iJaw] = 0.8
+	end
 	return rig
 end
 
@@ -442,6 +477,13 @@ local function idle(rig: Rig, dt: number)
 		add(rig, rig.iHead, 0.25 * env, 0, 0)
 		add(rig, rig.iJaw, -0.15 * env * math.max(0, math.sin(c * 9)), 0, 0)
 		rig.oy += 0.04 * rig.scale * env
+	elseif h == "Pant" then -- a hot dog: mouth open, tongue out, quick shallow breaths, ears relaxed back
+		local q = math.sin(c * 14)
+		add(rig, rig.iJaw, -(0.32 + 0.06 * q) * env, 0, 0)
+		add(rig, rig.iChest, -0.03 * q * env, 0, 0)
+		add(rig, rig.iHead, 0.08 * env, 0, 0)
+		add(rig, rig.iEarL, -0.25 * env, 0, 0)
+		add(rig, rig.iEarR, -0.25 * env, 0, 0)
 	elseif h == "Wash" then
 		local w = math.sin(c * 14)
 		add(rig, rig.legU[1], (0.55 + 0.2 * w) * env, 0, 0)
@@ -453,12 +495,18 @@ local function idle(rig: Rig, dt: number)
 	end
 end
 
-local function gait(rig: Rig, run: boolean)
+local function gait(rig: Rig, run: boolean, dt: number)
 	local P = rig.params
 	local hz = if run then P.RunHz else P.WalkHz
+	local stride = if run then P.StrideRun else P.StrideWalk
+	if stride and rig.moveSpeed > 0.2 then
+		-- one cycle = stride x hips height: the feet keep pace with the ground (kept within a sane range)
+		hz = math.clamp(rig.moveSpeed / (stride * rig.scale), hz * 0.45, hz * 1.8)
+	end
+	rig.gaitPhase = (rig.gaitPhase + dt * hz * TAU) % (TAU * 64)
 	local A = P.Stride * (if run then 1.35 else 1)
-	local B = 0.7 * (if run then 1.25 else 1)
-	local ph = rig.clock * hz * TAU
+	local B = (P.Lift or 0.7) * (if run then 1.25 else 1)
+	local ph = rig.gaitPhase
 	for k = 1, 4 do
 		local a = ph + rig.legPhase[k]
 		local s = math.sin(a)
@@ -487,11 +535,12 @@ local function tell(rig: Rig, t: number)
 	local P = rig.params
 	local k = smooth01(t / P.TellTime)
 	local tremble = 0.035 * math.sin(t * 46) * k
-	rig.oy += -0.14 * rig.scale * k
+	local cr = P.Crouch or 1
+	rig.oy += -0.14 * cr * rig.scale * k
 	for leg = 1, 4 do
-		add(rig, rig.legU[leg], 0.35 * k, 0, 0)
-		add(rig, rig.legL[leg], -0.7 * k, 0, 0)
-		add(rig, rig.legF[leg], 0.35 * k, 0, 0)
+		add(rig, rig.legU[leg], 0.35 * cr * k, 0, 0)
+		add(rig, rig.legL[leg], -0.7 * cr * k, 0, 0)
+		add(rig, rig.legF[leg], 0.35 * cr * k, 0, 0)
 	end
 	add(rig, rig.iChest, 0, 0, tremble)
 	add(rig, rig.iNeck, -0.15 * k, 0, 0)
@@ -507,6 +556,14 @@ end
 local function attack(rig: Rig, t: number)
 	local P = rig.params
 	local u = t / P.AttackTime
+	-- anticipation (realism pass): a short gather back on the haunches before the lunge, so every strike is read
+	local gather = if u < 0.16 then smooth01(u / 0.16) elseif u < 0.26 then 1 - smooth01((u - 0.16) / 0.1) else 0
+	rig.oz += 0.12 * rig.scale * gather
+	rig.oy += -0.06 * rig.scale * gather
+	add(rig, rig.iHead, 0.15 * gather, 0, 0)
+	add(rig, rig.legU[3], 0.3 * gather, 0, 0)
+	add(rig, rig.legU[4], 0.3 * gather, 0, 0)
+	u = math.max(0, (u - 0.16) / 0.84)
 	local lunge = if u < 0.3 then smooth01(u / 0.3) elseif u < 0.5 then 1 else 1 - smooth01((u - 0.5) / 0.5)
 	local jaw = if u < 0.25 then smooth01(u / 0.25) elseif u < 0.38 then 1 - smooth01((u - 0.25) / 0.13) else 0
 	local snap = math.max(0, 1 - math.abs(u - 0.4) / 0.1)
@@ -577,9 +634,9 @@ function BoneRig.Pose(rig: Rig, state: string, t: number, dt: number, params: Pa
 	rig.ox, rig.oy, rig.oz = 0, 0, 0
 
 	if state == "Walk" then
-		gait(rig, false)
+		gait(rig, false, dt)
 	elseif state == "Run" then
-		gait(rig, true)
+		gait(rig, true, dt)
 	elseif state == "Tell" then
 		tell(rig, t)
 	elseif state == "Attack" then
@@ -613,17 +670,42 @@ function BoneRig.Pose(rig: Rig, state: string, t: number, dt: number, params: Pa
 		add(rig, rig.iChest, -0.02 * b, 0, 0)
 	end
 
+	-- blinks (Lid_L / Lid_R): quick down-up every few seconds; shut while beaten, half shut on a hit
+	if rig.iLidL > 0 or rig.iLidR > 0 then
+		local shut = 0
+		if state == "Beaten" then
+			shut = 1
+		elseif state == "Hit" then
+			shut = 0.7
+		else
+			rig.nextBlink -= dt
+			if rig.nextBlink <= 0 then
+				local be = P.BlinkEvery or { 2, 6 }
+				rig.nextBlink = rig.rng:NextNumber(be[1], be[2])
+				rig.blinkT = 1
+			end
+			if rig.blinkT > 0 then
+				rig.blinkT = math.max(0, rig.blinkT - dt / 0.16)
+				shut = math.sin(rig.blinkT * math.pi)
+			end
+		end
+		add(rig, rig.iLidL, -1.35 * shut, 0, 0)
+		add(rig, rig.iLidR, -1.35 * shut, 0, 0)
+	end
+
 	local sharp = (C.Sharp :: any)[state] or 12
-	local a = 1 - math.exp(-sharp * dt)
 	local cp, cy, cr = rig.cp, rig.cy, rig.cr
-	local bones, rot, rotInv = rig.bones, rig.rot, rig.rotInv
+	local bones, rot, rotInv, lag = rig.bones, rig.rot, rig.rotInv, rig.lag
+	local a = 1 - math.exp(-sharp * dt)
 	rig.cox += (rig.ox - rig.cox) * a
 	rig.coy += (rig.oy - rig.coy) * a
 	rig.coz += (rig.oz - rig.coz) * a
+	local aLid = 1 - math.exp(-60 * dt) -- lids snap
 	for i = 1, n do
-		cp[i] += (tp[i] - cp[i]) * a
-		cy[i] += (ty[i] - cy[i]) * a
-		cr[i] += (tr[i] - cr[i]) * a
+		local ai = if i == rig.iLidL or i == rig.iLidR then aLid elseif lag[i] ~= 1 then 1 - math.exp(-sharp * lag[i] * dt) else a
+		cp[i] += (tp[i] - cp[i]) * ai
+		cy[i] += (ty[i] - cy[i]) * ai
+		cr[i] += (tr[i] - cr[i]) * ai
 		local e = CFrame.fromEulerAnglesYXZ(cp[i], cy[i], cr[i])
 		if i == rig.iRoot then
 			e = CFrame.new(rig.cox, rig.coy, rig.coz) * e
@@ -645,6 +727,11 @@ function BoneRig.SetState(rig: Rig, state: string)
 			rig.habit = ""
 		end
 	end
+end
+
+-- The creature's ground speed (studs/s) so the gait matches it (Params.StrideWalk / StrideRun).
+function BoneRig.SetSpeed(rig: Rig, speed: number)
+	rig.moveSpeed = speed
 end
 
 -- Watch a point in the world while idle (nil = look around on its own again).
