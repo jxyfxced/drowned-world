@@ -324,11 +324,16 @@ UiTheme.Skin(gui, picker, "Classes", "🧭", function()
 	picker.Visible = false
 end)
 UiTheme.Story(picker, "cork") -- the marina's job board
--- Open, the Classes panel draws over the Dock buttons (LobbyExtras' gui is DisplayOrder 6; the phone screenshots
--- showed Quests / Badges / PLAY on top of it).
-picker:GetPropertyChangedSignal("Visible"):Connect(function()
-	gui.DisplayOrder = if picker.Visible then 25 else 5
-end)
+-- Open, the Classes panel draws over the Dock buttons and PLAY (UiTheme.Modal raises this gui and dims the rest).
+-- Phone (brother A 2026-12-12: "the panel covers Quests, Badges and Settings"): it sits a little left of the middle
+-- and UiTheme.PanelFit keeps it narrow, so the right-hand Dock buttons stay in view beside it.
+local function placePicker()
+	picker.Position = if UiTheme.IsShort() then UDim2.fromScale(0.42, 0.52) else UDim2.fromScale(0.5, 0.5)
+end
+placePicker()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(placePicker)
+end
 
 -- Job picker (B-AI, brother A: like 99 Nights' class shop): the job list on the left, the character big in the
 -- middle, its perks on the right, buy / level up / pick, a big Exit. JobsService checks every buy (Remotes.Jobs).
@@ -808,9 +813,10 @@ local function refresh()
 	end
 	setGameHud(false) -- again each time: some HUD scripts turn themselves back on
 	local boat = myBoat()
-	card.Visible = boat ~= nil
+	local panelOpen = player:GetAttribute("PanelOpen") == true -- an open panel (Classes, Crew...) hides PLAY under it
+	card.Visible = boat ~= nil and not panelOpen
 	goal.Visible = boat == nil and (workspace.CurrentCamera == nil or workspace.CurrentCamera.ViewportSize.Y >= 500)
-	play.Visible = boat == nil
+	play.Visible = boat == nil and not panelOpen
 	arrow.Visible = boat == nil
 	local open = workspace:GetAttribute("RunOpen") ~= false
 	local closesAt = workspace:GetAttribute("RunClosesAt")
@@ -857,6 +863,7 @@ end
 
 player:GetAttributeChangedSignal("InLobby"):Connect(refresh)
 player:GetAttributeChangedSignal("LobbyBoat"):Connect(refresh)
+player:GetAttributeChangedSignal("PanelOpen"):Connect(refresh)
 task.spawn(function()
 	while true do
 		task.wait(0.25)

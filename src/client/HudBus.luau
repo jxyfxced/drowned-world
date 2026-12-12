@@ -9,8 +9,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 
--- Down or dead: no action buttons (CanAct; the downed screen has its own). Build mode and the emote row shut
--- themselves (RaftBuild / Emotes.client).
+-- Down or dead: no action buttons (CanAct; the downed screen has its own). Build mode shuts
+-- themselves (RaftBuild).
 local function handsFree(): boolean
 	local player = Players.LocalPlayer
 	return player == nil or CanAct.Check(player)

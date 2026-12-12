@@ -6,8 +6,9 @@
 --   z 0..46    the quay (boardwalk): the two domes (Config.LOBBY.PadX, PadZ), lamp posts and bunting
 --   z 50       the marina arch
 --   z 46..170  the sand plaza: spawn (Config.LOBBY.SpawnZ) with glowing arrows to the domes;
---              a leaderboard each side of the spawn (tag LobbyBoard, Stat = BestDay left / Wins right);
---              behind the spawn: the Crew Jobs booth (ProximityPrompt "Jobs") and the news wall (the story so far).
+--              ahead of the spawn, outside the boardwalks and facing it (Config.LOBBY.Front): a leaderboard each
+--              side (tag LobbyBoard, Stat = BestDay left / Wins right), the Crew Jobs booth (ProximityPrompt "Jobs")
+--              and the news wall (the story so far).
 -- Clients fill the boards that differ per player (LobbyHud). Props: Studio AI meshes (Config.LOBBY_MESHES).
 -- Display only, nothing here decides anything.
 
@@ -382,12 +383,22 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	-- the lobby small with few things to read (docs/research/study-lobbies-classes.md). Two leaderboards, one each side
 	-- of the spawn facing it; the Your Stats, Daily Quests and Badges boards are gone (the Quests and Badges buttons
 	-- show the same, with a red dot).
+	-- Everything a new player needs is in front of the spawn view, no turning round (brother A 2026-12-12): the boards,
+	-- the Jobs booth and the news wall stand ahead of the spawn, outside the two boardwalks, turned to face it.
+	local spawnAt = at(0, C.SpawnZ)
+	local function facingSpawn(p: Vector3): Vector3
+		local d = spawnAt - p
+		return V(d.X, 0, d.Z).Unit
+	end
+	local F = C.Front
 	local boards = {
-		{ Stat = "BestDay", Title = "🏆 TOP DAYS", x = -100, face = 1 },
-		{ Stat = "Wins", Title = "👑 TOP WINS", x = 100, face = -1 },
+		{ Stat = "BestDay", Title = "🏆 TOP DAYS", x = -F.BoardX },
+		{ Stat = "Wins", Title = "👑 TOP WINS", x = F.BoardX },
 	}
 	for _, b in boards do
-		local board = stand(world, "Leaderboard", at(b.x, C.SpawnZ - 8), V(b.face, 0, 0), 20, 15, RGB(26, 70, 50))
+		local where = at(b.x, F.BoardZ)
+		local face = facingSpawn(where)
+		local board = stand(world, "Leaderboard", where, face, 20, 15, RGB(26, 70, 50))
 		local g = surface(board, 30)
 		local list = Instance.new("UIListLayout")
 		list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -404,15 +415,19 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		end
 		CollectionService:AddTag(board, "LobbyBoard")
 		board:SetAttribute("Stat", b.Stat)
-		bench(world, CFrame.lookAt(at(b.x + b.face * 20, C.SpawnZ - 8), at(b.x, C.SpawnZ - 8)))
+		local seat = where + face * 12 + face:Cross(Vector3.yAxis) * (if b.x < 0 then 8 else -8)
+		bench(world, CFrame.lookAt(seat, where))
 	end
 
 	umbrella(world, at(78, 128), RGB(255, 120, 150))
 	umbrella(world, at(-78, 132), RGB(90, 200, 230))
 
-	-- Behind the spawn: the Crew Jobs booth (walk up: pick a job) and the news wall.
-	prop(world, "Shack", CFrame.new(at(-34, 146)), 1.45)
-	local jobs = deco(part(world, "JobsPrompt", V(14, 8, 4), CFrame.new(at(-34, 136, 4)), WHITE))
+	-- Ahead on the left: the Crew Jobs booth (walk up: pick a job); ahead on the right: the news wall.
+	local shackAt = at(-F.BoothX, F.BoothZ)
+	local shackFace = facingSpawn(shackAt)
+	prop(world, "Shack", CFrame.lookAt(shackAt, shackAt + shackFace), 1.45)
+	local jobsAt = shackAt + shackFace * 10
+	local jobs = deco(part(world, "JobsPrompt", V(14, 8, 4), CFrame.lookAt(jobsAt + V(0, 4, 0), jobsAt + V(0, 4, 0) + shackFace), WHITE))
 	jobs.Transparency = 1
 	CollectionService:AddTag(jobs, "LobbyJobs")
 	local prompt = Instance.new("ProximityPrompt")
@@ -424,13 +439,15 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	prompt.MaxActivationDistance = 14
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = jobs
-	local jobSign = stand(world, "JobsSign", at(-34, 130), V(0, 0, -1), 14, 4, RGB(255, 150, 60))
+	local jobSign = stand(world, "JobsSign", shackAt + shackFace * 16, shackFace, 14, 4, RGB(255, 150, 60))
 	label(surface(jobSign, 30), "Text", "🎣 CREW JOBS", UDim2.fromScale(0.04, 0.05), UDim2.fromScale(0.92, 0.9), WHITE)
 
 	local wallM = Instance.new("Model")
 	wallM.Name = "NewsWall"
 	wallM.Parent = world
-	local wallPart = part(wallM, "Wall", V(46, 16, 1.6), CFrame.lookAt(at(34, 144, 9), at(34, 120, 9)), RGB(235, 230, 220), Enum.Material.Brick)
+	local wallBase = at(F.WallX, F.WallZ)
+	local wallCF = CFrame.lookAt(wallBase, wallBase + facingSpawn(wallBase))
+	local wallPart = part(wallM, "Wall", V(46, 16, 1.6), wallCF * CFrame.new(0, 9, 0), RGB(235, 230, 220), Enum.Material.Brick)
 	-- Its back (seen from the back of the plaza) is a painted beach mural, not bare grey brick (A-AI 2026-12-10,
 	-- "clean artwork like the hits"): sky, a sun, the sea in two blues and white foam waves.
 	do
@@ -466,7 +483,7 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		paint("Boat", UDim2.fromScale(0.2, 0.44), UDim2.fromScale(0.14, 0.12), RGB(235, 90, 70), 0.3)
 		paint("Sail", UDim2.fromScale(0.25, 0.18), UDim2.fromScale(0.05, 0.27), RGB(255, 255, 255), 0.2)
 	end
-	local head = part(wallM, "Header", V(46, 3, 1.8), CFrame.lookAt(at(34, 144, 18.5), at(34, 120, 18.5)), RGB(200, 40, 50), Enum.Material.SmoothPlastic)
+	local head = part(wallM, "Header", V(46, 3, 1.8), wallCF * CFrame.new(0, 18.5, 0), RGB(200, 40, 50), Enum.Material.SmoothPlastic)
 	label(surface(head, 24), "Text", "WHAT HAPPENED TO SUNNY BAY", UDim2.fromScale(0.02, 0.1), UDim2.fromScale(0.96, 0.8), WHITE, Enum.Font.GothamBlack)
 	-- Walk up and tap "Read": the comic pop-up opens again (StoryBoard.client).
 	local read = Instance.new("ProximityPrompt")
@@ -478,8 +495,8 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	read.RequiresLineOfSight = false
 	read.Parent = head
 	for i, n in NEWS do
-		local x = 34 - 17.25 + (i - 1) * 11.5
-		local clip = part(wallM, "Clipping", V(10, 13, 0.3), CFrame.lookAt(at(x, 143.1, 8.5), at(x, 120, 8.5)), RGB(248, 244, 232), Enum.Material.SmoothPlastic)
+		local dx = -17.25 + (i - 1) * 11.5
+		local clip = part(wallM, "Clipping", V(10, 13, 0.3), wallCF * CFrame.new(dx, 8.5, -0.9), RGB(248, 244, 232), Enum.Material.SmoothPlastic)
 		clip.CFrame *= CFrame.Angles(0, 0, math.rad((i % 2 == 0) and 2 or -2))
 		local g = surface(clip, 30)
 		local comic = (Config.STORY_BOARD.Panels :: { { Image: string } })[i]
@@ -505,8 +522,8 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		prop(world, "Palm", CFrame.new(at(p[1], p[2])) * CFrame.Angles(0, math.rad((p[1] * 7 + p[2]) % 360), 0), 1.7)
 	end
 	prop(world, "Lifeguard", CFrame.lookAt(at(0, 166), at(0, 120)), 1.3)
-	bench(world, CFrame.lookAt(at(-8, 120), at(-8, 100)))
-	bench(world, CFrame.lookAt(at(8, 120), at(8, 100)))
+	bench(world, CFrame.lookAt(at(-8, C.SpawnZ + 26), at(-8, C.SpawnZ)))
+	bench(world, CFrame.lookAt(at(8, C.SpawnZ + 26), at(8, C.SpawnZ)))
 
 	return { spawns = spawns, deckY = top }
 end

@@ -203,8 +203,6 @@ local function press(key: Enum.KeyCode)
 				local name = bind.Toggle :: string
 				if openName == name or (openName ~= nil and name == "Menu") then
 					closeOpen() -- the same button again closes it
-				elseif name == "Emotes" and HudBus.GetState("Swimming") == true then
-					-- swimming: L2 is the dive (Dive.client)
 				elseif player:GetAttribute("Downed") == nil then
 					holdKey, holdName, holdStart = key, name, os.clock()
 				end
@@ -322,7 +320,7 @@ UserInputService.InputEnded:Connect(function(input: InputObject)
 end)
 
 -- The hold ring: above the tool bar while a menu button is held; it fills, then the menu opens.
-local MENU_ICON: { [string]: string } = { Menu = "📋", Emotes = "💃" }
+local MENU_ICON: { [string]: string } = { Menu = "📋" }
 local HOLD = Config.CONTROLS.MenuHoldSeconds
 local ring = Instance.new("Frame")
 ring.Name = "HoldRing"

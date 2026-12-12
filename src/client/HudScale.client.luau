@@ -17,11 +17,19 @@ local HUD: { [string]: boolean } = {
 }
 local SKIP: { [string]: boolean } = { Panel = true } -- the shop's own panel fits itself
 
-local function factor(): number
+-- Phone layout pass (brother A 2026-12-12: "too big, overlapping and crowded"): pieces you only read (cards, bars,
+-- counters) shrink further on a short screen than the ones you tap (tool bar, action buttons stay thumb-sized).
+local UI = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).UI_PHONE
+local TAPPED: { [string]: boolean } = { Toolbar = true, MobileHud = true, HudLayout = true, Carry = true, Hook = true }
+
+local function factor(guiName: string?): number
 	local camera = workspace.CurrentCamera
 	local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
-	-- 720 high and up: 1. A phone (~390 high): about 0.74. Never below 0.7 (still big enough for a thumb).
-	return math.clamp(view.Y / 560, 0.7, 1)
+	-- 720 high and up: 1. A phone (~390 high): about 0.7 for buttons (still big enough for a thumb), 0.6 to read.
+	if guiName and TAPPED[guiName] then
+		return math.clamp(view.Y / 560, UI.ButtonScaleMin, 1)
+	end
+	return math.clamp(view.Y / UI.InfoScaleDiv, UI.InfoScaleMin, 1)
 end
 
 local scales: { UIScale } = {}
@@ -35,7 +43,7 @@ local function scaleOf(obj: Instance)
 	end
 	local s = Instance.new("UIScale")
 	s.Name = "HudScale"
-	s.Scale = factor()
+	s.Scale = factor(obj.Parent and obj.Parent.Name)
 	s.Parent = obj
 	table.insert(scales, s)
 end
@@ -60,11 +68,11 @@ playerGui.ChildAdded:Connect(function(g)
 end)
 
 local function refresh()
-	local f = factor()
 	for i = #scales, 1, -1 do
 		local s = scales[i]
 		if s.Parent then
-			s.Scale = f
+			local owner = s.Parent.Parent
+			s.Scale = factor(owner and owner.Name)
 		else
 			table.remove(scales, i)
 		end

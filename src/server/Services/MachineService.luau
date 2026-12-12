@@ -367,8 +367,21 @@ local function setUpBoard(raft: Model, hearth: BasePart)
 	label.Font = Enum.Font.FredokaOne
 	label.TextColor3 = Color3.fromRGB(255, 230, 140)
 	label.Parent = gui
-	for kind, info in Config.MACHINES do
-		local pp = prompt(post, "Build_" .. kind, `Build {info.Icon} {info.Title}`, costText(info.Cost))
+	-- One spot per machine along the board (brother A 2026-12-12 phone test: three Build prompts sat on one post and a
+	-- tap picked the wrong one): each prompt hangs on its own attachment, a step apart, so the one you stand in
+	-- front of is the one that shows.
+	local kinds: { string } = {}
+	for kind in Config.MACHINES do
+		table.insert(kinds, kind)
+	end
+	table.sort(kinds)
+	for i, kind in kinds do
+		local info = Config.MACHINES[kind]
+		local spot = Instance.new("Attachment")
+		spot.Name = "BuildSpot_" .. kind
+		spot.Position = Vector3.new(0, 0, (i - (#kinds + 1) / 2) * 1.6)
+		spot.Parent = board
+		local pp = prompt(spot, "Build_" .. kind, `Build {info.Icon} {info.Title}`, costText(info.Cost))
 		pp.HoldDuration = 0.3
 		pp.MaxActivationDistance = 6 -- walk round to the board; near the fire, "Add wood" shows
 		pp.Triggered:Connect(function(player: Player)

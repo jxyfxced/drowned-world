@@ -389,6 +389,10 @@ end)
 close.Activated:Connect(function()
 	setBig(false)
 end)
+-- Tap outside, B or Esc closes the big map; the HUD dims under it (UiTheme.Modal).
+require(script.Parent:WaitForChild("UiTheme")).Modal(gui, big.frame, function()
+	setBig(false)
+end)
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed or input.KeyCode ~= Enum.KeyCode.M then
 		return
