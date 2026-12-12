@@ -2,6 +2,9 @@
 -- Sprint (A-AI, 2026-12-09). Hold Shift to run (phones: the Run button turns running on/off). The server sets the
 -- speed and makes you thirstier/hungrier while you run (SurvivalService, Config SPRINT); this only asks, and
 -- widens the camera a little while you run so it feels fast.
+-- The same button pressed twice fast (Config.CONTROLS.DoubleTapSeconds) rolls: HudBus action "Dodge"
+-- (CombatFeel.client; brother A 2026-12-12: "moved to sprinting button pressed 2 times fast"). Shift Shift on PC,
+-- L3 L3 on a controller, 🏃 🏃 on a phone (the second tap rolls and leaves running as it was before the first tap).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +21,20 @@ end
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Sprint") :: RemoteEvent
+
+local DOUBLE = Config.CONTROLS.DoubleTapSeconds
+local lastTap = -math.huge
+-- True when this press is the second of a quick pair (then the pair is used up).
+local function doubleTap(): boolean
+	local now = os.clock()
+	if now - lastTap <= DOUBLE then
+		lastTap = -math.huge
+		HudBus.Action("Dodge", true)
+		return true
+	end
+	lastTap = now
+	return false
+end
 
 local wanted = false
 local function ask(on: boolean)
@@ -37,6 +54,7 @@ UserInputService.InputBegan:Connect(function(input: InputObject, processed: bool
 		if hum and hum.SeatPart then
 			return -- sitting (a boat's wheel: Shift is the boost there, BoatHud.client)
 		end
+		doubleTap()
 		ask(true)
 	end
 end)
@@ -49,8 +67,16 @@ UserInputService.InputEnded:Connect(function(input: InputObject)
 end)
 
 -- Phones: the Run button toggles.
+local before = false -- running or not before the first tap of a pair
 HudBus.RegisterAction("Sprint", function(down: boolean)
-	if down then
+	if not down then
+		return
+	end
+	local was = wanted
+	if doubleTap() then
+		ask(before)
+	else
+		before = was
 		ask(not wanted)
 	end
 end)

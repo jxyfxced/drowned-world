@@ -63,9 +63,9 @@ local BUTTONS: { MenuButton } = {
 	-- An icon first (young kids read pictures), the key small under it. Build is the hammer in the tool bar now;
 	-- the Map button comes back when there is a map (cut, not shown greyed out). No Craft button: you craft at the
 	-- Workbench (brother A 2026-12-09: "craft should only be accessible when opening workbench").
-	{ Name = "Inventory", Word = "Backpack", Text = "Backpack", Key = Enum.KeyCode.G, Pad = Enum.KeyCode.DPadUp, Kind = "info" },
+	{ Name = "Inventory", Word = "Backpack", Text = "Backpack", Key = Enum.KeyCode.G, Pad = Enum.KeyCode.ButtonSelect, Kind = "info" }, -- pad: hold View / Create opens this row
 	-- No Fish button: the fish book is the Fish tab in the Log (brother A 2026-12-10). H still opens it.
-	{ Name = "ShipsLog", Word = "Log", Text = "📖", Key = Enum.KeyCode.J, Pad = Enum.KeyCode.DPadRight, Kind = "purple" },
+	{ Name = "ShipsLog", Word = "Log", Text = "📖", Key = Enum.KeyCode.J, Kind = "purple" },
 	-- No Bottle button (brother A 2026-12-11: "remove the bottle tab on ui"): players don't throw bottles any more;
 	-- a bottle you hook shows its note and is kept in the Log.
 	{ Name = "Crew", Word = "Crew", Text = "👥", Key = Enum.KeyCode.P, Kind = "go" },

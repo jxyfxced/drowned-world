@@ -20,7 +20,7 @@ local Audio = require(script.Parent:WaitForChild("Audio")) :: any
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
 local player = Players.LocalPlayer
-player.CameraMaxZoomDistance = math.max(player.CameraMaxZoomDistance, 200) -- see the whole raft and the town (2026-12-10)
+player.CameraMaxZoomDistance = Config.CAMERA_VIEW.MaxZoom -- one zoom-out cap on every device (2026-12-12, was 200)
 
 -- Empty hands until you wake up (brother A 2026-12-11: "make sure net or anything isn't in hand until you wake up"):
 -- at the Dock, through the boat ride / movie / goals card, and while the eyes open, HudBus "Tool" stays nil, so the

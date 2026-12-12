@@ -5,9 +5,12 @@
 -- Hold prompts (HoldDuration > 0) look different at a glance (brother A 2026-12-11: "can barely see it filling up
 -- not knowing to hold or press"): a thick dark ring around the key. Holding sweeps a bright yellow ring around it like
 -- a clock hand and the key turns yellow; letting go empties it. Press prompts keep the plain bubble.
+-- Every prompt reacts while its key / button / bubble is down (brother A 2026-12-12: "make the interact button have a
+-- reaction showing it was/is being pressed"): the key bubble squashes and its rim flashes yellow until you let go.
 -- Only the look changes: ProximityPromptService still decides which prompt shows (one at a time, TapToUse) and the
 -- server still runs Triggered.
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local TweenService = game:GetService("TweenService")
 
@@ -341,6 +344,35 @@ ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt, inp
 			TweenService:Create(scale, back, { Scale = 1 }):Play()
 		end
 	end)
+	-- Press reaction: its own UIScale on the bubble (the holder's UIScale is the hold grow / pop).
+	local pressScale = Instance.new("UIScale")
+	pressScale.Parent = bubble
+	local pressRim = Instance.new("UIStroke")
+	pressRim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	pressRim.Color = FILL
+	pressRim.Thickness = 0
+	pressRim.Parent = bubble
+	local pressFast = TweenInfo.new(0.06, Enum.EasingStyle.Quad)
+	local function pressed(down: boolean)
+		TweenService:Create(pressScale, if down then pressFast else TweenInfo.new(0.18, Enum.EasingStyle.Back), {
+			Scale = if down then 0.82 else 1,
+		}):Play()
+		pressRim.Thickness = if down then 5 else 0
+	end
+	local function isKey(input: InputObject): boolean
+		return input.KeyCode ~= Enum.KeyCode.Unknown
+			and (input.KeyCode == prompt.KeyboardKeyCode or input.KeyCode == prompt.GamepadKeyCode)
+	end
+	local c5 = UserInputService.InputBegan:Connect(function(input: InputObject)
+		if isKey(input) and prompt.Enabled then
+			pressed(true)
+		end
+	end)
+	local c6 = UserInputService.InputEnded:Connect(function(input: InputObject)
+		if isKey(input) then
+			pressed(false)
+		end
+	end)
 	local c3 = prompt.Triggered:Connect(function()
 		poppedAt = os.clock()
 		scale.Scale = 1.25
@@ -352,11 +384,13 @@ ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt, inp
 	if touch then
 		bubble.InputBegan:Connect(function(input: InputObject)
 			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				pressed(true)
 				prompt:InputHoldBegin()
 			end
 		end)
 		bubble.InputEnded:Connect(function(input: InputObject)
 			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				pressed(false)
 				prompt:InputHoldEnd()
 			end
 		end)
@@ -367,6 +401,8 @@ ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt, inp
 		c2:Disconnect()
 		c3:Disconnect()
 		c4:Disconnect()
+		c5:Disconnect()
+		c6:Disconnect()
 		stopWatch()
 	end)
 	gui.Parent = if onBoat then boatScreen else playerGui

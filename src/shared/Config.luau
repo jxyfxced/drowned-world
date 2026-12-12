@@ -72,8 +72,13 @@ local Config = {
 		FallSeconds = 0.45, -- the short fall onto your back when you go down (Downed.client, a tweened pose)
 		ShotBoostSeconds = 8, ShotBoostSpeed = 1.35, -- the Revive Shot (our stim): after it you run this much faster for a bit
 	},
-	-- First / Third person (Settings panel, CameraView.client). Third person keeps the camera at least this far out.
-	CAMERA_VIEW = { ThirdMinZoom = 5, FirstMinZoom = 0.5 },
+	-- First / Third person (Settings panel 🎥 or R3 on a controller, CameraView.client). Third person: the camera starts
+	-- DefaultZoom studs back and never goes closer than ThirdMinZoom (brother A 2026-12-12: "too close"). MaxZoom is how
+	-- far anyone can scroll / pinch out, on every device ("limit it perfectly"); scripted cameras ignore it.
+	CAMERA_VIEW = { ThirdMinZoom = 10, DefaultZoom = 16, MaxZoom = 40, FirstMinZoom = 0.5 },
+	-- Controller menus open only when you HOLD their button this long (a ring fills on the hint); a tap does nothing.
+	-- Sprint button pressed twice this fast = the dodge roll (Shift Shift / L3 L3 / phone 🏃 🏃).
+	CONTROLS = { MenuHoldSeconds = 0.4, DoubleTapSeconds = 0.35 },
 	START_SPOT_GRID = 7,
 	START_SPOT_SPACING = 80,
 	START_SPOT_PLACE_CLEAR = 170,
@@ -2836,9 +2841,13 @@ local Config = {
 	-- Fight feel (A-AI 2026-12-11, brother A: "I don't want static fighting. It feels boring."). CombatFeelService
 	-- (server: dodge i-frames, combo damage, enemy shove) + CombatFeel.client (roll, hit-stop, camera punch, sparks).
 	COMBAT_FEEL = {
-		-- Dodge roll: R on PC, R3 (right stick click) on a controller, the round 💨 button on phones.
+		-- Dodge roll: the sprint button twice fast (Shift Shift on PC, L3 L3 on a controller, 🏃 🏃 on phones).
+		-- Same speed always; food + water (their average) stretch the roll: DodgeTime * MinScale (almost empty) up to
+		-- DodgeTime * MaxScale (full). Both empty = no roll (brother A 2026-12-12).
 		DodgeSpeed = 42, -- studs/s along the ground during the roll
-		DodgeTime = 0.32, -- seconds the roll moves you
+		DodgeTime = 0.32, -- seconds the roll moves you (before the food/water scale)
+		DodgeMinScale = 0.4,
+		DodgeMaxScale = 1.25,
 		DodgeIFrames = 0.35, -- seconds the server ignores hits on you (attribute "Dodging")
 		DodgeSlack = 0.08, -- extra server seconds for the time the request takes to arrive
 		DodgeCooldown = 1.2, -- seconds between rolls (the ring on the phone button)
