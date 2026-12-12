@@ -6,7 +6,7 @@
 --   paint: double yellow lines down each road, white crosswalks at the crossings, curbs along the sidewalks;
 --   street things on the corners: street lights (some knocked over), fire hydrants, mailboxes, stop signs, parked cars;
 --   things that belong to the nearest place (a gas station has oil drums, the mall shopping carts, the school a bus...);
---   wildlife: fish schools that swim round, crabs on the sidewalks, jellyfish drifting, starfish, seaweed.
+--   wildlife: fish schools that swim like real fish (FishSchools), crabs on the sidewalks, jellyfish drifting, starfish, seaweed.
 -- A thing has a Studio AI mesh when Config.SEA_PROP_MESHES has one; else it is built from parts.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Places = require(Shared:WaitForChild("Places"))
+local FishSchools = require(script.Parent:WaitForChild("FishSchools"))
 
 local player = Players.LocalPlayer
 local rafts = workspace:WaitForChild("Rafts")
@@ -277,27 +278,9 @@ end
 type Mover = { model: Instance, kind: string, centre: Vector3, r: number, speed: number, phase: number, parts: { BasePart }, offsets: { CFrame } }
 local movers: { Mover } = {}
 
-local FISH_COLORS = { Color3.fromRGB(255, 170, 40), Color3.fromRGB(80, 200, 255), Color3.fromRGB(255, 230, 80), Color3.fromRGB(150, 255, 170), Color3.fromRGB(255, 120, 160) }
-
+-- Fish schools: real-looking fish that swim on their own (FishLook / FishSchools; brother A 2026-12-11).
 local function fishSchool(p: Instance, at: Vector3, rng: Random)
-	local m = Instance.new("Model")
-	m.Name = "FishSchool"
-	local col = FISH_COLORS[rng:NextInteger(1, #FISH_COLORS)]
-	local parts, offsets = {}, {}
-	for _ = 1, rng:NextInteger(6, 10) do
-		local body = part(m, Vector3.new(0.5, 0.7, 1.4), CFrame.new(at), col, Enum.Material.SmoothPlastic)
-		body.Shape = Enum.PartType.Ball
-		local tail = part(m, Vector3.new(0.1, 0.6, 0.5), CFrame.new(at), col:Lerp(Color3.new(1, 1, 1), 0.3))
-		local w1 = Instance.new("WeldConstraint")
-		tail.CFrame = body.CFrame * CFrame.new(0, 0, 0.85)
-		tail.Anchored = false
-		w1.Part0, w1.Part1 = body, tail
-		w1.Parent = tail
-		table.insert(parts, body)
-		table.insert(offsets, CFrame.new(rng:NextNumber(-3, 3), rng:NextNumber(-1.5, 1.5), rng:NextNumber(-3, 3)))
-	end
-	m.Parent = p
-	table.insert(movers, { model = m, kind = "School", centre = at, r = rng:NextNumber(8, 18), speed = rng:NextNumber(0.25, 0.5) * (if rng:NextNumber() < 0.5 then -1 else 1), phase = rng:NextNumber(0, 6.28), parts = parts, offsets = offsets })
+	FishSchools.Add(p, at, rng)
 end
 
 local function crab(p: Instance, at: Vector3, rng: Random)
@@ -497,6 +480,7 @@ local function rebuild()
 		return
 	end
 	builtFor = key
+	FishSchools.Clear()
 	view:ClearAllChildren()
 	table.clear(movers)
 	local origin = Vector3.new(x, 0, z)
@@ -521,14 +505,7 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 		local a = m.phase + t * m.speed
 		local base: CFrame
-		if m.kind == "School" then
-			local pos = m.centre + Vector3.new(math.cos(a) * m.r, math.sin(a * 2) * 1.5, math.sin(a) * m.r)
-			local ahead = m.centre + Vector3.new(math.cos(a + 0.1 * math.sign(m.speed)) * m.r, 0, math.sin(a + 0.1 * math.sign(m.speed)) * m.r)
-			base = CFrame.lookAt(pos, Vector3.new(ahead.X, pos.Y, ahead.Z))
-			for i, p in m.parts do
-				p.CFrame = base * m.offsets[i] * CFrame.Angles(0, math.sin(t * 8 + i) * 0.25, 0)
-			end
-		elseif m.kind == "Crab" then
+		if m.kind == "Crab" then
 			local pos = m.centre + Vector3.new(math.sin(a) * m.r, 0.4, 0)
 			base = CFrame.new(pos)
 			for i, p in m.parts do

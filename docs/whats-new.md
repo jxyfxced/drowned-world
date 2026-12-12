@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Real fish (Dec 11):** fish under the water now look like real fish, in 4 bright colours. Their tails swish, they swim in schools, speed up and glide, and dart away when you swim close. A fish you catch flaps on the screen and in your hand.
 - **Buttons, seats and fire (Dec 12):** button hints show your device's own buttons (keyboard keys, controller pictures, none on phones). Grab no longer blocks fishing. Boat Drive and Ride buttons stay off your character, and you can swap seats on a boat (Z, D-pad left or the seat button). The campfire burns twice as long; one plank lasts 40 s at night.
 - **Warnings (Dec 12):** no more big red banners in the middle of the screen. Danger shows at the edge on its side: Glowjaw's glowing eyes, a raider boat, a storm cloud, a moon at night, with a colour flash and a sound.
 - **Boats and buttons (Dec 12):** propellers spin with the throttle. The jet ski and airboat get a short boost (Shift, X, or the 🔥 button on phones). A small speed display shows while you drive. Hold buttons now have a ring that fills up. Your character stands calmly. The coins sit under the mini map.

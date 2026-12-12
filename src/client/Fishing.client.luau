@@ -138,7 +138,65 @@ pullLabel.TextScaled = true
 pullLabel.Visible = false
 pullLabel.Parent = bar
 
--- A caught fish pops up from the middle of the screen and fades.
+-- The caught fish, alive (FishLook, the same look as the fish under the water): it pops up in the middle of the
+-- screen flapping, and you hold it up in your hand for a moment (only on your screen; the catch is the server's).
+local FishLook = require(script.Parent:WaitForChild("FishLook"))
+local function fishPop(item: string)
+	local vp = Instance.new("ViewportFrame")
+	vp.AnchorPoint = Vector2.new(0.5, 0.5)
+	vp.Position = UDim2.fromScale(0.5, 0.45)
+	vp.Size = UDim2.fromOffset(60, 60)
+	vp.BackgroundTransparency = 1
+	vp.Ambient = Color3.fromRGB(200, 200, 200)
+	vp.LightColor = Color3.fromRGB(255, 255, 255)
+	vp.LightDirection = Vector3.new(-0.5, -1, -0.6)
+	vp.Parent = gui
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	cam.CFrame = CFrame.lookAt(Vector3.new(0, 0.5, 7), Vector3.new(0, 0, 0))
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+	local kind = FishLook.KindFor(item)
+	local card = FishLook.Build(kind, vp, 1.4)
+	-- In your hand: same look, a bit bigger than a toy, flapping.
+	local char = player.Character
+	local found = char and (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm"))
+	local hand: BasePart? = if found and found:IsA("BasePart") then found :: BasePart else nil
+	local held = if hand then FishLook.Build(kind, workspace, 1.3) else nil
+	local hold = Config.FISH_LOOK.HoldSeconds
+	local t0 = os.clock()
+	local conn: RBXScriptConnection? = nil
+	conn = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		if t > hold or not vp.Parent then
+			if conn then
+				conn:Disconnect()
+			end
+			if held then
+				held.model:Destroy()
+			end
+			return
+		end
+		-- On the card: side on, turning a little, tail flapping hard then calming.
+		local flap = math.max(0.5, 1.6 - t * 0.5)
+		FishLook.Pose(card, CFrame.Angles(0, math.rad(90) + math.sin(t * 1.5) * 0.35, 0) * CFrame.new(0, 0, -0.35), t * 16, flap, 1)
+		if held and hand and hand.Parent then
+			-- Held across the fist, head up a little, wriggling.
+			local grip = hand.CFrame * CFrame.new(0, -0.35, -0.2) * CFrame.Angles(0, math.rad(90), math.rad(-20))
+			FishLook.Pose(held, grip, t * 18, flap * 0.8, 1)
+		end
+	end)
+	local info = TweenInfo.new(0.9, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	TweenService:Create(vp, info, { Size = UDim2.fromOffset(170, 170), Position = UDim2.fromScale(0.5, 0.32) }):Play()
+	task.delay(hold - 0.5, function()
+		TweenService:Create(vp, TweenInfo.new(0.5), { ImageTransparency = 1 }):Play()
+		task.delay(0.5, function()
+			vp:Destroy()
+		end)
+	end)
+end
+
+-- A caught thing that is not a fish pops up from the middle of the screen and fades.
 local function catchPop(text: string)
 	local pop = Instance.new("TextLabel")
 	pop.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -415,7 +473,11 @@ requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any
 		status.TextColor3 = Color3.fromRGB(255, 230, 120)
 		local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo")) :: any
 		setStatus((if b then "NEW! " else "") .. ItemInfo.Label(tostring(a)) .. "!", 2.5)
-		catchPop(ItemInfo.Get(tostring(a)).Icon)
+		if (Config.FISH_TYPES :: any)[tostring(a)] then
+			fishPop(tostring(a))
+		else
+			catchPop(ItemInfo.Get(tostring(a)).Icon)
+		end
 	elseif kind == "Ended" then
 		state = "Idle"
 		stopReel()
