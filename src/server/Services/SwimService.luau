@@ -56,6 +56,50 @@ local function onKick(player: Player)
 	return true
 end
 
+-- Climb out (Config.CLIMB_OUT): the client found an edge and asks to climb onto `top`. Checked here: alive, not down,
+-- not seated, not in a cutscene, in the water near the surface, the spot close enough and not too high, a real floor
+-- under it (raycast), cooldown. The client then plays the pull-up (it moves its own body).
+local C = Config.CLIMB_OUT
+local lastClimb: { [Player]: number } = {}
+
+local function onClimb(player: Player, top: any): boolean
+	if typeof(top) ~= "Vector3" or top.X ~= top.X or top.Y ~= top.Y or top.Z ~= top.Z then
+		return false
+	end
+	local now = os.clock()
+	if now - (lastClimb[player] or 0) < C.Cooldown then
+		return false
+	end
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = hum and hum.RootPart
+	if not char or not hum or not root or hum.Health <= 0 or hum.SeatPart ~= nil then
+		return false
+	end
+	if player:GetAttribute("Downed") ~= nil or player:GetAttribute("InCutscene") ~= nil then
+		return false
+	end
+	local pos = root.Position
+	if pos.Y > SURFACE + 2.5 or pos.Y < SURFACE - C.MaxDepth - 2 then
+		return false -- not at the water line
+	end
+	local side = Vector3.new(top.X - pos.X, 0, top.Z - pos.Z).Magnitude
+	if side > C.Reach + C.Inward + 2.5 or top.Y > SURFACE + C.MaxHeight + 0.6 or top.Y < SURFACE - 0.8 then
+		return false
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { char }
+	params.IgnoreWater = true
+	params.RespectCanCollide = true
+	local hit = workspace:Raycast(top + Vector3.new(0, 2, 0), Vector3.new(0, -3.5, 0), params)
+	if not hit or hit.Normal.Y < 0.6 then
+		return false -- no floor there
+	end
+	lastClimb[player] = now
+	return true
+end
+
 -- Vents --------------------------------------------------------------------------------------------------------
 
 -- Where a vent's bubbles come out: a BasePart itself, or a Model's pivot.
@@ -232,9 +276,11 @@ function SwimService.Init()
 	local ev = Instance.new("RemoteEvent")
 	ev.Name = "Swim"
 	ev.Parent = remotes
-	ev.OnServerEvent:Connect(function(player: Player, what: any)
+	ev.OnServerEvent:Connect(function(player: Player, what: any, top: any)
 		if what == "Kick" then
 			ev:FireClient(player, "Kick", onKick(player))
+		elseif what == "Climb" then
+			ev:FireClient(player, "Climb", onClimb(player, top), top)
 		end
 	end)
 	ventFolder = Instance.new("Folder")
@@ -243,6 +289,7 @@ function SwimService.Init()
 	Players.PlayerRemoving:Connect(function(p)
 		lastKick[p] = nil
 		dodgeToken[p] = nil
+		lastClimb[p] = nil
 	end)
 end
 
