@@ -59,6 +59,11 @@ local function sortAll()
 			sort(m)
 		end
 	end
+	for m in places do -- streamed out or gone: let go of it
+		if m.Parent == nil then
+			places[m] = nil
+		end
+	end
 	for _, m in away:GetChildren() do
 		if m:IsA("Model") then
 			if m:GetAttribute("RaftName") == nil then
@@ -70,26 +75,48 @@ local function sortAll()
 	end
 end
 
+-- A moving part of a place (beacon, mast light, propeller); only the place's own parts (not chests).
+local function classify(p: Place, d: Instance)
+	if not d:IsA("BasePart") or d.Parent ~= p.model then
+		return
+	end
+	local rate = d:GetAttribute("Spin")
+	if typeof(rate) == "number" then
+		table.insert(p.spinners, { part = d, home = d.CFrame, rate = rate })
+	end
+	if d:GetAttribute("Blink") == true then
+		table.insert(p.blinkers, { part = d, light = d:FindFirstChildOfClass("PointLight") })
+		p.lit = nil
+	end
+	if d.Name == "BannerPlane_propeller" then
+		p.prop = { part = d, home = d.CFrame }
+	end
+end
+
 local function track(m: Model)
 	if places[m] then
 		return
 	end
-	local p: Place = { model = m, centre = m:GetPivot().Position, spinners = {}, blinkers = {}, prop = nil, angle = 0, propAngle = 0 }
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") then
-			local rate = d:GetAttribute("Spin")
-			if typeof(rate) == "number" then
-				table.insert(p.spinners, { part = d, home = d.CFrame, rate = rate })
-			end
-			if d:GetAttribute("Blink") == true then
-				table.insert(p.blinkers, { part = d, light = d:FindFirstChildOfClass("PointLight") })
-			end
-			if d.Name == "BannerPlane_propeller" then
-				p.prop = { part = d, home = d.CFrame }
-			end
-		end
+	local c = m:GetAttribute("Centre")
+	local p: Place = {
+		model = m,
+		centre = if typeof(c) == "Vector3" then c else m:GetPivot().Position,
+		spinners = {},
+		blinkers = {},
+		prop = nil,
+		angle = 0,
+		propAngle = 0,
+	}
+	for _, d in m:GetChildren() do
+		classify(p, d)
 	end
 	places[m] = p
+	-- Review fix: with streaming a part can arrive after the Model; pick it up then.
+	m.ChildAdded:Connect(function(d)
+		if places[m] == p then
+			classify(p, d)
+		end
+	end)
 	m:GetAttributeChangedSignal("ShowAt"):Connect(function()
 		if m.Parent ~= folder then
 			return
@@ -157,12 +184,12 @@ RunService.Heartbeat:Connect(function(dt: number)
 		end
 		p.angle += dt * (if lite then 0.5 else 1)
 		for _, s in p.spinners do
-			if s.part.Parent then
+			if s.part.Parent == m then -- not packed away by PlaceLod
 				table.insert(parts, s.part)
 				table.insert(frames, s.home * CFrame.Angles(0, p.angle * s.rate, 0))
 			end
 		end
-		if p.prop and p.prop.part.Parent then
+		if p.prop and p.prop.part.Parent == m then
 			if m:GetAttribute("Spinning") == true then
 				p.propAngle += dt * 28
 				table.insert(parts, p.prop.part)

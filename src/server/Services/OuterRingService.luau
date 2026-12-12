@@ -168,12 +168,6 @@ local function collider(parent: Instance, size: Vector3, cf: CFrame)
 	p.CanTouch = false
 end
 
-local function raftOf(m: Model): Model?
-	local rafts = workspace:FindFirstChild("Rafts")
-	local r = rafts and rafts:FindFirstChild(tostring(m:GetAttribute("RaftName")))
-	return if r and r:IsA("Model") then r else nil
-end
-
 local function crewOf(raft: Model): { Player }
 	local list = {}
 	for _, p in Players:GetPlayers() do
@@ -184,8 +178,9 @@ local function crewOf(raft: Model): { Player }
 	return list
 end
 
--- A prompt only the place's own crew can use (the server checks; the prompt's distance is the server's too).
-local function prompt(p: BasePart, action: string, object: string, hold: number, onUse: (Player) -> ()): ProximityPrompt
+-- A prompt only the place's own crew can use, from close by (the server checks both). Review fix: the crew is the raft
+-- itself, not its name (a raft is renamed when its leader leaves and an heir takes it over).
+local function prompt(p: BasePart, raft: Model, action: string, object: string, hold: number, onUse: (Player) -> ()): ProximityPrompt
 	local pr = Instance.new("ProximityPrompt")
 	pr.ActionText = action
 	pr.ObjectText = object
@@ -195,13 +190,15 @@ local function prompt(p: BasePart, action: string, object: string, hold: number,
 	pr.RequiresLineOfSight = false
 	pr.Parent = p
 	pr.Triggered:Connect(function(player: Player)
-		local m = p:FindFirstAncestorOfClass("Model")
-		while m and m.Parent ~= folder do
-			m = m:FindFirstAncestorOfClass("Model")
+		if RaftService.GetPlayRaft(player) ~= raft or not p:IsDescendantOf(workspace) then
+			return
 		end
-		if m and RaftService.GetPlayRaft(player) == raftOf(m) then
-			onUse(player)
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if not (root and root:IsA("BasePart")) or (root.Position - p.Position).Magnitude > pr.MaxActivationDistance + 6 then
+			return
 		end
+		onUse(player)
 	end)
 	return pr
 end
@@ -303,7 +300,7 @@ local function buildDriveIn(m: Model, base: CFrame, raft: Model)
 	chest(m, raft, L(-14, 5, -30).Position, "Lockbox", "Pad")
 	chest(m, raft, L(24, 5, 25).Position, "Crate", "Stage")
 
-	prompt(projector, "Play", "🎬 Movie", 0.5, function(player)
+	prompt(projector, raft, "Play", "🎬 Movie", 0.5, function(player)
 		if not startShow(m, raft, "The drive-in's last movie was a flood alert. Then a Deepwell ad.") then
 			return
 		end
@@ -388,7 +385,7 @@ local function buildRadio(m: Model, base: CFrame, raft: Model)
 	chest(m, raft, L(-16, 76, -3).Position, "Lockbox", "Mast") -- a prize for the climb
 
 	local pr: ProximityPrompt
-	pr = prompt(gen, "Turn on", "⚡ Power", 1, function(player)
+	pr = prompt(gen, raft, "Turn on", "⚡ Power", 1, function(player)
 		if not startShow(m, raft, "WAVE 98.1's last tape: Deepwell told the DJ not to say \"flood\". He said it.") then
 			return
 		end
@@ -466,7 +463,7 @@ local function buildCoastGuard(m: Model, base: CFrame, raft: Model)
 	chest(m, raft, L(4, 39, -8).Position, "Lockbox", "Cab")
 
 	local pr: ProximityPrompt
-	pr = prompt(lever, "Lower", "🛟 Lifeboat", 1, function(player)
+	pr = prompt(lever, raft, "Lower", "🛟 Lifeboat", 1, function(player)
 		if m:GetAttribute("Lowered") == true then
 			return
 		end
@@ -485,7 +482,7 @@ local function buildCoastGuard(m: Model, base: CFrame, raft: Model)
 		TweenService:Create(rope, info, { Size = V(0.3, armY - boatTop, 0.3), CFrame = L(14, (armY + boatTop) / 2, 52) }):Play()
 		task.delay(3.2, function()
 			if m.Parent then
-				chest(m, raft, L(8, 3 + 1.3, 40).Position, C.CoastGuardTier, "Kit")
+				chest(m, raft, L(2, 3 + 1.3, 37).Position, C.CoastGuardTier, "Kit") -- on the dock, clear of its edge and the davit
 			end
 		end)
 	end)
@@ -550,10 +547,10 @@ local function buildAirstrip(m: Model, base: CFrame, raft: Model)
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		paint(banner, face, C.Banner, RED)
 	end
-	chest(m, raft, L(-14, 4, 26).Position, "Crate", "Dock")
+	chest(m, raft, L(-14, 4, 23).Position, "Crate", "Dock")
 	chest(m, raft, L(23, 28, -4).Position, "Lockbox", "Cab")
 
-	prompt(post, "Spin", "✈️ Propeller", 0.5, function(player)
+	prompt(post, raft, "Spin", "✈️ Propeller", 0.5, function(player)
 		if not startShow(m, raft, "Benny's plane was to fly the Deepwell Fun Day banner. The aid flights went to Deepwell Site B.") then
 			return
 		end
@@ -625,6 +622,7 @@ local function build(raft: Model)
 			m:SetAttribute("RaftName", raft.Name)
 			m:SetAttribute("Place", entry.Name)
 			m:SetAttribute("Title", entry.Title)
+			m:SetAttribute("Centre", base.Position) -- OuterRing.client: the place's middle even before every part streams in
 			m.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 			CollectionService:AddTag(m, "OuterPlace")
 			local ok, err = pcall(make, m, base, raft)
@@ -659,6 +657,11 @@ function OuterRingService.Start()
 			return
 		end
 		task.delay(1.5, build, raft)
+		raft:GetPropertyChangedSignal("Name"):Connect(function() -- an heir took the raft over: OuterRing.client matches by name
+			for _, m in built[raft] or {} do
+				m:SetAttribute("RaftName", raft.Name)
+			end
+		end)
 		raft:GetAttributeChangedSignal("TownX"):Connect(function()
 			clear(raft)
 			task.delay(0.5, build, raft)
