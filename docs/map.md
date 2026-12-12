@@ -504,3 +504,29 @@ from other crews on the client (neighbour towns overlap on the big grid), drawn 
 They count as places for discovery, compass, maps and the places goal (`Places.MapList()`), and the raft grid keeps rafts
 out of them (RaftSpots). Looks: Studio AI meshes in `CreatureParts` (`SnackBar`, `DriveInCar`, `RadioShack`, `Lifeboat`,
 `BannerPlane` with a separate propeller).
+
+## 12. One flooded city: the street grid (a/one-city, A-AI 2026-12-12, item 30)
+Brother A: "the whole map should read as ONE flooded city, Sunny Bay, Florida, not scattered islands". The places stay
+where §9 puts them; **the city is drawn round them by code** (`CityView.client.luau`, Config `CITY_GRID`), display only,
+each client for its own crew's town, on the town's compass (`Places.NORTH` / `EAST`, which follow the debris current).
+- **Grid:** avenues run north-south at East -1500..1500 (W to E: Gulf, Sandpiper, Pelican, Heron, Seagrape, **Main St** (East 0,
+  up from the beach), Mango, Coral, Marina, Dolphin, Harbor Ave); streets east-west at North -862..1538 (S to N: Bayside Dr,
+  Canal St, Shell St, **Beach Rd** (along the deck), **Coastal Hwy** (North 338, through the gas station), Palm St, Orange St,
+  Hilltop St, Ridge Rd); 300 studs apart, cut at 1560 studs from the town centre (the outer ring stays open sea).
+- **Kept clear:** each place's radius + 30 (`PlaceRadiusDefault` 110 when the template isn't loaded), outer-ring places,
+  landmarks (70), the stadium / harbor / wreck (`ExtraClear`, they sit round the raft), and 120 round the raft core.
+  Buildings keep 50 more. A street simply stops at a place's edge, so each place reads as a block of the city.
+- **Street dressing:** the street is a see-through dark band (Transparency 0.6) with a yellow centre line lying on the
+  water (anything under the terrain water can't be seen); a lamp post every 2nd block side (heads glow at night), 2 palms
+  per block side (Studio AI palm mesh), a green two-blade sign at each clear crossing (avenue + street names), 1-2 pastel
+  flat-roof buildings per block (pink / mint / peach / yellow / sky / white, white parapet, AC unit, window band; roofs 5-15
+  above the water, they collide).
+- **Causeways:** Beach Rd east 1000-1540 (toward the Sunny Bay Causeway to the mainland) and Main St south -860..-160 (the
+  canal bridge to Palmetto Courts / Bayside): concrete deck 7 above the sea on piers, rails, a ramp into the water at each
+  end, ~12% of spans fallen in (tilted, a way back up). You can stand on them.
+- **Junk trails:** from each town place, crates and tyres (Studio AI meshes), beach balls, coolers and palm fronds float
+  in a wavy line 420 studs downstream with the current.
+- **Phones:** ~1200 parts in all (test place: 88 blocks, 1194 parts: 55 road runs, 20 causeway spans, 55 lamps, 55 signs,
+  228 palms, 62 buildings, 156 junk), no lights, 3 meshes reused. One Model per block in `workspace.CityView`, drawn light by
+  PlaceLod (`PLACE_LOD.Folders.CityView`: small parts packed past 420 studs, the whole block past 1050). Sign text only
+  draws within 220 studs.

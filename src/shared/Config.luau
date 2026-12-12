@@ -2099,6 +2099,7 @@ local Config = {
 			TownView = { Detail = 650, Hide = 1900 }, -- the town's places (PlacesView): far places still show from the town middle
 			SunkenTownView = { Detail = 200, Hide = 420 }, -- drowned houses on the sea floor: only seen up close, under water
 			OuterRing = { Detail = 650, Hide = 2600 }, -- the outer-ring places (OuterRingService): tall shapes stay on the skyline from home
+			CityView = { Detail = 420, Hide = 1050 }, -- the street grid between places (CityView.client, CITY_GRID): one Model per block
 		} :: { [string]: { Detail: number, Hide: number } },
 	},
 	-- Mini map (Minimap.client, brother A 2026-12-11 "a mini map available to find", then "mini map goes far top
@@ -2307,6 +2308,65 @@ local Config = {
 	ROUTE_DECK_CLEAR = 90, -- studs kept clear around the raft core
 	ROUTE_LAMP_LIGHT_EVERY = 2, -- every Nth working lamp gets a real light at night (phones: few lights)
 	ROUTE_SEED = 1414, -- fixed seed: lean, broken lamps and missing planks look the same for everyone
+	-- One flooded city (item 30, brother A: "the whole map should read as ONE flooded city, Sunny Bay, Florida, not
+	-- scattered islands"; docs/map.md §12, CityView.client.luau). Display only, built on each client round its own crew's
+	-- town centre on the town's compass (Places.NORTH / EAST), so the same avenues run past every place: sunken asphalt
+	-- with a yellow centre line just under the water, lamp posts, green street signs at the corners, palms along the
+	-- streets, a pastel flat-roofed shop or two per block (AC unit on the roof), two raised causeways, and junk trails
+	-- drifting with the current from each place. Nothing is drawn inside a place (+ PlaceGap), a landmark or the deck
+	-- clearing; places keep their own spots, so nothing plays differently. Fixed seed: everyone sees the same city.
+	-- Avenues run north-south at East = AvenueStart + i x Spacing; streets east-west at North = StreetStart + i x Spacing.
+	-- Coastal Highway (North 338) runs through the gas station; Main Street (East 0) runs up from the beach.
+	CITY_GRID = {
+		Enabled = true,
+		Seed = 3141,
+		Spacing = 300,
+		Radius = 1560, -- nothing past this many studs from the town centre (the outer ring is ~1860+ out)
+		Avenues = { "GULF AVE", "SANDPIPER AVE", "PELICAN AVE", "HERON AVE", "SEAGRAPE AVE", "MAIN ST", "MANGO AVE", "CORAL AVE", "MARINA AVE", "DOLPHIN AVE", "HARBOR AVE" },
+		AvenueStart = -1500, -- East of the first avenue (west to east)
+		Streets = { "BAYSIDE DR", "CANAL ST", "SHELL ST", "BEACH RD", "COASTAL HWY", "PALM ST", "ORANGE ST", "HILLTOP ST", "RIDGE RD" },
+		StreetStart = -862, -- North of the first street (south to north)
+		RoadWidth = 26,
+		RoadLift = 0.08, -- the street band lies this far over the water top (deeper roads can't be seen through the water)
+		RoadTransparency = 0.6,
+		LineTransparency = 0.3,
+		PlaceGap = 30, -- studs kept clear past a place's radius (buildings: + BuildingGap more)
+		PlaceRadiusDefault = 110, -- a place whose template isn't loaded (test place) still keeps this much clear
+		LandmarkRadius = 70,
+		-- Things placed round the raft, not in ACT1_PLACES (Distance x MAP_SPREAD in code): the stadium (Shellback), the
+		-- harbor and the treasure wreck (Big Lid). Kept clear like places.
+		ExtraClear = {
+			{ Bearing = 30, Distance = 520, Radius = 210 },
+			{ Bearing = 95, Distance = 550, Radius = 170 },
+			{ Bearing = 180, Distance = 750, Radius = 130 },
+		},
+		DeckClear = 120, -- studs kept clear round the raft core
+		LampEverySegment = 2, -- a lamp post on every Nth block side
+		PalmsPerSegment = 2,
+		BuildingsPerBlock = { 1, 2 },
+		BuildingGap = 50,
+		BuildingTop = { 5, 15 }, -- roof height above the sea
+		BuildingSize = { 24, 40 },
+		Pastels = { Color3.fromRGB(247, 182, 196), Color3.fromRGB(170, 228, 206), Color3.fromRGB(255, 205, 165), Color3.fromRGB(255, 232, 150), Color3.fromRGB(178, 214, 240), Color3.fromRGB(250, 246, 236) },
+		-- Raised causeways (stand on them; a span here and there has fallen in). Line = a street or avenue name, From/To
+		-- = the stretch along it (East for a street, North for an avenue). The deck sits Height above the sea.
+		Causeways = {
+			{ Line = "BEACH RD", From = 1000, To = 1540 }, -- out east toward the Sunny Bay Causeway to the mainland
+			{ Line = "MAIN ST", From = -860, To = -160 }, -- the canal bridge south over to Palmetto Courts and Bayside
+		},
+		CausewayHeight = 7,
+		CausewaySpan = 40,
+		CausewayFallenChance = 0.12,
+		-- Junk trails: from each town place, junk drifts with the current (the debris current) for TrailLength studs.
+		TrailLength = 420,
+		TrailEvery = 34,
+		TrailWobble = 26,
+		PalmMesh = { Mesh = "rbxassetid://78245187387355", Texture = "rbxassetid://75752430141954" },
+		JunkMeshes = {
+			Crate = { Mesh = "rbxassetid://91416495125237", Texture = "rbxassetid://136060734039313" },
+			Tyre = { Mesh = "rbxassetid://123952389112123", Texture = "rbxassetid://139304107666695" },
+		},
+	},
 	LOOT_MAX_HEALTH = 100, -- a building's health; each hit takes LOOT_HIT_DAMAGE
 	LOOT_HIT_DAMAGE = 25, -- 4 hits to break in
 	LOOT_HIT_HOLD = 0.5, -- seconds you hold E for one hit
