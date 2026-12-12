@@ -939,6 +939,7 @@ local Config = {
 		BigGuards = 2, -- extra guards on a big nest
 		Tough = 0.2, -- guard health and bite x (1 + Tough x nests cleared)
 		GuardLeash = 34, -- studs a guard goes from its post
+		GuardWindup = 0.8, -- seconds a guard rears up (the tell) before its bite; step out of reach or dodge
 		BigEvery = 3,
 		StolenMax = 12, -- stolen things kept per crew for its chest
 		Stash = { Plank = 6, Plastic = 4, Scrap = 3, Rope = 2 }, -- a fair stash for each crewmate near the chest

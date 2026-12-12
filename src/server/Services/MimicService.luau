@@ -24,8 +24,9 @@
 --   MimicService.GetCount(): number
 --   MimicService.MimicKilled               -- signal (player, mimicModel)
 --   MimicService.LootStolen                -- signal (raft, item, amount): a raider got away with a loose thing
---   MimicService.SpawnGuard(home, at, scale, leash): Model? -- a raider that guards a spot (RaiderNestService):
---       stays within `leash` studs of `at`, bites players who come close (never one with "Dodging"), is never
+--   MimicService.SpawnGuard(home, at, scale, leash, windup?): Model? -- a raider that guards a spot (RaiderNestService):
+--       stays within `leash` studs of `at`, rears up for `windup` s (default 0.8, the tell) then bites players who
+--       are still close (never one with "Dodging"), is never
 --       cleared at dawn; it sinks when `home` (a Model with OriginX/Y/Z attributes) leaves the world.
 -- Raider boats come from raft attribute "RaidAngle" (radians, dir = cos, sin) when set (the evening warning).
 --
@@ -68,6 +69,8 @@ type Mimic = {
 	loot: BasePart?, -- the loose thing it has grabbed (dropped again if it is beaten)
 	guard: Vector3?, -- a nest guard's post (SpawnGuard); nil for every other mimic
 	leash: number?,
+	windup: number?, -- a guard rears back this long before it bites (a clear tell)
+	windAt: number?, -- os.clock() its current wind-up began
 }
 
 local MimicService = {}
@@ -393,6 +396,14 @@ end
 -- The bite (brother A 2026-12-10: "all enemies have attack animations"): a quick hop forward with the front tipped
 -- down, then it settles back. Drawn on top of where it really is (poseOff), so it never drifts.
 local function strikePose(m: Mimic): CFrame
+	local windAt, windup = m.windAt, m.windup
+	if windAt and windup and windup > 0 then
+		-- the tell: it rears up and back, lid side high, and shivers before it lunges
+		local k = math.clamp((os.clock() - windAt) / windup, 0, 1)
+		local e = math.sin(k * math.pi / 2)
+		local shake = if k > 0.5 then math.sin(os.clock() * 60) * 0.12 * k else 0
+		return CFrame.new(shake, 0.9 * e, 0.9 * e) * CFrame.Angles(math.rad(24) * e, 0, 0)
+	end
 	local since = os.clock() - (m.strikeAt or -math.huge)
 	if since >= 0.4 then
 		return CFrame.identity
@@ -626,16 +637,29 @@ local function guardStep(m: Mimic, dt: number, now: number)
 	end
 	local reach = Config.MIMIC_ATTACK_RANGE
 	if best and bestHumanoid then
-		moveToward(m, best.Position, Config.MIMIC_CHASE_SPEED, reach * 0.6, dt)
-		local close = (flat(best.Position) - flat(m.body.Position)).Magnitude <= reach
-		if now >= m.nextAttack and close and math.abs(best.Position.Y - m.body.Position.Y) <= 10 then
-			local victim = Players:GetPlayerFromCharacter(bestHumanoid.Parent)
-			if not (victim and victim:GetAttribute("Dodging") == true) then
-				GearService.Hurt(bestHumanoid, Config.MIMIC_PLAYER_DAMAGE * m.scale)
+		local windAt = m.windAt
+		if windAt then
+			-- rearing up (the tell): it stays put, facing them; the bite lands only if they are still in reach
+			moveToward(m, best.Position, 0, reach * 0.6, dt)
+			if now - windAt >= (m.windup or 0) then
+				m.windAt = nil
+				local close = (flat(best.Position) - flat(m.body.Position)).Magnitude <= reach * 1.2
+				local victim = Players:GetPlayerFromCharacter(bestHumanoid.Parent)
+				if close and math.abs(best.Position.Y - m.body.Position.Y) <= 10 and not (victim and victim:GetAttribute("Dodging") == true) then
+					GearService.Hurt(bestHumanoid, Config.MIMIC_PLAYER_DAMAGE * m.scale)
+				end
+				struck(m, now)
 			end
-			struck(m, now)
+		else
+			moveToward(m, best.Position, Config.MIMIC_CHASE_SPEED, reach * 0.6, dt)
+			local close = (flat(best.Position) - flat(m.body.Position)).Magnitude <= reach
+			if now >= m.nextAttack and close and math.abs(best.Position.Y - m.body.Position.Y) <= 10 then
+				m.windAt = now
+				m.model:SetAttribute("WindUp", (m.model:GetAttribute("WindUp") or 0) + 1)
+			end
 		end
 	else
+		m.windAt = nil
 		moveToward(m, home, Config.MIMIC_SPEED, 1, dt)
 	end
 	local off = flat(m.body.Position) - flat(home)
@@ -1004,7 +1028,7 @@ function MimicService.SpawnAt(raft: Model, at: Vector3?): Model?
 	return spawnAt(raft, at)
 end
 
-function MimicService.SpawnGuard(home: Model, at: Vector3, scale: number, leash: number): Model?
+function MimicService.SpawnGuard(home: Model, at: Vector3, scale: number, leash: number, windup: number?): Model?
 	local model = spawnAt(home, at, false)
 	local m = model and mimics[model]
 	if not model or not m then
@@ -1012,6 +1036,7 @@ function MimicService.SpawnGuard(home: Model, at: Vector3, scale: number, leash:
 	end
 	m.guard = Vector3.new(at.X, 0, at.Z)
 	m.leash = leash
+	m.windup = windup or 0.8
 	m.scale = scale
 	m.maxHealth = math.floor(Config.MIMIC_MAX_HEALTH * scale + 0.5)
 	m.health = m.maxHealth

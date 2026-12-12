@@ -175,7 +175,22 @@ local function refresh(t: Tracked)
 	t.guards = left
 end
 
+-- Another crew's chest: its Open prompt never shows for you (only the owning crew can open it; the server checks).
+local function watchPrompt(t: Tracked, prompt: ProximityPrompt)
+	local function check()
+		if prompt.Enabled and t.model:GetAttribute("RaftName") ~= myRaftName() then
+			prompt.Enabled = false -- local only; the server's next change shows it again, and this hides it again
+		end
+	end
+	table.insert(t.conns, prompt:GetPropertyChangedSignal("Enabled"):Connect(check))
+	check()
+end
+
 local function addPart(t: Tracked, d: Instance)
+	if d:IsA("ProximityPrompt") then
+		watchPrompt(t, d)
+		return
+	end
 	if not d:IsA("BasePart") or t.all[d] then
 		return
 	end
@@ -395,6 +410,9 @@ end)
 -- The one loop: bobbing, waving, sinking, the flickering lights, hiding the pin up close ----------------------------
 
 local frame = 0
+local parts: { BasePart } = {} -- reused every frame (no per-frame tables)
+local cfs: { CFrame } = {}
+local posed: { [BasePart]: boolean } = {}
 RunService.RenderStepped:Connect(function()
 	frame += 1
 	local lite = workspace:GetAttribute("LiteMode") == true
@@ -418,8 +436,8 @@ RunService.RenderStepped:Connect(function()
 		return
 	end
 	local me = myPosition() or camPos
-	local parts: { BasePart } = {}
-	local cfs: { CFrame } = {}
+	table.clear(parts)
+	table.clear(cfs)
 	for _, t in tracked do
 		if t.pin then
 			local hide = (Vector3.new(me.X, 0, me.Z) - Vector3.new(t.center.X, 0, t.center.Z)).Magnitude < C.PinHide
@@ -439,7 +457,9 @@ RunService.RenderStepped:Connect(function()
 			local c = t.center
 			sink = CFrame.new(c - Vector3.new(0, e * C.SinkDepth, 0)) * CFrame.Angles(e * 0.35, 0, e * 0.2) * CFrame.new(-c)
 		end
-		local posed: { [BasePart]: boolean } = {}
+		if sinking then
+			table.clear(posed)
+		end
 		for _, m in t.moving do
 			local cf = m.base
 			if m.bob then
@@ -456,7 +476,9 @@ RunService.RenderStepped:Connect(function()
 			end
 			table.insert(parts, m.part)
 			table.insert(cfs, sink * cf)
-			posed[m.part] = true
+			if sinking then
+				posed[m.part] = true
+			end
 		end
 		if sinking then
 			for p, base in t.all do
@@ -469,5 +491,7 @@ RunService.RenderStepped:Connect(function()
 	end
 	if #parts > 0 then
 		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+		table.clear(parts) -- let destroyed nests' parts go
+		table.clear(cfs)
 	end
 end)

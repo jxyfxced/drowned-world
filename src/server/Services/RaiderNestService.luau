@@ -552,7 +552,8 @@ local function obstacles(raft: Model): { Spot }
 	end
 	for _, l in (Config.LANDMARKS :: any) do
 		if typeof(l.Bearing) == "number" and typeof(l.Distance) == "number" then
-			table.insert(list, { at = town + Places.Offset(l.Bearing, l.Distance), r = 40 })
+			-- landmark Distance is spread at use (ExploreService), unlike ACT1_PLACES which Config spreads once
+			table.insert(list, { at = town + Places.Offset(l.Bearing, l.Distance * Config.MAP_SPREAD), r = 40 })
 		end
 	end
 	local rafts = workspace:FindFirstChild("Rafts")
@@ -583,6 +584,31 @@ local function obstacles(raft: Model): { Spot }
 		end
 	end
 	return list
+end
+
+-- Land or a built thing under a spot (terrain islands, ChopIslets, Map pieces in the shared place): nests sit on open
+-- sea only. Checks the middle and four points round the edge.
+local function onLand(at: Vector3, size: number): boolean
+	local include: { Instance } = { workspace.Terrain }
+	for _, name in { "Map", "ChopIslets" } do
+		local f = workspace:FindFirstChild(name)
+		if f then
+			table.insert(include, f)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = include
+	params.IgnoreWater = true
+	for i = 0, 4 do
+		local off = if i == 0 then Vector3.zero else Vector3.new(math.cos(i * math.pi / 2), 0, math.sin(i * math.pi / 2)) * size * 0.8
+		local from = Vector3.new(at.X + off.X, SEA + 250, at.Z + off.Z)
+		local hit = workspace:Raycast(from, Vector3.new(0, -300, 0), params)
+		if hit and hit.Position.Y > SEA - 4 then
+			return true
+		end
+	end
+	return false
 end
 
 -- The emptiest stretch of sea round the crew raft, MinDistance out or more: every spot is scored by how far it is
@@ -617,7 +643,7 @@ local function pickSpot(raft: Model, big: boolean): Vector3?
 	local ok: { Cand } = {}
 	local nearest = math.huge
 	for _, c in cands do
-		if c.clear >= C.Clear then
+		if c.clear >= C.Clear and not onLand(c.at, size) then
 			table.insert(ok, c)
 			nearest = math.min(nearest, c.d)
 		end
@@ -633,7 +659,7 @@ local function pickSpot(raft: Model, big: boolean): Vector3?
 	end
 	local best: Cand? = nil
 	for _, c in cands do
-		if not best or c.clear > best.clear then
+		if (not best or c.clear > best.clear) and not onLand(c.at, size) then
 			best = c
 		end
 	end
@@ -770,8 +796,9 @@ local function openChest(player: Player, n: Nest)
 	end)
 end
 
+local spawning: { [Model]: boolean } = {} -- building yields (mesh loads): one build per crew at a time
 local function spawnNest(raft: Model, forceBig: boolean?): Model?
-	if not raft.Parent then
+	if not raft.Parent or spawning[raft] then
 		return nil
 	end
 	local count = (made[raft] or 0) + 1
@@ -799,7 +826,19 @@ local function spawnNest(raft: Model, forceBig: boolean?): Model?
 	end
 	made[raft] = count
 	local done = cleared[raft] or 0
-	local model, posts, base, lid, prompt, heart = build(raft, center, big, count)
+	spawning[raft] = true
+	local built = table.pack(pcall(build, raft, center, big, count))
+	spawning[raft] = nil
+	if not built[1] then
+		warn("[RaiderNestService] nest build failed:", built[2])
+		return nil
+	end
+	local model: Model, posts: { Vector3 }, base: BasePart, lid: BasePart, prompt: ProximityPrompt, heart: Model? =
+		built[2], built[3], built[4], built[5], built[6], built[7]
+	if not raft.Parent then
+		model:Destroy()
+		return nil
+	end
 	model.Parent = folder
 	CollectionService:AddTag(model, "RaiderNest")
 	local n: Nest = {
@@ -826,7 +865,7 @@ local function spawnNest(raft: Model, forceBig: boolean?): Model?
 	local scale = (1 + (actOf(raft) - 1) * Config.MIMIC_ACT_SCALE) * (1 + C.Tough * done)
 	for i = 1, count2 do
 		local p = posts[(i - 1) % #posts + 1] + (if i > #posts then Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2)) else Vector3.zero)
-		local g = MimicService.SpawnGuard(model, p, scale, C.GuardLeash)
+		local g = MimicService.SpawnGuard(model, p, scale, C.GuardLeash, C.GuardWindup)
 		if g then
 			table.insert(n.guards, g)
 		end
@@ -991,12 +1030,11 @@ function RaiderNestService.Start()
 					refreshPrompt(n)
 				end
 			end
-			for raft in stolenBy do
-				if not raft.Parent then
-					stolenBy[raft] = nil
-					made[raft] = nil
-					cleared[raft] = nil
-					planned[raft] = nil
+			for _, map in (({ stolenBy, made, cleared, planned, raidRafts, spawning } :: any) :: { { [Model]: any } }) do
+				for raft in map do
+					if not raft.Parent then
+						map[raft] = nil
+					end
 				end
 			end
 			local progress = workspace:GetAttribute("CycleProgress")
