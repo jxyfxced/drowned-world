@@ -268,3 +268,7 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 
 - Own pictures (tools/waterfx/make3.py, numpy+PIL, 2026-12-12): Spray 127195701919732 (water beads 2x2), Sheet 80505156949289 (splash crown 2x2), LensDrop 121009842178470 (screen bead), LensTrail 111665284015591 (wet streak). Used in WaterLook.luau / WaterFx.luau.
 - Own picture Mist 81673879298594 (tools/waterfx/make_mist.py: a thin haze of fine droplets, 2x2), boat mist and jet ski jet haze.
+| Fish mesh: Pompano (orange/white stripes) | Studio AI generate_mesh (body + tail fin parts), 2026-12-12 | FishLook.luau MESHES (fish schools, catch card, fish in hand) | prompt: "a stylized bright orange and white striped reef fish ..." |
+| Fish mesh: Mahi (blue/yellow tang) | Studio AI generate_mesh (body + tail fin parts), 2026-12-12 | FishLook.luau MESHES (fish schools, catch card, fish in hand) | prompt: "a stylized bright blue and yellow tang fish, flat oval body ..." |
+| Fish mesh: Sardine (silver/teal) | Studio AI generate_mesh (body + tail fin parts), 2026-12-12 | FishLook.luau MESHES (fish schools, catch card, fish in hand) | prompt: "a stylized silver and teal sardine fish, slim streamlined body ..." |
+| Fish mesh: Snapper (red) | Studio AI generate_mesh (body + tail fin parts), 2026-12-12 | FishLook.luau MESHES (fish schools, catch card, fish in hand) | prompt: "a stylized bright red snapper fish, side view classic fish shape, pointed snout, forked tail fin ..." |
