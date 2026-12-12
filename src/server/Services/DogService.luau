@@ -562,7 +562,7 @@ local function attackBite(dog: Dog, owner: Player, prey: Model)
 			return
 		end
 	end
-	HitMarkerService.Show(owner, at, stat(dog, "AttackDamage"))
+	HitMarkerService.Show(owner, at, stat(dog, "AttackDamage"), true) -- the pet bit, not you: no hit-stop on your screen
 	dog.model:SetAttribute("AttackBites", ((dog.model:GetAttribute("AttackBites") :: number?) or 0) + 1)
 end
 

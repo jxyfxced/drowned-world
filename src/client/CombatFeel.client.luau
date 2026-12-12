@@ -10,6 +10,7 @@
 -- Camera moves skip when the player's "Reduce motion" setting is on (GuiService.ReducedMotionEnabled).
 -- Cheap: one pooled emitter attachment, a few pooled flash balls, one render-step bind that does nothing when idle.
 
+local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -258,6 +259,15 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		dodge()
 	end
 end)
+
+-- R3 also cycles Roblox's own gamepad camera zoom ("RbxCameraGamepadZoom"): take it first so a dodge doesn't zoom.
+-- (Gamepad.client may call the Dodge action as well; the cooldown makes the second call do nothing.)
+ContextActionService:BindActionAtPriority("CombatFeelDodgePad", function(_, state: Enum.UserInputState)
+	if state == Enum.UserInputState.Begin and HudBus.GetState("Building") ~= true then
+		dodge()
+	end
+	return Enum.ContextActionResult.Sink
+end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonR3)
 
 -- Getting hit -----------------------------------------------------------------------------------------------------
 

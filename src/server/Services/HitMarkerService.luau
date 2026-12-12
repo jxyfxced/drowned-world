@@ -28,14 +28,15 @@ local function weaponOf(player: Player): (string?, number?)
 	return nil, nil
 end
 
-function HitMarkerService.Show(player: Player, position: Vector3, what: number | string)
+-- noFeel: a number that is not this player's own swing (their pet dog's bite): no hit-stop / camera punch.
+function HitMarkerService.Show(player: Player, position: Vector3, what: number | string, noFeel: boolean?)
 	if remote and player.Parent then
 		if typeof(what) == "number" then
 			local icon, power = weaponOf(player)
 			remote:FireClient(player, position, what, icon, power)
 			-- a number is a landed hit: hit-stop, camera punch and a spark on the hitter's screen
 			local feel = script.Parent:FindFirstChild("CombatFeelService")
-			if feel then
+			if feel and not noFeel then
 				(require(feel :: ModuleScript) :: any).Landed(player, position)
 			end
 		else

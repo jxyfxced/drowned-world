@@ -62,7 +62,7 @@ function ActionAnims.RollPose(): (number, number)
 		return 0, 0
 	end
 	local e = t * t * (3 - 2 * t) -- smooth in and out
-	return rollDir * e * 2 * math.pi, math.sin(t * math.pi) * 1.3
+	return rollDir * e * 2 * math.pi, math.sin(t * math.pi) * 0.5 -- small dip: upside down, a bigger one puts the head in the floor
 end
 
 local KICK_OF: { [string]: number } = { Throw = 0.35, Cast = 0.25, Hammer = 0.5, Swing = 0.7 }
