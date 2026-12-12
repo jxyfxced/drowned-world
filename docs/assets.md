@@ -285,3 +285,7 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Deepling | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "small cute kawaii alien creature standing on two short legs ..." |
 | Deep Warrior | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "cute kawaii alien warrior standing on two legs ..." |
 | Deep Brute | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "big chunky kawaii alien brute standing on two thick legs ..." |
+| Shellback boss (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "big friendly cartoon crab, wide oval orange shell with a few barnacles, one large claw and one small claw, two round yellow eyes on stalks ..." |
+| Iggy Rex (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "friendly cartoon giant iguana character standing on two legs, ... orange construction hard hat, orange safety vest, one arm ends in a big red crab claw ..." |
+| Glowjaw head (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "cartoon anglerfish head, bright blue round head, big round yellow eyes, ... antenna ... glowing yellow light bulb ..." |
+| Deep Lights UFO (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "cute cartoon flying saucer UFO, shiny silver and teal hull, clear glass dome, ring of round colorful lights, hatch underneath ..." |
