@@ -1,0 +1,216 @@
+{
+ "name": "Saucer",
+ "size_studs": {
+  "target": "about 22 studs wide (light to light), ~13 tall with legs and antenna",
+  "actual_xyz_blender": [
+   23.3,
+   23.3,
+   13.7
+  ]
+ },
+ "units": "1 Blender unit = 1 stud; FBX exported at scale 1.0 (if the Roblox 3D Importer shows it 100x off, set its scale unit to Stud)",
+ "facing": "front = Blender -Y; FBX axis_forward -Z, axis_up Y (meant to face Roblox -Z). Character's left = +X = bones ending _L",
+ "bones": [],
+ "bone_coords": "head/tail = Blender coords in studs (x = character's left, y = back, z = up); head_roblox = (-x, z, y), valid if the importer faces the model to -Z as intended",
+ "meshes": [
+  {
+   "name": "Hull",
+   "tris": 4996,
+   "skinned": false,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rigid": true
+  },
+  {
+   "name": "Rim",
+   "tris": 1280,
+   "skinned": false,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rigid": true,
+   "spin": "rotate on its up axis around its origin (saucer centre)"
+  },
+  {
+   "name": "Dome",
+   "tris": 1160,
+   "skinned": false,
+   "origin": [
+    0.0,
+    0.0,
+    2.3
+   ],
+   "rigid": true,
+   "note": "glass: set Transparency ~0.3 in code"
+  },
+  {
+   "name": "Hatch",
+   "tris": 320,
+   "skinned": false,
+   "origin": [
+    0.0,
+    3.1,
+    -2.85
+   ],
+   "rigid": true,
+   "hinge": "origin is the hinge on the back edge; rotate on X (positive = swings open downward, checked in Blender)"
+  },
+  {
+   "name": "Light01",
+   "tris": 224,
+   "skinned": false,
+   "origin": [
+    0.0,
+    -11.15,
+    0.0
+   ],
+   "rigid": true,
+   "note": "rim light; spin it with the Rim around the saucer centre; make Neon in code"
+  },
+  {
+   "name": "Light02",
+   "tris": 224,
+   "skinned": false,
+   "origin": [
+    5.575,
+    -9.656,
+    0.0
+   ],
+   "rigid": true,
+   "note": "rim light; spin it with the Rim around the saucer centre; make Neon in code"
+  },
+  {
+   "name": "Light03",
+   "tris": 224,
+   "skinned": false,
+   "origin": [
+    9.656,
+    -5.575,
+    0.0
+   ],
+   "rigid": true,
+   "note": "rim light; spin it with the Rim around the saucer centre; make Neon in code"
+  },
+  {
+   "name": "Light04",
+   "tris": 224,
+   "skinned": false,
+   "origin": [
+    11.15,
+    -0.0,
+    0.0
+   ],
+   "rigid": true,
+   "note": "rim light; spin it with the Rim around the saucer centre; make Neon in code"
+  },
+  {
+   "name": "Light05",
+   "tris": 224,
+   "skinned": false,
+   "origin": [
+    9.656,
+    5.575,
+    0.0
+   ],
+   "rigid": true,
+   "note": "rim light; spin it with the Rim around the saucer centre; make Neon in code"
+  },
+  {
+   "name": "Light06",
+   "tris": 224,
+   "skinned": false,
+   "origin": [
+    5.575,
+    9.656,
+    0.0
+   ],
+   "rigid": true,
+   "note": "rim light; spin it with the Rim around the saucer centre; make Neon in code"
+  },
+  {
+   "name": "Light07",
+   "tris": 224,
+   "skinned": false,
+   "origin": [
+    0.0,
+    11.15,
+    0.0
+   ],
+   "rigid": true,
+   "note": "rim light; spin it with the Rim around the saucer centre; make Neon in code"
+  },
+  {
+   "name": "Light08",
+   "tris": 224,
+   "skinned": false,
+   "origin": [
+    -5.575,
+    9.656,
+    0.0
+   ],
+   "rigid": true,
+   "note": "rim light; spin it with the Rim around the saucer centre; make Neon in code"
+  },
+  {
+   "name": "Light09",
+   "tris": 224,
+   "skinned": false,
+   "origin": [
+    -9.656,
+    5.575,
+    0.0
+   ],
+   "rigid": true,
+   "note": "rim light; spin it with the Rim around the saucer centre; make Neon in code"
+  },
+  {
+   "name": "Light10",
+   "tris": 224,
+   "skinned": false,
+   "origin": [
+    -11.15,
+    0.0,
+    0.0
+   ],
+   "rigid": true,
+   "note": "rim light; spin it with the Rim around the saucer centre; make Neon in code"
+  },
+  {
+   "name": "Light11",
+   "tris": 224,
+   "skinned": false,
+   "origin": [
+    -9.656,
+    -5.575,
+    0.0
+   ],
+   "rigid": true,
+   "note": "rim light; spin it with the Rim around the saucer centre; make Neon in code"
+  },
+  {
+   "name": "Light12",
+   "tris": 224,
+   "skinned": false,
+   "origin": [
+    -5.575,
+    -9.656,
+    0.0
+   ],
+   "rigid": true,
+   "note": "rim light; spin it with the Rim around the saucer centre; make Neon in code"
+  }
+ ],
+ "tris": 10444,
+ "texture": "Saucer.png",
+ "files": {
+  "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Saucer.fbx",
+  "png": "C:/Users/glory/Documents/SunnyBayUploads/Saucer.png",
+  "blend": "art/blender/Saucer.blend"
+ },
+ "notes": "Deep Lights UFO. No armature: 16 separate rigid meshes (Hull, Rim, Dome, Hatch, Light01..Light12) in one FBX, all on one atlas. Each mesh's origin is its pivot (Hatch = hinge, Lights = own centre, others = saucer centre / dome base). Under the hatch is a glowing cyan beam disc in the Hull for the tractor beam."
+}

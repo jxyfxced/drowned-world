@@ -1,0 +1,242 @@
+{
+ "name": "Glowjaw",
+ "size_studs": {
+  "target": "about 10 studs long (jaw tip to tail), ~8 tall with the lure",
+  "actual_xyz_blender": [
+   11.84,
+   11.48,
+   9.6
+  ]
+ },
+ "units": "1 Blender unit = 1 stud; FBX exported at scale 1.0 (if the Roblox 3D Importer shows it 100x off, set its scale unit to Stud)",
+ "facing": "front = Blender -Y; FBX axis_forward -Z, axis_up Y (meant to face Roblox -Z). Character's left = +X = bones ending _L",
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    -2.4
+   ],
+   "tail": [
+    0.0,
+    0.0,
+    -0.8
+   ],
+   "head_roblox": [
+    -0.0,
+    -2.4,
+    0.0
+   ],
+   "role": "root; place/turn the whole fish"
+  },
+  {
+   "name": "Body",
+   "parent": "Root",
+   "head": [
+    0.0,
+    2.4,
+    0.4
+   ],
+   "tail": [
+    0.0,
+    -2.8,
+    0.8
+   ],
+   "head_roblox": [
+    -0.0,
+    0.4,
+    2.4
+   ],
+   "role": "head/body tilt"
+  },
+  {
+   "name": "Jaw",
+   "parent": "Body",
+   "head": [
+    0.0,
+    1.44,
+    -0.96
+   ],
+   "tail": [
+    0.0,
+    -4.64,
+    -1.52
+   ],
+   "head_roblox": [
+    -0.0,
+    -0.96,
+    1.44
+   ],
+   "role": "bite: rotate on local X (+ opens)"
+  },
+  {
+   "name": "Lure1",
+   "parent": "Body",
+   "head": [
+    0.0,
+    -1.6,
+    2.88
+   ],
+   "tail": [
+    0.0,
+    -2.08,
+    4.64
+   ],
+   "head_roblox": [
+    -0.0,
+    2.88,
+    -1.6
+   ],
+   "role": "lure stalk base"
+  },
+  {
+   "name": "Lure2",
+   "parent": "Lure1",
+   "head": [
+    0.0,
+    -2.08,
+    4.64
+   ],
+   "tail": [
+    0.0,
+    -3.44,
+    5.84
+   ],
+   "head_roblox": [
+    -0.0,
+    4.64,
+    -2.08
+   ],
+   "role": "lure stalk middle"
+  },
+  {
+   "name": "Lure3",
+   "parent": "Lure2",
+   "head": [
+    0.0,
+    -3.44,
+    5.84
+   ],
+   "tail": [
+    0.0,
+    -4.8,
+    5.68
+   ],
+   "head_roblox": [
+    -0.0,
+    5.84,
+    -3.44
+   ],
+   "role": "lure tip; Bulb mesh rides here"
+  },
+  {
+   "name": "Fin_L",
+   "parent": "Body",
+   "head": [
+    3.2,
+    0.48,
+    -0.32
+   ],
+   "tail": [
+    5.44,
+    1.44,
+    -0.64
+   ],
+   "head_roblox": [
+    -3.2,
+    -0.32,
+    0.48
+   ],
+   "role": "left fin flap"
+  },
+  {
+   "name": "Fin_R",
+   "parent": "Body",
+   "head": [
+    -3.2,
+    0.48,
+    -0.32
+   ],
+   "tail": [
+    -5.44,
+    1.44,
+    -0.64
+   ],
+   "head_roblox": [
+    3.2,
+    -0.32,
+    0.48
+   ],
+   "role": "right fin flap"
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "head": [
+    0.0,
+    2.4,
+    0.4
+   ],
+   "tail": [
+    0.0,
+    5.28,
+    0.72
+   ],
+   "head_roblox": [
+    -0.0,
+    0.4,
+    2.4
+   ],
+   "role": "tail swish"
+  }
+ ],
+ "bone_coords": "head/tail = Blender coords in studs (x = character's left, y = back, z = up); head_roblox = (-x, z, y), valid if the importer faces the model to -Z as intended",
+ "meshes": [
+  {
+   "name": "GlowjawBody",
+   "tris": 5764,
+   "skinned": true,
+   "weights": {
+    "unweighted": 0,
+    "over4": 0,
+    "not_normalized": 0
+   },
+   "bones_used": [
+    "Body",
+    "Fin_L",
+    "Fin_R",
+    "Jaw",
+    "Lure1",
+    "Lure2",
+    "Lure3",
+    "Tail"
+   ]
+  },
+  {
+   "name": "Bulb",
+   "tris": 440,
+   "skinned": true,
+   "weights": {
+    "unweighted": 0,
+    "over4": 0,
+    "not_normalized": 0
+   },
+   "bones_used": [
+    "Lure3"
+   ],
+   "rigid": true,
+   "attach_bone": "Lure3",
+   "glow": true
+  }
+ ],
+ "tris": 6204,
+ "texture": "Glowjaw.png",
+ "files": {
+  "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Glowjaw.fbx",
+  "png": "C:/Users/glory/Documents/SunnyBayUploads/Glowjaw.png",
+  "blend": "art/blender/Glowjaw.blend"
+ },
+ "notes": "Night hunter anglerfish. One skinned body + Bulb (separate mesh, 100% on Lure3; make it Neon / add a PointLight in code). Big underbite jaw: Jaw + rotation on local X opens. Lure1..3 chain bobs the light. Tell: tint Bulb red up close."
+}

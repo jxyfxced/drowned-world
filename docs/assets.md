@@ -291,3 +291,15 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Deep Lights UFO (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "cute cartoon flying saucer UFO, shiny silver and teal hull, clear glass dome, ring of round colorful lights, hatch underneath ..." |
 | Old Toot (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "friendly cartoon tugboat character with a face, red and white hull with black tire bumpers ..." |
 | Neon jellyfish (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "giant cute cartoon jellyfish, round glowing pink and cyan bell dome with big friendly eyes ..." |
+
+## 2026-12-11 (A-AI) Sea bosses made in Blender with real bones (Blender (A-AI), not uploaded yet)
+Built headless in Blender 5.3 from code (lofted shapes, no outside assets). One 512 px colour atlas each, one material,
+bones named in `art/blender/<Name>.json`. Upload files sit in `C:/Users/glory/Documents/SunnyBayUploads/` until
+asset:write is on.
+| Model | Made with | Files | Notes |
+|---|---|---|---|
+| Fin (pool shark boss) | Blender (A-AI), not uploaded yet | Fin.fbx, Fin.png; art/blender/Fin.blend, Fin.json | ~39 studs; 14 bones (Spine1-5 + Tail, Head, Jaw, Dorsal, Fin_L/R, Pupil_L/R); FinBody 5512 tris + Lifebuoy 768 (rigid on Spine2) |
+| Glowjaw (night anglerfish) | Blender (A-AI), not uploaded yet | Glowjaw.fbx, Glowjaw.png; art/blender/Glowjaw.blend, Glowjaw.json | ~10-12 studs; 9 bones (Body, Jaw, Lure1-3, Fin_L/R, Tail); body 5764 tris + Bulb 440 (rigid on Lure3) |
+| Neon (giant jellyfish boss) | Blender (A-AI), not uploaded yet | Neon.fbx, Neon.png; art/blender/Neon.blend, Neon.json | ~28 tall; 35 bones (BellRim, BellTop, Tentacle1..8_1..4); 9684 tris |
+| Old Toot (tugboat mimic boss) | Blender (A-AI), not uploaded yet | OldToot.fbx, OldToot.png; art/blender/OldToot.blend, OldToot.json | ~45 hull (+rope); 11 bones (Hull, Jaw, Cabin, Smokestack, Rope1-6); body 9494 tris + Stack glow band 448 (rigid on Smokestack) |
+| Saucer (Deep Lights UFO) | Blender (A-AI), not uploaded yet | Saucer.fbx, Saucer.png; art/blender/Saucer.blend, Saucer.json | ~22 wide; no bones; rigid meshes Hull, Rim, Dome, Hatch (origin = hinge), Light01-12 |
