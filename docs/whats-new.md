@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Boats and buttons (Dec 12):** propellers spin with the throttle. The jet ski and airboat get a short boost (Shift, X, or the 🔥 button on phones). A small speed display shows while you drive. Hold buttons now have a ring that fills up. Your character stands calmly. The coins sit under the mini map.
 - **Binoculars (Dec 12):** the water tower has a bigger lookout deck to walk around on. The binoculars now lift to your eyes, and you can look around and zoom on every device: mouse, arrow keys, controller sticks and triggers, or finger drag and pinch. Close them with E, Q, B or the X. Old Gus is far off to the east now, acting sneaky behind a crate. Zoom in on him if you dare!
 - **Boat spray (Dec 12):** fast boats now leave a light, see-through haze of fine spray. The jet ski shoots a jet of water up out the back, and the airboat's fan blows spray off the water behind it.
 - **Boat water (Dec 12):** boats throw real-looking water: a white foam wake, clear spray beads, and a splash that crashes up like real water. A hard boat crash puts clear water drops on your screen that slide down and dry. Jumping in or swimming makes no splash or screen drops any more.
