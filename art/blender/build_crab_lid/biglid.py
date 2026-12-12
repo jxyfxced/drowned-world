@@ -114,7 +114,7 @@ R.part('box', 'tongue_d', None, size=(0.08, 3.2, 0.06), loc=tc + Vector((0, -0.1
 bones = [dict(name='Root', parent=None, head=(0, 0, 0), tail=(0, 0, 1.0), role='ground pivot'),
          dict(name='Body', parent='Root', head=(0, 0, Z0), tail=(0, 0, Z1), role='chest box, eyes, lower teeth; hop/squash'),
          dict(name='Lid', parent='Body', head=(0, D, Z1), tail=(0, -D, Z1),
-              role='lid hinged on the back top edge; open = rotate about local X by -0..-80 deg (see notes)')]
+              role='lid hinged on the back top edge; open = rotate about local X by +0..+80 deg (positive lifts the front)')]
 for i in range(3):
     bones.append(dict(name=f'Tongue{i + 1}', parent='Body' if i == 0 else f'Tongue{i}',
                       head=tuple(tongue_pts[i]), tail=tuple(tongue_pts[i + 1]),
@@ -133,16 +133,16 @@ meshes = R.join_groups(NAME, mat)
 body = meshes['main']
 body.name = body.data.name = NAME
 
-# ---------------------------------------------------------- separate rigid Keyhole (glow purple)
+# ---------------------------------------------------------- separate Keyhole mesh (glow purple), skinned 100% to Body
+# so it follows Body hops/squash without a weld; separate only so Roblox can give it Material Neon
 R.ball((0, -D - 0.3, Z1 - 1.05), (0.3, 0.08, 0.3), 'keyhole', 'Body', seg=16, rings=8, uv='y', inset=0.02)
 R.limb((0, -D - 0.3, Z1 - 1.1), (0, -D - 0.3, Z1 - 1.85), 0.12, 0.25, 'keyhole', 'Body', seg=12)
 km = R.join_groups("", mat)['main']
 km.name = km.data.name = "Keyhole"
-km.vertex_groups.clear()
 
 arm = R.armature(f"{NAME}Rig", bones)
 f = R.normalize(arm, [body, km], 2, 12.0)
-R.bind(arm, [body])
+R.bind(arm, [body, km])
 
 pb = arm.pose.bones
 for b in pb:
@@ -178,20 +178,20 @@ manifest = {
             "(ground under the chest centre). head_blender = same point in Blender (front = -Y, up = Z).",
     "bones": R.bone_manifest(arm, roles),
     "meshes": [{"name": NAME, "tris": R.tris(body), "skinned": True},
-               {"name": "Keyhole", "tris": R.tris(km), "skinned": False,
+               {"name": "Keyhole", "tris": R.tris(km), "skinned": True,
                 "center_studs": [round(-kc.x, 3), round(kc.z, 3), round(kc.y, 3)],
-                "note": "rigid; weld to the Body bone/attachment; Material Neon or SurfaceAppearance emissive purple"}],
+                "note": "separate mesh skinned 100% to Body (moves with it, no weld needed); set Material Neon or an emissive SurfaceAppearance"}],
     "tris": R.tris(body) + R.tris(km),
     "texture": f"{NAME}.png (512x512 colour atlas: painted wood planks, shiny gold, glowing eye + keyhole cells)",
     "files": {"fbx": f"{R.UPLOAD}/{NAME}.fbx", "png": f"{R.UPLOAD}/{NAME}.png", "blend": f"art/blender/{NAME}.blend"},
     "notes": ("Lid bone sits on the back top edge and points to the front edge; opening is a rotation about the bone's "
               f"local X axis, {'negative' if OPEN_SIGN < 0 else 'positive'} values lift the front (0 = shut, 80 deg = wide open; "
-              "about 12-15 deg shows the glowing eyes in the dark gap). Lid, hasp, lid gold bands and top teeth are "
+              "about 15-18 deg shows the glowing eyes in the dark gap). Lid, hasp, lid gold bands and top teeth are "
               "rigid on Lid; box, gold trim, lock plate, eyes, bottom teeth on Body; tongue has smooth gradient weights "
               "over Tongue1-3 (max 2 influences); legs rigid on Leg_FL/FR/BL/BR. "
               "FBX written in studs (Blender unit scale 0.01, FBX Units Scale), so 1 unit = 1 stud."),
 }
-R.export(NAME, arm, [body], extra=[km], blend_dir=OUT)
+R.export(NAME, arm, [body, km], blend_dir=OUT)
 with open(f"{OUT}/{NAME}.json", "w") as fh:
     json.dump(manifest, fh, indent=1)
 print("RESULT", json.dumps({"tris": manifest["tris"], "meshes": manifest["meshes"], "size": manifest["size_studs"],

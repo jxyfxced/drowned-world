@@ -65,7 +65,7 @@
     3.258,
     8.145
    ],
-   "role": "lid hinged on the back top edge; open = rotate about local X by -0..-80 deg (see notes)"
+   "role": "lid hinged on the back top edge; open = rotate about local X by +0..+80 deg (positive lifts the front)"
   },
   {
    "name": "Tongue1",
@@ -217,13 +217,13 @@
   {
    "name": "Keyhole",
    "tris": 268,
-   "skinned": false,
+   "skinned": true,
    "center_studs": [
     -0.0,
     6.733,
     -3.584
    ],
-   "note": "rigid; weld to the Body bone/attachment; Material Neon or SurfaceAppearance emissive purple"
+   "note": "separate mesh skinned 100% to Body (moves with it, no weld needed); set Material Neon or an emissive SurfaceAppearance"
   }
  ],
  "tris": 8066,
@@ -233,5 +233,5 @@
   "png": "C:/Users/glory/Documents/SunnyBayUploads/BigLid.png",
   "blend": "art/blender/BigLid.blend"
  },
- "notes": "Lid bone sits on the back top edge and points to the front edge; opening is a rotation about the bone's local X axis, positive values lift the front (0 = shut, 80 deg = wide open; about 12-15 deg shows the glowing eyes in the dark gap). Lid, hasp, lid gold bands and top teeth are rigid on Lid; box, gold trim, lock plate, eyes, bottom teeth on Body; tongue has smooth gradient weights over Tongue1-3 (max 2 influences); legs rigid on Leg_FL/FR/BL/BR. FBX written in studs (Blender unit scale 0.01, FBX Units Scale), so 1 unit = 1 stud."
+ "notes": "Lid bone sits on the back top edge and points to the front edge; opening is a rotation about the bone's local X axis, positive values lift the front (0 = shut, 80 deg = wide open; about 15-18 deg shows the glowing eyes in the dark gap). Lid, hasp, lid gold bands and top teeth are rigid on Lid; box, gold trim, lock plate, eyes, bottom teeth on Body; tongue has smooth gradient weights over Tongue1-3 (max 2 influences); legs rigid on Leg_FL/FR/BL/BR. FBX written in studs (Blender unit scale 0.01, FBX Units Scale), so 1 unit = 1 stud."
 }

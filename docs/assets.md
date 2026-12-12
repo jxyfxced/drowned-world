@@ -300,4 +300,4 @@ Upload files wait in `C:/Users/glory/Documents/SunnyBayUploads/` until asset upl
 |---|---|---|---|
 | Snapper (small crab, 3 studs) | Blender (A-AI), not uploaded yet | Snapper.fbx, Snapper.png, art/blender/Snapper.blend/.json | 1 skinned mesh, 7924 tris, 20 bones (6 legs x2, 2 claws upper+pincer, 2 eye stalks); grumpy brows |
 | Shellback boss (70 studs wide) | Blender (A-AI), not uploaded yet | Shellback.fbx, Shellback.png, art/blender/Shellback.blend/.json | 2 skinned meshes (Shellback_Body 6636, Shellback_Limbs 4864 tris), 21 bones (+Mouth jaw); big right claw, barnacles, floodlight eyes |
-| Big Lid (chest mimic, 12 studs tall) | Blender (A-AI), not uploaded yet | BigLid.fbx, BigLid.png, art/blender/BigLid.blend/.json | 1 skinned mesh 7798 tris + rigid Keyhole mesh 268 tris (glow purple); 10 bones: Lid hinge (0-80 deg), Tongue1-3, 4 legs |
+| Big Lid (chest mimic, 12 studs tall) | Blender (A-AI), not uploaded yet | BigLid.fbx, BigLid.png, art/blender/BigLid.blend/.json | 1 skinned mesh 7798 tris + Keyhole mesh 268 tris skinned to Body (set Neon purple); 10 bones: Lid hinge (0-80 deg), Tongue1-3, 4 legs |
