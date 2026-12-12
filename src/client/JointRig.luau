@@ -2,13 +2,16 @@
 -- Jointed creature bodies with real moving joints (brother A 2026-12-12: animals and enemies "stiff ... give bones /
 -- bring to life with personalities"; "I don't want static fighting"). Looks only, on each client.
 -- Data: Shared.Rigs.CreatureParts (Studio AI meshes in pieces: body, head, legs, tail, claws, jaw, arms; all face -Z).
---   JointRig.Build(key, scale): Rig?          -- anchored look-only Parts (SpecialMesh FileMesh each) in one Model
+--   JointRig.Build(key, scale, stretch?): Rig? -- anchored look-only Parts (SpecialMesh FileMesh each) in one Model;
+--       stretch (Vector3, default 1,1,1) squashes/lengthens the whole body (the gator: long and low like a log)
 --   JointRig.Pose(rig, rootCF, state, t, dt, params): string?
 --       writes rig.cframes (one per rig.parts) from joints where each piece meets the body; the caller moves them all
 --       with one workspace:BulkMoveTo. rootCF = the creature's middle (its whole Size box), facing -Z.
---       state = "Idle" | "Chase" | "Tell" | "Evolve" | "Beaten" | "Latch". Returns a habit's name the frame it starts
+--       state = "Idle" | "Chase" | "Tell" | "Evolve" | "Beaten" | "Latch"; dogs also "Sniff" | "Flee"; the gator
+--       "Idle" (floating like a log) | "Swim" | "Lunge" | "Bonked". Returns a habit's name the frame it starts
 --       (the caller may play a sound).
 --   JointRig.Follow(rig, rootCF)              -- far away: hold the last pose, only follow the body
+--   JointRig.SetEyes(rig, color?, size?)      -- glowing eyes on the head in this colour (nil = hidden); size in studs
 --   JointRig.SetEvil(rig, on)                 -- red glowing eyes + a purple-red tint (Deeplings when they attack)
 --   JointRig.Kind(key): string?               -- "Quad" | "Crab" | "Biped"
 -- Every move is procedural and goes through springs (no snapping): breathing, look-around, tail wag, gait (diagonal
@@ -32,6 +35,7 @@ type Joint = {
 	front: boolean, -- a front leg (Quad)
 	phase: number, -- gait phase offset
 	at: Vector3, -- piece middle from the creature's middle (generation studs)
+	size: Vector3, -- piece size (generation studs)
 	pivot: Vector3, -- its joint
 	index: number,
 }
@@ -41,6 +45,7 @@ export type Rig = {
 	key: string,
 	kind: string,
 	scale: number,
+	stretch: Vector3, -- extra per-axis size on top of scale (1,1,1 = as generated)
 	size: Vector3, -- whole creature, generation studs
 	joints: { Joint },
 	parts: { BasePart },
@@ -69,7 +74,9 @@ export type Rig = {
 	legLen: number,
 	heavy: number, -- 1 small .. 3 huge: slower springs, slower gait
 	habits: { string },
+	happyHabits: { string }?, -- extra habits while happy (a tame dog)
 	beatenAt: number?,
+	stillAt: number, -- when it last moved (a tame dog sits when you stop)
 }
 
 export type Params = {
@@ -77,6 +84,8 @@ export type Params = {
 	hitAt: number?, -- when its Health last dropped
 	attackAt: number?, -- when it last struck
 	stateAt: number?, -- when the state last changed
+	happy: boolean?, -- tame: a faster wag, sits when you stop, playful hops
+	lookYaw: number?, -- degrees from its nose to you (+ = its left); the head turns to you when calm
 }
 
 local JointRig = {}
@@ -89,6 +98,7 @@ local CHANNELS = {
 local HABIT_LEN: { [string]: number } = {
 	Scratch = 1.6, Sniff = 1.6, Shake = 1.2, Yawn = 1.8, Look = 2.4, Sit = 4,
 	Wave = 1.8, ClawWave = 1.8, Bubbles = 1.4, Shuffle = 1.6, Stretch = 2.2, ChestBeat = 2.0,
+	Tilt = 1.6, Hop = 1.3, Gape = 2.6,
 }
 
 local rad = math.rad
@@ -162,7 +172,9 @@ end
 
 local function habitsFor(key: string, kind: string): { string }
 	if key == "Dog" then
-		return { "Scratch", "Sniff", "Shake", "Yawn", "Look", "Sit" }
+		return { "Scratch", "Sniff", "Shake", "Yawn", "Look", "Sit", "Tilt" }
+	elseif key == "Gator" then -- basking gators gape (mouth wide open) and look around
+		return { "Gape", "Look" }
 	elseif kind == "Quad" then
 		return { "Scratch", "Sniff", "Shake", "Yawn", "Look" }
 	elseif kind == "Crab" then
@@ -178,11 +190,12 @@ function JointRig.Kind(key: string): string?
 	return if body then body.Kind else nil
 end
 
-function JointRig.Build(key: string, scale: number): Rig?
+function JointRig.Build(key: string, scale: number, stretch: Vector3?): Rig?
 	local body = CreatureParts[key]
 	if not body then
 		return nil
 	end
+	local st = stretch or Vector3.one
 	local model = Instance.new("Model")
 	model.Name = key .. "Rig"
 	local rig: Rig = {
@@ -190,6 +203,7 @@ function JointRig.Build(key: string, scale: number): Rig?
 		key = key,
 		kind = body.Kind,
 		scale = scale,
+		stretch = st,
 		size = body.Size,
 		joints = {},
 		parts = {},
@@ -208,11 +222,13 @@ function JointRig.Build(key: string, scale: number): Rig?
 		nextHabit = os.clock() + math.random() * 3 + 1,
 		seed = math.random() * 100,
 		walkSide = if math.random() < 0.5 then 1 else -1,
-		meshScale = Vector3.one * scale,
+		meshScale = st * scale,
 		evil = false,
 		legLen = 1,
 		heavy = clamp(body.Size.Y * scale / 3, 1, 3),
 		habits = habitsFor(key, body.Kind),
+		happyHabits = if key == "Dog" then { "Hop", "Tilt", "Sit" } else nil,
+		stillAt = 0,
 	}
 	for _, n in CHANNELS do
 		rig.ch[n] = 0
@@ -234,13 +250,13 @@ function JointRig.Build(key: string, scale: number): Rig?
 		p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
 		p.CastShadow = role == "body"
 		p.Massless = true
-		p.Size = piece.Size * scale
+		p.Size = piece.Size * st * scale
 		p.Transparency = 0
 		local mesh = Instance.new("SpecialMesh")
 		mesh.MeshType = Enum.MeshType.FileMesh
 		mesh.MeshId = piece.Mesh
 		mesh.TextureId = piece.Tex
-		mesh.Scale = Vector3.one * scale -- wanted size / piece Size (the mesh's own size is the piece Size)
+		mesh.Scale = st * scale -- wanted size / piece Size (the mesh's own size is the piece Size)
 		mesh.Parent = p
 		p.Parent = model
 		local phase = 0
@@ -266,7 +282,8 @@ function JointRig.Build(key: string, scale: number): Rig?
 			front = front,
 			phase = phase,
 			at = piece.At,
-			pivot = pivotOf(role, body.Kind, piece.At, piece.Size, side),
+			size = piece.Size,
+			pivot =pivotOf(role, body.Kind, piece.At, piece.Size, side),
 			index = #rig.parts,
 		}
 		table.insert(rig.joints, j)
@@ -284,57 +301,87 @@ function JointRig.Build(key: string, scale: number): Rig?
 	return rig
 end
 
--- Red glowing eyes on the head and a purple-red tint (Deeplings when they attack). Eyes are made the first time.
+-- Two glowing eyes on the head (made the first time). Where on the head: Config.CREATURE_RIGS.EyeSpots (fractions of
+-- the head piece's size; the gator's sit on top, a log with eyes).
+local function makeEyes(rig: Rig): { BasePart }?
+	if rig.eyes then
+		return rig.eyes
+	end
+	local head = rig.head
+	if not head then
+		return nil
+	end
+	local hs = head.size
+	local spots = C.EyeSpots :: { [string]: Vector3 }
+	local spot = spots[rig.key] or spots.Default
+	local eyes: { BasePart } = {}
+	local eyeAt: { Vector3 } = {}
+	for _, sx in { -1, 1 } do
+		local e = Instance.new("Part")
+		e.Name = "Eye"
+		e.Shape = Enum.PartType.Ball
+		e.Material = Enum.Material.Neon
+		e.Color = C.EyeColor
+		e.Transparency = 1
+		e.Anchored = true
+		e.CanCollide, e.CanQuery, e.CanTouch = false, false, false
+		e.CastShadow = false
+		local d = math.max(0.12, hs.X * 0.11) * rig.scale
+		e.Size = Vector3.new(d, d, d)
+		e.Parent = rig.model
+		table.insert(eyes, e)
+		table.insert(eyeAt, head.at + Vector3.new(sx * hs.X * spot.X, hs.Y * spot.Y, hs.Z * spot.Z))
+		table.insert(rig.parts, e)
+		table.insert(rig.cframes, rig.cframes[head.index])
+		table.insert(rig.locals, rig.locals[head.index])
+	end
+	rig.eyes = eyes
+	rig.eyeAt = eyeAt
+	return eyes
+end
+
+-- Eyes glowing in this colour (nil = hidden). size = the eye's width in studs (nil = sized to the head).
+function JointRig.SetEyes(rig: Rig, color: Color3?, size: number?)
+	if not color then
+		if rig.eyes then
+			for _, e in rig.eyes do
+				e.Transparency = 1
+			end
+		end
+		return
+	end
+	local eyes = makeEyes(rig)
+	if not eyes then
+		return
+	end
+	for _, e in eyes do
+		e.Transparency = 0
+		e.Color = color
+		if size and abs(e.Size.X - size) > 1e-3 then
+			e.Size = Vector3.new(size, size, size)
+		end
+	end
+end
+
+-- Red glowing eyes on the head and a purple-red tint (Deeplings when they attack).
 function JointRig.SetEvil(rig: Rig, on: boolean)
 	if rig.evil == on then
 		return
 	end
 	rig.evil = on
-	local head = rig.head
-	if on and not rig.eyes and head then
-		local body = CreatureParts[rig.key]
-		local hs = Vector3.one
-		for _, piece in body.Parts do
-			if piece.Name == "head" then
-				hs = piece.Size
-			end
-		end
-		local eyes: { BasePart } = {}
-		local eyeAt: { Vector3 } = {}
-		for _, sx in { -1, 1 } do
-			local e = Instance.new("Part")
-			e.Name = "EvilEye"
-			e.Shape = Enum.PartType.Ball
-			e.Material = Enum.Material.Neon
-			e.Color = C.EyeColor
-			e.Anchored = true
-			e.CanCollide, e.CanQuery, e.CanTouch = false, false, false
-			e.CastShadow = false
-			local d = math.max(0.12, hs.X * 0.11) * rig.scale
-			e.Size = Vector3.new(d, d, d)
-			e.Parent = rig.model
-			table.insert(eyes, e)
-			table.insert(eyeAt, head.at + Vector3.new(sx * hs.X * 0.18, hs.Y * 0.06, -hs.Z * 0.46))
-			table.insert(rig.parts, e)
-			table.insert(rig.cframes, rig.cframes[head.index])
-			table.insert(rig.locals, rig.locals[head.index])
-		end
-		rig.eyes = eyes
-		rig.eyeAt = eyeAt
-	end
-	if rig.eyes then
-		for _, e in rig.eyes do
-			e.Transparency = if on then 0 else 1
-		end
-	end
+	JointRig.SetEyes(rig, if on then C.EyeColor else nil)
 	local tint = if on then C.EvilTint else Vector3.one
 	for _, j in rig.joints do
 		j.mesh.VertexColor = tint
 	end
 end
 
-local function pickHabit(rig: Rig, t: number): string
+local function pickHabit(rig: Rig, t: number, happy: boolean): string
 	local list = rig.habits
+	local hl = rig.happyHabits
+	if happy and hl and math.random() < 0.6 then
+		list = hl
+	end
 	local h = list[math.random(1, #list)]
 	if h == rig.lastHabit and #list > 1 then
 		h = list[(table.find(list, h) :: number) % #list + 1]
@@ -353,7 +400,8 @@ local function quad(rig: Rig, state: string, t: number, p: Params, ak: number, h
 	local ts = t + rig.seed
 	local isDog = rig.key == "Dog"
 	local gator = rig.jaw ~= nil
-	local alert = state == "Chase" or state == "Latch"
+	local alert = state == "Chase" or state == "Latch" or state == "Flee"
+	local happy = p.happy == true
 	local moveFrac = clamp(p.speed / (8 * math.sqrt(rig.heavy)), 0, 1)
 	-- breathing and the slow look-around
 	f.by += sin(ts * 2.2) * 0.012
@@ -363,8 +411,21 @@ local function quad(rig: Rig, state: string, t: number, p: Params, ak: number, h
 	f.hp += sin(rig.phase * 2) * 5 * moveFrac
 	g.bp = -3 * moveFrac
 	if state == "Idle" then
-		g.hy = sin(ts * 0.55) * 22 + sin(ts * 1.3) * 8
-		g.hp = sin(ts * 0.4) * 5
+		local look = p.lookYaw
+		if look and abs(look) < 120 then -- you are close: it watches you (and tilts its head now and then)
+			g.hy = clamp(look, -55, 55)
+			g.hp = 6 + sin(ts * 0.4) * 3
+		else
+			g.hy = sin(ts * 0.55) * 22 + sin(ts * 1.3) * 8
+			g.hp = sin(ts * 0.4) * 5
+		end
+	elseif state == "Sniff" then -- it smells your fish: nose up at you, sniffing, the whole back end wagging
+		local look = p.lookYaw
+		g.hy = if look then clamp(look, -55, 55) else 0
+		g.hp = 14
+		f.hp += sin(t * 18) * 3
+		f.hr += sin(ts * 1.1) * 6
+		f.byaw += sin(ts * 16) * 4
 	elseif alert then
 		g.hp = -6 -- head down, eyes on you
 		g.tp = 20
@@ -375,14 +436,34 @@ local function quad(rig: Rig, state: string, t: number, p: Params, ak: number, h
 		g.wag *= 1.4
 	end
 	local wagHz = if isDog then 16 elseif gator then 2.4 else 7
+	if isDog and (happy or state == "Sniff") then -- a tame dog (or one smelling a treat) wags fast and big
+		g.wag = 50
+		g.tp = 25
+		wagHz = 22
+	end
+	if state == "Flee" then -- tail tucked, head low, running for the water
+		g.wag = 4
+		g.tp = -40
+		g.hp = -14
+	end
+	-- a tame dog sits when you stop (and stands up as soon as you go)
+	if p.speed > 0.8 or state ~= "Idle" then
+		rig.stillAt = t
+	elseif happy and t - rig.stillAt > C.SitAfter and habit ~= "Hop" then
+		local e = smooth((t - rig.stillAt - C.SitAfter) / 0.4)
+		g.bp = 20 * e
+		g.by = -0.12 * e
+		g.legBack = 55 * e
+		g.hp = 12 * e
+	end
 	if state == "Tell" then
 		g.wag = 3
 		g.tp = 30
-		-- the wind-up: crouch back, head low, tail stiff, trembling
-		g.by = -0.12
+		-- the wind-up: crouch back, head low, tail stiff, trembling (a dog crouches really low: the growl)
+		g.by = if isDog then -0.2 else -0.12
 		g.bz = 0.14
-		g.bp = -4
-		g.hp = if gator then 14 else -26
+		g.bp = if isDog then -9 else -4
+		g.hp = if gator then 14 elseif isDog then -32 else -26
 		g.ja = if gator then 42 else 0
 		g.legBack = 12
 		f.br += sin(t * 42) * (1.5 + 3 * tk)
@@ -445,7 +526,87 @@ local function quad(rig: Rig, state: string, t: number, p: Params, ak: number, h
 			g.legBack = 55 * e
 			g.hp = 12 * e
 			g.wag = 45
+		elseif habit == "Tilt" then -- the head tilt: "huh?"
+			g.hr = 24 * e * rig.habitSide
+			g.hp = 8 * e
+			g.wag = 30
+		elseif habit == "Hop" then -- a play bow (front down, tail up and wagging), then a happy hop
+			if hp < 0.5 then
+				local b = smooth(hp / 0.15)
+				g.bp = -14 * b
+				g.by = -0.1 * b
+				g.legBack = -30 * b
+				g.hp = 10 * b
+			else
+				local u = (hp - 0.5) / 0.35
+				if u < 1 then
+					f.by += 0.32 * sin(u * PI)
+					f.bp += 10 * sin(u * PI)
+					g.legSit = -18
+				end
+			end
+			g.tp = 30
+			g.wag = 55
 		end
+	end
+end
+
+-- The alligator (Config.GATOR_LOOK states; the server already moves the whole body: bob, wiggle, rear-up, roll and
+-- dip). Here: legs tucked along the body in the water, a slow tail sway while it floats like a log, big tail sweeps when
+-- it swims, the jaw wide open then snapping shut in the lunge, legs flailing and the jaw hanging open when bonked.
+local function gatorPose(rig: Rig, state: string, t: number, p: Params, hk: number, habit: string?, hp: number)
+	local g, f, rt = rig.g, rig.f, rig.rt
+	local ts = t + rig.seed
+	local a = t - (p.stateAt or t) -- seconds since the state began
+	g.legSit = -55 -- legs tucked back: it swims with the tail
+	g.amp = 0
+	if state == "Swim" then
+		local w = ts * PI * 2 / Config.GATOR_LOOK.SwimWiggleSeconds
+		f.ty += sin(w) * 38
+		f.hy -= sin(w) * 6 -- the head stays on target while the tail pushes
+		f.legSit += sin(w) * 8
+		g.hp = 4
+	elseif state == "Lunge" then
+		local L = Config.GATOR_LOOK.LungeSeconds
+		local x = a / L
+		if x < C.GatorSnapAt then -- jaw wide, head up, front legs reaching out of the water
+			g.ja = 62 * smooth(x / 0.3)
+			rt.ja = 24
+			g.hp = 16
+			g.legSit = 30
+		else -- SNAP
+			g.ja = 0
+			rt.ja = 55
+			g.hp = 4
+			g.legSit = 10
+		end
+		g.tp = -15 -- the tail pushes down to rear up
+		f.ty += sin(ts * 14) * 20 * (1 - smooth(x))
+	elseif state == "Bonked" then -- dazed: rolls, legs paddle, jaw hangs open, tail limp
+		g.ja = 22
+		g.legSit = 0
+		f.legSit += sin(t * 11) * 35
+		f.hr += sin(t * 6) * 14
+		f.hp += 22 * strike(a / 0.45, 0.15)
+		f.ty += sin(t * 3) * 10
+	else -- floating like a log: only eyes and back showing, a slow lazy tail sway
+		f.ty += sin(ts * PI * 2 / C.GatorFloatSeconds) * 12
+		f.hy += sin(ts * 0.3) * 6
+		f.ja += (sin(ts * 0.7) * 0.5 + 0.5) * 3 -- the mouth never quite shut
+		if habit then
+			local e = hold(hp)
+			if habit == "Gape" then -- basking with the mouth wide open
+				g.ja = 48 * e
+				g.hp = 8 * e
+			elseif habit == "Look" then
+				g.hy = sin(hp * PI * 2) * 28
+			end
+		end
+	end
+	if hk > 0 then -- hit: head jerks back, jaw snaps open
+		f.hp += 16 * hk
+		f.ja += 25 * hk
+		f.bz += 0.1 * hk
 	end
 end
 
@@ -668,7 +829,7 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 		rig.habit = nil
 		rig.nextHabit = t + C.HabitEvery[1] + math.random() * (C.HabitEvery[2] - C.HabitEvery[1])
 	elseif not rig.habit and t >= rig.nextHabit and params.speed < 1 then
-		started = pickHabit(rig, t)
+		started = pickHabit(rig, t, params.happy == true)
 	end
 	local habit = rig.habit
 	local hp = if habit then (t - rig.habitAt) / rig.habitLen else 0
@@ -682,7 +843,9 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 	-- gait: the step rate follows the ground speed and the leg length
 	local stride = rig.legLen * rig.scale * (if rig.kind == "Crab" then 0.5 else 1.4)
 	rig.phase = (rig.phase + dt * params.speed / math.max(stride, 0.25) * PI) % (PI * 2)
-	if rig.kind == "Quad" then
+	if rig.key == "Gator" then
+		gatorPose(rig, state, t, params, hk, habit, hp)
+	elseif rig.kind == "Quad" then
 		quad(rig, state, t, params, ak, hk, tk, habit, hp)
 	elseif rig.kind == "Crab" then
 		crab(rig, state, t, params, ak, hk, tk, habit, hp)
@@ -712,7 +875,7 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 		rig.beatenAt = nil
 	end
 	local wide = shrink * (1 + (1 - squash) * 0.5)
-	local sc = Vector3.new(wide, squash * shrink, wide) * rig.scale
+	local sc = Vector3.new(wide, squash * shrink, wide) * rig.stretch * rig.scale
 	if (sc - rig.meshScale).Magnitude > 0.004 * rig.scale then
 		rig.meshScale = sc
 		for _, j in rig.joints do

@@ -1078,6 +1078,22 @@ local Config = {
 		HabitSoundRange = 45, -- calm habit sounds only this close
 		HabitSoundGap = 1.5, -- at most one calm habit sound every this many seconds
 		HabitSounds = { Yawn = "Yawn", Sniff = "Sniff", Shake = "Shake", Bubbles = "Bubbles", ClawWave = "CrabClick", ChestBeat = "GruntBig" },
+		-- where the glowing eyes sit on the head piece: X apart, Y up, Z forward(-)/back(+), as fractions of its size
+		EyeSpots = {
+			Default = Vector3.new(0.18, 0.06, -0.46),
+			Dog = Vector3.new(0.15, 0.12, -0.46),
+			Gator = Vector3.new(0.3, 0.46, 0.05), -- on top of the head: the eyes poke out of the water
+		},
+		-- Animals with joints (AnimalRigs.client, 2026-12-12): stray dogs (DOGS) and the gator (GATOR_LOOK).
+		AnimalMaxAnimated = 12, -- at most this many dogs + gators animate at once (the nearest)
+		SitAfter = 1.2, -- a tame dog sits this many seconds after it stops
+		LookRange = 22, -- a calm dog turns its head to you within this many studs
+		DogLength = 2.9, -- the dog's length in studs at Kind Scale 1 (DOGS.MeshSize.Z, the old one-piece look)
+		GatorTag = "HunterGator", -- CollectionService tag GatorLook.Build puts on every gator
+		GatorStretch = Vector3.new(0.7, 0.35, 1), -- the jointed gator is a chunky walker: long and low like a log
+		GatorRaise = 0, -- studs: move the jointed gator up (+) or down (-) from the hit box middle
+		GatorSnapAt = 0.55, -- part of the lunge when the jaw snaps shut (wide open before)
+		GatorFloatSeconds = 4, -- one slow tail sway while floating
 	},
 	-- Creature hurt move (row 14, B-AI 2026-12-10). CreatureHurt.client, looks only: when a creature's "Health"
 	-- attribute drops (the server already set it), it flashes white then fades back, and a little burst of sparks pops

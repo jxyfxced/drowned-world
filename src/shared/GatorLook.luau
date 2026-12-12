@@ -1,8 +1,11 @@
 --!strict
--- GatorLook: the Act I alligator's model and moves (Config.GATOR_LOOK). No rig: the gator is one Studio AI mesh,
--- moved by whole-body CFrame poses like the iguana. Used by HunterService (A-AI); server-side.
+-- GatorLook: the Act I alligator's model and moves (Config.GATOR_LOOK). The server moves one whole body (whole-body
+-- CFrame poses like the iguana). Used by HunterService (A-AI); server-side. On each client AnimalRigs.client hides the
+-- one-piece mesh and draws a jointed gator (JointRig: jaw, tail, legs) on the hit box, driven by State + StateAt.
 --
---   local model = GatorLook.Build()                 -- Model "Gator", PrimaryPart "Body" (hit box), pivot = waterline
+--   local model = GatorLook.Build()                 -- Model "Gator", PrimaryPart "Body" (hit box), pivot = waterline;
+--                                                   -- tagged Config.CREATURE_RIGS.GatorTag for the clients
+--   GatorLook.SetState(model, state)                -- call when the state changes (the clients' jaw, tail and legs)
 --   model:PivotTo(base * GatorLook.Pose(state, t))  -- each step; base = where it is on the water, facing its way
 --   GatorLook.SetEyes(model, true)                  -- red eyes = the tell; false = calm yellow
 --
@@ -11,6 +14,7 @@
 -- Parts: "Body" (invisible hit box), "Look" (mesh), "EyeL"/"EyeR" (neon), "Nose" (invisible, for bonk checks).
 
 local AssetService = game:GetService("AssetService")
+local CollectionService = game:GetService("CollectionService")
 
 local Config = require(script.Parent:WaitForChild("Config"))
 
@@ -116,7 +120,19 @@ function GatorLook.Build(): Model
 
 	model.WorldPivot = CFrame.new()
 	model:SetAttribute("Angry", false)
+	model:SetAttribute("State", "Float")
+	model:SetAttribute("StateAt", workspace:GetServerTimeNow())
+	CollectionService:AddTag(model, Config.CREATURE_RIGS.GatorTag)
 	return model
+end
+
+-- "Float" | "Swim" | "Lunge" | "Bonked". StateAt (server time) lets each client time the lunge's jaw snap.
+function GatorLook.SetState(model: Model, state: string)
+	if model:GetAttribute("State") == state then
+		return
+	end
+	model:SetAttribute("State", state)
+	model:SetAttribute("StateAt", workspace:GetServerTimeNow())
 end
 
 function GatorLook.SetEyes(model: Model, angry: boolean)
