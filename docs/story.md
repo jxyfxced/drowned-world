@@ -872,3 +872,56 @@ Seven more (A-AI 2026-12-12, `SeaEventsMoreService` + `SeaEventsMore.client`):
 - **Parade float** (big). The Shrimp Fest flamingo float broke loose from its shed and drifts by, its old speaker still
   playing, confetti blowing, balloons tied on. *Do:* pop the balloons for loot before it drifts on. *Why:* the town
   had a festival the week of the flood; the float was built for it.
+## The raider nests (A-AI 2026-12-11, brother A: "everything you missed like this relay", "nothing is locked", places that appear because something happened)
+**What happened.** The raiders are mimics too (§0): Hollow animals that live by copying. The ones that hunt the town at
+night watched people row boats and grab loose things, so now they do it: they row stolen dinghies, take what lies
+loose on your raft and carry it home, like a pack rat to its hole. Home is a **nest**: a fishing boat that half sank
+off the beach, with plank decks they lashed to it, their boats tied all round, a drum fire (they love heat and light)
+and a red flag with their own toothy grin on it, copied from the mimic mouth.
+**Evidence you see.** The smoke column on the horizon the morning after a raid, your own crate or barrel in their
+heap, the raider boats from last night tied to it. The Ship's log writes it down ("Raider smoke out at sea: their nest.
+Our stuff is there.").
+**Why it matters / what to do.** It is your stuff. Follow the smoke (and the 🏴‍☠️ pin on the map), beat the guards,
+open their chest: you get back what they took plus their stash. Beaten, the nest sinks. Each nest you beat makes them
+bring more and tougher guards next time. Skip it and it waits there until the next raid, then they move to a new one.
+**The warning.** Raiders set out at dusk on their raid nights and blow a stolen ship's horn as they leave the nest.
+So the evening before a raider night you hear a far horn and see their lantern lights on the horizon, on the side
+they will come from (the side their nest is on).
+**The big nests (every third).** The decks form a ring round open water with a ring of buoys: the raiders keep that
+middle free for something big they serve, the thing their loot is for. (Later: **Old Toot**, the tugboat mimic boss,
+surfaces there; until then the middle is empty and the nest works like a small one.)
+All ages: the guards are the same crate mimics as always and sink away when beaten; no people are hurt.
+
+## Fallen Light: the saucer crash sites (A-AI 2026-12-11, brother A: "everything you missed like this relay"; Config.AFTERMATH.Crash)
+**What happened.** The Deep Lights' saucers are not made for a fight. When a crew beats all three saucers of one night,
+the mothership has nothing left to call home: the last saucer's light goes red, it tumbles, and it falls burning into
+the bay (everyone on the raft sees the fire streak and hears the boom). By morning its wreck is out there: a scorched
+crater, the cracked hull dug in, the glass dome thrown off, blue fire still flickering, and bits of its glowing hull
+scattered round (they are good scrap: walk into them).
+**Evidence you find (one clue per wreck, in this order).**
+1. *On a sandbar:* a yellow Deepwell sample case in the wreck. "CORE SAMPLE 14-C · 9,800 FT DOWN · MARCH 13 · KEEP COLD".
+   What it means: the drill brought up a piece of their home the day before the quake; they came to take it back.
+2. *Through a drowned house roof:* a coast guard handheld radio, still on. Last call, March 17: "The lights fly home at
+   dawn. All of them, the same way. South, to the rig."
+3. *On a car park roof:* the saucer's own map screen, broken off and still glowing: the bay, and every light's path
+   drawn to one spot, Deepwell Rig 7. A blue beam from the wreck points out to sea that way, and a 👽 pin marks the rig
+   on the map. The mothership lives under the rig, in the shaft Deepwell drilled (the Act V question: what is down there).
+**Why it matters / what to do.** Winning an alien night now leaves a reward and a step of the mystery: follow the
+smoke (☄️ pin), take the glowing bits, read the clue. Each wreck lies somewhere else and looks different. A newer crash
+replaces an old wreck nobody visited.
+
+## What the bosses left behind (A-AI 2026-12-11; Config.AFTERMATH.Aid / .Stadium)
+**Big Sal's aid room.** Sal kept the last aid crates locked in the storage shed on the garage roof next door: a roll-up door,
+a chain, a padlock. Beat him and he lets go of the keys: the door rolls up, the light comes on, and inside are three
+orange aid crates (food cans and water, a medkit and rope, scrap, plastic and coins) and Sal's own map on the wall.
+The map has a red X by the Causeway, "LAST CRATES FELL HERE · APRIL 2", and an arrow east, "PLANES WENT TO THE WALL".
+Out by the Causeway, one last aid crate still floats on its pallet under its parachute (📦 pin). What it means: the
+planes flew on east to Deepwell's wall; Sal's people got the leftovers. Next: follow the planes.
+**The stadium team room.** Shellback took the stadium's scoreboard as its shell, so the real stadium in town (north-
+east, the tallest thing on that side) stands there with an EMPTY scoreboard frame and a chained grille over its main
+gate. Beat Shellback and the grille rolls up and the floodlights come on: the crew can walk into the dry team room
+behind the gate. Inside: the concession cooler (water and food), the first-aid kit (medkits, torches) and the team's
+gear locker (coins and scrap), and the storm-shelter log on the wall: "MARCH 15: 212 of us in the stands. MARCH 20:
+Deepwell boats took 40 east, 'workers only'. MARCH 22: the crab came up through the field. Everyone out." What it
+means: the stadium was the town's shelter until Deepwell picked who could leave, and the crab came after. A new run
+locks both rooms again and refills them.

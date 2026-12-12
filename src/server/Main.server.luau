@@ -70,9 +70,11 @@ local ORDER = {
 	"BossMinionService",
 	"DiscoveryService",
 	"ExploreService", -- landmarks to climb (water tower, lighthouse, church)
+	"RaiderNestService", -- the raiders' nest the morning after a raider night; the evening horn before one
 	"PeekService", -- easter egg: Old Gus catches you watching through the binoculars, brings a cookie
 	"ChopService", -- the Axe: palm islets to chop, faster break-ins
 	"AlienService", -- the Deep Lights: a saucer some nights, Deeplings on the deck
+	"AftermathService", -- what wins leave behind: saucer crash sites, Big Sal's aid room, the stadium team room
 	"BackpackService", -- a backpack on every avatar (look only)
 	"LookoutService", -- B-AI: a lookout + dated note beside every place (needs Remotes.Explore)
 	"HoldoutService", -- cloud Claude: survivor-built stilt decks beside some places, with who moved in (Config.HOLDOUTS)

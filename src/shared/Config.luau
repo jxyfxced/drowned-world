@@ -1057,6 +1057,107 @@ local Config = {
 	MIMIC_RAID_EXTRA = 2, -- extra mimics per raft on a raid night
 	MIMIC_RAID_DOUSE = 4, -- fire fuel one raider hit puts out (12 put a full fire out in 6 s in the test: no time to fight)
 	MIMIC_RAID_FLEE = 70, -- studs from the raft core a thief swims to before it is gone with your thing
+	-- Raider Nest (RaiderNestService + RaiderNest.client, A-AI 2026-12-11; story.md "The raider nests"). The morning
+	-- after a crew's raider night a nest appears in the emptiest stretch of sea round its town: raider boats tied to a
+	-- half-sunk fishing boat, guards, smoke + a flag and a map pin, and a chest with what the raiders took that night.
+	-- Beat the guards, open the chest, it sinks. One per crew; the next raider night replaces one nobody cleared.
+	-- Every BigEvery-th nest is big: an empty middle ("NestHeart", Boss = "OldToot") for a boss added later.
+	RAIDER_NEST = {
+		Enabled = true,
+		AppearDelay = 6, -- seconds after dawn
+		MinDistance = 260, -- studs from the crew raft (a short boat ride, not on top of the base)
+		MaxDistance = 700, -- studs (the farthest town place caps it on a small map)
+		Clear = 90, -- studs of open sea it keeps from every place, landmark, raft and tagged map piece
+		PlaceRadius = 80, -- a place's size when its model is not in this place (test place)
+		Guards = 3, -- guards on the first nest
+		GuardsPer = 1, -- one more per nest already cleared
+		GuardsMax = 7,
+		BigGuards = 2, -- extra guards on a big nest
+		Tough = 0.2, -- guard health and bite x (1 + Tough x nests cleared)
+		GuardLeash = 34, -- studs a guard goes from its post
+		GuardWindup = 0.8, -- seconds a guard rears up (the tell) before its bite; step out of reach or dodge
+		BigEvery = 3,
+		StolenMax = 12, -- stolen things kept per crew for its chest
+		Stash = { Plank = 6, Plastic = 4, Scrap = 3, Rope = 2 }, -- a fair stash for each crewmate near the chest
+		StashPer = 0.25, -- the stash grows x (1 + StashPer x nests cleared)
+		BigStash = { Rope = 2, Scrap = 4 }, -- added on a big nest
+		Coins = { 4, 8 }, -- coins each (x2 on a big nest)
+		ShareRange = 60, -- crewmates this close to the chest get the stash
+		OpenHold = 1, -- seconds to hold the chest prompt
+		SinkSeconds = 4,
+		SinkDepth = 26,
+		-- the evening before a raider night: a far horn, an edge icon, a quick look at raider lights on the horizon
+		WarnBefore = 24, -- seconds before dusk
+		WarnLights = 380, -- studs out the raider lights flicker
+		Glance = 2.6, -- seconds the camera looks out there (0 = no glance)
+		AnimRange = 420, -- studs: boats bob and flags wave only this close (LiteMode halves it)
+		PinHide = 60, -- studs: the floating pin hides this close
+	},
+	-- What the fights leave behind (AftermathService, Aftermath.client; story.md "Fallen Light" and "What the bosses
+	-- left behind"; A-AI 2026-12-11, brother A "everything you missed like this relay"). Nothing here is locked: each
+	-- thing APPEARS or OPENS because the crew won a fight.
+	AFTERMATH = {
+		Enabled = true,
+		AnimRange = 320, -- studs: bits bob and spin only this close (LiteMode halves it)
+		PinHide = 50, -- studs: a floating pin hides this close
+		PromptDistance = 9, -- studs for crate / clue prompts (the server allows +5)
+		OpenHold = 0.6, -- seconds to hold a crate's prompt
+		-- Fallen Light: beat every saucer of an alien night and the last one falls burning into the bay; next morning
+		-- its crash site is there (one per crew; the next crash replaces it). Three looks, in order: a sandbar, a house
+		-- roof, a car park roof; site 3's clue points at Deepwell Rig 7 (where the mothership lives) with a 👽 pin.
+		Crash = {
+			AppearDelay = 8, -- seconds after dawn
+			MinDistance = 200, MaxDistance = 560, -- studs from the crew raft
+			Size = 30, -- studs of the site's own radius (open sea kept round it: RAIDER_NEST.Clear)
+			FallSeconds = 4.5, -- the burning saucer's fall
+			FallDrop = 26, -- studs it sinks into the crater at the end
+			Bits = 6, BitsPer = 2, BitsMax = 10, -- glowing bits: Bits, + BitsPer for each earlier crash
+			BitLoot = { Scrap = 2 }, -- each bit (alien hull scrap: an existing loot kind)
+			BitCoins = { 1, 3 },
+			PickRange = 6, -- studs: walk into a bit to take it
+			RigBearing = 195, RigDistance = 1000, -- where Deepwell Rig 7 is if ACT1_PLACES has no "DeepwellRig"
+			-- the clue in each wreck (story.md "Fallen Light"); crash 4+ repeats the last one
+			Clues = {
+				{ Title = "Tag in the wreck", Text = "A Deepwell tag inside the saucer: \"CORE SAMPLE 14-C · 9,800 FT DOWN · MARCH 13 · KEEP COLD\". They came to take it back." },
+				{ Title = "Radio in the wreck", Text = "A coast guard radio, still on. Last call, MARCH 17: \"The lights fly home at dawn. All of them, the same way. South, to the rig.\"" },
+				{ Title = "Glowing map", Text = "The saucer's screen still glows: our bay, and every light's path drawn to one spot. Deepwell Rig 7. The big ship lives under it." },
+			},
+			Logs = {
+				"A saucer fell burning into the bay. Its wreck is out there.",
+				"Another saucer came down, on a roof. Glowing bits everywhere.",
+				"The third saucer crashed. Its map points at Deepwell Rig 7.",
+			},
+		},
+		-- Big Sal beaten: the aid-crate shed by the Courts (a Part named "AidRoom" in the PalmettoCourts
+		-- template marks it; else a code-built garage roof just outside the Courts, raft side) rolls its door up. Inside:
+		-- crates (each opened once per run by one crewmate) and Sal's map; a 📦 pin and one last aid crate float by
+		-- NextPlace, where the drop planes went (east, the Deepwell trucks' road).
+		Aid = {
+			Place = "PalmettoCourts",
+			Crates = {
+				{ Look = "Aid", Loot = { FoodCan = 3, WaterBottle = 2 } },
+				{ Look = "Aid", Loot = { Medkit = 1, Rope = 3 } },
+				{ Look = "Aid", Loot = { Scrap = 4, Plastic = 4, Coins = 10 } },
+			},
+			NextPlace = "Causeway",
+			NextLoot = { FoodCan = 2, Medkit = 1, Coins = 15 }, -- the last aid crate by the causeway
+			Note = { Title = "Sal's map", Text = "Red X by the Causeway: \"LAST CRATES FELL HERE · APRIL 2\". An arrow east: \"PLANES WENT TO THE WALL\"." },
+			Log = "Big Sal's aid room is open. His map shows where the last crates fell.",
+		},
+		-- Shellback (Boss1) beaten: the stadium's gate in town (town plan: Bearing 30, Distance x MAP_SPREAD) opens and
+		-- the crew can walk into the team room behind it. A template Model tagged "AftermathRoom" (attribute Kind =
+		-- "Stadium", a Part "Gate", Parts tagged "RewardSpot") replaces the code-built gate when one exists.
+		Stadium = {
+			Bearing = 30, Distance = 520,
+			Crates = {
+				{ Look = "Cooler", Loot = { WaterBottle = 3, FoodCan = 3 } },
+				{ Look = "Aidkit", Loot = { Medkit = 2, Torch = 2 } },
+				{ Look = "Locker", Loot = { Coins = 25, Scrap = 6 } },
+			},
+			Note = { Title = "Shelter log", Text = "STADIUM STORM SHELTER · MARCH 15: 212 of us in the stands. MARCH 20: Deepwell boats took 40 east, \"workers only\". MARCH 22: the crab came up through the field. Everyone out." },
+			Log = "The stadium gate is open. The team room is dry inside.",
+		},
+	},
 	-- Hank's camp (CampService, brother A 2026-12-09 "one closer with a starter NPC that helps"): the gas station owner
 	-- who stayed, on a lit plank float by Sunny Bay Gas (the closest place). Gives a new player Torches + tips.
 	CAMP = {
