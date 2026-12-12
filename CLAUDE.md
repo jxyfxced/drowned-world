@@ -95,6 +95,12 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
 - **Nothing is locked (brother A, 2026-12-09):** everything is available to do from the start; harder things are
   harder only through difficulty (tougher enemies, rarer materials, further away), never a level/day lock, a timer
   or a paywall. Details and the fun plan: `docs/design.md` §3b.
+  **Changed (brother A, 2026-12-12: "Change the rule"): "Nothing is locked. Some things have not happened yet."** A boss
+  or place may first appear after something happens in the run (Big Lid after the first storm night, Fin after the
+  crew's first big fish, Old Toot in every 3rd Raider Nest, Neon after the first saucer win; raider nests and crash
+  sites after their nights). The 16 places and Big Sal, Shellback and Iggy Rex stay open from the start. Still never a
+  level, grind, timer or paywall.
+
 - **Design calls are yours (brothers' decision, 2026-12-09):** don't wait on the brothers for game-design
   questions (damage, costs, balance, wording, layout). Pick the option that fits `docs/design.md` and the
   research, build it, and log it in `docs/decisions.md` (one line: question → choice → why → where to change
