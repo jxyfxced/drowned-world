@@ -22,6 +22,7 @@ PadMap.BUILT_IN = {
 	{ Key = K.ButtonX, Icon = "💬", Word = "Open / talk" }, -- ProximityPrompt's own controller button
 	{ Key = K.ButtonL3, Icon = "🏃", Word = "Run" }, -- Sprint.client: click the stick
 	{ Key = K.ButtonSelect, Icon = "👆", Word = "Pick screen buttons" }, -- Roblox's menu-button pointer
+	{ Key = K.DPadLeft, Icon = "🪑", Word = "Swap seat" }, -- in a boat (Boat.client, Config.BOAT_SEAT_SWAP)
 }
 
 -- Playing (Gamepad.client.luau).
@@ -66,6 +67,7 @@ PadMap.PC = {
 	{ Chip = "C", Icon = "💃", Word = "Dance" },
 	{ Chip = "T", Icon = "📍", Word = "Point" },
 	{ Chip = "P", Icon = "👥", Word = "Crew" },
+	{ Chip = "Z", Icon = "🪑", Word = "Swap seat" }, -- in a boat (Boat.client, Config.BOAT_SEAT_SWAP)
 }
 
 -- Phones and tablets (MobileHud.client.luau + Roblox's own stick and jump button).
@@ -78,6 +80,7 @@ PadMap.PHONE = {
 	{ Chip = "🏃", Icon = "🏃", Word = "Run" },
 	{ Chip = "🐦", Icon = "🐦", Word = "Gull" },
 	{ Chip = "📋", Icon = "🎒", Word = "Bag, log, crew" },
+	{ Chip = "🪑↔️", Icon = "🪑", Word = "Swap seat" },
 }
 
 local XBOX: { [Enum.KeyCode]: Label } = {

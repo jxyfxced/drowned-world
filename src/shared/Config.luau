@@ -760,6 +760,14 @@ local Config = {
 		FovKick = 7, -- degrees the driver's view widens for the burst
 		HintSeconds = 6, -- the driver's "how to drive" card shows this long, then the speed gauge has that spot
 	},
+	-- Seat swap (brother A 2026-12-11: "seat switching while driving"): while in a boat, one control moves you to the next
+	-- free seat (driver <-> passenger). PC Key, controller Pad, phone the 🪑↔️ button above jump (MobileHud). The client
+	-- sends only a seat number; BoatService checks you sit in that boat, are alive, the seat is free, and the cooldown.
+	BOAT_SEAT_SWAP = {
+		Key = Enum.KeyCode.Z, -- free on PC (C = dance, F = grab, Shift = boost, E/R = prompts)
+		Pad = Enum.KeyCode.DPadLeft, -- free on a controller (X = boost, Y = hit, B = drop, A = jump)
+		Cooldown = 0.6, -- seconds between two swaps
+	},
 	-- Spinning propellers (same list: "propeller on boats needs to spin"). The boat looks are one-piece Studio AI meshes,
 	-- so each boat with a propeller gets its own small spinning one (BoatService builds it, BoatView spins it, near the
 	-- camera only). At = centre from the Hull centre (studs; -Z is the bow), Radius = blade length, Blades = how many,

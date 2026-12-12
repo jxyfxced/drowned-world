@@ -12,6 +12,9 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
@@ -93,7 +96,47 @@ local function keyText(prompt: ProximityPrompt, inputType: Enum.ProximityPromptI
 	return if #name <= 2 then name else UserInputService:GetStringForKeyCode(prompt.KeyboardKeyCode)
 end
 
-local shown: { [ProximityPrompt]: BillboardGui } = {}
+local shown: { [ProximityPrompt]: GuiBase2d } = {}
+
+-- A boat's Drive / Ride prompt (BoatService) does not float in the world: on the seat it sat over your own character
+-- as you stepped up to the boat (brother A: "Ride button must not cover the player"). It shows at a fixed side spot
+-- instead: on a phone above-left of the big action button (clear of jump, Run / Gull and the stick), else at the
+-- bottom middle above the tool bar, where the driving card shows once you sit. Same bubble, same tap / key.
+local boatScreen = Instance.new("ScreenGui")
+boatScreen.Name = "BoatPrompt"
+boatScreen.ResetOnSpawn = false
+boatScreen.DisplayOrder = 4
+boatScreen.Parent = playerGui
+
+local function isBoatPrompt(prompt: ProximityPrompt): boolean
+	local seat = prompt.Parent
+	local boat = seat and seat.Parent
+	return (prompt.Name == "DrivePrompt" or prompt.Name == "RidePrompt") and boat ~= nil and boat:GetAttribute("Boat") ~= nil
+end
+
+-- Where the phone's bubble goes (screen pixels of the TouchGui), from Roblox's jump button like MobileHud's arc.
+local function phoneSpot(bubble: number): Vector2
+	local touchGui = playerGui:FindFirstChild("TouchGui")
+	if touchGui and touchGui:IsA("ScreenGui") then
+		boatScreen.IgnoreGuiInset = touchGui.IgnoreGuiInset
+	end
+	local frame = touchGui and touchGui:FindFirstChild("TouchControlFrame")
+	local jump = frame and frame:FindFirstChild("JumpButton")
+	local centre: Vector2, size: number
+	if jump and jump:IsA("GuiObject") and jump.AbsoluteSize.X > 0 then
+		centre, size = jump.AbsolutePosition + jump.AbsoluteSize / 2, jump.AbsoluteSize.X
+	else
+		local view = workspace.CurrentCamera.ViewportSize
+		local small = math.min(view.X, view.Y) <= 500
+		size = if small then 70 else 120
+		local fromEdge = if small then Vector2.new(95, 90) else Vector2.new(170, 210)
+		centre = Vector2.new(view.X - fromEdge.X + size / 2, view.Y - fromEdge.Y + size / 2)
+	end
+	-- the big main button sits straight left of jump (MobileHud); this goes up and left of it
+	local big = math.round(Config.MOBILE_HUD_BUTTON_SIZE * 1.45)
+	local mainX = centre.X - (size / 2 + Config.MOBILE_HUD_ARC_GAP + big / 2)
+	return Vector2.new(mainX - 30, centre.Y - (big / 2 + 12 + bubble / 2))
+end
 
 local function adorneeOf(prompt: ProximityPrompt): Instance?
 	local p = prompt.Parent
@@ -110,16 +153,35 @@ ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt, inp
 	local touch = inputType == Enum.ProximityPromptInputType.Touch
 	local hold = prompt.HoldDuration > 0
 	local box = if hold then RING else KEY + 4 -- the key area: ring + key for hold, just the key for press
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "PromptLook"
-	gui.Adornee = adorneeOf(prompt)
-	gui.AlwaysOnTop = true
-	gui.Active = touch
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.Size = UDim2.fromOffset(box + 136, math.max(box, 60))
-	gui.SizeOffset = Vector2.new(0.32, 0) -- the bubble sits on the thing, the word to its right
-	gui.StudsOffset = Vector3.new(0, 1.2, 0)
-	gui.ResetOnSpawn = false
+	local onBoat = isBoatPrompt(prompt)
+	local gui: GuiBase2d
+	if onBoat then
+		local spot = Instance.new("Frame") -- a fixed side spot on the screen, never over the player (see isBoatPrompt)
+		spot.Name = "PromptLook"
+		spot.BackgroundTransparency = 1
+		spot.Size = UDim2.fromOffset(box + 136, math.max(box, 60))
+		if touch then
+			local at = phoneSpot(box)
+			spot.AnchorPoint = Vector2.new(1, 0.5) -- the bubble's centre on the spot, the word to its left (below)
+			spot.Position = UDim2.fromOffset(math.round(at.X + box / 2), math.round(at.Y))
+		else
+			spot.AnchorPoint = Vector2.new(0.5, 1)
+			spot.Position = UDim2.new(0.5, 0, 1, -100)
+		end
+		gui = spot
+	else
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "PromptLook"
+		bb.Adornee = adorneeOf(prompt)
+		bb.AlwaysOnTop = true
+		bb.Active = touch
+		bb.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		bb.Size = UDim2.fromOffset(box + 136, math.max(box, 60))
+		bb.SizeOffset = Vector2.new(0.32, 0) -- the bubble sits on the thing, the word to its right
+		bb.StudsOffset = Vector3.new(0, 1.2, 0)
+		bb.ResetOnSpawn = false
+		gui = bb
+	end
 
 	local holder = Instance.new("Frame") -- ring + key pop together
 	holder.Name = "KeyArea"
@@ -168,6 +230,14 @@ ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt, inp
 	word.TextColor3 = Color3.new(1, 1, 1)
 	word.Text = prompt.ActionText
 	word.Parent = gui
+	if onBoat and touch then
+		-- phone: the bubble on the spot, the word to its LEFT (the right side has Run / Gull and jump)
+		holder.Position = UDim2.new(1, -box / 2, 0.5, 0)
+		word.AnchorPoint = Vector2.new(0, 0.5)
+		word.Position = UDim2.fromScale(0, 0.5)
+		word.TextXAlignment = Enum.TextXAlignment.Right
+		bubble.Text = if prompt.Name == "DrivePrompt" then "🚤" else "🪑"
+	end
 	local ink = Instance.new("UIStroke")
 	ink.Thickness = 3
 	ink.Color = INK
@@ -242,7 +312,7 @@ ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt, inp
 		c3:Disconnect()
 		c4:Disconnect()
 	end)
-	gui.Parent = playerGui
+	gui.Parent = if onBoat then boatScreen else playerGui
 	shown[prompt] = gui
 end)
 

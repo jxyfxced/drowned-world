@@ -22,6 +22,7 @@
 --    when you're that fast with something close ahead, and Boat.client shows "Slow down!".
 --  * Boost (boats with BOATS Boost = true): Remotes.BoatBoost asks; onBoost checks the driver and the cooldown and
 --    sets BoostUntil / BoostReady on the model; BoatSim runs faster until then (onDrive allows the higher speed).
+--  * Seat swap (Remotes.BoatSeat, Config.BOAT_SEAT_SWAP): a rider moves to another free seat of the same boat.
 --  * Propellers: addProp builds a small spinning prop (Config.BOAT_PROPS) over the mesh look; BoatView spins it.
 -- Tunables: Config.BOATS, BOAT_ORDER, BOAT_RETURN_SECONDS, BOAT_BOUNCE, BOAT_CRASH_*, BOAT_WARN_SECONDS,
 -- BOAT_SPRAY_FRACTION, BOAT_BOOST, BOAT_PROPS.
@@ -673,6 +674,59 @@ local function onBoost(player: Player, model: any)
 	b.model:SetAttribute("BoostReady", b.boostReady)
 end
 
+-- A boat's seats in a fixed order: 1 = the wheel (DriverSeat), then Seat1, Seat2, ... (BoatSeat remote numbers them).
+local function seatList(m: Model): { Seat | VehicleSeat }
+	local list: { Seat | VehicleSeat } = {}
+	local driver = m:FindFirstChild("DriverSeat")
+	if driver and driver:IsA("VehicleSeat") then
+		table.insert(list, driver)
+	end
+	local i = 1
+	while true do
+		local s = m:FindFirstChild(`Seat{i}`)
+		if not (s and s:IsA("Seat")) then
+			break
+		end
+		table.insert(list, s)
+		i += 1
+	end
+	return list
+end
+
+-- A rider asks to move to another seat of the boat they sit in (Config.BOAT_SEAT_SWAP). The client sends only a seat
+-- number; the boat is the one the server sees them sitting in. Alive, same boat, the seat free, not too often.
+local lastSwap: { [Player]: number } = {}
+local function onSeat(player: Player, index: any)
+	if typeof(index) ~= "number" or index ~= index or index % 1 ~= 0 or index < 1 or index > 8 then
+		return
+	end
+	local now = os.clock()
+	if now - (lastSwap[player] or 0) < Config.BOAT_SEAT_SWAP.Cooldown then
+		return
+	end
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then
+		return
+	end
+	local from = hum.SeatPart
+	local m = from and from.Parent
+	local b = if m and m:IsA("Model") then byModel[m :: Model] else nil
+	if not b or not from or RaftService.GetPlayRaft(player) ~= b.raft then
+		return -- not sitting in a crew boat
+	end
+	local to = seatList(b.model)[index]
+	if not to or to == from or to.Occupant ~= nil then
+		return
+	end
+	lastSwap[player] = now
+	local weld = from:FindFirstChild("SeatWeld")
+	if weld then
+		weld:Destroy() -- off the old seat (its Occupant clears: the boat's driver handler resets as on any exit)
+	end
+	to:Sit(hum)
+end
+
 -- The crew's boat of a kind (nil if they have none moored).
 function BoatService.Get(raft: Model, kind: string?): Model?
 	local list = boats[raft]
@@ -704,6 +758,13 @@ function BoatService.Init()
 	boostEvent.Name = "BoatBoost" -- driver -> server: (model) boost now, checked in onBoost
 	boostEvent.Parent = remotes
 	boostEvent.OnServerEvent:Connect(onBoost)
+	local seatEvent = Instance.new("RemoteEvent")
+	seatEvent.Name = "BoatSeat" -- rider -> server: (seat number) move me there, checked in onSeat
+	seatEvent.Parent = remotes
+	seatEvent.OnServerEvent:Connect(onSeat)
+	Players.PlayerRemoving:Connect(function(p)
+		lastSwap[p] = nil
+	end)
 end
 
 function BoatService.Start()
