@@ -57,6 +57,12 @@ RunService.Heartbeat:Connect(function(dt: number)
 		if not (lou and lou:IsA("Model")) then
 			continue
 		end
+		-- Sailing in or out, or away trading (TraderService TRADER_VISIT): leave him be, and take his spot again when
+		-- he's moored (the server puts the boat back exactly where it was).
+		if boat:GetAttribute("Away") ~= nil then
+			states[lou] = nil
+			continue
+		end
 		local s = states[lou]
 		if not s then
 			s = { home = lou:GetPivot(), near = false, last = -math.huge, track = nil }

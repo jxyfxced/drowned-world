@@ -1,13 +1,13 @@
 --!strict
 -- Easter egg: Old Gus and the cookie (brother A 2026-12-11; docs/story.md "Old Gus", Config.PEEK).
 -- Every crew town gets Old Gus on a roof far off to the EAST of the water tower (Config.PEEK.HomeBearing /
--- HomeDistance), sneaking his cookie jar into a crate. The binoculars start out pointing at the town, so you have to turn and
+-- HomeDistance), sneaking cookies from his big cookie jar. The binoculars start out pointing at the town, so you have to turn and
 -- look east to find him (brother A 2026-12-11: "the npc is further away you have to look east").
 -- Watch him through the water tower's binoculars (Binoculars.client, zoomed view) and keep him in the middle of the
 -- lens: the client asks ("Stare"), the server checks you really are at your tower's binoculars, then plays it out
 -- (brother A 2026-12-11: "he moves his head locking on to binoculars first then boom running, avoids obstacles all the
 -- way to you and have running animation"):
---   Busy (sneaky: hands in his crate, looks over his shoulders, ducks, peeks) -> Notice (stops, head looks left, right) -> turns round -> Locked (head snaps up onto you) ->
+--   Busy (eating cookies from his big jar, side-on to you: reach in, cookie up, three chomps, belly rub; see eating()) -> Notice (stops, head looks left, right) -> turns round -> Locked (head snaps up onto you) ->
 --   Mad (red eyes) -> Chase (runs with Roblox's run / swim moves, a path round things, a hop when stuck; pops up in
 --   front of you after ChaseMax) -> Offer (a grin, "Here's a cookie!", the scene with a Take button on your screen)
 --   -> taken: Happy, poof, home. Not taken: Follow (he follows you everywhere, "Cookie? 🍪" over his head, a
@@ -70,9 +70,61 @@ local function weld(a: BasePart, b: BasePart)
 	w.Parent = a
 end
 
--- His roof: the first flat roof out that way (east of the tower) that the binoculars can see; else a little plank
--- platform on the water there (a roof just under the sea line).
-local function findHome(tower: BasePart, eye: Vector3, toward: Vector3): CFrame
+-- Nothing in the way where his home goes (brother A 2026-12-12, on the islet with 2 palms: "he wasn't stuck just
+-- spawned there it look like"): no tree trunk, wall or prop inside the box his lean-to, stash and he stand in, and not
+-- on a palm islet or a tree's leaves. `ground` is the roof/floor he stands on (it may touch the box).
+local TREE_WORDS = { "tree", "palm", "trunk", "leaf", "leaves", "frond", "canopy", "bush" }
+local function treeish(inst: Instance): boolean
+	local at: Instance? = inst
+	while at and at ~= workspace do
+		local name = string.lower(at.Name)
+		for _, w in TREE_WORDS do
+			if string.find(name, w, 1, true) then
+				return true
+			end
+		end
+		if at.Name == "ChopIslets" then
+			return true
+		end
+		at = at.Parent
+	end
+	return false
+end
+
+local function clearAt(home: CFrame, ground: Instance?): boolean
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip: { Instance } = { folder, workspace.Terrain }
+	if ground then
+		table.insert(skip, ground)
+	end
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	params.FilterDescendantsInstances = skip
+	-- his lean-to, crate, stash and him: x -8..+2.5, z -4..+6.5 (home space), up to 7 studs high
+	local box = home * CFrame.new(-2.75, 3.8, 1.25)
+	for _, hit in workspace:GetPartBoundsInBox(box, Vector3.new(P.HomeClear + 10.5, 7, P.HomeClear + 10.5), params) do
+		if hit.Transparency < 0.95 or hit.CanCollide then
+			return false
+		end
+	end
+	-- and nothing tree-like close around (a palm's leaves reach over the next spot)
+	local near = workspace:GetPartBoundsInRadius(home.Position, P.HomeClear + 8, params)
+	for _, hit in near do
+		if treeish(hit) then
+			return false
+		end
+	end
+	return true
+end
+
+-- His roof: the first flat, clear roof out that way (east of the tower) that the binoculars can see; else a little
+-- plank platform on the water there (a roof just under the sea line), also at a clear spot.
+-- He stands side-on to the tower (+X of his home faces it): through the binoculars you see him and his jar in profile.
+local function findHome(tower: BasePart, eye: Vector3, toward: Vector3): (CFrame, Instance?)
 	local flat = Vector3.new(toward.X, 0, toward.Z).Unit
 	local side = flat:Cross(Vector3.yAxis)
 	local params = RaycastParams.new()
@@ -91,22 +143,36 @@ local function findHome(tower: BasePart, eye: Vector3, toward: Vector3): CFrame
 	params.FilterDescendantsInstances = skip
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local base = tower.Position
+	local function facing(spot: Vector3): CFrame
+		return CFrame.lookAt(spot, spot + side)
+	end
 	for _, d in P.HomeDistance do
 		for _, s in { 0, 26, -26 } do
 			local at = base + flat * d + side * s
 			local hit = workspace:Raycast(Vector3.new(at.X, waterY() + 160, at.Z), Vector3.new(0, -200, 0), params)
 			if hit and hit.Instance:IsA("BasePart") and hit.Normal.Y > 0.9 and hit.Position.Y > waterY() + 4
-				and hit.Material ~= Enum.Material.Water and hit.Instance.Size.X >= 8 and hit.Instance.Size.Z >= 8 then
+				and hit.Material ~= Enum.Material.Water and hit.Instance.Size.X >= 8 and hit.Instance.Size.Z >= 8
+				and not treeish(hit.Instance) then
 				local spot = hit.Position + Vector3.new(0, 0.1, 0)
 				local view = workspace:Raycast(eye, (spot + Vector3.new(0, 3, 0)) - eye, params)
-				if not view or (view.Position - spot).Magnitude < 6 then
-					return CFrame.lookAt(spot, spot - flat) -- he faces away from the tower (back to you at first)
+				if (not view or (view.Position - spot).Magnitude < 6) and clearAt(facing(spot), hit.Instance) then
+					return facing(spot), hit.Instance
 				end
 			end
 		end
 	end
+	-- no roof: a plank deck on open water, at the first of these spots with nothing in the way
+	for _, d in P.HomeDistance do
+		for _, s in { 0, 30, -30, 60, -60 } do
+			local at = base + flat * d + side * s
+			local home = facing(Vector3.new(at.X, waterY() + 1.2, at.Z))
+			if clearAt(home, nil) then
+				return home, nil
+			end
+		end
+	end
 	local at = base + flat * P.HomeDistance[1]
-	return CFrame.lookAt(Vector3.new(at.X, waterY() + 1.2, at.Z), Vector3.new(at.X, waterY() + 1.2, at.Z) - flat)
+	return facing(Vector3.new(at.X, waterY() + 1.2, at.Z)), nil
 end
 
 -- His bit of roof: a tarp lean-to, a crate, and his secret stash (an open crate and a cookie jar) (on a plank deck if there's no roof).
@@ -126,22 +192,36 @@ local function buildHome(raftName: string, home: CFrame): Model
 		part("Pole", Vector3.new(0.4, 4.6, 0.4), home * CFrame.new(x, 2.3, 1.6), wood, Enum.Material.Wood, m)
 	end
 	part("Crate", Vector3.new(2.4, 2.4, 2.4), home * CFrame.new(-5, 1.2, 4), Color3.fromRGB(170, 125, 75), Enum.Material.WoodPlanks, m)
-	-- his secret stash right in front of him (toward the binoculars): an open crate and his big cookie jar
-	part("StashCrate", Vector3.new(2.6, 2.2, 2.2), home * CFrame.new(0, 1.1, -2.7), Color3.fromRGB(165, 118, 70), Enum.Material.WoodPlanks, m)
-	local lid = part("StashLid", Vector3.new(2.6, 0.25, 2.2), home * CFrame.new(0, 2.6, -1.4) * CFrame.Angles(math.rad(-70), 0, 0), Color3.fromRGB(185, 135, 85), Enum.Material.WoodPlanks, m)
+	-- his cookie stash right in front of him (toward the binoculars): an open crate with a BIG cookie jar on it, sized
+	-- to read through the binoculars from far off (brother A 2026-12-12: "I can't really know what he's doing")
+	part("StashCrate", Vector3.new(2.6, 2.2, 2.2), home * CFrame.new(0, 1.1, -2.1), Color3.fromRGB(165, 118, 70), Enum.Material.WoodPlanks, m)
+	local lid = part("StashLid", Vector3.new(2.6, 0.25, 2.2), home * CFrame.new(0, 2.6, -0.8) * CFrame.Angles(math.rad(-70), 0, 0), Color3.fromRGB(185, 135, 85), Enum.Material.WoodPlanks, m)
 	lid.CanCollide = false
-	local jar = part("CookieJar", Vector3.new(1.5, 1.3, 1.3), home * CFrame.new(0, 2.85, -2.7) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(205, 235, 245), Enum.Material.Glass, m)
+	local jar = part("CookieJar", Vector3.new(2.3, 2, 2), home * CFrame.new(0.3, 3.35, -2.1) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(205, 235, 245), Enum.Material.Glass, m)
 	jar.Shape = Enum.PartType.Cylinder
-	jar.Transparency = 0.55
+	jar.Transparency = 0.45
 	jar.CanCollide = false
-	local cap = part("JarLid", Vector3.new(0.3, 1.35, 1.35), jar.CFrame * CFrame.new(0.85, 0, 0), Color3.fromRGB(215, 60, 55), Enum.Material.SmoothPlastic, m)
-	cap.Shape = Enum.PartType.Cylinder
+	local cap = part("JarLid", Vector3.new(0.35, 2.05, 2.05), home * CFrame.new(-1.6, 2.7, -2.1) * CFrame.Angles(0, 0, math.rad(70)), Color3.fromRGB(215, 60, 55), Enum.Material.SmoothPlastic, m)
+	cap.Shape = Enum.PartType.Cylinder -- the red lid lies tipped off to the side: the jar is open
 	cap.CanCollide = false
-	for i, y in { -0.4, 0, 0.35 } do -- cookies stacked inside
-		local c = part("Cookie", Vector3.new(0.18, 0.95, 0.95), jar.CFrame * CFrame.new(y, 0, 0) * CFrame.Angles(math.rad(i * 25), 0, 0), Color3.fromRGB(150, 92, 42), Enum.Material.Sand, m)
+	for i, y in { -0.65, -0.15, 0.35 } do -- big cookies stacked inside
+		local c = part("Cookie", Vector3.new(0.3, 1.5, 1.5), jar.CFrame * CFrame.new(y, 0, 0) * CFrame.Angles(math.rad(i * 25), 0, 0), Color3.fromRGB(196, 128, 62), Enum.Material.Sand, m)
 		c.Shape = Enum.PartType.Cylinder
 		c.CanCollide = false
 	end
+	-- a little sign on the crate so it reads as HIS jar
+	local sign = part("JarTag", Vector3.new(0.1, 1.2, 1.6), home * CFrame.new(1.36, 1.2, -2.1), Color3.fromRGB(250, 240, 210), Enum.Material.SmoothPlastic, m)
+	sign.CanCollide = false
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Right -- +X of his home faces the tower (findHome)
+	gui.LightInfluence = 0.3
+	gui.Parent = sign
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Text = "🍪"
+	t.TextScaled = true
+	t.Parent = gui
 	m.Parent = folder
 	return m
 end
@@ -378,8 +458,7 @@ local function goHome(g: Gus)
 	g.npc:SetAttribute("Target", nil)
 	g.offerTo = nil
 	g.taken = false
-	g.busy = false
-	hammering(g, true)
+	g.busy = false -- his cookie loop (eating) picks up again by itself
 end
 
 local function alive(player: Player): boolean
@@ -613,20 +692,104 @@ local function play(g: Gus, player: Player)
 	goHome(g)
 end
 
--- What he's up to (brother A 2026-12-12: "make the npc doing something suspect ... to make them want to look and zoom
--- in"): something sneaky from far off, and clean up close. He is hiding his cookie jar: hands in the crate, a glance
--- over each shoulder, ducks down behind the crate, peeks back up, ducks again. The punchline when he catches you
--- watching: the cookie he hands you comes out of that jar. Stops the moment he notices you (g.busy).
-local function sneaking(g: Gus)
-	local root = rootOf(g.npc)
+-- What he's up to (brother A 2026-12-12: "whatever the animation you're doing needs to look understandable. Right now,
+-- I can't really know what he's doing except looking around and ducking down"). One clear thing, big enough to read
+-- through the binoculars: he is sneaking cookies from his big jar. A quick glance over his shoulder, he reaches into
+-- the jar, a BIG cookie comes out in his hand, up to his mouth, three big chomps (crumbs fly, the cookie gets smaller,
+-- a 😋 bubble), a happy belly rub, then the next one. He stands side-on to the tower, so you see it all in profile.
+-- The punchline when he catches you watching: he hands you one of them. Stops the moment he notices you (g.busy).
+local function findJoint(npc: Model, limb: string, motor: string, parentPart: string, att: string): (Instance?, CFrame?)
+	local l = npc:FindFirstChild(limb)
+	local m = l and l:FindFirstChild(motor)
+	if m and m:IsA("Motor6D") then
+		return m, m.C0
+	end
+	local p = npc:FindFirstChild(parentPart)
+	local a = p and p:FindFirstChild(att)
+	if a and a:IsA("Attachment") then
+		return a, a.CFrame
+	end
+	return nil, nil
+end
+
+local function bend(joint: Instance?, base: CFrame?, cf: CFrame, seconds: number)
+	if not joint or not base then
+		return
+	end
+	local prop = if joint:IsA("Motor6D") then "C0" else "CFrame"
+	TweenService:Create(joint, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { [prop] = base * cf }):Play()
+end
+
+local function eating(g: Gus)
+	local npc = g.npc
+	local root = rootOf(npc)
+	local hand = npc:FindFirstChild("RightHand") :: BasePart?
+	local head = npc:FindFirstChild("Head") :: BasePart?
 	if not root then
 		return
 	end
 	local stand = root.CFrame
-	local function still(): boolean
-		return g.npc.Parent ~= nil and not g.busy and g.npc:GetAttribute("State") == "Busy"
+	local shoulder, shoulderBase = findJoint(npc, "RightUpperArm", "RightShoulder", "UpperTorso", "RightShoulderRigAttachment")
+	local elbow, elbowBase = findJoint(npc, "RightLowerArm", "RightElbow", "RightUpperArm", "RightElbowRigAttachment")
+	-- the cookie in his hand (hidden until he takes one out)
+	local COOKIE = Vector3.new(0.35, 1.7, 1.7)
+	local cookie: Part? = nil
+	local crumbs: ParticleEmitter? = nil
+	if hand then
+		local c = part("HandCookie", COOKIE, hand.CFrame * CFrame.new(0, -0.55, -0.35), Color3.fromRGB(196, 128, 62), Enum.Material.Sand, npc)
+		c.Shape = Enum.PartType.Cylinder
+		c.Anchored = false
+		c.CanCollide = false
+		c.CanQuery = false
+		c.Massless = true
+		c.Transparency = 1
+		weld(hand, c)
+		local e = Instance.new("ParticleEmitter")
+		e.Color = ColorSequence.new(Color3.fromRGB(150, 92, 42))
+		e.Size = NumberSequence.new(0.25, 0.1)
+		e.Lifetime = NumberRange.new(0.5, 0.8)
+		e.Speed = NumberRange.new(3, 6)
+		e.SpreadAngle = Vector2.new(60, 60)
+		e.Acceleration = Vector3.new(0, -25, 0)
+		e.Rate = 0
+		e.Parent = c
+		cookie, crumbs = c, e
 	end
-	local function hold(seconds: number): boolean -- wait, but give up at once if he's no longer sneaking
+	local munch: Sound? = nil
+	local bubble: BillboardGui? = nil
+	if head then
+		local eat = (Config.AUDIO_SFX :: any).Eat
+		local snd = Instance.new("Sound")
+		snd.Name = "Munch"
+		snd.SoundId = if type(eat) == "table" then eat.Id else ""
+		snd.Volume = 0.8
+		snd.RollOffMaxDistance = 60
+		snd.Parent = head
+		munch = snd
+		local b = Instance.new("BillboardGui")
+		b.Name = "YumBubble"
+		b.Size = UDim2.fromScale(4, 2.4) -- studs: grows with the binocular zoom, reads from far off
+		b.StudsOffset = Vector3.new(0, 3.6, 0)
+		b.MaxDistance = 700
+		b.LightInfluence = 0
+		b.Enabled = false
+		b.Parent = head
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundColor3 = Color3.new(1, 1, 1)
+		l.Text = "😋🍪"
+		l.TextScaled = true
+		l.Parent = b
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.45, 0)
+		corner.Parent = l
+		bubble = b
+	end
+	local happy = false
+	local function still(): boolean
+		return npc.Parent ~= nil and not g.busy and npc:GetAttribute("State") == "Busy"
+	end
+	local function hold(seconds: number): boolean -- wait, but give up at once if he's no longer at it
 		local t = 0
 		while t < seconds do
 			if not still() then
@@ -636,52 +799,115 @@ local function sneaking(g: Gus)
 		end
 		return still()
 	end
-	local function crouch(depth: number, seconds: number)
-		TweenService:Create(root, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { CFrame = stand * CFrame.new(0, -depth, 0) }):Play()
+	local function arm(sh: CFrame, el: CFrame, seconds: number)
+		bend(shoulder, shoulderBase, sh, seconds)
+		bend(elbow, elbowBase, el, seconds)
 	end
+	local function putAway() -- straight back to standing: no cookie, arms down
+		arm(CFrame.identity, CFrame.identity, 0.1)
+		if cookie then
+			cookie.Transparency = 1
+			cookie.Size = COOKIE
+		end
+		if bubble then
+			bubble.Enabled = false
+		end
+		if happy then
+			happy = false
+			setFace(npc, nil)
+		end
+	end
+	local REACH = CFrame.Angles(math.rad(75), 0, 0) -- arm out and down into the jar in front of him
+	local MOUTH = CFrame.Angles(0, math.rad(25), 0) * CFrame.Angles(math.rad(105), 0, 0) -- hand up in front of his face
+	local BELLY = CFrame.Angles(0, math.rad(45), 0) * CFrame.Angles(math.rad(30), 0, 0)
 	task.spawn(function()
-		while g.npc.Parent do
+		while npc.Parent do
 			if not still() then
+				putAway()
 				root.CFrame = stand -- caught: stand straight up for the turn round
 				repeat
 					task.wait(0.3)
-				until not g.npc.Parent or still()
-				if not g.npc.Parent then
+				until not npc.Parent or still()
+				if not npc.Parent then
 					return
 				end
 				stand = root.CFrame
-				hammering(g, true)
 			end
-			local torso = g.npc:FindFirstChild("UpperTorso") :: BasePart?
-			local ok = hold(2.4 + math.random()) -- hands in the crate
-			if ok and torso then -- what was that? a look over one shoulder, then the other
-				hammering(g, false)
-				lookAt(g, torso.Position + torso.CFrame.RightVector * -10 + torso.CFrame.LookVector * -4, 0.35)
+			local torso = npc:FindFirstChild("UpperTorso") :: BasePart?
+			-- a quick, sneaky look over his shoulder (away from you): is anyone watching?
+			local ok = hold(1.2 + math.random())
+			if ok and torso then
+				lookAt(g, torso.Position - torso.CFrame.RightVector * 10 - torso.CFrame.LookVector * 3, 0.3)
+				ok = hold(0.8)
+				lookAt(g, nil, 0.25)
+			end
+			-- reach into the jar...
+			if ok then
+				TweenService:Create(root, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { CFrame = stand * CFrame.Angles(math.rad(-14), 0, 0) }):Play()
+				arm(REACH, CFrame.Angles(math.rad(15), 0, 0), 0.35)
 				ok = hold(0.7)
-				if ok then
-					lookAt(g, torso.Position + torso.CFrame.RightVector * 10 + torso.CFrame.LookVector * -4, 0.4)
-					ok = hold(0.7)
+			end
+			-- ...a big cookie comes out, up to his mouth...
+			if ok then
+				if cookie then
+					cookie.Size = COOKIE
+					cookie.Transparency = 0
+				end
+				TweenService:Create(root, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { CFrame = stand }):Play()
+				arm(MOUTH, CFrame.Angles(math.rad(80), 0, 0), 0.4)
+				ok = hold(0.5)
+			end
+			-- ...three big chomps
+			for bite = 1, 3 do
+				if not ok then
+					break
+				end
+				if bubble then
+					bubble.Enabled = true
+				end
+				bend(g.neck, g.neckBase, CFrame.Angles(math.rad(-18), 0, 0), 0.12)
+				task.wait(0.12)
+				bend(g.neck, g.neckBase, CFrame.Angles(math.rad(8), 0, 0), 0.18)
+				if crumbs then
+					crumbs:Emit(10)
+				end
+				if munch then
+					munch:Play()
+				end
+				if cookie then
+					cookie.Size = COOKIE * Vector3.new(1, 1 - bite * 0.27, 1 - bite * 0.27)
+					if bite == 3 then
+						cookie.Transparency = 1
+					end
+				end
+				ok = hold(0.45)
+			end
+			lookAt(g, nil, 0.2)
+			-- yum: a happy belly rub
+			if ok then
+				if bubble then
+					bubble.Enabled = false
+				end
+				happy = true
+				setFace(npc, "Happy")
+				for _ = 1, 2 do
+					arm(BELLY, CFrame.Angles(math.rad(80), 0, 0), 0.25)
+					ok = hold(0.3)
+					if not ok then
+						break
+					end
+					arm(BELLY * CFrame.Angles(0, math.rad(-15), 0), CFrame.Angles(math.rad(70), 0, 0), 0.25)
+					ok = hold(0.3)
+					if not ok then
+						break
+					end
 				end
 			end
-			if ok then -- duck behind the crate...
-				lookAt(g, nil, 0.2)
-				crouch(1.6, 0.22)
-				ok = hold(1.1)
-			end
-			if ok and torso then -- ...peek up over it, straight out at the sea (and at you)...
-				crouch(0.7, 0.35)
-				lookAt(g, torso.Position + torso.CFrame.LookVector * 30 + Vector3.new(0, 3, 0), 0.3)
-				ok = hold(0.9)
-			end
-			if ok then -- ...down again, then back to it as if nothing happened
-				crouch(1.6, 0.18)
-				ok = hold(0.8)
-			end
-			lookAt(g, nil, 0.25)
-			crouch(0, 0.3)
 			if ok then
-				hold(0.35)
-				hammering(g, true)
+				arm(CFrame.identity, CFrame.identity, 0.35)
+				happy = false
+				setFace(npc, nil)
+				hold(0.8 + math.random())
 			end
 		end
 	end)
@@ -691,7 +917,7 @@ local function makeGus(raftName: string, tower: BasePart, toward: Vector3)
 	if gusOf[raftName] then
 		return
 	end
-	local home = findHome(tower, tower.Position + Vector3.new(0, 0.6, 0), toward)
+	local home, ground = findHome(tower, tower.Position + Vector3.new(0, 0.6, 0), toward)
 	local npc = ActorService.Get(P.Name)
 	if not npc then
 		return
@@ -762,8 +988,31 @@ local function makeGus(raftName: string, tower: BasePart, toward: Vector3)
 	prompt.Triggered:Connect(function(player)
 		onTake(g, player)
 	end)
-	hammering(g, true)
-	sneaking(g)
+	eating(g)
+	-- The palm islets and other props may be built a little after him: look again once; if something now stands in
+	-- his spot, he and his home move to a clear one (between bites, never while he's after you).
+	task.delay(P.RecheckSeconds, function()
+		if gusOf[raftName] ~= g or not tower.Parent or clearAt(g.home, ground) then
+			return
+		end
+		while g.busy and npc.Parent do
+			task.wait(2)
+		end
+		if not npc.Parent then
+			return
+		end
+		local newHome = findHome(tower, tower.Position + Vector3.new(0, 0.6, 0), toward)
+		local old = folder:FindFirstChild(`GusHome_{raftName}`)
+		if old then
+			old:Destroy()
+		end
+		buildHome(raftName, newHome)
+		g.home = newHome
+		npc:SetAttribute("State", "Moving") -- his loop stands him up straight first
+		task.wait(0.4)
+		npc:PivotTo(newHome * CFrame.new(0, 3, 0))
+		npc:SetAttribute("State", "Busy")
+	end)
 end
 
 -- A crew town's landmarks were built (ExploreService): find its water tower's binoculars, put Gus out that way.

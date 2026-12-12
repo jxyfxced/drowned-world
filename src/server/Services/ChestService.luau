@@ -46,15 +46,27 @@ local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 	return p
 end
 
+local function lidOpenCFrame(base: BasePart, lid: BasePart): CFrame
+	local top = base.CFrame * CFrame.new(0, base.Size.Y / 2, base.Size.Z / 2)
+	return top * CFrame.Angles(math.rad(-100), 0, 0) * CFrame.new(0, lid.Size.Y / 2, -lid.Size.Z / 2)
+end
+
 local function setOpen(chest: Model, open: boolean)
 	chest:SetAttribute("Open", open)
 	local lid = chest:FindFirstChild("Lid") :: BasePart?
 	local base = chest:FindFirstChild("Base") :: BasePart?
 	if lid and base then
-		local top = base.CFrame * CFrame.new(0, base.Size.Y / 2, base.Size.Z / 2)
-		lid.CFrame = if open
-			then top * CFrame.Angles(math.rad(-100), 0, 0) * CFrame.new(0, lid.Size.Y / 2, -lid.Size.Z / 2)
-			else base.CFrame * CFrame.new(0, base.Size.Y / 2 + lid.Size.Y / 2, 0)
+		if open then
+			-- ChestOpen.client swings the lid open (hinge tween + sparkle); the server's lid follows a beat later,
+			-- so the swing isn't cut short and late joiners still see it open.
+			task.delay(Config.CHEST_LID_SECONDS + 0.1, function()
+				if chest:GetAttribute("Open") == true and lid.Parent then
+					lid.CFrame = lidOpenCFrame(base, lid)
+				end
+			end)
+		else
+			lid.CFrame = base.CFrame * CFrame.new(0, base.Size.Y / 2 + lid.Size.Y / 2, 0)
+		end
 	end
 	local glow = chest:FindFirstChild("Glow", true)
 	if glow and glow:IsA("PointLight") then
@@ -78,6 +90,7 @@ local function open(player: Player, chest: Model, raft: Model)
 	if not tier then
 		return
 	end
+	chest:SetAttribute("OpenedBy", player.UserId)
 	setOpen(chest, true)
 	local coins = rng:NextInteger(tier.Coins[1], tier.Coins[2])
 	local at = chest:GetPivot().Position

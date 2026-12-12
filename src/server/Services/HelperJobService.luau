@@ -189,11 +189,11 @@ local function work(crew: Instance, raft: Model, npc: Model, job: any): { Player
 		end
 		return helped
 	elseif job.Kind == "Fuel" then
-		local fuel = (raft:GetAttribute("FireFuel") :: number?) or 0
-		if fuel < Config.FIRE_MAX_FUEL * job.Below then
-			raft:SetAttribute("FireFuel", math.min(Config.FIRE_MAX_FUEL, fuel + amount))
+		-- He walks a log from his box over and tosses it in (SupplyBenchService.HelperStoke: the same flare-up a
+		-- player's throw gets). No pop here: the fire's flare is the feedback, and he isn't idle while he walks.
+		local SupplyBenchService = require(script.Parent:WaitForChild("SupplyBenchService")) :: any
+		if SupplyBenchService.HelperStoke(raft, npc, amount, job.Below) then
 			useBox(crew, job.Use)
-			helped = nearCrew(raft, at)
 		end
 		return helped
 	elseif job.Kind == "Fish" then

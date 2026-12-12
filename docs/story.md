@@ -252,6 +252,7 @@ School, the Mall, the missing people) faster than swimming, and how you get home
 Two more come from the same drowned marina (brother A: "couple different boats, something they have in Florida"): a rental Jet Ski from the beach hut (fast, two riders) and a swamp-tour Airboat from the Gator Golf tour dock (a big fan, four seats, it slides in turns). Better boats take a hotter fire to fix: the Workbench needs fire level 2, 3 and 4.
 
 ### Captain Lou's swap boat (the shop; A-AI 2026-12-10, brother A: "shops shouldn't be from missing NPCs")
+- **2026-12-12: Lou comes and goes.** He is a trader, so he trades up and down the coast: two days moored by your raft, then one day away (he sails out at dawn and back in the next dawn, horn and all). While he's gone his orange buoy shows ⛵ and a ☀️ for each sunrise until he's back. His stall got a red-and-white awning and better deals.
 Lou Batiste ran the shrimp boat *Miss Sunny* out of the Sunny Bay marina. He was out on the water when the sea came
 up, so his boat floated instead of sinking, and now he putters between the rafts swapping what he salvages (planks,
 rope, torches, air tanks, medkits) for the old town's coins that wash out of the drowned cash registers and safes.
@@ -712,6 +713,7 @@ Three tall landmarks in every crew's town, each with a climb, a view and one dat
   east. We're going. — Pastor Ray & 12 others." Clue: the same radio you hear; others went east before you. Ring the bell.
 
 ## Easter egg: Old Gus and the cookie (A-AI 2026-12-11, brother A's idea)
+- **2026-12-12 update:** what you see through the binoculars is clear now: Old Gus, side-on, sneaking BIG cookies from his open jar (reach in, chomp chomp chomp, crumbs, a happy belly rub, a 😋 bubble). He was eating your cookies all along, so the one he hands you is from that jar. His spot is always clear (never inside a palm).
 Brother A: "you look at a npc through binoculars zoom in while they are doing wtv they are doing, then they look around
 ... then they lock on to you ... face turn mad eyes red then they run to you ... even swim ... until they get close and a
 cutscene happens and he says 'hey seen you looking there (with happy face) here's a cookie' and after cutscene he
