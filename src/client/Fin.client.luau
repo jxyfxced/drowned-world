@@ -116,7 +116,10 @@ type Look = {
 	speed: number,
 	phase: number,
 	net: BasePart,
+	netTex: { Texture },
+	netOn: boolean,
 	glow: BasePart,
+	light: PointLight,
 	arrow: BillboardGui,
 	stars: { BasePart },
 	bubbleAt: BasePart,
@@ -129,6 +132,7 @@ type Look = {
 }
 
 local looks: { [Model]: Look } = {}
+local pending: { [Instance]: boolean } = {}
 
 local function kindOf(name: string): string
 	if name == "tail" then
@@ -187,6 +191,7 @@ local function buildLook(lair: Model): Look?
 	-- The net he gets tangled in: a see-through box with the net pattern on every side.
 	local net = newPart("Net", WANT * 1.08, Color3.new(1, 1, 1))
 	net.Transparency = 1
+	local netTex: { Texture } = {}
 	for _, face in { Enum.NormalId.Top, Enum.NormalId.Bottom, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Front, Enum.NormalId.Back } do
 		local t = Instance.new("Texture")
 		t.Texture = "rbxassetid://13537433913"
@@ -195,6 +200,7 @@ local function buildLook(lair: Model): Look?
 		t.Color3 = Color3.fromRGB(120, 90, 50)
 		t.Transparency = 1
 		t.Parent = net
+		table.insert(netTex, t)
 	end
 	net.Parent = model
 	-- The pink gill glow and its arrow.
@@ -255,17 +261,19 @@ local function buildLook(lair: Model): Look?
 	model.Parent = looksFolder
 	return {
 		lair = lair, fin = fin, box = box, gill = gill, model = model, pieces = pieces, cf = nil, lastPos = nil,
-		speed = 0, phase = 0, net = net, glow = glow, arrow = arrow, stars = stars, bubbleAt = bubbleAt,
+		speed = 0, phase = 0, net = net, netTex = netTex, netOn = false, glow = glow, light = light, arrow = arrow, stars = stars, bubbleAt = bubbleAt,
 		bubbles = bubbles, bulge = bulge, nextRipple = 0, hidden = false, frame = 0, lastMove = nil,
 	}
 end
 
 local function addLair(lair: Instance)
-	if not lair:IsA("Model") or looks[lair] then
+	if not lair:IsA("Model") or looks[lair] or pending[lair] then
 		return
 	end
+	pending[lair] = true
 	task.spawn(function()
 		local look = buildLook(lair)
+		pending[lair] = nil
 		if look and lair.Parent then
 			looks[lair] = look
 		elseif look then
@@ -398,12 +406,10 @@ local function pose(look: Look, dt: number, now: number, near: boolean)
 
 	-- Net while tangled / belly up.
 	local netOn = move == "Tangled" or move == "Belly"
-	for _, tex in look.net:GetChildren() do
-		if tex:IsA("Texture") then
-			local want = if netOn then 0.15 else 1
-			if tex.Transparency ~= want then
-				tex.Transparency = want
-			end
+	if netOn ~= look.netOn then
+		look.netOn = netOn
+		for _, tex in look.netTex do
+			tex.Transparency = if netOn then 0.15 else 1
 		end
 	end
 	if netOn then
@@ -417,9 +423,8 @@ local function pose(look: Look, dt: number, now: number, near: boolean)
 	look.glow.Transparency = if open then 0.1 else 1
 	look.arrow.Enabled = open
 	look.arrow.StudsOffsetWorldSpace = Vector3.new(0, 3.5 + math.abs(math.sin(now * 5)) * 1.2, 0)
-	local light = look.glow:FindFirstChildOfClass("PointLight")
-	if light then
-		light.Enabled = open
+	if look.light.Enabled ~= open then
+		look.light.Enabled = open
 	end
 	if open then
 		local s = 2.2 + math.sin(now * 8) * 0.35

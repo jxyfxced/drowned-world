@@ -591,8 +591,9 @@ All are Hollow-changed animals, funny-scary, no gore; they swim off when beaten 
 
 ### Fin, the backyard pool shark (Act I biome boss; built 2026-12-11, FinService)
 - **What happened:** the surge on day 1 pushed sea water up Palm Street and over the Marlowes' backyard fence. A young
-  bull shark came with it (bull sharks really swim up rivers and into flooded streets after hurricanes; the Day 3
-  emergency radio says it: "Bull sharks reported in flooded neighbourhoods. Stay out of standing water."). The water
+  bull shark came with it (bull sharks really swim up rivers and into flooded streets after hurricanes; the evidence in game: when his
+  fight starts, the Ship's Log gets the old day-3 radio warning, "Bull sharks in flooded streets. Stay out of standing
+  water." (Config.FIN.RadioLog)). The water
   went down a little and left him in the pool, the one warm, glowing, quiet place he could find. Hollow water turned
   him big and very bright, but not mean: he thinks the pool is his stage. The neighbour kid painted the sign on the
   lifeguard chair: "NO SWIMMING! SHARK IN POOL". The kids named him Fin.

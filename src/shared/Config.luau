@@ -2465,6 +2465,7 @@ local Config = {
 		IntroCutscene = "Fin",
 		Reward = { Plank = 12, Scrap = 8, Plastic = 8, Rope = 4 },
 		LogEntry = "Palm Street pool. Fin the shark: beaten! He sulks in the deep end now.",
+		RadioLog = "Old radio, day 3: \"Bull sharks in flooded streets. Stay out of standing water.\" One got stuck in a pool.",
 		WinLine = "Fin: \"Okay, okay... you win the pool.\"",
 	},
 	-- Gear (GearService, docs/gear.md; brother A 2026-12-09 "starter weapon, all weapons and damage, all armor").

@@ -79,6 +79,7 @@ type Pool = {
 	token: number,
 	saidLow: boolean,
 	telegraphs: { BasePart },
+	beatConn: RBXScriptConnection?,
 }
 
 local folder: Folder
@@ -351,7 +352,8 @@ local function charge(pool: Pool, my: number, target: BasePart)
 	pool.fin:SetAttribute("LaneFrom", from)
 	pool.fin:SetAttribute("LaneTo", to)
 	setMove(pool, "Tell")
-	local mark = strip(pool, from, to, C.ChargeWidth)
+	local reach = C.Size.Z / 2 + 1 -- his body sticks out past the lane ends: the red strip shows all of it
+	local mark = strip(pool, from - dir * reach, to + dir * reach, C.ChargeWidth)
 	say(pool, "Attack")
 	local back = from - dir * 1.5
 	if not hold(pool, my, C.Telegraph, function(dt)
@@ -372,7 +374,7 @@ local function charge(pool: Pool, my: number, target: BasePart)
 			local root = aliveRoot(p)
 			if root and nearWater(root) then
 				local rel = flat(root.Position - pool.pos)
-				if math.abs(rel:Dot(side)) <= C.ChargeWidth / 2 + 1 and math.abs(rel:Dot(dir)) <= C.Size.Z / 2 + 1 then
+				if math.abs(rel:Dot(side)) <= C.ChargeWidth / 2 + 0.5 and math.abs(rel:Dot(dir)) <= reach then
 					local away = if rel:Dot(side) >= 0 then side else -side
 					hurt(pool, p, C.ChargeDamage, (away + dir).Unit * C.ChargePush + Vector3.new(0, 18, 0), hitSet)
 				end
@@ -708,7 +710,7 @@ local function onRequest(player: Player, action: any)
 	if phase > pool.phase then
 		pool.phase = phase
 		pool.sulk = true
-		pool.fin:SetAttribute("Phase", phase)
+		pool.fin:SetAttribute("FinPhase", phase) -- not "Phase": BossBar paints Phase 2 orange (a boss back from 0)
 	end
 	if not pool.saidLow and pool.health <= pool.maxHealth * BossVoices.LowShare then
 		pool.saidLow = true
@@ -728,7 +730,7 @@ local function reset(pool: Pool)
 	pool.roll, pool.pitch = 0, 0
 	pool.phase, pool.step = 1, 0
 	pool.health = pool.maxHealth
-	pool.fin:SetAttribute("Phase", nil)
+	pool.fin:SetAttribute("FinPhase", nil)
 	pool.fin:SetAttribute("LaneFrom", nil)
 	pool.fin:SetAttribute("LaneTo", nil)
 	setState(pool, "Sleep")
@@ -748,6 +750,10 @@ local function startFight(pool: Pool)
 	setMove(pool, "Circle")
 	for _, p in fighters(pool) do
 		remote:FireClient(p, "Sting")
+		if p:GetAttribute("FinHeard") ~= true then
+			p:SetAttribute("FinHeard", true) -- once per server visit: the radio warning that explains him (story.md §4b)
+			ShipsLogService.AddEntry(p, C.RadioLog)
+		end
 	end
 	say(pool, "Wake")
 end
@@ -1077,7 +1083,7 @@ local function build(raft: Model): Pool?
 	setMove(pool, "Circle")
 	place(pool)
 	-- A new run (Beat_Fin cleared): he is back in his pool, ready again.
-	raft:GetAttributeChangedSignal("Beat_Fin"):Connect(function()
+	pool.beatConn = raft:GetAttributeChangedSignal("Beat_Fin"):Connect(function()
 		if raft:GetAttribute("Beat_Fin") == nil and pool.state == "Won" then
 			reset(pool)
 			pool.retryAt = 0
@@ -1102,6 +1108,9 @@ local function drop(raft: Model)
 	if pool then
 		pool.token += 1
 		pool.state = "Gone"
+		if pool.beatConn then
+			pool.beatConn:Disconnect()
+		end
 		pool.lair:Destroy()
 		pools[raft] = nil
 	end
