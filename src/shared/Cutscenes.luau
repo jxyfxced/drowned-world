@@ -77,80 +77,80 @@ Cutscenes.Defs = {
 		Shots = {
 			-- Arrival (story.md Act I "Arrival"): it swats a dolphin out of the air on its way in (CutsceneSets DolphinSnap)
 			(function(): Shot
-				local s = shot(Vector3.new(26, 12, -46), Vector3.new(18, 15, -38), Vector3.new(-40, 40, 60), 4.5, "It swats a dolphin out of the air!")
+				local s = shot(Vector3.new(26, 12, -46), Vector3.new(18, 15, -38), Vector3.new(-40, 40, 60), 3.5, "It swats a dolphin out of the air!")
 				s.Set = "DolphinSnap"
 				s.At = Vector3.new(-55, 0, 64)
 				s.Fov = 75
 				return s
 			end)(),
-			shot(Vector3.new(0, 34, -118), Vector3.new(0, 30, -90), Vector3.new(0, 30, 114), 4, "Old stadium. Scoreboard stuck on MARCH 14."),
-			shot(Vector3.new(-46, 26, 30), Vector3.new(-36, 23, 42), Vector3.new(0, 34, 114), 4, "That's no scoreboard. It's a mimic!", "Juno (radio)"),
+			shot(Vector3.new(0, 34, -118), Vector3.new(0, 30, -90), Vector3.new(0, 30, 114), 2.5, "Old stadium. Scoreboard stuck on MARCH 14."),
+			shot(Vector3.new(-46, 26, 30), Vector3.new(-36, 23, 42), Vector3.new(0, 34, 114), 2.5, "That's no scoreboard. It's a mimic!", "Juno (radio)"),
 			-- your crew on the deck, looking up at it (story.md §6 "Your crew in the movie")
-			withSet(shot(Vector3.new(5, 7.5, -15), Vector3.new(3, 6.8, -12), Vector3.new(0, 22, 100), 4, "THE SCOREBOARD! Dodge red. Hit glowing boxes!"), "CrewReady", Vector3.new(0, 0, -5)),
+			withSet(shot(Vector3.new(5, 7.5, -15), Vector3.new(3, 6.8, -12), Vector3.new(0, 22, 100), 3, "THE SCOREBOARD! Dodge red. Hit glowing boxes!"), "CrewReady", Vector3.new(0, 0, -5)),
 		},
 	},
 	-- Hood boss intro (story.md "Palmetto Courts"). Anchor = Big Sal's spot on his roof, facing the raft side (-Z).
 	HoodBoss = {
 		Shots = {
 			-- Brother A 2026-12-10: the boss is busy until he spots you. Shots 1-2 he waters his plants (HOOD_BOSS
-			-- NoticeDelay = 6 s), shot 3 he spots the crew (❗, Notice animation), shot 4 the tip.
-			shot(Vector3.new(-40, 26, -70), Vector3.new(-20, 18, -50), Vector3.new(0, 6, 0), 3.5, "Shh! Big Sal is busy..."),
-			shot(Vector3.new(14, 9, -12), Vector3.new(10, 8.5, -9), Vector3.new(0, 7, 0), 2.5, "🎵 La la la, my crates... 🎵", "Big Sal"),
-			shot(Vector3.new(4, 9, -20), Vector3.new(2, 8, -14), Vector3.new(0, 8, 0), 3, "HEY! Nobody takes my crates!", "Big Sal"),
-			shot(Vector3.new(-8, 12, 14), Vector3.new(-4, 11, 10), Vector3.new(0, 8, 0), 3, "Dodge red. Hit the glowing valve!"),
+			-- NoticeDelay = 4.5 s), shot 3 he spots the crew (❗, Notice animation), shot 4 the tip.
+			shot(Vector3.new(-40, 26, -70), Vector3.new(-20, 18, -50), Vector3.new(0, 6, 0), 2.5, "Shh! Big Sal is busy..."),
+			shot(Vector3.new(14, 9, -12), Vector3.new(10, 8.5, -9), Vector3.new(0, 7, 0), 2, "🎵 La la la, my crates... 🎵", "Big Sal"),
+			shot(Vector3.new(4, 9, -20), Vector3.new(2, 8, -14), Vector3.new(0, 8, 0), 2.5, "HEY! Nobody takes my crates!", "Big Sal"),
+			shot(Vector3.new(-8, 12, 14), Vector3.new(-4, 11, 10), Vector3.new(0, 8, 0), 2.5, "Dodge red. Hit the glowing valve!"),
 		},
 	},
 	-- Big Sal's comeback (HoodBossService, Config HOOD_BOSS.Comeback): he drinks from his tank and gets back up.
 	HoodBossRise = {
 		Shots = {
-			shot(Vector3.new(0, 10, -20), Vector3.new(0, 8, -13), Vector3.new(0, 7, 0), 2.5, "Sal drinks from his water tank...", "Big Sal"),
-			shot(Vector3.new(-15, 5, -9), Vector3.new(-10, 13, -15), Vector3.new(0, 9, 0), 2.5, "He's back up! Hit the valve again!"),
+			shot(Vector3.new(0, 10, -20), Vector3.new(0, 8, -13), Vector3.new(0, 7, 0), 2, "Sal drinks from his water tank...", "Big Sal"),
+			shot(Vector3.new(-15, 5, -9), Vector3.new(-10, 13, -15), Vector3.new(0, 9, 0), 2, "He's back up! Hit the valve again!"),
 		},
 	},
 	-- Act I boss beaten: the board goes dark and sinks.
 	-- The board goes dark; under the sea it sinks into the deep while the Deepwell badge floats up past you (story.md
 	-- §6 "Underwater shots"); then your crew cheers on the raft. The landmark starts to sink at SinkAt (BossService).
 	BossWin1 = {
-		SinkAt = 3.5,
+		SinkAt = 2.5,
 		Shots = {
-			shot(Vector3.new(-30, 20, 40), Vector3.new(-10, 14, 50), Vector3.new(0, 26, 114), 3.5, "It's dark! The scoreboard goes out."),
-			withSet(shot(Vector3.new(-50, -11, 38), Vector3.new(-42, -15, 50), Vector3.new(-10, -20, 96), 4.5, "It sinks deep. A badge floats up!"), "BadgeRise", Vector3.new(-30, 0, 100), 70),
-			withSet(shot(Vector3.new(4, 9, -19), Vector3.new(1.5, 8, -15), Vector3.new(0, 3.5, -5), 4, "Scoreboard down! Next: day 100!", "Juno (radio)"), "CrewCheer", Vector3.new(0, 0, -5), 60),
+			shot(Vector3.new(-30, 20, 40), Vector3.new(-10, 14, 50), Vector3.new(0, 26, 114), 2.5, "It's dark! The scoreboard goes out."),
+			withSet(shot(Vector3.new(-50, -11, 38), Vector3.new(-42, -15, 50), Vector3.new(-10, -20, 96), 3.5, "It sinks deep. A badge floats up!"), "BadgeRise", Vector3.new(-30, 0, 100), 70),
+			withSet(shot(Vector3.new(4, 9, -19), Vector3.new(1.5, 8, -15), Vector3.new(0, 3.5, -5), 3, "Scoreboard down! Next: day 100!", "Juno (radio)"), "CrewCheer", Vector3.new(0, 0, -5), 60),
 		},
 	},
 	-- Day 100 boss intro (story.md "Day 100 boss"). Anchor = the water tower's Anchor (raft core); the tower stands at
 	-- +Z ~122, Iggy Rex waits on its tank (Perch) and jumps down to +Z ~80 when the fight starts.
 	Iggy = {
 		Shots = {
-			shot(Vector3.new(-20, 14, -50), Vector3.new(-12, 18, -30), Vector3.new(0, 40, 122), 3.5, "Day 100. The old water tower..."),
-			shot(Vector3.new(-40, 40, 30), Vector3.new(-30, 46, 50), Vector3.new(0, 55, 108), 3.5, "Something big is up there!"),
-			shot(Vector3.new(16, 52, 50), Vector3.new(12, 56, 60), Vector3.new(0, 66, 108), 3.5, "IGGY REX! Half lizard, half crab... half man?!"),
-			withSet(shot(Vector3.new(5, 7.5, -15), Vector3.new(3, 6.8, -12), Vector3.new(0, 30, 90), 4, "Jump the tail! Hit the glowing throat!", "Juno (radio)"), "CrewReady", Vector3.new(0, 0, -5)),
+			shot(Vector3.new(-20, 14, -50), Vector3.new(-12, 18, -30), Vector3.new(0, 40, 122), 2.5, "Day 100. The old water tower..."),
+			shot(Vector3.new(-40, 40, 30), Vector3.new(-30, 46, 50), Vector3.new(0, 55, 108), 2, "Something big is up there!"),
+			shot(Vector3.new(16, 52, 50), Vector3.new(12, 56, 60), Vector3.new(0, 66, 108), 3, "IGGY REX! Half lizard, half crab... half man?!"),
+			withSet(shot(Vector3.new(5, 7.5, -15), Vector3.new(3, 6.8, -12), Vector3.new(0, 30, 90), 3, "Jump the tail! Hit the glowing throat!", "Juno (radio)"), "CrewReady", Vector3.new(0, 0, -5)),
 		},
 	},
 	-- Iggy Rex beaten: he shrinks (BossService), the lizard and crab fall away and Rex the pipe man sits on your raft
 	-- edge, tired. His line is the Act I clue; then the crew cheers.
 	BossWinIggy = {
-		SinkAt = 9,
+		SinkAt = 7,
 		Shots = {
-			shot(Vector3.new(-26, 18, 30), Vector3.new(-18, 12, 44), Vector3.new(0, 16, 80), 3, "He's shrinking!"),
-			withSet(shot(Vector3.new(-6, 6, 1), Vector3.new(-4, 5, 4), Vector3.new(0, 3, 9), 3.5, "It's Rex, the pipe man! A man again!"), "RexSits", Vector3.new(0, 0, 9), 55),
+			shot(Vector3.new(-26, 18, 30), Vector3.new(-18, 12, 44), Vector3.new(0, 16, 80), 2.5, "He's shrinking!"),
+			withSet(shot(Vector3.new(-6, 6, 1), Vector3.new(-4, 5, 4), Vector3.new(0, 3, 9), 2.5, "It's Rex, the pipe man! A man again!"), "RexSits", Vector3.new(0, 0, 9), 55),
 			withSet(shot(Vector3.new(3, 5, 3), Vector3.new(2, 4.6, 5), Vector3.new(0, 3.6, 9), 4.5, "We drilled too deep. Get to the Last City and tell them.", "Rex"), "RexSits", Vector3.new(0, 0, 9), 50),
-			withSet(shot(Vector3.new(4, 9, -19), Vector3.new(1.5, 8, -15), Vector3.new(0, 3.5, -5), 3.5, "YOU DID IT! Day 100!", "Juno (radio)"), "CrewCheer", Vector3.new(0, 0, -5), 60),
+			withSet(shot(Vector3.new(4, 9, -19), Vector3.new(1.5, 8, -15), Vector3.new(0, 3.5, -5), 2.5, "YOU DID IT! Day 100!", "Juno (radio)"), "CrewCheer", Vector3.new(0, 0, -5), 60),
 		},
 	},
 	-- After the day 100 win, the captain's choice (SaveService.onRunChoice). Anchor = the crew raft, -Z = east.
 	RunLeave = { -- KEEP GOING: the way east is open
 		Shots = {
-			shot(Vector3.new(34, 26, 44), Vector3.new(24, 20, 26), Vector3.new(0, 4, -60), 3.5, "The way east is open!"),
-			shot(Vector3.new(-8, 9, -34), Vector3.new(-4, 10, -52), Vector3.new(0, 3, 0), 3.5, "You made it out. Keep sailing east!", "Juno (radio)"),
-			withSet(shot(Vector3.new(0, 10, 20), Vector3.new(0, 12, 22), Vector3.new(0, 0, -40), 3, "ACT II: DOWNTOWN", "Coming next"), "Black", Vector3.new(0, 0, 0)),
+			shot(Vector3.new(34, 26, 44), Vector3.new(24, 20, 26), Vector3.new(0, 4, -60), 2.5, "The way east is open!"),
+			shot(Vector3.new(-8, 9, -34), Vector3.new(-4, 10, -52), Vector3.new(0, 3, 0), 3, "You made it out. Keep sailing east!", "Juno (radio)"),
+			withSet(shot(Vector3.new(0, 10, 20), Vector3.new(0, 12, 22), Vector3.new(0, 0, -40), 2, "ACT II: DOWNTOWN", "Coming next"), "Black", Vector3.new(0, 0, 0)),
 		},
 	},
 	RunStay = { -- BACK TO DOCK: Captain Lou tows you home
 		Shots = {
-			shot(Vector3.new(-30, 14, -20), Vector3.new(-26, 12, 0), Vector3.new(0, 3, 0), 3.5, "I'll tow you home, kid.", "Captain Lou"),
-			shot(Vector3.new(30, 30, 40), Vector3.new(36, 34, 56), Vector3.new(0, 0, 0), 3.5, "Sunny Bay is safe. For now."),
+			shot(Vector3.new(-30, 14, -20), Vector3.new(-26, 12, 0), Vector3.new(0, 3, 0), 2.5, "I'll tow you home, kid.", "Captain Lou"),
+			shot(Vector3.new(30, 30, 40), Vector3.new(36, 34, 56), Vector3.new(0, 0, 0), 2.5, "Sunny Bay is safe. For now."),
 			withSet(shot(Vector3.new(0, 10, 20), Vector3.new(0, 12, 22), Vector3.new(0, 0, -40), 2, "Back to the Dock!"), "Black", Vector3.new(0, 0, 0)),
 		},
 	},
@@ -238,7 +238,7 @@ do
 			-- A title card like a film, then down behind you: the last frame is the game camera.
 			local fin = scene.Shots[#scene.Shots]
 			if Config.GAME_TITLE then
-				table.insert(list, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 3, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
+				table.insert(list, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 2.5, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
 			end
 			table.insert(list, shot(you + V(8, 9, 20), you + V(0, 6, 14), you + V(0, 2.5, 0), math.max(fin.T, 4.5), fin.Text, fin.Speaker or scene.Speaker))
 		end
@@ -277,7 +277,7 @@ do
 		local roman = ROMAN[act]
 		if roman then
 			local shots = {
-				shot(V(0, 70, 90), V(0, 40, 55), V(0, 0, 0), 3, `ACT {roman}`, beat.Title),
+				shot(V(0, 70, 90), V(0, 40, 55), V(0, 0, 0), 2, `ACT {roman}`, beat.Title),
 				shot(V(-14, 8, 22), V(14, 11, 18), V(0, 8, -300), readTime(beat.Text), beat.Text, Config.STORY_RADIO_SPEAKER),
 			}
 			if beat.Next then -- last caption = what to do next (story.md "Evidence")
@@ -297,8 +297,8 @@ do
 		local id = "Rescue" .. string.gsub(h.Name, "[^%w]", "")
 		Cutscenes.Defs[id] = {
 			Shots = {
-				shot(V(1.8, 3.8, -9), V(0.8, 3.4, -7.2), V(0, 2.6, 0), 2.8, `I'm {h.Name}! Thank you!`, h.Name),
-				shot(V(-9, 6, -8), V(-6, 4.5, -10), V(0, 2, 0), 2.8, h.Job or "See you at the raft!", h.Name),
+				shot(V(1.8, 3.8, -9), V(0.8, 3.4, -7.2), V(0, 2.6, 0), 2.2, `I'm {h.Name}! Thank you!`, h.Name),
+				shot(V(-9, 6, -8), V(-6, 4.5, -10), V(0, 2, 0), 2.4, h.Job or "See you at the raft!", h.Name),
 			},
 		}
 	end

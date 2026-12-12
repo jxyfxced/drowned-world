@@ -142,6 +142,9 @@ local function tick(player: Player, dt: number)
 		if safe(humanoid) then
 			return
 		end
+		-- what hurt you last (Downed.client shows it when you go down: "why did I die?")
+		player:SetAttribute("HurtBy", if hunger <= 0 then "Hunger" else "Thirst")
+		player:SetAttribute("HurtAt", workspace:GetServerTimeNow())
 		humanoid:TakeDamage(Config.STARVE_DAMAGE_PER_SEC * emptyMeters * dt)
 	elseif hunger > Config.MAX_HUNGER * Config.REGEN_THRESHOLD and thirst > Config.MAX_THIRST * Config.REGEN_THRESHOLD then
 		humanoid.Health = math.min(humanoid.Health + Config.HEALTH_REGEN_PER_SEC * dt, humanoid.MaxHealth)

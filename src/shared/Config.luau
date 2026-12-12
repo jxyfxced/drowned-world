@@ -45,6 +45,57 @@ local Config = {
 	HEALTH_REGEN_PER_SEC = 0.5, -- only while hunger and thirst are both above the threshold
 	REGEN_THRESHOLD = 0.5, -- fraction of max
 	SURVIVAL_TICK_SECONDS = 1,
+	-- Easy early food and water (EarlyFoodService; brother A 2026-12-12: "once you get hungry it's very hard to get food
+	-- ... too deep to access for a kid", they starved on day 2). On run days 1..Days, when your hunger or thirst falls
+	-- under HungryAt (share of max), a snack crate washes up on your raft's deck: one tap eats and drinks (Hunger /
+	-- Thirst points). At most one crate per player; the next one comes Every seconds after one was taken. An arrow on
+	-- the screen edge points at it (KidTips.client). Reach = studs the server allows the tap from.
+	EARLY_FOOD = { Days = 3, HungryAt = 0.6, Hunger = 45, Thirst = 50, Every = 25, CheckSeconds = 2, Reach = 14 },
+	-- Kid tips (KidTips.client; brother A 2026-12-12): one short tip the first time something happens, each once.
+	-- HomeFar = studs from your raft before an edge arrow points home. DownSeconds: see DOWNED.Seconds.
+	KID_TIPS = { Seconds = 5, HomeFar = 90 },
+	-- Why each starter job matters (index = OBJECTIVE_STEPS step), shown once as a tip when the step comes up.
+	OBJECTIVE_WHY = {
+		[1] = "🌲 Planks build and fix your raft",
+		[2] = "🔥 Fire keeps night monsters away",
+		[3] = "🐟 A rod gets you food",
+		[4] = "🍗 Fish fills your tummy",
+		[5] = "🍗 Food keeps you alive",
+		[6] = "🏠 A bigger raft fits more stuff",
+		[7] = "🌙 Monsters come out at night",
+		[8] = "🔥 Bigger fire = better crafting",
+		[9] = "📋 It shows who needs help",
+		[10] = "🗺 New places have loot",
+		[11] = "🏠 Saved people help your raft",
+	} :: { [number]: string },
+	-- Why each danger matters (EdgeWarn cue id), shown once the first time that warning shows.
+	DANGER_WHY = {
+		Glowjaw = "👀 It hates light. Go to the fire!",
+		GlowjawLight = "🔥 Stand in the light!",
+		NightFire = "🔥 Feed the fire! Light keeps you safe",
+		Alien = "🛸 Aliens! Hit them back!",
+		Raid = "🚤 Raiders want your stuff. Guard it!",
+		BossAngry = "💢 Dodge the red, then hit!",
+		AirLow = "🫧 No air soon! Swim up!",
+		BoatSlow = "💥 Too fast! Slow down",
+	} :: { [string]: string },
+	-- Why each place matters (place Title from ACT1_PLACES), shown once the first time you reach it.
+	PLACE_WHY = {
+		["Sunny Bay Gas"] = "⛽ Snacks and scrap inside",
+		["Splash Cove"] = "💦 Snacks and water up top",
+		["Gator Golf"] = "⛳ Loot in the ticket booth",
+		["Sunny Bay Pier"] = "🐟 Grilled fish and good fishing",
+		["Palm Street"] = "🏡 Family kitchens: food inside",
+		["Palmetto Courts"] = "🏢 Big Sal guards aid crates",
+		["Sunny Bay Bus Yard"] = "🚌 Scrap and tools here",
+		["Sunny Bay Mall"] = "🛍️ Food court and lots of loot",
+		["Sunny Bay Elementary"] = "🏫 Search the classrooms",
+		["Seabreeze Hotel"] = "🌻 Rooftop garden food",
+		["Sunny Bay Fire Station"] = "🚒 Firefighters' kitchen: stew",
+		["Sunny Bay Clinic"] = "🏥 Medkits to heal",
+		["Sunny Bay SuperMart"] = "🛒 Food on the shelves",
+		["Deepwell Rig 7"] = "🛢️ Where the flood began...",
+	} :: { [string]: string },
 
 	-- Raft (RaftService). One flat grid layer; cell (0, 0) is the core.
 	RAFT_CELL_SIZE = 12, -- studs per grid cell: one piece = the old spawn square (brother A, 2026-12-09: pieces were far too small)
@@ -68,7 +119,7 @@ local Config = {
 	-- a 💉 Revive Shot (at most one per server, ShotChance, ShotAppearsAfter s in) gets you up yourself in ShotSeconds;
 	-- after Seconds you wake on your raft. Spectate shows crewmates, friends and anyone within SpectateReach studs.
 	DEATH_BAG = { Seconds = 120 }, -- a fully dead player's sack lies where they fell this long (DownedService)
-	DOWNED = { Seconds = 30, ReviveHold = 2, ReviveHealth = 0.5, ReviveReach = 10, ShotSeconds = 1.6, ShotAppearsAfter = 45, ShotChance = 0.5, SpectateReach = 250,
+	DOWNED = { Seconds = 20, ReviveHold = 2, ReviveHealth = 0.5, ReviveReach = 10, ShotSeconds = 1.6, ShotAppearsAfter = 45, ShotChance = 0.5, SpectateReach = 250,
 		FallSeconds = 0.45, -- the short fall onto your back when you go down (Downed.client, a tweened pose)
 		ShotBoostSeconds = 8, ShotBoostSpeed = 1.35, -- the Revive Shot (our stim): after it you run this much faster for a bit
 	},
@@ -817,6 +868,39 @@ local Config = {
 		{ Name = "JetSki", Tier = 3, Amount = 1, Cost = { Plastic = 8, Scrap = 6, Rope = 1 } }, -- fast, 2 seats
 		{ Name = "Airboat", Tier = 4, Amount = 1, Cost = { Plank = 10, Scrap = 8, Plastic = 4, Rope = 2 } }, -- big fan, 4 seats
 	},
+	-- What each craftable is for (brother A 2026-12-12: the bench "does not give a description of what the item is, like
+	-- what it's for and what it does"). One short line under the picked item's name in the craft panel: an icon + at
+	-- most ~6 easy words. A recipe with no line here shows none.
+	CRAFT_WHAT = {
+		FishingRod = "🐟 Catch fish to eat",
+		Floor = "➕ Makes your raft bigger",
+		Axe = "🌴 Chop palm trees for planks",
+		Rope = "🧶 Needed for better things",
+		Spear = "⚔️ Hit monsters harder",
+		Crowbar = "💥 Big, slow, strong hits",
+		Slingshot = "🐦 Shoot birds for food",
+		BigSack = "🎒 Carry more stuff",
+		LifeJacket = "🦺 Take less damage",
+		BoatHook = "⚔️ Long reach weapon",
+		BarnacleArmor = "🐚 Take much less damage",
+		Reinforced = "🧱 Floor that is hard to break",
+		Torch = "🔥 Light keeps night monsters away",
+		Lantern = "🏮 Big light for the night",
+		Wall = "🚧 Blocks monsters at the edge",
+		Palisade = "🛡️ Tall fence round your raft",
+		Gate = "🚪 A fence you can walk through",
+		Lookout = "🗼 Climb up, see far away",
+		UpperDeck = "🪜 A second floor up high",
+		Flagpole = "🚩 Your crew's flag",
+		Flamingo = "🎉 Just for fun!",
+		PalmPot = "🌴 Makes your raft pretty",
+		BeachChair = "⛱️ Sit and relax",
+		Planter = "🍅 Grows tomatoes to eat",
+		RainCatcher = "💧 Makes drinking water",
+		Dinghy = "🚤 A boat to go exploring",
+		JetSki = "🛥️ Fast boat for two",
+		Airboat = "🌀 Big boat for four",
+	} :: { [string]: string },
 
 	-- Boats (brother A 2026-12-10: "also transportation", then "couple different boats, something they have in Florida,
 	-- boat physics, a better 3D boat"; BoatService). A crew's boats are moored at the raft while anyone owns one.
@@ -965,6 +1049,10 @@ local Config = {
 		FoundDistance = 45, -- studs: closer than this the first time = "You found Rosa!"
 		Gap = 14, -- studs between the place's edge and the camp (raft side)
 		MinDistance = 70, -- studs from the raft core, at least
+		-- Early first rescue (brother A 2026-12-12 "Yes, add it"): each raft's first camp floats only FirstNear studs
+		-- from the raft, not trapped, with FirstPick (the fishing helper: food right away) when free. Camp attribute
+		-- "First" = true; KidTips.client points an edge arrow at it until someone frees the helper.
+		FirstNear = 55, FirstPick = "Rosa",
 		SafeRadius = 22,
 		GiftTorches = 2,
 		FirstLine = "Hi, I'm {name}! Light keeps mimics away. Take these!",
@@ -2103,7 +2191,7 @@ local Config = {
 		},
 	},
 	STORY_BOARD_SECONDS = 14, -- the Dock's "what happened" board closes by itself this long after its panels are in
-	INTRO_GOALS_SECONDS = 6.5, -- how long the card stays (tap to skip)
+	INTRO_GOALS_SECONDS = 3, -- how long the card stays (tap to skip; was 6.5, brother A 2026-12-12: shorter scenes)
 	GAME_TITLE = "100 Days in Sunny Bay", -- the game's name (brother A, 2026-12-09); shown as the intro's title card. Roblox page name = brothers at publish.
 	GAME_TITLE_TAGLINE = "Day 1", -- small line above the title card
 	STORY_INTRO_PANELS = { -- shown in order; Speaker = small name above the caption in the intro cutscene.
@@ -2137,45 +2225,45 @@ local Config = {
 	STORY_OPENING = {
 		{ Set = "Town", Offset = Vector3.new(0, 500, 0), Face = Vector3.new(0, 0, -1), Shots = {
 			-- establishing (wide, high, inland looking down Palm Street to the beach and the sea)
-			{ T = 5, Fx = "Past", Fov = 60, Speaker = "Sunny Bay · March 14, 1:50 pm", Text = "Sunny Bay. A happy, sunny town.",
+			{ T = 3, Fx = "Past", Fov = 60, Speaker = "Sunny Bay · March 14, 1:50 pm", Text = "Sunny Bay. A happy, sunny town.",
 				Cam = { Vector3.new(48, 62, 190), Vector3.new(32, 40, 140), Vector3.new(0, 0, -40), Vector3.new(0, 2, -70) } },
 			-- medium: the fun day on the beach walk (balloon cart, a mom and her kid, a man at the rail)
-			{ T = 5, Fx = "Past", Fov = 55, Speaker = "The beach walk · 1:55 pm", Text = "Everyone was out by the beach.",
+			{ T = 2.5, Fx = "Past", Fov = 55, Speaker = "The beach walk · 1:55 pm", Text = "Everyone was out by the beach.",
 				Cam = { Vector3.new(12, 6.5, -14), Vector3.new(8, 6, -17), Vector3.new(-4, 3.5, -27), Vector3.new(-5, 3.5, -27) } },
 			-- you, from behind, walking up Palm Street; your house up the street, Mom waving on the porch
-			{ T = 4.5, Fx = "Past", Fov = 42, Speaker = "Palm Street · 2:10 pm", Text = "Mom was waiting for you at home.",
+			{ T = 2.5, Fx = "Past", Fov = 42, Speaker = "Palm Street · 2:10 pm", Text = "Mom was waiting for you at home.",
 				Cam = { Vector3.new(3.5, 7, -24), Vector3.new(4.5, 7, 10), Vector3.new(11, 5, 100) } },
 			-- wide again, out to sea: the Deepwell rig bursts
-			{ T = 4, Fx = "Shake", Fov = 50, Speaker = "Sunny Bay · 2:14 pm", Text = "Then the ground shook. Hard.",
+			{ T = 3, Fx = "Shake", Fov = 50, Speaker = "Sunny Bay · 2:14 pm", Text = "Then the ground shook. Hard.",
 				Cam = { Vector3.new(-2, 7, -16), Vector3.new(0, 6, -20), Vector3.new(-60, 12, -380) } },
 			-- close-up: every phone buzzes
-			{ T = 4.5, Fx = "Alert", Fov = 45, Speaker = "EMERGENCY ALERT · March 14, 2:15 pm", Text = "Big wave coming! Get to safety now!",
+			{ T = 3, Fx = "Alert", Fov = 45, Speaker = "EMERGENCY ALERT · March 14, 2:15 pm", Text = "Big wave coming! Get to safety now!",
 				Cam = { Vector3.new(8.3, 6.4, 36), Vector3.new(8.8, 6.1, 33.5), Vector3.new(9.5, 5.2, 26) } },
 			-- high, from the sea end looking up Palm Street (the crowd runs off to the side): the aftershock rolls Hank's empty car at little Max, frozen in the
 			-- road; Coach Dale shoves him clear; his balloon zips off, then drifts up over the town
-			{ T = 4.5, Fx = "Shake", Fov = 55, Speaker = "Palm Street · 2:16 pm", Text = "Coach Dale pushed Max out of the way!",
+			{ T = 3.8, Fx = "Shake", Fov = 55, Speaker = "Palm Street · 2:16 pm", Text = "Coach Dale pushed Max out of the way!",
 				Cam = { Vector3.new(-4, 20, 2), Vector3.new(-4, 20.5, 4.5), Vector3.new(-5, 1, 21), Vector3.new(-5.5, 3, 20) } },
 			-- tracking beside you as the town runs home (screen direction: always running to the right)
-			{ T = 4.5, Fx = "Alert", Fov = 70, Speaker = "Palm Street · 2:16 pm", Text = "Everyone ran home to their family.",
+			{ T = 2.5, Fx = "Alert", Fov = 70, Speaker = "Palm Street · 2:16 pm", Text = "Everyone ran home to their family.",
 				Cam = { Vector3.new(-1, 6, 21), Vector3.new(-1, 6, 63), Vector3.new(7.5, 3, 26), Vector3.new(7.5, 3, 68) } },
 			-- over your shoulder: you look back, the sea rises over the beach
-			{ T = 4, Fx = "Shake", Fov = 45, Speaker = "2:17 pm", Text = "Then the sea came up the street.",
+			{ T = 3, Fx = "Shake", Fov = 45, Speaker = "2:17 pm", Text = "Then the sea came up the street.",
 				Cam = { Vector3.new(6.5, 7.5, 80), Vector3.new(7.5, 7, 77), Vector3.new(0, 8, -120), Vector3.new(0, 12, -80) } },
 			-- low, from your porch: you run for the gate, Mom reaching out, the water right behind you
-			{ T = 4.5, Fx = "Shake", Fov = 65, Text = "You were almost home...",
+			{ T = 3, Fx = "Shake", Fov = 65, Text = "You were almost home...",
 				Cam = { Vector3.new(15.6, 3.5, 113), Vector3.new(15.2, 3.2, 110), Vector3.new(10, 4, 80), Vector3.new(11.5, 4.5, 94) } },
 		} },
-		{ Set = "Black", Speaker = "One year later", Shots = { { T = 4, Text = "The sea never went back down." } } },
+		{ Set = "Black", Speaker = "One year later", Shots = { { T = 2.5, Text = "The sea never went back down." } } },
 		-- Your raft today: a Coast Guard rescue boat (the Dock's boats) brings you alongside (whichever side of your raft
 		-- is clear); you walk over a plank to your spot; title; then the camera lands behind you.
 		{ Set = "Raft", Shots = {
-			{ T = 5.5, Fov = 60, Speaker = "Juno · Last City radio", Text = "We are dry. Sail east to us!",
+			{ T = 4, Fov = 60, Speaker = "Juno · Last City radio", Text = "We are dry. Sail east to us!",
 				Cam = { Vector3.new(-30, 42, 70), Vector3.new(-20, 30, 52), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
 			-- the rescuer tosses you (out cold) onto your raft (CutsceneSets builders.Raft); then the black "Survive" card
 			-- (IntroGoals) and the wake-up (WakeBlink)
 			-- the rescuer is Captain Lou (brother A 2026-12-11: "better personalized actors, a part of the story"): the
 			-- shrimper who stayed afloat; you meet him again later at his swap boat.
-			{ T = 5.5, Fov = 55, Speaker = "Captain Lou", Text = "This raft is yours now. Good luck!",
+			{ T = 4.5, Fov = 55, Speaker = "Captain Lou", Text = "This raft is yours now. Good luck!",
 				Cam = { Vector3.new(14, 20, 34), Vector3.new(9, 13, 24), Vector3.new(0, 1, 0) } },
 		} },
 	},
@@ -2193,8 +2281,8 @@ local Config = {
 	-- Story cutscenes (StoryService plays Cutscenes "Intro" / "ActII".."ActV" through CutsceneService; the panels and
 	-- radio card above are the fallback when there is no raft or character to point the camera at).
 	STORY_CUTSCENE_READ_SPEED = 15, -- caption letters a player reads per second (sets each shot's length)
-	STORY_CUTSCENE_MIN_SHOT = 4, -- shortest story shot, seconds
-	STORY_CUTSCENE_MAX_SHOT = 8, -- longest story shot, seconds
+	STORY_CUTSCENE_MIN_SHOT = 2.5, -- shortest story shot, seconds (was 4; brother A 2026-12-12 "scenes shouldn't take that long")
+	STORY_CUTSCENE_MAX_SHOT = 5, -- longest story shot, seconds (was 8)
 	STORY_RADIO_SPEAKER = "Juno · Last City radio", -- name above the radio line in the Act cutscenes
 	STORY_INTRO_WAIT = 10, -- seconds the intro waits for the player's raft/character before falling back to panels
 
@@ -2787,7 +2875,7 @@ local Config = {
 		HitDamage = 12,
 		Difficulty = 1, -- 1-3 stars, shown small in the top-right corner near the boss
 		FirstAttackDelay = 6.5, -- seconds after he spots you (the rest of the intro cutscene); was 4 from the wake
-		NoticeDelay = 6, -- seconds into the intro he is still busy before he spots you (Cutscenes HoodBoss shots 1-2)
+		NoticeDelay = 4.5, -- seconds into the intro he is still busy before he spots you (Cutscenes HoodBoss shots 1-2; was 6, shots cut 2026-12-12)
 		-- Rigged body + animations (makeover 2026-12-10, brother A: "make boss look busy until spotting avatar in cut
 		-- scene, it needs animations"): Shared.Rigs.BigSalRig (Studio AI avatar). false = the old single mesh.
 		Rig = true,

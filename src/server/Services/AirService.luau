@@ -141,6 +141,8 @@ local function tick(dt: number)
 			end
 			air = math.max(0, air - dt * rate)
 			if air <= 0 and not safe(hum) then
+				player:SetAttribute("HurtBy", "Drown") -- Downed.client shows why you went down
+				player:SetAttribute("HurtAt", workspace:GetServerTimeNow())
 				hum:TakeDamage(Config.AIR_DROWN_DAMAGE * dt)
 			end
 		else

@@ -539,7 +539,7 @@ local function buildNet(raft: Model, camp: Model, who: any, centre: CFrame)
 	end
 end
 
-local function buildCamp(raft: Model, entry: any, who: any): Model?
+local function buildCamp(raft: Model, entry: any, who: any, first: boolean?): Model?
 	local ox, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
 	if not entry or typeof(ox) ~= "number" or typeof(oz) ~= "number" then
 		return nil
@@ -549,14 +549,21 @@ local function buildCamp(raft: Model, entry: any, who: any): Model?
 	local surface = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
 	local town = Places.TownOf(raft) or Vector3.new(ox, 0, oz) -- places sit round the town centre
 	local at = Vector3.new(town.X, surface, town.Z) + Places.Offset(entry.Bearing, dist)
+	if first and C.FirstNear then
+		-- the first rescue: a short, obvious swim from the raft, toward that place
+		at = Vector3.new(ox, surface, oz) + Places.Offset(entry.Bearing, C.FirstNear)
+	end
 	local toRaft = Vector3.new(ox, surface, oz) - at
 	local face = CFrame.lookAt(at, at + Vector3.new(toRaft.X, 0, toRaft.Z))
-	local trap = if R.Enabled then who.Trap else nil
+	local trap = if R.Enabled and not first then who.Trap else nil
 
 	local camp = Instance.new("Model")
 	camp.Name = `HelperCamp_{raft.Name}_{entry.Name}`
 	camp:SetAttribute("RaftName", raft.Name)
 	camp:SetAttribute("Place", entry.Name)
+	if first then
+		camp:SetAttribute("First", true)
+	end
 	-- A plank float on barrels (bigger when trapped: room to fight).
 	local ds = if trap then R.DeckSize else Vector3.new(16, 1, 12)
 	local hx, hz = ds.X / 2, ds.Z / 2
@@ -652,10 +659,18 @@ local function refresh()
 				table.insert(people, table.remove(spare, rng:NextInteger(1, #spare)))
 			end
 			local list, missing = {}, {}
-			for _ = 1, math.min(C.PerRaft or 1, #places, #people) do
+			for n = 1, math.min(C.PerRaft or 1, #places, #people) do
 				local entry = table.remove(places, rng:NextInteger(1, #places))
-				local who = table.remove(people, rng:NextInteger(1, #people))
-				local camp = buildCamp(raft, entry, who)
+				local pickAt = rng:NextInteger(1, #people)
+				if n == 1 and C.FirstPick then -- the first rescue: the fishing helper when free (food right away)
+					for i, h in people do
+						if h.Name == C.FirstPick then
+							pickAt = i
+						end
+					end
+				end
+				local who = table.remove(people, pickAt)
+				local camp = buildCamp(raft, entry, who, n == 1)
 				if camp then
 					table.insert(list, camp)
 					table.insert(missing, `{who.Name}:{entry.Name}`)

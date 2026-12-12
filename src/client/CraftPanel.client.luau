@@ -264,9 +264,26 @@ local nameLimit = Instance.new("UITextSizeConstraint")
 nameLimit.MaxTextSize = 22
 nameLimit.Parent = bigName
 
+-- What it is for (Config.CRAFT_WHAT; brother A 2026-12-12): one short line under the name.
+local whatFor = Instance.new("TextLabel")
+whatFor.Name = "WhatFor"
+whatFor.Position = UDim2.fromOffset(6, 146)
+whatFor.Size = UDim2.new(1, -12, 0, 34)
+whatFor.BackgroundTransparency = 1
+whatFor.TextWrapped = true
+whatFor.TextScaled = true
+whatFor.Text = ""
+whatFor.Parent = detail
+UiTheme.Text(whatFor, 16)
+whatFor.TextColor3 = Color3.fromRGB(200, 235, 255)
+local whatLimit = Instance.new("UITextSizeConstraint")
+whatLimit.MaxTextSize = 16
+whatLimit.Parent = whatFor
+local WHAT = (Config :: any).CRAFT_WHAT :: { [string]: string }?
+
 local bigCosts = Instance.new("Frame")
 bigCosts.Name = "Needs"
-bigCosts.Position = UDim2.fromOffset(6, 150)
+bigCosts.Position = UDim2.fromOffset(6, 184)
 bigCosts.Size = UDim2.new(1, -12, 0, 40)
 bigCosts.BackgroundTransparency = 1
 bigCosts.Parent = detail
@@ -606,6 +623,7 @@ refresh = function()
 		label.TextColor3 = if have(item) >= (p.recipe.Cost[item] or 0) then GREEN else RED
 	end
 	bigName.Text = if p.hidden then "???" else ItemInfo.Get(p.recipe.Name).Title
+	whatFor.Text = if p.hidden or not WHAT then "" else (WHAT[p.recipe.Name] or "")
 	local n = have(p.recipe.Name)
 	bigOwned.Text = if n > 0 then `×{n}` else ""
 	craftButton.Text = if p.ready then "Craft" elseif not p.tierOk or p.hidden then `🔥 Level {p.recipe.Tier}` else "Need more"
