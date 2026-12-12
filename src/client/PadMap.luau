@@ -24,7 +24,7 @@ PadMap.BUILT_IN = {
 	{ Key = K.Thumbstick2, Icon = "👀", Word = "Look" },
 	{ Key = K.ButtonA, Icon = "⬆️", Word = "Jump" },
 	{ Key = K.ButtonX, Icon = "💬", Word = "Open / talk" }, -- ProximityPrompt's own controller button
-	{ Key = K.ButtonL3, Icon = "🏃", Word = "Run (2× roll)" }, -- Sprint.client: click the stick; twice fast = dodge roll
+	{ Key = K.ButtonL3, Icon = "🏃", Word = "Run / swim (2× roll)" }, -- Sprint.client: click the stick; twice fast = dodge roll; under water the kick (Swim.client)
 	{ Key = K.ButtonR3, Icon = "🎥", Word = "Near / far view" }, -- CameraView.client: first / third person
 	{ Key = K.DPadLeft, Icon = "🪑", Word = "Swap seat" }, -- in a boat (Boat.client, Config.BOAT_SEAT_SWAP)
 }
@@ -68,7 +68,7 @@ PadMap.PC = {
 	{ Chip = "E", Icon = "💬", Word = "Open / talk" },
 	{ Chip = "V", Icon = "⚔️", Word = "Hit" },
 	{ Chip = "F", Icon = "✊", Word = "Grab / sack" },
-	{ Chip = "Shift", Icon = "🏃", Word = "Run" },
+	{ Chip = "Shift", Icon = "🏃", Word = "Run / swim dash" }, -- under water: the burst kick (Swim.client)
 	{ Chip = "Shift ×2", Icon = "💨", Word = "Roll" }, -- Sprint.client -> CombatFeel.client
 	{ Chip = "1 - 9  Q", Icon = "🧰", Word = "Tools (again = ✋)" },
 	{ Chip = "G", Icon = "🎒", Word = "Bag" },
@@ -94,6 +94,8 @@ PadMap.PHONE = {
 	{ Chip = "📋", Icon = "🎒", Word = "Bag, log, crew" },
 	{ Chip = "🪑↔️", Icon = "🪑", Word = "Swap seat" },
 	{ Chip = "🤿", Icon = "🤿", Word = "Dive" }, -- while swimming (Dive.client)
+	{ Chip = "⬆ ⬇", Icon = "🌊", Word = "Swim up / down" }, -- under water (MobileHud, Dive.client)
+	{ Chip = "💨", Icon = "💨", Word = "Swim dash" }, -- under water: burst kick, dodges too (Swim.client)
 }
 
 local XBOX: { [Enum.KeyCode]: Label } = {

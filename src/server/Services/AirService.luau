@@ -39,6 +39,16 @@ function AirService.MaxAir(player: Player): number
 	return Config.AIR_SECONDS + tanks * Config.AIR_TANK_SECONDS
 end
 
+-- Give air back (SwimService: air vents' bubbles). The tick below carries on from the attribute.
+function AirService.AddAir(player: Player, seconds: number)
+	local max = AirService.MaxAir(player)
+	local air = (player:GetAttribute("Air") :: number?) or max
+	local new = math.min(max, air + seconds)
+	if new > air then
+		player:SetAttribute("Air", math.floor(new * 10 + 0.5) / 10)
+	end
+end
+
 function AirService.HasScuba(player: Player): boolean
 	return InventoryService.Get(player, "ScubaGear") > 0
 end

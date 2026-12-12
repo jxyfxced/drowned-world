@@ -69,6 +69,11 @@ local NORMAL: { Action } = {
 	{ Name = "Dive", Text = "🤿", Action = "Dive" },
 	-- (No round 💨 Dodge button any more, brother A 2026-12-12: the roll is 🏃 tapped twice fast. The bar on 🏃's side
 	-- shows how far a roll goes (food + water, HudBus "DodgePower"); a dark disc covers 🏃 while the roll recharges.)
+	-- Under water (HudBus state "SwimDeep", Dive.client + Swim.client): 💨 burst kick / dodge on the small arc, and
+	-- small ⬆ ⬇ (hold) in a column left of the big button's spot, clear of every other button. The 🤿 is surface only.
+	{ Name = "Kick", Text = "💨", Action = "SwimKick" },
+	{ Name = "SwimUp", Text = "⬆", Action = "SwimUp" },
+	{ Name = "SwimDown", Text = "⬇", Action = "SwimDown" },
 }
 local BUILDING: { Action } = {
 	{ Name = "Place", Text = "Place", Action = "BuildPlace" },
@@ -331,7 +336,7 @@ local function layout()
 		elseif info.Name == "Seat" then
 			ok = seated
 		elseif info.Name == "Dive" then
-			ok = not driving and not seated and HudBus.GetState("Swimming") == true
+			ok = not driving and not seated and HudBus.GetState("Swimming") == true and HudBus.GetState("SwimDeep") ~= true
 			if ok and not main.Visible then
 				local dive = buttons.Dive
 				local big = math.round(size * MAIN_SCALE)
@@ -349,6 +354,26 @@ local function layout()
 				buttons.Dive.TextSize = 24
 				UiTheme.Outline(buttons.Dive, UiTheme.KINDS.info[3], 3) -- back to the small buttons' outline
 			end
+		elseif info.Name == "Kick" then
+			ok = not driving and not seated and HudBus.GetState("SwimDeep") == true
+			if ok then
+				buttons.Kick.TextSize = 26
+			end
+		elseif info.Name == "SwimUp" or info.Name == "SwimDown" then
+			if not driving and not seated and HudBus.GetState("SwimDeep") == true then
+				-- a column left of where the big button sits (shown or not), Down level with the jump button. One small
+				-- button's room is kept free between them: the fight Dodge button (a/fight-feel) sits right left of the big one.
+				local b = buttons[info.Name]
+				local small = math.round(size * 0.8)
+				local big = math.round(size * MAIN_SCALE)
+				local x = centre.X - (jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP * 3 + big + size) - small / 2
+				local y = if info.Name == "SwimDown" then centre.Y - 4 else centre.Y - 4 - small - 10
+				b.Size = UDim2.fromOffset(small, small)
+				b.TextSize = 26
+				b.Position = UDim2.fromOffset(math.round(x), math.round(y))
+				b.Visible = true
+			end
+			ok = false -- placed by hand, not on the arc
 		elseif info.Name == "Gull" then
 			ok = player:GetAttribute("HasPet") == true
 		elseif info.Name == "Grab" then
@@ -571,7 +596,7 @@ HudBus.StateChanged:Connect(function(key: string)
 	end
 	if key == "Building" or key == "Tool" then
 		refresh()
-	elseif key == "BoatBoost" or key == "BoatSeats" or key == "Swimming" then
+	elseif key == "BoatBoost" or key == "BoatSeats" or key == "Swimming" or key == "SwimDeep" then
 		layout()
 	elseif key == "FishState" or key == "GrabNear" or key == "IguanaNear" or key == "DogNear" or key == "BirdNear" or key == "HunterNear" or key == "MutantNear" then
 		updateFishText()

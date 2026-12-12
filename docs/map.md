@@ -97,6 +97,7 @@ All tags with CollectionService (Studio: Tag Editor / Properties "Tags"). Attrib
 | `NestHeart` | Model `NestHeart` in a big raider nest; PrimaryPart `Spot` = the empty middle at the sea line | `Boss` ("OldToot"), `RaftName` | the boss that sits in a big nest (later); find it with `RaiderNestService.HeartOf(raft)` / `NestAppeared` |
 | `MapPin` | any BasePart in the world (first: the raider nest's `Marker`) | `Icon` (emoji), `RaftName` (your crew raft's name, or "" for everyone) | `Minimap.client`: a red badge on the mini map and the big map |
 | `BoatLook` | a Studio AI boat Model in `Map.Act1.Vehicles` (A-AI 2026-12-10: DinghyLook, JetSkiLook, AirboatLook, TraderLook) | `Kind` ("Dinghy"/"JetSki"/"Airboat"/"Trader"), `Yaw` (degrees that turn its bow to -Z) | `BoatService`: the boat's look (scaled to its length); `TraderService`: Captain Lou's boat (Kind "Trader", scaled to `TRADER_LOOK_LENGTH`); plain parts if missing |
+| `AirVent` | a Part or Model on the sea floor where bubbles rise (burst pipe, sunken car, vent grate) | none (the Part's position / Model's pivot = where the bubbles start) | `SwimService` (A-AI): swim into the column above it (5 studs sideways) to refill air; code also builds 4 round each raft |
 
 Rules for tagged pieces:
 - Positions code needs are read **relative to the `Anchor`** (`Anchor.CFrame:ToObjectSpace(part.CFrame)`), never

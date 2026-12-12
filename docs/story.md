@@ -925,3 +925,12 @@ gear locker (coins and scrap), and the storm-shelter log on the wall: "MARCH 15:
 Deepwell boats took 40 east, 'workers only'. MARCH 22: the crab came up through the field. Everyone out." What it
 means: the stadium was the town's shelter until Deepwell picked who could leave, and the crab came after. A new run
 locks both rooms again and refills them.
+## Air vents (A-AI 2026-12-11, better swimming)
+**What happened:** when the sea came up on March 14, the town's water mains and gas lines were still full of air and
+pressure. Where a pipe burst on the sea floor, the trapped air (and the air pumped by the buried pump stations, still
+running on the solar backup) keeps leaking out as a column of bubbles. Old Gus's radio tip: "Lost your breath? Find
+the bubbles. The town's pipes are still breathing."
+**Why it matters:** you can stay down longer near one: swim into the bubbles and your air fills back up. That makes a
+long underwater fight fair, and gives every dive a safe spot to come back to.
+**What to do:** look for the rusty pipe with the glowing cyan ring and the bubble stream; swim into it when your
+bubble ring turns red.

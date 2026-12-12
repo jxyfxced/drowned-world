@@ -50,6 +50,7 @@ local ORDER = {
 	"BoatService",
 	"SeaLootService",
 	"AirService",
+	"SwimService", -- better swimming: burst kick = dodge under water, air vents (after AirService)
 	"ChestService",
 	"BottleService",
 	"SeaEventsService", -- the newer random events (RandomEventService picks them, this runs them)
