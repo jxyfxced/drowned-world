@@ -7,7 +7,8 @@
 -- Models in workspace.Mutants: PrimaryPart = the root, attributes Line, Stage, Title, State
 -- ("Idle" | "Chase" | "Tell" | "Evolve" | "Beaten"), Health, MaxHealth, Group.
 -- Tell: before it hits, a mutant stops and glows red for TellSeconds (a Highlight), so kids can step away.
--- Client request: Remotes.MutantRequest:FireServer("Hit", model); the server checks a live mutant, the player alive,
+-- Client request: Remotes.MutantRequest:FireServer("Hit", model, aim?) (aim = where the client's camera ray met it, for
+-- the hit marker and the weak spot, checked by HitMarkerService); the server checks a live mutant, the player alive,
 -- range (HitRange) and cooldown. Answers FireClient(player, "Hit", ok, reason).
 -- Server API:
 --   MutantService.Spawn(line, stage, area, group?, at?): Model?  -- area = { cf: CFrame (deck top centre, level),
@@ -23,6 +24,7 @@ local TweenService = game:GetService("TweenService")
 local AssetService = game:GetService("AssetService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local ActorService = require(script.Parent:WaitForChild("ActorService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
@@ -387,6 +389,12 @@ local function build(line: string, stage: number): (Model?, BasePart?, boolean)
 		end
 		coral(m, def.Coral or 0)
 		holdWeapon(m, (def :: any).Weapon) -- before ScaleTo, which then grows it with the body
+		-- Weak spot (WEAK_SPOTS): the head, with a glowing bulb on the forehead so kids see where to aim.
+		local headPart = m:FindFirstChild("Head")
+		if headPart and headPart:IsA("BasePart") then
+			headPart:SetAttribute("WeakSpot", true)
+			HitMarkerService.AddWeakGlow(headPart, CFrame.new(0, headPart.Size.Y * 0.2, -headPart.Size.Z / 2), 0.7, m, true)
+		end
 		if def.Scale ~= 1 then
 			pcall(function()
 				m:ScaleTo(m:GetScale() * def.Scale)
@@ -434,6 +442,8 @@ local function build(line: string, stage: number): (Model?, BasePart?, boolean)
 	head.Anchored = false
 	head.Massless = true
 	head.Parent = m
+	-- Weak spot (WEAK_SPOTS): a glowing bulb on its back.
+	HitMarkerService.AddWeakGlow(mesh, CFrame.new(0, def.Size.Y / 2, 0), math.clamp(math.min(def.Size.X, def.Size.Z) * 0.3, 0.8, 2.2), m, true)
 	if stage >= 2 then
 		local light = Instance.new("PointLight")
 		light.Color = GLOW
@@ -555,6 +565,11 @@ local function beat(m: Mutant, by: Player?)
 		HitMarkerService.Show(by, m.root.Position + Vector3.new(0, 3, 0), `+{C.CoinsPerStage * m.stage} coins`)
 	end
 	beatenEvent:Fire(m.group, by)
+	for _, d in model:GetDescendants() do
+		if d.Name == "WeakGlow" then
+			d:Destroy() -- turned back: no more weak spot
+		end
+	end
 	task.spawn(function()
 		if m.person then
 			for _, d in model:GetDescendants() do
@@ -892,7 +907,10 @@ local function tick(dt: number)
 	end
 end
 
-local function onRequest(player: Player, action: any, model: any)
+local function onRequest(player: Player, action: any, model: any, aim: any)
+	if not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	if action ~= "Hit" then
 		return
 	end
@@ -916,12 +934,19 @@ local function onRequest(player: Player, action: any, model: any)
 		return
 	end
 	lastHit[player] = now
+	-- where the swing met it (the hit marker pops there) and whether that was its weak spot (server-checked)
+	local at, aimed = HitMarkerService.Contact(player, m.model, aim)
+	local weak = aimed and HitMarkerService.WeakHit(m.model, at)
 	local dmg = GearService.Damage(player, C.PlayerHitBase)
+	if weak then
+		dmg *= Config.WEAK_SPOTS.Multiplier
+		HitMarkerService.WeakPulse(m.model)
+	end
 	m.health -= dmg
 	if m.state == "Latch" then
 		unlatch(m) -- one hit shakes a leg biter off
 	end
-	HitMarkerService.Show(player, m.root.Position + Vector3.new(0, 2, 0), math.floor(dmg + 0.5))
+	HitMarkerService.Show(player, at, math.floor(dmg + 0.5), nil, weak)
 	-- a knock back, away from the player (bigger on the combo finisher, CombatFeelService)
 	local mine = m.area.cf:PointToObjectSpace(r.Position)
 	local push = m.pos - Vector2.new(mine.X, mine.Z)

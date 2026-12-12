@@ -4,7 +4,17 @@
 -- Nothing here talks to the server: panels still send their own requests, and the server checks them.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
+
+-- Down or dead: no action buttons (CanAct; the downed screen has its own). Build mode and the emote row shut
+-- themselves (RaftBuild / Emotes.client).
+local function handsFree(): boolean
+	local player = Players.LocalPlayer
+	return player == nil or CanAct.Check(player)
+end
 
 local HudBus = {}
 
@@ -66,6 +76,9 @@ end
 -- Returns false if no script registered that action (yet).
 function HudBus.Action(name: string, down: boolean): boolean
 	local fn = actions[name]
+	if fn and down and not handsFree() then
+		return true -- swallowed: a release (down = false) still goes through so a held button lets go
+	end
 	if fn then
 		task.spawn(fn, down)
 		return true

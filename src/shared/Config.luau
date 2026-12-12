@@ -336,6 +336,9 @@ local Config = {
 	RAFT_LIFE = {
 		PileStep = { Plank = 3, Plastic = 2, Scrap = 2, Rope = 1 }, -- store count per piece shown in the pile
 		PileMax = 10, -- pieces per pile at most
+		-- false (brother A 2026-12-12: "just showing the direction that you are faced in"): no "+" pad on every open
+		-- spot; only RaftBuild's one ghost in front of you shows where the piece goes. true = the old pads everywhere.
+		ShowAllBuildSpots = false,
 		ShinyFirstWait = 40, -- seconds after a raft starts playing before its first shiny bundle
 		ShinyEvery = { 55, 90 }, -- seconds between shiny bundles per raft (after the last one ended)
 		ShinyDistance = { 50, 62 }, -- studs past the raft's edge (net range 45 from the deck edge: a short swim)
@@ -2595,6 +2598,20 @@ local Config = {
 	},
 	-- Fight sound rules (FightSfx.luau / FightSounds.client). Gap = seconds before the same sound can play again on the
 	-- same enemy; NameGap = before the same sound plays again anywhere (stops a crowd turning into noise).
+	-- Weak spots (brother A 2026-12-12: "spots on enemies that you can hit that takes more damage"): a glowing bulb on
+	-- mutants (on the head of a Soggy, on the back of a crab / raccoon) and on top of a mimic. The server checks where
+	-- your swing met the enemy (HitMarkerService.Contact / WeakHit); a hit there does Multiplier times the damage, a
+	-- bigger gold marker and a sting. Bosses keep their own weak spots (BossService).
+	WEAK_SPOTS = {
+		Multiplier = 1.75,
+		Tolerance = 0.6, -- studs round the weak part that still count (aim wobble, lag)
+		AimSlack = 1.5, -- studs round the enemy's box an aim point may be off and still be trusted
+		AimReach = 22, -- studs from you: an aim point further than this is ignored (the closest point is used instead)
+		Glow = Color3.fromRGB(255, 226, 70), -- the bulb's colour (bright yellow: "hit the shiny bit")
+		Flash = Color3.fromRGB(255, 255, 255), -- what it flashes when hit
+		MarkerScale = 1.5, -- the hit marker is this much bigger on a weak-spot hit
+		MarkerColor = Color3.fromRGB(255, 220, 40),
+	},
 	FIGHT_SFX = {
 		Wobble = 0.08, -- extra random pitch (+/-) on top of Audio's own, so repeats never sound robotic
 		NameGap = 0.06,

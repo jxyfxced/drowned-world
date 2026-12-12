@@ -31,6 +31,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local DebrisService = require(script.Parent:WaitForChild("DebrisService"))
@@ -553,6 +554,9 @@ local function onRequest(player: Player, action: any, arg: any)
 			aims[player] = arg
 		end
 		return
+	end
+	if action ~= "Drop" and not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct); letting go still works
 	end
 	local now = os.clock()
 	if now - (lastRequest[player] or 0) < 0.15 then

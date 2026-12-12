@@ -33,6 +33,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local Places = require(Shared:WaitForChild("Places"))
 
 local Services = script.Parent
@@ -773,6 +774,9 @@ local function wake(sal: Sal, by: Player?)
 end
 
 local function onRequest(player: Player, action: any)
+	if not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	if action ~= "Hit" then
 		return
 	end

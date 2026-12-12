@@ -33,6 +33,7 @@ local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local WaterLook = require(ReplicatedStorage.Shared:WaitForChild("WaterLook"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
 local DinghyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DinghyLook"))
@@ -655,6 +656,9 @@ end
 -- The driver asks for a boost (Config.BOAT_BOOST): only the one at the wheel, only boats that have one, only once the
 -- cooldown is over. The model's BoostUntil / BoostReady (server times) tell every screen (spray, fan, the gauge).
 local function onBoost(player: Player, model: any)
+	if not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	local b = typeof(model) == "Instance" and byModel[model :: Model]
 	if not b or not Config.BOATS[b.kind].Boost then
 		return
@@ -697,6 +701,9 @@ end
 -- number; the boat is the one the server sees them sitting in. Alive, same boat, the seat free, not too often.
 local lastSwap: { [Player]: number } = {}
 local function onSeat(player: Player, index: any)
+	if not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	if typeof(index) ~= "number" or index ~= index or index % 1 ~= 0 or index < 1 or index > 8 then
 		return
 	end

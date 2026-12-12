@@ -56,6 +56,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local Cutscenes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Cutscenes"))
 local Services = script.Parent
 local CutsceneService = require(Services:WaitForChild("CutsceneService"))
@@ -1419,6 +1420,9 @@ local function reply(player: Player, ok: boolean, reason: string)
 end
 
 local function onRequest(player: Player, action: any, target: any)
+	if not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	if action ~= "Hit" then
 		return
 	end

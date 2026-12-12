@@ -28,6 +28,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local RaftSpots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaftSpots"))
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
 local DecorLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DecorLook"))
@@ -933,6 +934,9 @@ local ACTIONS: { [string]: (Player, Model, number, number, any) -> (boolean, str
 }
 
 local function onRequest(player: Player, action: any, x: any, z: any, pieceType: any)
+	if not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	local handler = if typeof(action) == "string" then ACTIONS[action] else nil
 	if not handler then
 		return -- not a real action: ignore without a reply

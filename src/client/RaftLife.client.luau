@@ -5,6 +5,7 @@
 --    store fills (Config.RAFT_LIFE.PileStep per piece, PileMax at most); a new piece drops in with a little bounce.
 -- 2. "+" spots: while you hold a floor piece (HudBus "Tool" = "Piece:<RAFT_PIECES kind>"), every empty spot next to
 --    your raft glows green with a big "+" (the hits show where you can build). The server still checks each place.
+--    Off by default (RAFT_LIFE.ShowAllBuildSpots, 2026-12-12): only the one spot you face shows (RaftBuild's ghost).
 -- 3. Shiny loot: floating debris with attribute Shiny (DebrisService.SpawnShiny) gets a gold light beam, sparkles and
 --    a ✨ marker, and a chime when it shows up near your raft. Swim closer and hook it.
 -- All parts made here are local: CanCollide/CanQuery/CanTouch off, children of the server's parts (gone with them).
@@ -226,7 +227,7 @@ local function drawSpots()
 		spotsFolder:Destroy()
 		spotsFolder = nil
 	end
-	if not holdingFloor or not raft then
+	if not holdingFloor or not raft or not L.ShowAllBuildSpots then
 		return
 	end
 	local ox, oy, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginY"), raft:GetAttribute("OriginZ")

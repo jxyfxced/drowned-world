@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local Light = require(Shared:WaitForChild("Light"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
@@ -356,6 +357,9 @@ local function keepUp()
 end
 
 local function onRequest(player: Player, action: any, target: any)
+	if not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	if action ~= "Hit" or typeof(target) ~= "Instance" then
 		return
 	end

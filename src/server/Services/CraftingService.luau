@@ -20,6 +20,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local SupplyBenchService = require(script.Parent:WaitForChild("SupplyBenchService"))
@@ -111,6 +112,9 @@ function CraftingService.Craft(player: Player, recipeName: any): (boolean, strin
 end
 
 local function onRequest(player: Player, action: any, recipeName: any)
+	if not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	if action ~= "Craft" then
 		return -- not a real action: ignore without a reply
 	end

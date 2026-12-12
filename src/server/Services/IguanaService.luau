@@ -26,6 +26,7 @@ local AssetService = game:GetService("AssetService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local Places = require(Shared:WaitForChild("Places"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
@@ -695,6 +696,9 @@ local function reply(player: Player, ok: boolean, reason: string)
 end
 
 local function onRequest(player: Player, action: unknown, target: unknown)
+	if not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	if action ~= "Hit" then
 		return
 	end
@@ -725,7 +729,7 @@ local function onRequest(player: Player, action: unknown, target: unknown)
 		reply(player, false, "too far")
 		return
 	end
-	HitMarkerService.Show(player, ig.body.Position, HitMarkerService.WeaponHit(player, 10))
+	HitMarkerService.Show(player, (HitMarkerService.Contact(player, ig.model)), HitMarkerService.WeaponHit(player, 10)) -- where the swing met it
 	flop(ig)
 	reply(player, true, "flopped")
 end

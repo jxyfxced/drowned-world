@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local ActionAnims = require(script.Parent:WaitForChild("ActionAnims"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RaftRequest") :: RemoteEvent
 
 local player = Players.LocalPlayer
@@ -227,7 +228,7 @@ local function setBuilding(pieceType: string?)
 end
 
 local function send(action: string)
-	if hoverX and hoverZ then
+	if hoverX and hoverZ and CanAct.Check(player) then
 		local isTorch = heldPiece ~= nil and Config.TORCH_KINDS[heldPiece :: string] ~= nil
 		local isAddon = heldPiece ~= nil and (Config.FLOOR_ADDONS :: any)[heldPiece :: string] ~= nil
 		if action == "Place" and isAddon then

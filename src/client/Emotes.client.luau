@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 
@@ -61,7 +62,7 @@ local function play(info: { Name: string, Id: string, Loop: boolean })
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
-	if not humanoid or not animator or humanoid.RigType ~= Enum.HumanoidRigType.R15 or humanoid.Health <= 0 then
+	if not humanoid or not animator or humanoid.RigType ~= Enum.HumanoidRigType.R15 or not CanAct.Check(player) then
 		return
 	end
 	local state = humanoid:GetState()
@@ -130,6 +131,9 @@ local function setOpen(open: boolean)
 	if open and HudBus.GetState("Swimming") == true then
 		open = false -- in the water C / L2 dive instead (Dive.client)
 	end
+	if open and not CanAct.Check(player) then
+		open = false -- down or dead: no emotes
+	end
 	row.Visible = open
 end
 
@@ -186,5 +190,13 @@ UserInputService.InputBegan:Connect(function(input: InputObject, processed: bool
 	end
 	if input.KeyCode == E.Key then
 		setOpen(not row.Visible)
+	end
+end)
+
+-- Going down: the dance stops and the row closes.
+player:GetAttributeChangedSignal("Downed"):Connect(function()
+	if player:GetAttribute("Downed") ~= nil then
+		stop()
+		setOpen(false)
 	end
 end)

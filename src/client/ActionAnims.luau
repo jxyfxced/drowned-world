@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 
 local RunService = game:GetService("RunService")
 
@@ -110,7 +111,13 @@ local playCount: { [AnimationTrack]: number } = setmetatable({}, { __mode = "k" 
 -- The sound that goes with an action (Config.AUDIO_SFX), played with the animation.
 local SOUND_OF: { [string]: string } = { Hammer = "Hammer" }
 
+-- What a downed player may still do (Downed.client: the Revive Shot). Everything else waits until you are up.
+local DOWNED_OK: { [string]: boolean } = { Heal = true, StimUp = true }
+
 function ActionAnims.Play(name: string, speed: number?)
+	if not DOWNED_OK[name] and not CanAct.Check(player) then
+		return
+	end
 	if SOUND_OF[name] then
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		require(script.Parent:WaitForChild("Audio")).Play(SOUND_OF[name], root and root.Position)

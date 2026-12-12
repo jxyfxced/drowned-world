@@ -26,6 +26,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local DebrisService = require(script.Parent:WaitForChild("DebrisService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
@@ -255,6 +256,9 @@ function BottleService.GetPoolSize(): number
 end
 
 local function onRequest(player: Player, action: any, index: any)
+	if not CanAct.Check(player) then
+		return -- down or dead: hands off (CanAct)
+	end
 	local now = os.clock()
 	if now - (lastRequest[player] or -math.huge) < Config.BOTTLE_REQUEST_COOLDOWN then
 		return
