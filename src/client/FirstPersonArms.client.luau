@@ -250,6 +250,7 @@ end
 type Arm = {
 	upper: BasePart?, lower: BasePart?, hand: BasePart,
 	sh: Vector3, elU: Vector3, elL: Vector3, wrL: Vector3, wrH: Vector3, lenU: number, lenL: number,
+	palm: BasePart?, thumb: BasePart?,
 }
 -- hang = it hangs straight down from the fist (the net bundle): it keeps hanging down here too, not out forward
 type Held = { src: Instance, anchor: string, rel: CFrame, parts: { BasePart }, offs: { CFrame }, hang: number? }
@@ -299,12 +300,37 @@ end
 
 local function attPos(part: Instance?, name: string, fallback: Vector3): Vector3
 	local a = part and part:FindFirstChild(name)
-	return if a and a:IsA("Attachment") then a.Position else fallback
+	if a and a:IsA("Attachment") then
+		return a.Position * (if part and part.Name:find("Hand") then V.HandScale else V.ArmScale)
+	end
+	return fallback
 end
 
--- an arm part of the character copy (build): anchored, no collisions, never hidden
+-- an arm part of the character copy (build): anchored, no collisions, never hidden, smaller than life so it sits in
+-- the lower corners instead of filling the screen: arms shorter and thinner, hands a little less (they're the point)
 local function copyPart(p: BasePart): BasePart
 	quiet(p)
+	if p.Name:find("Hand") then
+		p.Size *= V.HandScale
+	else
+		p.Size *= Vector3.new(V.ArmThick, V.ArmScale, V.ArmThick)
+	end
+	return p
+end
+
+-- A rounder fist over the avatar's hand: a palm and a thumb in its skin colour (brother A 2026-12-12: the raw hand
+-- block read as a box). Ellipsoids, so they look soft at any size.
+local function softBit(name: string, size: Vector3, color: Color3, parent: Instance): BasePart
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	quiet(p)
+	local m = Instance.new("SpecialMesh")
+	m.MeshType = Enum.MeshType.Sphere
+	m.Parent = p
+	p.Parent = parent
 	return p
 end
 
@@ -341,6 +367,9 @@ local function buildArm(char: Model, side: string, model: Model): Arm?
 			p.Parent = model
 			vmParts[p.Name] = p
 		end
+		local hs = a.hand.Size
+		a.palm = softBit(side .. "Palm", Vector3.new(hs.X * 1.2, hs.Y * 1.35, hs.Z * 1.15), a.hand.Color, model)
+		a.thumb = softBit(side .. "Thumb", Vector3.new(hs.X * 0.38, hs.Y * 0.75, hs.Z * 0.38), a.hand.Color, model)
 		return a
 	end
 	local whole = char:FindFirstChild(side .. " Arm") -- R6: one block from shoulder to fist
@@ -366,16 +395,16 @@ local function helmOf(kind: string): { BasePart }
 	list = {}
 	local dark, grip = Color3.fromRGB(45, 48, 56), Color3.fromRGB(25, 25, 28)
 	if kind == "Bars" then
-		table.insert(list, bit("Bar", Vector3.new(1.25, 0.1, 0.1), Color3.fromRGB(200, 205, 215), Enum.Material.Metal, Enum.PartType.Cylinder))
+		table.insert(list, bit("Bar", Vector3.new(1.0, 0.09, 0.09), Color3.fromRGB(200, 205, 215), Enum.Material.Metal, Enum.PartType.Cylinder))
 		table.insert(list, bit("GripR", Vector3.new(0.34, 0.15, 0.15), grip, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
 		table.insert(list, bit("GripL", Vector3.new(0.34, 0.15, 0.15), grip, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
 		table.insert(list, bit("Stem", Vector3.new(0.16, 1.3, 0.16), Color3.fromRGB(240, 90, 60), Enum.Material.SmoothPlastic))
 	elseif kind == "Wheel" then
 		for i = 1, 10 do
-			table.insert(list, bit("Rim" .. i, Vector3.new(0.33, 0.09, 0.09), Color3.fromRGB(150, 95, 55), Enum.Material.Wood))
+			table.insert(list, bit("Rim" .. i, Vector3.new(0.28, 0.08, 0.08), Color3.fromRGB(150, 95, 55), Enum.Material.Wood))
 		end
 		for i = 1, 3 do
-			table.insert(list, bit("Spoke" .. i, Vector3.new(0.06, 0.5, 0.05), Color3.fromRGB(190, 190, 195), Enum.Material.Metal))
+			table.insert(list, bit("Spoke" .. i, Vector3.new(0.05, 0.42, 0.05), Color3.fromRGB(190, 190, 195), Enum.Material.Metal))
 		end
 		table.insert(list, bit("Hub", Vector3.new(0.08, 0.17, 0.17), dark, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
 		table.insert(list, bit("Column", Vector3.new(0.12, 0.12, 1.2), dark, Enum.Material.SmoothPlastic))
@@ -428,6 +457,9 @@ local function addHeld(item: Instance)
 	if not anchor or not rel or not vmParts[anchor.Name] then
 		return
 	end
+	-- a bundle that sits loose under the fist (the net) is held up in view, so it is shrunk more (Config HeldBundle)
+	local bundle = rel.LookVector:Dot(Vector3.new(0, 0, -1)) > 0.99 and rel.Position.Y < 0
+	local sc = if bundle then V.HeldBundle else V.HeldScale
 	local copy = item:Clone()
 	local parts: { BasePart } = {}
 	local offs: { CFrame } = {}
@@ -437,6 +469,9 @@ local function addHeld(item: Instance)
 	for _, d in all do
 		if d:IsA("BasePart") then
 			quiet(d)
+			d.Size *= sc
+		elseif d:IsA("SpecialMesh") then
+			d.Scale *= sc
 		elseif d:IsA("LuaSourceContainer") or d:IsA("JointInstance") or d:IsA("WeldConstraint") or d:IsA("Constraint") then
 			d:Destroy()
 		end
@@ -459,7 +494,8 @@ local function addHeld(item: Instance)
 			local s = srcParts[i]
 			if s then
 				table.insert(parts, d)
-				table.insert(offs, root.CFrame:ToObjectSpace(s.CFrame))
+				local o = root.CFrame:ToObjectSpace(s.CFrame)
+				table.insert(offs, o.Rotation + o.Position * sc)
 				if s == root then
 					copyRoot = d
 				end
@@ -471,8 +507,8 @@ local function addHeld(item: Instance)
 		return
 	end
 	copy.Parent = vm
-	local hang = if rel.LookVector:Dot(Vector3.new(0, 0, -1)) > 0.99 and rel.Position.Y < 0 then root.Size.Y / 2 else nil
-	helds[item] = { src = item, anchor = anchor.Name, rel = rel, parts = parts, offs = offs, hang = hang }
+	local hang = if bundle then root.Size.Y / 2 * sc else nil
+	helds[item] = { src = item, anchor = anchor.Name, rel = rel.Rotation + rel.Position * sc, parts = parts, offs = offs, hang = hang }
 end
 
 local realHidden: { BasePart } = {} -- the real arms and held things, hidden on this screen in first person
@@ -526,6 +562,7 @@ local function build(char: Model)
 		hum.RequiresNeck = false
 		hum.BreakJointsOnDeath = false
 		hum.EvaluateStateMachine = false
+		hum.AutomaticScalingEnabled = false -- else the Humanoid puts the smaller arms back to full size
 		local an = hum:FindFirstChildOfClass("Animator")
 		if an then
 			an:Destroy()
@@ -618,8 +655,9 @@ local function boneCF(aL: Vector3, bL: Vector3, A: Vector3, B: Vector3, hint: Ve
 	return CFrame.new(A) * W * L:Inverse() * CFrame.new(-aL)
 end
 
-local SHOULDER = { R = Vector3.new(0.85, -1.3, 0.3), L = Vector3.new(-0.85, -1.3, 0.3) }
-local POLE = { R = Vector3.new(0.75, -1, 0.35), L = Vector3.new(-0.75, -1, 0.35) }
+-- shoulders out to the sides and low, elbows out and down: the arms come in from the lower corners at an angle
+local SHOULDER = { R = V.Shoulder, L = V.Shoulder * Vector3.new(-1, 1, 1) }
+local POLE = { R = Vector3.new(1, -0.7, 0.2), L = Vector3.new(-1, -0.7, 0.2) }
 
 -- the arm's parts in camera space for a hand at `handCF` (camera space, the wrist point)
 local outParts: { BasePart } = {}
@@ -628,13 +666,25 @@ local function placeArm(a: Arm, side: string, handCF: CFrame, cam: CFrame)
 	local handPart = handCF * CFrame.new(-a.wrH)
 	table.insert(outParts, a.hand)
 	table.insert(outCFs, cam * handPart)
+	local hs = a.hand.Size
+	if a.palm then
+		table.insert(outParts, a.palm)
+		table.insert(outCFs, cam * handPart * CFrame.new(0, -hs.Y * 0.1, 0))
+	end
+	if a.thumb then -- on the front (thumb) side, pointing along the fingers and a little out
+		table.insert(outParts, a.thumb)
+		table.insert(outCFs, cam * handPart * CFrame.new(0, -hs.Y * 0.2, -hs.Z * 0.55) * CFrame.Angles(rad(-30), 0, 0))
+	end
 	if not a.upper or not a.lower then
 		return
 	end
 	local S = SHOULDER[side]
 	local W = handCF.Position
-	local d = W - S
 	local reach = (a.lenU + a.lenL) * 0.995
+	if (W - S).Magnitude > reach then -- the shoulder leans in instead of the hand coming off the arm
+		S = W - (W - S).Unit * reach
+	end
+	local d = W - S
 	local dist = clamp(d.Magnitude, math.abs(a.lenU - a.lenL) + 0.01, reach)
 	local dir = if d.Magnitude > 1e-4 then d.Unit else Vector3.new(0, 0, -1)
 	local cosA = clamp((a.lenU * a.lenU + dist * dist - a.lenL * a.lenL) / (2 * a.lenU * dist), -1, 1)
@@ -936,17 +986,17 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 			helm = (V.Helm :: any)[boat:GetAttribute("Boat")] or "Wheel"
 			local turn = (V.HelmTurn :: any)[helm :: string] or 0
 			if helm == "Bars" then
-				helmCF = CFrame.new(0, -0.56, -1.5) * CFrame.Angles(rad(-20), 0, 0) * CFrame.Angles(0, rad(-steerS * turn), 0)
-				baseR = (helmCF * CFrame.new(0.52, 0.06, 0.03)).Position
-				baseL = (helmCF * CFrame.new(-0.52, 0.06, 0.03)).Position
+				helmCF = CFrame.new(0, -0.46, -1.25) * CFrame.Angles(rad(-20), 0, 0) * CFrame.Angles(0, rad(-steerS * turn), 0)
+				baseR = (helmCF * CFrame.new(0.42, 0.05, 0.03)).Position
+				baseL = (helmCF * CFrame.new(-0.42, 0.05, 0.03)).Position
 				baseRr, baseLr = Vector3.new(-30, -steerS * turn, 15), Vector3.new(-30, -steerS * turn, -15)
 			elseif helm == "Wheel" then
-				helmCF = CFrame.new(0, -0.55, -1.42) * CFrame.Angles(rad(35), 0, 0) * CFrame.Angles(0, 0, rad(-steerS * turn))
-				baseR = (helmCF * CFrame.Angles(0, 0, rad(-62)) * CFrame.new(0, 0.5, 0.05)).Position
-				baseL = (helmCF * CFrame.Angles(0, 0, rad(62)) * CFrame.new(0, 0.5, 0.05)).Position
+				helmCF = CFrame.new(0, -0.46, -1.22) * CFrame.Angles(rad(35), 0, 0) * CFrame.Angles(0, 0, rad(-steerS * turn))
+				baseR = (helmCF * CFrame.Angles(0, 0, rad(-62)) * CFrame.new(0, 0.42, 0.05)).Position
+				baseL = (helmCF * CFrame.Angles(0, 0, rad(62)) * CFrame.new(0, 0.42, 0.05)).Position
 				baseRr, baseLr = Vector3.new(-45, 0, 35 - steerS * turn), Vector3.new(-45, 0, -35 - steerS * turn)
 			else -- Tiller: push it the other way to turn
-				local grip = Vector3.new(0.6 - steerS * turn, -0.72, -1.0)
+				local grip = Vector3.new(0.5 - steerS * turn, -0.55, -0.9)
 				helmCF = CFrame.new(grip) * CFrame.Angles(rad(12), rad(steerS * 25), 0)
 				baseR = grip + Vector3.new(0, 0.08, 0)
 				baseRr = Vector3.new(-35, 20, 75)
@@ -1069,7 +1119,8 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 		if anchor then
 			local idx = table.find(outParts, anchor)
 			local at = if not idx then nil
-				elseif held.hang then CFrame.new(outCFs[idx].Position) * camCF.Rotation * CFrame.new(0, -held.hang - 0.1, -0.05)
+				-- a bundle (the net) is held up out of the fist, leaning out to the side, not hanging out of sight
+				elseif held.hang then CFrame.new(outCFs[idx].Position) * camCF.Rotation * CFrame.Angles(rad(180 - 20), rad(-20), rad(-25)) * CFrame.new(0, -held.hang + 0.05, 0)
 				else outCFs[idx] * held.rel
 			if at then
 				for i, p in held.parts do
@@ -1094,17 +1145,17 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 		local base = camCF * CFrame.new(shake) * helmCF
 		if helm == "Bars" then
 			table.insert(outParts, list[1]); table.insert(outCFs, base)
-			table.insert(outParts, list[2]); table.insert(outCFs, base * CFrame.new(0.5, 0, 0))
-			table.insert(outParts, list[3]); table.insert(outCFs, base * CFrame.new(-0.5, 0, 0))
+			table.insert(outParts, list[2]); table.insert(outCFs, base * CFrame.new(0.42, 0, 0))
+			table.insert(outParts, list[3]); table.insert(outCFs, base * CFrame.new(-0.42, 0, 0))
 			table.insert(outParts, list[4]); table.insert(outCFs, base * CFrame.new(0, -0.62, 0.05))
 		elseif helm == "Wheel" then
 			for i = 1, 10 do
 				table.insert(outParts, list[i])
-				table.insert(outCFs, base * CFrame.Angles(0, 0, (i - 1) * 2 * math.pi / 10) * CFrame.new(0, 0.5, 0))
+				table.insert(outCFs, base * CFrame.Angles(0, 0, (i - 1) * 2 * math.pi / 10) * CFrame.new(0, 0.42, 0))
 			end
 			for i = 1, 3 do
 				table.insert(outParts, list[10 + i])
-				table.insert(outCFs, base * CFrame.Angles(0, 0, (i - 1) * 2 * math.pi / 3) * CFrame.new(0, 0.25, 0))
+				table.insert(outCFs, base * CFrame.Angles(0, 0, (i - 1) * 2 * math.pi / 3) * CFrame.new(0, 0.21, 0))
 			end
 			table.insert(outParts, list[14]); table.insert(outCFs, base * CFrame.Angles(0, rad(90), 0))
 			table.insert(outParts, list[15]); table.insert(outCFs, base * CFrame.new(0, 0, -0.62))

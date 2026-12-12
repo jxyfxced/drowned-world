@@ -174,15 +174,19 @@ local Config = {
 		BumpJolt = 14, -- a boat's sudden up/down change (studs/s in one frame) that makes the hands brace
 		RollTumble = 38, -- camera pitch dip of the dodge roll
 		GunKick = 2.2, -- camera kick up per shot
+		-- Arm size (1 = life size; smaller sits in the lower corners like a normal first-person game) and where the
+		-- right shoulder is from the eyes (the left is mirrored).
+		-- ArmScale = arm length, ArmThick = arm (sleeve) thickness, HandScale = hands, HeldScale = what they hold (HeldBundle: a loose bundle like the net).
+		ArmScale = 0.72, ArmThick = 0.58, HandScale = 0.85, HeldScale = 0.7, HeldBundle = 0.4, Shoulder = Vector3.new(1.05, -1.25, 0.05),
 		-- Hand holds: wrist spot in front of the eyes (x right, y up, z back) and the hand's turn (pitch, yaw, roll).
 		Poses = {
-			Empty = { R = Vector3.new(0.52, -0.7, -1.2), Rr = Vector3.new(-25, -10, 25), L = Vector3.new(-0.52, -0.7, -1.2), Lr = Vector3.new(-25, 10, -25) },
-			Melee = { R = Vector3.new(0.5, -0.58, -1.3), Rr = Vector3.new(-35, -8, 12), L = Vector3.new(-0.52, -0.72, -1.15), Lr = Vector3.new(-25, 10, -25) },
-			Gun = { R = Vector3.new(0.3, -0.46, -1.3), Rr = Vector3.new(2, 0, 0), L = Vector3.new(0.05, -0.6, -1.5), Lr = Vector3.new(10, 25, -70) },
-			Kit = { R = Vector3.new(0.36, -0.52, -1.15), Rr = Vector3.new(-50, 0, 30), L = Vector3.new(-0.5, -0.72, -1.15), Lr = Vector3.new(-25, 10, -25) },
-			Carry = { R = Vector3.new(0.45, -0.5, -1.45), Rr = Vector3.new(-10, 0, 80), L = Vector3.new(-0.45, -0.5, -1.45), Lr = Vector3.new(-10, 0, -80) },
-			Bino = { R = Vector3.new(0.16, -0.2, -0.62), Rr = Vector3.new(-70, 0, 10), L = Vector3.new(-0.16, -0.2, -0.62), Lr = Vector3.new(-70, 0, -10) },
-			Seat = { R = Vector3.new(0.6, -0.72, -1.1), Rr = Vector3.new(-40, 0, 40), L = Vector3.new(-0.6, -0.72, -1.1), Lr = Vector3.new(-40, 0, -40) },
+			Empty = { R = Vector3.new(0.54, -0.48, -1.1), Rr = Vector3.new(-10, 55, 25), L = Vector3.new(-0.54, -0.48, -1.1), Lr = Vector3.new(-10, -55, -25) },
+			Melee = { R = Vector3.new(0.5, -0.44, -1.1), Rr = Vector3.new(-28, 35, 12), L = Vector3.new(-0.54, -0.5, -1.05), Lr = Vector3.new(-10, -55, -25) },
+			Gun = { R = Vector3.new(0.26, -0.34, -1.05), Rr = Vector3.new(2, 0, 0), L = Vector3.new(0.04, -0.42, -1.2), Lr = Vector3.new(10, 25, -70) },
+			Kit = { R = Vector3.new(0.3, -0.38, -0.95), Rr = Vector3.new(-45, 15, 30), L = Vector3.new(-0.44, -0.46, -1.05), Lr = Vector3.new(-10, -55, -25) },
+			Carry = { R = Vector3.new(0.38, -0.38, -1.15), Rr = Vector3.new(-10, 0, 80), L = Vector3.new(-0.38, -0.38, -1.15), Lr = Vector3.new(-10, 0, -80) },
+			Bino = { R = Vector3.new(0.14, -0.18, -0.6), Rr = Vector3.new(-70, 0, 10), L = Vector3.new(-0.14, -0.18, -0.6), Lr = Vector3.new(-70, 0, -10) },
+			Seat = { R = Vector3.new(0.5, -0.5, -0.95), Rr = Vector3.new(-35, 20, 40), L = Vector3.new(-0.5, -0.5, -0.95), Lr = Vector3.new(-35, -20, -40) },
 		},
 		-- Boat controls: Dinghy = outboard tiller, Jet Ski = handlebars, Airboat = wheel. HelmTurn = how far at full steer
 		-- (tiller: studs sideways; bars and wheel: degrees).
