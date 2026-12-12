@@ -4,6 +4,7 @@
 -- Visuals follow the Player attribute "ActiveEvent" (Fog / Storm / Tanker / nil): fog closes in, or the sky darkens
 -- and it rains. Lighting changes made here are local to this player and are put back when the event ends.
 -- Remotes.RandomEvent (server -> client): ("Warn", kind), ("Start", kind, seconds), ("Wave"), ("Crate", loot), ("End", kind).
+-- Warnings are EdgeWarn cues at the screen edge, never text in the middle; only the crate's loot line is a toast.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -16,26 +17,54 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RandomEvent") :: RemoteEvent
 
-local TEXT: { [string]: { warn: string, title: string, line: string, finish: string } } = {
-	Fog = {
-		warn = "A grey wall is rolling over the water…",
-		title = "FOG OF MIMICS",
-		line = "Something moves in the fog. Keep your raft close. (V hits)",
-		finish = "The fog lifts.",
-	},
-	Storm = {
-		warn = "The sky turns black. A storm is coming!",
-		title = "STORM",
-		line = "Waves will break your raft. Repair pieces as they crack.",
-		finish = "The storm passes. Debris washes up around you.",
-	},
-	Tanker = {
-		warn = "A ship's horn, somewhere close…",
-		title = "DRIFTING TANKER",
-		line = "Crates are sliding off its deck. Hook them (F)!",
-		finish = "The tanker drifts out of sight.",
-	},
+local EdgeWarn = require(script.Parent:WaitForChild("EdgeWarn"))
+
+-- Each event's edge cue (brother A 2026-12-11: no text banners in the middle; show, don't tell). The fog and the storm
+-- have no one place, so their cue sits at the top edge with a matching edge pulse; the tanker's cue points at it.
+local LOOK: { [string]: { icon: string, color: Color3, sound: string? } } = {
+	Fog = { icon = "🌫️", color = Color3.fromRGB(190, 200, 210) },
+	Storm = { icon = "⛈️", color = Color3.fromRGB(40, 70, 170), sound = "Thunder" },
+	Tanker = { icon = "🚢", color = Color3.fromRGB(255, 170, 60), sound = "ShipHorn" },
 }
+
+-- The tanker passing your raft (RandomEventService puts it in workspace.RandomEvents with RaftName).
+local function tankerAt(): Vector3?
+	local folder = workspace:FindFirstChild("RandomEvents")
+	if not folder then
+		return nil
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local best: Vector3? = nil
+	local bestD = math.huge
+	for _, m in folder:GetChildren() do
+		if m:IsA("Model") and m.Name == "Tanker" then
+			local p = m:GetPivot().Position
+			local d = if root and root:IsA("BasePart") then (p - root.Position).Magnitude else 0
+			if d < bestD then
+				bestD = d
+				best = p
+			end
+		end
+	end
+	return best
+end
+
+local function cue(kind: string, seconds: number, fresh: boolean)
+	local look = LOOK[kind]
+	if not look then
+		return
+	end
+	EdgeWarn.Show("Event", {
+		icon = look.icon,
+		color = look.color,
+		at = if kind == "Tanker" then tankerAt else nil,
+		topIfLost = true,
+		guide = kind == "Tanker",
+		pulse = if fresh then look.color else nil,
+		sound = if fresh then look.sound else nil,
+		seconds = seconds,
+	})
+end
 
 -- UI ---------------------------------------------------------------------
 
@@ -44,40 +73,6 @@ gui.Name = "RandomEvent"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 6
 gui.Parent = player:WaitForChild("PlayerGui")
-
-local banner = Instance.new("Frame")
-banner.Name = "Banner"
-banner.AnchorPoint = Vector2.new(0.5, 0)
-banner.Position = UDim2.new(0.5, 0, 0.22, 0)
-banner.Size = UDim2.fromOffset(460, 78)
-banner.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
-banner.BackgroundTransparency = 0.2
-banner.Visible = false
-banner.Parent = gui
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 10)
-corner.Parent = banner
-local stroke = Instance.new("UIStroke")
-stroke.Color = Color3.fromRGB(255, 170, 60)
-stroke.Thickness = 2
-stroke.Parent = banner
-
-local function label(name: string, font: Enum.Font, size: number, y: number, h: number): TextLabel
-	local l = Instance.new("TextLabel")
-	l.Name = name
-	l.BackgroundTransparency = 1
-	l.Position = UDim2.fromOffset(12, y)
-	l.Size = UDim2.new(1, -24, 0, h)
-	l.Font = font
-	l.TextSize = size
-	l.TextColor3 = Color3.new(1, 1, 1)
-	l.TextWrapped = true
-	l.Parent = banner
-	return l
-end
-local titleLabel = label("Title", Enum.Font.GothamBlack, 24, 8, 30)
-titleLabel.TextColor3 = Color3.fromRGB(255, 190, 90)
-local lineLabel = label("Line", Enum.Font.Gotham, 16, 40, 32)
 
 local toast = Instance.new("TextLabel")
 toast.Name = "Toast"
@@ -91,20 +86,6 @@ toast.TextSize = 16
 toast.TextColor3 = Color3.new(1, 1, 1)
 toast.Visible = false
 toast.Parent = gui
-
-local bannerToken = 0
-local function showBanner(title: string, line: string, seconds: number)
-	bannerToken += 1
-	local token = bannerToken
-	titleLabel.Text = title
-	lineLabel.Text = line
-	banner.Visible = true
-	task.delay(seconds, function()
-		if token == bannerToken then
-			banner.Visible = false
-		end
-	end)
-end
 
 local toastToken = 0
 local function showToast(text: string)
@@ -275,16 +256,27 @@ end
 -- Server messages --------------------------------------------------------
 
 remote.OnClientEvent:Connect(function(action: any, a: any, _b: any)
-	if action == "Warn" and TEXT[a] then
-		showBanner("⚠  " .. TEXT[a].title, TEXT[a].warn, Config.EVENT_WARNING_SECONDS)
-	elseif action == "Start" and TEXT[a] then
-		showBanner(TEXT[a].title, TEXT[a].line, 7)
+	if action == "Warn" and typeof(a) == "string" then
+		cue(a, Config.EVENT_WARNING_SECONDS, true)
+	elseif action == "Start" and typeof(a) == "string" then
+		cue(a, if a == "Tanker" then 20 else 7, false)
 	elseif action == "Wave" then
 		shake()
 		if typeof(a) == "Vector3" then
 			edgeSplash(a)
+			-- a hammer cue on the spot the wave hit: fix it there
+			local spot: Vector3 = a
+			EdgeWarn.Show("EventFix", {
+				guide = true,
+				icon = "🔨",
+				color = Color3.fromRGB(120, 200, 255),
+				at = function(): Vector3?
+					return spot
+				end,
+				near = 8,
+				seconds = 5,
+			})
 		end
-		showToast("🌊 Splash! Fix the edge")
 	elseif action == "Crate" and typeof(a) == "table" then
 		local parts = {}
 		for item, n in a do
@@ -292,8 +284,8 @@ remote.OnClientEvent:Connect(function(action: any, a: any, _b: any)
 		end
 		table.sort(parts)
 		showToast("Crate: " .. table.concat(parts, ", "))
-	elseif action == "End" and TEXT[a] then
-		showBanner(TEXT[a].title, TEXT[a].finish, 5)
+	elseif action == "End" then
+		EdgeWarn.Hide("Event")
 	end
 end)
 

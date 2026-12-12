@@ -5,7 +5,7 @@ local Config = {
 	-- Time
 	DAY_SECONDS = 180, -- daylight length in real seconds
 	NIGHT_SECONDS = 90, -- night length in real seconds (A-AI 2026-12-10: was 60; the hits run 3 min day + 1.5 min night)
-	-- Night call (NightCall.client, A-AI 2026-12-10): a dusk banner + horn, and an "Add wood" arrow over your campfire
+	-- Night call (NightCall.client, A-AI 2026-12-10): a dusk edge cue (EdgeWarn) + horn, and an "Add wood" arrow over your campfire
 	-- while night is near and the fire won't last till dawn (fuel < LowShare x what it needs).
 	-- No damage while watching (GearService.IsSafe): a run start is safe this long (opening movie + goals + wake-up run on
 	-- the client, ~70 s for a first run), and every server movie ends with CUTSCENE_SAFE_AFTER more.
@@ -17,7 +17,7 @@ local Config = {
 	-- FxCull.client (A-AI 2026-12-10, FPS): sparkles/bubbles in these workspace folders only run within Distance studs of
 	-- your camera (they were ~180 emitters all over the map: 27 fps -> 36 fps in Studio with them off).
 	FX_CULL = { Distance = 160, LiteShare = 0.5, Every = 0.5, Folders = { "Chests", "SeaLoot" } }, -- LiteShare: x Distance once LiteMode is on
-	NIGHT_CALL = { WarnSeconds = 20, ArrowSeconds = 30, BannerSeconds = 5, LowShare = 0.9 },
+	NIGHT_CALL = { WarnSeconds = 20, ArrowSeconds = 30, BannerSeconds = 5, LowShare = 0.9 }, -- BannerSeconds: how long the dusk edge cue stays
 	TOTAL_DAYS = 500, -- reach the Last City on this day
 	ACT_LENGTH_DAYS = 100, -- a harbor save every 100 days
 
@@ -802,7 +802,7 @@ local Config = {
 	-- Crash (brother A 2026-12-10: "when going too fast and crash with no brakes you fly off and take a bit damage,
 	-- which should be easy to prevent"): hit land or a wall faster than this share of the boat's top speed and every
 	-- rider flies off and loses BOAT_CRASH_DAMAGE health. Slower (let go of W or tap S) = only the bounce.
-	-- A red "Slow down!" shows when you're that fast and something is within BOAT_WARN_SECONDS of travel ahead.
+	-- A red crash cue ("Slow down", EdgeWarn at the top edge) shows when you're that fast and something is within BOAT_WARN_SECONDS of travel ahead.
 	BOAT_CRASH_FRACTION = 0.7,
 	BOAT_CRASH_DAMAGE = 12,
 	BOAT_CRASH_FLING = Vector3.new(0, 55, -38), -- studs/s: up, and forward over the bow (-Z = the boat's forward)
@@ -2055,7 +2055,7 @@ local Config = {
 	EVENT_DAY_MAX = 4, -- on this day it always happens (if the crew has had none this run)
 	EVENT_CHANCE = 0.5, -- chance on each event day before EVENT_DAY_MAX
 	EVENT_START_DELAY = 30, -- seconds after dawn the roll happens (a day is DAY_SECONDS long)
-	EVENT_WARNING_SECONDS = 8, -- warning banner before the event starts
+	EVENT_WARNING_SECONDS = 8, -- warning edge cue (EdgeWarn) before the event starts
 	EVENT_KINDS = { Fog = 1, Storm = 1, Tanker = 1 }, -- weights of each kind
 	EVENT_FOG_SECONDS = 75, -- fog of mimics: how long the fog lasts
 	EVENT_FOG_MIMICS = 3, -- mimics that come out of the fog (daylight); still-alive ones sink when it lifts
@@ -2735,6 +2735,7 @@ local Config = {
 	-- After the opening movie ("Intro"), the wake-up + goals card run on the client: stay safe this long after it.
 	INTRO_SAFE_AFTER = 20,
 	-- Glowjaw danger edges (NightHunter.client): red screen edges only while it hunts you AND is close (studs).
+	-- Banner: within this, its two glowing eyes show at the screen edge on its side (EdgeWarn) and a fire cue points to light.
 	NIGHT_HUNTER_EDGE = { Far = 40, Near = 12, Banner = 30, Thick = 0.2, MaxOpacity = 0.7 },
 	IGUANA_HIT_COOLDOWN = 0.4,
 	IGUANA_RAFT_CHECK_SECONDS = 60, -- by day, every this long each raft in play may get one iguana on an edge piece
@@ -3204,7 +3205,7 @@ local Config = {
 		FirstDay = 4, -- crew RunDay from which storms can come (the first nights are for learning the mimics)
 		Chance = 0.2, -- per night per raft, once the cooldown is over
 		CooldownNights = 3, -- nights after a storm before the next one can roll
-		WarnSeconds = 4, -- banner before the first wave
+		WarnSeconds = 4, -- storm edge cue (RandomEvent.client) before the first wave
 		WaveGap = 8, -- seconds between waves (each hits one edge piece, never the core)
 		WaveDamage = 12, -- per wave (Foundation has 100); a 90 s night = ~10 waves spread over the edge
 		BoltGap = { 6, 12 }, -- seconds between lightning strikes (look only, they hit the sea 40-120 studs out)
