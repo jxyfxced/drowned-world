@@ -294,9 +294,9 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 
 ### Blender models (A-AI), not uploaded yet
 Made in Blender 5.3 from scripts in `art/blender/` (re-run: `blender --background --factory-startup --python art/blender/<Name>_build.py -- <repo> <thumb dir>`).
-Upload files wait in `C:/Users/glory/Documents/SunnyBayUploads/` until asset:write is on. Bones and sizes: `art/blender/<Name>.json`.
+Upload files wait in `C:/Users/glory/Documents/SunnyBayUploads/` until asset:write is on. FBX export matches Roblox's own Blender plugin (scale 0.01, -Z forward, Y up, texture embedded): 1 Blender unit = 1 stud. Bones and sizes: `art/blender/<Name>.json`.
 
 | Model | Files | Tris / bones | Size (studs) | Status |
 |---|---|---|---|---|
 | Deepling (skinned, real bones) | `Deepling.fbx`, `Deepling.png` (calm), `Deepling_Angry.png` (purple + red eyes, same UVs); source `art/blender/Deepling.blend` | 8788 tris, 1 mesh, 21 bones (Hips…Jaw, arms, legs, Fin_L/R) | 3.0 × 4.7 × 2.0 | Blender (A-AI), not uploaded yet |
-| Iggy Rex (skinned, real bones) | `IggyRex.fbx`, `IggyRex.png`; source `art/blender/IggyRex.blend` | 9520 body + 7936 limbs/tail + 1516 hard hat (rigid on Head), 28 bones (Jaw, Tongue, Dewlap, Pincer_L, Tail1-6) | 19.5 × 30.1 × 37.9 | Blender (A-AI), not uploaded yet |
+| Iggy Rex (skinned, real bones) | `IggyRex.fbx`, `IggyRex.png`; source `art/blender/IggyRex.blend` | 8880 body + 8850 limbs/tail/hard hat (hat 100% on Head), 2 meshes, 28 bones (Jaw, Tongue, Dewlap, Pincer_L, Tail1-6) | 19.5 × 30.1 × 37.9 | Blender (A-AI), not uploaded yet |

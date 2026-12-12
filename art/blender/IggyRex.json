@@ -598,8 +598,8 @@
   "meshes": [
     {
       "name": "IggyRex_Body",
-      "tris": 9520,
-      "verts": 4842,
+      "tris": 8880,
+      "verts": 4522,
       "max_influences": 4,
       "bones_used": [
         "Hips",
@@ -619,12 +619,13 @@
     },
     {
       "name": "IggyRex_Limbs",
-      "tris": 7936,
-      "verts": 4050,
+      "tris": 8850,
+      "verts": 4525,
       "max_influences": 4,
       "bones_used": [
         "Hips",
         "Chest",
+        "Head",
         "Tail1",
         "Tail2",
         "Tail3",
@@ -645,22 +646,13 @@
         "LowerLeg_R",
         "Foot_R"
       ]
-    },
-    {
-      "name": "IggyRex_HardHat",
-      "tris": 1516,
-      "verts": 779,
-      "max_influences": 1,
-      "bones_used": [
-        "Head"
-      ]
     }
   ],
-  "tris": 18972,
+  "tris": 17730,
   "texture": {
     "main": "IggyRex.png",
     "size_px": 1024
   },
   "coords": "head/tail in studs, Roblox space of the imported rig (root at feet, Y up, front -Z, character's left = -X); head_blender = source file coords (front -Y, Z up, left = +X)",
-  "notes": "Day-100 boss Iggy Rex (Rex Marlow, story.md): giant green iguana-man standing on two legs, dented orange hard hat with REX label, torn orange Deepwell vest with reflective stripes, moustache, orange throat flap (Dewlap bone), goofy yellow eyes, orange crab-shell plates down the back and tail, one big red crab claw on the left arm (Pincer_L opens on its X axis). Three meshes, all skinned to the same armature: IggyRex_Body (torso, head, vest, back plates), IggyRex_Limbs (arms, claw, legs, tail), IggyRex_HardHat (rigid: every vertex 100% Head, so it rides the Head bone like a parented part; can be dropped in the game when he loses his hat). Weights: distance-to-bone falloff per part, max 4 influences, normalized. File unit 1 = 1 stud (set Scale Unit to Stud in the 3D Importer if the size is off). Weak-spot parts stay real tagged parts in the game."
+  "notes": "Day-100 boss Iggy Rex (Rex Marlow, story.md): giant green iguana-man standing on two legs, dented orange hard hat with REX label, torn orange Deepwell vest with reflective stripes, moustache, orange throat flap (Dewlap bone), goofy yellow eyes, orange crab-shell plates down the back and tail, one big red crab claw on the left arm (Pincer_L opens on its X axis). Two meshes, both skinned to the same armature: IggyRex_Body (torso, head, vest, back plates), IggyRex_Limbs (arms, claw, legs, tail, and the hard hat, whose vertices are 100% Head so it rides the Head bone rigidly; it cannot be hidden on its own, so a knocked-off hat in game needs a separate hat part). Weights: distance-to-bone falloff per part, max 4 influences, normalized. File unit 1 = 1 stud (set Scale Unit to Stud in the 3D Importer if the size is off). Weak-spot parts stay real tagged parts in the game."
 }

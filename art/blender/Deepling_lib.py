@@ -9,7 +9,7 @@ UPLOADS = "C:/Users/glory/Documents/SunnyBayUploads"
 
 
 def rot_to(direction, up=V((0, 0, 1))):
-    """3x3 matrix whose local -Y axis points along direction (local Z ~ up)."""
+    """3x3 matrix whose local -Y axis points along direction (note: local Z points DOWN, away from up)."""
     f = V(direction).normalized()
     y = -f
     x = up.cross(y)
@@ -439,9 +439,10 @@ def stripes_painter(cols_pos):  # horizontal stripes [(col, v0, v1)]
 
 
 GLYPHS = {
-    'R': ["110", "101", "110", "101", "101"],
-    'E': ["111", "100", "110", "100", "111"],
-    'X': ["101", "101", "010", "101", "101"],
+    # 4x5 block letters (the old 3x5 R read as "V"/"B" on the curved hat label)
+    'R': ["1110", "1001", "1110", "1010", "1001"],
+    'E': ["1111", "1000", "1110", "1000", "1111"],
+    'X': ["1001", "1001", "0110", "1001", "1001"],
 }
 
 
@@ -457,7 +458,7 @@ def text_painter(text, col, x0=0.12, y0=0.32, h=0.36):
                         ux0 = x + rx * cw; vy1 = y0 + h - ry * cw
                         a = ((u >= ux0) & (u < ux0 + cw) & (v < vy1) & (v >= vy1 - cw))[..., None].astype(np.float32)
                         tile[:] = tile * (1 - a) + srgb_to_lin(col) * a
-            x += cw * 4
+            x += cw * (len(g[0]) + 1)
     return f
 
 
@@ -536,12 +537,12 @@ def export_fbx(b, path):
     bpy.context.view_layer.objects.active = b.arm
     bpy.ops.export_scene.fbx(
         filepath=path, use_selection=True, object_types={'ARMATURE', 'MESH'},
-        global_scale=1.0, apply_unit_scale=True, apply_scale_options='FBX_SCALE_NONE',
+        global_scale=0.01, apply_unit_scale=True, apply_scale_options='FBX_SCALE_NONE',  # same as Roblox's own Blender plugin (DEFAULT_EXPORT_SCALE 0.01): raw FBX values = Blender units = studs, UnitScaleFactor 1
         axis_forward='-Z', axis_up='Y', bake_space_transform=False,
         use_mesh_modifiers=False, mesh_smooth_type='FACE', use_triangles=True,
         add_leaf_bones=False, primary_bone_axis='Y', secondary_bone_axis='X',
         use_armature_deform_only=False, armature_nodetype='NULL',
-        bake_anim=False, path_mode='STRIP', embed_textures=False)
+        bake_anim=False, path_mode='COPY', embed_textures=True)  # Roblox docs: Copy + Embed so the importer finds the atlas
 
 
 def to_roblox(p):

@@ -80,7 +80,7 @@ for s, X in (('L', 1), ('R', -1)):
     ec = V((0.44 * X, -0.7, 3.86))
     R = rot_to(ed)
     b.add(ellipsoid(ec, (0.36, 0.36, 0.36), R=R, segs=18, rings=10), 'eye', ['Head'], uv='planar',
-          proj=(ec, R @ V((1, 0, 0)) * (-1 if False else 1), R @ V((0, 0, 1)), 0.37), name='eye_' + s)
+          proj=(ec, R @ V((-1, 0, 0)), R @ V((0, 0, -1)), 0.37), name='eye_' + s)  # rot_to's local Z points down: flipped so the eye shine sits top-left
     # rosy cheek
     cd = V((0.75 * X, -0.65, -0.1)).normalized()
     b.add(ellipsoid((0.62 * X, -0.6, 3.42), (0.2, 0.05, 0.13), R=rot_to(cd), segs=12, rings=6), 'cheek', ['Head'], name='cheek')
@@ -99,8 +99,8 @@ for s, X in (('L', 1), ('R', -1)):
 
     # ---- arms
     ua, la, hd = b.bmap()['UpperArm_' + s], b.bmap()['LowerArm_' + s], b.bmap()['Hand_' + s]
-    b.add(sweep([ua['head'], ua['tail']], [0.19, 0.155], segs=10, samples=3), 'skin', ['Chest', 'UpperArm_' + s, 'LowerArm_' + s], uv='param', name='uarm')
-    b.add(sweep([la['head'], la['tail']], [0.155, 0.13], segs=10, samples=3), 'skin', ['UpperArm_' + s, 'LowerArm_' + s, 'Hand_' + s], uv='param', name='larm')
+    b.add(sweep([ua['head'], ua['tail']], [0.19, 0.162], segs=10, samples=3), 'skin', ['Chest', 'UpperArm_' + s, 'LowerArm_' + s], uv='param', name='uarm')
+    b.add(sweep([la['head'], la['tail']], [0.14, 0.13], segs=10, samples=3), 'skin', ['UpperArm_' + s, 'LowerArm_' + s, 'Hand_' + s], uv='param', name='larm')
     hdir = (hd['tail'] - hd['head']).normalized()
     side = V((X, 0, 0))
     sd = (side * 0.75 + V((0, -0.65, 0))).normalized()
@@ -120,8 +120,8 @@ for s, X in (('L', 1), ('R', -1)):
 
     # ---- legs
     ul, ll, ft = b.bmap()['UpperLeg_' + s], b.bmap()['LowerLeg_' + s], b.bmap()['Foot_' + s]
-    b.add(sweep([ul['head'], ul['tail']], [0.22, 0.17], segs=10, samples=3), 'skin', ['Hips', 'UpperLeg_' + s, 'LowerLeg_' + s], uv='param', name='uleg')
-    b.add(sweep([ll['head'], ll['tail']], [0.17, 0.14], segs=10, samples=3), 'skin', ['UpperLeg_' + s, 'LowerLeg_' + s, 'Foot_' + s], uv='param', name='lleg')
+    b.add(sweep([ul['head'], ul['tail']], [0.22, 0.178], segs=10, samples=3), 'skin', ['Hips', 'UpperLeg_' + s, 'LowerLeg_' + s], uv='param', name='uleg')
+    b.add(sweep([ll['head'], ll['tail']], [0.152, 0.14], segs=10, samples=3), 'skin', ['UpperLeg_' + s, 'LowerLeg_' + s, 'Foot_' + s], uv='param', name='lleg')
     fdir = (ft['tail'] - ft['head']); fdir.z = 0; fdir.normalize()
     Rft = rot_to(fdir)
     b.add(ellipsoid(ft['head'] + V((0, -0.1, -0.1)), (0.17, 0.22, 0.12), R=Rft, segs=12, rings=8), 'skin', ['LowerLeg_' + s, 'Foot_' + s], name='heel')

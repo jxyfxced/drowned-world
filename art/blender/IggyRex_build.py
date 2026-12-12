@@ -10,7 +10,8 @@ REPO = argv[0]
 THUMBS = argv[1]
 NAME = "IggyRex"
 CLAW = 'L'          # which arm ends in the crab claw ('L' per the task; story.md says right: flip here)
-BODY_G, LIMB_G, HAT_G = NAME + "_Body", NAME + "_Limbs", NAME + "_HardHat"
+BODY_G, LIMB_G = NAME + "_Body", NAME + "_Limbs"
+HAT_G = LIMB_G      # boss rule: at most 2 meshes and 18000 tris, so the rigid hat (100% Head) lives in the Limbs mesh
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 b = lib.Builder(NAME, atlas_px=1024, grid=8, unit=6.0)
@@ -31,7 +32,7 @@ b.tile('tongue', hexc('#FF7FA8'))
 b.tile('dewlap', hexc('#FFA24D'), lib.bands_painter(hexc('#FF8A3D'), count=5, width=0.25, axis='v'))
 b.tile('cheek', hexc('#A8ECE6'), lambda t, u, v: lib.disc(t, u, v, .5, .5, .3, hexc('#7FD6D0')))
 b.tile('hat', ORANGE)
-b.tile('label', (1, 1, 1), lib.text_painter("REX", hexc('#1E2A4F'), x0=0.17, y0=0.36, h=0.28))
+b.tile('label', (1, 1, 1), lib.text_painter("REX", hexc('#1E2A4F'), x0=0.165, y0=0.38, h=0.24))
 b.tile('stache', hexc('#7A4A2A'), lib.bands_painter(hexc('#94603A'), count=6, width=0.3, axis='u'))
 b.tile('nostril', hexc('#1F5A1A'))
 
@@ -66,7 +67,7 @@ TAILB = ['Tail%d' % i for i in range(1, 7)]
 
 # ---------------------------------------------------------------- torso
 TORSO = ['Hips', 'Spine', 'Chest']
-b.add(ellipsoid((0, 0.4, 13.6), (5.0, 4.4, 5.4), segs=26, rings=13), 'skin', TORSO, uv='param', group=BODY_G, name='torso')
+b.add(ellipsoid((0, 0.4, 13.6), (5.0, 4.4, 5.4), segs=22, rings=12), 'skin', TORSO, uv='param', group=BODY_G, name='torso')
 b.add(ellipsoid((0, -0.2, 18.0), (5.2, 3.8, 3.0), segs=22, rings=10), 'skin', ['Spine', 'Chest', 'Neck'], uv='param', group=BODY_G, name='torso')
 b.add(ellipsoid((0, 1.6, 10.6), (4.6, 4.0, 3.2), segs=20, rings=10), 'skin', ['Hips', 'Spine', 'Tail1'], uv='param', group=BODY_G, name='torso')
 b.add(ellipsoid((0, -2.0, 12.9), (3.6, 2.7, 4.6), segs=20, rings=10), 'belly', TORSO, uv='param', group=BODY_G, name='torso')
@@ -128,8 +129,8 @@ b.add(sweep([(0, -2.5, 22.75), (0, -5.0, 22.8), (0, -6.8, 22.95)], [0.6, 0.55, 0
 for X in (1, -1):
     b.add(sweep([(0, -6.8, 22.95), (0.45 * X, -7.6, 23.0)], [0.3, 0.16], segs=8, samples=2, cap=2), 'tongue', ['Tongue'], group=BODY_G, name='fork')
     ed = V((0.42 * X, -0.88, 0.2)).normalized(); ec = V((2.15 * X, -3.3, 25.45)); R = rot_to(ed)
-    b.add(ellipsoid(ec, (1.55, 1.55, 1.55), R=R, segs=18, rings=10), 'eye', HEADB, uv='planar',
-          proj=(ec, R @ V((1, 0, 0)), R @ V((0, 0, 1)), 1.58), group=BODY_G, name='eye')
+    b.add(ellipsoid(ec, (1.55, 1.55, 1.55), R=R, segs=16, rings=9), 'eye', HEADB, uv='planar',
+          proj=(ec, R @ V((-1, 0, 0)), R @ V((0, 0, -1)), 1.58), group=BODY_G, name='eye')  # rot_to's local Z points down: flipped so the eye shine sits top-left
     # eyelid ring: lower lid so the eye reads goofy-friendly
     b.add(ellipsoid(ec + V((0, 0.15, -0.85)), (1.62, 1.45, 0.75), R=R, segs=16, rings=7), 'skin', HEADB, uv='param', group=BODY_G, name='lid')
     b.add(ellipsoid((2.7 * X, -1.3, 23.0), (0.95, 0.2, 0.95), R=rot_to(V((X, -0.25, 0))), segs=16, rings=8), 'cheek', HEADB,
@@ -144,7 +145,7 @@ b.add(ellipsoid((0, -3.1, 20.4), (0.75, 2.3, 2.1), segs=16, rings=10), 'dewlap',
       proj=((0, -3.1, 20.4), (0, -1, 0), (0, 0, 1), 2.4), group=BODY_G, name='dewlap')
 
 # tail
-b.add(sweep([TP[0] + V((0, -2.0, 1.0))] + TP, [3.3] + TR, segs=18, samples=20, cap=2, capscale=(1, 1.4)),
+b.add(sweep([TP[0] + V((0, -2.0, 1.0))] + TP, [3.3] + TR, segs=16, samples=20, cap=2, capscale=(1, 1.4)),
       'tail', ['Hips'] + TAILB, uv='param_t', group=LIMB_G, name='tail')
 
 # crest: orange crab-shell plates down the back and tail, sitting on the vest/body
@@ -167,15 +168,15 @@ for i, p in enumerate(CL):
     s = SZ[i]
     tipd = (n - tan * 0.55).normalized()       # plates lean back like shingles
     base = hit - n * 0.5 * s
-    b.add(sweep([base, base + tipd * 2.6 * s], [1.25 * s, 0.18 * s], segs=10, samples=2, cap=2, capscale=(0.5, 1.0),
+    b.add(sweep([base, base + tipd * 2.6 * s], [1.25 * s, 0.18 * s], segs=8, samples=2, cap=2, capscale=(0.5, 1.0),
                 sx=0.3, sy=1.0, ref=thin), 'shell', CRESTB, uv='param', group=BODY_G, name='plate', power=8)
 
 # ---------------------------------------------------------------- limbs
 for s, X in (('L', 1), ('R', -1)):
     ua, la, hd = BM['UpperArm_' + s], BM['LowerArm_' + s], BM['Hand_' + s]
-    b.add(sweep([ua['head'] + V((-0.6 * X, 0, 0.2)), ua['tail']], [1.75, 1.35], segs=14, samples=3), 'skin',
+    b.add(sweep([ua['head'] + V((-0.6 * X, 0, 0.2)), ua['tail']], [1.75, 1.42], segs=14, samples=3), 'skin',
           ['Chest', 'UpperArm_' + s, 'LowerArm_' + s], uv='param', group=LIMB_G, name='uarm')
-    b.add(sweep([la['head'], la['tail']], [1.35, 1.15], segs=14, samples=3), 'skin',
+    b.add(sweep([la['head'], la['tail']], [1.22, 1.15], segs=14, samples=3), 'skin',
           ['UpperArm_' + s, 'LowerArm_' + s, 'Hand_' + s], uv='param', group=LIMB_G, name='larm')
     hdir = (hd['tail'] - hd['head']).normalized()
     if s == CLAW:
@@ -214,9 +215,9 @@ for s, X in (('L', 1), ('R', -1)):
               ['Hand_' + s], uv='param', group=LIMB_G, name='thumb')
 
     ul, ll, ft = BM['UpperLeg_' + s], BM['LowerLeg_' + s], BM['Foot_' + s]
-    b.add(sweep([ul['head'] + V((0, 0.4, 0.6)), ul['tail']], [2.9, 2.0], segs=16, samples=3), 'skin',
+    b.add(sweep([ul['head'] + V((0, 0.4, 0.6)), ul['tail']], [2.9, 2.1], segs=16, samples=3), 'skin',
           ['Hips', 'UpperLeg_' + s, 'LowerLeg_' + s], uv='param', group=LIMB_G, name='thigh')
-    b.add(sweep([ll['head'], ll['tail']], [2.0, 1.45], segs=14, samples=3), 'skin',
+    b.add(sweep([ll['head'], ll['tail']], [1.8, 1.45], segs=14, samples=3), 'skin',
           ['UpperLeg_' + s, 'LowerLeg_' + s, 'Foot_' + s], uv='param', group=LIMB_G, name='shin')
     fdir = V((ft['tail'].x - ft['head'].x, ft['tail'].y - ft['head'].y, 0)).normalized()
     b.add(ellipsoid(ft['head'] + fdir * 1.0 + V((0, 0, -0.45)), (1.8, 2.5, 0.85), R=rot_to(fdir), segs=18, rings=10), 'skin',
@@ -233,15 +234,15 @@ for s, X in (('L', 1), ('R', -1)):
 
 # ---------------------------------------------------------------- hard hat (rigid: 100% Head bone)
 HC = V((0, -1.6, 26.9))
-b.add(ellipsoid(HC, (3.55, 3.95, 2.75), segs=28, rings=10, phi_max=math.pi / 2, dent=((0.8, 0.3, 0.6), 0.07, 0.35)),
+b.add(ellipsoid(HC, (3.55, 3.95, 2.75), segs=22, rings=8, phi_max=math.pi / 2, dent=((0.8, 0.3, 0.6), 0.07, 0.35)),
       'hat', ['Head'], group=HAT_G, name='dome')
-b.add(ellipsoid(HC + V((0, -0.8, -0.05)), (4.1, 5.0, 0.26), segs=32, rings=8), 'hat', ['Head'], group=HAT_G, name='brim')
-b.add(sweep([(0, -3.9, 28.95), (0, -1.6, 29.62), (0, 0.7, 28.95)], [0.42, 0.48, 0.42], segs=12, samples=8, cap=2),
+b.add(ellipsoid(HC + V((0, -0.8, -0.05)), (4.1, 5.0, 0.26), segs=24, rings=6), 'hat', ['Head'], group=HAT_G, name='brim')
+b.add(sweep([(0, -3.9, 28.95), (0, -1.6, 29.62), (0, 0.7, 28.95)], [0.42, 0.48, 0.42], segs=10, samples=6, cap=2),
       'hat', ['Head'], group=HAT_G, name='ridge')
 ln = V((0, -1, 0.42)).normalized()
-lc = HC + V((1.6, -3.45, 1.0))
-b.add(ellipsoid(lc, (1.0, 0.16, 0.62), R=rot_to(ln), segs=16, rings=8), 'label', ['Head'], uv='planar',
-      proj=(lc, rot_to(ln) @ V((-1, 0, 0)), rot_to(ln) @ V((0, 0, 1)), 1.05), group=HAT_G, name='label')
+lc = HC + V((1.1, -3.5, 1.0))   # wider label so the R is not cut by the oval edge
+b.add(ellipsoid(lc, (1.35, 0.16, 0.7), R=rot_to(ln), segs=16, rings=8), 'label', ['Head'], uv='planar',
+      proj=(lc, rot_to(ln) @ V((-1, 0, 0)), rot_to(ln) @ V((0, 0, -1)), 1.15), group=HAT_G, name='label')  # local Z points down: without the flip REX printed upside down
 
 # ---------------------------------------------------------------- proportions: bigger head (toy look), then fit to 30 studs
 HEAD_SCALE = 1.15
@@ -285,7 +286,9 @@ lib.frame(cam, meshes, direction=(-0.9, 0.7, 0.35))
 lib.render(os.path.join(THUMBS, NAME + "_back.png"))
 lib.frame(cam, meshes, direction=(0.45, -1.0, 0.2), pad=0.62)
 lib.render(os.path.join(THUMBS, NAME + "_close.png"))
-lib.frame(cam, [m for m in meshes if m.name == HAT_G], direction=(0.1, -1.0, 0.15), pad=1.0)
+hb = arm.matrix_world @ arm.data.bones['Head'].head_local  # face + hat close-up, aimed at the head bone
+hd = V((0.25, -1, 0.35)).normalized(); cam.location = hb + V((0.5, -2.0, 5.0)) + hd * 22
+cam.rotation_euler = (-hd).to_track_quat('-Z', 'Y').to_euler()
 lib.render(os.path.join(THUMBS, NAME + "_hat.png"))
 lib.pose(arm, {'Jaw': (28, 0, 0), 'Tongue': (-8, 0, 0), 'Pincer_' + CLAW: (35, 0, 0), 'UpperArm_' + CLAW: (-55, 0, 0),
                'LowerArm_' + CLAW: (-25, 0, 0), 'Head': (-10, 0, -12), 'Tail3': (0, 0, 15), 'Tail4': (0, 0, 20),
@@ -300,9 +303,9 @@ notes = ("Day-100 boss Iggy Rex (Rex Marlow, story.md): giant green iguana-man s
          "with REX label, torn orange Deepwell vest with reflective stripes, moustache, orange throat flap (Dewlap bone), "
          "goofy yellow eyes, orange crab-shell plates down the back and tail, one big red crab claw on the " +
          ("left" if CLAW == 'L' else "right") + " arm (Pincer_" + CLAW + " opens on its X axis). "
-         "Three meshes, all skinned to the same armature: " + BODY_G + " (torso, head, vest, back plates), " + LIMB_G +
-         " (arms, claw, legs, tail), " + HAT_G + " (rigid: every vertex 100% Head, so it rides the Head bone like a parented part; "
-         "can be dropped in the game when he loses his hat). Weights: distance-to-bone falloff per part, max 4 influences, normalized. "
+         "Two meshes, both skinned to the same armature: " + BODY_G + " (torso, head, vest, back plates), " + LIMB_G +
+         " (arms, claw, legs, tail, and the hard hat, whose vertices are 100% Head so it rides the Head bone rigidly; "
+         "it cannot be hidden on its own, so a knocked-off hat in game needs a separate hat part). Weights: distance-to-bone falloff per part, max 4 influences, normalized. "
          "File unit 1 = 1 stud (set Scale Unit to Stud in the 3D Importer if the size is off). Weak-spot parts stay real tagged parts in the game.")
 mp = os.path.join(REPO, "art", "blender", NAME + ".json")
 lib.manifest(b, mp, None, notes, dict(main=NAME + ".png", size_px=1024), stats)
