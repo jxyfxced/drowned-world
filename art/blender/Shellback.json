@@ -1,0 +1,451 @@
+{
+ "name": "Shellback",
+ "size_studs": {
+  "width_x": 70.0,
+  "height_y": 41.05,
+  "depth_z": 67.12
+ },
+ "axes": "Roblox axes: X = right of viewer, Y up, character faces -Z. head/tail in studs relative to the model origin (ground under the body centre). head_blender = same point in Blender (front = -Y, up = Z).",
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "tail": [
+    -0.0,
+    6.639,
+    0.0
+   ],
+   "head_blender": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "role": "ground pivot, move/turn whole crab"
+  },
+  {
+   "name": "Body",
+   "parent": "Root",
+   "head": [
+    -0.0,
+    15.491,
+    0.0
+   ],
+   "tail": [
+    -0.0,
+    24.343,
+    0.0
+   ],
+   "head_blender": [
+    0.0,
+    0.0,
+    15.491
+   ],
+   "role": "shell + face; bob/tilt"
+  },
+  {
+   "name": "Claw_L_Upper",
+   "parent": "Body",
+   "head": [
+    -12.836,
+    17.262,
+    -8.409
+   ],
+   "tail": [
+    -22.13,
+    19.917,
+    -23.015
+   ],
+   "head_blender": [
+    12.836,
+    -8.409,
+    17.262
+   ],
+   "role": "whole arm + palm + fixed finger; swing/raise claw"
+  },
+  {
+   "name": "Claw_L_Pincer",
+   "parent": "Claw_L_Upper",
+   "head": [
+    -22.13,
+    23.901,
+    -26.999
+   ],
+   "tail": [
+    -22.13,
+    21.909,
+    -34.523
+   ],
+   "head_blender": [
+    22.13,
+    -26.999,
+    23.901
+   ],
+   "role": "moving finger; open = rotate about local X (+ opens up), 0-40 deg"
+  },
+  {
+   "name": "Claw_R_Upper",
+   "parent": "Body",
+   "head": [
+    12.836,
+    17.262,
+    -8.409
+   ],
+   "tail": [
+    27.242,
+    21.378,
+    -31.049
+   ],
+   "head_blender": [
+    -12.836,
+    -8.409,
+    17.262
+   ],
+   "role": "whole arm + palm + fixed finger; swing/raise claw"
+  },
+  {
+   "name": "Claw_R_Pincer",
+   "parent": "Claw_R_Upper",
+   "head": [
+    27.242,
+    27.552,
+    -37.223
+   ],
+   "tail": [
+    27.242,
+    24.465,
+    -48.886
+   ],
+   "head_blender": [
+    -27.242,
+    -37.223,
+    27.552
+   ],
+   "role": "moving finger; open = rotate about local X (+ opens up), 0-40 deg"
+  },
+  {
+   "name": "Leg_L1_Upper",
+   "parent": "Body",
+   "head": [
+    -14.606,
+    16.376,
+    -2.656
+   ],
+   "tail": [
+    -24.786,
+    22.573,
+    -6.418
+   ],
+   "head_blender": [
+    14.606,
+    -2.656,
+    16.376
+   ],
+   "role": "leg upper; lift = rotate local X"
+  },
+  {
+   "name": "Leg_L1_Lower",
+   "parent": "Leg_L1_Upper",
+   "head": [
+    -24.786,
+    22.573,
+    -6.418
+   ],
+   "tail": [
+    -33.195,
+    0.0,
+    -9.295
+   ],
+   "head_blender": [
+    24.786,
+    -6.418,
+    22.573
+   ],
+   "role": "leg lower to foot tip"
+  },
+  {
+   "name": "Leg_L2_Upper",
+   "parent": "Body",
+   "head": [
+    -14.606,
+    16.376,
+    3.541
+   ],
+   "tail": [
+    -24.786,
+    22.573,
+    2.656
+   ],
+   "head_blender": [
+    14.606,
+    3.541,
+    16.376
+   ],
+   "role": "leg upper; lift = rotate local X"
+  },
+  {
+   "name": "Leg_L2_Lower",
+   "parent": "Leg_L2_Upper",
+   "head": [
+    -24.786,
+    22.573,
+    2.656
+   ],
+   "tail": [
+    -33.195,
+    0.0,
+    2.656
+   ],
+   "head_blender": [
+    24.786,
+    2.656,
+    22.573
+   ],
+   "role": "leg lower to foot tip"
+  },
+  {
+   "name": "Leg_L3_Upper",
+   "parent": "Body",
+   "head": [
+    -14.606,
+    16.376,
+    9.295
+   ],
+   "tail": [
+    -24.786,
+    22.573,
+    11.065
+   ],
+   "head_blender": [
+    14.606,
+    9.295,
+    16.376
+   ],
+   "role": "leg upper; lift = rotate local X"
+  },
+  {
+   "name": "Leg_L3_Lower",
+   "parent": "Leg_L3_Upper",
+   "head": [
+    -24.786,
+    22.573,
+    11.065
+   ],
+   "tail": [
+    -33.195,
+    0.0,
+    13.721
+   ],
+   "head_blender": [
+    24.786,
+    11.065,
+    22.573
+   ],
+   "role": "leg lower to foot tip"
+  },
+  {
+   "name": "Leg_R1_Upper",
+   "parent": "Body",
+   "head": [
+    14.606,
+    16.376,
+    -2.656
+   ],
+   "tail": [
+    24.786,
+    22.573,
+    -6.418
+   ],
+   "head_blender": [
+    -14.606,
+    -2.656,
+    16.376
+   ],
+   "role": "leg upper; lift = rotate local X"
+  },
+  {
+   "name": "Leg_R1_Lower",
+   "parent": "Leg_R1_Upper",
+   "head": [
+    24.786,
+    22.573,
+    -6.418
+   ],
+   "tail": [
+    33.195,
+    0.0,
+    -9.295
+   ],
+   "head_blender": [
+    -24.786,
+    -6.418,
+    22.573
+   ],
+   "role": "leg lower to foot tip"
+  },
+  {
+   "name": "Leg_R2_Upper",
+   "parent": "Body",
+   "head": [
+    14.606,
+    16.376,
+    3.541
+   ],
+   "tail": [
+    24.786,
+    22.573,
+    2.656
+   ],
+   "head_blender": [
+    -14.606,
+    3.541,
+    16.376
+   ],
+   "role": "leg upper; lift = rotate local X"
+  },
+  {
+   "name": "Leg_R2_Lower",
+   "parent": "Leg_R2_Upper",
+   "head": [
+    24.786,
+    22.573,
+    2.656
+   ],
+   "tail": [
+    33.195,
+    0.0,
+    2.656
+   ],
+   "head_blender": [
+    -24.786,
+    2.656,
+    22.573
+   ],
+   "role": "leg lower to foot tip"
+  },
+  {
+   "name": "Leg_R3_Upper",
+   "parent": "Body",
+   "head": [
+    14.606,
+    16.376,
+    9.295
+   ],
+   "tail": [
+    24.786,
+    22.573,
+    11.065
+   ],
+   "head_blender": [
+    -14.606,
+    9.295,
+    16.376
+   ],
+   "role": "leg upper; lift = rotate local X"
+  },
+  {
+   "name": "Leg_R3_Lower",
+   "parent": "Leg_R3_Upper",
+   "head": [
+    24.786,
+    22.573,
+    11.065
+   ],
+   "tail": [
+    33.195,
+    0.0,
+    13.721
+   ],
+   "head_blender": [
+    -24.786,
+    11.065,
+    22.573
+   ],
+   "role": "leg lower to foot tip"
+  },
+  {
+   "name": "EyeStalk_L",
+   "parent": "Body",
+   "head": [
+    -5.754,
+    24.786,
+    -8.852
+   ],
+   "tail": [
+    -7.524,
+    32.31,
+    -11.065
+   ],
+   "head_blender": [
+    5.754,
+    -8.852,
+    24.786
+   ],
+   "role": "eye stalk + floodlight lamp (lens faces -Z)"
+  },
+  {
+   "name": "EyeStalk_R",
+   "parent": "Body",
+   "head": [
+    5.754,
+    24.786,
+    -8.852
+   ],
+   "tail": [
+    7.524,
+    32.31,
+    -11.065
+   ],
+   "head_blender": [
+    -5.754,
+    -8.852,
+    24.786
+   ],
+   "role": "eye stalk + floodlight lamp (lens faces -Z)"
+  },
+  {
+   "name": "Mouth",
+   "parent": "Body",
+   "head": [
+    -0.0,
+    12.393,
+    -11.065
+   ],
+   "tail": [
+    -0.0,
+    12.393,
+    -16.598
+   ],
+   "head_blender": [
+    0.0,
+    -11.065,
+    12.393
+   ],
+   "role": "lower jaw with teeth; open = rotate local X"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Shellback_Body",
+   "tris": 6636,
+   "skinned": true
+  },
+  {
+   "name": "Shellback_Limbs",
+   "tris": 4864,
+   "skinned": true
+  }
+ ],
+ "tris": 11500,
+ "texture": "Shellback.png (512x512 colour atlas, 8x8 palette cells, painted spots/barnacles/rust/lens glow)",
+ "files": {
+  "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Shellback.fbx",
+  "png": "C:/Users/glory/Documents/SunnyBayUploads/Shellback.png",
+  "blend": "art/blender/Shellback.blend"
+ },
+ "notes": "Hard-shell crab: each part is rigidly weighted to one bone (1 influence per vertex, normalized), like a real exoskeleton, so joints bend cleanly with no stretching. Bones point along their limb (bone Y), roll so local Z is up; pose with Bone.Transform rotations about local X (lift/open). Pincers open about local X (positive opens). Floodlight lenses on EyeStalk_L/R: put a SpotLight + Neon glow at each EyeStalk bone tip in code. Two skinned meshes share one rig (Shellback_Body, Shellback_Limbs); the big claw is Claw_R_Upper/Claw_R_Pincer (the crab's own right, Roblox +X). Import in Studio 3D Importer as a rig; check the imported size matches size_studs (FBX written in studs, 1 Blender unit = 1 stud)."
+}

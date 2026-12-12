@@ -1,0 +1,237 @@
+{
+ "name": "BigLid",
+ "size_studs": {
+  "width_x": 10.64,
+  "height_y": 12.0,
+  "depth_z": 7.55
+ },
+ "axes": "Roblox axes: X = right of viewer, Y up, chest front faces -Z. head/tail in studs from the model origin (ground under the chest centre). head_blender = same point in Blender (front = -Y, up = Z).",
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "tail": [
+    -0.0,
+    1.086,
+    0.0
+   ],
+   "head_blender": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "role": "ground pivot"
+  },
+  {
+   "name": "Body",
+   "parent": "Root",
+   "head": [
+    -0.0,
+    1.629,
+    0.0
+   ],
+   "tail": [
+    -0.0,
+    8.145,
+    0.0
+   ],
+   "head_blender": [
+    0.0,
+    0.0,
+    1.629
+   ],
+   "role": "chest box, eyes, lower teeth; hop/squash"
+  },
+  {
+   "name": "Lid",
+   "parent": "Body",
+   "head": [
+    -0.0,
+    8.145,
+    3.258
+   ],
+   "tail": [
+    -0.0,
+    8.145,
+    -3.258
+   ],
+   "head_blender": [
+    0.0,
+    3.258,
+    8.145
+   ],
+   "role": "lid hinged on the back top edge; open = rotate about local X by +0..+80 deg (positive lifts the front)"
+  },
+  {
+   "name": "Tongue1",
+   "parent": "Body",
+   "head": [
+    -0.0,
+    8.199,
+    1.738
+   ],
+   "tail": [
+    -0.0,
+    8.362,
+    0.326
+   ],
+   "head_blender": [
+    0.0,
+    1.738,
+    8.199
+   ],
+   "role": "tongue chain; curl = rotate local X, wag = local Z"
+  },
+  {
+   "name": "Tongue2",
+   "parent": "Tongue1",
+   "head": [
+    -0.0,
+    8.362,
+    0.326
+   ],
+   "tail": [
+    -0.0,
+    8.362,
+    -0.977
+   ],
+   "head_blender": [
+    0.0,
+    0.326,
+    8.362
+   ],
+   "role": "tongue chain; curl = rotate local X, wag = local Z"
+  },
+  {
+   "name": "Tongue3",
+   "parent": "Tongue2",
+   "head": [
+    -0.0,
+    8.362,
+    -0.977
+   ],
+   "tail": [
+    -0.0,
+    8.308,
+    -2.389
+   ],
+   "head_blender": [
+    0.0,
+    -0.977,
+    8.362
+   ],
+   "role": "tongue chain; curl = rotate local X, wag = local Z"
+  },
+  {
+   "name": "Leg_FL",
+   "parent": "Body",
+   "head": [
+    -3.475,
+    1.955,
+    -2.063
+   ],
+   "tail": [
+    -3.638,
+    0.0,
+    -2.118
+   ],
+   "head_blender": [
+    3.475,
+    -2.063,
+    1.955
+   ],
+   "role": "stubby leg; step = rotate local X"
+  },
+  {
+   "name": "Leg_FR",
+   "parent": "Body",
+   "head": [
+    3.475,
+    1.955,
+    -2.063
+   ],
+   "tail": [
+    3.638,
+    0.0,
+    -2.118
+   ],
+   "head_blender": [
+    -3.475,
+    -2.063,
+    1.955
+   ],
+   "role": "stubby leg; step = rotate local X"
+  },
+  {
+   "name": "Leg_BL",
+   "parent": "Body",
+   "head": [
+    -3.475,
+    1.955,
+    2.063
+   ],
+   "tail": [
+    -3.638,
+    0.0,
+    2.118
+   ],
+   "head_blender": [
+    3.475,
+    2.063,
+    1.955
+   ],
+   "role": "stubby leg; step = rotate local X"
+  },
+  {
+   "name": "Leg_BR",
+   "parent": "Body",
+   "head": [
+    3.475,
+    1.955,
+    2.063
+   ],
+   "tail": [
+    3.638,
+    0.0,
+    2.118
+   ],
+   "head_blender": [
+    -3.475,
+    2.063,
+    1.955
+   ],
+   "role": "stubby leg; step = rotate local X"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "BigLid",
+   "tris": 7798,
+   "skinned": true
+  },
+  {
+   "name": "Keyhole",
+   "tris": 268,
+   "skinned": true,
+   "center_studs": [
+    -0.0,
+    6.733,
+    -3.584
+   ],
+   "note": "separate mesh skinned 100% to Body (moves with it, no weld needed); set Material Neon or an emissive SurfaceAppearance"
+  }
+ ],
+ "tris": 8066,
+ "texture": "BigLid.png (512x512 colour atlas: painted wood planks, shiny gold, glowing eye + keyhole cells)",
+ "files": {
+  "fbx": "C:/Users/glory/Documents/SunnyBayUploads/BigLid.fbx",
+  "png": "C:/Users/glory/Documents/SunnyBayUploads/BigLid.png",
+  "blend": "art/blender/BigLid.blend"
+ },
+ "notes": "Lid bone sits on the back top edge and points to the front edge; opening is a rotation about the bone's local X axis, positive values lift the front (0 = shut, 80 deg = wide open; about 15-18 deg shows the glowing eyes in the dark gap). Lid, hasp, lid gold bands and top teeth are rigid on Lid; box, gold trim, lock plate, eyes, bottom teeth on Body; tongue has smooth gradient weights over Tongue1-3 (max 2 influences); legs rigid on Leg_FL/FR/BL/BR. FBX written in studs (Blender unit scale 0.01, FBX Units Scale), so 1 unit = 1 stud."
+}

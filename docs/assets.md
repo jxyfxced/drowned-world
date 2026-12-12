@@ -365,3 +365,12 @@ set World Forward = Front, World Up = Top, Scale Unit = Stud; the nose then face
 | Bandit (raccoon) | Blender (A-AI), not uploaded yet | Bandit.fbx, Bandit.png, art/blender/Bandit.blend/.json | 8528 tris, 25 bones, ~3 studs long (+tail) |
 | Brute Coon | Blender (A-AI), not uploaded yet | BruteCoon.fbx, BruteCoon.png, art/blender/BruteCoon.blend/.json | 9384 tris, 25 bones, ~5 studs long, pail helmet, tyre pads, stop-sign plate |
 | Gator | Blender (A-AI), not uploaded yet | Gator.fbx, Gator.png, art/blender/Gator.blend/.json | 9984 tris, 24 bones (Jaw, Tail1-5), ~14.4 studs long |
+## 2026-12-11 (A-AI) Blender rigged models: crabs + Big Lid (Blender (A-AI), not uploaded yet)
+Made in Blender 5.3 from scripts (`art/blender/build_crab_lid/`), real bones, one 512 px colour atlas each.
+Upload files wait in `C:/Users/glory/Documents/SunnyBayUploads/` until asset upload is turned on. Bone lists: `art/blender/<Name>.json`.
+
+| Name | Source | Files | Notes |
+|---|---|---|---|
+| Snapper (small crab, 3 studs) | Blender (A-AI), not uploaded yet | Snapper.fbx, Snapper.png, art/blender/Snapper.blend/.json | 1 skinned mesh, 7924 tris, 20 bones (6 legs x2, 2 claws upper+pincer, 2 eye stalks); grumpy brows |
+| Shellback boss (70 studs wide) | Blender (A-AI), not uploaded yet | Shellback.fbx, Shellback.png, art/blender/Shellback.blend/.json | 2 skinned meshes (Shellback_Body 6636, Shellback_Limbs 4864 tris), 21 bones (+Mouth jaw); big right claw, barnacles, floodlight eyes |
+| Big Lid (chest mimic, 12 studs tall) | Blender (A-AI), not uploaded yet | BigLid.fbx, BigLid.png, art/blender/BigLid.blend/.json | 1 skinned mesh 7798 tris + Keyhole mesh 268 tris skinned to Body (set Neon purple); 10 bones: Lid hinge (0-80 deg), Tongue1-3, 4 legs |
