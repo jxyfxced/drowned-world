@@ -17,7 +17,7 @@ local Config = {
 	DEV_READOUT = { Taps = 5, TapWindow = 3, Every = 0.5 },
 	-- FxCull.client (A-AI 2026-12-10, FPS): sparkles/bubbles in these workspace folders only run within Distance studs of
 	-- your camera (they were ~180 emitters all over the map: 27 fps -> 36 fps in Studio with them off).
-	FX_CULL = { Distance = 160, LiteShare = 0.5, Every = 0.5, Folders = { "Chests", "SeaLoot" } }, -- LiteShare: x Distance once LiteMode is on
+	FX_CULL = { Distance = 160, LiteShare = 0.5, Every = 0.5, Folders = { "Chests", "SeaLoot", "AirVents" } }, -- LiteShare: x Distance once LiteMode is on
 	NIGHT_CALL = { WarnSeconds = 20, ArrowSeconds = 30, BannerSeconds = 5, LowShare = 0.9, SoonSeconds = 40 }, -- BannerSeconds: how long the dusk edge cue stays
 	TOTAL_DAYS = 500, -- reach the Last City on this day
 	ACT_LENGTH_DAYS = 100, -- a harbor save every 100 days
@@ -1285,13 +1285,14 @@ local Config = {
 	-- DodgeSeconds. Hits aim up and down at the nearest enemy in front (Aim*). Air vents (tag AirVent) refill air.
 	SWIM = {
 		UpSpeed = 12, -- studs a second up while Up is held (under water)
-		HoverRise = 1.5, -- studs a second up while hovering with low air (DIVE.LowAir): drifts you home, gently
+		HoverRise = 5, -- studs a second up while hovering with low air (DIVE.LowAir): the old float-up speed, so the
+		-- last quarter of air (10 s of 40) lifts a kid 50 studs, more than LOOK_WATER_DEPTH: nobody drowns by letting go
 		HoverFrom = 3, -- studs under the surface: deeper than this you hover; above it Roblox's own surface swim
 		KickKeys = { Enum.KeyCode.LeftShift }, -- PC: Shift is Run on land, so "go fast" both ways
 		KickPad = Enum.KeyCode.ButtonL3, -- controller: click the move stick (Run on land). B dodges on land.
 		KickSpeed = 46, -- studs a second at the start of the kick
 		KickSeconds = 0.35, -- kick push time (also the i-frames below)
-		KickCooldown = 1.1, -- seconds between kicks (server checks KickCooldown - 0.15)
+		KickCooldown = 1.2, -- seconds between kicks, the same as the land dodge roll (server checks KickCooldown - 0.15)
 		DodgeSeconds = 0.35, -- server: player attribute Dodging = true this long after a kick
 		AimRange = 18, -- studs: hits under water look for a target this far
 		AimCone = 55, -- degrees each side of where the camera looks
@@ -1310,6 +1311,7 @@ local Config = {
 		-- (docs/map.md) plus VentsPerRaft code-built pipes round each raft (VentRing studs out).
 		VentsPerRaft = 4,
 		VentRing = { 25, 90 },
+		VentMinDepth = 8, -- studs under the surface at least, so a code-built pipe never pokes out of the water
 		VentRadius = 5, -- studs from the bubble column (sideways) that count as "in the bubbles"
 		VentRefill = 12, -- air seconds a second while in the bubbles
 		VentTick = 0.25,

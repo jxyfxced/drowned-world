@@ -156,13 +156,24 @@ local function addRaftVents(raft: Model)
 	end
 	local list: { Instance } = {}
 	for i = 1, S.VentsPerRaft do
-		-- spread round the raft so one is always near, whichever side you dive
-		local a = (i / S.VentsPerRaft) * math.pi * 2 + rng:NextNumber(-0.5, 0.5)
-		local d = rng:NextNumber(S.VentRing[1], S.VentRing[2])
-		local v = buildVent(floorAt(ox + math.cos(a) * d, oz + math.sin(a) * d))
-		v.Parent = ventFolder
-		CollectionService:AddTag(v, "AirVent")
-		table.insert(list, v)
+		-- spread round the raft so one is always near, whichever side you dive. A few tries for a spot deep enough
+		-- (never a pipe poking out of a beach or the shallows); none found: this one is skipped.
+		local at: Vector3? = nil
+		for _ = 1, 4 do
+			local a = (i / S.VentsPerRaft) * math.pi * 2 + rng:NextNumber(-0.5, 0.5)
+			local d = rng:NextNumber(S.VentRing[1], S.VentRing[2])
+			local floor = floorAt(ox + math.cos(a) * d, oz + math.sin(a) * d)
+			if floor.Y <= SURFACE - S.VentMinDepth then
+				at = floor
+				break
+			end
+		end
+		if at then
+			local v = buildVent(at)
+			v.Parent = ventFolder
+			CollectionService:AddTag(v, "AirVent")
+			table.insert(list, v)
+		end
 	end
 	raftVents[raft] = list
 end

@@ -356,11 +356,12 @@ local function layout()
 			end
 		elseif info.Name == "SwimUp" or info.Name == "SwimDown" then
 			if not driving and not seated and HudBus.GetState("SwimDeep") == true then
-				-- a column left of where the big button sits (shown or not), Down level with the jump button
+				-- a column left of where the big button sits (shown or not), Down level with the jump button. One small
+				-- button's room is kept free between them: the fight Dodge button (a/fight-feel) sits right left of the big one.
 				local b = buttons[info.Name]
 				local small = math.round(size * 0.8)
 				local big = math.round(size * MAIN_SCALE)
-				local x = centre.X - (jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP + big) - Config.MOBILE_HUD_ARC_GAP - small / 2
+				local x = centre.X - (jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP * 3 + big + size) - small / 2
 				local y = if info.Name == "SwimDown" then centre.Y - 4 else centre.Y - 4 - small - 10
 				b.Size = UDim2.fromOffset(small, small)
 				b.TextSize = 26

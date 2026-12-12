@@ -386,21 +386,38 @@ keyItem(2, (D.Keys :: { Enum.KeyCode })[3] or Enum.KeyCode.C, D.Pad, "⬇")
 local kickIcon = keyItem(3, (S.KickKeys :: { Enum.KeyCode })[1], S.KickPad, "💨")
 local wipes: { [Instance]: Frame } = { [kickIcon] = addWipe(kickIcon) }
 
--- The phone's 💨 button (MobileHud makes it): give it the same wipe once it exists.
-local function phoneKick(): GuiObject?
+-- The phone's 💨 button (MobileHud makes it): give it the same wipe once it exists. Looked up at most once a second
+-- (a deep search every frame is too much for phones), and only on touch.
+local phoneKickAt = 0
+local phoneKickButton: GuiObject? = nil
+local function phoneKick(now: number): GuiObject?
+	local b = phoneKickButton
+	if b and b.Parent then
+		return b
+	end
+	if now < phoneKickAt or KeyHint.Mode() ~= "Touch" then
+		return nil
+	end
+	phoneKickAt = now + 1
 	local hud = playerGui:FindFirstChild("MobileHud")
-	local b = hud and hud:FindFirstChild("Kick", true)
-	return if b and b:IsA("GuiObject") then b else nil
+	local found = hud and hud:FindFirstChild("Kick", true)
+	phoneKickButton = if found and found:IsA("GuiObject") then found else nil
+	return phoneKickButton
 end
 
 -- Camera a bit further back under water (third person only); put back when you come up.
 local savedZoom: number? = nil
+local setZoom = 0
 local function setCamera(on: boolean)
 	if on and not savedZoom and player:GetAttribute("SetFirstPerson") ~= true then
 		savedZoom = player.CameraMinZoomDistance
-		player.CameraMinZoomDistance = math.max(player.CameraMinZoomDistance, S.CameraMinZoom)
+		setZoom = math.max(player.CameraMinZoomDistance, S.CameraMinZoom)
+		player.CameraMinZoomDistance = setZoom
 	elseif not on and savedZoom then
-		player.CameraMinZoomDistance = savedZoom
+		-- only put it back if nothing else (CameraView's first-person switch) changed it meanwhile
+		if player.CameraMinZoomDistance == setZoom then
+			player.CameraMinZoomDistance = savedZoom
+		end
 		savedZoom = nil
 	end
 end
@@ -468,7 +485,7 @@ RunService.Heartbeat:Connect(function()
 
 	-- Cooldown wipes.
 	local share = math.clamp((readyAt - now) / S.KickCooldown, 0, 1)
-	local pk = phoneKick()
+	local pk = phoneKick(now)
 	if pk and not wipes[pk] then
 		wipes[pk] = addWipe(pk)
 	end
@@ -491,10 +508,7 @@ RunService.Heartbeat:Connect(function()
 		other:Stop(0.25)
 	end
 	if want and not want.IsPlaying then
-		want:Play(0.25)
-	end
-	if want and moving then
-		want:AdjustSpeed(1.6) -- the generated stroke is slow (5 s): a livelier kid pace
+		want:Play(0.25, 1, if moving then 1.6 else 1) -- the generated stroke is slow (5 s): a livelier kid pace
 	end
 	-- Aim ring, a few times a second.
 	if now >= scanAt then
