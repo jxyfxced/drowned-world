@@ -93,6 +93,9 @@ local function drop(model: Model)
 			p.LocalTransparencyModifier = 0
 		end
 	end
+	if model.Parent then -- still here (the tag was taken off): CreatureLife may move it again
+		model:SetAttribute("Rigged", nil)
+	end
 end
 
 -- What of the server's model this client hides (the jointed body replaces it; hit boxes still work). The Collar stays.
@@ -134,8 +137,18 @@ local function add(inst: Instance, isDog: boolean)
 		local kindRow = D.Kinds[(model:GetAttribute("Kind") :: string?) or ""]
 		local ks = if kindRow then kindRow.Scale else 1
 		scale = C.DogLength * ks / parts.Size.Z
-		-- feet on the server's feet (the model pivot is at the feet, PivotOffset from the Body)
-		yOff = CFrame.new(0, body.PivotOffset.Position.Y + parts.Size.Y * scale / 2, 0)
+		-- feet on the server's feet: the bottom of its Leg blocks (they stay as the fallback look, scaled with the
+		-- hound by ScaleTo); the pivot (PivotOffset, at the feet) only if no legs came yet
+		local feet: number? = nil
+		for _, d in model:GetChildren() do
+			if d:IsA("BasePart") and d.Name == "Leg" then
+				local y = body.CFrame:PointToObjectSpace(d.Position).Y - d.Size.Y / 2
+				if feet == nil or y < (feet :: number) then
+					feet = y
+				end
+			end
+		end
+		yOff = CFrame.new(0, (feet or body.PivotOffset.Position.Y) + parts.Size.Y * scale / 2, 0)
 	else
 		stretch = C.GatorStretch
 		scale = G.Size.Z / (parts.Size.Z * C.GatorStretch.Z)
@@ -358,6 +371,9 @@ RunService.Heartbeat:Connect(function(dt: number)
 			rec.posed = true
 			rec.lastRigCF = rootCF
 			local state = if rec.isDog then (DOG_STATE[rec.state] or "Idle") else (GATOR_STATE[rec.state] or "Idle")
+			if rec.state == "Attack" and rec.model:GetAttribute("Prey") == nil then
+				state = "Idle" -- Attack mode with nothing to bite only follows its owner (DogService)
+			end
 			params.speed = rec.speed
 			params.hitAt = rec.hitAt
 			params.attackAt = rec.attackAt

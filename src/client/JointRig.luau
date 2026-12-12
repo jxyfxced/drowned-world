@@ -283,7 +283,7 @@ function JointRig.Build(key: string, scale: number, stretch: Vector3?): Rig?
 			phase = phase,
 			at = piece.At,
 			size = piece.Size,
-			pivot =pivotOf(role, body.Kind, piece.At, piece.Size, side),
+			pivot = pivotOf(role, body.Kind, piece.At, piece.Size, side),
 			index = #rig.parts,
 		}
 		table.insert(rig.joints, j)
@@ -424,8 +424,7 @@ local function quad(rig: Rig, state: string, t: number, p: Params, ak: number, h
 		g.hy = if look then clamp(look, -55, 55) else 0
 		g.hp = 14
 		f.hp += sin(t * 18) * 3
-		f.hr += sin(ts * 1.1) * 6
-		f.byaw += sin(ts * 16) * 4
+		f.hr += sin(ts * 1.1) * 6 -- (the server already sways the whole body side to side while it sniffs)
 	elseif alert then
 		g.hp = -6 -- head down, eyes on you
 		g.tp = 20
