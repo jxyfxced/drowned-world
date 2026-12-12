@@ -11,6 +11,10 @@
 --  * Theft: WarnAt = two beeps and a ⚠️ over the boat. AlarmUntil = siren, red/blue flashing lights and outline and a
 --    🚨 over it for everyone within SeeStuds; the boat's own crew also get a big 🚨 on screen with an arrow that points
 --    to the boat wherever they are.
+--  * Boats per player (BoatService): the icon shows over the boat whose model attribute Owner is you. A kept stolen
+--    boat (attribute Stolen) has a small 🔓 for its new crew, and its wheel needs Pick (a Lock Pick) every time; the
+--    crew it was stolen from sees Pick on it too (that takes it back). Cards: 💔 + the boat when yours was kept by a
+--    thief (player attribute BoatStolen_<kind>); a coin burst + 💰 (or the boat) when you got it back (BoatPay).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -18,6 +22,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local WaterFx = require(script.Parent:WaitForChild("WaterFx"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local ItemPop = require(script.Parent:WaitForChild("ItemPop")) :: any
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -58,6 +63,7 @@ type Mark = {
 	gui: BillboardGui, -- owner icon / crew arrow
 	bubble: Frame,
 	arrow: TextLabel,
+	lock: TextLabel, -- 🔓 on a kept stolen boat (its new crew)
 	alarmGui: BillboardGui, -- 🚨 / ⚠️ for everyone near
 	alarmIcon: TextLabel,
 	siren: Sound?,
@@ -76,8 +82,7 @@ local function isCrew(m: Model): boolean
 	return c ~= nil and c == myCrew()
 end
 local function bought(m: Model): boolean
-	local kind = m:GetAttribute("Boat")
-	return typeof(kind) == "string" and ((player:GetAttribute(`Item_{kind}`) :: number?) or 0) > 0
+	return m:GetAttribute("Owner") == player.UserId -- the boat you have out (BoatService)
 end
 local function sittingIn(m: Model): boolean
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -90,15 +95,16 @@ local hidden: { [ProximityPrompt]: boolean } = setmetatable({}, { __mode = "k" }
 local function promptRule(m: Model)
 	local crew = isCrew(m)
 	local other = m:GetAttribute("CrewId") ~= nil and not crew -- another crew's boat (nil = not known yet)
+	local hot = m:GetAttribute("Stolen") == true -- kept by a thief: its wheel needs a Lock Pick, even for its crew
 	local driver = m:FindFirstChild("DriverSeat") :: VehicleSeat?
 	for _, s in m:GetChildren() do
 		if s:IsA("Seat") or s:IsA("VehicleSeat") then
 			for _, name in { "DrivePrompt", "RidePrompt" } do
 				local p = s:FindFirstChild(name) :: ProximityPrompt?
-				if p and other and p.Enabled then
+				if p and (other or (hot and name == "DrivePrompt")) and p.Enabled then
 					p.Enabled = false -- local only; the server never seats another crew there anyway
 					hidden[p] = true
-				elseif p and not other and hidden[p] then
+				elseif p and not other and not (hot and name == "DrivePrompt") and hidden[p] then
 					hidden[p] = nil -- my crew now (it just got its CrewId, or I joined): back to what the seat says
 					p.Enabled = (s :: Seat).Occupant == nil and not sittingIn(m)
 				end
@@ -107,7 +113,7 @@ local function promptRule(m: Model)
 	end
 	local pick = driver and driver:FindFirstChild("PickPrompt") :: ProximityPrompt?
 	if pick and driver then
-		local want = not crew and m:GetAttribute("CrewId") ~= nil and ((player:GetAttribute("Item_LockPick") :: number?) or 0) > 0
+		local want = (not crew or hot) and m:GetAttribute("CrewId") ~= nil and ((player:GetAttribute("Item_LockPick") :: number?) or 0) > 0
 			and driver.Occupant == nil
 		if pick.Enabled ~= want then
 			pick.Enabled = want
@@ -138,6 +144,10 @@ local function makeMark(m: Model): Mark
 	logo.Size = UDim2.fromScale(0.78, 0.78)
 	logo.Position = UDim2.fromScale(0.11, 0.11)
 	local arrow = icon(gui, "▼", 40)
+	local lock = icon(gui, "🔓", 22)
+	lock.Size = UDim2.fromOffset(24, 24)
+	lock.Position = UDim2.new(1, -6, 0, -10)
+	lock.Visible = false
 	arrow.TextColor3 = Color3.fromRGB(255, 215, 60)
 	arrow.TextStrokeColor3 = INK
 	arrow.TextStrokeTransparency = 0
@@ -153,7 +163,7 @@ local function makeMark(m: Model): Mark
 	alarmGui.Enabled = false
 	alarmGui.Parent = playerGui
 	local alarmIcon = icon(alarmGui, "🚨", 50)
-	return { model = m, hull = hull, gui = gui, bubble = bubble, arrow = arrow, alarmGui = alarmGui, alarmIcon = alarmIcon, siren = nil, light = nil, glow = nil, warnUntil = 0, fading = false }
+	return { model = m, hull = hull, gui = gui, bubble = bubble, arrow = arrow, lock = lock, alarmGui = alarmGui, alarmIcon = alarmIcon, siren = nil, light = nil, glow = nil, warnUntil = 0, fading = false }
 end
 
 local function setFade(mk: Mark, alpha: number)
@@ -357,6 +367,7 @@ RunService.RenderStepped:Connect(function()
 		mk.gui.Enabled = crew and not inIt and alpha < 0.5
 		mk.bubble.Visible = showOwner
 		mk.arrow.Visible = not showOwner
+		mk.lock.Visible = m:GetAttribute("Stolen") == true
 		if not showOwner then
 			mk.arrow.Position = UDim2.fromOffset(0, math.sin(clock * 4) * 5)
 		end
@@ -404,6 +415,50 @@ RunService.RenderStepped:Connect(function()
 				hudArrow.Rotation = math.deg(a)
 				hudArrow.Position = UDim2.new(1, -84 + math.sin(a) * 60, 0.45, -math.cos(a) * 60)
 			end
+		end
+	end
+end)
+
+-- Cards for my own boats: 💔 + the boat when a thief kept it (I may make that kind again); a coin burst and 💰 (or the
+-- boat itself) when my crew took it back. Pictures only, a few seconds, top middle.
+local card = Instance.new("Frame")
+card.Name = "BoatCard"
+card.AnchorPoint = Vector2.new(0.5, 0)
+card.Position = UDim2.new(0.5, 0, 0, 90)
+card.Size = UDim2.fromOffset(150, 70)
+card.BackgroundColor3 = Color3.new(1, 1, 1)
+card.Visible = false
+card.Parent = screen
+local cardCorner = Instance.new("UICorner")
+cardCorner.CornerRadius = UDim.new(0, 18)
+cardCorner.Parent = card
+stroke(card, INK, 4)
+local cardText = icon(card, "", 40)
+cardText.TextColor3 = INK
+cardText.Size = UDim2.new(1, -16, 1, -12)
+cardText.Position = UDim2.fromOffset(8, 6)
+local cardShown = 0
+local function showCard(text: string)
+	cardShown += 1
+	local mine = cardShown
+	cardText.Text = text
+	card.Visible = true
+	task.delay(4, function()
+		if cardShown == mine then
+			card.Visible = false
+		end
+	end)
+end
+player.AttributeChanged:Connect(function(attribute)
+	if attribute:sub(1, 11) == "BoatStolen_" and player:GetAttribute(attribute) == true then
+		local info = (Config.BOATS :: any)[attribute:sub(12)]
+		showCard(`💔 {if info then info.Icon else "🚤"}`)
+	elseif attribute == "BoatPay" then
+		local item, at, n = ItemPop.Parse(player:GetAttribute("BoatPay"))
+		if item and at then
+			ItemPop.Show(item, at, n)
+			local info = (Config.BOATS :: any)[item]
+			showCard(if info then `✅ {info.Icon}` else `💰 {n}`)
 		end
 	end
 end)

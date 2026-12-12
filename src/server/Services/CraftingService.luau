@@ -76,6 +76,10 @@ function CraftingService.Craft(player: Player, recipeName: any): (boolean, strin
 	if not getRoot(player) then
 		return false, "dead"
 	end
+	local isBoat = Config.BOATS[recipe.Name] ~= nil
+	if isBoat and InventoryService.Get(player, recipe.Name) > 0 and player:GetAttribute(`BoatStolen_{recipe.Name}`) ~= true then
+		return false, "you have one" -- one of each boat kind, unless it was stolen (BoatService, Config.BOAT_THEFT)
+	end
 	local benchTier = CraftingService.GetBenchTier(player)
 	if recipe.Tier > 0 and benchTier < recipe.Tier then
 		return false, if recipe.Tier == 1 then "go to the Supply Bench" else `campfire level {recipe.Tier} (keep it lit)`
@@ -107,6 +111,9 @@ function CraftingService.Craft(player: Player, recipeName: any): (boolean, strin
 		end
 	end
 	InventoryService.Add(player, recipe.Name, recipe.Amount)
+	if isBoat then
+		player:SetAttribute(`BoatStolen_{recipe.Name}`, nil) -- made a new one: back to one of each
+	end
 	craftedEvent:Fire(player, recipe.Name, recipe.Amount)
 	return true, recipe.Name
 end

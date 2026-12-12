@@ -1063,14 +1063,14 @@ local Config = {
 	-- The driver holds the handlebars and sways with the waves (Studio AI generate_animation, 3 s loop: "a person sits on
 	-- a low seat with knees bent forward, holds a boat steering handlebar in front of the chest with both hands...")
 	BOAT_DRIVE_ANIM = "rbxassetid://89696119956746",
-	BOAT_ORDER = { "Dinghy", "JetSki", "Airboat" }, -- mooring order along the raft's east edge
+	BOAT_ORDER = { "Dinghy", "JetSki", "Airboat" }, -- worst to best: a player who picked none has their best one out (BoatService)
 	BOAT_RETURN_SECONDS = 90, -- left empty this long further than BOAT_RETURN.FarStuds from the raft: it comes home
 	-- Boats come home (brother A 2026-12-12 "boats spawn back at raft if you are at raft and it isn't or too far away
 	-- for too long, unless another crew member gets on it"; BoatService). Never while anyone sits in it. Home = fade out,
 	-- a splash, fade back in at its mooring (FadeSeconds each way). Studs from its mooring; seconds.
 	BOAT_RETURN = {
 		NearStuds = 40, -- closer than this to its mooring counts as "at the raft" already
-		OwnerAtRaftStuds = 45, -- the owner (has the boat in their bag) stands this close to the mooring...
+		OwnerAtRaftStuds = 45, -- the owner (the player who has this boat out) stands this close to the mooring...
 		OwnerAtRaftSeconds = 3, -- ...this long, and the boat is away: it comes home
 		EmptySeconds = 10, -- and the boat has been empty at least this long (a crewmate who just hopped off isn't stranded)
 		CrewNearStuds = 25, -- a crewmate standing this close to the boat keeps it there (about to get back on)
@@ -1094,6 +1094,16 @@ local Config = {
 		MaxPicks = 3, -- most Lock Picks one player carries
 		BeepSound = "rbxassetid://7743999789", -- "countdown-beep" (already used by LobbyHud)
 		SirenSound = "rbxassetid://9114024787", -- Damage Zone Alarm 2 (already our flood siren)
+		-- The thief keeps it (brother A 2026-12-12: "The thief keeps it but every time to get on it has to lock pick, if
+		-- you recover stolen boat you are compensated money ... You lose the boat, can buy a new one"). A thief at the
+		-- wheel who gets AwayStuds from where they picked it, or keeps it KeepSeconds, owns it: the owner loses it (💔) and
+		-- may make that kind again. It stays "hot": the thief's crew picks the lock (a Lock Pick) for every drive. The old
+		-- owner's crew picking it back: it goes away; the old owner gets the boat back if they have none of that kind,
+		-- else RecoverPayout coins. false = it only comes home once the thief gets off (StolenSeconds), never kept.
+		ThiefKeeps = true,
+		AwayStuds = 150,
+		KeepSeconds = 60,
+		RecoverPayout = { Dinghy = 60, JetSki = 120, Airboat = 160 } :: { [string]: number },
 	},
 	BOAT_BOUNCE = 0.35, -- hitting land or a wall throws you back this much of your speed
 	-- Crash (brother A 2026-12-10: "when going too fast and crash with no brakes you fly off and take a bit damage,

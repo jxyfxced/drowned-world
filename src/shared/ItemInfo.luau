@@ -181,6 +181,9 @@ function ItemInfo.UseKind(item: string): string?
 	if item == "Medkit" then
 		return "heal"
 	end
+	if (Config.BOATS or {})[item] then
+		return "boat" -- ⚓ this one out at the raft (BoatService, Remotes.BoatPick)
+	end
 	if (Config.DRINK_ITEMS or {})[item] then
 		return "drink"
 	end
