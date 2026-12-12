@@ -115,6 +115,9 @@ local function tick(dt: number)
 		local head = char and char:FindFirstChild("Head") :: BasePart?
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		if not head or not hum or hum.Health <= 0 then
+			if player:GetAttribute("Underwater") ~= nil then
+				player:SetAttribute("Underwater", nil) -- dead or no body: not under water (the HUD stops warning)
+			end
 			continue
 		end
 		local max = AirService.MaxAir(player)
@@ -167,6 +170,7 @@ function AirService.Start()
 	Players.PlayerAdded:Connect(function(p)
 		p.CharacterAdded:Connect(function()
 			p:SetAttribute("Air", AirService.MaxAir(p))
+			p:SetAttribute("Underwater", nil)
 		end)
 	end)
 end

@@ -342,6 +342,7 @@ local function layout()
 			elseif ok then
 				buttons.Dive.Size = UDim2.fromOffset(size, size)
 				buttons.Dive.TextSize = 24
+				UiTheme.Outline(buttons.Dive, UiTheme.KINDS.info[3], 3) -- back to the small buttons' outline
 			end
 		elseif info.Name == "Gull" then
 			ok = player:GetAttribute("HasPet") == true

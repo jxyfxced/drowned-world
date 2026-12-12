@@ -27,6 +27,7 @@ board.Enabled = false
 board.Parent = player:WaitForChild("PlayerGui")
 
 local bubbles: { Frame } = {}
+local pops: { [Frame]: Tween } = {} -- a bubble's pop, cancelled if the air comes back first
 for i = 1, COUNT do
 	-- Bubble 1 at the top, going round clockwise; they pop from the last one back to the first.
 	local a = math.rad(-90 + (i - 1) * 360 / COUNT)
@@ -94,12 +95,22 @@ local function update()
 	if want ~= shown then
 		for i, b in bubbles do
 			if i <= want then
+				local t = pops[b]
+				if t then
+					t:Cancel()
+					pops[b] = nil
+				end
 				b.Visible = true
 				b.Size = UDim2.fromOffset(15, 15)
 			elseif i <= shown then
 				-- pop: grow a little and vanish (unless the air came back meanwhile)
-				TweenService:Create(b, TweenInfo.new(0.15), { Size = UDim2.fromOffset(22, 22) }):Play()
+				local t = TweenService:Create(b, TweenInfo.new(0.15), { Size = UDim2.fromOffset(22, 22) })
+				pops[b] = t
+				t:Play()
 				task.delay(0.15, function()
+					if pops[b] == t then
+						pops[b] = nil
+					end
 					if i > shown then
 						b.Visible = false
 					end
