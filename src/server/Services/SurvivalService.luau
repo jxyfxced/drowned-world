@@ -78,8 +78,14 @@ local function onPlayerAdded(player: Player)
 end
 
 -- Sprint: the client asks (Shift / Run button); the server sets the speed, so it also knows who runs.
-local function walkSpeed(): number
-	return game:GetService("StarterPlayer").CharacterWalkSpeed
+-- The Revive Shot's stim (DownedService: player attribute "StimUntil" = server time it ends) makes you faster a bit.
+local function walkSpeed(player: Player): number
+	local base = game:GetService("StarterPlayer").CharacterWalkSpeed
+	local stim = player:GetAttribute("StimUntil")
+	if typeof(stim) == "number" and workspace:GetServerTimeNow() < stim then
+		return base * Config.DOWNED.ShotBoostSpeed
+	end
+	return base
 end
 
 local function setSprint(player: Player, on: boolean)
@@ -93,8 +99,16 @@ local function setSprint(player: Player, on: boolean)
 	end
 	player:SetAttribute("Sprinting", if on then true else nil)
 	if humanoid then
-		humanoid.WalkSpeed = if on then Config.SPRINT.Speed else walkSpeed()
+		humanoid.WalkSpeed = if on then math.max(Config.SPRINT.Speed, walkSpeed(player)) else walkSpeed(player)
 	end
+end
+
+-- Set your walk / run speed again (DownedService calls it when the stim starts and ends).
+function SurvivalService.RefreshSpeed(player: Player)
+	if player:GetAttribute("Downed") ~= nil then
+		return
+	end
+	setSprint(player, player:GetAttribute("Sprinting") == true)
 end
 
 local function tick(player: Player, dt: number)

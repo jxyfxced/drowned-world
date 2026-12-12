@@ -78,6 +78,7 @@ export type Progress = {
 	Music: boolean, -- settings
 	Sounds: boolean,
 	HideButtons: boolean, -- the side buttons are tucked away (UiTheme.HideTab)
+	FirstPerson: boolean, -- camera setting: first person (false = third person, the default; CameraView.client)
 	AdventYear: number, -- Christmas calendar (Config.ADVENT): the year of the doors below
 	AdventOpened: number, -- doors opened that year
 	AdventDay: number, -- UTC day number of the last door opened (one door a day)
@@ -137,7 +138,7 @@ local function newData(): SaveData
 		ObjectiveStep = nil,
 		Migrated = nil,
 		Jobs = {},
-		Progress = { Stats = {}, QuestDay = 0, Quest = {}, Claimed = {}, Badges = {}, Codes = {}, Music = true, Sounds = true, HideButtons = false, AdventYear = 0, AdventOpened = 0, AdventDay = 0, SeenFilm = false },
+		Progress = { Stats = {}, QuestDay = 0, Quest = {}, Claimed = {}, Badges = {}, Codes = {}, Music = true, Sounds = true, HideButtons = false, FirstPerson = false, AdventYear = 0, AdventOpened = 0, AdventDay = 0, SeenFilm = false },
 	}
 end
 
@@ -226,6 +227,7 @@ local function clean(raw: any): SaveData
 		data.Progress.Music = pr.Music ~= false
 		data.Progress.Sounds = pr.Sounds ~= false
 		data.Progress.HideButtons = pr.HideButtons == true
+		data.Progress.FirstPerson = pr.FirstPerson == true
 		data.Progress.AdventYear = if isCount(pr.AdventYear) then pr.AdventYear else 0
 		data.Progress.AdventOpened = if isCount(pr.AdventOpened) then math.min(pr.AdventOpened, #Config.ADVENT.Tickets) else 0
 		data.Progress.AdventDay = if isCount(pr.AdventDay) then pr.AdventDay else 0

@@ -375,9 +375,9 @@ end
 local calNote = text(calPanel, "Come back every day!", UDim2.new(0, 16, 1, -52), UDim2.new(1, -32, 0, 34), Color3.fromRGB(255, 240, 210))
 calNote.Name = "Note"
 
--- ⚙️ Settings: music, sounds, a code box, and the 🎮 Controls screen (the only way to it: brother A 2026-12-11
+-- ⚙️ Settings: music, sounds, a code box, 🎥 first / third person (CameraView.client), and the 🎮 Controls screen (the only way to it: brother A 2026-12-11
 -- "controls are only in settings").
-local setPanel = panel("Settings", "⚙️", 460, 370)
+local setPanel = panel("Settings", "⚙️", 460, 440)
 local toggles: { [string]: TextButton } = {}
 for i, name in { "Music", "Sounds" } do
 	local r = Instance.new("Frame")
@@ -425,8 +425,28 @@ redeem.TextScaled = true
 redeem.Text = "Use"
 redeem.Parent = codeRow
 UiTheme.Button(redeem, "go")
+-- 🎥 Camera: one button that flips between "3rd person" (the default) and "1st person"; saved (ProgressService).
+local viewRow = Instance.new("Frame")
+viewRow.Position = UDim2.new(0, 16, 0, 250)
+viewRow.Size = UDim2.new(1, -32, 0, 60)
+viewRow.Parent = setPanel
+UiTheme.Row(viewRow)
+local viewWord = text(viewRow, "🎥 Camera", UDim2.fromScale(0.04, 0.15), UDim2.fromScale(0.45, 0.7))
+viewWord.TextXAlignment = Enum.TextXAlignment.Left
+local viewButton = Instance.new("TextButton")
+viewButton.AnchorPoint = Vector2.new(1, 0.5)
+viewButton.Position = UDim2.new(1, -8, 0.5, 0)
+viewButton.Size = UDim2.fromScale(0.45, 0.76)
+viewButton.TextScaled = true
+viewButton.Parent = viewRow
+UiTheme.Button(viewButton, "go")
+viewButton.Activated:Connect(function()
+	local first = player:GetAttribute("SetFirstPerson") ~= true
+	player:SetAttribute("SetFirstPerson", first) -- change it now; the server saves it and sets the same value
+	remote:FireServer("Setting", "FirstPerson", first)
+end)
 local controlsRow = Instance.new("Frame")
-controlsRow.Position = UDim2.new(0, 16, 0, 250)
+controlsRow.Position = UDim2.new(0, 16, 0, 320)
 controlsRow.Size = UDim2.new(1, -32, 0, 60)
 controlsRow.Parent = setPanel
 UiTheme.Row(controlsRow)
@@ -480,7 +500,9 @@ local function applySettings()
 		t.Text = if on then "ON" else "OFF"
 		UiTheme.Button(t, if on then "go" else "off")
 	end
+	viewButton.Text = if player:GetAttribute("SetFirstPerson") == true then "1st person" else "3rd person"
 end
+player:GetAttributeChangedSignal("SetFirstPerson"):Connect(applySettings)
 player:GetAttributeChangedSignal("SetMusic"):Connect(applySettings)
 player:GetAttributeChangedSignal("SetSounds"):Connect(applySettings)
 applySettings()

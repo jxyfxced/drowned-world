@@ -68,7 +68,12 @@ local Config = {
 	-- a 💉 Revive Shot (at most one per server, ShotChance, ShotAppearsAfter s in) gets you up yourself in ShotSeconds;
 	-- after Seconds you wake on your raft. Spectate shows crewmates, friends and anyone within SpectateReach studs.
 	DEATH_BAG = { Seconds = 120 }, -- a fully dead player's sack lies where they fell this long (DownedService)
-	DOWNED = { Seconds = 30, ReviveHold = 2, ReviveHealth = 0.5, ReviveReach = 10, ShotSeconds = 1.6, ShotAppearsAfter = 45, ShotChance = 0.5, SpectateReach = 250 },
+	DOWNED = { Seconds = 30, ReviveHold = 2, ReviveHealth = 0.5, ReviveReach = 10, ShotSeconds = 1.6, ShotAppearsAfter = 45, ShotChance = 0.5, SpectateReach = 250,
+		FallSeconds = 0.45, -- the short fall onto your back when you go down (Downed.client, a tweened pose)
+		ShotBoostSeconds = 8, ShotBoostSpeed = 1.35, -- the Revive Shot (our stim): after it you run this much faster for a bit
+	},
+	-- First / Third person (Settings panel, CameraView.client). Third person keeps the camera at least this far out.
+	CAMERA_VIEW = { ThirdMinZoom = 5, FirstMinZoom = 0.5 },
 	START_SPOT_GRID = 7,
 	START_SPOT_SPACING = 80,
 	START_SPOT_PLACE_CLEAR = 170,
@@ -2245,6 +2250,8 @@ local Config = {
 		Drink = "rbxassetid://123796460581041",
 		Craft = "rbxassetid://136174424124834",
 		Swing = "rbxassetid://86856138499345", -- hitting a monster (the big weapon swing, also the boss's Spray)
+		Heal = "rbxassetid://136174424124834", -- using a Medkit: the Craft clip (hands busy at the chest = bandaging)
+		StimUp = "rbxassetid://507770677", -- up after the Revive Shot: Roblox's default Cheer emote (EMOTES)
 	},
 	-- How you move (Movement.client; brother A 2026-12-09: "more realistic, ragdoll, smoother, nothing janky,
 	-- robotic or static"). Roblox's own Rthro animation pack (free for every game, made for natural motion)

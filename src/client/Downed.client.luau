@@ -7,6 +7,11 @@
 --   Watch    -> the camera follows a crewmate, a friend or anyone near (tap again for the next one, then back)
 --   Shot     -> only with a 💉 Revive Shot in your bag: get up yourself (your arm jabs at an arm or a leg)
 -- Keys on PC: X = Exit, V = Watch, R = Shot. The red glow and 💀 "Revive" badge come from the server.
+-- Death, stim and Medkit (brother A queue 2026-12-11):
+--   * The fall: whoever goes down tips over backwards onto their back (a short tweened pose, on every screen).
+--   * The seconds left sit in a ring; while a crewmate holds Revive on you it fills green and the title says who.
+--   * Using a Medkit plays the short Heal clip (server: a kit in your hand); the Revive Shot (our stim) ends with a
+--     cheer and a speed boost ("Super fast!"). Clips are Config.ACTION_ANIMS (no new uploads).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -70,13 +75,79 @@ title.TextStrokeTransparency = 0
 title.Text = "Wait for help!"
 title.Parent = gui
 
+-- The revive ring above the buttons (higher up it sat on the 💀 badge over your head): the seconds left in the
+-- middle, a dark track that fills green clockwise while someone holds Revive on you (two half-discs, each turned by
+-- a hard-edged gradient, like PromptLook's hold ring).
+local RING_GREEN = Color3.fromRGB(110, 240, 130)
+local ring = Instance.new("Frame")
+ring.Name = "ReviveRing"
+ring.AnchorPoint = Vector2.new(0.5, 0.5)
+ring.Position = UDim2.new(0.5, 0, 1, -330)
+ring.Size = UDim2.fromOffset(116, 116)
+ring.BackgroundColor3 = UiTheme.INK
+ring.BackgroundTransparency = 0.25
+ring.Parent = gui
+do
+	local rc = Instance.new("UICorner")
+	rc.CornerRadius = UDim.new(0.5, 0)
+	rc.Parent = ring
+	local rim = Instance.new("UIStroke")
+	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	rim.Thickness = 3
+	rim.Color = Color3.new(1, 1, 1)
+	rim.Parent = ring
+end
+local HALF = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0),
+	NumberSequenceKeypoint.new(0.5, 0),
+	NumberSequenceKeypoint.new(0.501, 1),
+	NumberSequenceKeypoint.new(1, 1),
+})
+local ringGrads: { UIGradient } = {}
+for i, side in { 1, 0 } do -- right half, then left half
+	local clip = Instance.new("Frame")
+	clip.BackgroundTransparency = 1
+	clip.ClipsDescendants = true
+	clip.Position = UDim2.fromScale(side * 0.5, 0)
+	clip.Size = UDim2.fromScale(0.5, 1)
+	clip.Parent = ring
+	local disc = Instance.new("Frame")
+	disc.BackgroundColor3 = RING_GREEN
+	disc.BorderSizePixel = 0
+	disc.Position = UDim2.fromScale(-side, 0)
+	disc.Size = UDim2.fromScale(2, 1)
+	disc.Parent = clip
+	local dc = Instance.new("UICorner")
+	dc.CornerRadius = UDim.new(0.5, 0)
+	dc.Parent = disc
+	local g = Instance.new("UIGradient")
+	g.Transparency = HALF
+	g.Rotation = if i == 1 then 0 else 180
+	g.Parent = disc
+	ringGrads[i] = g
+end
+local hole = Instance.new("Frame") -- the middle stays dark so the number reads
+hole.AnchorPoint = Vector2.new(0.5, 0.5)
+hole.Position = UDim2.fromScale(0.5, 0.5)
+hole.Size = UDim2.fromScale(0.72, 0.72)
+hole.BackgroundColor3 = UiTheme.INK
+hole.ZIndex = 2
+hole.Parent = ring
+do
+	local hc = Instance.new("UICorner")
+	hc.CornerRadius = UDim.new(0.5, 0)
+	hc.Parent = hole
+end
+
 local count = title:Clone()
 count.Name = "Count"
-count.Position = UDim2.new(0.5, 0, 1, -300) -- above the buttons (higher up it sat on the 💀 badge over your head)
-count.Size = UDim2.fromOffset(160, 56)
+count.AnchorPoint = Vector2.new(0.5, 0.5)
+count.Position = UDim2.fromScale(0.5, 0.5)
+count.Size = UDim2.fromScale(0.62, 0.5)
 count.TextColor3 = Color3.new(1, 1, 1)
 count.Text = ""
-count.Parent = gui
+count.ZIndex = 3
+count.Parent = ring
 
 local watching = title:Clone()
 watching.Name = "Watching"
@@ -408,6 +479,50 @@ requestEvent.OnClientEvent:Connect(function(kind: any, what: any)
 	end
 end)
 
+-- Medkit use: the short Heal clip (the server puts the kit in your hand). The stim: a cheer and "Super fast!".
+local ActionAnims = require(script.Parent:WaitForChild("ActionAnims"))
+player:GetAttributeChangedSignal("HealAnim"):Connect(function()
+	ActionAnims.Play("Heal")
+end)
+player:GetAttributeChangedSignal("StimUntil"):Connect(function()
+	if typeof(player:GetAttribute("StimUntil")) == "number" then
+		task.delay(0.2, ActionAnims.Play, "StimUp")
+		say("⚡ Super fast!")
+	end
+end)
+
+-- The fall: anyone who goes down tips over backwards onto their back. The server lays the body flat at once; here
+-- the root joint starts the body upright and lets it fall, faster and faster, over DOWNED.FallSeconds (R15 only).
+local falls: { [Model]: number } = {} -- character -> os.clock() the fall began
+local function watchFalls(other: Player)
+	other:GetAttributeChangedSignal("Downed"):Connect(function()
+		local c = other.Character
+		if c and typeof(other:GetAttribute("Downed")) == "number" then
+			falls[c] = os.clock()
+		end
+	end)
+end
+for _, other in Players:GetPlayers() do
+	watchFalls(other)
+end
+Players.PlayerAdded:Connect(watchFalls)
+RunService.PreRender:Connect(function()
+	for c, at in falls do
+		local t = (os.clock() - at) / D.FallSeconds
+		local lower = c:FindFirstChild("LowerTorso")
+		local joint = lower and lower:FindFirstChild("Root")
+		local hum = c:FindFirstChildOfClass("Humanoid")
+		if t >= 1 or not c.Parent or not (joint and joint:IsA("Motor6D")) or not hum then
+			falls[c] = nil
+			continue
+		end
+		local up = 1 - t * t -- 1 = standing, 0 = flat
+		local lift = hum.HipHeight + 0.4 -- the hips start where a standing body has them
+		-- lying on the back, the root's -Z points up: lift along it and turn the body back up
+		joint.Transform = CFrame.new(0, 0, -lift * up) * CFrame.Angles(math.rad(-90) * up, 0, 0)
+	end
+end)
+
 local function refreshMine()
 	local down = typeof(player:GetAttribute("Downed")) == "number"
 	if gui.Enabled and not down then
@@ -446,4 +561,19 @@ RunService.RenderStepped:Connect(function()
 		resetWord(exitButton)
 	end
 	stroke.Transparency = 0.35 + 0.25 * math.sin(os.clock() * 4)
+	-- the revive ring: fills while someone holds Revive on you
+	local at = player:GetAttribute("ReviveAt")
+	local by = player:GetAttribute("ReviveBy")
+	if typeof(at) == "number" then
+		local deg = math.clamp((workspace:GetServerTimeNow() - at) / D.ReviveHold, 0, 1) * 360
+		ringGrads[1].Rotation = math.min(deg, 180)
+		ringGrads[2].Rotation = 180 + math.max(0, deg - 180)
+		title.Text = if typeof(by) == "string" then `{by} is helping!` else "Help is here!"
+		title.TextColor3 = RING_GREEN
+	else
+		ringGrads[1].Rotation = 0
+		ringGrads[2].Rotation = 180
+		title.Text = "Wait for help!"
+		title.TextColor3 = Color3.fromRGB(255, 90, 80)
+	end
 end)

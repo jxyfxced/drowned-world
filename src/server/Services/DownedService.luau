@@ -18,6 +18,13 @@
 --                        server -> client: ("Need", "Medkit") to a stranger who tried to revive without one
 --                                          ("ExitFailed") when the trip to the lobby could not start (Studio)
 -- Player attribute "ShotUse" = "Arm"/"Leg" while you give yourself the shot (Downed.client bends the arm).
+-- Death, stim and Medkit rules (brother A queue 2026-12-11, docs/decisions.md):
+--   * A 💊 Medkit in your bag means you never go down: it is used the moment you would fall (MedkitService).
+--   * A stranger who revives you with their Medkit gets you up at MEDKIT_HEAL_TO (a crewmate's free help: ReviveHealth).
+--   * The 💉 Revive Shot is our stim: after it you run faster for DOWNED.ShotBoostSeconds (player attribute
+--     "StimUntil" = server time it ends; SurvivalService reads it for your walk / run speed).
+--   * While someone holds Revive on you: player attributes "ReviveAt" (server time the hold began) and "ReviveBy"
+--     (their name), so your own screen fills a ring (Downed.client).
 -- Public: DownedService.IsDowned(player) -> boolean
 
 local Players = game:GetService("Players")
@@ -31,6 +38,8 @@ local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local CrewService = require(script.Parent:WaitForChild("CrewService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local CarryService = require(script.Parent:WaitForChild("CarryService"))
+local MedkitService = require(script.Parent:WaitForChild("MedkitService"))
+local SurvivalService = require(script.Parent:WaitForChild("SurvivalService"))
 
 local DownedService = {}
 
@@ -121,6 +130,9 @@ local function clear(player: Player)
 	shotBusy[player] = nil
 	player:SetAttribute("Downed", nil)
 	player:SetAttribute("ShotUse", nil)
+	player:SetAttribute("ReviveAt", nil)
+	player:SetAttribute("ReviveBy", nil)
+	player:SetAttribute("StimUntil", nil)
 	local p = prompt(player)
 	if p then
 		p.Enabled = false
@@ -265,7 +277,7 @@ local function down(player: Player, hum: Humanoid)
 	end)
 end
 
-local function standUp(player: Player, hum: Humanoid)
+local function standUp(player: Player, hum: Humanoid, healthShare: number?)
 	clear(player)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
@@ -278,7 +290,7 @@ local function standUp(player: Player, hum: Humanoid)
 	hum.WalkSpeed = StarterPlayer.CharacterWalkSpeed
 	hum.JumpPower = StarterPlayer.CharacterJumpPower
 	hum.JumpHeight = StarterPlayer.CharacterJumpHeight
-	hum.Health = math.max(hum.Health, hum.MaxHealth * D.ReviveHealth)
+	hum.Health = math.max(hum.Health, hum.MaxHealth * (healthShare or D.ReviveHealth))
 end
 
 -- 💉 the shot: a syringe in your arm or leg (random), a green burst, and you are up.
@@ -343,6 +355,29 @@ local function useShot(player: Player)
 		end
 		if downedAt[player] and player.Character == character then
 			standUp(player, hum)
+			-- the stim: a short burst of speed, with a green trail so everyone sees it (SurvivalService sets the speed)
+			player:SetAttribute("StimUntil", workspace:GetServerTimeNow() + D.ShotBoostSeconds)
+			local root = character:FindFirstChild("HumanoidRootPart")
+			if root then
+				local trail = Instance.new("ParticleEmitter")
+				trail.Name = "StimTrail"
+				trail.Color = ColorSequence.new(Color3.fromRGB(120, 255, 140))
+				trail.LightEmission = 1
+				trail.Size = NumberSequence.new(0.5, 0)
+				trail.Speed = NumberRange.new(0.5, 1.5)
+				trail.Lifetime = NumberRange.new(0.4, 0.7)
+				trail.Rate = 18
+				trail.Parent = root
+				task.delay(D.ShotBoostSeconds, function()
+					trail:Destroy()
+				end)
+			end
+			SurvivalService.RefreshSpeed(player)
+			task.delay(D.ShotBoostSeconds + 0.1, function()
+				if player.Parent == Players then
+					SurvivalService.RefreshSpeed(player)
+				end
+			end)
 		end
 	end)
 end
@@ -363,6 +398,20 @@ local function onCharacter(player: Player, character: Model)
 	p.RequiresLineOfSight = false
 	p.Enabled = false
 	p.Parent = root
+	-- Your own screen fills a ring while someone holds Revive on you (Downed.client).
+	p.PromptButtonHoldBegan:Connect(function(helper: Player)
+		if downedAt[player] and helper ~= player and player.Character == character
+			and (CrewService.AreCrewmates(helper, player) or InventoryService.Get(helper, "Medkit") > 0) then
+			player:SetAttribute("ReviveAt", workspace:GetServerTimeNow())
+			player:SetAttribute("ReviveBy", helper.DisplayName)
+		end
+	end)
+	p.PromptButtonHoldEnded:Connect(function(helper: Player)
+		if player:GetAttribute("ReviveBy") == helper.DisplayName then
+			player:SetAttribute("ReviveAt", nil)
+			player:SetAttribute("ReviveBy", nil)
+		end
+	end)
 	p.Triggered:Connect(function(helper: Player)
 		local hc = helper.Character
 		local hr = hc and hc:FindFirstChild("HumanoidRootPart")
@@ -371,11 +420,14 @@ local function onCharacter(player: Player, character: Model)
 			return
 		end
 		if not CrewService.AreCrewmates(helper, player) then
-			-- Not your crew: it costs them a Medkit.
+			-- Not your crew: it costs them a Medkit, and a Medkit gets you up healthier.
 			if InventoryService.Get(helper, "Medkit") <= 0 or not InventoryService.Remove(helper, "Medkit", 1) then
 				requestEvent:FireClient(helper, "Need", "Medkit")
 				return
 			end
+			MedkitService.ShowUse(helper)
+			standUp(player, hum, Config.MEDKIT_HEAL_TO / 100)
+			return
 		end
 		standUp(player, hum)
 	end)
@@ -384,6 +436,12 @@ local function onCharacter(player: Player, character: Model)
 			if downedAt[player] then
 				hum.Health = 1 -- already down: hits can't finish you, the timer sends you home
 			else
+				-- A Medkit in your bag picks you right back up instead (it may already have, from Health = 1).
+				hum.Health = 1
+				MedkitService.Save(player, hum, 0)
+				if hum.Health > 1 then
+					return
+				end
 				down(player, hum)
 			end
 		end

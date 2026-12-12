@@ -163,6 +163,7 @@ local function onRequest(player: Player, action: any, arg: any)
 			if InventoryService.Remove(player, "Medkit", 1) then
 				humanoid.Health = goal
 				player:SetAttribute("MedkitUsed", ((player:GetAttribute("MedkitUsed") :: number?) or 0) + 1)
+				require(script.Parent:WaitForChild("MedkitService")).ShowUse(player)
 				if foodEvent then
 					foodEvent:FireClient(player, "Ate", arg)
 				end

@@ -13,7 +13,7 @@
 -- Badges also read BestDay and Wins (SaveService attributes).
 --
 -- Remotes.Progress:
---   client -> server: ("Advent") = open today's calendar door | ("Claim", questId) | ("Code", text) | ("Setting", "Music"|"Sounds"|"HideButtons", on) | ("Hello")
+--   client -> server: ("Advent") = open today's calendar door | ("Claim", questId) | ("Code", text) | ("Setting", "Music"|"Sounds"|"HideButtons"|"FirstPerson", on) | ("Hello")
 --   server -> client: ("State", state) after any change; ("Badge", badgeId) when one is earned;
 --                     ("Code", ok, pearlsOrReason); ("Advent", door, tickets) when a door opens
 --   state = { Day, Quests = { {Id, Icon, Text, Goal, Pearls, Have, Claimed} }, Badges = { [id] = true },
@@ -250,11 +250,13 @@ local function onRequest(player: Player, action: any, a: any, b: any)
 			remote:FireClient(player, "Code", true, pearls)
 			push(player)
 		end
-	elseif action == "Setting" and (a == "Music" or a == "Sounds" or a == "HideButtons") and typeof(b) == "boolean" then
+	elseif action == "Setting" and (a == "Music" or a == "Sounds" or a == "HideButtons" or a == "FirstPerson") and typeof(b) == "boolean" then
 		if a == "Music" then
 			pr.Music = b
 		elseif a == "Sounds" then
 			pr.Sounds = b
+		elseif a == "FirstPerson" then
+			pr.FirstPerson = b
 		else
 			pr.HideButtons = b
 		end
@@ -313,6 +315,7 @@ local function onPlayerAdded(player: Player)
 			player:SetAttribute("SetMusic", pr.Music)
 			player:SetAttribute("SetSounds", pr.Sounds)
 			player:SetAttribute("SetHideButtons", pr.HideButtons)
+			player:SetAttribute("SetFirstPerson", pr.FirstPerson)
 			checkBadges(player, pr)
 		end
 		push(player)

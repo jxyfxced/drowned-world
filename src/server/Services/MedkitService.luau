@@ -5,6 +5,11 @@
 -- time so the client can show "💊 Back up!".
 --
 -- Server API: MedkitService.Save(player, humanoid, incoming): boolean -- true = a Medkit was used (skip the damage)
+--             MedkitService.ShowUse(player) -- the use look: a white kit with a red cross in the hand for a moment, and
+--             the player attribute "HealAnim" counts up so the owner's client plays the short Heal clip (Downed.client).
+--             Called for every Medkit use: saved by itself, Use in the bag, reviving a stranger (DownedService).
+-- While you are down (player attribute "Downed") a Medkit is never used by itself: DownedService tries it once just
+-- before you would go down, so a kit in your bag means you never fall.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,6 +17,47 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
 local MedkitService = {}
+
+function MedkitService.ShowUse(player: Player)
+	player:SetAttribute("HealAnim", ((player:GetAttribute("HealAnim") :: number?) or 0) + 1)
+	local character = player.Character
+	local hand = character and (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm"))
+	if not (hand and hand:IsA("BasePart")) then
+		return
+	end
+	local kit = Instance.new("Part")
+	kit.Name = "MedkitInHand"
+	kit.Size = Vector3.new(0.9, 0.65, 0.45)
+	kit.Color = Color3.fromRGB(245, 245, 250)
+	kit.Material = Enum.Material.SmoothPlastic
+	kit.CanCollide = false
+	kit.CanQuery = false
+	kit.CanTouch = false
+	kit.Massless = true
+	kit.CFrame = hand.CFrame * CFrame.new(0, -0.55, -0.3)
+	for _, size in { Vector3.new(0.5, 0.14, 0.47), Vector3.new(0.14, 0.5, 0.47) } do -- the red cross, both faces
+		local bar = Instance.new("Part")
+		bar.Size = size
+		bar.Color = Color3.fromRGB(225, 45, 45)
+		bar.Material = Enum.Material.SmoothPlastic
+		bar.CanCollide = false
+		bar.CanQuery = false
+		bar.CanTouch = false
+		bar.Massless = true
+		bar.CFrame = kit.CFrame
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = kit, bar
+		w.Parent = bar
+		bar.Parent = kit
+	end
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = hand, kit
+	weld.Parent = kit
+	kit.Parent = character
+	task.delay(1.2, function()
+		kit:Destroy()
+	end)
+end
 
 function MedkitService.Save(player: Player, humanoid: Humanoid, incoming: number): boolean
 	if humanoid.Health <= 0 or humanoid.Health - incoming >= Config.MEDKIT_SAVE_AT then
@@ -22,6 +68,7 @@ function MedkitService.Save(player: Player, humanoid: Humanoid, incoming: number
 	end
 	humanoid.Health = math.max(humanoid.Health, humanoid.MaxHealth * Config.MEDKIT_HEAL_TO / 100)
 	player:SetAttribute("MedkitUsed", ((player:GetAttribute("MedkitUsed") :: number?) or 0) + 1)
+	MedkitService.ShowUse(player)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if root then
 		local fx = Instance.new("ParticleEmitter")
@@ -47,7 +94,7 @@ local function watch(player: Player, character: Model)
 	end
 	-- Damage that doesn't go through GearService.Hurt (hunger, drowning, falling): catch it on the way down.
 	humanoid.HealthChanged:Connect(function(health)
-		if health > 0 and health < Config.MEDKIT_SAVE_AT then
+		if health > 0 and health < Config.MEDKIT_SAVE_AT and player:GetAttribute("Downed") == nil then
 			MedkitService.Save(player, humanoid, 0)
 		end
 	end)
