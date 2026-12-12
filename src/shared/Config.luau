@@ -27,6 +27,7 @@ local Config = {
 	-- Brother A 2026-12-10: "multiplayer done bigger than private, enough for 25 players". A 🌊 Everyone run sails as
 	-- ONE crew of up to this many (one raft, one town); the place's server size should be 25 too (brothers: Game
 	-- Settings > Places > Server size, a publish step).
+	-- 2026-12-12 brother A: no auto crews. The Everyone pad no longer makes one crew (CrewService.SetMax unused now).
 	EVERYONE_CREW_SIZE = 25,
 	START_FLOORS = 2, -- every player sets out with 2 Floors in hand (brother A 2026-12-09)
 	CREW_SIZE_SERVER_MAX = false, -- 2026-12-10 brother A asked "should we reduce players each run": back to crews of CREW_SIZE (the Everyone pad sails a full server as several boats). Before: brother A 2026-12-09: "lobby ... should be max amount for multiplayer server": a crew can be the whole server (Players.MaxPlayers)
@@ -267,6 +268,16 @@ local Config = {
 	CREW_INVITE_SECONDS = 60, -- an invite can be accepted for this long
 	CREW_REQUEST_COOLDOWN = 0.5, -- seconds between crew requests from one player
 	CREW_RESPAWN_MOVE_DELAY = 0.1, -- wait after spawn before moving a crewmate onto the crew raft
+	-- Crews only by invite + accept (brother A 2026-12-12: "I do not want it to automatically put friends as crew"). A dome
+	-- or the Everyone pad never groups players; crews made on the Dock sail together. Invites also work at sea before
+	-- day InviteBeforeDay (a solo player meets someone and crews up; the story calls them a crew from then on).
+	CREW_INVITES = {
+		PairCooldown = 4, -- seconds before the same player can invite the same person again
+		MaxPending = 6, -- most open invites one player can have out at once
+		InviteBeforeDay = 100, -- crewing up at sea: both players' RunDay must be below this
+		DomePrompt = true, -- a friend in your dome during the countdown: "Friend here! Invite?" (CrewPanel)
+		CheerSeconds = 2.5, -- the "crew up!" burst + cheer pose when both accept (CrewCheer.client)
+	},
 
 	-- Floating debris + hook (DebrisService). Debris drifts with the current past every raft.
 	DEBRIS_PER_RAFT = 12, -- most loose debris near one raft at a time (2026-12-10 brother A "more things spawn in water near rafts": was 6)
@@ -2104,10 +2115,10 @@ local Config = {
 	},
 	STORY_RADIO = { -- [Act] = radio log heard when that Act begins at a harbor. Text = what happened and why; Next = what to do;
 		-- Text / Next: one idea, at most ~8 easy words each (young kids). Log = the ship's log line (under ~110 letters)
-		[2] = { Title = "Radio log · day 101", Text = "That scoreboard was a mimic from Deepwell!", Next = "Downtown next. Watch out at night!", Log = "Day 101, Juno: the mimics come from the Deepwell hole. Downtown is next." },
-		[3] = { Title = "Radio log · day 201", Text = "Strange lights? Not ours. Stay away!", Next = "Sail past the airport. Keep going!", Log = "Day 201, Juno: the east harbor is lost. Strange lights are not ours." },
-		[4] = { Title = "Radio log · day 301", Text = "Hungry crews raid other crews now.", Next = "Guard your raft. The port is next!", Log = "Day 301, Juno: hungry crews raid crews. Guard your raft. The port is next." },
-		[5] = { Title = "Radio log · day 401", Text = "Deepwell built our wall. Gates open for all!", Next = "100 days left. Sail east!", Log = "Day 401, Juno: Deepwell built the wall. The gates are open. 100 days left." },
+		[2] = { Title = "Radio log · day 101", Text = "That scoreboard was a mimic from Deepwell!", Next = "Downtown next. Watch out at night!", NextCrew = "Downtown next, crew. Stick together!", Log = "Day 101, Juno: the mimics come from the Deepwell hole. Downtown is next." },
+		[3] = { Title = "Radio log · day 201", Text = "Strange lights? Not ours. Stay away!", Next = "Sail past the airport. Keep going!", NextCrew = "Sail past the airport, crew!", Log = "Day 201, Juno: the east harbor is lost. Strange lights are not ours." },
+		[4] = { Title = "Radio log · day 301", Text = "Hungry crews raid other crews now.", Next = "Guard your raft. The port is next!", NextCrew = "Guard your raft, crew. Port next!", Log = "Day 301, Juno: hungry crews raid crews. Guard your raft. The port is next." },
+		[5] = { Title = "Radio log · day 401", Text = "Deepwell built our wall. Gates open for all!", Next = "100 days left. Sail east!", NextCrew = "100 days left. Sail east, crew!", Log = "Day 401, Juno: Deepwell built the wall. The gates are open. 100 days left." },
 	},
 	STORY_LOG_PREFIX = "Radio: ", -- ship's log line = prefix + the beat's Log (fallback: Title)
 	STORY_RADIO_SECONDS = 12, -- a broadcast card closes itself after this long (click closes it sooner)
@@ -3461,7 +3472,7 @@ local Config = {
 		RunMax = nil :: number?, -- most players in one run; nil = the server's MaxPlayers
 		PrivateCountdown = 10, -- 🔒 PRIVATE pad (you + Roblox friends)
 		FullCountdown = 3, -- a full private pad leaves this soon
-		EveryoneSeats = 25, -- the Everyone pad: up to EVERYONE_CREW_SIZE players sail as one big crew
+		EveryoneSeats = 25, -- the Everyone pad: up to this many sail together, each with their own crew (no auto crews, 2026-12-12)
 		-- Lobby v2 (design.md §4c; brother A: "domes should be way larger to fit amount of people able to be in one
 		-- run"): a dome fits ~40 standing players.
 		PadRadius = 20, -- studs: the pad's size and "inside the dome"
