@@ -61,6 +61,7 @@ local ORDER = {
 	"CutsceneService",
 	"BossService",
 	"HoodBossService",
+	"NeonService", -- Neon, the giant jellyfish under the water by the mall sign (underwater boss)
 	"TrophyService", -- B-AI: boss trophies for the raft (watches Beat_<BossId>)
 	"BossMinionService",
 	"DiscoveryService",

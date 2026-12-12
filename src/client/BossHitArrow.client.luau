@@ -218,6 +218,12 @@ task.spawn(function()
 		hood.OnClientEvent:Connect(onReply)
 	end
 end)
+task.spawn(function() -- Neon, the underwater jelly (NeonService): same Hit / Fountain replies
+	local neon = remotes:WaitForChild("Neon", 30)
+	if neon and neon:IsA("RemoteEvent") then
+		neon.OnClientEvent:Connect(onReply)
+	end
+end)
 
 -- New phase (landmark attribute Phase goes up): a long shake, a red edge pulse and an angry cue at the screen edge on
 -- the boss's side (EdgeWarn; brother A 2026-12-11: no big words mid-screen, it was "ANGRY!").

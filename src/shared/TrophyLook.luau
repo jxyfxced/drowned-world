@@ -117,7 +117,30 @@ local function iggy(folder: Instance, top: CFrame)
 	end
 end
 
-local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy }
+local function neon(folder: Instance, top: CFrame)
+	-- Neon's lamp: a little glowing jelly in a glass jar, pink bell and four curly cyan arms (it swam home)
+	local JAR = Color3.fromRGB(200, 240, 255)
+	local BELL = Color3.fromRGB(255, 130, 210)
+	local ARM = Color3.fromRGB(110, 235, 255)
+	part(folder, Vector3.new(0.3, 2, 2), top * CFrame.new(0, 0.15, 0) * UP, Config.BOSS_TROPHY.Gold, Enum.Material.Metal, Enum.PartType.Cylinder)
+	local jar = part(folder, Vector3.new(2.6, 1.9, 1.9), top * CFrame.new(0, 1.6, 0) * UP, JAR, Enum.Material.Glass, Enum.PartType.Cylinder)
+	jar.Transparency = 0.6
+	part(folder, Vector3.new(0.3, 2, 2), top * CFrame.new(0, 3, 0) * UP, Config.BOSS_TROPHY.Gold, Enum.Material.Metal, Enum.PartType.Cylinder)
+	local bell = part(folder, Vector3.new(1.3, 0.9, 1.3), top * CFrame.new(0, 2.2, 0), BELL, Enum.Material.Neon, Enum.PartType.Ball)
+	local glow = Instance.new("PointLight")
+	glow.Color = BELL
+	glow.Range = 8
+	glow.Brightness = 1.5
+	glow.Shadows = false
+	glow.Parent = bell
+	for i = 0, 3 do
+		local a = i * math.pi / 2 + math.pi / 4
+		local arm = top * CFrame.new(math.cos(a) * 0.35, 1.45, math.sin(a) * 0.35) * CFrame.Angles(math.sin(a) * 0.3, 0, -math.cos(a) * 0.3)
+		part(folder, Vector3.new(0.14, 0.9, 0.14), arm, ARM, Enum.Material.Neon)
+	end
+end
+
+local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy, TrophyNeon = neon }
 
 function TrophyLook.Build(kind: string, folder: Instance, base: CFrame, stars: number?)
 	local look = LOOKS[kind]

@@ -17,7 +17,7 @@ local Config = {
 	DEV_READOUT = { Taps = 5, TapWindow = 3, Every = 0.5 },
 	-- FxCull.client (A-AI 2026-12-10, FPS): sparkles/bubbles in these workspace folders only run within Distance studs of
 	-- your camera (they were ~180 emitters all over the map: 27 fps -> 36 fps in Studio with them off).
-	FX_CULL = { Distance = 160, LiteShare = 0.5, Every = 0.5, Folders = { "Chests", "SeaLoot", "AirVents" } }, -- LiteShare: x Distance once LiteMode is on
+	FX_CULL = { Distance = 160, LiteShare = 0.5, Every = 0.5, Folders = { "Chests", "SeaLoot", "AirVents", "NeonBoss" } }, -- LiteShare: x Distance once LiteMode is on
 	NIGHT_CALL = { WarnSeconds = 20, ArrowSeconds = 30, BannerSeconds = 5, LowShare = 0.9, SoonSeconds = 40 }, -- BannerSeconds: how long the dusk edge cue stays
 	TOTAL_DAYS = 500, -- reach the Last City on this day
 	ACT_LENGTH_DAYS = 100, -- a harbor save every 100 days
@@ -118,6 +118,7 @@ local Config = {
 		{ Piece = "TrophyClaw", Item = "TrophyClaw", Icon = "🦀", Label = "Trophy" }, -- boss trophies (BOSS_TROPHY): won, not crafted
 		{ Piece = "TrophyValve", Item = "TrophyValve", Icon = "🔴", Label = "Trophy" },
 		{ Piece = "TrophyIggy", Item = "TrophyIggy", Icon = "🦎", Label = "Trophy" },
+		{ Piece = "TrophyNeon", Item = "TrophyNeon", Icon = "🪼", Label = "Trophy" },
 	},
 	-- Things built ON a floor (brother A 2026-12-10: "machines etc based on fire level to build better base and walls
 	-- and stairs, not too much, no ceilings, popular amounts"). Raft piece attribute "Addon" = kind (RaftService).
@@ -151,6 +152,7 @@ local Config = {
 		TrophyClaw = { Trophy = true, MaxPerRaft = 1 },
 		TrophyValve = { Trophy = true, MaxPerRaft = 1 },
 		TrophyIggy = { Trophy = true, MaxPerRaft = 1 },
+		TrophyNeon = { Trophy = true, MaxPerRaft = 1 },
 	},
 	-- Palisade / Gate look (B-AI; FLOOR_ADDONS Palisade/Gate, RaftService buildAddon). Plain parts, our own look: logs
 	-- standing side by side, each a little taller or shorter, a pointed tip, two cross-beams on the deck side.
@@ -206,6 +208,7 @@ local Config = {
 			Boss1 = { Item = "TrophyClaw", Name = "Shellback's Claw" },
 			BigSal = { Item = "TrophyValve", Name = "Big Sal's Valve" },
 			Iggy = { Item = "TrophyIggy", Name = "Iggy Statue" },
+			Neon = { Item = "TrophyNeon", Name = "Neon Lamp" },
 		} :: { [string]: { Item: string, Name: string } },
 		Log = "🏆 Trophy won: %s! Put it on your raft (backpack 🔨).",
 		Plinth = Color3.fromRGB(120, 78, 46),
@@ -993,6 +996,11 @@ local Config = {
 			Tint = Color3.fromRGB(255, 222, 190), Saturation = 0.18, Contrast = 0.1, Brightness = 0.02,
 			Bits = Color3.fromRGB(255, 170, 70), BitsRate = 14, BitsGlow = 0.6,
 		},
+		Neon = { -- Neon's mall sign: deep blue water lit pink and cyan, glowing specks drifting
+			Radius = 150, Inner = 60,
+			Tint = Color3.fromRGB(225, 215, 255), Saturation = 0.3, Contrast = 0.08, Brightness = 0.02,
+			Bits = Color3.fromRGB(255, 150, 230), BitsRate = 16, BitsGlow = 0.9,
+		},
 		Boss1 = { -- Shellback: deep, glowing turquoise water and rising bubbles
 			Radius = 220, Inner = 90,
 			Tint = Color3.fromRGB(190, 240, 255), Saturation = 0.25, Contrast = 0.08, Brightness = 0,
@@ -1671,6 +1679,7 @@ local Config = {
 		{ Text = "🏠 Bring the missing people home", Attr = "Raft:Saved_*", Need = 3, Target = "Place", Reward = { Scrap = 4 } }, -- CAMPS.PerRaft
 		{ Text = "👑 Beat Big Sal", Attr = "Raft:Beat_BigSal", Need = 1, Reward = { Scrap = 6 } },
 		{ Text = "👑 Beat Shellback", Attr = "Raft:Beat_Boss1", Need = 1, Reward = { Scrap = 6 } },
+		{ Text = "👑 Beat Neon", Attr = "Raft:Beat_Neon", Need = 1, Reward = { Plastic = 6 } },
 		{ Text = "🏁 Survive 100 days!", Attr = "RunDay", Need = 100 },
 		{ Text = "👑 Beat Iggy Rex", Attr = "Raft:Beat_Iggy", Need = 1, Reward = { Scrap = 8 } },
 	},
@@ -2461,6 +2470,77 @@ local Config = {
 		LogEntry = "Palmetto Courts. Big Sal gave us an aid list: MARCH 30 · ALL DROPS → DEEPWELL SITE B (THE WALL). The help went somewhere else.",
 		WinLine = "Big Sal: \"I just wanted to keep them safe.\"",
 	},
+	-- Neon, the giant glowing jellyfish (NeonService + Neon.client; story.md "Neon, the jelly on the mall sign"; brother A
+	-- 2026-12-11: "underwater bosses too", "I want way more events and personality wise animations ... not static
+	-- fighting"). Lives under the water by the Sunny Bay Mall, wrapped round the mall's sunken neon sign; never leaves
+	-- its lair. Open from day 1 (nothing locked). Swim close to wake it. Every attack shows a yellow / glowing tell first.
+	-- Weak spot: pull the switch on the sign (hold prompt) and the sign blasts light: Neon's top glows pink for
+	-- OpenSeconds; hit it. Phases at 66% / 33% (Stages): faster attacks, more babies.
+	NEON = {
+		Enabled = true,
+		Name = "Neon",
+		Place = "Mall", -- ACT1_PLACES name: the lair sits in front of this place, on the side facing the raft
+		SpotName = "NeonSign", -- optional part in the Mall model (docs/map.md): where the sign stands (X/Z only)
+		FromPlace = 40, -- no NeonSign part: studs past the place's edge toward the raft
+		FallbackBearing = 10, -- no Mall in ACT1_PLACES: this bearing / distance from the raft
+		FallbackDistance = 320,
+		Scale = 2.2, -- look size x the generated mesh (CreatureParts.Neon, 9 studs tall) = about 20 studs tall
+		HoverOverFloor = 20, -- studs: Neon's middle over the sea floor (kept CeilingGap under the surface)
+		CeilingGap = 12,
+		BoxSize = Vector3.new(14, 14, 14), -- the server's invisible body (aim, boss bar, lunge target)
+		Health = 300,
+		HealthPerCrew = 120, -- more per extra crewmate in the fight
+		Difficulty = 2,
+		WakeRange = 45, -- studs (3D) from Neon: a crew swimmer this close wakes it
+		LeashRange = 130, -- studs (flat) from the sign: crew further away is out of the fight
+		RetrySeconds = 40, -- after a lost fight
+		IntroCutscene = "NeonIntro",
+		NoticeDelay = 7, -- seconds into the intro before it is angry (the cutscene's 3rd shot)
+		FirstAttackDelay = 4, -- seconds after that
+		Stages = { 0.66, 0.33 }, -- health shares where it gets angrier (stage 2, stage 3)
+		AttackEvery = { 3.4, 2.8, 2.2 }, -- seconds between attacks, per stage
+		Drift = 7, -- studs: it sways round its sign this far while fighting
+		-- Zap: two arms glow yellow along a line toward a swimmer, then a zap down that line
+		ZapTell = 1.3, -- >= 1 s
+		ZapLength = 50,
+		ZapWidth = 6,
+		ZapDamage = 14,
+		-- Pulse ring: a glowing ring spreads out flat at a swimmer's height; be above or below it
+		RingTell = 1.2,
+		RingSpeed = 20, -- studs a second
+		RingMax = 55, -- studs: gone at this size
+		RingBand = 3, -- studs: how thick the ring is (sideways)
+		RingHalf = 2.5, -- studs: up or down this much and it misses you
+		RingDamage = 10,
+		-- Suck: it pulls the water in; swim away (a kick gets you out at once)
+		SuckTell = 1.2,
+		SuckSeconds = 3.5,
+		SuckRange = 55, -- studs: swimmers this close are pulled
+		SuckPull = 9, -- studs a second toward its mouth (normal swimming is faster)
+		SuckCore = 9, -- studs from its mouth: stung every SuckTick
+		SuckTick = 0.5,
+		SuckDamage = 7,
+		-- Baby jellies: little glowing jellies that drift after you and sting a little; one hit pops them
+		Babies = { 3, 3, 4 }, -- dropped per Babies attack, per stage
+		BabyMax = 6, -- alive at once
+		BabySpeed = 7,
+		BabyLife = 22, -- seconds, then they drift off
+		BabySting = 5,
+		BabyStingRange = 3.5,
+		BabyHitRange = 12,
+		-- The switch on the sign: the weak-spot window
+		SwitchHold = 0.4, -- seconds to hold the prompt
+		SwitchRange = 11, -- studs (prompt distance)
+		SwitchCooldown = 7, -- seconds after a window ends before the switch works again
+		OpenSeconds = { 4, 3.5, 3 }, -- the pink top glows this long, per stage (>= 2.5)
+		HitDamage = 12,
+		HitRange = 18, -- studs from the pink top
+		HitCooldown = 0.4,
+		Reward = { Plastic = 8, Scrap = 6, Rope = 3 },
+		LogEntry = "Sunny Bay Mall. The jelly let go of the sign and swam out to sea, blinking like the big light over the bay. The sign's power box: DEEPWELL SPONSOR · NEVER SWITCH OFF.",
+		WinLine = "🪼 Neon swims home!",
+		Pink = Color3.fromRGB(255, 120, 200),
+	},
 	-- Gear (GearService, docs/gear.md; brother A 2026-12-09 "starter weapon, all weapons and damage, all armor").
 	-- Your best weapon is the one in your hand and your best armor is always worn: no choosing. Power multiplies
 	-- every hit on mimics, iguanas and bosses; LootMult is break-in speed (Crowbar best). Cut = share of damage armor takes off.
@@ -3202,7 +3282,7 @@ local Config = {
 	-- Run goals (brother A 2026-12-09: "amount found x/x ... only like 2 categories that everyone can complete in the
 	-- full run or speed run"). Shown top-left in the game: 🗺️ places found x/N (DiscoveryService, raft attribute
 	-- PlacesFound) and 👑 bosses beaten x/N (raft attribute Beat_<BossId>, set by BossService/HoodBossService).
-	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal" },
+	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal", "Neon" },
 
 	-- Lobby world props (LobbyWorld, Studio AI meshes; docs/assets.md): { mesh, texture, size }.
 	LOBBY_MESHES = {
@@ -3238,6 +3318,7 @@ local Config = {
 		{ Id = "Shellback", Group = "Fights", Icon = "🦀", Title = "Crab Cracker", Text = "Beat Shellback", Stat = "Shellback", Goal = 1, Stars = 3 },
 		{ Id = "Iggy", Group = "Fights", Icon = "🦎", Title = "Lizard Tamer", Text = "Beat Iggy Rex", Stat = "Iggy", Goal = 1, Stars = 3 },
 		{ Id = "BigSal", Group = "Fights", Icon = "💪", Title = "Roof Boss", Text = "Beat Big Sal", Stat = "BigSal", Goal = 1, Stars = 4 },
+		{ Id = "Neon", Group = "Fights", Icon = "🪼", Title = "Light Diver", Text = "Beat Neon", Stat = "Neon", Goal = 1, Stars = 4 },
 		{ Id = "Fish25", Group = "Finds", Icon = "🐟", Title = "Fisher", Text = "Catch 25 fish", Stat = "Fish", Goal = 25, Stars = 1 },
 		{ Id = "Fish100", Group = "Finds", Icon = "🐋", Title = "Big Fisher", Text = "Catch 100 fish", Stat = "Fish", Goal = 100, Stars = 3 },
 		{ Id = "Mon25", Group = "Fights", Icon = "👾", Title = "Brave", Text = "Beat 25 monsters", Stat = "Monsters", Goal = 25, Stars = 2 },

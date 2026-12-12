@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** A new underwater boss: Neon, a giant glowing jellyfish wrapped round the old mall sign under the water. Dodge its yellow zap, swim over its glowing ring, swim away when it sucks, pop its baby jellies, then pull the sign's switch and hit its pink top. Bubbles from a broken pipe give you air.
 - **Done (simple words):** Under water you now stay still when you let go, swim up and down with buttons, and dash with a quick kick that also dodges bites. Your hits find enemies above and below you, the swimmer really swims and treads water, and bubbling pipes on the sea floor fill your air back up.
 - **Done (simple words):** In the Private dome, players from another party look like see-through ghosts. While you stand in either dome, your gull sits on your shoulder.
 - **Staring fish (Dec 12):** sometimes a school of fish stops and stares at you as you swim near. Get close and they all dart away together.
