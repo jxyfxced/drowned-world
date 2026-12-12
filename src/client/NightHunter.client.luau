@@ -357,7 +357,8 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		if src:GetAttribute("TargetId") == player.UserId and state ~= "Wait" and myRoot then
 			local d = (src.Position - myRoot.Position).Magnitude
-			if d <= EDGE.Banner then
+			-- a little slack once shown, so it doesn't growl and pulse again each time it wobbles across the line
+			if d <= (if shownHunter == src then EDGE.Banner + 8 else EDGE.Banner) then
 				huntingMe = src
 			end
 			local k = math.clamp((EDGE.Far - d) / (EDGE.Far - EDGE.Near), 0, 1)

@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 
 export type Opts = {
 	look: string?, -- "Eyes" (two glowing eyes) or "Icon" (a glowing round badge with `icon` in it, the default)
@@ -46,6 +47,7 @@ type Cue = {
 	token: number,
 	x: number?,
 	y: number?,
+	side: number?, -- 1 = right edge, -1 = left edge (kept while the danger is about straight behind: no flicker)
 }
 
 local EdgeWarn = {}
@@ -53,6 +55,7 @@ local EdgeWarn = {}
 local player = Players.LocalPlayer
 local DEFAULT_COLOR = Color3.fromRGB(255, 70, 60)
 local TOP_SPAN = math.rad(55) -- straight ahead +- this: the top edge; further round: down the sides
+local BEHIND_HOLD = math.rad(25) -- about straight behind (within this of 180°): the cue stays on the side it was on
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "EdgeWarn"
@@ -66,6 +69,11 @@ holder.Name = "Holder"
 holder.Size = UDim2.fromScale(1, 1)
 holder.BackgroundTransparency = 1
 holder.Parent = gui
+local function syncCutscene()
+	holder.Visible = player:GetAttribute("InCutscene") == nil
+end
+player:GetAttributeChangedSignal("InCutscene"):Connect(syncCutscene)
+syncCutscene()
 
 -- Screen-edge pulse ----------------------------------------------------------------------------------------------
 
@@ -90,6 +98,9 @@ end
 
 local pulseToken = 0
 function EdgeWarn.Pulse(color: Color3, times: number?)
+	if player:GetAttribute("InCutscene") ~= nil then
+		return
+	end
 	pulseToken += 1
 	local mine = pulseToken
 	task.spawn(function()
@@ -222,13 +233,24 @@ local tokens = 0
 local conn: RBXScriptConnection? = nil
 
 -- A point on the edge path for an angle round the camera (0 = straight ahead, + = to the right).
+-- The top HUD: compass + day pill + place name at the top centre (Config.DAY_PILL_TOP + 58 px), the mini map in the
+-- top-right corner and the objective card / crew in the top-left, about as wide. The top row sits under the centre
+-- stack and stops short of the corners; the sides start under the corner panels.
+local function hudCorner(vp: Vector2): (number, number)
+	local px = (Config :: any).MinimapPx(vp.Y) :: number
+	local m = Config.MINIMAP
+	return px + m.Right, GuiService:GetGuiInset().Y + m.Top + px
+end
+
 local function edgePoint(a: number, vp: Vector2, size: number, wide: number, topY: number): (number, number)
 	local margin = size * (0.5 * wide + 0.55) + 10 -- the cue and its pointer stay on screen
+	local cornerW, cornerBottom = hudCorner(vp)
 	if math.abs(a) <= TOP_SPAN then
-		return vp.X / 2 + (a / TOP_SPAN) * (vp.X / 2 - margin), topY
+		local topMargin = math.max(margin, cornerW + size * 0.8 * wide)
+		return vp.X / 2 + (a / TOP_SPAN) * math.max(0, vp.X / 2 - topMargin), topY
 	end
 	local t = (math.abs(a) - TOP_SPAN) / (math.pi - TOP_SPAN)
-	local yTop = math.max(topY + size * 0.6, vp.Y * 0.18)
+	local yTop = math.max(topY + size * 0.6, vp.Y * 0.18, cornerBottom + size * 0.9)
 	local yLow = math.max(yTop, vp.Y * 0.55)
 	return if a > 0 then vp.X - margin else margin, yTop + (yLow - yTop) * t
 end
@@ -240,14 +262,14 @@ end
 
 local function step(dt: number)
 	local cam = workspace.CurrentCamera
-	holder.Visible = player:GetAttribute("InCutscene") == nil
 	if not cam then
 		return
 	end
 	local vp = cam.ViewportSize
 	local now = os.clock()
 	local size = math.clamp(vp.Y * 0.09, 40, 72)
-	local topY = GuiService:GetGuiInset().Y + size * 0.85 + 8
+	-- under the compass / day pill / place name (the pointer above a top cue reaches ~1.01 x size up)
+	local topY = math.max(GuiService:GetGuiInset().Y + size * 0.85 + 8, Config.DAY_PILL_TOP + 64 + size * 1.05)
 	local me = myPosition()
 	-- cues with no place share the top centre, side by side
 	local placeless: { Cue } = {}
@@ -272,6 +294,16 @@ local function step(dt: number)
 			if not x then
 				local rel = cam.CFrame:PointToObjectSpace(pos)
 				local a = math.atan2(rel.X, -rel.Z)
+				local side = if a >= 0 then 1 else -1
+				local was = c.side
+				if was and side ~= was and math.abs(a) > math.pi - BEHIND_HOLD then
+					a = was * math.abs(a) -- about straight behind: stay on the side it was on
+					side = was
+				end
+				if was and side ~= was and math.abs(a) > TOP_SPAN then
+					c.x, c.y = nil, nil -- crossed behind to the other side: jump there, don't slide over the middle
+				end
+				c.side = side
 				x, y = edgePoint(a, vp, size, wide, topY)
 				rot = math.deg(a)
 			end
