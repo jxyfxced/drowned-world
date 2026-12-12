@@ -4,13 +4,14 @@
 --   Dodge roll: Remotes.CombatFeel FireServer("Dodge"). The server checks cooldown / alive / not seated / not down,
 --     then sets player attribute "Dodging" = true for DodgeIFrames (+ slack). GearService.Hurt ignores hits meanwhile
 --     and pops a "Miss!" over you.
---   Combo: GearService.Damage calls CountHit for every landed weapon hit. Hits within ComboWindow of the last go
---     1 -> 2 -> 3; the 3rd does FinisherMult damage. Counted here from the hit times, never from a client value.
---     Player attribute "ComboStep" = the step of the last landed hit.
---   Landed(player, at): tells the hitter's screen a hit landed there (hit-stop, camera punch, spark).
+--   Combo (by weapon kind, Config.COMBOS): GearService.Damage calls CountHit for every landed weapon hit. With the
+--     weapon picked (GearService.ComboKind), hits within the kind's Window of the last go 1 -> .. -> Hits; the last
+--     does FinisherMult damage. Counted here from the hit times and the server's weapon, never from a client value.
+--     Player attribute "ComboStep" = the step of the last landed hit (nil = no combo).
+--   Landed(player, at): tells the hitter's screen a hit landed there (hit-stop, camera punch, spark, combo pips).
 --     HitMarkerService.Show calls it for every number it shows; services without a hit marker call it themselves.
---   ShoveDist(player): how far a mutant / dog slides away from this hit (bigger on the finisher). Bosses: none.
--- Remotes.CombatFeel: client -> server ("Dodge"); server -> client ("Hit", at: Vector3, step: number).
+--   ShoveDist(player): how far a mutant / dog slides away from this hit (the kind's FinisherShove on a finisher).
+-- Remotes.CombatFeel: client -> server ("Dodge"); server -> client ("Hit", at: Vector3, step: number, fin: boolean).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,7 +22,10 @@ local F = Config.COMBAT_FEEL
 
 local CombatFeelService = {}
 
-type Combo = { step: number, at: number }
+type Kind = { Hits: number, Window: number, FinisherMult: number, FinisherShove: number }
+type Combo = { step: number, at: number, kind: string }
+
+local KINDS = (Config.COMBOS.Kinds :: any) :: { [string]: Kind }
 
 local remote: RemoteEvent? = nil
 local combos: { [Player]: Combo } = {}
@@ -29,43 +33,58 @@ local lastDodge: { [Player]: number } = {}
 local dodgeId: { [Player]: number } = {}
 local lastMiss: { [Player]: number } = {}
 
--- Counts one landed hit; returns the damage multiplier for it (FinisherMult on the 3rd).
+-- Counts one landed hit; returns the damage multiplier for it (the weapon kind's FinisherMult on its last hit).
+-- No weapon picked (GearService.ComboKind nil): no combo at all, multiplier 1.
 function CombatFeelService.CountHit(player: Player): number
+	local GearService = require(script.Parent:WaitForChild("GearService")) :: any
+	local kindName: string? = GearService.ComboKind(player)
+	local kind = if kindName then KINDS[kindName] else nil
+	if not kindName or not kind then
+		combos[player] = nil
+		if player:GetAttribute("ComboStep") ~= nil then
+			player:SetAttribute("ComboStep", nil)
+		end
+		return 1
+	end
 	local now = os.clock()
 	local c = combos[player]
-	if not c then
-		c = { step = 0, at = -math.huge }
+	if not c or c.kind ~= kindName then
+		c = { step = 0, at = -math.huge, kind = kindName }
 		combos[player] = c
 	end
 	if now - c.at < F.ComboSameHit then
 		-- the same swing hit two things: same step, no new count
-	elseif now - c.at <= F.ComboWindow + F.ComboSlack then
-		c.step = c.step % 3 + 1
+	elseif now - c.at <= kind.Window + F.ComboSlack then
+		c.step = c.step % kind.Hits + 1
 		c.at = now
 	else
 		c.step = 1
 		c.at = now
 	end
 	player:SetAttribute("ComboStep", c.step)
-	return if c.step == 3 then F.FinisherMult else 1
+	return if c.step == kind.Hits then kind.FinisherMult else 1
 end
 
--- The step of a hit counted just now (1 if none was).
-local function freshStep(player: Player): number
+-- The combo step of a hit counted just now (0 = none) and its kind if that step is the finisher.
+local function fresh(player: Player): (number, Kind?)
 	local c = combos[player]
 	if c and os.clock() - c.at < 0.25 then
-		return c.step
+		local kind = KINDS[c.kind]
+		return c.step, if kind and c.step == kind.Hits then kind else nil
 	end
-	return 1
+	return 0, nil
 end
 
 function CombatFeelService.ShoveDist(player: Player): number
-	return if freshStep(player) == 3 then F.FinisherShove else F.Shove
+	local _, fin = fresh(player)
+	return if fin then fin.FinisherShove else F.Shove
 end
 
+-- To the hitter: "Hit", where, combo step (0 = no combo), finisher (true on the weapon's last combo hit).
 function CombatFeelService.Landed(player: Player, at: Vector3)
 	if remote and player.Parent then
-		remote:FireClient(player, "Hit", at, freshStep(player))
+		local step, fin = fresh(player)
+		remote:FireClient(player, "Hit", at, step, fin ~= nil)
 	end
 end
 

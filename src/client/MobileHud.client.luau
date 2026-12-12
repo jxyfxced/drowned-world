@@ -67,8 +67,8 @@ local NORMAL: { Action } = {
 	-- Swimming (HudBus state "Swimming", Dive.client): hold to dive down. Big in the main spot when that is free,
 	-- else on the small arc. Comes after Main: it needs to know whether Main is shown.
 	{ Name = "Dive", Text = "🤿", Action = "Dive" },
-	-- Fighting (the big button is Hit): a round 💨 Dodge just left of it (CombatFeel.client). A dark disc shrinks
-	-- away while it recharges (HudBus state "DodgeReadyAt").
+	-- Fighting (the big button is Hit, or an enemy near with empty hands): a round 💨 Dodge just left of the big
+	-- button, or in its spot (CombatFeel.client). A dark disc shrinks away while it recharges ("DodgeReadyAt").
 	{ Name = "Dodge", Text = "💨", Action = "Dodge" },
 }
 local BUILDING: { Action } = {
@@ -350,12 +350,16 @@ local function layout()
 			end
 		elseif info.Name == "Dodge" then
 			local dodgeBtn = buttons.Dodge
-			if not driving and not seated and main.Visible and mainAction() == "Hit" then
-				-- left of the big Hit button, same height, a gap between (no overlap)
+			-- With the weapon out, or empty-handed / another tool with an enemy near (rolling needs no weapon).
+			local hitOut = main.Visible and mainAction() == "Hit"
+			if not driving and not seated and (hitOut or HudBus.GetState("EnemyNear") == true)
+				and HudBus.GetState("Swimming") ~= true then -- no rolling in the water (and the Dive button sits there)
+				-- left of the big main button, same height, a gap between (no overlap); no main button: in its spot
 				local big = math.round(size * MAIN_SCALE)
 				dodgeBtn.Size = UDim2.fromOffset(size, size)
 				dodgeBtn.TextSize = 30
-				local p = centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP * 2 + big + size / 2, 0)
+				local p = if main.Visible then centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP * 2 + big + size / 2, 0)
+					else centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP + size / 2, 0)
 				dodgeBtn.Position = UDim2.fromOffset(math.round(p.X), math.round(p.Y))
 				dodgeBtn.Visible = true
 			end

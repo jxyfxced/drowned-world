@@ -41,10 +41,10 @@ local function nearBoss(at: Vector3?): boolean
 	return at ~= nil and cam ~= nil and (cam.CFrame.Position - (at :: Vector3)).Magnitude <= F.BossNear
 end
 
--- Your 3rd combo swing just now (Weapon.client sets Combo + LastSwing): the hit gets the big finisher thud too.
+-- Your combo finisher swing just now (Weapon.client sets ComboFin + LastSwing): the hit gets the big finisher thud too.
 local function finisherNow(): boolean
 	local last = player:GetAttribute("LastSwing")
-	return player:GetAttribute("Combo") == 3 and typeof(last) == "number" and os.clock() - last <= F.FinisherWindow
+	return player:GetAttribute("ComboFin") == true and typeof(last) == "number" and os.clock() - last <= F.FinisherWindow
 end
 
 -- Hits and beaten: anything in a fight folder with a Health attribute.

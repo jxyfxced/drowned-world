@@ -160,7 +160,8 @@ local function onCharacter(character: Model)
 		dip += (0 - dip) * math.min(1, dt * 6)
 		if rootJoint and rootC0 and not tumbling then
 			local rollPitch, rollDip = ActionAnims.RollPose() -- a dodge roll (CombatFeel.client)
-			rootJoint.C0 = CFrame.new(0, -dip - rollDip, 0) * CFrame.Angles(pitch + ActionAnims.Lean() + rollPitch, 0, roll) * rootC0
+			local hitPitch, hitYaw, hitDip = ActionAnims.StrikePose() -- a weapon combo move (Weapon.client)
+			rootJoint.C0 = CFrame.new(0, -dip - rollDip - hitDip, 0) * CFrame.Angles(pitch + ActionAnims.Lean() + rollPitch + hitPitch, hitYaw, roll) * rootC0
 		end
 		-- Head turns toward where the camera looks (not in first person, not in a cutscene).
 		local cam = workspace.CurrentCamera
