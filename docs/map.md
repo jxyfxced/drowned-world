@@ -89,6 +89,9 @@ All tags with CollectionService (Studio: Tag Editor / Properties "Tags"). Attrib
 | `PlaceLoot` | invisible Part where a place's prize spawns (first: `Pier.Markers.TopLoot`) | `Index` (1, 2…) | place loot code (A-AI): spawn the reward here |
 | `HunterZone` | invisible box (CanQuery off) where water hunters gather (canals, ponds, under piers) | none | `HunterService` (A-AI): more gators inside |
 | `IguanaSpot` | a flat Part iguanas live on: a roof in a place template (then only tagged parts of that place are used) or a server-made part in workspace (drifter decks) | `Count` (how many, default 1; workspace parts only) | `IguanaService` (B-AI) |
+| `RaiderNest` | a raider nest Model the server builds in `workspace.RaiderNests` (not in the shared place) | `RaftName`, `Big`, `Level`, `Guards`, `Opened`, `Held`, `SinkAt`, `OriginX/Y/Z` | `RaiderNestService` (A-AI 2026-12-11), `RaiderNest.client`; nests keep `Config.RAIDER_NEST.Clear` studs from every tagged piece |
+| `NestHeart` | Model `NestHeart` in a big raider nest; PrimaryPart `Spot` = the empty middle at the sea line | `Boss` ("OldToot"), `RaftName` | the boss that sits in a big nest (later); find it with `RaiderNestService.HeartOf(raft)` / `NestAppeared` |
+| `MapPin` | any BasePart in the world (first: the raider nest's `Marker`) | `Icon` (emoji), `RaftName` (your crew raft's name, or "" for everyone) | `Minimap.client`: a red badge on the mini map and the big map |
 | `BoatLook` | a Studio AI boat Model in `Map.Act1.Vehicles` (A-AI 2026-12-10: DinghyLook, JetSkiLook, AirboatLook, TraderLook) | `Kind` ("Dinghy"/"JetSki"/"Airboat"/"Trader"), `Yaw` (degrees that turn its bow to -Z) | `BoatService`: the boat's look (scaled to its length); `TraderService`: Captain Lou's boat (Kind "Trader", scaled to `TRADER_LOOK_LENGTH`); plain parts if missing |
 
 Rules for tagged pieces:

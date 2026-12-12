@@ -921,6 +921,41 @@ local Config = {
 	MIMIC_RAID_EXTRA = 2, -- extra mimics per raft on a raid night
 	MIMIC_RAID_DOUSE = 4, -- fire fuel one raider hit puts out (12 put a full fire out in 6 s in the test: no time to fight)
 	MIMIC_RAID_FLEE = 70, -- studs from the raft core a thief swims to before it is gone with your thing
+	-- Raider Nest (RaiderNestService + RaiderNest.client, A-AI 2026-12-11; story.md "The raider nests"). The morning
+	-- after a crew's raider night a nest appears in the emptiest stretch of sea round its town: raider boats tied to a
+	-- half-sunk fishing boat, guards, smoke + a flag and a map pin, and a chest with what the raiders took that night.
+	-- Beat the guards, open the chest, it sinks. One per crew; the next raider night replaces one nobody cleared.
+	-- Every BigEvery-th nest is big: an empty middle ("NestHeart", Boss = "OldToot") for a boss added later.
+	RAIDER_NEST = {
+		Enabled = true,
+		AppearDelay = 6, -- seconds after dawn
+		MinDistance = 260, -- studs from the crew raft (a short boat ride, not on top of the base)
+		MaxDistance = 700, -- studs (the farthest town place caps it on a small map)
+		Clear = 90, -- studs of open sea it keeps from every place, landmark, raft and tagged map piece
+		PlaceRadius = 80, -- a place's size when its model is not in this place (test place)
+		Guards = 3, -- guards on the first nest
+		GuardsPer = 1, -- one more per nest already cleared
+		GuardsMax = 7,
+		BigGuards = 2, -- extra guards on a big nest
+		Tough = 0.2, -- guard health and bite x (1 + Tough x nests cleared)
+		GuardLeash = 34, -- studs a guard goes from its post
+		BigEvery = 3,
+		StolenMax = 12, -- stolen things kept per crew for its chest
+		Stash = { Plank = 6, Plastic = 4, Scrap = 3, Rope = 2 }, -- a fair stash for each crewmate near the chest
+		StashPer = 0.25, -- the stash grows x (1 + StashPer x nests cleared)
+		BigStash = { Rope = 2, Scrap = 4 }, -- added on a big nest
+		Coins = { 4, 8 }, -- coins each (x2 on a big nest)
+		ShareRange = 60, -- crewmates this close to the chest get the stash
+		OpenHold = 1, -- seconds to hold the chest prompt
+		SinkSeconds = 4,
+		SinkDepth = 26,
+		-- the evening before a raider night: a far horn, an edge icon, a quick look at raider lights on the horizon
+		WarnBefore = 24, -- seconds before dusk
+		WarnLights = 380, -- studs out the raider lights flicker
+		Glance = 2.6, -- seconds the camera looks out there (0 = no glance)
+		AnimRange = 420, -- studs: boats bob and flags wave only this close (LiteMode halves it)
+		PinHide = 60, -- studs: the floating pin hides this close
+	},
 	-- Hank's camp (CampService, brother A 2026-12-09 "one closer with a starter NPC that helps"): the gas station owner
 	-- who stayed, on a lit plank float by Sunny Bay Gas (the closest place). Gives a new player Torches + tips.
 	CAMP = {

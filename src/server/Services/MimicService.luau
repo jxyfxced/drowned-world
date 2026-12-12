@@ -23,6 +23,11 @@
 --   MimicService.Remove(model): boolean     -- that one mimic sinks away (e.g. a random event's fog lifts)
 --   MimicService.GetCount(): number
 --   MimicService.MimicKilled               -- signal (player, mimicModel)
+--   MimicService.LootStolen                -- signal (raft, item, amount): a raider got away with a loose thing
+--   MimicService.SpawnGuard(home, at, scale, leash): Model? -- a raider that guards a spot (RaiderNestService):
+--       stays within `leash` studs of `at`, bites players who come close (never one with "Dodging"), is never
+--       cleared at dawn; it sinks when `home` (a Model with OriginX/Y/Z attributes) leaves the world.
+-- Raider boats come from raft attribute "RaidAngle" (radians, dir = cos, sin) when set (the evening warning).
 --
 -- Revealed look: Config.MIMIC_MESH_ID crate mesh (Studio AI) + code-built eyes/mouth/teeth/lid; if the mesh
 -- doesn't load it falls back to a plain purple box.
@@ -61,12 +66,16 @@ type Mimic = {
 	bar: Frame?,
 	raid: boolean, -- a raid-night mimic: ignores the light, steals loose things, puts out the fire
 	loot: BasePart?, -- the loose thing it has grabbed (dropped again if it is beaten)
+	guard: Vector3?, -- a nest guard's post (SpawnGuard); nil for every other mimic
+	leash: number?,
 }
 
 local MimicService = {}
 
 local killedEvent = Instance.new("BindableEvent")
 MimicService.MimicKilled = killedEvent.Event
+local stolenEvent = Instance.new("BindableEvent")
+MimicService.LootStolen = stolenEvent.Event
 
 local BODY_SIZE = Vector3.new(3, 3.5, 3)
 local DISGUISE_SIZE = Vector3.new(3.4, 0.7, 2.5) -- same as a floating plank (PlankLook mesh)
@@ -537,6 +546,10 @@ local function raidStep(m: Mimic, dt: number, now: number, core: Vector3)
 			if (flat(m.body.Position) - flat(core)).Magnitude >= Config.MIMIC_RAID_FLEE then
 				local loot = m.loot
 				m.loot = nil
+				local item, amount = loot:GetAttribute("Item"), loot:GetAttribute("Amount")
+				if typeof(item) == "string" then -- RaiderNestService keeps it in the nest's chest
+					stolenEvent:Fire(raft, item, if typeof(amount) == "number" then amount else 1)
+				end
 				loot:Destroy() -- gone with your thing
 				despawn(m)
 			end
@@ -593,10 +606,52 @@ local function raidStep(m: Mimic, dt: number, now: number, core: Vector3)
 	end
 end
 
+-- A nest guard (RaiderNestService): waits at its post, goes for the nearest player who comes within its leash, never
+-- strays further than that, and never hurts a player who is dodging.
+local function guardStep(m: Mimic, dt: number, now: number)
+	local home = m.guard :: Vector3
+	local leash = m.leash or 40
+	local here = m.body.Position
+	local best: BasePart? = nil
+	local bestHumanoid: Humanoid? = nil
+	local bestDist = Config.MIMIC_AGGRO_RANGE * 1.6
+	for _, player in Players:GetPlayers() do
+		local root, humanoid = aliveRoot(player)
+		if root and humanoid and (flat(root.Position) - flat(home)).Magnitude <= leash then
+			local d = (flat(root.Position) - flat(here)).Magnitude
+			if d <= bestDist then
+				best, bestHumanoid, bestDist = root, humanoid, d
+			end
+		end
+	end
+	local reach = Config.MIMIC_ATTACK_RANGE
+	if best and bestHumanoid then
+		moveToward(m, best.Position, Config.MIMIC_CHASE_SPEED, reach * 0.6, dt)
+		local close = (flat(best.Position) - flat(m.body.Position)).Magnitude <= reach
+		if now >= m.nextAttack and close and math.abs(best.Position.Y - m.body.Position.Y) <= 10 then
+			local victim = Players:GetPlayerFromCharacter(bestHumanoid.Parent)
+			if not (victim and victim:GetAttribute("Dodging") == true) then
+				GearService.Hurt(bestHumanoid, Config.MIMIC_PLAYER_DAMAGE * m.scale)
+			end
+			struck(m, now)
+		end
+	else
+		moveToward(m, home, Config.MIMIC_SPEED, 1, dt)
+	end
+	local off = flat(m.body.Position) - flat(home)
+	if off.Magnitude > leash then
+		m.model:PivotTo(m.model:GetPivot() - off.Unit * (off.Magnitude - leash))
+	end
+end
+
 local function step(m: Mimic, dt: number, now: number)
 	local raft = m.raft
 	if not raft.Parent then
 		despawn(m)
+		return
+	end
+	if m.guard then
+		guardStep(m, dt, now)
 		return
 	end
 	local here = m.body.Position
@@ -689,7 +744,9 @@ end
 local boats: { Model } = {}
 local function raiderBoat(raft: Model, count: number)
 	local core = coreOf(raft)
-	local angle = math.random() * math.pi * 2
+	-- from the side the evening warning showed (RaiderNestService: toward their nest), else anywhere
+	local told = raft:GetAttribute("RaidAngle")
+	local angle = if typeof(told) == "number" and told == told then told else math.random() * math.pi * 2
 	local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
 	local surface = Config.RAFT_DECK_Y + 0.2 -- the terrain sea rounds up to the deck's middle
 	-- far out where nobody sees it appear (brother A 2026-12-10 "from a distance where you cant just see them spawn")
@@ -790,7 +847,9 @@ end
 local function clearAll()
 	local list = {}
 	for _, m in mimics do
-		table.insert(list, m)
+		if not m.guard then -- nest guards stay until their nest is cleared or replaced
+			table.insert(list, m)
+		end
 	end
 	for _, m in list do
 		despawn(m)
@@ -943,6 +1002,23 @@ end
 
 function MimicService.SpawnAt(raft: Model, at: Vector3?): Model?
 	return spawnAt(raft, at)
+end
+
+function MimicService.SpawnGuard(home: Model, at: Vector3, scale: number, leash: number): Model?
+	local model = spawnAt(home, at, false)
+	local m = model and mimics[model]
+	if not model or not m then
+		return nil
+	end
+	m.guard = Vector3.new(at.X, 0, at.Z)
+	m.leash = leash
+	m.scale = scale
+	m.maxHealth = math.floor(Config.MIMIC_MAX_HEALTH * scale + 0.5)
+	m.health = m.maxHealth
+	model:SetAttribute("MaxHealth", m.maxHealth)
+	model:SetAttribute("Guard", true)
+	reveal(m)
+	return model
 end
 
 function MimicService.ClearAll()

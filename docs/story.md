@@ -772,3 +772,23 @@ Three places out past the town, one on each open side, each one a piece of evide
 - **Deepwell Rig 7** (south, out in the Gulf): the rig from the opening movie. The control room board: "RIG 7 · MARCH 14 · 2:14 PM · DRILL HIT WATER AT 31,000 FT · ALL CREW TO BOATS · SAIL EAST · DO NOT RADIO THE TOWN". What it answers: the crew knew first and left without warning anyone. Break into the crew quarters and the control room.
 - **Sunny Bay Causeway** (east, the road to the mainland): the highway bridge, broken in the middle. A sign: "BRIDGE CLOSED · MARCH 14 · DEEPWELL TRUCKS ONLY"; a Deepwell truck loaded with the town's water pumps slid down the fallen span (the water tower note: "Deepwell trucks came for our spare pumps and drove them EAST"). Break into the toll booth and the truck.
 - **Batiste Shrimp Docks** (west, along the coast): Captain Lou's old docks. His chalkboard: "GONE SHRIMPIN' · MARCH 14 · BACK BY DARK - LOU": why he was on the water and floated. Two shrimp boats in the slips, one half sunk. Break into the fish market and the ice house.
+
+## The raider nests (A-AI 2026-12-11, brother A: "everything you missed like this relay", "nothing is locked", places that appear because something happened)
+**What happened.** The raiders are mimics too (§0): Hollow animals that live by copying. The ones that hunt the town at
+night watched people row boats and grab loose things, so now they do it: they row stolen dinghies, take what lies
+loose on your raft and carry it home, like a pack rat to its hole. Home is a **nest**: a fishing boat that half sank
+off the beach, with plank decks they lashed to it, their boats tied all round, a drum fire (they love heat and light)
+and a red flag with their own toothy grin on it, copied from the mimic mouth.
+**Evidence you see.** The smoke column on the horizon the morning after a raid, your own crate or barrel in their
+heap, the raider boats from last night tied to it. The Ship's log writes it down ("Raider smoke out at sea: their nest.
+Our stuff is there.").
+**Why it matters / what to do.** It is your stuff. Follow the smoke (and the 🏴‍☠️ pin on the map), beat the guards,
+open their chest: you get back what they took plus their stash. Beaten, the nest sinks. Each nest you beat makes them
+bring more and tougher guards next time. Skip it and it waits there until the next raid, then they move to a new one.
+**The warning.** Raiders set out at dusk on their raid nights and blow a stolen ship's horn as they leave the nest.
+So the evening before a raider night you hear a far horn and see their lantern lights on the horizon, on the side
+they will come from (the side their nest is on).
+**The big nests (every third).** The decks form a ring round open water with a ring of buoys: the raiders keep that
+middle free for something big they serve, the thing their loot is for. (Later: **Old Toot**, the tugboat mimic boss,
+surfaces there; until then the middle is empty and the nest works like a small one.)
+All ages: the guards are the same crate mimics as always and sink away when beaten; no people are hurt.

@@ -8,7 +8,10 @@
 -- Tap it (or press M) for the big map: the whole town, north up, every place (❓ until found, then its icon and
 -- name). Tap again or X.
 -- Display only: nothing is sent to the server. Tunables: Config.MINIMAP.
+-- Pins (A-AI 2026-12-11): any BasePart tagged "MapPin" (CollectionService) shows as a red badge with its "Icon"
+-- attribute, on both maps, when its "RaftName" attribute is your crew raft's name (or ""). Used by the raider nest.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -249,6 +252,10 @@ end
 type State = { show: boolean, known: boolean, at: Vector3 }
 local states: { [string]: State } = {}
 local homeAt: Vector3? = nil
+type Pin = { at: Vector3, icon: string }
+local pins: { Pin } = {}
+local pinIcons: { [Map]: { Icon } } = { [mini] = {}, [big] = {} }
+local PIN_RED = Color3.fromRGB(220, 50, 50)
 
 local function slowUpdate(me: Vector3)
 	local raft = myRaft()
@@ -257,9 +264,18 @@ local function slowUpdate(me: Vector3)
 	if not raft or typeof(x) ~= "number" or typeof(z) ~= "number" then
 		homeAt = nil
 		table.clear(states)
+		table.clear(pins)
 		return
 	end
 	local origin = Vector3.new(x, 0, z)
+	table.clear(pins)
+	for _, tagged in CollectionService:GetTagged("MapPin") do
+		local owner = tagged:GetAttribute("RaftName")
+		local icon = tagged:GetAttribute("Icon")
+		if tagged:IsA("BasePart") and typeof(icon) == "string" and (owner == raft.Name or owner == "") then
+			table.insert(pins, { at = tagged.Position, icon = icon })
+		end
+	end
 	local town = Places.TownOf(raft) or origin
 	homeAt = origin
 	local unknown = {}
@@ -319,6 +335,28 @@ local function drawMap(map: Map, list: { Icon }, home: Icon, me: Vector3, range:
 	end
 	local away = homeAt ~= nil and (Vector3.new((homeAt :: Vector3).X, 0, (homeAt :: Vector3).Z) - Vector3.new(me.X, 0, me.Z)).Magnitude > C.HomeHide
 	place(home, me, range, turn, away, homeAt, true) -- hidden while you stand on your raft (the arrow is there)
+	-- pins (MapPin): a red badge each
+	local pool = pinIcons[map]
+	for i, pin in pins do
+		local icon = pool[i]
+		if not icon then
+			icon = makeIcon(map, nil, false)
+			icon.badge.BackgroundColor3 = PIN_RED
+			for _, c in icon.badge:GetChildren() do
+				if c ~= icon.label and not c:IsA("UICorner") and not c:IsA("UIStroke") then
+					c:Destroy() -- makeIcon(nil) draws the house: a pin only shows its icon
+				end
+			end
+			icon.label.ZIndex = 6
+			icon.badge.ZIndex = 5
+			pool[i] = icon
+		end
+		set(icon.label, "Text", pin.icon)
+		place(icon, me, range, turn, true, pin.at, true)
+	end
+	for i = #pins + 1, #pool do
+		set(pool[i].badge, "Visible", false)
+	end
 	-- crewmates
 	local n = 0
 	local Crew = player:GetAttribute("CrewLeaderId")
