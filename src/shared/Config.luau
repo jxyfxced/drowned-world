@@ -1438,6 +1438,7 @@ local Config = {
 		Folders = {
 			TownView = { Detail = 650, Hide = 1900 }, -- the town's places (PlacesView): far places still show from the town middle
 			SunkenTownView = { Detail = 200, Hide = 420 }, -- drowned houses on the sea floor: only seen up close, under water
+			OuterRing = { Detail = 650, Hide = 2600 }, -- the outer-ring places (OuterRingService): tall shapes stay on the skyline from home
 		} :: { [string]: { Detail: number, Hide: number } },
 	},
 	-- Mini map (Minimap.client, brother A 2026-12-11 "a mini map available to find", then "mini map goes far top
@@ -1463,6 +1464,39 @@ local Config = {
 			Note = "KEEPER'S LOG · MARCH 14. Fun Day at the pier, the whole town there. 2:14 pm the sea shook. By night the water was at my door. Deepwell's boats sailed east with no lights on." },
 		Church = { Bearing = 23, Distance = 380, Height = 34,
 			Note = "WE RANG THIS BELL FOR 3 DAYS. No boats came. The radio says: we are dry, sail east. We're going. — Pastor Ray & 12 others" },
+	},
+	-- The outer ring (OuterRingService, a/map-wide part 2; brother A 2026-12-11: "adding also more main locations too
+	-- without everything being so cluttered"; docs/map.md §9, story.md "The outer ring"). Four places out in the open-sea
+	-- ring past the far places, each something a Gulf beach town has, where it would be: the drive-in on the highway north
+	-- of town, the radio station's mast on the hill, the Coast Guard station on the Gulf point, the little airstrip on the
+	-- flat land west. Built by code (no shared-place model), one per crew town. Distance is multiplied by MAP_SPREAD at the
+	-- end of this file like ACT1_PLACES (1100-1250 -> ~1860-2110 studs). Radius = in-play studs (discovery, compass).
+	-- Each has 2-3 chests (CHEST_TIERS) and one thing to do. ThingCooldown = s between two shows at one place.
+	OUTER_RING = {
+		Enabled = true,
+		ThingCooldown = 25,
+		ShowSeconds = 14, -- drive-in slides / radio tape / banner flight length
+		FxRange = 900, -- studs from the camera: closer outer places turn their beacons / blink / spin (OuterRing.client)
+		Places = {
+			{ Name = "DriveIn", Title = "Starlite Drive-In", Icon = "🎬", Bearing = 344, Distance = 1250, Radius = 70, Outer = true },
+			{ Name = "RadioStation", Title = "WAVE 98.1 Radio", Icon = "📻", Bearing = 34, Distance = 1250, Radius = 60, Outer = true },
+			{ Name = "CoastGuard", Title = "Pelican Point Coast Guard", Icon = "🛟", Bearing = 140, Distance = 1100, Radius = 65, Outer = true },
+			{ Name = "Airstrip", Title = "Sunny Bay Airstrip", Icon = "✈️", Bearing = 274, Distance = 1200, Radius = 70, Outer = true },
+		} :: { any },
+		-- what each place's screen / tape / banner says (story.md "The outer ring"); a few big words each
+		DriveInSlides = {
+			"🎬 FREE MOVIE NIGHT\nDEEPWELL FUN DAY",
+			"⚠️ EMERGENCY ALERT\nMARCH 14 · 2:20 PM",
+			"🌊 FLOOD! GO UP HIGH",
+			"🏙️ DEEPWELL HOMES\nLIFE BEHIND THE WALL",
+		},
+		RadioLines = {
+			"📻 \"WAVE 98.1. March 14, 2:30 pm.\"",
+			"📻 \"Deepwell says: don't say flood.\"",
+			"📻 \"I'm saying it. FLOOD. Go up high!\"",
+		},
+		Banner = "DEEPWELL FUN DAY · MARCH 14",
+		CoastGuardTier = "Safe", -- the chest under the lifeboat once you lower it
 	},
 	-- Easter egg (brother A 2026-12-11; PeekService, Binoculars.client, story.md "Old Gus"): the water tower's
 	-- binoculars give a zoomed view; keep Old Gus (on a roof far off to the EAST of the tower: the binoculars start
@@ -3510,6 +3544,9 @@ for _, stageFar in { Config.CAMP.Rescue.StageFar, Config.HOLDOUTS.StageFar } :: 
 	end
 end
 for _, entry in Config.ACT1_PLACES :: { any } do
+	entry.Distance = math.floor(entry.Distance * Config.MAP_SPREAD + 0.5)
+end
+for _, entry in Config.OUTER_RING.Places do -- the outer ring spreads with the town (Radius is already in play studs)
 	entry.Distance = math.floor(entry.Distance * Config.MAP_SPREAD + 0.5)
 end
 for _, ring in Config.PLACE_RINGS do

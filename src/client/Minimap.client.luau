@@ -209,7 +209,7 @@ end
 
 local miniIcons: { Icon } = {}
 local bigIcons: { Icon } = {}
-for _, entry in Places.List() do
+for _, entry in Places.MapList() do
 	table.insert(miniIcons, makeIcon(mini, entry, false))
 	table.insert(bigIcons, makeIcon(big, entry, true))
 end
@@ -263,7 +263,7 @@ local function slowUpdate(me: Vector3)
 	local town = Places.TownOf(raft) or origin
 	homeAt = origin
 	local unknown = {}
-	for _, entry in Places.List() do
+	for _, entry in Places.MapList() do
 		local at = town + Places.Offset(entry.Bearing, entry.Distance)
 		local found = raft:GetAttribute("Found_" .. entry.Name) == true
 		local spotted = raft:GetAttribute("Spotted_" .. entry.Name) == true

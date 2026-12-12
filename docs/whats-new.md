@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** Four new places far out on the edge of the bay: a drive-in movie with a giant screen, a radio station with a tall blinking mast, the Coast Guard station with a lifeboat to lower, and a little airstrip with a yellow seaplane. Each one has chests, something to press, and a clue about what happened.
 - **Done (simple words):** Sunny Bay is bigger now. The places stand further apart with open water between, so each one is a real trip. Tall shapes stay on the skyline to steer by, there are more palm islands and loose finds on the way, and far places load light so phones stay smooth.
 - **Done (simple words):** In the Private dome, players from another party look like see-through ghosts. While you stand in either dome, your gull sits on your shoulder.
 - **Staring fish (Dec 12):** sometimes a school of fish stops and stares at you as you swim near. Get close and they all dart away together.

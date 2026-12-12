@@ -90,6 +90,7 @@ All tags with CollectionService (Studio: Tag Editor / Properties "Tags"). Attrib
 | `HunterZone` | invisible box (CanQuery off) where water hunters gather (canals, ponds, under piers) | none | `HunterService` (A-AI): more gators inside |
 | `IguanaSpot` | a flat Part iguanas live on: a roof in a place template (then only tagged parts of that place are used) or a server-made part in workspace (drifter decks) | `Count` (how many, default 1; workspace parts only) | `IguanaService` (B-AI) |
 | `BoatLook` | a Studio AI boat Model in `Map.Act1.Vehicles` (A-AI 2026-12-10: DinghyLook, JetSkiLook, AirboatLook, TraderLook) | `Kind` ("Dinghy"/"JetSki"/"Airboat"/"Trader"), `Yaw` (degrees that turn its bow to -Z) | `BoatService`: the boat's look (scaled to its length); `TraderService`: Captain Lou's boat (Kind "Trader", scaled to `TRADER_LOOK_LENGTH`); plain parts if missing |
+| `OuterPlace` | an outer-ring place Model in `workspace.OuterRing`, built by code (OuterRingService), not in the shared place | `RaftName`, `Place` (DriveIn / RadioStation / CoastGuard / Airstrip), `Title`; shows: `ShowAt`, `Power`, `Spinning`, `Lowered`; parts: `Blink`, `Spin` | `OuterRing.client` (look, crew-only), `PlaceLod.client` (folder `OuterRing`) |
 
 Rules for tagged pieces:
 - Positions code needs are read **relative to the `Anchor`** (`Anchor.CFrame:ToObjectSpace(part.CFrame)`), never
@@ -407,6 +408,10 @@ a/map-wide 2026-12-11: `MAP_SPREAD` is now 1.35 x `MAP_WIDE.Extra` (1.25) = 1.69
 | Deepwell Rig 7 (`DeepwellRig`) | 195 (S) | 1000 (far) | Out in the open Gulf, the rig in the opening movie; past the wreck | legs in the sea, deck 22 above | the control room's last log "DO NOT RADIO THE TOWN" (A-AI 2026-12-11, tools/build-farplaces.luau, workshop (5300, 0, 5600)) |
 | Sunny Bay Causeway (`Causeway`) | 88 (E) | 950 (far) | The highway bridge east to the mainland, on past the SuperMart (route SuperMart → Causeway) | road 6 above, one span fallen into the sea | "BRIDGE CLOSED · DEEPWELL TRUCKS ONLY"; the stuck pump truck (workshop (5800, 0, 5600)) |
 | Batiste Shrimp Docks (`ShrimpDocks`) | 268 (W) | 900 (far) | Lou's docks west along the coast, on past the Seabreeze Hotel (route Gardens → ShrimpDocks, boardwalk) | dock 3 above on pilings | Lou's chalkboard "GONE SHRIMPIN' · MARCH 14" (workshop (6300, 0, 5600)) |
+| Starlite Drive-In (`DriveIn`, outer ring) | 344 (NNW) | 1250 (outer) | The drive-in on Coastal Highway at the north edge of town, where there was room for a big lot | lot and cars half under; snack-bar island deck 4, plank walk to the stage under the 30-tall screen | marquee "FREE MOVIE · MARCH 14"; the screen's last show: the 2:20 pm flood alert, then "DEEPWELL HOMES · LIFE BEHIND THE WALL" (code-built: Config `OUTER_RING`) |
+| WAVE 98.1 (`RadioStation`, outer ring) | 34 (NNE) | 1250 (outer) | The radio station on the hill behind town: stations put their masts on high ground | the hilltop is an island, deck 4; mast 74 with a top deck | the DJ's last tape: "Deepwell says: don't say flood." |
+| Pelican Point Coast Guard (`CoastGuard`, outer ring) | 140 (SE) | 1100 (outer) | The station on the Gulf point, past the fun pier, facing open water | rocky point 2, roof 15, lookout cab 38, dock 3 | duty board "MARCH 14 · RIG 7 MAYDAY · ALL BOATS → RIG 7"; the lifeboat never launched |
+| Sunny Bay Airstrip (`Airstrip`, outer ring) | 274 (W) | 1200 (outer) | The little airstrip on the flat coast west of town, past the shrimp docks | runway end 2, hangar roof 20, tower cab 27, floating dock 3 | flight board "MARCH 14 · AID FLIGHTS → DEEPWELL SITE B"; Benny's Fun Day banner plane |
 
 Rules for the layout:
 - Near places (≤260) are easy swims; mid (≤560) need the rowboat; far (more) are harder (gators, open water). The rings are Config `PLACE_RINGS` (`Places.Ring(entry)`): far break-ins give ×2 materials, mid ×1.5, and the break-in prompt says the ring ("Sunny Bay Mall · Far"). Spot attribute `Ring`.
@@ -472,3 +477,15 @@ glow), `Mouth` (where the tongue starts). BossService moves `Iggy` (Config.BOSSE
 **Waiting on brothers / needs a map move:** none. Nothing that decides where a place is in play sits at a fixed spot in
 the shared place, so no model has to move. When `Map.Act1.Wreck` (Big Lid) and the `FinPool` (Fin) get placed by
 code, give them a Bearing/Distance row here (x `MAP_SPREAD`) instead of using their workshop spots.
+
+## 11. The outer ring (a/map-wide part 2, A-AI 2026-12-11)
+Four main places in the open-sea ring past the far places (rows in §9): `DriveIn`, `RadioStation`, `CoastGuard`,
+`Airstrip`. **Built by code, not in the shared place**: `OuterRingService` builds one set per crew town at town centre +
+`Places.Offset(Bearing, Distance)` (Config `OUTER_RING.Places`, Distance x `MAP_SPREAD` -> ~1860-2110 studs; each >= 500
+studs from every town place and landmark), as Models in `workspace.OuterRing` (tag `OuterPlace`, see §4). Each: a walkable
+deck/roof with room round every button, a ramp out of the water, 2 chests (ChestService), one button with a short show,
+a tall shape and light for the skyline, ~30-45 parts + chests. Streamed to its own crew (`PersistentPerPlayer`), hidden
+from other crews on the client (neighbour towns overlap on the big grid), drawn light when far (`PLACE_LOD.Folders.OuterRing`).
+They count as places for discovery, compass, maps and the places goal (`Places.MapList()`), and the raft grid keeps rafts
+out of them (RaftSpots). Looks: Studio AI meshes in `CreatureParts` (`SnackBar`, `DriveInCar`, `RadioShack`, `Lifeboat`,
+`BannerPlane` with a separate propeller).

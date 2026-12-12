@@ -57,7 +57,7 @@ local function check(player: Player)
 		found[raft] = set
 	end
 	local origin = Places.TownOf(raft) or Vector3.new(x, 0, z) -- places sit round the town centre
-	for _, entry in Places.List() do
+	for _, entry in Places.MapList() do
 		if set[entry.Name] then
 			continue
 		end

@@ -12,7 +12,7 @@ local Config = require(script.Parent:WaitForChild("Config"))
 
 local Places = {}
 
-export type Entry = { Name: string, Bearing: number, Distance: number, Icon: string, Title: string, Loot: { string }?, Built: string?, Sink: number? }
+export type Entry = { Name: string, Bearing: number, Distance: number, Icon: string, Title: string, Loot: { string }?, Built: string?, Sink: number?, Radius: number?, Outer: boolean? }
 export type Piece = { template: Instance, cframe: CFrame, lootId: string? } -- cframe = where the piece's pivot goes, from the place centre
 
 local function flatUnit(v: Vector3, fallback: Vector3): Vector3
@@ -103,6 +103,24 @@ end
 
 function Places.List(): { Entry }
 	return Config.ACT1_PLACES :: any
+end
+
+-- Every place on the map: the town (ACT1_PLACES) plus the code-built outer ring (Config.OUTER_RING, OuterRingService;
+-- entries have Outer = true and their own Radius). For the compass, the maps, discovery and the raft grid only: code
+-- that builds or loots town places keeps using Places.List().
+local mapList: { Entry }? = nil
+function Places.MapList(): { Entry }
+	if mapList then
+		return mapList
+	end
+	local list: { Entry } = table.clone(Places.List())
+	if Config.OUTER_RING.Enabled then
+		for _, entry in Config.OUTER_RING.Places do
+			table.insert(list, entry :: any)
+		end
+	end
+	mapList = list
+	return list
 end
 
 export type Ring = { Name: string, MaxDistance: number, LootMult: number, Label: string }
@@ -223,6 +241,9 @@ end
 
 -- Rough flat radius of a place around its centre (0 if its templates are not here), for keeping drift out of it.
 function Places.Radius(entry: Entry): number
+	if entry.Radius then -- code-built places (outer ring) say their own size
+		return entry.Radius
+	end
 	local r = 0
 	for _, piece in Places.Pieces(entry) do
 		local cf, size = bboxOf(piece.template)

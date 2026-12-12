@@ -177,6 +177,15 @@ function ChestService.ChestsFor(raft: Model): { Model }
 	return chestsByRaft[raft] or {}
 end
 
+-- One more chest for this crew at a world point (its middle), e.g. on an outer-ring place (OuterRingService). Same
+-- tiers, prompt, coins and respawn as the sunken-town chests. parent: where it lives (destroyed with it); it is not
+-- in ChestsFor(raft).
+function ChestService.Add(raft: Model, at: Vector3, tier: string, id: string, place: string, parent: Instance): Model
+	local m = makeChest(raft, Vector3.zero, { id = id, place = place, offset = at, tier = tier })
+	m.Parent = parent
+	return m
+end
+
 function ChestService.Init()
 	folder = Instance.new("Folder")
 	folder.Name = "Chests"
