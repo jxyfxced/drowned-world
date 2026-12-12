@@ -122,7 +122,7 @@ end
 -- One round icon per place.
 type PlaceIcon = { entry: Places.Entry, gui: Frame, label: TextLabel }
 local icons: { PlaceIcon } = {}
-for _, entry in Places.List() do
+for _, entry in Places.MapList() do
 	local badge = Instance.new("Frame")
 	badge.Name = "Place_" .. entry.Name
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)

@@ -62,7 +62,7 @@ function RaftSpots.Layout(): Layout
 		return cached
 	end
 	local places = {}
-	for _, entry in Places.List() do
+	for _, entry in Places.MapList() do
 		local o = Places.Offset(entry.Bearing, entry.Distance)
 		table.insert(places, Vector2.new(o.X, o.Z))
 	end

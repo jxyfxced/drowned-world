@@ -73,6 +73,7 @@ local ORDER = {
 	"DiscoveryService",
 	"ExploreService", -- landmarks to climb (water tower, lighthouse, church)
 	"RaiderNestService", -- the raiders' nest the morning after a raider night; the evening horn before one
+	"OuterRingService", -- the outer ring: drive-in, radio mast, Coast Guard, airstrip (after ChestService, DiscoveryService)
 	"PeekService", -- easter egg: Old Gus catches you watching through the binoculars, brings a cookie
 	"ChopService", -- the Axe: palm islets to chop, faster break-ins
 	"AlienService", -- the Deep Lights: a saucer some nights, Deeplings on the deck

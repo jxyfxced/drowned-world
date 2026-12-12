@@ -959,3 +959,39 @@ calm and cyan again, toward the big light over the bay. The crew gets Plastic, S
 (a little jelly in a jar) and a Ship's Log line with the power box's words.
 **Its voice:** a jelly can't talk; the mall's old speaker on the sign crackles shop announcements in time with its
 glow ("Attention shoppers! The mall is... OPEN!", "Flash sale!", "Cleanup on aisle three!").
+## A wider bay (a/map-wide, 2026-12-11, brother A: "increase the size of a map ... without everything being so cluttered")
+- **What happened:** after the 2:14 pm shake the ground under Sunny Bay sank a few feet (when Rig 7's drill hit the water
+  31,000 ft down, the rock under the coast settled, the way real coasts sink over oil and gas fields). The low streets between the buildings went under first, so
+  from the deck you only see the tall things, with wide open water between them. The bay looks twice as big as the town
+  map on the gas station wall, because everything low is gone.
+- **Why it matters:** every place is now a real trip. The near ones (gas station, Splash Cove, Gator Golf) are a long
+  swim; the middle ones need the boat; the far ones (rig, causeway, shrimp docks) are open-water trips where gators and
+  mutants live. The landmarks (water tower, lighthouse, church) stand in the gaps, so you always have a tall thing to
+  steer by, and palm islets, floating junk and loose loot fill the water between.
+- **What to do:** look for the tall shapes (they stay on the skyline), pick one, sail to it. The map (M) shows the whole
+  bay. Out past the far places is a ring of open sea where new places can go later.
+
+## The outer ring (A-AI 2026-12-11, a/map-wide; brother A: "adding also more main locations too without everything being so cluttered")
+Four places out at the edge of the bay, past the far places. Each is something a Gulf beach town really has, in the spot it
+would be, and each holds one piece of evidence you trigger yourself (no reading needed: you see it happen).
+- **Starlite Drive-In** (north, on Coastal Highway at the edge of town). The marquee: "FREE MOVIE · MARCH 14": Deepwell paid
+  for a free movie night after the Fun Day. Press ▶ on the projector in the snack bar and the big screen shows the last
+  thing it showed: the movie title card, then the emergency alert "MARCH 14 · 2:20 PM · FLOOD! GO UP HIGH", then a
+  Deepwell ad "DEEPWELL HOMES · LIFE BEHIND THE WALL". *What it answers:* the alert came only six minutes after the
+  2:14 shake, and Deepwell was already selling homes behind a wall.
+- **WAVE 98.1** (north-north-east, the radio station on the hill, where stations put their masts). The power is off.
+  Turn on the backup generator: the mast's red lights blink again (a light to steer by at night) and the DJ's last tape
+  plays: "WAVE 98.1. March 14, 2:30 pm." / "Deepwell says: don't say flood." / "I'm saying it. FLOOD. Go up high!"
+  *What it answers:* Deepwell tried to keep the town quiet (same as Rig 7's "DO NOT RADIO THE TOWN"); one DJ didn't.
+  Climb the mast for the view and a lockbox.
+- **Pelican Point Coast Guard** (south-east, the station on the Gulf point). The duty board: "MARCH 14 · RIG 7 MAYDAY ·
+  ALL BOATS → RIG 7". Its lifeboat still hangs on the davit, never launched. Pull the lever: the lifeboat comes down
+  and its emergency kit (a Gold Safe) is unloaded on the dock. *What it answers:* why no rescue boats came: every boat
+  was sent to save Deepwell's rig crew, and the rig had told nobody about the town.
+- **Sunny Bay Airstrip** (west, on the flat land along the coast). Benny's yellow banner seaplane still floats at the
+  dock. Spin the propeller: the engine roars and the banner it was to fly rises out of the water: "DEEPWELL FUN DAY ·
+  MARCH 14". The flight board: "MARCH 14 · AID FLIGHTS → DEEPWELL SITE B" (the same Site B as Big Sal's aid list).
+  *What it answers:* the aid planes were real, they just flew to Deepwell's wall instead of the town.
+- **Why it matters / what to do:** they are the furthest trips in the bay (open water, gators, mutants on the way), each
+  with chests, a climb or a dock with room to walk round, and a tall light you see from home. Each one found counts on
+  the places goal and goes in the Ship's Log.

@@ -82,7 +82,7 @@ end
 local placesLabel, placesPop = goal("Places", 1, "Map")
 local bossLabel, bossPop = goal("Bosses", 2, "Crown")
 
-local totalPlaces = #Places.List()
+local totalPlaces = #Places.MapList() -- the town and the outer ring (DiscoveryService counts both)
 local totalBosses = #Config.RUN_GOAL_BOSSES
 local last = { places = -1, bosses = -1 }
 

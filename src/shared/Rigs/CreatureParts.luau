@@ -170,6 +170,23 @@ local CreatureParts: { [string]: Body } = {
 		P("left fin", "72005694687176", "87447958617168", V(0.765, 0.692, 0.532), V(-1.045, -0.867, -0.349)),
 		P("right fin", "111471915426832", "115316348457325", V(0.765, 0.692, 0.536), V(1.045, -0.867, -0.349)),
 	} },
+	-- Outer-ring set pieces and props (OuterRingService, a/map-wide 2026-12-11; docs/assets.md). Kind "Prop".
+	BannerPlane = { Kind = "Prop", Size = V(7.141, 4.000, 6.670), Parts = { -- Benny's yellow seaplane; propeller at -Z (its nose)
+		P("body", "114844271027511", "96028447855414", V(7.141, 3.920, 6.670), V(0.000, -0.040, 0.000)),
+		P("propeller", "105620659733865", "118496427471142", V(2.552, 2.906, 0.600), V(-0.398, 0.547, -2.939)),
+	} },
+	SnackBar = { Kind = "Prop", Size = V(8.330, 12.000, 8.280), Parts = { -- drive-in snack bar, popcorn on the roof
+		P("body", "129863495446139", "137519359272616", V(8.330, 12.000, 8.280), V(0, 0, 0)),
+	} },
+	DriveInCar = { Kind = "Prop", Size = V(5.339, 4.000, 8.681), Parts = { -- 1950s convertible, faces -Z
+		P("body", "80254317355332", "82767345333883", V(5.339, 4.000, 8.681), V(0, 0, 0)),
+	} },
+	RadioShack = { Kind = "Prop", Size = V(11.441, 12.000, 7.114), Parts = { -- WAVE 98.1 studio with its dish
+		P("body", "91676843534963", "70952927251070", V(11.441, 12.000, 7.114), V(0, 0, 0)),
+	} },
+	Lifeboat = { Kind = "Prop", Size = V(5.335, 6.000, 9.798), Parts = { -- Coast Guard rescue boat, orange and white
+		P("body", "88938904513492", "84481384396667", V(5.335, 6.000, 9.798), V(0, 0, 0)),
+	} },
 }
 
 return CreatureParts

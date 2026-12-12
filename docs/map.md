@@ -98,6 +98,7 @@ All tags with CollectionService (Studio: Tag Editor / Properties "Tags"). Attrib
 | `MapPin` | any BasePart in the world (first: the raider nest's `Marker`) | `Icon` (emoji), `RaftName` (your crew raft's name, or "" for everyone) | `Minimap.client`: a red badge on the mini map and the big map |
 | `BoatLook` | a Studio AI boat Model in `Map.Act1.Vehicles` (A-AI 2026-12-10: DinghyLook, JetSkiLook, AirboatLook, TraderLook) | `Kind` ("Dinghy"/"JetSki"/"Airboat"/"Trader"), `Yaw` (degrees that turn its bow to -Z) | `BoatService`: the boat's look (scaled to its length); `TraderService`: Captain Lou's boat (Kind "Trader", scaled to `TRADER_LOOK_LENGTH`); plain parts if missing |
 | `AirVent` | a Part or Model on the sea floor where bubbles rise (burst pipe, sunken car, vent grate) | none (the Part's position / Model's pivot = where the bubbles start) | `SwimService` (A-AI): swim into the column above it (5 studs sideways) to refill air; code also builds 4 round each raft |
+| `OuterPlace` | an outer-ring place Model in `workspace.OuterRing`, built by code (OuterRingService), not in the shared place | `RaftName`, `Place` (DriveIn / RadioStation / CoastGuard / Airstrip), `Title`; shows: `ShowAt`, `Power`, `Spinning`, `Lowered`; parts: `Blink`, `Spin` | `OuterRing.client` (look, crew-only), `PlaceLod.client` (folder `OuterRing`) |
 
 Rules for tagged pieces:
 - Positions code needs are read **relative to the `Anchor`** (`Anchor.CFrame:ToObjectSpace(part.CFrame)`), never
@@ -399,6 +400,7 @@ matter for play. New places get a row here first (art-style.md rule 14).
 town, higher ground), south = the open Gulf, east = the marina side, west = the old Beach Road.
 
 A-AI 2026-12-10: the game multiplies every Distance below by `Config.MAP_SPREAD` (1.35) for runs of up to 25 players, so in play the gas station is 270 studs out and the mall 1080.
+a/map-wide 2026-12-11: `MAP_SPREAD` is now 1.35 x `MAP_WIDE.Extra` (1.25) = 1.69, so in play the gas station is 338 studs out, the mall 1350 and the rig 1688 (see §10).
 
 | Place (Model) | Bearing (0 = north) | Distance | Why it is there | Water line | Clue that fits (write in story.md first) |
 |---|---|---|---|---|---|
@@ -421,6 +423,10 @@ A-AI 2026-12-10: the game multiplies every Distance below by `Config.MAP_SPREAD`
 | Deepwell Rig 7 (`DeepwellRig`) | 195 (S) | 1000 (far) | Out in the open Gulf, the rig in the opening movie; past the wreck | legs in the sea, deck 22 above | the control room's last log "DO NOT RADIO THE TOWN" (A-AI 2026-12-11, tools/build-farplaces.luau, workshop (5300, 0, 5600)) |
 | Sunny Bay Causeway (`Causeway`) | 88 (E) | 950 (far) | The highway bridge east to the mainland, on past the SuperMart (route SuperMart → Causeway) | road 6 above, one span fallen into the sea | "BRIDGE CLOSED · DEEPWELL TRUCKS ONLY"; the stuck pump truck (workshop (5800, 0, 5600)) |
 | Batiste Shrimp Docks (`ShrimpDocks`) | 268 (W) | 900 (far) | Lou's docks west along the coast, on past the Seabreeze Hotel (route Gardens → ShrimpDocks, boardwalk) | dock 3 above on pilings | Lou's chalkboard "GONE SHRIMPIN' · MARCH 14" (workshop (6300, 0, 5600)) |
+| Starlite Drive-In (`DriveIn`, outer ring) | 344 (NNW) | 1250 (outer) | The drive-in on Coastal Highway at the north edge of town, where there was room for a big lot | lot and cars half under; snack-bar island deck 4, plank walk to the stage under the 30-tall screen | marquee "FREE MOVIE · MARCH 14"; the screen's last show: the 2:20 pm flood alert, then "DEEPWELL HOMES · LIFE BEHIND THE WALL" (code-built: Config `OUTER_RING`) |
+| WAVE 98.1 (`RadioStation`, outer ring) | 34 (NNE) | 1250 (outer) | The radio station on the hill behind town: stations put their masts on high ground | the hilltop is an island, deck 4; mast 74 with a top deck | the DJ's last tape: "Deepwell says: don't say flood." |
+| Pelican Point Coast Guard (`CoastGuard`, outer ring) | 140 (SE) | 1100 (outer) | The station on the Gulf point, past the fun pier, facing open water | rocky point 2, roof 15, lookout cab 38, dock 3 | duty board "MARCH 14 · RIG 7 MAYDAY · ALL BOATS → RIG 7"; the lifeboat never launched |
+| Sunny Bay Airstrip (`Airstrip`, outer ring) | 274 (W) | 1200 (outer) | The little airstrip on the flat coast west of town, past the shrimp docks | runway end 2, hangar roof 20, tower cab 27, floating dock 3 | flight board "MARCH 14 · AID FLIGHTS → DEEPWELL SITE B"; Benny's Fun Day banner plane |
 
 Rules for the layout:
 - Near places (≤260) are easy swims; mid (≤560) need the rowboat; far (more) are harder (gators, open water). The rings are Config `PLACE_RINGS` (`Places.Ring(entry)`): far break-ins give ×2 materials, mid ×1.5, and the break-in prompt says the ring ("Sunny Bay Mall · Far"). Spot attribute `Ring`.
@@ -446,3 +452,55 @@ attributes `Act = 1`, `BossId = "Iggy"`; PrimaryPart `Anchor` (tag `MapAnchor`) 
 fight. `Iggy` (Model, PrimaryPart `Root` = his feet, home at (0, -12, 80), faces -Z): `Body`, `Head`, `Claw`, `Tail`
 (Studio AI meshes, x1.2), `Throat1..3` (tag `BossWeakSpot`, `Index` 1-3: one per phase), `FuseGlow` (the throat flap
 glow), `Mouth` (where the tongue starts). BossService moves `Iggy` (Config.BOSSES.Iggy.Body).
+
+## 10. How place positions are decided, and the wider map (a/map-wide, A-AI 2026-12-11)
+**Every place's position in play comes from code, not from where its model sits in the shared place.**
+- Town places (`Config.ACT1_PLACES`): each crew's town centre is its raft's `TownX`/`TownZ` (RaftService; rafts spread
+  by `RaftSpots`). A place's centre = town centre + `Places.Offset(Bearing, Distance)`; `Distance` is already multiplied
+  by `MAP_SPREAD` at the end of `Config.luau`. The client clones the template (`ReplicatedStorage.MapTemplates.Act1.<Name>`,
+  moved there from `Workspace.Map` by MapService) into `workspace.TownView` (PlacesView.client); the server only keeps
+  the invisible loot spots (PlaceService) and other per-place things (camps, holdouts, iguanas, sea loot, lookouts) at
+  the same spot. Where a model sits in its workshop spot (§3, §8) does not matter.
+- Explore landmarks (`Config.LANDMARKS`: water tower, lighthouse, church): built from plain parts by ExploreService at
+  town centre + `Places.Offset(Bearing, Distance x MAP_SPREAD)`. Not in the shared place at all.
+- Boss landmarks (`Landmark` tag: Stadium = Boss1, WaterTower = Iggy) and harbors: MapService.PlaceAt pivots the
+  `Anchor` onto the crew raft's core and drifts them in; their own offsets are relative to that Anchor.
+- Drowned houses (SunkenTown.luau), palm islets (ChopService), routes (RoadsView, `ACT1_ROUTES`): from place positions.
+- Fixed in the shared place: only the lobby `Map.Lobby.Dock` (Config `LOBBY.Origin`) and the workshop spots.
+
+**Wider map (brother A: "increase the size of a map ... without everything being so cluttered"):**
+- `MAP_WIDE.Extra` = 1.25 is multiplied into `MAP_SPREAD` (1.35 -> 1.69): every place is a quarter further out. No two
+  main places are closer than ~300 studs now (closest: Splash Cove - Fire Station 307, Palm Street - water tower 297;
+  the water tower and church moved to 343/410 and 23/380 for that).
+- Open sea past the farthest place: `SEA_MARGIN` 350 -> 800, so the swimmable sea reaches ~2490 studs from a town centre
+  (was ~1700): about 1.5x as wide. The ring between ~1700 and ~2400 is empty open water, room for new main places.
+- Raft grid: `RAFT_SLOT_SPACING_MAX` 1700 -> 2200 (RaftSpots still searches the smallest spacing that fits).
+- Mini map `Range` 500 -> 620, big map `BigRange` 1200 -> 2000; army radar `RADAR_RANGE` 1200 -> 1500.
+- Filling the water: a 4th `SEA_LOOT.Rings` ring (260-420 out, 5 finds), palm islets 7 -> 10 and out to 300 past the start
+  ring (`CHOP.Islets`, `IsletDist`). Debris, mimics, supply drops, bottles, random events and whales are placed round the
+  raft, so they are as close as before; camps, holdouts, iguanas, dogs, place sea loot and floating finds follow their
+  place. Danger by distance (`CAMP.Rescue.StageFar`, `HOLDOUTS.StageFar`) is multiplied by `MAP_WIDE.Extra`, so each
+  place is exactly as hard as before.
+- Far places drawn light (`PlaceLod.client.luau`, Config `PLACE_LOD`): each client checks the places it draws
+  (`TownView`, `SunkenTownView`) every 0.5 s against its camera. Past `Detail` (650 studs from the place's edge) the small
+  parts (under 8 studs: props, signs, junk) are packed away and only the big shape stays on the skyline; past `Hide`
+  (1900) the whole place is packed away (compass and map still show it). LiteMode multiplies both by 0.65. At most 4
+  places change per check. Server-built things (landmarks, holdouts, camps) are left to the place's own streaming
+  (`workspace.StreamingEnabled` is on in the real place; not changed here).
+- Day length, the 100-day run, travel speeds and every timer are unchanged; only distances grew.
+
+**Waiting on brothers / needs a map move:** none. Nothing that decides where a place is in play sits at a fixed spot in
+the shared place, so no model has to move. When `Map.Act1.Wreck` (Big Lid) and the `FinPool` (Fin) get placed by
+code, give them a Bearing/Distance row here (x `MAP_SPREAD`) instead of using their workshop spots.
+
+## 11. The outer ring (a/map-wide part 2, A-AI 2026-12-11)
+Four main places in the open-sea ring past the far places (rows in §9): `DriveIn`, `RadioStation`, `CoastGuard`,
+`Airstrip`. **Built by code, not in the shared place**: `OuterRingService` builds one set per crew town at town centre +
+`Places.Offset(Bearing, Distance)` (Config `OUTER_RING.Places`, Distance x `MAP_SPREAD` -> ~1860-2110 studs; each >= 500
+studs from every town place and landmark), as Models in `workspace.OuterRing` (tag `OuterPlace`, see §4). Each: a walkable
+deck/roof with room round every button, a ramp out of the water, 2 chests (ChestService), one button with a short show,
+a tall shape and light for the skyline, ~30-45 parts + chests. Streamed to its own crew (`PersistentPerPlayer`), hidden
+from other crews on the client (neighbour towns overlap on the big grid), drawn light when far (`PLACE_LOD.Folders.OuterRing`).
+They count as places for discovery, compass, maps and the places goal (`Places.MapList()`), and the raft grid keeps rafts
+out of them (RaftSpots). Looks: Studio AI meshes in `CreatureParts` (`SnackBar`, `DriveInCar`, `RadioShack`, `Lifeboat`,
+`BannerPlane` with a separate propeller).
