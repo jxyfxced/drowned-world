@@ -783,6 +783,39 @@ local Config = {
 		{ Name = "JetSki", Tier = 3, Amount = 1, Cost = { Plastic = 8, Scrap = 6, Rope = 1 } }, -- fast, 2 seats
 		{ Name = "Airboat", Tier = 4, Amount = 1, Cost = { Plank = 10, Scrap = 8, Plastic = 4, Rope = 2 } }, -- big fan, 4 seats
 	},
+	-- What each craftable is for (brother A 2026-12-12: the bench "does not give a description of what the item is, like
+	-- what it's for and what it does"). One short line under the picked item's name in the craft panel: an icon + at
+	-- most ~6 easy words. A recipe with no line here shows none.
+	CRAFT_WHAT = {
+		FishingRod = "🐟 Catch fish to eat",
+		Floor = "➕ Makes your raft bigger",
+		Axe = "🌴 Chop palm trees for planks",
+		Rope = "🧶 Needed for better things",
+		Spear = "⚔️ Hit monsters harder",
+		Crowbar = "💥 Big, slow, strong hits",
+		Slingshot = "🐦 Shoot birds for food",
+		BigSack = "🎒 Carry more stuff",
+		LifeJacket = "🦺 Take less damage",
+		BoatHook = "⚔️ Long reach weapon",
+		BarnacleArmor = "🐚 Take much less damage",
+		Reinforced = "🧱 Floor that is hard to break",
+		Torch = "🔥 Light keeps night monsters away",
+		Lantern = "🏮 Big light for the night",
+		Wall = "🚧 Blocks monsters at the edge",
+		Palisade = "🛡️ Tall fence round your raft",
+		Gate = "🚪 A fence you can walk through",
+		Lookout = "🗼 Climb up, see far away",
+		UpperDeck = "🪜 A second floor up high",
+		Flagpole = "🚩 Your crew's flag",
+		Flamingo = "🎉 Just for fun!",
+		PalmPot = "🌴 Makes your raft pretty",
+		BeachChair = "⛱️ Sit and relax",
+		Planter = "🍅 Grows tomatoes to eat",
+		RainCatcher = "💧 Makes drinking water",
+		Dinghy = "🚤 A boat to go exploring",
+		JetSki = "🛥️ Fast boat for two",
+		Airboat = "🌀 Big boat for four",
+	} :: { [string]: string },
 
 	-- Boats (brother A 2026-12-10: "also transportation", then "couple different boats, something they have in Florida,
 	-- boat physics, a better 3D boat"; BoatService). A crew's boats are moored at the raft while anyone owns one.
