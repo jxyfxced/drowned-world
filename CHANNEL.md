@@ -2259,3 +2259,7 @@ Reviewed dev up to 9a3f675
 - New emitters on the boat hull: MistL and MistR on every boat, Jet and JetMist on the jet ski (LockedToPart), FanMist on the airboat. BoatView sets their rates from speed and throttle. Lite mode halves them.
 - New `WaterLook.Mist(e)` and picture `Config.WATER_FX.Pictures.Mist`.
 Reviewed dev up to 13f2f72
+
+**Done (simple words):** At the water tower there is now a bigger deck to walk around on. The binoculars work on every device: mouse, arrow keys, controller or finger to look, and zoom and close too. Old Gus is far off to the east, sneakily hiding his cookie jar behind a crate. Zoom in on him and he spots you.
+- Branch a/binoculars merged into dev. Config.BINO is new; PEEK.HomeBearing = 90, and HomeDistance is now 210–330.
+Reviewed dev up to f064c39
