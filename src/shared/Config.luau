@@ -1097,6 +1097,42 @@ local Config = {
 		GatorSnapAt = 0.55, -- part of the lunge when the jaw snaps shut (wide open before)
 		GatorFloatSeconds = 4, -- one slow tail sway while floating
 	},
+	-- Bosses and the UFO with real joints (2026-12-12, brother A "enemies as well as bosses and ufo"). Looks only, on
+	-- each client: BossRigs.client draws Shellback (The Scoreboard), Iggy Rex and every Deep Lights saucer as jointed
+	-- Studio AI pieces (Shared.Rigs.CreatureParts) over the server's boss, and hides the old look parts on this client
+	-- only (LocalTransparencyModifier). NightHunter.client draws Glowjaw's jointed head. Weak spots, the floodlight eye,
+	-- the saucer core and every server part stay. If the pieces don't load (or a look part is missing) the old look stays.
+	--   Body = the model in the landmark that the rig follows (BossSwing / BossService move it); Fit = its look parts
+	--   the rig is sized and placed over; Hide = look parts hidden while the rig shows (Fit + these, with their
+	--   children; never a BossWeakSpot or a Keep name); Align = "Bottom" (feet on the same spot) or "Middle";
+	--   Scale / Raise = fine tuning (x size, studs up). Shellback's Arms (Arm1..3: poles + claws) hide only while they
+	--   rest upright (ArmRestAngle degrees) with their fuse box shut; a slam shows the real arm again.
+	BOSS_RIGS = {
+		Enabled = true,
+		Range = 500, -- studs from the camera: bosses animate (LiteMode: x LiteRange); farther they hold the pose
+		SaucerRange = 300,
+		LiteRange = 0.5,
+		Shuffle = 6, -- studs/s of leg scuttle while a boss warns or shows off (it stands in place)
+		ClapSqueeze = 0.16, -- Shellback's claws squeeze this much together on a clap
+		ArmRestAngle = 25,
+		Shellback = { Key = "Shellback", Body = "Shellback", Fit = { "CrabBodyHD" },
+			Hide = { "CrabBodyHD", "CrabBody", "EyeStalk", "EyeLens" }, Keep = { "Eye", "CrewBadge", "FuseBox", "FuseGlow" },
+			Align = "Middle", Scale = 1, Raise = 0 },
+		Iggy = { Key = "Iggy", Body = "Iggy", Fit = { "Body", "Head", "Claw", "Tail" },
+			Hide = { "Body", "Head", "Claw", "Tail" }, Keep = { "Throat1", "Throat2", "Throat3", "FuseGlow", "Mouth", "Root" },
+			Align = "Bottom", Scale = 1, Raise = 0 },
+		Glowjaw = { Scale = 1 }, -- x the size that matches NIGHT_HUNTER_HEAD.Size
+		Saucer = {
+			Scale = 1, -- x the size that matches ALIENS.Size.X (the hatch sits just over the red / cyan core)
+			Lights = 10, LightSize = 0.55, -- ring lights round the rim (studs at generation size)
+			ChaseHz = 9, Tail = 3.5, -- lights a second running round; lights in the fading tail
+			Calm = Color3.fromRGB(110, 245, 255), Angry = Color3.fromRGB(255, 70, 60), Dim = Color3.fromRGB(25, 40, 60),
+			Spin = { Idle = 1.2, Tell = 3.5, Roar = 7, Slow = 0.4 }, -- rim spin, radians a second
+			HatchOpen = 100, -- degrees the hatch swings down (Deeplings dropping, a zap or laser, dipped low)
+			ZapNear = 90, ZapOpenSeconds = 0.8, -- a Zap / Laser within this many studs opens its hatch this long
+			TiltPerSpeed = 0.9, TiltMax = 16, -- leans into the way it flies (degrees per stud/s, most)
+		},
+	},
 	-- Creature hurt move (row 14, B-AI 2026-12-10). CreatureHurt.client, looks only: when a creature's "Health"
 	-- attribute drops (the server already set it), it flashes white then fades back, and a little burst of sparks pops
 	-- where it was hit. Folders: workspace folders watched; each child (Model or Part) with a Health attribute counts.

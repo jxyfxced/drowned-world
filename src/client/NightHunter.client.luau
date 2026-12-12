@@ -341,6 +341,46 @@ remote.OnClientEvent:Connect(function(action: string, ok: boolean, reason: strin
 	end
 end)
 
+-- The jointed head (2026-12-12, brother A "enemies as well as bosses"; Config.BOSS_RIGS, JointRig "Glowjaw"): head,
+-- jaw, lure and fins on their own joints over the posed head. The old head hides; the glowing lure ball and its light
+-- ride on the jointed lure's tip. Pieces that don't load = the old head stays.
+local JointRig = require(script.Parent:WaitForChild("JointRig"))
+local CreatureParts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Rigs"):WaitForChild("CreatureParts"))
+local rigParams: JointRig.Params = { speed = 0 }
+local function rigOf(v: Look, vv: any): JointRig.Rig?
+	if vv.rig ~= nil or vv.noRig then
+		return vv.rig
+	end
+	local R = Config.BOSS_RIGS
+	if not (R and R.Enabled) then
+		vv.noRig = true
+		return nil
+	end
+	local ready = JointRig.Ready("Glowjaw")
+	if ready == nil then
+		return nil
+	end
+	local body = CreatureParts.Glowjaw
+	if ready == false or not body then
+		vv.noRig = true
+		return nil
+	end
+	local r = Config.NIGHT_HUNTER_HEAD.Size / body.Size
+	local rig = JointRig.Build("Glowjaw", (r.X * r.Y * r.Z) ^ (1 / 3) * R.Glowjaw.Scale, nil, true)
+	if not rig then
+		vv.noRig = true
+		return nil
+	end
+	rig.model.Parent = v.model
+	for _, d in v.model:GetChildren() do
+		if d:IsA("BasePart") and (d == v.head or d == v.jaw or d == v.stalk or d.Name == "HeadMesh" or string.match(d.Name, "^Tooth") or string.match(d.Name, "^Eye")) then
+			d.Transparency = 1
+		end
+	end
+	vv.rig = rig
+	return rig
+end
+
 local wasNear = false
 local t = 0
 RunService.RenderStepped:Connect(function(dt)
@@ -484,6 +524,29 @@ RunService.RenderStepped:Connect(function(dt)
 		v.lure.Color = col
 		v.light.Color = col
 		v.light.Brightness = if tell then 5 + math.sin(t * 25) * 2 else 3
+		local rig = rigOf(v, vv)
+		if rig then
+			local root = cf * CFrame.new(Config.NIGHT_HUNTER_HEAD.Offset)
+			local last: Vector3 = vv.rigLast or root.Position
+			vv.rigLast = root.Position
+			vv.rigSpeed = (vv.rigSpeed or 0) + ((root.Position - last).Magnitude / math.max(dt, 1 / 240) - (vv.rigSpeed or 0)) * math.min(1, dt * 6)
+			if lively then
+				local clk = os.clock()
+				local off = clk - t -- this loop counts its own t: JointRig gets os.clock times
+				rigParams.speed = math.min(vv.rigSpeed, 40)
+				rigParams.attackAt = if vv.biteAt then vv.biteAt + off else -100
+				rigParams.hitAt = if vv.hurtAt then vv.hurtAt + off else -100
+				rigParams.stateAt = (vv.stateAt or t) + off
+				JointRig.Pose(rig, root, if typeof(state) == "string" then state else "Hunt", clk, dt, rigParams)
+			else
+				JointRig.Follow(rig, root)
+			end
+			workspace:BulkMoveTo(rig.parts, rig.cframes, Enum.BulkMoveMode.FireCFrameChanged)
+			local lcf, lsize = JointRig.PieceCF(rig, "lure")
+			if lcf and lsize then -- the glowing ball at the jointed lure's tip
+				v.lure.CFrame = lcf * CFrame.new(0, lsize.Y * 0.42, -lsize.Z * 0.2)
+			end
+		end
 		-- Body trail.
 		if (v.trail[1] - cf.Position).Magnitude > GAP * 0.5 then
 			table.insert(v.trail, 1, cf.Position)
