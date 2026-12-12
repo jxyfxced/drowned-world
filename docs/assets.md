@@ -511,3 +511,12 @@ sprawled legs with five toes, dorsal spines, cheek shield, dewlap, beaded scale 
 `art/blender/IguanaReal.json`, source `art/blender/IguanaReal.blend`. Model 135740008965932 (4,280 tris, 4 weights
 max, same bone names as before); ColorMap 73150090037314, NormalMap 76964391835787, RoughnessMap 85490224223451 via
 `src/shared/Looks/Iguana.model.json`. Superseded: 93620938487083 / 110480476686613.
+Dog v4 (coordinator review "reads as a greyhound or deer"): a lab/pit-mix stray, legs ~45% of the height, deeper
+chest, longer back, thicker legs and paws, neck forward and head level (a warp step in `dog.py`). Model
+137852605826724; ColorMap 91865544861644, NormalMap 94023449231692, RoughnessMap 86876332230739. Superseded: v2
+133095517367209 / 73107557767790 / 110628430320721 / 133326985784887, v3 101125754465270 / 114352087963030 /
+77321814325610 / 123400743629898.
+Gull (same pass): `art/blender/scripts/real/gull.py`, herring gull in flight (grey mantle, black tips with white
+mirrors, white trailing edge, yellow bill with red spot, pink feet tucked), 2,418 tris, bones named like the old
+Creator Store bird so `shared/BirdRig` flaps it. Model 95698561894858; ColorMap 116607004161960, NormalMap
+132458883372102, RoughnessMap 124262669679685 (`src/shared/Looks/Gull.model.json`). Manifest `art/blender/GullReal.json`.

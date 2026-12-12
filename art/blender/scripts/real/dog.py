@@ -34,7 +34,7 @@ BONES = [
     ("Spine", "Hips", (0, 0.2, 1.98), (0, -0.45, 2.02)),
     ("Chest", "Spine", (0, -0.45, 2.02), (0, -0.95, 2.05)),
     ("Neck", "Chest", (0, -0.95, 2.05), (0, -1.45, 2.55)),
-    ("Head", "Neck", (0, -1.5, 2.62), (0, -1.5, 3.05)),
+    ("Head", "Neck", (0, -1.5, 2.62), (0, -1.95, 2.66)),  # points forward (a straight-up head bone imported tilted)
     ("Jaw", "Head", (0, -1.76, 2.5), (0, -2.26, 2.44)),
     ("Ear_L", "Head", (0.22, -1.58, 2.86), (0.3, -1.64, 2.5)),
     ("Ear_R", "Head", (-0.22, -1.58, 2.86), (-0.3, -1.64, 2.5)),
@@ -57,22 +57,22 @@ for i in range(4):
 # ------------------------------------------------------------------ body: one smooth skin (metaballs)
 b = Meta("DogBody", res=0.018)
 # torso
-b.ell((0, -0.5, 1.74), (0.35, 0.6, 0.5))           # ribcage: deep chest, bottom ~1.24 (elbow level)
+b.ell((0, -0.5, 1.66), (0.37, 0.62, 0.58))         # ribcage: deep chest, bottom ~1.08 (elbow level)
 b.ell((0, -0.86, 2.0), (0.29, 0.3, 0.3))           # withers / shoulder blades
-b.ball((0, -1.1, 1.66), 0.29)                      # prosternum (front of chest)
-b.ell((0, 0.32, 1.88), (0.25, 0.46, 0.27))         # loin: tuck-up under it
+b.ball((0, -1.1, 1.62), 0.31)                      # prosternum (front of chest)
+b.ell((0, 0.32, 1.86), (0.28, 0.5, 0.3))           # loin: tuck-up under it
 b.ell((0, 0.92, 1.95), (0.29, 0.36, 0.29))         # croup / pelvis
 for x in (1, -1):
-    b.ell((0.2 * x, 0.88, 1.58), (0.15, 0.34, 0.4), rot=(-12, 0, 0))   # thigh muscle
-    b.ell((0.2 * x, -0.84, 1.62), (0.14, 0.24, 0.36), rot=(18, 0, 0))  # shoulder + upper arm
+    b.ell((0.21 * x, 0.88, 1.56), (0.17, 0.36, 0.42), rot=(-12, 0, 0))  # thigh muscle
+    b.ell((0.21 * x, -0.84, 1.56), (0.16, 0.26, 0.4), rot=(18, 0, 0))  # shoulder + upper arm
     # front leg: elbow, forearm, wrist, pastern, paw
     b.limb([(FX * x, -0.9, 1.3), (FX * x, -0.94, 1.02), (FX * x, -0.96, 0.62), (FX * x, -0.97, 0.3),
-            (FX * x, -1.02, 0.15)], [0.135, 0.11, 0.088, 0.072, 0.074], step=0.05)
-    b.ell((FX * x, -1.08, 0.075), (0.095, 0.125, 0.075))
+            (FX * x, -1.02, 0.15)], [0.165, 0.14, 0.118, 0.1, 0.1], step=0.05)
+    b.ell((FX * x, -1.09, 0.08), (0.125, 0.16, 0.085))   # paw: round, toes ahead
     # hind leg: thigh, stifle, gaskin, hock, metatarsus, paw
     b.limb([(BX * x, 0.86, 1.45), (BX * x, 0.7, 1.12), (BX * x, 0.88, 0.82), (BX * x, 1.1, 0.5),
-            (BX * x, 1.06, 0.15)], [0.17, 0.118, 0.086, 0.066, 0.066], step=0.05)
-    b.ell((BX * x, 1.0, 0.075), (0.09, 0.12, 0.072))
+            (BX * x, 1.06, 0.15)], [0.2, 0.15, 0.115, 0.095, 0.095], step=0.05)
+    b.ell((BX * x, 0.99, 0.08), (0.12, 0.155, 0.082))
 # neck + ruff
 b.caps((0, -0.98, 2.0), (0, -1.45, 2.52), 0.24)
 b.ell((0, -1.18, 2.12), (0.27, 0.26, 0.33), rot=(-30, 0, 0))
@@ -122,7 +122,7 @@ for i, (c, x) in enumerate(EYES):
     o = uv_sphere("Lid%d" % i, c, EYE_R * 1.12, (16, 10))
     bm = bmesh.new()
     bm.from_mesh(o.data)
-    kill = [v for v in bm.verts if (v.co - Vector(c)).z < EYE_R * 0.6]
+    kill = [v for v in bm.verts if (v.co - Vector(c)).z < EYE_R * 0.74]  # open, alert eyes
     bmesh.ops.delete(bm, geom=kill, context="VERTS")
     bm.to_mesh(o.data)
     bm.free()
@@ -298,6 +298,38 @@ for o, rgb, r in ((tongue, (206, 104, 112), 0.28), (palate, (150, 70, 76), 0.4))
     his.append(h)
 tick("paint")
 
+# ================================================================== proportions warp (coordinator review: "reads as a
+# greyhound or deer"). A medium lab/pit-mix stray: legs about half the height, a longer back. Everything is modelled
+# and painted in the old frame, then warped: legs shortened (z 0.15-1.35 squeezed), body + head lowered, back
+# stretched. Coat masks, eyes and bones all move with it.
+LEG_TOP, DROP, STRETCH = 1.35, 0.27, 0.1
+HEAD_DROP, HEAD_FWD = 0.22, 0.12
+
+
+def warp_np(P):
+    P = np.array(P, dtype=np.float64).copy()
+    # head carried lower and further forward: the neck leans ~45 deg, the head level with the back, looking ahead
+    hw = smooth(-1.0, -1.55, P[:, 1]) * smooth(1.75, 2.15, P[:, 2])
+    P[:, 2] -= HEAD_DROP * hw
+    P[:, 1] -= HEAD_FWD * hw
+    z = P[:, 2]
+    k = (LEG_TOP - DROP - 0.15) / (LEG_TOP - 0.15)
+    P[:, 2] = np.where(z < 0.15, z, np.where(z < LEG_TOP, 0.15 + (z - 0.15) * k, z - DROP))
+    y = P[:, 1]
+    P[:, 1] = np.where(y < -1.0, y - STRETCH, np.where(y > 1.0, y + STRETCH, y * (1 + STRETCH)))
+    return P
+
+
+def warp_v(v):
+    return tuple(float(c) for c in warp_np([v])[0])
+
+
+for o in set([body, jaw, body_lo, jaw_lo, tongue, palate] + eyes + lids + his):
+    set_verts(o, warp_np(verts_np(o)))
+BONES = [(n, par, warp_v(h), warp_v(t)) for n, par, h, t in BONES]
+EYES = [(warp_v(c), sx) for c, sx in EYES]
+tick("warp")
+
 # ================================================================== low poly: decimate, rig, join, UV
 decimate(body_lo, LO_TRIS)
 decimate(jaw_lo, 260)
@@ -322,7 +354,7 @@ for f in bm.faces:
     for ec, _ in EYES:
         if (cc - Vector(ec)).length < EYE_R * 1.3:
             eyeset.add(f)
-    if cc.y < -2.2 and cc.z > 2.55:
+    if cc.y < -2.3 and cc.z > 2.28:
         eyeset.add(f)
 for f in eyeset:
     for l in f.loops:
@@ -369,13 +401,15 @@ lo.data.materials.append(mat)
 
 # ================================================================== collar + tag (own meshes, tinted per dog kind in game)
 Pn = verts_np(lo)
-nc = Vector((0, -1.3, 2.3))
-nax = (Vector((0, -1.45, 2.52)) - Vector((0, -0.98, 2.0))).normalized()
+NC0 = Vector((0, -1.3, 2.3))
+AX0 = (Vector((0, -1.45, 2.52)) - Vector((0, -0.98, 2.0))).normalized()
+nc = Vector(warp_v(NC0))
+nax = (Vector(warp_v(NC0 + AX0 * 0.05)) - Vector(warp_v(NC0 - AX0 * 0.05))).normalized()  # local neck direction
 rel = Pn - np.array(nc)
 dist_ax = rel @ np.array(nax)
 ringsel = np.abs(dist_ax) < 0.03
 radial = rel[ringsel] - np.outer(dist_ax[ringsel], np.array(nax))
-R = float(np.percentile(np.linalg.norm(radial, axis=1), 50)) + 0.006
+R = float(np.percentile(np.linalg.norm(radial, axis=1), 15)) + 0.012  # snug on the neck, not on the ruff
 bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=0.03, major_segments=28, minor_segments=6, location=nc)
 collar = bpy.context.active_object
 collar.name = collar.data.name = "Collar"
