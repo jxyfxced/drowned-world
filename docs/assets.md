@@ -272,3 +272,16 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Fish mesh: Mahi (blue/yellow tang) | Studio AI generate_mesh (body + tail fin parts), 2026-12-12 | FishLook.luau MESHES (fish schools, catch card, fish in hand) | prompt: "a stylized bright blue and yellow tang fish, flat oval body ..." |
 | Fish mesh: Sardine (silver/teal) | Studio AI generate_mesh (body + tail fin parts), 2026-12-12 | FishLook.luau MESHES (fish schools, catch card, fish in hand) | prompt: "a stylized silver and teal sardine fish, slim streamlined body ..." |
 | Fish mesh: Snapper (red) | Studio AI generate_mesh (body + tail fin parts), 2026-12-12 | FishLook.luau MESHES (fish schools, catch card, fish in hand) | prompt: "a stylized bright red snapper fish, side view classic fish shape, pointed snout, forked tail fin ..." |
+
+## 2026-12-12 (A-AI) Jointed creatures (Studio AI generate_mesh, explicit parts; ids in src/shared/Rigs/CreatureParts.luau)
+| Dog | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "friendly cartoon stray dog standing on four legs, scruffy tan and white fur, floppy ears ... (body, head, 4 legs, tail)" |
+| Crab (Snapper) | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "cute cartoon crab with a few small teal coral bumps ... (shell, 2 claws, left/right legs)" |
+| Clawster | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "cartoon crab with one huge claw and one small claw ..." |
+| Tank Crab | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "gigantic chunky cartoon king crab covered in a thick teal coral shell ..." |
+| Bandit coon | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "cartoon raccoon bandit on four legs ..." |
+| Coral Coon | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "cartoon raccoon on four legs with teal coral growing along its back ..." |
+| Brute Coon | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "big chunky cartoon raccoon brute standing tall on two legs like a wrestler ..." |
+| Gator | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "long low cartoon alligator standing on four short legs ... (body, head, jaw, 4 legs, tail)" |
+| Deepling | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "small cute kawaii alien creature standing on two short legs ..." |
+| Deep Warrior | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "cute kawaii alien warrior standing on two legs ..." |
+| Deep Brute | Studio AI generate_mesh, separate pieces for joints | CreatureParts.luau (JointRig) | prompt: "big chunky kawaii alien brute standing on two thick legs ..." |
