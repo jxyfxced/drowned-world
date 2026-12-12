@@ -371,6 +371,7 @@ Tags: Model `TreasureWreck` (attributes `Act` = 1, `Guard` = "BigLid", `Name` = 
 | `Markers.Wreck_1` / `Wreck_2` | `Wreck_1` (−45, 30, 30) high wide · `Wreck_2` (8, 7, 79) low, facing Big Lid | tag `CameraShot`, attribute `Shot` |
 | `Wheelhouse.LogBoard` | (−15, 5, 92) | SurfaceGui text "RIG SAID DON'T STOP. SOMETHING KNOCKING ON THE HULL." (story clue) |
 | `Debris` | barrels/crates 40..92 ahead, `WarnBuoy` (−26, 1, 56) | floating decor at sea level (y ≈ 0); bob them if you like |
+- In play (A-AI 2026-12-11, `BigLidService`): one clone per crew raft at Config `BIG_LID.Bearing/Distance` from its town, turned round the old chest so the bow side faces the town; the template's `BigLid` model is removed and the fight's own Big Lid (jointed look, BigLid.client) sits on `BigLid.Body`'s spot; the gold = `WreckLoot` markers. The clone's tags are stripped. No template (test place) = a small code-built deck.
 - Act I Harbor art pass 12 (2026-12-09, B-AI): `Harbor.Market.Fish`/`Goods` are look-only MeshParts; `Harbor.Roof.ACUnit` ×4 and `Harbor.Props.WaterTank` ×2 are now invisible collision blocks under look-only `ACMesh` / `WaterTankMesh`; the `Roof.Fan` parts are gone. No tags or attributes changed.
 - Act I Harbor art pass 13 (2026-12-09, B-AI): `Harbor.Fittings.Bollard` ×12 and `Harbor.Props.Flag` are look-only MeshParts; each `Harbor.Shacks.ShackN.Body` is now an invisible collision block under a look-only `ShackMesh`; awnings at y 8.7. No tags or attributes changed.
 

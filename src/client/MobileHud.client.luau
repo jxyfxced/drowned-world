@@ -251,6 +251,7 @@ HudBus.RegisterAction("Hit", function(down: boolean)
 	else
 		HudBus.Action("BossHit", true) -- no mimic near: an open boss weak spot (Boss.client.luau)
 		HudBus.Action("HoodHit", true) -- or Big Sal's glowing valve (HoodBoss.client.luau)
+		HudBus.Action("BigLidHit", true) -- or Big Lid's keyhole / a bonk on the chest (BigLid.client.luau)
 	end
 end)
 

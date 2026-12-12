@@ -60,6 +60,7 @@ local ORDER = {
 	"CutsceneService",
 	"BossService",
 	"HoodBossService",
+	"BigLidService", -- A-AI: Big Lid, the chest mimic boss on the Lucky Gull wreck (one per crew raft)
 	"TrophyService", -- B-AI: boss trophies for the raft (watches Beat_<BossId>)
 	"BossMinionService",
 	"DiscoveryService",
