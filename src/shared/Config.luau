@@ -294,6 +294,36 @@ local Config = {
 		Dolphin = { Mesh = "rbxassetid://93188858432378", Texture = "rbxassetid://93398886941325", Size = Vector3.new(2.8, 3.2, 4.2) },
 		Turtle = { Mesh = "rbxassetid://80290668014266", Texture = "rbxassetid://82438377606718", Size = Vector3.new(3.6, 2.25, 3.84) },
 	},
+	-- Real fish (brother A 2026-12-11: "fish underwater swimming needs to be real rather than circle with triangle tail
+	-- blob"). Looks only, client side: FishLook builds a fish from a few parts (body, tail with a fork, fins, eyes),
+	-- FishSchools swims the sea-floor schools (SeaFloorView) with a tail wave, bursts and glides, curved turns and a
+	-- dart away when a swimmer comes close. The caught fish in your hand and on the catch pop uses the same look.
+	FISH_LOOK = {
+		Range = 120, -- studs from the camera: fish further away hold still (phones)
+		LiteRange = 70, -- the same once LiteMode is on
+		MaxFish = 70, -- swimming fish at most in the whole sea floor view
+		LiteMaxFish = 30, -- the same once LiteMode is on (new schools past it are not made)
+		SchoolSize = { 6, 10 },
+		Spacing = 2.4, -- studs between fish in a school
+		Cruise = 4, -- studs a second, normal swim
+		Burst = 13, -- studs a second in a short burst
+		BurstEvery = { 2.5, 6 }, -- seconds of glide between bursts
+		BurstSeconds = 0.7,
+		TurnRate = 1.4, -- turn speed of a school (radians a second); single fish turn 2.5x that to keep their place
+		WagHz = 1.6, -- tail beats a second at cruise (faster in a burst, nearly still in a glide)
+		StartleRange = 14, -- studs: a player this close makes the school dart away
+		StartleSeconds = 1.8,
+		StartleSpeed = 22,
+		HoldSeconds = 2.5, -- a caught fish is held up in your hand this long
+		-- Which look each catch uses (4 looks; anything not listed is a "Sardine")
+		KindOf = {
+			Sardine = "Sardine", Mackerel = "Sardine", SpeckledTrout = "Sardine", Tuna = "Sardine", Tarpon = "Sardine", Eel = "Sardine",
+			RedSnapper = "Snapper", Redfish = "Snapper", Grouper = "Snapper", Sheepshead = "Snapper",
+			MahiMahi = "Mahi",
+			Pompano = "Pompano", Catfish = "Pompano", Flounder = "Pompano",
+		},
+		SchoolKinds = { "Sardine", "Sardine", "Snapper", "Mahi", "Pompano" }, -- picked at random per school
+	},
 	-- Raft life (5-day plan "raft life feels empty", A-AI 2026-12-10): RaftLife.client draws the crew store as piles on
 	-- the core (Store_<Item> counts), "+" on every spot a held floor can go, and a gold beam over shiny loot.
 	-- Shiny loot (DebrisService): now and then one floating bundle just past net range from the deck (you swim a bit,
