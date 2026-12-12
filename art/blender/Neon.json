@@ -89,7 +89,12 @@
     5.0,
     -5.82
    ],
-   "role": "tentacle root (rotate outward to flare the rim)"
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    -0.891,
+    -0.0,
+    -0.453
+   ]
   },
   {
    "name": "Tentacle1_2",
@@ -169,7 +174,12 @@
     5.0,
     -2.411
    ],
-   "role": "tentacle root (rotate outward to flare the rim)"
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    -0.213,
+    -0.0,
+    -0.977
+   ]
   },
   {
    "name": "Tentacle2_2",
@@ -249,7 +259,12 @@
     5.0,
     2.411
    ],
-   "role": "tentacle root (rotate outward to flare the rim)"
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    0.53,
+    0.0,
+    -0.848
+   ]
   },
   {
    "name": "Tentacle3_2",
@@ -329,7 +344,12 @@
     5.0,
     5.82
    ],
-   "role": "tentacle root (rotate outward to flare the rim)"
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    0.947,
+    0.0,
+    -0.321
+   ]
   },
   {
    "name": "Tentacle4_2",
@@ -409,7 +429,12 @@
     5.0,
     5.82
    ],
-   "role": "tentacle root (rotate outward to flare the rim)"
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    0.947,
+    -0.0,
+    0.321
+   ]
   },
   {
    "name": "Tentacle5_2",
@@ -489,7 +514,12 @@
     5.0,
     2.411
    ],
-   "role": "tentacle root (rotate outward to flare the rim)"
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    0.53,
+    -0.0,
+    0.848
+   ]
   },
   {
    "name": "Tentacle6_2",
@@ -569,7 +599,12 @@
     5.0,
     -2.411
    ],
-   "role": "tentacle root (rotate outward to flare the rim)"
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    -0.213,
+    0.0,
+    0.977
+   ]
   },
   {
    "name": "Tentacle7_2",
@@ -649,7 +684,12 @@
     5.0,
     -5.82
    ],
-   "role": "tentacle root (rotate outward to flare the rim)"
+   "role": "tentacle root (rotate outward to flare the rim)",
+   "flare_axis_local": [
+    -0.891,
+    0.0,
+    0.453
+   ]
   },
   {
    "name": "Tentacle8_2",
@@ -768,5 +808,5 @@
   "png": "C:/Users/glory/Documents/SunnyBayUploads/Neon.png",
   "blend": "art/blender/Neon.blend"
  },
- "notes": "Giant jellyfish biome boss. One skinned mesh. Roblox bones have no scale, so pulse by moving BellTop down/up along its length and rotating the 8 Tentacle*_1 bones outward (the scalloped rim and frill follow them, so the bell flares). Tentacles: 8 chains of 4 (Tentacle1..8_1..4), numbered clockwise seen from above starting front-left. Code should make it glow (PointLight + Neon highlight), the texture is bright pink/cyan."
+ "notes": "Giant jellyfish biome boss. One skinned mesh. Roblox bones have no scale, so pulse by moving BellTop down/up along its length and rotating the 8 Tentacle*_1 bones outward: each one's own axis is its flare_axis_local (bone space; positive angle = tip swings out), e.g. bone.Transform = CFrame.fromAxisAngle(Vector3.new(ax[1],ax[2],ax[3]), 0.4); one shared axis would swing them all the same way (the scalloped rim and frill follow them, so the bell flares). Tentacles: 8 chains of 4 (Tentacle1..8_1..4), numbered clockwise seen from above starting front-left. Code should make it glow (PointLight + Neon highlight), the texture is bright pink/cyan."
 }

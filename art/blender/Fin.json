@@ -69,7 +69,7 @@
     0.3,
     0.0
    ],
-   "role": "belly; body swim wave"
+   "role": "belly; body swim wave (Lifebuoy rides here, 100% on this bone)"
   },
   {
    "name": "Spine3",
@@ -89,7 +89,7 @@
     0.4,
     4.5
    ],
-   "role": "waist (lifebuoy rides here)"
+   "role": "waist; body swim wave"
   },
   {
    "name": "Spine4",
