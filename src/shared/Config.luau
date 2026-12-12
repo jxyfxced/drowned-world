@@ -1293,8 +1293,10 @@ local Config = {
 	PEEK = {
 		Name = "Old Gus",
 		Line = "Hey, seen you looking there! Here's a cookie!",
-		StareSeconds = 1.5, -- seconds he must stay in the middle of the lens
-		StareAngle = 3, -- degrees from the middle of the lens that count as "on him"
+		StareSeconds = 2, -- seconds the lens locks onto him before he notices (brother A 2026-12-12: "focuses on him for
+		-- first 2s the easter egg activates")
+		StareZoom = 10, -- zoom the binoculars must be at (x10 or closer) for him to notice (brother A: "specific zoom #")
+		StareAngle = 3, -- (old) degrees from the middle of the lens; now anywhere in the lens counts and the lens pulls onto him
 		HomeBearing = 90, -- compass bearing from the tower to his roof (90 = east; Places.Offset)
 		HomeDistance = { 270, 300, 240, 330, 210 }, -- studs from the tower that way to try for his roof (was 95-210 toward town)
 		ChaseSpeed = 18, -- a bit faster than walking (16), slower than running (SPRINT 24): you see him coming and can

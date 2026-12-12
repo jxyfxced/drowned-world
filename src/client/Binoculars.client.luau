@@ -11,7 +11,7 @@
 --    bar, the controller's Use / Drop / Dance and the prompts never fire under the lens (brother A 2026-12-11: "you
 --    can't look around on controller or PC", "you cannot zoom in or exit out"). Closing lowers the binoculars again.
 --    Button pictures, not words: B / RT / LT from Roblox's own controller art, a key cap on PC.
---  * Keep Old Gus in the middle of the lens, zoomed in, for StareSeconds: the server is asked ("Stare") and plays the
+--  * Zoom to x10 or closer (PEEK.StareZoom) with Old Gus anywhere in the lens: the lens locks onto him for StareSeconds (2 s), then the server is asked ("Stare") and plays the
 --    rest (he looks around, turns, his head locks on to you, red eyes, then he runs). Once he runs, the view closes.
 --    He lives off to the EAST of the tower (PeekService, Config.PEEK.HomeBearing): you have to turn to find him.
 --  * "Caught": a short scene: black bars, the camera on his grin, his line, one big "🍪 Take" button. Take it and he
@@ -493,7 +493,7 @@ local function zoom(by: number)
 end
 
 local function gusInLens(cam: Camera): Model?
-	if fov > 20 then
+	if 70 / fov < P.StareZoom - 0.5 then -- only at x10 or closer (brother A: "specific zoom #")
 		return nil
 	end
 	for _, m in CollectionService:GetTagged("PeekGus") do
@@ -501,7 +501,7 @@ local function gusInLens(cam: Camera): Model?
 		if head and m:GetAttribute("State") == "Busy" then
 			local to = head.Position - cam.CFrame.Position
 			local ang = math.deg(math.acos(math.clamp(cam.CFrame.LookVector:Dot(to.Unit), -1, 1)))
-			if ang <= P.StareAngle * fov / 16 + 0.6 then
+			if ang <= fov * 0.42 then -- anywhere inside the lens
 				local params = RaycastParams.new()
 				params.FilterType = Enum.RaycastFilterType.Exclude
 				params.FilterDescendantsInstances = { player.Character :: Instance, m }
@@ -735,14 +735,22 @@ local function startScope(at: Vector3, look: Vector3)
 		-- Old Gus: stay on him a moment and he notices
 		if not asked then
 			local g = gusInLens(cam)
-			if g then
+			local head = g and g:FindFirstChild("Head") :: BasePart?
+			if head then
+				-- the lens locks onto him and glides to put him in the middle; 2 s of that and he notices you
+				local d = (head.Position - eye).Unit
+				local goalYaw = math.atan2(-d.X, -d.Z) - baseYaw
+				goalYaw = (goalYaw + math.pi) % (2 * math.pi) - math.pi
+				local f = 1 - math.exp(-dt * 3)
+				tYaw = math.clamp(tYaw + (goalYaw - tYaw) * f, -B.MaxYaw, B.MaxYaw)
+				tPitch = math.clamp(tPitch + (math.asin(d.Y) - tPitch) * f, B.MinPitch, B.MaxPitch)
 				stareTime += dt
 				if stareTime >= P.StareSeconds then
 					asked = true
 					peek:FireServer("Stare", g)
 				end
 			else
-				stareTime = math.max(0, stareTime - dt * 2)
+				stareTime = 0 -- looked away or zoomed out: start over
 			end
 		end
 	end))
