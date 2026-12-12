@@ -255,6 +255,8 @@ end
 -- Person bodies get Studio AI moves (C.Anims): a shamble, an idle sway, a wind-up during the Tell, a strike, a
 -- flinch, a dizzy sit when beaten and a "come here" taunt. Played on the server Animator, so every player sees them.
 local ANIM_SLOTS = { "Walk", "Idle", "WindUp", "Attack", "Flinch", "Dizzy", "Taunt" }
+-- Studio AI clip ids that did not load on this server: later spawns use their Old clip straight away (no 5 s freeze)
+local deadClips: { [string]: boolean } = {}
 
 local function animSpec(m: Mutant, slot: string): any
 	local stageA = m.def.Anims
@@ -309,15 +311,17 @@ local function playAnims(m: Mutant)
 		if spec then
 			local looped = slot == "Walk" or slot == "Idle"
 			local priority = if slot == "Walk" then Enum.AnimationPriority.Movement elseif slot == "Idle" then Enum.AnimationPriority.Idle else Enum.AnimationPriority.Action
-			local t = load(spec.Id, looped, priority)
+			local useOld = spec.Old ~= nil and deadClips[spec.Id] == true
+			local t = load(if useOld then spec.Old else spec.Id, looped, priority)
 			if t then
 				m.anims[slot] = t
 				-- a clip that never loads (e.g. not shared with this game) has Length 0: use the free Roblox one instead
-				if spec.Old then
+				if spec.Old and not useOld then
 					task.delay(C.AnimCheckSeconds, function()
 						if m.anims[slot] ~= t or t.Length > 0 or not m.model.Parent then
 							return
 						end
+						deadClips[spec.Id] = true
 						local old = load(spec.Old, looped, priority)
 						if old then
 							m.anims[slot] = old

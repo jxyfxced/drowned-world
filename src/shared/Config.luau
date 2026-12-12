@@ -1046,7 +1046,9 @@ local Config = {
 		-- Glowjaw (NightHunter.client): swims with an S-sway of Sway degrees; knocked back Back studs when hit.
 		Glowjaw = { Sway = 10, Back = 3, Seconds = 0.4 },
 		Folders = {
-			Mutants = { Calm = { "Idle" }, Tell = { "Tell" }, Alert = { "Chase", "Evolve" }, Attack = { "Strike", "Hits" } },
+			-- NoPersonIdle: MutantService plays their own idle scratch + taunt (MUTANTS.Anims); a client Action clip on top
+			-- would blend into the wind-up and strike and muddy the red tell
+			Mutants = { Calm = { "Idle" }, Tell = { "Tell" }, Alert = { "Chase", "Evolve" }, Attack = { "Strike", "Hits" }, NoPersonIdle = true },
 			Iguanas = { Calm = { "Idle" }, Tell = { "Hiss" }, Alert = { "Chase" }, Attack = { "Nips" } },
 			Dogs = { Calm = { "Idle", "Stay", "Follow" }, Tell = { "Growl" }, Alert = { "Chase" }, Attack = { "Bites" }, Dog = true,
 				Actions = { "Wag", "Sniff", "Sit", "Tilt", "Look", "Wag", "Scratch", "Sit" } },
