@@ -106,7 +106,6 @@ local SHORT: { [string]: string } = {
 	Mackerel = "Mackerel", SpeckledTrout = "Trout", Tuna = "Tuna", RedSnapper = "Snapper", SalsWrench = "Sal's Wrench",
 	GullTraining = "Gull Skill", MissingBoard = "Board", Planter = "Planter", RainCatcher = "Rain Catcher",
 	BarnacleArmor = "Armor", Spear = "Spear", -- fit a craft tile
-
 }
 
 -- What you do with it, in a few easy words (the bag shows it under the item; boss 2026-12-11 "usable or dropped").

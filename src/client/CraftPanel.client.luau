@@ -60,6 +60,13 @@ panel.Position = UDim2.fromScale(0.5, 0.53)
 panel.Size = UDim2.fromOffset(PANEL_W, PANEL_H)
 panel.Parent = gui
 
+-- Controller: the D-pad stays inside this panel (it doesn't wander to the HUD buttons behind it).
+panel.SelectionGroup = true
+panel.SelectionBehaviorUp = Enum.SelectionBehavior.Stop
+panel.SelectionBehaviorDown = Enum.SelectionBehavior.Stop
+panel.SelectionBehaviorLeft = Enum.SelectionBehavior.Stop
+panel.SelectionBehaviorRight = Enum.SelectionBehavior.Stop
+
 UiTheme.Skin(gui, panel, "Craft", "🔨", function()
 	gui.Enabled = false
 end)
@@ -297,7 +304,7 @@ craftButton.Text = "Craft"
 craftButton.Parent = detail
 UiTheme.Button(craftButton, "go")
 local craftHint = KeyHint.Chip(craftButton, Enum.KeyCode.Return, Enum.KeyCode.ButtonA, 24, 12)
-craftHint.Frame.Position = UDim2.fromOffset(6, 4)
+craftHint.Frame.Position = UDim2.fromOffset(-6, -6) -- on the corner, clear of "🔥 Level 3" / "Need more"
 
 -- Tiles --------------------------------------------------------------------------------------------------
 
@@ -385,13 +392,16 @@ for i, recipe in recipes do
 
 	local name = Instance.new("TextLabel")
 	name.Name = "Title"
-	name.Position = UDim2.fromOffset(3, TILE - 30)
-	name.Size = UDim2.new(1, -6, 0, 18)
+	name.Position = UDim2.fromOffset(3, TILE - 31)
+	name.Size = UDim2.new(1, -6, 0, 16) -- ends where the cost row starts
 	name.BackgroundTransparency = 1
-	name.TextTruncate = Enum.TextTruncate.AtEnd
+	name.TextScaled = true -- "Strong Floor", "Fence Gate" shrink a little instead of being cut off
 	name.Text = ItemInfo.Short(recipe.Name)
 	name.Parent = button
 	UiTheme.Text(name, 14)
+	local nameMax = Instance.new("UITextSizeConstraint")
+	nameMax.MaxTextSize = 14
+	nameMax.Parent = name
 
 	-- What it needs: a picture each with a small count, side by side.
 	local costRow = Instance.new("Frame")
