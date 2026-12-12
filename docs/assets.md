@@ -291,3 +291,12 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Deep Lights UFO (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "cute cartoon flying saucer UFO, shiny silver and teal hull, clear glass dome, ring of round colorful lights, hatch underneath ..." |
 | Old Toot (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "friendly cartoon tugboat character with a face, red and white hull with black tire bumpers ..." |
 | Neon jellyfish (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "giant cute cartoon jellyfish, round glowing pink and cyan bell dome with big friendly eyes ..." |
+
+### Blender models (A-AI), not uploaded yet
+Made in Blender 5.3 from scripts in `art/blender/` (re-run: `blender --background --factory-startup --python art/blender/<Name>_build.py -- <repo> <thumb dir>`).
+Upload files wait in `C:/Users/glory/Documents/SunnyBayUploads/` until asset:write is on. Bones and sizes: `art/blender/<Name>.json`.
+
+| Model | Files | Tris / bones | Size (studs) | Status |
+|---|---|---|---|---|
+| Deepling (skinned, real bones) | `Deepling.fbx`, `Deepling.png` (calm), `Deepling_Angry.png` (purple + red eyes, same UVs); source `art/blender/Deepling.blend` | 8788 tris, 1 mesh, 21 bones (Hips…Jaw, arms, legs, Fin_L/R) | 3.0 × 4.7 × 2.0 | Blender (A-AI), not uploaded yet |
+| Iggy Rex (skinned, real bones) | `IggyRex.fbx`, `IggyRex.png`; source `art/blender/IggyRex.blend` | 9520 body + 7936 limbs/tail + 1516 hard hat (rigid on Head), 28 bones (Jaw, Tongue, Dewlap, Pincer_L, Tail1-6) | 19.5 × 30.1 × 37.9 | Blender (A-AI), not uploaded yet |

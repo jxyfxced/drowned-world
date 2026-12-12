@@ -1,0 +1,666 @@
+{
+  "name": "IggyRex",
+  "size_studs": {
+    "width_x": 19.54,
+    "height_y": 30.14,
+    "depth_z": 37.91
+  },
+  "bones": [
+    {
+      "name": "Root",
+      "parent": null,
+      "head": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "tail": [
+        -0.0,
+        2.874,
+        0.0
+      ],
+      "head_blender": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "deform": false,
+      "role": "root at the feet; move/turn Iggy"
+    },
+    {
+      "name": "Hips",
+      "parent": "Root",
+      "head": [
+        -0.0,
+        9.101,
+        1.15
+      ],
+      "tail": [
+        -0.0,
+        12.454,
+        0.575
+      ],
+      "head_blender": [
+        0.0,
+        1.15,
+        9.101
+      ],
+      "deform": true,
+      "role": "pelvis"
+    },
+    {
+      "name": "Spine",
+      "parent": "Hips",
+      "head": [
+        -0.0,
+        12.454,
+        0.575
+      ],
+      "tail": [
+        -0.0,
+        15.807,
+        0.096
+      ],
+      "head_blender": [
+        0.0,
+        0.575,
+        12.454
+      ],
+      "deform": true,
+      "role": "belly"
+    },
+    {
+      "name": "Chest",
+      "parent": "Spine",
+      "head": [
+        -0.0,
+        15.807,
+        0.096
+      ],
+      "tail": [
+        -0.0,
+        18.969,
+        -0.479
+      ],
+      "head_blender": [
+        0.0,
+        0.096,
+        15.807
+      ],
+      "deform": true,
+      "role": "chest + vest; breathe/roar lean"
+    },
+    {
+      "name": "Neck",
+      "parent": "Chest",
+      "head": [
+        -0.0,
+        18.969,
+        -0.479
+      ],
+      "tail": [
+        -0.0,
+        21.076,
+        -1.437
+      ],
+      "head_blender": [
+        0.0,
+        -0.479,
+        18.969
+      ],
+      "deform": true,
+      "role": "neck"
+    },
+    {
+      "name": "Head",
+      "parent": "Neck",
+      "head": [
+        -0.0,
+        21.076,
+        -1.437
+      ],
+      "tail": [
+        -0.0,
+        27.686,
+        -1.437
+      ],
+      "head_blender": [
+        0.0,
+        -1.437,
+        21.076
+      ],
+      "deform": true,
+      "role": "head (the HardHat mesh rides this bone)"
+    },
+    {
+      "name": "Jaw",
+      "parent": "Head",
+      "head": [
+        -0.0,
+        21.737,
+        -0.115
+      ],
+      "tail": [
+        -0.0,
+        20.966,
+        -7.496
+      ],
+      "head_blender": [
+        0.0,
+        -0.115,
+        21.737
+      ],
+      "deform": true,
+      "role": "lower jaw; rotate on X to open (roar/snap)"
+    },
+    {
+      "name": "Tongue",
+      "parent": "Jaw",
+      "head": [
+        -0.0,
+        21.847,
+        -2.539
+      ],
+      "tail": [
+        -0.0,
+        22.068,
+        -7.056
+      ],
+      "head_blender": [
+        0.0,
+        -2.539,
+        21.847
+      ],
+      "deform": true,
+      "role": "tongue flick (rotate / scale on Y)"
+    },
+    {
+      "name": "Dewlap",
+      "parent": "Neck",
+      "head": [
+        -0.0,
+        20.693,
+        -2.299
+      ],
+      "tail": [
+        -0.0,
+        18.011,
+        -3.066
+      ],
+      "head_blender": [
+        0.0,
+        -2.299,
+        20.693
+      ],
+      "deform": true,
+      "role": "orange throat flap; wobble"
+    },
+    {
+      "name": "Tail1",
+      "parent": "Hips",
+      "head": [
+        -0.0,
+        9.197,
+        2.682
+      ],
+      "tail": [
+        -0.0,
+        6.706,
+        6.227
+      ],
+      "head_blender": [
+        0.0,
+        2.682,
+        9.197
+      ],
+      "deform": true,
+      "role": "tail segment 1 (1 = base); swish on Z"
+    },
+    {
+      "name": "Tail2",
+      "parent": "Tail1",
+      "head": [
+        -0.0,
+        6.706,
+        6.227
+      ],
+      "tail": [
+        -0.0,
+        3.832,
+        9.772
+      ],
+      "head_blender": [
+        0.0,
+        6.227,
+        6.706
+      ],
+      "deform": true,
+      "role": "tail segment 2 (1 = base); swish on Z"
+    },
+    {
+      "name": "Tail3",
+      "parent": "Tail2",
+      "head": [
+        -0.0,
+        3.832,
+        9.772
+      ],
+      "tail": [
+        -0.0,
+        1.916,
+        13.221
+      ],
+      "head_blender": [
+        0.0,
+        9.772,
+        3.832
+      ],
+      "deform": true,
+      "role": "tail segment 3 (1 = base); swish on Z"
+    },
+    {
+      "name": "Tail4",
+      "parent": "Tail3",
+      "head": [
+        -0.0,
+        1.916,
+        13.221
+      ],
+      "tail": [
+        -0.0,
+        1.198,
+        16.669
+      ],
+      "head_blender": [
+        0.0,
+        13.221,
+        1.916
+      ],
+      "deform": true,
+      "role": "tail segment 4 (1 = base); swish on Z"
+    },
+    {
+      "name": "Tail5",
+      "parent": "Tail4",
+      "head": [
+        -0.0,
+        1.198,
+        16.669
+      ],
+      "tail": [
+        -0.766,
+        0.814,
+        20.118
+      ],
+      "head_blender": [
+        0.0,
+        16.669,
+        1.198
+      ],
+      "deform": true,
+      "role": "tail segment 5 (1 = base); swish on Z"
+    },
+    {
+      "name": "Tail6",
+      "parent": "Tail5",
+      "head": [
+        -0.766,
+        0.814,
+        20.118
+      ],
+      "tail": [
+        -2.491,
+        0.575,
+        23.375
+      ],
+      "head_blender": [
+        0.766,
+        20.118,
+        0.814
+      ],
+      "deform": true,
+      "role": "tail segment 6 (1 = base); swish on Z"
+    },
+    {
+      "name": "UpperArm_L",
+      "parent": "Chest",
+      "head": [
+        -4.598,
+        18.202,
+        -0.192
+      ],
+      "tail": [
+        -6.706,
+        14.562,
+        -0.575
+      ],
+      "head_blender": [
+        4.598,
+        -0.192,
+        18.202
+      ],
+      "deform": true,
+      "role": "shoulder"
+    },
+    {
+      "name": "LowerArm_L",
+      "parent": "UpperArm_L",
+      "head": [
+        -6.706,
+        14.562,
+        -0.575
+      ],
+      "tail": [
+        -7.664,
+        12.837,
+        -3.64
+      ],
+      "head_blender": [
+        6.706,
+        -0.575,
+        14.562
+      ],
+      "deform": true,
+      "role": "elbow"
+    },
+    {
+      "name": "Hand_L",
+      "parent": "LowerArm_L",
+      "head": [
+        -7.664,
+        12.837,
+        -3.64
+      ],
+      "tail": [
+        -8.143,
+        12.646,
+        -10.346
+      ],
+      "head_blender": [
+        7.664,
+        -3.64,
+        12.837
+      ],
+      "deform": true,
+      "role": "crab claw body + top (fixed) finger"
+    },
+    {
+      "name": "Pincer_L",
+      "parent": "Hand_L",
+      "head": [
+        -7.999,
+        11.783,
+        -8.239
+      ],
+      "tail": [
+        -8.335,
+        11.113,
+        -12.454
+      ],
+      "head_blender": [
+        7.999,
+        -8.239,
+        11.783
+      ],
+      "deform": true,
+      "role": "claw bottom finger; rotate on X to open/snap"
+    },
+    {
+      "name": "UpperLeg_L",
+      "parent": "Hips",
+      "head": [
+        -3.257,
+        9.58,
+        0.958
+      ],
+      "tail": [
+        -4.215,
+        5.365,
+        -1.533
+      ],
+      "head_blender": [
+        3.257,
+        0.958,
+        9.58
+      ],
+      "deform": true,
+      "role": "hip"
+    },
+    {
+      "name": "LowerLeg_L",
+      "parent": "UpperLeg_L",
+      "head": [
+        -4.215,
+        5.365,
+        -1.533
+      ],
+      "tail": [
+        -4.024,
+        1.245,
+        0.383
+      ],
+      "head_blender": [
+        4.215,
+        -1.533,
+        5.365
+      ],
+      "deform": true,
+      "role": "knee"
+    },
+    {
+      "name": "Foot_L",
+      "parent": "LowerLeg_L",
+      "head": [
+        -4.024,
+        1.245,
+        0.383
+      ],
+      "tail": [
+        -4.215,
+        0.383,
+        -3.64
+      ],
+      "head_blender": [
+        4.024,
+        0.383,
+        1.245
+      ],
+      "deform": true,
+      "role": "foot"
+    },
+    {
+      "name": "UpperArm_R",
+      "parent": "Chest",
+      "head": [
+        4.598,
+        18.202,
+        -0.192
+      ],
+      "tail": [
+        6.706,
+        14.562,
+        -0.575
+      ],
+      "head_blender": [
+        -4.598,
+        -0.192,
+        18.202
+      ],
+      "deform": true,
+      "role": "shoulder"
+    },
+    {
+      "name": "LowerArm_R",
+      "parent": "UpperArm_R",
+      "head": [
+        6.706,
+        14.562,
+        -0.575
+      ],
+      "tail": [
+        7.281,
+        13.029,
+        -3.64
+      ],
+      "head_blender": [
+        -6.706,
+        -0.575,
+        14.562
+      ],
+      "deform": true,
+      "role": "elbow"
+    },
+    {
+      "name": "Hand_R",
+      "parent": "LowerArm_R",
+      "head": [
+        7.281,
+        13.029,
+        -3.64
+      ],
+      "tail": [
+        7.568,
+        12.071,
+        -6.131
+      ],
+      "head_blender": [
+        -7.281,
+        -3.64,
+        13.029
+      ],
+      "deform": true,
+      "role": "lizard hand"
+    },
+    {
+      "name": "UpperLeg_R",
+      "parent": "Hips",
+      "head": [
+        3.257,
+        9.58,
+        0.958
+      ],
+      "tail": [
+        4.215,
+        5.365,
+        -1.533
+      ],
+      "head_blender": [
+        -3.257,
+        0.958,
+        9.58
+      ],
+      "deform": true,
+      "role": "hip"
+    },
+    {
+      "name": "LowerLeg_R",
+      "parent": "UpperLeg_R",
+      "head": [
+        4.215,
+        5.365,
+        -1.533
+      ],
+      "tail": [
+        4.024,
+        1.245,
+        0.383
+      ],
+      "head_blender": [
+        -4.215,
+        -1.533,
+        5.365
+      ],
+      "deform": true,
+      "role": "knee"
+    },
+    {
+      "name": "Foot_R",
+      "parent": "LowerLeg_R",
+      "head": [
+        4.024,
+        1.245,
+        0.383
+      ],
+      "tail": [
+        4.215,
+        0.383,
+        -3.64
+      ],
+      "head_blender": [
+        -4.024,
+        0.383,
+        1.245
+      ],
+      "deform": true,
+      "role": "foot"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "IggyRex_Body",
+      "tris": 9520,
+      "verts": 4842,
+      "max_influences": 4,
+      "bones_used": [
+        "Hips",
+        "Spine",
+        "Chest",
+        "Neck",
+        "Head",
+        "Jaw",
+        "Tongue",
+        "Dewlap",
+        "Tail1",
+        "Tail2",
+        "Tail3",
+        "Tail4",
+        "Tail5"
+      ]
+    },
+    {
+      "name": "IggyRex_Limbs",
+      "tris": 7936,
+      "verts": 4050,
+      "max_influences": 4,
+      "bones_used": [
+        "Hips",
+        "Chest",
+        "Tail1",
+        "Tail2",
+        "Tail3",
+        "Tail4",
+        "Tail5",
+        "Tail6",
+        "UpperArm_L",
+        "LowerArm_L",
+        "Hand_L",
+        "Pincer_L",
+        "UpperLeg_L",
+        "LowerLeg_L",
+        "Foot_L",
+        "UpperArm_R",
+        "LowerArm_R",
+        "Hand_R",
+        "UpperLeg_R",
+        "LowerLeg_R",
+        "Foot_R"
+      ]
+    },
+    {
+      "name": "IggyRex_HardHat",
+      "tris": 1516,
+      "verts": 779,
+      "max_influences": 1,
+      "bones_used": [
+        "Head"
+      ]
+    }
+  ],
+  "tris": 18972,
+  "texture": {
+    "main": "IggyRex.png",
+    "size_px": 1024
+  },
+  "coords": "head/tail in studs, Roblox space of the imported rig (root at feet, Y up, front -Z, character's left = -X); head_blender = source file coords (front -Y, Z up, left = +X)",
+  "notes": "Day-100 boss Iggy Rex (Rex Marlow, story.md): giant green iguana-man standing on two legs, dented orange hard hat with REX label, torn orange Deepwell vest with reflective stripes, moustache, orange throat flap (Dewlap bone), goofy yellow eyes, orange crab-shell plates down the back and tail, one big red crab claw on the left arm (Pincer_L opens on its X axis). Three meshes, all skinned to the same armature: IggyRex_Body (torso, head, vest, back plates), IggyRex_Limbs (arms, claw, legs, tail), IggyRex_HardHat (rigid: every vertex 100% Head, so it rides the Head bone like a parented part; can be dropped in the game when he loses his hat). Weights: distance-to-bone falloff per part, max 4 influences, normalized. File unit 1 = 1 stud (set Scale Unit to Stud in the 3D Importer if the size is off). Weak-spot parts stay real tagged parts in the game."
+}

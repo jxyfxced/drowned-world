@@ -1,0 +1,491 @@
+{
+  "name": "Deepling",
+  "size_studs": {
+    "width_x": 3.0,
+    "height_y": 4.71,
+    "depth_z": 1.97
+  },
+  "bones": [
+    {
+      "name": "Root",
+      "parent": null,
+      "head": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "tail": [
+        -0.0,
+        0.6,
+        0.0
+      ],
+      "head_blender": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "deform": false,
+      "role": "root at the feet; move/turn the whole Deepling"
+    },
+    {
+      "name": "Hips",
+      "parent": "Root",
+      "head": [
+        -0.0,
+        1.35,
+        0.02
+      ],
+      "tail": [
+        -0.0,
+        1.8,
+        0.02
+      ],
+      "head_blender": [
+        0.0,
+        0.02,
+        1.35
+      ],
+      "deform": true,
+      "role": "pelvis; bob and sway"
+    },
+    {
+      "name": "Spine",
+      "parent": "Hips",
+      "head": [
+        -0.0,
+        1.8,
+        0.02
+      ],
+      "tail": [
+        -0.0,
+        2.25,
+        0.0
+      ],
+      "head_blender": [
+        0.0,
+        0.02,
+        1.8
+      ],
+      "deform": true,
+      "role": "belly bend"
+    },
+    {
+      "name": "Chest",
+      "parent": "Spine",
+      "head": [
+        -0.0,
+        2.25,
+        0.0
+      ],
+      "tail": [
+        -0.0,
+        2.7,
+        -0.04
+      ],
+      "head_blender": [
+        0.0,
+        0.0,
+        2.25
+      ],
+      "deform": true,
+      "role": "chest/shoulders; breathing"
+    },
+    {
+      "name": "Neck",
+      "parent": "Chest",
+      "head": [
+        -0.0,
+        2.7,
+        -0.04
+      ],
+      "tail": [
+        -0.0,
+        2.95,
+        -0.08
+      ],
+      "head_blender": [
+        0.0,
+        -0.04,
+        2.7
+      ],
+      "deform": true,
+      "role": "neck"
+    },
+    {
+      "name": "Head",
+      "parent": "Neck",
+      "head": [
+        -0.0,
+        2.95,
+        -0.08
+      ],
+      "tail": [
+        -0.0,
+        4.35,
+        -0.08
+      ],
+      "head_blender": [
+        0.0,
+        -0.08,
+        2.95
+      ],
+      "deform": true,
+      "role": "head tilt / look"
+    },
+    {
+      "name": "Jaw",
+      "parent": "Head",
+      "head": [
+        -0.0,
+        3.25,
+        0.15
+      ],
+      "tail": [
+        -0.0,
+        3.05,
+        -0.85
+      ],
+      "head_blender": [
+        0.0,
+        0.15,
+        3.25
+      ],
+      "deform": true,
+      "role": "lower jaw; rotate on X to open the mouth"
+    },
+    {
+      "name": "Fin_L",
+      "parent": "Head",
+      "head": [
+        -0.78,
+        3.78,
+        0.05
+      ],
+      "tail": [
+        -1.45,
+        4.3,
+        0.25
+      ],
+      "head_blender": [
+        0.78,
+        0.05,
+        3.78
+      ],
+      "deform": true,
+      "role": "ear fin; flap/wiggle"
+    },
+    {
+      "name": "UpperArm_L",
+      "parent": "Chest",
+      "head": [
+        -0.6,
+        2.55,
+        0.0
+      ],
+      "tail": [
+        -0.92,
+        1.95,
+        0.02
+      ],
+      "head_blender": [
+        0.6,
+        0.0,
+        2.55
+      ],
+      "deform": true,
+      "role": "shoulder"
+    },
+    {
+      "name": "LowerArm_L",
+      "parent": "UpperArm_L",
+      "head": [
+        -0.92,
+        1.95,
+        0.02
+      ],
+      "tail": [
+        -1.05,
+        1.4,
+        -0.18
+      ],
+      "head_blender": [
+        0.92,
+        0.02,
+        1.95
+      ],
+      "deform": true,
+      "role": "elbow"
+    },
+    {
+      "name": "Hand_L",
+      "parent": "LowerArm_L",
+      "head": [
+        -1.05,
+        1.4,
+        -0.18
+      ],
+      "tail": [
+        -1.12,
+        0.95,
+        -0.32
+      ],
+      "head_blender": [
+        1.05,
+        -0.18,
+        1.4
+      ],
+      "deform": true,
+      "role": "webbed hand"
+    },
+    {
+      "name": "UpperLeg_L",
+      "parent": "Hips",
+      "head": [
+        -0.36,
+        1.4,
+        0.02
+      ],
+      "tail": [
+        -0.4,
+        0.78,
+        0.0
+      ],
+      "head_blender": [
+        0.36,
+        0.02,
+        1.4
+      ],
+      "deform": true,
+      "role": "hip"
+    },
+    {
+      "name": "LowerLeg_L",
+      "parent": "UpperLeg_L",
+      "head": [
+        -0.4,
+        0.78,
+        0.0
+      ],
+      "tail": [
+        -0.42,
+        0.24,
+        0.06
+      ],
+      "head_blender": [
+        0.4,
+        0.0,
+        0.78
+      ],
+      "deform": true,
+      "role": "knee"
+    },
+    {
+      "name": "Foot_L",
+      "parent": "LowerLeg_L",
+      "head": [
+        -0.42,
+        0.24,
+        0.06
+      ],
+      "tail": [
+        -0.46,
+        0.07,
+        -0.5
+      ],
+      "head_blender": [
+        0.42,
+        0.06,
+        0.24
+      ],
+      "deform": true,
+      "role": "flipper foot"
+    },
+    {
+      "name": "Fin_R",
+      "parent": "Head",
+      "head": [
+        0.78,
+        3.78,
+        0.05
+      ],
+      "tail": [
+        1.45,
+        4.3,
+        0.25
+      ],
+      "head_blender": [
+        -0.78,
+        0.05,
+        3.78
+      ],
+      "deform": true,
+      "role": "ear fin; flap/wiggle"
+    },
+    {
+      "name": "UpperArm_R",
+      "parent": "Chest",
+      "head": [
+        0.6,
+        2.55,
+        0.0
+      ],
+      "tail": [
+        0.92,
+        1.95,
+        0.02
+      ],
+      "head_blender": [
+        -0.6,
+        0.0,
+        2.55
+      ],
+      "deform": true,
+      "role": "shoulder"
+    },
+    {
+      "name": "LowerArm_R",
+      "parent": "UpperArm_R",
+      "head": [
+        0.92,
+        1.95,
+        0.02
+      ],
+      "tail": [
+        1.05,
+        1.4,
+        -0.18
+      ],
+      "head_blender": [
+        -0.92,
+        0.02,
+        1.95
+      ],
+      "deform": true,
+      "role": "elbow"
+    },
+    {
+      "name": "Hand_R",
+      "parent": "LowerArm_R",
+      "head": [
+        1.05,
+        1.4,
+        -0.18
+      ],
+      "tail": [
+        1.12,
+        0.95,
+        -0.32
+      ],
+      "head_blender": [
+        -1.05,
+        -0.18,
+        1.4
+      ],
+      "deform": true,
+      "role": "webbed hand"
+    },
+    {
+      "name": "UpperLeg_R",
+      "parent": "Hips",
+      "head": [
+        0.36,
+        1.4,
+        0.02
+      ],
+      "tail": [
+        0.4,
+        0.78,
+        0.0
+      ],
+      "head_blender": [
+        -0.36,
+        0.02,
+        1.4
+      ],
+      "deform": true,
+      "role": "hip"
+    },
+    {
+      "name": "LowerLeg_R",
+      "parent": "UpperLeg_R",
+      "head": [
+        0.4,
+        0.78,
+        0.0
+      ],
+      "tail": [
+        0.42,
+        0.24,
+        0.06
+      ],
+      "head_blender": [
+        -0.4,
+        0.0,
+        0.78
+      ],
+      "deform": true,
+      "role": "knee"
+    },
+    {
+      "name": "Foot_R",
+      "parent": "LowerLeg_R",
+      "head": [
+        0.42,
+        0.24,
+        0.06
+      ],
+      "tail": [
+        0.46,
+        0.07,
+        -0.5
+      ],
+      "head_blender": [
+        -0.42,
+        0.06,
+        0.24
+      ],
+      "deform": true,
+      "role": "flipper foot"
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Deepling",
+      "tris": 8788,
+      "verts": 4486,
+      "max_influences": 3,
+      "bones_used": [
+        "Hips",
+        "Spine",
+        "Chest",
+        "Neck",
+        "Head",
+        "Jaw",
+        "Fin_L",
+        "UpperArm_L",
+        "LowerArm_L",
+        "Hand_L",
+        "UpperLeg_L",
+        "LowerLeg_L",
+        "Foot_L",
+        "Fin_R",
+        "UpperArm_R",
+        "LowerArm_R",
+        "Hand_R",
+        "UpperLeg_R",
+        "LowerLeg_R",
+        "Foot_R"
+      ]
+    }
+  ],
+  "tris": 8788,
+  "texture": {
+    "main": "Deepling.png",
+    "alt": [
+      "Deepling_Angry.png"
+    ],
+    "size_px": 512
+  },
+  "coords": "head/tail in studs, Roblox space of the imported rig (root at feet, Y up, front -Z, character's left = -X); head_blender = source file coords (front -Y, Z up, left = +X)",
+  "notes": "Small friendly-creepy fish-person. Calm texture Deepling.png (mint/teal, rosy cheeks, yellow eyes); Deepling_Angry.png has the same UV layout (purple skin, red slit eyes) for the 'purple = attacking' swap. Pose bones by name with Bone.Transform; Jaw opens on its X axis, Fin_L/R flap, Root is not deforming. Weights: distance-to-bone falloff per body part (each part lists the bones it may follow), max 4 influences, normalized. Import: 3D Importer, rig type R15-like custom; file unit 1 = 1 stud (set Scale Unit to Stud if the size is off)."
+}
