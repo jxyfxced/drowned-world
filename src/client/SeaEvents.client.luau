@@ -91,7 +91,7 @@ end
 local function nearestColdIguana(): Vector3?
 	local folder = workspace:FindFirstChild("Iguanas")
 	local root = myRoot()
-	local best, bestD = nil, math.huge
+	local best: Vector3?, bestD = nil, math.huge
 	if folder and root then
 		for _, m in folder:GetChildren() do
 			if m:IsA("Model") and m:GetAttribute("Cold") == true then
@@ -134,7 +134,8 @@ local current: string? = nil
 local tint: ColorCorrectionEffect? = nil
 local snow: Part? = nil
 local gulls: { { parts: { BasePart }, offs: { CFrame }, hinge: { CFrame }, phase: number, r: number, h: number, speed: number } } = {}
-local gullParts: { BasePart } = {}
+local gullParts: { BasePart } = {} -- every gull part in step order (body, left wing, right wing per gull)
+local gullCfs: { CFrame } = {} -- reused each frame for BulkMoveTo (no new tables per frame)
 local gullFolder: Folder? = nil
 local puffs: { [Model]: ParticleEmitter } = {}
 local frost: { [Model]: BillboardGui } = {}
@@ -196,6 +197,7 @@ local function clearGulls()
 		gullFolder = nil
 	end
 	gullParts = {}
+	gullCfs = {}
 	gulls = {}
 end
 
@@ -388,25 +390,24 @@ local function step(_dt: number)
 			buildGulls()
 		end
 		if spot and #gulls > 0 then
-			local list: { BasePart } = {}
-			local cfs: { CFrame } = {}
+			local n = 0
 			for _, g in gulls do
 				local a = now * g.speed + g.phase
 				local pos = Vector3.new(spot.X + math.cos(a) * g.r, SURFACE + g.h + math.sin(now * 0.7 + g.phase) * 1.5, spot.Z + math.sin(a) * g.r)
 				local tangent = Vector3.new(-math.sin(a), 0, math.cos(a))
 				local body = CFrame.lookAt(pos, pos + tangent) * CFrame.Angles(0, 0, math.rad(-25)) -- banking into the circle
 				local flap = math.sin(now * 9 + g.phase * 3) * 0.6
-				for i, p in g.parts do
-					table.insert(list, p)
+				for i = 1, #g.parts do
+					n += 1
 					if i == 1 then
-						table.insert(cfs, body)
+						gullCfs[n] = body
 					else
 						local side = if i == 2 then -1 else 1
-						table.insert(cfs, body * g.hinge[i] * CFrame.Angles(0, 0, -side * flap) * g.offs[i])
+						gullCfs[n] = body * g.hinge[i] * CFrame.Angles(0, 0, -side * flap) * g.offs[i]
 					end
 				end
 			end
-			workspace:BulkMoveTo(list, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+			workspace:BulkMoveTo(gullParts, gullCfs, Enum.BulkMoveMode.FireCFrameChanged)
 			if now >= nextCall then
 				nextCall = now + math.random(25, 45) / 10
 				Audio.Play("Gull", spot + Vector3.new(0, 18, 0), 0.9 + math.random() * 0.3)

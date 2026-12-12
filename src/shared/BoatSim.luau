@@ -22,9 +22,34 @@ local BoatSim = {}
 
 -- An oil slick on the water (SeaEventsService "OilSlick"; parts tagged "OilSlick" with attributes Radius and Mult)
 -- drags the hull: the top speed there is Mult of the normal one. 1 = no slick here.
+-- The tagged parts are kept in a list by signals (Step runs every frame: no GetTagged table each time).
+local slicks: { Instance } = {}
+local slicksWatched = false
+local function watchSlicks()
+	slicksWatched = true
+	slicks = CollectionService:GetTagged("OilSlick")
+	CollectionService:GetInstanceAddedSignal("OilSlick"):Connect(function(inst: Instance)
+		if not table.find(slicks, inst) then
+			table.insert(slicks, inst)
+		end
+	end)
+	CollectionService:GetInstanceRemovedSignal("OilSlick"):Connect(function(inst: Instance)
+		local i = table.find(slicks, inst)
+		if i then
+			table.remove(slicks, i)
+		end
+	end)
+end
+
 function BoatSim.SlickMult(pos: Vector3): number
+	if not slicksWatched then
+		watchSlicks()
+	end
+	if #slicks == 0 then
+		return 1
+	end
 	local mult = 1
-	for _, slick in CollectionService:GetTagged("OilSlick") do
+	for _, slick in slicks do
 		if slick:IsA("BasePart") then
 			local r = slick:GetAttribute("Radius")
 			local m = slick:GetAttribute("Mult")

@@ -97,14 +97,29 @@ local function traderSpot(raft: Model): Vector3
 	return coreOf(raft) + flat(Config.TRADER_BOAT_OFFSET)
 end
 
--- A random spot on the water round the raft, clear of the trader's boat and of `taken` spots.
+-- How far the raft's deck reaches from its core, in any direction (a grown raft is up to ~70 studs across each way):
+-- event spots are measured from here, so nothing rises, drifts or stops inside the raft.
+local function raftReach(raft: Model): number
+	local core = coreOf(raft)
+	local reach = 0
+	for _, child in raft:GetChildren() do
+		if child:IsA("BasePart") and typeof(child:GetAttribute("GridX")) == "number" then
+			reach = math.max(reach, flat(child.Position - core).Magnitude)
+		end
+	end
+	return reach + Config.RAFT_CELL_SIZE * 0.75
+end
+
+-- A random spot on the water round the raft (ring = studs out from the raft's edge), clear of the trader's boat and
+-- of `taken` spots.
 local function ringSpot(raft: Model, ring: { number }, taken: { Vector3 }?, clear: number?): Vector3
 	local core = coreOf(raft)
 	local trader = traderSpot(raft)
-	local best = core + Vector3.new(ring[2], 0, 0)
+	local edge = raftReach(raft)
+	local best = core + Vector3.new(edge + ring[2], 0, 0)
 	for _ = 1, 16 do
 		local a = rng:NextNumber(0, math.pi * 2)
-		local at = core + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(ring[1], ring[2])
+		local at = core + Vector3.new(math.cos(a), 0, math.sin(a)) * (edge + rng:NextNumber(ring[1], ring[2]))
 		local ok = (at - trader).Magnitude > 28
 		for _, other in taken or {} do
 			if (at - other).Magnitude < (clear or 20) then
@@ -352,7 +367,7 @@ local function runColdSnap(ctx: Ctx)
 	IguanaService.SetCold(isColdAt, onColdCatch)
 	-- an iced-over bit of roof drifts close with two stiff iguanas on it
 	partCount += 1
-	local at = ringSpot(ctx.raft, { 26, 40 })
+	local at = ringSpot(ctx.raft, { 12, 24 })
 	local float = Instance.new("Model")
 	float.Name = "IceRoof_" .. partCount
 	local deck = part(float, "Deck", Vector3.new(12, 1, 9), CFrame.new(at.X, SURFACE + 0.3, at.Z) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), Color3.fromRGB(150, 110, 90), Enum.Material.WoodPlanks, true)
@@ -430,7 +445,7 @@ local function buildHouse(): (Model, { [string]: BasePart })
 	local ladder = Instance.new("TrussPart")
 	ladder.Name = "Ladder"
 	ladder.Size = Vector3.new(2, 8, 2)
-	ladder.CFrame = CFrame.new(W / 2 - 1, -3.5, D / 2 + 2)
+	ladder.CFrame = CFrame.new(6, -3.5, D / 2 + 4) -- beside the porch: climb up, step onto it
 	ladder.Color = trim
 	ladder.Anchored = true
 	ladder.CanTouch = false
@@ -466,7 +481,8 @@ local function runDriftHouse(ctx: Ctx)
 		side = -side -- stop on the side away from the trader's boat
 	end
 	local deckY = SURFACE + 1.3
-	local stopAt = Vector3.new(core.X, deckY, core.Z) + side * H.Stop
+	-- Stop = studs from the raft's edge to the house's centre (the porch and ramp reach ~24 studs toward the raft)
+	local stopAt = Vector3.new(core.X, deckY, core.Z) + side * (raftReach(ctx.raft) + H.Stop)
 	local from = stopAt - dir * H.From
 	local function face(p: Vector3): CFrame
 		return CFrame.lookAt(p, p + side) -- -Z away from the raft, so the porch (+Z) faces it
@@ -571,10 +587,11 @@ end
 
 -- Jelly bloom --------------------------------------------------------------------------------------------------------
 
-local function spawnJelly(ctx: Ctx): BasePart?
+local function spawnJelly(ctx: Ctx, edge: number): BasePart?
 	local J = E.JellyBloom
 	local a = rng:NextNumber(0, math.pi * 2)
-	local ok, jelly = pcall(DebrisService.Spawn, ctx.raft, "Jelly", Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(J.Ring[1], J.Ring[2]))
+	local out = edge + rng:NextNumber(J.Ring[1], J.Ring[2]) -- out from the raft's edge (never under the deck)
+	local ok, jelly = pcall(DebrisService.Spawn, ctx.raft, "Jelly", Vector3.new(math.cos(a), 0, math.sin(a)) * out)
 	if not ok or typeof(jelly) ~= "Instance" or not jelly:IsA("BasePart") then
 		return nil
 	end
@@ -631,6 +648,8 @@ local function runJellyBloom(ctx: Ctx)
 	local jellies: { BasePart } = {}
 	local lastSting: { [Player]: number } = {}
 	marker(ctx, coreOf(ctx.raft))
+	local edge = raftReach(ctx.raft)
+	local spawned = 0 -- capped (MaxSpawns): caught jellies come back, but not forever (no coin farm)
 	local nextFill = 0
 	while ctx.alive() do
 		local now = os.clock()
@@ -641,9 +660,10 @@ local function runJellyBloom(ctx: Ctx)
 					table.remove(jellies, i)
 				end
 			end
-			if #jellies < J.Count then
-				local j = spawnJelly(ctx)
+			if #jellies < J.Count and spawned < J.MaxSpawns then
+				local j = spawnJelly(ctx, edge)
 				if j then
+					spawned += 1
 					table.insert(jellies, j)
 				end
 			end
@@ -651,7 +671,7 @@ local function runJellyBloom(ctx: Ctx)
 		-- stings: a swimmer (not on the deck) touching a jelly
 		for _, player in ctx.members() do
 			local root, hum = rootOf(player)
-			if root and hum and root.Position.Y < SURFACE + 2.2 and player:GetAttribute("Dodging") ~= true
+			if root and hum and hum.SeatPart == nil and root.Position.Y < SURFACE + 2.2 and player:GetAttribute("Dodging") ~= true
 				and now - (lastSting[player] or 0) >= J.StingCooldown then
 				for _, j in jellies do
 					if j.Parent and j:GetAttribute("HookedBy") == nil and (j.Position - root.Position).Magnitude <= J.StingRange then
@@ -725,11 +745,12 @@ local function runOilSlick(ctx: Ctx)
 	local O = E.OilSlick
 	local core = coreOf(ctx.raft)
 	local dir = currentDirection()
+	local edge = raftReach(ctx.raft) -- Start / Closest / SafeGap are measured from the raft's edge
 	local wobble = Vector3.new(-dir.Z, 0, dir.X) * rng:NextNumber(-30, 30)
-	local start = core - dir * O.Start + wobble
+	local start = core - dir * (edge + O.Start) + wobble
 	local toward = flat(core - start)
 	toward = if toward.Magnitude > 1e-3 then toward.Unit else dir
-	local stop = core - toward * O.Closest
+	local stop = core - toward * (edge + O.Closest)
 	local m = Instance.new("Model")
 	m.Name = "OilSlick"
 	local flatDisc = CFrame.Angles(0, 0, math.pi / 2) -- a cylinder lies with its round face up
@@ -768,7 +789,7 @@ local function runOilSlick(ctx: Ctx)
 			return
 		end
 		lit = true
-		local gapToRaft = flat(center - core).Magnitude - radius
+		local gapToRaft = flat(center - core).Magnitude - radius - edge
 		local safe = gapToRaft >= O.SafeGap
 		ctx.tell("Flash", center, radius, safe)
 		if safe then
@@ -836,12 +857,15 @@ function SeaEventsService.LogText(kind: string): string?
 	return k and k.log
 end
 
--- Waits until the event's hour (only the jelly bloom has one: dusk), while alive() stays true.
+-- Waits until the event's hour (only the jelly bloom has one: dusk), while alive() stays true. Never longer than a
+-- day (a place without the day cycle, e.g. a test place, still gets its bloom instead of blocking every event).
 function SeaEventsService.WaitForStart(kind: string, alive: () -> boolean)
 	if kind ~= "JellyBloom" then
 		return
 	end
-	while alive() and workspace:GetAttribute("IsNight") ~= true and Lighting.ClockTime < E.JellyBloom.DuskClock do
+	local giveUp = os.clock() + Config.DAY_SECONDS
+	while alive() and os.clock() < giveUp and workspace:GetAttribute("IsNight") ~= true
+		and Lighting.ClockTime < E.JellyBloom.DuskClock do
 		task.wait(1)
 	end
 end

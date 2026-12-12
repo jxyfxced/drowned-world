@@ -2184,11 +2184,13 @@ local Config = {
 		Small = { Fog = 1, Storm = 1, LowTide = 1, ColdSnap = 1, RadioCall = 1, JellyBloom = 1, Gulls = 1, OilSlick = 1 },
 		Big = { Tanker = 1, DriftHouse = 1 },
 		RewardRaftReach = 400, -- studs: crewmates further than this from the raft core get no share of a crew reward
+		-- Every "Ring" / Stop / Start / Closest below is studs out from the raft's EDGE (SeaEventsService.raftReach), so
+		-- nothing rises, stops or spawns under a big raft.
 		-- Low tide morning: the sea pulls back and drowned things rise a bit out of the water, each with a loot sack.
 		LowTide = {
 			Seconds = 100,
 			Spots = 4, -- things that rise (car roof, house roof, bus stop...)
-			Ring = { 30, 70 }, -- studs from the raft core
+			Ring = { 12, 45 }, -- studs out from the raft's edge
 			Rise = 5, -- studs they come up
 			RiseSeconds = 8,
 			Loot = { { Scrap = 2 }, { Plastic = 2, Coins = 3 }, { Rope = 1 }, { Coins = 6 } }, -- one table per spot, in turn
@@ -2207,8 +2209,8 @@ local Config = {
 			InSeconds = 25, -- drifting in
 			SinkSeconds = 35, -- the last seconds it sinks
 			From = 170, -- studs up-current where it appears
-			Stop = 60, -- studs from the raft core where it stops
-			SinkDepth = 14, -- studs it goes down before it is gone
+			Stop = 32, -- studs from the raft's edge to the house's centre where it stops (porch + ramp reach ~24 of them)
+			SinkDepth = 24, -- studs it goes down before it is gone (deeper than the house is tall: the roof goes under)
 			SearchSeconds = 1, -- hold the Search prompt this long
 			Rooms = { -- one search spot per room
 				{ Name = "Fridge", Loot = { Coins = 8, Plastic = 2 } },
@@ -2219,14 +2221,15 @@ local Config = {
 		-- Radio call: the raft radio crackles, a stranded helper calls from out at sea (CampService.Strand).
 		RadioCall = {
 			Seconds = 150, -- the call and its marker last this long (the helper waits on after it, on the MISSING board)
-			Ring = { 120, 180 }, -- studs from the raft core
+			Ring = { 100, 160 }, -- studs out from the raft's edge
 		},
 		-- Jelly bloom (at dusk): glowing jellyfish drift round the raft. Touching one stings; hook or net them.
 		JellyBloom = {
 			Seconds = 100,
 			DuskClock = 16.6, -- waits for this hour (Lighting.ClockTime) before the warning
 			Count = 8, -- jellies out at once
-			Ring = { 14, 40 }, -- studs from the raft core they appear
+			Ring = { 4, 26 }, -- studs out from the raft's edge where they appear
+			MaxSpawns = 16, -- jellies in one bloom at most (caught ones come back until then)
 			StingRange = 3.5, -- studs from a jelly: a swimmer is stung
 			StingDamage = 4,
 			StingCooldown = 1.5, -- seconds between stings on one player
@@ -2236,7 +2239,7 @@ local Config = {
 		-- Gulls circling: a flock circles one spot; under the water there sits a crate.
 		Gulls = {
 			Seconds = 100,
-			Ring = { 60, 110 },
+			Ring = { 40, 90 }, -- studs out from the raft's edge
 			Depth = 4, -- studs under the surface the crate sits
 			Loot = { Coins = 10, Scrap = 2, Rope = 1 }, -- everyone on the raft gets it
 			Birds = 6, -- (client) gulls in the flock; half in LiteMode
@@ -2244,11 +2247,11 @@ local Config = {
 		-- Oil on the water: a dark slick drifts at the raft. Boats are slow in it. Light it far away (needs a Torch).
 		OilSlick = {
 			Seconds = 100,
-			Start = 110, -- studs from the raft core where it appears (up-current)
-			Closest = 40, -- it drifts toward the raft but stops this far from the core
+			Start = 110, -- studs out from the raft's edge where it appears (up-current)
+			Closest = 30, -- it drifts toward the raft but its centre stops this far out from the raft's edge
 			Radius = { 10, 28 }, -- studs: it spreads from the first to the second over the event
 			Mult = 0.45, -- boat top speed inside it (BoatSim.SlickMult)
-			SafeGap = 30, -- studs between the slick's edge and the raft core needed for a safe flash
+			SafeGap = 30, -- studs between the slick's edge and the raft's edge needed for a safe flash
 			FlareDamage = 25, -- lit too close: every raft piece within the flash takes this
 			Coins = 12, -- lit safely: everyone on the raft gets this
 			Needs = "Torch", -- the item you need in your bag to light it

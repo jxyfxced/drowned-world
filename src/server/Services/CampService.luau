@@ -712,6 +712,18 @@ function CampService.Rebuild(raft: Model, missing: string)
 				table.insert(list, camp)
 				table.insert(kept, `{who}:{place}`)
 			end
+		elseif helper and place == "Radio" then
+			-- stranded by a radio call (Strand): out at sea again, on a new spot round the raft
+			local ox, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
+			if typeof(ox) == "number" and typeof(oz) == "number" then
+				local a = rng:NextNumber(0, math.pi * 2)
+				local at = Vector3.new(ox, 0, oz) + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(150, 200)
+				local camp = buildCamp(raft, { Name = "Radio" }, helper, at)
+				if camp then
+					table.insert(list, camp)
+					table.insert(kept, `{who}:Radio`)
+				end
+			end
 		end
 	end
 	camps[raft] = list
@@ -732,16 +744,33 @@ function CampService.Strand(raft: Model, at: Vector3): Model?
 			have[name] = true
 		end
 	end
-	local spare = {}
+	-- prefer someone no other raft in this server has (like refresh), else anyone this sea doesn't have
+	local taken: { [string]: boolean } = {}
+	local rafts = workspace:FindFirstChild("Rafts")
+	for _, other in if rafts then rafts:GetChildren() else {} do
+		if other ~= raft then
+			for _, pair in string.split(tostring(other:GetAttribute("Missing") or ""), ",") do
+				local name = string.match(pair, "^(.-):")
+				if name then
+					taken[name] = true
+				end
+			end
+		end
+	end
+	local spare, unclaimed = {}, {}
 	for _, h in C.Helpers do
 		if not have[h.Name] then
 			table.insert(spare, h)
+			if not taken[h.Name] then
+				table.insert(unclaimed, h)
+			end
 		end
 	end
 	if #spare == 0 then
 		return nil
 	end
-	local who = spare[rng:NextInteger(1, #spare)]
+	local pool = if #unclaimed > 0 then unclaimed else spare
+	local who = pool[rng:NextInteger(1, #pool)]
 	local camp = buildCamp(raft, { Name = "Radio" }, who, at)
 	if not camp then
 		return nil
