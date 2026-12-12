@@ -20,7 +20,7 @@ local looks = Instance.new("Folder")
 looks.Name = "BirdLooks"
 looks.Parent = workspace
 
-type Look = { model: Model, body: BasePart, wings: { BasePart }, wingOff: { CFrame }, hinge: { CFrame }?, rest: { BasePart }, restOff: { CFrame }, phase: number, marker: BillboardGui, turn: CFrame?, rig: BirdRig.Rig? }
+type Look = { model: Model, body: BasePart, wings: { BasePart }, wingOff: { CFrame }, hinge: { CFrame }?, rest: { BasePart }, restOff: { CFrame }, phase: number, marker: BillboardGui, turn: CFrame?, rig: BirdRig.Rig?, follow: CFrame?, bank: number?, lastLook: Vector3? }
 local views: { [BasePart]: Look } = {}
 
 local function part(m: Model, size: Vector3, color: Color3, shape: Enum.PartType?): Part
@@ -284,16 +284,37 @@ RunService.RenderStepped:Connect(function(dt)
 			views[src] = build(src)
 		end
 	end
+	local F = (Config :: any).BIRD_FLAP
+	local camPos = workspace.CurrentCamera.CFrame.Position
+	local range = F.Range * (if workspace:GetAttribute("LiteMode") == true then Config.CREATURE_LIFE.LiteRange else 1)
 	for src, v in views do
 		-- Follow the server part smoothly.
 		local goal = if v.turn then src.CFrame * v.turn else src.CFrame
-		local cf = v.body.CFrame:Lerp(goal, math.min(1, dt * 10))
-		v.body.CFrame = cf
+		local follow = (v.follow or v.body.CFrame):Lerp(goal, math.min(1, dt * 10))
+		v.follow = follow
 		local swoop = src:GetAttribute("Swoop") == true
-		local flap = math.sin((t + v.phase) * (if swoop then 6 else 10)) * (if swoop then 0.25 else 0.7)
+		-- Life (creature life pass 2026-12-11): it banks into turns, and between bursts of flapping it glides with
+		-- its wings held out. Too far away (phones): no bank, steady flap.
+		local nearMe = (follow.Position - camPos).Magnitude < range
+		local glide = 0
+		local cf = follow
+		if nearMe then
+			local look = src.CFrame.LookVector
+			local turnRate = (v.lastLook or look):Cross(look).Y / math.max(dt, 1 / 240)
+			v.lastLook = look
+			local bank = (v.bank or 0) + (math.clamp(turnRate / 1.2, -1, 1) - (v.bank or 0)) * math.min(1, dt * 3)
+			v.bank = bank
+			local sign = if v.turn and v.turn ~= CFrame.identity then -1 else 1 -- a turned-round mesh rolls the other way
+			cf = follow * CFrame.Angles(0, 0, sign * bank * math.rad(F.Bank))
+			if not swoop then
+				local g = math.clamp((math.sin(t * 0.5 + v.phase * 1.7) - 0.2) / 0.4, 0, 1)
+				glide = g * g * (3 - 2 * g)
+			end
+		end
+		v.body.CFrame = cf
+		local flap = math.sin((t + v.phase) * (if swoop then 6 else 10)) * (if swoop then 0.25 else 0.7) * (1 - glide * 0.85) - glide * F.Glide * 0.3
 		if v.rig then
-			local F = (Config :: any).BIRD_FLAP
-			BirdRig.Pose(v.rig, math.sin((t + v.phase) * (if swoop then F.SwoopSpeed else F.Speed)) * (if swoop then F.SwoopSize else F.Size))
+			BirdRig.Pose(v.rig, math.sin((t + v.phase) * (if swoop then F.SwoopSpeed else F.Speed)) * (if swoop then F.SwoopSize else F.Size) * (1 - glide * 0.85) - glide * F.Glide)
 		end
 		for i, w in v.wings do
 			local side = if i == 1 then -1 else 1

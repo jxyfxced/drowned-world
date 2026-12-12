@@ -18,6 +18,7 @@ local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("NightHunt
 local player = Players.LocalPlayer
 local folder = workspace:WaitForChild("NightHunters")
 local H = Config.NIGHT_HUNTER
+local LIFE = Config.CREATURE_LIFE.Glowjaw
 
 local looks = Instance.new("Folder")
 looks.Name = "NightHunterLooks"
@@ -343,6 +344,8 @@ RunService.RenderStepped:Connect(function(dt)
 	local huntingMe: BasePart? = nil
 	local danger = 0
 	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local camPos = workspace.CurrentCamera.CFrame.Position
+	local lifeRange = 150 * (if workspace:GetAttribute("LiteMode") == true then Config.CREATURE_LIFE.LiteRange else 1)
 	for _, src in folder:GetChildren() do
 		if src:IsA("BasePart") and not views[src] then
 			views[src] = build(src)
@@ -367,15 +370,37 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 			danger = math.max(danger, k)
 		end
+		local vv = v :: any
+		-- hit: its Health dropped (creature life pass 2026-12-11), knocked back with a jerk of the head
+		local hp0 = src:GetAttribute("Health")
+		if typeof(hp0) == "number" then
+			if typeof(vv.lastHp) == "number" and hp0 < vv.lastHp then
+				vv.hurtAt = t
+			end
+			vv.lastHp = hp0
+		end
+		if (src.Position - camPos).Magnitude > lifeRange then
+			continue -- too far to see the wiggle (phones)
+		end
 		-- Head follows the server part; the body follows the head's path (a snake).
-		local base = ((v :: any).base or v.head.CFrame):Lerp(src.CFrame, math.min(1, dt * 8))
-		;(v :: any).base = base
+		local base = (vv.base or v.head.CFrame):Lerp(src.CFrame, math.min(1, dt * 8))
+		vv.base = base
 		local bob = math.sin(t * 2) * 0.3
+		-- it swims: the head swings side to side (the body copies the path, so the whole eel S-waves)
+		if not vv.phase then
+			vv.phase = math.random() * 6
+		end
+		local sway = math.sin(t * 2.6 + vv.phase)
 		local cf = CFrame.new(base.Position + Vector3.new(0, bob, 0)) * base.Rotation
+			* CFrame.new(sway * 0.5, 0, 0) * CFrame.Angles(0, sway * math.rad(LIFE.Sway), math.rad(4) * sway)
+		local hurt = if vv.hurtAt then (t - vv.hurtAt) / LIFE.Seconds else 1
+		if hurt < 1 then
+			local k = math.sin((if hurt < 0.2 then hurt / 0.2 else 1 - (hurt - 0.2) / 0.8) * math.pi / 2)
+			cf = cf * CFrame.new(0, 0.8 * k, LIFE.Back * k) * CFrame.Angles(math.rad(18) * k, math.sin(hurt * 30) * 0.15 * (1 - hurt), 0)
+		end
 		local tell = state == "Tell"
 		-- The attack (brother A 2026-12-10: "all enemies have attack animations"): it rears up and back while the
 		-- lure is red, then snaps forward with its jaw shut when it bites.
-		local vv = v :: any
 		if tell then
 			vv.tellT = math.min(1, (vv.tellT or 0) + dt / Config.NIGHT_HUNTER.TellSeconds)
 		else

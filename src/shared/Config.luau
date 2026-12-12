@@ -1018,10 +1018,25 @@ local Config = {
 		-- up (the server bumps it on every bite), the creature lunges forward with its nose down, then springs back.
 		Lunge = { Seconds = 0.42, Forward = 1.6, Dip = 18, Rise = 0.35 }, -- studs, degrees, studs (times Strength)
 		PersonIdle = "103827613185770", -- Studio AI generate_animation: scratches head, looks round (person-shaped ones)
+		-- Creature life pass (brother A 2026-12-11 "animals/enemies seem stiff"): LiteMode shrinks Range by this.
+		LiteRange = 0.5,
+		Sway = 2.5, -- degrees of slow side-to-side sway while it breathes (never frozen)
+		-- The tell, clearer: it crouches and pulls back over Seconds before the strike (studs, degrees, times Strength).
+		Windup = { Seconds = 0.5, Crouch = 0.35, Back = 0.7, Pitch = 12 },
+		-- Hit (its Health attribute drops): knocked back, nose up, then springs back.
+		Recoil = { Seconds = 0.35, Back = 0.9, Pitch = 14 },
+		-- Dog personality: wags, sits, tilts its head at you when you are this close, bouncy trot.
+		Dog = { TiltNear = 14, TrotBounce = 1.7, Wag = 9, TailWag = 40 },
+		-- Sea-floor crabs (SeaFloorView): scuttle sideways in bursts (Burst = share of each step spent moving), claws up
+		-- and snapping when you are within ClawNear studs.
+		Crab = { Burst = 0.4, ClawNear = 10 },
+		-- Glowjaw (NightHunter.client): swims with an S-sway of Sway degrees; knocked back Back studs when hit.
+		Glowjaw = { Sway = 10, Back = 3, Seconds = 0.4 },
 		Folders = {
 			Mutants = { Calm = { "Idle" }, Tell = { "Tell" }, Alert = { "Chase", "Evolve" }, Attack = { "Strike", "Hits" } },
 			Iguanas = { Calm = { "Idle" }, Tell = { "Hiss" }, Alert = { "Chase" }, Attack = { "Nips" } },
-			Dogs = { Calm = { "Idle", "Stay" }, Tell = { "Growl" }, Alert = { "Chase" }, Attack = { "Bites" } },
+			Dogs = { Calm = { "Idle", "Stay", "Follow" }, Tell = { "Growl" }, Alert = { "Chase" }, Attack = { "Bites" }, Dog = true,
+				Actions = { "Wag", "Sniff", "Sit", "Tilt", "Look", "Wag", "Scratch", "Sit" } },
 			Mimics = { Attr = "Revealed", Actions = { "Twitch" }, CalmDrift = true, Strength = 0.6, Attack = { "Strike" } }, -- a plank that twitches
 			HoodBosses = { Calm = { "Sleep" }, Alert = { "Fight" }, Strength = 0.6, NoPersonIdle = true }, -- his own Busy animation
 		},
@@ -1046,6 +1061,9 @@ local Config = {
 	BOSS_SWING = {
 		Body = "Shellback", -- look-only Model inside the landmark that moves
 		Range = 900, -- studs from the camera; farther bosses don't animate
+		-- Between attacks it breathes (never frozen); when its Health drops it flinches back (studs, degrees, seconds).
+		Breathe = { Up = 0.5, Pitch = 1.5, Seconds = 3.4 },
+		Recoil = { Up = 0.8, Pitch = 5, Forward = -2, Seconds = 0.45 },
 		Keys = {
 			Sweep = { -- eye beam: lean back, then thrust the eye forward
 				{ t = 0, Up = 0, Pitch = 0, Forward = 0 },
@@ -1885,6 +1903,9 @@ local Config = {
 		Wings = "Gull",
 		WingScale = 1.5,
 		FlapSpeed = 9, -- radians per second of flap
+		-- Life (2026-12-11 creature life pass): on the deck it hops every HopEvery seconds and cocks its head; when it
+		-- takes off it beats its wings hard for TakeOff seconds; in the air it banks into turns (Bank degrees max).
+		HopEvery = { 2, 5 }, Hop = 0.6, HeadCock = 25, TakeOff = 0.8, Bank = 30,
 	},
 	PET_TALK_MIN = 25, -- seconds between lines
 	PET_TALK_MAX = 55,
@@ -2745,7 +2766,7 @@ local Config = {
 		Cormorant = { Scale = 0.42, Tint = Color3.fromRGB(90, 190, 180) },
 		Pelican = { Scale = 0.55, Tint = Color3.fromRGB(255, 225, 170) },
 	} :: { [string]: any },
-	BIRD_FLAP = { Speed = 9, SwoopSpeed = 5, Size = 0.9, SwoopSize = 0.3 }, -- wing beats (radians/s) and how far
+	BIRD_FLAP = { Speed = 9, SwoopSpeed = 5, Size = 0.9, SwoopSize = 0.3, Bank = 35, Glide = 0.4, Range = 150 }, -- wing beats (radians/s) and how far
 	-- 2026-12-10 brother A "birds look dull, new birds better wings": brighter Studio AI birds (one generation each,
 	-- split into body + left wing + right wing; docs/assets.md). BeakForward = the beak is at the mesh's -Z already
 	-- (no half turn in Bird.client).
