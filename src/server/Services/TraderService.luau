@@ -242,11 +242,145 @@ function TraderService.Near(player: Player): Model?
 	end
 	for _, boat in boats do
 		local npc = boat:FindFirstChild("Trader") :: Model?
-		if npc and (npc:GetPivot().Position - root.Position).Magnitude <= Config.TRADER_DISTANCE then
+		if npc and boat:GetAttribute("Away") == nil and (npc:GetPivot().Position - root.Position).Magnitude <= Config.TRADER_DISTANCE then
 			return npc
 		end
 	end
 	return nil
+end
+
+-- ===== Lou comes and goes (Config.TRADER_VISIT; brother A 2026-12-12) =====
+-- Boat attribute "Away": nil = moored (shop open) | "Sailing" (on the way in or out) | "Gone" (off trading).
+-- Workspace "TraderBack" = sunrises until he's back (0 while he's here); the buoy shows it with ☀️ icons.
+local homes: { [Model]: CFrame } = {}
+local buoys: { [Model]: BasePart } = {}
+
+local function inPort(day: number): boolean
+	local V = Config.TRADER_VISIT
+	return (day - 1) % (V.Here + V.Away) < V.Here
+end
+
+local function daysUntilBack(day: number): number
+	local n = 0
+	while not inPort(day + n) and n < 10 do
+		n += 1
+	end
+	return n
+end
+
+local function setPrompt(boat: Model, on: boolean)
+	local p = boat:FindFirstChild("ShopPrompt", true)
+	if p and p:IsA("ProximityPrompt") then
+		p.Enabled = on
+	end
+	local tag = boat:FindFirstChild("ShopSign", true)
+	if tag and tag:IsA("BillboardGui") then
+		tag.Enabled = on
+	end
+end
+
+-- The mooring buoy where his boat sits: shows ⛵ and a ☀️ per sunrise until he's back, only while he's away.
+local function buoyFor(raft: Model, home: CFrame): BasePart
+	local have = buoys[raft]
+	if have and have.Parent then
+		return have
+	end
+	local b = part(folder, `LouBuoy_{raft.Name}`, Vector3.new(2.4, 3, 2.4), CFrame.new(home.Position.X, Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET + 0.8, home.Position.Z), Color3.fromRGB(240, 90, 50))
+	b.Shape = Enum.PartType.Cylinder
+	b.CFrame = b.CFrame * CFrame.Angles(0, 0, math.rad(90))
+	b.CanCollide = false
+	local g = Instance.new("BillboardGui")
+	g.Name = "Back"
+	g.Size = UDim2.fromOffset(150, 60)
+	g.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
+	g.MaxDistance = 260
+	g.LightInfluence = 0
+	g.Enabled = false
+	g.Parent = b
+	local l = Instance.new("TextLabel")
+	l.Name = "Icons"
+	l.Size = UDim2.fromScale(1, 1)
+	l.BackgroundColor3 = Color3.fromRGB(255, 248, 230)
+	l.TextScaled = true
+	l.Font = Enum.Font.FredokaOne
+	l.Text = "⛵ ☀️"
+	l.Parent = g
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.4, 0)
+	c.Parent = l
+	buoys[raft] = b
+	return b
+end
+
+-- Sail the boat from one spot to another (eases in and out, a little bob), then call done.
+local function sail(boat: Model, from: CFrame, to: CFrame)
+	local t0, seconds = os.clock(), Config.TRADER_VISIT.SailSeconds
+	while boat.Parent do
+		local a = math.min(1, (os.clock() - t0) / seconds)
+		local e = a * a * (3 - 2 * a)
+		boat:PivotTo(from:Lerp(to, e) * CFrame.new(0, math.sin(os.clock() * 2) * 0.15, 0))
+		if a >= 1 then
+			break
+		end
+		task.wait(0.05)
+	end
+	if boat.Parent then
+		boat:PivotTo(to)
+	end
+end
+
+local function visitTick()
+	local day = workspace:GetAttribute("ServerDay")
+	if typeof(day) ~= "number" then
+		return
+	end
+	local here = inPort(day)
+	workspace:SetAttribute("TraderBack", if here then 0 else daysUntilBack(day))
+	for raft, boat in boats do
+		if not boat.Parent or not boat:FindFirstChild("Trader") or not raft.Parent then
+			continue
+		end
+		local home = homes[boat]
+		if not home then
+			home = boat:GetPivot()
+			homes[boat] = home
+		end
+		local away = boat:GetAttribute("Away")
+		local ox = (raft:GetAttribute("OriginX") :: number?) or 0
+		local oz = (raft:GetAttribute("OriginZ") :: number?) or 0
+		local flat = Vector3.new(home.Position.X - ox, 0, home.Position.Z - oz)
+		local dir = if flat.Magnitude > 1 then flat.Unit else Vector3.new(0, 0, -1)
+		local out = home + dir * Config.TRADER_VISIT.SailDistance -- straight out to sea, away from the raft
+		local buoy = buoyFor(raft, home)
+		local sign = buoy:FindFirstChild("Back") :: BillboardGui?
+		if sign then
+			sign.Enabled = not here and away == "Gone"
+			local l = sign:FindFirstChild("Icons") :: TextLabel?
+			if l then
+				l.Text = "⛵ " .. string.rep("☀️", math.max(1, daysUntilBack(day)))
+			end
+		end
+		if here and away == "Gone" then -- back at dawn: he sails in, the horn, the shop opens
+			boat:SetAttribute("Away", "Sailing")
+			boat.Parent = folder
+			if sign then
+				sign.Enabled = false
+			end
+			task.spawn(function()
+				sail(boat, out, home)
+				boat:SetAttribute("Away", nil)
+				setPrompt(boat, true)
+			end)
+		elseif not here and away == nil then -- off trading for the day: he sails out of sight
+			boat:SetAttribute("Away", "Sailing")
+			setPrompt(boat, false)
+			task.spawn(function()
+				sail(boat, home, out)
+				boat:SetAttribute("Away", "Gone")
+				boat.Parent = game:GetService("ServerStorage") -- (no parts out at sea for phones to draw)
+			end)
+		end
+	end
 end
 
 function TraderService.Init()
@@ -263,6 +397,11 @@ function TraderService.Start()
 				if not raft.Parent then
 					boat:Destroy()
 					boats[raft] = nil
+					homes[boat] = nil
+					if buoys[raft] then
+						buoys[raft]:Destroy()
+						buoys[raft] = nil
+					end
 				end
 			end
 			for _, raft in if rafts then rafts:GetChildren() else {} do
@@ -270,12 +409,14 @@ function TraderService.Start()
 					local ok, boat = pcall(build, raft)
 					if ok and boat then
 						boats[raft] = boat
+						homes[boat] = boat:GetPivot()
 					elseif not ok then
 						warn("TraderService:", boat)
 						boats[raft] = Instance.new("Model") -- don't retry every 2 s
 					end
 				end
 			end
+			pcall(visitTick)
 			task.wait(2)
 		end
 	end)

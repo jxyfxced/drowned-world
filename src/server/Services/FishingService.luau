@@ -58,6 +58,8 @@ type Session = {
 	zone: number,
 	zoneTime: number,
 	progress: number,
+	easy: boolean?, -- one of the player's first FISH_EASY.FirstCatches catches: auto-hook, no loss, no yank
+	zoneSize: number?, -- catch zone height for this reel (fish.Zone x FISH_EASY.ZoneMult)
 	tension: number?, -- B-AI fishing fight: line tension 0..1 (Config.FISH_FIGHT); 1 = the line snaps
 	bobberHome: CFrame?, -- where the bobber floats when the fish isn't pulling
 	reelStart: number,
@@ -242,6 +244,17 @@ local function onCast(player: Player, aim: any): (boolean, string?)
 	return true, nil
 end
 
+-- How many fish this player has caught in all (logbook attributes "Fish_<name>").
+local function totalCaught(player: Player): number
+	local n = 0
+	for name, v in player:GetAttributes() do
+		if string.sub(name, 1, 5) == "Fish_" and typeof(v) == "number" then
+			n += v
+		end
+	end
+	return n
+end
+
 local function onHook(player: Player): (boolean, string?)
 	local s = sessions[player]
 	if not s then
@@ -253,10 +266,13 @@ local function onHook(player: Player): (boolean, string?)
 	if s.state ~= "Bite" then
 		return false, "already reeling"
 	end
-	if os.clock() > s.biteEnds then
-		endSession(player, "too slow")
+	if os.clock() > s.biteEnds + 0.3 then -- (a little lag grace; the step loop re-bites after the window)
 		return false, "too slow"
 	end
+	if s.easy == nil then
+		s.easy = totalCaught(player) < Config.FISH_EASY.FirstCatches
+	end
+	local E = Config.FISH_EASY
 	local fishName = pickFish()
 	if not fishName then
 		endSession(player, "got away")
@@ -272,15 +288,19 @@ local function onHook(player: Player): (boolean, string?)
 	s.zoneTime = now
 	s.progress = Config.FISH_REEL_START
 	s.tension = 0
+	s.zoneSize = math.min(E.ZoneMax, fish.Zone * (if s.easy then E.EasyZoneMult else E.ZoneMult))
 	s.bobberHome = s.bobber.CFrame
 	s.reelStart = now
 	s.lastProgressSent = now
 	s.bobber:SetAttribute("Bite", false)
 	requestEvent:FireClient(player, "Reel", {
 		pattern = pattern,
-		zone = fish.Zone,
-		gain = Config.FISH_REEL_GAIN_PER_SEC,
-		loss = fish.Loss,
+		zone = s.zoneSize,
+		gain = Config.FISH_REEL_GAIN_PER_SEC * (if s.easy then E.EasyGainMult else 1),
+		loss = if s.easy then 0 else fish.Loss * E.LossMult,
+		floor = E.Floor,
+		easy = s.easy == true, -- the client's zone drifts toward the fish (a helping hand)
+		tensionRise = if s.easy then 0 else Config.FISH_FIGHT.TensionRise * E.TensionMult,
 		start = Config.FISH_REEL_START,
 		maxSeconds = Config.FISH_REEL_MAX_SECONDS,
 		speed = fish.Speed, -- B-AI fishing fight: the client predicts tension with this (the server decides)
@@ -377,8 +397,9 @@ local function fight(s: Session, fish: FishType, t: number, inZone: boolean, dt:
 	local pattern = s.pattern :: FishMotion.Pattern
 	local pull, a = FishMotion.PullAt(pattern, t)
 	local tension = s.tension or 0
+	local rise = if s.easy then 0 else cfg.TensionRise * Config.FISH_EASY.TensionMult
 	if pull and inZone then
-		tension = math.min(tension + cfg.TensionRise * fish.Speed * dt, 1)
+		tension = math.min(tension + rise * fish.Speed * dt, 1)
 	else
 		tension = math.max(tension - cfg.TensionDrain * dt, 0)
 	end
@@ -421,25 +442,43 @@ local function step(dt: number)
 				requestEvent:FireClient(player, "Bite")
 			end
 		elseif s.state == "Bite" then
-			if now > s.biteEnds then
-				endSession(player, "too slow")
+			-- Kids (brother A 2026-12-12, his little brother gave up on fishing): a missed bite never ends the cast.
+			-- First catches hook themselves; later a missed bite just comes back a moment later.
+			if s.easy == nil then
+				s.easy = totalCaught(player) < Config.FISH_EASY.FirstCatches
+			end
+			if s.easy and now >= s.biteAt + Config.FISH_EASY.AutoHookAfter then
+				local ok = onHook(player)
+				if ok then
+					requestEvent:FireClient(player, "Hook", true)
+				end
+			elseif now > s.biteEnds then
+				s.state = "Waiting"
+				s.bobber:SetAttribute("Bite", false)
+				s.biteAt = now + Config.FISH_EASY.RebiteSeconds
+				s.biteEnds = s.biteAt + Config.FISH_BITE_WINDOW
+				requestEvent:FireClient(player, "Rebite")
 			end
 		elseif s.state == "Reeling" and s.fish and s.pattern then
 			local fish = fishTypes[s.fish]
 			local t = now - s.reelStart
 			local fishY = FishMotion.Position(s.pattern, t)
-			local inZone = FishMotion.InZone(fishY, s.zone, fish.Zone)
+			local E = Config.FISH_EASY
+			local inZone = FishMotion.InZone(fishY, s.zone, s.zoneSize or fish.Zone)
 			if inZone then
-				s.progress += Config.FISH_REEL_GAIN_PER_SEC * dt
-			else
-				s.progress -= fish.Loss * dt
+				s.progress += Config.FISH_REEL_GAIN_PER_SEC * (if s.easy then E.EasyGainMult else 1) * dt
+			elseif not s.easy then
+				s.progress = math.max(E.Floor, s.progress - fish.Loss * E.LossMult * dt) -- never a fail spiral
 			end
 			local pulling = fight(s, fish, t, inZone, dt)
 			if (s.tension or 0) >= 1 then
-				endSession(player, "line snapped")
-			elseif s.progress >= 1 then
+				-- a strong yank instead of a snapped line: some progress back, tension resets, keep going
+				s.tension = 0
+				s.progress = math.max(E.Floor, s.progress - E.YankLoss)
+			end
+			if s.progress >= 1 or (s.easy and t > Config.FISH_REEL_MAX_SECONDS) then
 				caught(player, s)
-			elseif s.progress <= 0 or t > Config.FISH_REEL_MAX_SECONDS then
+			elseif t > Config.FISH_REEL_MAX_SECONDS then
 				endSession(player, "got away")
 			elseif now - s.lastProgressSent >= PROGRESS_SEND_INTERVAL then
 				s.lastProgressSent = now

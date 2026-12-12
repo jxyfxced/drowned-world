@@ -39,6 +39,9 @@ local reel: {
 	loss: number,
 	maxSeconds: number,
 	speed: number,
+	easy: boolean, -- first catches: the zone drifts toward the fish
+	tensionRise: number, -- 0 = no tension (first catches)
+	floor: number,
 }? = nil
 local reelStart = 0
 local zone = 0.5
@@ -130,7 +133,7 @@ pullLabel.AnchorPoint = Vector2.new(0.5, 1)
 pullLabel.Position = UDim2.new(0.5, 0, 0, -6)
 pullLabel.Size = UDim2.fromOffset(110, 30)
 pullLabel.BackgroundTransparency = 1
-pullLabel.Text = "PULL! let go"
+pullLabel.Text = "✋ Let go!"
 pullLabel.TextColor3 = Color3.fromRGB(255, 80, 60)
 pullLabel.TextStrokeTransparency = 0.3
 pullLabel.Font = Enum.Font.GothamBlack
@@ -359,6 +362,9 @@ RunService.RenderStepped:Connect(function(dt)
 
 	-- Catch zone physics. Stay a bit under the server's speed limit so moves are never clamped.
 	local accel = if holding then Config.FISH_ZONE_RISE_ACCEL else -Config.FISH_ZONE_FALL_ACCEL
+	if r.easy then -- a helping hand for the first catches: the zone drifts toward the fish
+		accel += (FishMotion.Position(r.pattern, t) - zone) * Config.FISH_EASY.Assist * 3
+	end
 	local maxSpeed = Config.FISH_ZONE_MAX_SPEED * 0.9
 	zoneVel = math.clamp(zoneVel + accel * dt, -maxSpeed, maxSpeed)
 	local half = r.zone / 2
@@ -374,13 +380,13 @@ RunService.RenderStepped:Connect(function(dt)
 	if inZone then
 		progress = math.min(progress + r.gain * dt, 1)
 	else
-		progress = math.max(progress - r.loss * dt, 0)
+		progress = math.max(progress - r.loss * dt, r.floor)
 	end
 	-- Fishing fight: same tension rule as the server (it decides the snap).
 	local fight = Config.FISH_FIGHT
 	pullNow = FishMotion.Pulling(r.pattern, t)
 	if pullNow and inZone then
-		tension = math.min(tension + fight.TensionRise * r.speed * dt, 1)
+		tension = math.min(tension + r.tensionRise * r.speed * dt, 1)
 	else
 		tension = math.max(tension - fight.TensionDrain * dt, 0)
 	end
@@ -401,11 +407,11 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 
 local END_TEXT = {
-	["got away"] = "It got away...",
-	["too slow"] = "Too slow, it got away",
-	["line snapped"] = "The line snapped",
-	["cancelled"] = "Line reeled in",
-	["died"] = "Line lost",
+	["got away"] = "🐟💨 Try again!",
+	["too slow"] = "🐟💨 Try again!",
+	["line snapped"] = "🎣 Try again!",
+	["cancelled"] = "🎣",
+	["died"] = "🎣",
 }
 
 requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any)
@@ -417,7 +423,7 @@ requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any
 				Audio.Play("Plop")
 			end)
 			state = "Waiting"
-			setStatus(withKey("Waiting for a bite...", "  (%s: reel in)"))
+			setStatus("🎣 ... 🐟")
 		else
 			state = "Idle"
 			setStatus("Can't cast: " .. tostring(b), 1.6)
@@ -425,8 +431,20 @@ requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any
 	elseif kind == "Bite" then
 		Audio.Play("Nibble")
 		state = "Bite"
-		setStatus(withKey("! BITE !", "  Press %s"))
+		-- the big "NOW!" moment: one word, a bounce, the bobber sound (brother A 2026-12-12: easy for a young kid)
+		setStatus(withKey("❗ NOW! ❗", "  %s"))
 		status.TextColor3 = Color3.fromRGB(255, 120, 90)
+		local grow = Instance.new("UIScale")
+		grow.Scale = 1.8
+		grow.Parent = status
+		TweenService:Create(grow, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.25 }):Play()
+		task.delay(Config.FISH_BITE_WINDOW, function()
+			grow:Destroy()
+		end)
+	elseif kind == "Rebite" then -- missed it: no problem, the fish comes back
+		state = "Waiting"
+		status.TextColor3 = Color3.fromRGB(235, 245, 255)
+		setStatus("🎣 ... 🐟")
 	elseif kind == "Hook" then
 		if not a and b ~= "no bite yet" then
 			setStatus("Missed: " .. tostring(b), 1.6)
@@ -435,7 +453,7 @@ requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any
 		Audio.Play("Reel")
 		state = "Reeling"
 		status.TextColor3 = Color3.fromRGB(235, 245, 255)
-		setStatus(withKey("Reel!", " Hold %s to lift the zone"))
+		setStatus(withKey("⬆️ Hold", " %s"))
 		reel = {
 			pattern = a.pattern,
 			zone = a.zone,
@@ -443,6 +461,9 @@ requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any
 			loss = a.loss,
 			maxSeconds = a.maxSeconds,
 			speed = if typeof(a.speed) == "number" then a.speed else 1,
+			easy = a.easy == true,
+			tensionRise = if typeof(a.tensionRise) == "number" then a.tensionRise else Config.FISH_FIGHT.TensionRise,
+			floor = if typeof(a.floor) == "number" then a.floor else 0,
 		}
 		tension = 0
 		pullNow = false

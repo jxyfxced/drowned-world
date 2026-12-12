@@ -493,6 +493,16 @@ local Config = {
 	NET_LIFT_SECONDS = 0.28, -- the caught thing pops up out of the water into your hands this fast (was 0.35)
 	HELPER_TIDY_EVERY = 2, -- seconds: a free saved helper looks for a caught material on the deck to carry to the store
 	HELPER_TIDY_SPEED = 10, -- studs per second the helper walks while tidying
+	-- Helpers feed the fire (brother A 2026-12-12, SupplyBenchService stoke): a free helper carries a gas can / junk
+	-- lying on the deck over and tosses it in when the fire is under Below of full (junk only under JunkBelow).
+	-- Never planks (wood rule: deck planks go to the bench). Hank's own fuel job carries a log from his box the same way.
+	HELPER_STOKE = {
+		Below = 0.35,
+		JunkBelow = 0.15,
+		Items = { GasSmall = true, GasMedium = true, GasBig = true, Junk = true },
+		StopShort = 3.5, -- studs from the flame where they stop and toss
+		TossSeconds = 0.45, -- the arc into the fire
+	},
 	ITEM_SCALE = 1.2, -- things lying on the raft and floating in the sea are this much bigger than their look size (brother A 2026-12-10: "make all items slightly bigger")
 	CARRY_REACH = 14, -- studs from you the carried thing can be
 	CARRY_HOLD_DISTANCE = 7, -- studs in front of you by default
@@ -663,9 +673,9 @@ local Config = {
 	FISH_CAST_RANGE = 40, -- studs: farthest the bobber can land
 	FISH_BOBBER_OFFSET = 0.2, -- studs above the raft deck height (sea level until real water exists)
 	FISH_LINE_BREAK_DISTANCE = 60, -- studs: player this far from the bobber snaps the line
-	FISH_BITE_MIN = 3, -- seconds after the cast before a bite, at the earliest
-	FISH_BITE_MAX = 9, -- ...and at the latest
-	FISH_BITE_WINDOW = 1.5, -- seconds to hook a bite before the fish gets away
+	FISH_BITE_MIN = 2, -- seconds after the cast before a bite, at the earliest (was 3)
+	FISH_BITE_MAX = 5, -- ...and at the latest (was 9: kids waited and gave up)
+	FISH_BITE_WINDOW = 3, -- seconds to hook a bite (was 1.5); a missed bite comes back (FISH_EASY.RebiteSeconds)
 	FISH_REQUEST_COOLDOWN = 0.4, -- seconds between Cast / Hook / Cancel / Eat requests
 	FISH_ZONE_UPDATES_PER_SEC = 20, -- most "Zone" updates the server accepts per second
 	FISH_ZONE_RISE_ACCEL = 3.2, -- reel bar: catch zone acceleration up while holding (bar heights/s²)
@@ -703,6 +713,22 @@ local Config = {
 		SplashRate = 45, -- bobber splash particles per second during a pull
 		BobberTug = 0.35, -- studs the bobber dips (and jiggles) during a pull
 		ShakeDegrees = 0.5, -- reeler's camera shake during a pull
+	},
+	-- Fishing a young kid can do (brother A 2026-12-12: his little brother tried it and didn't want to play any more).
+	-- One button, a big "NOW!" moment, a wide zone, no fail spiral, first catches all but guaranteed.
+	FISH_EASY = {
+		FirstCatches = 3, -- a player's first 3 fish: the bite hooks itself, the zone is huge, nothing is lost outside it
+		AutoHookAfter = 0.9, -- seconds into a bite before it hooks itself (first catches; a tap is faster)
+		RebiteSeconds = 1.5, -- a missed bite comes back this long after (later catches); the cast never ends
+		ZoneMult = 1.6, -- catch zone = fish Zone x this (was x1)
+		EasyZoneMult = 2.4, -- ...for the first catches
+		ZoneMax = 0.6, -- never more than this share of the bar
+		EasyGainMult = 1.6, -- first catches fill faster
+		LossMult = 0.4, -- progress lost outside the zone x this (was x1)
+		Floor = 0.12, -- progress never drops under this: the fish can't get away by slipping out of the zone
+		TensionMult = 0.5, -- line tension builds at half speed (first catches: none)
+		YankLoss = 0.12, -- full tension = a yank (this much progress back), never a snapped line
+		Assist = 2.2, -- first catches: the zone drifts toward the fish (bar heights/s² per bar height away)
 	},
 	FISH_NEEDS_ROD = true, -- casting needs a "FishingRod" item (crafted by hand, see CRAFT_RECIPES); not used up
 	-- Weight = how often it bites; Speed = how fast it darts on the reel bar (1 = calm);
@@ -1524,6 +1550,7 @@ local Config = {
 	},
 	CHEST_SHARE_DISTANCE = 60, -- crewmates this close get the same coins
 	CHEST_PROMPT_DISTANCE = 12,
+	CHEST_LID_SECONDS = 0.55, -- the lid swings open this long (ChestOpen.client), then a sparkle burst; the server lid follows
 	CHEST_FLOOR_CRATES = 2, -- crates lying on the sea floor near each place (plus one in every sunken house)
 
 	-- Hank's shop (CampService "Trade"). 2026-12-09 brother A: "no changing shelf, always the same things: either in
@@ -1534,17 +1561,21 @@ local Config = {
 	-- story theme". The shop is now Captain Lou's swap boat (TraderService, story.md "Captain Lou"), moored near each
 	-- raft. Three tabs (Tab), up to 5 cards each, no scrolling.
 	TRADER_ITEMS = {
-		{ Item = "Plank", Amount = 10, Price = 6, Icon = "🌲", Label = "Planks", Tab = "Build" },
+		-- 2026-12-12 (brother A: "the items in it, I want them changed or upgraded"): bigger bundles, cheaper
+		-- lights and life-savers (darker nights make light matter), each card shows the item's own picture (Icons).
+		-- Old -> new: Planks 10/6 -> 12/6, Plastic 6/8 same, Scrap 4/10 -> 5/10, Rope 3/8 same, Floors 2/10 -> 3/12,
+		-- Torches 2/10 -> 3/10, Lantern 25 -> 20, Air Tank 40 -> 30, Medkit 70 -> 50. No Robux items.
+		{ Item = "Plank", Amount = 12, Price = 6, Icon = "🌲", Label = "Planks", Tab = "Build" },
 		{ Item = "Plastic", Amount = 6, Price = 8, Icon = "🧴", Label = "Plastic", Tab = "Build" },
-		{ Item = "Scrap", Amount = 4, Price = 10, Icon = "⚙️", Label = "Scrap", Tab = "Build" },
+		{ Item = "Scrap", Amount = 5, Price = 10, Icon = "⚙️", Label = "Scrap", Tab = "Build" },
 		{ Item = "Rope", Amount = 3, Price = 8, Icon = "🧶", Label = "Rope", Tab = "Build" },
-		{ Item = "Floor", Amount = 2, Price = 10, Icon = "🟫", Label = "Floors", Tab = "Build" },
-		{ Item = "Torch", Amount = 2, Price = 10, Icon = "🔥", Label = "Torches", Tab = "Light" },
-		{ Item = "Lantern", Amount = 1, Price = 25, Icon = "🏮", Label = "Lantern", Tab = "Light" },
+		{ Item = "Floor", Amount = 3, Price = 12, Icon = "🟫", Label = "Floors", Tab = "Build" },
+		{ Item = "Torch", Amount = 3, Price = 10, Icon = "🔥", Label = "Torches", Tab = "Light" },
+		{ Item = "Lantern", Amount = 1, Price = 20, Icon = "🏮", Label = "Lantern", Tab = "Light" },
 		{ Item = "SupplyDrop", Amount = 1, Price = 15, Icon = "🚁", Label = "Air Drop", Tab = "Survive" },
-		{ Item = "AirTank", Amount = 1, Price = 40, Icon = "💨", Label = "Air Tank", Tab = "Survive" },
+		{ Item = "AirTank", Amount = 1, Price = 30, Icon = "💨", Label = "Air Tank", Tab = "Survive" },
 		{ Item = "ScubaGear", Amount = 1, Price = 120, Icon = "🤿", Label = "Scuba Gear", Tab = "Survive", Max = 1 },
-		{ Item = "Medkit", Amount = 1, Price = 70, Icon = "💊", Label = "Medkit", Tab = "Survive" },
+		{ Item = "Medkit", Amount = 1, Price = 50, Icon = "💊", Label = "Medkit", Tab = "Survive" },
 		-- Gull Training (brother A 2026-12-10: "your bird can catch fish, upgrading changes rarity"): each level makes
 		-- the fish your gull dives for rarer (PET_FISH). Needs a gull; at most Max.
 		{ Item = "GullTraining", Amount = 1, Price = 30, Icon = "🐟", Label = "Gull Training", Tab = "Survive", Max = 3 },
@@ -1575,6 +1606,11 @@ local Config = {
 	MEDKIT_HEAL_TO = 70,
 	MEDKIT_MAX = 3,
 	TRADER_DISTANCE = 18, -- studs from Captain Lou to buy
+	-- Lou comes and goes (brother A 2026-12-12: "he should not be here all the time ... coming and going depending on
+	-- days"). By ServerDay: in port Here days, then off trading Away days (day 1-2 here, 3 away, 4-5 here, 6 away...).
+	-- He sails out / in at dawn (SailSeconds over SailDistance studs). While away a buoy at his mooring shows ⛵ and one
+	-- ☀️ per sunrise until he's back.
+	TRADER_VISIT = { Here = 2, Away = 1, SailSeconds = 12, SailDistance = 260 },
 	PLACE_WRECK_FALLEN = 0.14, -- chance a small prop (lamp, sign, chair, railing) is knocked over
 	PLACE_WRECK_GONE = 0.06, -- ...or washed away
 	PLACE_WRECK_LEAN = 0.2, -- ...or leans a bit
@@ -1689,6 +1725,8 @@ local Config = {
 		StareAngle = 3, -- (old) degrees from the middle of the lens; now anywhere in the lens counts and the lens pulls onto him
 		HomeBearing = 90, -- compass bearing from the tower to his roof (90 = east; Places.Offset)
 		HomeDistance = { 270, 300, 240, 330, 210 }, -- studs from the tower that way to try for his roof (was 95-210 toward town)
+		HomeClear = 2, -- extra studs round his home that must be free of trunks, walls and props (brother A 2026-12-12: he "spawned" inside a palm)
+		RecheckSeconds = 20, -- look at his spot again this long after he's placed (islets can be built after him); move if blocked
 		ChaseSpeed = 18, -- a bit faster than walking (16), slower than running (SPRINT 24): you see him coming and can
 		-- run for it, but running makes you thirsty and he never gives up (brother A: "he shouldn't get to you that fast")
 		CatchRange = 9, -- studs (flat) = he reached you
@@ -3032,21 +3070,24 @@ local Config = {
 	-- Night lifted 2026-12-10 (brother A: "make night less dark"): brighter moonlit ambient, higher exposure, thinner air.
 	-- And again 2026-12-10 (brother A: "night a bit more clear rather than complete black, better night sky"): thin haze
 	-- so the stars and moon show through, a moonlit blue sea and horizon instead of black.
+	-- Darker again 2026-12-12 (brother A: "Yes, darker nights"): night ambient 70,78,124 / outdoor 100,110,165 /
+	-- bright 1.2 / exposure 0.42 -> 40,46,82 / 56,64,108 / 0.7 / 0.08. Moonlit dark blue, never black (phones still
+	-- see the deck); fires, torches and lamps stand out much more. No vignette, no new effects (no FPS cost).
 	LOOK_KEYS = {
-		{ Time = 0, Ambient = Color3.fromRGB(70, 78, 124), Outdoor = Color3.fromRGB(100, 110, 165), Bright = 1.2, Shift = Color3.fromRGB(170, 175, 245), Exposure = 0.42, Air = Color3.fromRGB(70, 86, 150), Decay = Color3.fromRGB(40, 52, 110), Density = 0.24, Haze = 0.25, Glare = 0, Tint = Color3.fromRGB(214, 214, 255), Sat = 0.04, Contrast = 0.1 },
-		{ Time = 5.4, Ambient = Color3.fromRGB(70, 78, 124), Outdoor = Color3.fromRGB(100, 110, 165), Bright = 1.2, Shift = Color3.fromRGB(170, 175, 245), Exposure = 0.42, Air = Color3.fromRGB(70, 86, 150), Decay = Color3.fromRGB(40, 52, 110), Density = 0.24, Haze = 0.25, Glare = 0, Tint = Color3.fromRGB(214, 214, 255), Sat = 0.04, Contrast = 0.1 },
+		{ Time = 0, Ambient = Color3.fromRGB(40, 46, 82), Outdoor = Color3.fromRGB(56, 64, 108), Bright = 0.7, Shift = Color3.fromRGB(150, 160, 235), Exposure = 0.08, Air = Color3.fromRGB(70, 86, 150), Decay = Color3.fromRGB(40, 52, 110), Density = 0.24, Haze = 0.25, Glare = 0, Tint = Color3.fromRGB(214, 214, 255), Sat = 0.04, Contrast = 0.1 },
+		{ Time = 5.4, Ambient = Color3.fromRGB(40, 46, 82), Outdoor = Color3.fromRGB(56, 64, 108), Bright = 0.7, Shift = Color3.fromRGB(150, 160, 235), Exposure = 0.08, Air = Color3.fromRGB(70, 86, 150), Decay = Color3.fromRGB(40, 52, 110), Density = 0.24, Haze = 0.25, Glare = 0, Tint = Color3.fromRGB(214, 214, 255), Sat = 0.04, Contrast = 0.1 },
 		{ Time = 6.4, Ambient = Color3.fromRGB(150, 110, 120), Outdoor = Color3.fromRGB(190, 140, 140), Bright = 2.2, Shift = Color3.fromRGB(255, 150, 110), Exposure = 0.2, Air = Color3.fromRGB(255, 170, 140), Decay = Color3.fromRGB(194, 91, 170), Density = 0.3, Haze = 1.6, Glare = 0.6, Tint = Color3.fromRGB(255, 232, 222), Sat = 0.14, Contrast = 0.1 },
 		{ Time = 8, Ambient = Color3.fromRGB(118, 112, 104), Outdoor = Color3.fromRGB(164, 156, 140), Bright = 3.2, Shift = Color3.fromRGB(255, 222, 168), Exposure = 0.03, Air = Color3.fromRGB(206, 230, 250), Decay = Color3.fromRGB(170, 212, 245), Density = 0.27, Haze = 0.7, Glare = 0.45, Tint = Color3.fromRGB(255, 244, 226), Sat = 0.18, Contrast = 0.16 }, -- warm golden sun, clear air (brother A 2026-12-11 "sunny bay should feel sunny in day"; was cool grey ambient 92,100,116, exposure -0.05, haze 1.2, sat 0.12: "sunny but grounded" 2026-12-10)
 		{ Time = 16, Ambient = Color3.fromRGB(118, 112, 104), Outdoor = Color3.fromRGB(164, 156, 140), Bright = 3.2, Shift = Color3.fromRGB(255, 222, 168), Exposure = 0.03, Air = Color3.fromRGB(206, 230, 250), Decay = Color3.fromRGB(170, 212, 245), Density = 0.27, Haze = 0.7, Glare = 0.45, Tint = Color3.fromRGB(255, 244, 226), Sat = 0.18, Contrast = 0.16 }, -- warm golden sun, clear air (brother A 2026-12-11 "sunny bay should feel sunny in day"; was cool grey ambient 92,100,116, exposure -0.05, haze 1.2, sat 0.12: "sunny but grounded" 2026-12-10)
 		{ Time = 17.5, Ambient = Color3.fromRGB(170, 110, 100), Outdoor = Color3.fromRGB(200, 130, 110), Bright = 2.1, Shift = Color3.fromRGB(255, 170, 120), Exposure = 0.2, Air = Color3.fromRGB(255, 138, 91), Decay = Color3.fromRGB(194, 91, 170), Density = 0.34, Haze = 2.2, Glare = 1.6, Tint = Color3.fromRGB(255, 226, 210), Sat = 0.16, Contrast = 0.12 },
 		{ Time = 18.6, Ambient = Color3.fromRGB(110, 80, 120), Outdoor = Color3.fromRGB(130, 100, 150), Bright = 1.6, Shift = Color3.fromRGB(200, 110, 170), Exposure = 0.35, Air = Color3.fromRGB(150, 80, 140), Decay = Color3.fromRGB(70, 50, 110), Density = 0.32, Haze = 1.8, Glare = 0.4, Tint = Color3.fromRGB(235, 215, 245), Sat = 0.1, Contrast = 0.12 },
-		{ Time = 19.6, Ambient = Color3.fromRGB(70, 78, 124), Outdoor = Color3.fromRGB(100, 110, 165), Bright = 1.2, Shift = Color3.fromRGB(170, 175, 245), Exposure = 0.42, Air = Color3.fromRGB(70, 86, 150), Decay = Color3.fromRGB(40, 52, 110), Density = 0.24, Haze = 0.25, Glare = 0, Tint = Color3.fromRGB(214, 214, 255), Sat = 0.04, Contrast = 0.1 },
+		{ Time = 19.6, Ambient = Color3.fromRGB(40, 46, 82), Outdoor = Color3.fromRGB(56, 64, 108), Bright = 0.7, Shift = Color3.fromRGB(150, 160, 235), Exposure = 0.08, Air = Color3.fromRGB(70, 86, 150), Decay = Color3.fromRGB(40, 52, 110), Density = 0.24, Haze = 0.25, Glare = 0, Tint = Color3.fromRGB(214, 214, 255), Sat = 0.04, Contrast = 0.1 },
 	},
 	-- Sky (Look.client; brother A 2026-12-10 "better night sky, stars, clouds"): more stars, a bigger moon, and real
 	-- Terrain clouds that drift; cloud colour follows the time (white by day, pink at dusk, moonlit blue at night).
 	LOOK_SKY = { Stars = 5000, MoonSize = 14, SunSize = 20, CloudCover = 0.45, CloudDensity = 0.45,
 		CloudDay = Color3.fromRGB(255, 255, 255), CloudDusk = Color3.fromRGB(255, 196, 200), CloudNight = Color3.fromRGB(120, 132, 190),
-		NightWater = Color3.fromRGB(22, 74, 128) }, -- the sea at night: a moonlit navy, not black
+		NightWater = Color3.fromRGB(14, 50, 96) }, -- the sea at night: a dark moonlit navy, not black (was 22,74,128 before 2026-12-12)
 	-- Mist around pick-ups (shared/Mist.luau; brother A 2026-12-10: sparkles only on rare things, a mist on the rest).
 	MIST = { Texture = "rbxasset://textures/particles/smoke_main.dds", Glow = 0.5, Size = { 1.4, 3.2 }, Alpha = 0.72,
 		Life = { 2.5, 4 }, Rise = { 0.3, 0.8 }, Rate = 2 },

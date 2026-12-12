@@ -927,6 +927,203 @@ local function watchRaft(raft: Instance)
 	end)
 end
 
+local tidyBusy: { [Model]: boolean } = {}
+local function glide(npc: Model, to: Vector3, stopShort: number)
+	local start = npc:GetPivot()
+	local flat = Vector3.new(to.X - start.X, 0, to.Z - start.Z)
+	local dist = flat.Magnitude - stopShort
+	if dist <= 0.2 then
+		return
+	end
+	local dir = flat.Unit
+	local face = CFrame.lookAt(start.Position, start.Position + dir)
+	local t0 = os.clock()
+	local seconds = dist / Config.HELPER_TIDY_SPEED
+	while npc.Parent do
+		local a = math.min(1, (os.clock() - t0) / seconds)
+		npc:PivotTo(face + dir * dist * a + Vector3.new(0, math.abs(math.sin(a * dist * 1.2)) * 0.25, 0))
+		if a >= 1 then
+			break
+		end
+		task.wait()
+	end
+end
+local function carry(): any -- (CarryService, required late like Start does)
+	return require(script.Parent:WaitForChild("CarryService")) :: any
+end
+
+-- Helpers feed the fire too (brother A 2026-12-12: "make sure that the NPCs also put stuff in the fire as well, like
+-- gas cans and stuff"; Config.HELPER_STOKE). When the fire is low, a free helper walks over with fuel held up over
+-- their head, turns to the fire and tosses it in: it flies in an arc and lands with the same flare-up (feedFire) a
+-- player's throw gets. Fuel comes from a gas can / junk lying on the deck, or (Hank's job) a log from what you gave
+-- him. Wood rule kept: helpers never burn the crew store's planks or a plank lying on the deck (those go to the bench).
+local function tossIn(st: Station, npc: Model, thing: BasePart?, item: string, amount: number)
+	local flame = st.flame
+	if not flame or not flame.Parent then
+		return
+	end
+	pcall(function()
+		local CampService = require(script.Parent:WaitForChild("CampService")) :: any
+		CampService.Pose(npc, "Throw")
+	end)
+	local from = npc:GetPivot().Position + Vector3.new(0, 3.5, 0)
+	local fly = if thing then thing:Clone() else nil
+	if thing then
+		thing:Destroy()
+	end
+	if fly then
+		for _, d in fly:GetDescendants() do
+			if d:IsA("ProximityPrompt") or d:IsA("Script") or d:IsA("Weld") or d:IsA("WeldConstraint") then
+				d:Destroy()
+			end
+		end
+		fly.Name = "Tossed"
+		fly.Anchored = true
+		fly.CanCollide = false
+		fly.CanQuery = false
+		fly.CanTouch = false
+		for name in fly:GetAttributes() do
+			fly:SetAttribute(name, nil)
+		end
+		fly.CFrame = CFrame.new(from)
+		fly.Parent = workspace
+		local to = flame.Position
+		local t0, seconds = os.clock(), Config.HELPER_STOKE.TossSeconds
+		while fly.Parent do
+			local a = math.min(1, (os.clock() - t0) / seconds)
+			local pos = from:Lerp(to, a) + Vector3.new(0, math.sin(a * math.pi) * 4, 0)
+			fly.CFrame = CFrame.new(pos) * CFrame.Angles(a * 6, a * 3, 0)
+			if a >= 1 then
+				break
+			end
+			task.wait()
+		end
+		fly:Destroy()
+	end
+	if st.raft.Parent then
+		feedFire(st, item, amount)
+	end
+end
+
+-- A free helper on this raft (not out grabbing, tidying or stoking), or nil.
+local function freeHelper(raft: Model): Model?
+	local camps = workspace:FindFirstChild("Camps")
+	if not camps then
+		return nil
+	end
+	for _, crew in camps:GetChildren() do
+		if crew:GetAttribute("RaftName") == raft.Name and crew:GetAttribute("Crew") and crew:GetAttribute("Slacking") ~= true then
+			local m = crew:FindFirstChildWhichIsA("Model")
+			if m and not tidyBusy[m] and m:GetAttribute("Busy") ~= true and m:FindFirstChildOfClass("Humanoid") then
+				return m
+			end
+		end
+	end
+	return nil
+end
+
+-- Walk `npc` over and toss fuel in. `thing` = a loose can/junk to pick up first; nil = a log they carry (their box).
+local function stoke(st: Station, npc: Model, thing: BasePart?, item: string, amount: number)
+	local flame = st.flame
+	if not flame then
+		return
+	end
+	tidyBusy[npc] = true
+	npc:SetAttribute("Busy", true)
+	task.spawn(function()
+		local home = npc:GetPivot()
+		local log: BasePart? = nil
+		if thing then
+			glide(npc, thing.Position, 1.5)
+			if not (thing.Parent and thing:GetAttribute("CarriedBy") == nil and thing:GetAttribute("StolenBy") == nil) then
+				thing = nil
+				item = "" -- someone else took it: nothing to toss
+			else
+				carry().Steal(thing, npc) -- rides over the helper's head
+			end
+		else
+			local l = Instance.new("Part") -- a log held up over the head (it moves with the helper's PivotTo)
+			l.Name = "StokeLog"
+			l.Shape = Enum.PartType.Cylinder
+			l.Size = Vector3.new(2.6, 0.8, 0.8)
+			l.Color = Color3.fromRGB(120, 78, 42)
+			l.Material = Enum.Material.Wood
+			l.Anchored = true
+			l.CanCollide = false
+			l.CanQuery = false
+			l.CFrame = npc:GetPivot() * CFrame.new(0, 3.4, -0.4)
+			l.Parent = npc
+			log = l
+		end
+		if item ~= "" then
+			glide(npc, flame.Position, Config.HELPER_STOKE.StopShort)
+			if npc.Parent then
+				tossIn(st, npc, thing or log, item, amount)
+			end
+		end
+		if log and log.Parent then
+			log:Destroy()
+		end
+		task.wait(0.4)
+		glide(npc, home.Position, 0)
+		if npc.Parent then
+			npc:PivotTo(home)
+			pcall(function()
+				local CampService = require(script.Parent:WaitForChild("CampService")) :: any
+				CampService.Pose(npc, "Idle")
+			end)
+		end
+		tidyBusy[npc] = nil
+		npc:SetAttribute("Busy", nil)
+	end)
+end
+
+-- Is the fire low enough that a helper should feed it? (and lit or out, on a raft with a hearth)
+local function fireLow(st: Station, below: number): boolean
+	local fuel = (st.raft:GetAttribute("FireFuel") :: number?) or 0
+	return st.flame ~= nil and st.hearth ~= nil and fuel < Config.FIRE_MAX_FUEL * below
+end
+
+-- A helper's own fuel job (HelperJobService "Fuel", Hank): carry a log from his box to the fire, worth `fuel` fuel.
+-- Returns true if a helper set off (then the box is used).
+function SupplyBenchService.HelperStoke(raft: Model, npc: Model, fuel: number, below: number): boolean
+	local st = stations[raft]
+	if not st or tidyBusy[npc] or npc:GetAttribute("Busy") == true or not fireLow(st, below) then
+		return false
+	end
+	stoke(st, npc, nil, "Plank", fuel / Config.FIRE_ITEMS.Plank.Fuel)
+	return true
+end
+
+-- Loose fuel on the deck when the fire is low: the best can (or junk, only when nearly out) goes in.
+local function stokeFromDeck(raft: Model, st: Station): boolean
+	local S = Config.HELPER_STOKE
+	if not fireLow(st, S.Below) then
+		return false
+	end
+	local fuel = (raft:GetAttribute("FireFuel") :: number?) or 0
+	local deckTop = Config.RAFT_DECK_Y + Config.RAFT_PIECE_THICKNESS / 2
+	local best: BasePart? = nil
+	local bestFuel = 0
+	for _, p in carry().LooseFor(raft) do
+		local item = p:GetAttribute("Item")
+		local what = typeof(item) == "string" and S.Items[item] and Config.FIRE_ITEMS[item]
+		if what and p.Position.Y >= deckTop - 0.3 and what.Fuel > bestFuel
+			and (item ~= "Junk" or fuel < Config.FIRE_MAX_FUEL * S.JunkBelow) then
+			best, bestFuel = p, what.Fuel
+		end
+	end
+	if not best then
+		return false
+	end
+	local npc = freeHelper(raft)
+	if not npc then
+		return false
+	end
+	stoke(st, npc, best, best:GetAttribute("Item") :: string, (best:GetAttribute("Amount") :: number?) or 1)
+	return true
+end
+
 function SupplyBenchService.Init() end
 
 -- Something carried through the air was let go (CarryService): over the fire, the shredder or the pot?
@@ -1012,28 +1209,10 @@ function SupplyBenchService.Start()
 	-- Saved helpers tidy the deck (brother A 2026-12-10: "most things are dropped on deck ... for npc to walk up to
 	-- which auto puts it in its place"): a free helper walks to a caught material lying on the deck, carries it over
 	-- its head to the Workbench and puts it in the crew store, then walks back.
-	local tidyBusy: { [Model]: boolean } = {}
-	local function glide(npc: Model, to: Vector3, stopShort: number)
-		local start = npc:GetPivot()
-		local flat = Vector3.new(to.X - start.X, 0, to.Z - start.Z)
-		local dist = flat.Magnitude - stopShort
-		if dist <= 0.2 then
+	local function tidy(raft: Model, st: Station)
+		if stokeFromDeck(raft, st) then
 			return
 		end
-		local dir = flat.Unit
-		local face = CFrame.lookAt(start.Position, start.Position + dir)
-		local t0 = os.clock()
-		local seconds = dist / Config.HELPER_TIDY_SPEED
-		while npc.Parent do
-			local a = math.min(1, (os.clock() - t0) / seconds)
-			npc:PivotTo(face + dir * dist * a + Vector3.new(0, math.abs(math.sin(a * dist * 1.2)) * 0.25, 0))
-			if a >= 1 then
-				break
-			end
-			task.wait()
-		end
-	end
-	local function tidy(raft: Model, st: Station)
 		local bench = st.shredder -- helpers drop what they pick up into the shredder (it fills the store)
 		local camps = workspace:FindFirstChild("Camps")
 		if not (bench and bench.Parent and camps) then

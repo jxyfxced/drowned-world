@@ -181,9 +181,13 @@ end)
 -- better UI based on story theme"). A wooden frame round a green chalkboard, chalk words, three wooden tabs (Build /
 -- Light / Survive) and up to 5 crate cards a tab with a cardboard price tag: all visible at once, no scrolling.
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
 local WOOD = Color3.fromRGB(122, 78, 44)
 local WOOD_DARK = Color3.fromRGB(74, 44, 24)
-local CHALK_BOARD = Color3.fromRGB(34, 58, 44)
+-- 2026-12-12 (brother A: "I want his shop to be upgraded. It looks very plain"): a market stall on Lou's boat. A red and
+-- white striped awning with scallops over a sunny plank counter, picture tiles like the craft bench (the item's own
+-- picture, big), and the price as a coin + number on a tag. Locked (grey) tiles when you can't pay yet.
+local CHALK_BOARD = Color3.fromRGB(214, 168, 112) -- (was a green chalkboard) warm painted counter planks
 local CHALK = Color3.fromRGB(245, 245, 232)
 local TAG = Color3.fromRGB(232, 200, 140)
 
@@ -191,7 +195,7 @@ local panel = Instance.new("Frame")
 panel.Name = "Panel"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.53)
-panel.Size = UDim2.fromOffset(700, 380)
+panel.Size = UDim2.fromOffset(700, 400)
 panel.BackgroundColor3 = WOOD
 panel.Visible = false
 panel.Parent = gui
@@ -200,8 +204,45 @@ stroke(panel, WOOD_DARK, 5)
 local scale = Instance.new("UIScale")
 scale.Parent = panel
 
+-- The awning: red and white stripes, scalloped edge, over the whole stall.
+local awning = Instance.new("Frame")
+awning.Name = "Awning"
+awning.AnchorPoint = Vector2.new(0.5, 1)
+awning.Position = UDim2.new(0.5, 0, 0, 22)
+awning.Size = UDim2.new(1, 36, 0, 64)
+awning.BackgroundColor3 = Color3.new(1, 1, 1)
+awning.ZIndex = 2
+awning.Parent = panel
+round(awning, 14)
+stroke(awning, Color3.fromRGB(150, 30, 30), 4)
+do
+	local keys = {}
+	local n = 10
+	for i = 0, n - 1 do
+		local c = if i % 2 == 0 then Color3.fromRGB(230, 60, 55) else Color3.fromRGB(255, 248, 238)
+		table.insert(keys, ColorSequenceKeypoint.new(i / n, c))
+		table.insert(keys, ColorSequenceKeypoint.new(math.min(1, (i + 1) / n - 0.001), c))
+	end
+	keys[#keys] = ColorSequenceKeypoint.new(1, keys[#keys].Value)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(keys)
+	g.Parent = awning
+	for i = 0, n - 1 do -- scallops hanging under each stripe
+		local sc = Instance.new("Frame")
+		sc.AnchorPoint = Vector2.new(0.5, 0.5)
+		sc.Position = UDim2.new((i + 0.5) / n, 0, 1, 0)
+		sc.Size = UDim2.new(1 / n, -2, 0, 22)
+		sc.BackgroundColor3 = if i % 2 == 0 then Color3.fromRGB(230, 60, 55) else Color3.fromRGB(255, 248, 238)
+		sc.ZIndex = 1
+		sc.Parent = awning
+		local r = Instance.new("UICorner")
+		r.CornerRadius = UDim.new(0.5, 0)
+		r.Parent = sc
+	end
+end
+
 local board = Instance.new("Frame")
-board.Position = UDim2.fromOffset(16, 64)
+board.Position = UDim2.fromOffset(16, 84)
 board.Size = UDim2.new(1, -32, 1, -80)
 board.BackgroundColor3 = CHALK_BOARD
 board.Parent = panel
@@ -210,13 +251,23 @@ stroke(board, WOOD_DARK, 3)
 do -- a little chalk dust shading
 	local g = Instance.new("UIGradient")
 	g.Rotation = 90
-	g.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 210, 205))
+	g.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(215, 200, 185))
 	g.Parent = board
+	for i = 1, 3 do -- plank seams
+		local seam = Instance.new("Frame")
+		seam.BackgroundColor3 = WOOD_DARK
+		seam.BackgroundTransparency = 0.7
+		seam.BorderSizePixel = 0
+		seam.Position = UDim2.new(0, 4, i / 4, 0)
+		seam.Size = UDim2.new(1, -8, 0, 2)
+		seam.Parent = board
+	end
 end
 
 local title = Instance.new("TextLabel")
 title.BackgroundTransparency = 1
-title.Position = UDim2.fromOffset(22, 8)
+title.Position = UDim2.fromOffset(22, -38)
+title.ZIndex = 4
 title.Size = UDim2.fromOffset(240, 50)
 title.Font = Enum.Font.PermanentMarker
 title.TextSize = 32
@@ -245,7 +296,7 @@ round(close, 23)
 local tabRow = Instance.new("Frame")
 tabRow.BackgroundTransparency = 1
 tabRow.AnchorPoint = Vector2.new(1, 0)
-tabRow.Position = UDim2.new(1, -40, 0, 10)
+tabRow.Position = UDim2.new(1, -40, 0, 30)
 tabRow.Size = UDim2.fromOffset(390, 48)
 tabRow.Parent = panel
 local tabLayout = Instance.new("UIListLayout")
@@ -334,16 +385,38 @@ fill = function()
 			slat.Size = UDim2.new(1, -12, 0, 3)
 			slat.Parent = card
 		end
-		local icon = Instance.new("TextLabel")
-		icon.BackgroundTransparency = 1
-		icon.Position = UDim2.fromOffset(0, 10)
-		icon.Size = UDim2.new(1, 0, 0, 74)
-		icon.TextScaled = true
-		icon.Text = d.Icon
-		icon.Parent = card
+		-- the item's own picture (Icons, like the craft bench), big on a light spot; emoji when there's no picture
+		local spot = Instance.new("Frame")
+		spot.AnchorPoint = Vector2.new(0.5, 0)
+		spot.Position = UDim2.new(0.5, 0, 0, 8)
+		spot.Size = UDim2.fromOffset(92, 82)
+		spot.BackgroundColor3 = Color3.fromRGB(255, 246, 222)
+		spot.BackgroundTransparency = if can then 0.1 else 0.5
+		spot.Parent = card
+		round(spot, 16)
+		local image = Icons.Image(item) or Icons.Image(d.Icon)
+		if image then
+			local pic = Instance.new("ImageLabel")
+			pic.BackgroundTransparency = 1
+			pic.AnchorPoint = Vector2.new(0.5, 0.5)
+			pic.Position = UDim2.fromScale(0.5, 0.5)
+			pic.Size = UDim2.fromScale(0.9, 0.95)
+			pic.ScaleType = Enum.ScaleType.Fit
+			pic.Image = image
+			pic.ImageColor3 = (Icons.TINT :: any)[item] or Color3.new(1, 1, 1)
+			pic.ImageTransparency = if can then 0 else 0.35
+			pic.Parent = spot
+		else
+			local icon = Instance.new("TextLabel")
+			icon.BackgroundTransparency = 1
+			icon.Size = UDim2.fromScale(1, 1)
+			icon.TextScaled = true
+			icon.Text = d.Icon
+			icon.Parent = spot
+		end
 		local name = Instance.new("TextLabel")
 		name.BackgroundTransparency = 1
-		name.Position = UDim2.fromOffset(4, 88)
+		name.Position = UDim2.fromOffset(4, 92)
 		name.Size = UDim2.new(1, -8, 0, 30)
 		name.Font = Enum.Font.FredokaOne
 		name.TextScaled = true
@@ -385,7 +458,7 @@ local function setOpen(on: boolean)
 	if on then
 		fill()
 		local view = workspace.CurrentCamera.ViewportSize
-		local fit = math.min(1, view.X * 0.94 / 700, view.Y * 0.86 / 380)
+		local fit = math.min(1, view.X * 0.94 / 736, view.Y * 0.8 / 440) -- (the awning sticks out above and to the sides)
 		scale.Scale = fit * 0.8
 		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = fit }):Play()
 	end
