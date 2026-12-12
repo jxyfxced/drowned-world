@@ -13,12 +13,22 @@
 --   JointRig.Follow(rig, rootCF)              -- far away: hold the last pose, only follow the body
 --   JointRig.SetEyes(rig, color?, size?)      -- glowing eyes on the head in this colour (nil = hidden); size in studs
 --   JointRig.SetEvil(rig, on)                 -- red glowing eyes + a purple-red tint (Deeplings when they attack)
---   JointRig.Kind(key): string?               -- "Quad" | "Crab" | "Biped"
+--   JointRig.Kind(key): string?               -- "Quad" | "Crab" | "Biped" | "Fish" | "Saucer"
+--   JointRig.Ready(key): boolean?             -- its meshes loaded: true, failed: false, still loading: nil (starts it)
+--   JointRig.PieceCF(rig, name): (CFrame?, Vector3?) -- a piece's last placed CFrame and its size now (studs)
+-- Bosses (2026-12-12, brother A "enemies as well as bosses and ufo"; BossRigs.client, NightHunter.client): Build's 4th
+-- argument `boss` = no sideways crab turn. Extra states: "Taunt" | "Roar" | "Stagger" | "Puff" (Iggy's chin on the
+-- raft) | "Circle" (Glowjaw) | "Dip" | "Leave" (the saucer); params.move = the attack being warned / struck.
+--   Shellback: claws (one piece) clap (squeezed together) and snap, legs scuttle, eye stalks look at you, mouth chews.
+--   Iggy: jaw opens on roars, claw arm snaps, tail swings and whips, hard-hat adjust in a taunt.
+--   Glowjaw (Fish): jaw opens on the tell and snaps on the bite, lure bobs / dangles / wiggles, fins paddle.
+--   Saucer: rim spins (faster when angry), ring lights chase round it, hatch opens (params.open), wobbles when hit.
 -- Every move is procedural and goes through springs (no snapping): breathing, look-around, tail wag, gait (diagonal
 -- legs together for four legs, arms swing against legs for two), the tell wind-up, the strike, the hit recoil, the
 -- beaten flop, and little habits while calm (scratch, sniff, shake, yawn, sit, claw wave, chest beat, stretch, wave).
--- Tunables: Config.CREATURE_RIGS.
+-- Tunables: Config.CREATURE_RIGS, Config.BOSS_RIGS (bosses).
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -26,11 +36,12 @@ local Config = require(Shared:WaitForChild("Config"))
 local CreatureParts = require(Shared:WaitForChild("Rigs"):WaitForChild("CreatureParts"))
 
 local C = Config.CREATURE_RIGS
+local CB = Config.BOSS_RIGS
 
 type Joint = {
 	part: BasePart,
 	mesh: SpecialMesh,
-	role: string, -- body | head | jaw | leg | arm | claw | crablegs | tail
+	role: string, -- body | head | jaw | leg | arm | claw | crablegs | tail | stalk | lure | fin | rim | hatch | dome
 	side: number, -- -1 left, 1 right, 0 middle
 	front: boolean, -- a front leg (Quad)
 	phase: number, -- gait phase offset
@@ -77,6 +88,15 @@ export type Rig = {
 	happyHabits: { string }?, -- extra habits while happy (a tame dog)
 	beatenAt: number?,
 	stillAt: number, -- when it last moved (a tame dog sits when you stop)
+	eyeIdx: { number }?, -- where the eyes sit in rig.parts
+	boss: boolean, -- a boss: never turns sideways to scuttle
+	spin: number, -- the saucer rim's angle (radians)
+	spinRate: number,
+	lights: { BasePart }?, -- the saucer's ring lights (rig.parts from lightIdx)
+	lightIdx: number,
+	rimJoint: Joint?,
+	pair: Joint?, -- Shellback's claws (both in one piece): squeezed together to clap
+	pinched: boolean,
 }
 
 export type Params = {
@@ -86,6 +106,8 @@ export type Params = {
 	stateAt: number?, -- when the state last changed
 	happy: boolean?, -- tame: a faster wag, sits when you stop, playful hops
 	lookYaw: number?, -- degrees from its nose to you (+ = its left); the head turns to you when calm
+	move: string?, -- bosses: the attack being warned about / struck (Sweep, Slam, TailSweep, ClawSnap ...)
+	open: number?, -- the saucer: hatch 0 (shut) .. 1 (open)
 }
 
 local JointRig = {}
@@ -93,6 +115,7 @@ local JointRig = {}
 local CHANNELS = {
 	"by", "bz", "bp", "br", "byaw", "hp", "hy", "hr", "ja", "ty", "tp", "wag", "amp",
 	"armL", "armR", "armLo", "armRo", "clawL", "clawR", "clawLo", "clawRo", "legBack", "legSit", "scratch", "flip",
+	"clap", "stalkP", "stalkY", "lure", "lureY", "fin", "hatch", "dome",
 }
 
 local HABIT_LEN: { [string]: number } = {
@@ -131,7 +154,18 @@ end
 
 local function roleOf(name: string, kind: string): string
 	local n = string.lower(name)
-	if string.find(n, "body") then
+	-- boss roles only for their own kinds (other creatures' pieces keep the old roles)
+	if kind == "Crab" and string.find(n, "stalk") then -- Shellback's eye stalks
+		return "stalk"
+	elseif kind == "Fish" and (n == "lure" or string.find(n, "fin")) then -- Glowjaw
+		return if n == "lure" then "lure" else "fin"
+	elseif kind == "Saucer" and (n == "rim" or n == "hatch" or n == "dome") then -- the saucer
+		return n
+	elseif kind == "Crab" and n == "mouth" then -- Shellback's mandibles move like a jaw
+		return "jaw"
+	elseif kind == "Fish" and n == "head" then -- Glowjaw is all head: the head is its body
+		return "body"
+	elseif string.find(n, "body") then
 		return "body"
 	elseif n == "head" then
 		return "head"
@@ -164,6 +198,18 @@ local function pivotOf(role: string, kind: string, at: Vector3, s: Vector3, side
 		return Vector3.new(at.X, at.Y + s.Y * 0.3, at.Z + s.Z * 0.4)
 	elseif role == "tail" then -- root: the front of the tail
 		return Vector3.new(at.X, at.Y, at.Z - s.Z * 0.45)
+	elseif role == "claw" and side == 0 then -- both claws in one piece (Shellback): the back, low
+		return Vector3.new(at.X, at.Y - s.Y * 0.3, at.Z + s.Z * 0.45)
+	elseif role == "stalk" then -- the foot of the stalk
+		return Vector3.new(at.X, at.Y - s.Y * 0.45, at.Z)
+	elseif role == "lure" then -- where the lure grows out of the head: its foot, at the back
+		return Vector3.new(at.X, at.Y - s.Y * 0.45, at.Z + s.Z * 0.3)
+	elseif role == "fin" then -- the inner edge, high
+		return Vector3.new(at.X - side * s.X * 0.45, at.Y + s.Y * 0.3, at.Z)
+	elseif role == "rim" then -- spins round the saucer's middle
+		return Vector3.new(0, at.Y, 0)
+	elseif role == "hatch" then -- hinged on its -X edge, at the top
+		return Vector3.new(at.X - s.X * 0.48, at.Y + s.Y * 0.5, at.Z)
 	elseif role == "claw" or role == "crablegs" then -- the inner edge
 		return Vector3.new(at.X - side * s.X * 0.45, at.Y + (if role == "crablegs" then s.Y * 0.3 else 0), at.Z)
 	end
@@ -181,6 +227,12 @@ local function habitsFor(key: string, kind: string): { string }
 		return { "ClawWave", "Bubbles", "Shuffle" }
 	elseif key == "BruteCoon" then
 		return { "Stretch", "Look", "ChestBeat" }
+	elseif key == "Iggy" then
+		return { "Look", "Stretch" }
+	elseif kind == "Fish" then
+		return { "Gape" }
+	elseif kind == "Saucer" then
+		return {}
 	end
 	return { "Stretch", "Wave", "Look" } -- Deeplings
 end
@@ -190,7 +242,7 @@ function JointRig.Kind(key: string): string?
 	return if body then body.Kind else nil
 end
 
-function JointRig.Build(key: string, scale: number, stretch: Vector3?): Rig?
+function JointRig.Build(key: string, scale: number, stretch: Vector3?, boss: boolean?): Rig?
 	local body = CreatureParts[key]
 	if not body then
 		return nil
@@ -229,6 +281,11 @@ function JointRig.Build(key: string, scale: number, stretch: Vector3?): Rig?
 		habits = habitsFor(key, body.Kind),
 		happyHabits = if key == "Dog" then { "Hop", "Tilt", "Sit" } else nil,
 		stillAt = 0,
+		boss = boss == true,
+		spin = 0,
+		spinRate = 0,
+		lightIdx = 0,
+		pinched = false,
 	}
 	for _, n in CHANNELS do
 		rig.ch[n] = 0
@@ -292,13 +349,86 @@ function JointRig.Build(key: string, scale: number, stretch: Vector3?): Rig?
 			rig.neck = j.pivot
 		elseif role == "jaw" then
 			rig.jaw = j
+		elseif role == "rim" then
+			rig.rimJoint = j
+		elseif role == "claw" and side == 0 then
+			rig.pair = j
 		end
 		if role == "body" then
 			model.PrimaryPart = p
 		end
 	end
 	rig.legLen = if legLen > 0 then legLen else body.Size.Y * 0.3
+	-- the saucer: a ring of lights round the rim (they ride on it as it spins and blink in a chase)
+	if body.Kind == "Saucer" and rig.rimJoint then
+		local n = CB.Saucer.Lights
+		local d = CB.Saucer.LightSize * scale
+		local lights: { BasePart } = {}
+		rig.lightIdx = #rig.parts + 1
+		for i = 1, n do
+			local l = Instance.new("Part")
+			l.Name = "Light" .. i
+			l.Shape = Enum.PartType.Ball
+			l.Material = Enum.Material.Neon
+			l.Color = CB.Saucer.Calm
+			l.Size = Vector3.new(d, d, d)
+			l.Anchored = true
+			l.CanCollide, l.CanQuery, l.CanTouch = false, false, false
+			l.CastShadow = false
+			l.Parent = model
+			table.insert(lights, l)
+			table.insert(rig.parts, l)
+			table.insert(rig.cframes, CFrame.identity)
+			table.insert(rig.locals, CFrame.identity)
+		end
+		rig.lights = lights
+	end
 	return rig
+end
+
+-- Loads a creature's meshes and textures once (a failed load = the caller keeps its old look).
+local readyState: { [string]: boolean | string } = {} -- key -> true | false | "loading"
+function JointRig.Ready(key: string): boolean?
+	local st = readyState[key]
+	if st == true then
+		return true
+	elseif st == false then
+		return false
+	elseif st ~= nil then
+		return nil -- loading
+	end
+	local body = CreatureParts[key]
+	if not body then
+		readyState[key] = false
+		return false
+	end
+	readyState[key] = "loading"
+	task.spawn(function()
+		local ids: { string } = {}
+		for _, piece in body.Parts do
+			table.insert(ids, piece.Mesh)
+			table.insert(ids, piece.Tex)
+		end
+		local ok = true
+		local done = pcall(function()
+			ContentProvider:PreloadAsync(ids, function(_id: string, status: Enum.AssetFetchStatus)
+				if status ~= Enum.AssetFetchStatus.Success then
+					ok = false
+				end
+			end)
+		end)
+		readyState[key] = done and ok
+	end)
+	return nil
+end
+
+function JointRig.PieceCF(rig: Rig, name: string): (CFrame?, Vector3?)
+	for _, j in rig.joints do
+		if j.part.Name == name then
+			return rig.cframes[j.index], j.size * rig.meshScale
+		end
+	end
+	return nil, nil
 end
 
 -- Two glowing eyes on the head (made the first time). Where on the head: Config.CREATURE_RIGS.EyeSpots (fractions of
@@ -332,6 +462,8 @@ local function makeEyes(rig: Rig): { BasePart }?
 		table.insert(eyes, e)
 		table.insert(eyeAt, head.at + Vector3.new(sx * hs.X * spot.X, hs.Y * spot.Y, hs.Z * spot.Z))
 		table.insert(rig.parts, e)
+		rig.eyeIdx = rig.eyeIdx or {}
+		table.insert(rig.eyeIdx :: { number }, #rig.parts)
 		table.insert(rig.cframes, rig.cframes[head.index])
 		table.insert(rig.locals, rig.locals[head.index])
 	end
@@ -617,7 +749,7 @@ local function crab(rig: Rig, state: string, t: number, p: Params, ak: number, h
 	f.by += sin(ts * 2.6) * 0.01
 	-- sideways scuttle: turns its side to the way it walks, legs ticking fast
 	g.amp = moveFrac * 24
-	if moveFrac > 0.15 and state ~= "Tell" and ak <= 0 then
+	if moveFrac > 0.15 and state ~= "Tell" and ak <= 0 and not rig.boss then
 		g.byaw = 70 * rig.walkSide * smooth((moveFrac - 0.15) / 0.3)
 	end
 	f.br += sin(rig.phase * 2) * 3 * moveFrac
@@ -693,6 +825,7 @@ local function biped(rig: Rig, state: string, t: number, p: Params, ak: number, 
 	local g, f, rt = rig.g, rig.f, rig.rt
 	local ts = t + rig.seed
 	local brute = rig.key == "BruteCoon" or rig.key == "DeepBrute"
+	local custom = rig.key == "Iggy" -- his tell and strike come from his own layer (iggy below)
 	local alert = state == "Chase" or state == "Latch"
 	local moveFrac = clamp(p.speed / (8 * math.sqrt(rig.heavy)), 0, 1)
 	-- idle sway and breathing
@@ -720,7 +853,7 @@ local function biped(rig: Rig, state: string, t: number, p: Params, ak: number, 
 		g.armL, g.armR = 80, 80
 		g.armLo, g.armRo = -15, -15
 	end
-	if state == "Tell" then
+	if state == "Tell" and not custom then
 		if brute then -- both arms up over its head, leaning back
 			g.armL, g.armR = 160, 160
 			g.armLo, g.armRo = 12, 12
@@ -735,7 +868,7 @@ local function biped(rig: Rig, state: string, t: number, p: Params, ak: number, 
 		end
 		f.br += sin(t * 36) * (1 + 3 * tk)
 	end
-	if a >= 0 and a < 1 then -- the strike window
+	if a >= 0 and a < 1 and not custom then -- the strike window
 		if brute then -- double overhead smash
 			g.armL, g.armR = 55, 55
 			g.armLo, g.armRo = 0, 0
@@ -801,6 +934,258 @@ local function biped(rig: Rig, state: string, t: number, p: Params, ak: number, 
 	end
 end
 
+-- Boss layers (2026-12-12, BossRigs.client / NightHunter.client). The Shellback and Iggy layers run after the crab /
+-- biped poses and override their goals. s = seconds since the state began; a = strike timer (0..1 = the strike).
+
+-- Shellback, The Scoreboard crab: eye stalks on you, mandibles chewing, claws clapping and snapping.
+local function shellback(rig: Rig, state: string, t: number, p: Params, a: number, tk: number)
+	local g, f, rt = rig.g, rig.f, rig.rt
+	local ts = t + rig.seed
+	local s = t - (p.stateAt or t)
+	local look = p.lookYaw
+	g.stalkY = if look then clamp(look, -50, 50) else sin(ts * 0.5) * 25
+	f.stalkP += sin(ts * 1.7) * 5
+	f.stalkY += sin(ts * 2.3) * 4
+	f.ja += (sin(ts * 3.1) * 0.5 + 0.5) * 10
+	local mv = p.move
+	if state == "Tell" then
+		if mv == "Sweep" then -- the eye beam: stalks stare hard at you, claws tucked low
+			g.stalkP = -25
+			g.clawR = -5
+			f.stalkY += sin(t * 40) * 2 * tk
+		elseif mv == "Halftime" then -- calls its mimics: claws clack over its head, mouth wide
+			g.clawR = 70
+			f.clap += abs(sin(t * 9))
+			g.ja = 35
+		elseif mv == "Wave" then -- rears up high before it slams the sea
+			g.clawR = 85
+			g.bp = 12
+			g.by = 0.06
+			f.clap += abs(sin(t * 6)) * tk
+		else -- Slam: claws up, snapping
+			f.clap += abs(sin(t * 7)) * tk
+		end
+	end
+	if a >= 0 and a < 1 then
+		if mv == "Sweep" then -- the stare: stalks thrust forward
+			g.stalkP = -40
+			rt.stalkP = 25
+		else -- the claws snap shut as they come down
+			f.clap += strike(a, 0.15)
+		end
+	end
+	if state == "Taunt" then -- clap, clap, clap and a little side-to-side dance
+		g.clawR = 40
+		f.clap += abs(sin(s * PI * 3))
+		f.byaw += sin(s * 6) * 6
+		g.ja = 20
+	elseif state == "Roar" then
+		g.clawR = 75
+		g.ja = 45
+		g.bp = 10
+		g.stalkP = 25
+		f.br += sin(t * 30) * 3
+		f.clap += abs(sin(t * 12)) * 0.6
+	elseif state == "Stagger" then -- dizzy: claws drop, eye stalks loop round, legs twitch
+		g.clawR = -25
+		g.br = 12
+		g.ja = 25
+		f.stalkY += sin(t * 6) * 40
+		f.stalkP += cos(t * 6) * 20
+		f.legSit += sin(t * 14) * 15
+	end
+end
+
+-- Iggy Rex: tail sways and whips, the crab claw (left arm) snaps, jaw opens wide on a roar, hard-hat adjust.
+local function iggy(rig: Rig, state: string, t: number, p: Params, a: number, ak: number, tk: number)
+	local g, f, rt = rig.g, rig.f, rig.rt
+	local ts = t + rig.seed
+	local s = t - (p.stateAt or t)
+	local look = p.lookYaw
+	f.ty += sin(ts * 1.4) * 14
+	g.tp = 5
+	if look and state ~= "Taunt" then
+		g.hy = clamp(look * 0.6, -35, 35)
+	end
+	f.ja += (sin(ts * 0.8) * 0.5 + 0.5) * 4
+	local mv = p.move
+	if state == "Tell" then
+		if mv == "TailSweep" then -- crouches and twists, tail cocked to the side
+			g.ty = 55
+			g.by = -0.05
+			g.bp = 8
+			g.byaw = -12
+			g.armL, g.armR = -20, -20
+		elseif mv == "ClawSnap" then -- the claw drawn back, trembling
+			g.armL = -50
+			g.armLo = 35
+			f.armL += sin(t * 30) * 4 * tk
+			g.byaw = 10
+		elseif mv == "TongueGrab" then -- head back, mouth opening
+			g.hp = 22
+			g.ja = 18
+			f.ja += sin(t * 18) * 5
+		elseif mv == "TowerShake" then -- arms up, knees bent: the stomp
+			g.armL, g.armR = 130, 130
+			g.by = -0.05
+			g.legSit = 25
+		end
+		f.br += sin(t * 36) * 2 * tk
+	end
+	if a >= 0 and a < 1 then
+		if mv == "TailSweep" then -- the whip
+			g.ty = -60
+			rt.ty = 18
+			f.byaw += 15 * ak
+		elseif mv == "ClawSnap" then -- SNAP
+			g.armL = 95
+			g.armLo = 5
+			rt.armL, rt.armLo = 30, 30
+			f.bz -= 0.12 * ak
+		elseif mv == "TongueGrab" then
+			g.ja = 50
+			rt.ja = 30
+			f.hp -= 15 * ak
+		elseif mv == "TowerShake" then
+			f.by -= 0.08 * ak
+			g.armL, g.armR = 40, 40
+			rt.armL, rt.armR = 25, 25
+		end
+	end
+	if state == "Puff" then -- chin on the raft, throat out: tired, mouth open
+		g.hp = -15
+		g.ja = 25
+		g.armL, g.armR = 30, 30
+		g.armLo, g.armRo = 25, 25
+		f.ty *= 0.3
+	elseif state == "Roar" then
+		g.ja = 55
+		g.hp = 28
+		g.armL, g.armR = 70, 70
+		g.armLo, g.armRo = 50, 50
+		f.br += sin(t * 30) * 3
+		f.ty += sin(t * 20) * 20
+	elseif state == "Taunt" then -- fixes his hard hat with his hand, nods, tail wagging
+		g.armR = 160
+		g.armRo = -25
+		f.armR += sin(s * 10) * 8
+		g.hr = 12
+		g.hp = 8
+		f.hp += sin(s * 5) * 6
+		f.ty += sin(t * 8) * 25
+		g.ja = 12
+	elseif state == "Stagger" then
+		g.ja = 30
+		f.hr += sin(t * 5) * 15
+		f.hp += cos(t * 5) * 10
+		g.armL, g.armR = -10, -10
+		g.armLo, g.armRo = 40, 40
+		f.ty += sin(t * 3) * 10
+	end
+end
+
+-- Glowjaw (all head): fins paddle, the lure bobs; the tell opens the jaw and dangles the lure; the bite snaps shut.
+local function fish(rig: Rig, state: string, t: number, p: Params, a: number, ak: number, hk: number, tk: number, habit: string?, hp: number)
+	local g, f, rt = rig.g, rig.f, rig.rt
+	local ts = t + rig.seed
+	local moveFrac = clamp(p.speed / 12, 0, 1)
+	g.fin = 6
+	f.fin += sin(ts * (4 + 6 * moveFrac)) * (14 + 16 * moveFrac)
+	f.lure += sin(ts * 3) * 8
+	f.lureY += sin(ts * 1.7) * 6
+	g.ja = 8
+	f.ja += (sin(ts * 1.3) * 0.5 + 0.5) * 4
+	if state == "Tell" then
+		g.ja = 42
+		f.ja += sin(t * 20) * 5 * tk
+		g.lure = -30 -- dangles forward, at you
+		f.lure += sin(t * 24) * 6
+		f.lureY += sin(t * 17) * 8
+		g.fin = 30
+		f.fin += sin(t * 30) * 8
+	elseif state == "Circle" then -- teasing: the lure swings side to side
+		f.lureY += sin(t * 9) * 28
+		g.ja = 14
+	elseif state == "Roar" then
+		g.ja = 60
+		g.fin = 45
+		f.fin += sin(t * 26) * 14
+		f.lure += sin(t * 22) * 20
+	elseif state == "Stagger" then
+		g.ja = 30
+		g.fin = -20
+		g.lure = 25
+		f.fin += sin(t * 9) * 20
+		f.lureY += sin(t * 5) * 35
+	end
+	if a >= 0 and a < 1 then -- the bite: SNAP
+		g.ja = 0
+		rt.ja = 45
+		f.lure -= 20 * ak
+	end
+	if hk > 0 then
+		f.ja += 20 * hk
+		f.fin -= 25 * hk
+	end
+	if habit == "Gape" then
+		g.ja = 35 * hold(hp)
+	end
+end
+
+-- The saucer: rim spins (faster when it warns or roars), ring lights chase, hatch opens, wobble on a hit.
+local function saucer(rig: Rig, state: string, t: number, dt: number, p: Params, hk: number, tk: number)
+	local g, f, rt = rig.g, rig.f, rig.rt
+	local S = CB.Saucer
+	local ts = t + rig.seed
+	local red = state == "Tell" or state == "Dip" or state == "Roar"
+	local rate = S.Spin.Idle
+	if state == "Roar" then
+		rate = S.Spin.Roar
+	elseif red then
+		rate = S.Spin.Tell
+	elseif state == "Stagger" or state == "Leave" then
+		rate = S.Spin.Slow
+	end
+	rig.spinRate += (rate - rig.spinRate) * (1 - math.exp(-3 * dt))
+	rig.spin = (rig.spin + rig.spinRate * dt) % (PI * 2)
+	g.hatch = (p.open or 0) * S.HatchOpen
+	rt.hatch = 6
+	f.dome += sin(ts * 2.1) * 0.01
+	if hk > 0 then -- wobbles like a struck plate
+		f.bp += sin(t * 30) * 8 * hk
+		f.br += cos(t * 26) * 10 * hk
+		f.by -= 0.04 * hk
+	end
+	if state == "Tell" then
+		f.br += sin(t * 38) * 3 * tk
+		f.bp += sin(t * 33) * 2 * tk
+	elseif state == "Stagger" then
+		g.br = 14
+		f.bp += sin(t * 7) * 6
+	end
+	local lights = rig.lights
+	if lights then
+		local n = #lights
+		local hz = if state == "Roar" then S.ChaseHz * 2.5 elseif red then S.ChaseHz * 1.6 else S.ChaseHz
+		local lead = (t * hz) % n
+		local on: Color3 = if red then S.Angry else S.Calm
+		for i, l in lights do
+			local k: number
+			if state == "Stagger" then -- flickering, broken
+				k = if sin(t * 23 + i * 1.7) > 0.5 then 1 else 0
+			elseif state == "Roar" then -- all strobing together
+				k = if sin(t * 18) > 0 then 1 else 0.15
+			else -- one bright light runs round, a fading tail behind it
+				k = math.max(0, 1 - ((lead - (i - 1)) % n) / S.Tail)
+			end
+			local c = (S.Dim :: Color3):Lerp(on, k)
+			if l.Color ~= c then
+				l.Color = c
+			end
+		end
+	end
+end
+
 local function place(rig: Rig, rootCF: CFrame)
 	for i, l in rig.locals do
 		rig.cframes[i] = rootCF * l
@@ -827,7 +1212,7 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 	elseif rig.habit and t - rig.habitAt > rig.habitLen then
 		rig.habit = nil
 		rig.nextHabit = t + C.HabitEvery[1] + math.random() * (C.HabitEvery[2] - C.HabitEvery[1])
-	elseif not rig.habit and t >= rig.nextHabit and params.speed < 1 then
+	elseif not rig.habit and #rig.habits > 0 and t >= rig.nextHabit and params.speed < 1 then
 		started = pickHabit(rig, t, params.happy == true)
 	end
 	local habit = rig.habit
@@ -848,8 +1233,18 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 		quad(rig, state, t, params, ak, hk, tk, habit, hp)
 	elseif rig.kind == "Crab" then
 		crab(rig, state, t, params, ak, hk, tk, habit, hp)
+		if rig.key == "Shellback" then
+			shellback(rig, state, t, params, a, tk)
+		end
+	elseif rig.kind == "Fish" then
+		fish(rig, state, t, params, a, ak, hk, tk, habit, hp)
+	elseif rig.kind == "Saucer" then
+		saucer(rig, state, t, dt, params, hk, tk)
 	else
 		biped(rig, state, t, params, ak, hk, tk, habit, hp, a)
+		if rig.key == "Iggy" then
+			iggy(rig, state, t, params, a, ak, tk)
+		end
 	end
 	-- springs: bigger creatures move a bit slower
 	local base = 11 / math.sqrt(rig.heavy)
@@ -867,7 +1262,7 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 		squash *= 1 + 0.06 * sin(t * 12)
 	end
 	local shrink = 1
-	if state == "Beaten" then
+	if state == "Beaten" and rig.kind ~= "Saucer" then
 		rig.beatenAt = rig.beatenAt or t
 		shrink = 1 - 0.6 * smooth((t - (rig.beatenAt :: number)) / 1.4)
 	else
@@ -880,6 +1275,14 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 		for _, j in rig.joints do
 			j.mesh.Scale = sc
 		end
+		rig.pinched = false
+	end
+	-- Shellback's claws (one piece) clap: squeezed together across
+	local pair = rig.pair
+	if pair and (abs(v.clap) > 0.002 or rig.pinched) then
+		local k = clamp(v.clap, 0, 1)
+		pair.mesh.Scale = rig.meshScale * Vector3.new(1 - CB.ClapSqueeze * k, 1, 1)
+		rig.pinched = k > 0.002
 	end
 	local H = rig.size.Y * sc.Y
 	local W = rig.size.X * sc.X
@@ -908,6 +1311,8 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 		elseif role == "jaw" then
 			local jp = j.pivot * sc
 			cf = neckCF * CFrame.new(jp) * CFrame.Angles(-rad(v.ja), 0, 0) * CFrame.new(at - jp)
+		elseif role == "dome" then
+			cf = bodyCF * CFrame.new(0, v.dome * H, 0) * CFrame.new(at)
 		else
 			local pv = j.pivot * sc
 			local rot: CFrame
@@ -935,6 +1340,16 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 				rot = CFrame.Angles(rad(pitch), rad(-j.side * spread), 0)
 			elseif role == "tail" then
 				rot = CFrame.Angles(-rad(v.tp), rad(v.ty), 0)
+			elseif role == "stalk" then -- both look the same way, a little splayed
+				rot = CFrame.Angles(rad(v.stalkP), rad(v.stalkY), rad(-j.side * 6))
+			elseif role == "lure" then
+				rot = CFrame.Angles(rad(v.lure), rad(v.lureY), 0)
+			elseif role == "fin" then -- + = up and out on both sides
+				rot = CFrame.Angles(0, 0, rad(j.side * v.fin))
+			elseif role == "rim" then
+				rot = CFrame.Angles(0, rig.spin, 0)
+			elseif role == "hatch" then -- swings down on its hinge
+				rot = CFrame.Angles(0, 0, -rad(v.hatch))
 			else
 				rot = CFrame.identity
 			end
@@ -942,11 +1357,19 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 		end
 		rig.locals[j.index] = cf
 	end
-	local eyes, eyeAt = rig.eyes, rig.eyeAt
-	if eyes and eyeAt then
-		local n = #rig.joints
+	local rim, lights = rig.rimJoint, rig.lights
+	if rim and lights then -- the ring lights ride round on the spinning rim, on its outer edge
+		local rimCF = rig.locals[rim.index]
+		local n = #lights
+		local r = rim.size.X * sc.X * 0.49
+		for i = 1, n do
+			rig.locals[rig.lightIdx + i - 1] = rimCF * CFrame.Angles(0, (i - 1) * PI * 2 / n, 0) * CFrame.new(0, 0, -r)
+		end
+	end
+	local eyes, eyeAt, eyeIdx = rig.eyes, rig.eyeAt, rig.eyeIdx
+	if eyes and eyeAt and eyeIdx then
 		for i, _ in eyes do
-			rig.locals[n + i] = neckCF * CFrame.new(eyeAt[i] * sc)
+			rig.locals[eyeIdx[i]] = neckCF * CFrame.new(eyeAt[i] * sc)
 		end
 	end
 	place(rig, rootCF)
