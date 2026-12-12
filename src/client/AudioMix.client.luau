@@ -72,18 +72,7 @@ end
 -- Underwater look: a blue-green tint and a soft blur, so diving reads as "in the sea" (research: shallow water is
 -- bright turquoise, deeper darker).
 local Lighting = game:GetService("Lighting")
-local tint = Instance.new("ColorCorrectionEffect")
-tint.Name = "UnderwaterTint"
-tint.Enabled = false
-tint.TintColor = Color3.fromRGB(120, 205, 230)
-tint.Saturation = 0.1
-tint.Contrast = 0.05
-tint.Parent = Lighting
-local blur = Instance.new("BlurEffect")
-blur.Name = "UnderwaterBlur"
-blur.Size = 3
-blur.Enabled = false
-blur.Parent = Lighting
+-- (the tint and blur live in Underwater.client only; two copies stacked into a muddy look, 2026-12-12)
 
 -- Fade a loop to its share of full volume; a silent one pauses (so only the tracks you hear stream) and picks up
 -- where it left off when it comes back.
@@ -193,8 +182,6 @@ local function update()
 	fade(amb.DockGulls, if lobby and not night then 1 else 0)
 	fade(amb.Rain, if storm and not under then 1 else 0)
 	fade(amb.Surf, if storm and not under then 1 else 0)
-	tint.Enabled = under
-	blur.Enabled = under
 	for _, eq in muffles do
 		eq.Enabled = under
 		eq.HighGain = if under then -30 else 0
