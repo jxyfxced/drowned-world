@@ -4944,6 +4944,13 @@ local Config = {
 	-- Well fed (SurvivalService): hunger AND thirst both at least Above (share of max) = "WellFed": a soft gold glow
 	-- on you (WellFed.client), health comes back RegenMult x as fast and the dodge roll (our stamina) recharges in
 	-- DodgeCooldownMult of its time (COMBAT_FEEL.DodgeCooldown).
+	-- Raft tiers (kept idea 4): floor pieces needed for each look of the raft's edge (RaftService sets raft attribute
+	-- RaftTier, RaftTrim.client draws it, looks only, no collisions). The starter raft is 9 pieces.
+	RAFT_TIERS = {
+		{ Pieces = 0, Name = "Rope" }, -- posts with a rope between them
+		{ Pieces = 14, Name = "Rail" }, -- a plank rail on posts
+		{ Pieces = 22, Name = "Painted", Trim = Color3.fromRGB(40, 170, 200), Stripe = Color3.fromRGB(255, 120, 90) }, -- painted rail + trim
+	},
 	WELL_FED = { Above = 0.8, RegenMult = 3, DodgeCooldownMult = 0.6 },
 	-- Warm by the fire (SurvivalService): at night, within Radius studs of your raft's lit campfire = "Warm": you heal
 	-- HealPerSec (even when hungry) and glow warm orange (WellFed.client).

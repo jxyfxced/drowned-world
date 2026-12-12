@@ -856,10 +856,31 @@ end
 
 -- A floor added or gone changes which sides face the water: rebuild the walls once, a moment later.
 local addonDirty: { [Model]: boolean } = {}
+-- Raft tiers (Config.RAFT_TIERS, brother A's kept idea 4): the more floor pieces, the fancier the edge
+-- (rope -> plank rail -> painted trim). Raft attribute "RaftTier" (1..3); RaftTrim.client draws it.
+local function updateTier(raft: Model)
+	local n = 0
+	for _, child in raft:GetChildren() do
+		if child:IsA("BasePart") and child:GetAttribute("GridX") ~= nil then
+			n += 1
+		end
+	end
+	local tier = 1
+	for i, t in Config.RAFT_TIERS do
+		if n >= t.Pieces then
+			tier = i
+		end
+	end
+	if raft:GetAttribute("RaftTier") ~= tier then
+		raft:SetAttribute("RaftTier", tier)
+	end
+end
+
 local function watchRaft(raft: Instance)
 	if not raft:IsA("Model") then
 		return
 	end
+	updateTier(raft)
 	local function dirty()
 		if addonDirty[raft] then
 			return
@@ -869,6 +890,7 @@ local function watchRaft(raft: Instance)
 			addonDirty[raft] = nil
 			if raft.Parent then
 				rebuildAddons(raft)
+				updateTier(raft)
 			end
 		end)
 	end
