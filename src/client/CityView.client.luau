@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Places = require(Shared:WaitForChild("Places"))
+local CityData = require(script.Parent:WaitForChild("CityData")) -- what was drawn, for the maps (MapDraw)
 
 local G = Config.CITY_GRID
 if not G.Enabled then
@@ -196,6 +197,7 @@ local function build()
 	-- stud under the terrain water can't be seen at WaterTransparency 0.3). The water top sits at the deck line.
 	local roadY = Config.RAFT_DECK_Y + G.RoadLift
 	local nRoads, nLamps, nSigns, nPalms, nBuildings, nSpans, nJunk = 0, 0, 0, 0, 0, 0, 0
+	local mapRects: { CityData.Rect } = {}
 
 	local function lamp(e: number, n: number, faceE: number, faceN: number)
 		local m = blockAt(e, n)
@@ -241,6 +243,7 @@ local function build()
 		band.Transparency = G.RoadTransparency
 		local line = part(m, "CentreLine", lineSize, g(e, y + 0.06, n), LINE_YELLOW, Enum.Material.SmoothPlastic, false)
 		line.Transparency = G.LineTransparency
+		table.insert(mapRects, { e = e, n = n, w = if alongE then len else W, h = if alongE then W else len, kind = "Road" })
 		nRoads += 1
 	end
 
@@ -249,6 +252,10 @@ local function build()
 		local span = G.CausewaySpan
 		local cw = W - 4
 		local count = math.max(1, math.floor((b - a) / span + 0.5))
+		do
+			local me, mn = if alongE then (a + b) / 2 else fixed, if alongE then fixed else (a + b) / 2
+			table.insert(mapRects, { e = me, n = mn, w = if alongE then b - a else W, h = if alongE then W else b - a, kind = "Causeway" })
+		end
 		local step = (b - a) / count
 		local function at(t: number): (number, number)
 			return if alongE then t else fixed, if alongE then fixed else t
@@ -429,6 +436,7 @@ local function build()
 				local under = 18
 				local color = G.Pastels[rng:NextInteger(1, #G.Pastels)]
 				part(m, "Building", Vector3.new(w, top + under, d), g(e, SEA + (top - under) / 2, n), color, Enum.Material.Plaster, true)
+				table.insert(mapRects, { e = e, n = n, w = w, h = d, kind = "Building", color = color })
 				part(m, "Parapet", Vector3.new(w + 1, 1.2, d + 1), g(e, SEA + top + 0.6, n), ROOF, Enum.Material.Concrete, true)
 				part(m, "ACUnit", Vector3.new(4, 2.4, 3), g(e + rng:NextNumber(-w / 4, w / 4), SEA + top + 2.4, n + rng:NextNumber(-d / 4, d / 4)), AC, Enum.Material.DiamondPlate, true)
 				if top >= 7 then
@@ -500,6 +508,7 @@ local function build()
 		end
 	end
 	view:SetAttribute("Blocks", count)
+	CityData.Set(town, mapRects)
 	view:SetAttribute("Parts", parts)
 	print(`[CityView] {count} blocks, {parts} parts: {nRoads} road runs, {nSpans} causeway spans, {nLamps} lamps, {nSigns} signs, {nPalms} palms, {nBuildings} buildings, {nJunk} junk`)
 end

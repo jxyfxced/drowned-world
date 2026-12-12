@@ -5,8 +5,9 @@
 --   The server checks: on the Dock, a real job, not max level, enough Tickets, cooldown. A new job is also picked.
 -- * Player attributes "Job_<Id>" = level owned (0 = not owned; the first Config.FREE_JOBS are 1 for free).
 -- * When the boat leaves the Dock (InLobby -> false): the picked job's level gives its Starter items and its
---   HealthBonus (also after each respawn in the run), and the player wears the job's outfit (colours, hat, back
---   tool; Config.JOB_OUTFIT, JobLook.Dress) until back on the Dock.
+--   HealthBonus (also after each respawn in the run).
+-- * The picked class hero's look (CLASS_HEROES Gear: hat, face bit, cape, scarf, back tool; JobLook.Dress) is worn on
+--   the player's own avatar from the moment the class is picked, on the Dock and at sea (Config.JOB_OUTFIT).
 -- * Builds the Jobs shop on the Dock: the jobs stand in its windows as mannequins with their price (tag
 --   "JobMannequin", attribute JobId; LobbyHud opens the picker on that job).
 -- Public: JobsService.Owns(player, id): boolean, JobsService.LevelOf(player, id): number.
@@ -109,18 +110,11 @@ local function levelPerks(player: Player): { [string]: any }?
 	return job.Levels[level]
 end
 
--- Job outfit in the run (Config.JOB_OUTFIT): body parts take the job's shirt / pants colours, the avatar's own
--- clothing (and HideAccessories) wait in ServerStorage, the job hat and back tool come from JobLook.Dress.
+-- Class look (Config.JOB_OUTFIT, CLASS_HEROES Gear): the picked class hero's pieces (hat, face bit, cape, scarf, tool on
+-- the back) on the player's own avatar, from the moment the class is picked. Never their clothes, colours or hair: only
+-- an accessory in the same spot as a class piece waits in ServerStorage (a hat under the class hat, a back item under
+-- the cape) and comes back when the look comes off.
 local stashes: { [Player]: Folder } = {}
-
-local function bodyColour(name: string, look: { [string]: any }): Color3?
-	if string.find(name, "Arm") or string.find(name, "Hand") or name == "UpperTorso" or name == "Torso" then
-		return look.Shirt
-	elseif string.find(name, "Leg") or string.find(name, "Foot") or name == "LowerTorso" then
-		return look.Pants
-	end
-	return nil
-end
 
 local function undress(player: Player)
 	local character = player.Character
@@ -137,13 +131,6 @@ local function undress(player: Player)
 		outfit:Destroy()
 	end
 	character:SetAttribute("JobOutfit", nil)
-	for _, p in character:GetChildren() do
-		local orig = p:GetAttribute("JobOrigColor")
-		if p:IsA("BasePart") and typeof(orig) == "Color3" then
-			p.Color = orig
-			p:SetAttribute("JobOrigColor", nil)
-		end
-	end
 	if stash then
 		for _, item in stash:GetChildren() do
 			item.Parent = character
@@ -156,15 +143,15 @@ local function dress(player: Player)
 	local C = Config.JOB_OUTFIT
 	local character = player.Character
 	local _, job = jobIndex(player:GetAttribute("Class"))
-	if not C.Enabled or not character or not job or player:GetAttribute("InLobby") == true then
+	if not C.Enabled or not character or not job then
 		return
 	end
-	-- already dressed for this job: only put away clothing that arrived late (appearance loads after spawn)
+	local gear = JobLook.Gear(job)
+	-- already dressed for this class: only put away accessories that arrived late (appearance loads after spawn)
 	local same = character:FindFirstChild("JobOutfit") ~= nil and character:GetAttribute("JobOutfit") == job.Id
 	if not same then
 		undress(player)
 	end
-	local look = job.Look or {}
 	local stash = stashes[player]
 	if not stash then
 		stash = Instance.new("Folder")
@@ -173,28 +160,19 @@ local function dress(player: Player)
 		stashes[player] = stash
 	end
 	for _, item in character:GetChildren() do
-		local hide = item:IsA("Shirt") or item:IsA("Pants") or item:IsA("ShirtGraphic") or item:IsA("BodyColors")
-		if item:IsA("Accessory") and table.find(C.HideAccessories, item.AccessoryType.Name) then
-			hide = true
-		end
-		if hide then
-			item.Parent = stash
-		elseif item:IsA("BasePart") then
-			local colour = bodyColour(item.Name, look)
-			if colour and item:GetAttribute("JobOrigColor") == nil then
-				item:SetAttribute("JobOrigColor", item.Color)
-				item.Color = colour
+		if item:IsA("Accessory") then
+			local kind = item.AccessoryType.Name
+			if (gear.Hat and table.find(C.HideForHat, kind)) or (gear.Cape and table.find(C.HideForCape, kind)) then
+				item.Parent = stash
 			end
 		end
 	end
 	if same then
 		return
 	end
-	-- the player's own skin stays (look.Skin is only for mannequins): only the clothes change
 	JobLook.Dress(job, character)
 	character:SetAttribute("JobOutfit", job.Id)
 end
-
 local function applyHealth(player: Player)
 	local perks = levelPerks(player)
 	local character = player.Character
@@ -241,23 +219,22 @@ local function onPlayer(player: Player)
 		end
 		wasInLobby = inLobby
 		applyHealth(player)
-		if inLobby then
-			undress(player)
-		else
-			dress(player)
-		end
 	end)
 	player.CharacterAdded:Connect(function()
 		local old = stashes[player]
 		stashes[player] = nil
 		if old then
-			old:Destroy() -- the old body's clothes; the new body comes with its own
+			old:Destroy() -- the old body's put-away accessories; the new body comes with its own
 		end
 		task.defer(applyHealth, player)
 		task.delay(1, dress, player) -- in case the appearance had loaded already
 	end)
-	-- dress after the avatar's clothing has arrived (it would cover the job colours)
+	-- dress again once the avatar's accessories have arrived (a late hat goes under the class hat)
 	player.CharacterAppearanceLoaded:Connect(function()
+		dress(player)
+	end)
+	player:GetAttributeChangedSignal("Class"):Connect(function()
+		undress(player)
 		dress(player)
 	end)
 	if player.Character then
@@ -280,7 +257,8 @@ local function plaque(parent: BasePart, job: { [string]: any })
 	t.Font = Enum.Font.FredokaOne
 	t.TextColor3 = Color3.new(1, 1, 1)
 	t.TextStrokeTransparency = 0.3
-	t.Text = `{job.Title}\n{if job.Price[1] > 0 then "💎 " .. job.Price[1] else "FREE"}`
+	local hero = JobLook.Hero(job)
+	t.Text = `{if hero then hero.Hero else job.Title}\n{if job.Price[1] > 0 then "💎 " .. job.Price[1] else "FREE"}`
 	t.Parent = gui
 end
 
@@ -368,6 +346,7 @@ local function loadAvatars()
 			if old and old:IsA("Model") and folder:FindFirstChild(job.Id) then
 				local feet = old:GetPivot() * CFrame.new(0, -3, 0) -- the block figure's pivot is its torso, 3 up
 				local new = JobLook.Build(job, feet)
+				JobLook.Dress(job, new, true) -- the class hero's hat / cape (the tool is in its hand)
 				old:Destroy()
 				new.Parent = shop
 			end
@@ -421,6 +400,7 @@ local function buildShop(booth: BasePart)
 		local feet = base * CFrame.new(math.clamp(x, -width / 2 + 2, width / 2 - 2), if row == 1 then 5 else 1, if row == 1 then 4 else -3)
 		-- feet face -z (toward the plaza), like the booth
 		local m = JobLook.Build(job, feet)
+		JobLook.Dress(job, m, true)
 		m.Parent = model
 		local stand = shopPart(model, "Stand_" .. job.Id, Vector3.new(6, 1.8, 0.4), feet * CFrame.new(0, 0.9, -1.4), Color3.fromRGB(40, 70, 110))
 		plaque(stand, job)
@@ -428,7 +408,8 @@ local function buildShop(booth: BasePart)
 		CollectionService:AddTag(stand, "JobMannequin")
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "See job"
-		prompt.ObjectText = job.Title
+		local hero = JobLook.Hero(job)
+		prompt.ObjectText = if hero then `{hero.Hero} · {job.Title}` else job.Title
 		prompt.HoldDuration = 0
 		prompt.MaxActivationDistance = C.PromptReach
 		prompt.RequiresLineOfSight = false

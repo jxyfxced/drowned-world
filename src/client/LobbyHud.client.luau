@@ -338,6 +338,7 @@ end
 -- Job picker (B-AI, brother A: like 99 Nights' class shop): the job list on the left, the character big in the
 -- middle, its perks on the right, buy / level up / pick, a big Exit. JobsService checks every buy (Remotes.Jobs).
 local JobLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JobLook"))
+local ClassPose = require(script.Parent:WaitForChild("ClassPose"))
 local jobsRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Jobs") :: RemoteEvent
 local selected: string = Config.CLASS_DEFAULT
 
@@ -391,8 +392,8 @@ middle.Parent = picker
 local view = Instance.new("ViewportFrame")
 view.Name = "View"
 view.BackgroundTransparency = 1
-view.Position = UDim2.fromScale(0, 0.12)
-view.Size = UDim2.fromScale(1, 0.62)
+view.Position = UDim2.fromScale(0, 0.2) -- under the catchphrase bubble
+view.Size = UDim2.fromScale(1, 0.54)
 view.Ambient = Color3.fromRGB(170, 170, 170)
 view.LightColor = Color3.fromRGB(255, 250, 235)
 view.LightDirection = Vector3.new(-0.4, -1, 0.6)
@@ -421,6 +422,29 @@ rim.Parent = view
 local jobName = textLabel(middle, "Name", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.12))
 UiTheme.Text(jobName)
 local jobStars = textLabel(middle, "Stars", UDim2.fromScale(0, 0.74), UDim2.fromScale(1, 0.08), UiTheme.EDGE)
+-- the class hero's catchphrase in a speech bubble over the character (Config.CLASS_HEROES Line)
+local bubble = Instance.new("TextLabel")
+bubble.Name = "Line"
+bubble.AnchorPoint = Vector2.new(0.5, 0)
+bubble.Position = UDim2.fromScale(0.5, 0.125)
+bubble.Size = UDim2.fromScale(0.96, 0.075)
+bubble.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+bubble.TextColor3 = Color3.fromRGB(40, 40, 50)
+bubble.Font = Enum.Font.FredokaOne
+bubble.TextScaled = true
+bubble.ZIndex = 3
+bubble.Parent = middle
+do
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.5, 0)
+	c.Parent = bubble
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0.04, 0)
+	pad.PaddingRight = UDim.new(0.04, 0)
+	pad.PaddingTop = UDim.new(0.12, 0)
+	pad.PaddingBottom = UDim.new(0.12, 0)
+	pad.Parent = bubble
+end
 
 local right = Instance.new("Frame")
 right.Name = "Perks"
@@ -458,6 +482,7 @@ type Row = { id: string, button: TextButton, state: TextLabel, face: ViewportFra
 local rows: { Row } = {}
 local shown: Model? = nil
 local shownBase = CFrame.new()
+local shownPose: ClassPose.State? = nil
 local refreshPicker: () -> ()
 
 -- A tile's picture: the class character's head and shoulders (the real avatar once ClassModels has it).
@@ -468,6 +493,7 @@ local function paintFace(r: Row)
 		return
 	end
 	local m = JobLook.Build(job, CFrame.new())
+	JobLook.Dress(job, m, true) -- the hero's hat / cape on the tile too: each class has its own shape
 	local _, size = m:GetBoundingBox()
 	local h = math.min(size.Y, 6.4)
 	m.Parent = r.face
@@ -536,15 +562,21 @@ refreshPicker = function()
 			shown:Destroy()
 		end
 		shown = JobLook.Build(job, CFrame.new())
+		JobLook.Dress(job, shown :: Model, true) -- what you wear when you pick it (on your own avatar)
 		shownBase = (shown :: Model):GetPivot()
+		local heroOf = JobLook.Hero(job)
+		shownPose = ClassPose.Start(shown :: Model, if heroOf then heroOf.Pose else "")
 		;(shown :: Model).Parent = view
 	end
-	jobName.Text = `{job.Icon} {job.Title}`
+	local hero = JobLook.Hero(job)
+	jobName.Text = if hero then hero.Hero else `{job.Icon} {job.Title}`
+	bubble.Visible = hero ~= nil
+	bubble.Text = if hero then `“{hero.Line}”` else ""
 	local dots = ""
 	for n = 1, #job.Levels do
 		dots ..= if n <= level then "●" else "○"
 	end
-	jobStars.Text = `{string.rep("★", job.Stars)}   {dots}`
+	jobStars.Text = if hero then `{job.Icon} {job.Title}  {string.rep("★", job.Stars)} {dots}` else `{string.rep("★", job.Stars)}   {dots}`
 	local showLevel = math.max(level, 1)
 	perkTitle.Text = if level > 0 then `Level {level}` else "Level 1"
 	perkText.Text = lines(JobLook.PerkLines(job.Levels[showLevel]))
@@ -634,7 +666,12 @@ task.spawn(function()
 		local dt = task.wait()
 		if picker.Visible and shown then
 			angle += dt * 0.8
-			shown:PivotTo(CFrame.Angles(0, math.sin(angle) * 0.6, 0) * shownBase)
+			local turn = CFrame.Angles(0, math.sin(angle) * 0.6, 0) * shownBase
+			if shownPose and shownPose.model == shown then
+				ClassPose.Apply(shownPose, turn, angle / 0.8) -- the hero's signature move (CLASS_HEROES Pose)
+			else
+				shown:PivotTo(turn)
+			end
 		end
 	end
 end)

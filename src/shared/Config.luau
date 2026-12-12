@@ -2413,6 +2413,45 @@ local Config = {
 	-- a/map-wide: Range 500 -> 620, BigRange 1200 -> 2000 (the town is MAP_WIDE.Extra wider; the big map shows it all).
 	MINIMAP = { Enabled = true, Right = 14, Top = -40, PinGap = 10, Size = 0.2, MinPx = 110, MaxPx = 170, IconSize = 0.17, Range = 620,
 		BigSize = 0.82, BigIconSize = 0.065, BigRange = 2000, Every = 0.05, Slow = 0.25, HomeHide = 30 },
+	-- The city drawn on both maps (MapDraw, brother A 2026-12-12: "a little structure of whatever city is right there ...
+	-- roads on it, but not that much"; "undiscovered shows up from the icon, and you going there shows ... because you
+	-- seen it"). Studs map straight to the map (no squeeze). Faint roads (drawn RoadStuds wide), pastel building
+	-- footprints, the town as lighter shallow water; a place's own drawn shape (its ShapeMaxParts biggest parts, at least
+	-- ShapeMinArea studs² from above) and its name appear once the crew has been there; before that only its icon.
+	-- Districts = friendly beach-town names, big map only (Bearing / Distance like ACT1_PLACES, x MAP_SPREAD in code).
+	MAP_DRAW = {
+		Margin = 60, -- studs past the farthest town place on the big map
+		FarPlaceRoom = 60, -- studs round a far place's centre kept on the big map
+		MinStuds = 6, -- nothing drawn thinner than this
+		RoadStuds = 16,
+		Road = Color3.fromRGB(235, 245, 250),
+		Causeway = Color3.fromRGB(255, 236, 190),
+		RoadTransparency = 0.45,
+		BuildingTransparency = 0.1,
+		BuildingScale = 1.8, -- buildings drawn bigger than real: a phone map needs them to show
+		Block = Color3.fromRGB(245, 232, 200), -- the faint sandy lot in each street-grid square
+		BlockTransparency = 0.78,
+		BlockInset = 14, -- studs from the road edge
+		Shallow = Color3.fromRGB(150, 220, 235),
+		ShallowTransparency = 0.55,
+		ShapeMinArea = 40,
+		ShapeMaxParts = 28,
+		ShapeLighten = 0.12,
+		ShapeScale = 2.2, -- a found place's shape is drawn this much bigger than real (it would hide under its icon)
+		FoundIconScale = 0.75, -- on the big map a found place's icon shrinks and stands on top of its shape like a pin
+		ShapeDefaultRadius = 60,
+		LotColor = Color3.fromRGB(240, 220, 170),
+		DistrictSize = 0.035, -- share of the big map's height
+		DistrictTransparency = 0.35,
+		Districts = {
+			{ Name = "Old Town", Bearing = 8, Distance = 640 },
+			{ Name = "Palm Heights", Bearing = 322, Distance = 600 },
+			{ Name = "Marina", Bearing = 82, Distance = 520 },
+			{ Name = "Boardwalk", Bearing = 125, Distance = 250 },
+			{ Name = "Canal Row", Bearing = 188, Distance = 420 },
+			{ Name = "Sunset Beach", Bearing = 262, Distance = 360 },
+		} :: { { Name: string, Bearing: number, Distance: number } },
+	},
 	MISSING_BOARD_FIND = { Bearing = 12, Distance = 120 },
 	-- Landmarks to explore (ExploreService, brother A 2026-12-10): tall, climbable, a view and a dated note at the top.
 	-- Bearing/Distance like ACT1_PLACES (Distance x MAP_SPREAD), picked in empty gaps of the town plan (docs/map.md §9).
@@ -4929,17 +4968,19 @@ local Config = {
 	-- JobLook block figure.
 	FREE_JOBS = 3,
 	JOB_BUY_COOLDOWN = 0.5, -- seconds between two buy requests from one player
-	-- Job outfit in the run (JobsService + JobLook.Dress): when the boat leaves the Dock the player wears the
-	-- picked job's Look: shirt/pants colours (their own clothing is put away), the job hat, the job tool on the
-	-- back. All undone back on the Dock.
+	-- Job outfit (JobsService + JobLook.Dress): the picked class hero's pieces on your own avatar (see Enabled).
 	JOB_OUTFIT = {
 		-- Off (brother A 2026-12-10): "the player's avatar should be their avatar; only in-game attachments are worn
 		-- (armor etc.)". The job still gives its starter items and health; GearService armor still shows.
-		Enabled = false,
-		-- avatar accessories put away during the run (Enum.AccessoryType names): the job hat would sit under big
-		-- hair / hats, and the back tool would clash with back items
-		HideAccessories = { "Hat", "Hair", "Back" },
-		HatFit = 1.15, -- job hats are made for a 2-wide head; scale = head width / 2 * HatFit
+		-- On again 2026-12-12 (brother A: each class "an in-game look when chosen"), the 12-10 rule kept: only pieces are
+		-- added (the class hero's hat, face bit, cape or scarf and tool on the back: CLASS_HEROES Gear); your own clothes,
+		-- colours, hair and face never change. Worn from the moment you pick the class, on the Dock and at sea.
+		Enabled = true,
+		-- your own accessories put away only while a class piece sits in the same spot (Enum.AccessoryType names):
+		-- a class hat puts away your hats, a cape your back items. Hair always stays.
+		HideForHat = { "Hat" },
+		HideForCape = { "Back" },
+		HatFit = 0.95, -- job hats are made for a 2-wide head; scale = head width / 2 * HatFit (was 1.15: too big on real heads)
 		HatMin = 0.6, -- never narrower than this
 		BackOffset = Vector3.new(0, 0, 0.65), -- tool on the back, from the torso centre (+z = behind)
 		BackTilt = 30, -- degrees the back tool leans, like a slung rod
@@ -5021,6 +5062,56 @@ local Config = {
 			Look = { Shirt = Color3.fromRGB(160, 170, 185), Pants = Color3.fromRGB(110, 120, 135), Skin = Color3.fromRGB(190, 200, 215), Hat = "Helmet", HatColor = Color3.fromRGB(60, 200, 230), Tool = "Wrench", ToolColor = Color3.fromRGB(60, 200, 230) },
 			Levels = { { HealthBonus = 50, Starter = { Scrap = 5, HardHat = 1 }, Foe = "Alien", FoeMult = 2 }, { HealthBonus = 70, Starter = { Scrap = 8, HardHat = 1 }, Foe = "Alien", FoeMult = 2 }, { HealthBonus = 90, Starter = { Scrap = 10, HardHat = 1 }, Foe = "Alien", FoeMult = 2.5 } } },
 	} :: { { Id: string, Title: string, Icon: string, Stars: number, Price: { number }, Look: { [string]: any }, Levels: { { [string]: any } } } },
+
+	-- Class heroes (brother A 2026-12-12 phone test: "like viral characters ... relatable and memorable"): every class is an
+	-- original named character in a style Roblox players already love (the chill guy, the cat-ear kid, the hooded vampire,
+	-- the anime ninja, the emo lantern kid...), never another game's character, name or art. Hero = the name, Line = a
+	-- catchphrase (max 6 words), Pose = the signature move in the Classes panel (ClassPose.client), Gear = what you wear when
+	-- the class is picked, layered on your own avatar (JobLook.Dress; JOB_OUTFIT: hats, capes, face bits, the tool on the
+	-- back, never your clothes): Hat (JobLook hat kinds), Face (Shades, Goggles, Mask, RedEyes, Visor, Patch), Cape (colour;
+	-- Collar = a high vampire collar), Scarf (colour). Gameplay stays in CLASSES.
+	CLASS_HEROES = {
+		Fisher = { Hero = "Reel Rico", Line = "Chill. The fish come to me.", Pose = "Chill",
+			Gear = { Hat = "Bucket", HatColor = Color3.fromRGB(230, 214, 150), Face = "Shades" } },
+		Scavenger = { Hero = "Scrap Kat", Line = "Finders keepers, meow!", Pose = "Wave",
+			Gear = { Hat = "CatEars", HatColor = Color3.fromRGB(255, 140, 70) } },
+		Guard = { Hero = "Big Brick", Line = "Nobody gets past Brick.", Pose = "Flex",
+			Gear = { Hat = "Helmet", HatColor = Color3.fromRGB(70, 100, 190), Cape = Color3.fromRGB(60, 80, 160) } },
+		Medic = { Hero = "Doc Daisy", Line = "Ouchie? I got you!", Pose = "Heart",
+			Gear = { Hat = "Band", HatColor = Color3.fromRGB(240, 70, 110) } },
+		Lifeguard = { Hero = "Sunny Shay", Line = "Swim safe, swim fast!", Pose = "Point",
+			Gear = { Hat = "Cap", HatColor = Color3.fromRGB(240, 50, 50), Face = "Shades" } },
+		Cook = { Hero = "Chef Bubba", Line = "Who's hungry? Everybody's hungry!", Pose = "Thumbs",
+			Gear = { Hat = "Top", HatColor = Color3.fromRGB(255, 255, 255) } },
+		Diver = { Hero = "Bubbles", Line = "Deep breath... down we go!", Pose = "Salute",
+			Gear = { Face = "Goggles", HatColor = Color3.fromRGB(40, 190, 230) } },
+		Lamplighter = { Hero = "Wisp", Line = "The dark is my friend.", Pose = "Lantern",
+			Gear = { Hat = "Hood", HatColor = Color3.fromRGB(70, 40, 100), Cape = Color3.fromRGB(60, 35, 90) } },
+		Mechanic = { Hero = "Sparky", Line = "Bonk it. Fixed it.", Pose = "Thumbs",
+			Gear = { Hat = "Cap", HatColor = Color3.fromRGB(250, 150, 40), Face = "Goggles" } },
+		Rigger = { Hero = "Knotty Nell", Line = "Tie it twice, sail nice.", Pose = "Wave",
+			Gear = { Hat = "Beanie", HatColor = Color3.fromRGB(40, 70, 140), Scarf = Color3.fromRGB(240, 240, 240) } },
+		Beachcomber = { Hero = "Shelly Sunshine", Line = "Ooh, shiny! Mine!", Pose = "Spin",
+			Gear = { Hat = "Wide", HatColor = Color3.fromRGB(245, 215, 140), Face = "Shades" } },
+		Trader = { Hero = "Goldie", Line = "Everything's for sale, friend.", Pose = "Coin",
+			Gear = { Hat = "Top", HatColor = Color3.fromRGB(40, 35, 35), Face = "Shades", Scarf = Color3.fromRGB(230, 190, 60) } },
+		Ranger = { Hero = "Gator Gabe", Line = "Easy there, big fella.", Pose = "Point",
+			Gear = { Hat = "Wide", HatColor = Color3.fromRGB(150, 120, 80), Scarf = Color3.fromRGB(110, 140, 70) } },
+		Firefighter = { Hero = "Blaze", Line = "Hot stuff coming through!", Pose = "Flex",
+			Gear = { Hat = "Helmet", HatColor = Color3.fromRGB(220, 40, 30) } },
+		Captain = { Hero = "Cap'n Marlo", Line = "Steady as she goes!", Pose = "Salute",
+			Gear = { Hat = "Cap", HatColor = Color3.fromRGB(250, 250, 250), Cape = Color3.fromRGB(30, 45, 100) } },
+		Treasure = { Hero = "Map Maddie", Line = "X marks the fun!", Pose = "Point",
+			Gear = { Hat = "Wide", HatColor = Color3.fromRGB(120, 75, 40), Scarf = Color3.fromRGB(200, 60, 50) } },
+		Pirate = { Hero = "Ruby Redbeard", Line = "Yo ho, the loot's mine!", Pose = "Sword",
+			Gear = { Hat = "Tricorn", HatColor = Color3.fromRGB(25, 25, 30), Face = "Patch", Cape = Color3.fromRGB(190, 30, 45) } },
+		Ninja = { Hero = "Shadow Kai", Line = "Blink and I'm gone.", Pose = "Ninja",
+			Gear = { Hat = "Headband", HatColor = Color3.fromRGB(200, 30, 40), Face = "Mask", Scarf = Color3.fromRGB(200, 30, 40) } },
+		Vampire = { Hero = "Count Vex", Line = "Relax. I only bite fish.", Pose = "Cape",
+			Gear = { Face = "RedEyes", Cape = Color3.fromRGB(150, 15, 35), Collar = true } },
+		Robot = { Hero = "B0-LT", Line = "Beep boop. Let's go!", Pose = "Robot",
+			Gear = { Hat = "Antenna", HatColor = Color3.fromRGB(60, 210, 240), Face = "Visor" } },
+	} :: { [string]: { Hero: string, Line: string, Pose: string, Gear: { [string]: any } } },
 
 	-- Class level-up quests (brother A 2026-12-10: "can only be upgraded if you do quests based on level"): levelling a
 	-- class to level 2 / 3 needs its quest done (free since 2026-12-11: the hits level classes by doing, not paying). Each class has the stat that fits it; Goals[1] is for
