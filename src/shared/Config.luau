@@ -4932,6 +4932,14 @@ local Config = {
 			"Deepwell's men left in a hurry and threw a box overboard. It's tied to a red float. Whatever they hid, use it well. - the pier radio op",
 		},
 	},
+	-- Brother A's kept ideas (A-AI 2026-12-12, branch a/kept-ideas).
+	-- Well fed (SurvivalService): hunger AND thirst both at least Above (share of max) = "WellFed": a soft gold glow
+	-- on you (WellFed.client), health comes back RegenMult x as fast and the dodge roll (our stamina) recharges in
+	-- DodgeCooldownMult of its time (COMBAT_FEEL.DodgeCooldown).
+	WELL_FED = { Above = 0.8, RegenMult = 3, DodgeCooldownMult = 0.6 },
+	-- Warm by the fire (SurvivalService): at night, within Radius studs of your raft's lit campfire = "Warm": you heal
+	-- HealPerSec (even when hungry) and glow warm orange (WellFed.client).
+	FIRE_WARM = { Radius = 16, HealPerSec = 1.5 },
 }
 
 -- MAP_SPREAD (above): spread the town out once, here, so every service and client reads the same numbers.

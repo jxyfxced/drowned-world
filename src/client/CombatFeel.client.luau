@@ -27,6 +27,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 
 local F = Config.COMBAT_FEEL
 local player = Players.LocalPlayer
+local cooldown = 1 -- seconds of the last roll's recharge (set on each roll)
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CombatFeel") :: RemoteEvent
 
 local function lite(): boolean
@@ -245,7 +246,8 @@ local function dodge()
 		return -- starving and parched: no strength to roll
 	end
 	local rollTime = F.DodgeTime * (F.DodgeMinScale + (F.DodgeMaxScale - F.DodgeMinScale) * fed)
-	readyAt = now + F.DodgeCooldown
+	cooldown = F.DodgeCooldown * (if player:GetAttribute("WellFed") == true then Config.WELL_FED.DodgeCooldownMult else 1)
+	readyAt = now + cooldown -- well fed: the roll comes back faster (Config.WELL_FED)
 	HudBus.SetState("DodgeReadyAt", readyAt)
 	remote:FireServer("Dodge")
 	local move = Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
@@ -353,7 +355,7 @@ RunService.Heartbeat:Connect(function()
 	end
 	fill.Size = UDim2.fromScale(1, p)
 	fill.BackgroundColor3 = if p < 0.25 then Color3.fromRGB(255, 120, 80) else Color3.fromRGB(90, 200, 255)
-	local left = math.clamp((readyAt - os.clock()) / F.DodgeCooldown, 0, 1)
+	local left = math.clamp((readyAt - os.clock()) / cooldown, 0, 1)
 	cool.Size = UDim2.fromScale(1, left)
 	glyph.TextTransparency = if p <= 0.01 then 0.6 else 0
 end)

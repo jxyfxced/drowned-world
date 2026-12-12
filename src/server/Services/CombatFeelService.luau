@@ -109,7 +109,8 @@ end
 
 local function onDodge(player: Player)
 	local now = os.clock()
-	if now - (lastDodge[player] or -math.huge) < F.DodgeCooldown - 0.15 then
+	local cooldown = F.DodgeCooldown * (if player:GetAttribute("WellFed") == true then Config.WELL_FED.DodgeCooldownMult else 1)
+	if now - (lastDodge[player] or -math.huge) < cooldown - 0.15 then
 		return -- 0.15 s slack: two requests can arrive closer than they were sent
 	end
 	local char = player.Character

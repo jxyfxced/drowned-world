@@ -4,6 +4,8 @@
 -- every client. Health is the Humanoid's own Health, with Roblox's default regen removed
 -- so only this service heals.
 -- Other services feed players with SurvivalService.Eat / Drink (never from a client value).
+-- Player attributes "WellFed" (hunger and thirst both high: faster healing) and "Warm" (by the lit campfire at night:
+-- slow healing) are set here; WellFed.client draws their glow.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +19,14 @@ local SurvivalService = {}
 local function safe(hum: Humanoid): boolean
 	local player = Players:GetPlayerFromCharacter(hum.Parent)
 	return player ~= nil and (require(script.Parent:WaitForChild("GearService")) :: any).IsSafe(player)
+end
+
+-- Loaded after this service: required when first needed.
+local function RaftService(): any
+	return require(script.Parent:WaitForChild("RaftService")) :: any
+end
+local function SupplyBench(): any
+	return require(script.Parent:WaitForChild("SupplyBenchService")) :: any
 end
 
 local function getHumanoid(player: Player): Humanoid?
@@ -137,6 +147,24 @@ local function tick(player: Player, dt: number)
 	local hunger = (player:GetAttribute("Hunger") :: number?) or 0
 	local thirst = (player:GetAttribute("Thirst") :: number?) or 0
 
+	-- Well fed (Config.WELL_FED) and warm by the lit campfire at night (Config.FIRE_WARM): attributes for the glow.
+	local wellFed = hunger >= Config.MAX_HUNGER * Config.WELL_FED.Above and thirst >= Config.MAX_THIRST * Config.WELL_FED.Above
+	if (player:GetAttribute("WellFed") == true) ~= wellFed then
+		player:SetAttribute("WellFed", if wellFed then true else nil)
+	end
+	local warm = false
+	if workspace:GetAttribute("IsNight") == true and humanoid.RootPart then
+		local raft = RaftService().GetPlayRaft(player)
+		local fire = raft and SupplyBench().LitFirePos(raft)
+		warm = fire ~= nil and (humanoid.RootPart.Position - fire).Magnitude <= Config.FIRE_WARM.Radius
+	end
+	if (player:GetAttribute("Warm") == true) ~= warm then
+		player:SetAttribute("Warm", if warm then true else nil)
+	end
+	if warm then
+		humanoid.Health = math.min(humanoid.Health + Config.FIRE_WARM.HealPerSec * dt, humanoid.MaxHealth)
+	end
+
 	local emptyMeters = (if hunger <= 0 then 1 else 0) + (if thirst <= 0 then Config.THIRST_DAMAGE_MULT else 0)
 	if emptyMeters > 0 then
 		if safe(humanoid) then
@@ -147,7 +175,8 @@ local function tick(player: Player, dt: number)
 		player:SetAttribute("HurtAt", workspace:GetServerTimeNow())
 		humanoid:TakeDamage(Config.STARVE_DAMAGE_PER_SEC * emptyMeters * dt)
 	elseif hunger > Config.MAX_HUNGER * Config.REGEN_THRESHOLD and thirst > Config.MAX_THIRST * Config.REGEN_THRESHOLD then
-		humanoid.Health = math.min(humanoid.Health + Config.HEALTH_REGEN_PER_SEC * dt, humanoid.MaxHealth)
+		local mult = if wellFed then Config.WELL_FED.RegenMult else 1
+		humanoid.Health = math.min(humanoid.Health + Config.HEALTH_REGEN_PER_SEC * mult * dt, humanoid.MaxHealth)
 	end
 end
 

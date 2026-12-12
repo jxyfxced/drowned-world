@@ -11,6 +11,7 @@
 -- The server makes every decision: prompts are server ProximityPrompts; the client never sends a store or fire value.
 --
 -- Server API:
+--   SupplyBenchService.LitFirePos(raft): Vector3?           -- the campfire while it burns (warm by the fire)
 --   SupplyBenchService.Count(raft, item): number
 --   SupplyBenchService.Take(raft, item, n): boolean        -- all or nothing
 --   SupplyBenchService.FireTier(raft): number               -- crafting level the bench gives right now
@@ -93,6 +94,17 @@ function SupplyBenchService.FireTier(raft: Model): number
 		return level
 	end
 	return 1
+end
+
+-- Where the raft's campfire burns, or nil when it is out or not built (SurvivalService: warm by the fire).
+function SupplyBenchService.LitFirePos(raft: Model): Vector3?
+	local st = stations[raft]
+	local flame = st and st.flame
+	local fuel = raft:GetAttribute("FireFuel")
+	if flame and flame.Parent and typeof(fuel) == "number" and fuel > 0 then
+		return flame.Position
+	end
+	return nil
 end
 
 -- Older emoji only: Roblox fonts do not draw newer ones (wood log, knot) in a billboard.
