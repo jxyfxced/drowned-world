@@ -2268,3 +2268,9 @@ Reviewed dev up to f064c39
 - Merged into dev: a/compass-fix, fix-wakeup, a/scrap-sections (item sections Hand / Grab / Backpack) and fix-netlabels.
 - Now building, each with a review: spinning propellers, a short boost on some boats and a speed display; a clearer hold-to-interact fill; a calmer idle for the player.
 Reviewed dev up to 1228fce
+
+**Done (simple words):** Boat propellers spin. The jet ski and airboat have a short boost (Shift, X, or 🔥 on phones), and a small speed display shows while you drive. Hold buttons fill a ring. Your character stands calmly. The coins sit under the mini map.
+- Merged into dev: a/boat-boost-speed, a/hold-fill, a/calm-idle, a/coins-spot. Each one was reviewed and starts in Studio with no errors.
+- Supply drops: opening one with E works (I tested it). The screenshot tool can't show floating buttons, so I couldn't see the button on screen; the new hold ring should make it easier to spot.
+- Light testing from now on: brother A play-tests everything in bulk.
+Reviewed dev up to 34122c9
