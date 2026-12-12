@@ -291,3 +291,6 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Deep Lights UFO (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "cute cartoon flying saucer UFO, shiny silver and teal hull, clear glass dome, ring of round colorful lights, hatch underneath ..." |
 | Old Toot (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "friendly cartoon tugboat character with a face, red and white hull with black tire bumpers ..." |
 | Neon jellyfish (jointed) | Studio AI generate_mesh, separate pieces | CreatureParts.luau | prompt: "giant cute cartoon jellyfish, round glowing pink and cyan bell dome with big friendly eyes ..." |
+| Neon jellyfish pieces, reused small (bell + 2 tentacles) | Studio AI (already logged above, no new generation) | CreatureParts.Neon | used by SeaEventsService jelly bloom (debris item "Jelly", SpecialMesh FileMesh, scaled to a 2.6-stud bell) |
+| Gull body + wings, reused (Config.BIRD_LOOKS.Gull) | Studio AI (already logged, no new generation) | Config.BIRD_LOOKS | used by SeaEvents.client gull flock (Gulls event), SpecialMesh FileMesh parts moved with BulkMoveTo |
+| Radio static 14145843513 (santinoOX98), reused | Creator Store audio (already logged as CUTSCENE_SFX.Radio) | Config.AUDIO_SFX.RadioStatic | the raft radio in the Radio call event |

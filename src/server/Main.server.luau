@@ -50,6 +50,7 @@ local ORDER = {
 	"AirService",
 	"ChestService",
 	"BottleService",
+	"SeaEventsService", -- the newer random events (RandomEventService picks them, this runs them)
 	"RandomEventService",
 	"WhaleService",
 	"DawnChestService",

@@ -772,3 +772,32 @@ Three places out past the town, one on each open side, each one a piece of evide
 - **Deepwell Rig 7** (south, out in the Gulf): the rig from the opening movie. The control room board: "RIG 7 · MARCH 14 · 2:14 PM · DRILL HIT WATER AT 31,000 FT · ALL CREW TO BOATS · SAIL EAST · DO NOT RADIO THE TOWN". What it answers: the crew knew first and left without warning anyone. Break into the crew quarters and the control room.
 - **Sunny Bay Causeway** (east, the road to the mainland): the highway bridge, broken in the middle. A sign: "BRIDGE CLOSED · MARCH 14 · DEEPWELL TRUCKS ONLY"; a Deepwell truck loaded with the town's water pumps slid down the fallen span (the water tower note: "Deepwell trucks came for our spare pumps and drove them EAST"). Break into the toll booth and the truck.
 - **Batiste Shrimp Docks** (west, along the coast): Captain Lou's old docks. His chalkboard: "GONE SHRIMPIN' · MARCH 14 · BACK BY DARK - LOU": why he was on the water and floated. Two shrimp boats in the slips, one half sunk. Break into the fish market and the ice house.
+
+## Things the sea does (A-AI 2026-12-11, brother A: "way more events"; built in `RandomEventService` + `SeaEventsService`)
+A drowned Gulf town does not sit still. Each of these is something that really happens after a flood on this coast, so
+a kid learns the sea by living through it. Something small comes every 2-3 days, something big about every 10; the
+ship's log writes each one down, so the log reads like a real survivor's diary.
+- **Low tide morning** (what happened: the Gulf has tides; on a low one the water drops a few feet). Car roofs, a house
+  roof and a bus stop come up out of the water round the raft with the old waterline stain on them, and a sack of
+  floated things is caught on each. *Why it matters:* the town is still down there. *Do:* swim over and grab the sacks
+  before the tide comes back and they sink again.
+- **Cold snap** (real: Florida gets freak cold mornings, and cold iguanas go stiff and drop out of trees; the weather
+  service really warns about "falling iguanas"). The light turns blue, everyone's breath puffs, and iguanas go stiff
+  (❄️ over them). An iced-over bit of roof drifts close with two on it. *Do:* bonk the stiff ones off their roofs for
+  coins while they can't hiss or chase.
+- **Drifting house** (big; after floods whole houses float off their slabs). A beach cottage drifts in and snags beside
+  the raft, porch facing you, with a ramp and a ladder. *Do:* climb in and search the fridge, the toy box and the
+  dresser. Then it groans, bubbles and sinks. *Why it matters:* someone lived here; the house got loose, the people
+  got out (nobody inside).
+- **Radio call.** The raft radio crackles: a survivor stranded on a float far out (one of the town's helpers this sea
+  doesn't have yet) is calling for help. A 📻 cue points the way. *Do:* go and free them (beat the guards or cut the
+  net, as with every helper); they join the raft and go on the MISSING board.
+- **Jelly bloom** (at dusk; warm still water after a flood brings jellyfish blooms). Glowing pink and blue jellies drift
+  round the raft. *Do:* don't swim into them (they sting a little); hook or net them from the raft for coins.
+- **Gulls circling.** Gulls circle and call over one spot: fishermen know that means something is under the water.
+  *Do:* swim there and open the crate glowing under the surface; the whole crew gets what is in it.
+- **Oil on the water** (the town's gas station tanks and the Deepwell barges leak). A dark slick with a rainbow sheen
+  drifts toward the raft; boats go slow in it. *Do:* row around it, or light its red buoy with a torch while it is
+  still far away: a huge safe fireball burns it off and the crew gets coins. Light it too close and the flash scorches
+  the raft.
+The old three stay: **Fog** (mimics come out of it), **Storm** (waves crack the raft), **Tanker** (big; crates float off).

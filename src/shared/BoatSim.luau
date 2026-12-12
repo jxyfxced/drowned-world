@@ -14,9 +14,30 @@
 -- little slaps on the chop when fast, a shake after a bump. now = workspace:GetServerTimeNow(), so every screen
 -- bobs the same boat the same way.
 
+local CollectionService = game:GetService("CollectionService")
+
 local Config = require(script.Parent:WaitForChild("Config"))
 
 local BoatSim = {}
+
+-- An oil slick on the water (SeaEventsService "OilSlick"; parts tagged "OilSlick" with attributes Radius and Mult)
+-- drags the hull: the top speed there is Mult of the normal one. 1 = no slick here.
+function BoatSim.SlickMult(pos: Vector3): number
+	local mult = 1
+	for _, slick in CollectionService:GetTagged("OilSlick") do
+		if slick:IsA("BasePart") then
+			local r = slick:GetAttribute("Radius")
+			local m = slick:GetAttribute("Mult")
+			if typeof(r) == "number" and typeof(m) == "number" then
+				local d = Vector3.new(pos.X - slick.Position.X, 0, pos.Z - slick.Position.Z).Magnitude
+				if d <= r then
+					mult = math.min(mult, m)
+				end
+			end
+		end
+	end
+	return mult
+end
 
 export type State = {
 	pos: Vector3,
@@ -50,6 +71,7 @@ function BoatSim.Step(s: State, info: any, throttleIn: number, steerIn: number, 
 	if boosting then
 		throttleIn = 1
 	end
+	boostMult *= BoatSim.SlickMult(s.pos) -- thick oil slows every boat (both the driver's screen and the server)
 	-- keys and sticks ease in (a key press is not a jolt), and let go a little faster
 	local thrRate = if math.abs(throttleIn) > math.abs(s.thr) then H.ThrottleIn else H.ThrottleOut
 	s.thr += math.clamp(throttleIn - s.thr, -thrRate * dt, thrRate * dt)

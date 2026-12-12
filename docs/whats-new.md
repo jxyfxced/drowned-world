@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Way more events (Dec 11):** the sea does something new every few days: low tide shows old car roofs with loot, a cold snap freezes the iguanas, a whole house floats by to search, the radio calls for help, glowing jellyfish sting at dusk, gulls circle a hidden crate, and an oil slick you can blow up far away. A big one comes about every 10 days.
 - **Done (simple words):** In the Private dome, players from another party look like see-through ghosts. While you stand in either dome, your gull sits on your shoulder.
 - **Staring fish (Dec 12):** sometimes a school of fish stops and stares at you as you swim near. Get close and they all dart away together.
 - **Helpers and the gull bring things (Dec 12):** saved helpers with nothing to do walk to the raft edge, throw a net and pull floating wood, plastic, scrap or rope onto the deck. Your gull flies right over you, drops what it caught with a happy flap, and the item pops with sparkles.

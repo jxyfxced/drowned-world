@@ -16,6 +16,9 @@
 -- Server API: IguanaService.SpawnOn(part: BasePart): Model?   -- one iguana on the top of any part (tests, events)
 --             IguanaService.Count(): number
 --             IguanaService.Knock(model: Model): boolean   -- flop it into the water (a tame dog's bite, DogService)
+--             IguanaService.SetCold(check?, onCatch?)  -- cold snap (RandomEventService / SeaEventsService): an iguana
+--               whose perch check(position) says true is stiff (model attribute "Cold"): slow, never hisses or chases,
+--               easier to reach (Config.EVENTS.ColdSnap.HitRangeMult); bonking one calls onCatch(player, position).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -68,6 +71,17 @@ local groups: { [string]: Group } = {}
 local lastHit: { [Player]: number } = {}
 local rng = Random.new()
 local nextKey = 0 -- unique keys for tagged-part groups
+local coldCheck: ((Vector3) -> boolean)? = nil -- cold snap: true = iguanas there are stiff
+local coldCatch: ((Player, Vector3) -> ())? = nil
+
+local function isCold(ig: Iguana): boolean
+	local check = coldCheck
+	local cold = check ~= nil and check(ig.perch.cf.Position)
+	if (ig.model:GetAttribute("Cold") == true) ~= cold then
+		ig.model:SetAttribute("Cold", if cold then true else nil) -- clients put a frost mark on it
+	end
+	return cold
+end
 
 local meshTemplate: MeshPart? = nil -- Config.IGUANA_MESH, loaded once in Start (nil = blocks only)
 
@@ -433,6 +447,11 @@ local function step(ig: Iguana, dt: number, now: number)
 		flop(ig) -- its raft piece broke
 		return
 	end
+	local cold = isCold(ig)
+	if cold and ig.state ~= "Idle" then
+		ig.target = nil -- too stiff to hiss or chase
+		setState(ig, "Idle", now + 1)
+	end
 	if ig.state == "Hiss" then
 		if now >= ig.stateUntil then
 			setState(ig, "Chase")
@@ -471,7 +490,7 @@ local function step(ig: Iguana, dt: number, now: number)
 			end
 		end
 	else -- Idle: wander slowly, notice players by day (not while resting after a chase)
-		if not isNight() and now >= (ig.restUntil or 0) then
+		if not cold and not isNight() and now >= (ig.restUntil or 0) then
 			local player = nearestPlayer(ig, Config.IGUANA_NOTICE_RANGE)
 			if player then
 				ig.target = player
@@ -492,7 +511,8 @@ local function step(ig: Iguana, dt: number, now: number)
 				local h = ig.perch.half
 				ig.wanderTo = Vector2.new(rng:NextNumber(-h.X, h.X), rng:NextNumber(-h.Y, h.Y))
 			end
-			if moveToward(ig, ig.wanderTo :: Vector2, Config.IGUANA_WALK_SPEED, dt) <= 0.1 then
+			local speed = Config.IGUANA_WALK_SPEED * (if cold then Config.EVENTS.ColdSnap.IguanaSpeedMult else 1)
+			if moveToward(ig, ig.wanderTo :: Vector2, speed, dt) <= 0.1 then
 				ig.wanderTo = nil
 				ig.stateUntil = now + rng:NextNumber(1.5, 4) -- sun-bathe a bit
 			end
@@ -721,12 +741,19 @@ local function onRequest(player: Player, action: unknown, target: unknown)
 		reply(player, false, "no iguana")
 		return
 	end
-	if (root.Position - ig.body.Position).Magnitude > Config.IGUANA_HIT_RANGE then
+	local cold = ig.model:GetAttribute("Cold") == true
+	local range = Config.IGUANA_HIT_RANGE * (if cold then Config.EVENTS.ColdSnap.HitRangeMult else 1)
+	if (root.Position - ig.body.Position).Magnitude > range then
 		reply(player, false, "too far")
 		return
 	end
 	HitMarkerService.Show(player, ig.body.Position, HitMarkerService.WeaponHit(player, 10))
+	local at = ig.body.Position
 	flop(ig)
+	local catch = coldCatch
+	if cold and catch then
+		task.spawn(catch, player, at)
+	end
 	reply(player, true, "flopped")
 end
 
@@ -787,6 +814,16 @@ function IguanaService.Knock(model: Model): boolean
 	end
 	flop(ig)
 	return true
+end
+
+function IguanaService.SetCold(check: ((Vector3) -> boolean)?, onCatch: ((Player, Vector3) -> ())?)
+	coldCheck = check
+	coldCatch = onCatch
+	if not check then
+		for model in iguanas do
+			model:SetAttribute("Cold", nil)
+		end
+	end
 end
 
 function IguanaService.Count(): number

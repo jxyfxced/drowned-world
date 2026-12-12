@@ -1,10 +1,16 @@
 --!strict
--- One random event per run, around day 3 (ideas.md #8, AI-picked). Makes runs differ.
+-- Random events (ideas.md #8, AI-picked; 2026-12-11 brother A "way more events"). Makes runs differ.
 --
--- Each crew raft gets ONE event per run. At each dawn, EVENT_START_DELAY seconds in, every raft someone plays on
--- (RaftService.GetPlayRaft) whose leader is on crew day EVENT_DAY_MIN..EVENT_DAY_MAX (Player attribute "RunDay")
--- and has had no event this run rolls EVENT_CHANCE; on EVENT_DAY_MAX it always happens. The kind is a weighted pick
--- from EVENT_KINDS:
+-- When (Config.EVENTS): at each dawn, EVENT_START_DELAY seconds in, every raft someone plays on (RaftService.GetPlayRaft)
+-- looks at its leader's crew day (Player attribute "RunDay"). Something SMALL every SmallEvery days (from FirstDay on),
+-- something BIG every BigEvery days (from BigFirstDay on); one event at a time per raft. Which: each raft has a
+-- shuffled bag per size (raft attributes "EventBagSmall" / "EventBagBig", comma lists): the next kind that can run
+-- comes out, and the bag is filled again only when it is empty, so no kind repeats until the others had a turn.
+-- Raft attributes "EventNext" / "EventNextBig" (crew days), "EventLastDay" and "EventLastKind" hold the plan. Raft
+-- attributes go into the run snapshot (ResumeService), so a resumed run keeps its bags. A new run (crew day below
+-- EventLastDay) starts the plan again.
+-- The new kinds (LowTide, ColdSnap, DriftHouse, RadioCall, JellyBloom, Gulls, OilSlick) run in SeaEventsService; the
+-- first three are here:
 --   Fog    - thick fog rolls in (client) and EVENT_FOG_MIMICS mimics come out of it in daylight (MimicService).
 --            Mimics still alive when the fog lifts sink away.
 --   Storm  - dark sky and rain (client); every EVENT_STORM_WAVE_GAP s a wave hits one raft piece that is not the
@@ -14,16 +20,17 @@
 -- The event is written in the ship's log of everyone on the raft (ShipsLogService.AddEntry).
 --
 -- Player attributes (replicated): "ActiveEvent" = kind while the player's raft has an event (nil otherwise);
---   "EventKind" / "EventDay" = the event this run already had (saved by SaveService). A save whose EventDay is past
---   its RunDay (a new run) is cleared.
+--   "EventKind" / "EventDay" = the latest event this run (SaveService clears them on a new run). A value whose
+--   EventDay is past its RunDay (a new run) is cleared.
 --
 -- Remotes.RandomEvent is server -> client only: ("Warn", kind), ("Start", kind, seconds), ("Wave"),
---   ("Crate", lootTable), ("End", kind). Anything a client fires there is ignored.
+--   ("Crate", lootTable), ("End", kind), plus SeaEventsService's ("Reward", items, at), ("Sting", at),
+--   ("Flash", at, radius, safe), ("Need", item). Anything a client fires there is ignored.
 --
 -- Server API:
---   RandomEventService.Begin(raft, kind?): boolean  -- starts an event on that raft now (tests; ignores day/done)
+--   RandomEventService.Begin(raft, kind?): boolean  -- starts an event on that raft now (tests; ignores the plan)
 --   RandomEventService.GetActive(raft): string?
---   RandomEventService.IsDone(player): boolean      -- had its event this run
+--   RandomEventService.IsDone(player): boolean      -- had an event this run
 --   RandomEventService.EventStarted / EventEnded   -- signals (raft, kind)
 --
 -- TODO(brother): event texts, odds and numbers are a first guess (Config "-- Random event"). Real tanker model,
@@ -40,6 +47,7 @@ local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local MimicService = require(script.Parent:WaitForChild("MimicService")) :: any
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local ShipsLogService = require(script.Parent:WaitForChild("ShipsLogService")) :: any
+local SeaEventsService = require(script.Parent:WaitForChild("SeaEventsService")) :: any
 
 type Active = {
 	raft: Model,
@@ -51,6 +59,7 @@ type Active = {
 	crates: number,
 	started: boolean, -- warning over, the event is on
 	endsAt: number,
+	sea: any?, -- SeaEventsService's own state for its kinds
 }
 
 local RandomEventService = {}
@@ -66,6 +75,12 @@ local LOG_TEXT: { [string]: string } = {
 	Storm = "A storm hit the raft.",
 	Tanker = "A fuel tanker drifted past. Crates floated off it.",
 }
+local E = Config.EVENTS :: any -- mixed tables (loot lists): read loosely
+local OWN_KINDS: { [string]: boolean } = { Fog = true, Storm = true, Tanker = true }
+
+local function known(kind: string): boolean
+	return OWN_KINDS[kind] == true or SeaEventsService.Has(kind)
+end
 
 local remote: RemoteEvent
 local folder: Folder
@@ -132,21 +147,72 @@ local function clearOldRun(player: Player)
 	end
 end
 
+-- Any kind, weighted (tests: the debug hook's "Start" without a kind).
 local function pickKind(): string
-	local total = 0
-	for _, weight in Config.EVENT_KINDS do
-		total += weight
-	end
-	local roll = rng:NextNumber() * total
-	local last = "Fog"
-	for kind, weight in Config.EVENT_KINDS do
-		last = kind
-		roll -= weight
-		if roll <= 0 then
-			return kind
+	local list = {}
+	for _, bag in { E.Small, E.Big } do
+		for kind, weight in bag do
+			for _ = 1, math.max(0, math.floor(weight)) do
+				table.insert(list, kind)
+			end
 		end
 	end
-	return last
+	return if #list > 0 then list[rng:NextInteger(1, #list)] else "Fog"
+end
+
+local function canRun(kind: string, raft: Model): boolean
+	if OWN_KINDS[kind] then
+		return true
+	end
+	return SeaEventsService.Has(kind) and SeaEventsService.CanRun(kind, raft)
+end
+
+-- A fresh bag: every kind of that size Weight times, shuffled; the last event never comes first again.
+local function fillBag(weights: { [string]: number }, last: string?): { string }
+	local list = {}
+	for kind, weight in weights do
+		if known(kind) then
+			for _ = 1, math.max(0, math.floor(weight)) do
+				table.insert(list, kind)
+			end
+		end
+	end
+	for i = #list, 2, -1 do
+		local j = rng:NextInteger(1, i)
+		list[i], list[j] = list[j], list[i]
+	end
+	if #list > 1 and list[1] == last then
+		local j = rng:NextInteger(2, #list)
+		list[1], list[j] = list[j], list[1]
+	end
+	return list
+end
+
+-- The next kind out of the raft's bag (size "Small" or "Big") that can run now, and the bag left after it. A kind
+-- that can't run right now (no helper left for a radio call) keeps its place for next time. Nothing is saved here.
+local function pickFromBag(raft: Model, size: string): (string?, { string })
+	local weights: { [string]: number } = if size == "Big" then E.Big else E.Small
+	local list = {}
+	for _, kind in string.split(tostring(raft:GetAttribute("EventBag" .. size) or ""), ",") do
+		if kind ~= "" and weights[kind] and known(kind) then
+			table.insert(list, kind)
+		end
+	end
+	local lastKind = raft:GetAttribute("EventLastKind")
+	local last = if typeof(lastKind) == "string" then lastKind else nil
+	for round = 1, 2 do
+		if #list == 0 or round == 2 then
+			-- empty, or nothing left in it can run now: a fresh bag (the stuck ones lose this turn)
+			list = fillBag(weights, last)
+		end
+		for i, kind in list do
+			if canRun(kind, raft) then
+				table.remove(list, i)
+				return kind, list
+			end
+		end
+	end
+	return nil, list
 end
 
 local function tell(raft: Model, ...: any)
@@ -335,6 +401,9 @@ local function finish(a: Active)
 	if a.tanker then
 		a.tanker:Destroy()
 	end
+	if a.sea then
+		pcall(SeaEventsService.Cleanup, a.sea)
+	end
 	if a.kind == "Storm" and a.raft.Parent then
 		washUp(a.raft)
 	end
@@ -352,12 +421,14 @@ local function durationOf(kind: string): number
 		return Config.EVENT_FOG_SECONDS
 	elseif kind == "Storm" then
 		return Config.EVENT_STORM_SECONDS
+	elseif kind == "Tanker" then
+		return Config.EVENT_TANKER_SECONDS
 	end
-	return Config.EVENT_TANKER_SECONDS
+	return SeaEventsService.Seconds(kind)
 end
 
 local function start(raft: Model, kind: string): boolean
-	if active[raft] or not raft.Parent or not Config.EVENT_KINDS[kind] then
+	if active[raft] or not raft.Parent or not known(kind) then
 		return false
 	end
 	local members = playersOn(raft)
@@ -379,16 +450,28 @@ local function start(raft: Model, kind: string): boolean
 	local token = a.token
 	active[raft] = a
 
-	-- Mark the run's event as had, for everyone on this raft (SaveService saves it).
+	-- Mark the run's latest event, for everyone on this raft.
 	for _, player in members do
 		local day = player:GetAttribute("RunDay")
 		player:SetAttribute("EventKind", kind)
 		player:SetAttribute("EventDay", if typeof(day) == "number" then day else 1)
-		ShipsLogService.AddEntry(player, LOG_TEXT[kind] or kind)
 	end
+	raft:SetAttribute("EventLastKind", kind)
 	startedEvent:Fire(raft, kind)
 
 	task.spawn(function()
+		-- some events wait for their hour (the jelly bloom comes at dusk)
+		if not OWN_KINDS[kind] then
+			SeaEventsService.WaitForStart(kind, function(): boolean
+				return stillOn(a, token)
+			end)
+			if not stillOn(a, token) then
+				return
+			end
+		end
+		for _, player in playersOn(raft) do
+			ShipsLogService.AddEntry(player, LOG_TEXT[kind] or SeaEventsService.LogText(kind) or kind)
+		end
 		tell(raft, "Warn", kind)
 		task.wait(Config.EVENT_WARNING_SECONDS)
 		if not stillOn(a, token) then
@@ -401,8 +484,37 @@ local function start(raft: Model, kind: string): boolean
 			player:SetAttribute("ActiveEvent", kind)
 			remote:FireClient(player, "Start", kind, seconds)
 		end
-		local runner = if kind == "Fog" then runFog elseif kind == "Storm" then runStorm else runTanker
-		task.spawn(runner, a, token)
+		if OWN_KINDS[kind] then
+			local runner = if kind == "Fog" then runFog elseif kind == "Storm" then runStorm else runTanker
+			task.spawn(runner, a, token)
+		else
+			local ctx = {
+				raft = raft,
+				kind = kind,
+				folder = folder,
+				seconds = seconds,
+				parts = {} :: { Instance },
+				alive = function(): boolean
+					return stillOn(a, token)
+				end,
+				tell = function(...: any)
+					tell(raft, ...)
+				end,
+				tellOne = function(player: Player, ...: any)
+					remote:FireClient(player, ...)
+				end,
+				members = function(): { Player }
+					return playersOn(raft)
+				end,
+				done = function() -- the event ended early (crate opened, helper saved, slick lit...)
+					if active[raft] == a and a.token == token then
+						finish(a)
+					end
+				end,
+			}
+			a.sea = ctx
+			task.spawn(SeaEventsService.Run, ctx)
+		end
 		task.wait(seconds)
 		if active[raft] == a and a.token == token then
 			finish(a)
@@ -411,29 +523,66 @@ local function start(raft: Model, kind: string): boolean
 	return true
 end
 
--- At each dawn: roll for rafts whose crew is on an event day and has had no event this run.
+local function gap(range: { number }): number
+	local lo = math.floor(range[1])
+	return rng:NextInteger(lo, math.max(lo, math.floor(range[2])))
+end
+
+-- The raft's plan for this crew day: set from Config.EVENTS the first time, after a new run, or when it is off.
+local function plan(raft: Model, day: number): (number, number)
+	local last = raft:GetAttribute("EventLastDay")
+	local nextSmall = raft:GetAttribute("EventNext")
+	local nextBig = raft:GetAttribute("EventNextBig")
+	local stale = typeof(last) == "number" and last > day -- a new run started on this raft
+	if stale then
+		raft:SetAttribute("EventLastDay", nil)
+		raft:SetAttribute("EventBagSmall", nil)
+		raft:SetAttribute("EventBagBig", nil)
+		raft:SetAttribute("EventLastKind", nil)
+	end
+	local small = if typeof(nextSmall) == "number" and not stale and nextSmall <= day + E.SmallEvery[2]
+		then nextSmall
+		else math.max(E.FirstDay, day)
+	local big = if typeof(nextBig) == "number" and not stale and nextBig <= day + E.BigEvery[2]
+		then nextBig
+		else math.max(E.BigFirstDay, day + 1)
+	if small ~= nextSmall then
+		raft:SetAttribute("EventNext", small)
+	end
+	if big ~= nextBig then
+		raft:SetAttribute("EventNextBig", big)
+	end
+	return small, big
+end
+
+-- At each dawn: a big event when one is due, else a small one when one is due (one at a time per raft).
 local function dawnCheck(): number
 	local started = 0
 	local seen: { [Model]: boolean } = {}
 	for _, player in Players:GetPlayers() do
 		clearOldRun(player)
 		local raft = RaftService.GetPlayRaft(player)
-		if raft and raft.Parent and not seen[raft] and not active[raft] then
+		if raft and raft.Parent and not seen[raft] and not active[raft] and player:GetAttribute("InLobby") ~= true then
 			seen[raft] = true
 			local members = playersOn(raft)
 			local leader = leaderOf(raft, members)
 			local day = leader and leader:GetAttribute("RunDay")
-			if
-				leader
-				and leader:GetAttribute("DataLoaded") == true
-				and not isDone(leader)
-				and typeof(day) == "number"
-				and day >= Config.EVENT_DAY_MIN
-				and day <= Config.EVENT_DAY_MAX
-				and (day >= Config.EVENT_DAY_MAX or rng:NextNumber() < Config.EVENT_CHANCE)
-			then
-				if start(raft, pickKind()) then
-					started += 1
+			if leader and leader:GetAttribute("DataLoaded") == true and typeof(day) == "number" then
+				local nextSmall, nextBig = plan(raft, day)
+				local size = if day >= nextBig then "Big" elseif day >= nextSmall then "Small" else nil
+				if size then
+					local kind, rest = pickFromBag(raft, size)
+					if kind and start(raft, kind) then
+						started += 1
+						raft:SetAttribute("EventBag" .. size, table.concat(rest, ","))
+						raft:SetAttribute("EventLastDay", day)
+						if size == "Big" then
+							raft:SetAttribute("EventNextBig", day + gap(E.BigEvery))
+							raft:SetAttribute("EventNext", math.max(nextSmall, day + 1)) -- never two in one day
+						else
+							raft:SetAttribute("EventNext", day + gap(E.SmallEvery))
+						end
+					end
 				end
 			end
 		end
@@ -498,6 +647,10 @@ local function makeStudioDebugHook()
 				waves = a and a.waves,
 				crates = a and a.crates,
 				mimics = a and #a.mimics,
+				bagSmall = raft:GetAttribute("EventBagSmall"),
+				bagBig = raft:GetAttribute("EventBagBig"),
+				nextSmall = raft:GetAttribute("EventNext"),
+				nextBig = raft:GetAttribute("EventNextBig"),
 				eventKind = player:GetAttribute("EventKind"),
 				eventDay = player:GetAttribute("EventDay"),
 				done = isDone(player),
