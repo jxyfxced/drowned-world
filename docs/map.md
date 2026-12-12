@@ -384,6 +384,7 @@ matter for play. New places get a row here first (art-style.md rule 14).
 town, higher ground), south = the open Gulf, east = the marina side, west = the old Beach Road.
 
 A-AI 2026-12-10: the game multiplies every Distance below by `Config.MAP_SPREAD` (1.35) for runs of up to 25 players, so in play the gas station is 270 studs out and the mall 1080.
+a/map-wide 2026-12-11: `MAP_SPREAD` is now 1.35 x `MAP_WIDE.Extra` (1.25) = 1.69, so in play the gas station is 338 studs out, the mall 1350 and the rig 1688 (see §10).
 
 | Place (Model) | Bearing (0 = north) | Distance | Why it is there | Water line | Clue that fits (write in story.md first) |
 |---|---|---|---|---|---|
@@ -431,3 +432,43 @@ attributes `Act = 1`, `BossId = "Iggy"`; PrimaryPart `Anchor` (tag `MapAnchor`) 
 fight. `Iggy` (Model, PrimaryPart `Root` = his feet, home at (0, -12, 80), faces -Z): `Body`, `Head`, `Claw`, `Tail`
 (Studio AI meshes, x1.2), `Throat1..3` (tag `BossWeakSpot`, `Index` 1-3: one per phase), `FuseGlow` (the throat flap
 glow), `Mouth` (where the tongue starts). BossService moves `Iggy` (Config.BOSSES.Iggy.Body).
+
+## 10. How place positions are decided, and the wider map (a/map-wide, A-AI 2026-12-11)
+**Every place's position in play comes from code, not from where its model sits in the shared place.**
+- Town places (`Config.ACT1_PLACES`): each crew's town centre is its raft's `TownX`/`TownZ` (RaftService; rafts spread
+  by `RaftSpots`). A place's centre = town centre + `Places.Offset(Bearing, Distance)`; `Distance` is already multiplied
+  by `MAP_SPREAD` at the end of `Config.luau`. The client clones the template (`ReplicatedStorage.MapTemplates.Act1.<Name>`,
+  moved there from `Workspace.Map` by MapService) into `workspace.TownView` (PlacesView.client); the server only keeps
+  the invisible loot spots (PlaceService) and other per-place things (camps, holdouts, iguanas, sea loot, lookouts) at
+  the same spot. Where a model sits in its workshop spot (§3, §8) does not matter.
+- Explore landmarks (`Config.LANDMARKS`: water tower, lighthouse, church): built from plain parts by ExploreService at
+  town centre + `Places.Offset(Bearing, Distance x MAP_SPREAD)`. Not in the shared place at all.
+- Boss landmarks (`Landmark` tag: Stadium = Boss1, WaterTower = Iggy) and harbors: MapService.PlaceAt pivots the
+  `Anchor` onto the crew raft's core and drifts them in; their own offsets are relative to that Anchor.
+- Drowned houses (SunkenTown.luau), palm islets (ChopService), routes (RoadsView, `ACT1_ROUTES`): from place positions.
+- Fixed in the shared place: only the lobby `Map.Lobby.Dock` (Config `LOBBY.Origin`) and the workshop spots.
+
+**Wider map (brother A: "increase the size of a map ... without everything being so cluttered"):**
+- `MAP_WIDE.Extra` = 1.25 is multiplied into `MAP_SPREAD` (1.35 -> 1.69): every place is a quarter further out. No two
+  main places are closer than ~300 studs now (closest: Splash Cove - Fire Station 307, Palm Street - water tower 297;
+  the water tower and church moved to 343/410 and 23/380 for that).
+- Open sea past the farthest place: `SEA_MARGIN` 350 -> 800, so the swimmable sea reaches ~2490 studs from a town centre
+  (was ~1700): about 1.5x as wide. The ring between ~1700 and ~2400 is empty open water, room for new main places.
+- Raft grid: `RAFT_SLOT_SPACING_MAX` 1700 -> 2200 (RaftSpots still searches the smallest spacing that fits).
+- Mini map `Range` 500 -> 620, big map `BigRange` 1200 -> 2000; army radar `RADAR_RANGE` 1200 -> 1500.
+- Filling the water: a 4th `SEA_LOOT.Rings` ring (260-420 out, 5 finds), palm islets 7 -> 10 and out to 300 past the start
+  ring (`CHOP.Islets`, `IsletDist`). Debris, mimics, supply drops, bottles, random events and whales are placed round the
+  raft, so they are as close as before; camps, holdouts, iguanas, dogs, place sea loot and floating finds follow their
+  place. Danger by distance (`CAMP.Rescue.StageFar`, `HOLDOUTS.StageFar`) is multiplied by `MAP_WIDE.Extra`, so each
+  place is exactly as hard as before.
+- Far places drawn light (`PlaceLod.client.luau`, Config `PLACE_LOD`): each client checks the places it draws
+  (`TownView`, `SunkenTownView`) every 0.5 s against its camera. Past `Detail` (650 studs from the place's edge) the small
+  parts (under 8 studs: props, signs, junk) are packed away and only the big shape stays on the skyline; past `Hide`
+  (1900) the whole place is packed away (compass and map still show it). LiteMode multiplies both by 0.65. At most 4
+  places change per check. Server-built things (landmarks, holdouts, camps) are left to the place's own streaming
+  (`workspace.StreamingEnabled` is on in the real place; not changed here).
+- Day length, the 100-day run, travel speeds and every timer are unchanged; only distances grew.
+
+**Waiting on brothers / needs a map move:** none. Nothing that decides where a place is in play sits at a fixed spot in
+the shared place, so no model has to move. When `Map.Act1.Wreck` (Big Lid) and the `FinPool` (Fin) get placed by
+code, give them a Bearing/Distance row here (x `MAP_SPREAD`) instead of using their workshop spots.

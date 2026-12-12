@@ -80,7 +80,7 @@ local Config = {
 	START_SPOT_COUNT = 25,
 	RAFT_SPOT_TURN_STEP = 5,
 	RAFT_SLOT_SPACING_STEP = 10,
-	RAFT_SLOT_SPACING_MAX = 1700, -- A-AI 2026-12-10: was 1200; the town is MAP_SPREAD (1.35x) wider now
+	RAFT_SLOT_SPACING_MAX = 2200, -- A-AI 2026-12-10: was 1200; the town is MAP_SPREAD (1.35x) wider now. a/map-wide: 1700 -> 2200 (MAP_WIDE.Extra)
 	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { 0, 1 }, { 1, -1 }, { -1, -1 } }, -- starter raft = core + hearth + these: a 3x3 square (brother A 2026-12-09: "instead of + wood floor, do a square")
 	-- The cooking Pot gets its own floor in the other back corner (brother A 2026-12-10: "move cooking to another part of
 	-- raft clearing space"; it stood squeezed by the fire). Fixed like the Hearth; nothing else goes on it.
@@ -478,7 +478,8 @@ local Config = {
 	-- faster than by hand. Islets: a few per town between the places; a chopped palm grows back after Regrow seconds.
 	CHOP = {
 		Hits = 4, Planks = 3, Regrow = 180, Reach = 11, Cooldown = 0.45, BreakMult = 2,
-		Islets = 7, IsletDist = { 40, 170 }, IsletClear = 45, PalmsPerIslet = 2, PalmScale = 1.5, -- IsletDist: studs past the raft start ring
+		-- a/map-wide: 7 islets 40-170 out -> 10 islets 40-300 out (the town is wider, the gaps between places bigger)
+		Islets = 10, IsletDist = { 40, 300 }, IsletClear = 45, PalmsPerIslet = 2, PalmScale = 1.5, -- IsletDist: studs past the raft start ring
 		AxeMesh = "123010745683821", AxeTexture = "125255676106007", -- Studio AI (docs/assets.md)
 		 AxeLength = 3.6, AxeGrip = -0.36,
 	},
@@ -1296,7 +1297,8 @@ local Config = {
 	-- and increase everything in water, more scarce the further from raft, others only in certain locations").
 	-- Rings round each raft: lots close by, fewer far out. Swim over a thing to pick it up. Places add their own.
 	SEA_LOOT = {
-		Rings = { { Inner = 22, Outer = 70, Count = 14 }, { Inner = 70, Outer = 150, Count = 9 }, { Inner = 150, Outer = 260, Count = 5 } },
+		-- a/map-wide: a 4th ring out to 420 (the near places moved out to ~340-390), so the longer swims have finds too.
+		Rings = { { Inner = 22, Outer = 70, Count = 14 }, { Inner = 70, Outer = 150, Count = 9 }, { Inner = 150, Outer = 260, Count = 5 }, { Inner = 260, Outer = 420, Count = 5 } },
 		Items = {
 			{ Item = "Plank", Weight = 5, Amount = { 2, 4 } },
 			{ Item = "Plastic", Weight = 4, Amount = { 1, 3 } },
@@ -1410,6 +1412,33 @@ local Config = {
 	-- Distance below, the PLACE_RINGS limits and MISSING_KNOWN_DISTANCE are multiplied by this once, at the end of
 	-- this file, so all code sees the same spread-out town. 1 = the old size. Buildings keep their size.
 	MAP_SPREAD = 1.35,
+	-- Wider world (a/map-wide, brother A 2026-12-11: "increase the size of a map ... without everything being so
+	-- cluttered"). Extra is multiplied into MAP_SPREAD at the end of this file (1.35 x 1.25 = 1.69): every place sits a
+	-- quarter further from the town middle, so no two main places are closer than ~300 studs. The open sea past the
+	-- farthest place (SEA_MARGIN) grew from 350 to 800, so the sailable world is ~1.5x as wide as before (room for new
+	-- main places out there). Danger numbers that follow place distance (CAMP.Rescue.StageFar, HOLDOUTS.StageFar) are
+	-- multiplied by Extra too, so a place is exactly as hard as before.
+	MAP_WIDE = { Extra = 1.25 },
+	-- Far places drawn light (PlaceLod.client, a/map-wide). Each place your client draws (one Model per place in these
+	-- workspace folders) is checked every Every s against the camera (flat studs from the place's edge):
+	--   closer than Detail  = everything,
+	--   Detail .. Hide      = only the big parts (biggest side >= SmallPart): the shape you see from afar stays,
+	--                         props, signs, floating junk and small lights are packed away,
+	--   past Hide           = the whole place is packed away (the compass and map still show it).
+	-- Hysteresis studs stop flicker at a border; LiteMode (slow phones) multiplies both distances by LiteShare.
+	-- At most MaxSwaps places change per check (nearest first), so a jump never costs one big frame.
+	PLACE_LOD = {
+		Enabled = true,
+		Every = 0.5,
+		SmallPart = 8,
+		Hysteresis = 40,
+		LiteShare = 0.65,
+		MaxSwaps = 4,
+		Folders = {
+			TownView = { Detail = 650, Hide = 1900 }, -- the town's places (PlacesView): far places still show from the town middle
+			SunkenTownView = { Detail = 200, Hide = 420 }, -- drowned houses on the sea floor: only seen up close, under water
+		} :: { [string]: { Detail: number, Hide: number } },
+	},
 	-- Mini map (Minimap.client, brother A 2026-12-11 "a mini map available to find", then "mini map goes far top
 	-- right"): round, in the top-right corner, turns with your view. Its width = screen height x Size, kept between
 	-- MinPx and MaxPx (HudLayout and RunGoals line up under / beside it with the same rule: Config.MinimapPx).
@@ -1417,18 +1446,21 @@ local Config = {
 	-- Boss 2026-12-11: "pin is over map, map can be higher too". Top was 8 (under Roblox's top bar); -40 lifts the map,
 	-- and everything lined up under it, into the empty space beside the top bar. The phone's pin button now sits
 	-- left of the map (Ping.client), PinGap px away. Both numbers are cloud Claude's pick, NOT TESTED on a phone.
-	MINIMAP = { Enabled = true, Right = 14, Top = -40, PinGap = 10, Size = 0.2, MinPx = 110, MaxPx = 170, IconSize = 0.17, Range = 500,
-		BigSize = 0.82, BigIconSize = 0.065, BigRange = 1200, Every = 0.05, Slow = 0.25, HomeHide = 30 },
+	-- a/map-wide: Range 500 -> 620, BigRange 1200 -> 2000 (the town is MAP_WIDE.Extra wider; the big map shows it all).
+	MINIMAP = { Enabled = true, Right = 14, Top = -40, PinGap = 10, Size = 0.2, MinPx = 110, MaxPx = 170, IconSize = 0.17, Range = 620,
+		BigSize = 0.82, BigIconSize = 0.065, BigRange = 2000, Every = 0.05, Slow = 0.25, HomeHide = 30 },
 	MISSING_BOARD_FIND = { Bearing = 12, Distance = 120 },
 	-- Landmarks to explore (ExploreService, brother A 2026-12-10): tall, climbable, a view and a dated note at the top.
 	-- Bearing/Distance like ACT1_PLACES (Distance x MAP_SPREAD), picked in empty gaps of the town plan (docs/map.md §9).
 	LANDMARK_BASE_Y = 0, -- the sea line (places are built with Y 0 = the sea line)
 	LANDMARKS = {
-		WaterTower = { Bearing = 335, Distance = 340, Height = 44, Spots = 3,
+		-- a/map-wide: WaterTower 335/340 -> 343/410 and Church 25/330 -> 23/380, so each stands ~300 studs from the
+		-- nearest place in the wider town (they were 250-290 from Palm Street / the gas station).
+		WaterTower = { Bearing = 343, Distance = 410, Height = 44, Spots = 3,
 			Note = "TOWN WATER LOG · MARCH 14 · 2:14 PM. The ground shook. Tank cracked. Deepwell trucks came for our spare pumps and drove them EAST. Why east?" },
 		Lighthouse = { Bearing = 225, Distance = 300, Height = 46, StepRise = 1.1, StepTurn = 0.32, BeamSpeed = 0.9,
 			Note = "KEEPER'S LOG · MARCH 14. Fun Day at the pier, the whole town there. 2:14 pm the sea shook. By night the water was at my door. Deepwell's boats sailed east with no lights on." },
-		Church = { Bearing = 25, Distance = 330, Height = 34,
+		Church = { Bearing = 23, Distance = 380, Height = 34,
 			Note = "WE RANG THIS BELL FOR 3 DAYS. No boats came. The radio says: we are dry, sail east. We're going. — Pastor Ray & 12 others" },
 	},
 	-- Easter egg (brother A 2026-12-11; PeekService, Binoculars.client, story.md "Old Gus"): the water tower's
@@ -1602,7 +1634,7 @@ local Config = {
 		Radar = { Pier = 0.15, GasStation = 0.08, Mall = 0.06 },
 		MilitaryRadar = { School = 0.04 },
 	} :: { [string]: { [string]: number } },
-	RADAR_RANGE = 1200, -- studs from you to the edge of the army radar's screen (further players sit on the edge)
+	RADAR_RANGE = 1500, -- a/map-wide: was 1200 -- studs from you to the edge of the army radar's screen (further players sit on the edge)
 
 	-- HUD (client display only, design.md §8). The starter objectives are in "-- Objective card" below.
 	HUD_CREW_MAX_SHOWN = 4, -- crew portraits, top-left under the Roblox bar
@@ -1948,7 +1980,7 @@ local Config = {
 	-- TODO(brother): real Terrain water + swimming, real ruin models (docs/art-needed.md).
 	-- Swimmable sea (SeaService, brother A 2026-12-09 "all water should be swimmable"): real terrain water from the
 	-- server over every raft slot and every place (+ margin), the Dock harbour, and every flat part named water/sea/pool.
-	SEA_MARGIN = 350, -- studs of open water past the farthest place
+	SEA_MARGIN = 800, -- studs of open water past the farthest place (a/map-wide: was 350; ~1.5x the sailable world)
 	SEA_LOBBY_HALF = Vector2.new(320, 240), -- half size (X, Z) of the Dock's harbour water around LOBBY.Origin
 	SEA_PART_DEPTH = 10, -- studs of water under a water part's top (pools, fountains, harbour parts)
 	WATER_SHOW_SEA = true, -- false = no sea surface part (if the place gets real water)
@@ -3469,6 +3501,13 @@ local Config = {
 }
 
 -- MAP_SPREAD (above): spread the town out once, here, so every service and client reads the same numbers.
+-- a/map-wide: the wider world's Extra first, and the danger rings that follow place distance with it.
+Config.MAP_SPREAD *= Config.MAP_WIDE.Extra
+for _, stageFar in { Config.CAMP.Rescue.StageFar, Config.HOLDOUTS.StageFar } :: { { number } } do
+	for i, d in stageFar do
+		stageFar[i] = math.floor(d * Config.MAP_WIDE.Extra + 0.5)
+	end
+end
 for _, entry in Config.ACT1_PLACES :: { any } do
 	entry.Distance = math.floor(entry.Distance * Config.MAP_SPREAD + 0.5)
 end
