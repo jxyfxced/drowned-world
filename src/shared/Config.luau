@@ -2181,8 +2181,9 @@ local Config = {
 		SmallEvery = { 2, 3 }, -- crew days from one small event to the next (min, max)
 		BigFirstDay = 8, -- the first big event
 		BigEvery = { 9, 11 }, -- crew days from one big event to the next
-		Small = { Fog = 1, Storm = 1, LowTide = 1, ColdSnap = 1, RadioCall = 1, JellyBloom = 1, Gulls = 1, OilSlick = 1 },
-		Big = { Tanker = 1, DriftHouse = 1 },
+		Small = { Fog = 1, Storm = 1, LowTide = 1, ColdSnap = 1, RadioCall = 1, JellyBloom = 1, Gulls = 1, OilSlick = 1,
+			DropGoneWrong = 1, TollBoat = 1, PowerBack = 1, LouStuck = 1 },
+		Big = { Tanker = 1, DriftHouse = 1, LightFlyover = 1, Waterspout = 1, ParadeFloat = 1 },
 		RewardRaftReach = 400, -- studs: crewmates further than this from the raft core get no share of a crew reward
 		-- Every "Ring" / Stop / Start / Closest below is studs out from the raft's EDGE (SeaEventsService.raftReach), so
 		-- nothing rises, stops or spawns under a big raft.
@@ -2255,6 +2256,99 @@ local Config = {
 			FlareDamage = 25, -- lit too close: every raft piece within the flash takes this
 			Coins = 12, -- lit safely: everyone on the raft gets this
 			Needs = "Torch", -- the item you need in your bag to light it
+		},
+		-- The next 7 (SeaEventsMoreService; story.md "Things the sea does").
+		-- Drop gone wrong: the wind blows a supply drop (SupplyDropService) far off, sometimes onto a roof.
+		DropGoneWrong = {
+			Seconds = 170, -- covers the fall (SUPPLY_DROP.FallSeconds) and the wait (LifeSeconds); then it sinks
+			RoofRing = { 70, 260 }, -- studs out from the raft's edge: a map roof (tag IguanaSpot) this far can catch it
+			RoofChance = 0.7, -- a roof is used when there is one in reach this often
+			Ring = { 120, 200 }, -- else it lands on the water this far out (sometimes on a code-built half-sunk roof)
+			Wind = 110, -- studs the wind pushes it sideways while it falls
+		},
+		-- Toll boat: two raiders (Soggies) in old causeway toll vests park a barge with a gate arm near the raft.
+		-- Pay the bucket, beat them, or sneak to their junk net behind the boat out of the lamp's light.
+		TollBoat = {
+			Seconds = 160,
+			From = 170, -- studs up-current where it appears
+			InSeconds = 18,
+			LeaveSeconds = 10, -- it motors off at the end (or once paid / beaten)
+			Stop = 36, -- studs from the raft's edge to the barge's middle
+			Toll = { Plastic = 2 }, -- what the bucket wants (cheap)
+			PayLoot = { Plank = 3, Scrap = 2 }, -- paid: they cut their junk net loose for the whole crew
+			FightLoot = { Coins = 15, Scrap = 3, Rope = 1 }, -- both beaten: their cash box, for the whole crew
+			SackLoot = { { Coins = 4 }, { Scrap = 2 }, { Plastic = 2, Coins = 2 } }, -- sneaking: one sack each, to the grabber
+			RaiderLine = "Soggy", -- MutantService line and stage of the two raiders
+			RaiderStage = 1,
+			Raiders = 2,
+			LampRange = 46, -- studs: how far their lamp's light reaches
+			LampHalfAngle = 26, -- degrees each side of the beam's middle
+			LampSweep = 55, -- degrees it swings each side of the raft
+			LampSpeed = 0.55, -- radians of swing per second
+			ThrowEvery = 2.6, -- seconds between bottles while someone stands in the light
+			ThrowSeconds = 1.1, -- a bottle's flight (time to step away)
+			ThrowRadius = 4.5, -- studs: where it lands, this close = hit
+			ThrowDamage = 6,
+		},
+		-- Light flyover (big, at dusk): a Deep Lights saucer crosses the sky and sweeps its beam over the raft. Anyone in
+		-- the beam without a roof over them (or under the water) floats up and drops. Hidden all through = coins.
+		LightFlyover = {
+			Seconds = 85,
+			DuskClock = 17.2, -- waits for this hour (Lighting.ClockTime)
+			Height = 55, -- studs over the sea
+			From = 360, -- studs away where it comes from / goes to
+			InSeconds = 14,
+			HoverSeconds = 22, -- sweeping the raft
+			OutSeconds = 14,
+			BeamRadius = 9,
+			CoverRay = 60, -- studs up: anything solid over you this close is cover
+			LiftSeconds = 2.4, -- you float up this long, then drop
+			HideCoins = 10, -- everyone on the raft never caught by the beam
+			Orbs = 3, -- glowing deep glass it drops as it leaves
+			OrbCoins = 6,
+			OrbRing = { 6, 24 }, -- studs out from the raft's edge
+		},
+		-- Waterspout (big): a twisting spout crosses the water past the raft. Too close = tossed; it flings junk out.
+		Waterspout = {
+			Seconds = 75,
+			PassSeconds = 62, -- crossing the whole way
+			Length = 460, -- studs it travels
+			Gap = { 8, 18 }, -- studs between its path and the raft's edge at the closest
+			Radius = 10, -- studs: a swimmer or boat this close is tossed
+			Height = 80,
+			TossDamage = 5,
+			TossCooldown = 3,
+			FlingNear = 110, -- studs from the raft's edge: while this close it flings junk
+			FlingEvery = 2.2,
+			FlingMax = 12, -- pieces of floating junk (DebrisService) it flings in all
+		},
+		-- The power is back (night): a far town's lights come on for a minute, east, toward the Last City. Story beat.
+		PowerBack = {
+			Seconds = 60,
+			Distance = 1300, -- studs from the raft toward Places.EAST (past the causeway: the mainland coast)
+			Width = 320, -- studs the town's lights spread across
+			Lights = 36, -- (client) light dots; half in LiteMode
+		},
+		-- Lou is stuck: Captain Lou's skiff died while he salvaged a floating billboard; he waves from it. Help him.
+		LouStuck = {
+			Seconds = 150, -- not helped by then: he paddles home on his own
+			Ring = { 90, 150 }, -- studs out from the raft's edge
+			HelpSeconds = 1, -- hold "Help" this long
+			Loot = { Coins = 12, Torch = 1 }, -- to the one who helps
+			CrewLoot = { Coins = 5 }, -- and everyone on the raft
+		},
+		-- Parade float (big): the Shrimp Fest flamingo float drifts in with music and balloons; pop them for loot.
+		ParadeFloat = {
+			Seconds = 150,
+			From = 230, -- studs up-current where it appears
+			InSeconds = 22,
+			LeaveSeconds = 16,
+			Stop = 20, -- studs from the raft's edge to the float's middle (its front balloons hang within reach of the edge)
+			Balloons = 10,
+			PopReach = 14,
+			BalloonLoot = { { Coins = 4 }, { Coins = 3, Plastic = 1 }, { Rope = 1 }, { Coins = 5 }, { Scrap = 2 } },
+			Music = "rbxassetid://1848260695", -- APM "Breezy Hawaii" (AUDIO_MUSIC.Lobby): its old speaker still plays
+			MusicVolume = 0.55,
 		},
 	},
 

@@ -801,3 +801,29 @@ ship's log writes each one down, so the log reads like a real survivor's diary.
   still far away: a huge safe fireball burns it off and the crew gets coins. Light it too close and the flash scorches
   the raft.
 The old three stay: **Fog** (mimics come out of it), **Storm** (waves crack the raft), **Tanker** (big; crates float off).
+Seven more (A-AI 2026-12-12, `SeaEventsMoreService` + `SeaEventsMore.client`):
+- **Drop gone wrong.** The relief planes still drop crates, but the Gulf wind is strong: this one's chute caught a
+  gust and it came down far off, on a roof or a half-sunk bus stop. A 📦 cue points there. *Do:* get there before it
+  sinks. *Why it matters:* someone out there still flies relief drops (the Last City has planes).
+- **Toll boat.** Two raiders (Soggies) took the old causeway toll booth, bolted it on a barge and now "charge a toll"
+  to pass. A gate arm with a bucket, a lamp sweeping the water, their junk net behind. *Do (pick one):* drop a little
+  plastic in the bucket (they wave you by and cut their junk net loose for the crew), beat them both (their cash box),
+  or swim round behind and grab their sacks while the lamp looks away (stand in the light and they throw bottles; a
+  red ring shows where first).
+- **Light flyover** (big, at dusk). A Deep Lights saucer crosses the sky, slows over the raft and sweeps a beam over
+  the deck. *Do:* hide under a roof (or dive): anyone caught floats up in the beam and drops (no harm). Hidden the
+  whole time = coins, and it drops glowing deep glass round the raft as it leaves. *Why it matters:* the Deep Lights
+  are looking for something, and they look at people (Act V).
+- **Waterspout** (big; the Gulf gets real waterspouts in summer storms). A twisting spout crosses the water past the
+  raft. *Do:* stay out of it (swimmers and boats too close are thrown); it flings floating junk round the raft to grab.
+- **The power is back** (night). For a minute, a town's lights flicker on far to the east, with a tall light over it,
+  and the raft radio crackles. The log: "Lights came on far to the east, where the Last City is. Someone has power!"
+  *Why it matters:* the first proof with your own eyes that the Last City is real and still has power. *Do:* nothing to
+  fight; the 💡 cue shows which way to sail.
+- **Lou is stuck.** Captain Lou (the swap-boat man) went salvaging a floating billboard and flipped his skiff. He
+  waves from the billboard (his swap boat stands empty meanwhile). *Do:* swim over and help him; he gives the helper
+  coins and a torch, the whole crew a few coins, then goes back to his shop. *Why:* he is the one grown-up who stayed
+  afloat on his own; now the kids help him back.
+- **Parade float** (big). The Shrimp Fest flamingo float broke loose from its shed and drifts by, its old speaker still
+  playing, confetti blowing, balloons tied on. *Do:* pop the balloons for loot before it drifts on. *Why:* the town
+  had a festival the week of the flood; the float was built for it.

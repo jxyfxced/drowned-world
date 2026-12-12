@@ -9,8 +9,9 @@
 -- Raft attributes "EventNext" / "EventNextBig" (crew days), "EventLastDay" and "EventLastKind" hold the plan. Raft
 -- attributes go into the run snapshot (ResumeService), so a resumed run keeps its bags. A new run (crew day below
 -- EventLastDay) starts the plan again.
--- The new kinds (LowTide, ColdSnap, DriftHouse, RadioCall, JellyBloom, Gulls, OilSlick) run in SeaEventsService; the
--- first three are here:
+-- The new kinds (LowTide, ColdSnap, DriftHouse, RadioCall, JellyBloom, Gulls, OilSlick) run in SeaEventsService, and
+-- 7 more (DropGoneWrong, TollBoat, LightFlyover, Waterspout, PowerBack, LouStuck, ParadeFloat) in SeaEventsMoreService
+-- through it; the first three are here:
 --   Fog    - thick fog rolls in (client) and EVENT_FOG_MIMICS mimics come out of it in daylight (MimicService).
 --            Mimics still alive when the fog lifts sink away.
 --   Storm  - dark sky and rain (client); every EVENT_STORM_WAVE_GAP s a wave hits one raft piece that is not the

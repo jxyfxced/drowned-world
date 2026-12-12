@@ -24,6 +24,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Audio = require(script.Parent:WaitForChild("Audio")) :: any
 local EdgeWarn = require(script.Parent:WaitForChild("EdgeWarn"))
 local ItemPop = require(script.Parent:WaitForChild("ItemPop")) :: any
+local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo")) :: any
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RandomEvent") :: RemoteEvent
@@ -31,8 +32,9 @@ local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("RandomEve
 local E = Config.EVENTS :: any -- mixed tables (loot lists): read loosely
 local SURFACE = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
 
--- icon, glow colour, sound when it shows, at most 2 small words
-local LOOK: { [string]: { icon: string, color: Color3, sound: string?, word: string } } = {
+-- icon, glow colour, sound when it shows, at most 2 small words; danger = a "keep away" cue, not a "go here" one.
+-- The last 7 are SeaEventsMoreService's (their looks are drawn in SeaEventsMore.client).
+local LOOK: { [string]: { icon: string, color: Color3, sound: string?, word: string, danger: boolean? } } = {
 	LowTide = { icon = "🏖️", color = Color3.fromRGB(255, 215, 120), sound = "Splash", word = "Low tide!" },
 	ColdSnap = { icon = "❄️", color = Color3.fromRGB(150, 210, 255), sound = "Exhale", word = "So cold!" },
 	DriftHouse = { icon = "🏠", color = Color3.fromRGB(255, 190, 120), sound = "Creak", word = "A house!" },
@@ -40,6 +42,13 @@ local LOOK: { [string]: { icon: string, color: Color3, sound: string?, word: str
 	JellyBloom = { icon = "✨", color = Color3.fromRGB(255, 120, 220), sound = "Sparkle", word = "Jellyfish!" },
 	Gulls = { icon = "🐦", color = Color3.fromRGB(255, 255, 255), sound = "Gull", word = "Look there!" },
 	OilSlick = { icon = "🛢️", color = Color3.fromRGB(150, 110, 220), sound = "Bubbles", word = "Oil spill!" },
+	DropGoneWrong = { icon = "📦", color = Color3.fromRGB(255, 170, 80), sound = "Whoosh", word = "Blown away!" },
+	TollBoat = { icon = "🚧", color = Color3.fromRGB(255, 205, 60), sound = "ShipHorn", word = "Toll boat!" },
+	LightFlyover = { icon = "🛸", color = Color3.fromRGB(120, 240, 255), sound = "Alarm", word = "Hide!", danger = true },
+	Waterspout = { icon = "🌀", color = Color3.fromRGB(170, 220, 255), sound = "Thunder", word = "Stay away!", danger = true },
+	PowerBack = { icon = "💡", color = Color3.fromRGB(255, 230, 140), sound = "RadioStatic", word = "Lights!" },
+	LouStuck = { icon = "👋", color = Color3.fromRGB(120, 230, 150), sound = "Gasp", word = "Help Lou!" },
+	ParadeFloat = { icon = "🎈", color = Color3.fromRGB(255, 120, 180), sound = "Bell", word = "Parade!" },
 }
 
 local function lite(): boolean
@@ -112,6 +121,7 @@ local function cue(kind: string, seconds: number, fresh: boolean)
 		return
 	end
 	local located = kind ~= "JellyBloom"
+	local guide = located and look.danger ~= true
 	EdgeWarn.Show("SeaEvent", {
 		icon = look.icon,
 		color = look.color,
@@ -119,8 +129,8 @@ local function cue(kind: string, seconds: number, fresh: boolean)
 			return spotOf(kind)
 		end else nil,
 		topIfLost = true,
-		guide = located,
-		near = if located then 14 else nil,
+		guide = guide,
+		near = if guide then 14 else nil,
 		word = if fresh then look.word else nil,
 		pulse = if fresh then look.color else nil,
 		sound = if fresh then look.sound else nil,
@@ -548,7 +558,9 @@ remote.OnClientEvent:Connect(function(action: any, a: any, b: any, c: any)
 	elseif action == "Flash" and typeof(a) == "Vector3" and typeof(b) == "number" then
 		fireball(a, b, c == true)
 	elseif action == "Need" and typeof(a) == "string" then
-		EdgeWarn.Show("SeaNeed", { icon = "🔥", color = Color3.fromRGB(255, 160, 60), word = "Need torch", topIfLost = true, seconds = 3, sound = "UiClose" })
+		local info = ItemInfo.Get(a)
+		EdgeWarn.Show("SeaNeed", { icon = info.Icon, color = Color3.fromRGB(255, 160, 60), word = "Need " .. string.lower(info.Title),
+			topIfLost = true, seconds = 3, sound = "UiClose" })
 	elseif action == "Sink" and typeof(a) == "Vector3" then
 		Audio.Play("Creak", a, 0.6)
 		Audio.Play("Bubbles", a)

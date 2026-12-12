@@ -26,7 +26,8 @@
 --   ("Reward", items, at) | ("Sting", at) | ("Flash", at, radius, safe) | ("Need", item) | ("Sink", at)
 --
 -- API for RandomEventService: Has(kind), CanRun(kind, raft), Seconds(kind), LogText(kind),
---   WaitForStart(kind, alive), Run(ctx), Cleanup(ctx). ctx = { raft, kind, folder, seconds, parts, alive(), tell(...),
+--   WaitForStart(kind, alive), Run(ctx), Cleanup(ctx). More kinds live in SeaEventsMoreService, which registers them
+--   with Extend(kinds, module) and builds with the same helpers (SeaEventsService.Kit). ctx = { raft, kind, folder, seconds, parts, alive(), tell(...),
 --   tellOne(player, ...), members(), done() }.
 
 local Lighting = game:GetService("Lighting")
@@ -835,11 +836,48 @@ end
 
 -- API ----------------------------------------------------------------------------------------------------------------
 
+-- More kinds run in other modules (SeaEventsMoreService): they register here, and every call below is handed on to
+-- the module that owns the kind. They build with the same helpers (Kit), so every event looks and behaves alike.
+local extra: { [string]: any } = {}
+
+function SeaEventsService.Extend(kinds: { string }, owner: any)
+	for _, kind in kinds do
+		extra[kind] = owner
+	end
+end
+
+SeaEventsService.Kit = {
+	SURFACE = SURFACE,
+	rng = rng,
+	flat = flat,
+	currentDirection = currentDirection,
+	coreOf = coreOf,
+	traderSpot = traderSpot,
+	raftReach = raftReach,
+	ringSpot = ringSpot,
+	part = part,
+	marker = marker,
+	sparkles = sparkles,
+	prompt = prompt,
+	rootOf = rootOf,
+	canTake = canTake,
+	give = give,
+	giveCrew = giveCrew,
+	glide = glide,
+	lootSack = lootSack,
+	tideThing = tideThing,
+}
+
 function SeaEventsService.Has(kind: string): boolean
-	return KINDS[kind] ~= nil
+	return KINDS[kind] ~= nil or extra[kind] ~= nil
 end
 
 function SeaEventsService.CanRun(kind: string, raft: Model): boolean
+	local owner = extra[kind]
+	if owner then
+		local ok, yes = pcall(owner.CanRun, kind, raft)
+		return ok and yes == true
+	end
 	if kind == "RadioCall" then
 		local ok, spare = pcall(CampService.HasSpare, raft)
 		return ok and spare == true and Config.CAMP.Enabled == true
@@ -848,11 +886,17 @@ function SeaEventsService.CanRun(kind: string, raft: Model): boolean
 end
 
 function SeaEventsService.Seconds(kind: string): number
+	if extra[kind] then
+		return extra[kind].Seconds(kind)
+	end
 	local k = KINDS[kind]
 	return if k then k.seconds else 60
 end
 
 function SeaEventsService.LogText(kind: string): string?
+	if extra[kind] then
+		return extra[kind].LogText(kind)
+	end
 	local k = KINDS[kind]
 	return k and k.log
 end
@@ -860,6 +904,10 @@ end
 -- Waits until the event's hour (only the jelly bloom has one: dusk), while alive() stays true. Never longer than a
 -- day (a place without the day cycle, e.g. a test place, still gets its bloom instead of blocking every event).
 function SeaEventsService.WaitForStart(kind: string, alive: () -> boolean)
+	if extra[kind] then
+		extra[kind].WaitForStart(kind, alive)
+		return
+	end
 	if kind ~= "JellyBloom" then
 		return
 	end
@@ -872,7 +920,9 @@ end
 
 function SeaEventsService.Run(ctx: Ctx)
 	local kind = ctx.kind
-	if kind == "LowTide" then
+	if extra[kind] then
+		extra[kind].Run(ctx)
+	elseif kind == "LowTide" then
 		runLowTide(ctx)
 	elseif kind == "ColdSnap" then
 		runColdSnap(ctx)
@@ -891,6 +941,9 @@ end
 
 -- Called once when the event ends (time up, done early, or nobody left on the raft).
 function SeaEventsService.Cleanup(ctx: Ctx)
+	if extra[ctx.kind] then
+		pcall(extra[ctx.kind].Cleanup, ctx)
+	end
 	if ctx.kind == "ColdSnap" then
 		endColdSnap(ctx)
 	elseif ctx.kind == "JellyBloom" and jellyRafts[ctx.raft] == ctx then

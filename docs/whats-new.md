@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Seven more sea events (Dec 12):** a supply crate blows onto a far roof, raiders park a toll boat (pay, fight or sneak), a glowing saucer sweeps its beam at dusk (hide under a roof!), a waterspout spins past throwing junk, a far town's lights come on at night to the east, Captain Lou gets stuck and waves for help, and a giant flamingo parade float drifts by with music and balloons to pop.
 - **Way more events (Dec 11):** the sea does something new every few days: low tide shows old car roofs with loot, a cold snap freezes the iguanas, a whole house floats by to search, the radio calls for help, glowing jellyfish sting at dusk, gulls circle a hidden crate, and an oil slick you can blow up far away. A big one comes about every 10 days.
 - **Done (simple words):** In the Private dome, players from another party look like see-through ghosts. While you stand in either dome, your gull sits on your shoulder.
 - **Staring fish (Dec 12):** sometimes a school of fish stops and stares at you as you swim near. Get close and they all dart away together.

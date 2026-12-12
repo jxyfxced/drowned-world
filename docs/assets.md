@@ -294,3 +294,6 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 | Neon jellyfish pieces, reused small (bell + 2 tentacles) | Studio AI (already logged above, no new generation) | CreatureParts.Neon | used by SeaEventsService jelly bloom (debris item "Jelly", SpecialMesh FileMesh, scaled to a 2.6-stud bell) |
 | Gull body + wings, reused (Config.BIRD_LOOKS.Gull) | Studio AI (already logged, no new generation) | Config.BIRD_LOOKS | used by SeaEvents.client gull flock (Gulls event), SpecialMesh FileMesh parts moved with BulkMoveTo |
 | Radio static 14145843513 (santinoOX98), reused | Creator Store audio (already logged as CUTSCENE_SFX.Radio) | Config.AUDIO_SFX.RadioStatic | the raft radio in the Radio call event |
+| Deep Lights saucer pieces, reused (hull, dome, rim, hatch) | Studio AI (already logged, no new generation) | CreatureParts.Saucer | SeaEventsMore.client Light flyover saucer (SpecialMesh FileMesh parts, BulkMoveTo, the rim spins) |
+| Lawn flamingo + palm pot meshes, reused (Config.RAFT_DECOR) | Studio AI (already logged, no new generation) | Config.RAFT_DECOR | SeaEventsMoreService parade float (festival-size flamingo, two palms) |
+| APM "Breezy Hawaii" 1848260695, reused | Creator Store audio (already logged as lobby music) | Config.EVENTS.ParadeFloat.Music | the parade float's speaker (client Sound) |
