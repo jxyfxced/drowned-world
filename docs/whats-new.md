@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Bosses come alive (Dec 12):** every red warning now fills up, so you see when it hits, with a whoosh and a thump. Each boss has new moves (the crab's water ring to jump, Sal's stomp, Glowjaw's lunge and tail splash, the saucer's zap and laser), roars when it gets angry, shows off between attacks (claps, hat tips, fist shakes, wobbles), flashes when you hit it, and reels if you hit it 3 times in a row.
 - **Staring fish (Dec 12):** sometimes a school of fish stops and stares at you as you swim near. Get close and they all dart away together.
 - **Helpers and the gull bring things (Dec 12):** saved helpers with nothing to do walk to the raft edge, throw a net and pull floating wood, plastic, scrap or rope onto the deck. Your gull flies right over you, drops what it caught with a happy flap, and the item pops with sparkles.
 - **Craft bench (Dec 11):** the craft bench is now 3 tabs of big pictures. Each one shows what it needs; grey ones you can't make yet. Tap one, then the big Craft button (A on a controller).

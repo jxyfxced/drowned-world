@@ -1,0 +1,95 @@
+--!strict
+-- Shared boss-fight rules (brother A 2026-12-11: "boss fights and all fights are boring", "I don't want static
+-- fighting"; Config.BOSS_LIFE). Used by BossService, HoodBossService, NightHunterService and AlienService. Not a
+-- service (no Init/Start): a small helper library.
+--   BossKit.CanHurt(humanoid)   false while that player dodge-rolls (player attribute Dodging = true).
+--   BossKit.Tell(part, seconds) marks a red warning part (tag "BossTell", attributes TellAt = server time,
+--                               TellSeconds). BossLife.client fills it from the middle and plays the warning and the
+--                               impact sound. Returns the seconds to wait (never under BOSS_LIFE.MinTell).
+--   BossKit.Mood(model, mood)   attributes Mood + MoodAt (server time): "Taunt" | "Roar" | "Stagger" | "Brow" |
+--                               "Windup"; the clients pose the boss (BossSwing: landmarks, BossLife: Sal + saucer).
+--   BossKit.Wave(model, from, radius, seconds)  attributes WaveFrom/WaveRadius/WaveSeconds/WaveAt: BossLife.client
+--                               draws a ring spreading out (look only; the caller does the hits).
+--   BossKit.Combo() / ComboHit(c) / ComboReset(c)  hits in a row; ComboHit is true on the hit that makes a stagger
+--                               (once until ComboReset, called when a new weak spot window opens).
+--   BossKit.StageOf(share)      1..3 from the share of health left; BossKit.Speed(stage) = gap multiplier.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local L = Config.BOSS_LIFE
+
+local BossKit = {}
+
+function BossKit.CanHurt(humanoid: Humanoid): boolean
+	local player = Players:GetPlayerFromCharacter(humanoid.Parent)
+	return not (player ~= nil and player:GetAttribute("Dodging") == true)
+end
+
+function BossKit.Tell(part: BasePart, seconds: number): number
+	local s = math.max(seconds, L.MinTell)
+	part:SetAttribute("TellAt", workspace:GetServerTimeNow())
+	part:SetAttribute("TellSeconds", s)
+	CollectionService:AddTag(part, "BossTell")
+	return s
+end
+
+function BossKit.Mood(model: Instance, mood: string)
+	if not model.Parent then
+		return
+	end
+	model:SetAttribute("Mood", mood)
+	model:SetAttribute("MoodAt", workspace:GetServerTimeNow())
+end
+
+function BossKit.Wave(model: Instance, from: Vector3, radius: number, seconds: number)
+	model:SetAttribute("WaveFrom", from)
+	model:SetAttribute("WaveRadius", radius)
+	model:SetAttribute("WaveSeconds", seconds)
+	model:SetAttribute("WaveAt", workspace:GetServerTimeNow())
+end
+
+export type Combo = { n: number, last: number, used: boolean }
+
+function BossKit.Combo(): Combo
+	return { n = 0, last = 0, used = false }
+end
+
+function BossKit.ComboHit(c: Combo): boolean
+	local now = os.clock()
+	if now - c.last > L.Combo.Window then
+		c.n = 0
+	end
+	c.last = now
+	c.n += 1
+	if c.n >= L.Combo.Hits and not c.used then
+		c.used = true
+		c.n = 0
+		return true
+	end
+	return false
+end
+
+function BossKit.ComboReset(c: Combo)
+	c.n = 0
+	c.used = false
+end
+
+function BossKit.StageOf(share: number): number
+	local stage = 1
+	for i, s in L.Phases do
+		if share <= s then
+			stage = i + 1
+		end
+	end
+	return stage
+end
+
+function BossKit.Speed(stage: number): number
+	return L.PhaseSpeed[stage] or L.PhaseSpeed[#L.PhaseSpeed] or 1
+end
+
+return BossKit

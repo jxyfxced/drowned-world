@@ -8,6 +8,11 @@
 --   Toss  - a red circle on a player, then a barnacled trash can lands there (damage in the circle).
 --   Spray - a red strip from Sal toward a player, then his hose shoves everyone in it back (damage + push),
 --           and the valve on his water tank glows for ValveOpenSeconds: the weak spot.
+--   Stomp - (alive fight 2026-12-11) he rises on his toes while a red circle round his feet fills, then a shockwave.
+-- Alive fight (Config.BOSS_LIFE, server/BossKit.luau): every red warning fills up; at 66 % / 33 % health he roars
+-- (model Mood "Roar", attribute Stage) and comes faster; from stage 3 a toss throws two cans; between attacks he
+-- shakes his fist or wipes his brow (Mood "Taunt" / "Brow"); 3 valve hits in a row make him reel (Mood "Stagger") and
+-- the valve stays open longer. A dodge-rolling player (attribute Dodging) is never hurt or pushed.
 -- Win: hit the glowing valve (HitDamage a hit, as often as HitCooldown lets you while it glows) until his
 -- Health is 0. Sal sits down, tired and normal again; each fighter gets the reward and
 -- the aid-drop list in the Ship's Log. Lose: no crew player alive near him; he goes back to his roof and can be
@@ -39,8 +44,10 @@ local HitMarkerService = require(Services:WaitForChild("HitMarkerService"))
 local GearService = require(Services:WaitForChild("GearService"))
 local BossVoiceService = require(Services:WaitForChild("BossVoiceService"))
 local BossVoices = require(Shared:WaitForChild("BossVoices"))
+local BossKit = require((Services.Parent :: Instance):WaitForChild("BossKit")) -- alive fights (Config.BOSS_LIFE)
 
 local HoodBossService = {}
+local L = Config.BOSS_LIFE
 
 local C = Config.HOOD_BOSS
 local RED = Color3.fromRGB(255, 40, 30)
@@ -66,6 +73,9 @@ type Sal = {
 	retryAt: number,
 	waking: boolean?, -- the intro is playing: he is still busy, then spots you (wake)
 	tracks: { [string]: AnimationTrack }?, -- his animations when he is the rigged body (C.Rig)
+	combo: BossKit.Combo, -- hits in a row on the open valve (3 = he reels, the valve stays open longer)
+	stage: number, -- 1..3 by health left (BOSS_LIFE.Phases); never goes back down in one fight
+	sinceSpray: number, -- attacks since his last spray (C.SprayEvery)
 }
 
 local folder: Folder
@@ -336,14 +346,21 @@ local function build(raft: Model): Sal?
 		telegraphs = {},
 		retryAt = 0,
 		tracks = if isRig then {} else nil,
+		combo = BossKit.Combo(),
+		stage = 1,
+		sinceSpray = 0,
 	}
+	model:SetAttribute("LifeKind", "Sal") -- BossLife.client poses him (moods, flinch, flash)
 	setValve(sal, false)
 	setState(sal, "Sleep")
 	return sal
 end
 
-local function telegraph(sal: Sal, size: Vector3, cf: CFrame, shape: Enum.PartType): BasePart
+local function telegraph(sal: Sal, size: Vector3, cf: CFrame, shape: Enum.PartType, tell: number?): BasePart
 	local part = Instance.new("Part")
+	if tell then
+		BossKit.Tell(part, tell) -- fills up until it lands (BossLife.client)
+	end
 	part.Name = "Telegraph"
 	part.Shape = shape
 	part.Size = size
@@ -384,6 +401,9 @@ local function say(sal: Sal, moment: string)
 end
 
 local function hurt(sal: Sal, hum: Humanoid, amount: number)
+	if not BossKit.CanHurt(hum) then
+		return -- mid dodge roll
+	end
 	local was = hum.Health
 	GearService.Hurt(hum, amount)
 	if was > 0 and hum.Health <= 0 then
@@ -400,37 +420,94 @@ local function toss(sal: Sal, target: Player)
 	anim(sal, "Toss")
 	local at = root.Position - Vector3.new(0, 2.8, 0)
 	faceTo(sal, at)
-	local ring = telegraph(sal, Vector3.new(0.3, C.TossRadius * 2, C.TossRadius * 2), CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2), Enum.PartType.Cylinder)
+	-- Stage 3 (BOSS_LIFE.Phases): he throws two cans, the second at another crewmate (or beside the first one).
+	local spots = { at }
+	if sal.stage >= C.DoubleTossStage then
+		local other: Vector3? = nil
+		for _, p in fighters(sal) do
+			local r = aliveRoot(p)
+			if p ~= target and r then
+				other = r.Position - Vector3.new(0, 2.8, 0)
+				break
+			end
+		end
+		local a = math.random() * math.pi * 2
+		table.insert(spots, other or (at + Vector3.new(math.cos(a), 0, math.sin(a)) * (C.TossRadius * 2.2)))
+	end
+	local rings: { BasePart } = {}
+	for _, spot in spots do
+		table.insert(rings, telegraph(sal, Vector3.new(0.3, C.TossRadius * 2, C.TossRadius * 2), CFrame.new(spot) * CFrame.Angles(0, 0, math.pi / 2), Enum.PartType.Cylinder, C.Telegraph + 0.45))
+	end
 	task.wait(C.Telegraph)
 	if sal.state ~= "Fight" then
-		clearTelegraph(sal, ring)
+		for _, ring in rings do
+			clearTelegraph(sal, ring)
+		end
 		return
 	end
 	if not canCache then
 		canCache = loadMesh(C.CanMeshId, C.CanTextureId)
 	end
-	local can: BasePart = if canCache then canCache:Clone() else Instance.new("Part")
-	can.Name = "TrashCan"
-	can.Size = Vector3.new(3, 4, 3)
-	can.Anchored = true
-	can.CanCollide = false
-	can.CFrame = sal.body.CFrame * CFrame.new(0, C.Size.Y / 2 + 2, 0)
-	can.Parent = sal.model
-	local tween = TweenService:Create(can, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-		CFrame = CFrame.new(at + Vector3.new(0, 2, 0)) * CFrame.Angles(0, math.random() * 6, 0.3),
-	})
-	tween:Play()
-	tween.Completed:Wait()
-	clearTelegraph(sal, ring)
+	local cans: { BasePart } = {}
+	local tween: Tween? = nil
+	for _, spot in spots do
+		local can: BasePart = if canCache then canCache:Clone() else Instance.new("Part")
+		can.Name = "TrashCan"
+		can.Size = Vector3.new(3, 4, 3)
+		can.Anchored = true
+		can.CanCollide = false
+		can.CFrame = sal.body.CFrame * CFrame.new(0, C.Size.Y / 2 + 2, 0)
+		can.Parent = sal.model
+		table.insert(cans, can)
+		local tw = TweenService:Create(can, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			CFrame = CFrame.new(spot + Vector3.new(0, 2, 0)) * CFrame.Angles(0, math.random() * 6, 0.3),
+		})
+		tw:Play()
+		tween = tw
+	end
+	if tween then
+		tween.Completed:Wait()
+	end
+	for _, ring in rings do
+		clearTelegraph(sal, ring)
+	end
 	for _, p in fighters(sal) do
 		local r, hum = aliveRoot(p)
-		if r and hum and (flat(r.Position) - flat(at)).Magnitude <= C.TossRadius and math.abs(r.Position.Y - at.Y) < 8 then
-			hurt(sal, hum, C.TossDamage)
+		if r and hum then
+			for _, spot in spots do
+				if (flat(r.Position) - flat(spot)).Magnitude <= C.TossRadius and math.abs(r.Position.Y - spot.Y) < 8 then
+					hurt(sal, hum, C.TossDamage)
+					break
+				end
+			end
 		end
 	end
 	task.delay(2.5, function()
-		can:Destroy()
+		for _, can in cans do
+			can:Destroy()
+		end
 	end)
+end
+
+-- Stomp (Config HOOD_BOSS.StompRadius): he rises on his toes (Mood "Windup") while a red circle round his feet fills,
+-- then crashes down: a shockwave hurts everyone in the circle. Walk out (or roll) to dodge it.
+local function stomp(sal: Sal)
+	say(sal, "Attack")
+	local feet = sal.body.Position - Vector3.new(0, C.Size.Y / 2 - 0.2, 0)
+	BossKit.Mood(sal.model, "Windup")
+	local ring = telegraph(sal, Vector3.new(0.3, C.StompRadius * 2, C.StompRadius * 2), CFrame.new(feet) * CFrame.Angles(0, 0, math.pi / 2), Enum.PartType.Cylinder, C.StompTell)
+	task.wait(math.max(C.StompTell, L.MinTell))
+	clearTelegraph(sal, ring)
+	if sal.state ~= "Fight" then
+		return
+	end
+	BossKit.Wave(sal.model, feet, C.StompRadius, 0.35)
+	for _, p in fighters(sal) do
+		local r, hum = aliveRoot(p)
+		if r and hum and (flat(r.Position) - flat(feet)).Magnitude <= C.StompRadius and math.abs(r.Position.Y - feet.Y) < 8 then
+			hurt(sal, hum, C.StompDamage)
+		end
+	end
 end
 
 local function spray(sal: Sal, target: Player)
@@ -449,7 +526,7 @@ local function spray(sal: Sal, target: Player)
 	faceTo(sal, from + dir)
 	local y = root.Position.Y - 2.8
 	local mid = Vector3.new(from.X, y, from.Z) + dir * (C.SprayLength / 2)
-	local strip = telegraph(sal, Vector3.new(C.SprayWidth, 0.3, C.SprayLength), CFrame.lookAt(mid, mid + dir), Enum.PartType.Block)
+	local strip = telegraph(sal, Vector3.new(C.SprayWidth, 0.3, C.SprayLength), CFrame.lookAt(mid, mid + dir), Enum.PartType.Block, C.Telegraph)
 	task.wait(C.Telegraph)
 	clearTelegraph(sal, strip)
 	if sal.state ~= "Fight" then
@@ -475,7 +552,8 @@ local function spray(sal: Sal, target: Player)
 		local r, hum = aliveRoot(p)
 		if r and hum then
 			local rel = stripCF:PointToObjectSpace(r.Position)
-			if math.abs(rel.X) <= C.SprayWidth / 2 and math.abs(rel.Z) <= C.SprayLength / 2 and math.abs(rel.Y) < 8 then
+			if math.abs(rel.X) <= C.SprayWidth / 2 and math.abs(rel.Z) <= C.SprayLength / 2 and math.abs(rel.Y) < 8
+				and BossKit.CanHurt(hum) then -- a dodge roll slips under the jet (no push either)
 				hurt(sal, hum, C.SprayDamage)
 				remote:FireClient(p, "Push", dir * C.SprayPush + Vector3.new(0, 18, 0))
 			end
@@ -483,7 +561,31 @@ local function spray(sal: Sal, target: Player)
 	end
 	-- After a spray his tank is open: hit the glowing valve.
 	sal.openUntil = os.clock() + C.ValveOpenSeconds
+	BossKit.ComboReset(sal.combo)
 	setValve(sal, true)
+end
+
+-- Between attacks (BOSS_LIFE.TauntChance): he shakes his fist (his Notice animation) or wipes his brow (BossLife.client).
+local function taunt(sal: Sal)
+	if math.random() < 0.5 then
+		BossKit.Mood(sal.model, "Taunt")
+		anim(sal, "Notice")
+	else
+		BossKit.Mood(sal.model, "Brow")
+	end
+	say(sal, "Taunt")
+end
+
+-- Health stages (BOSS_LIFE.Phases): at 66 % and 33 % he roars (no attack for RoarSeconds), then comes faster.
+local function checkStage(sal: Sal)
+	local stage = BossKit.StageOf(sal.health / C.Health)
+	if stage <= sal.stage then
+		return
+	end
+	sal.stage = stage
+	sal.model:SetAttribute("Stage", stage)
+	BossKit.Mood(sal.model, "Roar")
+	sal.nextAttack = math.max(sal.nextAttack, os.clock() + L.RoarSeconds + 0.6)
 end
 
 local function reset(sal: Sal)
@@ -495,6 +597,10 @@ local function reset(sal: Sal)
 	sal.risen = false
 	sal.rising = false
 	sal.attackEvery = C.AttackEvery
+	sal.stage = 1
+	sal.sinceSpray = 0
+	BossKit.ComboReset(sal.combo)
+	sal.model:SetAttribute("Stage", nil)
 	sal.model:SetAttribute("Phase", nil)
 	sal.model:SetAttribute("Health", C.Health)
 	for _, n in { "Surge", "SurgeSparks" } do
@@ -606,14 +712,29 @@ local function fightLoop(sal: Sal)
 		end
 		if now >= sal.nextAttack and not sal.rising and sal.valve:GetAttribute("Open") ~= true then
 			local target = list[math.random(1, #list)]
-			-- Spray every other attack (it opens the valve), so a fight is never too long.
-			if sal.sprays == 0 or math.random() < 0.5 then
+			-- Three attacks (alive fight 2026-12-11): the spray opens the valve and comes at least every SprayEvery
+			-- attacks (first attack too), so a fight is never too long; otherwise a toss or a stomp.
+			local roll = math.random()
+			if sal.sprays == 0 or sal.sinceSpray + 1 >= C.SprayEvery or roll < 0.34 then
 				sal.sprays += 1
+				sal.sinceSpray = 0
 				spray(sal, target)
-			else
+			elseif roll < 0.67 then
+				sal.sinceSpray += 1
 				toss(sal, target)
+			else
+				sal.sinceSpray += 1
+				stomp(sal)
 			end
-			sal.nextAttack = os.clock() + (sal.attackEvery or C.AttackEvery)
+			local gap = (sal.attackEvery or C.AttackEvery) * BossKit.Speed(sal.stage)
+			sal.nextAttack = os.clock() + gap
+			if sal.state == "Fight" and math.random() < L.TauntChance and sal.valve:GetAttribute("Open") ~= true then
+				task.delay(math.min(0.6, gap * 0.25), function()
+					if sal.state == "Fight" and not sal.rising and sal.valve:GetAttribute("Open") ~= true then
+						taunt(sal)
+					end
+				end)
+			end
 		end
 		task.wait(0.2)
 	end
@@ -683,6 +804,16 @@ local function onRequest(player: Player, action: any)
 	sal.model:SetAttribute("Health", sal.health)
 	HitMarkerService.Show(player, sal.valve.Position, damage)
 	remote:FireClient(player, "Hit", true, "hit")
+	if sal.health > 0 then
+		checkStage(sal)
+		if BossKit.ComboHit(sal.combo) then
+			-- 3 in a row: he reels, the valve stays open longer and his next attack waits (BOSS_LIFE.Combo).
+			local CB = L.Combo
+			sal.openUntil += CB.ExtraOpen
+			sal.nextAttack = math.max(sal.nextAttack, sal.openUntil + 0.5, os.clock() + CB.StaggerSeconds)
+			BossKit.Mood(sal.model, "Stagger")
+		end
+	end
 	if sal.health <= 0 and C.Comeback and not sal.risen then
 		task.spawn(comeback, sal, player)
 	elseif sal.health <= 0 then
