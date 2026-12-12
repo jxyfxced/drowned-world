@@ -1,6 +1,8 @@
 --!strict
 -- Easter egg: Old Gus and the cookie (brother A 2026-12-11; docs/story.md "Old Gus", Config.PEEK).
--- Every crew town gets Old Gus on a roof between the water tower and the town middle, nailing down a loose board.
+-- Every crew town gets Old Gus on a roof far off to the EAST of the water tower (Config.PEEK.HomeBearing /
+-- HomeDistance), nailing down a loose board. The binoculars start out pointing at the town, so you have to turn and
+-- look east to find him (brother A 2026-12-11: "the npc is further away you have to look east").
 -- Watch him through the water tower's binoculars (Binoculars.client, zoomed view) and keep him in the middle of the
 -- lens: the client asks ("Stare"), the server checks you really are at your tower's binoculars, then plays it out
 -- (brother A 2026-12-11: "he moves his head locking on to binoculars first then boom running, avoids obstacles all the
@@ -27,6 +29,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local ActorService = require(script.Parent:WaitForChild("ActorService"))
 local FoodService = require(script.Parent:WaitForChild("FoodService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
+local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
 
 local P = Config.PEEK
 
@@ -67,8 +70,8 @@ local function weld(a: BasePart, b: BasePart)
 	w.Parent = a
 end
 
--- His roof: the first flat roof between the tower and the town middle that the binoculars can see; else a little
--- plank platform on the water there (a roof just under the sea line).
+-- His roof: the first flat roof out that way (east of the tower) that the binoculars can see; else a little plank
+-- platform on the water there (a roof just under the sea line).
 local function findHome(tower: BasePart, eye: Vector3, toward: Vector3): CFrame
 	local flat = Vector3.new(toward.X, 0, toward.Z).Unit
 	local side = flat:Cross(Vector3.yAxis)
@@ -700,9 +703,7 @@ local function onLandmarks(m: Instance)
 		if typeof(raftName) ~= "string" or not bino or not stand then
 			return
 		end
-		local look = bino:GetAttribute("Look")
-		local toward = if typeof(look) == "Vector3" then look else Vector3.new(0, 0, -1)
-		makeGus(raftName, bino, toward)
+		makeGus(raftName, bino, Places.Offset(P.HomeBearing, 1)) -- east of the tower, not where the binoculars point
 	end)
 end
 

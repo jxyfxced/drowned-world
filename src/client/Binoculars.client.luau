@@ -1,13 +1,19 @@
 --!strict
 -- Looking through the water tower binoculars (ExploreService "Scope"), and Old Gus's easter egg (PeekService,
 -- Config.PEEK, docs/story.md "Old Gus").
---  * Scope: you raise the binoculars (a quick black blink), the camera goes to their eye, two round lenses with black
---    all around, the normal HUD hidden (only ✖, + / − and the zoom number). Drag to look, scroll / pinch / + − to zoom.
---    Turning and zooming glide (smoothed every frame) and the view sways a little with your breathing
---    (brother A 2026-12-11: "better binoculars view hud ui and smoother movement", "slight breathing to binoculars").
---    ✖, Q / Esc / Backspace or walking away puts them down.
+--  * Scope: your character turns to face out and lifts the binoculars to the eyes (arms up, a little pair in the
+--    hands, BINO.RaiseSeconds), then a quick black blink and the camera goes to their eye: two round lenses with black
+--    all around, the normal HUD hidden. Turning and zooming glide and the view sways a little with your breathing.
+--    Look:  PC mouse (locked in the middle, no click needed) | controller either stick | phone drag.
+--    Zoom:  PC wheel or + / -  | controller RT / RB in, LT / LB out | phone pinch or the + / − buttons.
+--    Close: PC E, Q, Backspace (Esc too if Roblox passes it) | controller B | phone the big ✖. Walking away too.
+--    Every one of those keys is bound at high priority and sunk while you look (ContextActionService), so the tool
+--    bar, the controller's Use / Drop / Dance and the prompts never fire under the lens (brother A 2026-12-11: "you
+--    can't look around on controller or PC", "you cannot zoom in or exit out"). Closing lowers the binoculars again.
+--    Button pictures, not words: B / RT / LT from Roblox's own controller art, a key cap on PC.
 --  * Keep Old Gus in the middle of the lens, zoomed in, for StareSeconds: the server is asked ("Stare") and plays the
 --    rest (he looks around, turns, his head locks on to you, red eyes, then he runs). Once he runs, the view closes.
+--    He lives off to the EAST of the tower (PeekService, Config.PEEK.HomeBearing): you have to turn to find him.
 --  * "Caught": a short scene: black bars, the camera on his grin, his line, one big "🍪 Take" button. Take it and he
 --    goes home; don't, and he follows you around offering it (his "Take 🍪" prompt only shows for you).
 -- Remotes.Explore server -> client ("Scope", eye, lookDir, bino); Remotes.Peek client -> server ("Stare", npc) |
@@ -20,11 +26,14 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
 local P = Config.PEEK
+local B = Config.BINO
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -148,12 +157,50 @@ local function button(text: string, pos: UDim2, size: number): TextButton
 	pad.Parent = b
 	return b
 end
-local closeB = button("✖", UDim2.new(1, -56, 0, 56), 72)
-local plusB = button("+", UDim2.new(1, -56, 0.5, -84), 72)
-local minusB = button("−", UDim2.new(1, -56, 0.5, 84), 72)
+-- ✖ sits below Roblox's own top bar (at the very top its buttons took the tap) and is big enough for small thumbs.
+local closeB = button("✖", UDim2.new(1, -70, 0, 128), 88)
+local plusB = button("+", UDim2.new(1, -70, 0.5, -88), 76)
+local minusB = button("−", UDim2.new(1, -70, 0.5, 88), 76)
+for _, b in { closeB, plusB, minusB } do
+	b.Selectable = false -- the controller has its own buttons here; nothing to pick with the D-pad
+end
+
+-- Which button does it on what's in your hands: a controller picture (Roblox's own Xbox / PlayStation art) or a PC key
+-- cap, to the left of each round button. Phones just tap the round buttons, so no badge.
+type Badge = { img: ImageLabel, cap: TextLabel }
+local function badge(b: GuiObject): Badge
+	local img = Instance.new("ImageLabel")
+	img.AnchorPoint = Vector2.new(1, 0.5)
+	img.Position = UDim2.new(0, -8, 0.5, 0)
+	img.Size = UDim2.fromOffset(48, 48)
+	img.BackgroundTransparency = 1
+	img.ZIndex = 4
+	img.Parent = b
+	local cap = Instance.new("TextLabel")
+	cap.AnchorPoint = Vector2.new(1, 0.5)
+	cap.Position = UDim2.new(0, -8, 0.5, 0)
+	cap.Size = UDim2.fromOffset(44, 44)
+	cap.BackgroundColor3 = Color3.fromRGB(245, 245, 250)
+	cap.Font = Enum.Font.FredokaOne
+	cap.TextScaled = true
+	cap.TextColor3 = INK
+	cap.ZIndex = 4
+	cap.Parent = b
+	corner(cap, 0.2)
+	stroke(cap, 2, INK, 0.2)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0.15, 0)
+	pad.PaddingBottom = UDim.new(0.15, 0)
+	pad.Parent = cap
+	return { img = img, cap = cap }
+end
+local closeBadge = badge(closeB)
+local plusBadge = badge(plusB)
+local minusBadge = badge(minusB)
+
 local zoomLabel = Instance.new("TextLabel") -- how close you are: x2 ... x12
 zoomLabel.AnchorPoint = Vector2.new(0.5, 0.5)
-zoomLabel.Position = UDim2.new(1, -56, 0.5, 0)
+zoomLabel.Position = UDim2.new(1, -70, 0.5, 0)
 zoomLabel.Size = UDim2.fromOffset(84, 44)
 zoomLabel.BackgroundTransparency = 1
 zoomLabel.Font = Enum.Font.FredokaOne
@@ -170,9 +217,54 @@ hint.BackgroundTransparency = 1
 hint.Font = Enum.Font.FredokaOne
 hint.TextScaled = true
 hint.TextColor3 = Color3.new(1, 1, 1)
-hint.Text = "🖐️ Drag to look   🔍 Zoom"
+hint.Text = ""
 hint.ZIndex = 3
 hint.Parent = gui
+local hintPad = Instance.new("ImageLabel") -- the controller's stick picture beside the 👀 (controller only)
+hintPad.AnchorPoint = Vector2.new(1, 0.5)
+hintPad.Position = UDim2.new(0.5, -30, 0.5, 0)
+hintPad.Size = UDim2.fromOffset(46, 46)
+hintPad.BackgroundTransparency = 1
+hintPad.ZIndex = 3
+hintPad.Parent = hint
+
+local function padImage(key: Enum.KeyCode): string
+	local ok, id = pcall(function()
+		return UserInputService:GetImageForKeyCode(key)
+	end)
+	return if ok and typeof(id) == "string" then id else ""
+end
+
+local function setBadge(bd: Badge, key: Enum.KeyCode?, cap: string?)
+	bd.img.Visible = key ~= nil
+	bd.img.Image = if key then padImage(key) else ""
+	bd.cap.Visible = cap ~= nil
+	bd.cap.Text = cap or ""
+end
+
+-- Badges and the look hint for what you hold right now (it changes when you pick up a controller mid-look).
+local function refreshBadges()
+	if HudBus.IsGamepad() then
+		setBadge(closeBadge, Enum.KeyCode.ButtonB, nil)
+		setBadge(plusBadge, Enum.KeyCode.ButtonR2, nil)
+		setBadge(minusBadge, Enum.KeyCode.ButtonL2, nil)
+		hintPad.Image = padImage(Enum.KeyCode.Thumbstick2)
+		hintPad.Visible = true
+		hint.Text = "      👀"
+	elseif HudBus.IsTouch() then
+		setBadge(closeBadge, nil, nil)
+		setBadge(plusBadge, nil, nil)
+		setBadge(minusBadge, nil, nil)
+		hintPad.Visible = false
+		hint.Text = "👆↔️ 👀    🤏 🔍"
+	else
+		setBadge(closeBadge, nil, "E")
+		setBadge(plusBadge, nil, "+")
+		setBadge(minusBadge, nil, "−")
+		hintPad.Visible = false
+		hint.Text = "🖱️ 👀    🖱️↕️ 🔍"
+	end
+end
 local blink = Instance.new("Frame") -- black for a blink as you raise / lower them
 blink.Size = UDim2.fromScale(1, 1)
 blink.BackgroundColor3 = Color3.new(0, 0, 0)
@@ -181,7 +273,9 @@ blink.ZIndex = 10
 blink.Parent = gui
 
 -- Scope state: the targets your fingers set, and the smoothed values the camera shows.
-local scoping = false
+local scoping = false -- from "Look" until you put them down (the arms lift first)
+local looking = false -- the lens is up
+local openId = 0 -- one per open: a late "lens up" from an older open does nothing
 local eye = Vector3.zero
 local baseYaw = 0
 local yaw, pitch, fov = 0, -0.1, P.ZoomFov[3]
@@ -197,10 +291,146 @@ local pinch: number? = nil
 local conns: { RBXScriptConnection } = {}
 local heldTool: any = nil -- what was in your hand: put away while you look (a click must not swing the net), back after
 local openedAt = 0
+local sticks: { [Enum.KeyCode]: Vector2 } = {} -- controller sticks being pushed (-1..1)
+local zoomKeys: { [Enum.KeyCode]: number } = {} -- zoom keys / triggers held: +1 closer, -1 wider
 
 local function myRoot(): BasePart?
 	local c = player.Character
 	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- ===== Lifting the binoculars: both arms come up to the eyes, a little pair in the hands =====
+-- R15 joint turns (Motor6D or the newer AnimationConstraint), blended over the walk / idle animation in PreRender the
+-- way Downed.client does its arm. Only runs while lifting, holding or lowering (one character, four joints).
+local POSE: { [string]: CFrame } = {
+	RightShoulder = CFrame.Angles(math.rad(78), 0, math.rad(-28)), -- upper arm forward and in
+	LeftShoulder = CFrame.Angles(math.rad(78), 0, math.rad(28)),
+	RightElbow = CFrame.Angles(math.rad(100), 0, 0), -- forearm up to the face
+	LeftElbow = CFrame.Angles(math.rad(100), 0, 0),
+}
+local poseW, poseTo = 0, 0 -- 0 = arms down, 1 = binoculars at the eyes
+local joints: { [string]: any } = {}
+local jointsOf: Model? = nil
+local wrote: { [string]: CFrame } = {}
+local prop: Model? = nil -- the little binoculars in your hands (the big pair stays on the stand)
+local propShown = false
+
+local function findJoints(c: Model)
+	jointsOf = c
+	table.clear(joints)
+	table.clear(wrote)
+	for name in POSE do
+		local j = c:FindFirstChild(name, true)
+		if j and (j:IsA("Motor6D") or j:IsA("AnimationConstraint")) then
+			joints[name] = j
+		end
+	end
+end
+
+local function makeProp(c: Model): Model?
+	local head = c:FindFirstChild("Head") :: BasePart?
+	if not head then
+		return nil
+	end
+	local m = Instance.new("Model")
+	m.Name = "HeldBinoculars"
+	local at = head.CFrame * CFrame.new(0, 0.05, -(head.Size.Z / 2 + 0.32)) -- just in front of the eyes
+	local function bit(size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, shape: Enum.PartType?)
+		local p = Instance.new("Part")
+		p.Size = size
+		p.Color = color
+		p.Material = material
+		if shape then
+			p.Shape = shape
+		end
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.CastShadow = false
+		p.Transparency = 1
+		p.CFrame = cf
+		local w = Instance.new("Weld")
+		w.Part0 = head
+		w.Part1 = p
+		w.C0 = head.CFrame:ToObjectSpace(cf)
+		w.Parent = p
+		p.Parent = m
+	end
+	local along = CFrame.Angles(0, math.rad(90), 0) -- a cylinder runs along its X: this lays it along the look
+	for _, x in { -0.21, 0.21 } do
+		bit(Vector3.new(0.6, 0.3, 0.3), at * CFrame.new(x, 0, 0) * along, Color3.fromRGB(45, 48, 56), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		bit(Vector3.new(0.05, 0.22, 0.22), at * CFrame.new(x, 0, -0.31) * along, Color3.fromRGB(140, 210, 255), Enum.Material.Glass, Enum.PartType.Cylinder)
+	end
+	bit(Vector3.new(0.2, 0.14, 0.34), at, Color3.fromRGB(255, 200, 60), Enum.Material.SmoothPlastic) -- the bridge
+	m.Parent = c
+	propShown = false
+	return m
+end
+
+RunService.PreRender:Connect(function(dt: number)
+	if poseW == 0 and poseTo == 0 then
+		return
+	end
+	if poseW ~= poseTo then
+		local step = dt / B.RaiseSeconds
+		poseW = if poseTo > poseW then math.min(poseTo, poseW + step) else math.max(poseTo, poseW - step)
+	end
+	local c = player.Character
+	if not c then
+		return
+	end
+	if jointsOf ~= c then
+		findJoints(c)
+	end
+	local w = poseW * poseW * (3 - 2 * poseW) -- ease in and out
+	for name, j in joints do
+		local now = j.Transform :: CFrame
+		-- the walk / idle animation wrote this joint this frame: blend from that; else from the plain pose
+		local from = if wrote[name] == now then CFrame.identity else now
+		local cf = from:Lerp(POSE[name], w)
+		j.Transform = cf
+		wrote[name] = cf
+	end
+	local p = prop
+	if p then
+		local show = w > 0.55 -- in the hands once they are near the face
+		if show ~= propShown then
+			propShown = show
+			for _, part in p:GetChildren() do
+				if part:IsA("BasePart") then
+					part.Transparency = if show then 0 else 1
+				end
+			end
+		end
+		if poseW == 0 or not p.Parent then
+			p:Destroy()
+			prop = nil
+		end
+	end
+end)
+
+-- Keys and buttons while you look: bound above everything else and sunk, so nothing else uses them meanwhile.
+local K = Enum.KeyCode
+local EXIT_KEYS = { K.E, K.Q, K.Backspace, K.ButtonB }
+local ZOOM_KEYS: { [Enum.KeyCode]: number } = {
+	[K.Equals] = 1, [K.KeypadPlus] = 1, [K.ButtonR2] = 1, [K.ButtonR1] = 1,
+	[K.Minus] = -1, [K.KeypadMinus] = -1, [K.ButtonL2] = -1, [K.ButtonL1] = -1,
+}
+local STICK_KEYS = { K.Thumbstick1, K.Thumbstick2 }
+-- what the tool bar, the controller's Use / Hit / Bag / Dance, jump, run and Roblox's shift lock would do: nothing
+local SINK_KEYS = {
+	K.ButtonA, K.ButtonX, K.ButtonY, K.ButtonL3, K.ButtonR3, K.DPadUp, K.DPadDown, K.DPadLeft, K.DPadRight,
+	K.One, K.Two, K.Three, K.Four, K.Five, K.Six, K.Seven, K.Eight, K.Nine, K.Zero,
+	K.F, K.G, K.J, K.K, K.C, K.T, K.P, K.R, K.V, K.X, K.Space, K.LeftShift, K.RightShift,
+}
+local ACTIONS = { "BinoExit", "BinoZoom", "BinoLook", "BinoSink" }
+local PRIORITY = Enum.ContextActionPriority.High.Value + 100
+
+local function prompts(on: boolean)
+	pcall(function()
+		ProximityPromptService.Enabled = on
+	end)
 end
 
 local function stopScope()
@@ -212,37 +442,56 @@ local function stopScope()
 		c:Disconnect()
 	end
 	table.clear(conns)
-	-- lower them: a black blink, then your normal view
-	blink.BackgroundTransparency = 0
-	local cam = workspace.CurrentCamera
-	cam.FieldOfView = oldFov
-	cam.CFrame = oldCf
-	cam.CameraType = Enum.CameraType.Custom
-	gui.Enabled = true
-	lens.Visible = false
-	for _, b in { closeB, plusB, minusB, zoomLabel, hint } :: { GuiObject } do
-		b.Visible = false
+	for _, name in ACTIONS do
+		ContextActionService:UnbindAction(name)
 	end
-	local t = TweenService:Create(blink, TweenInfo.new(0.25), { BackgroundTransparency = 1 })
-	t:Play()
-	t.Completed:Once(function()
-		if not scoping then
-			gui.Enabled = false
+	table.clear(sticks)
+	table.clear(zoomKeys)
+	dragging, lastPos, pinch = false, nil, nil
+	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	UserInputService.MouseIconEnabled = true
+	local cam = workspace.CurrentCamera
+	if looking then
+		looking = false
+		-- lower them: a black blink, then your normal view (and you see your arms come down)
+		blink.BackgroundTransparency = 0
+		cam.FieldOfView = oldFov
+		cam.CFrame = oldCf
+		cam.CameraType = Enum.CameraType.Custom
+		gui.Enabled = true
+		lens.Visible = false
+		for _, b in { closeB, plusB, minusB, zoomLabel, hint } :: { GuiObject } do
+			b.Visible = false
 		end
-	end)
+		local t = TweenService:Create(blink, TweenInfo.new(0.25), { BackgroundTransparency = 1 })
+		t:Play()
+		t.Completed:Once(function()
+			if not scoping then
+				gui.Enabled = false
+			end
+		end)
+	else
+		gui.Enabled = false
+	end
+	poseTo = 0
 	showHud()
 	controls(true)
 	if heldTool ~= nil and HudBus.GetState("Tool") == nil then
 		HudBus.SetState("Tool", heldTool)
 	end
 	heldTool = nil
+	-- prompts back a moment later, so the E that closed the view doesn't open it again
+	task.delay(0.35, function()
+		if not scoping then
+			prompts(true)
+		end
+	end)
 end
 
 local function zoom(by: number)
 	tFov = math.clamp(tFov * by, P.ZoomFov[2], P.ZoomFov[1])
 end
 
--- The Gus this lens is on (zoomed in, in the middle, nothing in the way), or nil.
 local function gusInLens(cam: Camera): Model?
 	if fov > 20 then
 		return nil
@@ -266,15 +515,44 @@ local function gusInLens(cam: Camera): Model?
 	return nil
 end
 
+-- The arms are up: a black blink, then the view through the lenses.
+local function lensUp()
+	looking = true
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Scriptable
+	gui.Enabled = true
+	lens.Visible = true
+	for _, b in { closeB, plusB, minusB, zoomLabel, hint } :: { GuiObject } do
+		b.Visible = true
+	end
+	refreshBadges()
+	hint.TextTransparency = 0
+	hintPad.ImageTransparency = 0
+	blink.BackgroundTransparency = 0
+	lensScale.Scale = 0.82
+	TweenService:Create(blink, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(lensScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	local id = openId
+	task.delay(4, function()
+		if looking and openId == id then
+			TweenService:Create(hint, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
+			TweenService:Create(hintPad, TweenInfo.new(0.6), { ImageTransparency = 1 }):Play()
+		end
+	end)
+end
+
 local function startScope(at: Vector3, look: Vector3)
 	if scoping then
 		return
 	end
 	local root = myRoot()
-	if not root then
+	local char = player.Character
+	if not root or not char then
 		return
 	end
 	scoping = true
+	openId += 1
+	local id = openId
 	openedAt = os.clock()
 	eye = at
 	standAt = root.Position
@@ -287,27 +565,60 @@ local function startScope(at: Vector3, look: Vector3)
 	local cam = workspace.CurrentCamera
 	oldFov = cam.FieldOfView
 	oldCf = cam.CFrame
-	cam.CameraType = Enum.CameraType.Scriptable
-	-- raise them: black, then the lenses open
-	gui.Enabled = true
-	lens.Visible = true
-	for _, b in { closeB, plusB, minusB, zoomLabel, hint } :: { GuiObject } do
-		b.Visible = true
+	-- turn to face out and lift them to your eyes (you see it in your normal view), then the lens
+	root.CFrame = CFrame.lookAt(root.Position, root.Position + flat)
+	if prop then
+		prop:Destroy()
 	end
-	hint.TextTransparency = 0
-	blink.BackgroundTransparency = 0
-	lensScale.Scale = 0.82
-	TweenService:Create(blink, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
-	TweenService:Create(lensScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	task.delay(3.5, function()
-		if scoping and os.clock() - openedAt >= 3.4 then
-			TweenService:Create(hint, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
-		end
-	end)
+	prop = makeProp(char)
+	poseTo = 1
 	hideHud()
 	controls(false)
+	prompts(false) -- the "Look" prompt (and its E) stays quiet while you look
 	heldTool = HudBus.GetState("Tool")
 	HudBus.SetState("Tool", nil)
+	task.delay(B.RaiseSeconds, function()
+		if scoping and openId == id then
+			lensUp()
+		end
+	end)
+
+	-- Close: E / Q / Backspace, controller B (not in the first moment: the press that opened them)
+	ContextActionService:BindActionAtPriority("BinoExit", function(_, state: Enum.UserInputState)
+		if state == Enum.UserInputState.Begin and os.clock() - openedAt > 0.3 then
+			task.defer(stopScope)
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, PRIORITY, table.unpack(EXIT_KEYS))
+	-- Zoom: held keys / triggers glide in or out; a tap is a step
+	local zoomList = {}
+	for key in ZOOM_KEYS do
+		table.insert(zoomList, key)
+	end
+	ContextActionService:BindActionAtPriority("BinoZoom", function(_, state: Enum.UserInputState, input: InputObject)
+		local dir = ZOOM_KEYS[input.KeyCode]
+		if dir and state == Enum.UserInputState.Begin then
+			zoomKeys[input.KeyCode] = dir
+			zoom(if dir > 0 then 0.85 else 1 / 0.85)
+		elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+			zoomKeys[input.KeyCode] = nil
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, PRIORITY, table.unpack(zoomList))
+	-- Look: either controller stick
+	ContextActionService:BindActionAtPriority("BinoLook", function(_, state: Enum.UserInputState, input: InputObject)
+		local v = Vector2.new(input.Position.X, input.Position.Y)
+		if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel or v.Magnitude < B.PadDeadzone then
+			sticks[input.KeyCode] = nil
+		else
+			sticks[input.KeyCode] = v
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, PRIORITY, table.unpack(STICK_KEYS))
+	ContextActionService:BindActionAtPriority("BinoSink", function()
+		return Enum.ContextActionResult.Sink
+	end, false, PRIORITY, table.unpack(SINK_KEYS))
+
 	table.insert(conns, closeB.Activated:Connect(stopScope))
 	table.insert(conns, plusB.Activated:Connect(function()
 		zoom(0.7)
@@ -316,36 +627,39 @@ local function startScope(at: Vector3, look: Vector3)
 		zoom(1 / 0.7)
 	end))
 	table.insert(conns, UserInputService.InputBegan:Connect(function(input, processed)
-		if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.Backspace or input.KeyCode == Enum.KeyCode.Q then
+		if input.KeyCode == Enum.KeyCode.Escape then -- if Roblox lets it through (its menu usually takes Esc)
 			stopScope()
-		elseif input.KeyCode == Enum.KeyCode.Equals or input.KeyCode == Enum.KeyCode.KeypadPlus then
-			zoom(0.7)
-		elseif input.KeyCode == Enum.KeyCode.Minus or input.KeyCode == Enum.KeyCode.KeypadMinus then
-			zoom(1 / 0.7)
-		elseif not processed and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2
-			or input.UserInputType == Enum.UserInputType.Touch) then
+		elseif not processed and input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
 			lastPos = Vector2.new(input.Position.X, input.Position.Y)
 		end
 	end))
 	table.insert(conns, UserInputService.InputEnded:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2
-			or input.UserInputType == Enum.UserInputType.Touch then
+		if input.UserInputType == Enum.UserInputType.Touch then
 			dragging = false
 			lastPos = nil
 			pinch = nil
 		end
 	end))
 	table.insert(conns, UserInputService.InputChanged:Connect(function(input)
+		if not looking then
+			return
+		end
+		local k = math.rad(tFov) / math.max(200, cam.ViewportSize.Y) -- one screen of drag = one view: the same feel at every zoom
 		if input.UserInputType == Enum.UserInputType.MouseWheel then
 			zoom(if input.Position.Z > 0 then 0.8 else 1.25)
-		elseif dragging and pinch == nil and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		elseif input.UserInputType == Enum.UserInputType.MouseMovement then
+			-- PC: the mouse is locked in the middle, so its move (Delta) turns the view; no click needed
+			if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+				tYaw = math.clamp(tYaw - input.Delta.X * k * B.MouseSpeed, -B.MaxYaw, B.MaxYaw)
+				tPitch = math.clamp(tPitch - input.Delta.Y * k * B.MouseSpeed, B.MinPitch, B.MaxPitch)
+			end
+		elseif dragging and pinch == nil and input.UserInputType == Enum.UserInputType.Touch then
 			local p = Vector2.new(input.Position.X, input.Position.Y)
 			if lastPos then
 				local d = p - lastPos
-				local k = math.rad(tFov) / math.max(200, cam.ViewportSize.Y) -- the same feel at every zoom
-				tYaw = math.clamp(tYaw - d.X * k, -1.3, 1.3) -- drag right: look right
-				tPitch = math.clamp(tPitch - d.Y * k, -0.6, 0.35) -- drag down: look down
+				tYaw = math.clamp(tYaw - d.X * k, -B.MaxYaw, B.MaxYaw) -- drag right: look right
+				tPitch = math.clamp(tPitch - d.Y * k, B.MinPitch, B.MaxPitch) -- drag down: look down
 			end
 			lastPos = p
 		end
@@ -366,17 +680,44 @@ local function startScope(at: Vector3, look: Vector3)
 			stopScope()
 			return
 		end
+		if not looking then
+			return
+		end
+		-- PC: keep the mouse locked in the middle (not on a phone or with a controller, not with Roblox's menu open)
+		local lock = not HudBus.IsTouch() and not HudBus.IsGamepad() and not GuiService.MenuIsOpen
+		UserInputService.MouseBehavior = if lock then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
+		UserInputService.MouseIconEnabled = not lock
+		-- controller sticks and held zoom buttons
+		local s = Vector2.zero
+		for _, v in sticks do
+			s += v
+		end
+		if s.Magnitude > 1 then
+			s = s.Unit
+		end
+		if s.Magnitude > 0 then
+			local turn = math.rad(tFov) * B.StickSpeed * dt -- the same feel at every zoom
+			tYaw = math.clamp(tYaw - s.X * turn, -B.MaxYaw, B.MaxYaw) -- stick right: look right
+			tPitch = math.clamp(tPitch + s.Y * turn, B.MinPitch, B.MaxPitch) -- stick up: look up
+		end
+		local z = 0
+		for _, d in zoomKeys do
+			z += d
+		end
+		if z ~= 0 then
+			tFov = math.clamp(tFov * math.exp(-math.sign(z) * B.ZoomRate * dt), P.ZoomFov[2], P.ZoomFov[1])
+		end
 		-- glide toward where your fingers point (frame-rate independent)
 		local a = 1 - math.exp(-dt * 14)
-		local z = 1 - math.exp(-dt * 9)
+		local zf = 1 - math.exp(-dt * 9)
 		yaw += (tYaw - yaw) * a
 		pitch += (tPitch - pitch) * a
-		fov += (tFov - fov) * z
+		fov += (tFov - fov) * zf
 		-- breathing: a slow, small sway, the same size on screen at every zoom
 		local t = os.clock()
-		local s = math.rad(fov)
-		local swayP = (math.sin(t * 1.3) * 0.011 + math.sin(t * 0.47 + 1.7) * 0.005) * s
-		local swayY = (math.sin(t * 0.83 + 0.6) * 0.007 + math.sin(t * 1.9) * 0.002) * s
+		local sw = math.rad(fov)
+		local swayP = (math.sin(t * 1.3) * 0.011 + math.sin(t * 0.47 + 1.7) * 0.005) * sw
+		local swayY = (math.sin(t * 0.83 + 0.6) * 0.007 + math.sin(t * 1.9) * 0.002) * sw
 		cam.CameraType = Enum.CameraType.Scriptable
 		cam.FieldOfView = fov
 		cam.CFrame = CFrame.new(eye) * CFrame.fromOrientation(pitch + swayP, baseYaw + yaw + swayY, 0)
@@ -396,6 +737,12 @@ local function startScope(at: Vector3, look: Vector3)
 		end
 	end))
 end
+
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+	if looking then
+		refreshBadges()
+	end
+end)
 
 explore.OnClientEvent:Connect(function(kind: any, at: any, look: any)
 	if kind == "Scope" and typeof(at) == "Vector3" and typeof(look) == "Vector3" then

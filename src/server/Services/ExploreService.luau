@@ -137,9 +137,35 @@ local function buildWaterTower(m: Model, base: CFrame, raft: Model)
 	-- the catwalk round the tank, with a rail
 	local walk = cylinder(m, "Catwalk", 1, 26, base * CFrame.new(0, top, 0), Color3.fromRGB(100, 104, 110), Enum.Material.DiamondPlate)
 	walk.CanCollide = true
+	-- A lookout deck out on the town side for the binoculars (brother A 2026-12-11: "add more room where the binocular
+	-- is at so people can actually walk around"; the ring between tank and rail is only ~2.6 studs, and the stand stood
+	-- in it). 13 wide, 10 out past the ring, open to the ring (no rail posts across its mouth), railed round the rest.
+	local DW, DOUT = 13, 21.5 -- deck width; how far out (from the tank middle) its outer edge is
 	for i = 0, 15 do
 		local a = i / 16 * math.pi * 2
-		part(m, "Rail", Vector3.new(0.3, 3, 0.3), base * CFrame.new(math.cos(a) * 12.6, top + 2, math.sin(a) * 12.6), STEEL, Enum.Material.Metal)
+		local x, z = math.cos(a) * 12.6, math.sin(a) * 12.6
+		if not (z < 0 and math.abs(x) < DW / 2) then -- leave the way onto the deck open
+			part(m, "Rail", Vector3.new(0.3, 3, 0.3), base * CFrame.new(x, top + 2, z), STEEL, Enum.Material.Metal)
+		end
+	end
+	local deck = part(m, "LookoutDeck", Vector3.new(DW, 1, DOUT - 11), base * CFrame.new(0, top, -(11 + DOUT) / 2), Color3.fromRGB(100, 104, 110), Enum.Material.DiamondPlate)
+	deck.CanCollide = true
+	for _, x in { -DW / 2, DW / 2 } do -- side rails: posts and a top bar
+		for z = -13, -DOUT, -2.8 do
+			part(m, "Rail", Vector3.new(0.3, 3, 0.3), base * CFrame.new(x, top + 2, z), STEEL, Enum.Material.Metal)
+		end
+		part(m, "RailBar", Vector3.new(0.3, 0.3, DOUT - 12.4), base * CFrame.new(x, top + 3.4, -(12.4 + DOUT) / 2), STEEL, Enum.Material.Metal)
+	end
+	for x = -DW / 2, DW / 2, DW / 4 do -- front rail
+		part(m, "Rail", Vector3.new(0.3, 3, 0.3), base * CFrame.new(x, top + 2, -DOUT), STEEL, Enum.Material.Metal)
+	end
+	part(m, "RailBar", Vector3.new(DW, 0.3, 0.3), base * CFrame.new(0, top + 3.4, -DOUT), STEEL, Enum.Material.Metal)
+	-- two struts under the deck down to the top cross brace (inside the legs, clear of the ladder at x = 8)
+	local braceY = 10 + 12 * math.floor((top - 18) / 12)
+	for _, x in { -4, 4 } do
+		local from = (base * CFrame.new(x, top - 0.5, -(DOUT - 0.8))).Position
+		local to = (base * CFrame.new(x, braceY, -8)).Position
+		part(m, "Strut", Vector3.new(0.6, 0.6, (to - from).Magnitude), CFrame.lookAt((from + to) / 2, to), STEEL, Enum.Material.Metal)
 	end
 	local tank = cylinder(m, "Tank", 14, 20, base * CFrame.new(0, top + 7.5, 0), Color3.fromRGB(150, 205, 230), Enum.Material.Metal)
 	paint(tank, Enum.NormalId.Top, "SUNNY BAY", WHITE) -- the cylinder is turned: its Top face looks sideways
@@ -148,8 +174,8 @@ local function buildWaterTower(m: Model, base: CFrame, raft: Model)
 	cap.Shape = Enum.PartType.Ball
 	-- the way up: a ladder on the town side of the front-right leg, from the pad to the catwalk
 	ladder(m, (base * CFrame.new(8, 0.6, -9.6)).Position, top - 0.4, base)
-	-- binoculars on the catwalk, looking out to sea
-	local stand = part(m, "BinocularStand", Vector3.new(0.4, 3, 0.4), base * CFrame.new(0, top + 2, -11), STEEL, Enum.Material.Metal)
+	-- binoculars at the outer end of the lookout deck, with open floor all round them to stand and walk
+	local stand = part(m, "BinocularStand", Vector3.new(0.4, 3, 0.4), base * CFrame.new(0, top + 2, -(DOUT - 1.6)), STEEL, Enum.Material.Metal)
 	local bino = part(m, "Binoculars", Vector3.new(2, 1, 1.4), stand.CFrame * CFrame.new(0, 1.8, 0), Color3.fromRGB(40, 40, 46), Enum.Material.Metal)
 	bino:SetAttribute("Look", base.LookVector) -- the way they point (toward the town middle; PeekService puts Old Gus there)
 	local prompt = Instance.new("ProximityPrompt")

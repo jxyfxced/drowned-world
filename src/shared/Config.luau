@@ -1282,15 +1282,17 @@ local Config = {
 			Note = "WE RANG THIS BELL FOR 3 DAYS. No boats came. The radio says: we are dry, sail east. We're going. — Pastor Ray & 12 others" },
 	},
 	-- Easter egg (brother A 2026-12-11; PeekService, Binoculars.client, story.md "Old Gus"): the water tower's
-	-- binoculars give a zoomed view; keep Old Gus (on a roof between the tower and the town middle) in the lens for
-	-- StareSeconds and he catches you watching: looks around, red eyes, runs (and swims) at you, then hands you a
-	-- cookie and goes home. Never hurts. Once per player per game.
+	-- binoculars give a zoomed view; keep Old Gus (on a roof far off to the EAST of the tower: the binoculars start
+	-- out toward the town, so you have to turn and look east to find him; brother A 2026-12-11 "the npc is further
+	-- away you have to look east") in the lens for StareSeconds and he catches you watching: looks around, red eyes,
+	-- runs (and swims) at you, then hands you a cookie and goes home. Never hurts. Once per player per game.
 	PEEK = {
 		Name = "Old Gus",
 		Line = "Hey, seen you looking there! Here's a cookie!",
 		StareSeconds = 1.5, -- seconds he must stay in the middle of the lens
 		StareAngle = 3, -- degrees from the middle of the lens that count as "on him"
-		HomeDistance = { 150, 180, 120, 210, 95 }, -- studs from the tower toward the town middle to try for his roof
+		HomeBearing = 90, -- compass bearing from the tower to his roof (90 = east; Places.Offset)
+		HomeDistance = { 270, 300, 240, 330, 210 }, -- studs from the tower that way to try for his roof (was 95-210 toward town)
 		ChaseSpeed = 18, -- a bit faster than walking (16), slower than running (SPRINT 24): you see him coming and can
 		-- run for it, but running makes you thirsty and he never gives up (brother A: "he shouldn't get to you that fast")
 		CatchRange = 9, -- studs (flat) = he reached you
@@ -1302,6 +1304,18 @@ local Config = {
 		FollowSpeed = 20, -- following you around (you walk 16)
 		FollowGap = 8, -- studs he keeps from you (never in your way)
 		FollowTeleport = 90, -- further than this (you sailed off): he pops up behind you
+	},
+	-- Looking through the binoculars (Binoculars.client; brother A 2026-12-11: look, zoom and close on every device,
+	-- and lift them to the eyes / lower them as you start and stop).
+	BINO = {
+		RaiseSeconds = 0.35, -- arms up to the eyes before the lens view (and down again after)
+		MaxYaw = 2.0, -- radians you can turn left / right from where they point (east is ~65 degrees left of the start)
+		MinPitch = -0.6, -- radians down
+		MaxPitch = 0.35, -- radians up
+		MouseSpeed = 1, -- PC: one screen of mouse move = one view width
+		StickSpeed = 2.2, -- controller: views per second at full stick
+		PadDeadzone = 0.18, -- stick push that counts
+		ZoomRate = 1.6, -- held zoom key / trigger: how fast (the whole range in about a second)
 	},
 	-- Place lookouts (B-AI, LookoutService; tasks "Explore round 2"): beside every ACT1_PLACES place, on the side facing
 	-- the town middle, survivors built a little wooden lookout: a ladder up, a platform with a view and one dated note
