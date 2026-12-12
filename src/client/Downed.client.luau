@@ -561,10 +561,19 @@ RunService.RenderStepped:Connect(function()
 		resetWord(exitButton)
 	end
 	stroke.Transparency = 0.35 + 0.25 * math.sin(os.clock() * 4)
+	-- short (phone) screens: no room between the title and the tray, so the ring sits beside the tray instead
+	local cam = workspace.CurrentCamera
+	local ringPos = if cam and cam.ViewportSize.Y < 600
+		then UDim2.new(0.5, tray.Size.X.Offset / 2 + 16 + 58, 1, -104 - (TILE + 36) / 2)
+		else UDim2.new(0.5, 0, 1, -330)
+	if ring.Position ~= ringPos then
+		ring.Position = ringPos
+	end
 	-- the revive ring: fills while someone holds Revive on you
 	local at = player:GetAttribute("ReviveAt")
 	local by = player:GetAttribute("ReviveBy")
-	if typeof(at) == "number" then
+	-- (a helper who left mid-hold never sends "hold ended": a hold older than ReviveHold + 1 s is over)
+	if typeof(at) == "number" and workspace:GetServerTimeNow() - at < D.ReviveHold + 1 then
 		local deg = math.clamp((workspace:GetServerTimeNow() - at) / D.ReviveHold, 0, 1) * 360
 		ringGrads[1].Rotation = math.min(deg, 180)
 		ringGrads[2].Rotation = 180 + math.max(0, deg - 180)

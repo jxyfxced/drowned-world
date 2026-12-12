@@ -149,7 +149,8 @@ local function onRequest(player: Player, action: any, arg: any)
 		if arg == "Medkit" then
 			-- Boss 2026-12-11: a Medkit can be used by hand too (it still saves you by itself when you would fall)
 			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-			if not humanoid or humanoid.Health <= 0 then
+			-- never while down: it would heal you but leave you lying there (DownedService owns getting up)
+			if not humanoid or humanoid.Health <= 0 or player:GetAttribute("Downed") ~= nil then
 				return
 			end
 			local goal = humanoid.MaxHealth * C.MEDKIT_HEAL_TO / 100

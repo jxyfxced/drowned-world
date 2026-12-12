@@ -226,7 +226,12 @@ function UiTheme.Skin(gui: ScreenGui, panel: Frame, title: string, icon: string,
 	close.TextColor3 = UiTheme.TEXT
 	close.Text = "X"
 	close.ZIndex = 21
-	close.Modal = true -- an open menu frees the mouse in first person (CameraView.client), so it can be clicked
+	-- an open menu frees the mouse in first person (CameraView.client), so it can be clicked; only while it is open,
+	-- or a hidden panel would keep the mouse free in first person too
+	close.Modal = panel.Visible
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		close.Modal = panel.Visible
+	end)
 	close.Parent = panel
 	UiTheme.Chunky(close, "close")
 	close.Font = Enum.Font.GothamBlack -- FredokaOne has no ✕ glyph
