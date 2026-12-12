@@ -351,8 +351,8 @@ end)
 RunService.RenderStepped:Connect(updateAim)
 
 requestEvent.OnClientEvent:Connect(function(action: string, a: any, b: any)
-	if action == "Caught" and (a == "Seagull" or a == "Bottle") then
-		return -- Pet.client.luau shows the rescue; Bottle.client.luau shows the note
+	if action == "Caught" and (a == "Seagull" or a == "Bottle" or a == "Jelly") then
+		return -- Pet.client.luau shows the rescue; Bottle.client.luau shows the note; SeaEvents.client the jelly's coins
 	elseif action == "Caught" and Config.DRINK_ITEMS[a] then
 		local info = Config.DRINK_ITEMS[a]
 		showToast(`{info.Icon} {info.Title}  +{info.Thirst}`)

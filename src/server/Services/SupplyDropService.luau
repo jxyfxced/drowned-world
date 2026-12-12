@@ -9,7 +9,11 @@
 -- is a server Part with a ProximityPrompt; the falling look is the server moving one anchored root (welded parts follow).
 --
 -- Server API:
---   SupplyDropService.Drop(nearRaft: Model?): boolean -- one now (e.g. a Radio call); false if one is already out
+--   SupplyDropService.Drop(nearRaft: Model?, landAt: Vector3?, windFrom: Vector3?): boolean -- one now (e.g. a Radio call);
+--     false if one is already out. landAt = where the crate's middle comes to rest (a roof top; default: the sea round
+--     the raft); windFrom = where it starts from, sideways from over landAt (the wind blows it in at a slant).
+--   SupplyDropService.Current(): BasePart? -- the crate falling or waiting right now
+--   SupplyDropService.Clear()          -- the crate out right now sinks away (the "drop gone wrong" event ended)
 -- In Studio only: ServerStorage.SupplyDropDebug (BindableFunction) ("Drop", player?) / ("Open", player) -> boolean.
 
 local Players = game:GetService("Players")
@@ -246,7 +250,15 @@ local function build(at: Vector3): BasePart
 	return crate
 end
 
-function SupplyDropService.Drop(nearRaft: Model?): boolean
+function SupplyDropService.Current(): BasePart?
+	return if current and current.Parent then current else nil
+end
+
+function SupplyDropService.Clear()
+	clear()
+end
+
+function SupplyDropService.Drop(nearRaft: Model?, landAt: Vector3?, windFrom: Vector3?): boolean
 	if current then
 		return false
 	end
@@ -264,9 +276,9 @@ function SupplyDropService.Drop(nearRaft: Model?): boolean
 	local angle = rng:NextNumber(0, 2 * math.pi)
 	local dist = rng:NextNumber(S.MinDistance, S.MaxDistance)
 	local seaY = coreY + Config.WATER_SURFACE_OFFSET
-	local land = core + Vector3.new(math.cos(angle) * dist, seaY - coreY + S.CrateSize.Y * 0.3, math.sin(angle) * dist)
+	local land = landAt or core + Vector3.new(math.cos(angle) * dist, seaY - coreY + S.CrateSize.Y * 0.3, math.sin(angle) * dist)
 
-	local crate = build(land + Vector3.new(0, S.FallHeight, 0))
+	local crate = build(land + (windFrom or Vector3.zero) + Vector3.new(0, S.FallHeight, 0))
 	crate.Parent = folder
 	current = crate
 	landed = false

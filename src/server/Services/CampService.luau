@@ -539,26 +539,34 @@ local function buildNet(raft: Model, camp: Model, who: any, centre: CFrame)
 	end
 end
 
-local function buildCamp(raft: Model, entry: any, who: any, first: boolean?): Model?
+-- atOverride: a spot of its own (a radio call, SeaEventsService) instead of next to the entry's place.
+local function buildCamp(raft: Model, entry: any, who: any, first: boolean?, atOverride: Vector3?): Model?
 	local ox, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
 	if not entry or typeof(ox) ~= "number" or typeof(oz) ~= "number" then
 		return nil
 	end
-	local radius = Places.Radius(entry)
-	local dist = math.max(C.MinDistance, entry.Distance - radius - C.Gap)
 	local surface = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
-	local town = Places.TownOf(raft) or Vector3.new(ox, 0, oz) -- places sit round the town centre
-	local at = Vector3.new(town.X, surface, town.Z) + Places.Offset(entry.Bearing, dist)
-	if first and C.FirstNear then
-		-- the first rescue: a short, obvious swim from the raft, toward that place
-		at = Vector3.new(ox, surface, oz) + Places.Offset(entry.Bearing, C.FirstNear)
+	local dist: number
+	local at: Vector3
+	if atOverride then
+		at = Vector3.new(atOverride.X, surface, atOverride.Z)
+		dist = Vector3.new(at.X - ox, 0, at.Z - oz).Magnitude
+	else
+		local radius = Places.Radius(entry)
+		dist = math.max(C.MinDistance, entry.Distance - radius - C.Gap)
+		local town = Places.TownOf(raft) or Vector3.new(ox, 0, oz) -- places sit round the town centre
+		at = Vector3.new(town.X, surface, town.Z) + Places.Offset(entry.Bearing, dist)
+		if first and C.FirstNear then
+			-- the first rescue: a short, obvious swim from the raft, toward that place
+			at = Vector3.new(ox, surface, oz) + Places.Offset(entry.Bearing, C.FirstNear)
+		end
 	end
 	local toRaft = Vector3.new(ox, surface, oz) - at
 	local face = CFrame.lookAt(at, at + Vector3.new(toRaft.X, 0, toRaft.Z))
 	local trap = if R.Enabled and not first then who.Trap else nil
 
 	local camp = Instance.new("Model")
-	camp.Name = `HelperCamp_{raft.Name}_{entry.Name}`
+	camp.Name = `HelperCamp_{raft.Name}_{entry.Name}` .. (if atOverride then "_" .. string.gsub(who.Name, "[^%w]", "") else "")
 	camp:SetAttribute("RaftName", raft.Name)
 	camp:SetAttribute("Place", entry.Name)
 	if first then
@@ -719,10 +727,92 @@ function CampService.Rebuild(raft: Model, missing: string)
 				table.insert(list, camp)
 				table.insert(kept, `{who}:{place}`)
 			end
+		elseif helper and place == "Radio" then
+			-- stranded by a radio call (Strand): out at sea again, on a new spot round the raft
+			local ox, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
+			if typeof(ox) == "number" and typeof(oz) == "number" then
+				local a = rng:NextNumber(0, math.pi * 2)
+				local at = Vector3.new(ox, 0, oz) + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(150, 200)
+				local camp = buildCamp(raft, { Name = "Radio" }, helper, nil, at)
+				if camp then
+					table.insert(list, camp)
+					table.insert(kept, `{who}:Radio`)
+				end
+			end
 		end
 	end
 	camps[raft] = list
 	raft:SetAttribute("Missing", table.concat(kept, ","))
+end
+
+-- A radio call (SeaEventsService "RadioCall"): one helper this raft's sea does not have yet, stranded at `at` and
+-- trapped as usual (guards or a net). They join the MISSING board ("Name:Radio") and, once freed, the raft like any
+-- other helper. Returns the camp (attribute Helper = their name), or nil when every helper is already in this sea.
+function CampService.Strand(raft: Model, at: Vector3): Model?
+	if not C.Enabled or not raft.Parent then
+		return nil
+	end
+	local have = {}
+	for _, pair in string.split(tostring(raft:GetAttribute("Missing") or ""), ",") do
+		local name = string.match(pair, "^(.-):")
+		if name then
+			have[name] = true
+		end
+	end
+	-- prefer someone no other raft in this server has (like refresh), else anyone this sea doesn't have
+	local taken: { [string]: boolean } = {}
+	local rafts = workspace:FindFirstChild("Rafts")
+	for _, other in if rafts then rafts:GetChildren() else {} do
+		if other ~= raft then
+			for _, pair in string.split(tostring(other:GetAttribute("Missing") or ""), ",") do
+				local name = string.match(pair, "^(.-):")
+				if name then
+					taken[name] = true
+				end
+			end
+		end
+	end
+	local spare, unclaimed = {}, {}
+	for _, h in C.Helpers do
+		if not have[h.Name] then
+			table.insert(spare, h)
+			if not taken[h.Name] then
+				table.insert(unclaimed, h)
+			end
+		end
+	end
+	if #spare == 0 then
+		return nil
+	end
+	local pool = if #unclaimed > 0 then unclaimed else spare
+	local who = pool[rng:NextInteger(1, #pool)]
+	local camp = buildCamp(raft, { Name = "Radio" }, who, nil, at)
+	if not camp then
+		return nil
+	end
+	local list = camps[raft] or {}
+	table.insert(list, camp)
+	camps[raft] = list
+	local missing = tostring(raft:GetAttribute("Missing") or "")
+	raft:SetAttribute("Missing", (if missing == "" then "" else missing .. ",") .. `{who.Name}:Radio`)
+	return camp
+end
+
+-- True while this raft's sea still has a helper a radio call could bring (CampService.Strand would work).
+function CampService.HasSpare(raft: Model): boolean
+	local have = {}
+	for _, pair in string.split(tostring(raft:GetAttribute("Missing") or ""), ",") do
+		local name = string.match(pair, "^(.-):")
+		if name then
+			have[name] = true
+		end
+	end
+	for _, h in C.Helpers do
+		if not have[h.Name] then
+			return true
+		end
+	end
+	return false
 end
 
 function CampService.SetOnHelper(fn: (Player, Model) -> ())

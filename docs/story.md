@@ -818,3 +818,57 @@ The story stays the same for everyone. A solo sailor can crew up with someone th
 From the next story scene on they are a crew in it: the cutscene sets pose every crewmate on the raft, the Act radio's
 "what now" line is said to a crew ("Downtown next, crew. Stick together!"), and the ship's log notes who joined. The
 joiner sails at the crew's day from then on (SaveService syncs a crewmate to its leader's day).
+## Things the sea does (A-AI 2026-12-11, brother A: "way more events"; built in `RandomEventService` + `SeaEventsService`)
+A drowned Gulf town does not sit still. Each of these is something that really happens after a flood on this coast, so
+a kid learns the sea by living through it. Something small comes every 2-3 days, something big about every 10; the
+ship's log writes each one down, so the log reads like a real survivor's diary.
+- **Low tide morning** (what happened: the Gulf has tides; on a low one the water drops a few feet). Car roofs, a house
+  roof and a bus stop come up out of the water round the raft with the old waterline stain on them, and a sack of
+  floated things is caught on each. *Why it matters:* the town is still down there. *Do:* swim over and grab the sacks
+  before the tide comes back and they sink again.
+- **Cold snap** (real: Florida gets freak cold mornings, and cold iguanas go stiff and drop out of trees; the weather
+  service really warns about "falling iguanas"). The light turns blue, everyone's breath puffs, and iguanas go stiff
+  (❄️ over them). An iced-over bit of roof drifts close with two on it. *Do:* bonk the stiff ones off their roofs for
+  coins while they can't hiss or chase.
+- **Drifting house** (big; after floods whole houses float off their slabs). A beach cottage drifts in and snags beside
+  the raft, porch facing you, with a ramp and a ladder. *Do:* climb in and search the fridge, the toy box and the
+  dresser. Then it groans, bubbles and sinks. *Why it matters:* someone lived here; the house got loose, the people
+  got out (nobody inside).
+- **Radio call.** The raft radio crackles: a survivor stranded on a float far out (one of the town's helpers this sea
+  doesn't have yet) is calling for help. A 📻 cue points the way. *Do:* go and free them (beat the guards or cut the
+  net, as with every helper); they join the raft and go on the MISSING board.
+- **Jelly bloom** (at dusk; warm still water after a flood brings jellyfish blooms). Glowing pink and blue jellies drift
+  round the raft. *Do:* don't swim into them (they sting a little); hook or net them from the raft for coins.
+- **Gulls circling.** Gulls circle and call over one spot: fishermen know that means something is under the water.
+  *Do:* swim there and open the crate glowing under the surface; the whole crew gets what is in it.
+- **Oil on the water** (the town's gas station tanks and the Deepwell barges leak). A dark slick with a rainbow sheen
+  drifts toward the raft; boats go slow in it. *Do:* row around it, or light its red buoy with a torch while it is
+  still far away: a huge safe fireball burns it off and the crew gets coins. Light it too close and the flash scorches
+  the raft.
+The old three stay: **Fog** (mimics come out of it), **Storm** (waves crack the raft), **Tanker** (big; crates float off).
+Seven more (A-AI 2026-12-12, `SeaEventsMoreService` + `SeaEventsMore.client`):
+- **Drop gone wrong.** The relief planes still drop crates, but the Gulf wind is strong: this one's chute caught a
+  gust and it came down far off, on a roof or a half-sunk bus stop. A 📦 cue points there. *Do:* get there before it
+  sinks. *Why it matters:* someone out there still flies relief drops (the Last City has planes).
+- **Toll boat.** Two raiders (Soggies) took the old causeway toll booth, bolted it on a barge and now "charge a toll"
+  to pass. A gate arm with a bucket, a lamp sweeping the water, their junk net behind. *Do (pick one):* drop a little
+  plastic in the bucket (they wave you by and cut their junk net loose for the crew), beat them both (their cash box),
+  or swim round behind and grab their sacks while the lamp looks away (stand in the light and they throw bottles; a
+  red ring shows where first).
+- **Light flyover** (big, at dusk). A Deep Lights saucer crosses the sky, slows over the raft and sweeps a beam over
+  the deck. *Do:* hide under a roof (or dive): anyone caught floats up in the beam and drops (no harm). Hidden the
+  whole time = coins, and it drops glowing deep glass round the raft as it leaves. *Why it matters:* the Deep Lights
+  are looking for something, and they look at people (Act V).
+- **Waterspout** (big; the Gulf gets real waterspouts in summer storms). A twisting spout crosses the water past the
+  raft. *Do:* stay out of it (swimmers and boats too close are thrown); it flings floating junk round the raft to grab.
+- **The power is back** (night). For a minute, a town's lights flicker on far to the east, with a tall light over it,
+  and the raft radio crackles. The log: "Lights came on far to the east, where the Last City is. Someone has power!"
+  *Why it matters:* the first proof with your own eyes that the Last City is real and still has power. *Do:* nothing to
+  fight; the 💡 cue shows which way to sail.
+- **Lou is stuck.** Captain Lou (the swap-boat man) went salvaging a floating billboard and flipped his skiff. He
+  waves from the billboard (his swap boat stands empty meanwhile). *Do:* swim over and help him; he gives the helper
+  coins and a torch, the whole crew a few coins, then goes back to his shop. *Why:* he is the one grown-up who stayed
+  afloat on his own; now the kids help him back.
+- **Parade float** (big). The Shrimp Fest flamingo float broke loose from its shed and drifts by, its old speaker still
+  playing, confetti blowing, balloons tied on. *Do:* pop the balloons for loot before it drifts on. *Why:* the town
+  had a festival the week of the flood; the float was built for it.

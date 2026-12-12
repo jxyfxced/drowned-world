@@ -435,6 +435,7 @@ local Config = {
 		Seagull = { Weight = 0, Min = 1, Max = 1 }, -- a stranded gull on a crate; only PetService spawns it (Weight 0)
 		Bottle = { Weight = 0, Min = 1, Max = 1 }, -- a message in a bottle; only BottleService spawns it (Weight 0)
 		Crate = { Weight = 0, Min = 1, Max = 1 }, -- a loot crate off the random-event tanker; only RandomEventService spawns it
+		Jelly = { Weight = 0, Min = 1, Max = 1 }, -- a glowing jellyfish (jelly bloom event); only SeaEventsService spawns it
 		Junk = { Weight = 22, Min = 1, Max = 2 }, -- floating barrels: the Shredder turns them into materials (SHRED_*)
 		-- Gas cans (brother A 2026-12-09): bigger can = more fire and a bigger step to the next fire level.
 		GasSmall = { Weight = 7, Min = 1, Max = 1 },
@@ -2579,13 +2580,10 @@ local Config = {
 	MOBILE_HUD_MENU_SIZE = 52, -- pixels, the menu button and each menu entry
 	MOBILE_HUD_CAST_RANGE = 0.7, -- 0..1 of FISH_CAST_RANGE: touch casts this far straight ahead of the camera
 
-	-- Random event (RandomEventService, ideas.md #8). One per run for each crew raft, around day 3 of the crew's day.
-	EVENT_DAY_MIN = 3, -- first crew day ("RunDay") an event can happen on
-	EVENT_DAY_MAX = 4, -- on this day it always happens (if the crew has had none this run)
-	EVENT_CHANCE = 0.5, -- chance on each event day before EVENT_DAY_MAX
-	EVENT_START_DELAY = 30, -- seconds after dawn the roll happens (a day is DAY_SECONDS long)
+	-- Random event (RandomEventService, ideas.md #8). When and which: Config.EVENTS below (a small one every 2-3 crew
+	-- days, a big one about every 10). These are the Fog / Storm / Tanker numbers.
+	EVENT_START_DELAY = 30, -- seconds after dawn the day's event check happens (a day is DAY_SECONDS long)
 	EVENT_WARNING_SECONDS = 8, -- warning edge cue (EdgeWarn) before the event starts
-	EVENT_KINDS = { Fog = 1, Storm = 1, Tanker = 1 }, -- weights of each kind
 	EVENT_FOG_SECONDS = 75, -- fog of mimics: how long the fog lasts
 	EVENT_FOG_MIMICS = 3, -- mimics that come out of the fog (daylight); still-alive ones sink when it lifts
 	EVENT_FOG_MIMIC_GAP = 15, -- seconds between them
@@ -2601,6 +2599,185 @@ local Config = {
 	EVENT_CRATE_SIDE = 18, -- studs sideways from the raft core where the crates float
 	EVENT_CRATE_UPSTREAM = 80, -- crates drop while the tanker is this far (or less) up-current of the raft
 	EVENT_CRATE_LOOT = { Scrap = 3, Plastic = 3, Rope = 1 }, -- items one crate gives
+	-- Way more events (2026-12-11, brother A "way more events"; RandomEventService picks, SeaEventsService runs the new
+	-- ones). One event at a time per raft. Each raft keeps two shuffled bags (raft attributes EventBagSmall /
+	-- EventBagBig): a kind comes back only after every other kind of its bag had a turn. Weight = copies in the bag.
+	EVENTS = {
+		FirstDay = 2, -- the first small event can come on this crew day
+		SmallEvery = { 2, 3 }, -- crew days from one small event to the next (min, max)
+		BigFirstDay = 8, -- the first big event
+		BigEvery = { 9, 11 }, -- crew days from one big event to the next
+		Small = { Fog = 1, Storm = 1, LowTide = 1, ColdSnap = 1, RadioCall = 1, JellyBloom = 1, Gulls = 1, OilSlick = 1,
+			DropGoneWrong = 1, TollBoat = 1, PowerBack = 1, LouStuck = 1 },
+		Big = { Tanker = 1, DriftHouse = 1, LightFlyover = 1, Waterspout = 1, ParadeFloat = 1 },
+		RewardRaftReach = 400, -- studs: crewmates further than this from the raft core get no share of a crew reward
+		-- Every "Ring" / Stop / Start / Closest below is studs out from the raft's EDGE (SeaEventsService.raftReach), so
+		-- nothing rises, stops or spawns under a big raft.
+		-- Low tide morning: the sea pulls back and drowned things rise a bit out of the water, each with a loot sack.
+		LowTide = {
+			Seconds = 100,
+			Spots = 4, -- things that rise (car roof, house roof, bus stop...)
+			Ring = { 12, 45 }, -- studs out from the raft's edge
+			Rise = 5, -- studs they come up
+			RiseSeconds = 8,
+			Loot = { { Scrap = 2 }, { Plastic = 2, Coins = 3 }, { Rope = 1 }, { Coins = 6 } }, -- one table per spot, in turn
+		},
+		-- Cold snap: a chilly blue morning; iguanas go stiff (IguanaService.SetCold) and are easy to catch.
+		ColdSnap = {
+			Seconds = 90,
+			Radius = 900, -- studs from the raft core: iguanas this close are stiff
+			IguanaSpeedMult = 0.2, -- a stiff iguana wanders this much slower
+			HitRangeMult = 1.6, -- and can be bonked from further away
+			CatchCoins = 4, -- coins for each stiff iguana you knock down
+		},
+		-- Drifting house (big): a whole house floats past, stops by the raft, then sinks. Search its rooms.
+		DriftHouse = {
+			Seconds = 140, -- the whole pass: drift in, stay, sink
+			InSeconds = 25, -- drifting in
+			SinkSeconds = 35, -- the last seconds it sinks
+			From = 170, -- studs up-current where it appears
+			Stop = 32, -- studs from the raft's edge to the house's centre where it stops (porch + ramp reach ~24 of them)
+			SinkDepth = 24, -- studs it goes down before it is gone (deeper than the house is tall: the roof goes under)
+			SearchSeconds = 1, -- hold the Search prompt this long
+			Rooms = { -- one search spot per room
+				{ Name = "Fridge", Loot = { Coins = 8, Plastic = 2 } },
+				{ Name = "Dresser", Loot = { Rope = 1, Scrap = 2 } },
+				{ Name = "ToyBox", Loot = { Coins = 12 } },
+			},
+		},
+		-- Radio call: the raft radio crackles, a stranded helper calls from out at sea (CampService.Strand).
+		RadioCall = {
+			Seconds = 150, -- the call and its marker last this long (the helper waits on after it, on the MISSING board)
+			Ring = { 100, 160 }, -- studs out from the raft's edge
+		},
+		-- Jelly bloom (at dusk): glowing jellyfish drift round the raft. Touching one stings; hook or net them.
+		JellyBloom = {
+			Seconds = 100,
+			DuskClock = 16.6, -- waits for this hour (Lighting.ClockTime) before the warning
+			Count = 8, -- jellies out at once
+			Ring = { 4, 26 }, -- studs out from the raft's edge where they appear
+			MaxSpawns = 16, -- jellies in one bloom at most (caught ones come back until then)
+			StingRange = 3.5, -- studs from a jelly: a swimmer is stung
+			StingDamage = 4,
+			StingCooldown = 1.5, -- seconds between stings on one player
+			CatchCoins = 3, -- coins for each jelly you hook or net
+			Size = 2.6, -- studs across the bell
+		},
+		-- Gulls circling: a flock circles one spot; under the water there sits a crate.
+		Gulls = {
+			Seconds = 100,
+			Ring = { 40, 90 }, -- studs out from the raft's edge
+			Depth = 4, -- studs under the surface the crate sits
+			Loot = { Coins = 10, Scrap = 2, Rope = 1 }, -- everyone on the raft gets it
+			Birds = 6, -- (client) gulls in the flock; half in LiteMode
+		},
+		-- Oil on the water: a dark slick drifts at the raft. Boats are slow in it. Light it far away (needs a Torch).
+		OilSlick = {
+			Seconds = 100,
+			Start = 110, -- studs out from the raft's edge where it appears (up-current)
+			Closest = 30, -- it drifts toward the raft but its centre stops this far out from the raft's edge
+			Radius = { 10, 28 }, -- studs: it spreads from the first to the second over the event
+			Mult = 0.45, -- boat top speed inside it (BoatSim.SlickMult)
+			SafeGap = 30, -- studs between the slick's edge and the raft's edge needed for a safe flash
+			FlareDamage = 25, -- lit too close: every raft piece within the flash takes this
+			Coins = 12, -- lit safely: everyone on the raft gets this
+			Needs = "Torch", -- the item you need in your bag to light it
+		},
+		-- The next 7 (SeaEventsMoreService; story.md "Things the sea does").
+		-- Drop gone wrong: the wind blows a supply drop (SupplyDropService) far off, sometimes onto a roof.
+		DropGoneWrong = {
+			Seconds = 170, -- covers the fall (SUPPLY_DROP.FallSeconds) and the wait (LifeSeconds); then it sinks
+			RoofRing = { 70, 260 }, -- studs out from the raft's edge: a map roof (tag IguanaSpot) this far can catch it
+			RoofChance = 0.7, -- a roof is used when there is one in reach this often
+			RoofMaxHeight = 45, -- studs over the sea: higher roofs are skipped (a kid must be able to climb up to it)
+			Ring = { 120, 200 }, -- else it lands on the water this far out (sometimes on a code-built half-sunk roof)
+			Wind = 110, -- studs the wind pushes it sideways while it falls
+		},
+		-- Toll boat: two raiders (Soggies) in old causeway toll vests park a barge with a gate arm near the raft.
+		-- Pay the bucket, beat them, or sneak to their junk net behind the boat out of the lamp's light.
+		TollBoat = {
+			Seconds = 160,
+			From = 170, -- studs up-current where it appears
+			InSeconds = 18,
+			LeaveSeconds = 10, -- it motors off at the end (or once paid / beaten)
+			Stop = 36, -- studs from the raft's edge to the barge's middle
+			Toll = { Plastic = 2 }, -- what the bucket wants (cheap)
+			PayLoot = { Plank = 3, Scrap = 2 }, -- paid: they cut their junk net loose for the whole crew
+			FightLoot = { Coins = 15, Scrap = 3, Rope = 1 }, -- both beaten: their cash box, for the whole crew
+			SackLoot = { { Coins = 4 }, { Scrap = 2 }, { Plastic = 2, Coins = 2 } }, -- sneaking: one sack each, to the grabber
+			RaiderLine = "Soggy", -- MutantService line and stage of the two raiders
+			RaiderStage = 1,
+			Raiders = 2,
+			LampRange = 46, -- studs: how far their lamp's light reaches
+			LampHalfAngle = 26, -- degrees each side of the beam's middle
+			LampSweep = 55, -- degrees it swings each side of the raft
+			LampSpeed = 0.55, -- radians of swing per second
+			ThrowEvery = 2.6, -- seconds between bottles while someone stands in the light
+			ThrowSeconds = 1.1, -- a bottle's flight (time to step away)
+			ThrowRadius = 4.5, -- studs: where it lands, this close = hit
+			ThrowDamage = 6,
+		},
+		-- Light flyover (big, at dusk): a Deep Lights saucer crosses the sky and sweeps its beam over the raft. Anyone in
+		-- the beam without a roof over them (or under the water) floats up and drops. Hidden all through = coins.
+		LightFlyover = {
+			Seconds = 85,
+			DuskClock = 17.2, -- waits for this hour (Lighting.ClockTime)
+			Height = 55, -- studs over the sea
+			From = 360, -- studs away where it comes from / goes to
+			InSeconds = 14,
+			HoverSeconds = 22, -- sweeping the raft
+			OutSeconds = 14,
+			BeamRadius = 9,
+			CoverRay = 60, -- studs up: anything solid over you this close is cover
+			LiftSeconds = 2.4, -- you float up this long, then drop
+			HideCoins = 10, -- everyone on the raft never caught by the beam
+			Orbs = 3, -- glowing deep glass it drops as it leaves
+			OrbCoins = 6,
+			OrbRing = { 6, 24 }, -- studs out from the raft's edge
+		},
+		-- Waterspout (big): a twisting spout crosses the water past the raft. Too close = tossed; it flings junk out.
+		Waterspout = {
+			Seconds = 75,
+			PassSeconds = 62, -- crossing the whole way
+			Length = 460, -- studs it travels
+			Gap = { 8, 18 }, -- studs between its path and the raft's edge at the closest
+			Radius = 10, -- studs: a swimmer or boat this close is tossed
+			Height = 80,
+			TossDamage = 5,
+			TossCooldown = 3,
+			FlingNear = 110, -- studs from the raft's edge: while this close it flings junk
+			FlingEvery = 2.2,
+			FlingMax = 12, -- pieces of floating junk (DebrisService) it flings in all
+		},
+		-- The power is back (night): a far town's lights come on for a minute, east, toward the Last City. Story beat.
+		PowerBack = {
+			Seconds = 60,
+			Distance = 1300, -- studs from the raft toward Places.EAST (past the causeway: the mainland coast)
+			Width = 320, -- studs the town's lights spread across
+			Lights = 36, -- (client) light dots; half in LiteMode
+		},
+		-- Lou is stuck: Captain Lou's skiff died while he salvaged a floating billboard; he waves from it. Help him.
+		LouStuck = {
+			Seconds = 150, -- not helped by then: he paddles home on his own
+			Ring = { 90, 150 }, -- studs out from the raft's edge
+			HelpSeconds = 1, -- hold "Help" this long
+			Loot = { Coins = 12, Torch = 1 }, -- to the one who helps
+			CrewLoot = { Coins = 5 }, -- and everyone on the raft
+		},
+		-- Parade float (big): the Shrimp Fest flamingo float drifts in with music and balloons; pop them for loot.
+		ParadeFloat = {
+			Seconds = 150,
+			From = 230, -- studs up-current where it appears
+			InSeconds = 22,
+			LeaveSeconds = 16,
+			Stop = 20, -- studs from the raft's edge to the float's middle (its front balloons hang within reach of the edge)
+			Balloons = 10,
+			PopReach = 14,
+			BalloonLoot = { { Coins = 4 }, { Coins = 3, Plastic = 1 }, { Rope = 1 }, { Coins = 5 }, { Scrap = 2 } },
+			Music = "rbxassetid://1848260695", -- APM "Breezy Hawaii" (AUDIO_MUSIC.Lobby): its old speaker still plays
+			MusicVolume = 0.55,
+		},
+	},
 
 	-- Cutscenes (CutsceneService, Cutscene.client; shots live in Shared/Cutscenes.luau)
 	CUTSCENE_END_GRACE = 1.5, -- seconds after the last shot before the server ends it for everyone
@@ -2704,6 +2881,7 @@ local Config = {
 		Bolt = { Id = "rbxassetid://9126069838", Volume = 0.8, Seconds = 3 }, -- PSE "Synth Lightning Crack Sharp": a storm strike
 		Thunder = { Id = "rbxassetid://9120018411", Volume = 0.6, Seconds = 6 }, -- PSE "Thunder Distant Rumble 1"
 		Alarm = { Id = "rbxassetid://9113584742", Volume = 0.35, Seconds = 3 }, -- PSE "Brass Hand Bell 1": raiders coming
+		RadioStatic = { Id = "rbxassetid://14145843513", Volume = 0.35, Seconds = 1.5 }, -- the same radio static as CUTSCENE_SFX.Radio: the raft radio (radio call event)
 		ShipHorn = { Id = "rbxassetid://9119077419", Volume = 0.4 }, -- PSE "Ship Horn Uss Constellation 2": raider boats sighted
 		-- Short music stings (Group Music: follow the music volume).
 		Nightfall = { Id = "rbxassetid://1841186475", Volume = 0.35, Group = "Music" }, -- APM "Goodnight Mr Uke" (5 s)

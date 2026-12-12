@@ -54,8 +54,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 	local now = os.clock()
 	for _, boat in traders:GetChildren() do
 		local lou = boat:FindFirstChild("Trader")
-		if not (lou and lou:IsA("Model")) then
-			continue
+		if not (lou and lou:IsA("Model")) or lou:GetAttribute("Away") == true then
+			continue -- away on a sea event (SeaEventsMoreService LouStuck): don't put him back at the counter
 		end
 		-- Sailing in or out, or away trading (TraderService TRADER_VISIT): leave him be, and take his spot again when
 		-- he's moored (the server puts the boat back exactly where it was).
