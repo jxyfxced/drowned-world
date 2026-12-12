@@ -176,12 +176,15 @@ def skin(o):
 col, rough = skin(body)
 paint(body, "Col", col)
 paint(body, "Rough", np.repeat(rough[:, None], 3, 1))
-jaw_hi = hi_copy(jaw_lo, 2)
+decimate(jaw_lo, 240)  # decimate first, so the bake source matches the final jaw (else the jaw bakes blank)
+jaw_hi = hi_copy(jaw_lo, 1)
 jc, jr = skin(jaw_hi)
 jc = mix(jc, srgb((150, 120, 96)), smooth(0.395, 0.42, verts_np(jaw_hi)[:, 2]))  # inner lip
 paint(jaw_hi, "Col", jc)
 paint(jaw_hi, "Rough", np.repeat(jr[:, None], 3, 1))
-his = [body, jaw_hi]
+his = [body]  # the jaw bakes from the head's underside (a separate jaw source overlapped the head and baked glossy white)
+jaw_hi.hide_render = True
+jaw.hide_render = True  # the metaball source (not exported) would show white in the previews
 for i, (c, sx) in enumerate(EYES):
     h = hi_copy(eyes[i], 3)
     eye_paint(h, c, (sx, -0.35, 0.1), iris=(196, 150, 60), ring=(120, 86, 40), sclera=(150, 130, 70),
@@ -206,7 +209,6 @@ for o in spines:
 tick("paint")
 
 decimate(body_lo, LO_TRIS)
-decimate(jaw_lo, 160)
 toe_lo = join(toes, "IgToes")
 spine_lo = join(spines, "IgSpines")
 arm = armature(NAME, BONES)
@@ -223,7 +225,7 @@ smart_uv(lo, margin=0.006)
 scale_uv_islands(lo, lambda c: any((c - Vector(e)).length < EYE_R * 1.4 for e, _ in EYES) or c.y < -1.5, 1.8)
 tick("uv")
 base = os.path.join(OUT, NAME)
-bake_set(lo, his, base, TEX, 1024, ext=0.03, ray=0.06)
+bake_set(lo, his, base, TEX, 1024, ext=0.04, ray=0.12)
 fbx_material(lo, base, NAME)
 export_fbx([lo], arm, os.path.join(OUT, NAME + ".fbx"))
 write_manifest(os.path.join(REPO, "art", "blender", "IguanaReal.json"), NAME, [lo], BONES,

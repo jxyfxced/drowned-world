@@ -1465,7 +1465,8 @@ local Config = {
 				TellTime = 0.9, AttackTime = 0.7, Habits = { "Yawn", "LookBack", "Huff" } },
 			-- Iguana (a/blender-2): quick little lizard steps, a lazy tail swish, looks round a lot.
 			Iguana = { Energy = 1.2, TailWag = 0.7, TailHz = 0.8, WalkHz = 2.4, RunHz = 3.6, Stride = 0.45, JawOpen = 0.5,
-				TellTime = 0.6, AttackTime = 0.45, Habits = { "LookBack", "Huff", "Yawn", "Sniff" } },
+				TellTime = 0.6, AttackTime = 0.45, Habits = { "LookBack", "Huff", "Yawn", "Sniff" },
+				StrideWalk = 0.9, StrideRun = 1.4, BlinkEvery = { 3, 8 }, Lift = 0.5, Crouch = 0.6 }, -- realism-1: stride per ground speed, blinking lids
 			-- Non-quad rigs (2026-12-12 wiring): Bones = which real bone plays each role (else the default name);
 			-- Legs = { FL, FR, BL, BR } upper/lower/foot names; Sway = bone-name prefixes that drift on their own
 			-- (SwayAmp radians, SwayHz; wild x3 on an attack, x2 trembling on the tell); Chatter = jaw/lid flaps now
@@ -1527,7 +1528,7 @@ local Config = {
 		-- mothership, not JointRig (Rig = {}). Old v1 Blender saucer: Model 115232574083938, Texture 97223218313660.
 		Saucer = { Model = 97964189033817, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } },
 		-- Iguana (a/blender-2, boss: "lizards look like they have no limbs"): drawn by IguanaSkin.client.
-		Iguana = { Model = 93620938487083, Texture = 110480476686613, Retex = true, Rig = {}, Profile = "Iguana" }, -- natural green texture v2 (was 78255118326120)
+		Iguana = { Model = 135740008965932, Texture = 73150090037314, Rig = {}, Profile = "Iguana", Surface = "Iguana" }, -- realism-1: art/blender/scripts/real/iguana.py, PBR in Looks/Iguana (was 93620938487083 / 110480476686613)
 		-- Crate mimic (a/blender-2): drawn by MimicSkin.client over revealed mimics (bones named like Big Lid's).
 		CrateMimic = { Model = 78696518433610, Texture = 94405727135830, Rig = {}, Profile = "BigLid" },
 		-- Own clients (BigLid/Fin/Neon/RaiderNest), not JointRig: loaded and ready, not drawn yet (docs/tasks.md).
