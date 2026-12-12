@@ -28,6 +28,28 @@
       }
     },
     "MaterialService": {
+      "BD_WhiteStucco": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Plaster",
+          "ColorMap": "rbxassetid://95132382761780",
+          "NormalMap": "rbxassetid://101052484311466",
+          "RoughnessMap": "rbxassetid://115480203260982",
+          "MetalnessMap": "rbxassetid://98785654214758",
+          "StudsPerTile": 10
+        }
+      },
+      "BD_WhiteSiding": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "WoodPlanks",
+          "ColorMap": "rbxassetid://103650108702169",
+          "NormalMap": "rbxassetid://89909172332945",
+          "RoughnessMap": "rbxassetid://105465539353995",
+          "MetalnessMap": "rbxassetid://111579382740821",
+          "StudsPerTile": 10
+        }
+      },
       "RaftPlanks": {
         "$className": "MaterialVariant",
         "$properties": {

@@ -1522,6 +1522,65 @@ local Config = {
 	PLACE_WRECK_MUD_MIX = 0.38,
 	PLACE_WRECK_FADE = 0.12, -- every plain part fades this much toward sun-bleached grey (a year in the sun and salt)
 	PLACE_WRECK_FADE_TO = Color3.fromRGB(170, 162, 146),
+	-- Building detail kit (BuildingDress.client + BuildingDressKit; brother A 2026-12-12 "can we make buildings look
+	-- less plain"): every above-water building near the camera gets window frames (some boarded, some dark and broken),
+	-- window awnings, a door frame when the ground floor is above the sea, roof trim, a dark waterline + lighter flood
+	-- mark, moss/rust near the water, roof clutter (AC, water tank, dish, antenna, solar, laundry, tarp) and now and
+	-- then a tire, driftwood or a laundry line between two buildings. Display only, client only, nothing collides or
+	-- can be hit; same look for everyone (seed = building position). A building is found by name (Names -> Style),
+	-- by the place's Loot list, by being a big box part, or by tag "Building" (attribute Style = House / Shop / Motel /
+	-- Tall / Shack) that other code can add. Range = studs from the camera to the building's box; LiteMode halves
+	-- Range, PerBuilding and Total. Meshes: Studio AI (docs/assets.md "Building detail kit"); Size = drawn size.
+	BUILDING_DRESS = {
+		Enabled = true,
+		Range = 180,
+		Hysteresis = 25, -- undressed only past Range + this (no flicker at the edge)
+		Every = 0.3, -- seconds between checks
+		NewPerCheck = 1, -- buildings dressed per check (spreads the work over frames)
+		PerBuilding = 40, -- most pieces on one building
+		Total = 260, -- most pieces drawn at once
+		MeshTotal = 60, -- most Studio AI mesh pieces (~2-3k triangles each) drawn at once; over it a window is plain wall
+		BreakInClear = 9, -- studs above the water / ground floor kept bare on break-in buildings (their hole and shake)
+		MinSize = 8, -- studs: a building's box must be at least this wide (X and Z) and this tall above the sea
+		FloorHeight = 9, -- studs per storey (window rows)
+		WindowSpacing = 8, -- studs between window columns
+		Window = Vector3.new(3, 4, 0.35), -- window frame size
+		WindowOdds = { Window = 0.5, Boarded = 0.2, Broken = 0.15 }, -- the rest: plain wall
+		LitPerBuilding = 2, -- warm windows (dark by day) per building
+		LitBuildings = 4, -- at night: nearest buildings with warm windows
+		LitLights = 3, -- at night: nearest warm windows that also get a PointLight
+		LitColor = Color3.fromRGB(255, 170, 80),
+		Night = { From = 18.3, To = 6 }, -- ClockTime (same as SCENERY_NIGHT_START / END)
+		FloodMark = { 3.5, 6 }, -- studs above the sea where the water stood longest (lighter salt line)
+		PromptClear = 7, -- studs kept clear around a ProximityPrompt / loot spot
+		AwningColors = { Color3.fromRGB(60, 190, 180), Color3.fromRGB(255, 120, 100), Color3.fromRGB(255, 200, 70), Color3.fromRGB(90, 150, 230) },
+		TrimColor = Color3.fromRGB(245, 240, 228),
+		LaundryChance = 0.3, -- chance a building strings a line to a close neighbour (5-22 studs away)
+		LaundryMax = 3, -- lines drawn at once
+		HangChance = 0.5, -- chance of one tire / driftwood / tarp on a building
+		WallVariants = true, -- big plain walls get the Studio AI materials (not on break-in buildings; off in LiteMode)
+		WallLighten = 0.1, -- the materials are near-white (they keep the wall's colour); lift it this much toward white
+		Variants = { House = "BD_WhiteSiding", Shack = "BD_WhiteSiding", Shop = "BD_WhiteStucco", Motel = "BD_WhiteStucco", Tall = "BD_WhiteStucco" },
+		Meshes = {
+			AC = { Mesh = "rbxassetid://126666273961202", Texture = "rbxassetid://75726069808382", Native = Vector3.new(2.336, 3, 2.332), Size = Vector3.new(3, 2.6, 3) },
+			Tank = { Mesh = "rbxassetid://132133555026500", Texture = "rbxassetid://74451285386272", Native = Vector3.new(5, 5.56, 4.19), Size = Vector3.new(4.2, 4.7, 3.5) },
+			Dish = { Mesh = "rbxassetid://116933404937022", Texture = "rbxassetid://126850278932299", Native = Vector3.new(3, 3.302, 1.825), Size = Vector3.new(2.6, 2.9, 1.6) },
+			Window = { Mesh = "rbxassetid://92862473066237", Texture = "rbxassetid://86291505322058", Native = Vector3.new(1.146, 1.49, 0.6), Size = Vector3.new(3, 4, 0.35) },
+			Boarded = { Mesh = "rbxassetid://72570392031637", Texture = "rbxassetid://132738667622029", Native = Vector3.new(1.965, 1.97, 0.5), Size = Vector3.new(3.2, 3.6, 0.3) },
+			Laundry = { Mesh = "rbxassetid://100969205339488", Texture = "rbxassetid://135776309440920", Native = Vector3.new(3.367, 2.392, 0.6), Size = Vector3.new(5, 3.5, 0.9) },
+			Tire = { Mesh = "rbxassetid://108120585507151", Texture = "rbxassetid://134085757070164", Native = Vector3.new(2.967, 3, 1.09), Size = Vector3.new(2.4, 2.4, 0.9) },
+			Driftwood = { Mesh = "rbxassetid://117823316248609", Texture = "rbxassetid://96446593027693", Native = Vector3.new(1.632, 1.5, 1.093), Size = Vector3.new(1.4, 4.5, 1.2) }, -- an upright stump mesh: laid on its side
+		} :: { [string]: { Mesh: string, Texture: string, Native: Vector3, Size: Vector3 } },
+		-- Name words -> style (first match wins; checked case-insensitive). Skip = not a building.
+		Skip = { "WaterTower", "Lookout", "Truck", "Ambulance", "Bus", "Car", "Boat", "Sign", "Fence", "Tree", "Palm", "Pump", "Slide", "Wheel", "Lifeguard", "Canopy", "Dock", "Deck", "Bridge", "Crane", "Ramp", "Stair" },
+		Names = {
+			{ "Motel", "Motel" }, { "Hotel", "Motel" }, { "Apartment", "Motel" }, { "Courts", "Motel" }, { "TopFloor", "Motel" }, { "Quarters", "Motel" },
+			{ "School", "Tall" }, { "Classroom", "Tall" }, { "Clinic", "Tall" }, { "Tower", "Tall" }, { "Building", "Tall" }, { "Mall", "Tall" }, { "DeptStore", "Tall" }, { "Gym", "Tall" }, { "Church", "Tall" },
+			{ "Shop", "Shop" }, { "Store", "Shop" }, { "Mart", "Shop" }, { "Market", "Shop" }, { "Pharmacy", "Shop" }, { "Office", "Shop" }, { "Station", "Shop" }, { "Firehouse", "Shop" }, { "FoodCourt", "Shop" }, { "Aisles", "Shop" }, { "IceHouse", "Shop" }, { "Control", "Shop" },
+			{ "Shack", "Shack" }, { "Shed", "Shack" }, { "Booth", "Shack" }, { "Garage", "Shack" }, { "Greenhouse", "Shack" }, { "Hut", "Shack" },
+			{ "House", "House" }, { "Home", "House" }, { "Roof", "House" },
+		} :: { { string } },
+	},
 	PLACE_DEBRIS_COUNT = 12, -- floating junk around each place (planks, barrels, tyres, coolers, roof sheets)
 	PLACE_DEBRIS_BOB = 0.25, -- studs up and down
 	PLACE_DEBRIS_RANGE = 650, -- studs: only junk this close to the camera bobs (phones)
