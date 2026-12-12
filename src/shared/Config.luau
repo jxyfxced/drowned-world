@@ -765,7 +765,7 @@ local Config = {
 	-- Blender crate mimic over a revealed mimic (a/blender-2, MimicSkin.client; BLENDER_MODELS.CrateMimic). Looks
 	-- only: the Body (hit box), WeakGlow and health bar stay. Off = the Studio AI crate above.
 	MIMIC_SKIN = {
-		Enabled = true,
+		Enabled = false, -- off 2026-12-12: the Mutations chest-with-tongue look (a/mutations) wins; one look per mimic
 		Height = 1.15, -- x the Body's height (legs included)
 		Lift = 0, -- studs up from the Body's bottom
 		Profile = "BigLid", -- BoneRig personality (same bone names: Body, Lid = jaw, Tongue1-3, Leg_*)
@@ -1186,6 +1186,9 @@ local Config = {
 	LIGHT_SEAL_GIVE = 2.5, -- studs: an edge floor this far outside a torch circle still counts as ringed (a torch on every other edge floor seals it)
 	BASE_OUTLINE_PAD = 7, -- studs of water between the full floor rectangle and the big base outline (LightView)
 	LIGHT_UPDATE_SECONDS = 1,
+	-- Fire lights by day (shared Light.SetFull / LightService): the campfire, base fill and camp torches burn at
+	-- this share of their night brightness at noon, so the sun doesn't bleach what stands near them. 1 = no dimming.
+	DAY_DIM = { Day = 0.08 },
 	LIGHT_EDGE_GAP = 2, -- studs: mimics stay this far outside the circle
 	TORCH_KINDS = {
 		Torch = { Radius = 10, Order = 1, Light = Color3.fromRGB(255, 170, 80) },
@@ -1516,7 +1519,7 @@ local Config = {
 		-- mothership, not JointRig (Rig = {}). Old v1 Blender saucer: Model 115232574083938, Texture 97223218313660.
 		Saucer = { Model = 97964189033817, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } },
 		-- Iguana (a/blender-2, boss: "lizards look like they have no limbs"): drawn by IguanaSkin.client.
-		Iguana = { Model = 93620938487083, Texture = 78255118326120, Rig = {}, Profile = "Iguana" },
+		Iguana = { Model = 93620938487083, Texture = 110480476686613, Retex = true, Rig = {}, Profile = "Iguana" }, -- natural green texture v2 (was 78255118326120)
 		-- Crate mimic (a/blender-2): drawn by MimicSkin.client over revealed mimics (bones named like Big Lid's).
 		CrateMimic = { Model = 78696518433610, Texture = 94405727135830, Rig = {}, Profile = "BigLid" },
 		-- Own clients (BigLid/Fin/Neon/RaiderNest), not JointRig: loaded and ready, not drawn yet (docs/tasks.md).

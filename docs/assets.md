@@ -489,7 +489,7 @@ Shots (local, not in git): `C:/Users/glory/Documents/SunnyBayShots/blender-2/` (
 
 | Model | Model asset | Texture (Image) | Source | Used in | Size / tris |
 |---|---|---|---|---|---|
-| Iguana (rigged: 24 bones, 4 legs with 5 clawed toes, Tail1-5, Jaw) | 93620938487083 | 78255118326120 | `art/blender/scripts/quad/iguana.py` → `art/blender/Iguana.blend/.json` | IguanaSkin.client over every iguana (BLENDER_MODELS.Iguana, IGUANA_SKIN) | 7.4 studs long at import, drawn 6; 8270 tris |
+| Iguana (rigged: 24 bones, 4 legs with 5 clawed toes, Tail1-5, Jaw) | 93620938487083 | 110480476686613 (natural green v2, Retex; v1 lime 78255118326120) | `art/blender/scripts/quad/iguana.py` → `art/blender/Iguana.blend/.json` | IguanaSkin.client over every iguana (BLENDER_MODELS.Iguana, IGUANA_SKIN) | 7.4 studs long at import, drawn 6; 8270 tris |
 | Saucer v2 (rigid: Hull, Rim, Light01-12, Dome, Pilot, Beacon, Hatch) | 97964189033817 | 89825566715034 | `art/blender/scripts/saucer2.py` → `art/blender/Saucer2.blend/.json` | SaucerLook.client over saucers and the mothership (BLENDER_MODELS.Saucer, SAUCER_LOOK) | 23.6 wide; 17372 tris |
 | Crate mimic (rigged like Big Lid: Body, Lid, Tongue1-3, Leg_FL/FR/BL/BR) | 78696518433610 | 94405727135830 | `art/blender/build_crab_lid/cratemimic.py` → `art/blender/CrateMimic.blend/.json` | MimicSkin.client over revealed mimics/raiders (BLENDER_MODELS.CrateMimic, MIMIC_SKIN) | 4 tall; 6856 tris |
 Replaced looks (still the fallback if a model fails to load): Studio AI iguana mesh 138541819134857, Studio AI saucer

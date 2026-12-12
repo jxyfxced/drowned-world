@@ -21,6 +21,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light")) -- fire lights dim by day
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
@@ -82,8 +83,8 @@ local function torchPost(parent: Instance, at: Vector3)
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 170, 80)
 	light.Range = 24
-	light.Brightness = 1.6
 	light.Parent = flame
+	Light.SetFull(light, 1.6) -- dimmed by day (LightService)
 end
 
 local function say(hank: Model, text: string)

@@ -208,4 +208,41 @@ function Light.OffFloors(raft: Model, at: Vector3, margin: number): Vector3
 	return p
 end
 
+-- Fire lights by day (boss 2026-12-12: "everything near the player glows hot white in daytime"). The raft campfire and
+-- the helper camps' torches burn bright enough to light the deck at night, but the same lights in the noon sun bleach
+-- everything near them (iguanas, dogs, crates, people) to white. A light tagged "DayDim" with attribute
+-- "FullBrightness" is set by LightService to FullBrightness * Light.DayDim(): Config.DAY_DIM.Day by day, full at night,
+-- eased at dusk and dawn with the lanterns (LOOK_LANTERN_ON / OFF).
+local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
+
+-- 0 by day, 1 at night, eased in between (the lanterns' ramp).
+function Light.Night(clock: number?): number
+	local t = (clock or Lighting.ClockTime) % 24
+	local on, off = Config.LOOK_LANTERN_ON, Config.LOOK_LANTERN_OFF
+	if t >= on[2] or t < off[1] then
+		return 1
+	elseif t >= on[1] and t < on[2] then
+		return (t - on[1]) / (on[2] - on[1])
+	elseif t >= off[1] and t < off[2] then
+		return 1 - (t - off[1]) / (off[2] - off[1])
+	end
+	return 0
+end
+
+-- How strong a fire light is now (Config.DAY_DIM.Day at noon .. 1 at night).
+function Light.DayDim(clock: number?): number
+	local day = Config.DAY_DIM.Day
+	return day + (1 - day) * Light.Night(clock)
+end
+
+-- Marks a fire light to be dimmed by day; full = its night brightness. Sets it right away.
+function Light.SetFull(light: Light, full: number)
+	light:SetAttribute("FullBrightness", full)
+	if not CollectionService:HasTag(light, "DayDim") then
+		CollectionService:AddTag(light, "DayDim")
+	end
+	light.Brightness = full * Light.DayDim()
+end
+
 return Light

@@ -31,7 +31,9 @@ local function prepare(name: string, def: any, container: Instance): Model?
 			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
 		end
 		if d:IsA("MeshPart") then
-			if d.TextureID == "" and not d:FindFirstChildWhichIsA("SurfaceAppearance") then
+			-- Retex = true: use def.Texture even over the texture baked into the uploaded model (a recolour without a
+			-- new model upload, e.g. the iguana's natural green 2026-12-12).
+			if (d.TextureID == "" or def.Retex) and not d:FindFirstChildWhichIsA("SurfaceAppearance") then
 				d.TextureID = "rbxassetid://" .. tostring(def.Texture)
 			end
 			for _, g in def.Glow or {} do

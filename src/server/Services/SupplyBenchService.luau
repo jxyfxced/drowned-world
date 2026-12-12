@@ -21,6 +21,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light")) -- fire lights dim by day
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
@@ -158,7 +159,7 @@ local function refresh(st: Station)
 		-- numbers from the niche hits, docs/research/study-objectives-look-2026-12-10.md): a wide warm fire light with
 		-- shadows (Roblox caps Range at 60), a bright core in the flames, and a soft fill over the whole deck.
 		st.light.Range = math.min(60, Config.BASE_LIGHT.FireRange + (level - 1) * 5)
-		st.light.Brightness = Config.BASE_LIGHT.FireBrightness + level * 0.15
+		Light.SetFull(st.light, Config.BASE_LIGHT.FireBrightness + level * 0.15) -- dimmed by day (LightService)
 		st.light.Shadows = true
 		local core = st.flame:FindFirstChild("CoreLight") :: PointLight?
 		if core then
@@ -167,7 +168,7 @@ local function refresh(st: Station)
 		local fill = st.fill
 		if fill then
 			-- dim, not dark, when the fire is out: you can still see your deck (and that the fire needs wood)
-			fill.Brightness = if lit then Config.BASE_LIGHT.FillBrightness else Config.BASE_LIGHT.FillBrightness * 0.4
+			Light.SetFull(fill, if lit then Config.BASE_LIGHT.FillBrightness else Config.BASE_LIGHT.FillBrightness * 0.4)
 		end
 		-- The starter campfire model gives way to the brick pit at level 4 (each level is a new fireplace).
 		local hearthPart = st.hearth
@@ -730,8 +731,8 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	coreLight.Name = "CoreLight"
 	coreLight.Color = Color3.fromRGB(255, 200, 120)
 	coreLight.Range = 12
-	coreLight.Brightness = 4
 	coreLight.Parent = flame
+	Light.SetFull(coreLight, 4)
 	-- A soft warm fill high over the deck so the whole base is readable at night (no shadows: cheap on phones).
 	local fillPart = part("BaseFill", Vector3.new(0.2, 0.2, 0.2), pitCf * CFrame.new(0, Config.BASE_LIGHT.FillHeight, 0), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, hearth)
 	fillPart.Transparency = 1
@@ -742,7 +743,7 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	fill.Name = "BaseFill"
 	fill.Color = Config.BASE_LIGHT.FillColor
 	fill.Range = Config.BASE_LIGHT.FillRange
-	fill.Brightness = Config.BASE_LIGHT.FillBrightness
+	Light.SetFull(fill, Config.BASE_LIGHT.FillBrightness)
 	fill.Shadows = false
 	fill.Parent = fillPart
 	st.fill = fill

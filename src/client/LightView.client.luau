@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
+local TORCH_BRIGHTNESS = 1.6 -- a torch light at night; by day it is Light.DayDim() of this
 
 local rafts = workspace:WaitForChild("Rafts")
 local folder = Instance.new("Folder")
@@ -173,7 +174,8 @@ local function makeTorch(piece: BasePart, kind: string): Model
 	local light = Instance.new("PointLight")
 	light.Color = info.Light
 	light.Range = math.min(60, info.Radius)
-	light.Brightness = 1.6
+	light.Name = "TorchLight"
+	light.Brightness = TORCH_BRIGHTNESS * Light.DayDim() -- dim by day, full at night (shared Light.DayDim)
 	light.Shadows = false
 	light.Parent = lamp
 	-- Its own small circle of light (brother A 2026-12-09: torches protect the dark parts of the boat).
@@ -296,11 +298,26 @@ local function refresh()
 	end
 end
 
+-- Torch lights by day: the noon sun plus a full torch light bleached the deck white (2026-12-12).
+local function dimTorches()
+	local b = TORCH_BRIGHTNESS * Light.DayDim()
+	for _, v in views do
+		for _, model in v.torches do
+			local lamp = model:FindFirstChild("Lamp")
+			local l = lamp and lamp:FindFirstChild("TorchLight")
+			if l and l:IsA("PointLight") and math.abs(l.Brightness - b) > 0.01 then
+				l.Brightness = b
+			end
+		end
+	end
+end
+
 local t = 0
 RunService.Heartbeat:Connect(function(dt)
 	t += dt
 	if t >= 0.5 then
 		t = 0
 		refresh()
+		dimTorches()
 	end
 end)

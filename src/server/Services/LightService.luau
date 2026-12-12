@@ -9,6 +9,7 @@
 -- outside and can't hit anything; only raid-night raiders (on their boats) come aboard.
 -- Server API: LightService.SafeRadius(raft): number
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
@@ -50,6 +51,17 @@ function LightService.Start()
 						if raft:GetAttribute("Sealed") ~= sealed then
 							raft:SetAttribute("Sealed", sealed)
 						end
+					end
+				end
+			end
+			-- Fire lights dim by day so the noon sun doesn't bleach what stands near them (shared Light.SetFull).
+			local dim = Light.DayDim()
+			for _, l in CollectionService:GetTagged("DayDim") do
+				local full = l:GetAttribute("FullBrightness")
+				if l:IsA("Light") and typeof(full) == "number" then
+					local b = full * dim
+					if math.abs(l.Brightness - b) > 0.01 then
+						l.Brightness = b
 					end
 				end
 			end
