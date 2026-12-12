@@ -299,7 +299,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local glide = 0
 		local cf = follow
 		if nearMe then
-			local look = src.CFrame.LookVector
+			local look = follow.LookVector -- the smoothed path, not the server's per-tick steps (no twitchy bank)
 			local turnRate = (v.lastLook or look):Cross(look).Y / math.max(dt, 1 / 240)
 			v.lastLook = look
 			local bank = (v.bank or 0) + (math.clamp(turnRate / 1.2, -1, 1) - (v.bank or 0)) * math.min(1, dt * 3)
@@ -310,6 +310,9 @@ RunService.RenderStepped:Connect(function(dt)
 				local g = math.clamp((math.sin(t * 0.5 + v.phase * 1.7) - 0.2) / 0.4, 0, 1)
 				glide = g * g * (3 - 2 * g)
 			end
+		end
+		if not nearMe then
+			v.lastLook = nil -- no turn spike when it comes back into range
 		end
 		v.body.CFrame = cf
 		local flap = math.sin((t + v.phase) * (if swoop then 6 else 10)) * (if swoop then 0.25 else 0.7) * (1 - glide * 0.85) - glide * F.Glide * 0.3

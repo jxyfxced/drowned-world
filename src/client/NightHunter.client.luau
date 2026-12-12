@@ -379,9 +379,8 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 			vv.lastHp = hp0
 		end
-		if (src.Position - camPos).Magnitude > lifeRange then
-			continue -- too far to see the wiggle (phones)
-		end
+		-- too far to see the wiggle (phones): no sway or flinch, but the look still follows the server (never frozen)
+		local lively = (src.Position - camPos).Magnitude <= lifeRange
 		-- Head follows the server part; the body follows the head's path (a snake).
 		local base = (vv.base or v.head.CFrame):Lerp(src.CFrame, math.min(1, dt * 8))
 		vv.base = base
@@ -390,10 +389,10 @@ RunService.RenderStepped:Connect(function(dt)
 		if not vv.phase then
 			vv.phase = math.random() * 6
 		end
-		local sway = math.sin(t * 2.6 + vv.phase)
+		local sway = if lively then math.sin(t * 2.6 + vv.phase) else 0
 		local cf = CFrame.new(base.Position + Vector3.new(0, bob, 0)) * base.Rotation
 			* CFrame.new(sway * 0.5, 0, 0) * CFrame.Angles(0, sway * math.rad(LIFE.Sway), math.rad(4) * sway)
-		local hurt = if vv.hurtAt then (t - vv.hurtAt) / LIFE.Seconds else 1
+		local hurt = if vv.hurtAt and lively then (t - vv.hurtAt) / LIFE.Seconds else 1
 		if hurt < 1 then
 			local k = math.sin((if hurt < 0.2 then hurt / 0.2 else 1 - (hurt - 0.2) / 0.8) * math.pi / 2)
 			cf = cf * CFrame.new(0, 0.8 * k, LIFE.Back * k) * CFrame.Angles(math.rad(18) * k, math.sin(hurt * 30) * 0.15 * (1 - hurt), 0)

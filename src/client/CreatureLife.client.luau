@@ -392,7 +392,11 @@ RunService.Heartbeat:Connect(function(dt: number)
 			end
 			rec.action = nil
 		end
-		if state == "Calm" and not rec.action and now >= rec.nextAction then
+		-- a dog on the move (a tame one following you) drops its sit/wag/tilt: those are for when it stops
+		if rec.kind.Dog and rec.action and rec.speed > 1.5 then
+			rec.action = nil
+		end
+		if state == "Calm" and not rec.action and now >= rec.nextAction and not (rec.kind.Dog and rec.speed > 1.5) then
 			rec.nextAction = now + rng:NextNumber(C.Every[1], C.Every[2])
 			if not far then
 				if isPerson then
