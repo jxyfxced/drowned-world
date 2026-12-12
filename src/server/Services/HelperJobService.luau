@@ -13,6 +13,8 @@
 --                 client -> server: ("Give", crewModel) | ("Upgrade", crewModel)
 -- The server checks: in the raft owner's crew, alive and near the helper, has the items / coins.
 -- The crew model also gets "JobPop" = "<icon>|<sound>|<userId,userId>|<n>" each time (HelperJobs.client pops it).
+-- Grab from the water (HELPER_JOBS.Grab): an idle helper with a grab job nets a floating material onto the deck
+-- ("GrabPop" attribute, see grab()).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,10 +25,16 @@ local CampService = require(script.Parent:WaitForChild("CampService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local SurvivalService = require(script.Parent:WaitForChild("SurvivalService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local DebrisService = require(script.Parent:WaitForChild("DebrisService"))
 
 local HelperJobService = {}
 
 local C = (Config :: any).HELPER_JOBS
+local G = C and C.Grab -- grab from the water (see grab() below)
+local lastGrab: { [Instance]: number } = {}
+local grabbing: { [Instance]: boolean } = {}
+local idle: { [Instance]: boolean } = {} -- their last job turn found nothing to do
+local grabPops = 0
 local lastRun: { [Model]: number } = {}
 local lastMax: { [Model]: number } = {}
 local lastAsk: { [Player]: number } = {}
@@ -276,7 +284,7 @@ local function popFor(crew: Instance, npc: Model, icon: string, sound: string, p
 	crew:SetAttribute("JobPop", `{icon}|{sound}|{table.concat(ids, ",")}|{pops}`)
 	CampService.Pose(npc, pose)
 	task.delay(1.6, function()
-		if npc.Parent then
+		if npc.Parent and npc:GetAttribute("Busy") ~= true then -- (not while out grabbing / tidying)
 			CampService.Pose(npc, "Idle")
 		end
 	end)
@@ -289,6 +297,216 @@ local function crewParts(crew: Instance): (any, Model?, Model?)
 	local rafts = workspace:FindFirstChild("Rafts")
 	local raft = rafts and rafts:FindFirstChild(tostring(crew:GetAttribute("RaftName"))) :: Model?
 	return job, npc, raft
+end
+
+-- Grab from the water (Config.HELPER_JOBS.Grab; brother A's queue "workers grab things from the water"). A free helper
+-- with a fitting job walks to the deck edge nearest a floating material, casts their net, pulls it in (a line to it,
+-- it flies to their feet) and puts it down on the deck: the deck tidy (SupplyBenchService) carries it to the store,
+-- or a player grabs it. Crew model attribute "GrabPop" = "<item>|<x>,<y>,<z>|<n>|<counter>": HelperJobs.client pops
+-- the item with a sparkle there. NPC attribute "Busy" while out, so the deck tidy and the turn-to-player leave them be.
+local function isMaterial(item: string): boolean
+	return Config.HAND_CATCH[item] == true
+end
+
+-- The last spot with raft under it going from `from` toward `to` (the deck edge), or nil if the raft isn't under them.
+local function edgeToward(raft: Model, from: Vector3, to: Vector3): Vector3?
+	local flat = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+	if flat.Magnitude < 1 then
+		return nil
+	end
+	local dir = flat.Unit
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { raft }
+	local last: Vector3? = nil
+	for d = 0, G.MaxWalk do
+		local p = from + dir * d
+		if not workspace:Raycast(p + Vector3.new(0, 6, 0), Vector3.new(0, -14, 0), params) then
+			break
+		end
+		last = p
+	end
+	if last and (last - from).Magnitude > 1.5 then
+		return last - dir * 1 -- a step back from the very edge
+	end
+	return last
+end
+
+local function walk(npc: Model, to: Vector3)
+	local start = npc:GetPivot().Position
+	local flat = Vector3.new(to.X - start.X, 0, to.Z - start.Z)
+	if flat.Magnitude < 0.3 then
+		return
+	end
+	local face = CFrame.lookAt(start, start + flat.Unit)
+	local t0, seconds = os.clock(), flat.Magnitude / G.Walk
+	while npc.Parent do
+		local a = math.min(1, (os.clock() - t0) / seconds)
+		npc:PivotTo(face + flat * a)
+		if a >= 1 then
+			break
+		end
+		task.wait()
+	end
+end
+
+-- Their grabs still lying on the deck (they stop when MaxLying are waiting).
+local function grabsLying(raft: Model, npc: Model): number
+	local loose = workspace:FindFirstChild("Loose")
+	local n = 0
+	for _, p in if loose then loose:GetChildren() else {} do
+		if p:GetAttribute("RaftName") == raft.Name and p:GetAttribute("GrabbedBy") == npc:GetAttribute("HelperName") then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- The net line: a rope from the helper's hand to the thing being pulled in.
+local function netLine(npc: Model, thing: BasePart): Beam?
+	local hand = npc:FindFirstChild("RightHand") or npc:FindFirstChild("Right Arm") or npc:FindFirstChild("Head")
+	if not (hand and hand:IsA("BasePart")) then
+		return nil
+	end
+	local a0 = Instance.new("Attachment")
+	a0.Name = "NetLineA"
+	a0.Parent = hand
+	local a1 = Instance.new("Attachment")
+	a1.Parent = thing
+	local beam = Instance.new("Beam")
+	beam.Attachment0, beam.Attachment1 = a0, a1
+	beam.Width0, beam.Width1 = 0.15, 0.15
+	beam.Color = ColorSequence.new(Color3.fromRGB(230, 205, 150))
+	beam.FaceCamera = true
+	beam.CurveSize0 = -1.5 -- a little sag
+	beam.Parent = thing
+	beam.Destroying:Once(function()
+		a0:Destroy()
+	end)
+	return beam
+end
+
+local function grab(crew: Instance, raft: Model, npc: Model): boolean
+	local home = npc:GetPivot()
+	local found = DebrisService.FindNearest(home.Position, G.Range, isMaterial)
+	if not found then
+		return false
+	end
+	local target = found :: BasePart
+	local edge = edgeToward(raft, home.Position, target.Position)
+	local flatGap = edge and Vector3.new(target.Position.X - edge.X, 0, target.Position.Z - edge.Z).Magnitude
+	if not edge or not flatGap or flatGap > G.Reach then
+		return false
+	end
+	local spot = Vector3.new((edge :: Vector3).X, home.Y, (edge :: Vector3).Z)
+	grabbing[crew] = true
+	npc:SetAttribute("Busy", true)
+	task.spawn(function()
+		local ghost: BasePart? = nil
+		local ok, err = pcall(function()
+			CampService.Pose(npc, "Walk")
+			walk(npc, spot)
+			local here = npc:GetPivot().Position
+			-- it drifted out of reach, someone hooked it, or the gull got it: give up and walk back
+			if not target.Parent or target:GetAttribute("HookedBy") ~= nil
+				or Vector3.new(target.Position.X - here.X, 0, target.Position.Z - here.Z).Magnitude > G.Reach then
+				return
+			end
+			npc:PivotTo(CFrame.lookAt(here, Vector3.new(target.Position.X, here.Y, target.Position.Z)))
+			CampService.Pose(npc, "Throw") -- cast the net
+			task.wait(0.4)
+			if not target.Parent or target:GetAttribute("HookedBy") ~= nil or not npc.Parent or not raft.Parent then
+				return -- (helper or raft gone: leave it in the sea rather than take it for nobody)
+			end
+			-- A look-alike flies in on the line; the real one leaves the sea now (DebrisService decides it's free).
+			local look = target:Clone() -- (nil if not Archivable: then it just pops on the deck)
+			local item, amount = DebrisService.Take(target)
+			if not item or amount <= 0 then
+				if look then
+					look:Destroy()
+				end
+				return
+			end
+			local feet = here - npc:GetPivot().LookVector * 2 - Vector3.new(0, 2, 0) -- behind them (in front is the water)
+			if look then
+				ghost = look
+				for _, d in look:GetDescendants() do
+					if not (d:IsA("SpecialMesh") or d:IsA("Decal") or d:IsA("Texture") or d:IsA("SurfaceAppearance")) then
+						d:Destroy()
+					end
+				end
+				for name in look:GetAttributes() do
+					look:SetAttribute(name, nil)
+				end
+				for _, tag in look:GetTags() do
+					look:RemoveTag(tag)
+				end
+				look.Name = "NetPull"
+				look.Anchored, look.CanQuery, look.CanCollide, look.CanTouch = true, false, false, false
+				look.Parent = workspace
+				netLine(npc, look)
+				local from = look.Position
+				local t0 = os.clock()
+				while look.Parent and npc.Parent do
+					local a = math.min(1, (os.clock() - t0) / G.PullSeconds)
+					look.Position = from:Lerp(feet, a) + Vector3.new(0, math.sin(a * math.pi) * 6, 0) -- up out of the water and over their head
+					if a >= 1 then
+						break
+					end
+					task.wait()
+				end
+				look:Destroy()
+				ghost = nil
+			end
+			if not raft.Parent then
+				return
+			end
+			local CarryService = require(script.Parent:WaitForChild("CarryService")) :: any
+			local thing = CarryService.Spawn(raft, item, amount, feet)
+			thing:SetAttribute("GrabbedBy", npc:GetAttribute("HelperName"))
+			grabPops += 1
+			local at = thing.Position
+			crew:SetAttribute("GrabPop", `{item}|{math.floor(at.X * 10) / 10},{math.floor(at.Y * 10) / 10},{math.floor(at.Z * 10) / 10}|{amount}|{grabPops}`)
+			CampService.Pose(npc, "Cheer")
+			task.wait(1.2)
+		end)
+		if ghost then
+			ghost:Destroy() -- (an error mid-pull must not leave the look-alike floating)
+		end
+		if not ok then
+			warn("HelperJobService grab:", err)
+		end
+		if npc.Parent then
+			CampService.Pose(npc, "Walk")
+			walk(npc, home.Position)
+			if npc.Parent then
+				npc:PivotTo(home)
+				CampService.Pose(npc, if crew:GetAttribute("Slacking") == true then "Slack" else "Idle")
+			end
+			npc:SetAttribute("Busy", nil)
+		end
+		grabbing[crew] = nil
+		if crew.Parent then -- (a crew that left must not stay in the table: the tick only cleans up `idle`)
+			lastGrab[crew] = os.clock()
+		end
+	end)
+	return true
+end
+
+-- Every tick: a free helper with a grab job, idle last turn, not napping, may go for one floating thing.
+local function maybeGrab(crew: Instance, raft: Model, npc: Model, now: number)
+	local who = crew:GetAttribute("Crew")
+	if not (G and typeof(who) == "string" and G.Jobs[who]) or grabbing[crew] or not idle[crew] then
+		return
+	end
+	if crew:GetAttribute("Slacking") == true or npc:GetAttribute("Busy") == true then
+		return
+	end
+	if now - (lastGrab[crew] or 0) < G.Every or grabsLying(raft, npc) >= G.MaxLying then
+		return
+	end
+	lastGrab[crew] = now -- (also when nothing is near: look again after Every)
+	grab(crew, raft, npc)
 end
 
 local function tick()
@@ -304,6 +522,13 @@ local function tick()
 			if crew:GetAttribute("Slacking") == true then
 				continue -- napping: no jobs until someone wakes them
 			end
+			if grabbing[crew] then
+				continue -- out at the deck edge pulling something in
+			end
+			maybeGrab(crew, raft, npc, now)
+			if grabbing[crew] then
+				continue
+			end
 			if now - (lastRun[crew :: Model] or 0) >= job.Seconds[level(crew)] then
 				lastRun[crew :: Model] = now
 				local S = C.Slack
@@ -318,6 +543,7 @@ local function tick()
 					continue
 				end
 				local helped = work(crew, raft, npc, job)
+				idle[crew] = #helped == 0
 				if #helped > 0 then
 					popFor(crew, npc, job.Icon, job.Sound, job.Pose, helped)
 				end
@@ -336,6 +562,12 @@ local function tick()
 			lastRun[crew] = nil
 			lastMax[crew] = nil
 			lastWake[crew] = nil
+		end
+	end
+	for crew in idle do
+		if not crew.Parent then
+			idle[crew] = nil
+			lastGrab[crew] = nil
 		end
 	end
 end

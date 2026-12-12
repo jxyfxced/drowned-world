@@ -35,6 +35,7 @@ type PetState = {
 	fishSpot: Vector3?, -- diving for a fish here (PET_FISH)
 	carrying: { item: string, amount: number }?,
 	outStart: number,
+	backStart: number, -- when it turned for home (PET_GIFT.BackSeconds)
 	nextFetch: number,
 	lastSend: number,
 	idleKind: string, -- while perched (brother A 2026-12-09 "bird isn't stationary"): "Hop" | "Circle" | "Shoulder" | "Hover"
@@ -167,6 +168,7 @@ function PetService.GivePet(player: Player): boolean
 		target = nil,
 		carrying = nil,
 		outStart = 0,
+		backStart = 0,
 		nextFetch = os.clock() + Config.PET_FETCH_INTERVAL,
 		lastSend = -math.huge,
 		idleKind = "Hover",
@@ -375,6 +377,9 @@ end
 
 local function setState(pet: PetState, state: string)
 	pet.state = state
+	if state == "Back" then
+		pet.backStart = os.clock()
+	end
 	pet.model:SetAttribute("State", state)
 	pet.model:SetAttribute("Seated", nil) -- flies back to the shoulder after a trip, never pops there
 end
@@ -490,22 +495,41 @@ local function step(dt: number)
 				setState(pet, "Back")
 			end
 		else -- "Back"
-			if flyToward(pet, perch, dt) then
+			-- Carrying something: it brings it to its owner (PET_GIFT), not just back to the perch.
+			local G = Config.PET_GIFT
+			local ownerRoot = rootOf(player)
+			-- (never under the sea: an owner diving gets it at the surface above them)
+			local goal = if pet.carrying and ownerRoot
+				then Vector3.new(ownerRoot.Position.X, math.max(ownerRoot.Position.Y + G.Above, Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET + G.Above), ownerRoot.Position.Z)
+				else perch
+			local arrived = flyToward(pet, goal, dt)
+			if pet.carrying and not arrived
+				and ((goal - pet.root.Position).Magnitude <= G.Near or now - pet.backStart > G.BackSeconds) then
+				arrived = true -- close enough over a walking owner, or it gave up chasing: drop it here
+			end
+			if arrived then
 				local carrying = pet.carrying
 				if carrying then
 					local added = 0
-					if (Config.FISH_TYPES :: any)[carrying.item] and Config.PET_FISH.DropNear then
+					local playRaft = RaftService.GetPlayRaft(player)
+					local giftAt = if ownerRoot then ownerRoot.Position + Vector3.new(0, 1.5, 0) else pet.root.Position
+					if (Config.FISH_TYPES :: any)[carrying.item] and Config.PET_FISH.DropNear and playRaft then
 						-- A fish is dropped next to its owner, not put in the bag (boss 2026-12-11: "shouldnt auto go
 						-- in bag they drop it near you"). It lies loose like any carried thing: pick it up to keep it.
 						local CarryService = require(script.Parent:WaitForChild("CarryService")) :: any
-						local ownerRoot = rootOf(player)
 						local base = if ownerRoot then ownerRoot.Position else perch
 						local a = rng:NextNumber(0, math.pi * 2)
 						local r = Config.PET_FISH.DropNear
-						CarryService.Spawn(RaftService.GetPlayRaft(player), carrying.item, carrying.amount, base + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r))
+						local thing = CarryService.Spawn(playRaft, carrying.item, carrying.amount, base + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r))
+						giftAt = thing.Position
 						added = carrying.amount
 					else
 						added = InventoryService.Add(player, carrying.item, carrying.amount)
+					end
+					if added > 0 then
+						-- the item pops with a sparkle where it landed and the gull does a happy flap (PetLook.client)
+						sayCount += 1
+						pet.model:SetAttribute("Gift", `{carrying.item}|{math.floor(giftAt.X * 10) / 10},{math.floor(giftAt.Y * 10) / 10},{math.floor(giftAt.Z * 10) / 10}|{added}|{sayCount}`)
 					end
 					petEvent:FireClient(player, "Fetched", carrying.item, added)
 					if added > 0 and (Config.FISH_TYPES :: any)[carrying.item] then

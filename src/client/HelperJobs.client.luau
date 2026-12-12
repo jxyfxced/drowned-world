@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local Audio = require(script.Parent:WaitForChild("Audio")) :: any
+local ItemPop = require(script.Parent:WaitForChild("ItemPop"))
 
 local function icon(text: string, from: Vector3): (Part, BillboardGui)
 	local p = Instance.new("Part")
@@ -72,6 +73,13 @@ local function watch(crew: Instance)
 	end
 	crew:GetAttributeChangedSignal("JobPop"):Connect(function()
 		task.spawn(pop, crew)
+	end)
+	-- Pulled something from the water (HelperJobService grab): it pops on the deck with a sparkle.
+	crew:GetAttributeChangedSignal("GrabPop"):Connect(function()
+		local item, at, n = ItemPop.Parse(crew:GetAttribute("GrabPop"))
+		if item and at then
+			ItemPop.Show(item, at, n)
+		end
 	end)
 	-- Slacking (HELPER_JOBS.Slack): a big bobbing 💤 over their head until someone wakes them with their button.
 	local zzz: BillboardGui? = nil

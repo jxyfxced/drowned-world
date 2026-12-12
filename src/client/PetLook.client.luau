@@ -145,6 +145,30 @@ local function smooth(p: number): number
 end
 local lastT = os.clock()
 local camera = workspace.CurrentCamera
+-- It brought you something (PetService sets "Gift" = "<item>|<x,y,z>|<n>|<counter>"): the item pops with a sparkle
+-- where it landed and the gull does a happy flap: fast wings and little hops for PET_GIFT.HappySeconds.
+local ItemPop = require(script.Parent:WaitForChild("ItemPop"))
+local happy: { [Model]: number } = {}
+local function watchGift(src: Instance)
+	if not src:IsA("Model") then
+		return
+	end
+	local model = src :: Model
+	model:GetAttributeChangedSignal("Gift"):Connect(function()
+		local item, at, n = ItemPop.Parse(model:GetAttribute("Gift"))
+		if item and at then
+			ItemPop.Show(item, at, n)
+			happy[model] = os.clock() + Config.PET_GIFT.HappySeconds
+		end
+	end)
+	model.Destroying:Once(function()
+		happy[model] = nil
+	end)
+end
+for _, c in petsFolder:GetChildren() do
+	watchGift(c)
+end
+petsFolder.ChildAdded:Connect(watchGift)
 
 RunService.RenderStepped:Connect(function()
 	local t = os.clock()
@@ -157,8 +181,12 @@ RunService.RenderStepped:Connect(function()
 			unhook(src)
 			continue
 		end
-		local fly = flying(src)
-		local bob = if fly then math.sin(t * LOOK.FlapSpeed + v.phase) * 0.15 else 0
+		local glad = (happy[src] or 0) > t
+		local fly = glad or flying(src)
+		local bob = if glad then math.abs(math.sin(t * 9)) * 0.6
+			elseif fly then math.sin(t * LOOK.FlapSpeed + v.phase) * 0.15
+			else 0
+		local flap = LOOK.FlapSpeed * (if glad then 1.8 else 1)
 		local at = v.body.CFrame * CFrame.new(0, bob, 0)
 		local seated = false
 		if src:GetAttribute("Seated") and src:GetAttribute("State") == "Perch" then
@@ -188,13 +216,13 @@ RunService.RenderStepped:Connect(function()
 			end
 			local L = LOOK :: any
 			local pose = at
-			local flap = if fly then math.sin(t * LOOK.FlapSpeed + v.phase) else -0.35 + math.sin(t * 2 + v.phase) * 0.12
+			local wing = if fly then math.sin(t * flap + v.phase) else -0.35 + math.sin(t * 2 + v.phase) * 0.12
 			if fly then
 				-- take-off: big fast beats and a little lift for the first TakeOff seconds
 				local since = t - (v.flyAt or -100)
 				if since < L.TakeOff then
 					local k = 1 - since / L.TakeOff
-					flap = math.sin(t * LOOK.FlapSpeed * 1.8 + v.phase)
+					wing = math.sin(t * LOOK.FlapSpeed * 1.8 + v.phase)
 					pose = pose * CFrame.new(0, k * 0.4, 0) * CFrame.Angles(math.rad(15) * k, 0, 0)
 				end
 				-- bank into turns: roll by how fast it is turning
@@ -216,7 +244,7 @@ RunService.RenderStepped:Connect(function()
 					if h >= 0 and h < 1 then
 						local up = math.sin(h * math.pi)
 						pose = pose * CFrame.new(0, up * L.Hop, 0) * CFrame.Angles(up * 0.15, 0, 0)
-						flap = -0.35 + up * 0.6 -- a little wing flick to keep balance
+						wing = -0.35 + up * 0.6 -- a little wing flick to keep balance
 					end
 				end
 			end
@@ -228,7 +256,7 @@ RunService.RenderStepped:Connect(function()
 			end
 			-- sitting: a little higher, so the head and hat don't hide it, wings held up with a slow balancing wobble
 			rig.model:PivotTo(if seated then pose * CFrame.new(0.35, 0.55, 0) else pose)
-			BirdRig.Pose(rig, flap)
+			BirdRig.Pose(rig, wing)
 			continue
 		end
 		if v.seated ~= seated then -- small on the shoulder, full size again when it flies off
@@ -240,7 +268,7 @@ RunService.RenderStepped:Connect(function()
 		for i, w in v.wings do
 			local side = if i == 1 then -1 else 1
 			if fly then
-				local a = math.sin(t * LOOK.FlapSpeed + v.phase) * 0.7
+				local a = math.sin(t * flap + v.phase) * 0.7
 				w.CFrame = base * v.hinge[i] * CFrame.Angles(0, 0, -side * a) * v.wingOff[i]
 				w.Transparency = 0
 			else
