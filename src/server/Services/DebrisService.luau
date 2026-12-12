@@ -596,11 +596,12 @@ function DebrisService.SetCatchHandler(item: string, handler: (Player, number, B
 	catchHandlers[item] = handler
 end
 
-function DebrisService.FindNearest(position: Vector3, range: number): BasePart?
+-- only (optional): skip debris whose item it says no to (helpers only pull in building materials).
+function DebrisService.FindNearest(position: Vector3, range: number, only: ((string) -> boolean)?): BasePart?
 	local best: BasePart? = nil
 	local bestDist = range
 	for part, info in debris do
-		if part.Parent and not info.hookedBy and not catchHandlers[info.item] then
+		if part.Parent and not info.hookedBy and not catchHandlers[info.item] and (not only or only(info.item)) then
 			local d = (part.Position - position).Magnitude
 			if d <= bestDist then
 				best, bestDist = part, d

@@ -1076,6 +1076,12 @@ local Config = {
 		-- them: they jump up, salute and get straight back to work. Chance = per job turn; Rest = seconds after a wake
 		-- before they can slack again.
 		Slack = { Chance = 0.12, Rest = 120 },
+		-- Grab from the water (brother A's queue: "workers grab things from the water"): a helper with one of these jobs,
+		-- with nothing else to do, walks to the deck edge and nets one floating material (Config.HAND_CATCH) within
+		-- Reach of the edge; it lands on the deck by them (the deck tidy carries it to the store). Every = seconds per
+		-- helper between grabs; MaxLying = their grabs still lying on the deck before they stop; Walk = studs/s.
+		Grab = { Jobs = { Rosa = true, ["Grandpa Joe"] = true, Hank = true }, Every = 45, Range = 40, Reach = 16,
+			MaxWalk = 30, MaxLying = 2, Walk = 7, PullSeconds = 0.9 },
 		Range = 80,
 		Levels = 3,
 		Box = { 10, 20, 40 }, -- most they hold, by level
@@ -1860,6 +1866,10 @@ local Config = {
 	-- every dive caught one; now Chance 0.25 and a dive catches a fish only Catch of the time (cloud Claude's pick, not
 	-- tested). The fish is dropped loose DropNear studs from its owner (remove DropNear = into the bag like before).
 	PET_FISH = { Chance = 0.25, Catch = 0.5, DropNear = 3, Range = 35, RarityBoost = 0.7, MaxLevel = 3 },
+	-- The gull brings its catch to you (brother A's queue "the gull's catch"): carrying something, it flies to Above
+	-- studs over its owner (Near studs counts as there; it gives up and drops after BackSeconds), drops it with a
+	-- happy flap for HappySeconds (PetLook.client) and the item pops with a sparkle (ItemPop).
+	PET_GIFT = { Above = 4, Near = 3, BackSeconds = 14, HappySeconds = 1.4 },
 	-- A lively gull (brother A 2026-12-09: "bird isn't stationary, it talks too sometimes, have it do an action while
 	-- not doing anything"): while perched it hops about the deck, circles the raft, rides your shoulder or hovers, a few
 	-- seconds each; now and then it says a short line that fits the moment (shown as a bubble over it).

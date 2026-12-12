@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Helpers and the gull bring things (Dec 12):** saved helpers with nothing to do walk to the raft edge, throw a net and pull floating wood, plastic, scrap or rope onto the deck. Your gull flies right over you, drops what it caught with a happy flap, and the item pops with sparkles.
 - **Real fish (Dec 12):** fish are real-looking now: orange striped, blue tang, silver sardine and red snapper. They swim in schools with swishing tails, dart away when you swim close, and show the same look on the catch card and in your hand.
 - **Diving, knock-downs, camera (Dec 12):** hold C or Ctrl (L2 on controller, Dive button on phones) to dive. A bubble ring shows your air, and Scuba Gear makes it last 6 times longer. When you're knocked down, you fall, and a crewmate holds to fill a ring and help you up. The Medkit and stim have their own animations. Settings has a first-person / third-person switch.
 - **Real fish (Dec 11):** fish under the water now look like real fish, in 4 bright colours. Their tails swish, they swim in schools, speed up and glide, and dart away when you swim close. A fish you catch flaps on the screen and in your hand.

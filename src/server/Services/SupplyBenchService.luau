@@ -1043,7 +1043,8 @@ function SupplyBenchService.Start()
 		for _, crew in camps:GetChildren() do
 			if crew:GetAttribute("RaftName") == raft.Name and crew:GetAttribute("Crew") then
 				local m = crew:FindFirstChildWhichIsA("Model")
-				if m and not tidyBusy[m] and m:FindFirstChildOfClass("Humanoid") then
+				-- "Busy": out at the deck edge pulling something from the water (HelperJobService grab)
+				if m and not tidyBusy[m] and m:GetAttribute("Busy") ~= true and m:FindFirstChildOfClass("Humanoid") then
 					npc = m
 					break
 				end
@@ -1090,6 +1091,7 @@ function SupplyBenchService.Start()
 		local helper = npc :: Model
 		local thing = target :: BasePart
 		tidyBusy[helper] = true
+		helper:SetAttribute("Busy", true) -- the grab-from-the-water job waits too
 		task.spawn(function()
 			local home = helper:GetPivot()
 			glide(helper, thing.Position, 1.5)
@@ -1129,6 +1131,7 @@ function SupplyBenchService.Start()
 				helper:PivotTo(home)
 			end
 			tidyBusy[helper] = nil
+			helper:SetAttribute("Busy", nil)
 		end)
 	end
 	task.spawn(function()
