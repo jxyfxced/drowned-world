@@ -227,10 +227,10 @@ local function buildFallback(spot: Vector3, face: Vector3): (Model, CFrame, { Ve
 	local stripe = part(m, "Stripe", Vector3.new(36.4, 1.2, 58.4), base * CFrame.new(0, -2.2, 0), WHITE)
 	stripe.CanCollide = false
 	part(m, "Bow", Vector3.new(34, 6, 10), base * CFrame.new(0, -3.6, 32) * CFrame.Angles(math.rad(-20), 0, 0), HULL)
-	-- low rails with gaps (room to walk on and off)
+	-- low rails with gaps (room to walk on and off; the side ramps land in the gap at z -17..-5)
 	for _, x in { -16.5, 16.5 } do
-		for _, z in { -20, -4, 12 } do
-			part(m, "Rail", Vector3.new(0.6, 2.4, 12), base * CFrame.new(x, 1.2, z), WHITE)
+		for _, z in { -22, 0, 14 } do
+			part(m, "Rail", Vector3.new(0.6, 2.4, 10), base * CFrame.new(x, 1.2, z), WHITE)
 		end
 	end
 	-- wheelhouse at the back (+Z), out of the fight circle
@@ -251,7 +251,7 @@ local function buildFallback(spot: Vector3, face: Vector3): (Model, CFrame, { Ve
 	label.Parent = gui
 	gui.Parent = name
 	-- a ramp from the sea up onto the deck at the front, and one each side
-	for _, r in { { 0, -33, 0 }, { -21, -8, 90 }, { 21, -8, -90 } } do
+	for _, r in { { 0, -33, 0 }, { -21, -11, 90 }, { 21, -11, -90 } } do
 		local ramp = Instance.new("WedgePart")
 		ramp.Name = "Ramp"
 		ramp.Anchored = true

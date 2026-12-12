@@ -182,11 +182,12 @@ end
 
 local function watch(d: Instance)
 	if d:IsA("Model") and d.Name == "BigLid" then
-		if d:GetAttribute("Home") ~= nil then
-			makeLook(d)
+		local model: Model = d
+		if model:GetAttribute("Home") ~= nil then
+			makeLook(model)
 		else
-			d:GetAttributeChangedSignal("Home"):Once(function()
-				makeLook(d)
+			model:GetAttributeChangedSignal("Home"):Once(function()
+				makeLook(model)
 			end)
 		end
 	elseif d:IsA("BasePart") and d.Name == "TellFill" then
@@ -336,9 +337,21 @@ end
 
 type Pose = { lid: number, hop: number, tilt: number, roll: number, yaw: number?, shuffle: number, lunge: Vector3, tongue: number, tongueYaw: number, tongueHang: boolean, eyes: boolean, look: number }
 
+-- One Pose table reused every frame (no per-frame tables on phones).
+local p: Pose = { lid = 0, hop = 0, tilt = 0, roll = 0, yaw = 0, shuffle = 0, lunge = Vector3.zero, tongue = 0, tongueYaw = 0, tongueHang = false, eyes = false, look = 0 }
+
+-- Turn toward a home-space point (the move's target).
+local function faceTo(toLocal: Vector3)
+	local v = Vector3.new(toLocal.X, 0, toLocal.Z)
+	if v.Magnitude > 1 then
+		p.yaw = math.atan2(-v.X, -v.Z)
+	end
+end
+
 local function pose(look: Look, home: CFrame, t: number, clock: number): Pose
 	local m = look.model
-	local p: Pose = { lid = 0, hop = 0, tilt = 0, roll = 0, yaw = 0, shuffle = 0, lunge = Vector3.zero, tongue = 0, tongueYaw = 0, tongueHang = false, eyes = false, look = 0 }
+	p.lid, p.hop, p.tilt, p.roll, p.yaw, p.shuffle = 0, 0, 0, 0, 0, 0
+	p.lunge, p.tongue, p.tongueYaw, p.tongueHang, p.eyes, p.look = Vector3.zero, 0, 0, false, false, 0
 	local state = look.state
 	if state == "Won" then
 		local w = t - look.stateAt
@@ -359,12 +372,6 @@ local function pose(look: Look, home: CFrame, t: number, clock: number): Pose
 	local tell = num(m, "MoveTell", 1)
 	local to = m:GetAttribute("MoveTo")
 	local toLocal = if typeof(to) == "Vector3" then home:PointToObjectSpace(to) else Vector3.new(0, 0, -10)
-	local function face()
-		local v = Vector3.new(toLocal.X, 0, toLocal.Z)
-		if v.Magnitude > 1 then
-			p.yaw = math.atan2(-v.X, -v.Z)
-		end
-	end
 	if move == "Idle" then
 		local mood = str(m, "Mood")
 		local md = t - num(m, "MoodAt", 0)
@@ -390,7 +397,7 @@ local function pose(look: Look, home: CFrame, t: number, clock: number): Pose
 			p.look = -1
 		end
 	elseif move == "Snap" then
-		face()
+		faceTo(toLocal)
 		local lunge = C.Snap.Lunge
 		local reach = math.max(0, math.min(Vector3.new(toLocal.X, 0, toLocal.Z).Magnitude - 4, C.Snap.Reach))
 		if mt < tell - 0.12 then
@@ -434,7 +441,7 @@ local function pose(look: Look, home: CFrame, t: number, clock: number): Pose
 			p.lid = 0
 		end
 	elseif move == "Tongue" then
-		face()
+		faceTo(toLocal)
 		local half = math.rad(C.Tongue.Arc / 2)
 		p.lid = 68
 		if mt < tell then
