@@ -4975,6 +4975,15 @@ local Config = {
 	-- (share of the daytime). DayCycleService sets workspace attribute "FogDay"; Look.client blends the air to
 	-- Density/Haze/Color; no sea event starts while it lasts (RandomEventService waits): an eerie calm.
 	FOG_DAY = { Chance = 0.2, ClearAt = 0.35, Density = 0.62, Haze = 2.6, Color = Color3.fromRGB(196, 204, 210), BlendSeconds = 6 },
+	-- Pet hats and tricks (kept idea 10): opening a chest while you have a gull finds a hat for it now and then
+	-- (FindChance; a different hat each time, not a bag item). Press the gull button (K / 🐦 / controller) when there
+	-- is nothing for it to fetch and it does a backflip instead (TrickSeconds long, TrickCooldown between).
+	PET_HAT = {
+		FindChance = 0.3,
+		TrickSeconds = 1.1,
+		TrickCooldown = 1.6,
+		Hats = { "Captain", "TopHat", "Crown", "Flower" }, -- looks in PetLook.client
+	},
 	WELL_FED = { Above = 0.8, RegenMult = 3, DodgeCooldownMult = 0.6 },
 	-- Warm by the fire (SurvivalService): at night, within Radius studs of your raft's lit campfire = "Warm": you heal
 	-- HealPerSec (even when hungry) and glow warm orange (WellFed.client).

@@ -130,6 +130,8 @@ petEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 	elseif kind == "Fetched" then
 		local total = player:GetAttribute(`Item_{a}`)
 		showToast(`Your gull brought +{b or 0} {a}` .. (if typeof(total) == "number" then `  ({total})` else ""), 2.5)
+	elseif kind == "Hat" then
+		showToast("🎩 Your gull found a hat!", 3) -- Config.PET_HAT
 	elseif kind == "Send" and a == false then
 		showToast(REASONS[tostring(b)] or "Your gull didn't go.", 2)
 	end

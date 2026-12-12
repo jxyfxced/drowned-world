@@ -113,6 +113,13 @@ local function open(player: Player, chest: Model, raft: Model)
 			p:SetAttribute("LastChest", `{chest:GetAttribute("Tier")}|{coins}|{os.clock()}`)
 		end
 	end
+	-- A hat for your gull now and then (Config.PET_HAT, kept idea 10).
+	if rng:NextNumber() < Config.PET_HAT.FindChance then
+		local ok, PetService = pcall(require, script.Parent:WaitForChild("PetService") :: ModuleScript)
+		if ok then
+			(PetService :: any).GiveHat(player)
+		end
+	end
 	task.delay(tier.Respawn, function()
 		if chest.Parent then
 			setOpen(chest, false)

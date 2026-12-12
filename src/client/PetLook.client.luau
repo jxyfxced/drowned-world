@@ -125,7 +125,88 @@ local function hook(src: Instance)
 	views[src] = { src = src, body = body, mesh = mesh, wings = wings, hinge = hinge, wingOff = wingOff, phase = math.random() * 6, hidden = hidden }
 end
 
+-- Pet hats (Config.PET_HAT, kept idea 10): model attribute Hat = index into Config.PET_HAT.Hats; small part hats,
+-- local and look-only, placed on the gull's head every frame. Built at size 1 and scaled with the bird.
+local hats: { [Model]: { model: Model, idx: number } } = {}
+local function hatPart(parent: Model, size: Vector3, cf: CFrame, color: Color3, shape: Enum.PartType?, material: Enum.Material?): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = parent
+	return p
+end
+local UP = CFrame.Angles(0, 0, math.rad(90)) -- a cylinder standing up
+local function buildHat(name: string): Model
+	local m = Instance.new("Model")
+	m.Name = "PetHat"
+	local root = hatPart(m, Vector3.new(0.1, 0.1, 0.1), CFrame.new(), Color3.new(), nil)
+	root.Transparency = 1
+	m.PrimaryPart = root
+	if name == "Captain" then
+		hatPart(m, Vector3.new(0.35, 0.9, 0.9), CFrame.new(0, 0.18, 0) * UP, Color3.fromRGB(245, 245, 245), Enum.PartType.Cylinder)
+		hatPart(m, Vector3.new(0.12, 0.95, 0.95), CFrame.new(0, 0.05, 0) * UP, Color3.fromRGB(30, 40, 90), Enum.PartType.Cylinder)
+		hatPart(m, Vector3.new(0.6, 0.06, 0.35), CFrame.new(0, 0.02, -0.5), Color3.fromRGB(20, 24, 40))
+		hatPart(m, Vector3.new(0.16, 0.16, 0.05), CFrame.new(0, 0.2, -0.46), Color3.fromRGB(255, 200, 60), nil, Enum.Material.Neon)
+	elseif name == "TopHat" then
+		hatPart(m, Vector3.new(0.08, 1.2, 1.2), CFrame.new(0, 0.04, 0) * UP, Color3.fromRGB(25, 25, 30), Enum.PartType.Cylinder)
+		hatPart(m, Vector3.new(0.8, 0.75, 0.75), CFrame.new(0, 0.45, 0) * UP, Color3.fromRGB(25, 25, 30), Enum.PartType.Cylinder)
+		hatPart(m, Vector3.new(0.14, 0.77, 0.77), CFrame.new(0, 0.18, 0) * UP, Color3.fromRGB(220, 60, 70), Enum.PartType.Cylinder)
+	elseif name == "Crown" then
+		hatPart(m, Vector3.new(0.35, 0.8, 0.8), CFrame.new(0, 0.16, 0) * UP, Color3.fromRGB(255, 200, 50), Enum.PartType.Cylinder, Enum.Material.Foil)
+		for i = 0, 4 do
+			local a = i / 5 * math.pi * 2
+			hatPart(m, Vector3.new(0.18, 0.18, 0.18), CFrame.new(math.cos(a) * 0.36, 0.38, math.sin(a) * 0.36), Color3.fromRGB(255, 220, 90), Enum.PartType.Ball, Enum.Material.Foil)
+		end
+		hatPart(m, Vector3.new(0.16, 0.16, 0.16), CFrame.new(0, 0.2, -0.4), Color3.fromRGB(230, 40, 80), Enum.PartType.Ball, Enum.Material.Neon)
+	else -- Flower: a big daisy
+		hatPart(m, Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 0.12, 0), Color3.fromRGB(255, 205, 40), Enum.PartType.Ball)
+		for i = 0, 5 do
+			local a = i / 6 * math.pi * 2
+			hatPart(m, Vector3.new(0.26, 0.08, 0.26), CFrame.new(math.cos(a) * 0.26, 0.1, math.sin(a) * 0.26), Color3.fromRGB(255, 255, 255), Enum.PartType.Ball)
+		end
+	end
+	m.Parent = looksFolder
+	return m
+end
+local function placeHat(src: Model, head: CFrame, size: number)
+	local idx = src:GetAttribute("Hat")
+	local name = if typeof(idx) == "number" then Config.PET_HAT.Hats[idx] else nil
+	local h = hats[src]
+	if h and (h.idx ~= idx or not name) then
+		h.model:Destroy()
+		hats[src] = nil
+		h = nil
+	end
+	if not name then
+		return
+	end
+	if not h then
+		h = { model = buildHat(name), idx = idx :: number }
+		hats[src] = h
+	end
+	local hat = (h :: any).model :: Model
+	if math.abs(hat:GetScale() - size) > 0.01 then
+		hat:ScaleTo(size)
+	end
+	hat:PivotTo(head)
+end
+
 local function unhook(src: Instance)
+	local h = hats[src :: Model]
+	if h then
+		h.model:Destroy()
+		hats[src :: Model] = nil
+	end
 	local v = views[src :: Model]
 	if v then
 		views[src :: Model] = nil
@@ -254,9 +335,24 @@ RunService.RenderStepped:Connect(function()
 				local cock = smooth((math.sin(t * 0.6 + v.phase) - 0.6) / 0.2) * math.rad(L.HeadCock)
 				head.Transform = CFrame.Angles(0, if fly then 0 else look, if fly then 0 else cock)
 			end
+			-- A trick (Config.PET_HAT): the pet button with nothing to fetch = a hop and a backflip, wings out.
+			local trickAt = src:GetAttribute("TrickAt")
+			if typeof(trickAt) == "number" then
+				local k = (workspace:GetServerTimeNow() - trickAt) / Config.PET_HAT.TrickSeconds
+				if k >= 0 and k < 1 then
+					local e = k * k * (3 - 2 * k)
+					pose = pose * CFrame.new(0, math.sin(k * math.pi) * 2.2, 0) * CFrame.Angles(e * math.pi * 2, 0, 0)
+					wing = math.sin(t * LOOK.FlapSpeed * 2)
+				end
+			end
 			-- sitting: a little higher, so the head and hat don't hide it, wings held up with a slow balancing wobble
 			rig.model:PivotTo(if seated then pose * CFrame.new(0.35, 0.55, 0) else pose)
 			BirdRig.Pose(rig, wing)
+			if head then
+				local hp = head.TransformedWorldCFrame
+				local yaw = pose - pose.Position
+				placeHat(src, CFrame.new(hp.Position) * yaw * CFrame.new(0, 0.12 * (if seated then 0.8 else 1), 0), 0.55 * (if seated then 0.8 else 1))
+			end
 			continue
 		end
 		if v.seated ~= seated then -- small on the shoulder, full size again when it flies off

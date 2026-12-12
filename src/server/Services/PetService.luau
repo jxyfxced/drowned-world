@@ -14,7 +14,10 @@
 --   ("Send", ok, reason) with reason "no pet" | "busy" | "too soon" | "night" | "nothing near"; anything else is ignored.
 -- Server -> client: ("Rescued"), ("Fetched", item, amount), ("Flock") when someone who has a gull hooks another one.
 --
--- Server API: PetService.HasPet(player), GivePet(player) -> boolean, SpawnStranded(raft) -> BasePart?,
+-- Hats and tricks (Config.PET_HAT): GiveHat(player) puts a found hat on the gull (model attribute Hat, player
+-- attribute PetHat); a "Send" with nothing to fetch does a backflip (model attribute TrickAt = server time) and replies
+-- ("Send", true, "trick"). Server -> client ("Hat", hatName) for the toast.
+-- Server API: PetService.HasPet(player), GivePet(player) -> boolean, GiveHat(player) -> boolean, SpawnStranded(raft) -> BasePart?,
 --   PetRescued signal (player).
 
 local Players = game:GetService("Players")
@@ -116,6 +119,25 @@ local function buildGull(): (Model, BasePart)
 	return model, body
 end
 
+-- A found hat for the player's gull (Config.PET_HAT; ChestService calls it). A different hat from the one it wears.
+-- Player attribute PetHat (session) and pet model attribute Hat = index into Config.PET_HAT.Hats. true if given.
+function PetService.GiveHat(player: Player): boolean
+	local pet = pets[player]
+	if not pet then
+		return false
+	end
+	local hats = Config.PET_HAT.Hats
+	local now = player:GetAttribute("PetHat")
+	local pick = rng:NextInteger(1, #hats)
+	if pick == now then
+		pick = pick % #hats + 1
+	end
+	player:SetAttribute("PetHat", pick)
+	pet.model:SetAttribute("Hat", pick)
+	petEvent:FireClient(player, "Hat", hats[pick])
+	return true
+end
+
 function PetService.HasPet(player: Player): boolean
 	return pets[player] ~= nil
 end
@@ -164,6 +186,7 @@ function PetService.GivePet(player: Player): boolean
 	model.Name = `Pet_{player.UserId}`
 	model:SetAttribute("OwnerId", player.UserId)
 	model:SetAttribute("State", "Perch")
+	model:SetAttribute("Hat", player:GetAttribute("PetHat")) -- the hat it found before (Config.PET_HAT)
 	local start = perchPosition(player) or Vector3.new(0, 10, 0)
 	model:PivotTo(CFrame.new(start))
 	model.Parent = folder
@@ -589,17 +612,33 @@ local function onRequest(player: Player, action: any)
 		reply(false, "busy")
 		return
 	end
+	local function trick(): boolean -- nothing to fetch now: a trick instead (Config.PET_HAT)
+		local at = pet.model:GetAttribute("TrickAt")
+		local serverNow = workspace:GetServerTimeNow()
+		if typeof(at) ~= "number" or serverNow - at >= Config.PET_HAT.TrickCooldown then
+			pet.model:SetAttribute("TrickAt", serverNow)
+			reply(true, "trick")
+			return true
+		end
+		return false
+	end
 	if now - pet.lastSend < Config.PET_SEND_COOLDOWN then
-		reply(false, "too soon")
+		if not trick() then
+			reply(false, "too soon")
+		end
 		return
 	end
 	if isNight() and not Config.PET_FETCH_AT_NIGHT then
-		reply(false, "night")
+		if not trick() then
+			reply(false, "night")
+		end
 		return
 	end
 	local perch = perchPosition(player)
 	if not perch or not sendOut(pet, perch) then
-		reply(false, "nothing near")
+		if not trick() then -- nothing to fetch: a backflip instead (PetLook.client draws it from TrickAt)
+			reply(false, "nothing near")
+		end
 		return
 	end
 	pet.lastSend = now
