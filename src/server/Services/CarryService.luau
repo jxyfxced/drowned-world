@@ -175,17 +175,7 @@ local function decorate(part: BasePart, item: string)
 		steam.Speed = NumberRange.new(1, 2)
 		steam.EmissionDirection = Enum.NormalId.Right
 		steam.Parent = top
-	elseif item == "SupplyCrate" then
-		local label = Instance.new("SurfaceGui")
-		label.Face = Enum.NormalId.Top
-		label.Parent = part
-		local t = Instance.new("TextLabel")
-		t.Size = UDim2.fromScale(1, 1)
-		t.BackgroundTransparency = 1
-		t.TextScaled = true
-		t.Text = "📦"
-		t.Parent = label
-	end
+	end -- SupplyCrate: plain wood planks, no 📦 sticker (2026-12-11 "there shouldn't be any writing on the crates")
 end
 
 -- Makes a thing and its little extra parts (a cap, a bone, a spoon) `scale` times bigger, keeping them in place

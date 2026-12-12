@@ -43,6 +43,7 @@ type DebrisInfo = {
 	handAttachment: Attachment?,
 	liftStart: number?, -- os.clock() when it started popping up out of the water
 	liftFrom: CFrame?,
+	netPull: boolean?, -- pulled by the throw net: comes in with the haul's yank (NET_YANK_*), not at the hook's steady speed
 	shinyUntil: number?, -- shiny loot (Config.RAFT_LIFE): holds still and goes at this os.clock()
 }
 
@@ -162,6 +163,7 @@ local function release(part: BasePart)
 	info.hookedBy = nil
 	info.liftStart = nil
 	info.liftFrom = nil
+	info.netPull = nil
 	if info.beam then
 		info.beam:Destroy()
 		info.beam = nil
@@ -374,7 +376,13 @@ local function step(dt: number)
 			else
 				local target = Vector3.new(root.Position.X, part.Position.Y, root.Position.Z)
 				local toTarget = target - part.Position
-				local move = math.min(Config.HOOK_PULL_SPEED * dt, toTarget.Magnitude)
+				local speed = Config.HOOK_PULL_SPEED
+				if info.netPull then
+					-- the haul's yank: fast ease-in from NET_YANK_START to NET_YANK_MAX (Hook.client moves the net the same way)
+					local a = math.clamp((now - info.hookStart) / Config.NET_YANK_RAMP, 0, 1)
+					speed = Config.NET_YANK_START + (Config.NET_YANK_MAX - Config.NET_YANK_START) * (1 - (1 - a) ^ 3)
+				end
+				local move = math.min(speed * dt, toTarget.Magnitude)
 				if toTarget.Magnitude <= Config.HOOK_CATCH_DISTANCE
 					or (toTarget.Magnitude > 0.01 and overRaft(part.Position + toTarget.Unit * (move + 1.5))) then
 					info.liftStart = now -- at the raft's edge (or at you): up it comes
@@ -474,7 +482,8 @@ local function onNet(player: Player, target: any)
 		end
 		local info = debris[e.part]
 		info.hookedBy = player
-		info.hookStart = now + Config.NET_FLY_SECONDS -- it waits for the net to land
+		info.hookStart = now + Config.NET_FLY_SECONDS + Config.NET_HAUL_DELAY -- it waits for the net to land, then the yank
+		info.netPull = true
 		e.part:SetAttribute("HookedBy", player.UserId)
 		n += 1
 	end

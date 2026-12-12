@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local ActionAnims = require(script.Parent:WaitForChild("ActionAnims")) -- recoil lean (the net haul)
 
 local M = Config.MOVE
 local player = Players.LocalPlayer
@@ -152,7 +153,7 @@ local function onCharacter(character: Model)
 		roll += (wantRoll - roll) * k
 		dip += (0 - dip) * math.min(1, dt * 6)
 		if rootJoint and rootC0 and not tumbling then
-			rootJoint.C0 = CFrame.new(0, -dip, 0) * CFrame.Angles(pitch, 0, roll) * rootC0
+			rootJoint.C0 = CFrame.new(0, -dip, 0) * CFrame.Angles(pitch + ActionAnims.Lean(), 0, roll) * rootC0
 		end
 		-- Head turns toward where the camera looks (not in first person, not in a cutscene).
 		local cam = workspace.CurrentCamera

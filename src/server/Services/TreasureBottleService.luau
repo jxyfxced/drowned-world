@@ -348,7 +348,7 @@ function TreasureBottleService.Spawn(raft: Model): boolean
 	light.Range = 10
 	light.Parent = bottle
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mist")).Add(bottle, Color3.fromRGB(200, 255, 220)) -- mist, not sparkles (brother A 2026-12-10)
-	label(bottle, "🍾 Bottle", Color3.fromRGB(200, 255, 220), 3, T.BottleMarkerDistance)
+	label(bottle, "🍾", Color3.fromRGB(200, 255, 220), 3, T.BottleMarkerDistance)
 	bottle.Parent = folder
 	bob(bottle, 0.3)
 	prompt(bottle, "Read", "Message in a bottle", 0.5, function(player)

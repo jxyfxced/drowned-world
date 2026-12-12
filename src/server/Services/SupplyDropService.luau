@@ -215,7 +215,7 @@ local function build(at: Vector3): BasePart
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Marker"
 	gui.AlwaysOnTop = true
-	gui.Size = UDim2.fromOffset(150, 44)
+	gui.Size = UDim2.fromOffset(48, 44) -- just the 📦 icon
 	gui.StudsOffset = Vector3.new(0, 6, 0)
 	gui.MaxDistance = S.MarkerDistance
 	local label = Instance.new("TextLabel")
@@ -225,7 +225,7 @@ local function build(at: Vector3): BasePart
 	label.TextColor3 = Color3.fromRGB(255, 220, 120)
 	label.TextScaled = true
 	label.Font = Enum.Font.GothamBold
-	label.Text = "📦 SUPPLY DROP"
+	label.Text = "📦" -- the icon finds it from far; no words on the crate (2026-12-11)
 	label.Parent = gui
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 8)

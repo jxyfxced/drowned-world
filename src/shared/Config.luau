@@ -414,6 +414,18 @@ local Config = {
 	NET_MAX = 5, -- pieces one throw can hold
 	NET_COOLDOWN = 1.1, -- seconds between throws
 	NET_FLY_SECONDS = 0.45, -- the net's flight; pulling starts when it lands
+	-- The haul (2026-12-11 "quicker catching with net, make it by the pull animation pulls harder"): after the net
+	-- lands it rests a blink, then the player yanks it (Reel clip played fast, body snaps back, camera kick) and the
+	-- catch shoots in with that yank: it starts at NET_YANK_START and hits NET_YANK_MAX within NET_YANK_RAMP seconds
+	-- (a hard, fast ease-in), instead of the old steady 34 studs/s. Server (DebrisService) and the net you see
+	-- (Hook.client) use the same numbers, so the net and the catch come home together.
+	NET_HAUL_DELAY = 0.06, -- seconds the net rests on the water before the yank (was 0.25 on the client only)
+	NET_YANK_START = 20, -- studs/s the catch moves the instant the yank starts
+	NET_YANK_MAX = 75, -- studs/s it reaches at full pull
+	NET_YANK_RAMP = 0.2, -- seconds from start to full pull
+	NET_HAUL_ANIM_SPEED = 2.3, -- the Reel clip ("lean back and pull") played this much faster for the yank
+	NET_HAUL_LEAN = 16, -- degrees the body snaps back on the yank (recoil), then eases upright
+	NET_HAUL_KICK = 0.45, -- camera kick on the yank (ActionAnims.Kick)
 
 	-- Carrying (CarryService; brother A 2026-12-09 "pick up / drag items in the air to drop in the fire, shredder,
 	-- food in the pot", like 99 Nights). These items don't go in the bag when hooked: they float in front of you.
@@ -437,7 +449,7 @@ local Config = {
 	-- Drop them on the Workbench to put them in the crew store, in the fire, the shredder, the sack or on the deck
 	-- (a saved helper carries deck things to the store).
 	HAND_CATCH = { Plank = true, Plastic = true, Scrap = true, Rope = true },
-	NET_LIFT_SECONDS = 0.35, -- the caught thing pops up out of the water into your hands this fast
+	NET_LIFT_SECONDS = 0.28, -- the caught thing pops up out of the water into your hands this fast (was 0.35)
 	HELPER_TIDY_EVERY = 2, -- seconds: a free saved helper looks for a caught material on the deck to carry to the store
 	HELPER_TIDY_SPEED = 10, -- studs per second the helper walks while tidying
 	ITEM_SCALE = 1.2, -- things lying on the raft and floating in the sea are this much bigger than their look size (brother A 2026-12-10: "make all items slightly bigger")

@@ -83,11 +83,7 @@ local function build(raft: Model): Model?
 	bow.Material = Enum.Material.SmoothPlastic
 	bow.Parent = m
 	part(m, "Deck", Vector3.new(10.4, 0.4, 23.6), base * CFrame.new(0, deckY, 0), WOOD, Enum.Material.WoodPlanks)
-	-- Name on the hull, both sides.
-	local nameBoard = part(m, "Name", Vector3.new(11.3, 1.2, 9), base * CFrame.new(0, -0.6, -4), WHITE)
-	nameBoard.CanCollide = false
-	sign(nameBoard, Enum.NormalId.Right, "MISS SUNNY", Color3.fromRGB(30, 60, 120), Enum.Font.FredokaOne)
-	sign(nameBoard, Enum.NormalId.Left, "MISS SUNNY", Color3.fromRGB(30, 60, 120), Enum.Font.FredokaOne)
+	-- (No name on the hull any more: 2026-12-11 "as little text as possible"; the boat reads as a shrimp boat.)
 	-- Cabin at the stern with windows and a blue roof.
 	part(m, "Cabin", Vector3.new(8, 6, 7), base * CFrame.new(0, deckY + 3.2, 7.5), WHITE)
 	part(m, "Roof", Vector3.new(9, 0.6, 8), base * CFrame.new(0, deckY + 6.5, 7.5), Color3.fromRGB(40, 110, 190))
@@ -111,20 +107,16 @@ local function build(raft: Model): Model?
 			d.Parent = net
 		end
 	end
-	-- Shop counter on the raft side, crates with price tags, a chalkboard menu.
+	-- Shop counter on the raft side, crates (no writing on them, 2026-12-11), a chalkboard menu in pictures.
 	local side = 3.2 -- toward the raft is +X in boat space
 	part(m, "Counter", Vector3.new(1.6, 2.6, 8), base * CFrame.new(side, deckY + 1.5, -3), WOOD, Enum.Material.WoodPlanks)
 	local crateColors = { Color3.fromRGB(196, 140, 80), Color3.fromRGB(170, 120, 70), Color3.fromRGB(205, 160, 95) }
-	local items = { "🌲", "🔥", "💊", "🧶" }
 	for i = 1, 4 do
-		local c = part(m, "Crate", Vector3.new(2, 2, 2), base * CFrame.new(-2.6, deckY + 1.2, -9 + i * 2.6) * CFrame.Angles(0, math.rad(i * 9), 0), crateColors[i % 3 + 1], Enum.Material.WoodPlanks)
-		local tag = part(m, "PriceTag", Vector3.new(0.1, 0.8, 1.1), c.CFrame * CFrame.new(1.06, 0.2, 0), Color3.fromRGB(235, 210, 160), Enum.Material.Cardboard)
-		tag.CanCollide = false
-		sign(tag, Enum.NormalId.Right, items[i], Color3.new(1, 1, 1), Enum.Font.FredokaOne)
+		part(m, "Crate", Vector3.new(2, 2, 2), base * CFrame.new(-2.6, deckY + 1.2, -9 + i * 2.6) * CFrame.Angles(0, math.rad(i * 9), 0), crateColors[i % 3 + 1], Enum.Material.WoodPlanks)
 	end
 	local board = part(m, "Chalkboard", Vector3.new(0.3, 3.4, 5), base * CFrame.new(side + 0.9, deckY + 4.6, -3), Color3.fromRGB(30, 45, 35), Enum.Material.Slate)
 	part(m, "BoardFrame", Vector3.new(0.25, 3.8, 5.4), board.CFrame * CFrame.new(-0.05, 0, 0), WOOD, Enum.Material.Wood)
-	sign(board, Enum.NormalId.Right, "SWAP SHOP\n💰 coins only", Color3.fromRGB(245, 245, 235), Enum.Font.PermanentMarker)
+	sign(board, Enum.NormalId.Right, "💰 ➜ 🌲🔥💊🧶", Color3.fromRGB(245, 245, 235), Enum.Font.PermanentMarker) -- coins buy these: pictures, no words
 	-- A bumper of tyres on the raft side, and a step up from the water.
 	for i = -1, 1 do
 		local tyre = part(m, "Tyre", Vector3.new(0.9, 2, 2), base * CFrame.new(5.8, 0.3, i * 6) * CFrame.Angles(0, 0, 0), Color3.fromRGB(35, 35, 38))
