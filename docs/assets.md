@@ -352,3 +352,16 @@ Tried and not used: a striped shop awning (came out as a stand on legs, then a m
 | Sunken two-storey with balcony: mesh 118827313794802, texture 132502195914679 | Studio AI generate_mesh, 7000 tris | SunkenTownView.client | prompt: "stylized flooded two storey beach house with a wooden balcony on the upper floor, front door in the center, broken windows, shutters, barnacles and green algae on the lower half, pastel paint, bright cartoon colors, chunky shapes, game asset" |
 | Floating roof tip: mesh 93832565580284, texture 137496504573332 | Studio AI generate_mesh, 3000 tris | SunkenTownView.client (Config.SUNKEN_HOUSE_LOOK.Roof) | prompt: "thin flat broken piece of a sloped house roof, a single flat panel of red roof shingles with a jagged broken edge, like a raft, very flat and thin, bright stylized cartoon, chunky, game asset" (came out a small tiled A-frame: used as a roof tip poking out of the sea; first try 90259563418347 was a box, dropped) |
 | Kelp clump: mesh 123569473851684, texture 103916131299326 | Studio AI generate_mesh, 2000 tris | SunkenTownView.client (Config.SUNKEN_HOUSE_LOOK.Kelp) | prompt: "clump of tall wavy green kelp seaweed strands growing from a small rock, bright stylized cartoon, soft rounded shapes, game asset" |
+## 2026-12-11 (A-AI) Blender quadrupeds with real bones (branch a/blender-quad)
+Made in Blender 5.3 by headless scripts (art/blender/scripts/quad/), one skinned mesh + armature each, one painted
+colour-atlas PNG. Bones and roles: art/blender/<Name>.json. Posed in game by src/client/BoneRig.luau (not wired yet).
+Upload files in C:/Users/glory/Documents/SunnyBayUploads (FBX has the PNG embedded too).
+Exported with Roblox's Blender guide settings (Forward Z, Up Y, Apply Scalings = FBX Unit Scale): in the 3D Importer
+set World Forward = Front, World Up = Top, Scale Unit = Stud; the nose then faces Roblox -Z at the stud size below.
+
+| Asset | Source | Files | Notes |
+| --- | --- | --- | --- |
+| Dog (stray mutt) | Blender (A-AI), not uploaded yet | Dog.fbx, Dog.png, art/blender/Dog.blend/.json | 8954 tris, 24 bones, ~4 studs long |
+| Bandit (raccoon) | Blender (A-AI), not uploaded yet | Bandit.fbx, Bandit.png, art/blender/Bandit.blend/.json | 8528 tris, 25 bones, ~3 studs long (+tail) |
+| Brute Coon | Blender (A-AI), not uploaded yet | BruteCoon.fbx, BruteCoon.png, art/blender/BruteCoon.blend/.json | 9384 tris, 25 bones, ~5 studs long, pail helmet, tyre pads, stop-sign plate |
+| Gator | Blender (A-AI), not uploaded yet | Gator.fbx, Gator.png, art/blender/Gator.blend/.json | 9984 tris, 24 bones (Jaw, Tail1-5), ~14.4 studs long |
