@@ -487,6 +487,7 @@ for ci, (code, (dv, L, count)) in enumerate(sorted(CARD.items())):
         continue
     px = np.clip((vuv[idx] * Hpx).astype(int), 0, Hpx - 1)
     base_c = np.median(colr[px[:, 1], px[:, 0]], axis=0)
+    base_c = np.clip(base_c * (1.18 if code == 4 else 1.06), 0, 1)  # undersides bake dark (AO): lift the tufts a bit
     base_r = float(np.median(rr[px[:, 1], px[:, 0], 0]))
     # draw the tuft cell: tapering strands, dark roots, light tips, a little curl
     x0, x1 = int(Hpx * ci / NCELL) + 2, int(Hpx * (ci + 1) / NCELL) - 2
@@ -501,12 +502,12 @@ for ci, (code, (dv, L, count)) in enumerate(sorted(CARD.items())):
         li = rng.uniform(0.55, 1.0)
         curl = rng.uniform(-0.12, 0.12)
         cx = xi + curl * T_ ** 2 + (0.5 - xi) * 0.35 * T_  # strands gather to a point (a clump)
-        w = 0.07 * (1 - np.clip(T_ / li, 0, 1)) ** 0.8 + 0.004
+        w = 0.09 * (1 - np.clip(T_ / li, 0, 1)) ** 0.6 + 0.006  # softer, fuller strands (less spiky)
         s_ = np.clip(1 - np.abs(S_ - cx) / w, 0, 1) * (T_ < li)
         a = np.maximum(a, s_)
-        shade = np.maximum(shade, s_ * (0.8 + 0.35 * T_ / li) * rng.uniform(0.92, 1.08))
-    a = np.clip(a * 1.6, 0, 1)
-    cell = base_c[None, None, :] * np.clip(shade, 0.75, 1.2)[:, :, None]
+        shade = np.maximum(shade, s_ * (0.95 + 0.2 * T_ / li) * rng.uniform(0.94, 1.06))  # light roots (boss: softer)
+    a = np.clip(a * 1.6, 0, 1) * np.clip(1.15 - T_, 0, 1) ** 0.5  # tips fade out instead of ending in hard points
+    cell = base_c[None, None, :] * np.clip(shade, 0.92, 1.15)[:, :, None]
     colr[y0 + 2:y0 + 2 + ch, x0:x1] = np.where(a[:, :, None] > 0.02, cell, base_c[None, None, :])
     alpha[y0 + 2:y0 + 2 + ch, x0:x1, 0] = a
     nrm[y0:, x0:x1] = (0.5, 0.5, 1.0)

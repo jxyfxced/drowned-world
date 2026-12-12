@@ -89,6 +89,15 @@
    ]
   },
   {
+   "name": "Dewlap",
+   "parent": "Head",
+   "head": [
+    0.0,
+    0.3,
+    -1.52
+   ]
+  },
+  {
    "name": "Leg_FL_Upper",
    "parent": "Chest",
    "head": [
@@ -244,22 +253,22 @@
  ],
  "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
  "times_s": {
-  "metaballs": 3.9,
-  "parts": 4.3,
-  "scales": 10.3,
-  "paint": 17.0,
-  "rig": 18.8,
-  "uv": 21.2,
-  "bake Iguana_Normal_full.png": 65.7,
-  "bake Iguana_AO_full.png": 147.4,
-  "bake Iguana_Col_full.png": 196.8,
-  "bake Iguana_Rough_full.png": 244.7,
-  "maps": 245.2,
-  "export Iguana.fbx": 246.0
+  "metaballs": 0.7,
+  "parts": 1.0,
+  "scales": 4.7,
+  "paint": 11.0,
+  "rig": 13.3,
+  "uv": 16.5,
+  "bake Iguana_Normal_full.png": 77.2,
+  "bake Iguana_AO_full.png": 208.9,
+  "bake Iguana_Col_full.png": 253.5,
+  "bake Iguana_Rough_full.png": 294.9,
+  "maps": 295.6,
+  "export Iguana.fbx": 296.3
  },
  "script": "art/blender/scripts/real/iguana.py (+ rlib.py)",
  "unweighted_verts": 32,
- "texture": 512,
+ "texture": 1024,
  "size_studs": [
   1.36,
   6.01,

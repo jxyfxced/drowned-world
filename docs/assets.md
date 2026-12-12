@@ -531,3 +531,6 @@ edges). Mimic v2: model 127386236406335; ColorMap 133960954791967, NormalMap 890
 138217087657507 (1024); 512 set 98561286291981 / 140384434298051 / 73203806513165. Dog v5 (adds the DogFur alpha
 cards, 144 tris): model 88851020610243; ColorMap 71710718675937, NormalMap 83644868319433, RoughnessMap
 97693590544996 (1024); 512 set 78579291692362 / 127363797725611 / 134087693541231.
+
+Realism pass 3 (a/realism-3): gull v2 model 124941934228025, 512 maps colour 110813835313127 / normal 81543018161704 / rough 117233353323498 (layered feather barbs, notched wing tips; art/blender/scripts/real/gull.py, 2898 tris). Iguana v2 model 114366818391649, 1024 maps colour 122289665191269 / normal 82165331035612 / rough 77125196805259 (big head/back scales, fine belly scales, neck/joint folds, grime in creases, Dewlap bone; iguana.py, 4280 tris). Made by us in Blender (no outside assets), uploaded via Open Cloud, Approved.
+Dog v6 (a/realism-3, softer lighter under-tail tufts): model 118388327042399, 1024 maps colour 84491414886872 / normal 91900475439731 / rough 78557204432383 (rough was still "Reviewing" at upload; the rest Approved).

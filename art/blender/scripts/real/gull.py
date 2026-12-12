@@ -24,7 +24,7 @@ MODE = argv[2] if len(argv) > 2 else "full"
 NAME = "Gull"
 os.makedirs(OUT, exist_ok=True)
 reset()
-TEX = 1024  # pass 2 (a 512 set is saved beside it)
+TEX = 1024  # pass 2: baked + saved at 1024; the GAME uses the _512 set (small, mostly overhead: decisions.md)
 X0, SPAN = 0.18, 2.07  # wing root x, root -> tip length
 
 
