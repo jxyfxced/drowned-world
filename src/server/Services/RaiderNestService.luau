@@ -566,7 +566,7 @@ local function obstacles(raft: Model): { Spot }
 		end
 	end
 	-- map pieces placed in the world (docs/map.md §4), wherever they are on this map
-	for _, tag in { "MapAnchor", "Landmark", "Harbor", "TreasureWreck", "Place", "SafeZone", "NestHeart" } do
+	for _, tag in { "MapAnchor", "Landmark", "Harbor", "TreasureWreck", "Place", "SafeZone", "NestHeart", "CrashSite", "AftermathRoom", "RaiderNest" } do
 		for _, inst in CollectionService:GetTagged(tag) do
 			if inst:IsDescendantOf(workspace) then
 				if inst:IsA("BasePart") then
@@ -614,7 +614,7 @@ end
 -- The emptiest stretch of sea round the crew raft, MinDistance out or more: every spot is scored by how far it is
 -- from the nearest thing (place, landmark, raft, tagged map piece, another crew's nest); a near one with Clear studs
 -- of open sea wins (a little random among those, so it is not always the same gap).
-local function pickSpot(raft: Model, big: boolean): Vector3?
+local function openSea(raft: Model, size: number, minD: number, maxD0: number): Vector3?
 	local core = coreOf(raft)
 	if not core then
 		return nil
@@ -624,13 +624,12 @@ local function pickSpot(raft: Model, big: boolean): Vector3?
 	for _, entry in Places.List() do
 		far = math.max(far, entry.Distance)
 	end
-	local maxD = math.max(C.MinDistance + 120, math.min(C.MaxDistance, if far > 0 then far * 0.95 else C.MaxDistance))
-	local size = if big then NEST_RADIUS + 16 else NEST_RADIUS
+	local maxD = math.max(minD + 120, math.min(maxD0, if far > 0 then far * 0.95 else maxD0))
 	type Cand = { at: Vector3, d: number, clear: number }
 	local cands: { Cand } = {}
 	local jitter = rng:NextNumber(0, 10)
 	for ring = 0, 7 do -- rings 6 and 7 reach past MaxDistance, used only when nothing nearer fits
-		local d = C.MinDistance + (maxD - C.MinDistance) * ring / 5
+		local d = minD + (maxD - minD) * ring / 5
 		for bearing = 0, 350, 10 do
 			local at = core + Places.Offset(bearing + jitter, d)
 			local clear = math.huge
@@ -664,6 +663,10 @@ local function pickSpot(raft: Model, big: boolean): Vector3?
 		end
 	end
 	return if best then best.at else nil
+end
+
+local function pickSpot(raft: Model, big: boolean): Vector3?
+	return openSea(raft, if big then NEST_RADIUS + 16 else NEST_RADIUS, C.MinDistance, C.MaxDistance)
 end
 
 -- Life of a nest ----------------------------------------------------------------------------------------------------
@@ -929,6 +932,13 @@ end
 
 function RaiderNestService.Spawn(raft: Model, big: boolean?): Model?
 	return spawnNest(raft, big)
+end
+
+-- The emptiest open sea round a crew raft (same rules as a nest: Clear studs from every place, landmark, raft,
+-- tagged map piece and nest, never on land), between minDistance and maxDistance studs out; nil if none.
+-- Used by AftermathService for crash sites.
+function RaiderNestService.FindOpenSea(raft: Model, size: number, minDistance: number, maxDistance: number): Vector3?
+	return openSea(raft, size, minDistance, maxDistance)
 end
 
 -- Setup ------------------------------------------------------------------------------------------------------------

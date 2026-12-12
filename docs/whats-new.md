@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** Beat all three flying saucers in one night and the last one crashes in flames; next morning its smoking wreck is out on the water (a sandbar, a house roof, then a car park), full of glowing bits to grab and a clue to read. The third wreck points the way to the alien mothership. Beat Big Sal and his storage shed opens with aid crates inside; beat Shellback and the stadium gate in town opens so you can walk in and loot the team room.
 - **Done (simple words):** The morning after raiders attack, smoke and a pirate flag show where their nest is (a pin on the map too). Sail there, beat the guards and open their chest to get your stolen stuff back; the nest sinks with a big splash, and the next one is tougher. The evening before raiders come you hear a far horn and the camera looks out at their lights on the sea.
 - **Done (simple words):** In the Private dome, players from another party look like see-through ghosts. While you stand in either dome, your gull sits on your shoulder.
 - **Staring fish (Dec 12):** sometimes a school of fish stops and stares at you as you swim near. Get close and they all dart away together.
