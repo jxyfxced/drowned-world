@@ -1257,6 +1257,31 @@ local Config = {
 	SUNKEN_RING = { 24, 70 }, -- studs past the place's edge where they stand
 	SUNKEN_KEEP_CLEAR = 30, -- studs kept clear around other places and the raft
 	SUNKEN_COLORS = { Color3.fromRGB(240, 190, 120), Color3.fromRGB(130, 200, 210), Color3.fromRGB(245, 160, 150), Color3.fromRGB(190, 220, 150), Color3.fromRGB(250, 230, 160) },
+	-- Sunken house looks (SunkenTownView.client; brother A 2026-12-12 "make buildings look less plain"). Each house is
+	-- one Studio AI mesh (SpecialMesh FileMesh, stretched to the house's size from SunkenTown) picked by its spot, tinted
+	-- a little by its SUNKEN_COLORS colour and darkened (it is under the sea). Gameplay walls stay simple invisible parts
+	-- (door gap where the mesh's door/window is). Draw = studs from the camera the house mesh is drawn; Detail = studs
+	-- the kelp and lamp post are drawn (both x LiteShare once LiteMode is on). Mesh = generated id, Size = its generated
+	-- size; DoorX = door centre as a share of the width (+X), DoorY = { bottom, top } shares of the height; Raised = a
+	-- house on stilts (open underneath, solid body from Raised x height up; no walls to swim into). Remove a kind to drop it.
+	SUNKEN_HOUSE_LOOK = {
+		Draw = 260,
+		Detail = 90,
+		LiteShare = 0.5,
+		Every = 0.4, -- seconds between distance checks
+		Tint = 0.3, -- how much of the house colour goes into the mesh colours
+		Darken = 0.82, -- under the sea: a bit darker
+		Kinds = {
+			{ Mesh = "rbxassetid://109324980492066", Texture = "rbxassetid://129554535527355", Size = Vector3.new(15.17, 15, 13.24), DoorX = 0, DoorY = { 0, 0.62 } }, -- pastel bungalow
+			{ Mesh = "rbxassetid://71071159605840", Texture = "rbxassetid://133466786837360", Size = Vector3.new(19.6, 14.02, 20), DoorX = 0, DoorY = { 0, 0 }, Raised = 0.33, Tall = 1.2 }, -- raised beach house on pilings
+			{ Mesh = "rbxassetid://75994006328178", Texture = "rbxassetid://90461590342776", Size = Vector3.new(16.01, 14, 12.7), DoorX = 0, DoorY = { 0.3, 0.78 } }, -- corner shop: in through the broken shop window
+			{ Mesh = "rbxassetid://118827313794802", Texture = "rbxassetid://132502195914679", Size = Vector3.new(13.97, 17, 13.1), DoorX = 0.23, DoorY = { 0, 0.45 } }, -- two-storey with a balcony
+		} :: { { Mesh: string, Texture: string, Size: Vector3, DoorX: number, DoorY: { number }, Raised: number?, Tall: number? } },
+		Kelp = { Mesh = "rbxassetid://123569473851684", Texture = "rbxassetid://103916131299326", Size = Vector3.new(3, 5.44, 2.81), Count = 3, Scale = { 1.2, 2 } },
+		-- The tip of a broken roof floating at the surface over each place's first (lockbox) house: from the boat it
+		-- shows where a house is down below. Size = generated size; Scale = drawn x this; Sink = studs under the sea line.
+		Roof = { Mesh = "rbxassetid://93832565580284", Texture = "rbxassetid://137496504573332", Size = Vector3.new(3.83, 1.5, 3.39), Scale = 3, Sink = 1.2 },
+	},
 
 	-- Air underwater (AirService; brother A 2026-12-09: learn underwater games). Like Raft / Subnautica, kid-gentle.
 	AIR_SECONDS = 40, -- full breath
