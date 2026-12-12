@@ -1416,6 +1416,8 @@ local Config = {
 		NewPerCheck = 1, -- buildings dressed per check (spreads the work over frames)
 		PerBuilding = 40, -- most pieces on one building
 		Total = 260, -- most pieces drawn at once
+		MeshTotal = 60, -- most Studio AI mesh pieces (~2-3k triangles each) drawn at once; over it a window is plain wall
+		BreakInClear = 9, -- studs above the water / ground floor kept bare on break-in buildings (their hole and shake)
 		MinSize = 8, -- studs: a building's box must be at least this wide (X and Z) and this tall above the sea
 		FloorHeight = 9, -- studs per storey (window rows)
 		WindowSpacing = 8, -- studs between window columns
@@ -1447,7 +1449,7 @@ local Config = {
 			Driftwood = { Mesh = "rbxassetid://117823316248609", Texture = "rbxassetid://96446593027693", Native = Vector3.new(1.632, 1.5, 1.093), Size = Vector3.new(1.4, 4.5, 1.2) }, -- an upright stump mesh: laid on its side
 		} :: { [string]: { Mesh: string, Texture: string, Native: Vector3, Size: Vector3 } },
 		-- Name words -> style (first match wins; checked case-insensitive). Skip = not a building.
-		Skip = { "WaterTower", "Lookout", "Truck", "Ambulance", "Bus", "Car", "Boat", "Sign", "Fence", "Tree", "Palm", "Pump", "Slide", "Wheel" },
+		Skip = { "WaterTower", "Lookout", "Truck", "Ambulance", "Bus", "Car", "Boat", "Sign", "Fence", "Tree", "Palm", "Pump", "Slide", "Wheel", "Lifeguard", "Canopy", "Dock", "Deck", "Bridge", "Crane", "Ramp", "Stair" },
 		Names = {
 			{ "Motel", "Motel" }, { "Hotel", "Motel" }, { "Apartment", "Motel" }, { "Courts", "Motel" }, { "TopFloor", "Motel" }, { "Quarters", "Motel" },
 			{ "School", "Tall" }, { "Classroom", "Tall" }, { "Clinic", "Tall" }, { "Tower", "Tall" }, { "Building", "Tall" }, { "Mall", "Tall" }, { "DeptStore", "Tall" }, { "Gym", "Tall" }, { "Church", "Tall" },

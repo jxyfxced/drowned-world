@@ -34,6 +34,13 @@ local seaY = 0
 local folder: Folder? = nil
 local pools: { [string]: { BasePart } } = {}
 local keepOut: { Vector3 } = {}
+local meshCount = 0 -- Studio AI mesh pieces drawn now (all buildings)
+local meshCap = math.huge
+
+-- Most mesh pieces drawn at once (the driver sets it; LiteMode halves it). Over the cap a window is plain wall.
+function Kit.SetMeshCap(n: number)
+	meshCap = n
+end
 
 function Kit.Setup(settings: any, sea: number, parent: Folder)
 	D = settings
@@ -163,6 +170,9 @@ local function give(p: BasePart)
 	if light then
 		light:Destroy()
 	end
+	if D.Meshes[kind] then
+		meshCount -= 1
+	end
 	p.Parent = nil
 	local list = pools[kind]
 	if not list then
@@ -200,11 +210,12 @@ local function block(ctx: Ctx, size: Vector3, cf: CFrame, color: Color3, materia
 end
 
 local function mesh(ctx: Ctx, kind: string, cf: CFrame, scale: number?): BasePart?
-	if not room(ctx) then
+	if not room(ctx) or meshCount >= meshCap then
 		return nil
 	end
 	local m = D.Meshes[kind]
 	local p = take(kind)
+	meshCount += 1
 	local sm = p:FindFirstChildWhichIsA("SpecialMesh")
 	if sm then
 		sm.Scale = (m.Size / m.Native) * (scale or 1)
@@ -248,7 +259,9 @@ local function wallAt(ctx: Ctx, f: Face, u: number, y: number): (Vector3?, boole
 		return nil, false, nil
 	end
 	local big = math.max(part.Size.X, part.Size.Y, part.Size.Z)
-	if big < 4 or part.Material == Enum.Material.Glass then
+	-- Deeper than 6 studs into the box is an inside wall seen through an open front (a carport, a glass shop front):
+	-- nothing goes there.
+	if big < 4 or part.Material == Enum.Material.Glass or r.Distance > 9 then
 		return nil, false, nil
 	end
 	return r.Position, (r.Distance <= 4.5), part
@@ -261,8 +274,17 @@ end
 
 local wallsHit: { [BasePart]: boolean } = {}
 
+-- Break-in buildings (PlacesView) shake and get a see-through hole cut at the breaker's height, from the water or the
+-- ground floor up to ~8.5 studs: nothing is drawn on their walls in that band, so no piece floats in front of a hole.
+local function breakInBand(b: Building, y: number): boolean
+	return b.loot and y < math.max(seaY, b.cf.Y - b.size.Y / 2) + D.BreakInClear
+end
+
 -- A band along a whole face at height y (only where the wall is flush at both ends and the middle).
 local function band(ctx: Ctx, f: Face, y: number, h: number, depth: number, color: Color3, material: Enum.Material?)
+	if breakInBand(ctx.b, y) then
+		return
+	end
 	local w = f.width - 0.6
 	local a, fa, pa = wallAt(ctx, f, 0, y)
 	local l, fl = wallAt(ctx, f, -w / 2 + 0.3, y)
@@ -294,7 +316,7 @@ local function windows(ctx: Ctx, f: Face, bottom: number, top: number, doorU: nu
 		if y + W.Y / 2 > top - 0.6 then
 			break
 		end
-		if y - W.Y / 2 > seaY + 0.8 then
+		if y - W.Y / 2 > seaY + 0.8 and not breakInBand(b, y - W.Y / 2) then
 			table.insert(rows, y)
 		end
 		k += 1
@@ -303,7 +325,10 @@ local function windows(ctx: Ctx, f: Face, bottom: number, top: number, doorU: nu
 		end
 	end
 	if #rows == 0 and top - (seaY + 0.8) > W.Y + 2 then
-		table.insert(rows, (math.max(seaY + 0.8, bottom) + top) / 2)
+		local y = (math.max(seaY + 0.8, bottom) + top) / 2
+		if not breakInBand(b, y - W.Y / 2) then
+			table.insert(rows, y)
+		end
 	end
 	local odds = D.WindowOdds
 	local awnings = 0
@@ -330,7 +355,9 @@ local function windows(ctx: Ctx, f: Face, bottom: number, top: number, doorU: nu
 			end
 			local cf = faceCF(at + f.n * (W.Z / 2), f.n)
 			if roll < odds.Window then
-				mesh(ctx, "Window", cf)
+				if not mesh(ctx, "Window", cf) then
+					continue -- over the mesh cap: plain wall
+				end
 				if #b.panes < D.LitPerBuilding and rng:NextNumber() < (if street then 0.5 else 0.25) then
 					-- a warm pane over the glass with its own cross bars in front (all hidden by day)
 					local pcf = cf * CFrame.new(0, -0.25, -W.Z / 2 - 0.03)
@@ -358,8 +385,9 @@ local function windows(ctx: Ctx, f: Face, bottom: number, top: number, doorU: nu
 					block(ctx, Vector3.new(aw.X, 0.35, 0.08), acf * CFrame.new(0, -0.85, -aw.Z / 2 - 0.02), D.TrimColor, Enum.Material.SmoothPlastic)
 				end
 			elseif roll < odds.Window + odds.Boarded then
-				block(ctx, Vector3.new(W.X * 0.9, W.Y * 0.9, 0.06), cf * CFrame.new(0, 0, W.Z / 2 - 0.04), Color3.fromRGB(40, 38, 42))
-				mesh(ctx, "Boarded", cf * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-6, 6))))
+				if mesh(ctx, "Boarded", cf * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-6, 6)))) then
+					block(ctx, Vector3.new(W.X * 0.9, W.Y * 0.9, 0.06), cf * CFrame.new(0, 0, W.Z / 2 - 0.04), Color3.fromRGB(40, 38, 42))
+				end
 			elseif roll < odds.Window + odds.Boarded + odds.Broken then
 				block(ctx, Vector3.new(W.X * 0.8, W.Y * 0.85, 0.06), cf * CFrame.new(0, 0, W.Z / 2 - 0.04), Color3.fromRGB(28, 30, 36))
 				block(ctx, Vector3.new(W.X * 0.95, 0.3, 0.4), cf * CFrame.new(0, -W.Y * 0.45, -0.05), D.TrimColor) -- the sill is all that is left
@@ -371,9 +399,9 @@ end
 -- Roof: flat spots near the corners get the clutter that belongs to the style.
 local ROOF_KINDS: { [string]: { string } } = {
 	House = { "Dish", "Laundry", "Antenna", "Solar" },
-	Shop = { "AC", "AC", "Tank", "Antenna" },
-	Motel = { "AC", "Tank", "Laundry", "Dish", "AC" },
-	Tall = { "AC", "Tank", "Antenna", "Solar", "AC", "Dish" },
+	Shop = { "AC", "AC", "Solar", "Antenna" },
+	Motel = { "AC", "Solar", "Laundry", "Dish", "AC" },
+	Tall = { "AC", "Solar", "Antenna", "AC", "Dish" },
 	Shack = { "Tarp", "Antenna" },
 }
 
@@ -482,7 +510,7 @@ function Kit.Dress(b: Building, budget: number, keep: { Vector3 })
 	end
 	-- 2. A door frame on the street side when the ground floor is above the sea.
 	local doorU: number? = nil
-	if bottom + 8 > seaY + 1.5 and streetFace.width >= 10 then
+	if not b.loot and bottom + 8 > seaY + 1.5 and streetFace.width >= 10 then
 		local u = rng:NextNumber(-streetFace.width / 4, streetFace.width / 4)
 		local y0 = math.max(bottom, seaY - 0.5)
 		local mid = (y0 + bottom + 8) / 2
@@ -513,7 +541,7 @@ function Kit.Dress(b: Building, budget: number, keep: { Vector3 })
 		end
 	end
 	-- 5. Moss / rust streaks growing up from the waterline (low and wide, so they read as growth, not a sticker).
-	if bottom < seaY then
+	if bottom < seaY and not b.loot then
 		for _ = 1, rng:NextInteger(1, 3) do
 			local f = pick(rng, fs)
 			local u = rng:NextNumber(-f.width / 2 + 3, f.width / 2 - 3)
@@ -530,7 +558,7 @@ function Kit.Dress(b: Building, budget: number, keep: { Vector3 })
 		end
 	end
 	-- 6. One hanging thing: a tire fender on a rope, driftwood caught at the waterline, or (no flat roof) a dish on a wall.
-	if rng:NextNumber() < D.HangChance then
+	if rng:NextNumber() < D.HangChance and not b.loot then
 		local f = pick(rng, fs)
 		local u = rng:NextNumber(-f.width / 2 + 2.5, f.width / 2 - 2.5)
 		local what = rng:NextInteger(1, 3)

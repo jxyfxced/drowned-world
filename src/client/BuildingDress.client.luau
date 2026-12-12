@@ -49,6 +49,22 @@ local function lootNames(): { [string]: boolean }
 end
 local LOOT = lootNames()
 
+local NATURAL: { [Enum.Material]: boolean } = {
+	[Enum.Material.Grass] = true, [Enum.Material.Sand] = true, [Enum.Material.Rock] = true, [Enum.Material.Ground] = true,
+	[Enum.Material.Mud] = true, [Enum.Material.Slate] = true, [Enum.Material.Basalt] = true, [Enum.Material.Sandstone] = true,
+	[Enum.Material.LeafyGrass] = true, [Enum.Material.Limestone] = true, [Enum.Material.Water] = true, [Enum.Material.Glass] = true,
+}
+
+-- A single part that looks like a whole building: a solid upright block, not land, a rock, a slab or a deck.
+local function boxBuilding(p: BasePart): boolean
+	if not p:IsA("Part") or p.Shape ~= Enum.PartType.Block or p.Transparency >= 0.3 or NATURAL[p.Material] then
+		return false
+	end
+	local s = p.Size
+	return s.X >= 12 and s.Z >= 12 and s.Y >= 8 and math.max(s.X, s.Z) <= 90 and s.Y >= 0.3 * math.min(s.X, s.Z)
+		and p.Position.Y + s.Y / 2 > SEA_Y + 4
+end
+
 local function release(b: Building)
 	if b.dressed then
 		total -= #b.pieces
@@ -97,16 +113,14 @@ local function scanPlace(place: Instance, found: { [Instance]: Building })
 			add(inst, style or "Shop")
 			return
 		end
-		if style and (inst:IsA("Model") or inst:IsA("BasePart")) then
+		if style and inst:IsA("Model") then
 			add(inst, style)
 			return
 		end
-		if inst:IsA("Part") and inst.Shape == Enum.PartType.Block and inst.Transparency < 0.3 then
-			local s = inst.Size
-			if s.X >= 12 and s.Z >= 12 and s.Y >= 8 and inst.Position.Y + s.Y / 2 > SEA_Y + 4 then
-				add(inst, "Shop")
-				return
-			end
+		-- a loose part counts only when it is a building-shaped block (a "Roof" wedge or a rock is not a building)
+		if inst:IsA("BasePart") and boxBuilding(inst) then
+			add(inst, style or "Shop")
+			return
 		end
 		if depth < 4 then
 			for _, child in inst:GetChildren() do
@@ -125,7 +139,9 @@ local function rescan()
 	local town = workspace:FindFirstChild("TownView")
 	if town then
 		for _, place in town:GetChildren() do
-			scanPlace(place, found)
+			if place:IsA("Model") and place.Name ~= "BreakHole" then
+				scanPlace(place, found)
+			end
 		end
 	end
 	for _, inst in CollectionService:GetTagged("Building") do
@@ -149,9 +165,15 @@ local function markDirty()
 	dirty = true
 end
 
+-- Only places count: PlacesView also puts break-in holes and loot pop-ups in TownView (no rescan for those).
+local function onTownChild(c: Instance)
+	if c:IsA("Model") and c.Name ~= "BreakHole" then
+		dirty = true
+	end
+end
 local function watchTown(town: Instance)
-	town.ChildAdded:Connect(markDirty)
-	town.ChildRemoved:Connect(markDirty)
+	town.ChildAdded:Connect(onTownChild)
+	town.ChildRemoved:Connect(onTownChild)
 end
 local townNow = workspace:FindFirstChild("TownView")
 if townNow then
@@ -207,7 +229,7 @@ local function tryLine(b: Building, budget: number)
 	local best: Building? = nil
 	local bestGap = 22
 	for _, o in buildings do
-		if o ~= b and o.dressed then
+		if o ~= b then -- any neighbour, dressed or not: the same line for everyone, whatever was dressed first
 			local gap = Kit.Distance(o, b.cf.Position) - math.max(b.size.X, b.size.Z) / 2
 			if gap >= 5 and gap < bestGap then
 				best, bestGap = o, gap
@@ -287,6 +309,7 @@ local function step()
 		end
 		i -= 1
 	end
+	Kit.SetMeshCap(if half then math.floor(D.MeshTotal / 2) else D.MeshTotal)
 	local made = 0
 	for _, n in near do
 		if made >= D.NewPerCheck then
@@ -294,13 +317,22 @@ local function step()
 		end
 		local b = n.b
 		if not b.dressed and n.d <= range then
+			-- Out of pieces: take them back from the farthest dressed building that is farther than this one
+			-- (else walking on leaves the old buildings dressed and the new ones near you plain).
+			local j = #near
+			while cap - total < per and j > 0 and near[j].d > n.d do
+				if near[j].b.dressed then
+					release(near[j].b)
+				end
+				j -= 1
+			end
 			local budget = math.min(per, cap - total)
 			if budget < 6 then
 				break
 			end
 			Kit.Dress(b, budget, keepOutNear(b))
 			total += #b.pieces
-			if #b.pieces < budget then
+			if #b.pieces + 4 <= budget then -- room for the whole line (rope + 3 bits of washing)
 				tryLine(b, budget)
 			end
 			made += 1
