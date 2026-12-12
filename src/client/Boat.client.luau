@@ -1,12 +1,13 @@
 --!strict
 -- Boat hint (BoatService): while you sit in a crew boat, a small card at the bottom says how to drive and get out.
--- While you're going fast at land or a wall (boat attribute SlowDown, set by the server) a big red "Slow down!"
--- shows. Remotes.BoatCrash (server: you crashed) throws your own character with the velocity it sends: the
+-- While you're going fast at land or a wall (boat attribute SlowDown, set by the server) a red crash cue flashes at
+-- the top edge (the danger is ahead) with two tiny words (EdgeWarn; brother A 2026-12-11: no banners mid-screen). Remotes.BoatCrash (server: you crashed) throws your own character with the velocity it sends: the
 -- character's physics belong to your client, so the fling happens here. Damage was already done on the server.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local EdgeWarn = require(script.Parent:WaitForChild("EdgeWarn"))
 
 local player = Players.LocalPlayer
 
@@ -36,25 +37,13 @@ pad.PaddingTop = UDim.new(0, 4)
 pad.PaddingBottom = UDim.new(0, 4)
 pad.Parent = card
 
-local warnCard = Instance.new("TextLabel")
-warnCard.Name = "SlowDown"
-warnCard.AnchorPoint = Vector2.new(0.5, 0)
-warnCard.Position = UDim2.fromScale(0.5, 0.22)
-warnCard.Size = UDim2.fromOffset(280, 64)
-warnCard.BackgroundColor3 = Color3.fromRGB(220, 40, 40)
-warnCard.TextColor3 = Color3.new(1, 1, 1)
-warnCard.Font = Enum.Font.FredokaOne
-warnCard.TextScaled = true
-warnCard.Text = "⚠️ Slow down!"
-warnCard.Visible = false
-warnCard.Parent = gui
-local warnCorner = Instance.new("UICorner")
-warnCorner.CornerRadius = UDim.new(0, 16)
-warnCorner.Parent = warnCard
-local warnStroke = Instance.new("UIStroke")
-warnStroke.Thickness = 3
-warnStroke.Color = Color3.new(1, 1, 1)
-warnStroke.Parent = warnCard
+local function slowCue(on: boolean)
+	if on then
+		EdgeWarn.Show("BoatSlow", { icon = "💥", color = Color3.fromRGB(255, 60, 50), word = "Slow down" })
+	else
+		EdgeWarn.Hide("BoatSlow")
+	end
+end
 
 local boatConn: RBXScriptConnection? = nil
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
@@ -64,6 +53,7 @@ local driveAnim = Instance.new("Animation")
 driveAnim.AnimationId = Config.BOAT_DRIVE_ANIM
 
 local function watch(char: Model)
+	slowCue(false) -- a new body: not in a boat any more
 	local hum = char:WaitForChild("Humanoid") :: Humanoid
 	hum:GetPropertyChangedSignal("SeatPart"):Connect(function()
 		local seat = hum.SeatPart
@@ -74,10 +64,10 @@ local function watch(char: Model)
 			boatConn:Disconnect()
 			boatConn = nil
 		end
-		warnCard.Visible = false
+		slowCue(false)
 		if inBoat and boat then
 			local function show()
-				warnCard.Visible = boat:GetAttribute("SlowDown") == true
+				slowCue(boat:GetAttribute("SlowDown") == true)
 			end
 			boatConn = boat:GetAttributeChangedSignal("SlowDown"):Connect(show)
 			show()

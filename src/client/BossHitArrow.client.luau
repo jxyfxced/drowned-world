@@ -219,22 +219,10 @@ task.spawn(function()
 	end
 end)
 
--- New phase (landmark attribute Phase goes up): a long shake and a big "ANGRY!" in the middle of the screen.
+-- New phase (landmark attribute Phase goes up): a long shake, a red edge pulse and an angry cue at the screen edge on
+-- the boss's side (EdgeWarn; brother A 2026-12-11: no big words mid-screen, it was "ANGRY!").
 -- A helper steps in (landmark attribute HelperSaid): a speech card under the boss bar for a few seconds.
-local banner = Instance.new("TextLabel")
-banner.Name = "PhaseBanner"
-banner.AnchorPoint = Vector2.new(0.5, 0.5)
-banner.Position = UDim2.fromScale(0.5, 0.35)
-banner.Size = UDim2.fromScale(0.5, 0.14)
-banner.BackgroundTransparency = 1
-banner.Font = Enum.Font.FredokaOne
-banner.TextScaled = true
-banner.TextColor3 = RED
-banner.TextStrokeColor3 = Color3.fromRGB(255, 255, 255)
-banner.TextStrokeTransparency = 0
-banner.Text = ""
-banner.Visible = false
-banner.Parent = flashGui
+local EdgeWarn = require(script.Parent:WaitForChild("EdgeWarn"))
 
 local said = Instance.new("TextLabel")
 said.Name = "HelperSaid"
@@ -270,15 +258,17 @@ local function showSaid(text: string)
 	end)
 end
 
-local function angry()
+local function angry(m: Model)
 	shakeUntil = os.clock() + 1.2
-	banner.Text = "ANGRY!"
-	banner.Visible = true
-	banner.Size = UDim2.fromScale(0.2, 0.06)
-	TweenService:Create(banner, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Size = UDim2.fromScale(0.5, 0.14) }):Play()
-	task.delay(1.6, function()
-		banner.Visible = false
-	end)
+	EdgeWarn.Show("BossAngry", {
+		icon = "💢",
+		color = RED,
+		at = function(): Vector3?
+			return if m.Parent then m:GetPivot().Position else nil
+		end,
+		pulse = RED,
+		seconds = 2.5,
+	})
 end
 
 local function watch(m: Instance)
@@ -289,7 +279,7 @@ local function watch(m: Instance)
 	m:GetAttributeChangedSignal("Phase"):Connect(function()
 		local now = (m:GetAttribute("Phase") :: number?) or 1
 		if now > phase and m:GetAttribute("BossState") == "Fight" then
-			angry()
+			angry(m :: Model)
 		end
 		phase = now
 	end)

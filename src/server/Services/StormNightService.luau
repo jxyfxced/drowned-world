@@ -9,7 +9,7 @@
 -- A storm raft gets attribute "StormNight" = true; MimicService and AlienService skip such rafts that night.
 -- Players on it get attribute "StormNight" = true (StormNight.client draws rain, dark tint, lightning, rainbow).
 --
--- Remotes.StormNight is server -> client only: ("Bolt", position) / ("Rainbow", raftCore). Banners and wave splashes
+-- Remotes.StormNight is server -> client only: ("Bolt", position) / ("Rainbow", raftCore). Warning cues and wave splashes
 -- reuse Remotes.RandomEvent ("Warn"/"Start"/"Wave"/"End", "Storm") so they look like A-AI's storm event.
 --
 -- Server API:

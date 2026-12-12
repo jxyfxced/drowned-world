@@ -1,5 +1,7 @@
 --!strict
--- The Deep Lights (AlienService). A banner when a saucer comes for your raft; while its core is red and low ("Dip")
+-- The Deep Lights (AlienService). A glowing saucer cue at the screen edge on its side when one comes for your raft
+-- (EdgeWarn; turns red with a red pulse when it starts down: brother A 2026-12-11, no text banners mid-screen); while
+-- its core is red and low ("Dip")
 -- and in reach, V / a weapon click / the phone Hit button hits it (HudBus "AlienNear" -> MobileHud's Hit picks
 -- "AlienHit"). The server checks range, state and cooldown and does the damage.
 
@@ -11,12 +13,14 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local EdgeWarn = require(script.Parent:WaitForChild("EdgeWarn"))
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Alien") :: RemoteEvent
 local folder = workspace:WaitForChild("Aliens")
 local A = Config.ALIENS
 
+-- The reward line when it is driven off (a reward, not a warning: stays a short line near the top).
 local gui = Instance.new("ScreenGui")
 gui.Name = "AlienBanner"
 gui.ResetOnSpawn = false
@@ -78,6 +82,25 @@ local function hit()
 	end
 end
 
+local CYAN = Color3.fromRGB(110, 240, 255)
+local RED = Color3.fromRGB(255, 60, 60)
+local function saucerCue(m: Model, color: Color3, seconds: number, fresh: boolean)
+	EdgeWarn.Show("Alien", {
+		icon = "🛸",
+		color = color,
+		at = function(): Vector3?
+			if not m.Parent then
+				return nil
+			end
+			local core = m:FindFirstChild("Core")
+			return if core and core:IsA("BasePart") then core.Position else m:GetPivot().Position
+		end,
+		pulse = color,
+		sound = if fresh then "Alarm" else nil,
+		seconds = seconds,
+	})
+end
+
 local wasNear = false
 local lastTell: Model? = nil
 RunService.Heartbeat:Connect(function()
@@ -90,7 +113,9 @@ RunService.Heartbeat:Connect(function()
 	for _, m in folder:GetChildren() do
 		if m:GetAttribute("State") == "Tell" and lastTell ~= m then
 			lastTell = m
-			flash("👽 It's coming down! Hit the red light!", 3)
+			if m:IsA("Model") then
+				saucerCue(m, RED, 3, false)
+			end
 		elseif m:GetAttribute("State") ~= "Tell" and lastTell == m then
 			lastTell = nil
 		end
@@ -110,8 +135,11 @@ end)
 
 remote.OnClientEvent:Connect(function(action: string, a: any, b: any)
 	if action == "Arrive" then
-		flash("👽 A DEEP LIGHT! Guard your raft!", 4)
+		if typeof(a) == "Instance" and a:IsA("Model") then
+			saucerCue(a, CYAN, 5, true)
+		end
 	elseif action == "Hit" and a == true and b == "beaten" then
+		EdgeWarn.Hide("Alien")
 		flash(`👽 Driven off! +{A.Coins} 💰`, 3)
 	end
 end)

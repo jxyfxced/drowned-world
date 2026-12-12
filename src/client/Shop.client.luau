@@ -130,14 +130,41 @@ end)
 player:GetAttributeChangedSignal("MedkitUsed"):Connect(function()
 	bigPop("💊 Back up!", Color3.fromRGB(120, 255, 140))
 end)
+-- Raids (brother A 2026-12-11: no big warning text mid-screen): a raider-boat cue at the screen edge on the side the
+-- nearest raider is (top edge until one is close), a red edge pulse; the bell / horn come from AudioMix.
+local EdgeWarn = require(script.Parent:WaitForChild("EdgeWarn"))
+local function nearestRaider(): Vector3?
+	local folder = workspace:FindFirstChild("Mimics")
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not folder or not root or not root:IsA("BasePart") then
+		return nil
+	end
+	local me = (root :: BasePart).Position
+	local best: Vector3? = nil
+	local bestD = 400
+	for _, m in folder:GetChildren() do
+		if m:IsA("Model") and m:GetAttribute("Raider") == true then
+			local p = m:GetPivot().Position
+			local d = (p - me).Magnitude
+			if d < bestD then
+				bestD = d
+				best = p
+			end
+		end
+	end
+	return best
+end
+local function raidCue()
+	EdgeWarn.Show("Raid", { icon = "🚤", color = Color3.fromRGB(255, 80, 60), at = nearestRaider, topIfLost = true, pulse = Color3.fromRGB(220, 30, 30), seconds = 8 })
+end
 player:GetAttributeChangedSignal("RaidNight"):Connect(function() -- per crew (MimicService)
 	if player:GetAttribute("RaidNight") == true then
-		bigPop("⚠️ Raid! Guard the fire!", Color3.fromRGB(255, 90, 70))
+		raidCue()
 	end
 end)
 player:GetAttributeChangedSignal("DayRaid"):Connect(function()
 	if player:GetAttribute("DayRaid") == true then
-		bigPop("🚤 Raiders! Grab your weapon!", Color3.fromRGB(255, 90, 70))
+		raidCue()
 	end
 end)
 

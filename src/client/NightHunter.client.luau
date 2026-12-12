@@ -1,8 +1,9 @@
 --!strict
 -- Glowjaw, the night hunter (NightHunterService; story.md §4d). Draws each server part as a long dark eel-fish with a
 -- glowing lure on a stalk: yellow while it hunts, red when it is about to bite (the tell). Its body follows the head
--- like a snake. V / the mobile Hit button hits it when in reach. A health bar shows over it; a big warning shows when
--- it is after YOU.
+-- like a snake. V / the mobile Hit button hits it when in reach. A health bar shows over it. When it is after YOU:
+-- two glowing eyes at the screen edge on its side (EdgeWarn), a red pulse and a growl from where it is, and a fire
+-- cue pointing to the nearest light (brother A 2026-12-11: no big "Glowjaw sees you!" banner in the middle).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,6 +11,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local EdgeWarn = require(script.Parent:WaitForChild("EdgeWarn"))
+local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("NightHunter") :: RemoteEvent
 
 local player = Players.LocalPlayer
@@ -153,32 +156,87 @@ local function build(src: BasePart): Look
 	return { model = m, head = head, jaw = jaw, segs = segs, trail = trail, stalk = stalk, lure = lure, light = light, bar = bar, gui = gui }
 end
 
--- Warning across the top when it hunts you.
 local gui = Instance.new("ScreenGui")
 gui.Name = "NightHunter"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
-local warn = Instance.new("TextLabel")
-warn.AnchorPoint = Vector2.new(0.5, 0)
-warn.Position = UDim2.new(0.5, 0, 0, 70)
-warn.Size = UDim2.fromOffset(340, 40)
-warn.BackgroundColor3 = Color3.fromRGB(120, 20, 30)
-warn.BackgroundTransparency = 0.15
-warn.TextColor3 = Color3.new(1, 1, 1)
-warn.Font = Enum.Font.FredokaOne
-warn.TextScaled = true
-warn.Text = "👀 Glowjaw sees you! Go to the light!"
-warn.Visible = false
-warn.Parent = gui
-Instance.new("UICorner", warn).CornerRadius = UDim.new(0.3, 0)
-local stroke = Instance.new("UIStroke")
-stroke.Thickness = 3
-stroke.Color = Color3.fromRGB(60, 0, 10)
-stroke.Parent = warn
+
+-- When it hunts you (within NIGHT_HUNTER_EDGE.Banner studs): its eyes at the edge, and the way to the nearest light.
+local rafts = workspace:WaitForChild("Rafts")
+local function lightSpot(src: BasePart): () -> Vector3?
+	local cached: Vector3? = nil
+	local checked = -math.huge
+	return function(): Vector3?
+		local now = os.clock()
+		if now - checked < 0.5 then
+			return cached
+		end
+		checked = now
+		cached = nil
+		local name = src:GetAttribute("RaftName")
+		local raftInst = if typeof(name) == "string" then rafts:FindFirstChild(name) else nil
+		local rootInst = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not raftInst or not raftInst:IsA("Model") or not rootInst or not rootInst:IsA("BasePart") then
+			return nil
+		end
+		local raft = raftInst :: Model
+		local root = rootInst :: BasePart
+		local me = Vector3.new(root.Position.X, 0, root.Position.Z)
+		local best: Vector3? = nil
+		local bestGap = math.huge
+		for _, c in Light.Circles(raft) do
+			local centre = Vector3.new(c.centre.X, 0, c.centre.Z)
+			local off = me - centre
+			local gap = off.Magnitude - c.radius
+			if gap < bestGap then
+				bestGap = gap
+				best = centre + (if off.Magnitude > 0.1 then off.Unit else Vector3.zAxis) * c.radius * 0.5
+			end
+		end
+		if best then
+			if bestGap > 0 then -- (already in the light: nothing to point at)
+				cached = Vector3.new(best.X, root.Position.Y, best.Z)
+			end
+		else
+			-- no light at all (the fire is out): point at the campfire to light it again
+			for _, p in raft:GetChildren() do
+				if p:IsA("BasePart") and p:GetAttribute("PieceType") == "Hearth" then
+					cached = p.Position
+					break
+				end
+			end
+		end
+		return cached
+	end
+end
+local shownHunter: BasePart? = nil
+local function setHunted(src: BasePart?)
+	if src == shownHunter then
+		return
+	end
+	shownHunter = src
+	if src then
+		local hunter: BasePart = src
+		EdgeWarn.Show("Glowjaw", {
+			look = "Eyes",
+			color = Color3.fromRGB(255, 200, 70),
+			at = function(): Vector3?
+				return if hunter.Parent then hunter.Position else nil
+			end,
+			sound = "Growl",
+			pitch = 0.6,
+			pulse = Color3.fromRGB(200, 20, 30),
+		})
+		EdgeWarn.Show("GlowjawLight", { guide = true, icon = "🔥", color = Color3.fromRGB(255, 170, 60), at = lightSpot(hunter) })
+	else
+		EdgeWarn.Hide("Glowjaw")
+		EdgeWarn.Hide("GlowjawLight")
+	end
+end
 
 -- Danger edges (brother A 2026-12-10: "clearer vignette ... don't give it to the players until the monster's close"):
 -- four soft red-black edges that fade in only while Glowjaw hunts YOU and is within NIGHT_HUNTER_EDGE.Far, full at
--- .Near, and throb while it is about to bite. The banner above shows only inside .Banner studs.
+-- .Near, and throb while it is about to bite. The edge eyes above show only inside .Banner studs.
 local EDGE = Config.NIGHT_HUNTER_EDGE
 local edges: { Frame } = {}
 for _, side in { "Top", "Bottom", "Left", "Right" } do
@@ -208,10 +266,19 @@ local function setEdges(strength: number, dt: number)
 	end
 end
 
-local toast = warn:Clone()
+-- A small green reward line when it is driven off (a reward, not a warning).
+local toast = Instance.new("TextLabel")
+toast.AnchorPoint = Vector2.new(0.5, 0)
 toast.Position = UDim2.new(0.5, 0, 0, 116)
+toast.Size = UDim2.fromOffset(340, 40)
 toast.BackgroundColor3 = Color3.fromRGB(30, 110, 60)
+toast.BackgroundTransparency = 0.15
+toast.TextColor3 = Color3.new(1, 1, 1)
+toast.Font = Enum.Font.FredokaOne
+toast.TextScaled = true
+toast.Visible = false
 toast.Parent = gui
+Instance.new("UICorner", toast).CornerRadius = UDim.new(0.3, 0)
 local toastToken = 0
 local function showToast(text: string)
 	toastToken += 1
@@ -273,7 +340,7 @@ RunService.RenderStepped:Connect(function(dt)
 			views[src] = nil
 		end
 	end
-	local huntingMe = false
+	local huntingMe: BasePart? = nil
 	local danger = 0
 	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	for _, src in folder:GetChildren() do
@@ -291,7 +358,7 @@ RunService.RenderStepped:Connect(function(dt)
 		if src:GetAttribute("TargetId") == player.UserId and state ~= "Wait" and myRoot then
 			local d = (src.Position - myRoot.Position).Magnitude
 			if d <= EDGE.Banner then
-				huntingMe = true
+				huntingMe = src
 			end
 			local k = math.clamp((EDGE.Far - d) / (EDGE.Far - EDGE.Near), 0, 1)
 			if state == "Tell" then
@@ -378,7 +445,7 @@ RunService.RenderStepped:Connect(function(dt)
 			v.gui.Enabled = hp < max
 		end
 	end
-	warn.Visible = huntingMe
+	setHunted(huntingMe)
 	setEdges(if player:GetAttribute("InCutscene") ~= nil then 0 else danger, dt)
 	local near = nearest() ~= nil
 	if near ~= wasNear then

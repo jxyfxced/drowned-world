@@ -3,7 +3,8 @@
 -- Player attribute "StormNight" = true -> rain around the camera + a dark blue-grey tint (put back after).
 -- Remotes.StormNight (server -> client): ("Bolt", position) = a lightning strike on the sea + a white flash;
 -- ("Rainbow", raftCore) = a rainbow over the sea for Config.STORM_NIGHT.RainbowSeconds.
--- Banners and wave splashes come from RandomEvent.client (Remotes.RandomEvent "Storm").
+-- The storm's edge warning (storm-cloud cue + dark-blue edge pulse) and wave splashes come from RandomEvent.client
+-- (Remotes.RandomEvent "Storm").
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
