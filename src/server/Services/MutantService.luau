@@ -53,9 +53,7 @@ type Mutant = {
 	group: string?,
 	lift: number,
 	person: boolean,
-	walk: AnimationTrack?,
-	idle: AnimationTrack?,
-	slash: AnimationTrack?,
+	anims: { [string]: AnimationTrack }, -- person bodies: slot (C.Anims comment) -> its loaded track
 	strikeAt: number?,
 	wanderTo: Vector2?,
 	latched: Player?, -- a Biter hanging on this player's leg (state "Latch")
@@ -254,6 +252,38 @@ local function setState(m: Mutant, state: string, seconds: number?)
 	end
 end
 
+-- Person bodies get Studio AI moves (C.Anims): a shamble, an idle sway, a wind-up during the Tell, a strike, a
+-- flinch, a dizzy sit when beaten and a "come here" taunt. Played on the server Animator, so every player sees them.
+local ANIM_SLOTS = { "Walk", "Idle", "WindUp", "Attack", "Flinch", "Dizzy", "Taunt" }
+-- Studio AI clip ids that did not load on this server: later spawns use their Old clip straight away (no 5 s freeze)
+local deadClips: { [string]: boolean } = {}
+
+local function animSpec(m: Mutant, slot: string): any
+	local stageA = m.def.Anims
+	local lineDef = C.Lines[m.line] :: any
+	local lineA = lineDef and lineDef.Anims
+	local name = (stageA and stageA[slot]) or (lineA and lineA[slot]) or (if slot == "Attack" then "Swipe" else slot)
+	return (C.Anims :: any)[name]
+end
+
+-- Plays one slot's track (no-op if it is missing); speed defaults to the clip's Speed.
+local function playAnim(m: Mutant, slot: string, fade: number?, speed: number?): AnimationTrack?
+	local t = m.anims[slot]
+	if not t then
+		return nil
+	end
+	local spec = animSpec(m, slot)
+	t:Play(fade or 0.1, 1, speed or (spec and spec.Speed) or 1)
+	return t
+end
+
+local function stopAnim(m: Mutant, slot: string, fade: number?)
+	local t = m.anims[slot]
+	if t and t.IsPlaying then
+		t:Stop(fade or 0.15)
+	end
+end
+
 local function playAnims(m: Mutant)
 	if not m.person then
 		return
@@ -263,28 +293,50 @@ local function playAnims(m: Mutant)
 	if not animator then
 		return
 	end
-	local function load(id: string): AnimationTrack?
+	local function load(id: string, looped: boolean, priority: Enum.AnimationPriority): AnimationTrack?
 		local a = Instance.new("Animation")
 		a.AnimationId = "rbxassetid://" .. id
 		local ok, t = pcall(function()
 			return (animator :: Animator):LoadAnimation(a)
 		end)
 		if ok and t then
-			t.Looped = true
+			t.Looped = looped
+			t.Priority = priority
 			return t
 		end
 		return nil
 	end
-	m.walk = load(C.WalkAnim)
-	m.idle = load(C.IdleAnim)
-	m.slash = load(C.SlashAnim) -- an arm swing on the strike (Roblox's own R15 tool slash, free for every game)
-	if m.slash then
-		m.slash.Looped = false
-		m.slash.Priority = Enum.AnimationPriority.Action
+	for _, slot in ANIM_SLOTS do
+		local spec = animSpec(m, slot)
+		if spec then
+			local looped = slot == "Walk" or slot == "Idle"
+			local priority = if slot == "Walk" then Enum.AnimationPriority.Movement elseif slot == "Idle" then Enum.AnimationPriority.Idle else Enum.AnimationPriority.Action
+			local useOld = spec.Old ~= nil and deadClips[spec.Id] == true
+			local t = load(if useOld then spec.Old else spec.Id, looped, priority)
+			if t then
+				m.anims[slot] = t
+				-- a clip that never loads (e.g. not shared with this game) has Length 0: use the free Roblox one instead
+				if spec.Old and not useOld then
+					task.delay(C.AnimCheckSeconds, function()
+						if m.anims[slot] ~= t or t.Length > 0 or not m.model.Parent then
+							return
+						end
+						deadClips[spec.Id] = true
+						local old = load(spec.Old, looped, priority)
+						if old then
+							m.anims[slot] = old
+							if t.IsPlaying then
+								old:Play(0.2)
+							end
+						end
+						t:Stop(0)
+						t:Destroy()
+					end)
+				end
+			end
+		end
 	end
-	if m.idle then
-		m.idle:Play()
-	end
+	playAnim(m, "Idle")
 end
 
 -- A Soggy carries what the flood left in its hand (C.Weapons): pointing forward out of the fist like the players'
@@ -419,6 +471,7 @@ function MutantService.Spawn(line: string, stage: number, area: Area, group: str
 		group = group,
 		lift = 0,
 		person = person,
+		anims = {},
 		moving = false,
 	}
 	model.Name = "Mutant"
@@ -513,23 +566,39 @@ local function beat(m: Mutant, by: Player?)
 					d.Texture = "rbxasset://textures/face.png"
 				end
 			end
-			if m.idle then
-				m.idle:Play()
+			-- dizzy: it wobbles and plops down to sit, then sits a moment before it gets up and goes
+			for slot, t in m.anims do
+				if slot ~= "Dizzy" and t.IsPlaying then
+					t:Stop(0.15)
+				end
 			end
-			if m.walk then
-				m.walk:Stop()
+			local dizzy = m.anims.Dizzy
+			if dizzy then
+				dizzy:Play(0.15, 1, if dizzy.Length > 0 then dizzy.Length / C.DizzySeconds else 1)
 			end
 			say(model, C.TurnBackLines[rng:NextInteger(1, #C.TurnBackLines)])
-			task.wait(2.2)
+			if dizzy and dizzy.Length > 0 then
+				task.wait(C.DizzySeconds * 0.97)
+				if dizzy.IsPlaying then
+					dizzy:AdjustSpeed(0) -- hold the sitting pose
+				end
+				task.wait(C.DizzySitSeconds)
+				dizzy:Stop(0.4)
+			else
+				playAnim(m, "Idle")
+				task.wait(2.2)
+			end
+			if not model.Parent then
+				mutants[model] = nil
+				return
+			end
 			-- swims off: walks to the deck edge and sinks out of sight
 			local away = m.pos.Unit
 			if away ~= away or m.pos.Magnitude < 0.1 then
 				away = Vector2.new(1, 0)
 			end
 			m.yaw = math.atan2(-away.X, -away.Y)
-			if m.walk then
-				m.walk:Play()
-			end
+			playAnim(m, "Walk", 0.3)
 			for _ = 1, 20 do
 				m.pos += away * 0.5
 				m.lift -= 0.12
@@ -756,9 +825,8 @@ local function tick(dt: number)
 				end
 				m.strikeAt = now
 				m.model:SetAttribute("Strike", (m.model:GetAttribute("Strike") or 0) + 1) -- HitSounds: the whoosh
-				if m.slash then
-					m.slash:Play(0.05, 1, 1.6)
-				end
+				stopAnim(m, "WindUp", 0.05)
+				playAnim(m, "Attack", 0.05)
 				m.lastAttack = now
 				setState(m, if target then "Chase" else "Idle")
 			end
@@ -775,6 +843,13 @@ local function tick(dt: number)
 				m.yaw = math.atan2(-d.X, -d.Y)
 				if now - m.lastAttack >= C.AttackCooldown then
 					setState(m, "Tell", C.TellSeconds)
+					-- the wind-up: arm pulled back, leaning back, timed to end as it strikes
+					stopAnim(m, "Taunt")
+					stopAnim(m, "Flinch", 0.05)
+					local w = m.anims.WindUp
+					if w then
+						playAnim(m, "WindUp", 0.08, if w.Length > 0 then w.Length / C.TellSeconds else 1)
+					end
 				end
 			else
 				stepTo(m, g, m.def.Speed, dt)
@@ -792,14 +867,21 @@ local function tick(dt: number)
 			end
 		end
 		if m.person then
-			if m.walk and m.idle then
-				if m.moving and not m.walk.IsPlaying then
-					m.walk:Play()
-					m.idle:Stop()
-				elseif not m.moving and m.walk.IsPlaying then
-					m.walk:Stop()
-					m.idle:Play()
+			local walk, idle = m.anims.Walk, m.anims.Idle
+			if walk and idle then
+				if m.moving and not walk.IsPlaying then
+					walk:Play(0.2)
+					idle:Stop(0.2)
+					stopAnim(m, "Taunt")
+				elseif not m.moving and walk.IsPlaying then
+					walk:Stop(0.2)
+					idle:Play(0.2)
 				end
+			end
+			-- now and then, standing about with nobody close: a "come here" beckon
+			local taunt = m.anims.Taunt
+			if taunt and m.state == "Idle" and not m.moving and not taunt.IsPlaying and rng:NextNumber() < dt * C.TauntChance then
+				playAnim(m, "Taunt", 0.2)
 			end
 			place(m)
 		else
@@ -853,6 +935,10 @@ local function onRequest(player: Player, action: any, model: any)
 		beat(m, player)
 		requestEvent:FireClient(player, "Hit", true, "beaten")
 	else
+		if m.state ~= "Tell" then -- a short stagger back (not during the wind-up, so the red tell stays easy to read)
+			stopAnim(m, "Taunt", 0.05)
+			playAnim(m, "Flinch", 0.05)
+		end
 		requestEvent:FireClient(player, "Hit", true, "hit")
 	end
 end
