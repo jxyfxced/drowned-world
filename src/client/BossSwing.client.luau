@@ -145,7 +145,9 @@ local function bossOf(landmark: Model): Boss?
 	local limbs: { Limb } = {}
 	for _, name in { "Arm1", "Arm3", "Head", "Claw" } do
 		local inst = (if name == "Head" or name == "Claw" then body else landmark):FindFirstChild(name, true)
-		if inst and (inst:IsA("BasePart") or (inst:IsA("Model") and inst.PrimaryPart ~= nil)) then
+		-- Anchored only: moving a welded (unanchored) piece would drag its whole assembly (all of Iggy) with it.
+		local main = if inst and inst:IsA("Model") then inst.PrimaryPart elseif inst and inst:IsA("BasePart") then inst else nil
+		if inst and main and main.Anchored then
 			table.insert(limbs, { inst = inst, r = CFrame.identity })
 		end
 	end

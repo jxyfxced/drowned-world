@@ -217,7 +217,7 @@ local function same(a: CFrame, b: CFrame): boolean
 end
 
 -- A mover = one thing set each frame (Sal: his root part and his valve; the saucer: its whole model).
-type Mover = { inst: Instance, expect: CFrame? }
+type Mover = { inst: Instance, expect: CFrame?, rest: CFrame? }
 type Life = {
 	model: Model,
 	kind: string,
@@ -228,7 +228,7 @@ type Life = {
 	started: number,
 	hurtAt: number,
 	lastHp: number?,
-	flash: Highlight,
+	flash: Highlight?, -- the saucer only: CreatureHurt.client already flashes Big Sal (HoodBosses)
 	phase: number,
 	shoulder: Motor6D?,
 	elbow: Motor6D?,
@@ -260,6 +260,11 @@ local function track(m: Instance)
 	local model = m :: Model
 	local movers: { Mover } = {}
 	if kind == "Sal" then
+		-- Only the rigged Sal (a Humanoid). The plain-mesh fallback is wobbled by CreatureLife.client (HoodBosses):
+		-- two scripts posing the same parts would each take the other's move as the new rest and drift away.
+		if not model:FindFirstChildOfClass("Humanoid") then
+			return
+		end
 		local root = model.PrimaryPart
 		if not root then
 			return
@@ -272,15 +277,19 @@ local function track(m: Instance)
 	else
 		table.insert(movers, { inst = model })
 	end
-	local flash = Instance.new("Highlight")
-	flash.Name = "HitFlash"
-	flash.FillColor = Color3.new(1, 1, 1)
-	flash.FillTransparency = 0.35
-	flash.OutlineTransparency = 1
-	flash.DepthMode = Enum.HighlightDepthMode.Occluded
-	flash.Enabled = false
-	flash.Adornee = model
-	flash.Parent = model
+	local flash: Highlight? = nil
+	if kind ~= "Sal" then
+		local hl = Instance.new("Highlight")
+		hl.Name = "HitFlash"
+		hl.FillColor = Color3.new(1, 1, 1)
+		hl.FillTransparency = 0.35
+		hl.OutlineTransparency = 1
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.Enabled = false
+		hl.Adornee = model
+		hl.Parent = model
+		flash = hl
+	end
 	local shoulder = model:FindFirstChild("RightShoulder", true)
 	local elbow = model:FindFirstChild("RightElbow", true)
 	local core = model:FindFirstChild("Core")
@@ -360,18 +369,20 @@ local function updateLives(now: number)
 			end
 			life.lastHp = hp
 		end
-		local flashOn = now - life.hurtAt < L.FlashSeconds
-		if life.flash.Enabled ~= flashOn then
-			life.flash.Enabled = flashOn
+		local fl = life.flash
+		if fl then
+			local flashOn = now - life.hurtAt < L.FlashSeconds
+			if fl.Enabled ~= flashOn then
+				fl.Enabled = flashOn
+			end
 		end
 		-- rest poses (a server move since last frame = the new rest)
-		local restOf: { CFrame } = {}
-		for i, mv in life.movers do
+		for _, mv in life.movers do
 			local cur = pivotOf(mv.inst)
 			local exp = mv.expect
-			restOf[i] = if exp and same(cur, exp) then life.last:Inverse() * cur else cur
+			mv.rest = if exp and same(cur, exp) then life.last:Inverse() * cur else cur
 		end
-		local main = restOf[1]
+		local main = life.movers[1].rest or CFrame.identity
 		local far = (main.Position - cam).Magnitude > range
 		local up, pitch, forward, roll, shake = 0, 0, 0, 0, 0
 		local keys = life.keys
@@ -413,9 +424,9 @@ local function updateLives(now: number)
 				* CFrame.fromAxisAngle(fwd, math.rad(roll))
 				* CFrame.new(-base)
 		end
-		for i, mv in life.movers do
+		for _, mv in life.movers do
 			if mv.inst.Parent then
-				local posed = offset * restOf[i]
+				local posed = offset * (mv.rest or pivotOf(mv.inst))
 				if offset ~= CFrame.identity or life.last ~= CFrame.identity then
 					setPivot(mv.inst, posed)
 				end

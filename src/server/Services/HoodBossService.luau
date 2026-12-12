@@ -577,15 +577,16 @@ local function taunt(sal: Sal)
 end
 
 -- Health stages (BOSS_LIFE.Phases): at 66 % and 33 % he roars (no attack for RoarSeconds), then comes faster.
-local function checkStage(sal: Sal)
+local function checkStage(sal: Sal): boolean
 	local stage = BossKit.StageOf(sal.health / C.Health)
 	if stage <= sal.stage then
-		return
+		return false
 	end
 	sal.stage = stage
 	sal.model:SetAttribute("Stage", stage)
 	BossKit.Mood(sal.model, "Roar")
 	sal.nextAttack = math.max(sal.nextAttack, os.clock() + L.RoarSeconds + 0.6)
+	return true
 end
 
 local function reset(sal: Sal)
@@ -805,8 +806,7 @@ local function onRequest(player: Player, action: any)
 	HitMarkerService.Show(player, sal.valve.Position, damage)
 	remote:FireClient(player, "Hit", true, "hit")
 	if sal.health > 0 then
-		checkStage(sal)
-		if BossKit.ComboHit(sal.combo) then
+		if not checkStage(sal) and BossKit.ComboHit(sal.combo) then -- a roar wins over a stagger (like the others)
 			-- 3 in a row: he reels, the valve stays open longer and his next attack waits (BOSS_LIFE.Combo).
 			local CB = L.Combo
 			sal.openUntil += CB.ExtraOpen

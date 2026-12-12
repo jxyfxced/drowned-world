@@ -24,8 +24,11 @@ local L = Config.BOSS_LIFE
 
 local BossKit = {}
 
+-- Note (review 2026-12-11): nothing sets Dodging yet (there is no dodge roll). A future roll must set it on the
+-- SERVER only (with its own cooldown and a short window); a client-set attribute never reaches the server.
 function BossKit.CanHurt(humanoid: Humanoid): boolean
-	local player = Players:GetPlayerFromCharacter(humanoid.Parent)
+	local char = humanoid.Parent
+	local player = if char and char:IsA("Model") then Players:GetPlayerFromCharacter(char) else nil
 	return not (player ~= nil and player:GetAttribute("Dodging") == true)
 end
 
