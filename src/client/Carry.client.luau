@@ -125,6 +125,11 @@ local function refreshSack()
 	sackTag.Adornee = head
 	sackTag.Enabled = sackOut() and head ~= nil
 	unsackButton.Visible = sackOut() and n > 0 and held == nil and HudBus.IsTouch()
+	-- 📤 sits where the 🎒 Store button does (right of the tool bar; they never show together): at its old corner spot
+	-- it sat on the jump button and the Run / Grab arc on tablets.
+	unsackButton.AnchorPoint = Vector2.new(0.5, 1)
+	unsackButton.Position = UDim2.new(0.5, 230, 1, -20)
+	unsackButton.Size = UDim2.fromOffset(80, 80)
 end
 player:GetAttributeChangedSignal("SackCount"):Connect(refreshSack)
 player:GetAttributeChangedSignal("SackMax"):Connect(refreshSack)
@@ -330,9 +335,16 @@ local function bag()
 	end
 end
 dropButton.Activated:Connect(letGo)
+-- "Drop" is also the controller's B (PadMap): with empty hands it grabs the nearest loose thing instead, so a
+-- controller can grab while R2 fishes / chops (brother A 2026-12-11: "the action button near grabbables blocks fishing").
 HudBus.RegisterAction("Drop", function(down: boolean)
-	if down then
+	if not down then
+		return
+	end
+	if held then
 		letGo()
+	elseif HudBus.IsGamepad() then
+		HudBus.Action("Grab", true)
 	end
 end)
 bagButton.Activated:Connect(bag)

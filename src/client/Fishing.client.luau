@@ -19,6 +19,12 @@ local FishMotion = require(Shared:WaitForChild("FishMotion"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("FishingRequest") :: RemoteEvent
 
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
+-- The use key in the status words: E on PC, the trigger on a controller, nothing on a phone (the big button says it).
+local function withKey(text: string, fmt: string): string
+	local k = KeyHint.Text(Enum.KeyCode.E, Enum.KeyCode.ButtonR2)
+	return if k then text .. fmt:format(k) else text
+end
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -353,7 +359,7 @@ requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any
 				Audio.Play("Plop")
 			end)
 			state = "Waiting"
-			setStatus("Waiting for a bite...  (E: reel in)")
+			setStatus(withKey("Waiting for a bite...", "  (%s: reel in)"))
 		else
 			state = "Idle"
 			setStatus("Can't cast: " .. tostring(b), 1.6)
@@ -361,7 +367,7 @@ requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any
 	elseif kind == "Bite" then
 		Audio.Play("Nibble")
 		state = "Bite"
-		setStatus("! BITE !  Press E / click")
+		setStatus(withKey("! BITE !", "  Press %s"))
 		status.TextColor3 = Color3.fromRGB(255, 120, 90)
 	elseif kind == "Hook" then
 		if not a and b ~= "no bite yet" then
@@ -371,7 +377,7 @@ requestEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any
 		Audio.Play("Reel")
 		state = "Reeling"
 		status.TextColor3 = Color3.fromRGB(235, 245, 255)
-		setStatus("Reel! Hold E / mouse to lift the zone")
+		setStatus(withKey("Reel!", " Hold %s to lift the zone"))
 		reel = {
 			pattern = a.pattern,
 			zone = a.zone,

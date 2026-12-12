@@ -10,7 +10,8 @@
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
+
+local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -83,14 +84,15 @@ for _, d in workspace:GetDescendants() do
 end
 workspace.DescendantAdded:Connect(custom)
 
+-- The text in the bubble: a hand on a phone (the bubble is the button), the key letter on PC (KeyHint). A controller
+-- gets Roblox's own button picture instead (padGlyph below); this text is only its fallback.
 local function keyText(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType): string
 	if inputType == Enum.ProximityPromptInputType.Touch then
 		return "👆"
 	elseif inputType == Enum.ProximityPromptInputType.Gamepad then
 		return (prompt.GamepadKeyCode.Name:gsub("^Button", ""))
 	end
-	local name = prompt.KeyboardKeyCode.Name
-	return if #name <= 2 then name else UserInputService:GetStringForKeyCode(prompt.KeyboardKeyCode)
+	return KeyHint.KeyText(prompt.KeyboardKeyCode)
 end
 
 local shown: { [ProximityPrompt]: BillboardGui } = {}
@@ -147,6 +149,29 @@ ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt, inp
 	bubble.Text = keyText(prompt, inputType)
 	bubble.ZIndex = 2
 	bubble.Parent = holder
+	-- Controller: the real button picture inside the bubble; it follows a switch between keyboard and controller
+	-- while the prompt is up (a phone prompt keeps its hand: it is tapped).
+	local padGlyph = Instance.new("ImageLabel")
+	padGlyph.Name = "Pad"
+	padGlyph.BackgroundTransparency = 1
+	padGlyph.AnchorPoint = Vector2.new(0.5, 0.5)
+	padGlyph.Position = UDim2.fromScale(0.5, 0.5)
+	padGlyph.Size = UDim2.fromScale(0.8, 0.8)
+	padGlyph.ScaleType = Enum.ScaleType.Fit
+	padGlyph.ZIndex = 3
+	padGlyph.Visible = false
+	padGlyph.Parent = bubble
+	local stopWatch = KeyHint.Watch(function()
+		if touch then
+			return
+		end
+		local mode = KeyHint.Mode()
+		local img = if mode == "Gamepad" then KeyHint.PadImage(prompt.GamepadKeyCode) else ""
+		padGlyph.Image = img
+		padGlyph.Visible = img ~= ""
+		bubble.Text = if img ~= "" then ""
+			else keyText(prompt, if mode == "Gamepad" then Enum.ProximityPromptInputType.Gamepad else Enum.ProximityPromptInputType.Keyboard)
+	end)
 	local round = Instance.new("UICorner")
 	round.CornerRadius = UDim.new(0.5, 0)
 	round.Parent = bubble
@@ -241,6 +266,7 @@ ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt, inp
 		c2:Disconnect()
 		c3:Disconnect()
 		c4:Disconnect()
+		stopWatch()
 	end)
 	gui.Parent = playerGui
 	shown[prompt] = gui

@@ -145,7 +145,7 @@ end)
 -- The trigger chip -------------------------------------------------------------------------------------
 
 local MAIN: { [string]: string } = {
-	Chop = "🪓 Chop", Hit = "⚔️ Hit", Hook = "🥅 Throw", Drop = "👐 Drop", Grab = "✊ Grab",
+	Eat = "🍽 Eat", Chop = "🪓 Chop", Hit = "⚔️ Hit", Hook = "🥅 Throw", Drop = "👐 Drop", Grab = "✊ Grab",
 }
 local FISH: { [string]: string } = { Idle = "🎣 Fish", Waiting = "🎣 Reel", Bite = "❗ HOOK!", Reeling = "🎣 Hold" }
 
@@ -187,23 +187,20 @@ end
 -- Bottom-right corner, beside the tool bar (brother A 2026-12-11: on a phone with a controller the chip at -150 rode up
 -- over the Backpack button and the counters; the menu buttons are a row at the top now).
 local mainChip, mainText, mainImg = chip("Main", -18)
-local helpChip, helpText, helpImg = chip("Help", -96)
-helpText.Text = "🎮 Controls"
+-- Second chip: B grabs a loose thing in reach while R2 does your tool (Carry.client "Drop" grabs with empty hands).
+local helpChip, helpText, helpImg = chip("Grab", -96)
+helpText.Text = "✊ Grab"
 
 -- Roblox's own picture of the button on the controller in your hands (Xbox or PlayStation look).
+local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
 local function glyph(img: ImageLabel, key: Enum.KeyCode)
-	local ok, id = pcall(function()
-		return UserInputService:GetImageForKeyCode(key)
-	end)
-	img.Image = if ok and id then id else ""
+	img.Image = KeyHint.PadImage(key)
 end
 
-local helpUntil = 0 -- the Controls chip shows for a while after you pick up a controller
 local function onPreferred()
 	if HudBus.IsGamepad() then
 		glyph(mainImg, Enum.KeyCode.ButtonR2)
-		glyph(helpImg, Enum.KeyCode.DPadLeft)
-		helpUntil = os.clock() + 12
+		glyph(helpImg, Enum.KeyCode.ButtonB)
 	end
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(onPreferred)
@@ -228,7 +225,8 @@ task.spawn(function()
 		end
 		mainChip.Visible = text ~= nil
 		mainText.Text = text or ""
-		helpChip.Visible = false -- Controls open only from ⚙️ Settings now (brother A 2026-12-11)
+		helpChip.Visible = pad and HudBus.GetState("GrabNear") == true and player:GetAttribute("Carrying") == nil
+			and HudBus.GetState("Building") ~= true and text ~= nil and HudBus.MainAction() ~= "Grab"
 	end
 end)
 

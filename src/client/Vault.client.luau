@@ -282,7 +282,9 @@ local function jumpWord(): string
 	if pref == Enum.PreferredInput.Touch then
 		return "Sprint + ⤴"
 	elseif pref == Enum.PreferredInput.Gamepad then
-		return "Ⓐ"
+		-- the jump button's own name on this controller ("A" on Xbox, "×" on PlayStation; KeyHint / PadMap)
+		local PadMap = require(script.Parent:WaitForChild("PadMap")) :: any
+		return PadMap.Short(Enum.KeyCode.ButtonA)
 	end
 	return "W + Space"
 end

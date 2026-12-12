@@ -55,12 +55,8 @@ for _, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string, Ic
 	end
 end
 table.insert(TOOLS, { Name = "Food", Icon = "🍲", Label = "Food", Key = Enum.KeyCode.Zero, Needs = "HandFoodCount", Count = true })
-local KEY_TEXT: { [Enum.KeyCode]: string } = {
-	[Enum.KeyCode.One] = "1", [Enum.KeyCode.Two] = "2", [Enum.KeyCode.Three] = "3",
-	[Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6", [Enum.KeyCode.Seven] = "7", [Enum.KeyCode.Eight] = "8", [Enum.KeyCode.Nine] = "9", [Enum.KeyCode.Zero] = "0", [Enum.KeyCode.Q] = "Q",
-}
-
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
 local SLOT = 64
 local GAP = 8
 local DARK = Color3.fromRGB(25, 25, 31)
@@ -85,6 +81,14 @@ list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 list.Padding = UDim.new(0, GAP)
 list.SortOrder = Enum.SortOrder.LayoutOrder
 list.Parent = bar
+
+-- Controller: the bumper pictures at the bar's two ends (L1 = last tool, R1 = next tool; PadMap.NORMAL). Hidden on
+-- PC and phones, and then the list skips them.
+for _, end_ in { { Pad = Enum.KeyCode.ButtonL1, Order = -1 }, { Pad = Enum.KeyCode.ButtonR1, Order = 1000 } } do
+	local f = KeyHint.Chip(bar, nil, end_.Pad, 36, 14).Frame
+	f.Size = UDim2.fromOffset(36, SLOT)
+	f.LayoutOrder = end_.Order
+end
 
 type Slot = { tool: Tool, button: TextButton, stroke: UIStroke, count: TextLabel? }
 local slots: { Slot } = {}
@@ -170,13 +174,9 @@ for i, tool in TOOLS do
 	local cap = Instance.new("UITextSizeConstraint")
 	cap.MaxTextSize = 15
 	cap.Parent = label
-	local key = Instance.new("TextLabel")
-	key.BackgroundTransparency = 1
-	key.Position = UDim2.fromOffset(5, 2)
-	key.Size = UDim2.fromOffset(12, 12)
-	key.Text = KEY_TEXT[tool.Key] or ""
-	key.Parent = button
-	UiTheme.Text(key, 12)
+	-- The number key in the corner on PC only: a controller steps through the slots with the bumpers (their pictures sit
+	-- at the bar's ends), a phone taps the slot (KeyHint).
+	KeyHint.Chip(button, tool.Key, nil, 14, 12).Frame.Position = UDim2.fromOffset(4, 1)
 	button.Activated:Connect(function()
 		selectTool(tool.Name)
 	end)
