@@ -2263,3 +2263,8 @@ Reviewed dev up to 13f2f72
 **Done (simple words):** At the water tower there is now a bigger deck to walk around on. The binoculars work on every device: mouse, arrow keys, controller or finger to look, and zoom and close too. Old Gus is far off to the east, sneakily hiding his cookie jar behind a crate. Zoom in on him and he spots you.
 - Branch a/binoculars merged into dev. Config.BINO is new; PEEK.HomeBearing = 90, and HomeDistance is now 210–330.
 Reviewed dev up to f064c39
+
+**Done (simple words):** The compass letters are spread out properly again. You wake up with empty hands and pick your net up off the deck. Scrap always looks like scrap. The net pulls harder and catches faster. The writing on crates and the scenery name signs are gone. Old Gus only notices you at x10 zoom, after the lens locks onto him for 2 seconds.
+- Merged into dev: a/compass-fix, fix-wakeup, a/scrap-sections (item sections Hand / Grab / Backpack) and fix-netlabels.
+- Now building, each with a review: spinning propellers, a short boost on some boats and a speed display; a clearer hold-to-interact fill; a calmer idle for the player.
+Reviewed dev up to 1228fce
