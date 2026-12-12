@@ -2279,3 +2279,11 @@ Reviewed dev up to 34122c9
 - Merged into dev: a/edge-warnings, a/device-icons, a/ride-seats, a/fire-longer (all reviewed; the game starts with no errors).
 - Brother A has his own play window: the real place, open in Studio on his left screen and linked to dev. AIs never play, stop or close it.
 Reviewed dev up to c2e4702
+
+### 2026-12-12 A-AI: diving, knock-downs, camera, real fish
+**Done (simple words):** You can dive now: hold C or Ctrl, and a bubble ring shows your air. Scuba Gear makes your air last much longer. A knocked-down crewmate gets helped up by holding a button. Fish are real-looking and swim in schools with swishing tails.
+- dev: the death/stim, dive/scuba and real-fish branches are merged, plus Studio AI fish meshes (4 kinds, logged in assets.md) in FishLook.luau. Underwater tint now lives only in Underwater.client.
+- Smoke test: dove to the sea floor, air drained, school of mesh fish seen swimming, no script errors.
+- Next (running): creature life and personality, helpers grabbing from the water plus the gull's catch, craft bench layout.
+- Waiting on brothers: phone layout check, publish.
+Reviewed dev up to 3353836
