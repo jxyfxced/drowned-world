@@ -111,11 +111,11 @@ local function bob(part: BasePart, height: number)
 	TweenService:Create(part, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { CFrame = up }):Play()
 end
 
-local function label(parent: Instance, text: string, color: Color3, offsetY: number, maxDistance: number)
+local function label(parent: Instance, text: string, color: Color3, offsetY: number, maxDistance: number, width: number?)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Marker"
 	gui.AlwaysOnTop = true
-	gui.Size = UDim2.fromOffset(150, 40)
+	gui.Size = UDim2.fromOffset(width or 150, 40)
 	gui.StudsOffset = Vector3.new(0, offsetY, 0)
 	gui.MaxDistance = maxDistance
 	gui:SetAttribute("KeepBox", true) -- UiStyle leaves our label box alone (A-AI lesson)
@@ -348,7 +348,7 @@ function TreasureBottleService.Spawn(raft: Model): boolean
 	light.Range = 10
 	light.Parent = bottle
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Mist")).Add(bottle, Color3.fromRGB(200, 255, 220)) -- mist, not sparkles (brother A 2026-12-10)
-	label(bottle, "🍾", Color3.fromRGB(200, 255, 220), 3, T.BottleMarkerDistance)
+	label(bottle, "🍾", Color3.fromRGB(200, 255, 220), 3, T.BottleMarkerDistance, 44) -- icon-sized box, not a wide empty pill
 	bottle.Parent = folder
 	bob(bottle, 0.3)
 	prompt(bottle, "Read", "Message in a bottle", 0.5, function(player)
