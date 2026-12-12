@@ -24,6 +24,11 @@
 --              if Config.BOSS_HITS_RAFT: bosses don't raid).
 --              The arm then stays in the deck BOSS1_STUCK_SECONDS with its fuse box open (the weak spot).
 --   Halftime - 2–3 night mimics come out of the water at the BossSpawn parts (MimicService.SpawnAt).
+--   Wave     - (phase 2+) a red circle fills in the middle of the deck, then a water ring spreads out: jump it.
+-- Alive fights (2026-12-11, Config.BOSS_LIFE, server/BossKit.luau): every red warning fills up (BossLife.client); a new
+-- phase = a roar beat (landmark Mood "Roar", no attack for RoarSeconds) then shorter gaps (PhaseSpeed); between attacks
+-- a taunt (Mood "Taunt"); 3 hits in a row on the open spot = Mood "Stagger" + the spot stays open ExtraOpen s longer.
+-- Nobody whose attribute Dodging is true (the dodge roll) is ever hurt or grabbed.
 -- Win: every fuse box broken. Lose: nobody in the fight is alive; the boss sinks, players respawn at
 -- BOSS_WAKE_HEALTH and the boss comes back after BOSS_RETRY_SECONDS.
 --
@@ -64,6 +69,7 @@ local MimicService = require(Services:WaitForChild("MimicService"))
 local RaftService = require(Services:WaitForChild("RaftService"))
 local SaveService = require(Services:WaitForChild("SaveService"))
 local ShipsLogService = require(Services:WaitForChild("ShipsLogService"))
+local BossKit = require((Services.Parent :: Instance):WaitForChild("BossKit")) -- alive fights: tells, moods, combos (Config.BOSS_LIFE)
 
 type Fuse = {
 	part: BasePart,
@@ -94,6 +100,9 @@ type Fight = {
 	body: Model?, -- the boss's moving body (Config.BOSSES[id].Body), moved by the server
 	bodyHome: CFrame?, -- the body's fight spot, relative to the anchor
 	tongue: { tip: BasePart, line: BasePart, target: Player?, root: BasePart?, hits: number }?,
+	combo: BossKit.Combo, -- hits in a row on the open weak spot (3 = a big stagger)
+	bonus: number, -- extra seconds the open weak spot stays open (a stagger adds BOSS_LIFE.Combo.ExtraOpen)
+	pauseUntil: number, -- os.clock(): no new attack before this (a roar or a stagger)
 }
 
 local BossService = {}
@@ -164,8 +173,12 @@ local function running(fight: Fight): boolean
 	return fights[fight.raft] == fight and fight.state == "Fight" and fight.raft.Parent ~= nil
 end
 
-local function makeTelegraph(fight: Fight, size: Vector3, cframe: CFrame, shape: Enum.PartType): BasePart
+-- tell = seconds until the attack lands: the red warning fills up over that time (BossKit.Tell, BossLife.client).
+local function makeTelegraph(fight: Fight, size: Vector3, cframe: CFrame, shape: Enum.PartType, tell: number?): BasePart
 	local part = Instance.new("Part")
+	if tell then
+		BossKit.Tell(part, tell)
+	end
 	part.Name = "BossTelegraph"
 	part.Shape = shape
 	part.Size = size
@@ -290,6 +303,9 @@ local function say(fight: Fight, moment: string)
 end
 
 local function hurt(fight: Fight, humanoid: Humanoid, amount: number)
+	if not BossKit.CanHurt(humanoid) then
+		return -- mid dodge roll: it missed
+	end
 	local was = humanoid.Health
 	GearService.Hurt(humanoid, amount)
 	if was > 0 and humanoid.Health <= 0 then
@@ -309,7 +325,8 @@ local function sweep(fight: Fight)
 		return
 	end
 	local radius = Config.BOSS1_SWEEP_RADIUS
-	local circle = makeTelegraph(fight, Vector3.new(0.2, radius * 2, radius * 2), circleCFrame(root.Position), Enum.PartType.Cylinder)
+	local circle = makeTelegraph(fight, Vector3.new(0.2, radius * 2, radius * 2), circleCFrame(root.Position), Enum.PartType.Cylinder,
+		Config.BOSS1_SWEEP_TRACK_SECONDS + math.max(Config.BOSS_TELEGRAPH_SECONDS - Config.BOSS1_SWEEP_TRACK_SECONDS, 0.6))
 	local spot = root.Position
 	local t = 0
 	while t < Config.BOSS1_SWEEP_TRACK_SECONDS and running(fight) do
@@ -414,7 +431,8 @@ local function slam(fight: Fight)
 		fight,
 		Vector3.new(Config.BOSS1_SLAM_WIDTH, 0.2, math.max((b - a).Magnitude, 1)),
 		CFrame.lookAt((a + b) / 2, b),
-		Enum.PartType.Block
+		Enum.PartType.Block,
+		Config.BOSS_TELEGRAPH_SECONDS
 	)
 	-- Wind-up: the arm leans back a little while the strip shows.
 	local back = about * CFrame.fromAxisAngle(if axis.Magnitude > 1e-4 then axis.Unit else Vector3.xAxis, -math.rad(12)) * about:Inverse() * home
@@ -451,8 +469,10 @@ local function slam(fight: Fight)
 	-- Stuck: the fuse box is open.
 	fuse.open = true
 	setGlow(fuse, true)
+	BossKit.ComboReset(fight.combo)
+	fight.bonus = 0
 	local t = 0
-	while t < Config.BOSS1_STUCK_SECONDS and running(fight) and not fuse.broken do
+	while t < Config.BOSS1_STUCK_SECONDS + fight.bonus and running(fight) and not fuse.broken do
 		t += task.wait(0.1)
 	end
 	fuse.open = false
@@ -482,7 +502,7 @@ local function halftime(fight: Fight)
 	for i = 1, n do
 		local at = if #spots > 0 then spots[(i - 1) % #spots + 1] else nil
 		local pos = at or (core + Vector3.new(math.cos(i * 2.1), 0, math.sin(i * 2.1)) * Config.MIMIC_SPAWN_DISTANCE * 0.5)
-		table.insert(rings, { pos = pos, part = makeTelegraph(fight, Vector3.new(0.2, 8, 8), circleCFrame(pos), Enum.PartType.Cylinder) })
+		table.insert(rings, { pos = pos, part = makeTelegraph(fight, Vector3.new(0.2, 8, 8), circleCFrame(pos), Enum.PartType.Cylinder, Config.BOSS_TELEGRAPH_SECONDS) })
 	end
 	task.wait(Config.BOSS_TELEGRAPH_SECONDS)
 	for _, ring in rings do
@@ -569,8 +589,10 @@ local function puff(fight: Fight)
 	end
 	fight.landmark:SetAttribute("Attack", "Puff")
 	fight.landmark:SetAttribute("AttackAt", workspace:GetServerTimeNow())
+	BossKit.ComboReset(fight.combo)
+	fight.bonus = 0
 	local t = 0
-	while t < IG.PuffSeconds and running(fight) and not fuse.broken do
+	while t < IG.PuffSeconds + fight.bonus and running(fight) and not fuse.broken do
 		t += task.wait(0.1)
 	end
 	fuse.open = false
@@ -592,7 +614,7 @@ local function tailSweep(fight: Fight)
 	local y = deckTop()
 	local mid = Vector3.new(core.X, y + 0.1, core.Z)
 	local a, b = mid - side * reach, mid + side * reach
-	local strip = makeTelegraph(fight, Vector3.new(IG.TailWidth, 0.2, reach * 2), CFrame.lookAt(mid, b), Enum.PartType.Block)
+	local strip = makeTelegraph(fight, Vector3.new(IG.TailWidth, 0.2, reach * 2), CFrame.lookAt(mid, b), Enum.PartType.Block, Config.BOSS_TELEGRAPH_SECONDS)
 	task.wait(Config.BOSS_TELEGRAPH_SECONDS)
 	removeTelegraph(fight, strip)
 	if not running(fight) then
@@ -650,7 +672,7 @@ local function clawSnap(fight: Fight)
 	local toTarget = flat(root.Position - start)
 	local aim = if toTarget.Magnitude > 1 then toTarget.Unit else -dir
 	local a, b = start, start + aim * IG.ClawLength
-	local strip = makeTelegraph(fight, Vector3.new(IG.ClawWidth, 0.2, IG.ClawLength), CFrame.lookAt((a + b) / 2, b), Enum.PartType.Block)
+	local strip = makeTelegraph(fight, Vector3.new(IG.ClawWidth, 0.2, IG.ClawLength), CFrame.lookAt((a + b) / 2, b), Enum.PartType.Block, Config.BOSS_TELEGRAPH_SECONDS)
 	local home = homeOf(fight)
 	task.spawn(moveArm, body, home + dir * 3, Config.BOSS_TELEGRAPH_SECONDS * 0.8) -- wind-up: leans back
 	task.wait(Config.BOSS_TELEGRAPH_SECONDS)
@@ -714,7 +736,8 @@ local function tongueGrab(fight: Fight)
 	end
 	say(fight, "Attack")
 	local radius = IG.TongueRadius
-	local circle = makeTelegraph(fight, Vector3.new(0.2, radius * 2, radius * 2), circleCFrame(root.Position), Enum.PartType.Cylinder)
+	local circle = makeTelegraph(fight, Vector3.new(0.2, radius * 2, radius * 2), circleCFrame(root.Position), Enum.PartType.Cylinder,
+		IG.TongueTrack + math.max(Config.BOSS_TELEGRAPH_SECONDS - IG.TongueTrack, 0.6))
 	local spot = root.Position
 	local t = 0
 	while t < IG.TongueTrack and running(fight) do
@@ -761,8 +784,9 @@ local function tongueGrab(fight: Fight)
 		t += task.wait()
 		stretch(from:Lerp(aimAt, math.clamp(t / 0.25, 0, 1)))
 	end
-	local r = aliveRoot(target)
+	local r, rHum = aliveRoot(target)
 	local caught = r ~= nil and running(fight) and (flat(r.Position) - flat(spot)).Magnitude <= radius + 1 and math.abs(r.Position.Y - aimAt.Y) < 8
+		and rHum ~= nil and BossKit.CanHurt(rHum) -- a dodge roll slips the tongue
 	if not caught or not r then
 		t = 0
 		while t < 0.3 and tip.Parent do
@@ -817,7 +841,7 @@ local function towerShake(fight: Fight)
 	end
 	local rings = {}
 	for _, at in spots do
-		table.insert(rings, makeTelegraph(fight, Vector3.new(0.2, IG.ShakeRadius * 2, IG.ShakeRadius * 2), circleCFrame(at), Enum.PartType.Cylinder))
+		table.insert(rings, makeTelegraph(fight, Vector3.new(0.2, IG.ShakeRadius * 2, IG.ShakeRadius * 2), circleCFrame(at), Enum.PartType.Cylinder, Config.BOSS_TELEGRAPH_SECONDS))
 	end
 	if body then
 		task.spawn(function()
@@ -947,6 +971,9 @@ local function setPhase(fight: Fight)
 	fight.phase = phase
 	fight.landmark:SetAttribute("Phase", phase)
 	if phase >= 2 then
+		-- The roar beat (Config.BOSS_LIFE): it rears up and roars, no attack for RoarSeconds, then it comes faster.
+		BossKit.Mood(fight.landmark, "Roar")
+		fight.pauseUntil = math.max(fight.pauseUntil, os.clock() + Config.BOSS_LIFE.RoarSeconds)
 		say(fight, "Comeback")
 		task.delay(1.5, function()
 			if running(fight) then
@@ -966,7 +993,56 @@ local function setPhase(fight: Fight)
 	end
 end
 
+-- The Scoreboard's sea slam (Config.BOSS1_WAVE): a red circle fills in the middle of the deck, then a water ring
+-- spreads out over the raft. Players on the deck when it passes them are hit; jumping (or a dodge roll) clears it.
+local function wave(fight: Fight)
+	local W = Config.BOSS1_WAVE
+	say(fight, "Attack")
+	local core = coreOf(fight.raft)
+	local y = deckTop()
+	local tell = makeTelegraph(fight, Vector3.new(0.2, W.TellSize, W.TellSize), circleCFrame(core), Enum.PartType.Cylinder, Config.BOSS_TELEGRAPH_SECONDS)
+	task.wait(Config.BOSS_TELEGRAPH_SECONDS)
+	removeTelegraph(fight, tell)
+	if not running(fight) then
+		return
+	end
+	local centre = Vector3.new(core.X, y + 0.3, core.Z)
+	BossKit.Wave(fight.landmark, centre, W.Radius, W.Seconds)
+	local hit: { [Player]: boolean } = {}
+	local t = 0
+	while t < W.Seconds and running(fight) do
+		t += task.wait()
+		local r = W.Radius * math.clamp(t / W.Seconds, 0, 1)
+		for _, p in fighters(fight) do
+			local root, humanoid = aliveRoot(p)
+			if root and humanoid and not hit[p] then
+				local d = (flat(root.Position) - flat(centre)).Magnitude
+				if math.abs(d - r) <= W.Width / 2 and root.Position.Y - y < IG.JumpClear and root.Position.Y - y > -6 then
+					hit[p] = true
+					hurt(fight, humanoid, W.Damage)
+				end
+			end
+		end
+	end
+end
+
+-- Between attacks (Config.BOSS_LIFE.TauntChance): a short show-off. Shellback claps its claws, Iggy fixes his hard hat
+-- and flicks his tongue (BossSwing.client poses it from the landmark's Mood).
+local function taunt(fight: Fight)
+	BossKit.Mood(fight.landmark, "Taunt")
+	say(fight, "Taunt")
+end
+
+-- 3 hits in a row on the open weak spot: it reels (Stagger), the spot stays open longer, the next attack waits.
+local function stagger(fight: Fight)
+	local C = Config.BOSS_LIFE.Combo
+	fight.bonus += C.ExtraOpen
+	fight.pauseUntil = math.max(fight.pauseUntil, os.clock() + C.StaggerSeconds)
+	BossKit.Mood(fight.landmark, "Stagger")
+end
+
 local ATTACKS: { [string]: (Fight) -> () } = {
+	Wave = wave,
 	Sweep = sweep,
 	Slam = slam,
 	Halftime = halftime,
@@ -1113,8 +1189,19 @@ local function fightLoop(fight: Fight)
 		if not running(fight) then
 			return
 		end
-		task.wait(Config.BOSS_ATTACK_GAP * (if fight.landmark:GetAttribute("Angry") == true then IG.AngrySpeed else 1)
-			* Config.BOSS_CALL.Stars[fight.stars].Gap)
+		-- The gap: shorter each phase (Config.BOSS_LIFE.PhaseSpeed); sometimes a taunt; never during a roar/stagger.
+		local gap = Config.BOSS_ATTACK_GAP * BossKit.Speed(fight.phase) * Config.BOSS_CALL.Stars[fight.stars].Gap
+		if os.clock() >= fight.pauseUntil and math.random() < Config.BOSS_LIFE.TauntChance then
+			task.delay(math.min(0.4, gap * 0.2), function()
+				if running(fight) and os.clock() >= fight.pauseUntil then
+					taunt(fight)
+				end
+			end)
+		end
+		task.wait(gap)
+		while running(fight) and os.clock() < fight.pauseUntil do
+			task.wait(0.1)
+		end
 	end
 end
 
@@ -1209,6 +1296,9 @@ function BossService.StartFight(raft: Model, which: any, stars: number?): boolea
 		def = def,
 		phase = 1,
 		stars = star,
+		combo = BossKit.Combo(),
+		bonus = 0,
+		pauseUntil = 0,
 	}
 	-- A boss with a moving body (Iggy): remember its fight spot, put it on its perch (the tower top) for the intro.
 	local body = if def.Body then landmark:FindFirstChild(def.Body, true) else nil
@@ -1381,7 +1471,11 @@ local function onRequest(player: Player, action: any, target: any)
 
 	local damage = GearService.Damage(player, Config.BOSS_HIT_DAMAGE, "Boss")
 	HitMarkerService.Show(player, fuse.part.Position, damage)
-	reply(player, true, damageFuse(fight, fuse, damage))
+	local result = damageFuse(fight, fuse, damage)
+	if result == "hit" and BossKit.ComboHit(fight.combo) then
+		stagger(fight) -- 3 in a row: it reels and the spot stays open longer
+	end
+	reply(player, true, result)
 end
 
 -- Coach Dale: each time a weak spot opens, he throws a football at it after ThrowDelay (one hit's damage).

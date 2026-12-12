@@ -5,6 +5,10 @@
 --   Hover: a cyan beam shines down and drops Deeplings (MutantService line "Deepling") onto the deck, up to MaxAliens.
 --   Tell:  its core turns red and it shakes for TellSeconds ...
 --   Dip:   ... then it drops low over the deck for DipSeconds: hit its core with your weapon (Remotes.Alien "Hit").
+--   Alive fight (2026-12-11, Config.BOSS_LIFE): while it hovers it also attacks between drops: Zap (a red circle
+--   follows a crewmate, then a beam), Laser (a red strip across the deck, then a laser), Rain (stage 3: a zap circle on
+--   everyone). At 66 % / 33 % health Mood "Roar"; 3 hits in a row Mood "Stagger" and it stays dipped longer; taunts
+--   (Mood "Taunt") between attacks. Model attribute LifeKind = "Saucer" (BossLife.client poses it).
 -- At 0 health it wobbles off into the sky and every crewmate on the raft gets Coins. At dawn it leaves and its
 -- Deeplings go back into the sea. The server moves it (anchored parts, tweened) in workspace.Aliens; attributes:
 -- RaftName, State ("Rise" | "Hover" | "Tell" | "Dip" | "Beaten" | "Leave"), Health, MaxHealth.
@@ -23,10 +27,28 @@ local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService"
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local MutantService = require(script.Parent:WaitForChild("MutantService"))
 local CutsceneService = require(script.Parent:WaitForChild("CutsceneService")) :: any
+local BossKit = require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("BossKit")) -- alive fights (Config.BOSS_LIFE)
 
 local AlienService = {}
 
 local A = Config.ALIENS
+local L = Config.BOSS_LIFE
+-- Per saucer (alive fight 2026-12-11): hits in a row, its health stage, extra dip seconds from a stagger, and no
+-- attack before pauseUntil (a roar or a stagger).
+type Life = { combo: BossKit.Combo, stage: number, bonus: number, pauseUntil: number }
+local lives: { [Model]: Life } = {}
+local function lifeOf(m: Model): Life
+	local l = lives[m]
+	if not l then
+		l = { combo = BossKit.Combo(), stage = 1, bonus = 0, pauseUntil = 0 }
+		lives[m] = l
+		m:SetAttribute("LifeKind", "Saucer") -- BossLife.client poses it (moods, flinch, blinking lights)
+		m.Destroying:Connect(function()
+			lives[m] = nil
+		end)
+	end
+	return l :: Life
+end
 local remote: RemoteEvent
 local folder: Folder
 local saucers: { [Model]: Model } = {} -- raft -> saucer
@@ -190,6 +212,7 @@ local function make(raft: Model, at: Vector3): Model
 	m:SetAttribute("Health", hp)
 	m:SetAttribute("MaxHealth", hp)
 	m.Parent = folder
+	lifeOf(m)
 	hum:Play()
 	return m
 end
@@ -308,6 +331,165 @@ local function slotPos(o: { centre: Vector3, slot: number }, now: number): Vecto
 	return o.centre + Vector3.new(math.cos(a) * A.Trio.Radius, A.Height + math.sin(now * 1.4 + o.slot * 2) * 1.5, math.sin(a) * A.Trio.Radius)
 end
 
+-- Its attacks (alive fight 2026-12-11; Config.ALIENS Zap*/Laser*). Red warnings lie in workspace.Aliens (loose parts,
+-- so moving the saucer never drags them) and fill up (BossKit.Tell). Crew on the raft in the shape get hurt, unless
+-- they dodge-roll.
+local function tellPart(size: Vector3, cf: CFrame, shape: Enum.PartType, seconds: number, sound: string?): BasePart
+	local p = Instance.new("Part")
+	p.Name = "SaucerTell"
+	p.Shape = shape
+	p.Size = size
+	p.CFrame = cf
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+	p.Material = Enum.Material.Neon
+	p.Color = Color3.fromRGB(255, 40, 30)
+	p.Transparency = 0.45
+	BossKit.Tell(p, seconds)
+	if sound then
+		p:SetAttribute("TellSound", sound) -- the landing sound (BossLife.client), instead of the thump
+	end
+	p.Parent = folder
+	return p
+end
+
+local function hurtIf(raft: Model, inside: (Vector3) -> boolean, damage: number)
+	for _, p in crewOf(raft) do
+		local char = p.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if root and root:IsA("BasePart") and hum and hum.Health > 0 and inside(root.Position) and BossKit.CanHurt(hum) then
+			GearService.Hurt(hum, damage)
+		end
+	end
+end
+
+local function circleAt(at: Vector3, deckY: number): CFrame
+	return CFrame.new(at.X, deckY + 0.15, at.Z) * CFrame.Angles(0, 0, math.pi / 2)
+end
+
+-- A cyan beam from the core down to a spot for a moment (look only).
+local function beamTo(m: Model, at: Vector3)
+	local core = m:FindFirstChild("Core") :: BasePart?
+	local from = if core then core.Position else m:GetPivot().Position
+	local b = Instance.new("Part")
+	b.Name = "Zap"
+	b.Anchored, b.CanCollide, b.CanTouch, b.CanQuery, b.CastShadow = true, false, false, false, false
+	b.Material = Enum.Material.Neon
+	b.Color = Color3.fromRGB(150, 250, 255)
+	b.Transparency = 0.15
+	b.Size = Vector3.new(1.6, 1.6, math.max((at - from).Magnitude, 1))
+	b.CFrame = CFrame.lookAt((from + at) / 2, at)
+	b.Parent = folder
+	task.delay(0.3, function()
+		b:Destroy()
+	end)
+end
+
+-- Zap: a red circle follows one crewmate, stops, fills; then the beam. Rain (stage 3): a circle on everyone at once.
+local function zap(raft: Model, m: Model, centre: Vector3, rain: boolean)
+	local crew = {}
+	for _, p in crewOf(raft) do
+		local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if r and r:IsA("BasePart") and (r.Position - centre).Magnitude < 80 then
+			table.insert(crew, p)
+		end
+	end
+	if #crew == 0 then
+		return
+	end
+	local targets = if rain then crew else { crew[math.random(1, #crew)] }
+	local spots: { Vector3 } = {}
+	local tells: { BasePart } = {}
+	for i, p in targets do
+		local r = (p.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
+		spots[i] = r.Position
+		tells[i] = tellPart(Vector3.new(0.2, A.ZapRadius * 2, A.ZapRadius * 2), circleAt(r.Position, centre.Y), Enum.PartType.Cylinder, A.ZapTell, "BossZap")
+	end
+	if not rain then -- the single zap follows its target, then stops: step out
+		local p = targets[1]
+		local t0 = os.clock()
+		while os.clock() - t0 < A.ZapTrack and alive(m) do
+			task.wait(0.05)
+			local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			if r and r:IsA("BasePart") then
+				spots[1] = r.Position
+				tells[1].CFrame = circleAt(r.Position, centre.Y)
+			end
+		end
+		task.wait(math.max(A.ZapTell - A.ZapTrack, L.MinTell * 0.5))
+	else
+		task.wait(math.max(A.ZapTell, L.MinTell))
+	end
+	for _, t in tells do
+		t:Destroy()
+	end
+	if not alive(m) then
+		return
+	end
+	for _, at in spots do
+		beamTo(m, Vector3.new(at.X, centre.Y, at.Z))
+	end
+	hurtIf(raft, function(pos: Vector3): boolean
+		for _, at in spots do
+			if Vector3.new(pos.X - at.X, 0, pos.Z - at.Z).Magnitude <= A.ZapRadius and math.abs(pos.Y - centre.Y) < 10 then
+				return true
+			end
+		end
+		return false
+	end, A.ZapDamage)
+end
+
+-- Laser: a red strip across the deck fills up, then a red-hot laser burns along it for LaserSeconds.
+local function laser(raft: Model, m: Model, centre: Vector3)
+	local a = math.random() * math.pi
+	local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+	local length = math.max(A.DeckHalf.X, A.DeckHalf.Y) * 2 + 12
+	local mid = Vector3.new(centre.X, centre.Y + 0.15, centre.Z)
+	local strip = tellPart(Vector3.new(A.LaserWidth, 0.2, length), CFrame.lookAt(mid, mid + dir), Enum.PartType.Block, A.LaserTell, "BossZap")
+	task.wait(math.max(A.LaserTell, L.MinTell))
+	strip:Destroy()
+	if not alive(m) then
+		return
+	end
+	local burn = Instance.new("Part")
+	burn.Name = "Laser"
+	burn.Anchored, burn.CanCollide, burn.CanTouch, burn.CanQuery, burn.CastShadow = true, false, false, false, false
+	burn.Material = Enum.Material.Neon
+	burn.Color = Color3.fromRGB(255, 90, 110)
+	burn.Transparency = 0.1
+	burn.Size = Vector3.new(A.LaserWidth * 0.4, 2, length)
+	burn.CFrame = CFrame.lookAt(mid + Vector3.new(0, 1, 0), mid + Vector3.new(0, 1, 0) + dir)
+	burn.Parent = folder
+	beamTo(m, mid)
+	local hit: { [Player]: boolean } = {}
+	local t0 = os.clock()
+	while os.clock() - t0 < A.LaserSeconds and alive(m) do
+		for _, p in crewOf(raft) do
+			local char = p.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if not hit[p] and root and root:IsA("BasePart") and hum and hum.Health > 0 and BossKit.CanHurt(hum) then
+				local rel = Vector3.new(root.Position.X - mid.X, 0, root.Position.Z - mid.Z)
+				local along = rel:Dot(dir)
+				if math.abs(along) <= length / 2 and (rel - dir * along).Magnitude <= A.LaserWidth / 2
+					and math.abs(root.Position.Y - centre.Y) < 10 then
+					hit[p] = true
+					GearService.Hurt(hum, A.LaserDamage)
+				end
+			end
+		end
+		task.wait(0.05)
+	end
+	burn:Destroy()
+end
+
+local function waitPause(m: Model)
+	local l = lifeOf(m)
+	while alive(m) and os.clock() < l.pauseUntil do
+		task.wait(0.1)
+	end
+end
+
 -- The active saucer's fight over the deck: drop Deeplings, warn, dip, rise; until beaten or dawn.
 local function fight(raft: Model, m: Model, centre: Vector3, dropNow: boolean)
 	local group = "Alien_" .. raft.Name
@@ -334,12 +516,28 @@ local function fight(raft: Model, m: Model, centre: Vector3, dropNow: boolean)
 		drop() -- the first alien (the cutscene's last shot)
 		task.wait(A.DropEvery)
 	end
+	local life = lifeOf(m)
+	local turn = 0
 	while alive(m) and workspace:GetAttribute("IsNight") == true and raft.Parent do
 		setState(m, "Hover")
 		local hoverEnd = os.clock() + A.HoverSeconds
 		while os.clock() < hoverEnd and alive(m) do
 			drop()
-			task.wait(A.DropEvery)
+			waitPause(m)
+			if not alive(m) then break end
+			-- An attack between drops (alive fight): zap, laser, and from stage 3 sometimes a rain of zaps.
+			turn += 1
+			if life.stage >= 3 and turn % 3 == 0 then
+				zap(raft, m, centre, true)
+			elseif turn % 2 == 1 then
+				zap(raft, m, centre, false)
+			else
+				laser(raft, m, centre)
+			end
+			if alive(m) and math.random() < L.TauntChance then
+				BossKit.Mood(m, "Taunt") -- it wobbles like it's laughing, lights blink
+			end
+			task.wait(A.DropEvery * BossKit.Speed(life.stage))
 		end
 		if not alive(m) then break end
 		setState(m, "Tell")
@@ -353,7 +551,9 @@ local function fight(raft: Model, m: Model, centre: Vector3, dropNow: boolean)
 		fly(m, centre + Vector3.new(0, A.DipHeight, 0), 0.8, Enum.EasingStyle.Back)
 		setState(m, "Dip")
 		local dipEnd = os.clock() + A.DipSeconds
-		while os.clock() < dipEnd and alive(m) do
+		life.bonus = 0
+		BossKit.ComboReset(life.combo)
+		while os.clock() < dipEnd + life.bonus and alive(m) do
 			task.wait(0.2)
 		end
 		if not alive(m) then break end
@@ -478,6 +678,20 @@ local function onHit(player: Player, target: any)
 	m:SetAttribute("Health", math.max(0, hp))
 	CombatFeelService.Landed(player, core.Position) -- hit-stop + spark on your screen
 	if hp > 0 then
+		local life = lifeOf(m)
+		local max = (m:GetAttribute("MaxHealth") :: number?) or hp
+		local stage = BossKit.StageOf(hp / math.max(max, 1))
+		if stage > life.stage then
+			-- New stage (66 % / 33 %): it shakes and flashes, no attack for RoarSeconds, then attacks faster.
+			life.stage = stage
+			life.pauseUntil = math.max(life.pauseUntil, now + L.RoarSeconds)
+			BossKit.Mood(m, "Roar")
+		elseif BossKit.ComboHit(life.combo) then
+			-- 3 hits in a row: knocked crooked, it stays dipped longer.
+			life.bonus += L.Combo.ExtraOpen
+			life.pauseUntil = math.max(life.pauseUntil, now + L.Combo.StaggerSeconds)
+			BossKit.Mood(m, "Stagger")
+		end
 		remote:FireClient(player, "Hit", true, "hit")
 		return
 	end

@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local EdgeWarn = require(script.Parent:WaitForChild("EdgeWarn"))
+local Audio = require(script.Parent:WaitForChild("Audio"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("NightHunter") :: RemoteEvent
 
@@ -133,6 +134,15 @@ local function build(src: BasePart): Look
 			end
 		end
 	end
+	-- white hit flash (alive fight 2026-12-11)
+	local flash = Instance.new("Highlight")
+	flash.Name = "HitFlash"
+	flash.FillColor = Color3.new(1, 1, 1)
+	flash.FillTransparency = 0.35
+	flash.OutlineTransparency = 1
+	flash.DepthMode = Enum.HighlightDepthMode.Occluded
+	flash.Enabled = false
+	flash.Parent = m
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(120, 14)
 	gui.StudsOffset = Vector3.new(0, 4.5, 0)
@@ -397,6 +407,30 @@ RunService.RenderStepped:Connect(function(dt)
 			local k = math.sin((if hurt < 0.2 then hurt / 0.2 else 1 - (hurt - 0.2) / 0.8) * math.pi / 2)
 			cf = cf * CFrame.new(0, 0.8 * k, LIFE.Back * k) * CFrame.Angles(math.rad(18) * k, math.sin(hurt * 30) * 0.15 * (1 - hurt), 0)
 		end
+		-- Alive fight (2026-12-11, Config.BOSS_LIFE): a new stage = it rears out of the water and thrashes (Roar);
+		-- 3 hits in a row = stunned, rolled on its side, wobbling (Stagger); a white flash on every hit.
+		if state ~= vv.lastState then
+			if (state == "Roar" or state == "Stagger") and lively then
+				Audio.Play(if state == "Roar" then "BossRoar" else "BossStagger", src.Position, if state == "Roar" then 1.4 else nil)
+			end
+			vv.lastState = state
+			vv.stateAt = t
+		end
+		local inState = t - (vv.stateAt or t)
+		if state == "Roar" then
+			local k = math.sin(math.clamp(inState / Config.BOSS_LIFE.RoarSeconds, 0, 1) * math.pi)
+			cf = cf * CFrame.new(0, 2.5 * k, 0) * CFrame.Angles(math.rad(35) * k, math.sin(t * 22) * 0.35 * k, math.sin(t * 29) * 0.25 * k)
+		elseif state == "Stagger" then
+			local k = math.min(1, inState / 0.25)
+			cf = cf * CFrame.new(0, -0.5 * k, 0) * CFrame.Angles(math.sin(t * 9) * 0.15, 0, math.rad(110) * k + math.sin(t * 7) * 0.2)
+		end
+		local hitFlash = v.model:FindFirstChild("HitFlash") :: Highlight?
+		if hitFlash then
+			local on = vv.hurtAt ~= nil and t - vv.hurtAt < Config.BOSS_LIFE.FlashSeconds
+			if hitFlash.Enabled ~= on then
+				hitFlash.Enabled = on
+			end
+		end
 		local tell = state == "Tell"
 		-- The attack (brother A 2026-12-10: "all enemies have attack animations"): it rears up and back while the
 		-- lure is red, then snaps forward with its jaw shut when it bites.
@@ -443,7 +477,9 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 		end
 		v.stalk.CFrame = cf * CFrame.new(0, 2.2, -1) * CFrame.Angles(math.rad(-30), 0, 0)
-		v.lure.CFrame = cf * CFrame.new(0, 3.6 + math.sin(t * 3) * 0.3, -2.4)
+		-- circling you (its taunt): the lure wiggles side to side, teasing
+		local wiggle = if state == "Circle" then math.sin(t * 9) * 1.1 else 0
+		v.lure.CFrame = cf * CFrame.new(wiggle, 3.6 + math.sin(t * 3) * 0.3 + math.abs(wiggle) * 0.3, -2.4)
 		local col = if tell then LURE_TELL else LURE_HUNT
 		v.lure.Color = col
 		v.light.Color = col
@@ -462,7 +498,9 @@ RunService.RenderStepped:Connect(function(dt)
 		local last = v.segs[#v.segs]
 		local tailPart = v.model:FindFirstChild("Tail") :: BasePart?
 		if tailPart then
-			tailPart.CFrame = last.CFrame * CFrame.new(0, 0, 1.8) * CFrame.Angles(0, math.sin(t * 6) * 0.5, 0)
+			-- a tail splash (server attribute Move = "Splash"): one big slap up and down
+			local slap = if snap > 0 and src:GetAttribute("Move") == "Splash" then snap else 0
+			tailPart.CFrame = last.CFrame * CFrame.new(0, 0, 1.8) * CFrame.Angles(math.rad(-70) * slap, math.sin(t * 6) * 0.5, 0)
 		end
 		local hp, max = src:GetAttribute("Health"), src:GetAttribute("MaxHealth")
 		if typeof(hp) == "number" and typeof(max) == "number" and max > 0 then

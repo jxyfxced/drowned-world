@@ -1114,6 +1114,11 @@ local Config = {
 	-- Between keys it eases (Quad). The arms are never touched (BossService swings the claw in Slam).
 	BOSS_SWING = {
 		Body = "Shellback", -- look-only Model inside the landmark that moves
+		-- Alive fights (2026-12-11): Iggy Rex's body is posed too, on top of the server's moves (server moves win).
+		Bodies = { "Shellback", "Iggy" },
+		-- Keys may also have Roll (degrees, side tilt) and Shake (degrees of fast jitter). Moods (BossKit.Mood: Taunt,
+		-- Roar, Stagger) use Keys[<body name> .. mood] first, then Keys[mood]. Flash = white flash on a hit (seconds).
+		Flash = 0.12,
 		Range = 900, -- studs from the camera; farther bosses don't animate
 		-- Between attacks it breathes (never frozen); when its Health drops it flinches back (studs, degrees, seconds).
 		Breathe = { Up = 0.5, Pitch = 1.5, Seconds = 3.4 },
@@ -1130,6 +1135,54 @@ local Config = {
 				{ t = 1.5, Up = 3.5, Pitch = 9, Forward = -2 },
 				{ t = 1.7, Up = -1, Pitch = -6, Forward = 5 },
 				{ t = 2.6, Up = 0, Pitch = 0, Forward = 0 },
+			},
+			Wave = { -- slams the sea: rear up very high, crash down, shake
+				{ t = 0, Up = 0, Pitch = 0, Forward = 0 },
+				{ t = 1.4, Up = 5, Pitch = 12, Forward = -3, Shake = 1 },
+				{ t = 1.75, Up = -2, Pitch = -6, Forward = 3, Shake = 3 },
+				{ t = 2.8, Up = 0, Pitch = 0, Forward = 0 },
+			},
+			TongueGrab = { -- Iggy: head back while the circle follows you, then a snap forward
+				{ t = 0, Up = 0, Pitch = 0, Forward = 0 },
+				{ t = 2.4, Up = 1.5, Pitch = 8, Forward = -2 },
+				{ t = 2.65, Up = 0, Pitch = -5, Forward = 3 },
+				{ t = 3.6, Up = 0, Pitch = 0, Forward = 0 },
+			},
+			TowerShake = { -- Iggy: hops and stomps the water
+				{ t = 0, Up = 0, Pitch = 0, Forward = 0, Roll = 0 },
+				{ t = 0.5, Up = 3, Pitch = 4, Forward = 0, Roll = 6 },
+				{ t = 0.8, Up = -1, Pitch = -2, Forward = 0, Roll = -6, Shake = 2 },
+				{ t = 1.2, Up = 3, Pitch = 4, Forward = 0, Roll = 6 },
+				{ t = 1.5, Up = -1, Pitch = -2, Forward = 0, Roll = 0, Shake = 2 },
+				{ t = 2.4, Up = 0, Pitch = 0, Forward = 0, Roll = 0 },
+			},
+			TailSweep = { -- Iggy: crouches and twists before the tail whips
+				{ t = 0, Up = 0, Pitch = 0, Forward = 0, Roll = 0 },
+				{ t = 1.6, Up = -1, Pitch = 3, Forward = -1, Roll = -10 },
+				{ t = 1.9, Up = 0, Pitch = 0, Forward = 1, Roll = 12 },
+				{ t = 2.8, Up = 0, Pitch = 0, Forward = 0, Roll = 0 },
+			},
+			-- Moods (BossKit.Mood). Taunt = between attacks (the limbs move too: BossSwing.client); Roar = a new phase;
+			-- Stagger = 3 hits in a row, it reels.
+			Taunt = {
+				{ t = 0, Up = 0, Pitch = 0, Forward = 0, Roll = 0 },
+				{ t = 0.3, Up = 1.5, Pitch = -3, Forward = 0, Roll = 4 },
+				{ t = 0.6, Up = 0, Pitch = 2, Forward = 0, Roll = -4 },
+				{ t = 0.9, Up = 1.5, Pitch = -3, Forward = 0, Roll = 4 },
+				{ t = 1.6, Up = 0, Pitch = 0, Forward = 0, Roll = 0 },
+			},
+			Roar = {
+				{ t = 0, Up = 0, Pitch = 0, Forward = 0, Shake = 0 },
+				{ t = 0.4, Up = 4, Pitch = 14, Forward = -3, Shake = 2.5 },
+				{ t = 1.4, Up = 4, Pitch = 12, Forward = -3, Shake = 2.5 },
+				{ t = 1.8, Up = 0, Pitch = 0, Forward = 0, Shake = 0 },
+			},
+			Stagger = {
+				{ t = 0, Up = 0, Pitch = 0, Forward = 0, Roll = 0 },
+				{ t = 0.2, Up = -1.5, Pitch = -10, Forward = -3, Roll = 12, Shake = 3 },
+				{ t = 0.8, Up = -2, Pitch = -6, Forward = -2, Roll = -12, Shake = 2 },
+				{ t = 1.5, Up = -1.5, Pitch = -8, Forward = -2, Roll = 8, Shake = 1 },
+				{ t = 2.2, Up = 0, Pitch = 0, Forward = 0, Roll = 0 },
 			},
 			Halftime = { -- calls its mimics: rear up high and stomp twice
 				{ t = 0, Up = 0, Pitch = 0, Forward = 0 },
@@ -1258,6 +1311,14 @@ local Config = {
 		Cutscene = true,
 		Trio = { Count = 3, Radius = 42, Spin = 0.35, Glide = 0.7, ReleaseGap = 0.7, GlideSeconds = 2.9, CircleSeconds = 3,
 			HealthMult = 0.5 },
+		-- Alive fight (2026-12-11, BOSS_LIFE). While it hovers it now also attacks between drops:
+		--   Zap: a red circle follows a crewmate for ZapTrack s, stops, fills, then a beam zaps it.
+		--   Laser: a red strip across the deck fills, then a laser sweeps along it (step off it or roll).
+		--   Stage 3 (33 % health): Rain, a zap circle on every crewmate at once.
+		-- At 66 % / 33 % it shakes and flashes (BOSS_LIFE.RoarSeconds); 3 hits in a row knock it crooked and it stays
+		-- dipped BOSS_LIFE.Combo.ExtraOpen s longer.
+		ZapRadius = 6, ZapTrack = 1, ZapTell = 1.5, ZapDamage = 12,
+		LaserWidth = 6, LaserTell = 1.4, LaserSeconds = 0.8, LaserDamage = 14,
 	},
 
 	-- Stations (SupplyBenchService, brother A 2026-12-09): Workbench + Shredder on the core floor (junk -> crew store;
@@ -2355,6 +2416,13 @@ local Config = {
 		Chop = { Id = "rbxassetid://9120807060", Ids = { "rbxassetid://9120807060", "rbxassetid://9120808413", "rbxassetid://9126236679", "rbxassetid://9126237063" }, Volume = 0.55, Seconds = 1.2 }, -- PSE "Wood Chopping Exterior Single Hits 2/8", "Wood Chops ... Sharp Cracking Strikes 1"
 		GlassBreak = { Id = "rbxassetid://132457128699700", Volume = 0.55 }, -- "glass_shatter_07" (windows, later)
 		WoodBreak = { Id = "rbxassetid://9120964780", Volume = 0.55 }, -- PSE "Wood Splinter 1" (walls, later)
+		-- Boss fights (2026-12-11 "better sfx", "fights first"; BossLife.client). Same licensed sounds, retuned:
+		BossTell = { Id = "rbxassetid://9040280284", Volume = 0.45, Pitch = 0.7, Seconds = 1.4 }, -- deep wind-up whoosh: a red warning starts
+		BossImpact = { Id = "rbxassetid://9112775165", Volume = 0.7, Pitch = 1.3, Seconds = 1.1 }, -- PSE earthquake rumble, short: the attack lands
+		BossRoar = { Id = "rbxassetid://82717166507256", Volume = 0.8, Pitch = 0.55 }, -- the growl, deep: a new phase
+		BossStagger = { Id = "rbxassetid://9116659157", Volume = 0.6, Pitch = 0.7 }, -- steel plate hit, low: 3 hits in a row
+		BossZap = { Id = "rbxassetid://9126069838", Volume = 0.5, Pitch = 1.5, Seconds = 0.8 }, -- lightning crack, high: the saucer's beam
+		BossWave = { Id = "rbxassetid://9120585530", Volume = 0.6, Pitch = 0.7 }, -- big splash, low: a water ring / shockwave
 		Swoosh = { Id = "rbxassetid://9040280284", Volume = 0.35, Pitch = 1.6 }, -- an enemy's strike (the APM wave whoosh, sped up) -- 1.5 s, PSE steel plate hit (valves, fuses)
 	},
 	AUDIO_MUSIC_CUTSCENE_DUCK = 0.15, -- gameplay music share while a cutscene plays its own music
@@ -2463,6 +2531,12 @@ local Config = {
 		Reward = { Scrap = 8, Plastic = 5, Rope = 3, SalsWrench = 1 },
 		LogEntry = "Palmetto Courts. Big Sal gave us an aid list: MARCH 30 · ALL DROPS → DEEPWELL SITE B (THE WALL). The help went somewhere else.",
 		WinLine = "Big Sal: \"I just wanted to keep them safe.\"",
+		-- Alive fight (2026-12-11, BOSS_LIFE): a third attack and a new move per stage (stage 2 at 66 %, 3 at 33 %).
+		-- Stomp: a red circle round his feet fills for StompTell s, then a shockwave: get out (or roll). His spray still
+		-- comes at least every SprayEvery attacks (it opens the valve, so a fight never drags).
+		StompRadius = 14, StompTell = 1.4, StompDamage = 12,
+		SprayEvery = 3,
+		DoubleTossStage = 3, -- from this stage a toss throws two cans
 	},
 	-- Gear (GearService, docs/gear.md; brother A 2026-12-09 "starter weapon, all weapons and damage, all armor").
 	-- Your best weapon is the one in your hand and your best armor is always worn: no choosing. Power multiplies
@@ -2614,8 +2688,8 @@ local Config = {
 			-- Phase 2 calls its little helpers more, phase 3 turns red and attacks faster (BossService.setPhase).
 			Patterns = {
 				{ "Sweep", "Slam", "Sweep", "Slam", "Halftime", "Slam" },
-				{ "Halftime", "Sweep", "Slam", "Halftime", "Slam" },
-				{ "Slam", "Sweep", "Halftime", "Slam", "Sweep", "Slam" },
+				{ "Halftime", "Sweep", "Slam", "Wave", "Halftime", "Slam" }, -- Wave: new in phase 2 (BOSS1_WAVE)
+				{ "Slam", "Wave", "Sweep", "Halftime", "Slam", "Wave", "Sweep", "Slam" },
 			},
 			Reward = { Plank = 20, Scrap = 15, Plastic = 10, Rope = 6 },
 			Log = "The Scoreboard went dark.",
@@ -2642,8 +2716,93 @@ local Config = {
 		ClawLength = 30, ClawWidth = 12, ClawDamage = 30,
 		TongueTrack = 2, TongueRadius = 5, TongueHold = 3.5, TongueHits = 3, TongueDamage = 10,
 		ShakeDrops = 4, ShakeRadius = 5, ShakeDamage = 15, ShakeIguanas = 2,
-		AngrySpeed = 0.7, -- phase 3: attack gaps this much shorter
+		AngrySpeed = 0.7, -- (not used since 2026-12-11: every boss speeds up per phase, BOSS_LIFE.PhaseSpeed)
 		ShrinkSeconds = 2.5, -- beaten: he shrinks back down (the win cutscene shows it)
+	},
+	-- The Scoreboard's sea slam (BossService "Wave", phases 2-3): a red circle fills in the middle of the deck, then a
+	-- water ring spreads out to Radius over Seconds. Jump (or roll) when it reaches you; Width = how thick the ring is.
+	BOSS1_WAVE = { TellSize = 12, Radius = 50, Seconds = 1.3, Width = 5, Damage = 16 },
+	-- Alive boss fights (brother A 2026-12-11: "boss fights and all fights are boring", "I don't want static fighting").
+	-- One set of rules for every boss (server BossKit.luau; clients BossLife, BossSwing, NightHunter):
+	--   MinTell: no red warning is ever shorter than this (young kids). Every warning fills up from the middle.
+	--   Phases: health shares where a boss roars (RoarSeconds, no attacks), then attacks with gaps x PhaseSpeed[stage].
+	--   Combo: Hits hits in a row (each within Window s of the last) = a big stagger: no attack for StaggerSeconds and
+	--     the weak spot stays open ExtraOpen s longer (once per open weak spot).
+	--   TauntChance: between attacks, the chance of a short show-off (TauntSeconds: claps, hat, fist, wobble).
+	--   A player with attribute Dodging = true (the dodge roll) is never hurt by a boss.
+	--   Poses: Big Sal / the saucer moods (BossLife.client), same keys as BOSS_SWING.Keys.
+	BOSS_LIFE = {
+		MinTell = 0.8,
+		Phases = { 0.66, 0.33 },
+		RoarSeconds = 1.8,
+		PhaseSpeed = { 1, 0.85, 0.7 },
+		Combo = { Hits = 3, Window = 2.2, StaggerSeconds = 2.2, ExtraOpen = 3 },
+		TauntChance = 0.6,
+		TauntSeconds = 1.6,
+		FlashSeconds = 0.12,
+		SoundRange = 220, -- studs from the camera: tell / impact / roar sounds
+		Range = 300, -- studs from the camera: Sal / saucer poses (LiteMode: half)
+		WaveSegments = 28, -- pieces in a water ring (client only)
+		Poses = {
+			Sal = {
+				Taunt = { -- fist up and stomp (with his Notice animation)
+					{ t = 0, Up = 0, Pitch = 0, Roll = 0 },
+					{ t = 0.25, Up = 0.6, Pitch = -4, Roll = 0 },
+					{ t = 0.5, Up = -0.3, Pitch = 2, Roll = 0, Shake = 1.5 },
+					{ t = 0.8, Up = 0.6, Pitch = -4, Roll = 0 },
+					{ t = 1.1, Up = -0.3, Pitch = 2, Roll = 0, Shake = 1.5 },
+					{ t = 1.6, Up = 0, Pitch = 0, Roll = 0 },
+				},
+				Brow = { -- wipes his brow (the arm: BossLife.client), sways, tired
+					{ t = 0, Up = 0, Pitch = 0, Roll = 0 },
+					{ t = 0.5, Up = -0.3, Pitch = 4, Roll = 4 },
+					{ t = 1.1, Up = -0.3, Pitch = 4, Roll = -4 },
+					{ t = 1.6, Up = 0, Pitch = 0, Roll = 0 },
+				},
+				Windup = { -- the stomp: up on his toes, then crashes down
+					{ t = 0, Up = 0, Pitch = 0, Roll = 0 },
+					{ t = 1.2, Up = 2.2, Pitch = -6, Roll = 0, Shake = 0.6 },
+					{ t = 1.4, Up = -0.8, Pitch = 4, Roll = 0, Shake = 3 },
+					{ t = 2, Up = 0, Pitch = 0, Roll = 0 },
+				},
+				Roar = {
+					{ t = 0, Up = 0, Pitch = 0, Shake = 0 },
+					{ t = 0.4, Up = 1, Pitch = -10, Shake = 2.5 },
+					{ t = 1.4, Up = 1, Pitch = -8, Shake = 2.5 },
+					{ t = 1.8, Up = 0, Pitch = 0, Shake = 0 },
+				},
+				Stagger = {
+					{ t = 0, Up = 0, Pitch = 0, Roll = 0 },
+					{ t = 0.2, Up = -0.6, Pitch = 12, Roll = 10, Shake = 2 },
+					{ t = 1, Up = -0.8, Pitch = 10, Roll = -10, Shake = 1 },
+					{ t = 2.2, Up = 0, Pitch = 0, Roll = 0 },
+				},
+				Hit = { { t = 0, Up = 0, Pitch = 0 }, { t = 0.1, Up = -0.2, Pitch = 7, Shake = 1 }, { t = 0.45, Up = 0, Pitch = 0 } },
+			},
+			Saucer = {
+				Taunt = { -- wobbles like it's laughing, lights blink
+					{ t = 0, Up = 0, Pitch = 0, Roll = 0 },
+					{ t = 0.25, Up = 1, Pitch = 10, Roll = 0 },
+					{ t = 0.5, Up = 0, Pitch = -10, Roll = 0 },
+					{ t = 0.75, Up = 1, Pitch = 0, Roll = 12 },
+					{ t = 1, Up = 0, Pitch = 0, Roll = -12 },
+					{ t = 1.6, Up = 0, Pitch = 0, Roll = 0 },
+				},
+				Roar = { -- shakes hard, lights flash
+					{ t = 0, Up = 0, Pitch = 0, Shake = 0 },
+					{ t = 0.4, Up = 3, Pitch = 0, Shake = 4 },
+					{ t = 1.4, Up = 3, Pitch = 0, Shake = 4 },
+					{ t = 1.8, Up = 0, Pitch = 0, Shake = 0 },
+				},
+				Stagger = { -- knocked crooked
+					{ t = 0, Up = 0, Pitch = 0, Roll = 0 },
+					{ t = 0.2, Up = -2, Pitch = 18, Roll = 14, Shake = 3 },
+					{ t = 1.6, Up = -2.5, Pitch = 14, Roll = -10, Shake = 2 },
+					{ t = 2.2, Up = 0, Pitch = 0, Roll = 0 },
+				},
+				Hit = { { t = 0, Up = 0, Roll = 0 }, { t = 0.1, Up = 0.6, Roll = 9, Shake = 2 }, { t = 0.45, Up = 0, Roll = 0 } },
+			},
+		},
 	},
 
 	-- Look pass (Look.client.luau, docs/art-style.md). Client display only: the client blends these keys by
@@ -2902,6 +3061,14 @@ local Config = {
 		HitRange = 12,
 		HitCooldown = 0.4,
 		StartDelay = 25, -- seconds after night falls before it shows up
+		-- Alive fight (2026-12-11, BOSS_LIFE). In reach it bites; a bit further out it lunges along a red strip (step
+		-- aside or roll); every SplashEvery attack it slaps its tail: a red ring round it, get out. After an attack it
+		-- circles you for CircleSeconds, lure wiggling (the taunt). At 66 % / 33 % health it thrashes (RoarSeconds) and
+		-- gets faster (speed / BOSS_LIFE.PhaseSpeed). 3 hits in a row stun it (BOSS_LIFE.Combo.StaggerSeconds).
+		LungeRange = 20, LungeTell = 1.2, LungeLength = 22, LungeWidth = 6, LungeDamage = 14, LungeSeconds = 0.35,
+		LungeCooldown = 7,
+		SplashEvery = 3, SplashRadius = 9, SplashTell = 1.2, SplashDamage = 10,
+		CircleSeconds = 2, CircleRadius = 11, CircleSpeed = 1.3, -- rad/s round you
 	},
 	-- SeaService start-up terrain build: studs per terrain call, and ms of work per server frame before it yields.
 	SEA_BUILD_CHUNK = 128,

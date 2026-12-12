@@ -6,6 +6,12 @@
 -- the hitter gets a few coins. It leaves when day comes.
 -- The server moves one invisible part per hunter in workspace.NightHunters (attributes RaftName, State =
 -- "Hunt"|"Tell"|"Under", Health, MaxHealth, TargetId); NightHunter.client draws it.
+-- Alive fight (2026-12-11, Config.BOSS_LIFE + NIGHT_HUNTER Lunge*/Splash*/Circle*): three attacks, each warned by a red
+-- shape that fills up (a child part of the hunter, tag BossTell): Bite (circle round it, hits its target), Splash
+-- (every SplashEvery-th, a wider circle, hits everyone in it), Lunge (from further out, a red strip, then it dashes).
+-- After an attack State "Circle" (it circles you, lure wiggling). At 66 % / 33 % health State "Roar" (it thrashes, then
+-- hunts faster); 3 hits in a row State "Stagger" (stunned). Attribute Move = the warned attack. Players in the light or
+-- dodge-rolling (attribute Dodging) are never hurt.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,13 +23,29 @@ local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local BossKit = require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("BossKit")) -- alive fights (Config.BOSS_LIFE)
 
 local NightHunterService = {}
 
 local H = Config.NIGHT_HUNTER
+local L = Config.BOSS_LIFE
 local SURFACE = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+local GROUND = math.max(SURFACE, Config.RAFT_DECK_Y + Config.RAFT_PIECE_THICKNESS / 2) + 0.15 -- where red warnings lie
 
-type Hunter = { part: BasePart, raft: Model, health: number, target: Player?, tellAt: number?, lastBite: number, underUntil: number, returns: number }
+-- An attack being warned about (alive fight 2026-12-11): Bite / Splash = a red circle round it, Lunge = a red strip.
+type Attack = { kind: string, at: number, tell: number, part: BasePart, from: Vector3, dir: Vector3 }
+
+type Hunter = {
+	part: BasePart, raft: Model, health: number, target: Player?, lastBite: number, underUntil: number, returns: number,
+	attack: Attack?, -- the warned attack (state "Tell")
+	dash: { from: Vector3, to: Vector3, at: number }?, -- a lunge in progress
+	lastLunge: number,
+	n: number, -- attacks in reach so far (every SplashEvery-th is a tail splash)
+	circleUntil: number, circleAngle: number, -- after an attack it circles you (the taunt)
+	pauseUntil: number, pauseState: string, -- a roar (new stage) or a stagger (3 hits in a row): it stops
+	stage: number,
+	combo: BossKit.Combo,
+}
 
 local folder: Folder
 local remote: RemoteEvent
@@ -95,7 +117,8 @@ local function make(raft: Model): Hunter
 	p:SetAttribute("State", "Under")
 	p.CFrame = CFrame.new(0, -500, 0)
 	p.Parent = folder
-	local h: Hunter = { part = p, raft = raft, health = H.Health, target = nil, tellAt = nil, lastBite = 0, underUntil = 0, returns = 0 }
+	local h: Hunter = { part = p, raft = raft, health = H.Health, target = nil, lastBite = 0, underUntil = 0, returns = 0,
+		lastLunge = 0, n = 0, circleUntil = 0, circleAngle = 0, pauseUntil = 0, pauseState = "Hunt", stage = 1, combo = BossKit.Combo() }
 	hunters[raft] = h
 	return h
 end
@@ -108,6 +131,88 @@ local function remove(raft: Model)
 	end
 end
 
+-- Attacks (alive fight 2026-12-11) -------------------------------------------------------------------------------
+-- The red warning lies under its part (a child of the hunter part, so NightHunter.client never takes it for a hunter).
+local function cancelAttack(h: Hunter)
+	local a = h.attack
+	if a then
+		h.attack = nil
+		a.part:Destroy()
+	end
+end
+
+local function startAttack(h: Hunter, kind: string, goal: Vector3)
+	BossKit.ComboReset(h.combo)
+	local here = Vector3.new(h.part.Position.X, GROUND, h.part.Position.Z)
+	local dir = Vector3.new(goal.X - here.X, 0, goal.Z - here.Z)
+	dir = if dir.Magnitude > 0.1 then dir.Unit else h.part.CFrame.LookVector
+	local p = Instance.new("Part")
+	p.Name = "GlowjawTell"
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+	p.Material = Enum.Material.Neon
+	p.Color = Color3.fromRGB(255, 40, 30)
+	p.Transparency = 0.45
+	local tell: number
+	if kind == "Lunge" then
+		tell = H.LungeTell
+		p.Size = Vector3.new(H.LungeWidth, 0.2, H.LungeLength)
+		p.CFrame = CFrame.lookAt(here + dir * (H.LungeLength / 2), here + dir * H.LungeLength)
+	else
+		local r = if kind == "Splash" then H.SplashRadius else H.Reach + 2
+		tell = if kind == "Splash" then H.SplashTell else H.TellSeconds
+		p.Shape = Enum.PartType.Cylinder
+		p.Size = Vector3.new(0.2, r * 2, r * 2)
+		p.CFrame = CFrame.new(here) * CFrame.Angles(0, 0, math.pi / 2)
+	end
+	tell = BossKit.Tell(p, tell)
+	p.Parent = h.part
+	h.attack = { kind = kind, at = os.clock(), tell = tell, part = p, from = here, dir = dir }
+	h.part:SetAttribute("Move", kind)
+end
+
+-- The warned attack lands. Only crew in the dark (not lit) and not dodge-rolling are hurt.
+local function land(h: Hunter, a: Attack, circles: { Light.Circle })
+	cancelAttack(h)
+	local now = os.clock()
+	h.lastBite = now
+	h.part:SetAttribute("Bite", now) -- the snap / splash / lunge look (NightHunter.client)
+	local function hits(pos: Vector3): boolean
+		local rel = Vector3.new(pos.X - a.from.X, 0, pos.Z - a.from.Z)
+		if a.kind == "Lunge" then
+			local along = rel:Dot(a.dir)
+			local side = (rel - a.dir * along).Magnitude
+			return along >= -2 and along <= H.LungeLength + 1 and side <= H.LungeWidth / 2 + 1
+		elseif a.kind == "Splash" then
+			return rel.Magnitude <= H.SplashRadius
+		end
+		return rel.Magnitude <= H.Reach + 2
+	end
+	local damage = if a.kind == "Lunge" then H.LungeDamage elseif a.kind == "Splash" then H.SplashDamage else H.Damage
+	local victims: { Player } = {}
+	if a.kind ~= "Bite" then
+		victims = crewOf(h.raft)
+	elseif h.target then
+		victims = { h.target :: Player }
+	end
+	for _, p in victims do
+		local root = rootOf(p)
+		local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		if root and hum and hits(root.Position) and math.abs(root.Position.Y - GROUND) < 10
+			and not Light.IsLit(h.raft, root.Position, circles) and BossKit.CanHurt(hum) then
+			GearService.Hurt(hum, damage)
+		end
+	end
+	if a.kind == "Lunge" then
+		h.dash = { from = h.part.Position, to = h.part.Position + a.dir * H.LungeLength, at = now }
+	else
+		h.circleUntil = now + H.CircleSeconds
+		local tr = if h.target then rootOf(h.target) else nil
+		if tr then -- start circling from where it is now, round the crewmate it hunts
+			h.circleAngle = math.atan2(h.part.Position.Z - tr.Position.Z, h.part.Position.X - tr.Position.X)
+		end
+	end
+end
+
 local function step(dt: number)
 	local now = os.clock()
 	for raft, h in hunters do
@@ -116,6 +221,8 @@ local function step(dt: number)
 			continue
 		end
 		if now < h.underUntil then
+			cancelAttack(h)
+			h.dash = nil
 			setState(h, "Under")
 			h.part.CFrame = CFrame.new(h.part.Position.X, SURFACE - 30, h.part.Position.Z)
 			continue
@@ -129,14 +236,21 @@ local function step(dt: number)
 			target = pickTarget(h, circles)
 			root = target and rootOf(target)
 			h.target = target
-			h.tellAt = nil
+			cancelAttack(h)
+			h.dash = nil
 			if root and h.part.Position.Y < SURFACE - 10 then
 				spawnNear(h, root.Position)
 			end
 		end
 		h.part:SetAttribute("TargetId", if target then target.UserId else 0)
+		-- A roar (new stage) or a stagger (3 hits in a row): it stops and thrashes; no attack, no move.
+		if now < h.pauseUntil then
+			setState(h, h.pauseState)
+			continue
+		end
 		if not root then
 			-- Nobody in the dark: wait out at sea, lure bobbing at the edge of the light.
+			cancelAttack(h)
 			setState(h, "Wait")
 			continue
 		end
@@ -144,27 +258,56 @@ local function step(dt: number)
 		local goal = root.Position
 		local flat = Vector3.new(goal.X - here.X, 0, goal.Z - here.Z)
 		local dist = flat.Magnitude
-		if h.tellAt then
-			-- Lure is red: hold still, then bite if they are still in reach and in the dark.
+		local attack = h.attack
+		if attack then
+			-- The warning (lure red, the red shape filling up): hold still, then it lands.
 			setState(h, "Tell")
-			if now - h.tellAt >= H.TellSeconds then
-				h.tellAt = nil
-				h.lastBite = now
-				local hum = target and target.Character and target.Character:FindFirstChildOfClass("Humanoid")
-				if hum and (goal - here).Magnitude <= H.Reach + 2 and not Light.IsLit(raft, goal, circles) then
-					GearService.Hurt(hum, H.Damage)
-					h.part:SetAttribute("Bite", now)
-				end
+			if now - attack.at >= attack.tell then
+				land(h, attack, circles)
 			end
 			continue
 		end
-		setState(h, "Hunt")
-		if (goal - here).Magnitude <= H.Reach and now - h.lastBite >= H.BiteCooldown then
-			h.tellAt = now
+		local dash = h.dash
+		if dash then
+			-- The lunge: a fast swim along the strip (still never into the light or onto the floors).
+			local k = math.clamp((now - dash.at) / H.LungeSeconds, 0, 1)
+			local want = dash.from:Lerp(dash.to, k * k)
+			local nextPos = Light.OffFloors(raft, Light.PushOut(raft, want, 1, circles) or want, 1.5)
+			h.part.CFrame = CFrame.lookAt(nextPos, nextPos + (dash.to - dash.from).Unit)
+			if k >= 1 then
+				h.dash = nil
+				h.circleUntil = now + H.CircleSeconds
+			end
 			continue
 		end
-		local speed = H.Speed * (1 + h.returns * H.AngrierPerReturn)
-		local move = if dist > H.Reach - 2 then flat.Unit * math.min(dist - (H.Reach - 2), speed * dt) else Vector3.zero -- stops at biting distance, never on top of you
+		local speed = H.Speed * (1 + h.returns * H.AngrierPerReturn) / BossKit.Speed(h.stage)
+		local wantPos: Vector3
+		if now < h.circleUntil then
+			-- The taunt: it circles you just out of reach, lure wiggling (NightHunter.client), then comes in again.
+			setState(h, "Circle")
+			h.circleAngle += H.CircleSpeed * dt
+			wantPos = goal + Vector3.new(math.cos(h.circleAngle), 0, math.sin(h.circleAngle)) * H.CircleRadius
+		else
+			setState(h, "Hunt")
+			local cool = H.BiteCooldown * BossKit.Speed(h.stage)
+			if now - h.lastBite >= cool then
+				if (goal - here).Magnitude <= H.Reach then
+					h.n += 1
+					startAttack(h, if h.n % H.SplashEvery == 0 then "Splash" else "Bite", goal)
+					continue
+				elseif dist <= H.LungeRange and dist > H.Reach + 2 and now - h.lastLunge >= H.LungeCooldown then
+					h.lastLunge = now
+					startAttack(h, "Lunge", goal)
+					continue
+				end
+			end
+			wantPos = goal
+		end
+		local toWant = Vector3.new(wantPos.X - here.X, 0, wantPos.Z - here.Z)
+		local stopAt = if now < h.circleUntil then 0 else H.Reach - 2 -- stops at biting distance, never on top of you
+		local move = if toWant.Magnitude > stopAt and toWant.Magnitude > 0.05
+			then toWant.Unit * math.min(toWant.Magnitude - stopAt, speed * dt)
+			else Vector3.zero
 		-- A sea creature: it swims at the surface and never climbs onto the floors (brother A 2026-12-10: "no random
 		-- monsters get on base"), so it only reaches you near a dark edge.
 		local y = SURFACE + 0.5
@@ -233,12 +376,30 @@ local function onRequest(player: Player, action: any, target: any)
 	end
 	h.health -= GearService.WeaponOf(player).Power * GearService.FoeMult(player, "Glowjaw") * CombatFeelService.CountHit(player)
 	CombatFeelService.Landed(player, h.part.Position) -- hit-stop + spark on your screen
-	h.tellAt = nil -- a hit stops a bite
+	cancelAttack(h) -- a hit stops a bite (or a splash / lunge being warned)
 	h.part:SetAttribute("Health", math.max(0, h.health))
+	if h.health > 0 then
+		local stage = BossKit.StageOf(h.health / H.Health)
+		if stage > h.stage then
+			-- New stage (66 % / 33 %): it thrashes and roars, then hunts faster.
+			h.stage = stage
+			h.pauseUntil = now + L.RoarSeconds
+			h.pauseState = "Roar"
+			h.dash = nil
+		elseif BossKit.ComboHit(h.combo) then
+			-- 3 hits in a row: stunned (belly up), free hits until it shakes it off.
+			h.pauseUntil = now + L.Combo.StaggerSeconds
+			h.pauseState = "Stagger"
+			h.dash = nil
+		end
+	end
 	if h.health <= 0 then
 		h.underUntil = now + H.UnderSeconds
 		h.returns += 1
 		h.health = H.Health
+		h.stage = 1
+		h.pauseUntil = 0
+		BossKit.ComboReset(h.combo)
 		h.part:SetAttribute("Health", H.Health)
 		h.target = nil
 		InventoryService.Add(player, "Coins", H.Coins)

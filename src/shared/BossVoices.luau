@@ -38,6 +38,7 @@ BossVoices.Bosses = {
 			Comeback = { "Not yet, kid!", "I'm not done!", "Just one more sip...", "The water says I stay!" },
 			Beaten = { "I just wanted to keep them safe.", "Take the crates. Take care of them.", "Tell the kids on the third floor... I'm sorry." },
 			PlayerDown = { "Stay down, kid.", "Told you.", "Somebody get that kid a towel." },
+			Taunt = { "Phew! Hot day for this.", "That all you got?", "Come on, come on!", "I've fixed tougher leaks than you." },
 		},
 	},
 	Shellback = {
@@ -54,6 +55,7 @@ BossVoices.Bosses = {
 			Comeback = { "Overtime!", "We're going to overtime!", "The crowd goes wild!", "Nobody leaves early!" },
 			Beaten = { "Game over. Drive home safe.", "That's the final buzzer!", "Thanks for coming. Please... find the exits." },
 			PlayerDown = { "Sacked!", "And they're down!", "Somebody check the injury report." },
+			Taunt = { "Give me a clap! Clap clap!", "The crowd goes... clack clack!", "Is that the best play?", "Wave! Everybody do the wave!" },
 		},
 	},
 	-- Iggy Rex (story.md "Day 100 boss"): Rex the pipe foreman, half lizard and half crab now. A gruff work boss who
@@ -72,6 +74,7 @@ BossVoices.Bosses = {
 			Comeback = { "Now I'm REALLY mad! Hssss!", "Back to work!", "Snap snap SNAP!", "Overtime, hssss!" },
 			Beaten = { "Hssss... huh? Where am I?", "My head... my hat...", "I... I remember..." },
 			PlayerDown = { "Clocked out!", "Hssss! Lunch break!", "Shift over for you!" },
+			Taunt = { "Hard hat on tight! Hssss!", "Too slow, kid!", "Mmm, bugs! Hssss!", "Safety first... for ME!" },
 		},
 	},
 } :: { [string]: Boss }
