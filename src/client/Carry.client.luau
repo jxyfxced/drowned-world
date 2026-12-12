@@ -352,6 +352,13 @@ local function unsack()
 	carryEvent:FireServer("Unsack")
 end
 unsackButton.Activated:Connect(unsack)
+-- Controller Y (PadMap; brother A 2026-12-12: "a button to take stuff out your sack on controller"): the last thing
+-- in the sack comes out, like F on PC and the 📤 button on a phone. The server checks the sack.
+HudBus.RegisterAction("Unsack", function(down: boolean)
+	if down and not held and ((player:GetAttribute("SackCount") :: number?) or 0) > 0 then
+		unsack()
+	end
+end)
 
 -- Into the sack: a copy of the thing flies to you and shrinks (the server takes the real one).
 local function sackIt(part: BasePart?)

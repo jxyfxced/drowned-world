@@ -120,11 +120,20 @@ local function onDodge(player: Player)
 	if player:GetAttribute("Downed") ~= nil or player:GetAttribute("InCutscene") ~= nil then
 		return
 	end
+	-- Food and water decide how far you roll (same speed, longer roll); empty on both = no roll (brother A 2026-12-12).
+	local hunger = player:GetAttribute("Hunger")
+	local thirst = player:GetAttribute("Thirst")
+	local fed = ((if typeof(hunger) == "number" then hunger / Config.MAX_HUNGER else 1)
+		+ (if typeof(thirst) == "number" then thirst / Config.MAX_THIRST else 1)) / 2
+	if fed <= 0.01 then
+		return
+	end
+	local scale = F.DodgeMinScale + (F.DodgeMaxScale - F.DodgeMinScale) * math.clamp(fed, 0, 1)
 	lastDodge[player] = now
 	local id = (dodgeId[player] or 0) + 1
 	dodgeId[player] = id
 	player:SetAttribute("Dodging", true)
-	task.delay(F.DodgeIFrames + F.DodgeSlack, function()
+	task.delay(F.DodgeIFrames * scale + F.DodgeSlack, function()
 		if dodgeId[player] == id and player.Parent then
 			player:SetAttribute("Dodging", nil)
 		end

@@ -3,12 +3,16 @@
 -- ps5"). Gamepad.client.luau follows these lists; the Controls screen (Controls.client.luau) draws them, with the
 -- button names of an Xbox, a PlayStation or any other controller, and the PC keys and phone buttons beside them.
 -- Every action / toggle is a HudBus name the keys and phone buttons already use, so the server checks it as before.
+-- Layout (brother A 2026-12-12, phone + controller test: "a lot is overlapped", "default settings for a simple
+-- player"): like the popular games, one job per button in each moment. Menus open only when you HOLD their button
+-- (Hold = true, Config.CONTROLS.MenuHoldSeconds, a ring fills); B, the same button again or Start closes any menu.
+-- The D-pad only moves inside menus (no D-pad shortcuts that open panels).
 
 local UserInputService = game:GetService("UserInputService")
 
 local PadMap = {}
 
-export type Bind = { Key: Enum.KeyCode, Icon: string, Word: string, Action: string?, Toggle: string? }
+export type Bind = { Key: Enum.KeyCode, Icon: string, Word: string, Action: string?, Toggle: string?, Hold: boolean? }
 export type Row = { Chip: string, Icon: string, Word: string }
 export type Label = { Text: string, Color: Color3?, Dot: string? }
 
@@ -20,22 +24,26 @@ PadMap.BUILT_IN = {
 	{ Key = K.Thumbstick2, Icon = "👀", Word = "Look" },
 	{ Key = K.ButtonA, Icon = "⬆️", Word = "Jump" },
 	{ Key = K.ButtonX, Icon = "💬", Word = "Open / talk" }, -- ProximityPrompt's own controller button
-	{ Key = K.ButtonL3, Icon = "🏃", Word = "Run" }, -- Sprint.client: click the stick
-	{ Key = K.ButtonSelect, Icon = "👆", Word = "Pick screen buttons" }, -- Roblox's menu-button pointer
+	{ Key = K.ButtonL3, Icon = "🏃", Word = "Run (2× roll)" }, -- Sprint.client: click the stick; twice fast = dodge roll
+	{ Key = K.ButtonR3, Icon = "🎥", Word = "Near / far view" }, -- CameraView.client: first / third person
 	{ Key = K.DPadLeft, Icon = "🪑", Word = "Swap seat" }, -- in a boat (Boat.client, Config.BOAT_SEAT_SWAP)
 }
 
 -- Playing (Gamepad.client.luau).
 PadMap.NORMAL = {
-	{ Key = K.ButtonR2, Icon = "✋", Word = "Use", Action = "Main" }, -- chop / fish / net / hit / grab: what fits now
-	{ Key = K.ButtonY, Icon = "⚔️", Word = "Hit", Action = "Hit" },
+	-- chop / fish / net / hit (weapon out) / eat / grab: what fits now. Hit has no button of its own any more (it was
+	-- Y too): pick the weapon and R2 hits, like the phone's one big button.
+	{ Key = K.ButtonR2, Icon = "✋", Word = "Use", Action = "Main" },
 	{ Key = K.ButtonB, Icon = "✊", Word = "Grab / drop", Action = "Drop" }, -- Carry.client: grabs with empty hands
-	{ Key = K.ButtonR3, Icon = "💨", Word = "Dodge", Action = "Dodge" }, -- CombatFeel.client: roll out of a hit
-	{ Key = K.ButtonR1, Icon = "▶️", Word = "Next tool", Action = "ToolNext" },
+	{ Key = K.ButtonY, Icon = "📤", Word = "Out of sack", Action = "Unsack" }, -- Carry.client
+	{ Key = K.ButtonR1, Icon = "▶️", Word = "Next tool", Action = "ToolNext" }, -- ✋ empty hand is in the cycle
 	{ Key = K.ButtonL1, Icon = "◀️", Word = "Last tool", Action = "ToolPrev" },
-	{ Key = K.ButtonL2, Icon = "💃", Word = "Dance / dive", Toggle = "Emotes" }, -- swimming: hold to dive (Dive.client)
-	{ Key = K.DPadUp, Icon = "🎒", Word = "Bag", Toggle = "Inventory" },
-	{ Key = K.DPadRight, Icon = "📖", Word = "Log", Toggle = "ShipsLog" },
+	-- Hold on land: the dance menu. Swimming: hold to dive instead (Dive.client; Gamepad.client skips the menu).
+	{ Key = K.ButtonL2, Icon = "💃", Word = "Hold: dance / dive", Toggle = "Emotes", Hold = true },
+	-- Hold: the menu row (Bag, Log, Crew, Settings; HudLayout); the D-pad moves along it and A opens one.
+	{ Key = K.ButtonSelect, Icon = "📋", Word = "Hold: menu", Toggle = "Menu", Hold = true },
+	-- The gull flies off to fetch (an action, never a menu; the D-pad is free outside menus, and inside one Roblox
+	-- uses it to move, so the gull never flies from a menu).
 	{ Key = K.DPadDown, Icon = "🐦", Word = "Gull", Action = "Pet" },
 	-- No Controls button: Controls open only from ⚙️ Settings (brother A 2026-12-11 "controls are only in settings").
 }
@@ -59,10 +67,10 @@ PadMap.PC = {
 	{ Chip = "Click", Icon = "✋", Word = "Use" },
 	{ Chip = "E", Icon = "💬", Word = "Open / talk" },
 	{ Chip = "V", Icon = "⚔️", Word = "Hit" },
-	{ Chip = "R", Icon = "💨", Word = "Dodge" }, -- CombatFeel.client (not while building: R repairs there)
 	{ Chip = "F", Icon = "✊", Word = "Grab / sack" },
 	{ Chip = "Shift", Icon = "🏃", Word = "Run" },
-	{ Chip = "1 - 9  Q", Icon = "🧰", Word = "Tools" },
+	{ Chip = "Shift ×2", Icon = "💨", Word = "Roll" }, -- Sprint.client -> CombatFeel.client
+	{ Chip = "1 - 9  Q", Icon = "🧰", Word = "Tools (again = ✋)" },
 	{ Chip = "G", Icon = "🎒", Word = "Bag" },
 	{ Chip = "J", Icon = "📖", Word = "Log" },
 	{ Chip = "K", Icon = "🐦", Word = "Gull" },
@@ -80,11 +88,12 @@ PadMap.PHONE = {
 	{ Chip = "Big button", Icon = "✋", Word = "Use" },
 	{ Chip = "Tap it", Icon = "💬", Word = "Open / grab" },
 	{ Chip = "🏃", Icon = "🏃", Word = "Run" },
+	{ Chip = "🏃 ×2", Icon = "💨", Word = "Roll" }, -- Sprint.client: tap twice fast
+	{ Chip = "✋", Icon = "✋", Word = "Empty hand" }, -- Toolbar: the ✋ slot (or tap the tool again)
 	{ Chip = "🐦", Icon = "🐦", Word = "Gull" },
 	{ Chip = "📋", Icon = "🎒", Word = "Bag, log, crew" },
 	{ Chip = "🪑↔️", Icon = "🪑", Word = "Swap seat" },
 	{ Chip = "🤿", Icon = "🤿", Word = "Dive" }, -- while swimming (Dive.client)
-	{ Chip = "💨", Icon = "💨", Word = "Dodge" }, -- beside Hit (CombatFeel.client)
 }
 
 local XBOX: { [Enum.KeyCode]: Label } = {

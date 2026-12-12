@@ -8,6 +8,8 @@
 -- Pick with the number key or a tap/click; the same key again puts the tool away. HudBus state "Tool" = "Hook" | "Rod" |
 -- "Piece:<PieceType>" | nil. Hook.client, Fishing.client, RaftBuild.client and MobileHud follow it: only the selected
 -- tool's hints and buttons show. Client only; the server still checks every hook, cast and build request.
+-- Empty hand (brother A 2026-12-12, on a controller: "I can't even do it"): a ✋ slot at the bar's left end puts the
+-- tool away (tap / click it; PC: the same number key again too); on a controller L1 / R1 step through it like a tool.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -72,7 +74,7 @@ local bar = Instance.new("Frame")
 bar.Name = "Hotbar"
 bar.AnchorPoint = Vector2.new(0.5, 1)
 bar.Position = UDim2.new(0.5, 0, 1, -12)
-bar.Size = UDim2.fromOffset(#TOOLS * SLOT + (#TOOLS - 1) * GAP, SLOT)
+bar.Size = UDim2.fromOffset((#TOOLS + 1) * SLOT + #TOOLS * GAP, SLOT) -- + the ✋ empty-hand slot
 bar.BackgroundTransparency = 1
 bar.Parent = gui
 local list = Instance.new("UIListLayout")
@@ -136,6 +138,53 @@ local function selectTool(name: string?)
 	end
 	HudBus.SetState("Tool", name)
 end
+
+-- ✋ Empty hand: first in the bar; gold while your hands are empty, a tap puts the tool away.
+local handButton = Instance.new("TextButton")
+handButton.Name = "EmptyHand"
+handButton.LayoutOrder = 0
+handButton.Size = UDim2.fromOffset(SLOT, SLOT)
+handButton.Text = ""
+handButton.Parent = bar
+do
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 14)
+	c.Parent = handButton
+end
+local handStroke = UiTheme.Outline(handButton, UiTheme.INK, 3)
+UiTheme.Pressable(handButton)
+do
+	local icon = Instance.new("TextLabel")
+	icon.Name = "Icon"
+	icon.BackgroundTransparency = 1
+	icon.Size = UDim2.new(1, 0, 0.62, 0)
+	icon.Position = UDim2.fromOffset(0, 4)
+	icon.TextScaled = true
+	icon.Font = Enum.Font.GothamBold
+	icon.Text = "✋"
+	icon.Parent = handButton
+	local word = Instance.new("TextLabel")
+	word.BackgroundTransparency = 1
+	word.AnchorPoint = Vector2.new(0, 1)
+	word.Position = UDim2.new(0, 0, 1, -3)
+	word.Size = UDim2.new(1, 0, 0, 16)
+	word.Text = "Hand"
+	word.Parent = handButton
+	UiTheme.Word(word, 15)
+end
+handButton.Activated:Connect(function()
+	HudBus.SetState("Tool", nil)
+end)
+local function refreshHand()
+	local empty = HudBus.GetState("Tool") == nil
+	handButton.BackgroundColor3 = if empty then Color3.fromRGB(255, 200, 60) else Color3.fromRGB(10, 12, 20)
+	handButton.BackgroundTransparency = if empty then 0.55 else 0.7
+	handStroke.Color = if empty then Color3.fromRGB(255, 210, 70) else Color3.new(1, 1, 1)
+	handStroke.Transparency = if empty then 0 else 0.75
+	handStroke.Thickness = if empty then 4 else 2
+	handButton.Size = UDim2.fromOffset(SLOT, if empty then SLOT + 8 else SLOT)
+end
+refreshHand()
 
 for i, tool in TOOLS do
 	local button = Instance.new("TextButton")
@@ -211,19 +260,19 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
--- Controllers (Gamepad.client): the bumpers step through the tools you have.
+-- Controllers (Gamepad.client): the bumpers step through ✋ empty hand and the tools you have.
+local HAND = "" -- empty hand in the cycle
 local function cycle(step: number)
-	local list: { string } = {}
+	local list: { string } = { HAND }
 	for _, tool in TOOLS do
 		if owned(tool) then
 			table.insert(list, tool.Name)
 		end
 	end
-	if #list == 0 then
-		return
-	end
-	local i = table.find(list, HudBus.GetState("Tool")) or (if step > 0 then 0 else 1)
-	HudBus.SetState("Tool", list[(i - 1 + step) % #list + 1])
+	local now = HudBus.GetState("Tool")
+	local i = table.find(list, if typeof(now) == "string" then now else HAND) or 1
+	local pick = list[(i - 1 + step) % #list + 1]
+	HudBus.SetState("Tool", if pick == HAND then nil else pick)
 end
 HudBus.RegisterAction("ToolNext", function(down: boolean)
 	if down then
@@ -239,6 +288,7 @@ end)
 HudBus.StateChanged:Connect(function(key: string)
 	if key == "Tool" or key == "EnemyNear" then
 		refresh()
+		refreshHand()
 	end
 end)
 -- The Fight button shows the weapon you have now (its own picture or emoji; the starter spear is the trident).

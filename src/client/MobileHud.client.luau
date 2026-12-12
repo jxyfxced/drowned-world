@@ -57,7 +57,7 @@ local NORMAL: { Action } = {
 	{ Name = "Main", Text = "" },
 	-- A loose thing in reach while a tool has the big button: grab it with this one (mainAction below).
 	{ Name = "Grab", Text = "✊\nGrab", Action = "Grab" },
-	{ Name = "Run", Text = "🏃\nSprint", Action = "Sprint" }, -- toggles running (Sprint.client.luau)
+	{ Name = "Run", Text = "🏃\nSprint", Action = "Sprint" }, -- tap: run on / off; tap twice fast: dodge roll (Sprint.client.luau)
 	{ Name = "Gull", Text = "🐦\nGull", Action = "Pet" }, -- no Build button: hold a piece stack in the tool bar (Toolbar.client.luau)
 	-- Driving a boat with a boost (HudBus state "BoatBoost", BoatHud.client.luau): this takes the main button's spot
 	{ Name = "Boost", Text = "🔥", Action = "BoatBoost" },
@@ -67,9 +67,8 @@ local NORMAL: { Action } = {
 	-- Swimming (HudBus state "Swimming", Dive.client): hold to dive down. Big in the main spot when that is free,
 	-- else on the small arc. Comes after Main: it needs to know whether Main is shown.
 	{ Name = "Dive", Text = "🤿", Action = "Dive" },
-	-- Fighting (the big button is Hit, or an enemy near with empty hands): a round 💨 Dodge just left of the big
-	-- button, or in its spot (CombatFeel.client). A dark disc shrinks away while it recharges ("DodgeReadyAt").
-	{ Name = "Dodge", Text = "💨", Action = "Dodge" },
+	-- (No round 💨 Dodge button any more, brother A 2026-12-12: the roll is 🏃 tapped twice fast. The bar on 🏃's side
+	-- shows how far a roll goes (food + water, HudBus "DodgePower"); a dark disc covers 🏃 while the roll recharges.)
 }
 local BUILDING: { Action } = {
 	{ Name = "Place", Text = "Place", Action = "BuildPlace" },
@@ -348,22 +347,6 @@ local function layout()
 				buttons.Dive.TextSize = 24
 				UiTheme.Outline(buttons.Dive, UiTheme.KINDS.info[3], 3) -- back to the small buttons' outline
 			end
-		elseif info.Name == "Dodge" then
-			local dodgeBtn = buttons.Dodge
-			-- With the weapon out, or empty-handed / another tool with an enemy near (rolling needs no weapon).
-			local hitOut = main.Visible and mainAction() == "Hit"
-			if not driving and not seated and (hitOut or HudBus.GetState("EnemyNear") == true)
-				and HudBus.GetState("Swimming") ~= true then -- no rolling in the water (and the Dive button sits there)
-				-- left of the big main button, same height, a gap between (no overlap); no main button: in its spot
-				local big = math.round(size * MAIN_SCALE)
-				dodgeBtn.Size = UDim2.fromOffset(size, size)
-				dodgeBtn.TextSize = 30
-				local p = if main.Visible then centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP * 2 + big + size / 2, 0)
-					else centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP + size / 2, 0)
-				dodgeBtn.Position = UDim2.fromOffset(math.round(p.X), math.round(p.Y))
-				dodgeBtn.Visible = true
-			end
-			ok = false -- placed by hand, not on the arc
 		elseif info.Name == "Gull" then
 			ok = player:GetAttribute("HasPet") == true
 		elseif info.Name == "Grab" then
@@ -515,7 +498,7 @@ local function refresh()
 	updateFishText()
 end
 
--- The Dodge button's recharge: a dark disc over it that shrinks to nothing, then a quick gold blink when ready.
+-- The roll's recharge on the 🏃 button: a dark disc over it that shrinks to nothing.
 local dodgeCool = Instance.new("Frame")
 dodgeCool.Name = "Cool"
 dodgeCool.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -524,7 +507,7 @@ dodgeCool.Size = UDim2.fromScale(0, 0)
 dodgeCool.BackgroundColor3 = Color3.new(0, 0, 0)
 dodgeCool.BackgroundTransparency = 0.35
 dodgeCool.ZIndex = 5
-dodgeCool.Parent = buttons.Dodge
+dodgeCool.Parent = buttons.Run
 corner(dodgeCool, UDim.new(0.5, 0))
 local dodgeTween: Tween? = nil
 local function showDodgeCool()
@@ -540,20 +523,41 @@ local function showDodgeCool()
 	dodgeCool.Size = UDim2.fromScale(1, 1)
 	local tween = TweenService:Create(dodgeCool, TweenInfo.new(left, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 0) })
 	dodgeTween = tween
-	tween.Completed:Connect(function(state)
-		if state == Enum.PlaybackState.Completed then
-			buttons.Dodge.TextColor3 = GOLD
-			task.delay(0.25, function()
-				buttons.Dodge.TextColor3 = LIGHT
-			end)
-		end
-	end)
 	tween:Play()
 end
+
+-- How far a roll goes (food + water): a thin bar on the 🏃 button's left side that fills from the bottom, no words.
+local powerBack = Instance.new("Frame")
+powerBack.Name = "Power"
+powerBack.AnchorPoint = Vector2.new(1, 0.5)
+powerBack.Position = UDim2.new(0, -4, 0.5, 0)
+powerBack.Size = UDim2.new(0, 8, 0.8, 0)
+powerBack.BackgroundColor3 = DARK
+powerBack.BackgroundTransparency = 0.3
+powerBack.Parent = buttons.Run
+corner(powerBack, UDim.new(0.5, 0))
+local powerFill = Instance.new("Frame")
+powerFill.AnchorPoint = Vector2.new(0.5, 1)
+powerFill.Position = UDim2.fromScale(0.5, 1)
+powerFill.Size = UDim2.fromScale(1, 1)
+powerFill.BackgroundColor3 = Color3.fromRGB(90, 200, 255)
+powerFill.Parent = powerBack
+corner(powerFill, UDim.new(0.5, 0))
+local function showPower()
+	local p = HudBus.GetState("DodgePower")
+	local v = if typeof(p) == "number" then math.clamp(p, 0, 1) else 1
+	powerFill.Size = UDim2.fromScale(1, v)
+	powerFill.BackgroundColor3 = if v < 0.25 then Color3.fromRGB(255, 120, 80) else Color3.fromRGB(90, 200, 255)
+end
+showPower()
 
 HudBus.StateChanged:Connect(function(key: string)
 	if key == "DodgeReadyAt" then
 		showDodgeCool()
+		return
+	end
+	if key == "DodgePower" then
+		showPower()
 		return
 	end
 	if key == "Sprinting" then

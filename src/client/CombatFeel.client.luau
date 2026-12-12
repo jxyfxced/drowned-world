@@ -1,22 +1,23 @@
 --!strict
 -- Fight feel on your screen (A-AI 2026-12-11; brother A: "I don't want static fighting. It feels boring.").
 -- Config.COMBAT_FEEL; the server half is CombatFeelService (it owns the dodge i-frames, the combo and the damage).
---   Dodge roll: R (PC), R3 (controller, PadMap), the round 💨 button beside Hit on phones (MobileHud) -> HudBus
---     action "Dodge". You roll the way you walk (backward when standing still), with a whoosh and a dust puff; the
---     server makes you safe from hits for a moment. HudBus state "DodgeReadyAt" = os.clock() it can roll again.
+--   Dodge roll: the sprint button twice fast (Shift Shift, L3 L3, phone 🏃 🏃; Sprint.client) -> HudBus action
+--     "Dodge" (brother A 2026-12-12: it was R / R3 / a 💨 phone button). You roll the way you walk (backward when
+--     standing still), with a whoosh and a dust puff; the server makes you safe from hits for a moment. Same speed
+--     always; food + water stretch the roll (Config.COMBAT_FEEL DodgeMinScale..DodgeMaxScale), both empty = no roll.
+--     HudBus state "DodgeReadyAt" = os.clock() it can roll again, "DodgePower" = 0..1 how far it goes now.
+--     PC / controller: a round 💨 badge at the bottom right fills with that power (phones: the bar on 🏃, MobileHud).
 --   A landed hit (CombatFeelService.Landed): the swing pose freezes for a blink (hit-stop), the camera punches toward
 --     it, a spark + flash pops there; the weapon's combo finisher (Config.COMBOS) does all of it bigger.
 --   Getting hit: a red edge flash, a short camera jolt and a small shove backward.
 -- Camera moves skip when the player's "Reduce motion" setting is on (GuiService.ReducedMotionEnabled).
 -- Cheap: one pooled emitter attachment, a few pooled flash balls, one render-step bind that does nothing when idle.
 
-local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local ActionAnims = require(script.Parent:WaitForChild("ActionAnims"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
@@ -214,6 +215,15 @@ end)
 
 -- Dodge roll ------------------------------------------------------------------------------------------------------
 
+-- How far a roll goes right now, 0..1: the average of food and water (the server works it out the same way).
+local function power(): number
+	local hunger = player:GetAttribute("Hunger")
+	local thirst = player:GetAttribute("Thirst")
+	local h = if typeof(hunger) == "number" then hunger / Config.MAX_HUNGER else 1
+	local t = if typeof(thirst) == "number" then thirst / Config.MAX_THIRST else 1
+	return math.clamp((h + t) / 2, 0, 1)
+end
+
 local readyAt = 0
 local function dodge()
 	local now = os.clock()
@@ -230,6 +240,11 @@ local function dodge()
 	if hum:GetState() == Enum.HumanoidStateType.Swimming then
 		return -- no rolling in the water
 	end
+	local fed = power()
+	if fed <= 0.01 then
+		return -- starving and parched: no strength to roll
+	end
+	local rollTime = F.DodgeTime * (F.DodgeMinScale + (F.DodgeMaxScale - F.DodgeMinScale) * fed)
 	readyAt = now + F.DodgeCooldown
 	HudBus.SetState("DodgeReadyAt", readyAt)
 	remote:FireServer("Dodge")
@@ -237,11 +252,11 @@ local function dodge()
 	local back = move.Magnitude < 0.1
 	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 	local dir = if not back then move.Unit elseif look.Magnitude > 0.01 then -look.Unit else Vector3.zero
-	ActionAnims.Roll(if back then 1 else -1, F.DodgeTime)
-	shove(root, dir * F.DodgeSpeed, F.DodgeTime)
+	ActionAnims.Roll(if back then 1 else -1, rollTime)
+	shove(root, dir * F.DodgeSpeed, rollTime)
 	Audio.Play("Whoosh", root.Position, 1.3)
 	emit(dust, root.Position - Vector3.new(0, 2.6, 0), 8)
-	task.delay(F.DodgeTime * 0.8, function()
+	task.delay(rollTime * 0.8, function()
 		if root.Parent then
 			emit(dust, root.Position - Vector3.new(0, 2.6, 0), 5) -- a second puff where you land
 		end
@@ -254,20 +269,94 @@ HudBus.RegisterAction("Dodge", function(down: boolean)
 	end
 end)
 
-UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == Enum.KeyCode.R then
-		dodge()
-	end
-end)
+-- The 💨 badge (PC and controller; phones show the same power on the 🏃 button) -----------------------------------
+-- A round badge whose inside fills from the bottom with how far a roll goes; a dark disc covers it while it recharges.
+-- The small key picture under it says which button (Shift / L3) to press twice.
 
--- R3 also cycles Roblox's own gamepad camera zoom ("RbxCameraGamepadZoom"): take it first so a dodge doesn't zoom.
--- (Gamepad.client may call the Dodge action as well; the cooldown makes the second call do nothing.)
-ContextActionService:BindActionAtPriority("CombatFeelDodgePad", function(_, state: Enum.UserInputState)
-	if state == Enum.UserInputState.Begin and HudBus.GetState("Building") ~= true then
-		dodge()
+local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+
+local badgeGui = Instance.new("ScreenGui")
+badgeGui.Name = "DodgeBadge"
+badgeGui.ResetOnSpawn = false
+badgeGui.DisplayOrder = 3
+badgeGui.Enabled = false
+badgeGui.Parent = player:WaitForChild("PlayerGui")
+
+local BADGE = 58
+local badge = Instance.new("Frame")
+badge.Name = "Badge"
+badge.AnchorPoint = Vector2.new(1, 1)
+badge.Position = UDim2.new(1, -24, 1, -194) -- above the controller's trigger and grab chips (Gamepad.client)
+badge.Size = UDim2.fromOffset(BADGE, BADGE)
+badge.BackgroundColor3 = UiTheme.BODY
+badge.BackgroundTransparency = 0.15
+badge.ClipsDescendants = true
+badge.Parent = badgeGui
+local badgeCorner = Instance.new("UICorner")
+badgeCorner.CornerRadius = UDim.new(0.5, 0)
+badgeCorner.Parent = badge
+UiTheme.Outline(badge, UiTheme.INK, 3)
+local fill = Instance.new("Frame") -- rises with food + water
+fill.Name = "Fill"
+fill.AnchorPoint = Vector2.new(0.5, 1)
+fill.Position = UDim2.fromScale(0.5, 1)
+fill.Size = UDim2.fromScale(1, 1)
+fill.BackgroundColor3 = Color3.fromRGB(90, 200, 255)
+fill.BorderSizePixel = 0
+fill.Parent = badge
+local cool = Instance.new("Frame") -- recharge cover
+cool.Name = "Cool"
+cool.Size = UDim2.fromScale(1, 0)
+cool.BackgroundColor3 = Color3.new(0, 0, 0)
+cool.BackgroundTransparency = 0.4
+cool.BorderSizePixel = 0
+cool.ZIndex = 2
+cool.Parent = badge
+local glyph = Instance.new("TextLabel")
+glyph.BackgroundTransparency = 1
+glyph.Size = UDim2.fromScale(1, 1)
+glyph.Text = "💨"
+glyph.TextSize = 28
+glyph.ZIndex = 3
+glyph.Parent = badge
+-- the button to tap twice, as a small chip under the badge
+local keyChip = KeyHint.Chip(badgeGui, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3, 26, 13)
+local twice = Instance.new("TextLabel")
+twice.BackgroundTransparency = 1
+twice.AnchorPoint = Vector2.new(1, 0)
+twice.Position = UDim2.new(1, -24, 1, -192)
+twice.Size = UDim2.fromOffset(BADGE, 26)
+twice.Text = "×2"
+twice.TextSize = 16
+twice.TextXAlignment = Enum.TextXAlignment.Right
+twice.Parent = badgeGui
+UiTheme.Text(twice, 16)
+keyChip.Frame.Size = UDim2.fromOffset(34, 26)
+keyChip.Frame.Position = UDim2.new(1, -24 - BADGE, 1, -192)
+
+local lastPower = -1
+RunService.Heartbeat:Connect(function()
+	local p = power()
+	if math.abs(p - lastPower) > 0.01 then
+		lastPower = p
+		HudBus.SetState("DodgePower", p)
 	end
-	return Enum.ContextActionResult.Sink
-end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonR3)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local on = not HudBus.IsTouch() and hum ~= nil and hum.SeatPart == nil
+		and player:GetAttribute("InCutscene") == nil and player:GetAttribute("InLobby") ~= true
+		and HudBus.GetState("Building") ~= true
+	badgeGui.Enabled = on
+	if not on then
+		return
+	end
+	fill.Size = UDim2.fromScale(1, p)
+	fill.BackgroundColor3 = if p < 0.25 then Color3.fromRGB(255, 120, 80) else Color3.fromRGB(90, 200, 255)
+	local left = math.clamp((readyAt - os.clock()) / F.DodgeCooldown, 0, 1)
+	cool.Size = UDim2.fromScale(1, left)
+	glyph.TextTransparency = if p <= 0.01 then 0.6 else 0
+end)
 
 -- Getting hit -----------------------------------------------------------------------------------------------------
 
