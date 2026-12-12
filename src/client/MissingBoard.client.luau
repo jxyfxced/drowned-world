@@ -1,4 +1,5 @@
 --!strict
+-- Pictures: each poster shows the person's real look (Portrait.luau: their dressed model), unfound = silhouette.
 -- MISSING board (A-AI 2026-12-09; brother A's 99 Nights screenshots: a "Missing kid locations" board at camp, found
 -- kids in colour, the rest scribbled out, a red "!" when there is news). Ours: the townspeople the wave left behind.
 -- The board stands behind the campfire (SupplyBenchService, tag "MissingBoard", attribute RaftName). Raft attributes
@@ -17,6 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Places = require(Shared:WaitForChild("Places"))
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local Portrait = require(script.Parent:WaitForChild("Portrait"))
 
 local player = Players.LocalPlayer
 local rafts = workspace:WaitForChild("Rafts")
@@ -178,9 +180,15 @@ local function poster(parent: Instance, person: Person, pos: UDim2, size: UDim2,
 	label(paper, if person.saved then "SAVED!" elseif person.found then "FOUND!" else "MISSING", UDim2.fromScale(0.04, 0.02), UDim2.fromScale(0.92, 0.15), if person.found then GREEN else RED, Enum.Font.GothamBlack, 3)
 	local pic = box(paper, "Picture", UDim2.fromScale(0.1, 0.18), UDim2.fromScale(0.8, 0.52), Color3.fromRGB(205, 225, 240), 1)
 	pic.ClipsDescendants = true
-	portrait(pic, helperLook(person.name))
-	if not person.found then
-		scribble(pic)
+	-- Their real look (brother A phone test 2026-12-12: "actually look like the people that you find"): the same
+	-- dressed model as on your raft; not found yet = a dark silhouette with a "?".
+	if helperLook(person.name) then
+		Portrait.Make(pic, person.name, { silhouette = not person.found, zIndex = 2 })
+	else
+		portrait(pic, nil)
+		if not person.found then
+			scribble(pic)
+		end
 	end
 	label(paper, person.name, UDim2.fromScale(0.04, 0.72), UDim2.fromScale(0.92, 0.12), INK, Enum.Font.GothamBold, 3)
 	local entry = placeOf(person.place)

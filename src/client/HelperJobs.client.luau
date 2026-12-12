@@ -177,8 +177,22 @@ local function label(text: string, pos: UDim2, size: UDim2, ts: number): TextLab
 	return l
 end
 
-local does = label("", UDim2.fromOffset(28, 34), UDim2.new(1, -56, 0, 40), 30)
-local stars = label("", UDim2.fromOffset(28, 74), UDim2.new(1, -56, 0, 30), 26)
+local does = label("", UDim2.fromOffset(28, 34), UDim2.new(1, -160, 0, 40), 30)
+local stars = label("", UDim2.fromOffset(28, 74), UDim2.new(1, -160, 0, 30), 26)
+-- Their face (Portrait.luau: the same dressed model as on the raft), top right.
+local Portrait = require(script.Parent:WaitForChild("Portrait"))
+local face = Instance.new("Frame")
+face.Name = "Face"
+face.AnchorPoint = Vector2.new(1, 0)
+face.Position = UDim2.new(1, -22, 0, 18)
+face.Size = UDim2.fromOffset(104, 104)
+face.BackgroundColor3 = Color3.fromRGB(150, 200, 235)
+face.ClipsDescendants = true
+face.ZIndex = 3
+face.Parent = panel
+Instance.new("UICorner", face).CornerRadius = UDim.new(0.2, 0)
+UiTheme.Outline(face, Color3.fromRGB(255, 215, 80), 3)
+local faceOf = ""
 stars.TextColor3 = Color3.fromRGB(255, 215, 80)
 
 -- The supply box: what they use, as a fill bar.
@@ -252,6 +266,13 @@ local function refresh()
 	local box = tonumber(crew:GetAttribute("Box")) or 0
 	local boxMax = tonumber(crew:GetAttribute("BoxMax")) or J.Box[1]
 	ribbon.Text = `{job.Icon}  {name}`
+	if faceOf ~= name then
+		faceOf = name
+		face:ClearAllChildren()
+		Instance.new("UICorner", face).CornerRadius = UDim.new(0.2, 0)
+		UiTheme.Outline(face, Color3.fromRGB(255, 215, 80), 3)
+		Portrait.Make(face, name, { zIndex = 4 })
+	end
 	does.Text = `{job.Icon} {job.Does}`
 	stars.Text = string.rep("★", lv) .. string.rep("☆", J.Levels - lv)
 	local icon = needIcon(job.Needs)

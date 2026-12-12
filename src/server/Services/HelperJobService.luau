@@ -13,8 +13,8 @@
 --                 client -> server: ("Give", crewModel) | ("Upgrade", crewModel)
 -- The server checks: in the raft owner's crew, alive and near the helper, has the items / coins.
 -- The crew model also gets "JobPop" = "<icon>|<sound>|<userId,userId>|<n>" each time (HelperJobs.client pops it).
--- Grab from the water (HELPER_JOBS.Grab): an idle helper with a grab job nets a floating material onto the deck
--- ("GrabPop" attribute, see grab()).
+-- Grab from the water (HELPER_JOBS.Grab): an idle helper nets a floating material (or, with none in reach, fishes
+-- one up) and tosses it in the worker crate (WorkerStashService; "GrabPop" attribute, see grab()). Faster by Level.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,6 +26,7 @@ local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local SurvivalService = require(script.Parent:WaitForChild("SurvivalService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local DebrisService = require(script.Parent:WaitForChild("DebrisService"))
+local WorkerStashService = require(script.Parent:WaitForChild("WorkerStashService"))
 
 local HelperJobService = {}
 
@@ -386,17 +387,87 @@ local function netLine(npc: Model, thing: BasePart): Beam?
 	return beam
 end
 
+-- Is there raft under this spot?
+local function onRaft(raft: Model, p: Vector3): boolean
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { raft }
+	return workspace:Raycast(p + Vector3.new(0, 6, 0), Vector3.new(0, -14, 0), params) ~= nil
+end
+
+-- Fish up (Grab.FishUp): one of Grab.Finds by weight.
+local function pickFind(): string
+	local sum = 0
+	for _, w in G.Finds do
+		sum += w
+	end
+	local r = math.random() * sum
+	for item, w in G.Finds do
+		r -= w
+		if r <= 0 then
+			return item
+		end
+	end
+	return "Plank"
+end
+
+-- A water splash where the net goes in.
+local function splash(at: Vector3)
+	local p = Instance.new("Part")
+	p.Name = "NetSplash"
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+	p.Transparency = 1
+	p.Size = Vector3.new(1, 1, 1)
+	p.Position = at
+	local e = Instance.new("ParticleEmitter")
+	e.Rate = 0
+	e.Lifetime = NumberRange.new(0.4, 0.7)
+	e.Speed = NumberRange.new(8, 14)
+	e.SpreadAngle = Vector2.new(35, 35)
+	e.Acceleration = Vector3.new(0, -40, 0)
+	e.Size = NumberSequence.new(0.5, 0.1)
+	e.Color = ColorSequence.new(Color3.fromRGB(235, 250, 255))
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Parent = p
+	p.Parent = workspace
+	e:Emit(18)
+	task.delay(1.2, function()
+		p:Destroy()
+	end)
+end
+
 local function grab(crew: Instance, raft: Model, npc: Model): boolean
 	local home = npc:GetPivot()
 	local found = DebrisService.FindNearest(home.Position, G.Range, isMaterial)
-	if not found then
-		return false
+	local target: BasePart? = found
+	local edge: Vector3? = nil
+	local fishAt: Vector3? = nil -- fish up: the water spot they pull a find from
+	if target then
+		edge = edgeToward(raft, home.Position, target.Position)
+		local flatGap = edge and Vector3.new(target.Position.X - edge.X, 0, target.Position.Z - edge.Z).Magnitude
+		if not edge or not flatGap or flatGap > G.Reach then
+			target, edge = nil, nil
+		end
 	end
-	local target = found :: BasePart
-	local edge = edgeToward(raft, home.Position, target.Position)
-	local flatGap = edge and Vector3.new(target.Position.X - edge.X, 0, target.Position.Z - edge.Z).Magnitude
-	if not edge or not flatGap or flatGap > G.Reach then
-		return false
+	if not target then
+		if not G.FishUp then
+			return false
+		end
+		for _ = 1, 4 do -- a random way off the raft they can walk to
+			local a = math.random() * math.pi * 2
+			local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+			local e = edgeToward(raft, home.Position, home.Position + dir * 60)
+			if e and not onRaft(raft, e + dir * 3) then
+				local oy = raft:GetAttribute("OriginY")
+				local water = (if typeof(oy) == "number" then oy else Config.RAFT_DECK_Y) + Config.DEBRIS_FLOAT_OFFSET
+				edge = e
+				fishAt = Vector3.new(e.X, water, e.Z) + dir * G.OutReach
+				break
+			end
+		end
+		if not fishAt then
+			return false
+		end
 	end
 	local spot = Vector3.new((edge :: Vector3).X, home.Y, (edge :: Vector3).Z)
 	grabbing[crew] = true
@@ -407,17 +478,37 @@ local function grab(crew: Instance, raft: Model, npc: Model): boolean
 			CampService.Pose(npc, "Walk")
 			walk(npc, spot)
 			local here = npc:GetPivot().Position
+			if not target then
+				-- Fish up: cast at the water, a find comes up on the line (a real floating thing for a moment).
+				npc:PivotTo(CFrame.lookAt(here, Vector3.new((fishAt :: Vector3).X, here.Y, (fishAt :: Vector3).Z)))
+				CampService.Pose(npc, "Throw")
+				task.wait(0.4)
+				if not npc.Parent or not raft.Parent or WorkerStashService.IsFull(raft) then
+					return
+				end
+				splash(fishAt :: Vector3)
+				local ox, oy, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginY"), raft:GetAttribute("OriginZ")
+				if typeof(ox) ~= "number" or typeof(oy) ~= "number" or typeof(oz) ~= "number" then
+					return
+				end
+				local core = Vector3.new(ox, oy + Config.DEBRIS_FLOAT_OFFSET, oz)
+				target = DebrisService.Spawn(raft, pickFind(), (fishAt :: Vector3) - core)
+			end
+			local thingNow = target :: BasePart
 			-- it drifted out of reach, someone hooked it, or the gull got it: give up and walk back
-			if not target.Parent or target:GetAttribute("HookedBy") ~= nil
-				or Vector3.new(target.Position.X - here.X, 0, target.Position.Z - here.Z).Magnitude > G.Reach then
+			if not thingNow.Parent or thingNow:GetAttribute("HookedBy") ~= nil
+				or Vector3.new(thingNow.Position.X - here.X, 0, thingNow.Position.Z - here.Z).Magnitude > G.Reach then
 				return
 			end
-			npc:PivotTo(CFrame.lookAt(here, Vector3.new(target.Position.X, here.Y, target.Position.Z)))
-			CampService.Pose(npc, "Throw") -- cast the net
-			task.wait(0.4)
-			if not target.Parent or target:GetAttribute("HookedBy") ~= nil or not npc.Parent or not raft.Parent then
+			if not fishAt then
+				npc:PivotTo(CFrame.lookAt(here, Vector3.new(thingNow.Position.X, here.Y, thingNow.Position.Z)))
+				CampService.Pose(npc, "Throw") -- cast the net
+				task.wait(0.4)
+			end
+			if not thingNow.Parent or thingNow:GetAttribute("HookedBy") ~= nil or not npc.Parent or not raft.Parent then
 				return -- (helper or raft gone: leave it in the sea rather than take it for nobody)
 			end
+			local target = thingNow
 			-- A look-alike flies in on the line; the real one leaves the sea now (DebrisService decides it's free).
 			local look = target:Clone() -- (nil if not Archivable: then it just pops on the deck)
 			local item, amount = DebrisService.Take(target)
@@ -428,6 +519,8 @@ local function grab(crew: Instance, raft: Model, npc: Model): boolean
 				return
 			end
 			local feet = here - npc:GetPivot().LookVector * 2 - Vector3.new(0, 2, 0) -- behind them (in front is the water)
+			local crateAt = WorkerStashService.CratePos(raft)
+			local overHead = here + Vector3.new(0, 3.5, 0)
 			if look then
 				ghost = look
 				for _, d in look:GetDescendants() do
@@ -445,21 +538,50 @@ local function grab(crew: Instance, raft: Model, npc: Model): boolean
 				look.Anchored, look.CanQuery, look.CanCollide, look.CanTouch = true, false, false, false
 				look.Parent = workspace
 				netLine(npc, look)
-				local from = look.Position
+				local from = look.Position - (if fishAt then Vector3.new(0, 1.5, 0) else Vector3.zero) -- fished up: from under the water
+				local to = if crateAt then overHead else feet
 				local t0 = os.clock()
 				while look.Parent and npc.Parent do
 					local a = math.min(1, (os.clock() - t0) / G.PullSeconds)
-					look.Position = from:Lerp(feet, a) + Vector3.new(0, math.sin(a * math.pi) * 6, 0) -- up out of the water and over their head
+					look.Position = from:Lerp(to, a) + Vector3.new(0, math.sin(a * math.pi) * 6, 0) -- up out of the water and over their head
 					if a >= 1 then
 						break
 					end
 					task.wait()
+				end
+				if crateAt and look.Parent and npc.Parent then
+					-- held up for a moment, then tossed over into the crate
+					CampService.Pose(npc, "Cheer")
+					task.wait(0.35)
+					local c = crateAt :: Vector3
+					t0 = os.clock()
+					while look.Parent do
+						local a = math.min(1, (os.clock() - t0) / G.TossSeconds)
+						look.Position = overHead:Lerp(c, a) + Vector3.new(0, math.sin(a * math.pi) * 5, 0)
+						if a >= 1 then
+							break
+						end
+						task.wait()
+					end
 				end
 				look:Destroy()
 				ghost = nil
 			end
 			if not raft.Parent then
 				return
+			end
+			if crateAt then
+				local fit = WorkerStashService.Add(raft, item, amount)
+				if fit > 0 then
+					grabPops += 1
+					local c = crateAt :: Vector3
+					crew:SetAttribute("GrabPop", `{item}|{math.floor(c.X * 10) / 10},{math.floor(c.Y * 10) / 10},{math.floor(c.Z * 10) / 10}|{fit}|{grabPops}`)
+				end
+				amount -= fit
+				if amount <= 0 then
+					task.wait(0.8)
+					return
+				end
 			end
 			local CarryService = require(script.Parent:WaitForChild("CarryService")) :: any
 			local thing = CarryService.Spawn(raft, item, amount, feet)
@@ -496,14 +618,18 @@ end
 -- Every tick: a free helper with a grab job, idle last turn, not napping, may go for one floating thing.
 local function maybeGrab(crew: Instance, raft: Model, npc: Model, now: number)
 	local who = crew:GetAttribute("Crew")
-	if not (G and typeof(who) == "string" and G.Jobs[who]) or grabbing[crew] or not idle[crew] then
+	if not (G and typeof(who) == "string" and (G.All or G.Jobs[who])) or grabbing[crew] or not idle[crew] then
 		return
 	end
 	if crew:GetAttribute("Slacking") == true or npc:GetAttribute("Busy") == true then
 		return
 	end
-	if now - (lastGrab[crew] or 0) < G.Every or grabsLying(raft, npc) >= G.MaxLying then
+	local every = if typeof(G.Every) == "table" then G.Every[level(crew)] or G.Every[1] else G.Every
+	if now - (lastGrab[crew] or 0) < every or grabsLying(raft, npc) >= G.MaxLying then
 		return
+	end
+	if WorkerStashService.IsFull(raft) and WorkerStashService.CratePos(raft) then
+		return -- the crate is full: they rest until someone empties it
 	end
 	lastGrab[crew] = now -- (also when nothing is near: look again after Every)
 	grab(crew, raft, npc)
