@@ -15,6 +15,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Light = require(Shared:WaitForChild("Light"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
+local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
 local NightHunterService = {}
@@ -230,7 +231,8 @@ local function onRequest(player: Player, action: any, target: any)
 		remote:FireClient(player, "Hit", false, "too far")
 		return
 	end
-	h.health -= GearService.WeaponOf(player).Power * GearService.FoeMult(player, "Glowjaw")
+	h.health -= GearService.WeaponOf(player).Power * GearService.FoeMult(player, "Glowjaw") * CombatFeelService.CountHit(player)
+	CombatFeelService.Landed(player, h.part.Position) -- hit-stop + spark on your screen
 	h.tellAt = nil -- a hit stops a bite
 	h.part:SetAttribute("Health", math.max(0, h.health))
 	if h.health <= 0 then

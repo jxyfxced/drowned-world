@@ -840,11 +840,12 @@ local function onRequest(player: Player, action: any, model: any)
 		unlatch(m) -- one hit shakes a leg biter off
 	end
 	HitMarkerService.Show(player, m.root.Position + Vector3.new(0, 2, 0), math.floor(dmg + 0.5))
-	-- a little knock back, away from the player
+	-- a knock back, away from the player (bigger on the combo finisher, CombatFeelService)
 	local mine = m.area.cf:PointToObjectSpace(r.Position)
 	local push = m.pos - Vector2.new(mine.X, mine.Z)
 	if push.Magnitude > 0.1 then
-		m.pos = clampToArea(m, m.pos + push.Unit * 1.2)
+		local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService")) :: any
+		m.pos = clampToArea(m, m.pos + push.Unit * CombatFeelService.ShoveDist(player))
 	end
 	m.awake = math.max(0, m.awake - C.HitSlowsEvolve) -- fighting it keeps it from evolving
 	updateBar(m)

@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
+local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService"))
 local CarryService = require(script.Parent:WaitForChild("CarryService"))
 
 local BirdService = {}
@@ -181,6 +182,10 @@ local function onRequest(player: Player, action: any, target: any)
 	end
 	-- close: your weapon; far: a slingshot pebble
 	b.health -= if d > Config.BIRD_HIT_RANGE then Config.SLINGSHOT.Power else GearService.WeaponOf(player).Power
+	if d <= Config.BIRD_HIT_RANGE then
+		CombatFeelService.CountHit(player) -- keeps the combo going (birds have hit-count health: no extra damage)
+		CombatFeelService.Landed(player, b.part.Position)
+	end
 	b.part:SetAttribute("Health", math.max(0, b.health))
 	requestEvent:FireClient(player, "Hit", true, if b.health <= 0 then "down" else "hit")
 	if b.health <= 0 then

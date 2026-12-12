@@ -1,0 +1,141 @@
+--!strict
+-- Fight feel (A-AI 2026-12-11; brother A: "I don't want static fighting. It feels boring."). Config.COMBAT_FEEL.
+-- The server half: the client (CombatFeel.client.luau) only asks and shows.
+--   Dodge roll: Remotes.CombatFeel FireServer("Dodge"). The server checks cooldown / alive / not seated / not down,
+--     then sets player attribute "Dodging" = true for DodgeIFrames (+ slack). GearService.Hurt ignores hits meanwhile
+--     and pops a "Miss!" over you.
+--   Combo: GearService.Damage calls CountHit for every landed weapon hit. Hits within ComboWindow of the last go
+--     1 -> 2 -> 3; the 3rd does FinisherMult damage. Counted here from the hit times, never from a client value.
+--     Player attribute "ComboStep" = the step of the last landed hit.
+--   Landed(player, at): tells the hitter's screen a hit landed there (hit-stop, camera punch, spark).
+--     HitMarkerService.Show calls it for every number it shows; services without a hit marker call it themselves.
+--   ShoveDist(player): how far a mutant / dog slides away from this hit (bigger on the finisher). Bosses: none.
+-- Remotes.CombatFeel: client -> server ("Dodge"); server -> client ("Hit", at: Vector3, step: number).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local F = Config.COMBAT_FEEL
+
+local CombatFeelService = {}
+
+type Combo = { step: number, at: number }
+
+local remote: RemoteEvent? = nil
+local combos: { [Player]: Combo } = {}
+local lastDodge: { [Player]: number } = {}
+local dodgeId: { [Player]: number } = {}
+local lastMiss: { [Player]: number } = {}
+
+-- Counts one landed hit; returns the damage multiplier for it (FinisherMult on the 3rd).
+function CombatFeelService.CountHit(player: Player): number
+	local now = os.clock()
+	local c = combos[player]
+	if not c then
+		c = { step = 0, at = -math.huge }
+		combos[player] = c
+	end
+	if now - c.at < F.ComboSameHit then
+		-- the same swing hit two things: same step, no new count
+	elseif now - c.at <= F.ComboWindow + F.ComboSlack then
+		c.step = c.step % 3 + 1
+		c.at = now
+	else
+		c.step = 1
+		c.at = now
+	end
+	player:SetAttribute("ComboStep", c.step)
+	return if c.step == 3 then F.FinisherMult else 1
+end
+
+-- The step of a hit counted just now (1 if none was).
+local function freshStep(player: Player): number
+	local c = combos[player]
+	if c and os.clock() - c.at < 0.25 then
+		return c.step
+	end
+	return 1
+end
+
+function CombatFeelService.ShoveDist(player: Player): number
+	return if freshStep(player) == 3 then F.FinisherShove else F.Shove
+end
+
+function CombatFeelService.Landed(player: Player, at: Vector3)
+	if remote and player.Parent then
+		remote:FireClient(player, "Hit", at, freshStep(player))
+	end
+end
+
+-- GearService.Hurt: is this player rolling out of the way right now?
+function CombatFeelService.IsDodging(player: Player): boolean
+	return player:GetAttribute("Dodging") == true
+end
+
+-- A hit that missed because you rolled: a small "Miss!" over you (at most every 0.5 s).
+function CombatFeelService.Dodged(player: Player, humanoid: Humanoid)
+	local now = os.clock()
+	if now - (lastMiss[player] or 0) < 0.5 then
+		return
+	end
+	lastMiss[player] = now
+	local root = humanoid.Parent and humanoid.Parent:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService")) :: any
+		HitMarkerService.Show(player, root.Position + Vector3.new(0, 3, 0), "💨 Miss!")
+	end
+end
+
+local function onDodge(player: Player)
+	local now = os.clock()
+	if now - (lastDodge[player] or -math.huge) < F.DodgeCooldown - 0.15 then
+		return -- 0.15 s slack: two requests can arrive closer than they were sent
+	end
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 or hum.SeatPart ~= nil or hum.Sit then
+		return
+	end
+	if player:GetAttribute("Downed") ~= nil or player:GetAttribute("InCutscene") ~= nil then
+		return
+	end
+	lastDodge[player] = now
+	local id = (dodgeId[player] or 0) + 1
+	dodgeId[player] = id
+	player:SetAttribute("Dodging", true)
+	task.delay(F.DodgeIFrames + F.DodgeSlack, function()
+		if dodgeId[player] == id and player.Parent then
+			player:SetAttribute("Dodging", nil)
+		end
+	end)
+end
+
+function CombatFeelService.Init()
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then
+		remotes = Instance.new("Folder")
+		remotes.Name = "Remotes"
+		remotes.Parent = ReplicatedStorage
+	end
+	local r = Instance.new("RemoteEvent")
+	r.Name = "CombatFeel"
+	r.Parent = remotes
+	remote = r
+	r.OnServerEvent:Connect(function(player: Player, action: any)
+		if action == "Dodge" then
+			onDodge(player)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(p)
+		combos[p] = nil
+		lastDodge[p] = nil
+		dodgeId[p] = nil
+		lastMiss[p] = nil
+	end)
+end
+
+function CombatFeelService.Start() end
+
+return CombatFeelService

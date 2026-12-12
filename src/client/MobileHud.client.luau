@@ -15,6 +15,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
@@ -66,6 +67,9 @@ local NORMAL: { Action } = {
 	-- Swimming (HudBus state "Swimming", Dive.client): hold to dive down. Big in the main spot when that is free,
 	-- else on the small arc. Comes after Main: it needs to know whether Main is shown.
 	{ Name = "Dive", Text = "🤿", Action = "Dive" },
+	-- Fighting (the big button is Hit): a round 💨 Dodge just left of it (CombatFeel.client). A dark disc shrinks
+	-- away while it recharges (HudBus state "DodgeReadyAt").
+	{ Name = "Dodge", Text = "💨", Action = "Dodge" },
 }
 local BUILDING: { Action } = {
 	{ Name = "Place", Text = "Place", Action = "BuildPlace" },
@@ -344,6 +348,18 @@ local function layout()
 				buttons.Dive.TextSize = 24
 				UiTheme.Outline(buttons.Dive, UiTheme.KINDS.info[3], 3) -- back to the small buttons' outline
 			end
+		elseif info.Name == "Dodge" then
+			local dodgeBtn = buttons.Dodge
+			if not driving and not seated and main.Visible and mainAction() == "Hit" then
+				-- left of the big Hit button, same height, a gap between (no overlap)
+				local big = math.round(size * MAIN_SCALE)
+				dodgeBtn.Size = UDim2.fromOffset(size, size)
+				dodgeBtn.TextSize = 30
+				local p = centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP * 2 + big + size / 2, 0)
+				dodgeBtn.Position = UDim2.fromOffset(math.round(p.X), math.round(p.Y))
+				dodgeBtn.Visible = true
+			end
+			ok = false -- placed by hand, not on the arc
 		elseif info.Name == "Gull" then
 			ok = player:GetAttribute("HasPet") == true
 		elseif info.Name == "Grab" then
@@ -495,7 +511,47 @@ local function refresh()
 	updateFishText()
 end
 
+-- The Dodge button's recharge: a dark disc over it that shrinks to nothing, then a quick gold blink when ready.
+local dodgeCool = Instance.new("Frame")
+dodgeCool.Name = "Cool"
+dodgeCool.AnchorPoint = Vector2.new(0.5, 0.5)
+dodgeCool.Position = UDim2.fromScale(0.5, 0.5)
+dodgeCool.Size = UDim2.fromScale(0, 0)
+dodgeCool.BackgroundColor3 = Color3.new(0, 0, 0)
+dodgeCool.BackgroundTransparency = 0.35
+dodgeCool.ZIndex = 5
+dodgeCool.Parent = buttons.Dodge
+corner(dodgeCool, UDim.new(0.5, 0))
+local dodgeTween: Tween? = nil
+local function showDodgeCool()
+	local readyAt = HudBus.GetState("DodgeReadyAt")
+	local left = if typeof(readyAt) == "number" then readyAt - os.clock() else 0
+	if dodgeTween then
+		dodgeTween:Cancel()
+	end
+	if left <= 0 then
+		dodgeCool.Size = UDim2.fromScale(0, 0)
+		return
+	end
+	dodgeCool.Size = UDim2.fromScale(1, 1)
+	local tween = TweenService:Create(dodgeCool, TweenInfo.new(left, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 0) })
+	dodgeTween = tween
+	tween.Completed:Connect(function(state)
+		if state == Enum.PlaybackState.Completed then
+			buttons.Dodge.TextColor3 = GOLD
+			task.delay(0.25, function()
+				buttons.Dodge.TextColor3 = LIGHT
+			end)
+		end
+	end)
+	tween:Play()
+end
+
 HudBus.StateChanged:Connect(function(key: string)
+	if key == "DodgeReadyAt" then
+		showDodgeCool()
+		return
+	end
 	if key == "Sprinting" then
 		local on = HudBus.GetState("Sprinting") == true
 		buttons.Run.TextColor3 = if on then GOLD else LIGHT

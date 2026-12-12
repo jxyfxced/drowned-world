@@ -31,6 +31,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Places = require(Shared:WaitForChild("Places"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
+local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService"))
 local FoodService = require(script.Parent:WaitForChild("FoodService"))
 local IguanaService = require(script.Parent:WaitForChild("IguanaService"))
 
@@ -767,6 +768,17 @@ local function onHit(player: Player, target: unknown)
 	dog.health = math.max(0, dog.health - dmg)
 	dog.model:SetAttribute("Health", dog.health)
 	HitMarkerService.Show(player, dog.body.Position, dmg)
+	-- a shove away from the hitter (CombatFeelService; bigger on the combo finisher)
+	local perch = dog.perch
+	if perch then
+		local mine = perch.cf:PointToObjectSpace(root.Position)
+		local away = dog.pos - Vector2.new(mine.X, mine.Z)
+		if away.Magnitude > 0.1 then
+			local h = perch.half
+			local p = dog.pos + away.Unit * CombatFeelService.ShoveDist(player)
+			dog.pos = Vector2.new(math.clamp(p.X, -h.X, h.X), math.clamp(p.Y, -h.Y, h.Y))
+		end
+	end
 	if dog.health <= 0 then
 		flee(dog)
 		requestEvent:FireClient(player, "Hit", true, "fled")

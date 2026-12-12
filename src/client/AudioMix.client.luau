@@ -240,7 +240,7 @@ local function watch(model: Instance)
 		end
 		if hp < last then
 			local pos = if model:IsA("Model") then model:GetPivot().Position elseif model:IsA("BasePart") then model.Position else nil
-			local combo = player:GetAttribute("Combo")
+			local combo = player:GetAttribute("ComboStep") -- the server counts the combo (CombatFeelService)
 			Audio.Play(if combo == 3 then "HitBig" else "Hit", pos)
 		end
 		last = hp

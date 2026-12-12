@@ -8,7 +8,7 @@
 --                                                     "Boss" | "Mimic" | "Alien" | ... for the top jobs' FoeMult
 --   GearService.FoeMult(player, foe): number     -- 1, or the job's FoeMult when its Foe is this foe
 --   GearService.LootDamage(player, base): number -- a break-in hit (base * LootMult: a crowbar opens doors fastest)
---   GearService.Hurt(humanoid, amount)          -- TakeDamage, less the armor's Cut if it is a player
+--   GearService.Hurt(humanoid, amount)          -- TakeDamage, less the armor's Cut if it is a player; none while Dodging
 -- Player attributes (for the UI): Weapon (name), Armor (name or nil).
 -- Remotes.Gear: client -> server FireServer("Hold", on: boolean): show / hide the weapon in your hand (others see it).
 
@@ -77,6 +77,9 @@ end
 function GearService.Damage(player: Player, base: number, foe: string?): number
 	local class = GearService.ClassOf(player)
 	local mult = (if class and class.DamageMult then class.DamageMult else 1) * GearService.FoeMult(player, foe)
+	-- Combo (CombatFeelService): every landed hit counts; the 3rd quick one hits harder. Server timing only.
+	local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService")) :: any
+	mult *= CombatFeelService.CountHit(player)
 	return math.max(1, math.floor(base * GearService.WeaponOf(player).Power * mult + 0.5))
 end
 
@@ -108,6 +111,12 @@ end
 function GearService.Hurt(humanoid: Humanoid, amount: number)
 	local player = Players:GetPlayerFromCharacter(humanoid.Parent)
 	if player and GearService.IsSafe(player) then
+		return
+	end
+	if player and player:GetAttribute("Dodging") == true then
+		-- rolling out of the way (CombatFeelService): no damage, a "Miss!" pops over you
+		local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService")) :: any
+		CombatFeelService.Dodged(player, humanoid)
 		return
 	end
 	if player then

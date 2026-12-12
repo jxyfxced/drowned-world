@@ -33,6 +33,11 @@ function HitMarkerService.Show(player: Player, position: Vector3, what: number |
 		if typeof(what) == "number" then
 			local icon, power = weaponOf(player)
 			remote:FireClient(player, position, what, icon, power)
+			-- a number is a landed hit: hit-stop, camera punch and a spark on the hitter's screen
+			local feel = script.Parent:FindFirstChild("CombatFeelService")
+			if feel then
+				(require(feel :: ModuleScript) :: any).Landed(player, position)
+			end
 		else
 			remote:FireClient(player, position, what)
 		end

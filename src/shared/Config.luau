@@ -2447,7 +2447,35 @@ local Config = {
 	GEAR_SWING_ANIM = "86856138499345", -- Studio AI generate_animation: one-handed club swing, in place
 	-- Combo (brother A 2026-12-09 "combat animations"): swings close together go 1 -> 2 -> 3 (Studio AI animations).
 	GEAR_COMBO_ANIMS = { "86856138499345", "97205761662929", "138790576571586" }, -- swing, backhand, overhead smash
-	GEAR_COMBO_WINDOW = 0.9, -- seconds after a swing that the next one continues the combo
+	GEAR_COMBO_WINDOW = 0.6, -- seconds after a swing that the next one continues the combo (= COMBAT_FEEL.ComboWindow)
+	-- Fight feel (A-AI 2026-12-11, brother A: "I don't want static fighting. It feels boring."). CombatFeelService
+	-- (server: dodge i-frames, combo damage, enemy shove) + CombatFeel.client (roll, hit-stop, camera punch, sparks).
+	COMBAT_FEEL = {
+		-- Dodge roll: R on PC, R3 (right stick click) on a controller, the round 💨 button on phones.
+		DodgeSpeed = 42, -- studs/s along the ground during the roll
+		DodgeTime = 0.32, -- seconds the roll moves you
+		DodgeIFrames = 0.35, -- seconds the server ignores hits on you (attribute "Dodging")
+		DodgeSlack = 0.08, -- extra server seconds for the time the request takes to arrive
+		DodgeCooldown = 1.2, -- seconds between rolls (the ring on the phone button)
+		-- Combo: landed hits within ComboWindow of the last one go 1 -> 2 -> 3; the 3rd is the finisher.
+		ComboWindow = 0.6,
+		ComboSlack = 0.2, -- server: extra seconds for lag between hits
+		ComboSameHit = 0.15, -- server: hits closer than this are the same swing (it hit two things)
+		FinisherMult = 1.35, -- the 3rd hit's damage
+		-- Impact (on the hitter's screen).
+		HitStop = 0.06, -- seconds the swing pose freezes when it lands
+		FinisherHitStop = 0.11,
+		Punch = 0.35, -- camera kick (ActionAnims.Kick) on a landed hit
+		FinisherPunch = 0.8,
+		-- Enemy shove (server): studs a mutant / dog slides away from you. Bosses: none.
+		Shove = 1.4,
+		FinisherShove = 3.2,
+		-- Getting hit.
+		HurtMin = 2, -- health lost at once that counts as a hit (not hunger ticks)
+		HurtPunch = 0.6,
+		HurtKnockSpeed = 26, -- studs/s backward, for HurtKnockTime
+		HurtKnockTime = 0.12,
+	},
 	GEAR_FLINCH_ANIM = "101256906989364", -- plays when you lose health to a hit
 	GEAR_SWING_COOLDOWN = 0.4, -- client: seconds between swing animations
 	GEAR_SHOW_AFTER_SWING = 2.5, -- seconds the weapon stays in your hand after a V swing with another tool out

@@ -30,6 +30,7 @@ PadMap.NORMAL = {
 	{ Key = K.ButtonR2, Icon = "✋", Word = "Use", Action = "Main" }, -- chop / fish / net / hit / grab: what fits now
 	{ Key = K.ButtonY, Icon = "⚔️", Word = "Hit", Action = "Hit" },
 	{ Key = K.ButtonB, Icon = "✊", Word = "Grab / drop", Action = "Drop" }, -- Carry.client: grabs with empty hands
+	{ Key = K.ButtonR3, Icon = "💨", Word = "Dodge", Action = "Dodge" }, -- CombatFeel.client: roll out of a hit
 	{ Key = K.ButtonR1, Icon = "▶️", Word = "Next tool", Action = "ToolNext" },
 	{ Key = K.ButtonL1, Icon = "◀️", Word = "Last tool", Action = "ToolPrev" },
 	{ Key = K.ButtonL2, Icon = "💃", Word = "Dance / dive", Toggle = "Emotes" }, -- swimming: hold to dive (Dive.client)
@@ -50,7 +51,7 @@ PadMap.BUILDING = {
 }
 
 -- PC keys (the scripts that own them: Weapon/Mimic V, Carry F, Toolbar 1-9 Q, InventoryPanel G, ShipsLog J, Pet K,
--- Emotes C, Ping T, CrewPanel P, Sprint Shift).
+-- Emotes C, Ping T, CrewPanel P, Sprint Shift, CombatFeel R).
 PadMap.PC = {
 	{ Chip = "W A S D", Icon = "🚶", Word = "Walk" },
 	{ Chip = "Space", Icon = "⬆️", Word = "Jump" },
@@ -58,6 +59,7 @@ PadMap.PC = {
 	{ Chip = "Click", Icon = "✋", Word = "Use" },
 	{ Chip = "E", Icon = "💬", Word = "Open / talk" },
 	{ Chip = "V", Icon = "⚔️", Word = "Hit" },
+	{ Chip = "R", Icon = "💨", Word = "Dodge" }, -- CombatFeel.client (not while building: R repairs there)
 	{ Chip = "F", Icon = "✊", Word = "Grab / sack" },
 	{ Chip = "Shift", Icon = "🏃", Word = "Run" },
 	{ Chip = "1 - 9  Q", Icon = "🧰", Word = "Tools" },
@@ -82,6 +84,7 @@ PadMap.PHONE = {
 	{ Chip = "📋", Icon = "🎒", Word = "Bag, log, crew" },
 	{ Chip = "🪑↔️", Icon = "🪑", Word = "Swap seat" },
 	{ Chip = "🤿", Icon = "🤿", Word = "Dive" }, -- while swimming (Dive.client)
+	{ Chip = "💨", Icon = "💨", Word = "Dodge" }, -- beside Hit (CombatFeel.client)
 }
 
 local XBOX: { [Enum.KeyCode]: Label } = {
@@ -94,6 +97,7 @@ local XBOX: { [Enum.KeyCode]: Label } = {
 	[K.ButtonL2] = { Text = "LT" },
 	[K.ButtonR2] = { Text = "RT" },
 	[K.ButtonL3] = { Text = "Push L" },
+	[K.ButtonR3] = { Text = "Push R" },
 	[K.ButtonSelect] = { Text = "View" },
 }
 local PLAYSTATION: { [Enum.KeyCode]: Label } = {
@@ -106,6 +110,7 @@ local PLAYSTATION: { [Enum.KeyCode]: Label } = {
 	[K.ButtonL2] = { Text = "L2" },
 	[K.ButtonR2] = { Text = "R2" },
 	[K.ButtonL3] = { Text = "L3" },
+	[K.ButtonR3] = { Text = "R3" },
 	[K.ButtonSelect] = { Text = "Create" },
 }
 -- Other controllers print different letters on the face buttons, so the screen shows WHERE the button is.
@@ -119,6 +124,7 @@ local GENERIC: { [Enum.KeyCode]: Label } = {
 	[K.ButtonL2] = { Text = "L2" },
 	[K.ButtonR2] = { Text = "R2" },
 	[K.ButtonL3] = { Text = "Push L" },
+	[K.ButtonR3] = { Text = "Push R" },
 	[K.ButtonSelect] = { Text = "Select" },
 }
 local SHARED: { [Enum.KeyCode]: Label } = {
