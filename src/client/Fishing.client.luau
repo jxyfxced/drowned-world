@@ -158,9 +158,9 @@ local function fishPop(item: string)
 	vp.CurrentCamera = cam
 	local kind = FishLook.KindFor(item)
 	local card = FishLook.Build(kind, vp, 1.4)
-	-- In your hand: same look, a bit bigger than a toy, flapping.
+	-- In your free (left) hand: same look, a bit bigger than a toy, flapping. The right hand holds the rod/weapon.
 	local char = player.Character
-	local found = char and (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm"))
+	local found = char and (char:FindFirstChild("LeftHand") or char:FindFirstChild("Left Arm"))
 	local hand: BasePart? = if found and found:IsA("BasePart") then found :: BasePart else nil
 	local held = if hand then FishLook.Build(kind, workspace, 1.3) else nil
 	local hold = Config.FISH_LOOK.HoldSeconds
@@ -182,7 +182,7 @@ local function fishPop(item: string)
 		FishLook.Pose(card, CFrame.Angles(0, math.rad(90) + math.sin(t * 1.5) * 0.35, 0) * CFrame.new(0, 0, -0.35), t * 16, flap, 1)
 		if held and hand and hand.Parent then
 			-- Held across the fist, head up a little, wriggling.
-			local grip = hand.CFrame * CFrame.new(0, -0.35, -0.2) * CFrame.Angles(0, math.rad(90), math.rad(-20))
+			local grip = hand.CFrame * CFrame.new(0, -0.35, -0.2) * CFrame.Angles(0, math.rad(-90), math.rad(20))
 			FishLook.Pose(held, grip, t * 18, flap * 0.8, 1)
 		end
 	end)

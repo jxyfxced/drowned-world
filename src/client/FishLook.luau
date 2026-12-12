@@ -129,6 +129,7 @@ function FishLook.Build(kind: string, parent: Instance, scale: number?): Fish
 end
 
 local ROLL = CFrame.Angles(0, 0, math.pi)
+local scratch: { CFrame } = table.create(10, CFrame.identity)
 local FLIP = CFrame.Angles(0, math.pi, 0)
 
 -- Puts every part of `fish` round `root` (where the middle of the fish is, facing -Z). `phase` is the tail beat in
@@ -151,7 +152,8 @@ function FishLook.Pose(fish: Fish, root: CFrame, phase: number, amp: number, fin
 	local paddle = math.sin(phase * 0.5) * 0.35 * fin
 	local finL = front * CFrame.new(-W * 0.48, -H * 0.12, -L * 0.02) * CFrame.Angles(0, -0.5 - paddle, 0) * CFrame.Angles(0, 0, 0.5) * FLIP
 	local finR = front * CFrame.new(W * 0.48, -H * 0.12, -L * 0.02) * CFrame.Angles(0, 0.5 + paddle, 0) * CFrame.Angles(0, 0, -0.5) * FLIP
-	local cfs = {
+	local cfs = scratch -- reused every call: no new table per fish per frame
+	cfs[1], cfs[2], cfs[3], cfs[4], cfs[5], cfs[6], cfs[7], cfs[8], cfs[9], cfs[10] =
 		front,
 		front * CFrame.new(0, -H * 0.2, L * 0.02),
 		rear,
@@ -161,8 +163,7 @@ function FishLook.Pose(fish: Fish, root: CFrame, phase: number, amp: number, fin
 		finL,
 		finR,
 		front * CFrame.new(-W * 0.4, H * 0.14, -L * 0.2),
-		front * CFrame.new(W * 0.4, H * 0.14, -L * 0.2),
-	}
+		front * CFrame.new(W * 0.4, H * 0.14, -L * 0.2)
 	if outParts and outCFs then
 		for i, p in fish.parts do
 			table.insert(outParts, p)
