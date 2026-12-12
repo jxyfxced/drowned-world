@@ -393,3 +393,28 @@ Upload files wait in `C:/Users/glory/Documents/SunnyBayUploads/` until asset:wri
 |---|---|---|---|---|
 | Deepling (skinned, real bones) | `Deepling.fbx`, `Deepling.png` (calm), `Deepling_Angry.png` (purple + red eyes, same UVs); source `art/blender/Deepling.blend` | 8788 tris, 1 mesh, 21 bones (Hips…Jaw, arms, legs, Fin_L/R) | 3.0 × 4.7 × 2.0 | Blender (A-AI), not uploaded yet |
 | Iggy Rex (skinned, real bones) | `IggyRex.fbx`, `IggyRex.png`; source `art/blender/IggyRex.blend` | 8880 body + 8850 limbs/tail/hard hat (hat 100% on Head), 2 meshes, 28 bones (Jaw, Tongue, Dewlap, Pincer_L, Tail1-6) | 19.5 × 30.1 × 37.9 | Blender (A-AI), not uploaded yet |
+
+## Blender (A-AI), not uploaded yet
+Made in Blender 5.3 by script (`art/blender/buildingkit_src/`), source `art/blender/BuildingKit.blend`, manifest
+`art/blender/buildings.json` (size in studs, attach rule, waterline, tris), thumbnails `art/blender/thumbs/`. Upload files in
+`C:/Users/glory/Documents/SunnyBayUploads/`: every FBX uses the one shared atlas `Bld_Kit.png` (1024 px). Rigid meshes, no bones.
+
+| Files | Name | Tris | Size (studs, x·y·z) | Attach |
+|---|---|---|---|---|
+| Bld_WindowFrame.fbx | Window with frame, sill, shutters | 376 | 9.4·6.2·1.0 | wall |
+| Bld_WindowBoarded.fbx | Boarded-up window | 364 | 5.8·6.2·1.0 | wall |
+| Bld_Awning.fbx | Striped shop awning | 200 | 10·3.0·4.1 | wall |
+| Bld_ACUnit.fbx | AC condenser | 228 | 3.8·3.3·4.6 | roof/ground |
+| Bld_WaterTank.fbx | Rooftop water tank | 696 | 4.2·9.5·4.5 | roof |
+| Bld_SatelliteDish.fbx | Satellite dish | 284 | 3.4·3.9·2.6 | roof |
+| Bld_SolarPanel.fbx | Solar panel on stand | 144 | 6.2·2.2·3.8 | roof |
+| Bld_Gutter.fbx | Gutter segment (8 long) | 144 | 8.1·0.9·1.1 | edge |
+| Bld_LaundryLine.fbx | Laundry line with clothes | 528 | 10.4·6.4·2.0 | ground |
+| Bld_Tire.fbx | Old tyre | 407 | 3.5·1.3·3.5 | ground/float |
+| Bld_Driftwood.fbx | Driftwood log | 296 | 6.1·2.3·2.6 | ground/float |
+| Bld_FloodStain.fbx | Flood waterline decal strip (PNG alpha) | 2 | 8·4·0 | wall |
+| Bld_BeachHouseStilts.fbx | Beach house on stilts | 6896 | 22.5·27.3·34.8 | ground (waterline 5.05) |
+| Bld_Bungalow.fbx | Pastel bungalow | 5052 | 26.9·21.4·22.6 | ground (waterline 4.5) |
+| Bld_CornerShop.fbx | Corner shop with awning | 5119 | 28.3·21.7·25.4 | ground (waterline 4.5) |
+| Bld_TwoStorey.fbx | Two-storey house with balcony | 7627 | 25.2·28.5·24.4 | ground (waterline 6.0) |
+| Bld_FloatingRoof.fbx | Floating roof with clutter | 1190 | 15.1·8.9·12.2 | float (waterline 2.65) |
