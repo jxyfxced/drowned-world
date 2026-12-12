@@ -402,6 +402,7 @@ local function grab(crew: Instance, raft: Model, npc: Model): boolean
 	grabbing[crew] = true
 	npc:SetAttribute("Busy", true)
 	task.spawn(function()
+		local ghost: BasePart? = nil
 		local ok, err = pcall(function()
 			CampService.Pose(npc, "Walk")
 			walk(npc, spot)
@@ -414,44 +415,49 @@ local function grab(crew: Instance, raft: Model, npc: Model): boolean
 			npc:PivotTo(CFrame.lookAt(here, Vector3.new(target.Position.X, here.Y, target.Position.Z)))
 			CampService.Pose(npc, "Throw") -- cast the net
 			task.wait(0.4)
-			if not target.Parent or target:GetAttribute("HookedBy") ~= nil then
-				return
+			if not target.Parent or target:GetAttribute("HookedBy") ~= nil or not npc.Parent or not raft.Parent then
+				return -- (helper or raft gone: leave it in the sea rather than take it for nobody)
 			end
 			-- A look-alike flies in on the line; the real one leaves the sea now (DebrisService decides it's free).
-			local ghost = target:Clone()
+			local look = target:Clone() -- (nil if not Archivable: then it just pops on the deck)
 			local item, amount = DebrisService.Take(target)
 			if not item or amount <= 0 then
-				ghost:Destroy()
+				if look then
+					look:Destroy()
+				end
 				return
 			end
-			for _, d in ghost:GetDescendants() do
-				if not (d:IsA("SpecialMesh") or d:IsA("Decal") or d:IsA("Texture") or d:IsA("SurfaceAppearance")) then
-					d:Destroy()
+			local feet = here - npc:GetPivot().LookVector * 2 - Vector3.new(0, 2, 0) -- behind them (in front is the water)
+			if look then
+				ghost = look
+				for _, d in look:GetDescendants() do
+					if not (d:IsA("SpecialMesh") or d:IsA("Decal") or d:IsA("Texture") or d:IsA("SurfaceAppearance")) then
+						d:Destroy()
+					end
 				end
-			end
-			for name in ghost:GetAttributes() do
-				ghost:SetAttribute(name, nil)
-			end
-			for _, tag in ghost:GetTags() do
-				ghost:RemoveTag(tag)
-			end
-			ghost.Name = "NetPull"
-			ghost.Anchored, ghost.CanQuery = true, false
-			ghost.Parent = workspace
-			netLine(npc, ghost)
-			local from = ghost.Position
-			-- over their head onto the deck behind them (in front is the water)
-			local feet = here - npc:GetPivot().LookVector * 2 - Vector3.new(0, 2, 0)
-			local t0 = os.clock()
-			while ghost.Parent and npc.Parent do
-				local a = math.min(1, (os.clock() - t0) / G.PullSeconds)
-				ghost.Position = from:Lerp(feet, a) + Vector3.new(0, math.sin(a * math.pi) * 6, 0) -- up out of the water and over their head
-				if a >= 1 then
-					break
+				for name in look:GetAttributes() do
+					look:SetAttribute(name, nil)
 				end
-				task.wait()
+				for _, tag in look:GetTags() do
+					look:RemoveTag(tag)
+				end
+				look.Name = "NetPull"
+				look.Anchored, look.CanQuery, look.CanCollide, look.CanTouch = true, false, false, false
+				look.Parent = workspace
+				netLine(npc, look)
+				local from = look.Position
+				local t0 = os.clock()
+				while look.Parent and npc.Parent do
+					local a = math.min(1, (os.clock() - t0) / G.PullSeconds)
+					look.Position = from:Lerp(feet, a) + Vector3.new(0, math.sin(a * math.pi) * 6, 0) -- up out of the water and over their head
+					if a >= 1 then
+						break
+					end
+					task.wait()
+				end
+				look:Destroy()
+				ghost = nil
 			end
-			ghost:Destroy()
 			if not raft.Parent then
 				return
 			end
@@ -464,6 +470,9 @@ local function grab(crew: Instance, raft: Model, npc: Model): boolean
 			CampService.Pose(npc, "Cheer")
 			task.wait(1.2)
 		end)
+		if ghost then
+			ghost:Destroy() -- (an error mid-pull must not leave the look-alike floating)
+		end
 		if not ok then
 			warn("HelperJobService grab:", err)
 		end
@@ -476,8 +485,10 @@ local function grab(crew: Instance, raft: Model, npc: Model): boolean
 			end
 			npc:SetAttribute("Busy", nil)
 		end
-		lastGrab[crew] = os.clock()
 		grabbing[crew] = nil
+		if crew.Parent then -- (a crew that left must not stay in the table: the tick only cleans up `idle`)
+			lastGrab[crew] = os.clock()
+		end
 	end)
 	return true
 end

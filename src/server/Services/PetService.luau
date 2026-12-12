@@ -498,7 +498,10 @@ local function step(dt: number)
 			-- Carrying something: it brings it to its owner (PET_GIFT), not just back to the perch.
 			local G = Config.PET_GIFT
 			local ownerRoot = rootOf(player)
-			local goal = if pet.carrying and ownerRoot then ownerRoot.Position + Vector3.new(0, G.Above, 0) else perch
+			-- (never under the sea: an owner diving gets it at the surface above them)
+			local goal = if pet.carrying and ownerRoot
+				then Vector3.new(ownerRoot.Position.X, math.max(ownerRoot.Position.Y + G.Above, Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET + G.Above), ownerRoot.Position.Z)
+				else perch
 			local arrived = flyToward(pet, goal, dt)
 			if pet.carrying and not arrived
 				and ((goal - pet.root.Position).Magnitude <= G.Near or now - pet.backStart > G.BackSeconds) then
