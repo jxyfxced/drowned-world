@@ -774,3 +774,10 @@ Three places out past the town, one on each open side, each one a piece of evide
 - **Deepwell Rig 7** (south, out in the Gulf): the rig from the opening movie. The control room board: "RIG 7 · MARCH 14 · 2:14 PM · DRILL HIT WATER AT 31,000 FT · ALL CREW TO BOATS · SAIL EAST · DO NOT RADIO THE TOWN". What it answers: the crew knew first and left without warning anyone. Break into the crew quarters and the control room.
 - **Sunny Bay Causeway** (east, the road to the mainland): the highway bridge, broken in the middle. A sign: "BRIDGE CLOSED · MARCH 14 · DEEPWELL TRUCKS ONLY"; a Deepwell truck loaded with the town's water pumps slid down the fallen span (the water tower note: "Deepwell trucks came for our spare pumps and drove them EAST"). Break into the toll booth and the truck.
 - **Batiste Shrimp Docks** (west, along the coast): Captain Lou's old docks. His chalkboard: "GONE SHRIMPIN' · MARCH 14 · BACK BY DARK - LOU": why he was on the water and floated. Two shrimp boats in the slips, one half sunk. Break into the fish market and the ice house.
+
+## Crews that meet at sea (A-AI 2026-12-12, brother A: "keeping story the same ... making them apart of story if you become a crew")
+
+The story stays the same for everyone. A solo sailor can crew up with someone they meet before day 100 (both say yes).
+From the next story scene on they are a crew in it: the cutscene sets pose every crewmate on the raft, the Act radio's
+"what now" line is said to a crew ("Downtown next, crew. Stick together!"), and the ship's log notes who joined. The
+joiner sails at the crew's day from then on (SaveService syncs a crewmate to its leader's day).

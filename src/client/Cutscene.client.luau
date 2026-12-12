@@ -401,7 +401,20 @@ local function play(id: string, anchor: CFrame, token: number)
 				local stage = if s.Stage then anchor * s.Stage else nil
 				task.spawn(CutsceneSets.Build, s.Set, f, anchor, at, s.SetSeconds or s.Duration, stage, s.Marks)
 			end
-			captionLabel.Text = s.Caption or ""
+			-- Crew wording when you have crewmates (crewed on the Dock or at sea): same story, said to a crew.
+			local caption = s.Caption
+			if s.CaptionCrew then
+				local mine, mates = player:GetAttribute("CrewId"), 0
+				for _, p in Players:GetPlayers() do
+					if mine ~= nil and p ~= player and p:GetAttribute("CrewId") == mine then
+						mates += 1
+					end
+				end
+				if mates > 0 then
+					caption = s.CaptionCrew
+				end
+			end
+			captionLabel.Text = caption or ""
 			speakerLabel.Text = s.Speaker or ""
 			fade(captionLabel, if s.Caption then 0 else 1)
 			fade(speakerLabel, if s.Speaker then 0 else 1)

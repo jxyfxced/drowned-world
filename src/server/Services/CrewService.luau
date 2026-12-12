@@ -9,10 +9,16 @@
 --   Crewmates are the players with the same CrewId.
 --
 -- Client requests: ReplicatedStorage.Remotes.CrewRequest:FireServer(action, targetUserId?)
---   action = "Invite" | "Accept" | "Decline" | "Leave" | "Kick"
+--   action = "Invite" | "Accept" | "Decline" | "Leave" | "Kick" | "InviteFriends"
 --   Invite/Kick: targetUserId = the player to invite/kick. Accept/Decline: targetUserId = the inviter.
+--   InviteFriends: no target; invites every Roblox friend standing in your dome (the server finds them).
 -- Server to client: CrewRequest:FireClient(player, action, ok, reason) answers a request;
---   CrewRequest:FireClient(player, "Invited", inviterUserId) and (player, "Declined", userId) notify.
+--   CrewRequest:FireClient(player, "Invited", inviterUserId) and (player, "Declined", userId) notify;
+--   CrewRequest:FireAllClients("Crewed", inviterUserId, joinerUserId) when both accepted (CrewCheer.client).
+--
+-- Crews only by invite + accept (brother A 2026-12-12): nothing groups players on its own. Invites work when both are
+-- on the Dock, or both at sea before Config.CREW_INVITES.InviteBeforeDay; the invited player must be solo; one open
+-- invite per pair, PairCooldown between repeats, MaxPending open per inviter, expiry Config.CREW_INVITE_SECONDS.
 --
 -- Server API for other services:
 --   CrewService.GetCrewOf(player): Crew?           -- { Id, Leader, Members } (read only)
@@ -25,6 +31,7 @@
 --   CrewService.CrewChanged: RBXScriptSignal       -- (player, crewId) after a player's crew changes
 --   CrewService.Rejoined: RBXScriptSignal          -- (player, leader) a dropped crewmate came back into their seat
 --   CrewService.GetSeat(userId): (string?, number?) -- held seat of a player who left: crewId, seconds left
+--   CrewService.AreFriends(a, b): boolean?          -- Roblox friends (cached; nil while the first ask runs)
 --
 -- Held seats (rejoin after a disconnect): a player who leaves a crew of 2+ keeps their place for
 -- Config.REJOIN_SEAT_SECONDS. Nobody else can take it (invites count it as full), and if they come back to this
@@ -50,6 +57,9 @@ local requestEvent: RemoteEvent
 local crewOf: { [Player]: Crew } = {}
 local invites: { [Player]: { [Player]: number } } = {} -- invitee -> inviter -> expires at (os.clock)
 local lastRequest: { [Player]: number } = {}
+local lastPairInvite: { [Player]: { [Player]: number } } = {} -- inviter -> invitee -> os.clock() of the last invite
+local friendCache: { [string]: boolean } = {}
+local friendAsking: { [string]: boolean } = {}
 local nextCrewNumber = 0
 local seats: { [number]: Seat } = {} -- UserId of a player who left -> their held seat
 
@@ -218,6 +228,25 @@ function CrewService.GetSeat(userId: number): (string?, number?)
 	return seat.Crew.Id, left
 end
 
+-- Roblox friends? Asked once per pair in the background (pcall); nil while waiting.
+function CrewService.AreFriends(a: Player, b: Player): boolean?
+	local lo, hi = math.min(a.UserId, b.UserId), math.max(a.UserId, b.UserId)
+	local key = `{lo}:{hi}`
+	local known = friendCache[key]
+	if known ~= nil then
+		return known
+	end
+	if not friendAsking[key] then
+		friendAsking[key] = true
+		task.spawn(function()
+			local ok, yes = pcall(a.IsFriendsWith, a, b.UserId)
+			friendCache[key] = ok and yes == true
+			friendAsking[key] = nil
+		end)
+	end
+	return nil
+end
+
 function CrewService.Leave(player: Player)
 	if not crewOf[player] then
 		return
@@ -235,34 +264,106 @@ local function targetFrom(userId: any): Player?
 	return Players:GetPlayerByUserId(userId)
 end
 
--- New people can't join a run that already started (brother A 2026-12-11): crews form on the Dock only, so a whole
--- crew always starts together on day 1. A dropped crewmate's held seat (rejoin) still works.
 local function onDock(p: Player): boolean
 	return p:GetAttribute("InLobby") == true
 end
 
+-- Both on the Dock, or both at sea in this run before InviteBeforeDay (brother A 2026-12-12: a solo player can crew
+-- up with someone they meet before day 100). New people still can't join a run that already started: everyone at
+-- sea here sailed in this server's run.
+local function canCrewHere(a: Player, b: Player): (boolean, string?)
+	if onDock(a) ~= onDock(b) then
+		return false, "not together"
+	end
+	if not onDock(a) then
+		local before = Config.CREW_INVITES.InviteBeforeDay
+		local dayA, dayB = a:GetAttribute("RunDay"), b:GetAttribute("RunDay")
+		if typeof(dayA) ~= "number" or typeof(dayB) ~= "number" or dayA >= before or dayB >= before then
+			return false, "too late"
+		end
+		if a:GetAttribute("Downed") ~= nil or b:GetAttribute("Downed") ~= nil then
+			return false, "not now"
+		end
+	end
+	return true, nil
+end
+
+local function isSolo(p: Player): boolean
+	local crew = crewOf[p]
+	return crew ~= nil and #crew.Members <= 1
+end
+
+local function openInvitesFrom(player: Player): number
+	local n, now = 0, os.clock()
+	for _, fromInviter in invites do
+		local expires = fromInviter[player]
+		if expires and expires >= now then
+			n += 1
+		end
+	end
+	return n
+end
+
 local function invite(player: Player, target: Player?): (boolean, string?)
-	if not target or target == player then
+	if not target or target == player or target.Parent ~= Players then
 		return false, "bad player"
 	end
-	if not onDock(player) or not onDock(target) then
-		return false, "only on the Dock"
+	local here, why = canCrewHere(player, target)
+	if not here then
+		return false, why
 	end
 	if CrewService.AreCrewmates(player, target) then
 		return false, "already in crew"
+	end
+	if not isSolo(target) then
+		return false, "has a crew"
 	end
 	local crew = crewOf[player]
 	if not crew or isFull(crew) then
 		return false, "crew full"
 	end
+	local now = os.clock()
 	local pending = invites[target]
+	local open = if pending then pending[player] else nil
+	if open and open >= now then
+		return false, "already invited" -- one open invite per pair
+	end
+	local sent = lastPairInvite[player]
+	if sent and sent[target] and now - sent[target] < Config.CREW_INVITES.PairCooldown then
+		return false, "too fast"
+	end
+	if openInvitesFrom(player) >= Config.CREW_INVITES.MaxPending then
+		return false, "too many"
+	end
 	if not pending then
 		pending = {}
 		invites[target] = pending
 	end
-	pending[player] = os.clock() + Config.CREW_INVITE_SECONDS
+	pending[player] = now + Config.CREW_INVITE_SECONDS
+	if not sent then
+		sent = {}
+		lastPairInvite[player] = sent
+	end
+	sent[target] = now
 	requestEvent:FireClient(target, "Invited", player.UserId)
 	return true, nil
+end
+
+-- Every Roblox friend in your dome right now, not yet in your crew (the dome prompt's "Invite all").
+local function inviteFriends(player: Player, _target: Player?): (boolean, string?)
+	local boat = player:GetAttribute("LobbyBoat")
+	if boat == nil or not onDock(player) then
+		return false, "not in a dome"
+	end
+	local sentAny = false
+	for _, other in Players:GetPlayers() do
+		if other ~= player and other:GetAttribute("LobbyBoat") == boat and CrewService.AreFriends(player, other) == true then
+			if invite(player, other) then
+				sentAny = true
+			end
+		end
+	end
+	return sentAny, if sentAny then nil else "no friends here"
 end
 
 local function accept(player: Player, inviter: Player?): (boolean, string?)
@@ -275,10 +376,32 @@ local function accept(player: Player, inviter: Player?): (boolean, string?)
 	if os.clock() > expires then
 		return false, "invite expired"
 	end
-	if not onDock(player) or not onDock(inviter) then
-		return false, "only on the Dock"
+	if inviter.Parent ~= Players then
+		return false, "bad player"
 	end
-	return CrewService.Join(player, inviter)
+	local here, why = canCrewHere(player, inviter)
+	if not here then
+		return false, why
+	end
+	if not isSolo(player) then
+		return false, "has a crew" -- leave your crew first
+	end
+	local ok, reason = CrewService.Join(player, inviter)
+	if ok then
+		clearInvitesOf(player) -- one crew at a time: other open invites to you are gone
+		-- Both said yes: everyone sees the cheer on both of them (CrewCheer.client), on the Dock or at sea.
+		requestEvent:FireAllClients("Crewed", inviter.UserId, player.UserId)
+		if not onDock(player) then
+			local module = script.Parent:FindFirstChild("ShipsLogService")
+			local ShipsLog = if module and module:IsA("ModuleScript") then require(module) :: any else nil
+			if ShipsLog and typeof(ShipsLog.AddEntry) == "function" then
+				for _, member in CrewService.GetMembers(player) do
+					ShipsLog.AddEntry(member, `{player.DisplayName} joined the crew.`)
+				end
+			end
+		end
+	end
+	return ok, reason
 end
 
 local function decline(player: Player, inviter: Player?): (boolean, string?)
@@ -318,6 +441,7 @@ local ACTIONS: { [string]: (Player, Player?) -> (boolean, string?) } = {
 	Decline = decline,
 	Leave = leave,
 	Kick = kick,
+	InviteFriends = inviteFriends,
 }
 
 local function onRequest(player: Player, action: any, targetUserId: any)
@@ -368,6 +492,10 @@ local function onPlayerRemoving(player: Player)
 	removeFromCrew(player)
 	clearInvitesOf(player)
 	lastRequest[player] = nil
+	lastPairInvite[player] = nil
+	for _, sent in lastPairInvite do
+		sent[player] = nil
+	end
 end
 
 function CrewService.Init()

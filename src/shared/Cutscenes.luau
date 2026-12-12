@@ -16,6 +16,7 @@ export type Shot = {
 	To: CFrame,
 	Duration: number,
 	Caption: string?,
+	CaptionCrew: string?, -- said instead of Caption when you have crewmates (crew wording; Cutscene.client)
 	Speaker: string?,
 	Fx: string?, -- "Past" | "Shake" | "Alert" (Cutscene.client): old-film colour, camera shake, red flash
 	Focus: Vector3?, -- anchor-space point the lens focuses on (movie depth of field); shot() sets it to lookAt
@@ -281,7 +282,9 @@ do
 				shot(V(-14, 8, 22), V(14, 11, 18), V(0, 8, -300), readTime(beat.Text), beat.Text, Config.STORY_RADIO_SPEAKER),
 			}
 			if beat.Next then -- last caption = what to do next (story.md "Evidence")
-				table.insert(shots, shot(V(0, 18, 34), V(0, 26, 50), V(0, 6, -200), readTime(beat.Next), beat.Next, "What now"))
+				local nextShot = shot(V(0, 18, 34), V(0, 26, 50), V(0, 6, -200), readTime(beat.Next), beat.Next, "What now")
+				nextShot.CaptionCrew = (beat :: any).NextCrew -- a crew hears it as a crew (story.md "Crews that meet at sea")
+				table.insert(shots, nextShot)
 			end
 			Cutscenes.Defs["Act" .. roman] = { Shots = shots }
 		end

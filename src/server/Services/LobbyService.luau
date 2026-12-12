@@ -4,9 +4,13 @@
 --
 -- Two Play pads on the quay, each under a grey glass dome (brother A 2026-12-09: "only 2 per lobby, one private, one
 -- for the entire lobby"): 🔒 PRIVATE = the first one in and their Roblox friends (max Config.LOBBY.Seats), a short
--- countdown; 🌊 EVERYONE = anyone, a longer countdown, then split into crews of Seats. Step in to join, step out (or
--- Leave) to get off. At 0 each group becomes one crew (first in = captain) and goes to its raft; the opening story
--- cutscene plays and ends where you stand (StoryService "Intro").
+-- countdown; 🌊 EVERYONE = anyone, a longer countdown. Step in to join, step out (or Leave) to get off. At 0 everyone
+-- in the dome sails, each on their own crew's raft: a dome never makes a crew (brother A 2026-12-12: "I do not want it
+-- to automatically put friends as crew"); crews come only from invite + accept (CrewService, CrewPanel), and a crew
+-- made on the Dock sails together (crewmates still on the Dock come along). The opening story cutscene plays and ends
+-- where you stand (StoryService "Intro").
+-- Player attribute "DomeFriends" = "id,id,..." (UserIds) of Roblox friends in your dome during its countdown who are
+-- not in your crew yet (nil = none): CrewPanel shows "Friend here! Invite?".
 --
 -- Player attribute "InLobby" (true while on the Dock): RaftService, StoryService, SurvivalService and SaveService wait
 -- for it to go false. "LobbyBoat" = index of the boat you're on (nil = none).
@@ -16,6 +20,7 @@
 -- Same-server rejoiners whose crew is still at sea skip the Dock.
 -- Player attribute "PartyKey" = the player's Roblox party (Player.PartyId, only readable on the server; "" = none),
 -- refreshed every tick: LobbyGhosts.client shows players of another party in the same Private dome as see-through ghosts.
+-- Looks only: a party never makes a crew (crews only by invite + accept, 2026-12-12).
 --
 -- The Dock world: the map template tagged "Lobby" (Map.Lobby.Dock, built by B-AI; docs/map.md) is cloned to
 -- Config.LOBBY.Origin. A test copy without it gets a plain deck with the two pads.
@@ -403,8 +408,8 @@ local function updateSign(boat: Boat)
 	end
 end
 
--- Off the Dock: the boat's players are one crew and go to their raft; the voyage starts.
-local function launchGroup(members: { Player }, big: boolean?)
+-- Off the Dock: the boat's players go to their own crew's rafts (no grouping); the voyage starts.
+local function launchGroup(members: { Player })
 	if not runStarted then -- the first crew to sail starts this server's run, and its day 1 morning
 		runStarted = os.clock()
 		workspace:SetAttribute("RunClosesAt", workspace:GetServerTimeNow() + C.JoinWindow)
@@ -431,36 +436,43 @@ local function launchGroup(members: { Player }, big: boolean?)
 			end
 		end
 	end
-	if big then
-		CrewService.SetMax(leader, Config.EVERYONE_CREW_SIZE) -- one big crew: everyone from the Everyone pad together
-	end
-	for _, m in members do
-		if m.Parent == Players and m ~= leader then
-			local ok, why = CrewService.Join(m, leader)
-			if not ok then
-				warn(`[LobbyService] {m.Name} couldn't join {leader.Name}'s crew: {why}`)
-				RaftService.MoveOntoRaft(m)
+	-- No grouping here (crews only by invite + accept): each player goes to their own crew's raft, leaders first so
+	-- the crew raft is where crewmates land.
+	for pass = 1, 2 do
+		for _, m in members do
+			if m.Parent == Players then
+				local crew = CrewService.GetCrewOf(m)
+				local leads = crew == nil or crew.Leader == m
+				if (pass == 1) == leads then
+					RaftService.MoveOntoRaft(m)
+				end
 			end
 		end
 	end
-	RaftService.MoveOntoRaft(leader)
 end
 
 local function launch(boat: Boat)
 	local members = table.clone(boat.members)
 	table.clear(boat.members)
+	-- A crew made on the Dock sails together: crewmates still on the Dock (or in the other dome) come along.
+	for _, m in table.clone(members) do
+		for _, mate in CrewService.GetMembers(m) do
+			if mate.Parent == Players and mate:GetAttribute("InLobby") == true and not table.find(members, mate) then
+				local other = boatOf(mate)
+				if other then
+					removeFrom(other, mate)
+				end
+				table.insert(members, mate)
+			end
+		end
+	end
 	boat.left = nil
 	updateSign(boat)
 	if not runOpen(#members) then
 		toNewServer(members)
 		return
 	end
-	-- Everyone pad (brother A 2026-12-10: "multiplayer bigger than private, enough for 25"): one crew of up to
-	-- EVERYONE_CREW_SIZE, in the order they stepped in. Private pad: one crew of Seats.
-	local size = if boat.kind == "Everyone" then Config.EVERYONE_CREW_SIZE else seatCount()
-	for i = 1, #members, size do
-		launchGroup(table.move(members, i, math.min(i + size - 1, #members), 1, {}), boat.kind == "Everyone")
-	end
+	launchGroup(members)
 end
 
 -- Roblox friends? Asked once per pair in the background; nil while waiting.
@@ -539,7 +551,7 @@ local function tick(dt: number)
 			local owner = onBoat.members[1]
 			local allowed = #onBoat.members < seats
 			if allowed and onBoat.kind == "Private" and owner then
-				allowed = areFriends(owner, player) == true
+				allowed = areFriends(owner, player) == true or CrewService.AreCrewmates(owner, player)
 				blocked = not allowed
 			end
 			if allowed then
@@ -574,6 +586,28 @@ local function tick(dt: number)
 			end
 		end
 		updateSign(boat)
+	end
+	-- Friends in the same dome during its countdown, not crewed yet: "Friend here! Invite?" (CrewPanel).
+	for _, boat in boats do
+		for _, p in boat.members do
+			local ids: { string } = {}
+			if Config.CREW_INVITES.DomePrompt and boat.left then
+				for _, other in boat.members do
+					if other ~= p and not CrewService.AreCrewmates(p, other) and CrewService.AreFriends(p, other) == true then
+						table.insert(ids, tostring(other.UserId))
+					end
+				end
+			end
+			local value = if #ids > 0 then table.concat(ids, ",") else nil
+			if p:GetAttribute("DomeFriends") ~= value then
+				p:SetAttribute("DomeFriends", value)
+			end
+		end
+	end
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("DomeFriends") ~= nil and boatOf(p) == nil then
+			p:SetAttribute("DomeFriends", nil)
+		end
 	end
 end
 
