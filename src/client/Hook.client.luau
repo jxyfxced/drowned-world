@@ -7,7 +7,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
@@ -241,18 +240,34 @@ local function flyNet(to: Vector3)
 		net.CFrame = CFrame.new(p) * CFrame.Angles(0, a * 3, 0) * CFrame.Angles(0, 0, math.rad(90))
 		if a >= 1 then
 			conn:Disconnect()
-			-- On the water a moment, then it draws closed and comes back with the catch.
-			task.delay(0.25, function()
-				local now = rootPart()
-				local home = if now then now.Position else from
-				local tw = TweenService:Create(net, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-					CFrame = CFrame.new(home + Vector3.new(0, 1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-					Size = Vector3.new(0.12, 1.5, 1.5),
-				})
-				tw:Play()
-				tw.Completed:Wait()
-				net:Destroy()
-				hand:Destroy()
+			-- On the water a blink, then the yank: the player hauls hard (fast Reel pull, body snaps back, camera kick)
+			-- and the net cinches shut and shoots home with the same speed curve the server pulls the catch with.
+			task.delay(Config.NET_HAUL_DELAY, function()
+				ActionAnims.Stop("Throw", 0.08) -- the throw hands straight over to the pull (no half-and-half blend)
+				ActionAnims.Play("Reel", Config.NET_HAUL_ANIM_SPEED)
+				ActionAnims.LeanBack(Config.NET_HAUL_LEAN)
+				ActionAnims.Kick(Config.NET_HAUL_KICK)
+				local t1 = os.clock()
+				local haul: RBXScriptConnection
+				haul = RunService.RenderStepped:Connect(function(dt)
+					local now = rootPart()
+					local home = (if now then now.Position else from) + Vector3.new(0, 1, 0)
+					local a = math.clamp((os.clock() - t1) / Config.NET_YANK_RAMP, 0, 1)
+					local speed = Config.NET_YANK_START + (Config.NET_YANK_MAX - Config.NET_YANK_START) * (1 - (1 - a) ^ 3)
+					local gap = home - net.Position
+					local step = math.min(speed * dt, gap.Magnitude)
+					local p = if gap.Magnitude > 0.01 then net.Position + gap.Unit * step else home
+					-- cinch: the circle draws shut fast as the yank starts
+					local shut = math.clamp((os.clock() - t1) / 0.18, 0, 1)
+					local r = Config.NET_RADIUS + (0.75 - Config.NET_RADIUS) * (1 - (1 - shut) ^ 2)
+					net.Size = Vector3.new(0.12, r * 2, r * 2)
+					net.CFrame = CFrame.new(p) * CFrame.Angles(0, 0, math.rad(90))
+					if (home - p).Magnitude <= 1.5 or os.clock() - t1 > 3 or not net.Parent then
+						haul:Disconnect()
+						net:Destroy()
+						hand:Destroy()
+					end
+				end)
 			end)
 		end
 	end)

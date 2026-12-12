@@ -32,6 +32,23 @@ function ActionAnims.Kick(strength: number)
 	kick = math.max(kick, strength)
 end
 
+-- Recoil (2026-12-11, the net haul): the body snaps back by `degrees` almost at once, then eases upright.
+-- Movement.client adds ActionAnims.Lean() to the lean it already puts on the root joint (one writer, no fight).
+local leanAmount, leanAt = 0, -math.huge
+function ActionAnims.LeanBack(degrees: number)
+	leanAmount, leanAt = math.rad(degrees), os.clock()
+end
+function ActionAnims.Lean(): number
+	local t = os.clock() - leanAt
+	if t >= 0.6 then
+		return 0
+	elseif t < 0.07 then
+		return leanAmount * (t / 0.07) -- the snap back
+	end
+	local k = (t - 0.07) / 0.53
+	return leanAmount * (1 - k) * (1 - k) -- easing upright
+end
+
 local KICK_OF: { [string]: number } = { Throw = 0.35, Cast = 0.25, Hammer = 0.5, Swing = 0.7 }
 
 local tracks: { [Animator]: { [string]: AnimationTrack } } = {}
@@ -105,6 +122,18 @@ function ActionAnims.Play(name: string, speed: number?)
 				t:Stop(0.3)
 			end
 		end)
+	end
+end
+
+-- Stop one action early (e.g. the net throw handing over to the haul).
+function ActionAnims.Stop(name: string, fade: number?)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+	local mine = animator and tracks[animator]
+	local track = mine and mine[name]
+	if track and track.IsPlaying then
+		playCount[track] = (playCount[track] or 0) + 1 -- its pending blend-out no longer applies
+		track:Stop(fade or 0.15)
 	end
 end
 

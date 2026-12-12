@@ -565,20 +565,9 @@ local function buildCamp(raft: Model, entry: any, who: any): Model?
 		local barrel = part(camp, "Barrel", Vector3.new(3, 2.4, 2.4), face * CFrame.new(off) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(46, 92, 150), Enum.Material.Plastic)
 		barrel.Shape = Enum.PartType.Cylinder
 	end
-	-- A shop sign leaning on a crate, two torches, a cooler to sit on.
+	-- A crate, two torches, a cooler to sit on. (The shop-name sign on the crate is gone, 2026-12-11 "there shouldn't
+	-- be any writing on the crates": the helper's icon over the head already shows what they do. Config Sign unused.)
 	part(camp, "Crate", Vector3.new(3, 3, 3), face * CFrame.new(-(hx - 3.5), 2.6, hz - 3), Color3.fromRGB(176, 142, 96), Enum.Material.Wood)
-	local sign = part(camp, "Sign", Vector3.new(5, 3, 0.3), face * CFrame.new(-(hx - 3.5), 4.6, hz - 1.4) * CFrame.Angles(math.rad(-12), 0, 0), Color3.fromRGB(230, 60, 50), Enum.Material.SmoothPlastic)
-	local signGui = Instance.new("SurfaceGui")
-	signGui.Face = Enum.NormalId.Front
-	local signText = Instance.new("TextLabel")
-	signText.Size = UDim2.fromScale(1, 1)
-	signText.BackgroundTransparency = 1
-	signText.TextColor3 = Color3.new(1, 1, 1)
-	signText.Font = Enum.Font.FredokaOne
-	signText.TextScaled = true
-	signText.Text = who.Sign
-	signText.Parent = signGui
-	signGui.Parent = sign
 	part(camp, "Cooler", Vector3.new(2.6, 1.6, 1.6), face * CFrame.new(hx - 5, 1.9, hz - 4), Color3.fromRGB(236, 236, 230), Enum.Material.Plastic)
 	local top = deck.Position.Y + deck.Size.Y / 2
 	torchPost(camp, (face * CFrame.new(-(hx - 1), 0, -(hz - 1))).Position + Vector3.new(0, top - at.Y, 0))

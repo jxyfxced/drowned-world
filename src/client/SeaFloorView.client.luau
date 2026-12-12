@@ -211,18 +211,8 @@ builders.Bus = function(p, cf)
 	for i = -3, 3 do
 		part(p, Vector3.new(8.15, 2, 2.6), cf * CFrame.new(0, 6, i * 3.8), Color3.fromRGB(110, 170, 210), Enum.Material.Glass)
 	end
-	local sign = part(p, Vector3.new(6, 1.2, 0.2), cf * CFrame.new(0, 7.6, -15.05), Color3.fromRGB(30, 30, 30))
-	local g = Instance.new("SurfaceGui")
-	g.Face = Enum.NormalId.Front
-	g.Parent = sign
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.Text = "SCHOOL BUS"
-	t.TextScaled = true
-	t.Font = Enum.Font.GothamBlack
-	t.TextColor3 = Color3.fromRGB(250, 190, 30)
-	t.Parent = g
+	-- the black destination strip over the windscreen, no "SCHOOL BUS" words (2026-12-11: a yellow bus is a school bus)
+	part(p, Vector3.new(6, 1.2, 0.2), cf * CFrame.new(0, 7.6, -15.05), Color3.fromRGB(30, 30, 30))
 end
 
 builders.Locker = function(p, cf, rng)
