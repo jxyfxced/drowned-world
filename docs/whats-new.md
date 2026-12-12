@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Buttons, seats and fire (Dec 12):** button hints show your device's own buttons (keyboard keys, controller pictures, none on phones). Grab no longer blocks fishing. Boat Drive and Ride buttons stay off your character, and you can swap seats on a boat (Z, D-pad left or the seat button). The campfire burns twice as long; one plank lasts 40 s at night.
 - **Warnings (Dec 12):** no more big red banners in the middle of the screen. Danger shows at the edge on its side: Glowjaw's glowing eyes, a raider boat, a storm cloud, a moon at night, with a colour flash and a sound.
 - **Boats and buttons (Dec 12):** propellers spin with the throttle. The jet ski and airboat get a short boost (Shift, X, or the 🔥 button on phones). A small speed display shows while you drive. Hold buttons now have a ring that fills up. Your character stands calmly. The coins sit under the mini map.
 - **Binoculars (Dec 12):** the water tower has a bigger lookout deck to walk around on. The binoculars now lift to your eyes, and you can look around and zoom on every device: mouse, arrow keys, controller sticks and triggers, or finger drag and pinch. Close them with E, Q, B or the X. Old Gus is far off to the east now, acting sneaky behind a crate. Zoom in on him if you dare!
