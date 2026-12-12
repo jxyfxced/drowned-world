@@ -1,0 +1,30 @@
+{
+  "name": "Saucer2",
+  "source": "Blender 5.3 (A-AI), headless script art/blender/scripts/saucer2.py",
+  "size_studs": "about 23 wide (light to light), ~10.5 tall (hatch to beacon)",
+  "meshes": {
+    "Hull": 5808,
+    "Rim": 3216,
+    "Light01": 288,
+    "Light02": 288,
+    "Light03": 288,
+    "Light04": 288,
+    "Light05": 288,
+    "Light06": 288,
+    "Light07": 288,
+    "Light08": 288,
+    "Light09": 288,
+    "Light10": 288,
+    "Light11": 288,
+    "Light12": 288,
+    "Dome": 520,
+    "Pilot": 2896,
+    "Beacon": 472,
+    "Hatch": 1004
+  },
+  "tris": 17372,
+  "notes": [
+    "Rigid meshes, no bones. Origins are pivots: Hull/Rim/Lights spin round the saucer centre, Hatch origin = hinge on its back edge, Dome/Pilot origin = dome base.",
+    "Code: Light* and Beacon Neon; Dome glass (Transparency ~0.45); Rim + Light* spin."
+  ]
+}

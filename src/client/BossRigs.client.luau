@@ -298,6 +298,10 @@ local function attachBoss(host: Model, def: Def): boolean
 end
 
 local function attachSaucer(m: Model): boolean
+	if Config.SAUCER_LOOK.Enabled then -- the Blender toy UFO (SaucerLook.client) draws saucers instead
+		failed[m] = true
+		return false
+	end
 	local ready = JointRig.Ready("Saucer")
 	if ready == nil then
 		return false

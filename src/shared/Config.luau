@@ -749,6 +749,14 @@ local Config = {
 	-- Makeover round 2 (2026-12-10): a toothy wooden crate with a tongue and glowing eyes (Studio AI, assets.md).
 	MIMIC_MESH_ID = "rbxassetid://133596853348787",
 	MIMIC_TEXTURE_ID = "rbxassetid://110862319838861",
+	-- Blender crate mimic over a revealed mimic (a/blender-2, MimicSkin.client; BLENDER_MODELS.CrateMimic). Looks
+	-- only: the Body (hit box), WeakGlow and health bar stay. Off = the Studio AI crate above.
+	MIMIC_SKIN = {
+		Enabled = true,
+		Height = 1.15, -- x the Body's height (legs included)
+		Lift = 0, -- studs up from the Body's bottom
+		Profile = "BigLid", -- BoneRig personality (same bone names: Body, Lid = jaw, Tongue1-3, Leg_*)
+	},
 
 	-- Inventory (InventoryService). Items are Player attributes "Item_<Name>".
 	INVENTORY_MAX_PER_ITEM = 999,
@@ -1454,6 +1462,9 @@ local Config = {
 				TellTime = 0.9, Habits = { "Huff", "LookBack", "Scratch" } },
 			Gator = { Energy = 0.5, TailWag = 0.6, TailHz = 0.5, WalkHz = 1, RunHz = 1.8, Stride = 0.35, JawOpen = 0.8,
 				TellTime = 0.9, AttackTime = 0.7, Habits = { "Yawn", "LookBack", "Huff" } },
+			-- Iguana (a/blender-2): quick little lizard steps, a lazy tail swish, looks round a lot.
+			Iguana = { Energy = 1.2, TailWag = 0.7, TailHz = 0.8, WalkHz = 2.4, RunHz = 3.6, Stride = 0.45, JawOpen = 0.5,
+				TellTime = 0.6, AttackTime = 0.45, Habits = { "LookBack", "Huff", "Yawn", "Sniff" } },
 			-- Non-quad rigs (2026-12-12 wiring): Bones = which real bone plays each role (else the default name);
 			-- Legs = { FL, FR, BL, BR } upper/lower/foot names; Sway = bone-name prefixes that drift on their own
 			-- (SwayAmp radians, SwayHz; wild x3 on an attack, x2 trembling on the tell); Chatter = jaw/lid flaps now
@@ -1506,8 +1517,13 @@ local Config = {
 		IggyRex = { Model = 134253468159857, Texture = 109833601488939, Rig = { "Iggy" }, Profile = "IggyRex" },
 		Glowjaw = { Model = 98418011617351, Texture = 125365002420093, Rig = { "Glowjaw" }, Profile = "Glowjaw",
 			Width = 11.84, Glow = { "Bulb" } },
-		Saucer = { Model = 115232574083938, Texture = 97223218313660, Rig = { "Saucer" }, Width = 23.3,
-			Glow = { "Light" }, KeepOld = true }, -- no bones: the old rig's spinning rim lights stay on top
+		-- Saucer v2 (a/blender-2, boss: "the UFOs look very bad"): drawn by SaucerLook.client over saucers and the
+		-- mothership, not JointRig (Rig = {}). Old v1 Blender saucer: Model 115232574083938, Texture 97223218313660.
+		Saucer = { Model = 97964189033817, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } },
+		-- Iguana (a/blender-2, boss: "lizards look like they have no limbs"): drawn by IguanaSkin.client.
+		Iguana = { Model = 93620938487083, Texture = 78255118326120, Rig = {}, Profile = "Iguana" },
+		-- Crate mimic (a/blender-2): drawn by MimicSkin.client over revealed mimics (bones named like Big Lid's).
+		CrateMimic = { Model = 78696518433610, Texture = 94405727135830, Rig = {}, Profile = "BigLid" },
 		-- Own clients (BigLid/Fin/Neon/RaiderNest), not JointRig: loaded and ready, not drawn yet (docs/tasks.md).
 		Fin = { Model = 137047240913430, Texture = 94013217695711, Rig = {}, Profile = "Fin", Width = 22.6 },
 		Neon = { Model = 134917659441394, Texture = 122534790884508, Rig = {}, Profile = "Neon", Width = 19.39 },
@@ -1601,6 +1617,23 @@ local Config = {
 	--   children; never a BossWeakSpot or a Keep name); Align = "Bottom" (feet on the same spot) or "Middle";
 	--   Scale / Raise = fine tuning (x size, studs up). Shellback's Arms (Arm1..3: poles + claws) hide only while they
 	--   rest at home (within ArmRestAngle degrees) with their fuse box shut; a slam's wind-up shows the real arm again.
+	-- Blender toy UFO over the saucers and the mothership (a/blender-2, SaucerLook.client; BLENDER_MODELS.Saucer).
+	-- When on, BossRigs leaves saucers alone (its Studio AI saucer pieces are not drawn).
+	SAUCER_LOOK = {
+		Enabled = true,
+		Width = 23, -- studs across the rim lights (ALIENS.Size is the old 21.7-wide mesh)
+		HatchBelow = 3.2, -- the hatch's bottom is this far under the saucer centre (model units): it sits on the Core
+		MotherWidth = 0.9, MotherDrop = 0.2, -- mothership: x its Body width; centre this much of its height lower
+		DomeGlass = 0.45, -- dome transparency (the pilot shows through)
+		Calm = Color3.fromRGB(110, 245, 255),
+		Dim = Color3.fromRGB(40, 60, 110),
+		Spin = { Idle = 1.2, Tell = 3.5, Roar = 7, Slow = 0.4, Mother = 0.25 }, -- rim spin, radians a second
+		ChaseHz = 9, Tail = 3.5, -- lights a second running round; lights in the fading tail
+		HatchOpen = 100, -- degrees the hatch swings down while it dips low
+		Range = 400, MotherRange = 1500, -- studs from the camera it animates within
+		-- The server Core light (under the hull) washed the hull out to white: off here, a spotlight shines down instead.
+		DownGlowRange = 40, DownGlowBrightness = 3,
+	},
 	BOSS_RIGS = {
 		Enabled = true,
 		Range = 500, -- studs from the camera: bosses animate (LiteMode: x LiteRange); farther they hold the pose
@@ -4497,6 +4530,13 @@ local Config = {
 		Yaw = 0,
 		Lift = 0,
 	} :: { Mesh: string, Texture: string, Size: Vector3, Yaw: number, Lift: number },
+	-- Blender iguana over the old look (a/blender-2, IguanaSkin.client; BLENDER_MODELS.Iguana). Looks only.
+	IGUANA_SKIN = {
+		Enabled = true,
+		Length = 6, -- studs, nose to tail tip (the old Studio AI one was a 2.4-stud blob sitting up)
+		Lift = 0, -- studs up from the server's feet pivot
+		RunSpeed = 7, -- studs/s: faster than this = the Run gait
+	},
 	-- Iguana moves without a rig (the server poses the model): a waddle while walking, rearing up during the hiss.
 	IGUANA_WADDLE_DEGREES = 12, -- side-to-side body swing while walking
 	IGUANA_WADDLE_BOB = 0.12, -- studs up on each step
@@ -4511,7 +4551,13 @@ local Config = {
 	-- feed it and it becomes yours (Follow / Stay / Attack).
 	-- Hits (V / Hit) take HitBase x weapon power off Health; at 0 it jumps into the sea and swims off.
 	DOGS = {
-		Places = { Suburbs = 2, BusYard = 2 } :: { [string]: number }, -- place Name -> strays there
+		-- place Name -> strays there. a/blender-2 (boss: "no dogs after about 12 places"): dogs where they would
+		-- really be in a flooded beach town: on the house roofs of Palm Street (yards), the apartment roof at
+		-- Palmetto Courts, the gas station (the first place most crews reach), the hotel, the pier and the bus yard.
+		-- Was { Suburbs = 2, BusYard = 2 } (the nearest one 450 studs out).
+		Places = { GasStation = 1, PalmettoCourts = 2, Suburbs = 3, Gardens = 1, Pier = 1, BusYard = 2 } :: { [string]: number },
+		-- Homes: chance a new stray there is a "Lost pet" (Kinds.Pet: friendly, wags, can't be hit, feed it to keep it).
+		PetPlaces = { Suburbs = 0.6, PalmettoCourts = 0.5, Gardens = 0.4, GasStation = 0.5 } :: { [string]: number },
 		WakeRange = 160, -- a player this close to a place wakes its strays (like IGUANA_WAKE_RANGE)
 		SleepRange = 240,
 		SleepSeconds = 10,
@@ -4563,10 +4609,12 @@ local Config = {
 		-- block (nil = none) so a Hound reads different at a glance. Tame dogs keep their kind (Hound bites harder).
 		Kinds = {
 			Mutt = { Weight = 75, Title = "Stray dog", Scale = 1 },
+			-- Weight 0 = never rolled: only placed at homes (PetPlaces). Friendly = never growls or bites, can't be hit.
+			Pet = { Weight = 0, Title = "Lost pet", Scale = 0.85, Friendly = true, Collar = Color3.fromRGB(60, 140, 255) },
 			Hound = { Weight = 25, Title = "Big hound", Scale = 1.35, Health = 70, BiteDamage = 12, RunSpeed = 13,
 				AttackDamage = 22, Collar = Color3.fromRGB(200, 40, 40) },
 		} :: { [string]: { Weight: number, Title: string, Scale: number, Health: number?, BiteDamage: number?,
-			RunSpeed: number?, AttackDamage: number?, Collar: Color3? } },
+			RunSpeed: number?, AttackDamage: number?, Collar: Color3?, Friendly: boolean? } },
 	},
 
 	-- Raft machines v1 (B-AI 2026-12-09, docs/gear.md "Machines on the raft"; MachineService). Built at the Machine

@@ -480,3 +480,17 @@ Not uploaded: Bld_Awning, Bld_Gutter, Bld_SolarPanel, Bld_FloodStain, Bld_Floati
 - Hold pose: rbxassetid://507768375, Roblox's own R15 "toolnone" animation (Config.GUNS.HoldAnim).
 - Sounds: existing Config.AUDIO_SFX ids re-pitched (hammer tap, heavy whoosh, fire whoosh, splash, axe thud, UI click): GunNail / GunHarpoon / GunFlare / GunWater / GunPipe / GunEmpty.
 - Flare sparks: rbxasset://textures/particles/sparkles_main.dds (built into Roblox).
+
+## 2026-12-12 (A-AI, a/blender-2) Blender remakes: iguana, UFO, crate mimic (Blender, ours; Open Cloud, creator user 108805097)
+Boss after a phone play: "a lot of low poly slop", lizards "have no limbs", UFOs "look very bad". Made in Blender 5.3 by
+headless scripts, one colour atlas each, uploaded with `open_cloud_invoke` (models approved; textures were "Reviewing"
+at upload, but each FBX carries its own embedded texture, which the importer used). Loaded by `BlenderModels`.
+Shots (local, not in git): `C:/Users/glory/Documents/SunnyBayShots/blender-2/` (before_*.jpg, after_*.jpg).
+
+| Model | Model asset | Texture (Image) | Source | Used in | Size / tris |
+|---|---|---|---|---|---|
+| Iguana (rigged: 24 bones, 4 legs with 5 clawed toes, Tail1-5, Jaw) | 93620938487083 | 78255118326120 | `art/blender/scripts/quad/iguana.py` → `art/blender/Iguana.blend/.json` | IguanaSkin.client over every iguana (BLENDER_MODELS.Iguana, IGUANA_SKIN) | 7.4 studs long at import, drawn 6; 8270 tris |
+| Saucer v2 (rigid: Hull, Rim, Light01-12, Dome, Pilot, Beacon, Hatch) | 97964189033817 | 89825566715034 | `art/blender/scripts/saucer2.py` → `art/blender/Saucer2.blend/.json` | SaucerLook.client over saucers and the mothership (BLENDER_MODELS.Saucer, SAUCER_LOOK) | 23.6 wide; 17372 tris |
+| Crate mimic (rigged like Big Lid: Body, Lid, Tongue1-3, Leg_FL/FR/BL/BR) | 78696518433610 | 94405727135830 | `art/blender/build_crab_lid/cratemimic.py` → `art/blender/CrateMimic.blend/.json` | MimicSkin.client over revealed mimics/raiders (BLENDER_MODELS.CrateMimic, MIMIC_SKIN) | 4 tall; 6856 tris |
+Replaced looks (still the fallback if a model fails to load): Studio AI iguana mesh 138541819134857, Studio AI saucer
+mesh 127386463372025 (+ the old v1 Blender saucer 115232574083938, no longer drawn), Studio AI mimic crate 133596853348787.

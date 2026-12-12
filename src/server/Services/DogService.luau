@@ -44,6 +44,7 @@ local D = Config.DOGS
 type Perch = IguanaService.Perch
 type Group = {
 	key: string,
+	place: string?, -- Config place Name (nil = a test group)
 	centre: Vector3?,
 	perches: { Perch },
 	slots: number,
@@ -103,6 +104,9 @@ local function rollKind(): string
 	end
 	local pick = rng:NextNumber(0, total)
 	for name, row in D.Kinds do
+		if row.Weight <= 0 then
+			continue -- only placed on purpose (a Lost pet at a home: D.PetPlaces)
+		end
 		pick -= row.Weight
 		if pick <= 0 then
 			return name
@@ -487,7 +491,7 @@ local function stepWild(dog: Dog, dt: number, now: number)
 		local player, root = nearestPlayer(dog, D.NoticeRange)
 		if player and root then
 			turnToward(dog, root.Position)
-			if tameFoodOf(player) then
+			if tameFoodOf(player) or D.Kinds[dog.kind].Friendly then
 				if dog.state ~= "Sniff" then
 					setState(dog, "Sniff")
 				end
@@ -696,7 +700,10 @@ local function tickGroup(group: Group, now: number)
 		end
 	end
 	if awake and now >= group.nextSpawn and groupCount(group) < group.slots then
-		spawnOn(group, group.perches[rng:NextInteger(1, #group.perches)])
+		-- homes (D.PetPlaces): a stray here is often somebody's lost pet, friendly from the start
+		local petChance = group.place and D.PetPlaces[group.place]
+		local kind = if petChance and rng:NextNumber() < petChance then "Pet" else nil
+		spawnOn(group, group.perches[rng:NextInteger(1, #group.perches)], kind)
 	end
 end
 
@@ -714,6 +721,7 @@ local function makePlaceGroups(raft: Model)
 			if #perches > 0 then
 				groups[key] = {
 					key = key,
+					place = entry.Name,
 					centre = origin + Places.Offset(entry.Bearing, entry.Distance),
 					perches = perches,
 					slots = slots,
@@ -763,6 +771,10 @@ local function onHit(player: Player, target: unknown)
 	local dog = if model:IsA("Model") then dogs[model] else nil
 	if not dog or dog.dead or dog.owner or dog.state == "Flee" then
 		requestEvent:FireClient(player, "Hit", false, "no dog")
+		return
+	end
+	if D.Kinds[dog.kind].Friendly then
+		requestEvent:FireClient(player, "Hit", false, "friendly") -- a lost pet: feed it, don't hit it
 		return
 	end
 	if not gun and (root.Position - dog.body.Position).Magnitude > D.HitRange then

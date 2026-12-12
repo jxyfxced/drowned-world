@@ -178,3 +178,4 @@ Short and concrete; newest at the bottom of each section.
 - Particles behind a fast moving part are left behind at once (world space): use LockedToPart for a jet or trail that must stay with the boat; streak drops seen end-on vanish (2026-12-12).
 - Never seed a "last value" with math.huge for an angle change check: (x - math.huge) % 360 is NaN and NaN > eps is false, so the first update never runs (compass letters stuck in the middle). Use nil = not drawn yet.
 - 2026-12-12: a stray scratchpad/re.py shadowed Python's re module and broke the doc-merge helper: run helper scripts with python -I.
+- 2026-12-12 (A-AI, a/blender-2): open_cloud_invoke asset uploads only get the asset:write scope through the Studio that has the real place open (a local test file says "scope not granted"); it is an HTTP call only, nothing in that place changes. Also: a server PointLight right under a client-drawn mesh washes it out to white: check lights near a new skin at day and night.

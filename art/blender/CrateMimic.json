@@ -1,0 +1,221 @@
+{
+ "name": "CrateMimic",
+ "size_studs": {
+  "width_x": 4.08,
+  "height_y": 4.0,
+  "depth_z": 3.29
+ },
+ "axes": "Roblox axes: X right, Y up, front faces -Z; origin = ground under the crate centre.",
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "tail": [
+    -0.0,
+    0.719,
+    0.0
+   ],
+   "head_blender": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "role": "ground pivot"
+  },
+  {
+   "name": "Body",
+   "parent": "Root",
+   "head": [
+    -0.0,
+    0.935,
+    0.0
+   ],
+   "tail": [
+    -0.0,
+    3.309,
+    0.0
+   ],
+   "head_blender": [
+    0.0,
+    0.0,
+    0.935
+   ],
+   "role": "crate, eyes, lower teeth"
+  },
+  {
+   "name": "Lid",
+   "parent": "Body",
+   "head": [
+    -0.0,
+    3.309,
+    1.439
+   ],
+   "tail": [
+    -0.0,
+    3.309,
+    -1.439
+   ],
+   "head_blender": [
+    0.0,
+    1.439,
+    3.309
+   ],
+   "role": "plank lid hinged on the back top edge (its mouth); open = rotate local X"
+  },
+  {
+   "name": "Tongue1",
+   "parent": "Body",
+   "head": [
+    -0.0,
+    3.345,
+    0.719
+   ],
+   "tail": [
+    -0.0,
+    3.417,
+    0.144
+   ],
+   "head_blender": [
+    0.0,
+    0.719,
+    3.345
+   ],
+   "role": "tongue chain"
+  },
+  {
+   "name": "Tongue2",
+   "parent": "Tongue1",
+   "head": [
+    -0.0,
+    3.417,
+    0.144
+   ],
+   "tail": [
+    -0.0,
+    3.417,
+    -0.432
+   ],
+   "head_blender": [
+    0.0,
+    0.144,
+    3.417
+   ],
+   "role": "tongue chain"
+  },
+  {
+   "name": "Tongue3",
+   "parent": "Tongue2",
+   "head": [
+    -0.0,
+    3.417,
+    -0.432
+   ],
+   "tail": [
+    -0.0,
+    3.381,
+    -1.079
+   ],
+   "head_blender": [
+    0.0,
+    -0.432,
+    3.417
+   ],
+   "role": "tongue chain"
+  },
+  {
+   "name": "Leg_FL",
+   "parent": "Body",
+   "head": [
+    -1.115,
+    1.115,
+    -0.935
+   ],
+   "tail": [
+    -1.691,
+    0.0,
+    -1.151
+   ],
+   "head_blender": [
+    1.115,
+    -0.935,
+    1.115
+   ],
+   "role": "stubby leg; step = rotate local X"
+  },
+  {
+   "name": "Leg_FR",
+   "parent": "Body",
+   "head": [
+    1.115,
+    1.115,
+    -0.935
+   ],
+   "tail": [
+    1.691,
+    0.0,
+    -1.151
+   ],
+   "head_blender": [
+    -1.115,
+    -0.935,
+    1.115
+   ],
+   "role": "stubby leg; step = rotate local X"
+  },
+  {
+   "name": "Leg_BL",
+   "parent": "Body",
+   "head": [
+    -1.115,
+    1.115,
+    0.935
+   ],
+   "tail": [
+    -1.691,
+    0.0,
+    1.151
+   ],
+   "head_blender": [
+    1.115,
+    0.935,
+    1.115
+   ],
+   "role": "stubby leg; step = rotate local X"
+  },
+  {
+   "name": "Leg_BR",
+   "parent": "Body",
+   "head": [
+    1.115,
+    1.115,
+    0.935
+   ],
+   "tail": [
+    1.691,
+    0.0,
+    1.151
+   ],
+   "head_blender": [
+    -1.115,
+    0.935,
+    1.115
+   ],
+   "role": "stubby leg; step = rotate local X"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "CrateMimic",
+   "tris": 6856,
+   "skinned": true
+  }
+ ],
+ "tris": 6856,
+ "texture": "CrateMimic.png (512 colour atlas: painted planks, metal corners, rope, glowing eyes)",
+ "notes": "Same bone names as Big Lid: BoneRig profile 'BigLid' (Jaw = Lid, Sway = Tongue, Legs = Leg_*) drives it."
+}
