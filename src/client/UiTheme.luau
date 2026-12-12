@@ -178,6 +178,201 @@ function UiTheme.Row(frame: Frame)
 	corner(frame, 12)
 end
 
+-- Open panels (brother A 2026-12-12 phone test: "could not close the craft bench except by running away"; the log
+-- button, Help!, arrows, tool bar and Sprint drew over the log text). Every full panel registers here:
+--   * its ScreenGui draws above the whole HUD while it is open (Config.UI_PHONE.PanelOrder);
+--   * a dark layer behind it dims the HUD, and tapping / clicking that layer (outside the panel) closes it;
+--   * B (controller) or Esc closes the panel opened last;
+--   * Roblox's thumbstick and jump button hide while a panel is open (they drew over the panel's bottom);
+--   * Player attribute "PanelOpen" = true while any panel is open (other HUD scripts may hide with it).
+-- UiTheme.Modal(gui, panel, onClose, opts?) -- opts.backdrop = false when the panel brings its own dim layer.
+local UI = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).UI_PHONE
+type ModalEntry = { gui: ScreenGui, panel: GuiObject, onClose: () -> (), open: boolean, at: number }
+local modals: { ModalEntry } = {}
+local baseOrder: { [ScreenGui]: number } = {}
+local modalWired = false
+
+local function isShown(e: ModalEntry): boolean
+	return e.gui.Enabled and e.panel.Visible and e.panel:IsDescendantOf(game) and e.gui:IsDescendantOf(game)
+end
+
+local function topModal(): ModalEntry?
+	local best: ModalEntry? = nil
+	for _, e in modals do
+		if e.open and isShown(e) and (not best or e.at > best.at) then
+			best = e
+		end
+	end
+	return best
+end
+
+-- One shared dark layer under every open panel (its own ScreenGui, just under the panels' DisplayOrder): the HUD
+-- dims, and a tap on it (outside the panel) closes the panel opened last.
+local backdropGui: ScreenGui? = nil
+local backdrop: TextButton? = nil
+local function getBackdrop(): TextButton
+	if backdrop then
+		return backdrop
+	end
+	local g = Instance.new("ScreenGui")
+	g.Name = "PanelBackdrop"
+	g.ResetOnSpawn = false
+	g.IgnoreGuiInset = true
+	g.DisplayOrder = UI.PanelOrder - 1
+	g.Enabled = false
+	g.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+	local b = Instance.new("TextButton")
+	b.Name = "Dim"
+	b.Text = ""
+	b.AutoButtonColor = false
+	b.BackgroundColor3 = Color3.new(0, 0, 0)
+	b.BackgroundTransparency = UI.BackdropDim
+	b.BorderSizePixel = 0
+	b.Size = UDim2.fromScale(1, 1)
+	b.Selectable = false
+	b.Parent = g
+	b.Activated:Connect(function()
+		local e = topModal()
+		if e and (e :: any).backdrop ~= false then
+			e.onClose()
+		end
+	end)
+	backdropGui, backdrop = g, b
+	return b
+end
+
+local function syncModals()
+	local any, anyDim = false, false
+	local openAt: { [ScreenGui]: number } = {}
+	for _, e in modals do
+		if e.open and isShown(e) then
+			any = true
+			if (e :: any).backdrop ~= false then
+				anyDim = true
+			end
+			openAt[e.gui] = math.max(openAt[e.gui] or 0, e.at)
+		end
+	end
+	-- open panels draw above the HUD; the one opened last on top
+	local order: { ScreenGui } = {}
+	for g in openAt do
+		table.insert(order, g)
+	end
+	table.sort(order, function(a, b)
+		return (openAt[a] :: number) < (openAt[b] :: number)
+	end)
+	for rank, g in order do
+		if baseOrder[g] == nil then
+			baseOrder[g] = g.DisplayOrder
+		end
+		g.DisplayOrder = math.max(baseOrder[g] :: number, math.min(UI.PanelOrder + rank - 1, 49))
+	end
+	for g, was in baseOrder do
+		if not openAt[g] then
+			g.DisplayOrder = was
+			baseOrder[g] = nil
+		end
+	end
+	getBackdrop()
+	if backdropGui then
+		backdropGui.Enabled = anyDim
+	end
+	local player = game:GetService("Players").LocalPlayer
+	if player and (player:GetAttribute("PanelOpen") == true) ~= any then
+		player:SetAttribute("PanelOpen", if any then true else nil)
+		pcall(function()
+			game:GetService("GuiService").TouchControlsEnabled = not any
+		end)
+	end
+end
+
+local function wireModalKeys()
+	if modalWired then
+		return
+	end
+	modalWired = true
+	game:GetService("UserInputService").InputBegan:Connect(function(input)
+		if input.KeyCode ~= Enum.KeyCode.ButtonB and input.KeyCode ~= Enum.KeyCode.Escape then
+			return
+		end
+		local e = topModal()
+		if not e then
+			return
+		end
+		-- a panel that handles B itself may already have closed: only close what is still open
+		task.defer(function()
+			if e.open and isShown(e) then
+				e.onClose()
+			end
+		end)
+	end)
+end
+
+function UiTheme.Modal(gui: ScreenGui, panel: GuiObject, onClose: () -> (), opts: { backdrop: boolean? }?)
+	wireModalKeys()
+	local entry: ModalEntry = { gui = gui, panel = panel, onClose = onClose, open = false, at = 0 };
+	(entry :: any).backdrop = not (opts and opts.backdrop == false)
+	table.insert(modals, entry)
+	-- the panel's top frame inside the gui (a panel may sit inside a holder frame)
+	local top: GuiObject = panel
+	while top.Parent and top.Parent ~= gui and top.Parent:IsA("GuiObject") do
+		top = top.Parent :: GuiObject
+	end
+	-- The panel draws over the rest of its own gui (the Dock's PLAY drew over the Classes panel): its gui sorts by
+	-- sibling and the panel's frame goes on top.
+	if (entry :: any).backdrop then
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		if top.ZIndex < 50 then
+			top.ZIndex = 50
+		end
+	end
+	local function update()
+		local shown = isShown(entry)
+		if shown and not entry.open then
+			entry.at = os.clock()
+		end
+		entry.open = shown
+		syncModals()
+	end
+	gui:GetPropertyChangedSignal("Enabled"):Connect(update)
+	panel:GetPropertyChangedSignal("Visible"):Connect(update)
+	if top ~= panel then
+		top:GetPropertyChangedSignal("Visible"):Connect(update)
+	end
+	panel.AncestryChanged:Connect(update)
+	update()
+	return entry
+end
+
+-- A short screen (a landscape phone): Config.UI_PHONE.ShortHeight, judged by the viewport, never by TouchEnabled.
+function UiTheme.IsShort(): boolean
+	local cam = workspace.CurrentCamera
+	return cam ~= nil and cam.ViewportSize.Y < UI.ShortHeight
+end
+
+-- How much of the screen a panel may fill (fitX, fitY): smaller on a phone so the side buttons stay in view.
+function UiTheme.PanelFit(): (number, number)
+	if UiTheme.IsShort() then
+		return UI.PanelFitX, UI.PanelFitY
+	end
+	return UI.PanelFitXBig, UI.PanelFitYBig
+end
+
+-- Keeps a panel's X big enough for a thumb whatever the panel's scale, and inside the panel's top-right corner.
+function UiTheme.ThumbClose(close: GuiObject, scale: number)
+	local px = math.max(40, UI.CloseMinPx / math.max(scale, 0.05))
+	close.AnchorPoint = Vector2.new(0.5, 0.5)
+	close.Size = UDim2.fromOffset(px, px)
+	close.Position = UDim2.new(1, -px * 0.32, 0, px * 0.32)
+	if close:IsA("TextButton") then
+		close.TextSize = math.floor(px * 0.55)
+	end
+	local c = close:FindFirstChildOfClass("UICorner")
+	if c then
+		c.CornerRadius = UDim.new(0.5, 0)
+	end
+end
+
 function UiTheme.Skin(gui: ScreenGui, panel: Frame, title: string, icon: string, onClose: () -> ())
 	panel.BackgroundColor3 = UiTheme.BODY
 	panel.BackgroundTransparency = 0.02
@@ -238,20 +433,24 @@ function UiTheme.Skin(gui: ScreenGui, panel: Frame, title: string, icon: string,
 	corner(close, 20)
 	close.Activated:Connect(onClose)
 
-	-- Pop in when the menu opens, shrunk to fit small (phone) screens.
-	local scale = Instance.new("UIScale")
+	-- Pop in when the menu opens, shrunk to fit small (phone) screens: on a phone a panel leaves the side buttons in
+	-- view (UiTheme.PanelFit) and its X stays thumb-sized whatever the panel's scale (UiTheme.ThumbClose).
+	local scale = panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	scale.Parent = panel
 	local function opened()
 		if gui.Enabled and panel.Visible then
 			local view = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
 			local size = panel.AbsoluteSize / math.max(scale.Scale, 0.01) -- unscaled size
-			local fit = math.min(1, view.Y * 0.86 / math.max(size.Y, 1), view.X * 0.94 / math.max(size.X, 1))
+			local fx, fy = UiTheme.PanelFit()
+			local fit = math.min(1, view.Y * fy / math.max(size.Y, 1), view.X * fx / math.max(size.X, 1))
+			UiTheme.ThumbClose(close, fit)
 			scale.Scale = fit * 0.85
 			TweenService:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit }):Play()
 		end
 	end
 	gui:GetPropertyChangedSignal("Enabled"):Connect(opened) -- panels that switch their ScreenGui
 	panel:GetPropertyChangedSignal("Visible"):Connect(opened) -- panels that show / hide their frame
+	UiTheme.Modal(gui, panel, onClose)
 	return ribbon, close
 end
 

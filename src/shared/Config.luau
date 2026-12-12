@@ -177,21 +177,34 @@ local Config = {
 		-- Arm size (1 = life size; smaller sits in the lower corners like a normal first-person game) and where the
 		-- right shoulder is from the eyes (the left is mirrored).
 		-- ArmScale = arm length, ArmThick = arm (sleeve) thickness, HandScale = hands, HeldScale = what they hold (HeldBundle: a loose bundle like the net).
-		ArmScale = 0.72, ArmThick = 0.58, HandScale = 0.85, HeldScale = 0.7, HeldBundle = 0.4, Shoulder = Vector3.new(1.05, -1.25, 0.05),
+		-- 2026-12-12 (boss phone test: "spread the hands further apart, less close to the centre"): hands out wider
+		-- (Empty / Melee / Kit / Seat x ~0.5 -> ~1.0, shoulders 1.05 -> 1.6). Fists kept (they hold things; an open
+		-- hand reads as a paddle at phone size).
+		ArmScale = 0.72, ArmThick = 0.58, HandScale = 0.85, HeldScale = 0.7, HeldBundle = 0.4, Shoulder = Vector3.new(1.6, -1.3, 0.05),
 		-- Hand holds: wrist spot in front of the eyes (x right, y up, z back) and the hand's turn (pitch, yaw, roll).
 		Poses = {
-			Empty = { R = Vector3.new(0.54, -0.48, -1.1), Rr = Vector3.new(-10, 55, 25), L = Vector3.new(-0.54, -0.48, -1.1), Lr = Vector3.new(-10, -55, -25) },
-			Melee = { R = Vector3.new(0.5, -0.44, -1.1), Rr = Vector3.new(-28, 35, 12), L = Vector3.new(-0.54, -0.5, -1.05), Lr = Vector3.new(-10, -55, -25) },
+			Empty = { R = Vector3.new(1.0, -0.56, -1.1), Rr = Vector3.new(-10, 55, 25), L = Vector3.new(-1.0, -0.56, -1.1), Lr = Vector3.new(-10, -55, -25) },
+			Melee = { R = Vector3.new(0.98, -0.56, -1.1), Rr = Vector3.new(-28, 35, 12), L = Vector3.new(-1.02, -0.58, -1.05), Lr = Vector3.new(-10, -55, -25) },
 			Gun = { R = Vector3.new(0.26, -0.34, -1.05), Rr = Vector3.new(2, 0, 0), L = Vector3.new(0.04, -0.42, -1.2), Lr = Vector3.new(10, 25, -70) },
-			Kit = { R = Vector3.new(0.3, -0.38, -0.95), Rr = Vector3.new(-45, 15, 30), L = Vector3.new(-0.44, -0.46, -1.05), Lr = Vector3.new(-10, -55, -25) },
+			Kit = { R = Vector3.new(0.75, -0.46, -0.95), Rr = Vector3.new(-45, 15, 30), L = Vector3.new(-0.95, -0.56, -1.05), Lr = Vector3.new(-10, -55, -25) },
 			Carry = { R = Vector3.new(0.38, -0.38, -1.15), Rr = Vector3.new(-10, 0, 80), L = Vector3.new(-0.38, -0.38, -1.15), Lr = Vector3.new(-10, 0, -80) },
 			Bino = { R = Vector3.new(0.14, -0.18, -0.6), Rr = Vector3.new(-70, 0, 10), L = Vector3.new(-0.14, -0.18, -0.6), Lr = Vector3.new(-70, 0, -10) },
-			Seat = { R = Vector3.new(0.5, -0.5, -0.95), Rr = Vector3.new(-35, 20, 40), L = Vector3.new(-0.5, -0.5, -0.95), Lr = Vector3.new(-35, -20, -40) },
+			Seat = { R = Vector3.new(0.9, -0.56, -0.95), Rr = Vector3.new(-35, 20, 40), L = Vector3.new(-0.9, -0.56, -0.95), Lr = Vector3.new(-35, -20, -40) },
+			-- climbing out of the water (ClimbOut.client): both hands forward on the edge, pushing down
+			ClimbOut = { R = Vector3.new(0.45, -0.55, -1.25), Rr = Vector3.new(-80, 10, 10), L = Vector3.new(-0.45, -0.55, -1.25), Lr = Vector3.new(-80, -10, -10) },
 		},
+		-- What a hand holds (knife, axe, rod...; not guns, not the net bundle) points this way in camera space at the
+		-- Melee hold: forward, out to its own side and a little down, so it never stands up through the middle of the
+		-- screen; then it turns with the hand (swings). HeldTilt = share of that turn used (0 = the weld's own angle).
+		-- (perspective: a blade pointing along the line from the eye to the fist hides behind the fist, so it points mostly out to the side)
+		HeldAim = Vector3.new(0.85, 0.1, -0.5), HeldTilt = 1,
+		HeldBundleTurn = Vector3.new(140, -20, 25), -- the net bundle: leans out to the side and forward (was 160, -20, -25: upright)
 		-- Boat controls: Dinghy = outboard tiller, Jet Ski = handlebars, Airboat = wheel. HelmTurn = how far at full steer
 		-- (tiller: studs sideways; bars and wheel: degrees).
 		Helm = { Dinghy = "Tiller", JetSki = "Bars", Airboat = "Wheel" },
 		HelmTurn = { Tiller = 0.28, Bars = 22, Wheel = 55 },
+		-- where the controls sit in front of the eyes (x right, y up, z back); both hands grip them and turn with them
+		HelmAt = { Bars = Vector3.new(0, -0.5, -1.25), Wheel = Vector3.new(0, -0.5, -1.22), Tiller = Vector3.new(0.45, -0.6, -0.95) },
 		SwimRate = 0.55, -- strokes per second at swim speed (slower when floating still)
 		ClimbStep = 2.2, -- studs climbed per hand-over-hand pair
 	},
@@ -843,24 +856,6 @@ local Config = {
 		Cooldown = 0.25, -- seconds between a player's give taps
 	},
 
-	-- Emotes (Emotes.client, B-AI 2026-12-10, row 31 gap list). Key (or the phone Menu 💃) opens a row of buttons;
-	-- tap one to play it on your own character (Roblox replicates it; no server part). Moving stops it.
-	-- Ids are Roblox's own default R15 emote animations. Loop = keeps going until you move.
-	EMOTES = {
-		Key = Enum.KeyCode.C,
-		ButtonSize = 54, -- pixels
-		BottomOffset = 110, -- pixels from the bottom of the screen (above the tool bar)
-		CloseOnPick = true, -- the row closes after you pick one
-		List = {
-			{ Name = "Wave", Icon = "👋", Id = "507770239", Loop = false },
-			{ Name = "Point", Icon = "👉", Id = "507770453", Loop = false },
-			{ Name = "Cheer", Icon = "🙌", Id = "507770677", Loop = false },
-			{ Name = "Laugh", Icon = "😂", Id = "507770818", Loop = false },
-			{ Name = "Dance", Icon = "💃", Id = "507771019", Loop = true },
-			{ Name = "Groove", Icon = "🕺", Id = "507776043", Loop = true },
-		},
-	},
-
 	-- Fishing (FishingService). Cast -> wait for a bite -> hook it in time -> reel minigame.
 	-- Caught fish are items ("Item_<Fish>"); the logbook is Player attributes "Fish_<Fish>" (times caught).
 	FISH_CAST_MIN = 6, -- studs: closest the bobber can land (horizontal, from the player)
@@ -1073,7 +1068,7 @@ local Config = {
 	-- free seat (driver <-> passenger). PC Key, controller Pad, phone the 🪑↔️ button above jump (MobileHud). The client
 	-- sends only a seat number; BoatService checks you sit in that boat, are alive, the seat is free, and the cooldown.
 	BOAT_SEAT_SWAP = {
-		Key = Enum.KeyCode.Z, -- free on PC (C = dance, F = grab, Shift = boost, E/R = prompts)
+		Key = Enum.KeyCode.Z, -- free on PC (C = dive, F = grab, Shift = boost, E/R = prompts)
 		Pad = Enum.KeyCode.DPadLeft, -- free on a controller (X = boost, Y = hit, B = drop, A = jump)
 		Cooldown = 0.6, -- seconds between two swaps
 	},
@@ -1984,8 +1979,8 @@ local Config = {
 		Speed = 14, -- studs a second down while held
 		FloatUp = 5, -- (old: float up when let go; now you hover, Config.SWIM)
 		FloatFrom = 2.5, -- studs under the surface: above this you just swim as normal
-		Keys = { Enum.KeyCode.LeftControl, Enum.KeyCode.RightControl, Enum.KeyCode.C }, -- C is Dance on land only
-		Pad = Enum.KeyCode.ButtonL2, -- Dance on land only (B grabs, L3 runs)
+		Keys = { Enum.KeyCode.LeftControl, Enum.KeyCode.RightControl, Enum.KeyCode.C }, -- C does nothing on land (no emotes of our own)
+		Pad = Enum.KeyCode.ButtonL2, -- nothing on land (B grabs, L3 runs)
 		ScubaDrain = 6, -- Scuba Gear: air goes this many times slower
 		ScubaSwim = 1.3, -- Scuba Gear: swim this much faster under water
 		LowAir = 0.25, -- share of air left: bubbles turn red and the "swim up" cue shows
@@ -2027,6 +2022,22 @@ local Config = {
 		VentRadius = 5, -- studs from the bubble column (sideways) that count as "in the bubbles"
 		VentRefill = 12, -- air seconds a second while in the bubbles
 		VentTick = 0.25,
+	},
+	-- Climb out of the water (ClimbOut.client + SwimService "Climb"; boss phone test 2026-12-12: "once in the water you
+	-- can't get out"). Swimming next to an edge (raft, boat, dock, rock, any floor) whose top is no higher than
+	-- MaxHeight above the sea: Jump (Space / A / the jump button) pulls you up onto it with a short climb. On a phone,
+	-- swimming into it for AutoSeconds does it too. An ⬆ sign shows on the edge when you can. The server checks the
+	-- spot (distance, height, a real floor there, cooldown) before the client moves.
+	CLIMB_OUT = {
+		Reach = 4.5, -- studs in front of you the edge may be
+		MaxHeight = 7, -- studs above the sea surface the top may be (a boat side, a dock, the raft deck)
+		MaxDepth = 4, -- studs under the surface you may be (deeper: swim up first)
+		Seconds = 0.55, -- how long the pull-up takes
+		Inward = 1.6, -- studs past the edge you land
+		AutoSeconds = 0.3, -- phone: swimming into the edge this long climbs by itself
+		AutoTouchOnly = true, -- false = swimming into the edge climbs on PC and controller too
+		Cooldown = 0.8, -- server: seconds between climbs
+		Anim = "2510192778", -- Rthro climb (MOVE.Anims.climb), played fast for the pull-up
 	},
 
 	-- Chests (ChestService; Sea of Thieves / Fisch style). Coins buy things from Hank (TRADER_ITEMS).
@@ -3109,6 +3120,29 @@ local Config = {
 	MOBILE_HUD_ARC_GAP = 18, -- pixels between the jump button's edge and the arc of action buttons
 	MOBILE_HUD_MENU_SIZE = 52, -- pixels, the menu button and each menu entry
 	MOBILE_HUD_CAST_RANGE = 0.7, -- 0..1 of FISH_CAST_RANGE: touch casts this far straight ahead of the camera
+	-- Phone layout pass (brother A 2026-12-12, phone play-test: "too big, overlapping and crowded"). A "short" screen is
+	-- judged by the viewport height, never by TouchEnabled (a landscape phone is ~360-430 high). Display only.
+	UI_PHONE = {
+		ShortHeight = 500, -- px: a viewport lower than this gets the phone layout
+		InfoScaleDiv = 640, -- HUD read-only pieces (cards, bars, counters) scale = height / this ...
+		InfoScaleMin = 0.6, -- ... but never below this
+		ButtonScaleMin = 0.7, -- buttons you tap (tool bar, action arc) never go below this (thumb size)
+		PanelFitY = 0.8, -- a full panel fills at most this much of a short screen's height ...
+		PanelFitX = 0.7, -- ... and width (the side buttons stay in view)
+		PanelFitYBig = 0.86, -- the same on a PC / tablet screen
+		PanelFitXBig = 0.94,
+		CloseMinPx = 48, -- a panel's X is at least this big on screen (a thumb)
+		PanelOrder = 45, -- an open panel's ScreenGui draws above every HUD piece (cutscenes are 50)
+		BackdropDim = 0.55, -- the dark layer behind an open panel (tap it to close the panel)
+		ToastSeconds = 1.1, -- a short toast (gull, finds): pop, blink once, fade
+		ToastGap = 8, -- px above the tool bar
+		CueSizeShort = 30, -- px: edge cues (Help!, home) on a short screen (40 on a PC)
+		MarkerScaleShort = 0.72, -- world markers (❗, 💀, home) on a short screen
+		CentreFade = { X = 0.16, Y = 0.3, Low = 0.55 }, -- markers inside this ellipse round the player fade to `Low`
+		HudFade = 0.75, -- a marker over a HUD piece fades to this (it also draws under the HUD)
+		RaftPromptReach = 7, -- studs: raft prompts on touch (one bench, fire or shredder at a time)
+		TapReach = 6, -- studs: a tap on a thing that is not the shown prompt only uses it this close
+	},
 
 	-- Random event (RandomEventService, ideas.md #8). When and which: Config.EVENTS below (a small one every 2-3 crew
 	-- days, a big one about every 10). These are the Fog / Storm / Tanker numbers.
@@ -3631,7 +3665,7 @@ local Config = {
 		Craft = "rbxassetid://136174424124834",
 		Swing = "rbxassetid://86856138499345", -- hitting a monster (the big weapon swing, also the boss's Spray)
 		Heal = "rbxassetid://136174424124834", -- using a Medkit: the Craft clip (hands busy at the chest = bandaging)
-		StimUp = "rbxassetid://507770677", -- up after the Revive Shot: Roblox's default Cheer emote (EMOTES)
+		StimUp = "rbxassetid://507770677", -- up after the Revive Shot: Roblox's default Cheer emote
 	},
 	-- How you move (Movement.client; brother A 2026-12-09: "more realistic, ragdoll, smoother, nothing janky,
 	-- robotic or static"). Roblox's own Rthro animation pack (free for every game, made for natural motion)
@@ -4349,6 +4383,22 @@ local Config = {
 	LOOK_CORE_LIGHT_BRIGHTNESS = 1, -- at full night (1.4 washed the deck out in the test)
 	LOOK_CORE_LIGHT_HEIGHT = 9, -- studs above the core deck (higher = softer, wider pool)
 	LOOK_CORE_LIGHT_COLOR = Color3.fromRGB(255, 190, 110), -- warm, a bit paler than the lanterns
+	-- A little light at night (NightGlow.client; boss phone test 2026-12-12: "too black"). Nights stay dark; this only
+	-- shows that things are there: a dim warm light round each player, small soft glows on lights and fires, pick-ups
+	-- and enemy eyes, and in night cutscenes a key light plus a rim outline on the enemies so they read. Same on/off
+	-- ramp as the lanterns (LOOK_LANTERN_ON / OFF). Client display only.
+	NIGHT_GLOW = {
+		Player = { Range = 13, Brightness = 0.75, Color = Color3.fromRGB(255, 200, 140) }, -- round every player (short, dim, warm)
+		Range = 160, -- studs from the camera that things get a glow
+		Max = 60, -- glows at once (phones)
+		Lamp = { Size = 3.2, Alpha = 0.55 }, -- halo round a light or fire (its own colour)
+		Pickup = { Size = 2.2, Alpha = 0.6, Color = Color3.fromRGB(255, 236, 170) },
+		Eye = { Size = 0.9, Alpha = 0.2, Color = Color3.fromRGB(255, 70, 60) },
+		Scan = 1, -- seconds between looks for new things
+		-- Night cutscenes: a key light at what the shot looks at and a rim on each enemy in view.
+		CutKey = { Range = 40, Brightness = 2.2, Color = Color3.fromRGB(215, 225, 255), Up = 8, Toward = 12 },
+		CutRim = { Range = 30, Brightness = 2.5, Color = Color3.fromRGB(150, 210, 255), Outline = Color3.fromRGB(170, 225, 255), Fill = 0.72, Max = 8, Reach = 500 },
+	},
 
 	-- Rejoin after a disconnect (CrewService held seats, RejoinService, Rejoin.client.luau; docs/decisions.md).
 	REJOIN_SEAT_SECONDS = 300, -- a crewmate who drops keeps their place in the crew (and hunger/thirst) this long
@@ -4699,7 +4749,10 @@ local Config = {
 		PadX = { -52, 52 }, -- pads on the quay (x from the Dock anchor): 1 = Private, 2 = Everyone
 		PadZ = 24, -- the quay line, by the water (-Z = the sea)
 		UseTemplate = false, -- true = clone B-AI's old Map.Lobby.Dock template instead of the code-built marina (LobbyWorld)
-		SpawnZ = 92, -- spawn line on the plaza, facing the domes and the sea
+		SpawnZ = 122, -- spawn line on the plaza, facing the domes and the sea (was 92; moved back 2026-12-12 so the
+		-- boards, Jobs booth and news wall fit in front of it: Front)
+		-- Lobby things ahead of the spawn, outside the two boardwalks, turned to face it (studs; z is plaza depth).
+		Front = { BoardX = 80, BoardZ = 70, BoothX = 50, BoothZ = 92, WallX = 58, WallZ = 92 },
 		BoardSeconds = 8, -- the Dock's leaderboard swaps between Best Day and Wins this often
 		BoardRefresh = 120, -- seconds between global leaderboard reads (OrderedDataStore budget)
 		BoardRows = 5,

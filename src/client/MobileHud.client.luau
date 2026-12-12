@@ -415,7 +415,7 @@ local MENUS = {
 	{ Name = "Inventory", Text = "🎒" },
 	{ Name = "ShipsLog", Text = "📖" }, -- the fish book is a tab in the Log (brother A 2026-12-10: "remove fish tab")
 	{ Name = "Crew", Text = "👥" },
-	-- Emotes left the menu (brother A 2026-12-10: "remove emotes from drop-down in game"); C still opens them.
+	-- Emotes left the menu (brother A 2026-12-10: "remove emotes from drop-down in game"); 2026-12-12 our own emotes are gone: Roblox has its own).
 	-- Controls left the menu too: only in ⚙️ Settings (brother A 2026-12-11 "controls are only in settings").
 	{ Name = "Settings", Text = "Gear" }, -- LobbyExtras.client.luau: music, sounds, codes, Controls
 }
@@ -471,6 +471,14 @@ for i, info in MENUS do
 	entry.TextColor3 = LIGHT
 	entry.Parent = menuList
 	Icons.Put(entry, info.Text, 6)
+	if info.Name == "ShipsLog" then -- the kid's spiral notebook (NotebookIcon), not the book picture
+		local pic = entry:FindFirstChild("Pic")
+		if pic then
+			pic:Destroy()
+		end
+		entry.Text = ""
+		require(script.Parent:WaitForChild("NotebookIcon")).Draw(entry)
+	end
 	UiTheme.Chunky(entry, "info")
 	corner(entry, UDim.new(0.5, 0))
 	entry.Activated:Connect(function()

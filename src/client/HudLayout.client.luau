@@ -65,7 +65,8 @@ local BUTTONS: { MenuButton } = {
 	-- Workbench (brother A 2026-12-09: "craft should only be accessible when opening workbench").
 	{ Name = "Inventory", Word = "Backpack", Text = "Backpack", Key = Enum.KeyCode.G, Pad = Enum.KeyCode.ButtonSelect, Kind = "info" }, -- pad: hold View / Create opens this row
 	-- No Fish button: the fish book is the Fish tab in the Log (brother A 2026-12-10). H still opens it.
-	{ Name = "ShipsLog", Word = "Log", Text = "📖", Key = Enum.KeyCode.J, Kind = "purple" },
+	-- The kid's spiral notebook (brother A 2026-12-12: "rename the button to Notebook with a notebook icon").
+	{ Name = "ShipsLog", Word = "Notebook", Text = "📖", Key = Enum.KeyCode.J, Kind = "purple" },
 	-- No Bottle button (brother A 2026-12-11: "remove the bottle tab on ui"): players don't throw bottles any more;
 	-- a bottle you hook shows its note and is kept in the Log.
 	{ Name = "Crew", Word = "Crew", Text = "👥", Key = Enum.KeyCode.P, Kind = "go" },
@@ -133,6 +134,14 @@ for i, info in BUTTONS do
 	keyChip.AnchorPoint = Vector2.new(1, 1)
 	keyChip.Position = UDim2.new(1, 0, 1, 0)
 	Icons.Put(button, info.Text, 5)
+	if info.Name == "ShipsLog" then -- a drawn spiral notebook instead of the book picture
+		local pic = button:FindFirstChild("Pic")
+		if pic then
+			pic:Destroy()
+		end
+		button.Text = ""
+		require(script.Parent:WaitForChild("NotebookIcon")).Draw(button)
+	end
 	button.Parent = if i <= TOP_COUNT then column else side
 	-- one short word under the picture, so nobody has to guess what a ✉️ or 👥 button is
 	local word = Instance.new("TextLabel")

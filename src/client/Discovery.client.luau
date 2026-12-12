@@ -48,6 +48,13 @@ remote.OnClientEvent:Connect(function(kind: string, info: any)
 	if kind ~= "Found" or typeof(info) ~= "table" then
 		return
 	end
+	-- Phone (short screen): no feed column on the right (it ran into the action buttons); one toast at a time instead.
+	local Toast = require(script.Parent:WaitForChild("Toast"))
+	if Toast.IsShort() then
+		Toast.Queue(string.format("%s %s found %s!", tostring(info.Icon or "📍"), if info.Mine then "You" else tostring(info.By), tostring(info.Title)),
+			2.2, if info.Mine then Color3.fromRGB(255, 226, 120) else nil)
+		return
+	end
 	order += 1
 	local line = Instance.new("TextLabel")
 	line.Name = "Line"

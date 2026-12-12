@@ -253,7 +253,8 @@ type Arm = {
 	palm: BasePart?, thumb: BasePart?,
 }
 -- hang = it hangs straight down from the fist (the net bundle): it keeps hanging down here too, not out forward
-type Held = { src: Instance, anchor: string, rel: CFrame, parts: { BasePart }, offs: { CFrame }, hang: number? }
+-- corr = an extra turn round the fist so a blade / handle points along Config HeldAim (forward and out, not up the middle)
+type Held = { src: Instance, anchor: string, rel: CFrame, parts: { BasePart }, offs: { CFrame }, hang: number?, corr: CFrame }
 
 local vm: Model? = nil
 local arms: { R: Arm?, L: Arm? } = { R = nil, L = nil }
@@ -508,9 +509,39 @@ local function addHeld(item: Instance)
 	end
 	copy.Parent = vm
 	local hang = if bundle then root.Size.Y / 2 * sc else nil
-	helds[item] = { src = item, anchor = anchor.Name, rel = rel.Rotation + rel.Position * sc, parts = parts, offs = offs, hang = hang }
+	local relS = rel.Rotation + rel.Position * sc
+	-- Point it along HeldAim (boss 2026-12-12: "the knife points straight up through the middle of the screen"): the
+	-- farthest corner from the fist is its tip; turn round the fist so the tip lies along the aim at the Melee hold.
+	local corr = CFrame.identity
+	if not bundle and item:GetAttribute("Tool") ~= "Gun" and (V.HeldTilt or 0) > 0 then
+		local tip = Vector3.zero
+		for i, p in parts do
+			local cf = relS * offs[i]
+			local h = p.Size / 2
+			for _, s in { Vector3.new(1, 1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(1, -1, -1), Vector3.new(-1, -1, -1) } do
+				local c = cf * (h * s)
+				if c.Magnitude > tip.Magnitude then
+					tip = c
+				end
+			end
+		end
+		if tip.Magnitude > 0.2 then
+			local leftHand = anchor.Name:find("Left") ~= nil
+			local aim = V.HeldAim * (if leftHand then Vector3.new(-1, 1, 1) else Vector3.one)
+			local rest = handRot(if leftHand then P.Melee.Lr else P.Melee.Rr)
+			local want = rest:VectorToObjectSpace(aim.Unit)
+			local from = tip.Unit
+			local axis = from:Cross(want)
+			local ang = math.acos(clamp(from:Dot(want), -1, 1)) * V.HeldTilt
+			if axis.Magnitude > 1e-3 then
+				corr = CFrame.fromAxisAngle(axis.Unit, ang)
+			end
+		end
+	end
+	helds[item] = { src = item, anchor = anchor.Name, rel = relS, parts = parts, offs = offs, hang = hang, corr = corr }
 end
 
+local BUNDLE_TURN: Vector3 = V.HeldBundleTurn or Vector3.new(160, -20, -25) -- how the net bundle leans (pitch, yaw, roll)
 local realHidden: { BasePart } = {} -- the real arms and held things, hidden on this screen in first person
 local KEEP_SHOWN: { [string]: boolean } = {
 	LowerTorso = true, LeftUpperLeg = true, LeftLowerLeg = true, LeftFoot = true,
@@ -985,23 +1016,32 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 		if driving and hold ~= "Bino" then -- both hands on the controls (what you held is put away meanwhile)
 			helm = (V.Helm :: any)[boat:GetAttribute("Boat")] or "Wheel"
 			local turn = (V.HelmTurn :: any)[helm :: string] or 0
+			-- Both fists grip the controls: each hand's spot and turn come straight from the controls' own frame, so
+			-- the hands turn exactly with the wheel / bars / tiller (boss 2026-12-12: "like the stick and hand when cooking").
+			local at = ((V.HelmAt :: any) or {})[helm :: string] or Vector3.new(0, -0.5, -1.22)
+			local gR: CFrame, gL: CFrame
 			if helm == "Bars" then
-				helmCF = CFrame.new(0, -0.46, -1.25) * CFrame.Angles(rad(-20), 0, 0) * CFrame.Angles(0, rad(-steerS * turn), 0)
-				baseR = (helmCF * CFrame.new(0.42, 0.05, 0.03)).Position
-				baseL = (helmCF * CFrame.new(-0.42, 0.05, 0.03)).Position
-				baseRr, baseLr = Vector3.new(-30, -steerS * turn, 15), Vector3.new(-30, -steerS * turn, -15)
+				helmCF = CFrame.new(at) * CFrame.Angles(rad(-20), 0, 0) * CFrame.Angles(0, rad(-steerS * turn), 0)
+				gR = helmCF * CFrame.new(0.42, 0.06, 0.12) * CFrame.Angles(rad(-35), 0, rad(15)) * HAND_BASE
+				gL = helmCF * CFrame.new(-0.42, 0.06, 0.12) * CFrame.Angles(rad(-35), 0, rad(-15)) * HAND_BASE
 			elseif helm == "Wheel" then
-				helmCF = CFrame.new(0, -0.46, -1.22) * CFrame.Angles(rad(35), 0, 0) * CFrame.Angles(0, 0, rad(-steerS * turn))
-				baseR = (helmCF * CFrame.Angles(0, 0, rad(-62)) * CFrame.new(0, 0.42, 0.05)).Position
-				baseL = (helmCF * CFrame.Angles(0, 0, rad(62)) * CFrame.new(0, 0.42, 0.05)).Position
-				baseRr, baseLr = Vector3.new(-45, 0, 35 - steerS * turn), Vector3.new(-45, 0, -35 - steerS * turn)
-			else -- Tiller: push it the other way to turn
-				local grip = Vector3.new(0.5 - steerS * turn, -0.55, -0.9)
-				helmCF = CFrame.new(grip) * CFrame.Angles(rad(12), rad(steerS * 25), 0)
-				baseR = grip + Vector3.new(0, 0.08, 0)
-				baseRr = Vector3.new(-35, 20, 75)
-				baseL, baseLr = P.Seat.L, P.Seat.Lr
+				helmCF = CFrame.new(at) * CFrame.Angles(rad(35), 0, 0) * CFrame.Angles(0, 0, rad(-steerS * turn))
+				-- on the rim at ten and two, fingers wrapping into the wheel, knuckles out
+				gR = helmCF * CFrame.Angles(0, 0, rad(-60)) * CFrame.new(0, 0.42, 0.17) * HAND_BASE
+				gL = helmCF * CFrame.Angles(0, 0, rad(60)) * CFrame.new(0, 0.42, 0.17) * HAND_BASE
+			else -- Tiller: push it the other way to turn; right fist on the grip, left fist just behind it on the arm
+				helmCF = CFrame.new(at + Vector3.new(-steerS * turn, 0, 0)) * CFrame.Angles(rad(12), rad(steerS * 25), 0)
+				gR = helmCF * CFrame.new(0.15, 0.09, 0.05) * CFrame.fromMatrix(Vector3.zero, Vector3.new(0, 0, -1), Vector3.new(1, 0, 0), Vector3.new(0, -1, 0))
+				gL = helmCF * CFrame.new(-0.15, 0.09, 0.42) * CFrame.fromMatrix(Vector3.zero, Vector3.new(0, 0, 1), Vector3.new(-1, 0, 0), Vector3.new(0, -1, 0))
 			end
+			local function euler(cf: CFrame, near: Vector3): Vector3
+				local x, y, z = (cf.Rotation * HAND_BASE:Inverse()):ToEulerAnglesYXZ()
+				local e = Vector3.new(math.deg(x), math.deg(y), math.deg(z))
+				local d = e - near -- the nearest same turn, so the spring never spins the long way round
+				return near + Vector3.new((d.X + 180) % 360 - 180, (d.Y + 180) % 360 - 180, (d.Z + 180) % 360 - 180)
+			end
+			baseR, baseRr = gR.Position, euler(gR, right.rot.x)
+			baseL, baseLr = gL.Position, euler(gL, left.rot.x)
 		end
 	else
 		lastSeatVy = 0
@@ -1012,7 +1052,9 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 	end
 
 	-- swimming and climbing take over the hold
-	if swimming and hold ~= "Bino" then
+	if HudBus.GetState("ClimbOut") == true and P.ClimbOut then -- pulling up out of the water (ClimbOut.client)
+		baseR, baseRr, baseL, baseLr = P.ClimbOut.R, P.ClimbOut.Rr, P.ClimbOut.L, P.ClimbOut.Lr
+	elseif swimming and hold ~= "Bino" then
 		swimPhase = (swimPhase + dt * V.SwimRate * clamp(speed / 14, 0.35, 1.4)) % 1
 		local p = swimPhase
 		local function stroke(sx: number): (Vector3, Vector3)
@@ -1120,8 +1162,8 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 			local idx = table.find(outParts, anchor)
 			local at = if not idx then nil
 				-- a bundle (the net) is held up out of the fist, leaning out to the side, not hanging out of sight
-				elseif held.hang then CFrame.new(outCFs[idx].Position) * camCF.Rotation * CFrame.Angles(rad(180 - 20), rad(-20), rad(-25)) * CFrame.new(0, -held.hang + 0.05, 0)
-				else outCFs[idx] * held.rel
+				elseif held.hang then CFrame.new(outCFs[idx].Position) * camCF.Rotation * CFrame.Angles(rad(BUNDLE_TURN.X), rad(BUNDLE_TURN.Y), rad(BUNDLE_TURN.Z)) * CFrame.new(0, -held.hang + 0.05, 0)
+				else outCFs[idx] * held.corr * held.rel
 			if at then
 				for i, p in held.parts do
 					p.LocalTransparencyModifier = if helm then 1 else 0

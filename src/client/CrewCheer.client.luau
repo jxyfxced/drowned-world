@@ -16,7 +16,7 @@ local Audio = require(script.Parent:WaitForChild("Audio"))
 local player = Players.LocalPlayer
 local crewRequest = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CrewRequest") :: RemoteEvent
 local SECONDS = Config.CREW_INVITES.CheerSeconds
-local CHEER_ANIM = "rbxassetid://507770677" -- Roblox's default Cheer (Config.EMOTES "Cheer")
+local CHEER_ANIM = "rbxassetid://507770677" -- Roblox's default Cheer 
 local COLORS = {
 	Color3.fromRGB(255, 90, 90), Color3.fromRGB(255, 210, 60), Color3.fromRGB(90, 220, 120),
 	Color3.fromRGB(80, 170, 255), Color3.fromRGB(220, 120, 255),

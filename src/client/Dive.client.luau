@@ -2,7 +2,7 @@
 -- Diving (brother A 2026-12-11: "dive mechanism to go under water? or should have a skuba suit?" -> "Both").
 -- While you swim, hold Dive to swim straight down; let go and you float slowly back up (slow enough to grab the
 -- sea-floor loot, SeaLootService). Jump still swims up fast. Config.DIVE.
---   PC: hold Ctrl (or C; C is Dance only on land, Emotes.client).  Controller: hold L2 (Dance only on land).
+--   PC: hold Ctrl (or C).  Controller: hold L2.
 --   Phone: the round 🤿 button (MobileHud.client), only while swimming.
 -- Your own character only: Roblox lets each player move their own body. The server owns air and drowning
 -- (AirService) and says whether you wear Scuba Gear (player attribute Scuba): then you swim ScubaSwim faster.
@@ -39,7 +39,7 @@ end
 local swimming = false
 UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 	if processed or not swimming then
-		return -- on land these keys keep their own jobs (Dance)
+		return -- on land these keys do nothing
 	end
 	if KEYS[input.KeyCode] or input.KeyCode == D.Pad then
 		holds[input.KeyCode] = true
