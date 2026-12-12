@@ -33,6 +33,10 @@ UserInputService.InputBegan:Connect(function(input: InputObject, processed: bool
 		return
 	end
 	if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.ButtonL3 then
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if hum and hum.SeatPart then
+			return -- sitting (a boat's wheel: Shift is the boost there, BoatHud.client)
+		end
 		ask(true)
 	end
 end)

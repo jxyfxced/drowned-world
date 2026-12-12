@@ -20,8 +20,11 @@
 --  * Crash: a bump faster than BOAT_CRASH_FRACTION of top speed throws every rider off (Remotes.BoatCrash tells
 --    their client to fly) and takes BOAT_CRASH_DAMAGE. Easy to avoid: the model's attribute SlowDown turns true
 --    when you're that fast with something close ahead, and Boat.client shows "Slow down!".
+--  * Boost (boats with BOATS Boost = true): Remotes.BoatBoost asks; onBoost checks the driver and the cooldown and
+--    sets BoostUntil / BoostReady on the model; BoatSim runs faster until then (onDrive allows the higher speed).
+--  * Propellers: addProp builds a small spinning prop (Config.BOAT_PROPS) over the mesh look; BoatView spins it.
 -- Tunables: Config.BOATS, BOAT_ORDER, BOAT_RETURN_SECONDS, BOAT_BOUNCE, BOAT_CRASH_*, BOAT_WARN_SECONDS,
--- BOAT_SPRAY_FRACTION.
+-- BOAT_SPRAY_FRACTION, BOAT_BOOST, BOAT_PROPS.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -54,6 +57,8 @@ type Boat = {
 	driveT: number, -- the driver's last accepted message (its server-time stamp)
 	driveAt: number, -- when it came (os.clock)
 	drivePos: Vector3, -- where it put the boat
+	boostUntil: number, -- server time the current boost ends (Config.BOAT_BOOST)
+	boostReady: number, -- server time the next boost is allowed
 }
 local boats: { [Model]: { [string]: Boat } } = {}
 local byModel: { [Model]: Boat } = {}
@@ -199,12 +204,49 @@ local LOOKS: { [string]: (Model) -> () } = {
 		cage.Shape = Enum.PartType.Cylinder
 		cage.Transparency = 0.55
 		part(m, "Engine", Vector3.new(1.6, 1.6, 1.4), o * CFrame.new(0, 3.8, 3.5), DARK, Enum.Material.Metal)
-		for b = 0, 1 do
-			part(m, "Blade", Vector3.new(0.6, 5.2, 0.2), o * CFrame.new(0, 3.8, 4.15) * CFrame.Angles(0, 0, b * math.pi / 2), Color3.fromRGB(240, 240, 240))
-		end
-		part(m, "Prop", Vector3.new(0.4, 0.4, 0.4), o * CFrame.new(0, 3.8, 4.6), DARK)
+		-- the fan itself is the spinning propeller (addProp, Config.BOAT_PROPS)
 	end,
 }
+
+-- The boat's own spinning propeller (brother A 2026-12-11: "propeller on boats needs to spin"), kept visible over the
+-- one-piece mesh looks: a hub, a few twisted blades and a faint blur disc (BoatView spins the blades and the hub round
+-- the model attribute PropAt and fades the disc in with speed). Plain shapes, smooth, coloured to match the boat.
+local function addProp(m: Model, kind: string)
+	local spec = Config.BOAT_PROPS[kind]
+	if not spec then
+		return
+	end
+	local axis = CFrame.new(spec.At) -- spins round its own Z (along the boat)
+	m:SetAttribute("PropAt", spec.At)
+	m:SetAttribute("PropSpin", spec.Spin)
+	local r = spec.Radius
+	local function bit(name: string, size: Vector3, cf: CFrame, color: Color3, shape: Enum.PartType?): Part
+		local p = part(m, name, size, cf, color, Enum.Material.SmoothPlastic)
+		if shape then
+			p.Shape = shape
+		end
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.Massless = true
+		p.CastShadow = false
+		return p
+	end
+	-- the hub: a short rounded cylinder along the spin axis, a cap in front
+	bit("PropHub", Vector3.new(r * 0.55, r * 0.38, r * 0.38), axis * CFrame.Angles(0, math.rad(90), 0), spec.Hub, Enum.PartType.Cylinder)
+	bit("PropHub", Vector3.new(r * 0.3, r * 0.3, r * 0.3), axis * CFrame.new(0, 0, r * 0.28), spec.Hub, Enum.PartType.Ball)
+	-- the blades: each reaches out from the hub, twisted a little like a real prop
+	for i = 1, spec.Blades do
+		local a = (i - 1) * 2 * math.pi / spec.Blades
+		local blade = bit("Blade", Vector3.new(r * 0.42, r, r * 0.07), axis * CFrame.Angles(0, 0, a) * CFrame.new(0, r * 0.55, 0) * CFrame.Angles(0, spec.Pitch, 0), spec.Blade)
+		local round = Instance.new("SpecialMesh") -- rounded blade tips instead of a plank
+		round.MeshType = Enum.MeshType.Sphere
+		round.Parent = blade
+	end
+	-- the blur: fades in as it spins fast (BoatView), so a fast prop reads as a disc like in the cartoons
+	local blur = bit("PropBlur", Vector3.new(0.05, r * 2.2, r * 2.2), axis * CFrame.Angles(0, math.rad(90), 0), spec.Blade, Enum.PartType.Cylinder)
+	blur.Transparency = 1
+end
 
 -- A Studio AI mesh for this boat, if the shared place has one (MapService moved Workspace.Map to MapTemplates).
 local function meshLook(kind: string): Instance?
@@ -222,6 +264,7 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 	m.Name = kind
 	m:SetAttribute("Raft", raft.Name)
 	m:SetAttribute("Boat", kind)
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- the whole boat arrives at once (its propeller with it)
 	LOOKS[kind](m)
 	local hull = m.PrimaryPart :: BasePart
 	local seat = m:FindFirstChild("DriverSeat") :: VehicleSeat
@@ -270,6 +313,9 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 			p.Massless = true
 		end
 	end
+	addProp(m, kind) -- after the mesh hid the plain parts: the propeller stays visible
+	m:SetAttribute("BoostUntil", 0)
+	m:SetAttribute("BoostReady", 0)
 	-- prompts: Drive (driver seat) and Ride (every other seat)
 	local drive = Instance.new("ProximityPrompt")
 	drive.Name = "DrivePrompt"
@@ -408,7 +454,7 @@ local function make(raft: Model, kind: string)
 	end
 	local model, seat = build(raft, kind, home)
 	local _, yaw, _ = home:ToOrientation()
-	local b: Boat = { raft = raft, kind = kind, model = model, seat = seat, sim = BoatSim.New(home.Position, yaw), home = home, idleSince = os.clock(), sentAt = 0, posedAt = 0, free = BoatSim.Free(model, SEA_Y), driveT = 0, driveAt = 0, drivePos = home.Position }
+	local b: Boat = { raft = raft, kind = kind, model = model, seat = seat, sim = BoatSim.New(home.Position, yaw), home = home, idleSince = os.clock(), sentAt = 0, posedAt = 0, free = BoatSim.Free(model, SEA_Y), driveT = 0, driveAt = 0, drivePos = home.Position, boostUntil = 0, boostReady = 0 }
 	boats[raft] = boats[raft] or {}
 	boats[raft][kind] = b
 	byModel[model] = b
@@ -423,6 +469,10 @@ local function make(raft: Model, kind: string)
 				prompt.Enabled = sitPart.Occupant == nil
 				if sitPart == (seat :: any) then
 					b.driveT, b.driveAt = 0, 0 -- a new driver starts fresh
+					if b.boostUntil > workspace:GetServerTimeNow() then
+						b.boostUntil = 0 -- a boost ends when its driver gets out (the cooldown stays)
+						model:SetAttribute("BoostUntil", 0)
+					end
 					if seat.Occupant == nil then
 						b.idleSince = os.clock()
 					end
@@ -493,7 +543,8 @@ local function stepBoat(b: Boat, dt: number, now: number, serverNow: number)
 	local throttle = if driving then seat.ThrottleFloat else 0
 	local steer = if driving then seat.SteerFloat else 0
 	local fwd0 = sim.vel:Dot(BoatSim.Look(sim.yaw))
-	local speedFrac, fwd, _side, impact = BoatSim.Step(sim, info, throttle, steer, dt, b.free)
+	local boost = if driving and serverNow < b.boostUntil then Config.BOAT_BOOST.SpeedMult else 1
+	local speedFrac, fwd, _side, impact = BoatSim.Step(sim, info, throttle, steer, dt, b.free, boost)
 	local look = BoatSim.Look(sim.yaw)
 	if impact > 0 and serverNow - sim.bumpAt > 0.3 then
 		splash(b, math.clamp(impact / info.Speed, 0, 1))
@@ -569,9 +620,11 @@ local function onDrive(player: Player, model: any, pos: any, yaw: any, vel: any,
 	end
 	local info = Config.BOATS[b.kind]
 	local H = Config.BOAT_HANDLING
+	-- during a boost (and while it glides back down after) the boat may go faster
+	local top = info.Speed * (if serverNow < b.boostUntil + Config.BOAT_BOOST.Grace then Config.BOAT_BOOST.SpeedMult else 1)
 	local flatVel = Vector3.new(vel.X, 0, vel.Z)
 	local look, right = BoatSim.Look(yaw)
-	if math.abs(flatVel:Dot(look)) > info.Speed * 1.1 or math.abs(flatVel:Dot(right)) > info.Speed * H.MaxSlide + 1
+	if math.abs(flatVel:Dot(look)) > top * 1.1 or math.abs(flatVel:Dot(right)) > info.Speed * H.MaxSlide + 1
 		or math.abs(yawRate) > info.Turn * 1.5 then
 		return -- faster than the boat goes (forward and sliding are checked apart: a hard drift is legal)
 	end
@@ -583,12 +636,12 @@ local function onDrive(player: Player, model: any, pos: any, yaw: any, vel: any,
 		-- the driver's own stamps (messages that arrive bunched together still pass), but never more time than
 		-- really went by here.
 		local since = math.clamp(t - b.driveT, 0, (now - b.driveAt) + 0.25)
-		if (flatPos - b.drivePos).Magnitude > info.Speed * 1.2 * math.max(since, 1 / H.SendHz) + 2.5 then
+		if (flatPos - b.drivePos).Magnitude > top * 1.2 * math.max(since, 1 / H.SendHz) + 2.5 then
 			return
 		end
 	end
 	local gap = flatPos - sim.pos
-	if gap.Magnitude > 10 + info.Speed * 0.35 then
+	if gap.Magnitude > 10 + top * 0.35 then
 		return -- too far from where the server has it: the client snaps back to the server's boat
 	end
 	if gap.Magnitude > 0.05 and (blocked(b, sim.pos, gap.Unit, gap.Magnitude) or not openWater(flatPos)) then
@@ -596,6 +649,28 @@ local function onDrive(player: Player, model: any, pos: any, yaw: any, vel: any,
 	end
 	b.driveT, b.driveAt, b.drivePos = t, now, flatPos
 	sim.pos, sim.yaw, sim.vel, sim.yawRate = flatPos, yaw, flatVel, yawRate
+end
+
+-- The driver asks for a boost (Config.BOAT_BOOST): only the one at the wheel, only boats that have one, only once the
+-- cooldown is over. The model's BoostUntil / BoostReady (server times) tell every screen (spray, fan, the gauge).
+local function onBoost(player: Player, model: any)
+	local b = typeof(model) == "Instance" and byModel[model :: Model]
+	if not b or not Config.BOATS[b.kind].Boost then
+		return
+	end
+	local hum = b.seat.Occupant
+	if not hum or hum.Parent ~= player.Character or hum.Health <= 0 then
+		return
+	end
+	local serverNow = workspace:GetServerTimeNow()
+	if serverNow < b.boostReady then
+		return -- still cooling down
+	end
+	local B = Config.BOAT_BOOST
+	b.boostUntil = serverNow + B.Seconds
+	b.boostReady = b.boostUntil + B.Cooldown
+	b.model:SetAttribute("BoostUntil", b.boostUntil)
+	b.model:SetAttribute("BoostReady", b.boostReady)
 end
 
 -- The crew's boat of a kind (nil if they have none moored).
@@ -625,6 +700,10 @@ function BoatService.Init()
 	driveEvent.Name = "BoatDrive" -- driver -> server: (model, pos, yaw, vel, yawRate, serverTime), checked in onDrive
 	driveEvent.Parent = remotes
 	driveEvent.OnServerEvent:Connect(onDrive)
+	local boostEvent = Instance.new("RemoteEvent")
+	boostEvent.Name = "BoatBoost" -- driver -> server: (model) boost now, checked in onBoost
+	boostEvent.Parent = remotes
+	boostEvent.OnServerEvent:Connect(onBoost)
 end
 
 function BoatService.Start()

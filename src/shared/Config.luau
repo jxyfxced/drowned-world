@@ -717,9 +717,35 @@ local Config = {
 	-- Grip = how fast sideways sliding stops (low = drifts in turns), Seats = riders including the driver.
 	BOATS = {
 		Dinghy = { Title = "Dinghy", Icon = "🚤", Speed = 34, Accel = 14, Turn = 1.7, Grip = 3.5, Seats = 2, Size = Vector3.new(4.4, 1.2, 9) },
-		JetSki = { Title = "Jet Ski", Icon = "🛥️", Speed = 52, Accel = 26, Turn = 2.6, Grip = 2.2, Seats = 2, Size = Vector3.new(2.8, 1.2, 7) },
-		Airboat = { Title = "Airboat", Icon = "🌀", Speed = 46, Accel = 17, Turn = 2.1, Grip = 1.3, Seats = 4, Size = Vector3.new(6.5, 1.2, 12) },
+		JetSki = { Title = "Jet Ski", Icon = "🛥️", Speed = 52, Accel = 26, Turn = 2.6, Grip = 2.2, Seats = 2, Size = Vector3.new(2.8, 1.2, 7), Boost = true },
+		Airboat = { Title = "Airboat", Icon = "🌀", Speed = 46, Accel = 17, Turn = 2.1, Grip = 1.3, Seats = 4, Size = Vector3.new(6.5, 1.2, 12), Boost = true },
 	},
+	-- Boost (brother A 2026-12-11: "some faster if boat has boost never long boosts", "Add boost to some boats"): boats with
+	-- Boost = true in BOATS get a short burst (PC Shift, controller X / square, phone the round 🔥 button). The server
+	-- checks it (BoatService: only the driver, the cooldown) and lets the boat go SpeedMult times its top speed for
+	-- Seconds, then Cooldown seconds before the next one. Grace = seconds after a boost the server still takes the
+	-- faster speed (the boat glides back down to its normal top speed).
+	BOAT_BOOST = {
+		Seconds = 1.5,
+		Cooldown = 6, -- counted from when the boost ends
+		SpeedMult = 1.45,
+		AccelMult = 3, -- pulls this many times harder while boosting (a clear kick)
+		Grace = 2.5,
+		SpinMult = 1.8, -- the propeller / fan spins this much faster
+		SprayMult = 2.2, -- jet, haze and side spray this much stronger
+		FovKick = 7, -- degrees the driver's view widens for the burst
+		HintSeconds = 6, -- the driver's "how to drive" card shows this long, then the speed gauge has that spot
+	},
+	-- Spinning propellers (same list: "propeller on boats needs to spin"). The boat looks are one-piece Studio AI meshes,
+	-- so each boat with a propeller gets its own small spinning one (BoatService builds it, BoatView spins it, near the
+	-- camera only). At = centre from the Hull centre (studs; -Z is the bow), Radius = blade length, Blades = how many,
+	-- Pitch = blade twist (radians), Spin = radians a second at full throttle. Jet ski: none (its pump is inside; the jet
+	-- of water shows it). Move At if a prop sits off its motor in Studio.
+	BOAT_PROPS = {
+		Dinghy = { At = Vector3.new(0, -0.3, 4.35), Radius = 0.6, Blades = 3, Pitch = 0.45, Spin = 40, Blade = Color3.fromRGB(205, 210, 216), Hub = Color3.fromRGB(220, 60, 50) },
+		Airboat = { At = Vector3.new(0, 3.8, 4.5), Radius = 2.5, Blades = 2, Pitch = 0.3, Spin = 26, Blade = Color3.fromRGB(245, 242, 232), Hub = Color3.fromRGB(40, 44, 52) },
+	} :: { [string]: { At: Vector3, Radius: number, Blades: number, Pitch: number, Spin: number, Blade: Color3, Hub: Color3 } },
+	BOAT_PROP_VIEW_DISTANCE = 220, -- studs: props further than this from the camera don't spin (phones)
 	-- Boat feel (BoatSim, rework 2026-12-11, brother A: "everything is slop rn"): how input eases in, brakes, turns and
 	-- how the hull rides the water. Per-boat speed/turn/grip stay in BOATS.
 	BOAT_HANDLING = {
@@ -2139,6 +2165,7 @@ local Config = {
 		Yawn = { Id = "rbxassetid://134954058497351", Volume = 0.45 }, -- wake-up scene (CoolShk3d "male_yawn_1")
 		Exhale = { Id = "rbxassetid://115965873098851", Volume = 0.4 }, -- wake-up scene (NNTTWW7 "Exhale")
 		Whoosh = { Id = "rbxassetid://9114374050", Volume = 0.55 }, -- skipping a scene ("Fast Pass By Airy Whooshes Windy 10", ProSoundEffects)
+		BoatBoost = { Id = "rbxassetid://9114374050", Volume = 0.5, Pitch = 0.8 }, -- the same airy whoosh, lower: a boat boosts
 		Grunt = { Id = "rbxassetid://9120417632", Volume = 0.55 }, -- 0.4 s, Pro Sound Effects "Video Game Effects 25"
 		GruntBig = { Id = "rbxassetid://9125651619", Volume = 0.55 }, -- 0.6 s, PSE short yelling burst (big hits)
 		Gasp = { Id = "rbxassetid://9114029937", Volume = 0.5 }, -- 0.8 s, PSE pained gasp (a Soggy turns back)
