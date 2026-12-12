@@ -1,4 +1,4 @@
--- Builds Map.Act1.PalmettoCourts (A-AI, 2026-12-09; story.md "Palmetto Courts"). Run in Edit on Drowned World.
+-- Builds Map.Act1.PalmettoCourts (A-AI, 2026-12-09; story.md "Seashell Apartments", was Palmetto Courts). Run in Edit on Drowned World.
 -- Replaces the model if it is there. Sea line = Y 0. Built with the raft side at -Z, then turned to face the deck.
 -- Loot buildings (CornerStore, TopFloor) are plain block walls so a break-in can cut a see-through hole.
 -- SalSpot = where Big Sal stands (HoodBossService). IguanaSpot parts (tag IguanaSpot, attribute Place) for iguanas.
@@ -165,7 +165,7 @@ ramp(m, C + Vector3.new(-49, westTop, -10), Vector3.new(-1, 0, 0))
 -- The store sign and the painted roofs (evidence: they stayed; they asked for help).
 local awning = part("Awning", Vector3.new(18, 0.4, 3), CFrame.new(C + Vector3.new(0, 4.6, -41.5)) * CFrame.Angles(math.rad(-14), 0, 0), Color3.fromRGB(46, 160, 110), Enum.Material.Fabric, m)
 local sign = part("StoreSign", Vector3.new(16, 2.4, 0.4), CFrame.new(C + Vector3.new(0, 7.4, -40.4)), Color3.fromRGB(226, 60, 50), Enum.Material.SmoothPlastic, m)
-paint(sign, Enum.NormalId.Front, "PALMETTO CORNER STORE", TRIM)
+paint(sign, Enum.NormalId.Front, "SEASHELL CORNER STORE", TRIM)
 local roofSal = salB:FindFirstChild("Roof")
 paint(roofSal, Enum.NormalId.Top, "WE STAYED", Color3.fromRGB(255, 255, 255), 0)
 paint(westB:FindFirstChild("Roof"), Enum.NormalId.Top, "HELP", Color3.fromRGB(255, 70, 60), 0)

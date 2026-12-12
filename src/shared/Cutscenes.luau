@@ -90,7 +90,7 @@ Cutscenes.Defs = {
 			withSet(shot(Vector3.new(5, 7.5, -15), Vector3.new(3, 6.8, -12), Vector3.new(0, 22, 100), 3, "THE SCOREBOARD! Dodge red. Hit glowing boxes!"), "CrewReady", Vector3.new(0, 0, -5)),
 		},
 	},
-	-- Hood boss intro (story.md "Palmetto Courts"). Anchor = Big Sal's spot on his roof, facing the raft side (-Z).
+	-- Apartment boss intro (story.md "Seashell Apartments"). Anchor = Big Sal's spot on his roof, facing the raft side (-Z).
 	HoodBoss = {
 		Shots = {
 			-- Brother A 2026-12-10: the boss is busy until he spots you. Shots 1-2 he waters his plants (HOOD_BOSS

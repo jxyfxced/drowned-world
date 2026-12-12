@@ -87,7 +87,7 @@ local Config = {
 		["Gator Golf"] = "⛳ Loot in the ticket booth",
 		["Sunny Bay Pier"] = "🐟 Grilled fish and good fishing",
 		["Palm Street"] = "🏡 Family kitchens: food inside",
-		["Palmetto Courts"] = "🏢 Big Sal guards aid crates",
+		["Seashell Apartments"] = "🏢 Big Sal guards aid crates",
 		["Sunny Bay Bus Yard"] = "🚌 Scrap and tools here",
 		["Sunny Bay Mall"] = "🛍️ Food court and lots of loot",
 		["Sunny Bay Elementary"] = "🏫 Search the classrooms",
@@ -1391,7 +1391,7 @@ local Config = {
 	-- boss (Radius studs; full look inside Inner) the screen colour, light and floating bits blend to that boss's
 	-- place. Bright and fun, not grey (art-style.md).
 	BOSS_BIOMES = {
-		BigSal = { -- Palmetto Courts: a hot, hazy orange city evening, dust and sparks in the air
+		BigSal = { -- Seashell Apartments: a hot, hazy orange city evening, dust and sparks in the air
 			Radius = 170, Inner = 70,
 			Tint = Color3.fromRGB(255, 222, 190), Saturation = 0.18, Contrast = 0.1, Brightness = 0.02,
 			Bits = Color3.fromRGB(255, 170, 70), BitsRate = 14, BitsGlow = 0.6,
@@ -2564,15 +2564,15 @@ local Config = {
 		{ Name = "MiniGolf", Sink = 18, Title = "Gator Golf", Icon = "⛳", Bearing = 285, Distance = 230, Loot = { "Flooded Ticket Booth Roof_001" } },
 		{ Name = "Pier", Sink = 14, Title = "Sunny Bay Pier", Icon = "🎡", Bearing = 135, Distance = 400, Loot = { "SnackShack", "TicketBooth" } },
 		{ Name = "Suburbs", Sink = 6, Title = "Palm Street", Icon = "🏡", Bearing = 320, Distance = 450, Built = "Suburbs" },
-		-- Palmetto Courts (brother A 2026-12-09: "islands don't come out of nowhere ... like cities, a hood with a hood
+		-- Seashell Apartments (brother A 2026-12-09: "islands don't come out of nowhere ... like cities, a hood with a hood
 		-- boss"): the flooded apartment blocks by the canal, where Big Sal keeps the aid crates (HOOD_BOSS, story.md).
-		{ Name = "PalmettoCourts", Sink = 15, Title = "Palmetto Courts", Icon = "🏢", Bearing = 170, Distance = 300, Loot = { "CornerStore", "TopFloor" } },
+		{ Name = "PalmettoCourts", Sink = 15, Title = "Seashell Apartments", Icon = "🏢", Bearing = 170, Distance = 300, Loot = { "CornerStore", "TopFloor" } },
 		{ Name = "BusYard", Sink = 16, Title = "Sunny Bay Bus Yard", Icon = "🚌", Bearing = 300, Distance = 700, Loot = { "Office", "Garage" } }, -- B-AI: behind the school, past Palm Street (300 so the houses at 320 don't hide it)
 		{ Name = "Mall", Sink = 22, Title = "Sunny Bay Mall", Icon = "🛍️", Bearing = 10, Distance = 800, Loot = { "FoodCourt", "DeptStore" } }, -- B-AI: downtown, tall + far; 10 not 0 so the gas station doesn't stand in front of it
 		{ Name = "School", Sink = 22, Title = "Sunny Bay Elementary", Icon = "🏫", Bearing = 345, Distance = 660, Loot = { "Classrooms", "Gym" } }, -- B-AI: up the hill between Palm Street (320) and downtown; 345/660 keeps 80 studs from the Palm Street houses
 		{ Name = "Gardens", Sink = 20, Title = "Seabreeze Hotel", Icon = "🌻", Bearing = 245, Distance = 450, Loot = { "Greenhouse", "GardenShed" } }, -- B-AI: beach hotel on Beach Road (WSW), Grandma Rose's rooftop garden; past Gator Golf, away from the canal side
 		{ Name = "FireStation", Sink = 9, Title = "Sunny Bay Fire Station", Icon = "🚒", Bearing = 55, Distance = 380, Loot = { "Firehouse", "FireTruck" } }, -- B-AI: Station 1 on Coastal Highway east, the empty NE gap between Splash Cove (75) and the Stadium (30)
-		{ Name = "Clinic", Sink = 26, Title = "Sunny Bay Clinic", Icon = "🏥", Bearing = 205, Distance = 480, Loot = { "Pharmacy", "Ambulance" } }, -- B-AI: by the canal, the empty SSW gap between Palmetto Courts (170) and the Seabreeze Hotel (245); ~290 from Palmetto, ~320 from the hotel
+		{ Name = "Clinic", Sink = 26, Title = "Sunny Bay Clinic", Icon = "🏥", Bearing = 205, Distance = 480, Loot = { "Pharmacy", "Ambulance" } }, -- B-AI: by the canal, the empty SSW gap between Seashell Apartments (170) and the Seabreeze Hotel (245); ~290 from Seashell, ~320 from the hotel
 		{ Name = "SuperMart", Sink = 8, Title = "Sunny Bay SuperMart", Icon = "🛒", Bearing = 105, Distance = 430, Loot = { "Aisles", "DeliveryTruck" } }, -- B-AI: on Ocean Drive, the empty ESE gap between Splash Cove (75) and the Pier (135); ~260 from Splash Cove, ~230 from the Pier
 		-- Out on open water (A-AI 2026-12-11, brother A: "bigger map of water"; story.md "Far places"; built by
 		-- tools/build-farplaces.luau at the sea line, so Sink 0). Far ring: past every town place, one per side.
@@ -2580,6 +2580,16 @@ local Config = {
 		{ Name = "Causeway", Sink = 0, Title = "Sunny Bay Causeway", Icon = "🌉", Bearing = 88, Distance = 950, Loot = { "TollBooth", "StuckTruck" } }, -- the highway bridge east to the mainland, broken in the middle
 		{ Name = "ShrimpDocks", Sink = 0, Title = "Batiste Shrimp Docks", Icon = "🦐", Bearing = 268, Distance = 900, Loot = { "FishMarket", "IceHouse" } }, -- Captain Lou's old docks, west along the coast
 	},
+
+	-- Old place names still painted on signs in the shared place: MapService swaps them in every sign's text at server
+	-- start (Lua patterns, in order). 2026-12-12 (brother A: no names that sound "like a hood thing"): Palmetto Courts ->
+	-- Seashell Apartments.
+	MAP_SIGN_RENAMES = {
+		{ "PALMETTO COURTS", "SEASHELL APARTMENTS" },
+		{ "Palmetto Courts", "Seashell Apartments" },
+		{ "PALMETTO", "SEASHELL" },
+		{ "Palmetto", "Seashell" },
+	} :: { { string } },
 
 	-- Roads between places (B-AI; map.md §9 "Between places", RoadsView.client.luau). Display only, the same for
 	-- every player (fixed seed). Each route is a straight line from one place centre to another; nothing is drawn
@@ -2653,7 +2663,7 @@ local Config = {
 		-- = the stretch along it (East for a street, North for an avenue). The deck sits Height above the sea.
 		Causeways = {
 			{ Line = "BEACH RD", From = 1000, To = 1540 }, -- out east toward the Sunny Bay Causeway to the mainland
-			{ Line = "MAIN ST", From = -860, To = -160 }, -- the canal bridge south over to Palmetto Courts and Bayside
+			{ Line = "MAIN ST", From = -860, To = -160 }, -- the canal bridge south over to Seashell Apartments and Bayside
 		},
 		CausewayHeight = 7,
 		CausewaySpan = 40,
@@ -2816,13 +2826,13 @@ local Config = {
 		{ Group = "Creatures", Icon = "🐦", Name = "Gull", Text = "Flies over the raft. Food, if you catch it." },
 		{ Group = "Bosses", Icon = "🦎", Name = "Iggy Rex", Text = "Lizard, crab and man. Day 100. Beat him to win!" },
 		{ Group = "Bosses", Icon = "🦀", Name = "Shellback", Text = "The Scoreboard crab. Comes on day 50." },
-		{ Group = "Bosses", Icon = "💪", Name = "Big Sal", Text = "Rules Palmetto Courts. Throws trash cans." },
+		{ Group = "Bosses", Icon = "💪", Name = "Big Sal", Text = "Rules Seashell Apartments. Throws trash cans." },
 		{ Group = "Bosses", Icon = "🦈", Name = "Fin", Text = "Backyard pool shark. Bring a Net!" }, -- FinService (Config.FIN)
 		{ Group = "Bosses", Icon = "📦", Name = "Big Lid", Text = "Chest mimic on the wreck. Hit the keyhole." },
 		{ Group = "Places", Icon = "⛽", Name = "Sunny Bay Gas", Text = "Closest stop. Snacks inside." },
 		{ Group = "Places", Icon = "💦", Name = "Splash Cove", Text = "Sunken water park. Slides poke out." },
 		{ Group = "Places", Icon = "⛳", Name = "Gator Golf", Text = "Mini golf. Watch for gators!" },
-		{ Group = "Places", Icon = "🏢", Name = "Palmetto Courts", Text = "Big Sal's apartments. Aid crates." },
+		{ Group = "Places", Icon = "🏢", Name = "Seashell Apartments", Text = "Big Sal's apartments. Aid crates." },
 		{ Group = "Places", Icon = "🎡", Name = "Sunny Bay Pier", Text = "Old pier with a big wheel." },
 		{ Group = "Places", Icon = "🏡", Name = "Palm Street", Text = "Flooded houses. Stray dogs live here." },
 		{ Group = "Places", Icon = "🌻", Name = "Seabreeze Hotel", Text = "Beach hotel with a roof garden." },
@@ -3827,7 +3837,7 @@ local Config = {
 	MAP_SINK_DEPTH = 70, -- studs a set piece sinks before it is removed
 
 	-- Bosses (BossService, story.md §4). One fight per crew raft; starts on the crew's harbor day at the end of an Act.
-	-- Hood boss: Big Sal "the Super" at Palmetto Courts (HoodBossService; story.md "Palmetto Courts"). Studio AI meshes (assets.md).
+	-- Apartment boss: Big Sal "the Super" at Seashell Apartments (HoodBossService; story.md "Seashell Apartments"). Studio AI meshes (assets.md).
 	HOOD_BOSS = {
 		Enabled = true,
 		Place = "PalmettoCourts", -- ACT1_PLACES name
@@ -3877,7 +3887,7 @@ local Config = {
 		RetrySeconds = 45, -- after a lost fight
 		IntroCutscene = "HoodBoss",
 		Reward = { Scrap = 8, Plastic = 5, Rope = 3, SalsWrench = 1 },
-		LogEntry = "Palmetto Courts. Big Sal gave us an aid list: MARCH 30 · ALL DROPS → DEEPWELL SITE B (THE WALL). The help went somewhere else.",
+		LogEntry = "Seashell Apartments. Big Sal gave us an aid list: MARCH 30 · ALL DROPS → DEEPWELL SITE B (THE WALL). The help went somewhere else.",
 		WinLine = "Big Sal: \"I just wanted to keep them safe.\"",
 		-- Alive fight (2026-12-11, BOSS_LIFE): a third attack and a new move per stage (stage 2 at 66 %, 3 at 33 %).
 		-- Stomp: a red circle round his feet fills for StompTell s, then a shockwave: get out (or roll). His spray still
@@ -3901,7 +3911,7 @@ local Config = {
 		AfterFlag = "Seen_Storm" :: string?,
 		Name = "Big Lid",
 		Difficulty = 2,
-		Bearing = 180, -- like ACT1_PLACES (docs/map.md §9 "Treasure wreck"): south, out past Palmetto Courts
+		Bearing = 180, -- like ACT1_PLACES (docs/map.md §9 "Treasure wreck"): south, out past Seashell Apartments
 		Distance = 750, -- x MAP_SPREAD in BigLidService
 		Fallback = true, -- no TreasureWreck template (a test place): build a small code wreck deck so the fight still works
 		Rig = "BigLid", -- Shared.Rigs.CreatureParts key (its look)
@@ -4732,7 +4742,7 @@ local Config = {
 	DOGS = {
 		-- place Name -> strays there. a/blender-2 (boss: "no dogs after about 12 places"): dogs where they would
 		-- really be in a flooded beach town: on the house roofs of Palm Street (yards), the apartment roof at
-		-- Palmetto Courts, the gas station (the first place most crews reach), the hotel, the pier and the bus yard.
+		-- Seashell Apartments, the gas station (the first place most crews reach), the hotel, the pier and the bus yard.
 		-- Was { Suburbs = 2, BusYard = 2 } (the nearest one 450 studs out).
 		Places = { GasStation = 1, PalmettoCourts = 2, Suburbs = 3, Gardens = 1, Pier = 1, BusYard = 2 } :: { [string]: number },
 		-- Homes: chance a new stray there is a "Lost pet" (Kinds.Pet: friendly, wags, can't be hit, feed it to keep it).

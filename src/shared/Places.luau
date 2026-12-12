@@ -267,7 +267,7 @@ function Places.Top(entry: Entry): number
 end
 
 -- Where a named part of a (Model) place is, from the place centre (X/Z from the centre, Y kept), at its top face.
--- Used for spots the server needs, e.g. the hood boss's roof (HoodBossService "SalSpot").
+-- Used for spots the server needs, e.g. the apartment boss's roof (HoodBossService "SalSpot").
 function Places.PointOf(entry: Entry, name: string): CFrame?
 	local t = find(entry.Name)
 	local child = t and t:FindFirstChild(name, true)

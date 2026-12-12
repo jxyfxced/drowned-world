@@ -1,5 +1,5 @@
 --!strict
--- Crew discovery feed (DiscoveryService). "🏢 You found Palmetto Courts!" / "🏢 Sam found Palmetto Courts!",
+-- Crew discovery feed (DiscoveryService). "🏢 You found Seashell Apartments!" / "🏢 Sam found Seashell Apartments!",
 -- on the right side, a few seconds each, then fades. Only your crew's finds reach you (the server picks who).
 
 local Players = game:GetService("Players")

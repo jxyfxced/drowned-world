@@ -1,6 +1,6 @@
 --!strict
--- Big Sal, "the Super": the hood boss of Palmetto Courts (story.md "Palmetto Courts"; brother A 2026-12-09:
--- "a hood with a hood boss adapt to story"). One Sal per crew raft, standing on his roof in that crew's copy of the
+-- Big Sal, "the Super": the apartment boss of Seashell Apartments (story.md "Seashell Apartments"; brother A 2026-12-09:
+-- "a hood with a hood boss adapt to story"; renamed 2026-12-12: friendly beach-town name, "apartment boss"). One Sal per crew raft, standing on his roof in that crew's copy of the
 -- town (the place is drawn by each client; Sal is a server model so everyone sees the same fight).
 --
 -- Wakes when a crew player breaks into one of the Courts' buildings (his crates) or walks right up to him.

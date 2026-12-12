@@ -1,7 +1,7 @@
 --!strict
 -- Discovery feed (A-AI, 2026-12-09; brother A: "a log showing when you or your crew finds a new place, not other
 -- people in the game"). The first time anyone on a crew raft reaches a place, every member of THAT crew gets a
--- feed line ("You found Palmetto Courts!" / "Sam found Palmetto Courts!") and a Ship's Log entry. Nobody else.
+-- feed line ("You found Seashell Apartments!" / "Sam found Seashell Apartments!") and a Ship's Log entry. Nobody else.
 -- Server decides from where the character really is; the client only shows the line.
 -- Remotes.Discovery: server -> client FireClient("Found", { Title, Icon, By (display name), Mine (boolean) }).
 -- Hidden until found (brother A 2026-12-09: "things aren't logoed until discovered in the run"): the crew raft gets

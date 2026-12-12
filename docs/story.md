@@ -245,12 +245,12 @@ A slow flood (one floor a week) doesn't empty a town in a day. What real floods 
 - **Animals look for dry ground too:** gators from the canals, and **iguanas** (Florida is full of them) that climb onto
   anything dry: roofs, piers, rafts.
 
-### Palmetto Courts, the drowned neighbourhood (replaces the three islands; brother A: "islands don't come out of nowhere ... like cities, even a hood with a hood boss")
+### Seashell Apartments, the drowned apartments (renamed from Palmetto Courts 2026-12-12: friendly beach-town name; replaces the three islands; brother A: "islands don't come out of nowhere ... like cities, even a hood with a hood boss")
 - **The place.** The low part of town by the canal: four old apartment blocks around a courtyard, a corner store, a
   basketball court on a garage roof, a water tower. It flooded first; only the top floors and roofs stick out. The
-  roofs are joined by planks and ladders the residents laid. Painted on the biggest roof: **"PALMETTO COURTS · WE
+  roofs are joined by planks and ladders the residents laid. Painted on the biggest roof: **"SEASHELL APARTMENTS · WE
   STAYED"**. Bearing S, about 300 from the start (the canal side of town, where the islands were).
-- **The hood boss: Big Sal, "the Super".** The building superintendent who kept everyone alive: he fixed the pumps,
+- **The apartment boss: Big Sal, "the Super".** The building superintendent who kept everyone alive: he fixed the pumps,
   shared the aid crates, guarded the roofs. When the drops stopped and the clean water ran out, he drank the canal
   water and kept going. Months of Hollow water changed him: huge barnacle arms, a glowing blue-green water-tower
   tank on his back like a backpack, a ring of keys that rattles. He now keeps every crate on the roofs for "his
@@ -301,7 +301,7 @@ owners are friendly (they wave and let you), raiders defend theirs (low damage, 
 Friendly owners say one line ("Take it, kid. Bring luck."). Bo rings his bell and chases you off his raft.
 
 ### Iguanas (small land pests; the islands', roofs' and drifters' animal)
-Green iguanas climb onto dry things: roofs at Palmetto Courts, the pier, drifter rafts, sometimes your own raft's
+Green iguanas climb onto dry things: roofs at Seashell Apartments, the pier, drifter rafts, sometimes your own raft's
 edge. They hiss, then run at you and nip (**low damage**). One hit and they flop into the water. All ages: no blood.
 
 ### Stray dogs (pets left behind; Dogs v1, 2026-12-09)

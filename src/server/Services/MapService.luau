@@ -160,6 +160,19 @@ function MapService.Init()
 		end
 		built:Destroy()
 	end
+	-- Old names painted on signs in the shared place (Config.MAP_SIGN_RENAMES; 2026-12-12 "Palmetto Courts" became
+	-- "Seashell Apartments"): fixed in the text here, so the place itself needs no edit.
+	for _, d in templates:GetDescendants() do
+		if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+			local text = d.Text
+			for _, pair in Config.MAP_SIGN_RENAMES do
+				text = string.gsub(text, pair[1], pair[2])
+			end
+			if text ~= d.Text then
+				d.Text = text
+			end
+		end
+	end
 	templates.Parent = ReplicatedStorage
 
 	setPieces = Instance.new("Folder")
