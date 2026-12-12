@@ -787,7 +787,12 @@ local function wakeSoon(scene: boolean?)
 			end
 			-- awake: the run start always hands you the net (the scene already did as you grabbed it); a respawn
 			-- gives back what you held
-			if not sceneRunning then -- (another wake-up still playing hands it over itself)
+			-- (another wake-up still playing: wait for it, or a respawn mid-scene after the grab left the hands empty
+			-- for good; fillHands does nothing if that scene already handed the net over)
+			while sceneRunning do
+				task.wait(0.1)
+			end
+			if player:GetAttribute("InLobby") ~= true then
 				fillHands(if scene then "Hook" else nil)
 			end
 		end
