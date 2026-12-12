@@ -10,6 +10,7 @@ a phone-size screen (`rbx-device-simulator-lua` skill), ≤ 8 easy words per lab
 (Lobby systems, First 5 minutes, Shellback fight, Fin, Revive): fit them in by the day list under the table.
 | Task | Owner | Status |
 |---|---|---|
+| **Craft bench layout and icons (brother A's queue 2026-12-11):** 3 tabs (Tools / Raft / Boats), a grid of big picture tiles with the material pictures + small counts, dimmed when you can't make it, the picked item big on the right with ONE big Craft button; D-pad + A on a controller, Enter on PC | A-AI | Done on a/bench-layout (build checked; not play-tested: brother A tests) |
 | **Play-test fixes + sunny day (brother A 2026-12-11):** fire doesn't burn while the crew is in the lobby/intro; with the net in hand a click never opens a prompt (Craft); warm golden daytime look ("Sunny Bay should feel sunny") | A-AI | Done (a/polish-5) |
 | **Fire, workbench, safety batch (brother A 2026-12-11):** Add wood shows again, fire takes bag wood only, fire levels x2, Craft list by level + kind, 15 s spawn safety, no net in wake-up, Controls inside Settings, helpers bring deck food to the hungry | A-AI | Done |
 | **First day too short when you join late (A-AI play-test 2026-12-11):** the day is server-wide, so a new crew can land on the raft just before dusk. Idea: a new crew's first day starts when they sail (own clock), or the first night waits until they have been at sea ~2 min | open | To do |

@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Craft bench (Dec 11):** the craft bench is now 3 tabs of big pictures. Each one shows what it needs; grey ones you can't make yet. Tap one, then the big Craft button (A on a controller).
 - **Real fish (Dec 12):** fish are real-looking now: orange striped, blue tang, silver sardine and red snapper. They swim in schools with swishing tails, dart away when you swim close, and show the same look on the catch card and in your hand.
 - **Diving, knock-downs, camera (Dec 12):** hold C or Ctrl (L2 on controller, Dive button on phones) to dive. A bubble ring shows your air, and Scuba Gear makes it last 6 times longer. When you're knocked down, you fall, and a crewmate holds to fill a ring and help you up. The Medkit and stim have their own animations. Settings has a first-person / third-person switch.
 - **Real fish (Dec 11):** fish under the water now look like real fish, in 4 bright colours. Their tails swish, they swim in schools, speed up and glide, and dart away when you swim close. A fish you catch flaps on the screen and in your hand.
