@@ -153,6 +153,44 @@ local Config = {
 	-- DefaultZoom studs back and never goes closer than ThirdMinZoom (brother A 2026-12-12: "too close"). MaxZoom is how
 	-- far anyone can scroll / pinch out, on every device ("limit it perfectly"); scripted cameras ignore it.
 	CAMERA_VIEW = { ThirdMinZoom = 10, DefaultZoom = 16, MaxZoom = 40, FirstMinZoom = 0.5 },
+	-- First-person life (FirstPersonArms.client; brother A 2026-12-12: "first person to have its own realistic movements,
+	-- not stiff ... boat handle, fighting animations, seeing hands"). Your own arms (skin + shirt sleeves) in front of the
+	-- camera, on this screen only. All motion is springs and eased curves (frame-rate independent). Distances in studs,
+	-- angles in degrees. Calm = the player's Roblox "Reduce motion" setting, or LessMotion = true for everyone: the camera
+	-- then keeps only CalmScale of its bob / tilt / tumble (the hands still move).
+	FP_VIEW = {
+		Enabled = true,
+		LessMotion = false,
+		CalmScale = 0,
+		Stiff = 11, Damp = 0.72, -- how fast the hands move to a new hold (spring speed, 1 = no bounce)
+		JoltStiff = 16, JoltDamp = 0.45, -- recoil / hits / landings: a quicker spring with a little bounce
+		BobWalk = 0.045, BobRun = 0.08, BobRoll = 0.5, StepLength = 5.2, -- camera bob per step (studs walked per step pair)
+		ArmBob = 2.2, -- the hands bob this many times the camera's bob
+		Sway = 0.0012, SwayMax = 0.16, -- the hands lag a turn (studs per degree/s, at most)
+		StrafeRoll = 1.2, -- camera roll when walking sideways
+		LandDip = 0.28, LandHard = 28, -- dip on landing (studs) when falling faster than LandHard studs/s
+		Breath = 0.012, BreathRate = 0.22, -- idle breathing (studs, breaths per second)
+		BoatLean = 3.5, BoatRock = 0.4, -- camera roll on a boat: into hard turns (degrees) and this share of the boat's own rock
+		BumpJolt = 14, -- a boat's sudden up/down change (studs/s in one frame) that makes the hands brace
+		RollTumble = 38, -- camera pitch dip of the dodge roll
+		GunKick = 2.2, -- camera kick up per shot
+		-- Hand holds: wrist spot in front of the eyes (x right, y up, z back) and the hand's turn (pitch, yaw, roll).
+		Poses = {
+			Empty = { R = Vector3.new(0.52, -0.7, -1.2), Rr = Vector3.new(-25, -10, 25), L = Vector3.new(-0.52, -0.7, -1.2), Lr = Vector3.new(-25, 10, -25) },
+			Melee = { R = Vector3.new(0.5, -0.58, -1.3), Rr = Vector3.new(-35, -8, 12), L = Vector3.new(-0.52, -0.72, -1.15), Lr = Vector3.new(-25, 10, -25) },
+			Gun = { R = Vector3.new(0.3, -0.46, -1.3), Rr = Vector3.new(2, 0, 0), L = Vector3.new(0.05, -0.6, -1.5), Lr = Vector3.new(10, 25, -70) },
+			Kit = { R = Vector3.new(0.36, -0.52, -1.15), Rr = Vector3.new(-50, 0, 30), L = Vector3.new(-0.5, -0.72, -1.15), Lr = Vector3.new(-25, 10, -25) },
+			Carry = { R = Vector3.new(0.45, -0.5, -1.45), Rr = Vector3.new(-10, 0, 80), L = Vector3.new(-0.45, -0.5, -1.45), Lr = Vector3.new(-10, 0, -80) },
+			Bino = { R = Vector3.new(0.16, -0.2, -0.62), Rr = Vector3.new(-70, 0, 10), L = Vector3.new(-0.16, -0.2, -0.62), Lr = Vector3.new(-70, 0, -10) },
+			Seat = { R = Vector3.new(0.6, -0.72, -1.1), Rr = Vector3.new(-40, 0, 40), L = Vector3.new(-0.6, -0.72, -1.1), Lr = Vector3.new(-40, 0, -40) },
+		},
+		-- Boat controls: Dinghy = outboard tiller, Jet Ski = handlebars, Airboat = wheel. HelmTurn = how far at full steer
+		-- (tiller: studs sideways; bars and wheel: degrees).
+		Helm = { Dinghy = "Tiller", JetSki = "Bars", Airboat = "Wheel" },
+		HelmTurn = { Tiller = 0.28, Bars = 22, Wheel = 55 },
+		SwimRate = 0.55, -- strokes per second at swim speed (slower when floating still)
+		ClimbStep = 2.2, -- studs climbed per hand-over-hand pair
+	},
 	-- Controller menus open only when you HOLD their button this long (a ring fills on the hint); a tap does nothing.
 	-- Sprint button pressed twice this fast = the dodge roll (Shift Shift / L3 L3 / phone 🏃 🏃).
 	CONTROLS = { MenuHoldSeconds = 0.4, DoubleTapSeconds = 0.35 },

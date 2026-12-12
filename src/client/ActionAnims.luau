@@ -13,6 +13,18 @@ local RunService = game:GetService("RunService")
 local player = Players.LocalPlayer
 local ActionAnims = {}
 
+-- Who wants to know when an action starts (FirstPersonArms.client moves the first-person hands with it).
+-- fn(name, arg): a Play name ("Eat", "Cast", ...), "Strike" (arg = pose) or "Roll" (arg = { dir, seconds }).
+local listeners: { (string, any) -> () } = {}
+function ActionAnims.OnAction(fn: (string, any) -> ())
+	table.insert(listeners, fn)
+end
+local function tell(name: string, arg: any)
+	for _, fn in listeners do
+		task.spawn(fn, name, arg)
+	end
+end
+
 -- Punch (brother A 2026-12-10: "animations smooth, action packed"): a short camera kick that fades out fast, so a
 -- hit, a throw or a hammer blow is felt. Rides on top of the normal camera (it rewrites the camera every frame, so
 -- the kick never builds up) and stays off during cutscenes.
@@ -55,6 +67,7 @@ end
 local rollDir, rollAt, rollLen = 0, -math.huge, 0.3
 function ActionAnims.Roll(dir: number, seconds: number)
 	rollDir, rollAt, rollLen = dir, os.clock(), math.max(0.05, seconds)
+	tell("Roll", { dir, rollLen })
 end
 -- (extra pitch in radians, extra dip in studs) right now
 function ActionAnims.RollPose(): (number, number)
@@ -75,6 +88,7 @@ local strikeName, strikeAt, strikeLen = "", -math.huge, 0.3
 function ActionAnims.Strike(pose: string)
 	if STRIKE_TIME[pose] then
 		strikeName, strikeAt, strikeLen = pose, os.clock(), STRIKE_TIME[pose]
+		tell("Strike", pose)
 	end
 end
 -- (extra pitch, extra yaw in radians, extra dip in studs) right now; forward lean is negative pitch (as Roll's -1)
@@ -118,6 +132,7 @@ function ActionAnims.Play(name: string, speed: number?)
 	if not DOWNED_OK[name] and not CanAct.Check(player) then
 		return
 	end
+	tell(name, speed)
 	if SOUND_OF[name] then
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		require(script.Parent:WaitForChild("Audio")).Play(SOUND_OF[name], root and root.Position)

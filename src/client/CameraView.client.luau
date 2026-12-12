@@ -114,7 +114,8 @@ end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonR3)
 -- First person shows your body (brother A 2026-12-12: "being able to see what's in your hand as you're moving, like
 -- still being able to see your body"): Roblox hides the whole character up close; every frame (after the camera) we
 -- show arms, legs, torso and what you hold again, and hide only the head and what sits on it (hat, hair, face) so it
--- never blocks the view. Third person is left alone.
+-- never blocks the view. Third person is left alone. FirstPersonArms.client runs after this and hides the real arms
+-- and what they hold again: its own first-person arms (on this screen only) show them instead.
 local RunService = game:GetService("RunService")
 
 local function onHead(part: BasePart): boolean
