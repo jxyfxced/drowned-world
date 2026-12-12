@@ -723,6 +723,35 @@ local Config = {
 	-- and just normal"): a plain navy school backpack, Studio AI mesh. Height = studs tall; Up = studs up from the torso
 	-- centre; Sink = how far into the back (1 = just touching); Yaw = turn (degrees).
 	BACKPACK_LOOK = { Mesh = "137477739492990", Texture = "78242688769723", Height = 1.9, Up = 0, Sink = 0.85, Yaw = 180 },
+	-- How the worn backpack fits and moves (brother A 2026-12-12: "make backpacks actually fit and feel more realistic").
+	-- BackpackService sizes it to the torso (any body: R15, R6, Rthro, tall/short/wide) and adds shoulder straps, a
+	-- chest strap with a buckle (the mesh has the top handle and pockets); BackpackSway.client makes it bounce and sway (look only, every client).
+	BACKPACK_FIT = {
+		HeightToTorso = 1.15, -- pack height = this x upper-torso height (R6: Torso height x R6Back)
+		R6Back = 0.8, -- part of the R6 Torso that counts as "upper back"
+		MaxWidthToTorso = 1.15, -- never wider than this x torso width (shrinks to fit narrow bodies)
+		TopDrop = 0.05, -- studs (x body scale) the pack top sits below the shoulder line
+		Overlap = 0.06, -- studs (x body scale) the pack's back panel presses into the torso: snug, no gap
+		MeshSlack = 0.2, -- part of the mesh's depth that is loose strap loops on its back side (may sit in the body)
+		AccessoryGap = 0.04, -- studs clear of a back accessory / long hair it is nudged out past
+		MaxNudge = 0.5, -- most studs (x body scale) it is nudged out for back accessories / layered jackets
+		HairNudge = 0.12, -- most studs (x body scale) it is nudged out for long hair (it squashes the hair instead)
+		TierScale = { 1, 1.1, 1.2 }, -- size per backpack tier (class level 1 / 2 / 3, BACKPACK_LEVEL_SLOTS)
+		StrapColor = Color3.fromRGB(84, 132, 146), -- a shade darker than the pack
+		BuckleColor = Color3.fromRGB(255, 196, 60),
+		-- Sway (client, look only): a spring that lags behind the body's moves.
+		SwayRange = 80, -- studs from the camera; further packs sit still
+		Stiffness = 700, -- spring pull (higher = quicker, smaller bounce)
+		Damping = 0.32, -- 0..1 (lower = bouncier)
+		Inertia = 0.6, -- how hard the body's speed-ups push the pack
+		MaxOffset = 0.2, -- most studs (x body scale) it moves from its place
+		TiltPerStud = 40, -- degrees of tilt per stud it swings
+		TurnTilt = 4, -- degrees of side tilt per turn-speed (radians/second)
+		MaxTurnTilt = 9, -- most degrees of turn tilt
+		FullLower = 0.12, -- studs (x body scale) a full bag sits lower
+		FullStiffness = 0.6, -- a full bag's spring pull (x Stiffness): slower, heavier bounce
+		FullInertia = 1.5, -- a full bag swings this much more
+	},
 	-- brother A 2026-12-10: "it's one backpack ... you can only upgrade sack not backpack, backpack upgrade can be a
 	-- classes level". No packs are found any more (was School Backpack 14 / Hiking Pack 18 from break-ins); the
 	-- backpack grows with your class level instead (BACKPACK_LEVEL_SLOTS).
