@@ -182,6 +182,13 @@ local function same(a: CFrame, b: CFrame): boolean
 	return (a.Position - b.Position).Magnitude < 1e-3 and a.LookVector:Dot(b.LookVector) > 0.99999 and a.UpVector:Dot(b.UpVector) > 0.99999
 end
 
+-- one params table for every Pose call (no table made per creature per frame)
+local params: JointRig.Params = { speed = 0, hitAt = -100, attackAt = -100, stateAt = 0 }
+-- sounds: a calm habit is heard only close by and at most one every HabitSoundGap seconds (25 raccoons yawning at
+-- once is noise); the tell growl at most one every TellSoundGap (a pack winding up together)
+local nextHabitSound = 0
+local nextTellSound = 0
+
 local function push(rig: JointRig.Rig)
 	for i, p in rig.parts do
 		table.insert(bulkParts, p)
@@ -221,8 +228,10 @@ RunService.Heartbeat:Connect(function(dt: number)
 		if state ~= rec.state then
 			rec.state = state
 			rec.stateAt = now
-			if state == "Tell" and dist < range then
-				Audio.Play(if rec.kind == "Crab" then "CrabClick" else "Growl", pos, 1.25 / math.sqrt(rec.rig.heavy))
+			-- crabs already click on the tell (HitSounds): only the others growl here
+			if state == "Tell" and rec.kind ~= "Crab" and dist < C.SoundRange and now >= nextTellSound then
+				nextTellSound = now + C.TellSoundGap
+				Audio.Play("Growl", pos, 1.25 / math.sqrt(rec.rig.heavy))
 			end
 		end
 		local hpv = model:GetAttribute("Health")
@@ -269,15 +278,15 @@ RunService.Heartbeat:Connect(function(dt: number)
 		if i <= C.MaxAnimated or not rec.posed then
 			rec.posed = true
 			rec.lastRigCF = rootCF
-			local started = JointRig.Pose(rec.rig, rigCF, rec.state, now, dt, {
-				speed = rec.speed,
-				hitAt = rec.hitAt,
-				attackAt = rec.attackAt,
-				stateAt = rec.stateAt,
-			})
-			if started then
+			params.speed = rec.speed
+			params.hitAt = rec.hitAt
+			params.attackAt = rec.attackAt
+			params.stateAt = rec.stateAt
+			local started = JointRig.Pose(rec.rig, rigCF, rec.state, now, dt, params)
+			if started and now >= nextHabitSound and nearDist[rec] <= C.HabitSoundRange then
 				local sound = (C.HabitSounds :: { [string]: string })[started]
 				if sound then
+					nextHabitSound = now + C.HabitSoundGap
 					Audio.Play(sound, rootCF.Position, 1.2 / math.sqrt(rec.rig.heavy))
 				end
 			end

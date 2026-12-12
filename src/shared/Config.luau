@@ -1073,6 +1073,10 @@ local Config = {
 		EvilLines = { Deepling = true }, -- red eyes + tint while chasing / about to strike (was the EvilMesh swap)
 		EvilTint = Vector3.new(1, 0.55, 0.8), -- SpecialMesh.VertexColor (1,1,1 = normal)
 		EyeColor = Color3.fromRGB(255, 40, 40),
+		SoundRange = 90, -- the tell growl is heard from this close
+		TellSoundGap = 0.35, -- seconds between two tell growls (a pack winding up together)
+		HabitSoundRange = 45, -- calm habit sounds only this close
+		HabitSoundGap = 1.5, -- at most one calm habit sound every this many seconds
 		HabitSounds = { Yawn = "Yawn", Sniff = "Sniff", Shake = "Shake", Bubbles = "Bubbles", ClawWave = "CrabClick", ChestBeat = "GruntBig" },
 	},
 	-- Creature hurt move (row 14, B-AI 2026-12-10). CreatureHurt.client, looks only: when a creature's "Health"
