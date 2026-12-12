@@ -385,3 +385,11 @@ asset:write is on.
 | Neon (giant jellyfish boss) | Blender (A-AI), not uploaded yet | Neon.fbx, Neon.png; art/blender/Neon.blend, Neon.json | ~28 tall; 35 bones (BellRim, BellTop, Tentacle1..8_1..4); 9684 tris |
 | Old Toot (tugboat mimic boss) | Blender (A-AI), not uploaded yet | OldToot.fbx, OldToot.png; art/blender/OldToot.blend, OldToot.json | ~45 hull (+rope); 11 bones (Hull, Jaw, Cabin, Smokestack, Rope1-6); body 9494 tris + Stack glow band 448 (rigid on Smokestack) |
 | Saucer (Deep Lights UFO) | Blender (A-AI), not uploaded yet | Saucer.fbx, Saucer.png; art/blender/Saucer.blend, Saucer.json | ~22 wide; no bones; rigid meshes Hull, Rim, Dome, Hatch (origin = hinge), Light01-12 |
+### Blender models (A-AI), not uploaded yet
+Made in Blender 5.3 from scripts in `art/blender/` (re-run: `blender --background --factory-startup --python art/blender/<Name>_build.py -- <repo> <thumb dir>`).
+Upload files wait in `C:/Users/glory/Documents/SunnyBayUploads/` until asset:write is on. FBX export matches Roblox's own Blender plugin (scale 0.01, -Z forward, Y up, texture embedded): 1 Blender unit = 1 stud. Bones and sizes: `art/blender/<Name>.json`.
+
+| Model | Files | Tris / bones | Size (studs) | Status |
+|---|---|---|---|---|
+| Deepling (skinned, real bones) | `Deepling.fbx`, `Deepling.png` (calm), `Deepling_Angry.png` (purple + red eyes, same UVs); source `art/blender/Deepling.blend` | 8788 tris, 1 mesh, 21 bones (Hips…Jaw, arms, legs, Fin_L/R) | 3.0 × 4.7 × 2.0 | Blender (A-AI), not uploaded yet |
+| Iggy Rex (skinned, real bones) | `IggyRex.fbx`, `IggyRex.png`; source `art/blender/IggyRex.blend` | 8880 body + 8850 limbs/tail/hard hat (hat 100% on Head), 2 meshes, 28 bones (Jaw, Tongue, Dewlap, Pincer_L, Tail1-6) | 19.5 × 30.1 × 37.9 | Blender (A-AI), not uploaded yet |
