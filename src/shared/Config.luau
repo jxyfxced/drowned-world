@@ -562,6 +562,18 @@ local Config = {
 	BAG_NO_DROP = { GullTraining = true },
 	MEDKIT_USE_BELOW = 100, -- the bag's Use button heals with a Medkit while health is under this percent (it still saves you by itself)
 	BAG_KEPT = { Coins = true, Medkit = true, ScubaGear = true, AirTank = true, Slingshot = true, GullTraining = true },
+	-- Item sections (brother A 2026-12-11: "limit what goes in backpack and can be picked up in hand (like for pc have to
+	-- use 1-0) and can grab, not limit but like section"). Every item is in exactly ONE (ItemInfo.Section):
+	--   "Hand"     held and picked on the hotbar (PC 1-0, pad bumpers, tap the slot): tools, weapons, the five build
+	--              stacks that have a hotbar key, cooked meals (the Food slot). Never a backpack square, no bag slot.
+	--   "Grab"     big loose things you carry in your arms or the sack (CARRY_ITEMS: junk barrels, gas cans, supply
+	--              crates). Never in the backpack: whatever gives one puts it in the sack / hands / at your feet.
+	--   "Backpack" everything else: materials, fish, drinks, medkits, coins, decorations and towers (placed with 🔨).
+	-- Every GEAR_WEAPONS weapon, every Cooked FOODS meal and every CARRY_ITEMS thing is added by ItemInfo; list the rest here.
+	ITEM_SECTIONS = {
+		Hand = { FishingRod = true, Axe = true, Floor = true, Reinforced = true, Torch = true, Lantern = true, Wall = true },
+		Grab = {} :: { [string]: boolean },
+	},
 	-- "Use" in the bag eats or drinks 1 (FoodService "Use"). Hunger for foods that have no number elsewhere
 	-- (FLOAT_FOOD_ITEMS has Coconut and FoodCan). These numbers are cloud Claude's pick.
 	BAG_FOOD_HUNGER = { Tomato = 10, Drumstick = 20, Cookie = 10, GrilledFish = 30, Stew = 40 },

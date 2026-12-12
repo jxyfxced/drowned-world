@@ -205,6 +205,19 @@ function FoodService.Init()
 end
 
 function FoodService.Start()
+	-- A cooked meal is a Hand item (Config.ITEM_SECTIONS): anything that gives one (a helper's extra bowl, a reward) puts
+	-- it in your hand's Food slot, never in the backpack. Returns how many fit (the hand holds FOOD_HAND_MAX).
+	InventoryService.SetRouter("HandFood", function(player: Player, item: string, amount: number): number
+		local hunger = ((Config :: any).BAG_FOOD_HUNGER or {})[item] or 0
+		local n = 0
+		for _ = 1, amount do
+			if not FoodService.ToHand(player, item, hunger) then
+				break
+			end
+			n += 1
+		end
+		return n
+	end)
 	local function watch(player: Player)
 		player:GetAttributeChangedSignal("InLobby"):Connect(function()
 			if player:GetAttribute("InLobby") == true then

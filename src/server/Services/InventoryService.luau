@@ -15,6 +15,13 @@
 --   InventoryService.HasRoom(player, item): boolean        -- false = a new kind and every bag slot is used
 --   InventoryService.Slots(player): number                 -- bag slots (Config.BAG_SLOTS, or the best backpack held)
 --   InventoryService.BestPack(player): number              -- index in Config.BAG_PACKS of the best pack held, 0 = none
+--   InventoryService.SetRouter(kind, fn(player, item, amount) -> number)  -- kind "Grab" | "HandFood" (see below)
+--
+-- Item sections (Config.ITEM_SECTIONS, ItemInfo.Section; brother A 2026-12-11). The server keeps every item in its one
+-- section: "Hand" items (tools, weapons, the hotbar build stacks) stay Item_ attributes because the hotbar reads them,
+-- but take no bag slot and can't be dropped or given from the bag; a cooked meal goes to the hand's Food slot
+-- (router "HandFood", FoodService); a "Grab" thing never enters the bag: it goes to the sack / hands / your feet
+-- (router "Grab", CarryService.Stash). Add returns what the router took.
 --
 -- Bag slots (B-AI, Config "Bag slots + backpacks"): one slot per kind of item; backpacks take no slot. Add refuses a
 -- new kind when the bag is full (returns 0) and sets Player attributes "BagFull" (item) + "BagFullCount" for the
@@ -30,6 +37,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo"))
 
 local PREFIX = "Item_"
 
@@ -55,6 +63,11 @@ gear.Slingshot = true -- kept like gear: no bag slot
 gear.GullTraining = true
 for name in (Config :: any).BAG_KEPT or {} do
 	gear[name] = true
+end
+local routers: { [string]: (Player, string, number) -> number } = {}
+-- A hotbar thing (tool, weapon, build stack): lives on the hotbar, not in a bag square.
+local function onHotbar(item: string): boolean
+	return ItemInfo.Section(item) == "Hand" and not (Config :: any).FOODS[item]
 end
 local requestEvent: RemoteEvent
 local lastDrop: { [Player]: number } = {}
@@ -83,6 +96,7 @@ local function used(player: Player): number
 			and value > 0
 			and not packIndex[name:sub(#PREFIX + 1)]
 			and not gear[name:sub(#PREFIX + 1)]
+			and ItemInfo.Section(name:sub(#PREFIX + 1)) ~= "Hand"
 		then
 			n += 1
 		end
@@ -119,6 +133,7 @@ function InventoryService.HasRoom(player: Player, item: string): boolean
 	end
 	return packIndex[item] ~= nil
 		or gear[item] == true
+		or ItemInfo.Section(item) == "Hand" -- on the hotbar: no bag slot
 		or InventoryService.Get(player, item) > 0
 		or used(player) < InventoryService.Slots(player)
 end
@@ -126,6 +141,15 @@ end
 function InventoryService.Add(player: Player, item: string, amount: number): number
 	if not isItemName(item) or not isCount(amount) then
 		return 0
+	end
+	local section = ItemInfo.Section(item)
+	local grab = routers.Grab
+	if section == "Grab" and grab then
+		return grab(player, item, amount) -- carried, never in the bag
+	end
+	local handFood = routers.HandFood
+	if section == "Hand" and (Config :: any).FOODS[item] and handFood then
+		return handFood(player, item, amount) -- a cooked meal: the hand's Food slot
 	end
 	if not InventoryService.HasRoom(player, item) then
 		player:SetAttribute("BagFull", item)
@@ -154,6 +178,10 @@ function InventoryService.Remove(player: Player, item: string, amount: number): 
 		updateBag(player)
 	end
 	return true
+end
+
+function InventoryService.SetRouter(kind: string, fn: (Player, string, number) -> number)
+	routers[kind] = fn
 end
 
 function InventoryService.GetAll(player: Player): { [string]: number }
@@ -219,7 +247,7 @@ local function onGive(player: Player, item: any)
 		requestEvent:FireClient(player, "Give", false, "not in your bag")
 		return
 	end
-	if packIndex[item] or gear[item] then
+	if packIndex[item] or gear[item] or onHotbar(item) then
 		requestEvent:FireClient(player, "Give", false, "you can't give that")
 		return
 	end
@@ -263,7 +291,7 @@ local function onRequest(player: Player, action: any, item: any)
 		return
 	end
 	-- Boss 2026-12-11: coins, medkits, tanks, scuba, slingshot, weapons and armor can be dropped too (BAG_NO_DROP stays)
-	if packIndex[item] or ((Config :: any).BAG_NO_DROP or {})[item] or item == "MissingBoard" then -- the board: one per base, place it instead
+	if packIndex[item] or ((Config :: any).BAG_NO_DROP or {})[item] or item == "MissingBoard" or onHotbar(item) then -- the board: one per base, place it instead
 		requestEvent:FireClient(player, "Drop", false, "keep your pack")
 		return
 	end

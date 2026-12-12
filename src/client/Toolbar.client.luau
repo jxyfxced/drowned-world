@@ -1,7 +1,8 @@
 --!strict
 -- Tool hotbar (bottom-centre, brother A 2026-12-09: "things don't show up unless the item you're using is selected").
--- Slots: 1 Hook (always), 2 Floor stack, 3 Rod (once you have a FishingRod), 4 Fight = your best weapon (always;
--- icon follows player attribute "Weapon", Weapon.client.luau swings it), 5 Strong floor stack.
+-- This bar is the "Hand" section (Config.ITEM_SECTIONS, ItemInfo.Section): Q Sack (grab things), 1 Net (always), 2 Floor
+-- stack, 3 Rod (once you have a FishingRod), 4 your best weapon (always; icon follows player attribute "Weapon",
+-- Weapon.client.luau swings it), 5 Axe, 6-9 Strong floor / Torch / Lantern / Wall stacks, 0 Food in your hand.
 -- No Build button (brother A 2026-12-09): raft pieces are crafted items (Config.BUILD_PIECE_STACKS) and show here as a
 -- stack with its count ("×6") only while you have one; holding a stack = build mode with that piece (RaftBuild.client).
 -- Pick with the number key or a tap/click; the same key again puts the tool away. HudBus state "Tool" = "Hook" | "Rod" |
@@ -32,27 +33,31 @@ local TOOLS: { Tool } = {
 	{ Name = "Axe", Icon = "🪓", Label = "Axe", Key = Enum.KeyCode.Five, Needs = "Item_Axe" },
 	-- Food in your hand (FoodService; brother A 2026-12-11): cooked meals and fish you took out of the backpack. Pick it,
 	-- then click / the big button to eat one. Shows only while you hold food; icon = the food on top.
-	{ Name = "Food", Icon = "🍲", Label = "Food", Key = Enum.KeyCode.Zero, Needs = "HandFoodCount", Count = true },
-	-- The MISSING board while you carry it home (brother A 2026-12-11): pick it, then tap a floor to put it there.
-	{ Name = "Piece:MissingBoard", Icon = "📋", Label = "Board", Key = Enum.KeyCode.T, Needs = "Item_MissingBoard" },
+	-- (The Food slot, key 0, is added last below, so the bar reads Q 1 2 3 4 5 6 7 8 9 0.)
+	-- The MISSING board is a Backpack thing now (Config.ITEM_SECTIONS): placed with the bag's 🔨, like decorations. Its
+	-- old T slot fought the ping wheel over T.
 }
--- Piece stacks: the first takes key 2 (where the Build hammer was), the next ones 5, 6, ... (4 = Fight)
-local PIECE_KEYS = { Enum.KeyCode.Two, Enum.KeyCode.Six, Enum.KeyCode.Seven, Enum.KeyCode.Eight, Enum.KeyCode.Nine } -- 5 = Axe
-for i, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string, Icon: string, Label: string } } do
-	if PIECE_KEYS[i] then
-		table.insert(TOOLS, if i == 1 then 2 else #TOOLS + 1, {
+-- Piece stacks in the "Hand" section (Config.ITEM_SECTIONS): the first takes key 2 (where the Build hammer was), the
+-- next ones 6, 7, 8, 9 (3 Rod, 4 weapon, 5 Axe, 0 Food). Every other piece is a Backpack thing placed with the bag's 🔨.
+local PIECE_KEYS = { Enum.KeyCode.Two, Enum.KeyCode.Six, Enum.KeyCode.Seven, Enum.KeyCode.Eight, Enum.KeyCode.Nine }
+local handStacks = 0
+for _, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string, Icon: string, Label: string } } do
+	if ItemInfo.Section(stack.Item) == "Hand" and PIECE_KEYS[handStacks + 1] then
+		handStacks += 1
+		table.insert(TOOLS, if handStacks == 1 then 3 else #TOOLS + 1, {
 			Name = `Piece:{stack.Piece}`,
 			Icon = stack.Icon,
 			Label = stack.Label,
-			Key = PIECE_KEYS[i],
+			Key = PIECE_KEYS[handStacks],
 			Needs = `Item_{stack.Item}`,
 			Count = true,
 		})
 	end
 end
+table.insert(TOOLS, { Name = "Food", Icon = "🍲", Label = "Food", Key = Enum.KeyCode.Zero, Needs = "HandFoodCount", Count = true })
 local KEY_TEXT: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.One] = "1", [Enum.KeyCode.Two] = "2", [Enum.KeyCode.Three] = "3",
-	[Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6", [Enum.KeyCode.Seven] = "7", [Enum.KeyCode.Eight] = "8", [Enum.KeyCode.Nine] = "9", [Enum.KeyCode.Zero] = "0", [Enum.KeyCode.T] = "T", [Enum.KeyCode.Q] = "Q",
+	[Enum.KeyCode.Four] = "4", [Enum.KeyCode.Five] = "5", [Enum.KeyCode.Six] = "6", [Enum.KeyCode.Seven] = "7", [Enum.KeyCode.Eight] = "8", [Enum.KeyCode.Nine] = "9", [Enum.KeyCode.Zero] = "0", [Enum.KeyCode.Q] = "Q",
 }
 
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
