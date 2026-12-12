@@ -90,6 +90,7 @@ All tags with CollectionService (Studio: Tag Editor / Properties "Tags"). Attrib
 | `HunterZone` | invisible box (CanQuery off) where water hunters gather (canals, ponds, under piers) | none | `HunterService` (A-AI): more gators inside |
 | `IguanaSpot` | a flat Part iguanas live on: a roof in a place template (then only tagged parts of that place are used) or a server-made part in workspace (drifter decks) | `Count` (how many, default 1; workspace parts only) | `IguanaService` (B-AI) |
 | `BoatLook` | a Studio AI boat Model in `Map.Act1.Vehicles` (A-AI 2026-12-10: DinghyLook, JetSkiLook, AirboatLook, TraderLook) | `Kind` ("Dinghy"/"JetSki"/"Airboat"/"Trader"), `Yaw` (degrees that turn its bow to -Z) | `BoatService`: the boat's look (scaled to its length); `TraderService`: Captain Lou's boat (Kind "Trader", scaled to `TRADER_LOOK_LENGTH`); plain parts if missing |
+| `AirVent` | a Part or Model on the sea floor where bubbles rise (burst pipe, sunken car, vent grate) | none (the Part's position / Model's pivot = where the bubbles start) | `SwimService` (A-AI): swim into the column above it (5 studs sideways) to refill air; code also builds 4 round each raft |
 
 Rules for tagged pieces:
 - Positions code needs are read **relative to the `Anchor`** (`Anchor.CFrame:ToObjectSpace(part.CFrame)`), never

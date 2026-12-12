@@ -1270,13 +1270,49 @@ local Config = {
 	-- swim, hold Dive (PC Ctrl or C, controller L2, phone the round 🤿 button) to swim down; let go and you float up.
 	DIVE = {
 		Speed = 14, -- studs a second down while held
-		FloatUp = 5, -- studs a second up when let go under water (slow: time to grab sea-floor loot)
+		FloatUp = 5, -- (old: float up when let go; now you hover, Config.SWIM)
 		FloatFrom = 2.5, -- studs under the surface: above this you just swim as normal
 		Keys = { Enum.KeyCode.LeftControl, Enum.KeyCode.RightControl, Enum.KeyCode.C }, -- C is Dance on land only
 		Pad = Enum.KeyCode.ButtonL2, -- Dance on land only (B grabs, L3 runs)
 		ScubaDrain = 6, -- Scuba Gear: air goes this many times slower
 		ScubaSwim = 1.3, -- Scuba Gear: swim this much faster under water
 		LowAir = 0.25, -- share of air left: bubbles turn red and the "swim up" cue shows
+	},
+	-- Better swimming (Swim.client + SwimService, brother A 2026-12-11: "a better swimming type of mechanism ... easier
+	-- to fight underwater ... still some type of animation"). Under water you HOVER where you are when you let go; up
+	-- and down on buttons (PC Space / C or Ctrl, controller A / L2, phone ⬆ ⬇ shown only under water); a burst kick
+	-- (PC Shift, controller L3, phone 💨) that is also the dodge: the server sets player attribute Dodging for
+	-- DodgeSeconds. Hits aim up and down at the nearest enemy in front (Aim*). Air vents (tag AirVent) refill air.
+	SWIM = {
+		UpSpeed = 12, -- studs a second up while Up is held (under water)
+		HoverRise = 1.5, -- studs a second up while hovering with low air (DIVE.LowAir): drifts you home, gently
+		HoverFrom = 3, -- studs under the surface: deeper than this you hover; above it Roblox's own surface swim
+		KickKeys = { Enum.KeyCode.LeftShift }, -- PC: Shift is Run on land, so "go fast" both ways
+		KickPad = Enum.KeyCode.ButtonL3, -- controller: click the move stick (Run on land). B dodges on land.
+		KickSpeed = 46, -- studs a second at the start of the kick
+		KickSeconds = 0.35, -- kick push time (also the i-frames below)
+		KickCooldown = 1.1, -- seconds between kicks (server checks KickCooldown - 0.15)
+		DodgeSeconds = 0.35, -- server: player attribute Dodging = true this long after a kick
+		AimRange = 18, -- studs: hits under water look for a target this far
+		AimCone = 55, -- degrees each side of where the camera looks
+		LungeSpeed = 34, -- studs a second: a swing under water pulls you toward the target
+		LungeSeconds = 0.18,
+		LungeStop = 5, -- studs: stop the lunge this close (inside every enemy's hit range)
+		CameraMinZoom = 13, -- studs: the camera stays at least this far back under water (third person only)
+		-- Studio AI generate_animation (R15), docs/assets.md
+		Anims = {
+			Stroke = "97647385058904", -- breaststroke loop: moving under water
+			Tread = "95417489154470", -- tread water loop: hovering
+			Kick = "82069703154719", -- one dolphin-kick dash
+			Jab = "83225812580934", -- underwater forward jab with the weapon
+		},
+		-- Air vents: bubble streams from burst pipes on the sea floor (story.md "Air vents"). Map parts tagged AirVent
+		-- (docs/map.md) plus VentsPerRaft code-built pipes round each raft (VentRing studs out).
+		VentsPerRaft = 4,
+		VentRing = { 25, 90 },
+		VentRadius = 5, -- studs from the bubble column (sideways) that count as "in the bubbles"
+		VentRefill = 12, -- air seconds a second while in the bubbles
+		VentTick = 0.25,
 	},
 
 	-- Chests (ChestService; Sea of Thieves / Fisch style). Coins buy things from Hank (TRADER_ITEMS).

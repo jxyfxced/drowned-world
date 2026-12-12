@@ -41,6 +41,7 @@ local function busy(): boolean
 		or player:GetAttribute("InLobby") == true
 		or player:GetAttribute("InCutscene") ~= nil
 		or player:GetAttribute("Downed") ~= nil
+		or HudBus.GetState("SwimAim") == true -- under water Swim.client aims up and down instead
 end
 
 local function findTarget(): BasePart?

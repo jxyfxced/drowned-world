@@ -7,6 +7,10 @@
 -- Your own character only: Roblox lets each player move their own body. The server owns air and drowning
 -- (AirService) and says whether you wear Scuba Gear (player attribute Scuba): then you swim ScubaSwim faster.
 -- HudBus state "Swimming" (true / nil) tells the phone buttons and the key hint when to show.
+-- Better swimming (2026-12-11, Config.SWIM, with Swim.client): deeper than SWIM.HoverFrom you HOVER when you let go
+-- (no sinking, no drifting up; only a gentle rise when air runs low). Up: Jump (Space / A / the jump button) or the
+-- phone's ⬆ button (HudBus action "SwimUp"). HudBus state "SwimDeep" (true / nil): under water, past HoverFrom.
+-- While Swim.client's burst kick runs (HudBus state "SwimKick") it drives the body and this push lets go.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,6 +21,7 @@ local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
 
 local D = Config.DIVE
+local S = Config.SWIM
 local SURFACE = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
 local player = Players.LocalPlayer
 
@@ -50,6 +55,18 @@ HudBus.RegisterAction("Dive", function(down: boolean)
 		holds.Phone = nil
 	end
 end)
+-- The phone's ⬆ / ⬇ under water (MobileHud).
+local upHeld = false
+HudBus.RegisterAction("SwimUp", function(down: boolean)
+	upHeld = down
+end)
+HudBus.RegisterAction("SwimDown", function(down: boolean)
+	if down then
+		holds.PhoneDown = true
+	else
+		holds.PhoneDown = nil
+	end
+end)
 
 -- One line-only velocity on the root: pushes straight down (or slowly up), leaves sideways swimming alone.
 local push: LinearVelocity? = nil
@@ -77,6 +94,7 @@ local function setSwimming(on: boolean)
 	swimming = on
 	if not on then
 		table.clear(holds)
+		upHeld = false
 	end
 	HudBus.SetState("Swimming", if on then true else nil)
 end
@@ -141,6 +159,7 @@ RunService.Heartbeat:Connect(function()
 	local lv = push
 	if not hum or not root or not lv or lv.Parent ~= root then
 		setSwimming(false)
+		HudBus.SetState("SwimDeep", nil)
 		updateHint()
 		return
 	end
@@ -148,19 +167,27 @@ RunService.Heartbeat:Connect(function()
 	local inWater = hum.Health > 0 and hum.SeatPart == nil and player:GetAttribute("Downed") == nil
 		and (hum:GetState() == Enum.HumanoidStateType.Swimming or (depth > 1 and player:GetAttribute("Underwater") == true))
 	setSwimming(inWater)
+	HudBus.SetState("SwimDeep", if inWater and depth > S.HoverFrom then true else nil)
 	updateHint()
-	if not inWater then
-		lv.Enabled = false
+	if not inWater or HudBus.GetState("SwimKick") == true then
+		lv.Enabled = false -- out of the water, or the burst kick (Swim.client) is moving you
 		return
 	end
+	local deep = depth > S.HoverFrom
 	if diving() then
 		lv.LineVelocity = -D.Speed * (if player:GetAttribute("Scuba") == true then D.ScubaSwim else 1)
 		lv.Enabled = true
-	elseif depth > D.FloatFrom and not hum.Jump then
-		lv.LineVelocity = D.FloatUp
+	elseif deep and (hum.Jump or upHeld) then
+		lv.LineVelocity = S.UpSpeed
+		lv.Enabled = true
+	elseif deep then
+		-- hover: stay at this depth; with little air left drift gently up so a kid never sinks out of breath
+		local max = (player:GetAttribute("AirMax") :: number?) or 1
+		local air = (player:GetAttribute("Air") :: number?) or max
+		lv.LineVelocity = if air / math.max(max, 1) < D.LowAir then S.HoverRise else 0
 		lv.Enabled = true
 	else
-		lv.Enabled = false -- at the surface, or swimming up with Jump: Roblox's own swimming
+		lv.Enabled = false -- at the surface: Roblox's own swimming
 	end
 	-- Scuba Gear: a bit faster sideways under water (the server decides who has it).
 	if depth > D.FloatFrom and player:GetAttribute("Scuba") == true and hum.MoveDirection.Magnitude > 0.1 then
