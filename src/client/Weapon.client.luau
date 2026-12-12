@@ -153,7 +153,8 @@ local function lunge()
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if not hum or not root or not root:IsA("BasePart") or hum.SeatPart ~= nil
-		or hum:GetState() == Enum.HumanoidStateType.Swimming then
+		or hum:GetState() == Enum.HumanoidStateType.Swimming
+		or root:FindFirstChild("FeelPush") then -- mid dodge roll / hurt shove (CombatFeel.client): two pushes would fight
 		return
 	end
 	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
@@ -292,3 +293,6 @@ player.CharacterAdded:Connect(function()
 	sentHeld, sentOut = false, false -- the server forgets on respawn too
 	task.defer(syncHeld)
 end)
+if player.Character then
+	task.defer(syncHeld) -- the character came before this script ran: tell the server once (combos need it)
+end
