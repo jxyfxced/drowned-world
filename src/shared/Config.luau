@@ -507,6 +507,7 @@ local Config = {
 			Spray = "rbxassetid://127195701919732", -- 2x2: water beads with a short streak (splash drops, boat spray)
 			Sheet = "rbxassetid://80505156949289", -- 2x2: torn sheets of splashed water (a splash's crown)
 			LensDrop = "rbxassetid://121009842178470", -- a water bead on the camera lens
+			Mist = "rbxassetid://81673879298594", -- 2x2: thin haze of fine spray off a moving boat
 			LensTrail = "rbxassetid://111665284015591", -- the wet streak a running lens drop leaves
 			Ring = "rbxassetid://137578003321407", -- a foam ring lying on the water
 			Foam = "rbxassetid://81255514047351", -- a patch of white foam bubbles (boat wake)

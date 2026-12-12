@@ -76,6 +76,10 @@ local function viewOf(model: Model): View?
 		sprayL = model.PrimaryPart:FindFirstChild("SprayL", true) :: ParticleEmitter?,
 		sprayR = model.PrimaryPart:FindFirstChild("SprayR", true) :: ParticleEmitter?,
 		burst = model.PrimaryPart:FindFirstChild("Splash", true) :: ParticleEmitter?,
+		mistL = model.PrimaryPart:FindFirstChild("MistL", true) :: ParticleEmitter?,
+		mistR = model.PrimaryPart:FindFirstChild("MistR", true) :: ParticleEmitter?,
+		jet = model.PrimaryPart:FindFirstChild("Jet", true) :: ParticleEmitter?,
+		jetMist = (model.PrimaryPart:FindFirstChild("JetMist", true) or model.PrimaryPart:FindFirstChild("FanMist", true)) :: ParticleEmitter?,
 	}
 	for _, d in model:GetChildren() do
 		if d:IsA("BasePart") and d.Name == "Blade" then
@@ -211,6 +215,20 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 	if v.sprayL and v.sprayR then
 		v.sprayL.Rate = fast * 45 + (if side < 0 then slide * 60 else 0)
 		v.sprayR.Rate = fast * 45 + (if side > 0 then slide * 60 else 0)
+	end
+	-- a light haze off the bow once it goes fast; half as much in Lite mode (phones)
+	local lite = if workspace:GetAttribute("LiteMode") then 0.5 else 1
+	if v.mistL and v.mistR then
+		v.mistL.Rate = (fast * 10 + (if side < 0 then slide * 8 else 0)) * lite
+		v.mistR.Rate = (fast * 10 + (if side > 0 then slide * 8 else 0)) * lite
+	end
+	-- water pushed out the back: grows with the throttle and the speed (the jet ski's rooster tail, the airboat's fan)
+	local push = math.clamp(math.max(sim.thr, 0), 0, 1) * (0.35 + 0.65 * speedFrac)
+	if v.jet then
+		v.jet.Rate = push * 90 * lite
+	end
+	if v.jetMist then
+		v.jetMist.Rate = push * 14 * lite
 	end
 	-- riders lean into the turn with the boat, and sit back a little as it speeds up
 	for _, s in v.model:GetChildren() do

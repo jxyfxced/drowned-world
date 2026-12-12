@@ -329,6 +329,46 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 	water("SprayL", CFrame.new(-half.X, -0.2, -half.Z + 1.2) * CFrame.Angles(0, 0, math.rad(55)), 1, NumberRange.new(9, 15), NumberRange.new(0.4, 0.7), 18, 45)
 	water("SprayR", CFrame.new(half.X, -0.2, -half.Z + 1.2) * CFrame.Angles(0, 0, math.rad(-55)), 1, NumberRange.new(9, 15), NumberRange.new(0.4, 0.7), 18, 45)
 	water("Splash", CFrame.new(0, -0.2, -half.Z), 2.2, NumberRange.new(16, 30), NumberRange.new(0.7, 1.1), 55, 60)
+	-- a light haze of fine spray (brother A 2026-12-12: "slight blur/mist from boat"; thin, never a white cloud)
+	local function mist(name: string, at: CFrame, size: number, speed: NumberRange, spread: number)
+		local holder = Instance.new("Attachment")
+		holder.Name = name .. "At"
+		holder.CFrame = at
+		holder.Parent = hull
+		local e = Instance.new("ParticleEmitter")
+		e.Name = name
+		WaterLook.Mist(e)
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.5), NumberSequenceKeypoint.new(1, size * 1.6) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.4, 0.65), NumberSequenceKeypoint.new(1, 1) })
+		e.Lifetime = NumberRange.new(0.6, 1.0)
+		e.Speed = speed
+		e.Drag = 2.5 -- a mist hangs in the air and slows down quickly
+		e.SpreadAngle = Vector2.new(spread, spread)
+		e.Acceleration = Vector3.new(0, -2, 0)
+		e.Rate = 0
+		e.Parent = holder
+		return e
+	end
+	mist("MistL", CFrame.new(-half.X, 0, -half.Z + 1.2) * CFrame.Angles(0, 0, math.rad(60)), 2.2, NumberRange.new(5, 8), 25)
+	mist("MistR", CFrame.new(half.X, 0, -half.Z + 1.2) * CFrame.Angles(0, 0, math.rad(-60)), 2.2, NumberRange.new(5, 8), 25)
+	-- water pushed out the back (brother A: "if the type of boat squirts water back out add it"): a jet ski pumps a
+	-- jet of water out of its stern (a rooster tail); an airboat's fan blows a haze of spray off the water behind it.
+	-- The dinghy's small outboard only churns the wake, which it already has.
+	if kind == "JetSki" then
+		-- the jet: up and back from the stern (an attachment emits along its +Y; the stern is +Z)
+		-- locked to the boat so the jet trails behind it like a real rooster tail (world particles are left behind at once)
+		local jet = water("Jet", CFrame.new(0, -0.1, half.Z - 0.2) * CFrame.Angles(math.rad(48), 0, 0), 1.4, NumberRange.new(17, 24), NumberRange.new(0.55, 0.85), 7, 48)
+		jet.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.6, 0.45), NumberSequenceKeypoint.new(1, 0.15) })
+		jet.LightEmission = 0
+		jet.LockedToPart = true
+		local jm = mist("JetMist", CFrame.new(0, 0, half.Z) * CFrame.Angles(math.rad(48), 0, 0), 3.2, NumberRange.new(12, 18), 10)
+		jm.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.75), NumberSequenceKeypoint.new(0.5, 0.8), NumberSequenceKeypoint.new(1, 1) })
+		jm.LockedToPart = true
+	elseif kind == "Airboat" then
+		local fm = mist("FanMist", CFrame.new(0, -0.1, half.Z + 0.5) * CFrame.Angles(math.rad(80), 0, 0), 3.2, NumberRange.new(10, 16), 30)
+		fm.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.75), NumberSequenceKeypoint.new(0.5, 0.8), NumberSequenceKeypoint.new(1, 1) })
+		fm.LockedToPart = true
+	end
 	local plop = Instance.new("Sound")
 	plop.Name = "SplashSound"
 	plop.SoundId = "rbxasset://sounds/impact_water.mp3"

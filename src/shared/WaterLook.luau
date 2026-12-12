@@ -36,4 +36,20 @@ function WaterLook.Sheet(e: ParticleEmitter)
 	e.LightInfluence = 0.6
 end
 
+-- A light, see-through haze of fine spray off a moving boat (brother A 2026-12-12: "slight blur/mist from boat").
+-- Thin and full of tiny droplets, never a white smoke cloud.
+function WaterLook.Mist(e: ParticleEmitter)
+	e.Texture = PIC.Mist
+	e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2
+	e.FlipbookMode = Enum.ParticleFlipbookMode.Random
+	e.FlipbookFramerate = NumberRange.new(0.001)
+	e.FlipbookStartRandom = true
+	e.Orientation = Enum.ParticleOrientation.FacingCamera
+	e.Color = ColorSequence.new(Color3.fromRGB(240, 248, 255))
+	e.LightEmission = 0 -- no glow: stacked mist must not turn into a bright blob
+	e.LightInfluence = 0.7
+	e.Rotation = NumberRange.new(0, 360)
+	e.RotSpeed = NumberRange.new(-25, 25)
+end
+
 return WaterLook

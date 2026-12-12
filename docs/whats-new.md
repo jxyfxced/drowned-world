@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Boat spray (Dec 12):** fast boats now leave a light, see-through haze of fine spray. The jet ski shoots a jet of water up out the back, and the airboat's fan blows spray off the water behind it.
 - **Boat water (Dec 12):** boats throw real-looking water: a white foam wake, clear spray beads, and a splash that crashes up like real water. A hard boat crash puts clear water drops on your screen that slide down and dry. Jumping in or swimming makes no splash or screen drops any more.
 - 2026-12-11: Splashes are now crisp water drops plus a quick white foam ring on the sea (no blurry mist); big splashes near you put drops on the screen that run off by themselves. The sea is a little less see-through. Four new characters: Pirate, Ninja, Vampire, Robot.
 - **2026-12-11 (A-AI):** Water splashes for real now: little drops of water fly up when you jump in, crash a boat, a fish jumps or a storm wave hits. A big splash (a dive from a roof, a boat crash, a whale spout up close, coming up from under water) puts a few water drops on your screen that run down and dry by themselves.

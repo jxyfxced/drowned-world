@@ -266,3 +266,4 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 - Studio upload (ours): splash ring rbxassetid://137578003321407, wake foam rbxassetid://81255514047351 (tools/waterfx/make2.py) — WaterFx foam ring, boat wake. Class characters Pirate, Ninja, Vampire, Robot: Studio AI generate_avatar, in src/shared/Rigs/ClassRigs.luau.
 
 - Own pictures (tools/waterfx/make3.py, numpy+PIL, 2026-12-12): Spray 127195701919732 (water beads 2x2), Sheet 80505156949289 (splash crown 2x2), LensDrop 121009842178470 (screen bead), LensTrail 111665284015591 (wet streak). Used in WaterLook.luau / WaterFx.luau.
+- Own picture Mist 81673879298594 (tools/waterfx/make_mist.py: a thin haze of fine droplets, 2x2), boat mist and jet ski jet haze.
