@@ -119,7 +119,7 @@ local function build(src: BasePart): Look
 		local rig = BirdRig.Build(kind :: string)
 		if rig then
 			rig.model.Parent = looks
-			local span = 11 * rigLook.Scale
+			local span = rigLook.Span or 11 * rigLook.Scale
 			return { model = rig.model, body = rig.body, wings = {}, wingOff = {}, rest = {}, restOff = {}, phase = math.random() * 6, marker = marker(rig.body, span * 0.45), turn = nil, rig = rig }
 		end
 	end
@@ -268,6 +268,7 @@ HudBus.RegisterAction("BirdHit", function(down: boolean)
 	end
 end)
 
+local building: { [BasePart]: boolean } = {}
 local wasNear = false
 local aimed: BasePart? = nil -- the bird V would hit now (its arrow shows, also far ones with a slingshot)
 local t = 0
@@ -280,8 +281,18 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 	for _, src in folder:GetChildren() do
-		if src:IsA("BasePart") and not views[src] then
-			views[src] = build(src)
+		if src:IsA("BasePart") and not views[src] and not building[src] then
+			-- build can wait for a mesh (the first bird of a kind): never start a second look for the same bird
+			building[src] = true
+			task.spawn(function()
+				local v = build(src)
+				building[src] = nil
+				if src.Parent then
+					views[src] = v
+				else
+					v.model:Destroy()
+				end
+			end)
 		end
 	end
 	local F = (Config :: any).BIRD_FLAP

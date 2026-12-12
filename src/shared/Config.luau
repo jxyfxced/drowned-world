@@ -1454,7 +1454,10 @@ local Config = {
 			Habits = { "Sniff", "LookBack", "Scratch" }, -- Sniff, Shake, Scratch, Yawn, LookBack, Huff, Wash
 		},
 		Profiles = {
-			Dog = { Energy = 1.2, TailWag = 1.4, TailHz = 2.4, Habits = { "Sniff", "Shake", "Scratch", "LookBack" } },
+			-- Dog (realism pass): strides measured from slow-motion dog walk / trot reference (a walk cycle ~1.1 x the
+			-- hips height, a trot ~1.7 x), blinks, pants when idle (a hot Gulf-coast stray).
+			Dog = { Energy = 1.2, TailWag = 1.4, TailHz = 2.4, Habits = { "Sniff", "Shake", "Scratch", "LookBack", "Pant" },
+				StrideWalk = 1.1, StrideRun = 1.7, BlinkEvery = { 2, 6 }, Stride = 0.3, Lift = 0.45, Crouch = 0.55 },
 			Bandit = { Energy = 1.3, TailWag = 0.8, WalkHz = 2, Habits = { "Sniff", "LookBack", "Scratch", "Wash" } },
 			BruteCoon = { Energy = 0.7, TailWag = 0.5, WalkHz = 1.2, RunHz = 2.1, Stride = 0.4, JawOpen = 0.6,
 				TellTime = 0.9, Habits = { "Huff", "LookBack", "Scratch" } },
@@ -1462,7 +1465,8 @@ local Config = {
 				TellTime = 0.9, AttackTime = 0.7, Habits = { "Yawn", "LookBack", "Huff" } },
 			-- Iguana (a/blender-2): quick little lizard steps, a lazy tail swish, looks round a lot.
 			Iguana = { Energy = 1.2, TailWag = 0.7, TailHz = 0.8, WalkHz = 2.4, RunHz = 3.6, Stride = 0.45, JawOpen = 0.5,
-				TellTime = 0.6, AttackTime = 0.45, Habits = { "LookBack", "Huff", "Yawn", "Sniff" } },
+				TellTime = 0.6, AttackTime = 0.45, Habits = { "LookBack", "Huff", "Yawn", "Sniff" },
+				StrideWalk = 0.9, StrideRun = 1.4, BlinkEvery = { 3, 8 }, Lift = 0.5, Crouch = 0.6 }, -- realism-1: stride per ground speed, blinking lids
 			-- Non-quad rigs (2026-12-12 wiring): Bones = which real bone plays each role (else the default name);
 			-- Legs = { FL, FR, BL, BR } upper/lower/foot names; Sway = bone-name prefixes that drift on their own
 			-- (SwayAmp radians, SwayHz; wild x3 on an attack, x2 trembling on the tell); Chatter = jaw/lid flaps now
@@ -1504,7 +1508,12 @@ local Config = {
 	-- (the 2048-stud import cap shrank the big sea ones); Glow = mesh names drawn as Neon.
 	BLENDER_MODELS = {
 		Enabled = true,
-		Dog = { Model = 111029846864381, Texture = 118112719138076, Rig = { "Dog" }, Profile = "Dog" },
+		-- Dog v2, realism pass (a/realism-1, boss: "a lot of stuff looks like plain toys"): real proportions, baked fur
+		-- normal map + roughness + AO in a SurfaceAppearance (Surface = Shared.Looks.Dog), eyelids that blink, own
+		-- collar + tag meshes (Plain: shown and coloured per kind by BlenderSkin), tints per kind (Variants), casts a
+		-- shadow. Source art/blender/scripts/real/dog.py. Old toy dog: Model 111029846864381, Texture 118112719138076.
+		Dog = { Model = 137852605826724, Texture = 91865544861644, Rig = { "Dog" }, Profile = "Dog", Surface = "Dog",
+			Variants = { Hound = "Dog_Hound", Pet = "Dog_Pet" }, Plain = { "Collar" }, Shadow = true },
 		Bandit = { Model = 94478271534608, Texture = 128513286123780, Rig = { "Coon", "CoralCoon" }, Profile = "Bandit" },
 		BruteCoon = { Model = 101063919426355, Texture = 110560942990523, Rig = { "BruteCoon" }, Profile = "BruteCoon" },
 		Gator = { Model = 127849939921370, Texture = 121632456070816, Rig = { "Gator" }, Profile = "Gator" },
@@ -1519,7 +1528,9 @@ local Config = {
 		-- mothership, not JointRig (Rig = {}). Old v1 Blender saucer: Model 115232574083938, Texture 97223218313660.
 		Saucer = { Model = 97964189033817, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } },
 		-- Iguana (a/blender-2, boss: "lizards look like they have no limbs"): drawn by IguanaSkin.client.
-		Iguana = { Model = 93620938487083, Texture = 110480476686613, Retex = true, Rig = {}, Profile = "Iguana" }, -- natural green texture v2 (was 78255118326120)
+		MimicChest = { Model = 129478528532904, Texture = 136275559182750, Rig = {}, Surface = "MimicChest" }, -- realism-1: art/blender/scripts/real/mimic.py; pieces posed by Mutations.client (MIMIC_LIFE.Blender)
+		Gull = { Model = 95698561894858, Texture = 116607004161960, Rig = {}, Surface = "Gull" }, -- realism-1: art/blender/scripts/real/gull.py, flapped by shared/BirdRig
+		Iguana = { Model = 135740008965932, Texture = 73150090037314, Rig = {}, Profile = "Iguana", Surface = "Iguana" }, -- realism-1: art/blender/scripts/real/iguana.py, PBR in Looks/Iguana (was 93620938487083 / 110480476686613)
 		-- Crate mimic (a/blender-2): drawn by MimicSkin.client over revealed mimics (bones named like Big Lid's).
 		CrateMimic = { Model = 78696518433610, Texture = 94405727135830, Rig = {}, Profile = "BigLid" },
 		-- Own clients (BigLid/Fin/Neon/RaiderNest), not JointRig: loaded and ready, not drawn yet (docs/tasks.md).
@@ -1635,6 +1646,10 @@ local Config = {
 		Idle = { 1.6, 3.6 }, -- seconds between clanks while it sits
 		Bounce = 0.42, -- share of speed kept when the lid hits the tongue
 		ClankVolume = 0.35,
+		-- realism-1: the weathered sea chest from Blender (BLENDER_MODELS.MimicChest: ChestBody / ChestLid made shut /
+		-- ChestTongue). Hinge and Mouth in the model's own studs (from art/blender/MimicChestReal.json). Missing = Big Lid's pieces.
+		Blender = { Model = "MimicChest", Hinge = Vector3.new(0, 1.1, 0.65), Mouth = Vector3.new(0, 1.1, -0.5),
+			EyeWhite = Color3.fromRGB(246, 238, 206), Pupil = Color3.fromRGB(30, 22, 18) },
 	},
 	CREATURE_LIFE = {
 		Range = 140, -- studs from the camera
@@ -4639,7 +4654,8 @@ local Config = {
 	-- flap not added ones"). Scale: 1 = an 11-stud wingspan. Color = plain colour (no feathers); Tint = feathers tinted.
 	-- A kind missing here falls back to BIRD_LOOKS below.
 	BIRD_RIG = {
-		Gull = { Scale = 0.4, Color = Color3.fromRGB(246, 248, 252) },
+		-- realism-1: the Blender herring gull (BLENDER_MODELS.Gull, 4.5-stud span); FallbackScale/Color if it never loads
+		Gull = { Blender = "Gull", Scale = 1, Span = 4.5, FallbackScale = 0.4, Color = Color3.fromRGB(246, 248, 252) },
 		Cormorant = { Scale = 0.42, Tint = Color3.fromRGB(90, 190, 180) },
 		Pelican = { Scale = 0.55, Tint = Color3.fromRGB(255, 225, 170) },
 	} :: { [string]: any },

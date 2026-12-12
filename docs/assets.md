@@ -497,3 +497,31 @@ mesh 127386463372025 (+ the old v1 Blender saucer 115232574083938, no longer dra
 ## Mutations (A-AI 2026-12-12, branch a/mutations)
 - Traffic cone: mesh 76473940697931, texture 123905350387616 (Studio AI `generate_mesh`, 3000 tris, one piece; prompt "bright orange traffic cone with two white reflective stripes, a few small barnacles and a strand of green seaweed on it, chunky stylized cartoon, bright colors, kid friendly") → Cone-Head Mimic (`Config.MUTATIONS.Meshes.Cone`).
 - Reused (no new upload): Big Lid chest/lid/tongue pieces (every mimic's chest + Chest Crab), Snapper legs, Clawster claw, Neon bell and tentacles, Fin fins, Soggy barnacle crust, Big Sal's barnacle trash can.
+
+## 2026-12-12 (A-AI, a/realism-1) Realism pass 1: believable dog (Blender, ours; Open Cloud, creator user 108805097)
+Script: `art/blender/scripts/real/dog.py` on the shared pipeline `art/blender/scripts/real/rlib.py` (metaball blockout,
+voxel high poly with fur flow displacement, decimated 5.5k-tri skinned low poly, Cycles CPU bakes). Manifest
+`art/blender/DogReal.json`, source `art/blender/DogReal.blend`. Model 133095517367209 (Dog + Collar + CollarTag,
+5,916 tris, 29 bones, 4 weights max); ColorMap 73107557767790 (512), NormalMap 110628430320721, RoughnessMap
+133326985784887, used through `src/shared/Looks/Dog*.model.json`. Superseded: model 83838820503320, colour v1
+103254705887617, normal 105756084921733, rough 109789605143934; the stylized dog 111029846864381 / 118112719138076.
+Brothers may want to replace: the dog's fur look (art-needed).
+Iguana (same pass): `art/blender/scripts/real/iguana.py` (green iguana from reference: tail 2/3 of length with rings,
+sprawled legs with five toes, dorsal spines, cheek shield, dewlap, beaded scale normal map, blinking lids). Manifest
+`art/blender/IguanaReal.json`, source `art/blender/IguanaReal.blend`. Model 135740008965932 (4,280 tris, 4 weights
+max, same bone names as before); ColorMap 73150090037314, NormalMap 76964391835787, RoughnessMap 85490224223451 via
+`src/shared/Looks/Iguana.model.json`. Superseded: 93620938487083 / 110480476686613.
+Dog v4 (coordinator review "reads as a greyhound or deer"): a lab/pit-mix stray, legs ~45% of the height, deeper
+chest, longer back, thicker legs and paws, neck forward and head level (a warp step in `dog.py`). Model
+137852605826724; ColorMap 91865544861644, NormalMap 94023449231692, RoughnessMap 86876332230739. Superseded: v2
+133095517367209 / 73107557767790 / 110628430320721 / 133326985784887, v3 101125754465270 / 114352087963030 /
+77321814325610 / 123400743629898.
+Gull (same pass): `art/blender/scripts/real/gull.py`, herring gull in flight (grey mantle, black tips with white
+mirrors, white trailing edge, yellow bill with red spot, pink feet tucked), 2,418 tris, bones named like the old
+Creator Store bird so `shared/BirdRig` flaps it. Model 95698561894858; ColorMap 116607004161960, NormalMap
+132458883372102, RoughnessMap 124262669679685 (`src/shared/Looks/Gull.model.json`). Manifest `art/blender/GullReal.json`.
+Mimic chest (same pass): `art/blender/scripts/real/mimic.py`, a weathered sea chest (grey-brown planks with grain
+and grooves, wet dark bottom with algae, rusted iron straps, corners, hasp and rivets, blunt teeth, wet pink tongue),
+3,776 tris in three pieces ChestBody 1,620 / ChestLid 1,656 (made shut, posed open by code) / ChestTongue 500, one
+shared 1024 map set. Model 129478528532904; ColorMap 136275559182750, NormalMap 100636777655782, RoughnessMap
+115184311505383 (`src/shared/Looks/MimicChest.model.json`). Manifest `art/blender/MimicChestReal.json`. Bake ~590 s.

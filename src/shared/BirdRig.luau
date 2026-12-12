@@ -44,6 +44,8 @@ export type Rig = {
 	clav: { Bone }, -- left, right shoulder
 	lower: { Bone }, -- left, right forearm
 	tail: Bone?,
+	axis: { Vector3 }?, -- Blender birds: each wing bone's flap axis (the body's forward line, in that bone's space)
+	sign: { number }?, -- and which way round is "down"
 }
 
 local BirdRig = {}
@@ -74,8 +76,69 @@ local function base(): MeshPart?
 	return if template then template else nil
 end
 
+-- Blender birds (realism pass a/realism-1): Config.BIRD_RIG[kind].Blender = a model in ReplicatedStorage.BlenderModels
+-- (loaded by BlenderModels, PBR SurfaceAppearance on) with the same bone names. Its bones point along the wings, so
+-- the flap turns each wing bone round the body's forward line, worked out once here; "down" is found by trying it.
+local blenderMissing: { [string]: boolean } = {}
+local function buildBlender(look: any): Rig?
+	if blenderMissing[look.Blender] then
+		return nil
+	end
+	-- the server loads it at start: wait a little the first time, then never again
+	local f = game:GetService("ReplicatedStorage"):WaitForChild("BlenderModels", 8)
+	local src = f and f:WaitForChild(look.Blender, 8)
+	local mesh = src and src:FindFirstChildWhichIsA("MeshPart", true)
+	if not mesh then
+		blenderMissing[look.Blender] = true
+	end
+	if not mesh then
+		return nil
+	end
+	local p = mesh:Clone()
+	p.Name = "Body"
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.CFrame = CFrame.new()
+	local m = Instance.new("Model")
+	m.Name = "Bird"
+	p.Parent = m
+	m.PrimaryPart = p
+	if (look.Scale or 1) ~= 1 then
+		m:ScaleTo(look.Scale)
+	end
+	local function bone(name: string): Bone
+		return p:FindFirstChild(name, true) :: Bone
+	end
+	local clav = { bone("LeftArm1_LoResClavical"), bone("RightArm1_LoResClavical") }
+	local lower = { bone("LeftArm1_LoResLowerArm"), bone("RightArm1_LoResLowerArm") }
+	local hands = { bone("LeftArm1_LoResHand"), bone("RightArm1_LoResHand") }
+	if not (clav[1] and clav[2] and lower[1] and lower[2] and hands[1] and hands[2]) then
+		return nil
+	end
+	local fwd = p.CFrame.LookVector
+	local axis, sign = {}, {}
+	for i = 1, 2 do
+		for k, b in { clav[i], lower[i] } do
+			local ax = b.WorldCFrame:VectorToObjectSpace(fwd)
+			local y0 = hands[i].TransformedWorldCFrame.Position.Y
+			b.Transform = CFrame.fromAxisAngle(ax, 0.3)
+			local y1 = hands[i].TransformedWorldCFrame.Position.Y
+			b.Transform = CFrame.identity
+			axis[(i - 1) * 2 + k] = ax
+			sign[(i - 1) * 2 + k] = if y1 < y0 then 1 else -1
+		end
+	end
+	return { model = m, body = p, clav = clav, lower = lower, tail = bone("Tail"), axis = axis, sign = sign }
+end
+
 function BirdRig.Build(kind: string): Rig?
 	local look = (Config :: any).BIRD_RIG and (Config :: any).BIRD_RIG[kind] or (Config :: any).BIRD_RIG and (Config :: any).BIRD_RIG.Gull
+	if look and look.Blender then
+		local r = buildBlender(look)
+		if r then
+			return r
+		end
+		look = { Scale = look.FallbackScale or 0.4, Color = look.Color }
+	end
 	local t = base()
 	if not (t and look) then
 		return nil
@@ -114,6 +177,14 @@ end
 -- flap -1..1: + = wings down, - = wings up. The forearm trails a little so the wing bends like a real one.
 function BirdRig.Pose(rig: Rig, flap: number)
 	local a = flap * 0.75
+	local ax, sg = rig.axis, rig.sign
+	if ax and sg then
+		for i = 1, 2 do
+			rig.clav[i].Transform = CFrame.fromAxisAngle(ax[(i - 1) * 2 + 1], sg[(i - 1) * 2 + 1] * a)
+			rig.lower[i].Transform = CFrame.fromAxisAngle(ax[(i - 1) * 2 + 2], -sg[(i - 1) * 2 + 2] * flap * 0.35)
+		end
+		return
+	end
 	local fore = CFrame.Angles(0, 0, -flap * 0.35)
 	for i = 1, 2 do
 		rig.clav[i].Transform = CFrame.Angles(0, 0, a)

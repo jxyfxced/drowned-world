@@ -26,6 +26,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local CreatureParts = require(Shared:WaitForChild("Rigs"):WaitForChild("CreatureParts"))
 local JointRig = require(script.Parent:WaitForChild("JointRig"))
+local BlenderSkin = require(script.Parent:WaitForChild("BlenderSkin"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 
 local C = Config.CREATURE_RIGS
@@ -102,7 +103,8 @@ end
 local function takeOver(rec: Rec, d: Instance)
 	if d:IsA("Highlight") then
 		d.Adornee = rec.rig.model
-	elseif d:IsA("BasePart") and d.Name ~= "Collar" then
+	elseif d:IsA("BasePart") and (d.Name ~= "Collar" or (rec.isDog and BlenderSkin.For("Dog") ~= nil)) then
+		-- the Collar block stays unless the Blender dog (which wears its own collar, BlenderSkin) is there
 		if not table.find(rec.hidden, d) then
 			table.insert(rec.hidden, d)
 			d.LocalTransparencyModifier = 1
@@ -157,6 +159,15 @@ local function add(inst: Instance, isDog: boolean)
 	local rig = JointRig.Build(key, scale, stretch)
 	if not rig then
 		return
+	end
+	if isDog then
+		-- the Blender skin's look per kind (BlenderSkin: Variant = its tint, CollarColor = its collar)
+		local kind = model:GetAttribute("Kind")
+		rig.model:SetAttribute("Variant", kind)
+		local kindRow = D.Kinds[(kind :: string?) or ""]
+		if kindRow and kindRow.Collar then
+			rig.model:SetAttribute("CollarColor", kindRow.Collar)
+		end
 	end
 	local st = model:GetAttribute("State")
 	local rec: Rec = {

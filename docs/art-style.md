@@ -61,6 +61,38 @@ across a drowned world, with spooky-fun nights. **Not** grey, gloomy realism. Th
     - **Old streets show.** Rows of street lights, power poles, road signs and boardwalk posts stick out of the water
       between places, so you can see where the roads were and which way to swim.
 
+## Realism rules (boss 2026-12-12: "a lot of stuff looks like plain toys ... I said a bit realistic")
+Creatures, enemies, items and held tools are **believable, not photo-real**: real anatomy and real surfaces in our warm,
+bright Gulf-coast palette. Rules 6 and 12 still hold for the world (chunky readable shapes, clean colour); these
+rules win for anything that moves or is held. Research: `docs/research/blender-realism.md`. Pipeline:
+`art/blender/scripts/real/rlib.py` (the dog, `real/dog.py`, is the template every later model copies).
+1. **Reference first.** 6-10 real photos per animal/object; put the measured ratios in the script header (head vs
+   body, leg length vs chest depth, tail length). Kid-friendly only by eyes ~15% bigger and soft hidden teeth,
+   never by making the body a blob. No tube limbs, no perfect spheres/cylinders: limbs taper, joints show.
+2. **One smooth skin, then detail.** Metaball blockout (muscle-like joins) -> voxel remesh high poly with scripted
+   surface detail (fur flow, scales, wood grain, dents) -> decimated low poly. Hard objects: bevelled edges, never a
+   raw box.
+3. **PBR in a SurfaceAppearance, always.** Colour (light AO multiplied in, ~45%), tangent Normal (OpenGL, baked from
+   the high poly), Roughness; Metalness only for metal. One texture set per species; kinds/mutations = a tint via
+   `SurfaceAppearance.Color` (separate instances in `Shared/Looks`, maps can't change at runtime).
+4. **Real colouring.** Countershading (darker back, paler belly), colour noise +-5-10%, one asymmetric mark (a sock,
+   a patch, a scar), a darker/glossier wet band low on anything that wades (the flood), mud in cavities, sun-faded
+   tops. Colours a bit calmer than the world: the game grade adds ~+18% saturation.
+5. **Eyes are alive.** Separate eye mesh, dark iris ring + painted catchlight (up-left), roughness ~0.05, eyelids
+   on bones that blink every 2-6 s; wet nose and tongue glossy (0.3), fur/skin matte (0.8-0.9).
+6. **Skinned, never jointed blocks.** Heat-weighted bones, max 4 influences, Root unweighted; jaw, eyelids, ears,
+   tail on their own bones. Keep every tag, attribute, hit box and weak-spot part the code uses (the look rides on
+   top).
+7. **Motion with weight** (BoneRig): stride matched to ground speed (no foot sliding), body bobs per footfall,
+   tail/ears follow late (follow-through), a gather/wind-up before every attack, idle with breathing + blinks + 1-2
+   personality habits, a hit flinch and a death. Profiles in `Config.BONE_RIG.Profiles`.
+8. **Phone budgets.** Small animal 800-2,500 tris; dog / common enemy 3,000-6,000 (one 512 map set); held tool
+   500-1,500; boss 12,000-20,000 (1024 maps). RenderFidelity Automatic, never Precise. Hero creatures cast a shadow
+   (not in LiteMode). Check tris + memory in play.
+9. **Same scale, light and detail everywhere.** Check each model in the test place at noon and at night next to an
+   approved one (the dog), from player distance (8-12 studs) and on a phone-size view. No labels or writing on
+   models.
+
 ## Our target look: "100 Days at Sea" (brother A, 2026-12-09: "look at the video of the game and its graphics, that's how I want ours")
 Studied from its trailer and 9 store pictures (our closest rival, ~16,000 players):
 - **Water:** bright, saturated ocean blue (cobalt, a little lighter near the camera) covered in white sun sparkles;

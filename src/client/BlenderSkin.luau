@@ -52,6 +52,50 @@ local function template(name: string): Model?
 	return if m and m:IsA("Model") then m else nil
 end
 
+-- Per-creature look on a fresh clone (realism pass, a/realism-1): the rig model's attribute Variant (e.g. the dog's
+-- Kind) picks def.Variants[Variant], another SurfaceAppearance in Shared.Looks (same maps, its own Color tint; maps
+-- can't change at runtime, so each tint is its own instance). Plain pieces (def.Plain, the collar and tag) show only
+-- when the rig model has attribute CollarColor, in that colour (the tag stays brass).
+local looks: Instance? = nil
+local function dress(m: Model, def: any, holder: Instance?)
+	if not def then
+		return
+	end
+	local variant = holder and holder:GetAttribute("Variant")
+	local vname = if type(variant) == "string" and def.Variants then def.Variants[variant] else nil
+	looks = looks or (ReplicatedStorage:WaitForChild("Shared"):FindFirstChild("Looks"))
+	local look = if vname and looks then looks:FindFirstChild(vname) else nil
+	local collar = holder and holder:GetAttribute("CollarColor")
+	for _, d in m:GetDescendants() do
+		if not d:IsA("MeshPart") then
+			continue
+		end
+		local plain = false
+		for _, p in def.Plain or {} do
+			if string.sub(d.Name, 1, #p) == p then
+				plain = true
+			end
+		end
+		if plain then
+			if typeof(collar) == "Color3" then
+				local tag = string.find(d.Name, "Tag") ~= nil
+				d.Color = if tag then Color3.fromRGB(214, 168, 72) else collar
+				d.Material = if tag then Enum.Material.Metal else Enum.Material.Fabric
+				d.Transparency = 0
+			else
+				d.Transparency = 1
+			end
+		elseif look and look:IsA("SurfaceAppearance") then
+			for _, old in d:GetChildren() do
+				if old:IsA("SurfaceAppearance") then
+					old:Destroy()
+				end
+			end
+			look:Clone().Parent = d
+		end
+	end
+end
+
 function BlenderSkin.For(rigKey: string): string?
 	local name = byRig[rigKey]
 	if name and template(name) then
@@ -88,7 +132,8 @@ function BlenderSkin.Attach(name: string, bodyPart: BasePart, bodyCF: CFrame, ro
 			d.Anchored = false
 			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
 			d.Massless = true
-			d.CastShadow = false
+			-- def.Shadow: the believable (realism pass) models cast a shadow that grounds them; not in LiteMode
+			d.CastShadow = (B :: any)[name].Shadow == true and workspace:GetAttribute("LiteMode") ~= true
 			if d:IsA("MeshPart") then
 				table.insert(parts, d)
 			end
@@ -101,8 +146,9 @@ function BlenderSkin.Attach(name: string, bodyPart: BasePart, bodyCF: CFrame, ro
 		end
 	end
 	m.Name = name .. "Skin"
-	m.Parent = bodyPart.Parent
 	local def = (B :: any)[name]
+	dress(m, def, bodyPart.Parent)
+	m.Parent = bodyPart.Parent
 	local rig = BoneRig.new(m, def and def.Profile)
 	if rig then
 		BoneRig.Track(rig)
@@ -152,6 +198,7 @@ function BlenderSkin.Drive(skin: Skin, state: string, t: number, params: any, ro
 	end
 	BoneRig.SetState(rig, s)
 	BoneRig.SetLook(rig, lookTarget(rootCF, params.lookYaw))
+	BoneRig.SetSpeed(rig, params.speed or 0)
 end
 
 function BlenderSkin.SetAngry(skin: Skin, on: boolean)

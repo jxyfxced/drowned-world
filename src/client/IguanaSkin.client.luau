@@ -166,6 +166,7 @@ if B.Enabled and (B :: any).Iguana and S.Enabled then
 			local rig = rec.rig
 			if rig then
 				BoneRig.SetState(rig, stateOf(rec, now))
+				BoneRig.SetSpeed(rig, rec.speed) -- stride matches ground speed (no foot sliding)
 			end
 		end
 	end)

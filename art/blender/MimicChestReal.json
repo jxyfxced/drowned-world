@@ -1,0 +1,48 @@
+{
+ "name": "MimicChest",
+ "version": "realism-1",
+ "meshes": {
+  "ChestBody": 1620,
+  "ChestLid": 1656,
+  "ChestTongue": 500
+ },
+ "tris_total": 3776,
+ "centres_fbx": {
+  "ChestBody": [
+   0.0,
+   0.54,
+   0.0
+  ],
+  "ChestLid": [
+   0.0,
+   1.319,
+   -0.016
+  ],
+  "ChestTongue": [
+   -0.001,
+   0.883,
+   -0.608
+  ]
+ },
+ "hinge_fbx": [
+  0.0,
+  1.1,
+  0.65
+ ],
+ "lid_made": "shut (0 deg)",
+ "times_s": {
+  "lo shapes": 1.0,
+  "hi shapes": 11.9,
+  "detail": 21.2,
+  "paint": 28.6,
+  "uv": 42.4,
+  "bake MimicChest_Normal_full.png": 95.0,
+  "bake MimicChest_AO_full.png": 211.8,
+  "bake MimicChest_Col_full.png": 399.6,
+  "bake MimicChest_Rough_full.png": 553.9,
+  "maps": 554.5,
+  "bake": 554.5,
+  "export": 555.8
+ },
+ "script": "art/blender/scripts/real/mimic.py (+ rlib.py)"
+}

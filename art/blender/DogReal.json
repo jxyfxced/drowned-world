@@ -1,0 +1,286 @@
+{
+ "name": "Dog",
+ "version": "realism-1",
+ "script": "art/blender/scripts/real/dog.py (+ rlib.py)",
+ "size_studs": {
+  "length_nose_to_tail_tip": 4.64,
+  "height": 2.44
+ },
+ "meshes": {
+  "Dog": 5472,
+  "Collar": 336,
+  "CollarTag": 44
+ },
+ "tris_total": 5852,
+ "max_influences": 4,
+ "unweighted_verts": 0,
+ "maps": {
+  "color": "Dog_Color.png",
+  "normal": "Dog_Normal.png (OpenGL tangent)",
+  "roughness": "Dog_Rough.png",
+  "size": 512
+ },
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Hips",
+   "parent": "Root",
+   "head": [
+    0.0,
+    1.68,
+    0.935
+   ]
+  },
+  {
+   "name": "Spine",
+   "parent": "Hips",
+   "head": [
+    0.0,
+    1.71,
+    0.22
+   ]
+  },
+  {
+   "name": "Chest",
+   "parent": "Spine",
+   "head": [
+    0.0,
+    1.75,
+    -0.495
+   ]
+  },
+  {
+   "name": "Neck",
+   "parent": "Chest",
+   "head": [
+    0.0,
+    1.78,
+    -1.045
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Neck",
+   "head": [
+    0.0,
+    2.135,
+    -1.717
+   ]
+  },
+  {
+   "name": "Jaw",
+   "parent": "Head",
+   "head": [
+    0.0,
+    2.01,
+    -1.98
+   ]
+  },
+  {
+   "name": "Ear_L",
+   "parent": "Head",
+   "head": [
+    -0.22,
+    2.37,
+    -1.8
+   ]
+  },
+  {
+   "name": "Ear_R",
+   "parent": "Head",
+   "head": [
+    0.22,
+    2.37,
+    -1.8
+   ]
+  },
+  {
+   "name": "Lid_L",
+   "parent": "Head",
+   "head": [
+    -0.122,
+    2.265,
+    -2.145
+   ]
+  },
+  {
+   "name": "Lid_R",
+   "parent": "Head",
+   "head": [
+    0.122,
+    2.265,
+    -2.145
+   ]
+  },
+  {
+   "name": "Leg_FL_Upper",
+   "parent": "Chest",
+   "head": [
+    -0.205,
+    1.35,
+    -0.946
+   ]
+  },
+  {
+   "name": "Leg_FL_Lower",
+   "parent": "Leg_FL_Upper",
+   "head": [
+    -0.205,
+    0.855,
+    -1.023
+   ]
+  },
+  {
+   "name": "Leg_FL_Foot",
+   "parent": "Leg_FL_Lower",
+   "head": [
+    -0.205,
+    0.266,
+    -1.067
+   ]
+  },
+  {
+   "name": "Leg_BL_Upper",
+   "parent": "Hips",
+   "head": [
+    -0.215,
+    1.51,
+    1.012
+   ]
+  },
+  {
+   "name": "Leg_BL_Lower",
+   "parent": "Leg_BL_Upper",
+   "head": [
+    -0.215,
+    0.917,
+    0.748
+   ]
+  },
+  {
+   "name": "Leg_BL_Foot",
+   "parent": "Leg_BL_Lower",
+   "head": [
+    -0.215,
+    0.421,
+    1.2
+   ]
+  },
+  {
+   "name": "Leg_FR_Upper",
+   "parent": "Chest",
+   "head": [
+    0.205,
+    1.35,
+    -0.946
+   ]
+  },
+  {
+   "name": "Leg_FR_Lower",
+   "parent": "Leg_FR_Upper",
+   "head": [
+    0.205,
+    0.855,
+    -1.023
+   ]
+  },
+  {
+   "name": "Leg_FR_Foot",
+   "parent": "Leg_FR_Lower",
+   "head": [
+    0.205,
+    0.266,
+    -1.067
+   ]
+  },
+  {
+   "name": "Leg_BR_Upper",
+   "parent": "Hips",
+   "head": [
+    0.215,
+    1.51,
+    1.012
+   ]
+  },
+  {
+   "name": "Leg_BR_Lower",
+   "parent": "Leg_BR_Upper",
+   "head": [
+    0.215,
+    0.917,
+    0.748
+   ]
+  },
+  {
+   "name": "Leg_BR_Foot",
+   "parent": "Leg_BR_Lower",
+   "head": [
+    0.215,
+    0.421,
+    1.2
+   ]
+  },
+  {
+   "name": "Tail1",
+   "parent": "Hips",
+   "head": [
+    0.0,
+    1.83,
+    1.32
+   ]
+  },
+  {
+   "name": "Tail2",
+   "parent": "Tail1",
+   "head": [
+    0.0,
+    1.75,
+    1.62
+   ]
+  },
+  {
+   "name": "Tail3",
+   "parent": "Tail2",
+   "head": [
+    0.0,
+    1.53,
+    1.86
+   ]
+  },
+  {
+   "name": "Tail4",
+   "parent": "Tail3",
+   "head": [
+    0.0,
+    1.21,
+    2.0
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "metaballs": 0.6,
+  "parts": 0.7,
+  "remesh": 3.1,
+  "fur detail": 5.1,
+  "paint": 7.5,
+  "warp": 7.6,
+  "rig": 8.9,
+  "uv": 15.6,
+  "bake Dog_Normal_full.png": 21.5,
+  "bake Dog_AO_full.png": 56.3,
+  "bake Dog_Col_full.png": 66.5,
+  "bake Dog_Rough_full.png": 76.8,
+  "maps": 77.3,
+  "collar (R=0.327)": 77.6,
+  "export Dog.fbx": 78.2
+ }
+}

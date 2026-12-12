@@ -150,10 +150,12 @@ end
 local CH_BODY, CH_LID, CH_TONGUE = blPiece("body"), blPiece("lid"), blPiece("tongue")
 
 type Chest = {
-	parts: { Part },
-	body: Part,
-	lid: Part,
-	tongue: Part,
+	parts: { BasePart },
+	body: BasePart,
+	lid: BasePart,
+	tongue: BasePart,
+	lidRest: number, -- degrees the lid mesh was made open (Big Lid's pieces: LID_REST; the Blender chest: 0, made shut)
+	tongueRot: CFrame,
 	eyes: { Eye },
 	bodyCentre: Vector3,
 	bodySize: Vector3,
@@ -167,7 +169,65 @@ type Chest = {
 	nextClank: number,
 }
 
+-- The realistic chest (realism pass a/realism-1; Config.MIMIC_LIFE.Blender): weathered planks, rusted iron straps,
+-- a wet tongue; three rigid MeshParts (ChestBody, ChestLid made shut, ChestTongue) with one PBR SurfaceAppearance,
+-- loaded by BlenderModels. Same life as before: this only swaps the pieces.
+local function blenderChest(parent: Instance, width: number): Chest?
+	local spec = (L :: any).Blender
+	local f = spec and ReplicatedStorage:FindFirstChild("BlenderModels")
+	local tm = f and f:FindFirstChild(spec.Model)
+	local tb = tm and tm:FindFirstChild("ChestBody", true)
+	local tl = tm and tm:FindFirstChild("ChestLid", true)
+	local tt = tm and tm:FindFirstChild("ChestTongue", true)
+	if not (tb and tl and tt and tb:IsA("BasePart") and tl:IsA("BasePart") and tt:IsA("BasePart")) then
+		return nil
+	end
+	local s = width / tb.Size.X
+	local function take(src: BasePart): BasePart
+		local p = src:Clone()
+		p.Anchored = true
+		p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+		p.CastShadow = true
+		p.Massless = true
+		p.Size = src.Size * s
+		p.Parent = parent
+		return p
+	end
+	local body, lid, tongue = take(tb), take(tl), take(tt)
+	local bodyCentre = tb.Position * s
+	local bodySize = tb.Size * s
+	local mouth = spec.Mouth * s
+	local eyes = { makeEye(parent, bodySize.X * 0.15, spec.EyeWhite), makeEye(parent, bodySize.X * 0.15, spec.EyeWhite) }
+	for _, e in eyes do
+		e.white.Reflectance = 0.12 -- wet
+		e.pupil.Color = spec.Pupil
+	end
+	return {
+		parts = { body, lid, tongue, eyes[1].white, eyes[1].pupil, eyes[2].white, eyes[2].pupil },
+		body = body,
+		lid = lid,
+		tongue = tongue,
+		lidRest = 0,
+		tongueRot = tt.CFrame.Rotation,
+		eyes = eyes,
+		bodyCentre = bodyCentre,
+		bodySize = bodySize,
+		hinge = spec.Hinge * s,
+		mouth = mouth,
+		restBody = CFrame.new(bodyCentre) * tb.CFrame.Rotation,
+		restLid = CFrame.new(tl.Position * s) * tl.CFrame.Rotation,
+		tongueOff = tt.Position * s - mouth,
+		angle = L.MinOpen,
+		vel = 0,
+		nextClank = os.clock() + rng:NextNumber(0.3, 1.5),
+	}
+end
+
 local function makeChest(parent: Instance, width: number): Chest
+	local real = blenderChest(parent, width)
+	if real then
+		return real
+	end
 	local s = width / CH_BODY.Size.X
 	local function fromBottom(v: Vector3): Vector3
 		return (v + Vector3.new(0, BL.Size.Y / 2, 0)) * s
@@ -190,6 +250,8 @@ local function makeChest(parent: Instance, width: number): Chest
 		body = body,
 		lid = lid,
 		tongue = tongue,
+		lidRest = LID_REST,
+		tongueRot = CFrame.identity,
 		eyes = eyes,
 		bodyCentre = bodyCentre,
 		bodySize = bodySize,
@@ -238,11 +300,11 @@ local function poseChest(ch: Chest, home: CFrame, t: number, dt: number, moving:
 	table.insert(parts, ch.body)
 	table.insert(cfs, home * ch.restBody)
 	table.insert(parts, ch.lid)
-	table.insert(cfs, hingeCF * CFrame.Angles(math.rad(open - LID_REST), 0, 0) * CFrame.new(-ch.hinge) * ch.restLid)
+	table.insert(cfs, hingeCF * CFrame.Angles(math.rad(open - ch.lidRest), 0, 0) * CFrame.new(-ch.hinge) * ch.restLid)
 	-- the tongue lolls out over the front, flaps a little more when the lid pops
 	local flap = math.sin(t * 3.1) * 0.12 + math.rad(open - L.MinOpen) * 0.35
 	table.insert(parts, ch.tongue)
-	table.insert(cfs, home * CFrame.new(ch.mouth) * CFrame.Angles(flap, math.sin(t * 1.7) * 0.15, 0) * CFrame.new(ch.tongueOff))
+	table.insert(cfs, home * CFrame.new(ch.mouth) * CFrame.Angles(flap, math.sin(t * 1.7) * 0.15, 0) * CFrame.new(ch.tongueOff) * ch.tongueRot)
 	-- the eyes peek out of the gap under the lid (they ride up a little with it)
 	local lift = math.rad(open) * 0.45
 	for i, e in ch.eyes do

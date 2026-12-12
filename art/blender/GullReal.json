@@ -1,0 +1,205 @@
+{
+ "name": "Gull",
+ "version": "realism-1",
+ "meshes": {
+  "Gull": 2418
+ },
+ "tris_total": 2418,
+ "max_influences": 3,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Body",
+   "parent": "Root",
+   "head": [
+    0.0,
+    0.0,
+    0.3
+   ]
+  },
+  {
+   "name": "Neck",
+   "parent": "Body",
+   "head": [
+    0.0,
+    0.04,
+    -0.36
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Neck",
+   "head": [
+    0.0,
+    0.12,
+    -0.56
+   ]
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "head": [
+    0.0,
+    0.02,
+    0.36
+   ]
+  },
+  {
+   "name": "LeftArm1_LoResClavical",
+   "parent": "Body",
+   "head": [
+    -0.12,
+    0.06,
+    -0.1
+   ]
+  },
+  {
+   "name": "LeftArm1_LoResUpperArm",
+   "parent": "LeftArm1_LoResClavical",
+   "head": [
+    -0.28,
+    0.072,
+    -0.1
+   ]
+  },
+  {
+   "name": "LeftArm1_LoResLowerArm",
+   "parent": "LeftArm1_LoResUpperArm",
+   "head": [
+    -0.9,
+    0.112,
+    -0.1
+   ]
+  },
+  {
+   "name": "LeftArm1_LoResHand",
+   "parent": "LeftArm1_LoResLowerArm",
+   "head": [
+    -1.58,
+    0.089,
+    -0.054
+   ]
+  },
+  {
+   "name": "LeftLeg1_LoResUpperLeg",
+   "parent": "Body",
+   "head": [
+    -0.06,
+    -0.06,
+    0.1
+   ]
+  },
+  {
+   "name": "LeftLeg1_LoResLowerLeg",
+   "parent": "LeftLeg1_LoResUpperLeg",
+   "head": [
+    -0.05,
+    -0.1,
+    0.22
+   ]
+  },
+  {
+   "name": "LeftLeg1_LoResFoot",
+   "parent": "LeftLeg1_LoResLowerLeg",
+   "head": [
+    -0.055,
+    -0.11,
+    0.38
+   ]
+  },
+  {
+   "name": "RightArm1_LoResClavical",
+   "parent": "Body",
+   "head": [
+    0.12,
+    0.06,
+    -0.1
+   ]
+  },
+  {
+   "name": "RightArm1_LoResUpperArm",
+   "parent": "RightArm1_LoResClavical",
+   "head": [
+    0.28,
+    0.072,
+    -0.1
+   ]
+  },
+  {
+   "name": "RightArm1_LoResLowerArm",
+   "parent": "RightArm1_LoResUpperArm",
+   "head": [
+    0.9,
+    0.112,
+    -0.1
+   ]
+  },
+  {
+   "name": "RightArm1_LoResHand",
+   "parent": "RightArm1_LoResLowerArm",
+   "head": [
+    1.58,
+    0.089,
+    -0.054
+   ]
+  },
+  {
+   "name": "RightLeg1_LoResUpperLeg",
+   "parent": "Body",
+   "head": [
+    0.06,
+    -0.06,
+    0.1
+   ]
+  },
+  {
+   "name": "RightLeg1_LoResLowerLeg",
+   "parent": "RightLeg1_LoResUpperLeg",
+   "head": [
+    0.05,
+    -0.1,
+    0.22
+   ]
+  },
+  {
+   "name": "RightLeg1_LoResFoot",
+   "parent": "RightLeg1_LoResLowerLeg",
+   "head": [
+    0.055,
+    -0.11,
+    0.38
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "metaballs": 0.3,
+  "parts": 0.3,
+  "detail": 1.5,
+  "paint": 2.4,
+  "rig": 2.6,
+  "uv": 6.9,
+  "bake Gull_Normal_full.png": 12.8,
+  "bake Gull_AO_full.png": 47.3,
+  "bake Gull_Col_full.png": 54.7,
+  "bake Gull_Rough_full.png": 61.6,
+  "maps": 62.1,
+  "export Gull.fbx": 62.6
+ },
+ "script": "art/blender/scripts/real/gull.py (+ rlib.py)",
+ "unweighted_verts": 0,
+ "texture": 512,
+ "size_studs": [
+  4.5,
+  1.79,
+  0.46
+ ]
+}
