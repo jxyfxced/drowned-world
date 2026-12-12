@@ -6,6 +6,7 @@
 -- character's physics belong to your client, so the fling happens here. Damage was already done on the server.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local EdgeWarn = require(script.Parent:WaitForChild("EdgeWarn"))
@@ -48,6 +49,197 @@ end
 
 local boatConn: RBXScriptConnection? = nil
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local PadMap = require(script.Parent:WaitForChild("PadMap"))
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local ContextActionService = game:GetService("ContextActionService")
+local TweenService = game:GetService("TweenService")
+local seatEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BoatSeat") :: RemoteEvent
+local SWAP = Config.BOAT_SEAT_SWAP
+
+-- Seat swap (Config.BOAT_SEAT_SWAP, brother A "seat switching while driving"): a seat-with-arrows button left of the
+-- card / speed gauge (PC, controller; its key under it), the 🪑↔️ button above jump on phones (MobileHud, HudBus
+-- action "BoatSeat"). It asks the server for the next free seat by number; BoatService checks and moves you.
+local swapButton = Instance.new("TextButton")
+swapButton.Name = "SeatSwap"
+swapButton.AnchorPoint = Vector2.new(0.5, 1)
+local SWAP_POS = UDim2.new(0.5, -196, 1, -102) -- left of the 300-wide card and the speed gauge, same height
+swapButton.Position = SWAP_POS
+swapButton.Size = UDim2.fromOffset(54, 54)
+swapButton.Text = "🪑↔️"
+swapButton.TextSize = 22
+swapButton.Font = Enum.Font.FredokaOne
+swapButton.AutoButtonColor = true
+swapButton.Parent = gui
+UiTheme.Gloss(swapButton, UiTheme.KINDS.info[1], UiTheme.KINDS.info[2])
+UiTheme.Outline(swapButton, UiTheme.KINDS.info[3], 3)
+local swapCorner = Instance.new("UICorner")
+swapCorner.CornerRadius = UDim.new(0.5, 0)
+swapCorner.Parent = swapButton
+local swapPop = Instance.new("UIScale")
+swapPop.Parent = swapButton
+local swapKey = Instance.new("TextLabel") -- the key, like the boost button's chip
+swapKey.Name = "Key"
+swapKey.AnchorPoint = Vector2.new(0.5, 0)
+swapKey.Position = UDim2.new(0.5, 0, 1, -8)
+swapKey.Size = UDim2.fromOffset(30, 18)
+swapKey.BackgroundColor3 = Color3.new(1, 1, 1)
+swapKey.TextColor3 = UiTheme.INK
+swapKey.Font = Enum.Font.FredokaOne
+swapKey.TextScaled = true
+swapKey.ZIndex = 3
+swapKey.Parent = swapButton
+local keyCorner = Instance.new("UICorner")
+keyCorner.CornerRadius = UDim.new(0, 6)
+keyCorner.Parent = swapKey
+local keyStroke = Instance.new("UIStroke")
+keyStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+keyStroke.Color = UiTheme.INK
+keyStroke.Thickness = 2
+keyStroke.Parent = swapKey
+
+local function swapLook()
+	-- phones press MobileHud's button instead; the key follows the device in use
+	swapButton.Visible = not HudBus.IsTouch()
+	if HudBus.IsGamepad() then
+		local label = PadMap.Label(SWAP.Pad)
+		swapKey.Text = if label.Text ~= "" then label.Text else "←"
+		swapKey.TextColor3 = label.Color or UiTheme.INK
+	else
+		swapKey.Text = UserInputService:GetStringForKeyCode(SWAP.Key)
+		swapKey.TextColor3 = UiTheme.INK
+	end
+end
+
+-- The seats of a boat in the server's order: 1 = the wheel, then Seat1, Seat2, ... (BoatService.seatList).
+local function seatList(m: Instance): { BasePart }
+	local list: { BasePart } = {}
+	local driver = m:FindFirstChild("DriverSeat")
+	if driver and driver:IsA("VehicleSeat") then
+		table.insert(list, driver)
+	end
+	local i = 1
+	while true do
+		local s = m:FindFirstChild(`Seat{i}`)
+		if not (s and s:IsA("Seat")) then
+			break
+		end
+		table.insert(list, s)
+		i += 1
+	end
+	return list
+end
+
+local function occupied(s: BasePart): boolean
+	return (s :: any).Occupant ~= nil
+end
+
+local swapAt = 0
+local function trySwap()
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then
+		return
+	end
+	local seat = hum.SeatPart
+	local boat = seat and seat.Parent
+	if not seat or not boat or boat:GetAttribute("Boat") == nil then
+		return
+	end
+	if os.clock() - swapAt < SWAP.Cooldown then
+		return
+	end
+	-- the next free seat after mine, round the boat
+	local list = seatList(boat)
+	local mine = table.find(list, seat) or 0
+	for step = 1, #list - 1 do
+		local i = (mine + step - 1) % #list + 1
+		if not occupied(list[i]) then
+			swapAt = os.clock()
+			seatEvent:FireServer(i)
+			swapPop.Scale = 1.25
+			TweenService:Create(swapPop, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			return
+		end
+	end
+	-- every seat taken: a little shake says "no"
+	local base = SWAP_POS -- not the live Position: a 2nd press mid-shake would keep the offset
+	local t = TweenService:Create(swapButton, TweenInfo.new(0.05, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3, true), { Position = base + UDim2.fromOffset(4, 0) })
+	t:Play()
+	t.Completed:Once(function()
+		swapButton.Position = base
+	end)
+end
+
+swapButton.Activated:Connect(trySwap)
+HudBus.RegisterAction("BoatSeat", function(down: boolean)
+	if down then
+		trySwap()
+	end
+end)
+
+local swapBound = false
+local function bindSwap(on: boolean)
+	if on == swapBound then
+		return
+	end
+	swapBound = on
+	HudBus.SetState("BoatSeats", on) -- MobileHud shows its 🪑↔️ button
+	if on then
+		ContextActionService:BindActionAtPriority("BoatSeatSwap", function(_, state: Enum.UserInputState)
+			if state == Enum.UserInputState.Begin then
+				trySwap()
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value + 100, SWAP.Key, SWAP.Pad)
+	else
+		ContextActionService:UnbindAction("BoatSeatSwap")
+	end
+end
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(swapLook)
+
+-- While you sit in a boat its own Drive / Ride prompts stay off on your screen: an empty seat's prompt sat right next
+-- to you, over your character (brother A: "Ride button must not cover the player"); the swap button does that job.
+local quietBoat: Instance? = nil
+local quietConns: { RBXScriptConnection } = {}
+local function boatPrompts(m: Instance): { ProximityPrompt }
+	local list: { ProximityPrompt } = {}
+	for _, s in m:GetChildren() do
+		for _, name in { "DrivePrompt", "RidePrompt" } do
+			local p = s:FindFirstChild(name)
+			if p and p:IsA("ProximityPrompt") then
+				table.insert(list, p)
+			end
+		end
+	end
+	return list
+end
+local function quiet(m: Instance?)
+	if m == quietBoat then
+		return
+	end
+	for _, c in quietConns do
+		c:Disconnect()
+	end
+	table.clear(quietConns)
+	local old = quietBoat
+	if old and old.Parent then
+		for _, p in boatPrompts(old) do
+			local s = p.Parent
+			p.Enabled = s ~= nil and s:IsA("BasePart") and not occupied(s) -- back to what the server says
+		end
+	end
+	quietBoat = m
+	if m then
+		for _, p in boatPrompts(m) do
+			p.Enabled = false
+			table.insert(quietConns, p:GetPropertyChangedSignal("Enabled"):Connect(function()
+				if p.Enabled then
+					p.Enabled = false -- the server opened it (someone got out): still off for me while I sit here
+				end
+			end))
+		end
+	end
+end
 local driveTrack: AnimationTrack? = nil
 local loaded: { [Animator]: AnimationTrack } = {}
 local hintToken = 0
@@ -57,11 +249,19 @@ driveAnim.AnimationId = Config.BOAT_DRIVE_ANIM
 local function watch(char: Model)
 	slowCue(false) -- a new body: not in a boat any more
 	local hum = char:WaitForChild("Humanoid") :: Humanoid
+	quiet(nil) -- a new body: nothing left switched off from the last one
+	bindSwap(false)
+	gui.Enabled = false
 	hum:GetPropertyChangedSignal("SeatPart"):Connect(function()
 		local seat = hum.SeatPart
 		local boat = seat and seat.Parent
 		local inBoat = boat ~= nil and boat:GetAttribute("Boat") ~= nil
 		gui.Enabled = inBoat
+		quiet(if inBoat then boat else nil)
+		bindSwap(inBoat)
+		if inBoat then
+			swapLook()
+		end
 		if boatConn then
 			boatConn:Disconnect()
 			boatConn = nil

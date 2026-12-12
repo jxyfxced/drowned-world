@@ -60,6 +60,9 @@ local NORMAL: { Action } = {
 	{ Name = "Gull", Text = "🐦\nGull", Action = "Pet" }, -- no Build button: hold a piece stack in the tool bar (Toolbar.client.luau)
 	-- Driving a boat with a boost (HudBus state "BoatBoost", BoatHud.client.luau): this takes the main button's spot
 	{ Name = "Boost", Text = "🔥", Action = "BoatBoost" },
+	-- In a boat (HudBus state "BoatSeats", Boat.client.luau): move to the next free seat. On the small arc above jump,
+	-- clear of the 🔥 button and the speed gauge.
+	{ Name = "Seat", Text = "🪑\n↔️", Action = "BoatSeat" },
 }
 local BUILDING: { Action } = {
 	{ Name = "Place", Text = "Place", Action = "BuildPlace" },
@@ -279,6 +282,7 @@ local function layout()
 	local main = buttons.Main
 	main.Visible = false
 	local driving = not building and HudBus.GetState("BoatBoost") == true -- at the wheel of a boat with a boost
+	local seated = not building and HudBus.GetState("BoatSeats") == true -- sitting in a boat (any seat)
 	for _, info in list do
 		local ok = true
 		if info.Name == "Boost" then
@@ -315,7 +319,9 @@ local function layout()
 			end
 			ok = false -- placed by hand, not on the arc
 		elseif info.Name == "Run" then
-			ok = Config.SPRINT ~= nil and Config.SPRINT.Enabled and not driving -- no running at the wheel
+			ok = Config.SPRINT ~= nil and Config.SPRINT.Enabled and not driving and not seated -- no running in a boat
+		elseif info.Name == "Seat" then
+			ok = seated
 		elseif info.Name == "Gull" then
 			ok = player:GetAttribute("HasPet") == true
 		elseif info.Name == "Grab" then
@@ -477,7 +483,7 @@ HudBus.StateChanged:Connect(function(key: string)
 	end
 	if key == "Building" or key == "Tool" then
 		refresh()
-	elseif key == "BoatBoost" then
+	elseif key == "BoatBoost" or key == "BoatSeats" then
 		layout()
 	elseif key == "FishState" or key == "GrabNear" or key == "IguanaNear" or key == "DogNear" or key == "BirdNear" or key == "HunterNear" or key == "MutantNear" then
 		updateFishText()
