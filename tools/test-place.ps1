@@ -15,4 +15,5 @@ for ($i = 0; $i -lt 90; $i++) {
   Start-Sleep 1
 }
 Start-Sleep 12
+& (Join-Path $PSScriptRoot 'show-test-window.ps1') -Title 'test-cut.rbxlx' # full screen on the left display
 'ready'

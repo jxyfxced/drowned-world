@@ -43,7 +43,7 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
   from `dev`.
 - **Test in Studio yourself:** `powershell -NoProfile -File tools/test-place.ps1` (from your worktree) builds
   `test-cut.rbxlx` with a SpawnLocation and no intro movie and opens it (~25 s; `-Close` closes it); then playtest with Studio MCP (start/stop play, run checks on Server/Client,
-  screenshot, console). Close only that test window afterwards. Code is never edited inside the real
+  screenshot, console). Every test window goes full screen on the left display: `tools/show-test-window.ps1 -Title <file>` (brother A, 2026-12-12). Close only that test window afterwards. Code is never edited inside the real
   place: scripts only come from git through Rojo.
 - **Try the game out as you go (brother A, 2026-12-09):** checks by script are not enough. After every task, play it
   like a player in the test place: move the character (Studio MCP character_navigation / user_keyboard_input /
