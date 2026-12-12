@@ -797,7 +797,7 @@ local function buildAidRoom(b: Builder, raft: Model, withRoof: boolean): (BasePa
 	-- the aid stencil over the door: an orange square with a white cross-band (no words)
 	part(b, "Sign", Vector3.new(3, 1.6, 0.2), CFrame.new(0, 7.2, -0.25), AID_ORANGE, Enum.Material.SmoothPlastic)
 	part(b, "Sign", Vector3.new(0.5, 1.6, 0.25), CFrame.new(0, 7.2, -0.27), WHITE, Enum.Material.SmoothPlastic)
-	local gate = part(b, "Gate", Vector3.new(12, 6.2, 0.4), CFrame.new(0, 3.1, 0), Color3.fromRGB(160, 170, 175), Enum.Material.CorrugatedPlate, true)
+	local gate = part(b, "Gate", Vector3.new(12, 6.2, 0.4), CFrame.new(0, 3.1, 0), Color3.fromRGB(160, 170, 175), Enum.Material.DiamondPlate, true)
 	local chain = {
 		part(b, "Chain", Vector3.new(0.3, 0.3, 5), CFrame.new(0, 1.6, -0.5) * CFrame.Angles(0, math.rad(90), math.rad(25)), Color3.fromRGB(90, 90, 95), Enum.Material.DiamondPlate),
 		part(b, "Lock", Vector3.new(0.9, 1.1, 0.5), CFrame.new(0, 1.1, -0.6), Color3.fromRGB(230, 190, 40), Enum.Material.Metal),
