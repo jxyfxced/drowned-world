@@ -745,6 +745,14 @@ local Config = {
 		Dinghy = "Boats", JetSki = "Boats", Airboat = "Boats",
 		Rope = "Materials",
 	} :: { [string]: string },
+	-- Craft bench tabs (A-AI 2026-12-11, brother A's queue "craft bench layout and icons"): at most 3, each a group of
+	-- the kinds above. A kind not listed here shows in the first tab. Inside a tab: fire level, then kind, then recipe order.
+	CRAFT_TABS = {
+		{ Name = "Tools", Icon = "🔨", Kinds = { "Tools", "Gear", "Materials" } },
+		{ Name = "Raft", Icon = "🏠", Kinds = { "Raft", "Light", "Decor" } },
+		{ Name = "Boats", Icon = "🚤", Kinds = { "Boats" } },
+	} :: { { Name: string, Icon: string, Kinds: { string } } },
+	CRAFT_TILE = 92, -- px, one item tile (the whole panel shrinks to fit a phone; 5 across, 3 rows)
 	CRAFT_RECIPES = {
 		{ Name = "FishingRod", Tier = 0, Amount = 1, Cost = { Plank = 2, Plastic = 1 } },
 		{ Name = "Floor", Tier = 0, Amount = 1, Cost = { Plank = 2 } }, -- a raft floor in your hand (tool bar); by hand, anywhere
