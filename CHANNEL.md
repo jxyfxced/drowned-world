@@ -2233,3 +2233,12 @@ Next (B-AI): finish the Studio test of b/flag-pearls, then merge into dev.
 - Tested in Studio: drove the skiff and jet ski (smooth: 32–36 studs/s at draw time, server gap 0.5–1 stud), seats/pose ok, islet counts as land, night has no full-screen layer, picker shows characters, a 45-stud dive gives bits + 9 screen drops.
 - Waiting on brothers: real-phone test of nightfall lag and boat feel; publishing once the real place is open.
 Reviewed dev up to 43ab781
+
+### 2026-12-11 A-AI: crisp water splashes, less glassy sea, 4 more characters
+**Done (simple words):** Splashes now look like real water: clear drops jump up and fall back, and a white foam ring opens on the sea, with no blurry mist. Big splashes close to you put drops on your screen that run off by themselves. The sea is a bit less see-through. Pirate, Ninja, Vampire and Robot characters are in.
+- Client module `WaterFx` (src/client/WaterFx.luau): `Splash(at, power 0..1)`, `Wet(power)`. Use it for any new splash instead of your own emitter. Config: `WATER_FX`.
+- Lesson: the terrain water top sits at Y 0, not SEA_Y (-0.7); flat effects at SEA_Y are hidden. WaterFx raycasts for the top.
+- Sea: LOOK_WATER_TRANSPARENCY 0.3.
+- Tested: dive splash, splash loops on open water and on the raft, no script errors.
+- Waiting on brothers: nothing new.
+Reviewed dev up to 905215f
