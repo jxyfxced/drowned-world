@@ -41,6 +41,24 @@ BossVoices.Bosses = {
 			Taunt = { "Phew! Hot day for this.", "That all you got?", "Come on, come on!", "I've fixed tougher leaks than you." },
 		},
 	},
+	-- Neon (story.md "Neon, the jelly on the mall sign"): a jelly can't talk; the mall's old speaker on the sign still
+	-- plays its shop announcements, crackling in time with the jelly's glow. A bright mall host voice.
+	Neon = {
+		Name = "Mall Speaker",
+		VoiceId = "11",
+		Pitch = 3,
+		Speed = 1.05,
+		Grunt = "",
+		Lines = {
+			Wake = { "Attention shoppers! The mall is... OPEN!", "Welcome to Sunny Bay Mall! Please... stay... forever.", "Ding dong! Lights on, everybody!", "Do not touch the display. It bites." },
+			Attack = { "Flash sale!", "Everything must glow!", "Lights, please!", "Bzzzt! Price check!" },
+			Hurt = { "Cleanup on aisle three!", "Ow! No refunds!", "Bzzt... ouch!" },
+			Low = { "The mall is... closing soon...", "Lights... dimming...", "Last call, shoppers..." },
+			Angry = { "Store manager to the sign! NOW!", "Super sale! Everything is ZAP!", "Overtime hours, everybody!" },
+			Beaten = { "Thank you for shopping. Swim safe!", "The mall is now closed. Goodnight.", "Lights off. Going home..." },
+			PlayerDown = { "Shopper down!", "Lost child at the front desk!", "Bzzt. Please stay calm." },
+		},
+	},
 	Shellback = {
 		Name = "Shellback",
 		VoiceId = "9",

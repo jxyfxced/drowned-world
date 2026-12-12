@@ -40,6 +40,12 @@ local function bosses(): { { kind: string, at: Vector3 } }
 			table.insert(out, { kind = "BigSal", at = m:GetPivot().Position })
 		end
 	end
+	local neon = workspace:FindFirstChild("NeonBoss") -- Neon's sign under the water by the mall (NeonService)
+	for _, m in if neon and B.Neon then neon:GetChildren() else {} do
+		if m:IsA("Model") and m:GetAttribute("State") ~= "Won" then
+			table.insert(out, { kind = "Neon", at = m:GetPivot().Position })
+		end
+	end
 	local sets = workspace:FindFirstChild("SetPieces")
 	for _, m in if sets then sets:GetChildren() else {} do
 		local id = m:GetAttribute("BossId")

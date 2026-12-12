@@ -220,6 +220,7 @@ Tags: Model `Place` (`Title` "Sunny Bay Mall", `Icon` "mall", `Hidden` false, `A
 | `Roof` (3 cars, 4 palm planters, 4 lights), `ParkingLines`, `EntranceBench`, `FoodCourtTrim`, `Floaters` (3 carts, 2 benches, no collide) | | decor |
 | `Markers.TopLoot` | (1800, 26, 5540) on the roof car park | tag `PlaceLoot`, `Index` 1 |
 | `Markers.Mall_1` | (1830, 40, 5760) looking at the front | tag `CameraShot`, `Shot` "Mall_1" |
+| `NeonSign` (optional, not built yet) | any small Part in the front car park, under the water | **Neon's lair** (NeonService): only its X/Z is read (from the place centre, like `SalSpot`); the code builds the sunken sign, switch box, burst pipe (tag `AirVent`) and cart on the sea floor there. Without it the lair goes `NEON.FromPlace` (40) studs past the mall's edge on the side facing the raft. Keep the spot clear of the mall's walls, about 60 studs round |
 
 ### `Map.Act1.BusYard` (a place, "Sunny Bay Bus Yard", the school bus depot) — built by B-AI with Studio AI, 2026-12-09
 Model `Workspace.Map.Act1.BusYard`, bounding-box centre about (1400, 9, 5600), 200 x 39 x 200 studs, **251 parts** (9 AI meshes), anchored, no scripts, no terrain. `generate_scene` came out at 1618 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models, removed the 744 chain-link wires of the fence (posts + rails stay), and swapped 4 cones (129 parts each) and the stop sign (130) for 4-part cones and a 2-part sign. Yard floor = asphalt slab at Y −5.5 (under the sea line).

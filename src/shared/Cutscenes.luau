@@ -101,6 +101,17 @@ Cutscenes.Defs = {
 			shot(Vector3.new(-8, 12, 14), Vector3.new(-4, 11, 10), Vector3.new(0, 8, 0), 2.5, "Dodge red. Hit the glowing valve!"),
 		},
 	},
+	-- Neon intro (NeonService; story.md "Neon, the jelly on the mall sign"). Anchor = the sign's foot on the sea floor,
+	-- -Z = the side facing the raft (where you swim in from). Neon floats at (0, ~20, 0) over the sign board; the
+	-- switch box is on the right post at (11, 4.5, -1.8). Under water the whole time (air does not run out in a movie).
+	-- Shot 3 starts at NEON.NoticeDelay (7 s): Neon turns red and angry.
+	NeonIntro = {
+		Shots = {
+			shot(Vector3.new(0, 30, -72), Vector3.new(0, 24, -48), Vector3.new(0, 13, 0), 3.5, "The old mall sign... still on?"),
+			shot(Vector3.new(-16, 17, -28), Vector3.new(-10, 20, -21), Vector3.new(0, 20, 0), 3.5, "A giant jelly! It eats the light.", "Juno (radio)"),
+			shot(Vector3.new(16, 9, -16), Vector3.new(13, 8, -12), Vector3.new(10, 5, -2), 3, "Pull the switch. Hit the pink top!"),
+		},
+	},
 	-- Big Sal's comeback (HoodBossService, Config HOOD_BOSS.Comeback): he drinks from his tank and gets back up.
 	HoodBossRise = {
 		Shots = {

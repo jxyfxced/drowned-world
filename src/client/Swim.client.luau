@@ -165,7 +165,7 @@ end
 
 -- Aim up and down ------------------------------------------------------------------------------------------------
 
-local FOLDERS = { "Mimics", "Mutants", "Iguanas", "Dogs", "NightHunters", "Aliens" }
+local FOLDERS = { "Mimics", "Mutants", "Iguanas", "Dogs", "NightHunters", "Aliens", "NeonBabies" }
 local SKIP_STATE: { [string]: boolean } = { Beaten = true, Flop = true, Under = true, Wait = true }
 local COS_CONE = math.cos(math.rad(S.AimCone))
 

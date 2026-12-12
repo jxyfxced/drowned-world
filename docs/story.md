@@ -934,3 +934,28 @@ the bubbles. The town's pipes are still breathing."
 long underwater fight fair, and gives every dive a safe spot to come back to.
 **What to do:** look for the rusty pipe with the glowing cyan ring and the bubble stream; swim into it when your
 bubble ring turns red.
+
+## Neon, the jelly on the mall sign (A-AI 2026-12-11, brother A: "there should be also underwater bosses", "a bit more bosses")
+The Downtown biome boss from §4b, moved under the water (tasks.md "Dive" step 3). Open from day 1; no jobs first.
+**What happened:** the tall "SUNNY BAY MALL" pylon sign stood in the front car park. Deepwell paid for it ("proud
+sponsor") and wired it to the mall's roof solar panels with a power box that says DEEPWELL SPONSOR · NEVER SWITCH OFF,
+so it never went dark: when the car park flooded on March 14 the sign kept blinking under the water, night and day.
+A moon jelly from the bay drifted to it. Like everything that lives in the Hollow water, it grew where the glow was
+strongest, and it ate the light: now it is as big as a bus, wrapped round the sign, and it pulses on every blink.
+**Evidence (dated, believable):** mall security guard's last log, March 22: "Car park sign still on under the water.
+Something big and see-through sits on it. It blinks WITH the sign." Juno on the radio: "It blinks like the big light
+over the bay. Like it's calling home." (the mothership, §4e: the Deep Lights' glow is what makes jellies grow; why it
+"calls home" is the Act V question).
+**Why it matters:** it is the first boss you fight under the water, with the new swimming: dodge by swimming up, down
+and sideways, kick through a zap, find air at the burst pipe by the sign. And its glow points the same way as the Deep
+Lights: the lights and the Hollow water are one story.
+**What to do (the fight):** swim close to the sign under the mall and it wakes (short intro: the sign, the jelly, the
+switch). Its arms glow yellow before a zap (get out of the yellow line, or kick through it); a ring spreads out flat at
+your height (swim up or down over it); it sucks the water in (swim away); it drops baby jellies that sting a little
+(one hit pops one). Pull the big switch on the sign's power box: the sign blasts full light, the jelly is dazzled, curls
+up and its top glows pink: hit it! At two-thirds and one-third health it gets angrier (faster, more babies). The broken
+water main by the sign bubbles air, so nobody drowns in the fight. Beaten, it lets go of the sign and swims out to sea,
+calm and cyan again, toward the big light over the bay. The crew gets Plastic, Scrap and Rope, the Neon Lamp trophy
+(a little jelly in a jar) and a Ship's Log line with the power box's words.
+**Its voice:** a jelly can't talk; the mall's old speaker on the sign crackles shop announcements in time with its
+glow ("Attention shoppers! The mall is... OPEN!", "Flash sale!", "Cleanup on aisle three!").
