@@ -341,6 +341,7 @@ type Tile = {
 	ready: boolean,
 	hidden: boolean,
 	tierOk: boolean,
+	done: boolean, -- a boat you already have (one of each kind, unless it was stolen: BoatService)
 }
 local tiles: { Tile } = {}
 local picked: Tile? = nil
@@ -348,6 +349,10 @@ local refresh: () -> () -- set below
 
 local function craft(tile: Tile?)
 	if not tile then
+		return
+	end
+	if tile.done then
+		status.Text = "✔"
 		return
 	end
 	if not tile.ready then
@@ -477,7 +482,7 @@ for i, recipe in recipes do
 
 	local tile: Tile = {
 		recipe = recipe, tab = tileTab, button = button, pic = pic, mystery = mystery, name = name, owned = owned,
-		lock = lock, dim = dim, pick = pickStroke, costRow = costRow, counts = counts, ready = false, hidden = false, tierOk = false,
+		lock = lock, dim = dim, pick = pickStroke, costRow = costRow, counts = counts, ready = false, hidden = false, tierOk = false, done = false,
 	}
 	table.insert(tiles, tile)
 
@@ -570,9 +575,12 @@ local function refreshTile(t: Tile, tier: number, fire: number)
 	end
 	t.hidden = t.recipe.Tier > fire + 1
 	t.tierOk = tier >= t.recipe.Tier
-	t.ready = canPay and t.tierOk and not t.hidden
 	local n = have(t.recipe.Name)
-	t.owned.Text = if n > 0 then `×{n}` else ""
+	local isBoat = (Config.BOATS :: any)[t.recipe.Name] ~= nil
+	local stolen = isBoat and player:GetAttribute(`BoatStolen_{t.recipe.Name}`) == true
+	t.done = isBoat and n > 0 and not stolen
+	t.ready = canPay and t.tierOk and not t.hidden and not t.done
+	t.owned.Text = if t.done then "✔" elseif stolen then "💔" elseif n > 0 then `×{n}` else ""
 	t.pic.Visible = not t.hidden
 	t.mystery.Visible = t.hidden
 	t.costRow.Visible = not t.hidden
@@ -626,12 +634,12 @@ refresh = function()
 	whatFor.Text = if p.hidden or not WHAT then "" else (WHAT[p.recipe.Name] or "")
 	local n = have(p.recipe.Name)
 	bigOwned.Text = if n > 0 then `×{n}` else ""
-	craftButton.Text = if p.ready then "Craft" elseif not p.tierOk or p.hidden then `🔥 Level {p.recipe.Tier}` else "Need more"
+	craftButton.Text = if p.done then "✔" elseif p.ready then "Craft" elseif not p.tierOk or p.hidden then `🔥 Level {p.recipe.Tier}` else "Need more"
 	UiTheme.Button(craftButton, if p.ready then "go" else "off")
 end
 
 player.AttributeChanged:Connect(function(attribute)
-	if gui.Enabled and (attribute == "BenchTier" or attribute:sub(1, 5) == "Item_" or attribute:sub(1, 6) == "Chest_") then
+	if gui.Enabled and (attribute == "BenchTier" or attribute:sub(1, 5) == "Item_" or attribute:sub(1, 6) == "Chest_" or attribute:sub(1, 11) == "BoatStolen_") then
 		refresh()
 	end
 end)

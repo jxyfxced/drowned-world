@@ -243,6 +243,12 @@ use.Activated:Connect(function()
 			carry:FireServer("AirDrop")
 			gui.Enabled = false -- watch it come down
 		end
+	elseif k == "boat" and picked then
+		-- ⚓ this boat out at the raft (one of your own at a time; BoatService swaps it with a splash)
+		local boatPick = ReplicatedStorage:WaitForChild("Remotes"):FindFirstChild("BoatPick")
+		if boatPick and boatPick:IsA("RemoteEvent") then
+			boatPick:FireServer(picked)
+		end
 	elseif k and picked then
 		foodEvent:FireServer("Use", picked)
 	end
@@ -446,7 +452,9 @@ local function refresh()
 		hint.Text = ItemInfo.Hint(picked)
 		local useKind = ItemInfo.UseKind(picked)
 		use.Visible = useKind ~= nil
-		use.Text = if useKind == "drink" then "💧" elseif useKind == "throw" then "🚁" elseif useKind == "heal" then "💊" else "🍴"
+		use.Text = if useKind == "drink" then "💧" elseif useKind == "throw" then "🚁" elseif useKind == "heal" then "💊"
+			elseif useKind == "boat" then (if player:GetAttribute("BoatPick") == picked then "✅" else "⚓")
+			else "🍴"
 		local mate = if throw.Visible then crewmateNear() else nil
 		give.Visible = mate ~= nil
 		if mate then
@@ -498,7 +506,7 @@ player.AttributeChanged:Connect(function(attribute)
 	if attribute:sub(1, 5) == "Item_" and packs[name] and (player:GetAttribute(attribute) :: number?) == 1 then
 		showToast(`{packs[name].Icon} Found a {packs[name].Title}! {packs[name].Slots} slots`)
 	end
-	if gui.Enabled and (attribute:sub(1, 5) == "Item_" or attribute == "BagUsed" or attribute == "BagSlots") then
+	if gui.Enabled and (attribute:sub(1, 5) == "Item_" or attribute == "BagUsed" or attribute == "BagSlots" or attribute == "BoatPick") then
 		refresh()
 	end
 end)
