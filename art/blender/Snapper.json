@@ -1,0 +1,426 @@
+{
+ "name": "Snapper",
+ "size_studs": {
+  "width_x": 3.0,
+  "height_y": 1.79,
+  "depth_z": 2.3
+ },
+ "axes": "Roblox axes: X = right of viewer, Y up, character faces -Z. head/tail in studs relative to the model origin (ground under the body centre). head_blender = same point in Blender (front = -Y, up = Z).",
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "tail": [
+    -0.0,
+    0.297,
+    0.0
+   ],
+   "head_blender": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "role": "ground pivot, move/turn whole crab"
+  },
+  {
+   "name": "Body",
+   "parent": "Root",
+   "head": [
+    -0.0,
+    0.694,
+    0.0
+   ],
+   "tail": [
+    -0.0,
+    1.09,
+    0.0
+   ],
+   "head_blender": [
+    0.0,
+    0.0,
+    0.694
+   ],
+   "role": "shell + face; bob/tilt"
+  },
+  {
+   "name": "Claw_L_Upper",
+   "parent": "Body",
+   "head": [
+    -0.575,
+    0.773,
+    -0.377
+   ],
+   "tail": [
+    -0.991,
+    0.892,
+    -1.031
+   ],
+   "head_blender": [
+    0.575,
+    -0.377,
+    0.773
+   ],
+   "role": "whole arm + palm + fixed finger; swing/raise claw"
+  },
+  {
+   "name": "Claw_L_Pincer",
+   "parent": "Claw_L_Upper",
+   "head": [
+    -0.991,
+    1.07,
+    -1.209
+   ],
+   "tail": [
+    -0.991,
+    0.981,
+    -1.546
+   ],
+   "head_blender": [
+    0.991,
+    -1.209,
+    1.07
+   ],
+   "role": "moving finger; open = rotate about local X (+ opens up), 0-40 deg"
+  },
+  {
+   "name": "Claw_R_Upper",
+   "parent": "Body",
+   "head": [
+    0.575,
+    0.773,
+    -0.377
+   ],
+   "tail": [
+    0.991,
+    0.892,
+    -1.031
+   ],
+   "head_blender": [
+    -0.575,
+    -0.377,
+    0.773
+   ],
+   "role": "whole arm + palm + fixed finger; swing/raise claw"
+  },
+  {
+   "name": "Claw_R_Pincer",
+   "parent": "Claw_R_Upper",
+   "head": [
+    0.991,
+    1.07,
+    -1.209
+   ],
+   "tail": [
+    0.991,
+    0.981,
+    -1.546
+   ],
+   "head_blender": [
+    -0.991,
+    -1.209,
+    1.07
+   ],
+   "role": "moving finger; open = rotate about local X (+ opens up), 0-40 deg"
+  },
+  {
+   "name": "Leg_L1_Upper",
+   "parent": "Body",
+   "head": [
+    -0.654,
+    0.733,
+    -0.119
+   ],
+   "tail": [
+    -1.11,
+    1.011,
+    -0.287
+   ],
+   "head_blender": [
+    0.654,
+    -0.119,
+    0.733
+   ],
+   "role": "leg upper; lift = rotate local X"
+  },
+  {
+   "name": "Leg_L1_Lower",
+   "parent": "Leg_L1_Upper",
+   "head": [
+    -1.11,
+    1.011,
+    -0.287
+   ],
+   "tail": [
+    -1.487,
+    0.0,
+    -0.416
+   ],
+   "head_blender": [
+    1.11,
+    -0.287,
+    1.011
+   ],
+   "role": "leg lower to foot tip"
+  },
+  {
+   "name": "Leg_L2_Upper",
+   "parent": "Body",
+   "head": [
+    -0.654,
+    0.733,
+    0.159
+   ],
+   "tail": [
+    -1.11,
+    1.011,
+    0.119
+   ],
+   "head_blender": [
+    0.654,
+    0.159,
+    0.733
+   ],
+   "role": "leg upper; lift = rotate local X"
+  },
+  {
+   "name": "Leg_L2_Lower",
+   "parent": "Leg_L2_Upper",
+   "head": [
+    -1.11,
+    1.011,
+    0.119
+   ],
+   "tail": [
+    -1.487,
+    0.0,
+    0.119
+   ],
+   "head_blender": [
+    1.11,
+    0.119,
+    1.011
+   ],
+   "role": "leg lower to foot tip"
+  },
+  {
+   "name": "Leg_L3_Upper",
+   "parent": "Body",
+   "head": [
+    -0.654,
+    0.733,
+    0.416
+   ],
+   "tail": [
+    -1.11,
+    1.011,
+    0.496
+   ],
+   "head_blender": [
+    0.654,
+    0.416,
+    0.733
+   ],
+   "role": "leg upper; lift = rotate local X"
+  },
+  {
+   "name": "Leg_L3_Lower",
+   "parent": "Leg_L3_Upper",
+   "head": [
+    -1.11,
+    1.011,
+    0.496
+   ],
+   "tail": [
+    -1.487,
+    0.0,
+    0.614
+   ],
+   "head_blender": [
+    1.11,
+    0.496,
+    1.011
+   ],
+   "role": "leg lower to foot tip"
+  },
+  {
+   "name": "Leg_R1_Upper",
+   "parent": "Body",
+   "head": [
+    0.654,
+    0.733,
+    -0.119
+   ],
+   "tail": [
+    1.11,
+    1.011,
+    -0.287
+   ],
+   "head_blender": [
+    -0.654,
+    -0.119,
+    0.733
+   ],
+   "role": "leg upper; lift = rotate local X"
+  },
+  {
+   "name": "Leg_R1_Lower",
+   "parent": "Leg_R1_Upper",
+   "head": [
+    1.11,
+    1.011,
+    -0.287
+   ],
+   "tail": [
+    1.487,
+    0.0,
+    -0.416
+   ],
+   "head_blender": [
+    -1.11,
+    -0.287,
+    1.011
+   ],
+   "role": "leg lower to foot tip"
+  },
+  {
+   "name": "Leg_R2_Upper",
+   "parent": "Body",
+   "head": [
+    0.654,
+    0.733,
+    0.159
+   ],
+   "tail": [
+    1.11,
+    1.011,
+    0.119
+   ],
+   "head_blender": [
+    -0.654,
+    0.159,
+    0.733
+   ],
+   "role": "leg upper; lift = rotate local X"
+  },
+  {
+   "name": "Leg_R2_Lower",
+   "parent": "Leg_R2_Upper",
+   "head": [
+    1.11,
+    1.011,
+    0.119
+   ],
+   "tail": [
+    1.487,
+    0.0,
+    0.119
+   ],
+   "head_blender": [
+    -1.11,
+    0.119,
+    1.011
+   ],
+   "role": "leg lower to foot tip"
+  },
+  {
+   "name": "Leg_R3_Upper",
+   "parent": "Body",
+   "head": [
+    0.654,
+    0.733,
+    0.416
+   ],
+   "tail": [
+    1.11,
+    1.011,
+    0.496
+   ],
+   "head_blender": [
+    -0.654,
+    0.416,
+    0.733
+   ],
+   "role": "leg upper; lift = rotate local X"
+  },
+  {
+   "name": "Leg_R3_Lower",
+   "parent": "Leg_R3_Upper",
+   "head": [
+    1.11,
+    1.011,
+    0.496
+   ],
+   "tail": [
+    1.487,
+    0.0,
+    0.614
+   ],
+   "head_blender": [
+    -1.11,
+    0.496,
+    1.011
+   ],
+   "role": "leg lower to foot tip"
+  },
+  {
+   "name": "EyeStalk_L",
+   "parent": "Body",
+   "head": [
+    -0.258,
+    1.11,
+    -0.396
+   ],
+   "tail": [
+    -0.337,
+    1.447,
+    -0.496
+   ],
+   "head_blender": [
+    0.258,
+    -0.396,
+    1.11
+   ],
+   "role": "eye stalk + eye + brow"
+  },
+  {
+   "name": "EyeStalk_R",
+   "parent": "Body",
+   "head": [
+    0.258,
+    1.11,
+    -0.396
+   ],
+   "tail": [
+    0.337,
+    1.447,
+    -0.496
+   ],
+   "head_blender": [
+    -0.258,
+    -0.396,
+    1.11
+   ],
+   "role": "eye stalk + eye + brow"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Snapper",
+   "tris": 7924,
+   "skinned": true
+  }
+ ],
+ "tris": 7924,
+ "texture": "Snapper.png (512x512 colour atlas, 8x8 palette cells, painted spots/barnacles/rust/lens glow)",
+ "files": {
+  "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Snapper.fbx",
+  "png": "C:/Users/glory/Documents/SunnyBayUploads/Snapper.png",
+  "blend": "art/blender/Snapper.blend"
+ },
+ "notes": "Hard-shell crab: each part is rigidly weighted to one bone (1 influence per vertex, normalized), like a real exoskeleton, so joints bend cleanly with no stretching. Bones point along their limb (bone Y), roll so local Z is up; pose with Bone.Transform rotations about local X (lift/open). Pincers open about local X (positive opens). Import in Studio 3D Importer as a rig; check the imported size matches size_studs (FBX written in studs, 1 Blender unit = 1 stud)."
+}
