@@ -2,16 +2,20 @@
 -- Water splashes for this screen (brother A 2026-12-11: "i want bits of water to splash, hard splashes gets a little
 -- water on screen that wipes off automatically not by player").
 --   WaterFx.Splash(at, power) : water droplets fly up and fall back at `at` (power 0..1: a fish jump ~0.15, jumping
---     off the raft ~0.3, a boat crash or a dive from a roof ~1). A hard splash (Config.WATER_FX.HardAt) close to the
---     camera also wets the screen.
+--     off the raft ~0.3, a boat crash ~1). With wetScreen (boats only), a hard splash close to the camera also wets the
+--     screen. The character itself makes no splash or screen drops (brother A 2026-12-12: "just focus on boats").
 --   WaterFx.Wet(power) : drops on the screen that run down and fade by themselves (nothing to tap).
--- Crisp water only (drops and a foam ring, no soft mist). Cheap on phones: one attachment on the terrain with one emitter (world-space particles, so it is reused), five reused ring parts and at
--- most MaxDrops small picture labels; no full-screen layer (that was the nightfall lag on phones).
+-- Real-looking water (2026-12-12, brother A: "it uses bad emoji tear drops for splashes ... a bit realistic"): shaded
+-- water beads with motion streaks, a torn crown of water thrown up by the splash, a foam ring on the sea, and lens
+-- beads on the screen that slide down in fits and starts leaving a wet trail, then dry. No soft mist.
+-- Cheap on phones: two attachments on the terrain with three emitters (world-space particles, so they are reused),
+-- five reused ring parts and at most MaxDrops small picture labels; no full-screen layer (the nightfall lag lesson).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local WaterLook = require(ReplicatedStorage.Shared:WaitForChild("WaterLook"))
 local C = Config.WATER_FX
 
 local PIC = C.Pictures
@@ -19,8 +23,6 @@ local SEA_Y = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
 local RING_TIME = 0.55 -- seconds a foam ring shows
 local RING_TWEEN = TweenInfo.new(RING_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local RING_FADE = TweenInfo.new(RING_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-local LENS_DROP = "rbxassetid://106346832479202" -- a round water bead on glass
-local LENS_DRIP = "rbxassetid://86011286871790" -- a bead with the wet trail it leaves running down
 
 local WaterFx = {}
 
@@ -28,6 +30,10 @@ local WaterFx = {}
 
 local holder: Attachment? = nil
 local bits: ParticleEmitter? = nil
+local crownAt: Attachment? = nil
+type Crowns = { small: ParticleEmitter, big: ParticleEmitter }
+local crowns: Crowns? = nil
+local CROWN_SMALL, CROWN_BIG = 2.0, 4.2 -- studs: the water a splash throws up (two emitters: particle Size is read live)
 -- Foam rings: a few flat see-through parts with the ring picture on top, reused in turn (no new parts per splash).
 -- A particle can't be trusted to lie flat on the water, a thin part can.
 type Ring = { part: Part, decal: Decal, usedAt: number }
@@ -97,30 +103,47 @@ local function ring(at: Vector3, top: number?, wide: number)
 	TweenService:Create(best.decal, RING_FADE, { Transparency = 1 }):Play()
 end
 
--- Crisp water only: drops that fly up and fall back fast, and a foam ring that opens on the water. No soft mist.
-local function emitters(): (Attachment, ParticleEmitter)
-	if holder and holder.Parent and bits then
-		return holder, bits
+-- Water beads that fly up and fall straight back, and the torn crown of water a splash throws up. No soft mist.
+local function emitters(): (Attachment, ParticleEmitter, Attachment, Crowns)
+	if holder and holder.Parent and bits and crownAt and crownAt.Parent and crowns then
+		return holder, bits, crownAt, crowns
 	end
 	local a = Instance.new("Attachment")
 	a.Name = "WaterFx"
 	a.Parent = workspace.Terrain
 	local b = Instance.new("ParticleEmitter")
 	b.Name = "Bits"
-	b.Texture = PIC.Droplet
-	b.Orientation = Enum.ParticleOrientation.VelocityParallel -- the drops point the way they fly
-	b.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(205, 242, 255))
-	b.LightEmission = 0.1
-	b.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.75, 0.5), NumberSequenceKeypoint.new(1, 0.15) })
-	b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 1) })
-	b.Lifetime = NumberRange.new(0.6, 0.8) -- long enough to fall back into the water before fading
-	b.SpreadAngle = Vector2.new(30, 30)
+	WaterLook.Spray(b)
+	-- small beads: real spray is many small drops, not a few big ones
+	b.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(0.7, 0.36), NumberSequenceKeypoint.new(1, 0.12) })
+	b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.8, 0.15), NumberSequenceKeypoint.new(1, 1) })
+	b.Lifetime = NumberRange.new(0.55, 0.8) -- long enough to fall back into the water before fading
+	b.SpreadAngle = Vector2.new(28, 28)
 	b.Acceleration = Vector3.new(0, -90, 0) -- quick: up and straight back down
+	b.Drag = 0.6
 	b.EmissionDirection = Enum.NormalId.Top
 	b.Rate = 0
 	b.Parent = a
-	holder, bits = a, b
-	return a, b
+	local ca = Instance.new("Attachment")
+	ca.Name = "WaterFxCrown"
+	ca.Parent = workspace.Terrain
+	local function crown(name: string, wide: number): ParticleEmitter
+		local e = Instance.new("ParticleEmitter")
+		e.Name = name
+		WaterLook.Sheet(e)
+		-- rises fast out of the water, stands a moment, then falls apart; the picture's base sits on the water
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, wide * 0.55), NumberSequenceKeypoint.new(0.3, wide), NumberSequenceKeypoint.new(1, wide * 1.08) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.45, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		e.Lifetime = NumberRange.new(0.3, 0.38)
+		e.Speed = NumberRange.new(0)
+		e.Rotation = NumberRange.new(-8, 8)
+		e.Rate = 0
+		e.Parent = ca
+		return e
+	end
+	local cr = { small = crown("CrownSmall", CROWN_SMALL), big = crown("CrownBig", CROWN_BIG) }
+	holder, bits, crownAt, crowns = a, b, ca, cr
+	return a, b, ca, cr
 end
 
 -- Screen drops -------------------------------------------------------------------------------------------------------
@@ -147,42 +170,86 @@ local function screen(): ScreenGui?
 	return g
 end
 
+-- A lens bead: lands with a small splat, then either sits and dries or slides down in fits and starts (real drops stick,
+-- let go, stick again), leaving a faint wet trail that dries after it. Three short tweens per drop, nothing per frame.
 local function drop(g: ScreenGui, power: number)
 	live += 1
 	local view = g.AbsoluteSize
 	local short = math.min(view.X, view.Y)
-	local big = math.random() < 0.35 + 0.3 * power
-	local runs = math.random() < 0.55 -- some run down leaving a trail, some just sit and dry
-	local w = short * (if big then 0.055 + math.random() * 0.04 else 0.025 + math.random() * 0.025)
-	local img = Instance.new("ImageLabel")
-	img.BackgroundTransparency = 1
-	img.Image = if runs then LENS_DRIP else LENS_DROP
-	img.AnchorPoint = Vector2.new(0.5, 1)
+	local big = math.random() < 0.3 + 0.35 * power
+	local runs = big and math.random() < 0.8 or math.random() < 0.25 -- heavy drops run, small ones mostly sit
+	local w = short * (if big then 0.05 + math.random() * 0.045 else 0.018 + math.random() * 0.022)
+	local h = w * (0.92 + math.random() * 0.16) -- never a perfect circle
 	-- mostly around the edges and the bottom, like spray hitting a lens, never a full cover
 	local x = if math.random() < 0.5 then math.random() * 0.3 else 0.7 + math.random() * 0.3
 	if math.random() < 0.3 then
 		x = 0.3 + math.random() * 0.4
 	end
-	local y = 0.15 + math.random() * 0.8
-	local size = if runs then UDim2.fromOffset(w, w * 3) else UDim2.fromOffset(w, w)
-	img.Position = UDim2.fromScale(x, y)
-	img.Size = UDim2.fromOffset(size.X.Offset * 0.5, size.Y.Offset * 0.5)
-	img.ImageTransparency = 0.05
-	img.Parent = g
+	local y = 0.12 + math.random() * 0.75
+	local holderF = Instance.new("Frame")
+	holderF.BackgroundTransparency = 1
+	holderF.AnchorPoint = Vector2.new(0.5, 1)
+	holderF.Position = UDim2.fromScale(x, y)
+	holderF.Size = UDim2.fromOffset(w, h)
+	holderF.Parent = g
+	local img = Instance.new("ImageLabel")
+	img.BackgroundTransparency = 1
+	img.Image = PIC.LensDrop
+	img.AnchorPoint = Vector2.new(0.5, 0.5)
+	img.Position = UDim2.fromScale(0.5, 0.5)
+	img.Size = UDim2.fromScale(0.55, 0.55)
+	img.Rotation = math.random(-25, 25)
+	img.ImageTransparency = 0
+	img.Parent = holderF
 	local life = C.DropLife.Min + math.random() * (C.DropLife.Max - C.DropLife.Min)
-	-- splat in, then run down (or sit) and dry up
-	TweenService:Create(img, TweenInfo.new(0.09, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = size }):Play()
-	local slide = if runs then 0.06 + math.random() * 0.14 else 0.01
-	local tw = TweenService:Create(img, TweenInfo.new(life, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-		Position = UDim2.fromScale(x, y + slide),
-		ImageTransparency = 1,
-		Size = if runs then UDim2.fromOffset(w * 0.8, w * 3.6) else UDim2.fromOffset(w * 0.85, w * 0.85),
-	})
-	task.delay(0.09, function()
-		tw:Play()
+	TweenService:Create(img, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(1, 1) }):Play()
+	local trail: ImageLabel? = nil
+	if runs then
+		-- the wet streak hangs from where the drop landed and stretches as it slides
+		local t = Instance.new("ImageLabel")
+		t.BackgroundTransparency = 1
+		t.Image = PIC.LensTrail
+		t.AnchorPoint = Vector2.new(0.5, 0)
+		t.Position = UDim2.new(x, 0, y, -h * 0.75)
+		t.Size = UDim2.fromOffset(w * 0.42, 0)
+		t.ImageTransparency = 0.1
+		t.ZIndex = 0
+		t.Parent = g
+		trail = t
+		local fall = (0.05 + math.random() * 0.16 + 0.08 * power) * view.Y
+		local stick = 0.12 + math.random() * 0.35 -- sits a moment before letting go
+		task.delay(stick, function()
+			if not holderF.Parent then
+				return
+			end
+			-- first slide, a short catch, then the rest (Quad In: slow to start, quicker as it goes)
+			local first = fall * (0.35 + math.random() * 0.3)
+			local run1 = TweenInfo.new(0.35 + math.random() * 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			TweenService:Create(holderF, run1, { Position = UDim2.new(x, 0, y, first) }):Play()
+			TweenService:Create(t, run1, { Size = UDim2.fromOffset(w * 0.42, first + h * 0.5) }):Play()
+			task.delay(run1.Time + 0.1 + math.random() * 0.25, function()
+				if not holderF.Parent then
+					return
+				end
+				local run2 = TweenInfo.new(0.45 + math.random() * 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				TweenService:Create(holderF, run2, { Position = UDim2.new(x, 0, y, fall), Size = UDim2.fromOffset(w * 0.82, h * 0.9) }):Play()
+				TweenService:Create(t, run2, { Size = UDim2.fromOffset(w * 0.38, fall + h * 0.4) }):Play()
+			end)
+		end)
+	end
+	-- dries: the bead shrinks a little and fades, the trail fades a bit after it
+	local dry = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.delay(math.max(0.3, life - 0.55), function()
+		TweenService:Create(img, dry, { ImageTransparency = 1, Size = UDim2.fromScale(0.75, 0.7) }):Play()
+		if trail then
+			TweenService:Create(trail, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { ImageTransparency = 1 }):Play()
+		end
 	end)
-	task.delay(life + 0.15, function()
-		img:Destroy()
+	task.delay(life + 0.35, function()
+		holderF:Destroy()
+		if trail then
+			trail:Destroy()
+		end
 		live -= 1
 	end)
 end
@@ -203,10 +270,10 @@ function WaterFx.Wet(power: number)
 	end
 end
 
-function WaterFx.Splash(at: Vector3, power: number)
+function WaterFx.Splash(at: Vector3, power: number, wetScreen: boolean?)
 	power = math.clamp(power, 0, 1)
 	local camera = workspace.CurrentCamera
-	local a, b = emitters()
+	local a, b, ca, cr = emitters()
 	local top = if math.abs(at.Y - SEA_Y) <= 2 then waterTop(at) else nil
 	if top then
 		at = Vector3.new(at.X, top, at.Z) -- splashes on the sea start at its real top, not under it
@@ -215,13 +282,21 @@ function WaterFx.Splash(at: Vector3, power: number)
 	local share = if workspace:GetAttribute("LiteMode") then 0.5 else 1
 	b.Speed = NumberRange.new(8 + 10 * power, 13 + 17 * power) -- up and back down in about 0.6 s: quick
 	b:Emit(math.max(3, math.floor((C.Droplets.Min + C.Droplets.PerPower * power) * share)))
+	-- the crown of water: only where it really hit water, and not for a fish jump (power below 0.2)
+	if top and power >= 0.2 then
+		local e = if power >= 0.5 then cr.big else cr.small
+		local wideC = if power >= 0.5 then CROWN_BIG else CROWN_SMALL
+		ca.WorldPosition = Vector3.new(at.X, top + wideC * 0.42, at.Z) -- the picture's base sits on the water
+		e:Emit(1)
+	end
 	-- the foam ring opens fast and fades (one ring; a second, wider one for a hard splash)
 	local wide = 2.5 + 7 * power
 	ring(at, top, wide)
 	if power >= C.HardAt then
 		ring(at, top, wide * 1.6) -- a hard splash: a second, wider ring
 	end
-	if power >= C.HardAt and camera and (camera.CFrame.Position - at).Magnitude <= C.Reach + C.ReachPerPower * power then
+	-- only a boat's hard crash wets the screen (brother A 2026-12-12: nothing from the character, boats only)
+	if wetScreen and power >= C.HardAt and camera and (camera.CFrame.Position - at).Magnitude <= C.Reach + C.ReachPerPower * power then
 		WaterFx.Wet(power)
 	end
 end

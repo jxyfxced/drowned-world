@@ -264,3 +264,6 @@ not used: copies of other games' boats, scripts inside, or dull grey.
 - Studio AI 2026-12-11 (A-AI) driving animation 89696119956746 (generate_animation, 3 s loop: "a person sits on a low seat with knees bent forward, holds a boat steering handlebar ..."), Config BOAT_DRIVE_ANIM.
 - 2026-12-11 (A-AI, drawn with PIL, tools/waterfx/make.py) water pictures: droplet 96442731133241 (flying water bit), lens drop 106346832479202 and lens drip 86011286871790 (drops on the screen); WaterFx.luau.
 - Studio upload (ours): splash ring rbxassetid://137578003321407, wake foam rbxassetid://81255514047351 (tools/waterfx/make2.py) — WaterFx foam ring, boat wake. Class characters Pirate, Ninja, Vampire, Robot: Studio AI generate_avatar, in src/shared/Rigs/ClassRigs.luau.
+
+- Own pictures (tools/waterfx/make3.py, numpy+PIL, 2026-12-12): Spray 127195701919732 (water beads 2x2), Sheet 80505156949289 (splash crown 2x2), LensDrop 121009842178470 (screen bead), LensTrail 111665284015591 (wet streak). Used in WaterLook.luau / WaterFx.luau.
+- Own picture Mist 81673879298594 (tools/waterfx/make_mist.py: a thin haze of fine droplets, 2x2), boat mist and jet ski jet haze.

@@ -173,3 +173,6 @@ Short and concrete; newest at the bottom of each section.
 - GetServerTimeNow() is Unix time (~1.8e9): a "finite" check with a small bound rejects it. Check time stamps on their own.
 - Anti-cheat distance checks need time from the sender's stamps (bounded by real time), not a fixed cap from the last accepted message, or one hiccup locks an honest player out.
 - 2026-12-11 Terrain water top is NOT the Fill height: 4-stud cells put the visible top at Y 0 when SEA_Y is -0.7; flat effects at SEA_Y hide under the water. Raycast for the real top. Also: Emit effects are too quick for screen_capture (loops stop when execute_luau returns; freeze with TimeScale 0), and particle Size is read live, so never resize an emitter while its particles show.
+
+- Test an effect the way the player meets it (drive the boat), not by jumping in; and ask "who causes this?" before adding screen effects (2026-12-12, water drops from the character were not wanted).
+- Particles behind a fast moving part are left behind at once (world space): use LockedToPart for a jet or trail that must stay with the boat; streak drops seen end-on vanish (2026-12-12).

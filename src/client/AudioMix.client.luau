@@ -14,7 +14,6 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
-local WaterFx = require(script.Parent:WaitForChild("WaterFx"))
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local player = Players.LocalPlayer
@@ -216,24 +215,10 @@ local function hookCharacter(char: Model)
 		return
 	end
 	local root = char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local fall = 0 -- the fastest we fell since leaving the ground (the water slows us before the state changes)
 	hum.StateChanged:Connect(function(old, new)
-		if new == Enum.HumanoidStateType.Freefall then
-			fall = 0
-			task.spawn(function()
-				while root and root.Parent and hum:GetState() == Enum.HumanoidStateType.Freefall do
-					fall = math.max(fall, -root.AssemblyLinearVelocity.Y)
-					task.wait()
-				end
-			end)
-		elseif new == Enum.HumanoidStateType.Swimming and old == Enum.HumanoidStateType.Freefall then
+		if new == Enum.HumanoidStateType.Swimming and old == Enum.HumanoidStateType.Freefall then
 			Audio.Play("Splash", root and root.Position)
-			if root then
-				-- water bits; jumping off a roof (a hard splash) also gets water on the screen
-				local F = Config.WATER_FX.FallSpeed
-				local seaY = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
-				WaterFx.Splash(Vector3.new(root.Position.X, seaY, root.Position.Z), (fall - F.Soft) / (F.Hard - F.Soft))
-			end
+			-- sound only: no splash picture or screen drops from the character (brother A 2026-12-12, boats only)
 		end
 	end)
 end
@@ -247,8 +232,6 @@ task.spawn(function()
 		local under = cameraUnderwater()
 		if under and not wasUnder then
 			Audio.Play("Bubbles")
-		elseif wasUnder and not under then
-			WaterFx.Wet(Config.WATER_FX.SurfaceDrops) -- coming up: water runs off the screen
 		end
 		wasUnder = under
 		task.wait(0.3)
