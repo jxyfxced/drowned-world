@@ -2993,6 +2993,7 @@ local Config = {
 	-- (up to Seats), a countdown starts, at 0 the boat's players become one crew and sail out to their raft.
 	-- Phase 1: the Dock is in the same server. Phase 2 (brothers: publish a lobby place) teleports instead.
 	LOBBY = {
+		GhostTransparency = 0.7, -- players of another party in the same Private dome show this see-through (LobbyGhosts)
 		Enabled = true,
 		Origin = Vector3.new(0, 0, -6000), -- where the Dock's Anchor goes (docs/map.md: Map.Lobby)
 		Seats = 5, -- players per 🔒 Private dome (= max crew, = CREW_SIZE); brother A 2026-12-11: "x/5 private and x/25 public"

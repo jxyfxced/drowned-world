@@ -140,6 +140,11 @@ local function perchPosition(player: Player): Vector3?
 	return if root then root.Position + Vector3.new(2, 4, 0) else nil
 end
 
+-- Standing in a Play dome on the Dock (brother A 2026-12-12: "if you're in [a dome] your bird sits on shoulder").
+local function inDome(player: Player): boolean
+	return player:GetAttribute("InLobby") == true and player:GetAttribute("LobbyBoat") ~= nil
+end
+
 local function awayFromRaft(player: Player): boolean
 	local raft = RaftService.GetPlayRaft(player)
 	local root = rootOf(player)
@@ -319,6 +324,15 @@ end
 local function idleGoal(player: Player, pet: PetState, perch: Vector3, now: number): Vector3
 	local raft = RaftService.GetPlayRaft(player)
 	local root = rootOf(player)
+	if root and inDome(player) then
+		if pet.idleKind ~= "Shoulder" then
+			pet.idleKind = "Shoulder"
+			pet.idleUntil = now + 1
+			pet.model:SetAttribute("Idle", "Shoulder")
+		end
+		pet.idleUntil = math.max(pet.idleUntil, now + 1) -- stays put while you're in the dome
+		return (root.CFrame * CFrame.new(Config.PET_SHOULDER_OFFSET)).Position
+	end
 	if now >= pet.idleUntil then
 		local roll = rng:NextNumber()
 		local w = Config.PET_IDLE_WEIGHTS
@@ -445,7 +459,7 @@ local function step(dt: number)
 		if pet.state == "Perch" then
 			local goal = idleGoal(player, pet, perch, now)
 			local root = rootOf(player)
-			if pet.idleKind == "Shoulder" and root and not awayFromRaft(player)
+			if pet.idleKind == "Shoulder" and root and (inDome(player) or not awayFromRaft(player))
 				and (pet.model:GetAttribute("Seated") or (goal - pet.root.Position).Magnitude < 0.8) then
 				-- seated: ride along exactly (no trailing behind a walking owner); PetLook.client draws it glued locally
 				pet.model:PivotTo(CFrame.new(goal) * root.CFrame.Rotation)
@@ -456,6 +470,9 @@ local function step(dt: number)
 			end
 			if now >= pet.nextTalk then
 				say(pet, talkKind(player))
+			end
+			if inDome(player) then
+				pet.nextFetch = math.max(pet.nextFetch, now + 3) -- no fetching from the shoulder in a dome
 			end
 			if now >= pet.nextFetch then
 				if (Config.PET_FETCH_AT_NIGHT or not isNight()) and sendOut(pet, perch) then

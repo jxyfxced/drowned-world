@@ -14,6 +14,8 @@
 -- Seats, Left (seconds, nil = waiting). Player attribute "LobbyBlocked" = true while standing in a private dome
 -- that belongs to someone who isn't your friend.
 -- Same-server rejoiners whose crew is still at sea skip the Dock.
+-- Player attribute "PartyKey" = the player's Roblox party (Player.PartyId, only readable on the server; "" = none),
+-- refreshed every tick: LobbyGhosts.client shows players of another party in the same Private dome as see-through ghosts.
 --
 -- The Dock world: the map template tagged "Lobby" (Map.Lobby.Dock, built by B-AI; docs/map.md) is cloned to
 -- Config.LOBBY.Origin. A test copy without it gets a plain deck with the two pads.
@@ -734,6 +736,15 @@ function LobbyService.Start()
 		local step = 0.25
 		while true do
 			tick(task.wait(step))
+			for _, p in Players:GetPlayers() do
+				local ok, id = pcall(function()
+					return p.PartyId
+				end)
+				local key = if ok and type(id) == "string" then id else ""
+				if p:GetAttribute("PartyKey") ~= key then
+					p:SetAttribute("PartyKey", key)
+				end
+			end
 		end
 	end)
 end
