@@ -1,0 +1,357 @@
+{
+ "name": "BuildingKit",
+ "made_by": "Blender (A-AI), not uploaded yet",
+ "blender": "5.3",
+ "units": "1 Blender unit = 1 stud; size_studs uses Roblox axes (y = up, front faces -Z)",
+ "texture": {
+  "file": "Bld_Kit.png",
+  "repo_copy": "art/blender/BuildingKit.png",
+  "size": 1024,
+  "note": "one shared 1024 colour atlas (8x8 cells, 128 px) for every piece; PNG alpha only used by FloodStain"
+ },
+ "source": "art/blender/BuildingKit.blend (one collection per piece; built by art/blender/buildingkit_src/*.py)",
+ "attach_rules": {
+  "wall": "back face of the bounding box touches the wall, front faces out (-Z)",
+  "roof": "bottom of the bounding box sits on a roof or flat top",
+  "edge": "top back edge goes under a roof eave, runs along X",
+  "ground": "bottom of the bounding box on the ground / sea floor; for houses sink until the sea is at waterline_y",
+  "float": "floats: put waterline_y at the sea line"
+ },
+ "pieces": [
+  {
+   "id": "WindowFrame",
+   "name": "Bld_WindowFrame",
+   "kind": "kit",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_WindowFrame.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 9.4,
+    "y": 6.17,
+    "z": 1.0
+   },
+   "attach": "wall",
+   "pivot": "back face centre (wall side, +Z in Roblox); opening centre 3.4 above the bottom",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 376,
+   "bones": [],
+   "notes": "Glass window with white frame, cross bars, sill and two blue shutters with slats."
+  },
+  {
+   "id": "WindowBoarded",
+   "name": "Bld_WindowBoarded",
+   "kind": "kit",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_WindowBoarded.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 5.82,
+    "y": 6.17,
+    "z": 1.0
+   },
+   "attach": "wall",
+   "pivot": "back face centre (wall side)",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 364,
+   "bones": [],
+   "notes": "Window boarded up with three nailed planks over a dark opening."
+  },
+  {
+   "id": "Awning",
+   "name": "Bld_Awning",
+   "kind": "kit",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Awning.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 10.0,
+    "y": 3.02,
+    "z": 4.12
+   },
+   "attach": "wall",
+   "pivot": "top back edge (on the wall, above a door or shop window)",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 200,
+   "bones": [],
+   "notes": "Red and white striped shop awning with scalloped valance and two support arms."
+  },
+  {
+   "id": "ACUnit",
+   "name": "Bld_ACUnit",
+   "kind": "kit",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_ACUnit.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 3.8,
+    "y": 3.29,
+    "z": 4.62
+   },
+   "attach": "roof",
+   "pivot": "bottom centre (stands on a flat roof or the ground beside a wall)",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 228,
+   "bones": [],
+   "notes": "Outdoor AC condenser: slatted sides, fan grille on top, copper pipes out the back, a bit of rust."
+  },
+  {
+   "id": "WaterTank",
+   "name": "Bld_WaterTank",
+   "kind": "kit",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_WaterTank.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 4.2,
+    "y": 9.45,
+    "z": 4.5
+   },
+   "attach": "roof",
+   "pivot": "bottom centre (feet on a flat roof)",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 696,
+   "bones": [],
+   "notes": "Rooftop water tank on a rusty stand with ladder, bands and a cone lid."
+  },
+  {
+   "id": "SatelliteDish",
+   "name": "Bld_SatelliteDish",
+   "kind": "kit",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_SatelliteDish.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 3.4,
+    "y": 3.91,
+    "z": 2.61
+   },
+   "attach": "roof",
+   "pivot": "bottom centre (base plate on a roof)",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 284,
+   "bones": [],
+   "notes": "Satellite dish pointing up-forward, feed arm with a red LNB cap."
+  },
+  {
+   "id": "SolarPanel",
+   "name": "Bld_SolarPanel",
+   "kind": "kit",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_SolarPanel.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 6.15,
+    "y": 2.16,
+    "z": 3.8
+   },
+   "attach": "roof",
+   "pivot": "bottom centre; low edge faces front (-Z)",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 144,
+   "bones": [],
+   "notes": "Tilted solar panel on an aluminium stand."
+  },
+  {
+   "id": "Gutter",
+   "name": "Bld_Gutter",
+   "kind": "kit",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Gutter.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 8.12,
+    "y": 0.9,
+    "z": 1.11
+   },
+   "attach": "edge",
+   "pivot": "top back edge centre: put it under the roof eave; runs along X, open side up",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 144,
+   "bones": [],
+   "notes": "Straight 8-stud rain gutter segment with brackets, white with rust spots. Repeat along an eave."
+  },
+  {
+   "id": "LaundryLine",
+   "name": "Bld_LaundryLine",
+   "kind": "kit",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_LaundryLine.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 10.35,
+    "y": 6.4,
+    "z": 2.0
+   },
+   "attach": "ground",
+   "pivot": "bottom centre (on a flat roof, balcony or yard)",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 528,
+   "bones": [],
+   "notes": "Two T-posts with two sagging ropes; striped shirt, yellow towel, polka-dot shorts and a red sock pegged on."
+  },
+  {
+   "id": "Tire",
+   "name": "Bld_Tire",
+   "kind": "kit",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Tire.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 3.54,
+    "y": 1.27,
+    "z": 3.49
+   },
+   "attach": "ground",
+   "pivot": "bottom centre; floats flat on the water or lies on a roof",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 407,
+   "bones": [],
+   "notes": "Old car tyre lying flat, tread pattern, a few barnacles."
+  },
+  {
+   "id": "Driftwood",
+   "name": "Bld_Driftwood",
+   "kind": "kit",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Driftwood.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 6.14,
+    "y": 2.33,
+    "z": 2.56
+   },
+   "attach": "ground",
+   "pivot": "bottom centre; floats on the water or lies on a beach",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 296,
+   "bones": [],
+   "notes": "Bleached driftwood log with a root end and one broken branch."
+  },
+  {
+   "id": "FloodStain",
+   "name": "Bld_FloodStain",
+   "kind": "kit",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_FloodStain.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 8.0,
+    "y": 4.0,
+    "z": 0.0
+   },
+   "attach": "wall",
+   "pivot": "bottom centre of the strip, 0.03 in front of the wall; single-sided, faces -Z",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 2,
+   "bones": [],
+   "waterline_y": 1.82,
+   "waterline_note": "studs above the bottom of the bounding box where the sea line should sit",
+   "notes": "Flood waterline decal strip: grime below, dark waterline at 1.8 up (45%), lighter tide band above, see-through top. Tiles sideways (only changes with height); stretch X to any wall length. Uses PNG alpha."
+  },
+  {
+   "id": "BeachHouseStilts",
+   "name": "Bld_BeachHouseStilts",
+   "kind": "house",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_BeachHouseStilts.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 22.5,
+    "y": 27.26,
+    "z": 34.75
+   },
+   "attach": "ground",
+   "pivot": "bottom centre (bottom of the pilings)",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 6896,
+   "bones": [],
+   "waterline_y": 5.05,
+   "waterline_note": "studs above the bottom of the bounding box where the sea line should sit",
+   "notes": "Sky-blue beach house up on 12 wooden stilts with bracing, orange shingle roof, covered front porch with railing, yellow door, life ring, and stairs running down into the water. Floor at 12 studs: stands above the water. Grime and barnacles on the stilts at waterline_y."
+  },
+  {
+   "id": "Bungalow",
+   "name": "Bld_Bungalow",
+   "kind": "house",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Bungalow.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 26.85,
+    "y": 21.35,
+    "z": 22.57
+   },
+   "attach": "ground",
+   "pivot": "bottom centre (bottom of the foundation)",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 5052,
+   "bones": [],
+   "waterline_y": 4.5,
+   "waterline_note": "studs above the bottom of the bounding box where the sea line should sit",
+   "notes": "Pastel coral bungalow, red shingle roof, teal front door with a little porch roof, one boarded and one shuttered window at the front, broken windows behind, a drooping gutter and a TV antenna. Sink it so the sea is at waterline_y."
+  },
+  {
+   "id": "CornerShop",
+   "name": "Bld_CornerShop",
+   "kind": "house",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_CornerShop.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 28.25,
+    "y": 21.69,
+    "z": 25.38
+   },
+   "attach": "ground",
+   "pivot": "bottom centre (bottom of the foundation)",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 5119,
+   "bones": [],
+   "waterline_y": 4.5,
+   "waterline_note": "studs above the bottom of the bounding box where the sea line should sit",
+   "notes": "Butter-yellow corner shop with a cut corner door, big 3-pane shop window (one broken), red striped awning, blue sign board with fish and ice-cream plaques (add the shop name with a SurfaceGui), ice chest out front, beach mural on the west wall, flat roof with parapet, AC and vents."
+  },
+  {
+   "id": "TwoStorey",
+   "name": "Bld_TwoStorey",
+   "kind": "house",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_TwoStorey.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 25.17,
+    "y": 28.51,
+    "z": 24.42
+   },
+   "attach": "ground",
+   "pivot": "bottom centre (bottom of the foundation)",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 7627,
+   "bones": [],
+   "waterline_y": 6.0,
+   "waterline_note": "studs above the bottom of the bounding box where the sea line should sit",
+   "notes": "Mint two-storey house, teal roof, red door, boarded ground-floor windows, first-floor balcony on posts with railing, a towel and a plant pot, shuttered upper windows. Sink to waterline_y so the ground floor is half under and the balcony is a stand-on spot."
+  },
+  {
+   "id": "FloatingRoof",
+   "name": "Bld_FloatingRoof",
+   "kind": "house",
+   "fbx": "C:/Users/glory/Documents/SunnyBayUploads/Bld_FloatingRoof.fbx",
+   "texture": "C:/Users/glory/Documents/SunnyBayUploads/Bld_Kit.png",
+   "size_studs": {
+    "x": 15.06,
+    "y": 8.92,
+    "z": 12.24
+   },
+   "attach": "float",
+   "pivot": "bottom centre; floats with waterline_y at the sea line, a little tilted",
+   "front": "-Z",
+   "meshes": 1,
+   "tris": 1190,
+   "bones": [],
+   "waterline_y": 2.65,
+   "waterline_note": "studs above the bottom of the bounding box where the sea line should sit",
+   "notes": "A torn-off red shingle roof floating on the sea: gable wall with grime, a missing shingle row, a cooler, a tyre, a yellow bucket, a rope coil and an orange flag on a stick tied to the ridge."
+  }
+ ]
+}
