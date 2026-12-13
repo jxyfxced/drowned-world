@@ -29,6 +29,9 @@ type Rec = {
 	beacon: BasePart?,
 	hatch: Spin?,
 	pilot: Spin?,
+	legs: { Spin }, -- realism-7 landing legs
+	deploy: number, -- 0 folded .. 1 let down
+	k: number, -- template units -> studs
 	angle: number,
 	open: number,
 	health: number,
@@ -86,6 +89,9 @@ local function attach(model: Model): boolean
 		beacon = nil,
 		hatch = nil,
 		pilot = nil,
+		legs = {},
+		deploy = 0,
+		k = k,
 		angle = 0,
 		open = 0,
 		health = (model:GetAttribute("Health") :: number?) or 0,
@@ -122,6 +128,8 @@ local function attach(model: Model): boolean
 			rec.hatch = { part = part, weld = w, base = base }
 		elseif n == "Pilot" then
 			rec.pilot = { part = part, weld = w, base = base }
+		elseif string.sub(n, 1, 3) == "Leg" then
+			table.insert(rec.legs, { part = part, weld = w, base = base })
 		end
 	end
 	table.sort(rec.lights, function(a, b)
@@ -213,6 +221,22 @@ local function step(rec: Rec, dt: number, now: number)
 		local want = if state == "Dip" or state == "Beaten" then 1 else 0
 		rec.open += (want - rec.open) * math.min(1, dt * 5)
 		hatch.weld.C0 = rec.centre * hatch.base * CFrame.Angles(math.rad(-S.HatchOpen * rec.open), 0, 0) -- negative = swings down
+	end
+	-- landing legs: folded flat against the belly; let down while it dips low or is beaten (each turns on its hinge)
+	local L = (S :: any).Legs
+	if L and #rec.legs > 0 then
+		local want = if not rec.mother and (state == "Dip" or state == "Beaten") then 1 else 0
+		rec.deploy += (want - rec.deploy) * math.min(1, dt * L.Speed)
+		local e = rec.deploy * rec.deploy * (3 - 2 * rec.deploy)
+		for _, s in rec.legs do
+			local p = s.base.Position
+			local d = Vector3.new(p.X, 0, p.Z)
+			d = if d.Magnitude > 1e-3 then d.Unit else Vector3.xAxis
+			local hinge = d * L.HingeOut * rec.k + Vector3.yAxis * L.HingeY * rec.k
+			-- a turn of +a round (up x out) swings the foot down and out, so folding up is a negative turn
+			local fold = CFrame.fromAxisAngle(Vector3.yAxis:Cross(d), -math.rad(L.Fold) * (1 - e))
+			s.weld.C0 = rec.centre * CFrame.new(hinge) * fold * CFrame.new(-hinge) * s.base
+		end
 	end
 	-- pilot: bobs and looks round; ducks and shakes when the saucer is hit
 	local pilot = rec.pilot

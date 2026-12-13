@@ -1540,13 +1540,15 @@ local Config = {
 		-- normal map + roughness + AO in a SurfaceAppearance (Surface = Shared.Looks.Dog), eyelids that blink, own
 		-- collar + tag meshes (Plain: shown and coloured per kind by BlenderSkin), tints per kind (Variants), casts a
 		-- shadow. Source art/blender/scripts/real/dog.py. Old toy dog: Model 111029846864381, Texture 118112719138076.
-		Dog = { Model = 118692703876051, Texture = 129132504148043, Rig = { "Dog" }, Profile = "Dog", Surface = "Dog",
+		Dog = { Model = 77024361335247, Texture = 104999832893840, -- realism-7 v2: dark mouth, teeth, dark tongue (rmouth.py; v1 was 118692703876051 / 129132504148043)
+			Rig = { "Dog" }, Profile = "Dog", Surface = "Dog",
 			Variants = { Hound = "Dog_Hound", Pet = "Dog_Pet" }, Plain = { "Collar" }, Shadow = true,
 			-- realism-6: Blender clips (ranim.py) played by BlenderSkin in place of the BoneRig pose
 			Clips = { Idle = 93632224141074, Walk = 98030269729330, Attack = 133825098975573, Hit = 71522948237840, Roar = 120629066598963, Death = 126185447717169 } },
 		-- realism-5: a believable raccoon from Blender (art/blender/scripts/real/coon.py): grizzled fur, black mask,
 		-- ringed tail, hand-like paws, the dog's fur cards. Was 94478271534608 / 128513286123780 (the toy Bandit).
-		Bandit = { Model = 95266123112952, Texture = 106387766848381, Rig = { "Coon", "CoralCoon" }, Profile = "Bandit",
+		Bandit = { Model = 140407639120239, Texture = 121393656807538, -- realism-7 v2: dark mouth, teeth (rmouth.py; v1 was 95266123112952 / 106387766848381)
+			Rig = { "Coon", "CoralCoon" }, Profile = "Bandit",
 			Surface = "Bandit", Shadow = true,
 			Clips = { Idle = 127761943383660, Walk = 76937191440225, Attack = 94722850407569, Hit = 93086852109298, Roar = 139169720512943, Death = 105168413400219 } },
 		BruteCoon = { Model = 101063919426355, Texture = 110560942990523, Rig = { "BruteCoon" }, Profile = "BruteCoon" },
@@ -1583,11 +1585,12 @@ local Config = {
 			Width = 11.84, Glow = { "Bulb" } },
 		-- Saucer v2 (a/blender-2, boss: "the UFOs look very bad"): drawn by SaucerLook.client over saucers and the
 		-- mothership, not JointRig (Rig = {}). Old v1 Blender saucer: Model 115232574083938, Texture 97223218313660.
-		Saucer = { Model = 97964189033817, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } },
+		Saucer = { Model = 86607391287414, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } }, -- realism-7 v3: + Leg1..3 landing legs (v2 was 97964189033817)
 		-- Iguana (a/blender-2, boss: "lizards look like they have no limbs"): drawn by IguanaSkin.client.
 		MimicChest = { Model = 127386236406335, Texture = 133960954791967, Rig = {}, Surface = "MimicChest" }, -- realism-1: art/blender/scripts/real/mimic.py; pieces posed by Mutations.client (MIMIC_LIFE.Blender)
 		Gull = { Model = 76543344908410, Texture = 77467697437084, Rig = {}, Surface = "Gull" }, -- realism-1: art/blender/scripts/real/gull.py, flapped by shared/BirdRig
-		Iguana = { Model = 114366818391649, Texture = 122289665191269, Rig = {}, Profile = "Iguana", Surface = "Iguana",
+		Iguana = { Model = 119482148006909, Texture = 129926216288093, -- realism-7 v2: dark mouth, teeth (was 114366818391649 / 122289665191269)
+			Rig = {}, Profile = "Iguana", Surface = "Iguana",
 			Clips = { Idle = 137847179199399, Walk = 87986773796861, Attack = 111458394658032, Hit = 84139550759873, Roar = 130504569916190, Death = 134163340595931 } }, -- realism-1: art/blender/scripts/real/iguana.py, PBR in Looks/Iguana (was 93620938487083 / 110480476686613)
 		-- Crate mimic (a/blender-2): drawn by MimicSkin.client over revealed mimics (bones named like Big Lid's).
 		CrateMimic = { Model = 78696518433610, Texture = 94405727135830, Rig = {}, Profile = "BigLid",
@@ -1807,6 +1810,9 @@ local Config = {
 		Spin = { Idle = 1.2, Tell = 3.5, Roar = 7, Slow = 0.4, Mother = 0.25 }, -- rim spin, radians a second
 		ChaseHz = 9, Tail = 3.5, -- lights a second running round; lights in the fading tail
 		HatchOpen = 100, -- degrees the hatch swings down while it dips low
+		-- realism-7 landing legs (saucer2.py Leg1..3, modelled let down): folded flat against the belly, let down while it
+		-- dips low or is beaten. Hinge = HingeOut from the middle, HingeY under the centre (model units); Fold degrees up.
+		Legs = { HingeOut = 5.6, HingeY = -2.3, Fold = 83, Speed = 3 },
 		Range = 400, MotherRange = 1500, -- studs from the camera it animates within
 		-- The server Core light (under the hull) washed the hull out to white: off here, a spotlight shines down instead.
 		DownGlowRange = 40, DownGlowBrightness = 3,
@@ -5228,7 +5234,10 @@ local Config = {
 	-- A kind missing here falls back to BIRD_LOOKS below.
 	BIRD_RIG = {
 		-- realism-1: the Blender herring gull (BLENDER_MODELS.Gull, 4.5-stud span); FallbackScale/Color if it never loads
-		Gull = { Blender = "Gull", Scale = 1, Span = 4.5, FallbackScale = 0.4, Color = Color3.fromRGB(246, 248, 252) },
+		Gull = { Blender = "Gull", Scale = 1, Span = 4.5, FallbackScale = 0.4, Color = Color3.fromRGB(246, 248, 252),
+			-- realism-7 Blender clips (ranim.py gull mode): Fly = one wing beat, scrubbed by BirdRig.Pose from its flap value
+			-- (wrist folds on the upstroke); Glide = shallow V, head looks round; blended by how hard it flaps
+			Clips = { Fly = 81140859585774, Glide = 105509608008454 } },
 		Cormorant = { Scale = 0.42, Tint = Color3.fromRGB(90, 190, 180) },
 		Pelican = { Scale = 0.55, Tint = Color3.fromRGB(255, 225, 170) },
 	} :: { [string]: any },

@@ -41,7 +41,16 @@ CFG = {
     # is painted near-black so it opens into a dark mouth when the chin drops (alien chatter, roar)
     "Alien": dict(maps=dict(Color="Alien_Color.png", Normal="Alien_Normal.png", Rough="Alien_Rough.png"),
                   chin=dict(z_line=1.333, z_low=1.235, half_w=0.085, front_y=-0.03)),
+    # realism-7: the dog and the raccoon had a pink (dog) / grey (raccoon) mouth and no teeth. teeth = (per side, upper
+    # and lower, canine size as a share of the jaw): small ivory cones on the rim, upper on Head, lower on Jaw.
+    "Dog": dict(maps=dict(Color="../real3/Dog_Color.png", Normal="../real3/Dog_Normal.png", Rough="../real3/Dog_Rough.png"),
+                teeth=(5, 0.3)),
+    "Bandit": dict(maps=dict(Color="../real5/Bandit_Color.png", Normal="../real5/Bandit_Normal.png",
+                             Rough="../real5/Bandit_Rough.png"), teeth=(5, 0.34)),
+    "Iguana": dict(maps=dict(Color="../real2/Iguana_Color.png", Normal="../real2/Iguana_Normal.png",
+                             Rough="../real2/Iguana_Rough.png"), teeth=(6, 0.14)),
 }[NAME]
+TEETH = (236, 228, 204)  # ivory, never pure white
 MOUTH = (14, 9, 10)  # sRGB: near-black, a touch warm
 FLOOR = (26, 13, 15)  # the painted palate / floor: near-black, keeps a hint of the skin detail
 TONGUE = (66, 27, 31)  # a dark tongue
@@ -302,12 +311,16 @@ for by in range(0, H, B):
 print("RMOUTH free patches", len(free))
 assert len(free) >= 2, "no free UV space for the mouth patches"
 patches = {}
-for name, colr, (by, bx) in (("bag", MOUTH, free[0]), ("tongue", TONGUE, free[-1])):
+pl = [("bag", MOUTH, free[0]), ("tongue", TONGUE, free[-1])]
+if "teeth" in CFG:
+    assert len(free) >= 3, "no free UV space for the teeth patch"
+    pl.append(("teeth", TEETH, free[len(free) // 2]))
+for name, colr, (by, bx) in pl:
     for key in [k for k in ("Color", "Angry") if k in maps]:
         maps[key][by:by + B, bx:bx + B, :3] = s8(colr)
         maps[key][by:by + B, bx:bx + B, 3] = 1.0
     maps["Normal"][by:by + B, bx:bx + B, :3] = (0.5, 0.5, 1.0)
-    maps["Rough"][by:by + B, bx:bx + B, :3] = 0.78 if name == "bag" else 0.5  # matte: reads black, no sky sheen
+    maps["Rough"][by:by + B, bx:bx + B, :3] = {"bag": 0.78, "teeth": 0.3}.get(name, 0.5)  # matte bag: reads black
     patches[name] = ((bx + B / 2) / W, (by + B / 2) / H)
 
 if "chin" in CFG:  # the alien's mouth line: near-black, a little wider, so it reads open when the chin drops
@@ -452,6 +465,53 @@ if len(sections) >= 3:
                 tf_.append((a0, a0 + NB, a1 + NB, a1))
         new_objs.append(make_obj("MouthTongue", tv_, tf_, [0.0] * len(tv_), patches["tongue"], two_sided=False))
 
+if "teeth" in CFG and len(it):  # small ivory cones along the rim: upper row on the Head, lower row on the Jaw
+    per, canine = CFG["teeth"]
+    tv_, tf_, tw_ = [], [], []
+    NSD = 5
+    made_t = 0
+    for side in (-1, 1):
+        for row in (1, -1):  # 1 = upper (points down), -1 = lower (points up)
+            for k in range(per):
+                s = k / max(1, per - 1)  # 0 back .. 1 front
+                tk = t_lo + (t_hi - t_lo) * (0.35 + 0.6 * s)
+                sel = np.abs(it - tk) < max(0.05 * LJ, (t_hi - t_lo) * 0.08)
+                if sel.sum() < 4:
+                    continue
+                h = float(np.median(iv[sel]))
+                b = float(np.percentile(np.abs(iw[sel]), 85))
+                big = k == per - 2  # the canine
+                L = LJ * (canine if big else canine * 0.6)
+                r = L * (0.32 if big else 0.42)
+                ok = False
+                for _ in range(16):
+                    w0 = side * b * 0.82
+                    base = to_world(tk, h + row * L * 0.55, w0)
+                    tip = to_world(tk, h - row * L * 0.45, w0 * 0.97)
+                    if inside(base) and inside(tip):
+                        ok = True
+                        break
+                    b *= 0.9
+                if not ok:
+                    continue
+                ax = (tip - base).normalized()
+                p1 = ax.orthogonal().normalized()
+                p2 = ax.cross(p1)
+                i0 = len(tv_)
+                for j in range(NSD):
+                    a = 2 * math.pi * j / NSD
+                    tv_.append(base + (p1 * math.cos(a) + p2 * math.sin(a)) * r)
+                tv_.append(tip)
+                tv_.append(base - ax * r * 0.3)
+                for j in range(NSD):
+                    tf_.append((i0 + j, i0 + (j + 1) % NSD, i0 + NSD))
+                    tf_.append((i0 + (j + 1) % NSD, i0 + j, i0 + NSD + 1))
+                tw_ += [1.0 if row == 1 else 0.0] * (NSD + 2)
+                made_t += 1
+    if tv_:
+        new_objs.append(make_obj("MouthTeeth", tv_, tf_, tw_, patches["teeth"], two_sided=False))
+    print("RMOUTH teeth", made_t)
+
 # ------------------------------------------------------------------ 4. per creature: eyes and ear fins
 if "eyes" in CFG:
     for (c, d, r) in CFG["eyes"]:
@@ -561,7 +621,7 @@ def pbr(o, color_key="Color"):
     t3.image.colorspace_settings.name = "Non-Color"
     nm = nt.nodes.new("ShaderNodeNormalMap")
     nt.links.new(t1.outputs["Color"], bs.inputs["Base Color"])
-    if "Fins" in o.name:
+    if "Fins" in o.name or "Fur" in o.name:
         nt.links.new(t1.outputs["Alpha"], bs.inputs["Alpha"])
     nt.links.new(t2.outputs["Color"], nm.inputs["Color"])
     nt.links.new(nm.outputs["Normal"], bs.inputs["Normal"])
@@ -595,7 +655,8 @@ bpy.ops.export_scene.fbx(filepath=base + ".fbx", use_selection=True, object_type
                          mesh_smooth_type="OFF", use_tspace=True, use_triangles=True, use_mesh_modifiers=False,
                          path_mode="COPY", embed_textures=True)
 for o in [lo] + others:
-    pbr(o)
+    if not o.name.startswith("Collar"):  # the collar keeps its own colour (the game tints it per kind)
+        pbr(o)
 src = bpy.data.filepath
 bpy.ops.wm.save_as_mainfile(filepath=src.replace("Real.blend", "RealM.blend"), compress=True)
 print("RMOUTH DONE", NAME, "tris", tris, "->", base + ".fbx")

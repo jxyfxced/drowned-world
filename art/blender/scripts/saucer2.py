@@ -164,6 +164,20 @@ join(beacon, "Beacon", (0, 0, 6.3))
 # ---------------- Hatch (hinge on the back edge, +Y)
 hatch = [cyl((0, 0, -3.0), 2.4, 0.35, "hatch", seg=36), torus((0, 0, -3.05), 2.4, 0.16, "trim", seg=(36, 8))]
 join(hatch, "Hatch", (0, 2.4, -3.0))
+# ---------------- Landing legs (realism-7): three struts hinged under the belly, modelled let down (65 degrees below
+# the flat, out from the middle); SaucerLook folds them up flat against the belly (the hinge is Config.SAUCER_LOOK.Legs)
+LEG_R, LEG_Z, LEG_L, LEG_OUT = 5.6, -2.3, 5.5, math.radians(65)
+for i, a in enumerate((math.radians(90), math.radians(210), math.radians(330))):
+    d = Vector((math.cos(a), math.sin(a), 0))
+    hinge = d * LEG_R + Vector((0, 0, LEG_Z))
+    ax = (d * math.cos(LEG_OUT) - Vector((0, 0, 1)) * math.sin(LEG_OUT)).normalized()
+    foot = hinge + ax * LEG_L
+    rot = tuple(math.degrees(v) for v in Vector((0, 0, 1)).rotation_difference(ax).to_euler())
+    leg = [cyl(tuple(hinge + ax * LEG_L * 0.5), 0.32, LEG_L, "portrim", rot=rot, seg=12),
+           sphere(tuple(hinge), (0.55, 0.55, 0.55), "trim", seg=(12, 8)),
+           sphere(tuple(hinge + ax * LEG_L * 0.55), (0.42, 0.42, 0.42), "trim", seg=(12, 8)),
+           cyl(tuple(foot + Vector((0, 0, -0.1))), 0.85, 0.3, "under", seg=20)]
+    join(leg, "Leg%d" % (i + 1), tuple(hinge))
 
 # ---------------- export
 objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]

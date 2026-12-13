@@ -712,6 +712,57 @@ All are Hollow-changed animals, funny-scary, no gore; they swim off when beaten 
 - **Personality:** a cheerful show-off: tail waves, spins, "Watch this!". Hurt pride, never cruel ("I'm not crying,
   it's pool water!").
 
+### Big Yellow, the school-bus hermit crab (Act I biome boss, Sunny Bay Bus Yard; A-AI draft 2026-12-13, NOT BUILT: waiting for the boss's OK)
+- **What happened (the true story):** on March 14 every school bus drove the kids to Deepwell's Fun Day on the pier and
+  came back empty (the route board: "ALL BUSES → PIER · back by 5!"). The water came up that afternoon and the buses
+  stayed parked in their two rows, half under water. Hermit crabs came ashore with the surge, thousands of them (real
+  after Gulf storms; the evidence in game: a day-2 radio note in the Ship's Log, "Fish and Wildlife: crabs and other
+  sea life coming ashore in flooded streets. Leave them be."). One of them drank Hollow water and kept growing. A
+  hermit crab has a soft belly and has to move into a bigger shell every time it grows; this one outgrew cans, then
+  buckets, then a trash can, then a car door... until the only shell left big enough was **Bus 7**. It crawled in
+  through the back emergency door and now wears the whole bus. The kids on the roofs named it Big Yellow.
+- **Why it only comes out after dark:** hermit crabs hide by day and look for food at night (true of real ones). By
+  day Bus 7 just sits in its row with the doors shut, a little snore through the windows and fresh drag marks in the
+  mud: it has moved since yesterday. Poke it by day and it only honks and pulls in tighter. At night the headlights
+  come on (its two eyes on stalks poke out through the empty headlight holes), and it goes looking for food.
+  Nothing is locked: the bus is there from day 1, it is just asleep until dark.
+- **The clues (believable, no reading needed to get it):**
+  - **Lil Kev** on the Bus Yard office roof, as you pass: "Don't go near the bus yard after dark. Somethin' big lives
+    there." (his voice line, wn_kev_bus).
+  - An empty parking space in the second row, painted "7", with two deep drag lines leading to where Bus 7 sits now.
+  - The dispatcher's whiteboard in the office: "MAR 16 — WHO MOVED BUS 7?? Nobody has the keys." Then "MAR 19 — 7
+    moved AGAIN." Then nothing.
+  - Big empty "shells" round the yard: a dented trash can, a car door, a kiddie pool, each with crab tracks: it
+    tried them all on.
+- **Why it matters:** it is the bus yard's guard. It sits on the garage roof stairs, so beating it (or sneaking past
+  while it sleeps by day) opens the yard's best loot. Inside Bus 7, after the fight, is the bus driver's clipboard:
+  "MARCH 14 · 7:40 AM · ALL ROUTES TO PIER · GAS PAID BY DEEPWELL". The answer: Deepwell paid to get every kid in town
+  onto the pier that day. Same trail as the school marquee and Big Lid's "MOVE ALL FUNDS EAST". What to do next: go
+  to the pier and find out why Deepwell wanted everyone there.
+- **The fight (night only, in the bus yard, kid-safe, every attack shows its tell first):**
+  1. **Bus Charge:** the headlights flash twice and the horn honks, a red lane shows on the ground, then it scuttles
+     straight down the lane on its legs (they stick out under the bus like a crab's). Step out of the lane.
+  2. **Claw Grab:** the front door folds open and one big orange claw reaches out; a red circle fills first. Move away.
+  3. **Stop-Sign Spin:** the bus's fold-out STOP sign flips out and it spins round once; a red ring shows. Jump it or
+     step back.
+  4. **Doors Shut:** at two-thirds and one-third health it hides: all the doors slam, the lights go off, and little
+     hermit crabs in bottle caps and cans scurry out of the windows (small, easy hits). It cannot be hurt while hiding.
+  - **The weak spot:** after a charge it is out of breath and the back emergency door swings open: its soft, glowing
+    orange belly shows in the doorway. Hit it there. Hitting the metal bus just goes *clang*.
+  - **Angry at one-third:** the headlights go red, the horn blares, it charges twice in a row.
+- **Beaten:** it backs halfway out of the bus, dizzy, honks one sad honk and crawls off to the water in the kiddie pool
+  as its new shell (silly, not hurt). The crew gets loot (scrap, rope, a medkit, coins) and the **Bus Stop Sign**
+  trophy for the raft. Ship's Log: "Bus Yard. Big Yellow, the bus crab: beaten!" plus the clipboard clue.
+- **Personality and voice:** a grumpy homebody who loves its bus. Not words, honks: one happy toot when it finds food,
+  an angry BRAAAP before a charge, a sad little honk when beaten. Lil Kev narrates for it from the roof ("It's mad
+  now!" / "Hit the back door!" / "It's hiding! Get the little ones!").
+- **Look (art-style):** a real yellow school bus, faded and barnacled, "SUNNY BAY SCHOOLS · 7" on the side, rust
+  streaks; six orange crab legs under it, the two eye stalks out of the headlight holes, one big claw out of the door;
+  the belly in the back door is soft orange-pink and glows a little at night. Bright and fun, never gross.
+- **Build notes (later, after the OK):** a Blender model (bus shell + crab, bones for legs, claw, eye stalks, doors and
+  STOP arm), ranim clips, a server service like FinService (night-only spawn in the bus yard, the tell → attack → tired
+  → weak-spot loop), a short boss-intro cutscene ("Just an old bus... right?" then the headlights come on).
+
 **Treasure wreck (Act I, optional, open from day 1; AI draft 2026-12-09):** the *Lucky Gull*, a Deepwell crew boat
 that ran supplies to the rig, lies half-sunk and tilted with its stern up, gold spilling from the hold. On the tilted
 deck sits a huge treasure chest... which is **Big Lid**, the biggest mimic in Act I: a chest as tall as a door,

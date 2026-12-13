@@ -147,6 +147,54 @@ def crab_pose(clip, u):
             rot(n, x=0.5 * fall)
 
 
+GULL = "LeftArm1_LoResClavical" in HAS  # the gull keeps the old Creator Store bird's bone names (shared/BirdRig)
+FWD = Vector((0, -1, 0))  # the creature's front, armature space
+from mathutils import Quaternion
+
+
+def qrot(n, axis, ang):
+    """turn bone n by ang round an armature-space axis (at rest), on top of what it has"""
+    if n not in HAS or abs(ang) < 1e-6:
+        return
+    b = pb[n]
+    ax = (b.bone.matrix_local.to_3x3().inverted() @ axis).normalized()
+    b.rotation_euler = (Quaternion(ax, ang) @ b.rotation_euler.to_quaternion()).to_euler("XYZ")
+
+
+def gull_pose(clip, u):
+    """the gull's own clips (realism-7). Fly: one wing beat, f = sin(2 pi u), + = wings down (BirdRig.Pose scrubs it
+    from its flap value); the wrist folds and the hand sweeps back on the upstroke, the tips trail the beat, the head
+    stays level, the tail steers. Glide: wings held in a shallow V, small balancing tilts, the head looks round."""
+    w = 2 * math.pi * u
+    UP = Vector((0, 0, 1))
+    f = lambda lag: math.sin(w - lag)
+    for s, side in ((1, "Left"), (-1, "Right")):  # left wing tip at +X: a turn of -a round the front axis lowers it
+        cl, ua, la, hd = ("%sArm1_LoRes%s" % (side, k) for k in ("Clavical", "UpperArm", "LowerArm", "Hand"))
+        if clip == "Fly":
+            up_stroke = max(0.0, -math.cos(w))  # wings rising
+            qrot(cl, FWD, -s * 0.7 * f(0))
+            qrot(ua, FWD, -s * 0.15 * f(0.25))
+            qrot(la, FWD, s * 0.3 * f(0.5))
+            qrot(la, UP, s * 0.45 * up_stroke)  # the wrist folds: the hand sweeps back
+            qrot(hd, FWD, s * 0.45 * f(0.9))
+            qrot(hd, UP, s * 0.35 * up_stroke)
+        else:
+            qrot(cl, FWD, s * (0.12 + 0.04 * math.sin(w * 2 + s)))  # a shallow V, balancing
+            qrot(la, FWD, -s * 0.06 * math.sin(w * 3 + 1))
+            qrot(hd, FWD, -s * (0.08 + 0.05 * math.sin(w * 2 + 2 * s)))
+    if clip == "Fly":
+        qrot("Body", Vector((1, 0, 0)), 0.04 * f(0.3))
+        qrot("Neck", Vector((1, 0, 0)), -0.06 * f(0.3))  # the head stays level against the beat
+        qrot("Head", Vector((1, 0, 0)), -0.03 * f(0.6))
+        qrot("Tail", Vector((1, 0, 0)), 0.1 * f(1.2))
+    else:
+        qrot("Body", FWD, 0.06 * math.sin(w))
+        qrot("Neck", UP, 0.25 * math.sin(w + 0.5))  # looks round
+        qrot("Head", UP, 0.3 * math.sin(w + 1.2))
+        qrot("Head", Vector((1, 0, 0)), 0.12 * max(0.0, math.sin(w * 2)))  # glances down at the water
+        qrot("Tail", FWD, 0.12 * math.sin(w + 2.0))
+
+
 def life(clip, u):
     """v2 (boss, 2026-12-13: "less stiff ... mouths and jaws ... head animations"): layered on every clip. Breathing
     (chest + a slow root rise), a mouth that is never fully shut while it breathes, the head looking round and tilting,
@@ -212,6 +260,9 @@ def showcase(u):
 def pose(clip, t, T):
     """sets the pose for clip at time t (seconds) of length T."""
     clear()
+    if GULL:
+        gull_pose(clip if clip in ("Fly", "Glide") else "Glide", t / T)
+        return
     if CLAWS:
         crab_pose(clip, t / T)
         return
@@ -366,6 +417,8 @@ def pose_core(clip, t, T):
 
 CLIPS = {"Idle": (3.0, True), "Walk": (1.2, True), "Attack": (1.4, False), "Sweep": (1.2, False), "Hit": (0.5, False),
          "Phase": (2.0, False), "Roar": (1.6, False), "Weak": (3.0, True), "Death": (2.4, False)}
+if GULL:
+    CLIPS = {"Fly": (1.0, True), "Glide": (4.0, True), "Roar": (1.6, False)}  # Roar: only for the showcase render
 os.makedirs(OUT, exist_ok=True)
 arm.animation_data_create()
 made = {}
@@ -463,7 +516,8 @@ if MODE == "showcase":  # v2 renders: <name>_pose.png (living pose) and <name>_m
     arm.animation_data.action = act2
     sc.frame_set(int(n2 * 0.42))
     bpy.context.view_layer.update()
-    hb = arm.pose.bones.get("Jaw") or arm.pose.bones.get(ACTUAL.get("Jaw", "Head")) or arm.pose.bones.get("Head")
+    hb = (arm.pose.bones.get("Jaw") or arm.pose.bones.get(ACTUAL.get("Jaw", "Head")) or arm.pose.bones.get("Head")
+          or arm.pose.bones.get("Claw_R_Pincer") or arm.pose.bones[0])  # the crab: a close-up of its claw
     c = arm.matrix_world @ hb.head
     size = max(hi - lo)
     rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c + Vector((0, -0.04 * size, 0.02 * size))),
@@ -472,14 +526,17 @@ if MODE == "showcase":  # v2 renders: <name>_pose.png (living pose) and <name>_m
 if MODE == "preview":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import rlib
-    for clip, fr in (("Attack", 0.4), ("Weak", 0.5), ("Death", 1.0), ("Phase", 0.5)):
+    shots = (("Fly", 0.0), ("Fly", 0.25), ("Fly", 0.5), ("Fly", 0.75), ("Glide", 0.3)) if GULL else \
+        (("Attack", 0.4), ("Weak", 0.5), ("Death", 1.0), ("Phase", 0.5))
+    for clip, fr in shots:
         act, n = made[clip]
         arm.animation_data.action = act
         sc.frame_set(int(n * fr))
         pts = [o.matrix_world @ Vector(c) for o in mesh for c in o.bound_box]
         lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
         hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
-        rlib.preview(os.path.join(OUT, "%s_anim_%s.png" % (NAME.lower(), clip.lower())), tuple((lo + hi) / 2), max(hi - lo) * 2.6)
+        rlib.preview(os.path.join(OUT, "%s_anim_%s%s.png" % (NAME.lower(), clip.lower(), "_%02d" % int(fr * 100) if GULL else "")),
+                     tuple((lo + hi) / 2), max(hi - lo) * (1.6 if GULL else 2.6))
     sys.exit(0)
 for clip, (act, n) in made.items():
     arm.animation_data.action = act
