@@ -1596,7 +1596,12 @@ local Config = {
 		CrateMimic = { Model = 78696518433610, Texture = 94405727135830, Rig = {}, Profile = "BigLid",
 			Clips = { Idle = 102076713147806, Walk = 73491644687351, Attack = 103233945025903, Hit = 75756334909663, Roar = 111796730019607, Death = 122957852913138 } },
 		-- Own clients (BigLid/Fin/Neon/RaiderNest), not JointRig: loaded and ready, not drawn yet (docs/tasks.md).
-		Fin = { Model = 137047240913430, Texture = 94013217695711, Rig = {}, Profile = "Fin", Width = 22.6 },
+		-- remake-fin: the bull shark from Blender (art/blender/scripts/real/fin.py + rmouth.py, ranim fish clips), drawn by
+		-- Fin.client (Config.FIN.Look). Old toy model (never drawn): 137047240913430 / 94013217695711.
+		Fin = { Model = 107147100084453, Texture = 73078063281935, Rig = {}, Profile = "Fin", Surface = "Fin", Shadow = true,
+			Clips = { Idle = 131945668136326, Walk = 132239381870616, Attack = 136212000136324, Sweep = 102362490247537,
+				Hit = 74149396896939, Phase = 127181314734302, Roar = 108645130821022, Weak = 75822937623793,
+				Death = 133500988072619, Thrash = 77058995642641 } },
 		Neon = { Model = 134917659441394, Texture = 122534790884508, Rig = {}, Profile = "Neon", Width = 19.39 },
 		OldToot = { Model = 97734142206390, Texture = 127767157121225, Rig = {}, Profile = "OldToot", Width = 18.9,
 			Glow = { "Stack" } },
@@ -4554,7 +4559,11 @@ local Config = {
 		WakeRange = 42, -- studs from the pool centre: a crew player this close wakes him (intro cutscene)
 		LeashRange = 110, -- fighters = crew players alive this close to the pool centre
 		RetrySeconds = 20, -- after a lost fight
-		Size = Vector3.new(5.2, 5, 9.5), -- his hit box (the look is drawn over it, CreatureParts "Fin")
+		Size = Vector3.new(5.2, 5, 9.5), -- his hit box (the look is drawn over it)
+		-- remake-fin: the look = the rigged Blender bull shark (BLENDER_MODELS key; Fin.client), LookLength studs nose to
+		-- tail tip, body axis on the hit box middle. nil Look (or not loaded yet) = the old CreatureParts "Fin" pieces.
+		Look = "Fin" :: string?,
+		LookLength = 13.5,
 		CircleRadius = 11, CircleSpeed = 0.55, -- radians a second while he circles, fin up
 		Telegraph = 1.1, -- seconds of tell (fin turns to you + a water bulge line) before any attack (>= 0.8)
 		Gap = { 3.4, 2.8, 2.2 }, -- seconds between attacks, per phase

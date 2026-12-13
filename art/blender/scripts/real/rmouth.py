@@ -49,8 +49,10 @@ CFG = {
                              Rough="../real5/Bandit_Rough.png"), teeth=(5, 0.34)),
     "Iguana": dict(maps=dict(Color="../real2/Iguana_Color.png", Normal="../real2/Iguana_Normal.png",
                              Rough="../real2/Iguana_Rough.png"), teeth=(6, 0.14)),
+    # remake-fin: the bull shark (fin.py); its teeth are built in, the underslung jaw is a separate piece
+    "Fin": dict(maps=dict(Color="Fin_Color.png", Normal="Fin_Normal.png", Rough="Fin_Rough.png"), dark_matte=0.85),
 }[NAME]
-TEETH = (236, 228, 204)  # ivory, never pure white
+TEETH =(236, 228, 204)  # ivory, never pure white
 MOUTH = (14, 9, 10)  # sRGB: near-black, a touch warm
 FLOOR = (26, 13, 15)  # the painted palate / floor: near-black, keeps a hint of the skin detail
 TONGUE = (66, 27, 31)  # a dark tongue
@@ -298,6 +300,15 @@ r_new = r_src * (1 - f[:, None]) + 0.32 * f[:, None]  # wet inside
 rr = rough[:, :, :3].copy()
 rr[yy, xx] = r_new
 rough[:, :, :3] = rr
+if "dark_matte" in CFG:  # near-black texels in the mouth region go matte: wet-shiny black reads light grey at grazing angles
+    lum_now = maps["Color"][cov][:, :3] @ np.array([0.3, 0.59, 0.11])
+    dm = cand & (lum_now < 0.09)
+    rr = rough[:, :, :3].copy()
+    sub = rr[yy, xx]
+    sub[dm] = np.maximum(sub[dm], CFG["dark_matte"])
+    rr[yy, xx] = sub
+    rough[:, :, :3] = rr
+    print("RMOUTH matte texels", int(dm.sum()))
 
 # ------------------------------------------------------------------ 2./3. throat bag and tongue
 occ = cov.copy()

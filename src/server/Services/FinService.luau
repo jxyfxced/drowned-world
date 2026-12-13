@@ -1054,6 +1054,7 @@ local function build(raft: Model): Pool?
 
 	local fin = Instance.new("Model")
 	fin.Name = "Fin"
+	fin.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- hit box and gill stream in together (Fin.client needs both)
 	local box = newPart(fin, "Hitbox", C.Size, centre, Color3.fromRGB(80, 160, 230))
 	box.Transparency = 1
 	box.CanQuery = true -- clicks / taps can find him

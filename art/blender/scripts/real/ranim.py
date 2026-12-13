@@ -195,6 +195,134 @@ def gull_pose(clip, u):
         qrot("Tail", FWD, 0.12 * math.sin(w + 2.0))
 
 
+FISH = "Fin_L" in HAS and not LEGS and not WINGS  # remake-fin: the bull shark (fin.py)
+UPV, SIDEV = Vector((0, 0, 1)), Vector((1, 0, 0))
+FCHAIN = [("Head", 0.05, 1), ("Chest", 0.05, 1), ("Spine", 0.07, 1), ("Tail1", 0.13, -1), ("Tail2", 0.22, -1), ("Tail3", 0.34, -1)]
+
+
+def fish_wave(w, amp, k=0.85, bias=0.0):
+    """a travelling swim wave head -> tail: lateral turn of each bone round world up (tail bones point back, so their
+    sign is flipped: + = that part of the body swings to +X)."""
+    for p, (n, a, sg) in enumerate(FCHAIN):
+        qrot(n, UPV, sg * (amp * a * math.sin(w - k * p) + bias * a))
+
+
+def fish_fins(flap, back=0.0):
+    """pectorals: flap > 0 raises both tips; back > 0 sweeps them back along the body (fast swimming)."""
+    qrot("Fin_L", FWD, flap)
+    qrot("Fin_R", FWD, -flap)
+    qrot("Fin_L", UPV, back)
+    qrot("Fin_R", UPV, -back)
+
+
+def fish_root(roll=0.0, rise=0.0, fwd=0.0):
+    """Root points up: local Z = the body's front (-Y), so rotation_euler z rolls round the length axis (+ = the left
+    flank, +X, rises); location (side, up, forward)."""
+    if "Root" in HAS:
+        pb["Root"].rotation_euler = (0, 0, roll)
+        pb["Root"].location = (0, rise, fwd)
+
+
+def fish_pitch(n, ang):
+    """+ = that end of the bone tips up (front bones point forward, tail bones back)."""
+    qrot(n, SIDEV, -ang if n in ("Head", "Chest", "Spine", "Jaw") else ang)
+
+
+def fish_pose(clip, u):
+    """the shark's own clips (Fin.client maps his server moves onto them): Idle = slow cruise, Walk = fast swim, Attack =
+    the charge (head back, jaw wide, lunge and snap), Sweep = the tail slap (coil, tail up, whip across), Hit = flinch,
+    Phase = the show-off (arches, tail waves, grins), Roar = the tell / "Ta-daa!" (head up, jaw wide, head shake),
+    Weak = belly up by the rim (jaw slack, fins paddling; the server rolls his hit box over, so no roll here), Death =
+    beaten (dizzy, limp, held; rolled over by the server too), Thrash = tangled in the net (big fast bends, jaw snapping, rolling)."""
+    w = 2 * math.pi * u
+    if clip == "Idle":
+        fish_wave(w * 2, 0.75)
+        fish_fins(0.06 * math.sin(w * 2 + 1.0))
+        fish_root(roll=0.03 * math.sin(w), rise=0.04 * math.sin(w * 2))
+    elif clip == "Walk":
+        fish_wave(w, 1.6)
+        fish_fins(0.04 * math.sin(w * 2), back=0.18)
+        fish_root(roll=0.04 * math.sin(w))
+    elif clip == "Attack":
+        wind = min(1, u / 0.45)
+        strike = max(0, min(1, (u - 0.45) / 0.15))
+        rec = max(0, (u - 0.6) / 0.4)
+        hold = wind * (1 - strike)
+        fish_pitch("Head", 0.22 * hold - 0.08 * strike * (1 - rec))
+        fish_pitch("Chest", 0.08 * hold)
+        rot("Jaw", x=0.75 * hold + 0.08 * strike * (1 - rec))
+        fish_wave(w * 1.5, 1.2 * (1 - rec * 0.6), bias=0.0)
+        fish_fins(0.25 * hold, back=0.3 * strike * (1 - rec))
+        fish_root(rise=0.1 * hold, fwd=-0.35 * hold + 1.2 * strike * (1 - rec))
+    elif clip == "Sweep":
+        wind = min(1, u / 0.45)
+        strike = max(0, min(1, (u - 0.45) / 0.15))
+        rec = max(0, (u - 0.6) / 0.4)
+        s = (wind - strike * 2) * (1 - rec)
+        for n, a in (("Spine", 0.25), ("Tail1", 0.35), ("Tail2", 0.5), ("Tail3", 0.6)):
+            qrot(n, UPV, (-1 if n.startswith("Tail") else 1) * -a * s)  # a C-bend: head and tail to the same side
+        fish_pitch("Tail2", 0.35 * wind * (1 - strike))  # tail up out of the water ...
+        fish_pitch("Tail3", 0.45 * wind * (1 - strike) - 0.3 * strike * (1 - rec))  # ... and down on the water
+        fish_pitch("Head", -0.1 * wind * (1 - rec))
+        rot("Jaw", x=0.25 * wind * (1 - rec))
+        fish_root(roll=0.25 * s, rise=0.15 * wind * (1 - rec))
+    elif clip == "Hit":
+        k = math.sin(min(1, u / 0.3) * math.pi) * (1 - u)
+        fish_pitch("Head", 0.25 * k)
+        qrot("Head", UPV, 0.2 * k)
+        rot("Jaw", x=0.4 * k)
+        for n, a in (("Tail1", 0.2), ("Tail2", 0.3), ("Tail3", 0.4)):
+            qrot(n, UPV, a * k)
+        fish_fins(0.4 * k)
+        fish_root(roll=0.2 * k)
+    elif clip == "Phase":
+        a = min(1, u / 0.25) * (1 - max(0, (u - 0.8) / 0.2))
+        fish_pitch("Head", 0.3 * a)
+        fish_pitch("Chest", 0.1 * a)
+        fish_pitch("Tail1", 0.15 * a)
+        fish_pitch("Tail2", 0.25 * a)
+        rot("Jaw", x=0.5 * a)
+        fish_wave(w * 3, 2.2 * a)
+        fish_fins(0.35 * a + 0.15 * a * math.sin(w * 6))
+        fish_root(rise=0.3 * a)
+    elif clip == "Roar":
+        a = min(1, u / 0.3) * (1 - max(0, (u - 0.8) / 0.2))
+        fish_pitch("Head", 0.28 * a)
+        fish_pitch("Chest", 0.08 * a)
+        qrot("Head", UPV, 0.1 * math.sin(u * 50) * a)
+        rot("Jaw", x=0.8 * a)
+        fish_wave(w * 4, 0.8 * a)
+        fish_fins(0.3 * a)
+    elif clip == "Weak":
+        k = min(1, u / 0.15)
+        fish_root(roll=0.08 * math.sin(w), rise=0.05 * math.sin(w * 2))  # FinService rolls the hit box belly up
+        rot("Jaw", x=0.32 * k + 0.05 * math.sin(w * 3))
+        fish_wave(w, 0.5)
+        fish_fins(0.25 * math.sin(w * 2))
+        fish_pitch("Head", -0.06 * k)
+    elif clip == "Death":
+        fall = max(0, min(1, u / 0.55))
+        e = fall * fall * (3 - 2 * fall)
+        fish_root(roll=0.25 * math.sin(fall * math.pi * 2) * (1 - fall))  # FinService rolls the hit box belly up
+        rot("Jaw", x=0.38 * e)
+        fish_wave(w * 2, 0.6 * (1 - e) + 0.15)
+        fish_fins(-0.35 * e)
+        fish_pitch("Head", -0.08 * e)
+        fish_pitch("Tail3", -0.12 * e)
+    elif clip == "Thrash":
+        fish_wave(w * 2, 3.0, k=0.5)
+        rot("Jaw", x=0.3 + 0.3 * abs(math.sin(w * 3)))
+        fish_fins(0.5 * math.sin(w * 4))
+        fish_root(roll=0.35 * math.sin(w * 2 + 0.6), rise=0.1 * math.sin(w * 4))
+        qrot("Head", UPV, 0.15 * math.sin(w * 2))
+    elif clip == "Showcase":
+        fish_wave(1.0, 1.6)
+        fish_pitch("Head", 0.06)
+        rot("Jaw", x=0.3)
+        fish_fins(0.12)
+        fish_root(roll=0.08)
+
+
 def life(clip, u):
     """v2 (boss, 2026-12-13: "less stiff ... mouths and jaws ... head animations"): layered on every clip. Breathing
     (chest + a slow root rise), a mouth that is never fully shut while it breathes, the head looking round and tilting,
@@ -265,6 +393,11 @@ def pose(clip, t, T):
         return
     if CLAWS:
         crab_pose(clip, t / T)
+        return
+    if FISH:
+        fish_pose(clip, t / T)
+        if clip != "Showcase":
+            life(clip, t / T)
         return
     if clip == "Showcase":
         showcase(t / T)
@@ -417,6 +550,9 @@ def pose_core(clip, t, T):
 
 CLIPS = {"Idle": (3.0, True), "Walk": (1.2, True), "Attack": (1.4, False), "Sweep": (1.2, False), "Hit": (0.5, False),
          "Phase": (2.0, False), "Roar": (1.6, False), "Weak": (3.0, True), "Death": (2.4, False)}
+if FISH:
+    CLIPS["Walk"] = (1.0, True)
+    CLIPS["Thrash"] = (0.8, True)
 if GULL:
     CLIPS = {"Fly": (1.0, True), "Glide": (4.0, True), "Roar": (1.6, False)}  # Roar: only for the showcase render
 os.makedirs(OUT, exist_ok=True)
@@ -521,7 +657,7 @@ if MODE == "showcase":  # v2 renders: <name>_pose.png (living pose) and <name>_m
     c = arm.matrix_world @ hb.head
     size = max(hi - lo)
     rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c + Vector((0, -0.04 * size, 0.02 * size))),
-                 size * 0.55, direction=(-0.3, -0.92, 0.25), size=900)
+                 size * (0.42 if FISH else 0.55), direction=(-0.45, -0.86, -0.1) if FISH else (-0.3, -0.92, 0.25), size=900)
     sys.exit(0)
 if MODE == "preview":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

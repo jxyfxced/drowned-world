@@ -568,3 +568,5 @@ out, then grabbing and pulling back"), Flee 116338024229150 ("runs in a panic, b
 left shoulder"), Stumble 75577545315934 ("stumbles, trips, catches the fall with one hand, gets back up").
 Voice takes for the film (ElevenLabs, made by a brother): ids go in `Config.CINEMA.Voice`; script in
 docs/voice-lines-opening.md.
+
+- Fin (remake-fin, Dec 13): Blender bull shark built by `art/blender/scripts/real/fin.py` + `rmouth.py` (dark matte mouth), fish clips by `ranim.py`. Model 107147100084453, Color 73078063281935, Normal 82043640377541, Rough 90783380077002; clips Idle 131945668136326, Walk 132239381870616, Attack 136212000136324, Sweep 102362490247537, Hit 74149396896939, Phase 127181314734302, Roar 108645130821022, Weak 75822937623793, Death 133500988072619, Thrash 77058995642641 (`Config.BLENDER_MODELS.Fin`, drawn by Fin.client). Old toy Fin 137047240913430 no longer used.

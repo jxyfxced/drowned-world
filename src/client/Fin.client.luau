@@ -1,8 +1,11 @@
 --!strict
 -- Fin, the pool shark, on this screen (FinService; Config.FIN; story.md §4b "Fin"). Looks and asking only: the server
 -- moves his invisible hit box, times every attack and decides every hit.
---   * His jointed look (CreatureParts "Fin": body, smile, jaw, tail, dorsal fin, side fins) drawn over the hit box,
---     smoothed, with a swishing tail, an opening jaw, paddling fins and the pose of the server's Move attribute:
+--   * His look: the rigged Blender bull shark (remake-fin, Config.FIN.Look = BLENDER_MODELS key; art/blender/scripts/
+--     real/fin.py + ranim.py clips) welded to an anchor moved over the hit box, its clips picked from the server's Move
+--     (swim, the tell "Ta-daa!", the charge bite, the tail slap, thrashing in the net, belly up, dizzy). Until that
+--     model has loaded (or if it never does): the old jointed look (CreatureParts "Fin": body, smile, jaw, tail, dorsal
+--     fin, side fins), smoothed, with a swishing tail, an opening jaw, paddling fins and the pose of the Move attribute:
 --     Spin / Wave (show-off), Tell (turns to you, jaw open, shakes), Charge, SlapTell / Slap, Nudge / Shove (the
 --     flamingo float), Dive / Rise (only bubbles show), Breach, Tangled (thrashes in the net), Belly (belly up, gill
 --     glowing), Shake, Sulk (head down to the deep end), Dizzy (beaten: belly up, stars).
@@ -28,6 +31,7 @@ local Audio = require(script.Parent:WaitForChild("Audio")) :: any
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
 local ItemPop = require(script.Parent:WaitForChild("ItemPop")) :: any
+local BlenderSkin = require(script.Parent:WaitForChild("BlenderSkin"))
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Fin") :: RemoteEvent
@@ -129,6 +133,12 @@ type Look = {
 	hidden: boolean,
 	frame: number,
 	lastMove: string?,
+	anchor: BasePart, -- the Blender skin rides on this (moved over the hit box each frame)
+	skin: BlenderSkin.Skin?,
+	skinOffset: Vector3, -- the skin's body axis (Root bone) from its box middle, in studs at its game size
+	skinTry: number,
+	gillBone: Bone?, -- the skin's Chest bone: the gill glow rides on it (at gillAt)
+	gillAt: Vector3, -- the gill (left flank behind the head) in the Chest bone's space, studs at game size
 }
 
 local looks: { [Model]: Look } = {}
@@ -149,13 +159,29 @@ local function kindOf(name: string): string
 	return "Body"
 end
 
-local function buildLook(lair: Model): Look?
-	local fin = lair:WaitForChild("Fin", 10) :: Model?
-	local box = fin and fin:WaitForChild("Hitbox", 10) :: BasePart?
-	local gill = fin and fin:WaitForChild("Gill", 10) :: BasePart?
-	if not fin or not box or not gill then
-		return nil
+-- The server's Fin model, hit box and gill. With streaming on they can arrive late (the pool is far from town) or be
+-- streamed out and back in as new instances: the old look waited 10 s once and then never drew him ("Fin's model
+-- sometimes wasn't drawn"). Now it waits as long as the pool exists, and pose() finds them again when they change.
+local function findFin(lair: Model): (Model?, BasePart?, BasePart?)
+	local fin = lair:FindFirstChild("Fin")
+	local box = fin and fin:FindFirstChild("Hitbox")
+	local gill = fin and fin:FindFirstChild("Gill")
+	if fin and fin:IsA("Model") and box and box:IsA("BasePart") and gill and gill:IsA("BasePart") then
+		return fin, box, gill
 	end
+	return nil, nil, nil
+end
+
+local function buildLook(lair: Model): Look?
+	local fin, box, gill = findFin(lair)
+	while not (fin and box and gill) do
+		if not lair.Parent then
+			return nil
+		end
+		task.wait(0.5)
+		fin, box, gill = findFin(lair)
+	end
+	assert(fin and box and gill, "fin")
 	local body = CreatureParts.Fin
 	local S = Vector3.new(WANT.X / body.Size.X, WANT.Y / body.Size.Y, WANT.Z / body.Size.Z)
 	local model = Instance.new("Model")
@@ -258,11 +284,15 @@ local function buildLook(lair: Model): Look?
 	local bulge = newPart("Bulge", Vector3.new(2.4, 0.5, 1), Color3.fromRGB(235, 255, 255))
 	bulge.Transparency = 1
 	bulge.Parent = model
+	local anchor = newPart("SkinAnchor", Vector3.new(1, 1, 1), Color3.new(1, 1, 1))
+	anchor.Transparency = 1
+	anchor.Parent = model
 	model.Parent = looksFolder
 	return {
 		lair = lair, fin = fin, box = box, gill = gill, model = model, pieces = pieces, cf = nil, lastPos = nil,
 		speed = 0, phase = 0, net = net, netTex = netTex, netOn = false, glow = glow, light = light, arrow = arrow, stars = stars, bubbleAt = bubbleAt,
 		bubbles = bubbles, bulge = bulge, nextRipple = 0, hidden = false, frame = 0, lastMove = nil,
+		anchor = anchor, skin = nil, skinOffset = Vector3.zero, skinTry = 0, gillBone = nil, gillAt = Vector3.zero,
 	}
 end
 
@@ -305,7 +335,120 @@ local function setShown(look: Look, shown: boolean)
 	end
 	look.hidden = not shown
 	for _, piece in look.pieces do
-		piece.part.LocalTransparencyModifier = if shown then 0 else 1
+		piece.part.LocalTransparencyModifier = if shown and not look.skin then 0 else 1
+	end
+	if look.skin then
+		for _, p in look.skin.parts do
+			p.LocalTransparencyModifier = if shown then 0 else 1
+		end
+	end
+end
+
+-- The Blender shark (Config.FIN.Look in BLENDER_MODELS): tried once a second until BlenderModels has loaded it. The
+-- skin is sized to Config.FIN.LookLength (nose to tail tip) and its body axis put on the hit box middle.
+local function trySkin(look: Look, now: number)
+	if look.skin or now < look.skinTry or not C.Look then
+		return
+	end
+	look.skinTry = now + 1
+	local folder = ReplicatedStorage:FindFirstChild("BlenderModels")
+	local t = folder and folder:FindFirstChild(C.Look)
+	if not (t and t:IsA("Model")) then
+		return
+	end
+	local mid, size = t:GetBoundingBox()
+	local rootBone = t:FindFirstChild("Root", true)
+	if size.Z <= 0 or not (rootBone and rootBone:IsA("Bone")) then
+		return
+	end
+	local k = C.LookLength / size.Z
+	local cf = look.anchor.CFrame
+	local skin = BlenderSkin.Attach(C.Look, look.anchor, cf, cf, size * k, nil)
+	if not skin then
+		return
+	end
+	look.skinOffset = (rootBone.WorldPosition - mid.Position) * k -- the template faces -Z, world-aligned like the anchor
+	if skin.clips then
+		for _, n in { "Weak", "Thrash" } do
+			local tr = skin.clips[n]
+			if tr then
+				tr.Looped = true
+			end
+		end
+	end
+	-- the gill: fin.py's Gill_L spot (left flank, 3.15 ahead of and level with the body axis; the importer drops
+	-- unweighted bones), kept in the Chest bone's space so the glow follows every swim, roll and thrash
+	local chestT = t:FindFirstChild("Chest", true)
+	local chest = skin.model:FindFirstChild("Chest", true)
+	if chestT and chestT:IsA("Bone") and chest and chest:IsA("Bone") then
+		local gillT = rootBone.WorldPosition + Vector3.new(-1.28, 0.02, -3.15) * (size.Z / 13.05)
+		look.gillAt = chestT.WorldCFrame:PointToObjectSpace(gillT) * k
+		look.gillBone = chest
+	end
+	look.skin = skin
+	for _, piece in look.pieces do
+		piece.part.LocalTransparencyModifier = 1
+	end
+	for _, p in skin.parts do
+		p.LocalTransparencyModifier = if look.hidden then 1 else 0
+	end
+	look.lastMove = nil -- start the clip of the move he is in now
+end
+
+-- Server move -> the skin's clip (ranim.py fish clips). fresh = the move just started.
+local function skinMove(look: Look, move: string, fresh: boolean)
+	local skin = look.skin
+	local clips = skin and skin.clips
+	if not (skin and clips) then
+		return
+	end
+	local function play(name: string, speed: number?, at: number?)
+		BlenderSkin.Play(skin, name, true)
+		local tr = clips[name]
+		if tr then
+			if speed then
+				tr:AdjustSpeed(speed)
+			end
+			if at then
+				tr.TimePosition = at
+			end
+		end
+	end
+	if fresh then
+		if move == "Spin" or move == "Tell" then
+			play("Roar") -- head up, jaw wide: "Ta-daa!" / turns to you
+		elseif move == "Wave" then
+			play("Phase") -- the show-off: arches, tail waves
+		elseif move == "SlapTell" then
+			play("Sweep", 0.55) -- coils, tail up: the whip lands as the slap starts
+		elseif move == "Slap" then
+			local tr = clips.Sweep
+			if tr and tr.IsPlaying then
+				tr:AdjustSpeed(1)
+			else
+				play("Sweep", 1, 0.5)
+			end
+		elseif move == "Charge" or move == "Breach" or move == "Shove" then
+			play("Attack", 1, 0.5) -- the lunge and the snap (the wind-up was the tell)
+		elseif move == "Nudge" then
+			play("Attack", 0.7)
+		elseif move == "Tangled" then
+			play("Thrash")
+		elseif move == "Belly" then
+			play("Weak") -- slack and paddling (the server rolls the hit box belly up)
+		elseif move == "Shake" then
+			play("Hit")
+		elseif move == "Dizzy" then
+			play("Death") -- goes limp and stays (held on its last frame; the server rolls him over)
+		end
+	end
+	if move == "Circle" or move == "Swim" or move == "Sulk" or move == "Dive" then
+		local fast = look.speed > 6 or move == "Dive"
+		BlenderSkin.Play(skin, if fast then "Walk" else "Idle", false)
+		local tr = clips.Walk
+		if tr and tr.IsPlaying and skin.clipNow == "Walk" then
+			tr:AdjustSpeed(math.clamp(look.speed / 14, 0.7, 2.2))
+		end
 	end
 end
 
@@ -313,6 +456,16 @@ local parts: { BasePart } = {}
 local cfs: { CFrame } = {}
 
 local function pose(look: Look, dt: number, now: number, near: boolean)
+	if not (look.box.Parent and look.gill.Parent and look.fin.Parent) then
+		-- streamed out (and maybe back in as new instances): find them again, keep the last pose meanwhile
+		local fin, box, gill = findFin(look.lair)
+		if not (fin and box and gill) then
+			return
+		end
+		look.fin, look.box, look.gill = fin, box, gill
+		look.cf = nil
+	end
+	trySkin(look, now)
 	local target = look.box.CFrame
 	local smoothed = if look.cf then look.cf:Lerp(target, 1 - math.exp(-dt * 10)) else target
 	look.cf = smoothed
@@ -325,7 +478,9 @@ local function pose(look: Look, dt: number, now: number, near: boolean)
 	local move = tostring(look.fin:GetAttribute("Move") or "Circle")
 	local moveAt = tonumber(look.fin:GetAttribute("MoveAt")) or 0
 	local t = workspace:GetServerTimeNow() - moveAt
-	if move ~= look.lastMove then
+	local fresh = move ~= look.lastMove
+	skinMove(look, move, fresh)
+	if fresh then
 		look.lastMove = move
 		if move == "Charge" then
 			Audio.Play("Swoosh", pos, 0.7)
@@ -384,7 +539,10 @@ local function pose(look: Look, dt: number, now: number, near: boolean)
 
 	table.clear(parts)
 	table.clear(cfs)
-	if not look.hidden then
+	if look.skin and not look.hidden then
+		table.insert(parts, look.anchor)
+		table.insert(cfs, root * CFrame.new(-look.skinOffset))
+	elseif not look.hidden then
 		local bodyWag = CFrame.Angles(0, -swish * 0.15, 0)
 		for _, piece in look.pieces do
 			local rot = CFrame.identity
@@ -419,7 +577,8 @@ local function pose(look: Look, dt: number, now: number, near: boolean)
 
 	-- Gill glow, from the smoothed body (the same spot as the server's gill).
 	local open = look.gill:GetAttribute("Open") == true
-	local gillCF = smoothed * CFrame.new(-SIZE.X / 2 + 0.2, 0.1, -SIZE.Z * 0.22)
+	local gb = look.gillBone
+	local gillCF = if gb then CFrame.new(gb.TransformedWorldCFrame:PointToWorldSpace(look.gillAt)) else smoothed * CFrame.new(-SIZE.X / 2 + 0.2, 0.1, -SIZE.Z * 0.22)
 	look.glow.Transparency = if open then 0.1 else 1
 	look.arrow.Enabled = open
 	look.arrow.StudsOffsetWorldSpace = Vector3.new(0, 3.5 + math.abs(math.sin(now * 5)) * 1.2, 0)
