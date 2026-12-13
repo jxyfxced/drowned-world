@@ -91,6 +91,11 @@ type Boss = {
 	hazards: { { part: BasePart, untilT: number, nextTick: number } },
 	lights: { BasePart },
 	tower: Vector3?,
+	-- Specimen X: the alien crew (def.Grunts) and their saucer
+	grunts: { Model },
+	nextGrunt: number,
+	saucer: Vector3?,
+	workSpots: { Vector3 },
 }
 
 local root: Folder
@@ -303,6 +308,83 @@ local function buildPad(m: Model, base: CFrame, b: { lights: { BasePart } }): (B
 	return box, Vector2.new(W / 2 - 3, D / 2 - 3), L(0, 18, D / 2 - 12).Position
 end
 
+-- Specimen X's Hatchery on the sandbar past the wreck: a wet sand bar, a poured lab floor, the cracked growth tank
+-- (it sleeps inside), coolant pipes and the blue COOLANT valve, the aliens' parked saucer, a scaffold and crates.
+-- Returns the valve, the half size, the tank middle, the saucer spot and the aliens' work spots.
+local function buildHatchery(m: Model, base: CFrame): (BasePart, Vector2, Vector3, Vector3, { Vector3 })
+	local W, D = 76, 68
+	local function L(x: number, y: number, z: number): CFrame
+		return base * CFrame.new(x, y, z)
+	end
+	local SAND = Color3.fromRGB(214, 196, 150)
+	local STEEL = Color3.fromRGB(176, 182, 190)
+	local TEAL = Color3.fromRGB(80, 230, 210)
+	part(m, "Sandbar", Vector3.new(W + 24, 6, D + 24), L(0, -1.2, 0), SAND, Enum.Material.Sand)
+	part(m, "LabFloor", Vector3.new(W, 6, D), L(0, -1, 0), Color3.fromRGB(196, 200, 204), Enum.Material.Concrete)
+	for i = -3, 3 do -- floor seams
+		deco(m, "Seam", Vector3.new(0.3, 0.1, D), L(i * 10, 2.05, 0), Color3.fromRGB(150, 156, 162), Enum.Material.SmoothPlastic)
+	end
+	-- the growth tank: a steel base ring, a tall glass cylinder (cracked), a steel cap, cables
+	local tz = D / 2 - 16
+	part(m, "TankBase", Vector3.new(3, 22, 22), L(0, 3.5, tz) * CFrame.Angles(0, 0, math.rad(90)), STEEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+	local glass = deco(m, "TankGlass", Vector3.new(16, 20, 20), L(0, 13, tz) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(170, 230, 230), Enum.Material.Glass, Enum.PartType.Cylinder)
+	glass.Transparency = 0.7
+	deco(m, "TankCap", Vector3.new(2.4, 22, 22), L(0, 22, tz) * CFrame.Angles(0, 0, math.rad(90)), STEEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+	for i = 0, 3 do -- glass shards on the floor in front (it cracked)
+		deco(m, "Shard", Vector3.new(1.4, 0.2, 2), L(-4 + i * 2.6, 2.1, tz - 12 - (i % 2) * 2) * CFrame.Angles(0, i * 0.8, 0), Color3.fromRGB(190, 240, 240), Enum.Material.Glass)
+	end
+	local glow = deco(m, "TankGlow", Vector3.new(1, 1, 1), L(0, 13, tz), TEAL, Enum.Material.Neon)
+	glow.Transparency = 1
+	local pl = Instance.new("PointLight")
+	pl.Color = TEAL
+	pl.Range = 26
+	pl.Brightness = 1.6
+	pl.Parent = glow
+	local plate = deco(m, "TankPlate", Vector3.new(8, 2.4, 0.2), L(0, 5.4, tz - 11.1), STEEL, Enum.Material.Metal)
+	sign(plate, Enum.NormalId.Front, "SPECIMEN X · LINE 14-C\nKEEP BELOW 4 °C", Color3.fromRGB(20, 60, 70))
+	-- coolant pipes from the tank to the valve stand (front left), frosted blue
+	local valveAt = Vector3.new(-14, 0, tz - 8)
+	for i = 0, 2 do
+		deco(m, "CoolantPipe", Vector3.new(1.2, 1.2, 10), L(-6 - i * 3, 3 + i * 0.4, tz - 4) * CFrame.Angles(0, math.rad(-40), 0), Color3.fromRGB(150, 200, 235), Enum.Material.Metal)
+	end
+	part(m, "ValveStand", Vector3.new(2.4, 3.6, 2.4), L(valveAt.X, 3.8, valveAt.Z), STEEL, Enum.Material.Metal)
+	local valve = part(m, "CoolantValve", Vector3.new(0.6, 3.2, 3.2), L(valveAt.X, 6.2, valveAt.Z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(40, 140, 255), Enum.Material.Metal, Enum.PartType.Cylinder)
+	local tag = deco(m, "ValveTag", Vector3.new(3.4, 1.2, 0.2), L(valveAt.X, 4, valveAt.Z - 1.3), Color3.fromRGB(40, 140, 255))
+	sign(tag, Enum.NormalId.Front, "COOLANT", Color3.fromRGB(255, 255, 255))
+	-- the aliens' saucer, parked on three legs (front right), its hatch ramp down
+	local sx, sz = 24, 6
+	deco(m, "SaucerDisc", Vector3.new(2.2, 18, 18), L(sx, 6, sz) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(200, 205, 214), Enum.Material.Metal, Enum.PartType.Cylinder)
+	deco(m, "SaucerRing", Vector3.new(0.8, 18.6, 18.6), L(sx, 5.6, sz) * CFrame.Angles(0, 0, math.rad(90)), TEAL, Enum.Material.Neon, Enum.PartType.Cylinder)
+	deco(m, "SaucerDome", Vector3.new(7, 5, 7), L(sx, 8, sz), Color3.fromRGB(150, 220, 230), Enum.Material.Glass, Enum.PartType.Ball).Transparency = 0.4
+	for i = 0, 2 do
+		local a = i / 3 * math.pi * 2
+		deco(m, "SaucerLeg", Vector3.new(0.6, 4, 0.6), L(sx + math.cos(a) * 6, 3.5, sz + math.sin(a) * 6), Color3.fromRGB(120, 124, 130), Enum.Material.Metal)
+	end
+	deco(m, "SaucerRamp", Vector3.new(4, 0.4, 7), L(sx - 7, 3.6, sz) * CFrame.Angles(math.rad(0), math.rad(90), math.rad(-22)), Color3.fromRGB(160, 166, 176), Enum.Material.DiamondPlate)
+	-- a scaffold beside the tank and supply crates (what they used to build it)
+	for _, x in { 13, 13 + 6 } do
+		for _, z in { tz - 3, tz + 3 } do
+			deco(m, "Scaffold", Vector3.new(0.5, 16, 0.5), L(x, 10, z), Color3.fromRGB(230, 190, 60), Enum.Material.Metal)
+		end
+	end
+	deco(m, "ScaffoldDeck", Vector3.new(7, 0.4, 7), L(16, 12, tz), Color3.fromRGB(140, 110, 70), Enum.Material.WoodPlanks)
+	for i = 0, 2 do
+		local c = deco(m, "Crate", Vector3.new(3, 3, 3), L(-W / 2 + 6 + i * 3.4, 3.5, D / 2 - 6), Color3.fromRGB(150, 156, 168), Enum.Material.Metal)
+		if i == 1 then
+			sign(c, Enum.NormalId.Front, "SAMPLE\nCORE", TEAL)
+		end
+	end
+	-- low sand walls so the fight stays on the bar (gaps for the way in at the front)
+	for _, sxSide in { -1, 1 } do
+		part(m, "Dune", Vector3.new(4, 4, D), L(sxSide * (W / 2 + 2), 2, 0), SAND, Enum.Material.Sand)
+	end
+	part(m, "DuneBack", Vector3.new(W, 4, 4), L(0, 2, D / 2 + 2), SAND, Enum.Material.Sand)
+	local tank = L(0, 13, tz).Position
+	local saucer = L(sx - 7, 2, sz).Position
+	local spots = { L(-6, 2, tz - 10).Position, L(6, 2, tz - 10).Position, L(16, 12.4, tz).Position, L(-10, 2, tz - 2).Position }
+	return valve, Vector2.new(W / 2 - 3, D / 2 - 3), tank, saucer, spots
+end
+
 -- Moving the body ------------------------------------------------------------------------------------------------------
 
 local function moveBody(b: Boss, to: CFrame, seconds: number, style: Enum.EasingStyle?)
@@ -369,8 +451,35 @@ local function tellTime(b: Boss, base: number): number
 	return math.max(b.def.MinTell, base * speed(b))
 end
 
-local function tellCircle(b: Boss, at: Vector3, radius: number, seconds: number): number
+local hurtGrunt: (b: Boss, g: Model, amount: number, by: Player?) -> ()
+
+-- Specimen X: when a dragon warning lands, every alien inside it is hit too (Grunts.DragonDamage)
+local function gruntsIn(b: Boss, seconds: number, inside: (Vector3) -> boolean)
+	local G = b.def.Grunts
+	if not G then
+		return
+	end
+	local token = b.token
+	task.delay(seconds, function()
+		if b.token ~= token then
+			return
+		end
+		for _, g in table.clone(b.grunts) do
+			local gb = g.PrimaryPart
+			if gb and (g:GetAttribute("Health") or 0) > 0 and inside(gb.Position) then
+				hurtGrunt(b, g, G.DragonDamage, nil)
+			end
+		end
+	end)
+end
+
+local function tellCircle(b: Boss, at: Vector3, radius: number, seconds: number, noGrunts: boolean?): number
 	local p = tellPart(b, Vector3.new(0.2, radius * 2, radius * 2), CFrame.new(Vector3.new(at.X, b.floorY + 0.15, at.Z)) * CFrame.Angles(0, 0, math.pi / 2), Enum.PartType.Cylinder)
+	if not noGrunts then
+		gruntsIn(b, seconds, function(v)
+			return (flat(v) - flat(at)).Magnitude <= radius
+		end)
+	end
 	return BossKit.Tell(p, seconds)
 end
 
@@ -379,6 +488,10 @@ local function tellStrip(b: Boss, from: Vector3, dir: Vector3, width: number, le
 	local f = Vector3.new(from.X, b.floorY + 0.15, from.Z)
 	local cf = CFrame.lookAt(f, f + dir) * CFrame.new(0, 0, -length / 2)
 	local p = tellPart(b, Vector3.new(width, 0.2, length), cf)
+	gruntsIn(b, seconds, function(v)
+		local rel = cf:PointToObjectSpace(Vector3.new(v.X, cf.Position.Y, v.Z))
+		return math.abs(rel.X) <= width / 2 and math.abs(rel.Z) <= length / 2
+	end)
 	return BossKit.Tell(p, seconds)
 end
 
@@ -763,6 +876,190 @@ local function attack(b: Boss, list: { Player })
 	b.busy = false
 end
 
+-- Specimen X's alien crew ---------------------------------------------------------------------------------------------
+-- Each grunt is a Model "Grunt" (tag AlienGrunt; attributes Health, MaxHealth, Work, Shoot) with an invisible box
+-- "Body" the client's look rides on. While the dragon sleeps they "work" at the tank; in the fight they walk to keep
+-- Keep studs from a crew player, aim a red circle (Tell) and zap it; the dragon's own warnings hit them too.
+
+local function gruntMove(g: Model, to: Vector3, seconds: number)
+	local gb = g.PrimaryPart :: BasePart?
+	if not gb then
+		return
+	end
+	local d = flat(to - gb.Position)
+	local look = if d.Magnitude > 0.2 then d.Unit else flat(gb.CFrame.LookVector)
+	if look.Magnitude < 0.1 then
+		look = Vector3.new(0, 0, -1)
+	end
+	TweenService:Create(gb, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { CFrame = CFrame.lookAt(to, to + look) }):Play()
+end
+
+local function spawnGrunt(b: Boss, at: Vector3, work: Vector3?): Model
+	local G = b.def.Grunts
+	local g = Instance.new("Model")
+	g.Name = "Grunt"
+	local y = b.floorY + 2.4
+	local gb = part(g, "Body", Vector3.new(2, 4.8, 1.6), CFrame.new(at.X, y, at.Z), Color3.fromRGB(150, 160, 170))
+	gb.Transparency = 1
+	gb.CanCollide = false
+	gb.CanTouch = false
+	g.PrimaryPart = gb
+	g:SetAttribute("Health", G.Health)
+	g:SetAttribute("MaxHealth", G.Health)
+	g:SetAttribute("Work", work ~= nil)
+	g.Parent = b.model
+	CollectionService:AddTag(g, "AlienGrunt")
+	table.insert(b.grunts, g)
+	if work then
+		gruntMove(g, Vector3.new(work.X, work.Y + 2.4, work.Z), 0.1)
+	end
+	return g
+end
+
+local function clearGrunts(b: Boss)
+	for _, g in b.grunts do
+		g:Destroy()
+	end
+	table.clear(b.grunts)
+end
+
+-- the sleeping lab: one alien at each work spot
+local function workGrunts(b: Boss)
+	clearGrunts(b)
+	local G = b.def.Grunts
+	if not G then
+		return
+	end
+	for i = 1, math.min(G.Count, #b.workSpots) do
+		spawnGrunt(b, b.workSpots[i], b.workSpots[i])
+	end
+end
+
+function hurtGrunt(b: Boss, g: Model, amount: number, by: Player?)
+	local hp = math.max(0, (g:GetAttribute("Health") or 0) - amount)
+	g:SetAttribute("Health", hp)
+	g:SetAttribute("HitAt", now())
+	if hp > 0 then
+		return
+	end
+	local i = table.find(b.grunts, g)
+	if i then
+		table.remove(b.grunts, i)
+	end
+	g:SetAttribute("Down", true)
+	if by then
+		InventoryService.Add(by, "Coins", b.def.Grunts.Coins)
+	end
+	b.nextGrunt = math.max(b.nextGrunt, os.clock() + b.def.Grunts.Respawn)
+	task.delay(1.6, function()
+		g:Destroy()
+	end)
+end
+
+-- one grunt's turn (every fight-loop step): walk toward a crew player, shoot when ready
+local function stepGrunt(b: Boss, g: Model, list: { Player }, t: number)
+	local G = b.def.Grunts
+	local gb = g.PrimaryPart :: BasePart?
+	if not gb or (g:GetAttribute("Health") or 0) <= 0 then
+		return
+	end
+	local moveAt = (g:GetAttribute("MoveAt") or 0) :: number
+	if t >= moveAt then
+		g:SetAttribute("MoveAt", t + 1)
+		local best: BasePart?, bestD = nil, math.huge
+		for _, p in list do
+			local r = aliveRoot(p)
+			if r and nearFloor(b, r) then
+				local d = (flat(r.Position) - flat(gb.Position)).Magnitude
+				if d < bestD then
+					best, bestD = r, d
+				end
+			end
+		end
+		if best then
+			local away = flat(gb.Position - (best :: BasePart).Position)
+			away = if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis
+			local want = clampArena(b, (best :: BasePart).Position + away * G.Keep)
+			local step = flat(want - gb.Position)
+			if step.Magnitude > G.Speed then
+				step = step.Unit * G.Speed
+			end
+			gruntMove(g, Vector3.new(gb.Position.X + step.X, b.floorY + 2.4, gb.Position.Z + step.Z), 1)
+		end
+	end
+	local shootAt = (g:GetAttribute("ShootAt") or (t + math.random() * G.ShootEvery)) :: number
+	if g:GetAttribute("ShootAt") == nil then
+		g:SetAttribute("ShootAt", shootAt)
+	end
+	if t < shootAt then
+		return
+	end
+	g:SetAttribute("ShootAt", t + G.ShootEvery * (0.8 + math.random() * 0.4))
+	local who = pickTarget(list)
+	local r = who and aliveRoot(who)
+	if not (who and r) or (flat(r.Position) - flat(gb.Position)).Magnitude > G.Range then
+		return
+	end
+	local at = clampArena(b, r.Position)
+	g:SetAttribute("Shoot", at)
+	g:SetAttribute("ShootTell", now())
+	local tell = tellCircle(b, at, G.Radius, G.Tell, true)
+	task.delay(tell, function()
+		if b.state ~= "Fight" or not g.Parent or (g:GetAttribute("Health") or 0) <= 0 then
+			return
+		end
+		g:SetAttribute("Zap", now())
+		for _, p in fighters(b) do
+			local pr, hum = aliveRoot(p)
+			if pr and hum and nearFloor(b, pr) and (flat(pr.Position) - flat(at)).Magnitude <= G.Radius then
+				hurt(b, p, hum, G.Damage)
+			end
+		end
+	end)
+end
+
+local function stepGrunts(b: Boss, list: { Player }, t: number)
+	local G = b.def.Grunts
+	if not G then
+		return
+	end
+	if #b.grunts < G.Count and t >= b.nextGrunt and b.saucer then
+		b.nextGrunt = t + G.Respawn
+		local s = b.saucer :: Vector3
+		local g = spawnGrunt(b, s, nil)
+		g:SetAttribute("MoveAt", t + 0.5)
+	end
+	for _, g in table.clone(b.grunts) do
+		g:SetAttribute("Work", false)
+		stepGrunt(b, g, list, t)
+	end
+end
+
+-- a swing that is not on the open weak spot: the nearest alien in reach takes it
+local function hitGrunt(b: Boss, player: Player, r: BasePart): boolean
+	if not b.def.Grunts then
+		return false
+	end
+	local best: Model?, bestD = nil, b.def.HitRange * 0.6
+	for _, g in b.grunts do
+		local gb = g.PrimaryPart
+		if gb and (g:GetAttribute("Health") or 0) > 0 then
+			local d = (gb.Position - r.Position).Magnitude
+			if d < bestD then
+				best, bestD = g, d
+			end
+		end
+	end
+	if not best then
+		return false
+	end
+	local damage = GearService.Damage(player, b.def.HitDamage, "Boss")
+	hurtGrunt(b, best, damage, player)
+	HitMarkerService.Show(player, (best.PrimaryPart :: BasePart).Position, damage, nil, false)
+	remote:FireClient(player, "Hit", true, "alien")
+	return true
+end
+
 -- The switch: the move in flight stops, it crashes / flops, the weak spot stays open.
 local function stun(b: Boss, by: Player)
 	local S = b.def.Switch
@@ -805,7 +1102,7 @@ local function stun(b: Boss, by: Player)
 	setMove(b, "Down", S.Stun)
 	BossKit.Mood(b.model, "Stagger")
 	setWeak(b, true)
-	ShipsLogService.AddEntry(by, if b.key == "Scorchbill" then "Runway lights! Scorchbill crashed: hit her chest!" else "Gas off! Big Mardi chokes: hit its head!")
+	ShipsLogService.AddEntry(by, b.def.StunLog or (if b.key == "Scorchbill" then "Runway lights! Scorchbill crashed: hit her chest!" else "Gas off! Big Mardi chokes: hit its head!"))
 	task.wait(S.Stun)
 	if not live(b, token) then
 		return
@@ -855,6 +1152,7 @@ local function reset(b: Boss)
 	setMove(b, "Idle")
 	setState(b, "Sleep")
 	b.retryAt = os.clock() + b.def.RetrySeconds
+	workGrunts(b)
 end
 
 local function win(b: Boss)
@@ -871,6 +1169,17 @@ local function win(b: Boss)
 	setState(b, "Won")
 	b.model:SetAttribute("Phase", nil)
 	b.raft:SetAttribute("Beat_" .. b.key, true) -- run goal + trophy (Config.RUN_GOAL_BOSSES, BOSS_TROPHY)
+	-- Specimen X: the aliens run back to their saucer and are gone
+	for _, g in b.grunts do
+		g:SetAttribute("Flee", true)
+		if b.saucer then
+			gruntMove(g, (b.saucer :: Vector3) + Vector3.new(0, 2.4, 0), 1.5)
+		end
+		task.delay(1.6, function()
+			g:Destroy()
+		end)
+	end
+	table.clear(b.grunts)
 	say(b, "Beaten")
 	local burst = b.body.Position + Vector3.new(0, 3, 0)
 	for _, p in players do
@@ -963,6 +1272,9 @@ local function fightLoop(b: Boss)
 		end
 		b.model:SetAttribute("SwitchReady", t >= b.switchAt and (not b.def.Switch.NeedsUp or b.up))
 		stepHazards(b)
+		if #list > 0 then
+			stepGrunts(b, list, t)
+		end
 		task.wait(0.15)
 	end
 end
@@ -989,7 +1301,8 @@ local function wake(b: Boss, by: Player)
 		b.switchAt = 0
 		b.nextHazard = 0
 		b.nextAttack = os.clock() + b.def.FirstAttackDelay
-		moveBody(b, b.home, 1.2) -- Scorchbill jumps down off the tank; Big Mardi gets up
+		moveBody(b, b.home, 1.2) -- Scorchbill jumps down off the tank; Big Mardi gets up; Specimen X breaks out
+		b.nextGrunt = os.clock() + 2
 		setState(b, "Fight")
 		BossKit.Mood(b.model, "Roar")
 		say(b, "Wake")
@@ -1044,6 +1357,10 @@ local function build(raft: Model, key: string): Boss?
 		hazards = {},
 		lights = {},
 		tower = nil,
+		grunts = {},
+		nextGrunt = 0,
+		saucer = nil,
+		workSpots = {},
 	} :: any
 	local switch: BasePart, half: Vector2
 	local floorY = base.Position.Y + 2
@@ -1056,6 +1373,14 @@ local function build(raft: Model, key: string): Boss?
 		sleep = CFrame.new(nest + Vector3.new(0, def.BodySize.Y / 2, 0)) * (base - base.Position)
 		local airstripBase = base * CFrame.new(-def.PadOffset)
 		b.tower = (airstripBase * CFrame.new(22, 35, -6)).Position -- OuterRingService's tower beacon spot
+	elseif def.Arena == "Hatchery" then
+		local tank: Vector3, saucer: Vector3, spots: { Vector3 }
+		switch, half, tank, saucer, spots = buildHatchery(arenaModel, base)
+		table.insert(b.lights, switch)
+		home = base * CFrame.new(0, bodyY - base.Position.Y, 2)
+		sleep = CFrame.new(Vector3.new(tank.X, floorY + 3 + def.BodySize.Y / 2, tank.Z)) * (base - base.Position) -- curled in the tank
+		b.saucer = saucer
+		b.workSpots = spots
 	else
 		switch, half = buildBarn(arenaModel, base)
 		table.insert(b.lights, switch)
@@ -1113,6 +1438,7 @@ local function build(raft: Model, key: string): Boss?
 	setWeak(b, false)
 	setMove(b, "Idle")
 	setState(b, "Sleep")
+	workGrunts(b)
 	return b
 end
 
@@ -1231,6 +1557,8 @@ local function onHit(player: Player, b: Boss, gun: boolean)
 		else
 			say(b, "Hurt")
 		end
+	elseif not gun and hitGrunt(b, player, r) then
+		return
 	elseif (r.Position - b.body.Position).Magnitude <= b.def.BonkRange then
 		local rel = b.body.CFrame:PointToObjectSpace(r.Position)
 		local half = b.body.Size / 2
@@ -1283,6 +1611,11 @@ function FireBossService.Init()
 				if b.weak == inst then
 					return inst
 				end
+				for _, g in b.grunts do
+					if inst:IsDescendantOf(g) then
+						return g
+					end
+				end
 			end
 		end
 		return nil
@@ -1293,6 +1626,9 @@ function FireBossService.Init()
 			for _, b in list do
 				if b.weak == target then
 					onHit(player, b, true)
+				elseif b.state == "Fight" and target:IsA("Model") and table.find(b.grunts, target) then
+					local damage = GearService.Damage(player, b.def.HitDamage, "Boss")
+					hurtGrunt(b, target, damage, player)
 				end
 			end
 		end

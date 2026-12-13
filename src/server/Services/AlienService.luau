@@ -704,6 +704,13 @@ local function onHit(player: Player, target: any)
 		remote:FireClient(p, "Hit", true, "beaten")
 	end
 	(raft :: Model):SetAttribute("Seen_SaucerWin", true) -- saved run flag: Neon can show up now (Config.NEON.AfterFlag)
+	-- Specimen X (Config.FIRE_BOSSES.SpecimenX): the aliens' Hatchery shows after the crew's 3rd saucer win
+	local wins = ((raft :: Model):GetAttribute("SaucerWins") or 0) :: number + 1
+	;(raft :: Model):SetAttribute("SaucerWins", wins)
+	local spec = (Config.FIRE_BOSSES :: any).SpecimenX
+	if spec and wins >= spec.SaucerWinsNeeded then
+		(raft :: Model):SetAttribute("Seen_SaucerWin3", true)
+	end
 	leave(raft :: Model, m, "Beaten")
 end
 

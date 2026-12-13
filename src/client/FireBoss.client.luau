@@ -120,17 +120,23 @@ local function fxPart(size: Vector3, cf: CFrame, color: Color3, material: Enum.M
 end
 
 -- A burst of flame along a direction (a breath), from `from`, `length` long, lasting `seconds`.
-local function flames(from: Vector3, dir: Vector3, length: number, seconds: number)
+local function flames(from: Vector3, dir: Vector3, length: number, seconds: number, teal: boolean?)
 	local cf = CFrame.lookAt(from, from + dir)
 	local holder = fxPart(Vector3.new(1, 1, 1), cf, Color3.new(1, 0.5, 0.1))
 	holder.Transparency = 1
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = "rbxasset://textures/particles/fire_main.dds"
-	e.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 160)),
-		ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 140, 40)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 40, 30)),
-	})
+	e.Color = if teal -- Specimen X: teal lab plasma
+		then ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(220, 255, 250)),
+			ColorSequenceKeypoint.new(0.4, Color3.fromRGB(80, 230, 210)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 70, 90)),
+		})
+		else ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 160)),
+			ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 140, 40)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 40, 30)),
+		})
 	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 6) })
 	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
 	e.Lifetime = NumberRange.new(length / 40, length / 32)
@@ -141,7 +147,7 @@ local function flames(from: Vector3, dir: Vector3, length: number, seconds: numb
 	e.LightEmission = 0.8
 	e.Parent = holder
 	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 150, 60)
+	light.Color = if teal then Color3.fromRGB(80, 230, 210) else Color3.fromRGB(255, 150, 60)
 	light.Range = 24
 	light.Brightness = 3
 	light.Parent = holder
@@ -294,6 +300,27 @@ local function scorchStand(m: Model, body: BasePart, look: Look)
 	standPart(m, body, "Tail", Vector3.new(1, 1, 7), CFrame.new(0, -0.5, S.Z * 0.5 + 2.5), Color3.fromRGB(96, 110, 84), Enum.Material.Slate)
 end
 
+local function specStand(m: Model, body: BasePart, look: Look)
+	-- grey-violet lab dragon: long body, neck and head, membrane wings, glowing teal throat
+	local S = body.Size
+	local SKIN = Color3.fromRGB(104, 98, 120)
+	local TEAL = Color3.fromRGB(80, 230, 210)
+	standPart(m, body, "Torso", Vector3.new(S.X * 0.6, S.Y * 0.5, S.Z * 0.55), CFrame.new(0, 0, 1), SKIN, Enum.Material.Slate)
+	standPart(m, body, "Neck", Vector3.new(1.8, 1.8, 6), CFrame.new(0, S.Y * 0.25, -S.Z * 0.35) * CFrame.Angles(math.rad(25), 0, 0), SKIN, Enum.Material.Slate)
+	look.head = standPart(m, body, "Head", Vector3.new(2.4, 2, 4), CFrame.new(0, S.Y * 0.42, -S.Z * 0.5), SKIN, Enum.Material.Slate)
+	standPart(m, body, "Throat", Vector3.new(1.6, 1.6, 1.6), CFrame.new(0, S.Y * 0.1, -S.Z * 0.42), TEAL, Enum.Material.Neon, Enum.PartType.Ball)
+	for _, s in { -1, 1 } do
+		standPart(m, body, "Eye", Vector3.new(0.4, 0.4, 0.4), CFrame.new(s * 0.9, S.Y * 0.48, -S.Z * 0.5 - 1.2), TEAL, Enum.Material.Neon, Enum.PartType.Ball)
+		local w = standPart(m, body, "Wing", Vector3.new(10, 0.3, 6), CFrame.new(s * (S.X * 0.3 + 5), S.Y * 0.2, 0), Color3.fromRGB(130, 110, 140), Enum.Material.Fabric)
+		table.insert(look.wings, w)
+		for _, z in { -1, 1 } do
+			standPart(m, body, "Leg", Vector3.new(1.2, S.Y * 0.5, 1.2), CFrame.new(s * S.X * 0.25, -S.Y * 0.25, z * S.Z * 0.2), SKIN, Enum.Material.Slate)
+		end
+	end
+	standPart(m, body, "Tail", Vector3.new(1.4, 1.2, 9), CFrame.new(0, -0.5, S.Z * 0.5 + 3), SKIN, Enum.Material.Slate)
+	standPart(m, body, "Collar", Vector3.new(2.6, 2.6, 0.5), CFrame.new(0, S.Y * 0.2, -S.Z * 0.3), Color3.fromRGB(190, 194, 200), Enum.Material.Metal)
+end
+
 local function buildLook(boss: Model): Look?
 	local key = boss:GetAttribute("Key")
 	local body = boss:FindFirstChild("Body")
@@ -323,6 +350,8 @@ local function buildLook(boss: Model): Look?
 		m.Name = key .. "Stand"
 		if key == "BigMardi" then
 			mardiStand(m, body, look)
+		elseif key == "SpecimenX" then
+			specStand(m, body, look)
 		else
 			scorchStand(m, body, look)
 		end
@@ -367,7 +396,7 @@ local function onMove(look: Look)
 					dir = d.Unit
 				end
 			end
-			flames(from, dir, def.Length, 0.9)
+			flames(from, dir, def.Length, 0.9, look.key == "SpecimenX")
 		end)
 		-- the smoke machine puffs while it winds up
 		local body = boss:FindFirstChild("Body") :: BasePart?
@@ -384,16 +413,19 @@ local function onMove(look: Look)
 	elseif move == "Spit" then
 		task.delay(math.max(0, at + tellT * 0.5 - serverNow()), function()
 			local from, dir = mouth(look)
-			flames(from, (dir - Vector3.new(0, 1.2, 0)).Unit, 14, 0.5)
+			flames(from, (dir - Vector3.new(0, 1.2, 0)).Unit, 14, 0.5, look.key == "SpecimenX")
 		end)
 	elseif move == "Down" then
 		if look.key == "Scorchbill" then
 			Audio.Play("Clang", boss:GetPivot().Position, 0.5)
+		elseif look.key == "SpecimenX" then
+			Audio.Play("Whoosh", boss:GetPivot().Position, 0.6) -- the coolant blasts out
+			puff(boss:GetPivot().Position, Color3.fromRGB(200, 235, 255), 24)
 		else
 			Audio.Play("Whoosh", boss:GetPivot().Position, 0.5) -- the gas hisses out
 		end
 		if mine then
-			show(if look.key == "Scorchbill" then "💥 She's down! Hit her chest!" else "💥 Hit its head!", 2.5)
+			show(if look.key == "Scorchbill" then "💥 She's down! Hit her chest!" elseif look.key == "SpecimenX" then "❄️ Frozen! Hit the glowing throat!" else "💥 Hit its head!", 2.5)
 		end
 	elseif move == "Open" and mine then
 		show("✨ Hit the glow!", 1.2)
@@ -528,6 +560,71 @@ for _, b in CollectionService:GetTagged("FireBoss") do
 	track(b)
 end
 CollectionService:GetInstanceAddedSignal("FireBoss"):Connect(track)
+
+-- Specimen X's alien crew (server: FireBossService grunts, tag AlienGrunt): a slim grey alien in a silver work suit,
+-- big dark eyes, a little ray gun. Bobs while it works, aims (gun glows) on ShootTell, zaps on Zap, flinches on HitAt,
+-- tips over on Down.
+local function gruntLook(g: Instance)
+	if not g:IsA("Model") then
+		return
+	end
+	local body = g:WaitForChild("Body", 5) :: BasePart?
+	if not body then
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = "Look"
+	local SKIN = Color3.fromRGB(168, 178, 176)
+	local SUIT = Color3.fromRGB(196, 200, 210)
+	standPart(m, body, "Legs", Vector3.new(1.1, 1.8, 0.7), CFrame.new(0, -1.4, 0), SUIT, Enum.Material.Fabric)
+	standPart(m, body, "Torso", Vector3.new(1.3, 1.6, 0.8), CFrame.new(0, 0.2, 0), SUIT, Enum.Material.Fabric)
+	standPart(m, body, "Belt", Vector3.new(1.35, 0.25, 0.85), CFrame.new(0, -0.5, 0), Color3.fromRGB(80, 230, 210), Enum.Material.Neon)
+	local head = standPart(m, body, "Head", Vector3.new(1.5, 1.8, 1.5), CFrame.new(0, 1.9, 0), SKIN, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	for _, s in { -1, 1 } do
+		standPart(m, body, "Eye", Vector3.new(0.45, 0.6, 0.2), CFrame.new(s * 0.32, 1.95, -0.66) * CFrame.Angles(0, 0, s * math.rad(20)), Color3.fromRGB(20, 22, 30), Enum.Material.Glass)
+		standPart(m, body, "Arm", Vector3.new(0.3, 1.5, 0.3), CFrame.new(s * 0.8, 0.1, 0), SKIN, Enum.Material.SmoothPlastic)
+	end
+	local gun = standPart(m, body, "RayGun", Vector3.new(0.3, 0.3, 1), CFrame.new(0.8, -0.3, -0.6), Color3.fromRGB(120, 124, 130), Enum.Material.Metal)
+	m.Parent = g
+	local bob = 0
+	local conn: RBXScriptConnection
+	conn = RunService.Heartbeat:Connect(function(dt)
+		if not g.Parent then
+			conn:Disconnect()
+			return
+		end
+		bob += dt
+		local working = g:GetAttribute("Work") == true
+		head.Color = if serverNow() - ((g:GetAttribute("HitAt") or 0) :: number) < 0.2 then Color3.fromRGB(255, 255, 255) else SKIN
+		local aim = serverNow() - ((g:GetAttribute("ShootTell") or 0) :: number) < 1
+		gun.Material = if aim then Enum.Material.Neon else Enum.Material.Metal
+		gun.Color = if aim then Color3.fromRGB(80, 230, 210) else Color3.fromRGB(120, 124, 130)
+		local _ = working
+	end)
+	g:GetAttributeChangedSignal("Zap"):Connect(function()
+		local at = g:GetAttribute("Shoot")
+		if typeof(at) == "Vector3" then
+			local from = gun.Position
+			local beam = fxPart(Vector3.new(0.3, 0.3, (at - from).Magnitude), CFrame.lookAt((from + at) / 2, at), Color3.fromRGB(80, 230, 210), Enum.Material.Neon)
+			task.delay(0.15, function()
+				beam:Destroy()
+			end)
+			Audio.Play("BossZap", at, 0.4)
+		end
+	end)
+	g:GetAttributeChangedSignal("Down"):Connect(function()
+		puff(body.Position, Color3.fromRGB(80, 230, 210), 10)
+		for _, d in m:GetChildren() do
+			if d:IsA("BasePart") then
+				d.Transparency = 0.5
+			end
+		end
+	end)
+end
+for _, g in CollectionService:GetTagged("AlienGrunt") do
+	task.spawn(gruntLook, g)
+end
+CollectionService:GetInstanceAddedSignal("AlienGrunt"):Connect(gruntLook)
 
 RunService.Heartbeat:Connect(function()
 	local t = os.clock()

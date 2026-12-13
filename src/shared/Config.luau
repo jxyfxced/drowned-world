@@ -4260,6 +4260,7 @@ local Config = {
 			Reward = { Coins = 100, Scrap = 10, Rope = 4, Medkit = 1 },
 			LogEntry = "The Hatchery tank plate: SPECIMEN X · LINE 14-C · KEEP BELOW 4 °C. The core sample was alive.",
 			WinLine = "Specimen X slumps into the shallows. The aliens flee!",
+			StunLog = "Coolant! Specimen X froze: hit its glowing throat!",
 			IntroCutscene = "SpecimenXIntro",
 			DrawRange = 460,
 		},
