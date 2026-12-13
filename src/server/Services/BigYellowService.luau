@@ -975,10 +975,10 @@ local function buildLot(lair: Model, lot: CFrame, half: Vector2, top: number): M
 	end
 	-- puddles (a flooded lot, the sea a step away)
 	for _, p in { Vector3.new(-30, 0, -20), Vector3.new(20, 0, -26), Vector3.new(-8, 0, 10) } do
-		local pd = newPart(m, "Puddle", Vector3.new(0.08, 9, 12), at(p.X, 0.04, p.Z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(90, 140, 160), Enum.Material.Glass)
+		local pd = newPart(m, "Puddle", Vector3.new(0.06, 9, 9), at(p.X, 0.03, p.Z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(70, 110, 130), Enum.Material.SmoothPlastic)
 		pd.Shape = Enum.PartType.Cylinder
-		pd.Transparency = 0.35
-		pd.Reflectance = 0.15
+		pd.Transparency = 0.45
+		pd.Reflectance = 0.2
 	end
 	-- the dispatch booth with the whiteboard (front left corner)
 	local booth = at(-hx + 6, 0, -hz + 8)
@@ -1031,7 +1031,7 @@ local function buildLot(lair: Model, lot: CFrame, half: Vector2, top: number): M
 		light.Face = Enum.NormalId.Bottom
 		light.Angle = 120
 		light.Range = 60
-		light.Brightness = 2
+		light.Brightness = 4
 		light.Color = Color3.fromRGB(255, 226, 170)
 		light.Parent = lamp
 	end
