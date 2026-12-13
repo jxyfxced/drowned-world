@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Livelier sea (Dec 12):** the water now rolls in small, slow, smooth waves instead of lying almost still. Rafts stay dry.
 - **Real raccoons, gators, Deeplings and Soggies (Dec 12):** raccoons now have grizzled grey fur, a black mask, a ringed tail and little hand-like paws; gators are dark armoured alligators with plated backs, pale bellies and teeth along the snout; Deeplings keep their big-eyed fish-frog shape but have wet mottled skin and turn purple with red slit eyes when they attack; Soggies carry real golden seaweed, barnacle crusts and a rusty pipe, an old oar or a small anchor, with pale waterlogged skin. Crab claws are smaller and knobbly with teeth, and crab eyes are small and brown.
 - **Real blue crabs (Dec 12):** crabs are now Gulf blue crabs with a bumpy wet shell, spiky edges, blue claws that pinch open and shut, eyes on stalks and jointed legs; the big Clawster and Tank Crab carry barnacles and seaweed. Gull wings show real overlapping feathers, and the dog's fur tufts no longer have square edges.
 - **Scaly iguanas, feathered gulls (Dec 12):** iguanas now have big scales on the head and back, tiny ones on the belly, wrinkles at the neck and a chin flap that swings; gulls have layered wing feathers with black tips that flex as they flap. Dog tail tufts are softer.
