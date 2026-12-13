@@ -165,7 +165,7 @@ local function addMesh(model: Model, top: CFrame, kind: string)
 end
 
 -- The machine's look: placeholder parts, then the Studio AI mesh over them (Config.MACHINE_MODELS).
-local function dress(piece: BasePart, kind: string)
+local function dress(piece: BasePart, kind: string, lookOnly: boolean?)
 	local model = Instance.new("Model")
 	model.Name = "Machine_" .. kind
 	local top = piece.CFrame * CFrame.new(0, piece.Size.Y / 2, 0)
@@ -195,6 +195,9 @@ local function dress(piece: BasePart, kind: string)
 	model.PrimaryPart = body
 	addMesh(model, top, kind)
 	model.Parent = piece
+	if lookOnly then
+		return
+	end
 	local action = if kind == "RainCatcher" then "Drink" elseif kind == "Grill" then "Grill fish" else "Pull trap"
 	local pp = prompt(body, "MachinePrompt", action, "")
 	pp.HoldDuration = 0.5
@@ -202,6 +205,11 @@ local function dress(piece: BasePart, kind: string)
 		MachineService.Use(player, piece)
 	end)
 	setText(piece)
+end
+
+-- NPC bases (NpcBaseService): the same machine look on a floor of a base, no prompt and no timer.
+function MachineService.DressLook(piece: BasePart, kind: string)
+	dress(piece, kind, true)
 end
 
 -- Pays all of cost from the store, then the bag; nothing is taken if it isn't all there.

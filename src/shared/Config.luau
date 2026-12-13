@@ -3061,10 +3061,10 @@ local Config = {
 	STORY_BOARD = {
 		Title = "SUNNY BAY · WHAT REALLY HAPPENED",
 		Panels = {
-			{ Image = "rbxassetid://124369883798688", Text = "<b>Deepwell</b> drilled the deepest hole ever, out at sea." },
-			{ Image = "rbxassetid://82471887588154", Text = "March 14: the ground shook. <b>The sea came up.</b>" },
+			{ Image = "rbxassetid://124369883798688", Text = "<b>Deepwell</b> drilled the deepest hole, out at sea." },
+			{ Image = "rbxassetid://82471887588154", Text = "March 14: the ground shook. <b>The sea rose.</b>" },
 			{ Image = "rbxassetid://98686067852644", Text = "At night, floating junk <b>started to move.</b>" },
-			{ Image = "rbxassetid://82109285788478", Text = "Mom's boat leaves on <b>DAY 100</b>. Sail east to her!" },
+			{ Image = "rbxassetid://82109285788478", Text = "Mom's boat leaves on <b>DAY 100</b>. Sail east!" },
 		},
 	},
 	STORY_BOARD_SECONDS = 14, -- the Dock's "what happened" board closes by itself this long after its panels are in
@@ -3189,6 +3189,38 @@ local Config = {
 	-- notes: docs/voice-lines-goal.md). Every line: Cast (Config.VOICES key; "Player" = the speaker's own kid voice,
 	-- "Helper" = that helper's voice), Say (the whole line, spoken), Text (the caption, <= 8 words), Radio (static).
 	-- A recorded take goes in CINEMA.Voice[<id>] (helper lines: <id>_<helper>, e.g. gt_found_hank); none = TTS.
+	-- NPC bases (brother A 2026-12-13: "NPCs are able to have like complete bases made out of the same things that we
+	-- are able to make ... they basically made the biome change in that location"). NpcBaseService builds them in every
+	-- crew's town from the player build pieces (RaftService.BuildPieceOn: same floors, same addons), one thing per
+	-- floor, no signs. First one: the traders' floating market by the Mall, where Pearl trades.
+	-- Rafts: small rafts tied together. At = the raft's spot in cells from the market centre (a small gap of RaftGap
+	-- studs is left between rafts, tied with rope); Day = the crew's RunDay it appears (the market grows over a run);
+	-- Pieces = { x, z, Piece } per floor: Piece = a FLOOR_ADDONS name, "Lantern" (a lantern on that floor) or "" (empty
+	-- floor). People: who stands where (GoalTalkService asks NpcBaseService.SpotFor; their prompts stay the same).
+	NPC_BASES = {
+		Enabled = true,
+		Market = {
+			Place = "Mall", -- beside this place (ACT1_PLACES Name)
+			Turn = 40, -- degrees round the place from its town-facing side, clear of Main Street from the gas station
+			Gap = 40, -- studs of open water between the place's edge and the market's middle
+			FallbackRadius = 60, -- place radius when its templates are missing (test place)
+			RaftGap = 1.5,
+			People = { Pearl = { Raft = "Stall", Cell = { 1, 0 } } },
+			Rafts = {
+				{ Name = "Stall", At = { 0, 0 }, Day = 1, Pieces = { { 0, 0, "UpperDeck" }, { 1, 0, "" }, { 0, 1, "Lantern" }, { 1, 1, "BeachChair" } } },
+				{ Name = "Store", At = { -1, 0 }, Day = 1, Pieces = { { 0, 0, "RainCatcher" }, { 0, 1, "Lantern" } } },
+				{ Name = "Garden", At = { 2, 0 }, Day = 1, Pieces = { { 0, 0, "Lantern" }, { 0, 1, "PalmPot" } } },
+				{ Name = "Dock", At = { 0, 2 }, Day = 10, Pieces = { { 0, 0, "Planter" }, { 1, 0, "Lantern" } } },
+				{ Name = "Porch", At = { -1, 2 }, Day = 25, Pieces = { { 0, 0, "Flamingo" } } },
+			},
+			Lantern = { Light = Color3.fromRGB(255, 200, 120), Range = 28, Brightness = 2.4 },
+			-- string lights between the lanterns, lit at night only
+			Bulbs = { PerString = 8, Size = 0.8, Sag = 1.8, Colors = { Color3.fromRGB(255, 120, 120), Color3.fromRGB(255, 220, 110), Color3.fromRGB(120, 210, 255), Color3.fromRGB(150, 255, 150) } },
+			Music = { Id = "rbxassetid://1848260695", Volume = 0.3, Range = 70 }, -- APM "Breezy Hawaii" (already logged, assets.md)
+			Boats = { Count = 2, Radius = 44, Lap = 120, Colors = { Color3.fromRGB(240, 110, 90), Color3.fromRGB(70, 170, 220) } }, -- small rowboats drifting round it; Lap = seconds a circle
+		},
+	},
+
 	GOAL_TALK = {
 		Enabled = true,
 		WordsPerSecond = 2.6, -- how long a line is held before the next one (plus Gap)

@@ -110,6 +110,7 @@ offer.Size = UDim2.new(0, 300, 0, 70)
 offer.BackgroundTransparency = 1
 offer.Visible = false
 offer.Parent = gui
+game:GetService("CollectionService"):AddTag(offer, "ToastAvoid") -- toasts sit above Give / Bye (Toast.luau)
 local function button(text: string, x: number, kind: string): TextButton
 	local b = Instance.new("TextButton")
 	b.Size = UDim2.new(0, 140, 0, 64)

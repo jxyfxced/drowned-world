@@ -5,6 +5,7 @@
 -- finds on a phone). Pops in, blinks once, fades. Display only.
 --   Toast.Show(text, seconds?, color?)   -- now, replacing what shows
 --   Toast.Queue(text, seconds?, color?)  -- after the ones before it
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
@@ -58,6 +59,16 @@ local function place()
 	if bar and bar:IsA("GuiObject") and bar.Visible and bar.AbsolutePosition.Y > vp.Y * 0.5 then
 		bottom = bar.AbsolutePosition.Y + game:GetService("GuiService"):GetGuiInset().Y * (if (tb :: ScreenGui).IgnoreGuiInset then 0 else 1)
 	end
+	-- never over buttons tagged "ToastAvoid" (the trader's Give / Bye, fixes-10): sit just above them instead
+	for _, o in CollectionService:GetTagged("ToastAvoid") do
+		if o:IsA("GuiObject") and o.Visible and o:FindFirstAncestorOfClass("PlayerGui") then
+			local sg = o:FindFirstAncestorOfClass("ScreenGui")
+			local top = o.AbsolutePosition.Y + (if sg and not sg.IgnoreGuiInset then game:GetService("GuiService"):GetGuiInset().Y else 0)
+			if top < bottom then
+				bottom = top - 8 + UI.ToastGap
+			end
+		end
+	end
 	label.Position = UDim2.fromOffset(vp.X / 2, bottom - UI.ToastGap)
 	local short = vp.Y < UI.ShortHeight
 	label.TextSize = if short then 16 else 20
@@ -101,6 +112,21 @@ local function play(text: string, seconds: number, color: Color3?)
 			end
 		end)
 	end)
+end
+
+-- a tagged frame opening or closing while a toast shows moves the toast
+local function watchAvoid(o: Instance)
+	if o:IsA("GuiObject") then
+		o:GetPropertyChangedSignal("Visible"):Connect(function()
+			if label.Visible then
+				place()
+			end
+		end)
+	end
+end
+CollectionService:GetInstanceAddedSignal("ToastAvoid"):Connect(watchAvoid)
+for _, o in CollectionService:GetTagged("ToastAvoid") do
+	watchAvoid(o)
 end
 
 function Toast.Show(text: string, seconds: number?, color: Color3?)

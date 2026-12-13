@@ -1326,6 +1326,21 @@ function RaftService.Damage(raft: Model, x: number, z: number, amount: number): 
 	return false
 end
 
+-- NPC bases (NpcBaseService): build player pieces on a Model that is NOT a player raft (it needs attributes
+-- OriginX/Y/Z). Same floor and same addon look as a player's build, so a player knows every part. Call RebuildLooks
+-- once all floors are down (walls and upper decks look at their neighbours).
+function RaftService.BuildPieceOn(model: Model, x: number, z: number, pieceType: string, addon: string?): BasePart
+	local piece = makePiece(model, x, z, pieceType)
+	if addon then
+		piece:SetAttribute("Addon", addon)
+	end
+	return piece
+end
+
+function RaftService.RebuildLooks(model: Model)
+	rebuildAddons(model)
+end
+
 -- A helper fixes the most broken piece of a raft by `amount` (free). Returns the piece fixed, or nil if all are full.
 -- A helper builds a plain floor on the free cell nearest the core that touches the raft (Grandpa Joe at max level).
 function RaftService.AddFloor(raft: Model): BasePart?
