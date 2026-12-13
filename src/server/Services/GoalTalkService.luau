@@ -31,6 +31,7 @@ local CrewService = require(Services:WaitForChild("CrewService")) :: any
 local InventoryService = require(Services:WaitForChild("InventoryService")) :: any
 local PlaceService = require(Services:WaitForChild("PlaceService")) :: any
 local RaftService = require(Services:WaitForChild("RaftService")) :: any
+local NpcBaseService = require(Services:WaitForChild("NpcBaseService")) :: any
 
 local G = Config.GOAL_TALK :: any
 local GoalTalkService = {}
@@ -39,6 +40,7 @@ local remote: RemoteEvent
 local rng = Random.new()
 local folder: Folder
 local peopleOf: { [Model]: { Model } } = {}
+local partialOf: { [Model]: boolean? } = {} -- only the NPC-base people so far (the roofs were not there yet)
 local saidToday: { [string]: number } = {} -- "<userId>:<npc>:<what>" -> RunDay it was said / traded
 
 local function dayOf(player: Player): number
@@ -334,7 +336,8 @@ local function onGive(player: Player, npc: any)
 end
 
 local function makePerson(raft: Model, person: any): Model?
-	local at = roofOf(raft, person.Place)
+	-- a person with a base (Config.NPC_BASES People) stands there, not on the place's roof
+	local at = NpcBaseService.SpotFor(raft, person.Name) or roofOf(raft, person.Place)
 	if not at then
 		return nil
 	end
@@ -382,25 +385,47 @@ local function makePerson(raft: Model, person: any): Model?
 	return npc
 end
 
-local function placePeople(raft: Instance)
-	if not raft:IsA("Model") or peopleOf[raft] or #PlaceService.SpotsFor(raft) == 0 then
-		return
-	end
-	local list = {}
-	peopleOf[raft] = list
-	for _, person in G.People do
-		local ok, npc = pcall(makePerson, raft, person)
-		if ok and npc then
-			table.insert(list, npc)
-		end
-	end
-end
-
 local function clearPeople(raft: Instance)
 	for _, npc in peopleOf[raft :: Model] or {} do
 		npc:Destroy()
 	end
 	peopleOf[raft :: Model] = nil
+	partialOf[raft :: Model] = nil
+end
+
+local function placePeople(raft: Instance)
+	if not raft:IsA("Model") then
+		return
+	end
+	-- people at an NPC base don't need the town's roofs: they come first, the rest once the roofs are there
+	local hasSpots = #PlaceService.SpotsFor(raft) > 0
+	if peopleOf[raft] and not (partialOf[raft] and hasSpots) then
+		return
+	end
+	clearPeople(raft)
+	local list = {}
+	peopleOf[raft] = list
+	partialOf[raft] = not hasSpots or nil
+	for _, person in G.People do
+		if not hasSpots and not NpcBaseService.SpotFor(raft, person.Name) then
+			continue
+		end
+		local ok, npc = pcall(makePerson, raft, person)
+		if ok and npc then
+			table.insert(list, npc)
+		end
+	end
+	if partialOf[raft] then -- the roofs come a moment later: the rest of the people then
+		task.spawn(function()
+			while partialOf[raft] and peopleOf[raft] == list and raft.Parent do
+				task.wait(5)
+				if #PlaceService.SpotsFor(raft) > 0 and peopleOf[raft] == list then
+					placePeople(raft)
+					return
+				end
+			end
+		end)
+	end
 end
 
 -- warners speak as you pass, once a day each
