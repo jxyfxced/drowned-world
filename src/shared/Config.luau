@@ -1582,7 +1582,7 @@ local Config = {
 			Width = 11.84, Glow = { "Bulb" } },
 		-- Saucer v2 (a/blender-2, boss: "the UFOs look very bad"): drawn by SaucerLook.client over saucers and the
 		-- mothership, not JointRig (Rig = {}). Old v1 Blender saucer: Model 115232574083938, Texture 97223218313660.
-		Saucer = { Model = 97964189033817, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } },
+		Saucer = { Model = 86607391287414, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } }, -- realism-7 v3: + Leg1..3 landing legs (v2 was 97964189033817)
 		-- Iguana (a/blender-2, boss: "lizards look like they have no limbs"): drawn by IguanaSkin.client.
 		MimicChest = { Model = 127386236406335, Texture = 133960954791967, Rig = {}, Surface = "MimicChest" }, -- realism-1: art/blender/scripts/real/mimic.py; pieces posed by Mutations.client (MIMIC_LIFE.Blender)
 		Gull = { Model = 76543344908410, Texture = 77467697437084, Rig = {}, Surface = "Gull" }, -- realism-1: art/blender/scripts/real/gull.py, flapped by shared/BirdRig
@@ -1807,6 +1807,9 @@ local Config = {
 		Spin = { Idle = 1.2, Tell = 3.5, Roar = 7, Slow = 0.4, Mother = 0.25 }, -- rim spin, radians a second
 		ChaseHz = 9, Tail = 3.5, -- lights a second running round; lights in the fading tail
 		HatchOpen = 100, -- degrees the hatch swings down while it dips low
+		-- realism-7 landing legs (saucer2.py Leg1..3, modelled let down): folded flat against the belly, let down while it
+		-- dips low or is beaten. Hinge = HingeOut from the middle, HingeY under the centre (model units); Fold degrees up.
+		Legs = { HingeOut = 5.6, HingeY = -2.3, Fold = 83, Speed = 3 },
 		Range = 400, MotherRange = 1500, -- studs from the camera it animates within
 		-- The server Core light (under the hull) washed the hull out to white: off here, a spotlight shines down instead.
 		DownGlowRange = 40, DownGlowBrightness = 3,
