@@ -93,7 +93,7 @@ local ORDER = {
 	"RaidService",
 	"RejoinService",
 	"ResumeService",
-	"NpcBaseService", -- NPC bases from player build pieces (Config.NPC_BASES): the traders' floating market
+	"NpcBaseService", -- NPC bases from player build pieces (Config.NPC_BASES): market, helpers, fishers, chapel, raiders
 	"GoalTalkService", -- people on the way: rescue exchanges, radio calls by day, talkers, traders, warners
 	"RecapService", -- the run recap card when a run ends (SaveService calls it)
 	"BlenderModels", -- loads the Blender rigged models once into ReplicatedStorage.BlenderModels (looks only)

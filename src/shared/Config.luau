@@ -3228,8 +3228,17 @@ local Config = {
 	-- studs is left between rafts, tied with rope); Day = the crew's RunDay it appears (the market grows over a run);
 	-- Pieces = { x, z, Piece } per floor: Piece = a FLOOR_ADDONS name, "Lantern" (a lantern on that floor) or "" (empty
 	-- floor). People: who stands where (GoalTalkService asks NpcBaseService.SpotFor; their prompts stay the same).
+	-- npc-bases-2 (boss 2026-12-13 "yes"): four more, one of each per crew's town (Kinds = build order). More Piece
+	-- names: "Torch" (a candle torch, lit at night), a MACHINES name (CrabTrap, Grill: the machine's look, no prompt).
+	-- Area = how the water round it changes (NpcBaseService + NpcBaseLook.client): Gulls / Divers / Butterflies / Fish
+	-- (animated on clients), Buoys, Barrels (clean water barrels), Greens (floating plants), Calm (a smooth pale disc),
+	-- Oil (a dark oily disc), Wreck (floating junk), Barricades (a ring of floating log walls), FloatCandles (lit at
+	-- night), FishingSpot (FishingService: bites come sooner and bigger fish inside Radius), Smoke (from the Grill),
+	-- Guards (raiders: MimicService.SpawnGuard, the Raider Nest's own guards; dead ones come back at dawn).
+	-- Sound = a looped sound from the base (Id, Volume, Range). Line = a rope from lamp to lamp hung with fish.
 	NPC_BASES = {
 		Enabled = true,
+		Kinds = { "Market", "Helpers", "Fishers", "Chapel", "Raiders" },
 		Market = {
 			Place = "Mall", -- beside this place (ACT1_PLACES Name)
 			Turn = 40, -- degrees round the place from its town-facing side, clear of Main Street from the gas station
@@ -3249,6 +3258,110 @@ local Config = {
 			Bulbs = { PerString = 8, Size = 0.8, Sag = 1.8, Colors = { Color3.fromRGB(255, 120, 120), Color3.fromRGB(255, 220, 110), Color3.fromRGB(120, 210, 255), Color3.fromRGB(150, 255, 150) } },
 			Music = { Id = "rbxassetid://1848260695", Volume = 0.3, Range = 70 }, -- APM "Breezy Hawaii" (already logged, assets.md)
 			Boats = { Count = 2, Radius = 44, Lap = 120, Colors = { Color3.fromRGB(240, 110, 90), Color3.fromRGB(70, 170, 220) } }, -- small rowboats drifting round it; Lap = seconds a circle
+		},
+		-- Rescued helpers' rooftop homes by Seashell Apartments (the "WE STAYED" roofs): homes under joined upper decks,
+		-- gardens, a rain catcher, a grill to cook on. The water round it turns green and alive.
+		Helpers = {
+			Place = "PalmettoCourts",
+			Turn = -55,
+			Gap = 36,
+			FallbackRadius = 60,
+			RaftGap = 1.5,
+			People = {},
+			Rafts = {
+				{ Name = "Home", At = { 0, 0 }, Day = 1, Pieces = { { 0, 0, "UpperDeck" }, { 1, 0, "UpperDeck" }, { 0, 1, "BeachChair" }, { 1, 1, "" } } },
+				{ Name = "Garden", At = { 2, 0 }, Day = 1, Pieces = { { 0, 0, "Planter" }, { 0, 1, "Planter" } } },
+				{ Name = "Water", At = { -1, 0 }, Day = 1, Pieces = { { 0, 0, "RainCatcher" }, { 0, 1, "Lantern" } } },
+				{ Name = "Kitchen", At = { 0, 2 }, Day = 1, Pieces = { { 0, 0, "Grill" }, { 1, 0, "" } } },
+				{ Name = "Garden2", At = { 2, 2 }, Day = 12, Pieces = { { 0, 0, "Planter" }, { 1, 0, "PalmPot" } } },
+				{ Name = "Porch", At = { -1, 2 }, Day = 30, Pieces = { { 0, 0, "Flamingo" } } },
+			},
+			Lantern = { Light = Color3.fromRGB(255, 210, 140), Range = 24, Brightness = 2 },
+			Sound = { Id = "rbxassetid://9112870623", Volume = 0.25, Range = 70 }, -- PSE "Seagulls 1" (already logged)
+			Area = {
+				Gulls = { Count = 3, Radius = 26, Height = 22 },
+				Butterflies = { Count = 6, Radius = 16 },
+				Greens = { Count = 8, Radius = 40 },
+				Barrels = { Count = 3, Radius = 30 },
+			},
+		},
+		-- The fishers' dock by the pier, where Tasha waits for her boys: a long dock, crab traps, a grill smoking the
+		-- catch, a line of drying fish. Fish jump round it, birds dive, buoys mark the traps; fishing there is better.
+		Fishers = {
+			Place = "Pier",
+			Turn = 55,
+			Gap = 34,
+			FallbackRadius = 60,
+			RaftGap = 1.5,
+			People = { Tasha = { Raft = "Dock", Cell = { 1, 0 } } },
+			Rafts = {
+				{ Name = "Dock", At = { 0, 0 }, Day = 1, Pieces = { { 0, 0, "Lantern" }, { 1, 0, "" }, { 2, 0, "CrabTrap" } } },
+				{ Name = "Traps", At = { 0, 1 }, Day = 1, Pieces = { { 0, 0, "CrabTrap" }, { 1, 0, "" }, { 2, 0, "Lantern" } } },
+				{ Name = "Smoke", At = { -1, 0 }, Day = 1, Pieces = { { 0, 0, "Grill" }, { 0, 1, "BeachChair" } } },
+				{ Name = "Shed", At = { 3, 0 }, Day = 8, Pieces = { { 0, 0, "RainCatcher" }, { 0, 1, "Lantern" } } },
+				{ Name = "Point", At = { 1, 2 }, Day = 20, Pieces = { { 0, 0, "Flagpole" } } },
+			},
+			Lantern = { Light = Color3.fromRGB(255, 220, 150), Range = 24, Brightness = 2 },
+			Line = { PerString = 5, Sag = 1.6, Colors = { Color3.fromRGB(200, 210, 220), Color3.fromRGB(240, 150, 90), Color3.fromRGB(170, 190, 200) } }, -- drying fish on a rope
+			Sound = { Id = "rbxassetid://9112870701", Volume = 0.3, Range = 80 }, -- PSE "Seagulls 2" (already logged)
+			Area = {
+				Fish = { Count = 4, Radius = 34 },
+				Divers = { Count = 2, Radius = 30, Height = 26 },
+				Gulls = { Count = 2, Radius = 36, Height = 30 },
+				Buoys = { Count = 6, Radius = 34, Colors = { Color3.fromRGB(240, 80, 60), Color3.fromRGB(255, 200, 60) } },
+				FishingSpot = { Radius = 70, BiteMult = 0.6, Big = 1.5 }, -- bites x0.6 the wait; big fish weight x (1 + Big x Food/40)
+			},
+		},
+		-- Sister Grace's raft chapel by the Seabreeze Hotel: an altar under a roof deck, chairs facing it, candle torches,
+		-- a rain catcher. The water is calm and pale, floating candles glow at night, a soft calm tune hums.
+		Chapel = {
+			Place = "Gardens",
+			Turn = -50,
+			Gap = 34,
+			FallbackRadius = 60,
+			RaftGap = 1.5,
+			People = { ["Sister Grace"] = { Raft = "Chapel", Cell = { 0, 0 } } },
+			Rafts = {
+				{ Name = "Chapel", At = { 0, 0 }, Day = 1, Pieces = { { 0, 0, "UpperDeck" }, { 1, 0, "Torch" }, { 0, 1, "BeachChair" }, { 1, 1, "BeachChair" } } },
+				{ Name = "Water", At = { -1, 0 }, Day = 1, Pieces = { { 0, 0, "RainCatcher" }, { 0, 1, "Torch" } } },
+				{ Name = "Pews", At = { 0, 2 }, Day = 10, Pieces = { { 0, 0, "BeachChair" }, { 1, 0, "Torch" } } },
+				{ Name = "Garden", At = { 2, 0 }, Day = 25, Pieces = { { 0, 0, "Planter" }, { 0, 1, "Torch" } } },
+			},
+			Lantern = { Light = Color3.fromRGB(255, 190, 110), Range = 20, Brightness = 1.8 },
+			Sound = { Id = "rbxassetid://1845456667", Volume = 0.22, Range = 70 }, -- APM "Oceans Of Calm" (already logged)
+			Area = {
+				Calm = { Radius = 46, Color = Color3.fromRGB(150, 215, 235) },
+				FloatCandles = { Count = 8, Radius = 30 },
+				Butterflies = { Count = 3, Radius = 14 },
+			},
+		},
+		-- The raiders' fort by the Batiste Shrimp Docks: log walls with spikes, a lookout tower, a burning drum, stolen
+		-- rowboats tied round it. Oily dark water, junk floating, a smoke column, a ring of floating barricades, no
+		-- birds or fish. Its guards are Raider Nest raiders (no new enemy); bosses never come here.
+		Raiders = {
+			Place = "ShrimpDocks",
+			Turn = 50,
+			Gap = 40,
+			FallbackRadius = 60,
+			RaftGap = 1.5,
+			People = {},
+			Rafts = {
+				{ Name = "Fort", At = { 0, 0 }, Day = 1, Pieces = { { 0, 0, "Lookout" }, { 1, 0, "Palisade" }, { 0, 1, "Gate" }, { 1, 1, "Grill" } } },
+				{ Name = "Wall", At = { -1, 0 }, Day = 1, Pieces = { { 0, 0, "Palisade" }, { 0, 1, "Palisade" } } },
+				{ Name = "Flag", At = { 2, 0 }, Day = 15, Pieces = { { 0, 0, "Palisade" }, { 0, 1, "Flagpole" } } },
+				{ Name = "Tower2", At = { 0, 2 }, Day = 35, Pieces = { { 0, 0, "Palisade" }, { 1, 0, "Lookout" } } },
+			},
+			Lantern = { Light = Color3.fromRGB(255, 120, 60), Range = 24, Brightness = 2 },
+			Rope = Color3.fromRGB(110, 90, 60),
+			Moored = { { -14, 10, 80, Color3.fromRGB(240, 110, 90) }, { 30, -10, 10, Color3.fromRGB(70, 170, 220) }, { 6, 32, 100, Color3.fromRGB(250, 210, 80) } }, -- stolen rowboats: x, z (studs from the centre), yaw, colour
+			Sound = { Id = "rbxassetid://1843756318", Volume = 0.25, Range = 90 }, -- APM "Low Drone 27" (already logged)
+			Area = {
+				Oil = { Radius = 62, Color = Color3.fromRGB(30, 34, 40) },
+				Wreck = { Count = 10, Radius = 50 },
+				Barricades = { Count = 8, Radius = 72 },
+				Smoke = true,
+				Guards = { Count = 2, Leash = 36, Windup = 0.9 },
+			},
 		},
 	},
 
