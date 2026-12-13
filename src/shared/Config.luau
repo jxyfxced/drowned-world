@@ -4605,7 +4605,7 @@ local Config = {
 		Difficulty = 2,
 		Size = Vector3.new(8, 7, 17), -- studs: his server box (hull + cabin), front = -Z (the bow, his mouth)
 		Float = 1.2, -- studs: box middle above the sea line when surfaced
-		StackAt = Vector3.new(0, 3.45, 0.9), -- studs from his box middle: the stack top (weak spot), on the Blender tug's stack
+		StackAt = Vector3.new(0, 3.54, 1.66), -- studs from his box middle: the stack top (weak spot), on the remade Blender tug's stack (OldTootReal.json stack_top_from_box_mid_roblox x its play scale 1.02)
 		Under = 14, -- studs: how deep he sleeps (a dark shape under the buoys)
 		RiseSeconds = 2.5,
 		WakeRange = 42, -- studs from the heart: a crew player this close (guards all beaten) wakes him
@@ -4629,16 +4629,18 @@ local Config = {
 		LogEntry = "Raider Nest. Old Toot sank away. His log: DEEPWELL PAID TRIPLE · PUSH BARGE 7 TO THE RIG · MARCH 14.",
 		WinLine = "Old Toot: \"Toot... toot.\" He sinks away.",
 		IntroCutscene = "OldToot",
-		-- The look: the Blender tug (BLENDER_MODELS.OldToot) welded over his box on each client; until it loads, the
-		-- server's plain-part tug shows. LookTurn = degrees to turn the skin if it faces the wrong way.
+		-- The look: the rigged Blender tug (BLENDER_MODELS.OldToot; remake-toot: art/blender/scripts/real/oldtoot.py +
+		-- ranim.py tug clips) welded over his box on each client; until it loads (or if it never does), the server's
+		-- plain-part tug shows. LookTurn = degrees to turn the skin if it faces the wrong way (the remake faces -Z).
 		Look = "OldToot" :: string?,
-		LookTurn = 180, -- CreatureParts note: the Studio AI tug's face is at +Z
-		-- A future Blender skin with clips (BLENDER_MODELS.OldToot.Clips) plays these per move / mood (OldToot.client).
-		-- Strike = seconds into the clip where it strikes (played so it lands when the red warning is full).
+		LookTurn = 0,
+		-- The Blender tug's clips per move / mood (OldToot.client). Strike = seconds into the clip where it strikes
+		-- (played so it lands when the red warning is full). Open = the loop while his stack glows (out of puff).
 		Clips = {
-			Moves = { Honk = { Clip = "Horn", Strike = 0.7 }, Toss = { Clip = "Attack", Strike = 0.6 },
-				Ram = { Clip = "Ram", Strike = 0.5 }, Ring = { Clip = "Sweep", Strike = 0.6 } },
-			Moods = { Roar = "Phase", Taunt = "Taunt", Stagger = "Weak" },
+			Moves = { Honk = { Clip = "Honk", Strike = 0.75 }, Toss = { Clip = "Toss", Strike = 0.6 },
+				Ram = { Clip = "Ram", Strike = 0.54 }, Ring = { Clip = "WakeRing", Strike = 0.85 } },
+			Moods = { Roar = "Roar", Taunt = "Roar", Stagger = "Weak" },
+			Open = "Weak",
 		},
 	},
 	-- The fire bosses (FireBossService + FireBoss.client; story.md "The fire bosses"; realism-6, the brother's AI:

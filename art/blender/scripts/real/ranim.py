@@ -61,7 +61,7 @@ def clear():
 def key_all(f):
     for b in pb:
         b.keyframe_insert("rotation_euler", frame=f)
-        if b.name == "Root" or ((CHEST or IGGY) and b.name == "Tongue1") or b.name == "Belly":
+        if b.name == "Root" or ((CHEST or IGGY or TOOT) and b.name == "Tongue1") or b.name == "Belly":
             b.keyframe_insert("location", frame=f)
 
 
@@ -1659,6 +1659,209 @@ def bus_pose(clip, u):
         b_eyes(tilt=0.15 * k * math.sin(14 * e - 0.6), turn=0.1 * k * math.sin(11 * e))
 
 
+# ---------------------------------------------------------------------------------------------- old-toot
+# Old Toot (oldtoot.py): the tugboat mimic. Armature-space turns (qrot): TX = the boat's side axis (+ tips a bone's top
+# forward / its front down), TY = its length axis, TZ = up. The bow is his upper jaw on the Jaw bone (opens up with
+# -TX), the wheelhouse is his head (Head), his eyes and steel eyelids sit in its front windows (Eye_L/R, Lid_L/R: + TX
+# brings the lid down over the eye), the smokestack bends on Stack, the side tyres swing on their ropes (Tyre_L1..R4)
+# and the tongue lies in the lower bow (Tongue1 slides out by its location). OldTootService moves the whole boat (glide,
+# ram charge, the Wake Ring spin, the sink), so the clips never roll or turn the body: only a small pitch / heave.
+TOOT = "Stack" in HAS and "Tyre_L1" in HAS and "Jaw" in HAS
+TX, TY, TZ = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+TYRES = sorted(n for n in names if n.startswith("Tyre_"))
+
+
+def t_jaw(o):
+    qrot("Jaw", TX, -o)
+
+
+def t_head(nod=0.0, turn=0.0, tilt=0.0):
+    qrot("Head", TX, nod)
+    qrot("Head", TZ, turn)
+    qrot("Head", TY, tilt)
+
+
+def t_eyes(turn=0.0, pitch=0.0, cross=0.0):
+    for n, s in (("Eye_L", 1), ("Eye_R", -1)):
+        qrot(n, TZ, turn - s * cross)
+        qrot(n, TX, pitch)
+
+
+def t_lids(b, b_r=None):
+    """0 = his usual sleepy half-lid (as built), 1 = shut, negative = eyes wide"""
+    qrot("Lid_L", TX, 2.1 * b)
+    qrot("Lid_R", TX, 2.1 * (b if b_r is None else b_r))
+
+
+def t_stack(lean=0.0, side=0.0):
+    qrot("Stack", TX, lean)  # + leans forward
+    qrot("Stack", TY, side)
+
+
+def t_body(pitch=0.0):  # + = bow down
+    qrot("Body", TX, pitch)
+
+
+def t_root(up=0.0):
+    if "Root" in HAS:
+        pb["Root"].location = (0, up, 0)
+
+
+def t_tyres(fn):
+    for n in TYRES:
+        s = 1 if "_L" in n else -1
+        i = int(n[-1])
+        out, fore = fn(s, i)
+        qrot(n, TY, -s * out)  # out = swings away from the hull
+        qrot(n, TX, fore)  # + = swings back (toward the stern)
+
+
+def t_tongue(out=0.0, curl=(0.0, 0.0, 0.0)):
+    if "Tongue1" in HAS:
+        pb["Tongue1"].location = (0, out, 0)
+    for i in range(3):
+        qrot("Tongue%d" % (i + 1), TX, curl[i])
+
+
+def toot_pose(clip, u):
+    w = 2 * math.pi * u
+    ft = 0.0  # follow-through start (u), None = none
+    hit_at = None
+    if clip == "Idle":  # dozing afloat: bob, a slow rock, breathing through a slightly open bow, looks round, blinks
+        t_root(0.06 * math.sin(2 * w))
+        t_body(0.015 * math.sin(w + 0.6))
+        t_jaw(0.05 + 0.04 * max(0.0, math.sin(2 * w)))
+        t_head(nod=0.03 * math.sin(2 * w + 0.4), turn=0.08 * math.sin(w + 1.3), tilt=0.04 * math.sin(w + 2.2))
+        t_eyes(turn=0.38 * math.sin(w + 0.5), pitch=0.08 * math.sin(2 * w))
+        blink = math.sin(math.pi * min(1.0, max(0.0, (u - 0.62) / 0.08))) if 0.62 < u < 0.7 else 0.0
+        t_lids(0.15 * math.sin(2 * w) ** 2 + blink)
+        t_stack(lean=-0.03 * math.sin(2 * w), side=0.02 * math.sin(w))
+        t_tyres(lambda s, i: (0.04 * math.sin(w + i), 0.06 * math.sin(w + i * 0.7 + s)))
+        t_tongue(0.05 * math.sin(w), (0.04 * math.sin(2 * w), 0.06 * math.sin(2 * w - 0.8), 0.08 * math.sin(2 * w - 1.6)))
+    elif clip == "Honk":  # puffs up (bow up, stack and head lean back, squints, lips shut), then TOOOT: bow wide open
+        wind = smooth3(u / 0.45)
+        env = smooth3((u - 0.46) / 0.06) * (1 - smooth3((u - 0.8) / 0.18))
+        pre = wind * (1 - env)
+        sh = math.sin(u * 90) * env
+        t_root(0.14 * pre + 0.05 * env)
+        t_body(-0.06 * pre + 0.04 * env)
+        t_jaw(-0.05 * pre + 0.6 * env + 0.03 * sh)
+        t_head(nod=-0.12 * pre + 0.1 * env, tilt=0.03 * sh)
+        t_lids(0.4 * pre - 0.25 * env)
+        t_eyes(pitch=-0.1 * pre, cross=0.08 * env)
+        t_stack(lean=-0.18 * pre + 0.12 * env + 0.05 * sh, side=0.03 * sh)
+        t_tyres(lambda s, i: (0.12 * pre + 0.2 * env, 0.25 * env + 0.05 * sh))
+        t_tongue(0.6 * env, (-0.2 * env, 0.15 * env * math.sin(u * 60), 0.3 * env * math.sin(u * 60 - 1)))
+        hit_at = 0.8
+    elif clip == "Toss":  # leans back, eyes up at the target, the stack winds back and flicks a tyre out
+        wind = smooth3(u / 0.45)
+        strike = smooth3((u - 0.45) / 0.1)
+        rec = smooth3((u - 0.6) / 0.4)
+        a = wind * (1 - strike)
+        f = strike * (1 - rec)
+        t_root(0.06 * a)
+        t_body(-0.04 * a + 0.05 * f)
+        t_stack(lean=-0.4 * a + 0.35 * f)
+        t_head(nod=-0.1 * a + 0.08 * f, turn=0.06 * a)
+        t_eyes(pitch=-0.3 * a, turn=0.1 * a)
+        t_lids(0.25 * a - 0.2 * f)
+        t_jaw(0.12 * a + 0.35 * f)
+        t_tyres(lambda s, i: (0.15 * a + 0.35 * f, -0.1 * a + 0.2 * f))
+        t_tongue(0.2 * f, (0.0, 0.1 * f, 0.2 * f))
+        hit_at = 0.55
+    elif clip == "Ram":  # nose down, angry squint, teeth showing; the bonk: bow snaps open, eyes shut, bounce back
+        wind = smooth3(u / 0.4)
+        imp = smooth3((u - 0.42) / 0.06)
+        rec = smooth3((u - 0.55) / 0.45)
+        a = wind * (1 - imp)
+        k = imp * (1 - rec)
+        t_root(-0.1 * a + 0.12 * k)
+        t_body(0.07 * a + 0.08 * k - 0.1 * imp * math.exp(-6 * max(0.0, u - 0.48)) * math.sin(18 * max(0.0, u - 0.48)))
+        t_jaw(0.18 * a + 0.45 * k)
+        t_head(nod=0.12 * a - 0.15 * k)
+        t_lids(0.45 * a + 0.9 * k)
+        t_eyes(pitch=0.15 * a, cross=0.12 * a)
+        t_stack(lean=0.08 * a - 0.25 * k)
+        t_tyres(lambda s, i: (0.05 * a + 0.2 * k, 0.15 * a - 0.5 * k))
+        t_tongue(0.0, (0.1 * a, 0.2 * k, 0.3 * k))
+        hit_at = 0.5
+    elif clip == "WakeRing":  # he spins (the server turns him): heaves down, tyres fly out, dizzy eyes, then the splash
+        wind = smooth3(u / 0.5)
+        strike = smooth3((u - 0.5) / 0.1)
+        rec = smooth3((u - 0.62) / 0.38)
+        spin = wind * (1 - rec)
+        t_root(-0.15 * wind * (1 - strike) + 0.22 * strike * (1 - rec))
+        t_body(-0.03 * spin)
+        t_jaw(0.25 * spin + 0.25 * strike * (1 - rec))
+        t_head(tilt=0.1 * math.sin(u * 20) * spin, nod=-0.05 * spin)
+        t_eyes(turn=0.4 * math.sin(u * 25) * spin, pitch=0.2 * math.cos(u * 25) * spin)
+        t_lids(-0.2 * spin)
+        t_stack(lean=-0.12 * spin, side=0.06 * math.sin(u * 20) * spin)
+        t_tyres(lambda s, i: (0.6 * spin + 0.08 * math.sin(u * 30 + i), 0.1 * math.sin(u * 20 + i) * spin))
+        t_tongue(0.3 * spin, (0.0, 0.2 * spin, 0.3 * spin))
+        hit_at = 0.62
+    elif clip == "Hit":  # "Ow! My stack!": eyes squeezed shut, head jerks back, bow pops open, stack wobbles
+        k = math.sin(min(1.0, u / 0.3) * math.pi) * (1 - u)
+        t_body(-0.04 * k)
+        t_head(nod=-0.16 * k, tilt=0.08 * k)
+        t_jaw(0.35 * k)
+        t_lids(1.0 * min(1.0, k * 1.3))
+        t_stack(lean=-0.15 * k, side=0.1 * k)
+        t_tyres(lambda s, i: (0.15 * k, 0.1 * k))
+        hit_at = 0.15
+    elif clip == "Weak":  # out of puff: stack drooping, head sagging, heavy lids, eyes rolling, bow hanging open, panting
+        pant = math.sin(4 * w)
+        t_root(-0.1 + 0.03 * pant)
+        t_body(0.02 + 0.01 * pant)
+        t_stack(lean=-0.28 + 0.02 * math.sin(w), side=0.18 + 0.03 * math.sin(2 * w))
+        t_head(nod=0.12 + 0.03 * math.sin(w), tilt=0.06 * math.sin(w), turn=0.05 * math.sin(2 * w))
+        t_lids(0.5 + 0.08 * math.sin(2 * w))
+        t_eyes(turn=0.3 * math.cos(2 * w), pitch=0.25 * math.sin(2 * w), cross=0.1)
+        t_jaw(0.32 + 0.06 * pant)
+        t_tongue(0.5 + 0.05 * pant, (-0.25, 0.3 + 0.05 * pant, 0.5))
+        t_tyres(lambda s, i: (0.02 * math.sin(w + i), 0.04 * math.sin(w + i)))
+    elif clip == "Roar":  # "OLD TOOT!": bow wide, head up and shaking, stack rattling, eyes wide, tyres jumping
+        a = smooth3(u / 0.25) * (1 - smooth3((u - 0.8) / 0.2))
+        sh = math.sin(u * 70) * a
+        t_root(0.15 * a)
+        t_body(-0.07 * a)
+        t_jaw(0.68 * a + 0.03 * sh)
+        t_head(nod=-0.18 * a, tilt=0.04 * sh)
+        t_lids(-0.25 * a)
+        t_eyes(pitch=-0.1 * a, turn=0.08 * sh)
+        t_stack(lean=-0.1 * a + 0.07 * sh, side=0.04 * sh)
+        t_tyres(lambda s, i: (0.25 * a * abs(math.sin(u * 30 + i)), 0.1 * sh))
+        t_tongue(0.5 * a, (-0.15 * a, 0.2 * a * math.sin(u * 40), 0.3 * a * math.sin(u * 40 - 1)))
+        hit_at = 0.8
+    elif clip == "Death":  # a sad little toot, then he dozes off: lids close, head and stack droop, bow slack
+        toot = math.sin(math.pi * min(1.0, u / 0.3))
+        fall = smooth3((u - 0.3) / 0.5)
+        t_jaw(0.25 * toot * (1 - fall) + 0.08 * fall)
+        t_lids(0.3 * toot + 1.0 * fall)
+        t_head(nod=0.18 * fall, tilt=0.1 * fall)
+        t_stack(lean=-0.3 * fall, side=0.15 * fall)
+        t_body(-0.05 * fall)
+        t_root(-0.08 * fall)
+        t_eyes(pitch=0.2 * fall)
+        t_tyres(lambda s, i: (0.0, 0.1 * fall))
+        t_tongue(0.15 * fall, (0.0, 0.1 * fall, 0.2 * fall))
+    elif clip == "Showcase":
+        t_jaw(0.42)
+        t_head(nod=-0.04, turn=0.14, tilt=0.06)
+        t_eyes(turn=0.3, pitch=0.05)
+        t_lids(0.1)
+        t_stack(lean=-0.08, side=0.04)
+        t_tyres(lambda s, i: (0.08 + 0.05 * math.sin(i * 1.7), 0.08 * math.sin(i * 2.3 + s)))
+        t_tongue(0.3, (-0.1, 0.15, 0.25))
+    # follow-through: the tyres, stack and head lag and settle after the big moment
+    if hit_at is not None and u > hit_at:
+        e = u - hit_at
+        k = math.exp(-5 * e)
+        t_tyres(lambda s, i: (0.12 * k * math.sin(14 * e - i * 0.7), 0.15 * k * math.sin(12 * e - i)))
+        t_stack(lean=0.08 * k * math.sin(16 * e))
+        t_head(nod=0.05 * k * math.sin(14 * e - 0.8))
+
+
 def smooth3(x):
     x = min(1.0, max(0.0, x))
     return x * x * (3 - 2 * x)
@@ -1734,6 +1937,9 @@ def pose(clip, t, T):
         return
     if IGGY:
         iggy_pose(clip, t / T)
+        return
+    if TOOT:
+        toot_pose(clip, t / T)
         return
     if SAL:
         sal_pose(clip, t / T)
@@ -1934,6 +2140,9 @@ if SHELLBACK:
 if GLOW:  # remake-glowjaw: NightHunter.client states (Hunt / Circle / Tell / bite / Splash / Roar / Stagger / hit)
     CLIPS = {"Idle": (3.0, True), "Walk": (1.2, True), "Tell": (1.0, True), "Attack": (0.9, False), "Sweep": (1.2, False),
              "Taunt": (1.6, True), "Hit": (0.5, False), "Roar": (1.6, False), "Weak": (3.0, True), "Death": (2.4, False)}
+if TOOT:  # remake-toot: OldTootService moves (Honk / Toss / Ram / Ring) and moods (Roar / Taunt / Stagger), no walking
+    CLIPS = {"Idle": (3.0, True), "Honk": (1.6, False), "Toss": (1.2, False), "Ram": (1.2, False),
+             "WakeRing": (1.6, False), "Hit": (0.5, False), "Weak": (3.0, True), "Roar": (1.6, False), "Death": (2.4, False)}
 if FISH:
     CLIPS["Walk"] = (1.0, True)
     CLIPS["Thrash"] = (0.8, True)
@@ -2051,6 +2260,10 @@ if MODE == "showcase":  # v2 renders: <name>_pose.png (living pose) and <name>_m
         c = arm.matrix_world @ Vector((0, -0.3, 3.5))
         rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c), 1.3, direction=(-0.3, -0.92, 0.15), size=900)
         sys.exit(0)
+    if TOOT:  # the bow lifted over the dark mouth, from the front and a little to the side and above
+        c = arm.matrix_world @ Vector((0, -5.9, 3.0))
+        rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c), 11.0, direction=(-0.35, -0.85, 0.4), size=900)
+        sys.exit(0)
     if GLOW:  # the wide jaw dropped over the dark mouth, from the front and a little to the side
         c = arm.matrix_world @ Vector((0, -9.2, 1.75))
         rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c), 7.5, direction=(-0.5, -0.85, 0.12), size=900)
@@ -2068,6 +2281,7 @@ if MODE == "preview":
     import rlib
     shots = (("Fly", 0.0), ("Fly", 0.25), ("Fly", 0.5), ("Fly", 0.75), ("Glide", 0.3)) if GULL else \
         (("Tell", 0.6), ("Sweep", 0.4), ("Taunt", 0.25), ("Roar", 0.4), ("Walk", 0.25)) if GLOW else \
+        (("Honk", 0.6), ("Ram", 0.5), ("Weak", 0.5), ("WakeRing", 0.45), ("Death", 1.0)) if TOOT else \
         (("Attack", 0.4), ("Weak", 0.5), ("Death", 1.0), ("Phase", 0.5))
     for clip, fr in shots:
         act, n = made[clip]

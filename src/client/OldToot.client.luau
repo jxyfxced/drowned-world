@@ -116,6 +116,12 @@ local function hidePieces(m: Model, l: Look, now: number)
 		return
 	end
 	l.hideAt = now + 1
+	-- the server's stack light, softer on this screen: full strength it washes the red hull out to orange
+	local stack = m:FindFirstChild("StackTop")
+	local light = stack and stack:FindFirstChildOfClass("PointLight")
+	if light and light.Range > 7 then
+		light.Range, light.Brightness = 7, 0.9
+	end
 	for _, d in m:GetChildren() do
 		if d:IsA("BasePart") and d:GetAttribute("TootLook") == true and d.LocalTransparencyModifier ~= 1 then
 			d.LocalTransparencyModifier = 1
@@ -159,6 +165,8 @@ local function drive(m: Model, l: Look, now: number)
 		end
 	elseif now - l.hitAt < 0.45 then
 		params.clip, params.clipKey = "Hit", "Hit" .. tostring(l.hitAt)
+	elseif state == "Fight" and openStack(m) and clips.Open then
+		params.clip, params.clipKey = clips.Open, "Open" -- out of puff while his stack glows (a loop)
 	elseif state == "Sleep" then
 		params.clip, params.clipKey = "Idle", "Idle"
 	end
