@@ -8,6 +8,7 @@
 # Leg_FL/FR/BL/BR_*, Wing_L/R_*, Tail1..N, Neck, Head, Jaw, Spine, Chest, Hips, Root, Shell (Big Mardi's paper head).
 import sys, os, math
 import bpy
+# Root points up (world +Z), roll 0: its local Y = world up, local Z = world -Y (the creature's front, -Y).
 from mathutils import Euler, Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
@@ -97,7 +98,7 @@ def pose(clip, t, T):
         rot("Neck", z=-0.05 * math.sin(w * 2))
         for i, n in enumerate(TAILS):
             rot(n, z=0.18 * math.sin(w * 2 - i * 0.7))
-        arm.pose.bones["Root"].location = (0, 0, 0.08 * abs(math.sin(w * 2))) if "Root" in HAS else (0, 0, 0)
+        arm.pose.bones["Root"].location = (0, 0.08 * abs(math.sin(w * 2)), 0) if "Root" in HAS else (0, 0, 0)
     elif clip in ("Attack", "Sweep", "Roar", "Phase"):
         # 0..0.45 wind-up, 0.45..0.6 strike, 0.6..1 recover
         wind = min(1, u / 0.45)
@@ -119,7 +120,7 @@ def pose(clip, t, T):
                     elif n.endswith("Lower"):
                         rot(n, x=-0.2 * wind * (1 - rec) + 0.3 * strike * (1 - rec))
             if "Root" in HAS:
-                pb["Root"].location = (0, -0.6 * strike * (1 - rec), -0.25 * wind * (1 - rec)) if not ARMS else (0, 0.05 * strike * (1 - rec), 0)
+                pb["Root"].location = (0, -0.25 * wind * (1 - rec), 0.6 * strike * (1 - rec)) if not ARMS else (0, 0, -0.05 * strike * (1 - rec))
         elif clip == "Sweep":  # coil the tail / wings to one side, then whip across
             s = (wind - strike * 2) * (1 - rec)
             for i, n in enumerate(TAILS):
@@ -133,7 +134,7 @@ def pose(clip, t, T):
             rot("Jaw", x=0.9 * a)
             rot("Shell", x=-0.3 * a)
             for n in WINGS:
-                rot(n, x=-0.6 * a)
+                rot(n, x=0.5 * a)
         else:  # Phase: rears up on the back legs, wings wide, shakes
             rot("Spine", x=-0.35 * a)
             rot("Chest", x=-0.2 * a)
@@ -143,11 +144,11 @@ def pose(clip, t, T):
                 if "F" in n.split("_")[1] and n.endswith("Upper"):
                     rot(n, x=-0.6 * a)
             for n in WINGS:
-                rot(n, x=-0.8 * a * (1 + 0.15 * math.sin(u * 50)))
+                rot(n, x=0.6 * a * (1 + 0.15 * math.sin(u * 50)))
             for i, n in enumerate(TAILS):
                 rot(n, z=0.2 * math.sin(u * 40 - i) * a)
             if "Root" in HAS:
-                pb["Root"].location = (0, 0, 0.5 * a)
+                pb["Root"].location = (0, 0.5 * a, 0)
     elif clip == "Hit":
         k = math.sin(min(1, u / 0.3) * math.pi) * (1 - u)
         rot("Neck", x=-0.3 * k, z=0.2 * k)
@@ -171,11 +172,11 @@ def pose(clip, t, T):
             if n.endswith("Upper"):
                 rot(n, z=0.3 * k * (1 if "L" in n.split("_")[1] else -1))
         for n in WINGS:
-            rot(n, x=0.4 * k, z=0.2 * k * (1 if "_L_" in n else -1))
+            rot(n, x=-0.3 * k, z=0.2 * k * (1 if "_L_" in n else -1))
         for n in TAILS:
             rot(n, x=0.1 * k + tr)
         if "Root" in HAS:
-            pb["Root"].location = (0, 0, -0.45 * k)
+            pb["Root"].location = (0, -0.45 * k, 0)
     elif clip == "Death":  # staggers, sags and rolls onto its side
         st = min(1, u / 0.4)
         fall = max(0, min(1, (u - 0.35) / 0.4))
@@ -186,15 +187,15 @@ def pose(clip, t, T):
             if n.endswith("Upper"):
                 rot(n, x=0.4 * fall * (1 if "F" in n.split("_")[1] else -1))
         for n in WINGS:
-            rot(n, x=0.7 * fall)
+            rot(n, x=-0.4 * fall)
         for i, n in enumerate(TAILS):
             rot(n, z=0.25 * fall)
         for n in ARMS:
             if n.endswith("Upper"):
                 rot(n, z=0.6 * fall * (1 if "_L_" in n else -1))
         if "Root" in HAS:
-            pb["Root"].rotation_euler = (0, 1.35 * fall, 0)
-            pb["Root"].location = (0, 0, -0.3 * fall)
+            pb["Root"].rotation_euler = (0, 0, 1.35 * fall)  # local Z = the body's length: rolls onto its side
+            pb["Root"].location = (0, -0.3 * fall, 0)
 
 
 CLIPS = {"Idle": (3.0, True), "Walk": (1.2, True), "Attack": (1.4, False), "Sweep": (1.2, False), "Hit": (0.5, False),
