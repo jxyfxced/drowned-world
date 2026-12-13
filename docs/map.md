@@ -238,6 +238,12 @@ Tags: Model `Place` (`Title` "Sunny Bay Bus Yard", `Icon` "bus", `Hidden` false,
 | `RouteBoard` (+ `RouteBoardLeg`) | (1484, 5.5, 5552) by the office | the story clue (SurfaceGui text) |
 | `DepotSign`, `FuelIsland`, `Fence`, `Hoop`, `YardFloor`, `Floaters` (backpacks, lunchboxes, cones, stop sign) | around the yard | decor |
 
+**Big Yellow's back lot (code-built, a/big-yellow 2026-12-13):** BigYellowService builds `workspace.BigYellows.<raft>.Lot`
+next to each crew's Bus Yard (raft side, `Config.BIG_YELLOW` LotHalf / FromPlace / LotRise): asphalt slab, curbs,
+overflow spaces 5-8 with space 7 empty and two drag marks to Bus 7, puddles, the "BUS LOT B" booth with the dispatch
+whiteboard (Read prompt), the tried-on shells (trash can, car door, kiddie pool) with crab tracks, two yard lights. Nothing
+in the shared place; the boss model is `workspace.BigYellows.<raft>.BigYellow` (tag `BossBar`, `Belly` tag `BossWeakSpot`).
+
 ### `Map.Act1.Pier` (a place, "Sunny Bay Pier", the ferris-wheel pier) — built by B-AI with Studio AI, 2026-12-09
 Model `Workspace.Map.Act1.Pier`, bounding-box centre about (900, 40, 5595), 230 x 110 x 231 studs, **681 parts** (26 AI meshes), anchored, no scripts, no terrain. `generate_scene` came out at 1471 parts: B-AI deleted the GeneratedLayout script, unwrapped the ProceduralModels into plain Models (so nothing regenerates), merged the 110 deck planks into 2 WoodPlanks slabs, swapped the 4 palm planters (98 parts each) for one pot each, kept 2 of 4 light strings. Then the 226-part block ferris wheel + 8 gondolas were swapped for one Studio AI mesh `FerrisWheel.body.WheelMesh` (~9000 tris, 87 tall, collides).
 A T-shaped fun pier on stilts, deck top **Y 7.9** above the sea; entrance arch at +Z ("SUNNY BAY PIER" SurfaceGui on both sides), the wheel at the −Z end on the cross-arm. Story clue (story.md "Place clues"): the faded `FunDayBanner` "DEEPWELL FAMILY FUN DAY · MARCH 14" between the light poles at Z 5648.

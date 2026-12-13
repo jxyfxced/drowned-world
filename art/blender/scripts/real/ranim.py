@@ -61,7 +61,7 @@ def clear():
 def key_all(f):
     for b in pb:
         b.keyframe_insert("rotation_euler", frame=f)
-        if b.name == "Root" or ((CHEST or IGGY) and b.name == "Tongue1"):
+        if b.name == "Root" or ((CHEST or IGGY) and b.name == "Tongue1") or b.name == "Belly":
             b.keyframe_insert("location", frame=f)
 
 
@@ -1067,6 +1067,197 @@ def chest_pose(clip, u):
         c_legs(lambda k: (0.35, -0.2, -0.35) if k == "FL" else (0.0, 0.0, 0.0))
 
 
+# ---------------------------------------------------------------------------------------------- big-yellow
+# Big Yellow (bigyellow.py): the school-bus hermit crab. Armature-space turns (qrot). Door (front door, hinge on its
+# front edge): SZ+ swings it open; BackDoor (rear emergency door): SZ- swings it open; StopArm: SZ- folds the STOP sign
+# out; Belly: pushed out of the back doorway by its location; legs point out sideways (s_legs like Shellback's); the
+# claw's upper bone points out of the door (-X): SY+ raises it, SZ+ swings it forward, SZ- pulls it back into the bus.
+# No body roll: BigYellowService turns the bus (Spin) and moves it (Charge).
+BUS = "StopArm" in HAS and "BackDoor" in HAS
+
+
+def b_door(a):
+    qrot("Door", SZ, 1.55 * a)
+
+
+def b_back(a):
+    qrot("BackDoor", SZ, -1.5 * a)
+
+
+def b_stop(a):
+    qrot("StopArm", SZ, -1.57 * a)
+
+
+def b_belly(out):
+    if "Belly" in HAS:
+        pb["Belly"].location = (0, 0.75 * out, 0)
+
+
+def b_claw(raise_=0.0, fwd=0.0, wrist=0.0, open_=0.0):
+    qrot("Claw_R_Upper", SY, raise_)
+    qrot("Claw_R_Upper", SZ, fwd)
+    qrot("Claw_R_Hand", SX, -wrist)
+    qrot("Claw_R_Pincer", SX, -open_)
+
+
+def b_eyes(turn=0.0, tilt=0.0, cross=0.0):
+    for side in ("L", "R"):
+        L = 1 if side == "L" else -1
+        qrot("EyeStalk_" + side, SZ, turn - cross * L)
+        qrot("EyeStalk_" + side, SX, tilt)
+
+
+def b_mouth(open_=0.0, chew=0.0):
+    qrot("Mouth_L", SZ, 1.1 * open_)
+    qrot("Mouth_R", SZ, -1.1 * open_)
+    qrot("Mouth", SX, 0.3 * chew)
+
+
+def b_ant(a=0.0, b=0.0):
+    qrot("Antenna_L", SZ, a)
+    qrot("Antenna_R", SZ, -a)
+    qrot("Antenna_L", SX, b)
+    qrot("Antenna_R", SX, b)
+
+
+def b_tucked(k):
+    """everything pulled in: claw back inside, door shut, legs folded under, eyes laid down, the bus sits low"""
+    b_claw(raise_=-0.1 * k, fwd=-2.1 * k)
+    s_legs(lambda sd, i: (0.55 * k, (0.25 if i == 1 else -0.25 if i == 3 else 0.0) * k, 1.25 * k))
+    b_eyes(tilt=1.15 * k)
+    b_ant(-0.35 * k, 0.5 * k)
+    s_root(-0.95 * k)
+
+
+def bus_pose(clip, u):
+    w = 2 * math.pi * u
+    sm = smooth3
+    tri = lambda side, i: 0.0 if (side + str(i)) in ("L1", "R2", "L3") else math.pi
+    if clip == "Idle":  # door open, claw hanging out and clicking, eyes look round, mouth plates fanning
+        b_door(1.0)
+        b_claw(raise_=0.06 * math.sin(w), fwd=0.08 * math.sin(w + 0.5), wrist=0.05 * math.sin(2 * w),
+               open_=0.35 * max(0.0, math.sin(2 * w + 1.0)) ** 2)
+        b_eyes(turn=0.4 * math.sin(w + 0.4), tilt=0.12 * math.sin(2 * w + 1.1), cross=0.15 * math.sin(3 * w))
+        b_mouth(open_=0.2 + 0.18 * math.sin(4 * w) ** 2, chew=math.sin(6 * w))
+        b_ant(0.3 * math.sin(2 * w + 0.3), 0.18 * math.sin(5 * w))
+        s_legs(lambda sd, i: (0.05 * math.sin(w + i + (0 if sd == "L" else 1.5)), 0.0, 0.0))
+        s_root(0.03 * math.sin(2 * w))
+        b_belly(0.03 * math.sin(2 * w))
+    elif clip in ("Walk", "Charge"):  # the crab scuttle under the bus (Charge: fast, big steps, claw held forward)
+        big = clip == "Charge"
+        amp = 1.45 if big else 1.0
+        def lf(sd, i):
+            ph = 2 * w + tri(sd, i)
+            return 0.3 * amp * max(0.0, math.sin(ph)), 0.28 * amp * math.cos(ph), 0.2 * amp * max(0.0, math.sin(ph))
+        s_legs(lf)
+        s_root(0.06 * amp * abs(math.sin(4 * w)) - 0.02)
+        b_door(1.0)
+        b_claw(raise_=(0.2 if big else 0.05) + 0.05 * math.sin(2 * w), fwd=(0.35 if big else 0.1), wrist=0.15 if big else 0.0,
+               open_=0.15)
+        b_eyes(turn=0.08 * math.sin(w), tilt=(0.25 if big else 0.05) + 0.05 * math.sin(4 * w))
+        b_mouth(open_=0.3 + 0.15 * math.sin(4 * w), chew=math.sin(8 * w))
+        b_ant(0.2 * math.sin(2 * w) - (0.3 if big else 0.0), 0.12 * math.sin(4 * w) - (0.3 if big else 0.0))
+    elif clip == "Attack":  # Claw Grab: the door folds open, the claw winds back, reaches out forward and snaps shut
+        wind = sm(u / 0.45)
+        strike = sm((u - 0.45) / 0.12)
+        rec = sm((u - 0.7) / 0.3)
+        back = wind * (1 - strike) * (1 - rec)
+        out = strike * (1 - rec)
+        b_door(1.0 + 0.2 * wind * (1 - rec))
+        b_claw(raise_=0.35 * back + 0.1 * out, fwd=-0.45 * back + 0.75 * out, wrist=0.3 * back - 0.25 * out,
+               open_=0.9 * back + 0.9 * (1 - strike) * wind - 0.1 * out)
+        b_eyes(turn=-0.25 * back, tilt=0.3 * out - 0.1 * back, cross=0.2 * back)
+        b_mouth(open_=0.4 + 0.5 * back + 0.3 * out, chew=0.4 * math.sin(10 * w))
+        b_ant(-0.3 * back, -0.25 * back)
+        s_legs(lambda sd, i: (0.1 * back * (1 if sd == "R" else -0.4) - 0.06 * out, 0.0, -0.08 * out))
+        s_root(0.04 * back - 0.05 * out)
+    elif clip == "Spin":  # Stop-Sign Spin: the STOP arm flips out, legs scuttle round, claw swung wide
+        a = sm(u / 0.15) * (1 - sm((u - 0.85) / 0.15))
+        b_stop(a)
+        b_door(1.0)
+        def lf(sd, i):
+            ph = 3 * w + tri(sd, i)
+            return 0.35 * max(0.0, math.sin(ph)) * a, 0.3 * math.cos(ph) * a * (1 if sd == "L" else -1), 0.2 * a
+        s_legs(lf)
+        b_claw(raise_=0.3 * a, fwd=-0.35 * a, open_=0.6 * a)
+        b_eyes(turn=0.5 * a * math.sin(w * 2), tilt=-0.2 * a, cross=-0.2 * a)
+        b_mouth(open_=0.5 * a + 0.2, chew=math.sin(10 * w))
+        b_ant(0.6 * a, 0.3 * a)
+    elif clip == "Hide":  # Doors Shut: the claw whips in, the door slams, everything tucks under and the bus drops
+        k = sm(u / 0.45)
+        b_tucked(k)
+        b_door(1.0 - sm((u - 0.3) / 0.15))
+        b_mouth(open_=0.5 * (1 - k))
+    elif clip == "Sleep":  # parked: tucked in, doors shut, eyes laid down, slow breath, a little snore in the mouth
+        b_tucked(1.0)
+        s_root(-0.95 + 0.04 * math.sin(w))
+        b_eyes(turn=0.06 * math.sin(w), tilt=0.04 * math.sin(w))
+        b_mouth(open_=0.08 + 0.1 * max(0.0, math.sin(w)), chew=0.0)
+        b_belly(0.02 * math.sin(w))
+    elif clip == "Hit":  # flinch: eyes duck, claw jerks back, the bus dips
+        k = math.sin(sm(u / 0.3) * math.pi) * (1 - u)
+        b_door(1.0)
+        b_claw(raise_=-0.2 * k, fwd=-0.4 * k, open_=0.3 * k)
+        b_eyes(tilt=0.6 * k, cross=0.2 * k)
+        b_mouth(open_=0.1 + 0.5 * sm((u - 0.3) / 0.3) * (1 - u))
+        b_ant(-0.4 * k, -0.3 * k)
+        s_legs(lambda sd, i: (-0.08 * k, 0.0, 0.12 * k))
+        s_root(-0.12 * k)
+        b_belly(0.3 * k)
+    elif clip == "Weak":  # out of breath after a charge: the back door swings open and the soft belly puffs out
+        k = 1.0  # a seamless loop: the 0.15 s fade into it swings the door open
+        pant = math.sin(w * 4)
+        b_back(k)
+        b_belly(k * (0.8 + 0.2 * pant))
+        b_door(1.0)
+        b_claw(raise_=-0.35 * k, fwd=0.1 * k, wrist=-0.2 * k, open_=0.3 + 0.08 * pant)
+        b_eyes(tilt=0.55 * k + 0.08 * math.sin(w * 3), turn=0.3 * math.sin(w), cross=-0.15 * k)
+        b_mouth(open_=0.7 + 0.2 * pant, chew=0.3 * math.sin(w * 8))
+        b_ant(0.1 * math.sin(w * 3), 0.45 * k)
+        s_legs(lambda sd, i: (-0.12 * k, 0.04 * math.sin(w * 2 + i), -0.12 * k))
+        s_root(-0.25 * k + 0.04 * pant)
+    elif clip in ("Roar", "Phase"):  # the angry honk: eyes straight up, claw high and wide open shaking, mouth gaping
+        a = sm(u / 0.25) * (1 - sm((u - 0.8) / 0.2))
+        sh = math.sin(u * (70 if clip == "Phase" else 50)) * a
+        b_door(1.0)
+        b_claw(raise_=0.7 * a + 0.05 * sh, fwd=0.2 * a, wrist=0.35 * a, open_=0.9 * a * (0.6 + 0.4 * max(0.0, math.sin(u * 24))))
+        b_eyes(tilt=-0.55 * a + 0.05 * sh, cross=-0.25 * a, turn=0.05 * sh)
+        b_mouth(open_=0.3 + 0.7 * a, chew=0.6 * math.sin(u * 30))
+        b_ant(0.6 * a, 0.4 * a + 0.1 * sh)
+        b_stop(0.5 * a * max(0.0, math.sin(u * 18)) if clip == "Phase" else 0.0)
+        s_legs(lambda sd, i: (0.18 * a + 0.03 * sh, 0.0, 0.05 * a))
+        s_root(0.12 * a)
+    elif clip == "Death":  # dizzy: eyes droop and wobble, claw flops down, legs splay and give way, a sad slump
+        st = sm(u / 0.3)
+        give = sm((u - 0.35) / 0.4)
+        b_door(1.0)
+        b_back(0.6 * give)
+        b_belly(0.5 * give)
+        b_claw(raise_=-0.4 * give - 0.1 * st, fwd=0.15 * give, wrist=-0.3 * give, open_=0.5 * st * (1 - give) + 0.25 * give)
+        b_eyes(tilt=0.85 * give + 0.2 * st * math.sin(u * 20) * (1 - give), turn=0.4 * math.sin(u * 9) * (1 - give * 0.5),
+               cross=0.3 * give)
+        b_mouth(open_=0.6 * st + 0.2 * give, chew=0.0)
+        b_ant(-0.5 * give, 0.7 * give)
+        s_legs(lambda sd, i: (-0.25 * give, 0.06 * math.sin(u * 30) * (1 - give), -0.3 * give))
+        s_root(-0.55 * give)
+    elif clip == "Showcase":  # a living pose: claw up and open out of the door, STOP sign out, eyes turned
+        b_door(1.1)
+        b_stop(1.0)
+        b_claw(raise_=0.55, fwd=0.35, wrist=0.3, open_=0.85)
+        b_eyes(turn=0.3, tilt=-0.15, cross=0.2)
+        b_mouth(open_=0.85, chew=0.5)
+        b_ant(0.35, 0.2)
+        s_legs(lambda sd, i: (0.35, -0.25, 0.25) if (sd, i) == ("R", 1) else (0.0, 0.0, 0.0))
+        s_root(0.05)
+    # follow-through: antennae and eye stalks lag and settle after a strike / hit
+    hit_at = {"Attack": 0.57, "Hit": 0.15, "Phase": 0.5, "Roar": 0.5}.get(clip)
+    if hit_at is not None and u > hit_at:
+        e = u - hit_at
+        k = math.exp(-5 * e)
+        b_ant(0.35 * k * math.sin(16 * e), 0.2 * k * math.sin(13 * e))
+        b_eyes(tilt=0.15 * k * math.sin(14 * e - 0.6), turn=0.1 * k * math.sin(11 * e))
+
+
 def smooth3(x):
     x = min(1.0, max(0.0, x))
     return x * x * (3 - 2 * x)
@@ -1142,6 +1333,9 @@ def pose(clip, t, T):
         return
     if IGGY:
         iggy_pose(clip, t / T)
+        return
+    if BUS:
+        bus_pose(clip, t / T)
         return
     if SHELLBACK:
         shellback_pose(clip, t / T)
@@ -1319,6 +1513,8 @@ if CHEST:
     CLIPS["Sleep"] = (2.0, True)
 if IGGY:
     CLIPS.update({"Tongue": (1.4, False), "Shake": (1.6, False), "Puff": (2.0, True), "Taunt": (1.6, False)})
+if BUS:
+    CLIPS.update({"Charge": (0.6, True), "Spin": (1.2, False), "Hide": (1.0, False), "Sleep": (2.0, True)})
 if SHELLBACK:
     CLIPS["Taunt"] = (1.6, False)
     CLIPS["Wave"] = (1.4, False)
@@ -1430,6 +1626,11 @@ if MODE == "showcase":  # v2 renders: <name>_pose.png (living pose) and <name>_m
     size = max(hi - lo)
     if CHEST:  # the jaw bone's head is the hinge at the back: aim at the open mouth instead
         c = arm.matrix_world @ Vector((0, -1.6, 7.2))
+    if BUS:  # the crab's face under the front bumper: mouth plates open over the dark mouth, eye stalks above
+        c = arm.matrix_world @ pb["Mouth"].head
+        rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c + Vector((0, -0.5, 1.0))), 9.0,
+                     direction=(-0.35, -0.92, 0.12), size=900)
+        sys.exit(0)
     if SHELLBACK:  # the mouth plates swung open over the dark mouth, from the front and a little below
         c = arm.matrix_world @ pb["Mouth"].head
         rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c + Vector((0, -0.02, 0.05))), size * 0.32,

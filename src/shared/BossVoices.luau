@@ -12,6 +12,7 @@ export type Boss = {
 	Pitch: number,
 	Speed: number,
 	Grunt: string,
+	Silent: boolean?,
 	Lines: { [string]: { string } },
 }
 
@@ -181,6 +182,31 @@ BossVoices.Bosses = {
 			Low = { "Hmph. I'm going to the deep end.", "I'm not crying, it's pool water!", "Nobody likes a sore loser... but I am one." },
 			Beaten = { "Okay, okay... you win the pool.", "So... dizzy... the pool is spinning...", "Best... pool party... ever.", "Can I still be lifeguard?" },
 			PlayerDown = { "Splash! Gotcha!", "Out of the pool!", "Ten points for that splash!" },
+		},
+	},
+	-- Big Yellow can't talk (it honks): Lil Kev, a kid camping on the bus yard office roof, calls it out.
+	-- Silent = captions only (no voice for Kev yet; BossVoice.client skips the text-to-speech).
+	BigYellow = {
+		Name = "Lil Kev",
+		VoiceId = "3",
+		Pitch = 5,
+		Speed = 1.15,
+		Grunt = "",
+		Silent = true,
+		Lines = {
+			Day = { "Shh! Bus 7 sleeps all day.", "Come back at night. It wakes up.", "Don't poke the bus. Trust me." },
+			Night = { "Headlights on! Bus 7 is awake!", "It's looking for snacks again!", "Hide! No wait, fight it!" },
+			Poke = { "It honked! Run!", "Told you. Don't poke it." },
+			Wake = { "Bus 7 woke up! Watch the lights!", "It honks before it charges!", "Hit its back door!" },
+			Attack = { "Lights flash! Jump aside!", "Claw! Step back!", "Red means move!" },
+			Tired = { "Back door's open! Hit it!", "It's tired! Hit the pink!" },
+			Hurt = { "Yes! Right in the belly!", "It hates that!", "Again! Again!" },
+			Clang = { "Not the metal! The back door!", "Clang! Wrong spot!" },
+			Hide = { "Doors shut! Little crabs!", "It's hiding! Get the little ones!" },
+			Angry = { "Red lights! It's mad now!", "Two charges now! Careful!" },
+			Low = { "It's almost done!", "One more good hit!" },
+			Beaten = { "It's taking my kiddie pool!", "Bye Bus 7! Bye!", "It looks happy now." },
+			PlayerDown = { "Get up! It's turning!", "Ouch! You okay?" },
 		},
 	},
 } :: { [string]: Boss }

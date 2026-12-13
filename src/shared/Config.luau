@@ -259,6 +259,7 @@ local Config = {
 		{ Piece = "TrophyLid", Item = "TrophyLid", Icon = "📦", Label = "Trophy" },
 		{ Piece = "TrophyFin", Item = "TrophyFin", Icon = "🦈", Label = "Trophy" },
 		{ Piece = "TrophyNeon", Item = "TrophyNeon", Icon = "💡", Label = "Trophy" },
+		{ Piece = "TrophyStop", Item = "TrophyStop", Icon = "🛑", Label = "Trophy" }, -- Big Yellow's Bus Stop Sign
 		{ Piece = "TrophyCrown", Item = "TrophyCrown", Icon = "👑", Label = "Trophy" }, -- realism-6 fire bosses
 		{ Piece = "TrophyFeather", Item = "TrophyFeather", Icon = "🪶", Label = "Trophy" },
 		{ Piece = "TrophyTag", Item = "TrophyTag", Icon = "🐉", Label = "Trophy" },
@@ -298,6 +299,7 @@ local Config = {
 		TrophyLid = { Trophy = true, MaxPerRaft = 1 },
 		TrophyFin = { Trophy = true, MaxPerRaft = 1 },
 		TrophyNeon = { Trophy = true, MaxPerRaft = 1 },
+		TrophyStop = { Trophy = true, MaxPerRaft = 1 },
 		TrophyCrown = { Trophy = true, MaxPerRaft = 1 },
 		TrophyFeather = { Trophy = true, MaxPerRaft = 1 },
 		TrophyTag = { Trophy = true, MaxPerRaft = 1 },
@@ -359,6 +361,7 @@ local Config = {
 			BigLid = { Item = "TrophyLid", Name = "Big Lid's Keyhole" },
 			Fin = { Item = "TrophyFin", Name = "Shark-Fin Flag" },
 			Neon = { Item = "TrophyNeon", Name = "Neon Lamp" },
+			BigYellow = { Item = "TrophyStop", Name = "Bus Stop Sign" },
 			BigMardi = { Item = "TrophyCrown", Name = "Krewe Crown" },
 			Scorchbill = { Item = "TrophyFeather", Name = "Scorch Feather" },
 			SpecimenX = { Item = "TrophyTag", Name = "Specimen Tag" },
@@ -1626,6 +1629,11 @@ local Config = {
 			Glow = { "Stack" } },
 		-- remake-bigLid: the pay-chest mimic from Blender (art/blender/scripts/real/biglid.py, ranim chest clips), drawn by
 		-- BigLid.client (Config.BIG_LID.Look). Old toy model (never drawn): 80113548141883 / 94023177225412.
+		-- Big Yellow, the school-bus hermit crab (a/big-yellow): bigyellow.py + bigyellow_fix.py + ranim bus clips
+		BigYellow = { Model = 84975935804124, Texture = 122970133282307, Rig = {}, Surface = "BigYellow", Shadow = true,
+			Clips = { Idle = 98981794427589, Walk = 130823031772241, Attack = 92634417245388, Hit = 108449937689000,
+				Phase = 79940858058012, Roar = 122672465022063, Weak = 91371749662318, Death = 122455283836164,
+				Charge = 129247394001916, Spin = 135382019720389, Hide = 111461564034733, Sleep = 131365539180984 } },
 		BigLid = { Model = 129630083461602, Texture = 140480577463311, Rig = {}, Profile = "BigLid", Surface = "BigLid", Shadow = true,
 			Clips = { Idle = 78930740099100, Walk = 105016407581294, Attack = 134257178850219, Sweep = 114752343259768,
 				Hit = 93154598618599, Phase = 120097046492651, Roar = 91093645674047, Weak = 106893207459793,
@@ -2967,6 +2975,7 @@ local Config = {
 		{ Text = "👑 Beat Neon", Attr = "Raft:Beat_Neon", Need = 1, Reward = { Plastic = 6 } },
 		{ Text = "🏁 Survive 100 days!", Attr = "RunDay", Need = 100 },
 		{ Text = "👑 Beat Iggy Rex", Attr = "Raft:Beat_Iggy", Need = 1, Reward = { Scrap = 8 } },
+		{ Text = "👑 Beat Big Yellow", Attr = "Raft:Beat_BigYellow", Need = 1, Reward = { Scrap = 8 } },
 	},
 	OBJECTIVE_LAST_DAY = 999, -- the goals run the whole game now (was 3: a starter card only)
 	OBJECTIVE_DISMISS_COOLDOWN = 1, -- seconds between "Dismiss" requests from one player
@@ -3059,6 +3068,7 @@ local Config = {
 		{ Group = "Bosses", Icon = "🦀", Name = "Shellback", Text = "The Scoreboard crab. Comes on day 50." },
 		{ Group = "Bosses", Icon = "💪", Name = "Big Sal", Text = "Rules Seashell Apartments. Throws trash cans." },
 		{ Group = "Bosses", Icon = "🦈", Name = "Fin", Text = "Backyard pool shark. Bring a Net!" }, -- FinService (Config.FIN)
+		{ Group = "Bosses", Icon = "🚌", Name = "Big Yellow", Text = "Bus crab. Night only. Hit its back door!" }, -- BigYellowService
 		{ Group = "Bosses", Icon = "📦", Name = "Big Lid", Text = "Chest mimic on the wreck. Hit the keyhole." },
 		{ Group = "Places", Icon = "⛽", Name = "Sunny Bay Gas", Text = "Closest stop. Snacks inside." },
 		{ Group = "Places", Icon = "💦", Name = "Splash Cove", Text = "Sunken water park. Slides poke out." },
@@ -4675,6 +4685,58 @@ local Config = {
 		RadioLog = "Old radio, day 3: \"Bull sharks in flooded streets. Stay out of standing water.\" One got stuck in a pool.",
 		WinLine = "Fin: \"Okay, okay... you win the pool.\"",
 	},
+	-- Big Yellow, the school-bus hermit crab (BigYellowService + BigYellow.client; story.md "Big Yellow"; the boss
+	-- approved it 2026-12-13: "yes but blender realistic a bit shiny texture not smooth"). One per crew, in the back lot
+	-- of its town's Sunny Bay Bus Yard (code-built: the lot, space 7 with the drag marks, the whiteboard, the shells).
+	-- Asleep by day, roams the lot at night, fights at night only. Every attack shows its tell first.
+	BIG_YELLOW = {
+		Enabled = true,
+		Place = "BusYard", -- ACT1_PLACES name: the lot is built next to it, on the side facing the raft
+		PlaceRadius = 110, -- the place's radius when its template isn't in this place (a test place)
+		FromPlace = 20, -- studs between the place's edge and the lot's edge
+		FallbackBearing = 300, FallbackDistance = 900, -- no BusYard in ACT1_PLACES: from the raft
+		LotHalf = Vector2.new(48, 38), -- lot half size (x across, z deep)
+		LotRise = 0.9, -- the lot's top over the sea line (the high corner of the yard)
+		HomeOffset = Vector3.new(4, 0, -12), -- where Bus 7 sleeps now (lot space; space 7 is at x 6, the back row)
+		HomeYaw = 12, -- degrees: parked a bit crooked (it moved itself)
+		BodySize = Vector3.new(8.6, 7.8, 28.6), -- the hit box (the bus body), its middle at BodyOffset from the ground
+		BodyOffset = Vector3.new(0, 6.5, -1.2),
+		BellyOffset = Vector3.new(0, 5.9, 13.0), -- the weak spot: in the back emergency door (the belly pokes out there)
+		BusLength = 30, -- studs nose to tail (charge lane reach)
+		Look = "BigYellow" :: string?, -- BLENDER_MODELS key (BigYellow.client); nil / not loaded = a simple block bus
+		HpPerPlayer = 110, MinHealth = 240, MaxHealth = 640,
+		Difficulty = 2,
+		WakeRange = 55, -- studs from the bus: a crew player this close at night wakes it (intro cutscene)
+		LeashRange = 140, -- fighters = crew players alive this close to the lot centre
+		LeaveGrace = 5, -- seconds with no fighter near before it gives up
+		RetrySeconds = 25, -- after a lost fight
+		WalkSpeed = 9,
+		Telegraph = 1.3, -- seconds of tell before any attack (>= 0.8)
+		AngryTell = 0.95, -- the second charge when angry
+		Gap = { 3.2, 2.7, 2.2 }, -- seconds between attacks, per phase
+		Phases = { 0.66, 0.33 }, -- health shares: it hides (Doors Shut), the last one makes it angry (double charge)
+		Patterns = {
+			{ "Charge", "Grab", "Charge", "Spin" },
+			{ "Charge", "Spin", "Grab", "Charge" },
+			{ "Charge", "Grab", "Spin", "Charge", "Charge" },
+		},
+		ChargeSpeed = 34, ChargeWidth = 10, ChargeLength = 70, ChargeDamage = 16, ChargePush = 45,
+		TiredSeconds = 4.5, -- the back door hangs open this long after a charge: hit the belly
+		GrabSpot = Vector3.new(6.5, 0, -15.5), -- where the claw lands (bus space: right of the nose)
+		GrabRadius = 6.5, GrabDamage = 14, GrabPush = 36,
+		SpinRadius = 17, SpinSeconds = 1.2, SpinDamage = 12, SpinPush = 40,
+		HideSeconds = 7, Minions = 3, -- Doors Shut: little crabs (MutantService "Crab" stage 1)
+		HitRange = 10, HitDamage = 20, HitCooldown = 0.35,
+		ClangRange = 6, -- studs from the bus box: a hit there goes clang
+		IntroCutscene = "BigYellow",
+		Reward = { Scrap = 14, Rope = 6, Medkit = 1, Coins = 40 },
+		LogEntry = "Bus Yard. Big Yellow, the bus crab: beaten!",
+		ClueLog = "Bus 7's clipboard: MARCH 14 · 7:40 AM · ALL ROUTES TO PIER · GAS PAID BY DEEPWELL. Deepwell wanted every kid on the pier.",
+		ClueTitle = "Bus driver's clipboard",
+		ClueText = "MARCH 14 · 7:40 AM\nALL ROUTES TO PIER\nGAS PAID BY DEEPWELL",
+		Whiteboard = "MAR 16 — WHO MOVED BUS 7??\nNobody has the keys.\nMAR 19 — 7 moved AGAIN.",
+		RadioLog = "Old radio, day 2: \"Fish and Wildlife: crabs coming ashore in flooded streets. Leave them be.\"",
+	},
 	-- Neon, the giant glowing jellyfish (NeonService + Neon.client; story.md "Neon, the jelly on the mall sign"; brother A
 	-- 2026-12-11: "underwater bosses too", "I want way more events and personality wise animations ... not static
 	-- fighting"). Lives under the water by the Sunny Bay Mall, wrapped round the mall's sunken neon sign; never leaves
@@ -5796,7 +5858,7 @@ local Config = {
 	-- Run goals (brother A 2026-12-09: "amount found x/x ... only like 2 categories that everyone can complete in the
 	-- full run or speed run"). Shown top-left in the game: 🗺️ places found x/N (DiscoveryService, raft attribute
 	-- PlacesFound) and 👑 bosses beaten x/N (raft attribute Beat_<BossId>, set by BossService/HoodBossService).
-	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal", "BigLid", "Fin", "Neon", "BigMardi", "Scorchbill", "SpecimenX" },
+	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal", "BigLid", "Fin", "Neon", "BigMardi", "Scorchbill", "SpecimenX", "BigYellow" },
 
 	-- Lobby world props (LobbyWorld, Studio AI meshes; docs/assets.md): { mesh, texture, size }.
 	LOBBY_MESHES = {
@@ -5834,6 +5896,7 @@ local Config = {
 		{ Id = "BigSal", Group = "Fights", Icon = "💪", Title = "Roof Boss", Text = "Beat Big Sal", Stat = "BigSal", Goal = 1, Stars = 4 },
 		{ Id = "Fin", Group = "Fights", Icon = "🦈", Title = "Pool Champ", Text = "Beat Fin", Stat = "Fin", Goal = 1, Stars = 2 },
 		{ Id = "Neon", Group = "Fights", Icon = "💡", Title = "Light Diver", Text = "Beat Neon", Stat = "Neon", Goal = 1, Stars = 4 },
+		{ Id = "BigYellow", Group = "Fights", Icon = "🚌", Title = "Bus Stop", Text = "Beat Big Yellow", Stat = "BigYellow", Goal = 1, Stars = 3 },
 		{ Id = "Fish25", Group = "Finds", Icon = "🐟", Title = "Fisher", Text = "Catch 25 fish", Stat = "Fish", Goal = 25, Stars = 1 },
 		{ Id = "Fish100", Group = "Finds", Icon = "🐋", Title = "Big Fisher", Text = "Catch 100 fish", Stat = "Fish", Goal = 100, Stars = 3 },
 		{ Id = "Mon25", Group = "Fights", Icon = "👾", Title = "Brave", Text = "Beat 25 monsters", Stat = "Monsters", Goal = 25, Stars = 2 },
@@ -6129,7 +6192,7 @@ local Config = {
 	-- days lived, fish caught, bosses beaten and the best moment. Boss names for "Beat <name>!".
 	RUN_RECAP = {
 		ShowSeconds = 20,
-		BossNames = { Boss1 = "Shellback", BigSal = "Big Sal", Iggy = "Iggy Rex", BigLid = "Big Lid", Fin = "Fin", Neon = "Neon" },
+		BossNames = { Boss1 = "Shellback", BigSal = "Big Sal", Iggy = "Iggy Rex", BigLid = "Big Lid", Fin = "Fin", Neon = "Neon", BigYellow = "Big Yellow" },
 	},
 	-- Fog days (kept idea 11): some mornings (Chance, never day 1) start in thick, still fog that lifts at ClearAt
 	-- (share of the daytime). DayCycleService sets workspace attribute "FogDay"; Look.client blends the air to

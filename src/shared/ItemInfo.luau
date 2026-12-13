@@ -54,6 +54,7 @@ local BASE: { [string]: Info } = {
 	TrophyLid = { Icon = "📦", Title = "Big Lid's Keyhole" },
 	TrophyFin = { Icon = "🦈", Title = "Shark-Fin Flag" },
 	TrophyNeon = { Icon = "💡", Title = "Neon Lamp" },
+	TrophyStop = { Icon = "🛑", Title = "Bus Stop Sign" },
 	TrophyCrown = { Icon = "👑", Title = "Krewe Crown" },
 	TrophyFeather = { Icon = "🪶", Title = "Scorch Feather" },
 	TrophyTag = { Icon = "🐉", Title = "Specimen Tag" },

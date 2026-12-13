@@ -363,6 +363,17 @@ Cutscenes.Defs.Fin = {
 	},
 }
 
+-- Big Yellow's intro (BigYellowService, story.md "Big Yellow"). Anchor = the ground under the middle of the bus,
+-- -Z = its front. Wide on the parked bus as its headlights come on, close on the crab face and claw under the hood
+-- (it honks), then round the back: the emergency door is where to hit. The fight starts as it ends.
+Cutscenes.Defs.BigYellow = {
+	Shots = {
+		shot(Vector3.new(-38, 20, -46), Vector3.new(-30, 14, -36), Vector3.new(0, 5, -4), 3, "Bus 7... moved by itself?"),
+		shot(Vector3.new(6, 6, -30), Vector3.new(4, 5, -25), Vector3.new(0, 4, -15), 2.8, "It's a giant hermit crab!", "Lil Kev"),
+		shot(Vector3.new(14, 9, 30), Vector3.new(10, 8, 25), Vector3.new(0, 5, 13), 3, "Dodge the charge. Hit the back door!"),
+	},
+}
+
 -- Rescued helpers (CampService, story.md "Trapped helpers"): "Rescue<Name without spaces>", two short shots. Anchor =
 -- the helper's feet, turned so the helper faces anchor -Z (the camera starts in front of the face).
 do

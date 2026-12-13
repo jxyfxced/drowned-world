@@ -205,7 +205,34 @@ local function specTag(folder: Instance, top: CFrame)
 	part(folder, Vector3.new(0.3, 0.8, 0.3), top * CFrame.new(0, 2.9, 0), Color3.fromRGB(150, 150, 156), Enum.Material.Metal)
 end
 
-local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy, TrophyLid = lid, TrophyFin = finFlag, TrophyNeon = neon, TrophyCrown = crown, TrophyFeather = feather, TrophyTag = specTag }
+local function stopSign(folder: Instance, top: CFrame)
+	-- Big Yellow's Bus Stop Sign: the red STOP arm off Bus 7's side, on its hinge bracket (it left it behind)
+	local RED = Color3.fromRGB(205, 30, 30)
+	local WHITE = Color3.fromRGB(245, 245, 240)
+	part(folder, Vector3.new(0.5, 0.4, 0.5), top * CFrame.new(0, 0.2, 0), Config.BOSS_TROPHY.Gold, Enum.Material.Metal)
+	part(folder, Vector3.new(0.18, 1.6, 0.18), top * CFrame.new(0, 1.1, 0), Color3.fromRGB(60, 60, 64), Enum.Material.Metal)
+	local face = top * CFrame.new(0, 2.6, 0)
+	for i = 0, 3 do -- an octagon from four turned bars, a white rim behind
+		part(folder, Vector3.new(2.1, 0.88, 0.12), face * CFrame.Angles(0, 0, i * math.pi / 4), WHITE, Enum.Material.SmoothPlastic)
+		part(folder, Vector3.new(1.9, 0.79, 0.16), face * CFrame.new(0, 0, -0.02) * CFrame.Angles(0, 0, i * math.pi / 4), RED, Enum.Material.SmoothPlastic)
+	end
+	local plate = part(folder, Vector3.new(1.6, 0.6, 0.02), face * CFrame.new(0, 0, -0.11), RED, Enum.Material.SmoothPlastic)
+	plate.Transparency = 1
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.CanvasSize = Vector2.new(200, 75)
+	gui.Parent = plate
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.GothamBlack
+	t.TextScaled = true
+	t.TextColor3 = WHITE
+	t.Text = "STOP"
+	t.Parent = gui
+end
+
+local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyStop = stopSign, TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy, TrophyLid = lid, TrophyFin = finFlag, TrophyNeon = neon, TrophyCrown = crown, TrophyFeather = feather, TrophyTag = specTag }
 
 function TrophyLook.Build(kind: string, folder: Instance, base: CFrame, stars: number?)
 	local look = LOOKS[kind]

@@ -712,7 +712,7 @@ All are Hollow-changed animals, funny-scary, no gore; they swim off when beaten 
 - **Personality:** a cheerful show-off: tail waves, spins, "Watch this!". Hurt pride, never cruel ("I'm not crying,
   it's pool water!").
 
-### Big Yellow, the school-bus hermit crab (Act I biome boss, Sunny Bay Bus Yard; A-AI draft 2026-12-13, NOT BUILT: waiting for the boss's OK)
+### Big Yellow, the school-bus hermit crab (Act I biome boss, Sunny Bay Bus Yard; A-AI draft 2026-12-13; the boss OK'd it 2026-12-13 "yes but blender realistic a bit shiny texture not smooth"; BUILT 2026-12-13 a/big-yellow: BigYellowService, BigYellow.client, art/blender/scripts/real/bigyellow.py)
 - **What happened (the true story):** on March 14 every school bus drove the kids to Deepwell's Fun Day on the pier and
   came back empty (the route board: "ALL BUSES → PIER · back by 5!"). The water came up that afternoon and the buses
   stayed parked in their two rows, half under water. Hermit crabs came ashore with the surge, thousands of them (real

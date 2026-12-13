@@ -1,0 +1,309 @@
+{
+ "name": "BigYellow",
+ "version": "big-yellow",
+ "meshes": {
+  "BigYellow": 10172
+ },
+ "tris_total": 10172,
+ "max_influences": 2,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Body",
+   "parent": "Root",
+   "head": [
+    0.0,
+    3.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Door",
+   "parent": "Body",
+   "head": [
+    4.2,
+    3.0,
+    -9.35
+   ]
+  },
+  {
+   "name": "BackDoor",
+   "parent": "Body",
+   "head": [
+    -1.5,
+    3.0,
+    13.06
+   ]
+  },
+  {
+   "name": "StopArm",
+   "parent": "Body",
+   "head": [
+    -4.31,
+    7.25,
+    -7.05
+   ]
+  },
+  {
+   "name": "Belly",
+   "parent": "Body",
+   "head": [
+    0.0,
+    5.9,
+    10.95
+   ]
+  },
+  {
+   "name": "Mouth",
+   "parent": "Body",
+   "head": [
+    0.0,
+    1.98,
+    -15.42
+   ]
+  },
+  {
+   "name": "Mouth_L",
+   "parent": "Body",
+   "head": [
+    -0.98,
+    1.3,
+    -16.14
+   ]
+  },
+  {
+   "name": "Mouth_R",
+   "parent": "Body",
+   "head": [
+    0.98,
+    1.3,
+    -16.14
+   ]
+  },
+  {
+   "name": "Claw_R_Upper",
+   "parent": "Body",
+   "head": [
+    3.0,
+    6.2,
+    -8.3
+   ]
+  },
+  {
+   "name": "Claw_R_Hand",
+   "parent": "Claw_R_Upper",
+   "head": [
+    5.6,
+    5.75,
+    -9.7
+   ]
+  },
+  {
+   "name": "Claw_R_Pincer",
+   "parent": "Claw_R_Hand",
+   "head": [
+    5.74,
+    6.25,
+    -12.3
+   ]
+  },
+  {
+   "name": "EyeStalk_L",
+   "parent": "Body",
+   "head": [
+    -2.6,
+    4.5,
+    -14.85
+   ]
+  },
+  {
+   "name": "Antenna_L",
+   "parent": "Body",
+   "head": [
+    -0.5,
+    2.1,
+    -15.7
+   ]
+  },
+  {
+   "name": "EyeStalk_R",
+   "parent": "Body",
+   "head": [
+    2.6,
+    4.5,
+    -14.85
+   ]
+  },
+  {
+   "name": "Antenna_R",
+   "parent": "Body",
+   "head": [
+    0.5,
+    2.1,
+    -15.7
+   ]
+  },
+  {
+   "name": "Leg_L1_Upper",
+   "parent": "Body",
+   "head": [
+    -2.6,
+    2.2,
+    -12.3
+   ]
+  },
+  {
+   "name": "Leg_L1_Lower",
+   "parent": "Leg_L1_Upper",
+   "head": [
+    -5.4,
+    3.75,
+    -12.84
+   ]
+  },
+  {
+   "name": "Leg_L2_Upper",
+   "parent": "Body",
+   "head": [
+    -2.6,
+    2.2,
+    -1.5
+   ]
+  },
+  {
+   "name": "Leg_L2_Lower",
+   "parent": "Leg_L2_Upper",
+   "head": [
+    -5.4,
+    3.75,
+    -1.5
+   ]
+  },
+  {
+   "name": "Leg_L3_Upper",
+   "parent": "Body",
+   "head": [
+    -2.6,
+    2.2,
+    6.5
+   ]
+  },
+  {
+   "name": "Leg_L3_Lower",
+   "parent": "Leg_L3_Upper",
+   "head": [
+    -5.4,
+    3.75,
+    7.04
+   ]
+  },
+  {
+   "name": "Leg_R1_Upper",
+   "parent": "Body",
+   "head": [
+    2.6,
+    2.2,
+    -12.3
+   ]
+  },
+  {
+   "name": "Leg_R1_Lower",
+   "parent": "Leg_R1_Upper",
+   "head": [
+    5.4,
+    3.75,
+    -12.84
+   ]
+  },
+  {
+   "name": "Leg_R2_Upper",
+   "parent": "Body",
+   "head": [
+    2.6,
+    2.2,
+    -1.5
+   ]
+  },
+  {
+   "name": "Leg_R2_Lower",
+   "parent": "Leg_R2_Upper",
+   "head": [
+    5.4,
+    3.75,
+    -1.5
+   ]
+  },
+  {
+   "name": "Leg_R3_Upper",
+   "parent": "Body",
+   "head": [
+    2.6,
+    2.2,
+    6.5
+   ]
+  },
+  {
+   "name": "Leg_R3_Lower",
+   "parent": "Leg_R3_Upper",
+   "head": [
+    5.4,
+    3.75,
+    7.04
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "bus": 0.5,
+  "crab": 0.6,
+  "paint bus": 10.2,
+  "paint crab": 12.9,
+  "rig": 13.0,
+  "uv": 18.1,
+  "bake BigYellow_Normal_full.png": 89.0,
+  "bake BigYellow_AO_full.png": 440.3,
+  "bake BigYellow_Col_full.png": 658.3,
+  "bake BigYellow_Rough_full.png": 895.5,
+  "maps": 897.3,
+  "export BigYellow.fbx": 898.3
+ },
+ "script": "art/blender/scripts/real/bigyellow.py (+ rlib.py, rdetail.py)",
+ "unweighted_verts": 0,
+ "texture": 1024,
+ "size_studs": [
+  14.16,
+  31.87,
+  10.45
+ ],
+ "belly_fbx": [
+  0.0,
+  5.9,
+  11.95
+ ],
+ "mouth_fbx": [
+  0.0,
+  1.78,
+  -15.82
+ ],
+ "eyes_fbx": {
+  "L": [
+   -2.92,
+   6.3,
+   -17.02
+  ],
+  "R": [
+   2.92,
+   6.3,
+   -17.02
+  ]
+ },
+ "home": "origin = ground under the middle of the bus (leg tips at z 0), front -Z"
+}

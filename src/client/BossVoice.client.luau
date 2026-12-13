@@ -85,7 +85,9 @@ local function speak(bossKey: string, line: string, at: BasePart)
 			end
 		end)
 	end
-	Voice.Say("Boss_" .. bossKey, line, { priority = 2, at = at, range = BossVoices.Hear, maxWait = 2, volume = 1.3 })
+	if (boss :: any).Silent ~= true then -- Silent: captions only (Lil Kev has no voice yet)
+		Voice.Say("Boss_" .. bossKey, line, { priority = 2, at = at, range = BossVoices.Hear, maxWait = 2, volume = 1.3 })
+	end
 end
 
 remote.OnClientEvent:Connect(function(bossKey: any, line: any, at: any)

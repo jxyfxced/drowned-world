@@ -73,6 +73,7 @@ local ORDER = {
 	"FireBossService", -- A-AI realism-6: Big Mardi (Krewe Float Barn) and Scorchbill (airstrip fuel pad), the fire bosses
 	"FinService", -- Fin, the backyard pool shark (Config.FIN): needs DebrisService.NetLanded
 	"NeonService", -- Neon, the giant jellyfish under the water by the mall sign (underwater boss)
+	"BigYellowService", -- Big Yellow, the school-bus hermit crab in the bus yard's back lot (night fight)
 	"GunService", -- the five shooters (Config.GUNS): enemy services register their hit code with ShotNow in Init
 	"TrophyService", -- B-AI: boss trophies for the raft (watches Beat_<BossId>)
 	"BossMinionService",
