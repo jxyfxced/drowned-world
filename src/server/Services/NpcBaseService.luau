@@ -467,7 +467,7 @@ local function buildArea(m: Base, mid: Vector3)
 		disc(area, "CalmWater", mid, A.Calm.Radius, A.Calm.Color, 0.55, Enum.Material.Glass)
 	end
 	if A.Oil then
-		disc(area, "OilWater", mid, A.Oil.Radius, A.Oil.Color, 0.25, Enum.Material.Foil)
+		disc(area, "OilWater", mid, A.Oil.Radius, A.Oil.Color, 0.45, Enum.Material.Foil)
 	end
 	if A.Buoys then
 		for i, at in ring(mid, A.Buoys.Count, A.Buoys.Radius, seed + 1) do

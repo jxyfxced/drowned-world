@@ -3263,7 +3263,7 @@ local Config = {
 		-- gardens, a rain catcher, a grill to cook on. The water round it turns green and alive.
 		Helpers = {
 			Place = "PalmettoCourts",
-			Turn = -55,
+			Turn = -20, -- clear of the boardwalk / street routes (ACT1_ROUTES)
 			Gap = 36,
 			FallbackRadius = 60,
 			RaftGap = 1.5,
@@ -3289,7 +3289,7 @@ local Config = {
 		-- catch, a line of drying fish. Fish jump round it, birds dive, buoys mark the traps; fishing there is better.
 		Fishers = {
 			Place = "Pier",
-			Turn = 55,
+			Turn = -60, -- clear of the boardwalk / street routes (ACT1_ROUTES)
 			Gap = 34,
 			FallbackRadius = 60,
 			RaftGap = 1.5,
@@ -3316,7 +3316,7 @@ local Config = {
 		-- a rain catcher. The water is calm and pale, floating candles glow at night, a soft calm tune hums.
 		Chapel = {
 			Place = "Gardens",
-			Turn = -50,
+			Turn = 80, -- clear of the boardwalk / street routes (ACT1_ROUTES)
 			Gap = 34,
 			FallbackRadius = 60,
 			RaftGap = 1.5,
@@ -3340,7 +3340,7 @@ local Config = {
 		-- birds or fish. Its guards are Raider Nest raiders (no new enemy); bosses never come here.
 		Raiders = {
 			Place = "ShrimpDocks",
-			Turn = 50,
+			Turn = -80, -- clear of the boardwalk / street routes (ACT1_ROUTES)
 			Gap = 40,
 			FallbackRadius = 60,
 			RaftGap = 1.5,
