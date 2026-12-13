@@ -1562,7 +1562,8 @@ local Config = {
 		-- Was 88331500521169 / 139759269536198 / Angry 87456408326013.
 		Deepling = { Model = 85090769755608, Texture = 140190198367046, Angry = 88696544457028, -- realism-6 v3 (was 100038625483917)
 			Rig = { "Deepling", "DeepWarrior", "DeepBrute" }, Profile = "Deepling", Surface = "Deepling",
-			AngrySurface = "Deepling_Angry", Shadow = true },
+			AngrySurface = "Deepling_Angry", Shadow = true,
+			Clips = { Idle = 76614879883699, Walk = 123088950979804, Attack = 73961514222238, Hit = 72290235574823, Roar = 125371191301190, Death = 96591396662531 } },
 		-- realism-4: a Gulf blue crab from Blender (art/blender/scripts/real/crab.py), PBR in Looks/Snapper; the barnacles +
 		-- algae mesh (SnapperCrust) shows only on the bigger crabs (CrustOn by JointRig key). Was 133611071462889 / 103700775220125.
 		Snapper = { Model = 86505768612181, Texture = 134254100488878, Rig = { "Crab", "Clawster", "TankCrab" }, Profile = "Snapper",

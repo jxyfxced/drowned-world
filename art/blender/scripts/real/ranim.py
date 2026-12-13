@@ -21,6 +21,21 @@ arm = bpy.data.objects.get(NAME + "_Armature") or next(o for o in bpy.data.objec
 mesh = [o for o in bpy.data.objects if o.type == "MESH" and any(m.type == "ARMATURE" for m in o.modifiers)]
 pb = arm.pose.bones
 names = [b.name for b in pb]
+# other rigs' biped names (the Deepling: UpperArm_L, LowerLeg_R, Hand_L, Foot_R) map onto the roles below
+import re
+ACTUAL = {}
+for n in list(names):
+    m = re.fullmatch(r"(Upper|Lower)(Arm|Leg)_([LR])", n)
+    c = None
+    if m:
+        c = "%s_%s_%s" % (m.group(2), m.group(3), m.group(1))
+    elif re.fullmatch(r"Hand_[LR]", n):
+        c = "Arm_%s_Hand" % n[-1]
+    elif re.fullmatch(r"Foot_[LR]", n):
+        c = "Leg_%s_Foot" % n[-1]
+    if c:
+        ACTUAL[c] = n
+        names.append(c)
 for b in pb:
     b.rotation_mode = "XYZ"
 TAILS = sorted([n for n in names if n.startswith("Tail")], key=lambda n: int("".join(c for c in n if c.isdigit()) or 0))
@@ -45,8 +60,9 @@ def key_all(f):
 
 def rot(n, x=0.0, y=0.0, z=0.0):
     if n in HAS:
-        e = pb[n].rotation_euler
-        pb[n].rotation_euler = (e.x + x, e.y + y, e.z + z)
+        b = pb[ACTUAL.get(n, n)]
+        e = b.rotation_euler
+        b.rotation_euler = (e.x + x, e.y + y, e.z + z)
 
 
 def leg_phase(n):
