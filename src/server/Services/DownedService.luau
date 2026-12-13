@@ -31,6 +31,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 local TeleportService = game:GetService("TeleportService")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
@@ -433,6 +434,15 @@ local function onCharacter(player: Player, character: Model)
 	end)
 	hum.HealthChanged:Connect(function(h: number)
 		if h < 1 and player.Character == character then
+			-- Test-only no-death (brother A 2026-12-13: "infinite health to test things that kill it"): in a Studio
+			-- test window with workspace attribute TestNoDeath = true, a hit that would put you down fills your health
+			-- back up instead, so a whole boss fight can be watched to the end. Damage, hit reactions and warnings all
+			-- still happen. IsStudio() is false on every live server, and no remote sets this attribute.
+			if RunService:IsStudio() and workspace:GetAttribute("TestNoDeath") == true and not downedAt[player] then
+				hum.Health = hum.MaxHealth
+				print("[TestNoDeath] " .. player.Name .. " would have gone down")
+				return
+			end
 			if downedAt[player] then
 				hum.Health = 1 -- already down: hits can't finish you, the timer sends you home
 			else
