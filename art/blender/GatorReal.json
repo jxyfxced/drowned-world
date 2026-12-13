@@ -1,10 +1,10 @@
 {
  "name": "Gator",
- "version": "realism-5",
+ "version": "realism-6 (v2)",
  "meshes": {
-  "Gator": 8306
+  "Gator": 8194
  },
- "tris_total": 8306,
+ "tris_total": 8194,
  "max_influences": 4,
  "bones": [
   {
@@ -226,25 +226,25 @@
  ],
  "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
  "times_s": {
-  "parts": 10.4,
-  "remesh": 27.0,
-  "armour": 37.4,
-  "paint": 56.2,
-  "rig": 60.2,
-  "uv": 73.2,
-  "bake Gator_Normal_full.png": 304.8,
-  "bake Gator_AO_full.png": 1464.1,
-  "bake Gator_Col_full.png": 2332.1,
-  "bake Gator_Rough_full.png": 3444.2,
-  "maps": 3450.2,
-  "export Gator.fbx": 3458.5
+  "parts": 2.4,
+  "remesh": 21.8,
+  "armour": 26.3,
+  "paint": 53.4,
+  "rig": 57.5,
+  "uv": 70.0,
+  "bake Gator_Normal_full.png": 316.1,
+  "bake Gator_AO_full.png": 968.1,
+  "bake Gator_Col_full.png": 1532.2,
+  "bake Gator_Rough_full.png": 1937.9,
+  "maps": 1940.5,
+  "export Gator.fbx": 1942.8
  },
  "script": "art/blender/scripts/real/gator.py (+ rlib.py, rdetail.py)",
  "unweighted_verts": 156,
  "texture": 1024,
  "size_studs": [
   5.58,
-  14.51,
+  13.75,
   2.31
  ]
 }

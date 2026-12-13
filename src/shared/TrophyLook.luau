@@ -177,7 +177,27 @@ local function neon(folder: Instance, top: CFrame)
 	end
 end
 
-local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy, TrophyLid = lid, TrophyFin = finFlag, TrophyNeon = neon }
+local function crown(folder: Instance, top: CFrame)
+	-- Big Mardi's Krewe Crown: the gold paper crown off the float's dragon head, with purple and green beads
+	local GOLD = Config.BOSS_TROPHY.Gold
+	part(folder, Vector3.new(0.6, 1.9, 1.9), top * CFrame.new(0, 0.5, 0) * UP, GOLD, Enum.Material.Metal, Enum.PartType.Cylinder)
+	for i = 0, 4 do
+		local a = i * math.pi * 2 / 5
+		part(folder, Vector3.new(0.3, 0.9, 0.3), top * CFrame.new(math.cos(a) * 0.8, 1.2, math.sin(a) * 0.8), GOLD, Enum.Material.Metal)
+		part(folder, Vector3.new(0.32, 0.32, 0.32), top * CFrame.new(math.cos(a) * 0.8, 1.75, math.sin(a) * 0.8), if i % 2 == 0 then Color3.fromRGB(130, 50, 160) else Color3.fromRGB(50, 160, 70), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	end
+end
+
+local function feather(folder: Instance, top: CFrame)
+	-- Scorchbill's feather: a long blue-grey heron feather, its tip singed black, in a little stand
+	part(folder, Vector3.new(0.5, 0.4, 0.5), top * CFrame.new(0, 0.2, 0), Config.BOSS_TROPHY.Gold, Enum.Material.Metal)
+	local f = top * CFrame.new(0, 1.8, 0) * CFrame.Angles(0, 0, math.rad(12))
+	part(folder, Vector3.new(0.08, 3, 0.08), f, Color3.fromRGB(230, 230, 220), Enum.Material.SmoothPlastic)
+	part(folder, Vector3.new(0.05, 2.4, 0.7), f * CFrame.new(0, 0.2, 0.3), Color3.fromRGB(120, 134, 150), Enum.Material.Fabric)
+	part(folder, Vector3.new(0.05, 0.5, 0.6), f * CFrame.new(0, 1.55, 0.28), Color3.fromRGB(30, 28, 26), Enum.Material.Fabric)
+end
+
+local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy, TrophyLid = lid, TrophyFin = finFlag, TrophyNeon = neon, TrophyCrown = crown, TrophyFeather = feather }
 
 function TrophyLook.Build(kind: string, folder: Instance, base: CFrame, stars: number?)
 	local look = LOOKS[kind]

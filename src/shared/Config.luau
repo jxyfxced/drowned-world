@@ -258,6 +258,8 @@ local Config = {
 		{ Piece = "TrophyLid", Item = "TrophyLid", Icon = "📦", Label = "Trophy" },
 		{ Piece = "TrophyFin", Item = "TrophyFin", Icon = "🦈", Label = "Trophy" },
 		{ Piece = "TrophyNeon", Item = "TrophyNeon", Icon = "💡", Label = "Trophy" },
+		{ Piece = "TrophyCrown", Item = "TrophyCrown", Icon = "👑", Label = "Trophy" }, -- realism-6 fire bosses
+		{ Piece = "TrophyFeather", Item = "TrophyFeather", Icon = "🪶", Label = "Trophy" },
 	},
 	-- Things built ON a floor (brother A 2026-12-10: "machines etc based on fire level to build better base and walls
 	-- and stairs, not too much, no ceilings, popular amounts"). Raft piece attribute "Addon" = kind (RaftService).
@@ -294,6 +296,8 @@ local Config = {
 		TrophyLid = { Trophy = true, MaxPerRaft = 1 },
 		TrophyFin = { Trophy = true, MaxPerRaft = 1 },
 		TrophyNeon = { Trophy = true, MaxPerRaft = 1 },
+		TrophyCrown = { Trophy = true, MaxPerRaft = 1 },
+		TrophyFeather = { Trophy = true, MaxPerRaft = 1 },
 	},
 	-- Palisade / Gate look (B-AI; FLOOR_ADDONS Palisade/Gate, RaftService buildAddon). Plain parts, our own look: logs
 	-- standing side by side, each a little taller or shorter, a pointed tip, two cross-beams on the deck side.
@@ -352,6 +356,8 @@ local Config = {
 			BigLid = { Item = "TrophyLid", Name = "Big Lid's Keyhole" },
 			Fin = { Item = "TrophyFin", Name = "Shark-Fin Flag" },
 			Neon = { Item = "TrophyNeon", Name = "Neon Lamp" },
+			BigMardi = { Item = "TrophyCrown", Name = "Krewe Crown" },
+			Scorchbill = { Item = "TrophyFeather", Name = "Scorch Feather" },
 		} :: { [string]: { Item: string, Name: string } },
 		Log = "🏆 Trophy won: %s! Put it on your raft (backpack 🔨).",
 		Plinth = Color3.fromRGB(120, 78, 46),
@@ -1475,6 +1481,14 @@ local Config = {
 			Deepling = { Energy = 1.1, WalkHz = 1.8, Habits = { "LookBack", "Huff", "Shake" }, Sway = { "Fin_" },
 				Legs = { { "UpperArm_L", "LowerArm_L", "Hand_L" }, { "UpperArm_R", "LowerArm_R", "Hand_R" },
 					{ "UpperLeg_L", "LowerLeg_L", "Foot_L" }, { "UpperLeg_R", "LowerLeg_R", "Foot_R" } } },
+			-- realism-6 fire bosses: Big Mardi (monitor lizard under a paper float head; the paper head "Shell" bobs on
+			-- its own), Scorchbill (heron-iguana wyvern: wings play the front legs, the lower bill is the jaw).
+			BigMardi = { Energy = 0.7, TailWag = 1, TailHz = 0.7, WalkHz = 1.2, RunHz = 2, Stride = 0.35, JawOpen = 0.8,
+				TellTime = 1.2, AttackTime = 0.9, Habits = { "Yawn", "Huff", "LookBack" }, Sway = { "Shell" }, SwayAmp = 0.06, SwayHz = 0.4 },
+			Scorchbill = { Energy = 1, TailWag = 0.6, TailHz = 0.6, WalkHz = 1.4, RunHz = 3, Stride = 0.5, JawOpen = 0.6,
+				TellTime = 1.2, AttackTime = 0.8, Habits = { "LookBack", "Shake", "Huff" }, Sway = { "Wing_" }, SwayAmp = 0.12, SwayHz = 0.6,
+				Legs = { { "Wing_L_Upper", "Wing_L_Lower", "Wing_L_Hand" }, { "Wing_R_Upper", "Wing_R_Lower", "Wing_R_Hand" },
+					{ "Leg_BL_Upper", "Leg_BL_Lower", "Leg_BL_Foot" }, { "Leg_BR_Upper", "Leg_BR_Lower", "Leg_BR_Foot" } } },
 			Snapper = { Energy = 1.4, WalkHz = 2.6, Stride = 0.35, JawOpen = 0.7, Chatter = 0.25, Habits = { "LookBack", "Shake" },
 				Bones = { Hips = "Body", Jaw = "Claw_R_Pincer" }, Sway = { "EyeStalk", "Claw_L", "Leg_L2", "Leg_R2" },
 				Legs = { { "Leg_L1_Upper", "Leg_L1_Lower" }, { "Leg_R1_Upper", "Leg_R1_Lower" },
@@ -1953,6 +1967,49 @@ local Config = {
 		-- realism-5: Blender acorn barnacles + mussels on slime (art/blender/scripts/real/soggy_bits.py), PBR look
 		-- Shared.Looks.Barnacles; Size = the stuck-on box at scale 1. Was 129520629175444 / 131802913195025 (Studio AI).
 		BarnacleMesh = { Mesh = "122554624760525", Texture = "130806565536390", Surface = "Barnacles", Size = Vector3.new(1, 0.28, 0.98) },
+		-- realism-6: the Soggy's real waterlogged-human body (art/blender/scripts/real/soggy_body.py, SoggyBody.json; the
+		-- server swap is SoggyBody.luau): 15 R15 part meshes, soaked torn clothes, pale wrinkled skin, slumped joints. Joints
+		-- and part boxes are in HumanoidRootPart space at a default-size R15 (x the root's height / 2). Model = the uploaded
+		-- SoggyBody.fbx (nil until uploaded: pending.txt; nothing changes until then), Surface = Shared.Looks.SoggyBody.
+		SoggyBody = {
+			Enabled = true,
+			Model = nil :: number?,
+			Surface = "SoggyBody",
+			Joints = {
+				Neck = Vector3.new(0, 0.92, -0.2),
+				Waist = Vector3.new(0, -0.62, 0),
+				Root = Vector3.new(0, -1, 0),
+				LeftShoulder = Vector3.new(-0.6, 0.7, -0.12),
+				LeftElbow = Vector3.new(-0.72, -0.05, -0.2),
+				LeftWrist = Vector3.new(-0.76, -0.76, -0.32),
+				LeftHip = Vector3.new(-0.3, -0.95, 0),
+				LeftKnee = Vector3.new(-0.32, -1.8, -0.05),
+				LeftAnkle = Vector3.new(-0.32, -2.74, 0.03),
+				RightShoulder = Vector3.new(0.6, 0.7, -0.12),
+				RightElbow = Vector3.new(0.72, -0.05, -0.2),
+				RightWrist = Vector3.new(0.76, -0.76, -0.32),
+				RightHip = Vector3.new(0.3, -0.95, 0),
+				RightKnee = Vector3.new(0.32, -1.8, -0.05),
+				RightAnkle = Vector3.new(0.32, -2.74, 0.03),
+			} :: { [string]: Vector3 },
+			Parts = {
+				UpperTorso = { Center = Vector3.new(-0.001, 0.176, 0.022), Size = Vector3.new(1.517, 1.789, 0.798) },
+				LowerTorso = { Center = Vector3.new(-0, -0.819, -0.002), Size = Vector3.new(1.02, 0.703, 0.662) },
+				Head = { Center = Vector3.new(-0.001, 1.216, -0.332), Size = Vector3.new(0.673, 1.062, 0.809) },
+				LeftUpperArm = { Center = Vector3.new(-0.631, 0.356, -0.131), Size = Vector3.new(0.459, 1.071, 0.424) },
+				LeftLowerArm = { Center = Vector3.new(-0.722, -0.383, -0.239), Size = Vector3.new(0.288, 0.929, 0.35) },
+				LeftHand = { Center = Vector3.new(-0.744, -0.953, -0.387), Size = Vector3.new(0.177, 0.52, 0.275) },
+				LeftUpperLeg = { Center = Vector3.new(-0.302, -1.335, -0.005), Size = Vector3.new(0.542, 1.264, 0.541) },
+				LeftLowerLeg = { Center = Vector3.new(-0.321, -2.238, -0.035), Size = Vector3.new(0.347, 1.197, 0.368) },
+				LeftFoot = { Center = Vector3.new(-0.332, -2.825, -0.093), Size = Vector3.new(0.198, 0.344, 0.505) },
+				RightUpperArm = { Center = Vector3.new(0.632, 0.356, -0.132), Size = Vector3.new(0.458, 1.071, 0.423) },
+				RightLowerArm = { Center = Vector3.new(0.722, -0.383, -0.239), Size = Vector3.new(0.289, 0.929, 0.352) },
+				RightHand = { Center = Vector3.new(0.743, -0.954, -0.388), Size = Vector3.new(0.173, 0.522, 0.279) },
+				RightUpperLeg = { Center = Vector3.new(0.302, -1.336, -0.006), Size = Vector3.new(0.54, 1.264, 0.543) },
+				RightLowerLeg = { Center = Vector3.new(0.32, -2.238, -0.036), Size = Vector3.new(0.35, 1.195, 0.368) },
+				RightFoot = { Center = Vector3.new(0.332, -2.826, -0.093), Size = Vector3.new(0.203, 0.338, 0.506) },
+			} :: { [string]: { Center: Vector3, Size: Vector3 } },
+		},
 		-- What a Soggy holds (polish pass 2026-12-11, user: "see weapons in hand"): Studio AI meshes, one per stage
 		-- (a stage's Weapon names one). Length = studs at Scale 1; Flip = hold it by the other end.
 		Weapons = {
@@ -3626,6 +3683,8 @@ local Config = {
 		Boss_BigLid = { VoiceId = "9", Pitch = -8, Speed = 0.85, Preset = "Boss" }, -- a greedy creaky chest
 		Boss_Fin = { VoiceId = "11", Pitch = 4, Speed = 1.15, Preset = "Outdoor" }, -- a show-off at his own pool party
 		Boss_Neon = { VoiceId = "11", Pitch = 3, Speed = 1.05, Preset = "BossRadio" }, -- the mall's old speaker on the sign
+		Boss_BigMardi = { VoiceId = "9", Pitch = -2, Speed = 1.0, Preset = "BossRadio" }, -- the parade float's speaker
+		Boss_Scorchbill = { VoiceId = "11", Pitch = -1, Speed = 1.1, Preset = "BossRadio" }, -- the airstrip tower radio
 		-- Enemies (lines: shared EnemyVoices.luau; spoken by EnemyVoices.client through Voice.Grunt)
 		Enemy_Soggy = { VoiceId = "7", Pitch = -9, Speed = 0.7, Preset = "Outdoor" }, -- slow, soggy groans
 		Enemy_Raider = { VoiceId = "5", Pitch = -2, Speed = 1.15, Preset = "Outdoor" }, -- quick shouts
@@ -4022,6 +4081,119 @@ local Config = {
 		IntroCutscene = "BigLid",
 		LiteEvery = 2, -- LiteMode: pose every Nth frame
 		DrawRange = 320, -- studs: the look only animates when the camera is this close
+	},
+	-- The fire bosses (FireBossService + FireBoss.client; story.md "The fire bosses"; realism-6, the brother's AI:
+	-- "start the new bosses"). One arena per crew raft, built by code, each boss "not happened yet" until its AfterFlag.
+	-- Shared rules: every attack shows a red warning first (BossKit.Tell, BossLife.client fills it); the weak spot
+	-- (tag BossWeakSpot, attribute Open) glows in a window after the right move or after the switch; hits = V, a weapon
+	-- click or the phone Hit (HitRange), shooters too. Phases at Phases[i].At of health: faster and new moves; the last
+	-- phase leaves burning patches (Hazard). Hp = HpPerPlayer x crew (1..CREW_SIZE).
+	FIRE_BOSSES = {
+		Enabled = true,
+		Order = { "BigMardi", "Scorchbill" },
+		BigMardi = {
+			Name = "Big Mardi",
+			Voice = "BigMardi", -- BossVoices key
+			Model = "BigMardi", -- BLENDER_MODELS key (the look); not loaded = a part stand-in (FireBoss.client)
+			Profile = "BigMardi", -- BONE_RIG profile
+			-- "Not happened yet": the first time the crew's raft fire reaches RaftFireLevel its smoke drifts over the
+			-- barn (SupplyBenchService sets this saved raft flag).
+			AfterFlag = "Seen_RaftFire" :: string?,
+			RaftFireLevel = 2,
+			Arena = "Barn", -- the Krewe Float Barn (west side, past the shrimp docks; docs/map.md)
+			Bearing = 252,
+			Distance = 760, -- x MAP_SPREAD from the crew's town
+			Difficulty = 3,
+			LookLength = 26, -- studs nose to tail tip (the look is scaled to this)
+			BodySize = Vector3.new(9, 8, 16), -- the invisible hit body (blocks you, takes bonks)
+			WeakOffset = Vector3.new(0, 4.5, -11), -- the real lizard head, from the body middle (-Z front)
+			WeakSize = Vector3.new(3, 2.4, 3.2),
+			WakeRange = 34,
+			LeashRange = 95,
+			LeaveGrace = 4,
+			RetrySeconds = 30,
+			HpPerPlayer = 170,
+			HitDamage = 10,
+			HitRange = 15,
+			BonkRange = 16,
+			HitCooldown = 0.4,
+			NoticeDelay = 6,
+			FirstAttackDelay = 5,
+			Gap = 2.2,
+			MinTell = 0.8,
+			PhasePause = 2,
+			OpenSeconds = 1.4, -- the head shows a little after every move...
+			OpenAfter = { Breath = 2.8 } :: { [string]: number }, -- ...longer after a breath (it pants, the paper head tips up)
+			Phases = {
+				{ At = 1, Speed = 1, Moves = { "Breath", "Tail", "Charge" } },
+				{ At = 0.66, Speed = 0.85, Moves = { "Breath", "Tail", "Charge", "Beads" } },
+				{ At = 0.33, Speed = 0.72, Moves = { "Breath", "Charge", "Beads", "Tail" }, Hazard = true },
+			},
+			Breath = { Tell = 1.4, Length = 30, Arc = 50, Damage = 14, Push = 20 }, -- a cone of fire in front
+			Tail = { Tell = 1.2, Radius = 15, Damage = 12, Push = 45 }, -- a ring round it (jump or step out)
+			Charge = { Tell = 1.3, Length = 34, Width = 10, Damage = 16, Push = 55, Seconds = 0.9 }, -- rolls on the float wheels
+			Beads = { Tell = 1.2, Count = 5, Radius = 4, Damage = 6, Push = 20, Spread = 26 }, -- Mardi Gras beads rain down
+			-- The red GAS valve on the barn wall: the propane goes off, it chokes and flops, the head stays open Stun s.
+			Switch = { Text = "Shut gas", Icon = "🔴", Hold = 0.6, Range = 10, Stun = 6, Cooldown = 22, NeedsUp = false },
+			-- Last phase: the leaking tank drips burning puddles that stay (a tick hurts while you stand in one).
+			Hazard = { Every = 4, Radius = 4.5, Seconds = 9, Damage = 5, Tick = 0.8, Max = 6 },
+			Reward = { Coins = 80, Scrap = 8, Rope = 4, Medkit = 1 },
+			LogEntry = "Krewe Float Barn. Big Mardi's sponsor plate: DEEPWELL · PROUD SPONSOR OF THE KREWE OF PELICANS.",
+			WinLine = "Big Mardi slides into the bay. The paper head stays behind.",
+			IntroCutscene = "BigMardiIntro",
+			DrawRange = 420,
+		},
+		Scorchbill = {
+			Name = "Scorchbill",
+			Voice = "Scorchbill",
+			Model = "Scorchbill",
+			Profile = "Scorchbill",
+			-- "Not happened yet": on a storm night lightning hits the airstrip tower (StormNightService sets this flag).
+			AfterFlag = "Seen_TowerStrike" :: string?,
+			Arena = "FuelPad", -- the airstrip's fuel pad, beside the Airstrip outer place (OUTER_RING Airstrip)
+			AirstripBearing = 274,
+			AirstripDistance = 1200, -- must match OUTER_RING Places Airstrip (raw studs, like OuterRingService)
+			PadOffset = Vector3.new(78, 0, 0), -- from the Airstrip's base (-Z = toward town)
+			Difficulty = 3,
+			LookLength = 22,
+			BodySize = Vector3.new(8, 9, 10),
+			WeakOffset = Vector3.new(0, 1.5, -4.5), -- the soft pale chest
+			WeakSize = Vector3.new(3.6, 3.2, 2),
+			WakeRange = 34,
+			LeashRange = 100,
+			LeaveGrace = 4,
+			RetrySeconds = 30,
+			HpPerPlayer = 170,
+			HitDamage = 10,
+			HitRange = 15,
+			BonkRange = 15,
+			HitCooldown = 0.4,
+			NoticeDelay = 6,
+			FirstAttackDelay = 5,
+			Gap = 2.0,
+			MinTell = 0.8,
+			PhasePause = 2,
+			OpenSeconds = 0, -- no window after most moves...
+			OpenAfter = { Gust = 1.8 } :: { [string]: number }, -- ...a short one when she lands after a gust and pants
+			Phases = {
+				{ At = 1, Speed = 1, Moves = { "Dive", "Spit", "Gust" } },
+				{ At = 0.66, Speed = 0.82, Moves = { "Dive", "Spit", "Gust", "Dive" } },
+				{ At = 0.33, Speed = 0.7, Moves = { "Dive", "Spit", "Dive", "Gust" }, Hazard = true },
+			},
+			Dive = { Tell = 1.6, Length = 60, Width = 10, Damage = 16, Push = 50, Height = 26, Seconds = 1.1, Climb = 1.2 },
+			Spit = { Tell = 1.3, Count = 4, Radius = 4.5, Damage = 8, Push = 18, Spread = 26, Height = 22 },
+			Gust = { Tell = 1.2, Radius = 18, Damage = 6, Push = 70 },
+			-- The RUNWAY LIGHTS switch is the real way in: pulled while she is up in the air (a Dive or a Spit), every
+			-- runway light flashes, she is dazzled and crashes down: her chest glows for Stun seconds.
+			Switch = { Text = "Runway lights", Icon = "💡", Hold = 0.6, Range = 10, Stun = 6, Cooldown = 12, NeedsUp = true },
+			-- Last phase: the fuel tank burns; burning patches spread on the pad.
+			Hazard = { Every = 3.5, Radius = 5, Seconds = 10, Damage = 5, Tick = 0.8, Max = 7 },
+			Reward = { Coins = 80, Scrap = 8, Rope = 4, Medkit = 1 },
+			LogEntry = "Airstrip fuel tank stencil: JET A · DEEPWELL CHARTER · SITE B RUN. The aid fuel went to Site B too.",
+			WinLine = "Scorchbill flaps away over the sea, smoking.",
+			IntroCutscene = "ScorchbillIntro",
+			DrawRange = 460,
+		},
 	},
 	-- Fin, the backyard pool shark (FinService + Fin.client; story.md §4b "Fin"; brother A 2026-12-11 "add bosses",
 	-- "underwater bosses too", "personality ... no static fighting"). The easy FIRST water fight. One pool per crew raft,
@@ -5169,7 +5341,7 @@ local Config = {
 	-- Run goals (brother A 2026-12-09: "amount found x/x ... only like 2 categories that everyone can complete in the
 	-- full run or speed run"). Shown top-left in the game: 🗺️ places found x/N (DiscoveryService, raft attribute
 	-- PlacesFound) and 👑 bosses beaten x/N (raft attribute Beat_<BossId>, set by BossService/HoodBossService).
-	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal", "BigLid", "Fin", "Neon" },
+	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal", "BigLid", "Fin", "Neon", "BigMardi", "Scorchbill" },
 
 	-- Lobby world props (LobbyWorld, Studio AI meshes; docs/assets.md): { mesh, texture, size }.
 	LOBBY_MESHES = {

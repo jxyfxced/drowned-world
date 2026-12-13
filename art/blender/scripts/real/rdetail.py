@@ -317,8 +317,38 @@ def _crust(g, p):
                 r=g.mul(ridge, 0.08), bump=0.9, dist=0.006)
 
 
+def _skin(g, p):  # realism-6 (Soggy): waterlogged human skin: pores, fine crisscross wrinkles, blotches, wet sheen
+    co = g.co()
+    pd, pc = g.vor(co, p.get("pores", 260.0), "F1", 1.0)
+    pore = g.ss(pd, 0.18, 0.0)
+    w1 = g.ss(g.wave(g.v("MULTIPLY", co, (1.0, 0.25, 1.0)), p.get("wrinkle", 60.0), dist=6.0, kind="BANDS", detail=3.0), 0.75, 0.95)
+    w2 = g.ss(g.wave(g.v("MULTIPLY", co, (0.25, 1.0, 1.0)), p.get("wrinkle", 60.0) * 1.3, dist=6.0, kind="BANDS", detail=3.0), 0.78, 0.95)
+    wr = g.mul(g.add(w1, w2), g.ss(g.noise(co, 7.0, detail=2.0), 0.4, 0.6))
+    blot = g.noise(co, 5.0, detail=3.0, rough=0.6)
+    wet = g.ss(g.noise(co, 6.0, detail=2.0), 0.45, 0.65)
+    wk = p.get("wk", 0.35)  # wrinkle strength (the face wants less: high values read as knitted wool)
+    h = g.m("SUBTRACT", 0.6, g.add(g.mul(pore, 0.25), g.mul(wr, wk)))
+    m = g.mul(g.lerp(1.0, 1.0 - 0.4 * wk, wr), g.lerp(0.9, 1.08, blot))
+    return dict(m=m, tint=p.get("tint", (0.05, 0.06, 0.07)), t=g.mul(wr, wk), h=h,
+                r=g.add(g.mul(wet, -0.12), g.mul(wr, 0.06)), bump=p.get("bump", 0.5), dist=p.get("dist", 0.003))
+
+
+def _cloth(g, p):  # realism-6: soaked woven cloth: a fine weave, fraying fuzz, dark wet patches
+    co = g.co()
+    S = p.get("weave", 420.0)
+    a = g.wave(co, S, kind="BANDS", detail=0.0)
+    b = g.wave(g.v("MULTIPLY", co, (0.0, 1.0, 1.0)), S, kind="BANDS", detail=0.0)
+    weave = g.mul(g.ss(a, 0.2, 0.8), g.ss(b, 0.2, 0.8))
+    fuzz = g.noise(co, S * 0.4, detail=4.0, rough=0.7)
+    wet = g.ss(g.noise(co, 4.0, detail=3.0), 0.42, 0.62)
+    h = g.add(g.mul(weave, 0.5), g.mul(fuzz, 0.3))
+    m = g.mul(g.lerp(0.85, 1.08, weave), g.lerp(1.0, 0.7, wet))
+    return dict(m=m, tint=p.get("tint", (0.03, 0.04, 0.03)), t=g.mul(wet, 0.25), h=h,
+                r=g.add(g.mul(wet, -0.2), g.mul(fuzz, 0.08)), bump=p.get("bump", 0.45), dist=p.get("dist", 0.002))
+
+
 RECIPES = dict(shell=_shell, crust=_crust, fur=_fur, leather=_leather, scales=_scales, feathers=_feathers, softfeathers=_softfeathers,
-               wood=_wood, iron=_iron, flesh=_flesh)
+               wood=_wood, iron=_iron, flesh=_flesh, skin=_skin, cloth=_cloth)
 
 
 def detail_material(o, mode, attr=None):

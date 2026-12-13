@@ -103,7 +103,7 @@ local function dress(m: Model, def: any, holder: Instance?, rigKey: string?)
 				end
 			end
 			local sa = look:Clone()
-			if string.find(d.Name, "Fur") then
+			if string.find(d.Name, "Fur") or string.find(d.Name, "Fins") then
 				sa.AlphaMode = Enum.AlphaMode.Transparency -- fur cards (realism-2)
 			end
 			sa.Parent = d

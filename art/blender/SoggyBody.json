@@ -1,0 +1,293 @@
+{
+ "name": "SoggyBody",
+ "version": "realism-6",
+ "script": "art/blender/scripts/real/soggy_body.py (+ rlib.py, rdetail.py)",
+ "space": "Roblox HumanoidRootPart space, studs, -Z front",
+ "joints": {
+  "Neck": [
+   0,
+   0.92,
+   -0.2
+  ],
+  "Waist": [
+   0,
+   -0.62,
+   0
+  ],
+  "Root": [
+   0,
+   -1.0,
+   0
+  ],
+  "LeftShoulder": [
+   -0.6,
+   0.7,
+   -0.12
+  ],
+  "LeftElbow": [
+   -0.72,
+   -0.05,
+   -0.2
+  ],
+  "LeftWrist": [
+   -0.76,
+   -0.76,
+   -0.32
+  ],
+  "LeftHip": [
+   -0.3,
+   -0.95,
+   0.0
+  ],
+  "LeftKnee": [
+   -0.32,
+   -1.8,
+   -0.05
+  ],
+  "LeftAnkle": [
+   -0.32,
+   -2.74,
+   0.03
+  ],
+  "RightShoulder": [
+   0.6,
+   0.7,
+   -0.12
+  ],
+  "RightElbow": [
+   0.72,
+   -0.05,
+   -0.2
+  ],
+  "RightWrist": [
+   0.76,
+   -0.76,
+   -0.32
+  ],
+  "RightHip": [
+   0.3,
+   -0.95,
+   0.0
+  ],
+  "RightKnee": [
+   0.32,
+   -1.8,
+   -0.05
+  ],
+  "RightAnkle": [
+   0.32,
+   -2.74,
+   0.03
+  ]
+ },
+ "parts": {
+  "UpperTorso": {
+   "center": [
+    -0.0005,
+    0.1765,
+    0.0216
+   ],
+   "size": [
+    1.5169,
+    1.789,
+    0.7978
+   ],
+   "tris": 1300
+  },
+  "LowerTorso": {
+   "center": [
+    -0.0003,
+    -0.8188,
+    -0.0018
+   ],
+   "size": [
+    1.0204,
+    0.7034,
+    0.6617
+   ],
+   "tris": 880
+  },
+  "Head": {
+   "center": [
+    -0.0005,
+    1.2164,
+    -0.3322
+   ],
+   "size": [
+    0.6735,
+    1.0615,
+    0.809
+   ],
+   "tris": 1980
+  },
+  "LeftUpperArm": {
+   "center": [
+    -0.6314,
+    0.3557,
+    -0.1314
+   ],
+   "size": [
+    0.459,
+    1.0705,
+    0.4238
+   ],
+   "tris": 340
+  },
+  "LeftLowerArm": {
+   "center": [
+    -0.7216,
+    -0.3825,
+    -0.2389
+   ],
+   "size": [
+    0.2879,
+    0.9294,
+    0.3504
+   ],
+   "tris": 340
+  },
+  "LeftHand": {
+   "center": [
+    -0.7435,
+    -0.9526,
+    -0.3874
+   ],
+   "size": [
+    0.1768,
+    0.5201,
+    0.275
+   ],
+   "tris": 300
+  },
+  "LeftUpperLeg": {
+   "center": [
+    -0.3025,
+    -1.335,
+    -0.005
+   ],
+   "size": [
+    0.5417,
+    1.2641,
+    0.5407
+   ],
+   "tris": 340
+  },
+  "LeftLowerLeg": {
+   "center": [
+    -0.3206,
+    -2.2377,
+    -0.0355
+   ],
+   "size": [
+    0.3474,
+    1.1966,
+    0.3678
+   ],
+   "tris": 340
+  },
+  "LeftFoot": {
+   "center": [
+    -0.3317,
+    -2.8254,
+    -0.0927
+   ],
+   "size": [
+    0.1984,
+    0.3435,
+    0.5051
+   ],
+   "tris": 300
+  },
+  "RightUpperArm": {
+   "center": [
+    0.6318,
+    0.3557,
+    -0.1321
+   ],
+   "size": [
+    0.458,
+    1.0711,
+    0.4234
+   ],
+   "tris": 340
+  },
+  "RightLowerArm": {
+   "center": [
+    0.7223,
+    -0.3834,
+    -0.2386
+   ],
+   "size": [
+    0.2893,
+    0.929,
+    0.3518
+   ],
+   "tris": 340
+  },
+  "RightHand": {
+   "center": [
+    0.7431,
+    -0.9535,
+    -0.3878
+   ],
+   "size": [
+    0.1731,
+    0.5224,
+    0.2785
+   ],
+   "tris": 300
+  },
+  "RightUpperLeg": {
+   "center": [
+    0.3022,
+    -1.3362,
+    -0.0063
+   ],
+   "size": [
+    0.5405,
+    1.264,
+    0.5432
+   ],
+   "tris": 340
+  },
+  "RightLowerLeg": {
+   "center": [
+    0.32,
+    -2.2378,
+    -0.0359
+   ],
+   "size": [
+    0.35,
+    1.195,
+    0.3676
+   ],
+   "tris": 340
+  },
+  "RightFoot": {
+   "center": [
+    0.3323,
+    -2.8257,
+    -0.0927
+   ],
+   "size": [
+    0.203,
+    0.3382,
+    0.5056
+   ],
+   "tris": 300
+  }
+ },
+ "tris_total": 8080,
+ "texture": 1024,
+ "times_s": {
+  "remesh": 9.3,
+  "paint": 48.6,
+  "extras": 48.9,
+  "uv": 60.6,
+  "bake SoggyBody_Normal_full.png": 128.0,
+  "bake SoggyBody_AO_full.png": 442.1,
+  "bake SoggyBody_Col_full.png": 507.4,
+  "bake SoggyBody_Rough_full.png": 633.2,
+  "maps": 636.6
+ }
+}

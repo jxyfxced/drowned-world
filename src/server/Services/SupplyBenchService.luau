@@ -357,6 +357,11 @@ local function feedFire(st: Station, item: string, amount: number): boolean
 	local before = (raft:GetAttribute("FireLevel") :: number?) or 1
 	local after = math.max(before, levelFor(fed))
 	raft:SetAttribute("FireLevel", after)
+	-- The first big raft fire: its smoke drifts over the Krewe Float Barn and Big Mardi wakes (saved run flag,
+	-- Config.FIRE_BOSSES.BigMardi.AfterFlag / RaftFireLevel; FireBossService builds the barn).
+	if after >= Config.FIRE_BOSSES.BigMardi.RaftFireLevel and raft:GetAttribute("Seen_RaftFire") ~= true then
+		raft:SetAttribute("Seen_RaftFire", true)
+	end
 	if st.flame then
 		local burst = Instance.new("ParticleEmitter")
 		burst.Rate = 0

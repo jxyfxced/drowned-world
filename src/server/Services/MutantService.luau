@@ -29,6 +29,7 @@ local ActorService = require(script.Parent:WaitForChild("ActorService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
+local SoggyBody = require(script.Parent.Parent:WaitForChild("SoggyBody")) -- realism-6: the real waterlogged-human body
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local MutationService = require(script.Parent:WaitForChild("MutationService"))
 
@@ -401,6 +402,7 @@ local function build(line: string, stage: number): (Model?, BasePart?, boolean)
 				d.CanTouch = false
 			end
 		end
+		SoggyBody.Apply(m) -- the Blender body (no-op until its mesh is uploaded: Config.MUTANTS.SoggyBody.Model)
 		coral(m, def.Coral or 0)
 		holdWeapon(m, (def :: any).Weapon) -- before ScaleTo, which then grows it with the body
 		-- Weak spot (WEAK_SPOTS): the head, with a glowing bulb on the forehead so kids see where to aim.

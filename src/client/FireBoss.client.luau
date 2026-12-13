@@ -1,0 +1,648 @@
+--!strict
+-- The fire bosses' look and feel on this client (FireBossService; Config FIRE_BOSSES; story.md "The fire bosses").
+--   * Look: the Blender model (BlenderSkin template Config.BLENDER_MODELS[def.Model], bones posed by BoneRig with the
+--     boss's profile) welded on the server's invisible "Body" box; until that model is loaded, a stand-in built from
+--     parts (a green lizard under a paper dragon head / a grey heron-wyvern) so the fight is always readable.
+--   * Fire: flames out of the mouth on a Breath / Spit, a smoke-machine puff, fire on the tank in the last phase.
+--   * Throws: beads or burning fuel arc from the boss to each warned circle and land when the hit happens.
+--   * The switch: a white flash on the screen when the runway lights blaze (Scorchbill) / a hiss when the gas goes off.
+--   * Hits: V, a weapon click (LastSwing) or the phone / controller Hit (HudBus "Swing") on your own crew's boss.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local CollectionService = game:GetService("CollectionService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Audio = require(script.Parent:WaitForChild("Audio"))
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local ItemPop = require(script.Parent:WaitForChild("ItemPop"))
+local BlenderSkin = require(script.Parent:WaitForChild("BlenderSkin"))
+local BoneRig = require(script.Parent:WaitForChild("BoneRig"))
+
+local F = Config.FIRE_BOSSES
+if not F.Enabled then
+	return
+end
+
+local player = Players.LocalPlayer
+local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("FireBoss") :: RemoteEvent
+local rafts = workspace:WaitForChild("Rafts")
+
+local function serverNow(): number
+	return workspace:GetServerTimeNow()
+end
+
+local function crewRaftName(): string?
+	local leaderId = player:GetAttribute("CrewLeaderId")
+	local raft = (if typeof(leaderId) == "number" then rafts:FindFirstChild(`Raft_{leaderId}`) else nil)
+		or rafts:FindFirstChild(`Raft_{player.UserId}`)
+	return raft and raft.Name
+end
+
+local function myRoot(): BasePart?
+	local c = player.Character
+	local r = c and c:FindFirstChild("HumanoidRootPart")
+	return if r and r:IsA("BasePart") then r else nil
+end
+
+-- Screen bits ------------------------------------------------------------------------------------------------------
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "FireBoss"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 5
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local white = Instance.new("Frame")
+white.Name = "Flash"
+white.Size = UDim2.fromScale(1, 1)
+white.BackgroundColor3 = Color3.fromRGB(255, 252, 230)
+white.BackgroundTransparency = 1
+white.BorderSizePixel = 0
+white.Parent = gui
+
+local toast = Instance.new("TextLabel")
+toast.Name = "Toast"
+toast.AnchorPoint = Vector2.new(0.5, 0)
+toast.Position = UDim2.new(0.5, 0, 0, Config.DAY_PILL_TOP + 110)
+toast.Size = UDim2.fromOffset(520, 44)
+toast.BackgroundTransparency = 1
+toast.TextColor3 = Color3.fromRGB(255, 210, 140)
+toast.TextStrokeTransparency = 0.2
+toast.Font = Enum.Font.LuckiestGuy
+toast.TextSize = 30
+toast.Visible = false
+toast.Parent = gui
+
+local toastToken = 0
+local function show(text: string, seconds: number)
+	toastToken += 1
+	local my = toastToken
+	toast.Text = text
+	toast.Visible = true
+	task.delay(seconds, function()
+		if toastToken == my then
+			toast.Visible = false
+		end
+	end)
+end
+
+local function flash(strength: number)
+	white.BackgroundTransparency = 1 - strength
+	TweenService:Create(white, TweenInfo.new(0.9, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+end
+
+-- Little effects ---------------------------------------------------------------------------------------------------
+
+local fxFolder = Instance.new("Folder")
+fxFolder.Name = "FireBossFx"
+fxFolder.Parent = workspace
+
+local function fxPart(size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+	p.CastShadow = false
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.Neon
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = fxFolder
+	return p
+end
+
+-- A burst of flame along a direction (a breath), from `from`, `length` long, lasting `seconds`.
+local function flames(from: Vector3, dir: Vector3, length: number, seconds: number)
+	local cf = CFrame.lookAt(from, from + dir)
+	local holder = fxPart(Vector3.new(1, 1, 1), cf, Color3.new(1, 0.5, 0.1))
+	holder.Transparency = 1
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/fire_main.dds"
+	e.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 240, 160)),
+		ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 140, 40)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 40, 30)),
+	})
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 6) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(length / 40, length / 32)
+	e.Speed = NumberRange.new(34, 42)
+	e.SpreadAngle = Vector2.new(18, 18)
+	e.EmissionDirection = Enum.NormalId.Front
+	e.Rate = 160
+	e.LightEmission = 0.8
+	e.Parent = holder
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 150, 60)
+	light.Range = 24
+	light.Brightness = 3
+	light.Parent = holder
+	Audio.Play("Whoosh", from, 0.7)
+	task.delay(seconds, function()
+		e.Enabled = false
+		light.Enabled = false
+		task.delay(1.5, function()
+			holder:Destroy()
+		end)
+	end)
+end
+
+local function puff(at: Vector3, color: Color3, n: number)
+	local holder = fxPart(Vector3.new(1, 1, 1), CFrame.new(at), color)
+	holder.Transparency = 1
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(color)
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 7) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(1.2, 2)
+	e.Speed = NumberRange.new(4, 8)
+	e.SpreadAngle = Vector2.new(60, 60)
+	e.Rate = 0
+	e.Parent = holder
+	e:Emit(n)
+	task.delay(3, function()
+		holder:Destroy()
+	end)
+end
+
+-- Something thrown in an arc: beads (bright, bouncing) or a burning fuel blob.
+local BEADS = { Color3.fromRGB(150, 60, 190), Color3.fromRGB(60, 180, 80), Color3.fromRGB(250, 200, 40) }
+local function lob(from: Vector3, to: Vector3, landAt: number, kind: string)
+	local fly = math.max(0.25, landAt - serverNow())
+	local isBeads = kind == "Beads"
+	local color = if isBeads then BEADS[math.random(1, #BEADS)] else Color3.fromRGB(255, 130, 30)
+	local p = fxPart(Vector3.new(1.2, 1.2, 1.2), CFrame.new(from), color, Enum.Material.Neon, Enum.PartType.Ball)
+	if not isBeads then
+		local fire = Instance.new("Fire")
+		fire.Size = 3
+		fire.Heat = 6
+		fire.Parent = p
+	end
+	local t0 = os.clock()
+	local h = math.max(8, (to - from).Magnitude * 0.35)
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		local a = math.clamp((os.clock() - t0) / fly, 0, 1)
+		local pos = from:Lerp(to, a) + Vector3.new(0, math.sin(a * math.pi) * h, 0)
+		p.CFrame = CFrame.new(pos)
+		if a >= 1 then
+			conn:Disconnect()
+			p:Destroy()
+			if isBeads then
+				Audio.Play("Clang", to, 1.5)
+				for i = 1, 4 do -- a scatter of beads that stay a moment
+					local b = fxPart(Vector3.new(0.4, 0.4, 0.4), CFrame.new(to + Vector3.new(math.random() * 3 - 1.5, 0.2, math.random() * 3 - 1.5)), BEADS[(i % 3) + 1], Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+					task.delay(4, function()
+						b:Destroy()
+					end)
+				end
+			else
+				Audio.Play("Whoosh", to, 1.2)
+				puff(to, Color3.fromRGB(80, 70, 66), 8)
+			end
+		end
+	end)
+end
+
+-- The look ---------------------------------------------------------------------------------------------------------
+
+type Look = {
+	boss: Model,
+	key: string,
+	skin: BlenderSkin.Skin?,
+	stand: Model?,
+	head: BasePart?, -- where the mouth is (fire comes out here)
+	shell: BasePart?, -- Big Mardi's paper head (tips up when the weak spot opens)
+	wings: { BasePart },
+	lastMove: number,
+	tankFire: BasePart?,
+}
+
+local looks: { [Model]: Look } = {}
+
+local function weldTo(body: BasePart, p: BasePart, cf: CFrame)
+	p.Anchored = false
+	p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+	p.Massless = true
+	p.CFrame = cf
+	local w = Instance.new("Weld")
+	w.Part0 = body
+	w.Part1 = p
+	w.C0 = body.CFrame:ToObjectSpace(cf)
+	w.Parent = p
+end
+
+local function standPart(m: Model, body: BasePart, name: string, size: Vector3, rel: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	if shape then
+		p.Shape = shape
+	end
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	weldTo(body, p, body.CFrame * rel)
+	p.Parent = m
+	return p
+end
+
+-- Stand-in looks (only until the Blender model is loaded). Body box sizes: Config FIRE_BOSSES[key].BodySize.
+local function mardiStand(m: Model, body: BasePart, look: Look)
+	local S = body.Size
+	local OLIVE = Color3.fromRGB(84, 88, 52)
+	local floor = -S.Y / 2
+	-- the float deck with gold trim and wheels
+	standPart(m, body, "Deck", Vector3.new(S.X, 1.2, S.Z), CFrame.new(0, floor + 1.4, 0), Color3.fromRGB(120, 50, 140), Enum.Material.SmoothPlastic)
+	standPart(m, body, "Trim", Vector3.new(S.X + 0.3, 0.4, S.Z + 0.3), CFrame.new(0, floor + 2.1, 0), Color3.fromRGB(240, 190, 60), Enum.Material.Metal)
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			standPart(m, body, "Wheel", Vector3.new(0.8, 2, 2), CFrame.new(x * S.X / 2, floor + 1, z * S.Z * 0.35), Color3.fromRGB(40, 40, 40), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		end
+	end
+	-- the monitor lizard lying on it
+	standPart(m, body, "Lizard", Vector3.new(4.5, 3, 11), CFrame.new(0, floor + 3.6, 0), OLIVE, Enum.Material.Slate)
+	standPart(m, body, "Tail", Vector3.new(1.6, 1.4, 10), CFrame.new(0, floor + 3, S.Z / 2 + 3), OLIVE, Enum.Material.Slate)
+	look.head = standPart(m, body, "Head", Vector3.new(2.4, 1.8, 3.6), CFrame.new(0, floor + 4.4, -S.Z / 2 - 1), OLIVE, Enum.Material.Slate)
+	-- the paper dragon head over it (the shell) and the propane tank behind
+	look.shell = standPart(m, body, "Shell", Vector3.new(5.5, 4.5, 6), CFrame.new(0, floor + 6.5, -S.Z / 2 + 1), Color3.fromRGB(70, 170, 80), Enum.Material.Fabric)
+	standPart(m, body, "Tank", Vector3.new(4, 2.2, 2.2), CFrame.new(0, floor + 5, S.Z / 2 - 3) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(230, 230, 225), Enum.Material.Metal, Enum.PartType.Cylinder)
+end
+
+local function scorchStand(m: Model, body: BasePart, look: Look)
+	local S = body.Size
+	local GREY = Color3.fromRGB(120, 132, 146)
+	standPart(m, body, "Torso", Vector3.new(S.X * 0.6, S.Y * 0.5, S.Z * 0.8), CFrame.new(0, 0, 0), Color3.fromRGB(96, 110, 84), Enum.Material.Slate)
+	standPart(m, body, "Chest", Vector3.new(S.X * 0.45, S.Y * 0.4, 1), CFrame.new(0, 0.5, -S.Z * 0.4), Color3.fromRGB(230, 226, 214), Enum.Material.Fabric)
+	standPart(m, body, "Neck", Vector3.new(1, 4, 1), CFrame.new(0, S.Y * 0.35, -S.Z * 0.42) * CFrame.Angles(math.rad(-20), 0, 0), Color3.fromRGB(220, 220, 214), Enum.Material.Fabric)
+	look.head = standPart(m, body, "Head", Vector3.new(1.3, 1.2, 1.8), CFrame.new(0, S.Y * 0.6, -S.Z * 0.5), Color3.fromRGB(240, 240, 236), Enum.Material.Fabric)
+	standPart(m, body, "Bill", Vector3.new(0.5, 0.5, 3.2), CFrame.new(0, S.Y * 0.58, -S.Z * 0.5 - 2.4), Color3.fromRGB(230, 190, 60), Enum.Material.SmoothPlastic)
+	for _, s in { -1, 1 } do
+		local w = standPart(m, body, "Wing", Vector3.new(9, 0.3, 4), CFrame.new(s * (S.X * 0.3 + 4.5), 1, 0), GREY, Enum.Material.Fabric)
+		table.insert(look.wings, w)
+	end
+	standPart(m, body, "Tail", Vector3.new(1, 1, 7), CFrame.new(0, -0.5, S.Z * 0.5 + 2.5), Color3.fromRGB(96, 110, 84), Enum.Material.Slate)
+end
+
+local function buildLook(boss: Model): Look?
+	local key = boss:GetAttribute("Key")
+	local body = boss:FindFirstChild("Body")
+	if typeof(key) ~= "string" or not body or not body:IsA("BasePart") then
+		return nil
+	end
+	local def = (F :: any)[key]
+	if not def then
+		return nil
+	end
+	local look: Look = { boss = boss, key = key, wings = {}, lastMove = 0 }
+	local fit = Vector3.new(body.Size.X, body.Size.Y, def.LookLength)
+	local skin = BlenderSkin.Attach(def.Model, body, body.CFrame, body.CFrame, fit, nil)
+	if skin then
+		-- the bone profile for this boss (Config.BONE_RIG.Profiles[def.Profile])
+		if skin.rig == nil then
+			local rig = BoneRig.new(skin.model, def.Profile)
+			if rig then
+				BoneRig.Track(rig)
+				skin.rig = rig
+			end
+		end
+		look.skin = skin
+		look.head = body
+	else
+		local m = Instance.new("Model")
+		m.Name = key .. "Stand"
+		if key == "BigMardi" then
+			mardiStand(m, body, look)
+		else
+			scorchStand(m, body, look)
+		end
+		m.Parent = boss
+		look.stand = m
+	end
+	return look
+end
+
+local function mouth(look: Look): (Vector3, Vector3)
+	local body = look.boss:FindFirstChild("Body") :: BasePart?
+	if not body then
+		return Vector3.zero, -Vector3.zAxis
+	end
+	local def = (F :: any)[look.key]
+	local at = (body.CFrame * CFrame.new(def.WeakOffset.X, def.WeakOffset.Y, def.WeakOffset.Z - 1.5)).Position
+	if look.head and look.head ~= body then
+		at = look.head.Position
+	end
+	return at, body.CFrame.LookVector
+end
+
+local function onMove(look: Look)
+	local boss = look.boss
+	local move = boss:GetAttribute("Move")
+	local at = boss:GetAttribute("MoveAt")
+	local tell = boss:GetAttribute("MoveTell")
+	if typeof(move) ~= "string" or typeof(at) ~= "number" then
+		return
+	end
+	look.lastMove = at
+	local tellT = if typeof(tell) == "number" then tell else 0
+	local mine = boss:GetAttribute("RaftName") == crewRaftName()
+	if move == "Breath" then
+		local def = (F :: any)[look.key].Breath
+		task.delay(math.max(0, at + tellT - serverNow()), function()
+			local from, dir = mouth(look)
+			local to = boss:GetAttribute("MoveTo")
+			if typeof(to) == "Vector3" then
+				local d = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+				if d.Magnitude > 1 then
+					dir = d.Unit
+				end
+			end
+			flames(from, dir, def.Length, 0.9)
+		end)
+		-- the smoke machine puffs while it winds up
+		local body = boss:FindFirstChild("Body") :: BasePart?
+		if body then
+			puff((body.CFrame * CFrame.new(0, body.Size.Y / 2, body.Size.Z / 3)).Position, Color3.fromRGB(200, 200, 210), 14)
+		end
+		if mine then
+			show("🔥 Fire! Get to the side!", 1.4)
+		end
+	elseif move == "Dive" and mine then
+		show("🦅 Dive! Step off the red!", 1.4)
+	elseif move == "Charge" and mine then
+		show("🎉 It's rolling! Move!", 1.2)
+	elseif move == "Spit" then
+		task.delay(math.max(0, at + tellT * 0.5 - serverNow()), function()
+			local from, dir = mouth(look)
+			flames(from, (dir - Vector3.new(0, 1.2, 0)).Unit, 14, 0.5)
+		end)
+	elseif move == "Down" then
+		if look.key == "Scorchbill" then
+			Audio.Play("Clang", boss:GetPivot().Position, 0.5)
+		else
+			Audio.Play("Whoosh", boss:GetPivot().Position, 0.5) -- the gas hisses out
+		end
+		if mine then
+			show(if look.key == "Scorchbill" then "💥 She's down! Hit her chest!" else "💥 Hit its head!", 2.5)
+		end
+	elseif move == "Open" and mine then
+		show("✨ Hit the glow!", 1.2)
+	end
+end
+
+local function stepLook(look: Look, t: number)
+	local boss = look.boss
+	local move = boss:GetAttribute("Move")
+	local state = boss:GetAttribute("State")
+	local up = boss:GetAttribute("Up") == true
+	if look.skin and look.skin.rig then
+		local s = "Idle"
+		if state == "Won" then
+			s = "Beaten"
+		elseif state == "Sleep" then
+			s = "Idle"
+		elseif move == "Down" or move == "Open" then
+			s = "Hit"
+		elseif move == "Breath" or move == "Spit" or move == "Tail" or move == "Gust" or move == "Beads" then
+			local at = boss:GetAttribute("MoveAt")
+			local tell = boss:GetAttribute("MoveTell")
+			if typeof(at) == "number" and typeof(tell) == "number" and serverNow() < at + tell then
+				s = "Tell"
+			else
+				s = "Attack"
+			end
+		elseif move == "Charge" or move == "Dive" or up then
+			s = "Run"
+		end
+		BoneRig.SetState(look.skin.rig, s)
+		BoneRig.SetSpeed(look.skin.rig, if s == "Run" then 12 else 0)
+	end
+	-- stand-in: wings flap while she is up, the paper head tips up when the weak spot is open
+	for i, w in look.wings do
+		local weld = w:FindFirstChildOfClass("Weld")
+		if weld then
+			local side = if i == 1 then -1 else 1
+			local flap = if up then math.sin(t * 9) * 0.6 else math.sin(t * 1.5) * 0.05 - 0.2
+			local base = weld:GetAttribute("Base")
+			if typeof(base) ~= "CFrame" then
+				weld:SetAttribute("Base", weld.C0)
+				base = weld.C0
+			end
+			weld.C0 = (base :: CFrame) * CFrame.new(-side * 4.5, 0, 0) * CFrame.Angles(0, 0, side * flap) * CFrame.new(side * 4.5, 0, 0)
+		end
+	end
+	if look.shell then
+		local weld = look.shell:FindFirstChildOfClass("Weld")
+		local weak = boss:FindFirstChild("Weak")
+		if weld and weak then
+			local base = weld:GetAttribute("Base")
+			if typeof(base) ~= "CFrame" then
+				weld:SetAttribute("Base", weld.C0)
+				base = weld.C0
+			end
+			local open = weak:GetAttribute("Open") == true
+			weld.C0 = (base :: CFrame) * (if open then CFrame.new(0, 2.5, 1.5) * CFrame.Angles(math.rad(35), 0, 0) else CFrame.identity)
+		end
+	end
+	-- the last phase: the fuel tank / propane tank burns (a fire on the arena's tank)
+	local phase = boss:GetAttribute("Phase")
+	local hot = state == "Fight" and typeof(phase) == "number" and phase >= #(F :: any)[look.key].Phases
+	if hot and not look.tankFire then
+		local arena = boss.Parent and boss.Parent:FindFirstChild("Arena")
+		local tank = arena and (arena:FindFirstChild("FuelTank") or arena:FindFirstChild("GasPipe"))
+		if tank and tank:IsA("BasePart") then
+			local f = fxPart(Vector3.new(1, 1, 1), tank.CFrame + Vector3.new(0, tank.Size.X / 2, 0), Color3.new(1, 0.5, 0))
+			f.Transparency = 1
+			local fire = Instance.new("Fire")
+			fire.Size = if look.key == "Scorchbill" then 16 else 6
+			fire.Heat = 18
+			fire.Parent = f
+			local light = Instance.new("PointLight")
+			light.Color = Color3.fromRGB(255, 140, 60)
+			light.Range = 40
+			light.Brightness = 2
+			light.Parent = f
+			look.tankFire = f
+		end
+	elseif not hot and look.tankFire then
+		look.tankFire:Destroy()
+		look.tankFire = nil
+	end
+end
+
+local function track(boss: Instance)
+	if not boss:IsA("Model") or looks[boss] then
+		return
+	end
+	task.spawn(function()
+		local body = boss:WaitForChild("Body", 10)
+		if not body or not boss.Parent then
+			return
+		end
+		local look = buildLook(boss)
+		if not look then
+			return
+		end
+		looks[boss] = look
+		boss:GetAttributeChangedSignal("MoveAt"):Connect(function()
+			onMove(look)
+		end)
+		boss:GetAttributeChangedSignal("Flash"):Connect(function()
+			if boss:GetAttribute("RaftName") ~= crewRaftName() then
+				return
+			end
+			local root = myRoot()
+			local near = root and (root.Position - boss:GetPivot().Position).Magnitude < 120
+			if near then
+				flash(if look.key == "Scorchbill" then 0.8 else 0.25)
+			end
+		end)
+		boss.AncestryChanged:Connect(function()
+			if not boss:IsDescendantOf(workspace) then
+				if look.skin then
+					if look.skin.rig then
+						BoneRig.Untrack(look.skin.rig)
+					end
+					look.skin.model:Destroy()
+				end
+				if look.tankFire then
+					look.tankFire:Destroy()
+				end
+				looks[boss] = nil
+			end
+		end)
+	end)
+end
+
+for _, b in CollectionService:GetTagged("FireBoss") do
+	track(b)
+end
+CollectionService:GetInstanceAddedSignal("FireBoss"):Connect(track)
+
+RunService.Heartbeat:Connect(function()
+	local t = os.clock()
+	for _, look in looks do
+		stepLook(look, t)
+	end
+end)
+
+-- Hits ----------------------------------------------------------------------------------------------------------------
+
+local lastAsk = 0
+local function myBoss(): Model?
+	local name = crewRaftName()
+	local root = myRoot()
+	if not name or not root then
+		return nil
+	end
+	local best: Model? = nil
+	local bestD = math.huge
+	for boss in looks do
+		if boss:GetAttribute("RaftName") == name and boss:GetAttribute("State") == "Fight" then
+			local d = (boss:GetPivot().Position - root.Position).Magnitude
+			if d < bestD then
+				best, bestD = boss, d
+			end
+		end
+	end
+	return best
+end
+
+local function tryHit()
+	if player:GetAttribute("InCutscene") ~= nil or os.clock() - lastAsk < 0.3 then
+		return
+	end
+	local boss = myBoss()
+	local root = myRoot()
+	if not boss or not root then
+		return
+	end
+	local key = boss:GetAttribute("Key")
+	local def = typeof(key) == "string" and (F :: any)[key]
+	if not def then
+		return
+	end
+	local weak = boss:FindFirstChild("Weak")
+	local body = boss:FindFirstChild("Body")
+	local near = (weak and weak:IsA("BasePart") and (weak.Position - root.Position).Magnitude <= def.HitRange)
+		or (body and body:IsA("BasePart") and (body.Position - root.Position).Magnitude <= def.BonkRange)
+	if near then
+		lastAsk = os.clock()
+		remote:FireServer("Hit", key)
+	end
+end
+
+UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+	if not processed and input.KeyCode == Enum.KeyCode.V then
+		tryHit()
+	end
+end)
+player:GetAttributeChangedSignal("LastSwing"):Connect(tryHit)
+HudBus.StateChanged:Connect(function(key: string)
+	if key == "Swing" then
+		tryHit()
+	end
+end)
+
+-- Server messages --------------------------------------------------------------------------------------------------
+
+remote.OnClientEvent:Connect(function(action: string, a: any, b: any, c: any, d: any, e: any)
+	if action == "Push" and typeof(a) == "Vector3" then
+		local r = myRoot()
+		if r then
+			r.AssemblyLinearVelocity = a
+		end
+	elseif action == "Hit" then
+		if a ~= true and b == "closed" then
+			show("Wait for the glow!", 1.2)
+		elseif a ~= true and b == "too far" then
+			show("Get closer!", 1.2)
+		end
+	elseif action == "Bonk" and typeof(a) == "Vector3" then
+		Audio.Play("Clang", a, 0.9 + math.random() * 0.2)
+		puff(a, Color3.fromRGB(230, 220, 200), 4)
+	elseif action == "Throw" and typeof(b) == "Vector3" and typeof(c) == "table" and typeof(d) == "number" then
+		local kind = if typeof(e) == "string" then e else "Beads"
+		for _, spot in c do
+			if typeof(spot) == "Vector3" then
+				lob(b, spot, d, kind)
+			end
+		end
+	elseif action == "Loot" and typeof(a) == "Vector3" and typeof(b) == "table" then
+		Audio.Play("Coin", a)
+		local i = 0
+		for item, n in b do
+			if typeof(item) == "string" and typeof(n) == "number" then
+				i += 1
+				local at = a + Vector3.new(math.cos(i * 1.9) * 2.5, i * 0.4, math.sin(i * 1.9) * 2.5)
+				task.delay(i * 0.25, function()
+					ItemPop.Show(item, at, n)
+				end)
+			end
+		end
+	elseif action == "Won" and typeof(a) == "string" then
+		show(a, 4)
+	elseif action == "Note" and typeof(a) == "string" then
+		show(a, 1.6)
+	elseif action == "Strike" and typeof(a) == "Vector3" then
+		-- lightning on the airstrip tower: a bright bolt from the sky (far off; the storm's own bolts are StormNight's)
+		local top = a + Vector3.new(0, 140, 0)
+		local bolt = fxPart(Vector3.new(1.2, 1.2, 140), CFrame.lookAt((a + top) / 2, a), Color3.fromRGB(220, 230, 255))
+		Audio.Play("Bolt", a)
+		flash(0.3)
+		task.delay(0.35, function()
+			bolt:Destroy()
+		end)
+		puff(a, Color3.fromRGB(60, 56, 52), 20)
+	end
+end)

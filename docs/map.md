@@ -530,3 +530,8 @@ each client for its own crew's town, on the town's compass (`Places.NORTH` / `EA
   228 palms, 62 buildings, 156 junk), no lights, 3 meshes reused. One Model per block in `workspace.CityView`, drawn light by
   PlaceLod (`PLACE_LOD.Folders.CityView`: small parts packed past 420 studs, the whole block past 1050). Sign text only
   draws within 220 studs.
+
+## Fire boss arenas (FireBossService, realism-6; built by code, nothing in the shared place)
+`workspace.FireBosses.<raft name>.<BigMardi|Scorchbill>`: `Arena` (Model) + the boss Model (tags `BossBar`, `FireBoss`; parts `Body`, `Weak` tagged `BossWeakSpot`).
+- **Krewe Float Barn** (Big Mardi): crew town + `Places.Offset(252, 760 x MAP_SPREAD)`, doors toward town. A tin barn on a slab by the water: purple doors "KREWE OF PELICANS FLOAT BARN", the Capt. Lou propane flyer and the Fish & Wildlife "escaped Nile monitor" notice by the doors, old King Cake float, bead crates, bead strings from the rafters, the red `GasValve` (ProximityPrompt "Shut gas") on the right wall.
+- **Airstrip fuel pad** (Scorchbill): beside the crew's Airstrip outer place (OUTER_RING Airstrip, +78 to its side). Concrete pad, taxiway, the round JET A `FuelTank` (stencil "DEEPWELL CHARTER · SITE B RUN") with her nest on top, two rows of `RunwayLight`s, the yellow `LightSwitch` box (ProximityPrompt "Runway lights"), the tower log board.

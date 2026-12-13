@@ -1077,3 +1077,59 @@ would be, and each holds one piece of evidence you trigger yourself (no reading 
 - **Why it matters / what to do:** they are the furthest trips in the bay (open water, gators, mutants on the way), each
   with chests, a climb or a dock with room to walk round, and a tall light you see from home. Each one found counts on
   the places goal and goes in the Ship's Log.
+
+## The fire bosses (A-AI 2026-12-12, realism-6; the brother's AI: "start the new bosses", Big Mardi and Scorchbill)
+Two "glued" bosses, like the mimics: two animals the Hollow water joined in one body, plus the thing they hid in. Both
+breathe fire, and the fire is real fuel from the town (a parade float's propane, the airstrip's jet fuel), so you can see
+where it comes from and switch it off. Both follow "Nothing is locked. Some things have not happened yet."
+
+### Big Mardi, the parade-float dragon (Krewe Float Barn, west side)
+**What happened:** Sunny Bay's Mardi Gras club, the Krewe of Pelicans, kept its floats in a big tin barn on the west
+side, past the shrimp docks. Their pride was "Big Mardi", a 40-foot green-and-gold dragon float with a smoke machine in
+its mouth and a propane tank behind the head for the "fire poof" at the end of the parade. Two weeks before the flood a
+pet Nile monitor lizard ("Chomper", six feet long) got out of a house on Bayou Road and was last seen near the barn.
+When the water came up on March 14 it climbed into the dry float to hide. The Hollow water did to it what it did to Big
+Sal and the mimics: it grew, and it grew INTO the float. The papier-mache dragon head is now its head, the float's wheels
+are under its belly, the gold scales are stuck in its real scales. Monitor lizards hunt by heat: it learned that a hiss
+over the smoke machine and the leaking tank makes fire.
+**Evidence (dated, believable):** a flyer on the barn door, March 13: "KREWE OF PELICANS · FLOAT BARN LOCKED TILL
+PARADE DAY · DON'T LEAVE THE PROPANE ON BIG MARDI, IT LEAKS! - Captain Lou". A Fish and Wildlife notice, Feb 28:
+"ESCAPED NILE MONITOR · 'CHOMPER' · 6 FT · DO NOT APPROACH · last seen near Krewe barn". The float's sponsor plate:
+"DEEPWELL · PROUD SPONSOR OF THE KREWE OF PELICANS".
+**Why it appears now:** cold-blooded lizards come out for warmth. The first time the crew builds the raft fire bigger
+(fire level 2), the smoke drifts west over the barn and Big Mardi wakes up. From then on the barn is on the map. Juno on
+the radio: "Something big just smashed the doors of the old float barn. It's following your smoke!"
+**What to do (the fight):** walk into the barn and it wakes (short intro: the barn doors, the float dragon, the real
+lizard eye blinking inside the paper head, the gas tank hissing). Its moves, each with a red warning first:
+Flame Breath (a cone in front, then it sweeps), Tail Whip (a ring round its back half: jump or step out), Float Charge
+(it rolls forward on the float wheels along a strip) and, angrier, Bead Toss (Mardi Gras beads land on circles). After
+every breath it pants with its mouth open and the paper head tips up: its real lizard head (the weak spot) glows: hit
+it! The big red GAS valve on the barn wall shuts the propane off: it chokes on its own smoke, flops down and its head
+stays open much longer. At two-thirds and one-third it gets faster; in the last phase the leaking tank drips burning
+puddles that stay on the floor for a while (walk round them). Beaten, it crawls out of the barn and slides into the bay,
+calm, the paper head left behind. The crew gets Scrap, Rope and Coins, the "Krewe Crown" trophy and a Ship's Log line
+with the sponsor plate.
+**Its voice:** a lizard can't talk; the float's parade speaker crackles the Krewe's parade calls in time with its moves
+("Throw me something, mister!", "Happy Mardi Gras!", "Make way for Big Mardi!").
+
+### Scorchbill, the heron-iguana wyvern (Sunny Bay Airstrip fuel tank)
+**What happened:** a great blue heron nested every spring on top of the airstrip's round jet-fuel tank, and the iguanas
+that sunned on the warm tank were its favourite food. When the flood came the tank leaked jet fuel into the water round
+the airstrip, and the Hollow water joined the heron and an iguana it was carrying: a wyvern with a long heron neck, a
+heron's dagger beak grown with little teeth, an iguana's scaly body and spines, and wings with iguana claws on the bend.
+It drinks the fuel that seeps out of the tank and spits it burning.
+**Evidence:** the tank's stencil "JET A · DEEPWELL CHARTER · SITE B RUN" (the same Site B the aid flights went to, on the
+flight board); the tower log, March 14, 16:02: "Bird strike on the fuel tank again. That heron. Lightning cell west.";
+a birdwatcher's note pinned in the hangar: "Great blue nesting on the fuel tank AGAIN. Third year. Calling her Scorch."
+**Why it appears now:** on a storm night lightning hits the airstrip tower; the beacon blows out in sparks and the spark
+lights the fuel on the tank. Scorchbill wakes in the fire. From then on she nests on the tank.
+**What to do (the fight):** walk onto the fuel pad and she wakes (intro: the storm, the bolt on the tower, the tank
+catching, the wyvern unfolding). Her moves: Dive (she climbs, circles and dives along a red strip: dodge sideways),
+Fuel Spit (burning blobs land on circles), Wing Gust (a ring that pushes everyone back). The RUNWAY LIGHTS switch box on
+the pad: pull it while she is up in the air and every runway light flashes at full power. She is dazzled, crashes down
+on the concrete and the soft chest under her wings glows: hit it! At two-thirds she dives faster. In the last phase
+(one-third) the fuel tank catches fire: burning patches spread on the pad and stay; her dives leave a line of fire.
+Beaten, she flaps away over the sea, smoking, back to being a big grey bird with an iguana's tail. The crew gets Scrap,
+Rope, Coins and a Medkit, the "Scorch Feather" trophy and a Ship's Log line with the tank stencil.
+**Its voice:** the airstrip tower radio, stuck on, crackles controller calls ("Sunny Bay tower, traffic inbound!",
+"Runway one-four, cleared to land!", "Mayday, mayday!").

@@ -141,6 +141,9 @@ function StormNightService.Begin(raft: Model): boolean
 		end
 		setPlayers(raft, true)
 		tell(raft, "Start", "Storm", Config.NIGHT_SECONDS)
+		-- Lightning hits the airstrip tower and lights the fuel tank: Scorchbill wakes (saved run flag,
+		-- Config.FIRE_BOSSES.Scorchbill.AfterFlag; FireBossService draws the strike on the tower).
+		raft:SetAttribute("Seen_TowerStrike", true)
 		local nextWave = os.clock() + S.WaveGap
 		local nextBolt = os.clock() + rng:NextNumber(1, 3)
 		while storms[raft] == token and raft.Parent do

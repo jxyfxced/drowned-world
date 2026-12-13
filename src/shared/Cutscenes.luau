@@ -112,6 +112,26 @@ Cutscenes.Defs = {
 			shot(Vector3.new(16, 9, -16), Vector3.new(13, 8, -12), Vector3.new(10, 5, -2), 3, "Pull the switch. Hit the pink top!"),
 		},
 	},
+	-- Big Mardi wakes (FireBossService, Config FIRE_BOSSES.BigMardi). Anchor = the barn floor middle, -Z = the open
+	-- doors (you walk in from there). Big Mardi lies at (0, ~4, 8); the red GAS valve is on the right wall (31, 5, -8).
+	BigMardiIntro = {
+		Shots = {
+			shot(Vector3.new(0, 10, -52), Vector3.new(0, 8, -32), Vector3.new(0, 5, 6), 3, "The parade float barn... smoke?"),
+			shot(Vector3.new(-12, 5, -8), Vector3.new(-8, 6, -4), Vector3.new(0, 6, 0), 3, "A real lizard under the dragon!", "Juno (radio)"),
+			shot(Vector3.new(0, 6, -14), Vector3.new(0, 7, -10), Vector3.new(0, 6, 2), 2.5, "LET THE GOOD TIMES BURN!", "Big Mardi", "Shake"),
+			shot(Vector3.new(20, 7, -20), Vector3.new(24, 7, -16), Vector3.new(31, 5, -8), 2.5, "Dodge fire. Shut gas. Hit head!"),
+		},
+	},
+	-- Scorchbill wakes (FireBossService, Config FIRE_BOSSES.Scorchbill). Anchor = the fuel pad middle, -Z = toward town;
+	-- the burning JET A tank is at the back (0, 9, 21) with her on top; the RUNWAY LIGHTS box is front left (-29, 2, -29).
+	ScorchbillIntro = {
+		Shots = {
+			shot(Vector3.new(-30, 30, -60), Vector3.new(-14, 22, -46), Vector3.new(0, 14, 21), 3, "Lightning hit the fuel tank!"),
+			shot(Vector3.new(8, 20, 2), Vector3.new(5, 21, 8), Vector3.new(0, 20, 21), 3, "A heron... with lizard scales?", "Juno (radio)"),
+			shot(Vector3.new(0, 14, -6), Vector3.new(0, 16, 0), Vector3.new(0, 19, 21), 2.5, "SKRAAA! Cleared to BURN!", "Scorchbill", "Shake"),
+			shot(Vector3.new(-20, 6, -40), Vector3.new(-24, 6, -36), Vector3.new(-29, 3, -29), 2.5, "She flies? Lights on! Hit chest!"),
+		},
+	},
 	-- Big Sal's comeback (HoodBossService, Config HOOD_BOSS.Comeback): he drinks from his tank and gets back up.
 	HoodBossRise = {
 		Shots = {

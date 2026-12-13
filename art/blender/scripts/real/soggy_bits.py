@@ -39,7 +39,7 @@ S = 512
 col = np.zeros((S, S, 3))
 alpha = np.zeros((S, S))
 yy, xx = np.mgrid[0:S, 0:S] + 0.5
-GOLD = srgb((184, 138, 50))  # v3: golden like real sargassum
+GOLD = srgb((150, 108, 38))  # v3: golden like real sargassum; realism-6: darker, it is soaked
 DARK = srgb((84, 58, 22))
 BLAD = srgb((156, 110, 40))
 
@@ -102,7 +102,7 @@ col = np.clip(col * (1 + 0.1 * (rng.random((S, S, 1)) - 0.5)), 0, 1)
 base = os.path.join(OUT, "Sargassum")
 save_np(np.flipud(np.concatenate([col, alpha[:, :, None]], 2)), base + "_Color.png", S, "sRGB")  # rows drawn top-down
 save_np(np.tile(np.array([0.5, 0.5, 1.0]), (S, S, 1)), base + "_Normal.png", S, "Non-Color")
-save_np(np.full((S, S, 3), 0.25), base + "_Rough.png", S, "Non-Color")  # wet and shiny
+save_np(np.full((S, S, 3), 0.16), base + "_Rough.png", S, "Non-Color")  # soaked: very shiny
 
 # cards: a matted cap (crossing cards over the top) and hanging strands round the sides, gently curved
 bm = bmesh.new()
@@ -130,19 +130,49 @@ def card(top, down, side, L, W, f, bend):
                 lp[uvl].uv = uvs[lp.vert]
 
 
+# realism-6 (v2): the weed lies FLAT and wet, plastered over the head like soaked hair and hanging straight down
+# (v1's flared strands and crossing cap read as brown spiky hair). Each strand follows a dome (radius R) from near the
+# crown down past the sides, then drops; strands are wide and overlap so it reads as one wet mat.
 H = 0.62
-for k in range(12):  # hanging strands all round
-    a = 2 * math.pi * k / 12 + rng.uniform(-0.2, 0.2)
-    out = Vector((math.cos(a), math.sin(a), 0))
-    top = out * rng.uniform(0.28, 0.4) + Vector((0, 0, H - 0.08))
-    side = Vector((0, 0, 1)).cross(out).normalized()
-    card(top, Vector((0, 0, -1)), side, rng.uniform(0.75, 1.15), rng.uniform(0.28, 0.4), k % 4, out * rng.uniform(0.08, 0.16))
-for k in range(5):  # the matted cap
-    a = math.pi * k / 5
-    d = Vector((math.cos(a), math.sin(a), 0))
-    top = -d * 0.5 + Vector((0, 0, H - 0.02))
-    side = Vector((0, 0, 1)).cross(d).normalized()
-    card(top, d, side * 0.9 + Vector((0, 0, 0.1)), 1.0, 0.36, k % 4, Vector((0, 0, -0.18)))
+R = 0.5
+
+
+def drape(a, w, f, reach):
+    n = 8
+    rows = []
+    for i in range(n + 1):
+        t = i / n
+        pol = math.radians(8 + t * reach)  # polar angle from the crown
+        r = R + 0.012 * i  # each row a hair further out, so overlapping strands don't fight
+        if pol <= math.radians(95):
+            c = Vector((math.sin(pol) * math.cos(a) * r, math.sin(pol) * math.sin(a) * r, H - R + math.cos(pol) * r))
+            tang = Vector((math.cos(pol) * math.cos(a), math.cos(pol) * math.sin(a), -math.sin(pol)))
+        else:  # past the side: hangs straight down, a touch inward (wet weight)
+            c0 = Vector((math.cos(a) * r, math.sin(a) * r, H - R))
+            extra = (pol - math.radians(95)) * R
+            c = c0 + Vector((0, 0, -extra)) - Vector((math.cos(a), math.sin(a), 0)) * extra * 0.08
+            tang = Vector((0, 0, -1))
+        side = tang.cross(Vector((math.cos(a), math.sin(a), 0))).normalized() if pol > 0.05 else Vector((-math.sin(a), math.cos(a), 0))
+        if side.length < 0.5:
+            side = Vector((-math.sin(a), math.cos(a), 0))
+        ww = w * (1.0 - 0.35 * t)  # strands narrow toward the tip
+        rows.append((c - side * ww / 2, c + side * ww / 2, t))
+    u0, u1 = f / 4 + 0.01, (f + 1) / 4 - 0.01
+    for flip in (False, True):
+        vs = [(bm.verts.new(a0), bm.verts.new(b0), t) for a0, b0, t in rows]
+        for i in range(n):
+            a0, b0, t0 = vs[i]
+            a1, b1, t1 = vs[i + 1]
+            quad = [a0, b0, b1, a1] if not flip else [b0, a0, a1, b1]
+            fc = bm.faces.new(quad)
+            uvs = {a0: (u0, 1 - t0), b0: (u1, 1 - t0), b1: (u1, 1 - t1), a1: (u0, 1 - t1)}
+            for lp in fc.loops:
+                lp[uvl].uv = uvs[lp.vert]
+
+
+for k in range(16):
+    a = 2 * math.pi * k / 16 + rng.uniform(-0.1, 0.1)
+    drape(a, rng.uniform(0.34, 0.44), k % 4, rng.uniform(120, 170))
 me = bpy.data.meshes.new("SargassumFur")
 bm.to_mesh(me)
 bm.free()

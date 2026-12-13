@@ -7,6 +7,10 @@
 # iris; a lipless mouth with needle teeth; kelp hanging off the shoulders and barnacles on the back.
 # Same bone names and positions as the old Deepling, so BONE_RIG.Profiles.Deepling drives it unchanged.
 # Two colour maps: Deepling_Color (calm) and Deepling_Angry (same UVs) for BlenderSkin.SetAngry.
+# v3 (realism-6, brother's AI: "still a cartoon frog"): a deep-sea creature now: flatter longer head, an
+# anglerfish mouth (jutting lower jaw, long fangs standing outside the lip), an angler lure on the brow, smaller
+# wet eyes with a reflective (tapetum) sheen, translucent fin membranes (their own mesh DeeplingFins, cut out by the
+# colour map's alpha), dark deep-water skin with glowing photophore dots.
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import importlib
@@ -53,7 +57,7 @@ b = Meta("DeepBody", res=0.022)
 b.ell((0, 0.04, 2.02), (0.62, 0.52, 0.82))         # torso
 b.ell((0, -0.18, 1.9), (0.5, 0.36, 0.66))          # round belly
 b.caps((0, 0.0, 2.55), (0, -0.06, 3.0), 0.4)        # neck
-b.ell((0, -0.08, 3.7), (0.9, 0.78, 0.74))          # the big round head
+b.ell((0, -0.15, 3.65), (0.92, 0.85, 0.64))        # the big head (v3: flatter, longer)
 for X in (1, -1):
     b.ell((0.44 * X, -0.52, 4.1), (0.2, 0.15, 0.1))  # brow over each eye socket
     b.ell((0.56 * X, -0.42, 3.36), (0.28, 0.3, 0.24))  # cheeks / gill area
@@ -68,7 +72,8 @@ for X in (1, -1):
 body = b.to_mesh("DeepBodyMB")
 
 j = Meta("DeepJaw", res=0.018)
-j.ell((0, -0.32, 3.12), (0.74, 0.6, 0.26))
+j.ell((0, -0.45, 3.1), (0.8, 0.7, 0.27))          # v3: an angler's jutting lower jaw
+j.ell((0, -0.95, 3.16), (0.6, 0.26, 0.2))
 jaw = j.to_mesh("DeepJawMB")
 
 
@@ -145,11 +150,11 @@ for s, X in (("L", 1), ("R", -1)):
     o, _ = fan("Web" + s, pc + hdir * 0.05, hdir, wide, 0.38, 0.22, nS=4, nT=6, tip=0.75, thick=0.015)
     fins.append((o, "Hand_" + s, "web"))
 
-EYE_R = 0.26  # v2: a little smaller, set deeper (less toy)
+EYE_R = 0.2  # v3: smaller, set deeper
 EYES = []
 for X in (1, -1):
     ed = Vector((0.32 * X, -1, 0.08)).normalized()
-    EYES.append((Vector((0.44 * X, -0.62, 3.86)), X, ed))
+    EYES.append((Vector((0.42 * X, -0.8, 3.92)), X, ed))  # v3.1: on the face, not inside the flatter head
 eyes = [uv_sphere("Eye%d" % i, c, EYE_R, (14, 10)) for i, (c, X, d) in enumerate(EYES)]
 
 teeth = []
@@ -158,12 +163,19 @@ for k in range(14):
     yy = -0.87 + 0.25 * (xx / 0.42) ** 2  # v2: forward so they hang over the lip and show
     r = 0.022 + 0.01 * (k % 2)
     root = Vector((xx, yy, 3.3))
-    teeth.append((tube("Tooth", [root, root + Vector((0, -0.015, -0.08)), root + Vector((0, -0.03, -0.17 - 0.04 * (k % 2)))], [r, r * 0.5, 0.004], sides=4), "Head"))
-for k in range(8):
-    xx = -0.34 + 0.68 * k / 7
-    yy = -0.78 + 0.25 * (xx / 0.4) ** 2
-    root = Vector((xx, yy, 3.2))
-    teeth.append((tube("Tooth", [root, root + Vector((0, 0, 0.05)), root + Vector((0, -0.01, 0.09))], [0.018, 0.009, 0.003], sides=4), "Jaw"))
+    teeth.append((tube("Tooth", [root, root + Vector((0, 0.0, -0.1)), root + Vector((0, 0.03, -0.2 - 0.06 * (k % 2)))], [r, r * 0.5, 0.004], sides=4), "Head"))
+for k in range(16):  # v3: the angler's long lower fangs, standing up in front of the upper lip, curving back
+    xx = -0.62 + 1.24 * k / 15
+    yy = -1.12 + 0.5 * (xx / 0.62) ** 2
+    root = Vector((xx, yy, 3.28))
+    L = 0.22 + 0.16 * (1 - abs(xx) / 0.62) + 0.08 * (k % 3 == 0)
+    inw = Vector((-xx * 0.15, 0, 0))
+    teeth.append((tube("Fang", [root, root + Vector((0, -0.02, L * 0.5)) + inw * 0.5, root + Vector((0, 0.06, L)) + inw],
+                       [0.03, 0.018, 0.003], sides=5), "Jaw"))
+# v3: the angler lure: a thin stalk from the brow, curving forward, with a round bait bulb
+lure = tube("Lure", [Vector((0, -0.45, 4.18)), Vector((0, -0.55, 4.5)), Vector((0, -0.85, 4.68)), Vector((0, -1.12, 4.6))],
+            [0.04, 0.032, 0.025, 0.02], sides=6)
+bulb = uv_sphere("LureBulb", (0, -1.16, 4.52), 0.1, (10, 8))
 
 # kelp ribbons hanging off the shoulders and the head fin, barnacles on the back
 rng = np.random.default_rng(5)
@@ -224,10 +236,11 @@ tick("skin detail")
 # ================================================================== colour: calm + angry (same UVs)
 PAL = dict(
     # v2: less saturated, like a real fish/amphibian (sea-green back, olive sides, pale grey-cream belly)
-    calm=dict(back=(44, 86, 80), spot=(20, 40, 38), side=(90, 124, 108), belly=(186, 194, 172), fin=(168, 104, 86),
-              ray=(92, 46, 40), edge=(214, 170, 150), iris=(196, 150, 56), ring=(96, 62, 24)),
-    angry=dict(back=(72, 46, 100), spot=(34, 18, 54), side=(116, 84, 136), belly=(196, 180, 204), fin=(176, 52, 90),
-               ray=(96, 18, 50), edge=(232, 132, 160), iris=(206, 30, 24), ring=(86, 10, 10)),
+    # v3: deep water: dark blue-green back, grey-green sides, dull pale belly, glowing photophore dots
+    calm=dict(back=(30, 54, 58), spot=(12, 26, 28), side=(58, 84, 84), belly=(156, 164, 152), fin=(150, 112, 104),
+              ray=(70, 40, 38), edge=(190, 160, 150), iris=(120, 96, 40), ring=(40, 30, 14), photo=(170, 230, 220)),
+    angry=dict(back=(58, 30, 70), spot=(24, 10, 34), side=(96, 60, 110), belly=(176, 150, 180), fin=(160, 60, 90),
+               ray=(80, 16, 40), edge=(220, 120, 150), iris=(206, 30, 24), ring=(86, 10, 10), photo=(255, 120, 110)),
 )
 
 
@@ -244,6 +257,9 @@ def skin(o, pal):
     throat = smooth(-0.2, -0.6, N[:, 2]) * smooth(2.95, 3.2, z) * smooth(3.5, 3.3, z)
     c = mix(c, srgb(pal["belly"]), np.clip(belly + throat, 0, 1))
     c = c * (1 + 0.06 * noise3(P, 14.0)[:, None])
+    dots = smooth(0.42, 0.55, noise3(P * np.array([1, 1, 0.5]) + 9.0, 16.0)) * smooth(0.6, 0.1, np.abs(N[:, 2])) \
+        * smooth(1.6, 1.9, z) * smooth(3.0, 2.7, z)
+    c = mix(c, srgb(pal["photo"]), dots)  # photophores: rows of little light organs along the flanks
     rough = 0.34 + 0.18 * np.clip(sp, 0, 1) + 0.12 * belly + 0.08 * np.clip(n1, -1, 1)  # v2: wet but not glassy
     return np.clip(c, 0, 1), np.clip(rough, 0.12, 1)
 
@@ -263,7 +279,8 @@ def fin_paint(h, pal, uvs_axis):
     c = mix(np.tile(srgb(pal["fin"]), (len(P), 1)), srgb(pal["ray"]), ray * 0.8)
     c = mix(c, srgb(pal["edge"]), smooth(0.75, 0.98, s + 0.05 * n) * 0.7)
     c = c * (1 + 0.08 * n[:, None])
-    return np.clip(c, 0, 1), np.clip(0.28 + 0.1 * ray, 0, 1)
+    alpha = np.clip(0.38 + 0.5 * ray - 0.2 * smooth(0.8, 1.0, s), 0.15, 1)  # v3: thin see-through membrane, bony rays
+    return np.clip(c, 0, 1), np.clip(0.28 + 0.1 * ray, 0, 1), alpha
 
 
 his = []
@@ -273,8 +290,8 @@ for o in (body, jaw):
     if o is jaw:
         Pj, Nj = verts_np(o), normals_np(o)
         inside = smooth(0.2, 0.6, Nj[:, 2]) * smooth(3.2, 3.3, Pj[:, 2])
-        cc = mix(cc, srgb((120, 40, 52)), inside)
-        ca = mix(ca, srgb((100, 20, 40)), inside)
+        cc = mix(cc, srgb((34, 18, 22)), inside)  # v3.1: a deep-sea mouth is black inside
+        ca = mix(ca, srgb((44, 12, 24)), inside)
     paint(o, "Col", cc)
     paint(o, "ColA", ca)
     paint(o, "Rough", np.repeat(rr[:, None], 3, 1))
@@ -288,8 +305,9 @@ for o, bn, kind in fins:
     tipv = verts_np(o)[len(verts_np(o)) // 2]
     ax = tipv - root
     ax /= max(np.linalg.norm(ax), 1e-4)
-    cc, rr = fin_paint(hh, PAL["calm"], (root, ax))
-    ca, _ = fin_paint(hh, PAL["angry"], (root, ax))
+    cc, rr, al = fin_paint(hh, PAL["calm"], (root, ax))
+    ca, _, _ = fin_paint(hh, PAL["angry"], (root, ax))
+    paint(hh, "Alpha", np.repeat(al[:, None], 3, 1))
     paint(hh, "Col", cc)
     paint(hh, "ColA", ca)
     paint(hh, "Rough", np.repeat(rr[:, None], 3, 1))
@@ -313,16 +331,22 @@ def col_of(o, name="Col"):
 
 for i, (c, X, d) in enumerate(EYES):  # angry eye (red, slit) into ColA, then the calm gold eye into Col
     hh = hi_copy(eyes[i], 2)
-    eye_paint(hh, c, d, iris=PAL["angry"]["iris"], ring=PAL["angry"]["ring"], sclera=(40, 30, 24), iris_cos=0.3,
+    eye_paint(hh, c, d, iris=PAL["angry"]["iris"], ring=PAL["angry"]["ring"], sclera=(18, 14, 14), iris_cos=0.35,
               slit=0.1, pupil_cos=0.62)
     paint(hh, "ColA", col_of(hh))
-    eye_paint(hh, c, d, iris=PAL["calm"]["iris"], ring=PAL["calm"]["ring"], sclera=(40, 30, 24), iris_cos=0.3,
-              pupil_cos=0.84)  # v2: small pupil, gold iris shows
+    # v3: a big dark pupil with a green-silver reflective layer (tapetum) behind it, a thin bronze iris
+    eye_paint(hh, c, d, iris=PAL["calm"]["iris"], ring=PAL["calm"]["ring"], pupil=(52, 96, 88), sclera=(18, 20, 22),
+              iris_cos=0.42, pupil_cos=0.62)
     his.append(hh)
 for o, bn in teeth:
     hh = hi_copy(o, 1)
     paint_flat(hh, (236, 230, 210), 0.2)
     paint(hh, "ColA", np.tile(srgb((236, 230, 210)), (len(hh.data.vertices), 1)))
+    his.append(hh)
+for o, cl, ca_, r in ((lure, (40, 60, 62), (60, 34, 70), 0.3), (bulb, (190, 240, 230), (255, 140, 120), 0.1)):
+    hh = hi_copy(o, 1)
+    paint_flat(hh, cl, r)
+    paint(hh, "ColA", np.tile(srgb(ca_), (len(hh.data.vertices), 1)))
     his.append(hh)
 for o, bn in kelp:
     hh = hi_copy(o, 1)
@@ -348,9 +372,13 @@ for o, bn in hand_lo:
     decimate(o, 220)
 arm = armature(NAME, BONES)
 skin_auto(body_lo, arm, exclude=("Root", "Jaw", "Fin_L", "Fin_R"))
-rig_list = [(jaw_lo, "Jaw"), (eyes[0], "Head"), (eyes[1], "Head")] + [(o, bn) for o, bn, k in fins] + hand_lo + teeth + kelp + barn
+rig_list = [(jaw_lo, "Jaw"), (eyes[0], "Head"), (eyes[1], "Head"), (lure, "Head"), (bulb, "Head")] + [(o, bn) for o, bn, k in fins] + hand_lo + teeth + kelp + barn
+fin_objs = [o for o, bn, k in fins]
 for o, bn in rig_list:
     skin_rigid(o, arm, bn)
+    if o in fin_objs:  # tagged so the fins can be split off into their own see-through mesh after the bake
+        g = o.vertex_groups.new(name="IsFin")
+        g.add(list(range(len(o.data.vertices))), 1.0, "REPLACE")
     select_only(o)
     bpy.ops.object.shade_smooth()
 lo = join([body_lo] + [o for o, _ in rig_list], NAME)
@@ -364,16 +392,37 @@ bake_set(lo, his, base, TEX, 1024, ext=0.04, ray=0.1)
 # the angry colour map: same UVs, ColA, same AO
 aimg = bake(lo, his, "EMIT", 1024, base + "_ColA_full.png", attr="ColA", samples=2, extrusion=0.04, ray=0.1, colorspace="sRGB")
 ao = img_np(bpy.data.images.load(base + "_AO_full.png"))[:, :, :1]
+for hh in his:  # everything but the fins is opaque
+    if "Alpha" not in hh.data.color_attributes:
+        paint(hh, "Alpha", np.ones((len(hh.data.vertices), 3)))
+alimg = bake(lo, his, "EMIT", 1024, base + "_Alpha_full.png", attr="Alpha", samples=2, extrusion=0.04, ray=0.1)
+alpha = img_np(alimg)[:, :, :1]
 save_np(img_np(aimg)[:, :, :3] * (0.55 + 0.45 * np.clip(ao, 0, 1)), base + "_Angry.png", TEX, "sRGB")
+for k in ("_Color.png", "_Angry.png"):  # v3: RGBA maps: the fin membranes are see-through
+    im = img_np(bpy.data.images.load(base + k))
+    save_np(np.concatenate([im[:, :, :3], alpha], 2), base + k, TEX, "sRGB")
+# split the fins into their own mesh (DeeplingFins: BlenderModels cuts it out by alpha)
+select_only(lo)
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_all(action="DESELECT")
+lo.vertex_groups.active_index = lo.vertex_groups["IsFin"].index
+bpy.ops.object.vertex_group_select()
+bpy.ops.mesh.separate(type="SELECTED")
+bpy.ops.object.mode_set(mode="OBJECT")
+fins_lo = [o for o in bpy.context.selected_objects if o is not lo][0]
+fins_lo.name = "DeeplingFins"
+for o in (lo, fins_lo):
+    o.vertex_groups.remove(o.vertex_groups["IsFin"])
 fbx_material(lo, base, NAME)
-export_fbx([lo], arm, os.path.join(OUT, NAME + ".fbx"))
-write_manifest(os.path.join(REPO, "art", "blender", "DeeplingReal.json"), NAME, [lo], BONES,
-               dict(version="realism-5", script="art/blender/scripts/real/deepling.py (+ rlib.py, rdetail.py)",
+export_fbx([lo, fins_lo], arm, os.path.join(OUT, NAME + ".fbx"))
+write_manifest(os.path.join(REPO, "art", "blender", "DeeplingReal.json"), NAME, [lo, fins_lo], BONES,
+               dict(version="realism-6 (v3)", script="art/blender/scripts/real/deepling.py (+ rlib.py, rdetail.py)",
                     unweighted_verts=bad, texture=TEX, maps=["Deepling_Color.png (calm)", "Deepling_Angry.png (attacking)"],
                     size_studs=[round(v, 2) for v in lo.dimensions]))
 for hh in his:
     hh.hide_render = True
 pbr_preview_material(lo, base)
+pbr_preview_material(fins_lo, base)
 preview(os.path.join(OUT, "deep_lo_34.png"), (0, 0, 2.3), 8)
 preview(os.path.join(OUT, "deep_lo_head.png"), (0, -0.4, 3.6), 3.2, direction=(-0.5, -1, 0.15))
 nt = lo.data.materials[0].node_tree

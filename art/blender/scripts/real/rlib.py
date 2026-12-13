@@ -408,6 +408,11 @@ def fbxspace(v):
 def preview(path, target, dist, direction=(-0.62, -0.78, 0.32), size=640, lens=50, sun=(48, 0, -35), sky=(0.5, 0.75, 1.0)):
     sc = bpy.context.scene
     sc.render.engine = "BLENDER_EEVEE"
+    if os.environ.get("RLIB_CYCLES"):  # realism-6: EEVEE can't get a GPU context while other Blenders bake
+        sc.render.engine = "CYCLES"
+        sc.cycles.device = "CPU"
+        sc.cycles.samples = 24
+        sc.cycles.use_denoising = False
     sc.render.resolution_x = sc.render.resolution_y = size
     sc.view_settings.view_transform = "Standard"
     if "PSun" not in bpy.data.objects:

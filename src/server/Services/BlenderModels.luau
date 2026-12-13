@@ -56,7 +56,7 @@ local function prepare(name: string, def: any, container: Instance): Model?
 					end
 				end
 				local sa = look:Clone()
-				if string.find(d.Name, "Fur") then
+				if string.find(d.Name, "Fur") or string.find(d.Name, "Fins") then
 					sa.AlphaMode = Enum.AlphaMode.Transparency -- fur cards (realism-2): the colour map's alpha cuts the tufts out
 				end
 				sa.Parent = d

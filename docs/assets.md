@@ -546,3 +546,11 @@ Realism pass 5 (a/realism-5), all made by us in Blender, uploaded via Open Cloud
 - Soggy sargassum clump (alpha cards, 340 tris; soggy_bits.py): model 87135271039774 (mesh 115989062993972), colour 134739214373886.
 - Soggy barnacle crust (acorn barnacles + mussels, 906 tris; soggy_bits.py): model 88689469751014 (mesh 122554624760525), colour 130806565536390 / normal 73554947538514 / rough 137224176692461.
 - Soggy weapons (soggy_weapons.py): Oar model 137676724978798 (mesh 115342860624254, 406 tris) maps 80625179404337 / 79104364136447 / 73899496254659; Pipe model 124272359629924 (mesh 114008655942879, 400 tris) maps 94131106797604 / 132642678488414 / 90728295683727; Anchor model 110687000992463 (mesh 95835024558534, 1066 tris) maps 80720683928220 / 140139302710648 / 80311895527304.
+
+### realism-6 (A-AI, a/realism-6, 2026-12-12) - own Blender work, not uploaded yet (queue: C:\Users\glory\Documents\SunnyBayUploads\pending.txt)
+- Gator v2 (gator.py + gator_grade.py): American alligator, broad U snout, matte off-white teeth, 1536 maps.
+- Deepling v3 (deepling.py): anglerfish jaw + lure, smaller wet eyes, photophores; meshes Deepling 6216 + DeeplingFins 2168 tris (alpha fins), 1024 maps incl. angry.
+- SoggyBody (soggy_body.py): 15 R15 part meshes (~9.5k tris), soaked shirt/jeans, wrinkled skin, wet hair; SoggyBody.json manifest.
+- Sargassum v2 (soggy_bits.py): flat wet strands over a dome.
+- Big Mardi (bigmardi.py): Nile monitor + paper parade-float dragon head, deck, tinsel, propane tank, smoke machine, beads; rigged (quad + Jaw + Shell + Tail1-5).
+- Scorchbill (scorchbill.py): great blue heron neck/head/bill + iguana body and wings with claws, feathers; rigged (wings as front legs, Jaw = lower bill, Tail1-4).
