@@ -27,8 +27,22 @@ local function alive(c: Ctx): boolean
 	return c.folder.Parent ~= nil
 end
 
+-- What the opening's tsunami does to a part when it reaches it (CineOpening "What the wave hits"): the builders below
+-- set the kind while they build a thing (Palm, Tree, Pole, House, Strong, Fixed), part() stamps it with a group id.
+local waveKind: string? = nil
+local waveId = 0
+local function waveTag(kind: string?)
+	waveKind = kind
+	if kind then
+		waveId += 1
+	end
+end
 local function part(c: Ctx, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?, shape: Enum.PartType?): Part
 	local p = Instance.new("Part")
+	if waveKind then
+		p:SetAttribute("WaveKind", waveKind)
+		p:SetAttribute("WaveId", waveId)
+	end
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanQuery = true -- the movie camera's focus ray finds it (cinema); nothing else queries the set
@@ -609,6 +623,7 @@ end
 local function car(c: Ctx, color: Color3, kind: number?): Model
 	local m = Instance.new("Model")
 	m.Name = "Car"
+	m:SetAttribute("WaveKind", "Car")
 	local look = Config.CUTSCENE_CARS[((kind or 1) - 1) % #Config.CUTSCENE_CARS + 1]
 	local body = look and mesh(look.Mesh, look.Texture)
 	if body then -- a Studio AI car (front = -z, wheels on the ground)
@@ -646,6 +661,7 @@ local function carAt(c: Ctx, m: Model, x: number, z: number, ry: number)
 end
 
 local function palm(c: Ctx, x: number, y: number, z: number, seed: number)
+	waveTag("Palm")
 	local rng = Random.new(seed)
 	local base = SC(c, x, y, z) * CFrame.Angles(rng:NextNumber(-0.08, 0.08), rng:NextNumber(0, 6.28), rng:NextNumber(-0.08, 0.08))
 	part(c, V(0.9, 13, 0.9), base * CFrame.new(0, 6.5, 0), Color3.fromRGB(150, 110, 70), Enum.Material.Wood)
@@ -656,13 +672,16 @@ local function palm(c: Ctx, x: number, y: number, z: number, seed: number)
 	for i = 1, 3 do
 		part(c, V(0.8, 0.8, 0.8), crown * CFrame.Angles(0, i * 2.1, 0) * CFrame.new(0, -0.5, -0.6), Color3.fromRGB(120, 85, 45), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 	end
+	waveTag(nil)
 end
 
 local function lamp(c: Ctx, x: number, y: number, z: number, armX: number)
+	waveTag("Pole")
 	local metal = Color3.fromRGB(70, 90, 110)
 	box(c, V(0.4, 12, 0.4), x, y + 6, z, metal, Enum.Material.Metal)
 	box(c, V(math.abs(armX), 0.3, 0.3), x + armX / 2, y + 12, z, metal, Enum.Material.Metal)
 	box(c, V(1.4, 0.6, 0.9), x + armX, y + 11.7, z, Color3.fromRGB(255, 245, 210))
+	waveTag(nil)
 end
 
 -- A shop on Palm Street: side = 1 (right of the street) or -1, its front on the sidewalk (|x| = 12).
@@ -680,6 +699,7 @@ end
 -- base, a framed shop window, a glass door, a striped awning, its sign, a cornice and a flower box; plus what that
 -- shop has outside (surfboards, a giant cone, an OPEN light, a fish sign).
 local function shop(c: Ctx, side: number, z: number, wall: Color3, awning: Color3, name: string)
+	waveTag("Strong")
 	local fx = side * 11.9 -- the front wall
 	local out = -side -- towards the street
 	box(c, V(16, 20, 16), side * 20, 10, z, wall, Enum.Material.Plaster) -- two storeys: the shop, a flat above
@@ -724,11 +744,13 @@ local function shop(c: Ctx, side: number, z: number, wall: Color3, awning: Color
 	elseif name == "BAIT & TACKLE" then
 		box(c, V(1.6, 1.2, 2.2), fx + out * 1.2, 1.1, z + 9, Color3.fromRGB(240, 240, 235), Enum.Material.Plastic) -- cooler
 	end
+	waveTag(nil)
 end
 
 -- A house on Palm Street (side = 1 right, -1 left): front door to the street, porch, path; hedges (or a white picket
 -- fence) along the sidewalk with a gap at the path.
 local function house(c: Ctx, side: number, z: number, wall: Color3, roofCol: Color3, picket: boolean?)
+	waveTag(if picket then "Strong" else "House") -- your home stands (Mom is on its porch); the rest wash away
 	local cx = side * 25
 	local out = -side
 	box(c, V(14, 10, 14), cx, 5, z, wall, Enum.Material.Plaster)
@@ -765,10 +787,12 @@ local function house(c: Ctx, side: number, z: number, wall: Color3, roofCol: Col
 			box(c, V(1.4, 2.4, len), side * 12.6, 1.2, mid, Color3.fromRGB(60, 140, 60), Enum.Material.Grass)
 		end
 	end
+	waveTag(nil)
 end
 
 -- A plain cottage on a back street (front door to -z, toward the sea).
 local function cottage(c: Ctx, x: number, z: number, wall: Color3, roofCol: Color3)
+	waveTag("House")
 	box(c, V(12, 9, 11), x, 4.5, z, wall, Enum.Material.Plaster)
 	box(c, V(1.4, 3.5, 1.4), x + 3, 13.5, z + 2, Color3.fromRGB(170, 95, 75), Enum.Material.Brick) -- chimney
 	part(c, V(9.2, 9.2, 11.8), SC(c, x, 9, z) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, math.rad(45)), roofCol, Enum.Material.RoofShingles)
@@ -776,11 +800,14 @@ local function cottage(c: Ctx, x: number, z: number, wall: Color3, roofCol: Colo
 	for _, dx in { -3.6, 3.6 } do
 		box(c, V(2.6, 2.6, 0.3), x + dx, 5, z - 5.6, GLASS, Enum.Material.Glass)
 	end
+	waveTag(nil)
 end
 
 local function tree(c: Ctx, x: number, z: number, size: number)
+	waveTag("Tree")
 	box(c, V(1, size * 0.8, 1), x, size * 0.4, z, Color3.fromRGB(120, 85, 55), Enum.Material.Wood)
 	box(c, V(size, size * 0.85, size), x, size * 0.95, z, Color3.fromRGB(80, 165, 75), Enum.Material.Grass, nil, Enum.PartType.Ball)
+	waveTag(nil)
 end
 
 -- Sunny Bay before the flood: Palm Street running down to the beach walk, the beach and the sea (stage -z); shops at
@@ -882,6 +909,7 @@ local function town(c: Ctx): number
 	for _, side in { -1, 1 } do
 		for i, x in { 40, 62, 84, 106, 128, 150, 172, 194 } do
 			local h = if i == 3 and side == -1 then 38 else rng:NextNumber(16, 26) -- 2-3 storeys
+			waveTag("Strong") -- concrete shore buildings stand; the sea bursts through their windows
 			box(c, V(19, h, 14), side * x, h / 2, -3, fronts[rng:NextInteger(1, #fronts)], Enum.Material.Plaster)
 			box(c, V(19.4, 0.6, 14.4), side * x, h + 0.3, -3, trims[rng:NextInteger(1, #trims)])
 			for y = 3.5, h - 3, 5 do
@@ -895,6 +923,7 @@ local function town(c: Ctx): number
 			sign(c, V(11, 1.8, 0.3), CFrame.lookAt(S(c, side * x, 10, -10.4), S(c, side * x, 10, -40)), WHITE, label, awn)
 		end
 	end
+	waveTag(nil)
 	box(c, V(1400, 1, 3), 0, 0, -10.5, Color3.fromRGB(215, 212, 205), Enum.Material.Concrete) -- the shore road's sidewalk
 	-- back streets: rows of cottages and garden trees behind Palm Street
 	for _, side in { -1, 1 } do
@@ -942,6 +971,7 @@ local function town(c: Ctx): number
 	end
 	box(c, V(1.6, 1.6, 1.6), 20, -0.4, -60, Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic, nil, Enum.PartType.Ball) -- beach ball
 	-- the fishing pier: wooden deck on posts out over the water
+	waveTag("Fixed")
 	box(c, V(8, 0.6, 90), 95, 1.2, -95, Color3.fromRGB(170, 125, 85), Enum.Material.WoodPlanks)
 	for z = -55, -135, -10 do
 		for _, dx in { -3.6, 3.6 } do
@@ -952,6 +982,7 @@ local function town(c: Ctx): number
 	for _, dx in { -3.6, 3.6 } do
 		box(c, V(0.25, 0.25, 90), 95 + dx, 3.8, -95, WHITE)
 	end
+	waveTag(nil)
 	box(c, V(2, 1.2, 2), -12, -0.6, -60, Color3.fromRGB(230, 205, 140), Enum.Material.Sand)
 	box(c, V(0.9, 1, 0.9), -12, 0.5, -60, Color3.fromRGB(230, 205, 140), Enum.Material.Sand)
 	-- out at sea: a sailboat
@@ -1639,6 +1670,94 @@ builders.Raft = function(c)
 		end
 	end)
 	TweenService:Create(pos, TweenInfo.new(math.max(mark(c, 2) - 0.3, 1), Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = CFrame.lookAt(stop, stop + fwd) }):Play()
+	-- Glowjaw glimpse (the boss 2026-12-13: "add the glow jaw in water too in intro"): shown, not told. No caption, no
+	-- name: its red lure and dark shape slide under the surface between your raft and Lou's boat, then sink away
+	-- (Config.STORY_GLOWJAW_GLIMPSE). Film only: nothing in gameplay starts, nothing can hurt you.
+	local GJ = Config.STORY_GLOWJAW_GLIMPSE
+	local gjHead: MeshPart?, gjSeg: MeshPart? = nil, nil
+	task.spawn(function()
+		local AS = game:GetService("AssetService")
+		for i, look in { Config.NIGHT_HUNTER_HEAD, (Config :: any).NIGHT_HUNTER_BODY } do
+			if look and look.Mesh ~= "" then
+				local ok, mesh = pcall(function()
+					return AS:CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+				end)
+				if ok and mesh then
+					mesh.TextureID = look.Texture
+					mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch, mesh.CastShadow = true, false, false, false, false
+					if i == 1 then
+						mesh.Size = look.Size
+						gjHead = mesh
+					else
+						gjSeg = mesh
+					end
+				end
+			end
+		end
+	end)
+	local function glimpse()
+		if not alive(c) or not GJ then
+			return
+		end
+		local m = Instance.new("Model")
+		m.Name = "GlowjawGlimpse"
+		local function bit(template: MeshPart?, size: Vector3, col: Color3): BasePart
+			local b: BasePart = if template then template:Clone() else part(c, size, CFrame.new(), col)
+			if not template then
+				(b :: Part).Shape = Enum.PartType.Ball
+			end
+			b.Size = size
+			b.Anchored, b.CanCollide, b.CanQuery, b.CanTouch, b.CastShadow = true, false, false, false, false
+			b.Parent = m
+			return b
+		end
+		local navy = Color3.fromRGB(25, 35, 80)
+		local head = bit(gjHead, Config.NIGHT_HUNTER_HEAD.Size, navy)
+		local segs: { BasePart } = {}
+		for i = 1, GJ.Segments do
+			local w = 3.4 - i * 0.35
+			table.insert(segs, bit(gjSeg, V(w, w * 0.8, 3), navy))
+		end
+		local lure = part(c, V(GJ.LureSize, GJ.LureSize, GJ.LureSize), CFrame.new(), GJ.LureColor, Enum.Material.Neon)
+		lure.Shape = Enum.PartType.Ball
+		lure.Parent = m
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness = GJ.LureColor, 24, 6
+		light.Parent = lure
+		m.Parent = c.folder
+		-- the path, in stage space: alongside your raft's edge, toward where Lou's boat is heading
+		local a = side * (edge + GJ.Out) - fwd * GJ.Length * GJ.Back
+		local b = side * (edge + GJ.Out) + fwd * GJ.Length * (1 - GJ.Back)
+		local t0 = os.clock()
+		CineSound.Play("Drips", 0.4, 0.6)
+		local conn: RBXScriptConnection
+		conn = RunService.RenderStepped:Connect(function()
+			local e = os.clock() - t0
+			if not alive(c) or e > GJ.Seconds then
+				conn:Disconnect()
+				m:Destroy()
+				return
+			end
+			local k = e / GJ.Seconds
+			local sink = math.clamp((k - 0.65) / 0.35, 0, 1) -- the last third: it sinks away
+			local depth = GJ.Depth + sink * sink * 8
+			local function at(t: number): CFrame
+				local p = a:Lerp(b, math.clamp(t, 0, 1)) + side * math.sin(t * 9) * 1.2 + V(0, sea - depth, 0)
+				local q = a:Lerp(b, math.clamp(t + 0.01, 0, 1)) + side * math.sin((t + 0.01) * 9) * 1.2 + V(0, sea - depth, 0)
+				return c.stage * CFrame.lookAt(p, q + (b - a).Unit * 0.01)
+			end
+			local hcf = at(k)
+			head.CFrame = hcf * CFrame.new(Config.NIGHT_HUNTER_HEAD.Offset)
+			local step = 2.6 / (b - a).Magnitude
+			for i, sg in segs do
+				sg.CFrame = at(k - i * step)
+			end
+			lure.CFrame = hcf * CFrame.new(0, 2.6, -1.8)
+			local fade = 1 - sink
+			lure.Transparency = 1 - fade * (0.75 + math.sin(e * 12) * 0.25)
+			light.Brightness = 6 * fade
+		end)
+	end
 	-- Shot 2: the rescuer walks back, lifts you, swings and throws you over onto your raft.
 	after(c, throwAt, function()
 		local d0 = driverAt
@@ -1655,9 +1774,77 @@ builders.Raft = function(c)
 				w:Disconnect()
 			end
 		end)
+		-- From the moment Lou picks you up, the film is YOUR eyes (the boss 2026-12-13: "when the dude throws the person
+		-- on the raft, he isn't able to see his body doing the animation as he leaves"): his face as he lifts you, the
+		-- sky tumbling as you fly, the jolt of the planks, then your head lolls toward his boat leaving. Your body is
+		-- never on screen while it goes limp, flies or flops.
+		local landAt: number? = nil
+		local land = S(c, 0, deck + 0.6, 0)
+		local function startPov()
+			local camV = c.folder:FindFirstChild("CineCam") :: CFrameValue? or Instance.new("CFrameValue")
+			camV.Name = "CineCam"
+			camV.Parent = c.folder
+			local fovV = c.folder:FindFirstChild("CineFov") :: NumberValue? or Instance.new("NumberValue")
+			fovV.Name = "CineFov"
+			fovV.Value = 70
+			fovV.Parent = c.folder
+			local head = me and me:FindFirstChild("Head") :: BasePart?
+			if not head then
+				return
+			end
+			local up = c.stage.UpVector
+			local look = head.CFrame.LookVector
+			local t0 = os.clock()
+			local pov: RBXScriptConnection
+			pov = RunService.RenderStepped:Connect(function()
+				if not alive(c) or not head.Parent then
+					pov:Disconnect()
+					return
+				end
+				for _, d in (me :: Model):GetDescendants() do
+					if d:IsA("BasePart") or d:IsA("Decal") then
+						(d :: any).LocalTransparencyModifier = 1 -- your own body never shows in your eyes
+					end
+				end
+				local eye = head.Position + up * 0.4
+				local want: Vector3
+				local roll = 0
+				if phase == "Carried" then
+					-- held across his arms: looking up past his chin at the storm-washed sky
+					local dh = driver and driver:FindFirstChild("Head") :: BasePart?
+					want = if dh then (dh.Position + up * 3 - eye).Unit else up
+					roll = math.sin((os.clock() - t0) * 3) * 0.04
+				elseif phase == "Flying" then
+					-- thrown: the sky wheels over, the raft swings up under you
+					local k = math.clamp((os.clock() - t0 - 1.3) / 1.05, 0, 1)
+					want = up:Lerp((land - eye).Unit, k * k)
+					roll = math.sin(k * math.pi) * 0.9
+				else
+					-- landed on your back: a hard jolt, a moment of sky, then your head rolls toward his boat leaving
+					local e = os.clock() - (landAt or os.clock())
+					-- then you prop up on your elbows, so your eyes clear the deck and see the sea (and what's in it)
+					local s = math.clamp((e - 0.9) / 1.2, 0, 1)
+					eye += up * 2.6 * s * s * (3 - 2 * s)
+					local boatAt = (c.stage * pos.Value).Position + up * 2
+					local toBoat = (boatAt - eye).Unit
+					local w = math.clamp((e - 0.7) / 1.3, 0, 1)
+					want = up:Lerp(toBoat, w * w * (3 - 2 * w))
+					local jolt = math.exp(-e * 7) * 0.12
+					roll = math.sin(e * 31) * jolt
+					fovV.Value = 68 - math.min(e, 3) * 3
+				end
+				look = look:Lerp(want, 0.25)
+				if look.Magnitude < 1e-3 then
+					look = up
+				end
+				camV.Value = CFrame.lookAt(eye, eye + look) * CFrame.Angles(0, 0, roll)
+			end)
+			c.folder:SetAttribute("CineCamOn", true)
+		end
 		after(c, throwAt + 0.9, function()
 			phase = "Carried"
 			limp(me) -- out cold: arms and head hang over his arms
+			startPov()
 			if driver then
 				play(driver, "Idle", true)
 			end
@@ -1681,33 +1868,11 @@ builders.Raft = function(c)
 				return
 			end
 			local from = mr.CFrame
-			local land = S(c, 0, deck + 0.6, 0)
 			local look = c.stage:VectorToWorldSpace(V(0, 0, -1))
 			local endCf = CFrame.lookAt(land, land + look) * LIE
 			local tf = os.clock()
 			local fly = 1.05
-			-- the camera on the raft deck, low, follows you through the air (the set drives it for this beat)
-			local camV = c.folder:FindFirstChild("CineCam") :: CFrameValue? or Instance.new("CFrameValue")
-			camV.Name = "CineCam"
-			camV.Parent = c.folder
-			local fovV = c.folder:FindFirstChild("CineFov") :: NumberValue? or Instance.new("NumberValue")
-			fovV.Name = "CineFov"
-			fovV.Value = 55
-			fovV.Parent = c.folder
-			local camAt = land + c.stage:VectorToWorldSpace(side * -6 + V(0, 8.5, 0) + fwd * 7) -- high enough to clear the raft's boxes
-			camV.Value = CFrame.lookAt(camAt, mr.Position)
-			c.folder:SetAttribute("CineCamOn", true)
 			CineSound.Play("Cloth", 1, 0.9)
-			local follow: RBXScriptConnection
-			follow = RunService.RenderStepped:Connect(function()
-				if not alive(c) or not c.folder:GetAttribute("CineCamOn") then
-					follow:Disconnect()
-					return
-				end
-				if phase == "Flying" then
-					camV.Value = camV.Value:Lerp(CFrame.lookAt(camAt, mr.Position), 0.35)
-				end
-			end)
 			local f: RBXScriptConnection
 			f = RunService.RenderStepped:Connect(function()
 				if not alive(c) then
@@ -1716,56 +1881,19 @@ builders.Raft = function(c)
 				end
 				local a = math.min(1, (os.clock() - tf) / fly)
 				local p = from.Position:Lerp(land, a) + V(0, math.sin(a * math.pi) * 7, 0)
-				-- a lazy tumble in the air, settling flat for the landing
 				local spin = CFrame.Angles(math.sin(a * math.pi) * 1.2, 0, math.sin(a * math.pi) * 0.6)
 				mr.CFrame = from.Rotation:Lerp(endCf.Rotation, a) * spin + p
 				if a >= 1 then
 					f:Disconnect()
 					mr.CFrame = endCf
 					phase = "Landed"
-					-- a hard landing: the body bounces once on the planks and the limbs flop down after it
-					TweenService:Create(mr, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = endCf + V(0, 0.45, 0) }):Play()
-					task.delay(0.16, function()
-						if mr.Parent then
-							TweenService:Create(mr, TweenInfo.new(0.2, Enum.EasingStyle.Bounce), { CFrame = endCf }):Play()
-						end
-					end)
+					landAt = os.clock()
 					require(script.Parent:WaitForChild("Audio")).Play("Hammer", land, 0.35) -- wood
 					CineSound.Play("WetFall", 1)
 					CineSound.Play("Thunk", 0.5, 1.3)
 					CineSound.Loop("Drips", 0.6, 0.3)
 					task.delay(0.9, CineSound.Play, "BreathCalm", 0.35, 0.8) -- one slow breath out: alive, out cold
-					-- a first-person beat: your eyes for a moment, the sky jolting, then they close
-					local head = me and me:FindFirstChild("Head") :: BasePart?
-					if head then
-						local t1 = os.clock()
-						for _, d in (me :: Model):GetDescendants() do
-							if d:IsA("BasePart") or d:IsA("Decal") then
-								(d :: any).LocalTransparencyModifier = 1 -- your own hair and hat never block your eyes
-							end
-						end
-						local pov: RBXScriptConnection
-						pov = RunService.RenderStepped:Connect(function()
-							local e = os.clock() - t1
-							if not alive(c) or e > 1.1 then
-								pov:Disconnect()
-								c.folder:SetAttribute("CineCamOn", nil)
-								if me then
-									for _, d in me:GetDescendants() do
-										if d:IsA("BasePart") or d:IsA("Decal") then
-											(d :: any).LocalTransparencyModifier = 0
-										end
-									end
-								end
-								return
-							end
-							local jolt = math.exp(-e * 7) * 0.12
-							local sky = head.Position + c.stage.UpVector * 10 + c.stage:VectorToWorldSpace(fwd) * 3
-							camV.Value = CFrame.lookAt(head.Position + c.stage.UpVector * 0.9, sky)
-								* CFrame.Angles(math.sin(e * 40) * jolt, 0, math.sin(e * 31) * jolt)
-							fovV.Value = 70 - e * 6
-						end)
-					end
+					task.delay(if GJ then GJ.After else 1.9, glimpse) -- as your head rolls toward Lou's boat, something glows under the water
 				end
 			end)
 		end)

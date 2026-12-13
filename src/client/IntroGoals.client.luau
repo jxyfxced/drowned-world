@@ -1,11 +1,14 @@
 --!strict
--- Goals card (A-AI 2026-12-09; brother A's 99 Nights screenshots: after its opening, a black screen fades in
--- "Survive 99 Nights", then "Finding the missing children will help"). Ours shows Config.INTRO_GOALS the same way
--- right after the opening movie ends (Cutscene.client sets player attribute "IntroDone"). Tap to close.
+-- Goals card (A-AI 2026-12-09; brother A's 99 Nights screenshots: a black screen fades in "Survive 99 Nights").
+-- Start of a run (the boss 2026-12-13: "the countdown fades the screen black"): the dome's last seconds darken the
+-- screen (server player attribute "SailBlack" = the server time it is fully black, the same for the whole boat), the
+-- card (Config.INTRO_GOALS) shows on the black, and the black holds until the film (or the wake-up) is on screen.
+-- No moving and no menus meanwhile (controls off, touch controls hidden, the black catches every tap).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local GuiService = game:GetService("GuiService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
@@ -17,7 +20,7 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "IntroGoals"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
-gui.DisplayOrder = 60
+gui.DisplayOrder = 1000 -- over every HUD and menu
 gui.Enabled = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
@@ -61,7 +64,11 @@ local function close()
 	end)
 	back:SetAttribute("Open", nil)
 end
-back.Activated:Connect(close)
+back.Activated:Connect(function()
+	if not back:GetAttribute("Sail") then -- never during the start-of-run black: under it is the Dock
+		close()
+	end
+end)
 
 local function line(text: string, size: number, order: number): TextLabel
 	local l = Instance.new("TextLabel")
@@ -81,7 +88,7 @@ local function line(text: string, size: number, order: number): TextLabel
 	return l
 end
 
-local function show()
+local function show(fadeIn: number?, gap: number?)
 	token += 1
 	local my = token
 	for _, l in list:GetChildren() do
@@ -96,16 +103,25 @@ local function show()
 			table.insert(labels, line(g.Sub, 0.11, i * 2 + 1))
 		end
 	end
-	back.BackgroundTransparency = 0
+	back.BackgroundTransparency = if fadeIn then 1 else 0
 	back:SetAttribute("Open", true)
 	gui.Enabled = true
+	if fadeIn then
+		TweenService:Create(back, TweenInfo.new(fadeIn, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { BackgroundTransparency = 0 }):Play()
+	end
 	task.spawn(function()
+		if fadeIn then
+			task.wait(fadeIn)
+		end
 		for _, l in labels do
-			task.wait(0.9)
+			task.wait(gap or 0.9)
 			if token ~= my then
 				return
 			end
 			TweenService:Create(l, TweenInfo.new(0.8), { TextTransparency = 0 }):Play()
+		end
+		if back:GetAttribute("Sail") then
+			return -- the start-of-run black closes itself (below)
 		end
 		task.wait(Config.INTRO_GOALS_SECONDS)
 		if token == my then
@@ -114,8 +130,60 @@ local function show()
 	end)
 end
 
-player:GetAttributeChangedSignal("IntroDone"):Connect(function()
-	if player:GetAttribute("IntroDone") then
-		show()
+-- Start of a run: fade with the countdown, the card on black, hold until the run is on screen.
+local controls: any = nil
+pcall(function()
+	controls = (require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")) :: any):GetControls()
+end)
+local function lockInput(on: boolean)
+	if controls then
+		pcall(function()
+			if on then
+				controls:Disable()
+			else
+				controls:Enable()
+			end
+		end)
 	end
+	GuiService.TouchControlsEnabled = not on
+	if on then
+		GuiService.SelectedObject = nil
+	end
+end
+local sailing = 0
+player:GetAttributeChangedSignal("SailBlack"):Connect(function()
+	local black = player:GetAttribute("SailBlack")
+	if typeof(black) ~= "number" then
+		return
+	end
+	sailing += 1
+	local mine = sailing
+	local C = Config.INTRO_CARD
+	back:SetAttribute("Sail", true)
+	lockInput(true)
+	show(math.clamp(black - workspace:GetServerTimeNow(), 0.2, C.FadeAt), C.Lines)
+	task.spawn(function()
+		local t0 = os.clock()
+		local cardEnd = t0 + math.max(black - workspace:GetServerTimeNow(), 0) + C.Seconds
+		-- hold: the card's time, then until the film is on screen, or you are off the Dock and the wake-up's own
+		-- black cover has taken over (no film on a later run); never past Timeout
+		while os.clock() - t0 < C.Timeout and sailing == mine do
+			local now = os.clock()
+			if now >= cardEnd then
+				if player:GetAttribute("InCutscene") ~= nil then
+					break
+				end
+				if player:GetAttribute("InLobby") == false and now >= cardEnd + 2.5 then
+					break
+				end
+			end
+			task.wait(0.05)
+		end
+		if sailing ~= mine then
+			return
+		end
+		back:SetAttribute("Sail", nil)
+		lockInput(false)
+		close()
+	end)
 end)

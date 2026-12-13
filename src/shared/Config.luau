@@ -3042,6 +3042,11 @@ local Config = {
 		},
 	},
 	STORY_BOARD_SECONDS = 14, -- the Dock's "what happened" board closes by itself this long after its panels are in
+	-- Start of a run (the boss 2026-12-13: "the countdown fades the screen black"): the dome's last FadeAt seconds
+	-- darken the screen, fully black at 0; the Survive card (INTRO_GOALS) shows on the black for Seconds; the film
+	-- starts as it ends. The black holds until the film (or the wake-up) is on screen, at most Timeout seconds.
+	-- Lines = seconds between the card's lines. No moving and no menus while it is black.
+	INTRO_CARD = { FadeAt = 2, Seconds = 3, Lines = 0.35, Timeout = 20 },
 	INTRO_GOALS_SECONDS = 3, -- how long the card stays (tap to skip; was 6.5, brother A 2026-12-12: shorter scenes)
 	GAME_TITLE = "100 Days in Sunny Bay", -- the game's name (brother A, 2026-12-09); shown as the intro's title card. Roblox page name = brothers at publish.
 	GAME_TITLE_TAGLINE = "Day 1", -- small line above the title card
@@ -3092,8 +3097,8 @@ local Config = {
 			{ Id = "Recede", T = 4, Line = "joe_run", Speaker = "Grandpa Joe", Text = "That ain't right... Kid! RUN!", Say = "Lord. That ain't right. ... Kid! RUN!", SayAt = 0.7 }, -- music cuts out before his line
 			{ Id = "Turn", T = 2, Line = "you_mom", Speaker = "You", Text = "Mom?!", SayAt = 0.7 }, -- close on your face
 			{ Id = "Run", T = 4, Line = "mom_run", Speaker = "Mom", Cast = "MomHome", Text = "Baby! Don't look back! Don't-", SayAt = 1.6 }, -- your eyes: sprinting; she runs barefoot toward you
-			{ Id = "Back", T = 2.5 }, -- your eyes: a look back over your shoulder at the wall of water
-			{ Id = "Gate", T = 2.6, Line = "mom_hand", Speaker = "Mom", Cast = "MomHome", Text = "Take my hand! I got you, I got y-", SayAt = 0.3 }, -- cut off by the wave
+			{ Id = "Back", T = 2.5 }, -- your eyes: a look back over your shoulder at the wall of water (it takes Mo and the street)
+			{ Id = "Gate", T = 2.6, Line = "mom_hand", Speaker = "Mom", Cast = "MomHome", Text = "Take my hand! I got you-", SayAt = 0.3 }, -- cut off by the wave
 			{ Id = "Reach", T = 1.8 }, -- your eyes: your hand, hers, the wave's shadow
 			{ Id = "Hit", T = 2.2 }, -- slow motion: the wave comes down between you; muffled roar, a thump
 			{ Id = "Under", T = 3 }, -- your eyes: under water, tumbling, bubbles; you_surface_gasp as you come up
@@ -3105,13 +3110,14 @@ local Config = {
 		-- is clear); you walk over a plank to your spot; title; then the camera lands behind you.
 		{ Set = "Raft", Shots = {
 			-- Mom on the Last City radio: the big why (docs/story.md "Mom's story"; brother A 2026-12-12 "Mix 1 and 2")
-			{ T = 5, Fov = 60, Line = "mom_radio", Speaker = "Mom · radio", Text = "I still have your blue blanket.",
-				Say = "It's me again. Day three hundred sixty-five. I know you're out there. I still have your blue blanket. ... They say the last boats go in a hundred days. I'm not getting on without you. Just come east, okay? ... Come east.",
+			-- trimmed 2026-12-13 (the boss: "some of the moms explaining it is too long"): 13.5 s -> 9.5 s, same facts
+			{ T = 3.5, Fov = 60, Line = "mom_radio", Speaker = "Mom · radio", Text = "I still have your blue blanket.",
+				Say = "...It's me again. Day three sixty-five. I still have your blue blanket. Last boats go in a hundred days. I'm not leaving without you. ...Come east.",
 				Cam = { Vector3.new(-30, 42, 70), Vector3.new(-20, 30, 52), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
 			-- the same call goes on (one take; these two only change the caption, the camera keeps drifting in)
-			{ T = 4.5, Fov = 60, Speaker = "Mom · radio", Text = "Last boats go in a hundred days.", Silent = true,
+			{ T = 3.5, Fov = 60, Speaker = "Mom · radio", Text = "Last boats go in a hundred days.", Silent = true,
 				Cam = { Vector3.new(-20, 30, 52), Vector3.new(-14, 22, 40), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
-			{ T = 4, Fov = 60, Speaker = "Mom · radio", Text = "Just come east, okay?", Silent = true,
+			{ T = 2.5, Fov = 60, Speaker = "Mom · radio", Text = "I'm not leaving without you. Come east.", Silent = true,
 				Cam = { Vector3.new(-14, 22, 40), Vector3.new(-9, 16, 30), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
 			-- the rescuer tosses you (out cold) onto your raft (CutsceneSets builders.Raft); then the black "Survive" card
 			-- (IntroGoals) and the wake-up (WakeBlink)
@@ -3121,6 +3127,11 @@ local Config = {
 				Cam = { Vector3.new(14, 20, 34), Vector3.new(9, 13, 24), Vector3.new(0, 1, 0) } },
 		} },
 	},
+	-- The opening's Glowjaw glimpse (CutsceneSets builders.Raft; the boss 2026-12-13): as Lou sails off, its red lure and
+	-- dark shape slide under the water in its wake and sink. After = seconds after you land (your head has turned to the
+	-- boat by then); Seconds on screen; Back = share of Length that starts behind the boat's start (0.25 = it crosses open water left of the raft fire); LureSize = lure size; Out = studs out from the raft's edge (14 = past the far rail), Length = how
+	-- long the swim is, how deep under the surface (studs), body segments, lure colour.
+	STORY_GLOWJAW_GLIMPSE = { After = 1.5, Seconds = 3, Out = 14, Length = 16, Back = 0.25, Depth = 0.3, LureSize = 2, Segments = 5, LureColor = Color3.fromRGB(255, 60, 50) },
 	-- The flood film's craft (CineOpening.luau + CineSound.luau; A-AI 2026-12-12 cinema-1). Every number a director
 	-- would tune: lenses, how hard the camera bobs and shakes, the light of each part, the mix, and every sound.
 	-- Sounds: free Creator Store audio (Pro Sound Effects / APM licensed by Roblox for every game + a few community
@@ -3227,6 +3238,31 @@ local Config = {
 		-- the truck's centre to its serving-window side (+x faces the street); Floor = how high Mo stands inside it.
 		-- Yaw = math.pi turns the truck round if its window is on the other side.
 		MoTruck = { X = -13, Z = -8, Yaw = 0, Window = 3.35, Floor = 1.6 },
+		-- The tsunami (CineOpening "The wave"; the boss 2026-12-13: "look like a curve and like an actual tsunami ... all
+		-- be like actually like water"). One curved wall of water drawn as thin glass strips along a smooth side profile:
+		-- sloped back, rounded crest, a lip that curls forward with Curl, a hollow face, foam (Snow) at the lip and toe.
+		-- Strips = strips per curve (Lite = phones with LiteMode). Colors: Deep at the foot, Sea = the town's sea tiles,
+		-- Lit = the light through the crest. Transparency/Reflectance = the glass of the back and crest; FaceMaterial = the
+		-- face (big glass reads as sky, so the face is glossy Ice in water colours). Foam = the white water picture that
+		-- scrolls up the face (ScrollUp studs/s) and inland on the flood (ScrollIn). Spray/FoamRate = particles a second.
+		-- Kick = camera shake when it crashes (Hit), on top of the handheld.
+		-- Scale (the boss 2026-12-13 "way higher"): x the old heights (30 tall at most: below the 38-stud condo); 2.35 =
+		-- about 70 tall, nearly twice the condo and 7 ice cream trucks high.
+		Wave = { Scale = 2.35, Strips = 9, LiteStrips = 5, Thick = 1.1, Deep = Color3.fromRGB(18, 92, 150), Sea = Color3.fromRGB(40, 150, 200),
+			Lit = Color3.fromRGB(95, 200, 210), FoamColor = Color3.fromRGB(240, 250, 255), Transparency = 0.15, Reflectance = 0.06, FaceMaterial = Enum.Material.Ice,
+			Foam = "rbxassetid://81255514047351", FoamStuds = 24, FoamAlpha = 0.72, ScrollUp = 9, ScrollIn = 7,
+			Spray = 160, LiteSpray = 50, FoamRate = 60, Kick = 3.2 },
+		-- Mo's last moment (the boss 2026-12-13): he runs from his truck late, looks back on "What the-" and the wave takes
+		-- him. Leave = seconds into the Run shot he jumps down and runs; HitAt = seconds
+		-- into the Back shot the wave reaches him (his speed is worked out from it); Look = seconds into Back his head turns.
+		-- What the wave hits (CineOpening; the boss 2026-12-13): PalmBend = degrees a palm bends and holds; HousePush =
+		-- studs a house's pieces wash inland; Riders = things carried in the front at once (Lite = phones); Splashes = foam
+		-- bursts alive at once; LiteReach = phones only move things this far from Palm Street (studs); SoundGap = seconds
+		-- between two cracks of the same kind.
+		WaveHits = { PalmBend = 38, HousePush = 26, Riders = 36, LiteRiders = 12, Splashes = 10, LiteSplashes = 4, LiteReach = 60, SoundGap = 0.18 },
+		-- Enabled = false (the boss 2026-12-13: "forget about that"): Mo runs from his truck with everyone at FleeSpeed
+		-- studs/s and the wave takes him like everything else in its path (CineOpening "What the wave hits").
+		Mo = { Enabled = false, FleeSpeed = 4.5, Leave = 3, HitAt = 1.55, Look = 0.55 },
 		Music = { Calm = 0.5, Swell = 0.6, Warble = 0.8, Sad = "rbxassetid://9045879216", SadVolume = 0.5 }, -- "Yet the Sun Rose (30c)", APM: strings after the wave
 		BusVolume = 1, DuckUnderLine = 0.55, -- the film's sounds dip to this share while someone speaks
 		UnderCutoff = 650, -- Hz: under water everything above this is muffled (AudioFilter low-pass)
@@ -3277,6 +3313,9 @@ local Config = {
 			Lap = { Id = "rbxassetid://9120572331", Volume = 0.8, Loop = true }, -- PSE "Water Lap Small Waves 1": waves on the raft
 			Engine = { Id = "rbxassetid://9112750448", Volume = 0.5, Loop = true }, -- PSE "Bow Wash Slow Trolling": Captain Lou's boat
 			WetFall = { Id = "rbxassetid://9113481033", Volume = 0.7 }, -- PSE "Body Fall Wet Tile": landing soaked on the planks
+			WoodCrack = { Id = "rbxassetid://9120964780", Volume = 0.6 }, -- PSE "Wood Splinter 1": trees and houses giving way to the wave
+			Glass = { Id = "rbxassetid://132457128699700", Volume = 0.55 }, -- "glass_shatter_07": windows bursting
+			Metal = { Id = "rbxassetid://9118269934", Volume = 0.5, Pitch = 0.7 }, -- PSE hollow metal hit, low: cars and lamp posts
 		},
 	},
 	STORY_RADIO = { -- [Act] = radio log heard when that Act begins at a harbor. Text = what happened and why; Next = what to do;

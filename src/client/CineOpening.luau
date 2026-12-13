@@ -445,44 +445,151 @@ local function build(c: any)
 	end
 
 	-- The wave ------------------------------------------------------------------------------------------------------
-	local wall = K.part(c, V(800, 1, 16), CFrame.new(), Color3.fromRGB(25, 105, 150), Enum.Material.Glass)
-	wall.Transparency = 0.08
-	local crest = K.part(c, V(800, 5, 8), CFrame.new(), Color3.fromRGB(235, 250, 255))
-	local skirt = K.part(c, V(800, 2.4, 4), CFrame.new(), Color3.fromRGB(230, 246, 255))
-	local flood = K.part(c, V(800, 1, 1), CFrame.new(), Color3.fromRGB(55, 125, 150), Enum.Material.Glass)
-	flood.Transparency = 0.12
-	for _, p in { wall, crest, skirt, flood } do
+	-- One curved wall of water (the boss 2026-12-13: "it look like blocks. It should look like a curve and like an
+	-- actual tsunami"): thin glass strips laid along a smooth side profile (sloped back, rounded crest, a lip that curls
+	-- forward, a hollow face), shaded from the deep sea colour at the foot to light through the crest, foam pictures
+	-- scrolling up the face, white water (Snow) at the lip and the toe, spray off the crest and foam along the front.
+	-- The water behind it (the flood) is the same glass with the foam pouring inland. CINE_OPENING.Wave tunes it all.
+	local W = CFG.Wave
+	local lite = workspace:GetAttribute("LiteMode") == true
+	local nStrips = if lite then W.LiteStrips else W.Strips
+	local foamTex: { Texture } = {}
+	local function waterPart(color: Color3, foamy: boolean?): Part
+		local p = K.part(c, V(800, W.Thick, 1), CFrame.new(), color, if foamy then Enum.Material.Snow else Enum.Material.Glass)
 		p.CanQuery = false
+		p.CastShadow = false
+		p.Reflectance = if foamy then 0 else W.Reflectance
 		p.Transparency = 1
+		if not lite and not foamy then
+			for _, face in { Enum.NormalId.Top, Enum.NormalId.Bottom } do
+				local tx = Instance.new("Texture")
+				tx.Texture = W.Foam
+				tx.Face = face
+				tx.StudsPerTileU, tx.StudsPerTileV = W.FoamStuds, W.FoamStuds
+				tx.Transparency = 1
+				tx.Parent = p
+				table.insert(foamTex, tx)
+			end
+		end
+		return p
+	end
+	-- back (foot of the back slope -> crest -> lip tip) and face (under the lip -> toe): 2 curves of strips
+	local backStrips: { Part } = {}
+	local faceStrips: { Part } = {}
+	for i = 1, nStrips * 2 do
+		local k = i / (nStrips * 2)
+		local col = if k < 0.6 then W.Deep:Lerp(W.Sea, k / 0.6) else W.Sea:Lerp(W.Lit, (k - 0.6) / 0.4)
+		table.insert(backStrips, waterPart(col, i == nStrips * 2))
+	end
+	for i = 1, nStrips do
+		local k = i / nStrips
+		local f = waterPart(W.Lit:Lerp(W.Deep, k * 0.8))
+		f.Material = W.FaceMaterial -- glass this big reads as sky; the face is a solid, glossy mass of water
+		table.insert(faceStrips, f)
+	end
+	local lipFoam = K.part(c, V(800, 1, 1), CFrame.new(), W.FoamColor, Enum.Material.Snow, Enum.PartType.Cylinder)
+	local skirt = K.part(c, V(800, 1.4, 5), CFrame.new(), W.FoamColor, Enum.Material.Snow)
+	local flood = waterPart(W.Sea)
+	flood.Material = Enum.Material.Glass
+	for _, p in { lipFoam, skirt } do
+		p.CanQuery, p.CastShadow, p.Transparency = false, false, 1
 	end
 	local spray = Instance.new("ParticleEmitter")
 	spray.Color = ColorSequence.new(Color3.fromRGB(240, 252, 255))
 	spray.Texture = "rbxassetid://127195701919732"
 	spray.Rate = 0
 	spray.Lifetime = NumberRange.new(1.2, 2.2)
-	spray.Speed = NumberRange.new(8, 18)
+	spray.Speed = NumberRange.new(8 * W.Scale, 18 * W.Scale)
 	spray.SpreadAngle = Vector2.new(25, 60)
-	spray.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 9) })
+	spray.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3 * W.Scale), NumberSequenceKeypoint.new(1, 9 * W.Scale) })
 	spray.Transparency = NumberSequence.new(0.25, 1)
 	spray.Acceleration = V(0, -12, 0)
-	spray.Parent = crest
+	spray.Parent = lipFoam
+	local foamBurst = Instance.new("ParticleEmitter") -- white water boiling along the front edge
+	foamBurst.Color = ColorSequence.new(W.FoamColor)
+	foamBurst.Texture = W.Foam
+	foamBurst.Rate = 0
+	foamBurst.Lifetime = NumberRange.new(0.8, 1.4)
+	foamBurst.Speed = NumberRange.new(3, 9)
+	foamBurst.SpreadAngle = Vector2.new(30, 70)
+	foamBurst.EmissionDirection = Enum.NormalId.Top
+	foamBurst.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.5 * math.sqrt(W.Scale)), NumberSequenceKeypoint.new(1, 6 * math.sqrt(W.Scale)) })
+	foamBurst.Transparency = NumberSequence.new(0.2, 1)
+	foamBurst.Acceleration = V(0, -14, 0)
+	foamBurst.Parent = skirt
+	-- the side profile at height h and curl k (0 = a swell, 1 = the lip thrown forward): points in (z, y), units of h,
+	-- z = 0 at the front-most point
+	local function catmull(pts: { Vector2 }, n: number): { Vector2 }
+		local out = {}
+		for i = 0, n do
+			local f = i / n * (#pts - 1)
+			local j = math.min(math.floor(f) + 1, #pts - 1)
+			local t = f - (j - 1)
+			local p0, p1, p2, p3 = pts[math.max(j - 1, 1)], pts[j], pts[j + 1], pts[math.min(j + 2, #pts)]
+			local t2, t3 = t * t, t * t * t
+			table.insert(out, 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
+		end
+		return out
+	end
+	local V2 = Vector2.new
+	local function profile(k: number): ({ Vector2 }, { Vector2 })
+		local back = {
+			V2(-2.6, 0.02), V2(-1.5, 0.36), V2(-0.75, 0.76), V2(-0.32 + 0.12 * k, 0.97), V2(0.02 + 0.2 * k, 1.0),
+			V2(0.05 + 0.42 * k, 0.9 - 0.04 * k), V2(0.06 + 0.56 * k, 0.74 - 0.14 * k),
+		}
+		local face = {
+			V2(0.0 + 0.4 * k, 0.66 - 0.2 * k), V2(-0.14 + 0.06 * k, 0.5 - 0.06 * k), V2(-0.1, 0.24), V2(0.08, 0.07), V2(0.28, 0.0),
+		}
+		local maxZ = -math.huge
+		for _, q in back do
+			maxZ = math.max(maxZ, q.X)
+		end
+		for _, q in face do
+			maxZ = math.max(maxZ, q.X)
+		end
+		for i, q in back do
+			back[i] = V2(q.X - maxZ, q.Y)
+		end
+		for i, q in face do
+			face[i] = V2(q.X - maxZ, q.Y)
+		end
+		return catmull(back, nStrips * 2), catmull(face, nStrips)
+	end
+	local function lay(strips: { Part }, pts: { Vector2 }, h: number, front: number, base: number, alpha: number)
+		for i, p in strips do
+			local a, b = pts[i], pts[i + 1]
+			local A, B = V(0, base + a.Y * h, front + a.X * h), V(0, base + b.Y * h, front + b.X * h)
+			local len = (B - A).Magnitude
+			if len < 0.05 then
+				p.Transparency = 1
+				continue
+			end
+			local d = (B - A) / len
+			p.Size = V(800, W.Thick, len + W.Thick * 0.6)
+			-- x along the wave's length, z along the profile (never lookAt: a vertical stretch would spin it)
+			p.CFrame = c.stage * CFrame.fromMatrix((A + B) / 2, V(1, 0, 0), V(0, -d.Z, d.Y))
+			p.Transparency = if p.Material == Enum.Material.Snow then 0.1 else alpha
+		end
+	end
+	local scroll = 0
 	-- keyframes: { time, front z, height, water level behind it }
 	local seaLow = sea - 3
+	-- (5th: the lip's curl, 0 = a swell .. 1 = thrown forward, about to break)
 	local keys = {
-		{ at("Recede", 0.6), -460, 3, seaLow },
-		{ at("Turn", M.Turn and M.Turn.T or 0), -230, 22, seaLow },
-		{ at("Run", M.Run and M.Run.T or 0), -40, 30, seaLow + 1 },
-		{ at("Back", M.Back and M.Back.T or 0), 28, 30, sea + 3 },
-		{ at("Gate", M.Gate and M.Gate.T or 0), 70, 29, sea + 6 },
-		{ at("Reach", M.Reach and M.Reach.T or 0), 84, 28, sea + 8 },
-		{ at("Hit", M.Hit and M.Hit.T or 0), 106, 12, sea + 12 },
-		{ c.seconds + 1, 260, 3, sea + 12 },
+		{ at("Recede", 0.6), -460, 3, seaLow, 0 },
+		{ at("Turn", M.Turn and M.Turn.T or 0), -230, 22 * W.Scale, seaLow, 0.15 },
+		{ at("Run", M.Run and M.Run.T or 0), -40, 30 * W.Scale, seaLow + 1, 0.4 },
+		{ at("Back", M.Back and M.Back.T or 0), 28, 30 * W.Scale, sea + 3, 0.65 },
+		{ at("Gate", M.Gate and M.Gate.T or 0), 70, 29 * W.Scale, sea + 6, 0.85 },
+		{ at("Reach", M.Reach and M.Reach.T or 0), 84, 28 * W.Scale, sea + 8, 1 },
+		{ at("Hit", M.Hit and M.Hit.T or 0), 106, 12 * W.Scale, sea + 12, 1 },
+		{ c.seconds + 1, 260, 3, sea + 12, 0 },
 	}
 	local level = sea + 12 -- the flood once the wave has passed
 	local waveFront = -10000
-	local function waveAt(t: number): (number?, number, number)
+	local function waveAt(t: number): (number?, number, number, number)
 		if t < keys[1][1] then
-			return nil, 0, sea
+			return nil, 0, sea, 0
 		end
 		for i = 1, #keys - 1 do
 			local a, b = keys[i], keys[i + 1]
@@ -491,11 +598,11 @@ local function build(c: any)
 				if i >= 6 then -- the crest comes down in slow motion: linear, no ease
 					k = math.clamp((t - a[1]) / math.max(b[1] - a[1], 0.01), 0, 1)
 				end
-				return a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k, a[4] + (b[4] - a[4]) * k
+				return a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k, a[4] + (b[4] - a[4]) * k, a[5] + (b[5] - a[5]) * k
 			end
 		end
 		local z = keys[#keys]
-		return z[2], z[3], z[4]
+		return z[2], z[3], z[4], z[5]
 	end
 
 	-- First-person kit ----------------------------------------------------------------------------------------------
@@ -640,6 +747,244 @@ local function build(c: any)
 			end
 		end
 		spray.TimeScale = scale
+		foamBurst.TimeScale = scale
+	end
+
+	-- What the wave hits ------------------------------------------------------------------------------------------
+	-- (the boss 2026-12-13: "if it comes across anything it needs to have a reaction ... knock down a tree, or the
+	-- strong tree would stay up but bend, knock down houses, washed up cars"). Each thing reacts the moment the front
+	-- reaches it (CutsceneSets tags what each part belongs to): palms bend hard and stay; garden trees snap flat and
+	-- ride the water; lamps and poles topple; houses break apart and wash inland; concrete buildings and your home
+	-- stand while the sea bursts through their windows; cars and Mo's truck lift, spin and ride the front; benches, bins,
+	-- signs, umbrellas, rails and boats are swept along; anyone left in the street goes under. A splash at each hit,
+	-- wood, glass and metal under the roar. Phones (LiteMode): only what is near the street, fewer riders and splashes.
+	local WH = CFG.WaveHits
+	local inland = c.stage:VectorToWorldSpace(V(0, 0, 1))
+	local upS = c.stage.UpVector
+	type Group = { kind: string, parts: { BasePart }, z: number, base: Vector3, model: Model? }
+	local groups: { Group } = {}
+	do
+		local byId: { [number]: Group } = {}
+		for _, d in c.folder:GetChildren() do
+			if d:IsA("BasePart") and d.Transparency < 1 then
+				local size = d.Size
+				local lp = c.stage:PointToObjectSpace(d.Position)
+				if math.max(size.X, size.Y, size.Z) > 40 or lp.Z < -200 or lp.Z > 140 then
+					continue -- the ground, roads, the sea, the rig far out, the hills: never moved
+				end
+				if lite and math.abs(lp.X) > WH.LiteReach then
+					continue
+				end
+				local kind = d:GetAttribute("WaveKind") :: string?
+				if kind == "Fixed" then
+					continue
+				end
+				local id = d:GetAttribute("WaveId") :: number?
+				if kind and id then
+					local g = byId[id]
+					if not g then
+						g = { kind = kind, parts = {}, z = math.huge, base = d.Position }
+						byId[id] = g
+						table.insert(groups, g)
+					end
+					table.insert(g.parts, d)
+					g.z = math.min(g.z, lp.Z - size.Z / 2)
+					if d.Position:Dot(upS) - size.Y / 2 < g.base:Dot(upS) then
+						g.base = d.Position - upS * (size.Y / 2)
+					end
+				elseif lp.Y > -2 and lp.Y < 20 then
+					table.insert(groups, { kind = "Loose", parts = { d }, z = lp.Z - size.Z / 2, base = d.Position })
+				end
+			elseif d:IsA("Model") and d:GetAttribute("WaveKind") == "Car" and d ~= passer and d ~= pickup then
+				local lp = c.stage:PointToObjectSpace(d:GetPivot().Position)
+				if not (lite and math.abs(lp.X) > WH.LiteReach) then
+					table.insert(groups, { kind = "Car", parts = {}, z = lp.Z - 5, base = d:GetPivot().Position, model = d })
+				end
+			end
+		end
+		table.sort(groups, function(a, b)
+			return a.z < b.z
+		end)
+	end
+	local nextGroup = 1
+	local riders: { { part: BasePart?, model: Model?, off: Vector3, spin: Vector3, rot: CFrame, t0: number, lift: number } } = {}
+	local maxRiders = if lite then WH.LiteRiders else WH.Riders
+	local lastSound: { [string]: number } = {}
+	local splashes = 0
+	local function sound(name: string, at: Vector3, vol: number, pitch: number?)
+		local now = os.clock()
+		if now - (lastSound[name] or 0) < WH.SoundGap then
+			return
+		end
+		lastSound[name] = now
+		CineSound.PlayAt(name, at, vol, pitch)
+	end
+	local function splash(at: Vector3, big: boolean?)
+		if splashes >= (if lite then WH.LiteSplashes else WH.Splashes) then
+			return
+		end
+		splashes += 1
+		local holder = K.part(c, V(4, 1, 4), CFrame.new(at), W.FoamColor)
+		holder.Transparency, holder.CanQuery = 1, false
+		local fb = foamBurst:Clone()
+		fb.Rate, fb.Speed, fb.SpreadAngle = 0, NumberRange.new(8, 20), Vector2.new(50, 50)
+		fb.Parent = holder
+		fb:Emit(if big then 30 else 12)
+		task.delay(2.5, function()
+			holder:Destroy()
+			splashes -= 1
+		end)
+	end
+	local function slowK(): number
+		return if slowed then 1 / CFG.SlowMo else 1
+	end
+	-- turn every part of a group about a hinge at its base (top toward inland)
+	local function bend(g: Group, angle: number, seconds: number, style: Enum.EasingStyle)
+		local axis = inland:Cross(upS).Unit * -1 -- top goes inland
+		local hinge = CFrame.new(g.base)
+		local turn = hinge * CFrame.fromAxisAngle(axis, angle) * hinge:Inverse()
+		for _, p in g.parts do
+			TweenService:Create(p, TweenInfo.new(seconds * slowK(), style, Enum.EasingDirection.Out), { CFrame = turn * p.CFrame }):Play()
+		end
+	end
+	local function ride(p: BasePart?, m: Model?, lift: number)
+		if #riders >= maxRiders then
+			return false
+		end
+		local at = if m then m:GetPivot() else (p :: BasePart).CFrame
+		table.insert(riders, {
+			part = p, model = m, off = Vector3.zero,
+			spin = V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2.4, rot = at.Rotation, t0 = os.clock(), lift = lift,
+		})
+		return true
+	end
+	local function scatter(p: BasePart, push: number, rise: number, seconds: number)
+		local goal = p.CFrame + inland * push * (0.6 + math.random() * 0.8) + upS * rise + c.stage:VectorToWorldSpace(V((math.random() - 0.5) * 6, 0, 0))
+		goal = goal * CFrame.Angles((math.random() - 0.5) * 1.6, (math.random() - 0.5) * 1.6, (math.random() - 0.5) * 1.6)
+		TweenService:Create(p, TweenInfo.new(seconds * (0.8 + math.random() * 0.4) * slowK(), Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = goal }):Play()
+	end
+	local function hit(g: Group, lvl: number)
+		local at = g.base
+		if g.kind == "Palm" then
+			bend(g, rad(WH.PalmBend), 0.5, Enum.EasingStyle.Back)
+			sound("WoodCrack", at, 0.5, 0.7)
+			splash(at)
+		elseif g.kind == "Tree" then
+			bend(g, rad(86), 0.6, Enum.EasingStyle.Quad)
+			sound("WoodCrack", at, 0.8, 1)
+			splash(at)
+			task.delay(0.6 * slowK(), function()
+				for _, p in g.parts do
+					if not ride(p, nil, 0) then
+						scatter(p, 20, 0, 2.5)
+					end
+				end
+			end)
+		elseif g.kind == "Pole" then
+			bend(g, rad(80 + math.random() * 10), 0.9, Enum.EasingStyle.Quad)
+			sound("Metal", at, 0.6, 0.8)
+		elseif g.kind == "House" then
+			sound("WoodCrack", at, 1, 0.75)
+			splash(at, true)
+			for _, p in g.parts do
+				if p.Material == Enum.Material.Glass then
+					p.Transparency = 1
+				elseif p.Size.Magnitude < 6 and ride(p, nil, 0) then
+					continue
+				else
+					scatter(p, WH.HousePush, if p.Material == Enum.Material.ClayRoofTiles or p.Material == Enum.Material.RoofShingles then 2 else -3, 2.2)
+				end
+			end
+			sound("Glass", at, 0.5)
+		elseif g.kind == "Strong" then
+			local any = false
+			for _, p in g.parts do
+				if p.Material == Enum.Material.Glass then
+					p.Transparency = 1 -- the sea bursts through the window
+					if not any then
+						any = true
+						splash(p.Position, true)
+					end
+				elseif p.Material == Enum.Material.Fabric then
+					scatter(p, 18, 2, 1.6) -- awnings torn off
+				end
+			end
+			if any then
+				sound("Glass", at, 0.8)
+			end
+		elseif g.kind == "Car" and g.model then
+			sound("Metal", at, 0.9, 0.7)
+			splash(at, true)
+			ride(nil, g.model, 2.5)
+		else -- Loose: benches, bins, signs, rails, umbrellas, boats, the balloon cart
+			local p = g.parts[1]
+			if not ride(p, nil, 0) then
+				scatter(p, 22, 1, 2)
+			end
+			splash(at)
+		end
+	end
+	local function react(front: number, lvl: number, dt: number)
+		while nextGroup <= #groups and groups[nextGroup].z <= front do
+			hit(groups[nextGroup], lvl)
+			nextGroup += 1
+		end
+		-- riders: carried just behind the front, bobbing and tumbling at the water line
+		for _, r in riders do
+			local e = os.clock() - r.t0
+			local from = if r.model then r.model:GetPivot().Position else (r.part :: BasePart).Position
+			local lp = c.stage:PointToObjectSpace(from)
+			local wantZ = math.max(lp.Z, front - 4 - (r.lift * 2))
+			local ground = if lp.Z < -73 then seaLow elseif lp.Z < -34 then sandY else walkY
+			local wantY = math.max(math.max(lvl, ground) + r.lift * math.min(e, 1) + 0.3, lp.Y - dt * 6)
+			local pos = c.stage:PointToWorldSpace(V(lp.X, wantY, lp.Z + (wantZ - lp.Z) * math.min(dt * 6, 1)))
+			r.rot = r.rot * CFrame.Angles(r.spin.X * dt, r.spin.Y * dt, r.spin.Z * dt)
+			if r.model then
+				r.model:PivotTo(CFrame.new(pos) * r.rot)
+			elseif r.part then
+				r.part.CFrame = CFrame.new(pos) * r.rot
+			end
+		end
+	end
+	-- anyone left in the street goes under (Mo, with his old moment)
+	local function sweepActor(m: Model?)
+		local r = m and m:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not (m and r) then
+			return
+		end
+		task.spawn(function()
+			while K.alive(c) do
+				local zMo = c.stage:PointToObjectSpace(r.Position).Z
+				if waveFront >= zMo - 1 then
+					break
+				end
+				task.wait()
+			end
+			if not K.alive(c) then
+				return
+			end
+			K.move(c, m, c.stage:PointToObjectSpace(r.Position).X, walkY, c.stage:PointToObjectSpace(r.Position).Z, 0.05, "Stumble")
+			K.play(m, "Stumble", false, 1.4)
+			splash(r.Position, true)
+			local cf0 = r.CFrame
+			local t1 = os.clock()
+			while K.alive(c) and os.clock() - t1 < 1.2 do
+				local k = (os.clock() - t1) / 1.2
+				r.CFrame = cf0 + inland * k * 10 - upS * k * k * 6
+				r.CFrame = r.CFrame * CFrame.Angles(rad(-100) * math.min(k * 2.5, 1), 0, rad(30) * k)
+				task.wait()
+			end
+			if K.alive(c) then
+				for _, d in m:GetDescendants() do
+					if d:IsA("BasePart") or d:IsA("Decal") then
+						(d :: any).LocalTransparencyModifier = 1
+					end
+				end
+			end
+		end)
+	end
+	if not CFG.Mo.Enabled then
+		sweepActor(mo)
 	end
 
 	RunService:BindToRenderStep("CineOpening", Enum.RenderPriority.Camera.Value, function(dt)
@@ -743,10 +1088,18 @@ local function build(c: any)
 			focus = if k < 0.45 then target else far -- the focus slips from your shoulder to the sea
 		elseif id == "Run" then -- your eyes: sprinting up the street, Mom far ahead
 			cf, fov, bob, arm, amp = lookFrom(eye(), eye() + dirS(0, -0.02, 1)), CFG.FpFov + 4, runBob, "Run", CFG.Handheld.Danger * 0.6
-		elseif id == "Back" then -- your eyes: a look back over your shoulder at the wall of water
-			local a = -rad(150) * bump(u, 0.2, 0.85, 1.55, 2.2)
-			local d = V(math.sin(a), 0.03 + 0.12 * math.abs(math.sin(a)), math.cos(a))
-			cf, fov, bob, arm, amp = lookFrom(eye(), eye() + dirS(d.X, d.Y, d.Z)), CFG.FpFov + 4, runBob, "Run", CFG.Handheld.Danger
+		elseif id == "Back" then -- your eyes: a look back over your shoulder at the wall of water, and at Mo
+			local look = bump(u, 0.2, 0.85, 1.75, 2.3)
+			local a = -rad(150) * look
+			local d = V(math.sin(a), 0.03 + 0.5 * look, math.cos(a)) -- tilt up: the wave towers over the town
+			local moHead = mo and mo:FindFirstChild("Head") :: BasePart?
+			local dir = dirS(d.X, d.Y, d.Z).Unit
+			if moHead and look > 0 and CFG.Mo.Enabled then -- your eyes find Mo, then tilt up the wall towering behind him
+				local dist = (moHead.Position - eye()).Magnitude
+				local toMo = (moHead.Position + up * dist * 0.42 - eye()).Unit
+				dir = dir:Lerp(toMo, look).Unit
+			end
+			cf, fov, bob, arm, amp = lookFrom(eye(), eye() + dir), CFG.FpFov + 4 - 6 * look, runBob, "Run", CFG.Handheld.Danger
 		elseif id == "Gate" then -- low from the porch behind Mom: you run for the gate, the wave behind you
 			local k = smooth(u / T)
 			local target = (if meRoot then meRoot.Position else P(10, 3, 90)) + up * 1
@@ -757,7 +1110,7 @@ local function build(c: any)
 			cf, fov, amp, arm, focus = lookFrom(eye(), target), CFG.FpFov - 6, CFG.Handheld.Danger * 0.6, "Reach", target
 		elseif id == "Hit" then -- slow motion, wide from across the street: the wave comes down between you
 			local k = smooth(u / T)
-			cf, fov, amp = lookFrom(P(-6, 14, 89):Lerp(P(-4.8, 13.2, 91.5), k), P(12, 4, 97.5)), 44, 0.25
+			cf, fov, amp = lookFrom(P(-6, 14, 89):Lerp(P(-4.8, 13.2, 91.5), k), P(12, 4, 97.5)), 44, 0.25 + W.Kick * bump(u, 0.8, 0.95, 1.2, 1.9) -- the crash shakes the camera
 		elseif id == "Under" then -- your eyes: under the water, tumbling, light from above
 			local pos = P(11.5, level - 4.5, 99):Lerp(P(9.5, level - 3.4, 91), u / T)
 			local base = lookFrom(pos, pos + dirS(0, 0.15, -1))
@@ -828,19 +1181,40 @@ local function build(c: any)
 			slowAll(if wantSlow then CFG.SlowMo else 1)
 		end
 		-- the wave
-		local front, h, lvl = waveAt(t)
+		local front, h, lvl, curl = waveAt(t)
 		if front then
 			waveFront = front
 			local floor = if front < -73 then seaLow elseif front < -34 then sandY else walkY
-			wall.Transparency, crest.Transparency, skirt.Transparency, flood.Transparency = 0.08, 0, 0, 0.12
-			wall.Size = V(800, h, 16)
-			wall.CFrame = SC(c, 0, seaLow + h / 2, front - 8)
-			crest.CFrame = SC(c, 0, seaLow + h - 0.6, front - 3) * CFrame.Angles(rad(-25), 0, 0)
-			skirt.CFrame = SC(c, 0, math.max(lvl, floor) + 0.7, front + 0.6)
+			local base = seaLow
+			local backPts, facePts = profile(curl)
+			lay(backStrips, backPts, h, front, base, W.Transparency)
+			lay(faceStrips, facePts, h, front, base, 0)
+			-- white water: a rolling tube of foam at the lip, a band of foam at the toe
+			local tip = backPts[#backPts]
+			local r = math.max(0.06 * h * (0.4 + curl), 0.8)
+			lipFoam.Size = V(800, r * 2, r * 2)
+			lipFoam.CFrame = SC(c, 0, base + tip.Y * h, front + tip.X * h - r * 0.4)
+			lipFoam.Transparency = if h > 6 then 0.3 else 0.6
+			skirt.Size = V(800, 1.4, 3 + h * 0.15)
+			skirt.CFrame = SC(c, 0, math.max(lvl, floor) + 0.5, front - 0.6)
+			skirt.Transparency = 0.2
+			-- the sea behind it, pouring in
 			local backZ, bottom = -600, seaLow - 6
 			flood.Size = V(800, lvl - bottom, front - backZ)
 			flood.CFrame = SC(c, 0, (lvl + bottom) / 2, (front + backZ) / 2)
-			spray.Rate = if h > 10 then 140 else 30
+			flood.Transparency = W.Transparency + 0.2 -- the flood a little clearer, like the sea
+			scroll += dt * (if slowed then CFG.SlowMo else 1)
+			for _, tx in foamTex do
+				tx.Transparency = W.FoamAlpha
+				if tx.Parent == flood then
+					tx.OffsetStudsV = -scroll * W.ScrollIn
+				else
+					tx.OffsetStudsV = scroll * W.ScrollUp
+				end
+			end
+			react(front, lvl, dt)
+			spray.Rate = if h > 10 then (if lite then W.LiteSpray else W.Spray) else 30
+			foamBurst.Rate = if h > 6 then (if lite then W.FoamRate * 0.4 else W.FoamRate) else 0
 		end
 	end)
 	c.folder.Destroying:Once(function()
@@ -1008,7 +1382,9 @@ local function build(c: any)
 		K.move(c, rosa, 1.5, roadY, 300, 300 / 10.5, "Run")
 		K.move(c, f1, -9.5, walkY, 300, 300 / 10, "Flee")
 		K.move(c, f2, -8.5, walkY, 300, 300 / 10.5, "Run")
-		K.move(c, mo, -10.3, walkY, 300, 300 / 9.5, "Flee")
+		if not CFG.Mo.Enabled then -- Mo's old moment: he runs from his truck with everyone, slower (the wave catches him)
+			K.move(c, mo, -10.3, walkY, 300, 308 / CFG.Mo.FleeSpeed, "Flee")
+		end
 		K.move(c, june, 3, roadY, 300, 350 / 8, "Run", 0.8)
 	end)
 	after("Recede", 2.2, function()
@@ -1063,8 +1439,91 @@ local function build(c: any)
 		K.move(c, dale, -9, walkY, 300, 260 / 11, "Run", 1.2)
 		K.move(c, max, -9.8, walkY, 300, 265 / 9, "Run", 1.3)
 	end)
+	-- Mo (the boss 2026-12-13): he stays to pull his truck's shutter down, runs too late, looks back over his shoulder on
+	-- "What the-" (the Back shot's line), and the wave takes him mid-word: foam over him, he falls and goes under.
+	local MO = CFG.Mo
+	local moSwept = false
+	local moHitAt = at("Back", MO.HitAt)
+	if MO.Enabled then -- (switched off: the boss 2026-12-13 "forget about that"; the wave takes him like everything else)
+	after("Run", MO.Leave, function()
+		if not mo then
+			return
+		end
+		local leaveAt = at("Run", MO.Leave)
+		local zHit = (waveAt(moHitAt))
+		local z0 = CFG.MoTruck.Z
+		local speed = math.max(((zHit or z0 + 12) - z0) / math.max(moHitAt - leaveAt, 0.5), 3)
+		K.put(mo, P(-9.6, walkY, z0), P(-9.6, walkY, 300))
+		K.move(c, mo, -9.6, walkY, 300, (300 - z0) / speed, "Flee", 0.85)
+		CineSound.PlayAt("Grunt", P(-9.6, 4, z0), 0.9, 0.8)
+	end)
+	after("Back", MO.Look, function() -- a real look back: his head turns over his left shoulder
+		local neck = mo and mo:FindFirstChild("Neck", true)
+		if neck and neck:IsA("Motor6D") then
+			TweenService:Create(neck, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { C0 = neck.C0 * CFrame.Angles(rad(8), rad(95), 0) }):Play()
+		end
+	end)
+	-- the moment the front reaches him (checked each frame from his look-back on, so it lands on the word)
+	after("Back", MO.Look, function()
+		local r = mo and mo:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not (mo and r) then
+			return
+		end
+		local conn: RBXScriptConnection
+		conn = RunService.Heartbeat:Connect(function()
+			if not K.alive(c) or moSwept then
+				conn:Disconnect()
+				return
+			end
+			local zMo = c.stage:PointToObjectSpace(r.Position).Z
+			if waveFront < zMo - 0.5 and os.clock() - c.t0 < moHitAt then
+				return
+			end
+			moSwept = true
+			conn:Disconnect()
+			K.move(c, mo, -9.6, walkY, zMo, 0.05, "Stumble") -- stops his run
+			K.play(mo, "Stumble", false, 1.4)
+			-- the splash: white water bursts over him (emitters on a small part at him, not on the 800-wide wave)
+			local at = K.part(c, V(4, 1, 4), CFrame.new(r.Position), W.FoamColor)
+			at.Transparency, at.CanQuery = 1, false
+			local fb = foamBurst:Clone()
+			fb.Rate, fb.Speed, fb.SpreadAngle = 0, NumberRange.new(10, 22), Vector2.new(50, 50)
+			fb.Parent = at
+			fb:Emit(if lite then 15 else 40)
+			local sp = spray:Clone()
+			sp.Rate = 0
+			sp.Parent = at
+			sp:Emit(if lite then 8 else 24)
+			task.delay(3, function()
+				at:Destroy()
+			end)
+			CineSound.PlayAt("Crash", r.Position, 0.9, 1.15)
+			-- knocked flat and carried with the front, pulled under
+			local cf0 = r.CFrame
+			local t1 = os.clock()
+			local sweep: RBXScriptConnection
+			sweep = RunService.Heartbeat:Connect(function()
+				local e = os.clock() - t1
+				if not K.alive(c) or e > 1.2 then
+					sweep:Disconnect()
+					if K.alive(c) then
+						for _, d in mo:GetDescendants() do
+							if d:IsA("BasePart") or d:IsA("Decal") then
+								(d :: any).LocalTransparencyModifier = 1
+							end
+						end
+					end
+					return
+				end
+				local k = math.clamp(e / 1.2, 0, 1)
+				r.CFrame = cf0 * CFrame.new(0, -k * k * 6, -k * 9) * CFrame.Angles(rad(-100) * math.min(k * 2.5, 1), 0, rad(30) * k)
+			end)
+		end)
+	end)
+	end
 	after("Back", 0, function()
 		K.move(c, me, 9.5, walkY, 84, M.Back.T, "Run", 1.1)
+		CineSound.Play("Rumble", 1) -- the wave is huge now: the ground shakes under its weight
 		CineSound.Loop("Surf", 0.8, 1.5)
 		CineSound.Loop("BreathPanic", 0.8, 0.5)
 	end)

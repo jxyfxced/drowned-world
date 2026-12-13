@@ -223,6 +223,18 @@ local function onLoaded(player: Player)
 		while not anyAnchor() and waited < Config.STORY_INTRO_WAIT do
 			waited += task.wait(0.25)
 		end
+		-- the Survive card on black comes first (IntroGoals.client, Config.INTRO_CARD): the film starts when it is done
+		local cardEnd = 0
+		for _, p in batch do
+			local black = p.Parent == Players and p:GetAttribute("SailBlack")
+			if typeof(black) == "number" then
+				cardEnd = math.max(cardEnd, black + Config.INTRO_CARD.Seconds)
+			end
+		end
+		local hold = cardEnd - workspace:GetServerTimeNow()
+		if hold > 0 then
+			task.wait(math.min(hold, Config.INTRO_CARD.Seconds))
+		end
 		local here: { Player } = {}
 		for _, p in batch do
 			if p.Parent == Players then

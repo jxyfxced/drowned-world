@@ -49,7 +49,7 @@ end
 
 local LobbyService = {}
 
-type Boat = { index: number, kind: string, model: Model, centre: Vector3, members: { Player }, left: number?, signs: { Instance } }
+type Boat = { index: number, kind: string, model: Model, centre: Vector3, members: { Player }, left: number?, signs: { Instance }, faded: number? }
 
 local remote: RemoteEvent
 local root: Folder
@@ -466,6 +466,14 @@ local function launch(boat: Boat)
 			end
 		end
 	end
+	-- crewmates pulled in from elsewhere on the Dock get the black and the card too, from now
+	local black = boat.faded or workspace:GetServerTimeNow()
+	boat.faded = nil
+	for _, m in members do
+		if m.Parent == Players and m:GetAttribute("SailBlack") == nil then
+			m:SetAttribute("SailBlack", black)
+		end
+	end
 	boat.left = nil
 	updateSign(boat)
 	if not runOpen(#members) then
@@ -541,6 +549,9 @@ local function tick(dt: number)
 				end
 			end
 		end
+		if current and current.faded then
+			continue -- the countdown is fading the screen to black (Config.INTRO_CARD): you sail with this boat
+		end
 		if current and current ~= onBoat then
 			removeFrom(current, player)
 			current = nil
@@ -571,6 +582,7 @@ local function tick(dt: number)
 		end
 		if #boat.members == 0 then
 			boat.left = nil
+			boat.faded = nil
 		elseif boat.left then
 			-- A run sailed a moment ago: this dome leaves before the join window shuts, so it is never far behind.
 			local wl = windowLeft()
@@ -581,6 +593,14 @@ local function tick(dt: number)
 				boat.left = math.min(boat.left, C.FullCountdown)
 			end
 			boat.left -= dt
+			-- the last seconds of the countdown fade the screen to black (the whole boat at the same server time);
+			-- the Survive card shows on the black at 0 (IntroGoals.client), then the film (StoryService)
+			if boat.left <= Config.INTRO_CARD.FadeAt and not boat.faded then
+				boat.faded = workspace:GetServerTimeNow() + math.max(boat.left, 0) -- when the screen is fully black
+				for _, m in boat.members do
+					m:SetAttribute("SailBlack", boat.faded)
+				end
+			end
 			if boat.left <= 0 then
 				launch(boat)
 			end
@@ -636,6 +656,11 @@ local function onPlayerAdded(player: Player)
 			updateBadge(player)
 		end)
 	end
+	player:GetAttributeChangedSignal("InLobby"):Connect(function()
+		if player:GetAttribute("InLobby") == true then
+			player:SetAttribute("SailBlack", nil) -- back on the Dock: the next countdown fades again
+		end
+	end)
 	player.CharacterAdded:Connect(function(character)
 		placeOnDock(player, character)
 	end)
