@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local BoneRig = require(script.Parent:WaitForChild("BoneRig"))
+local BlenderSkin = require(script.Parent:WaitForChild("BlenderSkin"))
 
 local B = Config.BLENDER_MODELS
 local S = Config.MIMIC_SKIN
@@ -23,6 +24,9 @@ type Rec = {
 	body: BasePart,
 	skin: Model,
 	rig: BoneRig.Rig?,
+	clips: { [string]: AnimationTrack }?, -- realism-6: CrateMimic.Clips (Blender) instead of BoneRig
+	clipNow: string?,
+	lastKick: number,
 	last: Vector3,
 	speed: number,
 	strike: number,
@@ -86,7 +90,9 @@ local function attach(model: Model): boolean
 	model.DescendantAdded:Connect(function(d)
 		hide(d, skin)
 	end)
-	local rig = BoneRig.new(part, S.Profile)
+	local ids = (B :: any).CrateMimic.Clips
+	local clips = if ids then BlenderSkin.LoadClips(skin, ids) else nil
+	local rig = if clips then nil else BoneRig.new(part, S.Profile)
 	if rig then
 		BoneRig.Track(rig)
 	end
@@ -95,6 +101,8 @@ local function attach(model: Model): boolean
 		body = body,
 		skin = skin,
 		rig = rig,
+		clips = clips,
+		lastKick = -math.huge,
 		last = body.Position,
 		speed = 0,
 		strike = (model:GetAttribute("Strike") :: number?) or 0,
@@ -167,7 +175,15 @@ if B.Enabled and (B :: any).CrateMimic and S.Enabled then
 			rec.speed += (v - rec.speed) * 0.5
 			rec.last = p
 			local rig = rec.rig
-			if rig then
+			if rec.clips then
+				local s = stateOf(rec, now)
+				local kick = if s == "Attack" then rec.strikeAt elseif s == "Hit" then rec.hitAt else nil
+				local fresh = kick ~= nil and kick ~= rec.lastKick
+				if fresh then
+					rec.lastKick = kick :: number
+				end
+				BlenderSkin.Play(rec, s, fresh)
+			elseif rig then
 				BoneRig.SetState(rig, stateOf(rec, now))
 			end
 		end

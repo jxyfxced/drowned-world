@@ -121,6 +121,28 @@ function BlenderSkin.For(rigKey: string): string?
 	return nil
 end
 
+-- def.Clips (realism-6): loads the Blender clips on the model's Animator; nil if none loaded. Also used by the skins
+-- outside JointRig (IguanaSkin, MimicSkin, BirdRig): they keep { clips, clipNow } and call BlenderSkin.Play.
+function BlenderSkin.LoadClips(m: Model, ids: { [string]: number }): { [string]: AnimationTrack }?
+	local ac = m:FindFirstChildWhichIsA("AnimationController", true) or Instance.new("AnimationController")
+	ac.Parent = ac.Parent or m
+	local an = ac:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	an.Parent = ac
+	local got: { [string]: AnimationTrack } = {}
+	for clip, id in ids do
+		local a = Instance.new("Animation")
+		a.AnimationId = "rbxassetid://" .. tostring(id)
+		local ok, tr = pcall(function()
+			return an:LoadAnimation(a)
+		end)
+		if ok and tr then
+			tr.Looped = clip == "Idle" or clip == "Walk" or clip == "Fly"
+			got[clip] = tr
+		end
+	end
+	return if next(got) then got else nil
+end
+
 -- bodyCF = where the rig's body piece is this frame, rootCF = the creature's middle (facing -Z), fit = its box (studs)
 function BlenderSkin.Attach(name: string, bodyPart: BasePart, bodyCF: CFrame, rootCF: CFrame, fit: Vector3, rigKey: string?): Skin?
 	local t = template(name)
@@ -167,28 +189,7 @@ function BlenderSkin.Attach(name: string, bodyPart: BasePart, bodyCF: CFrame, ro
 	dress(m, def, bodyPart.Parent, rigKey)
 	m.Parent = bodyPart.Parent
 	-- def.Clips (realism-6): the Blender-made clips play on the skin's Animator instead of BoneRig's procedural pose
-	local clips: { [string]: AnimationTrack }? = nil
-	if def and def.Clips then
-		local ac = m:FindFirstChildWhichIsA("AnimationController", true) or Instance.new("AnimationController")
-		ac.Parent = ac.Parent or m
-		local an = ac:FindFirstChildOfClass("Animator") or Instance.new("Animator")
-		an.Parent = ac
-		local got: { [string]: AnimationTrack } = {}
-		for clip, id in def.Clips do
-			local a = Instance.new("Animation")
-			a.AnimationId = "rbxassetid://" .. tostring(id)
-			local ok, tr = pcall(function()
-				return an:LoadAnimation(a)
-			end)
-			if ok and tr then
-				tr.Looped = clip == "Idle" or clip == "Walk"
-				got[clip] = tr
-			end
-		end
-		if next(got) then
-			clips = got
-		end
-	end
+	local clips = if def and def.Clips then BlenderSkin.LoadClips(m, def.Clips) else nil
 	local rig = if clips then nil else BoneRig.new(m, def and def.Profile)
 	if rig then
 		BoneRig.Track(rig)
@@ -198,9 +199,9 @@ end
 
 -- BoneRig state -> clip (Run = Walk played faster, Tell = Roar, Beaten = Death, held on its last frame)
 local CLIP_OF = { Idle = "Idle", Walk = "Walk", Run = "Walk", Attack = "Attack", Hit = "Hit", Tell = "Roar", Beaten = "Death" }
-local function playClip(skin: Skin, s: string, restart: boolean)
+local function playClip(skin: any, s: string, restart: boolean)
 	local tracks = skin.clips :: { [string]: AnimationTrack }
-	local name = CLIP_OF[s] or "Idle"
+	local name = CLIP_OF[s] or s
 	local tr = tracks[name]
 	if not tr then
 		return
@@ -230,6 +231,21 @@ local function playClip(skin: Skin, s: string, restart: boolean)
 		end)
 	end
 	skin.clipNow = name
+end
+
+-- holder = { clips, clipNow }; s = a BoneRig state (Idle / Walk / Run / Attack / Hit / Tell / Beaten) or a clip name.
+-- restart = a new bite or hit. A one-shot (Attack, Hit, Roar) plays through before Idle / Walk takes over again.
+function BlenderSkin.Play(holder: any, s: string, restart: boolean?)
+	local tracks = holder.clips :: { [string]: AnimationTrack }?
+	if not tracks then
+		return
+	end
+	local now = holder.clipNow
+	local cur = now and tracks[now]
+	if not restart and cur and cur.IsPlaying and not cur.Looped and now ~= "Death" and (s == "Idle" or s == "Walk" or s == "Run") then
+		return
+	end
+	playClip(holder, s, restart == true)
 end
 
 local function lookTarget(rootCF: CFrame, yawDeg: number?): Vector3?
@@ -271,14 +287,7 @@ function BlenderSkin.Drive(skin: Skin, state: string, t: number, params: any, ro
 		elseif s == "Hit" and hitAt ~= skin.lastHit then
 			skin.lastHit, restart = hitAt, true
 		end
-		-- a one-shot (Attack, Hit, Roar) plays through before the loop takes over again
-		local now = skin.clipNow
-		local tracks = skin.clips :: { [string]: AnimationTrack }
-		local cur = now and tracks[now]
-		if not restart and cur and cur.IsPlaying and not cur.Looped and now ~= "Death" and (s == "Idle" or s == "Walk" or s == "Run") then
-			return
-		end
-		playClip(skin, s, restart)
+		BlenderSkin.Play(skin, s, restart)
 		return
 	end
 	assert(rig, "rig")

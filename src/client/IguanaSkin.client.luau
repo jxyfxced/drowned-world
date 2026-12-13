@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local BoneRig = require(script.Parent:WaitForChild("BoneRig"))
+local BlenderSkin = require(script.Parent:WaitForChild("BlenderSkin"))
 
 local B = Config.BLENDER_MODELS
 local S = Config.IGUANA_SKIN
@@ -24,6 +25,9 @@ type Rec = {
 	speed: number,
 	nips: number,
 	nipAt: number,
+	clips: { [string]: AnimationTrack }?, -- realism-6: the Blender clips (Iguana.Clips) instead of BoneRig
+	clipNow: string?,
+	lastNip: number,
 }
 
 local recs: { [Model]: Rec } = {}
@@ -82,7 +86,9 @@ local function attach(model: Model): boolean
 			d.LocalTransparencyModifier = 1
 		end
 	end)
-	local rig = BoneRig.new(part, (B :: any).Iguana.Profile)
+	local ids = (B :: any).Iguana.Clips
+	local clips = if ids then BlenderSkin.LoadClips(skin, ids) else nil
+	local rig = if clips then nil else BoneRig.new(part, (B :: any).Iguana.Profile)
 	if rig then
 		BoneRig.Track(rig)
 	end
@@ -95,6 +101,8 @@ local function attach(model: Model): boolean
 		speed = 0,
 		nips = (model:GetAttribute("Nips") :: number?) or 0,
 		nipAt = -math.huge,
+		clips = clips,
+		lastNip = -math.huge,
 	}
 	return true
 end
@@ -164,7 +172,14 @@ if B.Enabled and (B :: any).Iguana and S.Enabled then
 			rec.speed = rec.speed + (v - rec.speed) * 0.5
 			rec.last = p
 			local rig = rec.rig
-			if rig then
+			if rec.clips then
+				local s = stateOf(rec, now)
+				local fresh = s == "Attack" and rec.nipAt ~= rec.lastNip
+				if fresh then
+					rec.lastNip = rec.nipAt
+				end
+				BlenderSkin.Play(rec, s, fresh)
+			elseif rig then
 				BoneRig.SetState(rig, stateOf(rec, now))
 				BoneRig.SetSpeed(rig, rec.speed) -- stride matches ground speed (no foot sliding)
 			end

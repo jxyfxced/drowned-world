@@ -33,6 +33,12 @@ for n in list(names):
         c = "Arm_%s_Hand" % n[-1]
     elif re.fullmatch(r"Foot_[LR]", n):
         c = "Leg_%s_Foot" % n[-1]
+    elif n == "Lid" and "Jaw" not in names:  # the crate mimic: its lid is the mouth, the tongue wags like a tail
+        c = "Jaw"
+    elif re.fullmatch(r"Tongue\d", n) and not any(x.startswith("Tail") for x in names):
+        c = "Tail" + n[-1]
+    elif n == "Body" and "Chest" not in names and not any(x.startswith("Claw_") for x in names):
+        c = "Chest"
     if c:
         ACTUAL[c] = n
         names.append(c)
