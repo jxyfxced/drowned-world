@@ -280,14 +280,14 @@
  "tris_total": 8080,
  "texture": 1024,
  "times_s": {
-  "remesh": 9.3,
-  "paint": 48.6,
-  "extras": 48.9,
-  "uv": 60.6,
-  "bake SoggyBody_Normal_full.png": 128.0,
-  "bake SoggyBody_AO_full.png": 442.1,
-  "bake SoggyBody_Col_full.png": 507.4,
-  "bake SoggyBody_Rough_full.png": 633.2,
-  "maps": 636.6
+  "remesh": 4.5,
+  "paint": 21.9,
+  "extras": 22.1,
+  "uv": 27.9,
+  "bake SoggyBody_Normal_full.png": 67.8,
+  "bake SoggyBody_AO_full.png": 325.7,
+  "bake SoggyBody_Col_full.png": 379.1,
+  "bake SoggyBody_Rough_full.png": 435.8,
+  "maps": 437.0
  }
 }

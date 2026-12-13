@@ -1,0 +1,240 @@
+{
+ "name": "Scorchbill",
+ "version": "realism-6",
+ "meshes": {
+  "Scorchbill": 12688
+ },
+ "tris_total": 12688,
+ "max_influences": 4,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Hips",
+   "parent": "Root",
+   "head": [
+    0.0,
+    5.5,
+    2.4
+   ]
+  },
+  {
+   "name": "Spine",
+   "parent": "Hips",
+   "head": [
+    0.0,
+    5.8,
+    0.0
+   ]
+  },
+  {
+   "name": "Chest",
+   "parent": "Spine",
+   "head": [
+    0.0,
+    6.2,
+    -2.4
+   ]
+  },
+  {
+   "name": "Neck",
+   "parent": "Chest",
+   "head": [
+    0.0,
+    7.0,
+    -3.4
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Neck",
+   "head": [
+    0.0,
+    10.7,
+    -4.2
+   ]
+  },
+  {
+   "name": "Jaw",
+   "parent": "Head",
+   "head": [
+    0.0,
+    10.85,
+    -5.4
+   ]
+  },
+  {
+   "name": "Wing_L_Upper",
+   "parent": "Chest",
+   "head": [
+    -1.4,
+    7.0,
+    -2.8
+   ]
+  },
+  {
+   "name": "Wing_L_Lower",
+   "parent": "Wing_L_Upper",
+   "head": [
+    -4.6,
+    8.8,
+    -1.6
+   ]
+  },
+  {
+   "name": "Wing_L_Hand",
+   "parent": "Wing_L_Lower",
+   "head": [
+    -5.8,
+    3.4,
+    -3.4
+   ]
+  },
+  {
+   "name": "Leg_BL_Upper",
+   "parent": "Hips",
+   "head": [
+    -1.0,
+    5.0,
+    2.0
+   ]
+  },
+  {
+   "name": "Leg_BL_Lower",
+   "parent": "Leg_BL_Upper",
+   "head": [
+    -1.5,
+    3.3,
+    1.0
+   ]
+  },
+  {
+   "name": "Leg_BL_Foot",
+   "parent": "Leg_BL_Lower",
+   "head": [
+    -1.6,
+    0.6,
+    2.0
+   ]
+  },
+  {
+   "name": "Wing_R_Upper",
+   "parent": "Chest",
+   "head": [
+    1.4,
+    7.0,
+    -2.8
+   ]
+  },
+  {
+   "name": "Wing_R_Lower",
+   "parent": "Wing_R_Upper",
+   "head": [
+    4.6,
+    8.8,
+    -1.6
+   ]
+  },
+  {
+   "name": "Wing_R_Hand",
+   "parent": "Wing_R_Lower",
+   "head": [
+    5.8,
+    3.4,
+    -3.4
+   ]
+  },
+  {
+   "name": "Leg_BR_Upper",
+   "parent": "Hips",
+   "head": [
+    1.0,
+    5.0,
+    2.0
+   ]
+  },
+  {
+   "name": "Leg_BR_Lower",
+   "parent": "Leg_BR_Upper",
+   "head": [
+    1.5,
+    3.3,
+    1.0
+   ]
+  },
+  {
+   "name": "Leg_BR_Foot",
+   "parent": "Leg_BR_Lower",
+   "head": [
+    1.6,
+    0.6,
+    2.0
+   ]
+  },
+  {
+   "name": "Tail1",
+   "parent": "Hips",
+   "head": [
+    0.0,
+    5.4,
+    2.6
+   ]
+  },
+  {
+   "name": "Tail2",
+   "parent": "Tail1",
+   "head": [
+    0.0,
+    4.7,
+    4.9
+   ]
+  },
+  {
+   "name": "Tail3",
+   "parent": "Tail2",
+   "head": [
+    0.0,
+    3.7,
+    7.2
+   ]
+  },
+  {
+   "name": "Tail4",
+   "parent": "Tail3",
+   "head": [
+    0.0,
+    2.7,
+    9.3
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "parts": 3.6,
+  "remesh": 14.3,
+  "paint": 24.1,
+  "rig": 26.9,
+  "uv": 30.9,
+  "bake Scorchbill_Normal_full.png": 184.4,
+  "bake Scorchbill_AO_full.png": 704.9,
+  "bake Scorchbill_Col_full.png": 1010.6,
+  "bake Scorchbill_Rough_full.png": 1266.3,
+  "maps": 1267.6,
+  "export Scorchbill.fbx": 1268.1
+ },
+ "script": "art/blender/scripts/real/scorchbill.py (+ rlib.py, rdetail.py)",
+ "unweighted_verts": 42,
+ "texture": 1024,
+ "size_studs": [
+  13.47,
+  20.91,
+  12.19
+ ]
+}
