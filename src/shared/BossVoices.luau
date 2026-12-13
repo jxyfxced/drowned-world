@@ -166,6 +166,23 @@ BossVoices.Bosses = {
 			PlayerDown = { "Ha! Locked out!", "Stay out of my box!", "Gulp!" },
 		},
 	},
+	-- Old Toot (story.md "Old Toot"): the old harbour tug in the big raider nests. Sleepy, proud, a bit deaf; talks
+	-- like a grandpa sailor and toots instead of shouting. Never mean.
+	OldToot = {
+		Name = "Old Toot",
+		VoiceId = "3",
+		Pitch = -6,
+		Speed = 0.8,
+		Grunt = "rbxassetid://9113467357",
+		Lines = {
+			Wake = { "Who woke Old Toot?", "Toot toot! My harbor!", "Off my buoys, young'uns!", "Barge seven? Is that you?" },
+			Attack = { "TOOOOT!", "Full steam!", "Coming through!", "Tire time!" },
+			Hurt = { "Ow! My stack!", "Hey, I'm an antique!", "Watch the paint!" },
+			Low = { "Running out... of steam...", "My boiler... is tired...", "Just one more push..." },
+			Beaten = { "Toot... toot.", "Time for a nap...", "Back to the bottom I go." },
+			PlayerDown = { "Man overboard!", "Toot! Gotcha!", "Mind the wake!" },
+		},
+	},
 	-- Fin (story.md §4b "Fin"): the backyard pool shark, a cheerful show-off who thinks the pool is his stage. Never
 	-- mean, just proud; sulks when he loses.
 	Fin = {

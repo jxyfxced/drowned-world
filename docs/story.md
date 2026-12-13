@@ -1040,9 +1040,40 @@ bring more and tougher guards next time. Skip it and it waits there until the ne
 So the evening before a raider night you hear a far horn and see their lantern lights on the horizon, on the side
 they will come from (the side their nest is on).
 **The big nests (every third).** The decks form a ring round open water with a ring of buoys: the raiders keep that
-middle free for something big they serve, the thing their loot is for. (Later: **Old Toot**, the tugboat mimic boss,
-surfaces there; until then the middle is empty and the nest works like a small one.)
+middle free for something big they serve, the thing their loot is for. (**Old Toot**, the tugboat mimic boss, sleeps
+there: see below.)
 All ages: the guards are the same crate mimics as always and sink away when beaten; no people are hurt.
+
+### Old Toot, the raiders' tugboat (big raider nests, every 3rd nest; A-AI 2026-12-13, built: OldTootService)
+- **What happened (the true story):** Old Toot was *Tootsie*, Sunny Bay Harbor's old red tug No. 2, the one every kid
+  waved at from the pier. On the morning of March 14 Deepwell paid triple to have barge 7 pushed out to Rig 7 "no
+  questions" (his captain wrote it in the tug's log). The water came up that afternoon; Tootsie sank at the harbor
+  mouth and sat in the Hollow water on the bottom. He woke up a mimic: a tug with a face, his bow a mouth with the tyre
+  bumpers for lips, his smokestack still puffing. The crate raiders found him and treat him like their grandpa: they
+  bring the shiny loot to the middle of the nest, and that is where he sleeps.
+- **Evidence:** the big nests' empty middle with its ring of buoys (kept free for him), bubbles in the middle, a dark
+  tug-shaped shadow under the water. After the fight his logbook page goes in the Ship's Log.
+- **Wakes:** beat the nest's guards and walk up to the buoy ring: bubbles, then he pops up with a splash ("OLD TOOT!").
+  The chest stays locked while he is up.
+- **The fight (kid-safe, every attack shows its tell first):**
+  1. **Honk:** he glides close to you, puffs up (thick smoke), a red lane runs from his bow toward you, then TOOOOT:
+     the horn blast hops everyone in the lane back. Step out of the lane.
+  2. **Tyre Toss:** red circles on you; he flings his tyre bumpers onto them. Move off the circle.
+  3. **Ram:** he backs up, a red lane crosses the ring toward your deck, the engine revs, then he charges and bonks the
+     deck edge. Step aside.
+  4. **Wake Ring** (from two-thirds health): he spins round once; a big red circle round him fills, then a wave
+     splashes over the inner decks. Step back to the deck's far edge.
+  - **The weak spot:** after a Honk or a Ram he is out of puff and his **smokestack top glows**: hit it (close by, or
+    with a shooter). Three hits in a row make him reel and it stays open longer. Hitting the hull does nothing.
+  - **Angry at one-third:** sparks fly from his stack, he comes faster and throws three tyres at once.
+- **Beaten:** a sad little "toot... toot.", a slow spin, nose up, and he sinks away backwards for a nap on the bottom
+  (silly, not hurt). Loot pops out to each fighter (coins, scrap, rope, a medkit), the chest unlocks, Ship's Log: "Old
+  Toot sank away. His log: DEEPWELL PAID TRIPLE · PUSH BARGE 7 TO THE RIG · MARCH 14." (the same Deepwell trail).
+  The next big nest has him again.
+- **Personality and voice:** a sleepy, proud old harbor grandpa, a bit deaf; toots instead of shouting ("Who woke Old
+  Toot?", "Full steam!", "Ow! My stack!", "Time for a nap...").
+- **Look:** the Blender tug (red and white hull, tyre bumpers, cabin with eyes, black stack); a later creature builder
+  remakes it with clips per move (Config OLD_TOOT.Clips).
 
 ## Fallen Light: the saucer crash sites (A-AI 2026-12-11, brother A: "everything you missed like this relay"; Config.AFTERMATH.Crash)
 **What happened.** The Deep Lights' saucers are not made for a fight. When a crew beats all three saucers of one night,

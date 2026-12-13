@@ -4147,6 +4147,7 @@ local Config = {
 		Boss_Shellback = { VoiceId = "9", Pitch = 2, Speed = 1.1, Preset = "BossRadio" }, -- a stadium PA: the radio sound fits
 		Boss_Iggy = { VoiceId = "3", Pitch = -6, Speed = 0.95, Preset = "Boss" },
 		Boss_BigLid = { VoiceId = "9", Pitch = -8, Speed = 0.85, Preset = "Boss" }, -- a greedy creaky chest
+		Boss_OldToot = { VoiceId = "3", Pitch = -6, Speed = 0.8, Preset = "Boss" }, -- a sleepy old harbour tug
 		Boss_Fin = { VoiceId = "11", Pitch = 4, Speed = 1.15, Preset = "Outdoor" }, -- a show-off at his own pool party
 		Boss_Neon = { VoiceId = "11", Pitch = 3, Speed = 1.05, Preset = "BossRadio" }, -- the mall's old speaker on the sign
 		Boss_BigMardi = { VoiceId = "9", Pitch = -2, Speed = 1.0, Preset = "BossRadio" }, -- the parade float's speaker
@@ -4554,6 +4555,53 @@ local Config = {
 		IntroCutscene = "BigLid",
 		LiteEvery = 2, -- LiteMode: pose every Nth frame
 		DrawRange = 320, -- studs: the look only animates when the camera is this close
+	},
+	-- Old Toot, the tugboat mimic boss in the middle of every big (3rd) Raider Nest (OldTootService + OldToot.client;
+	-- story.md "Old Toot"; decisions.md 2026-12-13). Sleeps under the buoy ring; surfaces when the guards are beaten and
+	-- a crew player comes close. Every attack shows a red warning first (BossKit.Tell; BossLife.client fills it). The
+	-- weak spot is his smokestack top: it glows after a Honk or a Ram (out of puff). The nest chest stays locked while he
+	-- is up (RaiderNestService.HoldChest). Beaten: a sad little toot and he sinks away backwards (silly, not hurt).
+	OLD_TOOT = {
+		Enabled = true,
+		Name = "Old Toot",
+		Difficulty = 2,
+		Size = Vector3.new(8, 7, 17), -- studs: his server box (hull + cabin), front = -Z (the bow, his mouth)
+		Float = 1.2, -- studs: box middle above the sea line when surfaced
+		StackAt = Vector3.new(0, 3.45, 0.9), -- studs from his box middle: the stack top (weak spot), on the Blender tug's stack
+		Under = 14, -- studs: how deep he sleeps (a dark shape under the buoys)
+		RiseSeconds = 2.5,
+		WakeRange = 42, -- studs from the heart: a crew player this close (guards all beaten) wakes him
+		LeashRange = 95, -- studs from the heart: crew further away is out of the fight
+		-- Pushes stay small (a hop back, never off the deck into the sea: a fall sends you home and ends the fight).
+		LeaveGrace = 8, -- seconds with nobody in the fight before he sinks back (full health)
+		RetrySeconds = 20,
+		HpPerPlayer = 200, -- one player with a knife: ~5 glowing-stack windows (140 was over in 16 s)
+		HitDamage = 10, -- x weapon power (GearService.Damage, foe "Boss")
+		HitRange = 22, -- studs from the stack top (he floats in the middle; the decks are ~18 out)
+		HitCooldown = 0.4,
+		NoticeDelay = 4, -- seconds of the intro before the fight starts (Cutscenes OldToot)
+		FirstAttackDelay = 2,
+		Gap = 2.6, -- seconds between attacks (x BossKit.Speed by stage)
+		OpenSeconds = 2.6, -- the stack glows this long after a Honk / Ram
+		Honk = { Tell = 1.4, Length = 34, Width = 8, Damage = 10, Push = 24, Near = 9 }, -- glides to Near studs of the ring, then a horn blast down a lane
+		Toss = { Tell = 1.3, Radius = 5, Damage = 10, Fly = 0.55, Angry = 3 }, -- tyre bumpers onto circles (Angry = how many in stage 3)
+		Ram = { Tell = 1.5, Stop = 9, Width = 9, Damage = 12, Push = 22, Seconds = 0.55 }, -- charges a lane, stops Stop studs short of the centre-to-deck line end
+		Ring = { Tell = 1.5, Radius = 24, Damage = 8, Push = 18, FromStage = 2 }, -- spins: a wake wave round him (step back to the deck's far side)
+		Reward = { Coins = 60, Scrap = 8, Rope = 4, Medkit = 1 }, -- each fighter (pops out of him)
+		LogEntry = "Raider Nest. Old Toot sank away. His log: DEEPWELL PAID TRIPLE · PUSH BARGE 7 TO THE RIG · MARCH 14.",
+		WinLine = "Old Toot: \"Toot... toot.\" He sinks away.",
+		IntroCutscene = "OldToot",
+		-- The look: the Blender tug (BLENDER_MODELS.OldToot) welded over his box on each client; until it loads, the
+		-- server's plain-part tug shows. LookTurn = degrees to turn the skin if it faces the wrong way.
+		Look = "OldToot" :: string?,
+		LookTurn = 180, -- CreatureParts note: the Studio AI tug's face is at +Z
+		-- A future Blender skin with clips (BLENDER_MODELS.OldToot.Clips) plays these per move / mood (OldToot.client).
+		-- Strike = seconds into the clip where it strikes (played so it lands when the red warning is full).
+		Clips = {
+			Moves = { Honk = { Clip = "Horn", Strike = 0.7 }, Toss = { Clip = "Attack", Strike = 0.6 },
+				Ram = { Clip = "Ram", Strike = 0.5 }, Ring = { Clip = "Sweep", Strike = 0.6 } },
+			Moods = { Roar = "Phase", Taunt = "Taunt", Stagger = "Weak" },
+		},
 	},
 	-- The fire bosses (FireBossService + FireBoss.client; story.md "The fire bosses"; realism-6, the brother's AI:
 	-- "start the new bosses"). One arena per crew raft, built by code, each boss "not happened yet" until its AfterFlag.

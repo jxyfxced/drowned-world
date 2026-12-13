@@ -224,6 +224,12 @@ task.spawn(function()
 		lid.OnClientEvent:Connect(onReply)
 	end
 end)
+task.spawn(function() -- Old Toot's stack (OldTootService): same Hit / Fountain replies
+	local toot = remotes:WaitForChild("OldToot", 30)
+	if toot and toot:IsA("RemoteEvent") then
+		toot.OnClientEvent:Connect(onReply)
+	end
+end)
 task.spawn(function() -- Neon, the underwater jelly (NeonService): same Hit / Fountain replies
 	local neon = remotes:WaitForChild("Neon", 30)
 	if neon and neon:IsA("RemoteEvent") then

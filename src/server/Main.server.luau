@@ -79,6 +79,7 @@ local ORDER = {
 	"DiscoveryService",
 	"ExploreService", -- landmarks to climb (water tower, lighthouse, church)
 	"RaiderNestService", -- the raiders' nest the morning after a raider night; the evening horn before one
+	"OldTootService", -- Old Toot, the tugboat mimic boss in every big (3rd) raider nest (needs RaiderNestService)
 	"OuterRingService", -- the outer ring: drive-in, radio mast, Coast Guard, airstrip (after ChestService, DiscoveryService)
 	"PeekService", -- easter egg: Old Gus catches you watching through the binoculars, brings a cookie
 	"ChopService", -- the Axe: palm islets to chop, faster break-ins
