@@ -288,7 +288,8 @@ local function onTalk(npc: Model, person: any, raft: Model, player: Player)
 end
 
 local function onGive(player: Player, npc: any)
-	if typeof(npc) ~= "Instance" or not npc:IsA("Model") or npc.Parent ~= folder or busy[npc] then
+	-- not blocked while the trader is still asking: a kid taps Give mid-line (test 2026-12-13: Give was dropped)
+	if typeof(npc) ~= "Instance" or not npc:IsA("Model") or npc.Parent ~= folder then
 		return
 	end
 	local name = npc:GetAttribute("Person")
@@ -367,8 +368,11 @@ local function makePerson(raft: Model, person: any): Model?
 	prompt.ObjectText = person.Name
 	prompt.RequiresLineOfSight = false
 	prompt.MaxActivationDistance = G.PromptDistance
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+	-- people stand on a roof's loot spot, whose Search prompt is E/X: talking is F/Y and always shows beside it
+	-- (the game shows one prompt at a time otherwise; test 2026-12-13 found Pearl's Trade hidden by the Search)
+	prompt.KeyboardKeyCode = Enum.KeyCode.F
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+	prompt.Exclusivity = Enum.ProximityPromptExclusivity.AlwaysShow
 	prompt.Parent = root
 	prompt.Triggered:Connect(function(player)
 		onTalk(npc, person, raft, player)
