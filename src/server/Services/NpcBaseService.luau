@@ -165,6 +165,13 @@ local function buildRaft(m: Market, def: any, centre: Vector3)
 		end
 	end
 	RaftService.RebuildLooks(raftModel)
+	-- the white awning poles glowed under the lanterns at night (fixes-10): plain wood here
+	for _, d in raftModel:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "AwningPole" then
+			d.Color = Color3.fromRGB(150, 100, 62)
+			d.Material = Enum.Material.Wood
+		end
+	end
 	for _, mc in machines do
 		pcall(MachineService.DressLook, mc[1], mc[2])
 	end

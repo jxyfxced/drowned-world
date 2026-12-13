@@ -115,6 +115,37 @@ local sc = Instance.new("UICorner")
 sc.CornerRadius = UDim.new(0.5, 0)
 sc.Parent = stopBtn
 
+-- how cooked it is (fixes-10: "the pot has no progress on screen"): a fat bar over the ring, fills with the pot's Stir
+local doneBack = Instance.new("Frame")
+doneBack.Name = "Done"
+doneBack.AnchorPoint = Vector2.new(0.5, 1)
+doneBack.Position = UDim2.new(0.5, 0, 0, -54) -- over "Stir in circles!", clear of the item bar
+doneBack.Size = UDim2.fromOffset(170, 18)
+doneBack.BackgroundColor3 = Color3.fromRGB(40, 26, 16)
+doneBack.Parent = ring
+local dbc = Instance.new("UICorner")
+dbc.CornerRadius = UDim.new(0.5, 0)
+dbc.Parent = doneBack
+local dbs = Instance.new("UIStroke")
+dbs.Color = Color3.new(1, 1, 1)
+dbs.Thickness = 3
+dbs.Parent = doneBack
+local doneFill = Instance.new("Frame")
+doneFill.Size = UDim2.fromScale(0, 1)
+doneFill.BackgroundColor3 = Color3.fromRGB(120, 220, 90)
+doneFill.Parent = doneBack
+local dfc = Instance.new("UICorner")
+dfc.CornerRadius = UDim.new(0.5, 0)
+dfc.Parent = doneFill
+local doneIcon = Instance.new("TextLabel") -- a bowl at the full end: that's where it goes
+doneIcon.AnchorPoint = Vector2.new(0, 0.5)
+doneIcon.Position = UDim2.new(1, 6, 0.5, 0)
+doneIcon.Size = UDim2.fromOffset(30, 30)
+doneIcon.BackgroundTransparency = 1
+doneIcon.Text = "🍲"
+doneIcon.TextScaled = true
+doneIcon.Parent = doneBack
+
 local remote: RemoteEvent? = nil
 local stirring = false
 local cleanup: { () -> () } = {}
@@ -163,6 +194,12 @@ local function start(pot: BasePart)
 	end
 	stirring = true
 	gui.Enabled = true
+	local function showDone()
+		local v = pot:GetAttribute("Stir")
+		doneFill.Size = UDim2.fromScale(math.clamp(if typeof(v) == "number" then v else 0, 0, 1), 1)
+	end
+	showDone()
+	table.insert(cleanup, disconnecter(pot:GetAttributeChangedSignal("Stir"):Connect(showDone)))
 	local cam = workspace.CurrentCamera
 	local firstPerson = (cam.CFrame.Position - head.Position).Magnitude < 1.5
 

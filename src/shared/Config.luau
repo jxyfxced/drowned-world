@@ -3056,10 +3056,10 @@ local Config = {
 	STORY_BOARD = {
 		Title = "SUNNY BAY · WHAT REALLY HAPPENED",
 		Panels = {
-			{ Image = "rbxassetid://124369883798688", Text = "<b>Deepwell</b> drilled the deepest hole ever, out at sea." },
-			{ Image = "rbxassetid://82471887588154", Text = "March 14: the ground shook. <b>The sea came up.</b>" },
+			{ Image = "rbxassetid://124369883798688", Text = "<b>Deepwell</b> drilled the deepest hole, out at sea." },
+			{ Image = "rbxassetid://82471887588154", Text = "March 14: the ground shook. <b>The sea rose.</b>" },
 			{ Image = "rbxassetid://98686067852644", Text = "At night, floating junk <b>started to move.</b>" },
-			{ Image = "rbxassetid://82109285788478", Text = "Mom's boat leaves on <b>DAY 100</b>. Sail east to her!" },
+			{ Image = "rbxassetid://82109285788478", Text = "Mom's boat leaves on <b>DAY 100</b>. Sail east!" },
 		},
 	},
 	STORY_BOARD_SECONDS = 14, -- the Dock's "what happened" board closes by itself this long after its panels are in
