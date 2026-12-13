@@ -765,7 +765,10 @@ local Config = {
 	MIMIC_PLAYER_DAMAGE = 12, -- health per hit on a player
 	MIMIC_RAFT_DAMAGE = 20, -- health per hit on a raft piece (Foundation has 100)
 	MIMIC_ACT_SCALE = 0.35, -- each Act after the first adds this fraction to its health and damage
-	MIMIC_HIT_RANGE = 9, -- studs: how close a player must be to hit it
+	MIMIC_HIT_RANGE = 14, -- studs (3D) a player must be within to hit it; 14 reaches one lunging in the water from the deck edge, with lag (fixes-9)
+	-- the lunge while it waits outside the light (fixes-9): a player within Range studs draws it to the nearest edge;
+	-- it rears up Windup s (the tell), surges in at Speed for Surge s (into hitting range), then waits Gap s
+	MIMIC_LUNGE = { Range = 34, Windup = 0.9, Surge = 1.4, Speed = 14, Gap = 3.5 },
 	MIMIC_HIT_COOLDOWN = 0.5, -- seconds between a player's hits
 	MIMIC_HIT_DAMAGE = 15, -- damage per player hit
 	MIMIC_DROP = { Scrap = 2 }, -- items given to the player who lands the killing hit
@@ -3064,6 +3067,10 @@ local Config = {
 	-- darken the screen, fully black at 0; the Survive card (INTRO_GOALS) shows on the black for Seconds; the film
 	-- starts as it ends. The black holds until the film (or the wake-up) is on screen, at most Timeout seconds.
 	-- Lines = seconds between the card's lines. No moving and no menus while it is black.
+	-- Coming round after the film (WakeBlink, fixes-9): until the wake-up starts, the lids flutter open a crack on a soft
+	-- blurry glow. Period = seconds per try; Crack = open share at rest; Peek = extra on each try; Grow = more per second;
+	-- Max = never wider than this; Haze = glow see-through (0 = solid).
+	WAKE_FLUTTER = { Period = 1.9, Crack = 0.01, Peek = 0.09, Grow = 0.012, Max = 0.16, Haze = 0.2 },
 	INTRO_CARD = { FadeAt = 2, Seconds = 3, Lines = 0.35, Timeout = 20 },
 	INTRO_GOALS_SECONDS = 3, -- how long the card stays (tap to skip; was 6.5, brother A 2026-12-12: shorter scenes)
 	GAME_TITLE = "100 Days in Sunny Bay", -- the game's name (brother A, 2026-12-09); shown as the intro's title card. Roblox page name = brothers at publish.
@@ -3268,10 +3275,14 @@ local Config = {
 		-- Kick = camera shake when it crashes (Hit), on top of the handheld.
 		-- Scale (the boss 2026-12-13 "way higher"): x the old heights (30 tall at most: below the 38-stud condo); 2.35 =
 		-- about 70 tall, nearly twice the condo and 7 ice cream trucks high.
-		Wave = { Scale = 2.35, Strips = 9, LiteStrips = 5, Thick = 1.1, Deep = Color3.fromRGB(18, 92, 150), Sea = Color3.fromRGB(40, 150, 200),
-			Lit = Color3.fromRGB(95, 200, 210), FoamColor = Color3.fromRGB(240, 250, 255), Transparency = 0.15, Reflectance = 0.06, FaceMaterial = Enum.Material.Ice,
+		-- Solid wall (fixes-9, "reads like a band across the sky"): FaceDark = the face's colour low down (dark, so it reads
+		-- as a mass of water); Thick = strip thickness (thick strips overlap, no gaps); Foot = the rolling tube of white water
+		-- where it meets the street, as a share of its height; Mist/LiteMist = veil particles a second over the face and
+		-- crest that hide the strip edges.
+		Wave = { Scale = 2.35, Strips = 9, LiteStrips = 5, Thick = 2.6, Deep = Color3.fromRGB(14, 70, 125), Sea = Color3.fromRGB(32, 128, 180),
+			Lit = Color3.fromRGB(80, 185, 200), FaceDark = Color3.fromRGB(8, 42, 84), FoamColor = Color3.fromRGB(240, 250, 255), Transparency = 0.03, Reflectance = 0.06, FaceMaterial = Enum.Material.Ice,
 			Foam = "rbxassetid://81255514047351", FoamStuds = 24, FoamAlpha = 0.72, ScrollUp = 9, ScrollIn = 7,
-			Spray = 160, LiteSpray = 50, FoamRate = 60, Kick = 3.2 },
+			Spray = 160, LiteSpray = 50, FoamRate = 90, Kick = 3.2, Foot = 0.1, Mist = 45, LiteMist = 12 },
 		-- Mo's last moment (the boss 2026-12-13): he runs from his truck late, looks back on "What the-" and the wave takes
 		-- him. Leave = seconds into the Run shot he jumps down and runs; HitAt = seconds
 		-- into the Back shot the wave reaches him (his speed is worked out from it); Look = seconds into Back his head turns.

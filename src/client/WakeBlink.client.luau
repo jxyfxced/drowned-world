@@ -101,8 +101,61 @@ local function to(open: number, seconds: number, style: Enum.EasingStyle?)
 	t.Completed:Wait()
 end
 
+-- Coming round (fixes-9: "~6 s of black after the film"): while the raft and the wake-up get ready, the eyes keep
+-- trying to open: a crack of soft, out-of-focus daylight flutters between the lids instead of plain black. Only a
+-- blurry glow shows through (never the world: your body is already standing there).
+local glow = Instance.new("Frame")
+glow.Size = UDim2.fromScale(1, 1)
+glow.BorderSizePixel = 0
+glow.BackgroundColor3 = Color3.new(1, 1, 1)
+glow.BackgroundTransparency = 1
+glow.ZIndex = 0
+glow.Parent = gui
+local glowGrad = Instance.new("UIGradient")
+glowGrad.Rotation = 90
+glowGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(150, 205, 235)), -- sky
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 236, 200)), -- the sun's haze
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 105, 70)), -- the deck
+})
+glowGrad.Parent = glow
+local fluttering = false
+local function stopFlutter()
+	if not fluttering then
+		return
+	end
+	fluttering = false
+	glow.BackgroundTransparency = 1
+	back.BackgroundTransparency = 0
+	local a, b = place(0)
+	top.Position, bottom.Position = a.Position, b.Position
+end
+local function startFlutter()
+	if fluttering then
+		return
+	end
+	fluttering = true
+	gui.Enabled = true
+	back.BackgroundTransparency = 1
+	local F = Config.WAKE_FLUTTER
+	local t0 = os.clock()
+	task.spawn(function()
+		while fluttering do
+			local t = os.clock() - t0
+			-- tries to open, then droops again; each try a little wider
+			local try = math.max(0, math.sin(t * math.pi * 2 / F.Period)) ^ 2
+			local open = math.min(F.Max, F.Crack + try * (F.Peek + t * F.Grow))
+			local a, b = place(open)
+			top.Position, bottom.Position = a.Position, b.Position
+			glow.BackgroundTransparency = F.Haze - try * 0.25
+			task.wait()
+		end
+	end)
+end
+
 local running = false
 local function blink()
+	stopFlutter()
 	if running then
 		return
 	end
@@ -379,6 +432,7 @@ local function wakeScene(): boolean
 		return false
 	end
 	sceneRunning = true
+	stopFlutter()
 
 	local cam = workspace.CurrentCamera
 	local S = root.Position
@@ -791,6 +845,9 @@ local function wakeSoon(scene: boolean?)
 			task.wait(0.25)
 		end
 		if player:GetAttribute("InLobby") ~= true then
+			if scene then
+				startFlutter() -- the film is over: come round while the wake-up gets ready
+			end
 			if not (scene and wakeScene()) then
 				blink()
 			end
@@ -805,6 +862,7 @@ local function wakeSoon(scene: boolean?)
 				fillHands(if scene then "Hook" else nil)
 			end
 		end
+		stopFlutter()
 		coverOn = false
 		if not (running or sceneRunning) then
 			gui.Enabled = false
