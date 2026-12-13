@@ -19,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Lobby") :: RemoteEvent
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
 
 local HIDE = { "Pet", "Compass", "HudLayout", "HUD", "ObjectiveCard", "PlaceMarkers", "SurvivalHUD", "Toolbar", "MobileHud", "Hook", "Fishing", "RaftBuild", "RunGoals" }
@@ -740,6 +741,10 @@ for _, p in CollectionService:GetTagged("LobbyJobs") do
 	hookJobs(p)
 end
 CollectionService:GetInstanceAddedSignal("LobbyJobs"):Connect(hookJobs)
+-- the Diamonds panel's Jobs card (LobbyExtras) opens the same picker
+HudBus.Register("JobPicker", function()
+	openPicker(nil)
+end)
 
 local function setGameHud(show: boolean)
 	if show then

@@ -3048,7 +3048,7 @@ local Config = {
 		{ Group = "Stuff", Icon = "➰", Name = "Rope", Text = "Ties builds together. Grab it!" },
 		{ Group = "Stuff", Icon = "🛢️", Name = "Junk", Text = "Carry it to the shredder." },
 		{ Group = "Stuff", Icon = "🐟", Name = "Fish", Text = "Catch it, cook it, eat it." },
-		{ Group = "Stuff", Icon = "💎", Name = "Sea Glass", Text = "Treasure you keep. Spend it on the Dock." },
+		{ Group = "Stuff", Icon = "💎", Name = "Diamonds", Text = "Treasure you keep. Spend it on the Dock." },
 		{ Group = "Raft", Icon = "🔥", Name = "Campfire", Text = "Keep it lit. Feed it wood." },
 		{ Group = "Raft", Icon = "🔨", Name = "Workbench", Text = "Make tools and builds here." },
 		{ Group = "Raft", Icon = "♻️", Name = "Shredder", Text = "Turns junk into crew stuff." },
@@ -3095,7 +3095,7 @@ local Config = {
 		{ Stat = "Bosses", Icon = "🦀", Label = "Bosses beaten" },
 		{ Stat = "Rescues", Icon = "🏊", Label = "Helpers saved" },
 		{ Stat = "Crafts", Icon = "🔨", Label = "Things made" },
-		{ Stat = "Pearls", Icon = "💎", Label = "Sea Glass" },
+		{ Stat = "Pearls", Icon = "💎", Label = "Diamonds" },
 		{ Stat = "Badges", Icon = "🏅", Label = "Badges" },
 	} :: { { Stat: string, Icon: string, Label: string } },
 
@@ -5820,6 +5820,22 @@ local Config = {
 		BoardSeconds = 8, -- the Dock's leaderboard swaps between Best Day and Wins this often
 		BoardRefresh = 120, -- seconds between global leaderboard reads (OrderedDataStore budget)
 		BoardRows = 5,
+	},
+
+	-- Daily Diamonds (a/daily-diamonds, boss 2026-12-13: "favorite and like game pop ups in lobby when opening a monster
+	-- chest for daily Diamonds"). DailyChestService + DailyChest.client. Diamonds = the Dock's 💎 currency (saved as
+	-- "Pearls"; it buys Crew Jobs). A friendly monster chest on the plaza: each player opens it once per real UTC day
+	-- (saved in Progress.ChestDay). After the reward a plain "Love the game?" card may show (favorite star + like
+	-- thumbs-up); the Diamonds never depend on it, and returning players only (not the very first visit).
+	DAILY_CHEST = {
+		Enabled = true,
+		Diamonds = 5, -- Diamonds per daily open
+		X = 0, Z = 97, -- studs from the Dock anchor: straight ahead of the spawn deck, between the two boardwalks
+		Width = 4.2, -- chest width in studs
+		PromptDistance = 11,
+		LoveCard = true, -- show the favorite / like invitation after the reward (at most once a day: the chest is daily)
+		LoveDelay = 2.4, -- seconds after opening before the card shows (after the Diamonds land)
+		Icon = "rbxassetid://0", -- the Diamond picture (Blender render, art/blender/scripts/real/diamond.py); 0 = emoji 💎
 	},
 
 	-- Lobby day and night (brother A 2026-12-09: "time can change in lobby"; LobbySky.client.luau). Display only:

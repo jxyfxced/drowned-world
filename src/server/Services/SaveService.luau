@@ -84,6 +84,7 @@ export type Progress = {
 	AdventOpened: number, -- doors opened that year
 	AdventDay: number, -- UTC day number of the last door opened (one door a day)
 	SeenFilm: boolean, -- watched the whole opening film once (StoryService: later runs get the 6 s "IntroShort")
+	ChestDay: number, -- UTC day number the daily Diamond chest was last opened (DailyChestService); 0 = never
 }
 
 type Entry = {
@@ -139,7 +140,7 @@ local function newData(): SaveData
 		ObjectiveStep = nil,
 		Migrated = nil,
 		Jobs = {},
-		Progress = { Stats = {}, QuestDay = 0, Quest = {}, Claimed = {}, Badges = {}, Codes = {}, Music = true, Sounds = true, HideButtons = false, FirstPerson = false, StoryVoice = "", AdventYear = 0, AdventOpened = 0, AdventDay = 0, SeenFilm = false },
+		Progress = { Stats = {}, QuestDay = 0, Quest = {}, Claimed = {}, Badges = {}, Codes = {}, Music = true, Sounds = true, HideButtons = false, FirstPerson = false, StoryVoice = "", AdventYear = 0, AdventOpened = 0, AdventDay = 0, SeenFilm = false, ChestDay = 0 },
 	}
 end
 
@@ -234,6 +235,7 @@ local function clean(raw: any): SaveData
 		data.Progress.AdventOpened = if isCount(pr.AdventOpened) then math.min(pr.AdventOpened, #Config.ADVENT.Tickets) else 0
 		data.Progress.AdventDay = if isCount(pr.AdventDay) then pr.AdventDay else 0
 		data.Progress.SeenFilm = pr.SeenFilm == true
+		data.Progress.ChestDay = if isCount(pr.ChestDay) then pr.ChestDay else 0
 	end
 	return data
 end

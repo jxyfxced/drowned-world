@@ -92,6 +92,7 @@ local ORDER = {
 	"LeaderboardService",
 	"ProgressService",
 	"JobsService",
+	"DailyChestService", -- the daily Diamond chest on the Dock (Config.DAILY_CHEST)
 	"RaidService",
 	"RejoinService",
 	"ResumeService",

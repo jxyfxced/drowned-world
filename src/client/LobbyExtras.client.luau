@@ -50,40 +50,56 @@ local function text(parent: Instance, t: string, pos: UDim2, size: UDim2, color:
 	return l
 end
 
--- Sea Glass 💎, top centre under the title, big (like the hits' currency counter). Smooth bits of coloured glass from the
--- drowned town's windows and bottles that wash up everywhere (brother A 2026-12-10: "new currency, i don't like tickets";
--- before that 2026-12-09: not Pearls, something that makes sense in a flooded city). Saved under the old name "Pearls".
+-- Diamonds 💎 (saved as "Pearls"; was Sea Glass, before that Tickets). Bottom-left corner (brother A 2026-12-10:
+-- "diamonds go on bottom left corner with + button"). Boss 2026-12-13: "the new diamond icon with no background on the
+-- ui background and just a plus sign next to it like the popular games": the Blender face-Diamond picture
+-- (Config.DAILY_CHEST.Icon, art/blender/scripts/real/diamond.py) straight on the screen, the count, a small green +
+-- that opens the Diamonds panel (daily chest + what Diamonds buy). No plate behind it.
+local DIAMOND_ICON = Config.DAILY_CHEST.Icon
+local HAS_DIAMOND_ICON = DIAMOND_ICON ~= "" and DIAMOND_ICON ~= "rbxassetid://0"
 local pearls = Instance.new("TextLabel")
 pearls.Name = "Pearls"
--- Bottom-left corner on a dark pill with a green + (brother A 2026-12-10: "diamonds go on bottom left corner with +
--- button"), like the hits' currency. The + opens Quests, where Sea
--- Glass is earned (a Robux shop behind it waits on the brothers).
 pearls.AnchorPoint = Vector2.new(0, 1)
 pearls.Position = UDim2.new(0, 14, 1, -14)
-pearls.Size = UDim2.fromOffset(150, 44)
-pearls.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
-pearls.BackgroundTransparency = 0.25
+pearls.Size = UDim2.fromOffset(170, 52)
+pearls.BackgroundTransparency = 1
 pearls.TextXAlignment = Enum.TextXAlignment.Left
 pearls.Font = UiTheme.TITLE_FONT
-pearls.TextSize = 28
+pearls.TextSize = 40
 pearls.TextColor3 = UiTheme.TEXT
-pearls.Text = "💎 0"
+pearls.Text = "0"
 pearls.Parent = gui
-UiTheme.Text(pearls, 28)
+UiTheme.Text(pearls, 40, 3)
 do
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0.5, 0)
-	c.Parent = pearls
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 12)
+	pad.PaddingLeft = UDim.new(0, 58) -- room for the Diamond picture
 	pad.Parent = pearls
-	UiTheme.Outline(pearls, UiTheme.INK, 3)
+	local icon: GuiObject
+	if HAS_DIAMOND_ICON then
+		local img = Instance.new("ImageLabel")
+		img.Image = DIAMOND_ICON
+		img.ScaleType = Enum.ScaleType.Fit
+		icon = img
+	else
+		local t = Instance.new("TextLabel")
+		t.Text = "💎"
+		t.TextScaled = true
+		t.Font = Enum.Font.GothamBold
+		icon = t
+	end
+	icon.Name = "DiamondIcon"
+	icon.BackgroundTransparency = 1
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, -62, 0.5, 0)
+	icon.Size = UDim2.fromOffset(60, 60)
+	icon.ZIndex = pearls.ZIndex + 1
+	icon.Parent = pearls
 end
 local morePearls = Instance.new("TextButton")
 morePearls.Name = "More"
-morePearls.AnchorPoint = Vector2.new(0.5, 0.5)
-morePearls.Position = UDim2.new(1, -4, 0.5, 0)
-morePearls.Size = UDim2.fromOffset(40, 40)
+morePearls.AnchorPoint = Vector2.new(0, 0.5)
+morePearls.Position = UDim2.new(1, -60, 0.5, 0) -- moved right after the number by refreshPearls
+morePearls.Size = UDim2.fromOffset(38, 38)
 morePearls.BackgroundColor3 = Color3.fromRGB(80, 200, 90)
 morePearls.Text = ""
 morePearls.ZIndex = pearls.ZIndex + 2
@@ -98,14 +114,35 @@ do
 	plus.BackgroundTransparency = 1
 	plus.Size = UDim2.fromScale(1, 1)
 	plus.Font = Enum.Font.GothamBlack
-	plus.TextSize = 30
+	plus.TextSize = 26
 	plus.TextColor3 = UiTheme.TEXT
 	plus.Text = "+"
 	plus.ZIndex = morePearls.ZIndex + 1
 	plus.Parent = morePearls
 end
+do -- a red dot on the + while today's chest is waiting
+	local dot = Instance.new("Frame")
+	dot.Name = "Ready"
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.new(1, -2, 0, 2)
+	dot.Size = UDim2.fromOffset(14, 14)
+	dot.BackgroundColor3 = Color3.fromRGB(235, 50, 50)
+	dot.ZIndex = morePearls.ZIndex + 3
+	dot.Parent = morePearls
+	corner(dot, 7)
+	UiTheme.Outline(dot, Color3.new(1, 1, 1), 2)
+	local function show()
+		dot.Visible = player:GetAttribute("ChestReady") == true
+	end
+	player:GetAttributeChangedSignal("ChestReady"):Connect(show)
+	show()
+end
 local function refreshPearls()
-	pearls.Text = `💎 {tonumber(player:GetAttribute("Pearls")) or 0}` -- shown as Sea Glass 💎 (saved as "Pearls"; was Tickets, brother A 2026-12-10 "i don't like tickets")
+	pearls.Text = tostring(tonumber(player:GetAttribute("Pearls")) or 0)
+	-- the + sits just after the number, however long it is
+	task.defer(function()
+		morePearls.Position = UDim2.new(0, math.max(pearls.TextBounds.X, 18) + 8, 0.5, 0)
+	end)
 end
 player:GetAttributeChangedSignal("Pearls"):Connect(refreshPearls)
 refreshPearls()
@@ -161,7 +198,7 @@ for i, b in { { "Quests", "📜" }, { "Badges", "🏅" }, { "Calendar", "🎄" }
 end
 buttons.Calendar.Visible = false -- December only (state.Advent.On)
 morePearls.Activated:Connect(function()
-	openOnly("Quests") -- where Sea Glass is earned
+	openOnly("Diamonds") -- the Diamonds panel: daily chest + what they buy
 end)
 -- A small tab under the buttons slides them off the right edge and back; a red dot on it when something waits.
 local setTabDot = UiTheme.HideTab(gui, { { rightBox, UDim2.fromOffset(220, 0) } }, 1, UDim2.new(1, -14, 0.36, 96 + 42 + 8), 64, ">", "<")
@@ -210,6 +247,78 @@ local function panel(name: string, icon: string, w: number, h: number): Frame
 	panels[name] = f
 	return f
 end
+
+-- 💎 Diamonds panel (the + by the counter; boss 2026-12-13): two big cards, very few words. The daily chest (Ready! or
+-- the time left; tap: a glowing trail to it, DailyChest.client "DailyChestGuide") and what Diamonds buy (Crew Jobs; tap:
+-- the job picker, LobbyHud "JobPicker"). Room on the right for a Robux card later (the brothers' call, not built).
+local diamondPanel = panel("Diamonds", "💎", 460, 290)
+local function diamondCard(name: string, xs: number, color: Color3, icon: string): (TextButton, TextLabel)
+	local b = Instance.new("TextButton")
+	b.Name = name
+	b.AnchorPoint = Vector2.new(0.5, 0)
+	b.Position = UDim2.new(xs, 0, 0, 40)
+	b.Size = UDim2.fromOffset(190, 220)
+	b.BackgroundColor3 = color
+	b.Text = ""
+	b.Parent = diamondPanel
+	corner(b, 18)
+	UiTheme.Outline(b, UiTheme.INK, 3)
+	UiTheme.Pressable(b)
+	local pic = text(b, icon, UDim2.fromScale(0.12, 0.05), UDim2.fromScale(0.76, 0.52))
+	pic.Font = Enum.Font.GothamBold
+	pic.Name = "Pic"
+	local word = text(b, "", UDim2.fromScale(0.05, 0.62), UDim2.fromScale(0.9, 0.3))
+	word.Name = "Word"
+	UiTheme.Word(word)
+	return b, word
+end
+local chestCard, chestWord = diamondCard("DailyChest", 0.27, Color3.fromRGB(70, 195, 215), "🧰")
+local jobsCard, jobsWord = diamondCard("Jobs", 0.73, Color3.fromRGB(255, 150, 60), "🎣")
+jobsWord.Text = "Jobs"
+do -- a little Diamond on each card: "Diamonds here"
+	for _, card in { chestCard, jobsCard } do
+		local g: GuiObject
+		if HAS_DIAMOND_ICON then
+			local img = Instance.new("ImageLabel")
+			img.Image = DIAMOND_ICON
+			img.ScaleType = Enum.ScaleType.Fit
+			g = img
+		else
+			local t = Instance.new("TextLabel")
+			t.Text = "💎"
+			t.TextScaled = true
+			g = t
+		end
+		g.BackgroundTransparency = 1
+		g.AnchorPoint = Vector2.new(0.5, 0.5)
+		g.Position = UDim2.new(1, -16, 0, 16)
+		g.Size = UDim2.fromOffset(54, 54)
+		g.ZIndex = card.ZIndex + 3
+		g.Parent = card
+	end
+end
+local function refreshChestCard()
+	if player:GetAttribute("ChestReady") == true then
+		chestWord.Text = "Ready!"
+		chestWord.TextColor3 = Color3.fromRGB(255, 255, 255)
+	else
+		local left = 86400 - (os.time() % 86400)
+		local h = math.floor(left / 3600)
+		chestWord.Text = if h >= 1 then `⏰ {h}h` else `⏰ {math.max(1, math.ceil(left / 60))}m`
+		chestWord.TextColor3 = UiTheme.SOFT
+	end
+end
+player:GetAttributeChangedSignal("ChestReady"):Connect(refreshChestCard)
+diamondPanel:GetPropertyChangedSignal("Visible"):Connect(refreshChestCard)
+refreshChestCard()
+chestCard.Activated:Connect(function()
+	diamondPanel.Visible = false
+	HudBus.Toggle("DailyChestGuide")
+end)
+jobsCard.Activated:Connect(function()
+	diamondPanel.Visible = false
+	HudBus.Toggle("JobPicker")
+end)
 
 -- 📜 Quests: 3 rows, a bar each, Claim when done.
 local questPanel = panel("Quests", "📜", 520, 330)
@@ -752,7 +861,7 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 			t:Play()
 		end)
 	elseif kind == "Code" then
-		codeSays.Text = if a == true then `🎉 +{b} Sea Glass!` else `❌ {tostring(b)}`
+		codeSays.Text = if a == true then `🎉 +{b} 💎!` else `❌ {tostring(b)}`
 		if a == true then
 			box.Text = ""
 		end

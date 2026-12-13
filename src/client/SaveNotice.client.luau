@@ -120,7 +120,7 @@ local function showCard(title: string, days: string, pearls: number, captain: bo
 	local mine = cardToken
 	winTitle.Text = title
 	winDays.Text = days
-	winPearls.Text = `+{pearls} 💎 Sea Glass`
+	winPearls.Text = `+{pearls} 💎 Diamonds`
 	keep.Visible = captain
 	dock.Visible = captain
 	winWait.Visible = not captain
