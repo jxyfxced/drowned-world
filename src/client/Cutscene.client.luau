@@ -222,14 +222,18 @@ local function controls(on: boolean)
 	applyControls()
 end
 
-local function hideHud()
-	hiddenGuis = {}
+local function hidePass()
 	for _, g in playerGui:GetChildren() do
 		if g:IsA("ScreenGui") and g ~= gui and g.Enabled and g:GetAttribute("KeepInCutscene") ~= true then
 			g.Enabled = false
 			table.insert(hiddenGuis, g)
 		end
 	end
+end
+
+local function hideHud()
+	hiddenGuis = {}
+	hidePass()
 end
 
 local function showHud()
@@ -317,6 +321,14 @@ local function play(id: string, anchor: CFrame, token: number)
 		controls(false)
 	end
 	currentToken = token
+	-- HUD that switches on after the start (the opening begins as you leave the Dock, when the run's HUD comes on)
+	-- is put away too (playtest 2026-12-13: goal counters and the dodge button showed over the film)
+	task.spawn(function()
+		while currentToken == token do
+			hidePass()
+			task.wait(0.2)
+		end
+	end)
 	currentId = id
 	player:SetAttribute("InCutscene", true) -- Look thickens the far haze; PlaceMarkers hide
 	gui.Enabled = true

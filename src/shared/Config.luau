@@ -126,6 +126,7 @@ local Config = {
 	-- Raft (RaftService). One flat grid layer; cell (0, 0) is the core.
 	RAFT_CELL_SIZE = 12, -- studs per grid cell: one piece = the old spawn square (brother A, 2026-12-09: pieces were far too small)
 	RAFT_PIECE_THICKNESS = 1, -- studs
+	RAFT_KEEL_DEPTH = 4, -- studs of unseen skirt under each floor piece: surface swimmers bump the edge, never slide under
 	RAFT_DECK_Y = 0, -- world height of the deck's centre (sea level until real water exists)
 	RAFT_SLOT_SPACING = 400, -- studs between raft spots in one server
 	-- Raft spots (brother A 2026-12-09: "not completely random but random raft spot down locations"): a square grid of

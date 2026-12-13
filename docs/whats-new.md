@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Fixes (Dec 13, 2):** swimming back to the raft you now bump its edge and climb up with Jump, instead of sliding under the floor and running out of air; the goal counters no longer show over the opening film; a thief's boat and other boats the game drives now go round the canal levee and the bridge pillars too.
 - **Fixes (Dec 13):** night mimics now swim low in the sea instead of walking on top of it, and climb up only onto rafts and roofs; Old Gus swims over the new shallows without getting stuck; a crew that sails off the Dock together watches the opening film together, starting at the same moment on every screen; boats now sail under the low bridges, the highway stands on real pillars boats bump off, and a broken highway piece slopes down into the sea.
 - **People talk about your trip (Dec 12):** helpers you save ask where you're going and join in; Captain Lou, Juno and Mom call on the radio as the days pass; people on the roofs in town tell you what they think happened, two of them trade a fish or a water bottle for a real tip marked on your map, and two warn you when a storm or raiders are really coming tonight.
 - **Livelier sea (Dec 12):** the water now rolls in small, slow, smooth waves instead of lying almost still. Rafts stay dry.
