@@ -57,6 +57,7 @@ local ORDER = {
 	"SeaLootService",
 	"AirService",
 	"SwimService", -- better swimming: burst kick = dodge under water, air vents (after AirService)
+	"PlayerSafetyService", -- safety net: under the sea floor / in the sky / falling forever -> back on the last solid spot
 	"ChestService",
 	"BottleService",
 	"SeaEventsService", -- the newer random events (RandomEventService picks them, this runs them)

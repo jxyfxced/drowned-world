@@ -11,6 +11,11 @@
 -- (no sinking, no drifting up; only a gentle rise when air runs low). Up: Jump (Space / A / the jump button) or the
 -- phone's ⬆ button (HudBus action "SwimUp"). HudBus state "SwimDeep" (true / nil): under water, past HoverFrom.
 -- While Swim.client's burst kick runs (HudBus state "SwimKick") it drives the body and this push lets go.
+-- Water feel (boss 2026-12-13 "actually looking like in water without swimming completely freely"): in the water this
+-- push owns the whole body speed. You speed up and slow down smoothly (Accel / Drag, no instant stops), each stroke is
+-- a push (StrokePulse), you are slower than on land (SpeedShare), under water you float gently back up (Buoyancy)
+-- unless you hold Dive, and swimming forward follows the camera up and down. At the top you sit IN the water: the
+-- body's middle SurfaceSink under the sea line, bobbing (BobHeight). Low air still lifts you (HoverRise).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -18,6 +23,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local WaterFx = require(script.Parent:WaitForChild("WaterFx")) :: any
 local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
 
 local D = Config.DIVE
@@ -77,11 +83,10 @@ local function setupPush(root: BasePart)
 	local lv = Instance.new("LinearVelocity")
 	lv.Name = "DivePush"
 	lv.Attachment0 = a
-	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Line
-	lv.LineDirection = Vector3.new(0, 1, 0)
+	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
 	lv.RelativeTo = Enum.ActuatorRelativeTo.World
 	lv.ForceLimitsEnabled = true
-	lv.MaxForce = 20000
+	lv.MaxForce = 30000
 	lv.Enabled = false
 	lv.Parent = root
 	push = lv
@@ -152,7 +157,20 @@ if player.Character then
 	task.spawn(onCharacter, player.Character)
 end
 
-RunService.Heartbeat:Connect(function()
+-- The body's speed in the water (kept between frames: that is the momentum).
+local vel = Vector3.zero
+local floorParams = RaycastParams.new()
+floorParams.FilterType = Enum.RaycastFilterType.Exclude
+floorParams.IgnoreWater = true
+floorParams.RespectCanCollide = true
+local wasIn = false
+local strokeT = 0
+local topY = SURFACE -- the real top of the water where you swim (terrain cells sit a bit above the sea line)
+local topAt = 0
+local hasTop = false
+local ownLift = false -- we set Humanoid.CameraOffset (nothing else uses it)
+
+RunService.Heartbeat:Connect(function(dt: number)
 	local character = player.Character
 	local hum = character and character:FindFirstChildOfClass("Humanoid")
 	local root = hum and hum.RootPart
@@ -161,38 +179,106 @@ RunService.Heartbeat:Connect(function()
 		setSwimming(false)
 		HudBus.SetState("SwimDeep", nil)
 		updateHint()
+		wasIn = false
 		return
 	end
 	local depth = SURFACE - root.Position.Y
+	-- in the water by height against the real water top here (Roblox flips between Swimming and Freefall at the
+	-- water line once we hold the body there, so its state alone can't say)
+	local now = os.clock()
+	if now >= topAt then
+		topAt = now + 0.25
+		local top = WaterFx.Top(root.Position)
+		topY = top or SURFACE
+		hasTop = top ~= nil
+	end
+	local inTop = hasTop and root.Position.Y < topY - 0.4 and hum.FloorMaterial == Enum.Material.Air
 	local inWater = hum.Health > 0 and hum.SeatPart == nil and player:GetAttribute("Downed") == nil
-		and (hum:GetState() == Enum.HumanoidStateType.Swimming or (depth > 1 and player:GetAttribute("Underwater") == true))
+		and (hum:GetState() == Enum.HumanoidStateType.Swimming or inTop or (depth > 1 and player:GetAttribute("Underwater") == true))
 	setSwimming(inWater)
 	HudBus.SetState("SwimDeep", if inWater and depth > S.HoverFrom then true else nil)
 	updateHint()
-	if not inWater or HudBus.GetState("SwimKick") == true then
-		lv.Enabled = false -- out of the water, or the burst kick (Swim.client) is moving you
+	if inWater and not wasIn then
+		local v0 = root.AssemblyLinearVelocity -- a jump in carries you under a bit before you float up
+		vel = Vector3.new(v0.X, math.max(v0.Y, -S.EntrySink), v0.Z) -- (not too deep: a few studs)
+	end
+	wasIn = inWater
+	-- at the top the body sits low in the water: lift the camera's focus so it stays over the waves (a camera half in
+	-- the water line looked like the map glitching, boss phone test 2026-12-13)
+	local lift = if inWater and depth <= S.HoverFrom and not diving() then S.SurfaceCamLift else 0
+	if hum.CameraOffset.Y ~= lift and (lift > 0 or ownLift) then
+		local y = hum.CameraOffset.Y + (lift - hum.CameraOffset.Y) * math.min(1, dt * 4)
+		if math.abs(y - lift) < 0.02 then
+			y = lift
+		end
+		hum.CameraOffset = Vector3.new(0, y, 0)
+		ownLift = y > 0
+	end
+	if not inWater or HudBus.GetState("SwimKick") == true or HudBus.GetState("ClimbOut") == true
+		or player:GetAttribute("InCutscene") ~= nil then
+		lv.Enabled = false -- out of the water, climbing out, or the burst kick (Swim.client) is moving you
+		vel = root.AssemblyLinearVelocity -- the kick's speed carries on as a glide afterwards
 		return
 	end
 	local deep = depth > S.HoverFrom
-	if diving() then
-		lv.LineVelocity = -D.Speed * (if player:GetAttribute("Scuba") == true then D.ScubaSwim else 1)
-		lv.Enabled = true
-	elseif deep and (hum.Jump or upHeld) then
-		lv.LineVelocity = S.UpSpeed
-		lv.Enabled = true
-	elseif deep then
-		-- hover: stay at this depth; with little air left drift gently up so a kid never sinks out of breath
-		local max = (player:GetAttribute("AirMax") :: number?) or 1
-		local air = (player:GetAttribute("Air") :: number?) or max
-		lv.LineVelocity = if air / math.max(max, 1) < D.LowAir then S.HoverRise else 0
-		lv.Enabled = true
+	local scuba = player:GetAttribute("Scuba") == true
+	local speed = hum.WalkSpeed * S.SpeedShare * (if scuba and deep then D.ScubaSwim else 1)
+	local move = hum.MoveDirection
+	local moving = move.Magnitude > 0.1
+	-- strokes in pushes: speed swings round the average in time with the stroke
+	if moving then
+		strokeT += dt / S.StrokeSeconds
 	else
-		lv.Enabled = false -- at the surface: Roblox's own swimming
+		strokeT = 0
 	end
-	-- Scuba Gear: a bit faster sideways under water (the server decides who has it).
-	if depth > D.FloatFrom and player:GetAttribute("Scuba") == true and hum.MoveDirection.Magnitude > 0.1 then
-		local v = root.AssemblyLinearVelocity
-		local want = hum.MoveDirection * hum.WalkSpeed * D.ScubaSwim
-		root.AssemblyLinearVelocity = Vector3.new(want.X, v.Y, want.Z)
+	local pulse = 1 + S.StrokePulse * math.sin(strokeT * math.pi * 2)
+	local want = move * speed * pulse
+	-- under water, swimming forward follows the camera up and down (past a small tilt)
+	local cam = workspace.CurrentCamera
+	if deep and moving and cam then
+		local look = cam.CFrame.LookVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		if flat.Magnitude > 0.01 and move.Unit:Dot(flat.Unit) > 0.5 then
+			local ly = look.Y
+			local over = math.max(0, math.abs(ly) - S.PitchDeadzone) / (1 - S.PitchDeadzone)
+			local tilt = math.sign(ly) * over
+			want = want * math.sqrt(1 - tilt * tilt) + Vector3.new(0, tilt * speed * pulse, 0)
+		end
 	end
+	-- up and down
+	local max = (player:GetAttribute("AirMax") :: number?) or 1
+	local air = (player:GetAttribute("Air") :: number?) or max
+	local lowAir = air / math.max(max, 1) < D.LowAir
+	local vy: number
+	if diving() then
+		vy = -D.Speed * (if scuba then D.ScubaSwim else 1)
+	elseif deep and (hum.Jump or upHeld) then
+		vy = S.UpSpeed
+	elseif deep then
+		vy = want.Y + (if lowAir then S.HoverRise else S.Buoyancy) -- float gently back up
+	else
+		-- at the top: sit in the water, head and shoulders out, bobbing with the waves
+		local t = os.clock()
+		local targetY = topY - S.SurfaceSink + math.sin(t * S.BobSpeed * math.pi * 2) * S.BobHeight
+		vy = math.clamp((targetY - root.Position.Y) * S.SurfaceSpring, -10, 10)
+	end
+	-- never push down into the sea floor (or a sunken roof): pressing a body into the sand can slip it through
+	-- (boss phone test 2026-12-13 "keep falling"); PlayerSafetyService catches anyone who still gets under
+	if vy < 0 or want.Y < 0 then
+		floorParams.FilterDescendantsInstances = { character :: Model }
+		if workspace:Raycast(root.Position, Vector3.new(0, -(hum.HipHeight + root.Size.Y / 2 + Config.PLAYER_SAFETY.FloorGap), 0), floorParams) then
+			vy = math.max(vy, 0)
+			if vel.Y < 0 then
+				vel = Vector3.new(vel.X, 0, vel.Z)
+			end
+		end
+	end
+	want = Vector3.new(want.X, vy, want.Z)
+	-- momentum: glide toward the wanted speed (Accel when pushing, Drag when letting go)
+	local rate = if moving or diving() or upHeld then S.Accel else S.Drag
+	local k = 1 - math.exp(-rate * dt)
+	local ky = if deep then k else 1 - math.exp(-S.SurfaceSpring * dt)
+	vel = Vector3.new(vel.X + (want.X - vel.X) * k, vel.Y + (want.Y - vel.Y) * ky, vel.Z + (want.Z - vel.Z) * k)
+	lv.VectorVelocity = vel
+	lv.Enabled = true
 end)

@@ -239,6 +239,8 @@ local function build(raft: Model, nest: Model, heart: Model): Toot?
 	local face = if toward.Magnitude > 1 then toward.Unit else Vector3.zAxis
 	local model = Instance.new("Model")
 	model.Name = raft.Name
+	-- body + stack top + look pieces stream in together, so the client's Blender tug always has its weak spot over it
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local body = Instance.new("Part")
 	body.Name = "Body"
 	body.Size = C.Size
