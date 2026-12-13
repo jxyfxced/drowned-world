@@ -2731,6 +2731,10 @@ local Config = {
 		BuildingsPerBlock = { 1, 2 },
 		BuildingGap = 50,
 		BuildingTop = { 5, 15 }, -- roof height above the sea
+		-- Each block's own ground (boss 2026-12-13 "map not be like flat"): noise per block; below -SunkAt the block is
+		-- sunk Sunk studs (only the roof shows), above HillAt it stands Hill studs up on a rise, else a gentle Roll.
+		-- LeanShare of buildings lean LeanDeg degrees, settled into the mud. Lift = nil: the old flat town.
+		Lift = { Seed = 7, SunkAt = 0.35, Sunk = 7, HillAt = 0.4, Hill = 8, Roll = 6, LeanShare = 0.1, LeanDeg = 8 },
 		BuildingSize = { 24, 40 },
 		Pastels = { Color3.fromRGB(247, 182, 196), Color3.fromRGB(170, 228, 206), Color3.fromRGB(255, 205, 165), Color3.fromRGB(255, 232, 150), Color3.fromRGB(178, 214, 240), Color3.fromRGB(250, 246, 236) },
 		-- Raised causeways (stand on them; a span here and there has fallen in). Line = a street or avenue name, From/To
@@ -2738,6 +2742,13 @@ local Config = {
 		Causeways = {
 			{ Line = "BEACH RD", From = 1000, To = 1540 }, -- out east toward the Sunny Bay Causeway to the mainland
 			{ Line = "MAIN ST", From = -860, To = -160 }, -- the canal bridge south over to Seashell Apartments and Bayside
+			-- Not flat (boss 2026-12-13): the Coastal Highway flyover, high on piers west of the gas station toward the
+			-- shrimp docks and the airstrip (Height 15, long ramps, a fallen span), and the canal levee: a grass bank along
+			-- Canal St that kept the canal out until the flood broke through (BreachChance of its 40-stud pieces are gone,
+			-- so boats get through).
+			{ Line = "COASTAL HWY", From = -1500, To = -420, Height = 15 },
+			{ Line = "CANAL ST", From = -1500, To = -60, Kind = "Levee", Height = 3, BreachChance = 0.22 },
+			{ Line = "CANAL ST", From = 60, To = 1100, Kind = "Levee", Height = 3, BreachChance = 0.22 },
 		},
 		CausewayHeight = 7,
 		CausewaySpan = 40,
@@ -4707,6 +4718,19 @@ local Config = {
 	-- sidewalks, everything"). SeaService lays a street grid in terrain over the open sea: Asphalt roads every Block
 	-- studs (both ways), Concrete sidewalks along them, and the blocks between are yards (Ground) or parking lots
 	-- (Pavement). SeaFloorView.client adds the paint (yellow lines, crosswalks), curbs and street things near you.
+	-- A sea floor that is not flat (TerrainShapeService; A-AI 2026-12-13, boss "map not be like flat"). Round every
+	-- place of each raft's town: a sandy shoal Shallow studs under the surface (you can wade in it) out to ShoalRing
+	-- past the place's edge, a slope down to the deep floor SlopeMin..SlopeMax studs long (a drop-off where the noise
+	-- passes DropOffAt), then a rolling floor (+-Relief studs, ReliefScale studs per bump) over ReliefRing studs, never
+	-- shallower than MinDeep. Nothing changes within StartClear of a raft start spot (rafts, their air vents, deep water).
+	TERRAIN_SHAPE = {
+		Enabled = true,
+		Shallow = 6, ShoalRing = 12, SlopeMin = 18, SlopeMax = 70, DropOffAt = 0.25,
+		Relief = 10, ReliefScale = 70, ReliefRing = 120, MinDeep = 14,
+		MinPlaceRadius = 40, MaxPlaceRadius = 160, StartClear = 115,
+		UnderPlace = 2, -- the sand stays this far under the lowest part of a place (sunk rooms, loot spots stay open)
+		Skip = { DeepwellRig = true }, -- the rig stands in deep water (Deeplings come up from there)
+	},
 	SEA_CITY = {
 		Enabled = true,
 		Block = 144, -- studs from one road's middle to the next (multiple of 4: terrain voxels)
