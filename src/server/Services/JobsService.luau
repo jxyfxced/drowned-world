@@ -162,7 +162,7 @@ local function dress(player: Player)
 	for _, item in character:GetChildren() do
 		if item:IsA("Accessory") then
 			local kind = item.AccessoryType.Name
-			if (gear.Hat and table.find(C.HideForHat, kind)) or (gear.Cape and table.find(C.HideForCape, kind)) then
+			if (gear.Hat and C.Hats ~= false and table.find(C.HideForHat, kind)) or (gear.Cape and table.find(C.HideForCape, kind)) then
 				item.Parent = stash
 			end
 		end

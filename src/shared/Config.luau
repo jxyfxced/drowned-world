@@ -5919,6 +5919,7 @@ local Config = {
 		-- your own accessories put away only while a class piece sits in the same spot (Enum.AccessoryType names):
 		-- a class hat puts away your hats, a cape your back items. Hair always stays.
 		HideForHat = { "Hat" },
+		Hats = false, -- boss 2026-12-13: "remove the hats on avatars" (no job hat on players; your own hats stay on)
 		HideForCape = { "Back" },
 		HatFit = 0.95, -- job hats are made for a 2-wide head; scale = head width / 2 * HatFit (was 1.15: too big on real heads)
 		HatMin = 0.6, -- never narrower than this

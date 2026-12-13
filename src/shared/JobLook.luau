@@ -320,7 +320,7 @@ function JobLook.Dress(job: { [string]: any }, character: Model, noBackTool: boo
 	local fit = math.clamp(head.Size.X / 2 * C.HatFit, C.HatMin, 1.2)
 	local tall = 0.5 + fit / 2
 	local top = head.CFrame * CFrame.new(0, head.Size.Y / 2 - 0.6 * tall, 0)
-	if gear.Hat then
+	if gear.Hat and C.Hats ~= false then
 		hat(hats, gear.Hat, top, gear.HatColor or WHITE)
 		-- narrow x/z (size and offset) to the real head, height a bit less, so the hat still sits on top
 		fitTo(hats, top, fit, tall, fit)
