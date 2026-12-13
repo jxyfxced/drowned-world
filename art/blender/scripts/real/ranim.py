@@ -145,12 +145,82 @@ def crab_pose(clip, u):
             rot(n, x=0.5 * fall)
 
 
+def life(clip, u):
+    """v2 (boss, 2026-12-13: "less stiff ... mouths and jaws ... head animations"): layered on every clip. Breathing
+    (chest + a slow root rise), a mouth that is never fully shut while it breathes, the head looking round and tilting,
+    and follow-through: after a strike, hit or fall the tail, neck, wings and fins lag and settle in a decaying swing."""
+    w = 2 * math.pi * u
+    loop = clip in ("Idle", "Walk", "Weak")
+    br = math.sin(w * (2 if clip == "Idle" else 1))  # whole cycles so the loops stay seamless
+    if loop:
+        rot("Chest", x=0.025 * br)
+        rot("Spine", x=-0.015 * br)
+        rot("Jaw", x=0.07 + 0.05 * max(0.0, br))  # breathing through a slightly open mouth (talking for bipeds)
+        if ARMS and clip == "Idle":
+            rot("Jaw", x=0.08 * max(0.0, math.sin(w * 7)) * (1 if math.sin(w) > 0.3 else 0))
+    if clip == "Idle":  # looks round: turn, tilt and a glance back the other way
+        rot("Neck", z=0.12 * math.sin(w + 1.3))
+        rot("Head", z=0.18 * math.sin(w + 2.0), y=0.12 * math.sin(w * 2 + 0.4))
+    if clip == "Walk":
+        rot("Head", z=-0.04 * math.sin(w * 2), x=0.03 * math.sin(w * 4))  # the head stays steady against the gait
+    # follow-through after the moment of impact
+    hit_at = {"Attack": 0.55, "Sweep": 0.55, "Hit": 0.15, "Roar": 0.5, "Phase": 0.5, "Death": 0.7}.get(clip)
+    if hit_at is not None and u > hit_at:
+        e = u - hit_at
+        k = math.exp(-5 * e)
+        for i, n in enumerate(TAILS):
+            rot(n, z=0.22 * k * math.sin(16 * e - i * 0.9) * (1 + 0.25 * i))
+        rot("Neck", x=0.08 * k * math.sin(14 * e))
+        rot("Head", x=0.1 * k * math.sin(14 * e - 0.8), y=0.06 * k * math.sin(11 * e))
+        for n in WINGS:
+            rot(n, x=0.14 * k * math.sin(12 * e - 0.6))
+        for n in names:
+            if n.startswith("Fin_") or n.startswith("Ear_"):
+                rot(n, x=0.25 * k * math.sin(18 * e - 1.0))
+    if clip in ("Attack", "Roar", "Phase", "Hit"):  # the inside of the mouth always shows on the big moments
+        rot("Jaw", x=0.12)
+
+
+def showcase(u):
+    """a living pose for the showcase render: weight on one side, spine, neck and tail curved, head turned and tilted,
+    one front foot lifted, mouth a little open."""
+    rot("Spine", z=0.12, x=-0.04)
+    rot("Chest", z=0.08)
+    rot("Neck", z=0.22, x=-0.12)
+    rot("Head", z=0.18, y=0.14, x=0.05)
+    rot("Jaw", x=0.28)
+    for i, n in enumerate(TAILS):
+        rot(n, z=0.18 + 0.05 * i)
+    for n in LEGS:
+        if n.startswith("Leg_FL") and n.endswith("Upper"):
+            rot(n, x=0.35)
+        elif n.startswith("Leg_FL") and n.endswith("Lower"):
+            rot(n, x=-0.45)
+    for n in ARMS:
+        if "_R_" in n and n.endswith("Upper"):
+            rot(n, x=-0.35, z=-0.15)
+        elif "_R_" in n and n.endswith("Lower"):
+            rot(n, x=-0.5)
+    for n in WINGS:
+        rot(n, x=0.2)
+    if "Root" in HAS:
+        pb["Root"].rotation_euler = (0, 0.05, 0.03)
+
+
 def pose(clip, t, T):
     """sets the pose for clip at time t (seconds) of length T."""
     clear()
     if CLAWS:
         crab_pose(clip, t / T)
         return
+    if clip == "Showcase":
+        showcase(t / T)
+        return
+    pose_core(clip, t, T)
+    life(clip, t / T)
+
+
+def pose_core(clip, t, T):
     u = t / T
     w = 2 * math.pi * u
     side = lambda n: 1 if ("L" in n.split("_")[1][:2] if "_" in n else False) else -1
@@ -364,6 +434,30 @@ if MODE == "rbxmx":
     part_name = argv[3] if len(argv) > 3 else NAME
     for clip, (act, n) in made.items():
         write_rbxmx(clip, act, n, CLIPS[clip][1], part_name)
+    sys.exit(0)
+if MODE == "showcase":  # v2 renders: <name>_pose.png (living pose) and <name>_mouth.png (open-mouth close-up)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import rlib
+    act = bpy.data.actions.new(NAME + "_Showcase")
+    arm.animation_data.action = act
+    pose("Showcase", 0, 1)
+    key_all(1)
+    sc.frame_set(1)
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(c) for o in mesh for c in o.bound_box]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    rlib.preview(os.path.join(OUT, "%s_pose.png" % NAME.lower()), tuple((lo + hi) / 2), max(hi - lo) * 1.35,
+                 direction=(-0.55, -0.8, 0.25), size=900)
+    act2, n2 = made["Roar"]
+    arm.animation_data.action = act2
+    sc.frame_set(int(n2 * 0.42))
+    bpy.context.view_layer.update()
+    hb = arm.pose.bones.get("Jaw") or arm.pose.bones.get(ACTUAL.get("Jaw", "Head")) or arm.pose.bones.get("Head")
+    c = arm.matrix_world @ hb.head
+    size = max(hi - lo)
+    rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c + Vector((0, -0.04 * size, 0.02 * size))),
+                 size * 0.55, direction=(-0.3, -0.92, 0.25), size=900)
     sys.exit(0)
 if MODE == "preview":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
