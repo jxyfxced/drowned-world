@@ -1077,3 +1077,25 @@ would be, and each holds one piece of evidence you trigger yourself (no reading 
 - **Why it matters / what to do:** they are the furthest trips in the bay (open water, gators, mutants on the way), each
   with chests, a climb or a dock with room to walk round, and a tall light you see from home. Each one found counts on
   the places goal and goes in the Ship's Log.
+
+## People on the way: goal talk, talkers, traders, warners (A-AI 2026-12-12; boss "Yes, build it"; lines: docs/voice-lines-goal.md)
+Everyone at sea has heard something about the Last City. The people you meet learn your goal (Mom, the last boats on
+day 100) in different ways (you tell them, they hear Mom on your radio, they already know) and react like real people:
+hope, doubt, wanting to come along.
+- **Rescued helpers** (Hank, Rosa, Coach Dale, Nurse June, Grandpa Joe, Mo): one short exchange at the rescue, picked at
+  random: told / find out / already know / doubt. With a crew, the player line comes from whoever freed them.
+- **Drifters**: call to you as you near their raft; one doubts there are boats at all; after you help or trade, one
+  gives you something "for your mama".
+- **Radio**: Captain Lou at days 25, 50, 75; Juno once ("I said yes"); Mom at days 30, 70, 90, 99, more worried each
+  time. Day 100: a short dock scene where you reach Mom ("There you are"), Lou behind.
+- **Talkers** stand where people really shelter and each believes something different, all hints, none the answer:
+  Sister Grace on the Seabreeze Hotel roof (end times, but "we look after each other"); Ray the rig welder on the Fire
+  Station roof ("That oil rig did this": Deepwell); Uncle Dwayne on a Palm Street roof ("Why else build a wall a year
+  early?": the wall); Tasha on Sunny Bay Pier looking for her two boys (the cost); Old Earl in his skiff by the Clinic
+  ("Never seen water that glows": the Hollow).
+- **Traders** take one of our own items for a true tip, marked on the map: Pearl on her houseboat by the Mall (a fish
+  for an untouched loot stash or the place that has what you need); Marcus the lifeguard on his tower (a water bottle
+  for what's coming tonight or where a boss's weak spot is).
+- **Warners** speak as you pass and are hooked to the real schedule, so they come true: Deb with her hand radio (storm
+  night tonight, or a quiet night), Tony the dock worker (raider boats with lights out), Lil Kev on the Bus Yard office
+  roof (stay away from the bus yard after dark: Big Yellow).
