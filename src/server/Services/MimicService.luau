@@ -49,6 +49,7 @@ local WaterLook = require(ReplicatedStorage.Shared:WaitForChild("WaterLook"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
+local SolidService = require(script.Parent:WaitForChild("SolidService"))
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local CarryService = require(script.Parent:WaitForChild("CarryService"))
@@ -466,6 +467,16 @@ local function moveToward(m: Mimic, target: Vector3, speed: number, stopAt: numb
 	if dist > stopAt and dist > 1e-3 then
 		local step = math.min(speed * dt, dist - stopAt)
 		newPos += offset.Unit * step
+		-- never through a wall (boss 2026-12-13, SolidService): a ledge it can climb (MIMIC_STEP_UP) is fine, a taller
+		-- wall stops it or it slides along it
+		local feet = Vector3.new(here.X, here.Y - BODY_SIZE.Y / 2, here.Z)
+		local slid = SolidService.Slide(feet, Vector3.new(newPos.X, feet.Y, newPos.Z), {
+			ignore = { m.model },
+			climb = Config.MIMIC_STEP_UP,
+			knee = BODY_SIZE.Y * 0.5,
+			radius = BODY_SIZE.X / 2,
+		})
+		newPos = Vector3.new(slid.X, newPos.Y, slid.Z)
 	end
 	local y = here.Y
 	if m.revealed then -- climbs onto floors and roofs, drops back into the sea to swim (eased, no pop)

@@ -26,6 +26,7 @@ local AssetService = game:GetService("AssetService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local ActorService = require(script.Parent:WaitForChild("ActorService"))
+local SolidService = require(script.Parent:WaitForChild("SolidService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
@@ -748,7 +749,12 @@ local function stepTo(m: Mutant, goal: Vector2, speed: number, dt: number)
 		return
 	end
 	local stepLen = math.min(d.Magnitude, speed * dt)
-	m.pos = clampToArea(m, m.pos + d.Unit * stepLen)
+	local want = clampToArea(m, m.pos + d.Unit * stepLen)
+	-- not through a crate, wall or cabin on its deck (boss 2026-12-13, SolidService): it slides along instead
+	local from = (m.area.cf * CFrame.new(m.pos.X, 0, m.pos.Y)).Position
+	local to = (m.area.cf * CFrame.new(want.X, 0, want.Y)).Position
+	local slid = m.area.cf:PointToObjectSpace(SolidService.Slide(from, to, { ignore = { m.model } }))
+	m.pos = clampToArea(m, Vector2.new(slid.X, slid.Z))
 	m.yaw = math.atan2(-d.X, -d.Y)
 	m.moving = true
 end

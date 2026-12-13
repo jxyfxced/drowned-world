@@ -6,6 +6,8 @@ local Services = script.Parent:WaitForChild("Services")
 local ORDER = {
 	"SaveService",
 	"MapService",
+	"SolidService", -- nothing alive goes through things, creature safety net (Config.SOLID)
+	"BreakInService", -- break-in boards/glass/doors + every prompt gets a way in (Config.BREAK_IN)
 	"CrewService",
 	"LobbyService", -- early: players must be marked InLobby before the raft/story/survival handlers see them
 	"DayCycleService",

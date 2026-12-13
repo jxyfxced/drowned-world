@@ -6420,6 +6420,39 @@ local Config = {
 	-- Warm by the fire (SurvivalService): at night, within Radius studs of your raft's lit campfire = "Warm": you heal
 	-- HealPerSec (even when hungry) and glow warm orange (WellFed.client).
 	FIRE_WARM = { Radius = 16, HealPerSec = 1.5 },
+	-- Nothing alive goes through things (boss 2026-12-13, SolidService). Walkers (tame dogs, helpers, mimics/raiders,
+	-- mutants) check each step with a ray at knee height: a wall stops them or they slide along it; a ledge lower than
+	-- Climb studs they step onto. Their feet snap to the ground under them (StepUp above, MaxDrop below; no ground =
+	-- they don't walk off, or swim at the sea when the service allows it). The safety net (every NetSeconds, one loop)
+	-- puts any creature that ends up under FloorY or farther than WorldLimit from the centre back at its last good spot.
+	-- Folders = the workspace folders it watches; SwimFolders/FlyFolders are meant to move freely (fish, Glowjaw,
+	-- saucers, gulls): the net still catches them under the floor, but no step checks.
+	SOLID = {
+		Knee = 1.6, -- studs above the feet the wall ray runs
+		Radius = 1.2, -- studs kept between a body and a wall
+		Climb = 2.5, -- a ledge this high (from the feet) is stepped onto, not a wall
+		StepUp = 3, -- ground snap looks this far above the feet
+		MaxDrop = 14, -- and this far below; deeper = a cliff (it stops at the edge)
+		FloorY = -110, -- under the sea floor (about -41): fell out of the world
+		WorldLimit = 40000, -- studs from the world centre (flat)
+		NetSeconds = 2,
+		GoodEvery = 2, -- seconds between "last good spot" saves
+		Folders = {
+			"Mimics", "Dogs", "Pets", "Mutants", "Iguanas", "NightHunters", "Birds", "BigYellows", "OldToots",
+			"HoodBosses", "BigLids", "FireBosses", "NeonBoss", "NeonBabies", "Aliens", "Whales",
+		},
+		Exceptions = { "NightHunters", "Birds", "Aliens", "Whales", "FinPools", "NeonBabies" }, -- swim/fly by design
+	},
+	-- Break-ins (boss 2026-12-13, SolidService): boards over a doorway, glass in a window, a stuck door. Hold the prompt
+	-- (or tap) close enough and the server breaks it: pieces fly and fade, the gap stays open until the place resets.
+	BREAK_IN = {
+		Range = 9, -- studs from the barrier
+		Cooldown = 0.6, -- seconds between tries per player
+		HoldSeconds = 0.6, -- prompt hold
+		Hits = { Boards = 2, Glass = 1, Door = 3 }, -- tries to break it (each one shakes it)
+		PieceSeconds = 2.2, -- debris fades out in this long
+		ReopenSeconds = 0, -- 0 = stays open for the whole server
+	},
 }
 
 -- MAP_SPREAD (above): spread the town out once, here, so every service and client reads the same numbers.

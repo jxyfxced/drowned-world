@@ -32,6 +32,7 @@ local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ca
 local Places = require(Shared:WaitForChild("Places"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
+local SolidService = require(script.Parent:WaitForChild("SolidService"))
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService"))
 local FoodService = require(script.Parent:WaitForChild("FoodService"))
@@ -302,6 +303,11 @@ local function spawnOn(group: Group, perch: Perch, kindName: string?): Model?
 	model:PivotTo(worldOf(dog))
 	model.Parent = folder
 	dogs[model] = dog
+	SolidService.Watch(model, function(cf: CFrame) -- the safety net: a tame dog's spot is dog.world
+		if not dog.perch then
+			dog.world = cf.Position
+		end
+	end)
 	group.dogs[model] = true
 	return model
 end
@@ -519,6 +525,13 @@ local function stepWild(dog: Dog, dt: number, now: number)
 	dog.model:PivotTo(worldOf(dog) * pose(dog, now))
 end
 
+-- A tame dog's step (SolidService): walls stop it or it slides along them, its feet stay on the ground (a deck, a
+-- roof, the shore); over open water it paddles at the top. Too far behind (a wall between) = CatchUpDistance warps it.
+local function solidStep(dog: Dog, to: Vector3): Vector3
+	local sea = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET - 0.6
+	return SolidService.Step(dog.world, to, { ignore = { dog.model }, swimY = sea })
+end
+
 -- Attack mode: the nearest wild dog (not fleeing) or iguana (not flopped) within AttackRange of the owner, its feet
 -- level with the owner's (AttackVertical). Returns the model and where its feet are.
 local function findPrey(dog: Dog, root: BasePart, feetY: number): (Model?, Vector3?)
@@ -591,7 +604,7 @@ local function stepAttack(dog: Dog, owner: Player, root: BasePart, feetY: number
 	local y = dog.world.Y + (at.Y - dog.world.Y) * math.min(1, dt * 8)
 	if dist > D.AttackBiteRange * 0.8 then
 		local p = dog.world + flat.Unit * math.min(dist, D.AttackSpeed * dt)
-		dog.world = Vector3.new(p.X, y, p.Z)
+		dog.world = solidStep(dog, Vector3.new(p.X, y, p.Z)) -- round walls, on the ground (boss 2026-12-13)
 		dog.moving = true
 		faceWorld(dog, flat)
 	else
@@ -642,7 +655,7 @@ local function stepTame(dog: Dog, dt: number, now: number)
 			local stepLen = math.min(dist, D.FollowSpeed * dt)
 			local p = dog.world + flat.Unit * stepLen
 			local y = dog.world.Y + (feetY - dog.world.Y) * math.min(1, dt * 8)
-			dog.world = Vector3.new(p.X, y, p.Z)
+			dog.world = solidStep(dog, Vector3.new(p.X, y, p.Z)) -- round walls, on the ground (boss 2026-12-13)
 			dog.moving = true
 			faceWorld(dog, flat)
 		else

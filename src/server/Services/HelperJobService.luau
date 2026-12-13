@@ -27,6 +27,7 @@ local SurvivalService = require(script.Parent:WaitForChild("SurvivalService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local DebrisService = require(script.Parent:WaitForChild("DebrisService"))
 local WorkerStashService = require(script.Parent:WaitForChild("WorkerStashService"))
+local SolidService = require(script.Parent:WaitForChild("SolidService"))
 
 local HelperJobService = {}
 
@@ -335,6 +336,11 @@ end
 
 local function walk(npc: Model, to: Vector3)
 	local start = npc:GetPivot().Position
+	-- not through a wall, crate or cabin on the deck (boss 2026-12-13): stop short of it (SolidService). The pivot is
+	-- the body's middle, about 3 studs over the feet.
+	local feet = start - Vector3.new(0, 3, 0)
+	local clear = SolidService.Clear(feet, Vector3.new(to.X, feet.Y, to.Z), { ignore = { npc }, knee = 2.5 })
+	to = Vector3.new(clear.X, to.Y, clear.Z)
 	local flat = Vector3.new(to.X - start.X, 0, to.Z - start.Z)
 	if flat.Magnitude < 0.3 then
 		return

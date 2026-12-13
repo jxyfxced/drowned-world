@@ -85,6 +85,7 @@ All tags with CollectionService (Studio: Tag Editor / Properties "Tags"). Attrib
 | `LobbyShop` | Model `ShopBooth` (empty booth, "SHOP · SOON") | none | shop later (brothers) |
 | `TreasureWreck` | a treasure-wreck Model (optional fight, open from day 1) | `Act`, `Guard` ("BigLid"), `Name` | wreck system (A-AI): place it, wake the guard when a raft comes close |
 | `WreckLoot` | invisible Parts on the gold piles of a wreck | `Index` (1, 2, 3…) | wreck system: spawn the loot here after the guard is beaten |
+| `BreakIn` | a Part that closes a way in: boards over a doorway, a window, a stuck door | `Kind` ("Boards" / "Glass" / "Door"), optional `Hits` | `BreakInService`: hold E / tap to smash it; pieces fly, the gap stays open. Every prompt shut in on all sides gets its nearest door-sized panel tagged automatically (set `WayInLater` = true on a prompt that is meant to wait) |
 | `Place` | a place Model (`Map.Act1.GasStation`, `Pier`, ...) | `Title` (string), `Icon` (string), `Hidden` (bool), `Act` | places-around-the-deck code + location markers (A-AI) |
 | `PlaceLoot` | invisible Part where a place's prize spawns (first: `Pier.Markers.TopLoot`) | `Index` (1, 2…) | place loot code (A-AI): spawn the reward here |
 | `HunterZone` | invisible box (CanQuery off) where water hunters gather (canals, ponds, under piers) | none | `HunterService` (A-AI): more gators inside |

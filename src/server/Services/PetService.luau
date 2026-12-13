@@ -27,6 +27,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local DebrisService = require(script.Parent:WaitForChild("DebrisService"))
+local SolidService = require(script.Parent:WaitForChild("SolidService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local ShipsLogService = require(script.Parent:WaitForChild("ShipsLogService"))
@@ -307,7 +308,19 @@ local function flyToward(pet: PetState, goal: Vector3, dt: number): boolean
 		return true
 	end
 	local move = math.min(Config.PET_FLY_SPEED * dt, dist)
-	local newPos = pos + delta.Unit * move
+	-- a gull flies over a roof or wall, never through it (boss 2026-12-13, SolidService)
+	local newPos = SolidService.Fly(pos, pos + delta.Unit * move, { ignore = { pet.model } })
+	if (newPos - (pos + delta.Unit * move)).Magnitude > 0.05 then
+		local since = (pet :: any).blockedSince or os.clock()
+		;(pet :: any).blockedSince = since
+		if os.clock() - since > 2.5 then -- boxed out (owner in a closed room): it comes round the back, out of sight
+			(pet :: any).blockedSince = nil
+			pet.model:PivotTo(CFrame.new(goal))
+			return true
+		end
+	else
+		(pet :: any).blockedSince = nil
+	end
 	local flat = Vector3.new(delta.X, 0, delta.Z)
 	local look = if flat.Magnitude > 0.05 then CFrame.lookAt(newPos, newPos + flat) else CFrame.new(newPos) * pet.root.CFrame.Rotation
 	pet.model:PivotTo(look)
