@@ -4,6 +4,8 @@
 --   WaterFx.Splash(at, power) : water droplets fly up and fall back at `at` (power 0..1: a fish jump ~0.15, jumping
 --     off the raft ~0.3, a boat crash ~1). With wetScreen (boats only), a hard splash close to the camera also wets the
 --     screen. The character itself makes no splash or screen drops (brother A 2026-12-12: "just focus on boats").
+--   WaterFx.Top(at) : the real top of the sea at `at` (nil off open water).
+--   WaterFx.Ripple(at, wide) : one quiet foam ring on open water (a swimmer's wake).
 --   WaterFx.Wet(power) : drops on the screen that run down and fade by themselves (nothing to tap).
 -- Real-looking water (2026-12-12, brother A: "it uses bad emoji tear drops for splashes ... a bit realistic"): shaded
 -- water beads with motion streaks, a torn crown of water thrown up by the splash, a foam ring on the sea, and lens
@@ -268,6 +270,16 @@ function WaterFx.Wet(power: number)
 	for _ = 1, math.min(n, C.MaxDrops - live) do
 		drop(g, power)
 	end
+end
+
+-- The real top of the sea here (terrain cells put it a little above the sea line), nil off open water.
+function WaterFx.Top(at: Vector3): number?
+	return waterTop(at)
+end
+
+-- A quiet ripple ring on open water at `at` (a swimmer's wake, SwimLook.client): no drops, skipped if every ring is busy.
+function WaterFx.Ripple(at: Vector3, wide: number)
+	ring(at, waterTop(at), wide)
 end
 
 function WaterFx.Splash(at: Vector3, power: number, wetScreen: boolean?)

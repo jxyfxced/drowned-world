@@ -449,11 +449,6 @@ RunService.Heartbeat:Connect(function()
 		HudBus.SetState("SwimAim", if isDeep then true else nil) -- AimAssist steps aside under water
 		setCamera(isDeep)
 		if not isDeep then
-			for _, t in { tracks.Stroke, tracks.Tread } do
-				if t and t.IsPlaying then
-					t:Stop(0.3)
-				end
-			end
 			target = nil
 			ring.Enabled = false
 		end
@@ -497,18 +492,40 @@ RunService.Heartbeat:Connect(function()
 		end
 	end
 
-	if not isDeep or not hum or not root then
+	-- Animations, at the top and under water (2026-12-13 water feel): stroke while you move, its pace matched to
+	-- your speed; tread water while you float still. Stopped on land and while climbing out.
+	local inWater = hum ~= nil and root ~= nil and hum.Health > 0 and HudBus.GetState("Swimming") == true
+		and HudBus.GetState("ClimbOut") == nil and player:GetAttribute("InCutscene") == nil
+	if trail then
+		trail.Rate = if isDeep then S.BubbleRate else 0 -- a few bubbles from you while under
+	end
+	if not inWater or not hum or not root then
+		for _, t in { tracks.Stroke, tracks.Tread } do
+			if t and t.IsPlaying then
+				t:Stop(0.3)
+			end
+		end
 		return
 	end
-	-- Animations: stroke while you move (sideways or up / down), tread water while you hover.
-	local vy = math.abs(root.AssemblyLinearVelocity.Y)
-	local moving = hum.MoveDirection.Magnitude > 0.1 or vy > 3
+	local v = root.AssemblyLinearVelocity
+	local flatSpeed = Vector3.new(v.X, 0, v.Z).Magnitude
+	local swimSpeed = math.max(hum.WalkSpeed * S.SpeedShare, 1)
+	local moving = (hum.MoveDirection.Magnitude > 0.1 and flatSpeed > 1.5) or (isDeep and math.abs(v.Y) > 4)
 	local want, other = if moving then tracks.Stroke else tracks.Tread, if moving then tracks.Tread else tracks.Stroke
 	if other and other.IsPlaying then
-		other:Stop(0.25)
+		other:Stop(0.3)
 	end
-	if want and not want.IsPlaying then
-		want:Play(0.25, 1, if moving then 1.6 else 1) -- the generated stroke is slow (5 s): a livelier kid pace
+	if want then
+		-- the generated stroke is slow (5 s): 1.6x is a lively kid pace at full swim speed
+		local rate = if moving then 1.6 * math.clamp(math.max(flatSpeed, math.abs(v.Y)) / swimSpeed, 0.55, 1.5) else 1
+		if not want.IsPlaying then
+			want:Play(0.3, 1, rate)
+		else
+			want:AdjustSpeed(rate)
+		end
+	end
+	if not isDeep then
+		return
 	end
 	-- Aim ring, a few times a second.
 	if now >= scanAt then

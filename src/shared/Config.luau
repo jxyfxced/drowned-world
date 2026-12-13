@@ -2325,7 +2325,7 @@ local Config = {
 		LowAir = 0.25, -- share of air left: bubbles turn red and the "swim up" cue shows
 	},
 	-- Better swimming (Swim.client + SwimService, brother A 2026-12-11: "a better swimming type of mechanism ... easier
-	-- to fight underwater ... still some type of animation"). Under water you HOVER where you are when you let go; up
+	-- to fight underwater ... still some type of animation"). 2026-12-13 water feel: no more hovering, you glide and float gently up (Dive.client, Accel..BobSpeed below). Up
 	-- and down on buttons (PC Space / C or Ctrl, controller A / L2, phone ⬆ ⬇ shown only under water); a burst kick
 	-- (PC Shift, controller L3, phone 💨) that is also the dodge: the server sets player attribute Dodging for
 	-- DodgeSeconds. Hits aim up and down at the nearest enemy in front (Aim*). Air vents (tag AirVent) refill air.
@@ -2346,6 +2346,30 @@ local Config = {
 		LungeSeconds = 0.18,
 		LungeStop = 5, -- studs: stop the lunge this close (inside every enemy's hit range)
 		CameraMinZoom = 13, -- studs: the camera stays at least this far back under water (third person only)
+		-- Water feel (boss 2026-12-13 "actually looking like in water without swimming completely freely"; research in
+		-- docs/research/study-swimming.md). Dive.client owns the body in the water: momentum and drag, strokes in pushes,
+		-- a gentle float back up, and at the top you sit IN the water (head and shoulders out) bobbing with the waves.
+		SpeedShare = 0.75, -- swim speed = land WalkSpeed x this (slower than walking, like every swim game)
+		Accel = 2.6, -- how fast you reach swim speed (bigger = snappier). Under 3: you glide into it
+		Drag = 1.6, -- how fast you slow down when you let go (bigger = stops sooner). Low: you drift on a bit
+		StrokePulse = 0.35, -- each stroke pushes: speed swings +-35% round the average, in time with the stroke
+		StrokeSeconds = 1.1, -- one stroke (push + glide)
+		EntrySink = 10, -- studs a second down at most when you drop into the water (a fall in only dips you a few studs)
+		Buoyancy = 2.2, -- studs a second you float back up under water when not holding Dive (low air: HoverRise)
+		PitchDeadzone = 0.25, -- under water, swimming forward follows the camera up/down past this much tilt
+		SurfaceSink = 0.9, -- studs the body's middle sits under the water top: head and shoulders out
+		SurfaceCamLift = 2.5, -- studs the camera's focus lifts while you swim at the top (the camera stays over the waves)
+		CamAbove = 0.8, -- studs: at the top the camera never sits closer than this over the water (SwimLook.client)
+		SurfaceSpring = 5, -- how hard the water holds you at that height
+		BobHeight = 0.22, -- studs up and down with the waves at the top
+		BobSpeed = 0.45, -- bobs a second (slow and calm, like the waves)
+		-- Foam round anyone swimming at the top (all players near you, SwimLook.client): a soft ring that stays round
+		-- the body, plus ripples that open out (WaterFx rings), more often when swimming: a little wake.
+		FoamRate = 1.2, -- ripples a second treading water
+		FoamRateMoving = 4, -- ripples a second swimming
+		FoamRing = 4.2, -- studs across, the ring that stays round the body
+		FoamDistance = 140, -- studs from the camera: players further away get no foam (phones)
+		BubbleRate = 1.5, -- little bubbles from your mouth a second while under water
 		-- Studio AI generate_animation (R15), docs/assets.md
 		Anims = {
 			Stroke = "97647385058904", -- breaststroke loop: moving under water
@@ -2368,15 +2392,37 @@ local Config = {
 	-- swimming into it for AutoSeconds does it too. An ⬆ sign shows on the edge when you can. The server checks the
 	-- spot (distance, height, a real floor there, cooldown) before the client moves.
 	CLIMB_OUT = {
-		Reach = 4.5, -- studs in front of you the edge may be
-		MaxHeight = 7, -- studs above the sea surface the top may be (a boat side, a dock, the raft deck)
-		MaxDepth = 4, -- studs under the surface you may be (deeper: swim up first)
-		Seconds = 0.55, -- how long the pull-up takes
+		-- 2026-12-13 boss "fix water easier to get out": longer reach, deeper, quicker pull-up, auto-climb on every
+		-- device, and the ⬆ sign is a big button you can tap / click. Was Reach 4.5, MaxHeight 7, MaxDepth 4,
+		-- Seconds 0.55, AutoSeconds 0.3, AutoTouchOnly true.
+		Reach = 7, -- studs in front of you the edge may be
+		MaxHeight = 8, -- studs above the sea surface the top may be (a boat side, a dock, the raft deck)
+		MaxDepth = 6, -- studs under the surface you may be (deeper: swim up first)
+		Seconds = 0.45, -- how long the pull-up takes
 		Inward = 1.6, -- studs past the edge you land
-		AutoSeconds = 0.3, -- phone: swimming into the edge this long climbs by itself
-		AutoTouchOnly = true, -- false = swimming into the edge climbs on PC and controller too
+		AutoSeconds = 0.2, -- swimming into the edge this long climbs by itself
+		AutoTouchOnly = false, -- false = swimming into the edge climbs on PC and controller too
+		SignSize = 64, -- px: the ⬆ sign (tap or click it to climb)
 		Cooldown = 0.8, -- server: seconds between climbs
 		Anim = "2510192778", -- Rthro climb (MOVE.Anims.climb), played fast for the pull-up
+	},
+
+	-- Player safety net (PlayerSafetyService; boss phone test 2026-12-13: "outer space or keep falling make restrictions
+	-- from going thru things"). Anyone who ends up under the sea floor, far up in the sky, or falling too long is put
+	-- back on the last solid spot they stood on (else their raft), with no death and nothing lost. Checked on the
+	-- server every Tick. Below = studs under the sand's bottom (SURFACE - LOOK_WATER_DEPTH - LOOK_SEABED_THICK).
+	PLAYER_SAFETY = {
+		Tick = 0.25,
+		Below = 6, -- studs under the bottom of the sea-floor sand: nothing is down there, so you went through
+		Above = 900, -- studs over the sea: flung into the sky
+		FallSpeed = 110, -- studs a second down ...
+		FallSeconds = 2.5, -- ... this long without landing: falling forever
+		SafeEvery = 0.5, -- seconds between "this is a solid spot" notes
+		SafeRay = 5, -- studs under your middle a floor must be to count as solid
+		Cooldown = 2, -- seconds between two put-backs
+		ExitCheck = 0.6, -- client (BoatExit in SwimLook.client): seconds after leaving a boat seat it keeps you out of the hull
+		MaxExitSpeed = 75, -- client: studs a second you may fly after leaving a seat (a hull push cannot fling you away; the crash throw is ~67)
+		FloorGap = 3.2, -- client: diving stops pushing down this close above the sea floor (no pushing into the sand)
 	},
 
 	-- Chests (ChestService; Sea of Thieves / Fisch style). Coins buy things from Hank (TRADER_ITEMS).
@@ -5394,7 +5440,7 @@ local Config = {
 	-- was 14, 96, 200; -- far water (the part sea): the same bright blue a little deeper, never navy
 	LOOK_WATER_WAVE_SPEED = 6, -- 2026-12-12 boss "water movement a bit better like light wave still smooth": was 3 (read as still water) -- slow and calm (2026-12-10 "not too much commotion") -- slow: fast waves read as a river flowing one way (brother A); calmer again 2026-12-09
 	LOOK_WATER_TRANSPARENCY = 0.3, -- 2026-12-11 brother A "make the actual entire water a bit less glassy see through": was 0.42 -- 2026-12-10: was 0.55 (the sand floor glowed through: too light) -- -- a bit see-through: the sand floor and sea life show (brother A 2026-12-09)
-	LOOK_SEABED_THICK = 4, -- studs of sand under the terrain water
+	LOOK_SEABED_THICK = 12, -- studs of sand under the terrain water. 2026-12-13 boss phone test ("keep falling"): was 4 (one voxel), a hard dive could slip through it into the void
 	-- The sea floor is the drowned town (brother A 2026-12-09: "instead of sand underwater should be city floor, roads,
 	-- sidewalks, everything"). SeaService lays a street grid in terrain over the open sea: Asphalt roads every Block
 	-- studs (both ways), Concrete sidewalks along them, and the blocks between are yards (Ground) or parking lots

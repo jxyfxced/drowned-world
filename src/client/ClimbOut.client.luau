@@ -33,11 +33,12 @@ signAt.CanTouch = false
 signAt.Parent = workspace
 local sign = Instance.new("BillboardGui")
 sign.Name = "ClimbOutSign"
-sign.Size = UDim2.fromOffset(46, 46)
+sign.Size = UDim2.fromOffset(C.SignSize or 46, C.SignSize or 46)
 sign.AlwaysOnTop = true
 sign.LightInfluence = 0
 sign.Enabled = false
 sign.ResetOnSpawn = false
+sign.Active = true -- the sign is a button: tap or click it to climb out (2026-12-13)
 sign.Adornee = signAt
 -- a white disc (a Frame: UiStyle restyles text labels) with a blue arrow drawn from two bars, no font needed
 local disc = Instance.new("Frame")
@@ -66,7 +67,15 @@ end
 bar(UDim2.fromScale(0.14, 0.5), UDim2.fromScale(0.5, 0.58), 0) -- the shaft
 bar(UDim2.fromScale(0.14, 0.36), UDim2.fromScale(0.39, 0.36), 45) -- the head
 bar(UDim2.fromScale(0.14, 0.36), UDim2.fromScale(0.61, 0.36), -45)
-sign.Parent = signAt
+-- tap / click the sign = climb (a BillboardGui only takes clicks from PlayerGui, with the hidden part as Adornee)
+local tap = Instance.new("TextButton")
+tap.Name = "Tap"
+tap.Size = UDim2.fromScale(1, 1)
+tap.BackgroundTransparency = 1
+tap.Text = ""
+tap.ZIndex = 5
+tap.Parent = sign
+sign.Parent = player:WaitForChild("PlayerGui")
 
 -- Finding an edge ---------------------------------------------------------------------------------------------------
 local params = RaycastParams.new()
@@ -88,6 +97,18 @@ local function topAt(x: number, z: number): Vector3?
 	return hit.Position
 end
 
+-- nothing solid between you and the landing spot, at chest and head height over the landing floor
+local function clearPath(from: Vector3, land: Vector3): boolean
+	local flat = Vector3.new(land.X - from.X, 0, land.Z - from.Z)
+	for _, up in { 2.2, 3.6 } do -- (over a low boat rail you climb across)
+		local o = Vector3.new(from.X, land.Y + up, from.Z)
+		if workspace:Raycast(o, flat, params) then
+			return false
+		end
+	end
+	return true
+end
+
 -- returns the landing spot and the edge distance
 local function findEdge(root: BasePart, dir: Vector3): (Vector3?, number)
 	local from = root.Position
@@ -99,10 +120,12 @@ local function findEdge(root: BasePart, dir: Vector3): (Vector3?, number)
 			-- land a little past the edge when the floor goes on (not right on the lip)
 			local q = from + dir * (s + C.Inward)
 			local further = topAt(q.X, q.Z)
-			if further and math.abs(further.Y - top.Y) < 1.5 then
+			-- 2026-12-13: never land on a thin top (a fence rail): there must be floor a step further in too. Behind a
+			-- low fence that floor can be lower (the plaza): land there.
+			-- and nothing in the way at body height (a wall, an invisible fence): never climb through things
+			if further and clearPath(from, further) then
 				return further, s
 			end
-			return top, s
 		end
 	end
 	return nil, 0
@@ -146,7 +169,9 @@ end
 local function inWater(hum: Humanoid, root: BasePart): boolean
 	-- by height, not only the Swimming state: at the water line Roblox flips between Swimming, Running and Freefall
 	local depth = SURFACE - root.Position.Y
-	local swimming = hum:GetState() == Enum.HumanoidStateType.Swimming or (depth > 0.6 and hum.FloorMaterial == Enum.Material.Air)
+	-- (2026-12-13: Dive.client now holds the body at the real water top and says so with HudBus "Swimming")
+	local swimming = HudBus.GetState("Swimming") == true or hum:GetState() == Enum.HumanoidStateType.Swimming
+		or (depth > 0.6 and hum.FloorMaterial == Enum.Material.Air)
 		or hum.FloorMaterial == Enum.Material.Water
 	return hum.Health > 0 and hum.SeatPart == nil and swimming and depth > -0.5
 		and depth < C.MaxDepth + 1.5 and player:GetAttribute("Downed") == nil and player:GetAttribute("InCutscene") == nil
@@ -235,6 +260,10 @@ swimEvent.OnClientEvent:Connect(function(what: string, ok: any, top: any)
 	end
 end)
 
+tap.Activated:Connect(function()
+	ask()
+end)
+
 UserInputService.JumpRequest:Connect(function()
 	if edge then
 		ask()
@@ -290,6 +319,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		end
 	end
 	sign.Enabled = edge ~= nil
+	sign.StudsOffset = Vector3.new(0, math.abs(math.sin(now * 4)) * 0.5, 0) -- a little bounce: "up here!"
 	-- phone: swimming into the edge climbs by itself
 	local auto = not C.AutoTouchOnly or KeyHint.Mode() == "Touch"
 	if edge and auto and hum.MoveDirection.Magnitude > 0.3 and hum.MoveDirection.Unit:Dot(edgeDir) > 0.6 then

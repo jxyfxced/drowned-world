@@ -78,7 +78,19 @@ local function setUnder(on: boolean)
 	under = on
 	grade.Enabled = on
 	blur.Enabled = on
-	folder.Parent = if on then workspace else nil
+	-- 2026-12-13 (phone "glitching" at the water line): the folder stays in the world; only its looks switch, so a
+	-- camera bobbing through the surface no longer adds and removes parts every frame
+	specks.Enabled = on
+	if not on then
+		for _, sh in shafts do
+			sh.part.Transparency = 1
+		end
+	end
+end
+folder.Parent = workspace
+specks.Enabled = false
+for _, sh in shafts do
+	sh.part.Transparency = 1
 end
 
 RunService.RenderStepped:Connect(function()
@@ -87,7 +99,8 @@ RunService.RenderStepped:Connect(function()
 		return
 	end
 	local cam = camera.CFrame.Position
-	setUnder(cam.Y < SURFACE - 0.3)
+	-- a small band round the water line (on below, off above) so the look doesn't flicker as the camera bobs through
+	setUnder(if under then cam.Y < SURFACE + 0.4 else cam.Y < SURFACE - 0.3)
 	if not under then
 		return
 	end

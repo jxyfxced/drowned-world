@@ -96,6 +96,14 @@ local function onClimb(player: Player, top: any): boolean
 	if not hit or hit.Normal.Y < 0.6 then
 		return false -- no floor there
 	end
+	-- nothing solid between the body and the spot at chest / head height (2026-12-13 boss: "restrictions from
+	-- going thru things"): no climbing through walls or invisible fences
+	local flat = Vector3.new(top.X - pos.X, 0, top.Z - pos.Z)
+	for _, up in { 2.2, 3.6 } do -- (over a low boat rail you climb across)
+		if workspace:Raycast(Vector3.new(pos.X, top.Y + up, pos.Z), flat, params) then
+			return false
+		end
+	end
 	lastClimb[player] = now
 	return true
 end
