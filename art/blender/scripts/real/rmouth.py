@@ -37,7 +37,10 @@ CFG = {
     # its toes and claws are loose tubes the heat weights missed (they stayed on the ground when a foot lifted)
     "BigMardi": dict(maps=dict(Color="BigMardi_Color.png", Normal="BigMardi_Normal.png", Rough="BigMardi_Rough.png"),
                      rigid_feet=1.4),
-    "Alien": dict(maps=dict(Color="Alien_Color.png", Normal="Alien_Normal.png", Rough="Alien_Rough.png")),
+    # the alien's Jaw bone had no skin on it (its mouth never moved): the chin goes on the Jaw, and the thin mouth line
+    # is painted near-black so it opens into a dark mouth when the chin drops (alien chatter, roar)
+    "Alien": dict(maps=dict(Color="Alien_Color.png", Normal="Alien_Normal.png", Rough="Alien_Rough.png"),
+                  chin=dict(z_line=1.333, z_low=1.235, half_w=0.085, front_y=-0.03)),
 }[NAME]
 MOUTH = (14, 9, 10)  # sRGB: near-black, a touch warm
 FLOOR = (26, 13, 15)  # the painted palate / floor: near-black, keeps a hint of the skin detail
@@ -50,6 +53,25 @@ arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
 for b in arm.pose.bones:
     b.matrix_basis.identity()
 meshes = [o for o in bpy.data.objects if o.type == "MESH" and any(m.type == "ARMATURE" for m in o.modifiers)]
+if "chin" in CFG:  # weight the chin onto the Jaw (it had none)
+    ch = CFG["chin"]
+    body = max(meshes, key=lambda o: len(o.data.vertices))
+    gj = body.vertex_groups.get("Jaw") or body.vertex_groups.new(name="Jaw")
+    gidx = {g.index: g for g in body.vertex_groups}
+    n_ch = 0
+    for v in body.data.vertices:
+        x, y, z = v.co
+        if y > ch["front_y"] or z > ch["z_line"] + 0.004 or z < ch["z_low"] - 0.04 or abs(x) > ch["half_w"] + 0.03:
+            continue
+        a = min(1.0, max(0.0, (ch["z_line"] - z) / 0.012)) * min(1.0, max(0.0, (z - (ch["z_low"] - 0.04)) / 0.04)) \
+            * min(1.0, max(0.0, (ch["half_w"] + 0.03 - abs(x)) / 0.03))
+        if a <= 0.01:
+            continue
+        for e in list(v.groups):
+            e.weight *= (1 - a)
+        gj.add([v.index], a, "REPLACE")
+        n_ch += 1
+    print("RMOUTH chin verts on the Jaw", n_ch)
 lo = max((o for o in meshes if "Jaw" in o.vertex_groups), key=lambda o: len(o.data.vertices))
 others = [o for o in meshes if o is not lo]
 print("RMOUTH", NAME, "main", lo.name, "others", [o.name for o in others])
@@ -288,9 +310,22 @@ for name, colr, (by, bx) in (("bag", MOUTH, free[0]), ("tongue", TONGUE, free[-1
     maps["Rough"][by:by + B, bx:bx + B, :3] = 0.78 if name == "bag" else 0.5  # matte: reads black, no sky sheen
     patches[name] = ((bx + B / 2) / W, (by + B / 2) / H)
 
+if "chin" in CFG:  # the alien's mouth line: near-black, a little wider, so it reads open when the chin drops
+    ch = CFG["chin"]
+    line = (np.abs(PT[:, 2] - ch["z_line"]) < 0.007) & (np.abs(PT[:, 0]) < 0.034) & (PT[:, 1] < ch["front_y"]) & (NT[:, 1] < -0.3)
+    f = np.maximum(f, line * np.clip(1 - np.abs(PT[:, 0]) / 0.04, 0, 1) ** 0.5)
+    for key in [k for k in ("Color", "Angry") if k in maps]:
+        im = maps[key]
+        src = im[cov][:, :3]
+        new_ = src * (1 - f[:, None]) + s8(MOUTH)[None, :] * f[:, None]
+        full = im[:, :, :3].copy()
+        full[yy, xx] = new_
+        im[:, :, :3] = full
 inter = f > 0.5
 it, iv, iw = t_[inter], v_[inter], w_[inter]
-t_lo, t_hi = np.percentile(it, 4), np.percentile(it, 96)
+if len(it) < 20:
+    it = np.zeros(0)
+t_lo, t_hi = (np.percentile(it, 4), np.percentile(it, 96)) if len(it) else (0.0, 0.0)
 print("RMOUTH interface t %.2f..%.2f of jaw %.2f" % (t_lo, t_hi, LJ))
 
 
@@ -316,7 +351,7 @@ def to_world(t, v, w):
 
 NS, NR = 9, 16
 sections = []
-for k in range(NS):
+for k in (range(NS) if len(it) else []):
     tk = t_lo + (t_hi - t_lo) * 0.62 * k / (NS - 1)
     sel = np.abs(it - tk) < max(0.05 * LJ, (t_hi - t_lo) * 0.08)
     if sel.sum() < 6:

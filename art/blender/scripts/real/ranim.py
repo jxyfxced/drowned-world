@@ -65,6 +65,8 @@ def key_all(f):
 
 
 def rot(n, x=0.0, y=0.0, z=0.0):
+    if n == "Jaw" and ARMS:  # a biped's small chin: a third of a beast's jaw swing (talks and gasps, never gapes)
+        x, y, z = x * 0.35, y * 0.35, z * 0.35
     if n in HAS:
         b = pb[ACTUAL.get(n, n)]
         e = b.rotation_euler
