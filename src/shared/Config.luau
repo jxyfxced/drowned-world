@@ -1550,11 +1550,13 @@ local Config = {
 		-- realism-5: an American alligator from Blender (art/blender/scripts/real/gator.py): keeled armour plates on the
 		-- back, pale belly grid, teeth showing along a wet snout. Was 127849939921370 / 121632456070816.
 		-- realism-6 fire bosses (FireBoss.client attaches them over the server's Body box; not JointRig: Rig = {}).
-		BigMardi = { Model = 99701103189420, Texture = 105162778479370, Rig = {}, Profile = "BigMardi", Surface = "BigMardi", Shadow = true },
+		BigMardi = { Model = 116121571626424, Texture = 127128808166520, -- v2 dark mouth, toes on the feet (was 99701103189420)
+			Rig = {}, Profile = "BigMardi", Surface = "BigMardi", Shadow = true },
 		Alien = { Model = 114925160770956, Texture = 106281861021398, Rig = {}, Surface = "Alien", Shadow = true }, -- the alien crew (Specimen X grunts)
 		SpecimenX = { Model = 109585299760442, Texture = 132153141949866, -- v2 dark mouth (rmouth.py; was 110305655269692)
 			Rig = {}, Profile = "SpecimenX", Surface = "SpecimenX", Shadow = true },
-		Scorchbill = { Model = 79954731536163, Texture = 73166227624379, Rig = {}, Profile = "Scorchbill", Surface = "Scorchbill", Shadow = true },
+		Scorchbill = { Model = 128037230234075, Texture = 77018946760639, -- v2 dark mouth (was 79954731536163)
+			Rig = {}, Profile = "Scorchbill", Surface = "Scorchbill", Shadow = true },
 		Gator = { Model = 137920886329615, Texture = 128475285080263, -- realism-6 v3: dark mouth, tongue, throat bag (rmouth.py; v2 was 102059124500338)
 			Rig = { "Gator" }, Profile = "Gator", Surface = "Gator",
 			Shadow = true,
@@ -4352,7 +4354,7 @@ local Config = {
 			WinLine = "Big Mardi slides into the bay. The paper head stays behind.",
 			IntroCutscene = "BigMardiIntro",
 			Clips = { -- Blender clips (ranim.py), played by FireBoss.client
-				Idle = 112557615283594, Walk = 116389156077057, Attack = 120284953870833, Sweep = 79094802614627, Hit = 96277128005017, Phase = 127867964698755, Roar = 131480287091503, Weak = 140289070076426, Death = 128713565054940,
+				Idle = 71844694248058, Walk = 77129351059605, Attack = 92310766763172, Sweep = 98467502166944, Hit = 137823845356344, Phase = 120239896073310, Roar = 139911161341238, Weak = 74308461577592, Death = 80158501612020, -- ranim v2
 			} :: { [string]: number }?,
 			DrawRange = 420,
 		},
@@ -4406,7 +4408,7 @@ local Config = {
 			WinLine = "Scorchbill flaps away over the sea, smoking.",
 			IntroCutscene = "ScorchbillIntro",
 			Clips = { -- Blender clips (ranim.py), played by FireBoss.client
-				Idle = 139213492159384, Walk = 82437568692381, Attack = 83208617719792, Sweep = 96467293838142, Hit = 96566393614011, Phase = 131382647722402, Roar = 115699991909323, Weak = 91208338818329, Death = 82941696264754,
+				Idle = 132440328272727, Walk = 102796869695787, Attack = 98917650638911, Sweep = 105807367308121, Hit = 80070477274989, Phase = 91682750850249, Roar = 83694025175997, Weak = 79427871648036, Death = 98668138839582, -- ranim v2
 			} :: { [string]: number }?,
 			DrawRange = 460,
 		},

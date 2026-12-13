@@ -34,7 +34,9 @@ CFG = {
     "Gator": dict(maps=dict(Color="Gator_Color_v2.png", Normal="Gator_Normal.png", Rough="Gator_Rough_v2.png"), jaw_len=3.05),
     "SpecimenX": dict(maps=dict(Color="SpecimenX_Color.png", Normal="SpecimenX_Normal.png", Rough="SpecimenX_Rough.png")),
     "Scorchbill": dict(maps=dict(Color="Scorchbill_Color.png", Normal="Scorchbill_Normal.png", Rough="Scorchbill_Rough.png")),
-    "BigMardi": dict(maps=dict(Color="BigMardi_Color.png", Normal="BigMardi_Normal.png", Rough="BigMardi_Rough.png")),
+    # its toes and claws are loose tubes the heat weights missed (they stayed on the ground when a foot lifted)
+    "BigMardi": dict(maps=dict(Color="BigMardi_Color.png", Normal="BigMardi_Normal.png", Rough="BigMardi_Rough.png"),
+                     rigid_feet=1.4),
     "Alien": dict(maps=dict(Color="Alien_Color.png", Normal="Alien_Normal.png", Rough="Alien_Rough.png")),
 }[NAME]
 MOUTH = (14, 9, 10)  # sRGB: near-black, a touch warm
@@ -474,6 +476,24 @@ if "ear_fins" in CFG:
                 # a broad root sunk into the skull: the fin grows out of the head
                 o.data.vertices[i].co = root + u * (along - 0.2 * k) + lat * (1 + 1.7 * k) - np.array([np.sign(h0[0]), 0, 0]) * 0.06 * (1 - s_)
             print("RMOUTH ear fin", s, len(sel), "verts in", o.name)
+
+if "rigid_feet" in CFG:  # loose toe / claw parts near a foot: all on that foot bone
+    feet = [b for b in arm.data.bones if b.name.endswith("_Foot")]
+    gidx = {g.index: g for g in lo.vertex_groups}
+    moved = 0
+    for c in np.nonzero(CCOUNT < 200)[0]:
+        sel = np.nonzero(COMP == c)[0]
+        ctr = V[sel].mean(0)
+        best = min(feet, key=lambda b: np.linalg.norm(ctr - np.array(b.tail_local)))
+        if np.linalg.norm(ctr - np.array(best.tail_local)) > CFG["rigid_feet"]:
+            continue
+        g = lo.vertex_groups.get(best.name) or lo.vertex_groups.new(name=best.name)
+        for i in sel:
+            for e in list(lo.data.vertices[int(i)].groups):
+                gidx[e.group].remove([int(i)])
+            g.add([int(i)], 1.0, "REPLACE")
+        moved += 1
+    print("RMOUTH rigid feet parts", moved)
 
 # ------------------------------------------------------------------ join, export, maps, renders
 if new_objs:
