@@ -546,3 +546,18 @@ Realism pass 5 (a/realism-5), all made by us in Blender, uploaded via Open Cloud
 - Soggy sargassum clump (alpha cards, 340 tris; soggy_bits.py): model 87135271039774 (mesh 115989062993972), colour 134739214373886.
 - Soggy barnacle crust (acorn barnacles + mussels, 906 tris; soggy_bits.py): model 88689469751014 (mesh 122554624760525), colour 130806565536390 / normal 73554947538514 / rough 137224176692461.
 - Soggy weapons (soggy_weapons.py): Oar model 137676724978798 (mesh 115342860624254, 406 tris) maps 80625179404337 / 79104364136447 / 73899496254659; Pipe model 124272359629924 (mesh 114008655942879, 400 tris) maps 94131106797604 / 132642678488414 / 90728295683727; Anchor model 110687000992463 (mesh 95835024558534, 1066 tris) maps 80720683928220 / 140139302710648 / 80311895527304.
+
+Opening film rebuilt as a movie (a/cinema-1, 2026-12-12). Free Creator Store audio (Roblox-licensed Pro Sound Effects /
+APM unless noted), all in `Config.CINE_OPENING.Sounds`, played by `src/client/CineSound.luau`:
+Beach 9112747329, Gulls 9112870701, BreathCalm 8258601891, BreathRun 8258601662, BreathPanic 94952921557556,
+Gasp 9114029937, Cough 9116461348, Grunt 9120417632, GruntBig 9125651619, Cloth 136224586361044, ClothLoop
+79022491459208, Bag 9113678230, Rumble 9112775165, RigBoom 9113169432, CarAlarm 9113719335, Buzz 75568314388208,
+Alert 9114024787, Screams 9118842685, Roar 9117143192, Surf 9126201551, Crash 9120585530, Thunk 9119481909, Under
+9112889917, Bubbles 9113604121, Heart 9043365842, Emerge 9126173160, Rain 9112794265, Thunder 9120018411, Drips
+74812895572921, Lap 9120572331, Engine 9112750448, WetFall 9113481033; sad strings track 9045879216 (APM).
+Studio AI generate_animation (published by our account): Flinch 70667709842319 ("startled by a sudden earthquake:
+knees bend, staggers, arms out, covers the head"), Grab 91727719585097 ("a mother leaning over a low fence reaching
+out, then grabbing and pulling back"), Flee 116338024229150 ("runs in a panic, big arm swings, looks back over the
+left shoulder"), Stumble 75577545315934 ("stumbles, trips, catches the fall with one hand, gets back up").
+Voice takes for the film (ElevenLabs, made by a brother): ids go in `Config.CINEMA.Voice`; script in
+docs/voice-lines-opening.md.

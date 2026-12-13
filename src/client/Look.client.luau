@@ -161,8 +161,11 @@ end
 
 local function apply()
 	stepFog()
-	local a, b, f = around(Lighting.ClockTime % 24)
-	local clock = Lighting.ClockTime % 24
+	-- a film can hold its own hour (CineOpening: the set's "HoldClock"), whatever the server's clock says
+	local set = workspace:FindFirstChild("CutsceneSet")
+	local held = set and set:GetAttribute("HoldClock")
+	local clock = (if typeof(held) == "number" then held else Lighting.ClockTime) % 24
+	local a, b, f = around(clock)
 	local n = nightK(clock)
 	local d1, d2 = duskK(clock)
 	local cloud = SKY.CloudDay:Lerp(SKY.CloudNight, n):Lerp(SKY.CloudDusk, math.max(d1, d2) * 0.8)
