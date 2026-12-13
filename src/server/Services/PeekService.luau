@@ -470,6 +470,29 @@ end
 -- ===== Getting to you: a path around things, a hop when stuck =====
 -- Runs until `arrive` and he is within `stopAt` of you ("reached"), you are gone ("lost"), `keepGoing` says stop
 -- ("stopped") or maxTime passes ("timeout"). Without `arrive` he just stays near you (following).
+-- Where he lands after a hop or a pop-up (a/fixes-7: the new shoals and slopes): on top of whatever is there (a roof,
+-- the sea floor of a dry spot, the sea itself), never inside a wall or hanging in the air.
+local function landAt(npc: Model, at: Vector3, face: Vector3)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip: { Instance } = { npc }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	params.FilterDescendantsInstances = skip
+	params.IgnoreWater = false -- the sea's top counts as where he lands (then he swims)
+	local top = math.max(at.Y, waterY()) + 12
+	local hit = workspace:Raycast(Vector3.new(at.X, top, at.Z), Vector3.new(0, -40, 0), params)
+	local y = if hit then hit.Position.Y + 3 else waterY() + 2
+	npc:PivotTo(CFrame.lookAt(Vector3.new(at.X, y, at.Z), Vector3.new(face.X, y, face.Z)))
+	local root = rootOf(npc)
+	if root then
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+end
+
 local function travel(g: Gus, player: Player, speed: number, stopAt: number, arrive: boolean, maxTime: number?,
 	keepGoing: () -> boolean, teleportFar: number?): string
 	local npc = g.npc
@@ -527,7 +550,7 @@ local function travel(g: Gus, player: Player, speed: number, stopAt: number, arr
 		if teleportFar and dist > teleportFar then -- you sailed off: he pops up behind you
 			local back = you.Position - you.CFrame.LookVector * (stopAt + 2)
 			puff(root.CFrame)
-			npc:PivotTo(CFrame.lookAt(Vector3.new(back.X, math.max(back.Y, waterY() + 2), back.Z), goal))
+			landAt(npc, back, goal)
 			puff(rootOf(npc) and (rootOf(npc) :: BasePart).CFrame or CFrame.new(back))
 			wps = nil
 			lastCheck, lastPos = now, root.Position
@@ -569,7 +592,7 @@ local function travel(g: Gus, player: Player, speed: number, stopAt: number, arr
 			if (root.Position - lastPos).Magnitude < 2 then
 				local step = math.min(24, dist - stopAt)
 				local to = root.Position + flat.Unit * step
-				npc:PivotTo(CFrame.lookAt(Vector3.new(to.X, math.max(to.Y, waterY() + 2) + 2, to.Z), Vector3.new(goal.X, to.Y, goal.Z)))
+				landAt(npc, to, goal)
 				wps = nil
 			end
 			lastCheck, lastPos = now, root.Position

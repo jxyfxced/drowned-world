@@ -102,12 +102,30 @@ local nightToken = 0
 local meshTemplate: MeshPart? = nil -- Config.MIMIC_MESH_ID, loaded once in Start; nil = old box look
 local MESH_SIZE = Vector3.new(4, 3.22, 3.15) * 1.1 -- the Studio AI toothy crate (makeover round 2), its own proportions
 
-local function deckTop(): number
-	return Config.RAFT_DECK_Y + Config.RAFT_PIECE_THICKNESS / 2
-end
-
 local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
+end
+
+-- Where a revealed mimic's body centre goes (boss 2026-12-13: "never walk on the water"): standing on whatever solid
+-- is under it (a raft floor, a roof, a shoal above the sea), else swimming low in the sea with only its top out.
+local groundRay = RaycastParams.new()
+groundRay.FilterType = Enum.RaycastFilterType.Exclude
+groundRay.IgnoreWater = true
+local function bodyY(at: Vector3): number
+	local sea = Config.RAFT_DECK_Y + 0.2 -- the terrain sea rounds up to the deck's middle
+	local filter: { Instance } = { workspace:FindFirstChild("Mimics") :: Instance }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(filter, p.Character)
+		end
+	end
+	groundRay.FilterDescendantsInstances = filter
+	local from = Vector3.new(at.X, sea + Config.MIMIC_STEP_UP, at.Z)
+	local hit = workspace:Raycast(from, Vector3.new(0, -Config.MIMIC_STEP_UP - 1, 0), groundRay)
+	if hit and hit.Position.Y > sea - 0.3 then
+		return hit.Position.Y + BODY_SIZE.Y / 2
+	end
+	return sea + BODY_SIZE.Y / 2 - Config.MIMIC_SWIM_SINK
 end
 
 local function coreOf(raft: Model): Vector3
@@ -248,7 +266,7 @@ local function reveal(m: Mimic)
 	m.revealed = true
 	m.model:SetAttribute("Revealed", true)
 	local body = m.body
-	local pos = flat(body.Position) + Vector3.new(0, deckTop() + BODY_SIZE.Y / 2, 0)
+	local pos = flat(body.Position) + Vector3.new(0, bodyY(body.Position), 0)
 	PlankLook.Remove(body)
 	body.Size = BODY_SIZE
 	body.Color = BODY_COLOR
@@ -441,11 +459,15 @@ local function moveToward(m: Mimic, target: Vector3, speed: number, stopAt: numb
 	local here = body.Position - (m.poseOff or Vector3.zero)
 	local offset = flat(target) - flat(here)
 	local dist = offset.Magnitude
-	local y = if m.revealed then deckTop() + BODY_SIZE.Y / 2 else here.Y
-	local newPos = Vector3.new(here.X, y, here.Z)
+	local newPos = Vector3.new(here.X, here.Y, here.Z)
 	if dist > stopAt and dist > 1e-3 then
 		local step = math.min(speed * dt, dist - stopAt)
 		newPos += offset.Unit * step
+	end
+	local y = here.Y
+	if m.revealed then -- climbs onto floors and roofs, drops back into the sea to swim (eased, no pop)
+		y += (bodyY(newPos) - here.Y) * math.min(1, dt * Config.MIMIC_CLIMB_RATE)
+		newPos = Vector3.new(newPos.X, y, newPos.Z)
 	end
 	local look = if dist > 1e-3 then Vector3.new(target.X, y, target.Z) else newPos + body.CFrame.LookVector
 	local cf = CFrame.lookAt(newPos, look) * strikePose(m)

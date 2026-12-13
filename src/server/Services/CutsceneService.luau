@@ -107,6 +107,8 @@ function CutsceneService.Play(players: { Player }, id: string, anchor: CFrame?):
 		return nil
 	end
 
+	-- a crew watching together: every screen starts at the same server moment, a breath from now (CUTSCENE_SYNC_DELAY)
+	local startAt: number? = if #viewers > 1 then workspace:GetServerTimeNow() + Config.CUTSCENE_SYNC_DELAY else nil
 	nextToken += 1
 	local token = nextToken
 	local r: Running = { id = id, watchers = {} }
@@ -116,10 +118,10 @@ function CutsceneService.Play(players: { Player }, id: string, anchor: CFrame?):
 		r.watchers[p] = true
 		watching[p] = token
 		p:SetAttribute("InCutscene", id)
-		remote:FireClient(p, "Play", id, where, token)
+		remote:FireClient(p, "Play", id, where, token, startAt)
 	end
 
-	task.delay(length + Config.CUTSCENE_END_GRACE, function()
+	task.delay(length + Config.CUTSCENE_END_GRACE + (if startAt then Config.CUTSCENE_SYNC_DELAY else 0), function()
 		CutsceneService.Stop(token)
 	end)
 	return token
