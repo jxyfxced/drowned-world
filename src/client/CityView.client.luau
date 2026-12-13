@@ -308,7 +308,9 @@ local function build()
 			local fallen = i > 0 and i < count - 1 and rng:NextNumber() < G.CausewayFallenChance
 			if fallen then
 				-- One end broke off its pier: the span lies tilted into the sea (a ramp to climb back up).
-				part(m, "FallenSpan", Vector3.new(cw, 1.4, step), frame(t0 + step / 2, SEA + H / 2 - 1) * CFrame.Angles(math.rad(if rng:NextNumber() < 0.5 then 11 else -11), 0, 0), CONCRETE, Enum.Material.Concrete, true)
+				-- tilted from deck height down into the sea, whatever the road's height (a tall flyover's span never hangs in the air)
+				local tilt = math.asin(math.clamp((H + 1) / step, 0, 0.9))
+				part(m, "FallenSpan", Vector3.new(cw, 1.4, step), frame(t0 + step / 2, SEA + (H - 1) / 2) * CFrame.Angles(if rng:NextNumber() < 0.5 then tilt else -tilt, 0, 0), CONCRETE, Enum.Material.Concrete, true)
 			else
 				local deck = frame(t0 + step / 2, SEA + H)
 				part(m, "Deck", Vector3.new(cw, 1.4, step), deck, CONCRETE, Enum.Material.Concrete, true)
@@ -317,8 +319,12 @@ local function build()
 					part(m, "Rail", Vector3.new(0.8, 2.2, step), deck * CFrame.new(side * (cw / 2 - 0.4), 1.8, 0), CONCRETE, Enum.Material.Concrete, true)
 				end
 			end
-			-- The pier under the span's start.
-			part(m, "Pier", Vector3.new(cw - 4, H + 12, 3), frame(t0, SEA + H / 2 - 6.7), CONCRETE, Enum.Material.Concrete, false)
+			-- The pier under the span's start: two round columns at the road's edges, solid, with a wide gap between for
+			-- boats and swimmers (a/fixes-7: was one see-through wall the boats sailed through)
+			for _, side in { -1, 1 } do
+				local col = frame(t0, SEA + H / 2 - 6.7) * CFrame.new(side * (cw / 2 - 3), 0, 0) * CFrame.Angles(0, 0, math.rad(90))
+				part(m, "Pier", Vector3.new(H + 12, 3.4, 3.4), col, CONCRETE, Enum.Material.Concrete, true, Enum.PartType.Cylinder)
+			end
 			nSpans += 1
 		end
 		-- Ramps down into the water at both ends, so you can swim up onto it.

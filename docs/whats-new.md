@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Fixes (Dec 13):** night mimics now swim low in the sea instead of walking on top of it, and climb up only onto rafts and roofs; Old Gus swims over the new shallows without getting stuck; a crew that sails off the Dock together watches the opening film together, starting at the same moment on every screen; boats now sail under the low bridges, the highway stands on real pillars boats bump off, and a broken highway piece slopes down into the sea.
 - **People talk about your trip (Dec 12):** helpers you save ask where you're going and join in; Captain Lou, Juno and Mom call on the radio as the days pass; people on the roofs in town tell you what they think happened, two of them trade a fish or a water bottle for a real tip marked on your map, and two warn you when a storm or raiders are really coming tonight.
 - **Livelier sea (Dec 12):** the water now rolls in small, slow, smooth waves instead of lying almost still. Rafts stay dry.
 - **A highway up high and a grass levee (Dec 13):** west of the gas station the Coastal Highway now runs high above the water on big pillars, with long ramps you can swim up; along the canal a green grass bank (the old levee) sticks out of the water, broken in places where the flood came through.

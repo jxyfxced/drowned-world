@@ -199,16 +199,24 @@ end
 -- not a flat sand island, dock or deck built from parts (those sit too low for Blocked's ray to see).
 local downParams = RaycastParams.new()
 downParams.FilterType = Enum.RaycastFilterType.Exclude
+-- The lowest point of a part (its world box), to tell a bridge deck overhead from a dock at the water line.
+local function bottomY(p: BasePart): number
+	local cf, s = p.CFrame, p.Size
+	local _, _, _, _, _, _, r10, r11, r12 = cf:GetComponents()
+	return cf.Y - 0.5 * (math.abs(r10) * s.X + math.abs(r11) * s.Y + math.abs(r12) * s.Z)
+end
+
 function BoatSim.OpenWater(at: Vector3, seaY: number): boolean
 	downParams.FilterDescendantsInstances = skipList()
-	for _ = 1, 4 do -- look past see-through bits (leaves, signs) to what is solid
+	for _ = 1, 6 do -- look past see-through bits (leaves, signs) and bridges overhead to what is solid
 		local hit = workspace:Raycast(Vector3.new(at.X, seaY + 12, at.Z), Vector3.new(0, -24, 0), downParams)
 		if not hit then
 			return false
 		elseif hit.Instance == workspace.Terrain then
 			return hit.Material == Enum.Material.Water
-		elseif hit.Instance.CanCollide and hit.Position.Y > seaY - 1.5 then
-			return false -- a solid part at the water line: an island, dock or raft
+		elseif hit.Instance.CanCollide and hit.Position.Y > seaY - 1.5
+			and bottomY(hit.Instance :: BasePart) < seaY + Config.BOAT_HANDLING.Headroom then
+			return false -- a solid part at the water line: an island, dock or raft (a causeway deck overhead is fine)
 		end
 		downParams:AddToFilter(hit.Instance)
 	end

@@ -712,6 +712,9 @@ local Config = {
 	MIMIC_REVEAL_DISTANCE = 18, -- studs from the nearest raft piece where it drops its disguise
 	MIMIC_SPEED = 6, -- studs per second while disguised (drifting)
 	MIMIC_CHASE_SPEED = 11, -- studs per second once revealed
+	MIMIC_SWIM_SINK = 2.4, -- studs a revealed mimic sits lower in open water than on a floor (it swims, only its top out)
+	MIMIC_STEP_UP = 6, -- studs above the sea it looks for a floor or roof to climb onto
+	MIMIC_CLIMB_RATE = 8, -- how fast it eases up onto a floor / down into the sea (per second)
 	MIMIC_MAX_HEALTH = 60,
 	-- Creatures on a roof / island / deck (mutants, iguanas, dogs) only go for a player standing on their own patch
 	-- (its footprint + this margin, studs); off it they mind their own business and wander (brother A 2026-12-10:
@@ -1085,6 +1088,7 @@ local Config = {
 	-- Boat feel (BoatSim, rework 2026-12-11, brother A: "everything is slop rn"): how input eases in, brakes, turns and
 	-- how the hull rides the water. Per-boat speed/turn/grip stay in BOATS.
 	BOAT_HANDLING = {
+		Headroom = 4, -- studs above the sea: a part whose bottom is higher (a causeway deck) is overhead, boats sail under it
 		ThrottleIn = 2.5, -- throttle per second toward full (0.4 s from stop to full power)
 		ThrottleOut = 4, -- per second back to zero when you let go
 		SteerEase = 7, -- how fast steering follows the stick
@@ -3222,6 +3226,7 @@ local Config = {
 	STORY_CUTSCENE_MIN_SHOT = 2.5, -- shortest story shot, seconds (was 4; brother A 2026-12-12 "scenes shouldn't take that long")
 	STORY_CUTSCENE_MAX_SHOT = 5, -- longest story shot, seconds (was 8)
 	STORY_RADIO_SPEAKER = "Juno · Last City radio", -- name above the radio line in the Act cutscenes
+	STORY_INTRO_GATHER = 1, -- seconds the opening waits for crewmates landing in the same moment, so the crew watches it together
 	STORY_INTRO_WAIT = 10, -- seconds the intro waits for the player's raft/character before falling back to panels
 
 	-- Rescued pet (PetService, ideas.md #13). Now and then a gull stranded on a crate drifts past a raft where someone
@@ -3723,6 +3728,7 @@ local Config = {
 	},
 
 	-- Cutscenes (CutsceneService, Cutscene.client; shots live in Shared/Cutscenes.luau)
+	CUTSCENE_SYNC_DELAY = 0.6, -- seconds: a crew's cutscene starts this long after the server sends it, the same moment on every screen
 	CUTSCENE_END_GRACE = 1.5, -- seconds after the last shot before the server ends it for everyone
 	CUTSCENE_SKIP_COOLDOWN = 0.5, -- seconds between Skip requests from one player
 	CUTSCENE_SKIP_DELAY = 1, -- seconds before the Skip button shows (stops accidental taps)
