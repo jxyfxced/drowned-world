@@ -723,7 +723,7 @@ local function build(c: any)
 		elseif id == "Gate" then -- low from the porch behind Mom: you run for the gate, the wave behind you
 			local k = smooth(u / T)
 			local target = (if meRoot then meRoot.Position else P(10, 3, 90)) + up * 1
-			cf, fov, amp = lookFrom(P(17.5, 6.2, 108):Lerp(P(17, 5.8, 106.5), k), target), 50, CFG.Handheld.Danger * 0.9
+			cf, fov, amp = lookFrom(P(13.2, 7.4, 107.6):Lerp(P(13, 7, 106.4), k), target), 52, CFG.Handheld.Danger * 0.9
 		elseif id == "Reach" then -- your eyes: your hand reaching for hers
 			local momHand = mom and (mom:FindFirstChild("RightHand") or mom:FindFirstChild("Head")) :: BasePart?
 			local target = if momHand then momHand.Position else P(13, 4, 98)

@@ -1692,7 +1692,7 @@ builders.Raft = function(c)
 			fovV.Name = "CineFov"
 			fovV.Value = 55
 			fovV.Parent = c.folder
-			local camAt = land + c.stage:VectorToWorldSpace(side * -11 + V(0, 4, 0) + fwd * 6)
+			local camAt = land + c.stage:VectorToWorldSpace(side * -6 + V(0, 8.5, 0) + fwd * 7) -- high enough to clear the raft's boxes
 			camV.Value = CFrame.lookAt(camAt, mr.Position)
 			c.folder:SetAttribute("CineCamOn", true)
 			CineSound.Play("Cloth", 1, 0.9)

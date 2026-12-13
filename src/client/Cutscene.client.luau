@@ -348,7 +348,7 @@ local function play(id: string, anchor: CFrame, token: number)
 	local lines = {}
 	for _, sh in def.Shots do
 		if spoken(sh.Caption) and not sh.Silent and not (sh.Line and CineSound.Take(sh.Line)) then
-			table.insert(lines, { sh.Cast or Voice.CastFor(sh.Speaker), Voice.Fill(sh.Caption :: string) })
+			table.insert(lines, { sh.Cast or Voice.CastFor(sh.Speaker), Voice.Fill((sh.Say or sh.Caption) :: string) })
 		end
 	end
 	Voice.Prefetch(lines)
@@ -459,7 +459,7 @@ local function play(id: string, anchor: CFrame, token: number)
 					-- a recorded take (Config.CINEMA.Voice) when there is one, else text-to-speech; the radio shots
 					-- already play their own static (sfx "Radio" above)
 					if not (s.Line and CineSound.Line(s.Line, head)) then
-						Voice.Say(s.Cast or Voice.CastFor(s.Speaker), Voice.Fill(caption), { priority = 3, interrupt = true, maxWait = 1.5, crackle = false, at = head })
+						Voice.Say(s.Cast or Voice.CastFor(s.Speaker), Voice.Fill(if s.Say and caption == s.Caption then s.Say else caption), { priority = 3, interrupt = true, maxWait = 1.5, crackle = false, at = head })
 					end
 				end
 				fade(captionLabel, if s.Caption then 0 else 1)

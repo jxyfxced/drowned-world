@@ -32,6 +32,7 @@ export type Shot = {
 	Cast: string?, -- voice for the line (Config.VOICES key) when the Speaker name would pick the wrong one
 	SayAt: number?, -- seconds into the shot the line is spoken (default 0)
 	Silent: boolean?, -- a title card: shown, never spoken
+	Say: string?, -- the whole line as spoken (the caption may be a trimmed version)
 	Line: string?, -- recorded voice line id (Config.CINEMA.Voice); TTS when it has no take yet
 }
 
@@ -222,7 +223,7 @@ do
 	local you = toAnchor:VectorToObjectSpace(Config.RAFT_CORE_SPAWN_OFFSET) -- where you appear on the raft
 	local intro: { Shot } = {}
 	-- Cam = { from, to, look [, lookTo] } in stage space: with lookTo the camera pans while it moves (tracking).
-	type SceneShot = { T: number, Cam: { Vector3 }?, Text: string?, Speaker: string?, Fov: number?, Fx: string?, Id: string?, Cast: string?, SayAt: number?, Silent: boolean?, Line: string? }
+	type SceneShot = { T: number, Cam: { Vector3 }?, Text: string?, Speaker: string?, Fov: number?, Fx: string?, Id: string?, Cast: string?, SayAt: number?, Silent: boolean?, Line: string?, Say: string? }
 	type Scene = { Place: string?, Offset: Vector3?, Face: Vector3?, Set: string?, SetCam: boolean?, Fx: string?, Speaker: string?, Shots: { SceneShot } }
 	local scenes = Config.STORY_OPENING :: { Scene }
 	for i, scene in scenes do
@@ -260,7 +261,7 @@ do
 				s.Focus = stage * cam[4]
 			end
 			s.Fov = sh.Fov
-			s.SetCam, s.ShotId, s.Cast, s.SayAt, s.Silent, s.Line = scene.SetCam, sh.Id, sh.Cast, sh.SayAt, sh.Silent, sh.Line
+			s.SetCam, s.ShotId, s.Cast, s.SayAt, s.Silent, s.Line, s.Say = scene.SetCam, sh.Id, sh.Cast, sh.SayAt, sh.Silent, sh.Line, sh.Say
 			table.insert(list, s)
 		end
 		if last then
@@ -270,7 +271,7 @@ do
 				table.insert(list, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 2.5, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
 			end
 			table.insert(list, shot(you + V(8, 9, 20), you + V(0, 6, 14), you + V(0, 2.5, 0), math.max(fin.T, 4.5), fin.Text, fin.Speaker or scene.Speaker))
-			list[#list].Line, list[#list].Cast = fin.Line, fin.Cast
+			list[#list].Line, list[#list].Cast, list[#list].Say = fin.Line, fin.Cast, fin.Say
 		end
 		-- The scene's set is built on its first shot and lives over all of them (marks = when each shot starts).
 		local total, marks = 0, {}
@@ -295,6 +296,7 @@ do
 	local short: { Shot } = {
 		shot(V(-30, 42, 70), V(-20, 30, 52), V(0, 0, 0), 3, juno.Text, juno.Speaker), -- Mom on the radio (was Juno)
 	}
+	short[1].Line, short[1].Cast, short[1].Say = juno.Line, juno.Cast, juno.Say -- her recorded take here too (Config.CINEMA.Voice)
 	if Config.GAME_TITLE then
 		table.insert(short, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 2, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
 	end
