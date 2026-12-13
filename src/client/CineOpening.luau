@@ -703,7 +703,7 @@ local function build(c: any)
 			local back = 5.2 - 1.2 * smooth(u / T)
 			-- from the middle of the road a little behind you: a clear line up the street past the porches and palms
 			local le = c.stage:PointToObjectSpace(eye())
-			local pos = P(1.5, walkY + 9, le.Z - back) -- high enough to see over the parked cars
+			local pos = P(-2.5, walkY + 12, le.Z - back) -- out in the road and high: over the parked cars, a clear line to the porch
 			cf, fov, focus = lookFrom(pos, target), 17, target
 		elseif id == "Ripple" then -- the lemonade shivers; focus pulls from the glass to the rig as it bursts
 			local k = smooth(u / T)
@@ -732,7 +732,10 @@ local function build(c: any)
 			local k = smooth(u / T)
 			local far = P(-2, sea + 4, -220) -- the wave line out at sea (Recede looks at the same place)
 			local hcf = if head then head.CFrame else CFrame.new(target)
-			local flatBack = Vector3.new(-hcf.LookVector.X, 0, -hcf.LookVector.Z)
+			-- from the rig (where the wave comes from) to your head: the camera sits on that line behind you
+			local fromSea = target - P(-55, sea + 2, -380)
+			local flatBack = Vector3.new(fromSea.X, 0, fromSea.Z)
+			local _ = hcf
 			flatBack = if flatBack.Magnitude > 0.01 then flatBack.Unit else dirS(0, 0, 1)
 			local right = flatBack:Cross(up).Unit * -1
 			local pos = target + flatBack * (5 - 0.6 * k) + right * 1.6 + up * 0.9 -- behind your head, right shoulder, a little high
