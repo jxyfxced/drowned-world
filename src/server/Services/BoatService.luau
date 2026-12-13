@@ -55,6 +55,7 @@ local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ca
 local WaterLook = require(ReplicatedStorage.Shared:WaitForChild("WaterLook"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light"))
 local DinghyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DinghyLook"))
+local CityObstacles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CityObstacles"))
 local BoatSim = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoatSim"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
@@ -563,7 +564,7 @@ local function make(key: any, owner: Player?, raft: Model, kind: string, at: CFr
 	local model, seat = build(raft, kind, home)
 	model:SetAttribute("Owner", if owner then owner.UserId else -1)
 	local _, yaw, _ = home:ToOrientation()
-	local b: Boat = { raft = raft, kind = kind, owner = owner, key = key, slot = slot, gone = false, doomed = false, stolenAt = Vector3.zero, stolenClock = 0, hot = false, fromUserId = 0, fromCrew = nil, model = model, seat = seat, sim = BoatSim.New(home.Position, yaw), home = home, idleSince = os.clock(), sentAt = 0, posedAt = 0, free = BoatSim.Free(model, SEA_Y), driveT = 0, driveAt = 0, drivePos = home.Position, boostUntil = 0, boostReady = 0, returning = false, checkedAt = 0, ownerAtSince = 0, thief = nil, stolenLeftAt = 0, warned = {} }
+	local b: Boat = { raft = raft, kind = kind, owner = owner, key = key, slot = slot, gone = false, doomed = false, stolenAt = Vector3.zero, stolenClock = 0, hot = false, fromUserId = 0, fromCrew = nil, model = model, seat = seat, sim = BoatSim.New(home.Position, yaw), home = home, idleSince = os.clock(), sentAt = 0, posedAt = 0, free = BoatSim.Free(model, SEA_Y, function() return CityObstacles.For(raft) end), driveT = 0, driveAt = 0, drivePos = home.Position, boostUntil = 0, boostReady = 0, returning = false, checkedAt = 0, ownerAtSince = 0, thief = nil, stolenLeftAt = 0, warned = {} }
 	boats[key] = b
 	byModel[model] = b
 	-- it fades in (BoatMarks.client: fully faded until FadeInAt, then back in)
@@ -621,7 +622,12 @@ local function openWater(at: Vector3): boolean
 	return BoatSim.OpenWater(at, SEA_Y)
 end
 local function blocked(b: Boat, from: Vector3, dir: Vector3, dist: number): boolean
-	return BoatSim.Blocked(b.model, from, dir, dist) ~= nil
+	if BoatSim.Blocked(b.model, from, dir, dist) ~= nil then
+		return true
+	end
+	-- the canal levee and bridge pillars are drawn on screens only: the server knows them as boxes (CityObstacles)
+	local boxes = CityObstacles.For(b.raft)
+	return boxes ~= nil and CityObstacles.Hit(boxes, from, dir, dist) ~= nil
 end
 
 -- Every rider flies off the boat (up and over the bow) and takes a little damage.

@@ -177,6 +177,18 @@ local function makePiece(raft: Model, x: number, z: number, pieceType: string, h
 	part:SetAttribute("PieceType", pieceType)
 	part:SetAttribute("MaxHealth", info.MaxHealth)
 	part:SetAttribute("Health", math.clamp(health or info.MaxHealth, 1, info.MaxHealth))
+	-- An unseen skirt under the floor (playtest 2026-12-13: swimming at the surface you slid in UNDER the raft and got
+	-- stuck there without air). Only bodies bump it (no rays, no touches); divers still pass deeper down.
+	local keel = Instance.new("Part")
+	keel.Name = "Keel"
+	keel.Anchored = true
+	keel.Transparency = 1
+	keel.CanQuery = false
+	keel.CanTouch = false
+	keel.CastShadow = false
+	keel.Size = Vector3.new(Config.RAFT_CELL_SIZE, Config.RAFT_KEEL_DEPTH, Config.RAFT_CELL_SIZE)
+	keel.CFrame = part.CFrame * CFrame.new(0, -(Config.RAFT_PIECE_THICKNESS + Config.RAFT_KEEL_DEPTH) / 2, 0)
+	keel.Parent = part
 	if info.BenchTier and pieceType ~= "Core" then -- the core's Workbench is SupplyBenchService's
 		addBenchModel(part, info.BenchTier)
 	end

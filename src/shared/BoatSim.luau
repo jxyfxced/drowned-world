@@ -17,6 +17,7 @@
 local CollectionService = game:GetService("CollectionService")
 
 local Config = require(script.Parent:WaitForChild("Config"))
+local CityObstacles = require(script.Parent:WaitForChild("CityObstacles"))
 
 local BoatSim = {}
 
@@ -240,11 +241,19 @@ function BoatSim.Blocked(model: Instance, from: Vector3, dir: Vector3, dist: num
 end
 
 -- The free() Step wants: nothing in the way and open water just past the nose (the shore's normal is "back").
-function BoatSim.Free(model: Instance, seaY: number): Free
+-- city: optional, the server's boats only: the levee and pillar boxes (CityObstacles) the server has no parts for.
+function BoatSim.Free(model: Instance, seaY: number, city: (() -> { any }?)?): Free
 	return function(nose: Vector3, dir: Vector3, dist: number): Vector3?
 		local wall = BoatSim.Blocked(model, nose, dir, dist)
 		if wall then
 			return wall
+		end
+		local boxes = city and city()
+		if boxes then
+			local n = CityObstacles.Hit(boxes, nose, dir, dist)
+			if n then
+				return n
+			end
 		end
 		local tip = nose + dir * (dist - 1.2)
 		if not BoatSim.OpenWater(tip, seaY) then
