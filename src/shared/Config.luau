@@ -4335,6 +4335,9 @@ local Config = {
 			LogEntry = "Krewe Float Barn. Big Mardi's sponsor plate: DEEPWELL · PROUD SPONSOR OF THE KREWE OF PELICANS.",
 			WinLine = "Big Mardi slides into the bay. The paper head stays behind.",
 			IntroCutscene = "BigMardiIntro",
+			Clips = { -- Blender clips (ranim.py), played by FireBoss.client
+				Idle = 112557615283594, Walk = 116389156077057, Attack = 120284953870833, Sweep = 79094802614627, Hit = 96277128005017, Phase = 127867964698755, Roar = 131480287091503, Weak = 140289070076426, Death = 128713565054940,
+			} :: { [string]: number }?,
 			DrawRange = 420,
 		},
 		Scorchbill = {
@@ -4386,6 +4389,9 @@ local Config = {
 			LogEntry = "Airstrip fuel tank stencil: JET A · DEEPWELL CHARTER · SITE B RUN. The aid fuel went to Site B too.",
 			WinLine = "Scorchbill flaps away over the sea, smoking.",
 			IntroCutscene = "ScorchbillIntro",
+			Clips = { -- Blender clips (ranim.py), played by FireBoss.client
+				Idle = 139213492159384, Walk = 82437568692381, Attack = 83208617719792, Sweep = 96467293838142, Hit = 96566393614011, Phase = 131382647722402, Roar = 115699991909323, Weak = 91208338818329, Death = 82941696264754,
+			} :: { [string]: number }?,
 			DrawRange = 460,
 		},
 		-- Specimen X, the Hatchery dragon (story.md "Specimen X"; the boss: "the dragon one too"). A three-way fight:
