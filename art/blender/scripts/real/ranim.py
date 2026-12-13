@@ -213,6 +213,64 @@ for clip, (T, loop) in CLIPS.items():
         key_all(f + 1)
     act.use_fake_user = True
     made[clip] = (act, n + 1)
+def write_rbxmx(clip, act, n, loop, root_part):
+    """A Roblox KeyframeSequence (.rbxmx) for one clip: Keyframes every 2 frames; Pose tree = the mesh part, then the
+    bones in their parent order. Pose CFrame = the bone's local pose (Blender matrix_basis: the same local axes the FBX
+    import gives the Roblox Bone, so it is Bone.Transform as is)."""
+    arm.animation_data.action = act
+    kids = {}
+    for bb in arm.data.bones:
+        kids.setdefault(bb.parent.name if bb.parent else None, []).append(bb.name)
+    out = ['<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" version="4">',
+           '<Item class="KeyframeSequence" referent="RBX0"><Properties><string name="Name">%s_%s</string>'
+           '<bool name="Loop">%s</bool><token name="Priority">%d</token></Properties>' % (NAME, clip, "true" if loop else "false", 2 if clip not in ("Idle", "Walk") else (0 if clip == "Idle" else 1))]
+    ref = [1]
+
+    def pose(name, f, depth):
+        m = pb[name].matrix_basis if name in HAS else None
+        if m is not None:
+            loc, rm = m.to_translation(), m.to_3x3()
+        else:
+            loc, rm = Vector((0, 0, 0)), None
+        ref[0] += 1
+        cf = '<CoordinateFrame name="CFrame"><X>%.5f</X><Y>%.5f</Y><Z>%.5f</Z>' % (loc.x, loc.y, loc.z)
+        if rm is None:
+            cf += "<R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22>"
+        else:
+            for i in range(3):
+                for j in range(3):
+                    cf += "<R%d%d>%.5f</R%d%d>" % (i, j, rm[i][j], i, j)
+        cf += "</CoordinateFrame>"
+        s2 = ['<Item class="Pose" referent="RBX%d"><Properties><string name="Name">%s</string>%s<float name="Weight">1</float>'
+              '<token name="EasingStyle">0</token><token name="EasingDirection">0</token></Properties>' % (ref[0], name, cf)]
+        for k in kids.get(name, []):
+            s2.append(pose(k, f, depth + 1))
+        s2.append("</Item>")
+        return "".join(s2)
+
+    for f in range(1, n + 1, 2):
+        sc.frame_set(f)
+        ref[0] += 1
+        out.append('<Item class="Keyframe" referent="RBX%d"><Properties><string name="Name">Keyframe</string><float name="Time">%.4f</float></Properties>' % (ref[0], (f - 1) / FPS))
+        # the mesh part holds the root bones
+        ref[0] += 1
+        out.append('<Item class="Pose" referent="RBX%d"><Properties><string name="Name">%s</string><CoordinateFrame name="CFrame"><X>0</X><Y>0</Y><Z>0</Z>'
+                   '<R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>'
+                   '<float name="Weight">0</float><token name="EasingStyle">0</token><token name="EasingDirection">0</token></Properties>' % (ref[0], root_part))
+        for r in kids.get(None, []):
+            out.append(pose(r, f, 1))
+        out.append("</Item></Item>")
+    out.append("</Item></roblox>")
+    path = os.path.join(OUT, "%s_Anim_%s.rbxmx" % (NAME, clip))
+    open(path, "w", encoding="utf-8").write("".join(out))
+    print("RBXMX", clip, path)
+
+
+if MODE == "rbxmx":
+    part_name = argv[3] if len(argv) > 3 else NAME
+    for clip, (act, n) in made.items():
+        write_rbxmx(clip, act, n, CLIPS[clip][1], part_name)
+    sys.exit(0)
 if MODE == "preview":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import rlib
