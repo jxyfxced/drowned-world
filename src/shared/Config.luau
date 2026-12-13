@@ -1552,19 +1552,20 @@ local Config = {
 		-- realism-6 fire bosses (FireBoss.client attaches them over the server's Body box; not JointRig: Rig = {}).
 		BigMardi = { Model = 99701103189420, Texture = 105162778479370, Rig = {}, Profile = "BigMardi", Surface = "BigMardi", Shadow = true },
 		Alien = { Model = 114925160770956, Texture = 106281861021398, Rig = {}, Surface = "Alien", Shadow = true }, -- the alien crew (Specimen X grunts)
-		SpecimenX = { Model = 110305655269692, Texture = 118863024255821, Rig = {}, Profile = "SpecimenX", Surface = "SpecimenX", Shadow = true },
+		SpecimenX = { Model = 109585299760442, Texture = 132153141949866, -- v2 dark mouth (rmouth.py; was 110305655269692)
+			Rig = {}, Profile = "SpecimenX", Surface = "SpecimenX", Shadow = true },
 		Scorchbill = { Model = 79954731536163, Texture = 73166227624379, Rig = {}, Profile = "Scorchbill", Surface = "Scorchbill", Shadow = true },
-		Gator = { Model = 102059124500338, Texture = 74561603382273, -- realism-6 v2 (was 125037488417338 / 93447404259672)
+		Gator = { Model = 137920886329615, Texture = 128475285080263, -- realism-6 v3: dark mouth, tongue, throat bag (rmouth.py; v2 was 102059124500338)
 			Rig = { "Gator" }, Profile = "Gator", Surface = "Gator",
 			Shadow = true,
-			Clips = { Idle = 108865525444826, Walk = 72427857020940, Attack = 104034818639420, Hit = 112584977682744, Roar = 132353903589779, Death = 73307348984808 } },
+			Clips = { Idle = 114031596630222, Walk = 71376479367584, Attack = 131556888668580, Hit = 75133554637610, Roar = 77577910154308, Death = 116203170920990 } }, -- ranim v2
 		-- realism-5: same silhouette, believable wet skin (deepling.py): mottled sea-green, pale belly, finned ears with
 		-- rays, needle teeth, kelp. AngrySurface = the purple, red-slit-eyed look (BlenderSkin.SetAngry swaps it).
 		-- Was 88331500521169 / 139759269536198 / Angry 87456408326013.
-		Deepling = { Model = 85090769755608, Texture = 140190198367046, Angry = 88696544457028, -- realism-6 v3 (was 100038625483917)
+		Deepling = { Model = 87737538650351, Texture = 107100879614490, Angry = 81247312473816, -- realism-6 v4: dark mouth, gold eyes, joined ear fins (rmouth.py; v3 was 85090769755608)
 			Rig = { "Deepling", "DeepWarrior", "DeepBrute" }, Profile = "Deepling", Surface = "Deepling",
 			AngrySurface = "Deepling_Angry", Shadow = true,
-			Clips = { Idle = 76614879883699, Walk = 123088950979804, Attack = 73961514222238, Hit = 72290235574823, Roar = 125371191301190, Death = 96591396662531 } },
+			Clips = { Idle = 135657106460534, Walk = 91691925438570, Attack = 132526078918642, Hit = 79962130857544, Roar = 87916000279648, Death = 82747155579664 } }, -- ranim v2
 		-- realism-4: a Gulf blue crab from Blender (art/blender/scripts/real/crab.py), PBR in Looks/Snapper; the barnacles +
 		-- algae mesh (SnapperCrust) shows only on the bigger crabs (CrustOn by JointRig key). Was 133611071462889 / 103700775220125.
 		Snapper = { Model = 86505768612181, Texture = 134254100488878, Rig = { "Crab", "Clawster", "TankCrab" }, Profile = "Snapper",
@@ -4469,8 +4470,8 @@ local Config = {
 			-- Blender clips on its rig (ranim.py; the boss's rule): uploaded Animation ids; FireBoss.client plays them on the
 			-- skin's Animator instead of the BoneRig waddle
 			Clips = {
-				Idle = 136147654280433, Walk = 99419946694030, Attack = 101158004239291, Sweep = 128953389989074,
-				Hit = 72959561116777, Phase = 99544513500598, Roar = 116474174079892, Weak = 124070063654631, Death = 119056076785017,
+				Idle = 136710082327761, Walk = 74256281822016, Attack = 106038898720670, Sweep = 123114083237924, -- ranim v2
+				Hit = 118299848509830, Phase = 116078271601001, Roar = 112879024867855, Weak = 73901387439266, Death = 125984839868735,
 			} :: { [string]: number }?,
 			DrawRange = 460,
 		},
