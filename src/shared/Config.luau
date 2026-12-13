@@ -4700,7 +4700,7 @@ local Config = {
 	LOOK_WATER_COLOR = Color3.fromRGB(10, 70, 132), -- 2026-12-10 brother A "water seems too light blue outside": deeper; was 12, 86, 160 -- -- deeper, less neon (2026-12-09 "too cartoony pop"); was 6, 88, 196 -- bright ocean blue with sun glints (brother A, 2026-12-09: "like 100 Days at Sea"; art-style.md)
 	LOOK_DEEP_COLOR = Color3.fromRGB(22, 104, 176), -- was 20, 120, 210 -- matched to the clearer terrain water so no hard line shows at the horizon (2026-12-09)
 	-- was 14, 96, 200; -- far water (the part sea): the same bright blue a little deeper, never navy
-	LOOK_WATER_WAVE_SPEED = 3, -- slow and calm (2026-12-10 "not too much commotion") -- slow: fast waves read as a river flowing one way (brother A); calmer again 2026-12-09
+	LOOK_WATER_WAVE_SPEED = 6, -- 2026-12-12 boss "water movement a bit better like light wave still smooth": was 3 (read as still water) -- slow and calm (2026-12-10 "not too much commotion") -- slow: fast waves read as a river flowing one way (brother A); calmer again 2026-12-09
 	LOOK_WATER_TRANSPARENCY = 0.3, -- 2026-12-11 brother A "make the actual entire water a bit less glassy see through": was 0.42 -- 2026-12-10: was 0.55 (the sand floor glowed through: too light) -- -- a bit see-through: the sand floor and sea life show (brother A 2026-12-09)
 	LOOK_SEABED_THICK = 4, -- studs of sand under the terrain water
 	-- The sea floor is the drowned town (brother A 2026-12-09: "instead of sand underwater should be city floor, roads,
@@ -4729,9 +4729,9 @@ local Config = {
 	LOOK_QUALITY = {
 		-- Waves (brother A 2026-12-10: "make waves look bigger and not detailed"): big slow swells, little glare.
 		-- 2026-12-10 later: "float, not too much commotion": calmer swells that stay under the deck.
-		{ Shadows = false, ShadowSoftness = 0.5, Bloom = false, FarBlur = false, WaveSize = 0.08, Reflectance = 0.08 }, -- low (phones). Waves kept under 0.1: the deck top is only 0.5 above the sea and bigger waves washed over it (brother A 2026-12-10 "no water should get on raft")
-		{ Shadows = true, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.1, Reflectance = 0.1 }, -- mid (2026-12-11 less glassy: was 0.12)
-		{ Shadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.1, Reflectance = 0.12 }, -- high (2026-12-11 less glassy: was 0.15)
+		{ Shadows = false, ShadowSoftness = 0.5, Bloom = false, FarBlur = false, WaveSize = 0.12, Reflectance = 0.08 }, -- low (phones). 2026-12-12 light rolling waves: was 0.08 (wave size costs nothing extra on the GPU). Waves kept under 0.1: the deck top is only 0.5 above the sea and bigger waves washed over it (brother A 2026-12-10 "no water should get on raft")
+		{ Shadows = true, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.15, Reflectance = 0.1 }, -- mid (2026-12-12 light waves: was 0.1) (2026-12-11 less glassy: was 0.12)
+		{ Shadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.15, Reflectance = 0.12 }, -- high (2026-12-12 light waves: was 0.1) (2026-12-11 less glassy: was 0.15)
 	},
 	-- Cutscenes: thicker far haze + blur so the camera never sees where the world ends (brother A 2026-12-09).
 	LOOK_CUTSCENE_DENSITY = 0.08, -- added to Atmosphere.Density
