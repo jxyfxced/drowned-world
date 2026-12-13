@@ -227,7 +227,7 @@ local function rebuildTies(m: Market)
 				local len = (pt - prev).Magnitude
 				part(ties, "Wire", Vector3.new(0.12, 0.12, len), CFrame.lookAt((prev + pt) / 2, pt), Color3.fromRGB(50, 50, 55))
 				if k <= n then
-					local bulb = part(ties, "Bulb", Vector3.new(0.55, 0.55, 0.55), CFrame.new(pt - Vector3.new(0, 0.3, 0)), colors[(k - 1) % #colors + 1], Enum.Material.Neon)
+					local bulb = part(ties, "Bulb", Vector3.one * (M.Bulbs.Size or 0.6), CFrame.new(pt - Vector3.new(0, 0.3, 0)), colors[(k - 1) % #colors + 1], Enum.Material.Neon)
 					bulb.Shape = Enum.PartType.Ball
 					table.insert(m.bulbs, bulb)
 				end
@@ -243,14 +243,9 @@ local function makeBoat(color: Color3): Model
 	local boat = Instance.new("Model")
 	boat.Name = "Rowboat"
 	local root = part(boat, "Hull", Vector3.new(3.4, 1.3, 6), CFrame.new(), color)
-	local function weld(p: BasePart, cf: CFrame)
+	local function weld(p: BasePart, cf: CFrame) -- all anchored: the whole model moves by PivotTo (drift)
 		p.CFrame = cf
-		p.Anchored = false
-		p.Massless = true
-		local w = Instance.new("WeldConstraint")
-		w.Part0 = root
-		w.Part1 = p
-		w.Parent = p
+		p.Anchored = true
 	end
 	local bow = Instance.new("WedgePart")
 	bow.Name = "Bow"
@@ -273,19 +268,24 @@ local function makeBoat(color: Color3): Model
 end
 
 local function drift(m: Market, boat: Model, centre: Vector3, radius: number, phase: number, dirSign: number)
-	local root = boat.PrimaryPart :: BasePart
 	local steps = 16
 	local function at(k: number): Vector3
 		local a = phase + dirSign * k * (2 * math.pi / steps)
 		return centre + Vector3.new(math.cos(a) * radius, -0.25, math.sin(a) * radius)
 	end
 	local k = 0
-	root.CFrame = CFrame.lookAt(at(0), at(1))
+	local value = Instance.new("CFrameValue")
+	value.Value = CFrame.lookAt(at(0), at(1))
+	boat:PivotTo(value.Value)
+	value.Changed:Connect(function(cf)
+		boat:PivotTo(cf)
+	end)
+	value.Parent = boat
 	boat.Parent = m.model
 	task.spawn(function()
 		while m.alive and boat.Parent do
 			local a, b = at(k + 1), at(k + 2)
-			local tw = TweenService:Create(root, TweenInfo.new(M.Boats.Lap / steps, Enum.EasingStyle.Linear), { CFrame = CFrame.lookAt(a, b) })
+			local tw = TweenService:Create(value, TweenInfo.new(M.Boats.Lap / steps, Enum.EasingStyle.Linear), { Value = CFrame.lookAt(a, b) })
 			tw:Play()
 			tw.Completed:Wait()
 			k += 1

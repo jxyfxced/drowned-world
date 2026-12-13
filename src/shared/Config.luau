@@ -3197,13 +3197,14 @@ local Config = {
 			People = { Pearl = { Raft = "Stall", Cell = { 1, 0 } } },
 			Rafts = {
 				{ Name = "Stall", At = { 0, 0 }, Day = 1, Pieces = { { 0, 0, "UpperDeck" }, { 1, 0, "" }, { 0, 1, "Lantern" }, { 1, 1, "BeachChair" } } },
-				{ Name = "Store", At = { -1, 0 }, Day = 1, Pieces = { { 0, 0, "RainCatcher" }, { 0, 1, "Planter" } } },
-				{ Name = "Garden", At = { 2, 0 }, Day = 8, Pieces = { { 0, 0, "Lantern" }, { 0, 1, "PalmPot" } } },
-				{ Name = "Dock", At = { 0, 2 }, Day = 20, Pieces = { { 0, 0, "Flamingo" }, { 1, 0, "Lantern" } } },
+				{ Name = "Store", At = { -1, 0 }, Day = 1, Pieces = { { 0, 0, "RainCatcher" }, { 0, 1, "Lantern" } } },
+				{ Name = "Garden", At = { 2, 0 }, Day = 1, Pieces = { { 0, 0, "Lantern" }, { 0, 1, "PalmPot" } } },
+				{ Name = "Dock", At = { 0, 2 }, Day = 10, Pieces = { { 0, 0, "Planter" }, { 1, 0, "Lantern" } } },
+				{ Name = "Porch", At = { -1, 2 }, Day = 25, Pieces = { { 0, 0, "Flamingo" } } },
 			},
-			Lantern = { Light = Color3.fromRGB(255, 200, 120), Range = 22, Brightness = 1.6 },
+			Lantern = { Light = Color3.fromRGB(255, 200, 120), Range = 28, Brightness = 2.4 },
 			-- string lights between the lanterns, lit at night only
-			Bulbs = { PerString = 7, Sag = 1.6, Colors = { Color3.fromRGB(255, 120, 120), Color3.fromRGB(255, 220, 110), Color3.fromRGB(120, 210, 255), Color3.fromRGB(150, 255, 150) } },
+			Bulbs = { PerString = 8, Size = 0.8, Sag = 1.8, Colors = { Color3.fromRGB(255, 120, 120), Color3.fromRGB(255, 220, 110), Color3.fromRGB(120, 210, 255), Color3.fromRGB(150, 255, 150) } },
 			Music = { Id = "rbxassetid://1848260695", Volume = 0.3, Range = 70 }, -- APM "Breezy Hawaii" (already logged, assets.md)
 			Boats = { Count = 2, Radius = 44, Lap = 120, Colors = { Color3.fromRGB(240, 110, 90), Color3.fromRGB(70, 170, 220) } }, -- small rowboats drifting round it; Lap = seconds a circle
 		},
