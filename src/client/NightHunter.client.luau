@@ -387,7 +387,7 @@ end
 
 -- remake-glowjaw (2026-12-13): the realistic rigged Blender eel (Config.NIGHT_HUNTER_LOOK, GlowjawLook) in place of the
 -- head mesh, jointed head and body balls; tried once a second until BlenderModels has it (never loaded = the old look).
--- Its clips follow the fight: Idle / Walk (hunting), Taunt (circling you, lure teasing), Tell (lure red, jaw wide),
+-- Its clips follow the fight: Idle / Walk (hunting), Taunt (circling you, lure teasing), Bait (the tell: lure red, jaw wide),
 -- Attack (the bite / lunge), Sweep (the tail splash), Hit, Roar (a new stage), Weak (stunned; this script rolls it).
 local GlowjawLook = require(script.Parent:WaitForChild("GlowjawLook"))
 local BlenderSkin = require(script.Parent:WaitForChild("BlenderSkin"))
@@ -438,7 +438,7 @@ local function skinClip(vv: any, state: any, t: number, since: number, move: any
 		restart = vv.clipHurt ~= vv.hurtAt
 		vv.clipHurt = vv.hurtAt
 	elseif state == "Tell" then
-		want = "Tell"
+		want = "Bait" -- the ranim "Tell" clip (named Bait: BlenderSkin.Play turns "Tell" into Roar)
 	elseif state == "Circle" then
 		want = "Taunt"
 	elseif (vv.skinSpeed or 0) > 6 then
@@ -446,7 +446,7 @@ local function skinClip(vv: any, state: any, t: number, since: number, move: any
 	end
 	if want ~= vv.clip or restart then
 		vv.clip = want
-		BlenderSkin.Play(skin, want, restart or want == "Roar" or want == "Weak" or want == "Tell" or want == "Taunt")
+		BlenderSkin.Play(skin, want, restart or want == "Roar" or want == "Weak" or want == "Bait" or want == "Taunt")
 		local tr = skin.clips[want]
 		if want == "Sweep" and restart and tr then
 			tr.TimePosition = 0.45 * tr.Length -- the slap lands now (the wind-up was the server's tell)
@@ -603,7 +603,7 @@ RunService.RenderStepped:Connect(function(dt)
 		v.light.Brightness = if tell then 5 + math.sin(t * 25) * 2 else 3
 		local gj = vv.gj
 		if gj then
-			local acf = GlowjawLook.AnchorCF(gj, cf)
+			local acf = GlowjawLook.AnchorCF(gj, cf * CFrame.new(0, LOOK.Lift or 0, 0)) -- (lifted: its back rides above the water)
 			local lastA: Vector3 = vv.skinLast or acf.Position
 			vv.skinLast = acf.Position
 			vv.skinSpeed = (vv.skinSpeed or 0) + ((acf.Position - lastA).Magnitude / math.max(dt, 1 / 240) - (vv.skinSpeed or 0)) * math.min(1, dt * 6)

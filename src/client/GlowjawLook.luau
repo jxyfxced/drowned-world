@@ -52,7 +52,7 @@ function GlowjawLook.Attach(anchor: BasePart, length: number): Look?
 	local bulbAt = if lureT and lureT:IsA("Bone") then lureT.WorldCFrame:PointToObjectSpace(bulbT) * k else Vector3.zero
 	local lure2 = skin.model:FindFirstChild("Lure2", true)
 	if skin.clips then
-		for _, n in { "Tell", "Taunt", "Weak" } do
+		for _, n in { "Bait", "Taunt", "Weak" } do
 			local tr = skin.clips[n]
 			if tr then
 				tr.Looped = true

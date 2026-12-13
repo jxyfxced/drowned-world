@@ -1457,8 +1457,8 @@ local Config = {
 	-- tip in studs; ModelLength = the Blender length (glowjaw.py, GlowjawReal.json); BulbFromRoot = the lure's bulb from
 	-- the Root bone (Roblox axes, Blender units); BulbSize = the glowing ball over it (Blender units); LightK = the lure
 	-- light's brightness on the new skin (lower = less wash-out on the head). Model = nil: the old look.
-	NIGHT_HUNTER_LOOK = { Model = "Glowjaw" :: string?, Length = 20, ModelLength = 21.22, BulbFromRoot = Vector3.new(0, 0.45, -6.65),
-		BulbSize = 0.95, LightK = 1 },
+	NIGHT_HUNTER_LOOK = { Model = "Glowjaw" :: string?, Length = 20, ModelLength = 21.22, BulbFromRoot = Vector3.new(0, 2.45, -6.65),
+		BulbSize = 0.95, LightK = 1, Lift = 0.6 }, -- Lift: studs the skin rides above the server part (its back out of the water)
 	-- BoneRig (src/client/BoneRig.luau, 2026-12-11): poses the real bones of Blender-rigged skinned creatures
 	-- (art/blender/*.json) on each client. Looks only; the server still moves the creature and decides everything.
 	BONE_RIG = {
@@ -1606,8 +1606,13 @@ local Config = {
 				Hit = 123870550489094, Phase = 113214980699597, Roar = 135639993996467, Weak = 75794086993309,
 				Death = 127687894562672, Tongue = 87753773018488, Shake = 139256977034291, Puff = 133684480590877,
 				Taunt = 133189145940957 } },
-		Glowjaw = { Model = 98418011617351, Texture = 125365002420093, Rig = { "Glowjaw" }, Profile = "Glowjaw",
-			Width = 11.84, Glow = { "Bulb" } },
+		-- remake-glowjaw: the night hunter eel from Blender (art/blender/scripts/real/glowjaw.py + rmouth.py, ranim eel clips),
+		-- drawn by NightHunter.client and the opening glimpse through GlowjawLook (Config.NIGHT_HUNTER_LOOK); not JointRig
+		-- (Rig = {}). Old Blender head (JointRig skin): Model 98418011617351, Texture 125365002420093.
+		Glowjaw = { Model = 133916456032241, Texture = 140243938796994, Rig = {}, Surface = "Glowjaw", Shadow = true,
+			Clips = { Idle = 139531535851491, Walk = 117115801419236, Bait = 100815803698111, Attack = 89653968687555,
+				Sweep = 90475622505348, Taunt = 128003231055224, Hit = 81761893823055, Roar = 100290404784237,
+				Weak = 103028865524716, Death = 124946262708901 } },
 		-- Saucer v2 (a/blender-2, boss: "the UFOs look very bad"): drawn by SaucerLook.client over saucers and the
 		-- mothership, not JointRig (Rig = {}). Old v1 Blender saucer: Model 115232574083938, Texture 97223218313660.
 		Saucer = { Model = 86607391287414, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } }, -- realism-7 v3: + Leg1..3 landing legs (v2 was 97964189033817)
