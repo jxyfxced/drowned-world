@@ -25,6 +25,7 @@ for b in pb:
 TAILS = sorted([n for n in names if n.startswith("Tail")], key=lambda n: int("".join(c for c in n if c.isdigit()) or 0))
 LEGS = [n for n in names if n.startswith("Leg_")]
 WINGS = [n for n in names if n.startswith("Wing_")]
+ARMS = [n for n in names if n.startswith("Arm_")]  # bipeds (the alien crew)
 HAS = set(names)
 
 
@@ -69,6 +70,11 @@ def pose(clip, t, T):
             rot(n, z=0.12 * (1 + i * 0.3) * math.sin(w - i * 0.6))
         for n in WINGS:
             rot(n, x=0.03 * math.sin(w * 2))
+        for n in ARMS:  # arms hang and sway; a hand twitches now and then
+            if n.endswith("Upper"):
+                rot(n, x=0.05 * math.sin(w + (0 if "_L_" in n else 1.5)))
+            elif n.endswith("Hand"):
+                rot(n, x=0.15 * max(0, math.sin(w * 3 + (0 if "_L_" in n else 2))) ** 4)
     elif clip == "Walk":
         for n in LEGS:
             ph = w * 2 + leg_phase(n)
@@ -80,6 +86,12 @@ def pose(clip, t, T):
                 rot(n, x=0.25 * math.sin(ph + 1.6))
         for n in WINGS:
             rot(n, x=0.15 * math.sin(w * 2))
+        for n in ARMS:  # arms swing against the legs
+            ph = w * 2 + (math.pi if "_L_" in n else 0.0)
+            if n.endswith("Upper"):
+                rot(n, x=0.35 * math.sin(ph))
+            elif n.endswith("Lower"):
+                rot(n, x=-0.2 - 0.15 * max(0, math.sin(ph)))
         rot("Spine", z=0.08 * math.sin(w * 2))
         rot("Chest", z=-0.06 * math.sin(w * 2))
         rot("Neck", z=-0.05 * math.sin(w * 2))
@@ -100,8 +112,14 @@ def pose(clip, t, T):
             for n in LEGS:
                 if n.endswith("Upper"):
                     rot(n, x=0.25 * a * (1 if "F" in n.split("_")[1] else -1))
+            for n in ARMS:  # bipeds: the right arm raises the ray tool and aims (wind-up), then the recoil
+                if "_R_" in n:
+                    if n.endswith("Upper"):
+                        rot(n, x=-1.4 * wind * (1 - rec))
+                    elif n.endswith("Lower"):
+                        rot(n, x=-0.2 * wind * (1 - rec) + 0.3 * strike * (1 - rec))
             if "Root" in HAS:
-                pb["Root"].location = (0, -0.6 * strike * (1 - rec), -0.25 * wind * (1 - rec))
+                pb["Root"].location = (0, -0.6 * strike * (1 - rec), -0.25 * wind * (1 - rec)) if not ARMS else (0, 0.05 * strike * (1 - rec), 0)
         elif clip == "Sweep":  # coil the tail / wings to one side, then whip across
             s = (wind - strike * 2) * (1 - rec)
             for i, n in enumerate(TAILS):
@@ -138,6 +156,9 @@ def pose(clip, t, T):
         rot("Jaw", x=0.3 * k)
         for i, n in enumerate(TAILS):
             rot(n, z=0.3 * k * math.sin(i))
+        for n in ARMS:
+            if n.endswith("Upper"):
+                rot(n, x=-0.4 * k, z=0.3 * k * (1 if "_L_" in n else -1))
     elif clip == "Weak":  # stunned: head low, jaw slack, legs splayed, a slow tremble; the weak spot shows
         k = min(1, u / 0.15)
         tr = 0.03 * math.sin(u * 40)
@@ -168,6 +189,9 @@ def pose(clip, t, T):
             rot(n, x=0.7 * fall)
         for i, n in enumerate(TAILS):
             rot(n, z=0.25 * fall)
+        for n in ARMS:
+            if n.endswith("Upper"):
+                rot(n, z=0.6 * fall * (1 if "_L_" in n else -1))
         if "Root" in HAS:
             pb["Root"].rotation_euler = (0, 1.35 * fall, 0)
             pb["Root"].location = (0, 0, -0.3 * fall)
