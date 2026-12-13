@@ -57,8 +57,8 @@ local function onDock(): boolean
 end
 
 local function apply()
-	if not onDock() then
-		return
+	if not onDock() or workspace:FindFirstChild("CutsceneSet") then
+		return -- a film holds its own sun (CineOpening)
 	end
 	local want = dockClock()
 	if math.abs(Lighting.ClockTime - want) > 0.001 then

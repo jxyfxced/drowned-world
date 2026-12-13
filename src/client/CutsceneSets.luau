@@ -1469,8 +1469,74 @@ end
 
 -- One year later, your raft: a Coast Guard rescue boat (the Dock's boats) brings you alongside; you walk over a
 -- plank onto your raft and stop on your spawn spot facing east, where the game starts. Stage = your spawn spot.
+-- Out cold (the boss 2026-12-12: "limbs moved like the avatar is unconscious"): every joint but the hips becomes a loose
+-- ball socket, so arms, legs and head flop, trail a beat behind the body and settle where they land. The body (root)
+-- is still steered by the scene; only the limbs fall with physics (client only, ~15 parts: fine on a phone).
+local function limp(m: Model?)
+	if not m then
+		return
+	end
+	local hum = m:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.PlatformStand = true
+		local an = hum:FindFirstChildOfClass("Animator")
+		if an then
+			for _, t in (an :: Animator):GetPlayingAnimationTracks() do
+				t:Stop(0)
+			end
+		end
+	end
+	local parts: { BasePart } = {}
+	for _, d in m:GetDescendants() do
+		if d:IsA("Motor6D") and d.Name ~= "Root" and d.Name ~= "RootJoint" and d.Part0 and d.Part1 then
+			local a0 = Instance.new("Attachment")
+			a0.CFrame = d.C0
+			a0.Parent = d.Part0
+			local a1 = Instance.new("Attachment")
+			a1.CFrame = d.C1
+			a1.Parent = d.Part1
+			local b = Instance.new("BallSocketConstraint")
+			b.Attachment0, b.Attachment1 = a0, a1
+			b.LimitsEnabled = true
+			b.UpperAngle = if d.Name == "Neck" then 50 elseif d.Name == "Waist" then 25 else 80
+			b.TwistLimitsEnabled = true
+			b.TwistLowerAngle, b.TwistUpperAngle = -30, 30
+			b.Parent = d.Part1
+			d.Enabled = false
+		end
+	end
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			if d.Name == "HumanoidRootPart" then
+				d.Anchored = true -- the scene steers the body; the limbs hang off it
+			else
+				d.Anchored = false
+				d.CanCollide = d.Parent == m and d.Name ~= "LowerTorso"
+				d.Massless = false
+				table.insert(parts, d)
+			end
+		end
+	end
+	-- the limbs touch the deck, not each other
+	for i = 1, #parts do
+		for j = i + 1, #parts do
+			local n = Instance.new("NoCollisionConstraint")
+			n.Part0, n.Part1 = parts[i], parts[j]
+			n.Parent = parts[i]
+		end
+	end
+end
+
 builders.Raft = function(c)
 	hideMe(c)
+	local CineSound = require(script.Parent:WaitForChild("CineSound")) :: any
+	CineSound.Begin()
+	CineSound.Space("Sea")
+	CineSound.Loop("Lap", 1, 1)
+	CineSound.Loop("Engine", 0.8, 1)
+	c.folder.Destroying:Once(function()
+		CineSound.End(1)
+	end)
 	local sea = seaY(c)
 	local deck = ground(c, S(c, 0, 0, 0)) - c.stage.Position.Y
 	-- Which side you come aboard from: the first way out from your spot with nothing in the way (the bench, the
@@ -1589,14 +1655,22 @@ builders.Raft = function(c)
 		end)
 		after(c, mark(c, 2) + 0.9, function()
 			phase = "Carried"
+			limp(me) -- out cold: arms and head hang over his arms
 			if driver then
 				play(driver, "Idle", true)
 			end
+			CineSound.Play("Cloth", 0.7)
+			CineSound.Play("Drips", 0.5)
 		end)
 		after(c, mark(c, 2) + 1.9, function()
 			if driver then
 				play(driver, "Throw", false, 1.2)
+				local head = driver:FindFirstChild("Head")
+				if head then
+					CineSound.PlayAt("GruntBig", head, 1, 0.8) -- Lou heaves
+				end
 			end
+			CineSound.Loop("Engine", 0.3, 0.6)
 		end)
 		after(c, mark(c, 2) + 2.2, function()
 			phase = "Flying"
@@ -1610,6 +1684,28 @@ builders.Raft = function(c)
 			local endCf = CFrame.lookAt(land, land + look) * LIE
 			local tf = os.clock()
 			local fly = 1.05
+			-- the camera on the raft deck, low, follows you through the air (the set drives it for this beat)
+			local camV = c.folder:FindFirstChild("CineCam") :: CFrameValue? or Instance.new("CFrameValue")
+			camV.Name = "CineCam"
+			camV.Parent = c.folder
+			local fovV = c.folder:FindFirstChild("CineFov") :: NumberValue? or Instance.new("NumberValue")
+			fovV.Name = "CineFov"
+			fovV.Value = 55
+			fovV.Parent = c.folder
+			local camAt = land + c.stage:VectorToWorldSpace(side * -11 + V(0, 4, 0) + fwd * 6)
+			camV.Value = CFrame.lookAt(camAt, mr.Position)
+			c.folder:SetAttribute("CineCamOn", true)
+			CineSound.Play("Cloth", 1, 0.9)
+			local follow: RBXScriptConnection
+			follow = RunService.RenderStepped:Connect(function()
+				if not alive(c) or not c.folder:GetAttribute("CineCamOn") then
+					follow:Disconnect()
+					return
+				end
+				if phase == "Flying" then
+					camV.Value = camV.Value:Lerp(CFrame.lookAt(camAt, mr.Position), 0.35)
+				end
+			end)
 			local f: RBXScriptConnection
 			f = RunService.RenderStepped:Connect(function()
 				if not alive(c) then
@@ -1625,7 +1721,49 @@ builders.Raft = function(c)
 					f:Disconnect()
 					mr.CFrame = endCf
 					phase = "Landed"
-					require(script.Parent:WaitForChild("Audio")).Play("Hammer", land, 0.45) -- thump on the planks
+					-- a hard landing: the body bounces once on the planks and the limbs flop down after it
+					TweenService:Create(mr, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = endCf + V(0, 0.45, 0) }):Play()
+					task.delay(0.16, function()
+						if mr.Parent then
+							TweenService:Create(mr, TweenInfo.new(0.2, Enum.EasingStyle.Bounce), { CFrame = endCf }):Play()
+						end
+					end)
+					require(script.Parent:WaitForChild("Audio")).Play("Hammer", land, 0.35) -- wood
+					CineSound.Play("WetFall", 1)
+					CineSound.Play("Thunk", 0.5, 1.3)
+					CineSound.Loop("Drips", 0.6, 0.3)
+					task.delay(0.9, CineSound.Play, "BreathCalm", 0.35, 0.8) -- one slow breath out: alive, out cold
+					-- a first-person beat: your eyes for a moment, the sky jolting, then they close
+					local head = me and me:FindFirstChild("Head") :: BasePart?
+					if head then
+						local t1 = os.clock()
+						for _, d in (me :: Model):GetDescendants() do
+							if d:IsA("BasePart") or d:IsA("Decal") then
+								(d :: any).LocalTransparencyModifier = 1 -- your own hair and hat never block your eyes
+							end
+						end
+						local pov: RBXScriptConnection
+						pov = RunService.RenderStepped:Connect(function()
+							local e = os.clock() - t1
+							if not alive(c) or e > 1.1 then
+								pov:Disconnect()
+								c.folder:SetAttribute("CineCamOn", nil)
+								if me then
+									for _, d in me:GetDescendants() do
+										if d:IsA("BasePart") or d:IsA("Decal") then
+											(d :: any).LocalTransparencyModifier = 0
+										end
+									end
+								end
+								return
+							end
+							local jolt = math.exp(-e * 7) * 0.12
+							local sky = head.Position + c.stage.UpVector * 10 + c.stage:VectorToWorldSpace(fwd) * 3
+							camV.Value = CFrame.lookAt(head.Position + c.stage.UpVector * 0.9, sky)
+								* CFrame.Angles(math.sin(e * 40) * jolt, 0, math.sin(e * 31) * jolt)
+							fovV.Value = 70 - e * 6
+						end)
+					end
 				end
 			end)
 		end)

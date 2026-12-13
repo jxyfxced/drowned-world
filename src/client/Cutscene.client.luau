@@ -367,7 +367,9 @@ local function play(id: string, anchor: CFrame, token: number)
 		end
 		local s = def.Shots[index]
 		-- A film set that runs its own camera (CineOpening: first-person views, handheld, focus pulls): use its frame.
-		local setCam = if s.SetCam and setFolder then setFolder:FindFirstChild("CineCam") :: CFrameValue? else nil
+		-- a set that drives its own camera: for the whole scene (SetCam), or for a beat (attribute "CineCamOn", e.g. the
+		-- first-person landing on the raft)
+		local setCam = if setFolder and (s.SetCam or setFolder:GetAttribute("CineCamOn") == true) then setFolder:FindFirstChild("CineCam") :: CFrameValue? else nil
 		if setCam then
 			camera.CFrame = setCam.Value
 			local setFov = (setFolder :: Folder):FindFirstChild("CineFov") :: NumberValue?

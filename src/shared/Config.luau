@@ -3052,7 +3052,7 @@ local Config = {
 		-- docs/decisions.md). Tint/Brightness/Contrast/Saturation = colour grade; Haze = extra Atmosphere density.
 		Light = {
 			Golden = { Clock = 17.3, Tint = Color3.fromRGB(255, 226, 190), Brightness = 0.02, Contrast = 0.14, Saturation = 0.18, Haze = 0.05, Bloom = 0.9 },
-			Storm = { Clock = 17.3, Tint = Color3.fromRGB(170, 185, 205), Brightness = -0.16, Contrast = 0.2, Saturation = -0.3, Haze = 0.25, Bloom = 0.3 },
+			Storm = { Clock = 18.4, Tint = Color3.fromRGB(170, 185, 205), Brightness = -0.16, Contrast = 0.2, Saturation = -0.3, Haze = 0.25, Bloom = 0.3 },
 			Under = { Clock = 17.3, Tint = Color3.fromRGB(90, 170, 175), Brightness = -0.12, Contrast = 0.05, Saturation = -0.1, Haze = 0.4, Bloom = 0.6 },
 			Haze = { Tint = Color3.fromRGB(255, 240, 225), Brightness = 0.03, Contrast = 0.06, Saturation = 0.02, Haze = 0.18, Bloom = 0.6 }, -- morning on the raft
 		},
@@ -3634,7 +3634,11 @@ local Config = {
 		Lean = "84803726628254", Talk = "116035757803682", Clap = "139116118337096", Photo = "106510932126940",
 		Speech = "108286476318452", Dance = "507771019", Laugh = "507770818", Point = "507770453",
 		-- Lazy helpers (HELPER_JOBS.Slack) and Big Sal (HOOD_BOSS.Anims), Studio AI generate_animation 2026-12-10
-		Slack = "103755596571699", WakeUp = "97766454581542" },
+		Slack = "103755596571699", WakeUp = "97766454581542",
+		-- The opening film (cinema-1, 2026-12-12; the boss: "better movie animations"), Studio AI generate_animation:
+		-- the quake flinch (stagger, arms out, cover the head), Mom's reach-and-grab over the gate, a panicked run with a
+		-- look back, a trip and catch.
+		Flinch = "70667709842319", Grab = "91727719585097", Flee = "116338024229150", Stumble = "75577545315934" },
 	CUTSCENE_INTRO_MUSIC = "rbxassetid://9042149515", -- "Nostalgic Times (a)", APM: soft piano + strings
 	CUTSCENE_MUSIC = "rbxassetid://9042150507", -- "Dark Piano Mystery (b)", APM: story beats and boss intros
 	CUTSCENE_MUSIC_VOLUME = 0.45,

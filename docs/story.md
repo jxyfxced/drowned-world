@@ -330,6 +330,25 @@ you on your raft. Cast: **you** (your avatar), **Mom** and your little brother o
 to be where they are, **Juno** (radio voice). The dry town is a client-only set built high in the sky (CutsceneSets
 `Town`), forced to 2 pm daylight.
 
+**Rebuilt as a movie (A-AI 2026-12-12, cinema-1; the boss: "more like a movie, not explained ... camera movements,
+first person views ... breathe, grunts, clothing, water ... with dialogue").** No narrator: the story is in what people
+do and the few things they say (each line ≤ 8 words; script and recorded takes: `docs/voice-lines-opening.md`). Shots
+1–8b below are replaced by the `Flood` set (`src/client/CineOpening.luau`, times in `Config.STORY_OPENING`):
+Open (crane down over the beach into gold sunset light, onto you at the corner; sound before picture) → Walk (your
+eyes: walking home, head bob, your hands; Mo waves "Hey kiddo! Tell your mom hi!") → Mom (long lens over your
+shoulder: Mom on the porch far up the street, "Dinner's ready, sweetie! Come home!") → Ripple (a lemonade glass
+shivers; focus pulls to the rig as its flare bursts) → Quake (your eyes: the ground lurches, you stumble, hands up;
+balloons fly; car alarm) → Phone (your eyes: the red alert in your hand, "Wave warning! Get to high ground!") →
+Recede (over Grandpa Joe's shoulder: the sea draws back off the sand; music stops dead; "The sea's going out... Run!")
+→ Turn (close on your face: "Mom!") → Run (your eyes: sprinting home, breath, feet, backpack; Coach Dale shoves Max
+clear of the rolling pickup; Mom: "Run! Run to me!") → Back (you look back: the wall of water) → Gate (from behind Mom:
+you run for her gate, "Take my hand!") → Reach (your eyes: your hand reaches for hers; the wave's shadow falls) → Hit
+(slow motion, wide: the wave comes down between you) → Under (your eyes: tumbling under the water, muffled, bubbles,
+junk) → Surface (you gasp up in the rain; the RESCUE boat carries Mom away: "Go back! My girl/boy/kid is out
+there!") → Drift (crane up: you on a floating door, carried out to sea; strings; fade to black). Then "One year
+later", the raft (Captain Lou: "This raft's yours, kid. Go find her."), the title and the wake-up. About 57 s.
+Golden sunset light is a film choice (the dated logs still say 2:14 pm; decisions.md).
+
 1. **Wide: the town** (1:50 pm, warm "memory" colour). Palm Street down to the beach, the Deepwell rig far out at sea.
    "Sunny Bay. A happy, sunny town."
 2. **Medium: the beach walk.** You walk the promenade; a balloon vendor holds his bunch, a girl holds hers by the string,
