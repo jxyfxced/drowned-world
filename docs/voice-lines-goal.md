@@ -14,6 +14,14 @@ the last boats leave on day 100. Upload each take as a Roblox audio asset and pu
 - A trader's tip never names its place, boss or item in the recorded line: the game marks it on your map and shows its
   icon, so one take works for every run. (Fixed places that never move, like the bus yard, can be named.)
 
+## In the game now (code: GoalTalkService, GoalTalk.client, Config.GOAL_TALK)
+Built: 1 (rescued helpers), 3-5 (radio by day; Juno on day 40), 7 (talkers), 8 (Pearl: loot tip; Marcus: "tonight"
+tip or loot tip), 9 (Deb: storm or quiet night; Tony: raiders). Recorded-take ids are the ids below (helper lines:
+`<id>_<helper>`, e.g. `gt_found_hank`; kid lines `_F/_M/_N`).
+Not built yet (record later is fine): 2 (drifters: the game has no drifter rafts yet), 6 (the day-100 dock scene),
+`tr_pearl_place`, `tr_marcus_boss` (no reliable boss weak-spot data yet), `wn_kev_bus` (no Big Yellow boss in the
+game yet, and a warning must come true).
+
 ## Cast
 | Character | Who they are | Voice |
 |---|---|---|
@@ -115,6 +123,7 @@ tip; the tip is true in this run and is marked on your map. Lines name no place:
 | tr_pearl_loot | Pearl | - | There's a stash nobody's touched. I marked it on your map. | Pleased, a little secret. | 3.0 |
 | tr_pearl_place | Pearl | - | What you need is over there. I marked it. Go on. | Practical, shooing you along. | 2.6 |
 | tr_marcus_ask | Marcus | - | Trade you a bottle of water for what I saw? | Eager, lowering his binoculars. | 2.4 |
+| tr_marcus_loot | Marcus | - | Saw a building nobody's been in yet. I marked it on your map. | Quick, pleased, pointing. | 3.0 |
 | tr_marcus_night | Marcus | - | Tonight's gonna be bad. Light your fire early. | Serious, quick. | 2.4 |
 | tr_marcus_boss | Marcus | - | Big one out there. Hit it where it glows. I marked where. | Excited and scared at once. | 3.2 |
 | tr_no | (any trader) | - | Come back when you got somethin'. | Not mean, just a shrug. | 1.8 |

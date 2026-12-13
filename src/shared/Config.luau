@@ -3057,6 +3057,81 @@ local Config = {
 		},
 		VoiceVolume = 1, -- recorded lines' level on the film's bus
 	},
+	-- People on the way (GoalTalkService + GoalTalk.client; A-AI 2026-12-12, boss "Yes, build it"; lines and recording
+	-- notes: docs/voice-lines-goal.md). Every line: Cast (Config.VOICES key; "Player" = the speaker's own kid voice,
+	-- "Helper" = that helper's voice), Say (the whole line, spoken), Text (the caption, <= 8 words), Radio (static).
+	-- A recorded take goes in CINEMA.Voice[<id>] (helper lines: <id>_<helper>, e.g. gt_found_hank); none = TTS.
+	GOAL_TALK = {
+		Enabled = true,
+		WordsPerSecond = 2.6, -- how long a line is held before the next one (plus Gap)
+		Gap = 0.5,
+		RescueDelay = 2, -- seconds after a freed helper reaches the raft before the exchange starts
+		Helpers = { Hank = "hank", Rosa = "rosa", ["Coach Dale"] = "dale", ["Nurse June"] = "june", ["Grandpa Joe"] = "joe", Mo = "mo" },
+		Exchanges = { -- one per rescue, picked at random: told / find out / already know / doubt
+			{ "gt_told_q", "gt_told_you", "gt_told_a" },
+			{ "gt_found" },
+			{ "gt_knew" },
+			{ "gt_doubt" },
+		},
+		Radio = { [25] = "gt_lou_25", [30] = "gt_mom_30", [40] = "gt_juno_mom", [50] = "gt_lou_50", [70] = "gt_mom_70",
+			[75] = "gt_lou_75", [90] = "gt_mom_90", [99] = "gt_mom_99" }, -- RunDay -> the call that day
+		RadioDelay = 6, -- seconds into the day before the call
+		PromptDistance = 12, -- talk / trade prompt reach
+		TradeDistance = 18, -- the server refuses a Give from further away
+		WarnRange = 28, -- a warner speaks when you pass this close (once per day each)
+		TipPinSeconds = 600, -- a trader's map pin stays this long
+		-- Who stands where: Place = Config.ACT1_PLACES Name (they stand on its highest roof, where people really waited),
+		-- Look = NpcLooks name, Kind = Talker | Trader | Warner.
+		People = {
+			{ Name = "Sister Grace", Look = "Townie3", Voice = "Talk_Grace", Place = "Gardens", Kind = "Talker", Lines = { "tk_grace_1", "tk_grace_2" } },
+			{ Name = "Ray", Look = "Townie4", Voice = "Talk_Ray", Place = "FireStation", Kind = "Talker", Lines = { "tk_ray_1", "tk_ray_2" } },
+			{ Name = "Uncle Dwayne", Look = "Townie1", Voice = "Talk_Dwayne", Place = "Suburbs", Kind = "Talker", Lines = { "tk_dwayne_1", "tk_dwayne_2" } },
+			{ Name = "Tasha", Look = "Townie2", Voice = "Talk_Tasha", Place = "Pier", Kind = "Talker", Lines = { "tk_tasha_1", "tk_tasha_2" } },
+			{ Name = "Old Earl", Look = "Old Gus", Voice = "Talk_Earl", Place = "Clinic", Kind = "Talker", Lines = { "tk_earl_1", "tk_earl_2" } },
+			{ Name = "Pearl", Look = "Townie5", Voice = "Talk_Pearl", Place = "Mall", Kind = "Trader", Wants = "Fish", Icon = "🐟", Ask = "tr_pearl_ask", Tips = { "Loot" } },
+			{ Name = "Marcus", Look = "Townie6", Voice = "Talk_Marcus", Place = "WaterPark", Kind = "Trader", Wants = "WaterBottle", Icon = "💧", Ask = "tr_marcus_ask", Tips = { "Night", "Loot" } },
+			{ Name = "Deb", Look = "Townie3", Voice = "Talk_Deb", Place = "GasStation", Kind = "Warner", Warns = "Storm" },
+			{ Name = "Tony", Look = "Townie1", Voice = "Talk_Tony", Place = "SuperMart", Kind = "Warner", Warns = "Raiders" },
+		},
+		LootIcon = "💰",
+		Lines = {
+			gt_told_q = { Cast = "Helper", Say = "Where you headed, kid?", Text = "Where you headed, kid?" },
+			gt_told_you = { Cast = "Player", Say = "East. My mom's waiting.", Text = "East. My mom's waiting." },
+			gt_told_a = { Cast = "Helper", Say = "The Last City? Heard they got boats... Count me in.", Text = "Heard they got boats... Count me in." },
+			gt_found = { Cast = "Helper", Say = "That your mama on the radio? ...Then we best get movin'.", Text = "Your mama on the radio? Let's move." },
+			gt_knew = { Cast = "Helper", Say = "You're goin' for the boats too, huh? Day one hundred. Everybody knows.", Text = "The boats, huh? Day 100. Everybody knows." },
+			gt_doubt = { Cast = "Helper", Say = "A hundred days on a raft? ...Fine. Somebody's gotta keep you alive.", Text = "Fine. Somebody's gotta keep you alive." },
+			gt_lou_25 = { Cast = "Lou", Radio = true, Say = "Quarter way, kid. She's still callin' every night.", Text = "Quarter way. She's still callin'." },
+			gt_lou_50 = { Cast = "Lou", Radio = true, Say = "Halfway. Don't you quit on her.", Text = "Halfway. Don't you quit on her." },
+			gt_lou_75 = { Cast = "Lou", Radio = true, Say = "Three quarters. I can almost see you from here.", Text = "Three quarters. Almost see you." },
+			gt_juno_mom = { Cast = "Juno", Radio = true, Say = "Your mom came by the radio room again. Asked if anybody's seen a kid on a raft. I said yes.", Text = "Your mom asked about you. I said yes." },
+			gt_mom_30 = { Cast = "Mom", Radio = true, Say = "You're doing it, baby. Seventy days. I'm right here.", Text = "You're doing it, baby. Seventy days." },
+			gt_mom_70 = { Cast = "Mom", Radio = true, Say = "Thirty days... they're loading the first boats. I told them to wait for you.", Text = "Thirty days. I told them to wait." },
+			gt_mom_90 = { Cast = "Mom", Radio = true, Say = "Ten days. Please hurry. I watch the water every morning.", Text = "Ten days. Please hurry." },
+			gt_mom_99 = { Cast = "Mom", Radio = true, Say = "Tomorrow... I'll be on the dock. I'm not getting on without you.", Text = "Tomorrow. I'll be on the dock." },
+			tk_grace_1 = { Cast = "Talk_Grace", Say = "My preacher says it's the end times... the Lord's comin' back.", Text = "My preacher says it's the end times." },
+			tk_grace_2 = { Cast = "Talk_Grace", Say = "Whatever it is, baby, we look after each other till it's done.", Text = "We look after each other till it's done." },
+			tk_ray_1 = { Cast = "Talk_Ray", Say = "End times nothin'. That oil rig did this.", Text = "End times nothin'. That oil rig did this." },
+			tk_ray_2 = { Cast = "Talk_Ray", Say = "They drilled where they shouldn't. I welded on that rig. I heard it groanin'.", Text = "I welded on that rig. It groaned." },
+			tk_dwayne_1 = { Cast = "Talk_Dwayne", Say = "They knew. Why else build a wall a year early?", Text = "They knew. Why build a wall early?" },
+			tk_dwayne_2 = { Cast = "Talk_Dwayne", Say = "Ask yourself who's dry right now. Then ask who paid for it.", Text = "Who's dry right now? Who paid for it?" },
+			tk_tasha_1 = { Cast = "Talk_Tasha", Say = "I just want to know my kids are dry somewhere.", Text = "I just want my kids dry somewhere." },
+			tk_tasha_2 = { Cast = "Talk_Tasha", Say = "If you see two boys in red life vests... tell 'em Mama's on the pier.", Text = "Two boys, red vests. Mama's on the pier." },
+			tk_earl_1 = { Cast = "Talk_Earl", Say = "Seen floods. Never seen water that glows.", Text = "Seen floods. Never water that glows." },
+			tk_earl_2 = { Cast = "Talk_Earl", Say = "Somethin' came up from way down deep. Fish know it. They swim away.", Text = "Somethin' came up from way down deep." },
+			tr_pearl_ask = { Cast = "Talk_Pearl", Say = "Got a fish for an old lady? I know things.", Text = "Got a fish? I know things." },
+			tr_marcus_ask = { Cast = "Talk_Marcus", Say = "Trade you a bottle of water for what I saw?", Text = "Water for what I saw?" },
+			tr_pearl_loot = { Cast = "Talk_Pearl", Say = "There's a stash nobody's touched. I marked it on your map.", Text = "A stash nobody's touched. On your map." },
+			tr_marcus_loot = { Cast = "Talk_Marcus", Say = "Saw a building nobody's been in yet. I marked it on your map.", Text = "Nobody's been in there. On your map." },
+			tr_marcus_night = { Cast = "Talk_Marcus", Say = "Tonight's gonna be bad. Light your fire early.", Text = "Tonight's gonna be bad. Fire early." },
+			tr_no = { Cast = "Trader", Say = "Come back when you got somethin'.", Text = "Come back when you got somethin'." },
+			tr_thanks_mom = { Cast = "Trader", Say = "Go get your mama, kid.", Text = "Go get your mama, kid." },
+			wn_deb_storm = { Cast = "Talk_Deb", Say = "Sky's goin' green. Storm tonight. Tie everything down.", Text = "Storm tonight. Tie everything down." },
+			wn_deb_calm = { Cast = "Talk_Deb", Say = "Quiet night tonight. Get some sleep, kid.", Text = "Quiet night tonight. Get some sleep." },
+			wn_tony_raid = { Cast = "Talk_Tony", Say = "Saw boats with their lights out past the pier. Watch your stuff tonight.", Text = "Boats with lights out. Watch your stuff." },
+			wn_any_mom = { Cast = "Trader", Say = "You're the one goin' east? Then be careful out there.", Text = "Goin' east? Be careful out there." },
+		},
+	},
 	CINE_OPENING = {
 		FpFov = 74, -- your eyes' lens (a little wide, like a real head-height camera)
 		Bob = { Walk = { Rate = 1.9, Up = 0.09, Side = 0.05, Roll = 0.6 }, Run = { Rate = 3.1, Up = 0.24, Side = 0.11, Roll = 1.6 } }, -- steps/s, studs, degrees
@@ -3699,6 +3774,16 @@ local Config = {
 		OldGus = { VoiceId = "1", Pitch = -5, Speed = 0.9, Preset = "Clean" }, -- Old Gus: old man, slow
 		Townsfolk = { VoiceId = "7", Pitch = 0, Speed = 1, Preset = "Outdoor" }, -- people who turn back from mutants
 		Rex = { VoiceId = "3", Pitch = -3, Speed = 0.9, Preset = "Outdoor" }, -- Iggy Rex as a man again (the pipe foreman)
+		-- People on the way (GOAL_TALK.People)
+		Talk_Grace = { VoiceId = "6", Pitch = -2, Speed = 0.9, Preset = "Outdoor" },
+		Talk_Ray = { VoiceId = "5", Pitch = -2, Speed = 0.95, Preset = "Outdoor" },
+		Talk_Dwayne = { VoiceId = "3", Pitch = -4, Speed = 0.9, Preset = "Outdoor" },
+		Talk_Tasha = { VoiceId = "8", Pitch = 0, Speed = 0.95, Preset = "Outdoor" },
+		Talk_Earl = { VoiceId = "1", Pitch = -6, Speed = 0.85, Preset = "Outdoor" },
+		Talk_Pearl = { VoiceId = "2", Pitch = -3, Speed = 0.95, Preset = "Outdoor" },
+		Talk_Marcus = { VoiceId = "7", Pitch = 1, Speed = 1.1, Preset = "Outdoor" },
+		Talk_Deb = { VoiceId = "4", Pitch = -2, Speed = 1, Preset = "Outdoor" },
+		Talk_Tony = { VoiceId = "5", Pitch = -4, Speed = 0.95, Preset = "Outdoor" },
 		Helper_Hank = { VoiceId = "3", Pitch = -2, Speed = 1, Preset = "Outdoor" },
 		Helper_Rosa = { VoiceId = "8", Pitch = 0, Speed = 1, Preset = "Outdoor" },
 		Helper_CoachDale = { VoiceId = "5", Pitch = 0, Speed = 1.1, Preset = "Outdoor" },
