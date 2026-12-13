@@ -1,0 +1,303 @@
+{
+ "name": "SpecimenX",
+ "version": "realism-6",
+ "meshes": {
+  "SpecimenX": 13592
+ },
+ "tris_total": 13592,
+ "max_influences": 4,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Hips",
+   "parent": "Root",
+   "head": [
+    0.0,
+    4.7,
+    2.6
+   ]
+  },
+  {
+   "name": "Spine",
+   "parent": "Hips",
+   "head": [
+    0.0,
+    5.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Chest",
+   "parent": "Spine",
+   "head": [
+    0.0,
+    5.3,
+    -2.6
+   ]
+  },
+  {
+   "name": "Neck",
+   "parent": "Chest",
+   "head": [
+    0.0,
+    5.6,
+    -3.6
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Neck",
+   "head": [
+    0.0,
+    8.6,
+    -6.6
+   ]
+  },
+  {
+   "name": "Jaw",
+   "parent": "Head",
+   "head": [
+    0.0,
+    8.2,
+    -7.2
+   ]
+  },
+  {
+   "name": "Leg_FL_Upper",
+   "parent": "Chest",
+   "head": [
+    -1.5,
+    4.6,
+    -2.8
+   ]
+  },
+  {
+   "name": "Leg_FL_Lower",
+   "parent": "Leg_FL_Upper",
+   "head": [
+    -1.9,
+    2.6,
+    -3.2
+   ]
+  },
+  {
+   "name": "Leg_FL_Foot",
+   "parent": "Leg_FL_Lower",
+   "head": [
+    -1.9,
+    0.5,
+    -3.0
+   ]
+  },
+  {
+   "name": "Leg_BL_Upper",
+   "parent": "Hips",
+   "head": [
+    -1.6,
+    4.2,
+    2.6
+   ]
+  },
+  {
+   "name": "Leg_BL_Lower",
+   "parent": "Leg_BL_Upper",
+   "head": [
+    -2.0,
+    2.4,
+    1.6
+   ]
+  },
+  {
+   "name": "Leg_BL_Foot",
+   "parent": "Leg_BL_Lower",
+   "head": [
+    -2.0,
+    0.5,
+    2.6
+   ]
+  },
+  {
+   "name": "Wing_L_Upper",
+   "parent": "Chest",
+   "head": [
+    -1.0,
+    6.2,
+    -2.0
+   ]
+  },
+  {
+   "name": "Wing_L_Lower",
+   "parent": "Wing_L_Upper",
+   "head": [
+    -4.2,
+    8.6,
+    -0.8
+   ]
+  },
+  {
+   "name": "Wing_L_Hand",
+   "parent": "Wing_L_Lower",
+   "head": [
+    -7.6,
+    7.8,
+    0.6
+   ]
+  },
+  {
+   "name": "Leg_FR_Upper",
+   "parent": "Chest",
+   "head": [
+    1.5,
+    4.6,
+    -2.8
+   ]
+  },
+  {
+   "name": "Leg_FR_Lower",
+   "parent": "Leg_FR_Upper",
+   "head": [
+    1.9,
+    2.6,
+    -3.2
+   ]
+  },
+  {
+   "name": "Leg_FR_Foot",
+   "parent": "Leg_FR_Lower",
+   "head": [
+    1.9,
+    0.5,
+    -3.0
+   ]
+  },
+  {
+   "name": "Leg_BR_Upper",
+   "parent": "Hips",
+   "head": [
+    1.6,
+    4.2,
+    2.6
+   ]
+  },
+  {
+   "name": "Leg_BR_Lower",
+   "parent": "Leg_BR_Upper",
+   "head": [
+    2.0,
+    2.4,
+    1.6
+   ]
+  },
+  {
+   "name": "Leg_BR_Foot",
+   "parent": "Leg_BR_Lower",
+   "head": [
+    2.0,
+    0.5,
+    2.6
+   ]
+  },
+  {
+   "name": "Wing_R_Upper",
+   "parent": "Chest",
+   "head": [
+    1.0,
+    6.2,
+    -2.0
+   ]
+  },
+  {
+   "name": "Wing_R_Lower",
+   "parent": "Wing_R_Upper",
+   "head": [
+    4.2,
+    8.6,
+    -0.8
+   ]
+  },
+  {
+   "name": "Wing_R_Hand",
+   "parent": "Wing_R_Lower",
+   "head": [
+    7.6,
+    7.8,
+    0.6
+   ]
+  },
+  {
+   "name": "Tail1",
+   "parent": "Hips",
+   "head": [
+    0.0,
+    4.6,
+    3.2
+   ]
+  },
+  {
+   "name": "Tail2",
+   "parent": "Tail1",
+   "head": [
+    0.0,
+    4.0,
+    5.8
+   ]
+  },
+  {
+   "name": "Tail3",
+   "parent": "Tail2",
+   "head": [
+    0.0,
+    3.2,
+    8.4
+   ]
+  },
+  {
+   "name": "Tail4",
+   "parent": "Tail3",
+   "head": [
+    0.0,
+    2.4,
+    10.8
+   ]
+  },
+  {
+   "name": "Tail5",
+   "parent": "Tail4",
+   "head": [
+    0.0,
+    1.7,
+    13.0
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "parts": 1.9,
+  "remesh": 7.9,
+  "paint": 17.7,
+  "rig": 21.6,
+  "uv": 28.6,
+  "bake SpecimenX_Normal_full.png": 152.1,
+  "bake SpecimenX_AO_full.png": 538.2,
+  "bake SpecimenX_Col_full.png": 870.0,
+  "bake SpecimenX_Rough_full.png": 1170.7,
+  "maps": 1172.7,
+  "export SpecimenX.fbx": 1173.4
+ },
+ "script": "art/blender/scripts/real/specimenx.py (+ rlib.py, rdetail.py)",
+ "unweighted_verts": 0,
+ "texture": 1024,
+ "size_studs": [
+  22.07,
+  24.86,
+  10.21
+ ]
+}
