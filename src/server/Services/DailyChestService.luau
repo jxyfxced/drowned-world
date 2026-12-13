@@ -3,7 +3,7 @@
 -- monster chest for daily Diamonds"). Config.DAILY_CHEST.
 --
 -- A friendly monster chest on the Dock's plaza. Each player opens it once per real day (UTC midnight, like the daily
--- quests), saved in SaveData.Progress.ChestDay. Opening gives Config.DAILY_CHEST.Diamonds Diamonds (the Dock's 💎
+-- quests), saved in SaveData.Progress.ChestDay. Opening gives a random Config.DAILY_CHEST.Roll amount of Diamonds (the Dock's 💎
 -- currency, saved as Pearls: SaveService.AddPearls), always, no strings attached.
 --
 -- workspace.Lobby.DailyChest: an invisible anchored box (tag "DailyChest", attribute Width) with a ProximityPrompt
@@ -21,6 +21,22 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local SaveService = require(script.Parent:WaitForChild("SaveService"))
 
 local C = Config.DAILY_CHEST
+
+-- The day's amount: pick a band by weight, then a whole number inside it (Config.DAILY_CHEST.Roll).
+local function roll(): number
+	local total = 0
+	for _, b in C.Roll do
+		total += b[3]
+	end
+	local r = math.random() * total
+	for _, b in C.Roll do
+		r -= b[3]
+		if r <= 0 then
+			return math.random(b[1], b[2])
+		end
+	end
+	return C.Roll[1][1]
+end
 
 local DailyChestService = {}
 
@@ -73,10 +89,11 @@ local function onOpen(player: Player)
 		return
 	end
 	pr.ChestDay = today()
-	SaveService.AddPearls(player, C.Diamonds)
+	local amount = roll()
+	SaveService.AddPearls(player, amount)
 	SaveService.SaveNow(player)
 	player:SetAttribute("ChestReady", false)
-	remote:FireClient(player, "Opened", C.Diamonds, C.LoveCard == true and returning(player))
+	remote:FireClient(player, "Opened", amount, C.LoveCard == true and returning(player))
 end
 
 local function build()

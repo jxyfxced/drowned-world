@@ -5843,7 +5843,10 @@ local Config = {
 	-- thumbs-up); the Diamonds never depend on it, and returning players only (not the very first visit).
 	DAILY_CHEST = {
 		Enabled = true,
-		Diamonds = 5, -- Diamonds per daily open
+		-- Diamonds per daily open: a random amount (boss 2026-12-13: "20-150 diamonds a day"), rolled on the server.
+		-- Bands = { min, max, weight }: small amounts common, 150 rare so it feels like a jackpot (average about 47).
+		Roll = { { 20, 40, 55 }, { 41, 80, 30 }, { 81, 149, 13 }, { 150, 150, 2 } },
+		Jackpot = 100, -- this many or more: bigger burst, a win sound and a big hop
 		X = 0, Z = 97, -- studs from the Dock anchor: straight ahead of the spawn deck, between the two boardwalks
 		Width = 4.2, -- chest width in studs
 		PromptDistance = 11,

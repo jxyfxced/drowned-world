@@ -607,14 +607,20 @@ remote.OnClientEvent:Connect(function(kind: string, diamonds: number?, love: boo
 	if kind ~= "Opened" then
 		return
 	end
+	local amount = tonumber(diamonds) or 0
+	local big = amount >= (C.Jackpot or 100)
 	local L = look
 	if L then
-		L.openUntil = os.clock() + 3.2
-		L.hop = 0.45
-		L.vel += 260
+		L.openUntil = os.clock() + (if big then 4.5 else 3.2)
+		L.hop = if big then 0.8 else 0.45
+		L.vel += if big then 420 else 260
 		Audio.Play("Chest", L.anchor.Position)
 	end
-	task.delay(0.35, flyDiamonds, math.clamp(tonumber(diamonds) or 0, 1, 8))
+	if big then
+		Audio.Play("Win")
+	end
+	-- one flying Diamond per ~10 (5 at 20, 15 at 150): the burst grows with the roll
+	task.delay(0.35, flyDiamonds, math.clamp(math.floor(amount / 10), 4, 15))
 	if love == true and C.LoveCard then
 		task.delay(C.LoveDelay, loveCard)
 	end
