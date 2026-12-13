@@ -231,6 +231,8 @@ type Look = {
 	wings: { BasePart },
 	lastMove: number,
 	tankFire: BasePart?,
+	clips: { [string]: AnimationTrack }?,
+	clipNow: string?,
 }
 
 local looks: { [Model]: Look } = {}
@@ -321,6 +323,63 @@ local function specStand(m: Model, body: BasePart, look: Look)
 	standPart(m, body, "Collar", Vector3.new(2.6, 2.6, 0.5), CFrame.new(0, S.Y * 0.2, -S.Z * 0.3), Color3.fromRGB(190, 194, 200), Enum.Material.Metal)
 end
 
+-- The Blender clips (def.Clips): load them on the skin's Animator and stop the BoneRig waddle.
+local function loadClips(look: Look, skin: any, ids: { [string]: number })
+	local ac = skin.model:FindFirstChildWhichIsA("AnimationController", true)
+	if not ac then
+		ac = Instance.new("AnimationController")
+		ac.Parent = skin.model
+	end
+	local an = ac:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	an.Parent = ac
+	local tracks = {}
+	for name, id in ids do
+		local a = Instance.new("Animation")
+		a.AnimationId = "rbxassetid://" .. tostring(id)
+		local ok, tr = pcall(function()
+			return an:LoadAnimation(a)
+		end)
+		if ok and tr then
+			tr.Looped = name == "Idle" or name == "Walk" or name == "Weak"
+			tracks[name] = tr
+		end
+	end
+	if next(tracks) == nil then
+		return
+	end
+	if skin.rig then
+		BoneRig.Untrack(skin.rig)
+		BoneRig.Reset(skin.rig)
+		skin.rig = nil
+	end
+	look.clips = tracks
+end
+
+local function playClip(look: Look, name: string, fade: number?, speed: number?)
+	local tracks = look.clips
+	local tr = tracks and tracks[name]
+	if not (tracks and tr) then
+		return
+	end
+	if look.clipNow == name and tr.IsPlaying and tr.Looped then
+		return
+	end
+	for n, t in tracks do
+		if n ~= name and t.IsPlaying then
+			t:Stop(fade or 0.2)
+		end
+	end
+	tr:Play(fade or 0.2, 1, speed or 1)
+	look.clipNow = name
+	if not tr.Looped then
+		tr.Stopped:Once(function()
+			if look.clipNow == name and look.boss:GetAttribute("State") ~= "Won" then
+				playClip(look, "Idle", 0.3)
+			end
+		end)
+	end
+end
+
 local function buildLook(boss: Model): Look?
 	local key = boss:GetAttribute("Key")
 	local body = boss:FindFirstChild("Body")
@@ -334,9 +393,12 @@ local function buildLook(boss: Model): Look?
 	local look: Look = { boss = boss, key = key, wings = {}, lastMove = 0 }
 	local fit = Vector3.new(body.Size.X, body.Size.Y, def.LookLength)
 	local skin = BlenderSkin.Attach(def.Model, body, body.CFrame, body.CFrame, fit, nil)
+	if skin and def.Clips then
+		loadClips(look, skin, def.Clips)
+	end
 	if skin then
 		-- the bone profile for this boss (Config.BONE_RIG.Profiles[def.Profile])
-		if skin.rig == nil then
+		if skin.rig == nil and not look.clips then
 			local rig = BoneRig.new(skin.model, def.Profile)
 			if rig then
 				BoneRig.Track(rig)
@@ -374,9 +436,15 @@ local function mouth(look: Look): (Vector3, Vector3)
 	return at, body.CFrame.LookVector
 end
 
+local CLIP_OF = { Breath = "Attack", Spit = "Attack", Beads = "Attack", Tail = "Sweep", Gust = "Sweep", Charge = "Walk",
+	Dive = "Walk", Open = "Weak", Down = "Weak", Idle = "Idle" }
+
 local function onMove(look: Look)
 	local boss = look.boss
 	local move = boss:GetAttribute("Move")
+	if look.clips and typeof(move) == "string" and CLIP_OF[move] then
+		playClip(look, CLIP_OF[move], 0.2, if move == "Charge" or move == "Dive" then 1.8 else 1)
+	end
 	local at = boss:GetAttribute("MoveAt")
 	local tell = boss:GetAttribute("MoveTell")
 	if typeof(move) ~= "string" or typeof(at) ~= "number" then
@@ -529,6 +597,32 @@ local function track(boss: Instance)
 		boss:GetAttributeChangedSignal("MoveAt"):Connect(function()
 			onMove(look)
 		end)
+		if look.clips then
+			playClip(look, "Idle", 0)
+			local lastHp = boss:GetAttribute("Health")
+			boss:GetAttributeChangedSignal("Health"):Connect(function()
+				local hp = boss:GetAttribute("Health")
+				if typeof(hp) == "number" and typeof(lastHp) == "number" and hp < lastHp and look.clipNow ~= "Weak" then
+					playClip(look, "Hit", 0.05)
+				end
+				lastHp = hp
+			end)
+			boss:GetAttributeChangedSignal("Phase"):Connect(function()
+				if (boss:GetAttribute("Phase") or 1) > 1 then
+					playClip(look, "Phase", 0.1)
+				end
+			end)
+			boss:GetAttributeChangedSignal("State"):Connect(function()
+				local st = boss:GetAttribute("State")
+				if st == "Fight" then
+					playClip(look, "Roar", 0.1)
+				elseif st == "Won" then
+					playClip(look, "Death", 0.1)
+				elseif st == "Sleep" then
+					playClip(look, "Idle", 0.3)
+				end
+			end)
+		end
 		boss:GetAttributeChangedSignal("Flash"):Connect(function()
 			if boss:GetAttribute("RaftName") ~= crewRaftName() then
 				return

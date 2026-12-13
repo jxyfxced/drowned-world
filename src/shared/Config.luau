@@ -4264,6 +4264,12 @@ local Config = {
 			WinLine = "Specimen X slumps into the shallows. The aliens flee!",
 			StunLog = "Coolant! Specimen X froze: hit its glowing throat!",
 			IntroCutscene = "SpecimenXIntro",
+			-- Blender clips on its rig (ranim.py; the boss's rule): uploaded Animation ids; FireBoss.client plays them on the
+			-- skin's Animator instead of the BoneRig waddle
+			Clips = {
+				Idle = 136147654280433, Walk = 99419946694030, Attack = 101158004239291, Sweep = 128953389989074,
+				Hit = 72959561116777, Phase = 99544513500598, Roar = 116474174079892, Weak = 124070063654631, Death = 119056076785017,
+			} :: { [string]: number }?,
 			DrawRange = 460,
 		},
 	},
