@@ -1,0 +1,17 @@
+{
+ "name": "Diamond",
+ "version": "daily-diamonds-1",
+ "tris_total": 1134,
+ "size_blender": [
+  2.0,
+  2.0,
+  1.39
+ ],
+ "front": "Blender -Y -> Roblox -Z",
+ "script": "art/blender/scripts/real/diamond.py (+ rlib.py)",
+ "times_s": {
+  "mesh 1134 tris": 6.9,
+  "maps": 9.5,
+  "export": 9.7
+ }
+}

@@ -1617,6 +1617,7 @@ local Config = {
 		-- mothership, not JointRig (Rig = {}). Old v1 Blender saucer: Model 115232574083938, Texture 97223218313660.
 		Saucer = { Model = 86607391287414, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } }, -- realism-7 v3: + Leg1..3 landing legs (v2 was 97964189033817)
 		-- Iguana (a/blender-2, boss: "lizards look like they have no limbs"): drawn by IguanaSkin.client.
+		Diamond = { Model = 103922929427397, Texture = 117878906750065, Rig = {}, Surface = "Diamond" }, -- a/daily-diamonds: art/blender/scripts/real/diamond.py; spins over the daily chest (DailyChest.client)
 		MimicChest = { Model = 127386236406335, Texture = 133960954791967, Rig = {}, Surface = "MimicChest" }, -- realism-1: art/blender/scripts/real/mimic.py; pieces posed by Mutations.client (MIMIC_LIFE.Blender)
 		Gull = { Model = 76543344908410, Texture = 77467697437084, Rig = {}, Surface = "Gull" }, -- realism-1: art/blender/scripts/real/gull.py, flapped by shared/BirdRig
 		Iguana = { Model = 119482148006909, Texture = 129926216288093, -- realism-7 v2: dark mouth, teeth (was 114366818391649 / 122289665191269)
@@ -3068,7 +3069,7 @@ local Config = {
 		{ Group = "Stuff", Icon = "➰", Name = "Rope", Text = "Ties builds together. Grab it!" },
 		{ Group = "Stuff", Icon = "🛢️", Name = "Junk", Text = "Carry it to the shredder." },
 		{ Group = "Stuff", Icon = "🐟", Name = "Fish", Text = "Catch it, cook it, eat it." },
-		{ Group = "Stuff", Icon = "💎", Name = "Sea Glass", Text = "Treasure you keep. Spend it on the Dock." },
+		{ Group = "Stuff", Icon = "💎", Name = "Diamonds", Text = "Treasure you keep. Spend it on the Dock." },
 		{ Group = "Raft", Icon = "🔥", Name = "Campfire", Text = "Keep it lit. Feed it wood." },
 		{ Group = "Raft", Icon = "🔨", Name = "Workbench", Text = "Make tools and builds here." },
 		{ Group = "Raft", Icon = "♻️", Name = "Shredder", Text = "Turns junk into crew stuff." },
@@ -3115,7 +3116,7 @@ local Config = {
 		{ Stat = "Bosses", Icon = "🦀", Label = "Bosses beaten" },
 		{ Stat = "Rescues", Icon = "🏊", Label = "Helpers saved" },
 		{ Stat = "Crafts", Icon = "🔨", Label = "Things made" },
-		{ Stat = "Pearls", Icon = "💎", Label = "Sea Glass" },
+		{ Stat = "Pearls", Icon = "💎", Label = "Diamonds" },
 		{ Stat = "Badges", Icon = "🏅", Label = "Badges" },
 	} :: { { Stat: string, Icon: string, Label: string } },
 
@@ -5847,6 +5848,25 @@ local Config = {
 		BoardSeconds = 8, -- the Dock's leaderboard swaps between Best Day and Wins this often
 		BoardRefresh = 120, -- seconds between global leaderboard reads (OrderedDataStore budget)
 		BoardRows = 5,
+	},
+
+	-- Daily Diamonds (a/daily-diamonds, boss 2026-12-13: "favorite and like game pop ups in lobby when opening a monster
+	-- chest for daily Diamonds"). DailyChestService + DailyChest.client. Diamonds = the Dock's 💎 currency (saved as
+	-- "Pearls"; it buys Crew Jobs). A friendly monster chest on the plaza: each player opens it once per real UTC day
+	-- (saved in Progress.ChestDay). After the reward a plain "Love the game?" card may show (favorite star + like
+	-- thumbs-up); the Diamonds never depend on it, and returning players only (not the very first visit).
+	DAILY_CHEST = {
+		Enabled = true,
+		-- Diamonds per daily open: a random amount (boss 2026-12-13: "20-150 diamonds a day"), rolled on the server.
+		-- Bands = { min, max, weight }: small amounts common, 150 rare so it feels like a jackpot (average about 47).
+		Roll = { { 20, 40, 55 }, { 41, 80, 30 }, { 81, 149, 13 }, { 150, 150, 2 } },
+		Jackpot = 100, -- this many or more: bigger burst, a win sound and a big hop
+		X = 0, Z = 97, -- studs from the Dock anchor: straight ahead of the spawn deck, between the two boardwalks
+		Width = 4.2, -- chest width in studs
+		PromptDistance = 11,
+		LoveCard = true, -- show the favorite / like invitation after the reward (at most once a day: the chest is daily)
+		LoveDelay = 2.4, -- seconds after opening before the card shows (after the Diamonds land)
+		Icon = "rbxassetid://89246715787502", -- the Diamond picture (Blender render diamond_render.png, art/blender/scripts/real/diamond.py); "rbxassetid://0" = emoji 💎
 	},
 
 	-- Lobby day and night (brother A 2026-12-09: "time can change in lobby"; LobbySky.client.luau). Display only:
