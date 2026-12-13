@@ -30,6 +30,7 @@
 -- Casting needs a "FishingRod" item when Config.FISH_NEEDS_ROD (crafted by hand, CraftingService); it is not used up.
 -- Decided (docs/decisions.md): one rod for now; rod tiers come with bench tier 3 (Stage 2).
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -61,6 +62,7 @@ type Session = {
 	zoneTime: number,
 	progress: number,
 	easy: boolean?, -- one of the player's first FISH_EASY.FirstCatches catches: auto-hook, no loss, no yank
+	big: number?, -- cast inside an NPC base's FishingSpot: bigger fish weight (pickFish)
 	zoneSize: number?, -- catch zone height for this reel (fish.Zone x FISH_EASY.ZoneMult)
 	tension: number?, -- B-AI fishing fight: line tension 0..1 (Config.FISH_FIGHT); 1 = the line snaps
 	bobberHome: CFrame?, -- where the bobber floats when the fish isn't pulling
@@ -95,13 +97,30 @@ local function isFinite(n: number): boolean
 	return n == n and n ~= math.huge and n ~= -math.huge
 end
 
-local function pickFish(): string?
+-- An NPC base's FishingSpot (NpcBaseService, Config.NPC_BASES Area.FishingSpot) round where the bobber lands, or nil.
+local function spotAt(at: Vector3): BasePart?
+	for _, p in CollectionService:GetTagged("FishingSpot") do
+		if p:IsA("BasePart") and p:IsDescendantOf(workspace) then
+			local r = p:GetAttribute("Radius")
+			if typeof(r) == "number" and (Vector3.new(at.X - p.Position.X, 0, at.Z - p.Position.Z)).Magnitude <= r then
+				return p
+			end
+		end
+	end
+	return nil
+end
+
+-- big > 0 (at a fishers' base): bigger fish come more often (weight x (1 + big x Food / 40)).
+local function pickFish(big: number?): string?
 	local isNight = workspace:GetAttribute("IsNight") == true
 	local total = 0
 	local pool = {}
+	local function weight(fish: FishType): number
+		return fish.Weight * (1 + (big or 0) * fish.Food / 40)
+	end
 	for name, fish in fishTypes do
 		if fish.Time == "Any" or (fish.Time == "Night") == isNight then
-			total += fish.Weight
+			total += weight(fish)
 			table.insert(pool, name)
 		end
 	end
@@ -111,7 +130,7 @@ local function pickFish(): string?
 	table.sort(pool) -- same order every time
 	local roll = rng:NextNumber() * total
 	for _, name in pool do
-		roll -= fishTypes[name].Weight
+		roll -= weight(fishTypes[name])
 		if roll <= 0 then
 			return name
 		end
@@ -228,6 +247,12 @@ local function onCast(player: Player, aim: any): (boolean, string?)
 	local now = os.clock()
 	local class = GearService.ClassOf(player)
 	local biteMult = if class and class.BiteMult then class.BiteMult else 1 -- Fisher: bites come sooner
+	local spot = spotAt(landing) -- the fishers' dock: more fish round it, so sooner bites and bigger fish
+	local spotBite = spot and spot:GetAttribute("BiteMult")
+	if typeof(spotBite) == "number" then
+		biteMult *= spotBite
+	end
+	local spotBig = spot and spot:GetAttribute("Big")
 	local biteAt = now + (Config.FISH_BITE_MIN + rng:NextNumber() * (Config.FISH_BITE_MAX - Config.FISH_BITE_MIN)) * biteMult
 	sessions[player] = {
 		state = "Waiting",
@@ -242,6 +267,7 @@ local function onCast(player: Player, aim: any): (boolean, string?)
 		progress = Config.FISH_REEL_START,
 		reelStart = 0,
 		lastProgressSent = 0,
+		big = if typeof(spotBig) == "number" then spotBig else nil,
 	}
 	return true, nil
 end
@@ -275,7 +301,7 @@ local function onHook(player: Player): (boolean, string?)
 		s.easy = totalCaught(player) < Config.FISH_EASY.FirstCatches
 	end
 	local E = Config.FISH_EASY
-	local fishName = pickFish()
+	local fishName = pickFish(s.big)
 	if not fishName then
 		endSession(player, "got away")
 		return false, "no fish"

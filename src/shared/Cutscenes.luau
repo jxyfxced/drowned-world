@@ -167,6 +167,15 @@ Cutscenes.Defs = {
 			shot(Vector3.new(-11, 11, -19), Vector3.new(-8, 10, -15), Vector3.new(0, 4, 0), 2.5, "Dodge red. Hit the glowing keyhole!"),
 		},
 	},
+	-- Old Toot surfaces in a big raider nest (OldTootService, Config OLD_TOOT). Anchor = the nest heart at the sea line,
+	-- -Z = toward the crew raft. Shot 1 bubbles in the buoy ring, shot 2 he pops up (NoticeDelay = 4 s), shot 3 the tip.
+	OldToot = {
+		Shots = {
+			shot(Vector3.new(-30, 20, -40), Vector3.new(-22, 16, -32), Vector3.new(0, 0, 0), 1.6, "Bubbles in the middle..."),
+			shot(Vector3.new(0, 6, -30), Vector3.new(0, 7, -24), Vector3.new(0, 4, 0), 2.4, "OLD TOOT! The raiders' tugboat!", "Old Toot", "Shake"),
+			shot(Vector3.new(-14, 12, -30), Vector3.new(-10, 11, -26), Vector3.new(0, 5, 0), 2.5, "Dodge red. Hit the glowing stack!"),
+		},
+	},
 	-- Act I boss beaten: the board goes dark and sinks.
 	-- The board goes dark; under the sea it sinks into the deep while the Deepwell badge floats up past you (story.md
 	-- §6 "Underwater shots"); then your crew cheers on the raft. The landmark starts to sink at SinkAt (BossService).

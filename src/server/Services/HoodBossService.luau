@@ -332,8 +332,7 @@ local function build(raft: Model): Sal?
 	model:SetAttribute("Difficulty", C.Difficulty)
 	CollectionService:AddTag(model, "BossBar")
 	model:SetAttribute("RaftName", raft.Name)
-	model.Name = raft.Name
-	model.Parent = folder
+	model.Name = raft.Name -- parented by ensure() once it knows this is the one Sal for the raft (double-spawn fix)
 	local sal: Sal = {
 		raft = raft,
 		model = model,
@@ -835,14 +834,44 @@ local function onRequest(player: Player, action: any)
 end
 
 -- Watching: make Sal for each raft once its origin is known; wake him on a break-in or when someone walks up.
+-- One Sal per raft, guarded (double-spawn fix 2026-12-13, docs/lessons.md): build() yields (his rig meshes load
+-- with CreateMeshPartAsync), and ensure() runs from both the deferred first look and the raft's OriginZ change.
+-- Two calls used to pass the "no Sal yet" check and both built one. Now: only one build per raft at a time
+-- (building), a build that finishes after the raft moved or went away is thrown out (gens), and before the new
+-- Sal goes into the world any other Sal model for that raft is removed.
+local building: { [Model]: boolean } = {}
+local gens: { [Model]: number } = {}
+
 local function ensure(raft: Model)
-	if sals[raft] or not raft.Parent then
+	if sals[raft] or building[raft] or not raft.Parent then
 		return
 	end
-	local sal = build(raft)
-	if sal then
-		sals[raft] = sal
+	building[raft] = true
+	local myGen = gens[raft] or 0
+	local ok, sal = pcall(build, raft)
+	building[raft] = nil
+	if not ok then
+		warn("[HoodBossService] build failed", sal)
+		return
 	end
+	if not sal then
+		return
+	end
+	if sals[raft] or not raft.Parent or (gens[raft] or 0) ~= myGen then
+		sal.state = "Gone"
+		sal.model:Destroy()
+		if raft.Parent and not sals[raft] then
+			task.defer(ensure, raft) -- his home moved while he was being built: build him at the new one
+		end
+		return
+	end
+	for _, m in folder:GetChildren() do
+		if m:GetAttribute("RaftName") == raft.Name then
+			m:Destroy()
+		end
+	end
+	sals[raft] = sal
+	sal.model.Parent = folder
 end
 
 function HoodBossService.Init()
@@ -891,12 +920,14 @@ function HoodBossService.Start()
 		end
 		task.defer(ensure, raft)
 		raft:GetAttributeChangedSignal("OriginZ"):Connect(function()
-			local old = sals[raft]
+			gens[raft :: Model] = (gens[raft :: Model] or 0) + 1
+			local old = sals[raft :: Model]
 			if old then
+				old.state = "Gone"
 				old.model:Destroy()
-				sals[raft] = nil
+				sals[raft :: Model] = nil
 			end
-			ensure(raft)
+			ensure(raft :: Model)
 		end)
 	end
 	for _, r in rafts:GetChildren() do
@@ -904,6 +935,7 @@ function HoodBossService.Start()
 	end
 	rafts.ChildAdded:Connect(watch)
 	rafts.ChildRemoved:Connect(function(r)
+		gens[r :: Model] = (gens[r :: Model] or 0) + 1
 		local sal = sals[r :: Model]
 		if sal then
 			sal.state = "Gone"

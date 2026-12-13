@@ -80,6 +80,7 @@ local ORDER = {
 	"DiscoveryService",
 	"ExploreService", -- landmarks to climb (water tower, lighthouse, church)
 	"RaiderNestService", -- the raiders' nest the morning after a raider night; the evening horn before one
+	"OldTootService", -- Old Toot, the tugboat mimic boss in every big (3rd) raider nest (needs RaiderNestService)
 	"OuterRingService", -- the outer ring: drive-in, radio mast, Coast Guard, airstrip (after ChestService, DiscoveryService)
 	"PeekService", -- easter egg: Old Gus catches you watching through the binoculars, brings a cookie
 	"ChopService", -- the Axe: palm islets to chop, faster break-ins
@@ -94,7 +95,7 @@ local ORDER = {
 	"RaidService",
 	"RejoinService",
 	"ResumeService",
-	"NpcBaseService", -- NPC bases from player build pieces (Config.NPC_BASES): the traders' floating market
+	"NpcBaseService", -- NPC bases from player build pieces (Config.NPC_BASES): market, helpers, fishers, chapel, raiders
 	"GoalTalkService", -- people on the way: rescue exchanges, radio calls by day, talkers, traders, warners
 	"RecapService", -- the run recap card when a run ends (SaveService calls it)
 	"BlenderModels", -- loads the Blender rigged models once into ReplicatedStorage.BlenderModels (looks only)

@@ -264,6 +264,7 @@ HudBus.RegisterAction("Hit", function(down: boolean)
 		HudBus.Action("BigLidHit", true) -- or Big Lid's keyhole / a bonk on the chest (BigLid.client.luau)
 		HudBus.Action("FinHit", true) -- or Fin's glowing gill (Fin.client.luau)
 		HudBus.Action("BigYellowHit", true) -- or Big Yellow's open back door / a clang on the bus (BigYellow.client.luau)
+		HudBus.Action("TootHit", true) -- or Old Toot's glowing smokestack (OldToot.client.luau)
 	end
 end)
 

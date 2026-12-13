@@ -3253,8 +3253,17 @@ local Config = {
 	-- studs is left between rafts, tied with rope); Day = the crew's RunDay it appears (the market grows over a run);
 	-- Pieces = { x, z, Piece } per floor: Piece = a FLOOR_ADDONS name, "Lantern" (a lantern on that floor) or "" (empty
 	-- floor). People: who stands where (GoalTalkService asks NpcBaseService.SpotFor; their prompts stay the same).
+	-- npc-bases-2 (boss 2026-12-13 "yes"): four more, one of each per crew's town (Kinds = build order). More Piece
+	-- names: "Torch" (a candle torch, lit at night), a MACHINES name (CrabTrap, Grill: the machine's look, no prompt).
+	-- Area = how the water round it changes (NpcBaseService + NpcBaseLook.client): Gulls / Divers / Butterflies / Fish
+	-- (animated on clients), Buoys, Barrels (clean water barrels), Greens (floating plants), Calm (a smooth pale disc),
+	-- Oil (a dark oily disc), Wreck (floating junk), Barricades (a ring of floating log walls), FloatCandles (lit at
+	-- night), FishingSpot (FishingService: bites come sooner and bigger fish inside Radius), Smoke (from the Grill),
+	-- Guards (raiders: MimicService.SpawnGuard, the Raider Nest's own guards; dead ones come back at dawn).
+	-- Sound = a looped sound from the base (Id, Volume, Range). Line = a rope from lamp to lamp hung with fish.
 	NPC_BASES = {
 		Enabled = true,
+		Kinds = { "Market", "Helpers", "Fishers", "Chapel", "Raiders" },
 		Market = {
 			Place = "Mall", -- beside this place (ACT1_PLACES Name)
 			Turn = 40, -- degrees round the place from its town-facing side, clear of Main Street from the gas station
@@ -3274,6 +3283,110 @@ local Config = {
 			Bulbs = { PerString = 8, Size = 0.8, Sag = 1.8, Colors = { Color3.fromRGB(255, 120, 120), Color3.fromRGB(255, 220, 110), Color3.fromRGB(120, 210, 255), Color3.fromRGB(150, 255, 150) } },
 			Music = { Id = "rbxassetid://1848260695", Volume = 0.3, Range = 70 }, -- APM "Breezy Hawaii" (already logged, assets.md)
 			Boats = { Count = 2, Radius = 44, Lap = 120, Colors = { Color3.fromRGB(240, 110, 90), Color3.fromRGB(70, 170, 220) } }, -- small rowboats drifting round it; Lap = seconds a circle
+		},
+		-- Rescued helpers' rooftop homes by Seashell Apartments (the "WE STAYED" roofs): homes under joined upper decks,
+		-- gardens, a rain catcher, a grill to cook on. The water round it turns green and alive.
+		Helpers = {
+			Place = "PalmettoCourts",
+			Turn = -20, -- clear of the boardwalk / street routes (ACT1_ROUTES)
+			Gap = 36,
+			FallbackRadius = 60,
+			RaftGap = 1.5,
+			People = {},
+			Rafts = {
+				{ Name = "Home", At = { 0, 0 }, Day = 1, Pieces = { { 0, 0, "UpperDeck" }, { 1, 0, "UpperDeck" }, { 0, 1, "BeachChair" }, { 1, 1, "" } } },
+				{ Name = "Garden", At = { 2, 0 }, Day = 1, Pieces = { { 0, 0, "Planter" }, { 0, 1, "Planter" } } },
+				{ Name = "Water", At = { -1, 0 }, Day = 1, Pieces = { { 0, 0, "RainCatcher" }, { 0, 1, "Lantern" } } },
+				{ Name = "Kitchen", At = { 0, 2 }, Day = 1, Pieces = { { 0, 0, "Grill" }, { 1, 0, "" } } },
+				{ Name = "Garden2", At = { 2, 2 }, Day = 12, Pieces = { { 0, 0, "Planter" }, { 1, 0, "PalmPot" } } },
+				{ Name = "Porch", At = { -1, 2 }, Day = 30, Pieces = { { 0, 0, "Flamingo" } } },
+			},
+			Lantern = { Light = Color3.fromRGB(255, 210, 140), Range = 24, Brightness = 2 },
+			Sound = { Id = "rbxassetid://9112870623", Volume = 0.25, Range = 70 }, -- PSE "Seagulls 1" (already logged)
+			Area = {
+				Gulls = { Count = 3, Radius = 26, Height = 22 },
+				Butterflies = { Count = 6, Radius = 16 },
+				Greens = { Count = 8, Radius = 40 },
+				Barrels = { Count = 3, Radius = 30 },
+			},
+		},
+		-- The fishers' dock by the pier, where Tasha waits for her boys: a long dock, crab traps, a grill smoking the
+		-- catch, a line of drying fish. Fish jump round it, birds dive, buoys mark the traps; fishing there is better.
+		Fishers = {
+			Place = "Pier",
+			Turn = -60, -- clear of the boardwalk / street routes (ACT1_ROUTES)
+			Gap = 34,
+			FallbackRadius = 60,
+			RaftGap = 1.5,
+			People = { Tasha = { Raft = "Dock", Cell = { 1, 0 } } },
+			Rafts = {
+				{ Name = "Dock", At = { 0, 0 }, Day = 1, Pieces = { { 0, 0, "Lantern" }, { 1, 0, "" }, { 2, 0, "CrabTrap" } } },
+				{ Name = "Traps", At = { 0, 1 }, Day = 1, Pieces = { { 0, 0, "CrabTrap" }, { 1, 0, "" }, { 2, 0, "Lantern" } } },
+				{ Name = "Smoke", At = { -1, 0 }, Day = 1, Pieces = { { 0, 0, "Grill" }, { 0, 1, "BeachChair" } } },
+				{ Name = "Shed", At = { 3, 0 }, Day = 8, Pieces = { { 0, 0, "RainCatcher" }, { 0, 1, "Lantern" } } },
+				{ Name = "Point", At = { 1, 2 }, Day = 20, Pieces = { { 0, 0, "Flagpole" } } },
+			},
+			Lantern = { Light = Color3.fromRGB(255, 220, 150), Range = 24, Brightness = 2 },
+			Line = { PerString = 5, Sag = 1.6, Colors = { Color3.fromRGB(200, 210, 220), Color3.fromRGB(240, 150, 90), Color3.fromRGB(170, 190, 200) } }, -- drying fish on a rope
+			Sound = { Id = "rbxassetid://9112870701", Volume = 0.3, Range = 80 }, -- PSE "Seagulls 2" (already logged)
+			Area = {
+				Fish = { Count = 4, Radius = 34 },
+				Divers = { Count = 2, Radius = 30, Height = 26 },
+				Gulls = { Count = 2, Radius = 36, Height = 30 },
+				Buoys = { Count = 6, Radius = 34, Colors = { Color3.fromRGB(240, 80, 60), Color3.fromRGB(255, 200, 60) } },
+				FishingSpot = { Radius = 70, BiteMult = 0.6, Big = 1.5 }, -- bites x0.6 the wait; big fish weight x (1 + Big x Food/40)
+			},
+		},
+		-- Sister Grace's raft chapel by the Seabreeze Hotel: an altar under a roof deck, chairs facing it, candle torches,
+		-- a rain catcher. The water is calm and pale, floating candles glow at night, a soft calm tune hums.
+		Chapel = {
+			Place = "Gardens",
+			Turn = 80, -- clear of the boardwalk / street routes (ACT1_ROUTES)
+			Gap = 34,
+			FallbackRadius = 60,
+			RaftGap = 1.5,
+			People = { ["Sister Grace"] = { Raft = "Chapel", Cell = { 0, 0 } } },
+			Rafts = {
+				{ Name = "Chapel", At = { 0, 0 }, Day = 1, Pieces = { { 0, 0, "UpperDeck" }, { 1, 0, "Torch" }, { 0, 1, "BeachChair" }, { 1, 1, "BeachChair" } } },
+				{ Name = "Water", At = { -1, 0 }, Day = 1, Pieces = { { 0, 0, "RainCatcher" }, { 0, 1, "Torch" } } },
+				{ Name = "Pews", At = { 0, 2 }, Day = 10, Pieces = { { 0, 0, "BeachChair" }, { 1, 0, "Torch" } } },
+				{ Name = "Garden", At = { 2, 0 }, Day = 25, Pieces = { { 0, 0, "Planter" }, { 0, 1, "Torch" } } },
+			},
+			Lantern = { Light = Color3.fromRGB(255, 190, 110), Range = 20, Brightness = 1.8 },
+			Sound = { Id = "rbxassetid://1845456667", Volume = 0.22, Range = 70 }, -- APM "Oceans Of Calm" (already logged)
+			Area = {
+				Calm = { Radius = 46, Color = Color3.fromRGB(150, 215, 235) },
+				FloatCandles = { Count = 8, Radius = 30 },
+				Butterflies = { Count = 3, Radius = 14 },
+			},
+		},
+		-- The raiders' fort by the Batiste Shrimp Docks: log walls with spikes, a lookout tower, a burning drum, stolen
+		-- rowboats tied round it. Oily dark water, junk floating, a smoke column, a ring of floating barricades, no
+		-- birds or fish. Its guards are Raider Nest raiders (no new enemy); bosses never come here.
+		Raiders = {
+			Place = "ShrimpDocks",
+			Turn = -80, -- clear of the boardwalk / street routes (ACT1_ROUTES)
+			Gap = 40,
+			FallbackRadius = 60,
+			RaftGap = 1.5,
+			People = {},
+			Rafts = {
+				{ Name = "Fort", At = { 0, 0 }, Day = 1, Pieces = { { 0, 0, "Lookout" }, { 1, 0, "Palisade" }, { 0, 1, "Gate" }, { 1, 1, "Grill" } } },
+				{ Name = "Wall", At = { -1, 0 }, Day = 1, Pieces = { { 0, 0, "Palisade" }, { 0, 1, "Palisade" } } },
+				{ Name = "Flag", At = { 2, 0 }, Day = 15, Pieces = { { 0, 0, "Palisade" }, { 0, 1, "Flagpole" } } },
+				{ Name = "Tower2", At = { 0, 2 }, Day = 35, Pieces = { { 0, 0, "Palisade" }, { 1, 0, "Lookout" } } },
+			},
+			Lantern = { Light = Color3.fromRGB(255, 120, 60), Range = 24, Brightness = 2 },
+			Rope = Color3.fromRGB(110, 90, 60),
+			Moored = { { -14, 10, 80, Color3.fromRGB(240, 110, 90) }, { 30, -10, 10, Color3.fromRGB(70, 170, 220) }, { 6, 32, 100, Color3.fromRGB(250, 210, 80) } }, -- stolen rowboats: x, z (studs from the centre), yaw, colour
+			Sound = { Id = "rbxassetid://1843756318", Volume = 0.25, Range = 90 }, -- APM "Low Drone 27" (already logged)
+			Area = {
+				Oil = { Radius = 62, Color = Color3.fromRGB(30, 34, 40) },
+				Wreck = { Count = 10, Radius = 50 },
+				Barricades = { Count = 8, Radius = 72 },
+				Smoke = true,
+				Guards = { Count = 2, Leash = 36, Windup = 0.9 },
+			},
 		},
 	},
 
@@ -4044,6 +4157,7 @@ local Config = {
 		Boss_Shellback = { VoiceId = "9", Pitch = 2, Speed = 1.1, Preset = "BossRadio" }, -- a stadium PA: the radio sound fits
 		Boss_Iggy = { VoiceId = "3", Pitch = -6, Speed = 0.95, Preset = "Boss" },
 		Boss_BigLid = { VoiceId = "9", Pitch = -8, Speed = 0.85, Preset = "Boss" }, -- a greedy creaky chest
+		Boss_OldToot = { VoiceId = "3", Pitch = -6, Speed = 0.8, Preset = "Boss" }, -- a sleepy old harbour tug
 		Boss_Fin = { VoiceId = "11", Pitch = 4, Speed = 1.15, Preset = "Outdoor" }, -- a show-off at his own pool party
 		Boss_Neon = { VoiceId = "11", Pitch = 3, Speed = 1.05, Preset = "BossRadio" }, -- the mall's old speaker on the sign
 		Boss_BigMardi = { VoiceId = "9", Pitch = -2, Speed = 1.0, Preset = "BossRadio" }, -- the parade float's speaker
@@ -4451,6 +4565,53 @@ local Config = {
 		IntroCutscene = "BigLid",
 		LiteEvery = 2, -- LiteMode: pose every Nth frame
 		DrawRange = 320, -- studs: the look only animates when the camera is this close
+	},
+	-- Old Toot, the tugboat mimic boss in the middle of every big (3rd) Raider Nest (OldTootService + OldToot.client;
+	-- story.md "Old Toot"; decisions.md 2026-12-13). Sleeps under the buoy ring; surfaces when the guards are beaten and
+	-- a crew player comes close. Every attack shows a red warning first (BossKit.Tell; BossLife.client fills it). The
+	-- weak spot is his smokestack top: it glows after a Honk or a Ram (out of puff). The nest chest stays locked while he
+	-- is up (RaiderNestService.HoldChest). Beaten: a sad little toot and he sinks away backwards (silly, not hurt).
+	OLD_TOOT = {
+		Enabled = true,
+		Name = "Old Toot",
+		Difficulty = 2,
+		Size = Vector3.new(8, 7, 17), -- studs: his server box (hull + cabin), front = -Z (the bow, his mouth)
+		Float = 1.2, -- studs: box middle above the sea line when surfaced
+		StackAt = Vector3.new(0, 3.45, 0.9), -- studs from his box middle: the stack top (weak spot), on the Blender tug's stack
+		Under = 14, -- studs: how deep he sleeps (a dark shape under the buoys)
+		RiseSeconds = 2.5,
+		WakeRange = 42, -- studs from the heart: a crew player this close (guards all beaten) wakes him
+		LeashRange = 95, -- studs from the heart: crew further away is out of the fight
+		-- Pushes stay small (a hop back, never off the deck into the sea: a fall sends you home and ends the fight).
+		LeaveGrace = 8, -- seconds with nobody in the fight before he sinks back (full health)
+		RetrySeconds = 20,
+		HpPerPlayer = 200, -- one player with a knife: ~5 glowing-stack windows (140 was over in 16 s)
+		HitDamage = 10, -- x weapon power (GearService.Damage, foe "Boss")
+		HitRange = 22, -- studs from the stack top (he floats in the middle; the decks are ~18 out)
+		HitCooldown = 0.4,
+		NoticeDelay = 4, -- seconds of the intro before the fight starts (Cutscenes OldToot)
+		FirstAttackDelay = 2,
+		Gap = 2.6, -- seconds between attacks (x BossKit.Speed by stage)
+		OpenSeconds = 2.6, -- the stack glows this long after a Honk / Ram
+		Honk = { Tell = 1.4, Length = 34, Width = 8, Damage = 10, Push = 24, Near = 9 }, -- glides to Near studs of the ring, then a horn blast down a lane
+		Toss = { Tell = 1.3, Radius = 5, Damage = 10, Fly = 0.55, Angry = 3 }, -- tyre bumpers onto circles (Angry = how many in stage 3)
+		Ram = { Tell = 1.5, Stop = 9, Width = 9, Damage = 12, Push = 22, Seconds = 0.55 }, -- charges a lane, stops Stop studs short of the centre-to-deck line end
+		Ring = { Tell = 1.5, Radius = 24, Damage = 8, Push = 18, FromStage = 2 }, -- spins: a wake wave round him (step back to the deck's far side)
+		Reward = { Coins = 60, Scrap = 8, Rope = 4, Medkit = 1 }, -- each fighter (pops out of him)
+		LogEntry = "Raider Nest. Old Toot sank away. His log: DEEPWELL PAID TRIPLE · PUSH BARGE 7 TO THE RIG · MARCH 14.",
+		WinLine = "Old Toot: \"Toot... toot.\" He sinks away.",
+		IntroCutscene = "OldToot",
+		-- The look: the Blender tug (BLENDER_MODELS.OldToot) welded over his box on each client; until it loads, the
+		-- server's plain-part tug shows. LookTurn = degrees to turn the skin if it faces the wrong way.
+		Look = "OldToot" :: string?,
+		LookTurn = 180, -- CreatureParts note: the Studio AI tug's face is at +Z
+		-- A future Blender skin with clips (BLENDER_MODELS.OldToot.Clips) plays these per move / mood (OldToot.client).
+		-- Strike = seconds into the clip where it strikes (played so it lands when the red warning is full).
+		Clips = {
+			Moves = { Honk = { Clip = "Horn", Strike = 0.7 }, Toss = { Clip = "Attack", Strike = 0.6 },
+				Ram = { Clip = "Ram", Strike = 0.5 }, Ring = { Clip = "Sweep", Strike = 0.6 } },
+			Moods = { Roar = "Phase", Taunt = "Taunt", Stagger = "Weak" },
+		},
 	},
 	-- The fire bosses (FireBossService + FireBoss.client; story.md "The fire bosses"; realism-6, the brother's AI:
 	-- "start the new bosses"). One arena per crew raft, built by code, each boss "not happened yet" until its AfterFlag.
