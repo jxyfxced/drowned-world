@@ -47,6 +47,8 @@ CFG = {
                 teeth=(5, 0.3)),
     "Bandit": dict(maps=dict(Color="../real5/Bandit_Color.png", Normal="../real5/Bandit_Normal.png",
                              Rough="../real5/Bandit_Rough.png"), teeth=(5, 0.34)),
+    "Iguana": dict(maps=dict(Color="../real2/Iguana_Color.png", Normal="../real2/Iguana_Normal.png",
+                             Rough="../real2/Iguana_Rough.png"), teeth=(6, 0.14)),
 }[NAME]
 TEETH = (236, 228, 204)  # ivory, never pure white
 MOUTH = (14, 9, 10)  # sRGB: near-black, a touch warm

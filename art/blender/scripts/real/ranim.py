@@ -463,7 +463,8 @@ if MODE == "showcase":  # v2 renders: <name>_pose.png (living pose) and <name>_m
     arm.animation_data.action = act2
     sc.frame_set(int(n2 * 0.42))
     bpy.context.view_layer.update()
-    hb = arm.pose.bones.get("Jaw") or arm.pose.bones.get(ACTUAL.get("Jaw", "Head")) or arm.pose.bones.get("Head")
+    hb = (arm.pose.bones.get("Jaw") or arm.pose.bones.get(ACTUAL.get("Jaw", "Head")) or arm.pose.bones.get("Head")
+          or arm.pose.bones.get("Claw_R_Pincer") or arm.pose.bones[0])  # the crab: a close-up of its claw
     c = arm.matrix_world @ hb.head
     size = max(hi - lo)
     rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c + Vector((0, -0.04 * size, 0.02 * size))),
