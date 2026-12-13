@@ -396,6 +396,14 @@ def write_rbxmx(clip, act, n, loop, root_part):
         m = pb[name].matrix_basis if name in HAS else None
         if m is not None:
             loc, rm = m.to_translation(), m.to_3x3()
+            # the Roblox Bone's local Z axis is the Blender bone's -Z (the FBX import mirrors Blender -Y front into
+            # Roblox -Z front; checked in Studio 2026-12-13: Jaw/Head WorldCFrame). Conjugate by S = diag(1, 1, -1) so
+            # a Blender "open the jaw" stays an open jaw in Roblox (before this, X and Y turns played backwards: jaws
+            # closed into the head, nods and looks reversed).
+            loc = Vector((loc.x, loc.y, -loc.z))
+            rm = rm.copy()
+            for i, j in ((0, 2), (1, 2), (2, 0), (2, 1)):
+                rm[i][j] = -rm[i][j]
         else:
             loc, rm = Vector((0, 0, 0)), None
         ref[0] += 1
