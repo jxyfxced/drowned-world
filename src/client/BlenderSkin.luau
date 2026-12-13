@@ -6,7 +6,7 @@
 -- are posed by BoneRig from the creature's state. The old part pieces are hidden on this client only; if the model
 -- never loaded, nothing changes and the old look stays. Hit boxes, tags and weak spots are the server's and untouched.
 --   BlenderSkin.For(rigKey): string?          -- the BLENDER_MODELS name covering this JointRig key, if loaded
---   BlenderSkin.Attach(name, bodyPart, bodyCF, rootCF, fit): Skin?
+--   BlenderSkin.Attach(name, bodyPart, bodyCF, rootCF, fit, rigKey?): Skin?  -- rigKey: the JointRig key (Crust)
 --   BlenderSkin.Drive(skin, state, t, params, rootCF)  -- each JointRig.Pose
 --   BlenderSkin.SetAngry(skin, on)            -- the Deepling's angry skin
 
@@ -57,7 +57,9 @@ end
 -- can't change at runtime, so each tint is its own instance). Plain pieces (def.Plain, the collar and tag) show only
 -- when the rig model has attribute CollarColor, in that colour (the tag stays brass).
 local looks: Instance? = nil
-local function dress(m: Model, def: any, holder: Instance?)
+-- def.Crust = mesh-name prefixes (the crab's barnacles + algae, realism-4) shown only when def.CrustOn[rigKey] is set
+-- (the bigger crabs), hidden on the rest.
+local function dress(m: Model, def: any, holder: Instance?, rigKey: string?)
 	if not def then
 		return
 	end
@@ -69,6 +71,15 @@ local function dress(m: Model, def: any, holder: Instance?)
 	for _, d in m:GetDescendants() do
 		if not d:IsA("MeshPart") then
 			continue
+		end
+		local crust = false
+		for _, p in def.Crust or {} do
+			if string.sub(d.Name, 1, #p) == p then
+				crust = true
+			end
+		end
+		if crust and not (def.CrustOn and rigKey and def.CrustOn[rigKey]) then
+			d.Transparency = 1
 		end
 		local plain = false
 		for _, p in def.Plain or {} do
@@ -109,7 +120,7 @@ function BlenderSkin.For(rigKey: string): string?
 end
 
 -- bodyCF = where the rig's body piece is this frame, rootCF = the creature's middle (facing -Z), fit = its box (studs)
-function BlenderSkin.Attach(name: string, bodyPart: BasePart, bodyCF: CFrame, rootCF: CFrame, fit: Vector3): Skin?
+function BlenderSkin.Attach(name: string, bodyPart: BasePart, bodyCF: CFrame, rootCF: CFrame, fit: Vector3, rigKey: string?): Skin?
 	local t = template(name)
 	if not t then
 		return nil
@@ -151,7 +162,7 @@ function BlenderSkin.Attach(name: string, bodyPart: BasePart, bodyCF: CFrame, ro
 	end
 	m.Name = name .. "Skin"
 	local def = (B :: any)[name]
-	dress(m, def, bodyPart.Parent)
+	dress(m, def, bodyPart.Parent, rigKey)
 	m.Parent = bodyPart.Parent
 	local rig = BoneRig.new(m, def and def.Profile)
 	if rig then

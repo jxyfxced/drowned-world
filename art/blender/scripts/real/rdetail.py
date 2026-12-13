@@ -102,14 +102,25 @@ class _G:
         n.inputs["Detail"].default_value = detail
         return n.outputs["Fac"]
 
+    def white(s, x, y=0.0, z=0.0):
+        """a random 0..1 per integer cell (x, y, z): one number per feather / covert"""
+        c = s.node("ShaderNodeCombineXYZ")
+        s.put(c.inputs[0], x)
+        s.put(c.inputs[1], y)
+        s.put(c.inputs[2], z)
+        n = s.node("ShaderNodeTexWhiteNoise", noise_dimensions="3D")
+        s.nt.links.new(c.outputs[0], n.inputs["Vector"])
+        return n.outputs["Value"]
+
     def ss(s, x, e0, e1):
-        """smoothstep from e0 to e1 (either order), clamped 0..1"""
-        if e0 > e1:
+        """smoothstep from e0 to e1 (either order; sockets allowed for rising edges), clamped 0..1"""
+        sock = isinstance(e0, bpy.types.NodeSocket) or isinstance(e1, bpy.types.NodeSocket)
+        if not sock and e0 > e1:
             return s.m("SUBTRACT", 1.0, s.ss(x, e1, e0))
         n = s.node("ShaderNodeMapRange", interpolation_type="SMOOTHSTEP", clamp=True)
         s.put(n.inputs["Value"], x)
-        n.inputs["From Min"].default_value = e0
-        n.inputs["From Max"].default_value = e1
+        s.put(n.inputs["From Min"], e0)
+        s.put(n.inputs["From Max"], e1)
         return n.outputs["Result"]
 
     def lerp(s, a, b, t):
@@ -178,24 +189,47 @@ def _scales(g, p):
 
 
 def _feathers(g, p):
+    # realism-4 (coordinator: the wing read as a printed zig-zag): every feather is its own width, length and tone.
+    # The spanwise coordinate is warped by slow noise, so feather widths differ; each flight feather gets a random
+    # length (its tip sits further back or forward); coverts lie in rows whose feathers are offset per row and end in
+    # rounded tips of different depth. Soft shading: the part tucked under the next feather is a little darker,
+    # each feather's free edge a little lighter (grey to white), never a hard stripe.
     uv = g.attr("FeatherUV", "Vector")  # x along the span, y along the chord
     u, vv = g.sep(uv, 0), g.sep(uv, 1)
-    N = p.get("count", 22.0)
-    fu = g.m("FRACT", g.mul(u, N))  # sawtooth across the span: each feather overlaps the next (a lit step)
-    wob = g.mul(g.m("SINE", g.mul(u, N * 6.2832)), 0.18)
-    fv = g.m("FRACT", g.add(g.mul(vv, p.get("rows", 4.0)), wob))  # covert rows with rounded ends
-    eu = g.ss(fu, 0.0, 0.85)
-    ev = g.ss(fv, 0.0, 0.9)
+    fl = g.attr("Flight")
     co = g.co()
+    N = p.get("count", 22.0)
+    warp = g.m("SUBTRACT", g.noise(co, 2.2, detail=1.0), 0.5)
+    uw = g.add(g.mul(u, N), g.mul(warp, 2.2))
+    fi = g.m("FLOOR", uw)
+    fu = g.m("FRACT", uw)
+    r1 = g.white(fi, 0.0)
+    r2 = g.white(fi, 3.0)
+    # flight feathers: the step where one feather lies on the next, its tip end set by its own length
+    tipv = g.lerp(0.86, 1.02, r1)
+    tipcut = g.ss(g.add(vv, g.mul(g.m("POWER", g.m("ABSOLUTE", g.m("SUBTRACT", g.mul(fu, 2.0), 1.0)), 2.0), 0.06)),
+                  tipv, g.add(tipv, 0.03))
+    eu = g.mul(g.ss(fu, 0.0, g.lerp(0.55, 0.95, r2)), g.m("SUBTRACT", 1.0, g.mul(tipcut, 0.5)))
+    # coverts: rows (warped), each row's feathers offset and of different widths, rounded ends
+    rows = p.get("rows", 4.0)
+    rw = g.add(g.mul(vv, rows), g.mul(g.m("SUBTRACT", g.noise(co, 3.1, detail=1.0), 0.5), 0.7))
+    ri = g.m("FLOOR", rw)
+    fv = g.m("FRACT", rw)
+    ro = g.white(ri, 11.0)
+    uc = g.add(g.mul(u, N * 1.7), g.mul(ro, 5.0), g.mul(warp, 3.0))
+    ci = g.m("FLOOR", uc)
+    cu = g.m("FRACT", uc)
+    cr = g.white(ci, ri, 5.0)
+    round_ = g.mul(g.m("POWER", g.m("ABSOLUTE", g.m("SUBTRACT", g.mul(cu, 2.0), 1.0)), 2.0), g.lerp(0.25, 0.55, cr))
+    cov = g.ss(g.add(fv, round_), 0.0, g.lerp(0.75, 1.0, cr))
+    lay = g.lerp(cov, eu, fl)
+    rnd = g.lerp(cr, r1, fl)
     barbs = g.ss(g.noise(g.v("MULTIPLY", co, p.get("barb_axis", (1.0, 12.0, 1.0))), p.get("barb", 60.0), detail=1.0),
                  0.35, 0.7)
-    shaft = g.mul(g.ss(g.m("ABSOLUTE", g.m("SUBTRACT", fu, 0.5)), 0.035, 0.0), g.attr("Flight"))
-    # flight feathers (primaries, secondaries: Flight = 1) overlap spanwise; coverts lie in scalloped rows
-    cov = g.mul(ev, g.lerp(0.6, 1.0, g.ss(g.m("FRACT", g.mul(u, N * 2.0)), 0.0, 0.8)))
-    lay = g.lerp(cov, eu, g.attr("Flight"))
-    h = g.add(g.mul(lay, 0.75), g.mul(barbs, 0.25))
-    m = g.mul(g.lerp(0.7, 1.06, lay), g.lerp(1.0, 1.1, shaft))
-    return dict(m=m, tint=None, t=0.0, h=h, r=g.mul(barbs, 0.05), bump=p.get("bump", 0.75), dist=p.get("dist", 0.006))
+    shaft = g.mul(g.mul(g.ss(g.m("ABSOLUTE", g.m("SUBTRACT", fu, 0.5)), 0.03, 0.0), fl), 0.6)
+    h = g.add(g.mul(lay, 0.86), g.mul(barbs, 0.06), g.mul(rnd, 0.08))  # the feather layering leads, barbs whisper
+    m = g.mul(g.mul(g.lerp(0.86, 1.07, lay), g.lerp(0.95, 1.05, rnd)), g.lerp(1.0, 1.08, shaft))
+    return dict(m=m, tint=None, t=0.0, h=h, r=g.mul(barbs, 0.05), bump=p.get("bump", 1.0), dist=p.get("dist", 0.012))
 
 
 def _softfeathers(g, p):  # body plumage: small overlapping scallops, soft
@@ -256,7 +290,34 @@ def _flesh(g, p):  # tongue, gums: papillae and wet sheen streaks
                 r=g.add(g.mul(bump, 0.06), g.mul(sheen, -0.08)), bump=0.6, dist=0.004)
 
 
-RECIPES = dict(fur=_fur, leather=_leather, scales=_scales, feathers=_feathers, softfeathers=_softfeathers,
+def _shell(g, p):
+    # realism-4 crab shell: fine granules (tubercles) all over, a few pits, faint growth ridges toward the edge and a
+    # wet sheen: smooth wet highlights on the domes, dull mineral grime in the low spots.
+    co = g.co()
+    gd, gc = g.vor(co, p.get("gran", 120.0), "F1", 0.9)
+    gran = g.ss(gd, 0.55, 0.05)
+    pd, pc = g.vor(co, p.get("pits", 34.0), "F1", 1.0)
+    pit = g.mul(g.ss(pd, 0.22, 0.05), g.ss(g.noise(co, 6.0, detail=1.0), 0.45, 0.62))
+    blot = g.noise(co, p.get("blot", 9.0), detail=3.0, rough=0.6)
+    wet = g.ss(g.noise(co, 5.0, detail=2.0), 0.4, 0.7)
+    h = g.m("SUBTRACT", g.add(g.mul(gran, 0.55), g.mul(blot, 0.35)), g.mul(pit, 0.8))
+    m = g.mul(g.mul(g.lerp(0.9, 1.08, gran), g.lerp(0.82, 1.12, blot)), g.lerp(1.0, 0.6, pit))
+    r = g.add(g.mul(gran, -0.08), g.mul(wet, -p.get("wet", 0.18)), g.mul(pit, 0.25))
+    return dict(m=m, tint=p.get("grime", (0.05, 0.05, 0.035)), t=g.mul(pit, 0.6), h=h, r=r,
+                bump=p.get("bump", 0.8), dist=p.get("dist", 0.006))
+
+
+def _crust(g, p):
+    # barnacle plates and algae fuzz: chalky ridged plates, dull and rough; green fuzz in between
+    co = g.co()
+    e, c = g.vor(co, p.get("scale", 60.0), "DISTANCE_TO_EDGE", 1.0)
+    ridge = g.ss(g.noise(co, 220.0, detail=1.0), 0.4, 0.7)
+    h = g.add(g.mul(g.ss(e, 0.0, 0.2), 0.7), g.mul(ridge, 0.3))
+    return dict(m=g.lerp(0.7, 1.1, h), tint=(0.04, 0.07, 0.025), t=g.mul(g.ss(e, 0.06, 0.0), 0.7), h=h,
+                r=g.mul(ridge, 0.08), bump=0.9, dist=0.006)
+
+
+RECIPES = dict(shell=_shell, crust=_crust, fur=_fur, leather=_leather, scales=_scales, feathers=_feathers, softfeathers=_softfeathers,
                wood=_wood, iron=_iron, flesh=_flesh)
 
 

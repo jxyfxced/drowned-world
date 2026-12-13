@@ -497,16 +497,19 @@ for ci, (code, (dv, L, count)) in enumerate(sorted(CARD.items())):
     S_, T_ = np.meshgrid(sx, tt)
     a = np.zeros_like(S_)
     shade = np.zeros_like(S_)
-    for k in range(16):
-        xi = rng.uniform(0.12, 0.88)
-        li = rng.uniform(0.55, 1.0)
+    for k in range(22):
+        xi = rng.uniform(0.2, 0.8)
+        li = rng.uniform(0.5, 0.95)
         curl = rng.uniform(-0.12, 0.12)
-        cx = xi + curl * T_ ** 2 + (0.5 - xi) * 0.35 * T_  # strands gather to a point (a clump)
-        w = 0.09 * (1 - np.clip(T_ / li, 0, 1)) ** 0.6 + 0.006  # softer, fuller strands (less spiky)
-        s_ = np.clip(1 - np.abs(S_ - cx) / w, 0, 1) * (T_ < li)
+        cx = xi + curl * T_ ** 2 + (0.5 - xi) * 0.55 * T_  # strands gather to a point (a clump)
+        w = 0.03 * (1 - np.clip(T_ / li, 0, 1)) ** 0.6 + 0.004  # realism-4: thin strands with gaps between them
+        s_ = np.clip(1 - np.abs(S_ - cx) / w, 0, 1) * smooth(li, li - 0.18, T_)  # each strand tapers to its tip
         a = np.maximum(a, s_)
         shade = np.maximum(shade, s_ * (0.95 + 0.2 * T_ / li) * rng.uniform(0.94, 1.06))  # light roots (boss: softer)
-    a = np.clip(a * 1.6, 0, 1) * np.clip(1.15 - T_, 0, 1) ** 0.5  # tips fade out instead of ending in hard points
+    # realism-4: a flame-shaped tuft (wide at the root, a point at the tip), soft at every edge: never a rectangle
+    half = 0.36 * (1 - T_) ** 0.8 + 0.02
+    env = smooth(half, half * 0.6, np.abs(S_ - 0.5)) * smooth(0.0, 0.2, T_)
+    a = np.clip(a * 1.15, 0, 1) * env
     cell = base_c[None, None, :] * np.clip(shade, 0.92, 1.15)[:, :, None]
     colr[y0 + 2:y0 + 2 + ch, x0:x1] = np.where(a[:, :, None] > 0.02, cell, base_c[None, None, :])
     alpha[y0 + 2:y0 + 2 + ch, x0:x1, 0] = a

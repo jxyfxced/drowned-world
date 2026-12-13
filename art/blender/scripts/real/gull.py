@@ -152,8 +152,11 @@ wl_hi, wr_hi = hi_copy(wl, 3), hi_copy(wr, 3)
 for h in (wl_hi, wr_hi):
     Ph = verts_np(h)
     u, v = wing_uv(Ph)
-    prim = smooth(0.5, 0.62, u) * np.abs(np.sin(u * 2 * math.pi * 11))  # primaries: ridges spanwise
-    sec = smooth(0.62, 0.5, u) * smooth(0.45, 0.7, v) * np.abs(np.sin(u * 2 * math.pi * 16))  # secondaries
+    # realism-4: no regular sine ridges (they read as a printed zig-zag); the per-pixel feather recipe (rdetail
+    # _feathers) draws feathers of different widths and lengths; here only a slow uneven ripple
+    wob = noise3(Ph, 9.0, octaves=2)
+    prim = smooth(0.5, 0.62, u) * np.clip(wob, 0, 1)
+    sec = smooth(0.62, 0.5, u) * smooth(0.45, 0.7, v) * np.clip(wob, 0, 1)
     cov = smooth(0.55, 0.3, v) * np.clip(noise3(Ph, 30.0, basis="VORONOI_F2F1") * 2, 0, 1)  # coverts
     displace(h, 0.004 * prim + 0.003 * sec + 0.002 * cov)
 tick("detail")
@@ -192,8 +195,9 @@ def paint_wing(o):
     c = mix(c, TIP, tip * np.where(topside, 1.0, 0.85))
     mirror = smooth(0.06, 0.03, np.hypot(u - 0.955, (v - 0.45) * 0.6))  # white spot near the tip
     c = mix(c, WHITE, mirror)
-    lines = smooth(0.5, 0.6, u) * smooth(0.9, 1.0, np.abs(np.sin(u * 2 * math.pi * 11))) * 0.18
-    c = c * (1 - lines[:, None]) * (1 + 0.04 * n[:, None])
+    # soft grey-to-white: the mantle grey lightens a little toward the trailing edge and the inner wing (no stripes)
+    c = mix(c, WHITE, smooth(0.5, 0.85, v) * 0.18 * topside)
+    c = c * (1 + 0.04 * n[:, None])
     paint(o, "Col", np.clip(c, 0, 1))
     paint(o, "Rough", np.repeat((0.72 + 0.06 * n)[:, None], 3, 1))
 
@@ -207,7 +211,7 @@ for h in (wl_hi, wr_hi):
     u, v = wing_uv(verts_np(h))
     attr_vec(h, "FeatherUV", np.stack([u, v, np.zeros_like(u)], 1))
     attr_float(h, "Flight", np.clip(smooth(0.42, 0.6, v) + smooth(0.55, 0.65, u), 0, 1))
-    set_detail(h, "feathers", count=24.0, rows=4.0, barb=70.0, barb_axis=(1.0, 14.0, 1.0), bump=0.8, dist=0.006)
+    set_detail(h, "feathers", count=20.0, rows=4.0, barb=70.0, barb_axis=(1.0, 14.0, 1.0), bump=1.0, dist=0.012)
 set_detail(body, "softfeathers", scale=55.0)
 beak_hi = hi_copy(beak, 2)
 Pk = verts_np(beak_hi)

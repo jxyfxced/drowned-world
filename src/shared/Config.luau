@@ -1475,7 +1475,7 @@ local Config = {
 			Deepling = { Energy = 1.1, WalkHz = 1.8, Habits = { "LookBack", "Huff", "Shake" }, Sway = { "Fin_" },
 				Legs = { { "UpperArm_L", "LowerArm_L", "Hand_L" }, { "UpperArm_R", "LowerArm_R", "Hand_R" },
 					{ "UpperLeg_L", "LowerLeg_L", "Foot_L" }, { "UpperLeg_R", "LowerLeg_R", "Foot_R" } } },
-			Snapper = { Energy = 1.4, WalkHz = 2.6, Stride = 0.35, JawOpen = 0.7, Habits = { "LookBack", "Shake" },
+			Snapper = { Energy = 1.4, WalkHz = 2.6, Stride = 0.35, JawOpen = 0.7, Chatter = 0.25, Habits = { "LookBack", "Shake" },
 				Bones = { Hips = "Body", Jaw = "Claw_R_Pincer" }, Sway = { "EyeStalk", "Claw_L", "Leg_L2", "Leg_R2" },
 				Legs = { { "Leg_L1_Upper", "Leg_L1_Lower" }, { "Leg_R1_Upper", "Leg_R1_Lower" },
 					{ "Leg_L3_Upper", "Leg_L3_Lower" }, { "Leg_R3_Upper", "Leg_R3_Lower" } } },
@@ -1513,14 +1513,17 @@ local Config = {
 		-- normal map + roughness + AO in a SurfaceAppearance (Surface = Shared.Looks.Dog), eyelids that blink, own
 		-- collar + tag meshes (Plain: shown and coloured per kind by BlenderSkin), tints per kind (Variants), casts a
 		-- shadow. Source art/blender/scripts/real/dog.py. Old toy dog: Model 111029846864381, Texture 118112719138076.
-		Dog = { Model = 118388327042399, Texture = 84491414886872, Rig = { "Dog" }, Profile = "Dog", Surface = "Dog",
+		Dog = { Model = 118692703876051, Texture = 129132504148043, Rig = { "Dog" }, Profile = "Dog", Surface = "Dog",
 			Variants = { Hound = "Dog_Hound", Pet = "Dog_Pet" }, Plain = { "Collar" }, Shadow = true },
 		Bandit = { Model = 94478271534608, Texture = 128513286123780, Rig = { "Coon", "CoralCoon" }, Profile = "Bandit" },
 		BruteCoon = { Model = 101063919426355, Texture = 110560942990523, Rig = { "BruteCoon" }, Profile = "BruteCoon" },
 		Gator = { Model = 127849939921370, Texture = 121632456070816, Rig = { "Gator" }, Profile = "Gator" },
 		Deepling = { Model = 88331500521169, Texture = 139759269536198, Angry = 87456408326013,
 			Rig = { "Deepling", "DeepWarrior", "DeepBrute" }, Profile = "Deepling" },
-		Snapper = { Model = 133611071462889, Texture = 103700775220125, Rig = { "Crab", "Clawster", "TankCrab" }, Profile = "Snapper" },
+		-- realism-4: a Gulf blue crab from Blender (art/blender/scripts/real/crab.py), PBR in Looks/Snapper; the barnacles +
+		-- algae mesh (SnapperCrust) shows only on the bigger crabs (CrustOn by JointRig key). Was 133611071462889 / 103700775220125.
+		Snapper = { Model = 127099072195088, Texture = 111983713150570, Rig = { "Crab", "Clawster", "TankCrab" }, Profile = "Snapper",
+			Surface = "Snapper", Shadow = true, Crust = { "SnapperCrust" }, CrustOn = { Clawster = true, TankCrab = true } },
 		Shellback = { Model = 121574721250604, Texture = 74169723549422, Rig = { "Shellback" }, Profile = "Shellback" },
 		IggyRex = { Model = 134253468159857, Texture = 109833601488939, Rig = { "Iggy" }, Profile = "IggyRex" },
 		Glowjaw = { Model = 98418011617351, Texture = 125365002420093, Rig = { "Glowjaw" }, Profile = "Glowjaw",
@@ -1530,7 +1533,7 @@ local Config = {
 		Saucer = { Model = 97964189033817, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } },
 		-- Iguana (a/blender-2, boss: "lizards look like they have no limbs"): drawn by IguanaSkin.client.
 		MimicChest = { Model = 127386236406335, Texture = 133960954791967, Rig = {}, Surface = "MimicChest" }, -- realism-1: art/blender/scripts/real/mimic.py; pieces posed by Mutations.client (MIMIC_LIFE.Blender)
-		Gull = { Model = 124941934228025, Texture = 110813835313127, Rig = {}, Surface = "Gull" }, -- realism-1: art/blender/scripts/real/gull.py, flapped by shared/BirdRig
+		Gull = { Model = 76543344908410, Texture = 77467697437084, Rig = {}, Surface = "Gull" }, -- realism-1: art/blender/scripts/real/gull.py, flapped by shared/BirdRig
 		Iguana = { Model = 114366818391649, Texture = 122289665191269, Rig = {}, Profile = "Iguana", Surface = "Iguana" }, -- realism-1: art/blender/scripts/real/iguana.py, PBR in Looks/Iguana (was 93620938487083 / 110480476686613)
 		-- Crate mimic (a/blender-2): drawn by MimicSkin.client over revealed mimics (bones named like Big Lid's).
 		CrateMimic = { Model = 78696518433610, Texture = 94405727135830, Rig = {}, Profile = "BigLid" },

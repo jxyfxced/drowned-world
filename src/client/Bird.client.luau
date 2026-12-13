@@ -118,6 +118,7 @@ local function build(src: BasePart): Look
 	if rigLook then
 		local rig = BirdRig.Build(kind :: string)
 		if rig then
+			rig.model.Name = kind :: string -- named by kind ("Gull", "Hawk"...) so each look is easy to find
 			rig.model.Parent = looks
 			local span = rigLook.Span or 11 * rigLook.Scale
 			return { model = rig.model, body = rig.body, wings = {}, wingOff = {}, rest = {}, restOff = {}, phase = math.random() * 6, marker = marker(rig.body, span * 0.45), turn = nil, rig = rig }
@@ -127,13 +128,14 @@ local function build(src: BasePart): Look
 	if look then
 		local v = buildMesh(kind :: string, look)
 		if v then
+			v.model.Name = kind :: string
 			return v
 		end
 	end
 	local info = Config.BIRD_KINDS[if typeof(kind) == "string" then kind else "Gull"] or Config.BIRD_KINDS.Gull
 	local s = info.Size
 	local m = Instance.new("Model")
-	m.Name = "Bird"
+	m.Name = if typeof(kind) == "string" then kind else "Bird"
 	local body = part(m, Vector3.new(1.3, 1.2, 2.6) * s, info.Body, Enum.PartType.Ball)
 	local rest, restOff = {}, {}
 	local function add(p: BasePart, off: CFrame)

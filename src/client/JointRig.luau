@@ -1391,7 +1391,7 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 		local body = rig.model.PrimaryPart
 		local bi = if name and body then table.find(rig.parts, body) else nil
 		if name and body and bi then
-			local made = BlenderSkin.Attach(name, body, rig.cframes[bi], rootCF, rig.size * rig.stretch * rig.scale)
+			local made = BlenderSkin.Attach(name, body, rig.cframes[bi], rootCF, rig.size * rig.stretch * rig.scale, rig.key)
 			if made then
 				rig.skin = made
 				local keep = (Config.BLENDER_MODELS :: any)[name].KeepOld and rig.lights
