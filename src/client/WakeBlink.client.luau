@@ -781,6 +781,15 @@ local function wakeSoon(scene: boolean?)
 			showCover()
 			task.wait(0.25)
 		end
+		-- the start-of-run card comes before the film now (IntroGoals, Config.INTRO_CARD): the film starts as the card
+		-- goes, so wait it out again before waking up
+		for _ = 1, 480 do
+			showCover()
+			if player:GetAttribute("InCutscene") == nil then
+				break
+			end
+			task.wait(0.25)
+		end
 		if player:GetAttribute("InLobby") ~= true then
 			if not (scene and wakeScene()) then
 				blink()

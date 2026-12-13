@@ -35,9 +35,9 @@ record the whole line as written here. Silence, breathing and sound carry the be
 | joe_run | Grandpa Joe | - | ...Lord. That ain't right. (beat) Kid! RUN! | Quiet, almost a prayer, staring at the sea pulling back; a beat of silence; then breaking into a yell at you. | 3.2 |
 | you_mom_F / _M / _N | You | yes | Mom?! | One sharp breath in, then "Mom?!": a scared question, not a scream. | 1.2 |
 | mom_run | Mom | - | Baby! Don't look back! Don't— | Running barefoot toward you, desperate; cut off mid-word by the roar (stop sharply on "Don't—"). | 2.3 |
-| mom_hand | Mom | - | Take my hand! I got you, I got y— | Arm out over the gate, breathless; cut off by the wave mid-word. | 2.2 |
+| mom_hand | Mom | - | Take my hand! I got you— | Arm out over the gate, breathless; cut off by the wave mid-word. | 2.2 |
 | mom_goback_F / _M / _N | Mom | yes | No— NO! Turn around! My girl's out there! / ...My boy's out there! / ...My baby's out there! | Far away on the rescue boat, fighting the lifeguard, screaming over rain and water (scared, not pain). | 2.8 |
-| mom_radio | Mom (radio) | - | ...it's me again. Day three hundred sixty-five. I know you're out there. I still have your blue blanket. ...They say the last boats go in a hundred days. I'm not getting on without you. Just come east, okay? ...Come east. | Tired, close to the mic, a call she has made every night for a year; holding it together; long pauses where the dots are. Record clean; the game adds the radio and static. | 13.0 |
+| mom_radio | Mom (radio) | - | ...It's me again. Day three sixty-five. I still have your blue blanket. Last boats go in a hundred days. I'm not leaving without you. ...Come east. | Tired, close to the mic, a call she has made every night for a year; holding it together; long pauses where the dots are. Record clean; the game adds the radio and static. (Trimmed 2026-12-13.) | 9.5 |
 | lou_raft | Captain Lou | - | ...Ah, shoot, Lou. (pause for the throw, ~2 s) She's been callin' every night, kid. Somebody oughta answer. | A tired sigh to himself; then (after he sets you down) quieter, setting the radio by your hand, kind. | 5.0 |
 
 ### Optional efforts (not words; they make "you" sound real)
