@@ -1512,9 +1512,9 @@ local Config = {
 				Legs = { { "Leg_L1_Upper", "Leg_L1_Lower" }, { "Leg_R1_Upper", "Leg_R1_Lower" },
 					{ "Leg_L3_Upper", "Leg_L3_Lower" }, { "Leg_R3_Upper", "Leg_R3_Lower" } } },
 			IggyRex = { Energy = 0.6, TailWag = 1.2, TailHz = 0.6, WalkHz = 0.9, Stride = 0.3, JawOpen = 0.7, TellTime = 1,
-				AttackTime = 0.9, Habits = { "Yawn", "Huff", "LookBack" }, Sway = { "Tongue", "Dewlap", "Pincer_" },
-				Legs = { { "UpperArm_L", "LowerArm_L", "Hand_L" }, { "UpperArm_R", "LowerArm_R", "Hand_R" },
-					{ "UpperLeg_L", "LowerLeg_L", "Foot_L" }, { "UpperLeg_R", "LowerLeg_R", "Foot_R" } } },
+				AttackTime = 0.9, Habits = { "Yawn", "Huff", "LookBack" }, Sway = { "Dewlap", "Claw_R_Pincer" },
+				Legs = { { "Arm_L_Upper", "Arm_L_Lower", "Arm_L_Hand" }, { "Arm_R_Upper", "Arm_R_Lower", "Claw_R_Hand" },
+					{ "Leg_L_Upper", "Leg_L_Lower", "Leg_L_Foot" }, { "Leg_R_Upper", "Leg_R_Lower", "Leg_R_Foot" } } },
 			Glowjaw = { Energy = 0.8, TailWag = 1.5, TailHz = 0.9, JawOpen = 0.8, Habits = { "Yawn", "LookBack" },
 				Bones = { Hips = "Body", Tail = { "Tail" } }, Sway = { "Lure", "Fin_" }, SwayAmp = 0.18 },
 			Fin = { Energy = 0.7, TailWag = 1.6, TailHz = 0.8, JawOpen = 0.7, Habits = { "LookBack", "Huff" },
@@ -1588,7 +1588,13 @@ local Config = {
 			Clips = { Idle = 100152374943036, Walk = 116755926439180, Attack = 74939521071544, Sweep = 132823189093767,
 				Hit = 127589578946333, Phase = 134386194487219, Roar = 81128074296458, Weak = 113052245558097,
 				Death = 75672219094729, Taunt = 109096915603528, Wave = 80831723324294 } },
-		IggyRex = { Model = 134253468159857, Texture = 109833601488939, Rig = { "Iggy" }, Profile = "IggyRex" },
+		-- remake-iggy: realistic Blender lizard-man (old Model 134253468159857 / Texture 109833601488939)
+		IggyRex = { Model = 79726159749593, Texture = 102047043616161, Rig = { "Iggy" }, Profile = "IggyRex",
+			Surface = "IggyRex", Shadow = true, SkinOnly = true,
+			Clips = { Idle = 102606272989068, Walk = 127947205185397, Attack = 106873008711063, Sweep = 132550371864522,
+				Hit = 123870550489094, Phase = 113214980699597, Roar = 135639993996467, Weak = 75794086993309,
+				Death = 127687894562672, Tongue = 87753773018488, Shake = 139256977034291, Puff = 133684480590877,
+				Taunt = 133189145940957 } },
 		Glowjaw = { Model = 98418011617351, Texture = 125365002420093, Rig = { "Glowjaw" }, Profile = "Glowjaw",
 			Width = 11.84, Glow = { "Bulb" } },
 		-- Saucer v2 (a/blender-2, boss: "the UFOs look very bad"): drawn by SaucerLook.client over saucers and the
@@ -1867,7 +1873,16 @@ local Config = {
 				Face = Vector2.new(0.2, 0.124) } },
 		Iggy = { Key = "Iggy", Body = "Iggy", Fit = { "Body", "Head", "Claw", "Tail" },
 			Hide = { "Body", "Head", "Claw", "Tail" }, Keep = { "Throat1", "Throat2", "Throat3", "FuseGlow", "Mouth", "Root" },
-			Align = "Bottom", Scale = 1, Raise = 0 },
+			Align = "Bottom", Scale = 1, Raise = 0,
+			-- remake-iggy: the Blender lizard-man's clips (BLENDER_MODELS.IggyRex.Clips) per server move / mood, as Shellback.
+			-- Strike = seconds into the clip (speed 1) where it strikes; At = seconds after AttackAt the server strikes
+			-- (Tongue Grab tracks you 2 s, then 0.6 s: 2.6; default BOSS_TELEGRAPH_SECONDS). Puff = his throat-open loop.
+			Clips = {
+				Moves = { ClawSnap = { Clip = "Attack", Strike = 0.7 }, TailSweep = { Clip = "Sweep", Strike = 0.66 },
+					TongueGrab = { Clip = "Tongue", Strike = 0.75, At = 2.6 }, TowerShake = { Clip = "Shake", Strike = 0.8 } },
+				Moods = { Taunt = "Taunt", Roar = "Phase", Stagger = "Weak" },
+				Puff = "Puff",
+			} },
 		Glowjaw = { Scale = 1 }, -- x the size that matches NIGHT_HUNTER_HEAD.Size
 		Saucer = {
 			Scale = 1, -- x the size that matches ALIENS.Size.X (the hatch sits just over the red / cyan core)

@@ -1,0 +1,314 @@
+{
+ "name": "IggyRex",
+ "version": "remake-iggy",
+ "meshes": {
+  "IggyRex": 18618
+ },
+ "tris_total": 18618,
+ "max_influences": 4,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Hips",
+   "parent": "Root",
+   "head": [
+    0.0,
+    1.25,
+    0.05
+   ]
+  },
+  {
+   "name": "Spine",
+   "parent": "Hips",
+   "head": [
+    0.0,
+    1.85,
+    -0.08
+   ]
+  },
+  {
+   "name": "Chest",
+   "parent": "Spine",
+   "head": [
+    0.0,
+    2.45,
+    -0.2
+   ]
+  },
+  {
+   "name": "Neck",
+   "parent": "Chest",
+   "head": [
+    0.0,
+    2.95,
+    -0.36
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Neck",
+   "head": [
+    0.0,
+    3.5,
+    -0.6
+   ]
+  },
+  {
+   "name": "Jaw",
+   "parent": "Head",
+   "head": [
+    0.0,
+    3.43,
+    -0.56
+   ]
+  },
+  {
+   "name": "Tongue1",
+   "parent": "Jaw",
+   "head": [
+    0.0,
+    3.38,
+    -0.66
+   ]
+  },
+  {
+   "name": "Tongue2",
+   "parent": "Tongue1",
+   "head": [
+    0.0,
+    3.385,
+    -0.86
+   ]
+  },
+  {
+   "name": "Tongue3",
+   "parent": "Tongue2",
+   "head": [
+    0.0,
+    3.39,
+    -1.06
+   ]
+  },
+  {
+   "name": "Dewlap",
+   "parent": "Head",
+   "head": [
+    0.0,
+    3.28,
+    -0.78
+   ]
+  },
+  {
+   "name": "Lid_L",
+   "parent": "Head",
+   "head": [
+    -0.3,
+    3.8,
+    -0.97
+   ]
+  },
+  {
+   "name": "Lid_R",
+   "parent": "Head",
+   "head": [
+    0.3,
+    3.8,
+    -0.97
+   ]
+  },
+  {
+   "name": "Arm_L_Upper",
+   "parent": "Chest",
+   "head": [
+    -0.52,
+    2.78,
+    -0.3
+   ]
+  },
+  {
+   "name": "Arm_L_Lower",
+   "parent": "Arm_L_Upper",
+   "head": [
+    -0.8,
+    2.18,
+    -0.38
+   ]
+  },
+  {
+   "name": "Arm_L_Hand",
+   "parent": "Arm_L_Lower",
+   "head": [
+    -0.84,
+    1.82,
+    -0.76
+   ]
+  },
+  {
+   "name": "Arm_R_Upper",
+   "parent": "Chest",
+   "head": [
+    0.52,
+    2.78,
+    -0.3
+   ]
+  },
+  {
+   "name": "Arm_R_Lower",
+   "parent": "Arm_R_Upper",
+   "head": [
+    0.84,
+    2.22,
+    -0.42
+   ]
+  },
+  {
+   "name": "Leg_L_Upper",
+   "parent": "Hips",
+   "head": [
+    -0.33,
+    1.2,
+    0.08
+   ]
+  },
+  {
+   "name": "Leg_L_Lower",
+   "parent": "Leg_L_Upper",
+   "head": [
+    -0.5,
+    0.74,
+    -0.32
+   ]
+  },
+  {
+   "name": "Leg_L_Foot",
+   "parent": "Leg_L_Lower",
+   "head": [
+    -0.5,
+    0.2,
+    0.08
+   ]
+  },
+  {
+   "name": "Leg_R_Upper",
+   "parent": "Hips",
+   "head": [
+    0.33,
+    1.2,
+    0.08
+   ]
+  },
+  {
+   "name": "Leg_R_Lower",
+   "parent": "Leg_R_Upper",
+   "head": [
+    0.5,
+    0.74,
+    -0.32
+   ]
+  },
+  {
+   "name": "Leg_R_Foot",
+   "parent": "Leg_R_Lower",
+   "head": [
+    0.5,
+    0.2,
+    0.08
+   ]
+  },
+  {
+   "name": "Tail1",
+   "parent": "Hips",
+   "head": [
+    0.0,
+    1.18,
+    0.3
+   ]
+  },
+  {
+   "name": "Tail2",
+   "parent": "Tail1",
+   "head": [
+    0.0,
+    0.86,
+    0.78
+   ]
+  },
+  {
+   "name": "Tail3",
+   "parent": "Tail2",
+   "head": [
+    -0.08,
+    0.46,
+    1.22
+   ]
+  },
+  {
+   "name": "Tail4",
+   "parent": "Tail3",
+   "head": [
+    -0.32,
+    0.18,
+    1.58
+   ]
+  },
+  {
+   "name": "Tail5",
+   "parent": "Tail4",
+   "head": [
+    -0.74,
+    0.08,
+    1.78
+   ]
+  },
+  {
+   "name": "Claw_R_Hand",
+   "parent": "Arm_R_Lower",
+   "head": [
+    0.98,
+    2.08,
+    -0.82
+   ]
+  },
+  {
+   "name": "Claw_R_Pincer",
+   "parent": "Claw_R_Hand",
+   "head": [
+    1.01,
+    2.26,
+    -1.72
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "metaballs": 0.4,
+  "parts": 0.6,
+  "hi body": 2.9,
+  "paint": 16.2,
+  "rig": 19.5,
+  "uv": 25.2,
+  "bake IggyRex_Normal_full.png": 126.4,
+  "bake IggyRex_AO_full.png": 546.7,
+  "bake IggyRex_Col_full.png": 745.0,
+  "bake IggyRex_Rough_full.png": 922.1,
+  "maps": 923.2,
+  "export IggyRex.fbx": 923.7
+ },
+ "script": "art/blender/scripts/real/iggy.py (+ rlib.py, rdetail.py)",
+ "unweighted_verts": 0,
+ "texture": 1024,
+ "size_studs": [
+  2.487,
+  4.213,
+  4.293
+ ],
+ "box": "old Iggy Body/Head/Claw/Tail box ~36x50x33 studs at 1/10: feet z 0, head ~5.0; front -Z"
+}

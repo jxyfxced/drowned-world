@@ -49,6 +49,7 @@ LEGS = [n for n in names if n.startswith("Leg_")]
 WINGS = [n for n in names if n.startswith("Wing_")]
 ARMS = [n for n in names if n.startswith("Arm_")]  # bipeds (the alien crew)
 HAS = set(names)
+IGGY = "Dewlap" in HAS and "Claw_R_Pincer" in HAS and "Arm_L_Upper" in HAS  # remake-iggy (iggy.py)
 
 
 def clear():
@@ -60,12 +61,12 @@ def clear():
 def key_all(f):
     for b in pb:
         b.keyframe_insert("rotation_euler", frame=f)
-        if b.name == "Root" or (CHEST and b.name == "Tongue1"):
+        if b.name == "Root" or ((CHEST or IGGY) and b.name == "Tongue1"):
             b.keyframe_insert("location", frame=f)
 
 
 def rot(n, x=0.0, y=0.0, z=0.0):
-    if n == "Jaw" and ARMS:  # a biped's small chin: a third of a beast's jaw swing (talks and gasps, never gapes)
+    if n == "Jaw" and ARMS and not IGGY:  # a biped's small chin: a third of a beast's jaw swing (talks and gasps, never gapes)
         x, y, z = x * 0.35, y * 0.35, z * 0.35
     if n in HAS:
         b = pb[ACTUAL.get(n, n)]
@@ -335,6 +336,276 @@ def shellback_pose(clip, u):
         k = math.exp(-5 * e)
         s_ant(0.3 * k * math.sin(16 * e), 0.2 * k * math.sin(13 * e))
         s_eyes(tilt=0.12 * k * math.sin(14 * e - 0.6), turn=0.08 * k * math.sin(11 * e))
+
+
+# ---------------------------------------------------------------------------------------------- remake-iggy
+# Iggy Rex (iggy.py): a lizard-man with a crab claw. Armature-space turns (qrot): SX+ tips a forward-pointing bone
+# down / swings a hanging limb back / leans an upright bone forward; SZ+ turns to his left; SY+ swings a hanging limb
+# toward his right (-X). No root roll or big body pitch: BossService moves him and BossSwing rears / rolls him.
+def ig_head(turn=0.0, nod=0.0, tilt=0.0):
+    qrot("Neck", SZ, 0.4 * turn)
+    qrot("Head", SZ, 0.6 * turn)
+    qrot("Neck", SX, 0.4 * nod)
+    qrot("Head", SX, 0.6 * nod)
+    qrot("Head", SY, tilt)
+
+
+def ig_jaw(o):
+    qrot("Jaw", SX, o)
+
+
+def ig_blink(b):
+    qrot("Lid_L", SX, 1.25 * b)
+    qrot("Lid_R", SX, 1.25 * b)
+
+
+def ig_dew(p):
+    qrot("Dewlap", SX, -p)
+
+
+def ig_arm(side, fwd=0.0, out=0.0, bend=0.0, wrist=0.0):
+    L = 1 if side == "L" else -1
+    qrot("Arm_%s_Upper" % side, SX, -fwd)
+    qrot("Arm_%s_Upper" % side, SY, -out * L)
+    qrot("Arm_%s_Lower" % side, SX, -bend)
+    qrot("Arm_L_Hand" if side == "L" else "Claw_R_Hand", SX, -wrist)
+
+
+def ig_pincer(o):
+    qrot("Claw_R_Pincer", SX, -o)
+
+
+def ig_leg(side, fwd=0.0, knee=0.0, out=0.0):
+    L = 1 if side == "L" else -1
+    qrot("Leg_%s_Upper" % side, SX, -fwd)
+    qrot("Leg_%s_Upper" % side, SY, -out * L)
+    qrot("Leg_%s_Lower" % side, SX, knee)
+    qrot("Leg_%s_Foot" % side, SX, -0.6 * knee + 0.5 * fwd)
+
+
+def ig_tail(fn):
+    for i, n in enumerate(TAILS):
+        yaw, lift = fn(i)
+        qrot(n, SZ, yaw)
+        qrot(n, SX, lift)
+
+
+def ig_body(lean=0.0, turn=0.0):
+    qrot("Spine", SX, 0.5 * lean)
+    qrot("Chest", SX, 0.5 * lean)
+    qrot("Spine", SZ, 0.5 * turn)
+    qrot("Chest", SZ, 0.5 * turn)
+
+
+def ig_tongue(out=0.0, curl=0.0, wag=0.0):
+    if "Tongue1" in HAS:
+        pb["Tongue1"].location = (0, out, 0)
+    for k, n in enumerate(("Tongue1", "Tongue2", "Tongue3")):
+        qrot(n, SX, curl * (0.5 + 0.3 * k))
+        qrot(n, SZ, wag * (0.4 + 0.3 * k))
+
+
+def ig_root(up=0.0, fwd=0.0):
+    if "Root" in HAS:
+        pb["Root"].location = (0, up, fwd)
+
+
+def iggy_pose(clip, u):
+    w = 2 * math.pi * u
+    sm = smooth3
+    blink = lambda c, d=0.06: max(0.0, 1 - abs(u - c) / d) ** 0.7  # one blink centred at u = c
+    if clip == "Idle":
+        br = math.sin(2 * w)
+        ig_body(lean=0.02 * br)
+        ig_head(turn=0.45 * math.sin(w + 1.0), nod=0.06 * math.sin(2 * w + 0.5), tilt=0.16 * math.sin(w * 2 + 0.3))
+        ig_jaw(0.06 + 0.05 * max(0.0, br))
+        ig_blink(max(blink(0.3), blink(0.78)))
+        ig_dew(0.08 * max(0.0, math.sin(w * 2)))
+        ig_arm("L", fwd=0.15 + 0.05 * math.sin(w), out=0.12, bend=0.35 + 0.05 * br)
+        ig_arm("R", fwd=0.35 + 0.06 * math.sin(w + 1), out=0.15, bend=0.45, wrist=0.1 * math.sin(w))
+        ig_pincer(0.12 + 0.25 * max(0.0, math.sin(2 * w + 1)) ** 3)
+        for sd in ("L", "R"):
+            ig_leg(sd, fwd=0.12, knee=0.25)
+        ig_tail(lambda i: (0.12 * (1 + 0.3 * i) * math.sin(w - 0.6 * i), 0.02 * math.sin(2 * w - i)))
+        ig_tongue(0.0, 0.0)
+    elif clip == "Walk":  # a heavy two-legged stomp, arms swinging against the legs, tail balancing
+        for sd, ph in (("L", 0.0), ("R", math.pi)):
+            a = 2 * w * 0.5 + ph
+            ig_leg(sd, fwd=0.12 + 0.42 * math.sin(a), knee=0.25 + 0.45 * max(0.0, math.sin(a + 1.3)))
+        ig_arm("L", fwd=0.15 - 0.3 * math.sin(w), out=0.12, bend=0.4)
+        ig_arm("R", fwd=0.4 + 0.2 * math.sin(w), out=0.15, bend=0.45)
+        ig_body(lean=0.08, turn=0.08 * math.sin(w))
+        ig_head(turn=-0.08 * math.sin(w), nod=0.04 * math.sin(2 * w))
+        ig_jaw(0.08)
+        ig_blink(blink(0.5))
+        ig_tail(lambda i: (-0.14 * (1 + 0.3 * i) * math.sin(w - 0.7 * i), 0.0))
+        ig_root(up=0.04 * abs(math.sin(w)))
+        ig_pincer(0.12)
+    elif clip == "Attack":  # Claw Snap: the claw swings back and up, opens wide, then snaps shut across the deck
+        wind = sm(u / 0.45)
+        strike = sm((u - 0.45) / 0.1)
+        rec = sm((u - 0.65) / 0.35)
+        up = wind * (1 - strike) * (1 - rec)
+        hit = strike * (1 - rec)
+        ig_arm("R", fwd=0.35 + 0.9 * up + 1.0 * hit, out=0.5 * up - 0.25 * hit, bend=0.45 + 0.4 * up - 0.3 * hit,
+               wrist=0.35 * up - 0.2 * hit)
+        ig_pincer(0.12 + 0.75 * up * (1 - strike) + 0.0)
+        ig_arm("L", fwd=0.2 - 0.3 * up, out=0.3 * up, bend=0.4)
+        ig_body(lean=-0.06 * up + 0.14 * hit, turn=-0.25 * up + 0.3 * hit)
+        ig_head(turn=-0.2 * up + 0.2 * hit, nod=-0.15 * up + 0.12 * hit)
+        ig_jaw(0.1 + 0.45 * up + 0.25 * hit)
+        ig_blink(0.6 * hit)
+        ig_dew(0.2 * up)
+        for sd in ("L", "R"):
+            ig_leg(sd, fwd=0.12 + 0.1 * up, knee=0.25 + 0.2 * up)
+        ig_tail(lambda i: (0.25 * up * (1 + 0.2 * i) - 0.2 * hit, 0.05 * up))
+    elif clip == "Sweep":  # Tail Sweep: crouches, coils the tail to one side, then whips it right across
+        wind = sm(u / 0.45)
+        strike = sm((u - 0.45) / 0.15)
+        rec = sm((u - 0.65) / 0.35)
+        s = (wind - 2 * strike) * (1 - rec)
+        crouch = wind * (1 - rec)
+        ig_tail(lambda i: (0.45 * s * (1 + 0.25 * i), -0.08 * crouch))
+        ig_body(lean=0.12 * crouch, turn=-0.35 * s)
+        ig_head(turn=0.3 * s, nod=0.05 * crouch)
+        for sd in ("L", "R"):
+            ig_leg(sd, fwd=0.12 + 0.2 * crouch, knee=0.25 + 0.45 * crouch)
+        ig_arm("L", fwd=0.15, out=0.35 * crouch, bend=0.4)
+        ig_arm("R", fwd=0.35, out=0.35 * crouch, bend=0.45)
+        ig_jaw(0.1 + 0.35 * strike * (1 - rec))
+        ig_root(up=-0.08 * crouch)
+        ig_pincer(0.2)
+    elif clip == "Tongue":  # Tongue Grab: head back, mouth wide, the tongue shoots out and reels back
+        aim = sm(u / 0.5) * (1 - sm((u - 0.85) / 0.15))
+        shot = sm((u - 0.5) / 0.08) * (1 - sm((u - 0.72) / 0.18))
+        ig_head(nod=-0.25 * aim + 0.25 * shot, tilt=0.06 * math.sin(u * 30) * aim)
+        ig_jaw(0.15 + 0.35 * aim + 0.25 * shot)
+        ig_tongue(out=0.55 * shot, curl=-0.25 * shot + 0.15 * aim * (1 - shot), wag=0.15 * math.sin(u * 40) * aim)
+        ig_dew(0.3 * aim)
+        ig_body(lean=-0.06 * aim + 0.1 * shot)
+        ig_arm("L", fwd=0.2, out=0.2 * aim, bend=0.5)
+        ig_arm("R", fwd=0.45, out=0.2 * aim, bend=0.5)
+        ig_blink(blink(0.52, 0.05))
+        for sd in ("L", "R"):
+            ig_leg(sd, fwd=0.12, knee=0.25 + 0.1 * aim)
+        ig_tail(lambda i: (0.1 * math.sin(w * 2 - i), 0.05 * aim))
+    elif clip == "Shake":  # Tower Shake: two stomps, arms up, roaring
+        a = sm(u / 0.15) * (1 - sm((u - 0.85) / 0.15))
+        st = [max(0.0, math.sin(w * 2 + ph)) for ph in (0.0, math.pi)]
+        ig_leg("L", fwd=0.12 + 0.5 * st[0] * a, knee=0.25 + 0.7 * st[0] * a)
+        ig_leg("R", fwd=0.12 + 0.5 * st[1] * a, knee=0.25 + 0.7 * st[1] * a)
+        ig_arm("L", fwd=0.15 + 1.4 * a, out=0.5 * a, bend=0.3 + 0.3 * a)
+        ig_arm("R", fwd=0.35 + 1.2 * a, out=0.5 * a, bend=0.4, wrist=0.3 * a)
+        ig_pincer(0.15 + 0.6 * a * max(0.0, math.sin(u * 30)))
+        ig_head(nod=-0.3 * a, tilt=0.08 * math.sin(u * 40) * a)
+        ig_jaw(0.15 + 0.55 * a)
+        ig_dew(0.35 * a)
+        ig_tail(lambda i: (0.2 * math.sin(w * 2 - i) * a, 0.1 * a))
+    elif clip == "Puff":  # chin on the raft, the orange throat flap puffed out and pulsing: the weak spot
+        k = sm(u / 0.2) if u < 0.5 else 1.0
+        pulse = 0.5 + 0.5 * math.sin(w * 2)
+        ig_dew(0.5 + 0.35 * pulse)
+        ig_head(nod=-0.25 * k, turn=0.12 * math.sin(w), tilt=0.1 * math.sin(w + 1))
+        ig_jaw(0.2 + 0.1 * pulse)
+        ig_tongue(out=0.08, curl=0.2, wag=0.2 * math.sin(w * 2))
+        ig_blink(max(blink(0.25), blink(0.7)))
+        ig_body(lean=0.05)
+        ig_arm("L", fwd=0.3, out=0.25, bend=0.6)
+        ig_arm("R", fwd=0.45, out=0.25, bend=0.5)
+        ig_pincer(0.15)
+        for sd in ("L", "R"):
+            ig_leg(sd, fwd=0.12, knee=0.3)
+        ig_tail(lambda i: (0.1 * math.sin(w - i * 0.6), 0.0))
+    elif clip in ("Roar", "Phase"):  # a new phase: head back, mouth wide, claw up snapping, chest out
+        a = sm(u / 0.25) * (1 - sm((u - 0.8) / 0.2))
+        sh = math.sin(u * (70 if clip == "Phase" else 55)) * a
+        ig_head(nod=-0.5 * a, tilt=0.05 * sh, turn=0.04 * sh)
+        ig_jaw(0.1 + 0.62 * a)
+        ig_tongue(out=0.06 * a, curl=0.35 * a, wag=0.1 * sh)
+        ig_dew(0.4 * a)
+        ig_body(lean=-0.18 * a)
+        ig_arm("L", fwd=0.2 + 0.6 * a, out=0.7 * a, bend=0.5 * a, wrist=0.2 * a)
+        ig_arm("R", fwd=0.35 + 0.9 * a, out=0.6 * a, bend=0.3, wrist=0.3 * a)
+        ig_pincer(0.15 + 0.7 * a * (0.6 + 0.4 * max(0.0, math.sin(u * 24))))
+        for sd in ("L", "R"):
+            ig_leg(sd, fwd=0.12, knee=0.25 + 0.12 * a, out=0.08 * a)
+        ig_tail(lambda i: (0.15 * sh * (1 + 0.2 * i), 0.12 * a))
+        ig_blink(0.0)
+    elif clip == "Taunt":  # fixes his hard hat with the left hand, a little head waggle
+        a = sm(u / 0.25) * (1 - sm((u - 0.75) / 0.25))
+        ig_arm("L", fwd=0.15 + 1.55 * a, out=0.55 * a, bend=0.35 + 1.3 * a, wrist=0.3 * a)
+        ig_head(tilt=-0.2 * a + 0.06 * math.sin(u * 20) * a, nod=-0.05 * a, turn=0.15 * a)
+        ig_jaw(0.08 + 0.2 * a * max(0.0, math.sin(u * 14)))
+        ig_blink(blink(0.55, 0.07))
+        ig_arm("R", fwd=0.35 + 0.2 * a, out=0.2 * a, bend=0.45)
+        ig_pincer(0.15 + 0.4 * a * max(0.0, math.sin(u * 18)))
+        ig_body(lean=-0.04 * a)
+        for sd in ("L", "R"):
+            ig_leg(sd, fwd=0.12, knee=0.25)
+        ig_tail(lambda i: (0.3 * a * math.sin(u * 12 - i), 0.05))
+    elif clip == "Hit":  # flinch: head jerks back, eyes shut, arms in
+        k = math.sin(sm(u / 0.3) * math.pi) * (1 - u)
+        ig_head(nod=-0.3 * k, turn=0.2 * k, tilt=0.15 * k)
+        ig_jaw(0.08 + 0.35 * k)
+        ig_blink(min(1.0, 2 * k))
+        ig_body(lean=-0.12 * k)
+        ig_arm("L", fwd=0.15 + 0.4 * k, out=-0.05, bend=0.4 + 0.6 * k)
+        ig_arm("R", fwd=0.35 + 0.3 * k, bend=0.45 + 0.4 * k)
+        for sd in ("L", "R"):
+            ig_leg(sd, fwd=0.12, knee=0.25 + 0.15 * k)
+        ig_tail(lambda i: (0.25 * k * math.sin(i + 1), 0.1 * k))
+        ig_pincer(0.1)
+    elif clip == "Weak":  # dazed: head lolling, eyes half shut, tongue hanging out, claw dragging
+        k = sm(u / 0.15) if u < 0.5 else 1.0
+        wob = math.sin(w)
+        ig_head(nod=0.3 * k, turn=0.3 * wob, tilt=0.25 * math.sin(w + 1.2))
+        ig_jaw(0.35 + 0.08 * math.sin(w * 2))
+        ig_tongue(out=0.12, curl=0.45, wag=0.25 * wob)
+        ig_blink(0.55 + 0.1 * math.sin(w * 3))
+        ig_dew(0.15)
+        ig_body(lean=0.15 * k)
+        ig_arm("L", fwd=0.05, out=0.1, bend=0.15)
+        ig_arm("R", fwd=0.1, out=0.05, bend=0.2, wrist=-0.2)
+        ig_pincer(0.3)
+        for sd in ("L", "R"):
+            ig_leg(sd, fwd=0.2, knee=0.5, out=0.1)
+        ig_root(up=-0.1 * k)
+        ig_tail(lambda i: (0.08 * math.sin(w - i), -0.05))
+    elif clip == "Death":  # beaten: wobbles, sits back on his tail, arms flop, head drops (then he shrinks)
+        st = sm(u / 0.35)
+        sit = sm((u - 0.25) / 0.45)
+        ig_head(nod=0.45 * sit, turn=0.25 * math.sin(u * 14) * st * (1 - sit), tilt=0.2 * sit)
+        ig_jaw(0.3 * st + 0.1 * sit)
+        ig_tongue(out=0.1 * sit, curl=0.5 * sit)
+        ig_blink(0.3 * st + 0.7 * sit)
+        ig_body(lean=0.25 * sit)
+        ig_arm("L", fwd=0.0, out=0.25 * sit, bend=0.1)
+        ig_arm("R", fwd=0.05, out=0.2 * sit, bend=0.15)
+        ig_pincer(0.35 * sit)
+        for sd in ("L", "R"):
+            ig_leg(sd, fwd=0.12 + 0.9 * sit, knee=0.25 + 0.9 * sit, out=0.2 * sit)
+        ig_root(up=-0.55 * sit)
+        ig_tail(lambda i: (0.15 * sit, -0.15 * sit if i < 2 else 0.0))
+    elif clip == "Showcase":  # a living pose: claw up and open, head turned and tilted, mouth open, one foot forward
+        ig_arm("R", fwd=0.25, out=0.35, bend=0.75, wrist=0.25)
+        ig_pincer(0.7)
+        ig_arm("L", fwd=0.35, out=0.3, bend=0.8)
+        ig_head(turn=-0.35, tilt=0.15, nod=-0.05)
+        ig_jaw(0.45)
+        ig_tongue(out=0.05, curl=0.3)
+        ig_dew(0.3)
+        ig_body(lean=0.04, turn=0.12)
+        ig_leg("L", fwd=0.45, knee=0.45)
+        ig_leg("R", fwd=0.0, knee=0.2)
+        ig_tail(lambda i: (0.2 + 0.06 * i, 0.03))
+    # follow-through after a strike / hit / roar: tail, head and the throat flap lag and settle
+    hit_at = {"Attack": 0.55, "Sweep": 0.6, "Hit": 0.15, "Phase": 0.5, "Roar": 0.5, "Tongue": 0.58, "Shake": 0.5}.get(clip)
+    if hit_at is not None and u > hit_at:
+        e = u - hit_at
+        k = math.exp(-5 * e)
+        ig_tail(lambda i: (0.18 * k * math.sin(16 * e - i * 0.9) * (1 + 0.25 * i), 0.0))
+        ig_head(nod=0.08 * k * math.sin(14 * e - 0.8), tilt=0.06 * k * math.sin(11 * e))
+        ig_dew(0.2 * k * math.sin(18 * e))
 
 
 GULL = "LeftArm1_LoResClavical" in HAS  # the gull keeps the old Creator Store bird's bone names (shared/BirdRig)
@@ -812,7 +1083,7 @@ def life(clip, u):
         rot("Chest", x=0.025 * br)
         rot("Spine", x=-0.015 * br)
         rot("Jaw", x=0.07 + 0.05 * max(0.0, br))  # breathing through a slightly open mouth (talking for bipeds)
-        if ARMS and clip == "Idle":
+        if ARMS and clip == "Idle" and not IGGY:
             rot("Jaw", x=0.08 * max(0.0, math.sin(w * 7)) * (1 if math.sin(w) > 0.3 else 0))
     if clip == "Idle":  # looks round: turn, tilt and a glance back the other way
         rot("Neck", z=0.12 * math.sin(w + 1.3))
@@ -868,6 +1139,9 @@ def pose(clip, t, T):
     clear()
     if GULL:
         gull_pose(clip if clip in ("Fly", "Glide") else "Glide", t / T)
+        return
+    if IGGY:
+        iggy_pose(clip, t / T)
         return
     if SHELLBACK:
         shellback_pose(clip, t / T)
@@ -1043,6 +1317,8 @@ if JELLY:
     CLIPS["Suck"] = (1.0, True)
 if CHEST:
     CLIPS["Sleep"] = (2.0, True)
+if IGGY:
+    CLIPS.update({"Tongue": (1.4, False), "Shake": (1.6, False), "Puff": (2.0, True), "Taunt": (1.6, False)})
 if SHELLBACK:
     CLIPS["Taunt"] = (1.6, False)
     CLIPS["Wave"] = (1.4, False)

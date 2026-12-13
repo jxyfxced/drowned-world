@@ -44,6 +44,7 @@ Short and concrete; newest at the bottom of each section.
 - Two bottom captions at nearly the same height overlap (boss voice at -170, boss hint at -150..-190): check every bottom label's band before adding one.
 - `generate_scene` can come out far too heavy (a 694-part lighthouse): count parts per child after every scene and delete or replace the worst before keeping it (scenery place ≤ ~600 parts).
 - BossServiceDebug "Attack" used to run the move without setting the landmark's Attack/AttackAt, so the client looks never saw it; it sets them now. And a boss rig whose Studio AI piece meshes fail to preload (test place) stayed the old box: a Blender skin marked `SkinOnly` now builds the rig anyway.
+- remake-iggy: pieces sealed inside a head (mouth bag, tongue) bake the skin around them (an orange tongue, a streaky bag): point their UVs at flat painted patches after the bake (`iggy_fix.py`). A thin throat flap under a jaw pokes up into the open mouth unless its top edge rides the Jaw bone. The test place has no map: fight-test a landmark boss on a stand-in built with execute_luau in the test window only.
 
 ## Running unattended
 - Kid-simple: before merging any UI/system, would an 8-year-old know what to do in 10 seconds without reading? Cut options, use icons and one big button.
