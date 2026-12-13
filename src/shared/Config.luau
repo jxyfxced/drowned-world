@@ -4548,9 +4548,10 @@ local Config = {
 	-- shallower than MinDeep. Nothing changes within StartClear of a raft start spot (rafts, their air vents, deep water).
 	TERRAIN_SHAPE = {
 		Enabled = true,
-		Shallow = 4, ShoalRing = 12, SlopeMin = 18, SlopeMax = 70, DropOffAt = 0.25,
+		Shallow = 6, ShoalRing = 12, SlopeMin = 18, SlopeMax = 70, DropOffAt = 0.25,
 		Relief = 10, ReliefScale = 70, ReliefRing = 120, MinDeep = 14,
 		MinPlaceRadius = 40, MaxPlaceRadius = 160, StartClear = 115,
+		UnderPlace = 2, -- the sand stays this far under the lowest part of a place (sunk rooms, loot spots stay open)
 		Skip = { DeepwellRig = true }, -- the rig stands in deep water (Deeplings come up from there)
 	},
 	SEA_CITY = {

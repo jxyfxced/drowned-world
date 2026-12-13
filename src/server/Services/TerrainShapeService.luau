@@ -41,6 +41,46 @@ local SOLID = {
 	[Enum.Material.Asphalt] = true, [Enum.Material.Pavement] = true, [Enum.Material.Mud] = true,
 }
 
+-- The place's own parts (templates, drawn on clients) as 4-stud columns: the lowest bottom over each column, so
+-- the sand never comes up into a sunk building, a loot spot or a dive interior. Key "ix,iz" (world cells).
+local function placeCaps(cx: number, cz: number, entry: any): { [string]: number }
+	local caps: { [string]: number } = {}
+	local ok, pieces = pcall(Places.Pieces, entry)
+	if not ok then
+		return caps
+	end
+	for _, piece in pieces :: { any } do
+		local t = piece.template
+		if not t:IsA("PVInstance") then
+			continue
+		end
+		local base = CFrame.new(cx, 0, cz) * piece.cframe * (t :: PVInstance):GetPivot():Inverse()
+		for _, d in t:GetDescendants() do
+			if not d:IsA("BasePart") or d.Transparency >= 1 and not d.CanCollide then
+				continue
+			end
+			local cf = base * d.CFrame
+			local sx, sy, sz = d.Size.X / 2, d.Size.Y / 2, d.Size.Z / 2
+			local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
+			local ex = math.abs(r.X) * sx + math.abs(u.X) * sy + math.abs(l.X) * sz
+			local ey = math.abs(r.Y) * sx + math.abs(u.Y) * sy + math.abs(l.Y) * sz
+			local ez = math.abs(r.Z) * sx + math.abs(u.Z) * sy + math.abs(l.Z) * sz
+			local bottom = cf.Y - ey - T.UnderPlace
+			local p = cf.Position
+			for ix = math.floor((p.X - ex) / RES) - 1, math.floor((p.X + ex) / RES) + 1 do
+				for iz = math.floor((p.Z - ez) / RES) - 1, math.floor((p.Z + ez) / RES) + 1 do
+					local k = `{ix},{iz}`
+					local c = caps[k]
+					if not c or bottom < c then
+						caps[k] = bottom
+					end
+				end
+			end
+		end
+	end
+	return caps
+end
+
 -- one place: the shoal, its slopes and the rolling floor round it
 local function shapePlace(town: Vector3, entry: any, spots: { Vector2 }, surface: number)
 	local o = Places.Offset(entry.Bearing, entry.Distance)
@@ -60,6 +100,7 @@ local function shapePlace(town: Vector3, entry: any, spots: { Vector2 }, surface
 	local mats, occs = terrain:ReadVoxels(region, RES)
 	local nx, ny, nz = #mats, #mats[1], #mats[1][1]
 	local seed = (entry.Bearing or 0) * 0.1
+	local caps = placeCaps(cx, cz, entry)
 	local changed = false
 	for ix = 1, nx do
 		local x = x0 + (ix - 0.5) * RES
@@ -97,17 +138,32 @@ local function shapePlace(town: Vector3, entry: any, spots: { Vector2 }, surface
 				local shoal = shallow + (floorY - shallow) * k + math.noise(x / 37, z / 37, 9.1) * 1.5 * (1 - k)
 				h = math.max(h, shoal)
 			end
+			local cap = caps[`{math.floor(x / RES)},{math.floor(z / RES)}`]
+			if cap and h > cap then
+				h = math.max(cap, floorY) -- under a place's own parts: never higher than their bottom
+			end
+			-- the old floor's top material (a street, a sidewalk, a lawn) rides up and down with a rise or dip
+			-- of the rolling floor, so the drowned streets stay; the shoal round a place is sand
+			local fill = Enum.Material.Sand
+			if d >= edge + slope then
+				for iy = ny, 1, -1 do
+					if SOLID[matsX[iy][iz]] then
+						fill = matsX[iy][iz]
+						break
+					end
+				end
+			end
 			for iy = 1, ny do
 				local yb = yMin + (iy - 1) * RES
 				local m = matsX[iy][iz]
 				if yb + RES <= h then
 					if m == Enum.Material.Water or m == Enum.Material.Air and yb >= h - RES * 3 then
-						matsX[iy][iz], occsX[iy][iz] = Enum.Material.Sand, 1
+						matsX[iy][iz], occsX[iy][iz] = if yb + RES * 2 > h then fill else Enum.Material.Sand, 1
 						changed = true
 					end
 				elseif yb < h then
 					if m == Enum.Material.Water or m == Enum.Material.Air or SOLID[m] then
-						matsX[iy][iz], occsX[iy][iz] = Enum.Material.Sand, math.clamp((h - yb) / RES, 0.05, 1)
+						matsX[iy][iz], occsX[iy][iz] = fill, math.clamp((h - yb) / RES, 0.05, 1)
 						changed = true
 					end
 				elseif SOLID[m] and yb + RES <= surface then
