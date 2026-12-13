@@ -1639,8 +1639,13 @@ local Config = {
 			Clips = { Idle = 88926675704906, Walk = 78285993926962, Attack = 129007238109958, Sweep = 94526664189383,
 				Hit = 117036950935353, Phase = 92418567773200, Roar = 91827391411034, Weak = 135276921698074,
 				Death = 81045436080406, Suck = 73435830507500 } },
-		OldToot = { Model = 97734142206390, Texture = 127767157121225, Rig = {}, Profile = "OldToot", Width = 18.9,
-			Glow = { "Stack" } },
+		-- remake-toot: the tugboat mimic from Blender (art/blender/scripts/real/oldtoot.py, ranim tug clips), drawn by
+		-- OldToot.client (Config.OLD_TOOT). Old toy tug: Model 97734142206390, Texture 127767157121225.
+		OldToot = { Model = 110821125179349, Texture = 88674441764155, Rig = {}, Profile = "OldToot", Surface = "OldToot",
+			Shadow = true,
+			Clips = { Idle = 114437265426638, Honk = 72555127836440, Toss = 83162613290390, Ram = 107926897990062,
+				WakeRing = 119963472336761, Hit = 71244911892371, Weak = 113400428780259, Roar = 127623265717925,
+				Death = 138561877830456 } },
 		-- remake-bigLid: the pay-chest mimic from Blender (art/blender/scripts/real/biglid.py, ranim chest clips), drawn by
 		-- BigLid.client (Config.BIG_LID.Look). Old toy model (never drawn): 80113548141883 / 94023177225412.
 		-- Big Yellow, the school-bus hermit crab (a/big-yellow): bigyellow.py + bigyellow_fix.py + ranim bus clips
