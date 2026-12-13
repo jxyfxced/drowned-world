@@ -1537,13 +1537,15 @@ local Config = {
 		-- normal map + roughness + AO in a SurfaceAppearance (Surface = Shared.Looks.Dog), eyelids that blink, own
 		-- collar + tag meshes (Plain: shown and coloured per kind by BlenderSkin), tints per kind (Variants), casts a
 		-- shadow. Source art/blender/scripts/real/dog.py. Old toy dog: Model 111029846864381, Texture 118112719138076.
-		Dog = { Model = 118692703876051, Texture = 129132504148043, Rig = { "Dog" }, Profile = "Dog", Surface = "Dog",
+		Dog = { Model = 77024361335247, Texture = 104999832893840, -- realism-7 v2: dark mouth, teeth, dark tongue (rmouth.py; v1 was 118692703876051 / 129132504148043)
+			Rig = { "Dog" }, Profile = "Dog", Surface = "Dog",
 			Variants = { Hound = "Dog_Hound", Pet = "Dog_Pet" }, Plain = { "Collar" }, Shadow = true,
 			-- realism-6: Blender clips (ranim.py) played by BlenderSkin in place of the BoneRig pose
 			Clips = { Idle = 93632224141074, Walk = 98030269729330, Attack = 133825098975573, Hit = 71522948237840, Roar = 120629066598963, Death = 126185447717169 } },
 		-- realism-5: a believable raccoon from Blender (art/blender/scripts/real/coon.py): grizzled fur, black mask,
 		-- ringed tail, hand-like paws, the dog's fur cards. Was 94478271534608 / 128513286123780 (the toy Bandit).
-		Bandit = { Model = 95266123112952, Texture = 106387766848381, Rig = { "Coon", "CoralCoon" }, Profile = "Bandit",
+		Bandit = { Model = 140407639120239, Texture = 121393656807538, -- realism-7 v2: dark mouth, teeth (rmouth.py; v1 was 95266123112952 / 106387766848381)
+			Rig = { "Coon", "CoralCoon" }, Profile = "Bandit",
 			Surface = "Bandit", Shadow = true,
 			Clips = { Idle = 127761943383660, Walk = 76937191440225, Attack = 94722850407569, Hit = 93086852109298, Roar = 139169720512943, Death = 105168413400219 } },
 		BruteCoon = { Model = 101063919426355, Texture = 110560942990523, Rig = { "BruteCoon" }, Profile = "BruteCoon" },
