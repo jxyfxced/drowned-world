@@ -910,7 +910,8 @@ def gull_pose(clip, u):
         qrot("Tail", FWD, 0.12 * math.sin(w + 2.0))
 
 
-FISH = "Fin_L" in HAS and not LEGS and not WINGS  # remake-fin: the bull shark (fin.py)
+FISH = "Fin_L" in HAS and not LEGS and not WINGS and "Lure1" not in HAS  # remake-fin: the bull shark (fin.py)
+GLOW = "Lure1" in HAS and "Tail6" in HAS  # remake-glowjaw: the night hunter eel (glowjaw.py)
 UPV, SIDEV = Vector((0, 0, 1)), Vector((1, 0, 0))
 FCHAIN = [("Head", 0.05, 1), ("Chest", 0.05, 1), ("Spine", 0.07, 1), ("Tail1", 0.13, -1), ("Tail2", 0.22, -1), ("Tail3", 0.34, -1)]
 
@@ -1036,6 +1037,152 @@ def fish_pose(clip, u):
         rot("Jaw", x=0.3)
         fish_fins(0.12)
         fish_root(roll=0.08)
+
+
+# remake-glowjaw: the night hunter (glowjaw.py): Root (up, at the neck), Neck > Head > Jaw / Eye_L / Eye_R / Lure1 >
+# Lure2, Fin_L / Fin_R, Tail1..Tail6 (back). NightHunter.client moves, rears, rolls (Stagger) and knocks the whole look
+# back itself, so these clips only bend the body, open the jaw, turn the head and eyes and swing the lure; no root roll.
+ECHAIN = [("Head", 0.04, 1), ("Neck", 0.06, 1), ("Tail1", 0.09, -1), ("Tail2", 0.13, -1), ("Tail3", 0.17, -1),
+          ("Tail4", 0.21, -1), ("Tail5", 0.25, -1), ("Tail6", 0.3, -1)]
+
+
+def e_wave(w, amp, k=0.75):
+    """the travelling eel wave, head -> tail (+ = that part swings to +X)"""
+    for p, (n, a, sg) in enumerate(ECHAIN):
+        qrot(n, UPV, sg * amp * a * math.sin(w - k * p))
+
+
+def e_pitch(n, ang):
+    """+ = that end tips up (Neck / Head / Jaw point forward, tail bones back)"""
+    qrot(n, SIDEV, -ang if n in ("Head", "Neck", "Jaw") else ang)
+
+
+def e_lure(bob=0.0, dangle=0.0, side=0.0):
+    """bob / dangle > 0 tip the lure forward and down over the mouth; side swings it to +X"""
+    qrot("Lure1", SIDEV, 0.5 * bob + 0.35 * dangle)
+    qrot("Lure2", SIDEV, bob + 0.75 * dangle)
+    qrot("Lure1", Vector((0, -1, 0)), -0.4 * side)
+    qrot("Lure2", Vector((0, -1, 0)), -0.6 * side)
+
+
+def e_eyes(turn=0.0, roll=0.0):
+    """turn > 0: both eyes look forward-left; roll > 0: they look up"""
+    qrot("Eye_L", UPV, turn)
+    qrot("Eye_R", UPV, turn)
+    qrot("Eye_L", Vector((0, -1, 0)), roll)
+    qrot("Eye_R", Vector((0, -1, 0)), -roll)
+
+
+def e_fins(flap):
+    qrot("Fin_L", Vector((0, -1, 0)), flap)
+    qrot("Fin_R", Vector((0, -1, 0)), -flap)
+
+
+def eel_pose(clip, u):
+    """Idle = hovering, slow wave, lure bobbing, eyes searching; Walk = the hunt swim; Tell = the lure turns red: head
+    drawn back, jaw opening wide over the dark mouth, lure dangled in front, a tremble; Attack = the bite (the jaw
+    still wide, then the lunge and the snap shut); Sweep = the tail splash (tail up and slapped down); Taunt = circling
+    you, the lure teasing side to side, head turned toward you; Hit = flinch; Roar = rears and thrashes (a new stage);
+    Weak = stunned (the client rolls it on its side): slack jaw, slow wave; Death = goes limp and sinks."""
+    w = 2 * math.pi * u
+    if clip == "Idle":
+        e_wave(w, 0.9)
+        e_lure(bob=0.12 * math.sin(w * 2), side=0.1 * math.sin(w))
+        e_eyes(turn=0.25 * math.sin(w + 0.7), roll=0.12 * math.sin(w * 2 + 1.1))
+        e_fins(0.15 * math.sin(w * 3))
+        qrot("Head", UPV, 0.08 * math.sin(w + 1.6))
+    elif clip == "Walk":
+        e_wave(w, 1.5)
+        e_lure(bob=0.2 * math.sin(w * 2 + 0.8), dangle=-0.1)
+        e_eyes(turn=0.12 * math.sin(w))
+        e_fins(0.25 * math.sin(w * 2))
+    elif clip == "Tell":
+        a = smooth3(u / 0.35)
+        tr = 0.03 * math.sin(u * 70)
+        e_wave(w * 2, 0.6 * (1 - 0.5 * a))
+        e_pitch("Neck", 0.12 * a)
+        e_pitch("Head", 0.18 * a + tr)
+        rot("Jaw", x=0.95 * a + 0.05 * math.sin(u * 40))
+        e_lure(dangle=0.55 * a, side=0.12 * math.sin(u * 30) * a)
+        e_eyes(turn=0.2 * a, roll=-0.12 * a)
+        e_fins(0.4 * a)
+        e_pitch("Tail1", -0.08 * a)
+        e_pitch("Tail2", -0.1 * a)
+    elif clip == "Attack":
+        hold = 1 - smooth3((u - 0.12) / 0.12)
+        strike = smooth3((u - 0.12) / 0.12) * (1 - smooth3((u - 0.4) / 0.6))
+        e_pitch("Neck", 0.12 * hold - 0.12 * strike)
+        e_pitch("Head", 0.18 * hold - 0.1 * strike)
+        rot("Jaw", x=0.95 * hold - 0.02 * strike)
+        e_lure(dangle=0.55 * hold - 0.3 * strike)
+        e_wave(w * 1.5, 1.4 * strike + 0.4)
+        e_fins(0.4 * hold - 0.3 * strike)
+        e_eyes(roll=-0.15 * strike)
+    elif clip == "Sweep":
+        wind = smooth3(u / 0.45)
+        strike = smooth3((u - 0.45) / 0.15)
+        rec = smooth3((u - 0.6) / 0.4)
+        k = (wind - 1.6 * strike) * (1 - rec)
+        for n, a in (("Tail3", 0.25), ("Tail4", 0.35), ("Tail5", 0.45), ("Tail6", 0.5)):
+            e_pitch(n, a * k)  # tail up out of the water, then slapped down
+        for n, a in (("Tail1", 0.15), ("Tail2", 0.2)):
+            qrot(n, UPV, -a * (wind - strike) * (1 - rec))
+        e_pitch("Head", -0.08 * wind * (1 - rec))
+        rot("Jaw", x=0.3 * wind * (1 - rec))
+        e_lure(bob=0.3 * strike * (1 - rec))
+    elif clip == "Taunt":
+        e_wave(w, 1.0)
+        e_lure(side=0.6 * math.sin(w * 2), bob=0.15 * abs(math.sin(w * 2)))
+        qrot("Neck", UPV, 0.18)
+        qrot("Head", UPV, 0.22 + 0.06 * math.sin(w * 2))
+        e_eyes(turn=0.35)
+        rot("Jaw", x=0.25 + 0.1 * math.sin(w * 2))
+    elif clip == "Hit":
+        k = math.sin(min(1, u / 0.3) * math.pi) * (1 - u)
+        e_pitch("Head", 0.3 * k)
+        e_pitch("Neck", 0.15 * k)
+        qrot("Head", UPV, 0.25 * k)
+        rot("Jaw", x=0.45 * k)
+        for i, n in enumerate(("Tail2", "Tail3", "Tail4", "Tail5")):
+            qrot(n, UPV, 0.15 * (i + 1) * k)
+        e_lure(bob=-0.4 * k, side=0.3 * k)
+        e_eyes(roll=0.2 * k)
+        e_fins(0.5 * k)
+    elif clip == "Roar":
+        a = smooth3(u / 0.25) * (1 - smooth3((u - 0.8) / 0.2))
+        e_pitch("Neck", 0.25 * a)
+        e_pitch("Head", 0.3 * a)
+        qrot("Head", UPV, 0.12 * math.sin(u * 45) * a)
+        rot("Jaw", x=1.05 * a)
+        e_wave(w * 4, 2.0 * a)
+        e_lure(bob=-0.3 * a + 0.2 * math.sin(u * 50) * a, side=0.3 * math.sin(u * 37) * a)
+        e_eyes(roll=0.2 * a)
+        e_fins(0.5 * a)
+    elif clip == "Weak":
+        k = smooth3(u / 0.15)
+        rot("Jaw", x=0.4 * k + 0.05 * math.sin(w * 3))
+        e_wave(w, 0.45)
+        e_pitch("Head", -0.08 * k)
+        e_lure(dangle=0.7 * k + 0.08 * math.sin(w * 2), side=0.25 * math.sin(w))
+        e_eyes(turn=0.4 * math.sin(w * 2), roll=0.3 * math.sin(w * 3))  # dizzy: the eyes roll
+        e_fins(0.2 * math.sin(w * 2))
+    elif clip == "Death":
+        e = smooth3(u / 0.6)
+        rot("Jaw", x=0.45 * e)
+        e_wave(w * 2, 0.8 * (1 - e) + 0.1)
+        e_pitch("Head", -0.12 * e)
+        for n in ("Tail3", "Tail4", "Tail5", "Tail6"):
+            e_pitch(n, -0.08 * e)
+        e_lure(dangle=0.9 * e)
+        e_fins(-0.3 * e)
+    elif clip == "Showcase":
+        e_wave(1.2, 1.4)
+        e_pitch("Head", 0.08)
+        qrot("Head", UPV, 0.18)
+        rot("Jaw", x=0.45)
+        e_lure(dangle=0.25, side=0.1)
+        e_eyes(turn=0.3)
+        e_fins(0.2)
 
 
 # remake-neon: the moon jelly (neon.py): Head = the bell, Rim_0..7 = the bell margin, Tent<k>_1..3 = tentacles (k * 45
@@ -1608,6 +1755,11 @@ def pose(clip, t, T):
         if clip not in ("Showcase", "Sleep"):
             life(clip, t / T)
         return
+    if GLOW:
+        eel_pose(clip, t / T)
+        if clip not in ("Showcase", "Death"):
+            life(clip, t / T)
+        return
     if FISH:
         fish_pose(clip, t / T)
         if clip != "Showcase":
@@ -1779,6 +1931,9 @@ if BUS:
 if SHELLBACK:
     CLIPS["Taunt"] = (1.6, False)
     CLIPS["Wave"] = (1.4, False)
+if GLOW:  # remake-glowjaw: NightHunter.client states (Hunt / Circle / Tell / bite / Splash / Roar / Stagger / hit)
+    CLIPS = {"Idle": (3.0, True), "Walk": (1.2, True), "Tell": (1.0, True), "Attack": (0.9, False), "Sweep": (1.2, False),
+             "Taunt": (1.6, True), "Hit": (0.5, False), "Roar": (1.6, False), "Weak": (3.0, True), "Death": (2.4, False)}
 if FISH:
     CLIPS["Walk"] = (1.0, True)
     CLIPS["Thrash"] = (0.8, True)
@@ -1896,6 +2051,10 @@ if MODE == "showcase":  # v2 renders: <name>_pose.png (living pose) and <name>_m
         c = arm.matrix_world @ Vector((0, -0.3, 3.5))
         rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c), 1.3, direction=(-0.3, -0.92, 0.15), size=900)
         sys.exit(0)
+    if GLOW:  # the wide jaw dropped over the dark mouth, from the front and a little to the side
+        c = arm.matrix_world @ Vector((0, -9.2, 1.75))
+        rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c), 7.5, direction=(-0.5, -0.85, 0.12), size=900)
+        sys.exit(0)
     if SHELLBACK:  # the mouth plates swung open over the dark mouth, from the front and a little below
         c = arm.matrix_world @ pb["Mouth"].head
         rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c + Vector((0, -0.02, 0.05))), size * 0.32,
@@ -1908,6 +2067,7 @@ if MODE == "preview":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import rlib
     shots = (("Fly", 0.0), ("Fly", 0.25), ("Fly", 0.5), ("Fly", 0.75), ("Glide", 0.3)) if GULL else \
+        (("Tell", 0.6), ("Sweep", 0.4), ("Taunt", 0.25), ("Roar", 0.4), ("Walk", 0.25)) if GLOW else \
         (("Attack", 0.4), ("Weak", 0.5), ("Death", 1.0), ("Phase", 0.5))
     for clip, fr in shots:
         act, n = made[clip]

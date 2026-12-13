@@ -1,0 +1,187 @@
+{
+ "name": "Glowjaw",
+ "version": "remake-glowjaw",
+ "meshes": {
+  "Glowjaw": 16698
+ },
+ "tris_total": 16698,
+ "max_influences": 3,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    2.0,
+    -4.0
+   ]
+  },
+  {
+   "name": "Neck",
+   "parent": "Root",
+   "head": [
+    0.0,
+    2.05,
+    -4.0
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Neck",
+   "head": [
+    0.0,
+    2.0,
+    -6.0
+   ]
+  },
+  {
+   "name": "Jaw",
+   "parent": "Head",
+   "head": [
+    0.0,
+    1.5,
+    -6.6
+   ]
+  },
+  {
+   "name": "Eye_L",
+   "parent": "Head",
+   "head": [
+    -1.361,
+    2.933,
+    -8.35
+   ]
+  },
+  {
+   "name": "Eye_R",
+   "parent": "Head",
+   "head": [
+    1.361,
+    2.933,
+    -8.35
+   ]
+  },
+  {
+   "name": "Lure1",
+   "parent": "Head",
+   "head": [
+    0.0,
+    4.1,
+    -7.95
+   ]
+  },
+  {
+   "name": "Lure2",
+   "parent": "Lure1",
+   "head": [
+    0.0,
+    5.3,
+    -9.0
+   ]
+  },
+  {
+   "name": "Fin_L",
+   "parent": "Neck",
+   "head": [
+    -1.1,
+    1.42,
+    -5.2
+   ]
+  },
+  {
+   "name": "Fin_R",
+   "parent": "Neck",
+   "head": [
+    1.1,
+    1.42,
+    -5.2
+   ]
+  },
+  {
+   "name": "Tail1",
+   "parent": "Root",
+   "head": [
+    0.0,
+    2.05,
+    -4.0
+   ]
+  },
+  {
+   "name": "Tail2",
+   "parent": "Tail1",
+   "head": [
+    0.0,
+    2.0,
+    -1.0
+   ]
+  },
+  {
+   "name": "Tail3",
+   "parent": "Tail2",
+   "head": [
+    0.0,
+    2.0,
+    2.0
+   ]
+  },
+  {
+   "name": "Tail4",
+   "parent": "Tail3",
+   "head": [
+    0.0,
+    2.0,
+    4.6
+   ]
+  },
+  {
+   "name": "Tail5",
+   "parent": "Tail4",
+   "head": [
+    0.0,
+    2.0,
+    6.9
+   ]
+  },
+  {
+   "name": "Tail6",
+   "parent": "Tail5",
+   "head": [
+    0.0,
+    2.0,
+    8.7
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "parts": 0.2,
+  "remesh": 2.8,
+  "paint": 12.0,
+  "rig": 14.5,
+  "uv": 16.5,
+  "bake Glowjaw_Normal_full.png": 59.8,
+  "bake Glowjaw_AO_full.png": 323.4,
+  "bake Glowjaw_Col_full.png": 442.4,
+  "bake Glowjaw_Rough_full.png": 614.3,
+  "maps": 617.8,
+  "export Glowjaw.fbx": 619.0
+ },
+ "script": "art/blender/scripts/real/glowjaw.py (+ rlib.py, rdetail.py, rmouth.py)",
+ "unweighted_verts": 0,
+ "texture": 1024,
+ "size_studs": [
+  4.65,
+  21.22,
+  5.15
+ ],
+ "bulb_center": [
+  0.0,
+  4.45,
+  -10.65
+ ],
+ "head_center": [
+  0.0,
+  2.0,
+  -8.0
+ ]
+}

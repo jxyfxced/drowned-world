@@ -51,6 +51,8 @@ CFG = {
                              Rough="../real2/Iguana_Rough.png"), teeth=(6, 0.14)),
     # remake-fin: the bull shark (fin.py); its teeth are built in, the underslung jaw is a separate piece
     "Fin": dict(maps=dict(Color="Fin_Color.png", Normal="Fin_Normal.png", Rough="Fin_Rough.png"), dark_matte=0.85),
+    # remake-glowjaw: the night hunter eel (glowjaw.py); needle teeth built in, the wide lower jaw a separate piece
+    "Glowjaw": dict(maps=dict(Color="Glowjaw_Color.png", Normal="Glowjaw_Normal.png", Rough="Glowjaw_Rough.png"), dark_matte=0.85),
 }[NAME]
 TEETH =(236, 228, 204)  # ivory, never pure white
 MOUTH = (14, 9, 10)  # sRGB: near-black, a touch warm

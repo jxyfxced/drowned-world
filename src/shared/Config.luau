@@ -1451,6 +1451,14 @@ local Config = {
 	-- Glowjaw's body segments (polish pass 2026-12-11): a navy eel-body mesh with glowing cyan dots instead of plain
 	-- balls. Same 7 segments, one reused mesh. Mesh "" = the old balls.
 	NIGHT_HUNTER_BODY = { Mesh = "rbxassetid://91798933238555", Texture = "rbxassetid://92114411594072" },
+	-- remake-glowjaw (2026-12-13): the realistic rigged Blender Glowjaw (art/blender/scripts/real/glowjaw.py + rmouth.py,
+	-- ranim eel clips), drawn by NightHunter.client and the opening glimpse through GlowjawLook in place of the head and
+	-- body meshes above (they stay as the fallback until it loads). Model = BLENDER_MODELS key; Length = nose to tail
+	-- tip in studs; ModelLength = the Blender length (glowjaw.py, GlowjawReal.json); BulbFromRoot = the lure's bulb from
+	-- the Root bone (Roblox axes, Blender units); BulbSize = the glowing ball over it (Blender units); LightK = the lure
+	-- light's brightness on the new skin (lower = less wash-out on the head). Model = nil: the old look.
+	NIGHT_HUNTER_LOOK = { Model = "Glowjaw" :: string?, Length = 20, ModelLength = 21.22, BulbFromRoot = Vector3.new(0, 0.45, -6.65),
+		BulbSize = 0.95, LightK = 1 },
 	-- BoneRig (src/client/BoneRig.luau, 2026-12-11): poses the real bones of Blender-rigged skinned creatures
 	-- (art/blender/*.json) on each client. Looks only; the server still moves the creature and decides everything.
 	BONE_RIG = {

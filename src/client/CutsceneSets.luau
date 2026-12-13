@@ -1724,7 +1724,25 @@ builders.Raft = function(c)
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness = GJ.LureColor, 24, 6
 		light.Parent = lure
+		-- remake-glowjaw: the realistic Blender eel (GlowjawLook) swims past instead of the head mesh and body balls,
+		-- when it has loaded; else the old pieces
+		local GlowjawLook = require(script.Parent:WaitForChild("GlowjawLook")) :: any
+		local LOOK = (Config :: any).NIGHT_HUNTER_LOOK
+		local anchor = part(c, V(1, 1, 1), CFrame.new(), navy)
+		anchor.Transparency, anchor.CanQuery, anchor.CastShadow = 1, false, false
+		anchor.Parent = m
+		local gj = if LOOK then GlowjawLook.Attach(anchor, LOOK.Length) else nil
+		if gj then
+			head.Transparency = 1
+			for _, sg in segs do
+				sg.Transparency = 1
+			end
+			lure.Size = Vector3.one * math.max(GJ.LureSize * 0.6, LOOK.BulbSize * gj.scale)
+		end
 		m.Parent = c.folder
+		if gj then
+			require(script.Parent:WaitForChild("BlenderSkin")).Play(gj.skin, "Walk", true)
+		end
 		-- the path, in stage space: across the open water between your raft and Lou's boat, where your eyes are turning
 		-- (so the raft's fire and rails never hide it)
 		local boatFlat = V(pos.Value.X, 0, pos.Value.Z)
@@ -1758,6 +1776,13 @@ builders.Raft = function(c)
 				sg.CFrame = at(k - i * step)
 			end
 			lure.CFrame = hcf * CFrame.new(0, 2.6, -1.8)
+			if gj then
+				anchor.CFrame = GlowjawLook.AnchorCF(gj, hcf)
+				local bcf = GlowjawLook.BulbCF(gj)
+				if bcf then
+					lure.CFrame = bcf
+				end
+			end
 			local fade = 1 - sink
 			lure.Transparency = 1 - fade * (0.75 + math.sin(e * 12) * 0.25)
 			light.Brightness = 6 * fade

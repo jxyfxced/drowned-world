@@ -32,7 +32,7 @@ local BELLY = Color3.fromRGB(90, 110, 140)
 local LURE_HUNT = Color3.fromRGB(255, 230, 120)
 local LURE_TELL = Color3.fromRGB(255, 60, 50)
 
-type Look = { model: Model, head: BasePart, jaw: BasePart, segs: { BasePart }, trail: { Vector3 }, stalk: BasePart, lure: BasePart, light: PointLight, bar: Frame, gui: BillboardGui }
+type Look = { model: Model, head: BasePart, jaw: BasePart, segs: { BasePart }, trail: { Vector3 }, stalk: BasePart, lure: BasePart, light: PointLight, bar: Frame, gui: BillboardGui, anchor: BasePart }
 local views: { [BasePart]: Look } = {}
 
 local function part(m: Model, size: Vector3, color: Color3, mat: Enum.Material?, shape: Enum.PartType?): Part
@@ -159,12 +159,16 @@ local function build(src: BasePart): Look
 	bar.Parent = back
 	Instance.new("UICorner", bar).CornerRadius = UDim.new(0.5, 0)
 	gui.Parent = head
+	-- remake-glowjaw: the Blender skin (GlowjawLook) is welded to this invisible anchor, moved under the head each frame
+	local anchor = part(m, Vector3.new(1, 1, 1), BODY)
+	anchor.Name = "SkinAnchor"
+	anchor.Transparency = 1
 	m.Parent = looks
 	local trail = {}
 	for i = 1, SEGMENTS + 1 do
 		trail[i] = src.Position
 	end
-	return { model = m, head = head, jaw = jaw, segs = segs, trail = trail, stalk = stalk, lure = lure, light = light, bar = bar, gui = gui }
+	return { model = m, head = head, jaw = jaw, segs = segs, trail = trail, stalk = stalk, lure = lure, light = light, bar = bar, gui = gui, anchor = anchor }
 end
 
 local gui = Instance.new("ScreenGui")
@@ -381,6 +385,77 @@ local function rigOf(v: Look, vv: any): JointRig.Rig?
 	return rig
 end
 
+-- remake-glowjaw (2026-12-13): the realistic rigged Blender eel (Config.NIGHT_HUNTER_LOOK, GlowjawLook) in place of the
+-- head mesh, jointed head and body balls; tried once a second until BlenderModels has it (never loaded = the old look).
+-- Its clips follow the fight: Idle / Walk (hunting), Taunt (circling you, lure teasing), Tell (lure red, jaw wide),
+-- Attack (the bite / lunge), Sweep (the tail splash), Hit, Roar (a new stage), Weak (stunned; this script rolls it).
+local GlowjawLook = require(script.Parent:WaitForChild("GlowjawLook"))
+local BlenderSkin = require(script.Parent:WaitForChild("BlenderSkin"))
+local LOOK = (Config :: any).NIGHT_HUNTER_LOOK
+local function trySkin(v: Look, vv: any)
+	if vv.gj or not LOOK or os.clock() < (vv.gjTry or 0) then
+		return
+	end
+	vv.gjTry = os.clock() + 1
+	v.anchor.CFrame = v.head.CFrame
+	local gj = GlowjawLook.Attach(v.anchor, LOOK.Length)
+	if not gj then
+		return
+	end
+	vv.gj = gj
+	if vv.rig then -- a jointed head built before the skin loaded
+		vv.rig.model:Destroy()
+		vv.rig = nil
+	end
+	vv.noRig = true
+	for _, d in v.model:GetChildren() do
+		if d:IsA("BasePart") and d ~= v.lure and d ~= v.anchor then
+			d.Transparency = 1
+		end
+	end
+	v.lure.Size = Vector3.one * LOOK.BulbSize * gj.scale
+	vv.clip = nil
+end
+
+-- the clip for this frame (BlenderSkin.Play: a one-shot plays through before Idle / Walk take over again)
+local function skinClip(vv: any, state: any, t: number, since: number, move: any)
+	local skin = vv.gj.skin
+	if not skin.clips then
+		return
+	end
+	local want, restart = "Idle", false
+	local hurtFresh = vv.hurtAt and t - vv.hurtAt < 0.45
+	if state == "Stagger" then
+		want = "Weak"
+	elseif state == "Roar" then
+		want = "Roar"
+	elseif since < 0.6 then
+		want = if move == "Splash" then "Sweep" else "Attack"
+		restart = vv.clipBite ~= vv.biteAt
+		vv.clipBite = vv.biteAt
+	elseif hurtFresh then
+		want = "Hit"
+		restart = vv.clipHurt ~= vv.hurtAt
+		vv.clipHurt = vv.hurtAt
+	elseif state == "Tell" then
+		want = "Tell"
+	elseif state == "Circle" then
+		want = "Taunt"
+	elseif (vv.skinSpeed or 0) > 6 then
+		want = "Walk"
+	end
+	if want ~= vv.clip or restart then
+		vv.clip = want
+		BlenderSkin.Play(skin, want, restart or want == "Roar" or want == "Weak" or want == "Tell" or want == "Taunt")
+		local tr = skin.clips[want]
+		if want == "Sweep" and restart and tr then
+			tr.TimePosition = 0.45 * tr.Length -- the slap lands now (the wind-up was the server's tell)
+		end
+	else
+		BlenderSkin.Play(skin, want, false)
+	end
+end
+
 local wasNear = false
 local t = 0
 RunService.RenderStepped:Connect(function(dt)
@@ -439,7 +514,9 @@ RunService.RenderStepped:Connect(function(dt)
 		if not vv.phase then
 			vv.phase = math.random() * 6
 		end
-		local sway = if lively then math.sin(t * 2.6 + vv.phase) else 0
+		trySkin(v, vv)
+		-- (the skin swims with its own body wave, so only the old look sways its head)
+		local sway = if lively and not vv.gj then math.sin(t * 2.6 + vv.phase) else 0
 		local cf = CFrame.new(base.Position + Vector3.new(0, bob, 0)) * base.Rotation
 			* CFrame.new(sway * 0.5, 0, 0) * CFrame.Angles(0, sway * math.rad(LIFE.Sway), math.rad(4) * sway)
 		local hurt = if vv.hurtAt and lively then (t - vv.hurtAt) / LIFE.Seconds else 1
@@ -524,7 +601,25 @@ RunService.RenderStepped:Connect(function(dt)
 		v.lure.Color = col
 		v.light.Color = col
 		v.light.Brightness = if tell then 5 + math.sin(t * 25) * 2 else 3
-		local rig = rigOf(v, vv)
+		local gj = vv.gj
+		if gj then
+			local acf = GlowjawLook.AnchorCF(gj, cf)
+			local lastA: Vector3 = vv.skinLast or acf.Position
+			vv.skinLast = acf.Position
+			vv.skinSpeed = (vv.skinSpeed or 0) + ((acf.Position - lastA).Magnitude / math.max(dt, 1 / 240) - (vv.skinSpeed or 0)) * math.min(1, dt * 6)
+			v.anchor.CFrame = acf
+			if lively then
+				skinClip(vv, state, t, since, src:GetAttribute("Move"))
+			end
+			local bcf = GlowjawLook.BulbCF(gj)
+			if bcf then
+				v.lure.CFrame = bcf
+			end
+			-- a softer light than the old ball's: a strong one right over the head washes the new skin out
+			v.light.Brightness = (if tell then 2.6 + math.sin(t * 25) * 0.8 else 1.4) * LOOK.LightK
+			v.light.Range = 18
+		end
+		local rig = if gj then nil else rigOf(v, vv)
 		if rig then
 			local root = cf * CFrame.new(Config.NIGHT_HUNTER_HEAD.Offset)
 			local last: Vector3 = vv.rigLast or root.Position
@@ -547,8 +642,10 @@ RunService.RenderStepped:Connect(function(dt)
 				v.lure.CFrame = lcf * CFrame.new(0, lsize.Y * 0.42, -lsize.Z * 0.2)
 			end
 		end
-		-- Body trail.
-		if (v.trail[1] - cf.Position).Magnitude > GAP * 0.5 then
+		-- Body trail (the old look only).
+		if gj then
+			-- (nothing: the skin's body follows its own bones)
+		elseif (v.trail[1] - cf.Position).Magnitude > GAP * 0.5 then
 			table.insert(v.trail, 1, cf.Position)
 			v.trail[SEGMENTS + 2] = nil
 		end
