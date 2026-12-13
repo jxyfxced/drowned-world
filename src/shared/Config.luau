@@ -5188,7 +5188,10 @@ local Config = {
 	-- A kind missing here falls back to BIRD_LOOKS below.
 	BIRD_RIG = {
 		-- realism-1: the Blender herring gull (BLENDER_MODELS.Gull, 4.5-stud span); FallbackScale/Color if it never loads
-		Gull = { Blender = "Gull", Scale = 1, Span = 4.5, FallbackScale = 0.4, Color = Color3.fromRGB(246, 248, 252) },
+		Gull = { Blender = "Gull", Scale = 1, Span = 4.5, FallbackScale = 0.4, Color = Color3.fromRGB(246, 248, 252),
+			-- realism-7 Blender clips (ranim.py gull mode): Fly = one wing beat, scrubbed by BirdRig.Pose from its flap value
+			-- (wrist folds on the upstroke); Glide = shallow V, head looks round; blended by how hard it flaps
+			Clips = { Fly = 81140859585774, Glide = 105509608008454 } },
 		Cormorant = { Scale = 0.42, Tint = Color3.fromRGB(90, 190, 180) },
 		Pelican = { Scale = 0.55, Tint = Color3.fromRGB(255, 225, 170) },
 	} :: { [string]: any },

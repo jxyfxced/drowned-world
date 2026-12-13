@@ -347,7 +347,7 @@ RunService.RenderStepped:Connect(function()
 			end
 			-- sitting: a little higher, so the head and hat don't hide it, wings held up with a slow balancing wobble
 			rig.model:PivotTo(if seated then pose * CFrame.new(0.35, 0.55, 0) else pose)
-			BirdRig.Pose(rig, wing)
+			BirdRig.Pose(rig, wing, true) -- its own head turns and sitting wings: no Blender clips
 			if head then
 				local hp = head.TransformedWorldCFrame
 				local yaw = pose - pose.Position

@@ -135,8 +135,33 @@ local function buildBlender(look: any): Rig?
 	local tail = bone("Tail")
 	local handAx = { hands[1].WorldCFrame:VectorToObjectSpace(fwd), hands[2].WorldCFrame:VectorToObjectSpace(fwd) }
 	local tailAx = tail and tail.WorldCFrame:VectorToObjectSpace(p.CFrame.RightVector) or nil
+	-- realism-7: Blender clips (look.Clips: Fly = one wing beat, Glide). Pose scrubs Fly from the flap value and blends
+	-- Glide in when the beat gets small; until a clip has loaded, the turns above are used.
+	local fly, glide
+	if look.Clips and look.Clips.Fly then
+		local ac = Instance.new("AnimationController")
+		ac.Parent = m
+		local an = Instance.new("Animator")
+		an.Parent = ac
+		local function load(id: number?): AnimationTrack?
+			if not id then
+				return nil
+			end
+			local a = Instance.new("Animation")
+			a.AnimationId = "rbxassetid://" .. tostring(id)
+			local ok, tr = pcall(function()
+				return an:LoadAnimation(a)
+			end)
+			if ok and tr then
+				tr.Looped = true
+				return tr
+			end
+			return nil
+		end
+		fly, glide = load(look.Clips.Fly), load(look.Clips.Glide)
+	end
 	return { model = m, body = p, clav = clav, lower = lower, tail = tail, axis = axis, sign = sign, hands = hands,
-		handAx = handAx, tailAx = tailAx, lag = 0 }
+		handAx = handAx, tailAx = tailAx, lag = 0, fly = fly, glide = glide }
 end
 
 function BirdRig.Build(kind: string): Rig?
@@ -184,7 +209,44 @@ function BirdRig.Build(kind: string): Rig?
 end
 
 -- flap -1..1: + = wings down, - = wings up. The forearm trails a little so the wing bends like a real one.
-function BirdRig.Pose(rig: Rig, flap: number)
+-- noClips: the pet gull (PetLook turns its own head and holds its wings while it sits): the turns only, no clips.
+function BirdRig.Pose(rig: Rig, flap: number, noClips: boolean?)
+	local r0 = rig :: any
+	local fly: AnimationTrack? = r0.fly
+	if fly and noClips and fly.IsPlaying then
+		fly:Stop(0)
+		if r0.glide then
+			r0.glide:Stop(0)
+		end
+	end
+	if fly and not noClips and fly.Length > 0 and rig.model.Parent then
+		-- the clip's own beat: f = sin(2 pi u), + = wings down. The flap's recent range gives the beat's middle and size,
+		-- its direction says which half of the beat it is in.
+		r0.hi = math.max(flap, (r0.hi or flap) - 0.01)
+		r0.lo = math.min(flap, (r0.lo or flap) + 0.01)
+		local amp = (r0.hi - r0.lo) / 2
+		local s = if amp > 0.04 then math.clamp((flap - (r0.hi + r0.lo) / 2) / amp, -1, 1) else 0
+		local rising = flap >= (r0.last or flap)
+		r0.last = flap
+		local th = math.asin(s)
+		if not rising then
+			th = math.pi - th
+		end
+		local glide: AnimationTrack? = r0.glide
+		if not fly.IsPlaying then
+			fly:Play(0, 1, 0)
+			if glide then
+				glide:Play(0, 0.01, 1)
+			end
+		end
+		fly.TimePosition = ((th / (2 * math.pi)) % 1) * fly.Length
+		local wgt = math.clamp(amp / 0.45, 0, 1)
+		fly:AdjustWeight(math.max(wgt, 0.01), 0)
+		if glide then
+			glide:AdjustWeight(math.max(1 - wgt, 0.01), 0)
+		end
+		return
+	end
 	local a = flap * 0.75
 	local ax, sg = rig.axis, rig.sign
 	if ax and sg then
