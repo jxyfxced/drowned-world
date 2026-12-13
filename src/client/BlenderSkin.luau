@@ -261,6 +261,25 @@ function BlenderSkin.Drive(skin: Skin, state: string, t: number, params: any, ro
 	if not rig and not skin.clips then
 		return
 	end
+	-- remake-shellback: the caller picks the clip itself (params.clip, a new params.clipKey restarts it, clipSpeed times
+	-- the strike to the server's); a one-shot that ended while the key is unchanged breathes on in Idle.
+	local tracks = skin.clips
+	local want = params.clip
+	if tracks and want and tracks[want] then
+		local key = params.clipKey or want
+		local tr = tracks[want]
+		local s = skin :: any
+		if key ~= s.clipKey then
+			s.clipKey = key
+			s.clipDone = false
+			playClip(skin, want, not tr.Looped or want ~= skin.clipNow)
+			tr:AdjustSpeed(params.clipSpeed or 1)
+		elseif not s.clipDone and not tr.Looped and want ~= "Death" and tr.Length > 0 and not tr.IsPlaying then
+			s.clipDone = true
+			playClip(skin, "Idle", true)
+		end
+		return
+	end
 	local attackTime = if rig then rig.params.AttackTime else 0.6
 	local attackAt = params.attackAt
 	local hitAt = params.hitAt

@@ -1,0 +1,330 @@
+{
+ "name": "Shellback",
+ "version": "remake-shellback",
+ "meshes": {
+  "Shellback": 14412
+ },
+ "tris_total": 14412,
+ "max_influences": 2,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Body",
+   "parent": "Root",
+   "head": [
+    0.0,
+    0.55,
+    -0.05
+   ]
+  },
+  {
+   "name": "EyeStalk_L",
+   "parent": "Body",
+   "head": [
+    -0.15,
+    0.7,
+    -0.55
+   ]
+  },
+  {
+   "name": "EyeStalk_R",
+   "parent": "Body",
+   "head": [
+    0.15,
+    0.7,
+    -0.55
+   ]
+  },
+  {
+   "name": "Antenna_L",
+   "parent": "Body",
+   "head": [
+    -0.1,
+    0.71,
+    -0.78
+   ]
+  },
+  {
+   "name": "Antenna_R",
+   "parent": "Body",
+   "head": [
+    0.1,
+    0.71,
+    -0.78
+   ]
+  },
+  {
+   "name": "Mouth",
+   "parent": "Body",
+   "head": [
+    0.0,
+    0.585,
+    -0.56
+   ]
+  },
+  {
+   "name": "Mouth_L",
+   "parent": "Body",
+   "head": [
+    -0.17,
+    0.585,
+    -0.69
+   ]
+  },
+  {
+   "name": "Mouth_R",
+   "parent": "Body",
+   "head": [
+    0.17,
+    0.585,
+    -0.69
+   ]
+  },
+  {
+   "name": "Claw_L_Upper",
+   "parent": "Body",
+   "head": [
+    -0.5,
+    0.56,
+    -0.45
+   ]
+  },
+  {
+   "name": "Claw_L_Hand",
+   "parent": "Claw_L_Upper",
+   "head": [
+    -0.781,
+    0.59,
+    -0.561
+   ]
+  },
+  {
+   "name": "Claw_L_Pincer",
+   "parent": "Claw_L_Hand",
+   "head": [
+    -0.559,
+    0.652,
+    -0.847
+   ]
+  },
+  {
+   "name": "Claw_R_Upper",
+   "parent": "Body",
+   "head": [
+    0.5,
+    0.56,
+    -0.45
+   ]
+  },
+  {
+   "name": "Claw_R_Hand",
+   "parent": "Claw_R_Upper",
+   "head": [
+    0.88,
+    0.6,
+    -0.6
+   ]
+  },
+  {
+   "name": "Claw_R_Pincer",
+   "parent": "Claw_R_Hand",
+   "head": [
+    0.58,
+    0.685,
+    -0.99
+   ]
+  },
+  {
+   "name": "Leg_L1_Upper",
+   "parent": "Body",
+   "head": [
+    -0.67,
+    0.628,
+    -0.321
+   ]
+  },
+  {
+   "name": "Leg_L1_Lower",
+   "parent": "Leg_L1_Upper",
+   "head": [
+    -1.0,
+    0.86,
+    -0.384
+   ]
+  },
+  {
+   "name": "Leg_L2_Upper",
+   "parent": "Body",
+   "head": [
+    -0.67,
+    0.628,
+    -0.086
+   ]
+  },
+  {
+   "name": "Leg_L2_Lower",
+   "parent": "Leg_L2_Upper",
+   "head": [
+    -1.0,
+    0.86,
+    -0.105
+   ]
+  },
+  {
+   "name": "Leg_L3_Upper",
+   "parent": "Body",
+   "head": [
+    -0.67,
+    0.628,
+    0.149
+   ]
+  },
+  {
+   "name": "Leg_L3_Lower",
+   "parent": "Leg_L3_Upper",
+   "head": [
+    -1.0,
+    0.86,
+    0.175
+   ]
+  },
+  {
+   "name": "Leg_L4_Upper",
+   "parent": "Body",
+   "head": [
+    -0.67,
+    0.628,
+    0.366
+   ]
+  },
+  {
+   "name": "Leg_L4_Lower",
+   "parent": "Leg_L4_Upper",
+   "head": [
+    -1.0,
+    0.86,
+    0.445
+   ]
+  },
+  {
+   "name": "Leg_R1_Upper",
+   "parent": "Body",
+   "head": [
+    0.67,
+    0.628,
+    -0.321
+   ]
+  },
+  {
+   "name": "Leg_R1_Lower",
+   "parent": "Leg_R1_Upper",
+   "head": [
+    1.0,
+    0.86,
+    -0.384
+   ]
+  },
+  {
+   "name": "Leg_R2_Upper",
+   "parent": "Body",
+   "head": [
+    0.67,
+    0.628,
+    -0.086
+   ]
+  },
+  {
+   "name": "Leg_R2_Lower",
+   "parent": "Leg_R2_Upper",
+   "head": [
+    1.0,
+    0.86,
+    -0.105
+   ]
+  },
+  {
+   "name": "Leg_R3_Upper",
+   "parent": "Body",
+   "head": [
+    0.67,
+    0.628,
+    0.149
+   ]
+  },
+  {
+   "name": "Leg_R3_Lower",
+   "parent": "Leg_R3_Upper",
+   "head": [
+    1.0,
+    0.86,
+    0.175
+   ]
+  },
+  {
+   "name": "Leg_R4_Upper",
+   "parent": "Body",
+   "head": [
+    0.67,
+    0.628,
+    0.366
+   ]
+  },
+  {
+   "name": "Leg_R4_Lower",
+   "parent": "Leg_R4_Upper",
+   "head": [
+    1.0,
+    0.86,
+    0.445
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "parts": 0.5,
+  "shell": 1.5,
+  "paint": 12.3,
+  "rig": 17.8,
+  "uv": 21.7,
+  "bake Shellback_Normal_full.png": 133.1,
+  "bake Shellback_AO_full.png": 538.0,
+  "bake Shellback_Col_full.png": 714.9,
+  "bake Shellback_Rough_full.png": 880.3,
+  "maps": 881.5,
+  "export Shellback.fbx": 882.0
+ },
+ "script": "art/blender/scripts/real/shellback.py (+ rlib.py, rdetail.py)",
+ "unweighted_verts": 0,
+ "texture": 1024,
+ "size_studs": [
+  2.671,
+  1.833,
+  1.362
+ ],
+ "lamp_left_fbx": [
+  -0.35,
+  0.991,
+  -0.733
+ ],
+ "eye_stalk_tips": {
+  "L": [
+   -0.435,
+   1.291,
+   -0.687
+  ],
+  "R": [
+   0.435,
+   1.291,
+   -0.687
+  ]
+ },
+ "box": "CrabBodyHD box 90x48x65 studs at 1/33.3: x +-1.35, y -1.10..0.85, z 0..1.44; front -Z"
+}

@@ -147,6 +147,196 @@ def crab_pose(clip, u):
             rot(n, x=0.5 * fall)
 
 
+SHELLBACK = "Mouth_L" in HAS and bool(CLAWS)  # remake-shellback: the scoreboard crab (shellback.py)
+SX, SY, SZ = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+
+
+def s_side(n):
+    return 1 if "_L" in n else -1
+
+
+def s_claw(side, raise_=0.0, inward=0.0, wrist=0.0, open_=0.0):
+    """raise_ = the whole claw up (front up), inward = swung in toward the middle, wrist = the hand tipped up,
+    open_ = the moving finger (on top) lifted open. Armature-space turns (checked in the previews)."""
+    L = 1 if side == "L" else -1
+    qrot("Claw_%s_Upper" % side, SX, -raise_)
+    qrot("Claw_%s_Upper" % side, SZ, -inward * L)
+    qrot("Claw_%s_Hand" % side, SX, -wrist)
+    qrot("Claw_%s_Pincer" % side, SX, -open_)
+
+
+def s_mouth(open_=0.0, chew=0.0):
+    """the two mouth plates swing forward like doors (0 = shut, 1 = wide), the mandibles inside chew"""
+    qrot("Mouth_L", SZ, 1.2 * open_)
+    qrot("Mouth_R", SZ, -1.2 * open_)
+    qrot("Mouth", SX, 0.25 * chew)
+
+
+def s_eyes(turn=0.0, tilt=0.0, cross=0.0, fold=0.0):
+    """turn = both stalks look to the crab's left (+), tilt = lean forward (+), cross = each turns in, fold = lie down
+    sideways (rest / death)"""
+    for side in ("L", "R"):
+        L = 1 if side == "L" else -1
+        n = "EyeStalk_" + side
+        qrot(n, SZ, turn - cross * L)
+        qrot(n, SX, tilt)
+        qrot(n, SY, fold * L * 1.25)
+
+
+def s_legs(fn):
+    """fn(side, i) -> (lift, fwd, knee): lift = the leg up, fwd = swung forward, knee = the lower leg tucked in"""
+    for n in LEGS:
+        if not n.endswith("Upper"):
+            continue
+        k = n.split("_")[1]
+        side, i = k[0], int(k[1])
+        L = 1 if side == "L" else -1
+        lift, fwd, knee = fn(side, i)
+        qrot(n, SY, -lift * L)
+        qrot(n, SZ, -fwd * L)
+        qrot(n.replace("Upper", "Lower"), SY, knee * L)
+
+
+def s_ant(a=0.0, b=0.0):
+    qrot("Antenna_L", SZ, a)
+    qrot("Antenna_R", SZ, -a)
+    qrot("Antenna_L", SX, b)
+    qrot("Antenna_R", SX, b)
+
+
+def s_root(up=0.0):
+    if "Root" in HAS:
+        pb["Root"].location = (0, up, 0)
+
+
+def shellback_pose(clip, u):
+    """The scoreboard crab. No body roll or big body pitch: BossSwing already rears and lunges the whole crab. The
+    mouth plates fan all the time (real crabs never stop), the eye stalks look round on their own, antennae flick."""
+    w = 2 * math.pi * u
+    tri = lambda side, i: 0.0 if (side + str(i)) in ("L1", "R2", "L3", "R4") else math.pi
+    sm = smooth3
+    if clip == "Idle":
+        s_root(0.012 * math.sin(2 * w))
+        rot("Body", x=0.015 * math.sin(2 * w))
+        s_eyes(turn=0.35 * math.sin(w + 0.4), tilt=0.12 * math.sin(2 * w + 1.1), cross=0.12 * math.sin(3 * w))
+        s_mouth(open_=0.18 + 0.14 * math.sin(4 * w) ** 2, chew=math.sin(6 * w))
+        s_ant(0.25 * math.sin(2 * w + 0.3), 0.15 * math.sin(5 * w))
+        for side in ("L", "R"):
+            L = 1 if side == "L" else -1
+            s_claw(side, raise_=0.06 * math.sin(w + L), inward=0.04 * math.sin(w), open_=0.18 * max(0.0, math.sin(2 * w + L)) ** 2)
+        s_legs(lambda sd, i: (0.04 * math.sin(w + i + (0 if sd == "L" else 1.5)), 0.0, 0.0))
+    elif clip == "Walk":  # a sideways scuttle on the spot (the tell shuffle) and a crawl
+        def lf(sd, i):
+            ph = 2 * w + tri(sd, i)
+            return 0.28 * max(0.0, math.sin(ph)), 0.22 * math.cos(ph), 0.18 * max(0.0, math.sin(ph))
+        s_legs(lf)
+        s_root(0.015 * math.sin(4 * w))
+        s_eyes(turn=0.1 * math.sin(w), tilt=0.05 * math.sin(4 * w))
+        s_mouth(open_=0.2 + 0.1 * math.sin(4 * w), chew=math.sin(8 * w))
+        s_ant(0.2 * math.sin(2 * w), 0.1 * math.sin(4 * w))
+        for side in ("L", "R"):
+            s_claw(side, raise_=0.12 + 0.05 * math.sin(2 * w), open_=0.1)
+    elif clip == "Attack":  # the claw slam: the big claw rears up open, then smashes down, the mouth gapes
+        wind = sm(u / 0.45)
+        strike = sm((u - 0.45) / 0.1)
+        rec = sm((u - 0.65) / 0.35)
+        up = wind * (1 - strike) * (1 - rec)
+        down = strike * (1 - rec)
+        s_claw("R", raise_=1.15 * up - 0.35 * down, inward=0.15 * up + 0.25 * down, wrist=0.5 * up - 0.3 * down,
+               open_=0.75 * up)
+        s_claw("L", raise_=0.4 * up - 0.1 * down, inward=-0.25 * up, open_=0.4 * up)
+        s_mouth(open_=0.4 + 0.5 * up + 0.3 * down, chew=0.4 * math.sin(10 * w))
+        s_eyes(tilt=0.25 * down - 0.1 * up, cross=0.2 * up)
+        s_legs(lambda sd, i: (0.12 * up * (1 if i > 2 else 0.3) - 0.08 * down, 0.0, -0.1 * down))
+        s_root(-0.03 * down)
+        rot("Body", x=0.04 * up - 0.05 * down)
+    elif clip == "Sweep":  # the floodlight stare: stalks lock forward and lean in, claws drawn back, mouth open
+        aim = sm(u / 0.5) * (1 - sm((u - 0.8) / 0.2))
+        beam = sm((u - 0.5) / 0.08) * (1 - sm((u - 0.85) / 0.15))
+        s_eyes(tilt=0.45 * aim + 0.08 * beam * math.sin(40 * u), cross=0.18 * aim)
+        for side in ("L", "R"):
+            s_claw(side, raise_=0.3 * aim, inward=-0.3 * aim, open_=0.5 * aim + 0.3 * beam * max(0.0, math.sin(30 * u)))
+        s_mouth(open_=0.3 + 0.6 * aim, chew=0.5 * math.sin(12 * w))
+        s_ant(0.4 * aim, -0.2 * aim)
+        s_legs(lambda sd, i: (-0.06 * aim, 0.0, -0.08 * aim))
+    elif clip == "Wave":  # the sea slam: both claws high, then down together on the water
+        wind = sm(u / 0.45)
+        strike = sm((u - 0.45) / 0.1)
+        rec = sm((u - 0.68) / 0.32)
+        up = wind * (1 - strike) * (1 - rec)
+        down = strike * (1 - rec)
+        for side in ("L", "R"):
+            s_claw(side, raise_=1.0 * up - 0.4 * down, inward=-0.2 * up + 0.15 * down, wrist=0.4 * up, open_=0.3 * up)
+        s_mouth(open_=0.5 + 0.4 * up, chew=0.3 * math.sin(10 * w))
+        s_eyes(tilt=0.2 * down, fold=0.1 * up)
+        s_legs(lambda sd, i: (0.1 * up - 0.1 * down, 0.0, -0.12 * down))
+        s_root(0.03 * up - 0.04 * down)
+    elif clip == "Taunt":  # claps its claws together three times
+        a = sm(u / 0.15) * (1 - sm((u - 0.85) / 0.15))
+        clap = max(0.0, math.sin(w * 3)) ** 0.6
+        for side in ("L", "R"):
+            s_claw(side, raise_=0.6 * a, inward=(0.15 + 0.45 * clap) * a, open_=0.45 * a * (1 - clap))
+        s_mouth(open_=0.3 + 0.4 * a * clap, chew=math.sin(9 * w))
+        s_eyes(turn=0.2 * math.sin(w * 2), tilt=-0.1 * a, cross=-0.15 * a)
+        s_ant(0.3 * math.sin(w * 6), 0.2 * a)
+    elif clip in ("Roar", "Phase"):  # Halftime rattle / a new phase: claws up and wide, shaking, mouth wide open
+        a = sm(u / 0.25) * (1 - sm((u - 0.8) / 0.2))
+        sh = math.sin(u * (70 if clip == "Phase" else 55)) * a
+        for side in ("L", "R"):
+            L = 1 if side == "L" else -1
+            s_claw(side, raise_=0.85 * a + 0.05 * sh, inward=-0.45 * a + 0.04 * sh * L, wrist=0.3 * a,
+                   open_=0.7 * a * (0.6 + 0.4 * max(0.0, math.sin(u * 24 + L))))
+        s_mouth(open_=0.25 + 0.75 * a, chew=0.6 * math.sin(u * 30))
+        s_eyes(tilt=-0.2 * a, fold=-0.12 * a + 0.03 * sh, turn=0.05 * sh)
+        s_ant(0.5 * a, 0.3 * a + 0.1 * sh)
+        s_legs(lambda sd, i: (0.15 * a * (1 if i < 3 else 0.4) + 0.03 * sh, 0.0, 0.05 * a))
+        s_root(0.05 * a)
+        rot("Body", x=0.06 * a + 0.01 * sh)
+    elif clip == "Hit":  # flinch: claws snap in to guard, eyes duck, mouth shuts then gasps
+        k = math.sin(sm(u / 0.3) * math.pi) * (1 - u) + 0.0
+        for side in ("L", "R"):
+            s_claw(side, raise_=-0.15 * k, inward=0.35 * k, open_=-0.05 * k)
+        s_eyes(fold=0.5 * k, tilt=-0.2 * k)
+        s_mouth(open_=0.05 + 0.5 * sm((u - 0.3) / 0.3) * (1 - u), chew=0.0)
+        s_ant(-0.3 * k, -0.3 * k)
+        s_legs(lambda sd, i: (-0.08 * k, 0.0, 0.1 * k))
+        s_root(-0.02 * k)
+    elif clip == "Weak":  # dazed: claws flat on the deck, legs splayed, eyes droop and wobble, mouth hanging open
+        k = sm(u / 0.15) if u < 0.5 else 1.0
+        wob = math.sin(w * 3)
+        for side in ("L", "R"):
+            s_claw(side, raise_=-0.3, inward=-0.2, wrist=-0.2, open_=0.25 + 0.05 * wob)
+        s_eyes(fold=0.55 + 0.1 * wob, turn=0.25 * math.sin(w), tilt=0.15)
+        s_mouth(open_=0.65 + 0.1 * math.sin(w * 2), chew=0.2 * math.sin(w * 6))
+        s_ant(0.1 * wob, 0.4)
+        s_legs(lambda sd, i: (-0.12, 0.05 * math.sin(w * 2 + i), -0.15))
+        s_root(-0.05)
+    elif clip == "Death":  # pulls everything in under its shell and sinks (limbs tucked, eyes laid down)
+        st = sm(u / 0.3)
+        tuck = sm((u - 0.2) / 0.5)
+        for side in ("L", "R"):
+            s_claw(side, raise_=-0.2 * st - 0.15 * tuck, inward=0.6 * tuck, wrist=-0.4 * tuck, open_=0.3 * st * (1 - tuck))
+        s_eyes(fold=1.05 * tuck + 0.2 * st * math.sin(u * 20) * (1 - tuck))
+        s_mouth(open_=0.6 * st * (1 - tuck) + 0.05, chew=0.0)
+        s_ant(-0.6 * tuck, -0.8 * tuck)
+        s_legs(lambda sd, i: (0.2 * tuck, (0.25 if i < 3 else -0.25) * tuck, 1.3 * tuck))  # folded down under
+        s_root(-0.35 * tuck)
+    elif clip == "Showcase":  # a living pose: big claw up and open, the other low, eyes turned, mouth open
+        s_claw("R", raise_=0.75, inward=0.1, wrist=0.35, open_=0.7)
+        s_claw("L", raise_=0.15, inward=-0.15, open_=0.35)
+        s_mouth(open_=0.8, chew=0.5)
+        s_eyes(turn=0.25, tilt=0.1, cross=0.15)
+        s_ant(0.3, 0.2)
+        s_legs(lambda sd, i: (0.35, -0.2, 0.25) if (sd, i) == ("L", 1) else (0.0, 0.0, 0.0))
+    # follow-through after a strike / hit: antennae and stalks lag and settle
+    hit_at = {"Attack": 0.55, "Wave": 0.55, "Sweep": 0.55, "Hit": 0.15, "Phase": 0.5}.get(clip)
+    if hit_at is not None and u > hit_at:
+        e = u - hit_at
+        k = math.exp(-5 * e)
+        s_ant(0.3 * k * math.sin(16 * e), 0.2 * k * math.sin(13 * e))
+        s_eyes(tilt=0.12 * k * math.sin(14 * e - 0.6), turn=0.08 * k * math.sin(11 * e))
+
+
 GULL = "LeftArm1_LoResClavical" in HAS  # the gull keeps the old Creator Store bird's bone names (shared/BirdRig)
 FWD = Vector((0, -1, 0))  # the creature's front, armature space
 from mathutils import Quaternion
@@ -679,6 +869,9 @@ def pose(clip, t, T):
     if GULL:
         gull_pose(clip if clip in ("Fly", "Glide") else "Glide", t / T)
         return
+    if SHELLBACK:
+        shellback_pose(clip, t / T)
+        return
     if CLAWS:
         crab_pose(clip, t / T)
         return
@@ -850,6 +1043,9 @@ if JELLY:
     CLIPS["Suck"] = (1.0, True)
 if CHEST:
     CLIPS["Sleep"] = (2.0, True)
+if SHELLBACK:
+    CLIPS["Taunt"] = (1.6, False)
+    CLIPS["Wave"] = (1.4, False)
 if FISH:
     CLIPS["Walk"] = (1.0, True)
     CLIPS["Thrash"] = (0.8, True)
@@ -958,6 +1154,11 @@ if MODE == "showcase":  # v2 renders: <name>_pose.png (living pose) and <name>_m
     size = max(hi - lo)
     if CHEST:  # the jaw bone's head is the hinge at the back: aim at the open mouth instead
         c = arm.matrix_world @ Vector((0, -1.6, 7.2))
+    if SHELLBACK:  # the mouth plates swung open over the dark mouth, from the front and a little below
+        c = arm.matrix_world @ pb["Mouth"].head
+        rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c + Vector((0, -0.02, 0.05))), size * 0.32,
+                     direction=(-0.3, -0.92, 0.05), size=900)
+        sys.exit(0)
     rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c + Vector((0, -0.04 * size, 0.02 * size))),
                  size * (0.42 if FISH else 0.5 if JELLY else 0.55), direction=(-0.45, -0.86, -0.1) if FISH else (-0.25, -0.8, 0.55) if CHEST else (-0.2, -0.62, -0.76) if JELLY else (-0.3, -0.92, 0.25), size=900)
     sys.exit(0)

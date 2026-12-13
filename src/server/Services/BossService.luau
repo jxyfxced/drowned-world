@@ -1277,6 +1277,13 @@ function BossService.StartFight(raft: Model, which: any, stars: number?): boolea
 		return false
 	end
 
+	-- remake-shellback: the boss's look models stream in whole, so the client rig always finds its fit parts, eyes and
+	-- arms together ("bosses sometimes weren't drawn"). Set on the template once; every clone keeps it.
+	for _, d in template:GetDescendants() do
+		if d:IsA("Model") and (d.Name == "Shellback" or d.Name == "Arms" or d.Name == "Scoreboard" or d.Name == def.Body) then
+			d.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		end
+	end
 	local landmark = MapService.PlaceAt(template, raft, Config.BOSS_DRIFT_SECONDS)
 	local anchor = MapService.GetAnchor(landmark)
 	if not anchor then
@@ -1653,7 +1660,9 @@ local function makeStudioDebugHook()
 			end
 			return "none open"
 		elseif command == "Attack" and fight and typeof(arg) == "string" and ATTACKS[arg] then
-			ATTACKS[arg](fight)
+			fight.landmark:SetAttribute("Attack", arg) -- the looks follow it like a real turn
+			fight.landmark:SetAttribute("AttackAt", workspace:GetServerTimeNow())
+			task.spawn(ATTACKS[arg], fight)
 			return true
 		elseif command == "Lose" and fight then
 			endFight(fight, false)

@@ -43,6 +43,7 @@ Short and concrete; newest at the bottom of each section.
 - A `generate_avatar` rig (AnimationConstraint joints) can't be loaded by id: dump each part's mesh, colour map, size and attachments to a data module and rebuild it with CreateMeshPartAsync + `BuildRigFromAttachments` (src/shared/Rigs/BigSalRig.luau).
 - Two bottom captions at nearly the same height overlap (boss voice at -170, boss hint at -150..-190): check every bottom label's band before adding one.
 - `generate_scene` can come out far too heavy (a 694-part lighthouse): count parts per child after every scene and delete or replace the worst before keeping it (scenery place ≤ ~600 parts).
+- BossServiceDebug "Attack" used to run the move without setting the landmark's Attack/AttackAt, so the client looks never saw it; it sets them now. And a boss rig whose Studio AI piece meshes fail to preload (test place) stayed the old box: a Blender skin marked `SkinOnly` now builds the rig anyway.
 
 ## Running unattended
 - Kid-simple: before merging any UI/system, would an 8-year-old know what to do in 10 seconds without reading? Cut options, use icons and one big button.

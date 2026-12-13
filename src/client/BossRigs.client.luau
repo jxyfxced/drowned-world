@@ -75,6 +75,10 @@ type Rec = {
 	posed: boolean,
 	lastCF: CFrame?,
 	checkAt: number,
+	lamp: boolean?, -- Shellback: the floodlight Eye rides the left eye stalk (nil = not tried yet, false = can't)
+	lampBone: Bone?,
+	lampOffset: CFrame?,
+	eye: BasePart?,
 }
 
 local recs: { [Model]: Rec } = {}
@@ -448,6 +452,32 @@ local function saucerState(rec: Rec, snow: number, now: number): (string, number
 	return state, since, open
 end
 
+-- remake-shellback: the Blender crab's clip for this moment (Config.BOSS_RIGS.Shellback.Clips). A new move or mood
+-- restarts its clip; the strike in the clip is timed to land when the red warning is full.
+local function shellClip(rec: Rec, state: string, move: string?, now: number): (string, string, number)
+	local SC = (C.Shellback :: any).Clips
+	local host = rec.host
+	if host:GetAttribute("BossState") == "Won" then
+		return "Death", "Death", 1
+	end
+	if SC.Moods[state] then
+		return SC.Moods[state], state .. tostring(host:GetAttribute("MoodAt")), 1
+	end
+	local m = if move then SC.Moves[move] else nil
+	if now - rec.hitAt < 0.45 and not (m and state == "Tell") then
+		return "Hit", "Hit" .. tostring(rec.hitAt), 1
+	end
+	if m then
+		return m.Clip, (move :: string) .. tostring(host:GetAttribute("AttackAt")), if m.Strike then m.Strike / TELL else 1
+	end
+	local r = rec :: any
+	r.shellWalk = rec.speed > (if r.shellWalk then 0.25 else 0.6) -- a gap so the legs never flicker walk/idle
+	if r.shellWalk then
+		return "Walk", "Walk", 1
+	end
+	return "Idle", "Idle", 1
+end
+
 -- Degrees from the rig's nose to me (+ = its left), nil when I'm far or not spawned.
 local function lookYaw(cf: CFrame): number?
 	local char = player.Character
@@ -628,6 +658,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 			params.stateAt = rec.stateAt
 			params.move = move
 			params.lookYaw = if saucerRig then nil else lookYaw(rigCF)
+			params.clip, params.clipKey, params.clipSpeed = nil, nil, nil
+			if rec.key == "Shellback" and (C.Shellback :: any).Clips then
+				params.clip, params.clipKey, params.clipSpeed = shellClip(rec, state, move, now)
+			end
 			JointRig.Pose(rec.rig, rigCF, state, now, dt, params)
 			push(rec.rig)
 		elseif rec.lastCF == nil or not same(rec.lastCF :: CFrame, rigCF) then
@@ -638,5 +672,47 @@ RunService.RenderStepped:Connect(function(dt: number)
 	end
 	if #bulkParts > 0 then
 		workspace:BulkMoveTo(bulkParts, bulkCFs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end)
+
+-- remake-shellback: after the Animator has posed the skin, the server's floodlight Eye (the stare beam's look) rides
+-- the left eye stalk's lamp on this screen, sized to the lamp face (Config.BOSS_RIGS.Shellback.Lamp).
+local function setupLamp(rec: Rec, skin: any): boolean
+	local L = (C.Shellback :: any).Lamp
+	local b = skin.model:FindFirstChild(L.Bone, true)
+	local o = skin.model:FindFirstChild(L.Other, true)
+	local eye = rec.body:FindFirstChild("Eye", true)
+	if not (b and o and eye and b:IsA("Bone") and o:IsA("Bone") and eye:IsA("BasePart")) then
+		return false
+	end
+	local k = (b.WorldPosition - o.WorldPosition).Magnitude / L.Gap
+	if k ~= k or k <= 0 then
+		return false
+	end
+	local rot = (pivotOf(rec.body) * rec.turn * rec.offset).Rotation
+	local cf = CFrame.new(b.WorldPosition + rot:VectorToWorldSpace(L.Offset * k)) * rot
+	rec.lampBone = b
+	rec.lampOffset = b.WorldCFrame:ToObjectSpace(cf)
+	rec.eye = eye
+	eye.Size = Vector3.new(L.Face.X * k, L.Face.Y * k, eye.Size.Z)
+	return true
+end
+
+RunService.Heartbeat:Connect(function()
+	for _, rec in recs do
+		if rec.key ~= "Shellback" or rec.lamp == false or not (C.Shellback :: any).Lamp then
+			continue
+		end
+		local skin = (rec.rig :: any).skin
+		if not skin then
+			continue
+		end
+		if rec.lamp == nil then
+			rec.lamp = setupLamp(rec, skin)
+		end
+		local b, off, eye = rec.lampBone, rec.lampOffset, rec.eye
+		if rec.lamp and b and off and eye and eye.Parent then
+			eye.CFrame = b.TransformedWorldCFrame * off
+		end
 	end
 end)

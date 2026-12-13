@@ -111,6 +111,9 @@ export type Params = {
 	lookYaw: number?, -- degrees from its nose to you (+ = its left); the head turns to you when calm
 	move: string?, -- bosses: the attack being warned about / struck (Sweep, Slam, TailSweep, ClawSnap ...)
 	open: number?, -- the saucer: hatch 0 (shut) .. 1 (open)
+	clip: string?, -- remake-shellback: the Blender clip to play (BlenderSkin.Drive), clipKey restarts it, clipSpeed
+	clipKey: string?,
+	clipSpeed: number?,
 }
 
 local JointRig = {}
@@ -421,7 +424,11 @@ function JointRig.Ready(key: string): boolean?
 				end
 			end)
 		end)
-		readyState[key] = done and ok
+		-- remake-shellback: a Blender skin that covers the whole look (def.SkinOnly) needs no pieces: the rig still
+		-- builds (its parts just carry the skin), so a piece mesh that fails to load never leaves the old box look.
+		local skinName = BlenderSkin.For(key)
+		local skinOnly = skinName ~= nil and (Config.BLENDER_MODELS :: any)[skinName].SkinOnly == true
+		readyState[key] = (done and ok) or skinOnly
 	end)
 	return nil
 end

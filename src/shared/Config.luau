@@ -1579,7 +1579,15 @@ local Config = {
 		Snapper = { Model = 86505768612181, Texture = 134254100488878, Rig = { "Crab", "Clawster", "TankCrab" }, Profile = "Snapper",
 			Surface = "Snapper", Shadow = true, Crust = { "SnapperCrust" }, CrustOn = { Clawster = true, TankCrab = true },
 			Clips = { Idle = 123058672419440, Walk = 105366237131171, Attack = 127672146280566, Hit = 98966312467658, Roar = 82186931867473, Death = 71586783713991 } },
-		Shellback = { Model = 121574721250604, Texture = 74169723549422, Rig = { "Shellback" }, Profile = "Shellback" },
+		-- remake-shellback: a real giant crab from Blender (art/blender/scripts/real/shellback.py, ranim shellback clips): spiny
+		-- red shell, big crusher claw, eye stalks with floodlights, mouth plates over a near-black mouth. Drawn over the BossRigs
+		-- rig (SkinOnly: no Studio AI pieces needed); BossRigs picks the clip per move (BOSS_RIGS.Shellback.Clips). Old toy:
+		-- Model 121574721250604, Texture 74169723549422.
+		Shellback = { Model = 139959083760852, Texture = 85459630363229, Rig = { "Shellback" }, Profile = "Shellback",
+			Surface = "Shellback", Shadow = true, SkinOnly = true,
+			Clips = { Idle = 100152374943036, Walk = 116755926439180, Attack = 74939521071544, Sweep = 132823189093767,
+				Hit = 127589578946333, Phase = 134386194487219, Roar = 81128074296458, Weak = 113052245558097,
+				Death = 75672219094729, Taunt = 109096915603528, Wave = 80831723324294 } },
 		IggyRex = { Model = 134253468159857, Texture = 109833601488939, Rig = { "Iggy" }, Profile = "IggyRex" },
 		Glowjaw = { Model = 98418011617351, Texture = 125365002420093, Rig = { "Glowjaw" }, Profile = "Glowjaw",
 			Width = 11.84, Glow = { "Bulb" } },
@@ -1842,8 +1850,21 @@ local Config = {
 		ArmRestAngle = 6, -- degrees an arm may tip from its home before it shows (the slam wind-up leans ~12)
 		ArmStillSeconds = 1, -- an arm standing still this long with its fuse box shut = its home pose
 		Shellback = { Key = "Shellback", Body = "Shellback", Fit = { "CrabBodyHD" },
-			Hide = { "CrabBodyHD", "CrabBody", "EyeStalk", "EyeLens" }, Keep = { "Eye", "CrewBadge", "FuseBox", "FuseGlow" },
-			Align = "Middle", Scale = 1, Raise = 0 },
+			Hide = { "CrabBodyHD", "CrabBody", "EyeStalk", "EyeLens", "EyeHousing", "Eyebrow", "Barnacle" },
+			Keep = { "Eye", "CrewBadge", "FuseBox", "FuseGlow" },
+			Align = "Middle", Scale = 1, Raise = 0,
+			-- remake-shellback: the Blender crab's clips (BLENDER_MODELS.Shellback.Clips) per server move / mood.
+			-- Strike = seconds into the clip (at speed 1) where it strikes: played at Strike / BOSS_TELEGRAPH_SECONDS speed
+			-- so it lands when the red warning is full. Won = Death (pulls in and sinks), a hit = Hit, else Walk / Idle.
+			Clips = {
+				Moves = { Slam = { Clip = "Attack", Strike = 0.7 }, Sweep = { Clip = "Sweep", Strike = 0.6 },
+					Wave = { Clip = "Wave", Strike = 0.7 }, Halftime = { Clip = "Roar" } },
+				Moods = { Taunt = "Taunt", Roar = "Phase", Stagger = "Weak" },
+			},
+			-- the floodlight Eye rides the left eye stalk's lamp (shellback.py LAMP_L - the stalk base, Roblox axes, in
+			-- model units; Gap = model units between the two stalk bases; Face = the lamp face in model units)
+			Lamp = { Bone = "EyeStalk_L", Other = "EyeStalk_R", Gap = 0.3, Offset = Vector3.new(-0.2004, 0.2912, -0.1826),
+				Face = Vector2.new(0.2, 0.124) } },
 		Iggy = { Key = "Iggy", Body = "Iggy", Fit = { "Body", "Head", "Claw", "Tail" },
 			Hide = { "Body", "Head", "Claw", "Tail" }, Keep = { "Throat1", "Throat2", "Throat3", "FuseGlow", "Mouth", "Root" },
 			Align = "Bottom", Scale = 1, Raise = 0 },
