@@ -3128,10 +3128,12 @@ local Config = {
 		} },
 	},
 	-- The opening's Glowjaw glimpse (CutsceneSets builders.Raft; the boss 2026-12-13): as Lou sails off, its red lure and
-	-- dark shape slide under the water in its wake and sink. After = seconds after you land (your head has turned to the
-	-- boat by then); Seconds on screen; Back = share of Length that starts behind the boat's start (0.25 = it crosses open water left of the raft fire); LureSize = lure size; Out = studs out from the raft's edge (14 = past the far rail), Length = how
-	-- long the swim is, how deep under the surface (studs), body segments, lure colour.
-	STORY_GLOWJAW_GLIMPSE = { After = 1.5, Seconds = 3, Out = 14, Length = 16, Back = 0.25, Depth = 0.3, LureSize = 2, Segments = 5, LureColor = Color3.fromRGB(255, 60, 50) },
+	-- dark shape slide across the water between your raft and his boat, then sink. After = seconds after you land (you have
+	-- sat up and your eyes are on the boat by then); Seconds on screen; Toward = how far along the raft-to-boat line it
+	-- crosses (0.6 = a bit nearer the boat, clear of the raft's fire and rails); Out = at least this many studs past the
+	-- raft's edge; Length = studs it swims across; Back = share of Length that starts on the near side (0.5 = centred);
+	-- Depth = studs under the surface; LureSize = lure studs; body segments; lure colour.
+	STORY_GLOWJAW_GLIMPSE = { After = 1.5, Seconds = 3, Toward = 0.6, Out = 10, Length = 16, Back = 0.5, Depth = 0.3, LureSize = 2, Segments = 5, LureColor = Color3.fromRGB(255, 60, 50) },
 	-- The flood film's craft (CineOpening.luau + CineSound.luau; A-AI 2026-12-12 cinema-1). Every number a director
 	-- would tune: lenses, how hard the camera bobs and shakes, the light of each part, the mix, and every sound.
 	-- Sounds: free Creator Store audio (Pro Sound Effects / APM licensed by Roblox for every game + a few community

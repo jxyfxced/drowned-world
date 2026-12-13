@@ -1725,9 +1725,14 @@ builders.Raft = function(c)
 		light.Color, light.Range, light.Brightness = GJ.LureColor, 24, 6
 		light.Parent = lure
 		m.Parent = c.folder
-		-- the path, in stage space: alongside your raft's edge, toward where Lou's boat is heading
-		local a = side * (edge + GJ.Out) - fwd * GJ.Length * GJ.Back
-		local b = side * (edge + GJ.Out) + fwd * GJ.Length * (1 - GJ.Back)
+		-- the path, in stage space: across the open water between your raft and Lou's boat, where your eyes are turning
+		-- (so the raft's fire and rails never hide it)
+		local boatFlat = V(pos.Value.X, 0, pos.Value.Z)
+		local dir = if boatFlat.Magnitude > 1 then boatFlat.Unit else side
+		local mid = dir * math.max(boatFlat.Magnitude * GJ.Toward, edge + GJ.Out)
+		local across = V(-dir.Z, 0, dir.X)
+		local a = mid - across * GJ.Length * GJ.Back
+		local b = mid + across * GJ.Length * (1 - GJ.Back)
 		local t0 = os.clock()
 		CineSound.Play("Drips", 0.4, 0.6)
 		local conn: RBXScriptConnection
@@ -1742,8 +1747,8 @@ builders.Raft = function(c)
 			local sink = math.clamp((k - 0.65) / 0.35, 0, 1) -- the last third: it sinks away
 			local depth = GJ.Depth + sink * sink * 8
 			local function at(t: number): CFrame
-				local p = a:Lerp(b, math.clamp(t, 0, 1)) + side * math.sin(t * 9) * 1.2 + V(0, sea - depth, 0)
-				local q = a:Lerp(b, math.clamp(t + 0.01, 0, 1)) + side * math.sin((t + 0.01) * 9) * 1.2 + V(0, sea - depth, 0)
+				local p = a:Lerp(b, math.clamp(t, 0, 1)) + dir * math.sin(t * 9) * 1.2 + V(0, sea - depth, 0)
+				local q = a:Lerp(b, math.clamp(t + 0.01, 0, 1)) + dir * math.sin((t + 0.01) * 9) * 1.2 + V(0, sea - depth, 0)
 				return c.stage * CFrame.lookAt(p, q + (b - a).Unit * 0.01)
 			end
 			local hcf = at(k)
