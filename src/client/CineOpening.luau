@@ -703,7 +703,7 @@ local function build(c: any)
 			local back = 5.2 - 1.2 * smooth(u / T)
 			-- from the middle of the road a little behind you: a clear line up the street past the porches and palms
 			local le = c.stage:PointToObjectSpace(eye())
-			local pos = P(1.5, walkY + 5.5, le.Z - back)
+			local pos = P(1.5, walkY + 9, le.Z - back) -- high enough to see over the parked cars
 			cf, fov, focus = lookFrom(pos, target), 17, target
 		elseif id == "Ripple" then -- the lemonade shivers; focus pulls from the glass to the rig as it bursts
 			local k = smooth(u / T)
@@ -735,7 +735,7 @@ local function build(c: any)
 			local flatBack = Vector3.new(-hcf.LookVector.X, 0, -hcf.LookVector.Z)
 			flatBack = if flatBack.Magnitude > 0.01 then flatBack.Unit else dirS(0, 0, 1)
 			local right = flatBack:Cross(up).Unit * -1
-			local pos = target + flatBack * (3.4 - 0.5 * k) + right * 1.15 + up * 0.35 -- behind your head, right shoulder, a little high
+			local pos = target + flatBack * (5 - 0.6 * k) + right * 1.6 + up * 0.9 -- behind your head, right shoulder, a little high
 			cf, fov, amp = lookFrom(pos, target - flatBack * 60 - up * 3), 38 - 4 * k, CFG.Handheld.Tense -- over you, the way you face: the sea
 			focus = if k < 0.45 then target else far -- the focus slips from your shoulder to the sea
 		elseif id == "Run" then -- your eyes: sprinting up the street, Mom far ahead
