@@ -3262,10 +3262,14 @@ local Config = {
 		-- Kick = camera shake when it crashes (Hit), on top of the handheld.
 		-- Scale (the boss 2026-12-13 "way higher"): x the old heights (30 tall at most: below the 38-stud condo); 2.35 =
 		-- about 70 tall, nearly twice the condo and 7 ice cream trucks high.
-		Wave = { Scale = 2.35, Strips = 9, LiteStrips = 5, Thick = 1.1, Deep = Color3.fromRGB(18, 92, 150), Sea = Color3.fromRGB(40, 150, 200),
-			Lit = Color3.fromRGB(95, 200, 210), FoamColor = Color3.fromRGB(240, 250, 255), Transparency = 0.15, Reflectance = 0.06, FaceMaterial = Enum.Material.Ice,
+		-- Solid wall (fixes-9, "reads like a band across the sky"): FaceDark = the face's colour low down (dark, so it reads
+		-- as a mass of water); Thick = strip thickness (thick strips overlap, no gaps); Foot = the rolling tube of white water
+		-- where it meets the street, as a share of its height; Mist/LiteMist = veil particles a second over the face and
+		-- crest that hide the strip edges.
+		Wave = { Scale = 2.35, Strips = 9, LiteStrips = 5, Thick = 2.6, Deep = Color3.fromRGB(14, 70, 125), Sea = Color3.fromRGB(32, 128, 180),
+			Lit = Color3.fromRGB(80, 185, 200), FaceDark = Color3.fromRGB(8, 42, 84), FoamColor = Color3.fromRGB(240, 250, 255), Transparency = 0.03, Reflectance = 0.06, FaceMaterial = Enum.Material.Ice,
 			Foam = "rbxassetid://81255514047351", FoamStuds = 24, FoamAlpha = 0.72, ScrollUp = 9, ScrollIn = 7,
-			Spray = 160, LiteSpray = 50, FoamRate = 60, Kick = 3.2 },
+			Spray = 160, LiteSpray = 50, FoamRate = 90, Kick = 3.2, Foot = 0.1, Mist = 45, LiteMist = 12 },
 		-- Mo's last moment (the boss 2026-12-13): he runs from his truck late, looks back on "What the-" and the wave takes
 		-- him. Leave = seconds into the Run shot he jumps down and runs; HitAt = seconds
 		-- into the Back shot the wave reaches him (his speed is worked out from it); Look = seconds into Back his head turns.

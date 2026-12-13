@@ -483,12 +483,12 @@ local function build(c: any)
 	end
 	for i = 1, nStrips do
 		local k = i / nStrips
-		local f = waterPart(W.Lit:Lerp(W.Deep, k * 0.8))
+		local f = waterPart(if k < 0.4 then W.Sea:Lerp(W.Deep, k / 0.4) else W.Deep:Lerp(W.FaceDark, (k - 0.4) / 0.6))
 		f.Material = W.FaceMaterial -- glass this big reads as sky; the face is a solid, glossy mass of water
 		table.insert(faceStrips, f)
 	end
 	local lipFoam = K.part(c, V(800, 1, 1), CFrame.new(), W.FoamColor, Enum.Material.Snow, Enum.PartType.Cylinder)
-	local skirt = K.part(c, V(800, 1.4, 5), CFrame.new(), W.FoamColor, Enum.Material.Snow)
+	local skirt = K.part(c, V(800, 1.4, 1.4), CFrame.new(), W.FoamColor, Enum.Material.Snow, Enum.PartType.Cylinder) -- a rolling tube of white water
 	local flood = waterPart(W.Sea)
 	flood.Material = Enum.Material.Glass
 	for _, p in { lipFoam, skirt } do
@@ -517,6 +517,21 @@ local function build(c: any)
 	foamBurst.Transparency = NumberSequence.new(0.2, 1)
 	foamBurst.Acceleration = V(0, -14, 0)
 	foamBurst.Parent = skirt
+	-- a veil of mist over the face and along the crest: hides where one strip meets the next
+	local mists: { ParticleEmitter } = {}
+	for _, host in { faceStrips[math.ceil(#faceStrips / 2)], backStrips[#backStrips - 2] } do
+		local m = Instance.new("ParticleEmitter")
+		m.Color = ColorSequence.new(Color3.fromRGB(225, 242, 250))
+		m.Texture = "rbxassetid://127195701919732"
+		m.Rate = 0
+		m.Lifetime = NumberRange.new(1.4, 2.4)
+		m.Speed = NumberRange.new(1, 4)
+		m.SpreadAngle = Vector2.new(180, 180)
+		m.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 5 * W.Scale), NumberSequenceKeypoint.new(1, 11 * W.Scale) })
+		m.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(1, 1) })
+		m.Parent = host
+		table.insert(mists, m)
+	end
 	-- the side profile at height h and curl k (0 = a swell, 1 = the lip thrown forward): points in (z, y), units of h,
 	-- z = 0 at the front-most point
 	local function catmull(pts: { Vector2 }, n: number): { Vector2 }
@@ -748,6 +763,9 @@ local function build(c: any)
 		end
 		spray.TimeScale = scale
 		foamBurst.TimeScale = scale
+		for _, m in mists do
+			m.TimeScale = scale
+		end
 	end
 
 	-- What the wave hits ------------------------------------------------------------------------------------------
@@ -1195,9 +1213,11 @@ local function build(c: any)
 			lipFoam.Size = V(800, r * 2, r * 2)
 			lipFoam.CFrame = SC(c, 0, base + tip.Y * h, front + tip.X * h - r * 0.4)
 			lipFoam.Transparency = if h > 6 then 0.3 else 0.6
-			skirt.Size = V(800, 1.4, 3 + h * 0.15)
-			skirt.CFrame = SC(c, 0, math.max(lvl, floor) + 0.5, front - 0.6)
-			skirt.Transparency = 0.2
+			-- the foot: a tall band of boiling white water where the wall meets the street
+			local footH = 1.4 + h * W.Foot
+			skirt.Size = V(800, footH, footH)
+			skirt.CFrame = SC(c, 0, math.max(lvl, floor) + footH * 0.3, front - footH * 0.2)
+			skirt.Transparency = 0.15
 			-- the sea behind it, pouring in
 			local backZ, bottom = -600, seaLow - 6
 			flood.Size = V(800, lvl - bottom, front - backZ)
@@ -1215,6 +1235,9 @@ local function build(c: any)
 			react(front, lvl, dt)
 			spray.Rate = if h > 10 then (if lite then W.LiteSpray else W.Spray) else 30
 			foamBurst.Rate = if h > 6 then (if lite then W.FoamRate * 0.4 else W.FoamRate) else 0
+			for _, m in mists do
+				m.Rate = if h > 12 then (if lite then W.LiteMist else W.Mist) else 0
+			end
 		end
 	end)
 	c.folder.Destroying:Once(function()
