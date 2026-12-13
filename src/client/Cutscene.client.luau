@@ -577,8 +577,13 @@ UserInputService.InputEnded:Connect(function(input: InputObject)
 	end
 end)
 
-remote.OnClientEvent:Connect(function(action: string, a: any, b: any, c: any)
+remote.OnClientEvent:Connect(function(action: string, a: any, b: any, c: any, d: any)
 	if action == "Play" and typeof(a) == "string" and typeof(b) == "CFrame" and typeof(c) == "number" then
+		-- a crew's cutscene: wait for the shared start moment so every screen shows the same shot (CutsceneService)
+		local wait = if typeof(d) == "number" then d - workspace:GetServerTimeNow() else 0
+		if wait > 0 then
+			task.wait(math.min(wait, Config.CUTSCENE_SYNC_DELAY))
+		end
 		play(a, b, c)
 	elseif action == "Stop" and typeof(a) == "number" then
 		finish(a)

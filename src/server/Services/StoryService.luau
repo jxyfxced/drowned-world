@@ -41,6 +41,7 @@ local StoryService = {}
 local storyEvent: RemoteEvent
 local introPlayed: { [Player]: boolean } = {}
 local lastReplay: { [Player]: number } = {}
+local pendingIntro: { [any]: { Player } } = {} -- crew (or lone player) -> players waiting to watch the opening together
 local pendingRadio: { [number]: { Player } } = {} -- act -> players who reached it this frame (played together)
 
 local function count(value: any): number
@@ -72,41 +73,67 @@ local function playCutscene(players: { Player }, id: string): boolean
 	return CutsceneService.Play(players, id, anchor) ~= nil
 end
 
-function StoryService.PlayIntro(player: Player): boolean
-	if not player:IsDescendantOf(Players) then
+-- The opening film for a crew together (boss 2026-12-13: "the whole crew watches the opening film together"): one
+-- cutscene round the crew's raft, started at the same moment on every screen (CutsceneService sync). The whole film
+-- if anyone in the group hasn't seen it yet (a new crewmate needs the story), else the short one.
+local function playIntroFor(group: { Player }): boolean
+	local players: { Player } = {}
+	for _, p in group do
+		if p:IsDescendantOf(Players) then
+			introPlayed[p] = true
+			table.insert(players, p)
+		end
+	end
+	if #players == 0 then
 		return false
 	end
-	introPlayed[player] = true
+	local function markSeen()
+		for _, p in players do
+			if count(p:GetAttribute("StoryAct")) < 1 then
+				p:SetAttribute("StoryAct", 1)
+			end
+		end
+	end
 	-- test place only (tools/test.project.json sets it): no 40-second movie before every test
 	if game:GetService("RunService"):IsStudio() and workspace:GetAttribute("TestSkipIntro") == true then
-		if count(player:GetAttribute("StoryAct")) < 1 then
-			player:SetAttribute("StoryAct", 1)
-		end
+		markSeen()
 		return true
 	end
 	-- The whole film once, then 6 seconds (Config.CUTSCENE_SKIP_HOLD note). Saved: Progress.SeenFilm.
-	local pr = SaveService.GetProgress(player)
-	local first = not (pr and pr.SeenFilm == true)
-	local id = if first then "Intro" else "IntroShort"
-	if first then
-		player:SetAttribute("FilmFirst", true) -- Cutscene.client: Skip must be held (a stray tap can't lose the story)
+	local firsts: { Player } = {}
+	for _, p in players do
+		local pr = SaveService.GetProgress(p)
+		if not (pr and pr.SeenFilm == true) then
+			table.insert(firsts, p)
+		end
+	end
+	local id = if #firsts > 0 then "Intro" else "IntroShort"
+	for _, p in firsts do
+		p:SetAttribute("FilmFirst", true) -- Cutscene.client: Skip must be held (a stray tap can't lose the story)
 		task.delay(Cutscenes.Length("Intro") + 5, function()
-			if player.Parent == Players then
-				player:SetAttribute("FilmFirst", nil)
+			if p.Parent == Players then
+				p:SetAttribute("FilmFirst", nil)
 			end
 		end)
 	end
-	if playCutscene({ player }, id) then
-		if pr then
-			pr.SeenFilm = true
+	if playCutscene(players, id) then
+		for _, p in players do
+			local pr = SaveService.GetProgress(p)
+			if pr then
+				pr.SeenFilm = true
+			end
 		end
-	elseif first then
-		storyEvent:FireClient(player, "Intro") -- fallback: panels
+	else
+		for _, p in firsts do
+			storyEvent:FireClient(p, "Intro") -- fallback: panels
+		end
 	end
-	if count(player:GetAttribute("StoryAct")) < 1 then
-		player:SetAttribute("StoryAct", 1)
-	end
+	markSeen()
 	return true
+end
+
+function StoryService.PlayIntro(player: Player): boolean
+	return playIntroFor({ player })
 end
 
 -- Everyone who reached `act` in the same frame: one cutscene per crew, so a crew watches together.
@@ -169,17 +196,51 @@ local function onLoaded(player: Player)
 		return -- intro already seen in this server
 	end
 	introPlayed[player] = true
+	-- Gather the crew: crewmates who sail off the Dock together all land here in the same moment; the first one
+	-- opens a short window, the rest join it, then the film plays once for all of them.
+	local crew = CrewService.GetCrewOf(player)
+	local key: any = crew or player
+	local batch = pendingIntro[key]
+	if batch then
+		table.insert(batch, player)
+		return
+	end
+	batch = { player }
+	pendingIntro[key] = batch
 	task.spawn(function()
+		task.wait(Config.STORY_INTRO_GATHER)
+		pendingIntro[key] = nil
 		-- the save can load before the character/raft exist: wait a little so the camera has something to show
 		local waited = 0
-		while player.Parent == Players and not StoryService.GetAnchor(player) and waited < Config.STORY_INTRO_WAIT do
+		local function anyAnchor(): boolean
+			for _, p in batch do
+				if p.Parent == Players and StoryService.GetAnchor(p) then
+					return true
+				end
+			end
+			return false
+		end
+		while not anyAnchor() and waited < Config.STORY_INTRO_WAIT do
 			waited += task.wait(0.25)
 		end
-		if player.Parent ~= Players then
+		local here: { Player } = {}
+		for _, p in batch do
+			if p.Parent == Players then
+				-- the one with a raft first: the film is shot round it
+				if StoryService.GetAnchor(p) then
+					table.insert(here, 1, p)
+				else
+					table.insert(here, p)
+				end
+			end
+		end
+		if #here == 0 then
 			return
 		end
-		StoryService.PlayIntro(player)
-		ShipsLogService.AddEntry(player, Config.STORY_LOG_PREFIX .. "Mom: \"Boats leave the Last City on day 100. Sail east!\"")
+		playIntroFor(here)
+		for _, p in here do
+			ShipsLogService.AddEntry(p, Config.STORY_LOG_PREFIX .. "Mom: \"Boats leave the Last City on day 100. Sail east!\"")
+		end
 	end)
 end
 
