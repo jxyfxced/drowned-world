@@ -1004,57 +1004,15 @@ local function cinema(c: Ctx)
 	local focus = 30
 	local step = RunService.RenderStepped:Connect(function(dt)
 		local cam = workspace.CurrentCamera
-		local hit = workspace:Raycast(cam.CFrame.Position, cam.CFrame.LookVector * 400, params)
-		local want = if hit then math.clamp(hit.Distance, 6, 300) else 120
-		focus += (want - focus) * math.min(1, dt * 4)
-		dof.FocusDistance = focus
-	end)
-	c.folder.Destroying:Once(function()
-		step:Disconnect()
-		dof:Destroy()
-		grade:Destroy()
-		if farBlur and farBlur.Parent then
-			farBlur.Enabled = hadBlur :: boolean
+		local pull = c.folder:GetAttribute("FocusPull") -- a set pulling focus itself (CineOpening), in studs
+		local want
+		if typeof(pull) == "number" then
+			want = pull
+		else
+			local hit = workspace:Raycast(cam.CFrame.Position, cam.CFrame.LookVector * 400, params)
+			want = if hit then math.clamp(hit.Distance, 6, 300) else 120
 		end
-		Lighting.ShadowSoftness, Lighting.EnvironmentSpecularScale, Lighting.EnvironmentDiffuseScale = softness, specular, diffuse
-	end)
-end
-
--- The movie look ("HD", brother A 2026-12-09): while a set lives, the camera auto-focuses on what is in the middle of
--- the frame (the rest goes soft), colours get a little richer and shadows sharper. Everything goes back afterwards.
-local function cinema(c: Ctx)
-	local Lighting = game:GetService("Lighting")
-	local cfg = Config.CUTSCENE_CINEMA
-	local farBlur = Lighting:FindFirstChildOfClass("DepthOfFieldEffect")
-	local hadBlur = farBlur and farBlur.Enabled
-	if farBlur then
-		farBlur.Enabled = false
-	end
-	local dof = Instance.new("DepthOfFieldEffect")
-	dof.Name = "CineFocus"
-	dof.NearIntensity = cfg.NearBlur
-	dof.FarIntensity = cfg.FarBlur
-	dof.InFocusRadius = cfg.FocusRadius
-	dof.FocusDistance = 30
-	dof.Parent = Lighting
-	local grade = Instance.new("ColorCorrectionEffect")
-	grade.Name = "CineGrade"
-	grade.Contrast = cfg.Contrast
-	grade.Saturation = cfg.Saturation
-	grade.Parent = Lighting
-	local softness, specular, diffuse = Lighting.ShadowSoftness, Lighting.EnvironmentSpecularScale, Lighting.EnvironmentDiffuseScale
-	Lighting.ShadowSoftness = cfg.ShadowSoftness
-	Lighting.EnvironmentSpecularScale = cfg.Specular
-	Lighting.EnvironmentDiffuseScale = cfg.Diffuse
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { c.folder }
-	local focus = 30
-	local step = RunService.RenderStepped:Connect(function(dt)
-		local cam = workspace.CurrentCamera
-		local hit = workspace:Raycast(cam.CFrame.Position, cam.CFrame.LookVector * 400, params)
-		local want = if hit then math.clamp(hit.Distance, 6, 300) else 120
-		focus += (want - focus) * math.min(1, dt * 4)
+		focus += (want - focus) * math.min(1, dt * (if typeof(pull) == "number" then 7 else 4))
 		dof.FocusDistance = focus
 	end)
 	c.folder.Destroying:Once(function()
@@ -1090,7 +1048,6 @@ builders.Town = function(c)
 		sun:Disconnect()
 		sun2:Disconnect()
 	end)
-	cinema(c)
 	cinema(c)
 	local sea = town(c)
 	local walkY, roadY, sandY = 0.5, 0.1, -1.2
@@ -2068,6 +2025,18 @@ builders.BadgeRise = function(c)
 		badge.CFrame = cf
 		face.CFrame = cf
 	end)
+end
+
+-- The set-building kit, for set modules kept in their own file (CineOpening adds "Flood" with Sets.Add).
+Sets.Kit = {
+	alive = alive, part = part, tween = tween, ground = ground, hideMe = hideMe, play = play, upOf = upOf, put = put,
+	actor = actor, townie = townie, hold = hold, sign = sign, after = after, S = S, SC = SC, mark = mark, seaY = seaY,
+	box = box, rig = rig, burst = burst, move = move, face = face, balloon = balloon, handOf = handOf, phone = phone,
+	phones = phones, car = car, carAt = carAt, town = town, cinema = cinema, splashAt = splashAt,
+	WHITE = WHITE, GLASS = GLASS, BALLOONS = BALLOONS, SURFACE = SURFACE,
+}
+function Sets.Add(name: string, builder: (any) -> ())
+	builders[name] = builder
 end
 
 -- Builds set `name` into `folder`. anchor = the cutscene's anchor; at = the scene's spot (world); stage = the scene's

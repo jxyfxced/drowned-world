@@ -40,6 +40,8 @@ local topBar = bar("TopBar", true)
 -- Shot effects (Cutscenes Shot.Fx): "Past" = faded old-film colour, "Shake" = Past + camera shake,
 -- "Alert" = red flashes like a phone emergency alert.
 local CutsceneSets = require(script.Parent:WaitForChild("CutsceneSets"))
+require(script.Parent:WaitForChild("CineOpening")) -- adds the opening film's "Flood" set to CutsceneSets
+local CineSound = require(script.Parent:WaitForChild("CineSound")) -- recorded voice lines (Config.CINEMA.Voice)
 local setFolder: Folder? = nil
 local function clearSet()
 	if setFolder then
@@ -345,8 +347,8 @@ local function play(id: string, anchor: CFrame, token: number)
 	-- load the spoken lines ahead, so each one starts with its shot
 	local lines = {}
 	for _, sh in def.Shots do
-		if spoken(sh.Caption) then
-			table.insert(lines, { Voice.CastFor(sh.Speaker), sh.Caption :: string })
+		if spoken(sh.Caption) and not sh.Silent and not (sh.Line and CineSound.Take(sh.Line)) then
+			table.insert(lines, { sh.Cast or Voice.CastFor(sh.Speaker), Voice.Fill(sh.Caption :: string) })
 		end
 	end
 	Voice.Prefetch(lines)
@@ -364,6 +366,14 @@ local function play(id: string, anchor: CFrame, token: number)
 			t -= s.Duration
 		end
 		local s = def.Shots[index]
+		-- A film set that runs its own camera (CineOpening: first-person views, handheld, focus pulls): use its frame.
+		local setCam = if s.SetCam and setFolder then setFolder:FindFirstChild("CineCam") :: CFrameValue? else nil
+		if setCam then
+			camera.CFrame = setCam.Value
+			local setFov = (setFolder :: Folder):FindFirstChild("CineFov") :: NumberValue?
+			camera.FieldOfView = if setFov then setFov.Value else (s.Fov or Config.CUTSCENE_FOV)
+			captionLabel.MaxVisibleGraphemes = math.floor(math.max(into - (s.SayAt or 0), 0) * Config.CUTSCENE_TYPE_SPEED)
+		end
 		local alpha = math.clamp(into / s.Duration, 0, 1)
 		alpha = alpha * alpha * (3 - 2 * alpha) -- ease in/out
 		local cf = anchor * s.From:Lerp(s.To, alpha)
@@ -372,9 +382,11 @@ local function play(id: string, anchor: CFrame, token: number)
 		cf *= CFrame.Angles(math.noise(now0 * 0.35, 7) * 0.012, math.noise(now0 * 0.35, 8) * 0.012, math.noise(now0 * 0.3, 9) * 0.006)
 		-- Lens: each shot's own field of view, with a slow push in.
 		local fov = s.Fov or Config.CUTSCENE_FOV
-		camera.FieldOfView = fov - 3 * alpha
-		-- Captions type in, letter by letter.
-		captionLabel.MaxVisibleGraphemes = math.floor(into * Config.CUTSCENE_TYPE_SPEED)
+		if not setCam then
+			camera.FieldOfView = fov - 3 * alpha
+			-- Captions type in, letter by letter (from when the line is said).
+			captionLabel.MaxVisibleGraphemes = math.floor(math.max(into - (s.SayAt or 0), 0) * Config.CUTSCENE_TYPE_SPEED)
+		end
 		if s.Fx == "Shake" then
 			local k = 0.6 * (1 - alpha * 0.5)
 			local now = os.clock()
@@ -384,14 +396,16 @@ local function play(id: string, anchor: CFrame, token: number)
 			flash.BackgroundTransparency = 0.82 -- a light red pulse every second (strong red made the picture muddy)
 			TweenService:Create(flash, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
 		end
-		camera.CFrame = cf
-		if s.Focus then -- movie lens: sharp on what the shot looks at, soft in front and behind (Look.client)
+		if not setCam then
+			camera.CFrame = cf
+		end
+		if s.Focus and not setCam then -- movie lens: sharp on what the shot looks at, soft in front and behind (Look.client)
 			player:SetAttribute("CutsceneFocus", (cf.Position - anchor * s.Focus).Magnitude)
 		end
 		if index ~= shown then
 			if s.Fx == "Shake" or s.Fx == "Alert" then
 				sfx(s.Fx)
-			elseif shown > 0 then
+			elseif shown > 0 and not def.Quiet then
 				sfx("Cut")
 			end
 			local who = string.lower(s.Speaker or "")
@@ -428,13 +442,38 @@ local function play(id: string, anchor: CFrame, token: number)
 				end
 			end
 			captionLabel.Text = if caption then Voice.Fill(caption) else ""
-			if caption and spoken(caption) then
-				-- the radio shots already play their own static (sfx "Radio" above)
-				Voice.Say(Voice.CastFor(s.Speaker), caption, { priority = 3, interrupt = true, maxWait = 1.5, crackle = false })
-			end
 			speakerLabel.Text = s.Speaker or ""
-			fade(captionLabel, if s.Caption then 0 else 1)
-			fade(speakerLabel, if s.Speaker then 0 else 1)
+			local function showLine()
+				if currentToken ~= token then
+					return
+				end
+				if caption and spoken(caption) and not s.Silent then
+					-- someone standing in the shot speaks from where they stand (the set names them "Who_<Speaker>")
+					local whoValue = setFolder and setFolder:FindFirstChild("Who_" .. (s.Speaker or "")) :: ObjectValue?
+					local head = whoValue and whoValue.Value :: BasePart?
+					if head and (head.Position - workspace.CurrentCamera.CFrame.Position).Magnitude > 45 then
+						head = nil -- too far to hear in 3D (a long-lens shot): heard as if close
+					end
+					-- a recorded take (Config.CINEMA.Voice) when there is one, else text-to-speech; the radio shots
+					-- already play their own static (sfx "Radio" above)
+					if not (s.Line and CineSound.Line(s.Line, head)) then
+						Voice.Say(s.Cast or Voice.CastFor(s.Speaker), Voice.Fill(caption), { priority = 3, interrupt = true, maxWait = 1.5, crackle = false, at = head })
+					end
+				end
+				fade(captionLabel, if s.Caption then 0 else 1)
+				fade(speakerLabel, if s.Speaker then 0 else 1)
+			end
+			if (s.SayAt or 0) > 0 then -- the line comes when the actor says it, not on the cut
+				fade(captionLabel, 1)
+				fade(speakerLabel, 1)
+				task.delay(s.SayAt, function()
+					if shown == index then
+						showLine()
+					end
+				end)
+			else
+				showLine()
+			end
 		end
 	end)
 end
@@ -461,6 +500,7 @@ local function skipNow()
 	local token = currentToken
 	if token then
 		Voice.Stop()
+		CineSound.StopLine()
 		remote:FireServer("Skip", token)
 		finish(token)
 	end
@@ -499,6 +539,39 @@ end)
 skipButton.Activated:Connect(function()
 	if not needsHold() then
 		skipNow()
+	end
+end)
+
+-- Controller B (and Backspace on a keyboard) skips too, held like the button when the film needs a hold.
+local UserInputService = game:GetService("UserInputService")
+local SKIP_KEYS = { [Enum.KeyCode.ButtonB] = true, [Enum.KeyCode.Backspace] = true }
+UserInputService.InputBegan:Connect(function(input: InputObject)
+	if not (currentToken and skipButton.Visible and SKIP_KEYS[input.KeyCode]) then
+		return
+	end
+	if not needsHold() then
+		skipNow()
+		return
+	end
+	holding += 1
+	local mine = holding
+	local start = os.clock()
+	while holding == mine and currentToken do
+		local a = math.clamp((os.clock() - start) / Config.CUTSCENE_SKIP_HOLD, 0, 1)
+		holdFill.Size = UDim2.fromScale(a, 1)
+		if a >= 1 then
+			holding += 1
+			holdFill.Size = UDim2.fromScale(0, 1)
+			skipNow()
+			return
+		end
+		RunService.RenderStepped:Wait()
+	end
+end)
+UserInputService.InputEnded:Connect(function(input: InputObject)
+	if SKIP_KEYS[input.KeyCode] then
+		holding += 1
+		holdFill.Size = UDim2.fromScale(0, 1)
 	end
 end)
 
