@@ -1543,6 +1543,7 @@ local Config = {
 		-- back, pale belly grid, teeth showing along a wet snout. Was 127849939921370 / 121632456070816.
 		-- realism-6 fire bosses (FireBoss.client attaches them over the server's Body box; not JointRig: Rig = {}).
 		BigMardi = { Model = 99701103189420, Texture = 105162778479370, Rig = {}, Profile = "BigMardi", Surface = "BigMardi", Shadow = true },
+		Alien = { Model = 114925160770956, Texture = 106281861021398, Rig = {}, Surface = "Alien", Shadow = true }, -- the alien crew (Specimen X grunts)
 		SpecimenX = { Model = 110305655269692, Texture = 118863024255821, Rig = {}, Profile = "SpecimenX", Surface = "SpecimenX", Shadow = true },
 		Scorchbill = { Model = 79954731536163, Texture = 73166227624379, Rig = {}, Profile = "Scorchbill", Surface = "Scorchbill", Shadow = true },
 		Gator = { Model = 102059124500338, Texture = 74561603382273, -- realism-6 v2 (was 125037488417338 / 93447404259672)
