@@ -1568,7 +1568,8 @@ local Config = {
 		-- realism-4: a Gulf blue crab from Blender (art/blender/scripts/real/crab.py), PBR in Looks/Snapper; the barnacles +
 		-- algae mesh (SnapperCrust) shows only on the bigger crabs (CrustOn by JointRig key). Was 133611071462889 / 103700775220125.
 		Snapper = { Model = 86505768612181, Texture = 134254100488878, Rig = { "Crab", "Clawster", "TankCrab" }, Profile = "Snapper",
-			Surface = "Snapper", Shadow = true, Crust = { "SnapperCrust" }, CrustOn = { Clawster = true, TankCrab = true } },
+			Surface = "Snapper", Shadow = true, Crust = { "SnapperCrust" }, CrustOn = { Clawster = true, TankCrab = true },
+			Clips = { Idle = 123058672419440, Walk = 105366237131171, Attack = 127672146280566, Hit = 98966312467658, Roar = 82186931867473, Death = 71586783713991 } },
 		Shellback = { Model = 121574721250604, Texture = 74169723549422, Rig = { "Shellback" }, Profile = "Shellback" },
 		IggyRex = { Model = 134253468159857, Texture = 109833601488939, Rig = { "Iggy" }, Profile = "IggyRex" },
 		Glowjaw = { Model = 98418011617351, Texture = 125365002420093, Rig = { "Glowjaw" }, Profile = "Glowjaw",

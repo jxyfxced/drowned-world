@@ -70,9 +70,81 @@ def leg_phase(n):
     return 0.0 if ("FL" in n or "BR" in n or "_L_" in n) else math.pi
 
 
+CLAWS = [n for n in names if n.startswith("Claw_")]  # the crab (Snapper): claws, eye stalks, 6 legs (Leg_L1_Upper)
+STALKS = [n for n in names if n.startswith("EyeStalk_")]
+CRAB_H = max((arm.matrix_world @ b.head_local).z for b in arm.data.bones) * 1.6 if CLAWS else 0.0
+
+
+def crab_pose(clip, u):
+    """the crab's own clips: legs in a tripod gait (L1 R2 L3 against R1 L2 R3), claws that wind up and snap."""
+    w = 2 * math.pi * u
+    L = lambda n: 1 if "_L" in n else -1
+    tri = lambda n: 0.0 if n.split("_")[1] in ("L1", "R2", "L3") else math.pi
+    for n in STALKS:
+        rot(n, x=0.15 * math.sin(w * 2 + L(n)), z=0.1 * math.sin(w + L(n)))
+    if clip == "Idle":
+        for n in CLAWS:
+            if n.endswith("Pincer"):
+                rot(n, x=0.25 * max(0, math.sin(w * 2 + L(n))) ** 2)
+            else:
+                rot(n, x=0.06 * math.sin(w + L(n)))
+        rot("Body", z=0.03 * math.sin(w))
+    elif clip == "Walk":
+        for n in LEGS:
+            ph = w * 2 + tri(n)
+            rot(n, z=(0.4 if n.endswith("Upper") else 0.25) * math.sin(ph) * L(n), x=-0.2 * max(0, math.sin(ph + 1.2)))
+        rot("Body", y=0.05 * math.sin(w * 4))
+        for n in CLAWS:
+            rot(n, x=0.1 * math.sin(w * 2))
+    elif clip in ("Attack", "Sweep"):
+        wind = min(1, u / 0.45)
+        strike = max(0, min(1, (u - 0.45) / 0.15))
+        rec = max(0, (u - 0.6) / 0.4)
+        a = (wind - strike * 1.6) * (1 - rec)
+        for n in CLAWS:
+            if n.endswith("Upper"):
+                rot(n, x=0.9 * a)
+            else:
+                rot(n, x=0.7 * wind * (1 - strike) * (1 - rec))
+        rot("Body", x=-0.15 * a)
+        if "Root" in HAS:
+            pb["Root"].location = (0, 0, 0.3 * strike * (1 - rec))
+    elif clip in ("Roar", "Phase"):  # both claws up wide and shaking
+        a = min(1, u / 0.3) * (1 - max(0, (u - 0.8) / 0.2))
+        for n in CLAWS:
+            if n.endswith("Upper"):
+                rot(n, x=1.1 * a, z=0.4 * a * L(n) + 0.08 * math.sin(u * 60) * a)
+            else:
+                rot(n, x=0.6 * a * max(0, math.sin(u * 30)))
+        rot("Body", x=-0.2 * a)
+    elif clip == "Hit":
+        k = math.sin(min(1, u / 0.3) * math.pi) * (1 - u)
+        rot("Body", x=0.2 * k, z=0.1 * k)
+        for n in CLAWS:
+            rot(n, x=-0.4 * k)
+    elif clip == "Weak":
+        k = min(1, u / 0.15)
+        for n in CLAWS:
+            rot(n, x=-0.5 * k)
+        for n in LEGS:
+            rot(n, z=0.3 * k * L(n) + 0.05 * math.sin(u * 40))
+    elif clip == "Death":  # flips onto its back, legs wiggling
+        fall = max(0, min(1, (u - 0.2) / 0.4))
+        if "Root" in HAS:
+            pb["Root"].rotation_euler = (0, 0, 3.0 * fall)
+            pb["Root"].location = (0, CRAB_H * (fall + 0.8 * math.sin(fall * math.pi)), 0)  # lands on its back, not through the floor
+        for n in LEGS:
+            rot(n, x=-0.3 * fall + 0.25 * fall * math.sin(u * 30 + tri(n)))
+        for n in CLAWS:
+            rot(n, x=0.5 * fall)
+
+
 def pose(clip, t, T):
     """sets the pose for clip at time t (seconds) of length T."""
     clear()
+    if CLAWS:
+        crab_pose(clip, t / T)
+        return
     u = t / T
     w = 2 * math.pi * u
     side = lambda n: 1 if ("L" in n.split("_")[1][:2] if "_" in n else False) else -1
@@ -294,7 +366,10 @@ if MODE == "preview":
         act, n = made[clip]
         arm.animation_data.action = act
         sc.frame_set(int(n * fr))
-        rlib.preview(os.path.join(OUT, "%s_anim_%s.png" % (NAME.lower(), clip.lower())), (0, 0, 4), 34)
+        pts = [o.matrix_world @ Vector(c) for o in mesh for c in o.bound_box]
+        lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        rlib.preview(os.path.join(OUT, "%s_anim_%s.png" % (NAME.lower(), clip.lower())), tuple((lo + hi) / 2), max(hi - lo) * 2.6)
     sys.exit(0)
 for clip, (act, n) in made.items():
     arm.animation_data.action = act
