@@ -1515,14 +1515,24 @@ local Config = {
 		-- shadow. Source art/blender/scripts/real/dog.py. Old toy dog: Model 111029846864381, Texture 118112719138076.
 		Dog = { Model = 118692703876051, Texture = 129132504148043, Rig = { "Dog" }, Profile = "Dog", Surface = "Dog",
 			Variants = { Hound = "Dog_Hound", Pet = "Dog_Pet" }, Plain = { "Collar" }, Shadow = true },
-		Bandit = { Model = 94478271534608, Texture = 128513286123780, Rig = { "Coon", "CoralCoon" }, Profile = "Bandit" },
+		-- realism-5: a believable raccoon from Blender (art/blender/scripts/real/coon.py): grizzled fur, black mask,
+		-- ringed tail, hand-like paws, the dog's fur cards. Was 94478271534608 / 128513286123780 (the toy Bandit).
+		Bandit = { Model = 95266123112952, Texture = 106387766848381, Rig = { "Coon", "CoralCoon" }, Profile = "Bandit",
+			Surface = "Bandit", Shadow = true },
 		BruteCoon = { Model = 101063919426355, Texture = 110560942990523, Rig = { "BruteCoon" }, Profile = "BruteCoon" },
-		Gator = { Model = 127849939921370, Texture = 121632456070816, Rig = { "Gator" }, Profile = "Gator" },
-		Deepling = { Model = 88331500521169, Texture = 139759269536198, Angry = 87456408326013,
-			Rig = { "Deepling", "DeepWarrior", "DeepBrute" }, Profile = "Deepling" },
+		-- realism-5: an American alligator from Blender (art/blender/scripts/real/gator.py): keeled armour plates on the
+		-- back, pale belly grid, teeth showing along a wet snout. Was 127849939921370 / 121632456070816.
+		Gator = { Model = 125037488417338, Texture = 93447404259672, Rig = { "Gator" }, Profile = "Gator", Surface = "Gator",
+			Shadow = true },
+		-- realism-5: same silhouette, believable wet skin (deepling.py): mottled sea-green, pale belly, finned ears with
+		-- rays, needle teeth, kelp. AngrySurface = the purple, red-slit-eyed look (BlenderSkin.SetAngry swaps it).
+		-- Was 88331500521169 / 139759269536198 / Angry 87456408326013.
+		Deepling = { Model = 100038625483917, Texture = 87769988683005, Angry = 95945186959401,
+			Rig = { "Deepling", "DeepWarrior", "DeepBrute" }, Profile = "Deepling", Surface = "Deepling",
+			AngrySurface = "Deepling_Angry", Shadow = true },
 		-- realism-4: a Gulf blue crab from Blender (art/blender/scripts/real/crab.py), PBR in Looks/Snapper; the barnacles +
 		-- algae mesh (SnapperCrust) shows only on the bigger crabs (CrustOn by JointRig key). Was 133611071462889 / 103700775220125.
-		Snapper = { Model = 127099072195088, Texture = 111983713150570, Rig = { "Crab", "Clawster", "TankCrab" }, Profile = "Snapper",
+		Snapper = { Model = 86505768612181, Texture = 134254100488878, Rig = { "Crab", "Clawster", "TankCrab" }, Profile = "Snapper",
 			Surface = "Snapper", Shadow = true, Crust = { "SnapperCrust" }, CrustOn = { Clawster = true, TankCrab = true } },
 		Shellback = { Model = 121574721250604, Texture = 74169723549422, Rig = { "Shellback" }, Profile = "Shellback" },
 		IggyRex = { Model = 134253468159857, Texture = 109833601488939, Rig = { "Iggy" }, Profile = "IggyRex" },
@@ -1940,15 +1950,21 @@ local Config = {
 	-- mutated and different evolutions"). Three lines, three stages each; stage = the Stages index (1..3).
 	MUTANTS = {
 		-- Soggy dressing (makeover round 2, Studio AI, assets.md): barnacle crusts + hanging seaweed instead of round blobs
-		BarnacleMesh = { Mesh = "129520629175444", Texture = "131802913195025" },
+		-- realism-5: Blender acorn barnacles + mussels on slime (art/blender/scripts/real/soggy_bits.py), PBR look
+		-- Shared.Looks.Barnacles; Size = the stuck-on box at scale 1. Was 129520629175444 / 131802913195025 (Studio AI).
+		BarnacleMesh = { Mesh = "122554624760525", Texture = "130806565536390", Surface = "Barnacles", Size = Vector3.new(1, 0.28, 0.98) },
 		-- What a Soggy holds (polish pass 2026-12-11, user: "see weapons in hand"): Studio AI meshes, one per stage
 		-- (a stage's Weapon names one). Length = studs at Scale 1; Flip = hold it by the other end.
 		Weapons = {
-			Oar = { Mesh = "116093166637702", Texture = "93949861329304", Length = 2.6 },
-			Pipe = { Mesh = "127783152789142", Texture = "98368617107126", Length = 2.6 },
-			Anchor = { Mesh = "134044614980428", Texture = "99348467451943", Length = 2.6, Flip = true },
+			-- realism-5: Blender (soggy_weapons.py), PBR in Shared.Looks; was Studio AI 116093166637702 / 127783152789142 /
+			-- 134044614980428 (toy look)
+			Oar = { Mesh = "115342860624254", Texture = "80625179404337", Surface = "Oar", Length = 2.6 },
+			Pipe = { Mesh = "114008655942879", Texture = "94131106797604", Surface = "Pipe", Length = 2.6 },
+			Anchor = { Mesh = "95835024558534", Texture = "80720683928220", Surface = "Anchor", Length = 2.6, Flip = true },
 		},
-		SeaweedMesh = { Mesh = "76757283848248", Texture = "76414337117808" },
+		-- realism-5: a clump of Gulf sargassum (gold-brown fronds, air bladders) as alpha cards, Shared.Looks.Sargassum
+		-- cut out by alpha (Cutout). Was 76757283848248 / 76414337117808 (Studio AI cartoon weed).
+		SeaweedMesh = { Mesh = "115989062993972", Texture = "134739214373886", Surface = "Sargassum", Cutout = true, Size = Vector3.new(1.05, 0.95, 1.05) },
 		Enabled = true,
 		TickSeconds = 0.1,
 		AggroRange = 30, -- a player this close (flat) and level with its float: it chases

@@ -1,0 +1,228 @@
+{
+ "name": "Deepling",
+ "version": "realism-5",
+ "meshes": {
+  "Deepling": 7926
+ },
+ "tris_total": 7926,
+ "max_influences": 4,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Hips",
+   "parent": "Root",
+   "head": [
+    0.0,
+    1.35,
+    0.02
+   ]
+  },
+  {
+   "name": "Spine",
+   "parent": "Hips",
+   "head": [
+    0.0,
+    1.8,
+    0.02
+   ]
+  },
+  {
+   "name": "Chest",
+   "parent": "Spine",
+   "head": [
+    0.0,
+    2.25,
+    0.0
+   ]
+  },
+  {
+   "name": "Neck",
+   "parent": "Chest",
+   "head": [
+    0.0,
+    2.7,
+    -0.04
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Neck",
+   "head": [
+    0.0,
+    2.95,
+    -0.08
+   ]
+  },
+  {
+   "name": "Jaw",
+   "parent": "Head",
+   "head": [
+    0.0,
+    3.25,
+    0.15
+   ]
+  },
+  {
+   "name": "Fin_L",
+   "parent": "Head",
+   "head": [
+    -0.78,
+    3.78,
+    0.05
+   ]
+  },
+  {
+   "name": "UpperArm_L",
+   "parent": "Chest",
+   "head": [
+    -0.6,
+    2.55,
+    0.0
+   ]
+  },
+  {
+   "name": "LowerArm_L",
+   "parent": "UpperArm_L",
+   "head": [
+    -0.92,
+    1.95,
+    0.02
+   ]
+  },
+  {
+   "name": "Hand_L",
+   "parent": "LowerArm_L",
+   "head": [
+    -1.05,
+    1.4,
+    -0.18
+   ]
+  },
+  {
+   "name": "UpperLeg_L",
+   "parent": "Hips",
+   "head": [
+    -0.36,
+    1.4,
+    0.02
+   ]
+  },
+  {
+   "name": "LowerLeg_L",
+   "parent": "UpperLeg_L",
+   "head": [
+    -0.4,
+    0.78,
+    0.0
+   ]
+  },
+  {
+   "name": "Foot_L",
+   "parent": "LowerLeg_L",
+   "head": [
+    -0.42,
+    0.24,
+    0.06
+   ]
+  },
+  {
+   "name": "Fin_R",
+   "parent": "Head",
+   "head": [
+    0.78,
+    3.78,
+    0.05
+   ]
+  },
+  {
+   "name": "UpperArm_R",
+   "parent": "Chest",
+   "head": [
+    0.6,
+    2.55,
+    0.0
+   ]
+  },
+  {
+   "name": "LowerArm_R",
+   "parent": "UpperArm_R",
+   "head": [
+    0.92,
+    1.95,
+    0.02
+   ]
+  },
+  {
+   "name": "Hand_R",
+   "parent": "LowerArm_R",
+   "head": [
+    1.05,
+    1.4,
+    -0.18
+   ]
+  },
+  {
+   "name": "UpperLeg_R",
+   "parent": "Hips",
+   "head": [
+    0.36,
+    1.4,
+    0.02
+   ]
+  },
+  {
+   "name": "LowerLeg_R",
+   "parent": "UpperLeg_R",
+   "head": [
+    0.4,
+    0.78,
+    0.0
+   ]
+  },
+  {
+   "name": "Foot_R",
+   "parent": "LowerLeg_R",
+   "head": [
+    0.42,
+    0.24,
+    0.06
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "parts": 2.9,
+  "remesh": 19.7,
+  "skin detail": 25.4,
+  "paint": 51.6,
+  "rig": 58.3,
+  "uv": 82.4,
+  "bake Deepling_Normal_full.png": 164.6,
+  "bake Deepling_AO_full.png": 492.2,
+  "bake Deepling_Col_full.png": 761.6,
+  "bake Deepling_Rough_full.png": 1030.9,
+  "maps": 1039.1,
+  "bake Deepling_ColA_full.png": 1420.0,
+  "export Deepling.fbx": 1439.5
+ },
+ "script": "art/blender/scripts/real/deepling.py (+ rlib.py, rdetail.py)",
+ "unweighted_verts": 0,
+ "texture": 1024,
+ "maps": [
+  "Deepling_Color.png (calm)",
+  "Deepling_Angry.png (attacking)"
+ ],
+ "size_studs": [
+  2.93,
+  2.01,
+  4.75
+ ]
+}

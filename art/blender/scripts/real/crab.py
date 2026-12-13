@@ -85,39 +85,60 @@ for s, side in ((1, "L"), (-1, "R")):
     a, b = V((0.17 * s, -0.38, 0.7)), V((0.205 * s, -0.47, 0.83))
     BONES.append(("EyeStalk_" + side, "Body", tuple(a), tuple(b)))
     stalks.append((tube("Stalk", [a, (a + b) / 2, b], [0.03, 0.026, 0.024], sides=6), "EyeStalk_" + side))
-    c = b + V((0.005 * s, -0.01, 0.03))
+    c = b + V((0.003 * s, -0.006, 0.016))
     EYES.append((c, s))
-    eyes.append((uv_sphere("Eye", c, 0.055, (10, 7)), "EyeStalk_" + side))
+    eyes.append((uv_sphere("Eye", c, 0.027, (10, 7)), "EyeStalk_" + side))  # realism-5: small, not big black balls
 
 
 # ------------------------------------------------------------------ claws (chelipeds)
 def claw_meshes(s, side):
+    # realism-5 (boss: "claws too smooth and oversized"): 20% smaller about the shoulder, bumpy knuckles on the
+    # wrist and palm, a row of blunt teeth along the inner edge of both fingers
+    K = 0.8
     S = V((0.42 * s, -0.3, 0.57))
-    E = V((0.86 * s, -0.5, 0.61))
-    W = V((0.8 * s, -0.8, 0.62))
-    P = V((0.72 * s, -1.08, 0.62))
-    tip = V((0.63 * s, -1.42, 0.62))
-    c = Meta("Claw" + side, res=0.008)
-    c.limb([S, E], [0.06, 0.07], step=0.025)          # merus (the long arm)
-    c.ball(E, 0.075)
-    c.limb([E, W], [0.07, 0.08], step=0.025)          # carpus (wrist)
-    c.ball(W, 0.085)
-    c.ell((W + P) / 2 + V((0, 0, 0.0)), (0.085, 0.17, 0.11), rot=(0, 0, 15 * s))  # the palm
-    c.limb([P + V((0, 0, 0.04)), (P + tip) / 2 + V((0, 0, 0.035)), tip + V((0, 0, 0.02))], [0.05, 0.034, 0.012], step=0.015)
+
+    def k(p):
+        return S + (V(p) - S) * K
+    E = k((0.86 * s, -0.5, 0.61))
+    W = k((0.8 * s, -0.8, 0.62))
+    P = k((0.72 * s, -1.08, 0.62))
+    tip = k((0.63 * s, -1.42, 0.62))
+    c = Meta("Claw" + side, res=0.007)
+    c.limb([S, E], [0.06 * K, 0.07 * K], step=0.02)          # merus (the long arm)
+    c.ball(E, 0.075 * K)
+    c.limb([E, W], [0.07 * K, 0.08 * K], step=0.02)          # carpus (wrist)
+    c.ball(W, 0.085 * K)
+    c.ell((W + P) / 2, (0.085 * K, 0.17 * K, 0.11 * K), rot=(0, 0, 15 * s))  # the palm
+    for j in range(7):  # knuckles: two rows of bumps along the top of the palm, a few on the wrist
+        t = 0.1 + 0.13 * j
+        q = W.lerp(P, t)
+        for side_off in (-1, 1):
+            c.ball(q + V((0.035 * side_off, 0.0, 0.075 * K + 0.01)), 0.022)
+    for j in range(4):
+        q = E.lerp(W, 0.25 + 0.2 * j) + V((0.0, 0.0, 0.06 * K))
+        c.ball(q, 0.02)
+    c.limb([P + V((0, 0, 0.032)), (P + tip) / 2 + V((0, 0, 0.028)), tip + V((0, 0, 0.016))], [0.04, 0.027, 0.01], step=0.012)
     arm_o = c.to_mesh("ClawArm" + side)
-    d = Meta("Dactyl" + side, res=0.008)
-    hinge = P + V((0, 0.02, -0.05))
-    d.limb([hinge, (hinge + tip) / 2 + V((0, 0, -0.035)), tip + V((0, -0.01, -0.02))], [0.05, 0.034, 0.012], step=0.015)
+    d = Meta("Dactyl" + side, res=0.007)
+    hinge = P + V((0, 0.016, -0.04))
+    d.limb([hinge, (hinge + tip) / 2 + V((0, 0, -0.028)), tip + V((0, -0.008, -0.016))], [0.04, 0.027, 0.01], step=0.012)
     dac = d.to_mesh("Dactyl" + side)
-    spines = []
-    for k in range(5):  # sharp spines along the merus and on the wrist (blue crabs have them)
-        q = S.lerp(E, 0.2 + 0.15 * k) + V((0, -0.05, 0.04))
-        spines.append(tube("ClawSpine", [q, q + V((0.0, -0.03, 0.03)), q + V((0, -0.05, 0.05))], [0.016, 0.008, 0.002], sides=4))
-    q = W + V((0.06 * s, -0.02, 0.05))
-    spines.append(tube("ClawSpine", [q, q + V((0.04 * s, 0, 0.03)), q + V((0.07 * s, 0, 0.05))], [0.022, 0.01, 0.002], sides=4))
+    spines, dteeth = [], []
+    for j in range(6):  # blunt teeth on the inner edges: down from the fixed finger, up from the moving one
+        t = 0.12 + 0.13 * j
+        a = (P + V((0, 0, 0.032))).lerp(tip + V((0, 0, 0.016)), t)
+        r = 0.013 * (1 - 0.4 * t)
+        spines.append(tube("ClawTooth", [a, a + V((0, 0, -0.022)), a + V((0, -0.004, -0.032))], [r, r * 0.6, r * 0.2], sides=5))
+        b = hinge.lerp(tip + V((0, -0.008, -0.016)), t + 0.05) + V((0, 0, -0.015))
+        dteeth.append(tube("ClawTooth", [b, b + V((0, 0, 0.022)), b + V((0, -0.004, 0.032))], [r, r * 0.6, r * 0.2], sides=5))
+    for j in range(5):  # sharp spines along the merus and on the wrist (blue crabs have them)
+        q = S.lerp(E, 0.2 + 0.15 * j) + V((0, -0.04, 0.035))
+        spines.append(tube("ClawSpine", [q, q + V((0.0, -0.025, 0.025)), q + V((0, -0.04, 0.04))], [0.014, 0.007, 0.002], sides=4))
+    q = W + V((0.05 * s, -0.016, 0.04))
+    spines.append(tube("ClawSpine", [q, q + V((0.035 * s, 0, 0.025)), q + V((0.06 * s, 0, 0.04))], [0.018, 0.008, 0.002], sides=4))
     BONES.append(("Claw_%s_Upper" % side, "Body", tuple(S), tuple(P)))
     BONES.append(("Claw_%s_Pincer" % side, "Claw_%s_Upper" % side, tuple(hinge), tuple(tip + V((0, -0.01, -0.02)))))
-    return arm_o, dac, spines, (S, E, W, P, tip)
+    return arm_o, dac, (spines, dteeth), (S, E, W, P, tip)
 
 
 claws = {}
@@ -163,7 +184,7 @@ for p in spots:
     crust.append((tube("Barnacle", [base, base + V((0, 0, r * 0.7)), base + V((0, 0, r * 1.1))], [r, r * 0.75, r * 0.45], sides=7), "Body"))
 S_, E_, W_, P_, T_ = claws["R"][3]
 for k in range(4):  # a few on the right claw's palm
-    q = W_.lerp(P_, 0.2 + 0.2 * k) + V((0, 0, 0.1))
+    q = W_.lerp(P_, 0.2 + 0.2 * k) + V((0, 0, 0.085))
     r = 0.028
     crust.append((tube("Barnacle", [q, q + V((0, 0, r * 0.7)), q + V((0, 0, r * 1.1))], [r, r * 0.75, r * 0.45], sides=6), "Claw_R_Upper"))
 back = SP[(SP[:, 1] > 0.33) & (SP[:, 2] > 0.58) & (SP[:, 2] < 0.66)]
@@ -240,20 +261,24 @@ for side, (arm_o, dac, spines, (S, E, W, Pp, tip)) in claws.items():
     remesh(arm_o, 0.007)
     remesh(alo, 0.022, smooth_iters=1, smooth_factor=0.3)
     limb_paint(arm_o, 1.0, tip, 0.22)
-    set_detail(arm_o, "shell", gran=160.0, pits=50.0, wet=0.22, bump=0.8, dist=0.005)
+    set_detail(arm_o, "shell", gran=220.0, pits=70.0, wet=0.22, bump=1.0, dist=0.007)
     decimate(alo, 380)
     add(alo, "Claw_%s_Upper" % side, arm_o)
     dlo = duplicate(dac, "DacLo" + side)
     remesh(dac, 0.006)
     remesh(dlo, 0.02, smooth_iters=1, smooth_factor=0.3)
     limb_paint(dac, 1.0, tip, 0.22)
-    set_detail(dac, "shell", gran=160.0, pits=50.0, wet=0.22, bump=0.8, dist=0.005)
+    set_detail(dac, "shell", gran=220.0, pits=70.0, wet=0.22, bump=1.0, dist=0.007)
     decimate(dlo, 110)
     add(dlo, "Claw_%s_Pincer" % side, dac)
-    for o in spines:
+    for o in spines[0]:
         h = hi_copy(o, 1)
-        paint_flat(h, (220, 226, 230), 0.3)
+        paint_flat(h, (226, 214, 196), 0.3)
         add(o, "Claw_%s_Upper" % side, h)
+    for o in spines[1]:
+        h = hi_copy(o, 1)
+        paint_flat(h, (226, 214, 196), 0.3)
+        add(o, "Claw_%s_Pincer" % side, h)
 for o in teeth:
     h = hi_copy(o, 1)
     P = verts_np(h)
@@ -271,8 +296,8 @@ for o, bn in stalks:
 for o, bn in eyes:
     h = hi_copy(o, 2)
     P = verts_np(h)
-    c = np.tile(srgb((22, 20, 18)), (len(P), 1))
-    c = mix(c, srgb((70, 64, 50)), smooth(0.0, -0.04, P[:, 2] - P[:, 2].mean()) * 0.5)  # paler underneath
+    c = np.tile(srgb((62, 38, 22)), (len(P), 1))  # realism-5: glossy dark brown
+    c = mix(c, srgb((112, 84, 52)), smooth(0.0, -0.025, P[:, 2] - P[:, 2].mean()) * 0.5)  # paler underneath
     paint(h, "Col", c)
     paint(h, "Rough", np.full((len(P), 3), 0.05))  # glossy wet eye
     add(o, bn, h)

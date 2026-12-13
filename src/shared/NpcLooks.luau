@@ -57,9 +57,9 @@ local NpcLooks: { [string]: Look } = {
 	Townie5 = { Shirt = 119378618868824, Pants = 12465054486, Hair = "3814496544", Face = 209995366, Skin = C(150, 100, 70) },
 	Townie6 = { Shirt = 6413442897, Pants = 114380984409544, Hair = "376548738", Face = 7074786, Skin = C(170, 120, 90) },
 	-- Soggies (mutated people, MutantService): torn clothes, grey-green skin, sad zombie faces.
-	Soggy1 = { Shirt = 2892310041, Pants = 11941684235, Hair = "20372960", Face = 7131361, Skin = C(130, 175, 150) },
-	Soggy2 = { Shirt = 17654390601, Pants = 7443422317, Hair = "12819292", Face = 7506136, Skin = C(120, 168, 160) },
-	Soggy3 = { Shirt = 102508999734655, Pants = 11941684235, Hair = "", Face = 7131361, Skin = C(140, 170, 140) },
+	Soggy1 = { Shirt = 2892310041, Pants = 11941684235, Hair = "20372960", Face = 7131361, Skin = C(170, 176, 160) },
+	Soggy2 = { Shirt = 17654390601, Pants = 7443422317, Hair = "12819292", Face = 7506136, Skin = C(160, 170, 168) },
+	Soggy3 = { Shirt = 102508999734655, Pants = 11941684235, Hair = "", Face = 7131361, Skin = C(176, 174, 154) },
 }
 
 return NpcLooks

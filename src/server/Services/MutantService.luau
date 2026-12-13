@@ -84,7 +84,7 @@ end
 -- Barnacle crusts and seaweed stuck on a Soggy (makeover round 2, 2026-12-10: the old round pink coral blobs broke
 -- art rule "no round pink blobs"). Studio AI meshes (C.BarnacleMesh / C.SeaweedMesh); added before the model is
 -- scaled. Every Soggy gets a little seaweed; later stages get more, plus barnacle crusts.
-local loadMesh: (string, string) -> MeshPart?
+local loadMesh: (any) -> MeshPart?
 local function coral(m: Model, count: number)
 	local function stick(hostName: string, mesh: MeshPart?, size: Vector3, cf: (BasePart) -> CFrame)
 		local host = m:FindFirstChild(hostName) :: BasePart?
@@ -106,7 +106,7 @@ local function coral(m: Model, count: number)
 	local weedSpots = { "Head", "LeftUpperArm", "RightUpperArm", "UpperTorso", "LeftUpperLeg" }
 	for i = 1, math.min(#weedSpots, 2 + math.floor(count / 4)) do
 		local s = rng:NextNumber(0.9, 1.25)
-		stick(weedSpots[i], loadMesh(weed.Mesh, weed.Texture), Vector3.new(1.05, 1.25, 1.05) * s, function(host)
+		stick(weedSpots[i], loadMesh(weed), (weed.Size or Vector3.new(1.05, 1.25, 1.05)) * s, function(host)
 			local hs = host.Size / 2
 			return host.CFrame * CFrame.new(rng:NextNumber(-hs.X, hs.X) * 0.6, hs.Y * 0.55, -hs.Z * 0.7) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
 		end)
@@ -116,7 +116,7 @@ local function coral(m: Model, count: number)
 	for i = 1, count do
 		local front = i % 2 == 0
 		local s = rng:NextNumber(0.6, 0.95)
-		stick(spots[(i - 1) % #spots + 1], loadMesh(crust.Mesh, crust.Texture), Vector3.new(1, 0.56, 0.99) * s, function(host)
+		stick(spots[(i - 1) % #spots + 1], loadMesh(crust), (crust.Size or Vector3.new(1, 0.56, 0.99)) * s, function(host)
 			local hs = host.Size / 2
 			local z = if front then -hs.Z else hs.Z
 			return host.CFrame * CFrame.new(rng:NextNumber(-hs.X, hs.X) * 0.7, rng:NextNumber(-hs.Y, hs.Y) * 0.6, z)
@@ -125,7 +125,11 @@ local function coral(m: Model, count: number)
 	end
 end
 
-function loadMesh(id: string, tex: string): MeshPart?
+-- def = { Mesh, Texture, Surface? }: Surface names a SurfaceAppearance in Shared.Looks (realism-5: the Blender
+-- sargassum and barnacles); a "Fur" look (alpha cards) is cut out by its colour map's alpha.
+local looks = ReplicatedStorage:WaitForChild("Shared"):FindFirstChild("Looks")
+function loadMesh(def: any): MeshPart?
+	local id, tex = def.Mesh, def.Texture
 	local cached = meshCache[id]
 	if not cached then
 		local ok, result = pcall(function()
@@ -137,6 +141,14 @@ function loadMesh(id: string, tex: string): MeshPart?
 		end
 		cached = result :: MeshPart
 		cached.TextureID = "rbxassetid://" .. tex
+		local sa = def.Surface and looks and looks:FindFirstChild(def.Surface)
+		if sa then
+			local c = sa:Clone()
+			if def.Cutout then
+				c.AlphaMode = Enum.AlphaMode.Transparency
+			end
+			c.Parent = cached
+		end
 		meshCache[id] = cached
 	end
 	return cached:Clone()
@@ -228,7 +240,7 @@ local function setState(m: Mutant, state: string, seconds: number?)
 				local id = if evil then def.EvilMesh or def.Mesh else def.Mesh
 				local tex = if evil then def.EvilTexture else def.Texture
 				if id ~= (body:GetAttribute("MeshNow") or def.Mesh) then
-					local template = loadMesh(id, tex)
+					local template = loadMesh({ Mesh = id, Texture = tex })
 					if template then
 						local size = body.Size
 						pcall(function()
@@ -351,7 +363,7 @@ local function holdWeapon(m: Model, name: string?)
 	if not w or not hand or not hand:IsA("BasePart") then
 		return
 	end
-	local mesh = loadMesh(w.Mesh, w.Texture)
+	local mesh = loadMesh(w)
 	if not mesh then
 		return
 	end
@@ -419,7 +431,7 @@ local function build(line: string, stage: number): (Model?, BasePart?, boolean)
 		end
 		return m, root, true
 	end
-	local mesh = loadMesh(def.Mesh, def.Texture)
+	local mesh = loadMesh(def)
 	if not mesh then
 		return nil, nil, false
 	end

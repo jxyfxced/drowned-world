@@ -2,10 +2,10 @@
  "name": "Snapper",
  "version": "realism-4",
  "meshes": {
-  "Snapper": 4512,
+  "Snapper": 5186,
   "SnapperCrust": 854
  },
- "tris_total": 5366,
+ "tris_total": 6040,
  "max_influences": 1,
  "bones": [
   {
@@ -57,9 +57,9 @@
    "name": "Claw_L_Pincer",
    "parent": "Claw_L_Upper",
    "head": [
-    -0.72,
+    -0.66,
     0.57,
-    -1.06
+    -0.908
    ]
   },
   {
@@ -75,9 +75,9 @@
    "name": "Claw_R_Pincer",
    "parent": "Claw_R_Upper",
    "head": [
-    0.72,
+    0.66,
     0.57,
-    -1.06
+    -0.908
    ]
   },
   {
@@ -191,25 +191,25 @@
  ],
  "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
  "times_s": {
-  "parts": 0.7,
-  "shell": 2.3,
-  "paint": 15.5,
-  "rig": 21.4,
-  "uv": 27.7,
-  "bake Snapper_Normal_full.png": 77.9,
-  "bake Snapper_AO_full.png": 216.9,
-  "bake Snapper_Col_full.png": 305.0,
-  "bake Snapper_Rough_full.png": 397.1,
-  "maps": 398.2,
-  "export Snapper.fbx": 399.6
+  "parts": 3.7,
+  "shell": 10.3,
+  "paint": 40.6,
+  "rig": 59.9,
+  "uv": 72.7,
+  "bake Snapper_Normal_full.png": 204.4,
+  "bake Snapper_AO_full.png": 487.1,
+  "bake Snapper_Col_full.png": 631.4,
+  "bake Snapper_Rough_full.png": 764.3,
+  "maps": 765.5,
+  "export Snapper.fbx": 767.7
  },
  "script": "art/blender/scripts/real/crab.py (+ rlib.py, rdetail.py)",
  "unweighted_verts": 0,
  "texture": 1024,
  "size_studs": [
   2.61,
-  2.16,
-  0.92
+  1.94,
+  0.88
  ],
  "notes": "Rigid exoskeleton weights (1 bone per piece). Claw_R_Pincer = the lower (moving) finger: a downward pitch opens the pinch. SnapperCrust = barnacles + algae, shown on big crabs."
 }

@@ -222,6 +222,25 @@ function BlenderSkin.SetAngry(skin: Skin, on: boolean)
 	end
 	skin.angry = on
 	local def = (B :: any)[skin.name]
+	-- realism-5: a PBR look (def.Surface) swaps its SurfaceAppearance for def.AngrySurface (the Deepling turns purple
+	-- with red slit eyes); maps can't change at runtime, so each look is its own instance in Shared.Looks
+	if def.Surface and def.AngrySurface then
+		looks = looks or (ReplicatedStorage:WaitForChild("Shared"):FindFirstChild("Looks"))
+		local look = looks and looks:FindFirstChild(if on then def.AngrySurface else def.Surface)
+		if look then
+			for _, p in skin.parts do
+				local old = p:FindFirstChildWhichIsA("SurfaceAppearance")
+				if old then
+					local sa = look:Clone()
+					sa.AlphaMode = old.AlphaMode
+					sa.Color = old.Color -- keeps a tint the server or a mutation set
+					old:Destroy()
+					sa.Parent = p
+				end
+			end
+		end
+		return
+	end
 	local id = if on and def.Angry then def.Angry else def.Texture
 	for _, p in skin.parts do
 		p.TextureID = "rbxassetid://" .. tostring(id)
