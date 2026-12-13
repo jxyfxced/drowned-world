@@ -296,7 +296,14 @@ local function build(c: any)
 		end
 	end
 	light("Golden", 0)
-	c.folder.Destroying:Once(function()
+	-- Hand the sky back: the server's hour, the game's own colours. Called on black at the end of Drift (so the "One
+	-- year later" card and the raft start in today's light, not the film's sunset) and again if the set goes early.
+	local released = false
+	local function releaseLight()
+		if released then
+			return
+		end
+		released = true
 		sunA:Disconnect()
 		sunB:Disconnect()
 		sunC:Disconnect()
@@ -306,7 +313,12 @@ local function build(c: any)
 		if atmo and atmo.Parent then
 			atmo.Density = atmoDensity
 		end
-	end)
+		if c.folder.Parent then
+			c.folder:SetAttribute("HoldClock", nil)
+		end
+		Lighting.ClockTime = oldClock -- the clock when the film began; the server's next tick replaces it
+	end
+	c.folder.Destroying:Once(releaseLight)
 	K.cinema(c)
 
 	-- The town and its people (the same cast as before; each has a reason to be where they are) ---------------------
@@ -345,10 +357,15 @@ local function build(c: any)
 	if june then
 		K.put(june, P(-19, sandY, -50), P(-19, sandY, -80), 1.4)
 	end
-	local f1 = K.townie(c, -10, walkY, -4, -10, -1, 4, "Talk")
-	local f2 = K.townie(c, -10, walkY, -1, -10, -4, 1, "Laugh")
+	-- Mo's ice cream truck (Studio AI mesh, Config.CUTSCENE_CARS[4]) parked at the curb, serving window to the street;
+	-- Mo leans out of it, two customers with cones at the window (CINE_OPENING.MoTruck)
+	local mt = CFG.MoTruck
+	local truck = K.car(c, Color3.fromRGB(245, 245, 245), 4)
+	truck:PivotTo(K.SC(c, mt.X, walkY, mt.Z) * CFrame.Angles(0, mt.Yaw, 0))
+	local f1 = K.townie(c, mt.X + mt.Window + 2.2, walkY, mt.Z + 1.2, mt.X, mt.Z + 1.2, 4, "Talk")
+	local f2 = K.townie(c, mt.X + mt.Window + 2.6, walkY, mt.Z + 3.2, mt.X, mt.Z + 2, 1, "Laugh")
 	K.hold(f1, V(0.4, 0.8, 0.4), Color3.fromRGB(230, 190, 120))
-	local mo = K.townie(c, -11.3, walkY, -6.5, 9.5, -6.5, 1, "Talk", false, "Mo")
+	local mo = K.townie(c, mt.X + mt.Window - 0.9, walkY + mt.Floor, mt.Z - 1, 9.5, mt.Z - 1, 1, "Talk", false, "Mo")
 	local max = K.townie(c, -9.5, walkY, 30, -6, 30, 4, "Idle", true, "Max")
 	local maxBalloon = K.balloon(c, K.BALLOONS[1], K.handOf(max), V(0.3, 3.6, 0))
 	-- who speaks from where (Cutscene.client plays their lines from their heads, in 3D)
@@ -677,7 +694,7 @@ local function build(c: any)
 		elseif id == "Walk" then -- your eyes: walking home; Mo waves from his door and you look over
 			local moHead = (mo and mo:FindFirstChild("Head") :: BasePart?)
 			local fwd = dirS(0, -0.04, 1)
-			local w = 0.55 * bump(u, 0.45, 1.05, 2.2, 2.9)
+			local w = 0.55 * bump(u, 0.3, 0.9, 3.6, 4.4) -- you look over at Mo through his whole line
 			local toMo = if moHead then (moHead.Position - eye()).Unit else fwd
 			cf, fov, bob, arm = lookFrom(eye(), eye() + fwd:Lerp(toMo, w)), CFG.FpFov, walkBob, "Walk"
 		elseif id == "Mom" then -- long lens over your shoulder: Mom on the porch far up the street, backlit
@@ -707,13 +724,14 @@ local function build(c: any)
 			local pos = P(7.4, 6.1, -29.8):Lerp(P(9.6, 7.3, -23.2), k)
 			cf, fov, amp = lookFrom(pos, P(-2, sea, -170):Lerp(P(-2, sea + 4, -220), k)), 40 + 6 * k, CFG.Handheld.Tense
 			c.folder:SetAttribute("FocusPull", 160)
-		elseif id == "Turn" then -- close on your face, gold rim light; you turn for home
+		elseif id == "Turn" then -- medium close-up from behind your shoulder: you, small against the dark line coming in
 			local head = me and me:FindFirstChild("Head") :: BasePart?
 			local target = if head then head.Position else eye()
 			local k = smooth(u / T)
-			local hcf = if head then head.CFrame else CFrame.new(target)
-			local pos = target + hcf.LookVector * (4.2 - 1.2 * k) + hcf.RightVector * 0.5 + up * 0.15
-			cf, fov, amp, focus = lookFrom(pos, target), 30 - 4 * k, CFG.Handheld.Tense, target
+			local far = P(-2, sea + 4, -220) -- the wave line out at sea (Recede looks at the same place)
+			local pos = target + dirS(1.15, 0.35, 3.4 - 0.5 * k) -- behind (+z: you face the sea), right shoulder, a little high
+			cf, fov, amp = lookFrom(pos, target:Lerp(far, 0.06)), 38 - 4 * k, CFG.Handheld.Tense
+			focus = if k < 0.45 then target else far -- the focus slips from your shoulder to the sea
 		elseif id == "Run" then -- your eyes: sprinting up the street, Mom far ahead
 			cf, fov, bob, arm, amp = lookFrom(eye(), eye() + dirS(0, -0.02, 1)), CFG.FpFov + 4, runBob, "Run", CFG.Handheld.Danger * 0.6
 		elseif id == "Back" then -- your eyes: a look back over your shoulder at the wall of water
@@ -829,7 +847,7 @@ local function build(c: any)
 	CineSound.Loop("Beach", 1, 1.5)
 	CineSound.Loop("Gulls", 0.8, 2)
 	CineSound.Music(CFG.Music.Calm, 1.5)
-	-- Walk: you head home; Mo waves from his door
+	-- Walk: you head home; Mo leans out of his ice cream truck
 	after("Walk", 0, function()
 		CineSound.Space("Street")
 		K.move(c, me, 9.5, walkY, 4.5, M.Walk.T, "Walk", 0.95)
@@ -995,7 +1013,7 @@ local function build(c: any)
 	after("Turn", 0.45, function()
 		CineSound.Play("Gasp", 0.7)
 	end)
-	after("Turn", 1.0, function()
+	after("Turn", (M.Turn and M.Turn.T or 2) - 0.25, function() -- you turn for home on the cut, so the camera behind you never sees your face
 		K.face(c, me, 9.5, 120)
 		CineSound.Play("Cloth", 0.8)
 	end)
@@ -1233,6 +1251,7 @@ local function build(c: any)
 		TweenService:Create(black, TweenInfo.new(0.75), { BackgroundTransparency = 0 }):Play()
 		CineSound.Loop("Rain", 0.5, 1.5)
 	end)
+	after("Drift", (M.Drift and M.Drift.T or 3) - 0.04, releaseLight) -- the screen is black by now
 end
 
 CutsceneSets.Add("Flood", function(c: any)

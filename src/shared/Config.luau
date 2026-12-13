@@ -3047,6 +3047,10 @@ local Config = {
 		Handheld = { Calm = 0.15, Tense = 0.45, Danger = 1 }, -- camera-operator sway strength per mood (1 = running from a wave)
 		SlowMo = 0.25, -- speed of the world while the wave comes down (Hit shot)
 		WalkSpeed = 5, RunSpeed = 13, -- studs per second you move through the shots
+		-- Mo's ice cream truck in the Walk shot (stage studs; the truck's long side along the street). Window = studs from
+		-- the truck's centre to its serving-window side (+x faces the street); Floor = how high Mo stands inside it.
+		-- Yaw = math.pi turns the truck round if its window is on the other side.
+		MoTruck = { X = -13, Z = -8, Yaw = 0, Window = 3.35, Floor = 1.6 },
 		Music = { Calm = 0.5, Swell = 0.6, Warble = 0.8, Sad = "rbxassetid://9045879216", SadVolume = 0.5 }, -- "Yet the Sun Rose (30c)", APM: strings after the wave
 		BusVolume = 1, DuckUnderLine = 0.55, -- the film's sounds dip to this share while someone speaks
 		UnderCutoff = 650, -- Hz: under water everything above this is muffled (AudioFilter low-pass)
