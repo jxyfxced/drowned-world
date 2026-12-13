@@ -2742,6 +2742,13 @@ local Config = {
 		Causeways = {
 			{ Line = "BEACH RD", From = 1000, To = 1540 }, -- out east toward the Sunny Bay Causeway to the mainland
 			{ Line = "MAIN ST", From = -860, To = -160 }, -- the canal bridge south over to Seashell Apartments and Bayside
+			-- Not flat (boss 2026-12-13): the Coastal Highway flyover, high on piers west of the gas station toward the
+			-- shrimp docks and the airstrip (Height 15, long ramps, a fallen span), and the canal levee: a grass bank along
+			-- Canal St that kept the canal out until the flood broke through (BreachChance of its 40-stud pieces are gone,
+			-- so boats get through).
+			{ Line = "COASTAL HWY", From = -1500, To = -420, Height = 15 },
+			{ Line = "CANAL ST", From = -1500, To = -60, Kind = "Levee", Height = 3, BreachChance = 0.22 },
+			{ Line = "CANAL ST", From = 60, To = 1100, Kind = "Levee", Height = 3, BreachChance = 0.22 },
 		},
 		CausewayHeight = 7,
 		CausewaySpan = 40,

@@ -247,8 +247,43 @@ local function build()
 		nRoads += 1
 	end
 
-	local function causeway(fixed: number, a: number, b: number, alongE: boolean)
-		local H = G.CausewayHeight
+	-- A levee (Kind "Levee"): a grassy earth bank along a canal, flat top Height above the sea, sloped sides going down
+	-- under the water, a breach here and there where the flood broke through (boats get through there).
+	local GRASS, BANK = Color3.fromRGB(120, 178, 82), Color3.fromRGB(150, 132, 92)
+	local function levee(fixed: number, a: number, b: number, alongE: boolean, entry: any)
+		local H = entry.Height or 3
+		local step = G.CausewaySpan
+		local count = math.max(1, math.floor((b - a) / step + 0.5))
+		step = (b - a) / count
+		local top, slope, depth = 8, 14, 5
+		local tall = H + depth
+		for i = 0, count - 1 do
+			local t = a + (i + 0.5) * step
+			local e, n = if alongE then t else fixed, if alongE then fixed else t
+			if i > 0 and i < count - 1 and rng:NextNumber() < (entry.BreachChance or 0.2) then
+				continue -- the flood broke through here
+			end
+			local m = blockAt(e, n)
+			local cf = g(e, SEA + H - tall / 2, n)
+			if alongE then
+				cf *= CFrame.Angles(0, math.rad(90), 0)
+			end
+			part(m, "LeveeTop", Vector3.new(top, tall, step), cf, GRASS, Enum.Material.Grass, true)
+			for _, side in { -1, 1 } do
+				part(m, "LeveeBank", Vector3.new(step, tall, slope), cf * CFrame.new(side * (top / 2 + slope / 2), 0, 0) * CFrame.Angles(0, math.rad(-side * 90), 0), BANK, Enum.Material.Ground, true, Enum.PartType.Wedge)
+			end
+			nSpans += 1
+		end
+		local me, mn = if alongE then (a + b) / 2 else fixed, if alongE then fixed else (a + b) / 2
+		table.insert(mapRects, { e = me, n = mn, w = if alongE then b - a else top + slope * 2, h = if alongE then top + slope * 2 else b - a, kind = "Levee" })
+	end
+
+	local function causeway(fixed: number, a: number, b: number, alongE: boolean, entry: any?)
+		if entry and entry.Kind == "Levee" then
+			levee(fixed, a, b, alongE, entry)
+			return
+		end
+		local H = if entry and entry.Height then entry.Height else G.CausewayHeight
 		local span = G.CausewaySpan
 		local cw = W - 4
 		local count = math.max(1, math.floor((b - a) / span + 0.5))
@@ -289,16 +324,17 @@ local function build()
 		-- Ramps down into the water at both ends, so you can swim up onto it.
 		for _, endT in { a, b } do
 			local dir = if endT == a then -1 else 1
-			local e, n = at(endT + dir * 9)
-			local ramp = frame(endT + dir * 9, SEA + H / 2 - 0.7) * CFrame.Angles(0, if dir > 0 then math.rad(180) else 0, 0)
-			part(blockAt(e, n), "Ramp", Vector3.new(cw, H + 1.4, 18), ramp, CONCRETE, Enum.Material.Concrete, true, Enum.PartType.Wedge)
+			local rl = math.max(18, H * 2.6) -- a tall overpass gets a longer, gentler ramp
+			local e, n = at(endT + dir * rl / 2)
+			local ramp = frame(endT + dir * rl / 2, SEA + H / 2 - 0.7) * CFrame.Angles(0, if dir > 0 then math.rad(180) else 0, 0)
+			part(blockAt(e, n), "Ramp", Vector3.new(cw, H + 1.4, rl), ramp, CONCRETE, Enum.Material.Concrete, true, Enum.PartType.Wedge)
 		end
 	end
 
-	local function causewayOn(name: string, t: number): boolean
+	local function causewayOn(name: string, t: number): any
 		for _, c in G.Causeways do
 			if c.Line == name and t >= c.From and t <= c.To then
-				return true
+				return c
 			end
 		end
 		return false
@@ -308,7 +344,7 @@ local function build()
 	local function runs(name: string, fixed: number, a: number, b: number, alongE: boolean)
 		local STEP = 6
 		local startT: number? = nil
-		local startKind = false
+		local startKind: any = false
 		local t = a
 		while true do
 			local done = t > b
@@ -319,7 +355,7 @@ local function build()
 				local endT = t - STEP
 				if endT - startT >= 12 then
 					if startKind then
-						causeway(fixed, startT, endT, alongE)
+						causeway(fixed, startT, endT, alongE, startKind)
 					else
 						road(fixed, startT, endT, alongE)
 					end
