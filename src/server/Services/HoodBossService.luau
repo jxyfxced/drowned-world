@@ -84,6 +84,9 @@ local folder: Folder
 local remote: RemoteEvent
 local sals: { [Model]: Sal } = {}
 local lastHit: { [Player]: number } = {}
+-- The valve on his tank, from his middle (remake-sal: Config ValveUp / ValveBack put it on the Blender tank's flange).
+local VALVE_UP: number = C.ValveUp or C.Size.Y * 0.12
+local VALVE_BACK: number = C.ValveBack or (C.Size.Z / 2 + 0.4)
 local meshCache: MeshPart? = nil
 local canCache: MeshPart? = nil
 local rigTemplate: Model? = nil
@@ -146,6 +149,9 @@ end
 
 -- Plays one of his animations (C.Anims) on the rigged body; looped ones keep going until another plays.
 local function anim(sal: Sal, name: string, looped: boolean?)
+	-- remake-sal: the Blender skin on each client (HoodBoss.client) plays its own clip for this move
+	sal.model:SetAttribute("Move", name)
+	sal.model:SetAttribute("MoveAt", workspace:GetServerTimeNow())
 	local tracks = sal.tracks
 	if not tracks then
 		return
@@ -319,7 +325,7 @@ local function build(raft: Model): Sal?
 	valve.Size = Vector3.new(0.6, 2.6, 2.6)
 	valve.Anchored = true
 	valve.CanCollide = false
-	valve.CFrame = home * CFrame.new(0, C.Size.Y * 0.62, C.Size.Z / 2 + 0.4) * CFrame.Angles(0, math.rad(90), 0)
+	valve.CFrame = home * CFrame.new(0, C.Size.Y * 0.5 + VALVE_UP, VALVE_BACK) * CFrame.Angles(0, math.rad(90), 0)
 	local light = Instance.new("PointLight")
 	light.Color = GLOW_ON
 	light.Range = 14
@@ -327,6 +333,7 @@ local function build(raft: Model): Sal?
 	light.Parent = valve
 	valve.Parent = model
 	model.PrimaryPart = body
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- body + valve arrive together (HoodBoss.client waits for both)
 	model:SetAttribute("BossName", C.Name)
 	model:SetAttribute("MaxHealth", C.Health)
 	model:SetAttribute("Difficulty", C.Difficulty)
@@ -392,7 +399,7 @@ local function faceTo(sal: Sal, at: Vector3)
 	local dir = flat(at - pos)
 	if dir.Magnitude > 0.5 then
 		sal.body.CFrame = CFrame.lookAt(pos, pos + dir.Unit)
-		local back = sal.body.CFrame * CFrame.new(0, C.Size.Y * 0.12, C.Size.Z / 2 + 0.4) * CFrame.Angles(0, math.rad(90), 0)
+		local back = sal.body.CFrame * CFrame.new(0, VALVE_UP, VALVE_BACK) * CFrame.Angles(0, math.rad(90), 0)
 		sal.valve.CFrame = back
 	end
 end
