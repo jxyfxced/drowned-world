@@ -25,6 +25,8 @@
 --     "StimUntil" = server time it ends; SurvivalService reads it for your walk / run speed).
 --   * While someone holds Revive on you: player attributes "ReviveAt" (server time the hold began) and "ReviveBy"
 --     (their name), so your own screen fills a ring (Downed.client).
+-- Display-only attributes for the body moments (Downed.client): "UpHow" ("Crew"/"Medkit"/"Shot") + "UpAt" on the one
+-- who got up, "HelpUpAt" on the helper, "Reviving" (the downed player's name) while a helper holds Revive.
 -- Public: DownedService.IsDowned(player) -> boolean
 
 local Players = game:GetService("Players")
@@ -173,6 +175,11 @@ local function clear(player: Player)
 	player:SetAttribute("ReviveAt", nil)
 	player:SetAttribute("ReviveBy", nil)
 	player:SetAttribute("StimUntil", nil)
+	for _, other in Players:GetPlayers() do -- a helper still kneeling over this player stops
+		if other:GetAttribute("Reviving") == player.Name then
+			other:SetAttribute("Reviving", nil)
+		end
+	end
 	local p = prompt(player)
 	if p then
 		p.Enabled = false
@@ -394,6 +401,8 @@ local function useShot(player: Player)
 			end)
 		end
 		if downedAt[player] and player.Character == character then
+			player:SetAttribute("UpHow", "Shot") -- display only (Downed.client): the stim get-up
+			player:SetAttribute("UpAt", workspace:GetServerTimeNow())
 			standUp(player, hum)
 			-- the stim: a short burst of speed, with a green trail so everyone sees it (SurvivalService sets the speed)
 			player:SetAttribute("StimUntil", workspace:GetServerTimeNow() + D.ShotBoostSeconds)
@@ -444,12 +453,16 @@ local function onCharacter(player: Player, character: Model)
 			and (CrewService.AreCrewmates(helper, player) or InventoryService.Get(helper, "Medkit") > 0) then
 			player:SetAttribute("ReviveAt", workspace:GetServerTimeNow())
 			player:SetAttribute("ReviveBy", helper.DisplayName)
+			helper:SetAttribute("Reviving", player.Name) -- display only: the helper kneels (Downed.client)
 		end
 	end)
 	p.PromptButtonHoldEnded:Connect(function(helper: Player)
 		if player:GetAttribute("ReviveBy") == helper.DisplayName then
 			player:SetAttribute("ReviveAt", nil)
 			player:SetAttribute("ReviveBy", nil)
+		end
+		if helper:GetAttribute("Reviving") == player.Name then
+			helper:SetAttribute("Reviving", nil)
 		end
 	end)
 	p.Triggered:Connect(function(helper: Player)
@@ -465,10 +478,16 @@ local function onCharacter(player: Player, character: Model)
 				requestEvent:FireClient(helper, "Need", "Medkit")
 				return
 			end
+			helper:SetAttribute("HelpUpAt", workspace:GetServerTimeNow()) -- display only (Downed.client): help up
 			MedkitService.ShowUse(helper)
+			player:SetAttribute("UpHow", "Medkit")
+			player:SetAttribute("UpAt", workspace:GetServerTimeNow())
 			standUp(player, hum, Config.MEDKIT_HEAL_TO / 100)
 			return
 		end
+		helper:SetAttribute("HelpUpAt", workspace:GetServerTimeNow())
+		player:SetAttribute("UpHow", "Crew")
+		player:SetAttribute("UpAt", workspace:GetServerTimeNow())
 		standUp(player, hum)
 	end)
 	hum.HealthChanged:Connect(function(h: number)

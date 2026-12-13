@@ -562,34 +562,6 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
--- The jab: your arm swings to the other arm or to a leg a few times (local; the server shows the syringe).
-local jabUntil = 0
-local function shoulder(): any -- a Motor6D, or an AnimationConstraint on upgraded R15 avatars (both have Transform)
-	local c = player.Character
-	if not c then
-		return nil
-	end
-	local m = c:FindFirstChild("RightShoulder", true) or c:FindFirstChild("Right Shoulder", true)
-	return if m and (m:IsA("Motor6D") or m:IsA("AnimationConstraint")) then m else nil
-end
-player:GetAttributeChangedSignal("ShotUse"):Connect(function()
-	if player:GetAttribute("ShotUse") ~= nil then
-		jabUntil = os.clock() + D.ShotSeconds
-	end
-end)
-RunService.PreSimulation:Connect(function()
-	if os.clock() > jabUntil then
-		return
-	end
-	local m = shoulder()
-	if not m then
-		return
-	end
-	local jab = 0.5 + 0.5 * math.sin(os.clock() * 14)
-	m.Transform = if player:GetAttribute("ShotUse") == "Leg" then CFrame.Angles(math.rad(-20 - 30 * jab), 0, math.rad(10))
-		else CFrame.Angles(math.rad(-70), 0, math.rad(60 + 25 * jab))
-end)
-
 -- Little messages (also when you are not down: "Need a Medkit" when you try to revive a stranger) -------------
 local toastGui = Instance.new("ScreenGui")
 toastGui.Name = "DownedToast"
@@ -631,18 +603,26 @@ player:GetAttributeChangedSignal("HealAnim"):Connect(function()
 end)
 player:GetAttributeChangedSignal("StimUntil"):Connect(function()
 	if typeof(player:GetAttribute("StimUntil")) == "number" then
-		task.delay(0.2, ActionAnims.Play, "StimUp")
+		task.delay(1.0, ActionAnims.Play, "StimUp") -- after the jolt (UpShot below)
 		say("⚡ Super fast!")
 	end
 end)
 
--- The down animation, on every screen (boss 2026-12-13: "a better down animation before countdown ends"; Dec 12:
--- "limbs moved like the avatar is unconscious"). The server lays the body flat on its back at once; here (R15):
---   1. the fall (DOWNED.FallSeconds): the knees give, the body tips back faster and faster with the arms thrown up,
---      lands with a small bounce and the limbs flop loose;
---   2. out cold until the timer ends: limp arms and legs, the head rolled to one side, slow breathing, and now and then
---      a weak twitch or a hand reaching up. Breathing and twitches get slower and weaker as the timer runs down.
--- Joint Transforms (Motor6D or the upgraded AnimationConstraint joints) are set in PreSimulation, after the Animator.
+-- Body moments, on every screen (boss 2026-12-13: "a better down animation before countdown ends", "the animation /
+-- cutscenes i wanted with revives from yourself, team mates"; Dec 11: "all having it's own animation"; Dec 12: "limbs
+-- moved like the avatar is unconscious"). All procedural (joint Transforms set in PreSimulation, after the Animator, so
+-- Motor6D and the upgraded AnimationConstraint joints both work; nothing new is uploaded). Each moment is its own pose:
+--   Down     the knees give, the body tips back with the arms thrown up, a small bounce, then out cold: limp limbs,
+--            head rolled aside, slow breathing, now and then a weak twitch or reach; slower and weaker as time runs out.
+--   Shot     (still down, player attribute "ShotUse") sit up, pull the syringe, jab the arm or the leg, wince.
+--   UpShot   an adrenaline jolt: springs up fast, arms flung out, chest up (then the StimUp cheer clip).
+--   UpCrew   a crewmate pulls you up: you reach up for their hand, sit up, crouch, stand.
+--   UpMedkit a stranger used a Medkit on you: you get up slower and stay holding your side a moment.
+--   Kneel    the helper (player attribute "Reviving") kneels on one knee, hands on your chest, pressing.
+--   HelpUp   the helper rises and pulls back, as if pulling you up with them.
+--   Steady   your own Medkit saved you (MedkitService "HealAnim"): after the Heal clip, hands on knees, then upright.
+-- Server display attributes (DownedService): "UpHow" ("Crew" / "Medkit" / "Shot") + "UpAt" on the one who got up,
+-- "HelpUpAt" on the helper, "Reviving" while a helper holds Revive.
 local LIMP: { [string]: CFrame } = { -- lying on the back, everything loose
 	Waist = CFrame.Angles(math.rad(-4), math.rad(6), 0),
 	Neck = CFrame.Angles(math.rad(-8), math.rad(38), math.rad(10)),
@@ -659,27 +639,62 @@ local LIMP: { [string]: CFrame } = { -- lying on the back, everything loose
 	RightAnkle = CFrame.Angles(math.rad(-20), 0, math.rad(-12)),
 	LeftAnkle = CFrame.Angles(math.rad(-14), 0, math.rad(10)),
 }
-local BUCKLE: { [string]: CFrame } = { -- the first moment: knees give, the body sags forward
-	Waist = CFrame.Angles(math.rad(14), 0, 0),
-	Neck = CFrame.Angles(math.rad(18), 0, 0),
-	RightHip = CFrame.Angles(math.rad(34), 0, 0),
-	LeftHip = CFrame.Angles(math.rad(28), 0, 0),
-	RightKnee = CFrame.Angles(math.rad(-55), 0, 0),
-	LeftKnee = CFrame.Angles(math.rad(-48), 0, 0),
-	RightShoulder = CFrame.Angles(math.rad(10), 0, math.rad(10)),
-	LeftShoulder = CFrame.Angles(math.rad(10), 0, math.rad(-10)),
-}
+local function pose(t: { [string]: { number } }): { [string]: CFrame }
+	local out = {}
+	for k, v in t do
+		out[k] = CFrame.Angles(math.rad(v[1]), math.rad(v[2] or 0), math.rad(v[3] or 0))
+	end
+	return out
+end
+local BUCKLE = pose({ -- the first moment of the fall: knees give, the body sags forward
+	Waist = { 14 }, Neck = { 18 }, RightHip = { 34 }, LeftHip = { 28 }, RightKnee = { -55 }, LeftKnee = { -48 },
+	RightShoulder = { 10, 0, 10 }, LeftShoulder = { 10, 0, -10 },
+})
+local SIT = pose({ -- sitting on the ground, legs out, leaning on the hands
+	Waist = { 10 }, Neck = { 8 }, RightHip = { 80, 0, 8 }, LeftHip = { 75, 0, -8 }, RightKnee = { -25 }, LeftKnee = { -40 },
+	RightShoulder = { -25, 0, 25 }, LeftShoulder = { -25, 0, -25 }, RightElbow = { 10 }, LeftElbow = { 10 },
+})
+local CROUCH = pose({ -- one step from standing: deep knee bend, leaning forward
+	Waist = { 28 }, Neck = { -10 }, RightHip = { 70 }, LeftHip = { 40 }, RightKnee = { -90 }, LeftKnee = { -70 },
+	RightAnkle = { 15 }, LeftAnkle = { 20 }, RightShoulder = { 25, 0, 12 }, LeftShoulder = { 25, 0, -12 },
+	RightElbow = { 25 }, LeftElbow = { 25 },
+})
+local KNEEL = pose({ -- right foot forward, left knee on the ground, leaning over, both hands down on a chest
+	Waist = { 32 }, Neck = { 20 }, RightHip = { 90 }, RightKnee = { -90 }, LeftHip = { -5 }, LeftKnee = { -95 },
+	LeftAnkle = { 30 }, RightShoulder = { 75, 0, -8 }, LeftShoulder = { 75, 0, 8 }, RightElbow = { 20 }, LeftElbow = { 20 },
+})
+local SIDE = pose({ -- standing, a hand on your side, a little bent
+	Waist = { 12, 0, -4 }, Neck = { 6 }, RightShoulder = { 35, 0, -20 }, RightElbow = { 95 }, LeftShoulder = { 0, 0, -12 },
+})
+local JOLT = pose({ -- the stim kicks in: chest up, arms flung out
+	Waist = { -12 }, Neck = { -18 }, RightShoulder = { 20, 0, 75 }, LeftShoulder = { 20, 0, -75 }, RightElbow = { 15 },
+	LeftElbow = { 15 }, RightHip = { -5 }, LeftHip = { -5 },
+})
+local HANDS_ON_KNEES = pose({
+	Waist = { 38 }, Neck = { -18 }, RightHip = { 25 }, LeftHip = { 25 }, RightKnee = { -30 }, LeftKnee = { -30 },
+	RightShoulder = { 55, 0, 6 }, LeftShoulder = { 55, 0, -6 }, RightElbow = { 10 }, LeftElbow = { 10 },
+})
+local JAB_ARM = pose({ -- sitting up, right hand jabbing the left upper arm
+	Waist = { 25 }, Neck = { 25, 15 }, RightShoulder = { 70, 0, -45 }, RightElbow = { 95 }, LeftShoulder = { 25, 0, -35 },
+	LeftElbow = { 20 }, RightHip = { 70, 0, 8 }, LeftHip = { 65, 0, -8 }, RightKnee = { -20 }, LeftKnee = { -45 },
+})
+local JAB_LEG = pose({ -- sitting up, right hand jabbing the right thigh
+	Waist = { 35 }, Neck = { 30 }, RightShoulder = { 55, 0, -5 }, RightElbow = { 45 }, LeftShoulder = { -25, 0, -25 },
+	RightHip = { 70, 0, 8 }, LeftHip = { 65, 0, -8 }, RightKnee = { -50 }, LeftKnee = { -20 },
+})
+local NONE: { [string]: CFrame } = {}
 local TWITCH = { "RightShoulder", "LeftShoulder", "Neck", "RightHip", "LeftShoulder", "RightShoulder" }
 local TWITCH_SECONDS = 1.1
+local CLIP_SECONDS: { [string]: number } = { UpCrew = 1.4, UpMedkit = 2.2, UpShot = 1.0, HelpUp = 1.0, Steady = 1.6 }
 
 type Body = {
-	at: number, -- os.clock() the fall began
+	kind: string,
+	at: number, -- os.clock() the moment began
 	owner: Player,
 	motors: { [string]: any },
 	nextTwitch: number,
 	twitchAt: number,
 	twitchJoint: string,
-	twitchSide: number,
 	phase: number, -- breathing offset so two bodies don't breathe together
 }
 local bodies: { [Model]: Body } = {}
@@ -687,6 +702,9 @@ local bodies: { [Model]: Body } = {}
 local function smooth(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
+end
+local function blend(a: { [string]: CFrame }, b: { [string]: CFrame }, k: number, name: string): CFrame
+	return (a[name] or CFrame.identity):Lerp(b[name] or CFrame.identity, k)
 end
 
 local function release(c: Model, body: Body)
@@ -696,6 +714,32 @@ local function release(c: Model, body: Body)
 		end
 	end
 	bodies[c] = nil
+end
+
+local function start(other: Player, kind: string)
+	local c = other.Character
+	if not c then
+		return
+	end
+	local old = bodies[c]
+	local motors: { [string]: any } = if old then old.motors else {}
+	if not old then
+		for _, d in c:GetDescendants() do
+			if d:IsA("Motor6D") or d:IsA("AnimationConstraint") then
+				motors[d.Name] = d
+			end
+		end
+	end
+	bodies[c] = {
+		kind = kind,
+		at = os.clock(),
+		owner = other,
+		motors = motors,
+		nextTwitch = os.clock() + D.FallSeconds + 1.5 + math.random() * 2,
+		twitchAt = -100,
+		twitchJoint = "RightShoulder",
+		phase = math.random() * 6,
+	}
 end
 
 -- The badge's dizzy stars turn slowly (one looping tween per badge, nothing per frame).
@@ -708,42 +752,94 @@ local function spinStars(c: Model)
 	end
 end
 
+local usedUp: { [Player]: number } = {}
+local function maybeUp(other: Player)
+	local at = other:GetAttribute("UpAt")
+	local how = other:GetAttribute("UpHow")
+	if typeof(at) ~= "number" or usedUp[other] == at or workspace:GetServerTimeNow() - at > 2 then
+		return
+	end
+	if typeof(other:GetAttribute("Downed")) == "number" then
+		return -- (the attribute can arrive before "Downed" is cleared: the Downed signal calls again)
+	end
+	usedUp[other] = at
+	start(other, if how == "Shot" then "UpShot" elseif how == "Medkit" then "UpMedkit" else "UpCrew")
+end
+
 local function watchBody(other: Player)
 	other:GetAttributeChangedSignal("Downed"):Connect(function()
 		local c = other.Character
 		if not c then
 			return
 		end
-		if typeof(other:GetAttribute("Downed")) ~= "number" then
-			local body = bodies[c]
-			if body then
-				release(c, body)
-			end
+		if typeof(other:GetAttribute("Downed")) == "number" then
+			start(other, "Down")
+			task.spawn(spinStars, c)
 			return
 		end
-		local motors: { [string]: any } = {}
-		for _, d in c:GetDescendants() do
-			if d:IsA("Motor6D") or d:IsA("AnimationConstraint") then
-				motors[d.Name] = d
+		local body = bodies[c]
+		if body and body.kind == "Down" then
+			release(c, body)
+		end
+		maybeUp(other)
+	end)
+	other:GetAttributeChangedSignal("UpAt"):Connect(function()
+		maybeUp(other)
+	end)
+	other:GetAttributeChangedSignal("Reviving"):Connect(function()
+		local c = other.Character
+		if other:GetAttribute("Reviving") ~= nil then
+			start(other, "Kneel")
+		elseif c and bodies[c] and bodies[c].kind == "Kneel" then
+			local helped = other:GetAttribute("HelpUpAt")
+			if typeof(helped) == "number" and workspace:GetServerTimeNow() - helped < 1 then
+				start(other, "HelpUp")
+			else
+				release(c, bodies[c])
 			end
 		end
-		bodies[c] = {
-			at = os.clock(),
-			owner = other,
-			motors = motors,
-			nextTwitch = os.clock() + D.FallSeconds + 1.5 + math.random() * 2,
-			twitchAt = -100,
-			twitchJoint = "RightShoulder",
-			twitchSide = 1,
-			phase = math.random() * 6,
-		}
-		task.spawn(spinStars, c)
+	end)
+	other:GetAttributeChangedSignal("HelpUpAt"):Connect(function()
+		local helped = other:GetAttribute("HelpUpAt")
+		if typeof(helped) == "number" and workspace:GetServerTimeNow() - helped < 1 then
+			start(other, "HelpUp")
+		end
+	end)
+	other:GetAttributeChangedSignal("HealAnim"):Connect(function()
+		-- your own Medkit saved you: after the short Heal clip, steady yourself (not when you healed a stranger)
+		local helped = other:GetAttribute("HelpUpAt")
+		if typeof(helped) == "number" and workspace:GetServerTimeNow() - helped < 1.5 then
+			return
+		end
+		task.delay(1.1, function()
+			if typeof(other:GetAttribute("Downed")) ~= "number" then
+				start(other, "Steady")
+			end
+		end)
 	end)
 end
 for _, other in Players:GetPlayers() do
 	watchBody(other)
 end
 Players.PlayerAdded:Connect(watchBody)
+Players.PlayerRemoving:Connect(function(other)
+	usedUp[other] = nil
+end)
+
+-- The get-up from the ground, as root offset + limb poses (u = 0 lying on the back ... 1 standing).
+local function getUp(u: number, lift: number, name: string): CFrame
+	if name == "Root" then
+		local ang = 90 * (1 - smooth(u / 0.45))
+		local down = lift * (1 - smooth(u / 0.4) * 0.3 - smooth((u - 0.4) / 0.6) * 0.7)
+		return CFrame.new(0, -down, 0) * CFrame.Angles(math.rad(ang), 0, 0)
+	end
+	if u < 0.35 then
+		return blend(LIMP, SIT, smooth(u / 0.35), name)
+	elseif u < 0.7 then
+		return blend(SIT, CROUCH, smooth((u - 0.35) / 0.35), name)
+	end
+	return blend(CROUCH, NONE, smooth((u - 0.7) / 0.3), name)
+end
 
 RunService.PreSimulation:Connect(function()
 	if next(bodies) == nil then
@@ -754,80 +850,196 @@ RunService.PreSimulation:Connect(function()
 	for c, body in bodies do
 		local hum = c:FindFirstChildOfClass("Humanoid")
 		local root = body.motors.Root
-		if not c.Parent or not hum or not root or typeof(body.owner:GetAttribute("Downed")) ~= "number" then
+		local owner = body.owner
+		local downed = typeof(owner:GetAttribute("Downed")) == "number"
+		local age = now - body.at
+		local kind = body.kind
+		local len = CLIP_SECONDS[kind]
+		if not c.Parent or not hum or not root or (kind == "Down" and not downed)
+			or (kind == "Kneel" and owner:GetAttribute("Reviving") == nil) or (len and age >= len) then
 			release(c, body)
 			continue
 		end
-		local untilT = body.owner:GetAttribute("Downed") :: number
-		local life = math.clamp((untilT - serverNow) / D.Seconds, 0, 1) -- 1 = just went down, 0 = timer ending
-		local t = (now - body.at) / D.FallSeconds -- 0..1 during the fall
-		local mine = body.owner == player and now < jabUntil -- the stim jab owns the right arm
-
-		-- the body: upright -> tipping back -> a small bounce on landing -> flat
 		local lift = hum.HipHeight + 0.4
-		if t < 1 then
-			local tip = smooth((t - 0.12) / 0.78)
-			tip = tip * tip -- faster and faster
-			local up = 1 - tip
-			local sag = 0.5 * smooth(t / 0.25) * up -- the knees give first
-			local bounce = if t > 0.9 then math.sin((t - 0.9) / 0.1 * math.pi) * 0.25 else 0
-			-- lying on the back the root's -Z points up: lift along it and turn the body back up
-			root.Transform = CFrame.new(0, 0, -(lift - sag) * up - bounce) * CFrame.Angles(math.rad(-90) * up, 0, 0)
-		else
-			local after = (now - body.at) - D.FallSeconds
-			local settle = if after < 0.35 then math.sin(after / 0.35 * math.pi) * 0.08 else 0
-			root.Transform = CFrame.new(0, 0, -settle)
+		local targets: { [string]: CFrame } = {}
+
+		if kind == "Down" then
+			local untilT = owner:GetAttribute("Downed") :: number
+			local life = math.clamp((untilT - serverNow) / D.Seconds, 0, 1) -- 1 = just went down, 0 = timer ending
+			local t = age / D.FallSeconds -- 0..1 during the fall
+			-- the body: upright -> tipping back -> a small bounce on landing -> flat (the server lays the root flat)
+			if t < 1 then
+				local tip = smooth((t - 0.12) / 0.78)
+				tip = tip * tip -- faster and faster
+				local up = 1 - tip
+				local sag = 0.5 * smooth(t / 0.25) * up -- the knees give first
+				local bounce = if t > 0.9 then math.sin((t - 0.9) / 0.1 * math.pi) * 0.25 else 0
+				-- lying on the back the root's -Z points up: lift along it and turn the body back up
+				targets.Root = CFrame.new(0, 0, -(lift - sag) * up - bounce) * CFrame.Angles(math.rad(-90) * up, 0, 0)
+			else
+				local after = age - D.FallSeconds
+				local settle = if after < 0.35 then math.sin(after / 0.35 * math.pi) * 0.08 else 0
+				targets.Root = CFrame.new(0, 0, -settle)
+			end
+			local buckle = if t < 1 then smooth(t / 0.2) * (1 - smooth((t - 0.3) / 0.4)) else 0
+			local limp = smooth((t - 0.35) / 0.65)
+			local fling = if t < 1 then math.sin(math.clamp((t - 0.2) / 0.8, 0, 1) * math.pi) else 0
+			local breathRate = 0.18 + 0.17 * life -- breaths per second, slower near the end
+			local breath = math.sin((now + body.phase) * breathRate * math.pi * 2) * (0.35 + 0.65 * life) * limp
+			if t >= 1 and now >= body.nextTwitch then
+				body.twitchAt = now
+				body.twitchJoint = TWITCH[math.random(#TWITCH)]
+				body.nextTwitch = now + 2.5 + (1 - life) * 4 + math.random() * 2.5
+			end
+			local tw = (now - body.twitchAt) / TWITCH_SECONDS
+			local twitch = if tw < 1 then math.sin(tw * math.pi) ^ 2 * (0.3 + 0.7 * life) else 0
+			for name in LIMP do
+				local cf = blend(NONE, BUCKLE, buckle, name):Lerp(LIMP[name], limp)
+				if name == "RightShoulder" or name == "LeftShoulder" then
+					cf = CFrame.Angles(math.rad(70) * fling, 0, 0) * cf * CFrame.Angles(math.rad(-2) * breath, 0, 0)
+				elseif name == "Waist" then
+					cf *= CFrame.Angles(math.rad(4) * breath, 0, 0) -- the chest rises and falls
+				elseif name == "Neck" then
+					cf *= CFrame.Angles(math.rad(-2) * breath, 0, 0)
+				end
+				local j = body.twitchJoint
+				if twitch > 0 then
+					if name == j and name == "Neck" then
+						cf = CFrame.Angles(math.rad(14) * twitch, math.rad(-20) * twitch, 0) * cf -- the head lifts a little
+					elseif name == j and name == "RightHip" then
+						cf = CFrame.Angles(math.rad(22) * twitch, 0, 0) * cf -- a knee draws up
+					elseif name == j then
+						cf = CFrame.Angles(math.rad(48) * twitch, 0, 0) * cf -- a hand reaches up
+					elseif (j == "RightShoulder" and name == "RightElbow") or (j == "LeftShoulder" and name == "LeftElbow") then
+						cf *= CFrame.Angles(math.rad(30) * twitch, 0, 0)
+					elseif j == "RightHip" and name == "RightKnee" then
+						cf *= CFrame.Angles(math.rad(-35) * twitch, 0, 0)
+					end
+				end
+				targets[name] = cf
+			end
+			-- the Revive Shot (still down): sit up, jab the arm or the leg a few times, wince at the end
+			local use = owner:GetAttribute("ShotUse")
+			if use ~= nil then
+				body.twitchAt = -100
+				local useAt = (body :: any).shotAt or now
+				;(body :: any).shotAt = useAt
+				local s = (now - useAt) / D.ShotSeconds
+				local sit = smooth(s / 0.25)
+				local jab = if s > 0.3 and s < 0.85 then math.abs(math.sin((s - 0.3) * math.pi * 7)) else 0
+				local wince = if s > 0.75 then math.sin(math.clamp((s - 0.75) / 0.25, 0, 1) * math.pi) else 0
+				local P = if use == "Leg" then JAB_LEG else JAB_ARM
+				targets.Root = targets.Root * CFrame.new(0, 0, -0.5 * sit) * CFrame.Angles(math.rad(-55) * sit, 0, 0)
+				for name in P do
+					targets[name] = (targets[name] or CFrame.identity):Lerp(P[name], sit)
+				end
+				targets.RightElbow = (targets.RightElbow or CFrame.identity) * CFrame.Angles(math.rad(-25) * jab, 0, 0)
+				targets.Neck = (targets.Neck or CFrame.identity) * CFrame.Angles(math.rad(-30) * wince, 0, math.rad(8) * wince)
+				targets.Waist = (targets.Waist or CFrame.identity) * CFrame.Angles(math.rad(-12) * wince, 0, 0)
+			end
+		elseif kind == "UpShot" or kind == "UpCrew" or kind == "UpMedkit" then
+			local u = age / (if kind == "UpShot" then 0.6 elseif kind == "UpCrew" then 1.1 else 1.4)
+			for name in LIMP do
+				targets[name] = getUp(math.min(u, 1), lift, name)
+			end
+			targets.Root = getUp(math.min(u, 1), lift, "Root")
+			if kind == "UpCrew" then -- reach up for the helper's hand, then let go
+				local reach = math.sin(math.clamp(u / 0.8, 0, 1) * math.pi)
+				targets.RightShoulder = targets.RightShoulder:Lerp(CFrame.Angles(math.rad(110), 0, math.rad(-10)), reach)
+				targets.RightElbow = targets.RightElbow:Lerp(CFrame.identity, reach)
+			elseif kind == "UpShot" then -- the jolt once up, held a moment, then let go
+				local jolt = math.sin(math.clamp((age - 0.45) / 0.55, 0, 1) * math.pi)
+				for name in JOLT do
+					targets[name] = (targets[name] or CFrame.identity):Lerp(JOLT[name], jolt)
+				end
+			else -- Medkit: up slower, then holding your side, easing off at the end
+				local side = smooth((u - 0.8) / 0.3) * (1 - smooth((age - 1.8) / 0.4))
+				for name in SIDE do
+					targets[name] = (targets[name] or CFrame.identity):Lerp(SIDE[name], side)
+				end
+			end
+		elseif kind == "Kneel" or kind == "HelpUp" then
+			local k = if kind == "Kneel" then smooth(age / 0.35) else 1 - smooth(age / 0.8)
+			local press = if kind == "Kneel" then math.sin(age * math.pi * 2.2) * 0.5 + 0.5 else 0
+			local pull = if kind == "HelpUp" then math.sin(math.clamp(age / 0.8, 0, 1) * math.pi) else 0
+			targets.Root = CFrame.new(0, -1.25 * k, 0)
+			for name in KNEEL do
+				targets[name] = blend(NONE, KNEEL, k, name)
+			end
+			targets.Waist = targets.Waist * CFrame.Angles(math.rad(6) * press - math.rad(18) * pull, 0, 0)
+			targets.RightElbow = targets.RightElbow * CFrame.Angles(math.rad(-12) * press, 0, 0)
+			targets.LeftElbow = targets.LeftElbow * CFrame.Angles(math.rad(-12) * press, 0, 0)
+			if pull > 0 then -- arms pull back and up, as if hauling someone to their feet
+				targets.RightShoulder = targets.RightShoulder * CFrame.Angles(math.rad(50) * pull, 0, 0)
+				targets.RightElbow = targets.RightElbow * CFrame.Angles(math.rad(60) * pull, 0, 0)
+			end
+		elseif kind == "Steady" then
+			local k = math.sin(math.clamp(age / 1.6, 0, 1) * math.pi)
+			for name in HANDS_ON_KNEES do
+				targets[name] = blend(NONE, HANDS_ON_KNEES, k, name)
+			end
+			targets.Waist = targets.Waist * CFrame.Angles(math.rad(3) * math.sin(age * 9) * k, 0, 0) -- catching your breath
+			targets.Root = CFrame.new(0, -0.45 * k, 0)
 		end
 
-		-- the limbs: buckle, arms thrown up in the fall, then limp
-		local buckle = if t < 1 then smooth(t / 0.2) * (1 - smooth((t - 0.3) / 0.4)) else 0
-		local limp = smooth((t - 0.35) / 0.65)
-		local fling = if t < 1 then math.sin(math.clamp((t - 0.2) / 0.8, 0, 1) * math.pi) else 0
-		local breathRate = 0.18 + 0.17 * life -- breaths per second, slower near the end
-		local breath = math.sin((now + body.phase) * breathRate * math.pi * 2) * (0.35 + 0.65 * life) * limp
-		-- now and then a weak twitch or reach (rarer and weaker near the end)
-		if t >= 1 and now >= body.nextTwitch then
-			body.twitchAt = now
-			body.twitchJoint = TWITCH[math.random(#TWITCH)]
-			body.twitchSide = if math.random() < 0.5 then -1 else 1
-			body.nextTwitch = now + 2.5 + (1 - life) * 4 + math.random() * 2.5
-		end
-		local tw = (now - body.twitchAt) / TWITCH_SECONDS
-		local twitch = if tw < 1 then math.sin(tw * math.pi) ^ 2 * (0.3 + 0.7 * life) else 0
-		for name, m in body.motors do
-			if name == "Root" or (mine and (name == "RightShoulder" or name == "RightElbow")) then
-				continue
+		for name, cf in targets do
+			local m = body.motors[name]
+			if m then
+				m.Transform = cf
 			end
-			local pose = LIMP[name]
-			if not pose then
-				continue
-			end
-			local cf = CFrame.identity:Lerp(BUCKLE[name] or CFrame.identity, buckle):Lerp(pose, limp)
-			if name == "RightShoulder" or name == "LeftShoulder" then
-				cf = CFrame.Angles(math.rad(70) * fling, 0, 0) * cf -- arms thrown up as you go over
-				cf *= CFrame.Angles(math.rad(-2) * breath, 0, 0)
-			elseif name == "Waist" then
-				cf *= CFrame.Angles(math.rad(4) * breath, 0, 0) -- the chest rises and falls
-			elseif name == "Neck" then
-				cf *= CFrame.Angles(math.rad(-2) * breath, 0, 0)
-			end
-			if twitch > 0 and name == body.twitchJoint then
-				if name == "Neck" then
-					cf = CFrame.Angles(math.rad(14) * twitch, math.rad(-20) * twitch, 0) * cf -- the head lifts a little
-				elseif name == "RightHip" then
-					cf = CFrame.Angles(math.rad(22) * twitch, 0, 0) * cf -- a knee draws up
-				else
-					cf = CFrame.Angles(math.rad(48) * twitch, 0, 0) * cf -- a hand reaches up
-				end
-			elseif twitch > 0 and body.twitchJoint == "RightShoulder" and name == "RightElbow"
-				or twitch > 0 and body.twitchJoint == "LeftShoulder" and name == "LeftElbow" then
-				cf *= CFrame.Angles(math.rad(30) * twitch, 0, 0)
-			elseif twitch > 0 and body.twitchJoint == "RightHip" and name == "RightKnee" then
-				cf *= CFrame.Angles(math.rad(-35) * twitch, 0, 0)
-			end
-			m.Transform = cf
 		end
 	end
+end)
+
+-- Your own camera: it drops low with a slight tilt as you fall and rises as you get up (after the camera update, so
+-- nothing builds up). "Scenes" (Settings, on by default): first-person players see their down / up moments from
+-- outside for a moment (CameraView reads the local attribute "SceneCam").
+local camDip = { from = 0, to = 0, at = 0, len = 1 }
+local function dipTo(v: number, len: number)
+	local cur = camDip.from + (camDip.to - camDip.from) * smooth((os.clock() - camDip.at) / camDip.len)
+	camDip.from, camDip.to, camDip.at, camDip.len = cur, v, os.clock(), len
+end
+RunService:BindToRenderStep("DownedCamDip", Enum.RenderPriority.Camera.Value + 1, function()
+	if camDip.from == 0 and camDip.to == 0 then
+		return
+	end
+	local k = smooth((os.clock() - camDip.at) / camDip.len)
+	local v = camDip.from + (camDip.to - camDip.from) * k
+	if k >= 1 and camDip.to == 0 then
+		camDip.from = 0
+		return
+	end
+	camera.CFrame = camera.CFrame * CFrame.new(0, -1.6 * v, 0) * CFrame.Angles(math.rad(-6) * v, 0, math.rad(7) * v)
+end)
+local sceneId = 0
+local function sceneCam(seconds: number)
+	if player:GetAttribute("SetScenes") == false then
+		return
+	end
+	sceneId += 1
+	local id = sceneId
+	player:SetAttribute("SceneCam", true)
+	task.delay(seconds, function()
+		if sceneId == id then
+			player:SetAttribute("SceneCam", nil)
+		end
+	end)
+end
+player:GetAttributeChangedSignal("Downed"):Connect(function()
+	if typeof(player:GetAttribute("Downed")) == "number" then
+		dipTo(1, D.FallSeconds + 0.2)
+		task.delay(D.FallSeconds + 1.2, function()
+			if typeof(player:GetAttribute("Downed")) == "number" then
+				dipTo(0.35, 1.2) -- settle a little higher so the ring and buttons have the view
+			end
+		end)
+	else
+		dipTo(0, 0.9)
+		sceneCam(2.5)
+	end
+end)
+player:GetAttributeChangedSignal("HelpUpAt"):Connect(function()
+	sceneCam(2)
 end)
 
 local wasShot = false

@@ -6,6 +6,8 @@
 -- It never fights the scripted cameras: while a cutscene runs (player attribute "InCutscene"), the camera is not the
 -- game camera (binoculars, the pot, the wake-up: CameraType not Custom) or you are down (you watch yourself and the
 -- revive ring), it drops back to Classic and leaves the zoom alone; when they hand the camera back it applies again.
+-- "Scenes" setting (SetScenes, on by default; boss 2026-12-13): on = while down, and for a moment after getting up
+-- (local attribute "SceneCam"), first-person players see themselves from outside; off = they stay in first person.
 -- Controller: R3 (right stick click) flips first / third person too (brother A 2026-12-12), saved like the button.
 -- Each new life starts the third-person camera CAMERA_VIEW.DefaultZoom back (it was Roblox's 12.5: "too close").
 -- Display only: the view change is saved through Remotes.Progress ("Setting", "FirstPerson"), as Settings does.
@@ -20,7 +22,8 @@ local V = Config.CAMERA_VIEW
 
 local function busy(cam: Camera): boolean
 	return cam.CameraType ~= Enum.CameraType.Custom or player:GetAttribute("InCutscene") ~= nil
-		or player:GetAttribute("Downed") ~= nil
+		or (player:GetAttribute("Downed") ~= nil and player:GetAttribute("SetScenes") ~= false)
+		or player:GetAttribute("SceneCam") ~= nil -- Downed.client: a short outside view of a down / up moment
 end
 
 local function apply()
@@ -71,7 +74,7 @@ local function watchCamera()
 	apply()
 end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
-for _, name in { "SetFirstPerson", "InCutscene", "Downed" } do
+for _, name in { "SetFirstPerson", "InCutscene", "Downed", "SetScenes", "SceneCam" } do
 	player:GetAttributeChangedSignal(name):Connect(apply)
 end
 -- WakeBlink briefly raises the minimum zoom and puts its old value back: apply again so first person stays close.
