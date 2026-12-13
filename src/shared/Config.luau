@@ -147,7 +147,7 @@ local Config = {
 	-- after Seconds you wake on your raft. Spectate shows crewmates, friends and anyone within SpectateReach studs.
 	DEATH_BAG = { Seconds = 120 }, -- a fully dead player's sack lies where they fell this long (DownedService)
 	DOWNED = { Seconds = 20, ReviveHold = 2, ReviveHealth = 0.5, ReviveReach = 10, ShotSeconds = 1.6, ShotAppearsAfter = 45, ShotChance = 0.5, SpectateReach = 250,
-		FallSeconds = 0.45, -- the short fall onto your back when you go down (Downed.client, a tweened pose)
+		FallSeconds = 0.8, -- the fall onto your back when you go down (Downed.client: knees give, tip back, bounce, go limp)
 		ShotBoostSeconds = 8, ShotBoostSpeed = 1.35, -- the Revive Shot (our stim): after it you run this much faster for a bit
 	},
 	-- First / Third person (Settings panel 🎥 or R3 on a controller, CameraView.client). Third person: the camera starts

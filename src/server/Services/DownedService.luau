@@ -4,7 +4,7 @@
 -- and spectate button ... for another player instead of wait for help it would be revive ... for a random to revive
 -- we need another item ... a shot that revives yourself ... you keep everything but food falls around you").
 -- When your health runs out you don't die: you lie still on your back (root anchored, player attribute "Downed" = the
--- os.time() you go home by). Everyone sees a red glow and a red 💀 "Revive" badge over you.
+-- os.time() you go home by). Everyone sees a red glow and a red knocked-out badge (X eyes, dizzy stars) over you.
 --   * A crewmate holds "Revive" on you: you stand up at DOWNED.ReviveHealth.
 --   * Anyone else needs a 💊 Medkit to revive you (it is used up).
 --   * A 💉 Revive Shot in your bag (very rare: one lies somewhere in town per server) lets you get up yourself.
@@ -61,7 +61,7 @@ local function prompt(player: Player): ProximityPrompt?
 	return if p and p:IsA("ProximityPrompt") then p else nil
 end
 
--- The red glow and the red 💀 "Revive" badge over a downed player (made here so every player sees them).
+-- The red glow and the knocked-out badge over a downed player (made here so every player sees them).
 local function setLook(player: Player, on: boolean)
 	local c = player.Character
 	if not c then
@@ -85,43 +85,82 @@ local function setLook(player: Player, on: boolean)
 	glow.FillTransparency = 0.55
 	glow.OutlineColor = Color3.fromRGB(255, 60, 60)
 	glow.Parent = c
+	-- The badge (boss 2026-12-13: "a better down emoji"): a red round badge with a cartoon knocked-out face (X eyes,
+	-- a little "o" mouth, a plaster on the head) and dizzy stars. Studs + pixels size: readable far away, not huge up
+	-- close. Downed.client adds the countdown ring around it (time left; green while a crewmate holds Revive) and the bob.
 	local tag = Instance.new("BillboardGui")
 	tag.Name = "DownedTag"
-	tag.Size = UDim2.fromScale(3.2, 4.2)
+	tag.Size = UDim2.new(1.5, 44, 1.5, 44)
 	tag.StudsOffset = Vector3.new(0, 3.6, 0)
 	tag.AlwaysOnTop = false -- (always-on-top badges did not draw in testing)
 	tag.MaxDistance = 300
 	tag.LightInfluence = 0
-	tag:SetAttribute("KeepBox", true) -- UiStyle: keep the red round badge behind the skull
-	local bg = Instance.new("TextLabel")
-	bg.Name = "Skull"
-	bg.Size = UDim2.fromScale(1, 0.76)
-	bg.SizeConstraint = Enum.SizeConstraint.RelativeXX
-	bg.BackgroundColor3 = Color3.fromRGB(210, 35, 35)
-	bg.BackgroundTransparency = 0
-	bg.TextScaled = true
-	bg.Text = "💀"
-	bg.Parent = tag
-	local round = Instance.new("UICorner")
-	round.CornerRadius = UDim.new(0.5, 0)
-	round.Parent = bg
-	local ring = Instance.new("UIStroke")
-	ring.Thickness = 3
-	ring.Color = Color3.new(1, 1, 1)
-	ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	ring.Parent = bg
-	local word = Instance.new("TextLabel")
-	word.Name = "Word"
-	word.AnchorPoint = Vector2.new(0, 1)
-	word.Position = UDim2.fromScale(0, 1)
-	word.Size = UDim2.fromScale(1, 0.24)
-	word.BackgroundTransparency = 1
-	word.Font = Enum.Font.LuckiestGuy
-	word.TextScaled = true
-	word.TextColor3 = Color3.fromRGB(255, 230, 90)
-	word.TextStrokeTransparency = 0
-	word.Text = "Revive"
-	word.Parent = tag
+	tag.ResetOnSpawn = false
+	tag:SetAttribute("KeepBox", true) -- UiStyle: keep the drawn badge's boxes
+	local function part(parent: Instance, name: string, size: UDim2, pos: UDim2, color: Color3, round: number?, z: number): Frame
+		local f = Instance.new("Frame")
+		f.Name = name
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Size = size
+		f.Position = pos
+		f.BackgroundColor3 = color
+		f.BorderSizePixel = 0
+		f.ZIndex = z
+		f.Parent = parent
+		if round then
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(round, 0)
+			c.Parent = f
+		end
+		return f
+	end
+	local INK = Color3.fromRGB(24, 22, 28)
+	local WHITE = Color3.new(1, 1, 1)
+	local badge = part(tag, "Badge", UDim2.fromScale(0.7, 0.7), UDim2.fromScale(0.5, 0.5), WHITE, 0.5, 4)
+	local grad = Instance.new("UIGradient") -- glossy red, lighter on top
+	grad.Rotation = 90
+	grad.Color = ColorSequence.new(Color3.fromRGB(255, 105, 95), Color3.fromRGB(200, 30, 35))
+	grad.Parent = badge
+	local rim = Instance.new("UIStroke")
+	rim.Thickness = 3
+	rim.Color = INK
+	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	rim.Parent = badge
+	part(badge, "Shine", UDim2.fromScale(0.5, 0.16), UDim2.fromScale(0.42, 0.17), WHITE, 0.5, 5).BackgroundTransparency = 0.55
+	for _, x in { 0.32, 0.68 } do -- X eyes
+		for _, r in { 45, -45 } do
+			local bar = part(badge, "Eye", UDim2.fromScale(0.24, 0.07), UDim2.fromScale(x, 0.44), WHITE, 0.5, 6)
+			bar.Rotation = r
+		end
+	end
+	local mouth = part(badge, "Mouth", UDim2.fromScale(0.18, 0.18), UDim2.fromScale(0.5, 0.72), WHITE, 0.5, 6)
+	part(mouth, "Inside", UDim2.fromScale(0.55, 0.55), UDim2.fromScale(0.5, 0.5), Color3.fromRGB(120, 15, 25), 0.5, 7)
+	local plaster = part(badge, "Plaster", UDim2.fromScale(0.42, 0.13), UDim2.fromScale(0.74, 0.16), Color3.fromRGB(255, 214, 160), 0.4, 8)
+	plaster.Rotation = 35
+	local ps = Instance.new("UIStroke")
+	ps.Thickness = 1.5
+	ps.Color = Color3.fromRGB(150, 100, 60)
+	ps.Parent = plaster
+	part(plaster, "Pad", UDim2.fromScale(0.3, 0.7), UDim2.fromScale(0.5, 0.5), Color3.fromRGB(240, 240, 235), 0.2, 9)
+	local stars = part(tag, "Stars", UDim2.fromScale(0.95, 0.95), UDim2.fromScale(0.5, 0.5), WHITE, nil, 10)
+	stars.BackgroundTransparency = 1 -- Downed.client spins this so the stars circle the badge
+	for i = 1, 3 do
+		local a = math.rad(i * 120 - 90)
+		local s = Instance.new("TextLabel")
+		s.Name = "Star"
+		s.AnchorPoint = Vector2.new(0.5, 0.5)
+		s.Size = UDim2.fromScale(0.2, 0.2)
+		s.Position = UDim2.fromScale(0.5 + 0.47 * math.cos(a), 0.5 + 0.47 * math.sin(a))
+		s.BackgroundTransparency = 1
+		s.Font = Enum.Font.FredokaOne
+		s.Text = "★"
+		s.TextScaled = true
+		s.TextColor3 = Color3.fromRGB(255, 225, 70)
+		s.TextStrokeColor3 = INK
+		s.TextStrokeTransparency = 0
+		s.ZIndex = 10
+		s.Parent = stars
+	end
 	tag.Parent = head
 end
 
