@@ -1604,6 +1604,7 @@ local Config = {
 		-- mothership, not JointRig (Rig = {}). Old v1 Blender saucer: Model 115232574083938, Texture 97223218313660.
 		Saucer = { Model = 86607391287414, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } }, -- realism-7 v3: + Leg1..3 landing legs (v2 was 97964189033817)
 		-- Iguana (a/blender-2, boss: "lizards look like they have no limbs"): drawn by IguanaSkin.client.
+		Diamond = { Model = 103922929427397, Texture = 117878906750065, Rig = {}, Surface = "Diamond" }, -- a/daily-diamonds: art/blender/scripts/real/diamond.py; spins over the daily chest (DailyChest.client)
 		MimicChest = { Model = 127386236406335, Texture = 133960954791967, Rig = {}, Surface = "MimicChest" }, -- realism-1: art/blender/scripts/real/mimic.py; pieces posed by Mutations.client (MIMIC_LIFE.Blender)
 		Gull = { Model = 76543344908410, Texture = 77467697437084, Rig = {}, Surface = "Gull" }, -- realism-1: art/blender/scripts/real/gull.py, flapped by shared/BirdRig
 		Iguana = { Model = 119482148006909, Texture = 129926216288093, -- realism-7 v2: dark mouth, teeth (was 114366818391649 / 122289665191269)
@@ -5852,7 +5853,7 @@ local Config = {
 		PromptDistance = 11,
 		LoveCard = true, -- show the favorite / like invitation after the reward (at most once a day: the chest is daily)
 		LoveDelay = 2.4, -- seconds after opening before the card shows (after the Diamonds land)
-		Icon = "rbxassetid://0", -- the Diamond picture (Blender render, art/blender/scripts/real/diamond.py); 0 = emoji 💎
+		Icon = "rbxassetid://89246715787502", -- the Diamond picture (Blender render diamond_render.png, art/blender/scripts/real/diamond.py); "rbxassetid://0" = emoji 💎
 	},
 
 	-- Lobby day and night (brother A 2026-12-09: "time can change in lobby"; LobbySky.client.luau). Display only:

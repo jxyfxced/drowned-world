@@ -174,6 +174,7 @@ local function build(anchor: BasePart): Look
 		local g = dm:Clone()
 		g:ScaleTo(g:GetScale() * (w * 0.42) / math.max(g:GetExtentsSize().X, 0.01))
 		g.Parent = folder
+		g:SetAttribute("Rot", g:GetPivot().Rotation) -- the importer's turn: kept under the spin
 		gem = g
 	else
 		local bb = Instance.new("BillboardGui")
@@ -311,7 +312,7 @@ local function pose(L: Look, dt: number, t: number)
 	if gem and gem:IsA("Model") then
 		local gy = L.size.Y + L.anchor.Size.X * 0.75 + math.sin(t * 2) * 0.3
 		local show = ready and not opening
-		gem:PivotTo((L.anchor.CFrame * CFrame.new(0, -L.anchor.Size.Y / 2 + gy, 0)) * CFrame.Angles(0, t * 1.6, 0) * (if show then CFrame.identity else CFrame.new(0, -1e4, 0)))
+		gem:PivotTo((L.anchor.CFrame * CFrame.new(0, -L.anchor.Size.Y / 2 + gy, 0)) * CFrame.Angles(0, t * 1.6, 0) * (if show then CFrame.identity else CFrame.new(0, -1e4, 0)) * ((gem:GetAttribute("Rot") :: CFrame?) or CFrame.identity))
 	elseif gem and gem:IsA("BillboardGui") then
 		gem.Enabled = ready and not opening
 	end
