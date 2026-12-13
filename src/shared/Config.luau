@@ -1634,6 +1634,13 @@ local Config = {
 			Clips = { Idle = 98981794427589, Walk = 130823031772241, Attack = 92634417245388, Hit = 108449937689000,
 				Phase = 79940858058012, Roar = 122672465022063, Weak = 91371749662318, Death = 122455283836164,
 				Charge = 129247394001916, Spin = 135382019720389, Hide = 111461564034733, Sleep = 131365539180984 } },
+		-- remake-sal: Big Sal the Super from Blender (art/blender/scripts/real/bigsal.py, ranim Sal clips), drawn by
+		-- BigSalSkin.client (Config.HOOD_BOSS.Look) over the server's old Studio AI rig (kept as hit body + fallback).
+		BigSal = { Model = 121900982698675, Texture = 117730248352080, Rig = {}, Surface = "BigSal", Shadow = true,
+			Clips = { Idle = 120405534259332, Busy = 97440202496067, Notice = 76158676308447, Toss = 92664843617367,
+				Spray = 78177623047272, Stomp = 101171702601950, Taunt = 105010352501198, Brow = 79677567692495,
+				Roar = 126148515478434, Phase = 109094876059642, Hit = 100766569696397, Weak = 75922279242214,
+				Death = 95622716182970 } },
 		BigLid = { Model = 129630083461602, Texture = 140480577463311, Rig = {}, Profile = "BigLid", Surface = "BigLid", Shadow = true,
 			Clips = { Idle = 78930740099100, Walk = 105016407581294, Attack = 134257178850219, Sweep = 114752343259768,
 				Hit = 93154598618599, Phase = 120097046492651, Roar = 91093645674047, Weak = 106893207459793,
@@ -4478,6 +4485,13 @@ local Config = {
 		-- Rigged body + animations (makeover 2026-12-10, brother A: "make boss look busy until spotting avatar in cut
 		-- scene, it needs animations"): Shared.Rigs.BigSalRig (Studio AI avatar). false = the old single mesh.
 		Rig = true,
+		-- remake-sal: the look = the rigged Blender super (BLENDER_MODELS key; BigSalSkin.client), as tall as Size.Y,
+		-- feet on his spot; the old rig above stays the hit body (hidden on screen while the skin is drawn) and the
+		-- fallback look if the model never loads. nil = the old rig. ValveUp / ValveBack: the valve from his middle
+		-- (studs) so it sits on the Blender tank's flange.
+		Look = "BigSal" :: string?,
+		ValveUp = 1.4,
+		ValveBack = 3.8,
 		Anims = {
 			Busy = "82479982614908", -- Studio AI: waters plants with a sweeping arm, scratches his belly (loops)
 			Notice = "115644309115055", -- Studio AI: startled hop, points at you, stomps, fists up

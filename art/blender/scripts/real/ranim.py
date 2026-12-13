@@ -608,6 +608,260 @@ def iggy_pose(clip, u):
         ig_dew(0.2 * k * math.sin(18 * e))
 
 
+# ---------------------------------------------------------------------------------------------- remake-sal
+# Big Sal (bigsal.py): a big tired building super with barnacle forearms, a water tank on his back and a hose nozzle in
+# his right hand. Same armature-space turns as Iggy (qrot: SX+ tips a forward bone down / swings a hanging limb back /
+# leans an upright bone forward; SZ+ turns to his left; SY+ swings a hanging limb toward his right). No root roll: the
+# server turns him to face you and BossLife.client bobs and rolls his root. Clips follow HoodBossService's timing:
+# Toss throws at 1.6 s, Spray fires at 1.6 s, Stomp lands at 1.4 s (HOOD_BOSS.Telegraph / StompTell).
+SAL = NAME == "BigSal" and "Arm_R_Hand" in HAS
+
+
+def sl_head(turn=0.0, nod=0.0, tilt=0.0):
+    qrot("Neck", SZ, 0.4 * turn)
+    qrot("Head", SZ, 0.6 * turn)
+    qrot("Neck", SX, 0.4 * nod)
+    qrot("Head", SX, 0.6 * nod)
+    qrot("Head", SY, tilt)
+
+
+def sl_jaw(o):
+    qrot("Jaw", SX, o)
+
+
+def sl_blink(b):  # 0 = his usual droopy half-open lids, 1 = shut, negative = eyes wide
+    qrot("Lid_L", SX, 1.0 * b)
+    qrot("Lid_R", SX, 1.0 * b)
+
+
+def sl_arm(side, fwd=0.0, out=0.0, bend=0.0, wrist=0.0, twist=0.0):
+    L = 1 if side == "L" else -1
+    qrot("Arm_%s_Upper" % side, SX, -fwd)
+    qrot("Arm_%s_Upper" % side, SY, -out * L)
+    qrot("Arm_%s_Upper" % side, SZ, twist * L)
+    qrot("Arm_%s_Lower" % side, SX, -bend)
+    qrot("Arm_%s_Hand" % side, SX, -wrist)
+
+
+def sl_leg(side, fwd=0.0, knee=0.0, out=0.0):
+    L = 1 if side == "L" else -1
+    qrot("Leg_%s_Upper" % side, SX, -fwd)
+    qrot("Leg_%s_Upper" % side, SY, -out * L)
+    qrot("Leg_%s_Lower" % side, SX, knee)
+    qrot("Leg_%s_Foot" % side, SX, -0.6 * knee + 0.6 * fwd)
+
+
+def sl_body(lean=0.0, turn=0.0, side=0.0):
+    qrot("Spine", SX, 0.5 * lean)
+    qrot("Chest", SX, 0.5 * lean)
+    qrot("Spine", SZ, 0.5 * turn)
+    qrot("Chest", SZ, 0.5 * turn)
+    qrot("Spine", SY, 0.5 * side)
+
+
+def sl_tongue(curl=0.0, wag=0.0):
+    for k, n in enumerate(("Tongue1", "Tongue2", "Tongue3")):
+        qrot(n, SX, curl * (0.5 + 0.3 * k))
+        qrot(n, SZ, wag * (0.4 + 0.3 * k))
+
+
+def sl_root(up=0.0, fwd=0.0):
+    if "Root" in HAS:
+        pb["Root"].location = (0, up, fwd)
+
+
+def sl_stand(k=1.0):  # his rest: knees a touch soft, arms hanging a little out round the belly
+    for sd in ("L", "R"):
+        sl_leg(sd, fwd=0.06 * k, knee=0.12 * k, out=0.03 * k)
+        sl_arm(sd, fwd=0.1 * k, out=0.12 * k, bend=0.25 * k)
+
+
+def sal_pose(clip, u):
+    w = 2 * math.pi * u
+    sm = smooth3
+    blink = lambda c, d=0.05: max(0.0, 1 - abs(u - c) / d) ** 0.7
+    if clip == "Idle":  # fight stance: fists up a bit, heavy breathing, looks round at the crew
+        br = math.sin(2 * w)
+        for sd in ("L", "R"):
+            sl_leg(sd, fwd=0.08, knee=0.2, out=0.06)
+        sl_arm("L", fwd=0.45 + 0.04 * br, out=0.18, bend=1.15 + 0.05 * br, wrist=0.15)
+        sl_arm("R", fwd=0.35 + 0.04 * math.sin(2 * w + 1), out=0.2, bend=1.0, wrist=0.1)
+        sl_body(lean=0.06 + 0.025 * br, turn=0.06 * math.sin(w))
+        sl_head(turn=0.45 * math.sin(w + 0.8), nod=0.05 * math.sin(2 * w + 0.5), tilt=0.1 * math.sin(w * 2 + 0.3))
+        sl_jaw(0.08 + 0.07 * max(0.0, br))
+        sl_blink(max(blink(0.3), blink(0.8)))
+        sl_root(up=-0.03 + 0.012 * br)
+    elif clip == "Busy":  # counts and pats his crates, scratches his belly, hums "la la la"
+        pat = max(0.0, math.sin(4 * w)) ** 2
+        sl_stand()
+        sl_arm("R", fwd=0.75 + 0.1 * math.sin(2 * w), out=0.05, bend=0.75 - 0.35 * pat, wrist=-0.3 + 0.5 * pat)
+        sc_ = max(0.0, math.sin(w)) * (0.6 + 0.4 * math.sin(16 * w))
+        sl_arm("L", fwd=0.35 + 0.15 * sc_, out=-0.1, bend=1.3 + 0.25 * sc_, wrist=0.3)
+        sl_body(lean=0.12, turn=-0.12 + 0.05 * math.sin(2 * w), side=0.05 * math.sin(2 * w))
+        sl_head(turn=-0.15 + 0.22 * math.sin(2 * w), nod=0.25, tilt=0.18 * math.sin(2 * w + 0.6))
+        sl_jaw(0.05 + 0.18 * max(0.0, math.sin(6 * w)))  # humming
+        sl_blink(max(blink(0.2), blink(0.65)) + 0.15)
+        sl_root(up=0.015 * math.sin(4 * w))
+    elif clip == "Notice":  # jumps, eyes wide, points at you shouting, then fists up
+        hop = math.sin(min(1.0, u / 0.3) * math.pi)
+        pt = sm((u - 0.15) / 0.15) * (1 - sm((u - 0.7) / 0.2))
+        fist = sm((u - 0.7) / 0.2)
+        sl_root(up=0.18 * hop)
+        for sd in ("L", "R"):
+            sl_leg(sd, fwd=0.08 + 0.2 * hop, knee=0.2 + 0.5 * hop, out=0.06)
+        sl_arm("R", fwd=0.25 + 1.25 * pt + 0.15 * fist, out=0.1 - 0.15 * pt + 0.1 * fist, bend=0.3 * (1 - pt) + 1.0 * fist,
+               wrist=0.1)
+        sl_arm("L", fwd=0.2 + 0.4 * hop + 0.3 * fist, out=0.3 * hop + 0.1, bend=0.6 + 0.5 * fist)
+        sl_body(lean=-0.1 * hop + 0.08 * pt, turn=-0.15 * pt)
+        sl_head(nod=-0.2 * hop + 0.1 * pt, tilt=0.05 * math.sin(u * 40) * pt, turn=0.1 * pt)
+        sl_jaw(0.15 + 0.35 * hop + 0.3 * pt * (0.7 + 0.3 * math.sin(u * 50)))
+        sl_blink(-0.6 * max(hop, pt))
+    elif clip == "Toss":  # reaches up behind his head for a trash can, holds it high, throws it at 1.6 s
+        T = 2.2
+        th = 1.6 / T
+        wind = sm(u / 0.35)
+        strike = sm((u - th + 0.05) / 0.1)
+        rec = sm((u - th - 0.08) / (1 - th - 0.08))
+        up = wind * (1 - strike)
+        hit = strike * (1 - rec)
+        for sd in ("L", "R"):
+            sl_arm(sd, fwd=0.2 + 2.6 * up + 1.2 * hit, out=0.3 * up + 0.1, bend=0.25 + 0.9 * up - 0.2 * hit, wrist=0.3 * up)
+        sl_body(lean=-0.22 * up + 0.3 * hit)
+        sl_head(nod=-0.25 * up + 0.15 * hit, tilt=0.04 * math.sin(u * 30) * up)
+        sl_jaw(0.1 + 0.2 * up + 0.4 * hit)
+        sl_leg("L", fwd=0.08 + 0.3 * hit, knee=0.2 + 0.2 * up + 0.2 * hit)
+        sl_leg("R", fwd=0.08 - 0.15 * up, knee=0.2 + 0.15 * up)
+        sl_blink(0.5 * hit)
+        sl_root(up=0.04 * up - 0.06 * hit)
+    elif clip == "Spray":  # braces, aims the hose low at you, the jet fires at 1.6 s and shoves him back
+        T = 2.2
+        th = 1.6 / T
+        aim = sm(u / 0.3) * (1 - sm((u - 0.9) / 0.1))
+        jet = sm((u - th) / 0.04) * (1 - sm((u - th - 0.18) / 0.12))
+        shake = math.sin(u * 90) * jet
+        sl_arm("R", fwd=0.95 * aim, out=0.15 * aim, bend=0.35 + 0.2 * aim - 0.15 * jet, wrist=0.3 * aim + 0.05 * shake)
+        sl_arm("L", fwd=0.2 + 0.9 * aim, out=-0.2 * aim, bend=0.3 + 0.6 * aim)
+        sl_body(lean=0.15 * aim - 0.18 * jet, turn=0.12 * aim, side=0.02 * shake)
+        sl_head(nod=0.12 * aim - 0.12 * jet, turn=0.08 * aim, tilt=0.03 * shake)
+        sl_jaw(0.08 + 0.2 * aim + 0.25 * jet)
+        sl_leg("L", fwd=0.08 + 0.35 * aim, knee=0.2 + 0.25 * aim, out=0.08)
+        sl_leg("R", fwd=0.08 - 0.25 * aim, knee=0.2 + 0.1 * aim, out=0.08)
+        sl_blink(0.3 * aim + 0.4 * jet)
+        sl_root(up=-0.06 * aim, fwd=0.05 * jet)
+    elif clip == "Stomp":  # rises up, right knee high, arms up; slams down at 1.4 s
+        T = 2.0
+        th = 1.4 / T
+        rise = sm(u / (th - 0.05))
+        land = sm((u - th) / 0.05)
+        rec = sm((u - th - 0.1) / (1 - th - 0.1))
+        up = rise * (1 - land)
+        sq = land * (1 - rec)
+        sl_leg("R", fwd=0.08 + 1.1 * up, knee=0.2 + 1.2 * up + 0.3 * sq)
+        sl_leg("L", fwd=0.08 + 0.15 * sq, knee=0.2 - 0.1 * up + 0.45 * sq)
+        for sd in ("L", "R"):
+            sl_arm(sd, fwd=0.2 + 2.2 * up + 0.4 * sq, out=0.25 * up + 0.4 * sq, bend=0.4 + 0.5 * up - 0.2 * sq)
+        sl_body(lean=-0.15 * up + 0.3 * sq, side=0.06 * up)
+        sl_head(nod=-0.2 * up + 0.25 * sq)
+        sl_jaw(0.1 + 0.3 * up + 0.45 * sq)
+        sl_blink(0.7 * sq)
+        sl_root(up=0.12 * up - 0.2 * sq)
+    elif clip == "Taunt":  # shakes his fist at you, grumbling
+        a = sm(u / 0.2) * (1 - sm((u - 0.8) / 0.2))
+        sh = math.sin(u * 38) * a
+        sl_stand()
+        sl_arm("R", fwd=0.9 * a, out=0.25 * a, bend=0.25 + 1.4 * a, wrist=0.15 * sh)
+        qrot("Arm_R_Upper", SX, -0.12 * sh)
+        sl_arm("L", fwd=0.1 * a, out=0.1 * a, bend=0.2 * a)
+        sl_body(lean=0.08 * a, turn=0.15 * a)
+        sl_head(nod=0.1 * a, tilt=0.06 * sh, turn=0.05 * sh)
+        sl_jaw(0.1 + 0.3 * a * (0.5 + 0.5 * math.sin(u * 30)))
+        sl_blink(0.2 * a)
+    elif clip == "Brow":  # wipes his brow with the left hand, a big tired sigh
+        a = sm(u / 0.25) * (1 - sm((u - 0.75) / 0.25))
+        wipe = math.sin(u * 14) * a
+        sl_stand()
+        sl_arm("L", fwd=1.3 * a, out=-0.35 * a, bend=0.25 + 1.75 * a, wrist=0.3 * a, twist=0.2 * wipe)
+        sl_head(nod=-0.15 * a, tilt=0.12 * a, turn=0.05 * wipe)
+        sl_jaw(0.06 + 0.3 * a * max(0.0, math.sin(u * math.pi * 1.5)))
+        sl_blink(0.6 * a)
+        sl_body(lean=-0.05 * a)
+        sl_root(up=-0.03 * a)
+    elif clip == "Roar":  # a new stage: head back, mouth wide, flexes both barnacle arms
+        a = sm(u / 0.25) * (1 - sm((u - 0.8) / 0.2))
+        sh = math.sin(u * 55) * a
+        sl_head(nod=-0.5 * a, tilt=0.04 * sh, turn=0.03 * sh)
+        sl_jaw(0.1 + 0.6 * a)
+        sl_tongue(curl=0.35 * a, wag=0.1 * sh)
+        sl_body(lean=-0.18 * a)
+        for sd in ("L", "R"):
+            sl_arm(sd, fwd=0.2 + 0.4 * a, out=0.2 + 1.0 * a, bend=0.4 + 1.3 * a, wrist=0.2 * a)
+            sl_leg(sd, fwd=0.08, knee=0.2 + 0.15 * a, out=0.06 + 0.08 * a)
+        sl_blink(-0.5 * a)
+        sl_root(up=-0.05 * a)
+    elif clip == "Phase":  # the comeback: drinks from his hose nozzle, shudders, then flexes, angrier
+        drink = sm(u / 0.2) * (1 - sm((u - 0.55) / 0.15))
+        gulp = math.sin(u * 30) * drink
+        shud = math.sin(u * 70) * sm((u - 0.5) / 0.1) * (1 - sm((u - 0.75) / 0.1))
+        flex = sm((u - 0.7) / 0.15) * (1 - sm((u - 0.92) / 0.08))
+        sl_arm("R", fwd=1.1 * drink + 0.4 * flex, out=-0.25 * drink + 1.0 * flex, bend=0.25 + 1.9 * drink + 1.2 * flex,
+               wrist=0.4 * drink)
+        sl_arm("L", fwd=0.15 + 0.4 * flex, out=0.12 + 1.0 * flex, bend=0.3 + 1.2 * flex)
+        sl_head(nod=-0.35 * drink + 0.04 * gulp - 0.3 * flex, tilt=0.06 * shud, turn=0.05 * shud)
+        sl_jaw(0.22 * drink + 0.04 * gulp + 0.6 * flex)
+        sl_body(lean=-0.12 * drink - 0.1 * flex, side=0.03 * shud)
+        sl_blink(0.8 * drink - 0.6 * flex)
+        for sd in ("L", "R"):
+            sl_leg(sd, fwd=0.08, knee=0.2 + 0.1 * flex, out=0.06)
+    elif clip == "Hit":  # flinch: head jerks back, eyes shut, shoulders up
+        k = math.sin(sm(u / 0.3) * math.pi) * (1 - u)
+        sl_head(nod=-0.3 * k, turn=0.2 * k, tilt=0.15 * k)
+        sl_jaw(0.08 + 0.35 * k)
+        sl_blink(min(1.0, 2 * k))
+        sl_body(lean=-0.12 * k)
+        for sd in ("L", "R"):
+            sl_arm(sd, fwd=0.15 + 0.5 * k, out=0.1, bend=0.4 + 0.8 * k)
+            sl_leg(sd, fwd=0.08, knee=0.2 + 0.15 * k)
+    elif clip == "Weak":  # the valve is open: bent over, hands on his knees, panting hard
+        k = sm(u / 0.15) if u < 0.5 else 1.0
+        pant = math.sin(4 * w)
+        sl_body(lean=0.55 * k + 0.03 * pant)
+        for sd in ("L", "R"):
+            sl_leg(sd, fwd=0.3 * k, knee=0.5 * k, out=0.08)
+            sl_arm(sd, fwd=0.55 * k, out=0.15, bend=0.2, wrist=-0.3 * k)
+        sl_head(nod=-0.3 * k + 0.05 * pant, turn=0.2 * math.sin(w), tilt=0.1 * math.sin(w + 1))
+        sl_jaw(0.3 + 0.15 * pant)
+        sl_tongue(curl=0.2, wag=0.1 * math.sin(w * 2))
+        sl_blink(0.5 + 0.1 * math.sin(3 * w))
+        sl_root(up=-0.12 * k + 0.01 * pant)
+    elif clip == "Death":  # beaten: wobbles, sits down heavy, arms flop, head drops (sad, never hurt)
+        st = sm(u / 0.35)
+        sit = sm((u - 0.25) / 0.45)
+        sl_head(nod=0.45 * sit, turn=0.25 * math.sin(u * 14) * st * (1 - sit), tilt=0.2 * sit)
+        sl_jaw(0.25 * st + 0.05 * sit)
+        sl_blink(0.3 * st + 0.6 * sit)
+        sl_body(lean=0.3 * sit)
+        for sd in ("L", "R"):
+            sl_arm(sd, fwd=0.2 * sit, out=0.2 * sit, bend=0.3 + 0.3 * sit)
+            sl_leg(sd, fwd=0.08 + 1.1 * sit, knee=0.2 + 1.3 * sit, out=0.15 * sit)
+        sl_root(up=-0.45 * sit)
+    elif clip == "Showcase":  # a living pose: points at you with the nozzle, head turned, mouth open, one foot forward
+        sl_arm("R", fwd=0.95, out=0.1, bend=0.3, wrist=0.2)
+        sl_arm("L", fwd=0.5, out=0.25, bend=1.3)
+        sl_head(turn=-0.3, tilt=0.12, nod=0.0)
+        sl_jaw(0.4)
+        sl_body(lean=0.08, turn=0.12)
+        sl_leg("L", fwd=0.35, knee=0.35, out=0.05)
+        sl_leg("R", fwd=-0.05, knee=0.15, out=0.05)
+        sl_blink(-0.3)
+    # follow-through after a throw, a shot, a slam or a hit: head and belly settle
+    hit_at = {"Toss": 0.75, "Spray": 0.74, "Stomp": 0.72, "Hit": 0.15, "Roar": 0.5, "Notice": 0.35}.get(clip)
+    if hit_at is not None and u > hit_at:
+        e = u - hit_at
+        kk = math.exp(-5 * e)
+        sl_head(nod=0.08 * kk * math.sin(14 * e - 0.8), tilt=0.06 * kk * math.sin(11 * e))
+        qrot("Spine", SX, 0.04 * kk * math.sin(12 * e))
+
+
 GULL = "LeftArm1_LoResClavical" in HAS  # the gull keeps the old Creator Store bird's bone names (shared/BirdRig)
 FWD = Vector((0, -1, 0))  # the creature's front, armature space
 from mathutils import Quaternion
@@ -1334,6 +1588,9 @@ def pose(clip, t, T):
     if IGGY:
         iggy_pose(clip, t / T)
         return
+    if SAL:
+        sal_pose(clip, t / T)
+        return
     if BUS:
         bus_pose(clip, t / T)
         return
@@ -1513,6 +1770,10 @@ if CHEST:
     CLIPS["Sleep"] = (2.0, True)
 if IGGY:
     CLIPS.update({"Tongue": (1.4, False), "Shake": (1.6, False), "Puff": (2.0, True), "Taunt": (1.6, False)})
+if SAL:  # remake-sal: HoodBossService moves (Toss / Spray / Stomp) and moods (Taunt / Brow / Roar), no walking
+    CLIPS = {"Idle": (3.0, True), "Busy": (4.0, True), "Notice": (1.6, False), "Toss": (2.2, False), "Spray": (2.2, False),
+             "Stomp": (2.0, False), "Taunt": (1.6, False), "Brow": (1.6, False), "Roar": (1.6, False), "Phase": (2.4, False),
+             "Hit": (0.5, False), "Weak": (3.0, True), "Death": (2.4, False)}
 if BUS:
     CLIPS.update({"Charge": (0.6, True), "Spin": (1.2, False), "Hide": (1.0, False), "Sleep": (2.0, True)})
 if SHELLBACK:
@@ -1630,6 +1891,10 @@ if MODE == "showcase":  # v2 renders: <name>_pose.png (living pose) and <name>_m
         c = arm.matrix_world @ pb["Mouth"].head
         rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c + Vector((0, -0.5, 1.0))), 9.0,
                      direction=(-0.35, -0.92, 0.12), size=900)
+        sys.exit(0)
+    if SAL:  # his face from the front, a little to the side: the jaw dropped over the dark mouth
+        c = arm.matrix_world @ Vector((0, -0.3, 3.5))
+        rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c), 1.3, direction=(-0.3, -0.92, 0.15), size=900)
         sys.exit(0)
     if SHELLBACK:  # the mouth plates swung open over the dark mouth, from the front and a little below
         c = arm.matrix_world @ pb["Mouth"].head

@@ -1,0 +1,251 @@
+{
+ "name": "BigSal",
+ "version": "remake-sal",
+ "meshes": {
+  "BigSal": 17074
+ },
+ "tris_total": 17074,
+ "max_influences": 4,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Hips",
+   "parent": "Root",
+   "head": [
+    0.0,
+    1.35,
+    0.0
+   ]
+  },
+  {
+   "name": "Spine",
+   "parent": "Hips",
+   "head": [
+    0.0,
+    1.9,
+    -0.02
+   ]
+  },
+  {
+   "name": "Chest",
+   "parent": "Spine",
+   "head": [
+    0.0,
+    2.5,
+    0.0
+   ]
+  },
+  {
+   "name": "Neck",
+   "parent": "Chest",
+   "head": [
+    0.0,
+    3.02,
+    0.02
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Neck",
+   "head": [
+    0.0,
+    3.36,
+    -0.04
+   ]
+  },
+  {
+   "name": "Jaw",
+   "parent": "Head",
+   "head": [
+    0.0,
+    3.5,
+    -0.06
+   ]
+  },
+  {
+   "name": "Tongue1",
+   "parent": "Jaw",
+   "head": [
+    0.0,
+    3.42,
+    -0.12
+   ]
+  },
+  {
+   "name": "Tongue2",
+   "parent": "Tongue1",
+   "head": [
+    0.0,
+    3.425,
+    -0.2
+   ]
+  },
+  {
+   "name": "Tongue3",
+   "parent": "Tongue2",
+   "head": [
+    0.0,
+    3.43,
+    -0.27
+   ]
+  },
+  {
+   "name": "Lid_L",
+   "parent": "Head",
+   "head": [
+    -0.11,
+    3.74,
+    -0.33
+   ]
+  },
+  {
+   "name": "Lid_R",
+   "parent": "Head",
+   "head": [
+    0.11,
+    3.74,
+    -0.33
+   ]
+  },
+  {
+   "name": "Arm_L_Upper",
+   "parent": "Chest",
+   "head": [
+    -0.76,
+    2.86,
+    0.02
+   ]
+  },
+  {
+   "name": "Arm_L_Lower",
+   "parent": "Arm_L_Upper",
+   "head": [
+    -1.02,
+    2.26,
+    -0.02
+   ]
+  },
+  {
+   "name": "Arm_L_Hand",
+   "parent": "Arm_L_Lower",
+   "head": [
+    -1.12,
+    1.78,
+    -0.38
+   ]
+  },
+  {
+   "name": "Arm_R_Upper",
+   "parent": "Chest",
+   "head": [
+    0.76,
+    2.86,
+    0.02
+   ]
+  },
+  {
+   "name": "Arm_R_Lower",
+   "parent": "Arm_R_Upper",
+   "head": [
+    1.02,
+    2.26,
+    -0.02
+   ]
+  },
+  {
+   "name": "Arm_R_Hand",
+   "parent": "Arm_R_Lower",
+   "head": [
+    1.12,
+    1.78,
+    -0.38
+   ]
+  },
+  {
+   "name": "Leg_L_Upper",
+   "parent": "Hips",
+   "head": [
+    -0.3,
+    1.3,
+    0.0
+   ]
+  },
+  {
+   "name": "Leg_L_Lower",
+   "parent": "Leg_L_Upper",
+   "head": [
+    -0.33,
+    0.72,
+    -0.06
+   ]
+  },
+  {
+   "name": "Leg_L_Foot",
+   "parent": "Leg_L_Lower",
+   "head": [
+    -0.34,
+    0.18,
+    0.02
+   ]
+  },
+  {
+   "name": "Leg_R_Upper",
+   "parent": "Hips",
+   "head": [
+    0.3,
+    1.3,
+    0.0
+   ]
+  },
+  {
+   "name": "Leg_R_Lower",
+   "parent": "Leg_R_Upper",
+   "head": [
+    0.33,
+    0.72,
+    -0.06
+   ]
+  },
+  {
+   "name": "Leg_R_Foot",
+   "parent": "Leg_R_Lower",
+   "head": [
+    0.34,
+    0.18,
+    0.02
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "metaballs": 0.5,
+  "parts": 0.6,
+  "hi body": 3.8,
+  "paint": 23.0,
+  "rig": 29.4,
+  "uv": 36.3,
+  "bake BigSal_Normal_full.png": 193.6,
+  "bake BigSal_AO_full.png": 640.6,
+  "bake BigSal_Col_full.png": 836.0,
+  "bake BigSal_Rough_full.png": 1031.1,
+  "maps": 1032.2,
+  "export BigSal.fbx": 1035.5
+ },
+ "script": "art/blender/scripts/real/bigsal.py (+ rlib.py, rdetail.py)",
+ "unweighted_verts": 0,
+ "texture": 1024,
+ "size_studs": [
+  2.992,
+  2.07,
+  4.091
+ ],
+ "box": "feet z 0, cap top ~4.05; the game fits him to 11.7 studs tall; front -Z"
+}

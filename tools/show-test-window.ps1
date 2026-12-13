@@ -1,5 +1,5 @@
-# Moves a test Studio window to the left-most display and maximizes it (brother A, 2026-12-12:
-# "bigger test window using full screen on left display screen").
+# Moves a test Studio window to the main (right) display and maximizes it. Was the left display (brother A, 2026-12-12:
+# "bigger test window using full screen on left display screen"); changed 2026-12-13 (boss: "dont use left screen"): the left display is his brother's.
 # Usage: powershell -NoProfile -File tools/show-test-window.ps1 -Title test-boats-xx
 # Never use it on the real place window "100 Days in Sunny Bay".
 param([Parameter(Mandatory = $true)][string]$Title)
@@ -19,7 +19,7 @@ if ($Title -like '*Sunny Bay*') { Write-Error "Not the real place window."; exit
 $p = Get-Process RobloxStudioBeta -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like "*$Title*" } | Select-Object -First 1
 if (-not $p) { Write-Error "No Studio window titled *$Title*"; exit 1 }
 
-$left = [System.Windows.Forms.Screen]::AllScreens | Sort-Object { $_.Bounds.X } | Select-Object -First 1
+$left = [System.Windows.Forms.Screen]::PrimaryScreen
 $b = $left.WorkingArea
 $h = $p.MainWindowHandle
 [Win]::ShowWindow($h, 9) | Out-Null            # restore, so it can move between displays
