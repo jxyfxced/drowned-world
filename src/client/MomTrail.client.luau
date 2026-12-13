@@ -114,6 +114,9 @@ local function pump()
 	busy = false
 end
 
+-- Mom's "all found" line once per run (a/npc-voices: it replayed on every later find)
+local doneShown = false
+
 local function onFound(title: string)
 	local k = M.Trail[title]
 	if not k then
@@ -122,7 +125,11 @@ local function onFound(title: string)
 	table.insert(queue, { k.Icon, k.Thing, k.Line })
 	task.delay(0.3, function()
 		local raft = crewRaft()
-		if raft and (tonumber(raft:GetAttribute("MomTrail")) or 0) >= total then
+		local count = if raft then tonumber(raft:GetAttribute("MomTrail")) or 0 else 0
+		if count < total then
+			doneShown = false -- a new run
+		elseif not doneShown then
+			doneShown = true
 			table.insert(queue, { "❤️", "Mom's trail: all found!", M.Done })
 		end
 		task.spawn(pump)

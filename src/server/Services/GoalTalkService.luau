@@ -23,6 +23,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Places = require(Shared:WaitForChild("Places"))
 local RaidDays = require(Shared:WaitForChild("RaidDays"))
 local StoryWords = require(Shared:WaitForChild("StoryWords"))
+local LinePicker = require(Shared:WaitForChild("LinePicker")) -- a shuffle bag: no line twice in a row (a/npc-voices)
 
 local Services = script.Parent
 local ActorService = require(Services:WaitForChild("ActorService")) :: any
@@ -42,6 +43,13 @@ local folder: Folder
 local peopleOf: { [Model]: { Model } } = {}
 local partialOf: { [Model]: boolean? } = {} -- only the NPC-base people so far (the roofs were not there yet)
 local saidToday: { [string]: number } = {} -- "<userId>:<npc>:<what>" -> RunDay it was said / traded
+
+-- a line from one of G's bags (KnownLines, AgainLines, ThanksLines, NoLines) for this player and person
+local function bagLine(player: Player, person: any, bag: string, fallback: string): string
+	local lines = G[bag]
+	local id = LinePicker.Pick(player, `{bag}:{person.Name}`, lines)
+	return if id and G.Lines[id] then id else fallback
+end
 
 local function dayOf(player: Player): number
 	local d = player:GetAttribute("RunDay")
@@ -270,9 +278,11 @@ local function onTalk(npc: Model, person: any, raft: Model, player: Player)
 	end
 	local key = `{player.UserId}:{person.Name}`
 	if person.Kind == "Talker" then
+		-- their story once, in order; after that a short "I know you" line (no replay of the whole story)
 		local n = (npc:GetAttribute("Said_" .. player.UserId) or 0) :: number
 		npc:SetAttribute("Said_" .. player.UserId, n + 1)
-		speak(npc, person, { player }, person.Lines[n % #person.Lines + 1], player)
+		local id = if n < #person.Lines then person.Lines[n + 1] else bagLine(player, person, "KnownLines", person.Lines[#person.Lines])
+		speak(npc, person, { player }, id, player)
 	elseif person.Kind == "Warner" then
 		local id = warning(person, raft, player)
 		if id then
@@ -281,10 +291,13 @@ local function onTalk(npc: Model, person: any, raft: Model, player: Player)
 		end
 	elseif person.Kind == "Trader" then
 		if saidToday[key .. ":trade"] == dayOf(player) then
-			speak(npc, person, { player }, "tr_thanks_mom", player)
+			speak(npc, person, { player }, bagLine(player, person, "ThanksLines", "tr_thanks_mom"), player)
 			return
 		end
-		speak(npc, person, { player }, person.Ask, player)
+		-- the full ask once a day; asked already today: a short "back again?"
+		local asked = saidToday[key .. ":ask"] == dayOf(player)
+		saidToday[key .. ":ask"] = dayOf(player)
+		speak(npc, person, { player }, if asked then bagLine(player, person, "AgainLines", person.Ask) else person.Ask, player)
 		remote:FireClient(player, "Offer", npc, person.Icon)
 	end
 end
@@ -315,12 +328,12 @@ local function onGive(player: Player, npc: any)
 		return
 	end
 	if not haveItem(player, person.Wants) then
-		speak(npc, person, { player }, "tr_no", player)
+		speak(npc, person, { player }, bagLine(player, person, "NoLines", "tr_no"), player)
 		return
 	end
 	local id = tip(person, raft, player)
 	if not id then
-		speak(npc, person, { player }, "tr_thanks_mom", player) -- nothing true to tell: keep your item
+		speak(npc, person, { player }, bagLine(player, person, "ThanksLines", "tr_thanks_mom"), player) -- nothing true to tell: keep your item
 		return
 	end
 	if not takeItem(player, person.Wants) then
@@ -330,7 +343,7 @@ local function onGive(player: Player, npc: any)
 	local secs = speak(npc, person, { player }, id, player)
 	task.delay(secs, function()
 		if npc.Parent and not busy[npc] then
-			speak(npc, person, { player }, "tr_thanks_mom", player)
+			speak(npc, person, { player }, bagLine(player, person, "ThanksLines", "tr_thanks_mom"), player)
 		end
 	end)
 end
@@ -449,6 +462,16 @@ local function warnLoop()
 							local key = `{player.UserId}:{person.Name}:warn`
 							if me and saidToday[key] ~= dayOf(player) and (me.Position - root.Position).Magnitude < G.WarnRange then
 								local id = warning(person, raft, player)
+								-- the plain "be careful" (nothing real coming) only the first time you pass them; real
+								-- warnings (storm, raiders, a calm night) every day (a/npc-voices)
+								if id == "wn_any_mom" then
+									if LinePicker.Seen(player, "careful:" .. person.Name) then
+										saidToday[key] = dayOf(player)
+										id = nil
+									else
+										LinePicker.Mark(player, "careful:" .. person.Name)
+									end
+								end
 								if id then
 									saidToday[key] = dayOf(player)
 									speak(npc, person, { player }, id, player)
