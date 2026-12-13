@@ -2800,6 +2800,10 @@ local Config = {
 		BuildingsPerBlock = { 1, 2 },
 		BuildingGap = 50,
 		BuildingTop = { 5, 15 }, -- roof height above the sea
+		-- Each block's own ground (boss 2026-12-13 "map not be like flat"): noise per block; below -SunkAt the block is
+		-- sunk Sunk studs (only the roof shows), above HillAt it stands Hill studs up on a rise, else a gentle Roll.
+		-- LeanShare of buildings lean LeanDeg degrees, settled into the mud. Lift = nil: the old flat town.
+		Lift = { Seed = 7, SunkAt = 0.35, Sunk = 7, HillAt = 0.4, Hill = 8, Roll = 6, LeanShare = 0.1, LeanDeg = 8 },
 		BuildingSize = { 24, 40 },
 		Pastels = { Color3.fromRGB(247, 182, 196), Color3.fromRGB(170, 228, 206), Color3.fromRGB(255, 205, 165), Color3.fromRGB(255, 232, 150), Color3.fromRGB(178, 214, 240), Color3.fromRGB(250, 246, 236) },
 		-- Raised causeways (stand on them; a span here and there has fallen in). Line = a street or avenue name, From/To
@@ -2807,6 +2811,13 @@ local Config = {
 		Causeways = {
 			{ Line = "BEACH RD", From = 1000, To = 1540 }, -- out east toward the Sunny Bay Causeway to the mainland
 			{ Line = "MAIN ST", From = -860, To = -160 }, -- the canal bridge south over to Seashell Apartments and Bayside
+			-- Not flat (boss 2026-12-13): the Coastal Highway flyover, high on piers west of the gas station toward the
+			-- shrimp docks and the airstrip (Height 15, long ramps, a fallen span), and the canal levee: a grass bank along
+			-- Canal St that kept the canal out until the flood broke through (BreachChance of its 40-stud pieces are gone,
+			-- so boats get through).
+			{ Line = "COASTAL HWY", From = -1500, To = -420, Height = 15 },
+			{ Line = "CANAL ST", From = -1500, To = -60, Kind = "Levee", Height = 3, BreachChance = 0.22 },
+			{ Line = "CANAL ST", From = 60, To = 1100, Kind = "Levee", Height = 3, BreachChance = 0.22 },
 		},
 		CausewayHeight = 7,
 		CausewaySpan = 40,
@@ -3059,54 +3070,209 @@ local Config = {
 	CUTSCENE_CINEMA = { NearBlur = 0.25, FarBlur = 0.4, FocusRadius = 22, Contrast = 0.1, Saturation = 0.12, ShadowSoftness = 0.08, Specular = 1, Diffuse = 1 },
 
 	STORY_OPENING = {
-		{ Set = "Town", Offset = Vector3.new(0, 500, 0), Face = Vector3.new(0, 0, -1), Shots = {
-			-- establishing (wide, high, inland looking down Palm Street to the beach and the sea)
-			{ T = 2.5, Fx = "Past", Fov = 60, Speaker = "Sunny Bay · March 14, 1:50 pm", Text = "Sunny Bay. A happy, sunny town.",
-				Cam = { Vector3.new(48, 62, 190), Vector3.new(32, 40, 140), Vector3.new(0, 0, -40), Vector3.new(0, 2, -70) } },
-			-- medium: the fun day on the beach walk (balloon cart, a mom and her kid, a man at the rail)
-			{ T = 2.5, Fx = "Past", Fov = 55, Speaker = "The beach walk · 1:55 pm", Text = "Everyone was out by the beach.",
-				Cam = { Vector3.new(12, 6.5, -14), Vector3.new(8, 6, -17), Vector3.new(-4, 3.5, -27), Vector3.new(-5, 3.5, -27) } },
-			-- you, from behind, walking up Palm Street; your house up the street, Mom waving on the porch
-			{ T = 2.5, Fx = "Past", Fov = 42, Speaker = "Palm Street · 2:10 pm", Text = "Mom was waiting for you at home.",
-				Cam = { Vector3.new(3.5, 7, -24), Vector3.new(4.5, 7, 10), Vector3.new(11, 5, 100) } },
-			-- wide again, out to sea: the Deepwell rig bursts
-			{ T = 2.5, Fx = "Shake", Fov = 50, Speaker = "Sunny Bay · 2:14 pm", Text = "Then the ground shook. Hard.",
-				Cam = { Vector3.new(-2, 7, -16), Vector3.new(0, 6, -20), Vector3.new(-60, 12, -380) } },
-			-- close-up: every phone buzzes
-			{ T = 2.5, Fx = "Alert", Fov = 45, Speaker = "EMERGENCY ALERT · March 14, 2:15 pm", Text = "Big wave coming! Get to safety now!",
-				Cam = { Vector3.new(8.3, 6.4, 36), Vector3.new(8.8, 6.1, 33.5), Vector3.new(9.5, 5.2, 26) } },
-			-- high, from the sea end looking up Palm Street (the crowd runs off to the side): the aftershock rolls Hank's empty car at little Max, frozen in the
-			-- road; Coach Dale shoves him clear; his balloon zips off, then drifts up over the town
-			{ T = 3.8, Fx = "Shake", Fov = 55, Speaker = "Palm Street · 2:16 pm", Text = "Coach Dale pushed Max out of the way!",
-				Cam = { Vector3.new(-4, 20, 2), Vector3.new(-4, 20.5, 4.5), Vector3.new(-5, 1, 21), Vector3.new(-5.5, 3, 20) } },
-			-- tracking beside you as the town runs home (screen direction: always running to the right)
-			{ T = 2.5, Fx = "Alert", Fov = 70, Speaker = "Palm Street · 2:16 pm", Text = "Everyone ran home to their family.",
-				Cam = { Vector3.new(-1, 6, 21), Vector3.new(-1, 6, 63), Vector3.new(7.5, 3, 26), Vector3.new(7.5, 3, 68) } },
-			-- over your shoulder: you look back, the sea rises over the beach
-			{ T = 2.7, Fx = "Shake", Fov = 45, Speaker = "2:17 pm", Text = "Then the sea came up the street.",
-				Cam = { Vector3.new(6.5, 7.5, 80), Vector3.new(7.5, 7, 77), Vector3.new(0, 8, -120), Vector3.new(0, 12, -80) } },
-			-- low, from your porch: you run for the gate, Mom reaching out, the wave hits and sweeps you away
-			{ T = 3, Fx = "Shake", Fov = 65, Text = "The wave pulled you and Mom apart!",
-				Cam = { Vector3.new(15.6, 3.5, 113), Vector3.new(15.2, 3.2, 110), Vector3.new(10, 4, 80), Vector3.new(11.5, 4.5, 94) } },
-			-- high over the flooded street (Mom's story, 2026-12-12): the lifeguards' RESCUE boat carries Mom and your
-			-- brother away up Palm Street, Mom pointing back to where you were (CutsceneSets Town, last shot)
-			{ T = 2.5, Fov = 55, Speaker = "Palm Street · 2:18 pm", Text = "A rescue boat pulled Mom out!",
-				Cam = { Vector3.new(-6, 22, 70), Vector3.new(-5, 20, 76), Vector3.new(8, 6, 100), Vector3.new(4, 6, 112) } },
+		-- The flood, as a film (A-AI 2026-12-12, cinema-1; the boss: "more like a movie not explained, camera movements,
+		-- first person views, walking, running, breathe, grunts, clothing, water, all sfx, with dialogue"). One set
+		-- ("Flood", CineOpening.luau) plays the whole scene and drives its own camera (SetCam): shots, first-person views,
+		-- head bob, handheld, slow motion at the wave, focus pulls, light per shot, every sound. Each shot here is only its
+		-- length, its id (CineOpening looks the choreography up by Id) and the one line someone says in it (no narrator).
+		-- Text = the spoken line (<= 8 easy words); Speaker = who says it (the small name); Cast = the voice when the
+		-- name alone would pick the wrong one (Mom at home is not Mom on the radio); SayAt = seconds into the shot.
+		{ Set = "Flood", SetCam = true, Offset = Vector3.new(0, 500, 0), Face = Vector3.new(0, 0, -1), Shots = {
+			{ Id = "Open", T = 3.5 }, -- crane down over the beach into the low gold sun; gulls, surf, kids, piano
+			{ Id = "Walk", T = 5, Line = "mo_hi", Speaker = "Mo", Text = "Peach is back. Don't tell your mama.", Say = "There's my favorite customer. ...Peach is back. Don't tell your mama I gave you extra.", SayAt = 0.4 }, -- your eyes: walking home past Mo's ice cream truck
+			{ Id = "Mom", T = 3, Line = "mom_dinner", Speaker = "Mom", Cast = "MomHome", Text = "Hey, slowpoke! Supper's gettin' cold!", SayAt = 0.5 }, -- long lens on the porch, she dries a plate
+			{ Id = "Ripple", T = 2.5 }, -- the glass shivers, the truck jingle warbles, silence; the rig light blinks
+			{ Id = "Quake", T = 3 }, -- your eyes: the ground lurches, hands up, a grunt (you_quake_grunt)
+			{ Id = "Phone", T = 3.8, Line = "phone_alert", Speaker = "Phone", Cast = "Alert", Text = "Tsunami warning. Move to high ground. Now.", Say = "Emergency alert. Tsunami warning. Move to high ground. Now.", SayAt = 0.3 },
+			{ Id = "Recede", T = 4, Line = "joe_run", Speaker = "Grandpa Joe", Text = "That ain't right... Kid! RUN!", Say = "Lord. That ain't right. ... Kid! RUN!", SayAt = 0.7 }, -- music cuts out before his line
+			{ Id = "Turn", T = 2, Line = "you_mom", Speaker = "You", Text = "Mom?!", SayAt = 0.7 }, -- close on your face
+			{ Id = "Run", T = 4, Line = "mom_run", Speaker = "Mom", Cast = "MomHome", Text = "Baby! Don't look back! Don't-", SayAt = 1.6 }, -- your eyes: sprinting; she runs barefoot toward you
+			{ Id = "Back", T = 2.5 }, -- your eyes: a look back over your shoulder at the wall of water
+			{ Id = "Gate", T = 2.6, Line = "mom_hand", Speaker = "Mom", Cast = "MomHome", Text = "Take my hand! I got you, I got y-", SayAt = 0.3 }, -- cut off by the wave
+			{ Id = "Reach", T = 1.8 }, -- your eyes: your hand, hers, the wave's shadow
+			{ Id = "Hit", T = 2.2 }, -- slow motion: the wave comes down between you; muffled roar, a thump
+			{ Id = "Under", T = 3 }, -- your eyes: under water, tumbling, bubbles; you_surface_gasp as you come up
+			{ Id = "Surface", T = 3.5, Line = "mom_goback", Speaker = "Mom", Cast = "MomHome", Text = "Turn around! My {child}'s out there!", Say = "No- NO! Turn around! My {child}'s out there!", SayAt = 0.6 }, -- far away, fighting the lifeguard
+			{ Id = "Drift", T = 3 }, -- crane up in the rain: her boat one way, you on a door the other
 		} },
-		{ Set = "Black", Speaker = "One year later", Shots = { { T = 2.5, Text = "The sea never went back down." } } },
+		{ Set = "Black", Shots = { { T = 2, Text = "One year later", Silent = true } } }, -- a title card, not a voice
 		-- Your raft today: a Coast Guard rescue boat (the Dock's boats) brings you alongside (whichever side of your raft
 		-- is clear); you walk over a plank to your spot; title; then the camera lands behind you.
 		{ Set = "Raft", Shots = {
 			-- Mom on the Last City radio: the big why (docs/story.md "Mom's story"; brother A 2026-12-12 "Mix 1 and 2")
-			{ T = 3.5, Fov = 60, Speaker = "Mom · Last City radio", Text = "It's Mom! Boats leave day 100. Sail east!",
+			{ T = 5, Fov = 60, Line = "mom_radio", Speaker = "Mom · radio", Text = "I still have your blue blanket.",
+				Say = "It's me again. Day three hundred sixty-five. I know you're out there. I still have your blue blanket. ... They say the last boats go in a hundred days. I'm not getting on without you. Just come east, okay? ... Come east.",
 				Cam = { Vector3.new(-30, 42, 70), Vector3.new(-20, 30, 52), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
+			-- the same call goes on (one take; these two only change the caption, the camera keeps drifting in)
+			{ T = 4.5, Fov = 60, Speaker = "Mom · radio", Text = "Last boats go in a hundred days.", Silent = true,
+				Cam = { Vector3.new(-20, 30, 52), Vector3.new(-14, 22, 40), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
+			{ T = 4, Fov = 60, Speaker = "Mom · radio", Text = "Just come east, okay?", Silent = true,
+				Cam = { Vector3.new(-14, 22, 40), Vector3.new(-9, 16, 30), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
 			-- the rescuer tosses you (out cold) onto your raft (CutsceneSets builders.Raft); then the black "Survive" card
 			-- (IntroGoals) and the wake-up (WakeBlink)
 			-- the rescuer is Captain Lou (brother A 2026-12-11: "better personalized actors, a part of the story"): the
 			-- shrimper who stayed afloat; you meet him again later at his swap boat.
-			{ T = 4.5, Fov = 55, Speaker = "Captain Lou", Text = "This raft is yours. Go find Mom!",
+			{ T = 5.5, Fov = 55, Line = "lou_raft", Speaker = "Captain Lou", Text = "She's been callin' every night, kid.", Say = "Ah, shoot, Lou. ... She's been callin' every night, kid. Somebody oughta answer.",
 				Cam = { Vector3.new(14, 20, 34), Vector3.new(9, 13, 24), Vector3.new(0, 1, 0) } },
 		} },
+	},
+	-- The flood film's craft (CineOpening.luau + CineSound.luau; A-AI 2026-12-12 cinema-1). Every number a director
+	-- would tune: lenses, how hard the camera bobs and shakes, the light of each part, the mix, and every sound.
+	-- Sounds: free Creator Store audio (Pro Sound Effects / APM licensed by Roblox for every game + a few community
+	-- uploads), each listed in docs/assets.md. Pitch > 1 makes a grown-up breath sound like a kid.
+	-- Recorded voice lines for the films (brothers' pick 2026-12-12: ElevenLabs takes, uploaded as audio). Line id ->
+	-- "rbxassetid://..."; a line that changes with the player's avatar has _F / _M / _N takes (StoryWords). Empty =
+	-- not recorded yet: the line is spoken by Roblox text-to-speech (Config.VOICES) as before, so the film works either
+	-- way. Script, emotion and length of every line: docs/voice-lines-opening.md. Efforts (_gasp, _grunt) are optional:
+	-- when empty, the film's breath/grunt sounds play instead.
+	CINEMA = {
+		Voice = {
+			mo_hi = "", mom_dinner = "", phone_alert = "", joe_run = "",
+			you_mom_F = "", you_mom_M = "", you_mom_N = "",
+			mom_run = "", mom_hand = "",
+			mom_goback_F = "", mom_goback_M = "", mom_goback_N = "",
+			mom_radio = "", lou_raft = "",
+			you_quake_grunt_F = "", you_quake_grunt_M = "", you_quake_grunt_N = "",
+			you_surface_gasp_F = "", you_surface_gasp_M = "", you_surface_gasp_N = "",
+		},
+		VoiceVolume = 1, -- recorded lines' level on the film's bus
+	},
+	-- People on the way (GoalTalkService + GoalTalk.client; A-AI 2026-12-12, boss "Yes, build it"; lines and recording
+	-- notes: docs/voice-lines-goal.md). Every line: Cast (Config.VOICES key; "Player" = the speaker's own kid voice,
+	-- "Helper" = that helper's voice), Say (the whole line, spoken), Text (the caption, <= 8 words), Radio (static).
+	-- A recorded take goes in CINEMA.Voice[<id>] (helper lines: <id>_<helper>, e.g. gt_found_hank); none = TTS.
+	GOAL_TALK = {
+		Enabled = true,
+		WordsPerSecond = 2.6, -- how long a line is held before the next one (plus Gap)
+		Gap = 0.5,
+		RescueDelay = 2, -- seconds after a freed helper reaches the raft before the exchange starts
+		Helpers = { Hank = "hank", Rosa = "rosa", ["Coach Dale"] = "dale", ["Nurse June"] = "june", ["Grandpa Joe"] = "joe", Mo = "mo" },
+		Exchanges = { -- one per rescue, picked at random: told / find out / already know / doubt
+			{ "gt_told_q", "gt_told_you", "gt_told_a" },
+			{ "gt_found" },
+			{ "gt_knew" },
+			{ "gt_doubt" },
+		},
+		Radio = { [25] = "gt_lou_25", [30] = "gt_mom_30", [40] = "gt_juno_mom", [50] = "gt_lou_50", [70] = "gt_mom_70",
+			[75] = "gt_lou_75", [90] = "gt_mom_90", [99] = "gt_mom_99" }, -- RunDay -> the call that day
+		RadioDelay = 6, -- seconds into the day before the call
+		PromptDistance = 12, -- talk / trade prompt reach
+		TradeDistance = 18, -- the server refuses a Give from further away
+		WarnRange = 28, -- a warner speaks when you pass this close (once per day each)
+		TipPinSeconds = 600, -- a trader's map pin stays this long
+		-- Who stands where: Place = Config.ACT1_PLACES Name (they stand on its highest roof, where people really waited),
+		-- Look = NpcLooks name, Kind = Talker | Trader | Warner.
+		People = {
+			{ Name = "Sister Grace", Look = "Townie3", Voice = "Talk_Grace", Place = "Gardens", Kind = "Talker", Lines = { "tk_grace_1", "tk_grace_2" } },
+			{ Name = "Ray", Look = "Townie4", Voice = "Talk_Ray", Place = "FireStation", Kind = "Talker", Lines = { "tk_ray_1", "tk_ray_2" } },
+			{ Name = "Uncle Dwayne", Look = "Townie1", Voice = "Talk_Dwayne", Place = "Suburbs", Kind = "Talker", Lines = { "tk_dwayne_1", "tk_dwayne_2" } },
+			{ Name = "Tasha", Look = "Townie2", Voice = "Talk_Tasha", Place = "Pier", Kind = "Talker", Lines = { "tk_tasha_1", "tk_tasha_2" } },
+			{ Name = "Old Earl", Look = "Old Gus", Voice = "Talk_Earl", Place = "Clinic", Kind = "Talker", Lines = { "tk_earl_1", "tk_earl_2" } },
+			{ Name = "Pearl", Look = "Townie5", Voice = "Talk_Pearl", Place = "Mall", Kind = "Trader", Wants = "Fish", Icon = "🐟", Ask = "tr_pearl_ask", Tips = { "Loot" } },
+			{ Name = "Marcus", Look = "Townie6", Voice = "Talk_Marcus", Place = "WaterPark", Kind = "Trader", Wants = "WaterBottle", Icon = "💧", Ask = "tr_marcus_ask", Tips = { "Night", "Loot" } },
+			{ Name = "Deb", Look = "Townie3", Voice = "Talk_Deb", Place = "GasStation", Kind = "Warner", Warns = "Storm" },
+			{ Name = "Tony", Look = "Townie1", Voice = "Talk_Tony", Place = "SuperMart", Kind = "Warner", Warns = "Raiders" },
+		},
+		LootIcon = "💰",
+		Lines = {
+			gt_told_q = { Cast = "Helper", Say = "Where you headed, kid?", Text = "Where you headed, kid?" },
+			gt_told_you = { Cast = "Player", Say = "East. My mom's waiting.", Text = "East. My mom's waiting." },
+			gt_told_a = { Cast = "Helper", Say = "The Last City? Heard they got boats... Count me in.", Text = "Heard they got boats... Count me in." },
+			gt_found = { Cast = "Helper", Say = "That your mama on the radio? ...Then we best get movin'.", Text = "Your mama on the radio? Let's move." },
+			gt_knew = { Cast = "Helper", Say = "You're goin' for the boats too, huh? Day one hundred. Everybody knows.", Text = "The boats, huh? Day 100. Everybody knows." },
+			gt_doubt = { Cast = "Helper", Say = "A hundred days on a raft? ...Fine. Somebody's gotta keep you alive.", Text = "Fine. Somebody's gotta keep you alive." },
+			gt_lou_25 = { Cast = "Lou", Radio = true, Say = "Quarter way, kid. She's still callin' every night.", Text = "Quarter way. She's still callin'." },
+			gt_lou_50 = { Cast = "Lou", Radio = true, Say = "Halfway. Don't you quit on her.", Text = "Halfway. Don't you quit on her." },
+			gt_lou_75 = { Cast = "Lou", Radio = true, Say = "Three quarters. I can almost see you from here.", Text = "Three quarters. Almost see you." },
+			gt_juno_mom = { Cast = "Juno", Radio = true, Say = "Your mom came by the radio room again. Asked if anybody's seen a kid on a raft. I said yes.", Text = "Your mom asked about you. I said yes." },
+			gt_mom_30 = { Cast = "Mom", Radio = true, Say = "You're doing it, baby. Seventy days. I'm right here.", Text = "You're doing it, baby. Seventy days." },
+			gt_mom_70 = { Cast = "Mom", Radio = true, Say = "Thirty days... they're loading the first boats. I told them to wait for you.", Text = "Thirty days. I told them to wait." },
+			gt_mom_90 = { Cast = "Mom", Radio = true, Say = "Ten days. Please hurry. I watch the water every morning.", Text = "Ten days. Please hurry." },
+			gt_mom_99 = { Cast = "Mom", Radio = true, Say = "Tomorrow... I'll be on the dock. I'm not getting on without you.", Text = "Tomorrow. I'll be on the dock." },
+			tk_grace_1 = { Cast = "Talk_Grace", Say = "My preacher says it's the end times... the Lord's comin' back.", Text = "My preacher says it's the end times." },
+			tk_grace_2 = { Cast = "Talk_Grace", Say = "Whatever it is, baby, we look after each other till it's done.", Text = "We look after each other till it's done." },
+			tk_ray_1 = { Cast = "Talk_Ray", Say = "End times nothin'. That oil rig did this.", Text = "End times nothin'. That oil rig did this." },
+			tk_ray_2 = { Cast = "Talk_Ray", Say = "They drilled where they shouldn't. I welded on that rig. I heard it groanin'.", Text = "I welded on that rig. It groaned." },
+			tk_dwayne_1 = { Cast = "Talk_Dwayne", Say = "They knew. Why else build a wall a year early?", Text = "They knew. Why build a wall early?" },
+			tk_dwayne_2 = { Cast = "Talk_Dwayne", Say = "Ask yourself who's dry right now. Then ask who paid for it.", Text = "Who's dry right now? Who paid for it?" },
+			tk_tasha_1 = { Cast = "Talk_Tasha", Say = "I just want to know my kids are dry somewhere.", Text = "I just want my kids dry somewhere." },
+			tk_tasha_2 = { Cast = "Talk_Tasha", Say = "If you see two boys in red life vests... tell 'em Mama's on the pier.", Text = "Two boys, red vests. Mama's on the pier." },
+			tk_earl_1 = { Cast = "Talk_Earl", Say = "Seen floods. Never seen water that glows.", Text = "Seen floods. Never water that glows." },
+			tk_earl_2 = { Cast = "Talk_Earl", Say = "Somethin' came up from way down deep. Fish know it. They swim away.", Text = "Somethin' came up from way down deep." },
+			tr_pearl_ask = { Cast = "Talk_Pearl", Say = "Got a fish for an old lady? I know things.", Text = "Got a fish? I know things." },
+			tr_marcus_ask = { Cast = "Talk_Marcus", Say = "Trade you a bottle of water for what I saw?", Text = "Water for what I saw?" },
+			tr_pearl_loot = { Cast = "Talk_Pearl", Say = "There's a stash nobody's touched. I marked it on your map.", Text = "A stash nobody's touched. On your map." },
+			tr_marcus_loot = { Cast = "Talk_Marcus", Say = "Saw a building nobody's been in yet. I marked it on your map.", Text = "Nobody's been in there. On your map." },
+			tr_marcus_night = { Cast = "Talk_Marcus", Say = "Tonight's gonna be bad. Light your fire early.", Text = "Tonight's gonna be bad. Fire early." },
+			tr_no = { Cast = "Trader", Say = "Come back when you got somethin'.", Text = "Come back when you got somethin'." },
+			tr_thanks_mom = { Cast = "Trader", Say = "Go get your mama, kid.", Text = "Go get your mama, kid." },
+			wn_deb_storm = { Cast = "Talk_Deb", Say = "Sky's goin' green. Storm tonight. Tie everything down.", Text = "Storm tonight. Tie everything down." },
+			wn_deb_calm = { Cast = "Talk_Deb", Say = "Quiet night tonight. Get some sleep, kid.", Text = "Quiet night tonight. Get some sleep." },
+			wn_tony_raid = { Cast = "Talk_Tony", Say = "Saw boats with their lights out past the pier. Watch your stuff tonight.", Text = "Boats with lights out. Watch your stuff." },
+			wn_any_mom = { Cast = "Trader", Say = "You're the one goin' east? Then be careful out there.", Text = "Goin' east? Be careful out there." },
+		},
+	},
+	CINE_OPENING = {
+		FpFov = 74, -- your eyes' lens (a little wide, like a real head-height camera)
+		Bob = { Walk = { Rate = 1.9, Up = 0.09, Side = 0.05, Roll = 0.6 }, Run = { Rate = 3.1, Up = 0.24, Side = 0.11, Roll = 1.6 } }, -- steps/s, studs, degrees
+		Handheld = { Calm = 0.15, Tense = 0.45, Danger = 1 }, -- camera-operator sway strength per mood (1 = running from a wave)
+		SlowMo = 0.25, -- speed of the world while the wave comes down (Hit shot)
+		WalkSpeed = 5, RunSpeed = 13, -- studs per second you move through the shots
+		-- Mo's ice cream truck in the Walk shot (stage studs; the truck's long side along the street). Window = studs from
+		-- the truck's centre to its serving-window side (+x faces the street); Floor = how high Mo stands inside it.
+		-- Yaw = math.pi turns the truck round if its window is on the other side.
+		MoTruck = { X = -13, Z = -8, Yaw = 0, Window = 3.35, Floor = 1.6 },
+		Music = { Calm = 0.5, Swell = 0.6, Warble = 0.8, Sad = "rbxassetid://9045879216", SadVolume = 0.5 }, -- "Yet the Sun Rose (30c)", APM: strings after the wave
+		BusVolume = 1, DuckUnderLine = 0.55, -- the film's sounds dip to this share while someone speaks
+		UnderCutoff = 650, -- Hz: under water everything above this is muffled (AudioFilter low-pass)
+		-- The place's air (CineSound.Space): reverb decay (s) and wet level (dB) so sounds sit in the shot's space.
+		Spaces = { Street = { Decay = 0.7, Wet = -20 }, Beach = { Decay = 0.4, Wet = -28 }, Under = { Decay = 2.2, Wet = -8 }, Sea = { Decay = 0.3, Wet = -30 } },
+		Falloff = { [0] = 1, [15] = 0.7, [60] = 0.3, [200] = 0.08, [500] = 0 }, -- 3D sound level by distance (studs)
+		-- Light per part of the film. Clock = the sun's hour (low = long gold light and rim-lit faces, brother A wants a
+		-- sunset feel before the wave; the dated logs in the world still say 2:14 pm, the light is a film choice:
+		-- docs/decisions.md). Tint/Brightness/Contrast/Saturation = colour grade; Haze = extra Atmosphere density.
+		Light = {
+			Golden = { Clock = 17.3, Tint = Color3.fromRGB(255, 226, 190), Brightness = 0.02, Contrast = 0.14, Saturation = 0.18, Haze = 0.05, Bloom = 0.9 },
+			Storm = { Clock = 18.4, Tint = Color3.fromRGB(170, 185, 205), Brightness = -0.16, Contrast = 0.2, Saturation = -0.3, Haze = 0.25, Bloom = 0.3 },
+			Under = { Clock = 17.3, Tint = Color3.fromRGB(90, 170, 175), Brightness = -0.12, Contrast = 0.05, Saturation = -0.1, Haze = 0.4, Bloom = 0.6 },
+			Haze = { Tint = Color3.fromRGB(255, 240, 225), Brightness = 0.03, Contrast = 0.06, Saturation = 0.02, Haze = 0.18, Bloom = 0.6 }, -- morning on the raft
+		},
+		-- Name = { Id, Volume, Pitch (speed), Loop }. Played on the film's own bus (CineSound): a low-pass for under water,
+		-- a dip under dialogue.
+		Sounds = {
+			Beach = { Id = "rbxassetid://9112747329", Volume = 0.55, Loop = true }, -- PSE "Beach Florida 7": promenade, distant surf, kids
+			Gulls = { Id = "rbxassetid://9112870701", Volume = 0.8, Loop = true }, -- PSE "Seagulls 2"
+			BreathCalm = { Id = "rbxassetid://8258601891", Volume = 0.35, Pitch = 1.15, Loop = true }, -- "Breathing_Sound_Light" (Tipic_faker)
+			BreathRun = { Id = "rbxassetid://8258601662", Volume = 0.6, Pitch = 1.2, Loop = true }, -- "Breathing_Sound_Heavy" (Tipic_faker)
+			BreathPanic = { Id = "rbxassetid://94952921557556", Volume = 0.6, Pitch = 1.15, Loop = true }, -- "BreathingFast" (Elitefrags20mobile)
+			Gasp = { Id = "rbxassetid://9114029937", Volume = 0.8, Pitch = 1.15 }, -- PSE pained gasp: the sharp breath in
+			Cough = { Id = "rbxassetid://9116461348", Volume = 0.55, Pitch = 1.3 }, -- PSE "Man Coughs": water out of your lungs
+			Grunt = { Id = "rbxassetid://9120417632", Volume = 0.6, Pitch = 1.1 }, -- PSE effort grunt
+			GruntBig = { Id = "rbxassetid://9125651619", Volume = 0.6, Pitch = 1.1 }, -- PSE short yell: the hit
+			Cloth = { Id = "rbxassetid://136224586361044", Volume = 0.45 }, -- "Clothes Movement" (IzZDEMONZzI): one rustle
+			ClothLoop = { Id = "rbxassetid://79022491459208", Volume = 0.35, Loop = true }, -- "Cloth Sounds": clothes flapping as you run
+			Bag = { Id = "rbxassetid://9113678230", Volume = 0.35, Loop = true }, -- PSE "Camera Movement, shuffling in bag": your backpack bouncing
+			Rumble = { Id = "rbxassetid://9112775165", Volume = 1 }, -- PSE "Earthquake Rumble 1"
+			RigBoom = { Id = "rbxassetid://9113169432", Volume = 0.8 }, -- PSE "Artillery Distant": the rig bursts far out at sea
+			CarAlarm = { Id = "rbxassetid://9113719335", Volume = 0.25, Loop = true }, -- PSE "Car Alarm Exterior Van Yelp"
+			Buzz = { Id = "rbxassetid://75568314388208", Volume = 0.7 }, -- "Device Vibrate" (SmugLtAwesome)
+			Alert = { Id = "rbxassetid://9114024787", Volume = 0.3 }, -- PSE "Damage Zone Alarm 2": every phone
+			Screams = { Id = "rbxassetid://9118842685", Volume = 0.3 }, -- PSE "Scream Pass Bys 2": people running past
+			Roar = { Id = "rbxassetid://9117143192", Volume = 0.2, Pitch = 0.55, Loop = true }, -- PSE "Ocean Surf 1", slowed: the wave building
+			Surf = { Id = "rbxassetid://9126201551", Volume = 0.5, Pitch = 0.8, Loop = true }, -- PSE heavy surf: the wall of water close
+			Crash = { Id = "rbxassetid://9120585530", Volume = 1, Pitch = 0.4 }, -- PSE big splash, very slow: the wave comes down
+			Thunk = { Id = "rbxassetid://9119481909", Volume = 0.8, Pitch = 0.6 }, -- PSE "Splash Thunking Impact": you go under
+			Under = { Id = "rbxassetid://9112889917", Volume = 1.2, Loop = true }, -- PSE "Underwater Ambience 1"
+			Bubbles = { Id = "rbxassetid://9113604121", Volume = 0.6 }, -- PSE underwater bubbles
+			Heart = { Id = "rbxassetid://9043365842", Volume = 0.7, Loop = true }, -- APM "Heartbeat 02 96BPM"
+			Emerge = { Id = "rbxassetid://9126173160", Volume = 0.8 }, -- PSE "Water Burst Out Of Liquid": you break the surface
+			Rain = { Id = "rbxassetid://9112794265", Volume = 0.6, Loop = true }, -- PSE "Heavy Rain 1"
+			Thunder = { Id = "rbxassetid://9120018411", Volume = 0.7 }, -- PSE "Thunder Distant Rumble 1"
+			Drips = { Id = "rbxassetid://74812895572921", Volume = 0.4, Loop = true }, -- "Water Droplets": wet clothes dripping
+			Lap = { Id = "rbxassetid://9120572331", Volume = 0.8, Loop = true }, -- PSE "Water Lap Small Waves 1": waves on the raft
+			Engine = { Id = "rbxassetid://9112750448", Volume = 0.5, Loop = true }, -- PSE "Bow Wash Slow Trolling": Captain Lou's boat
+			WetFall = { Id = "rbxassetid://9113481033", Volume = 0.7 }, -- PSE "Body Fall Wet Tile": landing soaked on the planks
+		},
 	},
 	STORY_RADIO = { -- [Act] = radio log heard when that Act begins at a harbor. Text = what happened and why; Next = what to do;
 		-- Text / Next: one idea, at most ~8 easy words each (young kids). Log = the ship's log line (under ~110 letters)
@@ -3649,7 +3815,11 @@ local Config = {
 		Lean = "84803726628254", Talk = "116035757803682", Clap = "139116118337096", Photo = "106510932126940",
 		Speech = "108286476318452", Dance = "507771019", Laugh = "507770818", Point = "507770453",
 		-- Lazy helpers (HELPER_JOBS.Slack) and Big Sal (HOOD_BOSS.Anims), Studio AI generate_animation 2026-12-10
-		Slack = "103755596571699", WakeUp = "97766454581542" },
+		Slack = "103755596571699", WakeUp = "97766454581542",
+		-- The opening film (cinema-1, 2026-12-12; the boss: "better movie animations"), Studio AI generate_animation:
+		-- the quake flinch (stagger, arms out, cover the head), Mom's reach-and-grab over the gate, a panicked run with a
+		-- look back, a trip and catch.
+		Flinch = "70667709842319", Grab = "91727719585097", Flee = "116338024229150", Stumble = "75577545315934" },
 	CUTSCENE_INTRO_MUSIC = "rbxassetid://9042149515", -- "Nostalgic Times (a)", APM: soft piano + strings
 	CUTSCENE_MUSIC = "rbxassetid://9042150507", -- "Dark Piano Mystery (b)", APM: story beats and boss intros
 	CUTSCENE_MUSIC_VOLUME = 0.45,
@@ -3677,12 +3847,23 @@ local Config = {
 		Player_N = { VoiceId = "11", Pitch = 3, Speed = 1, Preset = "Clean" }, -- host voice pitched up: a kid
 		Juno = { VoiceId = "4", Pitch = 0, Speed = 0.95, Preset = "Radio" }, -- Last City radio: the crispest US woman
 		Mom = { VoiceId = "2", Pitch = -1, Speed = 0.92, Preset = "Radio" }, -- your mom on Juno's radio: warm UK woman, a bit slower
+		MomHome = { VoiceId = "2", Pitch = -1, Speed = 0.95, Preset = "Outdoor" }, -- Mom in person on flood day (the opening film): same warm voice, no radio
 		News = { VoiceId = "5", Pitch = 0, Speed = 1, Preset = "Radio" }, -- Channel 6 anchor: steady US man
 		Alert = { VoiceId = "9", Pitch = 0, Speed = 0.9, Preset = "Radio" }, -- emergency alert: the robot voice
 		Lou = { VoiceId = "7", Pitch = -3, Speed = 0.92, Preset = "Outdoor" }, -- Captain Lou, old shrimper (AU man, lower)
 		OldGus = { VoiceId = "1", Pitch = -5, Speed = 0.9, Preset = "Clean" }, -- Old Gus: old man, slow
 		Townsfolk = { VoiceId = "7", Pitch = 0, Speed = 1, Preset = "Outdoor" }, -- people who turn back from mutants
 		Rex = { VoiceId = "3", Pitch = -3, Speed = 0.9, Preset = "Outdoor" }, -- Iggy Rex as a man again (the pipe foreman)
+		-- People on the way (GOAL_TALK.People)
+		Talk_Grace = { VoiceId = "6", Pitch = -2, Speed = 0.9, Preset = "Outdoor" },
+		Talk_Ray = { VoiceId = "5", Pitch = -2, Speed = 0.95, Preset = "Outdoor" },
+		Talk_Dwayne = { VoiceId = "3", Pitch = -4, Speed = 0.9, Preset = "Outdoor" },
+		Talk_Tasha = { VoiceId = "8", Pitch = 0, Speed = 0.95, Preset = "Outdoor" },
+		Talk_Earl = { VoiceId = "1", Pitch = -6, Speed = 0.85, Preset = "Outdoor" },
+		Talk_Pearl = { VoiceId = "2", Pitch = -3, Speed = 0.95, Preset = "Outdoor" },
+		Talk_Marcus = { VoiceId = "7", Pitch = 1, Speed = 1.1, Preset = "Outdoor" },
+		Talk_Deb = { VoiceId = "4", Pitch = -2, Speed = 1, Preset = "Outdoor" },
+		Talk_Tony = { VoiceId = "5", Pitch = -4, Speed = 0.95, Preset = "Outdoor" },
 		Helper_Hank = { VoiceId = "3", Pitch = -2, Speed = 1, Preset = "Outdoor" },
 		Helper_Rosa = { VoiceId = "8", Pitch = 0, Speed = 1, Preset = "Outdoor" },
 		Helper_CoachDale = { VoiceId = "5", Pitch = 0, Speed = 1.1, Preset = "Outdoor" },
@@ -3734,9 +3915,9 @@ local Config = {
 	ENEMY_VOICE = { Range = 60, MaxAtOnce = 2, Cooldown = 4, KindGap = 1.5, HurtChance = 0.5, Volume = 0.9, MaxSeconds = 2.5 },
 	-- Story words for the player (shared StoryWords.luau): {they} {them} {their} {kid} (capitalised: {They} ...).
 	STORY_WORDS = {
-		F = { they = "she", them = "her", their = "her", kid = "girl" },
-		M = { they = "he", them = "him", their = "his", kid = "boy" },
-		N = { they = "they", them = "them", their = "their", kid = "kid" },
+		F = { they = "she", them = "her", their = "her", kid = "girl", child = "girl" },
+		M = { they = "he", them = "him", their = "his", kid = "boy", child = "boy" },
+		N = { they = "they", them = "them", their = "their", kid = "kid", child = "baby" },
 	},
 	-- StoryVoiceService guesses from the avatar's body part names: only these whole words count; both kinds = no guess.
 	STORY_VOICE_WORDS = {
@@ -4780,13 +4961,26 @@ local Config = {
 	LOOK_WATER_COLOR = Color3.fromRGB(10, 70, 132), -- 2026-12-10 brother A "water seems too light blue outside": deeper; was 12, 86, 160 -- -- deeper, less neon (2026-12-09 "too cartoony pop"); was 6, 88, 196 -- bright ocean blue with sun glints (brother A, 2026-12-09: "like 100 Days at Sea"; art-style.md)
 	LOOK_DEEP_COLOR = Color3.fromRGB(22, 104, 176), -- was 20, 120, 210 -- matched to the clearer terrain water so no hard line shows at the horizon (2026-12-09)
 	-- was 14, 96, 200; -- far water (the part sea): the same bright blue a little deeper, never navy
-	LOOK_WATER_WAVE_SPEED = 3, -- slow and calm (2026-12-10 "not too much commotion") -- slow: fast waves read as a river flowing one way (brother A); calmer again 2026-12-09
+	LOOK_WATER_WAVE_SPEED = 6, -- 2026-12-12 boss "water movement a bit better like light wave still smooth": was 3 (read as still water) -- slow and calm (2026-12-10 "not too much commotion") -- slow: fast waves read as a river flowing one way (brother A); calmer again 2026-12-09
 	LOOK_WATER_TRANSPARENCY = 0.3, -- 2026-12-11 brother A "make the actual entire water a bit less glassy see through": was 0.42 -- 2026-12-10: was 0.55 (the sand floor glowed through: too light) -- -- a bit see-through: the sand floor and sea life show (brother A 2026-12-09)
 	LOOK_SEABED_THICK = 4, -- studs of sand under the terrain water
 	-- The sea floor is the drowned town (brother A 2026-12-09: "instead of sand underwater should be city floor, roads,
 	-- sidewalks, everything"). SeaService lays a street grid in terrain over the open sea: Asphalt roads every Block
 	-- studs (both ways), Concrete sidewalks along them, and the blocks between are yards (Ground) or parking lots
 	-- (Pavement). SeaFloorView.client adds the paint (yellow lines, crosswalks), curbs and street things near you.
+	-- A sea floor that is not flat (TerrainShapeService; A-AI 2026-12-13, boss "map not be like flat"). Round every
+	-- place of each raft's town: a sandy shoal Shallow studs under the surface (you can wade in it) out to ShoalRing
+	-- past the place's edge, a slope down to the deep floor SlopeMin..SlopeMax studs long (a drop-off where the noise
+	-- passes DropOffAt), then a rolling floor (+-Relief studs, ReliefScale studs per bump) over ReliefRing studs, never
+	-- shallower than MinDeep. Nothing changes within StartClear of a raft start spot (rafts, their air vents, deep water).
+	TERRAIN_SHAPE = {
+		Enabled = true,
+		Shallow = 6, ShoalRing = 12, SlopeMin = 18, SlopeMax = 70, DropOffAt = 0.25,
+		Relief = 10, ReliefScale = 70, ReliefRing = 120, MinDeep = 14,
+		MinPlaceRadius = 40, MaxPlaceRadius = 160, StartClear = 115,
+		UnderPlace = 2, -- the sand stays this far under the lowest part of a place (sunk rooms, loot spots stay open)
+		Skip = { DeepwellRig = true }, -- the rig stands in deep water (Deeplings come up from there)
+	},
 	SEA_CITY = {
 		Enabled = true,
 		Block = 144, -- studs from one road's middle to the next (multiple of 4: terrain voxels)
@@ -4809,9 +5003,9 @@ local Config = {
 	LOOK_QUALITY = {
 		-- Waves (brother A 2026-12-10: "make waves look bigger and not detailed"): big slow swells, little glare.
 		-- 2026-12-10 later: "float, not too much commotion": calmer swells that stay under the deck.
-		{ Shadows = false, ShadowSoftness = 0.5, Bloom = false, FarBlur = false, WaveSize = 0.08, Reflectance = 0.08 }, -- low (phones). Waves kept under 0.1: the deck top is only 0.5 above the sea and bigger waves washed over it (brother A 2026-12-10 "no water should get on raft")
-		{ Shadows = true, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.1, Reflectance = 0.1 }, -- mid (2026-12-11 less glassy: was 0.12)
-		{ Shadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.1, Reflectance = 0.12 }, -- high (2026-12-11 less glassy: was 0.15)
+		{ Shadows = false, ShadowSoftness = 0.5, Bloom = false, FarBlur = false, WaveSize = 0.12, Reflectance = 0.08 }, -- low (phones). 2026-12-12 light rolling waves: was 0.08 (wave size costs nothing extra on the GPU). Waves kept under 0.1: the deck top is only 0.5 above the sea and bigger waves washed over it (brother A 2026-12-10 "no water should get on raft")
+		{ Shadows = true, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.15, Reflectance = 0.1 }, -- mid (2026-12-12 light waves: was 0.1) (2026-12-11 less glassy: was 0.12)
+		{ Shadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.15, Reflectance = 0.12 }, -- high (2026-12-12 light waves: was 0.1) (2026-12-11 less glassy: was 0.15)
 	},
 	-- Cutscenes: thicker far haze + blur so the camera never sees where the world ends (brother A 2026-12-09).
 	LOOK_CUTSCENE_DENSITY = 0.08, -- added to Atmosphere.Density

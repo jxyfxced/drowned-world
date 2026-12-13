@@ -215,11 +215,11 @@ local function onNightChanged()
 			local raft = seaRaft(player)
 			if raft and raft.Parent and not seen[raft] then
 				seen[raft] = true
-				local since = (nightsSince[raft] or S.CooldownNights) + 1
-				nightsSince[raft] = since
-				if since > S.CooldownNights and leaderDay(raft) >= S.FirstDay
-					and RaidDays.Night(leaderDay(raft)) == nil -- a raid night keeps its raid (Config.RAID_DAYS)
-					and RandomEventService.GetActive(raft) == nil and rng:NextNumber() < S.Chance then
+				-- tonight was rolled at dawn ("StormTonight", so Deb the warner can tell you during the day: GoalTalkService)
+				local tonight = raft:GetAttribute("StormTonight") == true
+				raft:SetAttribute("StormTonight", nil)
+				nightsSince[raft] = (nightsSince[raft] or S.CooldownNights) + 1
+				if tonight and RaidDays.Night(leaderDay(raft)) == nil and RandomEventService.GetActive(raft) == nil then
 					StormNightService.Begin(raft)
 				end
 			end
@@ -231,6 +231,20 @@ local function onNightChanged()
 		end
 		for _, raft in list do
 			finish(raft)
+		end
+		-- dawn: roll tonight now (same rules as before: cooldown, first day, never on a raid night, S.Chance)
+		if S.Enabled then
+			local seen: { [Model]: boolean } = {}
+			for _, player in Players:GetPlayers() do
+				local raft = seaRaft(player)
+				if raft and raft.Parent and not seen[raft] then
+					seen[raft] = true
+					local since = (nightsSince[raft] or S.CooldownNights) + 1
+					local day = leaderDay(raft)
+					raft:SetAttribute("StormTonight", since > S.CooldownNights and day >= S.FirstDay
+						and RaidDays.Night(day) == nil and rng:NextNumber() < S.Chance)
+				end
+			end
 		end
 	end
 end

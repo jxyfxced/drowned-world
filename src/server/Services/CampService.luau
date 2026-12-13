@@ -33,6 +33,10 @@ local CrewService = require(script.Parent:WaitForChild("CrewService"))
 local TweenService = game:GetService("TweenService")
 
 local CampService = {}
+-- Fired when a freed helper is on the raft: (raft, who (Config.CAMP.Helpers entry), by (Player?), crew (Model with
+-- the "Helper" npc)). GoalTalkService plays the goal exchange from it.
+local freedEvent = Instance.new("BindableEvent")
+CampService.Freed = freedEvent.Event
 
 local C = Config.CAMP
 local R = C.Rescue
@@ -462,6 +466,9 @@ local function free(raft: Model, camp: Model, who: any, by: Player?)
 			table.insert(list, crew)
 		end
 		camps[raft] = list
+		if crew then
+			freedEvent:Fire(raft, who, by, crew)
+		end
 		-- the MISSING board shows them SAVED; a resumed run puts them straight back on the raft
 		raft:SetAttribute("Saved_" .. string.gsub(who.Name, "[^%w_]", ""), true)
 		local missing = tostring(raft:GetAttribute("Missing") or "")

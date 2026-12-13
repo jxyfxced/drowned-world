@@ -554,3 +554,17 @@ Realism pass 5 (a/realism-5), all made by us in Blender, uploaded via Open Cloud
 - Sargassum v2 (soggy_bits.py): flat wet strands over a dome.
 - Big Mardi (bigmardi.py): Nile monitor + paper parade-float dragon head, deck, tinsel, propane tank, smoke machine, beads; rigged (quad + Jaw + Shell + Tail1-5).
 - Scorchbill (scorchbill.py): great blue heron neck/head/bill + iguana body and wings with claws, feathers; rigged (wings as front legs, Jaw = lower bill, Tail1-4).
+Opening film rebuilt as a movie (a/cinema-1, 2026-12-12). Free Creator Store audio (Roblox-licensed Pro Sound Effects /
+APM unless noted), all in `Config.CINE_OPENING.Sounds`, played by `src/client/CineSound.luau`:
+Beach 9112747329, Gulls 9112870701, BreathCalm 8258601891, BreathRun 8258601662, BreathPanic 94952921557556,
+Gasp 9114029937, Cough 9116461348, Grunt 9120417632, GruntBig 9125651619, Cloth 136224586361044, ClothLoop
+79022491459208, Bag 9113678230, Rumble 9112775165, RigBoom 9113169432, CarAlarm 9113719335, Buzz 75568314388208,
+Alert 9114024787, Screams 9118842685, Roar 9117143192, Surf 9126201551, Crash 9120585530, Thunk 9119481909, Under
+9112889917, Bubbles 9113604121, Heart 9043365842, Emerge 9126173160, Rain 9112794265, Thunder 9120018411, Drips
+74812895572921, Lap 9120572331, Engine 9112750448, WetFall 9113481033; sad strings track 9045879216 (APM).
+Studio AI generate_animation (published by our account): Flinch 70667709842319 ("startled by a sudden earthquake:
+knees bend, staggers, arms out, covers the head"), Grab 91727719585097 ("a mother leaning over a low fence reaching
+out, then grabbing and pulling back"), Flee 116338024229150 ("runs in a panic, big arm swings, looks back over the
+left shoulder"), Stumble 75577545315934 ("stumbles, trips, catches the fall with one hand, gets back up").
+Voice takes for the film (ElevenLabs, made by a brother): ids go in `Config.CINEMA.Voice`; script in
+docs/voice-lines-opening.md.

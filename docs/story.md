@@ -330,6 +330,25 @@ you on your raft. Cast: **you** (your avatar), **Mom** and your little brother o
 to be where they are, **Juno** (radio voice). The dry town is a client-only set built high in the sky (CutsceneSets
 `Town`), forced to 2 pm daylight.
 
+**Rebuilt as a movie (A-AI 2026-12-12, cinema-1; the boss: "more like a movie, not explained ... camera movements,
+first person views ... breathe, grunts, clothing, water ... with dialogue").** No narrator: the story is in what people
+do and the few things they say (each line ≤ 8 words; script and recorded takes: `docs/voice-lines-opening.md`). Shots
+1–8b below are replaced by the `Flood` set (`src/client/CineOpening.luau`, times in `Config.STORY_OPENING`):
+Open (crane down over the beach into gold sunset light, onto you at the corner; sound before picture) → Walk (your
+eyes: walking home, head bob, your hands; Mo waves "There's my favorite customer. ...Peach is back. Don't tell your mama I gave you extra.") → Mom (long lens over your
+shoulder: Mom on the porch far up the street, "Hey, slowpoke! Supper's gettin' cold!") → Ripple (a lemonade glass
+shivers; focus pulls to the rig as its flare bursts) → Quake (your eyes: the ground lurches, you stumble, hands up;
+balloons fly; car alarm) → Phone (your eyes: the red alert in your hand, "Emergency alert. Tsunami warning. Move to high ground. Now.") →
+Recede (over Grandpa Joe's shoulder: the sea draws back off the sand; music stops dead; "...Lord. That ain't right. ... Kid! RUN!")
+→ Turn (close on your face: "Mom?!") → Run (your eyes: sprinting home, breath, feet, backpack; Coach Dale shoves Max
+clear of the rolling pickup; Mom, cut off: "Baby! Don't look back! Don't—") → Back (you look back: the wall of water) → Gate (from behind Mom:
+you run for her gate, "Take my hand! I got you, I got y—") → Reach (your eyes: your hand reaches for hers; the wave's shadow falls) → Hit
+(slow motion, wide: the wave comes down between you) → Under (your eyes: tumbling under the water, muffled, bubbles,
+junk) → Surface (you gasp up in the rain; the RESCUE boat carries Mom away: "No— NO! Turn around! My girl's/boy's/baby's out
+there!") → Drift (crane up: you on a floating door, carried out to sea; strings; fade to black). Then "One year
+later", the raft (Captain Lou: "...Ah, shoot, Lou." — he throws you aboard, out cold — "She's been callin' every night, kid. Somebody oughta answer."), the title and the wake-up. About 70 s (the radio call carries the why). Mom's radio call: "...it's me again. Day three hundred sixty-five. I know you're out there. I still have your blue blanket. ...They say the last boats go in a hundred days. I'm not getting on without you. Just come east, okay? ...Come east." (lines: docs/voice-lines-opening.md)
+Golden sunset light is a film choice (the dated logs still say 2:14 pm; decisions.md).
+
 1. **Wide: the town** (1:50 pm, warm "memory" colour). Palm Street down to the beach, the Deepwell rig far out at sea.
    "Sunny Bay. A happy, sunny town."
 2. **Medium: the beach walk.** You walk the promenade; a balloon vendor holds his bunch, a girl holds hers by the string,
@@ -1158,3 +1177,24 @@ In the last phase hot gel puddles stay on the sand. Beaten, it slumps into the s
 saucer. The crew gets Scrap, Rope, Coins and a Medkit, the "Specimen Tag" trophy and a Ship's Log line with the plate.
 **Its voice:** the lab's speaker, an alien voice reading Deepwell's own warnings back in a flat robot voice
 ("Specimen awake. Specimen awake.", "Temperature critical.", "Containment... failed.").
+## People on the way: goal talk, talkers, traders, warners (A-AI 2026-12-12; boss "Yes, build it"; lines: docs/voice-lines-goal.md)
+Everyone at sea has heard something about the Last City. The people you meet learn your goal (Mom, the last boats on
+day 100) in different ways (you tell them, they hear Mom on your radio, they already know) and react like real people:
+hope, doubt, wanting to come along.
+- **Rescued helpers** (Hank, Rosa, Coach Dale, Nurse June, Grandpa Joe, Mo): one short exchange at the rescue, picked at
+  random: told / find out / already know / doubt. With a crew, the player line comes from whoever freed them.
+- **Drifters**: call to you as you near their raft; one doubts there are boats at all; after you help or trade, one
+  gives you something "for your mama".
+- **Radio**: Captain Lou at days 25, 50, 75; Juno once ("I said yes"); Mom at days 30, 70, 90, 99, more worried each
+  time. Day 100: a short dock scene where you reach Mom ("There you are"), Lou behind.
+- **Talkers** stand where people really shelter and each believes something different, all hints, none the answer:
+  Sister Grace on the Seabreeze Hotel roof (end times, but "we look after each other"); Ray the rig welder on the Fire
+  Station roof ("That oil rig did this": Deepwell); Uncle Dwayne on a Palm Street roof ("Why else build a wall a year
+  early?": the wall); Tasha on Sunny Bay Pier looking for her two boys (the cost); Old Earl in his skiff by the Clinic
+  ("Never seen water that glows": the Hollow).
+- **Traders** take one of our own items for a true tip, marked on the map: Pearl on her houseboat by the Mall (a fish
+  for an untouched loot stash or the place that has what you need); Marcus the lifeguard on his tower (a water bottle
+  for what's coming tonight or where a boss's weak spot is).
+- **Warners** speak as you pass and are hooked to the real schedule, so they come true: Deb with her hand radio (storm
+  night tonight, or a quiet night), Tony the dock worker (raider boats with lights out), Lil Kev on the Bus Yard office
+  roof (stay away from the bus yard after dark: Big Yellow).

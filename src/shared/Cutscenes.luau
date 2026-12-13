@@ -27,9 +27,16 @@ export type Shot = {
 	Marks: { number }?, -- seconds into the scene each of its shots starts (sets time their action to them)
 	SetKeep: boolean?, -- this shot continues the scene before it: keep its set
 	Fov: number?, -- lens (field of view, degrees); default Config.CUTSCENE_FOV. Small = close-up / long lens
+	SetCam: boolean?, -- the set drives the camera (its CineCam / CineFov values; CineOpening): From/To are only a fallback
+	ShotId: string?, -- the shot's name in its scene (the set looks its choreography up by it)
+	Cast: string?, -- voice for the line (Config.VOICES key) when the Speaker name would pick the wrong one
+	SayAt: number?, -- seconds into the shot the line is spoken (default 0)
+	Silent: boolean?, -- a title card: shown, never spoken
+	Say: string?, -- the whole line as spoken (the caption may be a trimmed version)
+	Line: string?, -- recorded voice line id (Config.CINEMA.Voice); TTS when it has no take yet
 }
 
-export type Def = { Shots: { Shot }, Music: string?, SinkAt: number? } -- Music: a sound id; default Config.CUTSCENE_MUSIC. SinkAt: (boss wins) seconds in when the landmark starts to sink
+export type Def = { Shots: { Shot }, Music: string?, SinkAt: number?, Quiet: boolean? } -- Quiet: no whoosh on each cut (the film scores its own cuts) -- Music: a sound id; default Config.CUTSCENE_MUSIC. SinkAt: (boss wins) seconds in when the landmark starts to sink
 type Beat = { Title: string, Text: string, Speaker: string?, Next: string? }
 
 local function shot(from: Vector3, to: Vector3, lookAt: Vector3, duration: number, caption: string?, speaker: string?, fx: string?): Shot
@@ -247,8 +254,8 @@ do
 	local you = toAnchor:VectorToObjectSpace(Config.RAFT_CORE_SPAWN_OFFSET) -- where you appear on the raft
 	local intro: { Shot } = {}
 	-- Cam = { from, to, look [, lookTo] } in stage space: with lookTo the camera pans while it moves (tracking).
-	type SceneShot = { T: number, Cam: { Vector3 }?, Text: string, Speaker: string?, Fov: number?, Fx: string? }
-	type Scene = { Place: string?, Offset: Vector3?, Face: Vector3?, Set: string?, Fx: string?, Speaker: string?, Shots: { SceneShot } }
+	type SceneShot = { T: number, Cam: { Vector3 }?, Text: string?, Speaker: string?, Fov: number?, Fx: string?, Id: string?, Cast: string?, SayAt: number?, Silent: boolean?, Line: string?, Say: string? }
+	type Scene = { Place: string?, Offset: Vector3?, Face: Vector3?, Set: string?, SetCam: boolean?, Fx: string?, Speaker: string?, Shots: { SceneShot } }
 	local scenes = Config.STORY_OPENING :: { Scene }
 	for i, scene in scenes do
 		local last = i == #scenes
@@ -285,6 +292,7 @@ do
 				s.Focus = stage * cam[4]
 			end
 			s.Fov = sh.Fov
+			s.SetCam, s.ShotId, s.Cast, s.SayAt, s.Silent, s.Line, s.Say = scene.SetCam, sh.Id, sh.Cast, sh.SayAt, sh.Silent, sh.Line, sh.Say
 			table.insert(list, s)
 		end
 		if last then
@@ -294,6 +302,7 @@ do
 				table.insert(list, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 2.5, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
 			end
 			table.insert(list, shot(you + V(8, 9, 20), you + V(0, 6, 14), you + V(0, 2.5, 0), math.max(fin.T, 4.5), fin.Text, fin.Speaker or scene.Speaker))
+			list[#list].Line, list[#list].Cast, list[#list].Say = fin.Line, fin.Cast, fin.Say
 		end
 		-- The scene's set is built on its first shot and lives over all of them (marks = when each shot starts).
 		local total, marks = 0, {}
@@ -310,7 +319,7 @@ do
 			table.insert(intro, s)
 		end
 	end
-	Cutscenes.Defs.Intro = { Shots = intro, Music = Config.CUTSCENE_INTRO_MUSIC }
+	Cutscenes.Defs.Intro = { Shots = intro, Music = Config.CUTSCENE_INTRO_MUSIC, Quiet = true }
 
 	-- Every run after the first (StoryService, Config.CUTSCENE_SKIP_HOLD note): 6 seconds. Your raft and Juno's
 	-- line, the title card, then down behind you. No set to build: you already stand on your raft.
@@ -318,6 +327,7 @@ do
 	local short: { Shot } = {
 		shot(V(-30, 42, 70), V(-20, 30, 52), V(0, 0, 0), 3, juno.Text, juno.Speaker), -- Mom on the radio (was Juno)
 	}
+	short[1].Line, short[1].Cast, short[1].Say = juno.Line, juno.Cast, juno.Say -- her recorded take here too (Config.CINEMA.Voice)
 	if Config.GAME_TITLE then
 		table.insert(short, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 2, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
 	end
