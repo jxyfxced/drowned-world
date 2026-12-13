@@ -197,7 +197,15 @@ local function feather(folder: Instance, top: CFrame)
 	part(folder, Vector3.new(0.05, 0.5, 0.6), f * CFrame.new(0, 1.55, 0.28), Color3.fromRGB(30, 28, 26), Enum.Material.Fabric)
 end
 
-local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy, TrophyLid = lid, TrophyFin = finFlag, TrophyNeon = neon, TrophyCrown = crown, TrophyFeather = feather }
+local function specTag(folder: Instance, top: CFrame)
+	-- Specimen X's collar tag: a steel tag on a broken steel collar link, with a teal glow line
+	part(folder, Vector3.new(0.5, 0.4, 0.5), top * CFrame.new(0, 0.2, 0), Config.BOSS_TROPHY.Gold, Enum.Material.Metal)
+	part(folder, Vector3.new(1.6, 2.2, 0.15), top * CFrame.new(0, 1.6, 0), Color3.fromRGB(196, 198, 204), Enum.Material.Metal)
+	part(folder, Vector3.new(1.2, 0.12, 0.17), top * CFrame.new(0, 1.9, 0), Color3.fromRGB(80, 230, 210), Enum.Material.Neon)
+	part(folder, Vector3.new(0.3, 0.8, 0.3), top * CFrame.new(0, 2.9, 0), Color3.fromRGB(150, 150, 156), Enum.Material.Metal)
+end
+
+local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy, TrophyLid = lid, TrophyFin = finFlag, TrophyNeon = neon, TrophyCrown = crown, TrophyFeather = feather, TrophyTag = specTag }
 
 function TrophyLook.Build(kind: string, folder: Instance, base: CFrame, stars: number?)
 	local look = LOOKS[kind]

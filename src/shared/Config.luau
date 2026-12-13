@@ -260,6 +260,7 @@ local Config = {
 		{ Piece = "TrophyNeon", Item = "TrophyNeon", Icon = "💡", Label = "Trophy" },
 		{ Piece = "TrophyCrown", Item = "TrophyCrown", Icon = "👑", Label = "Trophy" }, -- realism-6 fire bosses
 		{ Piece = "TrophyFeather", Item = "TrophyFeather", Icon = "🪶", Label = "Trophy" },
+		{ Piece = "TrophyTag", Item = "TrophyTag", Icon = "🐉", Label = "Trophy" },
 	},
 	-- Things built ON a floor (brother A 2026-12-10: "machines etc based on fire level to build better base and walls
 	-- and stairs, not too much, no ceilings, popular amounts"). Raft piece attribute "Addon" = kind (RaftService).
@@ -298,6 +299,7 @@ local Config = {
 		TrophyNeon = { Trophy = true, MaxPerRaft = 1 },
 		TrophyCrown = { Trophy = true, MaxPerRaft = 1 },
 		TrophyFeather = { Trophy = true, MaxPerRaft = 1 },
+		TrophyTag = { Trophy = true, MaxPerRaft = 1 },
 	},
 	-- Palisade / Gate look (B-AI; FLOOR_ADDONS Palisade/Gate, RaftService buildAddon). Plain parts, our own look: logs
 	-- standing side by side, each a little taller or shorter, a pointed tip, two cross-beams on the deck side.
@@ -358,6 +360,7 @@ local Config = {
 			Neon = { Item = "TrophyNeon", Name = "Neon Lamp" },
 			BigMardi = { Item = "TrophyCrown", Name = "Krewe Crown" },
 			Scorchbill = { Item = "TrophyFeather", Name = "Scorch Feather" },
+			SpecimenX = { Item = "TrophyTag", Name = "Specimen Tag" },
 		} :: { [string]: { Item: string, Name: string } },
 		Log = "🏆 Trophy won: %s! Put it on your raft (backpack 🔨).",
 		Plinth = Color3.fromRGB(120, 78, 46),
@@ -1489,6 +1492,8 @@ local Config = {
 				TellTime = 1.2, AttackTime = 0.8, Habits = { "LookBack", "Shake", "Huff" }, Sway = { "Wing_" }, SwayAmp = 0.12, SwayHz = 0.6,
 				Legs = { { "Wing_L_Upper", "Wing_L_Lower", "Wing_L_Hand" }, { "Wing_R_Upper", "Wing_R_Lower", "Wing_R_Hand" },
 					{ "Leg_BL_Upper", "Leg_BL_Lower", "Leg_BL_Foot" }, { "Leg_BR_Upper", "Leg_BR_Lower", "Leg_BR_Foot" } } },
+			SpecimenX = { Energy = 0.8, TailWag = 0.8, TailHz = 0.6, WalkHz = 1.2, RunHz = 2.2, Stride = 0.4, JawOpen = 0.8,
+				TellTime = 1.2, AttackTime = 0.9, Habits = { "Huff", "LookBack", "Shake" }, Sway = { "Wing_" }, SwayAmp = 0.1, SwayHz = 0.5 },
 			Snapper = { Energy = 1.4, WalkHz = 2.6, Stride = 0.35, JawOpen = 0.7, Chatter = 0.25, Habits = { "LookBack", "Shake" },
 				Bones = { Hips = "Body", Jaw = "Claw_R_Pincer" }, Sway = { "EyeStalk", "Claw_L", "Leg_L2", "Leg_R2" },
 				Legs = { { "Leg_L1_Upper", "Leg_L1_Lower" }, { "Leg_R1_Upper", "Leg_R1_Lower" },
@@ -1536,12 +1541,16 @@ local Config = {
 		BruteCoon = { Model = 101063919426355, Texture = 110560942990523, Rig = { "BruteCoon" }, Profile = "BruteCoon" },
 		-- realism-5: an American alligator from Blender (art/blender/scripts/real/gator.py): keeled armour plates on the
 		-- back, pale belly grid, teeth showing along a wet snout. Was 127849939921370 / 121632456070816.
-		Gator = { Model = 125037488417338, Texture = 93447404259672, Rig = { "Gator" }, Profile = "Gator", Surface = "Gator",
+		-- realism-6 fire bosses (FireBoss.client attaches them over the server's Body box; not JointRig: Rig = {}).
+		BigMardi = { Model = 99701103189420, Texture = 105162778479370, Rig = {}, Profile = "BigMardi", Surface = "BigMardi", Shadow = true },
+		Scorchbill = { Model = 79954731536163, Texture = 73166227624379, Rig = {}, Profile = "Scorchbill", Surface = "Scorchbill", Shadow = true },
+		Gator = { Model = 102059124500338, Texture = 74561603382273, -- realism-6 v2 (was 125037488417338 / 93447404259672)
+			Rig = { "Gator" }, Profile = "Gator", Surface = "Gator",
 			Shadow = true },
 		-- realism-5: same silhouette, believable wet skin (deepling.py): mottled sea-green, pale belly, finned ears with
 		-- rays, needle teeth, kelp. AngrySurface = the purple, red-slit-eyed look (BlenderSkin.SetAngry swaps it).
 		-- Was 88331500521169 / 139759269536198 / Angry 87456408326013.
-		Deepling = { Model = 100038625483917, Texture = 87769988683005, Angry = 95945186959401,
+		Deepling = { Model = 85090769755608, Texture = 140190198367046, Angry = 88696544457028, -- realism-6 v3 (was 100038625483917)
 			Rig = { "Deepling", "DeepWarrior", "DeepBrute" }, Profile = "Deepling", Surface = "Deepling",
 			AngrySurface = "Deepling_Angry", Shadow = true },
 		-- realism-4: a Gulf blue crab from Blender (art/blender/scripts/real/crab.py), PBR in Looks/Snapper; the barnacles +
@@ -1973,7 +1982,7 @@ local Config = {
 		-- SoggyBody.fbx (nil until uploaded: pending.txt; nothing changes until then), Surface = Shared.Looks.SoggyBody.
 		SoggyBody = {
 			Enabled = true,
-			Model = nil :: number?,
+			Model = 101093339153820 :: number?, -- SoggyBody.fbx (realism-6)
 			Surface = "SoggyBody",
 			Joints = {
 				Neck = Vector3.new(0, 0.92, -0.2),
@@ -2021,7 +2030,8 @@ local Config = {
 		},
 		-- realism-5: a clump of Gulf sargassum (gold-brown fronds, air bladders) as alpha cards, Shared.Looks.Sargassum
 		-- cut out by alpha (Cutout). Was 76757283848248 / 76414337117808 (Studio AI cartoon weed).
-		SeaweedMesh = { Mesh = "115989062993972", Texture = "134739214373886", Surface = "Sargassum", Cutout = true, Size = Vector3.new(1.05, 0.95, 1.05) },
+		SeaweedMesh = { Model = 71980993306871, Mesh = "115989062993972", Texture = "123019242161853", Surface = "Sargassum", -- v2 (realism-6)
+			Cutout = true, Size = Vector3.new(1.05, 0.95, 1.05) },
 		Enabled = true,
 		TickSeconds = 0.1,
 		AggroRange = 30, -- a player this close (flat) and level with its float: it chases
@@ -3685,6 +3695,7 @@ local Config = {
 		Boss_Neon = { VoiceId = "11", Pitch = 3, Speed = 1.05, Preset = "BossRadio" }, -- the mall's old speaker on the sign
 		Boss_BigMardi = { VoiceId = "9", Pitch = -2, Speed = 1.0, Preset = "BossRadio" }, -- the parade float's speaker
 		Boss_Scorchbill = { VoiceId = "11", Pitch = -1, Speed = 1.1, Preset = "BossRadio" }, -- the airstrip tower radio
+		Boss_SpecimenX = { VoiceId = "11", Pitch = -4, Speed = 0.9, Preset = "BossRadio" }, -- the Hatchery lab speaker
 		-- Enemies (lines: shared EnemyVoices.luau; spoken by EnemyVoices.client through Voice.Grunt)
 		Enemy_Soggy = { VoiceId = "7", Pitch = -9, Speed = 0.7, Preset = "Outdoor" }, -- slow, soggy groans
 		Enemy_Raider = { VoiceId = "5", Pitch = -2, Speed = 1.15, Preset = "Outdoor" }, -- quick shouts
@@ -4090,7 +4101,7 @@ local Config = {
 	-- phase leaves burning patches (Hazard). Hp = HpPerPlayer x crew (1..CREW_SIZE).
 	FIRE_BOSSES = {
 		Enabled = true,
-		Order = { "BigMardi", "Scorchbill" },
+		Order = { "BigMardi", "Scorchbill", "SpecimenX" },
 		BigMardi = {
 			Name = "Big Mardi",
 			Voice = "BigMardi", -- BossVoices key
@@ -4192,6 +4203,64 @@ local Config = {
 			LogEntry = "Airstrip fuel tank stencil: JET A · DEEPWELL CHARTER · SITE B RUN. The aid fuel went to Site B too.",
 			WinLine = "Scorchbill flaps away over the sea, smoking.",
 			IntroCutscene = "ScorchbillIntro",
+			DrawRange = 460,
+		},
+		-- Specimen X, the Hatchery dragon (story.md "Specimen X"; the boss: "the dragon one too"). A three-way fight:
+		-- it attacks the crew AND the aliens (any alien standing in one of its red warnings when it strikes takes
+		-- Grunts.DragonDamage), while the aliens keep shooting at the crew (Grunts). The blue COOLANT valve on the tank
+		-- freezes it (Switch): its throat sac glows. Shows after the crew's 3rd saucer win (AlienService: SaucerWins).
+		SpecimenX = {
+			Name = "Specimen X",
+			Voice = "SpecimenX",
+			Model = "SpecimenX",
+			Profile = "SpecimenX",
+			AfterFlag = "Seen_SaucerWin3" :: string?,
+			SaucerWinsNeeded = 3,
+			Arena = "Hatchery", -- the sandbar past the Lucky Gull wreck (BIG_LID Bearing 180): a little further out
+			Bearing = 172,
+			Distance = 900, -- x MAP_SPREAD from the crew's town
+			Difficulty = 4,
+			LookLength = 30,
+			BodySize = Vector3.new(10, 9, 18),
+			WeakOffset = Vector3.new(0, -0.5, -9.5), -- the glowing throat sac under its neck
+			WeakSize = Vector3.new(3.2, 3.2, 3),
+			WakeRange = 36,
+			LeashRange = 100,
+			LeaveGrace = 4,
+			RetrySeconds = 30,
+			HpPerPlayer = 200,
+			HitDamage = 10,
+			HitRange = 15,
+			BonkRange = 16,
+			HitCooldown = 0.4,
+			NoticeDelay = 7,
+			FirstAttackDelay = 5,
+			Gap = 2.2,
+			MinTell = 0.8,
+			PhasePause = 2,
+			OpenSeconds = 0,
+			OpenAfter = { Breath = 2.4 } :: { [string]: number }, -- it pants after a breath: the sac shows
+			Phases = {
+				{ At = 1, Speed = 1, Moves = { "Breath", "Tail", "Charge" } },
+				{ At = 0.66, Speed = 0.85, Moves = { "Breath", "Tail", "Charge", "Spit", "Dive" } },
+				{ At = 0.33, Speed = 0.72, Moves = { "Breath", "Charge", "Spit", "Dive" }, Hazard = true },
+			},
+			Breath = { Tell = 1.4, Length = 32, Arc = 50, Damage = 15, Push = 22 }, -- teal plasma
+			Tail = { Tell = 1.2, Radius = 16, Damage = 12, Push = 45 },
+			Charge = { Tell = 1.3, Length = 36, Width = 11, Damage = 16, Push = 55, Seconds = 0.9 },
+			Spit = { Tell = 1.3, Count = 4, Radius = 4.5, Damage = 8, Push = 18, Spread = 28, Height = 0 }, -- hot gel
+			Dive = { Tell = 1.6, Length = 60, Width = 11, Damage = 16, Push = 50, Height = 24, Seconds = 1.1, Climb = 1.2 },
+			Gust = { Tell = 1.2, Radius = 18, Damage = 6, Push = 70 },
+			Switch = { Text = "Coolant", Icon = "❄️", Hold = 0.6, Range = 10, Stun = 6, Cooldown = 20, NeedsUp = false },
+			Hazard = { Every = 4, Radius = 4.5, Seconds = 9, Damage = 5, Tick = 0.8, Max = 6 }, -- hot gel puddles
+			-- the alien crew: Count at a time, dropped from the saucer every Respawn s; each aims a red circle at a crew
+			-- player (Tell s, Radius) then zaps it; one swing-hit takes HitDamage off their Health
+			Grunts = { Count = 3, Health = 20, Respawn = 7, ShootEvery = 3.2, Tell = 1.0, Radius = 3.5, Damage = 6, Range = 46,
+				Keep = 16, Speed = 9, DragonDamage = 40, Coins = 2 },
+			Reward = { Coins = 100, Scrap = 10, Rope = 4, Medkit = 1 },
+			LogEntry = "The Hatchery tank plate: SPECIMEN X · LINE 14-C · KEEP BELOW 4 °C. The core sample was alive.",
+			WinLine = "Specimen X slumps into the shallows. The aliens flee!",
+			IntroCutscene = "SpecimenXIntro",
 			DrawRange = 460,
 		},
 	},
@@ -5341,7 +5410,7 @@ local Config = {
 	-- Run goals (brother A 2026-12-09: "amount found x/x ... only like 2 categories that everyone can complete in the
 	-- full run or speed run"). Shown top-left in the game: 🗺️ places found x/N (DiscoveryService, raft attribute
 	-- PlacesFound) and 👑 bosses beaten x/N (raft attribute Beat_<BossId>, set by BossService/HoodBossService).
-	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal", "BigLid", "Fin", "Neon", "BigMardi", "Scorchbill" },
+	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal", "BigLid", "Fin", "Neon", "BigMardi", "Scorchbill", "SpecimenX" },
 
 	-- Lobby world props (LobbyWorld, Studio AI meshes; docs/assets.md): { mesh, texture, size }.
 	LOBBY_MESHES = {

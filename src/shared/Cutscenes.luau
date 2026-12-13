@@ -132,6 +132,17 @@ Cutscenes.Defs = {
 			shot(Vector3.new(-20, 6, -40), Vector3.new(-24, 6, -36), Vector3.new(-29, 3, -29), 2.5, "She flies? Lights on! Hit chest!"),
 		},
 	},
+	-- Specimen X wakes (FireBossService, Config FIRE_BOSSES.SpecimenX). Anchor = the sandbar middle, -Z = toward town.
+	-- The growth tank stands at (0, ~9, 18) with the dragon inside; aliens work round it; the COOLANT valve is on the
+	-- tank's left leg (-7, 3, 12); the saucer is parked at (24, 4, 10).
+	SpecimenXIntro = {
+		Shots = {
+			shot(Vector3.new(-26, 16, -40), Vector3.new(-14, 12, -28), Vector3.new(0, 8, 16), 3, "Aliens! Building something..."),
+			shot(Vector3.new(6, 9, 2), Vector3.new(4, 10, 6), Vector3.new(0, 9, 18), 3, "A dragon... in a tank!", "Juno (radio)"),
+			shot(Vector3.new(0, 7, -6), Vector3.new(0, 9, -2), Vector3.new(0, 9, 14), 2.5, "SPECIMEN AWAKE!", "Lab Speaker", "Shake"),
+			shot(Vector3.new(-16, 6, -6), Vector3.new(-14, 6, 0), Vector3.new(-7, 3, 12), 3, "It hits them too! Coolant, then the glow!"),
+		},
+	},
 	-- Big Sal's comeback (HoodBossService, Config HOOD_BOSS.Comeback): he drinks from his tank and gets back up.
 	HoodBossRise = {
 		Shots = {

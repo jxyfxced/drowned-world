@@ -96,6 +96,23 @@ BossVoices.Bosses = {
 			Stun = { "My eyes! The lights!", "Too bright! Too bright!", "Skraa! Can't see!" },
 		},
 	},
+	SpecimenX = {
+		Name = "Lab Speaker",
+		VoiceId = "11",
+		Pitch = -4,
+		Speed = 0.9,
+		Grunt = "",
+		Lines = {
+			Wake = { "Specimen awake. Specimen awake.", "Containment... failed.", "Warning. Do not wake." },
+			Attack = { "Temperature rising.", "Warning. Warning.", "Specimen hostile." },
+			Hurt = { "Specimen damaged.", "Error.", "Alert." },
+			Low = { "Specimen... weak.", "Life signs... low.", "Cooling... needed." },
+			Angry = { "Temperature critical!", "Growth unstable!", "All units, run!" },
+			Beaten = { "Specimen down. Experiment over.", "Lab closed.", "Goodbye, Specimen X." },
+			PlayerDown = { "Visitor down.", "Human... sleeping.", "One less visitor." },
+			Stun = { "Coolant on. Specimen frozen.", "Cold. Cold. Cold.", "Below four degrees." },
+		},
+	},
 	Shellback = {
 		Name = "Shellback",
 		VoiceId = "9",

@@ -1133,3 +1133,28 @@ Beaten, she flaps away over the sea, smoking, back to being a big grey bird with
 Rope, Coins and a Medkit, the "Scorch Feather" trophy and a Ship's Log line with the tank stencil.
 **Its voice:** the airstrip tower radio, stuck on, crackles controller calls ("Sunny Bay tower, traffic inbound!",
 "Runway one-four, cleared to land!", "Mayday, mayday!").
+
+## Specimen X, the Hatchery dragon (A-AI 2026-12-13, realism-6; the boss: "the dragon one too")
+**What happened:** the Deep Lights came for core sample 14-C (the tag in the first saucer wreck: "9,800 FT DOWN · KEEP
+COLD"). It is not rock. It is a living cell line from under Deepwell Rig 7, the same thing that makes the Hollow water.
+The aliens took what was left of the sample to the sandbar past the Lucky Gull wreck and built a field lab there, the
+Hatchery: a cracked glass growth tank on legs, cold pipes, a parked saucer and scaffolding. Every saucer the crew beats
+is one less hauler bringing the coolant the tank needs. After three, the tank is running warm, and what grows in it is
+waking up too early: a four-legged dragon with leathery wings, pale grey-violet lab skin, glowing teal veins and stitched
+scars, with a steel collar and a tag reading "SPECIMEN X".
+**Evidence:** the tank's plate "SPECIMEN X · LINE 14-C · KEEP BELOW 4 °C"; the coolant gauge in the red; a crate of
+Deepwell sample tubes with the same March 13 date; on the scaffold a torn page in Deepwell's style, "Growth rate
+unstable above 4 °C. Do not wake." (the aliens copied our labels).
+**Why it appears now:** after the crew's third saucer win (AlienService counts the raft's wins) the Hatchery shows up on
+the sandbar, and the aliens are still working on the tank.
+**What to do (the fight, three ways):** land on the sandbar and the intro plays: two aliens welding at the tank, the
+dragon twitching inside, a warning light, the glass cracking, it bursts out and roars at everyone. It attacks the crew
+AND the aliens: its breath, tail, charge and dives hurt any alien caught in them too. The aliens keep shooting at the
+crew (red circle, then a zap) and more drop from the saucer. Its moves: Plasma Breath (a teal cone of fire), Tail
+Sweep (a ring), Charge (a strip), Goo Spit (circles of hot gel) and, from two-thirds, a Dive with its wings. The weak
+spot is its glowing throat sac: it opens after a breath (it pants). The big trick: the blue COOLANT valve on the tank
+sprays freezing coolant over it (it was grown cold), it locks up, frost on its skin, and the throat sac glows: hit it!
+In the last phase hot gel puddles stay on the sand. Beaten, it slumps into the shallow water and the aliens flee in the
+saucer. The crew gets Scrap, Rope, Coins and a Medkit, the "Specimen Tag" trophy and a Ship's Log line with the plate.
+**Its voice:** the lab's speaker, an alien voice reading Deepwell's own warnings back in a flat robot voice
+("Specimen awake. Specimen awake.", "Temperature critical.", "Containment... failed.").

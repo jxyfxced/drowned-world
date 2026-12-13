@@ -130,10 +130,20 @@ end
 -- sargassum and barnacles); a "Fur" look (alpha cards) is cut out by its colour map's alpha.
 local looks = ReplicatedStorage:WaitForChild("Shared"):FindFirstChild("Looks")
 function loadMesh(def: any): MeshPart?
-	local id, tex = def.Mesh, def.Texture
+	local id, tex = def.Model or def.Mesh, def.Texture
 	local cached = meshCache[id]
 	if not cached then
 		local ok, result = pcall(function()
+			if def.Model then
+				-- an uploaded FBX model (realism-6 sargassum v2): its first MeshPart is the mesh
+				local holder = game:GetService("InsertService"):LoadAsset(def.Model)
+				local mp = holder:FindFirstChildWhichIsA("MeshPart", true)
+				if mp then
+					mp.Parent = nil
+				end
+				holder:Destroy()
+				return mp
+			end
 			return AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. id), { CollisionFidelity = Enum.CollisionFidelity.Box })
 		end)
 		if not ok or not result then

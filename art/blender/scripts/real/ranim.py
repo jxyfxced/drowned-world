@@ -1,0 +1,216 @@
+# ranim: keyframed animation clips for a rigged boss (realism-6, the boss's rule: "animations made in Blender on the
+# rig and uploaded"). Opens a boss's saved .blend, writes Blender actions on its armature by bone role, and exports one
+# FBX per clip (rig + mesh + that action, 30 fps) for the Roblox animation importer.
+#   blender -b <Boss>Real.blend --factory-startup --python art/blender/scripts/real/ranim.py -- <out_dir> <Name> [preview]
+# Clips: Idle (breathing, looks round, tail sway), Walk (gait), Attack (wind-up crouch, head back, then the lunge and
+# jaw snap), Sweep (tail / wing sweep with wind-up), Hit (flinch), Phase (rear up, shake), Roar (head up, jaw wide),
+# Weak (stunned slump, the weak spot shown), Death (staggers, rolls onto its side). Roles come from bone names:
+# Leg_FL/FR/BL/BR_*, Wing_L/R_*, Tail1..N, Neck, Head, Jaw, Spine, Chest, Hips, Root, Shell (Big Mardi's paper head).
+import sys, os, math
+import bpy
+from mathutils import Euler, Vector
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+OUT, NAME = argv[0], argv[1]
+MODE = argv[2] if len(argv) > 2 else "full"
+FPS = 30
+sc = bpy.context.scene
+sc.render.fps = FPS
+arm = bpy.data.objects.get(NAME + "_Armature") or next(o for o in bpy.data.objects if o.type == "ARMATURE")
+mesh = [o for o in bpy.data.objects if o.type == "MESH" and any(m.type == "ARMATURE" for m in o.modifiers)]
+pb = arm.pose.bones
+names = [b.name for b in pb]
+for b in pb:
+    b.rotation_mode = "XYZ"
+TAILS = sorted([n for n in names if n.startswith("Tail")], key=lambda n: int("".join(c for c in n if c.isdigit()) or 0))
+LEGS = [n for n in names if n.startswith("Leg_")]
+WINGS = [n for n in names if n.startswith("Wing_")]
+HAS = set(names)
+
+
+def clear():
+    for b in pb:
+        b.rotation_euler = (0, 0, 0)
+        b.location = (0, 0, 0)
+
+
+def key_all(f):
+    for b in pb:
+        b.keyframe_insert("rotation_euler", frame=f)
+        if b.name == "Root":
+            b.keyframe_insert("location", frame=f)
+
+
+def rot(n, x=0.0, y=0.0, z=0.0):
+    if n in HAS:
+        e = pb[n].rotation_euler
+        pb[n].rotation_euler = (e.x + x, e.y + y, e.z + z)
+
+
+def leg_phase(n):
+    # diagonal pairs move together (FL with BR, FR with BL), like a walking lizard / dog
+    return 0.0 if ("FL" in n or "BR" in n or "_L_" in n) else math.pi
+
+
+def pose(clip, t, T):
+    """sets the pose for clip at time t (seconds) of length T."""
+    clear()
+    u = t / T
+    w = 2 * math.pi * u
+    side = lambda n: 1 if ("L" in n.split("_")[1][:2] if "_" in n else False) else -1
+    if clip == "Idle":
+        rot("Chest", x=0.03 * math.sin(w * 2))
+        rot("Spine", x=-0.02 * math.sin(w * 2))
+        rot("Neck", x=0.04 * math.sin(w * 2 + 0.5), z=0.25 * math.sin(w))
+        rot("Head", z=0.2 * math.sin(w + 0.8), x=0.05 * math.sin(w * 3))
+        rot("Jaw", x=0.06 * max(0, math.sin(w * 2)))
+        rot("Shell", x=0.04 * math.sin(w * 2))
+        for i, n in enumerate(TAILS):
+            rot(n, z=0.12 * (1 + i * 0.3) * math.sin(w - i * 0.6))
+        for n in WINGS:
+            rot(n, x=0.03 * math.sin(w * 2))
+    elif clip == "Walk":
+        for n in LEGS:
+            ph = w * 2 + leg_phase(n)
+            if n.endswith("Upper"):
+                rot(n, x=0.45 * math.sin(ph))
+            elif n.endswith("Lower"):
+                rot(n, x=-0.35 * max(0, math.sin(ph + 0.8)))
+            else:
+                rot(n, x=0.25 * math.sin(ph + 1.6))
+        for n in WINGS:
+            rot(n, x=0.15 * math.sin(w * 2))
+        rot("Spine", z=0.08 * math.sin(w * 2))
+        rot("Chest", z=-0.06 * math.sin(w * 2))
+        rot("Neck", z=-0.05 * math.sin(w * 2))
+        for i, n in enumerate(TAILS):
+            rot(n, z=0.18 * math.sin(w * 2 - i * 0.7))
+        arm.pose.bones["Root"].location = (0, 0, 0.08 * abs(math.sin(w * 2))) if "Root" in HAS else (0, 0, 0)
+    elif clip in ("Attack", "Sweep", "Roar", "Phase"):
+        # 0..0.45 wind-up, 0.45..0.6 strike, 0.6..1 recover
+        wind = min(1, u / 0.45)
+        strike = max(0, min(1, (u - 0.45) / 0.15))
+        rec = max(0, (u - 0.6) / 0.4)
+        a = (wind - strike * 1.6) * (1 - rec) if clip == "Attack" else wind * (1 - rec)
+        if clip == "Attack":  # rear the head back, crouch, then lunge and snap
+            rot("Neck", x=0.35 * a)
+            rot("Head", x=0.25 * a)
+            rot("Jaw", x=0.6 * wind * (1 - strike) * (1 - rec) + 0.1 * strike * (1 - rec))
+            rot("Chest", x=0.12 * a)
+            for n in LEGS:
+                if n.endswith("Upper"):
+                    rot(n, x=0.25 * a * (1 if "F" in n.split("_")[1] else -1))
+            if "Root" in HAS:
+                pb["Root"].location = (0, -0.6 * strike * (1 - rec), -0.25 * wind * (1 - rec))
+        elif clip == "Sweep":  # coil the tail / wings to one side, then whip across
+            s = (wind - strike * 2) * (1 - rec)
+            for i, n in enumerate(TAILS):
+                rot(n, z=0.35 * s * (1 + 0.2 * i))
+            rot("Spine", z=0.15 * s)
+            for n in WINGS:
+                rot(n, z=0.5 * s * (1 if "_L_" in n else -1))
+        elif clip == "Roar":  # head up, jaw wide, a shake
+            rot("Neck", x=-0.4 * a)
+            rot("Head", x=-0.3 * a, z=0.08 * math.sin(u * 60) * a)
+            rot("Jaw", x=0.9 * a)
+            rot("Shell", x=-0.3 * a)
+            for n in WINGS:
+                rot(n, x=-0.6 * a)
+        else:  # Phase: rears up on the back legs, wings wide, shakes
+            rot("Spine", x=-0.35 * a)
+            rot("Chest", x=-0.2 * a)
+            rot("Neck", x=-0.3 * a)
+            rot("Jaw", x=0.7 * a)
+            for n in LEGS:
+                if "F" in n.split("_")[1] and n.endswith("Upper"):
+                    rot(n, x=-0.6 * a)
+            for n in WINGS:
+                rot(n, x=-0.8 * a * (1 + 0.15 * math.sin(u * 50)))
+            for i, n in enumerate(TAILS):
+                rot(n, z=0.2 * math.sin(u * 40 - i) * a)
+            if "Root" in HAS:
+                pb["Root"].location = (0, 0, 0.5 * a)
+    elif clip == "Hit":
+        k = math.sin(min(1, u / 0.3) * math.pi) * (1 - u)
+        rot("Neck", x=-0.3 * k, z=0.2 * k)
+        rot("Head", x=-0.2 * k)
+        rot("Chest", x=-0.12 * k)
+        rot("Jaw", x=0.3 * k)
+        for i, n in enumerate(TAILS):
+            rot(n, z=0.3 * k * math.sin(i))
+    elif clip == "Weak":  # stunned: head low, jaw slack, legs splayed, a slow tremble; the weak spot shows
+        k = min(1, u / 0.15)
+        tr = 0.03 * math.sin(u * 40)
+        rot("Neck", x=0.45 * k + tr)
+        rot("Head", x=0.3 * k)
+        rot("Jaw", x=0.35 * k)
+        rot("Shell", x=-0.6 * k)  # Big Mardi's paper head tips up off the real one
+        rot("Chest", x=0.15 * k)
+        for n in LEGS:
+            if n.endswith("Upper"):
+                rot(n, z=0.3 * k * (1 if "L" in n.split("_")[1] else -1))
+        for n in WINGS:
+            rot(n, x=0.4 * k, z=0.2 * k * (1 if "_L_" in n else -1))
+        for n in TAILS:
+            rot(n, x=0.1 * k + tr)
+        if "Root" in HAS:
+            pb["Root"].location = (0, 0, -0.45 * k)
+    elif clip == "Death":  # staggers, sags and rolls onto its side
+        st = min(1, u / 0.4)
+        fall = max(0, min(1, (u - 0.35) / 0.4))
+        rot("Neck", x=0.5 * fall, z=0.2 * math.sin(st * 6) * (1 - fall))
+        rot("Head", x=0.3 * fall)
+        rot("Jaw", x=0.4 * fall)
+        for n in LEGS:
+            if n.endswith("Upper"):
+                rot(n, x=0.4 * fall * (1 if "F" in n.split("_")[1] else -1))
+        for n in WINGS:
+            rot(n, x=0.7 * fall)
+        for i, n in enumerate(TAILS):
+            rot(n, z=0.25 * fall)
+        if "Root" in HAS:
+            pb["Root"].rotation_euler = (0, 1.35 * fall, 0)
+            pb["Root"].location = (0, 0, -0.3 * fall)
+
+
+CLIPS = {"Idle": (3.0, True), "Walk": (1.2, True), "Attack": (1.4, False), "Sweep": (1.2, False), "Hit": (0.5, False),
+         "Phase": (2.0, False), "Roar": (1.6, False), "Weak": (3.0, True), "Death": (2.4, False)}
+os.makedirs(OUT, exist_ok=True)
+arm.animation_data_create()
+made = {}
+for clip, (T, loop) in CLIPS.items():
+    act = bpy.data.actions.new(NAME + "_" + clip)
+    arm.animation_data.action = act
+    n = int(T * FPS)
+    step = 2
+    for f in range(0, n + 1, step):
+        pose(clip, f / FPS, T)
+        key_all(f + 1)
+    act.use_fake_user = True
+    made[clip] = (act, n + 1)
+if MODE == "preview":
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import rlib
+    for clip, fr in (("Attack", 0.4), ("Weak", 0.5), ("Death", 1.0), ("Phase", 0.5)):
+        act, n = made[clip]
+        arm.animation_data.action = act
+        sc.frame_set(int(n * fr))
+        rlib.preview(os.path.join(OUT, "%s_anim_%s.png" % (NAME.lower(), clip.lower())), (0, 0, 4), 34)
+    sys.exit(0)
+for clip, (act, n) in made.items():
+    arm.animation_data.action = act
+    sc.frame_start, sc.frame_end = 1, n
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in mesh:
+        o.select_set(True)
+    arm.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    path = os.path.join(OUT, "%s_Anim_%s.fbx" % (NAME, clip))
+    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"ARMATURE", "MESH"}, global_scale=1.0,
+                             apply_unit_scale=True, apply_scale_options="FBX_SCALE_UNITS", axis_forward="Z", axis_up="Y",
+                             add_leaf_bones=False, primary_bone_axis="Y", secondary_bone_axis="X",
+                             use_armature_deform_only=False, bake_anim=True, bake_anim_use_all_actions=False,
+                             bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True, bake_anim_step=1.0,
+                             mesh_smooth_type="OFF", use_triangles=True, path_mode="STRIP", embed_textures=False)
+    print("ANIM", clip, n, "frames ->", path)
+print("ANIMS DONE", NAME, len(made))
