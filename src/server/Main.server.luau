@@ -45,6 +45,7 @@ local ORDER = {
 	"PetService",
 	"WaterLevelService",
 	"SeaService",
+	"TerrainShapeService", -- shoals, slopes and a rolling sea floor round each town's places (after the flat sea)
 	"LightService",
 	"CampService",
 	"WorkerStashService", -- the worker crate: what saved helpers pull from the water (before HelperJobService)

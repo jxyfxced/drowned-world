@@ -435,14 +435,33 @@ local function build()
 				local top = rng:NextNumber(G.BuildingTop[1], G.BuildingTop[2])
 				local under = 18
 				local color = G.Pastels[rng:NextInteger(1, #G.Pastels)]
-				part(m, "Building", Vector3.new(w, top + under, d), g(e, SEA + (top - under) / 2, n), color, Enum.Material.Plaster, true)
+				-- Not one flat town (boss 2026-12-13 "map not be like flat"): each block sits on its own ground, some
+				-- sunk till only the roof shows, some up on a rise (Config.CITY_GRID.Lift); a few buildings lean,
+				-- settled into the mud. math.noise, not rng, so the rest of the town's layout is unchanged.
+				local L = G.Lift
+				local lift = 0
+				if L then
+					local k = math.noise(i * 0.61 + 0.3, j * 0.61 + 0.7, L.Seed or 7)
+					lift = if k < -L.SunkAt then -L.Sunk elseif k > L.HillAt then L.Hill else k * L.Roll
+					lift = math.max(lift, -top + 1.5) -- a roof always shows above the water
+				end
+				local made = {}
+				table.insert(made, part(m, "Building", Vector3.new(w, top + under, d), g(e, SEA + lift + (top - under) / 2, n), color, Enum.Material.Plaster, true))
 				table.insert(mapRects, { e = e, n = n, w = w, h = d, kind = "Building", color = color })
-				part(m, "Parapet", Vector3.new(w + 1, 1.2, d + 1), g(e, SEA + top + 0.6, n), ROOF, Enum.Material.Concrete, true)
-				part(m, "ACUnit", Vector3.new(4, 2.4, 3), g(e + rng:NextNumber(-w / 4, w / 4), SEA + top + 2.4, n + rng:NextNumber(-d / 4, d / 4)), AC, Enum.Material.DiamondPlate, true)
+				table.insert(made, part(m, "Parapet", Vector3.new(w + 1, 1.2, d + 1), g(e, SEA + lift + top + 0.6, n), ROOF, Enum.Material.Concrete, true))
+				table.insert(made, part(m, "ACUnit", Vector3.new(4, 2.4, 3), g(e + rng:NextNumber(-w / 4, w / 4), SEA + lift + top + 2.4, n + rng:NextNumber(-d / 4, d / 4)), AC, Enum.Material.DiamondPlate, true))
 				if top >= 7 then
 					-- Windows on the avenue side (toward the nearer avenue), just above the water.
 					local fe = if pick[1] > 0 then -1 else 1
-					part(m, "Windows", Vector3.new(0.4, 2.2, d * 0.75), g(e + fe * (w / 2 + 0.1), SEA + math.min(top - 2.5, 4), n), GLASS, Enum.Material.Glass, false)
+					table.insert(made, part(m, "Windows", Vector3.new(0.4, 2.2, d * 0.75), g(e + fe * (w / 2 + 0.1), SEA + lift + math.min(top - 2.5, 4), n), GLASS, Enum.Material.Glass, false))
+				end
+				if L and (math.noise(e * 0.013, n * 0.013, 3.3) + 1) / 2 < L.LeanShare then
+					-- tipped over on its sunk side, turning round its foot at the old ground
+					local foot = g(e, SEA - under, n)
+					local tilt = CFrame.Angles(math.rad(L.LeanDeg) * (if pick[1] > 0 then 1 else -1), 0, math.rad(L.LeanDeg * 0.5) * (if pick[2] > 0 then 1 else -1))
+					for _, p in made do
+						p.CFrame = foot * tilt * foot:Inverse() * p.CFrame
+					end
 				end
 				nBuildings += 1
 			end
