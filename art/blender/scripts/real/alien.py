@@ -49,18 +49,18 @@ BM = {n: (Vector(h), Vector(t)) for n, p, h, t in BONES}
 hd = Meta("AlienHead", res=0.006)
 hd.ell((0, 0.01, 1.47), (0.115, 0.13, 0.13))       # cranium (big but believable)
 hd.ell((0, -0.02, 1.53), (0.105, 0.115, 0.09))      # dome top
-hd.ell((0, -0.07, 1.38), (0.075, 0.07, 0.08))       # face / cheekbones
-hd.ell((0, -0.085, 1.31), (0.04, 0.04, 0.04))       # small chin
+hd.ell((0, -0.055, 1.38), (0.085, 0.065, 0.085))     # face / cheekbones
+hd.ell((0, -0.075, 1.31), (0.038, 0.04, 0.038))      # small chin
 hd.limb([(0, 0, 1.18), (0, -0.01, 1.26), (0, -0.03, 1.34)], [0.035, 0.03, 0.04], step=0.006)  # long thin neck
 for x in (1, -1):
-    hd.ball((0.06 * x, -0.105, 1.425), 0.022)      # brow above each eye socket (soft)
+    hd.ball((0.055 * x, -0.1, 1.45), 0.02)         # brow above each eye socket (soft)
 head = hd.to_mesh("AlienHeadMB")
 # eye sockets: push the face in a little where the eyes sit so the eyes nest
 P = verts_np(head)
 for x in (1, -1):
-    c = np.array([0.055 * x, -0.12, 1.395])
-    d = np.linalg.norm((P - c) / np.array([1.0, 0.8, 1.4]), axis=1)
-    P[:, 1] += 0.018 * smooth(0.055, 0.0, d)
+    c = np.array([0.052 * x, -0.125, 1.41])
+    d = np.linalg.norm((P - c) / np.array([1.0, 0.8, 1.5]), axis=1)
+    P[:, 1] += 0.026 * smooth(0.06, 0.0, d)
 set_verts(head, P)
 
 # ------------------------------------------------------------------ body under the suit (skin shows at hands only)
@@ -96,13 +96,13 @@ for s, x in (("L", 1), ("R", -1)):
 # eyes: big glossy black almonds, set in the sockets, tilted up at the outer corner
 eyes = []
 for x in (1, -1):
-    e = uv_sphere("Eye", (0.055 * x, -0.112, 1.398), 1.0, (20, 14))
-    P = verts_np(e) - np.array([0.055 * x, -0.112, 1.398])
-    P *= np.array([0.042, 0.014, 0.026])
+    e = uv_sphere("Eye", (0.052 * x, -0.104, 1.41), 1.0, (20, 14))
+    P = verts_np(e) - np.array([0.052 * x, -0.104, 1.41])
+    P *= np.array([0.046, 0.011, 0.028])
     ang = math.radians(22) * x
     R = np.array([[math.cos(ang), 0, -math.sin(ang)], [0, 1, 0], [math.sin(ang), 0, math.cos(ang)]])
     P = P @ R.T
-    set_verts(e, P + np.array([0.055 * x, -0.112, 1.398]))
+    set_verts(e, P + np.array([0.052 * x, -0.104, 1.41]))
     eyes.append(e)
 # suit gear: collar ring, belt with a glowing strip, a holster and the ray tool, shoulder seams
 gear = []
@@ -155,7 +155,7 @@ c = c * (1 + 0.05 * n2[:, None])
 # nostril slits and the mouth line: thin darker marks
 for x in (1, -1):
     d = np.linalg.norm((P - np.array([0.012 * x, -0.142, 1.36])) / np.array([0.5, 1.0, 1.6]), axis=1)
-    c = mix(c, srgb((60, 66, 64)), smooth(0.008, 0.002, d)[:, None] * np.ones((1, 3)) * 0.9)
+    c = mix(c, srgb((60, 66, 64)), smooth(0.008, 0.002, d) * 0.9)
 mouth = smooth(0.005, 0.0, np.abs(P[:, 2] - 1.33)) * smooth(0.03, 0.02, np.abs(P[:, 0])) * smooth(-0.1, -0.13, P[:, 1])
 c = mix(c, srgb((84, 80, 82)), mouth * 0.9)
 paint(head, "Col", np.clip(c, 0, 1))

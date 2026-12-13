@@ -572,6 +572,14 @@ local function gruntLook(g: Instance)
 	if not body then
 		return
 	end
+	-- the Blender alien (Config BLENDER_MODELS.Alien, art/blender/scripts/real/alien.py) once it is uploaded
+	local skin = BlenderSkin.Attach("Alien", body, body.CFrame, body.CFrame, body.Size, nil)
+	if skin then
+		g:GetAttributeChangedSignal("Down"):Connect(function()
+			puff(body.Position, Color3.fromRGB(80, 230, 210), 10)
+		end)
+		return
+	end
 	local m = Instance.new("Model")
 	m.Name = "Look"
 	local SKIN = Color3.fromRGB(168, 178, 176)
