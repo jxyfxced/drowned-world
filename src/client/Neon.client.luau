@@ -1,5 +1,11 @@
 --!strict
 -- Neon, the giant jellyfish, on this screen (NeonService decides everything; this only draws and asks).
+--   * Its look (remake-neon): the rigged Blender moon jelly (Config.NEON.Look = BLENDER_MODELS key; art/blender/scripts/
+--     real/neon.py + ranim.py jelly clips) welded to an anchor moved over the server's Body, its clips picked from the
+--     server's State / Mood / Attack (drift, the zap reach, the ring squeeze, the gaping pull, angry flutter, curled up
+--     when stunned, a flinch on every hit, calm again when beaten), the bell squeezing on the sign's beat on top (the
+--     Rim bones), its colour tinted by Mood (yellow while a zap is coming). Until that model has loaded (or if it never
+--     does), the old look:
 --   * The jointed jelly (CreatureParts.Neon: bell, 4 arms, frills), look-only Parts with SpecialMesh, posed every
 --     frame on the server's invisible Body with one workspace:BulkMoveTo: it bobs, its bell squeezes on every blink of
 --     the mall sign (the same beat, from the server clock), its arms sway, flare out and curl up when it is hurt.
@@ -27,6 +33,7 @@ local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local EdgeWarn = require(script.Parent:WaitForChild("EdgeWarn"))
 local Audio = require(script.Parent:WaitForChild("Audio")) :: any
 local ActionAnims = require(script.Parent:WaitForChild("ActionAnims")) :: any
+local BlenderSkin = require(script.Parent:WaitForChild("BlenderSkin"))
 
 local C = Config.NEON
 if not C or not C.Enabled then
@@ -129,6 +136,20 @@ type Look = {
 	flashUntil: number,
 	lastStage: number,
 	lastAttack: string?,
+	anchor: BasePart, -- the Blender skin rides on this (moved over the Body each frame)
+	skin: BlenderSkin.Skin?,
+	skinTry: number,
+	skinOffset: Vector3, -- the skin's Root bone (rim-plane centre) from its box middle, studs at game size
+	rims: { { bone: Bone, radial: Vector3, base: CFrame?, applied: CFrame? } }, -- the bell margin bones (beat squeeze)
+	surfaces: { SurfaceAppearance },
+	clipWant: string?,
+	clipEnded: boolean,
+	lastHealth: number,
+	hitAt: number,
+	lastState: string?,
+	roarUntil: number,
+	lastPos: Vector3?,
+	speed: number,
 }
 
 local looks: { [Model]: Look } = {}
@@ -214,6 +235,8 @@ local function buildLook(model: Model): Look
 		seg.Transparency = 1
 		table.insert(ring, seg)
 	end
+	local anchor = lookPart(holder, "SkinAnchor", Vector3.one)
+	anchor.Transparency = 1
 	holder.Parent = look
 	return {
 		model = model,
@@ -236,7 +259,144 @@ local function buildLook(model: Model): Look
 		flashUntil = 0,
 		lastStage = (model:GetAttribute("Stage") :: number?) or 1,
 		lastAttack = nil,
+		anchor = anchor,
+		skin = nil,
+		skinTry = 0,
+		skinOffset = Vector3.zero,
+		rims = {},
+		surfaces = {},
+		clipWant = nil,
+		clipEnded = false,
+		lastHealth = (model:GetAttribute("Health") :: number?) or 0,
+		hitAt = -10,
+		lastState = model:GetAttribute("State") :: string?,
+		roarUntil = 0,
+		lastPos = nil,
+		speed = 0,
 	}
+end
+
+-- The Blender jelly (Config.NEON.Look in BLENDER_MODELS): tried once a second until BlenderModels has loaded it. It is
+-- built at its game size for Scale = Config.NEON.Scale; its Root bone (the rim-plane centre) goes on the Body middle.
+local function trySkin(l: Look, now: number)
+	if l.skin or now < l.skinTry or not C.Look then
+		return
+	end
+	l.skinTry = now + 1
+	local folder2 = ReplicatedStorage:FindFirstChild("BlenderModels")
+	local t = folder2 and folder2:FindFirstChild(C.Look)
+	if not (t and t:IsA("Model")) then
+		return
+	end
+	local mid, size = t:GetBoundingBox()
+	local rootBone = t:FindFirstChild("Root", true)
+	if size.Y <= 0 or not (rootBone and rootBone:IsA("Bone")) then
+		return
+	end
+	local k = ((l.model:GetAttribute("Scale") :: number?) or C.Scale) / C.Scale
+	local cf = l.anchor.CFrame
+	local skin = BlenderSkin.Attach(C.Look, l.anchor, cf, cf, size * k, nil)
+	if not skin then
+		return
+	end
+	l.skinOffset = (rootBone.WorldPosition - mid.Position) * k -- the template faces -Z, world-aligned like the anchor
+	if skin.clips then
+		for _, n in { "Weak", "Suck" } do
+			local tr = skin.clips[n]
+			if tr then
+				tr.Looped = true
+			end
+		end
+	end
+	-- the bell margin bones, with their outward direction in the template's space (for the beat squeeze)
+	for i = 0, 7 do
+		local bt = t:FindFirstChild("Rim_" .. i, true)
+		local b = skin.model:FindFirstChild("Rim_" .. i, true)
+		if bt and bt:IsA("Bone") and b and b:IsA("Bone") then
+			local d = bt.WorldPosition - rootBone.WorldPosition
+			local flat = Vector3.new(d.X, 0, d.Z)
+			if flat.Magnitude > 0.1 then
+				table.insert(l.rims, { bone = b, radial = flat.Unit, base = nil, applied = nil })
+			end
+		end
+	end
+	for _, p in skin.parts do
+		local sa = p:FindFirstChildWhichIsA("SurfaceAppearance")
+		if sa then
+			table.insert(l.surfaces, sa)
+		end
+	end
+	l.skin = skin
+	for _, piece in l.pieces do
+		piece.part.Transparency = 1
+	end
+	l.glow.Transparency = 1
+	l.clipWant = nil
+end
+
+-- Server state -> the skin's clip (ranim.py jelly clips); the clip timings line up with the server's tells.
+local function skinClip(l: Look, state: string?, mood: string, attack: string?, serverT: number, now: number)
+	local skin = l.skin
+	local clips = skin and skin.clips
+	if not (skin and clips) then
+		return
+	end
+	local want, speed = "Idle", 1
+	if state == "Won" then
+		want = "Death"
+	elseif now - l.hitAt < 0.45 then
+		want = "Hit"
+	elseif mood == "Stunned" or mood == "Hurt" then
+		want = "Weak"
+	elseif state == "Sleep" then
+		want, speed = "Idle", 0.5
+	elseif now < l.roarUntil then
+		want = "Roar"
+	elseif attack == "Zap" then
+		want, speed = "Attack", 0.7 / math.max(C.ZapTell, 0.5) -- the lash lands as the zap fires
+	elseif attack == "Ring" then
+		want, speed = "Sweep", 0.54 / math.max(C.RingTell, 0.5) -- the big squeeze as the ring starts
+	elseif attack == "Suck" then
+		want = if serverT < ((l.model:GetAttribute("SuckAt") :: number?) or 0) then "Roar" else "Suck"
+	elseif attack == "Babies" then
+		want = "Phase"
+	elseif l.speed > 3 then
+		want = "Walk"
+	end
+	if want ~= l.clipWant then
+		l.clipWant = want
+		l.clipEnded = false
+		BlenderSkin.Play(skin, want, true)
+		local tr = clips[want]
+		if tr then
+			tr:AdjustSpeed(speed)
+		end
+	elseif not l.clipEnded and want ~= "Death" then
+		-- a one-shot that ended while the server is still in that move: drift on (never the frozen bind pose)
+		local tr = clips[want]
+		if tr and not tr.Looped and tr.Length > 0 and not tr.IsPlaying then
+			l.clipEnded = true
+			BlenderSkin.Play(skin, "Idle", true)
+		end
+	end
+end
+
+-- The sign's beat on the bell (after the Animator has posed this frame): each margin bone turns in round the axis
+-- (outward x down), so the rim squeezes in on every blink. If no clip wrote the bone this frame, the last clip pose
+-- is kept as the base (the squeeze never piles up).
+local function skinBeat(l: Look, squeeze: number)
+	local cf = l.anchor.CFrame
+	for _, r in l.rims do
+		local b = r.bone
+		local cur = b.Transform
+		local base = if r.applied and cur == r.applied then (r.base or cur) else cur
+		r.base = base
+		local axisW = cf:VectorToWorldSpace(r.radial:Cross(Vector3.new(0, -1, 0)))
+		local axis = b.WorldCFrame.Rotation:VectorToObjectSpace(axisW)
+		local applied = base * CFrame.fromAxisAngle(axis, squeeze)
+		r.applied = applied
+		b.Transform = applied
+	end
 end
 
 local function dropLook(model: Model)
@@ -414,10 +574,12 @@ end
 
 local parts: { BasePart } = {}
 local cframes: { CFrame } = {}
+local poseRing: (l: Look, model: Model, attack: string?, serverT: number, now: number) -> ()
 
 local function poseJelly(l: Look, dt: number, env: number, off: boolean, serverT: number, now: number)
 	local model = l.model
-	local body = model.PrimaryPart
+	local bp = model.PrimaryPart or model:FindFirstChild("Body")
+	local body = if bp and bp:IsA("BasePart") then bp else nil
 	if not body then
 		return
 	end
@@ -430,6 +592,24 @@ local function poseJelly(l: Look, dt: number, env: number, off: boolean, serverT
 	local cf = l.cf
 	l.cf = if cf then cf:Lerp(target, math.min(1, dt * 6)) else target
 	local root = (l.cf :: CFrame) * CFrame.new(0, math.sin(now * 1.1) * 0.6, 0)
+	trySkin(l, now)
+	local p0 = target.Position
+	if l.lastPos and dt > 0 then
+		l.speed += ((p0 - l.lastPos).Magnitude / dt - l.speed) * math.min(1, dt * 4)
+	end
+	l.lastPos = p0
+	local health = (model:GetAttribute("Health") :: number?) or 0
+	if health < l.lastHealth - 0.01 then
+		l.hitAt = now
+		l.clipWant = nil -- a new hit restarts the flinch
+	end
+	l.lastHealth = health
+	if state ~= l.lastState then
+		if state == "Fight" and l.lastState == "Sleep" then
+			l.roarUntil = now + 1.6 -- wakes: tips back, mouth wide
+		end
+		l.lastState = state :: string?
+	end
 	-- colours
 	local m = MOODS[mood] or MOODS.Calm
 	local k = math.min(1, dt * 5)
@@ -446,7 +626,36 @@ local function poseJelly(l: Look, dt: number, env: number, off: boolean, serverT
 	end
 	local sucking = attack == "Suck"
 	local spread = if sucking then 0.55 else 0
-	for _, p in l.pieces do
+	if l.skin then
+		skinClip(l, state :: string?, mood, attack, serverT, now)
+		local tint = l.tint
+		if l.yellow > 0.02 then
+			tint = lerpV(tint, Vector3.new(1, 1, 0.35), l.yellow * (0.75 + 0.25 * math.sin(now * 30)))
+		end
+		local col = Color3.new(math.min(tint.X, 1), math.min(tint.Y, 1), math.min(tint.Z, 1))
+		for _, sa in l.surfaces do
+			if sa.Color ~= col then
+				sa.Color = col
+			end
+		end
+		local tr = l.fade
+		for _, p in l.skin.parts do
+			if p.Transparency ~= tr then
+				p.Transparency = tr
+			end
+		end
+		table.insert(parts, l.anchor)
+		table.insert(cframes, root * CFrame.new(-l.skinOffset))
+		l.light.Color = if l.yellow > 0.5 then l.glowColor:Lerp(YELLOW, 0.6) else l.glowColor
+		l.light.Brightness = (if sleeping then 0.4 else 0.8) + pulse * 1 + l.yellow * 1.5
+		l.light.Enabled = l.fade < 0.9
+		table.insert(parts, l.glow)
+		table.insert(cframes, root * CFrame.new(0, 2 * scale, 0)) -- the light in the hollow under the bell
+		l.suckFx.Rate = if sucking then 60 else 0
+		table.insert(parts, l.suckZone)
+		table.insert(cframes, root)
+	end
+	for _, p in (if l.skin then {} else l.pieces) do
 		local tr = (if p.kind == "bell" then 0.18 else 0.1) + (1 - (if p.kind == "bell" then 0.18 else 0.1)) * l.fade
 		if p.part.Transparency ~= tr then
 			p.part.Transparency = tr
@@ -481,6 +690,9 @@ local function poseJelly(l: Look, dt: number, env: number, off: boolean, serverT
 	end
 	-- the glow inside the bell
 	local bell = BODY.Parts[1]
+	if l.skin then
+		return poseRing(l, model, attack, serverT, now)
+	end
 	local glowCol = if l.yellow > 0.5 then l.glowColor:Lerp(YELLOW, 0.6) else l.glowColor
 	l.glow.Color = glowCol
 	l.glow.Transparency = 0.45 + 0.55 * l.fade + (if off then 0.2 else 0)
@@ -493,6 +705,10 @@ local function poseJelly(l: Look, dt: number, env: number, off: boolean, serverT
 	l.suckFx.Rate = if sucking then 60 else 0
 	table.insert(parts, l.suckZone)
 	table.insert(cframes, root)
+	poseRing(l, model, attack, serverT, now)
+end
+
+poseRing = function(l: Look, model: Model, attack: string?, serverT: number, now: number)
 	-- the pulse ring
 	local ringAt = model:GetAttribute("RingAt") :: number?
 	local ringY = model:GetAttribute("RingY") :: number?
@@ -550,7 +766,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 		if not child:IsA("Model") then
 			continue
 		end
-		local body = child.PrimaryPart
+		local bp = child.PrimaryPart or child:FindFirstChild("Body") -- (PrimaryPart can lag behind a streamed-in model)
+		local body = if bp and bp:IsA("BasePart") then bp else nil
 		local l = looks[child]
 		-- a little slack before dropping a look, so it is not rebuilt every frame at the edge
 		local near = body ~= nil and (body.Position - camPos).Magnitude <= LOOK_RANGE + (if l then 30 else 0)
@@ -597,6 +814,10 @@ RunService.Heartbeat:Connect(function(dt: number)
 		if not lite or frame % 2 == 0 then
 			poseJelly(l, if lite then dt * 2 else dt, env, off, serverT, now)
 		end
+		if l.skin then -- every frame: the Animator re-poses the bones every frame
+			local squeeze = math.max(if off then 0 else env, (math.sin(now * 22) * 0.5 + 0.5) * l.flutter)
+			skinBeat(l, squeeze * (if child:GetAttribute("State") == "Sleep" then 0.12 else 0.22) * (1 - l.fade))
+		end
 	end
 	for model in looks do
 		if not model.Parent then
@@ -642,7 +863,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 	end
 	-- my own crew's Neon: the switch cue and the pull
 	local fighting = mine ~= nil and mine:GetAttribute("State") == "Fight"
-	local mineBody = if mine then mine.PrimaryPart else nil
+	local mbp = if mine then (mine.PrimaryPart or mine:FindFirstChild("Body")) else nil
+	local mineBody = if mbp and mbp:IsA("BasePart") then mbp else nil
 	local close = fighting and root ~= nil and mineBody ~= nil and (root.Position - mineBody.Position).Magnitude < C.LeashRange
 	switchCue(mine, close and mine ~= nil and mine:GetAttribute("SwitchReady") == true)
 	if close and mine and mineBody and root and mine:GetAttribute("Attack") == "Suck" then

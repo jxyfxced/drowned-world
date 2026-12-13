@@ -1602,7 +1602,12 @@ local Config = {
 			Clips = { Idle = 131945668136326, Walk = 132239381870616, Attack = 136212000136324, Sweep = 102362490247537,
 				Hit = 74149396896939, Phase = 127181314734302, Roar = 108645130821022, Weak = 75822937623793,
 				Death = 133500988072619, Thrash = 77058995642641 } },
-		Neon = { Model = 134917659441394, Texture = 122534790884508, Rig = {}, Profile = "Neon", Width = 19.39 },
+		-- remake-neon: the moon jelly from Blender (art/blender/scripts/real/neon.py, ranim jelly clips), drawn by Neon.client
+		-- (Config.NEON.Look). Old toy model (never drawn): 134917659441394 / 122534790884508.
+		Neon = { Model = 104178626934919, Texture = 134735730329198, Rig = {}, Profile = "Neon", Surface = "Neon", Shadow = true,
+			Clips = { Idle = 88926675704906, Walk = 78285993926962, Attack = 129007238109958, Sweep = 94526664189383,
+				Hit = 117036950935353, Phase = 92418567773200, Roar = 91827391411034, Weak = 135276921698074,
+				Death = 81045436080406, Suck = 73435830507500 } },
 		OldToot = { Model = 97734142206390, Texture = 127767157121225, Rig = {}, Profile = "OldToot", Width = 18.9,
 			Glow = { "Stack" } },
 		BigLid = { Model = 80113548141883, Texture = 94023177225412, Rig = {}, Profile = "BigLid", Glow = { "Keyhole" } },
@@ -4645,6 +4650,10 @@ local Config = {
 		DeepTries = 8,
 		InWaterAbove = 2, -- studs over the sea surface a crew root may be and still count as in the fight (a raft deck is higher)
 		Scale = 2.2, -- look size x the generated mesh (CreatureParts.Neon, 9 studs tall) = about 20 studs tall
+		-- remake-neon: the look = the rigged Blender moon jelly (BLENDER_MODELS key; Neon.client), built at its game size
+		-- for Scale above (bell 14.4 wide, 20 tall, rim plane on the Body middle). nil (or not loaded yet) = the old
+		-- CreatureParts "Neon" pieces.
+		Look = "Neon" :: string?,
 		HoverOverFloor = 20, -- studs: Neon's middle over the sea floor (kept CeilingGap under the surface)
 		CeilingGap = 12,
 		BoxSize = Vector3.new(14, 14, 14), -- the server's invisible body (aim, boss bar, lunge target)

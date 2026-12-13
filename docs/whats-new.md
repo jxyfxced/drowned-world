@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** Neon, the giant jelly on the mall sign, is now a real-looking glowing moon jelly: its see-through bell squeezes on every blink of the sign, its long tentacles and frilly arms trail and swing, and its flower-shaped mouth opens wide into a dark mouth with little white nubs when it attacks or pulls you in. It curls up when the switch stuns it, flinches when you hit it, and it always shows up now.
 - **Done (simple words):** Fin, the pool shark boss, is now a real-looking bull shark: his body bends as he swims, his jaw drops open to show a dark mouth with rows of teeth, his head swings, and his fins are part of his body. He always shows up now instead of sometimes being invisible.
 - **Fixes (Dec 13, 4):** stirring the pot now shows a green bar filling up to a bowl, so you can see when the stew is ready; a "You found..." message no longer covers a trader's Give / Bye buttons; the market's shade posts no longer glow at night; the story comic lines are shorter.
 - **Done (simple words):** Pearl the trader now has her own floating market beside the mall: little rafts tied together with a shade deck, a beach chair, a garden box, a rain barrel and lanterns, all built from the same pieces you build with. At night it glows with lanterns and colourful string lights, soft music plays, two little rowboats drift round it, and it grows bigger as the days go by.

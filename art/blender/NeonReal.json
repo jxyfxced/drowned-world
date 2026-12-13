@@ -1,0 +1,492 @@
+{
+ "name": "Neon",
+ "version": "remake-neon",
+ "meshes": {
+  "Neon": 17344
+ },
+ "tris_total": 17344,
+ "max_influences": 3,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    11.5,
+    0.0
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Root",
+   "head": [
+    0.0,
+    13.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Rim_0",
+   "parent": "Head",
+   "head": [
+    -3.96,
+    16.918,
+    0.0
+   ]
+  },
+  {
+   "name": "Tent0_1",
+   "parent": "Rim_0",
+   "head": [
+    -7.04,
+    11.65,
+    0.0
+   ]
+  },
+  {
+   "name": "Tent0_2",
+   "parent": "Tent0_1",
+   "head": [
+    -8.035,
+    7.983,
+    0.348
+   ]
+  },
+  {
+   "name": "Tent0_3",
+   "parent": "Tent0_2",
+   "head": [
+    -7.427,
+    4.317,
+    -0.067
+   ]
+  },
+  {
+   "name": "Rim_1",
+   "parent": "Head",
+   "head": [
+    -2.8,
+    16.918,
+    2.8
+   ]
+  },
+  {
+   "name": "Tent1_1",
+   "parent": "Rim_1",
+   "head": [
+    -4.803,
+    11.65,
+    5.153
+   ]
+  },
+  {
+   "name": "Tent1_2",
+   "parent": "Tent1_1",
+   "head": [
+    -5.873,
+    7.983,
+    5.491
+   ]
+  },
+  {
+   "name": "Tent1_3",
+   "parent": "Tent1_2",
+   "head": [
+    -5.39,
+    4.317,
+    5.113
+   ]
+  },
+  {
+   "name": "Rim_2",
+   "parent": "Head",
+   "head": [
+    0.0,
+    16.918,
+    3.96
+   ]
+  },
+  {
+   "name": "Tent2_1",
+   "parent": "Rim_2",
+   "head": [
+    -0.35,
+    11.65,
+    7.04
+   ]
+  },
+  {
+   "name": "Tent2_2",
+   "parent": "Tent2_1",
+   "head": [
+    0.034,
+    7.983,
+    8.035
+   ]
+  },
+  {
+   "name": "Tent2_3",
+   "parent": "Tent2_2",
+   "head": [
+    0.344,
+    4.317,
+    7.427
+   ]
+  },
+  {
+   "name": "Rim_3",
+   "parent": "Head",
+   "head": [
+    2.8,
+    16.918,
+    2.8
+   ]
+  },
+  {
+   "name": "Tent3_1",
+   "parent": "Rim_3",
+   "head": [
+    5.153,
+    11.65,
+    4.803
+   ]
+  },
+  {
+   "name": "Tent3_2",
+   "parent": "Tent3_1",
+   "head": [
+    5.839,
+    7.983,
+    5.524
+   ]
+  },
+  {
+   "name": "Tent3_3",
+   "parent": "Tent3_2",
+   "head": [
+    5.047,
+    4.317,
+    5.457
+   ]
+  },
+  {
+   "name": "Rim_4",
+   "parent": "Head",
+   "head": [
+    3.96,
+    16.918,
+    0.0
+   ]
+  },
+  {
+   "name": "Tent4_1",
+   "parent": "Rim_4",
+   "head": [
+    7.04,
+    11.65,
+    0.0
+   ]
+  },
+  {
+   "name": "Tent4_2",
+   "parent": "Tent4_1",
+   "head": [
+    8.035,
+    7.983,
+    0.348
+   ]
+  },
+  {
+   "name": "Tent4_3",
+   "parent": "Tent4_2",
+   "head": [
+    7.427,
+    4.317,
+    -0.067
+   ]
+  },
+  {
+   "name": "Rim_5",
+   "parent": "Head",
+   "head": [
+    2.8,
+    16.918,
+    -2.8
+   ]
+  },
+  {
+   "name": "Tent5_1",
+   "parent": "Rim_5",
+   "head": [
+    5.153,
+    11.65,
+    -4.803
+   ]
+  },
+  {
+   "name": "Tent5_2",
+   "parent": "Tent5_1",
+   "head": [
+    5.491,
+    7.983,
+    -5.873
+   ]
+  },
+  {
+   "name": "Tent5_3",
+   "parent": "Tent5_2",
+   "head": [
+    5.113,
+    4.317,
+    -5.39
+   ]
+  },
+  {
+   "name": "Rim_6",
+   "parent": "Head",
+   "head": [
+    0.0,
+    16.918,
+    -3.96
+   ]
+  },
+  {
+   "name": "Tent6_1",
+   "parent": "Rim_6",
+   "head": [
+    -0.35,
+    11.65,
+    -7.04
+   ]
+  },
+  {
+   "name": "Tent6_2",
+   "parent": "Tent6_1",
+   "head": [
+    0.034,
+    7.983,
+    -8.035
+   ]
+  },
+  {
+   "name": "Tent6_3",
+   "parent": "Tent6_2",
+   "head": [
+    0.344,
+    4.317,
+    -7.427
+   ]
+  },
+  {
+   "name": "Rim_7",
+   "parent": "Head",
+   "head": [
+    -2.8,
+    16.918,
+    -2.8
+   ]
+  },
+  {
+   "name": "Tent7_1",
+   "parent": "Rim_7",
+   "head": [
+    -4.803,
+    11.65,
+    -5.153
+   ]
+  },
+  {
+   "name": "Tent7_2",
+   "parent": "Tent7_1",
+   "head": [
+    -5.524,
+    7.983,
+    -5.839
+   ]
+  },
+  {
+   "name": "Tent7_3",
+   "parent": "Tent7_2",
+   "head": [
+    -5.457,
+    4.317,
+    -5.047
+   ]
+  },
+  {
+   "name": "Neck",
+   "parent": "Head",
+   "head": [
+    0.0,
+    15.9,
+    0.0
+   ]
+  },
+  {
+   "name": "Jaw",
+   "parent": "Neck",
+   "head": [
+    0.0,
+    11.85,
+    -0.45
+   ]
+  },
+  {
+   "name": "Oral1_1",
+   "parent": "Jaw",
+   "head": [
+    -0.084,
+    11.116,
+    -0.98
+   ]
+  },
+  {
+   "name": "Oral1_2",
+   "parent": "Oral1_1",
+   "head": [
+    -0.413,
+    8.357,
+    -1.651
+   ]
+  },
+  {
+   "name": "Oral1_3",
+   "parent": "Oral1_2",
+   "head": [
+    -0.38,
+    5.598,
+    -2.173
+   ]
+  },
+  {
+   "name": "Lip_L",
+   "parent": "Neck",
+   "head": [
+    -0.45,
+    11.85,
+    0.0
+   ]
+  },
+  {
+   "name": "Oral2_1",
+   "parent": "Lip_L",
+   "head": [
+    -0.98,
+    11.116,
+    0.084
+   ]
+  },
+  {
+   "name": "Oral2_2",
+   "parent": "Oral2_1",
+   "head": [
+    -1.651,
+    8.357,
+    0.413
+   ]
+  },
+  {
+   "name": "Oral2_3",
+   "parent": "Oral2_2",
+   "head": [
+    -2.173,
+    5.598,
+    0.38
+   ]
+  },
+  {
+   "name": "Lip_B",
+   "parent": "Neck",
+   "head": [
+    0.0,
+    11.85,
+    0.45
+   ]
+  },
+  {
+   "name": "Oral3_1",
+   "parent": "Lip_B",
+   "head": [
+    0.084,
+    11.116,
+    0.98
+   ]
+  },
+  {
+   "name": "Oral3_2",
+   "parent": "Oral3_1",
+   "head": [
+    0.413,
+    8.357,
+    1.651
+   ]
+  },
+  {
+   "name": "Oral3_3",
+   "parent": "Oral3_2",
+   "head": [
+    0.38,
+    5.598,
+    2.173
+   ]
+  },
+  {
+   "name": "Lip_R",
+   "parent": "Neck",
+   "head": [
+    0.45,
+    11.85,
+    0.0
+   ]
+  },
+  {
+   "name": "Oral4_1",
+   "parent": "Lip_R",
+   "head": [
+    0.98,
+    11.116,
+    -0.084
+   ]
+  },
+  {
+   "name": "Oral4_2",
+   "parent": "Oral4_1",
+   "head": [
+    1.651,
+    8.357,
+    -0.413
+   ]
+  },
+  {
+   "name": "Oral4_3",
+   "parent": "Oral4_2",
+   "head": [
+    2.173,
+    5.598,
+    -0.38
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "parts": 0.2,
+  "paint": 2.8,
+  "rig": 3.1,
+  "uv": 6.7,
+  "bake Neon_Normal_full.png": 46.4,
+  "bake Neon_AO_full.png": 177.5,
+  "bake Neon_Col_full.png": 225.1,
+  "bake Neon_Rough_full.png": 273.6,
+  "maps": 274.6,
+  "export Neon.fbx": 275.0
+ },
+ "script": "art/blender/scripts/real/neon.py (+ rlib.py, rdetail.py)",
+ "unweighted_verts": 0,
+ "texture": 1024,
+ "size_studs": [
+  16.45,
+  16.43,
+  17.48
+ ],
+ "rim_plane_z": 11.5
+}

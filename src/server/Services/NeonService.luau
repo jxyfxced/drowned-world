@@ -57,7 +57,7 @@ local C = Config.NEON
 local SURFACE = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
 local YELLOW = Color3.fromRGB(255, 230, 60)
 local ZAP = Color3.fromRGB(220, 250, 255)
-local TOP_Y = 4.25 -- studs (at generation size) from Neon's middle up to the crown of its bell (CreatureParts.Neon)
+local TOP_Y = 3.2 -- studs (at generation size, x Scale) from Neon's middle up to the weak spot: just over the crown of the Blender jelly (neon.py, crown 6.6 studs at Scale 2.2; the old CreatureParts bell was 4.25)
 
 type Baby = { part: BasePart, born: number, stingAt: number, vel: Vector3 }
 type Ring = { start: number, centre: Vector3, y: number, hit: { [Player]: boolean } }
@@ -443,6 +443,8 @@ local function build(raft: Model): Neon?
 	end
 	local model = Instance.new("Model")
 	model.Name = raft.Name
+	-- body, weak spot and sign stream in together (Neon.client needs them all; "Neon's model sometimes wasn't drawn")
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local y = math.min(lair.Y + C.HoverOverFloor, SURFACE - C.CeilingGap)
 	local rest = Vector3.new(lair.X, math.max(y, lair.Y + 12), lair.Z)
 	local box = part(model, "Body", C.BoxSize, CFrame.lookAt(rest, rest + lair.LookVector), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)

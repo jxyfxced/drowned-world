@@ -323,6 +323,174 @@ def fish_pose(clip, u):
         fish_root(roll=0.08)
 
 
+# remake-neon: the moon jelly (neon.py): Head = the bell, Rim_0..7 = the bell margin, Tent<k>_1..3 = tentacles (k * 45
+# deg round the rim, k = 6 at the front, -Y), Neck = the manubrium, Jaw / Lip_L / Lip_B / Lip_R = the four mouth lips,
+# Oral<i>_1..3 = the oral arms under each lip. Neon.client adds the sign-beat squeeze on the Rim bones on top of these.
+JELLY = "Rim_0" in HAS and "Neck" in HAS
+LIPS_TH = {"Jaw": -math.pi / 2, "Lip_L": 0.0, "Lip_B": math.pi / 2, "Lip_R": math.pi}
+LIP_ORDER = ["Jaw", "Lip_L", "Lip_B", "Lip_R"]
+XV = Vector((1, 0, 0))
+
+
+def j_flare(n, th, a):
+    """+a swings a radial bone outward (a hanging tentacle or arm lifts out, a rim bone opens the bell)"""
+    qrot(n, Vector((-math.sin(th), math.cos(th), 0)), -a)
+
+
+def j_swirl(n, th, a):
+    """sideways swing round the radial axis (tentacles drifting round the bell)"""
+    qrot(n, Vector((math.cos(th), math.sin(th), 0)), a)
+
+
+def j_pulse(p):
+    """p > 0 squeezes the bell (rim in), p < 0 opens it; the tentacle roots follow a little"""
+    for k in range(8):
+        j_flare("Rim_%d" % k, k * math.pi / 4, -0.3 * p)
+
+
+def j_tents(fn):
+    """fn(k, j, th) -> (flare, swirl) for every tentacle bone"""
+    for k in range(8):
+        th = k * math.pi / 4
+        for j in (1, 2, 3):
+            f, sw = fn(k, j, th)
+            j_flare("Tent%d_%d" % (k, j), th, f)
+            j_swirl("Tent%d_%d" % (k, j), th, sw)
+
+
+def j_orals(fn):
+    for i, ln in enumerate(LIP_ORDER):
+        th = LIPS_TH[ln]
+        for j in (1, 2, 3):
+            f, sw = fn(i, j, th)
+            j_flare("Oral%d_%d" % (i + 1, j), th, f)
+            j_swirl("Oral%d_%d" % (i + 1, j), th, sw)
+
+
+def j_mouth(a, front=0.0):
+    """opens the four lips by a (the front lip, the Jaw, by a + front)"""
+    for ln in LIP_ORDER:
+        j_flare(ln, LIPS_TH[ln], a + (front if ln == "Jaw" else 0.0))
+
+
+def j_swim(w, amp):
+    """one squeeze per cycle: a fast squeeze then a slow relax, the tentacles trailing behind it in a wave"""
+    ph = (w / (2 * math.pi)) % 1.0
+    p = amp * (math.sin(ph / 0.3 * math.pi / 2) if ph < 0.3 else math.cos((ph - 0.3) / 0.7 * math.pi / 2) ** 2)
+    j_pulse(p)
+    j_tents(lambda k, j, th: (-0.12 * amp * math.sin(w - 0.9 * j - 0.6) + 0.05 * amp, 0.05 * math.sin(w + k * 0.8 - j * 0.7)))
+    return p
+
+
+def jelly_pose(clip, u):
+    """the jelly's own clips (Neon.client maps NeonService's attacks onto them): Idle = drifting, breathing, looking
+    round; Walk = swimming (strong squeezes); Attack = the zap (tips back to aim, front arms and tentacles reach out, the
+    mouth opens, then they lash forward); Sweep = the pulse ring (inflates, tentacles lift, one huge squeeze); Hit =
+    flinch; Phase = angry (shakes and flutters, mouth wide); Roar = wakes (tips back, mouth wide open, arms spread);
+    Weak = stunned (curled up, tentacles curled in, mouth slack); Death = calm again (relaxes, trails away); Suck = the
+    pull (mouth gaping, arms spread, fast flutter)."""
+    w = 2 * math.pi * u
+    if clip == "Idle":
+        j_swim(w * 2, 0.25)
+        rot_q = 0.07 * math.sin(w + 1.3)
+        qrot("Head", XV, rot_q)  # looks round: the bell tips and turns
+        qrot("Head", Vector((0, 1, 0)), 0.06 * math.sin(w + 2.4))
+        qrot("Head", UPV, 0.12 * math.sin(w))
+        qrot("Neck", XV, -0.5 * rot_q)
+        j_mouth(0.08 + 0.06 * max(0.0, math.sin(w * 2)))  # breathing through a mouth that is never quite shut
+        j_orals(lambda i, j, th: (0.06 * math.sin(w + i * 1.6 - j * 0.8), 0.1 * math.sin(w * 2 + i - j * 0.9)))
+        j_tents(lambda k, j, th: (0.0, 0.06 * math.sin(w * 2 + k * 0.9 - j * 0.8)))
+    elif clip == "Walk":
+        p = j_swim(w, 0.65)
+        j_mouth(0.1 + 0.08 * p)
+        j_orals(lambda i, j, th: (-0.05 + 0.08 * math.sin(w - 0.8 * j - 1.0), 0.06 * math.sin(w + i)))
+        qrot("Head", XV, 0.04 * math.sin(w))
+        if "Root" in HAS:
+            pb["Root"].location = (0, 0.25 * math.sin(w - 1.2), 0)
+    elif clip == "Attack":
+        wind = smooth3(u / 0.5)
+        strike = smooth3((u - 0.5) / 0.12)
+        rec = smooth3((u - 0.68) / 0.32)
+        hold = wind * (1 - rec)
+        qrot("Head", XV, -0.3 * hold + 0.12 * strike * (1 - rec))  # tips back: the mouth and arms aim forward
+        j_pulse(-0.25 * wind * (1 - strike) + 1.0 * strike * (1 - rec))
+        j_mouth(0.15 + 0.4 * hold, front=0.25 * hold)
+        front = lambda th: max(0.0, -math.sin(th))  # 1 at the front (-Y), 0 at the sides and back
+        j_orals(lambda i, j, th: (front(th) * (0.55 * wind + 0.6 * strike) * (1 - rec) * (1 if j == 1 else 0.6) + 0.1 * hold,
+                                  0.08 * math.sin(w * 3 + i)))
+        j_tents(lambda k, j, th: (front(th) ** 2 * (0.4 * wind + 0.7 * strike) * (1 - rec) * (1 if j == 1 else 0.5)
+                                  - 0.15 * strike * (1 - rec) * (1 - front(th)), 0.05 * math.sin(w * 4 + k - j)))
+    elif clip == "Sweep":
+        wind = smooth3(u / 0.45)
+        strike = smooth3((u - 0.45) / 0.1)
+        rec = smooth3((u - 0.6) / 0.4)
+        j_pulse(-0.35 * wind * (1 - strike) + 1.3 * strike * (1 - rec))
+        j_tents(lambda k, j, th: ((0.55 * wind * (1 - strike) - 0.35 * strike * (1 - rec)) * (1 if j == 1 else 0.5)
+                                  + 0.2 * rec * math.sin(10 * (u - 0.6) - j) * (1 - rec), 0.0))
+        j_orals(lambda i, j, th: (0.35 * wind * (1 - strike) - 0.2 * strike * (1 - rec), 0.0))
+        j_mouth(0.1 + 0.3 * wind * (1 - rec))
+        qrot("Head", UPV, 0.25 * strike * (1 - rec))
+    elif clip == "Hit":
+        k = math.sin(min(1, u / 0.35) * math.pi) * (1 - u * 0.4)
+        j_pulse(0.8 * k)
+        qrot("Head", XV, 0.18 * k)
+        qrot("Head", Vector((0, 1, 0)), -0.12 * k)
+        j_mouth(0.3 * k)
+        j_tents(lambda kk, j, th: (-0.3 * k * (1 if j == 1 else 0.6), 0.1 * k * math.sin(kk)))
+        j_orals(lambda i, j, th: (-0.2 * k, 0.1 * k))
+    elif clip == "Phase":
+        a = math.sin(min(1, u / 0.25) * math.pi / 2) * (1 - smooth3((u - 0.8) / 0.2))
+        j_pulse(0.45 * a * math.sin(w * 10) + 0.2 * a)
+        qrot("Head", UPV, 0.3 * a * math.sin(w * 6))
+        qrot("Head", XV, -0.15 * a + 0.08 * a * math.sin(w * 8))
+        j_mouth(0.55 * a, front=0.2 * a)
+        j_orals(lambda i, j, th: (0.5 * a + 0.15 * a * math.sin(w * 8 + i), 0.15 * a * math.sin(w * 6 - j)))
+        j_tents(lambda k, j, th: (0.35 * a * (1 if j == 1 else 0.6) + 0.12 * a * math.sin(w * 8 - j + k), 0.08 * a * math.sin(w * 5 + k)))
+    elif clip == "Roar":
+        a = math.sin(min(1, u / 0.3) * math.pi / 2) * (1 - smooth3((u - 0.72) / 0.28))
+        qrot("Head", XV, -0.35 * a)  # tips back to show the mouth
+        j_pulse(-0.3 * a + 0.12 * a * math.sin(w * 9))
+        j_mouth(0.95 * a, front=0.2 * a)
+        j_orals(lambda i, j, th: (0.75 * a * (1 if j == 1 else 0.5) + 0.08 * a * math.sin(w * 7 + i), 0.0))
+        j_tents(lambda k, j, th: (0.45 * a * (1 if j == 1 else 0.5) + 0.06 * a * math.sin(w * 6 - j + k), 0.0))
+        qrot("Head", UPV, 0.1 * a * math.sin(w * 5))
+    elif clip == "Weak":
+        tr = 0.04 * math.sin(w * 6)
+        j_pulse(0.7 + tr)
+        qrot("Head", XV, 0.2 + 0.05 * math.sin(w))  # droops: the crown tips toward you (the pink top)
+        qrot("Head", UPV, 0.08 * math.sin(w))
+        j_mouth(0.25 + 0.05 * math.sin(w * 2))
+        j_tents(lambda k, j, th: (-0.35 * j + 0.05 * math.sin(w + k), 0.06 * math.sin(w + k - j)))  # curled in
+        j_orals(lambda i, j, th: (-0.3 * j + 0.05 * math.sin(w * 2 + i), 0.05 * math.sin(w + i)))
+    elif clip == "Death":
+        e = smooth3(u / 0.6)
+        j_pulse(-0.12 * e + 0.3 * (1 - e) * math.sin(w * 4))
+        j_mouth(0.1 * (1 - e))
+        j_tents(lambda k, j, th: (-0.12 * e, 0.05 * math.sin(w * 2 + k - j) * (1 - e * 0.5)))
+        j_orals(lambda i, j, th: (-0.08 * e, 0.0))
+        qrot("Head", XV, 0.15 * e)  # tips forward: swimming away calm
+        if "Root" in HAS:
+            pb["Root"].location = (0, 0.6 * e, 0)
+    elif clip == "Suck":
+        j_pulse(-0.3 + 0.15 * math.sin(w * 3))
+        j_mouth(1.0 + 0.08 * math.sin(w * 3), front=0.1)
+        j_orals(lambda i, j, th: ((0.8 if j == 1 else 0.3) + 0.12 * math.sin(w * 2 - j + i), 0.0))
+        j_tents(lambda k, j, th: (0.3 * (1 if j == 1 else 0.4) + 0.08 * math.sin(w * 3 - j), 0.05 * math.sin(w + k)))
+        qrot("Head", XV, -0.2)
+    elif clip == "Showcase":
+        j_pulse(0.2)
+        qrot("Head", XV, -0.12)
+        qrot("Head", UPV, 0.2)
+        j_mouth(0.35, front=0.15)
+        j_orals(lambda i, j, th: (0.2 + 0.25 * math.sin(i * 1.7 + j), 0.2 * math.sin(i * 2.3 - j)))
+        j_tents(lambda k, j, th: (0.1 * math.sin(k * 1.3 + j), 0.15 * math.sin(k * 0.9 - j * 0.8)))
+
+
+def smooth3(x):
+    x = min(1.0, max(0.0, x))
+    return x * x * (3 - 2 * x)
+
+
 def life(clip, u):
     """v2 (boss, 2026-12-13: "less stiff ... mouths and jaws ... head animations"): layered on every clip. Breathing
     (chest + a slow root rise), a mouth that is never fully shut while it breathes, the head looking round and tilting,
@@ -393,6 +561,9 @@ def pose(clip, t, T):
         return
     if CLAWS:
         crab_pose(clip, t / T)
+        return
+    if JELLY:
+        jelly_pose(clip, t / T)
         return
     if FISH:
         fish_pose(clip, t / T)
@@ -550,6 +721,8 @@ def pose_core(clip, t, T):
 
 CLIPS = {"Idle": (3.0, True), "Walk": (1.2, True), "Attack": (1.4, False), "Sweep": (1.2, False), "Hit": (0.5, False),
          "Phase": (2.0, False), "Roar": (1.6, False), "Weak": (3.0, True), "Death": (2.4, False)}
+if JELLY:
+    CLIPS["Suck"] = (1.0, True)
 if FISH:
     CLIPS["Walk"] = (1.0, True)
     CLIPS["Thrash"] = (0.8, True)
@@ -657,7 +830,7 @@ if MODE == "showcase":  # v2 renders: <name>_pose.png (living pose) and <name>_m
     c = arm.matrix_world @ hb.head
     size = max(hi - lo)
     rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c + Vector((0, -0.04 * size, 0.02 * size))),
-                 size * (0.42 if FISH else 0.55), direction=(-0.45, -0.86, -0.1) if FISH else (-0.3, -0.92, 0.25), size=900)
+                 size * (0.42 if FISH else 0.5 if JELLY else 0.55), direction=(-0.45, -0.86, -0.1) if FISH else (-0.2, -0.62, -0.76) if JELLY else (-0.3, -0.92, 0.25), size=900)
     sys.exit(0)
 if MODE == "preview":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
