@@ -1,0 +1,185 @@
+{
+ "name": "BigLid",
+ "version": "remake-bigLid",
+ "meshes": {
+  "BigLid": 12988
+ },
+ "tris_total": 12988,
+ "max_influences": 2,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Body",
+   "parent": "Root",
+   "head": [
+    0.0,
+    0.9,
+    1.665
+   ]
+  },
+  {
+   "name": "Lid",
+   "parent": "Body",
+   "head": [
+    0.0,
+    6.26,
+    6.47
+   ]
+  },
+  {
+   "name": "Eye_L",
+   "parent": "Lid",
+   "head": [
+    -1.4,
+    8.813,
+    -1.423
+   ]
+  },
+  {
+   "name": "Eye_R",
+   "parent": "Lid",
+   "head": [
+    1.4,
+    8.813,
+    -1.423
+   ]
+  },
+  {
+   "name": "Tongue1",
+   "parent": "Body",
+   "head": [
+    0.0,
+    3.207,
+    4.133
+   ]
+  },
+  {
+   "name": "Tongue2",
+   "parent": "Tongue1",
+   "head": [
+    0.0,
+    3.68,
+    1.4
+   ]
+  },
+  {
+   "name": "Tongue3",
+   "parent": "Tongue2",
+   "head": [
+    0.0,
+    3.787,
+    -1.333
+   ]
+  },
+  {
+   "name": "Leg_FL_Upper",
+   "parent": "Body",
+   "head": [
+    -4.7,
+    1.15,
+    -1.75
+   ]
+  },
+  {
+   "name": "Leg_FL_Lower",
+   "parent": "Leg_FL_Upper",
+   "head": [
+    -5.95,
+    1.75,
+    -2.1
+   ]
+  },
+  {
+   "name": "Leg_FR_Upper",
+   "parent": "Body",
+   "head": [
+    4.7,
+    1.15,
+    -1.75
+   ]
+  },
+  {
+   "name": "Leg_FR_Lower",
+   "parent": "Leg_FR_Upper",
+   "head": [
+    5.95,
+    1.75,
+    -2.1
+   ]
+  },
+  {
+   "name": "Leg_BL_Upper",
+   "parent": "Body",
+   "head": [
+    -4.7,
+    1.15,
+    5.05
+   ]
+  },
+  {
+   "name": "Leg_BL_Lower",
+   "parent": "Leg_BL_Upper",
+   "head": [
+    -5.95,
+    1.75,
+    5.4
+   ]
+  },
+  {
+   "name": "Leg_BR_Upper",
+   "parent": "Body",
+   "head": [
+    4.7,
+    1.15,
+    5.05
+   ]
+  },
+  {
+   "name": "Leg_BR_Lower",
+   "parent": "Leg_BR_Upper",
+   "head": [
+    5.95,
+    1.75,
+    5.4
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "parts": 0.4,
+  "open": 0.4,
+  "paint wood/metal": 18.7,
+  "paint": 21.8,
+  "rig": 22.1,
+  "uv": 26.5,
+  "bake BigLid_Normal_full.png": 153.6,
+  "bake BigLid_AO_full.png": 698.1,
+  "bake BigLid_Col_full.png": 974.4,
+  "bake BigLid_Rough_full.png": 1255.7,
+  "maps": 1256.8,
+  "export BigLid.fbx": 1257.1
+ },
+ "script": "art/blender/scripts/real/biglid.py (+ rlib.py, rdetail.py)",
+ "unweighted_verts": 0,
+ "texture": 1024,
+ "size_studs": [
+  13.09,
+  10.26,
+  11.0
+ ],
+ "lid_rest_open_deg": 20.0,
+ "hinge_fbx": [
+  0.0,
+  6.26,
+  6.47
+ ],
+ "home": "origin = bottom middle of the chest box (BigLidShape home), front -Z"
+}

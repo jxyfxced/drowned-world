@@ -1610,7 +1610,12 @@ local Config = {
 				Death = 81045436080406, Suck = 73435830507500 } },
 		OldToot = { Model = 97734142206390, Texture = 127767157121225, Rig = {}, Profile = "OldToot", Width = 18.9,
 			Glow = { "Stack" } },
-		BigLid = { Model = 80113548141883, Texture = 94023177225412, Rig = {}, Profile = "BigLid", Glow = { "Keyhole" } },
+		-- remake-bigLid: the pay-chest mimic from Blender (art/blender/scripts/real/biglid.py, ranim chest clips), drawn by
+		-- BigLid.client (Config.BIG_LID.Look). Old toy model (never drawn): 80113548141883 / 94023177225412.
+		BigLid = { Model = 129630083461602, Texture = 140480577463311, Rig = {}, Profile = "BigLid", Surface = "BigLid", Shadow = true,
+			Clips = { Idle = 78930740099100, Walk = 105016407581294, Attack = 134257178850219, Sweep = 114752343259768,
+				Hit = 93154598618599, Phase = 120097046492651, Roar = 91093645674047, Weak = 106893207459793,
+				Death = 82082503802962, Sleep = 103287040849580 } },
 		RunSpeed = 7, -- studs/s: faster than this = the Run gait (Walk from 0.6)
 		LookRange = 40, -- studs: it watches the nearest player this close
 	},
@@ -4360,7 +4365,13 @@ local Config = {
 		Bearing = 180, -- like ACT1_PLACES (docs/map.md §9 "Treasure wreck"): south, out past Seashell Apartments
 		Distance = 750, -- x MAP_SPREAD in BigLidService
 		Fallback = true, -- no TreasureWreck template (a test place): build a small code wreck deck so the fight still works
-		Rig = "BigLid", -- Shared.Rigs.CreatureParts key (its look)
+		Rig = "BigLid", -- Shared.Rigs.CreatureParts key (its look until the Blender model below has loaded)
+		-- remake-bigLid: the look = the rigged Blender pay chest (BLENDER_MODELS key; BigLid.client), built in the home
+		-- space at play size (Root bone = home point), lid built open LookRestOpen degrees; LookLidSign turns a "more
+		-- open" lid angle into the Lid bone's turn. nil (or not loaded yet) = the CreatureParts pieces.
+		Look = "BigLid" :: string?,
+		LookRestOpen = 20,
+		LookLidSign = -1,
 		Scale = 1.7, -- look size = CreatureParts size x Scale (about 12 tall with the lid up)
 		LidRest = 38, -- degrees the lid mesh was made open (shut = -LidRest)
 		WakeRange = 22, -- studs from a gold pile or the chest

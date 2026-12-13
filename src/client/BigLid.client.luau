@@ -7,6 +7,12 @@
 -- server's Move (Snap = lid winds up and lunges at the circle, Coins = leans back and spits, Slam = crouch, hop, land,
 -- Tongue = tongue out, then the sweep, Open = lid wide, tongue lolling, panting: hit the keyhole) and Mood between
 -- attacks (Peek, Burp coins, Sulk, Roar at a new phase). Wobbles when hit, dizzy stars when beaten.
+-- remake-bigLid: the look is the rigged Blender pay chest (Config.BIG_LID.Look = BLENDER_MODELS key; art/blender/
+-- scripts/real/biglid.py + ranim.py chest clips) welded to an anchor that rides the same pose: the lid (its jaw) is set
+-- every frame from the pose below (the Lid bone, after the Animator), the clips move the legs, the eyes on their stalks
+-- and the tongue per Move / Mood (crouch and spring on a Snap or Slam, the tongue lash, panting with the tongue over the
+-- front in the Open window, a flinch on every hit, legs giving way when beaten). Until that model has loaded (or if it
+-- never does), the old CreatureParts pieces below are drawn.
 -- Also: the red tell circles fill up; coins fly and bounce; a bonk sparks and clunks; the hose-style shove; the
 -- loot pop. Hit = V, the mobile Hit button (HudBus "BigLidHit" from MobileHud) or a click/tap on the keyhole.
 
@@ -22,6 +28,7 @@ local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local Audio = require(script.Parent:WaitForChild("Audio")) :: any
 local ItemPop = require(script.Parent:WaitForChild("ItemPop")) :: any
 local EdgeWarn = require(script.Parent:WaitForChild("EdgeWarn")) :: any
+local BlenderSkin = require(script.Parent:WaitForChild("BlenderSkin"))
 
 local C = Config.BIG_LID
 if not C.Enabled then
@@ -110,6 +117,16 @@ type Look = {
 	moveAt: number,
 	moodAt: number,
 	phase: number,
+	anchor: Part, -- the Blender skin rides on this (moved with the body pose)
+	skin: BlenderSkin.Skin?,
+	skinTry: number,
+	skinOffset: Vector3, -- the skin's box middle from its Root bone (the home point), template space
+	lidBone: Bone?,
+	bodyBone: Bone?,
+	keyOffset: CFrame, -- the keyhole from the Body bone (so it rides the clips too)
+	clipWant: string?,
+	clipEnded: boolean,
+	hitAt: number,
 }
 
 local looks: { [Model]: Look } = {}
@@ -144,6 +161,8 @@ local function makeLook(model: Model)
 		s.Transparency = 1
 		stars[i] = s
 	end
+	local anchor = plain(folder, "SkinAnchor", Vector3.one, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
+	anchor.Transparency = 1
 	folder.Parent = lookFolder
 	local key = model:FindFirstChild("Keyhole")
 	local look: Look = {
@@ -166,6 +185,16 @@ local function makeLook(model: Model)
 		moveAt = num(model, "MoveAt", 0),
 		moodAt = num(model, "MoodAt", 0),
 		phase = num(model, "Phase", 1),
+		anchor = anchor,
+		skin = nil,
+		skinTry = 0,
+		skinOffset = Vector3.zero,
+		lidBone = nil,
+		bodyBone = nil,
+		keyOffset = CFrame.new(),
+		clipWant = nil,
+		clipEnded = false,
+		hitAt = -10,
 	}
 	looks[model] = look
 	model.Destroying:Once(function()
@@ -275,6 +304,112 @@ local function stepCoins(t: number)
 				c.part:Destroy()
 				table.remove(coins, i)
 			end
+		end
+	end
+end
+
+-- The Blender chest (Config.BIG_LID.Look in BLENDER_MODELS): tried once a second until BlenderModels has loaded it.
+-- Built in the home space at play size: its Root bone is the home point (bottom middle of the chest box).
+local function trySkin(look: Look, now: number)
+	if look.skin or now < look.skinTry or not C.Look then
+		return
+	end
+	look.skinTry = now + 1
+	local models = ReplicatedStorage:FindFirstChild("BlenderModels")
+	local t = models and models:FindFirstChild(C.Look)
+	if not (t and t:IsA("Model")) then
+		return
+	end
+	local mid, size = t:GetBoundingBox()
+	local rootBone = t:FindFirstChild("Root", true)
+	local bodyT = t:FindFirstChild("Body", true)
+	if size.Y <= 0 or not (rootBone and rootBone:IsA("Bone")) or not (bodyT and bodyT:IsA("Bone")) then
+		return
+	end
+	local cf = look.anchor.CFrame
+	local skin = BlenderSkin.Attach(C.Look, look.anchor, cf, cf, size, nil)
+	if not skin then
+		return
+	end
+	look.skinOffset = mid.Position - rootBone.WorldPosition -- the template faces -Z, world-aligned like the home
+	look.keyOffset = bodyT.WorldCFrame:ToObjectSpace(CFrame.new(rootBone.WorldPosition) * CFrame.new(Shape.Keyhole))
+	local lb = skin.model:FindFirstChild("Lid", true)
+	local bb = skin.model:FindFirstChild("Body", true)
+	look.lidBone = if lb and lb:IsA("Bone") then lb else nil
+	look.bodyBone = if bb and bb:IsA("Bone") then bb else nil
+	if skin.clips then
+		for _, n in { "Weak", "Sleep" } do
+			local tr = skin.clips[n]
+			if tr then
+				tr.Looped = true
+			end
+		end
+	end
+	look.skin = skin
+	for _, part in { look.body, look.lid, look.tongue } do
+		part.Transparency = 1
+	end
+	for i, e in look.eyes do
+		e.Transparency = 1
+		look.pupils[i].Transparency = 1
+	end
+	look.clipWant = nil
+end
+
+-- Server state -> the skin's clip (ranim.py chest clips), timed so the strike in the clip lands with the server's.
+local function skinClip(look: Look, t: number, now: number)
+	local skin = look.skin
+	local clips = skin and skin.clips
+	if not (skin and clips) then
+		return
+	end
+	local m = look.model
+	local state = look.state
+	local move = str(m, "Move")
+	local mt = t - num(m, "MoveAt", 0)
+	local tell = math.max(0.3, num(m, "MoveTell", 1))
+	local mood = str(m, "Mood")
+	local md = t - num(m, "MoodAt", 0)
+	local want, speed, key = "Idle", 1, ""
+	if state == "Won" then
+		want = "Death"
+	elseif state ~= "Fight" then
+		want = if clips.Sleep then "Sleep" else "Idle" -- asleep: legs tucked under, sitting on the deck ("just a chest")
+	elseif now - look.hitAt < 0.45 then
+		want, key = "Hit", tostring(look.hitAt)
+	elseif move == "Snap" and mt < tell + C.Snap.Lunge + 0.3 then
+		want, speed = "Attack", 0.63 / (tell + 0.1) -- the spring (0.45..0.6 of 1.4 s) as the lid snaps
+	elseif move == "Slam" and mt < tell + 0.4 then
+		want, speed = "Attack", 0.63 / math.max(0.3, tell - 0.45) -- springs up as it hops
+	elseif move == "Tongue" and mt < tell + 0.7 then
+		want, speed = "Sweep", 0.63 / (tell + 0.17) -- the whip across as the sweep goes
+	elseif move == "Coins" and mt < tell + 0.3 then
+		want, speed = "Roar", 0.8 / tell
+	elseif move == "Open" then
+		want = "Weak"
+	elseif move == "Idle" and mood == "Roar" and md < 1.8 then
+		want = "Phase"
+	elseif move == "Idle" and mood == "Burp" and md < 0.9 then
+		want = "Hit"
+	elseif move == "Idle" and mood == "Sulk" and md < 3 then
+		want, speed = "Walk", 0.6
+	end
+	local tag = want .. key .. tostring(num(m, "MoveAt", 0))
+	if tag ~= look.clipWant then
+		local restart = look.clipWant == nil or string.sub(look.clipWant, 1, #want) ~= want or want == "Hit"
+			or want == "Attack" or want == "Sweep" or want == "Roar"
+		look.clipWant = tag
+		look.clipEnded = false
+		BlenderSkin.Play(skin, want, restart)
+		local tr = clips[want]
+		if tr then
+			tr:AdjustSpeed(speed)
+		end
+	elseif not look.clipEnded and want ~= "Death" then
+		local tr = clips[want]
+		if tr and not tr.Looped and tr.Length > 0 and not tr.IsPlaying then
+			look.clipEnded = true -- a one-shot ended while the server is still in that move: breathe on
+			BlenderSkin.Play(skin, "Idle", true)
 		end
 	end
 end
@@ -469,6 +604,17 @@ end
 local outParts: { BasePart } = {}
 local outCFs: { CFrame } = {}
 
+-- dizzy stars after the win
+local function placeStars(look: Look, bodyCF: CFrame, clock: number)
+	local dizzy = look.state == "Won" and serverNow() - look.stateAt < 14
+	for i, s in look.stars do
+		s.Transparency = if dizzy then 0 else 1
+		local a = clock * 3 + i * math.pi * 2 / 3
+		table.insert(outParts, s)
+		table.insert(outCFs, bodyCF * CFrame.new(math.cos(a) * 3.2, Shape.Height + 1.2 + math.sin(clock * 5 + i) * 0.3, math.sin(a) * 3.2) * CFrame.Angles(0, -a, 0))
+	end
+end
+
 local function place(look: Look, home: CFrame, t: number, clock: number, dt: number)
 	local m = look.model
 	-- state / move / mood / health changes
@@ -497,6 +643,7 @@ local function place(look: Look, home: CFrame, t: number, clock: number, dt: num
 	local hp = num(m, "Health", 0)
 	if hp < look.lastHp then
 		look.wobbleAt = t
+		look.hitAt = os.clock()
 	end
 	look.lastHp = hp
 	local phase = num(m, "Phase", 1)
@@ -514,6 +661,14 @@ local function place(look: Look, home: CFrame, t: number, clock: number, dt: num
 		* CFrame.new(p.shuffle + p.lunge.X, p.hop, p.lunge.Z)
 		* CFrame.Angles(0, look.yaw, 0)
 		* CFrame.Angles(math.rad(p.tilt), 0, math.rad(p.roll + wobble))
+	trySkin(look, clock)
+	if look.skin then
+		skinClip(look, t, clock)
+		table.insert(outParts, look.anchor)
+		table.insert(outCFs, bodyCF * CFrame.new(look.skinOffset))
+		placeStars(look, bodyCF, clock)
+		return
+	end
 	table.insert(outParts, look.body)
 	table.insert(outCFs, bodyCF * REST_BODY)
 	local open = look.lidAngle
@@ -541,14 +696,7 @@ local function place(look: Look, home: CFrame, t: number, clock: number, dt: num
 		table.insert(outParts, look.pupils[i])
 		table.insert(outCFs, eyeCF * CFrame.new(p.look * 0.3, 0, -0.5))
 	end
-	-- dizzy stars after the win
-	local dizzy = look.state == "Won" and t - look.stateAt < 14
-	for i, s in look.stars do
-		s.Transparency = if dizzy then 0 else 1
-		local a = clock * 3 + i * math.pi * 2 / 3
-		table.insert(outParts, s)
-		table.insert(outCFs, bodyCF * CFrame.new(math.cos(a) * 3.2, Shape.Height + 1.2 + math.sin(clock * 5 + i) * 0.3, math.sin(a) * 3.2) * CFrame.Angles(0, -a, 0))
-	end
+	placeStars(look, bodyCF, clock)
 	-- the server's keyhole rides along with the body here (the server keeps it at the rest pose)
 	local key = look.keyhole
 	if key and key.Parent then
@@ -606,6 +754,39 @@ RunService.RenderStepped:Connect(function(dt: number)
 	end
 	if #outParts > 0 then
 		workspace:BulkMoveTo(outParts, outCFs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end)
+
+-- After the Animator has posed the skin this frame: the lid (jaw) from the pose, and the keyhole rides the Body bone.
+local LID_SIGN = (C :: any).LookLidSign or -1
+local LID_REST = (C :: any).LookRestOpen or 20
+RunService.Heartbeat:Connect(function()
+	local cam = workspace.CurrentCamera
+	local camPos = if cam then cam.CFrame.Position else Vector3.zero
+	for model, look in looks do
+		local home = model:GetAttribute("Home")
+		if not look.skin or typeof(home) ~= "CFrame" or (home.Position - camPos).Magnitude > C.DrawRange then
+			continue
+		end
+		local lb = look.lidBone
+		if lb then
+			lb.Transform = CFrame.Angles(LID_SIGN * math.rad(look.lidAngle - LID_REST), 0, 0)
+		end
+		local key = look.keyhole
+		if not (key and key.Parent) then
+			local k = model:FindFirstChild("Keyhole") -- (streamed in after the look was made)
+			key = if k and k:IsA("BasePart") then k else nil
+			look.keyhole = key
+		end
+		local bb = look.bodyBone
+		if key and bb then
+			key.CFrame = bb.TransformedWorldCFrame * look.keyOffset
+			-- the server's keyhole light, softer on this screen: full strength it washes the wood chest out to pink
+			local light = key:FindFirstChildWhichIsA("PointLight")
+			if light and light.Range > 9 then
+				light.Range, light.Brightness = 9, 1.4
+			end
+		end
 	end
 end)
 

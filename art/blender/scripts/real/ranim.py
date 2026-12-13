@@ -60,7 +60,7 @@ def clear():
 def key_all(f):
     for b in pb:
         b.keyframe_insert("rotation_euler", frame=f)
-        if b.name == "Root":
+        if b.name == "Root" or (CHEST and b.name == "Tongue1"):
             b.keyframe_insert("location", frame=f)
 
 
@@ -486,6 +486,126 @@ def jelly_pose(clip, u):
         j_tents(lambda k, j, th: (0.1 * math.sin(k * 1.3 + j), 0.15 * math.sin(k * 0.9 - j * 0.8)))
 
 
+CHEST = "Lid" in HAS and "Eye_L" in HAS  # remake-bigLid: the pay-chest mimic (biglid.py). Big Lid.client sets the Lid
+# bone itself from the server's moves (it overrides whatever a clip keys on it), so the clips move the rest: the legs,
+# the eyes on their stalks, the tongue (Tongue1 also slides forward out of the mouth: its location is keyed) and a
+# small breathing rise. No body roll (the client rolls and tilts the whole chest).
+WY, WZ = Vector((0, 1, 0)), Vector((0, 0, 1))
+
+
+def c_leg(n, lift=0.0, swing=0.0, knee=0.0):
+    """lift = foot up / out, swing = foot forward, knee = the lower leg bends in (foot under)"""
+    sx = 1 if ("_FL_" in n + "_" or "_BL_" in n + "_") else -1
+    if n.endswith("Upper"):
+        qrot(n, WY, -sx * lift)
+        qrot(n, WZ, -sx * swing)
+    else:
+        qrot(n, WY, sx * knee)
+
+
+def c_legs(fn):
+    for n in LEGS:
+        k = n.split("_")[1]
+        lift, swing, knee = fn(k)
+        c_leg(n, lift, swing, knee)
+
+
+# Checked in the previews: the Lid and eye bones (exactly along -Y) open / look up with +X, the tongue bones (rising a
+# little) tip their ends DOWN with +X (Blender's roll-0 frame flips near -Y), so c_tongue turns by -curl.
+def c_eyes(x=0.0, z=0.0, cross=0.0):
+    rot("Eye_L", x=x, z=z + cross)
+    rot("Eye_R", x=x, z=z - cross)
+
+
+def c_lid(up):
+    rot("Lid", x=up)
+
+
+def c_tongue(out=0.0, curl=(0.0, 0.0, 0.0), side=(0.0, 0.0, 0.0)):
+    if "Tongue1" in HAS:
+        pb["Tongue1"].location = (0, out, 0)
+    for i in range(3):
+        rot("Tongue%d" % (i + 1), x=-curl[i], z=side[i])
+
+
+def c_root(up):
+    if "Root" in HAS:
+        pb["Root"].location = (0, up, 0)
+
+
+def chest_pose(clip, u):
+    w = 2 * math.pi * u
+    if clip == "Idle":
+        c_root(0.03 * math.sin(2 * w))
+        c_eyes(x=0.12 * math.sin(2 * w + 1.0), z=0.45 * math.sin(w + 0.5))
+        c_tongue(0.15 + 0.1 * math.sin(w), (0.05 * math.sin(2 * w), 0.08 * math.sin(2 * w - 0.8), 0.14 * math.sin(2 * w - 1.6)),
+                 (0.0, 0.08 * math.sin(w), 0.14 * math.sin(w - 0.7)))
+        tap = max(0.0, math.sin(min(1.0, max(0.0, (u - 0.55) / 0.2)) * math.pi))  # a front foot taps, impatient
+        c_legs(lambda k: (0.3 * tap if k == "FL" else 0.02 * math.sin(w + len(k)), 0.0, -0.3 * tap if k == "FL" else 0.0))
+    elif clip == "Walk":
+        c_root(0.12 * abs(math.sin(2 * w)))
+        c_legs(lambda k: (0.4 * max(0.0, math.sin(w + (0 if k in ("FL", "BR") else math.pi))),
+                          0.32 * math.cos(w + (0 if k in ("FL", "BR") else math.pi)),
+                          -0.25 * max(0.0, math.sin(w + (0 if k in ("FL", "BR") else math.pi)))))
+        c_eyes(x=0.06 * math.sin(2 * w), z=0.1 * math.sin(w))
+        c_tongue(0.2, (0.1 * math.sin(2 * w), 0.15 * math.sin(2 * w - 1), 0.2 * math.sin(2 * w - 2)))
+    elif clip in ("Attack", "Sweep"):
+        wind = min(1.0, u / 0.45)
+        strike = max(0.0, min(1.0, (u - 0.45) / 0.15))
+        rec = max(0.0, (u - 0.6) / 0.4)
+        if clip == "Attack":  # crouch, then spring at the target
+            a = (wind - strike * 1.6) * (1 - rec)
+            c_root(-0.35 * a)
+            c_legs(lambda k: (0.3 * a, (0.15 if k[0] == "B" else -0.1) * a, -0.3 * a))
+            c_eyes(x=-0.25 * wind * (1 - rec))
+            c_tongue(0.1, (0.35 * wind * (1 - strike), 0.3 * wind * (1 - strike), 0.3 * wind * (1 - strike)))
+        else:  # the tongue lash: out, wind to one side, whip across
+            s = (wind - strike * 2) * (1 - rec)
+            out = 2.4 * min(1.0, u / 0.3) * (1 - rec)
+            c_tongue(out, (0.6 * min(1.0, u / 0.3) * (1 - rec), -0.1, -0.3), (0.8 * s, 0.35 * s, 0.3 * s))
+            c_eyes(z=0.35 * s)
+            c_legs(lambda k: (0.12 * wind * (1 - rec), 0.0, 0.0))
+    elif clip == "Hit":
+        k = math.sin(min(1.0, u / 0.3) * math.pi) * (1 - u)
+        c_root(0.15 * k)
+        c_eyes(x=0.35 * k, cross=0.2 * k)
+        c_tongue(0.0, (0.45 * k, 0.2 * k, 0.1 * k))
+        c_legs(lambda kk: (0.25 * k, 0.0, -0.2 * k))
+    elif clip in ("Roar", "Phase"):
+        a = min(1.0, u / 0.25) * (1 - max(0.0, (u - 0.8) / 0.2))
+        big = 1.3 if clip == "Phase" else 1.0
+        c_lid(1.1 * a)  # (the client sets the lid in game; this is for the renders)
+        c_root(big * 0.25 * a * abs(math.sin(u * 18)))
+        c_tongue(1.8 * a * big, (0.6 * a, 0.25 * a * math.sin(u * 30), -0.3 * a),
+                 (0.0, 0.5 * a * math.sin(u * 40), 0.6 * a * math.sin(u * 40 - 1)))
+        c_eyes(x=0.25 * a, z=0.2 * a * math.sin(u * 50))
+        c_legs(lambda k: (0.35 * a * max(0.0, math.sin(u * 24 + (0 if k in ("FL", "BR") else math.pi))), 0.0, -0.2 * a))
+    elif clip == "Weak":  # out of breath, tongue hanging over the front, eyes going round
+        pant = math.sin(4 * w)
+        c_root(-0.15 + 0.04 * pant)
+        c_tongue(2.9 + 0.08 * pant, (0.68, 0.05 * pant, -1.35 + 0.08 * pant), (0.0, 0.06 * math.sin(w), 0.1 * math.sin(w)))
+        c_eyes(x=0.25 * math.sin(2 * w), z=0.25 * math.cos(2 * w), cross=0.15)
+        c_legs(lambda k: (0.15 + 0.03 * math.sin(u * 60 + len(k)), 0.0, -0.1))
+    elif clip == "Death":  # legs give way, it sinks, tongue lolls out, eyes droop
+        st = min(1.0, u / 0.4)
+        fall = smooth3((u - 0.3) / 0.45)
+        c_lid(0.7 * fall)
+        c_root(-0.75 * fall)
+        c_legs(lambda k: (0.55 * fall + 0.1 * math.sin(st * 12) * (1 - fall), 0.0, 0.25 * fall))
+        c_tongue(2.4 * fall, (0.6 * fall, 0.05 * fall, -1.3 * fall), (0.0, 0.2 * fall, 0.2 * fall))
+        c_eyes(x=-0.45 * fall, cross=0.3 * fall)
+    elif clip == "Sleep":  # "just a chest": sunk onto the deck, legs folded down under it, eyes shut away
+        c_root(-0.85 + 0.01 * math.sin(w))
+        c_legs(lambda k: (-0.95, 0.15 if k[0] == "F" else -0.15, 1.1))  # tucked down under the deck line
+        c_tongue(0.0)
+        c_lid(-0.34)
+    elif clip == "Showcase":
+        c_lid(0.75)
+        c_tongue(2.0, (0.6, -0.1, -0.9), (0.0, 0.2, 0.25))
+        c_eyes(x=-0.1, z=0.35)
+        c_legs(lambda k: (0.35, -0.2, -0.35) if k == "FL" else (0.0, 0.0, 0.0))
+
+
 def smooth3(x):
     x = min(1.0, max(0.0, x))
     return x * x * (3 - 2 * x)
@@ -564,6 +684,11 @@ def pose(clip, t, T):
         return
     if JELLY:
         jelly_pose(clip, t / T)
+        return
+    if CHEST:
+        chest_pose(clip, t / T)
+        if clip not in ("Showcase", "Sleep"):
+            life(clip, t / T)
         return
     if FISH:
         fish_pose(clip, t / T)
@@ -723,6 +848,8 @@ CLIPS = {"Idle": (3.0, True), "Walk": (1.2, True), "Attack": (1.4, False), "Swee
          "Phase": (2.0, False), "Roar": (1.6, False), "Weak": (3.0, True), "Death": (2.4, False)}
 if JELLY:
     CLIPS["Suck"] = (1.0, True)
+if CHEST:
+    CLIPS["Sleep"] = (2.0, True)
 if FISH:
     CLIPS["Walk"] = (1.0, True)
     CLIPS["Thrash"] = (0.8, True)
@@ -829,8 +956,10 @@ if MODE == "showcase":  # v2 renders: <name>_pose.png (living pose) and <name>_m
           or arm.pose.bones.get("Claw_R_Pincer") or arm.pose.bones[0])  # the crab: a close-up of its claw
     c = arm.matrix_world @ hb.head
     size = max(hi - lo)
+    if CHEST:  # the jaw bone's head is the hinge at the back: aim at the open mouth instead
+        c = arm.matrix_world @ Vector((0, -1.6, 7.2))
     rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c + Vector((0, -0.04 * size, 0.02 * size))),
-                 size * (0.42 if FISH else 0.5 if JELLY else 0.55), direction=(-0.45, -0.86, -0.1) if FISH else (-0.2, -0.62, -0.76) if JELLY else (-0.3, -0.92, 0.25), size=900)
+                 size * (0.42 if FISH else 0.5 if JELLY else 0.55), direction=(-0.45, -0.86, -0.1) if FISH else (-0.25, -0.8, 0.55) if CHEST else (-0.2, -0.62, -0.76) if JELLY else (-0.3, -0.92, 0.25), size=900)
     sys.exit(0)
 if MODE == "preview":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

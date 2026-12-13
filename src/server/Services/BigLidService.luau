@@ -712,6 +712,8 @@ local function build(raft: Model): Lid?
 
 	local model = Instance.new("Model")
 	model.Name = "BigLid"
+	-- body + keyhole stream in together, so the client always has both ("Big Lid's model sometimes wasn't drawn")
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	-- The invisible chest box: it blocks you (walk round it), takes clicks; the look is drawn by BigLid.client.
 	local body = part(model, "Body", Shape.BodySize, home * CFrame.new(Shape.BodyCentre), Color3.fromRGB(150, 100, 60))
 	body.Transparency = 1
