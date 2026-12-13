@@ -130,9 +130,19 @@ class Builder:
         self.name = name
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new("UVMap")
+        self.cache = {}
 
-    def face(self, pts, uvs, flip=False):
-        vs = [self.bm.verts.new(p) for p in pts]
+    def vert(self, p, share):
+        if not share:
+            return self.bm.verts.new(p)
+        k = (round(p[0], 4), round(p[1], 4), round(p[2], 4))
+        v = self.cache.get(k)
+        if v is None:
+            v = self.cache[k] = self.bm.verts.new(p)
+        return v
+
+    def face(self, pts, uvs, flip=False, share=False):
+        vs = [self.vert(p, share) for p in pts]
         if flip:
             vs, uvs = vs[::-1], uvs[::-1]
         f = self.bm.faces.new(vs)
@@ -206,7 +216,7 @@ def pick_rect(rng, rect, size):
 # ======================================================================================================== PALM
 pc = Canvas(7)
 rng = pc.rng
-G1 = srgb((58, 132, 44)); G2 = srgb((92, 160, 52)); G3 = srgb((128, 178, 62))
+G1 = srgb((68, 150, 50)); G2 = srgb((106, 178, 58)); G3 = srgb((150, 198, 70))
 YEL = srgb((178, 160, 70)); DEAD = srgb((150, 112, 66)); DEAD2 = srgb((118, 86, 52))
 RACHIS = srgb((176, 168, 92))
 COLW = 136
@@ -260,7 +270,7 @@ pc.h[:, BX0:BX1] = 0.55 * groove + 0.15 * fib
 # crownshaft / coconut swatch: x 816..840 (green-brown gradient, top rows green crownshaft, lower rows coconut)
 cx0, cx1 = 816, 840
 pc.col[:512, cx0:cx1] = srgb((122, 150, 70)) * (0.9 + 0.1 * rng.random((512, cx1 - cx0, 1)))
-pc.col[512:, cx0:cx1] = mix(srgb((160, 130, 50)), srgb((96, 120, 46)), np.linspace(0, 1, 512)[:, None])[:, None, :] * (0.92 + 0.12 * rng.random((512, cx1 - cx0, 1)))
+pc.col[512:, cx0:cx1] = mix(srgb((160, 130, 50)), srgb((96, 120, 46)), np.linspace(0, 1, 512))[:, None, :] * (0.92 + 0.12 * rng.random((512, cx1 - cx0, 1)))
 pc.alpha[:, cx0:cx1] = 1
 pc.alpha[:2] = 0
 pc.save(os.path.join(OUT, "Palm"))
@@ -299,8 +309,8 @@ trunk = bt.finish()
 
 bl = Builder("PalmLeaves")
 fronds = []
-for k in range(10):  # green fronds: up, out and arching down
-    a = 2 * math.pi * k / 10 + rng.uniform(-0.18, 0.18)
+for k in range(14):  # green fronds: up, out and arching down
+    a = 2 * math.pi * k / 14 + rng.uniform(-0.15, 0.15)
     a = a + 0.35 * math.sin(a)  # storm-swept: fronds crowd a little toward +X (downwind)
     e = math.radians(rng.uniform(18, 52) if k % 2 == 0 else rng.uniform(-2, 26))
     fronds.append(dict(a=a, e=e, L=rng.uniform(8.2, 10.0), droop=rng.uniform(0.55, 0.85), col=k % 4, W=rng.uniform(1.55, 1.85), twist=rng.uniform(-0.25, 0.25)))
@@ -382,19 +392,20 @@ tick("palm done")
 # ========================================================================================================= OAK
 oc = Canvas(11)
 rng = oc.rng
-OG1 = srgb((46, 104, 40)); OG2 = srgb((70, 132, 48)); OG3 = srgb((104, 156, 60)); ODK = srgb((30, 66, 30))
+OG1 = srgb((56, 122, 44)); OG2 = srgb((84, 152, 52)); OG3 = srgb((134, 184, 66)); ODK = srgb((34, 76, 32))
 # A: outer leaf shell (0..512, 0..512): dense small glossy leaves, ~70 % cover
-for _ in range(5200):
-    c = mix(OG1, OG3, rng.uniform(0, 1) ** 1.4) * rng.uniform(0.85, 1.12)
+for _ in range(2600):
     p = (rng.uniform(4, 508), rng.uniform(4, 508))
-    oc.leaf(p, rng.uniform(0, 2 * math.pi), rng.uniform(14, 22), rng.uniform(4.5, 6.5), np.clip(c, 0, 1), shape=0.8, rib=-0.1, clip=(0, 0, 512, 512))
+    lit = 0.5 + 0.5 * math.sin(p[0] * 0.031) * math.cos(p[1] * 0.027)  # sunlit and shaded leaf clusters
+    c = mix(OG1, OG3, np.clip(rng.uniform(0, 0.7) + 0.45 * lit - 0.15, 0, 1)) * rng.uniform(0.88, 1.12)
+    oc.leaf(p, rng.uniform(0, 2 * math.pi), rng.uniform(22, 32), rng.uniform(7, 9.5), np.clip(c, 0, 1), shape=0.8, rib=-0.1, clip=(0, 0, 512, 512))
 holes = rng.random((512, 512))
 # B: inner shell (512..1024, 0..512): dark, fully covered
 oc.col[0:512, 512:1024] = ODK
 oc.alpha[0:512, 512:1024] = 1
-for _ in range(4200):
+for _ in range(2400):
     c = mix(ODK, OG1, rng.uniform(0, 1)) * rng.uniform(0.8, 1.1)
-    oc.leaf((rng.uniform(516, 1020), rng.uniform(4, 508)), rng.uniform(0, 2 * math.pi), rng.uniform(14, 20), rng.uniform(4.5, 6), np.clip(c, 0, 1), shape=0.8, rib=-0.08, clip=(512, 0, 1024, 512))
+    oc.leaf((rng.uniform(516, 1020), rng.uniform(4, 508)), rng.uniform(0, 2 * math.pi), rng.uniform(22, 30), rng.uniform(7, 9), np.clip(c, 0, 1), shape=0.8, rib=-0.08, clip=(512, 0, 1024, 512))
 oc.alpha[0:512, 512:1024] = 1
 # C: leaf sprays (0..512, 512..768): 4 sprites 128 x 256, twig up the middle from the bottom
 BRN = srgb((92, 70, 50))
@@ -406,13 +417,13 @@ for sp in range(4):
         stem.append((x0 + 64 + rng.uniform(-14, 14), 762 - k * 38))
     for p0, p1 in zip(stem[:-1], stem[1:]):
         oc.line(p0, p1, 2.0, BRN)
-    for k in range(70):
+    for k in range(60):
         j = rng.integers(0, len(stem) - 1)
         t = rng.uniform(0, 1)
         p = (stem[j][0] * (1 - t) + stem[j + 1][0] * t, stem[j][1] * (1 - t) + stem[j + 1][1] * t)
         ang = math.radians(rng.uniform(-170, -10))
         c = np.clip(mix(OG1, OG3, rng.uniform(0, 1)) * rng.uniform(0.85, 1.12), 0, 1)
-        oc.leaf(p, ang, rng.uniform(16, 26), rng.uniform(5, 7), c, shape=0.8, rib=-0.1, clip=clip)
+        oc.leaf(p, ang, rng.uniform(20, 30), rng.uniform(7, 9), c, shape=0.8, rib=-0.1, clip=clip)
 # D: bark (512..768, 512..1024): deep furrowed dark grey-brown
 BX0, BX1, BY0, BY1 = 512, 768, 512, 1024
 yy, xx = np.mgrid[BY0:BY1, BX0:BX1] + 0.5
@@ -493,34 +504,38 @@ def ico(center, r, sub, flat, seed):
 
 # inner shells (opaque, in the trunk mesh: dark leafy core that writes depth)
 for ci, (c, r) in enumerate(clumps):
-    for tri in ico(c, r * 0.82, 1, 0.68, ci):
+    for tri in ico(c, r * 0.82, 2, 0.68, ci):
         ox, oy = pick_rect(rng, (512, 0, 1024, 512), 150)
         uvs = [px_uv(ox + 10, oy + 140), px_uv(ox + 140, oy + 140), px_uv(ox + 75, oy + 10)]
-        bt.face(tri, uvs)
+        bt.face(tri, uvs, share=True)
 trunk = bt.finish()
 
 bl = Builder("OakLeaves")
 order = sorted(range(len(clumps)), key=lambda i: -clumps[i][0].z)  # top clumps first
 for ci in order:
     c, r = clumps[ci]
-    for tri in ico(c, r, 1, 0.72, ci + 50):
+    for tri in ico(c, r, 2, 0.72, ci + 50):
         ox, oy = pick_rect(rng, (0, 0, 512, 512), 190)
         uvs = [px_uv(ox + 10, oy + 180), px_uv(ox + 180, oy + 180), px_uv(ox + 95, oy + 10)]
-        bl.face(tri, uvs)
+        bl.face(tri, uvs, share=True)
 # leaf sprays sticking out of each clump's silhouette (double-sided)
 for ci in order:
     c, r = clumps[ci]
-    for k in range(5):
+    for k in range(8):
         th = rng.uniform(0, 2 * math.pi)
-        ph = rng.uniform(-0.35, 0.9)
-        d = Vector((math.cos(th) * math.cos(ph), math.sin(th) * math.cos(ph), math.sin(ph) * 0.7)).normalized()
-        base = c + Vector((d.x * r * 0.75, d.y * r * 0.75, d.z * r * 0.55))
+        ph = rng.uniform(-0.45, 1.1)
+        d = Vector((math.cos(th) * math.cos(ph), math.sin(th) * math.cos(ph), math.sin(ph))).normalized()
         sd = d.cross(Vector((0, 0, 1)))
         if sd.length < 0.1:
             sd = Vector((1, 0, 0))
         sd.normalize()
-        L, W = r * 0.95, r * 0.55
-        tip = base + d * L
+        tv = sd.cross(d).normalized()  # up along the surface: the card faces outward (normal ~ d)
+        if tv.z < 0:
+            tv = -tv
+        tv = (tv + d * 0.45).normalized()  # leaning out of the clump a little
+        L, W = r * 1.0, r * 0.75
+        base = c + Vector((d.x * r * 0.62, d.y * r * 0.62, d.z * r * 0.48)) - tv * L * 0.25
+        tip = base + tv * L
         sp = rng.integers(0, 4)
         x0 = sp * 128
         q = [base - sd * W / 2, base + sd * W / 2, tip + sd * W / 2, tip - sd * W / 2]
