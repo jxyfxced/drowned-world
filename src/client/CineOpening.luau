@@ -863,7 +863,9 @@ local function build(c: any)
 		if me then
 			K.play(me, "Idle", true)
 		end
-		CineSound.Music(0.35, 1.2)
+		-- the jingle warbles and dies into silence (CINE_OPENING.Music.Warble)
+		CineSound.Warble(CFG.Music.Warble or 0.8, 1.1)
+		CineSound.Music(0, 1.6)
 		CineSound.Play("Rumble", 0.55, 0.8)
 		local t0 = os.clock()
 		task.spawn(function()

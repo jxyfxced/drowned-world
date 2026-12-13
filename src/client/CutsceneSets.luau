@@ -1614,6 +1614,8 @@ builders.Raft = function(c)
 			r.CFrame = CFrame.lookAt(p, p + look) * (if lying then LIE else CFrame.identity)
 		end
 	end
+	-- the throw starts with the title card (the shot before the last); the radio call before it can be any number of shots
+	local throwAt = mark(c, math.max(1, #c.marks - 1))
 	local phase = "Lying" -- Lying (on the deck) -> Carried (in the rescuer's arms) -> Flying -> Landed
 	local driverAt = V(-0.8, 1.5, 3.8)
 	local conn: RBXScriptConnection
@@ -1638,7 +1640,7 @@ builders.Raft = function(c)
 	end)
 	TweenService:Create(pos, TweenInfo.new(math.max(mark(c, 2) - 0.3, 1), Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = CFrame.lookAt(stop, stop + fwd) }):Play()
 	-- Shot 2: the rescuer walks back, lifts you, swings and throws you over onto your raft.
-	after(c, mark(c, 2), function()
+	after(c, throwAt, function()
 		local d0 = driverAt
 		local walkTo = V(1.4, 1.5, 3.2)
 		local t0 = os.clock()
@@ -1653,7 +1655,7 @@ builders.Raft = function(c)
 				w:Disconnect()
 			end
 		end)
-		after(c, mark(c, 2) + 0.9, function()
+		after(c, throwAt + 0.9, function()
 			phase = "Carried"
 			limp(me) -- out cold: arms and head hang over his arms
 			if driver then
@@ -1662,7 +1664,7 @@ builders.Raft = function(c)
 			CineSound.Play("Cloth", 0.7)
 			CineSound.Play("Drips", 0.5)
 		end)
-		after(c, mark(c, 2) + 1.9, function()
+		after(c, throwAt + 1.9, function()
 			if driver then
 				play(driver, "Throw", false, 1.2)
 				local head = driver:FindFirstChild("Head")
@@ -1672,7 +1674,7 @@ builders.Raft = function(c)
 			end
 			CineSound.Loop("Engine", 0.3, 0.6)
 		end)
-		after(c, mark(c, 2) + 2.2, function()
+		after(c, throwAt + 2.2, function()
 			phase = "Flying"
 			local mr = me and me:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if not mr then
@@ -1769,7 +1771,7 @@ builders.Raft = function(c)
 		end)
 	end)
 	-- The boat heads back to the Dock.
-	after(c, mark(c, 2) + 3.6, function()
+	after(c, throwAt + 3.6, function()
 		TweenService:Create(pos, TweenInfo.new(6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Value = CFrame.lookAt(stop + fwd * 160, stop + fwd * 161) }):Play()
 	end)
 end

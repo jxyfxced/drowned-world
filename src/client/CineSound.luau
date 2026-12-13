@@ -216,12 +216,21 @@ function CineSound.Music(level: number, fade: number?, track: string?)
 		return
 	end
 	if track and m.SoundId ~= track then
+		m.PlaybackSpeed = 1
 		m.SoundId = track
 		m.TimePosition = 0
 		m.Volume = 0
 		m:Play()
 	end
 	TweenService:Create(m, TweenInfo.new(fade or 1), { Volume = Config.CUTSCENE_MUSIC_VOLUME * level }):Play()
+end
+
+-- The tune sags like a music box running down (the ice cream truck jingle when the ground starts to shake).
+function CineSound.Warble(speed: number, fade: number)
+	local m = music()
+	if m then
+		TweenService:Create(m, TweenInfo.new(fade, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { PlaybackSpeed = speed }):Play()
+	end
 end
 
 -- Recorded voice lines (Config.CINEMA.Voice, ElevenLabs takes): their own path, a touch of the same place reverb,
@@ -310,6 +319,10 @@ end
 function CineSound.End(fade: number?)
 	active = math.max(active - 1, 0)
 	CineSound.StopAll(fade)
+	local m = music()
+	if m then
+		m.PlaybackSpeed = 1 -- a skip mid-warble must not leave the next cutscene's music slow
+	end
 end
 
 return CineSound

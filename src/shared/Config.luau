@@ -2983,20 +2983,20 @@ local Config = {
 		-- name alone would pick the wrong one (Mom at home is not Mom on the radio); SayAt = seconds into the shot.
 		{ Set = "Flood", SetCam = true, Offset = Vector3.new(0, 500, 0), Face = Vector3.new(0, 0, -1), Shots = {
 			{ Id = "Open", T = 3.5 }, -- crane down over the beach into the low gold sun; gulls, surf, kids, piano
-			{ Id = "Walk", T = 4, Line = "mo_hi", Speaker = "Mo", Text = "Hey, kiddo! Tell your mama: peach is back!", Say = "Hey, kiddo! Tell your mama the peach is back!", SayAt = 0.7 }, -- your eyes: walking home
-			{ Id = "Mom", T = 3.2, Line = "mom_dinner", Speaker = "Mom", Cast = "MomHome", Text = "Supper's ready, sweetie! Come on home!", SayAt = 0.5 }, -- long lens on the porch
-			{ Id = "Ripple", T = 2.5 }, -- the lemonade shivers; focus pulls to the rig as it bursts
-			{ Id = "Quake", T = 3 }, -- your eyes: the ground lurches, hands up, a grunt
-			{ Id = "Phone", T = 3.6, Line = "phone_alert", Speaker = "Phone", Cast = "Alert", Text = "Tsunami warning. Move to high ground now.", Say = "Emergency alert. Tsunami warning. Move to high ground now.", SayAt = 0.3 },
-			{ Id = "Recede", T = 4, Line = "joe_run", Speaker = "Grandpa Joe", Text = "Water's pullin' back... that ain't right. RUN!", SayAt = 0.6 }, -- music cuts out
+			{ Id = "Walk", T = 5, Line = "mo_hi", Speaker = "Mo", Text = "Peach is back. Don't tell your mama.", Say = "There's my favorite customer. ...Peach is back. Don't tell your mama I gave you extra.", SayAt = 0.4 }, -- your eyes: walking home past Mo's ice cream truck
+			{ Id = "Mom", T = 3, Line = "mom_dinner", Speaker = "Mom", Cast = "MomHome", Text = "Hey, slowpoke! Supper's gettin' cold!", SayAt = 0.5 }, -- long lens on the porch, she dries a plate
+			{ Id = "Ripple", T = 2.5 }, -- the glass shivers, the truck jingle warbles, silence; the rig light blinks
+			{ Id = "Quake", T = 3 }, -- your eyes: the ground lurches, hands up, a grunt (you_quake_grunt)
+			{ Id = "Phone", T = 3.8, Line = "phone_alert", Speaker = "Phone", Cast = "Alert", Text = "Tsunami warning. Move to high ground. Now.", Say = "Emergency alert. Tsunami warning. Move to high ground. Now.", SayAt = 0.3 },
+			{ Id = "Recede", T = 4, Line = "joe_run", Speaker = "Grandpa Joe", Text = "That ain't right... Kid! RUN!", Say = "Lord. That ain't right. ... Kid! RUN!", SayAt = 0.7 }, -- music cuts out before his line
 			{ Id = "Turn", T = 2, Line = "you_mom", Speaker = "You", Text = "Mom?!", SayAt = 0.7 }, -- close on your face
-			{ Id = "Run", T = 4, Line = "mom_run", Speaker = "Mom", Cast = "MomHome", Text = "Don't look back, baby! Run to me!", SayAt = 1.4 }, -- your eyes: sprinting
+			{ Id = "Run", T = 4, Line = "mom_run", Speaker = "Mom", Cast = "MomHome", Text = "Baby! Don't look back! Don't-", SayAt = 1.6 }, -- your eyes: sprinting; she runs barefoot toward you
 			{ Id = "Back", T = 2.5 }, -- your eyes: a look back over your shoulder at the wall of water
-			{ Id = "Gate", T = 2.8, Line = "mom_hand", Speaker = "Mom", Cast = "MomHome", Text = "Grab my hand! I got you!", Say = "Grab my hand! I got you, I got you!", SayAt = 0.3 },
+			{ Id = "Gate", T = 2.6, Line = "mom_hand", Speaker = "Mom", Cast = "MomHome", Text = "Take my hand! I got you, I got y-", SayAt = 0.3 }, -- cut off by the wave
 			{ Id = "Reach", T = 1.8 }, -- your eyes: your hand, hers, the wave's shadow
-			{ Id = "Hit", T = 2.2 }, -- slow motion: the wave comes down between you
-			{ Id = "Under", T = 3 }, -- your eyes: under water, tumbling, muffled
-			{ Id = "Surface", T = 3.5, Line = "mom_goback", Speaker = "Mom", Cast = "MomHome", Text = "Turn around! My {child}'s still out there!", Say = "Turn around! Please! My {child}'s still out there!", SayAt = 0.6 },
+			{ Id = "Hit", T = 2.2 }, -- slow motion: the wave comes down between you; muffled roar, a thump
+			{ Id = "Under", T = 3 }, -- your eyes: under water, tumbling, bubbles; you_surface_gasp as you come up
+			{ Id = "Surface", T = 3.5, Line = "mom_goback", Speaker = "Mom", Cast = "MomHome", Text = "Turn around! My {child}'s out there!", Say = "No- NO! Turn around! My {child}'s out there!", SayAt = 0.6 }, -- far away, fighting the lifeguard
 			{ Id = "Drift", T = 3 }, -- crane up in the rain: her boat one way, you on a door the other
 		} },
 		{ Set = "Black", Shots = { { T = 2, Text = "One year later", Silent = true } } }, -- a title card, not a voice
@@ -3004,13 +3004,19 @@ local Config = {
 		-- is clear); you walk over a plank to your spot; title; then the camera lands behind you.
 		{ Set = "Raft", Shots = {
 			-- Mom on the Last City radio: the big why (docs/story.md "Mom's story"; brother A 2026-12-12 "Mix 1 and 2")
-			{ T = 6.5, Fov = 60, Line = "mom_radio", Speaker = "Mom · Last City radio", Text = "Baby, it's Mom. Last boats leave day 100.", Say = "Baby, it's Mom. If you hear this... the last boats leave in a hundred days. I'll wait. Just come east.",
+			{ T = 5, Fov = 60, Line = "mom_radio", Speaker = "Mom · radio", Text = "I still have your blue blanket.",
+				Say = "It's me again. Day three hundred sixty-five. I know you're out there. I still have your blue blanket. ... They say the last boats go in a hundred days. I'm not getting on without you. Just come east, okay? ... Come east.",
 				Cam = { Vector3.new(-30, 42, 70), Vector3.new(-20, 30, 52), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
+			-- the same call goes on (one take; these two only change the caption, the camera keeps drifting in)
+			{ T = 4.5, Fov = 60, Speaker = "Mom · radio", Text = "Last boats go in a hundred days.", Silent = true,
+				Cam = { Vector3.new(-20, 30, 52), Vector3.new(-14, 22, 40), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
+			{ T = 4, Fov = 60, Speaker = "Mom · radio", Text = "Just come east, okay?", Silent = true,
+				Cam = { Vector3.new(-14, 22, 40), Vector3.new(-9, 16, 30), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
 			-- the rescuer tosses you (out cold) onto your raft (CutsceneSets builders.Raft); then the black "Survive" card
 			-- (IntroGoals) and the wake-up (WakeBlink)
 			-- the rescuer is Captain Lou (brother A 2026-12-11: "better personalized actors, a part of the story"): the
 			-- shrimper who stayed afloat; you meet him again later at his swap boat.
-			{ T = 5.5, Fov = 55, Line = "lou_raft", Speaker = "Captain Lou", Text = "Raft's yours, kid. Go get her.", Say = "Heard your mama on the radio. Raft's yours, kid. Go get her.",
+			{ T = 5.5, Fov = 55, Line = "lou_raft", Speaker = "Captain Lou", Text = "She's been callin' every night, kid.", Say = "Ah, shoot, Lou. ... She's been callin' every night, kid. Somebody oughta answer.",
 				Cam = { Vector3.new(14, 20, 34), Vector3.new(9, 13, 24), Vector3.new(0, 1, 0) } },
 		} },
 	},
@@ -3041,7 +3047,7 @@ local Config = {
 		Handheld = { Calm = 0.15, Tense = 0.45, Danger = 1 }, -- camera-operator sway strength per mood (1 = running from a wave)
 		SlowMo = 0.25, -- speed of the world while the wave comes down (Hit shot)
 		WalkSpeed = 5, RunSpeed = 13, -- studs per second you move through the shots
-		Music = { Calm = 0.5, Swell = 0.6, Sad = "rbxassetid://9045879216", SadVolume = 0.5 }, -- "Yet the Sun Rose (30c)", APM: strings after the wave
+		Music = { Calm = 0.5, Swell = 0.6, Warble = 0.8, Sad = "rbxassetid://9045879216", SadVolume = 0.5 }, -- "Yet the Sun Rose (30c)", APM: strings after the wave
 		BusVolume = 1, DuckUnderLine = 0.55, -- the film's sounds dip to this share while someone speaks
 		UnderCutoff = 650, -- Hz: under water everything above this is muffled (AudioFilter low-pass)
 		-- The place's air (CineSound.Space): reverb decay (s) and wet level (dB) so sounds sit in the shot's space.

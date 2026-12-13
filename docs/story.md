@@ -335,18 +335,18 @@ first person views ... breathe, grunts, clothing, water ... with dialogue").** N
 do and the few things they say (each line ≤ 8 words; script and recorded takes: `docs/voice-lines-opening.md`). Shots
 1–8b below are replaced by the `Flood` set (`src/client/CineOpening.luau`, times in `Config.STORY_OPENING`):
 Open (crane down over the beach into gold sunset light, onto you at the corner; sound before picture) → Walk (your
-eyes: walking home, head bob, your hands; Mo waves "Hey, kiddo! Tell your mama the peach is back!") → Mom (long lens over your
-shoulder: Mom on the porch far up the street, "Supper's ready, sweetie! Come on home!") → Ripple (a lemonade glass
+eyes: walking home, head bob, your hands; Mo waves "There's my favorite customer. ...Peach is back. Don't tell your mama I gave you extra.") → Mom (long lens over your
+shoulder: Mom on the porch far up the street, "Hey, slowpoke! Supper's gettin' cold!") → Ripple (a lemonade glass
 shivers; focus pulls to the rig as its flare bursts) → Quake (your eyes: the ground lurches, you stumble, hands up;
-balloons fly; car alarm) → Phone (your eyes: the red alert in your hand, "Emergency alert. Tsunami warning. Move to high ground now.") →
-Recede (over Grandpa Joe's shoulder: the sea draws back off the sand; music stops dead; "Water's pullin' back... that ain't right. RUN!")
+balloons fly; car alarm) → Phone (your eyes: the red alert in your hand, "Emergency alert. Tsunami warning. Move to high ground. Now.") →
+Recede (over Grandpa Joe's shoulder: the sea draws back off the sand; music stops dead; "...Lord. That ain't right. ... Kid! RUN!")
 → Turn (close on your face: "Mom?!") → Run (your eyes: sprinting home, breath, feet, backpack; Coach Dale shoves Max
-clear of the rolling pickup; Mom: "Don't look back, baby! Run to me!") → Back (you look back: the wall of water) → Gate (from behind Mom:
-you run for her gate, "Grab my hand! I got you, I got you!") → Reach (your eyes: your hand reaches for hers; the wave's shadow falls) → Hit
+clear of the rolling pickup; Mom, cut off: "Baby! Don't look back! Don't—") → Back (you look back: the wall of water) → Gate (from behind Mom:
+you run for her gate, "Take my hand! I got you, I got y—") → Reach (your eyes: your hand reaches for hers; the wave's shadow falls) → Hit
 (slow motion, wide: the wave comes down between you) → Under (your eyes: tumbling under the water, muffled, bubbles,
-junk) → Surface (you gasp up in the rain; the RESCUE boat carries Mom away: "Turn around! Please! My girl's/boy's/baby's still out
+junk) → Surface (you gasp up in the rain; the RESCUE boat carries Mom away: "No— NO! Turn around! My girl's/boy's/baby's out
 there!") → Drift (crane up: you on a floating door, carried out to sea; strings; fade to black). Then "One year
-later", the raft (Captain Lou: "Heard your mama on the radio. Raft's yours, kid. Go get her."), the title and the wake-up. About 62 s. Mom's radio call: "Baby, it's Mom. If you hear this... the last boats leave in a hundred days. I'll wait. Just come east." (lines: docs/voice-lines-opening.md)
+later", the raft (Captain Lou: "...Ah, shoot, Lou." — he throws you aboard, out cold — "She's been callin' every night, kid. Somebody oughta answer."), the title and the wake-up. About 70 s (the radio call carries the why). Mom's radio call: "...it's me again. Day three hundred sixty-five. I know you're out there. I still have your blue blanket. ...They say the last boats go in a hundred days. I'm not getting on without you. Just come east, okay? ...Come east." (lines: docs/voice-lines-opening.md)
 Golden sunset light is a film choice (the dated logs still say 2:14 pm; decisions.md).
 
 1. **Wide: the town** (1:50 pm, warm "memory" colour). Palm Street down to the beach, the Deepwell rig far out at sea.

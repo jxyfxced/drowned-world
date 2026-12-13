@@ -23,21 +23,22 @@ is spoken by the built-in text-to-speech, so the film works either way.
 | Captain Lou | old shrimp-boat captain, 60s | rough Gulf-coast Southern, kind, few words |
 
 ## Lines
-Rewritten for "better dialogue" (boss, 2026-12-12). Mo, Grandpa Joe and Captain Lou: Gulf-coast Southern. Mom: a warm
-Southern mom. The caption on screen is a short version (8 words max); record the whole line as written here.
+The approved screenplay (boss, 2026-12-12: "Yes to both"; replaces the "better dialogue" pass). Mo, Grandpa Joe and
+Captain Lou: Gulf-coast Southern. Mom: a warm Southern mom. The caption on screen is a short version (8 words max);
+record the whole line as written here. Silence, breathing and sound carry the beats between lines.
 
 | id | character | gender variant | exact words | emotion and delivery | target length (s) |
 |---|---|---|---|---|---|
-| mo_hi | Mo | - | Hey, kiddo! Tell your mama the peach is back! | Calling across the street from his shop door, big grin, waving. Easy Gulf-coast drawl, lazy summer afternoon. | 3.3 |
-| mom_dinner | Mom | - | Supper's ready, sweetie! Come on home! | Calling from the porch, hand cupped by her mouth, loving, sing-song on "home". Heard from down the street. | 2.7 |
-| phone_alert | Phone | - | Emergency alert. Tsunami warning. Move to high ground now. | The flat, loud robot alert voice phones really use; clipped, no emotion. (The game adds the phone speaker.) | 3.3 |
-| joe_run | Grandpa Joe | - | Water's pullin' back... that ain't right. ...RUN! | Low and stunned, half to himself, staring at the sea; a beat; then "RUN!" sharp and loud, turning to the street. | 3.4 |
-| you_mom_F / _M / _N | You | yes | Mom?! | One sharp breath in, then "Mom?!" as you realise: a scared question, not a scream. Short. | 1.3 |
-| mom_run | Mom | - | Don't look back, baby! Run to me! | Shouting down the street over a rising roar, desperate but strong, arms out. | 2.6 |
-| mom_hand | Mom | - | Grab my hand! I got you, I got you! | Right in front of you over the gate, out of breath; the "I got you" fast and breathless as she grabs you. | 2.5 |
-| mom_goback_F / _M / _N | Mom | yes | Turn around! Please! My girl's still out there! / ...My boy's still out there! / ...My baby's still out there! | On the rescue boat in the rain, shouting at the driver, voice breaking on "Please", reaching back. Over rain and water. | 2.9 |
-| mom_radio | Mom (radio) | - | Baby, it's Mom. If you hear this... the last boats leave in a hundred days. I'll wait. Just come east. | One year later, a radio call she has made many times: tired, hopeful, holding it together; small pause before "I'll wait." Record clean; the game makes it a radio. | 6.0 |
-| lou_raft | Captain Lou | - | Heard your mama on the radio. Raft's yours, kid. Go get her. | Gruff and kind, a grunt as he sets you down, then the line quiet and warm, a little proud. | 5.0 |
+| mo_hi | Mo | - | There's my favorite customer. ...Peach is back. Don't tell your mama I gave you extra. | Leaning out of his ice cream window, warm and sly, a little conspiratorial on the last part. Easy drawl. | 4.5 |
+| mom_dinner | Mom | - | Hey, slowpoke! Supper's gettin' cold! | On the porch drying a plate, teasing, calling down the street. | 2.4 |
+| phone_alert | Phone | - | Emergency alert. Tsunami warning. Move to high ground. Now. | Every phone at once: flat, loud, official robot voice; a hard stop before "Now." | 3.4 |
+| joe_run | Grandpa Joe | - | ...Lord. That ain't right. (beat) Kid! RUN! | Quiet, almost a prayer, staring at the sea pulling back; a beat of silence; then breaking into a yell at you. | 3.2 |
+| you_mom_F / _M / _N | You | yes | Mom?! | One sharp breath in, then "Mom?!": a scared question, not a scream. | 1.2 |
+| mom_run | Mom | - | Baby! Don't look back! Don't— | Running barefoot toward you, desperate; cut off mid-word by the roar (stop sharply on "Don't—"). | 2.3 |
+| mom_hand | Mom | - | Take my hand! I got you, I got y— | Arm out over the gate, breathless; cut off by the wave mid-word. | 2.2 |
+| mom_goback_F / _M / _N | Mom | yes | No— NO! Turn around! My girl's out there! / ...My boy's out there! / ...My baby's out there! | Far away on the rescue boat, fighting the lifeguard, screaming over rain and water (scared, not pain). | 2.8 |
+| mom_radio | Mom (radio) | - | ...it's me again. Day three hundred sixty-five. I know you're out there. I still have your blue blanket. ...They say the last boats go in a hundred days. I'm not getting on without you. Just come east, okay? ...Come east. | Tired, close to the mic, a call she has made every night for a year; holding it together; long pauses where the dots are. Record clean; the game adds the radio and static. | 13.0 |
+| lou_raft | Captain Lou | - | ...Ah, shoot, Lou. (pause for the throw, ~2 s) She's been callin' every night, kid. Somebody oughta answer. | A tired sigh to himself; then (after he sets you down) quieter, setting the radio by your hand, kind. | 5.0 |
 
 ### Optional efforts (not words; they make "you" sound real)
 | id | character | gender variant | sound | delivery | target length (s) |
