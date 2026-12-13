@@ -15,6 +15,7 @@
 --
 -- Server API:
 --   BreakInService.Make(part, kind)        -- tag `part` as a break-in barrier of that kind
+--   BreakInService.Hit(player, part)       -- one smash try (same checks as the prompt)
 --   BreakInService.Audit(): { string }     -- the paths of prompts still shut in with no way in (tests)
 -- World: workspace.BreakDebris (the flying pieces, cleaned up after PieceSeconds).
 
@@ -168,11 +169,10 @@ local function breakOpen(part: BasePart, from: Vector3)
 	part.CanCollide = false
 	part.CanQuery = false
 	for _, d in part:GetChildren() do
-		if d:IsA("Decal") or d:IsA("Texture") or d:IsA("SurfaceGui") then
-			(d :: any).Enabled = false
-			if d:IsA("Decal") or d:IsA("Texture") then
-				d.Transparency = 1
-			end
+		if d:IsA("SurfaceGui") then
+			d.Enabled = false
+		elseif d:IsA("Decal") then -- (a Texture is a Decal too)
+			d.Transparency = 1
 		end
 	end
 	if B.ReopenSeconds > 0 then
@@ -243,6 +243,11 @@ local function setup(inst: Instance)
 	end)
 end
 
+-- One smash try by `player` (same checks as the prompt): for tools that hit things (an axe) and tests.
+function BreakInService.Hit(player: Player, part: BasePart)
+	try(player, part)
+end
+
 function BreakInService.Make(part: BasePart, kind: string)
 	part:SetAttribute("Kind", kind)
 	CollectionService:AddTag(part, TAG)
@@ -290,12 +295,12 @@ local function laterOK(prompt: ProximityPrompt): boolean
 	return false
 end
 
--- A wall panel small enough to be a door or a window (thin, at most ~door-sized face).
+-- A wall panel that is door- or window-sized: thin, big enough to walk through once gone, not a whole wall.
 local function doorSized(part: BasePart): boolean
 	local s = part.Size
 	local dims = { s.X, s.Y, s.Z }
 	table.sort(dims)
-	return dims[1] <= 3 and dims[2] <= 16 and dims[3] <= 18 and part.Anchored
+	return dims[1] <= 3 and dims[2] >= 3 and dims[3] >= 4.5 and dims[2] <= 10 and dims[3] <= 12 and part.Anchored
 end
 
 local function kindFor(part: BasePart): string
@@ -366,8 +371,16 @@ function check(prompt: ProximityPrompt)
 			if CollectionService:HasTag(inst, TAG) then
 				return -- already has a break-in on this side
 			end
-			if doorSized(inst) and hit.Distance < bestD then
-				best, bestD = inst, hit.Distance
+			if doorSized(inst) then
+				-- the most door-like panel: a small face, wood or glass first, then the nearest
+				local s = inst.Size
+				local face = s.X * s.Y * s.Z / math.max(math.min(s.X, s.Y, s.Z), 0.1)
+				local m = inst.Material
+				local soft = m == Enum.Material.Wood or m == Enum.Material.WoodPlanks or m == Enum.Material.Glass
+				local score = face * (if soft then 0.5 else 1) + hit.Distance * 2
+				if score < bestD then
+					best, bestD = inst, score
+				end
 			end
 		end
 	end
