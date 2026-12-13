@@ -136,32 +136,10 @@ local function buildBlender(look: any): Rig?
 	local handAx = { hands[1].WorldCFrame:VectorToObjectSpace(fwd), hands[2].WorldCFrame:VectorToObjectSpace(fwd) }
 	local tailAx = tail and tail.WorldCFrame:VectorToObjectSpace(p.CFrame.RightVector) or nil
 	-- realism-7: Blender clips (look.Clips: Fly = one wing beat, Glide). Pose scrubs Fly from the flap value and blends
-	-- Glide in when the beat gets small; until a clip has loaded, the turns above are used.
-	local fly, glide
-	if look.Clips and look.Clips.Fly then
-		local ac = Instance.new("AnimationController")
-		ac.Parent = m
-		local an = Instance.new("Animator")
-		an.Parent = ac
-		local function load(id: number?): AnimationTrack?
-			if not id then
-				return nil
-			end
-			local a = Instance.new("Animation")
-			a.AnimationId = "rbxassetid://" .. tostring(id)
-			local ok, tr = pcall(function()
-				return an:LoadAnimation(a)
-			end)
-			if ok and tr then
-				tr.Looped = true
-				return tr
-			end
-			return nil
-		end
-		fly, glide = load(look.Clips.Fly), load(look.Clips.Glide)
-	end
+	-- Glide in when the beat gets small; until a clip has loaded, the turns above are used. The clips load the first
+	-- time the bird is posed in the world (an Animator out of the world never loads them).
 	return { model = m, body = p, clav = clav, lower = lower, tail = tail, axis = axis, sign = sign, hands = hands,
-		handAx = handAx, tailAx = tailAx, lag = 0, fly = fly, glide = glide }
+		handAx = handAx, tailAx = tailAx, lag = 0, clipIds = look.Clips }
 end
 
 function BirdRig.Build(kind: string): Rig?
@@ -212,6 +190,30 @@ end
 -- noClips: the pet gull (PetLook turns its own head and holds its wings while it sits): the turns only, no clips.
 function BirdRig.Pose(rig: Rig, flap: number, noClips: boolean?)
 	local r0 = rig :: any
+	local ids = r0.clipIds
+	if ids and ids.Fly and not noClips and rig.model:IsDescendantOf(workspace) then
+		r0.clipIds = nil
+		local ac = Instance.new("AnimationController")
+		ac.Parent = rig.model
+		local an = Instance.new("Animator")
+		an.Parent = ac
+		local function load(id: number?): AnimationTrack?
+			if not id then
+				return nil
+			end
+			local a = Instance.new("Animation")
+			a.AnimationId = "rbxassetid://" .. tostring(id)
+			local ok, tr = pcall(function()
+				return an:LoadAnimation(a)
+			end)
+			if ok and tr then
+				tr.Looped = true
+				return tr
+			end
+			return nil
+		end
+		r0.fly, r0.glide = load(ids.Fly), load(ids.Glide)
+	end
 	local fly: AnimationTrack? = r0.fly
 	if fly and noClips and fly.IsPlaying then
 		fly:Stop(0)
