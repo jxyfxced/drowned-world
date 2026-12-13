@@ -454,11 +454,16 @@ end
 
 -- remake-shellback: the Blender crab's clip for this moment (Config.BOSS_RIGS.Shellback.Clips). A new move or mood
 -- restarts its clip; the strike in the clip is timed to land when the red warning is full.
+-- remake-iggy: the same for Iggy Rex (BOSS_RIGS.Iggy.Clips): a move's At = seconds after AttackAt that it strikes
+-- (Tongue Grab tracks 2 s first; default the red warning), and his Puff (throat open) plays its own loop.
 local function shellClip(rec: Rec, state: string, move: string?, now: number): (string, string, number)
-	local SC = (C.Shellback :: any).Clips
+	local SC = (C :: any)[rec.key].Clips
 	local host = rec.host
 	if host:GetAttribute("BossState") == "Won" then
 		return "Death", "Death", 1
+	end
+	if state == "Puff" and SC.Puff then
+		return SC.Puff, "Puff" .. tostring(host:GetAttribute("AttackAt")), 1
 	end
 	if SC.Moods[state] then
 		return SC.Moods[state], state .. tostring(host:GetAttribute("MoodAt")), 1
@@ -468,7 +473,7 @@ local function shellClip(rec: Rec, state: string, move: string?, now: number): (
 		return "Hit", "Hit" .. tostring(rec.hitAt), 1
 	end
 	if m then
-		return m.Clip, (move :: string) .. tostring(host:GetAttribute("AttackAt")), if m.Strike then m.Strike / TELL else 1
+		return m.Clip, (move :: string) .. tostring(host:GetAttribute("AttackAt")), if m.Strike then m.Strike / (m.At or TELL) else 1
 	end
 	local r = rec :: any
 	r.shellWalk = rec.speed > (if r.shellWalk then 0.25 else 0.6) -- a gap so the legs never flicker walk/idle
@@ -659,7 +664,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 			params.move = move
 			params.lookYaw = if saucerRig then nil else lookYaw(rigCF)
 			params.clip, params.clipKey, params.clipSpeed = nil, nil, nil
-			if rec.key == "Shellback" and (C.Shellback :: any).Clips then
+			if (rec.key == "Shellback" or rec.key == "Iggy") and (C :: any)[rec.key].Clips then
 				params.clip, params.clipKey, params.clipSpeed = shellClip(rec, state, move, now)
 			end
 			JointRig.Pose(rec.rig, rigCF, state, now, dt, params)
