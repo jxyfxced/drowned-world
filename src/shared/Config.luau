@@ -1537,11 +1537,14 @@ local Config = {
 		-- collar + tag meshes (Plain: shown and coloured per kind by BlenderSkin), tints per kind (Variants), casts a
 		-- shadow. Source art/blender/scripts/real/dog.py. Old toy dog: Model 111029846864381, Texture 118112719138076.
 		Dog = { Model = 118692703876051, Texture = 129132504148043, Rig = { "Dog" }, Profile = "Dog", Surface = "Dog",
-			Variants = { Hound = "Dog_Hound", Pet = "Dog_Pet" }, Plain = { "Collar" }, Shadow = true },
+			Variants = { Hound = "Dog_Hound", Pet = "Dog_Pet" }, Plain = { "Collar" }, Shadow = true,
+			-- realism-6: Blender clips (ranim.py) played by BlenderSkin in place of the BoneRig pose
+			Clips = { Idle = 93632224141074, Walk = 98030269729330, Attack = 133825098975573, Hit = 71522948237840, Roar = 120629066598963, Death = 126185447717169 } },
 		-- realism-5: a believable raccoon from Blender (art/blender/scripts/real/coon.py): grizzled fur, black mask,
 		-- ringed tail, hand-like paws, the dog's fur cards. Was 94478271534608 / 128513286123780 (the toy Bandit).
 		Bandit = { Model = 95266123112952, Texture = 106387766848381, Rig = { "Coon", "CoralCoon" }, Profile = "Bandit",
-			Surface = "Bandit", Shadow = true },
+			Surface = "Bandit", Shadow = true,
+			Clips = { Idle = 127761943383660, Walk = 76937191440225, Attack = 94722850407569, Hit = 93086852109298, Roar = 139169720512943, Death = 105168413400219 } },
 		BruteCoon = { Model = 101063919426355, Texture = 110560942990523, Rig = { "BruteCoon" }, Profile = "BruteCoon" },
 		-- realism-5: an American alligator from Blender (art/blender/scripts/real/gator.py): keeled armour plates on the
 		-- back, pale belly grid, teeth showing along a wet snout. Was 127849939921370 / 121632456070816.
@@ -1552,7 +1555,8 @@ local Config = {
 		Scorchbill = { Model = 79954731536163, Texture = 73166227624379, Rig = {}, Profile = "Scorchbill", Surface = "Scorchbill", Shadow = true },
 		Gator = { Model = 102059124500338, Texture = 74561603382273, -- realism-6 v2 (was 125037488417338 / 93447404259672)
 			Rig = { "Gator" }, Profile = "Gator", Surface = "Gator",
-			Shadow = true },
+			Shadow = true,
+			Clips = { Idle = 108865525444826, Walk = 72427857020940, Attack = 104034818639420, Hit = 112584977682744, Roar = 132353903589779, Death = 73307348984808 } },
 		-- realism-5: same silhouette, believable wet skin (deepling.py): mottled sea-green, pale belly, finned ears with
 		-- rays, needle teeth, kelp. AngrySurface = the purple, red-slit-eyed look (BlenderSkin.SetAngry swaps it).
 		-- Was 88331500521169 / 139759269536198 / Angry 87456408326013.
