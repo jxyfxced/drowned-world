@@ -701,7 +701,9 @@ local function build(c: any)
 			local momHead = mom and mom:FindFirstChild("Head") :: BasePart?
 			local target = if momHead then momHead.Position else P(13.8, 5, 98.5)
 			local back = 5.2 - 1.2 * smooth(u / T)
-			local pos = eye() + dirS(-2.6, 0, 0) - dirS(0, 0, back) + up * 0.35
+			-- from the middle of the road a little behind you: a clear line up the street past the porches and palms
+			local le = c.stage:PointToObjectSpace(eye())
+			local pos = P(1.5, walkY + 5.5, le.Z - back)
 			cf, fov, focus = lookFrom(pos, target), 17, target
 		elseif id == "Ripple" then -- the lemonade shivers; focus pulls from the glass to the rig as it bursts
 			local k = smooth(u / T)
@@ -729,8 +731,12 @@ local function build(c: any)
 			local target = if head then head.Position else eye()
 			local k = smooth(u / T)
 			local far = P(-2, sea + 4, -220) -- the wave line out at sea (Recede looks at the same place)
-			local pos = target + dirS(1.15, 0.35, 3.4 - 0.5 * k) -- behind (+z: you face the sea), right shoulder, a little high
-			cf, fov, amp = lookFrom(pos, target:Lerp(far, 0.06)), 38 - 4 * k, CFG.Handheld.Tense
+			local hcf = if head then head.CFrame else CFrame.new(target)
+			local flatBack = Vector3.new(-hcf.LookVector.X, 0, -hcf.LookVector.Z)
+			flatBack = if flatBack.Magnitude > 0.01 then flatBack.Unit else dirS(0, 0, 1)
+			local right = flatBack:Cross(up).Unit * -1
+			local pos = target + flatBack * (3.4 - 0.5 * k) + right * 1.15 + up * 0.35 -- behind your head, right shoulder, a little high
+			cf, fov, amp = lookFrom(pos, target - flatBack * 60 - up * 3), 38 - 4 * k, CFG.Handheld.Tense -- over you, the way you face: the sea
 			focus = if k < 0.45 then target else far -- the focus slips from your shoulder to the sea
 		elseif id == "Run" then -- your eyes: sprinting up the street, Mom far ahead
 			cf, fov, bob, arm, amp = lookFrom(eye(), eye() + dirS(0, -0.02, 1)), CFG.FpFov + 4, runBob, "Run", CFG.Handheld.Danger * 0.6
@@ -1007,6 +1013,7 @@ local function build(c: any)
 	end)
 	-- Turn: a breath in; "Mom!"; you turn for home
 	after("Turn", 0, function()
+		K.face(c, me, 9.5, -100) -- still staring out to sea when the shot opens (the camera is behind you)
 		CineSound.Space("Street")
 		CineSound.Loop("Roar", 0.8, 1.5)
 	end)

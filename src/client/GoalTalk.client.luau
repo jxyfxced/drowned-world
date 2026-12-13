@@ -105,7 +105,7 @@ end
 -- Give / Bye ------------------------------------------------------------------------------------------------------
 local offer = Instance.new("Frame")
 offer.AnchorPoint = Vector2.new(0.5, 1)
-offer.Position = UDim2.new(0.5, 0, 1, -215)
+offer.Position = UDim2.new(0.5, 0, 1, -240)
 offer.Size = UDim2.new(0, 300, 0, 70)
 offer.BackgroundTransparency = 1
 offer.Visible = false
