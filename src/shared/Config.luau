@@ -1538,32 +1538,42 @@ local Config = {
 		-- collar + tag meshes (Plain: shown and coloured per kind by BlenderSkin), tints per kind (Variants), casts a
 		-- shadow. Source art/blender/scripts/real/dog.py. Old toy dog: Model 111029846864381, Texture 118112719138076.
 		Dog = { Model = 118692703876051, Texture = 129132504148043, Rig = { "Dog" }, Profile = "Dog", Surface = "Dog",
-			Variants = { Hound = "Dog_Hound", Pet = "Dog_Pet" }, Plain = { "Collar" }, Shadow = true },
+			Variants = { Hound = "Dog_Hound", Pet = "Dog_Pet" }, Plain = { "Collar" }, Shadow = true,
+			-- realism-6: Blender clips (ranim.py) played by BlenderSkin in place of the BoneRig pose
+			Clips = { Idle = 93632224141074, Walk = 98030269729330, Attack = 133825098975573, Hit = 71522948237840, Roar = 120629066598963, Death = 126185447717169 } },
 		-- realism-5: a believable raccoon from Blender (art/blender/scripts/real/coon.py): grizzled fur, black mask,
 		-- ringed tail, hand-like paws, the dog's fur cards. Was 94478271534608 / 128513286123780 (the toy Bandit).
 		Bandit = { Model = 95266123112952, Texture = 106387766848381, Rig = { "Coon", "CoralCoon" }, Profile = "Bandit",
-			Surface = "Bandit", Shadow = true },
+			Surface = "Bandit", Shadow = true,
+			Clips = { Idle = 127761943383660, Walk = 76937191440225, Attack = 94722850407569, Hit = 93086852109298, Roar = 139169720512943, Death = 105168413400219 } },
 		BruteCoon = { Model = 101063919426355, Texture = 110560942990523, Rig = { "BruteCoon" }, Profile = "BruteCoon" },
 		-- realism-5: an American alligator from Blender (art/blender/scripts/real/gator.py): keeled armour plates on the
 		-- back, pale belly grid, teeth showing along a wet snout. Was 127849939921370 / 121632456070816.
 		-- realism-6 fire bosses (FireBoss.client attaches them over the server's Body box; not JointRig: Rig = {}).
-		BigMardi = { Model = 99701103189420, Texture = 105162778479370, Rig = {}, Profile = "BigMardi", Surface = "BigMardi", Shadow = true },
-		Alien = { Model = 114925160770956, Texture = 106281861021398, Rig = {}, Surface = "Alien", Shadow = true }, -- the alien crew (Specimen X grunts)
-		SpecimenX = { Model = 110305655269692, Texture = 118863024255821, Rig = {}, Profile = "SpecimenX", Surface = "SpecimenX", Shadow = true },
-		Scorchbill = { Model = 79954731536163, Texture = 73166227624379, Rig = {}, Profile = "Scorchbill", Surface = "Scorchbill", Shadow = true },
-		Gator = { Model = 102059124500338, Texture = 74561603382273, -- realism-6 v2 (was 125037488417338 / 93447404259672)
+		BigMardi = { Model = 116121571626424, Texture = 127128808166520, -- v2 dark mouth, toes on the feet (was 99701103189420)
+			Rig = {}, Profile = "BigMardi", Surface = "BigMardi", Shadow = true },
+		Alien = { Model = 102473406316237, Texture = 79912641434963, Rig = {}, Surface = "Alien", Shadow = true, -- the alien crew (Specimen X grunts); v2: chin on the Jaw, dark mouth (was 114925160770956)
+			Clips = { Idle = 123644740146123, Walk = 79190112829582, Attack = 125848578861206, Hit = 82334937897977, Roar = 115816903437067, Death = 97029527657396 } }, -- ranim v2, played by FireBoss.client gruntLook
+		SpecimenX = { Model = 109585299760442, Texture = 132153141949866, -- v2 dark mouth (rmouth.py; was 110305655269692)
+			Rig = {}, Profile = "SpecimenX", Surface = "SpecimenX", Shadow = true },
+		Scorchbill = { Model = 128037230234075, Texture = 77018946760639, -- v2 dark mouth (was 79954731536163)
+			Rig = {}, Profile = "Scorchbill", Surface = "Scorchbill", Shadow = true },
+		Gator = { Model = 137920886329615, Texture = 128475285080263, -- realism-6 v3: dark mouth, tongue, throat bag (rmouth.py; v2 was 102059124500338)
 			Rig = { "Gator" }, Profile = "Gator", Surface = "Gator",
-			Shadow = true },
+			Shadow = true,
+			Clips = { Idle = 114031596630222, Walk = 71376479367584, Attack = 131556888668580, Hit = 75133554637610, Roar = 77577910154308, Death = 116203170920990 } }, -- ranim v2
 		-- realism-5: same silhouette, believable wet skin (deepling.py): mottled sea-green, pale belly, finned ears with
 		-- rays, needle teeth, kelp. AngrySurface = the purple, red-slit-eyed look (BlenderSkin.SetAngry swaps it).
 		-- Was 88331500521169 / 139759269536198 / Angry 87456408326013.
-		Deepling = { Model = 85090769755608, Texture = 140190198367046, Angry = 88696544457028, -- realism-6 v3 (was 100038625483917)
+		Deepling = { Model = 87737538650351, Texture = 107100879614490, Angry = 81247312473816, -- realism-6 v4: dark mouth, gold eyes, joined ear fins (rmouth.py; v3 was 85090769755608)
 			Rig = { "Deepling", "DeepWarrior", "DeepBrute" }, Profile = "Deepling", Surface = "Deepling",
-			AngrySurface = "Deepling_Angry", Shadow = true },
+			AngrySurface = "Deepling_Angry", Shadow = true,
+			Clips = { Idle = 135657106460534, Walk = 91691925438570, Attack = 132526078918642, Hit = 79962130857544, Roar = 87916000279648, Death = 82747155579664 } }, -- ranim v2
 		-- realism-4: a Gulf blue crab from Blender (art/blender/scripts/real/crab.py), PBR in Looks/Snapper; the barnacles +
 		-- algae mesh (SnapperCrust) shows only on the bigger crabs (CrustOn by JointRig key). Was 133611071462889 / 103700775220125.
 		Snapper = { Model = 86505768612181, Texture = 134254100488878, Rig = { "Crab", "Clawster", "TankCrab" }, Profile = "Snapper",
-			Surface = "Snapper", Shadow = true, Crust = { "SnapperCrust" }, CrustOn = { Clawster = true, TankCrab = true } },
+			Surface = "Snapper", Shadow = true, Crust = { "SnapperCrust" }, CrustOn = { Clawster = true, TankCrab = true },
+			Clips = { Idle = 123058672419440, Walk = 105366237131171, Attack = 127672146280566, Hit = 98966312467658, Roar = 82186931867473, Death = 71586783713991 } },
 		Shellback = { Model = 121574721250604, Texture = 74169723549422, Rig = { "Shellback" }, Profile = "Shellback" },
 		IggyRex = { Model = 134253468159857, Texture = 109833601488939, Rig = { "Iggy" }, Profile = "IggyRex" },
 		Glowjaw = { Model = 98418011617351, Texture = 125365002420093, Rig = { "Glowjaw" }, Profile = "Glowjaw",
@@ -1574,9 +1584,11 @@ local Config = {
 		-- Iguana (a/blender-2, boss: "lizards look like they have no limbs"): drawn by IguanaSkin.client.
 		MimicChest = { Model = 127386236406335, Texture = 133960954791967, Rig = {}, Surface = "MimicChest" }, -- realism-1: art/blender/scripts/real/mimic.py; pieces posed by Mutations.client (MIMIC_LIFE.Blender)
 		Gull = { Model = 76543344908410, Texture = 77467697437084, Rig = {}, Surface = "Gull" }, -- realism-1: art/blender/scripts/real/gull.py, flapped by shared/BirdRig
-		Iguana = { Model = 114366818391649, Texture = 122289665191269, Rig = {}, Profile = "Iguana", Surface = "Iguana" }, -- realism-1: art/blender/scripts/real/iguana.py, PBR in Looks/Iguana (was 93620938487083 / 110480476686613)
+		Iguana = { Model = 114366818391649, Texture = 122289665191269, Rig = {}, Profile = "Iguana", Surface = "Iguana",
+			Clips = { Idle = 137847179199399, Walk = 87986773796861, Attack = 111458394658032, Hit = 84139550759873, Roar = 130504569916190, Death = 134163340595931 } }, -- realism-1: art/blender/scripts/real/iguana.py, PBR in Looks/Iguana (was 93620938487083 / 110480476686613)
 		-- Crate mimic (a/blender-2): drawn by MimicSkin.client over revealed mimics (bones named like Big Lid's).
-		CrateMimic = { Model = 78696518433610, Texture = 94405727135830, Rig = {}, Profile = "BigLid" },
+		CrateMimic = { Model = 78696518433610, Texture = 94405727135830, Rig = {}, Profile = "BigLid",
+			Clips = { Idle = 102076713147806, Walk = 73491644687351, Attack = 103233945025903, Hit = 75756334909663, Roar = 111796730019607, Death = 122957852913138 } },
 		-- Own clients (BigLid/Fin/Neon/RaiderNest), not JointRig: loaded and ready, not drawn yet (docs/tasks.md).
 		Fin = { Model = 137047240913430, Texture = 94013217695711, Rig = {}, Profile = "Fin", Width = 22.6 },
 		Neon = { Model = 134917659441394, Texture = 122534790884508, Rig = {}, Profile = "Neon", Width = 19.39 },
@@ -4384,7 +4396,7 @@ local Config = {
 			WinLine = "Big Mardi slides into the bay. The paper head stays behind.",
 			IntroCutscene = "BigMardiIntro",
 			Clips = { -- Blender clips (ranim.py), played by FireBoss.client
-				Idle = 112557615283594, Walk = 116389156077057, Attack = 120284953870833, Sweep = 79094802614627, Hit = 96277128005017, Phase = 127867964698755, Roar = 131480287091503, Weak = 140289070076426, Death = 128713565054940,
+				Idle = 71844694248058, Walk = 77129351059605, Attack = 92310766763172, Sweep = 98467502166944, Hit = 137823845356344, Phase = 120239896073310, Roar = 139911161341238, Weak = 74308461577592, Death = 80158501612020, -- ranim v2
 			} :: { [string]: number }?,
 			DrawRange = 420,
 		},
@@ -4438,7 +4450,7 @@ local Config = {
 			WinLine = "Scorchbill flaps away over the sea, smoking.",
 			IntroCutscene = "ScorchbillIntro",
 			Clips = { -- Blender clips (ranim.py), played by FireBoss.client
-				Idle = 139213492159384, Walk = 82437568692381, Attack = 83208617719792, Sweep = 96467293838142, Hit = 96566393614011, Phase = 131382647722402, Roar = 115699991909323, Weak = 91208338818329, Death = 82941696264754,
+				Idle = 132440328272727, Walk = 102796869695787, Attack = 98917650638911, Sweep = 105807367308121, Hit = 80070477274989, Phase = 91682750850249, Roar = 83694025175997, Weak = 79427871648036, Death = 98668138839582, -- ranim v2
 			} :: { [string]: number }?,
 			DrawRange = 460,
 		},
@@ -4502,8 +4514,8 @@ local Config = {
 			-- Blender clips on its rig (ranim.py; the boss's rule): uploaded Animation ids; FireBoss.client plays them on the
 			-- skin's Animator instead of the BoneRig waddle
 			Clips = {
-				Idle = 136147654280433, Walk = 99419946694030, Attack = 101158004239291, Sweep = 128953389989074,
-				Hit = 72959561116777, Phase = 99544513500598, Roar = 116474174079892, Weak = 124070063654631, Death = 119056076785017,
+				Idle = 136710082327761, Walk = 74256281822016, Attack = 106038898720670, Sweep = 123114083237924, -- ranim v2
+				Hit = 118299848509830, Phase = 116078271601001, Roar = 112879024867855, Weak = 73901387439266, Death = 125984839868735,
 			} :: { [string]: number }?,
 			DrawRange = 460,
 		},

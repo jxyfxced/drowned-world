@@ -21,6 +21,27 @@ arm = bpy.data.objects.get(NAME + "_Armature") or next(o for o in bpy.data.objec
 mesh = [o for o in bpy.data.objects if o.type == "MESH" and any(m.type == "ARMATURE" for m in o.modifiers)]
 pb = arm.pose.bones
 names = [b.name for b in pb]
+# other rigs' biped names (the Deepling: UpperArm_L, LowerLeg_R, Hand_L, Foot_R) map onto the roles below
+import re
+ACTUAL = {}
+for n in list(names):
+    m = re.fullmatch(r"(Upper|Lower)(Arm|Leg)_([LR])", n)
+    c = None
+    if m:
+        c = "%s_%s_%s" % (m.group(2), m.group(3), m.group(1))
+    elif re.fullmatch(r"Hand_[LR]", n):
+        c = "Arm_%s_Hand" % n[-1]
+    elif re.fullmatch(r"Foot_[LR]", n):
+        c = "Leg_%s_Foot" % n[-1]
+    elif n == "Lid" and "Jaw" not in names:  # the crate mimic: its lid is the mouth, the tongue wags like a tail
+        c = "Jaw"
+    elif re.fullmatch(r"Tongue\d", n) and not any(x.startswith("Tail") for x in names):
+        c = "Tail" + n[-1]
+    elif n == "Body" and "Chest" not in names and not any(x.startswith("Claw_") for x in names):
+        c = "Chest"
+    if c:
+        ACTUAL[c] = n
+        names.append(c)
 for b in pb:
     b.rotation_mode = "XYZ"
 TAILS = sorted([n for n in names if n.startswith("Tail")], key=lambda n: int("".join(c for c in n if c.isdigit()) or 0))
@@ -44,9 +65,12 @@ def key_all(f):
 
 
 def rot(n, x=0.0, y=0.0, z=0.0):
+    if n == "Jaw" and ARMS:  # a biped's small chin: a third of a beast's jaw swing (talks and gasps, never gapes)
+        x, y, z = x * 0.35, y * 0.35, z * 0.35
     if n in HAS:
-        e = pb[n].rotation_euler
-        pb[n].rotation_euler = (e.x + x, e.y + y, e.z + z)
+        b = pb[ACTUAL.get(n, n)]
+        e = b.rotation_euler
+        b.rotation_euler = (e.x + x, e.y + y, e.z + z)
 
 
 def leg_phase(n):
@@ -54,9 +78,151 @@ def leg_phase(n):
     return 0.0 if ("FL" in n or "BR" in n or "_L_" in n) else math.pi
 
 
+CLAWS = [n for n in names if n.startswith("Claw_")]  # the crab (Snapper): claws, eye stalks, 6 legs (Leg_L1_Upper)
+STALKS = [n for n in names if n.startswith("EyeStalk_")]
+CRAB_H = max((arm.matrix_world @ b.head_local).z for b in arm.data.bones) * 1.6 if CLAWS else 0.0
+
+
+def crab_pose(clip, u):
+    """the crab's own clips: legs in a tripod gait (L1 R2 L3 against R1 L2 R3), claws that wind up and snap."""
+    w = 2 * math.pi * u
+    L = lambda n: 1 if "_L" in n else -1
+    tri = lambda n: 0.0 if n.split("_")[1] in ("L1", "R2", "L3") else math.pi
+    for n in STALKS:
+        rot(n, x=0.15 * math.sin(w * 2 + L(n)), z=0.1 * math.sin(w + L(n)))
+    if clip == "Idle":
+        for n in CLAWS:
+            if n.endswith("Pincer"):
+                rot(n, x=0.25 * max(0, math.sin(w * 2 + L(n))) ** 2)
+            else:
+                rot(n, x=0.06 * math.sin(w + L(n)))
+        rot("Body", z=0.03 * math.sin(w))
+    elif clip == "Walk":
+        for n in LEGS:
+            ph = w * 2 + tri(n)
+            rot(n, z=(0.4 if n.endswith("Upper") else 0.25) * math.sin(ph) * L(n), x=-0.2 * max(0, math.sin(ph + 1.2)))
+        rot("Body", y=0.05 * math.sin(w * 4))
+        for n in CLAWS:
+            rot(n, x=0.1 * math.sin(w * 2))
+    elif clip in ("Attack", "Sweep"):
+        wind = min(1, u / 0.45)
+        strike = max(0, min(1, (u - 0.45) / 0.15))
+        rec = max(0, (u - 0.6) / 0.4)
+        a = (wind - strike * 1.6) * (1 - rec)
+        for n in CLAWS:
+            if n.endswith("Upper"):
+                rot(n, x=0.9 * a)
+            else:
+                rot(n, x=0.7 * wind * (1 - strike) * (1 - rec))
+        rot("Body", x=-0.15 * a)
+        if "Root" in HAS:
+            pb["Root"].location = (0, 0, 0.3 * strike * (1 - rec))
+    elif clip in ("Roar", "Phase"):  # both claws up wide and shaking
+        a = min(1, u / 0.3) * (1 - max(0, (u - 0.8) / 0.2))
+        for n in CLAWS:
+            if n.endswith("Upper"):
+                rot(n, x=1.1 * a, z=0.4 * a * L(n) + 0.08 * math.sin(u * 60) * a)
+            else:
+                rot(n, x=0.6 * a * max(0, math.sin(u * 30)))
+        rot("Body", x=-0.2 * a)
+    elif clip == "Hit":
+        k = math.sin(min(1, u / 0.3) * math.pi) * (1 - u)
+        rot("Body", x=0.2 * k, z=0.1 * k)
+        for n in CLAWS:
+            rot(n, x=-0.4 * k)
+    elif clip == "Weak":
+        k = min(1, u / 0.15)
+        for n in CLAWS:
+            rot(n, x=-0.5 * k)
+        for n in LEGS:
+            rot(n, z=0.3 * k * L(n) + 0.05 * math.sin(u * 40))
+    elif clip == "Death":  # flips onto its back, legs wiggling
+        fall = max(0, min(1, (u - 0.2) / 0.4))
+        if "Root" in HAS:
+            pb["Root"].rotation_euler = (0, 0, 3.0 * fall)
+            pb["Root"].location = (0, CRAB_H * (fall + 0.8 * math.sin(fall * math.pi)), 0)  # lands on its back, not through the floor
+        for n in LEGS:
+            rot(n, x=-0.3 * fall + 0.25 * fall * math.sin(u * 30 + tri(n)))
+        for n in CLAWS:
+            rot(n, x=0.5 * fall)
+
+
+def life(clip, u):
+    """v2 (boss, 2026-12-13: "less stiff ... mouths and jaws ... head animations"): layered on every clip. Breathing
+    (chest + a slow root rise), a mouth that is never fully shut while it breathes, the head looking round and tilting,
+    and follow-through: after a strike, hit or fall the tail, neck, wings and fins lag and settle in a decaying swing."""
+    w = 2 * math.pi * u
+    loop = clip in ("Idle", "Walk", "Weak")
+    br = math.sin(w * (2 if clip == "Idle" else 1))  # whole cycles so the loops stay seamless
+    if loop:
+        rot("Chest", x=0.025 * br)
+        rot("Spine", x=-0.015 * br)
+        rot("Jaw", x=0.07 + 0.05 * max(0.0, br))  # breathing through a slightly open mouth (talking for bipeds)
+        if ARMS and clip == "Idle":
+            rot("Jaw", x=0.08 * max(0.0, math.sin(w * 7)) * (1 if math.sin(w) > 0.3 else 0))
+    if clip == "Idle":  # looks round: turn, tilt and a glance back the other way
+        rot("Neck", z=0.12 * math.sin(w + 1.3))
+        rot("Head", z=0.18 * math.sin(w + 2.0), y=0.12 * math.sin(w * 2 + 0.4))
+    if clip == "Walk":
+        rot("Head", z=-0.04 * math.sin(w * 2), x=0.03 * math.sin(w * 4))  # the head stays steady against the gait
+    # follow-through after the moment of impact
+    hit_at = {"Attack": 0.55, "Sweep": 0.55, "Hit": 0.15, "Roar": 0.5, "Phase": 0.5, "Death": 0.7}.get(clip)
+    if hit_at is not None and u > hit_at:
+        e = u - hit_at
+        k = math.exp(-5 * e)
+        for i, n in enumerate(TAILS):
+            rot(n, z=0.22 * k * math.sin(16 * e - i * 0.9) * (1 + 0.25 * i))
+        rot("Neck", x=0.08 * k * math.sin(14 * e))
+        rot("Head", x=0.1 * k * math.sin(14 * e - 0.8), y=0.06 * k * math.sin(11 * e))
+        for n in WINGS:
+            rot(n, x=0.14 * k * math.sin(12 * e - 0.6))
+        for n in names:
+            if n.startswith("Fin_") or n.startswith("Ear_"):
+                rot(n, x=0.25 * k * math.sin(18 * e - 1.0))
+    if clip in ("Attack", "Roar", "Phase", "Hit"):  # the inside of the mouth always shows on the big moments
+        rot("Jaw", x=0.12)
+
+
+def showcase(u):
+    """a living pose for the showcase render: weight on one side, spine, neck and tail curved, head turned and tilted,
+    one front foot lifted, mouth a little open."""
+    rot("Spine", z=0.12, x=-0.04)
+    rot("Chest", z=0.08)
+    rot("Neck", z=0.22, x=-0.12)
+    rot("Head", z=0.18, y=0.14, x=0.05)
+    rot("Jaw", x=0.28)
+    for i, n in enumerate(TAILS):
+        rot(n, z=0.18 + 0.05 * i)
+    for n in LEGS:
+        if n.startswith("Leg_FL") and n.endswith("Upper"):
+            rot(n, x=0.35)
+        elif n.startswith("Leg_FL") and n.endswith("Lower"):
+            rot(n, x=-0.45)
+    for n in ARMS:
+        if "_R_" in n and n.endswith("Upper"):
+            rot(n, x=-0.35, z=-0.15)
+        elif "_R_" in n and n.endswith("Lower"):
+            rot(n, x=-0.5)
+    for n in WINGS:
+        rot(n, x=0.2)
+    if "Root" in HAS:
+        pb["Root"].rotation_euler = (0, 0.05, 0.03)
+
+
 def pose(clip, t, T):
     """sets the pose for clip at time t (seconds) of length T."""
     clear()
+    if CLAWS:
+        crab_pose(clip, t / T)
+        return
+    if clip == "Showcase":
+        showcase(t / T)
+        return
+    pose_core(clip, t, T)
+    life(clip, t / T)
+
+
+def pose_core(clip, t, T):
     u = t / T
     w = 2 * math.pi * u
     side = lambda n: 1 if ("L" in n.split("_")[1][:2] if "_" in n else False) else -1
@@ -271,6 +437,30 @@ if MODE == "rbxmx":
     for clip, (act, n) in made.items():
         write_rbxmx(clip, act, n, CLIPS[clip][1], part_name)
     sys.exit(0)
+if MODE == "showcase":  # v2 renders: <name>_pose.png (living pose) and <name>_mouth.png (open-mouth close-up)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import rlib
+    act = bpy.data.actions.new(NAME + "_Showcase")
+    arm.animation_data.action = act
+    pose("Showcase", 0, 1)
+    key_all(1)
+    sc.frame_set(1)
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(c) for o in mesh for c in o.bound_box]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    rlib.preview(os.path.join(OUT, "%s_pose.png" % NAME.lower()), tuple((lo + hi) / 2), max(hi - lo) * 1.35,
+                 direction=(-0.55, -0.8, 0.25), size=900)
+    act2, n2 = made["Roar"]
+    arm.animation_data.action = act2
+    sc.frame_set(int(n2 * 0.42))
+    bpy.context.view_layer.update()
+    hb = arm.pose.bones.get("Jaw") or arm.pose.bones.get(ACTUAL.get("Jaw", "Head")) or arm.pose.bones.get("Head")
+    c = arm.matrix_world @ hb.head
+    size = max(hi - lo)
+    rlib.preview(os.path.join(OUT, "%s_mouth.png" % NAME.lower()), tuple(c + Vector((0, -0.04 * size, 0.02 * size))),
+                 size * 0.55, direction=(-0.3, -0.92, 0.25), size=900)
+    sys.exit(0)
 if MODE == "preview":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import rlib
@@ -278,7 +468,10 @@ if MODE == "preview":
         act, n = made[clip]
         arm.animation_data.action = act
         sc.frame_set(int(n * fr))
-        rlib.preview(os.path.join(OUT, "%s_anim_%s.png" % (NAME.lower(), clip.lower())), (0, 0, 4), 34)
+        pts = [o.matrix_world @ Vector(c) for o in mesh for c in o.bound_box]
+        lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        rlib.preview(os.path.join(OUT, "%s_anim_%s.png" % (NAME.lower(), clip.lower())), tuple((lo + hi) / 2), max(hi - lo) * 2.6)
     sys.exit(0)
 for clip, (act, n) in made.items():
     arm.animation_data.action = act

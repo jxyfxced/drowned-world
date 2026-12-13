@@ -672,6 +672,31 @@ local function gruntLook(g: Instance)
 		g:GetAttributeChangedSignal("Down"):Connect(function()
 			puff(body.Position, Color3.fromRGB(80, 230, 210), 10)
 		end)
+		-- the Blender clips (BLENDER_MODELS.Alien.Clips, ranim v2): idle chatter, walk, aim (Roar), hit, fall down
+		if skin.clips then
+			local lastPos = body.Position
+			local hitAt = 0
+			local conn: RBXScriptConnection
+			conn = RunService.Heartbeat:Connect(function(dt)
+				if not g.Parent or not skin.model.Parent then
+					conn:Disconnect()
+					return
+				end
+				local speed = (body.Position - lastPos).Magnitude / math.max(dt, 1e-3)
+				lastPos = body.Position
+				local h = (g:GetAttribute("HitAt") or 0) :: number
+				if g:GetAttribute("Down") then
+					BlenderSkin.Play(skin, "Beaten")
+				elseif h ~= hitAt then
+					hitAt = h
+					BlenderSkin.Play(skin, "Hit", true)
+				elseif serverNow() - ((g:GetAttribute("ShootTell") or 0) :: number) < 1 then
+					BlenderSkin.Play(skin, "Attack")
+				else
+					BlenderSkin.Play(skin, if speed > 0.5 then "Walk" else "Idle")
+				end
+			end)
+		end
 		return
 	end
 	local m = Instance.new("Model")
