@@ -765,7 +765,10 @@ local Config = {
 	MIMIC_PLAYER_DAMAGE = 12, -- health per hit on a player
 	MIMIC_RAFT_DAMAGE = 20, -- health per hit on a raft piece (Foundation has 100)
 	MIMIC_ACT_SCALE = 0.35, -- each Act after the first adds this fraction to its health and damage
-	MIMIC_HIT_RANGE = 9, -- studs: how close a player must be to hit it
+	MIMIC_HIT_RANGE = 14, -- studs (3D) a player must be within to hit it; 14 reaches one lunging in the water from the deck edge, with lag (fixes-9)
+	-- the lunge while it waits outside the light (fixes-9): a player within Range studs draws it to the nearest edge;
+	-- it rears up Windup s (the tell), surges in at Speed for Surge s (into hitting range), then waits Gap s
+	MIMIC_LUNGE = { Range = 34, Windup = 0.9, Surge = 1.4, Speed = 14, Gap = 3.5 },
 	MIMIC_HIT_COOLDOWN = 0.5, -- seconds between a player's hits
 	MIMIC_HIT_DAMAGE = 15, -- damage per player hit
 	MIMIC_DROP = { Scrap = 2 }, -- items given to the player who lands the killing hit
@@ -3058,6 +3061,10 @@ local Config = {
 	-- darken the screen, fully black at 0; the Survive card (INTRO_GOALS) shows on the black for Seconds; the film
 	-- starts as it ends. The black holds until the film (or the wake-up) is on screen, at most Timeout seconds.
 	-- Lines = seconds between the card's lines. No moving and no menus while it is black.
+	-- Coming round after the film (WakeBlink, fixes-9): until the wake-up starts, the lids flutter open a crack on a soft
+	-- blurry glow. Period = seconds per try; Crack = open share at rest; Peek = extra on each try; Grow = more per second;
+	-- Max = never wider than this; Haze = glow see-through (0 = solid).
+	WAKE_FLUTTER = { Period = 1.9, Crack = 0.01, Peek = 0.09, Grow = 0.012, Max = 0.16, Haze = 0.2 },
 	INTRO_CARD = { FadeAt = 2, Seconds = 3, Lines = 0.35, Timeout = 20 },
 	INTRO_GOALS_SECONDS = 3, -- how long the card stays (tap to skip; was 6.5, brother A 2026-12-12: shorter scenes)
 	GAME_TITLE = "100 Days in Sunny Bay", -- the game's name (brother A, 2026-12-09); shown as the intro's title card. Roblox page name = brothers at publish.

@@ -75,6 +75,9 @@ type Mimic = {
 	leash: number?,
 	windup: number?, -- a guard rears back this long before it bites (a clear tell)
 	windAt: number?, -- os.clock() its current wind-up began
+	lungeAt: number?, -- when its current lunge at the light's edge began (Config.MIMIC_LUNGE)
+	lungeBit: boolean?, -- its current lunge already snapped
+	nextLunge: number?, -- no new lunge before this
 	speedMult: number, -- a mutation's Speed (Config.MUTATIONS), else 1
 	healthMult: number, -- a mutation's Health, else 1
 }
@@ -705,6 +708,68 @@ local function guardStep(m: Mimic, dt: number, now: number)
 	end
 end
 
+-- The lunge (fixes-9: "it circles out of reach so V does nothing from the deck"): while it waits outside the light,
+-- it swims to the bit of the edge nearest a player, rears up (the WindUp tell) and surges in at them for a moment,
+-- into hitting range, then the light drives it back out. The light still protects: the snap only hurts a player
+-- standing in the dark. That surge is the clear moment to hit it with V.
+local function lungeStep(m: Mimic, dt: number, now: number, core: Vector3, safe: number, circles: { Light.Circle }): boolean
+	local L = Config.MIMIC_LUNGE
+	local here = m.body.Position
+	local best: BasePart? = nil
+	local bestHumanoid: Humanoid? = nil
+	local bestDist = L.Range
+	for _, player in Players:GetPlayers() do
+		local root, humanoid = aliveRoot(player)
+		if root and humanoid and math.abs(root.Position.Y - here.Y) <= 10 then
+			local d = (flat(root.Position) - flat(here)).Magnitude
+			if d < bestDist then
+				best, bestHumanoid, bestDist = root, humanoid, d
+			end
+		end
+	end
+	if not best or not bestHumanoid then
+		m.lungeAt = nil
+		return false
+	end
+	local lungeAt = m.lungeAt
+	if lungeAt then
+		local e = now - lungeAt
+		if e < L.Windup then
+			moveToward(m, best.Position, 0, 1, dt) -- rearing up at the edge, facing them
+			keepOut(m, circles)
+		elseif e < L.Windup + L.Surge then
+			moveToward(m, best.Position, L.Speed, Config.MIMIC_ATTACK_RANGE * 0.6, dt) -- in at them, light or not
+			if not m.lungeBit and (flat(best.Position) - flat(m.body.Position)).Magnitude <= Config.MIMIC_ATTACK_RANGE * 1.2 then
+				m.lungeBit = true
+				local victim = Players:GetPlayerFromCharacter(bestHumanoid.Parent)
+				local lit = Light.IsLit(m.raft, best.Position, circles)
+				if not lit and not (victim and victim:GetAttribute("Dodging") == true) then
+					GearService.Hurt(bestHumanoid, Config.MIMIC_PLAYER_DAMAGE * m.scale)
+				end
+			end
+		else
+			m.lungeAt = nil
+			m.nextLunge = now + L.Gap
+			keepOut(m, circles)
+		end
+		offDeck(m)
+		return true
+	end
+	if now < (m.nextLunge or 0) then
+		return false
+	end
+	local spot = edgePoint(core, best.Position, safe, 0)
+	if (flat(spot) - flat(here)).Magnitude > 3 then
+		moveToward(m, spot, Config.MIMIC_CHASE_SPEED, 1, dt)
+		keepOut(m, circles)
+		offDeck(m)
+		return true
+	end
+	m.lungeAt, m.lungeBit = now, false
+	m.model:SetAttribute("WindUp", (m.model:GetAttribute("WindUp") or 0) + 1)
+	return true
+end
+
 local function step(m: Mimic, dt: number, now: number)
 	local raft = m.raft
 	if not raft.Parent then
@@ -729,6 +794,9 @@ local function step(m: Mimic, dt: number, now: number)
 
 	if raft:GetAttribute("Sealed") == true then
 		-- Torches all the way round (LightService): it can't get in. It circles outside the ring and waits.
+		if lungeStep(m, dt, now, core, math.max(safe, ringRadius(raft, core)), circles) then
+			return
+		end
 		moveToward(m, edgePoint(core, here, math.max(safe, ringRadius(raft, core)), 0.35), Config.MIMIC_SPEED, 0, dt)
 		keepOut(m, circles)
 		offDeck(m)
@@ -765,6 +833,9 @@ local function step(m: Mimic, dt: number, now: number)
 	elseif piece then
 		targetPos = piece.Position
 	else
+		if lungeStep(m, dt, now, core, safe, circles) then
+			return
+		end
 		moveToward(m, edgePoint(core, here, safe, 0.35), Config.MIMIC_SPEED, 0, dt)
 		keepOut(m, circles)
 		offDeck(m)

@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Fixes (Dec 13, 3):** the tsunami now looks like one solid dark wall of water with white water rolling at its foot; a night mimic waiting outside your fire's light now rears up and lunges at the deck edge, so you can hit it from the raft; after the film your eyes flutter open on soft light instead of a black screen.
 - **Done (simple words):** The opening is shorter and stronger: Mom's radio call is short, you see Lou throw you aboard through your own eyes, a red glowing sea monster slides past as he sails off, the tsunami is a huge curling wall of water that knocks over trees, cars and houses (Mo the ice cream man too), and when the Dock countdown ends the screen goes black and shows SURVIVE before the film, never the lobby.
 - **Done (simple words):** Dogs, raccoons, alligators and Deeplings now move with real hand-made animations: they breathe and look round, walk, wind up before they bite, flinch when hit, roar, and fall over when beaten. Big Mardi, Scorchbill and Specimen X do the same in their fights.
 - **Fixes (Dec 13, 2):** swimming back to the raft you now bump its edge and climb up with Jump, instead of sliding under the floor and running out of air; the goal counters no longer show over the opening film; a thief's boat and other boats the game drives now go round the canal levee and the bridge pillars too.
