@@ -738,7 +738,7 @@ local function build(c: any)
 			local _ = hcf
 			flatBack = if flatBack.Magnitude > 0.01 then flatBack.Unit else dirS(0, 0, 1)
 			local right = flatBack:Cross(up).Unit * -1
-			local pos = target + flatBack * (5 - 0.6 * k) + right * 1.6 + up * 0.9 -- behind your head, right shoulder, a little high
+			local pos = target + flatBack * (5 - 0.6 * k) - right * 1.8 + up * 0.5 -- behind your head, right shoulder, a little high
 			cf, fov, amp = lookFrom(pos, target - flatBack * 60 - up * 3), 38 - 4 * k, CFG.Handheld.Tense -- over you, the way you face: the sea
 			focus = if k < 0.45 then target else far -- the focus slips from your shoulder to the sea
 		elseif id == "Run" then -- your eyes: sprinting up the street, Mom far ahead
