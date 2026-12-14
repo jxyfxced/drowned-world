@@ -1,5 +1,9 @@
 # Handover: how to carry on this project (read this first, after CLAUDE.md)
 
+**OPEN QUESTION FOR THE BOSS (2026-12-14):** held items with real textures, before/after picture at
+`SunnyBayUploads/pbr-held/sidebyside.jpg` (or GitHub branch `pictures`, `pbr-held/sidebyside.jpg`).
+Upload and wire all 14, or redo some first? Details in section 4.
+
 Written 2026-12-13 by A-AI (Claude Code desktop app) so a fresh Claude Code session in a terminal (on API
 credits) can pick up with nothing lost. Keep it updated: when a builder reports or the state changes, fix
 section 4. No secrets in this file or any commit (no API keys, passwords, tokens).
@@ -115,9 +119,11 @@ section 4. No secrets in this file or any commit (no API keys, passwords, tokens
   `C:\Users\glory\.claude\projects\C--drowned-world\memory\` (A-AI's saved rules; the terminal session sees
   them too if run from `C:\drowned-world`).
 
-## 4. State on 2026-12-14 ~11:20 UTC (update this)
+## 4. State on 2026-12-14, held-items PBR done (update this)
 
-**Resumed in terminal on API credits (2026-12-14):** builder pbr-held on branch a/pbr-held: PBR (colour+normal+roughness) for held items, before/after sheet to SunnyBayUploads/pbr-held/sidebyside.jpg; no uploads until the boss approves. Trailer clips wait on the boss pasting the A-R plan (it is not in this repo).
+**Question for the boss (held items PBR, step 1 of the toy-look pass):** the before/after sheet is ready: `SunnyBayUploads/pbr-held/sidebyside.jpg` (also on GitHub, branch `pictures`, `pbr-held/sidebyside.jpg`). OK to upload and wire these 14 (Axe, BarnacleArmor, BigSack, BoatHook, ButterKnife, Crowbar, FishingRod, HarpoonGun, LifeJacket, Machete, NailGun, Net, SalsWrench, Spear), then go on to step 2 (raft/boats)? Or redo some first?
+
+**Held items PBR (done 2026-12-14 on API, 9078d33 on dev; scripts only, nothing uploaded or wired):** `art/blender/scripts/real/heldpbr.py` bakes all 14 held items (~90 s each, ~20 min total) into `SunnyBayUploads/pbr-held/v1/`: `<Name>.fbx` + `_Color/_Normal/_Rough/_Metal.png` (1024 + `_512` copies) + `heldpbr.json` (tris 700-4000, size, centre = Offset). `heldpreview.py` renders a full shot + close-up per item into `pbr-held/renders/`. The "before" shots are Studio captures of today's in-game meshes. What I saw myself: steel, wood grain, tape, fabric weave, chipped paint and rounded edges really show; weaker: BigSack still looks like smooth clay (the rope ties look like sticks), Barnacle Armor keeps the same patchwork colours, the Machete blade comes out nearly black, the ButterKnife blade looks faceted up close. Next when he says go: upload FBX + maps (open_cloud_invoke, creator 108805097, wait out 429s), wire them with a SurfaceAppearance (Config.TOOL_MODELS / GEAR_WEAPONS + the Gun model entries; Offset from heldpbr.json), keep the old look as the fallback, log ids in pending.txt and docs/assets.md, build check. Axe, Net and NailGun get a mesh for the first time (they are plain parts now). Trailer clips wait on the boss pasting the A-R plan (it is not in this repo).
 
 **Switch to API (boss, 2026-12-14 ~15:00 UTC: "yes switch"):** the desktop session stopped at weekly ~97%. Work continues in a terminal Claude Code on his API credits (§6). Nothing in flight: no builders running, dev clean at b3e9e5e, Rojo linked, dashboard on :8765. Next up on API: trailer clips (see below), then the texture pass; blaster faces still wait on his pick.
 
