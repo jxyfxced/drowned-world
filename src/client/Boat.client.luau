@@ -333,7 +333,7 @@ crash.OnClientEvent:Connect(function(fling: Vector3)
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not (hum and root) or typeof(fling) ~= "Vector3" or fling.Magnitude > 200 then
+	if not Config.PLAYER_KNOCKBACK or not (hum and root) or typeof(fling) ~= "Vector3" or fling.Magnitude > 200 then
 		return
 	end
 	hum.Sit = false

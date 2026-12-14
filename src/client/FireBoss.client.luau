@@ -822,7 +822,7 @@ end)
 
 remote.OnClientEvent:Connect(function(action: string, a: any, b: any, c: any, d: any, e: any)
 	if action == "Push" and typeof(a) == "Vector3" then
-		local r = myRoot()
+		local r = if Config.PLAYER_KNOCKBACK then myRoot() else nil -- hits never push you (Config.PLAYER_KNOCKBACK)
 		if r then
 			r.AssemblyLinearVelocity = a
 		end

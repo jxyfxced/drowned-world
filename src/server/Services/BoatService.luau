@@ -644,11 +644,13 @@ local function crash(b: Boat, forward: Vector3)
 	for _, s in b.model:GetChildren() do
 		if (s:IsA("Seat") or s:IsA("VehicleSeat")) and s.Occupant then
 			local hum = s.Occupant :: Humanoid
-			local weld = s:FindFirstChild("SeatWeld")
-			if weld then
-				weld:Destroy()
+			if Config.PLAYER_KNOCKBACK then -- off: riders stay seated and only take the damage
+				local weld = s:FindFirstChild("SeatWeld")
+				if weld then
+					weld:Destroy()
+				end
+				hum.Sit = false
 			end
-			hum.Sit = false
 			if not safe(hum) then
 				hum:TakeDamage(Config.BOAT_CRASH_DAMAGE)
 			end

@@ -341,7 +341,7 @@ function JobLook.Dress(job: { [string]: any }, character: Model, noBackTool: boo
 	end
 	-- the tool on the back, pushed out past a cape
 	local back = torso.CFrame * CFrame.new(C.BackOffset + Vector3.new(0, 0, if gear.Cape then 0.2 else 0)) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, math.rad(C.BackTilt))
-	if not noBackTool then -- (the Classes panel's avatar holds its tool already)
+	if not noBackTool and C.BackTool ~= false then -- (the Classes panel's avatar holds its tool already)
 		tool(body, gear.Tool or "", back, gear.ToolColor or WHITE)
 	end
 	weldAll(body, torso, folder)

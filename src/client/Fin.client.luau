@@ -814,7 +814,7 @@ end)
 
 remote.OnClientEvent:Connect(function(action: string, a: any, b: any, c: any)
 	if action == "Push" and typeof(a) == "Vector3" then
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local root = Config.PLAYER_KNOCKBACK and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") then
 			root.AssemblyLinearVelocity = a
 		end

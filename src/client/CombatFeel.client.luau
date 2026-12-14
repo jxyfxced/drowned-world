@@ -381,7 +381,7 @@ local function watch(char: Model)
 		end
 		local back = -Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 		cameraHit(if back.Magnitude > 0.01 then workspace.CurrentCamera.CFrame.Position + back else nil, 0.3, F.HurtPunch)
-		if back.Magnitude > 0.01 and hum.SeatPart == nil and player:GetAttribute("Downed") == nil
+		if Config.PLAYER_KNOCKBACK and back.Magnitude > 0.01 and hum.SeatPart == nil and player:GetAttribute("Downed") == nil
 			and hum:GetState() ~= Enum.HumanoidStateType.Swimming then
 			shove(root, back.Unit * F.HurtKnockSpeed, F.HurtKnockTime)
 		end
