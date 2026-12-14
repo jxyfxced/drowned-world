@@ -620,6 +620,7 @@ def lumpy(o, amount, scale, seed=0.0):
 
 # ================================================================== bake + export one item
 INFO = {}
+JSON = "heldpbr.json"  # boatpbr.py imports this file and writes its own json
 
 
 def new_img(name, size):
@@ -704,7 +705,7 @@ def finish(name, hand=None, uv_angle=55):
                   "centre_roblox_xyz": [round(float(-mid[0]), 3), round(float(mid[2]), 3), round(float(mid[1]), 3)]}
     if hand:
         INFO[name].update(hand)
-    with open(os.path.join(OUT, "heldpbr.json"), "w") as f:
+    with open(os.path.join(OUT, JSON), "w") as f:
         json.dump(INFO, f, indent=1)
     print("ITEM", name, json.dumps(INFO[name]), flush=True)
     bpy.data.objects.remove(lo, do_unlink=True)
@@ -1101,10 +1102,11 @@ ITEMS = [("FishingRod", fishing_rod), ("BigSack", big_sack), ("LifeJacket", life
          ("BarnacleArmor", barnacle_armor), ("Axe", axe), ("Spear", spear), ("Crowbar", crowbar),
          ("ButterKnife", butter_knife), ("BoatHook", boat_hook), ("Machete", machete), ("SalsWrench", sals_wrench),
          ("Net", net), ("HarpoonGun", harpoon_gun), ("NailGun", nail_gun)]
-jp = os.path.join(OUT, "heldpbr.json")
-if os.path.exists(jp):
-    INFO.update(json.load(open(jp)))
-for nm, fn in ITEMS:
-    if want(nm):
-        fn()
-print("HELDPBR DONE", json.dumps({k: v["tris"] for k, v in INFO.items()}))
+if __name__ == "__main__":  # boatpbr.py imports the helpers above without baking the held items
+    jp = os.path.join(OUT, JSON)
+    if os.path.exists(jp):
+        INFO.update(json.load(open(jp)))
+    for nm, fn in ITEMS:
+        if want(nm):
+            fn()
+    print("HELDPBR DONE", json.dumps({k: v["tris"] for k, v in INFO.items()}))

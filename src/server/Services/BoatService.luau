@@ -58,6 +58,7 @@ local DinghyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local CityObstacles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CityObstacles"))
 local BoatSim = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoatSim"))
 local HelmLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HelmLook"))
+local HeldPbr = require(script.Parent.Parent:WaitForChild("HeldPbr"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
@@ -329,8 +330,29 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 	local hull = m.PrimaryPart :: BasePart
 	local seat = m:FindFirstChild("DriverSeat") :: VehicleSeat
 	seat.MaxSpeed = info.Speed
-	local look = meshLook(kind)
-	if look then
+	-- Real PBR boat (Config.BOAT_PBR, boatpbr.py): built in this boat space, so it sits at its box centre; seats move
+	-- to its benches/chair when it says so. Not loaded yet (or failed) = the older looks below.
+	local pbr = HeldPbr.BoatReady(kind)
+	local pbrDef = (Config :: any).BOAT_PBR and (Config :: any).BOAT_PBR[kind]
+	local look = if pbr then nil else meshLook(kind)
+	if pbr and pbrDef then
+		local mp = pbr:Clone()
+		mp.Name = "Look"
+		mp.CFrame = CFrame.new(pbrDef.Offset or Vector3.zero)
+		mp.CastShadow = true
+		mp.Parent = m
+		for name, at in pbrDef.Seats or {} do
+			local s = m:FindFirstChild(name)
+			if s and s:IsA("BasePart") then
+				s.CFrame = CFrame.new(at)
+			end
+		end
+		for _, d in m:GetChildren() do
+			if d:IsA("BasePart") and d ~= mp and not d:IsA("Seat") and not d:IsA("VehicleSeat") then
+				d.Transparency = 1
+			end
+		end
+	elseif look then
 		-- The mesh is the look: scale it to the boat's length, sit it on the hull; the plain parts hide (seats stay).
 		local clone = look:Clone()
 		for _, d in clone:GetDescendants() do
@@ -498,7 +520,7 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 	plop.Parent = hull
 	m:PivotTo(home)
 	m.Parent = folder
-	if kind == "Dinghy" and not look then
+	if kind == "Dinghy" and not look and not pbr then
 		DinghyLook.Dress(m) -- B-AI: Studio AI mesh skin (Config.BOAT_LOOK) when the place has no DinghyLook template
 	end
 	return m, seat
@@ -1390,6 +1412,9 @@ end
 
 function BoatService.Start()
 	RunService.Heartbeat:Connect(step)
+	for kind in (Config :: any).BOAT_PBR or {} do -- load the real boat looks once, before anyone builds a boat
+		task.spawn(HeldPbr.Boat, kind)
+	end
 	task.spawn(function()
 		while true do
 			sync()
