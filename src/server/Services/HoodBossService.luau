@@ -387,6 +387,7 @@ local function build(raft: Model): Sal?
 		local lair, bounds = SalLair.Build(home, C.Lair.DeckY)
 		lair.Name = raft.Name
 		lair:SetAttribute("RaftName", raft.Name)
+		lair:SetAttribute("Home", home) -- AftermathService puts the aid shed on the roof next door (Config AFTERMATH.Aid.NextToLair)
 		sal.lair = lair
 		sal.bounds = bounds
 	end

@@ -1398,6 +1398,9 @@ local Config = {
 			},
 			NextPlace = "Causeway",
 			NextLoot = { FoodCan = 2, Medkit = 1, Coins = 15 }, -- the last aid crate by the causeway
+			-- The shed beside Sal's dry roof (a/fixes-1): on the next block's roof, X studs to his side, Z back (his
+			-- lair's own space: -Z = toward the raft). 23 = half his block + 15 = half the shed roof + a 1-stud gap.
+			NextToLair = { X = 39, Z = 6 },
 			Note = { Title = "Sal's map", Text = "Red X by the Causeway: \"LAST CRATES FELL HERE · APRIL 2\". An arrow east: \"PLANES WENT TO THE WALL\"." },
 			Log = "Big Sal's aid room is open. His map shows where the last crates fell.",
 		},

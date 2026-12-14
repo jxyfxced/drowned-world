@@ -946,6 +946,16 @@ local function roomSpot(raft: Model, kind: string): (CFrame?, boolean)
 		local centre = town + Places.Offset(e.Bearing, e.Distance)
 		local toward = flat(core - centre)
 		toward = if toward.Magnitude > 1 then toward.Unit else Vector3.zAxis
+		-- Sal's dry roof (HoodBossService/SalLair): the shed sits on the lower roof of the next block over, beside his
+		-- lair, facing the raft like his deck (the old AidRoom mark is under the sea line since the place sinks 15).
+		local lairs = workspace:FindFirstChild("SalLairs")
+		local lair = lairs and lairs:FindFirstChild(raft.Name)
+		local home = lair and lair:GetAttribute("Home")
+		local nx = C.Aid.NextToLair
+		if typeof(home) == "CFrame" and nx then
+			local at = home * CFrame.new(nx.X, 0, nx.Z)
+			return CFrame.new(at.X, SEA + 2, at.Z) * home.Rotation, true
+		end
 		local mark = Places.PointOf(e, "AidRoom")
 		if mark then
 			local at = centre + mark.Position
