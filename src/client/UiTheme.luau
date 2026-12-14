@@ -192,7 +192,19 @@ local modals: { ModalEntry } = {}
 local baseOrder: { [ScreenGui]: number } = {}
 local modalWired = false
 
+-- The ScreenGui the panel sits in right now: a panel can move to another screen (the Settings panel goes onto
+-- "SettingsAtSea" at sea), and the raised / dimmed screen must be the one it is really in, or the dark layer drew
+-- over the panel (boss 2026-12-14: "blur over settings").
+local function curGui(e: ModalEntry): ScreenGui
+	local g = e.panel:FindFirstAncestorOfClass("ScreenGui")
+	if g then
+		e.gui = g
+	end
+	return e.gui
+end
+
 local function isShown(e: ModalEntry): boolean
+	curGui(e)
 	return e.gui.Enabled and e.panel.Visible and e.panel:IsDescendantOf(game) and e.gui:IsDescendantOf(game)
 end
 
@@ -261,7 +273,7 @@ local function syncModals()
 	table.sort(order, function(a, b)
 		return (openAt[a] :: number) < (openAt[b] :: number)
 	end)
-	for rank, g in order do
+	for rank, g in order do -- (gui = the panel's current screen, curGui)
 		if baseOrder[g] == nil then
 			baseOrder[g] = g.DisplayOrder
 		end
@@ -292,7 +304,12 @@ local function wireModalKeys()
 	end
 	modalWired = true
 	game:GetService("UserInputService").InputBegan:Connect(function(input)
-		if input.KeyCode ~= Enum.KeyCode.ButtonB and input.KeyCode ~= Enum.KeyCode.Escape then
+		local k = input.KeyCode
+		if k ~= Enum.KeyCode.ButtonB and k ~= Enum.KeyCode.Escape and k ~= Enum.KeyCode.Backspace then
+			return
+		end
+		-- Backspace (the PC close key: Roblox's own menu usually takes Esc) never while typing in a box
+		if k == Enum.KeyCode.Backspace and game:GetService("UserInputService"):GetFocusedTextBox() then
 			return
 		end
 		local e = topModal()
@@ -305,6 +322,91 @@ local function wireModalKeys()
 				e.onClose()
 			end
 		end)
+	end)
+end
+
+-- "Press or tap X to close" (boss 2026-12-14): a small line under every open panel, by device, swapping live with
+-- UserInputService.PreferredInput: controller = the real B button picture, PC = a Backspace key cap, phone = "Tap ✕".
+-- B / Esc close the panel opened last (wireModalKeys); the ✕ tap is the panel's own close button.
+function UiTheme.CloseHint(panel: GuiObject)
+	if panel:FindFirstChild("CloseHint") then
+		return
+	end
+	local UIS = game:GetService("UserInputService")
+	local row = Instance.new("Frame")
+	row.Name = "CloseHint"
+	row.AnchorPoint = Vector2.new(0.5, 0)
+	row.Position = UDim2.new(0.5, 0, 1, 8)
+	row.Size = UDim2.fromOffset(0, 26)
+	row.AutomaticSize = Enum.AutomaticSize.X
+	row.BackgroundColor3 = Color3.new(0, 0, 0)
+	row.BackgroundTransparency = 0.45
+	row.ZIndex = 30
+	row.Parent = panel
+	corner(row, 13)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+	pad.Parent = row
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Padding = UDim.new(0, 5)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = row
+	local function word(order: number): TextLabel
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.AutomaticSize = Enum.AutomaticSize.X
+		l.Size = UDim2.fromOffset(0, 22)
+		l.Font = Enum.Font.GothamBold
+		l.TextSize = 15
+		l.TextColor3 = Color3.new(1, 1, 1)
+		l.LayoutOrder = order
+		l.ZIndex = 31
+		l.Parent = row
+		return l
+	end
+	local first, last = word(1), word(4)
+	last.Text = "to close"
+	local pic = Instance.new("ImageLabel")
+	pic.BackgroundTransparency = 1
+	pic.Size = UDim2.fromOffset(22, 22)
+	pic.LayoutOrder = 2
+	pic.ZIndex = 31
+	pic.Parent = row
+	local key = word(3)
+	key.BackgroundTransparency = 0
+	key.BackgroundColor3 = Color3.fromRGB(240, 240, 240)
+	key.TextColor3 = Color3.fromRGB(30, 30, 30)
+	key.TextSize = 13
+	corner(key, 5)
+	local kp = Instance.new("UIPadding")
+	kp.PaddingLeft, kp.PaddingRight = UDim.new(0, 5), UDim.new(0, 5)
+	kp.Parent = key
+	local function refresh()
+		local kind = (UIS :: any).PreferredInput
+		if kind == Enum.PreferredInput.Gamepad then
+			first.Text = "Press"
+			local ok, img = pcall(UIS.GetImageForKeyCode, UIS, Enum.KeyCode.ButtonB)
+			pic.Image = if ok and img then img else ""
+			pic.Visible = true
+			key.Visible = pic.Image == ""
+			key.Text = "B"
+		elseif kind == Enum.PreferredInput.Touch then
+			first.Text = "Tap"
+			pic.Visible = false
+			key.Visible = true
+			key.Text = "X"
+		else
+			first.Text = "Press"
+			pic.Visible = false
+			key.Visible = true
+			key.Text = "Backspace" -- Roblox's own menu takes Esc (and blurs the screen); Esc still closes if it gets through
+		end
+	end
+	refresh()
+	pcall(function()
+		UIS:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
 	end)
 end
 
@@ -336,6 +438,16 @@ function UiTheme.Modal(gui: ScreenGui, panel: GuiObject, onClose: () -> (), opts
 	end
 	gui:GetPropertyChangedSignal("Enabled"):Connect(update)
 	panel:GetPropertyChangedSignal("Visible"):Connect(update)
+	local watched: { [ScreenGui]: boolean } = { [gui] = true }
+	panel.AncestryChanged:Connect(function()
+		local g = panel:FindFirstAncestorOfClass("ScreenGui")
+		if g and not watched[g] then
+			watched[g] = true
+			g:GetPropertyChangedSignal("Enabled"):Connect(update)
+		end
+		update()
+	end)
+	UiTheme.CloseHint(top)
 	if top ~= panel then
 		top:GetPropertyChangedSignal("Visible"):Connect(update)
 	end
