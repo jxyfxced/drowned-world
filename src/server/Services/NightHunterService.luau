@@ -243,7 +243,8 @@ local function step(dt: number)
 		local flares = workspace:FindFirstChild("Flares")
 		if flares and now >= h.underUntil and h.part.Position.Y > SURFACE - 10 then
 			for _, f in flares:GetChildren() do
-				if f:IsA("BasePart") and (f.Position - h.part.Position).Magnitude <= Config.GUNS.ScareRadius then
+				local scare = f:GetAttribute("Scare") -- the raft Flare Launcher scares from further (DECK_DEFENSE)
+				if f:IsA("BasePart") and (f.Position - h.part.Position).Magnitude <= (if typeof(scare) == "number" then scare else Config.GUNS.ScareRadius) then
 					h.underUntil = now + Config.GUNS.ScareSeconds
 					h.target = nil
 					break

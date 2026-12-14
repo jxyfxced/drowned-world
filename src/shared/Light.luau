@@ -38,7 +38,8 @@ function Light.Circles(raft: Model): { Circle }
 	if flares then
 		for _, f in flares:GetChildren() do
 			if f:IsA("BasePart") and f:GetAttribute("Raft") == raft.Name then
-				table.insert(list, { centre = flat(f.Position), radius = Config.GUNS.FlareRadius, fire = true })
+				local r = f:GetAttribute("Radius") -- the raft Flare Launcher lights wider (DECK_DEFENSE)
+				table.insert(list, { centre = flat(f.Position), radius = if typeof(r) == "number" then r else Config.GUNS.FlareRadius, fire = true })
 			end
 		end
 	end

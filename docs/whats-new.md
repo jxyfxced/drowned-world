@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** The odd Water Cannon is gone. Now you build two things from the Sunny Bay fire station and harbor and bolt them to a raft floor: a red fire pump with a hose (hold the button to blast monsters off your raft) and a flare tube (shoots a big red flare that lights the raft and scares night monsters away). The opening movie now plays every time you join; tap Skip if you have seen it.
 - **Done (simple words):** Driving a boat in first person now shows a real handlebar: shiny bar, black rubber grips, levers and a little gauge in the jet ski's colours, the same bar the jet ski has from outside. Your hands close round the grips with fingers and turn with the bar; the airboat wheel and the dinghy tiller got the same. Whatever you were holding is put away while you drive.
 - **Done (simple words):** Getting hit no longer throws you around: bosses, monsters, the waterspout and boat crashes just take your health (you still hear and see the hit). The big orange circle stuck on your back is gone too.
 - **Done (simple words):** The Diamond counter is cleaner: the Diamond picture is bigger, and the + is a small green badge on its bottom-right corner (still easy to tap). A new sharper Diamond picture with blue eyes and a brighter face is ready to upload; it shows once it is uploaded.
