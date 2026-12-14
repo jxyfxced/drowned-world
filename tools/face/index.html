@@ -64,8 +64,10 @@ let t=0,last=performance.now(),micLv=0,an=null,abuf=null;
 // Live mic level from the chosen mic: local audio analyser only, no AI, nothing sent anywhere.
 function hookMic(track){try{const ac=window._ac||(window._ac=new AudioContext());ac.resume();
  const src=ac.createMediaStreamSource(new MediaStream([track]));an=ac.createAnalyser();an.fftSize=512;abuf=new Float32Array(an.fftSize);src.connect(an)}catch(e){console.warn(e)}}
-function readMic(){if(!an||muted)return 0;an.getFloatTimeDomainData(abuf);let q=0;for(let i=0;i<abuf.length;i++)q+=abuf[i]*abuf[i];
- return Math.min(1,Math.sqrt(q/abuf.length)*9)}
+function readMic(){if(!an||muted||talking)return 0;an.getFloatTimeDomainData(abuf);let q=0;for(let i=0;i<abuf.length;i++)q+=abuf[i]*abuf[i];
+ const rms=Math.sqrt(q/abuf.length);floor=rms<floor?floor*.9+rms*.1:floor*.9995+rms*.0005;
+ const v=Math.max(0,rms-floor*2.2-.004)*12;if(v>.15)lastLoud=Date.now();return Math.min(1,v)}
+let floor=.01,lastLoud=0;
 addEventListener('click',()=>window._ac&&window._ac.resume());
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
  const m=MO[mood]||MO.idle;hue+=(((m[0]-hue+540)%360)-180)*.04;energy+=(m[1]-energy)*.05;spin+=(m[2]-spin)*.04;
@@ -100,7 +102,7 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;var muted=fals
 const WAKE=/^(hey |ok |okay |yo )?(overmind|over mind|claude|clyde|cloud)\b[ ,.!?]*/i;
 function state(s){$('#keys').textContent=(s==='muted'?'MUTED — tap ◉ to unmute':s==='follow'?'I\'m listening — go ahead':'Say "Overmind…" to talk · instant: catch me up · usage · status · what\'s left · guns · stop')+'';$('#mic').classList.toggle('on',s!=='muted');$('#mic').textContent=s==='muted'?'✕':'◉'}
 function startRec(){if(!SR||muted||rec)return;rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=false;
- rec.onresult=e=>{if(talking)return;const r=e.results[e.results.length-1];if(!r.isFinal)return;let q=r[0].transcript.trim();
+ rec.onresult=e=>{if(talking||Date.now()-lastLoud>3000)return;const r=e.results[e.results.length-1];if(!r.isFinal)return;let q=r[0].transcript.trim();
   if(r[0].confidence&&r[0].confidence<.45)return;if(q.split(/\s+/).length<2&&!WAKE.test(q))return;
   if(WAKE.test(q)){q=q.replace(WAKE,'').trim();if(!q){catchUp(false).then(d=>{if(!d){setMood('listen');followUntil=Date.now()+10000;state('follow')}});return}}
   else if(Date.now()>followUntil)return; // not for me: ignored, costs nothing
@@ -109,7 +111,7 @@ function startRec(){if(!SR||muted||rec)return;rec=new SR();rec.lang='en-US';rec.
 const _speak=speak;speak=function(s){talking=true;_speak(s);const iv=setInterval(()=>{if(!speechSynthesis.speaking){clearInterval(iv);talking=false;followUntil=Date.now()+10000;state('follow');setTimeout(()=>{if(Date.now()>followUntil)state('on')},10100)}},300)};
 $('#mic').onclick=()=>{muted=!muted;if(muted){rec&&rec.abort();rec=null;setMood('muted');state('muted')}else{setMood('idle');state('on');startRec()}};
 let micTrack=null;
-async function pickMic(id){try{const st=await navigator.mediaDevices.getUserMedia({audio:id?{deviceId:{exact:id}}:true});
+async function pickMic(id){try{const st=await navigator.mediaDevices.getUserMedia({audio:Object.assign({noiseSuppression:true,echoCancellation:true,autoGainControl:true},id?{deviceId:{exact:id}}:{})});
   const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');const sel=$('#micsel');sel.innerHTML='';
   for(const d of devs){const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||'Microphone';sel.appendChild(o)}
   if(!id){const want=localStorage.micId&&devs.find(d=>d.deviceId===localStorage.micId)||devs.find(d=>/usb condenser/i.test(d.label));
