@@ -3241,15 +3241,16 @@ local Config = {
 		{ Text = "Find missing people to help you" },
 	},
 	-- "What happened" comic pop-up at the Dock (StoryBoard.client; brother A 2026-12-10, like 99 Nights' opening
-	-- board). Image = a black-and-white comic panel (tools/make-comic.py from Studio shots; docs/assets.md); Text = one
-	-- line under it, <b>bold</b> for the key words. Same panels on the Dock's news wall (LobbyWorld).
+	-- board). Image = a press photo of what happened (Blender stills, art/blender/scripts/real/storyboard.py + the
+	-- warm, grainy grade in tools/storyboard_grade.py, a/story-board-2 2026-12-13; docs/assets.md); Text = one line
+	-- under it, at most 8 words, <b>bold</b> for the key words. Same panels on the Dock's news wall (LobbyWorld).
 	STORY_BOARD = {
 		Title = "SUNNY BAY · WHAT REALLY HAPPENED",
 		Panels = {
-			{ Image = "rbxassetid://124369883798688", Text = "<b>Deepwell</b> drilled the deepest hole, out at sea." },
-			{ Image = "rbxassetid://82471887588154", Text = "March 14: the ground shook. <b>The sea rose.</b>" },
-			{ Image = "rbxassetid://98686067852644", Text = "At night, floating junk <b>started to move.</b>" },
-			{ Image = "rbxassetid://82109285788478", Text = "Mom's boat leaves on <b>DAY 100</b>. Sail east!" },
+			{ Image = "rbxassetid://124369883798688", Text = "<b>Deepwell</b> drilled too deep, far out at sea." },
+			{ Image = "rbxassetid://82471887588154", Text = "March 14: <b>the sea rose</b> over town." },
+			{ Image = "rbxassetid://98686067852644", Text = "At night, floating junk <b>has eyes!</b>" },
+			{ Image = "rbxassetid://82109285788478", Text = "Mom went east. Last boats: <b>DAY 100</b>!" },
 		},
 	},
 	STORY_BOARD_SECONDS = 14, -- the Dock's "what happened" board closes by itself this long after its panels are in

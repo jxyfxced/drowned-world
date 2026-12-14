@@ -392,9 +392,11 @@ Why the rescuer leaves you: one year after the flood the boats are full and save
 is all they can give. It matches the radio: the Last City is real and east.
 
 **The comic board** (2026-12-10): at the Dock a comic pops up the first time you open the game (like the hits' "what
-happened" boards; reopen it at the news wall). Four pictures: the Deepwell rig at sea / March 14: the ground shook, the
-sea came up / at night floating junk started to move / you have 100 days to sail east and find your family. It is the
-short version of the opening movie, for kids who skip it.
+happened" boards; reopen it at the news wall). Four press photos (new 2026-12-13, Blender stills): the Deepwell rig
+drilling at night with the Hollow's glow in the sea round it / March 14: the sea up to the windows of a Sunny Bay street /
+at night in the glowing water, a floating crate opens its eyes / dawn: the lifeguards' rescue boat takes Mom and your
+little brother east past the water tower toward the Last City; the last boats leave on day 100. It is the short version
+of the opening movie, for kids who skip it.
 
 **Goals to beat the game** (2026-12-10, `Config.OBJECTIVE_STEPS`): 12 steps in order, the first teach the loop, the
 last are the run's big goals: net planks, feed the fire, craft a rod, catch a fish, build a floor, survive the first

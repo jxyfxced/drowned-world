@@ -245,7 +245,7 @@ local NEWS = {
 	{ Icon = "📰", Head = "SUNNY BAY TIMES · MARCH 14", Text = "Deepwell drills the deepest hole ever!" },
 	{ Icon = "🚨", Head = "EMERGENCY ALERT · 2:15 PM", Text = "The sea came up. Get to a roof!" },
 	{ Icon = "📻", Head = "CHANNEL 6 · FLOOD DAY 90", Text = "Driftwood that moves? Stay in the light!" },
-	{ Icon = "📡", Head = "LAST CITY RADIO · TODAY", Text = "We are dry. Sail east to us!" },
+	{ Icon = "📡", Head = "LAST CITY RADIO · TODAY", Text = "Mom is safe here. Last boats: day 100!" },
 }
 
 function LobbyWorld.Build(root: Instance, origin: Vector3): Built
@@ -508,7 +508,7 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		local g = surface(clip, 30)
 		local comic = (Config.STORY_BOARD.Panels :: { { Image: string } })[i]
 		if comic and comic.Image ~= "" then
-			-- the comic panel (the same picture as the pop-up), black and white like a newspaper photo
+			-- the press photo (the same picture as the pop-up), like a newspaper clipping
 			local pic = Instance.new("ImageLabel")
 			pic.Name = "Pic"
 			pic.BackgroundTransparency = 1
