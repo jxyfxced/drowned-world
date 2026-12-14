@@ -5486,6 +5486,30 @@ local Config = {
 		LifeJacket = { Model = 131802348248637, Texture = "rbxassetid://97419051008945", Offset = Vector3.new(0, 0.065, -0.075), Turn = 0 },
 		BarnacleArmor = { Model = 125934608577407, Texture = "rbxassetid://92228006427048", Offset = Vector3.new(0, 0.004, -0.001), Turn = 0 },
 	},
+	-- Real PBR held looks (boss 2026-12-14 "Upload all 14"; art/blender/scripts/real/heldpbr.py, SunnyBayUploads\pbr-held\v1).
+	-- Server HeldPbr loads Model (FBX) once and dresses it with Shared.Looks.Held<Name> (colour, normal, roughness, metal
+	-- maps). Used first by weapons + axe (GearService), rod / sack / jacket / armor (ToolLookService), Harpoon + Nail Gun
+	-- (GunService) and the throw net (DebrisService); if it fails to load the older look above is used. Offset = the
+	-- mesh's box centre from its authored origin (heldpbr.json). Remove a line to go back to the old look for that item.
+	-- Written by tools/heldpbr-wire.py from the upload ids.
+	HELD_PBR = {
+		-- BEGIN heldpbr-wire (generated)
+		Axe = { Model = 129102009512897, Offset = Vector3.new(-0.0, 0.015, -0.11) },
+		BarnacleArmor = { Model = 138581922698154, Offset = Vector3.new(0.0, 0.008, 0.001) },
+		BigSack = { Model = 128046186613812, Offset = Vector3.new(0.01, -0.744, -0.034) },
+		BoatHook = { Model = 82702933360096, Offset = Vector3.new(-0.0, -0.01, -0.125) },
+		ButterKnife = { Model = 97513252952226, Offset = Vector3.new(-0.025, -0.018, 0.0) },
+		Crowbar = { Model = 115052492165780, Offset = Vector3.new(-0.0, -0.107, -0.276) },
+		FishingRod = { Model = 113214463496549, Offset = Vector3.new(-0.069, 0.025, -0.208) },
+		HarpoonGun = { Model = 73892096751529, Offset = Vector3.new(0.063, 0.177, -0.815) },
+		LifeJacket = { Model = 78677287876801, Offset = Vector3.new(-0.0, 0.065, -0.075) },
+		Machete = { Model = 106253052745267, Offset = Vector3.new(-0.0, 0.01, -0.07) },
+		NailGun = { Model = 139718102717576, Offset = Vector3.new(-0.0, -0.01, -0.686) },
+		Net = { Model = 136232484753866, Offset = Vector3.new(-0.007, -1.041, 0.0) },
+		SalsWrench = { Model = 93617491140775, Offset = Vector3.new(-0.0, -0.05, -0.082) },
+		Spear = { Model = 126051594425798, Offset = Vector3.new(-0.0, -0.175, 0.0) },
+		-- END heldpbr-wire
+	},
 	-- Held things sit in the fist and follow the hand (brother A 2026-12-14: "the hand holds an object. If it's a spear
 	-- and the hand is down, the spear is going to be tilted"). Shared.HeldItem welds every held thing (players' weapons,
 	-- axe, net, guns; Soggies' weapons) to the hand with these numbers; HeldPose.client bends the arm in third person.

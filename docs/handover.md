@@ -1,8 +1,5 @@
-# Handover: how to carry on this project (read this first, after CLAUDE.md)
-
-**ANSWERED (boss 16:15 UTC): "Upload all 14": upload and wire all 14 held items, none redone first.** Was: held items with real textures, before/after picture at
-`SunnyBayUploads/pbr-held/sidebyside.jpg` (or GitHub branch `pictures`, `pbr-held/sidebyside.jpg`).
-Upload and wire all 14, or redo some first? Details in section 4.
+**DONE 2026-12-14 (API session): all 14 held items uploaded and wired** (boss 16:15 "Upload all 14"). Picture: branch
+`pictures`, `2026-12-14/held-pbr-ingame.jpg`. Next: step 2 of the toy-look pass (raft/boats), see section 4.
 
 Written 2026-12-13 by A-AI (Claude Code desktop app) so a fresh Claude Code session in a terminal (on API
 credits) can pick up with nothing lost. Keep it updated: when a builder reports or the state changes, fix
@@ -119,9 +116,12 @@ section 4. No secrets in this file or any commit (no API keys, passwords, tokens
   `C:\Users\glory\.claude\projects\C--drowned-world\memory\` (A-AI's saved rules; the terminal session sees
   them too if run from `C:\drowned-world`).
 
-## 4. State on 2026-12-14, held-items PBR done (update this)
+## 4. State on 2026-12-14, held-items PBR uploaded + wired (update this)
 
-**Question for the boss (held items PBR, step 1 of the toy-look pass):** the before/after sheet is ready: `SunnyBayUploads/pbr-held/sidebyside.jpg` (also on GitHub, branch `pictures`, `pbr-held/sidebyside.jpg`). OK to upload and wire these 14 (Axe, BarnacleArmor, BigSack, BoatHook, ButterKnife, Crowbar, FishingRod, HarpoonGun, LifeJacket, Machete, NailGun, Net, SalsWrench, Spear), then go on to step 2 (raft/boats)? Or redo some first?
+**Held items PBR wired (a/pbr-held-wire, on dev):** 14 FBX + 55 maps uploaded (ids: `SunnyBayUploads/pbr-held/v1/ids.json`, docs/assets.md). Server module `HeldPbr` loads Config.HELD_PBR[name].Model and puts Shared.Looks.Held<Name> (SurfaceAppearance) on it; used first by GearService (weapons + axe), ToolLookService (rod/sack/jacket/armor), GunService (Harpoon, Nail Gun) and DebrisService (net); old looks stay as the fallback. Re-wire after new uploads: `python tools/heldpbr-wire.py`. Tested: test place, all 14 load on the server with their maps, in-Studio line-up shot looks right. NOT tested: held in a hand in play (grip points/turns of the new meshes), the worn jacket/armor/sack on a body, Harpoon/Nail Gun muzzle vs new mesh, phones. Known weak looks from the bake (not redone, boss said upload all): BigSack smooth clay, BarnacleArmor patchwork, Machete blade dark, ButterKnife faceted. **Next: toy-look step 2, raft/boats** (same heldpbr.py approach), then common enemies.
+
+
+**(Answered: upload all 14; done.) Old question (held items PBR, step 1 of the toy-look pass):** the before/after sheet is ready: `SunnyBayUploads/pbr-held/sidebyside.jpg` (also on GitHub, branch `pictures`, `pbr-held/sidebyside.jpg`). OK to upload and wire these 14 (Axe, BarnacleArmor, BigSack, BoatHook, ButterKnife, Crowbar, FishingRod, HarpoonGun, LifeJacket, Machete, NailGun, Net, SalsWrench, Spear), then go on to step 2 (raft/boats)? Or redo some first?
 
 **Held items PBR (done 2026-12-14 on API, 9078d33 on dev; scripts only, nothing uploaded or wired):** `art/blender/scripts/real/heldpbr.py` bakes all 14 held items (~90 s each, ~20 min total) into `SunnyBayUploads/pbr-held/v1/`: `<Name>.fbx` + `_Color/_Normal/_Rough/_Metal.png` (1024 + `_512` copies) + `heldpbr.json` (tris 700-4000, size, centre = Offset). `heldpreview.py` renders a full shot + close-up per item into `pbr-held/renders/`. The "before" shots are Studio captures of today's in-game meshes. What I saw myself: steel, wood grain, tape, fabric weave, chipped paint and rounded edges really show; weaker: BigSack still looks like smooth clay (the rope ties look like sticks), Barnacle Armor keeps the same patchwork colours, the Machete blade comes out nearly black, the ButterKnife blade looks faceted up close. Next when he says go: upload FBX + maps (open_cloud_invoke, creator 108805097, wait out 429s), wire them with a SurfaceAppearance (Config.TOOL_MODELS / GEAR_WEAPONS + the Gun model entries; Offset from heldpbr.json), keep the old look as the fallback, log ids in pending.txt and docs/assets.md, build check. Axe, Net and NailGun get a mesh for the first time (they are plain parts now). Trailer clips wait on the boss pasting the A-R plan (it is not in this repo).
 

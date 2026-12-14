@@ -31,6 +31,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local HeldPbr = require(script.Parent.Parent:WaitForChild("HeldPbr"))
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow")) -- the Harpoon Gun pulls debris in (GunService)
 local RareFindService = require(script.Parent:WaitForChild("RareFindService"))
 
@@ -505,6 +506,13 @@ local netLook: BasePart? = nil
 local function heldNet(): BasePart
 	if netLook then
 		return netLook
+	end
+	local pbr = HeldPbr.Mesh("Net") -- the baked PBR bundle (top of the mesh = the fist); else the parts bundle below
+	if pbr then
+		local n = pbr:Clone()
+		n.Name = "NetBundle"
+		netLook = n
+		return n
 	end
 	local p = Instance.new("Part")
 	p.Name = "NetBundle"

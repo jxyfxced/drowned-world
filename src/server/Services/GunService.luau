@@ -32,6 +32,7 @@ local CanAct = require(Shared:WaitForChild("CanAct"))
 local GunLook = require(Shared:WaitForChild("GunLook"))
 local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
+local HeldPbr = require(script.Parent.Parent:WaitForChild("HeldPbr"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
@@ -74,6 +75,11 @@ local function meshOf(name: string): MeshPart?
 		return if cached then cached else nil
 	end
 	meshCache[name] = false
+	local pbr = HeldPbr.Mesh(name) -- the baked PBR look first (Config.HELD_PBR: Harpoon, Nail Gun)
+	if pbr then
+		meshCache[name] = pbr
+		return pbr
+	end
 	local def = GUNS[name]
 	if not def or typeof(def.Model) ~= "number" then
 		return nil
@@ -119,7 +125,9 @@ local function dressMesh(look: BasePart, name: string)
 	local w = Instance.new("Weld") -- identity offset: the FBX grip sits at its origin
 	w.Part0, w.Part1 = look, m
 	local def = GUNS[name]
-	if def and typeof(def.MeshOffset) == "Vector3" then -- Roblox centres an imported mesh: put its box centre back (guns2.json centre)
+	if HeldPbr.Has(name) then -- heldpbr.json centre: the FBX grip sits at its origin
+		w.C0 = CFrame.new(HeldPbr.Offset(name))
+	elseif def and typeof(def.MeshOffset) == "Vector3" then -- Roblox centres an imported mesh: put its box centre back (guns2.json centre)
 		w.C0 = CFrame.new(def.MeshOffset)
 	end
 	w.Parent = m

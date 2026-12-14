@@ -22,6 +22,7 @@ local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ca
 local HeldItem = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HeldItem"))
 local HELD = Config.HELD_ITEMS
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
+local HeldPbr = require(script.Parent.Parent:WaitForChild("HeldPbr"))
 
 local GearService = {}
 
@@ -168,6 +169,13 @@ function GearService.ComboKind(player: Player): string?
 end
 
 local function makeLook(w: Weapon): BasePart
+	-- The baked PBR look (Config.HELD_PBR, long side +Y, business end up) when it loaded; else the older mesh below.
+	local pbr = if w.Mesh ~= "" then HeldPbr.Mesh(w.Name) else nil
+	if pbr then
+		local m = pbr:Clone()
+		m.Size = pbr.Size * (w.Length / math.max(pbr.Size.Y, 0.01))
+		return m
+	end
 	if w.Mesh ~= "" then
 		local cached = meshCache[w.Name]
 		if cached == nil then

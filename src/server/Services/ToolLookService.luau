@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
+local HeldPbr = require(script.Parent.Parent:WaitForChild("HeldPbr"))
 
 local ToolLookService = {}
 
@@ -27,6 +28,11 @@ local function meshOf(name: string): MeshPart?
 		return if c then c else nil
 	end
 	cache[name] = false
+	local pbr = HeldPbr.Mesh(name) -- the baked PBR look first (Config.HELD_PBR, same shape and origin)
+	if pbr then
+		cache[name] = pbr
+		return pbr
+	end
 	local def = MODELS[name]
 	if not def or typeof(def.Model) ~= "number" or def.Model == 0 then
 		return nil
