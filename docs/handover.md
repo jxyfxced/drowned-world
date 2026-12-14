@@ -1,6 +1,6 @@
 # Handover: how to carry on this project (read this first, after CLAUDE.md)
 
-**OPEN QUESTION FOR THE BOSS (2026-12-14):** held items with real textures, before/after picture at
+**ANSWERED (boss 16:15 UTC): "Upload all 14": upload and wire all 14 held items, none redone first.** Was: held items with real textures, before/after picture at
 `SunnyBayUploads/pbr-held/sidebyside.jpg` (or GitHub branch `pictures`, `pbr-held/sidebyside.jpg`).
 Upload and wire all 14, or redo some first? Details in section 4.
 
