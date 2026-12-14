@@ -456,7 +456,9 @@ local function shoot()
 	Audio.Play(gun.Sound, muzzle)
 	ActionAnims.LeanBack((G.Recoil :: any)[gun.Name] or 4)
 	ActionAnims.Kick(if gun.Name == "PipeBlaster" then 0.9 elseif gun.Name == "NailGun" then 0.15 else 0.35)
-	launch(gun, muzzle, tracerEnd(from, aim, gun.Range), true, nil)
+	if gun.Name ~= "HarpoonGun" then -- the harpoon's bolt and rope fly when the server answers (fireLine)
+		launch(gun, muzzle, tracerEnd(from, aim, gun.Range), true, nil)
+	end
 	player:SetAttribute("LastShot", now) -- for tests
 end
 
@@ -493,7 +495,251 @@ HudBus.RegisterAction("Shoot", function(down: boolean)
 	end
 end)
 
-remote.OnClientEvent:Connect(function(kind: string, shooter: any, name: any, from: any, to: any, what: any)
+-- The harpoon's line (a/real-tools; Config.GUNS.Harpoon). Every client draws it from the server's "Shot": the barbed
+-- bolt flies out on a rope (a Beam from the gun's Muzzle to the bolt's tail), sticks, then reels back with clicks.
+--   "Loot": the bolt rides the debris the server pulls in. "Fish": a fish hangs on the bolt. "Enemy": held a moment.
+--   "Zip": the bolt holds on a wall / boat; the SHOOTER's own client pulls its body over (LinearVelocity, capped force,
+--   stops ZipStop short or after ZipSeconds; jump lets go). The bolt on the held gun hides while it is out.
+local H = G.Harpoon
+type Line = { shooter: Player, root: Part, beam: Beam, tail: Attachment, anchor: Part?, from: Vector3, to: Vector3,
+	t0: number, len: number, phase: string, reel: string?, phaseAt: number, ride: BasePart?, prize: Part?, nextClick: number,
+	lv: LinearVelocity? }
+local lines: { Line } = {}
+
+local function boltPart(parent: Part?, size: Vector3, at: CFrame, color: Color3, material: Enum.Material, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Size = size
+	p.Color = color
+	p.Material = material
+	if shape then
+		p.Shape = shape
+	end
+	p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = false, false, false, false
+	if parent then
+		p.Anchored = false
+		p.Massless = true
+		p.CFrame = parent.CFrame * at
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0 = parent, p, at
+		w.Parent = p
+		p.Parent = parent
+	else
+		p.Anchored = true
+	end
+	return p
+end
+
+-- A barbed steel bolt pointing along -Z: shaft, a diamond tip, two swept-back barbs, a rope eye at the tail.
+local STEEL, BARB = Color3.fromRGB(205, 212, 222), Color3.fromRGB(150, 158, 170)
+local function makeBolt(): (Part, Attachment)
+	local root = boltPart(nil, Vector3.new(0.12, 0.12, 2.2), CFrame.identity, STEEL, Enum.Material.Metal)
+	boltPart(root, Vector3.new(0.26, 0.26, 0.26), CFrame.new(0, 0, -1.18) * CFrame.Angles(0, 0, math.rad(45)) * CFrame.Angles(math.rad(45), 0, 0), BARB, Enum.Material.Metal)
+	boltPart(root, Vector3.new(0.06, 0.36, 0.08), CFrame.new(0, 0.13, -0.85) * CFrame.Angles(math.rad(-35), 0, 0), BARB, Enum.Material.Metal)
+	boltPart(root, Vector3.new(0.06, 0.36, 0.08), CFrame.new(0, -0.13, -0.85) * CFrame.Angles(math.rad(35), 0, 0), BARB, Enum.Material.Metal)
+	boltPart(root, Vector3.new(0.08, 0.22, 0.22), CFrame.new(0, 0, 1.12) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(255, 200, 60), Enum.Material.Metal, Enum.PartType.Cylinder)
+	local tail = Instance.new("Attachment")
+	tail.Position = Vector3.new(0, 0, 1.12)
+	tail.Parent = root
+	root.Parent = fxFolder
+	return root, tail
+end
+
+local function heldBolt(shooter: Player, show: boolean)
+	local char = shooter.Character
+	local held = char and char:FindFirstChild("HeldTool")
+	if held and held:GetAttribute("Gun") == "HarpoonGun" then
+		for _, d in held:GetDescendants() do
+			if d:IsA("BasePart") and string.sub(d.Name, 1, 4) == "Bolt" then
+				d.LocalTransparencyModifier = if show then 0 else 1
+			end
+		end
+	end
+end
+
+local function shooterMuzzle(shooter: Player): Attachment?
+	local char = shooter.Character
+	local held = char and char:FindFirstChild("HeldTool")
+	local m = held and held:FindFirstChild("Muzzle")
+	return if m and m:IsA("Attachment") then m else nil
+end
+
+local function shooterRoot(shooter: Player): BasePart?
+	local char = shooter.Character
+	local r = char and char:FindFirstChild("HumanoidRootPart")
+	return if r and r:IsA("BasePart") then r else nil
+end
+
+local function nearDebris(at: Vector3): BasePart?
+	local folder = workspace:FindFirstChild("FloatingDebris")
+	if not folder then
+		return nil
+	end
+	local best: BasePart?, bestD = nil, 5
+	for _, p in folder:GetChildren() do
+		if p:IsA("BasePart") then
+			local d = (p.Position - at).Magnitude
+			if d < bestD then
+				best, bestD = p, d
+			end
+		end
+	end
+	return best
+end
+
+local function stopZip(l: Line)
+	local lv = l.lv
+	if lv then
+		local a = lv.Attachment0
+		if a then
+			a:Destroy()
+		end
+		lv:Destroy()
+		l.lv = nil
+	end
+end
+
+local function fireLine(shooter: Player, from: Vector3, to: Vector3, reel: string?)
+	local root, tail = makeBolt()
+	local beam = Instance.new("Beam")
+	beam.Color = ColorSequence.new(H.RopeColor)
+	beam.Width0, beam.Width1 = H.RopeWidth, H.RopeWidth
+	beam.FaceCamera = true
+	beam.Segments = 12
+	beam.LightInfluence = 0.6
+	beam.Texture = ""
+	local muzzle = shooterMuzzle(shooter)
+	local anchor: Part? = nil
+	if not muzzle then
+		anchor = fxPart(Enum.PartType.Ball)
+		local a = Instance.new("Attachment")
+		a.Parent = anchor
+		muzzle = a
+	end
+	beam.Attachment0 = muzzle
+	beam.Attachment1 = tail
+	beam.Parent = root
+	root.CFrame = CFrame.lookAt(from, to)
+	heldBolt(shooter, false)
+	local now = os.clock()
+	table.insert(lines, { shooter = shooter, root = root, beam = beam, tail = tail, anchor = anchor, from = from, to = to,
+		t0 = now, len = math.max(0.05, (to - from).Magnitude / GUNS.HarpoonGun.Speed), phase = "out", reel = reel, phaseAt = now,
+		ride = nil, prize = nil, nextClick = 0, lv = nil })
+	Audio.Play("HarpoonZip", from)
+end
+
+local function endLine(i: number)
+	local l = lines[i]
+	stopZip(l)
+	l.root:Destroy()
+	if l.prize then
+		l.prize:Destroy()
+	end
+	if l.anchor then
+		l.anchor:Destroy()
+	end
+	table.remove(lines, i)
+	heldBolt(l.shooter, true)
+end
+
+RunService.Heartbeat:Connect(function(dt)
+	local now = os.clock()
+	for i = #lines, 1, -1 do
+		local l = lines[i]
+		local mz = shooterMuzzle(l.shooter)
+		local home = if mz then mz.WorldPosition elseif l.anchor then l.anchor.Position else l.from
+		if l.anchor then
+			l.anchor.Position = l.from
+		end
+		if l.phase == "out" then
+			local k = (now - l.t0) / l.len
+			if k >= 1 then
+				l.root.CFrame = CFrame.lookAt(l.to - (l.to - l.from).Unit * 0.9, l.to)
+				l.phase, l.phaseAt = "stick", now
+				puff(l.to, Color3.fromRGB(255, 255, 255), 1.2)
+				if l.reel == "Loot" then
+					l.ride = nearDebris(l.to)
+				elseif l.reel == "Fish" then
+					local fish = Instance.new("Part")
+					fish.Shape = Enum.PartType.Ball
+					fish.Size = Vector3.new(0.5, 0.6, 1.3)
+					fish.Color = Color3.fromRGB(120, 180, 230)
+					fish.Material = Enum.Material.SmoothPlastic
+					fish.Anchored, fish.CanCollide, fish.CanTouch, fish.CanQuery = true, false, false, false
+					fish.Parent = fxFolder
+					l.prize = fish
+				elseif l.reel == "Zip" and l.shooter == player then
+					local r = shooterRoot(player)
+					if r then
+						local a = Instance.new("Attachment")
+						a.Parent = r
+						local lv = Instance.new("LinearVelocity")
+						lv.Attachment0 = a
+						lv.RelativeTo = Enum.ActuatorRelativeTo.World
+						lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+						lv.ForceLimitsEnabled = true
+						lv.MaxForce = r.AssemblyMass * 400 -- gentle: enough to carry you, never a fling
+						lv.VectorVelocity = Vector3.zero
+						lv.Parent = r
+						l.lv = lv
+					end
+				end
+			else
+				local at = l.from:Lerp(l.to, k)
+				l.root.CFrame = CFrame.lookAt(at, l.to)
+			end
+		elseif l.phase == "stick" then
+			local hold = if l.reel == "Enemy" then H.HoldSeconds elseif l.reel == "Zip" then H.ZipSeconds else H.StickSeconds
+			local done = now - l.phaseAt >= hold
+			if l.reel == "Zip" then
+				local r = shooterRoot(l.shooter)
+				local gap = if r then (l.to - r.Position).Magnitude else 0
+				if gap <= H.ZipStop + 1 then
+					done = true
+				end
+				local lv = l.lv
+				if lv and r then
+					local hum = r.Parent and r.Parent:FindFirstChildOfClass("Humanoid")
+					if hum and hum.Jump then
+						done = true -- jump lets go
+					end
+					lv.VectorVelocity = (l.to - r.Position).Unit * H.ZipSpeed
+				end
+			elseif l.ride then
+				local ride = l.ride
+				if ride.Parent and (ride.Position - home).Magnitude > 4 and now - l.phaseAt < 6 then
+					done = false
+					l.root.CFrame = CFrame.lookAt(ride.Position, ride.Position + (ride.Position - home))
+				else
+					done = true
+				end
+			end
+			if done then
+				stopZip(l)
+				l.phase = "reel"
+			end
+		else -- reel: the bolt (and its fish) comes back to the gun
+			local at = l.root.Position
+			local d = home - at
+			if d.Magnitude <= 1.5 then
+				endLine(i)
+				continue
+			end
+			local step = math.min(d.Magnitude, H.ReelSpeed * dt)
+			local nextAt = at + d.Unit * step
+			l.root.CFrame = CFrame.lookAt(nextAt, nextAt - d.Unit)
+			if now >= l.nextClick then
+				l.nextClick = now + 0.16
+				Audio.Play("Reel", home)
+			end
+		end
+		local prize = l.prize
+		if prize then
+			prize.CFrame = l.root.CFrame * CFrame.new(0, -0.35, -0.9)
+		end
+	end
+end)
+
+remote.OnClientEvent:Connect(function(kind: string, shooter: any, name: any, from: any, to: any, what: any, reel: any)
 	if kind == "Empty" then
 		outOfScrap = true
 		showEmpty()
@@ -502,7 +748,16 @@ remote.OnClientEvent:Connect(function(kind: string, shooter: any, name: any, fro
 		if not gun then
 			return
 		end
-		if shooter ~= player then
+		if name == "HarpoonGun" and typeof(shooter) == "Instance" and shooter:IsA("Player") then
+			local cam = workspace.CurrentCamera
+			if shooter == player or (cam and (cam.CFrame.Position - from).Magnitude < 250) then
+				local mz = shooterMuzzle(shooter)
+				fireLine(shooter, if mz then mz.WorldPosition else from, to, if typeof(reel) == "string" then reel else nil)
+				if shooter ~= player then
+					Audio.Play(gun.Sound, from)
+				end
+			end
+		elseif shooter ~= player then
 			-- a crewmate's shot: their tracer and sound
 			local cam = workspace.CurrentCamera
 			if cam and (cam.CFrame.Position - from).Magnitude < 250 then
