@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** Leave and come back: your raft keeps its stairs, its second and third floors, the walls on every floor and the pump or flare up top.
 - **Done (simple words):** The water tower binoculars feel right now: you lift them to your eyes with both hands, then you can look all the way around (mouse, stick or finger) and your body turns with you, like shift lock. Other players see you holding them up, with a bright sniper-style shine flashing on the lens while you look.
 - **Done (simple words):** The odd Water Cannon is gone. Now you build two things from the Sunny Bay fire station and harbor and bolt them to a raft floor: a red fire pump with a hose (hold the button to blast monsters off your raft) and a flare tube (shoots a big red flare that lights the raft and scares night monsters away). The opening movie now plays every time you join; tap Skip if you have seen it.
 - **Done (simple words):** The Raft tab is shorter but you can build more: Floor, Stairs, Wood Wall, Metal Wall, Rain Catcher, Grill, Crab Trap, Lantern and Potted Palm. Put Stairs on a floor, walk up, and lay the same floors on a second and third level (that is the top). Walls go round the edge on any level; metal walls are tougher. The "Machines" sign and the "Build Grill / Crab Trap" prompts by the campfire are gone: make them at the craft bench and place them like a floor piece.
