@@ -186,7 +186,7 @@ Later on 2026-12-14 (all on dev, build-checked only, nothing play-tested by AI; 
 </details>
 
 ### While you slept (2026-12-14, from ~10:35 UTC)
-- Bloop face page: right screen, http://localhost:8766 (server `python tools/face/server.py`). What you say goes to `tools/face/inbox.jsonl`; the Claude session is woken by `tools/face/wait_inbox.py` and answers into `outbox.jsonl`, which Bloop speaks. If no answer in 4 min, Bloop says so (busy or out of usage).
+- Overmind page (was Bloop): right screen, http://localhost:8766 (server `python tools/face/server.py`). What you say goes to `tools/face/inbox.jsonl`; the Claude session is woken by `tools/face/wait_inbox.py` and answers into `outbox.jsonl`, which Bloop speaks. If no answer in 4 min, Bloop says so (busy or out of usage).
 - Blaster redo (guns-1) continues: match the reference faces in real 3D. Results go here when done.
 - Rule: stop around 98% weekly. Nothing published, nothing uploaded.
 

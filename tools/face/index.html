@@ -1,94 +1,71 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bloop</title>
+<title>Overmind</title>
 <style>
-html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 35%,#2b1d5c,#0d0820 70%);color:#fff;font:600 18px system-ui;overflow:hidden;touch-action:manipulation}
-#stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-svg{width:min(80vw,80vh);height:min(80vw,80vh);filter:drop-shadow(0 30px 40px #0008)}
-#bar{position:absolute;left:0;right:0;bottom:24px;display:flex;gap:12px;justify-content:center;align-items:center;padding:0 16px}
-#mic{width:84px;height:84px;border-radius:50%;border:0;background:#ff7a3d;color:#fff;font-size:38px;box-shadow:0 8px 0 #b44b1c;cursor:pointer}
-#mic.on{background:#ff3d6e;box-shadow:0 8px 0 #a81d43;animation:p 1s infinite}
-@keyframes p{50%{transform:scale(1.08)}}
-#say{position:absolute;top:22px;left:50%;transform:translateX(-50%);max-width:86vw;text-align:center;background:#ffffff18;padding:10px 18px;border-radius:18px;min-height:24px}
-#txt{flex:0 1 360px;padding:14px;border-radius:14px;border:0;font:inherit;background:#ffffff1c;color:#fff}
+html,body{margin:0;height:100%;background:#03020a;color:#e8e6ff;font:500 17px system-ui;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#say{position:absolute;top:28px;left:50%;transform:translateX(-50%);max-width:80vw;text-align:center;letter-spacing:.3px;text-shadow:0 0 18px #7a4dff;min-height:24px}
+#keys{position:absolute;top:66px;left:0;right:0;text-align:center;opacity:.45;font-size:14px;letter-spacing:1px}
+#bar{position:absolute;left:0;right:0;bottom:28px;display:flex;gap:14px;justify-content:center;align-items:center}
+#mic{width:70px;height:70px;border-radius:50%;border:1px solid #7a4dff88;background:#120b2e;color:#cbb8ff;font-size:28px;cursor:pointer;box-shadow:0 0 24px #6a3dff55}
+#mic.on{border-color:#3df0ff;box-shadow:0 0 40px #3df0ff99}
+#txt{width:min(420px,60vw);padding:13px 16px;border-radius:12px;border:1px solid #ffffff22;font:inherit;background:#0c0820;color:#fff;outline:none}
 </style></head><body>
-<div id="say">Tap 🎤 and talk to me</div>
-<div id="stage"><svg viewBox="-200 -200 400 400" id="f">
-<defs>
- <radialGradient id="skin" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#9ff7e8"/><stop offset=".55" stop-color="#3fc9b8"/><stop offset="1" stop-color="#16766f"/></radialGradient>
- <radialGradient id="eye" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfe7f2"/></radialGradient>
- <radialGradient id="iris" cx="40%" cy="35%"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#d4570f"/></radialGradient>
- <radialGradient id="glow"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff8a00" stop-opacity="0"/></radialGradient>
- <radialGradient id="blush"><stop offset="0" stop-color="#ff6f91" stop-opacity=".55"/><stop offset="1" stop-color="#ff6f91" stop-opacity="0"/></radialGradient>
-</defs>
-<g id="body">
- <g id="ant"><path d="M-55,-120 Q-90,-190 -120,-180" stroke="#2fb3a3" stroke-width="12" fill="none" stroke-linecap="round"/>
-  <path d="M55,-120 Q90,-190 120,-180" stroke="#2fb3a3" stroke-width="12" fill="none" stroke-linecap="round"/>
-  <circle cx="-120" cy="-180" r="30" fill="url(#glow)"/><circle cx="-120" cy="-180" r="13" fill="#ffbe55"/>
-  <circle cx="120" cy="-180" r="30" fill="url(#glow)"/><circle cx="120" cy="-180" r="13" fill="#ffbe55"/></g>
- <path id="blob" fill="url(#skin)"/>
- <ellipse cx="-95" cy="40" rx="38" ry="24" fill="url(#blush)" id="bl1"/><ellipse cx="95" cy="40" rx="38" ry="24" fill="url(#blush)" id="bl2"/>
- <g id="eyes">
-  <g transform="translate(-58,-20)"><ellipse rx="44" ry="48" fill="url(#eye)"/><g class="pup"><circle r="23" fill="url(#iris)"/><circle r="12" fill="#1b0f2e"/><circle cx="-8" cy="-9" r="6" fill="#fff"/></g><path class="lid" fill="#2aa898"/></g>
-  <g transform="translate(58,-20)"><ellipse rx="44" ry="48" fill="url(#eye)"/><g class="pup"><circle r="23" fill="url(#iris)"/><circle r="12" fill="#1b0f2e"/><circle cx="-8" cy="-9" r="6" fill="#fff"/></g><path class="lid" fill="#2aa898"/></g>
- </g>
- <path id="brL" stroke="#145e57" stroke-width="10" stroke-linecap="round" fill="none"/>
- <path id="brR" stroke="#145e57" stroke-width="10" stroke-linecap="round" fill="none"/>
- <path id="mouth" fill="#5a1630" stroke="#145e57" stroke-width="6"/>
-</g></svg></div>
-<div style="position:absolute;top:70px;left:0;right:0;text-align:center;opacity:.75;font-size:15px">Instant: usage · status · what's left · guns · stop — anything else goes to Claude</div>
-<div id="bar"><input id="txt" placeholder="…or type here"><button id="mic">🎤</button></div>
+<canvas id="c"></canvas>
+<div id="say">Listening for you.</div>
+<div id="keys">INSTANT · usage · status · what's left · guns · stop — anything else goes to Claude</div>
+<div id="bar"><input id="txt" placeholder="Speak, or type here"><button id="mic">◉</button></div>
 <script>
-// Bloop: a reacting face for the boss. Moods: idle, happy, think, talk, surprised, sad.
-const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
-const M={idle:{brow:0,mouth:.25,open:0,blush:.5},happy:{brow:-4,mouth:.9,open:.25,blush:1},think:{brow:10,mouth:-.1,open:0,blush:.3,look:[14,-14]},
- talk:{brow:-2,mouth:.4,open:.5,blush:.6},surprised:{brow:-18,mouth:0,open:.9,blush:.4},sad:{brow:14,mouth:-.7,open:0,blush:.2}};
-let mood='idle',cur={brow:0,mouth:.25,open:0,blush:.5},look=[0,0],lookT=[0,0],blink=0,nextBlink=2,talkAmp=0,t0=performance.now();
-function setMood(m,ms){mood=m;if(ms)setTimeout(()=>{if(mood===m)mood='idle'},ms)}
-function frame(now){const t=(now-t0)/1000,g=M[mood];
- for(const k of['brow','mouth','open','blush'])cur[k]+=(g[k]-cur[k])*.12;
- if(t>nextBlink){blink=1;nextBlink=t+2+Math.random()*4}blink=Math.max(0,blink-.12);
- if(Math.random()<.01)lookT=g.look||[(Math.random()-.5)*24,(Math.random()-.5)*16];if(g.look)lookT=g.look;
- look[0]+=(lookT[0]-look[0])*.1;look[1]+=(lookT[1]-look[1])*.1;
- const br=1+Math.sin(t*2)*.025,sq=1-Math.sin(t*2)*.02;
- $('#body').setAttribute('transform',`translate(0,${Math.sin(t*2)*4}) scale(${br},${sq})`);
- let d='';for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,r=150+Math.sin(a*3+t*1.3)*5+Math.sin(a*5-t)*3;d+=(i?'L':'M')+(Math.cos(a)*r*1.05).toFixed(1)+','+(Math.sin(a)*r*.95+10).toFixed(1)}
- $('#blob').setAttribute('d',d+'Z');
- const sh=(mood==='surprised'?1.25:1);$$('.pup').forEach(p=>p.setAttribute('transform',`translate(${look[0]},${look[1]}) scale(${sh})`));
- const lid=Math.max(blink>0?1-Math.abs(blink*2-1):0,mood==='sad'?.35:mood==='think'?.2:0),ly=-48+lid*96;
- $$('.lid').forEach(l=>l.setAttribute('d',`M-46,-50 L46,-50 L46,${ly} Q0,${ly+14*(1-lid)} -46,${ly}Z`));
- const b=cur.brow;$('#brL').setAttribute('d',`M-95,${-82+b} Q-58,${-100+b*.3} -22,${-82-b*.6}`);$('#brR').setAttribute('d',`M22,${-82-b*.6} Q58,${-100+b*.3} 95,${-82+b}`);
- const o=Math.max(cur.open,talkAmp),c=cur.mouth*40;$('#mouth').setAttribute('d',`M-45,70 Q0,${70+c+o*55} 45,70 Q0,${70+c*.4+o*10} -45,70Z`);
- $('#bl1').style.opacity=$('#bl2').style.opacity=cur.blush;
- $('#ant').setAttribute('transform',`rotate(${Math.sin(t*1.7)*4})`);
- if(mood==='talk')talkAmp=.25+Math.abs(Math.sin(t*14))*.55;else talkAmp*=.8;
+// Overmind: Claude's presence. A living hive-brain of light. Free, local, no keys.
+const $=s=>document.querySelector(s),cv=$('#c'),g=cv.getContext('2d');let W,H,DPR=Math.min(2,devicePixelRatio||1);
+function rs(){W=cv.width=innerWidth*DPR;H=cv.height=innerHeight*DPR}addEventListener('resize',rs);rs();
+const MO={idle:[265,.35,1],listen:[188,.6,1.3],think:[38,.9,2.6],talk:[275,.8,1.6],happy:[150,.7,1.2],surprised:[200,1,3],sad:[225,.2,.6]};
+let mood='idle',hue=265,energy=.35,spin=1,amp=0,flash=0;
+function setMood(m,ms){mood=m;if(m==='surprised')flash=1;if(ms)setTimeout(()=>{if(mood===m)mood='idle'},ms)}
+const N=150,P=[...Array(N)].map((_,i)=>({a:Math.random()*6.28,r:.25+Math.random()*.75,s:(Math.random()-.5)*.6,z:Math.random()}));
+const T=[...Array(9)].map((_,i)=>({a:i/9*6.28,ph:Math.random()*6}));
+let t=0,last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+ const m=MO[mood];hue+=(((m[0]-hue+540)%360)-180)*.04;energy+=(m[1]-energy)*.05;spin+=(m[2]-spin)*.05;
+ if(mood==='talk')amp=.4+Math.abs(Math.sin(t*13))*.6*(.6+.4*Math.sin(t*3.1));else amp*=.9;flash*=.92;
+ const cx=W/2,cy=H*.5,R=Math.min(W,H)*.2*(1+Math.sin(t*1.6)*.03+amp*.08);
+ g.globalCompositeOperation='source-over';g.fillStyle='rgba(3,2,10,.28)';g.fillRect(0,0,W,H);
+ g.globalCompositeOperation='lighter';
+ // tendrils
+ for(const d of T){g.beginPath();let x=cx,y=cy;g.moveTo(x,y);
+  for(let k=1;k<=22;k++){const f=k/22,a=d.a+Math.sin(t*.7*spin+d.ph+f*3)*.6*f+t*.05*spin;x=cx+Math.cos(a)*R*(1+f*2.4);y=cy+Math.sin(a)*R*(1+f*2.0)+Math.sin(t+f*5+d.ph)*R*.15*f;g.lineTo(x,y)}
+  g.strokeStyle=`hsla(${hue+20},90%,60%,${.10+energy*.12})`;g.lineWidth=(3+energy*4)*DPR;g.stroke()}
+ // core glow
+ const gr=g.createRadialGradient(cx,cy,0,cx,cy,R*1.9);gr.addColorStop(0,`hsla(${hue},100%,${70+flash*25}%,${.55+energy*.35})`);gr.addColorStop(.35,`hsla(${hue},90%,45%,.35)`);gr.addColorStop(1,'hsla(0,0%,0%,0)');
+ g.fillStyle=gr;g.beginPath();g.arc(cx,cy,R*1.9,0,6.28);g.fill();
+ // brain folds: layered wavy rings
+ for(let L=0;L<7;L++){g.beginPath();const rr=R*(.35+L*.1);
+  for(let i=0;i<=120;i++){const a=i/120*6.28,w=Math.sin(a*(5+L)+t*(1+L*.2)*spin)*.08+Math.sin(a*3-t*.8)*.05+amp*.06*Math.sin(a*8+t*20);
+   const px=cx+Math.cos(a)*rr*(1+w),py=cy+Math.sin(a)*rr*(1+w)*.92;i?g.lineTo(px,py):g.moveTo(px,py)}
+  g.strokeStyle=`hsla(${hue+L*8},100%,${60+L*3}%,${.18+energy*.2})`;g.lineWidth=1.6*DPR;g.stroke()}
+ // synapse sparks
+ for(const p of P){p.a+=p.s*dt*spin;const rr=R*(.4+p.r*1.3),x=cx+Math.cos(p.a)*rr,y=cy+Math.sin(p.a)*rr*.9;
+  const b=.5+.5*Math.sin(t*4*p.z+p.a*3);g.fillStyle=`hsla(${hue+60*p.z},100%,75%,${(.15+energy*.5)*b})`;g.beginPath();g.arc(x,y,(1+p.z*2.2)*DPR*(1+amp),0,6.28);g.fill()}
+ // listening ripples
+ if(mood==='listen')for(let k=0;k<3;k++){const f=((t*.6+k/3)%1);g.strokeStyle=`hsla(${hue},100%,70%,${(1-f)*.5})`;g.lineWidth=2*DPR;g.beginPath();g.arc(cx,cy,R*(1+f*2.2),0,6.28);g.stroke()}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 function speak(s){$('#say').textContent=s;if(!('speechSynthesis'in window)){setMood('happy',2500);return}
- const u=new SpeechSynthesisUtterance(s);u.pitch=1.5;u.rate=1.05;u.onstart=()=>setMood('talk');u.onend=()=>setMood('happy',1500);speechSynthesis.cancel();speechSynthesis.speak(u)}
-// REPLY BRAIN (stub): no AI and no cost. Swap this for a real brain later (needs the boss's OK: it uses usage or an API key).
-function reply(q){q=q.toLowerCase();
- if(/\b(hi|hello|hey|yo)\b/.test(q))return'Hey boss! Good to see you.';
- if(/sad|bad|broke|hate|ugh/.test(q)){setMood('sad');return'Aw. We will fix it together.'}
- if(/wow|what|really|no way/.test(q)){setMood('surprised');return'Whoa, really?'}
- if(/game|gun|boss|build/.test(q))return'The builders are on it. Check the camera dashboard!';
- return'I heard: '+q+'. My brain is not plugged in yet.'}
-// Real replies: the question goes to the Claude session through the local server; the stub answers only if nobody replies in 4 min.
+ const u=new SpeechSynthesisUtterance(s);const v=speechSynthesis.getVoices().find(v=>/Guy|Aria|Natural|Google US/.test(v.name));if(v)u.voice=v;u.rate=1.03;
+ u.onstart=()=>setMood('talk');u.onend=()=>setMood('idle');speechSynthesis.cancel();speechSynthesis.speak(u)}
+// Fallback lines only when the real path is down. No AI here.
+function reply(q){return 'I could not reach Claude just now.'}
 const QUICK=[['usage',/usage|percent|limit/],['status',/status|working|who.*(busy|working)|builders?/],['left',/what'?s left|to ?do|left/],['guns',/guns?|blaster/],['stop',/^(stop|pause|hold)\b/]];
 async function ask(q){if(!q)return;const ql=q.toLowerCase();
  for(const[k,re]of QUICK)if(re.test(ql)){try{const a=await fetch('/quick?k='+k).then(r=>r.json());if(a.text){$('#say').textContent='“'+q+'”';speak(a.text);return}}catch(e){}}
- $('#say').textContent='“'+q+'” …thinking';setMood('think');
- try{const r=await fetch('/ask',{method:'POST',body:JSON.stringify({text:q})}).then(r=>r.json());
-  const end=Date.now()+240000;
-  while(Date.now()<end){await new Promise(z=>setTimeout(z,2500));setMood('think');
-   const a=await fetch('/reply?id='+r.id).then(r=>r.json());if(a.text){speak(a.text);return}}
-  speak('No answer yet. Claude may be busy or out of usage. '+reply(q));
- }catch(e){speak(reply(q))}}
+ $('#say').textContent='“'+q+'”';setMood('think');
+ try{const r=await fetch('/ask',{method:'POST',body:JSON.stringify({text:q})}).then(r=>r.json());const end=Date.now()+240000;
+  while(Date.now()<end){await new Promise(z=>setTimeout(z,2500));setMood('think');const a=await fetch('/reply?id='+r.id).then(r=>r.json());if(a.text){setMood('happy',600);speak(a.text);return}}
+  setMood('sad',3000);speak('No answer yet. Claude may be busy or out of usage.')}catch(e){speak(reply(q))}}
 $('#txt').onkeydown=e=>{if(e.key==='Enter'){ask(e.target.value.trim());e.target.value=''}};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
-$('#mic').onclick=()=>{if(!SR){$('#say').textContent='Voice not supported here. Type instead.';return}
- if(rec){rec.stop();return}rec=new SR();rec.lang='en-US';rec.interimResults=false;
- rec.onstart=()=>{$('#mic').classList.add('on');setMood('surprised',600)};rec.onend=()=>{$('#mic').classList.remove('on');rec=null};
- rec.onresult=e=>ask(e.results[0][0].transcript);rec.start()};
-$('#f').onclick=()=>setMood('happy',1200);
+$('#mic').onclick=()=>{if(!SR){$('#say').textContent='Voice not supported here. Type instead.';return}if(rec){rec.stop();return}
+ rec=new SR();rec.lang='en-US';rec.onstart=()=>{$('#mic').classList.add('on');setMood('listen')};
+ rec.onend=()=>{$('#mic').classList.remove('on');rec=null;if(mood==='listen')setMood('idle')};rec.onresult=e=>ask(e.results[0][0].transcript);rec.start()};
+cv.onclick=()=>setMood('surprised',700);
 </script></body></html>
