@@ -24,10 +24,9 @@ local function showToast(text: string, seconds: number?)
 	Toast.Show(text, seconds)
 end
 
-local STATE_TEXT: { [string]: string } = {
-	Out = "🐦 Gull flying out!",
-	Back = "🐦 Gull coming back",
-}
+-- Boss 2026-12-14 ("it shouldn't have that much text"): no toast for each trip any more; the gull's squawk and the
+-- fish landing by you say it. Only the drop gets one tiny toast.
+local STATE_TEXT: { [string]: string } = {}
 
 local function myPet(): Model?
 	local pet = petsFolder:FindFirstChild(`Pet_{player.UserId}`)
@@ -43,7 +42,7 @@ local function refresh()
 	end
 	local state = pet:GetAttribute("State")
 	local carrying = pet:GetAttribute("Carrying")
-	local text = if typeof(carrying) == "string" then `🐦 Bringing {carrying}!` else (STATE_TEXT[if typeof(state) == "string" then state else ""] or "")
+	local text = if typeof(carrying) == "string" then "" else (STATE_TEXT[if typeof(state) == "string" then state else ""] or "")
 	if text ~= lastText then
 		lastText = text
 		if text ~= "" then
@@ -95,8 +94,7 @@ petEvent.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 	elseif kind == "Flock" then
 		showToast("🐦 You have a gull already", 1.6)
 	elseif kind == "Fetched" and (Config.FISH_TYPES :: any)[a] then
-		local info = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo")).Get(a)
-		showToast(if Config.PET_FISH.DropNear then `🐟 Your gull dropped a {info.Title} near you!` else `🐟 Your gull caught a {info.Title}!`, 3) -- PET_FISH; Gull Training makes them rarer
+		showToast("🐟 Fish for you!", 2) -- PET_FISH; Gull Training makes them rarer
 	elseif kind == "Fetched" then
 		local total = player:GetAttribute(`Item_{a}`)
 		showToast(`Your gull brought +{b or 0} {a}` .. (if typeof(total) == "number" then `  ({total})` else ""), 2.5)
@@ -165,3 +163,77 @@ for _, model in petsFolder:GetChildren() do
 	hookPet(model)
 end
 petsFolder.ChildAdded:Connect(hookPet)
+
+-- The gull's voice (boss 2026-12-14: "it should speak, like actually speak ... not super loud"): PetService sets
+-- attribute "Call" = "<Call|Drop>|<n>"; a real gull squawk (Config.AUDIO_SFX.Gull takes) plays from that bird through
+-- a 3D AudioEmitter, quieter with distance (Config.PET_CALL.Falloff). Every player's gull, heard where it is.
+local function wire(from: Instance, to: Instance)
+	local w = Instance.new("Wire")
+	w.SourceInstance = from
+	w.TargetInstance = to
+	w.Parent = from
+end
+local ears = Instance.new("AudioListener")
+ears.Name = "GullEars"
+ears.AudioInteractionGroup = "Gull3D"
+local fader = Instance.new("AudioFader")
+fader.Name = "GullBus"
+fader.Volume = 1
+fader.Parent = ears
+local out = Instance.new("AudioDeviceOutput")
+out.Name = "Out"
+out.Parent = ears
+wire(ears, fader)
+wire(fader, out)
+local function placeEars()
+	ears.Parent = workspace.CurrentCamera
+end
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(placeEars)
+placeEars()
+
+local function squawk(model: Model)
+	local kind = model:GetAttribute("Call")
+	if typeof(kind) ~= "string" then
+		return
+	end
+	local body = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+	local def = (Config.AUDIO_SFX :: any).Gull
+	if not body or not def then
+		return
+	end
+	local C = Config.PET_CALL
+	local emitter = body:FindFirstChild("GullVoice") :: AudioEmitter?
+	if not emitter then
+		local e = Instance.new("AudioEmitter")
+		e.Name = "GullVoice"
+		e.AudioInteractionGroup = "Gull3D"
+		pcall(function()
+			e:SetDistanceAttenuation(C.Falloff)
+		end)
+		e.Parent = body
+		emitter = e
+	end
+	local ids = def.Ids or { def.Id }
+	local p = Instance.new("AudioPlayer")
+	p.Asset = ids[math.random(#ids)]
+	p.Volume = if string.sub(kind, 1, 4) == "Drop" then C.DropVolume else C.Volume
+	p.PlaybackSpeed = C.Pitch[1] + math.random() * (C.Pitch[2] - C.Pitch[1])
+	p.Parent = emitter
+	wire(p, emitter :: AudioEmitter)
+	p:Play()
+	task.delay(def.Seconds or 3, function()
+		p:Destroy()
+	end)
+end
+
+local function hookVoice(model: Instance)
+	if model:IsA("Model") then
+		model:GetAttributeChangedSignal("Call"):Connect(function()
+			squawk(model)
+		end)
+	end
+end
+for _, model in petsFolder:GetChildren() do
+	hookVoice(model)
+end
+petsFolder.ChildAdded:Connect(hookVoice)

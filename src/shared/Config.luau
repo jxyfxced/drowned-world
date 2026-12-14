@@ -3777,7 +3777,10 @@ local Config = {
 	-- Boss 2026-12-11: "birds get too much fish and shouldnt auto go in bag they drop it near you". Chance was 0.5 and
 	-- every dive caught one; now Chance 0.25 and a dive catches a fish only Catch of the time (cloud Claude's pick, not
 	-- tested). The fish is dropped loose DropNear studs from its owner (remove DropNear = into the bag like before).
-	PET_FISH = { Chance = 0.25, Catch = 0.5, DropNear = 3, Range = 35, RarityBoost = 0.7, MaxLevel = 3 },
+	-- Boss 2026-12-14: "it give us like so many ... it needs to just give us fish ... and drop it near us". OnlyFish =
+	-- no junk trips (junk went straight into the bag as mystery items); a fish at most Every seconds apart and at most
+	-- Max per Window seconds (1200 s = about one game day). The fish is the rod's own fish item and lies as a real fish.
+	PET_FISH = { OnlyFish = true, Every = 180, Max = 4, Window = 1200, Chance = 0.25, Catch = 0.6, DropNear = 3, Range = 35, RarityBoost = 0.7, MaxLevel = 3 },
 	-- The gull brings its catch to you (brother A's queue "the gull's catch"): carrying something, it flies to Above
 	-- studs over its owner (Near studs counts as there; it gives up and drops after BackSeconds), drops it with a
 	-- happy flap for HappySeconds (PetLook.client) and the item pops with a sparkle (ItemPop).
@@ -3811,14 +3814,18 @@ local Config = {
 		-- takes off it beats its wings hard for TakeOff seconds; in the air it banks into turns (Bank degrees max).
 		HopEvery = { 2, 5 }, Hop = 0.6, HeadCock = 25, TakeOff = 0.8, Bank = 30,
 	},
-	PET_TALK_MIN = 25, -- seconds between lines
-	PET_TALK_MAX = 55,
+	PET_TALK_MIN = 50, -- seconds between gull calls (boss 2026-12-14: "it should just talk like once in a while")
+	PET_TALK_MAX = 110,
+	PET_TALK_TEXT = 0.15, -- share of those moments that show a tiny bubble; the rest are a real gull call (PET_CALL)
+	-- The gull's own voice (Pet.client): a 3D AudioEmitter on the bird plays AUDIO_SFX.Gull takes (PSE "Seagull
+	-- Squawks") at a normal in-world level, quieter with distance (Falloff: studs -> level). Drop = when it drops a fish.
+	PET_CALL = { Volume = 0.7, DropVolume = 0.9, Pitch = { 0.95, 1.15 }, Falloff = { [0] = 1, [12] = 0.8, [40] = 0.35, [90] = 0.1, [140] = 0 } },
 	PET_LINES = {
-		Idle = { "Nice raft, boss!", "I smell fish...", "Look! Junk over there!", "Sail east!" },
-		Night = { "It's dark... stay close!", "Guard the fire!", "Something moved out there!" },
-		Hungry = { "Fish? Fish? FISH!", "Your tummy is loud!", "Drink something, boss!" },
-		Water = { "Swim back! Gators!", "Get out of the water!" },
-		Fetch = { "Got it!", "Look what I found!", "For you, boss!" },
+		Idle = { "Fish?", "Sail east!" },
+		Night = { "Stay close!" },
+		Hungry = { "Eat fish!", "Drink!" },
+		Water = { "Swim back!" },
+		Fetch = { "Fish!" },
 	} :: { [string]: { string } },
 	PET_REQUEST_COOLDOWN = 0.5, -- seconds between any "Pet" requests from one player
 

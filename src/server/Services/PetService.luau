@@ -463,7 +463,46 @@ local function gullFish(player: Player): string?
 	return if #pool > 0 then pool[#pool].name else nil
 end
 
-local function sendOut(pet: PetState, perch: Vector3): boolean
+-- Boss 2026-12-14: "it give us like so many ... it needs to just give us fish". At most PET_FISH.Max fish per
+-- PET_FISH.Window seconds, and PET_FISH.Every seconds apart. Times of the fish each player got (weak: leavers go).
+local fishLog: { [Player]: { number } } = setmetatable({}, { __mode = "k" }) :: any
+local function fishReady(player: Player): boolean
+	local F = Config.PET_FISH
+	local now = os.clock()
+	local log = fishLog[player] or {}
+	for i = #log, 1, -1 do
+		if now - log[i] > F.Window then
+			table.remove(log, i)
+		end
+	end
+	fishLog[player] = log
+	if #log >= F.Max then
+		return false
+	end
+	return #log == 0 or now - log[#log] >= F.Every
+end
+
+-- A real gull sound from the bird (Pet.client plays it 3D from the gull). Attribute "Call" = "<kind>|<counter>".
+local callCount = 0
+local function call(pet: PetState, kind: string)
+	callCount += 1
+	pet.model:SetAttribute("Call", `{kind}|{callCount}`)
+end
+
+local function sendOut(pet: PetState, perch: Vector3, player: Player): boolean
+	if Config.PET_FISH.OnlyFish then
+		-- fish only: no junk trips, and no trip at all until a fish is allowed again
+		if not fishReady(player) then
+			return false
+		end
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = rng:NextNumber(12, Config.PET_FISH.Range)
+		pet.fishSpot = Vector3.new(perch.X + math.cos(a) * r, Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET + 0.5, perch.Z + math.sin(a) * r)
+		pet.target = nil
+		pet.outStart = os.clock()
+		setState(pet, "Out")
+		return true
+	end
 	local target = DebrisService.FindNearest(perch, Config.PET_FETCH_RANGE)
 	if not target or rng:NextNumber() < Config.PET_FISH.Chance then
 		-- dive for a fish: a spot on the water a little way out
@@ -506,13 +545,20 @@ local function step(dt: number)
 				flyToward(pet, goal, dt)
 			end
 			if now >= pet.nextTalk then
-				say(pet, talkKind(player))
+				-- mostly a real gull call from the bird; only now and then a tiny bubble (boss 2026-12-14: "shouldn't
+				-- have that much text ... it should speak")
+				if rng:NextNumber() < Config.PET_TALK_TEXT then
+					say(pet, talkKind(player))
+				else
+					call(pet, "Call")
+					pet.nextTalk = now + rng:NextNumber(Config.PET_TALK_MIN, Config.PET_TALK_MAX)
+				end
 			end
 			if inDome(player) then
 				pet.nextFetch = math.max(pet.nextFetch, now + 3) -- no fetching from the shoulder in a dome
 			end
 			if now >= pet.nextFetch then
-				if (Config.PET_FETCH_AT_NIGHT or not isNight()) and sendOut(pet, perch) then
+				if (Config.PET_FETCH_AT_NIGHT or not isNight()) and sendOut(pet, perch, player) then
 					continue
 				end
 				pet.nextFetch = now + 5 -- nothing near (or night): look again soon
@@ -524,8 +570,9 @@ local function step(dt: number)
 				setState(pet, "Back")
 			elseif flyToward(pet, spot, dt) then
 				pet.fishSpot = nil
-				local fish = if rng:NextNumber() < Config.PET_FISH.Catch then gullFish(player) else nil -- some dives miss
+				local fish = if rng:NextNumber() < Config.PET_FISH.Catch and fishReady(player) then gullFish(player) else nil -- some dives miss
 				if fish then
+					table.insert(fishLog[player], os.clock())
 					pet.carrying = { item = fish, amount = 1 }
 					pet.model:SetAttribute("Carrying", fish)
 				end
@@ -590,7 +637,7 @@ local function step(dt: number)
 						local RareFindService = require(script.Parent:WaitForChild("RareFindService")) :: any
 						RareFindService.Announce(player, carrying.item) -- a rare fish from your gull gets the big call-out
 					end
-					say(pet, "Fetch")
+					call(pet, "Drop") -- a happy squawk as it drops it, no words
 				end
 				pet.carrying = nil
 				pet.model:SetAttribute("Carrying", nil)
@@ -648,9 +695,9 @@ local function onRequest(player: Player, action: any)
 		return
 	end
 	local perch = perchPosition(player)
-	if not perch or not sendOut(pet, perch) then
+	if not perch or not sendOut(pet, perch, player) then
 		if not trick() then -- nothing to fetch: a backflip instead (PetLook.client draws it from TrickAt)
-			reply(false, "nothing near")
+			reply(false, if Config.PET_FISH.OnlyFish then "too soon" else "nothing near")
 		end
 		return
 	end
