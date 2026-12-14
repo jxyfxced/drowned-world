@@ -1,3 +1,4 @@
+- 2026-12-14/talk-page.jpg · talk page: yellow pixel face, chat, mic button · 13:02
 2026-12-14/cook-bench.jpg · new iron cooking pot over a little fire + the Food Table: 4 stew bowls sit on the table, the 5th goes on the floor · 17:31 UTC
 2026-12-14/blaster-colours-v7.jpg · Blorp Blaster new colours next to your reference and the old v6 (same shape; not uploaded yet) · 2026-12-14 16:42 UTC
 2026-12-14/held-pbr-closeup.jpg · close-up: nail gun, sack, life jacket, barnacle armor with real maps in Roblox · 16:24 UTC
