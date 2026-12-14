@@ -6118,7 +6118,7 @@ local Config = {
 			-- by itself while you don't shoot. Faces: AlienBlasterFace.client.
 			{ Name = "AlienBlaster", Title = "Blorp Blaster", Icon = "👽", Power = 2.2, Push = 2, Range = 70, Cooldown = 0.22, ShotsPerScrap = 0,
 				NoAmmo = true, Speed = 240, Sound = "GunNail", Color = Color3.fromRGB(90, 255, 170), Kick = 0.2,
-				Model = nil, Texture = nil, MeshOffset = Vector3.new(0, 0.529, -0.691), -- guns2/AlienBlaster.fbx
+				Model = nil, Texture = nil, MeshOffset = Vector3.new(0, 0.591, -0.529), -- guns2/AlienBlaster.fbx (+ NormalMap, RoughMap once uploaded)
 				FaceImages = nil }, -- { Idle, Mad, Panic, Blink, Yawn } = rbxassetid strings of guns2/AlienBlaster_Face_*.png
 		},
 		Overheat = { Shots = 12, CoolSeconds = 3, CoolPerSecond = 4 }, -- Alien Blaster: shots to overheat; heat lost per second resting
