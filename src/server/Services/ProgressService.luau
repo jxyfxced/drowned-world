@@ -13,7 +13,7 @@
 -- Badges also read BestDay and Wins (SaveService attributes).
 --
 -- Remotes.Progress:
---   client -> server: ("Advent") = open today's calendar door | ("Claim", questId) | ("Code", text) | ("Setting", "Music"|"Sounds"|"HideButtons"|"FirstPerson", on) |
+--   client -> server: ("Advent") = open today's calendar door | ("Claim", questId) | ("Code", text) | ("Setting", "Music"|"Sounds"|"HideButtons"|"FirstPerson"|"Scenes", on) |
 --                     ("Setting", "StoryVoice", "F"|"M"|"N"|"") ("" = guess from the avatar; StoryVoiceService) | ("Hello")
 --   server -> client: ("State", state) after any change; ("Badge", badgeId) when one is earned;
 --                     ("Code", ok, pearlsOrReason); ("Advent", door, tickets) when a door opens
@@ -252,13 +252,15 @@ local function onRequest(player: Player, action: any, a: any, b: any)
 			remote:FireClient(player, "Code", true, pearls)
 			push(player)
 		end
-	elseif action == "Setting" and (a == "Music" or a == "Sounds" or a == "HideButtons" or a == "FirstPerson") and typeof(b) == "boolean" then
+	elseif action == "Setting" and (a == "Music" or a == "Sounds" or a == "HideButtons" or a == "FirstPerson" or a == "Scenes") and typeof(b) == "boolean" then
 		if a == "Music" then
 			pr.Music = b
 		elseif a == "Sounds" then
 			pr.Sounds = b
 		elseif a == "FirstPerson" then
 			pr.FirstPerson = b
+		elseif a == "Scenes" then
+			pr.Scenes = b
 		else
 			pr.HideButtons = b
 		end
@@ -321,6 +323,7 @@ local function onPlayerAdded(player: Player)
 			player:SetAttribute("SetSounds", pr.Sounds)
 			player:SetAttribute("SetHideButtons", pr.HideButtons)
 			player:SetAttribute("SetFirstPerson", pr.FirstPerson)
+			player:SetAttribute("SetScenes", pr.Scenes) -- nil / true = on (Downed.client, CameraView.client)
 			player:SetAttribute("SetStoryVoice", pr.StoryVoice)
 			checkBadges(player, pr)
 		end

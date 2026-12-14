@@ -486,7 +486,7 @@ calNote.Name = "Note"
 
 -- ⚙️ Settings: music, sounds, a code box, 🎥 first / third person (CameraView.client), and the 🎮 Controls screen (the only way to it: brother A 2026-12-11
 -- "controls are only in settings").
-local setPanel = panel("Settings", "⚙️", 460, 510)
+local setPanel = panel("Settings", "⚙️", 460, 580)
 local toggles: { [string]: TextButton } = {}
 for i, name in { "Music", "Sounds" } do
 	local r = Instance.new("Frame")
@@ -601,6 +601,31 @@ for i, pick in { { "F", "👧" }, { "M", "👦" }, { "N", "🧒" } } do
 	end)
 	voiceButtons[pick[1]] = b
 end
+-- 🎬 Scenes: ON = when you go down or get up you see yourself from outside for a moment (first-person players too);
+-- OFF = you stay in first person (boss 2026-12-13). Same ON / OFF button as Music and Sounds; saved (ProgressService).
+do
+	local r = Instance.new("Frame")
+	r.Position = UDim2.new(0, 16, 0, 460)
+	r.Size = UDim2.new(1, -32, 0, 60)
+	r.Parent = setPanel
+	UiTheme.Row(r)
+	local l = text(r, "🎬 Scenes", UDim2.fromScale(0.04, 0.15), UDim2.fromScale(0.5, 0.7))
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	local t = Instance.new("TextButton")
+	t.Name = "Scenes"
+	t.AnchorPoint = Vector2.new(1, 0.5)
+	t.Position = UDim2.new(1, -8, 0.5, 0)
+	t.Size = UDim2.fromScale(0.3, 0.76)
+	t.TextScaled = true
+	t.Parent = r
+	UiTheme.Button(t, "go")
+	t.Activated:Connect(function()
+		local on = player:GetAttribute("SetScenes") ~= false
+		player:SetAttribute("SetScenes", not on) -- now; the server saves it and sets the same value
+		remote:FireServer("Setting", "Scenes", not on)
+	end)
+	toggles.Scenes = t
+end
 -- At sea the lobby screen is off, so the ⚙️ HUD button shows the same panel on a screen of its own.
 local seaGui = Instance.new("ScreenGui")
 seaGui.Name = "SettingsAtSea"
@@ -647,6 +672,7 @@ player:GetAttributeChangedSignal("SetFirstPerson"):Connect(applySettings)
 player:GetAttributeChangedSignal("SetMusic"):Connect(applySettings)
 player:GetAttributeChangedSignal("SetSounds"):Connect(applySettings)
 player:GetAttributeChangedSignal("SetStoryVoice"):Connect(applySettings)
+player:GetAttributeChangedSignal("SetScenes"):Connect(applySettings)
 applySettings()
 
 -- The boards in the world that differ per player.

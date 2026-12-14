@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local JointUtil = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JointUtil"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 
 local L = Config.BOSS_LIFE
@@ -230,8 +231,8 @@ type Life = {
 	lastHp: number?,
 	flash: Highlight?, -- the saucer only: CreatureHurt.client already flashes Big Sal (HoodBosses)
 	phase: number,
-	shoulder: Motor6D?,
-	elbow: Motor6D?,
+	shoulder: any?, -- Motor6D or AnimationConstraint
+	elbow: any?,
 	armed: boolean, -- Sal's arm is posed (reset it when the Brow ends)
 	glow: PointLight?,
 	glowBase: number,
@@ -305,8 +306,8 @@ local function track(m: Instance)
 		lastHp = if typeof(hp) == "number" then hp else nil,
 		flash = flash,
 		phase = math.random() * 6,
-		shoulder = if shoulder and shoulder:IsA("Motor6D") then shoulder else nil,
-		elbow = if elbow and elbow:IsA("Motor6D") then elbow else nil,
+		shoulder = if shoulder and JointUtil.IsJoint(shoulder) then shoulder else nil,
+		elbow = if elbow and JointUtil.IsJoint(elbow) then elbow else nil,
 		armed = false,
 		glow = if glow and glow:IsA("PointLight") then glow else nil,
 		glowBase = if glow and glow:IsA("PointLight") then glow.Brightness else 3,
@@ -434,7 +435,7 @@ local function updateLives(now: number)
 			end
 		end
 		life.last = offset
-		-- Sal wipes his brow: right arm up to the forehead, a wipe across (his Motor6Ds; no track plays then).
+		-- Sal wipes his brow: right arm up to the forehead, a wipe across (his joints' Transform, either kind; no track plays then).
 		local sh, el = life.shoulder, life.elbow
 		if sh and el then
 			if life.mood == "Brow" and moodT >= 0 and not far then

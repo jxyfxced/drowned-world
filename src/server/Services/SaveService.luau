@@ -79,6 +79,7 @@ export type Progress = {
 	Sounds: boolean,
 	HideButtons: boolean, -- the side buttons are tucked away (UiTheme.HideTab)
 	FirstPerson: boolean, -- camera setting: first person (false = third person, the default; CameraView.client)
+	Scenes: boolean, -- "Scenes" setting: down / up moments seen from outside (true = the default; Downed.client)
 	StoryVoice: string, -- the player's own pick for story words and voices: "F" | "M" | "N"; "" = guess from the avatar (StoryVoiceService)
 	AdventYear: number, -- Christmas calendar (Config.ADVENT): the year of the doors below
 	AdventOpened: number, -- doors opened that year
@@ -140,7 +141,7 @@ local function newData(): SaveData
 		ObjectiveStep = nil,
 		Migrated = nil,
 		Jobs = {},
-		Progress = { Stats = {}, QuestDay = 0, Quest = {}, Claimed = {}, Badges = {}, Codes = {}, Music = true, Sounds = true, HideButtons = false, FirstPerson = false, StoryVoice = "", AdventYear = 0, AdventOpened = 0, AdventDay = 0, SeenFilm = false, ChestDay = 0 },
+		Progress = { Stats = {}, QuestDay = 0, Quest = {}, Claimed = {}, Badges = {}, Codes = {}, Music = true, Sounds = true, HideButtons = false, FirstPerson = false, Scenes = true, StoryVoice = "", AdventYear = 0, AdventOpened = 0, AdventDay = 0, SeenFilm = false, ChestDay = 0 },
 	}
 end
 
@@ -230,6 +231,7 @@ local function clean(raw: any): SaveData
 		data.Progress.Sounds = pr.Sounds ~= false
 		data.Progress.HideButtons = pr.HideButtons == true
 		data.Progress.FirstPerson = pr.FirstPerson == true
+		data.Progress.Scenes = pr.Scenes ~= false
 		data.Progress.StoryVoice = if pr.StoryVoice == "F" or pr.StoryVoice == "M" or pr.StoryVoice == "N" then pr.StoryVoice else ""
 		data.Progress.AdventYear = if isCount(pr.AdventYear) then pr.AdventYear else 0
 		data.Progress.AdventOpened = if isCount(pr.AdventOpened) then math.min(pr.AdventOpened, #Config.ADVENT.Tickets) else 0
