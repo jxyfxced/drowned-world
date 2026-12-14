@@ -299,3 +299,4 @@ The new session's first steps:
 6. Restart the helpers this desktop session ran in the background (they stop when it ends), from C:/drowned-world:
    `python tools/dashboard/dashboard.py` (:8765) and `powershell -NoProfile -File tools/tidy/tidy.ps1 -Loop -Minutes 60` (dashboard LEFT).
 - 2026-12-14 done: guns2 v7 uploaded (40 assets, ids SunnyBayUploads/guns2/v7/ids.txt) + wired (Config.GUNS Model/maps, Blorp Heads+Eye; GunService dressBlasterHeads; AlienBlasterFace mood heads/eyes), dev 242e868, picture pictures/2026-12-14/guns2-uploaded.jpg. NOT tested in Studio (only 1.4 GB free RAM). Next: Studio play check of guns in hand (heads swap, eyes, grip) when RAM allows.
+- 2026-12-14 done: toy-look step 3 (and 4-6) found already done, no work needed (all enemy/boss/kit/tree Looks have PBR maps; decisions.md:908). Next: guns2 in-hand Studio check (a/guns2-check, another runner is on it); after that only boss-waiting rows.
