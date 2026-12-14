@@ -232,7 +232,8 @@ local function makeIcon(map: Map, entry: Places.Entry?, withName: boolean): Icon
 	if withName and entry then
 		local n = Instance.new("TextLabel")
 		n.AnchorPoint = Vector2.new(0.5, 0)
-		n.Position = UDim2.fromScale(0.5, 1.05)
+		local nudge = C.NameNudge and C.NameNudge[entry.Name] or Vector2.zero
+		n.Position = UDim2.fromScale(0.5 + nudge.X, 1.05 + nudge.Y)
 		n.Size = UDim2.fromScale(3.4, 0.6)
 		n.BackgroundTransparency = 1
 		n.TextScaled = true

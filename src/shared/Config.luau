@@ -2815,7 +2815,10 @@ local Config = {
 	-- a/map-wide: Range 500 -> 620, BigRange 1200 -> 2000 (the town is MAP_WIDE.Extra wider; the big map shows it all).
 	MINIMAP = { Enabled = true, Right = 14, Top = -40, PinGap = 10, Size = 0.2, MinPx = 110, MaxPx = 170, IconSize = 0.17, Range = 620,
 		BigSize = 0.82, BigIconSize = 0.065, BigRange = 2000, Every = 0.05, Slow = 0.25, HomeHide = 30,
-		ShapeNear = 1.6 }, -- the mini map draws place outlines only within Range x ShapeNear of you
+		ShapeNear = 1.6, -- the mini map draws place outlines only within Range x ShapeNear of you
+		-- Name tags that would overlap on the map (a/fixes-1: Pier and Seashell Apartments sit side by side): moved by
+		-- this many icon sizes from the usual spot under the icon (X right, Y down). Apartments' name goes above it.
+		NameNudge = { PalmettoCourts = Vector2.new(0, -1.65), Pier = Vector2.new(0.6, 0) } },
 	-- The city drawn on both maps (MapDraw, brother A 2026-12-12: "a little structure of whatever city is right there ...
 	-- roads on it, but not that much"; "undiscovered shows up from the icon, and you going there shows ... because you
 	-- seen it"). Studs map straight to the map (no squeeze). Faint roads (drawn RoadStuds wide), pastel building
