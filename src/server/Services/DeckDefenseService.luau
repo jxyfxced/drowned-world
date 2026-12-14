@@ -222,6 +222,15 @@ local function onAddon(piece: BasePart)
 	end
 end
 
+-- The raft a device floor belongs to (upper floors live in the raft's "Levels" folder, RAFT_LEVELS).
+local function raftOf(piece: BasePart): Instance?
+	local parent = piece.Parent
+	if parent and parent.Name == "Levels" and parent:IsA("Folder") then
+		return parent.Parent
+	end
+	return parent
+end
+
 local function rootOf(player: Player): BasePart?
 	local char = player.Character
 	local r = char and char:FindFirstChild("HumanoidRootPart")
@@ -233,7 +242,7 @@ local function allowed(player: Player, piece: BasePart, def: any): boolean
 	if not piece.Parent or not CanAct.Check(player) or player:GetAttribute("InCutscene") ~= nil then
 		return false
 	end
-	if RaftService.GetPlayRaft(player) ~= piece.Parent then
+	if RaftService.GetPlayRaft(player) ~= raftOf(piece) then
 		return false
 	end
 	local r = rootOf(player)
@@ -330,7 +339,10 @@ local function launchFlare(player: Player, piece: BasePart)
 		return
 	end
 	readyAt[piece] = now + F.Cooldown
-	local raft = piece.Parent :: Instance
+	local raft = raftOf(piece)
+	if not raft then
+		return
+	end
 	local from = muzzleOf(piece) or (piece.Position + Vector3.new(0, 3, 0))
 	local folder = workspace:FindFirstChild("Flares")
 	if not folder then
@@ -412,7 +424,14 @@ local function watchRaft(raft: Instance)
 		return
 	end
 	local function onChild(child: Instance)
-		if child:IsA("BasePart") and child:GetAttribute("PieceType") ~= nil then
+		if child:IsA("Folder") and child.Name == "Levels" then
+			child.ChildAdded:Connect(onChild) -- upper floors (RAFT_LEVELS): no PieceType, a Level attribute
+			for _, c in child:GetChildren() do
+				onChild(c)
+			end
+			return
+		end
+		if child:IsA("BasePart") and (child:GetAttribute("PieceType") ~= nil or child:GetAttribute("Level") ~= nil) then
 			child:GetAttributeChangedSignal("Addon"):Connect(function()
 				onAddon(child)
 			end)

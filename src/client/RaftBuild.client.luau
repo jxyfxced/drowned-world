@@ -24,6 +24,10 @@ local rafts = workspace:WaitForChild("Rafts")
 
 local building = false
 local hoverX: number?, hoverZ: number? = nil, nil
+local hoverLevel = 1 -- Config.RAFT_LEVELS: 1 = the water floor; the level you stand on is the level you build on
+local LEVELS = Config.RAFT_LEVELS
+local NEAR = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+local TALL: { [string]: boolean } = { Stairs = true, Lookout = true, UpperDeck = true, Flagpole = true }
 local tapPoint: Vector2? = nil -- touch: where the player last tapped the world (screen px)
 
 -- The piece in hand (from the tool bar's "Piece:<PieceType>"); nil = not building.
@@ -45,6 +49,16 @@ local function labelOf(pieceType: string): string
 		end
 	end
 	return pieceType
+end
+
+-- The stack's tool bar icon (Config.BUILD_PIECE_STACKS), for the ghost's tag.
+local function iconOf(pieceType: string): string
+	for _, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Icon: string } } do
+		if stack.Piece == pieceType then
+			return stack.Icon
+		end
+	end
+	return "🔥"
 end
 
 local ghost = Instance.new("Part")
@@ -139,6 +153,35 @@ local function originOf(raft: Model): Vector3?
 	return nil
 end
 
+-- A floor on a level (1 = water floor: "x,z" in the raft; upper floors: "x,z,L" in its Levels folder).
+local function pieceAt(raft: Model, x: number, z: number, level: number): Instance?
+	if level <= 1 then
+		return raft:FindFirstChild(`{x},{z}`)
+	end
+	local f = raft:FindFirstChild("Levels")
+	return f and f:FindFirstChild(`{x},{z},{level}`)
+end
+-- Same rule as the server (RaftService canHoldUpper), for the ghost's colour only.
+local function heldFromBelow(raft: Model, x: number, z: number, level: number): boolean
+	local below = pieceAt(raft, x, z, level - 1)
+	return below ~= nil and not TALL[below:GetAttribute("Addon") :: any]
+end
+local function canHoldUpper(raft: Model, x: number, z: number, level: number): boolean
+	local below = pieceAt(raft, x, z, level - 1)
+	if below and TALL[below:GetAttribute("Addon") :: any] then
+		return false
+	end
+	if heldFromBelow(raft, x, z, level) then
+		return true
+	end
+	for _, d in NEAR do
+		if pieceAt(raft, x + d[1], z + d[2], level) and heldFromBelow(raft, x + d[1], z + d[2], level) then
+			return true
+		end
+	end
+	return false
+end
+
 -- Cell under the mouse: where the mouse ray meets the deck's flat plane.
 local function updateHover()
 	hoverX, hoverZ = nil, nil
@@ -156,6 +199,12 @@ local function updateHover()
 		ghost.Parent = nil
 		return
 	end
+	-- Which level you stand on: feet height over the water deck, in steps of RAFT_LEVELS.Height.
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local feet = root.Position.Y - root.Size.Y / 2 - (if humanoid then humanoid.HipHeight else 2)
+	local deckTop = origin.Y + Config.RAFT_PIECE_THICKNESS / 2
+	local level = math.clamp(math.floor((feet - deckTop + 2) / LEVELS.Height) + 1, 1, LEVELS.Max)
+	local up = (level - 1) * LEVELS.Height
 	local look = root.CFrame.LookVector
 	local flat = Vector3.new(look.X, 0, look.Z)
 	flat = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
@@ -165,7 +214,7 @@ local function updateHover()
 		-- A torch (wall, tower) goes on a floor: the one ahead if there is one, else the one you stand on.
 		local ax = math.round((hit.X - origin.X) / Config.RAFT_CELL_SIZE)
 		local az = math.round((hit.Z - origin.Z) / Config.RAFT_CELL_SIZE)
-		if not raft:FindFirstChild(`{ax},{az}`) then
+		if not pieceAt(raft, ax, az, level) then
 			hit = root.Position
 		end
 	end
@@ -175,35 +224,45 @@ local function updateHover()
 		ghost.Parent = nil
 		return
 	end
-	hoverX, hoverZ = x, z
-	local taken = raft:FindFirstChild(`{x},{z}`) ~= nil
+	hoverX, hoverZ, hoverLevel = x, z, level
+	local taken = pieceAt(raft, x, z, level) ~= nil
 	local nextTo = false
-	for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
-		nextTo = nextTo or raft:FindFirstChild(`{x + d[1]},{z + d[2]}`) ~= nil
+	if level > 1 then
+		nextTo = canHoldUpper(raft, x, z, level) -- up top: needs a floor under it (or one tile out from one)
+	else
+		for _, d in NEAR do
+			nextTo = nextTo or raft:FindFirstChild(`{x + d[1]},{z + d[2]}`) ~= nil
+		end
 	end
 	-- Green = you can put it here; yellow = a piece is here (X removes, R repairs); red = not next to the raft.
 	local color = if taken then Color3.fromRGB(255, 200, 80) elseif nextTo then Color3.fromRGB(80, 235, 110) else Color3.fromRGB(240, 80, 70)
 	local icon = if taken then "🔧" elseif nextTo then "👆" else "✖"
 	if isTorch then
-		local piece = raft:FindFirstChild(`{x},{z}`)
+		local piece = pieceAt(raft, x, z, level)
 		local addonKind = (Config.FLOOR_ADDONS :: any)[heldPiece :: string] and heldPiece
 		local free = piece ~= nil and (if addonKind then piece:GetAttribute("Addon") == nil else piece:GetAttribute("Torch") == nil)
 		local addonInfo = if addonKind then (Config.FLOOR_ADDONS :: any)[addonKind] else nil
 		if free and addonInfo and addonInfo.Edge then -- a wall / fence / gate needs a side facing the water
 			local edge = false
-			for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
-				edge = edge or raft:FindFirstChild(`{x + d[1]},{z + d[2]}`) == nil
+			for _, d in NEAR do
+				edge = edge or pieceAt(raft, x + d[1], z + d[2], level) == nil
 			end
 			free = edge
 		end
+		if free and addonInfo and addonInfo.Stairs then -- stairs: room above, and not past the top level
+			free = level < LEVELS.Max and pieceAt(raft, x, z, level + 1) == nil
+		end
+		if free and level > 1 and not (addonInfo and (addonInfo.Edge or addonInfo.Stairs or (addonInfo.Decor and not addonInfo.Garden) or addonInfo.Trophy)) then
+			free = false -- machines and lights stay on the water floor
+		end
 		color = if free then Color3.fromRGB(255, 170, 60) else Color3.fromRGB(240, 80, 70)
-		icon = if not free then "✖" elseif addonKind == "Wall" then "🚧" elseif addonKind == "Palisade" then "🛡️" elseif addonKind == "Gate" then "🚪" elseif addonKind == "UpperDeck" then "🪜" elseif addonKind == "Flagpole" then "🚩" elseif addonKind then "🗼" else "🔥"
+		icon = if not free then "✖" else iconOf(heldPiece :: string)
 	end
 	ghost.Color = color
 	ghostGlow.Color3 = color
 	ghostIcon.Text = icon
 	ghost.Size = Vector3.new(Config.RAFT_CELL_SIZE, Config.RAFT_PIECE_THICKNESS + 0.1, Config.RAFT_CELL_SIZE)
-	ghost.Position = origin + Vector3.new(x * Config.RAFT_CELL_SIZE, 0, z * Config.RAFT_CELL_SIZE)
+	ghost.Position = origin + Vector3.new(x * Config.RAFT_CELL_SIZE, up, z * Config.RAFT_CELL_SIZE)
 	ghost.Parent = workspace
 end
 
@@ -232,11 +291,11 @@ local function send(action: string)
 		local isTorch = heldPiece ~= nil and Config.TORCH_KINDS[heldPiece :: string] ~= nil
 		local isAddon = heldPiece ~= nil and (Config.FLOOR_ADDONS :: any)[heldPiece :: string] ~= nil
 		if action == "Place" and isAddon then
-			requestEvent:FireServer("Addon", hoverX, hoverZ, heldPiece)
+			requestEvent:FireServer("Addon", hoverX, hoverZ, heldPiece, hoverLevel)
 		elseif action == "Place" and isTorch then
-			requestEvent:FireServer("Torch", hoverX, hoverZ, heldPiece)
+			requestEvent:FireServer("Torch", hoverX, hoverZ, heldPiece, hoverLevel)
 		else
-			requestEvent:FireServer(action, hoverX, hoverZ, if action == "Place" then heldPiece else nil)
+			requestEvent:FireServer(action, hoverX, hoverZ, if action == "Place" then heldPiece else nil, hoverLevel)
 		end
 		ActionAnims.Play("Hammer", 1.6)
 		if action == "Place" and heldPiece and (Config.RAFT_PIECES :: any)[heldPiece] then -- a floor set down: the boards thump first

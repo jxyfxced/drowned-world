@@ -1,7 +1,8 @@
 --!strict
 -- Raft machines v1 (B-AI 2026-12-09, docs/gear.md): Rain Catcher (water) and Crab Trap (fish / junk).
 -- v2: Grill (your smallest fish from the bag, eaten at Config.MACHINES.Grill.Grill times its raw food).
--- Every raft's Hearth floor gets a Machine Board: one server ProximityPrompt per machine kind ("Build <Title>").
+-- No build board or "Build" prompts by the campfire (boss 2026-12-14: "just put it all inside the craft bench"): every
+-- machine is crafted at the bench (cost shown there) and placed on a floor (Config.FLOOR_ADDONS[kind].Machine).
 -- Building pays Config.MACHINES[kind].Cost from the crew store first, then the builder's bag (all or nothing),
 -- needs the campfire at Tier, and puts the machine on the free plain floor (Config.MACHINE_FLOOR_TYPES, no torch,
 -- no machine) nearest the fire. Raft piece attributes: "Machine" = kind, "MachineReady" = 0..Cap.
@@ -353,53 +354,6 @@ function MachineService.Use(player: Player, piece: BasePart): (boolean, string?)
 	return true, nil
 end
 
-local function setUpBoard(raft: Model, hearth: BasePart)
-	if hearth:FindFirstChild("MachineBoard") then
-		return
-	end
-	-- On the hearth's outer -X edge, away from the firewood (+Z) and behind the fire as you walk up from the raft's
-	-- middle (brother A 2026-12-11 "no add wood button in fire": the board stood on the near +X side, and with one
-	-- prompt at a time its "Build" prompts hid the fire's "Add wood").
-	local top = hearth.CFrame * CFrame.new(-5.2, hearth.Size.Y / 2, -3)
-	local post = part("MachineBoard", Vector3.new(0.4, 3.4, 0.4), top * CFrame.new(0, 1.7, 0), Color3.fromRGB(110, 70, 40), Enum.Material.Wood, hearth)
-	local board = part("Sign", Vector3.new(0.2, 1.4, 2.4), top * CFrame.new(0, 3.2, 0), Color3.fromRGB(170, 120, 70), Enum.Material.WoodPlanks, post)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Right -- faces the fire and the raft
-	gui.PixelsPerStud = 40
-	gui.Parent = board
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Text = "🔧 MACHINES"
-	label.TextScaled = true
-	label.Font = Enum.Font.FredokaOne
-	label.TextColor3 = Color3.fromRGB(255, 230, 140)
-	label.Parent = gui
-	-- One spot per machine along the board (brother A 2026-12-12 phone test: three Build prompts sat on one post and a
-	-- tap picked the wrong one): each prompt hangs on its own attachment, a step apart, so the one you stand in
-	-- front of is the one that shows.
-	local kinds: { string } = {}
-	for kind in Config.MACHINES do
-		table.insert(kinds, kind)
-	end
-	table.sort(kinds)
-	for i, kind in kinds do
-		local info = Config.MACHINES[kind]
-		local spot = Instance.new("Attachment")
-		spot.Name = "BuildSpot_" .. kind
-		spot.Position = Vector3.new(0, 0, (i - (#kinds + 1) / 2) * 1.6)
-		spot.Parent = board
-		local pp = prompt(spot, "Build_" .. kind, `Build {info.Icon} {info.Title}`, costText(info.Cost))
-		pp.HoldDuration = 0.3
-		pp.MaxActivationDistance = 6 -- walk round to the board; near the fire, "Add wood" shows
-		pp.Triggered:Connect(function(player: Player)
-			if cooled(player) then
-				MachineService.Build(player, kind)
-			end
-		end)
-	end
-end
-
 -- A machine item placed on a floor (Config.FLOOR_ADDONS[kind].Machine; RaftService sets "Addon"): the floor works
 -- like a board-built machine. Taking the item back (X) takes the machine away. Attribute "MachineAddon" = true.
 local function onAddon(piece: BasePart)
@@ -429,9 +383,6 @@ local function watchRaft(raft: Instance)
 		return
 	end
 	local function onChild(child: Instance)
-		if child:IsA("BasePart") and child:GetAttribute("PieceType") == "Hearth" then
-			task.defer(setUpBoard, raft, child)
-		end
 		if child:IsA("BasePart") and child:GetAttribute("PieceType") ~= nil then
 			child:GetAttributeChangedSignal("Addon"):Connect(function()
 				onAddon(child)

@@ -10,7 +10,8 @@
 -- Pieces that lose their link to the core sink (are destroyed).
 --
 -- Client requests: ReplicatedStorage.Remotes.RaftRequest:FireServer(action, x, z, pieceType?)
---   action = "Place" | "Remove" | "Repair". The server answers with
+--   action = "Place" | "Remove" | "Repair" | "Addon" | "Torch"; 5th arg level (1..Config.RAFT_LEVELS.Max, nil = 1:
+--   upper floors, see "Raft levels" below). The server answers with
 --   RaftRequest:FireClient(player, action, ok, reason).
 --   Placing takes Config.RAFT_PIECES[pieceType].Cost from the builder's inventory; removing gives it back
 --   to whoever removes it. A piece with BenchTier gets a bench model on top (CraftingService uses it).
@@ -153,6 +154,88 @@ local function getPiece(raft: Model, x: number, z: number): BasePart?
 		return piece
 	end
 	return nil
+end
+
+-- Raft levels (a/raft-levels, Config.RAFT_LEVELS). Upper floors live in the raft's "Levels" folder, named "x,z,L",
+-- with attributes UpX, UpZ, Level, Health, MaxHealth (and Addon / StairDir like a floor). They have no GridX or
+-- PieceType on purpose: every system that walks the water floors (mimics, light, machines, saves) keeps seeing only
+-- level 1. Stairs = Addon "Stairs" on a floor of level L (L < Max), rising toward NEIGHBOURS[StairDir].
+local LEVELS = Config.RAFT_LEVELS
+-- Add-ons that stand taller than a level: nothing may be built right above them.
+local TALL_ADDON: { [string]: boolean } = { Stairs = true, Lookout = true, UpperDeck = true, Flagpole = true }
+
+local function upperKey(x: number, z: number, level: number): string
+	return `{x},{z},{level}`
+end
+
+local function levelsFolder(raft: Model): Folder
+	local f = raft:FindFirstChild("Levels")
+	if f and f:IsA("Folder") then
+		return f
+	end
+	local nf = Instance.new("Folder")
+	nf.Name = "Levels"
+	nf.Parent = raft
+	return nf
+end
+
+-- The floor at (x, z) on a level (1 = the water floor), or nil.
+local function pieceAt(raft: Model, x: number, z: number, level: number): BasePart?
+	if level <= 1 then
+		return getPiece(raft, x, z)
+	end
+	local f = raft:FindFirstChild("Levels")
+	local p = f and f:FindFirstChild(upperKey(x, z, level))
+	if p and p:IsA("BasePart") then
+		return p
+	end
+	return nil
+end
+
+-- (x, z, level) of any floor piece.
+local function cellOf(piece: BasePart): (number, number, number)
+	local level = piece:GetAttribute("Level")
+	if typeof(level) == "number" then
+		return piece:GetAttribute("UpX") :: number, piece:GetAttribute("UpZ") :: number, level
+	end
+	return piece:GetAttribute("GridX") :: number, piece:GetAttribute("GridZ") :: number, 1
+end
+
+-- A floor right below (x, z, level) that can carry a floor (not stairs or a tower poking up).
+local function heldFromBelow(raft: Model, x: number, z: number, level: number): boolean
+	local below = pieceAt(raft, x, z, level - 1)
+	return below ~= nil and not TALL_ADDON[below:GetAttribute("Addon") :: any]
+end
+
+-- An upper floor may stand at (x, z, level): right over a floor, or next to a floor of that level that is (one tile
+-- overhang). Never over stairs or a tower, never floating.
+local function canHoldUpper(raft: Model, x: number, z: number, level: number): boolean
+	if level < 2 or level > LEVELS.Max then
+		return false
+	end
+	local below = pieceAt(raft, x, z, level - 1)
+	if below and TALL_ADDON[below:GetAttribute("Addon") :: any] then
+		return false
+	end
+	if heldFromBelow(raft, x, z, level) then
+		return true
+	end
+	for _, d in NEIGHBOURS do
+		if pieceAt(raft, x + d[1], z + d[2], level) and heldFromBelow(raft, x + d[1], z + d[2], level) then
+			return true
+		end
+	end
+	return false
+end
+
+-- True if stairs one level down, beside (x, z) on side d, come up onto this cell (leave that side open).
+local function stairsInto(raft: Model, x: number, z: number, level: number, d: { number }): boolean
+	local n = pieceAt(raft, x + d[1], z + d[2], level - 1)
+	if not n or n:GetAttribute("Addon") ~= "Stairs" then
+		return false
+	end
+	local dir = NEIGHBOURS[(n:GetAttribute("StairDir") :: number?) or 1]
+	return dir ~= nil and dir[1] == -d[1] and dir[2] == -d[2]
 end
 
 local function makePiece(raft: Model, x: number, z: number, pieceType: string, health: number?): BasePart
@@ -308,18 +391,103 @@ local function canEdit(player: Player, raft: Model): boolean
 	return owner ~= nil and CrewService.AreCrewmates(player, owner)
 end
 
-local function inReach(player: Player, raft: Model, x: number, z: number): boolean
+local function inReach(player: Player, raft: Model, x: number, z: number, level: number?): boolean
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root or not root:IsA("BasePart") then
 		return false
 	end
-	return (root.Position - cellWorldPosition(raft, x, z)).Magnitude <= Config.RAFT_REACH
+	local up = Vector3.new(0, ((level or 1) - 1) * LEVELS.Height, 0)
+	return (root.Position - (cellWorldPosition(raft, x, z) + up)).Magnitude <= Config.RAFT_REACH
 end
 
-local function place(player: Player, raft: Model, x: number, z: number, pieceType: any): (boolean, string?)
+-- An upper floor (Config.RAFT_LEVELS): the same plank tile as the water floor, one level up per Height.
+local function makeUpper(raft: Model, x: number, z: number, level: number, health: number?): BasePart
+	local info = Config.RAFT_PIECES.Foundation
+	local part = Instance.new("Part")
+	part.Name = upperKey(x, z, level)
+	part.Anchored = true
+	part.Size = Vector3.new(Config.RAFT_CELL_SIZE, Config.RAFT_PIECE_THICKNESS, Config.RAFT_CELL_SIZE)
+	part.Position = cellWorldPosition(raft, x, z) + Vector3.new(0, (level - 1) * LEVELS.Height, 0)
+	part.Material = Enum.Material.WoodPlanks
+	part.MaterialVariant = Config.LOOK_WOOD_VARIANT.Name
+	part.Color = COLORS.Foundation
+	if not game:GetService("MaterialService"):FindFirstChild(Config.LOOK_WOOD_VARIANT.Name) then
+		part.Color = Color3.fromRGB(204, 146, 92)
+	end
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part:SetAttribute("UpX", x)
+	part:SetAttribute("UpZ", z)
+	part:SetAttribute("Level", level)
+	part:SetAttribute("MaxHealth", info.MaxHealth)
+	part:SetAttribute("Health", math.clamp(health or info.MaxHealth, 1, info.MaxHealth))
+	part.Parent = levelsFolder(raft)
+	return part
+end
+
+-- Upper floors that lost what holds them come down. With a player (they took a floor off), each one goes back to
+-- their bag if there is room (Floor + its add-on); after a break they are lost like a broken floor.
+local function dropUnsupported(raft: Model, player: Player?)
+	local f = raft:FindFirstChild("Levels")
+	if not f then
+		return
+	end
+	for level = 2, LEVELS.Max do
+		local changed = true
+		while changed do
+			changed = false
+			for _, p in f:GetChildren() do
+				if p:IsA("BasePart") and p:GetAttribute("Level") == level then
+					local x, z = p:GetAttribute("UpX") :: number, p:GetAttribute("UpZ") :: number
+					if not canHoldUpper(raft, x, z, level) then
+						if player then
+							local a = p:GetAttribute("Addon")
+							if typeof(a) == "string" and InventoryService.HasRoom(player, a) then
+								InventoryService.Add(player, a, 1)
+							end
+							if InventoryService.HasRoom(player, "Floor") then
+								InventoryService.Add(player, "Floor", 1)
+							end
+						end
+						p:Destroy()
+						changed = true
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Rebuilds the posts, rails and add-ons of every upper floor (they depend on their neighbours). Set below buildAddon.
+local upperChanged: (Model) -> () = function() end
+
+local function place(player: Player, raft: Model, x: number, z: number, pieceType: any, level: number?): (boolean, string?)
 	if typeof(pieceType) ~= "string" or FIXED[pieceType] or Config.RAFT_PIECES[pieceType] == nil then
 		return false, "bad piece"
+	end
+	local lv = level or 1
+	if lv > 1 then -- an upper floor: the same Floor, held up by the floor below (or next to one that is)
+		if pieceType ~= "Foundation" then
+			return false, "only floors up here"
+		end
+		if pieceAt(raft, x, z, lv) then
+			return false, "cell taken"
+		end
+		if not canHoldUpper(raft, x, z, lv) then
+			return false, "needs a floor under it"
+		end
+		local upCost = Config.RAFT_PIECES.Foundation.Cost
+		local okUp, why = canPay(player, upCost)
+		if not okUp then
+			return false, why
+		end
+		for item, n in upCost or {} do
+			InventoryService.Remove(player, item, n)
+		end
+		makeUpper(raft, x, z, lv)
+		upperChanged(raft)
+		return true, nil
 	end
 	if getPiece(raft, x, z) then
 		return false, "cell taken"
@@ -342,8 +510,9 @@ end
 -- B-AI: rebuilds the upper decks next to a cell (their rails and ladder depend on their neighbours). Set below buildAddon.
 local rebuildNear: (Model, number, number) -> () = function() end
 
-local function remove(player: Player, raft: Model, x: number, z: number, _pieceType: any): (boolean, string?)
-	local piece = getPiece(raft, x, z)
+local function remove(player: Player, raft: Model, x: number, z: number, _pieceType: any, level: number?): (boolean, string?)
+	local lv = level or 1
+	local piece = pieceAt(raft, x, z, lv)
 	if not piece then
 		return false, "no piece"
 	end
@@ -360,7 +529,24 @@ local function remove(player: Player, raft: Model, x: number, z: number, _pieceT
 			parts:Destroy()
 		end
 		InventoryService.Add(player, addonKind, 1)
-		rebuildNear(raft, x, z)
+		piece:SetAttribute("StairDir", nil)
+		if lv == 1 then
+			rebuildNear(raft, x, z)
+		end
+		upperChanged(raft)
+		return true, nil
+	end
+	if pieceAt(raft, x, z, lv + 1) then
+		return false, "take the top floor off first"
+	end
+	if lv > 1 then
+		if not InventoryService.HasRoom(player, "Floor") then
+			return false, "bag full"
+		end
+		piece:Destroy()
+		InventoryService.Add(player, "Floor", 1)
+		dropUnsupported(raft, player)
+		upperChanged(raft)
 		return true, nil
 	end
 	if FIXED[pieceType :: any] then
@@ -378,11 +564,12 @@ local function remove(player: Player, raft: Model, x: number, z: number, _pieceT
 		InventoryService.Add(player, item, n)
 	end
 	sinkLoosePieces(raft)
+	dropUnsupported(raft, player)
 	return true, nil
 end
 
-local function repair(player: Player, raft: Model, x: number, z: number, _pieceType: any): (boolean, string?)
-	local piece = getPiece(raft, x, z)
+local function repair(player: Player, raft: Model, x: number, z: number, _pieceType: any, level: number?): (boolean, string?)
+	local piece = pieceAt(raft, x, z, level or 1)
 	if not piece then
 		return false, "no piece"
 	end
@@ -416,9 +603,12 @@ local function repair(player: Player, raft: Model, x: number, z: number, _pieceT
 end
 
 -- Puts a torch (or lantern) item on a floor: raft piece attribute "Torch" = kind. LightService grows the safe circle.
-local function torch(player: Player, raft: Model, x: number, z: number, kind: any): (boolean, string?)
+local function torch(player: Player, raft: Model, x: number, z: number, kind: any, level: number?): (boolean, string?)
 	if typeof(kind) ~= "string" or not Config.TORCH_KINDS[kind] then
 		return false, "bad torch"
+	end
+	if (level or 1) > 1 then -- the light circle (LightService) counts the water floor only
+		return false, "lights go on the bottom floor"
 	end
 	local piece = getPiece(raft, x, z)
 	if not piece then
@@ -457,6 +647,10 @@ end
 -- rebuilt whenever the raft's floors change (a wall only stands on sides that face the water).
 local WOOD = Color3.fromRGB(196, 136, 82)
 local WOOD_DARK = Color3.fromRGB(150, 100, 62)
+local WOOD_MID = Color3.fromRGB(178, 122, 74)
+local METAL_RUST = Color3.fromRGB(160, 92, 56) -- weathered tin roofing, like a Gulf-coast shed
+local METAL_RUST_DARK = Color3.fromRGB(122, 70, 46)
+local METAL_STEEL = Color3.fromRGB(86, 94, 102)
 local FLAG = Color3.fromRGB(255, 92, 40)
 local function addonPart(folder: Instance, size: Vector3, cf: CFrame, color: Color3): Part
 	local p = Instance.new("Part")
@@ -526,21 +720,69 @@ local function buildAddon(raft: Model, piece: BasePart)
 	local half = cell / 2
 	local top = piece.Position.Y + piece.Size.Y / 2
 	local base = CFrame.new(piece.Position.X, top, piece.Position.Z)
-	local gx, gz = piece:GetAttribute("GridX") :: number, piece:GetAttribute("GridZ") :: number
-	if kind == "Wall" then
+	local gx, gz, lvl = cellOf(piece)
+	if kind == "Wall" or kind == "MetalWall" then
+		-- a/raft-levels: Wood Wall = plank boards between two posts with a cross brace; Metal Wall = rusty corrugated tin
+		-- on steel posts. A wall stands on every side with no floor next to it on its level (not where stairs come up).
 		local h = info.Height
+		local metal = info.Metal == true
 		for _, d in NEIGHBOURS do
-			if not getPiece(raft, gx + d[1], gz + d[2]) then
+			if not pieceAt(raft, gx + d[1], gz + d[2], lvl) and not stairsInto(raft, gx, gz, lvl, d) then
 				local dir = Vector3.new(d[1], 0, d[2])
 				local side = base * CFrame.lookAt(Vector3.zero, dir) -- -Z of this frame points out to the water
-				local edge = side * CFrame.new(0, 0, -(half - 0.45))
-				for b = 0, 2 do -- three boards with gaps
-					addonPart(folder, Vector3.new(cell - 0.4, h * 0.24, 0.5), edge * CFrame.new(0, h * (0.17 + b * 0.31), 0), WOOD)
+				local edge = side * CFrame.new(0, 0, -(half - 0.5))
+				local span = cell - 1.2
+				if metal then
+					local sheet = addonPart(folder, Vector3.new(span, h - 0.3, 0.15), edge * CFrame.new(0, h / 2, 0), METAL_RUST)
+					sheet.Material = Enum.Material.CorrodedMetal
+					for i = 0, 5 do -- the ribs of the corrugated sheet
+						local x = -span / 2 + span / 6 * (i + 0.5)
+						local rib = addonPart(folder, Vector3.new(0.5, h - 0.3, 0.32), edge * CFrame.new(x, h / 2, 0), METAL_RUST_DARK)
+						rib.Material = Enum.Material.CorrodedMetal
+					end
+					for _, y in { h * 0.25, h * 0.8 } do -- steel rails bolted on the deck side
+						local bar = addonPart(folder, Vector3.new(span, 0.35, 0.3), edge * CFrame.new(0, y, 0.32), METAL_STEEL)
+						bar.Material = Enum.Material.Metal
+					end
+				else
+					local boards = 6
+					local bh = h / boards
+					for b = 0, boards - 1 do
+						addonPart(folder, Vector3.new(span, bh - 0.12, 0.45), edge * CFrame.new(0, bh * (b + 0.5), 0), if b % 2 == 0 then WOOD else WOOD_MID)
+					end
+					local diag = math.sqrt((span - 1) ^ 2 + (h - 1) ^ 2)
+					local brace = addonPart(folder, Vector3.new(diag, 0.5, 0.3), edge * CFrame.new(0, h / 2, 0.38) * CFrame.Angles(0, 0, math.atan2(h - 1, span - 1)), WOOD_DARK)
+					brace.CanCollide = false
 				end
 				for _, x in { -(half - 0.5), half - 0.5 } do
-					addonPart(folder, Vector3.new(0.9, h + 0.4, 0.9), edge * CFrame.new(x, (h + 0.4) / 2, 0), WOOD_DARK)
+					local post = addonPart(folder, Vector3.new(0.9, h + 0.3, 0.9), edge * CFrame.new(x, (h + 0.3) / 2, 0), if metal then METAL_STEEL else WOOD_DARK)
+					post.Material = if metal then Enum.Material.Metal else Enum.Material.Wood
 				end
 			end
+		end
+	elseif info.Stairs then
+		-- a/raft-levels: wooden stairs up one level (Config.RAFT_LEVELS.Height), rising toward NEIGHBOURS[StairDir]:
+		-- 12 treads on two stringers, a hand rail each side. The top tread is level with the next floor's deck.
+		local dir = NEIGHBOURS[(piece:GetAttribute("StairDir") :: number?) or 1] or NEIGHBOURS[1]
+		local f = base * CFrame.lookAt(Vector3.zero, Vector3.new(dir[1], 0, dir[2])) -- -Z = up the stairs
+		local H = LEVELS.Height
+		local n = 12
+		local run, rise, w = cell / n, H / n, 6
+		for i = 1, n do
+			addonPart(folder, Vector3.new(w, 0.35, run + 0.05), f * CFrame.new(0, i * rise - 0.175, half - (i - 0.5) * run), if i % 2 == 0 then WOOD else WOOD_MID)
+		end
+		local len = math.sqrt(cell ^ 2 + H ^ 2)
+		local ang = math.atan2(H, cell)
+		for _, sx in { -1, 1 } do
+			local x = sx * (w / 2 + 0.25)
+			addonPart(folder, Vector3.new(0.5, 1.4, len), f * CFrame.new(x, H / 2 - 0.5, 0) * CFrame.Angles(ang, 0, 0), WOOD_DARK)
+			local rail = addonPart(folder, Vector3.new(0.3, 0.3, len), f * CFrame.new(x, H / 2 + 3, 0) * CFrame.Angles(ang, 0, 0), WOOD_DARK)
+			rail.Material = Enum.Material.Wood
+			local zb, zt = half - 0.4, -(half - 0.4)
+			local yb = H / 2 + 3 - zb * H / cell
+			local yt = H / 2 + 3 - zt * H / cell
+			addonPart(folder, Vector3.new(0.4, yb, 0.4), f * CFrame.new(x, yb / 2, zb), WOOD_DARK)
+			addonPart(folder, Vector3.new(0.4, yt - (H - 0.6), 0.4), f * CFrame.new(x, (yt + H - 0.6) / 2, zt), WOOD_DARK)
 		end
 	elseif info.Garden then
 		-- B-AI: raft garden planter: a low wooden box of soil. GardenService grows the plant on "Soil" (Plants folder).
@@ -869,6 +1111,54 @@ rebuildNear = function(raft: Model, x: number, z: number)
 	end
 end
 
+upperChanged = function(raft: Model)
+	local f = raft:FindFirstChild("Levels")
+	if not f then
+		return
+	end
+	local cell = Config.RAFT_CELL_SIZE
+	local half = cell / 2
+	for _, p in f:GetChildren() do
+		if not p:IsA("BasePart") then
+			continue
+		end
+		local old = p:FindFirstChild("UpperLook")
+		if old then
+			old:Destroy()
+		end
+		local x, z, level = cellOf(p)
+		local look = Instance.new("Folder")
+		look.Name = "UpperLook"
+		if pieceAt(raft, x, z, level - 1) then -- four posts down to the floor below
+			local len = LEVELS.Height - Config.RAFT_PIECE_THICKNESS
+			local i = half - LEVELS.PostInset
+			for _, c in { { i, i }, { -i, i }, { i, -i }, { -i, -i } } do
+				local post = addonPart(look, Vector3.new(0.8, len, 0.8), CFrame.new(p.Position.X + c[1], p.Position.Y - p.Size.Y / 2 - len / 2, p.Position.Z + c[2]), WOOD_DARK)
+				post.Material = Enum.Material.Wood
+			end
+		end
+		local addonKind = p:GetAttribute("Addon")
+		local addonInfo = if typeof(addonKind) == "string" then (Config.FLOOR_ADDONS :: any)[addonKind] else nil
+		if not (addonInfo and addonInfo.Edge) then -- a rail on each open side (a wall replaces it)
+			local base = CFrame.new(p.Position.X, p.Position.Y + p.Size.Y / 2, p.Position.Z)
+			for _, d in NEIGHBOURS do
+				if not pieceAt(raft, x + d[1], z + d[2], level) and not stairsInto(raft, x, z, level, d) then
+					local edge = base * CFrame.lookAt(Vector3.zero, Vector3.new(d[1], 0, d[2])) * CFrame.new(0, 0, -(half - 0.3))
+					addonPart(look, Vector3.new(cell, 0.35, 0.35), edge * CFrame.new(0, LEVELS.Rail, 0), WOOD_DARK)
+					addonPart(look, Vector3.new(cell, 0.3, 0.25), edge * CFrame.new(0, LEVELS.Rail * 0.5, 0), WOOD)
+					for _, sx in { -(half - 0.3), half - 0.3 } do
+						addonPart(look, Vector3.new(0.45, LEVELS.Rail, 0.45), edge * CFrame.new(sx, LEVELS.Rail / 2, 0), WOOD_DARK)
+					end
+				end
+			end
+		end
+		look.Parent = p
+		if addonInfo then
+			buildAddon(raft, p)
+		end
+	end
+end
+
 -- A floor added or gone changes which sides face the water: rebuild the walls once, a moment later.
 local addonDirty: { [Model]: boolean } = {}
 -- Raft tiers (Config.RAFT_TIERS, brother A's kept idea 4): the more floor pieces, the fancier the edge
@@ -905,6 +1195,8 @@ local function watchRaft(raft: Instance)
 			addonDirty[raft] = nil
 			if raft.Parent then
 				rebuildAddons(raft)
+				dropUnsupported(raft) -- a water floor broke or sank: what stood on it comes down
+				upperChanged(raft)
 				updateTier(raft)
 			end
 		end)
@@ -914,14 +1206,26 @@ local function watchRaft(raft: Instance)
 end
 
 -- Puts a wall / tower item on a floor (Config.FLOOR_ADDONS): raft piece attribute "Addon" = kind.
-local function addon(player: Player, raft: Model, x: number, z: number, kind: any): (boolean, string?)
+local function addon(player: Player, raft: Model, x: number, z: number, kind: any, level: number?): (boolean, string?)
 	local info = if typeof(kind) == "string" then (Config.FLOOR_ADDONS :: any)[kind] else nil
 	if not info then
 		return false, "bad addon"
 	end
-	local piece = getPiece(raft, x, z)
+	local lv = level or 1
+	local piece = pieceAt(raft, x, z, lv)
 	if not piece then
 		return false, "no piece"
+	end
+	-- Upper floors take walls, stairs and look-only pieces; machines, lights and gardens stay on the water floor
+	-- (their services watch level 1 only).
+	if lv > 1 and not (info.Edge or info.Stairs or (info.Decor and not info.Garden) or info.Trophy) then
+		return false, "goes on the bottom floor"
+	end
+	if TALL_ADDON[kind] and pieceAt(raft, x, z, lv + 1) then
+		return false, "a floor is above"
+	end
+	if info.Stairs and lv >= LEVELS.Max then
+		return false, "high enough!"
 	end
 	local pieceType = piece:GetAttribute("PieceType")
 	if piece:GetAttribute("Addon") ~= nil or FIXED[pieceType :: any] or piece:GetAttribute("Machine") ~= nil then
@@ -937,6 +1241,12 @@ local function addon(player: Player, raft: Model, x: number, z: number, kind: an
 				count += 1
 			end
 		end
+		local ups = raft:FindFirstChild("Levels")
+		for _, p in (if ups then ups:GetChildren() else {}) do
+			if p:GetAttribute("Addon") == kind then
+				count += 1
+			end
+		end
 		if count >= info.MaxPerRaft then
 			return false, if kind == "Lookout" then "too many towers" else "too many of those"
 		end
@@ -944,7 +1254,7 @@ local function addon(player: Player, raft: Model, x: number, z: number, kind: an
 	if info.Edge then -- B-AI: walls, fences and gates
 		local edge = false
 		for _, d in NEIGHBOURS do
-			edge = edge or getPiece(raft, x + d[1], z + d[2]) == nil
+			edge = edge or pieceAt(raft, x + d[1], z + d[2], lv) == nil
 		end
 		if not edge then
 			return false, "walls go on the edge"
@@ -954,15 +1264,23 @@ local function addon(player: Player, raft: Model, x: number, z: number, kind: an
 		return false, `need 1 {kind}`
 	end
 	InventoryService.Remove(player, kind, 1)
+	if info.Stairs then -- the stairs rise the way the builder faces
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local look = if root and root:IsA("BasePart") then root.CFrame.LookVector else Vector3.new(1, 0, 0)
+		local dirIndex = if math.abs(look.X) >= math.abs(look.Z) then (if look.X >= 0 then 1 else 2) else (if look.Z >= 0 then 3 else 4)
+		piece:SetAttribute("StairDir", dirIndex)
+	end
 	piece:SetAttribute("Addon", kind)
 	buildAddon(raft, piece)
 	if info.Upper then
 		rebuildNear(raft, x, z) -- the deck next door drops its rail (and maybe its ladder)
 	end
+	upperChanged(raft) -- rails and walls up top open where stairs arrive
 	return true, nil
 end
 
-local ACTIONS: { [string]: (Player, Model, number, number, any) -> (boolean, string?) } = {
+local ACTIONS: { [string]: (Player, Model, number, number, any, number?) -> (boolean, string?) } = {
 	Addon = addon,
 	Torch = torch,
 	Place = place,
@@ -970,7 +1288,7 @@ local ACTIONS: { [string]: (Player, Model, number, number, any) -> (boolean, str
 	Repair = repair,
 }
 
-local function onRequest(player: Player, action: any, x: any, z: any, pieceType: any)
+local function onRequest(player: Player, action: any, x: any, z: any, pieceType: any, levelArg: any)
 	if not CanAct.Check(player) then
 		return -- down or dead: hands off (CanAct)
 	end
@@ -993,16 +1311,22 @@ local function onRequest(player: Player, action: any, x: any, z: any, pieceType:
 		reply(false, "bad cell")
 		return
 	end
+	-- Level (Config.RAFT_LEVELS): 1 = the water floor; nil from an old client = 1.
+	local level = if levelArg == nil then 1 else levelArg
+	if typeof(level) ~= "number" or level ~= level or level % 1 ~= 0 or level < 1 or level > LEVELS.Max then
+		reply(false, "too high")
+		return
+	end
 	local raft = raftFor(player)
 	if not raft or not canEdit(player, raft) then
 		reply(false, "no raft")
 		return
 	end
-	if not inReach(player, raft, x, z) then
+	if not inReach(player, raft, x, z, level) then
 		reply(false, "too far")
 		return
 	end
-	reply(handler(player, raft, x, z, pieceType))
+	reply(handler(player, raft, x, z, pieceType, level))
 end
 
 -- Crew spawn spots (brother A 2026-12-10: "when more than one person spawns on the raft they are in different parts,
@@ -1119,6 +1443,14 @@ for _, list in { Config.RAFT_START_PIECES, Config.RAFT_CREW_SPAWN_CELLS, { Confi
 	end
 end
 local function refundRaft(player: Player, raft: Model)
+	local ups = raft:FindFirstChild("Levels")
+	for _, piece in (if ups then ups:GetChildren() else {}) do -- upper floors: the Floor and its add-on back
+		local addonKind = piece:GetAttribute("Addon")
+		if typeof(addonKind) == "string" then
+			InventoryService.Add(player, addonKind, 1)
+		end
+		InventoryService.Add(player, "Floor", 1)
+	end
 	for _, piece in raft:GetChildren() do
 		local pieceType = piece:GetAttribute("PieceType")
 		if piece:IsA("BasePart") and typeof(pieceType) == "string" then

@@ -392,13 +392,13 @@ end
 local GlowjawLook = require(script.Parent:WaitForChild("GlowjawLook"))
 local BlenderSkin = require(script.Parent:WaitForChild("BlenderSkin"))
 local LOOK = (Config :: any).NIGHT_HUNTER_LOOK
-local function trySkin(v: Look, vv: any)
+local function trySkin(v: Look, vv: any, scale: number)
 	if vv.gj or not LOOK or os.clock() < (vv.gjTry or 0) then
 		return
 	end
 	vv.gjTry = os.clock() + 1
 	v.anchor.CFrame = v.head.CFrame
-	local gj = GlowjawLook.Attach(v.anchor, LOOK.Length)
+	local gj = GlowjawLook.Attach(v.anchor, LOOK.Length * scale) -- scale: Glowjaw's small helpers (server attribute Scale, glowjaw-scale)
 	if not gj then
 		return
 	end
@@ -430,7 +430,7 @@ local function skinClip(vv: any, state: any, t: number, since: number, move: any
 	elseif state == "Roar" then
 		want = "Roar"
 	elseif since < 0.6 then
-		want = if move == "Splash" then "Sweep" else "Attack"
+		want = if move == "Splash" or move == "Wave" then "Sweep" else "Attack" -- Wave: the big tail wave (night 20+)
 		restart = vv.clipBite ~= vv.biteAt
 		vv.clipBite = vv.biteAt
 	elseif hurtFresh then
@@ -514,7 +514,7 @@ RunService.RenderStepped:Connect(function(dt)
 		if not vv.phase then
 			vv.phase = math.random() * 6
 		end
-		trySkin(v, vv)
+		trySkin(v, vv, tonumber(src:GetAttribute("Scale")) or 1)
 		-- (the skin swims with its own body wave, so only the old look sways its head)
 		local sway = if lively and not vv.gj then math.sin(t * 2.6 + vv.phase) else 0
 		local cf = CFrame.new(base.Position + Vector3.new(0, bob, 0)) * base.Rotation
@@ -659,7 +659,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local tailPart = v.model:FindFirstChild("Tail") :: BasePart?
 		if tailPart then
 			-- a tail splash (server attribute Move = "Splash"): one big slap up and down
-			local slap = if snap > 0 and src:GetAttribute("Move") == "Splash" then snap else 0
+			local slap = if snap > 0 and (src:GetAttribute("Move") == "Splash" or src:GetAttribute("Move") == "Wave") then snap else 0
 			tailPart.CFrame = last.CFrame * CFrame.new(0, 0, 1.8) * CFrame.Angles(math.rad(-70) * slap, math.sin(t * 6) * 0.5, 0)
 		end
 		local hp, max = src:GetAttribute("Health"), src:GetAttribute("MaxHealth")

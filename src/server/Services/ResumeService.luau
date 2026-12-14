@@ -201,7 +201,14 @@ local function restore(player: Player, s: Snapshot)
 		end
 	end
 	if typeof(s.Items) == "table" then
-		pcall(service("InventoryService").SetAll, player, s.Items) -- SetAll checks every name and amount
+		-- The Water Cannon is gone (boss 2026-12-14): an old resume's cannon comes back as a Deck Pump Hose (a/city-defense,
+		-- the raft's water defense; InventoryService.SetAll also maps it through Config.ITEM_RENAMED).
+		local items = table.clone(s.Items)
+		if typeof(items.WaterCannon) == "number" and items.WaterCannon >= 1 then
+			items.DeckPump = math.max(1, if typeof(items.DeckPump) == "number" then items.DeckPump else 0)
+			items.WaterCannon = nil
+		end
+		pcall(service("InventoryService").SetAll, player, items) -- SetAll checks every name and amount
 	end
 	if typeof(s.Sack) == "table" then
 		pcall(service("CarryService").SetSack, player, s.Sack) -- SetSack checks every entry and the size

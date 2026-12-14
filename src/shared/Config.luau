@@ -235,6 +235,11 @@ local Config = {
 	-- raft clearing space"; it stood squeezed by the fire). Fixed like the Hearth; nothing else goes on it.
 	RAFT_KITCHEN_CELL = { 1, 1 },
 	RAFT_HEARTH_CELL = { -1, 1 }, -- the Campfire floor: a back corner, away from the bench and the spawn spot (brother A 2026-12-10: "move campfire to make beginning raft less clutter"); fixed like the core (SupplyBenchService)
+	-- Raft levels (a/raft-levels, boss 2026-12-14: "stairs ... place the same floors on the second floor ... having a
+	-- limit"). Level 1 = the floor on the water. Stairs lead up one level; an upper Floor needs a floor right under it,
+	-- or sits next to one that has (one tile overhang, never floating). Max = levels in all (water + 2 up).
+	-- Height = studs from one deck to the next. Rail = rail height on an upper floor's open sides.
+	RAFT_LEVELS = { Max = 3, Height = 9, Rail = 3, PostInset = 0.7 },
 	RAFT_MAX_RADIUS = 5, -- no piece further than this many cells from the core (5 x 12 = 60 studs)
 	-- Crewmates 2, 3, 4... wake on their own new floor here (RaftService spawnCFrame), outside the 3x3 starter square.
 	RAFT_CREW_SPAWN_CELLS = { { 0, -2 }, { -2, 0 }, { 2, 0 }, { -2, -1 }, { 2, -1 }, { -2, 1 }, { 2, 1 } },
@@ -252,7 +257,11 @@ local Config = {
 		{ Piece = "Reinforced", Item = "Reinforced", Icon = "🧱", Label = "Strong" },
 		{ Piece = "Torch", Item = "Torch", Icon = "🔥", Label = "Torch" }, -- goes ON a floor (RaftService "Torch")
 		{ Piece = "Lantern", Item = "Lantern", Icon = "🏮", Label = "Lantern" },
-		{ Piece = "Wall", Item = "Wall", Icon = "🚧", Label = "Wall" }, -- goes ON an edge floor (FLOOR_ADDONS)
+		{ Piece = "Stairs", Item = "Stairs", Icon = "🪜", Label = "Stairs" }, -- a/raft-levels: up one level (RAFT_LEVELS)
+		{ Piece = "Wall", Item = "Wall", Icon = "🪵", Label = "Wood Wall" }, -- goes ON an edge floor (FLOOR_ADDONS)
+		{ Piece = "MetalWall", Item = "MetalWall", Icon = "🔩", Label = "Metal Wall" },
+		{ Piece = "Grill", Item = "Grill", Icon = "🔥", Label = "Grill" }, -- machines, crafted at the bench (MACHINES)
+		{ Piece = "CrabTrap", Item = "CrabTrap", Icon = "🦀", Label = "Crab Trap" },
 		{ Piece = "Lookout", Item = "Lookout", Icon = "🗼", Label = "Tower" },
 		{ Piece = "Palisade", Item = "Palisade", Icon = "🛡️", Label = "Fence" }, -- tall log fence, edge floors (PALISADE)
 		{ Piece = "Gate", Item = "Gate", Icon = "🚪", Label = "Gate" },
@@ -288,7 +297,14 @@ local Config = {
 	-- Wall: a half wall (jump over it) on every side of that floor that faces the water; the floor takes WallDamage x
 	-- the hits. Lookout: a tower: stairs up to a railed top deck (Height studs over the deck). Tier is on the recipe.
 	FLOOR_ADDONS = {
-		Wall = { Height = 3.4, WallDamage = 0.5, Edge = true },
+		-- a/raft-levels (boss 2026-12-14 "wood and metal" walls): both are full plank / tin walls (were 3.4 half walls).
+		Wall = { Height = 7, WallDamage = 0.5, Edge = true }, -- Wood Wall
+		MetalWall = { Height = 7, WallDamage = 0.25, Edge = true, Metal = true }, -- corrugated tin on steel posts
+		-- Stairs: up one level (RAFT_LEVELS). They rise the way you face; you step off at the top onto the next floor.
+		Stairs = { Stairs = true, MaxPerRaft = 6 },
+		-- Machines crafted at the bench and placed like the Rain Catcher (no build board by the fire, boss 2026-12-14).
+		Grill = { Machine = "Grill", MaxPerRaft = 2 },
+		CrabTrap = { Machine = "CrabTrap", MaxPerRaft = 3 },
 		Lookout = { Height = 10, MaxPerRaft = 2 },
 		-- B-AI (brother B 2026-12-10: "more like 100 Days at Sea, with building"): a fort. Palisade = a tall fence of
 		-- sharpened logs on the water sides of an edge floor (can't jump it); Gate = the same with a walk-through gap in
@@ -1020,7 +1036,7 @@ local Config = {
 		NailGun = "Tools", HarpoonGun = "Tools",
 		DeckPump = "Raft", FlareLauncher = "Raft", -- raft defenses (DECK_DEFENSE)
 		BigSack = "Gear", LifeJacket = "Gear", BarnacleArmor = "Gear",
-		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft", UpperDeck = "Raft",
+		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", MetalWall = "Raft", Stairs = "Raft", Grill = "Raft", CrabTrap = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft", UpperDeck = "Raft",
 		Flagpole = "Decor",
 		Torch = "Light", Lantern = "Light",
 		Flamingo = "Decor", PalmPot = "Decor", BeachChair = "Decor", Planter = "Decor", RainCatcher = "Raft",
@@ -1030,8 +1046,8 @@ local Config = {
 	-- Craft bench tabs (A-AI 2026-12-11, brother A's queue "craft bench layout and icons"): at most 3, each a group of
 	-- the kinds above. A kind not listed here shows in the first tab. Inside a tab: fire level, then kind, then recipe order.
 	CRAFT_TABS = {
-		{ Name = "Tools", Icon = "🔨", Kinds = { "Tools", "Gear", "Materials" } },
-		{ Name = "Raft", Icon = "🏠", Kinds = { "Raft", "Light", "Decor" } },
+		{ Name = "Tools", Icon = "🔨", Kinds = { "Tools", "Gear" } },
+		{ Name = "Raft", Icon = "🏠", Kinds = { "Raft", "Light", "Decor", "Materials" } }, -- Rope: a raft material, not a tool (a/real-tools)
 		{ Name = "Boats", Icon = "🚤", Kinds = { "Boats" } },
 	} :: { { Name: string, Icon: string, Kinds: { string } } },
 	CRAFT_TILE = 92, -- px, one item tile (the whole panel shrinks to fit a phone; 5 across, 3 rows)
@@ -1042,29 +1058,25 @@ local Config = {
 		{ Name = "Rope", Tier = 1, Amount = 1, Cost = { Plastic = 2 } },
 		{ Name = "Spear", Tier = 0, Amount = 1, Cost = { Plank = 2, Scrap = 1 } }, -- the first real weapon (the start is a butter knife)
 		{ Name = "Crowbar", Tier = 1, Amount = 1, Cost = { Scrap = 3, Plank = 1 } }, -- gear (docs/gear.md)
-		{ Name = "Slingshot", Tier = 1, Amount = 1, Cost = { Plank = 1, Rope = 1, Plastic = 1 } }, -- hits birds up high (SLINGSHOT)
-		{ Name = "NailGun", Tier = 1, Amount = 1, Cost = { Scrap = 4, Plank = 2 } }, -- shooters (GUNS)
-		{ Name = "HarpoonGun", Tier = 2, Amount = 1, Cost = { Plank = 3, Rope = 2, Scrap = 3 } },
+		-- Boss 2026-12-14 (a/real-tools, "change like almost all of these"): the bench keeps only plain tools with one
+		-- clear job each. Slingshot (found in your first Crate), Boat Hook (mode starter) and the shooters left the
+		-- bench: Harpoon Gun, Nail Gun and Barnacle Armor are sold by Captain Lou (TRADER_ITEMS "Gear"); the Water
+		-- Cannon is gone (ResumeService turns an old one into a Harpoon Gun). Owned ones still work. docs/decisions.md.
 		{ Name = "BigSack", Tier = 1, Amount = 1, Cost = { Plastic = 3, Rope = 1 } }, -- sack holds BIG_SACK_SIZE
 		{ Name = "LifeJacket", Tier = 1, Amount = 1, Cost = { Plastic = 4, Rope = 1 } },
-		{ Name = "BoatHook", Tier = 2, Amount = 1, Cost = { Plank = 2, Scrap = 3, Rope = 1 } },
-		{ Name = "BarnacleArmor", Tier = 4, Amount = 1, Cost = { Scrap = 8, Rope = 3 } },
-		{ Name = "Reinforced", Tier = 3, Amount = 1, Cost = { Plank = 3, Scrap = 2, Rope = 1 } }, -- Tier = campfire level at the Supply Bench (1..6)
-		{ Name = "Torch", Tier = 1, Amount = 1, Cost = { Plank = 2, Rope = 1 } }, -- light: grows the safe circle (TORCH_KINDS)
-		{ Name = "Lantern", Tier = 2, Amount = 1, Cost = { Scrap = 3, Plastic = 2, Rope = 1 } },
+		-- a/raft-levels (boss 2026-12-14 "simple, not basic"): the Raft tab is Floor, Stairs, Wood Wall, Metal Wall, Rain
+		-- Catcher, Grill, Crab Trap, Lantern, Potted Palm. Torch, Strong Floor, Log Fence, Gate, Tower, Upper Deck, Flag,
+		-- Flamingo, Beach Chair and Planter are no longer crafted; ones already owned or placed still work.
+		{ Name = "Stairs", Tier = 2, Amount = 1, Cost = { Plank = 6, Rope = 1 } }, -- up one level (RAFT_LEVELS)
+		{ Name = "Lantern", Tier = 1, Amount = 1, Cost = { Scrap = 2, Plastic = 1, Rope = 1 } }, -- the one light (Torch merged in)
+		{ Name = "Wall", Tier = 2, Amount = 2, Cost = { Plank = 4, Rope = 1 } }, -- Wood Wall round an edge floor (FLOOR_ADDONS)
 		{ Name = "DeckPump", Tier = 2, Amount = 1, Cost = { Scrap = 4, Plastic = 3, Rope = 1 } }, -- raft defense (DECK_DEFENSE)
 		{ Name = "FlareLauncher", Tier = 2, Amount = 1, Cost = { Scrap = 3, Plank = 2, Rope = 1 } },
-		{ Name = "Wall", Tier = 2, Amount = 2, Cost = { Plank = 4, Rope = 1 } }, -- half walls round an edge floor (FLOOR_ADDONS)
-		{ Name = "Palisade", Tier = 3, Amount = 2, Cost = { Plank = 6, Rope = 1 } }, -- tall log fence (B-AI)
-		{ Name = "Gate", Tier = 3, Amount = 1, Cost = { Plank = 4, Rope = 1, Scrap = 1 } }, -- the fence with a way out
-		{ Name = "Lookout", Tier = 3, Amount = 1, Cost = { Plank = 12, Rope = 2, Scrap = 2 } }, -- stairs + a top deck
-		{ Name = "UpperDeck", Tier = 3, Amount = 1, Cost = { Plank = 8, Rope = 2 } }, -- second level over a floor (B-AI)
-		{ Name = "Flagpole", Tier = 1, Amount = 1, Cost = { Plank = 2, Plastic = 2 } }, -- crew flag (RAFT_FLAG, B-AI)
-		{ Name = "Flamingo", Tier = 1, Amount = 1, Cost = { Plastic = 3 } }, -- decorations (RAFT_DECOR): cheap, for fun
+		{ Name = "MetalWall", Tier = 3, Amount = 2, Cost = { Scrap = 4, Plank = 2 } }, -- stronger: the floor takes 1/4 of a hit
 		{ Name = "PalmPot", Tier = 2, Amount = 1, Cost = { Plank = 2, Junk = 2 } },
-		{ Name = "BeachChair", Tier = 2, Amount = 1, Cost = { Plank = 3, Plastic = 2 } },
-		{ Name = "Planter", Tier = 1, Amount = 1, Cost = { Plank = 3, Junk = 1 } }, -- raft garden (RAFT_GARDEN)
 		{ Name = "RainCatcher", Tier = 1, Amount = 1, Cost = { Plastic = 4, Rope = 1 } }, -- water maker (MACHINES.RainCatcher)
+		{ Name = "Grill", Tier = 1, Amount = 1, Cost = { Scrap = 4, Plank = 3 } }, -- cooks fish (MACHINES.Grill), placed on a floor
+		{ Name = "CrabTrap", Tier = 2, Amount = 1, Cost = { Plank = 6, Rope = 2 } }, -- catches fish (MACHINES.CrabTrap)
 		{ Name = "Dinghy", Tier = 2, Amount = 1, Cost = { Plank = 8, Plastic = 4, Scrap = 3 } }, -- a boat to drive (BoatService)
 		{ Name = "JetSki", Tier = 3, Amount = 1, Cost = { Plastic = 8, Scrap = 6, Rope = 1 } }, -- fast, 2 seats
 		{ Name = "Airboat", Tier = 4, Amount = 1, Cost = { Plank = 10, Scrap = 8, Plastic = 4, Rope = 2 } }, -- big fan, 4 seats
@@ -1081,7 +1093,7 @@ local Config = {
 		Crowbar = "💥 Big, slow, strong hits",
 		Slingshot = "🐦 Shoot birds for food",
 		NailGun = "📌 Quick little shots",
-		HarpoonGun = "🔱 Shoots far, even under water",
+		HarpoonGun = "🔱 Hooks on a rope, pulls it in",
 		DeckPump = "🚒 Hose monsters off the raft",
 		FlareLauncher = "🎆 Big light scares night monsters",
 		BigSack = "🎒 Carry more stuff",
@@ -1090,8 +1102,12 @@ local Config = {
 		BarnacleArmor = "🐚 Take much less damage",
 		Reinforced = "🧱 Floor that is hard to break",
 		Torch = "🔥 Light keeps night monsters away",
-		Lantern = "🏮 Big light for the night",
-		Wall = "🚧 Blocks monsters at the edge",
+		Lantern = "🏮 Light keeps night monsters away",
+		Wall = "🪵 Wood wall round the edge",
+		MetalWall = "🔩 Strongest wall, needs scrap",
+		Stairs = "🪜 Walk up and build higher",
+		Grill = "🔥 Cook fish to eat",
+		CrabTrap = "🦀 Catches fish while you wait",
 		Palisade = "🛡️ Tall fence round your raft",
 		Gate = "🚪 A fence you can walk through",
 		Lookout = "🗼 Climb up, see far away",
@@ -2581,8 +2597,11 @@ local Config = {
 		{ Item = "Scrap", Amount = 5, Price = 10, Icon = "⚙️", Label = "Scrap", Tab = "Build" },
 		{ Item = "Rope", Amount = 3, Price = 8, Icon = "🧶", Label = "Rope", Tab = "Build" },
 		{ Item = "Floor", Amount = 3, Price = 12, Icon = "🟫", Label = "Floors", Tab = "Build" },
-		{ Item = "Torch", Amount = 3, Price = 10, Icon = "🔥", Label = "Torches", Tab = "Light" },
-		{ Item = "Lantern", Amount = 1, Price = 20, Icon = "🏮", Label = "Lantern", Tab = "Light" },
+		{ Item = "Lantern", Amount = 1, Price = 20, Icon = "🏮", Label = "Lantern", Tab = "Gear" },
+		-- Boss 2026-12-14 (a/real-tools): "certain guns and weapons" only from the trader who comes every day.
+		{ Item = "HarpoonGun", Amount = 1, Price = 60, Icon = "🔱", Label = "Harpoon", Tab = "Gear", Max = 1 },
+		{ Item = "NailGun", Amount = 1, Price = 35, Icon = "📌", Label = "Nail Gun", Tab = "Gear", Max = 1 },
+		{ Item = "BarnacleArmor", Amount = 1, Price = 90, Icon = "🐚", Label = "Armor", Tab = "Gear", Max = 1 },
 		{ Item = "SupplyDrop", Amount = 1, Price = 15, Icon = "🚁", Label = "Air Drop", Tab = "Survive" },
 		{ Item = "AirTank", Amount = 1, Price = 30, Icon = "💨", Label = "Air Tank", Tab = "Survive" },
 		{ Item = "ScubaGear", Amount = 1, Price = 120, Icon = "🤿", Label = "Scuba Gear", Tab = "Survive", Max = 1 },
@@ -2591,7 +2610,7 @@ local Config = {
 		-- the fish your gull dives for rarer (PET_FISH). Needs a gull; at most Max.
 		{ Item = "GullTraining", Amount = 1, Price = 30, Icon = "🐟", Label = "Gull Training", Tab = "Survive", Max = 3 },
 	},
-	TRADER_TABS = { { Name = "Build", Icon = "🌲" }, { Name = "Light", Icon = "🔥" }, { Name = "Survive", Icon = "❤️" } },
+	TRADER_TABS = { { Name = "Build", Icon = "🌲" }, { Name = "Gear", Icon = "🔱" }, { Name = "Survive", Icon = "❤️" } },
 	-- Captain Lou's boat: this far from the raft core (studs, flat), on the raft's -Z side.
 	TRADER_BOAT_OFFSET = Vector3.new(-18, 0, -62),
 	TRADER_LOOK_LENGTH = 26, -- the Studio AI shrimp boat (TraderService) is scaled to this many studs bow to stern
@@ -3225,7 +3244,7 @@ local Config = {
 		{ Group = "Raft", Icon = "🔥", Name = "Campfire", Text = "Keep it lit. Feed it wood." },
 		{ Group = "Raft", Icon = "🔨", Name = "Workbench", Text = "Make tools and builds here." },
 		{ Group = "Raft", Icon = "♻️", Name = "Shredder", Text = "Turns junk into crew stuff." },
-		{ Group = "Raft", Icon = "🔦", Name = "Torch", Text = "Light keeps night monsters away." },
+		{ Group = "Raft", Icon = "🏮", Name = "Lantern", Text = "Light keeps night monsters away." },
 		{ Group = "Raft", Icon = "🚤", Name = "Boats", Text = "Fast rides. Slow down near walls!" },
 		{ Group = "Raft", Icon = "🤝", Name = "Crew", Text = "Friends on your raft. Up to 25." },
 		{ Group = "Creatures", Icon = "👾", Name = "Mimic", Text = "Looks like a plank. Swims at you!" },
@@ -4571,7 +4590,8 @@ local Config = {
 		BossSlam = { Id = "rbxassetid://9113225986", Ids = { "rbxassetid://9113225986", "rbxassetid://9113525391" }, Volume = 0.85, Pitch = 0.65 }, -- PSE giant axe thud / body slam, deep: a boss smash lands
 		-- Shooters (GUNS): existing sounds, re-pitched.
 		GunNail = { Id = "rbxassetid://9114756916", Volume = 0.35, Pitch = 1.9, Seconds = 0.3 }, -- the hammer tap, high and short: a nail pops out
-		GunHarpoon = { Id = "rbxassetid://9119741246", Volume = 0.6, Pitch = 0.8 }, -- a heavy whoosh: the harpoon flies
+		GunHarpoon = { Id = "rbxassetid://9113225986", Volume = 0.6, Pitch = 1.5, Seconds = 0.4 }, -- the axe thud, higher and short: the speargun's band THUNKs
+		HarpoonZip = { Id = "rbxassetid://9119741246", Volume = 0.45, Pitch = 1.7, Seconds = 0.5 }, -- the whoosh, quick and high: the rope zips out
 		GunFlare = { Id = "rbxassetid://9114446852", Volume = 0.55, Pitch = 1.3 }, -- the fire whoosh, higher: a flare fizzes up
 		GunWater = { Id = "rbxassetid://9120585530", Volume = 0.45, Pitch = 1.35, Seconds = 0.8 }, -- a splash, quick: the water blast
 		GunPipe = { Id = "rbxassetid://9113225986", Volume = 0.7, Pitch = 0.9 }, -- the axe thud, deep: the pipe blaster booms
@@ -5974,7 +5994,7 @@ local Config = {
 	-- Pull (harpoon) = a hit crate / floating thing is dragged to you; a shot into the sea may spear a fish (FishChance).
 	-- Flare = the shot hangs a bright flare where it lands for FlareSeconds: a light circle (shared Light.luau, mimics stay
 	-- out, Glowjaw can't come in) and Glowjaw within ScareRadius dives away for ScareSeconds.
-	-- Get: Nail Gun and Harpoon Gun at the bench (CRAFT_RECIPES); Flare Gun found in your first Lockbox and
+	-- Get: Harpoon Gun and Nail Gun from Captain Lou (TRADER_ITEMS; the Water Cannon was cut 2026-12-14); Flare Gun found in your first Lockbox and
 	-- in holdout camps; Pipe Blaster found in a Gold Safe (rare, far out). Never a day lock.
 	-- Raft defenses (a/city-defense, A-AI 2026-12-14; boss: "a water cannon... what is that? This is a city theme base.
 	-- Something that can attach to the floor like a cannon, but for a city"). Both are salvaged from Sunny Bay, crafted at
@@ -5995,13 +6015,13 @@ local Config = {
 	},
 	GUNS = {
 		List = {
-			{ Name = "HarpoonGun", Title = "Harpoon", Icon = "🔱", Power = 1.4, Push = 2, Range = 60, Cooldown = 0.9, ShotsPerScrap = 1,
+			{ Name = "HarpoonGun", Title = "Harpoon", Icon = "🔱", Power = 1.4, Push = 0, Range = 60, Cooldown = 0.9, ShotsPerScrap = 1,
 				Speed = 140, Underwater = true, Pull = true, FishChance = 0.4, Sound = "GunHarpoon", Color = Color3.fromRGB(255, 200, 60) },
 			{ Name = "NailGun", Title = "Nail Gun", Icon = "📌", Power = 0.5, Push = 0.5, Range = 50, Cooldown = 0.2, ShotsPerScrap = 5,
 				Speed = 220, Sound = "GunNail", Color = Color3.fromRGB(220, 230, 240) },
 			{ Name = "FlareGun", Title = "Flare Gun", Icon = "🎆", Power = 0.6, Push = 1, Range = 70, Cooldown = 2.5, ShotsPerScrap = 1,
 				Speed = 90, Flare = true, Sound = "GunFlare", Color = Color3.fromRGB(255, 90, 60) },
-				{ Name = "PipeBlaster", Title = "Pipe Blaster", Icon = "💥", Power = 2.6, Push = 12, Range = 22, Cooldown = 1.2, ShotsPerScrap = 1,
+			{ Name = "PipeBlaster", Title = "Pipe Blaster", Icon = "💥", Power = 2.6, Push = 12, Range = 22, Cooldown = 1.2, ShotsPerScrap = 1,
 				Speed = 160, KnockOff = true, Sound = "GunPipe", Color = Color3.fromRGB(255, 150, 40) },
 		},
 		Key = Enum.KeyCode.Minus, -- PC hotbar key (the bar reads Q 1-9 0 -)
@@ -6009,6 +6029,12 @@ local Config = {
 		EmptySound = "GunEmpty",
 		FlareSeconds = 25, FlareRadius = 18, FlareFall = 0.35, -- studs/s it sinks while it burns
 		ScareRadius = 30, ScareSeconds = 25,
+		-- The harpoon's line (a/real-tools, boss 2026-12-14 "it don't got a string with a hook"): the barbed bolt flies
+		-- out on a rope, sticks, then reels in. Loot / fish come back to you; an enemy is held HoldSeconds; a wall, boat
+		-- or big debris (anchored or heavier than HeavyMass) at least ZipMin away pulls you over at ZipSpeed studs/s,
+		-- stopping ZipStop studs short, for at most ZipSeconds (Gun.client; gentle, never a fling).
+		Harpoon = { StickSeconds = 0.25, ReelSpeed = 70, HoldSeconds = 1.2, ZipMin = 10, ZipSpeed = 45, ZipStop = 4,
+			ZipSeconds = 1.6, HeavyMass = 400, RopeColor = Color3.fromRGB(235, 225, 190), RopeWidth = 0.08 },
 		FishItem = "Sardine", -- what a harpoon shot into the sea brings back
 		FishCooldown = 4, -- seconds between harpoon fish
 		HoldAnim = "rbxassetid://507768375", -- Roblox's own R15 "tool hold" pose (arm out front) while a shooter is out
@@ -6023,7 +6049,7 @@ local Config = {
 	-- them, cannot enter light. In reach: the lure turns red for TellSeconds, then it bites. Hit it to send it under.
 	NIGHT_HUNTER = {
 		Enabled = true,
-		Health = 6, -- hits worth of weapon Power to send it under
+		Health = 18, -- night 1, one player: weapon Power worth of hits to beat it (grows each night: Scale below; was 6)
 		Speed = 9, -- studs/s (walking is 16: you can get back to the light)
 		Reach = 7, -- bite reach
 		TellSeconds = 1.1, -- red lure before a bite
@@ -6043,6 +6069,26 @@ local Config = {
 		LungeCooldown = 7,
 		SplashEvery = 3, SplashRadius = 9, SplashTell = 1.2, SplashDamage = 10,
 		CircleSeconds = 2, CircleRadius = 11, CircleSpeed = 1.3, -- rad/s round you
+		-- Stronger every night (glowjaw-scale 2026-12-14, the boss: "getting stronger by the night ... too easy to kill,
+		-- especially with the starter weapon"). Night = the crew's highest RunDay (1..MaxNight). Health above is night 1
+		-- for one player (Butter Knife Power 1: 12 hits to make it flee, 18 to beat it).
+		Scale = {
+			MaxNight = 100, -- no more growth after this night
+			HealthPerNight = 0.08, -- max health x (1 + this x (night - 1))
+			CrewHealth = 0.15, -- x (1 + this per extra crewmate out at sea)
+			DamagePerNight = 0.04, DamageMaxMult = 3, -- bite / lunge / splash / wave damage x (1 + this x (night - 1)), at most x3
+			FasterPerNight = 0.004, SpeedMaxMult = 1.4, -- swim speed
+			PausePerNight = 0.006, PauseMinMult = 0.5, -- bite / lunge cooldowns and circling time get this much shorter
+			-- It flees (dives away) the first time it drops to RetreatAt of its health, heals RetreatHeal of its max and
+			-- comes back RetreatSeconds later. The next time it can be beaten (then UnderSeconds, as before).
+			RetreatAt = 0.35, RetreatHeal = 0.3, RetreatSeconds = 60, RetreatCoins = 2,
+			-- From WaveNight: every WaveEvery-th attack is a big tail wave, a wide red strip toward you (edge of the raft).
+			WaveNight = 20, WaveEvery = 4, WaveTell = 1.4, WaveLength = 26, WaveWidth = 10, WaveDamage = 12,
+			-- From HelperNight 1 small glowing helper comes up with it (2 from TwoHelpersNight). Bite only, red circle tell.
+			HelperNight = 50, TwoHelpersNight = 75, HelperHealth = 0.12, -- of Glowjaw's max health
+			HelperScale = 0.4, HelperSpeed = 10, HelperReach = 5, HelperTell = 1.1, HelperDamage = 6, HelperCooldown = 3.5,
+			HelperCoins = 1,
+		},
 	},
 	-- SeaService start-up terrain build: studs per terrain call, and ms of work per server frame before it yields.
 	SEA_BUILD_CHUNK = 128,
