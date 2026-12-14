@@ -1194,7 +1194,7 @@ Sets.Add("OriginMardi", function(c: any)
 	begin(c)
 	local m = c.marks
 	local cc = mood(c, C3(170, 185, 220), -0.1, -0.05)
-	room(c, 30, 16, 50, 0, -14, C3(140, 145, 150), Enum.Material.CorrugatedSteel)
+	room(c, 30, 16, 50, 0, -14, C3(140, 145, 150), Enum.Material.CorrodedMetal)
 	local door = P(c, V(0.5, 0.5, 0.5), 0, 8, 9, C3(255, 255, 255), Enum.Material.SmoothPlastic)
 	door.Transparency = 1
 	local bolt = glow(door, C3(220, 230, 255), 50, 0)
