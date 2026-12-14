@@ -6312,7 +6312,7 @@ local Config = {
 		PromptDistance = 11,
 		LoveCard = true, -- show the favorite / like invitation after the reward (at most once a day: the chest is daily)
 		LoveDelay = 2.4, -- seconds after opening before the card shows (after the Diamonds land)
-		Icon = "rbxassetid://89246715787502", -- the Diamond picture (Blender render diamond_render.png, art/blender/scripts/real/diamond.py); "rbxassetid://0" = emoji 💎
+		Icon = "rbxassetid://128269184923152", -- v2 (2026-12-14, blue-tinted eyes, crisp; old 89246715787502) the Diamond picture (Blender render diamond_render.png, art/blender/scripts/real/diamond.py); "rbxassetid://0" = emoji 💎
 	},
 
 	-- Lobby day and night (brother A 2026-12-09: "time can change in lobby"; LobbySky.client.luau). Display only:
