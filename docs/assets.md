@@ -642,3 +642,13 @@ Wired through Config.HELD_PBR (Model) + src/shared/Looks/Held<Name>.model.json (
 | Net | 136232484753866 | 134187991192004 | 101988868126653 | 99337015926860 | 120022290597022 |
 | SalsWrench | 93617491140775 | 136099271227084 | 81126755647598 | 92239454539146 | 128135641850820 |
 | Spear | 126051594425798 | 136153954353064 | 113987789037296 | 123008831817033 | 80019850300408 |
+
+## Boats, real PBR (Blender boatpbr.py FBX + Color/Normal/Rough/Metal 1024, uploaded 2026-12-14, own work)
+Wired through Config.BOAT_PBR (Model, Offset, Seats) + src/shared/Looks/Boat<Kind>.model.json (maps); server HeldPbr.Boat,
+BoatService. Older looks (Studio AI BoatLook meshes, DinghyLook, plain parts) stay as fallback. Ids also in
+SunnyBayUploads/pbr-boats/v1/ids.json.
+| Boat | Model | Color | Normal | Rough | Metal |
+|---|---|---|---|---|---|
+| Dinghy (7488 tris) | 135032054930845 | 127169453972102 | 71173616105789 | 71569359496512 | 76327541598379 |
+| JetSki (3956 tris) | 103942545220937 | 130093674780559 | 109601924802453 | 116926527037729 | 102710816740120 |
+| Airboat (7720 tris) | 139258548169754 | 89970893634997 | 94310447696962 | 121698989030332 | 98292138495626 |
