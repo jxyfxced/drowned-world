@@ -28,11 +28,78 @@ const gl=cv.getContext('webgl2',{antialias:true});let W,H;
 // Full native resolution: canvas pixels = screen pixels (devicePixelRatio, no cap).
 function rs(){const d=devicePixelRatio||1;W=cv.width=Math.round(innerWidth*d);H=cv.height=Math.round(innerHeight*d);gl.viewport(0,0,W,H)}addEventListener('resize',rs);rs();
 const FS=`#version 300 es
-precision highp float;uniform vec2 R;uniform float t,hue,en,sp,amp,fl,lis,mu,mic;out vec4 o;
+precision highp float;uniform vec2 R;uniform float t,hue,en,sp,amp,fl,lis,mu,mic,sc,sl;out vec4 o;
 vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);return v*mix(vec3(1),k,s);}
 // crisp anti-aliased line on a repeating phase: 1 on the line, 0 off it, edge = one screen pixel
 float ln(float p,float w){float d=abs(fract(p)-.5);float f=fwidth(p);return 1.-smoothstep(w,w+f*1.2,d);}
-void main(){vec2 u=(gl_FragCoord.xy-.5*R)/min(R.x,R.y);float r=length(u),a=atan(u.y,u.x)/6.2831853;
+
+float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+float stars(vec2 u,float d){vec2 g=floor(u*d),f=fract(u*d)-.5;float h=h21(g);float r=length(f-(vec2(h21(g+3.),h21(g+7.))-.5)*.7);
+ return step(.9,h)*(1.-smoothstep(.0,.06+.04*h,r))*(.55+.45*sin(t*1.7+h*40.));}
+vec3 scene(vec2 u,float k){vec3 c=vec3(0);float W=R.x/min(R.x,R.y);
+ if(k<1.5){ // rain on a dark window over a far city
+  c=mix(vec3(.015,.02,.045),vec3(.04,.06,.10),u.y+.5);
+  for(int i=0;i<14;i++){float fi=float(i);vec2 p=vec2((h21(vec2(fi,2.))-.5)*W,-.35+.2*h21(vec2(fi,4.)));c+=vec3(1.,.65,.35)*(.5+.5*h21(vec2(fi,9.)))*.10*exp(-length(u-p)*28.);}
+  for(int L=0;L<2;L++){float d=L==0?110.:60.;vec2 q=vec2(u.x*d,u.y*(2.+float(L))+t*(2.2+float(L)*1.4));float col=floor(q.x);
+   float fy=fract(q.y+h21(vec2(col,1.+float(L))));float ln=(1.-smoothstep(.0,.12,abs(fract(q.x)-.5)))*smoothstep(.0,.04,fy)*(1.-smoothstep(.05,.3,fy))*step(.55,h21(vec2(col,5.+float(L))));
+   c+=vec3(.55,.65,.85)*ln*(L==0?.22:.38);}
+  vec2 g=floor(u*vec2(18.,10.)),f=fract(u*vec2(18.,10.)+vec2(0.,t*.03*h21(g)));float dr=length((f-.5)*vec2(1.,1.6));c+=vec3(.6,.7,.9)*step(.8,h21(g))*(1.-smoothstep(.05,.09,dr))*.35;}
+ else if(k<2.5){ // campfire under the stars
+  c=mix(vec3(.02,.01,.04),vec3(.08,.03,.10),u.y+.5)+vec3(.9,.9,1.)*stars(u,60.)*.8;
+  float gnd=step(u.y,-.30+.03*sin(u.x*4.)+.02*sin(u.x*11.));c=mix(c,vec3(.015,.01,.01),gnd);
+  vec2 fp=u-vec2(0.,-.30);float n=fbm(vec2(fp.x*7.,fp.y*5.-t*3.2));float d=length(fp*vec2(2.2,1.))+(n-.5)*.22-fp.y*.4;
+  float fl2=(1.-smoothstep(.02,.20,d))*step(-.02,fp.y);c+=mix(vec3(1.,.25,.02),vec3(1.,.85,.4),1.-smoothstep(.0,.15,d))*fl2*1.6;
+  float fk=.8+.2*sin(t*11.)*sin(t*7.3);c+=vec3(1.,.4,.1)*exp(-length(fp)*5.)*.35*fk;
+  for(int i=0;i<18;i++){float fi=float(i);float life=fract(t*.35+h21(vec2(fi,1.)));vec2 sp=vec2((h21(vec2(fi,3.))-.5)*.25+.05*sin(t+fi),-.28+life*.6);
+   c+=vec3(1.,.6,.2)*(1.-life)*(1.-smoothstep(.0,.006,length(u-sp)));}}
+ else if(k<3.5){ // deep space nebula
+  float a=fbm(u*1.8+vec2(t*.012,0.));float b=fbm(u*3.2-vec2(0.,t*.018)+a*1.5);
+  c=mix(vec3(.25,.05,.45),vec3(.05,.5,.8),b)*pow(a*b*1.9,2.2)*1.4+mix(vec3(1.,.3,.5),vec3(.2,.9,.8),a)*pow(b,6.)*1.2;
+  c+=vec3(.9,.9,1.)*(stars(u,90.)*.6+stars(u+5.,40.));}
+ else if(k<4.5){ // alien ocean with floating planets
+  float hz=-.06;c=mix(vec3(.10,.03,.25),vec3(.02,.25,.35),smoothstep(.5,hz,u.y))+vec3(.9)*stars(u,70.)*step(hz,u.y);
+  vec2 P1=u-vec2(.42,.22);float r1=length(P1);float band=.5+.5*sin(P1.y*60.+fbm(P1*8.)*4.);c=mix(c,mix(vec3(.9,.4,.6),vec3(.5,.2,.7),band)*(1.-r1*3.),1.-smoothstep(.17,.172,r1));
+  c+=vec3(.6,.3,.9)*exp(-abs(r1-.172)*60.)*.4;
+  vec2 P2=u-vec2(-.5,.33);float r2=length(P2);c=mix(c,vec3(.3,.9,.8)*(1.-r2*8.),1.-smoothstep(.05,.052,r2));
+  if(u.y<hz){float z=1./(hz-u.y+.02);float w=fbm(vec2(u.x*z*.9,z*.6-t*.25))*.7+.3*sin(u.x*z*3.+t);vec3 sea=mix(vec3(.0,.12,.16),vec3(.05,.35,.4),w)*(1.-(hz-u.y)*1.2);
+   sea+=vec3(.9,.5,.8)*exp(-abs(u.x-.42)*18.)*pow(w,3.)*.9;vec2 sg=vec2(u.x*z*6.,z*4.-t*.6);sea+=vec3(.2,1.,.8)*step(.97,h21(floor(sg)))*(1.-smoothstep(.0,.12,length(fract(sg)-.5)))*.7*smoothstep(8.,3.,z);c=sea;}}
+ else if(k<5.5){ // flooded city at night
+  float hz=-.08;c=mix(vec3(.01,.02,.05),vec3(.06,.05,.12),u.y+.5)+vec3(.9)*stars(u,80.)*.6+vec3(.35,.15,.25)*exp(-(u.y-hz)*7.)*step(hz,u.y);
+  c+=vec3(.95,.95,.85)*(1.-smoothstep(.06,.062,length(u-vec2(-.45,.3))))+vec3(.4,.4,.5)*exp(-length(u-vec2(-.45,.3))*6.)*.3;
+  vec2 q=u;if(u.y<hz){q.y=2.*hz-u.y;q.x+=.006*sin(u.y*120.+t*2.)*(hz-u.y)*6.;}
+  float bx=floor(q.x*13.);float bh=.05+.32*h21(vec2(bx,1.));float inB=step(hz,q.y)*step(q.y,hz+bh);
+  vec2 wg=floor(vec2(q.x*13.*5.,(q.y-hz)*60.));float win=step(.72,h21(wg+bx*7.))*step(.35,fract(q.x*65.))*step(.4,fract((q.y-hz)*60.))*step(q.y,hz+bh-.015)*step(.12,fract(q.x*13.))*step(fract(q.x*13.),.88);
+  vec3 city=vec3(.03,.035,.055)+vec3(1.,.75,.4)*win*.75;c=mix(c,city,inB);
+  if(u.y<hz){c=c*.45+vec3(.0,.03,.06);}}
+ else if(k<6.5){ // dimension rift: green swirling portal
+  c=vec3(.01,.02,.02)+vec3(.8,1.,.9)*stars(u,70.)*.5;float r=length(u),a=atan(u.y,u.x);
+  float an2=r*7.-t*1.6;vec2 v=mat2(cos(an2),-sin(an2),sin(an2),cos(an2))*u;float sw=fbm(v*5.+vec2(0.,t*.2));float m=1.-smoothstep(.30,.42,r+(sw-.5)*.12);
+  c+=mix(vec3(.05,.45,.1),vec3(.6,1.,.3),sw)*m*(.6+sw*1.2)+vec3(.8,1.,.6)*exp(-r*9.)*.8+vec3(.3,1.,.4)*exp(-abs(r-.38-(sw-.5)*.1)*50.)*.6;}
+ else if(k<7.5){ // deep sea, bioluminescent
+  c=mix(vec3(.0,.01,.03),vec3(.0,.08,.14),u.y+.5);c+=vec3(.1,.3,.4)*pow(max(0.,fbm(vec2(u.x*3.+u.y,t*.1))-.4),2.)*(u.y+.5)*.6;
+  for(int i=0;i<40;i++){float fi=float(i);vec2 pp=vec2((h21(vec2(fi,1.))-.5)*W,fract(h21(vec2(fi,2.))+t*.015*(.5+h21(vec2(fi,3.))))-.5);pp.x+=.02*sin(t*.5+fi);
+   c+=vec3(.2,.9,1.)*(1.-smoothstep(.0,.004,length(u-pp)))*(.5+.5*sin(t*2.+fi));}
+  for(int j=0;j<3;j++){float fj=float(j);vec2 jc=vec2(-.45+fj*.45,.08*sin(t*.4+fj*2.)-.05+fj*.08);vec2 d=u-jc;float dome=(1.-smoothstep(.06,.065,length(d*vec2(1.,1.4))))*step(0.,d.y);
+   c+=vec3(.6,.3,1.)*dome*.35+vec3(.7,.4,1.)*exp(-length(d)*14.)*.25;for(int k2=0;k2<4;k2++){float tx=jc.x-.04+float(k2)*.027+.01*sin(t*2.+u.y*30.);c+=vec3(.5,.3,.9)*(1.-smoothstep(.0,.0025,abs(u.x-tx)))*step(u.y,jc.y)*step(jc.y-.18,u.y)*.35;}}}
+ else if(k<8.5){ // storm on a gas giant
+  c=vec3(.0)+vec3(.9)*stars(u,90.)*.6;vec2 pc=u-vec2(0.,-1.05);float pr=length(pc);
+  if(pr<.95){float lat=pc.y/.95;float bands=sin(lat*38.+fbm(vec2(pc.x*3.-t*.05,lat*6.))*5.);vec3 pl=mix(vec3(.75,.45,.25),vec3(.95,.8,.6),.5+.5*bands);
+   vec2 sp=pc-vec2(.25,.72);float sr=length(sp);float sa=atan(sp.y,sp.x)+sr*14.-t*.6;pl=mix(pl,vec3(.85,.3,.15)*(.7+.3*sin(sa*3.)),1.-smoothstep(.06,.09,sr));
+   pl*=.35+.65*smoothstep(.95,.5,pr);float fls=step(.93,h21(vec2(floor(t*4.),3.)))*exp(-length(pc-vec2(h21(vec2(floor(t*4.),1.))-.5,.6))*10.);pl+=vec3(.8,.85,1.)*fls*1.5;c=pl;}
+  c+=vec3(.9,.6,.4)*exp(-abs(pr-.95)*40.)*.35;}
+ else { // aurora over a frozen sea
+  c=mix(vec3(.0,.01,.03),vec3(.02,.04,.08),u.y+.5)+vec3(.9)*stars(u,80.)*.7;
+  for(int i=0;i<3;i++){float fi=float(i);float x=u.x*1.5+fi*.7;float y0=.12+.1*fi+.08*sin(x*2.+t*.2+fi)+.05*fbm(vec2(x*3.,t*.1));
+   float cur=exp(-max(0.,u.y-y0)*9.)*step(y0-.18,u.y)*(1.-smoothstep(y0,y0+.25,u.y));c+=mix(vec3(.1,1.,.5),vec3(.6,.2,1.),fi*.5)*cur*(.35+.35*fbm(vec2(x*8.,t*.3)));}
+  if(u.y<-.2){c=c*.25+vec3(.03,.05,.08)+vec3(.1,.5,.3)*exp(-(-.2-u.y)*8.)*.15;}}
+ return c;}
+void main(){vec2 u=(gl_FragCoord.xy-.5*R)/min(R.x,R.y);
+ if(sc>.5){vec3 c=scene(u,sc);float W=R.x/min(R.x,R.y);vec2 e=u-vec2(W*.5-.09,-.41);float er=length(e)/(1.+.05*sin(t*1.5));
+  c+=hsv(hue/360.,.5,1.)*((1.-smoothstep(0.,.0025,abs(er-.035)))*.45+(1.-smoothstep(0.,.002,abs(er-.016-.004*sin(t*2.))))*.3+mic*exp(-er*40.)*.4);
+  o=vec4(c*sl,1.);return;}
+ float r=length(u),a=atan(u.y,u.x)/6.2831853;
  float br=1.+.03*sin(t*1.5)+amp*.10;float rr=r*1.15/br;
  rr+=.010*en*sin(a*31.4+t*1.3)+.006*sin(a*56.5-t*2.1)+amp*.008*sin(a*88.+t*25.)+lis*.004*sin(rr*90.-t*9.)+mic*.012*sin(rr*70.-t*14.);
  float L=log(max(rr,.0005));
@@ -55,13 +122,13 @@ void main(){vec2 u=(gl_FragCoord.xy-.5*R)/min(R.x,R.y);float r=length(u),a=atan(
  float lv=1.-smoothstep(0.,.0025,abs(rr-.49));float sweep=step(fract(a+.25),.02+mic*.98);
  c+=hsv(.5,.6,1.)*lv*(.12+.9*sweep*(.3+mic));
  if(mu>.5){c*=.18;c+=vec3(.55,.55,.75)*(1.-smoothstep(0.,.003,abs(rr-.455)));}
- o=vec4(c,1.);}`;
+ o=vec4(c*sl,1.);}`;
 function sh(ty,s){const x=gl.createShader(ty);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(x));return x}
 const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0,1);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
 gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 const lp=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
-const U={};['R','t','hue','en','sp','amp','fl','lis','mu','mic'].forEach(k=>U[k]=gl.getUniformLocation(pr,k));
-let t=0,last=performance.now(),micLv=0,an=null,abuf=null;
+const U={};['R','t','hue','en','sp','amp','fl','lis','mu','mic','sc','sl'].forEach(k=>U[k]=gl.getUniformLocation(pr,k));
+let scene=0,sleeping=localStorage.sleep==='1',t=0,last=performance.now(),micLv=0,an=null,abuf=null;
 // Live mic level from the chosen mic: local audio analyser only, no AI, nothing sent anywhere.
 function hookMic(track){try{const ac=window._ac||(window._ac=new AudioContext());ac.resume();
  const src=ac.createMediaStreamSource(new MediaStream([track]));an=ac.createAnalyser();an.fftSize=1024;abuf=new Float32Array(an.fftSize);src.connect(an)}catch(e){console.warn(e)}}
@@ -74,7 +141,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
  const m=MO[mood]||MO.idle;hue+=(((m[0]-hue+540)%360)-180)*.04;energy+=(m[1]-energy)*.05;spin+=(m[2]-spin)*.04;
  if(mood==='talk')amp=.4+Math.abs(Math.sin(t*13))*.6*(.6+.4*Math.sin(t*3.1));else amp*=.9;flash*=.92;listenK+=((mood==='listen'?1:0)-listenK)*.06;
  gl.uniform2f(U.R,W,H);gl.uniform1f(U.t,t);gl.uniform1f(U.hue,hue);gl.uniform1f(U.en,energy);gl.uniform1f(U.sp,spin);
- gl.uniform1f(U.amp,amp);gl.uniform1f(U.fl,flash);gl.uniform1f(U.lis,listenK);gl.uniform1f(U.mu,mood==='muted'?1:0);const lvNow=readMic();micLv+=(lvNow-micLv)*(lvNow>micLv?.5:.08);gl.uniform1f(U.mic,micLv);
+ gl.uniform1f(U.amp,amp);gl.uniform1f(U.fl,flash);gl.uniform1f(U.lis,listenK);gl.uniform1f(U.mu,mood==='muted'?1:0);const lvNow=readMic();micLv+=(lvNow-micLv)*(lvNow>micLv?.5:.08);gl.uniform1f(U.mic,micLv);gl.uniform1f(U.sc,scene);gl.uniform1f(U.sl,sleeping&&!scene?.35:1);
  gl.drawArrays(gl.TRIANGLES,0,3);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 // Voice: the least robotic local male voice (Edge's free neural voices first), a steady foreman pace.
@@ -86,7 +153,7 @@ function tone(f,ms,vol){try{const ac=window._ac||(window._ac=new AudioContext())
  g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(vol||.04,ac.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+ms/1000);
  o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+ms/1000+.05)}catch(e){}}
 function sayNext(){if(Date.now()-lastVoiceLike<800&&sayQueue.length){setTimeout(sayNext,120);return}const s=sayQueue.shift();if(!s){setMood('idle');return}
- const u=new SpeechSynthesisUtterance(s);const v=pickVoice();if(v)u.voice=v;u.rate=.94;u.pitch=.88;
+ const u=new SpeechSynthesisUtterance(s);const v=pickVoice();if(v)u.voice=v;u.rate=.94;u.pitch=.88;u.volume=sleeping?.35:1;
  u.onerror=e=>{dbg('speech error: '+e.error+' (click the window once)');talking=false;setMood('idle')};u.onstart=()=>{setMood('talk');dbg('speaking'+(v?' ('+v.name.replace('Microsoft ','').split(' -')[0]+')':''))};u.onend=()=>{if(sayQueue.length)setTimeout(sayNext,220);else setMood('idle')};speechSynthesis.speak(u)}
 function speak(s){$('#say').textContent=s;if(!('speechSynthesis'in window)){setMood('happy',2500);return}
  speechSynthesis.cancel();sayQueue=s.match(/[^.!?]+[.!?]*/g).map(x=>x.trim()).filter(Boolean);leftOver=[];tone(660,160,.03);setTimeout(sayNext,180)}
@@ -94,7 +161,7 @@ function hush(keep){leftOver=keep?sayQueue.slice():[];sayQueue=[];speechSynthesi
 // Fallback lines only when the real path is down. No AI here.
 function reply(q){return 'I could not reach Claude just now.'}
 const QUICK=[['usage',/usage|percent|limit/],['status',/status|working|who.*(busy|working)|builders?/],['left',/what'?s left|to ?do|left/],['guns',/guns?|blaster/],['stop',/^(stop|pause|hold)\b/]];
-async function ask(q){if(!q)return;const ql=q.toLowerCase();if(/forget my voice/.test(ql)){localStorage.removeItem('vp');speak("Done. I'll learn your voice again.");return}if(isBoss())learn(featBuf.map(f=>f.shape));if(/catch (me )?up|what did i miss|report/.test(ql)){catchUp(true);return}
+async function ask(q){if(!q)return;const ql=q.toLowerCase();if(/good ?night|going to (sleep|bed)|bed ?time|go to sleep/.test(ql)){goSleep();return}if(/good morning|i'?m (up|awake|back)|wake up/.test(ql)){wakeUp();return}if(/(sound|scene|background|music|rain|fire) off|stop (the )?(sound|scene|rain|fire|music|background)|turn (it|that) off/.test(ql)){stopAmb(3);scene=0;dbg('scene off');return}if(setScene(ql)){localStorage.lastScene=ql;if(!sleeping)speak('On it.');return}if(/forget my voice/.test(ql)){localStorage.removeItem('vp');speak("Done. I'll learn your voice again.");return}if(isBoss())learn(featBuf.map(f=>f.shape));if(/catch (me )?up|what did i miss|report/.test(ql)){catchUp(true);return}
  for(const[k,re]of QUICK)if(re.test(ql)){try{const a=await fetch('/quick?k='+k).then(r=>r.json());if(a.text){$('#say').textContent='“'+q+'”';speak(a.text);return}}catch(e){}}
  $('#say').textContent='“'+q+'”';setMood('think');dbg('thinking — asked Claude');tone(440,90,.015);
  try{const r=await fetch('/ask',{method:'POST',body:JSON.stringify({text:q})}).then(r=>r.json());const end=Date.now()+240000;
@@ -103,7 +170,37 @@ async function ask(q){if(!q)return;const ql=q.toLowerCase();if(/forget my voice/
 
 // Catch-up: when the boss comes back (first voice after 2+ hours of quiet, or "Overmind" alone), speak catchup.json once. Local only.
 let heardSince=0;
-async function catchUp(force){try{const c=await fetch('/catchup.json?'+Date.now()).then(r=>r.json());
+
+// ---- Sleep scenes: full-screen shader background + self-made ambient sound (WebAudio, no files, no usage)
+const SCENES=[[/rain/,1,'rain'],[/camp ?fire|fire/,2,'fire'],[/nebula|deep space|outer space(?! water)|space(?! water| ocean)/,3,'space'],[/ocean|space water|alien (sea|water)/,4,'ocean'],
+ [/city|flood/,5,'ocean'],[/portal|rift|dimension/,6,'portal'],[/deep sea|underwater|abyss/,7,'deep'],[/gas giant|storm|thunder/,8,'storm'],[/aurora|northern lights/,9,'space']];
+let amb=null,ambTimer=null;
+function AC(){return window._ac||(window._ac=new AudioContext())}
+function noiseBuf(ac){const b=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=w*.5+l*3}return b}
+function stopAmb(fade){if(!amb)return;const a=amb;amb=null;const ac=AC();a.g.gain.cancelScheduledValues(ac.currentTime);a.g.gain.setTargetAtTime(0,ac.currentTime,(fade||2)/3);
+ setTimeout(()=>{a.iv.forEach(clearInterval);a.nodes.forEach(n=>{try{n.stop()}catch(e){}});a.g.disconnect()},(fade||2)*1000+500)}
+function ambient(kind,mins){stopAmb(1.5);const ac=AC();ac.resume();const g=ac.createGain();g.gain.value=0;g.connect(ac.destination);g.gain.setTargetAtTime(.22,ac.currentTime,1.2);
+ const nodes=[],iv=[],nb=noiseBuf(ac);
+ const noise=(type,f,q,gain)=>{const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q||.7;const gg=ac.createGain();gg.gain.value=gain;s.connect(fl).connect(gg).connect(g);s.start(0,Math.random()*3);nodes.push(s);return gg};
+ const osc=(f,type,gain)=>{const o=ac.createOscillator();o.type=type||'sine';o.frequency.value=f;const gg=ac.createGain();gg.gain.value=gain;o.connect(gg).connect(g);o.start();nodes.push(o);return o};
+ const lfo=(target,rate,depth)=>{const o=ac.createOscillator();o.frequency.value=rate;const gg=ac.createGain();gg.gain.value=depth;o.connect(gg).connect(target);o.start();nodes.push(o)};
+ const burst=(f,type,dur,gain)=>{const s=ac.createBufferSource();s.buffer=nb;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;const gg=ac.createGain();const t0=ac.currentTime;gg.gain.setValueAtTime(gain,t0);gg.gain.exponentialRampToValueAtTime(.0001,t0+dur);s.connect(fl).connect(gg).connect(g);s.start(t0,Math.random()*3);s.stop(t0+dur+.05)};
+ if(kind==='rain'){noise('bandpass',1600,.5,.9);noise('highpass',5000,.7,.12);noise('lowpass',250,.7,.25);iv.push(setInterval(()=>{if(Math.random()<.5)burst(2500+Math.random()*3000,'bandpass',.03,.25)},90))}
+ if(kind==='fire'){noise('lowpass',350,.7,.6);noise('bandpass',900,.8,.06);iv.push(setInterval(()=>{if(Math.random()<.35)burst(1800+Math.random()*2500,'highpass',.02+Math.random()*.05,.5+Math.random()*.4)},70))}
+ if(kind==='ocean'){const w=noise('lowpass',500,.7,.35);lfo(w.gain,.09,.3);const w2=noise('lowpass',1400,.7,.08);lfo(w2.gain,.07,.07)}
+ if(kind==='space'){const o1=osc(55,'sine',.18),o2=osc(55.7,'sine',.15);osc(82.5,'triangle',.05);lfo(o2.frequency,.05,.8);noise('lowpass',180,.7,.25)}
+ if(kind==='portal'){const o1=osc(110,'sawtooth',.02),o2=osc(111.3,'sine',.08);lfo(o1.frequency,.3,6);const sw=noise('bandpass',700,4,.25);lfo(sw.gain,.25,.2)}
+ if(kind==='deep'){osc(42,'sine',.25);noise('lowpass',300,.7,.3);iv.push(setInterval(()=>{if(Math.random()<.25){const o=ac.createOscillator(),gg=ac.createGain(),t0=ac.currentTime;o.frequency.value=760;gg.gain.setValueAtTime(.05,t0);gg.gain.exponentialRampToValueAtTime(.0001,t0+2.5);o.connect(gg).connect(g);o.start(t0);o.stop(t0+2.6)}},4000))}
+ if(kind==='storm'){noise('lowpass',220,.7,.6);noise('bandpass',1200,.5,.1);iv.push(setInterval(()=>{if(Math.random()<.12)burst(120,'lowpass',3.5,.9)},1500))}
+ amb={g,nodes,iv};clearTimeout(ambTimer);ambTimer=setTimeout(()=>{stopAmb(30);scene=0},(mins||60)*60000-30000)}
+function setScene(q){for(const[re,k,snd]of SCENES)if(re.test(q)){const m=q.match(/(\d+|an?|one|two|three)\s*(hour|hr|minute|min)/);let mins=60;
+  if(m){const nn={a:1,an:1,one:1,two:2,three:3}[m[1]]||+m[1];mins=/hour|hr/.test(m[2])?nn*60:nn}scene=k;ambient(snd,mins);dbg('scene: '+q+' · '+mins+' min');return true}return false}
+function goSleep(){sleeping=true;localStorage.sleep='1';if(!scene)setScene(localStorage.lastScene||'rain');speak('Goodnight. Going quiet.')}
+function wakeUp(){sleeping=false;localStorage.sleep='0';stopAmb(4);scene=0;catchUp(true).then(d=>{if(!d)speak('Morning. Nothing new to report.')})}
+// Real news while he's awake: a soft heads-up, then the update, never over him and never while he sleeps
+setInterval(async()=>{if(sleeping||talking||Date.now()-lastVoiceLike<5000)return;try{const c=await fetch('/catchup.json?'+Date.now()).then(r=>r.json());
+ if(c.id&&c.id!==localStorage.caughtUp&&localStorage.caughtUp){tone(880,120,.03);setTimeout(()=>catchUp(false),700)}}catch(e){}},120000);
+async function catchUp(force){if(sleeping&&!force)return false;try{const c=await fetch('/catchup.json?'+Date.now()).then(r=>r.json());
  if(!c.text||(!force&&localStorage.caughtUp===c.id))return false;localStorage.caughtUp=c.id;speak(c.text);return true}catch(e){return false}}
 // ---- Voice: is this a person talking (not a bang, TV hiss or music), and is it the boss? All local math, nothing stored but averages.
 let fbuf=null,voiceMs=0,lastVoiceLike=0,featBuf=[],lastNewVoiceNote=0;
@@ -128,7 +225,7 @@ setInterval(()=>{const now=Date.now(),fr=voiceFrame();
  // barge-in: ~150 ms of the boss's voice while it talks stops it, every time; short noises or other voices don't
  if(talking&&vl&&boss){voiceMs+=50;if(voiceMs>=150){voiceMs=0;hush(true);dbg('stopped — you were talking')}}else voiceMs=0},50);
 setInterval(()=>{const now=Date.now(),last=+(localStorage.lastVoice||0);
- if(micLv>.22){heardSince+=250;if(heardSince>600){if(now-last>2*3600e3&&!talking)catchUp(false);localStorage.lastVoice=now;heardSince=0}}else heardSince=0},250);
+ if(micLv>.22){heardSince+=250;if(heardSince>600){if(now-last>2*3600e3&&!talking&&!sleeping)catchUp(false);localStorage.lastVoice=now;heardSince=0}}else heardSince=0},250);
 $('#txt').onkeydown=e=>{if(e.key==='Enter'){ask(e.target.value.trim());e.target.value=''}};
 // Hands-free: the mic is always on; the button only mutes. Speech is passed on only if it starts with the wake word
 // ("Overmind" / "hey Overmind" / "Claude") or comes within 10 s of my last reply. Everything else is ignored here, free.
@@ -157,7 +254,8 @@ async function pickMic(id){try{const st=await navigator.mediaDevices.getUserMedi
   micTrack=st.getAudioTracks()[0];hookMic(micTrack);sel.value=micTrack.getSettings().deviceId||'';
   if(rec){rec.abort();rec=null}}catch(e){console.warn(e)}}
 $('#micsel').onchange=e=>{localStorage.micId=e.target.value;pickMic(e.target.value)};
-function hello(){dbg('listening');speak('Overmind online.')}
+function hello(){dbg('listening');if(!sleeping&&!new URLSearchParams(location.search).get('scene'))speak('Overmind online.')}
+{const qs=new URLSearchParams(location.search).get('scene');if(qs)scene=+qs;}
 setTimeout(()=>{if(voiceReady||speechSynthesis.getVoices().length)hello();else{speechSynthesis.onvoiceschanged=()=>{voiceReady=true;hello()};setTimeout(()=>{if(!voiceReady)hello()},3000)}},800);
 if(SR){state('on');pickMic().then(startRec)}else{dbg('no speech recognition in this browser');$('#say').textContent='Voice not supported here. Type instead.'}
 cv.onclick=()=>setMood('surprised',700);
