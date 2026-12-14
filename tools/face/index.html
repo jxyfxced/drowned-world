@@ -4,18 +4,17 @@
 <style>
 html,body{margin:0;height:100%;background:#03020a;color:#e8e6ff;font:500 17px system-ui;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%}
-#say{position:absolute;top:28px;left:50%;transform:translateX(-50%);max-width:80vw;text-align:center;letter-spacing:.3px;text-shadow:0 0 18px #7a4dff;min-height:24px}
-#keys{position:absolute;top:66px;left:0;right:0;text-align:center;opacity:.45;font-size:14px;letter-spacing:1px}
+#say{position:absolute;top:22px;font-size:13px;opacity:.45;left:50%;transform:translateX(-50%);max-width:80vw;text-align:center;letter-spacing:.3px;text-shadow:0 0 18px #7a4dff;min-height:24px}
+#keys{position:absolute;top:44px;left:0;right:0;text-align:center;opacity:.3;font-size:11px;letter-spacing:1px}
 #bar{position:absolute;left:0;right:0;bottom:28px;display:flex;gap:14px;justify-content:center;align-items:center}
 #mic{width:70px;height:70px;border-radius:50%;border:1px solid #7a4dff88;background:#120b2e;color:#cbb8ff;font-size:28px;cursor:pointer;box-shadow:0 0 24px #6a3dff55}
 #mic.on{border-color:#3df0ff;box-shadow:0 0 40px #3df0ff99}
-#txt{width:min(420px,60vw);padding:13px 16px;border-radius:12px;border:1px solid #ffffff22;font:inherit;background:#0c0820;color:#fff;outline:none}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="say">Listening for you.</div>
-<div id="dbg" style="position:absolute;bottom:96px;left:0;right:0;text-align:center;font-size:13px;opacity:.55;letter-spacing:.5px">starting…</div>
+<div id="dbg" style="position:absolute;bottom:96px;left:0;right:0;text-align:center;font-size:11px;opacity:.35;letter-spacing:.5px">starting…</div>
 <div id="keys">INSTANT · usage · status · what's left · guns · stop — anything else goes to Claude</div>
-<div id="bar"><input id="txt" placeholder="Speak, or type here"><button id="mic">◉</button><select id="micsel" title="Microphone" style="max-width:220px;background:#0c0820;color:#cbb8ff;border:1px solid #ffffff22;border-radius:10px;padding:8px"></select></div>
+<div id="bar"><button id="mic">◉</button><select id="micsel" title="Microphone" style="max-width:220px;background:#0c0820;color:#cbb8ff;border:1px solid #ffffff22;border-radius:10px;padding:8px"></select></div>
 <script>
 // Overmind: Claude's presence. A living hive-brain of light. Free, local, no keys.
 const $=s=>document.querySelector(s),cv=$('#c');
@@ -227,7 +226,7 @@ setInterval(()=>{const now=Date.now(),fr=voiceFrame();
  if(talking&&vl&&boss){voiceMs+=50;if(voiceMs>=150){voiceMs=0;hush(true);dbg('stopped — you were talking')}}else voiceMs=0},50);
 setInterval(()=>{const now=Date.now(),last=+(localStorage.lastVoice||0);
  if(micLv>.22){heardSince+=250;if(heardSince>600){if(now-last>2*3600e3&&!talking&&!sleeping)catchUp(false);localStorage.lastVoice=now;heardSince=0}}else heardSince=0},250);
-$('#txt').onkeydown=e=>{if(e.key==='Enter'){ask(e.target.value.trim());e.target.value=''}};
+
 // Hands-free: the mic is always on; the button only mutes. Speech is passed on only if it starts with the wake word
 // ("Overmind" / "hey Overmind" / "Claude") or comes within 10 s of my last reply. Everything else is ignored here, free.
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;var muted=false;let rec=null,followUntil=0,talking=false;
