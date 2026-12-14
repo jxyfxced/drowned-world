@@ -16,3 +16,4 @@ __pycache__/
 tools/tidy/last.txt
 api-spend.json
 tools/dashboard/workers.json
+runner-errors.log
