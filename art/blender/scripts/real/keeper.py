@@ -26,19 +26,26 @@ for s, x in (("L", 1), ("R", -1)):
               ("LegU" + s, "Hips", (0.6 * x, 0, 5.2), (0.7 * x, 0, 2.7)), ("LegL" + s, "LegU" + s, (0.7 * x, 0, 2.7), (0.7 * x, 0, 0.2))]
 
 c = Meta("KeeperCoat", res=0.035)
-c.ell((0, 0, 7.8), (1.5, 0.9, 1.9))            # chest + coat
-c.ell((0, 0, 5.8), (1.35, 0.95, 1.1))          # coat skirt
+c.ell((0, 0, 7.9), (1.25, 0.8, 1.7))           # chest + coat
+c.ell((0, 0, 9.3), (0.38, 0.38, 0.5))          # neck / collar
+c.ell((0, 0, 5.9), (1.3, 0.9, 1.05))           # coat skirt
+c.ell((0, -0.1, 4.9), (1.15, 0.8, 0.45))       # the coat hem flares
 for x in (1, -1):
-    c.limb([(1.4 * x, 0.1, 9.1), (2.1 * x, 0.1, 6.8), (2.4 * x, -0.3, 4.6)], [0.5, 0.42, 0.38], step=0.06)
-    c.limb([(0.6 * x, 0, 5.2), (0.7 * x, 0, 2.7), (0.7 * x, 0, 0.6)], [0.5, 0.4, 0.34], step=0.06)
+    c.limb([(1.25 * x, 0.1, 9.1), (1.9 * x, 0.1, 6.8), (2.3 * x, -0.3, 4.6)], [0.4, 0.33, 0.28], step=0.06)
+    c.limb([(0.55 * x, 0, 5.2), (0.62 * x, 0, 2.7), (0.65 * x, 0, 0.6)], [0.42, 0.33, 0.28], step=0.06)
     c.ell((0.7 * x, -0.25, 0.3), (0.38, 0.7, 0.3))  # boots
-    c.ell((2.45 * x, -0.4, 4.3), (0.26, 0.3, 0.32))  # hands
+    c.ell((2.35 * x, -0.4, 4.35), (0.24, 0.28, 0.3))  # hands
 coat = c.to_mesh("KeeperCoatMB")
 h = Meta("KeeperHead", res=0.025)
 h.ell((0, 0, 10.6), (0.62, 0.68, 0.85))
 h.ell((0, -0.25, 10.0), (0.55, 0.5, 0.5))      # beard
+h.ell((0, -0.62, 10.7), (0.13, 0.22, 0.26))    # a big kind nose
+h.ell((0, -0.5, 11.0), (0.5, 0.18, 0.1))       # brow
+for x in (1, -1):
+    h.ell((0.62 * x, 0, 10.65), (0.1, 0.18, 0.24))  # ears
+    h.ell((0.32 * x, -0.42, 10.45), (0.2, 0.16, 0.16))  # cheeks
 head = h.to_mesh("KeeperHeadMB")
-bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.72, depth=0.5, location=(0, 0, 11.45))
+bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.72, depth=0.5, location=(0, 0.05, 11.5))
 cap = bpy.context.active_object
 cap.name = "KeeperCap"
 lantern = []
@@ -75,7 +82,7 @@ def head_fn(P, N):
     z = P[:, 2]
     beard = smooth(10.2, 9.8, z) * smooth(-0.1, -0.4, P[:, 1])
     strands = 0.012 * np.sin(P[:, 0] * 70 + 3 * noise3(P, 3.0)) * beard
-    wr = 0.006 * np.sin(z * 50 + 2 * noise3(P, 2.0)) * (1 - beard)
+    wr = (0.005 * noise3(P, 22.0, octaves=2) + 0.004 * np.sin(z * 40 + 3 * noise3(P, 2.0)) * smooth(10.9, 11.2, z)) * (1 - beard)  # pores + forehead lines
     col = mix(np.tile(srgb((128, 150, 132)), (len(P), 1)), srgb((228, 228, 220)), beard)  # grey-green skin, white beard
     return strands + wr, col, 0.55 - 0.1 * beard, None
 

@@ -1,0 +1,61 @@
+{
+ "name": "Cartzilla",
+ "version": "update-bosses (3d textures)",
+ "meshes": {
+  "Cartzilla": 10812
+ },
+ "tris_total": 10812,
+ "max_influences": 1,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Body",
+   "parent": "Root",
+   "head": [
+    0.0,
+    3.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Mouth",
+   "parent": "Body",
+   "head": [
+    0.0,
+    5.0,
+    -5.0
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "parts": 1.6,
+  "deep CartHeap": 149.8,
+  "deep CartGooMB": 161.7,
+  "deep CartSign": 166.9,
+  "deep CartHandles": 167.9,
+  "rig+uv": 170.1,
+  "bake Cartzilla_3d_Normal_full.png": 182.8,
+  "bake Cartzilla_3d_AO_full.png": 195.6,
+  "bake Cartzilla_3d_Col_full.png": 329.3,
+  "bake Cartzilla_3d_Rough_full.png": 431.7,
+  "bake Cartzilla_3d_Metal_full.png": 526.6,
+  "deep maps": 527.0,
+  "export Cartzilla.fbx": 527.8
+ },
+ "unweighted_verts": 5462,
+ "texture": 1024,
+ "size_studs": [
+  13.2,
+  16.69,
+  13.04
+ ]
+}
