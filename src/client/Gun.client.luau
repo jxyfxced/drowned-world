@@ -23,6 +23,7 @@ local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ico
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local ActionAnims = require(script.Parent:WaitForChild("ActionAnims"))
+local WaterFx = require(script.Parent:WaitForChild("WaterFx"))
 
 local G = Config.GUNS
 local GUNS: { [string]: any } = {}
@@ -94,7 +95,7 @@ local function fxPart(shape: Enum.PartType): Part
 	return p
 end
 
-type Flight = { part: Part, from: Vector3, to: Vector3, t0: number, len: number, gun: any, mine: boolean, what: string?, size: Vector3 }
+type Flight = { part: Part, from: Vector3, to: Vector3, t0: number, len: number, gun: any, mine: boolean, what: string?, size: Vector3, wet: boolean? }
 local pool: { Part } = {}
 local trails: { [Part]: Trail } = {}
 for i = 1, G.ProjectilePool do
@@ -196,9 +197,44 @@ local function shotFx(gun: any, muzzle: Vector3, to: Vector3)
 	end
 end
 
--- Where a shot lands: sparks, or a goo splat that sits a moment and fades (G.ShotFx[gun].Impact).
-local function impact(gun: any, at: Vector3)
+-- a/guns-3: where a shot's line first meets the open sea (the rays ignore water, so they run on to the sea floor):
+-- nil if it stays above the water or this is not open water (a deck, land).
+local SEA_Y = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+local function seaCross(from: Vector3, to: Vector3): Vector3?
+	if to.Y > SEA_Y + 1 or from.Y < SEA_Y - 0.5 or from.Y - to.Y < 0.01 then
+		return nil
+	end
+	local at = from:Lerp(to, math.clamp((from.Y - SEA_Y) / (from.Y - to.Y), 0, 1))
+	local top = WaterFx.Top(at)
+	if not top then
+		return nil
+	end
+	return Vector3.new(at.X, top, at.Z)
+end
+
+local lastHitSound: { [string]: number } = {}
+local function hitSound(name: string, at: Vector3)
+	local now = os.clock()
+	if now - (lastHitSound[name] or -math.huge) < (G.HitGap or 0.08) then
+		return -- six pellets = one rattle
+	end
+	lastHitSound[name] = now
+	Audio.Play(name, at)
+end
+
+-- Where a shot lands: sparks, or a goo splat that sits a moment and fades (G.ShotFx[gun].Impact). On the sea: a water
+-- splash and the splash sound instead of sparks (the goo still splats, floating on the top).
+local function impact(gun: any, at: Vector3, wet: boolean?)
 	local fx = FX[gun.Name]
+	if fx and wet then
+		WaterFx.Splash(at, fx.WaterSplash or 0.15)
+		hitSound(G.HitWaterSound or "HitWater", at)
+		if fx.Impact ~= "Splat" then
+			return
+		end
+	elseif fx and fx.HitSound then
+		hitSound(fx.HitSound, at)
+	end
 	if fx and fx.Impact == "Splat" then
 		local s = splats[nextSplat]
 		nextSplat = nextSplat % #splats + 1
@@ -243,8 +279,15 @@ local function launch(gun: any, from: Vector3, to: Vector3, mine: boolean, what:
 		tr.Enabled = true
 	end
 	p.Transparency = if name == "WaterCannon" then 0.3 else 0
+	local wet: boolean? = nil
+	if fx then -- the new guns' shots stop at the top of the sea and splash there
+		local cross = seaCross(from, to)
+		if cross then
+			to, wet = cross, true
+		end
+	end
 	local len = math.max(0.03, (to - from).Magnitude / gun.Speed)
-	table.insert(flights, { part = p, from = from, to = to, t0 = os.clock(), len = len, gun = gun, mine = mine, what = what, size = p.Size })
+	table.insert(flights, { part = p, from = from, to = to, t0 = os.clock(), len = len, gun = gun, mine = mine, what = what, size = p.Size, wet = wet })
 end
 
 RunService.Heartbeat:Connect(function()
@@ -256,9 +299,9 @@ RunService.Heartbeat:Connect(function()
 			f.part.Transparency = 1
 			trails[f.part].Enabled = false
 			table.remove(flights, i)
-			impact(f.gun, f.to)
+			impact(f.gun, f.to, f.wet)
 			local name = f.gun.Name
-			local color = if name == "WaterCannon" then Color3.fromRGB(200, 240, 255) else f.gun.Color
+			local color = if name == "WaterCannon" or (f.wet and name ~= "AlienBlaster") then Color3.fromRGB(200, 240, 255) else f.gun.Color
 			puff(f.to, color, if name == "PipeBlaster" then 4 elseif name == "WaterCannon" then 3.5 elseif name == "PumpShotgun" then 0.9 else 1.6)
 		else
 			local at = f.from:Lerp(f.to, k)

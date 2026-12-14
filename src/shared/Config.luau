@@ -4653,6 +4653,15 @@ local Config = {
 		GunWater = { Id = "rbxassetid://9120585530", Volume = 0.45, Pitch = 1.35, Seconds = 0.8 }, -- a splash, quick: the water blast
 		GunPipe = { Id = "rbxassetid://9113225986", Volume = 0.7, Pitch = 0.9 }, -- the axe thud, deep: the pipe blaster booms
 		GunEmpty = { Id = "rbxassetid://15675032796", Volume = 0.6, Pitch = 0.6 }, -- a dry click: no Scrap
+		-- a/guns-3: each new gun's own fire and hit sound (existing PSE ids, re-pitched; nothing new uploaded).
+		GunPistol = { Id = "rbxassetid://9125819216", Volume = 0.45, Pitch = 2.3, Seconds = 0.25 }, -- the metal clang, high and short: a sharp pop
+		GunShotgun = { Id = "rbxassetid://9113525391", Volume = 0.8, Pitch = 1.15, Seconds = 0.5 }, -- the body slam, punchy: a big BOOM
+		GunRifle = { Id = "rbxassetid://9112775165", Volume = 0.65, Pitch = 2.4, Seconds = 0.55 }, -- the quake rumble, fast: a long CRACK that rolls
+		GunBlorp = { Id = "rbxassetid://9114447546", Volume = 0.4, Pitch = 1.7, Seconds = 0.3 }, -- the gooshy fish flop, high: a wet BLORP
+		HitBullet = { Id = "rbxassetid://9118269934", Volume = 0.3, Pitch = 1.8, Seconds = 0.3 }, -- the hollow metal hit, high: a bullet pings
+		HitPellets = { Id = "rbxassetid://9120888980", Ids = { "rbxassetid://9120888980", "rbxassetid://9120888847" }, Volume = 0.35, Pitch = 1.4, Seconds = 0.3 }, -- wood hits, quick: pellets rattle
+		HitGoo = { Id = "rbxassetid://9114447775", Volume = 0.4, Pitch = 0.9, Seconds = 0.5 }, -- a gooshy flop, low: the goo splats
+		HitWater = { Id = "rbxassetid://9119479417", Volume = 0.3, Pitch = 1.8, Seconds = 0.6 }, -- the small throw-in splash, high: a shot hits the sea
 		WeakSpotOpen = { Id = "rbxassetid://15675043410", Volume = 0.5 }, -- Roblox "Roblox_UI_Tonal_Stinger": the weak spot glows, hit it!
 		BossPhase = { Id = "rbxassetid://1846902530", Volume = 0.4, Group = "Music" }, -- APM "Drama Sting 10" (brass stabs): the boss gets angry
 		BossBeaten = { Id = "rbxassetid://1836473422", Volume = 0.45, Group = "Music" }, -- APM "Victory Fanfare Sting": a boss is beaten
@@ -6125,21 +6134,21 @@ local Config = {
 			-- once, at full Power: the spread makes it easy up close, not stronger). Scoped Rifle: hardest, farthest;
 			-- hold right mouse / L2 / the 🎯 button to look down the scope (Scope below).
 			{ Name = "Pistol", Title = "Pistol", Icon = "🔫", Power = 1.6, Push = 1, Range = 60, Cooldown = 0.45, ShotsPerScrap = 4,
-				Speed = 260, Sound = "GunNail", Color = Color3.fromRGB(255, 225, 120), Kick = 0.25,
+				Speed = 260, Sound = "GunPistol", Color = Color3.fromRGB(255, 225, 120), Kick = 0.25,
 				Model = nil, Texture = nil, MeshOffset = Vector3.new(0, 0.095, -0.38), HandAt = Vector3.new(0, 0.05, 0.16) }, -- guns2/Pistol.fbx once uploaded
 			{ Name = "PumpShotgun", Title = "Shotgun", Icon = "🧨", Power = 3.2, Push = 8, Range = 20, Cooldown = 1.1, ShotsPerScrap = 2,
-				Speed = 200, Pellets = 6, SpreadDegrees = 7, KnockOff = true, Sound = "GunPipe", Color = Color3.fromRGB(255, 170, 70),
+				Speed = 200, Pellets = 6, SpreadDegrees = 7, KnockOff = true, Sound = "GunShotgun", Color = Color3.fromRGB(255, 170, 70),
 				Kick = 0.8, Model = nil, Texture = nil, MeshOffset = Vector3.new(-0.058, 0.341, -0.844), HandAt = Vector3.new(0, 0.3, 0.22),
 				OffHandAt = Vector3.new(0, 0.14, -1.6) }, -- guns2/PumpShotgun.fbx
 			{ Name = "ScopedRifle", Title = "Rifle", Icon = "🎯", Power = 4.5, Push = 3, Range = 120, Cooldown = 1.6, ShotsPerScrap = 2,
-				Speed = 420, Scoped = true, Sound = "GunHarpoon", Color = Color3.fromRGB(255, 245, 200), Kick = 0.6,
+				Speed = 420, Scoped = true, Sound = "GunRifle", Color = Color3.fromRGB(255, 245, 200), Kick = 0.6,
 				Model = nil, Texture = nil, MeshOffset = Vector3.new(-0.097, 0.581, -1.168), HandAt = Vector3.new(0, 0.3, 0.12),
 				OffHandAt = Vector3.new(0, 0.24, -1.1) }, -- guns2/ScopedRifle.fbx
 			-- The Alien Blaster (found only at a saucer crash site, AFTERMATH.Crash.Blaster): alive, no Scrap. Each shot
 			-- adds 1 heat; at Overheat.Shots it is too hot (panicked face, steam) for Overheat.CoolSeconds; heat drops
 			-- by itself while you don't shoot. Faces: AlienBlasterFace.client.
 			{ Name = "AlienBlaster", Title = "Blorp Blaster", Icon = "👽", Power = 2.2, Push = 2, Range = 70, Cooldown = 0.22, ShotsPerScrap = 0,
-				NoAmmo = true, Speed = 240, Sound = "GunNail", Color = Color3.fromRGB(90, 255, 170), Kick = 0.2,
+				NoAmmo = true, Speed = 240, Sound = "GunBlorp", Color = Color3.fromRGB(90, 255, 170), Kick = 0.2,
 				Model = nil, Texture = nil, MeshOffset = Vector3.new(-0.001, 0.631, -0.634), HandAt = Vector3.new(0, 0.02, 0.05), -- HandAt / OffHandAt: guns2.json grip_ / offhand_ -- guns2/AlienBlaster.fbx (+ NormalMap, RoughMap once uploaded)
 				FaceImages = nil }, -- { Idle, Mad, Panic, Blink, Yawn } = rbxassetid strings of guns2/AlienBlaster_Face_*.png
 		},
@@ -6168,14 +6177,24 @@ local Config = {
 		-- Each gun's own shot look (boss 2026-12-14: "not a regular nine millimeter bullet"): a casing kicked out (colour,
 		-- size), muzzle smoke, the tracer's trail (colour, seconds, width), the impact (Sparks / Splat) and Goo = a
 		-- wobbling blob. Looks only (pooled parts + Trails, light on phones); the server decides every hit.
+		-- a/guns-3: HitSound (AUDIO_SFX) where it lands; WaterSplash = WaterFx.Splash power when it lands on the sea
+		-- (the shot stops at the top of the water and splashes; HitWater plays). HitGap: seconds between hit sounds (pellets).
+		HitWaterSound = "HitWater", HitGap = 0.08,
+		-- The ammo look by gun (held gun's magazine / shells / canister and the gun counter's ammo boxes; GunLook, GunShopService).
+		AmmoLook = { Brass = Color3.fromRGB(230, 180, 70), Shell = Color3.fromRGB(210, 40, 40), Goo = Color3.fromRGB(110, 255, 90),
+			Dark = Color3.fromRGB(45, 48, 56) },
 		ShotFx = {
 			Pistol = { Casing = Color3.fromRGB(230, 180, 70), CasingSize = Vector3.new(0.22, 0.1, 0.1), Trail = Color3.fromRGB(255, 230, 120),
-				TrailLife = 0.08, TrailWidth = 0.12, Impact = "Sparks" },
+				TrailLife = 0.08, TrailWidth = 0.12, Impact = "Sparks",
+				HitSound = "HitBullet", WaterSplash = 0.15 },
 			PumpShotgun = { Casing = Color3.fromRGB(210, 40, 40), CasingSize = Vector3.new(0.38, 0.16, 0.16), Smoke = true,
-				Trail = Color3.fromRGB(255, 190, 110), TrailLife = 0.06, TrailWidth = 0.08, Impact = "Sparks" },
+				Trail = Color3.fromRGB(255, 190, 110), TrailLife = 0.06, TrailWidth = 0.08, Impact = "Sparks",
+				HitSound = "HitPellets", WaterSplash = 0.1 },
 			ScopedRifle = { Casing = Color3.fromRGB(230, 180, 70), CasingSize = Vector3.new(0.34, 0.1, 0.1), Trail = Color3.fromRGB(255, 250, 220),
-				TrailLife = 0.2, TrailWidth = 0.1, Impact = "Sparks" },
-			AlienBlaster = { Trail = Color3.fromRGB(90, 255, 170), TrailLife = 0.25, TrailWidth = 0.35, Goo = true, Impact = "Splat" },
+				TrailLife = 0.2, TrailWidth = 0.1, Impact = "Sparks",
+				HitSound = "HitBullet", WaterSplash = 0.25 },
+			AlienBlaster = { Trail = Color3.fromRGB(90, 255, 170), TrailLife = 0.25, TrailWidth = 0.35, Goo = true, Impact = "Splat",
+				HitSound = "HitGoo", WaterSplash = 0.2 },
 		},
 	},
 	BIRD_HIT_COOLDOWN = 0.4,
