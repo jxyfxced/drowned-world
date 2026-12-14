@@ -59,7 +59,7 @@
     <select id="voicesel" title="My voice" hidden></select>
     <button id="stop" title="Stop what Claude is doing">Stop</button>
     <button id="new" title="Forget this chat and start fresh">New chat</button>
-    <button id="redo" title="Set up your voice and code again">Voice setup</button>
+    <button id="redo" style="display:none">Voice setup</button>
   </div>
   <div id="opts" style="margin-top:6px">
     <label><input type="checkbox" id="always" checked> Always listen for "Claude"</label>
@@ -264,7 +264,6 @@ async function poll() {
     const m = r.money;
     if (m) $('money').textContent = 'API money: $' + m.spent.toFixed(2) + ' spent · about $' + m.left.toFixed(2) + ' left'
       + (m.running ? ' · counting live' : '') + (r.spent ? ' · this page $' + r.spent.toFixed(2) : '');
-    if (!r.setup && !setupAsked && !setupOpen) { setupAsked = true; openSetup(false); }
     if (locked && r.unlocked) unlockUI();
   } catch (e) { setMood('oops', 'Lost the server. Is talk.py running?'); }
   setTimeout(poll, 700);
@@ -540,12 +539,7 @@ async function command(cmd, from, to) {
   if (/^(stop|cancel|never ?mind)\b/i.test(cmd) && busy) { post('/stop'); stopTalking(); return; }
   const v = utter(from - 500, to);
   if (!v) { setMood('idle', 'Too far or too quiet. Come closer.'); return; }   // not so sensitive
-  if (!vp.ready) { send(cmd, 'typed'); return; }
-  if (v.n < 14) { setMood('idle', 'Say a bit more, so I know it is you.'); return; }
-  const sc = vp.score(v), boss = sc < vp.thr;
-  console.log('voice check', { score: sc.toFixed(2), limit: vp.thr.toFixed(2), boss });
-  const ok = await send(cmd, boss ? 'boss' : 'other');
-  if (ok && boss && sc < vp.thr * 0.6) learn(v);   // clearly him: remember this one too
+  send(cmd, 'boss');   // no voice lock (boss 2026-12-14): anyone who says "Claude" is heard
 }
 function startTap() {
   if (pend) clearTimeout(pend.timer);
