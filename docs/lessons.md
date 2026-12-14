@@ -189,3 +189,4 @@ Short and concrete; newest at the bottom of each section.
 - test-place.ps1 used to force-close every window titled test-cut.rbxlx, killing other builders' test windows: match the full worktree path instead (2026-12-13).
 - Open Cloud asset uploads only work from the real place window: test .rbxlx windows get "Scope 'asset:read' has not been granted" (2026-12-14). Upload there when the boss isn't playing, open_cloud_invoke only.
 - The town's buildings exist only on clients (PlacesView): a server ray or box top is not the roof you see. Stand NPCs with SolidService.StandOn, which casts against a server copy of the drawn town (2026-12-14).
+- A held thing needs both: a weld to the hand (Shared.HeldItem, never the torso/root) AND an arm pose that holds it (HeldPose.client / Config.HELD_ITEMS). A rigid fist grip on a hanging arm makes a spear stick out level; bend the elbow per item (2026-12-14).

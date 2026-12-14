@@ -25,6 +25,7 @@ local AssetService = game:GetService("AssetService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
+local HeldItem = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HeldItem"))
 local LinePicker = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LinePicker")) -- no line twice in a row
 local ActorService = require(script.Parent:WaitForChild("ActorService"))
 local SolidService = require(script.Parent:WaitForChild("SolidService"))
@@ -385,16 +386,13 @@ local function holdWeapon(m: Model, name: string?)
 	local length = w.Length
 	mesh.Size = ms * (length / math.max(if lying then ms.Z else ms.Y, 0.01))
 	mesh.Name = "HeldWeapon"
-	mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch, mesh.Massless = false, false, false, false, true
-	local upright = if lying then CFrame.Angles(math.rad(90), 0, 0) else CFrame.identity
-	local flip = if w.Flip then CFrame.Angles(math.pi, 0, 0) else CFrame.identity
-	local weld = Instance.new("Weld")
-	weld.Part0 = hand
-	weld.Part1 = mesh
-	weld.C0 = CFrame.new(0, -hand.Size.Y / 2, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, length * 0.35, 0) * flip
-	weld.C1 = upright:Inverse()
-	weld.Parent = mesh
-	mesh.Parent = m
+	-- In the fist and following the hand (Shared.HeldItem): a limp arm drags it tip-down (Config.HELD_ITEMS Tilt).
+	HeldItem.Attach(m, mesh, name, {
+		Length = length,
+		Grip = if w.Flip then 0.35 else -0.35,
+		Flip = w.Flip == true,
+		Upright = if lying then CFrame.Angles(math.rad(90), 0, 0) else nil,
+	})
 end
 
 local function build(line: string, stage: number): (Model?, BasePart?, boolean)

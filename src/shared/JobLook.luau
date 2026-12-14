@@ -184,7 +184,7 @@ local function avatarFor(job: { [string]: any }, cf: CFrame): Model?
 	local rh = m:FindFirstChild("RightHand")
 	if rh and rh:IsA("BasePart") and look.Tool then
 		local held = Instance.new("Model")
-		tool(held, look.Tool, CFrame.new(rh.Position) * cf.Rotation * CFrame.new(0.1, 0.1, -0.3), look.ToolColor or WHITE)
+		tool(held, look.Tool, rh.CFrame * CFrame.new(0.1, 0.1, -0.3), look.ToolColor or WHITE) -- from the hand itself, so it turns with it
 		for _, p in held:GetChildren() do
 			p:SetAttribute("Held", true) -- moves with the right hand in the Classes panel pose (ClassPose)
 			p.Parent = m

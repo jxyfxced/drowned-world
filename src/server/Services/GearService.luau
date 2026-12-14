@@ -19,6 +19,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
+local HeldItem = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HeldItem"))
+local HELD = Config.HELD_ITEMS
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 
 local GearService = {}
@@ -243,23 +245,9 @@ local function updateHeld(player: Player)
 	local look = makeLook(w)
 	look.Name = "HeldWeapon"
 	look:SetAttribute("Weapon", w.Name)
-	look.Anchored = false
-	look.CanCollide = false
-	look.CanQuery = false
-	look.CanTouch = false
-	look.Massless = true
-	-- Held in the fist, pointing forward out of the hand: the grip point sits in the hand. A grip at the top end
-	-- (Grip > 0) turns it round so the business end still points away.
-	local flip = if w.Grip > 0 then CFrame.Angles(math.pi, 0, 0) else CFrame.identity
-	local grip = math.abs(w.Grip) * look.Size.Y
-	local inHand = CFrame.new(0, -hand.Size.Y / 2, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, grip, 0) * flip
-	look.CFrame = hand.CFrame * inHand
-	local weld = Instance.new("Weld") -- fixed offset (see makeLook): a WeldConstraint here let it drift away
-	weld.Part0 = hand
-	weld.Part1 = look
-	weld.C0 = inHand
-	weld.Parent = look
-	look.Parent = char
+	-- In the fist, following the hand (Shared.HeldItem). A grip at the top end (Grip > 0) turns it round so the
+	-- business end still points away.
+	HeldItem.Attach(char, look, w.Name, { Grip = w.Grip, Flip = w.Grip > 0 })
 end
 
 -- Another tool in your hand (the Axe, ChopService; the throw net, DebrisService): w = { Name, Mesh, Texture, Length,
@@ -295,7 +283,7 @@ function GearService.ShowInHand(player: Player, w: any, only: string?)
 			end
 		end
 		look.Anchored, look.CanCollide, look.CanQuery, look.CanTouch, look.Massless = false, false, false, false, true
-		local inHand = CFrame.new(0, -hand.Size.Y / 2 - look.Size.Y / 2 + 0.25, 0)
+		local inHand = CFrame.new(0, -hand.Size.Y * HELD.Palm - look.Size.Y / 2 + 0.25, 0) -- hangs from the fist (a net)
 		look:PivotTo(hand.CFrame * inHand)
 		local weld = Instance.new("Weld")
 		weld.Part0 = hand
@@ -308,21 +296,7 @@ function GearService.ShowInHand(player: Player, w: any, only: string?)
 	local look = makeLook(w)
 	look.Name = "HeldTool"
 	look:SetAttribute("Tool", w.Name)
-	look.Anchored = false
-	look.CanCollide = false
-	look.CanQuery = false
-	look.CanTouch = false
-	look.Massless = true
-	local flip = if w.Grip > 0 then CFrame.Angles(math.pi, 0, 0) else CFrame.identity
-	local grip = math.abs(w.Grip) * look.Size.Y
-	local inHand = CFrame.new(0, -hand.Size.Y / 2, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, grip, 0) * flip
-	look.CFrame = hand.CFrame * inHand
-	local weld = Instance.new("Weld") -- fixed offset (see makeLook): a WeldConstraint here let it drift away
-	weld.Part0 = hand
-	weld.Part1 = look
-	weld.C0 = inHand
-	weld.Parent = look
-	look.Parent = char
+	HeldItem.Attach(char, look, w.Name, { Grip = w.Grip, Flip = w.Grip > 0 })
 end
 
 local function refresh(player: Player)

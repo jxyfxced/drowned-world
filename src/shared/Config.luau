@@ -5342,6 +5342,37 @@ local Config = {
 		{ Name = "Wetsuit", Title = "Wetsuit", Icon = "🤿", Cut = 0.3 },
 		{ Name = "BarnacleArmor", Title = "Barnacle Armor", Icon = "🐚", Cut = 0.4 },
 	},
+	-- Held things sit in the fist and follow the hand (brother A 2026-12-14: "the hand holds an object. If it's a spear
+	-- and the hand is down, the spear is going to be tilted"). Shared.HeldItem welds every held thing (players' weapons,
+	-- axe, net, guns; Soggies' weapons) to the hand with these numbers; HeldPose.client bends the arm in third person.
+	-- Palm = how far below the hand's centre the fist grips (share of the hand's height).
+	-- Per item: Tilt = degrees the business end leans from straight out of the fist toward the elbow (+) or the
+	-- fingers (-; a Soggy drags its pipe tip-down). Elbow / Shoulder = the idle arm bend (degrees forward) while
+	-- holding it: a spear's tip leans forward-up from a low hand, heavy things (axe, Sal's wrench) rest on the
+	-- shoulder; swings, carries and seats play over it. OffHand = share of the gun's length where the left hand
+	-- holds it (IKControl on the left arm; two-handed guns only).
+	HELD_ITEMS = {
+		Palm = 0.3,
+		PoseSeconds = 0.25, -- blend in / out
+		Default = { Elbow = 20 },
+		Items = {
+			ButterKnife = { Elbow = 15 },
+			Spear = { Elbow = 55, Shoulder = 8 },
+			BoatHook = { Elbow = 55, Shoulder = 8 },
+			Crowbar = { Elbow = 30 },
+			Machete = { Elbow = 30 },
+			SalsWrench = { Elbow = 130, Shoulder = 18 },
+			Axe = { Elbow = 125, Shoulder = 15 },
+			Net = { Elbow = 10 },
+			Gun = {}, -- Gun.client plays its own hold animation
+			HarpoonGun = { OffHand = 0.55 },
+			WaterCannon = { OffHand = 0.5 },
+			PipeBlaster = { OffHand = 0.5 },
+			Oar = { Tilt = -40 },
+			Pipe = { Tilt = -40 },
+			Anchor = { Tilt = -30 },
+		},
+	},
 	GEAR_SWING_ANIM = "86856138499345", -- Studio AI generate_animation: one-handed club swing, in place
 	-- Combo swing clips (brother A 2026-12-09 "combat animations", Studio AI): COMBOS moves pick one by number.
 	GEAR_COMBO_ANIMS = { "86856138499345", "97205761662929", "138790576571586" }, -- 1 swing, 2 backhand, 3 overhead smash

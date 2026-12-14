@@ -25,6 +25,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local CanAct = require(Shared:WaitForChild("CanAct"))
 local GunLook = require(Shared:WaitForChild("GunLook"))
+local HeldItem = require(Shared:WaitForChild("HeldItem"))
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
@@ -79,15 +80,12 @@ local function showInHand(player: Player, name: string?)
 	local look = GunLook.Build(name)
 	look:SetAttribute("Tool", "Gun")
 	look:SetAttribute("Gun", name)
-	-- In the fist, pointing forward when the arm is raised (Gun.client plays the hold pose: arm out front).
-	local inHand = CFrame.new(0, -hand.Size.Y / 2, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
-	look.CFrame = hand.CFrame * inHand
-	local weld = Instance.new("Weld")
-	weld.Part0 = hand
-	weld.Part1 = look
-	weld.C0 = inHand
-	weld.Parent = look
-	look.Parent = char
+	-- In the fist, pointing forward when the arm is raised (Gun.client plays the hold pose: arm out front); long guns
+	-- get the left hand under the barrel (Config.HELD_ITEMS OffHand, an IKControl on the left arm).
+	local muzzle = look:FindFirstChild("Muzzle") :: Attachment?
+	local frac = HeldItem.Grip(name).OffHand
+	local at = if muzzle and frac then CFrame.new(muzzle.Position.X, muzzle.Position.Y - 0.25, muzzle.Position.Z * frac) else nil
+	HeldItem.Attach(char, look, name, { Grip = 0, OffHandAt = at })
 end
 
 -- Takes the Scrap for this shot when it is due. false = no Scrap.
