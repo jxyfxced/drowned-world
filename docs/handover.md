@@ -188,11 +188,12 @@ Later on 2026-12-14 (all on dev, build-checked only, nothing play-tested by AI; 
 ### Standing rules (boss, 2026-12-14)
 - **No unneeded windows or apps.** Close everything you or a builder opened (test Studio windows, headless/extra Edge or Chrome, screenshot helpers, extra terminals, idle Blender, stray servers) as soon as its job is done. Keep open only: the dashboard window (LEFT screen) and the Overmind window (RIGHT screen), the dashboard + Overmind servers, Rojo, and what an active job needs right now (one Blender job at a time). Never close the boss's own apps or his Studio window. The project is just the boss and A-AI now.
 - **Hourly tidy:** `tools/tidy/tidy.ps1 -Loop` (no AI) puts the dashboard left and Overmind right, reopens them if closed, closes "mighty" pop-ups, headless Edge and test-* Studio windows, and lists everything else in tools/tidy/last.txt.
+- **Overmind catch-up:** keep `tools/face/catchup.json` (id + text, under 30 s, most important first: done, problems, my advice) fresh whenever work finishes; change the id so it is spoken again. Overmind says it once on the first voice after 2+ h quiet, or on "Overmind" / "catch me up".
 - **High quality pictures.** Pages render at full native resolution (canvas x devicePixelRatio, crisp lines, no blur smear). Screenshots are sent at full resolution, never scaled down.
 
 ### While you slept (2026-12-14, from ~10:35 UTC)
 - Overmind page (was Bloop): right screen, http://localhost:8766 (server `python tools/face/server.py`). What you say goes to `tools/face/inbox.jsonl`; the Claude session is woken by `tools/face/wait_inbox.py` and answers into `outbox.jsonl`, which Bloop speaks. If no answer in 4 min, it says so (busy or out of usage). Hands-free: mic always on, say "Overmind …" (or "Claude …"); 10 s follow-up after each reply; the button only mutes; anything else is ignored in the page (free).
-- Blaster redo (guns-1) continues: match the reference faces in real 3D. Results go here when done.
+- Blaster face redo v5 done (0561645, shots/guns2-sidebyside.jpg): nothing painted, real eyeballs, teeth and tongue, but it does NOT match the reference yet (head is still a plain ball, no nose/cheeks, eyes are flat discs, faceted). Bullets per gun are in (tracers and casings, shotgun pellets and smoke, green goo blob); still missing: water splash, each gun's own sound, ammo looks. Next: a new head shape built from the reference, waiting on the boss's pick.
 - Rule: stop around 98% weekly. Nothing published, nothing uploaded.
 
 ## 5. Known problems and lessons

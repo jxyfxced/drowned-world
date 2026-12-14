@@ -51,11 +51,14 @@ function Tidy {
   $d = Find-App '127.0.0.1:8765'
   if (-not $d) { Start-Process $EDGE -ArgumentList '--app=http://127.0.0.1:8765', '--new-window'; Start-Sleep 6; $d = Find-App '127.0.0.1:8765'; $log += 'reopened dashboard' }
   $o = Find-App 'localhost:8766'
-  if (-not $o) { Start-Process $EDGE -ArgumentList '--user-data-dir=C:\Users\glory\AppData\Local\BloopEdge', '--app=http://localhost:8766/', '--use-fake-ui-for-media-stream', '--no-first-run'; Start-Sleep 6; $o = Find-App 'localhost:8766'; $log += 'reopened Overmind' }
+  if (-not $o) { Start-Process $EDGE -ArgumentList '--user-data-dir=C:\Users\glory\AppData\Local\BloopEdge', '--app=http://localhost:8766/', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--no-first-run'; Start-Sleep 6; $o = Find-App 'localhost:8766'; $log += 'reopened Overmind' }
   if ($d) { $log += "dashboard -> $(Place $d $true)" }
   if ($o) { $log += "Overmind -> $(Place $o $false)" }
   # 2. close pop-ups and leftovers that are ours
   foreach ($w in Get-Wins) {
+    # a titleless full-size window inside the dashboard/Overmind browser is a pop-up (MightyText showed up this way)
+    $ours = @($d.ProcessId, $o.ProcessId) -contains $w.Pid
+    if ($ours -and -not $w.Title) { [TW]::PostMessage($w.H, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null; $log += 'closed untitled pop-up over dashboard/Overmind'; continue }
     if ($w.Title -match $POPUPS) { [TW]::PostMessage($w.H, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null; $log += "closed pop-up: $($w.Title)" }
   }
   Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*--headless*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
