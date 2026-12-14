@@ -4,5 +4,8 @@
   "Queued next (Blender, one at a time): thumbnail kids remake, then 3D depth textures on creatures/bosses/world (not avatars)",
   "Publish (you press it)"
  ],
- "usage_checked": "2026-12-14T10:20:00Z"
+ "usage_checked": "2026-12-14T10:20:00Z",
+ "stopped": [
+  "pbr-1"
+ ]
 }

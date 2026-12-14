@@ -99,6 +99,13 @@ def parse_transcript(jl):
     return val
 
 
+def _stopped():
+    try:
+        return set(json.load(open(os.path.join(os.path.dirname(__file__), "notes.json"), encoding="utf-8")).get("stopped", []))
+    except Exception:
+        return set()
+
+
 @ttl(2)
 def builders():
     out = []
@@ -111,7 +118,10 @@ def builders():
         steps, errors, first, last, last_action, report, trail = parse_transcript(jl)
         now = time.time()
         done = bool(meta.get("finished"))
-        if done:
+        nm = meta.get("name") or meta.get("description", "?")
+        if nm in _stopped():
+            status = "stopped"
+        elif done:
             status = "done" if report else "failed"
         elif last and now - last > STUCK_MIN * 60:
             status = "stuck"
@@ -229,7 +239,7 @@ def page():
     except Exception:
         pass
     E = html.escape
-    color = {"working": "#2ecc71", "done": "#3498db", "stuck": "#f1c40f", "failed": "#e74c3c"}
+    color = {"working": "#2ecc71", "done": "#3498db", "stuck": "#f1c40f", "failed": "#e74c3c", "stopped": "#7f8c8d"}
 
     cards = "".join(
         f'<div class="card" style="border-color:{color[b["status"]]}"><div class="nm">{E(b["name"])}'
