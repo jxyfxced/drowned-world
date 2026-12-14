@@ -121,7 +121,7 @@ section 4. No secrets in this file or any commit (no API keys, passwords, tokens
 
 **Landed on dev since 08:55 (build-checked only, nothing play-tested):** raft upper-floor saves; real tool models (rod, sack, jacket, armor) uploaded and wired; scarier, quicker monsters (fall ragdoll removed, fall damage, crouch/dash, scary poses); 6 update bosses uploaded (`UPDATE_BOSSES.Enabled` still false, no animation clips); boost/underwater boost meter UI; brighter but scary nights (`LOOK_KEYS` night rows, `NIGHT_MOOD` far sounds + horizon lightning, `CUTSCENE_NIGHT_BOOST`); underwater see-up (`UNDERWATER`); settings dim fix + device close hint on every menu (`UiTheme.CloseHint`, B / Backspace / tap X); thumbnails v3 (docs/thumbnails/v3, not set on Roblox); gun counter at Sunny Bay Outdoors (Pistol 50, Shotgun 110, Rifle 180) + Blorp Blaster at saucer crash pods (block look until models upload).
 
-**Since 10:15 (on dev, build-checked only):** guns-3 4b41439: water splash per gun, own fire/hit sounds (Config.AUDIO_SFX Gun*/Hit*), ammo looks (Config.GUNS.AmmoLook) + ammo boxes on the gun counter. Overmind: particle cloud, voice only, sleep mode + 10 scenes, quicker voice. Rule: at 99% weekly move to his API credits (§6).
+**Since 10:15 (on dev, build-checked only):** guns-3 4b41439: water splash per gun, own fire/hit sounds (Config.AUDIO_SFX Gun*/Hit*), ammo looks (Config.GUNS.AmmoLook) + ammo boxes on the gun counter. Overmind voice page DELETED by the boss (11:25; tools/face removed, in git history if ever wanted). Rule: at 99% weekly move to his API credits (§6).
 
 **In progress:**
 - fixes-1 (branch a/fixes-1): map label overlap, Big Sal's aid shed next to the rooftop lair, dogs walk on drawn roofs.
@@ -190,17 +190,11 @@ Later on 2026-12-14 (all on dev, build-checked only, nothing play-tested by AI; 
 </details>
 
 ### Standing rules (boss, 2026-12-14)
-- **No unneeded windows or apps.** Close everything you or a builder opened (test Studio windows, headless/extra Edge or Chrome, screenshot helpers, extra terminals, idle Blender, stray servers) as soon as its job is done. Keep open only: the dashboard window (LEFT screen) and the Overmind window (RIGHT screen), the dashboard + Overmind servers, Rojo, and what an active job needs right now (one Blender job at a time). Never close the boss's own apps or his Studio window. The project is just the boss and A-AI now.
-- **Hourly tidy:** `tools/tidy/tidy.ps1 -Loop` (no AI) puts the dashboard left and Overmind right, reopens them if closed, closes "mighty" pop-ups, headless Edge and test-* Studio windows, and lists everything else in tools/tidy/last.txt.
-- **Overmind catch-up:** keep `tools/face/catchup.json` (id + text, under 30 s, most important first: done, problems, my advice) fresh whenever work finishes; change the id so it is spoken again. Overmind says it once on the first voice after 2+ h quiet, or on "Overmind" / "catch me up".
-- **Overmind voice:** Edge neural male voice (Andrew, then Brian, Guy, Christopher, Eric), rate .94, pitch .88, spoken sentence by sentence. He can cut in: a close voice for 250 ms or "stop / wait / hold on" stops it; "go on" resumes. Soft tones on listen and answer. Write catchup.json like a foreman talks: short sentences, contractions.
-- **Overmind listening:** barge-in on 150 ms of voice-like sound (energy mostly in 100–3500 Hz, above the learned gate) that matches the boss profile, every time; it waits for 0.8 s of quiet before talking. Voice profile = running mean/variance of 8 log-band spectral-shape values in localStorage `vp` (no audio kept), learned from accepted commands, near-frozen after 400 frames; "Overmind, forget my voice" resets it. A new voice needs "Overmind" and can't cut in. A rough matcher, not real speaker ID. Debug: the window runs with --remote-debugging-port=9333.
-- **Overmind look:** a glowing particle cloud (16k GL points, inspired by a watch pairing screen); it swells with his voice, shimmers when it talks. "hive colours" = green/purple, "blue colours" = back. Scenes replace it.
-- **Overmind sleep scenes:** "Overmind, goodnight" = quiet mode (low voice, no updates, background scene + sound; it only wakes on "Overmind"); "good morning" = catch-up. Scenes by voice: rain, campfire, space, alien ocean, flooded city, portal, deep sea, gas giant storm, aurora; "... for 2 hours" sets the timer (default 60 min, then fades). "sound off" stops it. All shader art + WebAudio sound made in code, no files. When awake it gives news on its own with a soft tone, never while he talks. Test a scene: http://localhost:8766/?scene=1..9
+- **No unneeded windows or apps.** Close everything you or a builder opened (test Studio windows, headless/extra Edge or Chrome, screenshot helpers, extra terminals, idle Blender, stray servers) as soon as its job is done. Keep open only: the dashboard window (LEFT screen), the dashboard server, Rojo, and what an active job needs right now (one Blender job at a time). Never close the boss's own apps or his Studio window. The project is just the boss and A-AI now.
+- **Hourly tidy:** `tools/tidy/tidy.ps1 -Loop` (no AI) puts the dashboard left, reopens it if closed, closes "mighty" pop-ups, headless Edge and test-* Studio windows, and lists everything else in tools/tidy/last.txt.
 - **High quality pictures.** Pages render at full native resolution (canvas x devicePixelRatio, crisp lines, no blur smear). Screenshots are sent at full resolution, never scaled down.
 
 ### While you slept (2026-12-14, from ~10:35 UTC)
-- Overmind page (was Bloop): right screen, http://localhost:8766 (server `python tools/face/server.py`). What you say goes to `tools/face/inbox.jsonl`; the Claude session is woken by `tools/face/wait_inbox.py` and answers into `outbox.jsonl`, which Bloop speaks. If no answer in 4 min, it says so (busy or out of usage). Hands-free: mic always on, say "Overmind …" (or "Claude …"); 10 s follow-up after each reply; the button only mutes; anything else is ignored in the page (free).
 - Blaster face redo v5 done (0561645, shots/guns2-sidebyside.jpg): nothing painted, real eyeballs, teeth and tongue, but it does NOT match the reference yet (head is still a plain ball, no nose/cheeks, eyes are flat discs, faceted). Bullets per gun are in (tracers and casings, shotgun pellets and smoke, green goo blob); still missing: water splash, each gun's own sound, ammo looks. Next: a new head shape built from the reference, waiting on the boss's pick.
 - Rule: stop around 98% weekly. Nothing published, nothing uploaded.
 
@@ -234,8 +228,5 @@ The new session's first steps:
    Connect; check with `Get-NetTCPConnection -LocalPort 34872 -State Established`.
 4. Read the memory folder (section 3) for anything newer than this file.
 5. Ask the boss the open questions in section 4 that still matter, then build.
-6. Restart the helpers this desktop session ran in the background (they stop when it ends), each in the background from C:/drowned-world:
-   `python tools/face/server.py` (Overmind, :8766), `python tools/dashboard/dashboard.py` (:8765),
-   `powershell -NoProfile -File tools/tidy/tidy.ps1 -Loop -Minutes 60` (puts dashboard LEFT, Overmind RIGHT), and
-   `python tools/face/wait_inbox.py` (Overmind's questions; it exits when one arrives: answer into tools/face/outbox.jsonl
-   as {"id":..,"text":..}, then start it again). The Overmind page itself needs nothing; it is all local.
+6. Restart the helpers this desktop session ran in the background (they stop when it ends), from C:/drowned-world:
+   `python tools/dashboard/dashboard.py` (:8765) and `powershell -NoProfile -File tools/tidy/tidy.ps1 -Loop -Minutes 60` (dashboard LEFT).

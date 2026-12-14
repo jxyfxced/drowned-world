@@ -1,4 +1,4 @@
-# Keeps the boss's screens tidy without any AI: dashboard on the LEFT screen, Overmind on the RIGHT, closes known
+# Keeps the boss's screens tidy without any AI: dashboard on the LEFT screen, closes known
 # pop-ups and leftover test windows, and writes what else is open to tools/tidy/last.txt (unknown windows are only listed).
 # Run once: powershell -NoProfile -File tools/tidy/tidy.ps1 ; every hour: add -Loop
 param([switch]$Loop, [int]$Minutes = 60)
@@ -47,13 +47,10 @@ function Place($proc, [bool]$left) {
 }
 function Tidy {
   $log = @("tidy $(Get-Date -Format 'yyyy-MM-dd HH:mm')")
-  # 1. dashboard (left) and Overmind (right): reopen if missing
+  # 1. dashboard (left): reopen if missing
   $d = Find-App '127.0.0.1:8765'
   if (-not $d) { Start-Process $EDGE -ArgumentList '--app=http://127.0.0.1:8765', '--new-window'; Start-Sleep 6; $d = Find-App '127.0.0.1:8765'; $log += 'reopened dashboard' }
-  $o = Find-App 'localhost:8766'
-  if (-not $o) { Start-Process $EDGE -ArgumentList '--user-data-dir=C:\Users\glory\AppData\Local\BloopEdge', '--app=http://localhost:8766/', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=9333', '--no-first-run'; Start-Sleep 6; $o = Find-App 'localhost:8766'; $log += 'reopened Overmind' }
   if ($d) { $log += "dashboard -> $(Place $d $true)" }
-  if ($o) { $log += "Overmind -> $(Place $o $false)" }
   # 2. close pop-ups and leftovers that are ours
   foreach ($w in Get-Wins) {
     # a titleless full-size window inside the dashboard/Overmind browser is a pop-up (MightyText showed up this way)
