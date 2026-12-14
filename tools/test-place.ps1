@@ -4,7 +4,8 @@
 param([switch]$Close)
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root 'test-cut.rbxlx'
-Get-Process RobloxStudioBeta -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like '*test-cut.rbxlx*' } | Stop-Process -Force
+# close only THIS worktree's test window (full path in the title), never another builder's test-cut window
+Get-Process RobloxStudioBeta -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like "*$out*" } | ForEach-Object { if (-not $_.CloseMainWindow()) { Stop-Process -Id $_.Id -Force } }
 if ($Close) { return }
 Start-Sleep 2
 rojo build (Join-Path $PSScriptRoot 'test.project.json') -o $out
@@ -13,9 +14,9 @@ if ($LASTEXITCODE -ne 0) { exit 1 }
 $studio = Get-ChildItem "$env:LOCALAPPDATA\Roblox\Versions" -Filter RobloxStudioBeta.exe -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if ($studio) { Start-Process $studio.FullName -ArgumentList "`"$out`"" } else { Start-Process $out }
 for ($i = 0; $i -lt 90; $i++) {
-  if (Get-Process RobloxStudioBeta -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like '*test-cut.rbxlx*' }) { break }
+  if (Get-Process RobloxStudioBeta -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like "*$out*" }) { break }
   Start-Sleep 1
 }
 Start-Sleep 12
-& (Join-Path $PSScriptRoot 'show-test-window.ps1') -Title 'test-cut.rbxlx' # full screen on the left display
+& (Join-Path $PSScriptRoot 'show-test-window.ps1') -Title $out # full screen on the right (main) display
 'ready'
