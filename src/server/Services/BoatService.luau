@@ -1415,6 +1415,7 @@ function BoatService.Start()
 	for kind in (Config :: any).BOAT_PBR or {} do -- load the real boat looks once, before anyone builds a boat
 		task.spawn(HeldPbr.Boat, kind)
 	end
+	task.spawn(HeldPbr.DressKit) -- the town kit's real looks (BuildingDressKit.client clones them)
 	task.spawn(function()
 		while true do
 			sync()

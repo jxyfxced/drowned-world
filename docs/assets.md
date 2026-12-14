@@ -466,6 +466,7 @@ texture: the server scales them to `Width` and puts the uploaded Image on every 
 | Old Toot | 97734142206390 | 127767157121225 | loaded, not drawn yet (RaiderNest) |
 | Big Lid | 80113548141883 | 94023177225412 | loaded, not drawn yet (BigLid.client) |
 | Kit texture Bld_Kit.png | - | 137487116627785 | BUILDING_DRESS.Meshes AC/Tank/Dish/Boarded/Laundry |
+| Kit PBR (surfpbr.py BldKit, pbr-misc/v3, 2026-12-14) models AC/Tank/Dish/Boarded/Laundry | 133043457286670 / 97978726388009 / 96320887904023 / 93527830552319 / 105016261316799 | maps Color 126645269266464, Normal 120511519713517, Rough 140296728812176, Metal 72923257355444 | BUILDING_DRESS.Pbr + Looks/BldKit |
 | Bld_ACUnit | 95778877988255 (mesh 89818971494129) | kit | BUILDING_DRESS.Meshes.AC |
 | Bld_WaterTank | 97097571005859 (mesh 139030633662881) | kit | BUILDING_DRESS.Meshes.Tank |
 | Bld_SatelliteDish | 112838795840600 (mesh 129011925065377) | kit | BUILDING_DRESS.Meshes.Dish |

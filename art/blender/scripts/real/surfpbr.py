@@ -4,7 +4,7 @@
 # textured pieces a real UV unwrap, and bakes per pixel: colour = old swatch colour x surface recipe x AO, normal from the
 # recipe bump, roughness, metalness. Pieces that stay glowing / glass (saucer lights, beacon, dome) keep the old UV and
 # the old texture (Config.BLENDER_MODELS.Saucer.NoSurface).
-#   blender -b --factory-startup --python art/blender/scripts/real/surfpbr.py -- <Saucer|CrateMimic> <out_dir>
+#   blender -b --factory-startup --python art/blender/scripts/real/surfpbr.py -- <Saucer|CrateMimic|BldKit> <out_dir>
 import sys, os, json
 import bpy
 import numpy as np
@@ -95,6 +95,20 @@ if NAME == "Saucer":
         "Hull": [("hull", {}, 0.3, 0.0, None)],
     }
     DEFAULT = [("painted", {}, 0.3, 0.0, None)]
+elif NAME == "BldKit":
+    # town dressing kit (Config.BUILDING_DRESS.Meshes, BuildingDressKit.client): the 5 kit FBX that share Bld_Kit.png.
+    # All 5 get one shared unwrap, so one set of 4 maps serves them all; each re-exports to its own FBX.
+    KIT = dict(AC="Bld_ACUnit", Tank="Bld_WaterTank", Dish="Bld_SatelliteDish", Boarded="Bld_WindowBoarded",
+               Laundry="Bld_LaundryLine")
+    SRC = UP
+    KEEP = ()
+    WOOD = ("wood", dict(along=0, grain=6.0, bump=1.0, dist=0.01), 0.75, 0.0, ("hue", 0.02, 0.13, 0.2))
+    PIECE_REGIONS = {
+        "Boarded": [WOOD, ("iron", dict(pits=40.0), 0.5, 0.7, None)],
+        "Laundry": [WOOD, ("cloth", dict(weave=60.0, bump=0.6, dist=0.004), 0.8, 0.0, None)],
+        "Tank": [("painted", dict(peel=10.0), 0.4, 0.0, None)],
+    }
+    DEFAULT = [("painted", {}, 0.35, 0.0, None)]
 else:
     SRC = os.path.join(REPO, "art", "blender", "CrateMimic.blend")
     KEEP = ()
@@ -111,6 +125,14 @@ else:
 
 def load():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    if NAME == "BldKit":  # buildingkit_src/main.py export axes; each piece named by its Config kind
+        for kind, f in KIT.items():
+            bpy.ops.import_scene.fbx(filepath=os.path.join(UP, f + ".fbx"), axis_forward="-Z", axis_up="Y")
+            new = [o for o in bpy.context.selected_objects if o.type == "MESH"]
+            for i, o in enumerate(new):
+                o.name = kind if i == 0 else "%s_%d" % (kind, i)
+        meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+        return meshes, bpy.data.images.load(os.path.join(UP, "Bld_Kit.png"))
     if SRC.endswith(".blend"):
         bpy.ops.wm.open_mainfile(filepath=SRC)
     else:  # same axes as saucer2.py's export, so the re-export lands exactly where the uploaded one was
@@ -260,6 +282,12 @@ def main():
     pieces = [o for o in meshes if not o.name.startswith(KEEP)]
     print("SCALE", [(o.name, tuple(round(v, 3) for v in o.scale)) for o in meshes][:3], flush=True)
     unwrap(pieces)
+    home = {o.name: o.location.copy() for o in meshes}
+    if NAME == "BldKit":  # spread the kit apart so the AO bake doesn't shade one piece with another
+        for i, kind in enumerate(KIT):
+            for o in meshes:
+                if o.name.split("_")[0] == kind:
+                    o.location.x += 30.0 * i
     col = rlib.img_np(bake(pieces, img, "col", "EMIT"))[:, :, :3]
     ao = rlib.img_np(bake(pieces, img, "col", "AO"))[:, :, :1]
     nrm = rlib.img_np(bake(pieces, img, "normal", "NORMAL"))[:, :, :3]
@@ -278,7 +306,20 @@ def main():
         o.data.materials.clear()
     for ob in bpy.context.view_layer.objects:
         ob.select_set(ob.type in ("MESH", "ARMATURE"))
-    if NAME == "Saucer":
+    for o in meshes:
+        o.location = home[o.name]
+    if NAME == "BldKit":
+        for kind in KIT:
+            sel = [o for o in meshes if o.name.split("_")[0] == kind]
+            for ob in bpy.context.view_layer.objects:
+                ob.select_set(ob in sel)
+            bpy.context.view_layer.objects.active = sel[0]
+            bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, kind + ".fbx"), use_selection=True, object_types={"MESH"},
+                                     apply_unit_scale=True, apply_scale_options="FBX_SCALE_UNITS", global_scale=1.0,
+                                     axis_forward="-Z", axis_up="Y", bake_anim=False, path_mode="STRIP",
+                                     mesh_smooth_type="OFF", use_triangles=True, use_mesh_modifiers=True,
+                                     colors_type="NONE", embed_textures=False)
+    elif NAME == "Saucer":
         bpy.context.view_layer.objects.active = meshes[0]
         bpy.ops.export_scene.fbx(filepath=base + ".fbx", use_selection=True, object_types={"MESH"},
                                  global_scale=1.0, apply_unit_scale=True, apply_scale_options="FBX_SCALE_UNITS",

@@ -137,6 +137,14 @@ local function take(kind: string): BasePart
 	if list and #list > 0 then
 		return table.remove(list) :: BasePart
 	end
+	local real = game:GetService("ReplicatedStorage"):FindFirstChild("DressPbr")
+	local tpl = real and real:FindFirstChild(kind)
+	if tpl and tpl:IsA("MeshPart") then -- the real PBR look (HeldPbr.DressKit); Size scales the mesh itself
+		local mp = tpl:Clone()
+		quiet(mp)
+		mp:SetAttribute("DressKind", kind)
+		return mp
+	end
 	local p: BasePart
 	if kind == "Wedge" then
 		p = Instance.new("WedgePart")

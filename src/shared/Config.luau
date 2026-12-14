@@ -2790,6 +2790,10 @@ local Config = {
 			Tire = { Mesh = "rbxassetid://108120585507151", Texture = "rbxassetid://134085757070164", Native = Vector3.new(2.967, 3, 1.09), Size = Vector3.new(2.4, 2.4, 0.9) },
 			Driftwood = { Mesh = "rbxassetid://117823316248609", Texture = "rbxassetid://96446593027693", Native = Vector3.new(1.632, 1.5, 1.093), Size = Vector3.new(1.4, 4.5, 1.2) }, -- an upright stump mesh: laid on its side
 		} :: { [string]: { Mesh: string, Texture: string, Native: Vector3, Size: Vector3 } },
+		-- Real PBR looks of the Blender kit meshes (toy-look step 5, surfpbr.py BldKit, pbr-misc/v3): the same meshes
+		-- re-UV'd, one shared map set (Shared.Looks.BldKit). The server loads them into ReplicatedStorage.DressPbr;
+		-- the client clones those (else the SpecialMesh + Texture above). Set a kind to 0 for the old look.
+		Pbr = { AC = 133043457286670, Tank = 97978726388009, Dish = 96320887904023, Boarded = 93527830552319, Laundry = 105016261316799 } :: { [string]: number },
 		-- Name words -> style (first match wins; checked case-insensitive). Skip = not a building.
 		Skip = { "WaterTower", "Lookout", "Truck", "Ambulance", "Bus", "Car", "Boat", "Sign", "Fence", "Tree", "Palm", "Pump", "Slide", "Wheel", "Lifeguard", "Canopy", "Dock", "Deck", "Bridge", "Crane", "Ramp", "Stair" },
 		Names = {

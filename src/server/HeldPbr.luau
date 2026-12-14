@@ -82,4 +82,23 @@ function HeldPbr.BoatReady(kind: string): MeshPart?
 	return if c then c else nil
 end
 
+-- Town dressing kit (Config.BUILDING_DRESS.Pbr, toy-look step 5): loads each kit mesh with Shared.Looks.BldKit and
+-- puts a copy in ReplicatedStorage.DressPbr.<Kind> for BuildingDressKit.client to clone. Yields; call in task.spawn.
+function HeldPbr.DressKit()
+	local defs = (Config :: any).BUILDING_DRESS and (Config :: any).BUILDING_DRESS.Pbr or {}
+	local rs = game:GetService("ReplicatedStorage")
+	local out = rs:FindFirstChild("DressPbr") or Instance.new("Folder")
+	out.Name = "DressPbr"
+	out.Parent = rs
+	for kind, id in defs do
+		local mp = load("Dress" .. kind, { Model = id }, LOOKS and LOOKS:FindFirstChild("BldKit"))
+		if mp and not out:FindFirstChild(kind) then
+			local c = mp:Clone()
+			c.Name = kind
+			c.Anchored = true
+			c.Parent = out
+		end
+	end
+end
+
 return HeldPbr
