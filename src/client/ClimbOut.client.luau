@@ -181,11 +181,12 @@ local function pullUp(top: Vector3, dist: number, dir: Vector3)
 	local character = player.Character
 	local hum = character and character:FindFirstChildOfClass("Humanoid")
 	local root = hum and hum.RootPart
-	if not hum or not root or busy then
+	if not hum or not root or busy or player:GetAttribute("Vaulting") ~= nil then
 		return
 	end
 	busy = true
 	HudBus.SetState("ClimbOut", true)
+	player:SetAttribute("Climbing", true) -- Vault.client waits (both turning AutoRotate off and back left it off)
 	sign.Enabled = false
 	local h = hum :: Humanoid
 	local r = root :: BasePart
@@ -225,7 +226,8 @@ local function pullUp(top: Vector3, dist: number, dir: Vector3)
 			if t then
 				t:Stop(0.15)
 			end
-			h.AutoRotate = autoRotate
+			h.AutoRotate = autoRotate or player:GetAttribute("LensUp") == nil -- never leave you stuck facing one way
+			player:SetAttribute("Climbing", nil)
 			if h.Health > 0 then
 				h:ChangeState(Enum.HumanoidStateType.GettingUp)
 			end

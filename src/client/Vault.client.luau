@@ -178,8 +178,8 @@ end
 local function hop(char: Model, plan: Plan)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	local root = char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not hum or not root then
-		return
+	if not hum or not root or not hum.AutoRotate or player:GetAttribute("Climbing") ~= nil then
+		return -- the climb out of the water (ClimbOut.client) already holds the body: hopping too left AutoRotate off for good, the body stuck facing one way (boss 2026-12-14)
 	end
 	busy = true
 	lastHop = os.clock()
