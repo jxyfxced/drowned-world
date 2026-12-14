@@ -21,7 +21,11 @@ local BASE: { [string]: Info } = {
 	Reinforced = { Icon = "🧱", Title = "Strong Floor" },
 	Torch = { Icon = "🔥", Title = "Torch" },
 	Lantern = { Icon = "🏮", Title = "Lantern" },
-	Wall = { Icon = "🚧", Title = "Wall" },
+	Wall = { Icon = "🪵", Title = "Wood Wall" }, -- a/raft-levels: the plank wall (same id, old saves keep it)
+	MetalWall = { Icon = "🔩", Title = "Metal Wall" }, -- rusty tin wall, strongest (Config.FLOOR_ADDONS)
+	Stairs = { Icon = "🪜", Title = "Stairs" }, -- up one level (Config.RAFT_LEVELS)
+	Grill = { Icon = "🔥", Title = "Grill" }, -- placed on a floor (Config.FLOOR_ADDONS.Grill -> MachineService)
+	CrabTrap = { Icon = "🦀", Title = "Crab Trap" },
 	Lookout = { Icon = "🗼", Title = "Tower" },
 	Palisade = { Icon = "🛡️", Title = "Log Fence" }, -- B-AI: FLOOR_ADDONS Palisade
 	Gate = { Icon = "🚪", Title = "Fence Gate" },
@@ -121,7 +125,7 @@ end
 -- A short name that fits a small bag square ("Spanish Mackerel" was cut to "Spanish").
 local SHORT: { [string]: string } = {
 	Mackerel = "Mackerel", SpeckledTrout = "Trout", Tuna = "Tuna", RedSnapper = "Snapper", SalsWrench = "Sal's Wrench",
-	GullTraining = "Gull Skill", MissingBoard = "Board", Planter = "Planter", RainCatcher = "Rain Catcher",
+	GullTraining = "Gull Skill", MissingBoard = "Board", Planter = "Planter", RainCatcher = "Rain Catcher", MetalWall = "Metal Wall", CrabTrap = "Crab Trap", Wall = "Wood Wall",
 	BarnacleArmor = "Armor", Spear = "Spear", -- fit a craft tile
 }
 
