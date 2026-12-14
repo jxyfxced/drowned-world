@@ -27,6 +27,10 @@ local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local BossKit = require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("BossKit")) -- alive fights (Config.BOSS_LIFE)
 local ShotNow = require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("ShotNow")) -- shooters (GunService)
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
+local CutsceneService = require(script.Parent:WaitForChild("CutsceneService")) :: any
+local Cutscenes = require(Shared:WaitForChild("Cutscenes"))
+-- Glowjaw's intro (Cutscenes "Glowjaw", a/boss-origins): each player sees it the first night they meet one this visit
+local seenIntro: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 local NightHunterService = {}
 
@@ -123,6 +127,18 @@ local function make(raft: Model): Hunter
 	local h: Hunter = { part = p, raft = raft, health = H.Health, target = nil, lastBite = 0, underUntil = 0, returns = 0,
 		lastLunge = 0, n = 0, circleUntil = 0, circleAngle = 0, pauseUntil = 0, pauseState = "Hunt", stage = 1, combo = BossKit.Combo() }
 	hunters[raft] = h
+	local watchers = {}
+	for _, pl in crewOf(raft) do
+		if not seenIntro[pl] and pl:GetAttribute("InCutscene") == nil then
+			seenIntro[pl] = true
+			table.insert(watchers, pl)
+		end
+	end
+	if #watchers > 0 and Cutscenes.Length("Glowjaw") > 0 then
+		local pv = raft:GetPivot().Position
+		CutsceneService.Play(watchers, "Glowjaw", CFrame.new(pv.X, SURFACE, pv.Z))
+		h.underUntil = os.clock() + Cutscenes.Length("Glowjaw") + 1 -- stays under while they watch
+	end
 	return h
 end
 

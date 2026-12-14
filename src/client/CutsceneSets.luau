@@ -2385,7 +2385,7 @@ Sets.Kit = {
 	alive = alive, part = part, tween = tween, ground = ground, hideMe = hideMe, play = play, upOf = upOf, put = put,
 	actor = actor, townie = townie, hold = hold, sign = sign, after = after, S = S, SC = SC, mark = mark, seaY = seaY,
 	box = box, rig = rig, burst = burst, move = move, face = face, balloon = balloon, handOf = handOf, phone = phone,
-	phones = phones, car = car, carAt = carAt, town = town, cinema = cinema, splashAt = splashAt,
+	phones = phones, car = car, carAt = carAt, town = town, cinema = cinema, splashAt = splashAt, realActor = realActor, arc = arc,
 	WHITE = WHITE, GLASS = GLASS, BALLOONS = BALLOONS, SURFACE = SURFACE,
 }
 function Sets.Add(name: string, builder: (any) -> ())

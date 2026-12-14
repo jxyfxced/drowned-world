@@ -729,7 +729,7 @@ local function wake(t: Toot, by: Player)
 	t.health = t.maxHealth
 	t.model:SetAttribute("Health", t.health)
 	CutsceneService.PlayForCrew(by, C.IntroCutscene, CFrame.lookAt(t.centre, t.centre + t.face))
-	task.delay(1.4, function()
+	task.delay(C.RiseAt or 1.4, function()
 		if t.state ~= "Rise" or t.gone then
 			return
 		end
