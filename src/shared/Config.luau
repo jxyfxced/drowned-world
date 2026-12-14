@@ -262,6 +262,7 @@ local Config = {
 		{ Piece = "MetalWall", Item = "MetalWall", Icon = "🔩", Label = "Metal Wall" },
 		{ Piece = "Grill", Item = "Grill", Icon = "🔥", Label = "Grill" }, -- machines, crafted at the bench (MACHINES)
 		{ Piece = "CrabTrap", Item = "CrabTrap", Icon = "🦀", Label = "Crab Trap" },
+		{ Piece = "PrepBench", Item = "PrepBench", Icon = "🍽️", Label = "Table" }, -- food table by the pot (PREP_BENCH)
 		{ Piece = "Lookout", Item = "Lookout", Icon = "🗼", Label = "Tower" },
 		{ Piece = "Palisade", Item = "Palisade", Icon = "🛡️", Label = "Fence" }, -- tall log fence, edge floors (PALISADE)
 		{ Piece = "Gate", Item = "Gate", Icon = "🚪", Label = "Gate" },
@@ -305,6 +306,7 @@ local Config = {
 		-- Machines crafted at the bench and placed like the Rain Catcher (no build board by the fire, boss 2026-12-14).
 		Grill = { Machine = "Grill", MaxPerRaft = 2 },
 		CrabTrap = { Machine = "CrabTrap", MaxPerRaft = 3 },
+		PrepBench = { PrepBench = true, MaxPerRaft = 2 }, -- food table: the pot sets bowls on it (PREP_BENCH)
 		Lookout = { Height = 10, MaxPerRaft = 2 },
 		-- B-AI (brother B 2026-12-10: "more like 100 Days at Sea, with building"): a fort. Palisade = a tall fence of
 		-- sharpened logs on the water sides of an edge floor (can't jump it); Gate = the same with a walk-through gap in
@@ -771,6 +773,28 @@ local Config = {
 	POT_STIR_MAX_TURNS_PER_SECOND = 3, -- faster spinning than this counts as this
 	POT_STIR_REACH = 9, -- studs from the pot to keep stirring
 	POT_STIR_ANIM = "rbxassetid://99741967148552", -- lean in over the pot (Studio AI); the hand follows the ladle (IK)
+	-- Cooking pot look + food table (boss 2026-12-14: "a better cooking pot... you put the food on the table afterwards...
+	-- instead of it popping up on the floor... something like a bench. It needs to make sense"). Looks only; the cooking
+	-- rules above stay. The pot (SupplyBenchService) is a round iron cauldron on a tripod over a little log fire: embers
+	-- glow all the time, flames + bubbles + more steam while food is in it. The Food Table (FLOOR_ADDONS.PrepBench,
+	-- RaftService) is driftwood planks on two crates; when a stew is done, the bowls sit in a row on the nearest table
+	-- within Reach studs of the pot (a free spot each). No table near, or every spot taken: the bowls go on the floor by
+	-- the pot as before.
+	PREP_BENCH = {
+		Reach = 18, -- studs (flat) from the pot to the table's middle: the next floor over, also corner to corner
+		Height = 2.9, -- studs from the floor to the table top
+		Length = 11, -- along the table (fits one 12-stud floor); the +X end holds the cutting board. 4 bowls (2.04 wide) need >= 10.2
+		Depth = 2.6,
+		Spots = 4, -- bowls in a row on the top (POT_BOWLS_MAX)
+		SpotClear = 1.2, -- studs: a bowl already this close to a spot keeps it taken
+	},
+	POT_LOOK = {
+		Bubbles = 6, -- bubble pops a second on the stew while cooking (more while you stir)
+		EmberGlow = 0.6, -- light brightness of the embers when no food is in it (the flames are lit while cooking)
+		CookGlow = 2.2,
+		Soup = Color3.fromRGB(214, 128, 58), -- stew while cooking
+		Water = Color3.fromRGB(92, 120, 118), -- the pot when nothing is in it
+	},
 	HOOK_MAX_PULL_SECONDS = 6, -- give up (debris floats free) after this long
 
 	-- Saves (SaveService). Harbor save every ACT_LENGTH_DAYS of a crew's own day count; also on leave + autosave.
@@ -1041,7 +1065,7 @@ local Config = {
 		NailGun = "Tools", HarpoonGun = "Tools",
 		DeckPump = "Raft", FlareLauncher = "Raft", -- raft defenses (DECK_DEFENSE)
 		BigSack = "Gear", LifeJacket = "Gear", BarnacleArmor = "Gear",
-		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", MetalWall = "Raft", Stairs = "Raft", Grill = "Raft", CrabTrap = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft", UpperDeck = "Raft",
+		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", MetalWall = "Raft", Stairs = "Raft", Grill = "Raft", CrabTrap = "Raft", PrepBench = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft", UpperDeck = "Raft",
 		Flagpole = "Decor",
 		Torch = "Light", Lantern = "Light",
 		Flamingo = "Decor", PalmPot = "Decor", BeachChair = "Decor", Planter = "Decor", RainCatcher = "Raft",
@@ -1082,6 +1106,7 @@ local Config = {
 		{ Name = "RainCatcher", Tier = 1, Amount = 1, Cost = { Plastic = 4, Rope = 1 } }, -- water maker (MACHINES.RainCatcher)
 		{ Name = "Grill", Tier = 1, Amount = 1, Cost = { Scrap = 4, Plank = 3 } }, -- cooks fish (MACHINES.Grill), placed on a floor
 		{ Name = "CrabTrap", Tier = 2, Amount = 1, Cost = { Plank = 6, Rope = 2 } }, -- catches fish (MACHINES.CrabTrap)
+		{ Name = "PrepBench", Tier = 1, Amount = 1, Cost = { Plank = 4, Scrap = 1 } }, -- food table next to the pot (PREP_BENCH)
 		{ Name = "Dinghy", Tier = 2, Amount = 1, Cost = { Plank = 8, Plastic = 4, Scrap = 3 } }, -- a boat to drive (BoatService)
 		{ Name = "JetSki", Tier = 3, Amount = 1, Cost = { Plastic = 8, Scrap = 6, Rope = 1 } }, -- fast, 2 seats
 		{ Name = "Airboat", Tier = 4, Amount = 1, Cost = { Plank = 10, Scrap = 8, Plastic = 4, Rope = 2 } }, -- big fan, 4 seats
@@ -1113,6 +1138,7 @@ local Config = {
 		Stairs = "🪜 Walk up and build higher",
 		Grill = "🔥 Cook fish to eat",
 		CrabTrap = "🦀 Catches fish while you wait",
+		PrepBench = "🍲 Put it by the pot for food",
 		Palisade = "🛡️ Tall fence round your raft",
 		Gate = "🚪 A fence you can walk through",
 		Lookout = "🗼 Climb up, see far away",

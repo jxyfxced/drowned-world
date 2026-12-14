@@ -26,6 +26,7 @@ local BASE: { [string]: Info } = {
 	Stairs = { Icon = "🪜", Title = "Stairs" }, -- up one level (Config.RAFT_LEVELS)
 	Grill = { Icon = "🔥", Title = "Grill" }, -- placed on a floor (Config.FLOOR_ADDONS.Grill -> MachineService)
 	CrabTrap = { Icon = "🦀", Title = "Crab Trap" },
+	PrepBench = { Icon = "🍽️", Title = "Food Table" }, -- the pot sets cooked bowls on it (Config.PREP_BENCH)
 	Lookout = { Icon = "🗼", Title = "Tower" },
 	Palisade = { Icon = "🛡️", Title = "Log Fence" }, -- B-AI: FLOOR_ADDONS Palisade
 	Gate = { Icon = "🚪", Title = "Fence Gate" },
