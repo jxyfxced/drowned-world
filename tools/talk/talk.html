@@ -11,6 +11,11 @@
          display:flex; flex-direction:column; align-items:center; height:100vh; }
   #top { display:flex; flex-direction:column; align-items:center; padding:18px 12px 6px; }
   canvas { width:min(300px, 60vw); height:min(300px, 60vw); image-rendering:pixelated; cursor:pointer; }
+  /* big face mode (default): no chat text, the face fills the screen */
+  body:not(.showtext) #chat { display:none; }
+  body:not(.showtext) #top { flex:1; justify-content:center; }
+  body:not(.showtext) canvas { width:min(68vh, 92vw); height:min(68vh, 92vw); }
+  body:not(.showtext) #mood { font-size:22px; }
   #mood { color:var(--dim); font-size:15px; min-height:22px; margin-top:6px; text-align:center; max-width:90vw;
           white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #chat { flex:1; width:min(760px, 96vw); overflow-y:auto; padding:8px 4px; }
@@ -27,7 +32,7 @@
   #opts { display:flex; gap:14px; color:var(--dim); font-size:14px; align-items:center; }
   #opts label { cursor:pointer; }
   #opts button, #opts select { padding:6px 10px; font-size:14px; }
-  #opts select, #micsel { min-width:150px; padding:6px 10px; font:inherit; font-size:14px; border:0; border-radius:10px; background:var(--panel); color:var(--text); max-width:190px; }
+  #opts select, #micsel, #voicesel { min-width:150px; padding:6px 10px; font:inherit; font-size:14px; border:0; border-radius:10px; background:var(--panel); color:var(--text); max-width:190px; }
   #level { width:120px; height:8px; background:#11131c; border-radius:4px; position:relative; overflow:hidden; }
   #level i { position:absolute; left:0; top:0; bottom:0; background:#4cd964; width:0; }
   #level b { position:absolute; top:0; bottom:0; width:2px; background:#fff; }
@@ -47,9 +52,11 @@
 <body>
 <div id="top">
   <canvas id="face" width="32" height="32" title="Tap to talk"></canvas>
-  <div id="mood">Say "Claude" and talk, or type</div>
+  <div id="mood">Say "Claude", talk, then say "over"</div>
   <div id="opts">
     <label><input type="checkbox" id="speak" checked> Talk back</label>
+    <label><input type="checkbox" id="showtext"> Show text</label>
+    <select id="voicesel" title="My voice" hidden></select>
     <button id="stop" title="Stop what Claude is doing">Stop</button>
     <button id="new" title="Forget this chat and start fresh">New chat</button>
     <button id="redo" title="Set up your voice and code again">Voice setup</button>
@@ -82,6 +89,10 @@
   <button id="send">Send</button>
 </div>
 <script>
+// big face by default; the text chat only when he ticks "Show text"
+const showText = document.getElementById('showtext');
+showText.checked = localStorage.showtext === '1'; document.body.classList.toggle('showtext', showText.checked);
+showText.onchange = () => { localStorage.showtext = showText.checked ? '1' : '0'; document.body.classList.toggle('showtext', showText.checked); };
 // ---------- pixel face ----------
 const cv = document.getElementById('face'), g = cv.getContext('2d');
 const N = 32, C = 15.5, R = 14.6;
@@ -164,7 +175,7 @@ requestAnimationFrame(draw);
 // ---------- chat ----------
 const chat = document.getElementById('chat'), input = document.getElementById('text');
 const $ = id => document.getElementById(id);
-const IDLE_WORDS = 'Say "Claude" and talk, or type';
+const IDLE_WORDS = 'Say "Claude", talk, then say "over"';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function add(cls, text) {
   const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text;
@@ -175,13 +186,33 @@ async function post(path, body) {
   const r = await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {}) });
   const j = await r.json().catch(() => ({})); j.status = r.status; return j;
 }
+// instant "I heard you" so it feels like someone is listening; free browser voice, no paid speech
+// openers x tails = hundreds of mixes, and never the same line twice in a row
+const ACK_A = ['Got it', 'Okay', 'Mm-hm', 'Sure thing', 'Alright', 'Yep', 'Got you', 'Right', 'Ooh, okay', 'Oh nice', 'Hmm', 'Ah, I see', 'Roger that', 'Okie dokie', 'Copy that',
+  'Heard you', 'Yeah yeah', 'Oh, good one', 'Ha, okay', 'You got it', 'No problem', 'Sounds good', 'Aye aye', 'Oh, interesting', 'Say no more', 'Oh boy', 'Alrighty', 'Noted', 'Mhm, mhm', 'Ooh'];
+const ACK_B = ['one sec', 'give me a few seconds', 'thinking', 'just a moment', 'hang on', 'on it', 'let me think', 'working on it', 'let me check', 'gimme a sec',
+  'brain is spinning', 'let me look', 'cooking something up', 'hold that thought', 'two seconds', 'digging in', 'let me see', 'one moment', 'checking now', 'be right with you',
+  'firing up the brain', 'let me figure it out', 'hmm, let me see', 'just a tick', 'thinking cap on', 'looking into it', 'almost there', 'stay with me', 'loading thoughts', 'quick think'];
+let lastAck = '';
+function quickAck() {
+  if (!$('speak').checked || !('speechSynthesis' in window)) return;
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  let line; do { line = pick(ACK_A) + ', ' + pick(ACK_B) + '.'; } while (line === lastAck);
+  lastAck = line;
+  // same Ava voice as the answers (free edge-tts); browser voice only if Ava fails
+  speaking = true; stopRec();   // don't let the mic hear its own "got it" and mix it into his words
+  const end = () => { speaking = false; ensureRec(); };
+  speakAva(line, null, end).then(ok => { if (ok) return;
+    const u = new SpeechSynthesisUtterance(line); pickVoice(u); u.onend = u.onerror = end; speechSynthesis.speak(u); });
+}
 async function send(text, who) {
   text = (text || '').trim(); if (!text) return false;
   if (busy) { add('sys', 'Still working on the last one. Say "Claude, stop" or press Stop.'); return false; }
-  speechSynthesis.cancel();
+  stopTalking();
   const r = await post('/send', { text, who: who || 'typed' });
   if (r.status === 423) { lock(text, who || 'typed'); return false; }
   if (r.error) { add('sys', r.error === 'busy' ? 'Still busy.' : r.error); return false; }
+  quickAck();
   if (locked) { locked = false; pending = null; document.body.classList.remove('locked'); }
   busy = true; setMood('thinking', 'Thinking...');
   return true;
@@ -204,22 +235,31 @@ $('codego').onclick = async () => {
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('codego').onclick(); });
 input.addEventListener('keydown', e => { if (e.key === 'Enter') { send(input.value); input.value = ''; } });
 $('send').onclick = () => { send(input.value); input.value = ''; };
-$('stop').onclick = () => { post('/stop'); speechSynthesis.cancel(); };
+$('stop').onclick = () => { post('/stop'); stopTalking(); };
 $('new').onclick = async () => { const r = await post('/new'); if (r.error) add('sys', 'Wait until it finishes, or press Stop.'); };
 
+let firstPoll = true;
 async function poll() {
   try {
     const r = await (await fetch('/events?since=' + seen)).json();
-    for (const ev of r.events) {
-      seen = ev.n + 1;
+    let evs = r.events, quiet = false;
+    if (firstPoll) {   // after a reload: show only the last talk, read nothing aloud
+      firstPoll = false; quiet = true;
+      const lastYou = evs.map(e => e.kind).lastIndexOf('you');
+      if (evs.length) seen = evs[evs.length - 1].n + 1;
+      evs = lastYou >= 0 ? evs.slice(lastYou).filter(e => e.kind === 'you' || e.kind === 'reply') : [];
+    }
+    for (const ev of evs) {
+      seen = Math.max(seen, ev.n + 1);
       if (ev.kind === 'you') add('you', (ev.guest ? '(guest) ' : '') + ev.text);
       else if (ev.kind === 'tool') setMood('working', ev.text);
       else if (ev.kind === 'note') setMood('thinking', ev.text);
-      else if (ev.kind === 'reply') { add('cl', ev.text); say(ev.text); }
+      else if (ev.kind === 'reply') { add('cl', ev.text); if (!quiet) say(ev.text); }
       else if (ev.kind === 'error') { add('sys', ev.text); setMood('oops', 'Uh oh'); }
       else if (ev.kind === 'stopped') { add('sys', 'Stopped.'); setMood('idle', 'Stopped'); }
       else if (ev.kind === 'new') { chat.innerHTML = ''; add('sys', 'New chat.'); setMood('happy', 'Fresh start!'); setTimeout(() => setMood('idle', IDLE_WORDS), 1500); }
     }
+    if (r.boot) { if (window.bootId && r.boot !== window.bootId) return location.reload(); window.bootId = r.boot; }
     busy = r.busy;
     const m = r.money;
     if (m) $('money').textContent = 'API money: $' + m.spent.toFixed(2) + ' spent · about $' + m.left.toFixed(2) + ' left'
@@ -235,16 +275,49 @@ poll();
 let speaking = false;
 function pickVoice(u) {
   const vs = speechSynthesis.getVoices();
-  const v = vs.find(v => /en(-|_)US/i.test(v.lang) && /natural|aria|jenny|google/i.test(v.name)) || vs.find(v => /^en/i.test(v.lang));
+  // most human girl voices first (Edge has the "Natural" ones), then any girl voice, then any English one
+  const prefer = [/ava.*natural/i, /emma.*natural/i, /jenny.*natural/i, /aria.*natural/i, /michelle.*natural/i, /natural.*(female|woman)/i,
+                  /google us english/i, /samantha/i, /zira/i];
+  const en = vs.filter(v => /^en/i.test(v.lang));
+  let v = en.find(x => x.name === localStorage.voiceName) || null;   // his pick in the voice list wins
+  if (!v) for (const re of prefer) { v = en.find(x => re.test(x.name)); if (v) break; }
+  v = v || en.find(x => /natural/i.test(x.name)) || en[0];
   if (v) u.voice = v;
-  u.rate = 1.05;
+  u.rate = 1.0; u.pitch = 1.05;
 }
+// voice list: girl / natural voices first; voices load late, so fill it when they arrive
+const voiceSel = document.getElementById('voicesel');
+function fillVoices() {
+  const en = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  if (!en.length) return;
+  const u = {}; pickVoice(u); const cur = u.voice ? u.voice.name : '';
+  en.sort((a, b) => (/natural/i.test(b.name) - /natural/i.test(a.name)));
+  voiceSel.innerHTML = '';
+  for (const v of en) { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name.replace(/^Microsoft /, '').replace(/ - English.*$/, '').replace(/ Online \(Natural\)/, ' (natural)'); o.selected = v.name === cur; voiceSel.appendChild(o); }
+}
+voiceSel.onchange = () => { localStorage.voiceName = voiceSel.value; speechSynthesis.cancel(); sayShort('Hi! This is my new voice.'); };
+if ('speechSynthesis' in window) { speechSynthesis.onvoiceschanged = fillVoices; fillVoices(); }
+// Ava's voice comes from the talk server (works in Chrome too); the browser voice is only the backup
+let avaAudio = null;
+async function speakAva(text, onstart, onend) {
+  try {
+    const r = await fetch('/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+    if (!r.ok) return false;
+    const url = URL.createObjectURL(await r.blob());
+    if (avaAudio) avaAudio.pause();
+    const a = avaAudio = new Audio(url);
+    a.onplay = onstart || null;
+    a.onended = a.onerror = a.onpause = () => { URL.revokeObjectURL(url); if (avaAudio === a) avaAudio = null; onend(); };
+    await a.play(); return true;
+  } catch (e) { return false; }
+}
+function stopTalking() { speechSynthesis.cancel(); if (avaAudio) avaAudio.pause(); }
 function sayShort(text) {
   if (!$('speak').checked || !('speechSynthesis' in window)) return;
-  const u = new SpeechSynthesisUtterance(text); pickVoice(u);
   speaking = true; stopRec();
-  u.onend = u.onerror = () => { speaking = false; ensureRec(); };
-  speechSynthesis.speak(u);
+  const end = () => { speaking = false; ensureRec(); };
+  speakAva(text, null, end).then(ok => { if (ok) return;
+    const u = new SpeechSynthesisUtterance(text); pickVoice(u); u.onend = u.onerror = end; speechSynthesis.speak(u); });
 }
 function say(text) {
   const done = () => {
@@ -253,15 +326,17 @@ function say(text) {
     setTimeout(() => { if (mood === 'happy') setMood('idle', IDLE_WORDS); ensureRec(); }, 1600);
   };
   if (!$('speak').checked || !('speechSynthesis' in window)) return done();
-  const u = new SpeechSynthesisUtterance(text.replace(/[`*_#>]/g, '').slice(0, 1200)); pickVoice(u);
+  const clean = text.replace(/[`*_#>]/g, '').slice(0, 1200);
   speaking = true; stopRec();   // don't let it hear itself
+  const flapA = setInterval(() => { if (!avaAudio) return clearInterval(flapA); talkLevel = Math.max(talkLevel, Math.random() * 3); }, 140);
+  speakAva(clean, () => setMood('talking', ''), done).then(ok => { if (ok) return; clearInterval(flapA);
+  const u = new SpeechSynthesisUtterance(clean); pickVoice(u);
   u.onstart = () => setMood('talking', '');
   u.onboundary = () => { talkLevel = 2 + Math.random() * 1.5; };
   u.onend = done; u.onerror = done;
   const flap = setInterval(() => { if (mood !== 'talking') return clearInterval(flap); talkLevel = Math.max(talkLevel, Math.random() * 3); }, 140);
-  speechSynthesis.speak(u);
+  speechSynthesis.speak(u); });
 }
-speechSynthesis.onvoiceschanged = () => {};
 
 // ---------- the mic (USB condenser), loudness gate, voice print ----------
 // Every ~43 ms of mic sound becomes a frame: loudness, the shape of the sound (20 bands) and the pitch.
@@ -271,7 +346,7 @@ let ac = null, stream = null, src = null, node = null, workletReady = false, fra
 let gate = { base: -45, noise: -70 }, gateDb = -45;
 const micSel = $('micsel'), reach = $('reach'), always = $('always'), mic = $('mic');
 reach.value = localStorage.reach || '6'; always.checked = localStorage.always !== '0';
-function applyGate() { gateDb = Math.max(gate.noise + 4, gate.base - Number(reach.value)); $('level').querySelector('b').style.left = ((gateDb + 80) / 70 * 100) + '%'; }
+function applyGate() { gateDb = Math.max(gate.noise + 1, gate.base - 10 - Number(reach.value)); $('level').querySelector('b').style.left = ((gateDb + 80) / 70 * 100) + '%'; }
 reach.onchange = () => { localStorage.reach = reach.value; applyGate(); };
 always.onchange = () => { localStorage.always = always.checked ? '1' : '0'; if (always.checked) ensureRec(); else stopRec(); };
 
@@ -328,7 +403,7 @@ function utter(t0, t1) {
 
 async function startMic() {
   if (stream) stream.getTracks().forEach(t => t.stop());
-  const cons = { echoCancellation: true, noiseSuppression: true, autoGainControl: false };
+  const cons = { echoCancellation: true, noiseSuppression: false, autoGainControl: false };
   if (localStorage.micId) cons.deviceId = { exact: localStorage.micId };
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: cons }); }
   catch (e) {
@@ -384,7 +459,7 @@ function buildPrint(p) {
   // how far his own lines are from the rest of his lines sets how strict the check is
   const loo = vp.samples.map((x, i) => sc(x, st(vp.samples.filter((_, j) => j !== i))));
   vp.stats = st(vp.samples); vp.score = x => sc(x, vp.stats);
-  vp.thr = Math.max(3, 1.8 * Math.max(...loo));
+  vp.thr = Math.max(3.5, 2.2 * Math.max(...loo));   // looser: the mic filter changed
 }
 async function learn(v) {
   const s = vp.samples.slice(); s.push(v);
@@ -395,7 +470,7 @@ async function learn(v) {
 
 // ---------- voice in: say "Claude" first ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const WAKE = /^\s*(?:(?:hey|hi|ok|okay|yo)[\s,]+)?(?:claude|claud|clawed|clod|cloud|clyde|klaud)\b[\s,.!?:-]*/i;
+const WAKE = /(?:^|\b)(?:(?:hey|hi|ok|okay|yo)[\s,]+)?(?:claude|claudia|claud|clawed|clawd|clod|clot|cloud|clouds|clyde|klaud|klaus)\b[\s,.!?:-]*/i;
 let rec = null, armedUntil = 0, winStart = 0, lastFinalT = 0, recFails = 0;
 function wantRec() { return SR && !speaking && !setupOpen && (always.checked || performance.now() < armedUntil); }
 function stopRec() { if (rec) { const r = rec; rec = null; r.onend = null; r.abort(); } }
@@ -406,6 +481,7 @@ function ensureRec() {
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const txt = e.results[i][0].transcript.trim();
       if (e.results[i].isFinal) heard(txt);
+      else if (pend) { hold(); setMood('listening', (pend.text + ' ' + txt).slice(-120)); }   // still talking: wait
       else if (WAKE.test(txt) || performance.now() < armedUntil) setMood('listening', txt);
     }
     recFails = 0;
@@ -431,21 +507,37 @@ setInterval(() => {
     if (!always.checked) stopRec();
   }
 }, 400);
+// long talk: keep collecting until he pauses PAUSE_MS, then send it all at once
+const PAUSE_MS = 2000;   // hands-free: a long quiet sends it; saying "over" sends it right away
+const END = /[\s,.]*\b(?:over|over and out|send it|that's all|that is all|go ahead)[\s.!?]*$/i;
+function sendNow() { if (!pend) return; const p = pend; clearTimeout(p.timer); pend = null; tapTalk = false; armedUntil = 0; mic.classList.remove('on');
+  const t = p.text.replace(END, '').trim(); if (t) command(t, p.from, performance.now()); else setMood('idle', IDLE_WORDS); }
+let pend = null;
+let tapTalk = false;   // tap the face: talk as long as you like, tap again to send
+// sounds unfinished (very short, or ends on "and", "I", "the", "like"...): wait longer so he can finish
+const MIDWAY = /\b(?:i|i'm|and|but|so|or|the|a|an|to|of|for|with|like|because|if|that|then|my|you|we|it|is|was|um|uh|just|can|want|need|do|at|in|on)\s*[,]?\s*$/i;
+const MIDWAY_MS = 5000;
+function hold() { if (tapTalk) return; clearTimeout(pend.timer);
+  const t = pend.text.trim(); const wait = (t.split(/\s+/).length < 3 || MIDWAY.test(t)) ? MIDWAY_MS : PAUSE_MS;
+  pend.timer = setTimeout(() => { const p = pend; pend = null; command(p.text, p.from, performance.now()); }, wait); }
 function heard(txt) {
   const now = performance.now(), armed = now < armedUntil;
+  if (pend) { if (txt) pend.text += ' ' + txt; lastFinalT = now; if (END.test(pend.text)) return sendNow(); setMood('listening', pend.text.slice(-120)); hold(); return; }
   const from = armed ? winStart : Math.max(lastFinalT, now - 12000);
   lastFinalT = now;
-  const m = txt.match(WAKE);
+  const m = txt.match(WAKE);   // "Claude" anywhere in the sentence; take what follows
   let cmd;
-  if (m) cmd = txt.slice(m[0].length).trim();
+  if (m) cmd = txt.slice(m.index + m[0].length).trim();
   else if (armed) cmd = txt;
   else return;                       // not for me: no "Claude" first
-  if (!cmd) { armedUntil = now + 8000; winStart = from; mic.classList.add('on'); setMood('listening', 'Yes?'); return; }
+  if (!cmd) { armedUntil = now + 15000; winStart = from; mic.classList.add('on'); setMood('listening', 'Yes?'); return; }
   armedUntil = 0; mic.classList.remove('on');
-  command(cmd, from, now);
+  pend = { text: cmd, from, timer: 0 };
+  if (END.test(cmd) || (/^(stop|cancel|never ?mind)\b/i.test(cmd) && busy)) return sendNow();
+  setMood('listening', cmd); hold();
 }
 async function command(cmd, from, to) {
-  if (/^(stop|cancel|never ?mind)\b/i.test(cmd) && busy) { post('/stop'); speechSynthesis.cancel(); return; }
+  if (/^(stop|cancel|never ?mind)\b/i.test(cmd) && busy) { post('/stop'); stopTalking(); return; }
   const v = utter(from - 500, to);
   if (!v) { setMood('idle', 'Too far or too quiet. Come closer.'); return; }   // not so sensitive
   if (!vp.ready) { send(cmd, 'typed'); return; }
@@ -455,7 +547,22 @@ async function command(cmd, from, to) {
   const ok = await send(cmd, boss ? 'boss' : 'other');
   if (ok && boss && sc < vp.thr * 0.6) learn(v);   // clearly him: remember this one too
 }
-mic.onclick = cv.onclick = () => { wake(); if (performance.now() < armedUntil) { armedUntil = 1; } else arm(10000); };
+function startTap() {
+  if (pend) clearTimeout(pend.timer);
+  const now = performance.now();
+  tapTalk = true; pend = { text: pend ? pend.text : '', from: pend ? pend.from : now, timer: 0 };
+  arm(3600e3); setMood('listening', 'Talk as long as you want. Tap me to send.');
+}
+function finishTap() {
+  tapTalk = false; mic.classList.remove('on'); setMood('thinking', 'Got it...');
+  const p = pend;
+  setTimeout(() => {   // let the last words arrive
+    if (pend !== p) return;
+    clearTimeout(p.timer); pend = null; armedUntil = 0;
+    if (p.text.trim()) command(p.text.trim(), p.from, performance.now()); else setMood('idle', IDLE_WORDS);
+  }, 1500);
+}
+mic.onclick = cv.onclick = () => { wake(); if (tapTalk) finishTap(); else startTap(); };
 document.addEventListener('keydown', e => { if (e.code === 'Space' && !['text', 'code', 'c1', 'c0'].includes(document.activeElement.id)) { e.preventDefault(); mic.onclick(); } });
 
 // ---------- first-time set-up: code + 5 lines in his voice ----------

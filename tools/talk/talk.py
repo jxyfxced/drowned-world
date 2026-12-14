@@ -4,7 +4,7 @@
 # Each message goes to the same Claude Code agent as run-agent.py (this repo, same tools),
 # and the conversation carries on between messages until you press "New chat".
 # Runs on the boss's API credit: every message has a spend cap (MAX_PER_MESSAGE).
-import asyncio, json, os, sys, threading, time, hashlib, secrets
+import asyncio, json, os, re, sys, threading, time, hashlib, secrets
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from claude_agent_sdk import query, ClaudeAgentOptions, AssistantMessage, TextBlock, ResultMessage
 try:
@@ -18,6 +18,7 @@ VOICE_FILE = os.path.join(HERE, "voice.json")   # code hash + the boss's voice p
 sys.path.insert(0, os.path.join(REPO, "tools"))
 from apispend import Meter, money
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8766
+BOOT = secrets.token_hex(4)   # changes on every restart; the page reloads itself when it sees a new one
 MAX_PER_MESSAGE = 5.00   # dollars; one message never spends more than this
 
 VOICE_RULES = """
@@ -25,7 +26,8 @@ You are talking with the boss through a voice page with a yellow pixel face (too
 Your last message in each turn is read aloud, so end every turn with a short plain-words answer:
 1-3 sentences, no file names, no code, no lists, no markdown. Do the work he asks with your tools first.
 He is on paid API credit: read only what you need, no screenshots or play tests unless truly needed.
-Follow CLAUDE.md and docs/handover.md rules (never push main, never publish, never buy anything).
+Rules: never buy anything. Publish (and push main for it) only when the boss asks for it on this page. Do not read CLAUDE.md, docs/handover.md or other big docs
+unless he asks; read only the exact lines a task needs.
 """
 
 state = {"lock": threading.Lock(), "events": [], "busy": False, "session": None, "task": None, "spent": 0.0}
@@ -38,6 +40,7 @@ def emit(kind, **kw):
         state["events"].append(ev)
 
 # ---------- who is talking: the boss's voice print + an access code for anyone else ----------
+DANGER = re.compile(r"\b(delete|deleting|remove all|wipe|erase|destroy|reset|get rid of|publish|buy|purchase|push (to )?main|force push)\b", re.I)
 UNLOCK_FOR = 10 * 60      # a right code lets a guest talk for 10 minutes
 TYPED_TRUST = 30 * 60     # typing works without the code for 30 min after the boss's voice was heard
 guard = {"unlocked_until": 0.0, "boss_seen": 0.0, "fails": 0, "fail_until": 0.0}
@@ -86,7 +89,7 @@ async def ask(text):
         effort="medium",
         max_budget_usd=MAX_PER_MESSAGE,
         system_prompt={"type": "preset", "preset": "claude_code", "append": VOICE_RULES},
-        setting_sources=["user", "project", "local"],
+        setting_sources=["local"],   # no CLAUDE.md / memory loaded every turn: saves credits
         resume=state["session"],
     )
     last, cost = "", 0.0
@@ -143,7 +146,7 @@ class H(BaseHTTPRequestHandler):
             v = load_voice()
             return self.send(200, {"events": evs, "busy": state["busy"], "spent": round(state["spent"], 2),
                                    "money": money(), "setup": bool(v.get("code_hash")),
-                                   "unlocked": time.time() < guard["unlocked_until"]})
+                                   "unlocked": time.time() < guard["unlocked_until"], "boot": BOOT})
         if self.path == "/voice":
             v = load_voice()
             return self.send(200, {"setup": bool(v.get("code_hash")), "print": v.get("print"), "gate": v.get("gate")})
@@ -159,12 +162,32 @@ class H(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n) or b"{}")
         except Exception:
             body = {}
+        if self.path == "/tts":
+            # Ava (Microsoft natural voice) in any browser, via edge-tts; free, no API credit
+            words = str(body.get("text", "")).strip()[:1500]
+            if not words:
+                return self.send(400, {"error": "empty"})
+            try:
+                import edge_tts
+                async def make():
+                    out = b""
+                    async for c in edge_tts.Communicate(words, "en-US-AvaNeural").stream():
+                        if c["type"] == "audio":
+                            out += c["data"]
+                    return out
+                return self.send(200, asyncio.run(make()), "audio/mpeg")
+            except Exception as e:
+                return self.send(500, {"error": str(e)[:200]})
         if self.path == "/send":
             text = str(body.get("text", "")).strip()[:4000]
             if not text:
                 return self.send(400, {"error": "empty"})
             who = str(body.get("who", "typed"))
             if not allowed(who):
+                emit("locked", text=text)
+                return self.send(423, {"error": "code"})
+            # big or risky asks (delete, wipe, publish, buy...) always need the code, even in the boss's voice
+            if DANGER.search(text) and time.time() > guard.get("danger_ok_until", 0.0) and load_voice().get("code_hash"):
                 emit("locked", text=text)
                 return self.send(423, {"error": "code"})
             if state["busy"]:
@@ -190,7 +213,7 @@ class H(BaseHTTPRequestHandler):
             if now < guard["fail_until"]:
                 return self.send(429, {"error": "wait", "secs": int(guard["fail_until"] - now)})
             if code_ok(body.get("code", "")):
-                guard.update(unlocked_until=now + UNLOCK_FOR, fails=0)
+                guard.update(unlocked_until=now + UNLOCK_FOR, fails=0, danger_ok_until=now + 120)
                 emit("unlocked", text="Code OK.")
                 return self.send(200, {"ok": True})
             guard["fails"] += 1
