@@ -143,7 +143,7 @@ def builders():
 @ttl(3)
 def git(*args):
     try:
-        return subprocess.run(["git", "-C", REPO, *args], capture_output=True, text=True, timeout=10).stdout
+        return subprocess.run(["git", "-C", REPO, *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10).stdout or ""
     except Exception:
         return ""
 
