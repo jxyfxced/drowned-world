@@ -90,6 +90,12 @@ local function meshOf(name: string): MeshPart?
 	if ok and mp then
 		if typeof(def.Texture) == "string" then
 			mp.TextureID = def.Texture
+			if typeof(def.NormalMap) == "string" then -- guns2: baked colour + normal (a/guns-2)
+				local sa = Instance.new("SurfaceAppearance")
+				sa.ColorMap = def.Texture
+				sa.NormalMap = def.NormalMap
+				sa.Parent = mp
+			end
 		end
 		meshCache[name] = mp
 		return mp

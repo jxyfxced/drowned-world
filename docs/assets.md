@@ -621,3 +621,4 @@ Wired: Config.BLENDER_MODELS.<Name>, src/shared/Looks/<Name>.model.json, Config.
 | BigSack | 109594240714536 | 90979865208271 | Config.TOOL_MODELS / ToolLookService |
 | LifeJacket | 131802348248637 | 97419051008945 | Config.TOOL_MODELS / ToolLookService |
 | BarnacleArmor | 125934608577407 | 92228006427048 | Config.TOOL_MODELS / ToolLookService |
+| 2026-12-14 | Pistol / PumpShotgun / ScopedRifle / AlienBlaster (FBX + Color + Normal 1024, face PNGs) | not uploaded | own (Blender, art/blender/scripts/real/guns2.py -> SunnyBayUploads/guns2) | GUNS.List Model/Texture/NormalMap/FaceImages once uploaded; parts fallback (GunLook) in use |

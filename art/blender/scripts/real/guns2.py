@@ -117,6 +117,9 @@ def finish(name, tris):
     lo = rlib.join(lo_src, name)
     rlib.decimate(lo, tris)
     hi = rlib.join(base + detail, name + "_Hi")
+    for o in (lo, hi):  # origin = the world origin = the grip (join keeps the first part's origin)
+        rlib.select_only(o)
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     rlib.select_only(lo)
     bpy.ops.object.shade_smooth()
     try:
@@ -362,7 +365,7 @@ if PREVIEW:
         bs.inputs["Roughness"].default_value = 0.5
         lo.data.materials.clear()
         lo.data.materials.append(m2)
-    spots = {"Pistol": (-4.6, 0, 0.3), "PumpShotgun": (-1.8, 0, 0.0), "ScopedRifle": (1.6, 0, 0.0), "AlienBlaster": (4.6, 0, 0.2)}
+    spots = {"Pistol": (-6.9, 0, 0.2), "PumpShotgun": (-2.2, 0, 0.0), "ScopedRifle": (4.0, 0, 0.0), "AlienBlaster": (7.6, 0, 0.1)}
     for lo in LOWS:
         lo.location = spots[lo.name]
         lo.rotation_euler = (0, 0, D(-90) if lo.name != "AlienBlaster" else D(-140))  # side-on (blaster shows its face)
@@ -405,8 +408,8 @@ if PREVIEW:
     flm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.62, 0.5, 0.32, 1)
     floor.data.materials.append(flm)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
-    cam.data.lens = 40
-    cam.location = (0, -11, 3.0)
+    cam.data.lens = 30
+    cam.location = (0.2, -13.5, 3.4)
     cam.rotation_euler = (D(78), 0, 0)
     scn.collection.objects.link(cam)
     scn.camera = cam

@@ -6106,19 +6106,20 @@ local Config = {
 			-- hold right mouse / L2 / the 🎯 button to look down the scope (Scope below).
 			{ Name = "Pistol", Title = "Pistol", Icon = "🔫", Power = 1.6, Push = 1, Range = 60, Cooldown = 0.45, ShotsPerScrap = 4,
 				Speed = 260, Sound = "GunNail", Color = Color3.fromRGB(255, 225, 120), Kick = 0.25,
-				Model = nil, Texture = nil },
+				Model = nil, Texture = nil, MeshOffset = Vector3.new(0, 0.104, -0.402) }, -- guns2/Pistol.fbx once uploaded
 			{ Name = "PumpShotgun", Title = "Shotgun", Icon = "🧨", Power = 3.2, Push = 8, Range = 20, Cooldown = 1.1, ShotsPerScrap = 2,
 				Speed = 200, Pellets = 6, SpreadDegrees = 7, KnockOff = true, Sound = "GunPipe", Color = Color3.fromRGB(255, 170, 70),
-				Kick = 0.8, Model = nil, Texture = nil },
+				Kick = 0.8, Model = nil, Texture = nil, MeshOffset = Vector3.new(0.03, 0.195, -0.909) }, -- guns2/PumpShotgun.fbx
 			{ Name = "ScopedRifle", Title = "Rifle", Icon = "🎯", Power = 4.5, Push = 3, Range = 120, Cooldown = 1.6, ShotsPerScrap = 2,
 				Speed = 420, Scoped = true, Sound = "GunHarpoon", Color = Color3.fromRGB(255, 245, 200), Kick = 0.6,
-				Model = nil, Texture = nil },
+				Model = nil, Texture = nil, MeshOffset = Vector3.new(-0.089, 0.442, -1.234) }, -- guns2/ScopedRifle.fbx
 			-- The Alien Blaster (found only at a saucer crash site, AFTERMATH.Crash.Blaster): alive, no Scrap. Each shot
 			-- adds 1 heat; at Overheat.Shots it is too hot (panicked face, steam) for Overheat.CoolSeconds; heat drops
 			-- by itself while you don't shoot. Faces: AlienBlasterFace.client.
 			{ Name = "AlienBlaster", Title = "Alien Blaster", Icon = "👽", Power = 2.2, Push = 2, Range = 70, Cooldown = 0.22, ShotsPerScrap = 0,
 				NoAmmo = true, Speed = 240, Sound = "GunNail", Color = Color3.fromRGB(90, 255, 170), Kick = 0.2,
-				Model = nil, Texture = nil },
+				Model = nil, Texture = nil, MeshOffset = Vector3.new(0, 0.529, -0.691), -- guns2/AlienBlaster.fbx
+				FaceImages = nil }, -- { Idle, Mad, Panic, Blink, Yawn } = rbxassetid strings of guns2/AlienBlaster_Face_*.png
 		},
 		Overheat = { Shots = 12, CoolSeconds = 3, CoolPerSecond = 4 }, -- Alien Blaster: shots to overheat; heat lost per second resting
 		-- Scoped Rifle zoom (Gun.client), like the binoculars (BINO): field of view while scoped, blend time, mouse slowed
