@@ -9,6 +9,57 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 INBOX, OUTBOX = os.path.join(HERE, "inbox.jsonl"), os.path.join(HERE, "outbox.jsonl")
 
 
+REPO = os.path.dirname(os.path.dirname(HERE))
+NOTES = os.path.join(REPO, "tools", "dashboard", "notes.json")
+PROJ = os.path.expanduser("~/.claude/projects/C--drowned-world")
+
+
+def _notes():
+    try:
+        return json.load(open(NOTES, encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def quick(k):
+    """Instant answers from files on this PC. No AI."""
+    import glob
+    if k == "usage":
+        return "Usage: " + _notes().get("usage", "unknown")
+    if k == "status":
+        stopped, busy = set(_notes().get("stopped", [])), []
+        for m in glob.glob(os.path.join(PROJ, "*", "subagents", "agent-*.meta.json")):
+            try:
+                d = json.load(open(m, encoding="utf-8"))
+            except Exception:
+                continue
+            jl = m.replace(".meta.json", ".jsonl")
+            fresh = os.path.exists(jl) and time.time() - os.path.getmtime(jl) < 900
+            if not d.get("finished") and fresh and d.get("name") not in stopped:
+                busy.append(d.get("name") or "a builder")
+        return ("Working now: " + ", ".join(busy) + ".") if busy else "Nobody is working right now."
+    if k == "guns":
+        p = os.path.join(REPO, "art", "blender", "scripts", "real", "GUNS2_RESUME.md")
+        try:
+            lines = [l.strip("-* \n") for l in open(p, encoding="utf-8") if l.strip()]
+            return "Guns: " + lines[-1][:220]
+        except Exception:
+            return "No guns notes yet."
+    if k == "left":
+        try:
+            s = open(os.path.join(REPO, "docs", "handover.md"), encoding="utf-8").read()
+            part = s.split("**In progress:**", 1)[1].split("**Flow rule", 1)[0]
+            items = [l.strip("- ").split(":")[0] for l in part.splitlines() if l.startswith("- ")]
+            return "Still to do: " + "; ".join(items)[:300]
+        except Exception:
+            return "I can't read the to-do list."
+    if k == "stop":
+        with open(INBOX, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"id": int(time.time() * 1000), "text": "STOP / PAUSE all work (boss said it to Bloop)", "at": time.strftime("%H:%M:%S")}) + "\n")
+        return "Okay. I passed stop to Claude."
+    return ""
+
+
 class H(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=HERE, **k)
@@ -47,6 +98,8 @@ class H(SimpleHTTPRequestHandler):
                     if r.get("id") == qid:
                         return self._json(r)
             return self._json({})
+        if u.path == "/quick":
+            return self._json({"text": quick(parse_qs(u.query).get("k", [""])[0])})
         if u.path.endswith((".jsonl", ".py")):
             return self.send_error(404)
         return super().do_GET()

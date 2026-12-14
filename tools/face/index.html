@@ -36,6 +36,7 @@ svg{width:min(80vw,80vh);height:min(80vw,80vh);filter:drop-shadow(0 30px 40px #0
  <path id="brR" stroke="#145e57" stroke-width="10" stroke-linecap="round" fill="none"/>
  <path id="mouth" fill="#5a1630" stroke="#145e57" stroke-width="6"/>
 </g></svg></div>
+<div style="position:absolute;top:70px;left:0;right:0;text-align:center;opacity:.75;font-size:15px">Instant: usage · status · what's left · guns · stop — anything else goes to Claude</div>
 <div id="bar"><input id="txt" placeholder="…or type here"><button id="mic">🎤</button></div>
 <script>
 // Bloop: a reacting face for the boss. Moods: idle, happy, think, talk, surprised, sad.
@@ -73,7 +74,10 @@ function reply(q){q=q.toLowerCase();
  if(/game|gun|boss|build/.test(q))return'The builders are on it. Check the camera dashboard!';
  return'I heard: '+q+'. My brain is not plugged in yet.'}
 // Real replies: the question goes to the Claude session through the local server; the stub answers only if nobody replies in 4 min.
-async function ask(q){if(!q)return;$('#say').textContent='“'+q+'” …thinking';setMood('think');
+const QUICK=[['usage',/usage|percent|limit/],['status',/status|working|who.*(busy|working)|builders?/],['left',/what'?s left|to ?do|left/],['guns',/guns?|blaster/],['stop',/^(stop|pause|hold)\b/]];
+async function ask(q){if(!q)return;const ql=q.toLowerCase();
+ for(const[k,re]of QUICK)if(re.test(ql)){try{const a=await fetch('/quick?k='+k).then(r=>r.json());if(a.text){$('#say').textContent='“'+q+'”';speak(a.text);return}}catch(e){}}
+ $('#say').textContent='“'+q+'” …thinking';setMood('think');
  try{const r=await fetch('/ask',{method:'POST',body:JSON.stringify({text:q})}).then(r=>r.json());
   const end=Date.now()+240000;
   while(Date.now()<end){await new Promise(z=>setTimeout(z,2500));setMood('think');
