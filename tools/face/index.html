@@ -128,6 +128,29 @@ const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'#version 300
 gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 const lp=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
 const U={};['R','t','hue','en','sp','amp','fl','lis','mu','mic','sc','sl'].forEach(k=>U[k]=gl.getUniformLocation(pr,k));
+
+// Particle cloud: thousands of glowing points on a breathing, swirling sphere (drawn as GL points, cheap on the GPU)
+const PN=16000;const PVS=`#version 300 es
+uniform vec2 R;uniform float t,en,amp,mic,lis,hue,mu,sl,dpr,tint;out vec3 col;out float al;
+float h(float n){return fract(sin(n)*43758.5453);}
+void main(){float i=float(gl_VertexID),N=${PN}.;float y=1.-2.*(i+.5)/N,rr=sqrt(1.-y*y),ph=i*2.39996323;vec3 p=vec3(cos(ph)*rr,y,sin(ph)*rr);
+ float s=h(i*1.7),s2=h(i*3.1);vec3 q=p*2.2+vec3(0.,t*.22,0.);
+ vec3 d=vec3(sin(q.y*2.1+t*.7+q.z),sin(q.z*1.9-t*.6+q.x),sin(q.x*2.3+t*.5+q.y));
+ float rad=.40+.035*sin(t*1.1)+.05*en+(.05+.2*mic)*d.x*(.5+.5*s)+(s2-.5)*.07*(1.-lis*.6)+amp*.06*sin(i*.7+t*20.);
+ p=normalize(p+d*(.07+.14*mic))*rad;float a=t*.16,b=.35+.12*sin(t*.21);
+ p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;p.yz=mat2(cos(b),-sin(b),sin(b),cos(b))*p.yz;
+ float z=p.z+2.4;vec2 sp=p.xy*2.4/z;float m=min(R.x,R.y);gl_Position=vec4(sp*vec2(m/R.x,m/R.y)*1.05,0,1);
+ gl_PointSize=(1.6+2.6*s*s)*(2.4/z)*dpr*(1.+mic*.6);
+ vec3 base=mix(vec3(.45,.68,1.),vec3(.95,.97,1.),s*s2);vec3 hive=mix(vec3(.35,1.,.55),vec3(.75,.35,1.),s2);
+ col=mix(base,hive,tint);al=(.3+.7*clamp((2.85-z)/.9,0.,1.))*(.55+.45*sin(t*2.3+i*1.3))*(1.-mu*.7)*sl*(.8+.6*mic+.3*amp);}`;
+const PFS=`#version 300 es
+precision mediump float;in vec3 col;in float al;out vec4 o;void main(){float d=length(gl_PointCoord-.5);o=vec4(col*al*1.6*smoothstep(.5,.0,d),1.);}`;
+const pp=gl.createProgram();gl.attachShader(pp,sh(gl.VERTEX_SHADER,PVS));gl.attachShader(pp,sh(gl.FRAGMENT_SHADER,PFS));gl.linkProgram(pp);
+const PU={};['R','t','en','amp','mic','lis','hue','mu','sl','dpr','tint'].forEach(k=>PU[k]=gl.getUniformLocation(pp,k));
+function drawParticles(){gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(pp);gl.disableVertexAttribArray(lp);
+ gl.uniform2f(PU.R,W,H);gl.uniform1f(PU.t,t);gl.uniform1f(PU.en,energy);gl.uniform1f(PU.amp,amp);gl.uniform1f(PU.mic,micLv);gl.uniform1f(PU.lis,listenK);
+ gl.uniform1f(PU.hue,hue);gl.uniform1f(PU.mu,mood==='muted'?1:0);gl.uniform1f(PU.sl,sleeping?.35:1);gl.uniform1f(PU.dpr,devicePixelRatio||1);gl.uniform1f(PU.tint,localStorage.tint==='hive'?1:0);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.POINTS,0,PN);gl.disable(gl.BLEND);gl.useProgram(pr);gl.enableVertexAttribArray(lp)}
 let scene=0,sleeping=localStorage.sleep==='1',t=0,last=performance.now(),micLv=0,an=null,abuf=null;
 // Live mic level from the chosen mic: local audio analyser only, no AI, nothing sent anywhere.
 function hookMic(track){try{const ac=window._ac||(window._ac=new AudioContext());ac.resume();
@@ -142,7 +165,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
  if(mood==='talk')amp=.4+Math.abs(Math.sin(t*13))*.6*(.6+.4*Math.sin(t*3.1));else amp*=.9;flash*=.92;listenK+=((mood==='listen'?1:0)-listenK)*.06;
  gl.uniform2f(U.R,W,H);gl.uniform1f(U.t,t);gl.uniform1f(U.hue,hue);gl.uniform1f(U.en,energy);gl.uniform1f(U.sp,spin);
  gl.uniform1f(U.amp,amp);gl.uniform1f(U.fl,flash);gl.uniform1f(U.lis,listenK);gl.uniform1f(U.mu,mood==='muted'?1:0);const lvNow=readMic();micLv+=(lvNow-micLv)*(lvNow>micLv?.5:.08);gl.uniform1f(U.mic,micLv);gl.uniform1f(U.sc,scene);gl.uniform1f(U.sl,sleeping&&!scene?.35:1);
- gl.drawArrays(gl.TRIANGLES,0,3);requestAnimationFrame(frame)}
+ if(scene)gl.drawArrays(gl.TRIANGLES,0,3);else drawParticles();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 // Voice: the least robotic local male voice (Edge's free neural voices first), a steady foreman pace.
 const VOICES=[/Andrew.*Natural/,/Brian.*Natural/,/Guy.*Natural/,/Christopher.*Natural/,/Eric.*Natural/,/Davis.*Natural/,/Natural.*Male/,/Guy|David|Mark/];
@@ -161,7 +184,7 @@ function hush(keep){leftOver=keep?sayQueue.slice():[];sayQueue=[];speechSynthesi
 // Fallback lines only when the real path is down. No AI here.
 function reply(q){return 'I could not reach Claude just now.'}
 const QUICK=[['usage',/usage|percent|limit/],['status',/status|working|who.*(busy|working)|builders?/],['left',/what'?s left|to ?do|left/],['guns',/guns?|blaster/],['stop',/^(stop|pause|hold)\b/]];
-async function ask(q){if(!q)return;const ql=q.toLowerCase();if(/good ?night|going to (sleep|bed)|bed ?time|go to sleep/.test(ql)){goSleep();return}if(/good morning|wake up/.test(ql)||(sleeping&&/i'?m (up|awake|back)/.test(ql))){wakeUp();return}if(/^(hi|hey|hello|yo|sup|update|what'?s up|whats good|i'?m back|i'?m here|status report)\b/.test(ql)){catchUp(true).then(d=>{if(!d)speak("Nothing new since we last talked.")});return}if(/(sound|scene|background|music|rain|fire) off|stop (the )?(sound|scene|rain|fire|music|background)|turn (it|that) off/.test(ql)){stopAmb(3);scene=0;dbg('scene off');return}if(setScene(ql)){localStorage.lastScene=ql;if(!sleeping)speak('On it.');return}if(/forget my voice/.test(ql)){localStorage.removeItem('vp');speak("Done. I'll learn your voice again.");return}if(isBoss())learn(featBuf.map(f=>f.shape));if(/catch (me )?up|what did i miss|report/.test(ql)){catchUp(true);return}
+async function ask(q){if(!q)return;const ql=q.toLowerCase();if(/good ?night|going to (sleep|bed)|bed ?time|go to sleep/.test(ql)){goSleep();return}if(/good morning|wake up/.test(ql)||(sleeping&&/i'?m (up|awake|back)/.test(ql))){wakeUp();return}if(/^(hi|hey|hello|yo|sup|update|what'?s up|whats good|i'?m back|i'?m here|status report)\b/.test(ql)){catchUp(true).then(d=>{if(!d)speak("Nothing new since we last talked.")});return}if(/(sound|scene|background|music|rain|fire) off|stop (the )?(sound|scene|rain|fire|music|background)|turn (it|that) off/.test(ql)){stopAmb(3);scene=0;dbg('scene off');return}if(/hive colou?rs?|green and purple/.test(ql)){localStorage.tint='hive';return}if(/(blue|normal|white) colou?rs?/.test(ql)){localStorage.tint='';return}if(setScene(ql)){localStorage.lastScene=ql;if(!sleeping)speak('On it.');return}if(/forget my voice/.test(ql)){localStorage.removeItem('vp');speak("Done. I'll learn your voice again.");return}if(isBoss())learn(featBuf.map(f=>f.shape));if(/catch (me )?up|what did i miss|report/.test(ql)){catchUp(true);return}
  for(const[k,re]of QUICK)if(re.test(ql)){try{const a=await fetch('/quick?k='+k).then(r=>r.json());if(a.text){$('#say').textContent='“'+q+'”';speak(a.text);return}}catch(e){}}
  $('#say').textContent='“'+q+'”';setMood('think');dbg('thinking — asked Claude');tone(440,90,.015);
  try{const r=await fetch('/ask',{method:'POST',body:JSON.stringify({text:q})}).then(r=>r.json());const end=Date.now()+240000;
