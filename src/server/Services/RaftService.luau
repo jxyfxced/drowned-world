@@ -1589,6 +1589,38 @@ function RaftService.GetPlayRaft(player: Player): Model?
 	return raftFor(player)
 end
 
+-- First-day grace (Config.FIRST_DAY_GRACE): the clock is server-wide, so a crew that sails just before dusk gets
+-- this many seconds at sea before night threats (mimics, night hunter, raids) come for it. Counted from the crew
+-- member who has been at sea longest; a player with no sail time (never went through the Dock) counts as old.
+local sailedAt: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function watchSail(player: Player)
+	player:GetAttributeChangedSignal("InLobby"):Connect(function()
+		if player:GetAttribute("InLobby") == true then
+			sailedAt[player] = nil
+		elseif sailedAt[player] == nil then
+			sailedAt[player] = os.clock()
+		end
+	end)
+end
+
+-- Seconds of grace this raft's crew still has (0 = night threats may come now).
+function RaftService.GraceLeft(raft: Model): number
+	local oldest: number? = nil
+	for _, p in Players:GetPlayers() do
+		if raftFor(p) == raft and p:GetAttribute("InLobby") ~= true then
+			local t = sailedAt[p]
+			if t == nil then
+				return 0
+			end
+			oldest = if oldest then math.min(oldest, t) else t
+		end
+	end
+	if oldest == nil then
+		return 0
+	end
+	return math.max(0, Config.FIRST_DAY_GRACE - (os.clock() - oldest))
+end
+
 -- B-AI: "Change flag" on a Flagpole (Config.RAFT_FLAG): the next design. Only the crew of that raft, close by, not
 -- faster than ChangeCooldown. The prompt calls this; tests call it too. Returns ok, reason.
 local lastFlagChange: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
@@ -1921,9 +1953,11 @@ function RaftService.Start()
 		watchRaft(r)
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerAdded:Connect(watchSail)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
+		watchSail(player)
 	end
 	CrewService.CrewChanged:Connect(function(player: Player)
 		task.defer(function()

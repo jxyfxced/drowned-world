@@ -530,7 +530,7 @@ local function keepUp()
 	local seen = {}
 	for _, p in Players:GetPlayers() do
 		local raft = RaftService.GetPlayRaft(p)
-		if raft and raft.Parent and p:GetAttribute("InLobby") ~= true then
+		if raft and raft.Parent and p:GetAttribute("InLobby") ~= true and (hunters[raft] or RaftService.GraceLeft(raft) <= 0) then
 			seen[raft] = true
 			if not hunters[raft] then
 				make(raft)

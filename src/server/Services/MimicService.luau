@@ -959,30 +959,45 @@ local function raiderBoat(raft: Model, count: number)
 	end)
 end
 
+local function spawnForRaft(raft: Model)
+	if raft:GetAttribute("StormNight") == true then
+		return -- B-AI: a storm night instead of mimics (StormNightService)
+	end
+	-- set raid nights per crew (RaidDays, Config.RAID_DAYS.Raiders)
+	local raid = RaidDays.Night(crewDay(raft)) == "Raiders"
+	markCrew(raft, "RaidNight", if raid then true else nil)
+	local aboard = 0
+	for _, p in Players:GetPlayers() do
+		if RaftService.GetPlayRaft(p) == raft then
+			aboard += 1
+		end
+	end
+	-- a big crew (Everyone runs, up to 25) gets a bigger night: one more mimic per MIMIC_PLAYERS_EACH players
+	local total = Config.MIMIC_PER_RAFT + math.floor(math.max(0, aboard - 1) / Config.MIMIC_PLAYERS_EACH)
+		+ (if raid then Config.MIMIC_RAID_EXTRA else 0)
+	local raiders = if raid then math.ceil(total / 2) else 0
+	-- On a raid night half of them are raiders (on their boat); the rest still hunt in the dark.
+	for _ = 1, total - raiders do
+		spawnAt(raft, nil, false)
+	end
+	if raiders > 0 then
+		raiderBoat(raft, raiders)
+	end
+end
+
 local function spawnForAllRafts()
+	local token = nightToken
 	for _, raft in playRafts() do
-		if raft:GetAttribute("StormNight") == true then
-			continue -- B-AI: a storm night instead of mimics (StormNightService)
-		end
-		-- set raid nights per crew (RaidDays, Config.RAID_DAYS.Raiders)
-		local raid = RaidDays.Night(crewDay(raft)) == "Raiders"
-		markCrew(raft, "RaidNight", if raid then true else nil)
-		local aboard = 0
-		for _, p in Players:GetPlayers() do
-			if RaftService.GetPlayRaft(p) == raft then
-				aboard += 1
-			end
-		end
-		-- a big crew (Everyone runs, up to 25) gets a bigger night: one more mimic per MIMIC_PLAYERS_EACH players
-		local total = Config.MIMIC_PER_RAFT + math.floor(math.max(0, aboard - 1) / Config.MIMIC_PLAYERS_EACH)
-			+ (if raid then Config.MIMIC_RAID_EXTRA else 0)
-		local raiders = if raid then math.ceil(total / 2) else 0
-		-- On a raid night half of them are raiders (on their boat); the rest still hunt in the dark.
-		for _ = 1, total - raiders do
-			spawnAt(raft, nil, false)
-		end
-		if raiders > 0 then
-			raiderBoat(raft, raiders)
+		-- a fresh crew (sailed just before dusk) is safe until its first-day grace runs out (Config.FIRST_DAY_GRACE)
+		local wait = RaftService.GraceLeft(raft)
+		if wait > 0 then
+			task.delay(wait, function()
+				if token == nightToken and workspace:GetAttribute("IsNight") == true and raft.Parent then
+					spawnForRaft(raft)
+				end
+			end)
+		else
+			spawnForRaft(raft)
 		end
 	end
 end

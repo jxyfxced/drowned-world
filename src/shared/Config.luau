@@ -782,6 +782,7 @@ local Config = {
 	MIMIC_PER_RAFT = 1, -- mimics sent to each raft per night
 	MIMIC_PLAYERS_EACH = 4, -- one more mimic each night for every this many players on the raft past the first (25 -> 7)
 	MIMIC_SPAWN_DELAY = 4, -- seconds into the night before they appear
+	FIRST_DAY_GRACE = 120, -- a crew at sea less than this many seconds when night falls is safe until it runs out
 	MIMIC_SPAWN_DISTANCE = 70, -- studs from the raft core where a mimic appears
 	MIMIC_REVEAL_DISTANCE = 18, -- studs from the nearest raft piece where it drops its disguise
 	MIMIC_SPEED = 6, -- studs per second while disguised (drifting)
