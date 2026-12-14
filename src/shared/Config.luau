@@ -2707,7 +2707,7 @@ local Config = {
 		-- its own colours, icon and name. Grey means "not found yet", never locked.
 		ShapeMaxPartsMini = 10, -- the mini map draws fewer parts per shape (phones; it is small anyway)
 		Unknown = Color3.fromRGB(176, 184, 194), -- the grey silhouette
-		UnknownTransparency = 0.1,
+		UnknownTransparency = 0, -- solid, so overlapping parts merge into one silhouette
 		HintColor = Color3.fromRGB(255, 236, 110), -- the dashed ring round a spotted place
 		HintDashes = 14,
 		HintStuds = 16, -- dash thickness (studs on the map)
