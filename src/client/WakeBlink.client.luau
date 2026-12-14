@@ -812,6 +812,8 @@ local function wakeSoon(scene: boolean?)
 	coverOn = true
 	emptyHands()
 	showCover()
+	local doneBefore = player:GetAttribute("IntroDone")
+	local leftAt = os.clock()
 	task.spawn(function()
 		for _ = 1, 4 do -- a movie may start a moment after the boat leaves
 			task.wait(0.25)
@@ -843,6 +845,26 @@ local function wakeSoon(scene: boolean?)
 				break
 			end
 			task.wait(0.25)
+		end
+		-- The run-start film can begin many seconds after you leave the Dock (the server gathers the crew, waits for the
+		-- raft, then the card): the checks above saw "no film yet" and woke you up before it, or in the middle of it
+		-- (boss 2026-12-14). While the server says a film is coming (FilmDue, StoryService) or one is playing, stay
+		-- black and wake only when it ends (IntroDone); never longer than the server's own waits allow.
+		if scene then
+			local limit = Config.STORY_INTRO_GATHER + Config.STORY_INTRO_WAIT + Config.INTRO_CARD.Seconds + 8
+			local started = false
+			while player:GetAttribute("IntroDone") == doneBefore and player:GetAttribute("InLobby") ~= true do
+				local playing = player:GetAttribute("InCutscene") ~= nil
+				started = started or playing
+				if not playing then
+					local due = player:GetAttribute("FilmDue") == true
+					if (started and not due) or (not due and os.clock() - leftAt > 2) or os.clock() - leftAt > limit then
+						break
+					end
+				end
+				showCover()
+				task.wait(0.25)
+			end
 		end
 		if player:GetAttribute("InLobby") ~= true then
 			if scene then

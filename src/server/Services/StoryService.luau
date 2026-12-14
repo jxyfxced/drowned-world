@@ -198,6 +198,17 @@ local function onLoaded(player: Player)
 		return -- intro already seen in this server
 	end
 	introPlayed[player] = true
+	-- WakeBlink.client keeps the screen black (no wake-up) while the film is still coming (boss 2026-12-14)
+	player:SetAttribute("FilmDue", true)
+	local function filmGone(list: { Player })
+		task.delay(3, function()
+			for _, p in list do
+				if p.Parent == Players then
+					p:SetAttribute("FilmDue", nil)
+				end
+			end
+		end)
+	end
 	-- Gather the crew: crewmates who sail off the Dock together all land here in the same moment; the first one
 	-- opens a short window, the rest join it, then the film plays once for all of them.
 	local crew = CrewService.GetCrewOf(player)
@@ -248,6 +259,7 @@ local function onLoaded(player: Player)
 				end
 			end
 		end
+		filmGone(batch)
 		if #here == 0 then
 			return
 		end

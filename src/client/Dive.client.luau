@@ -170,6 +170,34 @@ local topAt = 0
 local hasTop = false
 local ownLift = false -- we set Humanoid.CameraOffset (nothing else uses it)
 
+-- Held in the water = always the Swimming state (boss 2026-12-14 "I can't swim, I'm walking on water"): holding the body
+-- at the water top made Roblox flip Swimming -> Running/Freefall/GettingUp every half second, so the walk animation
+-- played and you looked like you walked on the water. While we hold you, the land states are off and we put Swimming
+-- back; they come back the moment you are out (standing on a floor, climbing out, a seat, a cutscene, dead).
+local LAND_STATES = {
+	Enum.HumanoidStateType.Running,
+	Enum.HumanoidStateType.RunningNoPhysics,
+	Enum.HumanoidStateType.Landed,
+	Enum.HumanoidStateType.GettingUp,
+}
+local lockedHum: Humanoid? = nil
+local function lockSwim(hum: Humanoid?)
+	if lockedHum == hum then
+		return
+	end
+	if lockedHum and lockedHum.Parent then
+		for _, st in LAND_STATES do
+			lockedHum:SetStateEnabled(st, true)
+		end
+	end
+	lockedHum = hum
+	if hum then
+		for _, st in LAND_STATES do
+			hum:SetStateEnabled(st, false)
+		end
+	end
+end
+
 RunService.Heartbeat:Connect(function(dt: number)
 	local character = player.Character
 	local hum = character and character:FindFirstChildOfClass("Humanoid")
@@ -180,6 +208,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		HudBus.SetState("SwimDeep", nil)
 		updateHint()
 		wasIn = false
+		lockSwim(nil)
 		return
 	end
 	local depth = SURFACE - root.Position.Y
@@ -193,7 +222,13 @@ RunService.Heartbeat:Connect(function(dt: number)
 		hasTop = top ~= nil
 	end
 	local inTop = hasTop and root.Position.Y < topY - 0.4 and hum.FloorMaterial == Enum.Material.Air
-	local inWater = hum.Health > 0 and hum.SeatPart == nil and player:GetAttribute("Downed") == nil
+	-- feet on a floor in shallow water (a beach, a ramp, a sunken roof): you wade and walk, not swim
+	local standing = false
+	if depth < S.HoverFrom then
+		floorParams.FilterDescendantsInstances = { character :: Model }
+		standing = workspace:Raycast(root.Position, Vector3.new(0, -(hum.HipHeight + root.Size.Y / 2 + 0.4), 0), floorParams) ~= nil
+	end
+	local inWater = hum.Health > 0 and hum.SeatPart == nil and player:GetAttribute("Downed") == nil and not standing
 		and (hum:GetState() == Enum.HumanoidStateType.Swimming or inTop or (depth > 1 and player:GetAttribute("Underwater") == true))
 	setSwimming(inWater)
 	HudBus.SetState("SwimDeep", if inWater and depth > S.HoverFrom then true else nil)
@@ -218,7 +253,14 @@ RunService.Heartbeat:Connect(function(dt: number)
 		or player:GetAttribute("InCutscene") ~= nil then
 		lv.Enabled = false -- out of the water, climbing out, or the burst kick (Swim.client) is moving you
 		vel = root.AssemblyLinearVelocity -- the kick's speed carries on as a glide afterwards
+		lockSwim(if inWater and HudBus.GetState("SwimKick") == true then hum else nil)
 		return
+	end
+	lockSwim(hum)
+	local st = hum:GetState()
+	if st ~= Enum.HumanoidStateType.Swimming and st ~= Enum.HumanoidStateType.Jumping and st ~= Enum.HumanoidStateType.Climbing
+		and st ~= Enum.HumanoidStateType.Physics and (not hasTop or root.Position.Y < topY) then
+		hum:ChangeState(Enum.HumanoidStateType.Swimming)
 	end
 	local deep = depth > S.HoverFrom
 	local scuba = player:GetAttribute("Scuba") == true
