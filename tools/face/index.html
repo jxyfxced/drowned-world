@@ -151,7 +151,7 @@ function drawParticles(){gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl
  gl.uniform2f(PU.R,W,H);gl.uniform1f(PU.t,t);gl.uniform1f(PU.en,energy);gl.uniform1f(PU.amp,amp);gl.uniform1f(PU.mic,micLv);gl.uniform1f(PU.lis,listenK);
  gl.uniform1f(PU.hue,hue);gl.uniform1f(PU.mu,mood==='muted'?1:0);gl.uniform1f(PU.sl,sleeping?.35:1);gl.uniform1f(PU.dpr,devicePixelRatio||1);gl.uniform1f(PU.tint,localStorage.tint==='hive'?1:0);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.POINTS,0,PN);gl.disable(gl.BLEND);gl.useProgram(pr);gl.enableVertexAttribArray(lp)}
-let scene=0,sleeping=localStorage.sleep==='1',t=0,last=performance.now(),micLv=0,an=null,abuf=null;
+let paceRate=1.1,scene=0,sleeping=localStorage.sleep==='1',t=0,last=performance.now(),micLv=0,an=null,abuf=null;
 // Live mic level from the chosen mic: local audio analyser only, no AI, nothing sent anywhere.
 function hookMic(track){try{const ac=window._ac||(window._ac=new AudioContext());ac.resume();
  const src=ac.createMediaStreamSource(new MediaStream([track]));an=ac.createAnalyser();an.fftSize=1024;abuf=new Float32Array(an.fftSize);src.connect(an)}catch(e){console.warn(e)}}
@@ -176,8 +176,8 @@ function tone(f,ms,vol){try{const ac=window._ac||(window._ac=new AudioContext())
  g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(vol||.04,ac.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+ms/1000);
  o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+ms/1000+.05)}catch(e){}}
 function sayNext(){if(Date.now()-lastVoiceLike<800&&sayQueue.length){setTimeout(sayNext,120);return}const s=sayQueue.shift();if(!s){setMood('idle');return}
- const u=new SpeechSynthesisUtterance(s);const v=pickVoice();if(v)u.voice=v;u.rate=.94;u.pitch=.88;u.volume=sleeping?.35:1;
- u.onerror=e=>{dbg('speech error: '+e.error+' (click the window once)');talking=false;setMood('idle')};u.onstart=()=>{setMood('talk');dbg('speaking'+(v?' ('+v.name.replace('Microsoft ','').split(' -')[0]+')':''))};u.onend=()=>{if(sayQueue.length)setTimeout(sayNext,220);else setMood('idle')};speechSynthesis.speak(u)}
+ const u=new SpeechSynthesisUtterance(s);const v=pickVoice();if(v)u.voice=v;u.rate=paceRate;u.pitch=.88;u.volume=sleeping?.35:1;
+ u.onerror=e=>{dbg('speech error: '+e.error+' (click the window once)');talking=false;setMood('idle')};u.onstart=()=>{setMood('talk');dbg('speaking'+(v?' ('+v.name.replace('Microsoft ','').split(' -')[0]+')':''))};u.onend=()=>{if(sayQueue.length)setTimeout(sayNext,paceRate<1?200:90);else setMood('idle')};speechSynthesis.speak(u)}
 function speak(s){$('#say').textContent=s;if(!('speechSynthesis'in window)){setMood('happy',2500);return}
  speechSynthesis.cancel();sayQueue=s.match(/[^.!?]+[.!?]*/g).map(x=>x.trim()).filter(Boolean);leftOver=[];tone(660,160,.03);setTimeout(sayNext,180)}
 function hush(keep){leftOver=keep?sayQueue.slice():[];sayQueue=[];speechSynthesis.cancel();talking=false;setMood('listen');followUntil=Date.now()+10000;state('follow')}
@@ -219,7 +219,7 @@ function ambient(kind,mins){stopAmb(1.5);const ac=AC();ac.resume();const g=ac.cr
 function setScene(q){for(const[re,k,snd]of SCENES)if(re.test(q)){const m=q.match(/(\d+|an?|one|two|three)\s*(hour|hr|minute|min)/);let mins=60;
   if(m){const nn={a:1,an:1,one:1,two:2,three:3}[m[1]]||+m[1];mins=/hour|hr/.test(m[2])?nn*60:nn}scene=k;ambient(snd,mins);dbg('scene: '+q+' · '+mins+' min');return true}return false}
 function goSleep(){sleeping=true;localStorage.sleep='1';if(!scene)setScene(localStorage.lastScene||'rain');speak('Goodnight. Going quiet.')}
-function wakeUp(){sleeping=false;localStorage.sleep='0';stopAmb(4);scene=0;catchUp(true).then(d=>{if(!d)speak('Morning. Nothing new to report.')})}
+function wakeUp(){sleeping=false;paceRate=.95;setTimeout(()=>paceRate=1.1,90000);localStorage.sleep='0';stopAmb(4);scene=0;catchUp(true).then(d=>{if(!d)speak('Morning. Nothing new to report.')})}
 // Real news while he's awake: a soft heads-up, then the update, never over him and never while he sleeps
 setInterval(async()=>{if(sleeping||talking||Date.now()-lastVoiceLike<5000)return;try{const c=await fetch('/catchup.json?'+Date.now()).then(r=>r.json());
  if(c.id&&c.id!==localStorage.caughtUp&&localStorage.caughtUp){tone(880,120,.03);setTimeout(()=>catchUp(false),700)}}catch(e){}},120000);
