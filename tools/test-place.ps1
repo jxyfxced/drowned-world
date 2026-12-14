@@ -9,7 +9,9 @@ if ($Close) { return }
 Start-Sleep 2
 rojo build (Join-Path $PSScriptRoot 'test.project.json') -o $out
 if ($LASTEXITCODE -ne 0) { exit 1 }
-Start-Process $out
+# .rbxlx double-click fails on this PC ("Application not found"): open it with Studio's own exe
+$studio = Get-ChildItem "$env:LOCALAPPDATA\Roblox\Versions" -Filter RobloxStudioBeta.exe -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($studio) { Start-Process $studio.FullName -ArgumentList "`"$out`"" } else { Start-Process $out }
 for ($i = 0; $i -lt 90; $i++) {
   if (Get-Process RobloxStudioBeta -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like '*test-cut.rbxlx*' }) { break }
   Start-Sleep 1
