@@ -94,11 +94,35 @@ local function fxPart(shape: Enum.PartType): Part
 	return p
 end
 
-type Flight = { part: Part, from: Vector3, to: Vector3, t0: number, len: number, gun: any, mine: boolean, what: string? }
+type Flight = { part: Part, from: Vector3, to: Vector3, t0: number, len: number, gun: any, mine: boolean, what: string?, size: Vector3 }
 local pool: { Part } = {}
+local trails: { [Part]: Trail } = {}
 for i = 1, G.ProjectilePool do
-	pool[i] = fxPart(Enum.PartType.Block)
+	local p = fxPart(Enum.PartType.Block)
+	pool[i] = p
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Parent, a1.Parent = p, p
+	local tr = Instance.new("Trail") -- each gun's own streak (G.ShotFx); off for the older guns
+	tr.Attachment0, tr.Attachment1 = a0, a1
+	tr.LightEmission = 1
+	tr.FaceCamera = true
+	tr.Transparency = NumberSequence.new(0.1, 1)
+	tr.Enabled = false
+	tr.Parent = p
+	trails[p] = tr
 end
+local FX = G.ShotFx or {}
+local function fxPool(n: number, shape: Enum.PartType, material: Enum.Material): { Part }
+	local t = {}
+	for i = 1, n do
+		local p = fxPart(shape)
+		p.Material = material
+		t[i] = p
+	end
+	return t
+end
+local casings, nextCasing = fxPool(6, Enum.PartType.Cylinder, Enum.Material.Metal), 1
+local splats, nextSplat = fxPool(4, Enum.PartType.Cylinder, Enum.Material.Neon), 1
 local nextPool = 1
 local flights: { Flight } = {}
 
@@ -139,6 +163,57 @@ local function muzzleFlash(at: Vector3, color: Color3)
 	TweenService:Create(flashLight, TweenInfo.new(0.12), { Brightness = 0 }):Play()
 end
 
+-- A spent casing / shell kicked out to the right, spinning, falling and fading (G.ShotFx[gun].Casing).
+local function eject(at: Vector3, right: Vector3, fx: any)
+	local c = casings[nextCasing]
+	nextCasing = nextCasing % #casings + 1
+	c.Color = fx.Casing
+	c.Size = fx.CasingSize
+	c.Transparency = 0
+	c.CFrame = CFrame.new(at)
+	local mid = at + right * 0.9 + Vector3.new(0, 0.7, 0)
+	local land = at + right * 1.7 + Vector3.new(0, -2.5, 0)
+	TweenService:Create(c, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.new(mid) * CFrame.Angles(3, 1, 2) }):Play()
+	task.delay(0.18, function()
+		TweenService:Create(c, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(land) * CFrame.Angles(6, 2, 5), Transparency = 1 }):Play()
+	end)
+end
+
+-- Once per shot (mine or a crewmate's): the gun's casing and muzzle smoke.
+local function shotFx(gun: any, muzzle: Vector3, to: Vector3)
+	local fx = FX[gun.Name]
+	if not fx then
+		return
+	end
+	local dir = to - muzzle
+	local right = if dir.Magnitude > 0.01 then dir.Unit:Cross(Vector3.yAxis) else Vector3.xAxis
+	right = if right.Magnitude > 0.01 then right.Unit else Vector3.xAxis
+	if fx.Casing then
+		eject(muzzle - (if dir.Magnitude > 0.01 then dir.Unit else Vector3.zero) * 0.6, right, fx)
+	end
+	if fx.Smoke then
+		puff(muzzle, Color3.fromRGB(215, 215, 215), 2.6)
+	end
+end
+
+-- Where a shot lands: sparks, or a goo splat that sits a moment and fades (G.ShotFx[gun].Impact).
+local function impact(gun: any, at: Vector3)
+	local fx = FX[gun.Name]
+	if fx and fx.Impact == "Splat" then
+		local s = splats[nextSplat]
+		nextSplat = nextSplat % #splats + 1
+		s.Color = gun.Color
+		s.Size = Vector3.new(0.06, 0.4, 0.4)
+		s.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2)
+		s.Transparency = 0.1
+		TweenService:Create(s, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = Vector3.new(0.06, 2.0, 2.0) }):Play()
+		TweenService:Create(s, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1 }):Play()
+		puff(at, gun.Color, 1.4)
+	elseif fx and fx.Impact == "Sparks" then
+		puff(at, Color3.fromRGB(255, 225, 130), if gun.Name == "ScopedRifle" then 1.6 else 0.9)
+	end
+end
+
 -- The tracer's shape by gun: a harpoon rod, a nail, a flare ball, a water blob, a pipe slug.
 local function launch(gun: any, from: Vector3, to: Vector3, mine: boolean, what: string?)
 	local p = pool[nextPool]
@@ -153,11 +228,23 @@ local function launch(gun: any, from: Vector3, to: Vector3, mine: boolean, what:
 		elseif name == "Pistol" then Vector3.new(0.12, 0.12, 1.2)
 		elseif name == "PumpShotgun" then Vector3.new(0.18, 0.18, 0.6)
 		elseif name == "ScopedRifle" then Vector3.new(0.1, 0.1, 3.2)
-		elseif name == "AlienBlaster" then Vector3.new(0.45, 0.45, 1.1)
+		elseif name == "AlienBlaster" then Vector3.new(0.6, 0.6, 0.8)
 		else Vector3.new(0.8, 0.8, 0.8)
+	p.Shape = if name == "AlienBlaster" then Enum.PartType.Ball else Enum.PartType.Block
+	local fx = FX[name]
+	local tr = trails[p]
+	tr.Enabled = false
+	tr:Clear()
+	if fx and fx.Trail then
+		local w = fx.TrailWidth or 0.1
+		tr.Attachment0.Position, tr.Attachment1.Position = Vector3.new(0, w / 2, 0), Vector3.new(0, -w / 2, 0)
+		tr.Color = ColorSequence.new(fx.Trail)
+		tr.Lifetime = fx.TrailLife or 0.1
+		tr.Enabled = true
+	end
 	p.Transparency = if name == "WaterCannon" then 0.3 else 0
 	local len = math.max(0.03, (to - from).Magnitude / gun.Speed)
-	table.insert(flights, { part = p, from = from, to = to, t0 = os.clock(), len = len, gun = gun, mine = mine, what = what })
+	table.insert(flights, { part = p, from = from, to = to, t0 = os.clock(), len = len, gun = gun, mine = mine, what = what, size = p.Size })
 end
 
 RunService.Heartbeat:Connect(function()
@@ -167,7 +254,9 @@ RunService.Heartbeat:Connect(function()
 		local k = (now - f.t0) / f.len
 		if k >= 1 then
 			f.part.Transparency = 1
+			trails[f.part].Enabled = false
 			table.remove(flights, i)
+			impact(f.gun, f.to)
 			local name = f.gun.Name
 			local color = if name == "WaterCannon" then Color3.fromRGB(200, 240, 255) else f.gun.Color
 			puff(f.to, color, if name == "PipeBlaster" then 4 elseif name == "WaterCannon" then 3.5 elseif name == "PumpShotgun" then 0.9 else 1.6)
@@ -177,6 +266,11 @@ RunService.Heartbeat:Connect(function()
 				at += Vector3.new(0, math.sin(k * math.pi) * 2, 0) -- a little arc
 			end
 			f.part.CFrame = CFrame.lookAt(at, f.to)
+			local fx = FX[f.gun.Name]
+			if fx and fx.Goo then -- the Blorp's goo blob wobbles as it flies
+				local w = math.sin((now - f.t0) * 45) * 0.22
+				f.part.Size = f.size * Vector3.new(1 + w, 1 - w, 1 + w * 0.5)
+			end
 		end
 	end
 end)
@@ -462,6 +556,7 @@ local function shoot()
 	remote:FireServer("Shoot", gun.Name, aim)
 	local muzzle = muzzlePos() or from
 	muzzleFlash(muzzle, gun.Color)
+	shotFx(gun, muzzle, aim)
 	Audio.Play(gun.Sound, muzzle)
 	ActionAnims.LeanBack((G.Recoil :: any)[gun.Name] or 4)
 	ActionAnims.Kick(if gun.Kick then gun.Kick elseif gun.Name == "PipeBlaster" then 0.9 elseif gun.Name == "NailGun" then 0.15 else 0.35)
@@ -817,6 +912,7 @@ remote.OnClientEvent:Connect(function(kind: string, shooter: any, name: any, fro
 			local cam = workspace.CurrentCamera
 			if cam and (cam.CFrame.Position - from).Magnitude < 250 then
 				launch(gun, from, to, false, what)
+				shotFx(gun, from, to)
 				Audio.Play(gun.Sound, from)
 			end
 		elseif what == "hit" then

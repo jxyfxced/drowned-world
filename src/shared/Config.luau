@@ -6165,6 +6165,18 @@ local Config = {
 			ScopedRifle = 11, AlienBlaster = 3 }, -- degrees the body snaps back
 		AimLockAngle = 40, -- degrees off straight ahead the phone / controller aim ring still locks on (within the gun's Range)
 		ProjectilePool = 12, -- tracer parts each client keeps and reuses
+		-- Each gun's own shot look (boss 2026-12-14: "not a regular nine millimeter bullet"): a casing kicked out (colour,
+		-- size), muzzle smoke, the tracer's trail (colour, seconds, width), the impact (Sparks / Splat) and Goo = a
+		-- wobbling blob. Looks only (pooled parts + Trails, light on phones); the server decides every hit.
+		ShotFx = {
+			Pistol = { Casing = Color3.fromRGB(230, 180, 70), CasingSize = Vector3.new(0.22, 0.1, 0.1), Trail = Color3.fromRGB(255, 230, 120),
+				TrailLife = 0.08, TrailWidth = 0.12, Impact = "Sparks" },
+			PumpShotgun = { Casing = Color3.fromRGB(210, 40, 40), CasingSize = Vector3.new(0.38, 0.16, 0.16), Smoke = true,
+				Trail = Color3.fromRGB(255, 190, 110), TrailLife = 0.06, TrailWidth = 0.08, Impact = "Sparks" },
+			ScopedRifle = { Casing = Color3.fromRGB(230, 180, 70), CasingSize = Vector3.new(0.34, 0.1, 0.1), Trail = Color3.fromRGB(255, 250, 220),
+				TrailLife = 0.2, TrailWidth = 0.1, Impact = "Sparks" },
+			AlienBlaster = { Trail = Color3.fromRGB(90, 255, 170), TrailLife = 0.25, TrailWidth = 0.35, Goo = true, Impact = "Splat" },
+		},
 	},
 	BIRD_HIT_COOLDOWN = 0.4,
 	BIRD_RESPAWN = 20, -- seconds before a new bird comes

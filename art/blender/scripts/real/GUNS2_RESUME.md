@@ -13,3 +13,5 @@ Nothing is uploaded; uploads wait for the boss.
 - (c) DONE: v4 heads with real depth (separate eyeballs in deep sockets, lid rims, brow ridge, nostril holes, deep mouth), raking side shots; shots/guns2-sidebyside.jpg.
 - (e) DONE (code, untested in Studio): Config HandAt/OffHandAt per gun from guns2.json; MeshOffsets refreshed; GunLook blaster part look has no neck (raked grip, head on top).
 - NEXT (d): reactive maps + Luau head-mesh swap per mood (heads uploaded later), overheat flush/sweat, vent pulse; then Studio check of the hand points.
+- (c) REDO 2026-12-14: no picture projection; procedural skin colour, Banana Skin/Shell as height relief, no AO/painted shading in any colour map; separate rigged eyeball mesh AlienBlaster_Eye (iris/pupil geometry; per-mood eye_at in guns2.json); modelled teeth + tongue. Face panels 1920x1080 (flat + raking). Still short of the reference: nose/cheeks weak, faceted triangles from the 3200-tri decimation.
+- Bullets piece 1 DONE (code): Config.GUNS.ShotFx + Gun.client casings/smoke/trails/goo wobble/splats. Not done: water splash, own sounds, ammo pickups/magazines look.
