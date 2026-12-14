@@ -1,3 +1,5 @@
+2026-12-14/held-pbr-closeup.jpg · close-up: dart gun, sack, life jacket, barnacle armor with real maps in Roblox · 16:24 UTC
+2026-12-14/held-pbr-ingame.jpg · all 14 held items with their new real textures, uploaded and loaded in Roblox Studio · 16:24 UTC
 # Pictures for the boss (newest first)
 One line per picture: file · what it shows · time (UTC). Open on GitHub (branch `pictures`) from any phone.
 
