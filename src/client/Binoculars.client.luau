@@ -30,6 +30,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local JointUtil = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JointUtil"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local Voice = require(script.Parent:WaitForChild("Voice")) -- Old Gus says his line out loud
 
@@ -297,8 +298,9 @@ local function myRoot(): BasePart?
 end
 
 -- ===== Lifting the binoculars: both arms come up to the eyes, a little pair in the hands =====
--- R15 joint turns (Motor6D or the newer AnimationConstraint), blended over the walk / idle animation in PreRender the
--- way Downed.client does its arm. Only runs while lifting, holding or lowering (one character, four joints).
+-- R15 joint turns (Motor6D or the newer AnimationConstraint), blended over the walk / idle animation in PreSimulation
+-- the way Downed.client does its arm (an AnimationConstraint's Transform written in PreRender is overwritten by the
+-- Animator before physics, so the arms never moved on upgraded avatars). Only runs while lifting, holding or lowering (one character, four joints).
 local POSE: { [string]: CFrame } = {
 	RightShoulder = CFrame.Angles(math.rad(78), 0, math.rad(-28)), -- upper arm forward and in
 	LeftShoulder = CFrame.Angles(math.rad(78), 0, math.rad(28)),
@@ -318,7 +320,7 @@ local function findJoints(c: Model)
 	table.clear(wrote)
 	for name in POSE do
 		local j = c:FindFirstChild(name, true)
-		if j and (j:IsA("Motor6D") or j:IsA("AnimationConstraint")) then
+		if j and JointUtil.IsJoint(j) then
 			joints[name] = j
 		end
 	end
@@ -365,7 +367,7 @@ local function makeProp(c: Model): Model?
 	return m
 end
 
-RunService.PreRender:Connect(function(dt: number)
+RunService.PreSimulation:Connect(function(dt: number)
 	if poseW == 0 and poseTo == 0 then
 		return
 	end

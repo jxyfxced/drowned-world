@@ -20,6 +20,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local JointUtil = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JointUtil"))
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 
 local player = Players.LocalPlayer
@@ -725,7 +726,7 @@ local function start(other: Player, kind: string)
 	local motors: { [string]: any } = if old then old.motors else {}
 	if not old then
 		for _, d in c:GetDescendants() do
-			if d:IsA("Motor6D") or d:IsA("AnimationConstraint") then
+			if JointUtil.IsJoint(d) then
 				motors[d.Name] = d
 			end
 		end

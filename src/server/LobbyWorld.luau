@@ -17,6 +17,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local TreeLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeLook"))
 
 local C = Config.LOBBY
 local V = Vector3.new
@@ -109,6 +110,12 @@ local function prop(parent: Instance, name: string, cf: CFrame, scale: number?)
 		return
 	end
 	task.spawn(function()
+		if name == "Palm" and (Config :: any).TREE_USE.Lobby then
+			-- the Blender palm with real fronds (TreeLook); the old toy palm mesh below if it can't load
+			if TreeLook.Place("Palm", cf, (def[3] :: Vector3).Y * (scale or 1) * 1.15, parent) then
+				return
+			end
+		end
 		if meshCache[name] == nil then
 			local ok, m = pcall(function()
 				return AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. def[1]), { CollisionFidelity = Enum.CollisionFidelity.Box })

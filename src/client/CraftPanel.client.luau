@@ -103,8 +103,9 @@ local function smallPic(parent: GuiObject, item: string, size: number)
 		pic.BackgroundTransparency = 1
 		pic.Size = UDim2.fromOffset(size, size)
 		pic.ScaleType = Enum.ScaleType.Fit
-		pic.Image = image
-		pic.ImageColor3 = Icons.TINT[item] or Color3.new(1, 1, 1)
+		if not Icons.Set(pic, item) then
+			Icons.Set(pic, info.Icon)
+		end
 		pic.Parent = parent
 	else
 		local emoji = Instance.new("TextLabel")

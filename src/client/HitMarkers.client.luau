@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local FightSfx = require(script.Parent:WaitForChild("FightSfx"))
+local WaterFx = require(script.Parent:WaitForChild("WaterFx"))
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("HitMarker") :: RemoteEvent
 
 local gui = Instance.new("ScreenGui")
@@ -36,6 +37,10 @@ end
 
 remote.OnClientEvent:Connect(function(at: any, what: any, icon: any, power: any, weak: any)
 	if typeof(at) ~= "Vector3" then
+		return
+	end
+	if what == "💦" then -- a Water Cannon blast: a real water splash, not an emoji (boss: "bad emoji tear drops")
+		WaterFx.Splash(at, 0.45)
 		return
 	end
 	local label = Instance.new("TextLabel")

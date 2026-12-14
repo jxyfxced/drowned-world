@@ -2727,6 +2727,18 @@ local Config = {
 		ShapeScale = 2.2, -- a found place's shape is drawn this much bigger than real (it would hide under its icon)
 		FoundIconScale = 0.75, -- on the big map a found place's icon shrinks and stands on top of its shape like a pin
 		ShapeDefaultRadius = 60,
+		-- a/map-shapes (boss 2026-12-13: "map locations like the shape of the biome/location, already in grey until
+		-- finding it"): every place's shape is on both maps from the start. Not found = one flat grey silhouette (no name,
+		-- no icon); spotted through binoculars = the grey silhouette with a bright dashed ring round it (a hint); found =
+		-- its own colours, icon and name. Grey means "not found yet", never locked.
+		ShapeMaxPartsMini = 10, -- the mini map draws fewer parts per shape (phones; it is small anyway)
+		Unknown = Color3.fromRGB(96, 108, 124), -- the grey silhouette (slate: pale grey vanished next to the white roads)
+		UnknownTransparency = 0, -- solid, so overlapping parts merge into one silhouette
+		HintColor = Color3.fromRGB(255, 236, 110), -- the dashed ring round a spotted place
+		HintDashes = 4, -- stripes of the UIGradient on the ring's UIStroke (each crosses the ring twice: ~8 dashes); at most 5 (20 keypoints)
+		HintThickness = 2, -- ring line, pixels
+		HintPad = 24, -- studs between the shape and its ring
+		ShapeMinReach = 120, -- a small place's shape is blown up to at least this many studs round its centre (phones)
 		LotColor = Color3.fromRGB(240, 220, 170),
 		DistrictSize = 0.035, -- share of the big map's height
 		DistrictTransparency = 0.35,
@@ -6170,6 +6182,20 @@ local Config = {
 	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal", "BigLid", "Fin", "Neon", "BigMardi", "Scorchbill", "SpecimenX", "BigYellow" },
 
 	-- Lobby world props (LobbyWorld, Studio AI meshes; docs/assets.md): { mesh, texture, size }.
+	-- Trees with real leaves (a/leafy-trees, Blender trees.py; TreeLook.luau): one shared model per kind, loaded once by
+	-- the server, cloned for every tree. Trunk/Leaves = SurfaceAppearances in Shared.Looks. Foot = where the trunk's
+	-- foot sits across the trunk mesh box (fraction of its size, X/Z; the palm leans). Old looks stay as the fallback.
+	TREES = {
+		Palm = { Model = 104503978334812, Trunk = "PalmTrunk", Leaves = "PalmLeaves", Foot = Vector3.new(0.308, 0, 0.038) },
+		Oak = { Model = 78101310125745, Trunk = "OakTrunk", Leaves = "OakLeaves", Foot = Vector3.new(0.043, 0, 0.027) },
+	},
+	TREE_USE = { -- where the new trees go (false = keep the old look there)
+		Lobby = true, -- the lobby beach palms (LobbyWorld)
+		Islets = true, -- the palm islets you chop (ChopService)
+		Streets = true, -- the street palms in town (CityView); every OakEvery-th street tree is a live oak
+		OakEvery = 3,
+		Cutscene = true, -- the opening movie's palms and garden trees (CutsceneSets)
+	},
 	LOBBY_MESHES = {
 		Palm = { "84860281154701", "115999181414496", Vector3.new(12, 12.17, 11.2) },
 		Lifeguard = { "99113702158609", "137301954863957", Vector3.new(9.89, 13.87, 10) },
@@ -6588,5 +6614,150 @@ end
 	local M = Config.MINIMAP
 	return if M.Enabled then math.floor(math.clamp(viewHeight * M.Size, M.MinPx, M.MaxPx)) else 0
 end
+
+-- The game's own UI icons (A-AI 2026-12-13, a/game-icons; boss: "too many android emojis in game after lobby").
+-- Two sprite sheets of 8x8 sticker icons (bright fill, dark outline baked in), drawn by art/icons/make_icons.py.
+-- Icons.Put / Icons.Set (shared/Icons.luau) pick a cell; IconSwap.client.luau turns emoji in run UI text into these.
+-- To redraw one: change its function in art/icons/icons_a.py or icons_b.py, run make_icons.py, upload the sheet
+-- (creator 108805097) and change the id here. Cells: Name = { sheet, x px, y px }.
+Config.ICON_SHEETS = {
+	A = "rbxassetid://101111801609527", -- GameIconsSheetA: survival, items, tools, actions
+	B = "rbxassetid://119652131428166", -- GameIconsSheetB: raft pieces, food, boats, creatures, effects, people
+} :: { [string]: string }
+Config.ICON_CELL = 128
+Config.ICON_SWAP = {
+	Enabled = true, -- false: the run UI shows system emoji again (the old look)
+	WaitForLoad = false, -- true: keep the emoji until the icon picture has loaded (use while a new sheet is in review)
+	InlineMaxChars = 16, -- "🔥 Level 3": a short line keeps its emoji as an icon in front of the words; longer lines just lose the emoji
+}
+Config.ICON_CELLS = {
+	Health = { "A", 0, 0 },
+	Food = { "A", 128, 0 },
+	Water = { "A", 256, 0 },
+	Fire = { "A", 384, 0 },
+	Ember = { "A", 512, 0 },
+	Plank = { "A", 640, 0 },
+	Plastic = { "A", 768, 0 },
+	Scrap = { "A", 896, 0 },
+	Rope = { "A", 0, 128 },
+	Fish = { "A", 128, 128 },
+	FishRed = { "A", 256, 128 },
+	Eel = { "A", 384, 128 },
+	Bag = { "A", 512, 128 },
+	Hammer = { "A", 640, 128 },
+	Wrench = { "A", 768, 128 },
+	Book = { "A", 896, 128 },
+	Letter = { "A", 0, 256 },
+	Crew = { "A", 128, 256 },
+	Map = { "A", 256, 256 },
+	Crown = { "A", 384, 256 },
+	Gamepad = { "A", 512, 256 },
+	Medal = { "A", 640, 256 },
+	Calendar = { "A", 768, 256 },
+	Scroll = { "A", 896, 256 },
+	Headphones = { "A", 0, 384 },
+	Axe = { "A", 128, 384 },
+	Knife = { "A", 256, 384 },
+	Rod = { "A", 384, 384 },
+	Net = { "A", 512, 384 },
+	Trident = { "A", 640, 384 },
+	Sword = { "A", 768, 384 },
+	Hand = { "A", 896, 384 },
+	Fist = { "A", 0, 512 },
+	Run = { "A", 128, 512 },
+	Gull = { "A", 256, 512 },
+	Mask = { "A", 384, 512 },
+	Dash = { "A", 512, 512 },
+	ArrowUp = { "A", 640, 512 },
+	ArrowDown = { "A", 768, 512 },
+	Coins = { "A", 896, 512 },
+	Diamond = { "A", 0, 640 },
+	Star = { "A", 128, 640 },
+	Gift = { "A", 256, 640 },
+	Crate = { "A", 384, 640 },
+	Medkit = { "A", 512, 640 },
+	Lock = { "A", 640, 640 },
+	Unlock = { "A", 768, 640 },
+	Check = { "A", 896, 640 },
+	Cross = { "A", 0, 768 },
+	Plus = { "A", 128, 768 },
+	Question = { "A", 256, 768 },
+	Exclaim = { "A", 384, 768 },
+	Warning = { "A", 512, 768 },
+	Skull = { "A", 640, 768 },
+	Moon = { "A", 768, 768 },
+	Sun = { "A", 896, 768 },
+	Hourglass = { "A", 0, 896 },
+	Pin = { "A", 128, 896 },
+	Eyes = { "A", 256, 896 },
+	Speedboat = { "A", 384, 896 },
+	Sailboat = { "A", 512, 896 },
+	Anchor = { "A", 640, 896 },
+	Radio = { "A", 768, 896 },
+	Floor = { "B", 0, 0 },
+	Brick = { "B", 128, 0 },
+	Lantern = { "B", 256, 0 },
+	Barrier = { "B", 384, 0 },
+	Tower = { "B", 512, 0 },
+	Shield = { "B", 640, 0 },
+	Door = { "B", 768, 0 },
+	Ladder = { "B", 896, 0 },
+	Flag = { "B", 0, 128 },
+	Palm = { "B", 128, 128 },
+	Umbrella = { "B", 256, 128 },
+	Sprout = { "B", 384, 128 },
+	Tomato = { "B", 512, 128 },
+	Coconut = { "B", 640, 128 },
+	Can = { "B", 768, 128 },
+	Cookie = { "B", 896, 128 },
+	Stew = { "B", 0, 256 },
+	Cup = { "B", 128, 256 },
+	Seat = { "B", 256, 256 },
+	JetSki = { "B", 384, 256 },
+	Airboat = { "B", 512, 256 },
+	GasCan = { "B", 640, 256 },
+	Helicopter = { "B", 768, 256 },
+	AirTank = { "B", 896, 256 },
+	Crab = { "B", 0, 384 },
+	Lizard = { "B", 128, 384 },
+	Shark = { "B", 256, 384 },
+	Bulb = { "B", 384, 384 },
+	StopSign = { "B", 512, 384 },
+	Feather = { "B", 640, 384 },
+	Tag = { "B", 768, 384 },
+	Valve = { "B", 896, 384 },
+	Shell = { "B", 0, 512 },
+	Trash = { "B", 128, 512 },
+	Radar = { "B", 256, 512 },
+	Boom = { "B", 384, 512 },
+	Sparkle = { "B", 512, 512 },
+	Bolt = { "B", 640, 512 },
+	Wave = { "B", 768, 512 },
+	Splash = { "B", 896, 512 },
+	Bubble = { "B", 0, 640 },
+	Snow = { "B", 128, 640 },
+	Ufo = { "B", 256, 640 },
+	Alien = { "B", 384, 640 },
+	Bell = { "B", 512, 640 },
+	House = { "B", 640, 640 },
+	Bus = { "B", 768, 640 },
+	Lifebuoy = { "B", 896, 640 },
+	Siren = { "B", 0, 768 },
+	Party = { "B", 128, 768 },
+	Trophy = { "B", 256, 768 },
+	Swim = { "B", 384, 768 },
+	Help = { "B", 512, 768 },
+	Point = { "B", 640, 768 },
+	Talk = { "B", 768, 768 },
+	Camera = { "B", 896, 768 },
+	Sleep = { "B", 0, 896 },
+	Target = { "B", 128, 896 },
+	BrokenHeart = { "B", 256, 896 },
+	LifeJacket = { "B", 384, 896 },
+	Nail = { "B", 512, 896 },
+	Toolbox = { "B", 640, 896 },
+	Paw = { "B", 768, 896 },
+	Key = { "B", 896, 896 },
+} :: { [string]: { any } }
 
 return Config

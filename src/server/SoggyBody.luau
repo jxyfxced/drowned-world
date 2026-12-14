@@ -11,6 +11,7 @@ local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local JointUtil = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JointUtil"))
 
 local SoggyBody = {}
 
@@ -89,7 +90,7 @@ function SoggyBody.Apply(m: Model): boolean
 			end
 			-- move everything over (attachments keep their world place; rig attachments go to the new joints)
 			for _, child in old:GetChildren() do
-				if child:IsA("Motor6D") then
+				if JointUtil.IsJoint(child) then -- old joints of either kind: rebuilt below
 					child:Destroy()
 				elseif child:IsA("Attachment") then
 					local at = joints[child.Name]
@@ -129,7 +130,7 @@ function SoggyBody.Apply(m: Model): boolean
 		rootAtt.WorldPosition = joints.RootRigAttachment
 	end
 	for _, d in m:GetDescendants() do
-		if d:IsA("Motor6D") then
+		if JointUtil.IsJoint(d) then -- Motor6D or (upgraded avatar) AnimationConstraint
 			d:Destroy()
 		end
 	end

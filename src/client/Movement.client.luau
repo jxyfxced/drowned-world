@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local ActionAnims = require(script.Parent:WaitForChild("ActionAnims")) -- recoil lean (the net haul)
+local JointUtil = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JointUtil"))
 
 local M = Config.MOVE
 local player = Players.LocalPlayer
@@ -52,28 +53,29 @@ local function setAnims(character: Model)
 	end
 end
 
-local function motor(character: Model, partName: string, jointName: string): Motor6D?
+-- A Motor6D (older rigs) or an AnimationConstraint (upgraded player avatars): see JointUtil.
+local function motor(character: Model, partName: string, jointName: string): any?
 	local p = character:FindFirstChild(partName)
-	local m = p and p:FindFirstChild(jointName)
-	return if m and m:IsA("Motor6D") then m else nil
+	return p and JointUtil.Find(p, jointName)
 end
 
 local tumbling = false
 
--- Ragdoll: every Motor6D swaps to a ball socket on its rig attachments, then back.
+-- Ragdoll: every joint (Motor6D or AnimationConstraint) swaps to a ball socket on its rig attachments, then back.
 local function tumble(character: Model, hum: Humanoid)
 	if tumbling or hum.Health <= 0 then
 		return
 	end
 	tumbling = true
 	local made: { Instance } = {}
-	local off: { Motor6D } = {}
+	local off: { any } = {}
 	hum.RequiresNeck = false
 	for _, m in character:GetDescendants() do
-		if m:IsA("Motor6D") and m.Part0 and m.Part1 and m.Name ~= "Root" then
+		local j = m :: any
+		if JointUtil.IsJoint(m) and j.Part0 and j.Part1 and m.Name ~= "Root" then
 			local name = m.Name .. "RigAttachment"
-			local a0 = m.Part0:FindFirstChild(name)
-			local a1 = m.Part1:FindFirstChild(name)
+			local a0 = j.Part0:FindFirstChild(name)
+			local a1 = j.Part1:FindFirstChild(name)
 			if a0 and a1 and a0:IsA("Attachment") and a1:IsA("Attachment") then
 				local s = Instance.new("BallSocketConstraint")
 				s.Attachment0, s.Attachment1 = a0, a1
@@ -81,10 +83,10 @@ local function tumble(character: Model, hum: Humanoid)
 				s.UpperAngle = 60
 				s.TwistLimitsEnabled = true
 				s.TwistLowerAngle, s.TwistUpperAngle = -40, 40
-				s.Parent = m.Part1
+				s.Parent = j.Part1
 				table.insert(made, s)
-				m.Enabled = false
-				table.insert(off, m)
+				j.Enabled = false
+				table.insert(off, j)
 			end
 		end
 	end
@@ -119,6 +121,25 @@ local function onCharacter(character: Model)
 	local neck = motor(character, "Head", "Neck")
 	local rootC0 = rootJoint and rootJoint.C0
 	local neckC0 = neck and neck.C0
+	-- Upgraded avatars (AnimationConstraint joints) can't have C0 written: the same lean / head turn goes on top of
+	-- the animation through Transform in PreSimulation instead (after the Animator wrote it this frame).
+	local rootT: CFrame? = if rootJoint and not JointUtil.IsMotor(rootJoint) then CFrame.identity else nil
+	local neckT: CFrame? = if neck and not JointUtil.IsMotor(neck) then CFrame.identity else nil
+	if rootT or neckT then
+		local pre: RBXScriptConnection
+		pre = RunService.PreSimulation:Connect(function()
+			if not character.Parent then
+				pre:Disconnect()
+				return
+			end
+			if rootJoint and rootT and not tumbling then
+				rootJoint.Transform = rootT * rootJoint.Transform
+			end
+			if neck and neckT then
+				neck.Transform = neckT * neck.Transform
+			end
+		end)
+	end
 	local pitch, roll, yaw, look, dip = 0, 0, 0, 0, 0
 	local lastYaw = select(2, root.CFrame:ToOrientation())
 	local fallSpeed = 0
@@ -161,7 +182,12 @@ local function onCharacter(character: Model)
 		if rootJoint and rootC0 and not tumbling then
 			local rollPitch, rollDip = ActionAnims.RollPose() -- a dodge roll (CombatFeel.client)
 			local hitPitch, hitYaw, hitDip = ActionAnims.StrikePose() -- a weapon combo move (Weapon.client)
-			rootJoint.C0 = CFrame.new(0, -dip - rollDip - hitDip, 0) * CFrame.Angles(pitch + ActionAnims.Lean() + rollPitch + hitPitch, hitYaw, roll) * rootC0
+			local offset = CFrame.new(0, -dip - rollDip - hitDip, 0) * CFrame.Angles(pitch + ActionAnims.Lean() + rollPitch + hitPitch, hitYaw, roll)
+			if rootT then
+				rootT = JointUtil.C0OffsetToTransform(rootJoint, offset)
+			else
+				rootJoint.C0 = offset * rootC0
+			end
 		end
 		-- Head turns toward where the camera looks (not in first person, not in a cutscene).
 		local cam = workspace.CurrentCamera
@@ -178,7 +204,11 @@ local function onCharacter(character: Model)
 			end
 			yaw += (wantYaw - yaw) * k
 			look += (wantLook - look) * k
-			neck.C0 = neckC0 * CFrame.Angles(look, yaw, 0)
+			if neckT then
+				neckT = CFrame.Angles(look, yaw, 0)
+			else
+				neck.C0 = neckC0 * CFrame.Angles(look, yaw, 0)
+			end
 		end
 	end)
 end

@@ -7,8 +7,9 @@
 --   * the town as shallow water (lighter) on the open sea,
 --   * faint roads and causeways: the street grid CityView built (CityData),
 --   * little building footprints in their own pastel colours (CityData),
---   * each place's drawn shape (top-down footprint of its biggest parts, in their colours), hidden until the crew has
---     been there (MapDraw.ShowPlace),
+--   * each place's drawn shape (top-down footprint of its biggest parts), always there: a grey silhouette until the
+--     crew has been there, a grey silhouette in a bright dashed ring once spotted, its own colours once found
+--     (MapDraw.SetPlace; a/map-shapes, boss 2026-12-13). Worked out once per redraw, never per frame.
 --   * friendly district names (big map only, Config.MAP_DRAW.Districts).
 -- Display only. Tunables: Config.MAP_DRAW.
 
@@ -23,7 +24,15 @@ local D = (Config :: any).MAP_DRAW
 
 local MapDraw = {}
 
-export type Drawn = { canvas: Frame, shapes: { [string]: Frame } }
+export type PlaceState = "unknown" | "spotted" | "found"
+type PartInfo = { frame: Frame, color: Color3 }
+export type Drawn = {
+	canvas: Frame,
+	shapes: { [string]: Frame },
+	parts: { [string]: { PartInfo } },
+	hints: { [string]: Frame },
+	states: { [string]: PlaceState },
+}
 
 -- Half the canvas side, in studs: the town and its far places (ACT1_PLACES) fit, plus a margin. The outer ring sits
 -- further out: its icons rest on the big map's rim (out at sea that way), so the town gets the room.
@@ -81,15 +90,46 @@ local function footprint(cf: CFrame, size: Vector3): (Vector2, number, number, n
 	return Vector2.new(cf.Position:Dot(E), cf.Position:Dot(N)), w, h, -angle
 end
 
+-- A dashed ring of `r` studs round a grid point: the "spotted" hint. A circle with a pixel-thick UIStroke (so it shows on
+-- a phone at any map size), cut into dashes by a striped transparency UIGradient.
+local function hintRing(parent: Instance, centre: Vector2, r: number): Frame
+	local ring = rect(parent, centre.X, centre.Y, r * 2, r * 2, 0, D.HintColor, 1, 4, "Hint")
+	ring.Visible = false
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = ring
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = D.HintColor
+	stroke.Thickness = D.HintThickness
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = ring
+	local n = D.HintDashes
+	local keys = {}
+	for i = 0, n - 1 do
+		local a, b = i / n, (i + 0.5) / n
+		table.insert(keys, NumberSequenceKeypoint.new(a, 0))
+		table.insert(keys, NumberSequenceKeypoint.new(b - 0.001, 0))
+		table.insert(keys, NumberSequenceKeypoint.new(b, 1))
+		table.insert(keys, NumberSequenceKeypoint.new(math.min((i + 1) / n - 0.001, 1), 1))
+	end
+	keys[#keys] = NumberSequenceKeypoint.new(1, 1)
+	local g = Instance.new("UIGradient")
+	g.Transparency = NumberSequence.new(keys)
+	g.Rotation = 45
+	g.Parent = stroke
+	return ring
+end
+
 -- The drawn shape of one place (a Frame of footprints, centred on the place). Parts of its templates, biggest first.
-local function placeShape(parent: Instance, entry: Places.Entry, centre: Vector2): Frame
+local function placeShape(parent: Instance, entry: Places.Entry, centre: Vector2, maxParts: number): (Frame, { PartInfo }, Frame)
 	local holder = Instance.new("Frame")
 	holder.Name = "Shape_" .. entry.Name
 	holder.BackgroundTransparency = 1
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.ZIndex = 3
-	holder.Visible = false
 	holder.Parent = parent
+	local infos: { PartInfo } = {}
+	local reach = 0 -- studs from the centre to the shape's far edge, for the hint ring
 	local list = {}
 	for _, piece in Places.Pieces(entry) do
 		local t = piece.template
@@ -112,26 +152,39 @@ local function placeShape(parent: Instance, entry: Places.Entry, centre: Vector2
 	table.sort(list, function(a, b)
 		return a.area > b.area
 	end)
-	while #list > D.ShapeMaxParts do
+	while #list > maxParts do
 		table.remove(list)
 	end
 	table.sort(list, function(a, b)
 		return a.top < b.top
 	end)
+	-- drawn bigger than real round the place centre, so the shape shows past its icon; a small place more so
+	local k = D.ShapeScale
+	local raw = 0
+	for _, p in list do
+		raw = math.max(raw, p.at.Magnitude + math.max(p.w, p.h) / 2)
+	end
+	if raw > 0 and raw * k < D.ShapeMinReach then
+		k = D.ShapeMinReach / raw
+	end
 	for i, p in list do
 		local c = p.color:Lerp(Color3.new(1, 1, 1), D.ShapeLighten)
-		local k = D.ShapeScale -- drawn bigger than real round the place centre, so the shape shows past its icon
-		rect(holder, centre.X + p.at.X * k, centre.Y + p.at.Y * k, p.w * k, p.h * k, p.rot, c, 0, 3, "Part" .. i)
+		local f = rect(holder, centre.X + p.at.X * k, centre.Y + p.at.Y * k, p.w * k, p.h * k, p.rot, c, 0, 3, "Part" .. i)
+		table.insert(infos, { frame = f, color = c })
+		reach = math.max(reach, p.at.Magnitude * k + math.max(p.w, p.h) * k / 2)
 	end
 	if #list == 0 then
 		-- no template here (outer ring, test place): a sandy round lot of the place's size
-		local r = entry.Radius or D.ShapeDefaultRadius
-		local lot = rect(holder, centre.X, centre.Y, r * 1.4 * D.ShapeScale, r * 1.4 * D.ShapeScale, 0, D.LotColor, 0, 3, "Lot")
+		local r = math.max((entry.Radius or D.ShapeDefaultRadius) * 0.7 * D.ShapeScale, D.ShapeMinReach)
+		local lot = rect(holder, centre.X, centre.Y, r * 2, r * 2, 0, D.LotColor, 0, 3, "Lot")
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0.3, 0)
 		corner.Parent = lot
+		table.insert(infos, { frame = lot, color = D.LotColor })
+		reach = r
 	end
-	return holder
+	local hint = hintRing(holder, centre, reach + D.HintPad)
+	return holder, infos, hint
 end
 
 local function textLabel(parent: Instance, text: string, uv: Vector2, size: number, z: number): TextLabel
@@ -196,10 +249,16 @@ function MapDraw.Fill(canvas: Frame, town: Vector3, big: boolean): Drawn
 		end
 	end
 	-- place shapes (hidden until found)
-	local shapes: { [string]: Frame } = {}
+	-- place shapes: every one drawn now, grey until found (SetPlace recolours them)
+	local drawn: Drawn = { canvas = canvas, shapes = {}, parts = {}, hints = {}, states = {} }
+	local maxParts = if big then D.ShapeMaxParts else D.ShapeMaxPartsMini
 	for _, entry in Places.MapList() do
 		local o = Places.Offset(entry.Bearing, entry.Distance)
-		shapes[entry.Name] = placeShape(canvas, entry, Vector2.new(o:Dot(Places.EAST), o:Dot(Places.NORTH)))
+		local holder, infos, hint = placeShape(canvas, entry, Vector2.new(o:Dot(Places.EAST), o:Dot(Places.NORTH)), maxParts)
+		drawn.shapes[entry.Name] = holder
+		drawn.parts[entry.Name] = infos
+		drawn.hints[entry.Name] = hint
+		MapDraw.SetPlace(drawn, entry.Name, "unknown")
 	end
 	if big then
 		for _, dist in D.Districts do
@@ -210,15 +269,30 @@ function MapDraw.Fill(canvas: Frame, town: Vector3, big: boolean): Drawn
 	canvas:SetAttribute("Roads", nRoads)
 	canvas:SetAttribute("Buildings", nBuildings)
 	canvas:SetAttribute("Extent", ext)
-	return { canvas = canvas, shapes = shapes }
+	return drawn
 end
 
--- Show or hide a place's drawn shape.
-function MapDraw.ShowPlace(drawn: Drawn, name: string, show: boolean)
-	local s = drawn.shapes[name]
-	if s and s.Visible ~= show then
-		s.Visible = show
+-- How a place's shape looks: "unknown" = flat grey silhouette, "spotted" = grey in a bright dashed ring (seen through
+-- binoculars, not visited), "found" = its own colours. Only touches the UI when the state changes.
+function MapDraw.SetPlace(drawn: Drawn, name: string, state: PlaceState)
+	if drawn.states[name] == state then
+		return
 	end
+	drawn.states[name] = state
+	local found = state == "found"
+	for _, info in drawn.parts[name] or {} do
+		info.frame.BackgroundColor3 = if found then info.color else D.Unknown
+		info.frame.BackgroundTransparency = if found then 0 else D.UnknownTransparency
+	end
+	local hint = drawn.hints[name]
+	if hint then
+		hint.Visible = state == "spotted"
+	end
+end
+
+-- Old call (kept for anything still using it): shown = found, hidden = not found yet (now a grey silhouette).
+function MapDraw.ShowPlace(drawn: Drawn, name: string, show: boolean)
+	MapDraw.SetPlace(drawn, name, if show then "found" else "unknown")
 end
 
 return MapDraw
