@@ -69,6 +69,7 @@ end
 -- Uploaded mesh looks (GUNS entry Model = FBX asset, Texture): loaded once, cloned onto the part-built gun; the body
 -- parts go invisible, the Bolt* parts and the Muzzle stay as they are. Load fails -> the parts look stays.
 local meshCache: { [string]: MeshPart | false } = {}
+local loadMesh: (def: any) -> MeshPart?
 local function meshOf(name: string): MeshPart?
 	local cached = meshCache[name]
 	if cached ~= nil then
@@ -80,7 +81,15 @@ local function meshOf(name: string): MeshPart?
 		meshCache[name] = pbr
 		return pbr
 	end
-	local def = GUNS[name]
+	local mp = loadMesh(GUNS[name])
+	if mp then
+		meshCache[name] = mp
+	end
+	return mp
+end
+
+-- Loads one uploaded FBX (def.Model) with its look (def.Texture, + NormalMap / RoughMap = a SurfaceAppearance). Nil on fail.
+loadMesh = function(def: any): MeshPart?
 	if not def or typeof(def.Model) ~= "number" then
 		return nil
 	end
@@ -93,23 +102,80 @@ local function meshOf(name: string): MeshPart?
 		holder:Destroy()
 		return found
 	end)
-	if ok and mp then
-		if typeof(def.Texture) == "string" then
-			mp.TextureID = def.Texture
-			if typeof(def.NormalMap) == "string" then -- guns2: baked colour + normal (a/guns-2)
-				local sa = Instance.new("SurfaceAppearance")
-				sa.ColorMap = def.Texture
-				sa.NormalMap = def.NormalMap
-				if typeof(def.RoughMap) == "string" then
-					sa.RoughnessMap = def.RoughMap -- the Blorp Blaster's glossy vinyl skin
-				end
-				sa.Parent = mp
-			end
-		end
-		meshCache[name] = mp
-		return mp
+	if not ok or not mp then
+		return nil
 	end
-	return nil
+	if typeof(def.Texture) == "string" then
+		mp.TextureID = def.Texture
+		if typeof(def.NormalMap) == "string" then -- guns2: baked colour + normal (a/guns-2)
+			local sa = Instance.new("SurfaceAppearance")
+			sa.ColorMap = def.Texture
+			sa.NormalMap = def.NormalMap
+			if typeof(def.RoughMap) == "string" then
+				sa.RoughnessMap = def.RoughMap -- the Blorp Blaster's glossy vinyl skin
+			end
+			sa.Parent = mp
+		end
+	end
+	return mp
+end
+
+-- The Blorp Blaster's 5 mood heads + 2 eyeballs (Config GUNS AlienBlaster Heads / Eye), loaded once.
+local blasterParts: { heads: { [string]: MeshPart }, eye: MeshPart? }? = nil
+local function blasterLook(def: any): { heads: { [string]: MeshPart }, eye: MeshPart? }
+	if blasterParts then
+		return blasterParts
+	end
+	local got = { heads = {}, eye = nil :: MeshPart? }
+	blasterParts = got
+	for mood, h in def.Heads do
+		got.heads[mood] = loadMesh(h)
+	end
+	got.eye = loadMesh(def.Eye)
+	return got
+end
+
+local function weldOn(look: BasePart, m: BasePart, at: CFrame, name: string): Weld
+	m.Anchored, m.Massless = false, true
+	m.CanCollide, m.CanTouch, m.CanQuery, m.CastShadow = false, false, false, false
+	m.CFrame = look.CFrame * at
+	local w = Instance.new("Weld")
+	w.Name = name
+	w.Part0, w.Part1 = look, m
+	w.C0 = at
+	w.Parent = m
+	m.Parent = look
+	return w
+end
+
+-- Heads named Head_<Mood> (only Idle shows; AlienBlasterFace swaps them), eyeballs Eye1 / Eye2 with an "EyeWeld"
+-- the client moves to each mood's sockets and turns to look around.
+local function dressBlasterHeads(look: BasePart, def: any)
+	local parts = blasterLook(def)
+	local idle = def.Heads.Idle
+	if not parts.heads.Idle then
+		return
+	end
+	for mood, mp in parts.heads do
+		local m = mp:Clone()
+		m.Name = "Head_" .. mood
+		m.Transparency = if mood == "Idle" then 0 else 1
+		m:SetAttribute("KeepOnMesh", true)
+		weldOn(look, m, CFrame.new(def.Heads[mood].At), "Weld")
+	end
+	if parts.eye and idle.Eyes then
+		for i, e in idle.Eyes do
+			local m = parts.eye:Clone()
+			m.Name = "Eye" .. i
+			m.Size = Vector3.one * (e[2] * 2)
+			m:SetAttribute("KeepOnMesh", true)
+			weldOn(look, m, CFrame.new(e[1]), "EyeWeld")
+		end
+	end
+	local face = look:FindFirstChild("Face") -- the old drawn face stays hidden under the sculpted head
+	if face and face:IsA("BasePart") then
+		face.Transparency = 1
+	end
 end
 
 local function dressMesh(look: BasePart, name: string)
@@ -137,6 +203,9 @@ local function dressMesh(look: BasePart, name: string)
 		if d:IsA("BasePart") and d ~= m and string.sub(d.Name, 1, 4) ~= "Bolt" and d:GetAttribute("KeepOnMesh") ~= true then
 			d.Transparency = 1
 		end
+	end
+	if def and typeof(def.Heads) == "table" then
+		dressBlasterHeads(look, def)
 	end
 end
 

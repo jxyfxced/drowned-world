@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** The Pistol, Shotgun and Rifle now look like real guns, and the Blorp Blaster has its new alien face with real eyeballs that look around and pull faces when you shoot (mad), when it overheats (panic), blink and yawn.
 - **Done (simple words):** The server works less hard to move the floating junk around your raft, so games stay smoother; we also checked the sea and found it is not what slows phones down.
 - **Done (simple words):** The palm trees sticking out of the sea as you sail now look real, with leafy fronds and bark, like the palms on the islands and in town.
 - **Done (simple words):** The air conditioners, water tanks, satellite dishes, boarded windows and laundry lines on town buildings now look real: worn paint, rust streaks, wood grain and cloth, instead of flat colour.

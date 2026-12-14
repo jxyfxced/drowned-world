@@ -36,7 +36,9 @@ type Face = {
 	mouth: Frame, teeth: Frame, tongue: Frame, sweat: { Frame }, body: BasePart?, steam: ParticleEmitter?,
 	vents: { { part: BasePart, color: Color3 } }, lastShot: number, pulseAt: number,
 	nextBlink: number, blinkUntil: number, nextLook: number, look: Vector2, nextYawn: number, yawnUntil: number,
+	heads: { [string]: BasePart }?, eyeWelds: { Weld }?, -- the v7 sculpted heads (GunService Head_<Mood>, Eye1/Eye2)
 }
+local MOODS = { "Idle", "Mad", "Panic", "Blink", "Yawn" }
 local faces: { [BasePart]: Face } = {}
 
 local function frame(parent: Instance, color: Color3, pos: UDim2, size: UDim2, round: boolean?, z: number?): Frame
@@ -54,10 +56,48 @@ local function frame(parent: Instance, color: Color3, pos: UDim2, size: UDim2, r
 	return f
 end
 
+local function withParts(f: Face, part: BasePart)
+	for _, v in if part.Parent then part.Parent:GetChildren() else {} do -- the glowing vents pulse on each shot
+		if v:IsA("BasePart") and (v.Name == "Vent" or v.Name == "Nozzle") then
+			table.insert(f.vents, { part = v, color = v.Color })
+		end
+	end
+	local body = part.Parent and part.Parent:FindFirstChild("Body")
+	if body and body:IsA("BasePart") then
+		f.body = body
+		f.steam = body:FindFirstChild("Steam") :: ParticleEmitter?
+	end
+end
+
 local function makeFace(part: BasePart): Face
 	local old = part:FindFirstChild("FaceGui") -- a cloned copy (first person) brings the original's
 	if old then
 		old:Destroy()
+	end
+	local heads: { [string]: BasePart } = {}
+	local gun = part.Parent
+	for _, mood in MOODS do
+		local h = gun and gun:FindFirstChild("Head_" .. mood)
+		if h and h:IsA("BasePart") then
+			heads[mood] = h
+		end
+	end
+	if heads.Idle and gun then -- sculpted heads: no drawn face, the mood picks the head and moves the eyeballs
+		local welds = {}
+		for i = 1, 2 do
+			local eye = gun:FindFirstChild("Eye" .. i)
+			local w = eye and eye:FindFirstChild("EyeWeld")
+			if w and w:IsA("Weld") then
+				table.insert(welds, w)
+			end
+		end
+		local t = os.clock()
+		local mf: Face = { gui = nil :: any, root = nil :: any, image = nil, eyes = {}, mouth = nil :: any, teeth = nil :: any,
+			tongue = nil :: any, sweat = {}, body = nil, steam = nil, vents = {}, lastShot = 0, pulseAt = -1,
+			nextBlink = t + 2, blinkUntil = 0, nextLook = t + 1, look = Vector2.zero, nextYawn = t + 10, yawnUntil = 0,
+			heads = heads, eyeWelds = welds }
+		withParts(mf, part)
+		return mf
 	end
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "FaceGui"
@@ -120,16 +160,7 @@ local function makeFace(part: BasePart): Face
 			table.insert(f.sweat, drop)
 		end
 	end
-	for _, v in if part.Parent then part.Parent:GetChildren() else {} do -- the glowing vents pulse on each shot
-		if v:IsA("BasePart") and (v.Name == "Vent" or v.Name == "Nozzle") then
-			table.insert(f.vents, { part = v, color = v.Color })
-		end
-	end
-	local body = part.Parent and part.Parent:FindFirstChild("Body")
-	if body and body:IsA("BasePart") then
-		f.body = body
-		f.steam = body:FindFirstChild("Steam") :: ParticleEmitter?
-	end
+	withParts(f, part)
 	return f
 end
 
@@ -153,6 +184,34 @@ local function draw(f: Face, mood: string, now: number, heat: number)
 	end
 	if f.steam then
 		f.steam.Enabled = mood == "Panic"
+	end
+	if f.heads then
+		local key = if mood ~= "Idle" then mood elseif yawn then "Yawn" elseif blink then "Blink" else "Idle"
+		if not f.heads[key] then
+			key = "Idle"
+		end
+		for k, h in f.heads do
+			h.Transparency = if k == key then 0 else 1
+		end
+		local spec = DEF.Heads and DEF.Heads[key] and DEF.Heads[key].Eyes
+		local look: Vector2 = if mood == "Mad" then Vector2.new(math.sin(now * 23) * 0.05, math.cos(now * 19) * 0.04)
+			elseif mood == "Panic" then Vector2.new(math.sin(now * 30) * 0.08, math.cos(now * 27) * 0.06)
+			else f.look
+		for i, w in f.eyeWelds or {} do
+			local eye = w.Part1
+			local e = spec and spec[i]
+			if eye then
+				eye.Transparency = if e then 0 else 1
+				if e then
+					local size = Vector3.one * (e[2] * 2)
+					if eye.Size ~= size then
+						eye.Size = size
+					end
+					w.C0 = CFrame.new(e[1]) * CFrame.Angles(look.Y * 1.5, look.X * 1.5, 0)
+				end
+			end
+		end
+		return
 	end
 	local img = f.image
 	if img and IMAGES then

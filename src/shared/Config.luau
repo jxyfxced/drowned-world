@@ -6216,22 +6216,36 @@ local Config = {
 			-- hold right mouse / L2 / the 🎯 button to look down the scope (Scope below).
 			{ Name = "Pistol", Title = "Pistol", Icon = "🔫", Power = 1.6, Push = 1, Range = 60, Cooldown = 0.45, ShotsPerScrap = 4,
 				Speed = 260, Sound = "GunPistol", Color = Color3.fromRGB(255, 225, 120), Kick = 0.25,
-				Model = nil, Texture = nil, MeshOffset = Vector3.new(0, 0.095, -0.38), HandAt = Vector3.new(0, 0.05, 0.16) }, -- guns2/Pistol.fbx once uploaded
+				Model = 126046128456324, Texture = "rbxassetid://81189681688744", NormalMap = "rbxassetid://106394724531427", RoughMap = "rbxassetid://137488231566504", -- guns2/v7 (SunnyBayUploads/guns2/v7/ids.txt)
+				MeshOffset = Vector3.new(0, 0.095, -0.38), HandAt = Vector3.new(0, 0.05, 0.16) },
 			{ Name = "PumpShotgun", Title = "Shotgun", Icon = "🧨", Power = 3.2, Push = 8, Range = 20, Cooldown = 1.1, ShotsPerScrap = 2,
 				Speed = 200, Pellets = 6, SpreadDegrees = 7, KnockOff = true, Sound = "GunShotgun", Color = Color3.fromRGB(255, 170, 70),
-				Kick = 0.8, Model = nil, Texture = nil, MeshOffset = Vector3.new(-0.058, 0.341, -0.844), HandAt = Vector3.new(0, 0.3, 0.22),
+				Kick = 0.8, Model = 75663890224762, Texture = "rbxassetid://117207368702325", NormalMap = "rbxassetid://71385628524763", RoughMap = "rbxassetid://85408747163576",
+				MeshOffset = Vector3.new(-0.058, 0.341, -0.844), HandAt = Vector3.new(0, 0.3, 0.22),
 				OffHandAt = Vector3.new(0, 0.14, -1.6) }, -- guns2/PumpShotgun.fbx
 			{ Name = "ScopedRifle", Title = "Rifle", Icon = "🎯", Power = 4.5, Push = 3, Range = 120, Cooldown = 1.6, ShotsPerScrap = 2,
 				Speed = 420, Scoped = true, Sound = "GunRifle", Color = Color3.fromRGB(255, 245, 200), Kick = 0.6,
-				Model = nil, Texture = nil, MeshOffset = Vector3.new(-0.097, 0.581, -1.168), HandAt = Vector3.new(0, 0.3, 0.12),
+				Model = 83249269817664, Texture = "rbxassetid://93792745252509", NormalMap = "rbxassetid://125171127653711", RoughMap = "rbxassetid://131072492975340",
+				MeshOffset = Vector3.new(-0.097, 0.581, -1.168), HandAt = Vector3.new(0, 0.3, 0.12),
 				OffHandAt = Vector3.new(0, 0.24, -1.1) }, -- guns2/ScopedRifle.fbx
 			-- The Alien Blaster (found only at a saucer crash site, AFTERMATH.Crash.Blaster): alive, no Scrap. Each shot
 			-- adds 1 heat; at Overheat.Shots it is too hot (panicked face, steam) for Overheat.CoolSeconds; heat drops
 			-- by itself while you don't shoot. Faces: AlienBlasterFace.client.
 			{ Name = "AlienBlaster", Title = "Blorp Blaster", Icon = "👽", Power = 2.2, Push = 2, Range = 70, Cooldown = 0.22, ShotsPerScrap = 0,
 				NoAmmo = true, Speed = 240, Sound = "GunBlorp", Color = Color3.fromRGB(90, 255, 170), Kick = 0.2,
-				Model = nil, Texture = nil, MeshOffset = Vector3.new(-0.001, 0.631, -0.634), HandAt = Vector3.new(0, 0.02, 0.05), -- HandAt / OffHandAt: guns2.json grip_ / offhand_ -- guns2/AlienBlaster.fbx (+ NormalMap, RoughMap once uploaded)
-				FaceImages = nil }, -- { Idle, Mad, Panic, Blink, Yawn } = rbxassetid strings of guns2/AlienBlaster_Face_*.png
+				Model = 113161875798945, Texture = "rbxassetid://138971145771333", NormalMap = "rbxassetid://123065169119323", RoughMap = "rbxassetid://76259623217345", -- guns2/v7 body (ids.txt)
+				MeshOffset = Vector3.new(-0.001, 0.631, -0.634), HandAt = Vector3.new(0, 0.02, 0.05), -- HandAt / OffHandAt: guns2.json grip_ / offhand_
+				-- v7 sculpted heads, one per mood (GunService welds all 5, AlienBlasterFace shows one). At = head centre and Eyes =
+				-- { centre, radius } in grip space (guns2.json centre_ / eye_at); Blink and Yawn have closed eyes (no eyeballs).
+				Heads = {
+					Idle = { Model = 133754549441631, Texture = "rbxassetid://73936794378327", NormalMap = "rbxassetid://110694577207292", RoughMap = "rbxassetid://73737427722914", At = Vector3.new(0, 1.079, 0.138), Eyes = { { Vector3.new(-0.207, 1.071, 0.473), 0.139 }, { Vector3.new(0.207, 1.071, 0.473), 0.139 } } },
+					Mad = { Model = 131129089988444, Texture = "rbxassetid://121196625079408", NormalMap = "rbxassetid://111389330374485", RoughMap = "rbxassetid://92905326373629", At = Vector3.new(0, 1.074, 0.174), Eyes = { { Vector3.new(-0.224, 1.093, 0.472), 0.127 }, { Vector3.new(0.224, 1.093, 0.472), 0.127 } } },
+					Panic = { Model = 107508023871043, Texture = "rbxassetid://130787926221039", NormalMap = "rbxassetid://136941652990095", RoughMap = "rbxassetid://78372462884185", At = Vector3.new(0, 1.078, 0.137), Eyes = { { Vector3.new(-0.199, 1.088, 0.469), 0.15 }, { Vector3.new(0.199, 1.088, 0.469), 0.15 } } },
+					Blink = { Model = 74603174425641, Texture = "rbxassetid://114251288785335", NormalMap = "rbxassetid://87661559530882", RoughMap = "rbxassetid://78489474987569", At = Vector3.new(0, 1.078, 0.138), Eyes = nil },
+					Yawn = { Model = 81561447306749, Texture = "rbxassetid://92166869544722", NormalMap = "rbxassetid://120805198689652", RoughMap = "rbxassetid://138999040980390", At = Vector3.new(0, 1.071, 0.144), Eyes = nil },
+				},
+				Eye = { Model = 105003707051020, Texture = "rbxassetid://123439449589879", NormalMap = "rbxassetid://122200520196383", RoughMap = "rbxassetid://108330237695111" }, -- one eyeball, 0.2 studs = radius 0.1
+				FaceImages = nil }, -- old 2D face pictures (unused since the v7 heads)
 		},
 		Overheat = { Shots = 12, CoolSeconds = 3, CoolPerSecond = 4 }, -- Alien Blaster: shots to overheat; heat lost per second resting
 		-- Scoped Rifle zoom (Gun.client), like the binoculars (BINO): field of view while scoped, blend time, mouse slowed
