@@ -22,7 +22,7 @@ local function rootOf(): BasePart?
 	return if r and r:IsA("BasePart") then r else nil
 end
 
--- The nearest standing palm in reach, else the nearest loot spot in reach.
+-- The nearest standing palm in reach, else boards / a window in reach, else the nearest loot spot in reach.
 local function target(): Instance?
 	local root = rootOf()
 	if not root then
@@ -36,6 +36,21 @@ local function target(): Instance?
 			local d = Vector3.new(trunk.Position.X - root.Position.X, 0, trunk.Position.Z - root.Position.Z).Magnitude
 			if d < bestD then
 				best, bestD = palm, d
+			end
+		end
+	end
+	if best then
+		return best
+	end
+	-- boards / a door / a window (BreakInService) in reach
+	local bestB = Config.BREAK_IN.Range
+	for _, part in CollectionService:GetTagged("BreakIn") do
+		if part:IsA("BasePart") and not part:GetAttribute("Broken") then
+			local lp = part.CFrame:PointToObjectSpace(root.Position)
+			local h = part.Size / 2
+			local out = Vector3.new(math.max(math.abs(lp.X) - h.X, 0), math.max(math.abs(lp.Y) - h.Y, 0), math.max(math.abs(lp.Z) - h.Z, 0)).Magnitude
+			if out < bestB then
+				best, bestB = part, out
 			end
 		end
 	end
@@ -120,6 +135,33 @@ end
 CollectionService:GetInstanceAddedSignal("ChopPalm"):Connect(watch)
 for _, p in CollectionService:GetTagged("ChopPalm") do
 	watch(p)
+end
+
+-- Boards / glass hit (BreakInService "BreakHits"): a few chips or shards pop off it, seen by everyone near.
+local function chips(part: Instance)
+	part:GetAttributeChangedSignal("BreakHits"):Connect(function()
+		if not part:IsA("BasePart") then
+			return
+		end
+		local glass = part:GetAttribute("Kind") == "Glass"
+		for _ = 1, 5 do
+			local c = Instance.new("Part")
+			c.Size = if glass then Vector3.new(0.3, 0.3, 0.05) else Vector3.new(0.4, 0.15, 0.25)
+			c.Color = if glass then Color3.fromRGB(190, 230, 255) else Color3.fromRGB(205, 160, 105)
+			c.Material = if glass then Enum.Material.Glass else Enum.Material.Wood
+			c.Transparency = if glass then 0.3 else 0
+			c.CanCollide, c.CanQuery, c.CanTouch, c.Massless = false, false, false, true
+			c.CFrame = part.CFrame * CFrame.new(math.random(-10, 10) / 10, math.random(-10, 10) / 10, 0)
+			c.AssemblyLinearVelocity = Vector3.new(math.random(-12, 12), math.random(8, 18), math.random(-12, 12))
+			c.AssemblyAngularVelocity = Vector3.new(math.random(-20, 20), math.random(-20, 20), 0)
+			c.Parent = workspace
+			game:GetService("Debris"):AddItem(c, 0.9)
+		end
+	end)
+end
+CollectionService:GetInstanceAddedSignal("BreakIn"):Connect(chips)
+for _, p in CollectionService:GetTagged("BreakIn") do
+	chips(p)
 end
 
 -- "+3 🌲" over the fallen palm.

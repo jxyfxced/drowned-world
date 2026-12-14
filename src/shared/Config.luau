@@ -712,6 +712,9 @@ local Config = {
 	-- faster than by hand. Islets: a few per town between the places; a chopped palm grows back after Regrow seconds.
 	CHOP = {
 		Hits = 4, Planks = 3, Regrow = 180, Reach = 11, Cooldown = 0.45, BreakMult = 2,
+		-- BreakIn boards / doors / windows (BreakInService): one axe swing = BreakHits tries (Boards 2, Glass 1, Door 3 to
+		-- break, BREAK_IN.Hits), so boards and glass go in 1 swing, a door in 2; then BreakLoot = { item, count } to your sack
+		BreakHits = 2, BreakLoot = { Boards = { "Plank", 1 }, Door = { "Plank", 1 }, Glass = { "Scrap", 1 } },
 		-- a/map-wide: 7 islets 40-170 out -> 10 islets 40-300 out (the town is wider, the gaps between places bigger)
 		Islets = 10, IsletDist = { 40, 300 }, IsletClear = 45, PalmsPerIslet = 2, PalmScale = 1.5, -- IsletDist: studs past the raft start ring
 		AxeMesh = "123010745683821", AxeTexture = "125255676106007", -- Studio AI (docs/assets.md)
@@ -7090,7 +7093,7 @@ local Config = {
 		HoldSeconds = 0.6, -- prompt hold
 		Hits = { Boards = 2, Glass = 1, Door = 3 }, -- tries to break it (each one shakes it)
 		PieceSeconds = 2.2, -- debris fades out in this long
-		ReopenSeconds = 0, -- 0 = stays open for the whole server
+		ReopenSeconds = 300, -- boards / windows come back after this long so the town doesn't empty out (0 = stay open)
 	},
 }
 

@@ -4,6 +4,7 @@
 -- key 5) a click / the phone Chop button sends ("Chop", target): a palm takes CHOP.Hits hits, falls over and puts
 -- CHOP.Planks planks in your sack (CarryService.Stash: sack, else hands, else at your feet); it grows back after
 -- CHOP.Regrow seconds. Aimed at a building's loot spot, the axe breaks in CHOP.BreakMult times faster (PlaceService.Hit).
+-- Aimed at a BreakIn barrier (boards / door / window) one swing counts CHOP.BreakHits tries and the last drops CHOP.BreakLoot.
 -- Remotes.Chop  client -> server: ("Hold", bool) shows the axe in your hand | ("Chop", Instance)
 --               server -> client: ("Chopped", palm) when a palm falls (a little "+3 🌲" pop)
 -- Palms: workspace.ChopIslets.<raft>.Islet.Palm (Model, attributes Health, MaxHealth; the "Trunk" part is the target).
@@ -17,6 +18,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
 local TreeLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeLook"))
+local BreakInService = require(script.Parent:WaitForChild("BreakInService"))
 local CarryService = require(script.Parent:WaitForChild("CarryService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local PlaceService = require(script.Parent:WaitForChild("PlaceService"))
@@ -226,6 +228,22 @@ local function chop(player: Player, target: any)
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not (root and root:IsA("BasePart")) then
+		return
+	end
+	-- boards, a door or a window (tag BreakIn): one swing counts as CHOP.BreakHits tries (BreakInService checks range,
+	-- its own cooldown, not broken yet); when it breaks open, a little wood / scrap goes in your sack
+	if target:IsA("BasePart") and CollectionService:HasTag(target, "BreakIn") then
+		lastChop[player] = now
+		local kind = (target:GetAttribute("Kind") :: string?) or "Boards"
+		if kind ~= "Glass" and not target:GetAttribute("Broken") then
+			sound(target, "Chop")
+		end
+		if BreakInService.Hit(player, target, C.BreakHits) then
+			local loot = (C.BreakLoot :: any)[kind]
+			if loot then
+				CarryService.Stash(player, loot[1], loot[2])
+			end
+		end
 		return
 	end
 	-- a building's loot spot: the axe breaks in faster (PlaceService checks raft, range, cooldown)

@@ -15,7 +15,7 @@
 --
 -- Server API:
 --   BreakInService.Make(part, kind)        -- tag `part` as a break-in barrier of that kind
---   BreakInService.Hit(player, part)       -- one smash try (same checks as the prompt)
+--   BreakInService.Hit(player, part, n?)   -- one smash try worth n (axe), same checks; true if it broke open
 --   BreakInService.Audit(): { string }     -- the paths of prompts still shut in with no way in (tests)
 -- World: workspace.BreakDebris (the flying pieces, cleaned up after PieceSeconds).
 
@@ -191,34 +191,35 @@ local function breakOpen(part: BasePart, from: Vector3)
 	end
 end
 
-local function try(player: Player, part: BasePart)
+local function try(player: Player, part: BasePart, amount: number?): boolean
 	if part:GetAttribute("Broken") or not part:IsDescendantOf(workspace) then
-		return
+		return false
 	end
 	local now = os.clock()
 	if now - (lastTry[player] or 0) < B.Cooldown then
-		return
+		return false
 	end
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not (hum and root) or hum.Health <= 0 then
-		return
+		return false
 	end
 	if distTo(part, root.Position) > B.Range then
-		return
+		return false
 	end
 	lastTry[player] = now
 	local kind = kindOf(part)
 	local need = (part:GetAttribute("Hits") :: number?) or (B.Hits :: any)[kind] or 2
-	hits[part] = (hits[part] or 0) + 1
+	hits[part] = (hits[part] or 0) + (amount or 1) -- the axe counts as CHOP.BreakHits tries
 	part:SetAttribute("BreakHits", hits[part]) -- clients: a crack/flash on each try
 	if hits[part] >= need then
 		breakOpen(part, root.Position)
-	else
-		sound(part, SOUND[kind], 0.5, 0.75)
-		shake(part)
+		return true
 	end
+	sound(part, SOUND[kind], 0.5, 0.75)
+	shake(part)
+	return false
 end
 
 local function setup(inst: Instance)
@@ -243,9 +244,10 @@ local function setup(inst: Instance)
 	end)
 end
 
--- One smash try by `player` (same checks as the prompt): for tools that hit things (an axe) and tests.
-function BreakInService.Hit(player: Player, part: BasePart)
-	try(player, part)
+-- One smash try by `player` (same checks as the prompt): for tools that hit things (an axe) and tests. `amount`
+-- tries at once (the axe: CHOP.BreakHits). Returns true when this try broke it open.
+function BreakInService.Hit(player: Player, part: BasePart, amount: number?): boolean
+	return try(player, part, amount)
 end
 
 function BreakInService.Make(part: BasePart, kind: string)
