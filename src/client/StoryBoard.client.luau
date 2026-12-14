@@ -1,7 +1,7 @@
 --!strict
 -- "What happened" comic pop-up (brother A 2026-12-10, with a 99 Nights screenshot: "this board should be improved
 -- like the reference and it should pop up when game opens like the popular games"). When you arrive at the Dock it
--- opens once per visit: a red banner, four black-and-white comic panels (Config.STORY_BOARD) that pop in one by one,
+-- opens once per visit: a red banner, four press photos (Config.STORY_BOARD; Blender stills since 2026-12-13) that pop in one by one,
 -- one short line under each, and a round X that closes it. Tapping the news wall on the Dock (its
 -- "Read" prompt) opens it again. Display only.
 -- Less in the way (B-AI's playtest 2026-12-10: "covers the Dock, PLAY and the raft at once"): only once per session
