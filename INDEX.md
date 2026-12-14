@@ -1,3 +1,4 @@
+- 2026-12-14/pbr-bldkit.jpg · town roof/wall props (AC, water tank, dish, boarded window, laundry): front row = new real look, back row = old flat colour · 19:40
 - 2026-12-14/pbr-saucer.jpg · Alien saucer: new real metal look (left/top) vs old toy (right) + close-up · 19:35
 - 2026-12-14/pbr-boats-sidebyside.jpg · boats before (toy look) vs after (real PBR): airboat, jet ski, dinghy · 2026-12-14
 - 2026-12-14/talk-page.jpg · talk page: yellow pixel face, chat, mic button · 13:02
