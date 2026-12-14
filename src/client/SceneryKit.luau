@@ -10,6 +10,7 @@ local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local TreeLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeLook"))
 
 local SceneryKit = {}
 
@@ -210,10 +211,46 @@ end
 
 -- Swap kit parts for Studio AI meshes (Config.SCENERY_KIT_MESHES). Yields (loads meshes): call it in task.spawn.
 -- It changes the unparented templates, so pieces cloned after this get the mesh; pieces already drifting keep parts.
+-- KitPalms (toy-look step 6, 2026-12-14): three half-drowned leafy palms (TreeLook, the same PBR palm as the islets
+-- and streets) instead of the old Studio AI palm-tops mesh. Trunks lean out of the sea, fronds up top. False = not
+-- loaded: dressMeshes keeps the old mesh. Numbers: Config.SCENERY_PALMS.
+local function drownedPalms(model: Model): boolean
+	local P = (Config :: any).SCENERY_PALMS
+	if not (P and (Config :: any).TREE_USE.Scenery and model:FindFirstChild("Body")) then
+		return false
+	end
+	local rng = Random.new()
+	local placed = 0
+	for i = 1, P.Count do
+		local ang = (i / P.Count) * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
+		local r = rng:NextNumber(P.Spread[1], P.Spread[2])
+		local h = rng:NextNumber(P.Height[1], P.Height[2])
+		local above = rng:NextNumber(P.Above[1], P.Above[2]) -- studs of the tree left above the sea
+		local cf = CFrame.new(math.cos(ang) * r, above - h, math.sin(ang) * r)
+			* rot(0, rng:NextNumber(0, math.pi * 2), 0)
+			* rot(rad(rng:NextNumber(-P.Tilt, P.Tilt)), 0, rad(rng:NextNumber(-P.Tilt, P.Tilt)))
+		local tree = TreeLook.Place("Palm", cf, h, model, if placed == 0 then 20 else 0)
+		if not tree then
+			return false -- first one didn't load: keep the old mesh
+		end
+		tree.Name = "Palm"
+		placed += 1
+	end
+	for _, p in model:GetChildren() do
+		if p.Name == "Body" then
+			p:Destroy()
+		end
+	end
+	return true
+end
+
 function SceneryKit.dressMeshes(kit: { Model })
 	local byName: { [string]: Model } = {}
 	for _, m in kit do
 		byName[m.Name] = m
+	end
+	if byName.KitPalms and drownedPalms(byName.KitPalms) then
+		byName.KitPalms = nil -- done: no palm-tops mesh to load
 	end
 	for key, look in Config.SCENERY_KIT_MESHES do
 		local modelName, partName = string.match(key, "^([^/]+)/(.+)$")

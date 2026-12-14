@@ -6779,7 +6779,11 @@ local Config = {
 		Streets = true, -- the street palms in town (CityView); every OakEvery-th street tree is a live oak
 		OakEvery = 3,
 		Cutscene = true, -- the opening movie's palms and garden trees (CutsceneSets)
+		Scenery = true, -- the drowned palms drifting past at sea (SceneryKit KitPalms; false = old palm-tops mesh)
 	},
+	-- KitPalms at sea (SceneryKit): Count palms per clump, Spread = studs from the middle, Height = whole tree,
+	-- Above = studs of it left above the sea (fronds + a bit of trunk), Tilt = most degrees a trunk leans.
+	SCENERY_PALMS = { Count = 3, Spread = { 2.5, 6 }, Height = { 18, 25 }, Above = { 8, 12 }, Tilt = 12 },
 	LOBBY_MESHES = {
 		Palm = { "84860281154701", "115999181414496", Vector3.new(12, 12.17, 11.2) },
 		Lifeguard = { "99113702158609", "137301954863957", Vector3.new(9.89, 13.87, 10) },
