@@ -256,7 +256,7 @@ type Arm = {
 }
 -- hang = it hangs straight down from the fist (the net bundle): it keeps hanging down here too, not out forward
 -- corr = an extra turn round the fist so a blade / handle points along Config HeldAim (forward and out, not up the middle)
-type Held = { src: Instance, anchor: string, rel: CFrame, parts: { BasePart }, offs: { CFrame }, hang: number?, corr: CFrame }
+type Held = { src: Instance, anchor: string, rel: CFrame, parts: { BasePart }, offs: { CFrame }, hang: number?, corr: CFrame, joint: JointInstance?, c1: CFrame?, sc: number }
 
 local vm: Model? = nil
 local arms: { R: Arm?, L: Arm? } = { R = nil, L = nil }
@@ -424,11 +424,13 @@ local function addHeld(item: Instance)
 	local char = player.Character
 	local anchor: BasePart? = nil
 	local rel: CFrame? = nil
+	local joint: JointInstance? = nil -- the hand joint, read each frame for the gun's kick (Gun.client gunReact)
 	for _, d in item:GetDescendants() do
 		if d:IsA("JointInstance") then
 			local p0, p1 = d.Part0, d.Part1
 			if p0 and p1 and char and p0:IsDescendantOf(char) and not p0:IsDescendantOf(item) and IS_ARM[p0.Name] then
 				anchor = p0
+				joint = d
 				rel = d.C0 * d.C1:Inverse() * p1.CFrame:ToObjectSpace(root.CFrame)
 			elseif p0 and p1 and char and p1:IsDescendantOf(char) and not p1:IsDescendantOf(item) and IS_ARM[p1.Name] then
 				anchor = p1
@@ -530,7 +532,8 @@ local function addHeld(item: Instance)
 			end
 		end
 	end
-	helds[item] = { src = item, anchor = anchor.Name, rel = relS, parts = parts, offs = offs, hang = hang, corr = corr }
+	helds[item] = { src = item, anchor = anchor.Name, rel = relS, parts = parts, offs = offs, hang = hang, corr = corr,
+		joint = joint, c1 = if joint then joint.C1 else nil, sc = sc }
 end
 
 local BUNDLE_TURN: Vector3 = V.HeldBundleTurn or Vector3.new(160, -20, -25) -- how the net bundle leans (pitch, yaw, roll)
@@ -1184,6 +1187,10 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 				-- a bundle (the net) is held up out of the fist, leaning out to the side, not hanging out of sight
 				elseif held.hang then CFrame.new(outCFs[idx].Position) * camCF.Rotation * CFrame.Angles(rad(BUNDLE_TURN.X), rad(BUNDLE_TURN.Y), rad(BUNDLE_TURN.Z)) * CFrame.new(0, -held.hang + 0.05, 0)
 				else outCFs[idx] * held.corr * held.rel
+			if at and held.joint and held.c1 and held.joint.C1 ~= held.c1 then -- the gun's kick: how far C1 moved off its rest
+				local k = held.c1 * held.joint.C1:Inverse()
+				at *= k.Rotation + k.Position * held.sc
+			end
 			if at then
 				for i, p in held.parts do
 					p.LocalTransparencyModifier = if helm then 1 else 0

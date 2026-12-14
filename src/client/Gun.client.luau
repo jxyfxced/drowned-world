@@ -197,6 +197,100 @@ local function shotFx(gun: any, muzzle: Vector3, to: Vector3)
 	end
 end
 
+-- The gun reacts in the shooter's hand (G.React): a light kick back + muzzle tip on the HandGrip weld that settles,
+-- and for ray guns a bright bolt beam, a bigger glow flash and a light pulse through the gun. Looks only.
+local REACT = G.React or {}
+local kickBase: { [Weld]: CFrame } = {}
+local kickTween: { [Weld]: Tween } = {}
+local rayHolder = fxPart(Enum.PartType.Block) -- at the world origin: its attachments' Position = world position
+rayHolder.CFrame = CFrame.identity
+local rays: { { beam: Beam, a0: Attachment, a1: Attachment } } = {}
+for i = 1, 3 do
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Parent, a1.Parent = rayHolder, rayHolder
+	local b = Instance.new("Beam")
+	b.Attachment0, b.Attachment1 = a0, a1
+	b.FaceCamera = true
+	b.LightEmission = 1
+	b.LightInfluence = 0
+	b.Segments = 1
+	b.Enabled = false
+	b.Parent = rayHolder
+	rays[i] = { beam = b, a0 = a0, a1 = a1 }
+end
+local nextRay = 1
+
+local function gunReact(char: Model?, gun: any, muzzle: Vector3, to: Vector3)
+	local held = char and char:FindFirstChild("HeldTool")
+	local kick = REACT.Kick and REACT.Kick[gun.Name]
+	local grip = held and held:FindFirstChild("HandGrip", true)
+	if kick and grip and grip:IsA("Weld") then
+		local base = kickBase[grip]
+		if not base then
+			base = grip.C1
+			kickBase[grip] = base
+			grip.Destroying:Once(function()
+				kickBase[grip] = nil
+				kickTween[grip] = nil
+			end)
+		end
+		local old = kickTween[grip]
+		if old then
+			old:Cancel()
+		end
+		-- the item moves +Z (back, the gun points -Z) and tips its muzzle up about the grip
+		local back = (CFrame.new(0, 0, kick[1]) * CFrame.Angles(math.rad(kick[2]), 0, 0)):Inverse() * base
+		local out = TweenService:Create(grip, TweenInfo.new(REACT.KickOut or 0.04, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { C1 = back })
+		out:Play()
+		kickTween[grip] = out
+		out.Completed:Once(function(state)
+			if state == Enum.PlaybackState.Completed and grip.Parent then
+				local settle = TweenService:Create(grip, TweenInfo.new(REACT.Settle or 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { C1 = base })
+				kickTween[grip] = settle
+				settle:Play()
+			end
+		end)
+	end
+	local ray = REACT.Ray and REACT.Ray[gun.Name]
+	if not ray then
+		return
+	end
+	local r = rays[nextRay]
+	nextRay = nextRay % #rays + 1
+	r.a0.Position, r.a1.Position = muzzle, to
+	r.beam.Color = ColorSequence.new(ray.Core, gun.Color)
+	r.beam.Transparency = NumberSequence.new(0, 0.35)
+	r.beam.Width0, r.beam.Width1 = ray.Width, ray.Width * 0.6
+	r.beam.Enabled = true
+	local fade = TweenService:Create(r.beam, TweenInfo.new(ray.Seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Width0 = 0, Width1 = 0 })
+	fade:Play()
+	fade.Completed:Once(function(state)
+		if state == Enum.PlaybackState.Completed then
+			r.beam.Enabled = false
+		end
+	end)
+	local f = (ray.Flash or 1) * 1.3
+	TweenService:Create(flash, TweenInfo.new(0.12), { Size = Vector3.new(f, f, f), Transparency = 1 }):Play()
+	puff(muzzle, gun.Color, f * 0.9) -- a soft glow ring round the muzzle
+	local body = held and (held:FindFirstChild("GunMesh", true) or (held:IsA("BasePart") and held))
+	if body and body:IsA("BasePart") and (ray.Pulse or 0) > 0 then
+		local glow = body:FindFirstChild("RayPulse") :: PointLight?
+		if not glow then
+			local l = Instance.new("PointLight")
+			l.Name = "RayPulse"
+			l.Range = 5
+			l.Shadows = false
+			l.Parent = body
+			glow = l
+		end
+		if glow then
+			glow.Color = gun.Color
+			glow.Brightness = ray.Pulse
+			TweenService:Create(glow, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 }):Play()
+		end
+	end
+end
+
 -- a/guns-3: where a shot's line first meets the open sea (the rays ignore water, so they run on to the sea floor):
 -- nil if it stays above the water or this is not open water (a deck, land).
 local SEA_Y = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
@@ -600,6 +694,7 @@ local function shoot()
 	local muzzle = muzzlePos() or from
 	muzzleFlash(muzzle, gun.Color)
 	shotFx(gun, muzzle, aim)
+	gunReact(char, gun, muzzle, tracerEnd(from, aim, gun.Range))
 	Audio.Play(gun.Sound, muzzle)
 	ActionAnims.LeanBack((G.Recoil :: any)[gun.Name] or 4)
 	ActionAnims.Kick(if gun.Kick then gun.Kick elseif gun.Name == "PipeBlaster" then 0.9 elseif gun.Name == "NailGun" then 0.15 else 0.35)
@@ -956,6 +1051,9 @@ remote.OnClientEvent:Connect(function(kind: string, shooter: any, name: any, fro
 			if cam and (cam.CFrame.Position - from).Magnitude < 250 then
 				launch(gun, from, to, false, what)
 				shotFx(gun, from, to)
+				local sc = if typeof(shooter) == "Instance" and shooter:IsA("Player") then shooter.Character else nil
+				local mz = if typeof(shooter) == "Instance" and shooter:IsA("Player") then shooterMuzzle(shooter) else nil
+				gunReact(sc, gun, if mz then mz.WorldPosition else from, to)
 				Audio.Play(gun.Sound, from)
 			end
 		elseif what == "hit" then

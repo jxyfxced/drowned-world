@@ -353,10 +353,10 @@ for i in range(12):                                                             
 finish("ScopedRifle", 4000)
 
 # ================================================================== Blorp Blaster body (no head)
-AQUA = (124, 184, 174)     # v6: sampled from the reference sheet (skin median)
-AQUA_DK = (95, 155, 150)
+AQUA = (104, 172, 162)     # v7: deeper, more saturated teal like the fc03c74e sheet (v6 read washed-out)
+AQUA_DK = (82, 148, 142)
 CREAM = (255, 236, 196)
-VENT = (150, 255, 100)
+VENT = (255, 168, 84)      # v7: warm orange glow, same as the antenna bulbs (was lime)
 ORANGE = (255, 150, 60)
 HEADC = (0.0, 1.08, 0.12)       # head centre (Roblox), radii below; the face looks at +Z (the holder)
 HEADR = (0.55, 0.5, 0.46)
@@ -415,7 +415,7 @@ def painted(o):
     c = c.reshape(-1, 4)
     if o.get("flow_skip") is None and flow_tex("Skin") is not None:
         o["flow_skip"] = 1
-        flow_paint(o, "Skin")
+        flow_paint(o, "Skin", colvar=0.06)  # v7: relief only, no pale blotches
         o.data.color_attributes["Col"].data.foreach_get("color", c.ravel())
     # (no painted up/under shading: flat light must show flat colour)
     return o
@@ -440,15 +440,16 @@ def marble(o):
     t, u = rlib.smooth(0.3, 0.7, t), rlib.smooth(0.35, 0.75, u)
     nr = rlib.normals_np(o)
     irid = np.clip(np.abs(nr[:, 0]), 0, 1)  # a faint colour shift with the angle
-    pink, purple, orange = np.array((1.0, 0.33, 0.7)), np.array((0.55, 0.26, 0.95)), np.array((1.0, 0.58, 0.18))
+    # v7: soft mother-of-pearl like the Banana shell sheet (pearl pink, peach, faint lilac, orange veins)
+    pink, purple, orange = np.array((0.93, 0.66, 0.7)), np.array((0.8, 0.68, 0.88)), np.array((0.96, 0.6, 0.36))
     col = pink * (1 - t)[:, None] + purple * t[:, None]
     col = col * (1 - u * 0.65)[:, None] + orange * (u * 0.65)[:, None]
-    col = col * (1 - 0.2 * irid[:, None]) + np.array((0.4, 0.9, 1.0)) * 0.2 * irid[:, None]
+    col = col * (1 - 0.15 * irid[:, None]) + np.array((0.75, 0.92, 0.9)) * 0.15 * irid[:, None]
     c = np.ones((len(co), 4), np.float32)
     c[:, :3] = col
     o.data.color_attributes["Col"].data.foreach_set("color", c.ravel())
     o.data.color_attributes["Rough"].data.foreach_set("color", np.full(len(co) * 4, 0.3, np.float32))
-    flow_paint(o, "Shell", height=0.014, colvar=0.3)  # the Banana shell as ridged relief + colour variation
+    flow_paint(o, "Shell", height=0.014, colvar=0.15)  # the Banana shell as ridged relief + colour variation
 
 
 # NO neck (boss 2026-12-14): the head sits right on the back of the gun body; the handle is a normal raked pistol
@@ -468,7 +469,7 @@ marble(shell)
 for k in range(3):                                                                                # glowing vents
     for x in (-0.36, 0.36):
         ball(0.06, (x, 0.84, -0.55 - k * 0.3), VENT, PAINT, seg=(14, 10), rough=0.2)
-        torus(0.07, 0.014, (x * 1.02, 0.84, -0.55 - k * 0.3), (120, 50, 130), PAINT, axis="x", seg=(16, 5))
+        torus(0.07, 0.014, (x * 1.02, 0.84, -0.55 - k * 0.3), (190, 120, 110), PAINT, axis="x", seg=(16, 5))
 painted(cylz(0.17, 0.3, (0, 0.58, -1.45), AQUA, SKIN, verts=32, r2=0.15))                         # snout
 torus(0.15, 0.045, (0, 0.58, -1.6), VENT, PAINT, axis="z", seg=(32, 10))                          # glowing nozzle lips
 cylz(0.11, 0.04, (0, 0.58, -1.62), (40, 20, 30), SKIN, verts=24)
@@ -482,7 +483,7 @@ for x in (-1, 1):  # antennae as on the sheet: up from the dome, curling out and
 for k in range(4):                                                                                # grip finger ridges (high)
     ball(0.05, (0, 0.2 - k * 0.16, -0.12 + k * 0.045), AQUA_DK, SKIN, scale=(1.6, 0.5, 0.5), seg=(14, 8), detail=True)
 for k in range(4):                                                                                # shell plate grooves (high)
-    torus(0.36, 0.012, (0, 0.98, -0.4 - k * 0.3), (150, 50, 130), PAINT, axis="z", seg=(40, 5), scale=(1.15, 0.78, 1), detail=True)
+    torus(0.36, 0.012, (0, 0.98, -0.4 - k * 0.3), (205, 140, 130), PAINT, axis="z", seg=(40, 5), scale=(1.15, 0.78, 1), detail=True)
 for i in range(70):                                                                               # skin bumps (high)
     a = random.uniform(0, math.tau)
     zz = random.uniform(-1.2, 0.0)
@@ -616,15 +617,15 @@ def head(mood):
     # bluish lids, pink blush (red flush on Panic), warm SSS lips, pink inner mouth
     col = np.tile(np.array(AQUA, np.float64) / 255, (len(q), 1))
     col *= (1 + 0.04 * rlib.noise3(rob, 6.0))[:, None]
-    col = rlib.mix(col, np.array((110, 172, 165)) / 255, 0.12 * rlib.smooth(0.3, 0.9, y))
+    col = rlib.mix(col, np.array((112, 178, 166)) / 255, 0.12 * rlib.smooth(0.3, 0.9, y))
     fr = rlib.smooth(0.5, 0.65, rlib.noise3(rob, 45.0))
     zone = np.clip(g(np.hypot(ax - 0.42, y + 0.28), 0.22) + rlib.smooth(0.55, 0.85, y), 0, 1)
-    col = rlib.mix(col, np.array((60, 135, 140)) / 255, 0.55 * fr * zone)
+    col = rlib.mix(col, np.array((70, 132, 130)) / 255, 0.45 * fr * zone)
     for ex, ey in E:
         dd = np.hypot(x - ex, y - ey)
-        col = rlib.mix(col, np.array((125, 175, 195)) / 255, 0.15 * g(dd - M["er"] * 1.2, 0.1) * front)  # lid tone (colour)
+        col = rlib.mix(col, np.array((86, 150, 146)) / 255, 0.18 * g(dd - M["er"] * 1.2, 0.1) * front)  # lid tone (colour)
     for sx in (-1, 1):
-        col = rlib.mix(col, np.array((215, 150, 150)) / 255, (0.6 if mood == "Panic" else 0.3) * g(np.hypot(x - sx * 0.42, y + 0.3), 0.17) * front)
+        col = rlib.mix(col, np.array((222, 150, 138)) / 255, (0.6 if mood == "Panic" else 0.3) * g(np.hypot(x - sx * 0.42, y + 0.3), 0.17) * front)
     col = rlib.mix(col, col * np.array((1.2, 0.72, 0.68)), 0.35 * lips * front)
     if kind != "smile":
         col = rlib.mix(col, np.array((105, 56, 56)) / 255, rlib.smooth(1.0, 0.85, e) * front)
@@ -632,7 +633,7 @@ def head(mood):
     cc[:, :3] = np.clip(col, 0, 1)
     o.data.color_attributes["Col"].data.foreach_set("color", cc.ravel())
     o["flow_skip"] = 1
-    flow_paint(o, "Skin", height=0.003, colvar=0.08)  # Banana skin = pores / bumps relief (raking light)
+    flow_paint(o, "Skin", height=0.003, colvar=0.035)  # Banana skin = pores / bumps relief (raking light)
     skin_r = 0.32 if mood == "Panic" else MAT_ROUGH[SKIN]  # panic = sweaty sheen
 
     def surf(xu, yu, depth):
@@ -648,12 +649,12 @@ def head(mood):
             EYE_AT.setdefault(mood, []).append((tuple(round(float(v), 3) for v in ec), round(float(rad), 3)))
         else:
             eb = rlib.uv_sphere("eye", R(*ec), rad, (64, 44))
-            done(eb, (110, 175, 185), SKIN, 0, 1, True, False, 0.0)
+            done(eb, (98, 164, 156), SKIN, 0, 1, True, False, 0.0)
             ev = rlib.verts_np(eb)
             ly = ev[:, 2] - (ec[1] - rad * 0.05)
             lash = g(ly, rad * 0.06) * (ev[:, 1] > ec[2] + rad * 0.3)
             c4 = np.ones((len(ev), 4), np.float32)
-            c4[:, :3] = rlib.mix(np.tile(np.array((110, 170, 190)) / 255, (len(ev), 1)), np.array((30, 50, 60)) / 255, lash)
+            c4[:, :3] = rlib.mix(np.tile(np.array((98, 162, 154)) / 255, (len(ev), 1)), np.array((40, 62, 64)) / 255, lash)  # v7: skin lids, not blue
             eb.data.color_attributes["Col"].data.foreach_set("color", c4.ravel())
     if kind != "smile":  # real teeth rows and a tongue in the mouth
         n_top = 4 if mood == "Yawn" else 6
@@ -702,8 +703,14 @@ def cap(r, cos_a, rgb, mat, rough):
 # The eyeball: sclera ball + raised iris cap + pupil cap + a clear cornea bulge, origin = its centre, looking +Z.
 # One mesh for every mood; the game scales it to guns2.json eye_at radius and turns it (aim, look-around).
 ER = 0.1
-ball(ER, (0, 0, 0), (220, 224, 221), EYE, seg=(64, 48), rough=0.03)
-cap(ER * 1.035, 0.72, (50, 96, 96), EYE, 0.03)          # iris: a domed lens standing proud of the white (cornea bulge)
+ball(ER, (0, 0, 0), (236, 232, 224), EYE, seg=(64, 48), rough=0.03)
+iris = cap(ER * 1.035, 0.72, (140, 94, 68), EYE, 0.03)  # iris: a domed lens standing proud of the white (cornea bulge)
+_iv = rlib.verts_np(iris)  # v7: warm hazel like the sheet: dark limbal ring -> brown -> amber round the pupil
+_t = np.clip((np.hypot(_iv[:, 0], _iv[:, 2]) / (ER * math.sqrt(1 - 0.72 ** 2)) - 0.45) / 0.55, 0, 1)
+_ic = np.ones((len(_iv), 4), np.float32)
+_ic[:, :3] = rlib.mix(rlib.mix(np.tile(np.array((178, 124, 80)) / 255, (len(_iv), 1)), np.array((132, 86, 62)) / 255, rlib.smooth(0.0, 0.6, _t)),
+                      np.array((58, 38, 30)) / 255, rlib.smooth(0.75, 1.0, _t))
+iris.data.color_attributes["Col"].data.foreach_set("color", _ic.ravel())
 cap(ER * 1.04, 0.9, (8, 10, 14), EYE, 0.02)             # pupil
 finish("AlienBlaster_Eye", 2400)
 for mood, eyes in EYE_AT.items():  # preview copies of the eye in each open-eyed head

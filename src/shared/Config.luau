@@ -6206,6 +6206,17 @@ local Config = {
 		HoldAnim = "rbxassetid://507768375", -- Roblox's own R15 "tool hold" pose (arm out front) while a shooter is out
 		Recoil = { HarpoonGun = 6, NailGun = 2, FlareGun = 8, WaterCannon = 5, PipeBlaster = 14, Pistol = 4, PumpShotgun = 16,
 			ScopedRifle = 11, AlienBlaster = 3 }, -- degrees the body snaps back
+		-- The gun itself reacts in the hand (boss 2026-12-14 "how it's getting pushed back... not too hard... shoot like a
+		-- ray gun"; Gun.client gunReact): Kick[gun] = { studs it slides back, degrees the muzzle tips up }, out in KickOut
+		-- seconds, eased back in Settle seconds. Ray[gun]: a bright bolt Beam muzzle -> hit (Width studs, fades in Seconds),
+		-- a bigger glowing muzzle flash (Flash x) and a soft light pulse through the gun's body (Pulse brightness).
+		-- Looks only, client side, pooled (cheap on phones); crewmates' guns react too.
+		React = {
+			KickOut = 0.04, Settle = 0.2,
+			Kick = { Pistol = { 0.12, 7 }, PumpShotgun = { 0.26, 11 }, ScopedRifle = { 0.2, 8 }, PipeBlaster = { 0.26, 10 },
+				NailGun = { 0.04, 2 }, HarpoonGun = { 0.1, 4 }, FlareGun = { 0.14, 7 }, AlienBlaster = { 0.1, 5 } },
+			Ray = { AlienBlaster = { Width = 0.5, Seconds = 0.14, Flash = 1.8, Pulse = 4, Core = Color3.fromRGB(220, 255, 240) } },
+		},
 		AimLockAngle = 40, -- degrees off straight ahead the phone / controller aim ring still locks on (within the gun's Range)
 		ProjectilePool = 12, -- tracer parts each client keeps and reuses
 		-- Each gun's own shot look (boss 2026-12-14: "not a regular nine millimeter bullet"): a casing kicked out (colour,
