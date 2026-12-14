@@ -25,6 +25,7 @@ local AssetService = game:GetService("AssetService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
+local LinePicker = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LinePicker")) -- no line twice in a row
 local ActorService = require(script.Parent:WaitForChild("ActorService"))
 local SolidService = require(script.Parent:WaitForChild("SolidService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
@@ -627,7 +628,7 @@ local function beat(m: Mutant, by: Player?)
 				dizzy:Play(0.15, 1, if dizzy.Length > 0 then dizzy.Length / C.DizzySeconds else 1)
 			end
 			model:SetAttribute("VoiceCast", "Townsfolk") -- a person again: spoken (Config.VOICES)
-			say(model, C.TurnBackLines[rng:NextInteger(1, #C.TurnBackLines)])
+			say(model, LinePicker.Pick("mutants", "turnBack", C.TurnBackLines) or "Thanks, kid...")
 			if dizzy and dizzy.Length > 0 then
 				task.wait(C.DizzySeconds * 0.97)
 				if dizzy.IsPlaying then
