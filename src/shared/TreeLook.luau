@@ -18,6 +18,7 @@ local TreeLook = {}
 local DEFS = (Config :: any).TREES or {}
 local templates: { [string]: Model | false } = {}
 local loading: { [string]: boolean } = {}
+local missedAt: { [string]: number } = {}
 
 local function looks(): Instance?
 	return ReplicatedStorage:WaitForChild("Shared"):FindFirstChild("Looks")
@@ -54,7 +55,6 @@ local function build(kind: string, def: any): Model?
 			d.CanQuery = false
 			d.Massless = true
 			d.CastShadow = not isLeaves -- leaves: no shadow pass (phones)
-			d.RenderFidelity = Enum.RenderFidelity.Automatic -- far trees drop to the simpler mesh levels
 			for _, old in d:GetChildren() do
 				if old:IsA("SurfaceAppearance") then
 					old:Destroy()
@@ -82,13 +82,27 @@ local function build(kind: string, def: any): Model?
 		return nil
 	end
 	m.PrimaryPart = trunk
-	local cf, size = m:GetBoundingBox()
-	-- the foot: bottom of the box, at the trunk's own foot across (Config Foot = fraction of the trunk box, X/Z)
+	-- world-axis height (the imported parts are unrotated; GetBoundingBox gave a turned box here)
+	local lo, hi = math.huge, -math.huge
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") then
+			lo = math.min(lo, p.Position.Y - p.Size.Y / 2)
+			hi = math.max(hi, p.Position.Y + p.Size.Y / 2)
+		end
+	end
+	-- the foot: bottom of the trunk, at the trunk's own foot across (Config Foot = fraction of the trunk box, X/Z)
 	local foot = def.Foot or Vector3.zero
 	local tb = (trunk :: MeshPart).Size
 	local tp = (trunk :: MeshPart).Position
-	m.WorldPivot = CFrame.new(tp.X + foot.X * tb.X, cf.Position.Y - size.Y / 2, tp.Z + foot.Z * tb.Z)
-	m:SetAttribute("Height", size.Y)
+	-- with a PrimaryPart the model's pivot is the trunk's PivotOffset (the FBX import left a Z-up turn in it)
+	local tr = trunk :: MeshPart
+	tr.PivotOffset = tr.CFrame:Inverse() * CFrame.new(tp.X + foot.X * tb.X, tp.Y - tb.Y / 2, tp.Z + foot.Z * tb.Z)
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") and p ~= tr then
+			p.PivotOffset = CFrame.identity
+		end
+	end
+	m:SetAttribute("Height", hi - lo)
 	return m
 end
 
@@ -117,12 +131,16 @@ function TreeLook.Get(kind: string, wait: number?): Model?
 		templates[kind] = m or false
 		return m
 	end
-	local f = ReplicatedStorage:WaitForChild("TreeLooks", wait or 20)
-	local m = f and f:WaitForChild(kind, wait or 20)
+	if missedAt[kind] and os.clock() - missedAt[kind] < 15 then
+		wait = 0 -- just missed it: don't make every tree of a street wait again
+	end
+	local f = if wait == 0 then ReplicatedStorage:FindFirstChild("TreeLooks") else ReplicatedStorage:WaitForChild("TreeLooks", wait or 20)
+	local m = f and (if wait == 0 then f:FindFirstChild(kind) else f:WaitForChild(kind, wait or 20))
 	if m and m:IsA("Model") then
 		templates[kind] = m
 		return m
 	end
+	missedAt[kind] = os.clock()
 	return nil -- not cached as missing: a later call may still find it
 end
 

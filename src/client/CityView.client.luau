@@ -221,7 +221,7 @@ local function build()
 			-- every OakEvery-th street tree is a Gulf live oak (low and wide), the rest storm-bent palms
 			local yaw = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 			local t = if U.OakEvery > 0 and nPalms % U.OakEvery == U.OakEvery - 1
-				then TreeLook.Place("Oak", g(e, SEA - 3, n) * yaw, rng:NextNumber(13, 16), m, 0)
+				then TreeLook.Place("Oak", g(e, SEA - 1.5, n) * yaw, rng:NextNumber(17, 20), m, 0)
 				else TreeLook.Place("Palm", g(e, SEA - 6, n) * yaw, h * 1.1, m, 0)
 			if t then
 				t.Name = "StreetTree"

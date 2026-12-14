@@ -6127,8 +6127,8 @@ local Config = {
 	-- the server, cloned for every tree. Trunk/Leaves = SurfaceAppearances in Shared.Looks. Foot = where the trunk's
 	-- foot sits across the trunk mesh box (fraction of its size, X/Z; the palm leans). Old looks stay as the fallback.
 	TREES = {
-		Palm = { Model = 104503978334812, Trunk = "PalmTrunk", Leaves = "PalmLeaves", Foot = Vector3.new(0, 0, 0) },
-		Oak = { Model = 78101310125745, Trunk = "OakTrunk", Leaves = "OakLeaves", Foot = Vector3.new(0, 0, 0) },
+		Palm = { Model = 104503978334812, Trunk = "PalmTrunk", Leaves = "PalmLeaves", Foot = Vector3.new(0.308, 0, 0.038) },
+		Oak = { Model = 78101310125745, Trunk = "OakTrunk", Leaves = "OakLeaves", Foot = Vector3.new(0.043, 0, 0.027) },
 	},
 	TREE_USE = { -- where the new trees go (false = keep the old look there)
 		Lobby = true, -- the lobby beach palms (LobbyWorld)
