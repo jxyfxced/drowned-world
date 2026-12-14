@@ -64,7 +64,7 @@ const U={};['R','t','hue','en','sp','amp','fl','lis','mu','mic'].forEach(k=>U[k]
 let t=0,last=performance.now(),micLv=0,an=null,abuf=null;
 // Live mic level from the chosen mic: local audio analyser only, no AI, nothing sent anywhere.
 function hookMic(track){try{const ac=window._ac||(window._ac=new AudioContext());ac.resume();
- const src=ac.createMediaStreamSource(new MediaStream([track]));an=ac.createAnalyser();an.fftSize=512;abuf=new Float32Array(an.fftSize);src.connect(an)}catch(e){console.warn(e)}}
+ const src=ac.createMediaStreamSource(new MediaStream([track]));an=ac.createAnalyser();an.fftSize=1024;abuf=new Float32Array(an.fftSize);src.connect(an)}catch(e){console.warn(e)}}
 function readMic(){if(!an||muted)return 0;an.getFloatTimeDomainData(abuf);let q=0;for(let i=0;i<abuf.length;i++)q+=abuf[i]*abuf[i];
  const rms=Math.sqrt(q/abuf.length);floor=rms<floor?floor*.9+rms*.1:floor*.9995+rms*.0005;
  const v=Math.max(0,rms-floor*(talking?3.5:2.2)-(talking?.012:.004))*12;if(v>.05)lastLoud=Date.now();return Math.min(1,v)}
@@ -85,7 +85,7 @@ let sayQueue=[],leftOver=[];
 function tone(f,ms,vol){try{const ac=window._ac||(window._ac=new AudioContext());const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
  g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(vol||.04,ac.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+ms/1000);
  o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+ms/1000+.05)}catch(e){}}
-function sayNext(){const s=sayQueue.shift();if(!s){setMood('idle');return}
+function sayNext(){if(Date.now()-lastVoiceLike<800&&sayQueue.length){setTimeout(sayNext,120);return}const s=sayQueue.shift();if(!s){setMood('idle');return}
  const u=new SpeechSynthesisUtterance(s);const v=pickVoice();if(v)u.voice=v;u.rate=.94;u.pitch=.88;
  u.onerror=e=>{dbg('speech error: '+e.error+' (click the window once)');talking=false;setMood('idle')};u.onstart=()=>{setMood('talk');dbg('speaking'+(v?' ('+v.name.replace('Microsoft ','').split(' -')[0]+')':''))};u.onend=()=>{if(sayQueue.length)setTimeout(sayNext,220);else setMood('idle')};speechSynthesis.speak(u)}
 function speak(s){$('#say').textContent=s;if(!('speechSynthesis'in window)){setMood('happy',2500);return}
@@ -94,7 +94,7 @@ function hush(keep){leftOver=keep?sayQueue.slice():[];sayQueue=[];speechSynthesi
 // Fallback lines only when the real path is down. No AI here.
 function reply(q){return 'I could not reach Claude just now.'}
 const QUICK=[['usage',/usage|percent|limit/],['status',/status|working|who.*(busy|working)|builders?/],['left',/what'?s left|to ?do|left/],['guns',/guns?|blaster/],['stop',/^(stop|pause|hold)\b/]];
-async function ask(q){if(!q)return;const ql=q.toLowerCase();if(/catch (me )?up|what did i miss|report/.test(ql)){catchUp(true);return}
+async function ask(q){if(!q)return;const ql=q.toLowerCase();if(/forget my voice/.test(ql)){localStorage.removeItem('vp');speak("Done. I'll learn your voice again.");return}if(isBoss())learn(featBuf.map(f=>f.shape));if(/catch (me )?up|what did i miss|report/.test(ql)){catchUp(true);return}
  for(const[k,re]of QUICK)if(re.test(ql)){try{const a=await fetch('/quick?k='+k).then(r=>r.json());if(a.text){$('#say').textContent='“'+q+'”';speak(a.text);return}}catch(e){}}
  $('#say').textContent='“'+q+'”';setMood('think');dbg('thinking — asked Claude');tone(440,90,.015);
  try{const r=await fetch('/ask',{method:'POST',body:JSON.stringify({text:q})}).then(r=>r.json());const end=Date.now()+240000;
@@ -105,7 +105,28 @@ async function ask(q){if(!q)return;const ql=q.toLowerCase();if(/catch (me )?up|w
 let heardSince=0;
 async function catchUp(force){try{const c=await fetch('/catchup.json?'+Date.now()).then(r=>r.json());
  if(!c.text||(!force&&localStorage.caughtUp===c.id))return false;localStorage.caughtUp=c.id;speak(c.text);return true}catch(e){return false}}
-let bargeMs=0;setInterval(()=>{if(talking&&micLv>.35){bargeMs+=50;if(bargeMs>=250){bargeMs=0;hush(true)}}else bargeMs=0},50);
+// ---- Voice: is this a person talking (not a bang, TV hiss or music), and is it the boss? All local math, nothing stored but averages.
+let fbuf=null,voiceMs=0,lastVoiceLike=0,featBuf=[],lastNewVoiceNote=0;
+const EDGES=[100,200,350,550,850,1300,2000,3000,4500];
+function voiceFrame(){if(!an||!window._ac)return null;if(!fbuf)fbuf=new Float32Array(an.frequencyBinCount);an.getFloatFrequencyData(fbuf);
+ const hz=window._ac.sampleRate/an.fftSize;let tot=1e-12,band=0;const B=new Array(8).fill(1e-12);
+ for(let i=1;i<fbuf.length;i++){const f=i*hz;if(f>6000)break;const p=Math.pow(10,fbuf[i]/10);tot+=p;if(f>=100&&f<=3500)band+=p;
+  for(let b=0;b<8;b++)if(f>=EDGES[b]&&f<EDGES[b+1]){B[b]+=p;break}}
+ const lb=B.map(x=>Math.log10(x)),m=lb.reduce((a,b)=>a+b)/8;return{ratio:band/tot,shape:lb.map(x=>x-m)}}
+// The boss's voice profile: running average of his spectral shape. Learns from accepted commands, then freezes (tiny slow updates).
+function vp(){try{return JSON.parse(localStorage.vp||'null')}catch(e){return null}}
+function learn(frames){let P=vp()||{n:0,mean:new Array(8).fill(0),m2:new Array(8).fill(0)};
+ for(const f of frames){if(P.n>400&&Math.random()>.1)continue;P.n++;for(let b=0;b<8;b++){const d=f[b]-P.mean[b];P.mean[b]+=d/P.n;P.m2[b]+=d*(f[b]-P.mean[b])}}
+ localStorage.vp=JSON.stringify(P)}
+function isBoss(){const P=vp();if(!P||P.n<150)return true;const now=Date.now(),rec2=featBuf.filter(f=>now-f.t<1500);if(rec2.length<3)return true;
+ let d=0;for(let b=0;b<8;b++){const x=rec2.reduce((a,f)=>a+f.shape[b],0)/rec2.length;const v=P.m2[b]/P.n+.01;d+=(x-P.mean[b])**2/v}
+ return Math.sqrt(d/8)<2.2}
+setInterval(()=>{const now=Date.now(),fr=voiceFrame();
+ const vl=fr&&micLv>(talking?.18:.08)&&fr.ratio>.72;
+ if(vl){lastVoiceLike=now;featBuf.push({t:now,shape:fr.shape})}featBuf=featBuf.filter(f=>now-f.t<4000);
+ const boss=isBoss();if(vl&&!boss&&now-lastNewVoiceNote>4000){lastNewVoiceNote=now;dbg('new voice')}
+ // barge-in: ~150 ms of the boss's voice while it talks stops it, every time; short noises or other voices don't
+ if(talking&&vl&&boss){voiceMs+=50;if(voiceMs>=150){voiceMs=0;hush(true);dbg('stopped — you were talking')}}else voiceMs=0},50);
 setInterval(()=>{const now=Date.now(),last=+(localStorage.lastVoice||0);
  if(micLv>.22){heardSince+=250;if(heardSince>600){if(now-last>2*3600e3&&!talking)catchUp(false);localStorage.lastVoice=now;heardSince=0}}else heardSince=0},250);
 $('#txt').onkeydown=e=>{if(e.key==='Enter'){ask(e.target.value.trim());e.target.value=''}};
@@ -117,12 +138,12 @@ function dbg(t){const d=$('#dbg');if(d)d.textContent=t}
 function state(s){$('#keys').textContent=(s==='muted'?'MUTED — tap ◉ to unmute':s==='follow'?'I\'m listening — go ahead':'Say "Overmind…" to talk · instant: catch me up · usage · status · what\'s left · guns · stop')+'';$('#mic').classList.toggle('on',s!=='muted');$('#mic').textContent=s==='muted'?'✕':'◉'}
 function startRec(){if(!SR||muted||rec)return;rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=true;
  rec.onresult=e=>{const r=e.results[e.results.length-1];const raw=r[0].transcript.trim().toLowerCase();
-  if(talking&&/\b(stop|wait|hold on|shut up|enough)\b/.test(raw)){hush(true);return}
-  if(talking)return;if(!r.isFinal){dbg('hearing: '+raw);return}let q=r[0].transcript.trim();dbg('heard: “'+q+'”');if(Date.now()-lastLoud>6000&&!WAKE.test(q)){dbg('ignored (too quiet / far): “'+q+'”');return}
+  if(talking&&(/\b(stop|wait|hold on|shut up|enough)\b/.test(raw)||(raw.split(/\s+/).length>=2&&Date.now()-lastVoiceLike<400&&isBoss()))){hush(true);return}
+  if(talking)return;if(!r.isFinal){dbg('hearing: '+raw);return}let q=r[0].transcript.trim();if(!q)return;dbg('heard: “'+q+'”');if(Date.now()-lastLoud>6000&&!WAKE.test(q)){dbg('ignored (too quiet / far): “'+q+'”');return}
   if(/^(overmind,? )?(go on|continue|keep going)\b/i.test(q)&&leftOver.length){const rest=leftOver.join(' ');leftOver=[];speak(rest);return}
   if(r[0].confidence&&r[0].confidence<.45)return;if(q.split(/\s+/).length<2&&!WAKE.test(q))return;
   if(WAKE.test(q)){q=q.replace(WAKE,'').trim();dbg(q?'for me: “'+q+'”':'wake word heard');if(!q){catchUp(false).then(d=>{if(!d){tone(520,140,.03);setMood('listen');followUntil=Date.now()+10000;state('follow')}});return}}
-  else if(Date.now()>followUntil){dbg('ignored (no “Overmind”): “'+q+'”');return} // not for me: ignored, costs nothing
+  else if(Date.now()>followUntil||!isBoss()){dbg((isBoss()?'ignored (no “Overmind”): “':'new voice — say “Overmind” first: “')+q+'”');return} // not for me: ignored, costs nothing
   followUntil=0;state('on');ask(q)};
  rec.onend=()=>{rec=null;setTimeout(startRec,300)};rec.onerror=e=>{if(e.error!=='no-speech'&&e.error!=='aborted')dbg('mic error: '+e.error)};try{micTrack?rec.start(micTrack):rec.start()}catch(e){try{rec.start()}catch(e2){rec=null}}}
 const _speak=speak;speak=function(s){talking=true;_speak(s);const iv=setInterval(()=>{if(!talking){clearInterval(iv);return}if(!speechSynthesis.speaking&&!sayQueue.length){clearInterval(iv);talking=false;followUntil=Date.now()+10000;state('follow');setTimeout(()=>{if(Date.now()>followUntil)state('on')},10100)}},300)};
