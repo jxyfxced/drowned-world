@@ -96,6 +96,7 @@ vec3 scene(vec2 u,float k){vec3 c=vec3(0);float W=R.x/min(R.x,R.y);
   if(u.y<-.2){c=c*.25+vec3(.03,.05,.08)+vec3(.1,.5,.3)*exp(-(-.2-u.y)*8.)*.15;}}
  return c;}
 void main(){vec2 u=(gl_FragCoord.xy-.5*R)/min(R.x,R.y);
+ if(sc>9.5){float r=length(u);float an2=r*7.-t*1.2;vec2 v=mat2(cos(an2),-sin(an2),sin(an2),cos(an2))*u;float sw=fbm(v*5.);float cyc=floor(t/40.);float wk=mod(cyc,4.);float wsel=wk<.5?4.:wk<1.5?3.:wk<2.5?5.:7.;float ph=fract(t/40.);float open=.30*smoothstep(0.,.12,ph)*(1.-smoothstep(.88,1.,ph))+.02;float edge=r+(sw-.5)*.07;vec3 outside=vec3(.005,.01,.01)+vec3(.8,1.,.9)*stars(u,70.)*.4;vec3 inside=scene(u*(1.3-ph*.25),wsel);vec3 c=mix(inside,outside,smoothstep(open-.01,open+.01,edge));c+=mix(vec3(.1,.8,.3),vec3(.7,1.,.4),sw)*exp(-abs(edge-open)*45.)*1.1;c+=vec3(.3,1.,.4)*exp(-abs(edge-open)*12.)*.18;o=vec4(c*sl,1.);return;}
  if(sc>.5){vec3 c=scene(u,sc);float W=R.x/min(R.x,R.y);vec2 e=u-vec2(W*.5-.09,-.41);float er=length(e)/(1.+.05*sin(t*1.5));
   c+=hsv(hue/360.,.5,1.)*((1.-smoothstep(0.,.0025,abs(er-.035)))*.45+(1.-smoothstep(0.,.002,abs(er-.016-.004*sin(t*2.))))*.3+mic*exp(-er*40.)*.4);
   o=vec4(c*sl,1.);return;}
@@ -161,7 +162,7 @@ function hush(keep){leftOver=keep?sayQueue.slice():[];sayQueue=[];speechSynthesi
 // Fallback lines only when the real path is down. No AI here.
 function reply(q){return 'I could not reach Claude just now.'}
 const QUICK=[['usage',/usage|percent|limit/],['status',/status|working|who.*(busy|working)|builders?/],['left',/what'?s left|to ?do|left/],['guns',/guns?|blaster/],['stop',/^(stop|pause|hold)\b/]];
-async function ask(q){if(!q)return;const ql=q.toLowerCase();if(/good ?night|going to (sleep|bed)|bed ?time|go to sleep/.test(ql)){goSleep();return}if(/good morning|i'?m (up|awake|back)|wake up/.test(ql)){wakeUp();return}if(/(sound|scene|background|music|rain|fire) off|stop (the )?(sound|scene|rain|fire|music|background)|turn (it|that) off/.test(ql)){stopAmb(3);scene=0;dbg('scene off');return}if(setScene(ql)){localStorage.lastScene=ql;if(!sleeping)speak('On it.');return}if(/forget my voice/.test(ql)){localStorage.removeItem('vp');speak("Done. I'll learn your voice again.");return}if(isBoss())learn(featBuf.map(f=>f.shape));if(/catch (me )?up|what did i miss|report/.test(ql)){catchUp(true);return}
+async function ask(q){if(!q)return;const ql=q.toLowerCase();if(/good ?night|going to (sleep|bed)|bed ?time|go to sleep/.test(ql)){goSleep();return}if(/good morning|wake up/.test(ql)||(sleeping&&/i'?m (up|awake|back)/.test(ql))){wakeUp();return}if(/^(hi|hey|hello|yo|sup|update|what'?s up|whats good|i'?m back|i'?m here|status report)\b/.test(ql)){catchUp(true).then(d=>{if(!d)speak("Nothing new since we last talked.")});return}if(/(sound|scene|background|music|rain|fire) off|stop (the )?(sound|scene|rain|fire|music|background)|turn (it|that) off/.test(ql)){stopAmb(3);scene=0;dbg('scene off');return}if(setScene(ql)){localStorage.lastScene=ql;if(!sleeping)speak('On it.');return}if(/forget my voice/.test(ql)){localStorage.removeItem('vp');speak("Done. I'll learn your voice again.");return}if(isBoss())learn(featBuf.map(f=>f.shape));if(/catch (me )?up|what did i miss|report/.test(ql)){catchUp(true);return}
  for(const[k,re]of QUICK)if(re.test(ql)){try{const a=await fetch('/quick?k='+k).then(r=>r.json());if(a.text){$('#say').textContent='“'+q+'”';speak(a.text);return}}catch(e){}}
  $('#say').textContent='“'+q+'”';setMood('think');dbg('thinking — asked Claude');tone(440,90,.015);
  try{const r=await fetch('/ask',{method:'POST',body:JSON.stringify({text:q})}).then(r=>r.json());const end=Date.now()+240000;
@@ -173,7 +174,7 @@ let heardSince=0;
 
 // ---- Sleep scenes: full-screen shader background + self-made ambient sound (WebAudio, no files, no usage)
 const SCENES=[[/rain/,1,'rain'],[/camp ?fire|fire/,2,'fire'],[/nebula|deep space|outer space(?! water)|space(?! water| ocean)/,3,'space'],[/ocean|space water|alien (sea|water)/,4,'ocean'],
- [/city|flood/,5,'ocean'],[/portal|rift|dimension/,6,'portal'],[/deep sea|underwater|abyss/,7,'deep'],[/gas giant|storm|thunder/,8,'storm'],[/aurora|northern lights/,9,'space']];
+ [/city|flood/,5,'ocean'],[/(portal|rift).*(world|travel|trip)|world ?hop|other worlds|travel/,10,'portal'],[/portal|rift|dimension/,6,'portal'],[/deep sea|underwater|abyss/,7,'deep'],[/gas giant|storm|thunder/,8,'storm'],[/aurora|northern lights/,9,'space']];
 let amb=null,ambTimer=null;
 function AC(){return window._ac||(window._ac=new AudioContext())}
 function noiseBuf(ac){const b=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=w*.5+l*3}return b}
