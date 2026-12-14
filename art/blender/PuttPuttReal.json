@@ -1,0 +1,128 @@
+{
+ "name": "PuttPutt",
+ "version": "update-bosses (3d textures)",
+ "meshes": {
+  "PuttPutt": 10946
+ },
+ "tris_total": 10946,
+ "max_influences": 4,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Body",
+   "parent": "Root",
+   "head": [
+    0.0,
+    3.0,
+    2.0
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "head": [
+    0.0,
+    2.6,
+    -5.0
+   ]
+  },
+  {
+   "name": "Jaw",
+   "parent": "Head",
+   "head": [
+    0.0,
+    2.0,
+    -5.6
+   ]
+  },
+  {
+   "name": "Sails",
+   "parent": "Body",
+   "head": [
+    0.0,
+    13.0,
+    -2.4
+   ]
+  },
+  {
+   "name": "Tail",
+   "parent": "Body",
+   "head": [
+    0.0,
+    2.0,
+    6.0
+   ]
+  },
+  {
+   "name": "LegFL",
+   "parent": "Body",
+   "head": [
+    -4.5,
+    2.0,
+    -3.0
+   ]
+  },
+  {
+   "name": "LegBL",
+   "parent": "Body",
+   "head": [
+    -4.5,
+    2.0,
+    3.0
+   ]
+  },
+  {
+   "name": "LegFR",
+   "parent": "Body",
+   "head": [
+    4.5,
+    2.0,
+    -3.0
+   ]
+  },
+  {
+   "name": "LegBR",
+   "parent": "Body",
+   "head": [
+    4.5,
+    2.0,
+    3.0
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "parts": 1.6,
+  "deep PuttShellMB": 35.5,
+  "deep PuttBodyMB": 47.0,
+  "deep PuttJawMB": 48.0,
+  "deep PuttMill": 54.5,
+  "deep PuttAxle": 54.7,
+  "deep PuttSails": 56.3,
+  "deep Eye0": 56.3,
+  "deep Eye1": 56.3,
+  "rig+uv": 58.6,
+  "bake PuttPutt_3d_Normal_full.png": 67.8,
+  "bake PuttPutt_3d_AO_full.png": 77.0,
+  "bake PuttPutt_3d_Col_full.png": 136.7,
+  "bake PuttPutt_3d_Rough_full.png": 198.6,
+  "bake PuttPutt_3d_Metal_full.png": 256.5,
+  "deep maps": 256.7,
+  "export PuttPutt.fbx": 257.0
+ },
+ "unweighted_verts": 0,
+ "texture": 1024,
+ "size_studs": [
+  14.86,
+  17.85,
+  19.8
+ ]
+}

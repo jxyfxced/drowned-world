@@ -1,0 +1,144 @@
+{
+ "name": "Keeper",
+ "version": "update-bosses (3d textures)",
+ "meshes": {
+  "Keeper": 10078
+ },
+ "tris_total": 10078,
+ "max_influences": 4,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Hips",
+   "parent": "Root",
+   "head": [
+    0.0,
+    5.2,
+    0.0
+   ]
+  },
+  {
+   "name": "Spine",
+   "parent": "Hips",
+   "head": [
+    0.0,
+    6.4,
+    0.0
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Spine",
+   "head": [
+    0.0,
+    10.0,
+    0.1
+   ]
+  },
+  {
+   "name": "ArmUL",
+   "parent": "Spine",
+   "head": [
+    -1.5,
+    9.2,
+    0.1
+   ]
+  },
+  {
+   "name": "ArmLL",
+   "parent": "ArmUL",
+   "head": [
+    -2.1,
+    6.8,
+    0.1
+   ]
+  },
+  {
+   "name": "LegUL",
+   "parent": "Hips",
+   "head": [
+    -0.6,
+    5.2,
+    0.0
+   ]
+  },
+  {
+   "name": "LegLL",
+   "parent": "LegUL",
+   "head": [
+    -0.7,
+    2.7,
+    0.0
+   ]
+  },
+  {
+   "name": "ArmUR",
+   "parent": "Spine",
+   "head": [
+    1.5,
+    9.2,
+    0.1
+   ]
+  },
+  {
+   "name": "ArmLR",
+   "parent": "ArmUR",
+   "head": [
+    2.1,
+    6.8,
+    0.1
+   ]
+  },
+  {
+   "name": "LegUR",
+   "parent": "Hips",
+   "head": [
+    0.6,
+    5.2,
+    0.0
+   ]
+  },
+  {
+   "name": "LegLR",
+   "parent": "LegUR",
+   "head": [
+    0.7,
+    2.7,
+    0.0
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "parts": 0.5,
+  "deep KeeperCoatMB": 20.3,
+  "deep KeeperHeadMB": 21.8,
+  "deep KeeperCap": 22.1,
+  "deep KeeperLantern": 22.8,
+  "deep Eye0": 22.8,
+  "deep Eye1": 22.8,
+  "rig+uv": 25.6,
+  "bake Keeper_3d_Normal_full.png": 30.8,
+  "bake Keeper_3d_AO_full.png": 36.5,
+  "bake Keeper_3d_Col_full.png": 53.8,
+  "bake Keeper_3d_Rough_full.png": 70.9,
+  "bake Keeper_3d_Metal_full.png": 86.6,
+  "deep maps": 86.8,
+  "export Keeper.fbx": 87.1
+ },
+ "unweighted_verts": 0,
+ "texture": 1024,
+ "size_studs": [
+  5.63,
+  1.9,
+  11.75
+ ]
+}

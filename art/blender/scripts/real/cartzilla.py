@@ -22,6 +22,7 @@ BONES = [("Root", None, (0, 0, 0), (0, 0, 1)), ("Body", "Root", (0, 0, 3), (0, 0
          ("Mouth", "Body", (0, -5.0, 5.0), (0, -6.5, 5.0))]
 
 carts = []
+carts_extra = []
 rng = np.random.default_rng(7)
 for i in range(12):
     a = i * 2.4
@@ -35,8 +36,36 @@ for i in range(12):
         if v.co.z > 0:
             v.co.x *= 1.12
             v.co.y *= 1.08
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(c.data)
+    bm.faces.ensure_lookup_table()
+    top = max(bm.faces, key=lambda f: f.calc_center_median().z)
+    bmesh.ops.delete(bm, geom=[top], context="FACES")  # an open basket you can see into
+    bm.to_mesh(c.data)
+    bm.free()
+    sol = c.modifiers.new("Wall", "SOLIDIFY")
+    sol.thickness = 0.18
+    select_only(c)
+    bpy.ops.object.modifier_apply(modifier=sol.name)
+    for wx in (-1.3, 1.3):  # four little wheels under it
+        for wy in (-2.0, 2.0):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.32, depth=0.22, location=(wx, wy, -1.65), rotation=(0, math.pi / 2, 0))
+            w = bpy.context.active_object
+            w.parent = c
+            carts_extra.append(w)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.12, depth=3.4, location=(0, 2.9, 1.6), rotation=(0, math.pi / 2, 0))
+    hb = bpy.context.active_object  # the push bar
+    hb.parent = c
+    carts_extra.append(hb)
     carts.append(c)
-carts = join(carts, "CartHeap")
+for w in carts_extra:
+    mw = w.matrix_world.copy()
+    w.parent = None
+    w.matrix_world = mw
+    select_only(w)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+carts = join(carts + carts_extra, "CartHeap")
 g = Meta("CartGoo", res=0.05)
 g.ell((0, 0, 4.6), (3.2, 3.2, 3.6))
 for i in range(6):
@@ -93,6 +122,6 @@ def plastic(P, N):
     return 0.004 * noise3(P, 30.0), np.tile(srgb((200, 40, 40)), (len(P), 1)), np.full(len(P), 0.35), None
 
 
-parts = [dict(obj=carts, fn=chrome, tris=3000), dict(obj=goo, fn=goo_fn, tris=4500), dict(obj=sign, fn=sign_fn, tris=60, bone="Mouth"),
+parts = [dict(obj=carts, fn=chrome, tris=6000), dict(obj=goo, fn=goo_fn, tris=4500), dict(obj=sign, fn=sign_fn, tris=60, bone="Mouth"),
          dict(obj=handles, fn=plastic, tris=300)]
 finish(NAME, OUT, REPO, parts, BONES, deep_vox=0.02, close=((0, -4.0, 5.0), 9.0, (-0.6, -0.8, 0.25)))

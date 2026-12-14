@@ -1,0 +1,268 @@
+{
+ "name": "BigRed",
+ "version": "update-bosses (3d textures)",
+ "meshes": {
+  "BigRed": 12980
+ },
+ "tris_total": 12980,
+ "max_influences": 4,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Root",
+   "head": [
+    0.0,
+    5.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Arm1_1",
+   "parent": "Head",
+   "head": [
+    -0.612,
+    3.0,
+    -1.478
+   ]
+  },
+  {
+   "name": "Arm1_2",
+   "parent": "Arm1_1",
+   "head": [
+    -0.196,
+    1.6,
+    -5.997
+   ]
+  },
+  {
+   "name": "Arm1_3",
+   "parent": "Arm1_2",
+   "head": [
+    3.343,
+    0.5,
+    -9.848
+   ]
+  },
+  {
+   "name": "Arm2_1",
+   "parent": "Head",
+   "head": [
+    -1.478,
+    3.0,
+    -0.612
+   ]
+  },
+  {
+   "name": "Arm2_2",
+   "parent": "Arm2_1",
+   "head": [
+    -5.997,
+    1.6,
+    -0.196
+   ]
+  },
+  {
+   "name": "Arm2_3",
+   "parent": "Arm2_2",
+   "head": [
+    -9.848,
+    0.5,
+    3.343
+   ]
+  },
+  {
+   "name": "Arm3_1",
+   "parent": "Head",
+   "head": [
+    -1.478,
+    3.0,
+    0.612
+   ]
+  },
+  {
+   "name": "Arm3_2",
+   "parent": "Arm3_1",
+   "head": [
+    -5.997,
+    1.6,
+    0.196
+   ]
+  },
+  {
+   "name": "Arm3_3",
+   "parent": "Arm3_2",
+   "head": [
+    -9.848,
+    0.5,
+    -3.343
+   ]
+  },
+  {
+   "name": "Arm4_1",
+   "parent": "Head",
+   "head": [
+    -0.612,
+    3.0,
+    1.478
+   ]
+  },
+  {
+   "name": "Arm4_2",
+   "parent": "Arm4_1",
+   "head": [
+    -0.196,
+    1.6,
+    5.997
+   ]
+  },
+  {
+   "name": "Arm4_3",
+   "parent": "Arm4_2",
+   "head": [
+    3.343,
+    0.5,
+    9.848
+   ]
+  },
+  {
+   "name": "Arm5_1",
+   "parent": "Head",
+   "head": [
+    0.612,
+    3.0,
+    1.478
+   ]
+  },
+  {
+   "name": "Arm5_2",
+   "parent": "Arm5_1",
+   "head": [
+    0.196,
+    1.6,
+    5.997
+   ]
+  },
+  {
+   "name": "Arm5_3",
+   "parent": "Arm5_2",
+   "head": [
+    -3.343,
+    0.5,
+    9.848
+   ]
+  },
+  {
+   "name": "Arm6_1",
+   "parent": "Head",
+   "head": [
+    1.478,
+    3.0,
+    0.612
+   ]
+  },
+  {
+   "name": "Arm6_2",
+   "parent": "Arm6_1",
+   "head": [
+    5.997,
+    1.6,
+    0.196
+   ]
+  },
+  {
+   "name": "Arm6_3",
+   "parent": "Arm6_2",
+   "head": [
+    9.848,
+    0.5,
+    -3.343
+   ]
+  },
+  {
+   "name": "Arm7_1",
+   "parent": "Head",
+   "head": [
+    1.478,
+    3.0,
+    -0.612
+   ]
+  },
+  {
+   "name": "Arm7_2",
+   "parent": "Arm7_1",
+   "head": [
+    5.997,
+    1.6,
+    -0.196
+   ]
+  },
+  {
+   "name": "Arm7_3",
+   "parent": "Arm7_2",
+   "head": [
+    9.848,
+    0.5,
+    3.343
+   ]
+  },
+  {
+   "name": "Arm8_1",
+   "parent": "Head",
+   "head": [
+    0.612,
+    3.0,
+    -1.478
+   ]
+  },
+  {
+   "name": "Arm8_2",
+   "parent": "Arm8_1",
+   "head": [
+    0.196,
+    1.6,
+    -5.997
+   ]
+  },
+  {
+   "name": "Arm8_3",
+   "parent": "Arm8_2",
+   "head": [
+    -3.343,
+    0.5,
+    -9.848
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "parts": 4.3,
+  "deep RedBodyMB": 48.4,
+  "deep Eye0": 48.6,
+  "deep Eye1": 48.7,
+  "deep RedNozzle": 48.9,
+  "rig+uv": 51.2,
+  "bake BigRed_3d_Normal_full.png": 55.2,
+  "bake BigRed_3d_AO_full.png": 59.1,
+  "bake BigRed_3d_Col_full.png": 76.7,
+  "bake BigRed_3d_Rough_full.png": 94.7,
+  "bake BigRed_3d_Metal_full.png": 111.7,
+  "deep maps": 111.9,
+  "export BigRed.fbx": 112.2
+ },
+ "unweighted_verts": 0,
+ "texture": 1024,
+ "size_studs": [
+  22.32,
+  22.33,
+  10.75
+ ]
+}
