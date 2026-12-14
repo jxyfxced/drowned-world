@@ -455,7 +455,18 @@ local Config = {
 		DolphinEvery = { 25, 50 },
 		-- further out but still easy to see (brother A 2026-12-10 "make dolphins further out but still visible"):
 		-- studs from you, a bigger body (x Scale), longer and higher leaps
-		DolphinDist = { 70, 120 }, DolphinScale = 1.6, DolphinLeap = { Length = 26, Height = 8, Seconds = 1.6 },
+		DolphinDist = { 55, 100 }, DolphinLeap = { Length = 26, Height = 8, Seconds = 1.6 },
+		-- a/dolphins 2026-12-13 (the boss: "better animations on the dolphins"): pods of the rigged Blender dolphin
+		-- (DolphinLook, BLENDER_MODELS[DolphinLook]); SurfaceLife.client's pod: swims, leaps, breathes, spins, tail slaps,
+		-- rides beside a moving raft, comes close to look at a swimmer
+		DolphinLook = "Dolphin",
+		DolphinLength = 6.7, -- studs nose to flukes (the old mesh was 4.2 x 1.6)
+		DolphinPod = { 2, 4 }, -- dolphins in a pod (LiteMode: at most 2)
+		DolphinSpeed = 13, -- studs a second, cruising
+		DolphinRideChance = 0.6, -- when your raft / boat is moving: they come to ride beside it
+		DolphinCuriousChance = 0.7, -- when you are in the water: they come to look at you
+		DolphinCuriousDist = 7, -- studs from you where a curious dolphin hangs
+		DolphinSpinChance = 0.12, DolphinSlapChance = 0.1, -- per pod move (else leaps and breaths)
 		TurtleEvery = { 35, 70 },
 		TurtleSpeed = 3.5, -- studs a second
 		Fish = { Mesh = "rbxassetid://79356680468184", Texture = "rbxassetid://73622281126208", Size = Vector3.new(0.7, 0.6, 2.4) },

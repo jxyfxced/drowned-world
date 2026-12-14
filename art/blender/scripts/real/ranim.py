@@ -910,7 +910,7 @@ def gull_pose(clip, u):
         qrot("Tail", FWD, 0.12 * math.sin(w + 2.0))
 
 
-FISH = "Fin_L" in HAS and not LEGS and not WINGS and "Lure1" not in HAS  # remake-fin: the bull shark (fin.py)
+FISH = "Fin_L" in HAS and not LEGS and not WINGS and "Lure1" not in HAS and "Fluke" not in HAS  # remake-fin: the bull shark (fin.py)
 GLOW = "Lure1" in HAS and "Tail6" in HAS  # remake-glowjaw: the night hunter eel (glowjaw.py)
 UPV, SIDEV = Vector((0, 0, 1)), Vector((1, 0, 0))
 FCHAIN = [("Head", 0.05, 1), ("Chest", 0.05, 1), ("Spine", 0.07, 1), ("Tail1", 0.13, -1), ("Tail2", 0.22, -1), ("Tail3", 0.34, -1)]
@@ -1037,6 +1037,156 @@ def fish_pose(clip, u):
         rot("Jaw", x=0.3)
         fish_fins(0.12)
         fish_root(roll=0.08)
+
+
+# a/dolphins: the bottlenose dolphin (dolphin.py): Root (up), Spine > Chest > Head > Jaw / Blowhole / Eye_L / Eye_R,
+# Tail1 > Tail2 > Tail3 > Fluke, Fin_L / Fin_R. Dolphins swim with an UP-AND-DOWN wave driven from the tail (not a
+# fish's side-to-side): the flukes beat most, the peduncle bends, the head bobs a little against the beat. The Eye bones
+# are never keyed (write_rbxmx leaves them out), so SurfaceLife turns the eyes to look at the player.
+# SurfaceLife moves the whole dolphin along its path (and along the leap arc); these clips shape the body.
+DOLPHIN = "Fluke" in HAS and "Blowhole" in HAS
+DCHAIN = [("Head", 0.035), ("Chest", 0.03), ("Spine", 0.045), ("Tail1", 0.09), ("Tail2", 0.15), ("Tail3", 0.22), ("Fluke", 0.36)]
+DFRONT = ("Head", "Chest", "Spine", "Jaw", "Blowhole")
+
+
+def d_pitch(n, ang):
+    """+ = that end of the bone tips up (front bones point forward, tail bones back)."""
+    qrot(n, SIDEV, -ang if n in DFRONT else ang)
+
+
+def d_wave(w, amp, k=0.75):
+    """the dolphin's swim: a travelling vertical wave head -> flukes (+ at a bone = that part rises). The head moves a
+    little against the tail, so the body pivots near the flippers."""
+    for p, (n, a) in enumerate(DCHAIN):
+        sg = -1 if n in DFRONT else 1
+        d_pitch(n, sg * amp * a * math.sin(w - k * p))
+
+
+def d_bend(amp):
+    """a C-bend sideways for a turn: + = turns to its left (+X): head and tail swing to the same side."""
+    for n, a in (("Head", 0.12), ("Chest", 0.1), ("Spine", 0.08), ("Tail1", 0.1), ("Tail2", 0.12), ("Tail3", 0.1), ("Fluke", 0.06)):
+        qrot(n, UPV, a * amp if n in DFRONT else -a * amp)  # tail bones point back: the sign flips
+
+
+def d_arc(amp):
+    """the whole body curved along an arc (+ = both ends down: the leap's shape over the top)."""
+    for n, a in (("Head", 0.12), ("Chest", 0.08), ("Spine", 0.05), ("Tail1", 0.06), ("Tail2", 0.1), ("Tail3", 0.12), ("Fluke", 0.1)):
+        d_pitch(n, -a * amp)
+
+
+def d_fins(out=0.0, back=0.0, scull=0.0):
+    """flippers: out > 0 lifts the tips away from the body (spread), back > 0 sweeps them back flat (fast), scull =
+    a small twist (steering, sculling)."""
+    qrot("Fin_L", FWD, out)
+    qrot("Fin_R", FWD, -out)
+    qrot("Fin_L", UPV, back)
+    qrot("Fin_R", UPV, -back)
+    qrot("Fin_L", SIDEV, scull)
+    qrot("Fin_R", SIDEV, scull)
+
+
+def d_root(roll=0.0, pitch=0.0, rise=0.0, fwd=0.0):
+    """Root: local Z = the body's front, so euler z rolls round the length (+ = the left flank rises); pitch + = nose up."""
+    if "Root" in HAS:
+        pb["Root"].rotation_euler = (0, 0, roll)
+        pb["Root"].location = (0, rise, fwd)
+        qrot("Root", SIDEV, pitch)
+
+
+def ease(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def dolphin_pose(clip, u):
+    w = 2 * math.pi * u
+    if clip == "Idle":  # a slow glide just under the surface: an easy beat now and then, flippers trimming
+        d_wave(w, 0.55)
+        d_fins(out=0.06 + 0.04 * math.sin(w + 0.7), back=0.08, scull=0.08 * math.sin(w * 2))
+        d_root(roll=0.03 * math.sin(w), rise=0.03 * math.sin(w + 1.6))
+        rot("Jaw", x=0.02 + 0.02 * max(0.0, math.sin(w * 2)))
+    elif clip == "Swim":  # cruising: one full fluke beat per loop
+        d_wave(w, 1.0)
+        d_fins(out=0.03, back=0.2, scull=0.05 * math.sin(w))
+        d_root(rise=0.05 * math.sin(w + 2.4))
+    elif clip == "FastSwim":  # porpoising speed: big strong beats, flippers tucked flat
+        d_wave(w, 1.55, k=0.85)
+        d_fins(out=-0.06, back=0.42)
+        d_root(rise=0.08 * math.sin(w + 2.4), roll=0.02 * math.sin(w))
+    elif clip in ("TurnL", "TurnR"):  # leans into the turn: rolls toward it, the body curved, still beating
+        s = 1 if clip == "TurnL" else -1
+        d_bend(s * 1.0)
+        d_wave(w, 0.8)
+        d_root(roll=-s * 0.35)
+        qrot("Fin_L" if s > 0 else "Fin_R", SIDEV, 0.25)  # the inside flipper brakes
+        d_fins(out=0.1, back=0.12)
+    elif clip == "Leap":  # SurfaceLife flies it along the arc: kick out, tuck, stretch at the top, nose down in
+        kick = ease(u / 0.18) * (1 - ease((u - 0.18) / 0.12))  # the last hard downbeat as it leaves the water
+        d_pitch("Fluke", -0.55 * kick + 0.3 * ease((u - 0.3) / 0.2))
+        d_pitch("Tail3", -0.3 * kick)
+        d_pitch("Tail2", -0.15 * kick)
+        tuck = ease(u / 0.12) * (1 - ease((u - 0.2) / 0.15))  # head up, tail down as it breaks out
+        d_pitch("Head", 0.12 * tuck)
+        d_pitch("Chest", 0.05 * tuck)
+        stretch = ease((u - 0.25) / 0.2) * (1 - ease((u - 0.55) / 0.15))  # long and straight over the top
+        arc = 0.6 * stretch + 1.3 * ease((u - 0.55) / 0.3)  # then curls over: nose down, flukes up behind
+        d_arc(arc)
+        d_pitch("Fluke", 0.35 * ease((u - 0.7) / 0.2))
+        d_fins(out=-0.08, back=0.45 * ease(u / 0.2))
+        rot("Jaw", x=0.06 * stretch)
+    elif clip == "Breathe":  # rolls up to the surface: head and blowhole up, a puff, a slow dip back down
+        up = ease(u / 0.25) * (1 - ease((u - 0.6) / 0.35))
+        d_pitch("Head", 0.1 * up)
+        d_pitch("Chest", 0.06 * up)
+        d_pitch("Tail2", -0.06 * up)
+        d_pitch("Fluke", -0.1 * up)
+        op = ease((u - 0.2) / 0.08) * (1 - ease((u - 0.42) / 0.12))  # the blowhole opens (puff at ~0.3), shuts
+        rot("Blowhole", x=0.45 * op)
+        d_wave(w, 0.45)
+        d_fins(out=0.08, back=0.1, scull=0.1 * math.sin(w * 2))
+        d_root(pitch=0.12 * up - 0.1 * ease((u - 0.6) / 0.3) * (1 - ease((u - 0.9) / 0.1)), rise=0.12 * up)
+    elif clip == "Spin":  # a spinning jump: SurfaceLife flies the arc, the clip spins it once round its length
+        r = ease((u - 0.15) / 0.65)
+        d_root(roll=2 * math.pi * r)
+        sp = math.sin(min(1.0, max(0.0, (u - 0.1) / 0.8)) * math.pi)
+        d_fins(out=0.5 * sp, back=0.1)  # flippers out like a skater's arms
+        d_arc(0.5 * sp)
+        d_pitch("Fluke", 0.25 * sp * math.sin(w * 3))
+        rot("Jaw", x=0.12 * sp)
+    elif clip == "TailSlap":  # head down at the surface, flukes lifted high and slapped flat on the water, twice
+        down = ease(u / 0.15) * (1 - ease((u - 0.85) / 0.15))
+        d_pitch("Head", -0.12 * down)
+        d_pitch("Chest", -0.08 * down)
+        d_root(pitch=-0.22 * down, rise=-0.1 * down)
+        for c0 in (0.2, 0.55):  # lift ... slap (slaps at u = 0.4 and 0.75)
+            lift = ease((u - c0) / 0.15) * (1 - ease((u - c0 - 0.17) / 0.04))
+            slap = ease((u - c0 - 0.17) / 0.04) * (1 - ease((u - c0 - 0.21) / 0.12))
+            for n, a in (("Spine", 0.1), ("Tail1", 0.25), ("Tail2", 0.4), ("Tail3", 0.5), ("Fluke", 0.4)):
+                d_pitch(n, a * lift - a * 0.6 * slap)
+        d_fins(out=0.15 * down, scull=0.15 * math.sin(w * 3))
+    elif clip == "Curious":  # hangs at the surface looking at you: head tilts, little nods, a smile, sculling flippers
+        d_wave(w, 0.3)
+        qrot("Head", FWD, 0.18 * math.sin(w))  # the tilt
+        d_pitch("Head", 0.08 + 0.05 * math.sin(w * 2 + 0.5))
+        qrot("Head", UPV, 0.1 * math.sin(w + 1.2))
+        rot("Jaw", x=0.08 + 0.06 * max(0.0, math.sin(w * 3)))
+        d_fins(out=0.12, scull=0.25 * math.sin(w * 2))
+        d_root(pitch=0.12, roll=0.05 * math.sin(w + 0.5), rise=0.04 * math.sin(w * 2))
+    elif clip == "Chatter":  # quick head bobs with the jaw clapping (the sound comes later, from the sound builder)
+        a = ease(u / 0.12) * (1 - ease((u - 0.85) / 0.15))
+        d_pitch("Head", (0.06 + 0.08 * math.sin(w * 6)) * a)
+        d_pitch("Chest", 0.03 * math.sin(w * 6 - 0.6) * a)
+        rot("Jaw", x=(0.1 + 0.12 * max(0.0, math.sin(w * 12))) * a)
+        d_fins(out=0.15 * a, scull=0.3 * math.sin(w * 6) * a)
+        d_wave(w, 0.3)
+        d_root(pitch=0.15 * a)
+    elif clip == "Showcase":
+        d_wave(1.2, 1.2)
+        d_bend(0.4)
+        qrot("Head", FWD, 0.12)
+        rot("Jaw", x=0.08)
+        d_fins(out=0.12, back=0.1)
+        d_root(roll=0.1)
 
 
 # remake-glowjaw: the night hunter (glowjaw.py): Root (up, at the neck), Neck > Head > Jaw / Eye_L / Eye_R / Lure1 >
@@ -1966,6 +2116,9 @@ def pose(clip, t, T):
         if clip not in ("Showcase", "Death"):
             life(clip, t / T)
         return
+    if DOLPHIN:
+        dolphin_pose(clip, t / T)
+        return
     if FISH:
         fish_pose(clip, t / T)
         if clip != "Showcase":
@@ -2146,6 +2299,10 @@ if TOOT:  # remake-toot: OldTootService moves (Honk / Toss / Ram / Ring) and moo
 if FISH:
     CLIPS["Walk"] = (1.0, True)
     CLIPS["Thrash"] = (0.8, True)
+if DOLPHIN:  # a/dolphins: SurfaceLife plays these (scenery); Leap / Spin lengths match Config.SURFACE_LIFE.DolphinLeap
+    CLIPS = {"Idle": (3.0, True), "Swim": (1.2, True), "FastSwim": (0.7, True), "TurnL": (1.2, True), "TurnR": (1.2, True),
+             "Leap": (1.6, False), "Breathe": (2.0, False), "Spin": (1.6, False), "TailSlap": (1.6, False),
+             "Curious": (3.0, True), "Chatter": (1.2, False)}
 if GULL:
     CLIPS = {"Fly": (1.0, True), "Glide": (4.0, True), "Roar": (1.6, False)}  # Roar: only for the showcase render
 os.makedirs(OUT, exist_ok=True)
@@ -2161,6 +2318,14 @@ for clip, (T, loop) in CLIPS.items():
         key_all(f + 1)
     act.use_fake_user = True
     made[clip] = (act, n + 1)
+def prio(clip):
+    """Animation priority token: Idle 0, Movement 1, Action 2, Action2 3. The dolphin: swims = Movement, turns = Action
+    (blended over the swim by weight), one-shots = Action2."""
+    if DOLPHIN:
+        return 0 if clip in ("Idle", "Curious") else 1 if clip in ("Swim", "FastSwim") else 2 if clip in ("TurnL", "TurnR") else 3
+    return 2 if clip not in ("Idle", "Walk") else (0 if clip == "Idle" else 1)
+
+
 def write_rbxmx(clip, act, n, loop, root_part):
     """A Roblox KeyframeSequence (.rbxmx) for one clip: Keyframes every 2 frames; Pose tree = the mesh part, then the
     bones in their parent order. Pose CFrame = the bone's local pose (Blender matrix_basis: the same local axes the FBX
@@ -2171,10 +2336,12 @@ def write_rbxmx(clip, act, n, loop, root_part):
         kids.setdefault(bb.parent.name if bb.parent else None, []).append(bb.name)
     out = ['<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" version="4">',
            '<Item class="KeyframeSequence" referent="RBX0"><Properties><string name="Name">%s_%s</string>'
-           '<bool name="Loop">%s</bool><token name="Priority">%d</token></Properties>' % (NAME, clip, "true" if loop else "false", 2 if clip not in ("Idle", "Walk") else (0 if clip == "Idle" else 1))]
+           '<bool name="Loop">%s</bool><token name="Priority">%d</token></Properties>' % (NAME, clip, "true" if loop else "false", prio(clip))]
     ref = [1]
 
     def pose(name, f, depth):
+        if DOLPHIN and name in ("Eye_L", "Eye_R"):  # left to SurfaceLife (the eyes look at you)
+            return ""
         m = pb[name].matrix_basis if name in HAS else None
         if m is not None:
             loc, rm = m.to_translation(), m.to_3x3()
@@ -2282,6 +2449,7 @@ if MODE == "preview":
     shots = (("Fly", 0.0), ("Fly", 0.25), ("Fly", 0.5), ("Fly", 0.75), ("Glide", 0.3)) if GULL else \
         (("Tell", 0.6), ("Sweep", 0.4), ("Taunt", 0.25), ("Roar", 0.4), ("Walk", 0.25)) if GLOW else \
         (("Honk", 0.6), ("Ram", 0.5), ("Weak", 0.5), ("WakeRing", 0.45), ("Death", 1.0)) if TOOT else \
+        (("Swim", 0.25), ("Swim", 0.75), ("Leap", 0.12), ("Leap", 0.45), ("Leap", 0.85), ("TailSlap", 0.36), ("TurnL", 0.3), ("Spin", 0.45), ("Curious", 0.25)) if DOLPHIN else \
         (("Attack", 0.4), ("Weak", 0.5), ("Death", 1.0), ("Phase", 0.5))
     for clip, fr in shots:
         act, n = made[clip]
@@ -2290,7 +2458,7 @@ if MODE == "preview":
         pts = [o.matrix_world @ Vector(c) for o in mesh for c in o.bound_box]
         lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
         hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
-        rlib.preview(os.path.join(OUT, "%s_anim_%s%s.png" % (NAME.lower(), clip.lower(), "_%02d" % int(fr * 100) if GULL else "")),
+        rlib.preview(os.path.join(OUT, "%s_anim_%s%s.png" % (NAME.lower(), clip.lower(), "_%02d" % int(fr * 100) if (GULL or DOLPHIN) else "")),
                      tuple((lo + hi) / 2), max(hi - lo) * (1.6 if GULL else 2.6))
     sys.exit(0)
 for clip, (act, n) in made.items():

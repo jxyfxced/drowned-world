@@ -11,6 +11,7 @@ local AssetService = game:GetService("AssetService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local TownWide = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TownWide"))
+local DolphinLook = require(script.Parent:WaitForChild("DolphinLook"))
 
 local player = Players.LocalPlayer
 local SURFACE = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
@@ -1990,14 +1991,28 @@ local function arc(c: Ctx, p: BasePart, a: Vector3, b: Vector3, height: number, 
 end
 
 builders.DolphinSnap = function(c)
-	local look = Config.SURFACE_LIFE.Dolphin
+	-- the rigged Blender dolphin (DolphinLook; the old mesh if it has not loaded): arc() flies its anchor, the Leap
+	-- clip bends the body (kick out, stretch, nose down)
+	local looks: { [BasePart]: any } = {}
 	local function dolphin(): BasePart?
-		local d = mesh((look.Mesh :: string):gsub("^rbxassetid://", ""), (look.Texture :: string):gsub("^rbxassetid://", ""))
-		if d then
-			d.Size = look.Size * 3
-			d.Parent = c.folder
+		local lk = DolphinLook.new(c.folder, Config.SURFACE_LIFE.Dolphin.Size.Z * 3)
+		DolphinLook.Base(lk, "Swim")
+		looks[lk.anchor] = lk
+		return lk.anchor
+	end
+	local function leapClip(d: BasePart, seconds: number, clip: string?)
+		local lk = looks[d]
+		if lk then
+			DolphinLook.Once(lk, clip or "Leap", 1.6 / seconds)
 		end
-		return d
+	end
+	local function gone(d: BasePart)
+		local lk = looks[d]
+		if lk then
+			DolphinLook.Destroy(lk)
+		else
+			d:Destroy()
+		end
 	end
 	local function A(x: number, y: number, z: number): Vector3
 		local p = c.anchor * V(x, 0, z)
@@ -2073,11 +2088,13 @@ builders.DolphinSnap = function(c)
 		local from = A(-85, 0, 62)
 		after(c, hitAt - 0.9, function()
 			splashAt(c, from, 3)
+			leapClip(d1, 0.9)
 			arc(c, d1, from, hitPoint, 12, 0.9)
 		end)
 		after(c, hitAt, function()
 			-- knocked away, tumbling, into the sea beside the raft
 			local land = A(-42, 0, 14)
+			leapClip(d1, 0.9, "Spin") -- tumbling
 			arc(c, d1, hitPoint, land, 8, 0.9, math.rad(720))
 			task.delay(0.9, function()
 				if alive(c) then
@@ -2086,13 +2103,14 @@ builders.DolphinSnap = function(c)
 			end)
 			task.delay(1.5, function() -- pops up, fine, and dives away
 				if alive(c) and d1.Parent then
+					leapClip(d1, 0.8)
 					arc(c, d1, land, A(-52, -6, -4), 5, 0.8)
 				end
 			end)
 			task.delay(2.3, function()
 				if alive(c) and d1.Parent then
 					splashAt(c, A(-52, 0, -4), 3)
-					d1:Destroy()
+					gone(d1)
 				end
 			end)
 		end)
@@ -2103,15 +2121,17 @@ builders.DolphinSnap = function(c)
 		local from = A(-95, 0, 66)
 		after(c, hitAt - 0.6, function()
 			splashAt(c, from, 3)
+			leapClip(d2, 1.0)
 			arc(c, d2, from, A(-62, 0, 64), 26, 1.0)
 		end)
 		after(c, hitAt + 0.4, function()
 			splashAt(c, A(-62, 0, 64), 3)
+			leapClip(d2, 1.0)
 			arc(c, d2, A(-62, 0, 64), A(-28, 0, 58), 20, 1.0)
 		end)
 		after(c, hitAt + 1.4, function()
 			splashAt(c, A(-28, 0, 58), 3)
-			d2:Destroy()
+			gone(d2)
 		end)
 	end
 end
