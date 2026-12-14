@@ -12,6 +12,9 @@
 -- After an attack State "Circle" (it circles you, lure wiggling). At 66 % / 33 % health State "Roar" (it thrashes, then
 -- hunts faster); 3 hits in a row State "Stagger" (stunned). Attribute Move = the warned attack. Players in the light or
 -- dodge-rolling (attribute Dodging) are never hurt.
+-- Stronger every night (glowjaw-scale 2026-12-14, NIGHT_HUNTER.Scale): health, damage, speed and shorter pauses grow
+-- with the crew's night (highest RunDay); more crew = a bit more health. It flees once at 35 % health. From night 20
+-- a big tail Wave (red strip); from night 50 small helpers (parts named "Glowjaw" with attributes Helper, Scale).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -52,7 +55,16 @@ type Hunter = {
 	pauseUntil: number, pauseState: string, -- a roar (new stage) or a stagger (3 hits in a row): it stops
 	stage: number,
 	combo: BossKit.Combo,
+	-- night scaling (NIGHT_HUNTER.Scale)
+	night: number, maxHealth: number, dmgMult: number, speedMult: number, pauseMult: number,
+	fled: boolean, -- already fled once this time round (next time it can be beaten)
+	wasUnder: boolean, -- to bring its helpers up when it surfaces
+	helpers: { Helper },
 }
+
+type Helper = { part: BasePart, health: number, lastBite: number, tellAt: number, tell: BasePart? }
+
+local S = Config.NIGHT_HUNTER.Scale
 
 local folder: Folder
 local remote: RemoteEvent
@@ -109,6 +121,30 @@ local function spawnNear(h: Hunter, at: Vector3)
 	h.part.CFrame = CFrame.new(at.X + math.cos(a) * 45, SURFACE + 0.5, at.Z + math.sin(a) * 45)
 end
 
+-- Night scaling (NIGHT_HUNTER.Scale): the crew's night (highest RunDay, 1..MaxNight) and crew size set its max health,
+-- damage, speed and pauses. Called when it first comes and each time it is beaten (crew may have changed).
+local function rescale(h: Hunter)
+	local night = 1
+	local crew = crewOf(h.raft)
+	for _, p in crew do
+		local d = p:GetAttribute("RunDay")
+		if typeof(d) == "number" and d == d then
+			night = math.max(night, d)
+		end
+	end
+	night = math.clamp(math.floor(night), 1, S.MaxNight)
+	local n = night - 1
+	h.night = night
+	h.maxHealth = H.Health * (1 + S.HealthPerNight * n) * (1 + S.CrewHealth * math.max(0, #crew - 1))
+	h.dmgMult = math.min(S.DamageMaxMult, 1 + S.DamagePerNight * n)
+	h.speedMult = math.min(S.SpeedMaxMult, 1 + S.FasterPerNight * n)
+	h.pauseMult = math.max(S.PauseMinMult, 1 - S.PausePerNight * n)
+	h.health = h.maxHealth
+	h.part:SetAttribute("MaxHealth", h.maxHealth)
+	h.part:SetAttribute("Health", h.health)
+	h.part:SetAttribute("Night", night)
+end
+
 local function make(raft: Model): Hunter
 	local p = Instance.new("Part")
 	p.Name = "Glowjaw"
@@ -125,7 +161,9 @@ local function make(raft: Model): Hunter
 	p.CFrame = CFrame.new(0, -500, 0)
 	p.Parent = folder
 	local h: Hunter = { part = p, raft = raft, health = H.Health, target = nil, lastBite = 0, underUntil = 0, returns = 0,
-		lastLunge = 0, n = 0, circleUntil = 0, circleAngle = 0, pauseUntil = 0, pauseState = "Hunt", stage = 1, combo = BossKit.Combo() }
+		lastLunge = 0, n = 0, circleUntil = 0, circleAngle = 0, pauseUntil = 0, pauseState = "Hunt", stage = 1, combo = BossKit.Combo(),
+		night = 1, maxHealth = H.Health, dmgMult = 1, speedMult = 1, pauseMult = 1, fled = false, wasUnder = true, helpers = {} }
+	rescale(h)
 	hunters[raft] = h
 	local watchers = {}
 	for _, pl in crewOf(raft) do
@@ -142,9 +180,107 @@ local function make(raft: Model): Hunter
 	return h
 end
 
+-- Helpers (night HelperNight+): small glowing Glowjaws that come up with it and only bite. -----------------------
+local function clearHelpers(h: Hunter)
+	for _, hp in h.helpers do
+		hp.part:Destroy()
+	end
+	table.clear(h.helpers)
+end
+
+local function spawnHelpers(h: Hunter)
+	clearHelpers(h)
+	local count = if h.night >= S.TwoHelpersNight then 2 elseif h.night >= S.HelperNight then 1 else 0
+	for i = 1, count do
+		local p = Instance.new("Part")
+		p.Name = "Glowjaw" -- same name: guns (ShotNow) and the client treat it as a Glowjaw; Scale makes it small
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, true
+		p.Transparency = 1
+		p.Size = Vector3.new(2, 1.5, 4)
+		local hp = h.maxHealth * S.HelperHealth
+		p:SetAttribute("RaftName", h.raft.Name)
+		p:SetAttribute("Helper", true)
+		p:SetAttribute("Scale", S.HelperScale)
+		p:SetAttribute("Health", hp)
+		p:SetAttribute("MaxHealth", hp)
+		p:SetAttribute("State", "Hunt")
+		local a = rng:NextNumber(0, math.pi * 2)
+		local at = h.part.Position + Vector3.new(math.cos(a) * 8, 0, math.sin(a) * 8)
+		p.CFrame = CFrame.new(at.X, SURFACE + 0.4, at.Z)
+		p.Parent = folder
+		table.insert(h.helpers, { part = p, health = hp, lastBite = os.clock() + i, tellAt = 0, tell = nil })
+	end
+end
+
+local function helperCancel(hp: Helper)
+	if hp.tell then
+		hp.tell:Destroy()
+		hp.tell = nil
+	end
+end
+
+-- Each helper swims at the hunted crewmate (never into light or onto floors); in reach: a red circle, then a bite.
+local function stepHelpers(h: Hunter, dt: number, now: number, circles: { Light.Circle }, target: Player?, root: BasePart?)
+	for _, hp in h.helpers do
+		local part = hp.part
+		part:SetAttribute("TargetId", if target then target.UserId else 0)
+		if hp.tell then
+			part:SetAttribute("State", "Tell")
+			if now - hp.tellAt >= S.HelperTell then
+				local from = (hp.tell :: BasePart).Position
+				helperCancel(hp)
+				hp.lastBite = now
+				part:SetAttribute("Bite", now)
+				local hum = target and target.Character and target.Character:FindFirstChildOfClass("Humanoid")
+				if root and hum and Vector3.new(root.Position.X - from.X, 0, root.Position.Z - from.Z).Magnitude <= S.HelperReach + 1
+					and math.abs(root.Position.Y - GROUND) < 10 and not Light.IsLit(h.raft, root.Position, circles) and BossKit.CanHurt(hum) then
+					GearService.Hurt(hum, S.HelperDamage * h.dmgMult)
+				end
+			end
+			continue
+		end
+		if not root then
+			part:SetAttribute("State", "Wait")
+			continue
+		end
+		part:SetAttribute("State", "Hunt")
+		local here = part.Position
+		local flat = Vector3.new(root.Position.X - here.X, 0, root.Position.Z - here.Z)
+		local dist = flat.Magnitude
+		if dist <= S.HelperReach and now - hp.lastBite >= S.HelperCooldown * h.pauseMult then
+			local t = Instance.new("Part")
+			t.Name = "GlowjawTell"
+			t.Anchored, t.CanCollide, t.CanTouch, t.CanQuery, t.CastShadow = true, false, false, false, false
+			t.Material = Enum.Material.Neon
+			t.Color = Color3.fromRGB(255, 40, 30)
+			t.Transparency = 0.45
+			t.Shape = Enum.PartType.Cylinder
+			t.Size = Vector3.new(0.2, (S.HelperReach + 1) * 2, (S.HelperReach + 1) * 2)
+			t.CFrame = CFrame.new(here.X, GROUND, here.Z) * CFrame.Angles(0, 0, math.pi / 2)
+			BossKit.Tell(t, S.HelperTell)
+			t.Parent = part
+			hp.tell = t
+			hp.tellAt = now
+			part:SetAttribute("Move", "Bite")
+			continue
+		end
+		local stopAt = S.HelperReach - 1.5
+		local move = if dist > stopAt and dist > 0.05 then flat.Unit * math.min(dist - stopAt, S.HelperSpeed * h.speedMult * dt) else Vector3.zero
+		local nextPos = Vector3.new(here.X + move.X, SURFACE + 0.4, here.Z + move.Z)
+		local pushed = Light.PushOut(h.raft, nextPos, 1, circles)
+		if pushed then
+			nextPos = Vector3.new(pushed.X, nextPos.Y, pushed.Z)
+		end
+		nextPos = Light.OffFloors(h.raft, nextPos, 1)
+		part.CFrame = if dist > 0.1 then CFrame.lookAt(nextPos, Vector3.new(root.Position.X, nextPos.Y, root.Position.Z))
+			else CFrame.new(nextPos) * part.CFrame.Rotation
+	end
+end
+
 local function remove(raft: Model)
 	local h = hunters[raft]
 	if h then
+		clearHelpers(h)
 		h.part:Destroy()
 		hunters[raft] = nil
 	end
@@ -176,6 +312,10 @@ local function startAttack(h: Hunter, kind: string, goal: Vector3)
 		tell = H.LungeTell
 		p.Size = Vector3.new(H.LungeWidth, 0.2, H.LungeLength)
 		p.CFrame = CFrame.lookAt(here + dir * (H.LungeLength / 2), here + dir * H.LungeLength)
+	elseif kind == "Wave" then -- the big tail wave (night WaveNight+): a wide red strip toward you
+		tell = S.WaveTell
+		p.Size = Vector3.new(S.WaveWidth, 0.2, S.WaveLength)
+		p.CFrame = CFrame.lookAt(here + dir * (S.WaveLength / 2), here + dir * S.WaveLength)
 	else
 		local r = if kind == "Splash" then H.SplashRadius else H.Reach + 2
 		tell = if kind == "Splash" then H.SplashTell else H.TellSeconds
@@ -201,12 +341,17 @@ local function land(h: Hunter, a: Attack, circles: { Light.Circle })
 			local along = rel:Dot(a.dir)
 			local side = (rel - a.dir * along).Magnitude
 			return along >= -2 and along <= H.LungeLength + 1 and side <= H.LungeWidth / 2 + 1
+		elseif a.kind == "Wave" then
+			local along = rel:Dot(a.dir)
+			local side = (rel - a.dir * along).Magnitude
+			return along >= -2 and along <= S.WaveLength + 1 and side <= S.WaveWidth / 2 + 1
 		elseif a.kind == "Splash" then
 			return rel.Magnitude <= H.SplashRadius
 		end
 		return rel.Magnitude <= H.Reach + 2
 	end
-	local damage = if a.kind == "Lunge" then H.LungeDamage elseif a.kind == "Splash" then H.SplashDamage else H.Damage
+	local damage = (if a.kind == "Lunge" then H.LungeDamage elseif a.kind == "Splash" then H.SplashDamage
+		elseif a.kind == "Wave" then S.WaveDamage else H.Damage) * h.dmgMult -- stronger each night (Scale)
 	local victims: { Player } = {}
 	if a.kind ~= "Bite" then
 		victims = crewOf(h.raft)
@@ -224,7 +369,7 @@ local function land(h: Hunter, a: Attack, circles: { Light.Circle })
 	if a.kind == "Lunge" then
 		h.dash = { from = h.part.Position, to = h.part.Position + a.dir * H.LungeLength, at = now }
 	else
-		h.circleUntil = now + H.CircleSeconds
+		h.circleUntil = now + H.CircleSeconds * h.pauseMult
 		local tr = if h.target then rootOf(h.target) else nil
 		if tr then -- start circling from where it is now, round the crewmate it hunts
 			h.circleAngle = math.atan2(h.part.Position.Z - tr.Position.Z, h.part.Position.X - tr.Position.X)
@@ -253,9 +398,17 @@ local function step(dt: number)
 		if now < h.underUntil then
 			cancelAttack(h)
 			h.dash = nil
+			if #h.helpers > 0 then
+				clearHelpers(h)
+			end
+			h.wasUnder = true
 			setState(h, "Under")
 			h.part.CFrame = CFrame.new(h.part.Position.X, SURFACE - 30, h.part.Position.Z)
 			continue
+		end
+		if h.wasUnder then -- it just came up: its helpers come with it (night HelperNight+)
+			h.wasUnder = false
+			spawnHelpers(h)
 		end
 		local circles = Light.Circles(raft)
 		local target = h.target
@@ -273,6 +426,9 @@ local function step(dt: number)
 			end
 		end
 		h.part:SetAttribute("TargetId", if target then target.UserId else 0)
+		if #h.helpers > 0 then
+			stepHelpers(h, dt, now, circles, target, root)
+		end
 		-- A roar (new stage) or a stagger (3 hits in a row): it stops and thrashes; no attack, no move.
 		if now < h.pauseUntil then
 			setState(h, h.pauseState)
@@ -306,11 +462,11 @@ local function step(dt: number)
 			h.part.CFrame = CFrame.lookAt(nextPos, nextPos + (dash.to - dash.from).Unit)
 			if k >= 1 then
 				h.dash = nil
-				h.circleUntil = now + H.CircleSeconds
+				h.circleUntil = now + H.CircleSeconds * h.pauseMult
 			end
 			continue
 		end
-		local speed = H.Speed * (1 + h.returns * H.AngrierPerReturn) / BossKit.Speed(h.stage)
+		local speed = H.Speed * h.speedMult * (1 + h.returns * H.AngrierPerReturn) / BossKit.Speed(h.stage)
 		local wantPos: Vector3
 		if now < h.circleUntil then
 			-- The taunt: it circles you just out of reach, lure wiggling (NightHunter.client), then comes in again.
@@ -319,13 +475,15 @@ local function step(dt: number)
 			wantPos = goal + Vector3.new(math.cos(h.circleAngle), 0, math.sin(h.circleAngle)) * H.CircleRadius
 		else
 			setState(h, "Hunt")
-			local cool = H.BiteCooldown * BossKit.Speed(h.stage)
+			local cool = H.BiteCooldown * BossKit.Speed(h.stage) * h.pauseMult
 			if now - h.lastBite >= cool then
 				if (goal - here).Magnitude <= H.Reach then
 					h.n += 1
-					startAttack(h, if h.n % H.SplashEvery == 0 then "Splash" else "Bite", goal)
+					local kind = if h.night >= S.WaveNight and h.n % S.WaveEvery == 0 then "Wave"
+						elseif h.n % H.SplashEvery == 0 then "Splash" else "Bite"
+					startAttack(h, kind, goal)
 					continue
-				elseif dist <= H.LungeRange and dist > H.Reach + 2 and now - h.lastLunge >= H.LungeCooldown then
+				elseif dist <= H.LungeRange and dist > H.Reach + 2 and now - h.lastLunge >= H.LungeCooldown * h.pauseMult then
 					h.lastLunge = now
 					startAttack(h, "Lunge", goal)
 					continue
@@ -403,7 +561,36 @@ local function onRequest(player: Player, action: any, target: any)
 	local raft = RaftService.GetPlayRaft(player)
 	local h = raft and hunters[raft]
 	local root = rootOf(player)
-	if not h or h.part ~= target or not root or now < h.underUntil then
+	if not h or not root or now < h.underUntil then
+		return
+	end
+	if h.part ~= target then
+		-- one of its small helpers (night HelperNight+)?
+		for i, hp in h.helpers do
+			if hp.part == target then
+				if not gun and (root.Position - hp.part.Position).Magnitude > H.HitRange then
+					remote:FireClient(player, "Hit", false, "too far")
+					return
+				end
+				local hdmg = GearService.WeaponOf(player).Power * GearService.FoeMult(player, "Glowjaw") * CombatFeelService.CountHit(player)
+				if gun then
+					HitMarkerService.Show(player, (HitMarkerService.Contact(player, hp.part)), if hdmg > 0 then math.max(1, math.floor(hdmg + 0.5)) else 0)
+				end
+				hp.health -= hdmg
+				CombatFeelService.Landed(player, hp.part.Position)
+				helperCancel(hp)
+				hp.part:SetAttribute("Health", math.max(0, hp.health))
+				if hp.health <= 0 then
+					hp.part:Destroy()
+					table.remove(h.helpers, i)
+					InventoryService.Add(player, "Coins", S.HelperCoins)
+					remote:FireClient(player, "Hit", true, "under")
+				else
+					remote:FireClient(player, "Hit", true, "hit")
+				end
+				return
+			end
+		end
 		return
 	end
 	if not gun and (root.Position - h.part.Position).Magnitude > H.HitRange then
@@ -422,7 +609,7 @@ local function onRequest(player: Player, action: any, target: any)
 	cancelAttack(h) -- a hit stops a bite (or a splash / lunge being warned)
 	h.part:SetAttribute("Health", math.max(0, h.health))
 	if h.health > 0 then
-		local stage = BossKit.StageOf(h.health / H.Health)
+		local stage = BossKit.StageOf(h.health / h.maxHealth)
 		if stage > h.stage then
 			-- New stage (66 % / 33 %): it thrashes and roars, then hunts faster.
 			h.stage = stage
@@ -436,14 +623,25 @@ local function onRequest(player: Player, action: any, target: any)
 			h.dash = nil
 		end
 	end
-	if h.health <= 0 then
-		h.underUntil = now + H.UnderSeconds
-		h.returns += 1
-		h.health = H.Health
-		h.stage = 1
+	if not h.fled and h.health <= h.maxHealth * S.RetreatAt then
+		-- Hurt badly the first time: it flees (dives away), heals a bit and comes back later (NIGHT_HUNTER.Scale).
+		h.fled = true
+		h.underUntil = now + S.RetreatSeconds
+		h.health = math.min(h.maxHealth, math.max(0, h.health) + h.maxHealth * S.RetreatHeal)
 		h.pauseUntil = 0
 		BossKit.ComboReset(h.combo)
-		h.part:SetAttribute("Health", H.Health)
+		h.part:SetAttribute("Health", h.health)
+		h.target = nil
+		InventoryService.Add(player, "Coins", S.RetreatCoins)
+		remote:FireClient(player, "Hit", true, "under")
+	elseif h.health <= 0 then
+		h.underUntil = now + H.UnderSeconds
+		h.returns += 1
+		h.stage = 1
+		h.pauseUntil = 0
+		h.fled = false
+		BossKit.ComboReset(h.combo)
+		rescale(h) -- back to full (crew size may have changed)
 		h.target = nil
 		InventoryService.Add(player, "Coins", H.Coins)
 		remote:FireClient(player, "Hit", true, "under")
