@@ -22,7 +22,9 @@
 --   SolidService.KeepStanding(model, feetOpts?)   -- re-check an idle anchored person's feet every few seconds
 -- feetOpts: { raft: Instance?, town: Vector3?, ignore: {Instance}?, onto: Instance?, up: number?, down: number?, search: boolean? }
 -- opts: { ignore: {Instance}?, knee: number?, radius: number?, climb: number?, stepUp: number?, maxDrop: number?,
---         swimY: number? }
+--         swimY: number?, town: boolean?, raft: Instance? }
+--   town = true: GroundY/Step also stand on the client-drawn town's roofs and decks (the server's ghost copy, like
+--   Feet); raft = only that crew's town (nil = every crew's). Dogs use it (Config.SOLID.TownGround).
 --
 -- Safety net (one loop every Config.SOLID.NetSeconds): any watched creature under FloorY or past WorldLimit goes back
 -- to its last good spot (saved every GoodEvery seconds while it was fine). Parts in watched folders get collision
@@ -47,7 +49,12 @@ export type Opts = {
 	stepUp: number?,
 	maxDrop: number?,
 	swimY: number?,
+	town: boolean?, -- also the client-drawn town's ground (ghost copy; see Feet)
+	raft: Instance?, -- with town: only this crew's town
 }
+
+-- set below, once the ghost town helpers exist: the drawn town's top straight down from `top`, or nil
+local townGround: ((top: Vector3, dist: number, raft: Instance?) -> number?)? = nil
 
 local GROUP = "Creatures"
 local UP = Vector3.new(0, 1, 0)
@@ -165,7 +172,15 @@ function SolidService.GroundY(at: Vector3, opts: Opts?): number?
 	local stepUp = (opts and opts.stepUp) or S.StepUp
 	local maxDrop = (opts and opts.maxDrop) or S.MaxDrop
 	local hit = cast(at + UP * stepUp, UP * -(stepUp + maxDrop), opts and opts.ignore)
-	return if hit then hit.Position.Y else nil
+	local y = if hit then hit.Position.Y else nil
+	local tg = townGround
+	if opts and opts.town and tg then
+		local t = tg(at + UP * stepUp, stepUp + maxDrop, opts.raft)
+		if t and (not y or t > y) then
+			y = t
+		end
+	end
+	return y
 end
 
 function SolidService.Step(from: Vector3, to: Vector3, opts: Opts?): Vector3
@@ -408,6 +423,10 @@ local function townsOf(raft: Instance?): { Vector3 }
 		end
 	end
 	return out
+end
+
+townGround = function(top: Vector3, dist: number, raft: Instance?): number?
+	return townDown(top, dist, townsOf(raft))
 end
 
 export type FeetOpts = {

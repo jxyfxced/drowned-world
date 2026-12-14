@@ -529,7 +529,8 @@ end
 -- roof, the shore); over open water it paddles at the top. Too far behind (a wall between) = CatchUpDistance warps it.
 local function solidStep(dog: Dog, to: Vector3): Vector3
 	local sea = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET - 0.6
-	return SolidService.Step(dog.world, to, { ignore = { dog.model }, swimY = sea })
+	-- town = true: client-drawn roofs count as ground too (SolidService's ghost town), like people NPCs' feet
+	return SolidService.Step(dog.world, to, { ignore = { dog.model }, swimY = sea, town = Config.SOLID.TownGround })
 end
 
 -- Attack mode: the nearest wild dog (not fleeing) or iguana (not flopped) within AttackRange of the owner, its feet

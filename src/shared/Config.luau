@@ -7052,6 +7052,7 @@ local Config = {
 	-- Folders = the workspace folders it watches; SwimFolders/FlyFolders are meant to move freely (fish, Glowjaw,
 	-- saucers, gulls): the net still catches them under the floor, but no step checks.
 	SOLID = {
+		TownGround = true, -- tame dogs' steps also stand on the client-drawn town's roofs (SolidService ghost town; a/fixes-1)
 		Knee = 1.6, -- studs above the feet the wall ray runs
 		Radius = 1.2, -- studs kept between a body and a wall
 		Climb = 2.5, -- a ledge this high (from the feet) is stepped onto, not a wall
