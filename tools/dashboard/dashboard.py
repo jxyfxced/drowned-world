@@ -65,6 +65,7 @@ def parse_transcript(jl):
     first = last = None
     last_action = ""
     report = ""
+    last_text = ""
     trail = []
     try:
         with open(jl, encoding="utf-8") as f:
@@ -81,6 +82,10 @@ def parse_transcript(jl):
                 if not isinstance(c, list):
                     continue
                 for b in c:
+                    if b.get("type") == "text" and (d.get("message") or {}).get("role") == "assistant" and b.get("text", "").strip():
+                        last_text = b["text"].strip()[:600]
+                    elif b.get("type") == "text" and "interrupted by user" in b.get("text", ""):
+                        last_text = "stopped by hand (interrupted)"
                     if b.get("type") == "tool_use":
                         steps += 1
                         inp = b.get("input") or {}
@@ -94,6 +99,8 @@ def parse_transcript(jl):
     except FileNotFoundError:
         pass
 
+    if not report and last_text:
+        report = last_text   # helpers that end with plain text (API runner helpers) count as a report
     val = (steps, errors, first, last, last_action, report, trail)
     _PARSED[jl] = (key, val)
     return val
@@ -122,7 +129,10 @@ def builders():
         if nm in _stopped():
             status = "stopped"
         elif done:
-            status = "done" if report else "failed"
+            bad = (not report) or any(k in report.lower() for k in ("credit balance", "interrupted", "api error", "rate limit", "usage limit", "stopped by hand"))
+            status = "failed" if bad else "done"
+            if bad:
+                last_action = "FAILED: " + ((report.splitlines() or ["ended with no report (closed early)"])[0][:160] if report else "ended with no report (closed early)")
         elif last and now - last > STUCK_MIN * 60:
             status = "stuck"
         else:
