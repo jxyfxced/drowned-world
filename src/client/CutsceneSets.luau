@@ -11,6 +11,8 @@ local AssetService = game:GetService("AssetService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local TownWide = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TownWide"))
+local TreeLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeLook"))
+local JointUtil = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JointUtil"))
 
 local player = Players.LocalPlayer
 local SURFACE = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
@@ -660,10 +662,38 @@ local function carAt(c: Ctx, m: Model, x: number, z: number, ry: number)
 	m:PivotTo(SC(c, x, 0.1, z) * CFrame.Angles(0, ry, 0))
 end
 
+-- A leafy Blender tree (TreeLook) as loose parts in the set, tagged like part() does (the wave bends / snaps it).
+-- False when the model isn't there: the caller builds its old parts.
+local function leafy(c: Ctx, kind: string, cf: CFrame, height: number): boolean
+	if not (Config :: any).TREE_USE.Cutscene then
+		return false
+	end
+	local m = TreeLook.Place(kind, cf, height, nil, 2)
+	if not m then
+		return false
+	end
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") then
+			if waveKind then
+				p:SetAttribute("WaveKind", waveKind)
+				p:SetAttribute("WaveId", waveId)
+			end
+			p.CanQuery = true -- the movie camera's focus ray finds it
+			p.Parent = c.folder
+		end
+	end
+	m:Destroy()
+	return true
+end
+
 local function palm(c: Ctx, x: number, y: number, z: number, seed: number)
 	waveTag("Palm")
 	local rng = Random.new(seed)
 	local base = SC(c, x, y, z) * CFrame.Angles(rng:NextNumber(-0.08, 0.08), rng:NextNumber(0, 6.28), rng:NextNumber(-0.08, 0.08))
+	if leafy(c, "Palm", base, 17) then
+		waveTag(nil)
+		return
+	end
 	part(c, V(0.9, 13, 0.9), base * CFrame.new(0, 6.5, 0), Color3.fromRGB(150, 110, 70), Enum.Material.Wood)
 	local crown = base * CFrame.new(0, 13, 0)
 	for i = 1, 7 do
@@ -805,6 +835,10 @@ end
 
 local function tree(c: Ctx, x: number, z: number, size: number)
 	waveTag("Tree")
+	if leafy(c, "Oak", SC(c, x, 0, z) * CFrame.Angles(0, (x * 1.7 + z) % 6.28, 0), size * 1.15) then
+		waveTag(nil)
+		return
+	end
 	box(c, V(1, size * 0.8, 1), x, size * 0.4, z, Color3.fromRGB(120, 85, 55), Enum.Material.Wood)
 	box(c, V(size, size * 0.85, size), x, size * 0.95, z, Color3.fromRGB(80, 165, 75), Enum.Material.Grass, nil, Enum.PartType.Ball)
 	waveTag(nil)
@@ -1519,21 +1553,22 @@ local function limp(m: Model?)
 	end
 	local parts: { BasePart } = {}
 	for _, d in m:GetDescendants() do
-		if d:IsA("Motor6D") and d.Name ~= "Root" and d.Name ~= "RootJoint" and d.Part0 and d.Part1 then
+		local j = d :: any -- a Motor6D or (cloned upgraded avatar) an AnimationConstraint: C0/C1/Part0/Part1 read on both
+		if JointUtil.IsJoint(d) and d.Name ~= "Root" and d.Name ~= "RootJoint" and j.Part0 and j.Part1 then
 			local a0 = Instance.new("Attachment")
-			a0.CFrame = d.C0
-			a0.Parent = d.Part0
+			a0.CFrame = j.C0
+			a0.Parent = j.Part0
 			local a1 = Instance.new("Attachment")
-			a1.CFrame = d.C1
-			a1.Parent = d.Part1
+			a1.CFrame = j.C1
+			a1.Parent = j.Part1
 			local b = Instance.new("BallSocketConstraint")
 			b.Attachment0, b.Attachment1 = a0, a1
 			b.LimitsEnabled = true
 			b.UpperAngle = if d.Name == "Neck" then 50 elseif d.Name == "Waist" then 25 else 80
 			b.TwistLimitsEnabled = true
 			b.TwistLowerAngle, b.TwistUpperAngle = -30, 30
-			b.Parent = d.Part1
-			d.Enabled = false
+			b.Parent = j.Part1
+			j.Enabled = false
 		end
 	end
 	for _, d in m:GetDescendants() do

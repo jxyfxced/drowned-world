@@ -147,7 +147,7 @@ local Config = {
 	-- after Seconds you wake on your raft. Spectate shows crewmates, friends and anyone within SpectateReach studs.
 	DEATH_BAG = { Seconds = 120 }, -- a fully dead player's sack lies where they fell this long (DownedService)
 	DOWNED = { Seconds = 20, ReviveHold = 2, ReviveHealth = 0.5, ReviveReach = 10, ShotSeconds = 1.6, ShotAppearsAfter = 45, ShotChance = 0.5, SpectateReach = 250,
-		FallSeconds = 0.45, -- the short fall onto your back when you go down (Downed.client, a tweened pose)
+		FallSeconds = 0.8, -- the fall onto your back when you go down (Downed.client: knees give, tip back, bounce, go limp)
 		ShotBoostSeconds = 8, ShotBoostSpeed = 1.35, -- the Revive Shot (our stim): after it you run this much faster for a bit
 	},
 	-- First / Third person (Settings panel 🎥 or R3 on a controller, CameraView.client). Third person: the camera starts
@@ -1383,6 +1383,14 @@ local Config = {
 		},
 		IdleTalkMin = 25,
 		IdleTalkMax = 50,
+		-- On your raft (a/npc-voices, boss 2026-12-13 "less repetitive npc voices"): saved helpers chat much less, only
+		-- when a player is within CrewTalkNear studs, from CrewIdleLines + their own Line (shuffle bag: LinePicker).
+		CrewIdleLines = { "Nice raft, kids!", "I'll keep working!", "We make a good crew.", "Keep that fire going!", "One day closer to the boats!" },
+		CrewTalkMin = 80,
+		CrewTalkMax = 160,
+		CrewTalkNear = 40,
+		-- Captain Lou after a sale (a bubble): a different one each time (LinePicker)
+		BuyLines = { "Pleasure doing business, kid!", "Good pick!", "Use it well, kid.", "Come back soon!", "Fair trade!" },
 		-- Helpers (brother A 2026-12-09: "make Hank not the only type of person ... everyone knows their closest
 		-- 'Hank', don't make them all Hank"). Random people at random places (PerRaft above), never two of the same in
 		-- one sea. Same job everywhere (gift torches, tips, shop); own name, look, sign, lines.
@@ -2184,7 +2192,7 @@ local Config = {
 		DizzySeconds = 2.4, -- the dizzy wobble-and-sit when beaten, then it sits this long more:
 		DizzySitSeconds = 0.8,
 		TauntChance = 0.08, -- per second while Idle and standing still (about one taunt every 12 s)
-		TurnBackLines = { "Huh? Where am I?", "Thanks, kid...", "I feel better!", "Is it over?" },
+		TurnBackLines = { "Huh? Where am I?", "Thanks, kid...", "I feel better!", "Is it over?", "My head... what happened?", "I'm me again!", "Whoa. Thank you!" },
 		Lines = {
 			Soggy = { Body = "Person", Anims = { Attack = "Swipe" }, Stages = {
 				{ Title = "Soggy", Health = 40, Speed = 7, Damage = 6, Scale = 1, Coral = 0, Look = "Soggy1", Weapon = "Oar", Anims = { Attack = "Swing" } },
@@ -2530,6 +2538,7 @@ local Config = {
 	-- boat toots once (AUDIO_SFX.Horn) and Lou waves; while you stay within TurnRange he turns to face you.
 	TRADER_LIFE = {
 		HelloRange = 45, -- studs from Lou: he notices you
+		HornAgain = 0.2, -- after the first hello of the run: chance the horn toots again (he still waves; a/npc-voices)
 		LeaveRange = 60, -- studs: you have left (next time you come back he says hello again)
 		Cooldown = 90, -- seconds before the same boat says hello to you again
 		TurnRange = 35, -- studs: Lou turns to face you
@@ -3507,6 +3516,12 @@ local Config = {
 			{ Name = "Tony", Look = "Townie1", Voice = "Talk_Tony", Place = "SuperMart", Kind = "Warner", Warns = "Raiders" },
 		},
 		LootIcon = "💰",
+		-- Less repeating (a/npc-voices): a talker who has told you all their Lines says a short "I know you" line after
+		-- that; a trader asks once a day, then AgainLines; thanks / no come from a bag (LinePicker, never twice in a row).
+		KnownLines = { "tk_known_1", "tk_known_2", "tk_known_3", "tk_known_4" },
+		AgainLines = { "tr_again_1", "tr_again_2" },
+		ThanksLines = { "tr_thanks_mom", "tr_thanks_2", "tr_thanks_3" },
+		NoLines = { "tr_no", "tr_no_2" },
 		Lines = {
 			gt_told_q = { Cast = "Helper", Say = "Where you headed, kid?", Text = "Where you headed, kid?" },
 			gt_told_you = { Cast = "Player", Say = "East. My mom's waiting.", Text = "East. My mom's waiting." },
@@ -3539,6 +3554,15 @@ local Config = {
 			tr_marcus_night = { Cast = "Talk_Marcus", Say = "Tonight's gonna be bad. Light your fire early.", Text = "Tonight's gonna be bad. Fire early." },
 			tr_no = { Cast = "Trader", Say = "Come back when you got somethin'.", Text = "Come back when you got somethin'." },
 			tr_thanks_mom = { Cast = "Trader", Say = "Go get your mama, kid.", Text = "Go get your mama, kid." },
+			tr_thanks_2 = { Cast = "Trader", Say = "Thanks, kid. You be safe.", Text = "Thanks, kid. Be safe." },
+			tr_thanks_3 = { Cast = "Trader", Say = "Come see me tomorrow, kid.", Text = "Come see me tomorrow." },
+			tr_no_2 = { Cast = "Trader", Say = "Nothin' to trade? Maybe tomorrow.", Text = "Nothin' to trade? Maybe tomorrow." },
+			tr_again_1 = { Cast = "Trader", Say = "Back again? Got it for me?", Text = "Back again? Got it?" },
+			tr_again_2 = { Cast = "Trader", Say = "Still lookin' to trade, kid?", Text = "Still lookin' to trade?" },
+			tk_known_1 = { Cast = "Trader", Say = "Hey again, kid.", Text = "Hey again, kid." },
+			tk_known_2 = { Cast = "Trader", Say = "Stay safe out there.", Text = "Stay safe out there." },
+			tk_known_3 = { Cast = "Trader", Say = "Good to see you, kid.", Text = "Good to see you, kid." },
+			tk_known_4 = { Cast = "Trader", Say = "Still here. Still waitin'.", Text = "Still here. Still waitin'." },
 			wn_deb_storm = { Cast = "Talk_Deb", Say = "Sky's goin' green. Storm tonight. Tie everything down.", Text = "Storm tonight. Tie everything down." },
 			wn_deb_calm = { Cast = "Talk_Deb", Say = "Quiet night tonight. Get some sleep, kid.", Text = "Quiet night tonight. Get some sleep." },
 			wn_tony_raid = { Cast = "Talk_Tony", Say = "Saw boats with their lights out past the pier. Watch your stuff tonight.", Text = "Boats with lights out. Watch your stuff." },
@@ -4270,6 +4294,12 @@ local Config = {
 	},
 	VOICE_COMPRESSOR = { Threshold = -20, Ratio = 4, Attack = 0.005, Release = 0.15, MakeupGain = 6 },
 	VOICE_DUCK = { Music = -8, Story = -6, Ambience = -5, Sfx = -3 }, -- dB dip per sound group while a line plays
+	-- Spoken bubbles (VoiceBubbles.client; a/npc-voices, boss 2026-12-13 "less repetitive npc voices - especially if
+	-- you interacted with them already"). The bubble always shows; only the voice is held back:
+	-- NpcGap = seconds between two spoken bubbles of one person; LineGap = seconds before the same voice says the same
+	-- words again; AfterHeard = chance a small-talk bubble is still spoken once you have heard that person (or talked,
+	-- traded, been helped by them); 0 = only the first time.
+	VOICE_LINES = { NpcGap = 25, LineGap = 300, AfterHeard = 0.3 },
 	VOICE_3D = { Full = 12, Half = 60, Range = 100 }, -- studs: full volume, half volume, silent (people and helpers)
 	-- Roblox limits text-to-speech: about 1 + 6 x players requests a minute for the whole game, 4 a second per player.
 	-- Repeated lines stay loaded (no new request). Story lines always try; bosses need room in the budget; small talk
@@ -6135,6 +6165,20 @@ local Config = {
 	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal", "BigLid", "Fin", "Neon", "BigMardi", "Scorchbill", "SpecimenX", "BigYellow" },
 
 	-- Lobby world props (LobbyWorld, Studio AI meshes; docs/assets.md): { mesh, texture, size }.
+	-- Trees with real leaves (a/leafy-trees, Blender trees.py; TreeLook.luau): one shared model per kind, loaded once by
+	-- the server, cloned for every tree. Trunk/Leaves = SurfaceAppearances in Shared.Looks. Foot = where the trunk's
+	-- foot sits across the trunk mesh box (fraction of its size, X/Z; the palm leans). Old looks stay as the fallback.
+	TREES = {
+		Palm = { Model = 104503978334812, Trunk = "PalmTrunk", Leaves = "PalmLeaves", Foot = Vector3.new(0.308, 0, 0.038) },
+		Oak = { Model = 78101310125745, Trunk = "OakTrunk", Leaves = "OakLeaves", Foot = Vector3.new(0.043, 0, 0.027) },
+	},
+	TREE_USE = { -- where the new trees go (false = keep the old look there)
+		Lobby = true, -- the lobby beach palms (LobbyWorld)
+		Islets = true, -- the palm islets you chop (ChopService)
+		Streets = true, -- the street palms in town (CityView); every OakEvery-th street tree is a live oak
+		OakEvery = 3,
+		Cutscene = true, -- the opening movie's palms and garden trees (CutsceneSets)
+	},
 	LOBBY_MESHES = {
 		Palm = { "84860281154701", "115999181414496", Vector3.new(12, 12.17, 11.2) },
 		Lifeguard = { "99113702158609", "137301954863957", Vector3.new(9.89, 13.87, 10) },
@@ -6553,5 +6597,150 @@ end
 	local M = Config.MINIMAP
 	return if M.Enabled then math.floor(math.clamp(viewHeight * M.Size, M.MinPx, M.MaxPx)) else 0
 end
+
+-- The game's own UI icons (A-AI 2026-12-13, a/game-icons; boss: "too many android emojis in game after lobby").
+-- Two sprite sheets of 8x8 sticker icons (bright fill, dark outline baked in), drawn by art/icons/make_icons.py.
+-- Icons.Put / Icons.Set (shared/Icons.luau) pick a cell; IconSwap.client.luau turns emoji in run UI text into these.
+-- To redraw one: change its function in art/icons/icons_a.py or icons_b.py, run make_icons.py, upload the sheet
+-- (creator 108805097) and change the id here. Cells: Name = { sheet, x px, y px }.
+Config.ICON_SHEETS = {
+	A = "rbxassetid://101111801609527", -- GameIconsSheetA: survival, items, tools, actions
+	B = "rbxassetid://119652131428166", -- GameIconsSheetB: raft pieces, food, boats, creatures, effects, people
+} :: { [string]: string }
+Config.ICON_CELL = 128
+Config.ICON_SWAP = {
+	Enabled = true, -- false: the run UI shows system emoji again (the old look)
+	WaitForLoad = false, -- true: keep the emoji until the icon picture has loaded (use while a new sheet is in review)
+	InlineMaxChars = 16, -- "🔥 Level 3": a short line keeps its emoji as an icon in front of the words; longer lines just lose the emoji
+}
+Config.ICON_CELLS = {
+	Health = { "A", 0, 0 },
+	Food = { "A", 128, 0 },
+	Water = { "A", 256, 0 },
+	Fire = { "A", 384, 0 },
+	Ember = { "A", 512, 0 },
+	Plank = { "A", 640, 0 },
+	Plastic = { "A", 768, 0 },
+	Scrap = { "A", 896, 0 },
+	Rope = { "A", 0, 128 },
+	Fish = { "A", 128, 128 },
+	FishRed = { "A", 256, 128 },
+	Eel = { "A", 384, 128 },
+	Bag = { "A", 512, 128 },
+	Hammer = { "A", 640, 128 },
+	Wrench = { "A", 768, 128 },
+	Book = { "A", 896, 128 },
+	Letter = { "A", 0, 256 },
+	Crew = { "A", 128, 256 },
+	Map = { "A", 256, 256 },
+	Crown = { "A", 384, 256 },
+	Gamepad = { "A", 512, 256 },
+	Medal = { "A", 640, 256 },
+	Calendar = { "A", 768, 256 },
+	Scroll = { "A", 896, 256 },
+	Headphones = { "A", 0, 384 },
+	Axe = { "A", 128, 384 },
+	Knife = { "A", 256, 384 },
+	Rod = { "A", 384, 384 },
+	Net = { "A", 512, 384 },
+	Trident = { "A", 640, 384 },
+	Sword = { "A", 768, 384 },
+	Hand = { "A", 896, 384 },
+	Fist = { "A", 0, 512 },
+	Run = { "A", 128, 512 },
+	Gull = { "A", 256, 512 },
+	Mask = { "A", 384, 512 },
+	Dash = { "A", 512, 512 },
+	ArrowUp = { "A", 640, 512 },
+	ArrowDown = { "A", 768, 512 },
+	Coins = { "A", 896, 512 },
+	Diamond = { "A", 0, 640 },
+	Star = { "A", 128, 640 },
+	Gift = { "A", 256, 640 },
+	Crate = { "A", 384, 640 },
+	Medkit = { "A", 512, 640 },
+	Lock = { "A", 640, 640 },
+	Unlock = { "A", 768, 640 },
+	Check = { "A", 896, 640 },
+	Cross = { "A", 0, 768 },
+	Plus = { "A", 128, 768 },
+	Question = { "A", 256, 768 },
+	Exclaim = { "A", 384, 768 },
+	Warning = { "A", 512, 768 },
+	Skull = { "A", 640, 768 },
+	Moon = { "A", 768, 768 },
+	Sun = { "A", 896, 768 },
+	Hourglass = { "A", 0, 896 },
+	Pin = { "A", 128, 896 },
+	Eyes = { "A", 256, 896 },
+	Speedboat = { "A", 384, 896 },
+	Sailboat = { "A", 512, 896 },
+	Anchor = { "A", 640, 896 },
+	Radio = { "A", 768, 896 },
+	Floor = { "B", 0, 0 },
+	Brick = { "B", 128, 0 },
+	Lantern = { "B", 256, 0 },
+	Barrier = { "B", 384, 0 },
+	Tower = { "B", 512, 0 },
+	Shield = { "B", 640, 0 },
+	Door = { "B", 768, 0 },
+	Ladder = { "B", 896, 0 },
+	Flag = { "B", 0, 128 },
+	Palm = { "B", 128, 128 },
+	Umbrella = { "B", 256, 128 },
+	Sprout = { "B", 384, 128 },
+	Tomato = { "B", 512, 128 },
+	Coconut = { "B", 640, 128 },
+	Can = { "B", 768, 128 },
+	Cookie = { "B", 896, 128 },
+	Stew = { "B", 0, 256 },
+	Cup = { "B", 128, 256 },
+	Seat = { "B", 256, 256 },
+	JetSki = { "B", 384, 256 },
+	Airboat = { "B", 512, 256 },
+	GasCan = { "B", 640, 256 },
+	Helicopter = { "B", 768, 256 },
+	AirTank = { "B", 896, 256 },
+	Crab = { "B", 0, 384 },
+	Lizard = { "B", 128, 384 },
+	Shark = { "B", 256, 384 },
+	Bulb = { "B", 384, 384 },
+	StopSign = { "B", 512, 384 },
+	Feather = { "B", 640, 384 },
+	Tag = { "B", 768, 384 },
+	Valve = { "B", 896, 384 },
+	Shell = { "B", 0, 512 },
+	Trash = { "B", 128, 512 },
+	Radar = { "B", 256, 512 },
+	Boom = { "B", 384, 512 },
+	Sparkle = { "B", 512, 512 },
+	Bolt = { "B", 640, 512 },
+	Wave = { "B", 768, 512 },
+	Splash = { "B", 896, 512 },
+	Bubble = { "B", 0, 640 },
+	Snow = { "B", 128, 640 },
+	Ufo = { "B", 256, 640 },
+	Alien = { "B", 384, 640 },
+	Bell = { "B", 512, 640 },
+	House = { "B", 640, 640 },
+	Bus = { "B", 768, 640 },
+	Lifebuoy = { "B", 896, 640 },
+	Siren = { "B", 0, 768 },
+	Party = { "B", 128, 768 },
+	Trophy = { "B", 256, 768 },
+	Swim = { "B", 384, 768 },
+	Help = { "B", 512, 768 },
+	Point = { "B", 640, 768 },
+	Talk = { "B", 768, 768 },
+	Camera = { "B", 896, 768 },
+	Sleep = { "B", 0, 896 },
+	Target = { "B", 128, 896 },
+	BrokenHeart = { "B", 256, 896 },
+	LifeJacket = { "B", 384, 896 },
+	Nail = { "B", 512, 896 },
+	Toolbox = { "B", 640, 896 },
+	Paw = { "B", 768, 896 },
+	Key = { "B", 896, 896 },
+} :: { [string]: { any } }
 
 return Config

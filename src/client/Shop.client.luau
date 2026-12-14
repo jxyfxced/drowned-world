@@ -402,8 +402,9 @@ fill = function()
 			pic.Position = UDim2.fromScale(0.5, 0.5)
 			pic.Size = UDim2.fromScale(0.9, 0.95)
 			pic.ScaleType = Enum.ScaleType.Fit
-			pic.Image = image
-			pic.ImageColor3 = (Icons.TINT :: any)[item] or Color3.new(1, 1, 1)
+			if not Icons.Set(pic, item) then
+				Icons.Set(pic, d.Icon)
+			end
 			pic.ImageTransparency = if can then 0 else 0.35
 			pic.Parent = spot
 		else
