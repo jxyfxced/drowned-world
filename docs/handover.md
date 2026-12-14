@@ -117,6 +117,8 @@ section 4. No secrets in this file or any commit (no API keys, passwords, tokens
 
 ## 4. State on 2026-12-14 ~11:20 UTC (update this)
 
+**Resumed in terminal on API credits (2026-12-14):** builder pbr-held on branch a/pbr-held: PBR (colour+normal+roughness) for held items, before/after sheet to SunnyBayUploads/pbr-held/sidebyside.jpg; no uploads until the boss approves. Trailer clips wait on the boss pasting the A-R plan (it is not in this repo).
+
 **Switch to API (boss, 2026-12-14 ~15:00 UTC: "yes switch"):** the desktop session stopped at weekly ~97%. Work continues in a terminal Claude Code on his API credits (§6). Nothing in flight: no builders running, dev clean at b3e9e5e, Rojo linked, dashboard on :8765. Next up on API: trailer clips (see below), then the texture pass; blaster faces still wait on his pick.
 
 **Usage:** weekly 95% at 10:31 UTC (resets 2026-12-18 21:00 UTC). Boss: don't hit 100% before the game is playable; stop with a buffer (~98%), leave the big texture pass for after the reset. Work in small pushed pieces; prefer no-model work (Blender scripts, Flow on the Pro account).
