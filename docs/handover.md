@@ -119,25 +119,27 @@ section 4. No secrets in this file or any commit (no API keys, passwords, tokens
 - **On dev (synced into the real window):** remade bosses (Fin, Neon, Big Lid, Shellback, Iggy Rex, Big Sal,
   Glowjaw, Old Toot), Big Yellow, 4 NPC bases + traders' market, daily Diamond chest (20-150, face Diamond icon,
   favorite card), no job hats on avatars, water feel + climb-out + PlayerSafetyService (fall safety net),
-  SolidService (creatures don't clip) + BreakInService (smash/break/kick into closed rooms), sound study doc.
+  SolidService (creatures don't clip) + BreakInService (smash/break/kick into closed rooms), sound study doc,
+  smaller downed screen + revive animations for every case + "Scenes" setting (a/downed-ui), less repetitive
+  NPC lines via shared LinePicker (a/npc-voices), Blender palm + live oak trees via TreeLook (a/leafy-trees),
+  rigged Blender dolphins with pods/leaps/curious (a/dolphins), JointUtil fix for AnimationConstraint avatar
+  joints (a/fix-joints), 127 drawn icons replacing run emoji via Icons + IconSwap (a/game-icons), map places
+  drawn as real shapes, grey until found, yellow dashed ring when spotted (a/map-shapes). dev = f0c2ef3+.
 - **Published?** Unknown. The boss was told everything is ready and he presses Publish himself. Ask him.
-- **Builders running at handover** (each pushes WIP to its own branch; check `git branch -r`):
-  - `a/downed-ui`: downed screen smaller on phone/PC, stim (Revive Shot) button noticeable but small,
-    better knocked-out body animation. Revive rules unchanged.
-  - `a/npc-voices`: NPC lines less repetitive, no intro replay after you've interacted. No new recordings.
-  - `a/leafy-trees`: every tree gets good-looking leaves (Blender), FPS measured before/after at phone quality.
-  - `a/dolphins`: rigged Blender dolphin, real swim/leap/breathe/spin clips, pods, curious behaviour.
-  If a branch exists but its work isn't on dev, finish it from that branch (read its last commit message).
+  The real Studio window closed by itself (low memory) late on 2026-12-13; reopen it for the boss.
+- **No builders running** at the last update. All branches above are merged into dev.
 - **Waiting on the boss:**
-  1. ElevenLabs: OK to spend 660 credits on 3 takes of Mom's radio call (before/after test)? Whole first
-     batch ~3,700 credits (plan in docs/research/study-voice-sfx.md). Also needs the radio effect + music
+  1. ElevenLabs: he said "yes" to 660 credits for 3 takes of Mom's radio call, but ElevenLabs isn't signed in
+     in the built-in browser. He signs in (Ctrl+Shift+B in the desktop app) or says to use his Chrome. Whole first
+     batch ~3,700 credits (plan in docs/research/study-voice-sfx.md) waits until he hears it. Also needs the radio effect + music
      dip on recorded takes (touches Voice.luau; after a/npc-voices merges).
   2. Revive rules: as built, crewmates revive free, strangers need a Medkit, stim only on yourself, wake on
      raft after the timer. He'd said teammates use a Medkit and randoms only a stim. Change or keep?
   3. Grappling harpoon (movement tool): build it?
   4. The 6 new bosses' stories (docs/story.md drafts): approve?
   5. Old test voices: keep or swap.
-  6. Dec 12 phone play-test leftovers: crew kick (not built), "a little light in the bits" at night (faint
+  6. Map: binocular-spotted places grey with a yellow dashed ring, or faded colour? (one line in MapDraw.SetPlace)
+  7. Dec 12 phone play-test leftovers: crew kick (not built), "a little light in the bits" at night (faint
      glow on things and around you, not full light; not clearly built), "12 to 13 places" and a raft item
      (unclear wording; ask him).
 - **Older open tasks (docs/tasks.md):** Revive hold (partly covered by DownedService), first day too short for
