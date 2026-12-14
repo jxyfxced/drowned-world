@@ -1,8 +1,12 @@
 {
- "usage": "weekly 94% · 5-hour 72% (5-hour resets 10:30 UTC, weekly Dec 18)",
+ "usage": "weekly 95% (resets Dec 18 21:00 UTC) · 5-hour 0% (new window, resets 15:30 UTC)",
  "waiting": [
   "Queued next (Blender, one at a time): thumbnail kids remake, then 3D depth textures on creatures/bosses/world (not avatars)",
   "Publish (you press it)"
  ],
- "usage_checked": "2026-12-14T10:20:00Z"
+ "usage_checked": "2026-12-14T10:31:00Z",
+ "stopped": [
+  "pbr-1"
+ ],
+ "slept": "While you slept: blaster faces being redone to match your reference (real 3D, no painted shading). Talk to Bloop on the right screen; Claude answers when free. Nothing published or uploaded."
 }

@@ -117,12 +117,12 @@ section 4. No secrets in this file or any commit (no API keys, passwords, tokens
 
 ## 4. State on 2026-12-14 ~10:15 UTC (update this)
 
-**Usage:** weekly 94% (resets 2026-12-18 21:00 UTC). Work in small pushed pieces; prefer no-model work (Blender scripts, Flow on the Pro account).
+**Usage:** weekly 95% at 10:31 UTC (resets 2026-12-18 21:00 UTC). Boss: don't hit 100% before the game is playable; stop with a buffer (~98%), leave the big texture pass for after the reset. Work in small pushed pieces; prefer no-model work (Blender scripts, Flow on the Pro account).
 
 **Landed on dev since 08:55 (build-checked only, nothing play-tested):** raft upper-floor saves; real tool models (rod, sack, jacket, armor) uploaded and wired; scarier, quicker monsters (fall ragdoll removed, fall damage, crouch/dash, scary poses); 6 update bosses uploaded (`UPDATE_BOSSES.Enabled` still false, no animation clips); boost/underwater boost meter UI; brighter but scary nights (`LOOK_KEYS` night rows, `NIGHT_MOOD` far sounds + horizon lightning, `CUTSCENE_NIGHT_BOOST`); underwater see-up (`UNDERWATER`); settings dim fix + device close hint on every menu (`UiTheme.CloseHint`, B / Backspace / tap X); thumbnails v3 (docs/thumbnails/v3, not set on Roblox); gun counter at Sunny Bay Outdoors (Pistol 50, Shotgun 110, Rifle 180) + Blorp Blaster at saucer crash pods (block look until models upload).
 
 **In progress:**
-- guns-2 (branch a/guns-2): v2 gun meshes + Blorp Blaster rebuilt from the Nano Banana 3 faces in `SunnyBayUploads/guns2/flow-banana3/` (faces only, NO neck: boss rule). Full PBR maps + mood-reactive maps. Resume notes: `art/blender/scripts/real/GUNS2_RESUME.md`. Nothing uploaded; boss sees the old/new side-by-side first.
+- guns-2 (branch a/guns-2): v2 gun meshes + Blorp Blaster rebuilt from the Nano Banana 3 faces in `SunnyBayUploads/guns2/flow-banana3/` (faces only, NO neck: boss rule). Full PBR maps + mood-reactive maps. Resume notes: `art/blender/scripts/real/GUNS2_RESUME.md`. Nothing uploaded; boss sees the old/new side-by-side first. Boss rules for the blaster: match the reference faces exactly (not 'cuter'), real geometry, separate rigged eyeballs, lumpy skin, NO painted/projected shading (flat-light test), no neck. Hand grip on handle + trigger in 1st AND 3rd person (done, untested in Studio). Never texture avatar hands. Face page 'Bloop': tools/face (python -m http.server 8766), reply brain is a stub.
 - Game-wide "toy look" PBR pass (boss: "just a color drawn on a 3D model"). Order: 1) held items only (NEVER texture hands/arms: they are the player's own Roblox avatar), 2) raft/boats, 3) common enemies (Sargassum, Iguana, Anchor/Oar/Pipe, BruteCoon, Alien, Neon, SoggyBody), 4) bosses (Diamond, BigSal, OldToot, Shellback, BigLid, Keeper, PuttPutt, Cartzilla), 5) town Bld kit + props, saucer, CrateMimic, 6) trees. Show a before/after of #1 before rolling out. Paused for usage.
 
 **Flow rule:** Google Flow on the boss's Pro account (Hurley Fragnet); check Nano Banana 3 is the image default (Agent settings → Image defaults) before every picture; never 2.1.
@@ -184,6 +184,16 @@ Later on 2026-12-14 (all on dev, build-checked only, nothing play-tested by AI; 
 
 
 </details>
+
+### Standing rules (boss, 2026-12-14)
+- **No unneeded windows or apps.** Close everything you or a builder opened (test Studio windows, headless/extra Edge or Chrome, screenshot helpers, extra terminals, idle Blender, stray servers) as soon as its job is done. Keep open only: the dashboard window (LEFT screen) and the Overmind window (RIGHT screen), the dashboard + Overmind servers, Rojo, and what an active job needs right now (one Blender job at a time). Never close the boss's own apps or his Studio window. The project is just the boss and A-AI now.
+- **Hourly tidy:** `tools/tidy/tidy.ps1 -Loop` (no AI) puts the dashboard left and Overmind right, reopens them if closed, closes "mighty" pop-ups, headless Edge and test-* Studio windows, and lists everything else in tools/tidy/last.txt.
+- **High quality pictures.** Pages render at full native resolution (canvas x devicePixelRatio, crisp lines, no blur smear). Screenshots are sent at full resolution, never scaled down.
+
+### While you slept (2026-12-14, from ~10:35 UTC)
+- Overmind page (was Bloop): right screen, http://localhost:8766 (server `python tools/face/server.py`). What you say goes to `tools/face/inbox.jsonl`; the Claude session is woken by `tools/face/wait_inbox.py` and answers into `outbox.jsonl`, which Bloop speaks. If no answer in 4 min, it says so (busy or out of usage). Hands-free: mic always on, say "Overmind …" (or "Claude …"); 10 s follow-up after each reply; the button only mutes; anything else is ignored in the page (free).
+- Blaster redo (guns-1) continues: match the reference faces in real 3D. Results go here when done.
+- Rule: stop around 98% weekly. Nothing published, nothing uploaded.
 
 ## 5. Known problems and lessons
 - Network drops (ENOTFOUND) stop builders: resume them with SendMessage.
