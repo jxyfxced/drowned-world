@@ -6023,7 +6023,8 @@ local Config = {
 	GUNS = {
 		List = {
 			{ Name = "HarpoonGun", Title = "Harpoon", Icon = "🔱", Power = 1.4, Push = 0, Range = 60, Cooldown = 0.9, ShotsPerScrap = 1,
-				Speed = 140, Underwater = true, Pull = true, FishChance = 0.4, Sound = "GunHarpoon", Color = Color3.fromRGB(255, 200, 60) },
+				Speed = 140, Underwater = true, Pull = true, FishChance = 0.4, Sound = "GunHarpoon", Color = Color3.fromRGB(255, 200, 60) ,
+				Model = 88360469695477, Texture = "rbxassetid://111694813011247" }, -- Blender look (FBX MeshPart, grip at origin); parts if it fails
 			{ Name = "NailGun", Title = "Nail Gun", Icon = "📌", Power = 0.5, Push = 0.5, Range = 50, Cooldown = 0.2, ShotsPerScrap = 5,
 				Speed = 220, Sound = "GunNail", Color = Color3.fromRGB(220, 230, 240) },
 			{ Name = "FlareGun", Title = "Flare Gun", Icon = "🎆", Power = 0.6, Push = 1, Range = 70, Cooldown = 2.5, ShotsPerScrap = 1,

@@ -58,6 +58,60 @@ end
 
 -- The gun in your hand (or none): built from GunLook, welded to the fist, named "HeldTool" like the axe and the net
 -- (one thing in your hand at a time; GearService.ShowInHand clears whatever was there).
+-- Uploaded mesh looks (GUNS entry Model = FBX asset, Texture): loaded once, cloned onto the part-built gun; the body
+-- parts go invisible, the Bolt* parts and the Muzzle stay as they are. Load fails -> the parts look stays.
+local meshCache: { [string]: MeshPart | false } = {}
+local function meshOf(name: string): MeshPart?
+	local cached = meshCache[name]
+	if cached ~= nil then
+		return if cached then cached else nil
+	end
+	meshCache[name] = false
+	local def = GUNS[name]
+	if not def or typeof(def.Model) ~= "number" then
+		return nil
+	end
+	local ok, mp = pcall(function(): MeshPart?
+		local holder = game:GetService("InsertService"):LoadAsset(def.Model)
+		local found = holder:FindFirstChildWhichIsA("MeshPart", true)
+		if found then
+			found.Parent = nil
+		end
+		holder:Destroy()
+		return found
+	end)
+	if ok and mp then
+		if typeof(def.Texture) == "string" then
+			mp.TextureID = def.Texture
+		end
+		meshCache[name] = mp
+		return mp
+	end
+	return nil
+end
+
+local function dressMesh(look: BasePart, name: string)
+	local mp = meshOf(name)
+	if not mp then
+		return
+	end
+	local m = mp:Clone()
+	m.Name = "GunMesh"
+	m.Anchored, m.Massless = false, true
+	m.CanCollide, m.CanTouch, m.CanQuery, m.CastShadow = false, false, false, false
+	m.CFrame = look.CFrame
+	local w = Instance.new("Weld") -- identity offset: the FBX grip sits at its origin
+	w.Part0, w.Part1 = look, m
+	w.Parent = m
+	m.Parent = look
+	look.Transparency = 1
+	for _, d in look:GetDescendants() do
+		if d:IsA("BasePart") and d ~= m and string.sub(d.Name, 1, 4) ~= "Bolt" then
+			d.Transparency = 1
+		end
+	end
+end
+
 local function showInHand(player: Player, name: string?)
 	local char = player.Character
 	if not char then
@@ -79,6 +133,7 @@ local function showInHand(player: Player, name: string?)
 		return
 	end
 	local look = GunLook.Build(name)
+	dressMesh(look, name)
 	look:SetAttribute("Tool", "Gun")
 	look:SetAttribute("Gun", name)
 	-- In the fist, pointing forward when the arm is raised (Gun.client plays the hold pose: arm out front); long guns
