@@ -370,29 +370,29 @@ local function buildShop(booth: BasePart)
 	local wood = Color3.fromRGB(240, 235, 220)
 	shopPart(model, "Floor", Vector3.new(width, 1, 16), base * CFrame.new(0, 0.5, 0), Color3.fromRGB(200, 170, 130), Enum.Material.WoodPlanks)
 	shopPart(model, "Step", Vector3.new(width, 4, 7), base * CFrame.new(0, 3, 4), Color3.fromRGB(180, 150, 115), Enum.Material.WoodPlanks)
-	shopPart(model, "Back", Vector3.new(width, 18, 1), base * CFrame.new(0, 9, 8), Color3.fromRGB(120, 200, 215))
-	shopPart(model, "Roof", Vector3.new(width + 2, 1, 18), base * CFrame.new(0, 18, 0), Color3.fromRGB(255, 140, 60))
-	shopPart(model, "LeftWall", Vector3.new(1, 18, 16), base * CFrame.new(-width / 2, 9, 0), wood)
-	shopPart(model, "RightWall", Vector3.new(1, 18, 16), base * CFrame.new(width / 2, 9, 0), wood)
-	shopPart(model, "Sill", Vector3.new(width, 2, 1), base * CFrame.new(0, 1, -8), wood)
+	-- brother A 2026-12-14 ("delete the whole sign and make the stand look better"): no sign, real materials (painted
+	-- plank walls, a wood roof, a stone sill) and warm lamps along the ceiling so the mannequins read at dusk too.
+	shopPart(model, "Back", Vector3.new(width, 18, 1), base * CFrame.new(0, 9, 8), Color3.fromRGB(120, 200, 215), Enum.Material.WoodPlanks)
+	shopPart(model, "Roof", Vector3.new(width + 2, 1, 18), base * CFrame.new(0, 18, 0), Color3.fromRGB(200, 110, 60), Enum.Material.Wood)
+	shopPart(model, "LeftWall", Vector3.new(1, 18, 16), base * CFrame.new(-width / 2, 9, 0), wood, Enum.Material.WoodPlanks)
+	shopPart(model, "RightWall", Vector3.new(1, 18, 16), base * CFrame.new(width / 2, 9, 0), wood, Enum.Material.WoodPlanks)
+	shopPart(model, "Sill", Vector3.new(width, 2, 1), base * CFrame.new(0, 1, -8), Color3.fromRGB(205, 200, 190), Enum.Material.Limestone)
+	shopPart(model, "Beam", Vector3.new(width, 1, 1), base * CFrame.new(0, 17, -7.6), Color3.fromRGB(140, 95, 60), Enum.Material.Wood)
 	-- not Glass material: it hides the price plaques (SurfaceGuis) behind it
 	local glass = shopPart(model, "Window", Vector3.new(width, 12, 0.3), base * CFrame.new(0, 8, -8), Color3.fromRGB(190, 230, 255))
 	glass.Transparency = 0.85
 	glass.CanCollide = true
-	local sign = shopPart(model, "Sign", Vector3.new(26, 4, 0.6), base * CFrame.new(0, 16, -8.4), Color3.fromRGB(255, 205, 90))
-	local sg = Instance.new("SurfaceGui")
-	sg.Face = Enum.NormalId.Front
-	sg.PixelsPerStud = 30
-	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	sg.Parent = sign
-	local st = Instance.new("TextLabel")
-	st.BackgroundTransparency = 1
-	st.Size = UDim2.fromScale(1, 1)
-	st.TextScaled = true
-	st.Font = Enum.Font.LuckiestGuy
-	st.TextColor3 = Color3.fromRGB(120, 40, 20)
-	st.Text = "🧭 CREW JOBS SHOP"
-	st.Parent = sg
+	for k = -1, 1 do
+		local lamp = shopPart(model, "Lamp", Vector3.new(1.4, 0.4, 1.4), base * CFrame.new(k * width / 3, 17.3, 0), Color3.fromRGB(255, 225, 170), Enum.Material.Neon)
+		lamp.CanCollide = false
+		lamp.CastShadow = false
+		local l = Instance.new("PointLight")
+		l.Color = Color3.fromRGB(255, 215, 160)
+		l.Range = 16
+		l.Brightness = 1.2
+		l.Shadows = false
+		l.Parent = lamp
+	end
 	for i, job in Config.CLASSES do
 		local row = if i <= half then 0 else 1 -- front row low, back row on the step
 		local col = (i - 1) % half

@@ -285,6 +285,7 @@ jobPic.Text = ""
 jobPic.Parent = jobButton
 UiTheme.Word(jobPic)
 Icons.Put(jobPic, "Compass", 0) -- brother A 2026-12-10: "change classes icon to compass"
+jobPic.TextTransparency = 1 -- brother A 2026-12-14: no fallback word peeking out behind the compass, only the picture
 local jobWord = Instance.new("TextLabel")
 jobWord.Name = "Word"
 jobWord.BackgroundTransparency = 1
@@ -745,6 +746,120 @@ CollectionService:GetInstanceAddedSignal("LobbyJobs"):Connect(hookJobs)
 HudBus.Register("JobPicker", function()
 	openPicker(nil)
 end)
+
+-- The Classes ring on the plaza (LobbyWorld, tag LobbyJobs, attribute RingRadius; brother A 2026-12-14): walking in
+-- opens the panel once, walking out shuts it. X (keys) or B (pad) or the close button shut it while inside; it opens
+-- again only after walking out and back in. Floating Diamonds drift inside the shield wall (client-only, cheap).
+do
+	local UserInputService = game:GetService("UserInputService")
+	local RunService = game:GetService("RunService")
+	local RC = Config.LOBBY.JobRing
+	local ring: BasePart? = nil
+	local inside, openedByRing = false, false
+	local gems: { { m: PVInstance, base: CFrame, phase: number, r: number, a: number } } = {}
+	local function makeGems(center: Vector3, R: number)
+		local folder = Instance.new("Folder")
+		folder.Name = "ClassRingGems"
+		folder.Parent = workspace
+		local bm = ReplicatedStorage:FindFirstChild("BlenderModels")
+		local src = bm and bm:FindFirstChild("Diamond")
+		for i = 1, RC.Diamonds do
+			local m: PVInstance
+			if src and src:IsA("Model") then
+				local g = src:Clone()
+				g:ScaleTo(g:GetScale() * RC.DiamondSize / math.max(g:GetExtentsSize().Magnitude / 1.6, 0.01))
+				m = g
+			else -- until the Diamond model is there: a little glassy gem
+				local p = Instance.new("Part")
+				p.Size = Vector3.one * RC.DiamondSize * 0.7
+				p.Material = Enum.Material.Glass
+				p.Color = Color3.fromRGB(120, 220, 255)
+				p.Transparency = 0.2
+				m = p
+			end
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = true, false, false, false, false
+				elseif d:IsA("Light") or d:IsA("ParticleEmitter") then
+					d:Destroy() -- gentle, not a bright glow
+				end
+			end
+			if m:IsA("BasePart") then
+				m.Anchored, m.CanCollide, m.CanQuery, m.CanTouch, m.CastShadow = true, false, false, false, false
+			end
+			m.Parent = folder
+			table.insert(gems, { m = m, base = CFrame.new(center), phase = i * 1.7, r = R * (0.35 + 0.4 * ((i * 37) % 10) / 10), a = i / RC.Diamonds * 2 * math.pi })
+		end
+	end
+	local function findRing()
+		for _, p in CollectionService:GetTagged("LobbyJobs") do
+			if p:IsA("BasePart") and p:GetAttribute("RingRadius") then
+				ring = p
+				local c = p.Position - Vector3.new(0, p.Size.Y / 2, 0)
+				makeGems(c, p:GetAttribute("RingRadius") :: number)
+				return
+			end
+		end
+	end
+	findRing()
+	if not ring then
+		local conn: RBXScriptConnection
+		conn = CollectionService:GetInstanceAddedSignal("LobbyJobs"):Connect(function()
+			if not ring then
+				findRing()
+				if ring then
+					conn:Disconnect()
+				end
+			end
+		end)
+	end
+	local t = 0
+	RunService.Heartbeat:Connect(function(dt)
+		local r = ring
+		if not r or not r.Parent then
+			return
+		end
+		t += dt
+		local cam = workspace.CurrentCamera
+		if cam and #gems > 0 and (cam.CFrame.Position - r.Position).Magnitude < 160 then
+			for _, g in gems do
+				local a = g.a + t * 0.25
+				local y = 3 + 1.2 * math.sin(t * 0.8 + g.phase) + (g.phase % 2)
+				g.m:PivotTo(g.base * CFrame.new(math.cos(a) * g.r, y, math.sin(a) * g.r) * CFrame.Angles(0, t * 0.9 + g.phase, math.rad(10)))
+			end
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.15)
+			local r = ring
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local now = false
+			if r and r.Parent and root then
+				local d = root.Position - r.Position
+				now = Vector2.new(d.X, d.Z).Magnitude < (r:GetAttribute("RingRadius") :: number) and math.abs(d.Y) < 14
+			end
+			if now and not inside then
+				openPicker(nil)
+				openedByRing = true
+			elseif inside and not now then
+				if openedByRing and picker.Visible then
+					picker.Visible = false
+				end
+				openedByRing = false
+			end
+			inside = now
+		end
+	end)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not picker.Visible then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.ButtonB or (input.KeyCode == Enum.KeyCode.X and not processed) then
+			picker.Visible = false
+		end
+	end)
+end
 
 local function setGameHud(show: boolean)
 	if show then
