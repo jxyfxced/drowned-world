@@ -109,11 +109,15 @@ local function dressMesh(look: BasePart, name: string)
 	m.CFrame = look.CFrame
 	local w = Instance.new("Weld") -- identity offset: the FBX grip sits at its origin
 	w.Part0, w.Part1 = look, m
+	local def = GUNS[name]
+	if def and typeof(def.MeshOffset) == "Vector3" then -- Roblox centres an imported mesh: put its box centre back (guns2.json centre)
+		w.C0 = CFrame.new(def.MeshOffset)
+	end
 	w.Parent = m
 	m.Parent = look
 	look.Transparency = 1
 	for _, d in look:GetDescendants() do
-		if d:IsA("BasePart") and d ~= m and string.sub(d.Name, 1, 4) ~= "Bolt" then
+		if d:IsA("BasePart") and d ~= m and string.sub(d.Name, 1, 4) ~= "Bolt" and d:GetAttribute("KeepOnMesh") ~= true then
 			d.Transparency = 1
 		end
 	end

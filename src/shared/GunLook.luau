@@ -110,7 +110,7 @@ local BUILD: { [string]: (BasePart) -> number } = {
 		part(g, "Receiver", Vector3.new(0.34, 0.42, 1.0), CFrame.new(0, 0.42, -0.3), dark, Enum.Material.Metal)
 		part(g, "Barrel", Vector3.new(2.6, 0.2, 0.2), CFrame.new(0, 0.56, -2.1) * ALONG_Z, steel, Enum.Material.Metal, Enum.PartType.Cylinder)
 		part(g, "Tube", Vector3.new(2.2, 0.18, 0.18), CFrame.new(0, 0.33, -1.9) * ALONG_Z, dark, Enum.Material.Metal, Enum.PartType.Cylinder)
-		part(g, "Pump", Vector3.new(0.3, 0.3, 0.8), CFrame.new(0, 0.33, -1.6), wood, Enum.Material.Wood)
+		part(g, "Pump", Vector3.new(0.3, 0.3, 0.8), CFrame.new(0, 0.33, -1.6), wood, Enum.Material.Wood):SetAttribute("KeepOnMesh", true)
 		part(g, "Stock", Vector3.new(0.3, 0.5, 1.3), CFrame.new(0, 0.3, 0.85) * CFrame.Angles(math.rad(-10), 0, 0), C(210, 60, 50))
 		part(g, "Butt", Vector3.new(0.32, 0.6, 0.12), CFrame.new(0, 0.2, 1.5) * CFrame.Angles(math.rad(-10), 0, 0), dark)
 		part(g, "Guard", Vector3.new(0.08, 0.06, 0.45), CFrame.new(0, 0.1, -0.3), dark, Enum.Material.Metal)
@@ -143,7 +143,7 @@ local BUILD: { [string]: (BasePart) -> number } = {
 			part(g, "Antenna", Vector3.new(0.06, 0.55, 0.06), CFrame.new(x, 1.25, -0.3) * CFrame.Angles(math.rad(-15), 0, math.rad(x * 60)), lime)
 			part(g, "AntennaTip", Vector3.new(0.16, 0.16, 0.16), CFrame.new(x * 1.6, 1.52, -0.22), C(255, 120, 200), Enum.Material.Neon, Enum.PartType.Ball)
 		end
-		local face = part(g, "Face", Vector3.new(0.8, 0.6, 0.05), CFrame.new(0, 0.72, 0.2), lime)
+		local face = part(g, "Face", Vector3.new(0.8, 0.6, 0.05), CFrame.new(0, 0.72, 0.3), lime)
 		face.Transparency = 1 -- only its SurfaceGui shows (the body's back is under it)
 		local steam = Instance.new("ParticleEmitter")
 		steam.Name = "Steam"
