@@ -545,8 +545,9 @@ def head(mood):
     for ex, ey in E:
         d = np.hypot(x - ex, (y - ey) * 1.05)
         er = M["er"]
-        disp += 0.09 * g(d, er * 0.95)
-        disp -= 0.035 * g(d - er * 1.25, 0.05)
+        disp -= 0.22 * rlib.smooth(er * 1.0, er * 0.55, d)                     # deep socket pit (eyeball sits in it)
+        disp += 0.05 * g(d - er * 1.08, 0.05)                                  # lid rim wrapping over the eyeball
+        disp -= 0.03 * g(d - er * 1.45, 0.05)                                  # socket groove / eye bag
         eye_mask = np.maximum(eye_mask, rlib.smooth(er * 1.05, er * 0.8, d))
         if M["open"]:
             disp += 0.025 * g(np.hypot(x - ex, y - ey - er * 1.25), 0.08)          # upper lid fold
@@ -558,7 +559,7 @@ def head(mood):
         disp += 0.03 * g(y - (M["ey"] + 0.3), 0.08) * g(ax - 0.42, 0.25)
     elif M["brow"] == "mad":  # deep, low, angled brows, vertical furrows between them, nose-bridge wrinkles
         yb = M["ey"] + 0.22 + 0.3 * (ax - 0.2)
-        disp += 0.075 * g(y - yb, 0.07) * g(ax - 0.4, 0.28)
+        disp += 0.11 * g(y - yb, 0.07) * g(ax - 0.4, 0.28)
         for fx in (-0.07, 0.07):
             disp -= 0.035 * g(x - fx, 0.025) * rlib.smooth(0.0, 0.1, y) * rlib.smooth(0.45, 0.3, y)
         for wy in (-0.08, -0.14, -0.2):
@@ -572,10 +573,11 @@ def head(mood):
             disp -= 0.018 * g(y - wy - 0.08 * (0.4 - ax), 0.02) * rlib.smooth(0.45, 0.25, ax)
     else:  # yawn: raised, stretched smooth brows
         disp += 0.025 * g(y - (M["ey"] + 0.36), 0.1) * g(ax - 0.4, 0.3)
+    disp += 0.04 * g(y - (M["ey"] + 0.27), 0.06) * g(ax - 0.42, 0.22)          # brow ridge over the sockets
     # nose nub + nostrils
     disp += 0.07 * g(np.hypot(x, (y + 0.29) * 1.3), 0.1)
     for s in (-1, 1):
-        disp -= 0.02 * g(np.hypot(x - s * 0.05, y + 0.33), 0.025)
+        disp -= 0.07 * g(np.hypot(x - s * 0.05, y + 0.33), 0.022)                # nostrils: real holes
     # cheeks
     for s in (-1, 1):
         disp += 0.06 * g(np.hypot(x - s * 0.42, y + 0.32), 0.22)
@@ -594,7 +596,7 @@ def head(mood):
     else:
         e = np.sqrt((x / rx) ** 2 + ((y - my) / ry) ** 2)
         inside = np.clip(1 - e, 0, 1)
-        disp -= 0.26 * np.sqrt(inside)
+        disp -= 0.45 * np.sqrt(inside)                                            # inner-mouth depth
         disp += 0.04 * g(e - 1.0, 0.18)                                          # lip roll
         ty = np.abs(y - my) / ry
         disp += 0.03 * g(ty - 0.8, 0.12) * (e < 0.95)                           # teeth rows (soft; colour from the sheet)
@@ -625,6 +627,23 @@ def head(mood):
     flow_paint(o, "Skin", wproj)
     o["flow_skip"] = 1
     skin_r = 0.32 if mood == "Panic" else MAT_ROUGH[SKIN]  # panic = sweaty sheen
+    for ex, ey in E:
+        er = M["er"]
+        p = np.array((ex, ey, math.sqrt(max(0.05, 1 - ex * ex - ey * ey))))
+        rad = er * RAD[0] * 1.0
+        ec = C + p * RAD - p / np.linalg.norm(p) * rad * 0.75
+        eb = rlib.uv_sphere("eye", R(*ec), rad, (64, 44))
+        done(eb, (250, 250, 245), EYE if M["open"] else SKIN, 0, 1, True, False, 0.0)
+        ecco = rlib.verts_np(eb)
+        er_rob = np.stack([-ecco[:, 0], ecco[:, 2], ecco[:, 1]], 1)
+        eq = (er_rob - C) / RAD
+        epx = np.clip(M["cx"] + eq[:, 0] * SH_HW * 0.96, 0, Ws - 1).astype(int)
+        epy = np.clip(SH_CY - eq[:, 1] * SH_HH * 0.96, 0, Hs - 1).astype(int)
+        ec4 = np.ones((len(eq), 4), np.float32)
+        ec4[:, :3] = sh[epy, epx]
+        eb.data.color_attributes["Col"].data.foreach_set("color", ec4.ravel())
+        er4 = np.full(len(eq) * 4, 0.05 if M["open"] else MAT_ROUGH[SKIN], np.float32)
+        eb.data.color_attributes["Rough"].data.foreach_set("color", er4)
     if mood == "Panic":  # sweat beads: little wet domes on the forehead and temples (normal + wet roughness)
         for bx, by in ((-0.3, 0.62), (0.22, 0.7), (0.55, 0.42), (-0.6, 0.3), (0.66, 0.05), (-0.12, 0.8)):
             db = np.hypot(x - bx, (y - by) * 0.8)
@@ -805,4 +824,9 @@ if PREVIEW or FACE_PREVIEW:
         for mood in MOODS:
             F.append(render_panel(tmp, ["AlienBlaster", "AlienBlaster_Head_" + mood], R(0, 1.08, 0.14), (0.1, 1.0, 0.08), 2.7, 60, 600, 450))
         F.append(render_panel(tmp, full, R(0, 0.7, -0.5), (0.8, 0.5, 0.5), 4.2, 50, 600, 450))
+        key_at = LIGHTS[0].location.copy()
+        LIGHTS[0].location = (5.0, 3.5, 1.7)  # low raking key from the side: depth has to read, not paint
+        for mood, d in (("Idle", (1.0, 0.45, 0.12)), ("Mad", (0.75, 0.8, 0.1)), ("Panic", (-0.8, 0.75, 0.15))):
+            F.append(render_panel(tmp, ["AlienBlaster", "AlienBlaster_Head_" + mood], R(0, 1.08, 0.1), d, 2.9, 60, 600, 450))
+        LIGHTS[0].location = key_at
         grid(F, 3, FACE_PREVIEW)

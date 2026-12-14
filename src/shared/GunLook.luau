@@ -137,8 +137,8 @@ local BUILD: { [string]: (BasePart) -> number } = {
 	-- glowing nozzle. "Steam" (off) puffs from the head while it is overheated.
 	AlienBlaster = function(g)
 		local aqua, magenta, yellow, glow = C(40, 210, 200), C(230, 60, 160), C(255, 210, 50), C(150, 255, 90)
-		part(g, "Neck", Vector3.new(0.75, 0.34, 0.34), CFrame.new(0, 0.3, 0.12) * CFrame.Angles(0, 0, math.rad(90)), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
-		local head = part(g, "Body", Vector3.new(1.0, 0.85, 0.75), CFrame.new(0, 0.85, 0.15), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		part(g, "Handle", Vector3.new(0.26, 0.95, 0.34), CFrame.new(0, -0.05, 0.1) * CFrame.Angles(math.rad(18), 0, 0), aqua) -- no neck: a raked skin grip
+		local head = part(g, "Body", Vector3.new(1.0, 0.85, 0.75), CFrame.new(0, 1.08, 0.12), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 		part(g, "Barrel", Vector3.new(0.7, 0.55, 1.5), CFrame.new(0, 0.6, -0.65), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 		part(g, "Belly", Vector3.new(0.5, 0.3, 1.2), CFrame.new(0, 0.42, -0.65), C(255, 240, 200), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 		for i = 0, 3 do -- the banded shell along its back
@@ -154,10 +154,10 @@ local BUILD: { [string]: (BasePart) -> number } = {
 		part(g, "Snout", Vector3.new(0.3, 0.34, 0.34), CFrame.new(0, 0.55, -1.42) * ALONG_Z, aqua, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
 		part(g, "Nozzle", Vector3.new(0.1, 0.38, 0.38), CFrame.new(0, 0.55, -1.58) * ALONG_Z, glow, Enum.Material.Neon, Enum.PartType.Cylinder):SetAttribute("KeepOnMesh", true)
 		for _, x in { -1, 1 } do -- floppy leaf antennae, tipped orange
-			part(g, "Antenna", Vector3.new(0.14, 0.55, 0.26), CFrame.new(x * 0.32, 1.32, 0.1) * CFrame.Angles(0, 0, math.rad(-x * 35)), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-			part(g, "AntennaTip", Vector3.new(0.14, 0.18, 0.18), CFrame.new(x * 0.47, 1.52, 0.1), C(255, 140, 40), Enum.Material.Neon, Enum.PartType.Ball)
+			part(g, "Antenna", Vector3.new(0.14, 0.55, 0.26), CFrame.new(x * 0.32, 1.52, 0.1) * CFrame.Angles(0, 0, math.rad(-x * 35)), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			part(g, "AntennaTip", Vector3.new(0.14, 0.18, 0.18), CFrame.new(x * 0.47, 1.72, 0.1), C(255, 140, 40), Enum.Material.Neon, Enum.PartType.Ball)
 		end
-		local face = part(g, "Face", Vector3.new(0.9, 0.75, 0.05), CFrame.new(0, 0.86, 0.58), aqua)
+		local face = part(g, "Face", Vector3.new(0.9, 0.75, 0.05), CFrame.new(0, 1.08, 0.58), aqua)
 		face.Transparency = 1 -- only its SurfaceGui shows (on the head's back, toward the holder)
 		local steam = Instance.new("ParticleEmitter")
 		steam.Name = "Steam"

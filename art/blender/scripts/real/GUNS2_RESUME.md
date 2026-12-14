@@ -10,3 +10,6 @@ Nothing is uploaded; uploads wait for the boss.
 - (b) DONE: guns2/flow/Skin.png + Shell.png cropped (centre 992 px of each half of Alien_skin_and_shell_textures_7156990a.jpg, cross-faded tileable, 1024).
 - (c) IN PROGRESS: no neck (head on the gun body, raked skin pistol grip); sheet faces projected onto sculpted heads (v3). Next: real depth (separate eyeballs in deep sockets, nostril holes, deep mouth), raking side shot, shots/guns2-sidebyside.jpg.
 - (e) started: Config HandAt/OffHandAt + HeldItem opts.HandAt (Luau); Blender "Grip"/"OffHand" empties -> guns2.json grip_/offhand_roblox_xyz.
+- (c) DONE: v4 heads with real depth (separate eyeballs in deep sockets, lid rims, brow ridge, nostril holes, deep mouth), raking side shots; shots/guns2-sidebyside.jpg.
+- (e) DONE (code, untested in Studio): Config HandAt/OffHandAt per gun from guns2.json; MeshOffsets refreshed; GunLook blaster part look has no neck (raked grip, head on top).
+- NEXT (d): reactive maps + Luau head-mesh swap per mood (heads uploaded later), overheat flush/sweat, vent pulse; then Studio check of the hand points.
