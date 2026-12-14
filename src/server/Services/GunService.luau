@@ -94,6 +94,9 @@ local function meshOf(name: string): MeshPart?
 				local sa = Instance.new("SurfaceAppearance")
 				sa.ColorMap = def.Texture
 				sa.NormalMap = def.NormalMap
+				if typeof(def.RoughMap) == "string" then
+					sa.RoughnessMap = def.RoughMap -- the Blorp Blaster's glossy vinyl skin
+				end
 				sa.Parent = mp
 			end
 		end

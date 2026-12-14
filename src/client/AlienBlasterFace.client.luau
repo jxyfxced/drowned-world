@@ -1,10 +1,11 @@
 --!strict
--- The Alien Blaster is alive (a/guns-2, boss 2026-12-14; Config.GUNS AlienBlaster, GunService, GunLook "Face").
+-- The Blorp Blaster ("AlienBlaster") is alive (a/guns-2, boss 2026-12-14; Config.GUNS AlienBlaster, GunService, GunLook "Face").
 -- Every client draws the face on every held Alien Blaster it can see, from the holder's attributes (GunService):
---   Mad    (shot in the last MadSeconds): brows down, eyes scrunched, gritted teeth
+--   Mad    (shot in the last MadSeconds): brows down, eyes scrunched, mouth wide open yelling (teeth + tongue)
 --   Panic  (BlasterHot): eyes wide, tiny pupils, wobbly "O" mouth, sweat drops running down, steam puffs
 --   Idle   blinks, looks around, now and then a big yawn
--- The body warms from lime to orange as BlasterHeat climbs. Kid-friendly: goofy-mad, never scary.
+-- Also the first-person copy of it (FirstPersonArms clones the held gun into the camera): its face looks back at you.
+-- The head warms from aqua to orange as BlasterHeat climbs. Kid-friendly: goofy-mad, never scary.
 -- If the entry has FaceImages (Blender face maps uploaded: Idle, Mad, Panic, Blink, Yawn), those pictures are swapped
 -- instead of the drawn face. Looks only: the server decides every shot and the heat.
 
@@ -25,13 +26,15 @@ if not DEF then
 end
 local IMAGES: { [string]: string }? = DEF.FaceImages
 local MAD_SECONDS = 0.6
-local LIME = Color3.fromRGB(130, 235, 90)
+local LIME = Color3.fromRGB(40, 210, 200) -- the Blorp's aqua skin (eyelids, head)
+local LID = Color3.fromRGB(22, 140, 135) -- darker eyelids for blinks and scrunches
 local HOT = Color3.fromRGB(255, 140, 50)
 local DARK = Color3.fromRGB(30, 40, 30)
 
 type Face = {
-	gui: SurfaceGui, image: ImageLabel?, eyes: { { white: Frame, pupil: Frame, lid: Frame, brow: Frame } },
-	mouth: Frame, teeth: Frame, sweat: { Frame }, body: BasePart?, steam: ParticleEmitter?,
+	gui: SurfaceGui, root: Frame, image: ImageLabel?, eyes: { { white: Frame, pupil: Frame, lid: Frame, brow: Frame } },
+	mouth: Frame, teeth: Frame, tongue: Frame, sweat: { Frame }, body: BasePart?, steam: ParticleEmitter?,
+	vents: { { part: BasePart, color: Color3 } }, lastShot: number, pulseAt: number,
 	nextBlink: number, blinkUntil: number, nextLook: number, look: Vector2, nextYawn: number, yawnUntil: number,
 }
 local faces: { [BasePart]: Face } = {}
@@ -52,6 +55,10 @@ local function frame(parent: Instance, color: Color3, pos: UDim2, size: UDim2, r
 end
 
 local function makeFace(part: BasePart): Face
+	local old = part:FindFirstChild("FaceGui") -- a cloned copy (first person) brings the original's
+	if old then
+		old:Destroy()
+	end
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "FaceGui"
 	gui.Face = Enum.NormalId.Back -- toward the holder
@@ -60,41 +67,62 @@ local function makeFace(part: BasePart): Face
 	gui.LightInfluence = 0.3
 	gui.MaxDistance = 120
 	gui.Parent = part
+	-- everything sits on one root frame that squashes and stretches with the mood (cartoon face)
+	local root = Instance.new("Frame")
+	root.Name = "Root"
+	root.AnchorPoint = Vector2.new(0.5, 0.5)
+	root.Position = UDim2.fromScale(0.5, 0.5)
+	root.Size = UDim2.fromScale(1, 1)
+	root.BackgroundTransparency = 1
+	root.Parent = gui
 	local now = os.clock()
-	local f: Face = { gui = gui, image = nil, eyes = {}, mouth = nil :: any, teeth = nil :: any, sweat = {}, body = nil, steam = nil,
+	local f: Face = { gui = gui, root = root, image = nil, eyes = {}, mouth = nil :: any, teeth = nil :: any, tongue = nil :: any, sweat = {}, body = nil, steam = nil,
+		vents = {}, lastShot = 0, pulseAt = -1,
 		nextBlink = now + 2, blinkUntil = 0, nextLook = now + 1, look = Vector2.zero, nextYawn = now + 10, yawnUntil = 0 }
 	if IMAGES then
 		local img = Instance.new("ImageLabel")
 		img.Size = UDim2.fromScale(1, 1)
 		img.BackgroundTransparency = 1
 		img.Image = IMAGES.Idle or ""
-		img.Parent = gui
+		img.Parent = root
 		f.image = img
 	else
-		for _, x in { 0.3, 0.7 } do
-			local white = frame(gui, Color3.new(1, 1, 1), UDim2.fromScale(x, 0.4), UDim2.fromScale(0.3, 0.46), true, 1)
+		for _, x in { 0.28, 0.72 } do
+			local white = frame(root, Color3.new(1, 1, 1), UDim2.fromScale(x, 0.4), UDim2.fromScale(0.36, 0.56), true, 1)
+			local ring = Instance.new("UIStroke") -- googly eye rim
+			ring.Thickness = 4
+			ring.Color = DARK
+			ring.Parent = white
 			local pupil = frame(white, DARK, UDim2.fromScale(0.5, 0.55), UDim2.fromScale(0.45, 0.45), true, 2)
 			local shine = frame(pupil, Color3.new(1, 1, 1), UDim2.fromScale(0.3, 0.3), UDim2.fromScale(0.3, 0.3), true, 3)
 			shine.ZIndex = 3
+			frame(pupil, Color3.new(1, 1, 1), UDim2.fromScale(0.68, 0.7), UDim2.fromScale(0.14, 0.14), true, 3) -- wet eyes: a second glint
 			local lid = Instance.new("Frame") -- eyelid: grows down from the top
-			lid.BackgroundColor3 = LIME
+			lid.BackgroundColor3 = LID
 			lid.BorderSizePixel = 0
 			lid.Size = UDim2.fromScale(1, 0)
 			lid.ZIndex = 4
 			lid.Parent = white
 			white.ClipsDescendants = true
-			local brow = frame(gui, DARK, UDim2.fromScale(x, 0.12), UDim2.fromScale(0.3, 0.07), true, 5)
+			local brow = frame(root, DARK, UDim2.fromScale(x, 0.12), UDim2.fromScale(0.3, 0.07), true, 5)
 			table.insert(f.eyes, { white = white, pupil = pupil, lid = lid, brow = brow })
 		end
-		f.mouth = frame(gui, DARK, UDim2.fromScale(0.5, 0.82), UDim2.fromScale(0.3, 0.08), true, 1)
-		f.teeth = frame(f.mouth, Color3.new(1, 1, 1), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.85, 0.6), false, 2)
+		f.mouth = frame(root, DARK, UDim2.fromScale(0.5, 0.83), UDim2.fromScale(0.3, 0.08), true, 1)
+		f.mouth.ClipsDescendants = true
+		f.teeth = frame(f.mouth, Color3.new(1, 1, 1), UDim2.fromScale(0.5, 0.12), UDim2.fromScale(0.8, 0.24), false, 2) -- top teeth
 		for i = 1, 3 do -- gaps between the teeth
 			frame(f.teeth, DARK, UDim2.fromScale(i / 4, 0.5), UDim2.new(0, 2, 1, 0), false, 3)
 		end
+		f.tongue = frame(f.mouth, Color3.fromRGB(240, 90, 120), UDim2.fromScale(0.5, 0.95), UDim2.fromScale(0.6, 0.5), true, 2)
 		for _, x in { 0.08, 0.92 } do
-			local drop = frame(gui, Color3.fromRGB(120, 210, 255), UDim2.fromScale(x, 0.2), UDim2.fromScale(0.09, 0.14), true, 6)
+			local drop = frame(root, Color3.fromRGB(120, 210, 255), UDim2.fromScale(x, 0.2), UDim2.fromScale(0.09, 0.14), true, 6)
 			drop.Visible = false
 			table.insert(f.sweat, drop)
+		end
+	end
+	for _, v in if part.Parent then part.Parent:GetChildren() else {} do -- the glowing vents pulse on each shot
+		if v:IsA("BasePart") and (v.Name == "Vent" or v.Name == "Nozzle") then
+			table.insert(f.vents, { part = v, color = v.Color })
 		end
 	end
 	local body = part.Parent and part.Parent:FindFirstChild("Body")
@@ -106,6 +134,10 @@ local function makeFace(part: BasePart): Face
 end
 
 local function holderOf(part: BasePart): Player?
+	local cam = workspace.CurrentCamera
+	if cam and part:IsDescendantOf(cam) then
+		return Players.LocalPlayer -- the first-person copy
+	end
 	local char = part:FindFirstAncestorWhichIsA("Model")
 	while char and not char:FindFirstChildOfClass("Humanoid") do
 		char = char.Parent and char.Parent:FindFirstAncestorWhichIsA("Model")
@@ -129,11 +161,24 @@ local function draw(f: Face, mood: string, now: number, heat: number)
 		return
 	end
 	local wobble = math.sin(now * 30) * 0.03
+	-- squash and stretch: a mad scrunch (wide and short) on each shot, a panicky wobble, a slow breath at rest
+	local sx: number, sy: number = 1, 1
+	if mood == "Mad" then
+		sx, sy = 1.12, 0.86
+	elseif mood == "Panic" then
+		sx, sy = 0.94 + wobble * 2, 1.08 - wobble * 2
+	elseif yawn then
+		sx, sy = 0.95, 1.1
+	else
+		local b = math.sin(now * 2.2) * 0.025
+		sx, sy = 1 + b, 1 - b
+	end
+	f.root.Size = UDim2.fromScale(sx, sy)
 	for i, e in f.eyes do
 		local side = if i == 1 then -1 else 1
 		local lid: number, pupilSize: number, browY: number, browTilt: number, look: Vector2 = 0.1, 0.45, 0.12, 0, Vector2.zero
 		if mood == "Mad" then
-			lid, pupilSize, browY, browTilt, look = 0.4, 0.5, 0.2, 25 * side, Vector2.zero
+			lid, pupilSize, browY, browTilt, look = 0.35, 0.5, 0.2, 25 * side, Vector2.new(math.sin(now * 23 + i) * 0.05, math.cos(now * 19) * 0.04)
 		elseif mood == "Panic" then
 			lid, pupilSize, browY, browTilt, look = 0, 0.22, 0.06, -20 * side, Vector2.new(wobble, wobble)
 		else
@@ -143,23 +188,27 @@ local function draw(f: Face, mood: string, now: number, heat: number)
 		e.lid.Size = UDim2.fromScale(1, lid)
 		e.pupil.Size = UDim2.fromScale(pupilSize, pupilSize)
 		e.pupil.Position = UDim2.fromScale(0.5 + look.X, 0.55 + look.Y)
-		e.white.Size = if mood == "Panic" then UDim2.fromScale(0.34, 0.52) else UDim2.fromScale(0.3, 0.46)
-		e.brow.Position = UDim2.fromScale(if i == 1 then 0.3 else 0.7, browY)
+		e.white.Size = if mood == "Panic" then UDim2.fromScale(0.4, 0.62) else UDim2.fromScale(0.36, 0.56)
+		e.brow.Position = UDim2.fromScale(if i == 1 then 0.28 else 0.72, browY)
 		e.brow.Rotation = browTilt
 	end
 	local m = f.mouth
-	if mood == "Mad" then -- gritted teeth
-		m.Size = UDim2.fromScale(0.36, 0.14)
+	if mood == "Mad" then -- yelling: wide open, top teeth and tongue
+		m.Size = UDim2.fromScale(0.5 + wobble, 0.3)
 		f.teeth.Visible = true
+		f.tongue.Visible = true
 	elseif mood == "Panic" then -- a wobbly "O"
 		m.Size = UDim2.fromScale(0.16 + wobble, 0.2 - wobble)
 		f.teeth.Visible = false
+		f.tongue.Visible = false
 	elseif yawn then -- a big yawn
-		m.Size = UDim2.fromScale(0.24, 0.3)
+		m.Size = UDim2.fromScale(0.3, 0.32)
 		f.teeth.Visible = false
+		f.tongue.Visible = true
 	else -- a small content line
 		m.Size = UDim2.fromScale(0.26, 0.06)
 		f.teeth.Visible = false
+		f.tongue.Visible = false
 	end
 	for i, d in f.sweat do
 		d.Visible = mood == "Panic"
@@ -190,6 +239,12 @@ RunService.RenderStepped:Connect(function(dt)
 				end
 			end
 		end
+		local cam = workspace.CurrentCamera -- the first-person copy in the camera
+		for _, d in if cam then cam:GetDescendants() else {} do
+			if d.Name == "Face" and d:IsA("BasePart") and not faces[d] and d.Parent and d.Parent:GetAttribute("Gun") == "AlienBlaster" then
+				faces[d] = makeFace(d)
+			end
+		end
 	end
 	local now = os.clock()
 	local serverNow = workspace:GetServerTimeNow()
@@ -218,6 +273,14 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 		else
 			f.nextYawn = math.max(f.nextYawn, now + 8) -- no yawning mid-fight
+		end
+		if typeof(shotAt) == "number" and shotAt ~= f.lastShot then
+			f.lastShot = shotAt
+			f.pulseAt = now
+		end
+		local pulse = math.max(0, 1 - (now - f.pulseAt) / 0.25)
+		for _, v in f.vents do
+			v.part.Color = v.color:Lerp(Color3.new(1, 1, 1), pulse * 0.8)
 		end
 		draw(f, mood, now, if typeof(heat) == "number" then heat else 0)
 	end

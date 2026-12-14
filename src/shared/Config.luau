@@ -5497,7 +5497,7 @@ local Config = {
 			-- a/guns-2: the pistol in one hand (Gun hold pose); long guns and the squishy blaster in two
 			PumpShotgun = { OffHand = 0.6 },
 			ScopedRifle = { OffHand = 0.55 },
-			AlienBlaster = { OffHand = 0.55 },
+			AlienBlaster = {}, -- the Blorp Blaster: held out in one hand, its face looking back at you
 			Oar = { Tilt = -40 },
 			Pipe = { Tilt = -40 },
 			Anchor = { Tilt = -30 },
@@ -6116,7 +6116,7 @@ local Config = {
 			-- The Alien Blaster (found only at a saucer crash site, AFTERMATH.Crash.Blaster): alive, no Scrap. Each shot
 			-- adds 1 heat; at Overheat.Shots it is too hot (panicked face, steam) for Overheat.CoolSeconds; heat drops
 			-- by itself while you don't shoot. Faces: AlienBlasterFace.client.
-			{ Name = "AlienBlaster", Title = "Alien Blaster", Icon = "👽", Power = 2.2, Push = 2, Range = 70, Cooldown = 0.22, ShotsPerScrap = 0,
+			{ Name = "AlienBlaster", Title = "Blorp Blaster", Icon = "👽", Power = 2.2, Push = 2, Range = 70, Cooldown = 0.22, ShotsPerScrap = 0,
 				NoAmmo = true, Speed = 240, Sound = "GunNail", Color = Color3.fromRGB(90, 255, 170), Kick = 0.2,
 				Model = nil, Texture = nil, MeshOffset = Vector3.new(0, 0.529, -0.691), -- guns2/AlienBlaster.fbx
 				FaceImages = nil }, -- { Idle, Mad, Panic, Blink, Yawn } = rbxassetid strings of guns2/AlienBlaster_Face_*.png

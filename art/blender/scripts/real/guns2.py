@@ -6,7 +6,7 @@
 # suction cups) and a low poly (decimated copy of the base parts, smart UV). Cycles bakes Color (with AO) and a tangent
 # Normal map at 1024 from high to low. Grip = the origin (the fist holds it), barrel along Roblox -Z, up +Y; the
 # muzzle sits where GunLook puts it. The shotgun's pump is NOT in the mesh (GunLook keeps its "Pump" part, it slides).
-#   Pistol.fbx 1500-4000 tris   PumpShotgun.fbx   ScopedRifle.fbx   AlienBlaster.fbx 4000-8000 tris
+#   Pistol.fbx 1500-4000 tris   PumpShotgun.fbx   ScopedRifle.fbx   AlienBlaster.fbx (the Blorp Blaster) 4000-8000 tris
 #   <Name>_Color.png / <Name>_Normal.png (1024; SurfaceAppearance ColorMap / NormalMap; Color also the TextureID)
 #   AlienBlaster_Face_<Idle|Mad|Panic|Blink|Yawn>.png: transparent face pictures for the Face plate (FaceImages)
 #   guns2.json: tris, size and box centre in Roblox axes (MeshOffset = the centre, Roblox centres imported meshes)
@@ -38,9 +38,15 @@ def RS(sx, sy, sz):
     return (sx, sz, sy)
 
 
+ROUGH = [0.55]  # roughness painted on the next parts (Rough attribute -> _Rough.png)
+
+
 def colour(o, rgb, grain=0.05):
     me = o.data
     n = len(me.vertices)
+    r = np.ones((n, 4), np.float32) * ROUGH[0]
+    ra = me.color_attributes.new("Rough", "FLOAT_COLOR", "POINT")
+    ra.data.foreach_set("color", r.ravel())
     c = np.ones((n, 4), np.float32)
     base = np.array(rgb, np.float32) / 255.0
     k = 1 + rng.normal(0, grain, (n, 1)).astype(np.float32)
@@ -91,7 +97,7 @@ def ball(r, at, rgb, scale=(1, 1, 1), seg=(16, 10), detail=False, grain=0.04):
 
 
 def torusz(Rr, r, at, rgb, seg=(20, 8), axis="z", detail=False):
-    rot = (D(90), 0, 0) if axis == "z" else (0, D(90), 0)
+    rot = (D(90), 0, 0) if axis == "z" else ((0, 0, 0) if axis == "y" else (0, D(90), 0))
     bpy.ops.mesh.primitive_torus_add(major_radius=Rr, minor_radius=r, location=R(*at), rotation=rot,
                                      major_segments=seg[0], minor_segments=seg[1])
     return done(bpy.context.active_object, rgb, 0, 1, True, detail)
@@ -132,10 +138,12 @@ def finish(name, tris):
     ao = rlib.bake(lo, [hi], "AO", 1024, out + "_AO_full.png", samples=16, extrusion=0.03, ray=0.06)
     c = rlib.bake(lo, [hi], "EMIT", 1024, out + "_Col_full.png", attr="Col", samples=2, extrusion=0.03, ray=0.06,
                   colorspace="sRGB")
+    rr = rlib.bake(lo, [hi], "EMIT", 1024, out + "_Rough_full.png", attr="Rough", samples=2, extrusion=0.03, ray=0.06)
+    rlib.save_np(np.repeat(rlib.img_np(rr)[:, :, :1], 3, 2), out + "_Rough.png", 1024, "Non-Color")
     a = rlib.img_np(ao)[:, :, :1]
     rlib.save_np(rlib.img_np(c)[:, :, :3] * (0.6 + 0.4 * np.clip(a, 0, 1)), out + "_Color.png", 1024, "sRGB")
     rlib.save_np(rlib.img_np(n)[:, :, :3], out + "_Normal.png", 1024, "Non-Color")
-    for k in ("_Normal_full.png", "_AO_full.png", "_Col_full.png"):
+    for k in ("_Normal_full.png", "_AO_full.png", "_Col_full.png", "_Rough_full.png"):
         try:
             os.remove(out + k)
         except OSError:
@@ -250,34 +258,96 @@ for i in range(10):                                                             
     box((0.02, 0.15, 0.02), (math.cos(a) * 0.08, 1.08, -0.7 + math.sin(a) * 0.08), (70, 74, 82), bevel=0, detail=True)
 finish("ScopedRifle", 3800)
 
-# ================================================================== Alien Blaster (muzzle 0, 0.6, -1.8; face 0, 0.72, 0.3)
-LIME = (130, 235, 90)
-LIME2 = (100, 205, 70)
-PURPLE = (150, 90, 220)
-PINK = (255, 120, 200)
-GLOW = (90, 255, 170)
-ball(0.5, (0, 0.62, -0.55), LIME, scale=(1.0, 0.95, 1.65), seg=(32, 20))               # squishy body
-ball(0.4, (0, 0.36, -0.6), PURPLE, scale=(1.0, 0.6, 1.6), seg=(28, 16))                 # belly
-ball(0.33, (0, 0.74, 0.12), (175, 250, 140), scale=(1.15, 0.9, 0.45), seg=(24, 14))     # face pad (lighter)
-cylz(0.22, 0.55, (0, 0.6, -1.42), LIME, verts=24, r2=0.17)                              # snout
-torusz(0.17, 0.05, (0, 0.6, -1.7), GLOW, seg=(24, 10))                                  # glowing lips
-cylz(0.13, 0.04, (0, 0.6, -1.72), (20, 60, 40), verts=20)                               # mouth hole
-tube([(0, 0.2, -0.2), (0, -0.05, -0.05), (0, -0.3, 0.05), (0, -0.42, 0.18), (0, -0.38, 0.3)],
-     [0.17, 0.16, 0.15, 0.12, 0.07], LIME2, sides=14)                                    # tail curled down = the grip
-for s in (-1, 1):
-    tube([(s * 0.18, 1.0, -0.35), (s * 0.24, 1.25, -0.3), (s * 0.34, 1.45, -0.22)], [0.05, 0.04, 0.03], LIME, sides=8)  # antennae
-    ball(0.09, (s * 0.36, 1.5, -0.2), PINK, seg=(14, 10))                               # bulb tips
-    tube([(s * 0.42, 0.5, -0.75), (s * 0.55, 0.32, -0.85), (s * 0.5, 0.18, -1.0)], [0.08, 0.07, 0.05], LIME2, sides=10)  # stubby arms
-    ball(0.07, (s * 0.5, 0.17, -1.03), LIME2, seg=(12, 8))
-    for k in range(3):                                                                  # purple spots
-        ball(0.08 - k * 0.015, (s * (0.46 - k * 0.04), 0.75 + k * 0.08, -0.7 - k * 0.25), PURPLE, scale=(0.4, 1, 1), seg=(12, 8))
-for i in range(8):                                                                      # belly suction cups (high)
-    for s in (-1, 1):
-        torusz(0.04, 0.012, (s * 0.15, 0.13, -0.15 - i * 0.16), (190, 140, 240), seg=(10, 5), axis="z", detail=True)
-for i in range(30):                                                                     # skin bumps (high)
+# ================================================================== Blorp Blaster ("AlienBlaster"; our own creature,
+# boss style notes 2026-12-14): the gun IS a rubbery aqua alien. Neck = the handle (origin), big round head on top of
+# the hand with its face pad looking BACK (+Z, the face picture goes on it, Face plate 0, 0.86, 0.6), floppy leaf
+# antennae, the body runs forward as the barrel under a magenta / yellow banded shell with glowing vents, nozzle
+# at (0, 0.55, -1.6).
+ROUGH[0] = 0.5  # animated-film creature skin: soft flesh, not a plastic shine (boss 2026-12-14 "no toy")
+
+
+def painted(o, warm=(1.0, 0.55, 0.5)):
+    """Painted cartoon shading on the skin: lighter on top, darker and warmer (soft subsurface feel) underneath."""
+    co = rlib.verts_np(o) + np.array(o.location)
+    nr = rlib.normals_np(o)
+    c = np.empty(len(co) * 4, np.float32)
+    o.data.color_attributes["Col"].data.foreach_get("color", c)
+    c = c.reshape(-1, 4)
+    up = np.clip(nr[:, 2], -1, 1)[:, None]
+    light = 0.86 + 0.24 * up
+    under = np.clip(-up, 0, 1)
+    c[:, :3] = np.clip(c[:, :3] * light * (1 - 0.25 * under) + np.array(warm) * 0.25 * under * c[:, :3], 0, 1)
+    o.data.color_attributes["Col"].data.foreach_set("color", c.ravel())
+
+
+def marble(o):
+    """Psychedelic marbled / tie-dye swirl (pinks, purples, oranges) painted per vertex on the shell."""
+    co = rlib.verts_np(o) + np.array(o.location)
+    n = rlib.noise3(co, 3.0, 2)
+    t = np.sin(co[:, 1] * 9 + co[:, 0] * 5 + n * 5) * 0.5 + 0.5
+    u = np.sin(co[:, 2] * 11 - co[:, 1] * 4 + n * 4) * 0.5 + 0.5
+    pink, purple, orange = np.array((1.0, 0.35, 0.72)), np.array((0.6, 0.28, 0.95)), np.array((1.0, 0.6, 0.2))
+    col = pink * (1 - t)[:, None] + purple * t[:, None]
+    col = col * (1 - u * 0.7)[:, None] + orange * (u * 0.7)[:, None]
+    c = np.ones((len(co), 4), np.float32)
+    c[:, :3] = col
+    o.data.color_attributes["Col"].data.foreach_set("color", c.ravel())
+    r = np.ones((len(co), 4), np.float32) * 0.25  # a pearly, slightly iridescent shell
+    o.data.color_attributes["Rough"].data.foreach_set("color", r.ravel())
+
+
+def tip_light(o, axis_pt, rgb_lo, rgb_hi):
+    """Lighter where thin (antenna tips): blend toward rgb_hi with distance from axis_pt."""
+    co = rlib.verts_np(o) + np.array(o.location)
+    d = np.linalg.norm(co - np.array(axis_pt), axis=1)
+    k = np.clip(d / max(d.max(), 1e-5), 0, 1)[:, None]
+    c = np.ones((len(co), 4), np.float32)
+    c[:, :3] = (np.array(rgb_lo) / 255) * (1 - k) + (np.array(rgb_hi) / 255) * k
+    o.data.color_attributes["Col"].data.foreach_set("color", c.ravel())
+
+
+AQUA = (40, 210, 200)
+AQUA2 = (30, 175, 170)
+MAG = (230, 60, 160)
+YELL = (255, 210, 50)
+CREAM = (255, 240, 200)
+VENT = (150, 255, 90)
+ORANGE2 = (255, 140, 40)
+tube([(0, -0.38, 0.2), (0, -0.2, 0.14), (0, 0.05, 0.1), (0, 0.3, 0.12), (0, 0.55, 0.15)],
+     [0.15, 0.17, 0.17, 0.18, 0.22], AQUA2, sides=16)                                    # neck = handle
+painted(BASE[-1])
+painted(ball(0.55, (0, 0.88, 0.15), AQUA, scale=(1.0, 0.85, 0.75), seg=(32, 20)))       # big round head (cartoon-big)
+ball(0.4, (0, 0.88, 0.33), (110, 235, 225), scale=(1.0, 0.8, 0.55), seg=(28, 16))        # face pad (lighter)
+painted(ball(0.5, (0, 0.6, -0.65), AQUA, scale=(0.7, 0.55, 1.5), seg=(28, 18)))         # barrel body
+ball(0.5, (0, 0.42, -0.65), CREAM, scale=(0.5, 0.3, 1.2), seg=(24, 12))                 # belly
+shell = ball(0.5, (0, 0.8, -0.72), MAG, scale=(0.66, 0.4, 1.3), seg=(48, 28))            # marbled back shell
+marble(shell)
+for k in range(3):                                                                      # glowing vents
+    for x in (-0.33, 0.33):
+        ball(0.05, (x, 0.62, -0.35 - k * 0.35), VENT, seg=(10, 6))
+cylz(0.17, 0.3, (0, 0.55, -1.42), AQUA, verts=24, r2=0.15)                              # snout
+torusz(0.15, 0.04, (0, 0.55, -1.58), VENT, seg=(24, 10))                                # glowing nozzle lips
+cylz(0.11, 0.04, (0, 0.55, -1.6), (20, 60, 40), verts=20)
+for x in (-1, 1):                                                                       # floppy leaf antennae
+    ant = tube([(x * 0.2, 1.15, 0.1), (x * 0.32, 1.35, 0.12), (x * 0.45, 1.5, 0.1)], [0.08, 0.07, 0.04], AQUA, sides=10)
+    tip_light(ant, R(x * 0.2, 1.15, 0.1), AQUA, (170, 255, 245))
+    ball(0.09, (x * 0.47, 1.52, 0.1), ORANGE2, seg=(14, 10))
+for x in (-1, 1):                                                                       # little arms holding on
+    tube([(x * 0.3, 0.45, -0.2), (x * 0.38, 0.3, -0.35), (x * 0.3, 0.22, -0.5)], [0.07, 0.06, 0.045], AQUA2, sides=10)
+for k in range(5):                                                                      # faint wrinkles at the neck joint (high)
+    torusz(0.2 - k * 0.005, 0.012, (0, 0.42 + k * 0.05, 0.13), AQUA2, seg=(20, 5), axis="y", detail=True)
+for i in range(90):                                                                     # pores and dents on the head (high)
     a = random.uniform(0, math.tau)
-    zz = random.uniform(-1.2, 0.0)
-    ball(random.uniform(0.02, 0.04), (math.cos(a) * 0.47, 0.62 + math.sin(a) * 0.45, zz), LIME, seg=(8, 5), detail=True)
+    b = random.uniform(-1.2, 1.2)
+    ball(random.uniform(0.008, 0.018), (math.cos(a) * math.cos(b) * 0.55, 0.88 + math.sin(b) * 0.46, 0.15 + math.sin(a) * math.cos(b) * 0.41),
+         AQUA, seg=(6, 4), detail=True)
+for i in range(40):                                                                     # skin bumps (high)
+    a = random.uniform(0, math.tau)
+    zz = random.uniform(-1.1, 0.0)
+    ball(random.uniform(0.015, 0.035), (math.cos(a) * 0.34, 0.6 + math.sin(a) * 0.26, zz), AQUA, seg=(8, 5), detail=True)
+for i in range(6):                                                                      # belly suction cups (high)
+    for x in (-1, 1):
+        torusz(0.035, 0.01, (x * 0.12, 0.3, -0.2 - i * 0.17), (230, 215, 180), seg=(10, 5), detail=True)
 finish("AlienBlaster", 6500)
 
 
@@ -307,7 +377,7 @@ def face_png(state):
         ellipse(ex, 80, rx + 4, ry + 4, INK)
         ellipse(ex, 80, rx, ry, (255, 255, 255))
         if state == "Blink":
-            img[(yy > 36) & (yy < 124) & (((xx - ex) / (rx + 5)) ** 2 + ((yy - 80) / (ry + 5)) ** 2 <= 1)] = (130 / 255, 235 / 255, 90 / 255, 1)
+            img[(yy > 36) & (yy < 124) & (((xx - ex) / (rx + 5)) ** 2 + ((yy - 80) / (ry + 5)) ** 2 <= 1)] = (40 / 255, 210 / 255, 200 / 255, 1)
             bar(ex, 86, 50, 6, 0, INK)
         else:
             pr = 9 if big else 17
@@ -317,14 +387,15 @@ def face_png(state):
             if lid:
                 cut = 80 - ry + lid * ry * 2
                 m = (yy < cut) & (((xx - ex) / (rx + 5)) ** 2 + ((yy - 80) / (ry + 5)) ** 2 <= 1)
-                img[m] = (130 / 255, 235 / 255, 90 / 255, 1)
+                img[m] = (40 / 255, 210 / 255, 200 / 255, 1)
         tilt = {"Mad": 0.45, "Panic": -0.4}.get(state, 0.0) * side
         bar(ex, 22 if state != "Mad" else 34, 56, 10, tilt, INK)
-    if state == "Mad":  # gritted teeth
-        bar(128, 160, 100, 30, 0, INK)
-        bar(128, 160, 90, 20, 0, (255, 255, 255))
+    if state == "Mad":  # yelling: wide open mouth, top teeth, tongue
+        ellipse(128, 158, 64, 32, INK)
+        ellipse(128, 176, 34, 14, (240, 90, 120))
+        bar(128, 134, 96, 12, 0, (255, 255, 255))
         for k in (-30, -10, 10, 30):
-            bar(128 + k, 160, 3, 20, 0, INK)
+            bar(128 + k, 134, 3, 12, 0, INK)
     elif state == "Panic":  # wobbly O + sweat
         ellipse(128, 160, 20, 26, INK)
         ellipse(128, 166, 12, 12, (220, 70, 90))
@@ -365,18 +436,21 @@ if PREVIEW:
         bs.inputs["Roughness"].default_value = 0.5
         lo.data.materials.clear()
         lo.data.materials.append(m2)
-    spots = {"Pistol": (-6.9, 0, 0.2), "PumpShotgun": (-2.2, 0, 0.0), "ScopedRifle": (4.0, 0, 0.0), "AlienBlaster": (7.6, 0, 0.1)}
+    # the Blorp Blaster big in front, its face to the camera; the three counter guns in a row behind
+    spots = {"Pistol": (-5.6, 4.0, 0.6), "PumpShotgun": (-1.4, 4.0, 0.4), "ScopedRifle": (4.6, 4.0, 0.4), "AlienBlaster": (0.6, -4.2, -0.2)}
     for lo in LOWS:
         lo.location = spots[lo.name]
-        lo.rotation_euler = (0, 0, D(-90) if lo.name != "AlienBlaster" else D(-140))  # side-on (blaster shows its face)
+        lo.rotation_euler = (0, 0, D(-90) if lo.name != "AlienBlaster" else D(150))  # side-on; the blaster looks at you
+        if lo.name == "AlienBlaster":
+            lo.scale = (2.4, 2.4, 2.4)
     # the Idle face picture on a plane behind the blaster (in game it is a SurfaceGui on the Face plate)
     bl = [o for o in LOWS if o.name == "AlienBlaster"][0]
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, 0))
     fp = bpy.context.active_object
-    fp.scale = (0.8, 0.6, 1)
+    fp.scale = (0.9, 0.75, 1)
     fp.rotation_euler = (D(90), 0, 0)
     bpy.ops.object.transform_apply(rotation=True, scale=True)
-    fp.location = R(0, 0.72, 0.33)
+    fp.location = R(0, 0.88, 0.62)
     fp.parent = bl
     fm = bpy.data.materials.new("Face")
     fm.use_nodes = True

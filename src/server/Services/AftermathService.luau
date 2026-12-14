@@ -638,14 +638,14 @@ local function spawnSite(raft: Model, center: Vector3)
 		local shell = podPart("BlasterPod", Vector3.new(3.4, 2.6, 3.4), at * CFrame.new(0, 1.1, 0), Color3.fromRGB(70, 80, 110), Enum.Material.Metal, Enum.PartType.Ball)
 		shell.CanQuery = true
 		podPart("PodGlow", Vector3.new(2.6, 2.2, 2.6), at * CFrame.new(0, 1.5, 0), Color3.fromRGB(90, 255, 170), Enum.Material.Neon, Enum.PartType.Ball).Transparency = 0.35
-		local inside = podPart("PodBlaster", Vector3.new(1.0, 0.9, 1.5), at * CFrame.new(0, 2.7, 0) * CFrame.Angles(0, 0.6, 0.2), Color3.fromRGB(130, 235, 90), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		local inside = podPart("PodBlaster", Vector3.new(1.0, 0.9, 1.5), at * CFrame.new(0, 2.7, 0) * CFrame.Angles(0, 0.6, 0.2), Color3.fromRGB(40, 210, 200), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 		local glow = Instance.new("PointLight")
 		glow.Color = Color3.fromRGB(90, 255, 170)
 		glow.Range = 14
 		glow.Brightness = 2
 		glow.Parent = inside
 		local pr = prompt(shell, "Take", B.Hold)
-		pr.ObjectText = "Alien Blaster"
+		pr.ObjectText = "Blorp Blaster"
 		pr.Triggered:Connect(function(player: Player)
 			if s.gone or RaftService.GetPlayRaft(player) ~= raft or not near(player, shell.Position, C.PromptDistance + 5) then
 				return

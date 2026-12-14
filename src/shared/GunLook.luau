@@ -130,21 +130,35 @@ local BUILD: { [string]: (BasePart) -> number } = {
 		part(g, "Guard", Vector3.new(0.08, 0.06, 0.45), CFrame.new(0, 0.12, -0.3), dark, Enum.Material.Metal)
 		return 4.1
 	end,
-	-- the Alien Blaster: a squishy lime creature-gun with a purple belly, a glowing nozzle mouth, two antennae and a
-	-- "Face" plate on its back (toward the holder): AlienBlasterFace.client draws its eyes / brows / mouth there.
-	-- "Steam" (off) puffs while it is overheated.
+	-- the Blorp Blaster ("AlienBlaster"; boss style notes 2026-12-14, our own creature): the gun IS a rubbery aqua alien.
+	-- Its neck is the handle in your fist; its big round head sits on top of your hand with the "Face" plate looking
+	-- BACK at you (AlienBlasterFace.client draws googly eyes and a wide mouth there); two floppy leaf antennae; its
+	-- body runs forward as the barrel under a magenta-and-yellow banded shell with glowing lime vents, ending in a
+	-- glowing nozzle. "Steam" (off) puffs from the head while it is overheated.
 	AlienBlaster = function(g)
-		local lime, purple = C(130, 235, 90), C(150, 90, 220)
-		local body = part(g, "Body", Vector3.new(1.0, 0.95, 1.6), CFrame.new(0, 0.6, -0.55), lime, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		part(g, "Belly", Vector3.new(0.8, 0.5, 1.3), CFrame.new(0, 0.32, -0.55), purple, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		part(g, "Snout", Vector3.new(0.6, 0.42, 0.42), CFrame.new(0, 0.6, -1.4) * ALONG_Z, lime, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
-		part(g, "Nozzle", Vector3.new(0.12, 0.36, 0.36), CFrame.new(0, 0.6, -1.72) * ALONG_Z, C(90, 255, 170), Enum.Material.Neon, Enum.PartType.Cylinder)
-		for _, x in { -0.22, 0.22 } do
-			part(g, "Antenna", Vector3.new(0.06, 0.55, 0.06), CFrame.new(x, 1.25, -0.3) * CFrame.Angles(math.rad(-15), 0, math.rad(x * 60)), lime)
-			part(g, "AntennaTip", Vector3.new(0.16, 0.16, 0.16), CFrame.new(x * 1.6, 1.52, -0.22), C(255, 120, 200), Enum.Material.Neon, Enum.PartType.Ball)
+		local aqua, magenta, yellow, glow = C(40, 210, 200), C(230, 60, 160), C(255, 210, 50), C(150, 255, 90)
+		part(g, "Neck", Vector3.new(0.75, 0.34, 0.34), CFrame.new(0, 0.3, 0.12) * CFrame.Angles(0, 0, math.rad(90)), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		local head = part(g, "Body", Vector3.new(1.0, 0.85, 0.75), CFrame.new(0, 0.85, 0.15), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		part(g, "Barrel", Vector3.new(0.7, 0.55, 1.5), CFrame.new(0, 0.6, -0.65), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		part(g, "Belly", Vector3.new(0.5, 0.3, 1.2), CFrame.new(0, 0.42, -0.65), C(255, 240, 200), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		for i = 0, 3 do -- the banded shell along its back
+			part(g, "Shell", Vector3.new(0.62, 0.36, 0.42), CFrame.new(0, 0.82 - i * 0.02, -0.25 - i * 0.33), if i % 2 == 0 then magenta else yellow,
+				Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 		end
-		local face = part(g, "Face", Vector3.new(0.8, 0.6, 0.05), CFrame.new(0, 0.72, 0.3), lime)
-		face.Transparency = 1 -- only its SurfaceGui shows (the body's back is under it)
+		for i = 0, 2 do -- glowing vents along each side
+			for _, x in { -0.33, 0.33 } do
+				part(g, "Vent", Vector3.new(0.11, 0.11, 0.11), CFrame.new(x, 0.62, -0.35 - i * 0.35), glow, Enum.Material.Neon, Enum.PartType.Ball)
+					:SetAttribute("KeepOnMesh", true) -- glows over the mesh look and pulses on each shot
+			end
+		end
+		part(g, "Snout", Vector3.new(0.3, 0.34, 0.34), CFrame.new(0, 0.55, -1.42) * ALONG_Z, aqua, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		part(g, "Nozzle", Vector3.new(0.1, 0.38, 0.38), CFrame.new(0, 0.55, -1.58) * ALONG_Z, glow, Enum.Material.Neon, Enum.PartType.Cylinder):SetAttribute("KeepOnMesh", true)
+		for _, x in { -1, 1 } do -- floppy leaf antennae, tipped orange
+			part(g, "Antenna", Vector3.new(0.14, 0.55, 0.26), CFrame.new(x * 0.32, 1.32, 0.1) * CFrame.Angles(0, 0, math.rad(-x * 35)), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			part(g, "AntennaTip", Vector3.new(0.14, 0.18, 0.18), CFrame.new(x * 0.47, 1.52, 0.1), C(255, 140, 40), Enum.Material.Neon, Enum.PartType.Ball)
+		end
+		local face = part(g, "Face", Vector3.new(0.9, 0.75, 0.05), CFrame.new(0, 0.86, 0.6), aqua)
+		face.Transparency = 1 -- only its SurfaceGui shows (on the head's back, toward the holder)
 		local steam = Instance.new("ParticleEmitter")
 		steam.Name = "Steam"
 		steam.Texture = "rbxasset://textures/particles/smoke_main.dds"
@@ -157,14 +171,14 @@ local BUILD: { [string]: (BasePart) -> number } = {
 		steam.SpreadAngle = Vector2.new(25, 25)
 		steam.EmissionDirection = Enum.NormalId.Top
 		steam.Enabled = false
-		steam.Parent = body
-		return 1.8
+		steam.Parent = head
+		return 1.6
 	end,
 }
 
 -- the barrel's mouth height by look (the rest: 0.45)
 local MUZZLE_Y: { [string]: number } = { HarpoonGun = 0.64, WaterCannon = 0.4, FlareGun = 0.42, NailGun = 0.3, Pistol = 0.5,
-	PumpShotgun = 0.56, ScopedRifle = 0.55, AlienBlaster = 0.6 }
+	PumpShotgun = 0.56, ScopedRifle = 0.55, AlienBlaster = 0.55 }
 
 function GunLook.Build(name: string): BasePart
 	local grip = part(nil, "HeldTool", Vector3.new(0.32, 0.7, 0.4), CFrame.identity, Color3.fromRGB(45, 45, 55))
