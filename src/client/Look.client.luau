@@ -159,6 +159,7 @@ local function stepFog()
 	fogK += math.clamp(want - fogK, -dt / FOG.BlendSeconds, dt / FOG.BlendSeconds)
 end
 
+local lastNight = 0 -- nightK of the hour apply() last drew (the cutscene night boost reads it)
 local function apply()
 	stepFog()
 	-- a film can hold its own hour (CineOpening: the set's "HoldClock"), whatever the server's clock says
@@ -167,6 +168,7 @@ local function apply()
 	local clock = (if typeof(held) == "number" then held else Lighting.ClockTime) % 24
 	local a, b, f = around(clock)
 	local n = nightK(clock)
+	lastNight = n
 	local d1, d2 = duskK(clock)
 	local cloud = SKY.CloudDay:Lerp(SKY.CloudNight, n):Lerp(SKY.CloudDusk, math.max(d1, d2) * 0.8)
 	;(clouds :: Clouds).Color = cloud
@@ -216,6 +218,7 @@ userSettings:GetPropertyChangedSignal("SavedQualityLevel"):Connect(readTier)
 
 -- Cutscene haze: blends in while a cutscene plays.
 local cutHaze = 0
+local moonPart: Part? = nil -- one soft moon light near the shot, only during night cutscenes
 local function cutscene(dt: number)
 	local want = if player:GetAttribute("InCutscene") ~= nil then 1 else 0
 	cutHaze += math.clamp(want - cutHaze, -dt, dt)
@@ -239,6 +242,40 @@ local function cutscene(dt: number)
 	end
 	if not eventActive() then
 		atmosphere.Density += Config.LOOK_CUTSCENE_DENSITY * cutHaze
+	end
+	-- Night cutscene boost: apply() re-sets Lighting every tick, so this lift vanishes on its own when it ends/skips.
+	local k = cutHaze * lastNight
+	local B = Config.CUTSCENE_NIGHT_BOOST
+	if k > 0.01 then
+		Lighting.Ambient = Color3.new(math.min(1, Lighting.Ambient.R + B.Ambient.R * k), math.min(1, Lighting.Ambient.G + B.Ambient.G * k), math.min(1, Lighting.Ambient.B + B.Ambient.B * k))
+		Lighting.OutdoorAmbient = Color3.new(math.min(1, Lighting.OutdoorAmbient.R + B.Outdoor.R * k), math.min(1, Lighting.OutdoorAmbient.G + B.Outdoor.G * k), math.min(1, Lighting.OutdoorAmbient.B + B.Outdoor.B * k))
+		Lighting.ExposureCompensation += B.Exposure * k
+		Lighting.Brightness += B.Brightness * k
+		local cam = workspace.CurrentCamera
+		if not moonPart then
+			local part = Instance.new("Part")
+			part.Name = "CutsceneMoonLight"
+			part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+			part.Transparency, part.Size = 1, Vector3.new(0.2, 0.2, 0.2)
+			local light = Instance.new("PointLight")
+			light.Shadows = false
+			light.Color = B.LightColor
+			light.Range = B.LightRange
+			light.Parent = part
+			part.Parent = cam
+			moonPart = part
+		end
+		local mp = moonPart :: Part
+		local focus = player:GetAttribute("CutsceneFocus")
+		local dist = if typeof(focus) == "number" then math.clamp(focus, 4, 60) else 20
+		mp.CFrame = CFrame.new(cam.CFrame.Position + cam.CFrame.LookVector * dist * 0.6 + Vector3.new(0, B.LightUp, 0))
+		local light = mp:FindFirstChildOfClass("PointLight")
+		if light then
+			light.Brightness = B.LightBrightness * k
+		end
+	elseif moonPart then
+		moonPart:Destroy()
+		moonPart = nil
 	end
 end
 
