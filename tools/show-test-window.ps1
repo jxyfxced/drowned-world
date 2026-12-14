@@ -2,7 +2,7 @@
 # "bigger test window using full screen on left display screen"); changed 2026-12-13 (boss: "dont use left screen"): the left display is his brother's.
 # Usage: powershell -NoProfile -File tools/show-test-window.ps1 -Title test-boats-xx
 # Never use it on the real place window "100 Days in Sunny Bay".
-param([Parameter(Mandatory = $true)][string]$Title)
+param([Parameter(Mandatory = $true)][string]$Title, [string]$Process = "")
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type @"
@@ -16,7 +16,8 @@ public static class Win {
 "@
 
 if ($Title -like '*Sunny Bay*') { Write-Error "Not the real place window."; exit 1 }
-$p = Get-Process RobloxStudioBeta -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like "*$Title*" } | Select-Object -First 1
+$names = if ($Process) { @($Process) } else { @("RobloxStudioBeta") }
+$p = Get-Process $names -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like "*$Title*" } | Select-Object -First 1
 if (-not $p) { Write-Error "No Studio window titled *$Title*"; exit 1 }
 
 $left = [System.Windows.Forms.Screen]::PrimaryScreen
