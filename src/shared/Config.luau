@@ -2699,12 +2699,12 @@ local Config = {
 	-- left of the map (Ping.client), PinGap px away. Both numbers are cloud Claude's pick, NOT TESTED on a phone.
 	-- a/map-wide: Range 500 -> 620, BigRange 1200 -> 2000 (the town is MAP_WIDE.Extra wider; the big map shows it all).
 	MINIMAP = { Enabled = true, Right = 14, Top = -40, PinGap = 10, Size = 0.2, MinPx = 110, MaxPx = 170, IconSize = 0.17, Range = 620,
-		BigSize = 0.82, BigIconSize = 0.065, BigRange = 2000, Every = 0.05, Slow = 0.25, HomeHide = 30 },
+		BigSize = 0.82, BigIconSize = 0.065, BigRange = 2000, Every = 0.05, Slow = 0.25, HomeHide = 30,
+		ShapeNear = 1.6 }, -- the mini map draws place outlines only within Range x ShapeNear of you
 	-- The city drawn on both maps (MapDraw, brother A 2026-12-12: "a little structure of whatever city is right there ...
 	-- roads on it, but not that much"; "undiscovered shows up from the icon, and you going there shows ... because you
 	-- seen it"). Studs map straight to the map (no squeeze). Faint roads (drawn RoadStuds wide), pastel building
-	-- footprints, the town as lighter shallow water; a place's own drawn shape (its ShapeMaxParts biggest parts, at least
-	-- ShapeMinArea studs² from above) and its name appear once the crew has been there; before that only its icon.
+	-- footprints, the town as lighter shallow water, and every place's own outline (grey until the crew has been there).
 	-- Districts = friendly beach-town names, big map only (Bearing / Distance like ACT1_PLACES, x MAP_SPREAD in code).
 	MAP_DRAW = {
 		Margin = 60, -- studs past the farthest town place on the big map
@@ -2721,24 +2721,43 @@ local Config = {
 		BlockInset = 14, -- studs from the road edge
 		Shallow = Color3.fromRGB(150, 220, 235),
 		ShallowTransparency = 0.55,
-		ShapeMinArea = 40,
-		ShapeMaxParts = 28,
-		ShapeLighten = 0.12,
-		ShapeScale = 2.2, -- a found place's shape is drawn this much bigger than real (it would hide under its icon)
+		-- a/map-shapes-2 (boss 2026-12-13: "map locations like the shape of the biome/location, already in grey on map
+		-- until finding it"; spotted rings turned down: "no something more like what i asked for"): every place is ONE
+		-- clean silhouette, the merged top-down outline of its big parts (floors, decks, roofs, walls; small props
+		-- dropped), on both maps from the start. Not found (spotted or not) = flat grey; found = its own colour, icon and
+		-- name. Both with the same even dark edge. Grey means "not found yet", never locked. Worked out once per redraw.
+		ShapeMinArea = 150, -- studs² from above: a part smaller than this is a prop, not the outline
+		ShapeMinShare = 0.015, -- ... and so is one under this share of the place's biggest part
+		ShapeMaxParts = 80, -- the biggest this many parts make the outline
+		ShapeCells = 30, -- the outline is worked out on a grid this many cells across the place (big map)
+		ShapeCellsMini = 20, -- ... on the mini map
+		ShapeClose = 1, -- cells: gaps this small between parts are filled (one piece, not crumbs)
+		ShapeScale = 1.6, -- a place's shape is drawn this much bigger than real (it would hide under its icon; 2.2 overlapped)
+		ShapeMinReach = 120, -- a small place's shape is blown up to at least this many studs round its centre (phones)
 		FoundIconScale = 0.75, -- on the big map a found place's icon shrinks and stands on top of its shape like a pin
 		ShapeDefaultRadius = 60,
-		-- a/map-shapes (boss 2026-12-13: "map locations like the shape of the biome/location, already in grey until
-		-- finding it"): every place's shape is on both maps from the start. Not found = one flat grey silhouette (no name,
-		-- no icon); spotted through binoculars = the grey silhouette with a bright dashed ring round it (a hint); found =
-		-- its own colours, icon and name. Grey means "not found yet", never locked.
-		ShapeMaxPartsMini = 10, -- the mini map draws fewer parts per shape (phones; it is small anyway)
-		Unknown = Color3.fromRGB(96, 108, 124), -- the grey silhouette (slate: pale grey vanished next to the white roads)
-		UnknownTransparency = 0, -- solid, so overlapping parts merge into one silhouette
-		HintColor = Color3.fromRGB(255, 236, 110), -- the dashed ring round a spotted place
-		HintDashes = 4, -- stripes of the UIGradient on the ring's UIStroke (each crosses the ring twice: ~8 dashes); at most 5 (20 keypoints)
-		HintThickness = 2, -- ring line, pixels
-		HintPad = 24, -- studs between the shape and its ring
-		ShapeMinReach = 120, -- a small place's shape is blown up to at least this many studs round its centre (phones)
+		Unknown = Color3.fromRGB(150, 160, 174), -- not found yet: the grey silhouette
+		Edge = Color3.fromRGB(38, 52, 72), -- the even dark edge round every silhouette
+		EdgeCells = 1, -- edge width, in outline cells
+		-- found: each place's own colour (bright, art-style.md); a place not listed takes its biggest parts' colour
+		PlaceColors = {
+			GasStation = Color3.fromRGB(255, 120, 70),
+			WaterPark = Color3.fromRGB(70, 215, 235),
+			MiniGolf = Color3.fromRGB(110, 210, 90),
+			Pier = Color3.fromRGB(225, 175, 115),
+			Suburbs = Color3.fromRGB(245, 150, 110),
+			PalmettoCourts = Color3.fromRGB(255, 150, 170),
+			BusYard = Color3.fromRGB(255, 205, 40),
+			Mall = Color3.fromRGB(120, 175, 255),
+			School = Color3.fromRGB(235, 120, 85),
+			Gardens = Color3.fromRGB(150, 225, 110),
+			FireStation = Color3.fromRGB(235, 60, 60),
+			Clinic = Color3.fromRGB(160, 235, 215),
+			SuperMart = Color3.fromRGB(70, 200, 160),
+			DeepwellRig = Color3.fromRGB(255, 185, 50),
+			Causeway = Color3.fromRGB(235, 225, 200),
+			ShrimpDocks = Color3.fromRGB(110, 160, 230),
+		} :: { [string]: Color3 },
 		LotColor = Color3.fromRGB(240, 220, 170),
 		DistrictSize = 0.035, -- share of the big map's height
 		DistrictTransparency = 0.35,
