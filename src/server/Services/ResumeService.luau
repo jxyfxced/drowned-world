@@ -20,13 +20,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
-type Piece = { x: number, z: number, t: string, h: number? }
+type Piece = { x: number, z: number, t: string, h: number?, a: string?, d: number?, f: number? }
 export type Snapshot = {
 	At: number, -- os.time() when you left
 	Day: number,
 	Harbor: number,
 	StoryAct: number,
 	Pieces: { Piece },
+	Ups: { any }?, -- upper floors (RaftService.GetUpperLayout); nil in old saves
 	Raft: { [string]: any }, -- raft attributes (string/number/boolean)
 	Missing: string?, -- "Name:Place,..." (CampService.Rebuild)
 	Helpers: { [string]: { Level: number, Box: number } }?, -- saved helpers' level and supply box (HelperJobService)
@@ -102,7 +103,10 @@ function ResumeService.Snapshot(player: Player): Snapshot?
 		local x, z, t = child:GetAttribute("GridX"), child:GetAttribute("GridZ"), child:GetAttribute("PieceType")
 		if child:IsA("BasePart") and typeof(x) == "number" and typeof(z) == "number" and typeof(t) == "string" then
 			local h = child:GetAttribute("Health")
-			table.insert(pieces, { x = x, z = z, t = t, h = if typeof(h) == "number" then h else nil })
+			local a, d, f = child:GetAttribute("Addon"), child:GetAttribute("StairDir"), child:GetAttribute("FlagDesign")
+			table.insert(pieces, { x = x, z = z, t = t, h = if typeof(h) == "number" then h else nil,
+				a = if typeof(a) == "string" then a else nil, d = if typeof(d) == "number" then d else nil,
+				f = if typeof(f) == "number" then f else nil })
 		end
 	end
 	local state: { [string]: any } = {}
@@ -140,6 +144,10 @@ function ResumeService.Snapshot(player: Player): Snapshot?
 		Harbor = math.max(0, math.floor(num("LastHarborDay", 0))),
 		StoryAct = math.max(0, math.floor(num("StoryAct", 0))),
 		Pieces = pieces,
+		Ups = (function()
+			local ups = Raft.GetUpperLayout(raft)
+			return if #ups > 0 then ups else nil
+		end)(),
 		Raft = state,
 		Missing = if typeof(missing) == "string" then missing else nil,
 		Helpers = if next(helpers) then helpers else nil,
@@ -159,10 +167,10 @@ local function restore(player: Player, s: Snapshot)
 	local layout = {}
 	for _, p in s.Pieces do
 		if typeof(p) == "table" then
-			table.insert(layout, { x = p.x, z = p.z, pieceType = p.t, health = p.h })
+			table.insert(layout, { x = p.x, z = p.z, pieceType = p.t, health = p.h, addon = p.a, flag = p.f, dir = p.d })
 		end
 	end
-	Raft.LoadLayout(player, layout)
+	Raft.LoadLayout(player, layout, s.Ups)
 	local raft = Raft.GetRaftOf(player)
 	if raft then
 		local function applyRaft()

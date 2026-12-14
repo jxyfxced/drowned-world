@@ -40,7 +40,7 @@ local TrophyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local CrewService = require(script.Parent:WaitForChild("CrewService")) -- requires RaftService lazily: no cycle
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
-export type PieceData = { x: number, z: number, pieceType: string, health: number, addon: string?, flag: number? }
+export type PieceData = { x: number, z: number, pieceType: string, health: number, addon: string?, flag: number?, dir: number? }
 
 local RaftService = {}
 
@@ -1723,6 +1723,7 @@ function RaftService.GetLayout(player: Player): { PieceData }
 				health = child:GetAttribute("Health") :: number,
 				addon = child:GetAttribute("Addon") :: string?,
 				flag = child:GetAttribute("FlagDesign") :: number?, -- B-AI: the crew flag's design (RAFT_FLAG)
+				dir = child:GetAttribute("StairDir") :: number?,
 			})
 		end
 	end
@@ -1730,7 +1731,56 @@ function RaftService.GetLayout(player: Player): { PieceData }
 end
 
 -- Rebuilds the player's raft from saved data. Bad entries are skipped; the core is always there.
-function RaftService.LoadLayout(player: Player, layout: { PieceData })
+-- Upper floors (RAFT_LEVELS) as compact arrays for ResumeService: { x, z, level, health, addon ("" = none), stairDir }.
+function RaftService.GetUpperLayout(raft: Model): { { any } }
+	local out = {}
+	local f = raft:FindFirstChild("Levels")
+	for _, p in (if f then f:GetChildren() else {}) do
+		if p:IsA("BasePart") then
+			local x, z, level = cellOf(p)
+			local a, d, h = p:GetAttribute("Addon"), p:GetAttribute("StairDir"), p:GetAttribute("Health")
+			table.insert(out, { x, z, level, if typeof(h) == "number" then math.floor(h) else 0,
+				if typeof(a) == "string" then a else "", if typeof(d) == "number" then d else 0 })
+		end
+	end
+	return out
+end
+
+-- Puts a saved add-on back on a rebuilt floor if it still fits (same checks as building it).
+local function restoreAddon(raft: Model, piece: BasePart, kind: string, flag: any, dir: any): boolean
+	local info = (Config.FLOOR_ADDONS :: any)[kind]
+	if not info or piece:GetAttribute("Addon") ~= nil then
+		return false
+	end
+	local x, z, lv = cellOf(piece)
+	if lv > 1 and not (info.Edge or info.Stairs or (info.Decor and not info.Garden) or info.Trophy) then
+		return false
+	end
+	if (TALL_ADDON[kind] and pieceAt(raft, x, z, lv + 1)) or (info.Stairs and lv >= LEVELS.Max) then
+		return false
+	end
+	if info.Edge then
+		local edge = false
+		for _, d in NEIGHBOURS do
+			edge = edge or pieceAt(raft, x + d[1], z + d[2], lv) == nil
+		end
+		if not edge then
+			return false
+		end
+	end
+	if info.Stairs then
+		piece:SetAttribute("StairDir", if typeof(dir) == "number" and NEIGHBOURS[dir] then dir else 1)
+	end
+	if typeof(flag) == "number" and flag >= 1 and flag <= #Config.RAFT_FLAG.Designs and flag % 1 == 0 then
+		piece:SetAttribute("FlagDesign", flag)
+	end
+	piece:SetAttribute("Addon", kind)
+	return true
+end
+
+-- ups (optional, ResumeService): GetUpperLayout arrays. Order: water floors, stairs, level 2, its stairs, level 3,
+-- then walls and the rest, each with the build-time support checks. Old saves without ups load as before.
+function RaftService.LoadLayout(player: Player, layout: { PieceData }, ups: { any }?)
 	local raft = raftByUserId[player.UserId]
 	if not raft or typeof(layout) ~= "table" then
 		return
@@ -1740,6 +1790,7 @@ function RaftService.LoadLayout(player: Player, layout: { PieceData })
 	makePiece(raft, Config.RAFT_HEARTH_CELL[1], Config.RAFT_HEARTH_CELL[2], "Hearth") -- old saves had none
 	makePiece(raft, Config.RAFT_KITCHEN_CELL[1], Config.RAFT_KITCHEN_CELL[2], "Kitchen") -- old saves had a plain floor there
 	local oldHearth: { number }? = nil
+	local pending: { { p: BasePart, a: string, f: any, d: any } } = {}
 	for _, entry: any in layout do
 		if typeof(entry) == "table" and isGridInt(entry.x) and isGridInt(entry.z) then
 			local pieceType = entry.pieceType
@@ -1760,11 +1811,7 @@ function RaftService.LoadLayout(player: Player, layout: { PieceData })
 			then
 				local p = makePiece(raft, entry.x, entry.z, pieceType, if typeof(entry.health) == "number" and entry.health == entry.health then entry.health else nil)
 				if typeof(entry.addon) == "string" and (Config.FLOOR_ADDONS :: any)[entry.addon] then
-					p:SetAttribute("Addon", entry.addon)
-					local f = entry.flag
-					if typeof(f) == "number" and f >= 1 and f <= #Config.RAFT_FLAG.Designs and f % 1 == 0 then
-						p:SetAttribute("FlagDesign", f)
-					end
+					table.insert(pending, { p = p, a = entry.addon, f = entry.flag, d = entry.dir })
 				end
 			end
 		end
@@ -1773,6 +1820,53 @@ function RaftService.LoadLayout(player: Player, layout: { PieceData })
 		makePiece(raft, oldHearth[1], oldHearth[2], "Foundation")
 	end
 	sinkLoosePieces(raft)
+	local function stairsOn(level: number)
+		for _, e in pending do
+			if e.a == "Stairs" and e.p.Parent and select(3, cellOf(e.p)) == level then
+				restoreAddon(raft, e.p, e.a, e.f, e.d)
+			end
+		end
+	end
+	stairsOn(1)
+	for level = 2, LEVELS.Max do
+		local todo = {}
+		for _, u: any in (if typeof(ups) == "table" then ups else {}) do
+			if typeof(u) == "table" and isGridInt(u[1]) and isGridInt(u[2]) and u[3] == level then
+				table.insert(todo, u)
+			end
+		end
+		local progress = true
+		while progress and #todo > 0 do -- overhangs need their neighbour first
+			progress = false
+			for i = #todo, 1, -1 do
+				local u = todo[i]
+				if not pieceAt(raft, u[1], u[2], level) and canHoldUpper(raft, u[1], u[2], level) then
+					local h = u[4]
+					local p = makeUpper(raft, u[1], u[2], level, if typeof(h) == "number" and h > 0 then h else nil)
+					if typeof(u[5]) == "string" and u[5] ~= "" then
+						table.insert(pending, { p = p, a = u[5], d = u[6] })
+					end
+					table.remove(todo, i)
+					progress = true
+				elseif pieceAt(raft, u[1], u[2], level) then
+					table.remove(todo, i)
+				end
+			end
+		end
+		stairsOn(level)
+	end
+	for _, e in pending do
+		if e.a ~= "Stairs" and e.p.Parent then
+			restoreAddon(raft, e.p, e.a, e.f, e.d)
+		end
+	end
+	local f = raft:FindFirstChild("Levels")
+	for _, p in (if f then f:GetChildren() else {}) do
+		if p:IsA("BasePart") and p:GetAttribute("Addon") ~= nil then
+			buildAddon(raft, p)
+		end
+	end
+	upperChanged(raft)
 end
 
 -- A new run (SaveService: BACK TO DOCK, Last City, wipe-out): the player's own raft becomes the starter raft again.

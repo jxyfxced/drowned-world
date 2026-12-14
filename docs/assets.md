@@ -602,3 +602,14 @@ Replaces the Creator Store item pictures in shared/Icons.luau (Plank, Rope, Fish
 | 2026-12-14 | HarpoonGunTex | 111694813011247 | own (Blender) | texture for HarpoonGun mesh |
 | 2026-12-14 | DeckPump (model) 76664185120404, texture 118369074077752 | own (Blender deck_defense.py) | Config.DECK_DEFENSE.Pump.Model/Texture |
 | 2026-12-14 | FlareLauncher (model) 90830373908700, texture 80013528956744 | own (Blender deck_defense.py) | Config.DECK_DEFENSE.Flare.Model/Texture |
+
+## Update bosses (Blender FBX + 1024 PBR maps, uploaded 2026-12-14, all Approved; held: Config.UPDATE_BOSSES.Enabled = false)
+| Boss | Model | Color | Normal | Rough | Metal |
+|---|---|---|---|---|---|
+| Gulp | 114814122175809 | 92888601831123 | 119152259942103 | 119979361744381 | 138809312191181 |
+| Pelly | 137175578066248 | 108856463007580 | 94764717659423 | 109547624836814 | 90324544149018 |
+| PuttPutt | 95597040563698 | 80242163620132 | 131833294889520 | 117370187086182 | 118309303187512 |
+| BigRed | 124074733315614 | 121807203108985 | 83077805310985 | 97976097246481 | 102261574861673 |
+| Cartzilla | 139628808636041 | 96546222885235 | 97492753916332 | 133586845315195 | 101920312002323 |
+| Keeper | 92781513199010 | 99990074400449 | 122668290394226 | 84399634871780 | 128872757093958 |
+Wired: Config.BLENDER_MODELS.<Name>, src/shared/Looks/<Name>.model.json, Config.UPDATE_BOSSES.Bosses.*.Look.
