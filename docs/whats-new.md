@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** Townspeople, traders and Captain Lou now stand with their feet on the real roof or boat deck instead of floating above it, and lizards and dogs only sit on roof spots that are really there.
 - **Done (simple words):** Mom's real recorded voice now plays her radio call in the opening movie, and the Dock's "What really happened" board and news wall show 4 new movie-like photos: the drilling rig at night, the flooded street, the crate with eyes, and Mom's rescue boat heading east.
 - **Done (simple words):** Mom's radio call in the opening movie is ready for her real recorded voice (the take the boss picked). It sounds like a real radio: thin and a little crackly, a static click when she starts and stops, and the music goes quiet while she talks. The words on screen now follow what she says, line by line. Until the recording is uploaded, the old computer voice reads it.
 - **Done (simple words):** Places on the map are now neat shapes of the real place: a long thin road for the causeway, a square platform for the rig, the T of the pier, the apartment blocks. Places you have not visited are plain grey shapes with a dark edge; when your crew gets there the shape fills with its own bright colour and its name.

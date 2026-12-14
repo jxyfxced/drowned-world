@@ -33,6 +33,7 @@ local InventoryService = require(Services:WaitForChild("InventoryService")) :: a
 local PlaceService = require(Services:WaitForChild("PlaceService")) :: any
 local RaftService = require(Services:WaitForChild("RaftService")) :: any
 local NpcBaseService = require(Services:WaitForChild("NpcBaseService")) :: any
+local SolidService = require(Services:WaitForChild("SolidService")) :: any
 
 local G = Config.GOAL_TALK :: any
 local GoalTalkService = {}
@@ -378,6 +379,13 @@ local function makePerson(raft: Model, person: any): Model?
 		look = at + Vector3.new(0, 0, -1)
 	end
 	npc:PivotTo(CFrame.lookAt(at + Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0), look))
+	-- feet on the real roof or deck under the spot (boss 2026-12-14: "some npcs were in air if on top of roof"): the
+	-- loot spot's top is its building's box top (antennas, chimneys, a 4-stud minimum), not the roof you see
+	if not SolidService.StandOn(npc, at, { raft = raft }) then
+		npc:Destroy()
+		return nil
+	end
+	SolidService.KeepStanding(npc, { raft = raft })
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "TalkPrompt"
 	prompt.ActionText = if person.Kind == "Trader" then "Trade" else "Talk"

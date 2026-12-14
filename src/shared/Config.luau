@@ -6596,6 +6596,19 @@ local Config = {
 			"HoodBosses", "BigLids", "FireBosses", "NeonBoss", "NeonBabies", "Aliens", "Whales",
 		},
 		Exceptions = { "NightHunters", "Birds", "Aliens", "Whales", "FinPools", "NeonBabies" }, -- swim/fly by design
+		-- Feet on the ground (boss 2026-12-14: "some npcs were in air if on top of roof or something"):
+		-- SolidService.Feet / StandOn put a person or creature on the real surface under its spot when it appears.
+		-- The town's buildings are drawn on clients only, so the server keeps an invisible copy of them to cast against.
+		Spawn = {
+			Up = 40, -- look this high above the spot first: a roof over it = it stands ON the roof, never under it
+			Down = 70, -- and this far below the spot
+			Search = { 3, 6, 10, 16 }, -- nothing solid under it: try rings this far out (8 ways each), else skip it
+			Ways = 8,
+			SeeThrough = 0.95, -- parts this see-through (or more) are not ground
+			Foliage = { "leaf", "leaves", "palm", "frond", "tree", "kelp", "bush", "grass", "flower", "weed", "vine", "fern" },
+			RecheckSeconds = 4, -- people kept standing: their feet are put back on the surface this often while idle
+			RecheckGap = 0.4, -- studs between feet and surface that count as standing in the air (or sunk in)
+		},
 	},
 	-- Break-ins (boss 2026-12-13, SolidService): boards over a doorway, glass in a window, a stuck door. Hold the prompt
 	-- (or tap) close enough and the server breaks it: pieces fly and fade, the gap stays open until the place resets.
