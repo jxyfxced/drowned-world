@@ -212,6 +212,7 @@ Later on 2026-12-14 (all on dev, build-checked only, nothing play-tested by AI; 
 - Scheduled-task creation was denied once: don't work around it.
 
 ## 6. How to resume in a terminal on API credits
+**When:** the boss's rule (2026-12-14): once weekly usage reaches 99%, the work moves to the API on his own credits. He makes the key and sets a monthly spend limit in the Console himself; no key in any file or the repo.
 Boss's own steps (nobody else should handle the key):
 1. Get an Anthropic API key from console.anthropic.com (his account, add billing there).
 2. In PowerShell: `setx ANTHROPIC_API_KEY "<his key>"`, open a new terminal.
@@ -229,3 +230,8 @@ The new session's first steps:
    Connect; check with `Get-NetTCPConnection -LocalPort 34872 -State Established`.
 4. Read the memory folder (section 3) for anything newer than this file.
 5. Ask the boss the open questions in section 4 that still matter, then build.
+6. Restart the helpers this desktop session ran in the background (they stop when it ends), each in the background from C:/drowned-world:
+   `python tools/face/server.py` (Overmind, :8766), `python tools/dashboard/dashboard.py` (:8765),
+   `powershell -NoProfile -File tools/tidy/tidy.ps1 -Loop -Minutes 60` (puts dashboard LEFT, Overmind RIGHT), and
+   `python tools/face/wait_inbox.py` (Overmind's questions; it exits when one arrives: answer into tools/face/outbox.jsonl
+   as {"id":..,"text":..}, then start it again). The Overmind page itself needs nothing; it is all local.
