@@ -14,41 +14,50 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 <canvas id="c"></canvas>
 <div id="say">Listening for you.</div>
 <div id="keys">INSTANT · usage · status · what's left · guns · stop — anything else goes to Claude</div>
-<div id="bar"><input id="txt" placeholder="Speak, or type here"><button id="mic">◉</button></div>
+<div id="bar"><input id="txt" placeholder="Speak, or type here"><button id="mic">◉</button><select id="micsel" title="Microphone" style="max-width:220px;background:#0c0820;color:#cbb8ff;border:1px solid #ffffff22;border-radius:10px;padding:8px"></select></div>
 <script>
 // Overmind: Claude's presence. A living hive-brain of light. Free, local, no keys.
-const $=s=>document.querySelector(s),cv=$('#c'),g=cv.getContext('2d');let W,H,DPR=Math.min(2,devicePixelRatio||1);
-function rs(){W=cv.width=innerWidth*DPR;H=cv.height=innerHeight*DPR}addEventListener('resize',rs);rs();
-const MO={idle:[265,.35,1],listen:[188,.6,1.3],think:[38,.9,2.6],talk:[275,.8,1.6],happy:[150,.7,1.2],surprised:[200,1,3],sad:[225,.2,.6]};
-let mood='idle',hue=265,energy=.35,spin=1,amp=0,flash=0;
-function setMood(m,ms){mood=m;if(m==='surprised')flash=1;if(ms)setTimeout(()=>{if(mood===m)mood='idle'},ms)}
-const N=150,P=[...Array(N)].map((_,i)=>({a:Math.random()*6.28,r:.25+Math.random()*.75,s:(Math.random()-.5)*.6,z:Math.random()}));
-const T=[...Array(9)].map((_,i)=>({a:i/9*6.28,ph:Math.random()*6}));
+const $=s=>document.querySelector(s),cv=$('#c');
+const MO={idle:[262,.35,1],listen:[188,.6,1.4],think:[36,.95,3.2],talk:[280,.8,1.7],happy:[150,.7,1.2],surprised:[195,1,3.5],sad:[225,.25,.6],muted:[240,.05,.25]};
+let mood='idle',hue=262,energy=.35,spin=1,amp=0,flash=0,listenK=0;
+function setMood(m,ms){mood=m;if(m==='surprised')flash=1;if(ms)setTimeout(()=>{if(mood===m)mood=muted?'muted':'idle'},ms)}
+// Hypnotic eye of light: an endless tunnel of rings, fine concentric rings and two counter-turning spirals
+// that make moire "illusion" patterns. All on the GPU, one fullscreen shader.
+const gl=cv.getContext('webgl');let W,H;
+function rs(){const d=Math.min(2,devicePixelRatio||1);W=cv.width=innerWidth*d;H=cv.height=innerHeight*d;gl.viewport(0,0,W,H)}addEventListener('resize',rs);rs();
+const FS=`precision highp float;uniform vec2 R;uniform float t,hue,en,sp,amp,fl,lis,mu;
+vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);return v*mix(vec3(1),k,s);}
+void main(){vec2 u=(gl_FragCoord.xy-.5*R)/min(R.x,R.y);float r=length(u),a=atan(u.y,u.x);
+ float br=1.+.035*sin(t*1.5)+amp*.12;float rr=r/br;
+ rr+=.012*en*sin(a*5.+t*1.3)+.008*sin(a*9.-t*2.1)+amp*.01*sin(a*14.+t*25.);   // organic wobble
+ float L=log(max(rr,.001));
+ float tunnel=.5+.5*sin(-L*22.+t*sp*2.2);                           // rings flowing inward forever
+ float fine=.5+.5*sin(rr*160.-t*(2.+sp)+lis*sin(a*3.+t*4.)*3.);      // dense rings -> moire
+ float sp1=.5+.5*sin(a*11.+L*12.*sp-t*1.7);                         // spiral one way
+ float sp2=.5+.5*sin(-a*7.+L*17.-t*(.9+sp*.6));                      // spiral the other way
+ float moire=fine*mix(sp1,sp2,.5+.5*sin(t*.3));
+ float iris=smoothstep(.46,.30,rr);                                    // eye of light
+ float pupil=smoothstep(.055,.085,rr);
+ float rim=exp(-pow((rr-.085)*55.,2.))*1.4+exp(-pow((rr-.43)*40.,2.))*.6;
+ float halo=exp(-rr*3.2)*.5+exp(-abs(rr-.43)*9.)*.25;
+ float v=(tunnel*.55+moire*.75)*iris*pupil+rim+halo;
+ v*=.35+en*.9;v+=fl*exp(-rr*4.)*1.5;
+ float h=hue/360.+.08*sin(L*3.-t*.4)+.06*tunnel;
+ vec3 c=hsv(h,.75-.25*rim,1.)*v;c+=hsv(h+.15,.6,1.)*pow(moire*iris*pupil,6.)*.9*en;
+ if(mu>.5){c*=.25;c+=vec3(.45,.45,.6)*exp(-pow((rr-.43)*90.,2.));}
+ c*=1.-smoothstep(.75,1.4,r);gl_FragColor=vec4(c,1.);}`;
+function sh(ty,s){const o=gl.createShader(ty);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o}
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const lp=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
+const U={};['R','t','hue','en','sp','amp','fl','lis','mu'].forEach(k=>U[k]=gl.getUniformLocation(pr,k));
 let t=0,last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
- const m=MO[mood];hue+=(((m[0]-hue+540)%360)-180)*.04;energy+=(m[1]-energy)*.05;spin+=(m[2]-spin)*.05;
- if(mood==='talk')amp=.4+Math.abs(Math.sin(t*13))*.6*(.6+.4*Math.sin(t*3.1));else amp*=.9;flash*=.92;
- const cx=W/2,cy=H*.5,R=Math.min(W,H)*.2*(1+Math.sin(t*1.6)*.03+amp*.08);
- g.globalCompositeOperation='source-over';g.fillStyle='rgba(3,2,10,.28)';g.fillRect(0,0,W,H);
- g.globalCompositeOperation='lighter';
- // tendrils
- for(const d of T){g.beginPath();let x=cx,y=cy;g.moveTo(x,y);
-  for(let k=1;k<=22;k++){const f=k/22,a=d.a+Math.sin(t*.7*spin+d.ph+f*3)*.6*f+t*.05*spin;x=cx+Math.cos(a)*R*(1+f*2.4);y=cy+Math.sin(a)*R*(1+f*2.0)+Math.sin(t+f*5+d.ph)*R*.15*f;g.lineTo(x,y)}
-  g.strokeStyle=`hsla(${hue+20},90%,60%,${.10+energy*.12})`;g.lineWidth=(3+energy*4)*DPR;g.stroke()}
- // core glow
- const gr=g.createRadialGradient(cx,cy,0,cx,cy,R*1.9);gr.addColorStop(0,`hsla(${hue},100%,${70+flash*25}%,${.55+energy*.35})`);gr.addColorStop(.35,`hsla(${hue},90%,45%,.35)`);gr.addColorStop(1,'hsla(0,0%,0%,0)');
- g.fillStyle=gr;g.beginPath();g.arc(cx,cy,R*1.9,0,6.28);g.fill();
- // brain folds: layered wavy rings
- for(let L=0;L<7;L++){g.beginPath();const rr=R*(.35+L*.1);
-  for(let i=0;i<=120;i++){const a=i/120*6.28,w=Math.sin(a*(5+L)+t*(1+L*.2)*spin)*.08+Math.sin(a*3-t*.8)*.05+amp*.06*Math.sin(a*8+t*20);
-   const px=cx+Math.cos(a)*rr*(1+w),py=cy+Math.sin(a)*rr*(1+w)*.92;i?g.lineTo(px,py):g.moveTo(px,py)}
-  g.strokeStyle=`hsla(${hue+L*8},100%,${60+L*3}%,${.18+energy*.2})`;g.lineWidth=1.6*DPR;g.stroke()}
- // synapse sparks
- for(const p of P){p.a+=p.s*dt*spin;const rr=R*(.4+p.r*1.3),x=cx+Math.cos(p.a)*rr,y=cy+Math.sin(p.a)*rr*.9;
-  const b=.5+.5*Math.sin(t*4*p.z+p.a*3);g.fillStyle=`hsla(${hue+60*p.z},100%,75%,${(.15+energy*.5)*b})`;g.beginPath();g.arc(x,y,(1+p.z*2.2)*DPR*(1+amp),0,6.28);g.fill()}
- // listening ripples
- if(mood==='listen')for(let k=0;k<3;k++){const f=((t*.6+k/3)%1);g.strokeStyle=`hsla(${hue},100%,70%,${(1-f)*.5})`;g.lineWidth=2*DPR;g.beginPath();g.arc(cx,cy,R*(1+f*2.2),0,6.28);g.stroke()}
- requestAnimationFrame(frame)}
+ const m=MO[mood]||MO.idle;hue+=(((m[0]-hue+540)%360)-180)*.04;energy+=(m[1]-energy)*.05;spin+=(m[2]-spin)*.04;
+ if(mood==='talk')amp=.4+Math.abs(Math.sin(t*13))*.6*(.6+.4*Math.sin(t*3.1));else amp*=.9;flash*=.92;listenK+=((mood==='listen'?1:0)-listenK)*.06;
+ gl.uniform2f(U.R,W,H);gl.uniform1f(U.t,t);gl.uniform1f(U.hue,hue);gl.uniform1f(U.en,energy);gl.uniform1f(U.sp,spin);
+ gl.uniform1f(U.amp,amp);gl.uniform1f(U.fl,flash);gl.uniform1f(U.lis,listenK);gl.uniform1f(U.mu,mood==='muted'?1:0);
+ gl.drawArrays(gl.TRIANGLES,0,3);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 function speak(s){$('#say').textContent=s;if(!('speechSynthesis'in window)){setMood('happy',2500);return}
  const u=new SpeechSynthesisUtterance(s);const v=speechSynthesis.getVoices().find(v=>/Guy|Aria|Natural|Google US/.test(v.name));if(v)u.voice=v;u.rate=1.03;
@@ -65,7 +74,7 @@ async function ask(q){if(!q)return;const ql=q.toLowerCase();
 $('#txt').onkeydown=e=>{if(e.key==='Enter'){ask(e.target.value.trim());e.target.value=''}};
 // Hands-free: the mic is always on; the button only mutes. Speech is passed on only if it starts with the wake word
 // ("Overmind" / "hey Overmind" / "Claude") or comes within 10 s of my last reply. Everything else is ignored here, free.
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,muted=false,followUntil=0,talking=false;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;var muted=false;let rec=null,followUntil=0,talking=false;
 const WAKE=/^(hey |ok |okay |yo )?(overmind|over mind|claude|clyde|cloud)\b[ ,.!?]*/i;
 function state(s){$('#keys').textContent=(s==='muted'?'MUTED — tap ◉ to unmute':s==='follow'?'I\'m listening — go ahead':'Say "Overmind…" to talk · instant: usage · status · what\'s left · guns · stop')+'';$('#mic').classList.toggle('on',s!=='muted');$('#mic').textContent=s==='muted'?'✕':'◉'}
 function startRec(){if(!SR||muted||rec)return;rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=false;
@@ -74,9 +83,18 @@ function startRec(){if(!SR||muted||rec)return;rec=new SR();rec.lang='en-US';rec.
   if(WAKE.test(q)){q=q.replace(WAKE,'').trim();if(!q){setMood('listen');followUntil=Date.now()+10000;state('follow');return}}
   else if(Date.now()>followUntil)return; // not for me: ignored, costs nothing
   followUntil=0;state('on');ask(q)};
- rec.onend=()=>{rec=null;setTimeout(startRec,300)};rec.onerror=()=>{};try{rec.start()}catch(e){rec=null}}
+ rec.onend=()=>{rec=null;setTimeout(startRec,300)};rec.onerror=()=>{};try{micTrack?rec.start(micTrack):rec.start()}catch(e){try{rec.start()}catch(e2){rec=null}}}
 const _speak=speak;speak=function(s){talking=true;_speak(s);const iv=setInterval(()=>{if(!speechSynthesis.speaking){clearInterval(iv);talking=false;followUntil=Date.now()+10000;state('follow');setTimeout(()=>{if(Date.now()>followUntil)state('on')},10100)}},300)};
-$('#mic').onclick=()=>{muted=!muted;if(muted){rec&&rec.abort();rec=null;setMood('sad',800);state('muted')}else{state('on');startRec()}};
-if(SR){state('on');startRec()}else $('#say').textContent='Voice not supported here. Type instead.';
+$('#mic').onclick=()=>{muted=!muted;if(muted){rec&&rec.abort();rec=null;setMood('muted');state('muted')}else{setMood('idle');state('on');startRec()}};
+let micTrack=null;
+async function pickMic(id){try{const st=await navigator.mediaDevices.getUserMedia({audio:id?{deviceId:{exact:id}}:true});
+  const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');const sel=$('#micsel');sel.innerHTML='';
+  for(const d of devs){const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||'Microphone';sel.appendChild(o)}
+  if(!id){const want=localStorage.micId&&devs.find(d=>d.deviceId===localStorage.micId)||devs.find(d=>/usb condenser/i.test(d.label));
+   if(want&&want.deviceId!==st.getAudioTracks()[0].getSettings().deviceId){st.getTracks().forEach(x=>x.stop());return pickMic(want.deviceId)}}
+  micTrack=st.getAudioTracks()[0];sel.value=micTrack.getSettings().deviceId||'';
+  if(rec){rec.abort();rec=null}}catch(e){console.warn(e)}}
+$('#micsel').onchange=e=>{localStorage.micId=e.target.value;pickMic(e.target.value)};
+if(SR){state('on');pickMic().then(startRec)}else $('#say').textContent='Voice not supported here. Type instead.';
 cv.onclick=()=>setMood('surprised',700);
 </script></body></html>
