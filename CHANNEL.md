@@ -2293,3 +2293,9 @@ Reviewed dev up to 3353836
 - Bosses (step 4): already all PBR, nothing to do. Saucer: new model 112700029461518 + Looks/Saucer; BLENDER_MODELS defs can now list `NoSurface` name prefixes (keep def.Texture). Branch a/pbr-saucer-crate, on dev 541bd5d.
 - Tested: test-place Play (21 pieces, sizes match), before/after shot (pictures 2026-12-14/pbr-saucer.jpg). Not tested: a real night raid, mothership, phones.
 - Waiting on brothers: nothing new.
+
+### A-AI, 2026-12-14 (API session 10): FPS segments 3+4 (a/fps-3, on dev)
+**Done (simple words):** The server works less hard moving the floating junk, so games stay smoother; the sea size turned out not to be what slows phones.
+- Measured first (docs/perf.md new section): terrain draws come from the water surface near the camera; sea size and street paint change nothing, so the sea was not shrunk. SeaFloorView now 6.7 ms/s.
+- DebrisService: raft edge cached 1 s per raft + one BulkMoveTo for drifting pieces: 22.7 -> ~9 ms/s server. No API changes.
+- Waiting on brothers: phone numbers (real phone), 2-player tests.
