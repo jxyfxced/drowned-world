@@ -344,16 +344,19 @@ def page():
     usage = E(str(notes.get("usage", "?")))
     slept = E(str(notes.get("slept", "")))
     try:
-        sp = json.load(open(r"C:\drowned-world\api-spend.json", encoding="utf-8"))
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+        from apispend import money
+        m = money()   # read fresh on every refresh: finished runs + live estimate of running ones
     except Exception:
-        sp = {}
-    spent_v = float(sp.get("spent_total", 0.0)); left_v = max(0.0, float(sp.get("promo_left", 99.23 - spent_v)))
+        m = {"spent": 0.0, "left": 99.23, "running": 0.0}
+    spent_v, left_v, run_v = m["spent"], m["left"], m["running"]
     pct = max(0.0, min(100.0, left_v / 99.23 * 100))
     mcol = "#2ecc71" if left_v >= 40 else ("#f1c40f" if left_v >= 15 else "#e74c3c")
     api = (f'<div style="display:flex;align-items:center;gap:12px;font-weight:700;color:#e6edf3">API money'
            f'<div style="flex:1;max-width:520px;height:16px;background:#21262d;border-radius:8px;overflow:hidden">'
            f'<div style="width:{pct:.1f}%;height:100%;background:{mcol}"></div></div>'
-           f'<span style="color:{mcol}">${spent_v:.2f} spent · about ${left_v:.2f} left</span></div>'
+           f'<span style="color:{mcol}">${spent_v:.2f} spent · about ${left_v:.2f} left</span>'
+           + (f'<span style="font-weight:400;opacity:.7">(${run_v:.2f} of it is running now, live)</span>' if run_v else '') + '</div>'
            f'<div style="font-size:.8em;opacity:.6;margin-top:3px">promo ends Dec 18 2:18 AM · estimate, Console Billing has the real number</div>')
     uchk = E(str(notes.get("usage_checked", "")))
     pendh = "".join(f"<li>{E(l[:140])}</li>" for l in pend)

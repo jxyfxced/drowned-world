@@ -26,24 +26,58 @@
   @keyframes pulse { 50% { transform:scale(1.08); } }
   #opts { display:flex; gap:14px; color:var(--dim); font-size:14px; align-items:center; }
   #opts label { cursor:pointer; }
-  #opts button { padding:6px 10px; font-size:14px; }
+  #opts button, #opts select { padding:6px 10px; font-size:14px; }
+  #opts select, #micsel { min-width:150px; padding:6px 10px; font:inherit; font-size:14px; border:0; border-radius:10px; background:var(--panel); color:var(--text); max-width:190px; }
+  #level { width:120px; height:8px; background:#11131c; border-radius:4px; position:relative; overflow:hidden; }
+  #level i { position:absolute; left:0; top:0; bottom:0; background:#4cd964; width:0; }
+  #level b { position:absolute; top:0; bottom:0; width:2px; background:#fff; }
+  #money { color:var(--dim); font-size:14px; margin-top:4px; }
+  body.locked { --bg:#3a1418; }
+  #lockbar { display:none; width:min(760px,96vw); gap:8px; padding:6px 4px; align-items:center; }
+  body.locked #lockbar { display:flex; }
+  #lockbar span { flex:1; color:#ffb3b3; font-weight:700; }
+  #code, #setup input { font:inherit; padding:10px 12px; border-radius:12px; border:2px solid #ff5a5a; background:#1b1d2a; color:#fff; width:160px; }
+  #setup { display:none; position:fixed; inset:0; background:#000c; align-items:center; justify-content:center; z-index:5; }
+  #setup.on { display:flex; }
+  #setup > div { background:var(--panel); padding:22px; border-radius:16px; width:min(520px,94vw); text-align:center; }
+  #setup .line { font-size:24px; color:var(--yel); margin:14px 0; min-height:34px; }
+  #setup button { background:var(--yel); color:#222; font-weight:700; margin:6px; }
 </style>
 </head>
 <body>
 <div id="top">
   <canvas id="face" width="32" height="32" title="Tap to talk"></canvas>
-  <div id="mood">Tap the face or the mic and talk</div>
+  <div id="mood">Say "Claude" and talk, or type</div>
   <div id="opts">
     <label><input type="checkbox" id="speak" checked> Talk back</label>
-    <label><input type="checkbox" id="hands"> Hands-free</label>
     <button id="stop" title="Stop what Claude is doing">Stop</button>
     <button id="new" title="Forget this chat and start fresh">New chat</button>
-    <span id="spent"></span>
+    <button id="redo" title="Set up your voice and code again">Voice setup</button>
   </div>
+  <div id="opts" style="margin-top:6px">
+    <label><input type="checkbox" id="always" checked> Always listen for "Claude"</label>
+    <select id="micsel" title="Which mic"></select>
+    <div id="level" title="Mic level; the white line is how loud you must be"><i></i><b></b></div>
+    <select id="reach" title="How far away it hears you">
+      <option value="0">Hears me: close</option><option value="6" selected>Hears me: normal</option><option value="12">Hears me: far</option>
+    </select>
+  </div>
+  <div id="money"></div>
 </div>
+<div id="lockbar"><span>🔒 I don't know that voice. Code please.</span>
+  <input id="code" type="password" inputmode="numeric" placeholder="Code" autocomplete="off"><button id="codego">OK</button></div>
+<div id="setup"><div>
+  <h2 style="margin:0 0 6px">Hi! Let me learn your voice</h2>
+  <div id="sstep" style="color:var(--dim)">Pick your mic above, then choose a secret code. Anyone else needs it to talk to me.</div>
+  <div id="smic" style="display:flex;gap:10px;justify-content:center;align-items:center;margin:10px 0"></div>
+  <div id="scode"><input id="c1" type="password" placeholder="New code (4+)" autocomplete="off">
+    <input id="c0" type="password" placeholder="Old code" autocomplete="off" style="display:none"></div>
+  <div class="line" id="sline"></div>
+  <button id="sgo">Start</button><button id="scancel" style="background:#555;color:#fff">Later</button>
+</div></div>
 <div id="chat"></div>
 <div id="bar">
-  <button id="mic" title="Hold a thought, tap to talk">🎤</button>
+  <button id="mic" title="Tap and talk (no need to say Claude)">🎤</button>
   <input id="text" placeholder="Or type here and press Enter" autocomplete="off">
   <button id="send">Send</button>
 </div>
@@ -53,7 +87,7 @@ const cv = document.getElementById('face'), g = cv.getContext('2d');
 const N = 32, C = 15.5, R = 14.6;
 let mood = 'idle', moodSince = performance.now(), talkLevel = 0, blinkAt = performance.now() + 2500;
 const COL = { idle:'#ffd23f', listening:'#ffd23f', thinking:'#ffd23f', working:'#ffd23f',
-              talking:'#ffd23f', happy:'#ffdd55', oops:'#ffb347', sleepy:'#f2c94c' };
+              talking:'#ffd23f', happy:'#ffdd55', oops:'#ffb347', sleepy:'#f2c94c', locked:'#ff4b4b' };
 function px(x, y, c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); }
 function rect(x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
 function setMood(m, words) {
@@ -67,9 +101,9 @@ function draw(now) {
   // round body with a dark pixel outline and a light shine
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const d = Math.hypot(x + 0.5 - C - 0.5, y + 0.5 - C - 0.5 - bob);
-    if (d < R) px(x, y, d > R - 1.2 ? '#7a5a00' : (d > R - 3 && x + y > 34 ? '#e6b422' : COL[mood]));
+    if (d < R) px(x, y, d > R - 1.2 ? (mood === 'locked' ? '#6a0000' : '#7a5a00') : (d > R - 3 && x + y > 34 ? (mood === 'locked' ? '#d02a2a' : '#e6b422') : COL[mood]));
   }
-  rect(8, 7 + bob, 3, 1, '#fff4b0'); rect(7, 8 + bob, 1, 3, '#fff4b0');
+  const shine = mood === 'locked' ? '#ffb0b0' : '#fff4b0'; rect(8, 7 + bob, 3, 1, shine); rect(7, 8 + bob, 1, 3, shine);
   // eyes: look around while working, up while thinking, closed when blinking/sleepy
   let ex = 0, ey = 0;
   if (mood === 'working') ex = Math.round(Math.sin(now / 400) * 1.5);
@@ -82,6 +116,7 @@ function draw(now) {
     const x = cx + ex, y = 12 + ey + bob;
     if (mood === 'sleepy' || blink) rect(x - 1, y + 1, 4, 1, ink);
     else if (mood === 'happy') { rect(x - 1, y + 1, 1, 1, ink); rect(x, y, 2, 1, ink); rect(x + 2, y + 1, 1, 1, ink); }
+    else if (mood === 'locked') { rect(x - 1, y + 1, 3, 2, ink); px(cx === 11 ? x + 1 : x - 1, y - 1, ink); }
     else if (mood === 'oops') { px(x - 1, y, ink); px(x, y + 1, ink); px(x + 1, y + 2, ink); px(x + 1, y, ink); px(x - 1, y + 2, ink); }
     else {
       const big = mood === 'listening' ? 1 : 0;
@@ -111,6 +146,9 @@ function draw(now) {
     rect(14, my + 1, 4, 1, ink);
     // little sweat drop
     const dy = Math.floor((now / 150) % 6); rect(25, 8 + dy, 1, 2, '#7fd3ff');
+  } else if (mood === 'locked') {
+    rect(13, my + 1, 6, 1, ink);
+    rect(24, 3, 4, 1, '#ffffff'); rect(24, 3, 1, 3, '#ffffff'); rect(27, 3, 1, 3, '#ffffff'); rect(23, 6, 6, 5, '#ffd23f'); px(25, 8, ink); px(26, 8, ink);
   } else if (mood === 'sleepy') {
     rect(14, my + 1, 4, 1, ink);
     if (Math.floor(now / 700) % 2) { rect(24, 4, 3, 1, '#fff'); px(25, 5, '#fff'); rect(24, 6, 3, 1, '#fff'); }
@@ -125,91 +163,369 @@ requestAnimationFrame(draw);
 
 // ---------- chat ----------
 const chat = document.getElementById('chat'), input = document.getElementById('text');
+const $ = id => document.getElementById(id);
+const IDLE_WORDS = 'Say "Claude" and talk, or type';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 function add(cls, text) {
   const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text;
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
 }
-let busy = false, seen = 0;
+let busy = false, seen = 0, locked = false, pending = null, setupOpen = false, setupAsked = false;
 async function post(path, body) {
   const r = await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {}) });
-  return r.json().catch(() => ({}));
+  const j = await r.json().catch(() => ({})); j.status = r.status; return j;
 }
-async function send(text) {
-  text = (text || '').trim(); if (!text) return;
-  if (busy) { add('sys', 'Still working on the last one. Press Stop first.'); return; }
+async function send(text, who) {
+  text = (text || '').trim(); if (!text) return false;
+  if (busy) { add('sys', 'Still working on the last one. Say "Claude, stop" or press Stop.'); return false; }
   speechSynthesis.cancel();
-  const r = await post('/send', { text });
-  if (r.error) { add('sys', r.error === 'busy' ? 'Still busy.' : r.error); return; }
+  const r = await post('/send', { text, who: who || 'typed' });
+  if (r.status === 423) { lock(text, who || 'typed'); return false; }
+  if (r.error) { add('sys', r.error === 'busy' ? 'Still busy.' : r.error); return false; }
+  if (locked) { locked = false; pending = null; document.body.classList.remove('locked'); }
   busy = true; setMood('thinking', 'Thinking...');
+  return true;
 }
+function lock(text, who) {
+  locked = true; pending = { text, who };
+  document.body.classList.add('locked');
+  setMood('locked', 'Who is that? I need the code.');
+  add('sys', '🔒 "' + text.slice(0, 80) + '" needs the code first.');
+  sayShort("I don't know that voice. I need the code.");
+  $('code').focus();
+}
+function unlockUI() { locked = false; document.body.classList.remove('locked'); setMood('idle', IDLE_WORDS); }
+$('codego').onclick = async () => {
+  const r = await post('/unlock', { code: $('code').value }); $('code').value = '';
+  if (r.ok) { unlockUI(); add('sys', 'Code OK.'); if (pending) { const p = pending; pending = null; send(p.text, p.who); } }
+  else if (r.status === 429) add('sys', 'Too many wrong codes. Wait ' + r.secs + ' seconds.');
+  else { add('sys', 'Wrong code.'); setMood('locked', 'Wrong code'); }
+};
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('codego').onclick(); });
 input.addEventListener('keydown', e => { if (e.key === 'Enter') { send(input.value); input.value = ''; } });
-document.getElementById('send').onclick = () => { send(input.value); input.value = ''; };
-document.getElementById('stop').onclick = () => { post('/stop'); speechSynthesis.cancel(); };
-document.getElementById('new').onclick = async () => { const r = await post('/new'); if (r.error) add('sys', 'Wait until it finishes, or press Stop.'); };
+$('send').onclick = () => { send(input.value); input.value = ''; };
+$('stop').onclick = () => { post('/stop'); speechSynthesis.cancel(); };
+$('new').onclick = async () => { const r = await post('/new'); if (r.error) add('sys', 'Wait until it finishes, or press Stop.'); };
 
 async function poll() {
   try {
     const r = await (await fetch('/events?since=' + seen)).json();
     for (const ev of r.events) {
       seen = ev.n + 1;
-      if (ev.kind === 'you') add('you', ev.text);
+      if (ev.kind === 'you') add('you', (ev.guest ? '(guest) ' : '') + ev.text);
       else if (ev.kind === 'tool') setMood('working', ev.text);
       else if (ev.kind === 'note') setMood('thinking', ev.text);
       else if (ev.kind === 'reply') { add('cl', ev.text); say(ev.text); }
       else if (ev.kind === 'error') { add('sys', ev.text); setMood('oops', 'Uh oh'); }
       else if (ev.kind === 'stopped') { add('sys', 'Stopped.'); setMood('idle', 'Stopped'); }
-      else if (ev.kind === 'new') { chat.innerHTML = ''; add('sys', 'New chat.'); setMood('happy', 'Fresh start!'); setTimeout(() => setMood('idle', ''), 1500); }
+      else if (ev.kind === 'new') { chat.innerHTML = ''; add('sys', 'New chat.'); setMood('happy', 'Fresh start!'); setTimeout(() => setMood('idle', IDLE_WORDS), 1500); }
     }
     busy = r.busy;
-    if (r.spent) document.getElementById('spent').textContent = '$' + r.spent.toFixed(2) + ' this session';
+    const m = r.money;
+    if (m) $('money').textContent = 'API money: $' + m.spent.toFixed(2) + ' spent · about $' + m.left.toFixed(2) + ' left'
+      + (m.running ? ' · counting live' : '') + (r.spent ? ' · this page $' + r.spent.toFixed(2) : '');
+    if (!r.setup && !setupAsked && !setupOpen) { setupAsked = true; openSetup(false); }
+    if (locked && r.unlocked) unlockUI();
   } catch (e) { setMood('oops', 'Lost the server. Is talk.py running?'); }
   setTimeout(poll, 700);
 }
 poll();
 
 // ---------- voice out ----------
-function say(text) {
-  const done = () => { setMood('happy', 'Done!'); setTimeout(() => { if (mood === 'happy') setMood('idle', 'Tap the face or the mic and talk'); if (hands.checked) listen(); }, 1600); };
-  if (!document.getElementById('speak').checked || !('speechSynthesis' in window)) return done();
-  const u = new SpeechSynthesisUtterance(text.replace(/[`*_#>]/g, '').slice(0, 1200));
-  const v = speechSynthesis.getVoices().find(v => /en(-|_)US/i.test(v.lang) && /natural|aria|jenny|google/i.test(v.name))
-         || speechSynthesis.getVoices().find(v => /^en/i.test(v.lang));
+let speaking = false;
+function pickVoice(u) {
+  const vs = speechSynthesis.getVoices();
+  const v = vs.find(v => /en(-|_)US/i.test(v.lang) && /natural|aria|jenny|google/i.test(v.name)) || vs.find(v => /^en/i.test(v.lang));
   if (v) u.voice = v;
   u.rate = 1.05;
+}
+function sayShort(text) {
+  if (!$('speak').checked || !('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(text); pickVoice(u);
+  speaking = true; stopRec();
+  u.onend = u.onerror = () => { speaking = false; ensureRec(); };
+  speechSynthesis.speak(u);
+}
+function say(text) {
+  const done = () => {
+    speaking = false;
+    setMood('happy', 'Done!');
+    setTimeout(() => { if (mood === 'happy') setMood('idle', IDLE_WORDS); ensureRec(); }, 1600);
+  };
+  if (!$('speak').checked || !('speechSynthesis' in window)) return done();
+  const u = new SpeechSynthesisUtterance(text.replace(/[`*_#>]/g, '').slice(0, 1200)); pickVoice(u);
+  speaking = true; stopRec();   // don't let it hear itself
   u.onstart = () => setMood('talking', '');
   u.onboundary = () => { talkLevel = 2 + Math.random() * 1.5; };
   u.onend = done; u.onerror = done;
-  // some voices never fire boundary events: keep the mouth moving anyway
   const flap = setInterval(() => { if (mood !== 'talking') return clearInterval(flap); talkLevel = Math.max(talkLevel, Math.random() * 3); }, 140);
   speechSynthesis.speak(u);
 }
 speechSynthesis.onvoiceschanged = () => {};
 
-// ---------- voice in ----------
-const hands = document.getElementById('hands'), mic = document.getElementById('mic');
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null;
-function listen() {
-  if (!SR) { add('sys', 'Voice needs Chrome or Edge. You can still type.'); return; }
-  if (rec || busy) return;
-  speechSynthesis.cancel();
-  rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = false;
-  let final = '';
-  rec.onstart = () => { mic.classList.add('on'); setMood('listening', 'Listening...'); };
-  rec.onresult = e => {
-    let interim = '';
-    for (const r of e.results) (r.isFinal ? (final = r[0].transcript) : (interim += r[0].transcript));
-    setMood('listening', final || interim);
-  };
-  rec.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') add('sys', 'Mic: ' + e.error); };
-  rec.onend = () => {
-    mic.classList.remove('on'); rec = null;
-    if (final.trim()) send(final); else if (mood === 'listening') setMood('idle', 'Tap the face or the mic and talk');
-  };
-  rec.start();
+// ---------- the mic (USB condenser), loudness gate, voice print ----------
+// Every ~43 ms of mic sound becomes a frame: loudness, the shape of the sound (20 bands) and the pitch.
+// Only frames louder than the gate count, so far-away voices and the TV are ignored.
+const FN = 2048, BANDS = 20, MAX_SAMPLES = 30;
+let ac = null, stream = null, src = null, node = null, workletReady = false, frames = [];
+let gate = { base: -45, noise: -70 }, gateDb = -45;
+const micSel = $('micsel'), reach = $('reach'), always = $('always'), mic = $('mic');
+reach.value = localStorage.reach || '6'; always.checked = localStorage.always !== '0';
+function applyGate() { gateDb = Math.max(gate.noise + 4, gate.base - Number(reach.value)); $('level').querySelector('b').style.left = ((gateDb + 80) / 70 * 100) + '%'; }
+reach.onchange = () => { localStorage.reach = reach.value; applyGate(); };
+always.onchange = () => { localStorage.always = always.checked ? '1' : '0'; if (always.checked) ensureRec(); else stopRec(); };
+
+// FFT tables
+const win = new Float32Array(FN), rev = new Uint32Array(FN);
+for (let i = 0; i < FN; i++) { win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (FN - 1)); let r = 0; for (let b = 1, k = i; b < FN; b <<= 1, k >>= 1) r = (r << 1) | (k & 1); rev[i] = r; }
+function power(buf) {
+  const re = new Float32Array(FN), im = new Float32Array(FN);
+  for (let i = 0; i < FN; i++) re[rev[i]] = buf[i] * win[i];
+  for (let size = 2; size <= FN; size <<= 1) {
+    const h = size >> 1, step = -2 * Math.PI / size;
+    for (let s = 0; s < FN; s += size) for (let k = 0; k < h; k++) {
+      const c = Math.cos(step * k), sn = Math.sin(step * k), a = s + k, b = a + h;
+      const tr = re[b] * c - im[b] * sn, ti = re[b] * sn + im[b] * c;
+      re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+    }
+  }
+  const p = new Float32Array(FN / 2); for (let i = 0; i < FN / 2; i++) p[i] = re[i] * re[i] + im[i] * im[i];
+  return p;
 }
-mic.onclick = cv.onclick = () => rec ? rec.stop() : listen();
-document.addEventListener('keydown', e => { if (e.code === 'Space' && document.activeElement !== input) { e.preventDefault(); mic.onclick(); } });
+function bands(buf, sr) {
+  const p = power(buf), out = [];
+  for (let b = 0; b < BANDS; b++) {
+    const f0 = 100 * Math.pow(60, b / BANDS), f1 = 100 * Math.pow(60, (b + 1) / BANDS);
+    let s = 1e-10; for (let i = Math.floor(f0 * FN / sr); i <= Math.min(FN / 2 - 1, Math.ceil(f1 * FN / sr)); i++) s += p[i];
+    out.push(10 * Math.log10(s));
+  }
+  const m = out.reduce((a, b) => a + b, 0) / BANDS;
+  return out.map(x => x - m);   // shape only, not loudness
+}
+function pitchOf(buf, sr) {
+  const x = []; for (let i = 0; i < FN; i += 2) x.push(buf[i]);   // half rate is plenty for a voice
+  const r2 = sr / 2, n = x.length; let r0 = 0; for (const v of x) r0 += v * v;
+  if (r0 <= 0) return 0;
+  let best = 0, lag = 0;
+  for (let L = Math.floor(r2 / 400); L <= Math.ceil(r2 / 70); L++) { let s = 0; for (let i = 0; i + L < n; i++) s += x[i] * x[i + L]; if (s > best) { best = s; lag = L; } }
+  return lag && best / r0 > 0.45 ? Math.log2(r2 / lag) : 0;   // octaves (log2 Hz)
+}
+function onFrame(buf) {
+  let e = 0; for (let i = 0; i < FN; i++) e += buf[i] * buf[i];
+  const db = 10 * Math.log10(e / FN + 1e-12), now = performance.now(), voiced = db > gateDb;
+  frames.push({ t: now, db, voiced, shape: voiced ? bands(buf, ac.sampleRate) : null, pitch: voiced ? pitchOf(buf, ac.sampleRate) : 0 });
+  while (frames.length && frames[0].t < now - 20000) frames.shift();
+  const lv = $('level').querySelector('i'); lv.style.width = Math.max(0, Math.min(100, (db + 80) / 70 * 100)) + '%'; lv.style.background = voiced ? '#4cd964' : '#5a6078';
+}
+const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
+function utter(t0, t1) {
+  const v = frames.filter(f => f.t >= t0 && f.t <= t1 && f.voiced);
+  if (v.length < 6) return null;
+  const s = new Array(BANDS).fill(0); for (const f of v) f.shape.forEach((x, i) => s[i] += x / v.length);
+  const ps = v.map(f => f.pitch).filter(p => p > 0);
+  return { s: s.map(x => Math.round(x * 100) / 100), p: ps.length >= 5 ? median(ps) : 0, n: v.length, db: median(v.map(f => f.db)) };
+}
+
+async function startMic() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  const cons = { echoCancellation: true, noiseSuppression: true, autoGainControl: false };
+  if (localStorage.micId) cons.deviceId = { exact: localStorage.micId };
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: cons }); }
+  catch (e) {
+    if (localStorage.micId) { localStorage.removeItem('micId'); return startMic(); }
+    add('sys', 'I cannot use the mic (' + e.name + '). Allow the mic for this page, then reload.'); return;
+  }
+  await fillMics();
+  try {
+  if (!ac) ac = new AudioContext();
+  if (!workletReady) {
+    const code = "class F extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(" + FN + ");this.n=0}process(i){const c=i[0]&&i[0][0];if(c){for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===" + FN + "){this.port.postMessage(this.b.slice(0));this.n=0}}}return true}}registerProcessor('frames',F)";
+    await ac.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+    workletReady = true;
+    node = new AudioWorkletNode(ac, 'frames');
+    node.port.onmessage = e => onFrame(e.data);
+    const mute = ac.createGain(); mute.gain.value = 0; node.connect(mute).connect(ac.destination);
+  }
+  if (src) src.disconnect();
+  src = ac.createMediaStreamSource(stream); src.connect(node);
+  } catch (e) { add('sys', 'Mic sound check failed: ' + e.message); }
+  if (rec) rec.abort();   // restart listening on the new mic
+  ensureRec();
+}
+async function fillMics() {
+  const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+  const cur = stream && stream.getAudioTracks()[0].getSettings().deviceId;
+  micSel.innerHTML = '';
+  for (const d of devs) { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || 'Mic'; o.selected = d.deviceId === cur; micSel.appendChild(o); }
+  if (!localStorage.micId) {   // first time: pick the USB condenser mic by itself
+    const usb = devs.find(d => !['default', 'communications'].includes(d.deviceId) && /usb|condenser|fifine|yeti|blue|hyperx|rode|maono|at2020|samson|tonor|razer|elgato|shure/i.test(d.label));
+    if (usb && usb.deviceId !== cur) { localStorage.micId = usb.deviceId; add('sys', 'Using the mic: ' + usb.label); setTimeout(startMic, 0); }
+    else if (cur) localStorage.micId = cur;
+  }
+}
+micSel.onchange = () => { localStorage.micId = micSel.value; startMic(); };
+const wake = () => { if (ac && ac.state === 'suspended') ac.resume(); };
+document.addEventListener('click', wake); document.addEventListener('keydown', wake);
+
+// voice print: the boss's samples (the first ones from set-up stay; newer ones follow his voice)
+let vp = { samples: [], fixed: 0, ready: false };
+function buildPrint(p) {
+  vp = { samples: p.samples, fixed: p.fixed || 0, ready: p.samples.length >= 3 };
+  if (!vp.ready) return;
+  const st = list => {
+    const mu = new Array(BANDS).fill(0), sd = new Array(BANDS).fill(0);
+    for (const x of list) x.s.forEach((v, i) => mu[i] += v / list.length);
+    for (const x of list) x.s.forEach((v, i) => sd[i] += (v - mu[i]) ** 2 / list.length);
+    const ps = list.map(x => x.p).filter(p => p > 0), pmu = ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 0;
+    const psd = ps.length ? Math.sqrt(ps.reduce((a, b) => a + (b - pmu) ** 2, 0) / ps.length) : 0;
+    return { mu, sd: sd.map(v => Math.max(1.5, Math.sqrt(v))), pmu, psd: Math.max(0.08, psd) };
+  };
+  const sc = (x, s) => x.s.reduce((a, v, i) => a + ((v - s.mu[i]) / s.sd[i]) ** 2, 0) / BANDS + (x.p && s.pmu ? ((x.p - s.pmu) / s.psd) ** 2 : 0);
+  // how far his own lines are from the rest of his lines sets how strict the check is
+  const loo = vp.samples.map((x, i) => sc(x, st(vp.samples.filter((_, j) => j !== i))));
+  vp.stats = st(vp.samples); vp.score = x => sc(x, vp.stats);
+  vp.thr = Math.max(3, 1.8 * Math.max(...loo));
+}
+async function learn(v) {
+  const s = vp.samples.slice(); s.push(v);
+  if (s.length > MAX_SAMPLES) s.splice(vp.fixed, 1);
+  buildPrint({ samples: s, fixed: vp.fixed });
+  post('/learn', { print: { samples: s, fixed: vp.fixed } });
+}
+
+// ---------- voice in: say "Claude" first ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const WAKE = /^\s*(?:(?:hey|hi|ok|okay|yo)[\s,]+)?(?:claude|claud|clawed|clod|cloud|clyde|klaud)\b[\s,.!?:-]*/i;
+let rec = null, armedUntil = 0, winStart = 0, lastFinalT = 0, recFails = 0;
+function wantRec() { return SR && !speaking && !setupOpen && (always.checked || performance.now() < armedUntil); }
+function stopRec() { if (rec) { const r = rec; rec = null; r.onend = null; r.abort(); } }
+function ensureRec() {
+  if (rec || !wantRec()) return;
+  const r = rec = new SR(); r.lang = 'en-US'; r.continuous = true; r.interimResults = true;
+  r.onresult = e => {
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const txt = e.results[i][0].transcript.trim();
+      if (e.results[i].isFinal) heard(txt);
+      else if (WAKE.test(txt) || performance.now() < armedUntil) setMood('listening', txt);
+    }
+    recFails = 0;
+  };
+  r.onerror = e => {
+    if (e.error === 'not-allowed') { always.checked = false; add('sys', 'Voice is blocked. Allow the mic for this page.'); }
+    else if (!['no-speech', 'aborted'].includes(e.error)) recFails++;
+  };
+  r.onend = () => { if (rec === r) rec = null; setTimeout(ensureRec, recFails > 4 ? 10000 : 300); };
+  // listen on the chosen mic when the browser allows it; else it uses the Windows default mic
+  const track = stream && stream.getAudioTracks()[0];
+  try { track ? r.start(track) : r.start(); } catch (e) { try { r.start(); } catch (e2) { rec = null; } }
+}
+function arm(ms) {
+  const now = performance.now(); armedUntil = now + ms; winStart = now;
+  mic.classList.add('on'); setMood('listening', 'Listening...');
+  if (!stream) startMic(); else ensureRec();
+}
+setInterval(() => {
+  if (armedUntil && performance.now() > armedUntil) {
+    armedUntil = 0; mic.classList.remove('on');
+    if (mood === 'listening') setMood('idle', IDLE_WORDS);
+    if (!always.checked) stopRec();
+  }
+}, 400);
+function heard(txt) {
+  const now = performance.now(), armed = now < armedUntil;
+  const from = armed ? winStart : Math.max(lastFinalT, now - 12000);
+  lastFinalT = now;
+  const m = txt.match(WAKE);
+  let cmd;
+  if (m) cmd = txt.slice(m[0].length).trim();
+  else if (armed) cmd = txt;
+  else return;                       // not for me: no "Claude" first
+  if (!cmd) { armedUntil = now + 8000; winStart = from; mic.classList.add('on'); setMood('listening', 'Yes?'); return; }
+  armedUntil = 0; mic.classList.remove('on');
+  command(cmd, from, now);
+}
+async function command(cmd, from, to) {
+  if (/^(stop|cancel|never ?mind)\b/i.test(cmd) && busy) { post('/stop'); speechSynthesis.cancel(); return; }
+  const v = utter(from - 500, to);
+  if (!v) { setMood('idle', 'Too far or too quiet. Come closer.'); return; }   // not so sensitive
+  if (!vp.ready) { send(cmd, 'typed'); return; }
+  if (v.n < 14) { setMood('idle', 'Say a bit more, so I know it is you.'); return; }
+  const sc = vp.score(v), boss = sc < vp.thr;
+  console.log('voice check', { score: sc.toFixed(2), limit: vp.thr.toFixed(2), boss });
+  const ok = await send(cmd, boss ? 'boss' : 'other');
+  if (ok && boss && sc < vp.thr * 0.6) learn(v);   // clearly him: remember this one too
+}
+mic.onclick = cv.onclick = () => { wake(); if (performance.now() < armedUntil) { armedUntil = 1; } else arm(10000); };
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !['text', 'code', 'c1', 'c0'].includes(document.activeElement.id)) { e.preventDefault(); mic.onclick(); } });
+
+// ---------- first-time set-up: code + 5 lines in his voice ----------
+const LINES = ['Claude, what are we building today?', 'Claude, show me the newest picture.', 'Claude, how much money is left?',
+               'Claude, fix the bug on the raft.', 'Claude, good job, take a break.'];
+function openSetup(redo) {
+  setupOpen = true; stopRec(); $('setup').classList.add('on');
+  micHome = micSel.parentNode; $('smic').append(micSel, $('level'));
+  $('c0').style.display = redo ? '' : 'none'; $('scode').style.display = ''; $('sline').textContent = '';
+  $('sstep').textContent = 'Pick your mic (the USB one), then choose a secret code. Anyone who is not you needs it to talk to me.';
+  $('sgo').disabled = false; $('sgo').textContent = 'Start';
+}
+let micHome = null;
+function closeSetup() { if (micHome) micHome.insertBefore($('level'), reach) && micHome.insertBefore(micSel, $('level')); setupOpen = false; $('setup').classList.remove('on'); setMood('idle', IDLE_WORDS); ensureRec(); }
+$('scancel').onclick = closeSetup;
+$('redo').onclick = () => openSetup(true);
+async function waitSpeech(maxMs) {   // until he spoke and then went quiet for a second
+  const t0 = performance.now(); let heardAt = 0;
+  while (performance.now() - t0 < maxMs) {
+    await sleep(100);
+    const last = frames[frames.length - 1];
+    if (last && last.voiced) heardAt = last.t;
+    if (heardAt && performance.now() - heardAt > 1000) break;
+  }
+}
+$('sgo').onclick = async () => {
+  const code = $('c1').value.trim();
+  if (code.length < 4) { $('sstep').textContent = 'The code needs 4 or more letters or numbers.'; return; }
+  wake(); if (!stream) await startMic();
+  if (!stream) { $('sstep').textContent = 'I need the mic first.'; return; }
+  $('sgo').disabled = true; $('scode').style.display = 'none';
+  $('sstep').textContent = 'Stay quiet for 2 seconds...'; $('sline').textContent = '🤫';
+  await sleep(2000);
+  const noise = median(frames.filter(f => f.t > performance.now() - 1800).map(f => f.db));
+  const keep = gate; gate = { base: noise + 8, noise: noise - 4 }; gateDb = noise + 8;
+  const samples = [];
+  for (let i = 0, tries = 0; i < LINES.length; i++) {
+    $('sline').textContent = '"' + LINES[i] + '"';
+    $('sstep').textContent = 'Say this out loud, like you talk to me (' + (i + 1) + ' of ' + LINES.length + ')';
+    const t0 = performance.now(); await waitSpeech(7000);
+    const v = utter(t0, performance.now());
+    if (!v || v.n < 20) {
+      if (++tries > 3) { gate = keep; applyGate(); $('sstep').textContent = 'I could not hear you well. Check the mic and try again.'; $('sgo').disabled = false; $('scode').style.display = ''; return; }
+      $('sstep').textContent = 'I could not hear that well. Once more, a bit louder.'; i--; await sleep(1200); continue;
+    }
+    tries = 0; samples.push(v);
+  }
+  const voice = median(samples.map(s => s.db));
+  const g = { base: Math.max(noise + 8, voice - 12), noise };
+  const r = await post('/setup', { code, old: $('c0').value, print: { samples, fixed: samples.length }, gate: g });
+  if (!r.ok) { gate = keep; applyGate(); $('sstep').textContent = r.error === 'old code wrong' ? 'The old code is wrong.' : 'Could not save: ' + (r.error || r.status); $('sgo').disabled = false; $('scode').style.display = ''; return; }
+  gate = g; applyGate(); buildPrint({ samples, fixed: samples.length });
+  $('c1').value = $('c0').value = '';
+  $('sline').textContent = '😊'; $('sstep').textContent = 'Got it! Now say "Claude" and talk.';
+  setMood('happy', 'I know your voice now!');
+  await sleep(1800); closeSetup();
+};
+
+// ---------- start ----------
+(async () => {
+  setMood('idle', IDLE_WORDS);
+  try {
+    const v = await (await fetch('/voice')).json();
+    if (v.print && v.print.samples) buildPrint(v.print);
+    if (v.gate) gate = v.gate;
+  } catch (e) {}
+  applyGate();
+  if (!SR) add('sys', 'Voice needs Chrome or Edge. You can still type.');
+  startMic();
+})();
 </script>
 </body>
 </html>
