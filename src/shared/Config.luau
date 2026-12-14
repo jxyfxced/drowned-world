@@ -1383,6 +1383,14 @@ local Config = {
 		},
 		IdleTalkMin = 25,
 		IdleTalkMax = 50,
+		-- On your raft (a/npc-voices, boss 2026-12-13 "less repetitive npc voices"): saved helpers chat much less, only
+		-- when a player is within CrewTalkNear studs, from CrewIdleLines + their own Line (shuffle bag: LinePicker).
+		CrewIdleLines = { "Nice raft, kids!", "I'll keep working!", "We make a good crew.", "Keep that fire going!", "One day closer to the boats!" },
+		CrewTalkMin = 80,
+		CrewTalkMax = 160,
+		CrewTalkNear = 40,
+		-- Captain Lou after a sale (a bubble): a different one each time (LinePicker)
+		BuyLines = { "Pleasure doing business, kid!", "Good pick!", "Use it well, kid.", "Come back soon!", "Fair trade!" },
 		-- Helpers (brother A 2026-12-09: "make Hank not the only type of person ... everyone knows their closest
 		-- 'Hank', don't make them all Hank"). Random people at random places (PerRaft above), never two of the same in
 		-- one sea. Same job everywhere (gift torches, tips, shop); own name, look, sign, lines.
@@ -2184,7 +2192,7 @@ local Config = {
 		DizzySeconds = 2.4, -- the dizzy wobble-and-sit when beaten, then it sits this long more:
 		DizzySitSeconds = 0.8,
 		TauntChance = 0.08, -- per second while Idle and standing still (about one taunt every 12 s)
-		TurnBackLines = { "Huh? Where am I?", "Thanks, kid...", "I feel better!", "Is it over?" },
+		TurnBackLines = { "Huh? Where am I?", "Thanks, kid...", "I feel better!", "Is it over?", "My head... what happened?", "I'm me again!", "Whoa. Thank you!" },
 		Lines = {
 			Soggy = { Body = "Person", Anims = { Attack = "Swipe" }, Stages = {
 				{ Title = "Soggy", Health = 40, Speed = 7, Damage = 6, Scale = 1, Coral = 0, Look = "Soggy1", Weapon = "Oar", Anims = { Attack = "Swing" } },
@@ -2530,6 +2538,7 @@ local Config = {
 	-- boat toots once (AUDIO_SFX.Horn) and Lou waves; while you stay within TurnRange he turns to face you.
 	TRADER_LIFE = {
 		HelloRange = 45, -- studs from Lou: he notices you
+		HornAgain = 0.2, -- after the first hello of the run: chance the horn toots again (he still waves; a/npc-voices)
 		LeaveRange = 60, -- studs: you have left (next time you come back he says hello again)
 		Cooldown = 90, -- seconds before the same boat says hello to you again
 		TurnRange = 35, -- studs: Lou turns to face you
@@ -3495,6 +3504,12 @@ local Config = {
 			{ Name = "Tony", Look = "Townie1", Voice = "Talk_Tony", Place = "SuperMart", Kind = "Warner", Warns = "Raiders" },
 		},
 		LootIcon = "💰",
+		-- Less repeating (a/npc-voices): a talker who has told you all their Lines says a short "I know you" line after
+		-- that; a trader asks once a day, then AgainLines; thanks / no come from a bag (LinePicker, never twice in a row).
+		KnownLines = { "tk_known_1", "tk_known_2", "tk_known_3", "tk_known_4" },
+		AgainLines = { "tr_again_1", "tr_again_2" },
+		ThanksLines = { "tr_thanks_mom", "tr_thanks_2", "tr_thanks_3" },
+		NoLines = { "tr_no", "tr_no_2" },
 		Lines = {
 			gt_told_q = { Cast = "Helper", Say = "Where you headed, kid?", Text = "Where you headed, kid?" },
 			gt_told_you = { Cast = "Player", Say = "East. My mom's waiting.", Text = "East. My mom's waiting." },
@@ -3527,6 +3542,15 @@ local Config = {
 			tr_marcus_night = { Cast = "Talk_Marcus", Say = "Tonight's gonna be bad. Light your fire early.", Text = "Tonight's gonna be bad. Fire early." },
 			tr_no = { Cast = "Trader", Say = "Come back when you got somethin'.", Text = "Come back when you got somethin'." },
 			tr_thanks_mom = { Cast = "Trader", Say = "Go get your mama, kid.", Text = "Go get your mama, kid." },
+			tr_thanks_2 = { Cast = "Trader", Say = "Thanks, kid. You be safe.", Text = "Thanks, kid. Be safe." },
+			tr_thanks_3 = { Cast = "Trader", Say = "Come see me tomorrow, kid.", Text = "Come see me tomorrow." },
+			tr_no_2 = { Cast = "Trader", Say = "Nothin' to trade? Maybe tomorrow.", Text = "Nothin' to trade? Maybe tomorrow." },
+			tr_again_1 = { Cast = "Trader", Say = "Back again? Got it for me?", Text = "Back again? Got it?" },
+			tr_again_2 = { Cast = "Trader", Say = "Still lookin' to trade, kid?", Text = "Still lookin' to trade?" },
+			tk_known_1 = { Cast = "Trader", Say = "Hey again, kid.", Text = "Hey again, kid." },
+			tk_known_2 = { Cast = "Trader", Say = "Stay safe out there.", Text = "Stay safe out there." },
+			tk_known_3 = { Cast = "Trader", Say = "Good to see you, kid.", Text = "Good to see you, kid." },
+			tk_known_4 = { Cast = "Trader", Say = "Still here. Still waitin'.", Text = "Still here. Still waitin'." },
 			wn_deb_storm = { Cast = "Talk_Deb", Say = "Sky's goin' green. Storm tonight. Tie everything down.", Text = "Storm tonight. Tie everything down." },
 			wn_deb_calm = { Cast = "Talk_Deb", Say = "Quiet night tonight. Get some sleep, kid.", Text = "Quiet night tonight. Get some sleep." },
 			wn_tony_raid = { Cast = "Talk_Tony", Say = "Saw boats with their lights out past the pier. Watch your stuff tonight.", Text = "Boats with lights out. Watch your stuff." },
@@ -4258,6 +4282,12 @@ local Config = {
 	},
 	VOICE_COMPRESSOR = { Threshold = -20, Ratio = 4, Attack = 0.005, Release = 0.15, MakeupGain = 6 },
 	VOICE_DUCK = { Music = -8, Story = -6, Ambience = -5, Sfx = -3 }, -- dB dip per sound group while a line plays
+	-- Spoken bubbles (VoiceBubbles.client; a/npc-voices, boss 2026-12-13 "less repetitive npc voices - especially if
+	-- you interacted with them already"). The bubble always shows; only the voice is held back:
+	-- NpcGap = seconds between two spoken bubbles of one person; LineGap = seconds before the same voice says the same
+	-- words again; AfterHeard = chance a small-talk bubble is still spoken once you have heard that person (or talked,
+	-- traded, been helped by them); 0 = only the first time.
+	VOICE_LINES = { NpcGap = 25, LineGap = 300, AfterHeard = 0.3 },
 	VOICE_3D = { Full = 12, Half = 60, Range = 100 }, -- studs: full volume, half volume, silent (people and helpers)
 	-- Roblox limits text-to-speech: about 1 + 6 x players requests a minute for the whole game, 4 a second per player.
 	-- Repeated lines stay loaded (no new request). Story lines always try; bosses need room in the budget; small talk
