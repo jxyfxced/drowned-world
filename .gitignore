@@ -13,3 +13,5 @@ test.rbxlx
 docs/research/*.png
 test-cut*.rbxlx
 __pycache__/
+tools/face/inbox.jsonl
+tools/face/outbox.jsonl

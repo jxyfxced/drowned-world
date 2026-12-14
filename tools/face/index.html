@@ -72,7 +72,14 @@ function reply(q){q=q.toLowerCase();
  if(/wow|what|really|no way/.test(q)){setMood('surprised');return'Whoa, really?'}
  if(/game|gun|boss|build/.test(q))return'The builders are on it. Check the camera dashboard!';
  return'I heard: '+q+'. My brain is not plugged in yet.'}
-function ask(q){if(!q)return;$('#say').textContent='“'+q+'”';setMood('think');setTimeout(()=>speak(reply(q)),900)}
+// Real replies: the question goes to the Claude session through the local server; the stub answers only if nobody replies in 4 min.
+async function ask(q){if(!q)return;$('#say').textContent='“'+q+'” …thinking';setMood('think');
+ try{const r=await fetch('/ask',{method:'POST',body:JSON.stringify({text:q})}).then(r=>r.json());
+  const end=Date.now()+240000;
+  while(Date.now()<end){await new Promise(z=>setTimeout(z,2500));setMood('think');
+   const a=await fetch('/reply?id='+r.id).then(r=>r.json());if(a.text){speak(a.text);return}}
+  speak('No answer yet. Claude may be busy or out of usage. '+reply(q));
+ }catch(e){speak(reply(q))}}
 $('#txt').onkeydown=e=>{if(e.key==='Enter'){ask(e.target.value.trim());e.target.value=''}};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 $('#mic').onclick=()=>{if(!SR){$('#say').textContent='Voice not supported here. Type instead.';return}
