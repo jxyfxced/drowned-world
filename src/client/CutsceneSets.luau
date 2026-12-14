@@ -12,6 +12,7 @@ local AssetService = game:GetService("AssetService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local TownWide = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TownWide"))
 local TreeLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeLook"))
+local JointUtil = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JointUtil"))
 
 local player = Players.LocalPlayer
 local SURFACE = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
@@ -1552,21 +1553,22 @@ local function limp(m: Model?)
 	end
 	local parts: { BasePart } = {}
 	for _, d in m:GetDescendants() do
-		if d:IsA("Motor6D") and d.Name ~= "Root" and d.Name ~= "RootJoint" and d.Part0 and d.Part1 then
+		local j = d :: any -- a Motor6D or (cloned upgraded avatar) an AnimationConstraint: C0/C1/Part0/Part1 read on both
+		if JointUtil.IsJoint(d) and d.Name ~= "Root" and d.Name ~= "RootJoint" and j.Part0 and j.Part1 then
 			local a0 = Instance.new("Attachment")
-			a0.CFrame = d.C0
-			a0.Parent = d.Part0
+			a0.CFrame = j.C0
+			a0.Parent = j.Part0
 			local a1 = Instance.new("Attachment")
-			a1.CFrame = d.C1
-			a1.Parent = d.Part1
+			a1.CFrame = j.C1
+			a1.Parent = j.Part1
 			local b = Instance.new("BallSocketConstraint")
 			b.Attachment0, b.Attachment1 = a0, a1
 			b.LimitsEnabled = true
 			b.UpperAngle = if d.Name == "Neck" then 50 elseif d.Name == "Waist" then 25 else 80
 			b.TwistLimitsEnabled = true
 			b.TwistLowerAngle, b.TwistUpperAngle = -30, 30
-			b.Parent = d.Part1
-			d.Enabled = false
+			b.Parent = j.Part1
+			j.Enabled = false
 		end
 	end
 	for _, d in m:GetDescendants() do

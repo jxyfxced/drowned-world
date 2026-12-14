@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local JointUtil = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JointUtil"))
 local CutsceneSets = require(script.Parent:WaitForChild("CutsceneSets")) :: any
 local CineSound = require(script.Parent:WaitForChild("CineSound"))
 
@@ -1481,9 +1482,21 @@ local function build(c: any)
 		CineSound.PlayAt("Grunt", P(-9.6, 4, z0), 0.9, 0.8)
 	end)
 	after("Back", MO.Look, function() -- a real look back: his head turns over his left shoulder
-		local neck = mo and mo:FindFirstChild("Neck", true)
-		if neck and neck:IsA("Motor6D") then
-			TweenService:Create(neck, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { C0 = neck.C0 * CFrame.Angles(rad(8), rad(95), 0) }):Play()
+		local neck = mo and JointUtil.Find(mo, "Neck", true)
+		local turn = CFrame.Angles(rad(8), rad(95), 0)
+		if neck and JointUtil.IsMotor(neck) then
+			TweenService:Create(neck, TweenInfo.new(0.3, Enum.EasingStyle.Quad), { C0 = neck.C0 * turn }):Play()
+		elseif neck then -- an upgraded rig (AnimationConstraint): the same turn on top of his run, through Transform
+			local t0 = os.clock()
+			local conn: RBXScriptConnection
+			conn = RunService.PreSimulation:Connect(function()
+				if not (mo and mo.Parent and neck.Parent) or not K.alive(c) then
+					conn:Disconnect()
+					return
+				end
+				local a = math.clamp((os.clock() - t0) / 0.3, 0, 1)
+				neck.Transform = CFrame.identity:Lerp(turn, 1 - (1 - a) * (1 - a)) * neck.Transform
+			end)
 		end
 	end)
 	-- the moment the front reaches him (checked each frame from his look-back on, so it lands on the word)
