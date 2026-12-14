@@ -4,7 +4,7 @@
 # Each message goes to the same Claude Code agent as run-agent.py (this repo, same tools),
 # and the conversation carries on between messages until you press "New chat".
 # Runs on the boss's API credit: every message has a spend cap (MAX_PER_MESSAGE).
-import asyncio, json, os, sys, threading, time, datetime
+import asyncio, json, os, sys, threading, time, hashlib, secrets
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from claude_agent_sdk import query, ClaudeAgentOptions, AssistantMessage, TextBlock, ResultMessage
 try:
@@ -14,7 +14,9 @@ except Exception:
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
-SPEND_FILE = os.path.join(REPO, "api-spend.json")
+VOICE_FILE = os.path.join(HERE, "voice.json")   # code hash + the boss's voice print (not in git)
+sys.path.insert(0, os.path.join(REPO, "tools"))
+from apispend import Meter, money
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8766
 MAX_PER_MESSAGE = 5.00   # dollars; one message never spends more than this
 
@@ -35,16 +37,38 @@ def emit(kind, **kw):
         ev = {"n": len(state["events"]), "kind": kind, "t": time.time(), **kw}
         state["events"].append(ev)
 
-def log_spend(cost):
+# ---------- who is talking: the boss's voice print + an access code for anyone else ----------
+UNLOCK_FOR = 10 * 60      # a right code lets a guest talk for 10 minutes
+TYPED_TRUST = 30 * 60     # typing works without the code for 30 min after the boss's voice was heard
+guard = {"unlocked_until": 0.0, "boss_seen": 0.0, "fails": 0, "fail_until": 0.0}
+
+def load_voice():
     try:
-        d = json.load(open(SPEND_FILE, encoding="utf-8"))
+        return json.load(open(VOICE_FILE, encoding="utf-8"))
     except Exception:
-        d = {"spent_total": 0.0, "runs": []}
-    d["spent_total"] = round(d.get("spent_total", 0.0) + cost, 4)
-    now = datetime.datetime.now().isoformat(timespec="seconds")
-    d["runs"] = (d.get("runs", []) + [{"time": now, "cost": round(cost, 4), "by": "talk"}])[-50:]
-    d["updated"] = now
-    json.dump(d, open(SPEND_FILE, "w", encoding="utf-8"), indent=1)
+        return {}
+
+def save_voice(v):
+    json.dump(v, open(VOICE_FILE, "w", encoding="utf-8"), indent=1)
+
+def code_ok(code):
+    v = load_voice()
+    if not v.get("code_hash"):
+        return False
+    h = hashlib.sha256((v["salt"] + str(code).strip()).encode()).hexdigest()
+    return secrets.compare_digest(h, v["code_hash"])
+
+def allowed(who):
+    """May this message go through? who = boss (voice matched), other (voice did not), typed."""
+    now = time.time()
+    if not load_voice().get("code_hash"):
+        return True                      # not set up yet: the page asks him to set up first
+    if who == "boss":
+        guard["boss_seen"] = now
+        return True
+    if now < guard["unlocked_until"]:
+        return True
+    return who == "typed" and now - guard["boss_seen"] < TYPED_TRUST
 
 def tool_words(block):
     """A few plain words about what a tool is doing, for the bubble under the face."""
@@ -66,9 +90,11 @@ async def ask(text):
         resume=state["session"],
     )
     last, cost = "", 0.0
+    meter = Meter("talk", "talk")
     try:
         async for m in query(prompt=text, options=opts):
             if isinstance(m, AssistantMessage):
+                meter.add(m)
                 for b in m.content:
                     if isinstance(b, TextBlock) and b.text.strip():
                         last = b.text.strip()
@@ -87,8 +113,7 @@ async def ask(text):
     except Exception as e:
         emit("error", text=f"Something went wrong: {str(e)[:200]}")
     finally:
-        if cost:
-            log_spend(cost)
+        meter.finish(cost)
         state["busy"] = False
         state["task"] = None
 
@@ -115,7 +140,13 @@ class H(BaseHTTPRequestHandler):
                 since = 0
             with state["lock"]:
                 evs = state["events"][since:]
-            return self.send(200, {"events": evs, "busy": state["busy"], "spent": round(state["spent"], 2)})
+            v = load_voice()
+            return self.send(200, {"events": evs, "busy": state["busy"], "spent": round(state["spent"], 2),
+                                   "money": money(), "setup": bool(v.get("code_hash")),
+                                   "unlocked": time.time() < guard["unlocked_until"]})
+        if self.path == "/voice":
+            v = load_voice()
+            return self.send(200, {"setup": bool(v.get("code_hash")), "print": v.get("print"), "gate": v.get("gate")})
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
@@ -132,16 +163,64 @@ class H(BaseHTTPRequestHandler):
             text = str(body.get("text", "")).strip()[:4000]
             if not text:
                 return self.send(400, {"error": "empty"})
+            who = str(body.get("who", "typed"))
+            if not allowed(who):
+                emit("locked", text=text)
+                return self.send(423, {"error": "code"})
             if state["busy"]:
                 return self.send(409, {"error": "busy"})
             state["busy"] = True
-            emit("you", text=text)
-            state["task"] = asyncio.run_coroutine_threadsafe(ask(text), loop)
+            guest = who == "other" or (who == "typed" and time.time() < guard["unlocked_until"]
+                                       and time.time() - guard["boss_seen"] >= TYPED_TRUST)
+            emit("you", text=text, guest=guest)
+            prompt = text
+            if guest and load_voice().get("code_hash"):
+                prompt = ("(This is NOT the boss's voice. Someone else is talking; they knew the access code. "
+                          "Be helpful but careful: nothing that spends money, deletes work, publishes or changes "
+                          "his rules without the boss.) " + text)
+            state["task"] = asyncio.run_coroutine_threadsafe(ask(prompt), loop)
             return self.send(200, {"ok": True})
         if self.path == "/stop":
             t = state["task"]
             if t:
                 loop.call_soon_threadsafe(lambda: [x.cancel() for x in asyncio.all_tasks(loop)])
+            return self.send(200, {"ok": True})
+        if self.path == "/unlock":
+            now = time.time()
+            if now < guard["fail_until"]:
+                return self.send(429, {"error": "wait", "secs": int(guard["fail_until"] - now)})
+            if code_ok(body.get("code", "")):
+                guard.update(unlocked_until=now + UNLOCK_FOR, fails=0)
+                emit("unlocked", text="Code OK.")
+                return self.send(200, {"ok": True})
+            guard["fails"] += 1
+            if guard["fails"] >= 5:
+                guard.update(fail_until=now + 300, fails=0)
+            return self.send(403, {"error": "wrong"})
+        if self.path == "/lock":
+            guard.update(unlocked_until=0.0, boss_seen=0.0)
+            return self.send(200, {"ok": True})
+        if self.path == "/setup":
+            # First time: anyone at this PC sets the code. After that the old code is needed to change it.
+            v = load_voice()
+            if v.get("code_hash") and not code_ok(body.get("old", "")):
+                return self.send(403, {"error": "old code wrong"})
+            code = str(body.get("code", "")).strip()
+            pr = body.get("print")
+            if len(code) < 4 or not isinstance(pr, dict) or not pr.get("samples"):
+                return self.send(400, {"error": "need a code (4+) and a voice print"})
+            salt = secrets.token_hex(8)
+            save_voice({"salt": salt, "code_hash": hashlib.sha256((salt + code).encode()).hexdigest(),
+                        "print": pr, "gate": body.get("gate"), "set": time.strftime("%Y-%m-%d %H:%M")})
+            guard["boss_seen"] = time.time()
+            return self.send(200, {"ok": True})
+        if self.path == "/learn":
+            # The boss's voice matched clearly: keep the newest samples so the print follows his voice.
+            v = load_voice()
+            pr = body.get("print")
+            if v.get("code_hash") and isinstance(pr, dict) and pr.get("samples") and time.time() - guard["boss_seen"] < 60:
+                v["print"] = pr
+                save_voice(v)
             return self.send(200, {"ok": True})
         if self.path == "/new":
             if state["busy"]:

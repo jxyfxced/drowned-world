@@ -17,3 +17,5 @@ tools/tidy/last.txt
 api-spend.json
 tools/dashboard/workers.json
 runner-errors.log
+tools/talk/voice.json
+api-live.json
