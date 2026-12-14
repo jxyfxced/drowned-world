@@ -2706,12 +2706,13 @@ local Config = {
 		-- no icon); spotted through binoculars = the grey silhouette with a bright dashed ring round it (a hint); found =
 		-- its own colours, icon and name. Grey means "not found yet", never locked.
 		ShapeMaxPartsMini = 10, -- the mini map draws fewer parts per shape (phones; it is small anyway)
-		Unknown = Color3.fromRGB(176, 184, 194), -- the grey silhouette
+		Unknown = Color3.fromRGB(96, 108, 124), -- the grey silhouette (slate: pale grey vanished next to the white roads)
 		UnknownTransparency = 0, -- solid, so overlapping parts merge into one silhouette
 		HintColor = Color3.fromRGB(255, 236, 110), -- the dashed ring round a spotted place
-		HintDashes = 14,
-		HintStuds = 16, -- dash thickness (studs on the map)
+		HintDashes = 4, -- stripes of the UIGradient on the ring's UIStroke (each crosses the ring twice: ~8 dashes); at most 5 (20 keypoints)
+		HintThickness = 2, -- ring line, pixels
 		HintPad = 24, -- studs between the shape and its ring
+		ShapeMinReach = 120, -- a small place's shape is blown up to at least this many studs round its centre (phones)
 		LotColor = Color3.fromRGB(240, 220, 170),
 		DistrictSize = 0.035, -- share of the big map's height
 		DistrictTransparency = 0.35,
