@@ -281,6 +281,7 @@ def page():
     work_n = sum(b["status"] == "working" for b in today)
     wait = "".join(f"<li>{E(w)}</li>" for w in notes.get("waiting", []))
     usage = E(str(notes.get("usage", "?")))
+    uchk = E(str(notes.get("usage_checked", "")))
     pendh = "".join(f"<li>{E(l[:140])}</li>" for l in pend)
 
     return f"""<!doctype html><html><head><meta charset="utf-8">
@@ -330,7 +331,7 @@ tr.bad td{{color:#ff7b72;font-weight:600}}ul{{margin:4px 0;padding-left:18px;fon
 <div class="z"><h2>🎨 MODELS &amp; PICTURES</h2><div class="pics">{pics}</div></div>
 <div class="z"><h2>💻 CODE (dev, live)</h2>{code}</div>
 <div class="z"><h2>🏆 SCOREBOARD · who's failing</h2>
-<div class="big"><span style="color:#2ecc71">{work_n} working</span><span style="color:#3498db">{done_n} done</span><span style="color:#e74c3c">{fail_n} failing</span><span style="color:#d2a8ff">usage {usage}</span></div>
+<div class="big"><span style="color:#2ecc71">{work_n} working</span><span style="color:#3498db">{done_n} done</span><span style="color:#e74c3c">{fail_n} failing</span><span style="color:#d2a8ff">usage {usage} <b id="uage" data-t="{uchk}" style="font-size:1.1em;color:#ffd166"></b></span><script>(function(){{var e=document.getElementById("uage");if(!e||!e.dataset.t)return;var m=Math.round((Date.now()-Date.parse(e.dataset.t))/60000);e.textContent="· checked "+(m<1?"just now":m+" min ago");}})()</script></div>
 <table><tr><td><b>builder</b></td><td><b>status</b></td><td><b>time</b></td><td><b>errors/steps</b></td><td><b>why</b></td></tr>{rows}</table>
 <b style="margin-top:8px">Waiting on you</b><ul>{wait}</ul><b>Upload queue</b><ul>{pendh}</ul></div>
 </div></div>
