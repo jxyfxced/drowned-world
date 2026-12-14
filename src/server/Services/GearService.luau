@@ -293,7 +293,8 @@ function GearService.ShowInHand(player: Player, w: any, only: string?)
 		look.Parent = char
 		return
 	end
-	local look = makeLook(w)
+	-- w.Part: a ready look held like a weapon (the fishing rod, ToolLookService); else built from w.Mesh.
+	local look = if w.Part then (w.Part :: BasePart):Clone() else makeLook(w)
 	look.Name = "HeldTool"
 	look:SetAttribute("Tool", w.Name)
 	HeldItem.Attach(char, look, w.Name, { Grip = w.Grip, Flip = w.Grip > 0 })

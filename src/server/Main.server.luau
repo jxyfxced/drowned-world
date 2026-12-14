@@ -15,6 +15,7 @@ local ORDER = {
 	"DownedService",
 	"RescueCarryService", -- B-AI: carry a downed crewmate (reads DownedService attributes)
 	"GearService",
+	"ToolLookService", -- real looks for the rod in hand, the worn life jacket / armor and the Big Sack (Config.TOOL_MODELS)
 	"HitMarkerService",
 	"CombatFeelService", -- dodge i-frames, combo damage, hit feel (Config.COMBAT_FEEL)
 	"BossVoiceService",

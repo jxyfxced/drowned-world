@@ -44,6 +44,7 @@ local SurvivalService = require(script.Parent:WaitForChild("SurvivalService"))
 local RareFindService = require(script.Parent:WaitForChild("RareFindService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
+local ToolLookService = require(script.Parent:WaitForChild("ToolLookService"))
 
 local LOG_PREFIX = "Fish_"
 local PROGRESS_SEND_INTERVAL = 0.2
@@ -379,6 +380,11 @@ local function onEat(player: Player, fishName: any): (boolean, string?, number?)
 end
 
 local function onRequest(player: Player, action: any, arg: any)
+	if action == "Hold" then -- the rod in your hand while it is the picked tool (look only, ToolLookService)
+		local on = arg == true and CanAct.Check(player) and InventoryService.Get(player, "FishingRod") >= 1
+		ToolLookService.HoldRod(player, on)
+		return
+	end
 	if action ~= "Cancel" and action ~= "Zone" and not CanAct.Check(player) then
 		return -- down or dead: hands off (CanAct)
 	end
