@@ -2,6 +2,8 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** Nights are brighter blue moonlight now, so you can see the sea, your raft and monsters on a phone. Cutscenes at night get extra light so you can see what happens.
+- **Done (simple words):** The boat boost and the underwater swim boost now show a round glowing ring that fills up when it is ready and empties while you zoom.
 - **Done (simple words):** The game pictures got better kids: the crew on the raft now look like real cartoon kids with faces, hair, T-shirts, life vests and sneakers, and they hold their things for real (one points at Iggy Rex and shouts, one paddles, one fishes, one looks through binoculars; at night one raises a torch and one aims a harpoon at Glowjaw). The splash around Big Yellow is now sharp drops and foam, and Glowjaw's lure glows warm yellow instead of a white blob. Ready in docs/thumbnails/v3 (not put on the game page).
 - **Done (simple words):** Falling from high up no longer makes you flop around like a rag doll: you just land and lose some health (water landings are free). Soggies, mutant crabs and raccoons chase faster now and sometimes crouch, glow red and then dash at you (run, and you still get away); iguanas run faster too. Soggies look scary: hunched with their head low, they rear up and growl when they spot you, lean in with arms out while chasing, and crouch before they lunge.
 - **Done (simple words):** Leave and come back: your raft keeps its stairs, its second and third floors, the walls on every floor and the pump or flare up top.

@@ -613,3 +613,11 @@ Replaces the Creator Store item pictures in shared/Icons.luau (Plank, Rope, Fish
 | Cartzilla | 139628808636041 | 96546222885235 | 97492753916332 | 133586845315195 | 101920312002323 |
 | Keeper | 92781513199010 | 99990074400449 | 122668290394226 | 84399634871780 | 128872757093958 |
 Wired: Config.BLENDER_MODELS.<Name>, src/shared/Looks/<Name>.model.json, Config.UPDATE_BOSSES.Bosses.*.Look.
+
+## Tools3 meshes (Blender FBX + PNG, uploaded 2026-12-14, creator user 108805097)
+| Item | Model id | Image id | Used in |
+|---|---|---|---|
+| FishingRod | 109368933719624 | 100426025417375 | Config.TOOL_MODELS / ToolLookService |
+| BigSack | 109594240714536 | 90979865208271 | Config.TOOL_MODELS / ToolLookService |
+| LifeJacket | 131802348248637 | 97419051008945 | Config.TOOL_MODELS / ToolLookService |
+| BarnacleArmor | 125934608577407 | 92228006427048 | Config.TOOL_MODELS / ToolLookService |
