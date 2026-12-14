@@ -1,2 +1,7 @@
-{"usage": "weekly 91%",
- "waiting": ["Upload the 6 update bosses? (your word)", "Fall ragdoll: keep or remove?", "Remake thumbnail kids?", "3D textures on the whole game?", "Publish (you press it)"]}
+{
+ "usage": "weekly 94% (resets Dec 18 21:00 UTC) · 5h 70% (resets 10:30 UTC) · checked 10:12 UTC",
+ "waiting": [
+  "Queued next (Blender, one at a time): thumbnail kids remake, then 3D depth textures on creatures/bosses/world (not avatars)",
+  "Publish (you press it)"
+ ]
+}

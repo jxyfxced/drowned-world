@@ -123,7 +123,7 @@ section 4. No secrets in this file or any commit (no API keys, passwords, tokens
 
 **In progress:**
 - guns-2 (branch a/guns-2): v2 gun meshes + Blorp Blaster rebuilt from the Nano Banana 3 faces in `SunnyBayUploads/guns2/flow-banana3/` (faces only, NO neck: boss rule). Full PBR maps + mood-reactive maps. Resume notes: `art/blender/scripts/real/GUNS2_RESUME.md`. Nothing uploaded; boss sees the old/new side-by-side first.
-- Game-wide "toy look" PBR pass (boss: "just a color drawn on a 3D model"). Order: 1) first-person hands + held items, 2) raft/boats, 3) common enemies (Sargassum, Iguana, Anchor/Oar/Pipe, BruteCoon, Alien, Neon, SoggyBody), 4) bosses (Diamond, BigSal, OldToot, Shellback, BigLid, Keeper, PuttPutt, Cartzilla), 5) town Bld kit + props, saucer, CrateMimic, 6) trees. Show a before/after of #1 before rolling out. Paused for usage.
+- Game-wide "toy look" PBR pass (boss: "just a color drawn on a 3D model"). Order: 1) held items only (NEVER texture hands/arms: they are the player's own Roblox avatar), 2) raft/boats, 3) common enemies (Sargassum, Iguana, Anchor/Oar/Pipe, BruteCoon, Alien, Neon, SoggyBody), 4) bosses (Diamond, BigSal, OldToot, Shellback, BigLid, Keeper, PuttPutt, Cartzilla), 5) town Bld kit + props, saucer, CrateMimic, 6) trees. Show a before/after of #1 before rolling out. Paused for usage.
 
 **Flow rule:** Google Flow on the boss's Pro account (Hurley Fragnet); check Nano Banana 3 is the image default (Agent settings → Image defaults) before every picture; never 2.1.
 
