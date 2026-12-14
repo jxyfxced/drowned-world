@@ -35,6 +35,8 @@ end
 local ALONG_Z = CFrame.Angles(0, math.rad(90), 0) -- a cylinder's axis is X: turn it to point forward
 
 local C = Color3.fromRGB
+local AMMO = require(script.Parent:WaitForChild("Config")).GUNS.AmmoLook -- a/guns-3: brass rounds, red shells, green goo
+local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- a cylinder's axis is X: stand it up
 local BUILD: { [string]: (BasePart) -> number } = {
 	-- a real band speargun (a/real-tools, boss 2026-12-14 "look like what it is"): wooden stock and butt, pistol grip
 	-- with trigger and guard, a long barrel, a black muzzle head with two red rubber bands and a wishbone, a barbed
@@ -102,6 +104,9 @@ local BUILD: { [string]: (BasePart) -> number } = {
 		part(g, "Guard", Vector3.new(0.08, 0.06, 0.42), CFrame.new(0, 0.08, -0.32), C(45, 48, 56), Enum.Material.Metal)
 		part(g, "Trigger", Vector3.new(0.06, 0.2, 0.07), CFrame.new(0, 0.2, -0.24) * CFrame.Angles(math.rad(15), 0, 0), C(200, 205, 215), Enum.Material.Metal)
 		part(g, "Sight", Vector3.new(0.08, 0.08, 0.1), CFrame.new(0, 0.68, -1.0), C(255, 230, 60), Enum.Material.Neon)
+		-- the magazine's base plate under the grip and a brass round showing in the ejection port
+		part(g, "MagBase", Vector3.new(0.34, 0.1, 0.42), CFrame.new(0, -0.38, 0), AMMO.Dark, Enum.Material.Metal)
+		part(g, "Round", Vector3.new(0.2, 0.09, 0.09), CFrame.new(0.13, 0.55, -0.35) * ALONG_Z, AMMO.Brass, Enum.Material.Metal, Enum.PartType.Cylinder)
 		return 1.15
 	end,
 	-- a pump shotgun: long barrel over a magazine tube, wooden pump grip ("Pump", slides back after a shot), red stock
@@ -115,6 +120,12 @@ local BUILD: { [string]: (BasePart) -> number } = {
 		part(g, "Butt", Vector3.new(0.32, 0.6, 0.12), CFrame.new(0, 0.2, 1.5) * CFrame.Angles(math.rad(-10), 0, 0), dark)
 		part(g, "Guard", Vector3.new(0.08, 0.06, 0.45), CFrame.new(0, 0.1, -0.3), dark, Enum.Material.Metal)
 		part(g, "Bead", Vector3.new(0.08, 0.08, 0.08), CFrame.new(0, 0.7, -3.35), C(255, 230, 60), Enum.Material.Neon)
+		-- a side saddle of four red shells (brass ends down) on the receiver
+		part(g, "Saddle", Vector3.new(0.04, 0.3, 0.66), CFrame.new(0.18, 0.42, -0.28), dark, Enum.Material.Metal)
+		for i = 0, 3 do
+			part(g, "Shell", Vector3.new(0.3, 0.13, 0.13), CFrame.new(0.26, 0.45, -0.05 - i * 0.15) * UPRIGHT, AMMO.Shell, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+			part(g, "ShellCap", Vector3.new(0.07, 0.135, 0.135), CFrame.new(0.26, 0.27, -0.05 - i * 0.15) * UPRIGHT, AMMO.Brass, Enum.Material.Metal, Enum.PartType.Cylinder)
+		end
 		return 3.4
 	end,
 	-- a scoped rifle: long slim barrel, wooden stock with a cheek rest, a fat scope on top with a blue lens
@@ -128,6 +139,11 @@ local BUILD: { [string]: (BasePart) -> number } = {
 		part(g, "Lens", Vector3.new(0.05, 0.3, 0.3), CFrame.new(0, 0.9, -1.47) * ALONG_Z, C(90, 200, 255), Enum.Material.Glass, Enum.PartType.Cylinder)
 		part(g, "Mount", Vector3.new(0.1, 0.25, 0.7), CFrame.new(0, 0.72, -0.7), dark, Enum.Material.Metal)
 		part(g, "Guard", Vector3.new(0.08, 0.06, 0.45), CFrame.new(0, 0.12, -0.3), dark, Enum.Material.Metal)
+		-- a box magazine under the body and three brass rounds in a loop on the stock
+		part(g, "Mag", Vector3.new(0.22, 0.45, 0.42), CFrame.new(0, 0.05, -0.85), dark, Enum.Material.Metal)
+		for i = 0, 2 do
+			part(g, "Round", Vector3.new(0.3, 0.08, 0.08), CFrame.new(0.17, 0.36, 0.6 + i * 0.14) * UPRIGHT, AMMO.Brass, Enum.Material.Metal, Enum.PartType.Cylinder)
+		end
 		return 4.1
 	end,
 	-- the Blorp Blaster ("AlienBlaster"; boss style notes 2026-12-14, our own creature): the gun IS a rubbery aqua alien.
@@ -156,6 +172,13 @@ local BUILD: { [string]: (BasePart) -> number } = {
 		for _, x in { -1, 1 } do -- floppy leaf antennae, tipped orange
 			part(g, "Antenna", Vector3.new(0.14, 0.55, 0.26), CFrame.new(x * 0.32, 1.52, 0.1) * CFrame.Angles(0, 0, math.rad(-x * 35)), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 			part(g, "AntennaTip", Vector3.new(0.14, 0.18, 0.18), CFrame.new(x * 0.47, 1.72, 0.1), C(255, 140, 40), Enum.Material.Neon, Enum.PartType.Ball)
+		end
+		-- a glass goo canister on its side, glowing green inside, dark caps
+		local can = part(g, "GooCan", Vector3.new(0.5, 0.3, 0.3), CFrame.new(-0.46, 0.72, -0.35) * UPRIGHT, C(220, 255, 230), Enum.Material.Glass, Enum.PartType.Cylinder)
+		can.Transparency = 0.4
+		part(g, "Goo", Vector3.new(0.4, 0.22, 0.22), CFrame.new(-0.46, 0.7, -0.35) * UPRIGHT, AMMO.Goo, Enum.Material.Neon, Enum.PartType.Cylinder)
+		for _, y in { 0.98, 0.46 } do
+			part(g, "GooCap", Vector3.new(0.05, 0.32, 0.32), CFrame.new(-0.46, y, -0.35) * UPRIGHT, AMMO.Dark, Enum.Material.Metal, Enum.PartType.Cylinder)
 		end
 		local face = part(g, "Face", Vector3.new(0.9, 0.75, 0.05), CFrame.new(0, 1.08, 0.58), aqua)
 		face.Transparency = 1 -- only its SurfaceGui shows (on the head's back, toward the holder)

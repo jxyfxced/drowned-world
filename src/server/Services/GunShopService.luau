@@ -168,6 +168,17 @@ local function build(raft: Model)
 	display(m, "Pistol", at_(-6, 6.5, D / 2 - 1.6) * face)
 	display(m, "PumpShotgun", at_(0.8, 8.3, D / 2 - 1.6) * face)
 	display(m, "ScopedRifle", at_(1.5, 5, D / 2 - 1.6) * face)
+	-- the ammo on the glass case (a/guns-3): a box of brass rounds and a box of red shells, open, rounds standing up
+	local AL = Config.GUNS.AmmoLook
+	for b, look in { { x = -6, box = AL.Dark, round = AL.Brass, h = 0.5 }, { x = -3.6, box = AL.Shell, round = AL.Shell, h = 0.7 } } do
+		local top = 5.2 -- the glass case top
+		part(m, "AmmoBox", V(1.6, 0.4, 1), at_(look.x, top + 0.2, D / 2 - 6), look.box, Enum.Material.SmoothPlastic)
+		for i = 0, 3 do
+			local r = part(m, "AmmoRound", V(look.h, 0.18, 0.18), at_(look.x - 0.5 + i * 0.33, top + 0.4 + look.h / 2, D / 2 - 6) * CFrame.Angles(0, 0, math.rad(90)),
+				look.round, if b == 1 then Enum.Material.Metal else Enum.Material.SmoothPlastic)
+			r.Shape = Enum.PartType.Cylinder
+		end
+	end
 	-- the store round it: kayaks on the left wall, a tent, rod racks, a cooler, a bullseye target
 	for i = 0, 1 do
 		local k = part(m, "Kayak", V(11, 1.2, 1.2), at_(-W / 2 + 1.8, 4 + i * 2.2, -2) * CFrame.Angles(0, math.rad(90), 0),

@@ -279,7 +279,7 @@ local function launch(gun: any, from: Vector3, to: Vector3, mine: boolean, what:
 		tr.Enabled = true
 	end
 	p.Transparency = if name == "WaterCannon" then 0.3 else 0
-	local wet = nil
+	local wet: boolean? = nil
 	if fx then -- the new guns' shots stop at the top of the sea and splash there
 		local cross = seaCross(from, to)
 		if cross then
