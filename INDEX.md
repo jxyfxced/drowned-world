@@ -1,3 +1,4 @@
+2026-12-14/blaster-colours-v7.jpg · Blorp Blaster new colours next to your reference and the old v6 (same shape; not uploaded yet) · 2026-12-14 16:42 UTC
 2026-12-14/held-pbr-closeup.jpg · close-up: nail gun, sack, life jacket, barnacle armor with real maps in Roblox · 16:24 UTC
 2026-12-14/held-pbr-ingame.jpg · all 14 held items with their new real textures, uploaded and loaded in Roblox Studio · 16:24 UTC
 # Pictures for the boss (newest first)
