@@ -6584,6 +6584,7 @@ Config.ICON_SHEETS = {
 Config.ICON_CELL = 128
 Config.ICON_SWAP = {
 	Enabled = true, -- false: the run UI shows system emoji again (the old look)
+	WaitForLoad = false, -- true: keep the emoji until the icon picture has loaded (use while a new sheet is in review)
 	InlineMaxChars = 16, -- "🔥 Level 3": a short line keeps its emoji as an icon in front of the words; longer lines just lose the emoji
 }
 Config.ICON_CELLS = {

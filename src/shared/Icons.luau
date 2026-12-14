@@ -88,7 +88,7 @@ local BY_EMOJI: { [string]: string } = {
 	["🤝"] = "Crew", ["👍"] = "Check", ["🦝"] = "Paw", ["♥"] = "Health", ["🥈"] = "Medal", ["🥉"] = "Medal",
 	["✚"] = "Plus", ["⛑"] = "Medkit", ["🧯"] = "GasCan", ["👻"] = "Skull", ["🧟"] = "Skull", ["🧛"] = "Skull",
 	["🐋"] = "Fish", ["🦐"] = "Crab", ["🏁"] = "Flag", ["🏖"] = "Umbrella", ["🎈"] = "Party", ["📰"] = "Scroll",
-	["⏩"] = "Dash", ["🌫"] = "Dash", ["⛈"] = "Bolt", ["🔊"] = "Headphones", ["🎵"] = "Headphones",
+	["⏩"] = "Dash", ["🎡"] = "Party", ["🌉"] = "Pin", ["🌫"] = "Dash", ["⛈"] = "Bolt", ["🔊"] = "Headphones", ["🎵"] = "Headphones",
 }
 
 local function base(key: string): string
@@ -151,7 +151,8 @@ function Icons.Put(label: GuiObject, key: string, inset: number?)
 	local name = Icons.Name(key)
 	local hasPic = name ~= nil or Icons.IMAGES[key] ~= nil
 	local fallback = if BY_EMOJI[base(key)] then key elseif name then (emojiFor(name) or "") else key
-	(label :: any).Text = fallback
+	local textLabel: any = label
+	textLabel.Text = fallback
 	for _, c in label:GetChildren() do -- outline copies from the old look: the sheet has its outline baked in
 		if c:IsA("ImageLabel") and c.Name:match("^Ink%d$") then
 			c:Destroy()
@@ -184,7 +185,7 @@ function Icons.Put(label: GuiObject, key: string, inset: number?)
 	Icons.Set(p, key)
 	p.ZIndex = label.ZIndex + 1
 	p.Visible = true
-	if p.IsLoaded then
+	if p.IsLoaded or name then -- sheet icons: the sheets are Approved, no emoji left peeking out while they load
 		(label :: any).Text = ""
 	end
 end

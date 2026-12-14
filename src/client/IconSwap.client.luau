@@ -24,7 +24,7 @@ end
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local SKIP_GUIS = { LobbyHud = true, LobbyExtras = true, HeadphonesTip = true, Downed = true, BadgeToast = true }
+local SKIP_GUIS = { LobbyHud = true, LobbyExtras = true, HeadphonesTip = true, Downed = true, DownedToast = true, BadgeToast = true }
 
 local watched: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local boundsHook: { [Instance]: RBXScriptConnection } = setmetatable({}, { __mode = "k" }) :: any
@@ -158,7 +158,9 @@ local function showIcon(label: TextLabel | TextButton, name: string): (ImageLabe
 			end
 		end)
 	end
-	return p, p.IsLoaded
+	-- Both sheets are Approved, so the swap happens right away (waiting for IsLoaded left hidden or slow labels
+	-- half done). Config.ICON_SWAP.WaitForLoad = true brings back "emoji until the picture shows".
+	return p, (not C.WaitForLoad) or p.IsLoaded
 end
 
 local function placeInline(label: TextLabel | TextButton)
