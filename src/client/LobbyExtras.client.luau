@@ -72,7 +72,7 @@ pearls.Parent = gui
 UiTheme.Text(pearls, 40, 3)
 do
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 58) -- room for the Diamond picture
+	pad.PaddingLeft = UDim.new(0, 82) -- room for the Diamond picture (and its + badge)
 	pad.Parent = pearls
 	local icon: GuiObject
 	if HAS_DIAMOND_ICON then
@@ -90,46 +90,60 @@ do
 	icon.Name = "DiamondIcon"
 	icon.BackgroundTransparency = 1
 	icon.AnchorPoint = Vector2.new(0, 0.5)
-	icon.Position = UDim2.new(0, -62, 0.5, 0)
-	icon.Size = UDim2.fromOffset(60, 60)
+	-- boss 2026-12-14: "the diamond logo should be a bit bigger", the + small on its bottom-right corner
+	icon.Position = UDim2.new(0, -86, 0.5, -4)
+	icon.Size = UDim2.fromOffset(74, 74)
 	icon.ZIndex = pearls.ZIndex + 1
 	icon.Parent = pearls
 end
+-- The + is a small badge on the Diamond's bottom-right corner (boss 2026-12-14), inside an invisible 52 px tap area
+-- so it is still easy to hit on a phone.
 local morePearls = Instance.new("TextButton")
 morePearls.Name = "More"
-morePearls.AnchorPoint = Vector2.new(0, 0.5)
-morePearls.Position = UDim2.new(1, -60, 0.5, 0) -- moved right after the number by refreshPearls
-morePearls.Size = UDim2.fromOffset(38, 38)
-morePearls.BackgroundColor3 = Color3.fromRGB(80, 200, 90)
+morePearls.AnchorPoint = Vector2.new(0.5, 0.5)
+morePearls.Position = UDim2.new(0, -20, 0.5, 22) -- the icon's bottom-right corner
+morePearls.Size = UDim2.fromOffset(52, 52)
+morePearls.BackgroundTransparency = 1
 morePearls.Text = ""
 morePearls.ZIndex = pearls.ZIndex + 2
 morePearls.Parent = pearls
-UiTheme.Chunky(morePearls, "go")
+UiTheme.Pressable(morePearls)
+local plusBadge = Instance.new("Frame")
+plusBadge.Name = "Badge"
+plusBadge.AnchorPoint = Vector2.new(0.5, 0.5)
+plusBadge.Position = UDim2.fromScale(0.5, 0.5)
+plusBadge.Size = UDim2.fromOffset(26, 26)
+plusBadge.BackgroundColor3 = Color3.fromRGB(80, 200, 90)
+plusBadge.ZIndex = morePearls.ZIndex
+plusBadge.Parent = morePearls
 do
+	local k = UiTheme.KINDS.go
+	UiTheme.Gloss(plusBadge, k[1], k[2])
+	UiTheme.Outline(plusBadge, k[3], 2)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0.5, 0)
-	c.Parent = morePearls
-	-- the + is a child label: the button's gloss gradient would tint its own text
+	c.Parent = plusBadge
 	local plus = Instance.new("TextLabel")
 	plus.BackgroundTransparency = 1
 	plus.Size = UDim2.fromScale(1, 1)
+	plus.Position = UDim2.fromOffset(0, -1)
 	plus.Font = Enum.Font.GothamBlack
-	plus.TextSize = 26
+	plus.TextSize = 20
 	plus.TextColor3 = UiTheme.TEXT
 	plus.Text = "+"
-	plus.ZIndex = morePearls.ZIndex + 1
-	plus.Parent = morePearls
+	plus.ZIndex = plusBadge.ZIndex + 1
+	plus.Parent = plusBadge
 end
 do -- a red dot on the + while today's chest is waiting
 	local dot = Instance.new("Frame")
 	dot.Name = "Ready"
 	dot.AnchorPoint = Vector2.new(0.5, 0.5)
-	dot.Position = UDim2.new(1, -2, 0, 2)
-	dot.Size = UDim2.fromOffset(14, 14)
+	dot.Position = UDim2.new(1, 0, 0, 0)
+	dot.Size = UDim2.fromOffset(12, 12)
 	dot.BackgroundColor3 = Color3.fromRGB(235, 50, 50)
 	dot.ZIndex = morePearls.ZIndex + 3
-	dot.Parent = morePearls
-	corner(dot, 7)
+	dot.Parent = plusBadge
+	corner(dot, 6)
 	UiTheme.Outline(dot, Color3.new(1, 1, 1), 2)
 	local function show()
 		dot.Visible = player:GetAttribute("ChestReady") == true
@@ -139,10 +153,6 @@ do -- a red dot on the + while today's chest is waiting
 end
 local function refreshPearls()
 	pearls.Text = tostring(tonumber(player:GetAttribute("Pearls")) or 0)
-	-- the + sits just after the number, however long it is
-	task.defer(function()
-		morePearls.Position = UDim2.new(0, math.max(pearls.TextBounds.X, 18) + 8, 0.5, 0)
-	end)
 end
 player:GetAttributeChangedSignal("Pearls"):Connect(refreshPearls)
 refreshPearls()

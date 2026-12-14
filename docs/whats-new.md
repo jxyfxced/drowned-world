@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** The Diamond counter is cleaner: the Diamond picture is bigger, and the + is a small green badge on its bottom-right corner (still easy to tap). A new sharper Diamond picture with blue eyes and a brighter face is ready to upload; it shows once it is uploaded.
 - **Done (simple words):** Your gull now brings only real fish, the same fish the rod catches, and drops it on the deck next to you as a real fish you pick up (no more blue balls). It brings one only every few minutes (at most 4 a day), talks much less, and makes real gull squawks from where it is instead.
 - **Done (simple words):** Things in your hand now look really held: a spear leans forward from your hand with the elbow bent, the axe and Big Sal's wrench rest on your shoulder, and the big harpoon and water guns are held with both hands. Soggies drag their pipes and oars tip-down.
 - **Done (simple words):** New game pictures, made in Blender: three thumbnails (the crew's raft at sunset with Iggy Rex roaring on the water tower; Glowjaw's glowing lure next to the raft at night with a kid holding a torch; Big Yellow the bus crab bursting out of the water among sunk buses) and a new game icon (Iggy Rex's roaring head). They are ready in docs/thumbnails/v2 for the brothers to put on the game page.

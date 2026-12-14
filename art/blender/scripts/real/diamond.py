@@ -96,7 +96,7 @@ def colour(Pt, N, bevel):
     M = len(Pt)
     x, y, z = Pt[:, 0], Pt[:, 1], Pt[:, 2]
     if bevel:
-        base = S_((228, 247, 255))
+        base = S_((228, 247, 255)) if N[2] > -0.3 else S_((170, 225, 255))
         rough = 0.05
     elif N[2] > 0.95:
         base = S_((178, 230, 255))
@@ -110,9 +110,11 @@ def colour(Pt, N, bevel):
     else:
         a = math.atan2(N[1], N[0])
         k = int(round(a / (math.pi / 8))) % 2
-        base = S_((122, 196, 248)) if k == 0 else S_((96, 170, 238))
+        base = S_((110, 205, 255)) if k == 0 else S_((80, 178, 250))
         rough = 0.1
-    shade = 0.82 + 0.3 * float(np.dot(N, L))
+    shade = 0.74 + 0.42 * float(np.dot(N, L))
+    if N[1] < -0.12 and N[2] < -0.3:
+        shade = max(shade, 0.95)  # the face side stays bright
     col = np.tile(np.clip(base * shade, 0, 1), (M, 1))
     r = np.full(M, rough)
     white = np.array([1.0, 1.0, 1.0])
@@ -131,18 +133,24 @@ def colour(Pt, N, bevel):
             col = mix(col, white, smooth(rr, rr * 0.7, star))
         # blush
         for sx in (-1, 1):
-            col = mix(col, S_((88, 214, 204)), ell(fx, fz, sx * 0.5, -0.4, 0.1, 0.055) * 0.85)
-        # eyes: dark blue with two white catchlights
+            col = mix(col, S_((255, 150, 190)), ell(fx, fz, sx * 0.52, -0.42, 0.1, 0.055) * 0.8)
+        # eyes (v2, boss 2026-12-14: "the eyes ... should be a bit like the color in it", "the face ... popping more"):
+        # a crisp dark-navy rim, then the diamond's own blue inside (deep at the top, bright diamond-blue glow at
+        # the bottom), two pale-blue catchlights. Hard edges (small aa) so the face reads sharp at 60 px.
         for sx in (-1, 1):
             cx, cz = sx * 0.29, -0.2
-            e = ell(fx, fz, cx, cz, 0.14, 0.175)
-            col = mix(col, S_((24, 42, 118)), e)
-            r = r * (1 - e) + 0.04 * e
-            col = mix(col, white, ell(fx, fz, cx - 0.045, cz + 0.06, 0.055, 0.055) * e)
-            col = mix(col, white, ell(fx, fz, cx + 0.05, cz - 0.07, 0.027, 0.027) * e)
+            rim = ell(fx, fz, cx, cz, 0.17, 0.21, aa=0.006)
+            col = mix(col, S_((10, 22, 70)), rim)
+            e = ell(fx, fz, cx, cz, 0.136, 0.174, aa=0.006)
+            t = np.clip((fz - (cz - 0.15)) / 0.3, 0, 1)  # 0 at the bottom of the eye, 1 at the top
+            iris = mix(np.tile(S_((70, 170, 245)), (M, 1)), np.tile(S_((22, 70, 170)), (M, 1)), t ** 0.8)
+            col = col * (1 - e[:, None]) + iris * e[:, None]
+            r = r * (1 - rim) + 0.04 * rim
+            col = mix(col, S_((235, 250, 255)), ell(fx, fz, cx - 0.045, cz + 0.07, 0.058, 0.058, aa=0.005) * rim)
+            col = mix(col, S_((200, 238, 255)), ell(fx, fz, cx + 0.055, cz - 0.08, 0.028, 0.028, aa=0.005) * rim)
         # small open smile: a D (flat top) with a pink tongue
-        mo = ell(fx, fz, 0.0, -0.43, 0.13, 0.115) * smooth(-0.425, -0.435, fz)
-        col = mix(col, S_((72, 24, 52)), mo)
+        mo = ell(fx, fz, 0.0, -0.43, 0.13, 0.115, aa=0.006) * smooth(-0.425, -0.432, fz)
+        col = mix(col, S_((16, 20, 66)), mo)
         tg = ell(fx, fz, 0.0, -0.535, 0.075, 0.055) * mo
         col = mix(col, S_((255, 128, 162)), tg)
         r = r * (1 - mo) + 0.3 * mo
@@ -238,32 +246,29 @@ t3.image = bpy.data.images.load(base + "_Rough.png")
 t3.image.colorspace_settings.name = "Non-Color"
 nt.links.new(t1.outputs["Color"], bs.inputs["Base Color"])
 nt.links.new(t3.outputs["Color"], bs.inputs["Roughness"])
-for key, val in (("Coat Weight", 0.6), ("Coat Roughness", 0.05), ("Emission Strength", 0.35)):
+# v2: no emission (it washed the shading flat), a lighter coat, so the facets and the face keep their depth
+for key, val in (("Coat Weight", 0.35), ("Coat Roughness", 0.05), ("Emission Strength", 0.0)):
     if key in bs.inputs:
         bs.inputs[key].default_value = val
-if "Emission Color" in bs.inputs:
-    nt.links.new(t1.outputs["Color"], bs.inputs["Emission Color"])
 lo.data.materials.clear()
 lo.data.materials.append(mat)
 
 sc = bpy.context.scene
 sc.render.engine = "CYCLES"
 sc.cycles.device = "CPU"
-sc.cycles.samples = 64
-try:
-    sc.cycles.use_denoising = True
-except Exception:
-    pass
+sc.cycles.samples = 256
+sc.cycles.use_denoising = False  # v2: the denoiser softened the face; more samples instead
+sc.cycles.filter_width = 1.0  # crisper pixels than the default 1.5
 sc.render.film_transparent = True
 sc.render.resolution_x = sc.render.resolution_y = 512
 sc.view_settings.view_transform = "Standard"
 w = bpy.data.worlds.new("Sky")
 w.use_nodes = True
 w.node_tree.nodes["Background"].inputs[0].default_value = (0.85, 0.93, 1.0, 1)
-w.node_tree.nodes["Background"].inputs[1].default_value = 1.1
+w.node_tree.nodes["Background"].inputs[1].default_value = 0.7
 sc.world = w
 ld = bpy.data.lights.new("Key", "SUN")
-ld.energy = 3.0
+ld.energy = 3.6
 ld.angle = math.radians(8)
 lk = bpy.data.objects.new("Key", ld)
 lk.rotation_euler = (math.radians(40), math.radians(-20), math.radians(-30))
@@ -284,6 +289,50 @@ def shot(path, direction, target=(0, 0, -0.22)):
     bpy.ops.render.render(write_still=True)
 
 
+# v2 final pass in the Blender compositor: a little more contrast and a light sharpen (no blur, no glow)
+def post():
+    ng = bpy.data.node_groups.new("Post", "CompositorNodeTree")
+    if hasattr(sc, "compositing_node_group"):
+        sc.compositing_node_group = ng
+    else:
+        sc.use_nodes = True
+        ng = sc.node_tree
+        ng.nodes.clear()
+    N_, L_ = ng.nodes, ng.links
+
+    def setv(node, name, value):
+        for i in node.inputs:
+            if i.name == name and hasattr(i, "default_value"):
+                try:
+                    i.default_value = value
+                    return True
+                except (TypeError, ValueError):
+                    pass
+        try:
+            setattr(node, name.lower().replace(" ", "_"), value)
+            return True
+        except Exception:
+            return False
+
+    rl = N_.new("CompositorNodeRLayers")
+    bc = N_.new("CompositorNodeBrightContrast")
+    setv(bc, "Contrast", 12.0)
+    L_.new(rl.outputs["Image"], bc.inputs[0] if "Image" not in bc.inputs else bc.inputs["Image"])
+    sh = N_.new("CompositorNodeFilter")
+    ok = any(setv(sh, "Type", o) for o in ("Box Sharpen", "Sharpen", "SHARPEN")) or setv(sh, "filter_type", "SHARPEN")
+    setv(sh, "Factor", 0.3) or setv(sh, "Fac", 0.3)
+    print("post sharpen", ok)
+    L_.new(bc.outputs[0], sh.inputs["Image"] if "Image" in sh.inputs else sh.inputs[1])
+    if hasattr(sc, "compositing_node_group"):
+        go = N_.new("NodeGroupOutput")
+        ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+        L_.new(sh.outputs[0], go.inputs[0])
+    else:
+        co = N_.new("CompositorNodeComposite")
+        L_.new(sh.outputs[0], co.inputs[0])
+
+
+post()
 shot(os.path.join(OUT, "diamond_render.png"), (0.0, -1, 0.28))
 cd.ortho_scale = 2.6
 shot(os.path.join(OUT, "diamond_34.png"), (-0.6, -1, 0.5))
