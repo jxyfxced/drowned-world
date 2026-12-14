@@ -744,7 +744,7 @@ remote.OnClientEvent:Connect(function(action: any, a: any, b: any, c: any)
 		Audio.Play("Sparkle", a, 0.6)
 	elseif action == "Toss" and typeof(a) == "Vector3" then
 		local root, hum = myRoot(), myHum()
-		if root and hum and hum.SeatPart == nil then
+		if Config.PLAYER_KNOCKBACK and root and hum and hum.SeatPart == nil then -- off: the spout only hurts
 			hum:ChangeState(Enum.HumanoidStateType.Freefall)
 			root.AssemblyLinearVelocity = a * 45 + Vector3.new(0, 55, 0)
 		end

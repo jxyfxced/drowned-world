@@ -5441,9 +5441,13 @@ local Config = {
 		-- Getting hit.
 		HurtMin = 2, -- health lost at once that counts as a hit (not hunger ticks)
 		HurtPunch = 0.6,
-		HurtKnockSpeed = 26, -- studs/s backward, for HurtKnockTime
+		HurtKnockSpeed = 26, -- studs/s backward, for HurtKnockTime (only when PLAYER_KNOCKBACK is on)
 		HurtKnockTime = 0.12,
 	},
+	-- Getting hurt never moves you (brother A 2026-12-14: "Just make the person die. Like, take damage instead of moving
+	-- the character."). Off: boss/enemy/hazard hits, the waterspout toss and boat crashes only take health; hit sounds,
+	-- red flash and camera jolt stay. true brings back every push (boss "Push" cues, hurt shove, toss, crash throw).
+	PLAYER_KNOCKBACK = false,
 	GEAR_FLINCH_ANIM = "101256906989364", -- plays when you lose health to a hit
 	GEAR_SWING_COOLDOWN = 0.4, -- client: seconds between swing animations
 	GEAR_SHOW_AFTER_SWING = 2.5, -- seconds the weapon stays in your hand after a V swing with another tool out
@@ -6270,6 +6274,9 @@ local Config = {
 		HideForCape = { "Back" },
 		HatFit = 0.95, -- job hats are made for a 2-wide head; scale = head width / 2 * HatFit (was 1.15: too big on real heads)
 		HatMin = 0.6, -- never narrower than this
+		-- boss 2026-12-14: "remove the big yellow circle thing" (the Lifeguard's orange ring, a flat disc sticking out of
+		-- your back; the other classes' back tools are the same plain blocks): no class tool on players' backs.
+		BackTool = false,
 		BackOffset = Vector3.new(0, 0, 0.65), -- tool on the back, from the torso centre (+z = behind)
 		BackTilt = 30, -- degrees the back tool leans, like a slung rod
 	},

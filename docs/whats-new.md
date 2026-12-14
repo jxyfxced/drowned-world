@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** Getting hit no longer throws you around: bosses, monsters, the waterspout and boat crashes just take your health (you still hear and see the hit). The big orange circle stuck on your back is gone too.
 - **Done (simple words):** The Diamond counter is cleaner: the Diamond picture is bigger, and the + is a small green badge on its bottom-right corner (still easy to tap). A new sharper Diamond picture with blue eyes and a brighter face is ready to upload; it shows once it is uploaded.
 - **Done (simple words):** The Crew Jobs sign and booth are gone. In their place is a round glowing stone circle with a see-through shimmering shield wall that fades out at the top, with small diamonds floating inside. Walk into the circle to pick your class; walk out (or press X / B / the close button) to shut it. The jobs shop has no sign now, nicer wood walls and warm lamps, and the Classes button shows only its compass picture.
 - **Done (simple words):** Your gull now brings only real fish, the same fish the rod catches, and drops it on the deck next to you as a real fish you pick up (no more blue balls). It brings one only every few minutes (at most 4 a day), talks much less, and makes real gull squawks from where it is instead.
