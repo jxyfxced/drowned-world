@@ -123,8 +123,9 @@ section 4. No secrets in this file or any commit (no API keys, passwords, tokens
 
 **Since 10:15 (on dev, build-checked only):** guns-3 4b41439: water splash per gun, own fire/hit sounds (Config.AUDIO_SFX Gun*/Hit*), ammo looks (Config.GUNS.AmmoLook) + ammo boxes on the gun counter. Overmind voice page DELETED by the boss (11:25; tools/face removed, in git history if ever wanted). Rule: at 99% weekly move to his API credits (§6).
 
+**Done 11:40 (fixes-1, 1c927b6):** map names no longer overlap (Config.MINIMAP.NameNudge); aid shed on the roof next to Big Sal's lair (Config.AFTERMATH.Aid.NextToLair); tame dogs stand on drawn roofs (Config.SOLID.TownGround). Build only.
+
 **In progress:**
-- fixes-1 (branch a/fixes-1): map label overlap, Big Sal's aid shed next to the rooftop lair, dogs walk on drawn roofs.
 - Blaster faces: PAUSED until the boss picks a new way to make them (v6 still doesn't match his reference).
 - guns-2 (branch a/guns-2): v2 gun meshes + Blorp Blaster rebuilt from the Nano Banana 3 faces in `SunnyBayUploads/guns2/flow-banana3/` (faces only, NO neck: boss rule). Full PBR maps + mood-reactive maps. Resume notes: `art/blender/scripts/real/GUNS2_RESUME.md`. Nothing uploaded; boss sees the old/new side-by-side first. Boss rules for the blaster: match the reference faces exactly (not 'cuter'), real geometry, separate rigged eyeballs, lumpy skin, NO painted/projected shading (flat-light test), no neck. Hand grip on handle + trigger in 1st AND 3rd person (done, untested in Studio). Never texture avatar hands. Face page 'Bloop': tools/face (python -m http.server 8766), reply brain is a stub.
 - Game-wide "toy look" PBR pass (boss: "just a color drawn on a 3D model"). Order: 1) held items only (NEVER texture hands/arms: they are the player's own Roblox avatar), 2) raft/boats, 3) common enemies (Sargassum, Iguana, Anchor/Oar/Pipe, BruteCoon, Alien, Neon, SoggyBody), 4) bosses (Diamond, BigSal, OldToot, Shellback, BigLid, Keeper, PuttPutt, Cartzilla), 5) town Bld kit + props, saucer, CrateMimic, 6) trees. Show a before/after of #1 before rolling out. Paused for usage.
