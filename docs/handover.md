@@ -117,6 +117,8 @@ section 4. No secrets in this file or any commit (no API keys, passwords, tokens
 
 ## 4. State on 2026-12-14 ~11:20 UTC (update this)
 
+**Switch to API (boss, 2026-12-14 ~15:00 UTC: "yes switch"):** the desktop session stopped at weekly ~97%. Work continues in a terminal Claude Code on his API credits (§6). Nothing in flight: no builders running, dev clean at b3e9e5e, Rojo linked, dashboard on :8765. Next up on API: trailer clips (see below), then the texture pass; blaster faces still wait on his pick.
+
 **Usage:** weekly 95% at 10:31 UTC (resets 2026-12-18 21:00 UTC). Boss: don't hit 100% before the game is playable; stop with a buffer (~98%), leave the big texture pass for after the reset. Work in small pushed pieces; prefer no-model work (Blender scripts, Flow on the Pro account).
 
 **Landed on dev since 08:55 (build-checked only, nothing play-tested):** raft upper-floor saves; real tool models (rod, sack, jacket, armor) uploaded and wired; scarier, quicker monsters (fall ragdoll removed, fall damage, crouch/dash, scary poses); 6 update bosses uploaded (`UPDATE_BOSSES.Enabled` still false, no animation clips); boost/underwater boost meter UI; brighter but scary nights (`LOOK_KEYS` night rows, `NIGHT_MOOD` far sounds + horizon lightning, `CUTSCENE_NIGHT_BOOST`); underwater see-up (`UNDERWATER`); settings dim fix + device close hint on every menu (`UiTheme.CloseHint`, B / Backspace / tap X); thumbnails v3 (docs/thumbnails/v3, not set on Roblox); gun counter at Sunny Bay Outdoors (Pistol 50, Shotgun 110, Rifle 180) + Blorp Blaster at saucer crash pods (block look until models upload).
