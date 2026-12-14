@@ -5445,10 +5445,10 @@ local Config = {
 	-- Worn: made for a 2 x 1.6 x 1 upper torso, scaled to yours. Turn = degrees about Y if an upload faces wrong.
 	-- Sack: hangs at the left hip, its belt loop at the top of the hip.
 	TOOL_MODELS = {
-		FishingRod = { Model = 0, Texture = "", Grip = -0.36, Offset = Vector3.new(-0.067, 0.025, -0.208), Turn = 0 },
-		BigSack = { Model = 0, Texture = "", Offset = Vector3.new(0.011, -0.74, -0.037), Turn = 0 },
-		LifeJacket = { Model = 0, Texture = "", Offset = Vector3.new(0, 0.065, -0.075), Turn = 0 },
-		BarnacleArmor = { Model = 0, Texture = "", Offset = Vector3.new(0, 0.004, -0.001), Turn = 0 },
+		FishingRod = { Model = 109368933719624, Texture = "rbxassetid://100426025417375", Grip = -0.36, Offset = Vector3.new(-0.067, 0.025, -0.208), Turn = 0 },
+		BigSack = { Model = 109594240714536, Texture = "rbxassetid://90979865208271", Offset = Vector3.new(0.011, -0.74, -0.037), Turn = 0 },
+		LifeJacket = { Model = 131802348248637, Texture = "rbxassetid://97419051008945", Offset = Vector3.new(0, 0.065, -0.075), Turn = 0 },
+		BarnacleArmor = { Model = 125934608577407, Texture = "rbxassetid://92228006427048", Offset = Vector3.new(0, 0.004, -0.001), Turn = 0 },
 	},
 	-- Held things sit in the fist and follow the hand (brother A 2026-12-14: "the hand holds an object. If it's a spear
 	-- and the hand is down, the spear is going to be tilted"). Shared.HeldItem welds every held thing (players' weapons,
