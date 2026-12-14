@@ -1,3 +1,4 @@
+- 2026-12-14/pbr-saucer.jpg · Alien saucer: new real metal look (left/top) vs old toy (right) + close-up · 19:35
 - 2026-12-14/pbr-boats-sidebyside.jpg · boats before (toy look) vs after (real PBR): airboat, jet ski, dinghy · 2026-12-14
 - 2026-12-14/talk-page.jpg · talk page: yellow pixel face, chat, mic button · 13:02
 2026-12-14/cook-bench.jpg · new iron cooking pot over a little fire + the Food Table: 4 stew bowls sit on the table, the 5th goes on the floor · 17:31 UTC
