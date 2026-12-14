@@ -192,7 +192,7 @@ Later on 2026-12-14 (all on dev, build-checked only, nothing play-tested by AI; 
 
 ### While you slept (2026-12-14, from ~10:35 UTC)
 - Overmind page (was Bloop): right screen, http://localhost:8766 (server `python tools/face/server.py`). What you say goes to `tools/face/inbox.jsonl`; the Claude session is woken by `tools/face/wait_inbox.py` and answers into `outbox.jsonl`, which Bloop speaks. If no answer in 4 min, it says so (busy or out of usage). Hands-free: mic always on, say "Overmind …" (or "Claude …"); 10 s follow-up after each reply; the button only mutes; anything else is ignored in the page (free).
-- Blaster redo (guns-1) continues: match the reference faces in real 3D. Results go here when done.
+- Blaster face redo v5 done (0561645, shots/guns2-sidebyside.jpg): nothing painted, real eyeballs, teeth and tongue, but it does NOT match the reference yet (head is still a plain ball, no nose/cheeks, eyes are flat discs, faceted). Bullets per gun are in (tracers and casings, shotgun pellets and smoke, green goo blob); still missing: water splash, each gun's own sound, ammo looks. Next: a new head shape built from the reference, waiting on the boss's pick.
 - Rule: stop around 98% weekly. Nothing published, nothing uploaded.
 
 ## 5. Known problems and lessons
