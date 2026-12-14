@@ -292,6 +292,12 @@ def page():
     wait = "".join(f"<li>{E(w)}</li>" for w in notes.get("waiting", []))
     usage = E(str(notes.get("usage", "?")))
     slept = E(str(notes.get("slept", "")))
+    try:
+        sp = json.load(open(r"C:\drowned-world\api-spend.json", encoding="utf-8"))
+        api = f"API: ${sp.get('spent_total', 0):.2f} spent, about ${sp.get('promo_left', 99.23):.2f} left (promo ends Dec 18 2:18 AM)"
+    except Exception:
+        api = "API: no runs logged yet, about $99.23 left (promo ends Dec 18 2:18 AM)"
+    api = E(api)
     uchk = E(str(notes.get("usage_checked", "")))
     pendh = "".join(f"<li>{E(l[:140])}</li>" for l in pend)
 
@@ -342,7 +348,7 @@ tr.bad td{{color:#ff7b72;font-weight:600}}ul{{margin:4px 0;padding-left:18px;fon
 <div class="z"><h2>🎨 MODELS &amp; PICTURES</h2><div class="pics">{pics}</div></div>
 <div class="z"><h2>💻 CODE (dev, live)</h2>{code}</div>
 <div class="z"><h2>🏆 SCOREBOARD · who's failing</h2>
-<div style="background:#3a2f00;color:#ffd166;padding:8px 12px;border-radius:8px;margin:6px 0;font-weight:700">{slept}</div><div class="big"><span style="color:#2ecc71">{work_n} working</span><span style="color:#3498db">{done_n} done</span><span style="color:#e74c3c">{fail_n} failing</span><span style="color:#d2a8ff">usage {usage} <b id="uage" data-t="{uchk}" style="font-size:1.1em;color:#ffd166"></b></span><script>(function(){{var e=document.getElementById("uage");if(!e||!e.dataset.t)return;var m=Math.round((Date.now()-Date.parse(e.dataset.t))/60000);e.textContent="· checked "+(m<1?"just now":m+" min ago");}})()</script></div>
+<div style="background:#3a2f00;color:#ffd166;padding:8px 12px;border-radius:8px;margin:6px 0;font-weight:700">{slept}</div><div style="background:#0d2b1f;color:#7ee2a8;padding:8px 12px;border-radius:8px;margin:6px 0;font-weight:700">{api} <span style="opacity:.6;font-weight:400">· estimate, Console Billing has the real number</span></div><div class="big"><span style="color:#2ecc71">{work_n} working</span><span style="color:#3498db">{done_n} done</span><span style="color:#e74c3c">{fail_n} failing</span><span style="color:#d2a8ff">usage {usage} <b id="uage" data-t="{uchk}" style="font-size:1.1em;color:#ffd166"></b></span><script>(function(){{var e=document.getElementById("uage");if(!e||!e.dataset.t)return;var m=Math.round((Date.now()-Date.parse(e.dataset.t))/60000);e.textContent="· checked "+(m<1?"just now":m+" min ago");}})()</script></div>
 <table><tr><td><b>builder</b></td><td><b>status</b></td><td><b>time</b></td><td><b>errors/steps</b></td><td><b>why</b></td></tr>{rows}</table>
 <b style="margin-top:8px">Waiting on you</b><ul>{wait}</ul><b>Upload queue</b><ul>{pendh}</ul></div>
 </div></div>

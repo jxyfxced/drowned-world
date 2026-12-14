@@ -1,10 +1,10 @@
 {
- "usage": "weekly 97% (resets Dec 18 21:00 UTC) · moving to API credits (boss said switch)",
+ "usage": "weekly plan 97% (resets Dec 18 21:00 UTC) · building runs on API credit (run-agent.py)",
  "waiting": [
   "Queued next (Blender, one at a time): thumbnail kids remake, then 3D depth textures on creatures/bosses/world (not avatars)",
   "Publish (you press it)"
  ],
- "usage_checked": "2026-12-14T15:00:00Z",
+ "usage_checked": "2026-12-14T16:15:00Z",
  "stopped": [
   "pbr-1"
  ],

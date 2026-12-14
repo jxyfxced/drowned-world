@@ -14,3 +14,4 @@ docs/research/*.png
 test-cut*.rbxlx
 __pycache__/
 tools/tidy/last.txt
+api-spend.json
