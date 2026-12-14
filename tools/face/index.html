@@ -13,6 +13,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="say">Listening for you.</div>
+<div id="dbg" style="position:absolute;bottom:96px;left:0;right:0;text-align:center;font-size:13px;opacity:.55;letter-spacing:.5px">starting…</div>
 <div id="keys">INSTANT · usage · status · what's left · guns · stop — anything else goes to Claude</div>
 <div id="bar"><input id="txt" placeholder="Speak, or type here"><button id="mic">◉</button><select id="micsel" title="Microphone" style="max-width:220px;background:#0c0820;color:#cbb8ff;border:1px solid #ffffff22;border-radius:10px;padding:8px"></select></div>
 <script>
@@ -66,7 +67,7 @@ function hookMic(track){try{const ac=window._ac||(window._ac=new AudioContext())
  const src=ac.createMediaStreamSource(new MediaStream([track]));an=ac.createAnalyser();an.fftSize=512;abuf=new Float32Array(an.fftSize);src.connect(an)}catch(e){console.warn(e)}}
 function readMic(){if(!an||muted)return 0;an.getFloatTimeDomainData(abuf);let q=0;for(let i=0;i<abuf.length;i++)q+=abuf[i]*abuf[i];
  const rms=Math.sqrt(q/abuf.length);floor=rms<floor?floor*.9+rms*.1:floor*.9995+rms*.0005;
- const v=Math.max(0,rms-floor*(talking?3.5:2.2)-(talking?.012:.004))*12;if(v>.15)lastLoud=Date.now();return Math.min(1,v)}
+ const v=Math.max(0,rms-floor*(talking?3.5:2.2)-(talking?.012:.004))*12;if(v>.05)lastLoud=Date.now();return Math.min(1,v)}
 let floor=.01,lastLoud=0;
 addEventListener('click',()=>window._ac&&window._ac.resume());
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
@@ -78,6 +79,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
 requestAnimationFrame(frame);
 // Voice: the least robotic local male voice (Edge's free neural voices first), a steady foreman pace.
 const VOICES=[/Andrew.*Natural/,/Brian.*Natural/,/Guy.*Natural/,/Christopher.*Natural/,/Eric.*Natural/,/Davis.*Natural/,/Natural.*Male/,/Guy|David|Mark/];
+let voiceReady=false;speechSynthesis.onvoiceschanged=()=>{voiceReady=true};
 function pickVoice(){const vs=speechSynthesis.getVoices();for(const re of VOICES){const v=vs.find(v=>re.test(v.name)&&/en-US|en_US/i.test(v.lang));if(v)return v}return null}
 let sayQueue=[],leftOver=[];
 function tone(f,ms,vol){try{const ac=window._ac||(window._ac=new AudioContext());const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
@@ -85,7 +87,7 @@ function tone(f,ms,vol){try{const ac=window._ac||(window._ac=new AudioContext())
  o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+ms/1000+.05)}catch(e){}}
 function sayNext(){const s=sayQueue.shift();if(!s){setMood('idle');return}
  const u=new SpeechSynthesisUtterance(s);const v=pickVoice();if(v)u.voice=v;u.rate=.94;u.pitch=.88;
- u.onstart=()=>setMood('talk');u.onend=()=>{if(sayQueue.length)setTimeout(sayNext,220);else setMood('idle')};speechSynthesis.speak(u)}
+ u.onerror=e=>{dbg('speech error: '+e.error+' (click the window once)');talking=false;setMood('idle')};u.onstart=()=>{setMood('talk');dbg('speaking'+(v?' ('+v.name.replace('Microsoft ','').split(' -')[0]+')':''))};u.onend=()=>{if(sayQueue.length)setTimeout(sayNext,220);else setMood('idle')};speechSynthesis.speak(u)}
 function speak(s){$('#say').textContent=s;if(!('speechSynthesis'in window)){setMood('happy',2500);return}
  speechSynthesis.cancel();sayQueue=s.match(/[^.!?]+[.!?]*/g).map(x=>x.trim()).filter(Boolean);leftOver=[];tone(660,160,.03);setTimeout(sayNext,180)}
 function hush(keep){leftOver=keep?sayQueue.slice():[];sayQueue=[];speechSynthesis.cancel();talking=false;setMood('listen');followUntil=Date.now()+10000;state('follow')}
@@ -94,7 +96,7 @@ function reply(q){return 'I could not reach Claude just now.'}
 const QUICK=[['usage',/usage|percent|limit/],['status',/status|working|who.*(busy|working)|builders?/],['left',/what'?s left|to ?do|left/],['guns',/guns?|blaster/],['stop',/^(stop|pause|hold)\b/]];
 async function ask(q){if(!q)return;const ql=q.toLowerCase();if(/catch (me )?up|what did i miss|report/.test(ql)){catchUp(true);return}
  for(const[k,re]of QUICK)if(re.test(ql)){try{const a=await fetch('/quick?k='+k).then(r=>r.json());if(a.text){$('#say').textContent='“'+q+'”';speak(a.text);return}}catch(e){}}
- $('#say').textContent='“'+q+'”';setMood('think');tone(440,90,.015);
+ $('#say').textContent='“'+q+'”';setMood('think');dbg('thinking — asked Claude');tone(440,90,.015);
  try{const r=await fetch('/ask',{method:'POST',body:JSON.stringify({text:q})}).then(r=>r.json());const end=Date.now()+240000;
   while(Date.now()<end){await new Promise(z=>setTimeout(z,2500));setMood('think');const a=await fetch('/reply?id='+r.id).then(r=>r.json());if(a.text){setMood('happy',600);speak(a.text);return}}
   setMood('sad',3000);speak('No answer yet. Claude may be busy or out of usage.')}catch(e){speak(reply(q))}}
@@ -110,18 +112,19 @@ $('#txt').onkeydown=e=>{if(e.key==='Enter'){ask(e.target.value.trim());e.target.
 // Hands-free: the mic is always on; the button only mutes. Speech is passed on only if it starts with the wake word
 // ("Overmind" / "hey Overmind" / "Claude") or comes within 10 s of my last reply. Everything else is ignored here, free.
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;var muted=false;let rec=null,followUntil=0,talking=false;
-const WAKE=/^(hey |ok |okay |yo )?(overmind|over mind|claude|clyde|cloud)\b[ ,.!?]*/i;
+const WAKE=/^(?:\S+\s){0,2}?(?:hey |ok |okay |yo )?(over ?mind|over ?mine|over ?mined|overman|over ?mynd|claude|clyde|cloud)\b[ ,.!?]*/i;
+function dbg(t){const d=$('#dbg');if(d)d.textContent=t}
 function state(s){$('#keys').textContent=(s==='muted'?'MUTED — tap ◉ to unmute':s==='follow'?'I\'m listening — go ahead':'Say "Overmind…" to talk · instant: catch me up · usage · status · what\'s left · guns · stop')+'';$('#mic').classList.toggle('on',s!=='muted');$('#mic').textContent=s==='muted'?'✕':'◉'}
 function startRec(){if(!SR||muted||rec)return;rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=true;
  rec.onresult=e=>{const r=e.results[e.results.length-1];const raw=r[0].transcript.trim().toLowerCase();
   if(talking&&/\b(stop|wait|hold on|shut up|enough)\b/.test(raw)){hush(true);return}
-  if(talking||Date.now()-lastLoud>3000)return;if(!r.isFinal)return;let q=r[0].transcript.trim();
+  if(talking)return;if(!r.isFinal){dbg('hearing: '+raw);return}let q=r[0].transcript.trim();dbg('heard: “'+q+'”');if(Date.now()-lastLoud>6000&&!WAKE.test(q)){dbg('ignored (too quiet / far): “'+q+'”');return}
   if(/^(overmind,? )?(go on|continue|keep going)\b/i.test(q)&&leftOver.length){const rest=leftOver.join(' ');leftOver=[];speak(rest);return}
   if(r[0].confidence&&r[0].confidence<.45)return;if(q.split(/\s+/).length<2&&!WAKE.test(q))return;
-  if(WAKE.test(q)){q=q.replace(WAKE,'').trim();if(!q){catchUp(false).then(d=>{if(!d){tone(520,140,.03);setMood('listen');followUntil=Date.now()+10000;state('follow')}});return}}
-  else if(Date.now()>followUntil)return; // not for me: ignored, costs nothing
+  if(WAKE.test(q)){q=q.replace(WAKE,'').trim();dbg(q?'for me: “'+q+'”':'wake word heard');if(!q){catchUp(false).then(d=>{if(!d){tone(520,140,.03);setMood('listen');followUntil=Date.now()+10000;state('follow')}});return}}
+  else if(Date.now()>followUntil){dbg('ignored (no “Overmind”): “'+q+'”');return} // not for me: ignored, costs nothing
   followUntil=0;state('on');ask(q)};
- rec.onend=()=>{rec=null;setTimeout(startRec,300)};rec.onerror=()=>{};try{micTrack?rec.start(micTrack):rec.start()}catch(e){try{rec.start()}catch(e2){rec=null}}}
+ rec.onend=()=>{rec=null;setTimeout(startRec,300)};rec.onerror=e=>{if(e.error!=='no-speech'&&e.error!=='aborted')dbg('mic error: '+e.error)};try{micTrack?rec.start(micTrack):rec.start()}catch(e){try{rec.start()}catch(e2){rec=null}}}
 const _speak=speak;speak=function(s){talking=true;_speak(s);const iv=setInterval(()=>{if(!talking){clearInterval(iv);return}if(!speechSynthesis.speaking&&!sayQueue.length){clearInterval(iv);talking=false;followUntil=Date.now()+10000;state('follow');setTimeout(()=>{if(Date.now()>followUntil)state('on')},10100)}},300)};
 $('#mic').onclick=()=>{muted=!muted;if(muted){rec&&rec.abort();rec=null;setMood('muted');state('muted')}else{setMood('idle');state('on');startRec()}};
 let micTrack=null;
@@ -133,6 +136,8 @@ async function pickMic(id){try{const st=await navigator.mediaDevices.getUserMedi
   micTrack=st.getAudioTracks()[0];hookMic(micTrack);sel.value=micTrack.getSettings().deviceId||'';
   if(rec){rec.abort();rec=null}}catch(e){console.warn(e)}}
 $('#micsel').onchange=e=>{localStorage.micId=e.target.value;pickMic(e.target.value)};
-if(SR){state('on');pickMic().then(startRec)}else $('#say').textContent='Voice not supported here. Type instead.';
+function hello(){dbg('listening');speak('Overmind online.')}
+setTimeout(()=>{if(voiceReady||speechSynthesis.getVoices().length)hello();else{speechSynthesis.onvoiceschanged=()=>{voiceReady=true;hello()};setTimeout(()=>{if(!voiceReady)hello()},3000)}},800);
+if(SR){state('on');pickMic().then(startRec)}else{dbg('no speech recognition in this browser');$('#say').textContent='Voice not supported here. Type instead.'}
 cv.onclick=()=>setMood('surprised',700);
 </script></body></html>
