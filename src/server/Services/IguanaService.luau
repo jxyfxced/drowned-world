@@ -33,6 +33,7 @@ local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ca
 local Places = require(Shared:WaitForChild("Places"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local MutationService = require(script.Parent:WaitForChild("MutationService"))
+local SolidService = require(script.Parent:WaitForChild("SolidService")) :: any
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 
@@ -229,8 +230,30 @@ local function bboxCentre(inst: Instance): Vector3
 	return if minV.X <= maxV.X then (minV + maxV) / 2 else Vector3.zero
 end
 
+-- A perch checked against the roof as drawn (SolidService.Feet; boss 2026-12-14 "some npcs were in air if on top of
+-- roof"): the block it came from can be walk-through decor, sit under a mesh roof, or stick out past the roof edge.
+-- Feet go on the real surface; something over the middle (a sign, an AC box, a higher roof) = not a perch; a perch
+-- whose corners aren't on the same surface shrinks to its middle.
+local function groundPerch(p: Perch, town: Vector3): Perch?
+	local opts = { town = town, search = false }
+	local mid = SolidService.Feet(p.cf.Position, opts)
+	if not mid or mid.Y > p.cf.Y + 1.5 then
+		return nil
+	end
+	local function same(x: number, z: number): boolean
+		local f = SolidService.Feet((p.cf * CFrame.new(x, 0, z)).Position, opts)
+		return f ~= nil and math.abs(f.Y - mid.Y) <= 0.6
+	end
+	local h = p.half
+	local half = h
+	if not (same(h.X, h.Y) and same(-h.X, h.Y) and same(h.X, -h.Y) and same(-h.X, -h.Y)) then
+		half = Vector2.new(math.min(h.X, 1.5), math.min(h.Y, 1.5))
+	end
+	return { cf = p.cf + Vector3.new(0, mid.Y - p.cf.Y, 0), half = half, part = p.part }
+end
+
 -- Perches of one place around a raft origin (same placement as Places.LootSpots / PlacesView).
-local function placePerches(entry: Places.Entry, origin: Vector3): { Perch }
+local function rawPerches(entry: Places.Entry, origin: Vector3): { Perch }
 	local centre = origin + Places.Offset(entry.Bearing, entry.Distance)
 	local out: { Perch } = {}
 	if entry.Built then
@@ -276,6 +299,19 @@ local function placePerches(entry: Places.Entry, origin: Vector3): { Perch }
 			for _, p in perchesIn(child, toWorld) do
 				table.insert(out, p)
 			end
+		end
+	end
+	return out
+end
+
+local function placePerches(entry: Places.Entry, origin: Vector3): { Perch }
+	local out: { Perch } = {}
+	for _, p in rawPerches(entry, origin) do
+		local ok, g = pcall(groundPerch, p, origin)
+		if not ok then
+			table.insert(out, p) -- the check failed: keep the old perch
+		elseif g then
+			table.insert(out, g)
 		end
 	end
 	return out

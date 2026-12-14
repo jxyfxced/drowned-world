@@ -268,6 +268,19 @@ A slow flood (one floor a week) doesn't empty a town in a day. What real floods 
   them safe." He gives the crew the thing he found in the last aid crate: an **aid-drop list** "MARCH 30 · ALL
   DROPS → DEEPWELL SITE B (THE WALL)". What it means: the help was sent somewhere else. Why it matters: someone
   chose the walled town over Sunny Bay. Next: "Follow the planes. Sail on."
+- **Sal's roof (lair plan, A-AI 2026-12-14; brother A: "make big sal like not under water he needs like a scene / base").**
+  The flood took his block up to the last floor, so Sal built up: the top floor of his block still stands out of the
+  water, and he nailed a plank deck onto its front on pilings and floating drums, with two plank ramps down to the water
+  (that is how you walk up to him). It is the place he guards, so it shows his life without a word on it: his old
+  water tank on steel legs at the back (a faint blue-green glow at its seams, the same Hollow water as the tank on his
+  back), a hose from it to his reel, his "throne" (an old armchair on a pallet under a faded beach umbrella, walled in
+  by stacked aid crates), the key board with every apartment's keys, a blue tarp over his cot and radio, the bucket
+  garden he waters while he is busy, tires, drums, plywood, an AC box, and warm string lights on poles so the roof glows
+  at night. The middle of the roof is open: room to walk round him, dodge and fight. The fight is all on the dry deck;
+  a hose spray can still shove you off the side into the water, and you climb back up the ramps. New move so he isn't
+  standing still: **Belly Charge** (red lane to you, he crouches, then thunders across the deck and lands with a
+  shockwave), so he ends each charge somewhere else on his roof. No new entrance movie (brother A: "not entrance
+  scene"); his old "busy until he spots you" intro now plays on the dry roof.
 
 **Rosa's cast net (2026-12-10).** You don't throw a hook: Rosa ran the bait shop on the pier, and the net you throw is the bait shop's cast net she kept on her balloon cart. When you find Rosa she can say it is hers (line still to add to her talk); the net is the tool every crew starts with because she handed them out the morning of the flood.
 

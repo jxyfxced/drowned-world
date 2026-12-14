@@ -100,6 +100,17 @@ local function build()
 				toRemember[`{entry.Name}/{piece.lootId}`] = clone
 			end
 		end
+		-- Big Sal's roof (server SalLair, Config HOOD_BOSS.Lair) stands in for his drowned block, tank and crates here.
+		local lair = Config.HOOD_BOSS.Lair
+		if lair and lair.Enabled and entry.Name == Config.HOOD_BOSS.Place then
+			for _, n in lair.HideInPlace do
+				for _, d in place:GetDescendants() do
+					if d.Name == n and d.Parent then
+						d:Destroy()
+					end
+				end
+			end
+		end
 		for _, childName in entry.Loot or {} do
 			local child = place:FindFirstChild(childName, true)
 			if child then

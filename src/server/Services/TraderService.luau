@@ -15,6 +15,7 @@ local CollectionService = game:GetService("CollectionService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local ActorService = require(script.Parent:WaitForChild("ActorService"))
+local SolidService = require(script.Parent:WaitForChild("SolidService")) :: any
 
 local TraderService = {}
 
@@ -231,6 +232,16 @@ local function build(raft: Model): Model?
 		end
 	end
 	m.Parent = folder
+	-- Lou's feet on the deck you see (the Studio AI boat's deck isn't where the plain deck was: he floated over it or
+	-- sank in; boss 2026-12-14 "some npcs were in air"). Only that boat counts; a short look up so the cabin roof doesn't.
+	local lou = m:FindFirstChild("Trader") :: Model?
+	if lou then
+		local onto = m:FindFirstChild("Look") or m
+		local feet = SolidService.BottomOf(lou)
+		if not SolidService.StandOn(lou, feet, { onto = onto, up = 2.5, down = 8 }) and onto ~= m then
+			SolidService.StandOn(lou, feet, { onto = m, up = 2.5, down = 8 })
+		end
+	end
 	return m
 end
 
