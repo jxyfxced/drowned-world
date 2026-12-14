@@ -16,6 +16,9 @@ local player = Players.LocalPlayer
 
 type State = { home: CFrame, near: boolean, last: number, track: AnimationTrack? }
 local states: { [Model]: State } = {}
+-- boats that already said hello this run: later hellos are a wave, the horn only now and then (C.HornAgain; a/npc-voices)
+local greeted: { [string]: boolean } = {}
+local rng = Random.new()
 
 local function wave(lou: Model, s: State)
 	local hum = lou:FindFirstChildOfClass("Humanoid")
@@ -77,7 +80,10 @@ RunService.Heartbeat:Connect(function(dt: number)
 			st.near = true
 			if now - st.last >= C.Cooldown then
 				st.last = now
-				Audio.Play("Horn", st.home.Position)
+				if not greeted[boat.Name] or rng:NextNumber() < (C.HornAgain or 0.2) then
+					Audio.Play("Horn", st.home.Position)
+				end
+				greeted[boat.Name] = true
 				wave(lou, st)
 			end
 		elseif st.near and d > C.LeaveRange then

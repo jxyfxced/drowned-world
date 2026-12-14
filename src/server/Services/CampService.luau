@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light")) -- fire lights dim by day
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
+local LinePicker = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LinePicker")) -- no line twice in a row
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local CarryService = require(script.Parent:WaitForChild("CarryService"))
@@ -191,7 +192,7 @@ local function buy(player: Player, item: any)
 	InventoryService.Add(player, item, def.Amount)
 	shopEvent:FireClient(player, "Buy", true, item)
 	if hank then
-		say(hank, "Pleasure doing business, kid!")
+		say(hank, LinePicker.Pick(hank, "buy", C.BuyLines) or "Pleasure doing business, kid!")
 	end
 end
 
@@ -350,19 +351,47 @@ local function makeHelper(who: any): Model?
 	corner.CornerRadius = UDim.new(1, 0)
 	corner.Parent = icon
 	promptsOn()
+	-- Small talk (a/npc-voices): a shuffle bag per helper (LinePicker: every line once before any comes back, never the
+	-- same twice in a row). At a camp: calls for help / "over here". On your raft: rarely, and only with a player close.
+	local campLines = table.clone(C.IdleLines)
+	table.insert(campLines, who.Line)
+	local crewLines = table.clone(C.CrewIdleLines or {})
+	table.insert(crewLines, who.Line)
+	local function someoneNear(range: number): boolean
+		local at = npc:GetPivot().Position
+		for _, p in Players:GetPlayers() do
+			local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if r and (r.Position - at).Magnitude <= range then
+				return true
+			end
+		end
+		return false
+	end
 	task.spawn(function()
 		while true do
-			task.wait(rng:NextNumber(C.IdleTalkMin, C.IdleTalkMax))
+			local now = npc.Parent
+			local onRaft = now ~= nil and now:GetAttribute("Crew") ~= nil
+			if onRaft then
+				task.wait(rng:NextNumber(C.CrewTalkMin or 80, C.CrewTalkMax or 160))
+			else
+				task.wait(rng:NextNumber(C.IdleTalkMin, C.IdleTalkMax))
+			end
 			if not npc.Parent then
 				return
 			end
+			local holder = npc.Parent :: Instance
+			onRaft = holder:GetAttribute("Crew") ~= nil
 			if npc:GetAttribute("Trapped") == true then
-				local lines = if npc:GetAttribute("Trap") == "Net" then R.NetLines else R.HelpLines
-				say(npc, lines[rng:NextInteger(1, #lines)])
+				local trap = if npc:GetAttribute("Trap") == "Net" then "net" else "help"
+				say(npc, LinePicker.Pick(npc, trap, if trap == "net" then R.NetLines else R.HelpLines) or "Help!")
 			elseif npc:GetAttribute("Busy") ~= true then
-				local lines = table.clone(C.IdleLines)
-				table.insert(lines, who.Line)
-				say(npc, lines[rng:NextInteger(1, #lines)])
+				if onRaft then
+					if holder:GetAttribute("Slacking") ~= true and someoneNear(C.CrewTalkNear or 40) then
+						say(npc, LinePicker.Pick(npc, "crew", crewLines) or who.Line)
+					end
+				else
+					say(npc, LinePicker.Pick(npc, "camp", campLines) or who.Line)
+				end
 			end
 		end
 	end)
@@ -910,8 +939,8 @@ function CampService.Start()
 								home:SetAttribute(key, true) -- the crew's MISSING board shows them FOUND
 							end
 							if hank:GetAttribute("Trapped") == true then
-								local lines = if hank:GetAttribute("Trap") == "Net" then R.NetLines else R.HelpLines
-								say(hank, lines[rng:NextInteger(1, #lines)])
+								local trap = if hank:GetAttribute("Trap") == "Net" then "net" else "help"
+								say(hank, LinePicker.Pick(hank, trap, if trap == "net" then R.NetLines else R.HelpLines) or "Help!")
 							else
 								say(hank, "Hey! Over here!")
 							end
