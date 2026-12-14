@@ -113,9 +113,12 @@ local no = button("Stay", "Stay here", Color3.fromRGB(120, 130, 150), 0.53)
 
 local offerId = 0
 local offerKind = "Crew" -- "Crew" (RejoinService) or "Raft" (ResumeService)
+local confirming = false -- "New run" / "Stay here" asks "Are you sure?" once first (boss 2026-12-14)
 local function closeOffer()
 	offerId += 1
 	card.Visible = false
+	confirming = false
+	yes.Text = "Rejoin"
 end
 
 yes.Activated:Connect(function()
@@ -128,6 +131,14 @@ yes.Activated:Connect(function()
 	end
 end)
 no.Activated:Connect(function()
+	if not confirming then
+		confirming = true
+		title.Text = "Are you sure?"
+		body.Text = if offerKind == "Raft" then "Your raft and your day will be gone for good." else "You won't be able to rejoin your crew."
+		no.Text = "Yes, I'm sure"
+		yes.Text = "Go back in"
+		return
+	end
 	closeOffer()
 	if offerKind == "Raft" then
 		resume:FireServer("No")
@@ -138,6 +149,8 @@ end)
 
 local function openOffer(kind: string, seconds: number)
 	offerKind = kind
+	confirming = false
+	yes.Text = "Rejoin"
 	offerId += 1
 	local mine = offerId
 	card.Visible = true
