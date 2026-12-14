@@ -1,0 +1,47 @@
+You are the creature builder for the Roblox game "100 Days in Sunny Bay" (repo C:/drowned-world; CLAUDE.md has the rules). Start with `git fetch origin && git checkout -B a/remake-glowjaw origin/dev` (dev is 524b064 or later).
+
+GOAL: remake the boss Glowjaw (grep Glowjaw; also seen as a glimpse in the opening film, Config.STORY_GLOWJAW_GLIMPSE, keep that working with the new look) as a realistic rigged Blender creature. Then Old Toot, the tugboat mimic (his new fight is OldTootService + Config.OLD_TOOT.Clips, commit b23e113; add one clip per move: Honk, Toss, Ram, WakeRing, plus Idle/Hit/Weak/Roar/Death; his hull showed flat bright yellow in a test, give him real texture), only if you have room; otherwise stop cleanly and report. One boss at a time. These are the last items before the boss's publish, so a clean finished boss beats a half-done one.
+
+The boss's bar, his words: "I don't want them to look as stiff as they do... I want their mouths and jaws, like, and head animations. I want things that are on their body to be connected to their body if it's connected. I want the inside of their mouths to be visible, but mostly black." Realism with Blender is a priority; kid-safe, no gore. For each: read its section in docs/story.md and keep its design and story; real texture, head that turns, eyes that blink or move, a jaw that opens to a near-black mouth, every part attached.
+
+COPY THE REMAKES ON DEV (Big Lid 292ebff, Fin 43458b3, Iggy Rex 9f0f8aa, Big Yellow 0cfac19, Big Sal 524b064). Read these:
+- art/blender/scripts/real/biglid.py, fin.py, iggy.py, bigyellow.py, bigsal.py
+- their *Real.json and src/shared/Looks/*.model.json
+- their Config BLENDER_MODELS entries
+- the client and service changes they made
+- art/blender/scripts/real/ranim.py (clips, v2 breathing, look-around, follow-through, jaw-open, axis fix; showcase mode `-- <outdir> <Name> showcase`)
+- art/blender/scripts/real/rmouth.py (matte near-black mouth)
+
+Lessons from the earlier remakes:
+- Roblox drops bones with no skin attached.
+- Don't put a body roll into clips when the server already rolls the creature.
+- Stream the model as one piece, and have the client wait for it (bosses sometimes weren't drawn).
+- Keep the old look as a fallback if the model doesn't load.
+- Strong coloured lights on weak spots can wash the skin; dim them on the client.
+- Tuck limbs in any Sleep/rest clip; add a short gap between walk and idle so legs do not flicker.
+- Studio-only debug commands must tell the client too, or the client never plays the clip.
+
+FIND each boss's service, client and Config with grep, and read docs/story.md. Keep its tags, attributes, weak spots and fight logic. Make sure the model always draws (Atomic streaming, as Big Lid; Shellback added a SkinOnly flag so the rig builds even if old pieces fail to load).
+
+FOR EACH BOSS:
+1. Screenshot the current look as <name>_BEFORE.jpg.
+2. Build in Blender at 12k–20k tris.
+3. Bake colour, normal and roughness maps; export FBX.
+4. Make the clips with ranim.
+5. Upload through the open Studio place "100 Days in Sunny Bay" with open_cloud_invoke ONLY. Never play, stop, edit, run execute_luau in, close or reopen that window. Animation .rbxmx uses contentType "model/x-rbxm".
+6. Wire it into Config and the scripts.
+7. LIGHT test only (the boss tests himself by playing): builds, no script errors, the boss shows with the new skin, one quick fight that it animates and can be beaten. List what is untested.
+8. Save <name>_BEFORE.jpg, <name>_pose.png, <name>_mouth.png and an in-game shot to C:\Users\glory\Documents\SunnyBayUploads\real6\v2\.
+9. Write the ids in C:\Users\glory\Documents\SunnyBayUploads\pending.txt and docs/assets.md.
+
+TESTING
+- `rojo build tools/test.project.json -o test-c11.rbxlx` in your worktree, open it with Studio, full screen on the LEFT with tools/show-test-window.ps1 -Title test-c11.
+- workspace:SetAttribute("TestNoDeath", true) on the server keeps you alive.
+- Before each Blender bake or test window, free memory must be above 2 GB: `(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB`. Never open a window while another builder's test-*.rbxlx window is open; wait instead.
+- One bake at a time. Close only your own window, by its title, and delete the file. Never close programs you didn't start.
+
+AFTER EACH TESTED BOSS: merge origin/dev in, push `git push origin HEAD:dev HEAD:refs/heads/a/remake-glowjaw`, and add a "Done (simple words)" line to docs/whats-new.md. Never main, never publish. You can't update C:/drowned-world; say so.
+
+RULES: no rm -rf, no bare git stash. Don't commit .blend files, comic-board.jpg, fire-level5.jpg, new-monsters.jpg, test-boats.rbxlx or the drowned-world/ folder. Commit trailer "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>".
+
+REPORT in plain words, per boss: the new look, jaw, head, dark mouth, parts attached, the fight tested, picture paths, the dev commit, and what's untested.
