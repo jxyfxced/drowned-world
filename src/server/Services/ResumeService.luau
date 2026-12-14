@@ -201,7 +201,13 @@ local function restore(player: Player, s: Snapshot)
 		end
 	end
 	if typeof(s.Items) == "table" then
-		pcall(service("InventoryService").SetAll, player, s.Items) -- SetAll checks every name and amount
+		-- The Water Cannon is gone (boss 2026-12-14, a/real-tools): an old resume's cannon comes back as a Harpoon Gun.
+		local items = table.clone(s.Items)
+		if typeof(items.WaterCannon) == "number" and items.WaterCannon >= 1 then
+			items.HarpoonGun = math.max(1, if typeof(items.HarpoonGun) == "number" then items.HarpoonGun else 0)
+			items.WaterCannon = nil
+		end
+		pcall(service("InventoryService").SetAll, player, items) -- SetAll checks every name and amount
 	end
 	if typeof(s.Sack) == "table" then
 		pcall(service("CarryService").SetSack, player, s.Sack) -- SetSack checks every entry and the size

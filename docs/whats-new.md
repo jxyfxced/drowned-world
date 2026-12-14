@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** The Tools page at the craft bench is short now: Fishing Rod, Axe, Spear, Crowbar, Big Sack and Life Jacket. The Harpoon, Nail Gun and Armor are sold by Captain Lou on his boat (new Gear tab), and the Water Cannon is gone. The Harpoon now looks like a real speargun and fires a barbed bolt on a rope that sticks and reels back: it pulls floating stuff and fish to you, holds a monster for a moment, or pulls you over to a wall or boat.
 - **Done (simple words):** Driving a boat in first person now shows a real handlebar: shiny bar, black rubber grips, levers and a little gauge in the jet ski's colours, the same bar the jet ski has from outside. Your hands close round the grips with fingers and turn with the bar; the airboat wheel and the dinghy tiller got the same. Whatever you were holding is put away while you drive.
 - **Done (simple words):** Getting hit no longer throws you around: bosses, monsters, the waterspout and boat crashes just take your health (you still hear and see the hit). The big orange circle stuck on your back is gone too.
 - **Done (simple words):** The Diamond counter is cleaner: the Diamond picture is bigger, and the + is a small green badge on its bottom-right corner (still easy to tap). A new sharper Diamond picture with blue eyes and a brighter face is ready to upload; it shows once it is uploaded.

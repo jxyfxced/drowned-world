@@ -13,7 +13,8 @@
 --
 -- Remotes.Gun:
 --   client -> server: ("Hold", name: string?) show that gun in your hand / put it away; ("Shoot", name, aim: Vector3)
---   server -> all:    ("Shot", shooter: Player, name, from: Vector3, to: Vector3, what: "hit" | "thing" | "miss")
+--   server -> all:    ("Shot", shooter: Player, name, from: Vector3, to: Vector3, what: "hit" | "thing" | "miss",
+--                      reel: harpoon only, nil | "Loot" (pulled in) | "Fish" | "Enemy" (held a moment) | "Zip" (pulls you))
 --   server -> you:    ("Empty") no Scrap: the click and the Scrap icon (Gun.client)
 
 local Players = game:GetService("Players")
@@ -86,6 +87,25 @@ local function showInHand(player: Player, name: string?)
 	local frac = HeldItem.Grip(name).OffHand
 	local at = if muzzle and frac then CFrame.new(muzzle.Position.X, muzzle.Position.Y - 0.25, muzzle.Position.Z * frac) else nil
 	HeldItem.Attach(char, look, name, { Grip = 0, OffHandAt = at })
+end
+
+-- A harpooned enemy is held on the line for a moment (G.Harpoon.HoldSeconds): it stops walking, then goes on.
+local holding: { [Humanoid]: boolean } = {}
+local function holdEnemy(target: Instance)
+	local model = if target:IsA("Model") then target else target:FindFirstAncestorWhichIsA("Model")
+	local hum = model and model:FindFirstChildOfClass("Humanoid")
+	if not hum or holding[hum] or Players:GetPlayerFromCharacter(model) then
+		return
+	end
+	holding[hum] = true
+	local speed = hum.WalkSpeed
+	hum.WalkSpeed = 0
+	task.delay(G.Harpoon.HoldSeconds, function()
+		holding[hum] = nil
+		if hum.Parent and hum.WalkSpeed == 0 then
+			hum.WalkSpeed = speed
+		end
+	end)
 end
 
 -- Takes the Scrap for this shot when it is due. false = no Scrap.
@@ -223,6 +243,7 @@ local function onShoot(player: Player, name: any, aim: any)
 	local hit = cast(from, to)
 	local endAt = if hit then hit.Position else to
 	local what = "miss"
+	local reel: string? = nil -- harpoon only: what the line does after it sticks (Gun.client draws it)
 	if hit then
 		what = "thing"
 		local handler, target = ShotNow.Find(hit.Instance)
@@ -240,6 +261,18 @@ local function onShoot(player: Player, name: any, aim: any)
 			ShotNow.Run(player, gun, at, function()
 				h.hit(player, tgt, at)
 			end)
+			if gun.Pull then
+				reel = if h.name == "Debris" then "Loot" else "Enemy"
+				if reel == "Enemy" then
+					holdEnemy(tgt)
+				end
+			end
+		elseif gun.Pull and player:GetAttribute("Underwater") ~= true and (endAt - from).Magnitude >= G.Harpoon.ZipMin
+			and endAt.Y > SURFACE + 0.5 then
+			local inst = hit.Instance
+			if inst:IsA("BasePart") and (inst.Anchored or inst.AssemblyMass >= G.Harpoon.HeavyMass) then
+				reel = "Zip" -- a wall, a boat, big debris: the line pulls YOU over (the shooter's client moves its own body, gently)
+			end
 		end
 	end
 	-- Harpoon into the sea (or shot under water): now and then a fish comes back on the line.
@@ -259,13 +292,14 @@ local function onShoot(player: Player, name: any, aim: any)
 				InventoryService.Add(player, G.FishItem, 1)
 				HitMarkerService.Show(player, wet, "🐟")
 				what = "hit"
+				reel = "Fish"
 			end
 		end
 	end
 	if gun.Flare then
 		makeFlare(player, endAt)
 	end
-	remote:FireAllClients("Shot", player, name, from, endAt, what)
+	remote:FireAllClients("Shot", player, name, from, endAt, what, reel)
 end
 
 function GunService.Init()

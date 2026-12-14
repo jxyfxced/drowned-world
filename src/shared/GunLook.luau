@@ -36,14 +36,30 @@ local ALONG_Z = CFrame.Angles(0, math.rad(90), 0) -- a cylinder's axis is X: tur
 
 local C = Color3.fromRGB
 local BUILD: { [string]: (BasePart) -> number } = {
-	-- yellow speargun: a long silver harpoon with a red tip, a wooden grip, a rope coil under the barrel
+	-- a real band speargun (a/real-tools, boss 2026-12-14 "look like what it is"): wooden stock and butt, pistol grip
+	-- with trigger and guard, a long barrel, a black muzzle head with two red rubber bands and a wishbone, a barbed
+	-- steel bolt resting on the rail ("Bolt*" parts hide while the bolt is out on its rope, Gun.client) and a rope
+	-- reel on the side. Parts fallback until the Blender model (tools2/HarpoonGun.fbx) is uploaded.
 	HarpoonGun = function(g)
-		part(g, "Body", Vector3.new(0.45, 0.5, 2.2), CFrame.new(0, 0.3, -0.7), C(255, 205, 50))
-		part(g, "Stock", Vector3.new(0.4, 0.45, 0.8), CFrame.new(0, 0.25, 0.7), C(150, 95, 55), Enum.Material.Wood)
-		part(g, "Spear", Vector3.new(2.4, 0.16, 0.16), CFrame.new(0, 0.62, -1.5) * ALONG_Z, C(215, 225, 235), Enum.Material.Metal, Enum.PartType.Cylinder)
-		part(g, "Tip", Vector3.new(0.34, 0.34, 0.5), CFrame.new(0, 0.62, -2.85), C(235, 60, 60))
-		part(g, "Coil", Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, 0, -1.1) * ALONG_Z, C(240, 240, 220), Enum.Material.Fabric, Enum.PartType.Cylinder)
-		return 3.1
+		local wood, steel, dark = C(176, 112, 62), C(205, 212, 222), C(45, 50, 58)
+		part(g, "Stock", Vector3.new(0.3, 0.36, 1.0), CFrame.new(0, 0.4, 0.75) * CFrame.Angles(math.rad(-8), 0, 0), wood, Enum.Material.Wood)
+		part(g, "Barrel", Vector3.new(3.0, 0.24, 0.24), CFrame.new(0, 0.45, -1.2) * ALONG_Z, wood, Enum.Material.Wood, Enum.PartType.Cylinder)
+		part(g, "Rail", Vector3.new(0.1, 0.06, 2.9), CFrame.new(0, 0.58, -1.25), dark, Enum.Material.Metal)
+		part(g, "Guard", Vector3.new(0.07, 0.06, 0.5), CFrame.new(0, 0.1, -0.3), dark, Enum.Material.Metal)
+		part(g, "GuardFront", Vector3.new(0.07, 0.34, 0.06), CFrame.new(0, 0.26, -0.54), dark, Enum.Material.Metal)
+		part(g, "Trigger", Vector3.new(0.06, 0.22, 0.07), CFrame.new(0, 0.22, -0.22) * CFrame.Angles(math.rad(15), 0, 0), steel, Enum.Material.Metal)
+		part(g, "Head", Vector3.new(0.38, 0.36, 0.3), CFrame.new(0, 0.5, -2.75), dark)
+		for _, x in { -0.2, 0.2 } do
+			part(g, "Band", Vector3.new(1.15, 0.1, 0.1), CFrame.new(x, 0.56, -2.15) * ALONG_Z, C(225, 50, 45), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		end
+		part(g, "Wishbone", Vector3.new(0.48, 0.06, 0.06), CFrame.new(0, 0.66, -1.58), steel, Enum.Material.Metal)
+		part(g, "BoltShaft", Vector3.new(3.4, 0.09, 0.09), CFrame.new(0, 0.64, -1.35) * ALONG_Z, steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+		part(g, "BoltTip", Vector3.new(0.2, 0.2, 0.2), CFrame.new(0, 0.64, -3.1) * CFrame.Angles(0, 0, math.rad(45)) * CFrame.Angles(math.rad(45), 0, 0), C(150, 158, 170), Enum.Material.Metal)
+		part(g, "BoltBarb", Vector3.new(0.05, 0.28, 0.06), CFrame.new(0, 0.74, -2.85) * CFrame.Angles(math.rad(-35), 0, 0), C(150, 158, 170), Enum.Material.Metal)
+		part(g, "ReelDrum", Vector3.new(0.12, 0.55, 0.55), CFrame.new(0.26, 0.2, -0.95), C(255, 200, 60), Enum.Material.Metal, Enum.PartType.Cylinder)
+		part(g, "ReelLine", Vector3.new(0.14, 0.4, 0.4), CFrame.new(0.27, 0.2, -0.95), C(235, 225, 190), Enum.Material.Fabric, Enum.PartType.Cylinder)
+		part(g, "ReelHandle", Vector3.new(0.18, 0.08, 0.08), CFrame.new(0.38, 0.38, -0.95), dark)
+		return 3.2
 	end,
 	-- orange-and-blue power tool: a fat body, a grey nose and a strip of nails underneath
 	NailGun = function(g)
@@ -87,7 +103,7 @@ function GunLook.Build(name: string): BasePart
 	local muzzle = Instance.new("Attachment")
 	muzzle.Name = "Muzzle"
 	-- the barrel's mouth: each look's barrel sits at a different height
-	local y = if name == "HarpoonGun" then 0.62 elseif name == "WaterCannon" then 0.4 elseif name == "FlareGun" then 0.42 elseif name == "NailGun" then 0.3 else 0.45
+	local y = if name == "HarpoonGun" then 0.64 elseif name == "WaterCannon" then 0.4 elseif name == "FlareGun" then 0.42 elseif name == "NailGun" then 0.3 else 0.45
 	muzzle.CFrame = CFrame.new(0, y, -reach)
 	muzzle.Parent = grip
 	return grip
