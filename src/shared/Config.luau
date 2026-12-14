@@ -3307,14 +3307,18 @@ local Config = {
 		{ Set = "Raft", Shots = {
 			-- Mom on the Last City radio: the big why (docs/story.md "Mom's story"; brother A 2026-12-12 "Mix 1 and 2")
 			-- trimmed 2026-12-13 (the boss: "some of the moms explaining it is too long"): 13.5 s -> 9.5 s, same facts
-			{ T = 3.5, Fov = 60, Line = "mom_radio", Speaker = "Mom · radio", Text = "I still have your blue blanket.",
+			-- 2026-12-13 the boss picked ElevenLabs "Take 1" (14.7 s): the shots follow her words, each caption is what she says
+			-- right then (her pauses: "Day three sixty-five" ends ~4.7 s, "blanket" ~6.8 s, "hundred days" ~9.8 s)
+			{ T = 5, Fov = 60, Line = "mom_radio", Speaker = "Mom · radio", Text = "It's me again. Day 365.",
 				Say = "...It's me again. Day three sixty-five. I still have your blue blanket. Last boats go in a hundred days. I'm not leaving without you. ...Come east.",
 				Cam = { Vector3.new(-30, 42, 70), Vector3.new(-20, 30, 52), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
-			-- the same call goes on (one take; these two only change the caption, the camera keeps drifting in)
-			{ T = 3.5, Fov = 60, Speaker = "Mom · radio", Text = "Last boats go in a hundred days.", Silent = true,
+			-- the same call goes on (one take; these only change the caption, the camera keeps drifting in)
+			{ T = 2.6, Fov = 60, Speaker = "Mom · radio", Text = "I still have your blue blanket.", Silent = true,
 				Cam = { Vector3.new(-20, 30, 52), Vector3.new(-14, 22, 40), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
-			{ T = 2.5, Fov = 60, Speaker = "Mom · radio", Text = "I'm not leaving without you. Come east.", Silent = true,
+			{ T = 2.8, Fov = 60, Speaker = "Mom · radio", Text = "Last boats go in a hundred days.", Silent = true,
 				Cam = { Vector3.new(-14, 22, 40), Vector3.new(-9, 16, 30), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
+			{ T = 4.6, Fov = 60, Speaker = "Mom · radio", Text = "I'm not leaving without you. Come east.", Silent = true,
+				Cam = { Vector3.new(-9, 16, 30), Vector3.new(-6, 12, 23), Vector3.new(0, 0, 0), Vector3.new(0, 0, -4) } },
 			-- the rescuer tosses you (out cold) onto your raft (CutsceneSets builders.Raft); then the black "Survive" card
 			-- (IntroGoals) and the wake-up (WakeBlink)
 			-- the rescuer is Captain Lou (brother A 2026-12-11: "better personalized actors, a part of the story"): the
@@ -3345,11 +3349,15 @@ local Config = {
 			you_mom_F = "", you_mom_M = "", you_mom_N = "",
 			mom_run = "", mom_hand = "",
 			mom_goback_F = "", mom_goback_M = "", mom_goback_N = "",
-			mom_radio = "", lou_raft = "",
+			mom_radio = "", lou_raft = "", -- mom_radio: ElevenLabs v4 "Ms. Harris" Take 1 (boss's pick 2026-12-13)
 			you_quake_grunt_F = "", you_quake_grunt_M = "", you_quake_grunt_N = "",
 			you_surface_gasp_F = "", you_surface_gasp_M = "", you_surface_gasp_N = "",
 		},
 		VoiceVolume = 1, -- recorded lines' level on the film's bus
+		-- Recorded radio lines (a "· radio" speaker, or a GoalTalk Radio line) sound like a radio: band-pass Low..High Hz
+		-- (AudioFilter high-pass + low-pass), a little Honk (dB at 800-2000 Hz), Drive (AudioDistortion 0..1), a static
+		-- click in and out (CUTSCENE_SFX.Radio), and the music/effects dip (Config.VOICE_DUCK) while she talks.
+		Radio = { Low = 350, High = 3200, Honk = 3, Drive = 0.15, Gain = 1.4 },
 	},
 	-- People on the way (GoalTalkService + GoalTalk.client; A-AI 2026-12-12, boss "Yes, build it"; lines and recording
 	-- notes: docs/voice-lines-goal.md). Every line: Cast (Config.VOICES key; "Player" = the speaker's own kid voice,

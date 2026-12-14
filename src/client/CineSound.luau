@@ -79,13 +79,17 @@ function CineSound.Space(name: string)
 end
 CineSound.Space("Street")
 
+local lineNow: AudioPlayer? = nil -- the recorded take playing now (CineSound.Line)
+local lineHolder: Instance? = nil
+local lineToken = 0
+
 -- Dialogue first: while a line plays the film's sounds dip (Voice already dips the game's own groups).
 local active = 0
 RunService.Heartbeat:Connect(function(dt)
 	if active <= 0 then
 		return
 	end
-	local want = CFG.BusVolume * (if Voice.IsSpeaking() then CFG.DuckUnderLine else 1)
+	local want = CFG.BusVolume * (if Voice.IsSpeaking() or lineNow ~= nil then CFG.DuckUnderLine else 1)
 	fader.Volume += (want - fader.Volume) * math.min(1, dt * 6)
 end)
 
@@ -260,19 +264,67 @@ function CineSound.Take(id: string): string?
 	return if typeof(a) == "string" and a ~= "" then a else nil
 end
 
-local lineNow: AudioPlayer? = nil
+
+-- Static click (CUTSCENE_SFX.Radio, the same burst the TTS radio voices use), short: a radio keyed on / off.
+local function radioClick(seconds: number)
+	local def = Config.CUTSCENE_SFX and Config.CUTSCENE_SFX.Radio
+	if not def then
+		return
+	end
+	local p = newPlayer(def.Id, def.Volume, 1, false)
+	p:Play()
+	task.delay(seconds, function()
+		TweenService:Create(p, TweenInfo.new(0.15), { Volume = 0 }):Play()
+		task.delay(0.2, function()
+			p:Destroy()
+		end)
+	end)
+end
+
+-- A radio's sound on a recorded take: high-pass + low-pass (a 350-3200 Hz band), a little middle honk, grit.
+-- Returns the last node to wire on from (Config.CINEMA.Radio).
+local function radioChain(p: AudioPlayer, parent: Instance): Instance
+	local R = (Config.CINEMA :: any).Radio or {}
+	local hp = Instance.new("AudioFilter")
+	hp.Name = "RadioLow"
+	hp.FilterType = Enum.AudioFilterType.Highpass24dB
+	hp.Frequency = R.Low or 350
+	hp.Parent = parent
+	local lp = Instance.new("AudioFilter")
+	lp.Name = "RadioHigh"
+	lp.FilterType = Enum.AudioFilterType.Lowpass24dB
+	lp.Frequency = R.High or 3200
+	lp.Parent = parent
+	local honk = Instance.new("AudioEqualizer")
+	honk.Name = "RadioHonk"
+	honk.MidRange = NumberRange.new(800, 2000)
+	honk.LowGain, honk.MidGain, honk.HighGain = 0, R.Honk or 3, 0
+	honk.Parent = parent
+	local grit = Instance.new("AudioDistortion")
+	grit.Name = "RadioGrit"
+	grit.Level = R.Drive or 0.15
+	grit.Parent = parent
+	wire(p, hp)
+	wire(hp, lp)
+	wire(lp, honk)
+	wire(honk, grit)
+	return grit
+end
+
 -- Plays line `id` if it has a recorded take (from `at`, in 3D, when given); false = no take, use text-to-speech.
-function CineSound.Line(id: string, at: BasePart?): boolean
+-- radio = heard through a radio: band-pass + grit, a static click in and out. Music and effects dip while it plays.
+function CineSound.Line(id: string, at: BasePart?, radio: boolean?): boolean
 	local asset = CineSound.Take(id)
 	if not asset then
 		return false
 	end
-	if lineNow then
-		lineNow:Destroy()
-	end
+	CineSound.StopLine()
+	lineToken += 1
+	local token = lineToken
 	local p = Instance.new("AudioPlayer")
 	p.Asset = asset
-	p.Volume = (Config.CINEMA :: any).VoiceVolume or 1
+	p.Volume = ((Config.CINEMA :: any).VoiceVolume or 1) * (if radio then ((Config.CINEMA :: any).Radio or {}).Gain or 1 else 1)
+	local holder: Instance
 	if at then
 		local emitter = Instance.new("AudioEmitter")
 		emitter.AudioInteractionGroup = "CineLine"
@@ -281,26 +333,56 @@ function CineSound.Line(id: string, at: BasePart?): boolean
 		end)
 		emitter.Parent = at
 		p.Parent = emitter
-		wire(p, emitter)
-		task.delay(15, function()
-			emitter:Destroy()
-		end)
+		holder = emitter
+		wire(if radio then radioChain(p, emitter) else p, emitter)
 	else
 		p.Parent = folder
-		wire(p, lineVerb)
-		task.delay(15, function()
-			p:Destroy()
+		holder = p
+		wire(if radio then radioChain(p, p) else p, lineVerb)
+	end
+	lineNow, lineHolder = p, holder
+	Voice.Hold(true)
+	if radio then
+		radioClick(0.35)
+	end
+	local function finish()
+		if token ~= lineToken then
+			return
+		end
+		lineToken += 1
+		if lineNow == p then
+			lineNow, lineHolder = nil, nil
+		end
+		Voice.Hold(false)
+		if radio then
+			radioClick(0.3)
+		end
+		task.delay(0.5, function()
+			holder:Destroy()
 		end)
 	end
-	lineNow = p
-	p:Play()
+	p.Ended:Once(finish)
+	task.delay(radio and 0.12 or 0, function() -- the click first, then her voice
+		if token == lineToken then
+			p:Play()
+		end
+	end)
+	task.delay(20, finish) -- a take that never loads must not hold the music down
 	return true
 end
 
+function CineSound.LinePlaying(): boolean
+	return lineNow ~= nil
+end
+
 function CineSound.StopLine()
-	if lineNow then
-		lineNow:Destroy()
-		lineNow = nil
+	if lineHolder then
+		lineHolder:Destroy()
+	end
+	lineNow, lineHolder = nil, nil
+	if lineToken > 0 then
+		lineToken += 1
+		Voice.Hold(false)
 	end
 end
 

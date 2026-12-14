@@ -26,6 +26,7 @@
 --   Voice.Fill(text) -> text with the story words filled in for this player (use it on captions you show).
 --   Voice.Stop()          stop the line playing and clear the queue (e.g. a skipped cutscene).
 --   Voice.IsSpeaking() -> boolean
+--   Voice.Hold(on)        dip the game's music/effects while a recorded take plays (CineSound.Line), back up after.
 --   Voice.Grunt(cast, text, at) -> boolean  a short enemy sound in 3D (Config.ENEMY_VOICE caps); false = skipped.
 
 local Players = game:GetService("Players")
@@ -103,8 +104,9 @@ placeListener()
 -- Ducking: an EQ dip on each sound group while someone speaks ---------------------------------------------------------
 local dips: { [string]: EqualizerSoundEffect } = {}
 local ducked = false
+local held = false -- a recorded line (CineSound.Line) is playing: keep the dip until it ends
 local function setDuck(on: boolean)
-	if on == ducked then
+	if on == ducked or (not on and held) then
 		return
 	end
 	ducked = on
@@ -619,6 +621,17 @@ function Voice.Stop()
 	local cur = current
 	if cur then
 		cur.stopped = true
+	end
+end
+
+-- A recorded take (CineSound.Line) holds the same dip as a spoken line: music, story music, ambience and effects go
+-- down while it plays and come back after (unless a text-to-speech line is still talking).
+function Voice.Hold(on: boolean)
+	held = on
+	if on then
+		setDuck(true)
+	elseif current == nil and #queue == 0 then
+		setDuck(false)
 	end
 end
 

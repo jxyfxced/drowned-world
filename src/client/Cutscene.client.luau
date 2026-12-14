@@ -423,7 +423,9 @@ local function play(id: string, anchor: CFrame, token: number)
 				sfx("Cut")
 			end
 			local who = string.lower(s.Speaker or "")
-			if string.find(who, "radio", 1, true) or string.find(who, "news", 1, true) then
+			-- (a recorded take brings its own click in and out: no burst over her words)
+			local recorded = (s.Line ~= nil and CineSound.Take(s.Line) ~= nil) or CineSound.LinePlaying()
+			if (string.find(who, "radio", 1, true) or string.find(who, "news", 1, true)) and not recorded then
 				sfx("Radio")
 			end
 			shown = index
@@ -470,7 +472,8 @@ local function play(id: string, anchor: CFrame, token: number)
 					end
 					-- a recorded take (Config.CINEMA.Voice) when there is one, else text-to-speech; the radio shots
 					-- already play their own static (sfx "Radio" above)
-					if not (s.Line and CineSound.Line(s.Line, head)) then
+					local onRadio = string.find(string.lower(s.Speaker or ""), "radio", 1, true) ~= nil
+					if not (s.Line and CineSound.Line(s.Line, head, onRadio)) then
 						Voice.Say(s.Cast or Voice.CastFor(s.Speaker), Voice.Fill(if s.Say and caption == s.Caption then s.Say else caption), { priority = 3, interrupt = true, maxWait = 1.5, crackle = false, at = head })
 					end
 				end

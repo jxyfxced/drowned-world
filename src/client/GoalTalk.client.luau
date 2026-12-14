@@ -90,7 +90,7 @@ local function onSay(id: string, at: BasePart?, opts: any)
 	local played = false
 	for _, key in { opts.take, id .. "_" .. g, id } do
 		if key and hasTake(key) then
-			played = CineSound.Line(key, at)
+			played = CineSound.Line(key, at, line.Radio == true)
 			break
 		end
 	end
