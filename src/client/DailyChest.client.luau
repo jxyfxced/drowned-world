@@ -570,6 +570,7 @@ local function loveCard()
 		card:Destroy()
 	end
 	close.Activated:Connect(shut)
+	UiTheme.Modal(fx, card, function() task.spawn(shut) end, { backdrop = false }) -- B / Backspace / Esc + close hint
 	fav.Activated:Connect(function()
 		Audio.Play("UiClick")
 		if game.PlaceId ~= 0 then

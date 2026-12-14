@@ -172,6 +172,7 @@ gui:GetPropertyChangedSignal("Enabled"):Connect(function()
 	end
 end)
 dim.Activated:Connect(function() close("tap") end)
+UiTheme.Modal(gui, card, function() close("key") end, { backdrop = false }) -- B / Backspace / Esc + close hint
 
 -- "Watch the film" (brother A 2026-12-11, cutscene idea 6): later runs only get the 6-second opening, so the whole
 -- film is here for anyone who wants it again. Under the card's right corner (the Dock's PLAY is in the middle).
