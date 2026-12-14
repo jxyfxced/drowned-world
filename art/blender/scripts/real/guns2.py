@@ -32,6 +32,7 @@ rlib.reset()
 
 SKIN, METAL, WOOD, POLY, RUBBER, GLASS, PAINT, EYE = range(8)
 MAT_ROUGH = {SKIN: 0.55, METAL: 0.5, WOOD: 0.6, POLY: 0.7, RUBBER: 0.85, GLASS: 0.08, PAINT: 0.45, EYE: 0.05}
+GUN_MATS = {METAL, WOOD, POLY, RUBBER, GLASS}  # (the blaster's SKIN / PAINT / EYE keep their old colour path)
 BASE, DETAIL = [], []
 INFO, OBJS = {}, {}
 
@@ -50,6 +51,8 @@ def attrs(o, rgb, mat, grain=0.03, rough=None):
     c = np.ones((n, 4), np.float32)
     k = 1 + rng.normal(0, grain, (n, 1)).astype(np.float32)
     c[:, :3] = np.clip(np.array(rgb, np.float32) / 255.0 * k, 0, 1)
+    if mat in GUN_MATS:  # the bake writes linear -> sRGB, so real-gun colours go in as linear (true gunmetal / wood)
+        c[:, :3] = c[:, :3] ** 2.2
     for name in ("Col", "Rough", "Mat"):
         if name in me.color_attributes:
             me.color_attributes.remove(me.color_attributes[name])
@@ -172,9 +175,10 @@ def material_pass(col, nrm, rough, mat):
     vv = np.mgrid[0:S, 0:S][1].astype(np.float32)
     out = col.copy()
     r = rough.copy()
-    m = mid == METAL  # edge wear: brighter bare metal on edges, faint scratches
-    wear = np.clip(edge * (0.6 + 0.4 * n8) - 0.25, 0, 1)
-    out[m] = out[m] * (1 - 0.45 * wear[m][:, None]) + np.array([0.62, 0.63, 0.66]) * 0.45 * wear[m][:, None]
+    m = mid == METAL  # edge wear only on sharp bevels (curvature of the baked normal), dark gunmetal elsewhere
+    curv = np.clip(np.abs(nrm - np.stack([blur(nrm[:, :, i], 2) for i in range(3)], 2)).sum(2) * 10, 0, 1)
+    wear = np.clip(curv * (0.6 + 0.4 * n8) - 0.3, 0, 1)
+    out[m] = out[m] * (1 - 0.3 * wear[m][:, None]) + np.array([0.2, 0.21, 0.23]) * 0.3 * wear[m][:, None]
     out[m] *= (1 + 0.04 * n32[m])[:, None]
     r[m] = np.clip(r[m] - 0.15 * wear[m] + 0.05 * n8[m], 0, 1)
     w = mid == WOOD  # grain streaks along the UV and darker rings
@@ -243,8 +247,8 @@ def finish(name, tris, uv_angle=55):
 
 
 # ================================================================== Pistol (muzzle 0, 0.5, -1.15)
-STEEL_DK = (62, 64, 72)
-STEEL = (150, 156, 166)
+STEEL_DK = (48, 50, 56)
+STEEL = (88, 92, 102)
 TAN = (196, 162, 112)
 BLK = (34, 35, 38)
 YEL = (255, 220, 60)
@@ -257,7 +261,7 @@ box((0.3, 0.06, 0.46), (0, -0.53, 0.19), STEEL_DK, METAL, bevel=0.02)           
 torus(0.15, 0.028, (0, 0.13, -0.34), TAN, POLY, axis="x", scale=(1, 0.75, 1.25))           # trigger guard
 profile([(0.3, -0.22), (0.28, -0.3), (0.14, -0.3), (0.12, -0.26), (0.26, -0.24)], 0.06, BLK, POLY, bevel=0.01)  # trigger
 cylz(0.06, 0.04, (0, 0.5, -1.16), (12, 12, 14), METAL, verts=16)                           # bore
-box((0.31, 0.07, 0.36), (0, 0.67, -0.32), (190, 160, 90), METAL, bevel=0.01)               # barrel hood in the port
+box((0.31, 0.07, 0.36), (0, 0.67, -0.32), STEEL, METAL, bevel=0.01)                          # barrel hood (gunmetal) in the port
 box((0.06, 0.08, 0.08), (0, 0.71, -1.04), YEL, PAINT, bevel=0.012)                          # front sight dot
 box((0.24, 0.08, 0.08), (0, 0.71, 0.14), STEEL_DK, METAL, bevel=0.012)                      # rear sight
 box((0.32, 0.05, 0.05), (0, 0.3, -0.7), STEEL_DK, METAL, bevel=0.01)                        # takedown lever
@@ -276,7 +280,7 @@ finish("Pistol", 3000)
 # ================================================================== Pump Shotgun (muzzle 0, 0.56, -3.4)
 WOODC = (168, 104, 58)
 profile([(0.24, 0.26), (0.62, 0.26), (0.68, 0.18), (0.68, -0.72), (0.6, -0.78), (0.24, -0.78)], 0.34, STEEL_DK, METAL, bevel=0.035)  # receiver
-cylz(0.1, 2.66, (0, 0.56, -2.08), STEEL, METAL, verts=28)                                   # barrel
+cylz(0.1, 2.66, (0, 0.56, -2.08), STEEL_DK, METAL, verts=28)                                   # barrel
 box((0.06, 0.04, 2.5), (0, 0.68, -2.1), STEEL_DK, METAL, bevel=0.01)                         # vent rib
 cylz(0.085, 2.2, (0, 0.33, -1.9), STEEL_DK, METAL, verts=24)                                # magazine tube
 cylz(0.095, 0.1, (0, 0.33, -3.0), STEEL_DK, METAL, verts=24, bevel=0.01)                    # tube cap

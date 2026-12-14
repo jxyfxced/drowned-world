@@ -1,0 +1,9 @@
+# Guns 2 art: resume notes (A-AI builder, branch a/guns-2)
+Rerun (one blender.exe at a time; check `tasklist | grep -i blender` first):
+`"C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup --python art/blender/scripts/real/guns2.py -- C:/Users/glory/Documents/SunnyBayUploads/guns2 <scratchpad>/shots/guns2-preview.jpg <scratchpad>/shots/guns2-face.jpg`
+Nothing is uploaded; uploads wait for the boss.
+
+- (a) DONE 2026-12-14: real-gun colours go in linear (true gunmetal, darker wood), wear only on sharp bevels, gunmetal pistol hood. Gun files copied to SunnyBayUploads/guns2.
+- (b) NEXT: crop flow-banana3/Alien_skin_and_shell_textures_7156990a.jpg halves -> guns2/flow/Skin.png, Shell.png (square, tileable); rerun.
+- (c) then: sculpted heads per the sheet flow-banana3/Alien_expression_sheet_faces_5ef72d8f.jpg, NO neck (head sits on the gun, normal grip in alien skin); shots/guns2-sidebyside.jpg (OLD left, NEW right).
+- (d) then: reactive maps (Mad creases, Yawn smooth, Panic sweat + flush, vent pulse, blink wetness) + Luau head swap per mood.
