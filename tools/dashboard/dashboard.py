@@ -29,6 +29,26 @@ def iso(s):
         return None
 
 
+_CACHE = {}
+
+
+def ttl(seconds):
+    """Cache a heavy read for a few seconds so a 1-second refresh stays cheap."""
+    def wrap(fn):
+        def inner(*args):
+            key = (fn.__name__, args)
+            hit = _CACHE.get(key)
+            now = time.time()
+            if hit and now - hit[0] < seconds:
+                return hit[1]
+            val = fn(*args)
+            _CACHE[key] = (now, val)
+            return val
+        return inner
+    return wrap
+
+
+@ttl(2)
 def builders():
     out = []
     for meta_path in glob.glob(os.path.join(PROJ, "*", "subagents", "agent-*.meta.json")):
@@ -90,6 +110,7 @@ def builders():
     return out
 
 
+@ttl(3)
 def git(*args):
     try:
         return subprocess.run(["git", "-C", REPO, *args], capture_output=True, text=True, timeout=10).stdout
@@ -97,6 +118,7 @@ def git(*args):
         return ""
 
 
+@ttl(15)
 def pictures(n=12):
     files = []
     for root in SHOTS:
@@ -278,7 +300,7 @@ table{{width:100%;border-collapse:collapse;font-size:13px}}td{{padding:3px 6px;b
 tr.bad td{{color:#ff7b72;font-weight:600}}ul{{margin:4px 0;padding-left:18px;font-size:12px;color:#c9d1d9}}
 .empty{{color:#7d8590}}
 </style></head><body><div id="gear" onclick="m=document.getElementById('menu');m.style.display=m.style.display=='block'?'none':'block'">&#9881;</div>
-<div id="menu"><label>Refresh <select id="o_rate"><option>2</option><option>5</option><option>10</option><option>30</option></select> s</label>
+<div id="menu"><label>Refresh <select id="o_rate"><option>1</option><option>2</option><option>5</option><option>10</option><option>30</option></select> s</label>
 <label><input type="checkbox" id="o_hq"> HQ</label><label><input type="checkbox" id="o_roster"> Roster</label><label><input type="checkbox" id="o_z0"> Builders</label>
 <label><input type="checkbox" id="o_z1"> Pictures</label><label><input type="checkbox" id="o_z2"> Code</label><label><input type="checkbox" id="o_z3"> Scoreboard</label>
 <label><input type="checkbox" id="o_compact"> Compact</label><label><input type="checkbox" id="o_light"> Light</label><label><input type="checkbox" id="o_sound"> Sounds</label></div>
@@ -293,15 +315,15 @@ tr.bad td{{color:#ff7b72;font-weight:600}}ul{{margin:4px 0;padding-left:18px;fon
 <b style="margin-top:8px">Waiting on you</b><ul>{wait}</ul><b>Upload queue</b><ul>{pendh}</ul></div>
 </div></div>
 <script>
-const D={{rate:"5",hq:1,roster:1,z0:1,z1:1,z2:1,z3:1,compact:0,light:0,sound:0}};
-let S=Object.assign({{}},D,JSON.parse(localStorage.getItem("dashS")||"{{}}"));let open=new Set(JSON.parse(localStorage.getItem("dashOpen")||"[]"));let prev={{}};
+const D={{rate:"1",hq:1,roster:1,z0:1,z1:1,z2:1,z3:1,compact:0,light:0,sound:0}};
+let S=Object.assign({{}},D,JSON.parse(localStorage.getItem("dashS2")||"{{}}"));let open=new Set(JSON.parse(localStorage.getItem("dashOpen")||"[]"));let prev={{}};
 function tog(c){{c.classList.toggle("open");c.classList.contains("open")?open.add(c.dataset.id):open.delete(c.dataset.id);localStorage.setItem("dashOpen",JSON.stringify([...open]))}}
 function beep(f,d){{if(!S.sound)return;try{{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}}catch(e){{}}}}
 function apply(){{document.getElementById("hq").style.display=S.hq?"":"none";document.getElementById("roster").style.display=S.roster?"":"none";
 document.querySelectorAll(".z").forEach((z,i)=>z.style.display=S["z"+i]?"":"none");document.body.classList.toggle("compact",!!S.compact);document.body.classList.toggle("light",!!S.light);
 document.querySelectorAll(".chip").forEach(c=>{{if(open.has(c.dataset.id))c.classList.add("open");const p=prev[c.dataset.id],n=c.dataset.st;if(p&&p!=n){{if(n=="done")beep(880,.15);else if(n=="failed"||n=="stuck")beep(160,.4)}}prev[c.dataset.id]=n}})}}
 for(const k in D){{const e=document.getElementById("o_"+k);if(!e)continue;if(e.type=="checkbox")e.checked=!!S[k];else e.value=S[k];
-e.onchange=()=>{{S[k]=e.type=="checkbox"?(e.checked?1:0):e.value;localStorage.setItem("dashS",JSON.stringify(S));apply();if(k=="rate")loop()}}}}
+e.onchange=()=>{{S[k]=e.type=="checkbox"?(e.checked?1:0):e.value;localStorage.setItem("dashS2",JSON.stringify(S));apply();if(k=="rate")loop()}}}}
 let timer;function loop(){{clearTimeout(timer);timer=setTimeout(async()=>{{try{{const t=await (await fetch("/")).text();const x=new DOMParser().parseFromString(t,"text/html");
 const y=scrollY;document.getElementById("live").replaceWith(x.getElementById("live"));apply();scrollTo(0,y)}}catch(e){{}}loop()}},S.rate*1000)}}
 setInterval(()=>{{const a=document.getElementById("ago");if(a)a.textContent=Math.round(Date.now()/1000-a.dataset.t)+"s ago"}},1000);
