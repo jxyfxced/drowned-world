@@ -7,9 +7,9 @@
 --   * the town as shallow water (lighter) on the open sea,
 --   * faint roads and causeways: the street grid CityView built (CityData),
 --   * little building footprints in their own pastel colours (CityData),
---   * each place's drawn shape (top-down footprint of its biggest parts), always there: a grey silhouette until the
---     crew has been there, a grey silhouette in a bright dashed ring once spotted, its own colours once found
---     (MapDraw.SetPlace; a/map-shapes, boss 2026-12-13). Worked out once per redraw, never per frame.
+--   * each place as ONE clean silhouette: the merged top-down outline of its big parts (floors, decks, roofs, walls;
+--     props dropped), flat grey until the crew has been there, its own colour once found, always with an even dark
+--     edge (MapDraw.SetPlace; a/map-shapes-2, boss 2026-12-13). Worked out once per place and cached, never per frame.
 --   * friendly district names (big map only, Config.MAP_DRAW.Districts).
 -- Display only. Tunables: Config.MAP_DRAW.
 
@@ -24,13 +24,12 @@ local D = (Config :: any).MAP_DRAW
 
 local MapDraw = {}
 
-export type PlaceState = "unknown" | "spotted" | "found"
-type PartInfo = { frame: Frame, color: Color3 }
+export type PlaceState = "unknown" | "found"
 export type Drawn = {
 	canvas: Frame,
 	shapes: { [string]: Frame },
-	parts: { [string]: { PartInfo } },
-	hints: { [string]: Frame },
+	fills: { [string]: { Frame } },
+	colors: { [string]: Color3 },
 	states: { [string]: PlaceState },
 }
 
@@ -78,59 +77,18 @@ local function rect(parent: Instance, e: number, n: number, w: number, h: number
 	return f
 end
 
--- Footprint of a part on the map: centre (grid), width/height along its own flat axes, screen rotation (degrees).
-local function footprint(cf: CFrame, size: Vector3): (Vector2, number, number, number)
+-- One place's outline, worked out once (cached per place and grid size): the big parts' footprints laid on a grid
+-- turned to the place's main axis (so straight walls stay straight), gaps closed, then cut into as few rectangles as
+-- possible. `fill` = the silhouette, `edge` = the same grown by EdgeCells (drawn under it in the dark edge colour).
+type Box = { x: number, y: number, w: number, h: number } -- studs, in the turned frame, from the place centre
+type Outline = { fill: { Box }, edge: { Box }, theta: number, scale: number, color: Color3, reach: number }
+local outlines: { [string]: Outline | false } = {}
+
+-- Footprints of a place's parts: centre (grid, from the place centre), size along its own flat axes, angle (radians).
+type Foot = { at: Vector2, w: number, h: number, a: number, area: number, color: Color3 }
+local function footprints(entry: Places.Entry): { Foot }
 	local E, N = Places.EAST, Places.NORTH
-	local rx, rz = cf.RightVector, cf.LookVector
-	local fx = Vector2.new(rx:Dot(E), rx:Dot(N))
-	local fz = Vector2.new(rz:Dot(E), rz:Dot(N))
-	local w = size.X * fx.Magnitude
-	local h = size.Z * fz.Magnitude
-	local angle = if fx.Magnitude > 1e-3 then math.deg(math.atan2(fx.Y, fx.X)) else 0
-	return Vector2.new(cf.Position:Dot(E), cf.Position:Dot(N)), w, h, -angle
-end
-
--- A dashed ring of `r` studs round a grid point: the "spotted" hint. A circle with a pixel-thick UIStroke (so it shows on
--- a phone at any map size), cut into dashes by a striped transparency UIGradient.
-local function hintRing(parent: Instance, centre: Vector2, r: number): Frame
-	local ring = rect(parent, centre.X, centre.Y, r * 2, r * 2, 0, D.HintColor, 1, 4, "Hint")
-	ring.Visible = false
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = ring
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = D.HintColor
-	stroke.Thickness = D.HintThickness
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Parent = ring
-	local n = D.HintDashes
-	local keys = {}
-	for i = 0, n - 1 do
-		local a, b = i / n, (i + 0.5) / n
-		table.insert(keys, NumberSequenceKeypoint.new(a, 0))
-		table.insert(keys, NumberSequenceKeypoint.new(b - 0.001, 0))
-		table.insert(keys, NumberSequenceKeypoint.new(b, 1))
-		table.insert(keys, NumberSequenceKeypoint.new(math.min((i + 1) / n - 0.001, 1), 1))
-	end
-	keys[#keys] = NumberSequenceKeypoint.new(1, 1)
-	local g = Instance.new("UIGradient")
-	g.Transparency = NumberSequence.new(keys)
-	g.Rotation = 45
-	g.Parent = stroke
-	return ring
-end
-
--- The drawn shape of one place (a Frame of footprints, centred on the place). Parts of its templates, biggest first.
-local function placeShape(parent: Instance, entry: Places.Entry, centre: Vector2, maxParts: number): (Frame, { PartInfo }, Frame)
-	local holder = Instance.new("Frame")
-	holder.Name = "Shape_" .. entry.Name
-	holder.BackgroundTransparency = 1
-	holder.Size = UDim2.fromScale(1, 1)
-	holder.ZIndex = 3
-	holder.Parent = parent
-	local infos: { PartInfo } = {}
-	local reach = 0 -- studs from the centre to the shape's far edge, for the hint ring
-	local list = {}
+	local list: { Foot } = {}
 	for _, piece in Places.Pieces(entry) do
 		local t = piece.template
 		local pivot = if t:IsA("PVInstance") then (t :: PVInstance):GetPivot() else CFrame.new()
@@ -140,51 +98,239 @@ local function placeShape(parent: Instance, entry: Places.Entry, centre: Vector2
 		end
 		for _, d in all do
 			if d:IsA("BasePart") and d.Transparency < 0.8 then
-				local cf = piece.cframe * pivot:ToObjectSpace(d.CFrame) -- from the place centre, world axes
-				local at, w, h, rot = footprint(cf, d.Size)
+				local cf = piece.cframe * pivot:ToObjectSpace(d.CFrame)
+				local rx, rz = cf.RightVector, cf.LookVector
+				local fx = Vector2.new(rx:Dot(E), rx:Dot(N))
+				local fz = Vector2.new(rz:Dot(E), rz:Dot(N))
+				local w, h = d.Size.X * fx.Magnitude, d.Size.Z * fz.Magnitude
 				if w * h >= D.ShapeMinArea then
-					table.insert(list, { at = at, w = w, h = h, rot = rot, color = d.Color, area = w * h, top = cf.Position.Y + d.Size.Y / 2 })
+					table.insert(list, {
+						at = Vector2.new(cf.Position:Dot(E), cf.Position:Dot(N)),
+						w = w,
+						h = h,
+						a = if fx.Magnitude > 1e-3 then math.atan2(fx.Y, fx.X) else 0,
+						area = w * h,
+						color = d.Color,
+					})
 				end
 			end
 		end
 	end
-	-- keep only the biggest few (phones), then draw lowest first so roofs sit over floors
-	table.sort(list, function(a, b)
-		return a.area > b.area
+	table.sort(list, function(p, q)
+		return p.area > q.area
 	end)
-	while #list > maxParts do
-		table.remove(list)
+	local floor = if #list > 0 then list[1].area * D.ShapeMinShare else 0
+	while #list > 0 and (#list > D.ShapeMaxParts or list[#list].area < floor) do
+		table.remove(list) -- props: small next to the place's big parts
 	end
-	table.sort(list, function(a, b)
-		return a.top < b.top
-	end)
-	-- drawn bigger than real round the place centre, so the shape shows past its icon; a small place more so
-	local k = D.ShapeScale
-	local raw = 0
-	for _, p in list do
-		raw = math.max(raw, p.at.Magnitude + math.max(p.w, p.h) / 2)
+	return list
+end
+
+-- Grow (r > 0) or shrink (r < 0) a mask by |r| cells (square).
+local function morph(mask: { { boolean } }, nx: number, ny: number, r: number): { { boolean } }
+	local grow = r > 0
+	local k = math.abs(r)
+	local out = {}
+	for i = 1, nx do
+		local col = {}
+		for j = 1, ny do
+			local v = not grow
+			for di = -k, k do
+				local c = mask[i + di]
+				for dj = -k, k do
+					local cell = c ~= nil and c[j + dj] == true
+					if grow and cell then
+						v = true
+					elseif not grow and not cell then
+						v = false
+					end
+				end
+			end
+			col[j] = v
+		end
+		out[i] = col
 	end
-	if raw > 0 and raw * k < D.ShapeMinReach then
-		k = D.ShapeMinReach / raw
+	return out
+end
+
+-- Cut a mask into rectangles: runs along each row, then stacked down while the next row has the same run.
+local function boxes(mask: { { boolean } }, nx: number, ny: number, x0: number, y0: number, cell: number): { Box }
+	local used = {}
+	for i = 1, nx do
+		used[i] = {}
 	end
-	for i, p in list do
-		local c = p.color:Lerp(Color3.new(1, 1, 1), D.ShapeLighten)
-		local f = rect(holder, centre.X + p.at.X * k, centre.Y + p.at.Y * k, p.w * k, p.h * k, p.rot, c, 0, 3, "Part" .. i)
-		table.insert(infos, { frame = f, color = c })
-		reach = math.max(reach, p.at.Magnitude * k + math.max(p.w, p.h) * k / 2)
+	local out: { Box } = {}
+	for j = 1, ny do
+		local i = 1
+		while i <= nx do
+			if mask[i][j] and not used[i][j] then
+				local i2 = i
+				while i2 + 1 <= nx and mask[i2 + 1][j] and not used[i2 + 1][j] do
+					i2 += 1
+				end
+				local j2 = j
+				local ok = true
+				while ok and j2 + 1 <= ny do
+					for ii = i, i2 do
+						if not mask[ii][j2 + 1] or used[ii][j2 + 1] then
+							ok = false
+							break
+						end
+					end
+					if ok then
+						j2 += 1
+					end
+				end
+				for ii = i, i2 do
+					for jj = j, j2 do
+						used[ii][jj] = true
+					end
+				end
+				local w, h = (i2 - i + 1) * cell, (j2 - j + 1) * cell
+				table.insert(out, { x = x0 + (i - 1) * cell + w / 2, y = y0 + (j - 1) * cell + h / 2, w = w, h = h })
+				i = i2 + 1
+			else
+				i += 1
+			end
+		end
 	end
+	return out
+end
+
+local function outlineOf(entry: Places.Entry, cells: number): Outline?
+	local key = entry.Name .. "@" .. cells
+	local cached = outlines[key]
+	if cached ~= nil then
+		return if cached then cached else nil
+	end
+	local list = footprints(entry)
 	if #list == 0 then
-		-- no template here (outer ring, test place): a sandy round lot of the place's size
+		outlines[key] = false
+		return nil
+	end
+	local theta = list[1].a % (math.pi / 2) -- the biggest part sets the grid's turn
+	local ct, st = math.cos(-theta), math.sin(-theta)
+	local function turn(v: Vector2): Vector2
+		return Vector2.new(v.X * ct - v.Y * st, v.X * st + v.Y * ct)
+	end
+	local minV, maxV = Vector2.one * math.huge, -Vector2.one * math.huge
+	local raw = 0
+	local local_ = {}
+	for _, f in list do
+		local c = turn(f.at)
+		local a = f.a - theta
+		local ux, uy = Vector2.new(math.cos(a), math.sin(a)), Vector2.new(-math.sin(a), math.cos(a))
+		local ex = Vector2.new(math.abs(ux.X) * f.w / 2 + math.abs(uy.X) * f.h / 2, math.abs(ux.Y) * f.w / 2 + math.abs(uy.Y) * f.h / 2)
+		minV = minV:Min(c - ex)
+		maxV = maxV:Max(c + ex)
+		raw = math.max(raw, f.at.Magnitude + math.max(f.w, f.h) / 2)
+		table.insert(local_, { c = c, ux = ux, uy = uy, w = f.w, h = f.h, ex = ex })
+	end
+	local span = maxV - minV
+	local cell = math.max(span.X, span.Y) / cells
+	local pad = D.ShapeClose + D.EdgeCells + 1
+	local x0, y0 = minV.X - pad * cell, minV.Y - pad * cell
+	local nx = math.ceil(span.X / cell) + pad * 2
+	local ny = math.ceil(span.Y / cell) + pad * 2
+	local mask = {}
+	for i = 1, nx do
+		local col = {}
+		for j = 1, ny do
+			col[j] = false
+		end
+		mask[i] = col
+	end
+	local half = cell * 0.5 -- a part thinner than a cell still marks its line of cells
+	for _, f in local_ do
+		local i1 = math.max(1, math.floor((f.c.X - f.ex.X - x0) / cell) + 1)
+		local i2 = math.min(nx, math.floor((f.c.X + f.ex.X - x0) / cell) + 1)
+		local j1 = math.max(1, math.floor((f.c.Y - f.ex.Y - y0) / cell) + 1)
+		local j2 = math.min(ny, math.floor((f.c.Y + f.ex.Y - y0) / cell) + 1)
+		local hw, hh = math.max(f.w / 2, half), math.max(f.h / 2, half)
+		for i = i1, i2 do
+			for j = j1, j2 do
+				local d = Vector2.new(x0 + (i - 0.5) * cell, y0 + (j - 0.5) * cell) - f.c
+				if math.abs(d:Dot(f.ux)) <= hw and math.abs(d:Dot(f.uy)) <= hh then
+					mask[i][j] = true
+				end
+			end
+		end
+	end
+	if D.ShapeClose > 0 then
+		mask = morph(morph(mask, nx, ny, D.ShapeClose), nx, ny, -D.ShapeClose)
+	end
+	local edge = morph(mask, nx, ny, D.EdgeCells)
+	-- found colour: the place's own (Config.MAP_DRAW.PlaceColors), else the colour covering most of its outline
+	local color = D.PlaceColors[entry.Name]
+	if not color then
+		local best, area = list[1].color, 0
+		local by: { [string]: number } = {}
+		for _, f in list do
+			local c = f.color:ToHex() -- Color3 keys would not match: each read is a new value
+			by[c] = (by[c] or 0) + f.area
+			if by[c] > area then
+				best, area = f.color, by[c]
+			end
+		end
+		color = best
+	end
+	local scale = D.ShapeScale
+	if raw * scale < D.ShapeMinReach then
+		scale = D.ShapeMinReach / raw
+	end
+	local o: Outline = {
+		fill = boxes(mask, nx, ny, x0, y0, cell),
+		edge = boxes(edge, nx, ny, x0, y0, cell),
+		theta = theta,
+		scale = scale,
+		color = color :: Color3,
+		reach = raw * scale,
+	}
+	outlines[key] = o
+	return o
+end
+
+-- Draw one place: its edge then its silhouette, in a holder Frame. Returns the holder and its fill frames.
+local function placeShape(parent: Instance, entry: Places.Entry, centre: Vector2, cells: number): (Frame, { Frame }, Color3)
+	local holder = Instance.new("Frame")
+	holder.Name = "Shape_" .. entry.Name
+	holder.BackgroundTransparency = 1
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.ZIndex = 3
+	holder.Parent = parent
+	local fills: { Frame } = {}
+	local o = outlineOf(entry, cells)
+	if not o then
+		-- no template here (outer ring, test place): a round lot of the place's size, same look
 		local r = math.max((entry.Radius or D.ShapeDefaultRadius) * 0.7 * D.ShapeScale, D.ShapeMinReach)
-		local lot = rect(holder, centre.X, centre.Y, r * 2, r * 2, 0, D.LotColor, 0, 3, "Lot")
+		local lot = rect(holder, centre.X, centre.Y, r * 2, r * 2, 0, D.Unknown, 0, 2, "Lot")
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0.3, 0)
 		corner.Parent = lot
-		table.insert(infos, { frame = lot, color = D.LotColor })
-		reach = r
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = D.Edge
+		stroke.Thickness = 2
+		stroke.Parent = lot
+		table.insert(fills, lot)
+		return holder, fills, D.PlaceColors[entry.Name] or D.LotColor
 	end
-	local hint = hintRing(holder, centre, reach + D.HintPad)
-	return holder, infos, hint
+	local k = o.scale
+	local ct, st = math.cos(o.theta), math.sin(o.theta)
+	local rot = -math.deg(o.theta) -- screen turn (north is up, so the y flips)
+	local function draw(b: Box, grow: number, color: Color3, z: number, name: string): Frame
+		local x, y = b.x * k, b.y * k
+		local e, n = centre.X + x * ct - y * st, centre.Y + x * st + y * ct
+		-- each box a hair bigger than its cells, so turned boxes leave no seams between them
+		return rect(holder, e, n, b.w * k + grow, b.h * k + grow, rot, color, 0, z, name)
+	end
+	local seam = math.max(o.reach / 40, 1)
+	for _, b in o.edge do
+		draw(b, seam, D.Edge, 1, "Edge")
+	end
+	for _, b in o.fill do
+		table.insert(fills, draw(b, seam, D.Unknown, 2, "Fill"))
+	end
+	return holder, fills, o.color
 end
 
 local function textLabel(parent: Instance, text: string, uv: Vector2, size: number, z: number): TextLabel
@@ -248,17 +394,16 @@ function MapDraw.Fill(canvas: Frame, town: Vector3, big: boolean): Drawn
 			nRoads += 1
 		end
 	end
-	-- place shapes (hidden until found)
-	-- place shapes: every one drawn now, grey until found (SetPlace recolours them)
-	local drawn: Drawn = { canvas = canvas, shapes = {}, parts = {}, hints = {}, states = {} }
-	local maxParts = if big then D.ShapeMaxParts else D.ShapeMaxPartsMini
+	-- place shapes: every one drawn now, grey until found (SetPlace colours them in)
+	local drawn: Drawn = { canvas = canvas, shapes = {}, fills = {}, colors = {}, states = {} }
+	local cells = if big then D.ShapeCells else D.ShapeCellsMini
 	for _, entry in Places.MapList() do
 		local o = Places.Offset(entry.Bearing, entry.Distance)
-		local holder, infos, hint = placeShape(canvas, entry, Vector2.new(o:Dot(Places.EAST), o:Dot(Places.NORTH)), maxParts)
+		local holder, fills, color = placeShape(canvas, entry, Vector2.new(o:Dot(Places.EAST), o:Dot(Places.NORTH)), cells)
 		drawn.shapes[entry.Name] = holder
-		drawn.parts[entry.Name] = infos
-		drawn.hints[entry.Name] = hint
-		MapDraw.SetPlace(drawn, entry.Name, "unknown")
+		drawn.fills[entry.Name] = fills
+		drawn.colors[entry.Name] = color
+		drawn.states[entry.Name] = "unknown"
 	end
 	if big then
 		for _, dist in D.Districts do
@@ -272,21 +417,24 @@ function MapDraw.Fill(canvas: Frame, town: Vector3, big: boolean): Drawn
 	return drawn
 end
 
--- How a place's shape looks: "unknown" = flat grey silhouette, "spotted" = grey in a bright dashed ring (seen through
--- binoculars, not visited), "found" = its own colours. Only touches the UI when the state changes.
+-- How a place's shape looks: "unknown" = flat grey (not found yet, spotted or not), "found" = its own colour. The
+-- dark edge never changes. Only touches the UI when the state changes.
 function MapDraw.SetPlace(drawn: Drawn, name: string, state: PlaceState)
 	if drawn.states[name] == state then
 		return
 	end
 	drawn.states[name] = state
-	local found = state == "found"
-	for _, info in drawn.parts[name] or {} do
-		info.frame.BackgroundColor3 = if found then info.color else D.Unknown
-		info.frame.BackgroundTransparency = if found then 0 else D.UnknownTransparency
+	local color = if state == "found" then drawn.colors[name] or D.Unknown else D.Unknown
+	for _, f in drawn.fills[name] or {} do
+		f.BackgroundColor3 = color
 	end
-	local hint = drawn.hints[name]
-	if hint then
-		hint.Visible = state == "spotted"
+end
+
+-- Show or hide a place's whole shape (the mini map hides the ones far out of its range: less to draw on a phone).
+function MapDraw.ShowShape(drawn: Drawn, name: string, show: boolean)
+	local s = drawn.shapes[name]
+	if s and s.Visible ~= show then
+		s.Visible = show
 	end
 end
 
