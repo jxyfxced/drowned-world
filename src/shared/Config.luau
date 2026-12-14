@@ -3247,10 +3247,10 @@ local Config = {
 	STORY_BOARD = {
 		Title = "SUNNY BAY · WHAT REALLY HAPPENED",
 		Panels = {
-			{ Image = "rbxassetid://124369883798688", Text = "<b>Deepwell</b> drilled too deep, far out at sea." },
-			{ Image = "rbxassetid://82471887588154", Text = "March 14: <b>the sea rose</b> over town." },
-			{ Image = "rbxassetid://98686067852644", Text = "At night, floating junk <b>has eyes!</b>" },
-			{ Image = "rbxassetid://82109285788478", Text = "Mom went east. Last boats: <b>DAY 100</b>!" },
+			{ Image = "rbxassetid://120894745564155", Text = "<b>Deepwell</b> drilled too deep, far out at sea." },
+			{ Image = "rbxassetid://80062852860624", Text = "March 14: <b>the sea rose</b> over town." },
+			{ Image = "rbxassetid://124848105862558", Text = "At night, floating junk <b>has eyes!</b>" },
+			{ Image = "rbxassetid://78704248687646", Text = "Mom went east. Last boats: <b>DAY 100</b>!" },
 		},
 	},
 	STORY_BOARD_SECONDS = 14, -- the Dock's "what happened" board closes by itself this long after its panels are in
@@ -3369,7 +3369,7 @@ local Config = {
 			you_mom_F = "", you_mom_M = "", you_mom_N = "",
 			mom_run = "", mom_hand = "",
 			mom_goback_F = "", mom_goback_M = "", mom_goback_N = "",
-			mom_radio = "", lou_raft = "", -- mom_radio: ElevenLabs v4 "Ms. Harris" Take 1 (boss's pick 2026-12-13)
+			mom_radio = "rbxassetid://124537129014621", lou_raft = "", -- mom_radio: ElevenLabs v4 "Ms. Harris" Take 1 (boss's pick 2026-12-13)
 			you_quake_grunt_F = "", you_quake_grunt_M = "", you_quake_grunt_N = "",
 			you_surface_gasp_F = "", you_surface_gasp_M = "", you_surface_gasp_N = "",
 		},
