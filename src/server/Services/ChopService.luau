@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
+local TreeLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeLook"))
 local CarryService = require(script.Parent:WaitForChild("CarryService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local PlaceService = require(script.Parent:WaitForChild("PlaceService"))
@@ -60,6 +61,22 @@ local function makePalm(parent: Instance, at: Vector3, yaw: number)
 	trunk.Size = Vector3.new(2, h * 0.75, 2)
 	trunk.CFrame = CFrame.new(at + Vector3.new(0, h * 0.375, 0))
 	trunk.Parent = m
+	-- the Blender palm with real fronds (TreeLook, Config.TREES); the old toy palm mesh if it can't load
+	local tree = if (Config :: any).TREE_USE.Islets
+		then TreeLook.Place("Palm", CFrame.new(at) * CFrame.Angles(0, yaw, 0), h * 1.1, nil)
+		else nil
+	if tree then
+		tree.Name = "Look"
+		tree.Parent = m
+		m.PrimaryPart = trunk
+		m:SetAttribute("MaxHealth", C.Hits)
+		m:SetAttribute("Health", C.Hits)
+		m:SetAttribute("Base", at)
+		m:SetAttribute("Yaw", yaw)
+		CollectionService:AddTag(m, "ChopPalm")
+		m.Parent = parent
+		return
+	end
 	local look = Instance.new("Part")
 	look.Name = "Look"
 	look.Anchored = true
@@ -152,7 +169,7 @@ end
 
 local function fell(palm: Model, player: Player)
 	local trunk = palm:FindFirstChild("Trunk") :: BasePart?
-	local look = palm:FindFirstChild("Look") :: BasePart?
+	local look = palm:FindFirstChild("Look") :: PVInstance? -- a Part (old look) or the TreeLook Model
 	local base = palm:GetAttribute("Base") :: Vector3?
 	local parent = palm.Parent
 	if not (trunk and look and base and parent) then
@@ -168,16 +185,22 @@ local function fell(palm: Model, player: Player)
 	away = if away.Magnitude > 0.1 then away.Unit else Vector3.xAxis
 	local axis = Vector3.yAxis:Cross(away)
 	local pivot = CFrame.new(base)
-	local rel = pivot:ToObjectSpace(look.CFrame)
+	local lookPv = look :: PVInstance
+	local rel = pivot:ToObjectSpace(lookPv:GetPivot())
 	local v = Instance.new("NumberValue")
 	v.Changed:Connect(function(t: number)
-		look.CFrame = pivot * CFrame.fromAxisAngle(axis, math.rad(85) * t) * rel
+		lookPv:PivotTo(pivot * CFrame.fromAxisAngle(axis, math.rad(85) * t) * rel)
 	end)
 	TweenService:Create(v, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Value = 1 }):Play()
 	CarryService.Stash(player, "Plank", C.Planks)
 	remote:FireClient(player, "Chopped", palm)
 	task.delay(2.5, function()
-		TweenService:Create(look, TweenInfo.new(0.8), { Transparency = 1 }):Play()
+		local fade: { Instance } = if look:IsA("BasePart") then { look } else look:GetDescendants()
+		for _, d in fade do
+			if d:IsA("BasePart") then
+				TweenService:Create(d, TweenInfo.new(0.8), { Transparency = 1 }):Play()
+			end
+		end
 		task.wait(0.9)
 		v:Destroy()
 		local yaw = palm:GetAttribute("Yaw") :: number? or 0
@@ -246,6 +269,7 @@ function ChopService.Init()
 end
 
 function ChopService.Start()
+	TreeLook.Preload() -- load the leafy trees once, early (lobby, islets, streets, the movie all clone them)
 	remote.OnServerEvent:Connect(function(player: Player, action: any, arg: any)
 		if not CanAct.Check(player) and not (action == "Hold" and arg == false) then
 			return -- down or dead: hands off (CanAct); putting the axe away still works
