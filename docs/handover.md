@@ -115,37 +115,41 @@ section 4. No secrets in this file or any commit (no API keys, passwords, tokens
   `C:\Users\glory\.claude\projects\C--drowned-world\memory\` (A-AI's saved rules; the terminal session sees
   them too if run from `C:\drowned-world`).
 
-## 4. State on 2026-12-13 (update this)
-- **On dev (synced into the real window):** remade bosses (Fin, Neon, Big Lid, Shellback, Iggy Rex, Big Sal,
-  Glowjaw, Old Toot), Big Yellow, 4 NPC bases + traders' market, daily Diamond chest (20-150, face Diamond icon,
-  favorite card), no job hats on avatars, water feel + climb-out + PlayerSafetyService (fall safety net),
-  SolidService (creatures don't clip) + BreakInService (smash/break/kick into closed rooms), sound study doc,
-  smaller downed screen + revive animations for every case + "Scenes" setting (a/downed-ui), less repetitive
-  NPC lines via shared LinePicker (a/npc-voices), Blender palm + live oak trees via TreeLook (a/leafy-trees),
-  rigged Blender dolphins with pods/leaps/curious (a/dolphins), JointUtil fix for AnimationConstraint avatar
-  joints (a/fix-joints), 127 drawn icons replacing run emoji via Icons + IconSwap (a/game-icons), map places
-  drawn as real shapes, grey until found, yellow dashed ring when spotted (a/map-shapes). dev = f0c2ef3+.
-- **Published?** Unknown. The boss was told everything is ready and he presses Publish himself. Ask him.
-  The real Studio window closed by itself (low memory) late on 2026-12-13; reopen it for the boss.
-- **No builders running** at the last update. All branches above are merged into dev.
-- **Waiting on the boss:**
-  1. ElevenLabs: he said "yes" to 660 credits for 3 takes of Mom's radio call, but ElevenLabs isn't signed in
-     in the built-in browser. He signs in (Ctrl+Shift+B in the desktop app) or says to use his Chrome. Whole first
-     batch ~3,700 credits (plan in docs/research/study-voice-sfx.md) waits until he hears it. Also needs the radio effect + music
-     dip on recorded takes (touches Voice.luau; after a/npc-voices merges).
-  2. Revive rules: as built, crewmates revive free, strangers need a Medkit, stim only on yourself, wake on
-     raft after the timer. He'd said teammates use a Medkit and randoms only a stim. Change or keep?
-  3. Grappling harpoon (movement tool): build it?
-  4. The 6 new bosses' stories (docs/story.md drafts): approve?
-  5. Old test voices: keep or swap.
-  6. Map: binocular-spotted places grey with a yellow dashed ring, or faded colour? (one line in MapDraw.SetPlace)
-  7. Dec 12 phone play-test leftovers: crew kick (not built), "a little light in the bits" at night (faint
-     glow on things and around you, not full light; not clearly built), "12 to 13 places" and a raft item
-     (unclear wording; ask him).
-- **Older open tasks (docs/tasks.md):** Revive hold (partly covered by DownedService), first day too short for
-  late joiners, key letters on phone buttons, math rows -> icons, save crew chest + fire level.
-- **Not tested anywhere:** real phones, 2+ real players, real saves (daily chest across rejoin, UTC reset),
-  controllers on new UI, boat exit at sea, real map closed rooms (the break-in check runs on start).
+## 4. State on 2026-12-14 ~06:00 UTC (update this)
+- **On dev (C:/drowned-world fast-forwarded; rojo serve task syncs it into the real window when the boss presses
+  Connect):** everything listed for 2026-12-13 plus: map shapes v2 (a/map-shapes-2: spotted = plain grey, found =
+  own colour), Mom's radio voice chain + recorded take 1 (Config.CINEMA.Voice.mom_radio 124537129014621, was still
+  in moderation), story board v2 photos (4 approved ids in Config.STORY_BOARD), NPC feet on real ground
+  (a/npc-ground 2bab827: SolidService.Feet/StandOn/KeepStanding + server WorldModel copy of the client-drawn town),
+  Big Sal's dry rooftop lair at Seashell Apartments + Belly Charge (a/bigsal-lair 57b7697; no entrance cutscene,
+  the boss said "not entrance scene").
+- **Published?** Not since 2026-12-12. Only on the boss's word; he presses Publish himself.
+- **Real Studio window:** "100 Days in Sunny Bay" open (A-AI reopened it 2026-12-14 ~05:35 UTC for uploads).
+  Open Cloud uploads ONLY work from that window (test windows lack asset scopes). Never play/edit/close it.
+- **Builders running (in-session subagents; if this session died, redo from these branches):**
+  1. origins-1, branch a/boss-origins: every boss intro cut to ~half, other half = a real acted origin cinematic
+     (3-5 shots, camera moves, creature changing on screen, no text cards, eerie not gory; may grow up to +30%).
+     12 bosses in order: Big Sal, Iggy Rex, Big Yellow, Old Toot, Fin, Big Lid, Neon, Glowjaw, Shellback,
+     Big Mardi, Scorchbill, Specimen X. Pushed to dev boss by boss; check docs/story.md for which are done.
+  2. newbosses-1, branch a/new-bosses: 6 NEW bosses held for a later update behind Config.UPDATE_BOSSES.Enabled
+     = false (Studio test: workspace attribute UpdateBosses): Gulp (water-park gator), Pelly (Shrimp Docks
+     pelican), Putt-Putt (Mini Golf snapping turtle with the windmill), Big Red (fire-station octopus), Cartzilla
+     (SuperMart cart mimic), The Keeper (lighthouse keeper Walt, turns back). Each with lair, moving fight, origin
+     cinematic. "3D textures": sculpt-baked normal + colour + roughness (+metal) SurfaceAppearance, 1024 max;
+     ONLY on these new bosses until the boss sees the Gulp sample (smooth vs 3D pictures) and says yes to the
+     whole game. Uploads queued in C:/Users/glory/Documents/SunnyBayUploads/newbosses/ + pending.txt.
+- **The boss's current orders (2026-12-14):** finish this whole batch TODAY; skip game testing (build + no script
+  errors only; he tests when he plays; list what's untested); work fast but don't hit 100% weekly before finishing;
+  keep this handover current so a terminal session on API credits can resume (no keys in files).
+- **Usage at 06:00 UTC:** weekly 86% (resets 2026-12-18 21:00 UTC), 5-hour 10%.
+- **Waiting on the boss:** ElevenLabs ~3,700-credit voice batch (he picked Mom take 1; the rest waits for his
+  word); revive rules; grappling harpoon; crew kick / night glow; "12 to 13 places" + raft item wording;
+  whether 3D textures go game-wide (after the Gulp sample).
+- **Small follow-ups noticed:** tamed/moving dogs still can't walk on drawn roofs (extend SolidService ghost to
+  GroundY/Step); Big Sal has no walk/charge clip (charge reuses stomp); Sal's aid shed still at its old spot;
+  map pier/apartments labels overlap; story photo of Mom's boat people look toy-like.
+- **Not tested anywhere:** real phones, 2+ real players, real saves, controllers on new UI, and nothing from
+  2026-12-14 was play-tested (by the boss's order).
 
 ## 5. Known problems and lessons
 - Network drops (ENOTFOUND) stop builders: resume them with SendMessage.
