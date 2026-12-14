@@ -1,10 +1,10 @@
 {
- "usage": "weekly 95% (resets Dec 18 21:00 UTC) · 5-hour 0% (new window, resets 15:30 UTC)",
+ "usage": "weekly 96% (resets Dec 18 21:00 UTC) · 5-hour 10% (resets 15:30 UTC)",
  "waiting": [
   "Queued next (Blender, one at a time): thumbnail kids remake, then 3D depth textures on creatures/bosses/world (not avatars)",
   "Publish (you press it)"
  ],
- "usage_checked": "2026-12-14T10:31:00Z",
+ "usage_checked": "2026-12-14T11:20:00Z",
  "stopped": [
   "pbr-1"
  ],
