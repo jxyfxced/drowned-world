@@ -5998,7 +5998,7 @@ local Config = {
 	-- them, cannot enter light. In reach: the lure turns red for TellSeconds, then it bites. Hit it to send it under.
 	NIGHT_HUNTER = {
 		Enabled = true,
-		Health = 6, -- hits worth of weapon Power to send it under
+		Health = 18, -- night 1, one player: weapon Power worth of hits to beat it (grows each night: Scale below; was 6)
 		Speed = 9, -- studs/s (walking is 16: you can get back to the light)
 		Reach = 7, -- bite reach
 		TellSeconds = 1.1, -- red lure before a bite
@@ -6018,6 +6018,26 @@ local Config = {
 		LungeCooldown = 7,
 		SplashEvery = 3, SplashRadius = 9, SplashTell = 1.2, SplashDamage = 10,
 		CircleSeconds = 2, CircleRadius = 11, CircleSpeed = 1.3, -- rad/s round you
+		-- Stronger every night (glowjaw-scale 2026-12-14, the boss: "getting stronger by the night ... too easy to kill,
+		-- especially with the starter weapon"). Night = the crew's highest RunDay (1..MaxNight). Health above is night 1
+		-- for one player (Butter Knife Power 1: 12 hits to make it flee, 18 to beat it).
+		Scale = {
+			MaxNight = 100, -- no more growth after this night
+			HealthPerNight = 0.08, -- max health x (1 + this x (night - 1))
+			CrewHealth = 0.15, -- x (1 + this per extra crewmate out at sea)
+			DamagePerNight = 0.04, DamageMaxMult = 3, -- bite / lunge / splash / wave damage x (1 + this x (night - 1)), at most x3
+			FasterPerNight = 0.004, SpeedMaxMult = 1.4, -- swim speed
+			PausePerNight = 0.006, PauseMinMult = 0.5, -- bite / lunge cooldowns and circling time get this much shorter
+			-- It flees (dives away) the first time it drops to RetreatAt of its health, heals RetreatHeal of its max and
+			-- comes back RetreatSeconds later. The next time it can be beaten (then UnderSeconds, as before).
+			RetreatAt = 0.35, RetreatHeal = 0.3, RetreatSeconds = 60, RetreatCoins = 2,
+			-- From WaveNight: every WaveEvery-th attack is a big tail wave, a wide red strip toward you (edge of the raft).
+			WaveNight = 20, WaveEvery = 4, WaveTell = 1.4, WaveLength = 26, WaveWidth = 10, WaveDamage = 12,
+			-- From HelperNight 1 small glowing helper comes up with it (2 from TwoHelpersNight). Bite only, red circle tell.
+			HelperNight = 50, TwoHelpersNight = 75, HelperHealth = 0.12, -- of Glowjaw's max health
+			HelperScale = 0.4, HelperSpeed = 10, HelperReach = 5, HelperTell = 1.1, HelperDamage = 6, HelperCooldown = 3.5,
+			HelperCoins = 1,
+		},
 	},
 	-- SeaService start-up terrain build: studs per terrain call, and ms of work per server frame before it yields.
 	SEA_BUILD_CHUNK = 128,

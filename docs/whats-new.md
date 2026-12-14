@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** Glowjaw gets stronger every night: more health, harder bites, faster swimming and shorter breaks. On night 1 the butter knife needs about 12 hits just to scare it away (it dives off hurt and comes back later). From night 20 it slaps a big wave across the raft edge, and from night 50 small glowing baby Glowjaws come with it. Every attack still shows a red warning first.
 - **Done (simple words):** Driving a boat in first person now shows a real handlebar: shiny bar, black rubber grips, levers and a little gauge in the jet ski's colours, the same bar the jet ski has from outside. Your hands close round the grips with fingers and turn with the bar; the airboat wheel and the dinghy tiller got the same. Whatever you were holding is put away while you drive.
 - **Done (simple words):** Getting hit no longer throws you around: bosses, monsters, the waterspout and boat crashes just take your health (you still hear and see the hit). The big orange circle stuck on your back is gone too.
 - **Done (simple words):** The Diamond counter is cleaner: the Diamond picture is bigger, and the + is a small green badge on its bottom-right corner (still easy to tap). A new sharper Diamond picture with blue eyes and a brighter face is ready to upload; it shows once it is uploaded.
