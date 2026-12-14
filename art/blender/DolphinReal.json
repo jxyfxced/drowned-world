@@ -1,0 +1,159 @@
+{
+ "name": "Dolphin",
+ "version": "a/dolphins",
+ "meshes": {
+  "Dolphin": 10164
+ },
+ "tris_total": 10164,
+ "max_influences": 3,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    1.5,
+    0.0
+   ]
+  },
+  {
+   "name": "Spine",
+   "parent": "Root",
+   "head": [
+    0.0,
+    1.54,
+    0.4
+   ]
+  },
+  {
+   "name": "Chest",
+   "parent": "Spine",
+   "head": [
+    0.0,
+    1.52,
+    -1.3
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Chest",
+   "head": [
+    0.0,
+    1.46,
+    -2.55
+   ]
+  },
+  {
+   "name": "Jaw",
+   "parent": "Head",
+   "head": [
+    0.0,
+    1.38,
+    -3.05
+   ]
+  },
+  {
+   "name": "Blowhole",
+   "parent": "Head",
+   "head": [
+    0.0,
+    1.892,
+    -2.42
+   ]
+  },
+  {
+   "name": "Eye_L",
+   "parent": "Head",
+   "head": [
+    -0.239,
+    1.38,
+    -3.08
+   ]
+  },
+  {
+   "name": "Eye_R",
+   "parent": "Head",
+   "head": [
+    0.239,
+    1.38,
+    -3.08
+   ]
+  },
+  {
+   "name": "Tail1",
+   "parent": "Root",
+   "head": [
+    0.0,
+    1.54,
+    0.4
+   ]
+  },
+  {
+   "name": "Tail2",
+   "parent": "Tail1",
+   "head": [
+    0.0,
+    1.56,
+    1.45
+   ]
+  },
+  {
+   "name": "Tail3",
+   "parent": "Tail2",
+   "head": [
+    0.0,
+    1.58,
+    2.35
+   ]
+  },
+  {
+   "name": "Fluke",
+   "parent": "Tail3",
+   "head": [
+    0.0,
+    1.58,
+    2.95
+   ]
+  },
+  {
+   "name": "Fin_L",
+   "parent": "Chest",
+   "head": [
+    -0.5,
+    1.05,
+    -2.02
+   ]
+  },
+  {
+   "name": "Fin_R",
+   "parent": "Chest",
+   "head": [
+    0.5,
+    1.05,
+    -2.02
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "parts": 0.4,
+  "remesh": 3.8,
+  "paint": 14.4,
+  "rig": 18.0,
+  "uv": 22.1,
+  "bake Dolphin_Normal_full.png": 123.0,
+  "bake Dolphin_AO_full.png": 852.7,
+  "bake Dolphin_Col_full.png": 1103.5,
+  "bake Dolphin_Rough_full.png": 1337.1,
+  "maps": 1346.2,
+  "export Dolphin.fbx": 1350.9
+ },
+ "script": "art/blender/scripts/real/dolphin.py (+ rlib.py, rdetail.py)",
+ "unweighted_verts": 0,
+ "texture": 1024,
+ "size_studs": [
+  2.25,
+  7.83,
+  2.12
+ ]
+}

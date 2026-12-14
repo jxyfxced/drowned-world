@@ -1070,7 +1070,7 @@ def d_bend(amp):
 
 def d_arc(amp):
     """the whole body curved along an arc (+ = both ends down: the leap's shape over the top)."""
-    for n, a in (("Head", 0.12), ("Chest", 0.08), ("Spine", 0.05), ("Tail1", 0.06), ("Tail2", 0.1), ("Tail3", 0.12), ("Fluke", 0.1)):
+    for n, a in (("Head", 0.18), ("Chest", 0.12), ("Spine", 0.07), ("Tail1", 0.09), ("Tail2", 0.15), ("Tail3", 0.18), ("Fluke", 0.15)):
         d_pitch(n, -a * amp)
 
 

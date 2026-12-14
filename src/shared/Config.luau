@@ -1644,6 +1644,12 @@ local Config = {
 			Clips = { Idle = 131945668136326, Walk = 132239381870616, Attack = 136212000136324, Sweep = 102362490247537,
 				Hit = 74149396896939, Phase = 127181314734302, Roar = 108645130821022, Weak = 75822937623793,
 				Death = 133500988072619, Thrash = 77058995642641 } },
+		-- a/dolphins: the bottlenose from Blender (art/blender/scripts/real/dolphin.py, ranim dolphin clips), drawn by
+		-- DolphinLook (SurfaceLife pods, Iggy Rex's arrival cutscene). Old Studio AI mesh = SURFACE_LIFE.Dolphin (fallback).
+		Dolphin = { Model = 100202219568597, Texture = 100163728826774, Rig = {}, Surface = "Dolphin",
+			Clips = { Idle = 100289170390293, Swim = 87646139910108, FastSwim = 113335122361921, TurnL = 105698130590378,
+				TurnR = 109444514816704, Leap = 108552663757995, Breathe = 134971073882308, Spin = 94133340148432,
+				TailSlap = 75043177894705, Curious = 128182959512694, Chatter = 74766280669709 } },
 		-- remake-neon: the moon jelly from Blender (art/blender/scripts/real/neon.py, ranim jelly clips), drawn by Neon.client
 		-- (Config.NEON.Look). Old toy model (never drawn): 134917659441394 / 122534790884508.
 		Neon = { Model = 104178626934919, Texture = 134735730329198, Rig = {}, Profile = "Neon", Surface = "Neon", Shadow = true,
