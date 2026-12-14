@@ -1,0 +1,7 @@
+# Pictures for the boss (newest first)
+One line per picture: file · what it shows · time (UTC). Open on GitHub (branch `pictures`) from any phone.
+
+- 2026-12-14/held-items-textures.jpg · all 14 held items, plain vs real textures (boss: "Upload all 14") · 2026-12-14 16:12
+- 2026-12-14/guns-blaster-v6.jpg · guns + Blorp Blaster faces v6 next to your reference (still doesn't match; paused) · 2026-12-14 10:50
+
+Older folders: creatures-v2/, new-creatures/, npc-bases/, old-toot/, diamonds/, opening/ (see README.md).
