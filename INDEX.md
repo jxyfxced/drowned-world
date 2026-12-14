@@ -1,3 +1,4 @@
+- 2026-12-14/guns2-uploaded.jpg · uploaded new guns: Rifle, Shotgun, Pistol, Blorp Blaster with its new head + real eyeballs (Blender render of the uploaded files) · 20:16
 - 2026-12-14/kitpalms-sea.jpg · drowned palms at sea now real leafy PBR palms (toy-look step 6) · 14:38
 - 2026-12-14/pbr-bldkit.jpg · town roof/wall props (AC, water tank, dish, boarded window, laundry): front row = new real look, back row = old flat colour · 19:40
 - 2026-12-14/pbr-saucer.jpg · Alien saucer: new real metal look (left/top) vs old toy (right) + close-up · 19:35
