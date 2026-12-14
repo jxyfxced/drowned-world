@@ -1678,7 +1678,12 @@ local Config = {
 			Rig = { "Coon", "CoralCoon" }, Profile = "Bandit",
 			Surface = "Bandit", Shadow = true,
 			Clips = { Idle = 127761943383660, Walk = 76937191440225, Attack = 94722850407569, Hit = 93086852109298, Roar = 139169720512943, Death = 105168413400219 } },
-		BruteCoon = { Model = 101063919426355, Texture = 110560942990523, Rig = { "BruteCoon" }, Profile = "BruteCoon" },
+		-- toy-look step 3 (a/brute-real, 2026-12-14): the Brute Coon wears the believable raccoon (same bones as the old
+		-- toy BruteCoon, BlenderSkin scales it to the Brute's bigger box) with an older, darker coat (Looks/BruteCoon tint)
+		-- and the Bandit clips. Old toy look: Model 101063919426355, Texture 110560942990523.
+		BruteCoon = { Model = 140407639120239, Texture = 121393656807538, Rig = { "BruteCoon" }, Profile = "Bandit",
+			Surface = "BruteCoon", Shadow = true,
+			Clips = { Idle = 127761943383660, Walk = 76937191440225, Attack = 94722850407569, Hit = 93086852109298, Roar = 139169720512943, Death = 105168413400219 } },
 		-- realism-5: an American alligator from Blender (art/blender/scripts/real/gator.py): keeled armour plates on the
 		-- back, pale belly grid, teeth showing along a wet snout. Was 127849939921370 / 121632456070816.
 		-- realism-6 fire bosses (FireBoss.client attaches them over the server's Body box; not JointRig: Rig = {}).

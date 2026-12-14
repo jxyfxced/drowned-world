@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** The Brute Coon is no longer a plastic toy: it is now a big, real-looking old raccoon with grizzled dark fur.
 - **Done (simple words):** The boats look real now: the dinghy, jet ski and airboat have shiny fibreglass, worn paint, wood benches, metal rails and their own number plates, instead of looking like soft plastic toys.
 - **Done (simple words):** The cooking pot is now a real iron pot over a little log fire that glows, bubbles and steams while it cooks. Build a Food Table (Raft tab, 4 planks + 1 scrap) next to it and the stew bowls get set down on the table in a neat row instead of on the floor.
 - **Done (simple words):** Guns now kick back a little in your hand and settle, and the Blorp Blaster fires a bright ray beam with a glow flash. The Blorp Blaster's new colours (teal skin, brown eyes, pearly shell, orange glow like your picture) are ready to see in the picture; they go in the game once you say upload.
