@@ -1861,6 +1861,26 @@ local Config = {
 		Blender = { Model = "MimicChest", Hinge = Vector3.new(0, 1.1, 0.65), Mouth = Vector3.new(0, 1.1, -0.5),
 			EyeWhite = Color3.fromRGB(246, 238, 206), Pupil = Color3.fromRGB(30, 22, 18) },
 	},
+	-- Scary poses (boss 2026-12-14: "monsters usually have scaring pose like the trending games"): ScaryPose.client bends
+	-- the joints of person-shaped mutants (Soggies) over their server animation. Degrees: Waist (- = lean forward), Neck
+	-- (- = head down), Arm (shoulders, + = arms forward), Out (shoulders, + = arms out to the sides), Elbow (+ = bent),
+	-- Hip / Knee (crouch), Drop (studs the hips sink). Calm = hunched with head low; Chase = leaning in, arms out, head up
+	-- glaring; Spot = rears up with arms wide for SpotSeconds and snaps its head at you (a growl); Crouch = the wind-up
+	-- before a Dash (and half of it during the red Tell); Dash = reaching forward. Range = studs from the camera.
+	CREATURE_SCARY = {
+		Range = 90, LiteRange = 0.5, Ease = 10, SpotSeconds = 0.7, LookMax = 60, GrowlGap = 1.5,
+		Poses = {
+			Calm = { Waist = -12, Neck = -14, Arm = 10, Out = 8, Elbow = 15 },
+			Chase = { Waist = -24, Neck = 16, Arm = 40, Out = 20, Elbow = 30 },
+			Spot = { Waist = 14, Neck = 22, Arm = 75, Out = 45, Elbow = 40 },
+			Crouch = { Waist = -34, Neck = 26, Arm = -20, Out = 32, Elbow = 45, Hip = 30, Knee = -50, Drop = 0.6 },
+			Dash = { Waist = -36, Neck = 24, Arm = 85, Out = 12, Elbow = 10 },
+		} :: { [string]: { [string]: number } },
+	},
+	-- Fall damage (boss 2026-12-14: no ragdoll, "players just take fall damage"). FallService on the server: landing on
+	-- a floor after falling faster than Safe studs/s takes PerSpeed health for each stud/s over it (at most Max).
+	-- Water landings never hurt. Safe 70 = about a 12-stud drop is free; a ~25-stud drop takes ~30.
+	FALL_DAMAGE = { Safe = 70, PerSpeed = 0.9, Max = 60, Floor = 6, Tick = 0.05 },
 	CREATURE_LIFE = {
 		Range = 140, -- studs from the camera
 		Every = { 2.5, 6 }, -- seconds between idle actions
@@ -1886,7 +1906,7 @@ local Config = {
 		Folders = {
 			-- NoPersonIdle: MutantService plays their own idle scratch + taunt (MUTANTS.Anims); a client Action clip on top
 			-- would blend into the wind-up and strike and muddy the red tell
-			Mutants = { Calm = { "Idle" }, Tell = { "Tell" }, Alert = { "Chase", "Evolve" }, Attack = { "Strike", "Hits" }, NoPersonIdle = true },
+			Mutants = { Calm = { "Idle" }, Tell = { "Tell", "Crouch" }, Alert = { "Chase", "Evolve", "Dash" }, Attack = { "Strike", "Hits" }, NoPersonIdle = true },
 			Iguanas = { Calm = { "Idle" }, Tell = { "Hiss" }, Alert = { "Chase" }, Attack = { "Nips" } },
 			Dogs = { Calm = { "Idle", "Stay", "Follow" }, Tell = { "Growl" }, Alert = { "Chase" }, Attack = { "Bites" }, Dog = true,
 				Actions = { "Wag", "Sniff", "Sit", "Tilt", "Look", "Wag", "Scratch", "Sit" } },
@@ -2243,6 +2263,13 @@ local Config = {
 		HitCooldown = 0.4,
 		PlayerHitBase = 12, -- one hit = GearService.Damage(player, this)
 		WanderSpeed = 3,
+		-- Quicker mutants (boss 2026-12-14: "some quicker monsters so it's not entirely easy"). Chasing it moves at its
+		-- stage Speed x ChaseMul (never over ChaseMax: a walking player, 16, still gets away). A player MinGap..MaxGap
+		-- studs past its reach (and Cooldown after the last one) makes it Dash: it stops and crouches, glowing red, for
+		-- Warn s (State "Crouch", the warning), then bursts at Speed x Mul (at most Max) for Seconds (State "Dash").
+		-- Sprinting (24) always outruns a dash. SpotDelay = no dash this soon after it first spots you.
+		ChaseMul = 1.2, ChaseMax = 15,
+		Dash = { MinGap = 4, MaxGap = 16, Warn = 0.7, Seconds = 0.9, Mul = 2, Max = 21, Cooldown = 4, SpotDelay = 1.2 },
 		EvolveSeconds = 60, -- a player near it this long without beating it: it evolves to the next stage
 		HitSlowsEvolve = 4, -- each hit takes this many seconds off that clock
 		EvolveFlashSeconds = 1.2,
@@ -4688,8 +4715,7 @@ local Config = {
 		Smooth = 8, -- how fast lean/head follow (bigger = snappier)
 		LandDip = 0.45, -- studs the body dips on a hard landing
 		HardLand = 45, -- studs/s falling = a hard landing (dip)
-		TumbleFall = 85, -- studs/s falling = ragdoll tumble
-		TumbleSeconds = 1.4,
+		TumbleFall = 85, -- studs/s falling = the biggest landing dip (the ragdoll tumble was removed 2026-12-14)
 	},
 	CUTSCENE_FOCUS_RADIUS = 0.3, -- in-focus band = this share of the focus distance (at least 6 studs)
 
@@ -5934,7 +5960,7 @@ local Config = {
 	IGUANA_GIVE_UP_RANGE = 26, -- it stops chasing past this distance
 	IGUANA_VERTICAL_RANGE = 6, -- players more than this above/below the roof are ignored
 	IGUANA_WALK_SPEED = 2.5, -- studs/s wandering
-	IGUANA_RUN_SPEED = 11, -- studs/s chasing (a player walks 16: you can run away)
+	IGUANA_RUN_SPEED = 14, -- studs/s chasing (was 11, too easy; boss 2026-12-14 "quicker monsters"). A player walks 16: you can run away
 	IGUANA_NIP_RANGE = 3.2,
 	IGUANA_NIP_DAMAGE = 5, -- low damage
 	IGUANA_NIP_COOLDOWN = 1.6,

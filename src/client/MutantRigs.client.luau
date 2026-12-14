@@ -229,7 +229,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 			rec.state = state
 			rec.stateAt = now
 			-- crabs already click on the tell (HitSounds): only the others growl here
-			if state == "Tell" and rec.kind ~= "Crab" and dist < C.SoundRange and now >= nextTellSound then
+			if (state == "Tell" or state == "Crouch") and rec.kind ~= "Crab" and dist < C.SoundRange and now >= nextTellSound then
 				nextTellSound = now + C.TellSoundGap
 				Audio.Play("Growl", pos, 1.25 / math.sqrt(rec.rig.heavy))
 			end

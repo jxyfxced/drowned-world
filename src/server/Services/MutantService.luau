@@ -69,6 +69,7 @@ type Mutant = {
 	nextBite: number?,
 	moving: boolean,
 	bar: Frame?,
+	nextDash: number?, -- os.clock() before which it won't Dash (C.Dash)
 }
 
 local folder: Folder
@@ -248,7 +249,7 @@ local function setState(m: Mutant, state: string, seconds: number?)
 	if def.EvilTexture then
 		local body = m.model:FindFirstChild("Body")
 		if body and body:IsA("MeshPart") then
-			local evil = state == "Chase" or state == "Tell" or state == "Latch"
+			local evil = state == "Chase" or state == "Tell" or state == "Latch" or state == "Crouch" or state == "Dash"
 			if body:GetAttribute("Evil") ~= evil then
 				body:SetAttribute("Evil", evil)
 				local id = if evil then def.EvilMesh or def.Mesh else def.Mesh
@@ -270,14 +271,15 @@ local function setState(m: Mutant, state: string, seconds: number?)
 		end
 	end
 	local glow = m.model:FindFirstChild("Tell")
-	if state == "Tell" and not glow then
+	local warn = state == "Tell" or state == "Crouch" -- the red glow: a strike or a dash is coming
+	if warn and not glow then
 		local h = Instance.new("Highlight")
 		h.Name = "Tell"
 		h.FillColor = Color3.fromRGB(255, 60, 60)
 		h.FillTransparency = 0.45
 		h.OutlineColor = Color3.fromRGB(255, 220, 220)
 		h.Parent = m.model
-	elseif state ~= "Tell" and glow then
+	elseif not warn and glow then
 		glow:Destroy()
 	end
 end
@@ -890,14 +892,30 @@ local function tick(dt: number)
 				setState(m, if target then "Chase" else "Idle")
 			end
 		elseif target then
-			if m.state ~= "Chase" then
-				setState(m, "Chase")
-			end
 			local r = (target.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
 			local goal = (m.area.cf:PointToObjectSpace(r.Position))
 			local g = Vector2.new(goal.X, goal.Z)
 			local reach = reachOf(m)
-			if (g - m.pos).Magnitude <= reach then
+			local D = C.Dash
+			local dashing = m.state == "Dash" and now < m.stateUntil
+			if m.state == "Crouch" then
+				-- the dash warning: it holds still, crouched and glowing, facing you; then it bursts
+				local d = g - m.pos
+				if d.Magnitude > 0.1 then
+					m.yaw = math.atan2(-d.X, -d.Y)
+				end
+				if now >= m.stateUntil then
+					setState(m, "Dash", D.Seconds)
+				end
+			elseif m.state ~= "Chase" and not dashing then
+				if m.state == "Idle" then
+					m.nextDash = now + D.SpotDelay -- let the "spotted you" pose play first
+				end
+				setState(m, "Chase")
+			end
+			if m.state == "Crouch" then
+				-- (holding still)
+			elseif (g - m.pos).Magnitude <= reach then
 				local d = g - m.pos
 				m.yaw = math.atan2(-d.X, -d.Y)
 				if now - m.lastAttack >= C.AttackCooldown then
@@ -911,7 +929,14 @@ local function tick(dt: number)
 					end
 				end
 			else
-				stepTo(m, g, m.def.Speed, dt)
+				local gap = (g - m.pos).Magnitude - reach
+				if not dashing and gap >= D.MinGap and gap <= D.MaxGap and now >= (m.nextDash or 0) then
+					setState(m, "Crouch", D.Warn)
+					m.nextDash = now + D.Warn + D.Seconds + D.Cooldown
+				else
+					local speed = if dashing then math.min(m.def.Speed * D.Mul, D.Max) else math.min(m.def.Speed * C.ChaseMul, C.ChaseMax)
+					stepTo(m, g, speed, dt)
+				end
 			end
 		else
 			if m.state ~= "Idle" then

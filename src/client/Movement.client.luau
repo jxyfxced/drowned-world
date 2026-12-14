@@ -6,7 +6,8 @@
 --     default. Animations you play replicate, so everyone sees your new moves.
 --   * Lean: the body tips forward with speed and sideways into turns (Root joint), the head turns toward where the
 --     camera looks (Neck), a dip on hard landings; all eased so nothing snaps.
---   * Tumble: falling hard makes you ragdoll for a moment (joints swap to ball sockets), then you get back up.
+--   * Hard landing: a dip only. No ragdoll or fling any more (boss 2026-12-14 "remove"); the server's FallService takes
+--     the fall damage.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -59,56 +60,7 @@ local function motor(character: Model, partName: string, jointName: string): any
 	return p and JointUtil.Find(p, jointName)
 end
 
-local tumbling = false
-
--- Ragdoll: every joint (Motor6D or AnimationConstraint) swaps to a ball socket on its rig attachments, then back.
-local function tumble(character: Model, hum: Humanoid)
-	if tumbling or hum.Health <= 0 then
-		return
-	end
-	tumbling = true
-	local made: { Instance } = {}
-	local off: { any } = {}
-	hum.RequiresNeck = false
-	for _, m in character:GetDescendants() do
-		local j = m :: any
-		if JointUtil.IsJoint(m) and j.Part0 and j.Part1 and m.Name ~= "Root" then
-			local name = m.Name .. "RigAttachment"
-			local a0 = j.Part0:FindFirstChild(name)
-			local a1 = j.Part1:FindFirstChild(name)
-			if a0 and a1 and a0:IsA("Attachment") and a1:IsA("Attachment") then
-				local s = Instance.new("BallSocketConstraint")
-				s.Attachment0, s.Attachment1 = a0, a1
-				s.LimitsEnabled = true
-				s.UpperAngle = 60
-				s.TwistLimitsEnabled = true
-				s.TwistLowerAngle, s.TwistUpperAngle = -40, 40
-				s.Parent = j.Part1
-				table.insert(made, s)
-				j.Enabled = false
-				table.insert(off, j)
-			end
-		end
-	end
-	hum.PlatformStand = true
-	hum:ChangeState(Enum.HumanoidStateType.Physics)
-	task.delay(M.TumbleSeconds, function()
-		for _, m in off do
-			if m.Parent then
-				m.Enabled = true
-			end
-		end
-		for _, s in made do
-			s:Destroy()
-		end
-		if hum.Parent and hum.Health > 0 then
-			hum.PlatformStand = false
-			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-		end
-		hum.RequiresNeck = true
-		tumbling = false
-	end)
-end
+local tumbling = false -- the hard-fall ragdoll was removed (boss 2026-12-14); FallService hurts you instead
 
 local function onCharacter(character: Model)
 	task.spawn(setAnims, character)
@@ -146,9 +98,7 @@ local function onCharacter(character: Model)
 
 	hum.StateChanged:Connect(function(_, new)
 		if new == Enum.HumanoidStateType.Landed then
-			if fallSpeed >= M.TumbleFall and player:GetAttribute("InCutscene") ~= true then
-				tumble(character, hum)
-			elseif fallSpeed >= M.HardLand then
+			if fallSpeed >= M.HardLand then
 				dip = M.LandDip * math.clamp(fallSpeed / M.TumbleFall, 0.4, 1)
 			end
 			fallSpeed = 0

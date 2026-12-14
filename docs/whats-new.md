@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** Falling from high up no longer makes you flop around like a rag doll: you just land and lose some health (water landings are free). Soggies, mutant crabs and raccoons chase faster now and sometimes crouch, glow red and then dash at you (run, and you still get away); iguanas run faster too. Soggies look scary: hunched with their head low, they rear up and growl when they spot you, lean in with arms out while chasing, and crouch before they lunge.
 - **Done (simple words):** Leave and come back: your raft keeps its stairs, its second and third floors, the walls on every floor and the pump or flare up top.
 - **Done (simple words):** The water tower binoculars feel right now: you lift them to your eyes with both hands, then you can look all the way around (mouse, stick or finger) and your body turns with you, like shift lock. Other players see you holding them up, with a bright sniper-style shine flashing on the lens while you look.
 - **Done (simple words):** The odd Water Cannon is gone. Now you build two things from the Sunny Bay fire station and harbor and bolt them to a raft floor: a red fire pump with a hose (hold the button to blast monsters off your raft) and a flare tube (shoots a big red flare that lights the raft and scares night monsters away). The opening movie now plays every time you join; tap Skip if you have seen it.
