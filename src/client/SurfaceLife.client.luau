@@ -178,13 +178,22 @@ local function flat(v: Vector3): Vector3
 	return if f.Magnitude > 1e-3 then f.Unit else Vector3.new(0, 0, -1)
 end
 
+-- open sea here? (the first thing straight down is the terrain's water, not a dock, a roof or an island)
+local clearParams = RaycastParams.new()
+clearParams.FilterType = Enum.RaycastFilterType.Exclude
+local function openSea(at: Vector3): boolean
+	clearParams.FilterDescendantsInstances = { folder, player.Character :: Instance }
+	local hit = workspace:Raycast(Vector3.new(at.X, SEA_Y + 25, at.Z), Vector3.new(0, -32, 0), clearParams)
+	return hit ~= nil and hit.Instance == workspace.Terrain and hit.Material == Enum.Material.Water
+end
+
 local function dolphins(c: Vector3)
 	local root = myRoot()
 	if not root then
 		return
 	end
 	local len = L.DolphinLength
-	local depth = len * 0.13 -- the body axis under the surface: the dorsal fin cuts the water
+	local depth = len * 0.1 -- the anchor under the surface: the back and dorsal fin break the water
 	local J = L.DolphinLeap
 	local lite = workspace:GetAttribute("LiteMode") == true
 	local vel = root.AssemblyLinearVelocity
@@ -196,22 +205,49 @@ local function dolphins(c: Vector3)
 		mode = "Ride"
 	end
 	local n = rng:NextInteger(L.DolphinPod[1], if lite then math.min(2, L.DolphinPod[2]) else L.DolphinPod[2])
-	local a = rng:NextNumber(0, math.pi * 2)
-	local away = Vector3.new(math.cos(a), 0, math.sin(a)) -- from you out to the pod's line
-	local along = Vector3.new(-away.Z, 0, away.X)
-	local dist = rng:NextNumber(L.DolphinDist[1], L.DolphinDist[2])
 	local V = L.DolphinSpeed
+	-- a line through open sea: every few seconds of the pass (or where they come from and stop) must be water, else try
+	-- another side; no pod at all if none is clear (in a harbor, beside an island)
+	local away, along, dist = Vector3.zero, Vector3.zero, 0
+	local ok = false
+	for _ = 1, 6 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		away = Vector3.new(math.cos(a), 0, math.sin(a)) -- from you out to the pod's line
+		along = Vector3.new(-away.Z, 0, away.X)
+		dist = rng:NextNumber(L.DolphinDist[1], L.DolphinDist[2])
+		local c0 = Vector3.new(c.X, SEA_Y, c.Z)
+		local pts = if mode == "Pass"
+			then { c0 + away * dist - along * (V * 9), c0 + away * dist - along * (V * 4), c0 + away * dist, c0 + away * dist + along * (V * 5), c0 + away * dist + along * (V * 10) }
+			elseif mode == "Curious" then { c0 + away * 60, c0 + away * 30, c0 + away * 12 }
+			else { c0 + away * 18, c0 - away * 18 }
+		ok = true
+		for _, q in pts do
+			if not openSea(q) then
+				ok = false
+				break
+			end
+		end
+		if ok then
+			break
+		end
+	end
+	if not ok then
+		return
+	end
+	-- the real top of the sea (terrain cells sit a little above SEA_Y; under a raft there is none): the dorsal fin
+	-- must cut the real surface
+	local SURF = WaterFx.Top(Vector3.new(c.X, SEA_Y, c.Z) + away * 30) or WaterFx.Top(Vector3.new(c.X, SEA_Y, c.Z)) or SEA_Y
 	local rideSide = if rng:NextNumber() < 0.5 then 1 else -1
 	local start: Vector3
 	if mode == "Pass" then
-		start = Vector3.new(c.X, SEA_Y, c.Z) + away * dist - along * (V * 9)
+		start = Vector3.new(c.X, SURF, c.Z) + away * dist - along * (V * 9)
 	elseif mode == "Ride" then
 		local fwd = flat(vel)
 		local right = fwd:Cross(Vector3.new(0, 1, 0))
-		start = Vector3.new(c.X, SEA_Y, c.Z) - fwd * 40 + right * rideSide * 18
+		start = Vector3.new(c.X, SURF, c.Z) - fwd * 40 + right * rideSide * 18
 		along = fwd
 	else
-		start = Vector3.new(c.X, SEA_Y, c.Z) + away * 60
+		start = Vector3.new(c.X, SURF, c.Z) + away * 60
 		along = -away
 	end
 	local pod: { Dol } = {}
@@ -242,7 +278,7 @@ local function dolphins(c: Vector3)
 			local big = if kind == "Spin" then 1.3 else 1
 			local lenK = J.Length * rng:NextNumber(0.85, 1.1) * big
 			d.actDur = J.Seconds * rng:NextNumber(0.92, 1.08) * (if kind == "Spin" then 1.15 else 1)
-			d.actFrom = Vector3.new(d.pos.X, SEA_Y - depth, d.pos.Z)
+			d.actFrom = Vector3.new(d.pos.X, SURF - depth, d.pos.Z)
 			d.actTo = d.actFrom + h * lenK
 			d.actH = J.Height * rng:NextNumber(0.85, 1.1) * big
 			DolphinLook.Once(d.look, kind, 1.6 / d.actDur)
@@ -287,14 +323,14 @@ local function dolphins(c: Vector3)
 				local fwd = if Vector3.new(v.X, 0, v.Z).Magnitude > 2 then flat(v) else along
 				along = fwd
 				local right = fwd:Cross(Vector3.new(0, 1, 0))
-				return Vector3.new(r.Position.X, SEA_Y, r.Position.Z) + fwd * (6 - d.back) + right * rideSide * (13 + math.abs(d.side))
+				return Vector3.new(r.Position.X, SURF, r.Position.Z) + fwd * (6 - d.back) + right * rideSide * (13 + math.abs(d.side))
 			end
 			return d.pos + d.heading * 20
 		else
 			if me and d.curious then
 				local fromMe = flat(d.pos - me)
 				local sideways = fromMe:Cross(Vector3.new(0, 1, 0)) * (if d.side >= 0 then 1 else -1) * 2.5
-				return Vector3.new(me.X, SEA_Y, me.Z) + fromMe * L.DolphinCuriousDist + sideways
+				return Vector3.new(me.X, SURF, me.Z) + fromMe * L.DolphinCuriousDist + sideways
 			end
 			return (me or c) + away * (14 + d.back) + along * d.side
 		end
@@ -371,18 +407,18 @@ local function dolphins(c: Vector3)
 				local k = (now - d.actT0) / d.actDur
 				if k >= 1 then
 					d.act = nil
-					d.pos = Vector3.new(d.actTo.X, SEA_Y - depth, d.actTo.Z)
+					d.pos = Vector3.new(d.actTo.X, SURF - depth, d.actTo.Z)
 					cf = CFrame.lookAt(d.pos, d.pos + d.heading)
 				else
-					local top = SEA_Y + d.actH
+					local top = SURF + d.actH
 					local y0 = d.actFrom.Y
 					local p = d.actFrom:Lerp(d.actTo, k) + Vector3.new(0, (top - y0) * math.sin(k * math.pi), 0)
 					local slope = (top - y0) * math.pi * math.cos(k * math.pi) / math.max((d.actTo - d.actFrom).Magnitude, 0.1)
 					-- out of the water and back in: a splash each time it crosses the surface
-					if d.actFlag == 0 and p.Y > SEA_Y then
+					if d.actFlag == 0 and p.Y > SURF then
 						d.actFlag = 1
 						splash(p, 3.6, i == 1)
-					elseif d.actFlag == 1 and p.Y < SEA_Y and k > 0.5 then
+					elseif d.actFlag == 1 and p.Y < SURF and k > 0.5 then
 						d.actFlag = 2
 						splash(p, 2.6, false)
 					end
@@ -413,9 +449,9 @@ local function dolphins(c: Vector3)
 					else math.clamp(to.Magnitude * 0.9, 2.5, V * 1.8)
 				d.speed += (wantSpeed - d.speed) * math.min(dt * 1.5, 1)
 				d.pos += d.heading * d.speed * dt
-				local y = SEA_Y - depth + math.sin(now * 1.3 + d.bob) * 0.12
+				local y = SURF - depth + math.sin(now * 1.3 + d.bob) * 0.12
 				if hanging then
-					y = SEA_Y - depth * 0.45
+					y = SURF - depth * 0.45
 				end
 				if d.act == "Breathe" or d.act == "Chatter" then
 					local k = math.clamp((now - d.actT0) / d.actDur, 0, 1)
