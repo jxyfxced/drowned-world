@@ -1738,6 +1738,12 @@ local Config = {
 			Clips = { Idle = 98981794427589, Walk = 130823031772241, Attack = 92634417245388, Hit = 108449937689000,
 				Phase = 79940858058012, Roar = 122672465022063, Weak = 91371749662318, Death = 122455283836164,
 				Charge = 129247394001916, Spin = 135382019720389, Hide = 111461564034733, Sleep = 131365539180984 } },
+		Gulp = { Model = 114814122175809, Texture = 92888601831123, Rig = {}, Surface = "Gulp", Shadow = true }, -- update boss (held; no clips yet)
+		Pelly = { Model = 137175578066248, Texture = 108856463007580, Rig = {}, Surface = "Pelly", Shadow = true }, -- update boss (held; no clips yet)
+		PuttPutt = { Model = 95597040563698, Texture = 80242163620132, Rig = {}, Surface = "PuttPutt", Shadow = true }, -- update boss (held; no clips yet)
+		BigRed = { Model = 124074733315614, Texture = 121807203108985, Rig = {}, Surface = "BigRed", Shadow = true }, -- update boss (held; no clips yet)
+		Cartzilla = { Model = 139628808636041, Texture = 96546222885235, Rig = {}, Surface = "Cartzilla", Shadow = true }, -- update boss (held; no clips yet)
+		Keeper = { Model = 92781513199010, Texture = 99990074400449, Rig = {}, Surface = "Keeper", Shadow = true }, -- update boss (held; no clips yet)
 		-- remake-sal: Big Sal the Super from Blender (art/blender/scripts/real/bigsal.py, ranim Sal clips), drawn by
 		-- BigSalSkin.client (Config.HOOD_BOSS.Look) over the server's old Studio AI rig (kept as hit body + fallback).
 		BigSal = { Model = 121900982698675, Texture = 117730248352080, Rig = {}, Surface = "BigSal", Shadow = true,
@@ -5145,7 +5151,7 @@ local Config = {
 		-- Origin<Id> and Intro<Id> are the films in Cutscenes. Beat_<Id> gives Config.BOSS_TROPHY's trophy.
 		Bosses = {
 			Gulp = {
-				Name = "Gulp", Place = "WaterPark", Props = "WavePool", Look = nil :: string?,
+				Name = "Gulp", Place = "WaterPark", Props = "WavePool", Look = "Gulp" :: string?,
 				LairHalf = Vector2.new(46, 38), LairRise = 1.2, DeckColor = Color3.fromRGB(220, 210, 190), DeckMaterial = Enum.Material.Concrete,
 				BodySize = Vector3.new(9, 6, 30), BodyOffset = Vector3.new(0, 3, 0), WeakSize = Vector3.new(6, 3, 8), WeakOffset = Vector3.new(0, 1.2, -2),
 				Color = Color3.fromRGB(60, 66, 58), TiredSeconds = 4.5,
@@ -5162,7 +5168,7 @@ local Config = {
 				ClueTitle = "Pool water log", ClueText = "MAR 14 · 2:30 PM\nPool turned PURPLE.\nDeepwell truck pumped bay water IN.",
 			},
 			Pelly = {
-				Name = "Pelly", Place = "ShrimpDocks", Props = "IceHouse", Look = nil :: string?,
+				Name = "Pelly", Place = "ShrimpDocks", Props = "IceHouse", Look = "Pelly" :: string?,
 				LairHalf = Vector2.new(40, 34), LairRise = 6, DeckColor = Color3.fromRGB(170, 175, 180), DeckMaterial = Enum.Material.CorrodedMetal,
 				BodySize = Vector3.new(14, 9, 12), BodyOffset = Vector3.new(0, 6, 0), WeakSize = Vector3.new(4, 4, 4), WeakOffset = Vector3.new(0, 4, -6),
 				Color = Color3.fromRGB(150, 120, 90), TiredSeconds = 4,
@@ -5179,7 +5185,7 @@ local Config = {
 				ClueTitle = "Shrimp boat log", ClueText = "MAR 13\nDeepwell PAID us to dump\nour catch in the bay.",
 			},
 			PuttPutt = {
-				Name = "Putt-Putt", Place = "MiniGolf", Props = "Windmill", Look = nil :: string?,
+				Name = "Putt-Putt", Place = "MiniGolf", Props = "Windmill", Look = "PuttPutt" :: string?,
 				LairHalf = Vector2.new(42, 36), LairRise = 3, DeckColor = Color3.fromRGB(90, 160, 80), DeckMaterial = Enum.Material.Grass,
 				BodySize = Vector3.new(16, 10, 18), BodyOffset = Vector3.new(0, 5, 0), WeakSize = Vector3.new(3, 3, 3), WeakOffset = Vector3.new(0, 2.5, -10),
 				Color = Color3.fromRGB(90, 85, 60), TiredSeconds = 4.5,
@@ -5196,7 +5202,7 @@ local Config = {
 				ClueTitle = "Scorecard", ClueText = "MAR 14 · Fun Day\nTeam: RIG 7 (Deepwell)\nHole 9: OUT OF ORDER",
 			},
 			BigRed = {
-				Name = "Big Red", Place = "FireStation", Props = "HoseTower", Look = nil :: string?,
+				Name = "Big Red", Place = "FireStation", Props = "HoseTower", Look = "BigRed" :: string?,
 				LairHalf = Vector2.new(44, 36), LairRise = 2, DeckColor = Color3.fromRGB(150, 150, 150), DeckMaterial = Enum.Material.Concrete,
 				BodySize = Vector3.new(12, 10, 12), BodyOffset = Vector3.new(0, 5, 0), WeakSize = Vector3.new(4, 4, 4), WeakOffset = Vector3.new(0, 7, -3),
 				Color = Color3.fromRGB(200, 60, 50), TiredSeconds = 4,
@@ -5213,7 +5219,7 @@ local Config = {
 				ClueTitle = "Dispatch printout", ClueText = "MAR 14\nDEEPWELL: all units at pier 1-5 PM.\nDO NOT respond to RIG 7.",
 			},
 			Cartzilla = {
-				Name = "Cartzilla", Place = "SuperMart", Props = "CartCorral", Look = nil :: string?,
+				Name = "Cartzilla", Place = "SuperMart", Props = "CartCorral", Look = "Cartzilla" :: string?,
 				LairHalf = Vector2.new(46, 38), LairRise = 8, DeckColor = Color3.fromRGB(110, 110, 115), DeckMaterial = Enum.Material.Asphalt,
 				BodySize = Vector3.new(14, 11, 14), BodyOffset = Vector3.new(0, 5.5, 0), WeakSize = Vector3.new(4, 4, 4), WeakOffset = Vector3.new(0, 5, 0),
 				Color = Color3.fromRGB(180, 180, 185), TiredSeconds = 4.5,
@@ -5230,7 +5236,7 @@ local Config = {
 				ClueTitle = "Aid manifest", ClueText = "SENT EAST BY DEEPWELL: 400 pallets\nLEFT FOR SUNNY BAY: 12",
 			},
 			Keeper = {
-				Name = "The Keeper", Landmark = "Lighthouse", PlaceRadius = 20, FromPlace = 6, Props = "Gallery", Look = nil :: string?,
+				Name = "The Keeper", Landmark = "Lighthouse", PlaceRadius = 20, FromPlace = 6, Props = "Gallery", Look = "Keeper" :: string?,
 				LairHalf = Vector2.new(34, 30), LairRise = 4, DeckColor = Color3.fromRGB(130, 128, 120), DeckMaterial = Enum.Material.Slate,
 				BodySize = Vector3.new(5, 12, 4), BodyOffset = Vector3.new(0, 6, 0), WeakSize = Vector3.new(2.5, 2.5, 2.5), WeakOffset = Vector3.new(0, 8, -1.6),
 				Color = Color3.fromRGB(110, 140, 120), TiredSeconds = 4,
