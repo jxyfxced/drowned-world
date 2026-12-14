@@ -262,6 +262,12 @@ local Config = {
 		{ Piece = "TrophyStop", Item = "TrophyStop", Icon = "🛑", Label = "Trophy" }, -- Big Yellow's Bus Stop Sign
 		{ Piece = "TrophyCrown", Item = "TrophyCrown", Icon = "👑", Label = "Trophy" }, -- realism-6 fire bosses
 		{ Piece = "TrophyFeather", Item = "TrophyFeather", Icon = "🪶", Label = "Trophy" },
+		{ Piece = "TrophyNoDiving", Item = "TrophyNoDiving", Icon = "🐊", Label = "Trophy" }, -- update boss (held: only given when UPDATE_BOSSES is on)
+		{ Piece = "TrophyPelican", Item = "TrophyPelican", Icon = "🪶", Label = "Trophy" }, -- update boss (held: only given when UPDATE_BOSSES is on)
+		{ Piece = "TrophySail", Item = "TrophySail", Icon = "⛳", Label = "Trophy" }, -- update boss (held: only given when UPDATE_BOSSES is on)
+		{ Piece = "TrophyHelmet", Item = "TrophyHelmet", Icon = "🚒", Label = "Trophy" }, -- update boss (held: only given when UPDATE_BOSSES is on)
+		{ Piece = "TrophyCart", Item = "TrophyCart", Icon = "🛒", Label = "Trophy" }, -- update boss (held: only given when UPDATE_BOSSES is on)
+		{ Piece = "TrophyLantern", Item = "TrophyLantern", Icon = "🏮", Label = "Trophy" }, -- update boss (held: only given when UPDATE_BOSSES is on)
 		{ Piece = "TrophyTag", Item = "TrophyTag", Icon = "🐉", Label = "Trophy" },
 	},
 	-- Things built ON a floor (brother A 2026-12-10: "machines etc based on fire level to build better base and walls
@@ -302,6 +308,12 @@ local Config = {
 		TrophyStop = { Trophy = true, MaxPerRaft = 1 },
 		TrophyCrown = { Trophy = true, MaxPerRaft = 1 },
 		TrophyFeather = { Trophy = true, MaxPerRaft = 1 },
+		TrophyNoDiving = { Trophy = true, MaxPerRaft = 1 },
+		TrophyPelican = { Trophy = true, MaxPerRaft = 1 },
+		TrophySail = { Trophy = true, MaxPerRaft = 1 },
+		TrophyHelmet = { Trophy = true, MaxPerRaft = 1 },
+		TrophyCart = { Trophy = true, MaxPerRaft = 1 },
+		TrophyLantern = { Trophy = true, MaxPerRaft = 1 },
 		TrophyTag = { Trophy = true, MaxPerRaft = 1 },
 	},
 	-- Palisade / Gate look (B-AI; FLOOR_ADDONS Palisade/Gate, RaftService buildAddon). Plain parts, our own look: logs
@@ -365,6 +377,12 @@ local Config = {
 			BigMardi = { Item = "TrophyCrown", Name = "Krewe Crown" },
 			Scorchbill = { Item = "TrophyFeather", Name = "Scorch Feather" },
 			SpecimenX = { Item = "TrophyTag", Name = "Specimen Tag" },
+			Gulp = { Item = "TrophyNoDiving", Name = "No Diving Sign" }, -- update bosses (held)
+			Pelly = { Item = "TrophyPelican", Name = "Giant Feather" },
+			PuttPutt = { Item = "TrophySail", Name = "Windmill Sail" },
+			BigRed = { Item = "TrophyHelmet", Name = "Fire Helmet" },
+			Cartzilla = { Item = "TrophyCart", Name = "Golden Cart" },
+			Keeper = { Item = "TrophyLantern", Name = "Keeper's Lantern" },
 		} :: { [string]: { Item: string, Name: string } },
 		Log = "🏆 Trophy won: %s! Put it on your raft (backpack 🔨).",
 		Plinth = Color3.fromRGB(120, 78, 46),
@@ -5013,6 +5031,129 @@ local Config = {
 		LogEntry = "Palm Street pool. Fin the shark: beaten! He sulks in the deep end now.",
 		RadioLog = "Old radio, day 3: \"Bull sharks in flooded streets. Stay out of standing water.\" One got stuck in a pool.",
 		WinLine = "Fin: \"Okay, okay... you win the pool.\"",
+	},
+	-- The update bosses (story.md "The update bosses"; the boss 2026-12-14: "build them but for a update"): Gulp,
+	-- Pelly, Putt-Putt, Big Red, Cartzilla, The Keeper. HELD for a later update: Enabled stays false so a publish
+	-- doesn't include them. In a test place, workspace:SetAttribute("UpdateBosses", true) turns them on (server and
+	-- client both check UpdateBosses.On()). When off, nothing of theirs spawns, shows on the map or loads.
+	UPDATE_BOSSES = {
+		Enabled = false,
+		TestAttribute = "UpdateBosses",
+		-- shared fight numbers (UpdateBossService): every move shows its tell first
+		Telegraph = 1.3, AngryTell = 0.95, -- seconds of red tell (angry: under AngryShare health)
+		Gap = 3.0, AngryGap = 2.2, -- seconds between moves
+		AngryShare = 0.4,
+		WakeRange = 50, LeashRange = 150, LeaveGrace = 6, RetrySeconds = 25,
+		HitRange = 9, HitDamage = 20, HitCooldown = 0.35,
+		-- Each boss: Name, where (Place = ACT1_PLACES name, or Landmark = LANDMARKS key), the lair (LairHalf x across /
+		-- z deep, LairRise over the sea line, Props = the lair's set pieces), its hit box and weak spot (boss space, -Z =
+		-- its front), Look = BLENDER_MODELS key (nil until uploaded: a simple placeholder shape), Moves + Pattern (move
+		-- kinds Lane / Ring / Spots / Cloud, see UpdateBossService), the move marked Weak opens the weak spot after it.
+		-- Origin<Id> and Intro<Id> are the films in Cutscenes. Beat_<Id> gives Config.BOSS_TROPHY's trophy.
+		Bosses = {
+			Gulp = {
+				Name = "Gulp", Place = "WaterPark", Props = "WavePool", Look = nil :: string?,
+				LairHalf = Vector2.new(46, 38), LairRise = 1.2, DeckColor = Color3.fromRGB(220, 210, 190), DeckMaterial = Enum.Material.Concrete,
+				BodySize = Vector3.new(9, 6, 30), BodyOffset = Vector3.new(0, 3, 0), WeakSize = Vector3.new(6, 3, 8), WeakOffset = Vector3.new(0, 1.2, -2),
+				Color = Color3.fromRGB(60, 66, 58), TiredSeconds = 4.5,
+				HpPerPlayer = 120, MinHealth = 260, MaxHealth = 680, Difficulty = 2,
+				Moves = {
+					WaveMaker = { Kind = "Ring", Radius = 22, Damage = 12, Push = 40, Jumpable = true, Seconds = 0.9 },
+					SlideRush = { Kind = "Lane", Rush = true, Length = 60, Width = 10, Speed = 42, Damage = 16, Push = 45, Weak = true },
+					RollSnap = { Kind = "Spots", Radius = 7, Damage = 14, Leap = true },
+				},
+				Pattern = { "RollSnap", "SlideRush", "WaveMaker", "SlideRush" },
+				Reward = { Scrap = 14, Rope = 6, Medkit = 1, Coins = 45 },
+				LogEntry = "Splash Cove. Gulp, the wave-pool gator: beaten!",
+				ClueLog = "Splash Cove water log: MAR 14 2:30 PM pool turned purple. Deepwell truck pumped bay water IN.",
+				ClueTitle = "Pool water log", ClueText = "MAR 14 · 2:30 PM\nPool turned PURPLE.\nDeepwell truck pumped bay water IN.",
+			},
+			Pelly = {
+				Name = "Pelly", Place = "ShrimpDocks", Props = "IceHouse", Look = nil :: string?,
+				LairHalf = Vector2.new(40, 34), LairRise = 6, DeckColor = Color3.fromRGB(170, 175, 180), DeckMaterial = Enum.Material.CorrodedMetal,
+				BodySize = Vector3.new(14, 9, 12), BodyOffset = Vector3.new(0, 6, 0), WeakSize = Vector3.new(4, 4, 4), WeakOffset = Vector3.new(0, 4, -6),
+				Color = Color3.fromRGB(150, 120, 90), TiredSeconds = 4,
+				HpPerPlayer = 110, MinHealth = 240, MaxHealth = 620, Difficulty = 2,
+				Moves = {
+					DiveBomb = { Kind = "Spots", Radius = 8, Damage = 16, Leap = true, Weak = true },
+					PouchScoop = { Kind = "Lane", Rush = true, Length = 50, Width = 8, Speed = 46, Damage = 8, Push = 60 },
+					WingGust = { Kind = "Lane", Rush = false, Length = 40, Width = 18, Damage = 6, Push = 70, Seconds = 1.2 },
+				},
+				Pattern = { "WingGust", "DiveBomb", "PouchScoop", "DiveBomb" },
+				Reward = { Scrap = 10, Rope = 8, Sardine = 6, Coins = 40 },
+				LogEntry = "Shrimp Docks. Pelly, the giant pelican: beaten!",
+				ClueLog = "Shrimp boat log: DEEPWELL PAID US TO DUMP OUR CATCH IN THE BAY MAR 13.",
+				ClueTitle = "Shrimp boat log", ClueText = "MAR 13\nDeepwell PAID us to dump\nour catch in the bay.",
+			},
+			PuttPutt = {
+				Name = "Putt-Putt", Place = "MiniGolf", Props = "Windmill", Look = nil :: string?,
+				LairHalf = Vector2.new(42, 36), LairRise = 3, DeckColor = Color3.fromRGB(90, 160, 80), DeckMaterial = Enum.Material.Grass,
+				BodySize = Vector3.new(16, 10, 18), BodyOffset = Vector3.new(0, 5, 0), WeakSize = Vector3.new(3, 3, 3), WeakOffset = Vector3.new(0, 2.5, -10),
+				Color = Color3.fromRGB(90, 85, 60), TiredSeconds = 4.5,
+				HpPerPlayer = 130, MinHealth = 280, MaxHealth = 720, Difficulty = 2,
+				Moves = {
+					Snap = { Kind = "Spots", Radius = 7, Damage = 18, Leap = true, Weak = true },
+					SailSpin = { Kind = "Ring", Radius = 20, Damage = 12, Push = 42, Jumpable = true, Seconds = 1.2 },
+					BallBurp = { Kind = "Spots", Radius = 5, Damage = 10, Count = 4 },
+				},
+				Pattern = { "BallBurp", "Snap", "SailSpin", "Snap" },
+				Reward = { Scrap = 16, Rope = 4, Medkit = 1, Coins = 45 },
+				LogEntry = "Gator Golf. Putt-Putt, the windmill turtle: beaten!",
+				ClueLog = "Scorecard: PAR 3 · MAR 14 · Deepwell Fun Day team \"RIG 7\".",
+				ClueTitle = "Scorecard", ClueText = "MAR 14 · Fun Day\nTeam: RIG 7 (Deepwell)\nHole 9: OUT OF ORDER",
+			},
+			BigRed = {
+				Name = "Big Red", Place = "FireStation", Props = "HoseTower", Look = nil :: string?,
+				LairHalf = Vector2.new(44, 36), LairRise = 2, DeckColor = Color3.fromRGB(150, 150, 150), DeckMaterial = Enum.Material.Concrete,
+				BodySize = Vector3.new(12, 10, 12), BodyOffset = Vector3.new(0, 5, 0), WeakSize = Vector3.new(4, 4, 4), WeakOffset = Vector3.new(0, 7, -3),
+				Color = Color3.fromRGB(200, 60, 50), TiredSeconds = 4,
+				HpPerPlayer = 120, MinHealth = 260, MaxHealth = 680, Difficulty = 2, HomeZ = 10,
+				Moves = {
+					HoseLash = { Kind = "Lane", Rush = false, Length = 46, Width = 7, Damage = 14, Push = 45, Seconds = 0.7 },
+					InkCloud = { Kind = "Cloud", Seconds = 3 },
+					LadderSlam = { Kind = "Lane", Rush = false, Length = 36, Width = 5, Damage = 18, Push = 30, Seconds = 0.4, Weak = true },
+				},
+				Pattern = { "HoseLash", "LadderSlam", "InkCloud", "HoseLash", "LadderSlam" },
+				Reward = { Scrap = 14, Rope = 8, Medkit = 1, Coins = 40 },
+				LogEntry = "Fire Station. Big Red, the hose-tower octopus: beaten!",
+				ClueLog = "Dispatch printout: DEEPWELL REQUESTS ALL UNITS AT PIER 1-5 PM. DO NOT RESPOND TO RIG 7.",
+				ClueTitle = "Dispatch printout", ClueText = "MAR 14\nDEEPWELL: all units at pier 1-5 PM.\nDO NOT respond to RIG 7.",
+			},
+			Cartzilla = {
+				Name = "Cartzilla", Place = "SuperMart", Props = "CartCorral", Look = nil :: string?,
+				LairHalf = Vector2.new(46, 38), LairRise = 8, DeckColor = Color3.fromRGB(110, 110, 115), DeckMaterial = Enum.Material.Asphalt,
+				BodySize = Vector3.new(14, 11, 14), BodyOffset = Vector3.new(0, 5.5, 0), WeakSize = Vector3.new(4, 4, 4), WeakOffset = Vector3.new(0, 5, 0),
+				Color = Color3.fromRGB(180, 180, 185), TiredSeconds = 4.5,
+				HpPerPlayer = 120, MinHealth = 260, MaxHealth = 680, Difficulty = 2,
+				Moves = {
+					CartStampede = { Kind = "Lane", Rush = false, Length = 60, Width = 14, Damage = 14, Push = 50, Seconds = 1.0, Weak = true },
+					CorralCrush = { Kind = "Ring", Radius = 18, Damage = 14, Push = 45, Seconds = 0.6 },
+					PriceGun = { Kind = "Spots", Radius = 5, Damage = 6, Count = 3 },
+				},
+				Pattern = { "PriceGun", "CartStampede", "CorralCrush", "CartStampede" },
+				Reward = { FoodCan = 4, WaterBottle = 4, Medkit = 2, Coins = 50 },
+				LogEntry = "SuperMart. Cartzilla, the cart mimic: beaten!",
+				ClueLog = "Aid manifest: SENT EAST BY DEEPWELL: 400 PALLETS. LEFT FOR SUNNY BAY: 12.",
+				ClueTitle = "Aid manifest", ClueText = "SENT EAST BY DEEPWELL: 400 pallets\nLEFT FOR SUNNY BAY: 12",
+			},
+			Keeper = {
+				Name = "The Keeper", Landmark = "Lighthouse", PlaceRadius = 20, FromPlace = 6, Props = "Gallery", Look = nil :: string?,
+				LairHalf = Vector2.new(34, 30), LairRise = 4, DeckColor = Color3.fromRGB(130, 128, 120), DeckMaterial = Enum.Material.Slate,
+				BodySize = Vector3.new(5, 12, 4), BodyOffset = Vector3.new(0, 6, 0), WeakSize = Vector3.new(2.5, 2.5, 2.5), WeakOffset = Vector3.new(0, 8, -1.6),
+				Color = Color3.fromRGB(110, 140, 120), TiredSeconds = 4,
+				HpPerPlayer = 100, MinHealth = 220, MaxHealth = 560, Difficulty = 2,
+				Moves = {
+					LampSweep = { Kind = "Lane", Rush = false, Length = 50, Width = 8, Damage = 12, Push = 35, Seconds = 1.2, Weak = true },
+					FogHorn = { Kind = "Ring", Radius = 18, Damage = 6, Push = 70, Seconds = 0.6 },
+					Lantern = { Kind = "Spots", Radius = 6, Damage = 10, Count = 2 },
+				},
+				Pattern = { "Lantern", "LampSweep", "FogHorn", "LampSweep" },
+				Reward = { Scrap = 10, Rope = 6, Medkit = 1, Coins = 40 },
+				LogEntry = "Lighthouse. The Keeper is old Walt again. The light shines!",
+				ClueLog = "Walt's log: Deepwell boats went EAST at 2:14 pm. They knew. Keep the light on for the rest.",
+				ClueTitle = "Keeper's log", ClueText = "Deepwell boats went EAST at 2:14 pm.\nThey knew.\nKeep the light on for the rest.\n— Walt",
+			},
+		},
 	},
 	-- Big Yellow, the school-bus hermit crab (BigYellowService + BigYellow.client; story.md "Big Yellow"; the boss
 	-- approved it 2026-12-13: "yes but blender realistic a bit shiny texture not smooth"). One per crew, in the back lot

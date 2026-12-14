@@ -232,7 +232,17 @@ local function stopSign(folder: Instance, top: CFrame)
 	t.Parent = gui
 end
 
-local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyStop = stopSign, TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy, TrophyLid = lid, TrophyFin = finFlag, TrophyNeon = neon, TrophyCrown = crown, TrophyFeather = feather, TrophyTag = specTag }
+-- The update bosses' trophies (held): one simple piece each on the plinth.
+local function simple(size: Vector3, color: Color3, material: Enum.Material, shape: Enum.PartType?, lift: number?)
+	return function(folder: Instance, at: CFrame)
+		local p = part(folder, size, at * CFrame.new(0, (lift or size.Y / 2), 0), color, material)
+		if shape then
+			p.Shape = shape
+		end
+	end
+end
+
+local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyNoDiving = simple(Vector3.new(2.4, 1.6, 0.2), Color3.fromRGB(240, 240, 240), Enum.Material.SmoothPlastic), TrophyPelican = simple(Vector3.new(0.4, 3, 0.9), Color3.fromRGB(150, 120, 90), Enum.Material.Fabric), TrophySail = simple(Vector3.new(0.3, 3, 1.2), Color3.fromRGB(230, 70, 60), Enum.Material.Wood), TrophyHelmet = simple(Vector3.new(1.8, 1.8, 1.8), Color3.fromRGB(220, 40, 30), Enum.Material.SmoothPlastic, Enum.PartType.Ball), TrophyCart = simple(Vector3.new(1.6, 1.2, 2.2), Color3.fromRGB(255, 200, 60), Enum.Material.Metal), TrophyLantern = simple(Vector3.new(1, 1.6, 1), Color3.fromRGB(255, 220, 120), Enum.Material.Neon), TrophyStop = stopSign, TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy, TrophyLid = lid, TrophyFin = finFlag, TrophyNeon = neon, TrophyCrown = crown, TrophyFeather = feather, TrophyTag = specTag }
 
 function TrophyLook.Build(kind: string, folder: Instance, base: CFrame, stars: number?)
 	local look = LOOKS[kind]

@@ -400,6 +400,32 @@ do
 end
 
 -- Total length of a cutscene in seconds (0 if the id is unknown).
+-- The update bosses (held: UpdateBossService only plays these when Config.UPDATE_BOSSES is on; story.md "The update
+-- bosses"). Origin<Id>: 4 acted shots, no words (works muted): the animal as it was, the purple water, the animal
+-- growing on screen (shake), the reveal. Sets "UB_<Id>_1..4" are built by UpdateBosses.client. Intro<Id>: the short
+-- fight intro, one 4-word line. Anchor = the boss's home (feet), -Z = its front (toward the raft).
+do
+	local V = Vector3.new
+	local SIZE = { Gulp = 1.0, Pelly = 1.0, PuttPutt = 1.0, BigRed = 0.9, Cartzilla = 0.9, Keeper = 0.6 }
+	for id, k in SIZE do
+		local Z = V(0, 0, 0)
+		Cutscenes.Defs["Origin" .. id] = {
+			Shots = {
+				withSet(shot(V(-26, 12, -34) * k, V(-20, 9, -27) * k, V(0, 2, 0) * k, 3), "UB_" .. id .. "_1", Z),
+				withSet(shot(V(7, 3, -9) * k, V(5, 2.4, -7) * k, V(0, 1.5, 0) * k, 3), "UB_" .. id .. "_2", Z, 50),
+				withSet(shot(V(0, 2, -16) * k, V(0, 4, -24) * k, V(0, 5, 0) * k, 3.6, nil, nil, "Shake"), "UB_" .. id .. "_3", Z),
+				withSet(shot(V(22, 22, -52) * k, V(15, 27, -62) * k, V(0, 8, 0) * k, 3), "UB_" .. id .. "_4", Z),
+			},
+		}
+		Cutscenes.Defs["Intro" .. id] = {
+			Shots = {
+				shot(V(-10, 5, -26) * k, V(-7, 6, -20) * k, V(0, 6, 0) * k, 2.4, nil, nil, "Shake"),
+				shot(V(14, 8, -30) * k, V(10, 7, -24) * k, V(0, 3, 0) * k, 2.6, "Dodge red. Hit the glow!"),
+			},
+		}
+	end
+end
+
 function Cutscenes.Length(id: string): number
 	local def = Cutscenes.Defs[id]
 	if not def then

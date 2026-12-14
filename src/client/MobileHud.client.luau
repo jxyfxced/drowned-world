@@ -265,6 +265,7 @@ HudBus.RegisterAction("Hit", function(down: boolean)
 		HudBus.Action("FinHit", true) -- or Fin's glowing gill (Fin.client.luau)
 		HudBus.Action("BigYellowHit", true) -- or Big Yellow's open back door / a clang on the bus (BigYellow.client.luau)
 		HudBus.Action("TootHit", true) -- or Old Toot's glowing smokestack (OldToot.client.luau)
+		HudBus.Action("UpdateBossHit", true) -- or an update boss's glowing weak spot (UpdateBosses.client.luau; held, off by default)
 	end
 end)
 

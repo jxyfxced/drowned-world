@@ -765,6 +765,90 @@ All are Hollow-changed animals, funny-scary, no gore; they swim off when beaten 
   STOP arm), ranim clips, a server service like FinService (night-only spawn in the bus yard, the tell → attack → tired
   → weak-spot loop), a short boss-intro cutscene ("Just an old bus... right?" then the headlights come on).
 
+### The update bosses (A-AI draft 2026-12-14, the boss: "build them but for a update"). HELD: all behind `Config.UPDATE_BOSSES.Enabled = false`
+Six Sunny Bay places that have no boss yet get one. Shared rules: each has an above-water home with room to fight;
+2-3 moves with a tell (red ring/lane fills first), then a tired moment that shows the weak spot; they never raid (they
+hurt players, never raft floors); beaten = trophy + a Ship's Log line + one clue; an origin cinematic (3-5 acted shots,
+the creature changing on screen, sound, no text cards, eerie never gory, skippable, works muted) plays the first time a
+crew comes near, then a short fight intro. Sample look first: Gulp with the new "3D textures" (sculpted depth baked to
+normal maps); the others follow once the boss approves that look.
+
+**Gulp, the water-park gator (Splash Cove).** *What happened:* after Gulf hurricanes alligators turn up in pools and
+water parks (real). The night of March 14 a gator rode the surge into the Splash Cove wave pool, and the pool filled
+with Hollow water from the bay. He drank and drank and grew too big to leave. *Evidence:* the wave-pool sign "POOL
+CLOSED · GATOR SEEN · CALL FWC" in marker; a lifeguard's whistle and torn red float tube in his tail crest; giant
+claw scrapes up the blue slide; the pool-gate clipboard "MAR 15 gator in wave pool ~6 ft. MAR 18 ~12 ft?? MAR 20 we
+left." *Home:* the wave-pool deck and the slide tower stairs (above water). *Origin cinematic:* (1) storm night, the
+park sign flickers, a normal gator slides under the gate; (2) underwater, purple Hollow glow seeps in from the bay;
+(3) close on his eye opening, plates on his back push up and spread, he swells out of frame; (4) dawn, the slide
+tower creaks as a huge tail drapes over it. *Moves:* **Wave Maker** (slaps the pool, a ring wave rolls across the
+deck: jump it); **Slide Rush** (climbs the slide, a red lane shows, he rides down it at you); **Death Roll Snap**
+(lunges at the nearest player, short red cone). *Weak spot:* after Slide Rush he lands on his back, dizzy: the soft
+cream belly. *Beaten:* he slides back into the deep end and sulks with only his eyes out. Trophy: the Splash Cove
+"NO DIVING" sign. Clue: the park's water-test log "MAR 14 2:30 PM pool turned purple. Deepwell truck pumped bay
+water IN." What next: Deepwell was moving bay water around the town on purpose.
+
+**Pelly, the giant pelican (Shrimp Docks).** *What happened:* the shrimp boats' holds burst in the surge and the
+shrimp soaked in Hollow water. A brown pelican ate them all, every day, and grew as big as a van. *Evidence:* empty
+holds ripped open; shrimp tails in a nest of nets and buoys on the ice-house roof; the dock board "ICE HOUSE ROOF:
+DON'T. JUST DON'T."; feathers as long as oars. *Home:* the ice-house roof (nest) and the dock walk. *Origin
+cinematic:* (1) a shrimp boat tips, shrimp spill glowing faintly; (2) a normal pelican lands, scoops a pouchful;
+(3) shot from the gull's view: the pelican's shadow grows over the dock each day (three quick dawns); (4) it spreads
+wings that cover the roof. *Moves:* **Dive Bomb** (circles high, a shadow grows on the ground, it plunges in);
+**Pouch Scoop** (skims low, scoops a player into its pouch, spits them out into the water: no damage past a splash);
+**Wing Gust** (flaps, a wind lane pushes players back). *Weak spot:* after a dive its beak sticks in the dock planks:
+the glowing pouch. *Beaten:* it coughs up a huge pile of fish for the crew and flops back onto its nest, full.
+Trophy: a giant feather. Clue: a shrimp boat log "DEEPWELL PAID US TO DUMP OUR CATCH IN THE BAY MAR 13."
+
+**Putt-Putt, the snapping turtle (Gator Golf).** *What happened:* an alligator snapping turtle from the bayou came
+in with the flood and lived under the mini-golf windmill. It grew till the windmill sat on its shell; now it carries
+the windmill as its shell top. *Evidence:* the windmill's hole is empty (a crater, "HOLE 9 OUT OF ORDER"); the
+course's scorecards chewed; deep round tracks across the greens. *Home:* the raised mini-golf course on the hill.
+*Origin cinematic:* (1) a wet night, a small snapper hides under the windmill; (2) its pink worm-lure tongue wiggles
+in the dark; (3) the ground cracks, the windmill lifts and tilts as the shell swells under it; (4) the sails creak
+round once: it's alive. *Moves:* **Snap** (slow wind-up, jaws open wide, red cone: step aside); **Sail Spin** (the
+windmill sails spin, a red ring: duck/jump them); **Golf Ball Burp** (spits old golf balls in arcs, red dots on the
+ground). *Weak spot:* after a Snap its jaw sticks in the turf: the pink tongue lure glows. *Beaten:* it pulls into
+its shell, the windmill sails stop, a little snore. Trophy: a windmill sail. Clue: a scorecard "PAR 3 · MAR 14 ·
+Deepwell Fun Day team" with "RIG 7" as the team name.
+
+**Big Red, the fire-station octopus (Station 1).** *What happened:* a red octopus washed in with the surge and hid in
+the hose-drying tower (octopuses squeeze into any gap). Hollow water made it huge; its arms snake through the hoses
+and the ladder truck. *Evidence:* the bay doors bent outward; hoses unrolled everywhere, wet; the station log "MAR
+14 4:10 PM all units to pier. MAR 15 tower hoses MOVING." *Home:* the station roof and the ladder truck. *Origin
+cinematic:* (1) the surge floods the bays, a small octopus squeezes up the hose tower; (2) it changes colour to
+hide on the red truck (camouflage, real); (3) a hose coils and turns into an arm; (4) the siren whoops as an arm
+yanks the ladder up. *Moves:* **Hose Lash** (a red lane, an arm sweeps along it); **Ink Cloud** (sprays black ink:
+the screen darkens at the edges for 3 s, no damage); **Ladder Slam** (lifts the ladder truck's ladder, a red line,
+slams it). *Weak spot:* after Ladder Slam its head pokes out of the tower window: the big glowing eye-spot. *Beaten:*
+it goes pale, slips down the drain pipe into the bay. Trophy: a fire helmet. Clue: the dispatch printout "DEEPWELL
+REQUESTS ALL UNITS AT PIER 1-5 PM. DO NOT RESPOND TO RIG 7."
+
+**Cartzilla, the SuperMart mimic (SuperMart).** *What happened:* the last aid stock in town was piled in the
+SuperMart cart corral. A Hollow mimic copied the carts to guard it: now it is a rolling heap of carts with a cart-
+return sign for a mouth. *Evidence:* the aid pallets' FEMA stickers; carts chained in a ring; the manager's note
+"THE CARTS MOVED ON THEIR OWN. WE LEFT THE WATER. SORRY." *Home:* the store roof parking deck. *Origin cinematic:*
+(1) night, the store dark, aid pallets under a tarp; (2) a purple glob slides between the carts; (3) carts rattle and
+click together one by one into a heap; (4) the CART RETURN sign opens like a mouth. *Moves:* **Cart Stampede** (it
+shakes, carts roll out in red lanes); **Corral Crush** (it rears up and slams, red ring); **Price Gun Spit** (sticky
+price tags slow you). *Weak spot:* after a Stampede it has too few carts and the purple core shows in the middle.
+*Beaten:* the carts fall apart into a neat row; the aid stock is free (food, water, a medkit). Trophy: a golden
+cart. Clue: the aid manifest "SENT EAST BY DEEPWELL: 400 PALLETS. LEFT FOR SUNNY BAY: 12."
+
+**The Keeper, old Walt (Lighthouse).** *What happened:* Walt kept the light on every night after the flood so boats
+could find the town. With no rain, he drank the Hollow water from the cistern. It changed him slowly: tall, grey-
+green, barnacles on his coat, eyes like lamps, but he still climbs the stairs every dusk. *Evidence:* the keeper's
+log (dates, the boats he saw, then shakier writing "light still on. hands feel cold. can't stop."); a photo of Walt
+and his dog; the cistern lid open. *Home:* the lighthouse gallery (the balcony round the lamp). *Origin cinematic:*
+(1) dusk, Walt (a kind old man) lights the lamp and waves at a far boat; (2) he drinks from the cistern cup; (3) at
+the window his reflection changes, a shadow grows taller; (4) the lamp beam turns purple and swings toward the camera.
+*Moves:* **Lamp Sweep** (the beam sweeps, a red lane: hide behind the rail posts); **Fog Horn** (a blast, a ring
+pushes players back); **Lantern Throw** (throws a glowing lantern, red dot). *Weak spot:* after Lamp Sweep the lamp
+must cool: hit the cracked lens. *Beaten (kid-safe, sad-sweet):* the purple fades, Walt sits down, small again, and
+smiles; the lamp shines warm and yellow over the bay again. He stays as a friendly keeper. Trophy: the keeper's
+lantern. Clue: his last good log line "Deepwell boats went EAST at 2:14 pm. They knew. Keep the light on for the
+rest."
+
 **Treasure wreck (Act I, optional, open from day 1; AI draft 2026-12-09):** the *Lucky Gull*, a Deepwell crew boat
 that ran supplies to the rig, lies half-sunk and tilted with its stern up, gold spilling from the hold. On the tilted
 deck sits a huge treasure chest... which is **Big Lid**, the biggest mimic in Act I: a chest as tall as a door,
