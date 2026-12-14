@@ -327,6 +327,7 @@ local function defOf(item: string): any
 end
 
 local tab = (Config :: any).TRADER_TABS[1].Name
+local shopKind: string? = nil -- nil = Captain Lou; "GunShop" = the gun counter at Sunny Bay Outdoors (Config.GUN_SHOP)
 local tabButtons: { [string]: TextButton } = {}
 local cards: { TextButton } = {}
 local fill: () -> ()
@@ -356,11 +357,17 @@ fill = function()
 		c:Destroy()
 	end
 	table.clear(cards)
+	for _, t in (Config :: any).TRADER_TABS do -- only this counter's tabs
+		local b = tabButtons[t.Name]
+		if b then
+			b.Visible = t.Shop == shopKind
+		end
+	end
 	for name, b in tabButtons do
 		b.BackgroundColor3 = if name == tab then Color3.fromRGB(255, 190, 70) else WOOD_DARK
 	end
 	for _, d in Config.TRADER_ITEMS do
-		if (d :: any).Tab ~= tab then
+		if (d :: any).Tab ~= tab or (d :: any).Shop ~= shopKind then
 			continue
 		end
 		local item = d.Item
@@ -446,7 +453,7 @@ fill = function()
 		round(price, 8)
 		stroke(price, Color3.fromRGB(120, 90, 50), 2)
 		card.Activated:Connect(function()
-			shopEvent:FireServer("Buy", item)
+			shopEvent:FireServer("Buy", item, shopKind)
 		end)
 		table.insert(cards, card)
 	end
@@ -478,7 +485,14 @@ end)
 local shopTitle = "Swap Shop"
 shopEvent.OnClientEvent:Connect(function(action, ok, reason)
 	if action == "Open" then
-		shopTitle = "Swap Shop" -- Lou's name is over his head; a long title runs into the tabs
+		shopKind = if ok == "GunShop" then "GunShop" else nil
+		for _, t in (Config :: any).TRADER_TABS do -- open on this counter's first tab
+			if t.Shop == shopKind then
+				tab = t.Name
+				break
+			end
+		end
+		shopTitle = if shopKind == "GunShop" then "Gun Counter" else "Swap Shop" -- Lou's name is over his head; a long title runs into the tabs
 		title.Text = shopTitle
 		setOpen(true)
 	elseif action == "Saved" then
@@ -532,7 +546,15 @@ task.spawn(function()
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local near = false
 			local traders = workspace:FindFirstChild("Traders")
-			if root and traders then
+			if root and shopKind == "GunShop" then
+				local counters = workspace:FindFirstChild("GunShops")
+				for _, shopModel in if counters then counters:GetChildren() else {} do
+					local c = shopModel:FindFirstChild("Counter")
+					if c and c:IsA("BasePart") and (c.Position - root.Position).Magnitude <= Config.GUN_SHOP.BuyDistance + 4 then
+						near = true
+					end
+				end
+			elseif root and traders then
 				for _, boat in traders:GetChildren() do
 					local lou = boat:FindFirstChild("Trader")
 					if lou and lou:IsA("Model") and (lou:GetPivot().Position - root.Position).Magnitude <= Config.TRADER_DISTANCE + 4 then

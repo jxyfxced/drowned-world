@@ -15,7 +15,11 @@
 --   client -> server: ("Hold", name: string?) show that gun in your hand / put it away; ("Shoot", name, aim: Vector3)
 --   server -> all:    ("Shot", shooter: Player, name, from: Vector3, to: Vector3, what: "hit" | "thing" | "miss",
 --                      reel: harpoon only, nil | "Loot" (pulled in) | "Fish" | "Enemy" (held a moment) | "Zip" (pulls you))
---   server -> you:    ("Empty") no Scrap: the click and the Scrap icon (Gun.client)
+--   server -> you:    ("Empty") no Scrap: the click and the Scrap icon (Gun.client); ("Hot") the Alien Blaster is too hot
+-- a/guns-2: Pump Shotgun (Pellets rays in a SpreadDegrees cone; each target hit once; "Shot" carries the pellet ends as
+-- an 8th value), Scoped Rifle (zoom is the client's), Alien Blaster (NoAmmo: heat instead of Scrap, Config.GUNS.Overheat;
+-- player attributes BlasterHeat 0..1, BlasterHot true while too hot, BlasterShotAt = server time of the last shot:
+-- AlienBlasterFace.client draws its faces from them).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -50,6 +54,9 @@ local lastShot: { [Player]: { [string]: number } } = {}
 local shotsLeft: { [Player]: { [string]: number } } = {} -- shots paid for by the last Scrap
 local lastFish: { [Player]: number } = {}
 local flareOf: { [Player]: BasePart } = {}
+local heat: { [Player]: number } = {} -- Alien Blaster shots of heat
+local hotUntil: { [Player]: number } = {}
+local OH = G.Overheat
 
 local function owns(player: Player, name: string): boolean
 	local v = player:GetAttribute("Item_" .. name)
@@ -284,7 +291,20 @@ local function onShoot(player: Player, name: any, aim: any)
 	if not head or not head:IsA("BasePart") then
 		return
 	end
-	if not pay(player, gun) then
+	if gun.NoAmmo then
+		if (hotUntil[player] or 0) > now then
+			remote:FireClient(player, "Hot")
+			return
+		end
+		local h = (heat[player] or 0) + 1
+		heat[player] = h
+		if h >= OH.Shots then
+			hotUntil[player] = now + OH.CoolSeconds
+			player:SetAttribute("BlasterHot", true)
+		end
+		player:SetAttribute("BlasterHeat", math.clamp(h / OH.Shots, 0, 1))
+		player:SetAttribute("BlasterShotAt", workspace:GetServerTimeNow())
+	elseif not pay(player, gun) then
 		remote:FireClient(player, "Empty")
 		return
 	end
@@ -295,6 +315,39 @@ local function onShoot(player: Player, name: any, aim: any)
 		dir = head.CFrame.LookVector
 	end
 	local to = from + dir.Unit * gun.Range
+	-- Pump Shotgun: the other pellets fan out round the aim; each enemy they meet is hit once (the middle ray below
+	-- hits as usual and is skipped here if it meets the same one).
+	local pelletEnds: { Vector3 }? = nil
+	local pelletHit: { [Instance]: boolean } = {}
+	if gun.Pellets and gun.Pellets > 1 then
+		pelletEnds = {}
+		local mid = cast(from, to)
+		if mid then
+			local _, t = ShotNow.Find(mid.Instance)
+			if t then
+				pelletHit[t] = true
+			end
+		end
+		local look = CFrame.lookAt(from, to)
+		for i = 1, gun.Pellets - 1 do
+			local a = (i / (gun.Pellets - 1)) * math.pi * 2
+			local spread = math.rad(gun.SpreadDegrees or 6) * (0.6 + 0.4 * ((i % 2) == 0 and 1 or 0))
+			local d = (look * CFrame.Angles(math.sin(a) * spread, math.cos(a) * spread, 0)).LookVector
+			local pTo = from + d * gun.Range
+			local ph = cast(from, pTo)
+			table.insert(pelletEnds :: { Vector3 }, if ph then ph.Position else pTo)
+			if ph then
+				local handler, target = ShotNow.Find(ph.Instance)
+				if handler and target and not pelletHit[target] then
+					pelletHit[target] = true
+					local h, tgt, pat = handler, target, ph.Position
+					ShotNow.Run(player, gun, pat, function()
+						h.hit(player, tgt, pat)
+					end)
+				end
+			end
+		end
+	end
 	local hit = cast(from, to)
 	local endAt = if hit then hit.Position else to
 	local what = "miss"
@@ -354,7 +407,7 @@ local function onShoot(player: Player, name: any, aim: any)
 	if gun.Flare then
 		makeFlare(player, endAt)
 	end
-	remote:FireAllClients("Shot", player, name, from, endAt, what, reel)
+	remote:FireAllClients("Shot", player, name, from, endAt, what, reel, pelletEnds)
 end
 
 function GunService.Init()
@@ -395,7 +448,7 @@ function GunService.Start()
 		watch(p)
 	end
 	Players.PlayerRemoving:Connect(function(p)
-		held[p], lastShot[p], shotsLeft[p], lastFish[p] = nil, nil, nil, nil
+		held[p], lastShot[p], shotsLeft[p], lastFish[p], heat[p], hotUntil[p] = nil, nil, nil, nil, nil, nil
 		local f = flareOf[p]
 		if f then
 			f:Destroy()
@@ -405,6 +458,23 @@ function GunService.Start()
 	-- Flares sink slowly while they burn, then go out.
 	RunService.Heartbeat:Connect(function(dt)
 		local now = os.clock()
+		-- the Alien Blaster cools while you don't shoot; too hot = no shots until CoolSeconds are up
+		for p, h in heat do
+			local hotT = hotUntil[p]
+			if hotT and now >= hotT then
+				hotUntil[p] = nil
+				heat[p] = 0
+				p:SetAttribute("BlasterHot", nil)
+				p:SetAttribute("BlasterHeat", 0)
+			elseif not hotT and now - ((lastShot[p] or {}).AlienBlaster or 0) > 0.4 and h > 0 then
+				local nh = math.max(0, h - OH.CoolPerSecond * dt)
+				heat[p] = nh
+				local frac = math.floor(nh / OH.Shots * 20 + 0.5) / 20 -- attribute changes only in 5 % steps
+				if p:GetAttribute("BlasterHeat") ~= frac then
+					p:SetAttribute("BlasterHeat", frac)
+				end
+			end
+		end
 		for p, f in flareOf do
 			local untilT = f:GetAttribute("Until")
 			if not f.Parent or typeof(untilT) ~= "number" or now >= untilT then

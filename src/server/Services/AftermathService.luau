@@ -618,6 +618,45 @@ local function spawnSite(raft: Model, center: Vector3)
 			end
 		end
 	end)
+	-- The Alien Blaster (a/guns-2; C.Crash.Blaster): a cracked glowing pod by the clue with a living blaster inside.
+	-- Each crewmate without one may take one (the pod stays for the rest of the crew).
+	local B = (C.Crash :: any).Blaster
+	if B then
+		local ground = clue.Position.Y - clue.Size.Y / 2
+		local at = CFrame.new(clue.Position.X, ground, clue.Position.Z) * (clue.CFrame - clue.Position) * CFrame.new(B.Offset)
+		local function podPart(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, shape: Enum.PartType?): Part
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Anchored, p.CanCollide, p.CanTouch, p.CastShadow = true, false, false, false
+			p.Size, p.CFrame, p.Color, p.Material = size, cf, color, material
+			if shape then
+				p.Shape = shape
+			end
+			p.Parent = model
+			return p
+		end
+		local shell = podPart("BlasterPod", Vector3.new(3.4, 2.6, 3.4), at * CFrame.new(0, 1.1, 0), Color3.fromRGB(70, 80, 110), Enum.Material.Metal, Enum.PartType.Ball)
+		shell.CanQuery = true
+		podPart("PodGlow", Vector3.new(2.6, 2.2, 2.6), at * CFrame.new(0, 1.5, 0), Color3.fromRGB(90, 255, 170), Enum.Material.Neon, Enum.PartType.Ball).Transparency = 0.35
+		local inside = podPart("PodBlaster", Vector3.new(1.0, 0.9, 1.5), at * CFrame.new(0, 2.7, 0) * CFrame.Angles(0, 0.6, 0.2), Color3.fromRGB(130, 235, 90), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		local glow = Instance.new("PointLight")
+		glow.Color = Color3.fromRGB(90, 255, 170)
+		glow.Range = 14
+		glow.Brightness = 2
+		glow.Parent = inside
+		local pr = prompt(shell, "Take", B.Hold)
+		pr.ObjectText = "Alien Blaster"
+		pr.Triggered:Connect(function(player: Player)
+			if s.gone or RaftService.GetPlayRaft(player) ~= raft or not near(player, shell.Position, C.PromptDistance + 5) then
+				return
+			end
+			if InventoryService.Get(player, B.Item) >= 1 or not InventoryService.HasRoom(player, B.Item) then
+				return
+			end
+			InventoryService.Add(player, B.Item, 1)
+			remote:FireClient(player, "Loot", { { item = B.Item, amount = 1 } }, shell.Position)
+		end)
+	end
 	local logs = C.Crash.Logs
 	log(raft, logs[if n <= #logs then n else 1])
 end

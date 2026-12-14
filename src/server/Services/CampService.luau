@@ -51,17 +51,14 @@ local shopEvent: RemoteEvent
 local lastBuy: { [Player]: number } = {}
 local onHelper: ((Player, Model) -> ())? = nil -- HelperJobService: open a saved helper's work card
 
-local function traderDef(item: string): any
+-- shop: nil = Captain Lou; "GunShop" = the gun counter at Sunny Bay Outdoors (GunShopService). An item may be sold at both.
+local function traderDef(item: string, shop: string?): any
 	for _, d in Config.TRADER_ITEMS do
-		if d.Item == item then
+		if d.Item == item and (d :: any).Shop == shop then
 			return d
 		end
 	end
 	return nil
-end
-
-local function onStock(item: string): boolean
-	return traderDef(item) ~= nil -- the shelf never changes (brother A 2026-12-09)
 end
 
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material): Part
@@ -149,7 +146,7 @@ local function onTalk(player: Player, hank: Model)
 	say(hank, C.Tips[i])
 end
 
-local function buy(player: Player, item: any)
+local function buy(player: Player, item: any, shop: any)
 	local now = os.clock()
 	if now - (lastBuy[player] or 0) < 0.3 then
 		return
@@ -158,15 +155,21 @@ local function buy(player: Player, item: any)
 	if typeof(item) ~= "string" then
 		return
 	end
-	local def = traderDef(item)
-	local TraderService = require(script.Parent:WaitForChild("TraderService")) :: any
-	local hank = TraderService.Near(player) -- Captain Lou's boat (helpers don't sell any more, 2026-12-10)
+	local shopName: string? = if shop == "GunShop" then "GunShop" else nil
+	local def = traderDef(item, shopName)
+	local hank: Model?
+	if shopName == "GunShop" then
+		hank = (require(script.Parent:WaitForChild("GunShopService")) :: any).Near(player) -- the gun counter
+	else
+		local TraderService = require(script.Parent:WaitForChild("TraderService")) :: any
+		hank = TraderService.Near(player) -- Captain Lou's boat (helpers don't sell any more, 2026-12-10)
+	end
 	local reason: string? = nil
 	if not def then
 		reason = "not sold"
 	elseif not hank then
 		reason = "too far"
-	elseif not onStock(item) then
+	elseif not traderDef(item, shopName) then
 		reason = "sold out"
 	elseif InventoryService.Get(player, "Coins") < def.Price then
 		reason = "need coins"
@@ -191,7 +194,7 @@ local function buy(player: Player, item: any)
 	-- An Air Drop goes in the bag now and is thrown from there (boss 2026-12-11; CarryService "AirDrop").
 	InventoryService.Add(player, item, def.Amount)
 	shopEvent:FireClient(player, "Buy", true, item)
-	if hank then
+	if hank and shopName == nil then
 		say(hank, LinePicker.Pick(hank, "buy", C.BuyLines) or "Pleasure doing business, kid!")
 	end
 end
@@ -880,9 +883,9 @@ function CampService.Init()
 	shopEvent = Instance.new("RemoteEvent")
 	shopEvent.Name = "Shop"
 	shopEvent.Parent = remotes
-	shopEvent.OnServerEvent:Connect(function(player, action, item)
+	shopEvent.OnServerEvent:Connect(function(player, action, item, shop)
 		if action == "Buy" then
-			buy(player, item)
+			buy(player, item, shop)
 		end
 	end)
 end

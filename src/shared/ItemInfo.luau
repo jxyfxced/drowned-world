@@ -158,7 +158,7 @@ for _, g in Config.GEAR_ARMOR or {} do
 	kind[g.Name] = "You wear this"
 end
 for _, g in (Config.GUNS and Config.GUNS.List) or {} do
-	kind[g.Name] = "Shoots! Uses a little Scrap"
+	kind[g.Name] = if (g :: any).NoAmmo then "Shoots! Cools down by itself" else "Shoots! Uses a little Scrap"
 end
 for _, pack in Config.BAG_PACKS or {} do
 	kind[pack.Item] = "A bigger backpack"

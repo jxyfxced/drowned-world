@@ -93,7 +93,78 @@ local BUILD: { [string]: (BasePart) -> number } = {
 		part(g, "Cap", Vector3.new(0.3, 0.8, 0.8), CFrame.new(0, 0.45, 0.45) * ALONG_Z, C(230, 180, 60), Enum.Material.Metal, Enum.PartType.Cylinder)
 		return 2.05
 	end,
+	-- a/guns-2, the gun counter at Sunny Bay Outdoors. Parts fallbacks until the Blender looks (guns2.py) are uploaded.
+	-- a compact pistol: black slide, teal frame, orange tip (a toy-bright safety colour), trigger guard
+	Pistol = function(g)
+		part(g, "Slide", Vector3.new(0.3, 0.3, 1.25), CFrame.new(0, 0.5, -0.45), C(45, 48, 56), Enum.Material.Metal)
+		part(g, "Frame", Vector3.new(0.28, 0.22, 1.0), CFrame.new(0, 0.28, -0.35), C(40, 180, 190))
+		part(g, "Tip", Vector3.new(0.31, 0.31, 0.12), CFrame.new(0, 0.5, -1.1), C(255, 130, 30))
+		part(g, "Guard", Vector3.new(0.08, 0.06, 0.42), CFrame.new(0, 0.08, -0.32), C(45, 48, 56), Enum.Material.Metal)
+		part(g, "Trigger", Vector3.new(0.06, 0.2, 0.07), CFrame.new(0, 0.2, -0.24) * CFrame.Angles(math.rad(15), 0, 0), C(200, 205, 215), Enum.Material.Metal)
+		part(g, "Sight", Vector3.new(0.08, 0.08, 0.1), CFrame.new(0, 0.68, -1.0), C(255, 230, 60), Enum.Material.Neon)
+		return 1.15
+	end,
+	-- a pump shotgun: long barrel over a magazine tube, wooden pump grip ("Pump", slides back after a shot), red stock
+	PumpShotgun = function(g)
+		local wood, steel, dark = C(176, 112, 62), C(150, 158, 170), C(45, 48, 56)
+		part(g, "Receiver", Vector3.new(0.34, 0.42, 1.0), CFrame.new(0, 0.42, -0.3), dark, Enum.Material.Metal)
+		part(g, "Barrel", Vector3.new(2.6, 0.2, 0.2), CFrame.new(0, 0.56, -2.1) * ALONG_Z, steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+		part(g, "Tube", Vector3.new(2.2, 0.18, 0.18), CFrame.new(0, 0.33, -1.9) * ALONG_Z, dark, Enum.Material.Metal, Enum.PartType.Cylinder)
+		part(g, "Pump", Vector3.new(0.3, 0.3, 0.8), CFrame.new(0, 0.33, -1.6), wood, Enum.Material.Wood)
+		part(g, "Stock", Vector3.new(0.3, 0.5, 1.3), CFrame.new(0, 0.3, 0.85) * CFrame.Angles(math.rad(-10), 0, 0), C(210, 60, 50))
+		part(g, "Butt", Vector3.new(0.32, 0.6, 0.12), CFrame.new(0, 0.2, 1.5) * CFrame.Angles(math.rad(-10), 0, 0), dark)
+		part(g, "Guard", Vector3.new(0.08, 0.06, 0.45), CFrame.new(0, 0.1, -0.3), dark, Enum.Material.Metal)
+		part(g, "Bead", Vector3.new(0.08, 0.08, 0.08), CFrame.new(0, 0.7, -3.35), C(255, 230, 60), Enum.Material.Neon)
+		return 3.4
+	end,
+	-- a scoped rifle: long slim barrel, wooden stock with a cheek rest, a fat scope on top with a blue lens
+	ScopedRifle = function(g)
+		local wood, steel, dark = C(150, 96, 52), C(150, 158, 170), C(40, 44, 52)
+		part(g, "Body", Vector3.new(0.3, 0.36, 1.6), CFrame.new(0, 0.42, -0.5), wood, Enum.Material.Wood)
+		part(g, "Stock", Vector3.new(0.3, 0.55, 1.4), CFrame.new(0, 0.3, 0.9) * CFrame.Angles(math.rad(-8), 0, 0), wood, Enum.Material.Wood)
+		part(g, "Barrel", Vector3.new(3.0, 0.15, 0.15), CFrame.new(0, 0.55, -2.6) * ALONG_Z, steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+		part(g, "Lever", Vector3.new(0.3, 0.07, 0.07), CFrame.new(0.2, 0.6, -0.2), steel, Enum.Material.Metal)
+		part(g, "Scope", Vector3.new(1.5, 0.28, 0.28), CFrame.new(0, 0.9, -0.7) * ALONG_Z, dark, Enum.Material.Metal, Enum.PartType.Cylinder)
+		part(g, "Lens", Vector3.new(0.05, 0.3, 0.3), CFrame.new(0, 0.9, -1.47) * ALONG_Z, C(90, 200, 255), Enum.Material.Glass, Enum.PartType.Cylinder)
+		part(g, "Mount", Vector3.new(0.1, 0.25, 0.7), CFrame.new(0, 0.72, -0.7), dark, Enum.Material.Metal)
+		part(g, "Guard", Vector3.new(0.08, 0.06, 0.45), CFrame.new(0, 0.12, -0.3), dark, Enum.Material.Metal)
+		return 4.1
+	end,
+	-- the Alien Blaster: a squishy lime creature-gun with a purple belly, a glowing nozzle mouth, two antennae and a
+	-- "Face" plate on its back (toward the holder): AlienBlasterFace.client draws its eyes / brows / mouth there.
+	-- "Steam" (off) puffs while it is overheated.
+	AlienBlaster = function(g)
+		local lime, purple = C(130, 235, 90), C(150, 90, 220)
+		local body = part(g, "Body", Vector3.new(1.0, 0.95, 1.6), CFrame.new(0, 0.6, -0.55), lime, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		part(g, "Belly", Vector3.new(0.8, 0.5, 1.3), CFrame.new(0, 0.32, -0.55), purple, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		part(g, "Snout", Vector3.new(0.6, 0.42, 0.42), CFrame.new(0, 0.6, -1.4) * ALONG_Z, lime, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		part(g, "Nozzle", Vector3.new(0.12, 0.36, 0.36), CFrame.new(0, 0.6, -1.72) * ALONG_Z, C(90, 255, 170), Enum.Material.Neon, Enum.PartType.Cylinder)
+		for _, x in { -0.22, 0.22 } do
+			part(g, "Antenna", Vector3.new(0.06, 0.55, 0.06), CFrame.new(x, 1.25, -0.3) * CFrame.Angles(math.rad(-15), 0, math.rad(x * 60)), lime)
+			part(g, "AntennaTip", Vector3.new(0.16, 0.16, 0.16), CFrame.new(x * 1.6, 1.52, -0.22), C(255, 120, 200), Enum.Material.Neon, Enum.PartType.Ball)
+		end
+		local face = part(g, "Face", Vector3.new(0.8, 0.6, 0.05), CFrame.new(0, 0.72, 0.2), lime)
+		face.Transparency = 1 -- only its SurfaceGui shows (the body's back is under it)
+		local steam = Instance.new("ParticleEmitter")
+		steam.Name = "Steam"
+		steam.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		steam.Color = ColorSequence.new(Color3.fromRGB(240, 250, 255))
+		steam.Size = NumberSequence.new(0.3, 1.2)
+		steam.Transparency = NumberSequence.new(0.3, 1)
+		steam.Lifetime = NumberRange.new(0.5, 0.9)
+		steam.Rate = 18
+		steam.Speed = NumberRange.new(2, 4)
+		steam.SpreadAngle = Vector2.new(25, 25)
+		steam.EmissionDirection = Enum.NormalId.Top
+		steam.Enabled = false
+		steam.Parent = body
+		return 1.8
+	end,
 }
+
+-- the barrel's mouth height by look (the rest: 0.45)
+local MUZZLE_Y: { [string]: number } = { HarpoonGun = 0.64, WaterCannon = 0.4, FlareGun = 0.42, NailGun = 0.3, Pistol = 0.5,
+	PumpShotgun = 0.56, ScopedRifle = 0.55, AlienBlaster = 0.6 }
 
 function GunLook.Build(name: string): BasePart
 	local grip = part(nil, "HeldTool", Vector3.new(0.32, 0.7, 0.4), CFrame.identity, Color3.fromRGB(45, 45, 55))
@@ -103,7 +174,7 @@ function GunLook.Build(name: string): BasePart
 	local muzzle = Instance.new("Attachment")
 	muzzle.Name = "Muzzle"
 	-- the barrel's mouth: each look's barrel sits at a different height
-	local y = if name == "HarpoonGun" then 0.64 elseif name == "WaterCannon" then 0.4 elseif name == "FlareGun" then 0.42 elseif name == "NailGun" then 0.3 else 0.45
+	local y = MUZZLE_Y[name] or 0.45
 	muzzle.CFrame = CFrame.new(0, y, -reach)
 	muzzle.Parent = grip
 	return grip

@@ -150,6 +150,10 @@ local function launch(gun: any, from: Vector3, to: Vector3, mine: boolean, what:
 		elseif name == "NailGun" then Vector3.new(0.1, 0.1, 0.7)
 		elseif name == "FlareGun" then Vector3.new(0.7, 0.7, 0.7)
 		elseif name == "WaterCannon" then Vector3.new(0.9, 0.9, 1.8)
+		elseif name == "Pistol" then Vector3.new(0.12, 0.12, 1.2)
+		elseif name == "PumpShotgun" then Vector3.new(0.18, 0.18, 0.6)
+		elseif name == "ScopedRifle" then Vector3.new(0.1, 0.1, 3.2)
+		elseif name == "AlienBlaster" then Vector3.new(0.45, 0.45, 1.1)
 		else Vector3.new(0.8, 0.8, 0.8)
 	p.Transparency = if name == "WaterCannon" then 0.3 else 0
 	local len = math.max(0.03, (to - from).Magnitude / gun.Speed)
@@ -166,7 +170,7 @@ RunService.Heartbeat:Connect(function()
 			table.remove(flights, i)
 			local name = f.gun.Name
 			local color = if name == "WaterCannon" then Color3.fromRGB(200, 240, 255) else f.gun.Color
-			puff(f.to, color, if name == "PipeBlaster" then 4 elseif name == "WaterCannon" then 3.5 else 1.6)
+			puff(f.to, color, if name == "PipeBlaster" then 4 elseif name == "WaterCannon" then 3.5 elseif name == "PumpShotgun" then 0.9 else 1.6)
 		else
 			local at = f.from:Lerp(f.to, k)
 			if f.gun.Name == "FlareGun" then
@@ -432,7 +436,12 @@ local function shoot()
 		Audio.Play("Bubbles") -- only the harpoon works under water
 		return
 	end
-	if outOfScrap and scrapCount() < 1 then
+	if gun.NoAmmo then
+		if player:GetAttribute("BlasterHot") == true then
+			Audio.Play(G.EmptySound) -- too hot: it only fizzles (the panicked face and the steam say why)
+			return
+		end
+	elseif outOfScrap and scrapCount() < 1 then
 		showEmpty()
 		return
 	end
@@ -455,9 +464,18 @@ local function shoot()
 	muzzleFlash(muzzle, gun.Color)
 	Audio.Play(gun.Sound, muzzle)
 	ActionAnims.LeanBack((G.Recoil :: any)[gun.Name] or 4)
-	ActionAnims.Kick(if gun.Name == "PipeBlaster" then 0.9 elseif gun.Name == "NailGun" then 0.15 else 0.35)
+	ActionAnims.Kick(if gun.Kick then gun.Kick elseif gun.Name == "PipeBlaster" then 0.9 elseif gun.Name == "NailGun" then 0.15 else 0.35)
 	if gun.Name ~= "HarpoonGun" then -- the harpoon's bolt and rope fly when the server answers (fireLine)
 		launch(gun, muzzle, tracerEnd(from, aim, gun.Range), true, nil)
+	end
+	if gun.Pellets and gun.Pellets > 1 then -- the shotgun's other pellets (the server casts its own; looks only)
+		local look = CFrame.lookAt(from, aim)
+		local spread = math.rad(gun.SpreadDegrees or 6)
+		for i = 1, gun.Pellets - 1 do
+			local a = (i / (gun.Pellets - 1)) * math.pi * 2
+			local d = (look * CFrame.Angles(math.sin(a) * spread, math.cos(a) * spread, 0)).LookVector
+			launch(gun, muzzle, tracerEnd(from, from + d * gun.Range, gun.Range), true, nil)
+		end
 	end
 	player:SetAttribute("LastShot", now) -- for tests
 end
@@ -739,10 +757,47 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 
-remote.OnClientEvent:Connect(function(kind: string, shooter: any, name: any, from: any, to: any, what: any, reel: any)
+-- The pump shotgun's pump slides back and forward after a shot (every client, on the shooter's held gun).
+local function pumpBack(shooter: Player)
+	local held = shooter.Character and shooter.Character:FindFirstChild("HeldTool")
+	local pump = held and held:FindFirstChild("Pump")
+	local w = pump and pump:FindFirstChildOfClass("Weld")
+	if not w or w:GetAttribute("Pumping") then
+		return
+	end
+	w:SetAttribute("Pumping", true)
+	local home = w.C0
+	task.delay(0.25, function()
+		local t = TweenService:Create(w, TweenInfo.new(0.16, Enum.EasingStyle.Quad), { C0 = home * CFrame.new(0, 0, 0.45) })
+		t:Play()
+		t.Completed:Wait()
+		local back = TweenService:Create(w, TweenInfo.new(0.16, Enum.EasingStyle.Quad), { C0 = home })
+		back:Play()
+		back.Completed:Wait()
+		w:SetAttribute("Pumping", nil)
+	end)
+end
+
+remote.OnClientEvent:Connect(function(kind: string, shooter: any, name: any, from: any, to: any, what: any, reel: any, pellets: any)
 	if kind == "Empty" then
 		outOfScrap = true
 		showEmpty()
+	elseif kind == "Hot" then
+		Audio.Play(G.EmptySound)
+	elseif kind == "Shot" and name == "PumpShotgun" and typeof(shooter) == "Instance" and shooter:IsA("Player") then
+		pumpBack(shooter)
+		if shooter ~= player and typeof(from) == "Vector3" and typeof(to) == "Vector3" then
+			local cam = workspace.CurrentCamera
+			if cam and (cam.CFrame.Position - from).Magnitude < 250 then
+				launch(GUNS.PumpShotgun, from, to, false, what)
+				for _, p in if typeof(pellets) == "table" then pellets else {} do
+					if typeof(p) == "Vector3" then
+						launch(GUNS.PumpShotgun, from, p, false, nil)
+					end
+				end
+				Audio.Play(GUNS.PumpShotgun.Sound, from)
+			end
+		end
 	elseif kind == "Shot" and typeof(name) == "string" and typeof(from) == "Vector3" and typeof(to) == "Vector3" then
 		local gun = GUNS[name]
 		if not gun then
@@ -770,13 +825,130 @@ remote.OnClientEvent:Connect(function(kind: string, shooter: any, name: any, fro
 	end
 end)
 
+-- The Scoped Rifle's scope (a/guns-2; Config.GUNS.Scope, like the binoculars): hold right mouse / L2, or tap the 🎯
+-- button (phones), to look down it: the view narrows to Scope.Fov, a black scope ring with a crosshair, the mouse turns
+-- slower. Put the rifle away (or pick another) and it lets go.
+local SC = G.Scope
+local scoped = false
+local normalFov: number? = nil
+local normalSens: number? = nil
+local scopeGui = Instance.new("ScreenGui")
+scopeGui.Name = "RifleScope"
+scopeGui.IgnoreGuiInset = true
+scopeGui.ResetOnSpawn = false
+scopeGui.DisplayOrder = -1 -- under every other HUD (the phone Shoot button stays on top)
+scopeGui.Enabled = false
+scopeGui.Parent = player:WaitForChild("PlayerGui")
+do
+	local hole = Instance.new("Frame") -- a round window; the black round it is a thick stroke
+	hole.AnchorPoint = Vector2.new(0.5, 0.5)
+	hole.Position = UDim2.fromScale(0.5, 0.5)
+	hole.Size = UDim2.fromScale(0.7, 0.7)
+	hole.BackgroundTransparency = 1
+	hole.Parent = scopeGui
+	local ar = Instance.new("UIAspectRatioConstraint")
+	ar.Parent = hole
+	Instance.new("UICorner", hole).CornerRadius = UDim.new(0.5, 0)
+	local edge = Instance.new("UIStroke")
+	edge.Thickness = 900
+	edge.Color = Color3.new(0, 0, 0)
+	edge.Parent = hole
+	for _, horizontal in { true, false } do
+		local line = Instance.new("Frame")
+		line.AnchorPoint = Vector2.new(0.5, 0.5)
+		line.Position = UDim2.fromScale(0.5, 0.5)
+		line.Size = if horizontal then UDim2.new(1, 0, 0, 2) else UDim2.new(0, 2, 1, 0)
+		line.BackgroundColor3 = Color3.new(0, 0, 0)
+		line.BorderSizePixel = 0
+		line.Parent = hole
+	end
+	local dot = Instance.new("Frame")
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.fromScale(0.5, 0.5)
+	dot.Size = UDim2.fromOffset(6, 6)
+	dot.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
+	dot.Parent = hole
+	Instance.new("UICorner", dot).CornerRadius = UDim.new(0.5, 0)
+end
+local function setScope(on: boolean)
+	local gun = gunNow()
+	if on and not (gun and gun.Scoped) then
+		on = false
+	end
+	if on == scoped then
+		return
+	end
+	scoped = on
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	if on then
+		normalFov = cam.FieldOfView
+		normalSens = UserInputService.MouseDeltaSensitivity
+		TweenService:Create(cam, TweenInfo.new(SC.BlendSeconds), { FieldOfView = SC.Fov }):Play()
+		if SC.MouseSlow then
+			UserInputService.MouseDeltaSensitivity = (normalSens or 1) * SC.Fov / (normalFov or 70)
+		end
+		scopeGui.Enabled = true
+	else
+		TweenService:Create(cam, TweenInfo.new(SC.BlendSeconds), { FieldOfView = normalFov or 70 }):Play()
+		if normalSens then
+			UserInputService.MouseDeltaSensitivity = normalSens
+		end
+		scopeGui.Enabled = false
+	end
+end
+local scopeButton = Instance.new("TextButton") -- phones: tap to look / stop looking
+scopeButton.Name = "ScopeButton"
+scopeButton.AnchorPoint = Vector2.new(1, 1)
+scopeButton.Position = UDim2.new(1, -150, 1, -210)
+scopeButton.Size = UDim2.fromOffset(70, 70)
+scopeButton.BackgroundColor3 = Color3.fromRGB(30, 34, 44)
+scopeButton.BackgroundTransparency = 0.2
+scopeButton.Text = "🎯"
+scopeButton.TextScaled = true
+scopeButton.Visible = false
+scopeButton.Parent = popGui
+Instance.new("UICorner", scopeButton).CornerRadius = UDim.new(0.5, 0)
+scopeButton.Activated:Connect(function()
+	setScope(not scoped)
+end)
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton2 or input.KeyCode == Enum.KeyCode.ButtonL2 then
+		local gun = gunNow()
+		if gun and gun.Scoped then
+			setScope(true)
+		end
+	end
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 or input.KeyCode == Enum.KeyCode.ButtonL2 then
+		setScope(false)
+	end
+end)
+local function scopeCheck()
+	local gun = gunNow()
+	local rifle = gun ~= nil and gun.Scoped == true and CanAct.Check(player)
+	scopeButton.Visible = rifle and HudBus.IsTouch()
+	if not rifle then
+		setScope(false)
+	end
+end
+
 HudBus.StateChanged:Connect(function(key: string)
 	if key == "Tool" or key == "Gun" then
 		syncHold()
+		scopeCheck()
 	end
 end)
+player:GetAttributeChangedSignal("Downed"):Connect(scopeCheck)
 player:GetAttributeChangedSignal("Downed"):Connect(syncHold)
 player.CharacterAdded:Connect(function()
+	setScope(false)
 	sentHold = nil
 	holdTrack = nil
 	triggerDown = false

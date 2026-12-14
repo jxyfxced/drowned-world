@@ -921,7 +921,8 @@ local Config = {
 	-- Every GEAR_WEAPONS weapon, every Cooked FOODS meal and every CARRY_ITEMS thing is added by ItemInfo; list the rest here.
 	ITEM_SECTIONS = {
 		Hand = { FishingRod = true, Axe = true, Floor = true, Reinforced = true, Torch = true, Lantern = true, Wall = true,
-			HarpoonGun = true, NailGun = true, FlareGun = true, PipeBlaster = true }, -- shooters: the Gun slot
+			HarpoonGun = true, NailGun = true, FlareGun = true, PipeBlaster = true,
+			Pistol = true, PumpShotgun = true, ScopedRifle = true, AlienBlaster = true }, -- shooters: the Gun slot
 		Grab = {} :: { [string]: boolean },
 	},
 	-- "Use" in the bag eats or drinks 1 (FoodService "Use"). Hunger for foods that have no number elsewhere
@@ -1380,6 +1381,9 @@ local Config = {
 				"Another saucer came down, on a roof. Glowing bits everywhere.",
 				"The third saucer crashed. Its map points at Deepwell Rig 7.",
 			},
+			-- The Alien Blaster (a/guns-2): every crash site has a cracked glowing pod by the clue with a living blaster
+			-- in it. Each crewmate who doesn't have one may take one (prompt "Take", Hold seconds).
+			Blaster = { Item = "AlienBlaster", Hold = 0.8, Offset = Vector3.new(-6, 0, 2) },
 		},
 		-- Big Sal beaten: the aid-crate shed by the Courts (a Part named "AidRoom" in the PalmettoCourts
 		-- template marks it; else a code-built garage roof just outside the Courts, raft side) rolls its door up. Inside:
@@ -2635,6 +2639,11 @@ local Config = {
 		{ Item = "HarpoonGun", Amount = 1, Price = 60, Icon = "🔱", Label = "Harpoon", Tab = "Gear", Max = 1 },
 		{ Item = "NailGun", Amount = 1, Price = 35, Icon = "📌", Label = "Nail Gun", Tab = "Gear", Max = 1 },
 		{ Item = "BarnacleArmor", Amount = 1, Price = 90, Icon = "🐚", Label = "Armor", Tab = "Gear", Max = 1 },
+		-- The gun counter at Sunny Bay Outdoors (a/guns-2, boss 2026-12-14; GunShopService). Shop = which counter sells it.
+		{ Item = "Pistol", Amount = 1, Price = 50, Icon = "🔫", Label = "Pistol", Tab = "Guns", Max = 1, Shop = "GunShop" },
+		{ Item = "PumpShotgun", Amount = 1, Price = 110, Icon = "🧨", Label = "Shotgun", Tab = "Guns", Max = 1, Shop = "GunShop" },
+		{ Item = "ScopedRifle", Amount = 1, Price = 180, Icon = "🎯", Label = "Rifle", Tab = "Guns", Max = 1, Shop = "GunShop" },
+		{ Item = "Scrap", Amount = 5, Price = 10, Icon = "⚙️", Label = "Ammo", Tab = "Guns", Shop = "GunShop" },
 		{ Item = "SupplyDrop", Amount = 1, Price = 15, Icon = "🚁", Label = "Air Drop", Tab = "Survive" },
 		{ Item = "AirTank", Amount = 1, Price = 30, Icon = "💨", Label = "Air Tank", Tab = "Survive" },
 		{ Item = "ScubaGear", Amount = 1, Price = 120, Icon = "🤿", Label = "Scuba Gear", Tab = "Survive", Max = 1 },
@@ -2643,7 +2652,14 @@ local Config = {
 		-- the fish your gull dives for rarer (PET_FISH). Needs a gull; at most Max.
 		{ Item = "GullTraining", Amount = 1, Price = 30, Icon = "🐟", Label = "Gull Training", Tab = "Survive", Max = 3 },
 	},
-	TRADER_TABS = { { Name = "Build", Icon = "🌲" }, { Name = "Gear", Icon = "🔱" }, { Name = "Survive", Icon = "❤️" } },
+	TRADER_TABS = { { Name = "Build", Icon = "🌲" }, { Name = "Gear", Icon = "🔱" }, { Name = "Survive", Icon = "❤️" },
+		{ Name = "Guns", Icon = "🔫", Shop = "GunShop" } }, -- a tab with Shop only shows at that counter
+	-- Sunny Bay Outdoors (a/guns-2, boss 2026-12-14; GunShopService): the town's hunting / fishing / camping store on
+	-- Coastal Highway east of the gas station (docs/map.md §9). Built by code per crew town at Bearing / Distance
+	-- (Distance x MAP_SPREAD in code, like CITY_GRID.ExtraClear). Raised sales floor FloorY above the sea; walk up the
+	-- loading ramp to the gun counter at the back (prompt "Guns", within Distance studs).
+	GUN_SHOP = { Enabled = true, Title = "Sunny Bay Outdoors", Bearing = 40, Distance = 260, Radius = 45, FloorY = 4,
+		BuyDistance = 14 },
 	-- Captain Lou's boat: this far from the raft core (studs, flat), on the raft's -Z side.
 	TRADER_BOAT_OFFSET = Vector3.new(-18, 0, -62),
 	TRADER_LOOK_LENGTH = 26, -- the Studio AI shrimp boat (TraderService) is scaled to this many studs bow to stern
@@ -3110,6 +3126,7 @@ local Config = {
 			{ Bearing = 30, Distance = 520, Radius = 210 },
 			{ Bearing = 95, Distance = 550, Radius = 170 },
 			{ Bearing = 180, Distance = 750, Radius = 130 },
+			{ Bearing = 40, Distance = 260, Radius = 75 }, -- Sunny Bay Outdoors (GUN_SHOP)
 		},
 		DeckClear = 120, -- studs kept clear round the raft core
 		LampEverySegment = 2, -- a lamp post on every Nth block side
@@ -5477,6 +5494,10 @@ local Config = {
 			HarpoonGun = { OffHand = 0.55 },
 			WaterCannon = { OffHand = 0.5 },
 			PipeBlaster = { OffHand = 0.5 },
+			-- a/guns-2: the pistol in one hand (Gun hold pose); long guns and the squishy blaster in two
+			PumpShotgun = { OffHand = 0.6 },
+			ScopedRifle = { OffHand = 0.55 },
+			AlienBlaster = { OffHand = 0.55 },
 			Oar = { Tilt = -40 },
 			Pipe = { Tilt = -40 },
 			Anchor = { Tilt = -30 },
@@ -6079,7 +6100,30 @@ local Config = {
 				Speed = 90, Flare = true, Sound = "GunFlare", Color = Color3.fromRGB(255, 90, 60) },
 			{ Name = "PipeBlaster", Title = "Pipe Blaster", Icon = "💥", Power = 2.6, Push = 12, Range = 22, Cooldown = 1.2, ShotsPerScrap = 1,
 				Speed = 160, KnockOff = true, Sound = "GunPipe", Color = Color3.fromRGB(255, 150, 40) },
+			-- Gun counter at Sunny Bay Outdoors (a/guns-2, boss 2026-12-14; GUN_SHOP, TRADER_ITEMS Shop = "GunShop").
+			-- Pistol: fast, all-round starter. Pump Shotgun: Pellets rays in a SpreadDegrees cone (each target is hit
+			-- once, at full Power: the spread makes it easy up close, not stronger). Scoped Rifle: hardest, farthest;
+			-- hold right mouse / L2 / the 🎯 button to look down the scope (Scope below).
+			{ Name = "Pistol", Title = "Pistol", Icon = "🔫", Power = 1.6, Push = 1, Range = 60, Cooldown = 0.45, ShotsPerScrap = 4,
+				Speed = 260, Sound = "GunNail", Color = Color3.fromRGB(255, 225, 120), Kick = 0.25,
+				Model = nil, Texture = nil },
+			{ Name = "PumpShotgun", Title = "Shotgun", Icon = "🧨", Power = 3.2, Push = 8, Range = 20, Cooldown = 1.1, ShotsPerScrap = 2,
+				Speed = 200, Pellets = 6, SpreadDegrees = 7, KnockOff = true, Sound = "GunPipe", Color = Color3.fromRGB(255, 170, 70),
+				Kick = 0.8, Model = nil, Texture = nil },
+			{ Name = "ScopedRifle", Title = "Rifle", Icon = "🎯", Power = 4.5, Push = 3, Range = 120, Cooldown = 1.6, ShotsPerScrap = 2,
+				Speed = 420, Scoped = true, Sound = "GunHarpoon", Color = Color3.fromRGB(255, 245, 200), Kick = 0.6,
+				Model = nil, Texture = nil },
+			-- The Alien Blaster (found only at a saucer crash site, AFTERMATH.Crash.Blaster): alive, no Scrap. Each shot
+			-- adds 1 heat; at Overheat.Shots it is too hot (panicked face, steam) for Overheat.CoolSeconds; heat drops
+			-- by itself while you don't shoot. Faces: AlienBlasterFace.client.
+			{ Name = "AlienBlaster", Title = "Alien Blaster", Icon = "👽", Power = 2.2, Push = 2, Range = 70, Cooldown = 0.22, ShotsPerScrap = 0,
+				NoAmmo = true, Speed = 240, Sound = "GunNail", Color = Color3.fromRGB(90, 255, 170), Kick = 0.2,
+				Model = nil, Texture = nil },
 		},
+		Overheat = { Shots = 12, CoolSeconds = 3, CoolPerSecond = 4 }, -- Alien Blaster: shots to overheat; heat lost per second resting
+		-- Scoped Rifle zoom (Gun.client), like the binoculars (BINO): field of view while scoped, blend time, mouse slowed
+		-- by the zoom.
+		Scope = { Fov = 22, BlendSeconds = 0.18, MouseSlow = true },
 		Key = Enum.KeyCode.Minus, -- PC hotbar key (the bar reads Q 1-9 0 -)
 		CooldownSlack = 0.85, -- the server accepts a shot this share of the cooldown early (lag)
 		EmptySound = "GunEmpty",
@@ -6094,7 +6138,8 @@ local Config = {
 		FishItem = "Sardine", -- what a harpoon shot into the sea brings back
 		FishCooldown = 4, -- seconds between harpoon fish
 		HoldAnim = "rbxassetid://507768375", -- Roblox's own R15 "tool hold" pose (arm out front) while a shooter is out
-		Recoil = { HarpoonGun = 6, NailGun = 2, FlareGun = 8, WaterCannon = 5, PipeBlaster = 14 }, -- degrees the body snaps back
+		Recoil = { HarpoonGun = 6, NailGun = 2, FlareGun = 8, WaterCannon = 5, PipeBlaster = 14, Pistol = 4, PumpShotgun = 16,
+			ScopedRifle = 11, AlienBlaster = 3 }, -- degrees the body snaps back
 		AimLockAngle = 40, -- degrees off straight ahead the phone / controller aim ring still locks on (within the gun's Range)
 		ProjectilePool = 12, -- tracer parts each client keeps and reuses
 	},
