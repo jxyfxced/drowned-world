@@ -108,3 +108,33 @@ per server frame, Dock harbour first.
 Next top costs on the raft: **SeaFloorView 34-43 ms/s**, Wreck 16 ms/s (client), DebrisService 15-19 ms/s (server),
 and terrain draws (~545 of 732). Next segment: lighter drawing (smaller sea and street floor = fewer terrain draws and
 a much shorter build).
+
+## Segment 3 + 4 (A-AI, API session 10, 2026-12-14): measured first, one fix
+Test place (`tools/test-place.ps1`, one raft, no Map buildings), Studio Play, camera 14 studs over the raft looking at the
+horizon, after the sea build finished (`SeaBuildSeconds` 163-168).
+
+**Terrain draws are the water surface near the camera, not the sea's size or the street paint.** Terrain 220 draws /
+162k tris; then, one change at a time (server terrain edits, same view):
+
+| Change | Terrain draws / tris |
+|---|---|
+| none | 220 / 162k |
+| every street (Asphalt/Concrete/Pavement/Ground) turned to Sand, 6,000 studs round | 220 / 162k |
+| + all terrain cleared beyond ~1,200 studs | 220 / 162k |
+| + sand floor cleared beyond 400 studs | 220 / 162k |
+| + water cleared beyond 600 studs | 218 / 149k |
+| + no sand floor at all within 768 | 185 / 132k |
+
+So shrinking the sea (the planned segment 3) would not cut draws: they come from water + floor chunks within ~600 studs,
+which every raft needs (swim, dive, no falling through). Not changed. The bigger terrain counts in the real place
+(545-640) come from the places' own land and TerrainShapeService shoals; the only real lever left would be a flat
+mesh/part sea far out with terrain water only near players (big change, swimming and physics depend on it): not now.
+
+**SeaFloorView is no longer a cost:** 6.7 ms/s on the client (was 34-43); every client script is now under ~7 ms/s.
+
+**Server (segment 4):** after the build the server runs ~50-60 ms/s of scripts. Top was DebrisService 22.7 ms/s: every
+frame, every floating piece re-scanned all of its raft's pieces (`raftEdge`) and wrote its CFrame one by one. Now the
+edge is measured once a second per raft and the drifting pieces move in one `BulkMoveTo`: **22.7 -> 8.6-9.6 ms/s**
+(12 of 13 pieces seen moving in 2 s). TerrainShapeService runs ~230 ms/s for a short while right after the sea build
+(one-off per town, yields). Sea build in the test place: 163-168 s, 6 ms per frame (no long frames).
+Next if needed: MutantService / MimicService (~7-10 ms/s each) with a full crew; sound.

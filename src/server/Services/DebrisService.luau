@@ -356,8 +356,29 @@ local function catch(part: BasePart, player: Player)
 	removeDebris(part)
 end
 
+-- The drift loop runs every frame for every piece: a raft's edge (a scan of all its pieces) is measured at most once a
+-- second per raft, and the free-floating pieces move in one BulkMoveTo (FPS segment 4: was ~23 ms/s of server time).
+local edgeCache: { [Model]: { at: number, edge: number } } = {}
+local bulkParts: { BasePart } = {}
+local bulkCFs: { CFrame } = {}
+local function cachedEdge(raft: Model, now: number): number
+	local c = edgeCache[raft]
+	if not c or now - c.at > 1 then
+		c = { at = now, edge = raftEdge(raft) }
+		edgeCache[raft] = c
+	end
+	return c.edge
+end
+
 local function step(dt: number)
 	local now = os.clock()
+	table.clear(bulkParts)
+	table.clear(bulkCFs)
+	for raft in edgeCache do
+		if not raft.Parent then
+			edgeCache[raft] = nil
+		end
+	end
 	for part, info in debris do
 		if not part.Parent then
 			removeDebris(part)
@@ -414,21 +435,27 @@ local function step(dt: number)
 			if now > info.shinyUntil then
 				removeDebris(part)
 			else
-				part.CFrame = (part.CFrame - part.Position) * CFrame.Angles(0, dt * 0.6, 0) + Vector3.new(part.Position.X, core.Y + bob, part.Position.Z)
+				table.insert(bulkParts, part)
+				table.insert(bulkCFs, (part.CFrame - part.Position) * CFrame.Angles(0, dt * 0.6, 0) + Vector3.new(part.Position.X, core.Y + bob, part.Position.Z))
 			end
 			continue
 		end
 		info.heading += info.turn * dt
 		local p = part.Position + Vector3.new(math.cos(info.heading), 0, math.sin(info.heading)) * Config.DEBRIS_DRIFT_SPEED * dt
 		local flat = Vector3.new(p.X - core.X, 0, p.Z - core.Z)
-		local edge = raftEdge(info.raft)
+		local edge = cachedEdge(info.raft, now)
 		if flat.Magnitude < edge + 6 then
 			info.heading = math.atan2(flat.Z, flat.X) -- bumped the raft: drift away from it
 		end
-		part.CFrame = (part.CFrame - part.Position) * CFrame.Angles(0, info.turn * dt * 0.5, 0) + Vector3.new(p.X, core.Y + bob, p.Z)
 		if flat.Magnitude > edge + Config.DEBRIS_DESPAWN_RING then
 			removeDebris(part)
+		else
+			table.insert(bulkParts, part)
+			table.insert(bulkCFs, (part.CFrame - part.Position) * CFrame.Angles(0, info.turn * dt * 0.5, 0) + Vector3.new(p.X, core.Y + bob, p.Z))
 		end
+	end
+	if #bulkParts > 0 then
+		workspace:BulkMoveTo(bulkParts, bulkCFs, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 
