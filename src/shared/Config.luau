@@ -205,7 +205,18 @@ local Config = {
 		Helm = { Dinghy = "Tiller", JetSki = "Bars", Airboat = "Wheel" },
 		HelmTurn = { Tiller = 0.28, Bars = 22, Wheel = 55 },
 		-- where the controls sit in front of the eyes (x right, y up, z back); both hands grip them and turn with them
-		HelmAt = { Bars = Vector3.new(0, -0.5, -1.25), Wheel = Vector3.new(0, -0.5, -1.22), Tiller = Vector3.new(0.45, -0.6, -0.95) },
+		-- 2026-12-14 (boss: "handle isn't even the same handle", hands read as dark wedges): the controls are the boat's
+		-- own (shared HelmLook: chrome bar, rubber grips, clamp, gauge), wider and lower so the grips sit where the hands
+		-- rest when walking (x ~0.85) and the sleeves stay in the corners; fists close round the grips with fingers.
+		HelmAt = { Bars = Vector3.new(0, -0.64, -1.3), Wheel = Vector3.new(0, -0.88, -1.3), Tiller = Vector3.new(0.8, -0.74, -1.0) },
+		HelmFistTilt = { Bars = -35, Wheel = -30, Tiller = -30 }, -- degrees the fist leans over its grip (fingers forward-down)
+		-- the controls' colours per boat (match the boat mesh): Body = cowl / stem / hub, Trim = gauge / switch pods
+		HelmLook = {
+			JetSki = { Body = Color3.fromRGB(255, 205, 40), Trim = Color3.fromRGB(30, 120, 220) },
+			Airboat = { Body = Color3.fromRGB(255, 140, 40), Trim = Color3.fromRGB(30, 170, 160) },
+			Dinghy = { Body = Color3.fromRGB(220, 60, 50), Trim = Color3.fromRGB(245, 245, 240) },
+			Default = { Body = Color3.fromRGB(255, 205, 40), Trim = Color3.fromRGB(30, 120, 220) },
+		},
 		SwimRate = 0.55, -- strokes per second at swim speed (slower when floating still)
 		ClimbStep = 2.2, -- studs climbed per hand-over-hand pair
 	},
@@ -1211,6 +1222,12 @@ local Config = {
 	-- Splashes (same list: "water effects with boat like splashes"): bow spray above this share of top speed,
 	-- side spray when sliding, a big splash on a bump or crash.
 	BOAT_SPRAY_FRACTION = 0.35,
+	-- The boat's own controls seen from outside (shared HelmLook, the same bar you hold in first person): where the
+	-- helm frame sits on the boat (boat space, -Z = forward) and how much bigger than the first-person copy it is.
+	-- Only boats whose mesh has no clear control of its own; the Dinghy's outboard mesh already has its tiller.
+	BOAT_HELM = {
+		JetSki = { Kind = "Bars", At = CFrame.new(0, 1.6, -1.3) * CFrame.Angles(math.rad(-15), 0, 0), Scale = 1.2 },
+	},
 	-- Dinghy look (B-AI, DinghyLook.luau): a Studio AI mesh skin (white boat, red stripe, benches, outboard) over
 	-- BoatService's part boat, which stays as invisible collision. Mesh = "" keeps the part look.
 	BOAT_LOOK = {

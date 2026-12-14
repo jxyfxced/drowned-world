@@ -347,3 +347,44 @@ crash.OnClientEvent:Connect(function(fling: Vector3)
 		end
 	end)
 end)
+
+-- Stowed while driving (boss 2026-12-14): whoever sits at a boat's controls has both hands on them, so what they hold
+-- (net, weapon, tool, medkit) is hidden on this screen until they get up. Everyone's screen does this for every driver.
+local HELD = { "HeldTool", "HeldWeapon", "MedkitInHand" }
+local stowed: { [Instance]: boolean } = {}
+local function setHeld(x: Instance, hide: boolean)
+	local all = x:GetDescendants()
+	table.insert(all, x)
+	for _, d in all do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = if hide then 1 else 0
+		end
+	end
+end
+task.spawn(function()
+	while true do
+		task.wait(0.25)
+		local now: { [Instance]: boolean } = {}
+		for _, plr in Players:GetPlayers() do
+			local char = plr.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local seat = hum and hum.SeatPart
+			local boat = seat and seat.Parent
+			if char and seat and boat and seat.Name == "DriverSeat" and boat:GetAttribute("Boat") ~= nil then
+				for _, n in HELD do
+					local x = char:FindFirstChild(n)
+					if x then
+						now[x] = true
+						setHeld(x, true)
+					end
+				end
+			end
+		end
+		for x in stowed do
+			if not now[x] and x.Parent then
+				setHeld(x, false)
+			end
+		end
+		stowed = now
+	end
+end)

@@ -57,6 +57,7 @@ local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Lig
 local DinghyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DinghyLook"))
 local CityObstacles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CityObstacles"))
 local BoatSim = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoatSim"))
+local HelmLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HelmLook"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
@@ -373,6 +374,12 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 		end
 	end
 	addProp(m, kind) -- after the mesh hid the plain parts: the propeller stays visible
+	local helmAt = Config.BOAT_HELM[kind]
+	if helmAt then -- the boat's own handlebar (the same one the driver holds in first person, HelmLook)
+		local helm = HelmLook.Model(helmAt.Kind, kind, helmAt.Scale)
+		helm:PivotTo(helmAt.At)
+		helm.Parent = m
+	end
 	m:SetAttribute("BoostUntil", 0)
 	m:SetAttribute("BoostReady", 0)
 	-- prompts: Drive (driver seat) and Ride (every other seat)

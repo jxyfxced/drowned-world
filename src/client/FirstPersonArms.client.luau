@@ -25,6 +25,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local ActionAnims = require(script.Parent:WaitForChild("ActionAnims"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local HelmLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HelmLook"))
 
 local V = Config.FP_VIEW
 local CF = Config.COMBAT_FEEL
@@ -251,6 +252,7 @@ type Arm = {
 	upper: BasePart?, lower: BasePart?, hand: BasePart,
 	sh: Vector3, elU: Vector3, elL: Vector3, wrL: Vector3, wrH: Vector3, lenU: number, lenL: number,
 	palm: BasePart?, thumb: BasePart?,
+	fingers: { BasePart }?, -- four curled fingers, shown round a grip (boat controls)
 }
 -- hang = it hangs straight down from the fist (the net bundle): it keeps hanging down here too, not out forward
 -- corr = an extra turn round the fist so a blade / handle points along Config HeldAim (forward and out, not up the middle)
@@ -262,7 +264,7 @@ local vmParts: { [string]: BasePart } = {}
 local helds: { [Instance]: Held } = {}
 local builtFor: Model? = nil
 local dirty = true
-local helmParts: { [string]: { BasePart } } = {}
+local helmParts: { [string]: { HelmLook.Piece } } = {} -- per helm kind + boat: the boat's own controls (HelmLook)
 local food: Part? = nil
 local bottle: Part? = nil
 local bino: { BasePart } = {}
@@ -371,6 +373,13 @@ local function buildArm(char: Model, side: string, model: Model): Arm?
 		local hs = a.hand.Size
 		a.palm = softBit(side .. "Palm", Vector3.new(hs.X * 1.2, hs.Y * 1.35, hs.Z * 1.15), a.hand.Color, model)
 		a.thumb = softBit(side .. "Thumb", Vector3.new(hs.X * 0.38, hs.Y * 0.75, hs.Z * 0.38), a.hand.Color, model)
+		local fingers = {}
+		for i = 1, 4 do
+			local f = softBit(side .. "Finger" .. i, Vector3.new(hs.X * 0.27, hs.X * 0.5, hs.X * 0.32), a.hand.Color, model)
+			f.LocalTransparencyModifier = 1
+			table.insert(fingers, f)
+		end
+		a.fingers = fingers
 		return a
 	end
 	local whole = char:FindFirstChild(side .. " Arm") -- R6: one block from shoulder to fist
@@ -387,36 +396,19 @@ local function buildArm(char: Model, side: string, model: Model): Arm?
 	return nil
 end
 
--- the boat controls, built once per kind when first needed
-local function helmOf(kind: string): { BasePart }
-	local list = helmParts[kind]
+-- the boat controls: the boat's own handlebar / wheel / tiller (HelmLook, the same look the boat has outside),
+-- built once per kind and boat when first needed
+local function helmOf(key: string, kind: string, boat: string?): { HelmLook.Piece }
+	local list = helmParts[key]
 	if list or not vm then
 		return list or {}
 	end
-	list = {}
-	local dark, grip = Color3.fromRGB(45, 48, 56), Color3.fromRGB(25, 25, 28)
-	if kind == "Bars" then
-		table.insert(list, bit("Bar", Vector3.new(1.0, 0.09, 0.09), Color3.fromRGB(200, 205, 215), Enum.Material.Metal, Enum.PartType.Cylinder))
-		table.insert(list, bit("GripR", Vector3.new(0.34, 0.15, 0.15), grip, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
-		table.insert(list, bit("GripL", Vector3.new(0.34, 0.15, 0.15), grip, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
-		table.insert(list, bit("Stem", Vector3.new(0.16, 1.3, 0.16), Color3.fromRGB(240, 90, 60), Enum.Material.SmoothPlastic))
-	elseif kind == "Wheel" then
-		for i = 1, 10 do
-			table.insert(list, bit("Rim" .. i, Vector3.new(0.28, 0.08, 0.08), Color3.fromRGB(150, 95, 55), Enum.Material.Wood))
-		end
-		for i = 1, 3 do
-			table.insert(list, bit("Spoke" .. i, Vector3.new(0.05, 0.42, 0.05), Color3.fromRGB(190, 190, 195), Enum.Material.Metal))
-		end
-		table.insert(list, bit("Hub", Vector3.new(0.08, 0.17, 0.17), dark, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
-		table.insert(list, bit("Column", Vector3.new(0.12, 0.12, 1.2), dark, Enum.Material.SmoothPlastic))
-	else -- Tiller
-		table.insert(list, bit("Arm", Vector3.new(0.14, 0.14, 1.5), Color3.fromRGB(60, 62, 70), Enum.Material.SmoothPlastic))
-		table.insert(list, bit("Grip", Vector3.new(0.4, 0.17, 0.17), grip, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
+	list = HelmLook.Pieces(kind, boat)
+	for _, pc in list do
+		quiet(pc.part)
+		pc.part.Parent = vm
 	end
-	for _, p in list do
-		p.Parent = vm
-	end
-	helmParts[kind] = list
+	helmParts[key] = list
 	return list
 end
 
@@ -869,6 +861,25 @@ local lastSeatVy = 0
 local wasBoost = false
 local steerS = 0
 
+-- The boat's own outside handlebar (HelmLook model "Helm" on the boat) hides on this screen while you drive in first
+-- person: the same bar is drawn in your hands instead, so there is never a second one below it.
+local boatHelm: Instance? = nil
+local function hideBoatHelm(m: Instance?)
+	if m == boatHelm then
+		return
+	end
+	for _, x in { boatHelm, m } do
+		if x then
+			for _, d in x:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = if x == m then 1 else 0
+				end
+			end
+		end
+	end
+	boatHelm = m
+end
+
 RunService:BindToRenderStep("FirstPersonLifeUndo", Enum.RenderPriority.Camera.Value - 1, function()
 	local cam = workspace.CurrentCamera
 	if lastOff ~= CFrame.identity and cam and cam.CameraType == Enum.CameraType.Custom then
@@ -886,6 +897,7 @@ local function setActive(on: boolean)
 		vm.Parent = if on then workspace.CurrentCamera else nil
 	end
 	if not on then
+		hideBoatHelm(nil)
 		for _, p in realHidden do -- hand the real arms back (Roblox's own fade only writes when it changes)
 			p.LocalTransparencyModifier = 0
 		end
@@ -981,6 +993,9 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 	local baseR: Vector3, baseRr: Vector3, baseL: Vector3, baseLr: Vector3 = pose.R, pose.Rr, pose.L, pose.Lr
 	local helm: string? = nil
 	local helmCF = CFrame.identity
+	local helmBoat: string? = nil
+	local gripR: HelmLook.Grip?, gripL: HelmLook.Grip? = nil, nil
+	local fistR, fistL = CFrame.identity, CFrame.identity -- grip frame -> hand (wrist) frame
 	local seat, boat, driving = myBoat(h)
 	local roll = 0
 
@@ -1018,22 +1033,24 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 			local turn = (V.HelmTurn :: any)[helm :: string] or 0
 			-- Both fists grip the controls: each hand's spot and turn come straight from the controls' own frame, so
 			-- the hands turn exactly with the wheel / bars / tiller (boss 2026-12-12: "like the stick and hand when cooking").
-			local at = ((V.HelmAt :: any) or {})[helm :: string] or Vector3.new(0, -0.5, -1.22)
-			local gR: CFrame, gL: CFrame
+			local at = ((V.HelmAt :: any) or {})[helm :: string] or Vector3.new(0, -0.6, -1.25)
+			helmBoat = boat:GetAttribute("Boat") :: string?
 			if helm == "Bars" then
 				helmCF = CFrame.new(at) * CFrame.Angles(rad(-20), 0, 0) * CFrame.Angles(0, rad(-steerS * turn), 0)
-				gR = helmCF * CFrame.new(0.42, 0.06, 0.12) * CFrame.Angles(rad(-35), 0, rad(15)) * HAND_BASE
-				gL = helmCF * CFrame.new(-0.42, 0.06, 0.12) * CFrame.Angles(rad(-35), 0, rad(-15)) * HAND_BASE
 			elseif helm == "Wheel" then
 				helmCF = CFrame.new(at) * CFrame.Angles(rad(35), 0, 0) * CFrame.Angles(0, 0, rad(-steerS * turn))
-				-- on the rim at ten and two, fingers wrapping into the wheel, knuckles out
-				gR = helmCF * CFrame.Angles(0, 0, rad(-60)) * CFrame.new(0, 0.42, 0.17) * HAND_BASE
-				gL = helmCF * CFrame.Angles(0, 0, rad(60)) * CFrame.new(0, 0.42, 0.17) * HAND_BASE
-			else -- Tiller: push it the other way to turn; right fist on the grip, left fist just behind it on the arm
+			else -- Tiller: push it the other way to turn
 				helmCF = CFrame.new(at + Vector3.new(-steerS * turn, 0, 0)) * CFrame.Angles(rad(12), rad(steerS * 25), 0)
-				gR = helmCF * CFrame.new(0.15, 0.09, 0.05) * CFrame.fromMatrix(Vector3.zero, Vector3.new(0, 0, -1), Vector3.new(1, 0, 0), Vector3.new(0, -1, 0))
-				gL = helmCF * CFrame.new(-0.15, 0.09, 0.42) * CFrame.fromMatrix(Vector3.zero, Vector3.new(0, 0, 1), Vector3.new(-1, 0, 0), Vector3.new(0, -1, 0))
 			end
+			-- Each fist closes round its grip (boss 2026-12-14: "hands ... wrapped round the grips"): the palm sits on the
+			-- grip's axis, the back of the fist up and out, the fingers curl over the front (fingers drawn below).
+			gripR, gripL = HelmLook.Grips(helm :: string)
+			local hsY = if arms.R then arms.R.hand.Size.Y else 0.26
+			local tilt = ((V.HelmFistTilt :: any) or {})[helm :: string] or -35
+			local fist = CFrame.Angles(rad(tilt), 0, 0) * HAND_BASE * CFrame.new(0, hsY * 0.5 + 0.02, 0)
+			fistR, fistL = fist, fist
+			local gR: CFrame = helmCF * (if gripR then gripR.cf else CFrame.identity) * fist
+			local gL: CFrame = if gripL then helmCF * gripL.cf * fist else CFrame.new(P.Seat.L) * handRot(P.Seat.Lr) -- tiller: the left hand rests
 			local function euler(cf: CFrame, near: Vector3): Vector3
 				local x, y, z = (cf.Rotation * HAND_BASE:Inverse()):ToEulerAnglesYXZ()
 				local e = Vector3.new(math.deg(x), math.deg(y), math.deg(z))
@@ -1042,6 +1059,9 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 			end
 			baseR, baseRr = gR.Position, euler(gR, right.rot.x)
 			baseL, baseLr = gL.Position, euler(gL, left.rot.x)
+			if not gripL then
+				baseLr = P.Seat.Lr
+			end
 		end
 	else
 		lastSeatVy = 0
@@ -1176,34 +1196,37 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 
 	-- boat controls (with the hands' jolt, so a bump shakes them together)
 	local shake = if helm then (right.jpos.x + left.jpos.x) * 0.03 + camDip.x * 0.2 else Vector3.zero
-	for kind, list in helmParts do
-		local show = kind == helm
-		for _, p in list do
-			p.LocalTransparencyModifier = if show then 0 else 1
+	local helmKey = if helm then (helm :: string) .. "/" .. tostring(helmBoat) else nil
+	for key, list in helmParts do
+		local show = key == helmKey
+		for _, pc in list do
+			pc.part.LocalTransparencyModifier = if show then 0 else 1
 		end
 	end
-	if helm then
-		local list = helmOf(helm)
+	hideBoatHelm(if helm and boat then boat:FindFirstChild("Helm") else nil)
+	if helm and helmKey then
 		local base = camCF * CFrame.new(shake) * helmCF
-		if helm == "Bars" then
-			table.insert(outParts, list[1]); table.insert(outCFs, base)
-			table.insert(outParts, list[2]); table.insert(outCFs, base * CFrame.new(0.42, 0, 0))
-			table.insert(outParts, list[3]); table.insert(outCFs, base * CFrame.new(-0.42, 0, 0))
-			table.insert(outParts, list[4]); table.insert(outCFs, base * CFrame.new(0, -0.62, 0.05))
-		elseif helm == "Wheel" then
-			for i = 1, 10 do
-				table.insert(outParts, list[i])
-				table.insert(outCFs, base * CFrame.Angles(0, 0, (i - 1) * 2 * math.pi / 10) * CFrame.new(0, 0.42, 0))
+		for _, pc in helmOf(helmKey, helm, helmBoat) do
+			table.insert(outParts, pc.part)
+			table.insert(outCFs, base * pc.off)
+		end
+	end
+	-- the fingers curl round each grip, following the fist (so a bump or a turn moves hand and fingers together)
+	for side, a in { R = arms.R, L = arms.L } :: { [string]: Arm? } do
+		local fingers = a and a.fingers
+		if a and fingers then
+			local grip = if helm then (if side == "R" then gripR else gripL) else nil
+			for i, f in fingers do
+				f.LocalTransparencyModifier = if grip then 0 else 1
+				if grip then
+					local hand = if side == "R" then handR else handL
+					local w = a.hand.Size.X
+					-- on the grip's front, a little over the top, side by side along it
+					local onGrip = CFrame.new((i - 2.5) * w * 0.27, 0, 0) * CFrame.Angles(rad(25), 0, 0) * CFrame.new(0, 0, -(grip.radius + w * 0.1))
+					table.insert(outParts, f)
+					table.insert(outCFs, camCF * hand * (if side == "R" then fistR else fistL):Inverse() * onGrip)
+				end
 			end
-			for i = 1, 3 do
-				table.insert(outParts, list[10 + i])
-				table.insert(outCFs, base * CFrame.Angles(0, 0, (i - 1) * 2 * math.pi / 3) * CFrame.new(0, 0.21, 0))
-			end
-			table.insert(outParts, list[14]); table.insert(outCFs, base * CFrame.Angles(0, rad(90), 0))
-			table.insert(outParts, list[15]); table.insert(outCFs, base * CFrame.new(0, 0, -0.62))
-		else
-			table.insert(outParts, list[1]); table.insert(outCFs, base * CFrame.new(0, 0, 0.72))
-			table.insert(outParts, list[2]); table.insert(outCFs, base * CFrame.Angles(0, rad(90), 0))
 		end
 	end
 
