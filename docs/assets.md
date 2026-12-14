@@ -600,3 +600,5 @@ Replaces the Creator Store item pictures in shared/Icons.luau (Plank, Rope, Fish
 | 2026-12-14 | DiamondIconV2 | 128269184923152 | own (Blender diamond.py v2) | Config.DAILY_CHEST.Icon |
 | 2026-12-14 | HarpoonGun (model) | 88360469695477 | own (Blender, tools2/HarpoonGun.fbx) | not wired yet: GunLook.HarpoonGun (parts fallback in use) |
 | 2026-12-14 | HarpoonGunTex | 111694813011247 | own (Blender) | texture for HarpoonGun mesh |
+| 2026-12-14 | DeckPump (model) 76664185120404, texture 118369074077752 | own (Blender deck_defense.py) | Config.DECK_DEFENSE.Pump.Model/Texture |
+| 2026-12-14 | FlareLauncher (model) 90830373908700, texture 80013528956744 | own (Blender deck_defense.py) | Config.DECK_DEFENSE.Flare.Model/Texture |

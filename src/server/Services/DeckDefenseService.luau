@@ -108,10 +108,20 @@ local function meshOf(def: any, key: string): MeshPart?
 		return if cached then cached else nil
 	end
 	meshes[key] = false
-	if typeof(def.Mesh) ~= "string" or def.Mesh == "" then
+	if (typeof(def.Mesh) ~= "string" or def.Mesh == "") and typeof(def.Model) ~= "number" then
 		return nil
 	end
-	local ok, mp = pcall(function()
+	local ok, mp = pcall(function(): MeshPart?
+		-- def.Model = an uploaded FBX Model asset (number): its first MeshPart is the look (mesh id inside the model)
+		if typeof(def.Model) == "number" and def.Model > 0 then
+			local holder = game:GetService("InsertService"):LoadAsset(def.Model)
+			local found = holder:FindFirstChildWhichIsA("MeshPart", true)
+			if found then
+				found.Parent = nil
+			end
+			holder:Destroy()
+			return found
+		end
 		return AssetService:CreateMeshPartAsync(Content.fromUri(def.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
 	end)
 	if ok and mp then

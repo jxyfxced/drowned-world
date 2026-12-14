@@ -6009,9 +6009,9 @@ local Config = {
 	DECK_DEFENSE = {
 		Pump = { Title = "Deck Pump Hose", Icon = "🚒", Name = "DeckPump", Power = 0, Push = 16, KnockOff = true, Range = 36,
 			Cone = 55, MaxTargets = 3, Cooldown = 0.6, Use = 7, Sound = "GunWater", Color = Color3.fromRGB(140, 215, 255),
-			Mesh = "", Texture = "", MeshSize = Vector3.new(3.78, 2.23, 2.4), NozzleY = 2.45 },
+			Model = 76664185120404, Mesh = "", Texture = "rbxassetid://118369074077752", MeshSize = Vector3.new(3.78, 2.23, 2.4), NozzleY = 2.45 },
 		Flare = { Title = "Flare Launcher", Icon = "🎆", Cooldown = 45, Seconds = 30, High = 40, Radius = 34, Scare = 60, Use = 7,
-			Sound = "GunFlare", Mesh = "", Texture = "", MeshSize = Vector3.new(2, 3.15, 2.33) },
+			Sound = "GunFlare", Model = 90830373908700, Mesh = "", Texture = "rbxassetid://80013528956744", MeshSize = Vector3.new(2, 3.15, 2.33) },
 	},
 	GUNS = {
 		List = {
