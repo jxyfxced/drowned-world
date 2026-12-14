@@ -48,6 +48,57 @@ def ttl(seconds):
     return wrap
 
 
+_PARSED = {}
+
+
+def parse_transcript(jl):
+    """Parse one builder transcript; cached by file size + mtime so only changed files are re-read."""
+    try:
+        st = os.stat(jl)
+        key = (st.st_size, st.st_mtime)
+    except OSError:
+        key = None
+    hit = _PARSED.get(jl)
+    if hit and hit[0] == key:
+        return hit[1]
+    steps = errors = 0
+    first = last = None
+    last_action = ""
+    report = ""
+    trail = []
+    try:
+        with open(jl, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    d = json.loads(line)
+                except Exception:
+                    continue
+                t = iso(d.get("timestamp") or "")
+                if t:
+                    first = first or t
+                    last = t
+                c = (d.get("message") or {}).get("content")
+                if not isinstance(c, list):
+                    continue
+                for b in c:
+                    if b.get("type") == "tool_use":
+                        steps += 1
+                        inp = b.get("input") or {}
+                        if b.get("name") == "SubagentHandback":
+                            report = str(inp.get("message", ""))[:600]
+                        what = inp.get("description") or inp.get("command") or inp.get("file_path") or inp.get("pattern") or ""
+                        last_action = f"{b.get('name')}: {str(what)[:110]}"
+                        trail = (trail + [(b.get("name") or "?", str(what)[:90])])[-8:]
+                    elif b.get("type") == "tool_result" and b.get("is_error"):
+                        errors += 1
+    except FileNotFoundError:
+        pass
+
+    val = (steps, errors, first, last, last_action, report, trail)
+    _PARSED[jl] = (key, val)
+    return val
+
+
 @ttl(2)
 def builders():
     out = []
@@ -57,38 +108,7 @@ def builders():
         except Exception:
             continue
         jl = meta_path.replace(".meta.json", ".jsonl")
-        steps = errors = 0
-        first = last = None
-        last_action = ""
-        report = ""
-        trail = []
-        try:
-            with open(jl, encoding="utf-8") as f:
-                for line in f:
-                    try:
-                        d = json.loads(line)
-                    except Exception:
-                        continue
-                    t = iso(d.get("timestamp") or "")
-                    if t:
-                        first = first or t
-                        last = t
-                    c = (d.get("message") or {}).get("content")
-                    if not isinstance(c, list):
-                        continue
-                    for b in c:
-                        if b.get("type") == "tool_use":
-                            steps += 1
-                            inp = b.get("input") or {}
-                            if b.get("name") == "SubagentHandback":
-                                report = str(inp.get("message", ""))[:600]
-                            what = inp.get("description") or inp.get("command") or inp.get("file_path") or inp.get("pattern") or ""
-                            last_action = f"{b.get('name')}: {str(what)[:110]}"
-                            trail = (trail + [(b.get("name") or "?", str(what)[:90])])[-8:]
-                        elif b.get("type") == "tool_result" and b.get("is_error"):
-                            errors += 1
-        except FileNotFoundError:
-            pass
+        steps, errors, first, last, last_action, report, trail = parse_transcript(jl)
         now = time.time()
         done = bool(meta.get("finished"))
         if done:
