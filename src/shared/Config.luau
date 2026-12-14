@@ -5435,6 +5435,21 @@ local Config = {
 		{ Name = "Wetsuit", Title = "Wetsuit", Icon = "🤿", Cut = 0.3 },
 		{ Name = "BarnacleArmor", Title = "Barnacle Armor", Icon = "🐚", Cut = 0.4 },
 	},
+	-- Real looks made in Blender (art/blender/scripts/real/tools2.py, FBX in SunnyBayUploads\tools3; 2026-12-14 boss:
+	-- "every item looks like what it really is"). ToolLookService loads Model (an uploaded FBX asset id) once with
+	-- InsertService and uses its MeshPart, TextureID = Texture. Model = 0: not uploaded yet -> the rod is a plain
+	-- parts rod, the sack / jacket / armor are not drawn (as before).
+	-- Rod: held like a weapon (Grip = share of its length from the centre; long side = +Y, tip up).
+	-- Offset = the mesh's box centre from its authored origin (studs, Roblox axes; tools2.json "centre_roblox_xyz"):
+	-- rod origin = the pole's axis, worn origin = the upper torso centre, sack origin = its belt loop top.
+	-- Worn: made for a 2 x 1.6 x 1 upper torso, scaled to yours. Turn = degrees about Y if an upload faces wrong.
+	-- Sack: hangs at the left hip, its belt loop at the top of the hip.
+	TOOL_MODELS = {
+		FishingRod = { Model = 0, Texture = "", Grip = -0.36, Offset = Vector3.new(-0.067, 0.025, -0.208), Turn = 0 },
+		BigSack = { Model = 0, Texture = "", Offset = Vector3.new(0.011, -0.74, -0.037), Turn = 0 },
+		LifeJacket = { Model = 0, Texture = "", Offset = Vector3.new(0, 0.065, -0.075), Turn = 0 },
+		BarnacleArmor = { Model = 0, Texture = "", Offset = Vector3.new(0, 0.004, -0.001), Turn = 0 },
+	},
 	-- Held things sit in the fist and follow the hand (brother A 2026-12-14: "the hand holds an object. If it's a spear
 	-- and the hand is down, the spear is going to be tilted"). Shared.HeldItem welds every held thing (players' weapons,
 	-- axe, net, guns; Soggies' weapons) to the hand with these numbers; HeldPose.client bends the arm in third person.
@@ -5451,6 +5466,7 @@ local Config = {
 		Items = {
 			ButterKnife = { Elbow = 15 },
 			Spear = { Elbow = 55, Shoulder = 8 },
+			FishingRod = { Elbow = 45, Shoulder = 5 }, -- rod tip up and forward, like holding it before a cast
 			BoatHook = { Elbow = 55, Shoulder = 8 },
 			Crowbar = { Elbow = 30 },
 			Machete = { Elbow = 30 },

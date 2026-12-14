@@ -311,6 +311,22 @@ local function press()
 	end
 end
 
+-- Show the rod in your hand while it is the picked tool (the crew sees it too; server: ToolLookService).
+local rodHeld = false
+HudBus.StateChanged:Connect(function(key: string)
+	local out = HudBus.GetState("Tool") == "Rod"
+	if key == "Tool" and out ~= rodHeld then
+		rodHeld = out
+		requestEvent:FireServer("Hold", out)
+	end
+end)
+player.CharacterAdded:Connect(function()
+	if rodHeld then
+		task.wait(1)
+		requestEvent:FireServer("Hold", true)
+	end
+end)
+
 -- Fishing keys only work with the rod in hand (tool bar, Toolbar.client.luau); a cast already out can be finished.
 local function rodInHand(): boolean
 	return HudBus.GetState("Tool") == "Rod" or state ~= "Idle"
