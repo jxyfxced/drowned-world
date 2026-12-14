@@ -19,6 +19,7 @@ export type Opts = {
 	Upright: CFrame?, -- turns a mesh made lying down so its long side runs along +Y
 	Flip: boolean?, -- the business end is at the bottom (-Y): turn it round so it still points away from the fist
 	OffHandAt: CFrame?, -- where the left hand holds it (item space) when the item's OffHand is set
+	HandAt: Vector3?, -- the item-space point the fist wraps (guns: the grip right behind the trigger guard)
 }
 
 -- The numbers for one item (Config.HELD_ITEMS.Items[name] or Default).
@@ -58,6 +59,9 @@ function HeldItem.Attach(model: Model, item: BasePart, name: string?, opts: Opts
 	local length = o.Length or item.Size.Y
 	local c0 = HeldItem.FistCFrame(hand, name, length, o.Grip or 0, o.Flip)
 	local c1 = if o.Upright then o.Upright:Inverse() else CFrame.identity
+	if o.HandAt then -- that point of the item sits in the palm (first person copies this offset too)
+		c1 = CFrame.new(o.HandAt) * c1
+	end
 	item.CFrame = hand.CFrame * c0 * c1:Inverse()
 	local weld = Instance.new("Weld") -- a fixed offset: a WeldConstraint keeps whatever gap there is when it enters the world
 	weld.Name = "HandGrip"

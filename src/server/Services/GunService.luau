@@ -160,8 +160,14 @@ local function showInHand(player: Player, name: string?)
 	-- get the left hand under the barrel (Config.HELD_ITEMS OffHand, an IKControl on the left arm).
 	local muzzle = look:FindFirstChild("Muzzle") :: Attachment?
 	local frac = HeldItem.Grip(name).OffHand
-	local at = if muzzle and frac then CFrame.new(muzzle.Position.X, muzzle.Position.Y - 0.25, muzzle.Position.Z * frac) else nil
-	HeldItem.Attach(char, look, name, { Grip = 0, OffHandAt = at })
+	local def = G.List[name]
+	-- the left hand under the forend (Config OffHandAt, from the Blender "OffHand" empty), else a share of the barrel
+	local at = if def and typeof(def.OffHandAt) == "Vector3" then CFrame.new(def.OffHandAt)
+		elseif muzzle and frac then CFrame.new(muzzle.Position.X, muzzle.Position.Y - 0.25, muzzle.Position.Z * frac)
+		else nil
+	-- the right fist wraps the grip right behind the trigger guard (Config HandAt, from the Blender "Grip" empty)
+	local handAt = if def and typeof(def.HandAt) == "Vector3" then def.HandAt else nil
+	HeldItem.Attach(char, look, name, { Grip = 0, OffHandAt = at, HandAt = handAt })
 end
 
 -- A harpooned enemy is held on the line for a moment (G.Harpoon.HoldSeconds): it stops walking, then goes on.

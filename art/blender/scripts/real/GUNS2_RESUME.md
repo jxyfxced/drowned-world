@@ -7,3 +7,6 @@ Nothing is uploaded; uploads wait for the boss.
 - (b) NEXT: crop flow-banana3/Alien_skin_and_shell_textures_7156990a.jpg halves -> guns2/flow/Skin.png, Shell.png (square, tileable); rerun.
 - (c) then: sculpted heads per the sheet flow-banana3/Alien_expression_sheet_faces_5ef72d8f.jpg, NO neck (head sits on the gun, normal grip in alien skin); shots/guns2-sidebyside.jpg (OLD left, NEW right).
 - (d) then: reactive maps (Mad creases, Yawn smooth, Panic sweat + flush, vent pulse, blink wetness) + Luau head swap per mood.
+- (b) DONE: guns2/flow/Skin.png + Shell.png cropped (centre 992 px of each half of Alien_skin_and_shell_textures_7156990a.jpg, cross-faded tileable, 1024).
+- (c) IN PROGRESS: no neck (head on the gun body, raked skin pistol grip); sheet faces projected onto sculpted heads (v3). Next: real depth (separate eyeballs in deep sockets, nostril holes, deep mouth), raking side shot, shots/guns2-sidebyside.jpg.
+- (e) started: Config HandAt/OffHandAt + HeldItem opts.HandAt (Luau); Blender "Grip"/"OffHand" empties -> guns2.json grip_/offhand_roblox_xyz.

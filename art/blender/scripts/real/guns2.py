@@ -51,8 +51,6 @@ def attrs(o, rgb, mat, grain=0.03, rough=None):
     c = np.ones((n, 4), np.float32)
     k = 1 + rng.normal(0, grain, (n, 1)).astype(np.float32)
     c[:, :3] = np.clip(np.array(rgb, np.float32) / 255.0 * k, 0, 1)
-    if mat in GUN_MATS:  # the bake writes linear -> sRGB, so real-gun colours go in as linear (true gunmetal / wood)
-        c[:, :3] = c[:, :3] ** 2.2
     for name in ("Col", "Rough", "Mat"):
         if name in me.color_attributes:
             me.color_attributes.remove(me.color_attributes[name])
@@ -193,6 +191,14 @@ def material_pass(col, nrm, rough, mat):
     return np.clip(out, 0, 1), np.clip(r, 0, 1)
 
 
+HANDS = {  # where the right fist wraps the grip (behind the trigger guard) / the left hand under the forend, Roblox studs
+    "Pistol": {"Grip": (0, 0.05, 0.16)},
+    "PumpShotgun": {"Grip": (0, 0.3, 0.22), "OffHand": (0, 0.14, -1.6)},
+    "ScopedRifle": {"Grip": (0, 0.3, 0.12), "OffHand": (0, 0.24, -1.1)},
+    "AlienBlaster": {"Grip": (0, 0.02, 0.05)},
+}
+
+
 def finish(name, tris, uv_angle=55):
     base, detail = list(BASE), list(DETAIL)
     BASE.clear()
@@ -218,7 +224,9 @@ def finish(name, tris, uv_angle=55):
     a = np.clip(rlib.img_np(ao)[:, :, 0], 0, 1)
     nrm = rlib.img_np(n)[:, :, :3]
     warm = np.array([1.0, 0.82, 0.8])  # occlusion goes a little warm (soft flesh / painted shading)
-    col = rlib.img_np(c)[:, :, :3] * ((0.55 + 0.45 * a)[:, :, None] * (warm + (1 - warm) * a[:, :, None]))
+    # every colour is authored as sRGB numbers; the bake writes them as linear and the sRGB save would brighten
+    # them, so convert to linear here (true gunmetal, the sheet's own skin colours)
+    col = np.clip(rlib.img_np(c)[:, :, :3], 0, 1) ** 2.2 * ((0.55 + 0.45 * a)[:, :, None] * (warm + (1 - warm) * a[:, :, None]))
     col, rough = material_pass(col, nrm, rlib.img_np(rr)[:, :, 0], rlib.img_np(mm)[:, :, 0])
     rlib.save_np(col, out + "_Color.png", None, "sRGB")
     rlib.save_np(nrm, out + "_Normal.png", None, "Non-Color")
@@ -241,6 +249,13 @@ def finish(name, tris, uv_angle=55):
     dims = co.max(0) - co.min(0)
     INFO[name] = {"tris": rlib.tris_of(lo), "size_roblox_xyz": [round(float(dims[0]), 2), round(float(dims[2]), 2), round(float(dims[1]), 2)],
                   "centre_roblox_xyz": [round(float(-mid[0]), 3), round(float(mid[2]), 3), round(float(mid[1]), 3)]}
+    for en, at in HANDS.get(name, {}).items():  # empties at the hand points, parented to the mesh
+        e = bpy.data.objects.new(name + "_" + en, None)
+        e.location = R(*at)
+        e.empty_display_size = 0.1
+        bpy.context.scene.collection.objects.link(e)
+        e.parent = lo
+        INFO[name][en.lower() + "_roblox_xyz"] = list(at)
     rlib.tick(name)
     OBJS[name] = lo
     return lo
@@ -345,8 +360,8 @@ AQUA_DK = (24, 150, 150)
 CREAM = (255, 236, 196)
 VENT = (150, 255, 100)
 ORANGE = (255, 150, 60)
-HEADC = (0.0, 0.9, 0.18)       # head centre (Roblox), radii below; the face looks at +Z (the holder)
-HEADR = (0.56, 0.5, 0.46)
+HEADC = (0.0, 1.08, 0.12)       # head centre (Roblox), radii below; the face looks at +Z (the holder)
+HEADR = (0.55, 0.5, 0.46)
 
 
 # Swap-in textures (Google Flow / Nano Banana): put square TILEABLE pictures in <out>/flow/ and rerun.
@@ -408,6 +423,17 @@ def painted(o):
     return o
 
 
+def sss(o, y0, y1, warm=(1.0, 0.42, 0.3), amount=0.45):
+    """Faked subsurface: thin parts go warm red-orange toward their thin end (Roblox y from y0 to y1)."""
+    co = rlib.verts_np(o)
+    t = np.clip((co[:, 2] - y0) / (y1 - y0), 0, 1) * amount
+    c = np.empty(len(co) * 4, np.float32)
+    o.data.color_attributes["Col"].data.foreach_get("color", c)
+    c = c.reshape(-1, 4)
+    c[:, :3] = c[:, :3] * (1 - t[:, None]) + np.array(warm) * c[:, :3].mean(1, keepdims=True) * 1.6 * t[:, None]
+    o.data.color_attributes["Col"].data.foreach_set("color", c.ravel())
+
+
 def marble(o):
     if flow_paint(o, "Shell"):
         return
@@ -428,46 +454,70 @@ def marble(o):
     o.data.color_attributes["Rough"].data.foreach_set("color", np.full(len(co) * 4, 0.3, np.float32))
 
 
-# neck = handle: fleshy, tapered, with a wrist-like bend forward into the body under the head
-neck = tube([(0, -0.46, 0.26), (0, -0.36, 0.2), (0, -0.18, 0.13), (0, 0.0, 0.1), (0, 0.16, 0.08), (0, 0.32, 0.03),
-             (0, 0.46, -0.06), (0, 0.58, -0.1)], [0.11, 0.17, 0.19, 0.18, 0.18, 0.21, 0.25, 0.27], AQUA_DK, SKIN,
-            sides=20, subsurf=2)
-painted(neck)
-painted(ball(0.5, (0, 0.62, -0.66), AQUA, SKIN, scale=(0.72, 0.56, 1.5), seg=(40, 26)))           # barrel body
-ball(0.5, (0, 0.44, -0.66), CREAM, SKIN, scale=(0.5, 0.3, 1.25), seg=(32, 16))                    # belly
-shell = ball(0.5, (0, 0.95, -0.7), (255, 90, 180), PAINT, scale=(0.84, 0.56, 1.7), seg=(96, 64))   # big marbled shell
+# NO neck (boss 2026-12-14): the head sits right on the back of the gun body; the handle is a normal raked pistol
+# grip in alien skin, with a fleshy trigger guard and a little claw trigger. Grip origin = the hand point.
+grip = tube([(0, -0.5, 0.2), (0, -0.3, 0.13), (0, -0.05, 0.05), (0, 0.2, -0.02), (0, 0.42, -0.08)],
+            [0.14, 0.165, 0.17, 0.17, 0.2], AQUA_DK, SKIN, sides=20, subsurf=1)
+rlib.select_only(grip)
+grip.scale = (0.78, 1.0, 1.0)  # a flatter, real grip section (Blender X = across)
+painted(grip)
+painted(ball(0.16, (0, -0.52, 0.2), AQUA_DK, SKIN, scale=(0.85, 0.45, 1.1), seg=(20, 12)))           # grip foot
+painted(torus(0.15, 0.035, (0, 0.16, -0.32), AQUA_DK, SKIN, axis="x", scale=(1, 0.7, 1.25)))     # fleshy guard
+painted(tube([(0, 0.32, -0.27), (0, 0.2, -0.3), (0, 0.12, -0.25)], [0.04, 0.035, 0.02], (255, 150, 120), SKIN, sides=10))  # claw trigger
+painted(ball(0.5, (0, 0.62, -0.55), AQUA, SKIN, scale=(0.72, 0.56, 1.7), seg=(44, 28)))          # barrel body (runs under the head)
+ball(0.5, (0, 0.44, -0.6), CREAM, SKIN, scale=(0.5, 0.3, 1.35), seg=(32, 16))                     # belly
+shell = ball(0.5, (0, 0.98, -0.88), (255, 90, 180), PAINT, scale=(0.84, 0.56, 1.32), seg=(96, 64))  # big marbled shell
 marble(shell)
-for k in range(4):                                                                                # glowing vents
+for k in range(3):                                                                                # glowing vents
     for x in (-0.36, 0.36):
-        ball(0.06, (x, 0.82, -0.3 - k * 0.32), VENT, PAINT, seg=(14, 10), rough=0.2)
-        torus(0.07, 0.014, (x * 1.02, 0.82, -0.3 - k * 0.32), (120, 50, 130), PAINT, axis="x", seg=(16, 5))
+        ball(0.06, (x, 0.84, -0.55 - k * 0.3), VENT, PAINT, seg=(14, 10), rough=0.2)
+        torus(0.07, 0.014, (x * 1.02, 0.84, -0.55 - k * 0.3), (120, 50, 130), PAINT, axis="x", seg=(16, 5))
 painted(cylz(0.17, 0.3, (0, 0.58, -1.45), AQUA, SKIN, verts=32, r2=0.15))                         # snout
 torus(0.15, 0.045, (0, 0.58, -1.6), VENT, PAINT, axis="z", seg=(32, 10))                          # glowing nozzle lips
 cylz(0.11, 0.04, (0, 0.58, -1.62), (40, 20, 30), SKIN, verts=24)
-for x in (-1, 1):
-    painted(tube([(x * 0.22, 1.3, 0.12), (x * 0.3, 1.5, 0.16), (x * 0.42, 1.66, 0.12)], [0.075, 0.06, 0.035], AQUA, SKIN, sides=12, subsurf=1))
-    ball(0.085, (x * 0.44, 1.69, 0.11), ORANGE, SKIN, seg=(18, 12), rough=0.4)                    # antenna tips
-    painted(tube([(x * 0.3, 0.48, -0.28), (x * 0.4, 0.34, -0.42), (x * 0.33, 0.24, -0.58)], [0.075, 0.06, 0.045], AQUA_DK, SKIN, sides=12, subsurf=1))
-for k in range(5):                                                                                # flesh folds at the wrist (high)
-    torus(0.19 - k * 0.004, 0.012, (0, 0.3 + k * 0.05, 0.04 - k * 0.02), AQUA_DK, SKIN, axis="y", seg=(28, 6), detail=True)
-for k in range(5):                                                                                # shell plate grooves (high)
-    torus(0.36, 0.012, (0, 0.95, -0.1 - k * 0.3), (150, 50, 130), PAINT, axis="z", seg=(40, 5), scale=(1.15, 0.78, 1), detail=True)
+for x in (-1, 1):  # antennae as on the sheet: up from the dome, curling out and down to glowing bulbs (warm, thin = SSS)
+    ant = tube([(x * 0.2, 1.46, 0.08), (x * 0.26, 1.72, 0.08), (x * 0.4, 1.86, 0.08), (x * 0.52, 1.8, 0.08)],
+               [0.07, 0.045, 0.035, 0.03], AQUA, SKIN, sides=12, subsurf=1)
+    painted(ant)
+    sss(ant, 1.5, 1.9, amount=0.22)
+    ball(0.075, (x * 0.55, 1.72, 0.08), (255, 200, 120), SKIN, scale=(1, 1.25, 1), seg=(18, 12), rough=0.25)  # bulbs
+    painted(tube([(x * 0.3, 0.48, -0.36), (x * 0.4, 0.34, -0.5), (x * 0.33, 0.24, -0.66)], [0.075, 0.06, 0.045], AQUA_DK, SKIN, sides=12, subsurf=1))
+for k in range(4):                                                                                # grip finger ridges (high)
+    ball(0.05, (0, 0.2 - k * 0.16, -0.12 + k * 0.045), AQUA_DK, SKIN, scale=(1.6, 0.5, 0.5), seg=(14, 8), detail=True)
+for k in range(4):                                                                                # shell plate grooves (high)
+    torus(0.36, 0.012, (0, 0.98, -0.4 - k * 0.3), (150, 50, 130), PAINT, axis="z", seg=(40, 5), scale=(1.15, 0.78, 1), detail=True)
 for i in range(70):                                                                               # skin bumps (high)
     a = random.uniform(0, math.tau)
     zz = random.uniform(-1.2, 0.0)
     ball(random.uniform(0.012, 0.028), (math.cos(a) * 0.36, 0.62 + math.sin(a) * 0.28, zz), AQUA, SKIN, seg=(8, 5), detail=True)
 finish("AlienBlaster", 4200)
 
-# ================================================================== Blorp Blaster heads (the face, sculpted)
+# ================================================================== Blorp Blaster heads v3 (sheet faces, sculpted)
+# Design: flow-banana3/Alien_expression_sheet_faces_5ef72d8f.jpg (faces only). Each mood is its own sculpted head
+# (gumdrop dome, eye bulges in sockets, brow ridge, nose nub, cheeks, lips / open mouth with teeth rows) and the
+# sheet's face colours are projected from the front onto it (sculpt features sit where the sheet paints them);
+# sides and back get the Skin flow texture. Reactive maps per mood: Mad = deep brow / nose creases, Yawn = smooth,
+# Panic = sweat beads + wet sheen, Blink/Yawn = no wet eyes (wetness follows the lids).
+SHEET = os.path.join(OUT, "flow-banana3", "Alien_expression_sheet_faces_5ef72d8f.jpg")
+#  sheet head centres (px in the 2720 x 1530 sheet), half size
+SH_CY, SH_HW, SH_HH = 396 * 1.943, 137 / 0.625, 140 / 0.625
 MOODS = {
-    #           brow tilt, brow y, mouth (kind, rx, ry, cy),       upper lid keep, lid tilt, lower lid keep, pupil cos
-    "Idle":  dict(brow=0.0, by=0.52, mouth=("smile", 0.26, 0.0, -0.34), up=0.42, tilt=0, low=None, pupil=0.86, look=(0, 0)),
-    "Mad":   dict(brow=0.7, by=0.42, mouth=("open", 0.34, 0.2, -0.34), up=0.05, tilt=22, low=0.45, pupil=0.84, look=(0, -0.05)),
-    "Panic": dict(brow=-0.6, by=0.6, mouth=("open", 0.13, 0.17, -0.36), up=0.82, tilt=-12, low=None, pupil=0.95, look=(0.08, 0.04)),
-    "Blink": dict(brow=0.0, by=0.5, mouth=("smile", 0.24, 0.0, -0.34), up=-0.35, tilt=0, low=0.3, pupil=0.86, look=(0, 0)),
-    "Yawn":  dict(brow=-0.2, by=0.56, mouth=("open", 0.2, 0.28, -0.36), up=0.0, tilt=-8, low=0.62, pupil=0.86, look=(0, 0.1)),
+    #        sheet cx px, eyes (x, y, r), open?, mouth (kind, rx, ry, cy), brows
+    "Idle":  dict(cx=165 * 1.943, eyes=0.43, ey=-0.02, er=0.17, open=True, mouth=("smile", 0.35, 0.0, -0.55), brow="soft"),
+    "Mad":   dict(cx=432 * 1.943, eyes=0.48, ey=0.05, er=0.15, open=True, mouth=("open", 0.33, 0.25, -0.64), brow="mad"),
+    "Panic": dict(cx=700 * 1.943, eyes=0.42, ey=0.02, er=0.21, open=True, mouth=("open", 0.42, 0.14, -0.64), brow="worry"),
+    "Blink": dict(cx=967 * 1.943, eyes=0.45, ey=-0.1, er=0.17, open=False, mouth=("smile", 0.33, 0.0, -0.55), brow="soft"),
+    "Yawn":  dict(cx=1235 * 1.943, eyes=0.48, ey=0.0, er=0.16, open=False, mouth=("open", 0.26, 0.29, -0.64), brow="smooth"),
 }
-EYES = [(-0.34, 0.16), (0.34, 0.16)]
+_SHEET = []
+
+
+def sheet():
+    if not _SHEET:
+        im = bpy.data.images.load(SHEET)
+        a = rlib.img_np(im)[:, :, :3].copy()
+        _SHEET.append(a[::-1])  # top-down rows
+    return _SHEET[0]
 
 
 def g(d, s):
@@ -478,177 +528,120 @@ def head(mood):
     M = MOODS[mood]
     C = np.array(HEADC)
     RAD = np.array(HEADR)
-    o = rlib.uv_sphere("head", R(*HEADC), 1.0, (112, 72), RS(*HEADR))
+    o = rlib.uv_sphere("head", R(*HEADC), 1.0, (320, 210), RS(*HEADR))
     rlib.select_only(o)
     co = rlib.verts_np(o)
-    rob = np.stack([-co[:, 0], co[:, 2], co[:, 1]], 1)  # Roblox space
-    q = (rob - C) / RAD                                   # unit sphere coords
+    rob = np.stack([-co[:, 0], co[:, 2], co[:, 1]], 1)
+    q = (rob - C) / RAD
     x, y, z = q[:, 0], q[:, 1], q[:, 2]
-    front = rlib.smooth(-0.05, 0.35, z)
-    disp = np.zeros(len(q))
-    col = np.tile(np.array(AQUA, np.float64) / 255, (len(q), 1))
-    # eye sockets and the lids' bed
-    for ex, ey in EYES:
-        d = np.hypot(x - ex, y - ey)
-        disp -= 0.13 * g(d, 0.2)
-        col = rlib.mix(col, np.array(AQUA_DK) / 255, 0.35 * g(d, 0.24) * front)
-    # brow ridge (tilted per mood: + = inner ends down = mad)
     ax = np.abs(x)
-    yb = M["by"] - M["brow"] * (0.34 - ax) * 0.55
-    disp += 0.07 * g(y - yb, 0.07) * g(ax - 0.34, 0.24)
-    col = rlib.mix(col, np.array(AQUA_DK) / 255, 0.4 * g(y - yb - 0.02, 0.05) * g(ax - 0.34, 0.2) * front)
-    # cheek mass + blush, muzzle
-    cy = -0.12 + (0.06 if mood == "Mad" else 0.0)
+    front = rlib.smooth(-0.05, 0.4, z)
+    disp = np.zeros(len(q))
+    # gumdrop: narrower dome, full cheeks, slightly flat chin (no neck)
+    widen = 1 + 0.07 * (-y) - 0.05 * np.clip(-y - 0.75, 0, 1)
+    # eyes: bulge in a socket groove, upper lid fold
+    E = [(-M["eyes"], M["ey"]), (M["eyes"], M["ey"])]
+    eye_mask = np.zeros(len(q))
+    for ex, ey in E:
+        d = np.hypot(x - ex, (y - ey) * 1.05)
+        er = M["er"]
+        disp += 0.09 * g(d, er * 0.95)
+        disp -= 0.035 * g(d - er * 1.25, 0.05)
+        eye_mask = np.maximum(eye_mask, rlib.smooth(er * 1.05, er * 0.8, d))
+        if M["open"]:
+            disp += 0.025 * g(np.hypot(x - ex, y - ey - er * 1.25), 0.08)          # upper lid fold
+        else:
+            yl = ey + 0.02 * np.cos((x - ex) / er * 1.5)                          # closed-lid seam
+            disp -= 0.02 * g(y - yl, 0.025) * rlib.smooth(er * 1.15, er * 0.7, np.abs(x - ex))
+    # brows / forehead
+    if M["brow"] == "soft":
+        disp += 0.03 * g(y - (M["ey"] + 0.3), 0.08) * g(ax - 0.42, 0.25)
+    elif M["brow"] == "mad":  # deep, low, angled brows, vertical furrows between them, nose-bridge wrinkles
+        yb = M["ey"] + 0.22 + 0.3 * (ax - 0.2)
+        disp += 0.075 * g(y - yb, 0.07) * g(ax - 0.4, 0.28)
+        for fx in (-0.07, 0.07):
+            disp -= 0.035 * g(x - fx, 0.025) * rlib.smooth(0.0, 0.1, y) * rlib.smooth(0.45, 0.3, y)
+        for wy in (-0.08, -0.14, -0.2):
+            disp -= 0.02 * g(y - wy - 0.02 * np.cos(x * 10), 0.018) * rlib.smooth(0.16, 0.08, ax)
+        for wx in (-1, 1):  # squint creases under the eyes
+            disp -= 0.02 * g(np.hypot(x - wx * M["eyes"], y - M["ey"] + 0.24) - 0.12, 0.02) * (y < M["ey"] - 0.15)
+    elif M["brow"] == "worry":  # inner brows up, forehead wrinkles
+        yb = M["ey"] + 0.32 + 0.22 * (0.45 - ax)
+        disp += 0.05 * g(y - yb, 0.07) * g(ax - 0.35, 0.28)
+        for wy in (0.6, 0.68, 0.76):
+            disp -= 0.018 * g(y - wy - 0.08 * (0.4 - ax), 0.02) * rlib.smooth(0.45, 0.25, ax)
+    else:  # yawn: raised, stretched smooth brows
+        disp += 0.025 * g(y - (M["ey"] + 0.36), 0.1) * g(ax - 0.4, 0.3)
+    # nose nub + nostrils
+    disp += 0.07 * g(np.hypot(x, (y + 0.29) * 1.3), 0.1)
     for s in (-1, 1):
-        dc = np.hypot(x - s * 0.44, y - cy)
-        disp += (0.1 if mood == "Mad" else 0.075) * g(dc, 0.2)
-        col = rlib.mix(col, np.array((255, 140, 165)) / 255, 0.4 * g(dc, 0.15) * front)
-    disp += 0.06 * g(np.hypot(x, y + 0.28), 0.3)
+        disp -= 0.02 * g(np.hypot(x - s * 0.05, y + 0.33), 0.025)
+    # cheeks
+    for s in (-1, 1):
+        disp += 0.06 * g(np.hypot(x - s * 0.42, y + 0.32), 0.22)
     # mouth
     kind, rx, ry, my = M["mouth"]
-    inside = np.zeros(len(q))
+    wet = eye_mask * (1.0 if M["open"] else 0.0)
+    lips = np.zeros(len(q))
     if kind == "smile":
-        ym = my + 1.1 * x ** 2
-        w = rlib.smooth(rx + 0.04, rx - 0.04, ax)
-        disp -= 0.06 * g(y - ym, 0.025) * w
-        disp += 0.025 * (g(y - ym - 0.05, 0.025) + g(y - ym + 0.05, 0.025)) * w      # lips
-        col = rlib.mix(col, np.array((30, 60, 70)) / 255, g(y - ym, 0.018) * w * front)
-        for s in (-1, 1):                                                         # dimpled corners
-            disp -= 0.03 * g(np.hypot(x - s * rx, y - (my + 1.1 * rx ** 2)), 0.04)
+        ym = my + 0.57 * x ** 2
+        w = rlib.smooth(rx + 0.05, rx - 0.04, ax)
+        disp -= 0.04 * g(y - ym, 0.025) * w
+        disp += 0.02 * (g(y - ym - 0.06, 0.03) + g(y - ym + 0.07, 0.035)) * w
+        lips = g(y - ym, 0.06) * w
+        for s in (-1, 1):
+            disp -= 0.025 * g(np.hypot(x - s * rx, y - (my + 0.57 * rx ** 2) - 0.02), 0.035)
     else:
-        wob = 1.0 + (0.08 * np.sin(x * 40) if mood == "Panic" else 0)
-        e = np.sqrt(((x) / rx) ** 2 + ((y - my) / (ry * wob)) ** 2)
+        e = np.sqrt((x / rx) ** 2 + ((y - my) / ry) ** 2)
         inside = np.clip(1 - e, 0, 1)
-        disp -= 0.28 * np.sqrt(inside) * front
-        disp += 0.045 * g(e - 1.0, 0.16) * front                                     # soft lips round it
-        lip = g(e - 1.0, 0.1) * front
-        col = rlib.mix(col, np.array((70, 170, 180)) / 255, 0.5 * lip)
-        mouth_c = np.array((110, 25, 45)) / 255
-        col = rlib.mix(col, mouth_c, (e < 0.98) * front)
-        tongue = (e < 0.95) & (y < my - ry * 0.25)
-        col = rlib.mix(col, np.array((240, 100, 130)) / 255, tongue * front)
-        if mood == "Mad":                                                        # gums + a row of top teeth
-            gum = (e < 0.97) & (y > my + ry * 0.55)
-            col = rlib.mix(col, np.array((235, 110, 140)) / 255, gum * front)
-            teeth = (e < 0.9) & (y > my + ry * 0.25) & (y <= my + ry * 0.6) & (np.sin(x * 55) > -0.85)
-            col = rlib.mix(col, np.array((250, 250, 240)) / 255, teeth * front)
-            disp += 0.05 * teeth * front
-    disp *= front
+        disp -= 0.26 * np.sqrt(inside)
+        disp += 0.04 * g(e - 1.0, 0.18)                                          # lip roll
+        ty = np.abs(y - my) / ry
+        disp += 0.03 * g(ty - 0.8, 0.12) * (e < 0.95)                           # teeth rows (soft; colour from the sheet)
+        disp += 0.05 * g(np.hypot(x / rx, (y - my) / ry + 0.6), 0.35) * (e < 0.9)  # tongue
+        lips = g(e - 1.0, 0.25)
+        wet = np.maximum(wet, rlib.smooth(1.02, 0.9, e))
+    # pores (normal map), creases only on Mad, smooth on Yawn
+    pore = rlib.noise3(rob, 70.0) * (0.004 if M["brow"] != "smooth" else 0.002)
+    disp = disp * front + pore
     newq = q * (1 + disp)[:, None]
+    newq[:, 0] *= widen
     newrob = C + newq * RAD
     rlib.set_verts(o, np.stack([-newrob[:, 0], newrob[:, 2], newrob[:, 1]], 1))
-    painted_c = col
     done(o, AQUA, SKIN, 0, 1, True, False, 0.0)
+    # colour: the sheet's face projected from the front (undisplaced unit coords), Skin flow on the sides/back
+    sh = sheet()
+    Hs, Ws = sh.shape[:2]
+    px = np.clip(M["cx"] + x * SH_HW * 0.96, 0, Ws - 1).astype(int)
+    py = np.clip(SH_CY - y * SH_HH * 0.96, 0, Hs - 1).astype(int)
+    proj = sh[py, px]
+    wproj = rlib.smooth(0.2, 0.55, z) * rlib.smooth(0.97, 0.85, np.hypot(x, y))
+    base = np.tile(np.array(AQUA, np.float64) / 255, (len(q), 1))
+    col = rlib.mix(base, proj, wproj)
+    col = rlib.mix(col, col * np.array((1.15, 0.75, 0.7)), 0.25 * lips)  # faked SSS: warm thin lips
     cc = np.ones((len(q), 4), np.float32)
-    cc[:, :3] = painted_c
+    cc[:, :3] = col
     o.data.color_attributes["Col"].data.foreach_set("color", cc.ravel())
-    keep = np.clip(np.abs(painted_c - np.array(AQUA) / 255).sum(1) * 4, 0, 1)  # the painted face stays on top
-    flow_paint(o, "Skin", keep)
+    flow_paint(o, "Skin", wproj)
     o["flow_skip"] = 1
-    painted(o)
-    rr = np.full((len(q), 4), MAT_ROUGH[SKIN], np.float32)
-    rr[:, 0] = np.where(inside > 0, 0.3, MAT_ROUGH[SKIN])  # a wet inner mouth
-    o.data.color_attributes["Rough"].data.foreach_set("color", np.repeat(rr[:, :1], 4, 1).ravel())
-    # pores on the head (high only)
-    for i in range(140):
-        a, b = random.uniform(-1.4, 1.4), random.uniform(-1.2, 1.2)
-        p = np.array((math.sin(a) * math.cos(b), math.sin(b), math.cos(a) * math.cos(b)))
-        if p[2] > 0.5 and abs(p[1] + 0.3) < 0.25:
-            continue
-        ball(random.uniform(0.006, 0.013), tuple(C + p * RAD * 1.0), AQUA, SKIN, seg=(6, 4), detail=True)
-    # eyes: big wet eyeballs in the sockets, with lids
-    for ex, ey in EYES:
-        p = np.array((ex, ey, math.sqrt(1 - ex * ex - ey * ey)))
-        ec = C + p * RAD * 0.84
-        fwd = p * RAD + np.array((0, 0, 0.55))
-        fwd = fwd / np.linalg.norm(fwd)
-        look = np.array((M["look"][0] * (1 if ex < 0 else 1), M["look"][1], 0))
-        fl = fwd + look
-        fl = fl / np.linalg.norm(fl)
-        er = 0.16
-        eb = rlib.uv_sphere("eye", R(*ec), er, (72, 52))
-        rlib.select_only(eb)
-        done(eb, (250, 250, 245), EYE, 0, 1, True, False, 0.0)
-        rlib.eye_paint(eb, R(*ec), R(*fl), (255, 170, 40), (150, 80, 20), pupil=(12, 10, 14), sclera=(252, 252, 246),
-                       iris_cos=0.72, pupil_cos=M["pupil"])
-        mat = np.full(len(eb.data.vertices) * 4, EYE / 8 + 0.0625, np.float32)
-        eb.data.color_attributes["Mat"].data.foreach_set("color", mat)
-        fb = Vector(R(*fwd))
-        for which, keep in (("up", M["up"]), ("low", M["low"])):
-            if keep is None:
-                continue
-            lid = rlib.lid_cap("lid", (0, 0, 0), er * 1.1, keep, (40, 24))
-            tilt = D(M["tilt"]) * (1 if ex < 0 else -1)
-            rot = Matrix.Rotation(tilt + (math.pi if which == "low" else 0), 4, fb)
-            lid.matrix_world = Matrix.Translation(Vector(R(*ec))) @ rot
-            painted(done(lid, (28, 160, 158), SKIN, 0, 1, True, False, 0.02))
-    return finish("AlienBlaster_Head_" + mood, 2600, uv_angle=50)
+    skin_r = 0.32 if mood == "Panic" else MAT_ROUGH[SKIN]  # panic = sweaty sheen
+    if mood == "Panic":  # sweat beads: little wet domes on the forehead and temples (normal + wet roughness)
+        for bx, by in ((-0.3, 0.62), (0.22, 0.7), (0.55, 0.42), (-0.6, 0.3), (0.66, 0.05), (-0.12, 0.8)):
+            db = np.hypot(x - bx, (y - by) * 0.8)
+            bead = g(db, 0.035)
+            newq2 = 1 + 0.025 * bead
+            co2 = rlib.verts_np(o)
+            cen = np.array(R(*HEADC))
+            rlib.set_verts(o, cen + (co2 - cen) * newq2[:, None])
+            wet = np.maximum(wet, bead)
+    rr = np.full(len(q), skin_r) * (1 - wet * front) + 0.06 * wet * front
+    o.data.color_attributes["Rough"].data.foreach_set("color", np.repeat(rr[:, None].astype(np.float32), 4, 1).ravel())
+    return finish("AlienBlaster_Head_" + mood, 3200, uv_angle=50)
 
 
 for mood in MOODS:
     head(mood)
 
-
-# ================================================================== small face pictures (parts look), 256 x 192
-def face_png(state):
-    Hh, Ww = 192, 256
-    img = np.zeros((Hh, Ww, 4), np.float32)
-    yy, xx = np.mgrid[0:Hh, 0:Ww].astype(np.float32)
-
-    def ell(cx, cy, rx, ry, rgb, mask=None):
-        m = ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1
-        if mask is not None:
-            m &= mask
-        img[m, :3] = np.array(rgb, np.float32) / 255
-        img[m, 3] = 1
-        return m
-
-    INK, LIDC = (20, 40, 45), (24, 150, 150)
-    M = MOODS[state]
-    for side, ex in ((-1, 72), (1, 184)):
-        rx, ry = (40, 46) if state == "Panic" else (36, 42)
-        ell(ex, 84, rx + 5, ry + 5, INK)
-        eye = ell(ex, 84, rx, ry, (252, 252, 246))
-        if state != "Blink":
-            px = ex + M["look"][0] * 60
-            ell(px, 90, 20, 22, (255, 170, 40), eye)
-            pr = 7 if state == "Panic" else 12
-            ell(px, 90, pr, pr, (12, 10, 14), eye)
-            ell(px - 7, 82, 6, 6, (255, 255, 255), eye)
-            ell(px + 6, 97, 3, 3, (255, 255, 255), eye)
-        up = M["up"]
-        cut = 84 - ry + (1 - up) * ry  # upper lid line (keep 1 = open)
-        tilt = math.tan(D(M["tilt"])) * (-side)
-        ell(ex, 84, rx + 5, ry + 5, LIDC, (yy < cut + (xx - ex) * tilt) & ~(((xx - ex) / (rx + 5)) ** 2 + ((yy - 84) / (ry + 5)) ** 2 > 1))
-        if M["low"] is not None:
-            lcut = 84 + ry - (1 - M["low"]) * ry
-            ell(ex, 84, rx + 5, ry + 5, LIDC, yy > lcut)
-        by = 30 + (0.52 - M["by"]) * 60
-        for k in range(14):  # a thick soft brow
-            t = (k - 6.5) / 6.5
-            cy = by + M["brow"] * 14 * (t * side) * -1
-            ell(ex + t * 26, cy, 6, 7, INK)
-    kind, rx, ry, my = M["mouth"]
-    if kind == "smile":
-        m = ((xx - 128) ** 2 + (yy - 138) ** 2 <= 36 ** 2) & ((xx - 128) ** 2 + (yy - 138) ** 2 >= 28 ** 2) & (yy > 150)
-        img[m] = (20 / 255, 40 / 255, 45 / 255, 1)
-    else:
-        W, Hm = rx * 190, max(ry, 0.12) * 120
-        ell(128, 160, W + 5, Hm + 5, INK)
-        ell(128, 160, W, Hm, (110, 25, 45))
-        ell(128, 160 + Hm * 0.55, W * 0.65, Hm * 0.5, (240, 100, 130))
-        if state == "Mad":
-            ell(128, 160 - Hm * 0.75, W * 0.8, Hm * 0.32, (235, 110, 140))
-            for k in range(-3, 4):
-                ell(128 + k * W * 0.22, 160 - Hm * 0.5, W * 0.09, Hm * 0.22, (250, 250, 240))
-    if state == "Panic":
-        ell(16, 60, 9, 14, (120, 210, 255))
-        ell(240, 96, 9, 14, (120, 210, 255))
-    rlib.save_np(img[::-1].copy(), os.path.join(OUT, "AlienBlaster_Face_%s.png" % state), None, "sRGB")
-
-
-for st in MOODS:
-    face_png(st)
 
 with open(os.path.join(OUT, "guns2.json"), "w") as f:
     json.dump(INFO, f, indent=1)
@@ -810,6 +803,6 @@ if PREVIEW or FACE_PREVIEW:
     if FACE_PREVIEW:
         F = []
         for mood in MOODS:
-            F.append(render_panel(tmp, ["AlienBlaster", "AlienBlaster_Head_" + mood], R(0, 0.95, 0.2), (0.12, 1.0, 0.12), 2.6, 60, 600, 450))
+            F.append(render_panel(tmp, ["AlienBlaster", "AlienBlaster_Head_" + mood], R(0, 1.08, 0.14), (0.1, 1.0, 0.08), 2.7, 60, 600, 450))
         F.append(render_panel(tmp, full, R(0, 0.7, -0.5), (0.8, 0.5, 0.5), 4.2, 50, 600, 450))
         grid(F, 3, FACE_PREVIEW)
