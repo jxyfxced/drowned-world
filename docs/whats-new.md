@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** The cooking pot is now a real iron pot over a little log fire that glows, bubbles and steams while it cooks. Build a Food Table (Raft tab, 4 planks + 1 scrap) next to it and the stew bowls get set down on the table in a neat row instead of on the floor.
 - **Done (simple words):** Guns now kick back a little in your hand and settle, and the Blorp Blaster fires a bright ray beam with a glow flash. The Blorp Blaster's new colours (teal skin, brown eyes, pearly shell, orange glow like your picture) are ready to see in the picture; they go in the game once you say upload.
 - **Done (simple words):** Your tools and gear now look real: steel that shines, wood grain, worn paint, tape and woven fabric on all 14 things you hold or wear (knife, spear, crowbar, boat hook, machete, Sal's wrench, axe, rod, net, harpoon, nail gun, sack, life jacket, barnacle armor). The axe, net and nail gun get a real model for the first time.
 - **Done (simple words):** Nights feel scary again: you still see your raft and enemies close by, but the far dark closes in, with strange far-off sounds and lightning on the horizon. Underwater you can now see blurry shapes of the raft and sky above.

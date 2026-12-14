@@ -783,7 +783,7 @@ local Config = {
 	PREP_BENCH = {
 		Reach = 18, -- studs (flat) from the pot to the table's middle: the next floor over, also corner to corner
 		Height = 2.9, -- studs from the floor to the table top
-		Length = 9, -- along the table (fits one 12-stud floor); the +X end holds the cutting board
+		Length = 11, -- along the table (fits one 12-stud floor); the +X end holds the cutting board. 4 bowls (2.04 wide) need >= 10.2
 		Depth = 2.6,
 		Spots = 4, -- bowls in a row on the top (POT_BOWLS_MAX)
 		SpotClear = 1.2, -- studs: a bowl already this close to a spot keeps it taken
