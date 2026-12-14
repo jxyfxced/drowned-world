@@ -186,7 +186,7 @@ Later on 2026-12-14 (all on dev, build-checked only, nothing play-tested by AI; 
 </details>
 
 ### Standing rules (boss, 2026-12-14)
-- **No unneeded windows or apps.** Close everything you or a builder opened (test Studio windows, headless/extra Edge or Chrome, screenshot helpers, extra terminals, idle Blender, stray servers) as soon as its job is done. Keep open only: the Overmind window (right screen), the dashboard + Overmind servers, Rojo, and what an active job needs right now (one Blender job at a time). Never close the boss's own apps or his Studio window. The project is just the boss and A-AI now.
+- **No unneeded windows or apps.** Close everything you or a builder opened (test Studio windows, headless/extra Edge or Chrome, screenshot helpers, extra terminals, idle Blender, stray servers) as soon as its job is done. Keep open only: the Overmind window and the dashboard window (right screen), the dashboard + Overmind servers, Rojo, and what an active job needs right now (one Blender job at a time). Never close the boss's own apps or his Studio window. The project is just the boss and A-AI now.
 - **High quality pictures.** Pages render at full native resolution (canvas x devicePixelRatio, crisp lines, no blur smear). Screenshots are sent at full resolution, never scaled down.
 
 ### While you slept (2026-12-14, from ~10:35 UTC)
