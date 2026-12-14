@@ -176,14 +176,14 @@ local function draw(f: Face, mood: string, now: number, heat: number)
 	f.root.Size = UDim2.fromScale(sx, sy)
 	for i, e in f.eyes do
 		local side = if i == 1 then -1 else 1
-		local lid: number, pupilSize: number, browY: number, browTilt: number, look: Vector2 = 0.1, 0.45, 0.12, 0, Vector2.zero
+		local lid: number, pupilSize: number, browY: number, browTilt: number, look: Vector2 = 0.1, 0.45, 0.2, 0, Vector2.zero
 		if mood == "Mad" then
-			lid, pupilSize, browY, browTilt, look = 0.35, 0.5, 0.2, 25 * side, Vector2.new(math.sin(now * 23 + i) * 0.05, math.cos(now * 19) * 0.04)
+			lid, pupilSize, browY, browTilt, look = 0.35, 0.5, 0.26, 25 * side, Vector2.new(math.sin(now * 23 + i) * 0.05, math.cos(now * 19) * 0.04)
 		elseif mood == "Panic" then
-			lid, pupilSize, browY, browTilt, look = 0, 0.22, 0.06, -20 * side, Vector2.new(wobble, wobble)
+			lid, pupilSize, browY, browTilt, look = 0, 0.22, 0.14, -20 * side, Vector2.new(wobble, wobble)
 		else
 			lid = if blink then 1 elseif yawn then 0.65 else 0.1
-			pupilSize, browY, browTilt, look = 0.45, 0.12, 0, f.look
+			pupilSize, browY, browTilt, look = 0.45, 0.2, 0, f.look
 		end
 		e.lid.Size = UDim2.fromScale(1, lid)
 		e.pupil.Size = UDim2.fromScale(pupilSize, pupilSize)
