@@ -80,22 +80,29 @@ function speak(s){$('#say').textContent=s;if(!('speechSynthesis'in window)){setM
 // Fallback lines only when the real path is down. No AI here.
 function reply(q){return 'I could not reach Claude just now.'}
 const QUICK=[['usage',/usage|percent|limit/],['status',/status|working|who.*(busy|working)|builders?/],['left',/what'?s left|to ?do|left/],['guns',/guns?|blaster/],['stop',/^(stop|pause|hold)\b/]];
-async function ask(q){if(!q)return;const ql=q.toLowerCase();
+async function ask(q){if(!q)return;const ql=q.toLowerCase();if(/catch (me )?up|what did i miss|report/.test(ql)){catchUp(true);return}
  for(const[k,re]of QUICK)if(re.test(ql)){try{const a=await fetch('/quick?k='+k).then(r=>r.json());if(a.text){$('#say').textContent='“'+q+'”';speak(a.text);return}}catch(e){}}
  $('#say').textContent='“'+q+'”';setMood('think');
  try{const r=await fetch('/ask',{method:'POST',body:JSON.stringify({text:q})}).then(r=>r.json());const end=Date.now()+240000;
   while(Date.now()<end){await new Promise(z=>setTimeout(z,2500));setMood('think');const a=await fetch('/reply?id='+r.id).then(r=>r.json());if(a.text){setMood('happy',600);speak(a.text);return}}
   setMood('sad',3000);speak('No answer yet. Claude may be busy or out of usage.')}catch(e){speak(reply(q))}}
+
+// Catch-up: when the boss comes back (first voice after 2+ hours of quiet, or "Overmind" alone), speak catchup.json once. Local only.
+let heardSince=0;
+async function catchUp(force){try{const c=await fetch('/catchup.json?'+Date.now()).then(r=>r.json());
+ if(!c.text||(!force&&localStorage.caughtUp===c.id))return false;localStorage.caughtUp=c.id;speak(c.text);return true}catch(e){return false}}
+setInterval(()=>{const now=Date.now(),last=+(localStorage.lastVoice||0);
+ if(micLv>.22){heardSince+=250;if(heardSince>600){if(now-last>2*3600e3&&!talking)catchUp(false);localStorage.lastVoice=now;heardSince=0}}else heardSince=0},250);
 $('#txt').onkeydown=e=>{if(e.key==='Enter'){ask(e.target.value.trim());e.target.value=''}};
 // Hands-free: the mic is always on; the button only mutes. Speech is passed on only if it starts with the wake word
 // ("Overmind" / "hey Overmind" / "Claude") or comes within 10 s of my last reply. Everything else is ignored here, free.
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;var muted=false;let rec=null,followUntil=0,talking=false;
 const WAKE=/^(hey |ok |okay |yo )?(overmind|over mind|claude|clyde|cloud)\b[ ,.!?]*/i;
-function state(s){$('#keys').textContent=(s==='muted'?'MUTED — tap ◉ to unmute':s==='follow'?'I\'m listening — go ahead':'Say "Overmind…" to talk · instant: usage · status · what\'s left · guns · stop')+'';$('#mic').classList.toggle('on',s!=='muted');$('#mic').textContent=s==='muted'?'✕':'◉'}
+function state(s){$('#keys').textContent=(s==='muted'?'MUTED — tap ◉ to unmute':s==='follow'?'I\'m listening — go ahead':'Say "Overmind…" to talk · instant: catch me up · usage · status · what\'s left · guns · stop')+'';$('#mic').classList.toggle('on',s!=='muted');$('#mic').textContent=s==='muted'?'✕':'◉'}
 function startRec(){if(!SR||muted||rec)return;rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=false;
  rec.onresult=e=>{if(talking)return;const r=e.results[e.results.length-1];if(!r.isFinal)return;let q=r[0].transcript.trim();
   if(r[0].confidence&&r[0].confidence<.45)return;if(q.split(/\s+/).length<2&&!WAKE.test(q))return;
-  if(WAKE.test(q)){q=q.replace(WAKE,'').trim();if(!q){setMood('listen');followUntil=Date.now()+10000;state('follow');return}}
+  if(WAKE.test(q)){q=q.replace(WAKE,'').trim();if(!q){catchUp(false).then(d=>{if(!d){setMood('listen');followUntil=Date.now()+10000;state('follow')}});return}}
   else if(Date.now()>followUntil)return; // not for me: ignored, costs nothing
   followUntil=0;state('on');ask(q)};
  rec.onend=()=>{rec=null;setTimeout(startRec,300)};rec.onerror=()=>{};try{micTrack?rec.start(micTrack):rec.start()}catch(e){try{rec.start()}catch(e2){rec=null}}}
