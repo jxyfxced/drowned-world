@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** Nights feel scary again: you still see your raft and enemies close by, but the far dark closes in, with strange far-off sounds and lightning on the horizon. Underwater you can now see blurry shapes of the raft and sky above.
 - **Done (simple words):** There is a sporting-goods store in town now (Sunny Bay Outdoors, on the highway past the gas station) with a gun counter: buy a Pistol (50 coins, quick shots), a Shotgun (110, a big blast up close) or a Rifle (180, hits hardest and far; hold right mouse or tap 🎯 to look through the scope). They use Scrap like the other shooters. And at every crashed saucer there is a glowing pod with the Blorp Blaster inside: a goofy living alien gun whose neck is the handle and whose big face looks back at you. It blinks, looks around and yawns, scrunches up and yells when you shoot (its glowing back vents flash), and panics, sweats and steams when it gets too hot (no Scrap needed, just let it cool).
 - **Done (simple words):** Nights are brighter blue moonlight now, so you can see the sea, your raft and monsters on a phone. Cutscenes at night get extra light so you can see what happens.
 - **Done (simple words):** The boat boost and the underwater swim boost now show a round glowing ring that fills up when it is ready and empties while you zoom.

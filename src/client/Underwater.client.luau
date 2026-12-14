@@ -81,7 +81,9 @@ local function setUnder(on: boolean)
 	-- 2026-12-13 (phone "glitching" at the water line): the folder stays in the world; only its looks switch, so a
 	-- camera bobbing through the surface no longer adds and removes parts every frame
 	specks.Enabled = on
+	Lighting:SetAttribute("CamUnderwater", on) -- Look.client thins the air while this is set
 	if not on then
+		workspace.Terrain.WaterTransparency = Config.LOOK_WATER_TRANSPARENCY
 		for _, sh in shafts do
 			sh.part.Transparency = 1
 		end
@@ -110,7 +112,10 @@ RunService.RenderStepped:Connect(function()
 	grade.TintColor = if night then U.NightTint else U.Tint
 	grade.Brightness = if night then U.NightBrightness else U.DayBrightness
 	grade.Saturation = U.Saturation
-	grade.Contrast = U.Contrast
+	local wob = math.sin(t * U.RippleHz * 6.283) * U.Ripple
+	grade.Brightness += wob
+	grade.Contrast = U.Contrast + wob
+	workspace.Terrain.WaterTransparency = if night then U.NightWaterTransparency else U.WaterTransparency
 	anchor.Position = cam
 	-- Shafts hang from the surface around you; by night they fade out (no sun).
 	for _, sh in shafts do

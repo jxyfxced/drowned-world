@@ -187,6 +187,9 @@ local function apply()
 		atmosphere.Density = lerp(lerp(a.Density, b.Density, f), FOG.Density, fogK)
 		atmosphere.Haze = lerp(lerp(a.Haze, b.Haze, f), FOG.Haze, fogK)
 		atmosphere.Color = atmosphere.Color:Lerp(FOG.Color, fogK)
+		if Lighting:GetAttribute("CamUnderwater") == true then -- Underwater.client: see shapes above the surface
+			atmosphere.Density *= Config.UNDERWATER.AirDensityK
+		end
 	end
 	lookGrade.TintColor = a.Tint:Lerp(b.Tint, f)
 	lookGrade.Saturation = lerp(a.Sat, b.Sat, f)
@@ -300,3 +303,57 @@ if Config.LOOK_TERRAIN_WATER then
 	-- The water itself is real terrain from the server now (SeaService: swimmable everywhere); only its look is set here.
 end
 readTier()
+
+-- Night fear cues (Config.NIGHT_MOOD, 2026-12-14 "scary night feel"): night only, local only, cheap.
+-- A quiet far-off sound in a random direction every 25-60 s; a distant lightning flicker every 60-120 s (not in LiteMode).
+do
+	local M = Config.NIGHT_MOOD
+	local rng = Random.new()
+	local nextSound = os.clock() + rng:NextNumber(M.SoundEvery[1], M.SoundEvery[2])
+	local nextFlash = os.clock() + rng:NextNumber(M.FlashEvery[1], M.FlashEvery[2])
+	local function flash()
+		local base = Lighting.ExposureCompensation
+		for i = 1, if rng:NextNumber() < M.FlashTwice then 2 else 1 do
+			Lighting.ExposureCompensation = base + M.FlashExposure
+			Lighting.Brightness += M.FlashBrightness
+			task.wait(M.FlashSeconds)
+			apply() -- back to the normal look
+			task.wait(0.08)
+		end
+	end
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local now = os.clock()
+			if lastNight < 0.9 or player:GetAttribute("InCutscene") ~= nil then
+				nextSound = math.max(nextSound, now + M.SoundEvery[1])
+				nextFlash = math.max(nextFlash, now + M.FlashEvery[1])
+				continue
+			end
+			local cam = workspace.CurrentCamera
+			if now >= nextSound and cam then
+				nextSound = now + rng:NextNumber(M.SoundEvery[1], M.SoundEvery[2])
+				local a = rng:NextNumber(0, math.pi * 2)
+				local p = Instance.new("Part")
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency = true, false, false, false, 1
+				p.Size = Vector3.new(0.2, 0.2, 0.2)
+				p.Position = cam.CFrame.Position + Vector3.new(math.cos(a) * M.Far, 0, math.sin(a) * M.Far)
+				local s = Instance.new("Sound")
+				s.SoundId = M.Sounds[rng:NextInteger(1, #M.Sounds)]
+				s.Volume = M.Volume
+				s.RollOffMinDistance, s.RollOffMaxDistance = M.RollOff[1], M.RollOff[2]
+				s.PlaybackSpeed = rng:NextNumber(0.7, 0.9) -- lower and stranger
+				s.Parent = p
+				p.Parent = workspace
+				s:Play()
+				task.delay(12, function() p:Destroy() end)
+			end
+			if now >= nextFlash then
+				nextFlash = now + rng:NextNumber(M.FlashEvery[1], M.FlashEvery[2])
+				if workspace:GetAttribute("LiteMode") ~= true then
+					task.spawn(flash)
+				end
+			end
+		end
+	end)
+end
