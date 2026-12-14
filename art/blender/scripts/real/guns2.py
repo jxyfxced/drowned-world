@@ -353,8 +353,8 @@ for i in range(12):                                                             
 finish("ScopedRifle", 4000)
 
 # ================================================================== Blorp Blaster body (no head)
-AQUA = (38, 200, 196)
-AQUA_DK = (24, 150, 150)
+AQUA = (124, 184, 174)     # v6: sampled from the reference sheet (skin median)
+AQUA_DK = (95, 155, 150)
 CREAM = (255, 236, 196)
 VENT = (150, 255, 100)
 ORANGE = (255, 150, 60)
@@ -477,7 +477,7 @@ for x in (-1, 1):  # antennae as on the sheet: up from the dome, curling out and
                [0.07, 0.045, 0.035, 0.03], AQUA, SKIN, sides=12, subsurf=1)
     painted(ant)
     sss(ant, 1.5, 1.9, amount=0.22)
-    ball(0.075, (x * 0.55, 1.72, 0.08), (255, 200, 120), SKIN, scale=(1, 1.25, 1), seg=(18, 12), rough=0.25)  # bulbs
+    ball(0.075, (x * 0.55, 1.72, 0.08), (250, 190, 135), SKIN, scale=(1, 1.25, 1), seg=(24, 16), rough=0.25)  # bulbs
     painted(tube([(x * 0.3, 0.48, -0.36), (x * 0.4, 0.34, -0.5), (x * 0.33, 0.24, -0.66)], [0.075, 0.06, 0.045], AQUA_DK, SKIN, sides=12, subsurf=1))
 for k in range(4):                                                                                # grip finger ridges (high)
     ball(0.05, (0, 0.2 - k * 0.16, -0.12 + k * 0.045), AQUA_DK, SKIN, scale=(1.6, 0.5, 0.5), seg=(14, 8), detail=True)
@@ -576,12 +576,13 @@ def head(mood):
         disp += 0.025 * g(y - (M["ey"] + 0.36), 0.1) * g(ax - 0.4, 0.3)
     disp += 0.04 * g(y - (M["ey"] + 0.27), 0.06) * g(ax - 0.42, 0.22)          # brow ridge over the sockets
     # nose nub + nostrils
-    disp += 0.07 * g(np.hypot(x, (y + 0.29) * 1.3), 0.1)
+    disp += 0.13 * g(np.hypot(x, (y + 0.27) * 1.2), 0.11)                    # nose bump
+    disp += 0.05 * g(np.hypot(x, y + 0.92), 0.25)                                # chin
     for s in (-1, 1):
         disp -= 0.07 * g(np.hypot(x - s * 0.05, y + 0.33), 0.022)                # nostrils: real holes
     # cheeks
     for s in (-1, 1):
-        disp += 0.06 * g(np.hypot(x - s * 0.42, y + 0.32), 0.22)
+        disp += 0.1 * g(np.hypot(x - s * 0.42, y + 0.32), 0.22)
     # mouth
     kind, rx, ry, my = M["mouth"]
     wet = eye_mask * (1.0 if M["open"] else 0.0)
@@ -613,9 +614,9 @@ def head(mood):
     done(o, AQUA, SKIN, 0, 1, True, False, 0.0)
     # colour from materials (no picture): teal skin, mottling, freckles, cavity darkening from the real shape,
     # bluish lids, pink blush (red flush on Panic), warm SSS lips, pink inner mouth
-    col = np.tile(np.array((100, 196, 186), np.float64) / 255, (len(q), 1))
-    col *= (1 + 0.08 * rlib.noise3(rob, 6.0))[:, None]
-    col = rlib.mix(col, np.array((70, 160, 165)) / 255, 0.3 * rlib.smooth(0.3, 0.9, y))
+    col = np.tile(np.array(AQUA, np.float64) / 255, (len(q), 1))
+    col *= (1 + 0.04 * rlib.noise3(rob, 6.0))[:, None]
+    col = rlib.mix(col, np.array((110, 172, 165)) / 255, 0.12 * rlib.smooth(0.3, 0.9, y))
     fr = rlib.smooth(0.5, 0.65, rlib.noise3(rob, 45.0))
     zone = np.clip(g(np.hypot(ax - 0.42, y + 0.28), 0.22) + rlib.smooth(0.55, 0.85, y), 0, 1)
     col = rlib.mix(col, np.array((60, 135, 140)) / 255, 0.55 * fr * zone)
@@ -623,10 +624,10 @@ def head(mood):
         dd = np.hypot(x - ex, y - ey)
         col = rlib.mix(col, np.array((125, 175, 195)) / 255, 0.15 * g(dd - M["er"] * 1.2, 0.1) * front)  # lid tone (colour)
     for sx in (-1, 1):
-        col = rlib.mix(col, np.array((245, 140, 150)) / 255, (0.45 if mood == "Panic" else 0.22) * g(np.hypot(x - sx * 0.42, y + 0.3), 0.17) * front)
+        col = rlib.mix(col, np.array((215, 150, 150)) / 255, (0.6 if mood == "Panic" else 0.3) * g(np.hypot(x - sx * 0.42, y + 0.3), 0.17) * front)
     col = rlib.mix(col, col * np.array((1.2, 0.72, 0.68)), 0.35 * lips * front)
     if kind != "smile":
-        col = rlib.mix(col, np.array((190, 70, 95)) / 255, rlib.smooth(1.0, 0.85, e) * front)
+        col = rlib.mix(col, np.array((105, 56, 56)) / 255, rlib.smooth(1.0, 0.85, e) * front)
     cc = np.ones((len(q), 4), np.float32)
     cc[:, :3] = np.clip(col, 0, 1)
     o.data.color_attributes["Col"].data.foreach_set("color", cc.ravel())
@@ -660,9 +661,9 @@ def head(mood):
             for xi in np.linspace(-0.62, 0.62, n) * rx:
                 yu = my + sgn * ry * 0.72 * math.sqrt(max(0.0, 1 - (xi / rx) ** 2))
                 big = mood == "Mad" and abs(xi) > 0.5 * rx
-                ball(0.034 if big else 0.026, surf(xi, yu, 0.07), (250, 246, 232), SKIN, scale=(1, 1.35, 0.8),
+                ball(0.034 if big else 0.026, surf(xi, yu, 0.07), (222, 215, 205), SKIN, scale=(1, 1.35, 0.8),
                      seg=(14, 10), rough=0.2)
-        ball(rx * RAD[0] * 0.62, surf(0, my - ry * 0.35, 0.25), (235, 105, 125), SKIN, scale=(1, 0.38, 0.9),
+        ball(rx * RAD[0] * 0.62, surf(0, my - ry * 0.35, 0.25), (187, 114, 110), SKIN, scale=(1, 0.38, 0.9),
              seg=(28, 16), rough=0.2)
     if mood == "Panic":  # sweat beads: little wet domes on the forehead and temples (normal + wet roughness)
         for bx, by in ((-0.3, 0.62), (0.22, 0.7), (0.55, 0.42), (-0.6, 0.3), (0.66, 0.05), (-0.12, 0.8)):
@@ -675,7 +676,7 @@ def head(mood):
             wet = np.maximum(wet, bead)
     rr = np.full(len(q), skin_r) * (1 - wet * front) + 0.06 * wet * front
     o.data.color_attributes["Rough"].data.foreach_set("color", np.repeat(rr[:, None].astype(np.float32), 4, 1).ravel())
-    return finish("AlienBlaster_Head_" + mood, 3200, uv_angle=50)
+    return finish("AlienBlaster_Head_" + mood, 7000, uv_angle=50)
 
 
 EYE_AT = {}
@@ -701,10 +702,10 @@ def cap(r, cos_a, rgb, mat, rough):
 # The eyeball: sclera ball + raised iris cap + pupil cap + a clear cornea bulge, origin = its centre, looking +Z.
 # One mesh for every mood; the game scales it to guns2.json eye_at radius and turns it (aim, look-around).
 ER = 0.1
-ball(ER, (0, 0, 0), (250, 250, 245), EYE, seg=(48, 32), rough=0.08)
-cap(ER * 1.012, 0.72, (40, 160, 160), EYE, 0.1)         # iris
-cap(ER * 1.02, 0.9, (8, 10, 14), EYE, 0.05)             # pupil
-finish("AlienBlaster_Eye", 1400)
+ball(ER, (0, 0, 0), (220, 224, 221), EYE, seg=(64, 48), rough=0.03)
+cap(ER * 1.035, 0.72, (50, 96, 96), EYE, 0.03)          # iris: a domed lens standing proud of the white (cornea bulge)
+cap(ER * 1.04, 0.9, (8, 10, 14), EYE, 0.02)             # pupil
+finish("AlienBlaster_Eye", 2400)
 for mood, eyes in EYE_AT.items():  # preview copies of the eye in each open-eyed head
     for i, (at, rad) in enumerate(eyes):
         e = OBJS["AlienBlaster_Eye"].copy()
@@ -784,8 +785,7 @@ def studio():
         except TypeError:
             pass
     try:
-        sc.view_settings.view_transform = "AgX"
-        sc.view_settings.look = "AgX - Medium High Contrast"
+        sc.view_settings.view_transform = "Standard"  # true colours to compare with the reference
     except Exception:
         pass
     compositor_ok = False
@@ -896,3 +896,15 @@ if PREVIEW or FACE_PREVIEW:
             F.append(render_panel(tmp, show(mood), R(0, 1.08, 0.1), (0.55, 1.0, 0.1), 2.8, 50, 1920, 1080))
             LIGHTS[0].location = key_at
         grid(F, 2, FACE_PREVIEW)
+        # Roblox-like light: neutral sky + one sun at ~45 degrees, no studio lamps
+        for l in LIGHTS:
+            l.hide_render = True
+        bg.inputs[0].default_value = (0.62, 0.7, 0.82, 1)
+        bg.inputs[1].default_value = 0.9
+        sd = bpy.data.lights.new("RSun", "SUN")
+        sd.energy = 3.0
+        sun = bpy.data.objects.new("RSun", sd)
+        sun.rotation_euler = (math.radians(45), 0, math.radians(30))
+        bpy.context.scene.collection.objects.link(sun)
+        rb = render_panel(tmp, show("Idle"), R(0, 0.9, -0.3), (0.7, 0.9, 0.45), 3.6, 50, 1920, 1080)
+        grid([rb], 1, FACE_PREVIEW.replace("guns2-face", "guns2-roblox"))
