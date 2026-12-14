@@ -107,14 +107,14 @@ loadMesh = function(def: any): MeshPart?
 	end
 	if typeof(def.Texture) == "string" then
 		mp.TextureID = def.Texture
-		if typeof(def.NormalMap) == "string" then -- guns2: baked colour + normal (a/guns-2)
-			local sa = Instance.new("SurfaceAppearance")
-			sa.ColorMap = def.Texture
-			sa.NormalMap = def.NormalMap
-			if typeof(def.RoughMap) == "string" then
-				sa.RoughnessMap = def.RoughMap -- the Blorp Blaster's glossy vinyl skin
+		if typeof(def.NormalMap) == "string" then -- guns2: baked colour + normal + roughness (a/guns-2)
+			-- Scripts may not set SurfaceAppearance maps at runtime: clone the Rojo-built Shared.Looks.GunTex<colourId>
+			-- (python tools/gunlooks-wire.py). Missing = the plain TextureID look.
+			local looks = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):FindFirstChild("Looks")
+			local sa = looks and looks:FindFirstChild("GunTex" .. (string.match(def.Texture, "%d+$") or ""))
+			if sa and sa:IsA("SurfaceAppearance") then
+				sa:Clone().Parent = mp
 			end
-			sa.Parent = mp
 		end
 	end
 	return mp
