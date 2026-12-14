@@ -156,6 +156,27 @@ def builders():
             "last": seen or 0, "action": w.get("action", ""), "report": "", "trail": [],
             "id": "api-" + str(w.get("key", "")),
         })
+    # every Claude session itself (desktop chat, terminal, API runner runs): busy if its log changed in the last 3 min
+    import re as _re
+    for jl in glob.glob(os.path.join(PROJ, "*.jsonl")):
+        try:
+            mt = os.path.getmtime(jl)
+        except OSError:
+            continue
+        if now - mt > 180:
+            continue
+        sid = os.path.basename(jl)[:8]
+        act = ""
+        try:
+            with open(jl, "rb") as f:
+                f.seek(max(0, os.path.getsize(jl) - 40000))
+                tail = f.read().decode("utf-8", "replace")
+            m = _re.findall(r'"type":"tool_use","id":"[^"]+","name":"([^"]+)"', tail)
+            act = ("using " + m[-1]) if m else "thinking"
+        except Exception:
+            pass
+        out.append({"name": "Claude session " + sid, "job": "main session (the hive)", "status": "working", "steps": 0, "errors": 0,
+                    "mins": 0, "idle": round((now - mt) / 60), "last": mt, "action": act, "report": "", "trail": [], "id": "sess-" + sid})
     out.sort(key=lambda b: (b["status"] not in ("working", "stuck"), -b["last"]))
     return out
 
