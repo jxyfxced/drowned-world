@@ -400,21 +400,31 @@ local function onPlayerAdded(player: Player)
 	noticeEvent:FireClient(player, "Loaded", isNew)
 end
 
+-- Left a run alone (the server closes with you): keep a snapshot for a quick comeback (ResumeService).
+-- Main.server connects this to PlayerRemoving AFTER every service started: Roblox runs the newest connection first,
+-- so it reads the raft, items and meters before RaftService / CrewService / InventoryService clear them (before,
+-- SaveService's own early handler ran last, found no raft and the "Your raft is waiting!" card never showed;
+-- boss 2026-12-14).
+function SaveService.TakeResume(player: Player)
+	local entry = profiles[player]
+	local Resume = service("ResumeService")
+	if not entry or not Resume then
+		return
+	end
+	local ok, snap = pcall(Resume.Snapshot, player)
+	if ok and snap then
+		entry.Data.Resume = snap
+	elseif not ok then
+		warn("[SaveService] resume snapshot failed:", snap)
+	end
+end
+
 local function onPlayerRemoving(player: Player)
 	local entry = profiles[player]
 	if not entry then
 		return
 	end
-	-- Left a run alone (the server closes with you): keep a snapshot for a quick comeback (ResumeService).
-	local Resume = service("ResumeService")
-	if Resume then
-		local ok, snap = pcall(Resume.Snapshot, player)
-		if ok and snap then
-			entry.Data.Resume = snap
-		elseif not ok then
-			warn("[SaveService] resume snapshot failed:", snap)
-		end
-	end
+	-- (the run snapshot for a quick comeback was taken already: SaveService.TakeResume, see below)
 	collect(player, entry)
 	profiles[player] = nil
 	winChoice[player] = nil

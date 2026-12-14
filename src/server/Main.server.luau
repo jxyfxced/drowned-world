@@ -120,5 +120,10 @@ end
 for _, name in ORDER do
 	task.spawn(loaded[name].Start)
 end
+-- The run snapshot for "Your raft is waiting!" (SaveService.TakeResume) must read the raft before the services clear it
+-- as you leave. Roblox runs the newest PlayerRemoving connection first, so connect it after every Start has run.
+task.delay(3, function() -- (some Starts wait a moment before they connect theirs)
+	game:GetService("Players").PlayerRemoving:Connect(loaded.SaveService.TakeResume)
+end)
 
 print("[100 Days in Sunny Bay] server started")
