@@ -136,6 +136,26 @@ def builders():
             "last": last or 0, "action": last_action, "report": report, "trail": trail,
             "id": os.path.basename(meta_path).split(".")[0],
         })
+    # workers from run-agent.py (API runner) and the helpers it starts: tools/dashboard/workers.json
+    try:
+        wj = json.load(open(os.path.join(os.path.dirname(__file__), "workers.json"), encoding="utf-8"))
+    except Exception:
+        wj = {}
+    now = time.time()
+    for w in wj.get("workers", []):
+        st, seen = iso(w.get("started")), iso(w.get("seen"))
+        status = w.get("status", "working")
+        if status == "working" and seen and now - seen > STUCK_MIN * 60:
+            status = "stuck"
+        cost = w.get("cost")
+        out.append({
+            "name": w.get("name", "?"), "job": (w.get("job") or "") + (f" · ${cost:.2f}" if cost else ""),
+            "status": status, "steps": 0, "errors": 0,
+            "mins": round(((seen or now) - (st or now)) / 60) if st else 0,
+            "idle": round((now - seen) / 60) if seen else None,
+            "last": seen or 0, "action": w.get("action", ""), "report": "", "trail": [],
+            "id": "api-" + str(w.get("key", "")),
+        })
     out.sort(key=lambda b: (b["status"] not in ("working", "stuck"), -b["last"]))
     return out
 
