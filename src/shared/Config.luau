@@ -1736,7 +1736,8 @@ local Config = {
 				Weak = 103028865524716, Death = 124946262708901 } },
 		-- Saucer v2 (a/blender-2, boss: "the UFOs look very bad"): drawn by SaucerLook.client over saucers and the
 		-- mothership, not JointRig (Rig = {}). Old v1 Blender saucer: Model 115232574083938, Texture 97223218313660.
-		Saucer = { Model = 86607391287414, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" } }, -- realism-7 v3: + Leg1..3 landing legs (v2 was 97964189033817)
+		Saucer = { Model = 112700029461518, Texture = 89825566715034, Rig = {}, Glow = { "Light", "Beacon" }, Surface = "Saucer",
+			NoSurface = { "Light", "Beacon", "Dome" } }, -- toy-look step 5 (surfpbr.py): same pieces re-UV'd, riveted hull plating PBR (Looks/Saucer); lights/beacon/dome keep the swatch Texture. realism-7 v3 was 86607391287414 (v2 97964189033817)
 		-- Iguana (a/blender-2, boss: "lizards look like they have no limbs"): drawn by IguanaSkin.client.
 		Diamond = { Model = 103922929427397, Texture = 117878906750065, Rig = {}, Surface = "Diamond" }, -- a/daily-diamonds: art/blender/scripts/real/diamond.py; spins over the daily chest (DailyChest.client)
 		MimicChest = { Model = 127386236406335, Texture = 133960954791967, Rig = {}, Surface = "MimicChest" }, -- realism-1: art/blender/scripts/real/mimic.py; pieces posed by Mutations.client (MIMIC_LIFE.Blender)

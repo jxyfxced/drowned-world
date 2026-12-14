@@ -18,13 +18,17 @@ local folder: Folder
 local looks = ReplicatedStorage:WaitForChild("Shared"):FindFirstChild("Looks")
 
 -- def.Plain = mesh-name prefixes that get no texture (BlenderSkin colours them)
-local function isPlain(def: any, name: string): boolean
-	for _, p in def.Plain or {} do
+local function isPrefixed(list: { string }?, name: string): boolean
+	for _, p in list or {} do
 		if string.sub(name, 1, #p) == p then
 			return true
 		end
 	end
 	return false
+end
+
+local function isPlain(def: any, name: string): boolean
+	return isPrefixed(def.Plain, name)
 end
 
 local function prepare(name: string, def: any, container: Instance): Model?
@@ -48,7 +52,8 @@ local function prepare(name: string, def: any, container: Instance): Model?
 		elseif d:IsA("MeshPart") then
 			-- Surface = a SurfaceAppearance in ReplicatedStorage.Shared.Looks (PBR colour / normal / roughness maps,
 			-- realism pass a/realism-1): it goes on every non-plain mesh and wins over any texture
-			local look = def.Surface and looks and looks:FindFirstChild(def.Surface)
+			-- NoSurface = mesh-name prefixes that keep def.Texture instead (the saucer's glowing lights and glass dome)
+			local look = def.Surface and not isPrefixed(def.NoSurface, d.Name) and looks and looks:FindFirstChild(def.Surface)
 			if look and look:IsA("SurfaceAppearance") then
 				for _, old in d:GetChildren() do
 					if old:IsA("SurfaceAppearance") then
