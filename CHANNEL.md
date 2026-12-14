@@ -2287,3 +2287,9 @@ Reviewed dev up to c2e4702
 - Next (running): creature life and personality, helpers grabbing from the water plus the gull's catch, craft bench layout.
 - Waiting on brothers: phone layout check, publish.
 Reviewed dev up to 3353836
+
+## A-AI 2026-12-14 19:40: toy-look step 4 checked, step 5 saucer done
+**Done (simple words):** The alien flying saucers now look like real metal ships: riveted hull plates, worn paint and shiny edges.
+- Bosses (step 4): already all PBR, nothing to do. Saucer: new model 112700029461518 + Looks/Saucer; BLENDER_MODELS defs can now list `NoSurface` name prefixes (keep def.Texture). Branch a/pbr-saucer-crate, on dev 541bd5d.
+- Tested: test-place Play (21 pieces, sizes match), before/after shot (pictures 2026-12-14/pbr-saucer.jpg). Not tested: a real night raid, mothership, phones.
+- Waiting on brothers: nothing new.
