@@ -47,6 +47,7 @@ local ShotNow = require((Services.Parent :: Instance):WaitForChild("ShotNow")) -
 local BossVoiceService = require(Services:WaitForChild("BossVoiceService"))
 local BossVoices = require(Shared:WaitForChild("BossVoices"))
 local BossKit = require((Services.Parent :: Instance):WaitForChild("BossKit")) -- alive fights (Config.BOSS_LIFE)
+local SalLair = require((Services.Parent :: Instance):WaitForChild("SalLair")) -- his roof (Config HOOD_BOSS.Lair)
 
 local HoodBossService = {}
 local L = Config.BOSS_LIFE
@@ -78,9 +79,12 @@ type Sal = {
 	combo: BossKit.Combo, -- hits in a row on the open valve (3 = he reels, the valve stays open longer)
 	stage: number, -- 1..3 by health left (BOSS_LIFE.Phases); never goes back down in one fight
 	sinceSpray: number, -- attacks since his last spray (C.SprayEvery)
+	lair: Model?, -- his roof (SalLair; workspace.SalLairs.<raft name>)
+	bounds: SalLair.Bounds?, -- the walkable part of it, in home space (charges stay on it)
 }
 
 local folder: Folder
+local lairFolder: Folder? = nil
 local remote: RemoteEvent
 local sals: { [Model]: Sal } = {}
 local lastHit: { [Player]: number } = {}
@@ -244,15 +248,35 @@ local function homeFor(raft: Model): CFrame?
 	if not e or typeof(x) ~= "number" or typeof(z) ~= "number" then
 		return nil
 	end
+	local LA = C.Lair
+	local centre = (Places.TownOf(raft) or Vector3.new(x, 0, z)) + Places.Offset(e.Bearing, e.Distance)
+	local toRaft = flat(Vector3.new(x, 0, z) - centre)
+	toRaft = if toRaft.Magnitude > 1 then toRaft.Unit else Vector3.zAxis
 	local spot = Places.PointOf(e, C.SpotName)
-	if not spot then
+	local at: Vector3
+	if spot then
+		at = centre + spot.Position
+	elseif LA and LA.Enabled then
+		-- no SalSpot in this place (a test place): his roof at the back of the place, away from the raft
+		at = centre - toRaft * LA.FallbackBack
+	else
 		return nil
 	end
-	local centre = (Places.TownOf(raft) or Vector3.new(x, 0, z)) + Places.Offset(e.Bearing, e.Distance)
-	local at = centre + spot.Position
+	if LA and LA.Enabled then
+		at = Vector3.new(at.X, LA.DeckY, at.Z) -- on his dry roof, never under the sea line (the place sinks 15)
+	end
 	-- Face the raft side so the crew sees his front as they come in.
 	local toward = flat(Vector3.new(x, 0, z) - at)
 	return CFrame.lookAt(at, at + (if toward.Magnitude > 1 then toward.Unit else Vector3.zAxis))
+end
+
+-- Removes one Sal and his roof from the world.
+local function drop(sal: Sal)
+	sal.state = "Gone"
+	sal.model:Destroy()
+	if sal.lair then
+		sal.lair:Destroy()
+	end
 end
 
 local function setValve(sal: Sal, open: boolean)
@@ -359,6 +383,13 @@ local function build(raft: Model): Sal?
 		sinceSpray = 0,
 	}
 	model:SetAttribute("LifeKind", "Sal") -- BossLife.client poses him (moods, flinch, flash)
+	if C.Lair and C.Lair.Enabled then
+		local lair, bounds = SalLair.Build(home, C.Lair.DeckY)
+		lair.Name = raft.Name
+		lair:SetAttribute("RaftName", raft.Name)
+		sal.lair = lair
+		sal.bounds = bounds
+	end
 	setValve(sal, false)
 	setState(sal, "Sleep")
 	return sal
@@ -514,6 +545,91 @@ local function stomp(sal: Sal)
 		local r, hum = aliveRoot(p)
 		if r and hum and (flat(r.Position) - flat(feet)).Magnitude <= C.StompRadius and math.abs(r.Position.Y - feet.Y) < 8 then
 			hurt(sal, hum, C.StompDamage)
+		end
+	end
+end
+
+-- Belly Charge (Config HOOD_BOSS.Charge*; lair 2026-12-14: "fights that move, not static"): a red lane from him to a
+-- player (kept on his roof, at most ChargeMax long) and a ring where he lands. He crouches (Mood "Windup": his Stomp
+-- clip, which slams at 1.4 s), then thunders along the lane and lands with a shockwave. He stays where he lands.
+local function charge(sal: Sal, target: Player)
+	local root = aliveRoot(target)
+	if not root then
+		return
+	end
+	local from = sal.body.Position
+	local feetY = from.Y - C.Size.Y / 2
+	local dir = flat(root.Position - from)
+	if dir.Magnitude < 4 then
+		return
+	end
+	local dest = from + dir.Unit * math.min(dir.Magnitude, C.ChargeMax)
+	local b = sal.bounds
+	if b then -- stay on his roof
+		local rel = sal.home:PointToObjectSpace(dest)
+		rel = Vector3.new(math.clamp(rel.X, b.minX + 2, b.maxX - 2), 0, math.clamp(rel.Z, b.minZ + 2, b.maxZ - 2))
+		dest = sal.home:PointToWorldSpace(rel)
+	end
+	dest = Vector3.new(dest.X, from.Y, dest.Z)
+	local lane = flat(dest - from)
+	if lane.Magnitude < 4 then
+		return
+	end
+	say(sal, "Attack")
+	faceTo(sal, dest)
+	BossKit.Mood(sal.model, "Windup")
+	local fy = feetY + 0.2
+	local mid = Vector3.new((from.X + dest.X) / 2, fy, (from.Z + dest.Z) / 2)
+	local laneCF = CFrame.lookAt(mid, mid + lane.Unit)
+	local strip = telegraph(sal, Vector3.new(C.ChargeWidth, 0.3, lane.Magnitude), laneCF, Enum.PartType.Block, C.ChargeTell)
+	local ring = telegraph(sal, Vector3.new(0.3, C.ChargeRadius * 2, C.ChargeRadius * 2), CFrame.new(dest.X, fy, dest.Z) * CFrame.Angles(0, 0, math.pi / 2), Enum.PartType.Cylinder, C.ChargeTell)
+	task.wait(math.max(C.ChargeTell - C.ChargeSeconds, L.MinTell))
+	if sal.state ~= "Fight" or sal.rising then
+		clearTelegraph(sal, strip)
+		clearTelegraph(sal, ring)
+		return
+	end
+	-- the run: a heavy low hop along the lane
+	local hit: { [Player]: boolean } = {}
+	local t0 = os.clock()
+	local look = CFrame.lookAt(Vector3.zero, lane.Unit)
+	while sal.state == "Fight" and sal.model.Parent do
+		local k = math.min(1, (os.clock() - t0) / C.ChargeSeconds)
+		local pos = from:Lerp(dest, k) + Vector3.new(0, math.sin(k * math.pi) * 1.6, 0)
+		sal.body.CFrame = CFrame.new(pos) * look
+		sal.valve.CFrame = sal.body.CFrame * CFrame.new(0, VALVE_UP, VALVE_BACK) * CFrame.Angles(0, math.rad(90), 0)
+		for _, p in fighters(sal) do
+			local r, hum = aliveRoot(p)
+			if r and hum and not hit[p] then
+				local rel = laneCF:PointToObjectSpace(r.Position)
+				local done = (rel.Z + lane.Magnitude / 2) / lane.Magnitude -- 0 at his start, 1 at the end
+				if math.abs(rel.X) <= C.ChargeWidth / 2 and math.abs(rel.Y) < 8 and done <= k + 0.1 and done >= k - 0.35 then
+					hit[p] = true
+					hurt(sal, hum, C.ChargeDamage)
+					if BossKit.CanHurt(hum) then
+						remote:FireClient(p, "Push", lane.Unit * 30 + Vector3.new(0, 16, 0))
+					end
+				end
+			end
+		end
+		if k >= 1 then
+			break
+		end
+		task.wait()
+	end
+	clearTelegraph(sal, strip)
+	clearTelegraph(sal, ring)
+	if sal.state ~= "Fight" then
+		return
+	end
+	sal.body.CFrame = CFrame.new(dest) * look
+	sal.valve.CFrame = sal.body.CFrame * CFrame.new(0, VALVE_UP, VALVE_BACK) * CFrame.Angles(0, math.rad(90), 0)
+	local land = Vector3.new(dest.X, feetY, dest.Z)
+	BossKit.Wave(sal.model, land, C.ChargeRadius, 0.3)
+	for _, p in fighters(sal) do
+		local r, hum = aliveRoot(p)
+		if r and hum and not hit[p] and (flat(r.Position) - flat(land)).Magnitude <= C.ChargeRadius and math.abs(r.Position.Y - land.Y) < 8 then
+			hurt(sal, hum, C.ChargeDamage)
 		end
 	end
 end
@@ -723,12 +839,19 @@ local function fightLoop(sal: Sal)
 			local target = list[math.random(1, #list)]
 			-- Three attacks (alive fight 2026-12-11): the spray opens the valve and comes at least every SprayEvery
 			-- attacks (first attack too), so a fight is never too long; otherwise a toss or a stomp.
+			-- Lair (2026-12-14): a Belly Charge moves him round his roof (more often when the target keeps away).
 			local roll = math.random()
-			if sal.sprays == 0 or sal.sinceSpray + 1 >= C.SprayEvery or roll < 0.34 then
+			local troot = aliveRoot(target)
+			local far = troot ~= nil and (flat(troot.Position) - flat(sal.body.Position)).Magnitude > C.StompRadius + 4
+			local chargeShare = if sal.bounds then (if far then C.ChargeChance * 1.6 else C.ChargeChance) else 0
+			if sal.sprays == 0 or sal.sinceSpray + 1 >= C.SprayEvery or roll < 0.3 then
 				sal.sprays += 1
 				sal.sinceSpray = 0
 				spray(sal, target)
-			elseif roll < 0.67 then
+			elseif math.random() < chargeShare then
+				sal.sinceSpray += 1
+				charge(sal, target)
+			elseif roll < 0.65 or far then
 				sal.sinceSpray += 1
 				toss(sal, target)
 			else
@@ -865,8 +988,7 @@ local function ensure(raft: Model)
 		return
 	end
 	if sals[raft] or not raft.Parent or (gens[raft] or 0) ~= myGen then
-		sal.state = "Gone"
-		sal.model:Destroy()
+		drop(sal)
 		if raft.Parent and not sals[raft] then
 			task.defer(ensure, raft) -- his home moved while he was being built: build him at the new one
 		end
@@ -879,6 +1001,14 @@ local function ensure(raft: Model)
 	end
 	sals[raft] = sal
 	sal.model.Parent = folder
+	if sal.lair and lairFolder then
+		for _, m in lairFolder:GetChildren() do
+			if m:GetAttribute("RaftName") == raft.Name then
+				m:Destroy()
+			end
+		end
+		sal.lair.Parent = lairFolder
+	end
 end
 
 function HoodBossService.Init()
@@ -888,6 +1018,12 @@ function HoodBossService.Init()
 	folder = Instance.new("Folder")
 	folder.Name = "HoodBosses"
 	folder.Parent = workspace
+	if C.Lair and C.Lair.Enabled then
+		local lf = Instance.new("Folder")
+		lf.Name = "SalLairs" -- his roof per crew raft (SalLair)
+		lf.Parent = workspace
+		lairFolder = lf
+	end
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	if not remotes then
 		local f = Instance.new("Folder")
@@ -930,8 +1066,7 @@ function HoodBossService.Start()
 			gens[raft :: Model] = (gens[raft :: Model] or 0) + 1
 			local old = sals[raft :: Model]
 			if old then
-				old.state = "Gone"
-				old.model:Destroy()
+				drop(old)
 				sals[raft :: Model] = nil
 			end
 			ensure(raft :: Model)
@@ -945,8 +1080,7 @@ function HoodBossService.Start()
 		gens[r :: Model] = (gens[r :: Model] or 0) + 1
 		local sal = sals[r :: Model]
 		if sal then
-			sal.state = "Gone"
-			sal.model:Destroy()
+			drop(sal)
 			sals[r :: Model] = nil
 		end
 	end)

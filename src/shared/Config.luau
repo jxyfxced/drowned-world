@@ -4672,6 +4672,25 @@ local Config = {
 		StompRadius = 14, StompTell = 1.4, StompDamage = 12,
 		SprayEvery = 3,
 		DoubleTossStage = 3, -- from this stage a toss throws two cans
+		-- Sal's roof (a/bigsal-lair 2026-12-14, brother A: "make big sal like not under water he needs like a scene /
+		-- base"; story.md "Sal's roof"): the place sinks so far (Sink 15) that his old roof was under the sea line, so the
+		-- server builds his lair (server/SalLair.luau) round his spot: the top floor of his block out of the water, a
+		-- plank deck on its front with two ramps to the water, his tank, throne, junk and string lights. DeckY = the
+		-- deck's top above the sea line (Y 0); his spot X/Z still comes from SalSpot in the place (or FallbackBack studs
+		-- behind the place centre, away from the raft, when the place has no SalSpot, e.g. a test place).
+		-- HideInPlace: parts of the drawn place the lair stands in for (PlacesView.client removes them on screen).
+		Lair = {
+			Enabled = true,
+			DeckY = 6,
+			FallbackBack = 30,
+			HideInPlace = { "BlockSal", "WaterTower", "AidCrates", "SalSpot" },
+		},
+		-- Belly Charge (lair 2026-12-14: "fights that move, not static"): a red lane to a player (at most ChargeMax
+		-- studs, kept on his roof), he crouches for ChargeTell s (his Stomp clip), then thunders along it in
+		-- ChargeSeconds and lands with a shockwave (ChargeRadius). Anyone in the lane or the ring takes ChargeDamage.
+		-- He stays where he lands. ChargeChance = share of his non-spray attacks (more when you keep far away).
+		ChargeMax = 26, ChargeWidth = 7, ChargeTell = 1.4, ChargeSeconds = 0.45, ChargeRadius = 8, ChargeDamage = 12,
+		ChargeChance = 0.35,
 	},
 	-- Big Lid, the chest mimic on the Lucky Gull wreck (BigLidService + BigLid.client; story.md §4b, map.md
 	-- "Map.Act1.Wreck"). One wreck + one Big Lid per crew raft, at Bearing/Distance (x MAP_SPREAD) from its town. It
