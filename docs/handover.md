@@ -115,7 +115,21 @@ section 4. No secrets in this file or any commit (no API keys, passwords, tokens
   `C:\Users\glory\.claude\projects\C--drowned-world\memory\` (A-AI's saved rules; the terminal session sees
   them too if run from `C:\drowned-world`).
 
-## 4. State on 2026-12-14 ~08:55 UTC (update this)
+## 4. State on 2026-12-14 ~10:15 UTC (update this)
+
+**Usage:** weekly 94% (resets 2026-12-18 21:00 UTC). Work in small pushed pieces; prefer no-model work (Blender scripts, Flow on the Pro account).
+
+**Landed on dev since 08:55 (build-checked only, nothing play-tested):** raft upper-floor saves; real tool models (rod, sack, jacket, armor) uploaded and wired; scarier, quicker monsters (fall ragdoll removed, fall damage, crouch/dash, scary poses); 6 update bosses uploaded (`UPDATE_BOSSES.Enabled` still false, no animation clips); boost/underwater boost meter UI; brighter but scary nights (`LOOK_KEYS` night rows, `NIGHT_MOOD` far sounds + horizon lightning, `CUTSCENE_NIGHT_BOOST`); underwater see-up (`UNDERWATER`); settings dim fix + device close hint on every menu (`UiTheme.CloseHint`, B / Backspace / tap X); thumbnails v3 (docs/thumbnails/v3, not set on Roblox); gun counter at Sunny Bay Outdoors (Pistol 50, Shotgun 110, Rifle 180) + Blorp Blaster at saucer crash pods (block look until models upload).
+
+**In progress:**
+- guns-2 (branch a/guns-2): v2 gun meshes + Blorp Blaster rebuilt from the Nano Banana 3 faces in `SunnyBayUploads/guns2/flow-banana3/` (faces only, NO neck: boss rule). Full PBR maps + mood-reactive maps. Resume notes: `art/blender/scripts/real/GUNS2_RESUME.md`. Nothing uploaded; boss sees the old/new side-by-side first.
+- Game-wide "toy look" PBR pass (boss: "just a color drawn on a 3D model"). Order: 1) held items only (NEVER texture hands/arms: they are the player's own Roblox avatar), 2) raft/boats, 3) common enemies (Sargassum, Iguana, Anchor/Oar/Pipe, BruteCoon, Alien, Neon, SoggyBody), 4) bosses (Diamond, BigSal, OldToot, Shellback, BigLid, Keeper, PuttPutt, Cartzilla), 5) town Bld kit + props, saucer, CrateMimic, 6) trees. Show a before/after of #1 before rolling out. Paused for usage.
+
+**Flow rule:** Google Flow on the boss's Pro account (Hurley Fragnet); check Nano Banana 3 is the image default (Agent settings → Image defaults) before every picture; never 2.1.
+
+<details><summary>Older state (08:55)</summary>
+
+State on 2026-12-14 ~08:55 UTC
 Later on 2026-12-14 (all on dev, build-checked only, nothing play-tested by AI; boss tests himself):
 - Play-test fixes: gull brings real fish (less text), crew-jobs force-field ring, diamond icon v2 (uploaded 128269184923152, wired),
   class back tools off + no player knockback, jet ski handlebar + fists, held-item grips (HeldItem/HeldPose).
@@ -167,6 +181,9 @@ Later on 2026-12-14 (all on dev, build-checked only, nothing play-tested by AI; 
   map pier/apartments labels overlap; story photo of Mom's boat people look toy-like.
 - **Not tested anywhere:** real phones, 2+ real players, real saves, controllers on new UI, and nothing from
   2026-12-14 was play-tested (by the boss's order).
+
+
+</details>
 
 ## 5. Known problems and lessons
 - Network drops (ENOTFOUND) stop builders: resume them with SendMessage.

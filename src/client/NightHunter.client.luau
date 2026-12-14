@@ -107,8 +107,8 @@ local function build(src: BasePart): Look
 	local stalk = part(m, Vector3.new(0.3, 3, 0.3), BODY)
 	local lure = part(m, Vector3.new(1.4, 1.4, 1.4), LURE_HUNT, Enum.Material.Neon, Enum.PartType.Ball)
 	local light = Instance.new("PointLight")
-	light.Range = 22
-	light.Brightness = 3
+	light.Range = 22 * ((Config :: any).NIGHT_HUNTER_LOOK.RangeK or 1)
+	light.Brightness = 3 * ((Config :: any).NIGHT_HUNTER_LOOK.LightK or 1)
 	light.Color = LURE_HUNT
 	light.Parent = lure
 	local segs: { BasePart } = {}
@@ -600,7 +600,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local col = if tell then LURE_TELL else LURE_HUNT
 		v.lure.Color = col
 		v.light.Color = col
-		v.light.Brightness = if tell then 5 + math.sin(t * 25) * 2 else 3
+		v.light.Brightness = (if tell then 5 + math.sin(t * 25) * 2 else 3) * LOOK.LightK
 		local gj = vv.gj
 		if gj then
 			local acf = GlowjawLook.AnchorCF(gj, cf * CFrame.new(0, LOOK.Lift or 0, 0)) -- (lifted: its back rides above the water)
@@ -617,7 +617,7 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 			-- a softer light than the old ball's: a strong one right over the head washes the new skin out
 			v.light.Brightness = (if tell then 2.6 + math.sin(t * 25) * 0.8 else 1.4) * LOOK.LightK
-			v.light.Range = 18
+			v.light.Range = 18 * (LOOK.RangeK or 1)
 		end
 		local rig = if gj then nil else rigOf(v, vv)
 		if rig then

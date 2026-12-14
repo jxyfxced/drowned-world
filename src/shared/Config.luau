@@ -1541,7 +1541,7 @@ local Config = {
 	-- the Root bone (Roblox axes, Blender units); BulbSize = the glowing ball over it (Blender units); LightK = the lure
 	-- light's brightness on the new skin (lower = less wash-out on the head). Model = nil: the old look.
 	NIGHT_HUNTER_LOOK = { Model = "Glowjaw" :: string?, Length = 20, ModelLength = 21.22, BulbFromRoot = Vector3.new(0, 2.45, -6.65),
-		BulbSize = 0.95, LightK = 1, Lift = 0.6 }, -- Lift: studs the skin rides above the server part (its back out of the water)
+		BulbSize = 0.95, LightK = 1.3, RangeK = 1.25, Lift = 0.6 }, -- LightK/RangeK 1 -> 1.3/1.25 2026-12-14: pops against the darker night -- Lift: studs the skin rides above the server part (its back out of the water)
 	-- BoneRig (src/client/BoneRig.luau, 2026-12-11): poses the real bones of Blender-rigged skinned creatures
 	-- (art/blender/*.json) on each client. Looks only; the server still moves the creature and decides everything.
 	BONE_RIG = {
@@ -5800,21 +5800,24 @@ local Config = {
 	-- 26,30,60 / 36,42,80 / 0.45 / -0.22, greyer colour, more contrast; thin haze kept so moon and stars still show.
 	-- Brighter again 2026-12-14 (boss on a phone: "nights are way too dark cant see most cutscenes at night"): cool moonlight
 	-- 72,84,128 / 96,110,160 / 1.0 / +0.05, thinner air (0.24), softer contrast (0.12), bigger moon: still blue, not day.
+	-- Scary again 2026-12-14 (boss: "it just needs the scary night feel"): near stays lit (ambient -10%: 65,76,115 /
+	-- 86,99,144), but the distance closes in: blue-black air 14,20,36 / decay 6,10,20, density 0.24 -> 0.38, haze 0.3 -> 0.45,
+	-- contrast 0.12 -> 0.22, cold blue-green grade (tint 185,205,230, sat -0.15). Moon stays big and bright.
 	LOOK_KEYS = {
-		{ Time = 0, Ambient = Color3.fromRGB(72, 84, 128), Outdoor = Color3.fromRGB(96, 110, 160), Bright = 1.0, Shift = Color3.fromRGB(140, 160, 230), Exposure = 0.05, Air = Color3.fromRGB(40, 50, 92), Decay = Color3.fromRGB(20, 26, 58), Density = 0.24, Haze = 0.3, Glare = 0, Tint = Color3.fromRGB(200, 210, 255), Sat = -0.06, Contrast = 0.12 },
-		{ Time = 5.4, Ambient = Color3.fromRGB(72, 84, 128), Outdoor = Color3.fromRGB(96, 110, 160), Bright = 1.0, Shift = Color3.fromRGB(140, 160, 230), Exposure = 0.05, Air = Color3.fromRGB(40, 50, 92), Decay = Color3.fromRGB(20, 26, 58), Density = 0.24, Haze = 0.3, Glare = 0, Tint = Color3.fromRGB(200, 210, 255), Sat = -0.06, Contrast = 0.12 },
+		{ Time = 0, Ambient = Color3.fromRGB(65, 76, 115), Outdoor = Color3.fromRGB(86, 99, 144), Bright = 1.0, Shift = Color3.fromRGB(140, 160, 230), Exposure = 0.05, Air = Color3.fromRGB(14, 20, 36), Decay = Color3.fromRGB(6, 10, 20), Density = 0.38, Haze = 0.45, Glare = 0, Tint = Color3.fromRGB(185, 205, 230), Sat = -0.15, Contrast = 0.22 },
+		{ Time = 5.4, Ambient = Color3.fromRGB(65, 76, 115), Outdoor = Color3.fromRGB(86, 99, 144), Bright = 1.0, Shift = Color3.fromRGB(140, 160, 230), Exposure = 0.05, Air = Color3.fromRGB(14, 20, 36), Decay = Color3.fromRGB(6, 10, 20), Density = 0.38, Haze = 0.45, Glare = 0, Tint = Color3.fromRGB(185, 205, 230), Sat = -0.15, Contrast = 0.22 },
 		{ Time = 6.4, Ambient = Color3.fromRGB(150, 110, 120), Outdoor = Color3.fromRGB(190, 140, 140), Bright = 2.2, Shift = Color3.fromRGB(255, 150, 110), Exposure = 0.2, Air = Color3.fromRGB(255, 170, 140), Decay = Color3.fromRGB(194, 91, 170), Density = 0.3, Haze = 1.6, Glare = 0.6, Tint = Color3.fromRGB(255, 232, 222), Sat = 0.14, Contrast = 0.1 },
 		{ Time = 8, Ambient = Color3.fromRGB(118, 112, 104), Outdoor = Color3.fromRGB(164, 156, 140), Bright = 3.2, Shift = Color3.fromRGB(255, 222, 168), Exposure = 0.03, Air = Color3.fromRGB(206, 230, 250), Decay = Color3.fromRGB(170, 212, 245), Density = 0.27, Haze = 0.7, Glare = 0.45, Tint = Color3.fromRGB(255, 244, 226), Sat = 0.18, Contrast = 0.16 }, -- warm golden sun, clear air (brother A 2026-12-11 "sunny bay should feel sunny in day"; was cool grey ambient 92,100,116, exposure -0.05, haze 1.2, sat 0.12: "sunny but grounded" 2026-12-10)
 		{ Time = 16, Ambient = Color3.fromRGB(118, 112, 104), Outdoor = Color3.fromRGB(164, 156, 140), Bright = 3.2, Shift = Color3.fromRGB(255, 222, 168), Exposure = 0.03, Air = Color3.fromRGB(206, 230, 250), Decay = Color3.fromRGB(170, 212, 245), Density = 0.27, Haze = 0.7, Glare = 0.45, Tint = Color3.fromRGB(255, 244, 226), Sat = 0.18, Contrast = 0.16 }, -- warm golden sun, clear air (brother A 2026-12-11 "sunny bay should feel sunny in day"; was cool grey ambient 92,100,116, exposure -0.05, haze 1.2, sat 0.12: "sunny but grounded" 2026-12-10)
 		{ Time = 17.5, Ambient = Color3.fromRGB(170, 110, 100), Outdoor = Color3.fromRGB(200, 130, 110), Bright = 2.1, Shift = Color3.fromRGB(255, 170, 120), Exposure = 0.2, Air = Color3.fromRGB(255, 138, 91), Decay = Color3.fromRGB(194, 91, 170), Density = 0.34, Haze = 2.2, Glare = 1.6, Tint = Color3.fromRGB(255, 226, 210), Sat = 0.16, Contrast = 0.12 },
 		{ Time = 18.6, Ambient = Color3.fromRGB(110, 80, 120), Outdoor = Color3.fromRGB(130, 100, 150), Bright = 1.6, Shift = Color3.fromRGB(200, 110, 170), Exposure = 0.35, Air = Color3.fromRGB(150, 80, 140), Decay = Color3.fromRGB(70, 50, 110), Density = 0.32, Haze = 1.8, Glare = 0.4, Tint = Color3.fromRGB(235, 215, 245), Sat = 0.1, Contrast = 0.12 },
-		{ Time = 19.6, Ambient = Color3.fromRGB(72, 84, 128), Outdoor = Color3.fromRGB(96, 110, 160), Bright = 1.0, Shift = Color3.fromRGB(140, 160, 230), Exposure = 0.05, Air = Color3.fromRGB(40, 50, 92), Decay = Color3.fromRGB(20, 26, 58), Density = 0.24, Haze = 0.3, Glare = 0, Tint = Color3.fromRGB(200, 210, 255), Sat = -0.06, Contrast = 0.12 },
+		{ Time = 19.6, Ambient = Color3.fromRGB(65, 76, 115), Outdoor = Color3.fromRGB(86, 99, 144), Bright = 1.0, Shift = Color3.fromRGB(140, 160, 230), Exposure = 0.05, Air = Color3.fromRGB(14, 20, 36), Decay = Color3.fromRGB(6, 10, 20), Density = 0.38, Haze = 0.45, Glare = 0, Tint = Color3.fromRGB(185, 205, 230), Sat = -0.15, Contrast = 0.22 },
 	},
 	-- Sky (Look.client; brother A 2026-12-10 "better night sky, stars, clouds"): more stars, a bigger moon, and real
 	-- Terrain clouds that drift; cloud colour follows the time (white by day, pink at dusk, moonlit blue at night).
 	LOOK_SKY = { Stars = 5000, MoonSize = 20, SunSize = 20, CloudCover = 0.45, CloudDensity = 0.45,
 		CloudDay = Color3.fromRGB(255, 255, 255), CloudDusk = Color3.fromRGB(255, 196, 200), CloudNight = Color3.fromRGB(120, 132, 190),
-		NightWater = Color3.fromRGB(26, 72, 124) }, -- the sea at night: a dark moonlit navy, not black (was 22,74,128 before 2026-12-12)
+		NightWater = Color3.fromRGB(18, 54, 96) }, -- the sea at night: a dark navy, far edge melts into the dark air (was 26,72,124 until 2026-12-14 scary pass)
 	-- Mist around pick-ups (shared/Mist.luau; brother A 2026-12-10: sparkles only on rare things, a mist on the rest).
 	MIST = { Texture = "rbxasset://textures/particles/smoke_main.dds", Glow = 0.5, Size = { 1.4, 3.2 }, Alpha = 0.72,
 		Life = { 2.5, 4 }, Rise = { 0.3, 0.8 }, Rate = 2 },
@@ -5835,7 +5838,11 @@ local Config = {
 		NightBrightness = 0.22, -- night under the sea is dim, not black
 		NightTint = Color3.fromRGB(150, 205, 235),
 		Shafts = 5, -- sun shafts round you by day
-		Blur = 2,
+		Blur = 1, -- was 2 until 2026-12-14 (boss: "underwater can see overwaters bit but not perfect")
+		-- Looking up from below (2026-12-14): the surface is a soft, wavy, tinted window, not a wall and not glass.
+		WaterTransparency = 0.55, NightWaterTransparency = 0.4, -- Terrain.WaterTransparency while the camera is under (above water: LOOK_WATER_TRANSPARENCY)
+		AirDensityK = 0.55, -- Look.client multiplies Atmosphere.Density by this while under, so shapes above the surface show
+		Ripple = 0.03, RippleHz = 0.6, -- a slow, small brightness/contrast wobble of the grade
 	},
 	LOOK_WATER_X = { -600, 3200 }, -- X range of the terrain water (rafts sit at X = slot * RAFT_SLOT_SPACING)
 	LOOK_WATER_HALF_Z = 700, -- studs each side of the lane (z = 0)
@@ -5925,6 +5932,12 @@ local Config = {
 	-- Look.client re-sets Lighting every tick, so the old look comes back by itself when the cutscene ends or is skipped.
 	CUTSCENE_NIGHT_BOOST = { Ambient = Color3.fromRGB(40, 44, 60), Outdoor = Color3.fromRGB(50, 56, 76), Exposure = 0.35, Brightness = 0.6,
 		LightBrightness = 1.6, LightRange = 50, LightColor = Color3.fromRGB(190, 210, 255), LightUp = 10 },
+	-- Night fear cues (NightMood in Look.client, 2026-12-14 "scary night feel"), client only, night only:
+	-- a quiet far-off sound every SoundEvery seconds (3D, Far studs away in a random direction), and a distant lightning
+	-- flash on the horizon every FlashEvery seconds (brief Brightness/Exposure flicker; skipped in LiteMode).
+	NIGHT_MOOD = { SoundEvery = { 25, 60 }, Far = 220, Volume = 0.35, RollOff = { 60, 400 },
+		Sounds = { "rbxassetid://9117340096", "rbxassetid://9120585252", "rbxassetid://9113732046" }, -- dock creak, far splash, eerie gust (PSE, see SOUND tables)
+		FlashEvery = { 60, 120 }, FlashExposure = 0.6, FlashBrightness = 1.2, FlashSeconds = 0.12, FlashTwice = 0.5 },
 	LOOK_CUTSCENE_BLUR = { FarIntensity = 0.45, FocusDistance = 90, InFocusRadius = 90 },
 	-- Faded paint for the drowned city (WaterLevel.client) instead of grey concrete.
 	LOOK_RUIN_PAINT = {
