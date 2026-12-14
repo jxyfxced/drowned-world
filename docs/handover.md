@@ -1,3 +1,23 @@
+**DONE 2026-12-14 13:35 (API session 5): talk page voice lock + live API money** (boss 13:00: "update api money correctly...
+usb condenser mic, not so sensitive, say claude first, remember my voice, others need a code, turn red"). Money: new
+`tools/apispend.py` is the one counter for the runner, the talk page and HQ: while a run works it writes a live estimate
+(`api-live.json`), at the end the real cost replaces it; "left" is now always promo start minus spent (talk spend used to
+leave it stale); stopped/crashed runs log their estimate instead of $0 (several 0.0 runs today were probably that). HQ and
+the talk page re-read it every refresh. run-agent.py (untracked, his runner) now uses it too: takes effect next time he starts
+the runner. Talk page: picks the USB condenser mic by itself (dropdown to change), loudness gate set from his voice at set-up
+("Hears me: close/normal/far"), always listens but only acts on lines that start with "Claude" (tap the mic = no need),
+"Claude, stop" stops work. First open shows set-up: choose a code, say 5 lines; his voice print keeps learning from clear
+matches. A voice that doesn't match turns the face and page red with a padlock and asks for the code (typed, 10 min access,
+5 wrong = 5 min wait); guests' messages reach me marked "not the boss". Typing works for 30 min after his voice was heard.
+Tested: server lock/unlock/set-up/origin checks by hand; live money counter logged a stopped message's cost; page loads with
+no script errors in Edge (picture of set-up below not taken for phone). NOT tested: everything with a real mic (headless Edge
+can't open one here): his set-up, the voice match, the wake word, the USB pick, whether Edge listens on the USB mic or the
+Windows default (if words come out wrong, make the USB mic the Windows default). The voice check is simple sound-shape +
+pitch matching: it tells apart kids/women/most other voices; a very similar man's voice could pass, the code is the real
+lock. **Next:** he does the set-up at the PC; then toy-look step 2 (raft/boats).
+
+**DONE 2026-12-14 13:00 (API session 4): talk page** (boss 12:55: "a site with a yellow circle pixel face with reactions so I can talk to you verbally or text"). Double-click `tools/talk/talk.cmd` (or `python tools/talk/talk.py`, open http://127.0.0.1:8766 in Edge/Chrome). Tap the face, the mic or Space to talk; or type. The face listens, thinks, works (sweat drop + what it is doing), talks (mouth moves, reads the answer aloud), smiles when done, gets sleepy when idle. Same agent as run-agent.py (this repo, all tools), the chat carries on until "New chat"; Stop button; $5 cap per message, spend logged in api-spend.json. Only this PC can use it (127.0.0.1, other sites blocked). Tested: two real messages (reply + it remembered the first), page renders (picture `pictures` 2026-12-14/talk-page.jpg). NOT tested: the mic and spoken voice (need him at the PC), hands-free loop. **Next:** toy-look step 2 (raft/boats).
+
 **DONE 2026-12-14 (API session 3): cooking pot look + Food Table** (a/cook-bench, merged 8b1d821 on dev). Iron cauldron on
 3 feet over a log fire in a stone ring; embers glow always, flames + bubbles while cooking (Config.POT_LOOK). New Raft-tab
 "Table" (Food Table, Plank 4 + Scrap 1, max 2/raft, Config.PREP_BENCH): cooked bowls go in a row (4 spots) on the nearest
