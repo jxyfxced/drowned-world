@@ -124,11 +124,11 @@ Later on 2026-12-14 (all on dev, build-checked only, nothing play-tested by AI; 
   Gap: upper floors are not saved on rejoin.
 - Tools tab = Fishing Rod, Axe, Spear, Crowbar, Big Sack, Life Jacket. Captain Lou "Gear" tab sells Harpoon 60, Nail Gun 35,
   Armor 90. Water Cannon removed (old saves -> Deck Pump Hose). Harpoon = band speargun on a rope that reels in.
-- Harpoon gun FBX uploaded (model 88360469695477, tex 111694813011247) but NOT wired yet (GunLook.HarpoonGun uses parts).
+- Harpoon gun model 88360469695477 + tex 111694813011247 wired (GunService meshOf, parts fallback).
 - Deck Pump / Flare Launcher models uploaded and wired via Config.DECK_DEFENSE.*.Model (InsertService).
 - Glowjaw scales per night (Config.NIGHT_HUNTER.Scale): night 1 = 18 hp, flees at 35% once; tail wave n20+, helpers n50+.
 - Intro film plays on every join (Config.CUTSCENE_INTRO_EVERY_JOIN).
-- Running at handover time: binoculars fix (raise animation, shift-lock look, lens glint for others), branch a/binoculars.
+- Binoculars fixed (raise, shift-lock look, glint for others; Config.BINO).
 - Still waiting on boss: 6 update-boss model uploads, fall ragdoll keep/remove, thumbnail kids remake, 3D textures game-wide,
   ElevenLabs batch. Usage at 08:34: weekly 89%.
 
