@@ -128,6 +128,7 @@ def finish(NAME, OUT, REPO, parts, BONES, deep_vox=0.016, lo_vox=0.06, tex=1024,
             remesh(lo, lo_vox, smooth_iters=1, smooth_factor=0.4)
         decimate(lo, d["tris"])
         hi = deep_copy(o, deep_vox * (0.6 if small else 1.0))
+        o.hide_render = True  # the source shape stays in the scene: keep it out of the bake and the preview renders
         P, N = verts_np(hi), normals_np(hi)
         h, col, rough, metal = d["fn"](P, N)
         displace(hi, h)

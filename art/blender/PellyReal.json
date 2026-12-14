@@ -1,0 +1,117 @@
+{
+ "name": "Pelly",
+ "version": "update-bosses (3d textures)",
+ "meshes": {
+  "Pelly": 10640
+ },
+ "tris_total": 10640,
+ "max_influences": 4,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Body",
+   "parent": "Root",
+   "head": [
+    0.0,
+    4.2,
+    1.5
+   ]
+  },
+  {
+   "name": "Neck",
+   "parent": "Body",
+   "head": [
+    0.0,
+    5.0,
+    -2.2
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Neck",
+   "head": [
+    0.0,
+    7.6,
+    -2.8
+   ]
+  },
+  {
+   "name": "Jaw",
+   "parent": "Head",
+   "head": [
+    0.0,
+    7.9,
+    -3.6
+   ]
+  },
+  {
+   "name": "WingL",
+   "parent": "Body",
+   "head": [
+    -1.6,
+    5.0,
+    -0.8
+   ]
+  },
+  {
+   "name": "WingR",
+   "parent": "Body",
+   "head": [
+    1.6,
+    5.0,
+    -0.8
+   ]
+  },
+  {
+   "name": "LegL",
+   "parent": "Body",
+   "head": [
+    -0.9,
+    3.0,
+    0.4
+   ]
+  },
+  {
+   "name": "LegR",
+   "parent": "Body",
+   "head": [
+    0.9,
+    3.0,
+    0.4
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "parts": 0.7,
+  "deep PellyBodyMB": 18.3,
+  "deep PellyBeakMB": 19.6,
+  "deep PellyPouchMB": 21.2,
+  "deep PellyLegs": 21.9,
+  "deep Eye0": 21.9,
+  "deep Eye1": 22.0,
+  "rig+uv": 24.7,
+  "bake Pelly_3d_Normal_full.png": 34.1,
+  "bake Pelly_3d_AO_full.png": 42.5,
+  "bake Pelly_3d_Col_full.png": 69.6,
+  "bake Pelly_3d_Rough_full.png": 89.1,
+  "bake Pelly_3d_Metal_full.png": 106.9,
+  "deep maps": 107.3,
+  "export Pelly.fbx": 107.7
+ },
+ "unweighted_verts": 0,
+ "texture": 1024,
+ "size_studs": [
+  5.45,
+  14.06,
+  8.82
+ ]
+}

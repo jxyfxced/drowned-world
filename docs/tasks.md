@@ -210,5 +210,12 @@ Blood Tide raids · Alliances of 2 crews · Relics · Acts II–V · Last City e
 ## Stage 3 — before launch
 Tutorial by doing · Mobile controls · Settings (graphics, sound, keybinds) · Cosmetics shop · Balance
 
+### Update bosses (held for a later update; a/new-bosses 2026-12-14)
+- [x] Story for Gulp, Pelly, Putt-Putt, Big Red, Cartzilla, The Keeper (story.md "The update bosses"); one switch `Config.UPDATE_BOSSES.Enabled` (false)
+- [x] UpdateBossService + UpdateBosses.client (lairs, fights, weak spots, origin films, intros, trophies); stand-in looks
+- [x] Blender models with the new 3D textures (rdeep.py); Gulp smooth-vs-3D sample for the boss
+- [ ] Upload the 6 models + maps (pending.txt), wire Look keys; animation clips (ranim) for each
+- [ ] A full play-through of each fight with the switch on (only load + spawn checked); turn the switch on for the update
+
 ## Done
 - 2026-12-12 (A-AI, branch a/mutations, not merged): Mutations (brother A phone test: "everything ... some type of mutation", "the chest lid clanks, never fully closes") — 10 mutated creatures (Config.MUTATIONS, MutationService, Mutations.client), living mimic chests (Config.MIMIC_LIFE), notebook MUTANTS cards. Untested: real phones, 2+ players, real saves of Saw_<id>, the real place.
