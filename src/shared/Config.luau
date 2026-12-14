@@ -2701,6 +2701,17 @@ local Config = {
 		ShapeScale = 2.2, -- a found place's shape is drawn this much bigger than real (it would hide under its icon)
 		FoundIconScale = 0.75, -- on the big map a found place's icon shrinks and stands on top of its shape like a pin
 		ShapeDefaultRadius = 60,
+		-- a/map-shapes (boss 2026-12-13: "map locations like the shape of the biome/location, already in grey until
+		-- finding it"): every place's shape is on both maps from the start. Not found = one flat grey silhouette (no name,
+		-- no icon); spotted through binoculars = the grey silhouette with a bright dashed ring round it (a hint); found =
+		-- its own colours, icon and name. Grey means "not found yet", never locked.
+		ShapeMaxPartsMini = 10, -- the mini map draws fewer parts per shape (phones; it is small anyway)
+		Unknown = Color3.fromRGB(176, 184, 194), -- the grey silhouette
+		UnknownTransparency = 0.1,
+		HintColor = Color3.fromRGB(255, 236, 110), -- the dashed ring round a spotted place
+		HintDashes = 14,
+		HintStuds = 16, -- dash thickness (studs on the map)
+		HintPad = 24, -- studs between the shape and its ring
 		LotColor = Color3.fromRGB(240, 220, 170),
 		DistrictSize = 0.035, -- share of the big map's height
 		DistrictTransparency = 0.35,

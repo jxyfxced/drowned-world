@@ -5,11 +5,16 @@
 --   You: the gold arrow in the middle. Your raft: the house. Crewmates: green dots.
 --   Places (Places.luau): same rules as the compass bar: found or spotted places show their icon, the nearest few you
 --   have not found show ❓ (Config.COMPASS_UNKNOWN_SHOWN). Further than MINIMAP.Range sits on the edge.
--- Tap it (or press M) for the big map: the whole town, north up, every place (its grey icon until found, then its
+-- Tap it (or press M) for the big map: the whole town, north up, every place (its grey shape until found, then its
 -- name too). Tap again or X.
 -- City drawing (brother A 2026-12-12, MapDraw + CityData): both maps draw the city under the icons: faint roads,
 -- pastel building footprints, the town's shallow water, district names on the big map, and a found place's own
 -- drawn shape. Both are straight (studs map evenly), so the drawing lines up with the icons.
+-- Place shapes (a/map-shapes, boss 2026-12-13: "map locations like the shape of the biome/location, already in grey
+-- until finding it"): every place's real shape is on both maps from the start. Not found: a grey silhouette, no icon,
+-- no name. Spotted through binoculars (raft "Spotted_<Place>"): the grey silhouette in a bright dashed ring plus a small
+-- ❓. Found (raft "Found_<Place>", DiscoveryService): its own colours, its icon and name. A place past the map's edge
+-- still shows its badge on the rim, so you know which way to go. Grey = not found yet, never locked.
 -- Display only: nothing is sent to the server. Tunables: Config.MINIMAP.
 -- Pins (A-AI 2026-12-11): any BasePart tagged "MapPin" (CollectionService) shows as a red badge with its "Icon"
 -- attribute, on both maps, when its "RaftName" attribute is your crew raft's name (or ""). Used by the raider nest.
@@ -286,7 +291,7 @@ end
 
 
 -- What each place is right now: shown? known? where? (worked out every C.Slow seconds)
-type State = { show: boolean, known: boolean, at: Vector3 }
+type State = { show: boolean, known: boolean, spotted: boolean, at: Vector3 }
 local states: { [string]: State } = {}
 local homeAt: Vector3? = nil
 local townAt: Vector3? = nil
@@ -345,13 +350,14 @@ local function slowUpdate(me: Vector3)
 		local at = town + Places.Offset(entry.Bearing, entry.Distance)
 		local found = raft:GetAttribute("Found_" .. entry.Name) == true
 		local spotted = raft:GetAttribute("Spotted_" .. entry.Name) == true
-		states[entry.Name] = { show = found or spotted, known = found, at = at }
-		-- the place's drawn shape only once the crew has been there
+		states[entry.Name] = { show = found or spotted, known = found, spotted = spotted and not found, at = at }
+		-- the place's drawn shape: grey until found, a dashed ring round it once spotted (MapDraw)
+		local look: MapDraw.PlaceState = if found then "found" elseif spotted then "spotted" else "unknown"
 		if miniDrawn then
-			MapDraw.ShowPlace(miniDrawn, entry.Name, found)
+			MapDraw.SetPlace(miniDrawn, entry.Name, look)
 		end
 		if bigDrawn then
-			MapDraw.ShowPlace(bigDrawn, entry.Name, found)
+			MapDraw.SetPlace(bigDrawn, entry.Name, look)
 		end
 		if not found then
 			table.insert(unknown, { name = entry.Name, d = (Vector3.new(at.X, 0, at.Z) - Vector3.new(me.X, 0, me.Z)).Magnitude })
@@ -385,17 +391,23 @@ local function spot(map: Map, me: Vector3, at: Vector3, turn: number): (number, 
 	return 0.5 + math.sin(a) * r, 0.5 - math.cos(a) * r, d > C.Range
 end
 
-local function place(map: Map, icon: Icon, me: Vector3, turn: number, show: boolean, at: Vector3?, known: boolean)
+local function place(map: Map, icon: Icon, me: Vector3, turn: number, show: boolean, at: Vector3?, known: boolean, spotted: boolean?)
 	if not show or not at then
 		set(icon.badge, "Visible", false)
 		return
 	end
 	local px, py, edge = spot(map, me, at, turn)
+	-- not found and on the map: its grey silhouette says it all (no icon); spotted adds a small ❓ on it
+	if icon.entry and not known and not edge and not spotted then
+		set(icon.badge, "Visible", false)
+		return
+	end
 	set(icon.badge, "Visible", true)
 	set(icon.badge, "Position", UDim2.fromScale(px, py))
 	set(icon.badge, "BackgroundTransparency", if edge then 0.35 else 0)
 	if icon.entry then
 		-- not been there yet: its icon only, greyed, no name (brother A: "the undiscovered shows up from the icon")
+		set(icon.label, "Text", if not known and spotted and not edge then "❓" else (icon.entry :: Places.Entry).Icon)
 		set(icon.label, "TextTransparency", if known then 0 else 0.25)
 		set(icon.badge, "BackgroundColor3", if known then KNOWN else UNKNOWN)
 		if icon.name then
@@ -403,7 +415,7 @@ local function place(map: Map, icon: Icon, me: Vector3, turn: number, show: bool
 		end
 		if map == big then
 			-- found: a smaller pin standing on top of the place's drawn shape (MapDraw), its name above it
-			local size = C.BigIconSize * (if known then (Config :: any).MAP_DRAW.FoundIconScale else 1)
+			local size = C.BigIconSize * (if known or (spotted and not edge) then (Config :: any).MAP_DRAW.FoundIconScale else 1)
 			set(icon.badge, "Size", UDim2.fromScale(size, size))
 			set(icon.badge, "AnchorPoint", if known then Vector2.new(0.5, 1.15) else Vector2.new(0.5, 0.5))
 			if icon.name then
@@ -420,7 +432,7 @@ local function drawMap(map: Map, list: { Icon }, home: Icon, me: Vector3, turn: 
 			local st = states[icon.entry.Name]
 			-- the big map shows every place (its icon until found): the whole town to go and find
 			local show = st ~= nil and (st.show or map == big)
-			place(map, icon, me, turn, show, st and st.at, st ~= nil and st.known)
+			place(map, icon, me, turn, show, st and st.at, st ~= nil and st.known, st ~= nil and st.spotted)
 		end
 	end
 	local away = homeAt ~= nil and (Vector3.new((homeAt :: Vector3).X, 0, (homeAt :: Vector3).Z) - Vector3.new(me.X, 0, me.Z)).Magnitude > C.HomeHide
