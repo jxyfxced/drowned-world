@@ -46,6 +46,8 @@ local AC = Color3.fromRGB(190, 196, 200)
 local heads: { BasePart } = {}
 local builtFor: string? = nil
 local palmTemplate: MeshPart? = nil
+local TreeLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeLook"))
+local leafyTrees = false -- the Blender palm + live oak with real leaves (TreeLook) loaded: street trees use them
 local junkTemplates: { [string]: MeshPart } = {}
 
 -- Load the few meshes once (palm, crate, tyre); parts stand in if one fails.
@@ -214,6 +216,19 @@ local function build()
 		local m = blockAt(e, n)
 		local lean = CFrame.Angles(math.rad(rng:NextNumber(-8, 8)), rng:NextNumber(0, math.pi * 2), math.rad(rng:NextNumber(-8, 8)))
 		local h = rng:NextNumber(20, 26)
+		local U = (Config :: any).TREE_USE
+		if leafyTrees then
+			-- every OakEvery-th street tree is a Gulf live oak (low and wide), the rest storm-bent palms
+			local yaw = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+			local t = if U.OakEvery > 0 and nPalms % U.OakEvery == U.OakEvery - 1
+				then TreeLook.Place("Oak", g(e, SEA - 3, n) * yaw, rng:NextNumber(13, 16), m, 0)
+				else TreeLook.Place("Palm", g(e, SEA - 6, n) * yaw, h * 1.1, m, 0)
+			if t then
+				t.Name = "StreetTree"
+				nPalms += 1
+				return
+			end
+		end
 		if palmTemplate then
 			local p = palmTemplate:Clone()
 			local ms = p.MeshSize
@@ -604,6 +619,9 @@ Lighting:GetPropertyChangedSignal("ClockTime"):Connect(refreshLamps)
 local loading = true
 task.spawn(function()
 	palmTemplate = loadMesh(G.PalmMesh)
+	if (Config :: any).TREE_USE.Streets then
+		leafyTrees = TreeLook.Get("Palm", 20) ~= nil and TreeLook.Get("Oak", 20) ~= nil
+	end
 	for kind, look in G.JunkMeshes do
 		local m = loadMesh(look)
 		if m then

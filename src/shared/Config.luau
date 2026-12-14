@@ -6123,6 +6123,20 @@ local Config = {
 	RUN_GOAL_BOSSES = { "Iggy", "Boss1", "BigSal", "BigLid", "Fin", "Neon", "BigMardi", "Scorchbill", "SpecimenX", "BigYellow" },
 
 	-- Lobby world props (LobbyWorld, Studio AI meshes; docs/assets.md): { mesh, texture, size }.
+	-- Trees with real leaves (a/leafy-trees, Blender trees.py; TreeLook.luau): one shared model per kind, loaded once by
+	-- the server, cloned for every tree. Trunk/Leaves = SurfaceAppearances in Shared.Looks. Foot = where the trunk's
+	-- foot sits across the trunk mesh box (fraction of its size, X/Z; the palm leans). Old looks stay as the fallback.
+	TREES = {
+		Palm = { Model = 104503978334812, Trunk = "PalmTrunk", Leaves = "PalmLeaves", Foot = Vector3.new(0, 0, 0) },
+		Oak = { Model = 78101310125745, Trunk = "OakTrunk", Leaves = "OakLeaves", Foot = Vector3.new(0, 0, 0) },
+	},
+	TREE_USE = { -- where the new trees go (false = keep the old look there)
+		Lobby = true, -- the lobby beach palms (LobbyWorld)
+		Islets = true, -- the palm islets you chop (ChopService)
+		Streets = true, -- the street palms in town (CityView); every OakEvery-th street tree is a live oak
+		OakEvery = 3,
+		Cutscene = true, -- the opening movie's palms and garden trees (CutsceneSets)
+	},
 	LOBBY_MESHES = {
 		Palm = { "84860281154701", "115999181414496", Vector3.new(12, 12.17, 11.2) },
 		Lifeguard = { "99113702158609", "137301954863957", Vector3.new(9.89, 13.87, 10) },
