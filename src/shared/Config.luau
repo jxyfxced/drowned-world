@@ -272,6 +272,8 @@ local Config = {
 		{ Piece = "BeachChair", Item = "BeachChair", Icon = "⛱️", Label = "Chair" },
 		{ Piece = "Planter", Item = "Planter", Icon = "🌱", Label = "Garden" }, -- grows tomatoes (RAFT_GARDEN)
 		{ Piece = "RainCatcher", Item = "RainCatcher", Icon = "💧", Label = "Water" }, -- makes drinking water (MACHINES)
+		{ Piece = "DeckPump", Item = "DeckPump", Icon = "🚒", Label = "Hose" }, -- raft defenses (DECK_DEFENSE)
+		{ Piece = "FlareLauncher", Item = "FlareLauncher", Icon = "🎆", Label = "Flare" },
 		{ Piece = "MissingBoard", Item = "MissingBoard", Icon = "📋", Label = "Board" }, -- found, not crafted
 		{ Piece = "TrophyClaw", Item = "TrophyClaw", Icon = "🦀", Label = "Trophy" }, -- boss trophies (BOSS_TROPHY): won, not crafted
 		{ Piece = "TrophyValve", Item = "TrophyValve", Icon = "🔴", Label = "Trophy" },
@@ -322,6 +324,9 @@ local Config = {
 		-- The water maker (brother A 2026-12-11: "something to make waters can be crafted like a dispenser"): crafted,
 		-- sits in the bag, placed on one floor; MachineService turns it into a working Rain Catcher (MACHINES).
 		RainCatcher = { Machine = "RainCatcher", MaxPerRaft = 2 },
+		-- Raft defenses salvaged from Sunny Bay (DECK_DEFENSE, DeckDefenseService): bolted to one floor, a crewmate uses them.
+		DeckPump = { Defense = "Pump", MaxPerRaft = 2 },
+		FlareLauncher = { Defense = "Flare", MaxPerRaft = 2 },
 		-- The MISSING board (brother A 2026-12-11: "an item you pick up into your backpack, then go to base and place on
 		-- a floor, takes up one floor"): found by the gas station, placed like any piece, picked up again to move it.
 		MissingBoard = { Board = true, MaxPerRaft = 1 },
@@ -916,11 +921,12 @@ local Config = {
 	-- Every GEAR_WEAPONS weapon, every Cooked FOODS meal and every CARRY_ITEMS thing is added by ItemInfo; list the rest here.
 	ITEM_SECTIONS = {
 		Hand = { FishingRod = true, Axe = true, Floor = true, Reinforced = true, Torch = true, Lantern = true, Wall = true,
-			HarpoonGun = true, NailGun = true, FlareGun = true, WaterCannon = true, PipeBlaster = true }, -- shooters: the Gun slot
+			HarpoonGun = true, NailGun = true, FlareGun = true, PipeBlaster = true }, -- shooters: the Gun slot
 		Grab = {} :: { [string]: boolean },
 	},
 	-- "Use" in the bag eats or drinks 1 (FoodService "Use"). Hunger for foods that have no number elsewhere
 	-- (FLOAT_FOOD_ITEMS has Coconut and FoodCan). These numbers are cloud Claude's pick.
+	ITEM_RENAMED = { WaterCannon = "DeckPump" }, -- old saves: an item that was cut becomes this one (InventoryService.SetAll)
 	BAG_FOOD_HUNGER = { Tomato = 10, Drumstick = 20, Cookie = 10, GrilledFish = 30, Stew = 40 },
 
 	-- Give items to a crewmate (InventoryService "Give", Bag panel 🎁 button; B-AI 2026-12-10, row 31 gap list).
@@ -1027,7 +1033,8 @@ local Config = {
 	CRAFT_KIND_ORDER = { "Tools", "Gear", "Raft", "Light", "Decor", "Boats", "Materials" },
 	CRAFT_KIND = {
 		FishingRod = "Tools", Axe = "Tools", Spear = "Tools", Crowbar = "Tools", Slingshot = "Tools", BoatHook = "Tools",
-		NailGun = "Tools", HarpoonGun = "Tools", WaterCannon = "Tools",
+		NailGun = "Tools", HarpoonGun = "Tools",
+		DeckPump = "Raft", FlareLauncher = "Raft", -- raft defenses (DECK_DEFENSE)
 		BigSack = "Gear", LifeJacket = "Gear", BarnacleArmor = "Gear",
 		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", MetalWall = "Raft", Stairs = "Raft", Grill = "Raft", CrabTrap = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft", UpperDeck = "Raft",
 		Flagpole = "Decor",
@@ -1063,6 +1070,8 @@ local Config = {
 		{ Name = "Stairs", Tier = 2, Amount = 1, Cost = { Plank = 6, Rope = 1 } }, -- up one level (RAFT_LEVELS)
 		{ Name = "Lantern", Tier = 1, Amount = 1, Cost = { Scrap = 2, Plastic = 1, Rope = 1 } }, -- the one light (Torch merged in)
 		{ Name = "Wall", Tier = 2, Amount = 2, Cost = { Plank = 4, Rope = 1 } }, -- Wood Wall round an edge floor (FLOOR_ADDONS)
+		{ Name = "DeckPump", Tier = 2, Amount = 1, Cost = { Scrap = 4, Plastic = 3, Rope = 1 } }, -- raft defense (DECK_DEFENSE)
+		{ Name = "FlareLauncher", Tier = 2, Amount = 1, Cost = { Scrap = 3, Plank = 2, Rope = 1 } },
 		{ Name = "MetalWall", Tier = 3, Amount = 2, Cost = { Scrap = 4, Plank = 2 } }, -- stronger: the floor takes 1/4 of a hit
 		{ Name = "PalmPot", Tier = 2, Amount = 1, Cost = { Plank = 2, Junk = 2 } },
 		{ Name = "RainCatcher", Tier = 1, Amount = 1, Cost = { Plastic = 4, Rope = 1 } }, -- water maker (MACHINES.RainCatcher)
@@ -1085,7 +1094,8 @@ local Config = {
 		Slingshot = "🐦 Shoot birds for food",
 		NailGun = "📌 Quick little shots",
 		HarpoonGun = "🔱 Hooks on a rope, pulls it in",
-		WaterCannon = "💦 Blasts monsters off the raft",
+		DeckPump = "🚒 Hose monsters off the raft",
+		FlareLauncher = "🎆 Big light scares night monsters",
 		BigSack = "🎒 Carry more stuff",
 		LifeJacket = "🦺 Take less damage",
 		BoatHook = "⚔️ Long reach weapon",
@@ -4314,6 +4324,7 @@ local Config = {
 	-- film and Skip must be held this long (a stray tap can't lose the story); every run after plays "IntroShort"
 	-- (your raft, Juno's line, the title, go). "Watch the film" on the Dock's news board plays the whole film again.
 	CUTSCENE_SKIP_HOLD = 1,
+	CUTSCENE_INTRO_EVERY_JOIN = true, -- boss 2026-12-14: whole opening film on every join (Skip for anyone who has seen it); false = old IntroShort for returning players
 	CUTSCENE_BAR_HEIGHT = 0.12, -- letterbox bar height, share of the screen (top and bottom)
 	COMPASS_UNKNOWN_SHOWN = 3, -- the compass shows only this many ❓ (nearest places not found yet); found ones always show
 	CUTSCENE_RETURN_SECONDS = 1.1, -- the camera glides from the last shot back to you this long (Cutscene.client)
@@ -5992,6 +6003,23 @@ local Config = {
 	-- out, Glowjaw can't come in) and Glowjaw within ScareRadius dives away for ScareSeconds.
 	-- Get: Harpoon Gun and Nail Gun from Captain Lou (TRADER_ITEMS; the Water Cannon was cut 2026-12-14); Flare Gun found in your first Lockbox and
 	-- in holdout camps; Pipe Blaster found in a Gold Safe (rare, far out). Never a day lock.
+	-- Raft defenses (a/city-defense, A-AI 2026-12-14; boss: "a water cannon... what is that? This is a city theme base.
+	-- Something that can attach to the floor like a cannon, but for a city"). Both are salvaged from Sunny Bay, crafted at
+	-- the bench and bolted to one raft floor (FLOOR_ADDONS; X takes it back). Any crewmate on that raft walks up and taps
+	-- the prompt (E / the phone button); the server decides everything (DeckDefenseService).
+	-- Pump = the Sunny Bay fire department's portable pump: a strong water jet from the brass nozzle. It aims at the
+	--   nearest enemy within Range and within Cone degrees of where you face (or straight ahead): up to MaxTargets get
+	--   Push (no damage); a mimic on the raft is knocked into the sea (KnockOff); fire patches in reach go out.
+	-- Flare = a marine flare mortar (boats carry one): shoots a red flare up High studs over the raft; it burns Seconds,
+	--   lights Radius studs (Light.luau: mimics stay out) and Glowjaw within Scare studs dives away (NightHunterService).
+	-- Mesh / Texture = the Blender look (art/blender/scripts/real/deck_defense.py); "" = the code-built part look.
+	DECK_DEFENSE = {
+		Pump = { Title = "Deck Pump Hose", Icon = "🚒", Name = "DeckPump", Power = 0, Push = 16, KnockOff = true, Range = 36,
+			Cone = 55, MaxTargets = 3, Cooldown = 0.6, Use = 7, Sound = "GunWater", Color = Color3.fromRGB(140, 215, 255),
+			Model = 76664185120404, Mesh = "", Texture = "rbxassetid://118369074077752", MeshSize = Vector3.new(3.78, 2.23, 2.4), NozzleY = 2.45 },
+		Flare = { Title = "Flare Launcher", Icon = "🎆", Cooldown = 45, Seconds = 30, High = 40, Radius = 34, Scare = 60, Use = 7,
+			Sound = "GunFlare", Model = 90830373908700, Mesh = "", Texture = "rbxassetid://80013528956744", MeshSize = Vector3.new(2, 3.15, 2.33) },
+	},
 	GUNS = {
 		List = {
 			{ Name = "HarpoonGun", Title = "Harpoon", Icon = "🔱", Power = 1.4, Push = 0, Range = 60, Cooldown = 0.9, ShotsPerScrap = 1,
@@ -6291,7 +6319,7 @@ local Config = {
 		PromptDistance = 11,
 		LoveCard = true, -- show the favorite / like invitation after the reward (at most once a day: the chest is daily)
 		LoveDelay = 2.4, -- seconds after opening before the card shows (after the Diamonds land)
-		Icon = "rbxassetid://89246715787502", -- the Diamond picture (Blender render diamond_render.png, art/blender/scripts/real/diamond.py); "rbxassetid://0" = emoji 💎
+		Icon = "rbxassetid://128269184923152", -- v2 (2026-12-14, blue-tinted eyes, crisp; old 89246715787502) the Diamond picture (Blender render diamond_render.png, art/blender/scripts/real/diamond.py); "rbxassetid://0" = emoji 💎
 	},
 
 	-- Lobby day and night (brother A 2026-12-09: "time can change in lobby"; LobbySky.client.luau). Display only:

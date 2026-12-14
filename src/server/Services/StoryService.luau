@@ -107,7 +107,8 @@ local function playIntroFor(group: { Player }): boolean
 			table.insert(firsts, p)
 		end
 	end
-	local id = if #firsts > 0 then "Intro" else "IntroShort"
+	-- boss 2026-12-14: the whole film plays on every join; returning players just tap Skip (no hold)
+	local id = if #firsts > 0 or Config.CUTSCENE_INTRO_EVERY_JOIN then "Intro" else "IntroShort"
 	for _, p in firsts do
 		p:SetAttribute("FilmFirst", true) -- Cutscene.client: Skip must be held (a stray tap can't lose the story)
 		task.delay(Cutscenes.Length("Intro") + 5, function()
@@ -186,13 +187,14 @@ local function isFreshRun(player: Player): boolean
 end
 
 local function onLoaded(player: Player)
-	if introPlayed[player] or player:GetAttribute("DataLoaded") ~= true or not isFreshRun(player) then
+	local everyJoin = Config.CUTSCENE_INTRO_EVERY_JOIN == true -- boss 2026-12-14: the film on every join, resumed runs too
+	if introPlayed[player] or player:GetAttribute("DataLoaded") ~= true or (not everyJoin and not isFreshRun(player)) then
 		return
 	end
 	if player:GetAttribute("InLobby") == true then
 		return -- on the Dock: the intro plays when their boat leaves (InLobby -> false)
 	end
-	if count(player:GetAttribute("StoryAct")) >= 1 then
+	if not everyJoin and count(player:GetAttribute("StoryAct")) >= 1 then
 		return -- intro already seen in this server
 	end
 	introPlayed[player] = true
@@ -251,6 +253,9 @@ local function onLoaded(player: Player)
 		end
 		playIntroFor(here)
 		for _, p in here do
+			if not isFreshRun(p) then
+				continue -- resumed run: the log already has Mom's line
+			end
 			ShipsLogService.AddEntry(p, Config.STORY_LOG_PREFIX .. "Mom: \"Boats leave the Last City on day 100. Sail east!\"")
 		end
 	end)

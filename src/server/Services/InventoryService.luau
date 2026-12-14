@@ -199,9 +199,13 @@ function InventoryService.SetAll(player: Player, items: { [string]: number })
 	for name in InventoryService.GetAll(player) do
 		player:SetAttribute(PREFIX .. name, nil)
 	end
+	local renamed = (Config :: any).ITEM_RENAMED or {}
 	for name, value in items do
 		if isItemName(name) and isCount(value) then
-			player:SetAttribute(PREFIX .. name, math.min(value, Config.INVENTORY_MAX_PER_ITEM))
+			local now = renamed[name] or name -- a cut item (the Water Cannon) comes back as its replacement
+			local had = player:GetAttribute(PREFIX .. now)
+			local sum = value + (if typeof(had) == "number" then had else 0)
+			player:SetAttribute(PREFIX .. now, math.min(sum, Config.INVENTORY_MAX_PER_ITEM))
 		end
 	end
 	updateBag(player) -- a loaded bag keeps everything, even over its slots (new kinds wait for room)

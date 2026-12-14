@@ -36,6 +36,8 @@ local BASE: { [string]: Info } = {
 	BeachChair = { Icon = "⛱️", Title = "Beach Chair" },
 	Planter = { Icon = "🌱", Title = "Garden Planter" }, -- raft garden (Config.RAFT_GARDEN)
 	RainCatcher = { Icon = "💧", Title = "Rain Catcher" }, -- water maker, placed on a floor (Config.FLOOR_ADDONS)
+	DeckPump = { Icon = "🚒", Title = "Deck Pump Hose" }, -- raft defenses (Config.DECK_DEFENSE), placed on a floor
+	FlareLauncher = { Icon = "🎆", Title = "Flare Launcher" },
 	Tomato = { Icon = "🍅", Title = "Tomato" },
 	Dinghy = { Icon = "🚤", Title = "Dinghy" },
 	JetSki = { Icon = "🛥️", Title = "Jet Ski" },
@@ -126,6 +128,7 @@ end
 local SHORT: { [string]: string } = {
 	Mackerel = "Mackerel", SpeckledTrout = "Trout", Tuna = "Tuna", RedSnapper = "Snapper", SalsWrench = "Sal's Wrench",
 	GullTraining = "Gull Skill", MissingBoard = "Board", Planter = "Planter", RainCatcher = "Rain Catcher", MetalWall = "Metal Wall", CrabTrap = "Crab Trap", Wall = "Wood Wall",
+	DeckPump = "Pump Hose", FlareLauncher = "Flare",
 	BarnacleArmor = "Armor", Spear = "Spear", -- fit a craft tile
 }
 

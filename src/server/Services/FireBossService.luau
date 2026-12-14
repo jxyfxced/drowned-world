@@ -1229,7 +1229,7 @@ local function stepHazards(b: Boss)
 	local t = os.clock()
 	for i = #b.hazards, 1, -1 do
 		local h = b.hazards[i]
-		if t >= h.untilT then
+		if t >= h.untilT or h.part:GetAttribute("Out") == true then -- Out: hosed down by a Deck Pump Hose (DeckDefenseService)
 			h.part:Destroy()
 			table.remove(b.hazards, i)
 		elseif t >= h.nextTick then

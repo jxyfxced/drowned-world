@@ -115,7 +115,24 @@ section 4. No secrets in this file or any commit (no API keys, passwords, tokens
   `C:\Users\glory\.claude\projects\C--drowned-world\memory\` (A-AI's saved rules; the terminal session sees
   them too if run from `C:\drowned-world`).
 
-## 4. State on 2026-12-14 ~06:00 UTC (update this)
+## 4. State on 2026-12-14 ~08:55 UTC (update this)
+Later on 2026-12-14 (all on dev, build-checked only, nothing play-tested by AI; boss tests himself):
+- Play-test fixes: gull brings real fish (less text), crew-jobs force-field ring, diamond icon v2 (uploaded 128269184923152, wired),
+  class back tools off + no player knockback, jet ski handlebar + fists, held-item grips (HeldItem/HeldPose).
+- Raft tab = Floor, Stairs, Wood Wall, Metal Wall, Rain Catcher, Grill, Crab Trap, Lantern, Potted Palm, Deck Pump Hose,
+  Flare Launcher (+Rope material). 3 levels max (Config.RAFT_LEVELS.Max). Campfire MACHINES sign + build prompts removed.
+  Gap: upper floors are not saved on rejoin.
+- Tools tab = Fishing Rod, Axe, Spear, Crowbar, Big Sack, Life Jacket. Captain Lou "Gear" tab sells Harpoon 60, Nail Gun 35,
+  Armor 90. Water Cannon removed (old saves -> Deck Pump Hose). Harpoon = band speargun on a rope that reels in.
+- Harpoon gun FBX uploaded (model 88360469695477, tex 111694813011247) but NOT wired yet (GunLook.HarpoonGun uses parts).
+- Deck Pump / Flare Launcher models uploaded and wired via Config.DECK_DEFENSE.*.Model (InsertService).
+- Glowjaw scales per night (Config.NIGHT_HUNTER.Scale): night 1 = 18 hp, flees at 35% once; tail wave n20+, helpers n50+.
+- Intro film plays on every join (Config.CUTSCENE_INTRO_EVERY_JOIN).
+- Running at handover time: binoculars fix (raise animation, shift-lock look, lens glint for others), branch a/binoculars.
+- Still waiting on boss: 6 update-boss model uploads, fall ragdoll keep/remove, thumbnail kids remake, 3D textures game-wide,
+  ElevenLabs batch. Usage at 08:34: weekly 89%.
+
+### Earlier state (~06:00 UTC)
 - **On dev (C:/drowned-world fast-forwarded; rojo serve task syncs it into the real window when the boss presses
   Connect):** everything listed for 2026-12-13 plus: map shapes v2 (a/map-shapes-2: spotted = plain grey, found =
   own colour), Mom's radio voice chain + recorded take 1 (Config.CINEMA.Voice.mom_radio 124537129014621, was still
