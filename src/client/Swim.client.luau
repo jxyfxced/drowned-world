@@ -5,7 +5,7 @@
 -- (HudBus state "SwimDeep", set by Dive.client); on land nothing here does anything, so land controls stay the same.
 --   * Burst kick = the dodge under water: PC Shift, controller L3 (click the move stick: Run on land), phone 💨.
 --     The client moves you at once (your own body); the server sets Dodging for the i-frames after its own checks.
---     A cooldown wipe on the 💨 icon / button shows when it is ready again.
+--     The shared round BoostMeter shows it (ring fills while it recharges, glows when ready; tap it on a phone).
 --   * Real animations (Studio AI, R15): breaststroke while moving, treading water while hovering, the kick, a jab.
 --   * Hits aim up and down: a ring sits on the nearest enemy / open weak spot in front of the camera (3D cone); a
 --     swing turns you to it and pulls you close. The server still checks every hit's distance as before.
@@ -309,7 +309,7 @@ swimEvent.OnClientEvent:Connect(function(what: string, ok: boolean)
 	end
 end)
 
--- PC / controller hint under water: [Space]⬆  [C]⬇  [Shift]💨, no words. The 💨 one has the cooldown wipe.
+-- PC / controller hint under water: [Space]⬆  [C]⬇, no words. The kick has its own BoostMeter below.
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "SwimHud"
@@ -321,7 +321,7 @@ local bar = Instance.new("Frame")
 bar.Name = "Keys"
 bar.AnchorPoint = Vector2.new(0.5, 1)
 bar.Position = UDim2.new(0.5, 0, 1, -122)
-bar.Size = UDim2.fromOffset(268, 50)
+bar.Size = UDim2.fromOffset(180, 50)
 bar.BackgroundColor3 = Color3.fromRGB(20, 40, 60)
 bar.BackgroundTransparency = 0.3
 bar.Parent = gui
@@ -332,27 +332,6 @@ list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 list.VerticalAlignment = Enum.VerticalAlignment.Center
 list.Padding = UDim.new(0, 10)
 list.Parent = bar
-
--- A cooldown wipe: a dark cover inside a round clip that shrinks away as the kick gets ready.
-local function addWipe(parent: GuiObject): Frame
-	local clip = Instance.new("CanvasGroup")
-	clip.Name = "KickWipe"
-	clip.BackgroundTransparency = 1
-	clip.Size = UDim2.fromScale(1, 1)
-	clip.ZIndex = (parent.ZIndex or 1) + 2
-	clip.Parent = parent
-	Instance.new("UICorner", clip).CornerRadius = UDim.new(1, 0)
-	local cover = Instance.new("Frame")
-	cover.Name = "Cover"
-	cover.AnchorPoint = Vector2.new(0, 1)
-	cover.Position = UDim2.fromScale(0, 1)
-	cover.Size = UDim2.fromScale(1, 0)
-	cover.BackgroundColor3 = Color3.fromRGB(10, 20, 30)
-	cover.BackgroundTransparency = 0.35
-	cover.BorderSizePixel = 0
-	cover.Parent = clip
-	return cover
-end
 
 local function keyItem(order: number, key: Enum.KeyCode, pad: Enum.KeyCode, icon: string): Frame
 	local item = Instance.new("Frame")
@@ -383,28 +362,29 @@ local function keyItem(order: number, key: Enum.KeyCode, pad: Enum.KeyCode, icon
 end
 keyItem(1, Enum.KeyCode.Space, Enum.KeyCode.ButtonA, "⬆")
 keyItem(2, (D.Keys :: { Enum.KeyCode })[3] or Enum.KeyCode.C, D.Pad, "⬇")
-local kickIcon = keyItem(3, (S.KickKeys :: { Enum.KeyCode })[1], S.KickPad, "💨")
-local wipes: { [Instance]: Frame } = { [kickIcon] = addWipe(kickIcon) }
-
--- The phone's 💨 button (MobileHud makes it): give it the same wipe once it exists. Looked up at most once a second
--- (a deep search every frame is too much for phones), and only on touch.
-local phoneKickAt = 0
-local phoneKickButton: GuiObject? = nil
-local function phoneKick(now: number): GuiObject?
-	local b = phoneKickButton
-	if b and b.Parent then
-		return b
-	end
-	if now < phoneKickAt or KeyHint.Mode() ~= "Touch" then
-		return nil
-	end
-	phoneKickAt = now + 1
-	local hud = playerGui:FindFirstChild("MobileHud")
-	local found = hud and hud:FindFirstChild("Kick", true)
-	phoneKickButton = if found and found:IsA("GuiObject") then found else nil
-	return phoneKickButton
-end
-
+-- The burst kick: the shared round BoostMeter (aqua ring, bubble icon), right of the up/down keys. On a phone it is a
+-- big round button you tap (the bar of keys is hidden there).
+local BoostMeter = require(script.Parent:WaitForChild("BoostMeter"))
+local boostGui = Instance.new("ScreenGui")
+boostGui.Name = "SwimBoost"
+boostGui.ResetOnSpawn = false
+boostGui.DisplayOrder = 2
+boostGui.Parent = playerGui
+local meter = BoostMeter.new({
+	parent = boostGui,
+	name = "KickMeter",
+	position = UDim2.new(0.5, 0, 1, -200), -- above the keys bar and the tool bar, below the middle of the screen
+	icon = "🫧",
+	fill = Color3.fromRGB(90, 230, 230),
+	ready = Color3.fromRGB(150, 255, 245),
+	active = Color3.fromRGB(230, 255, 255),
+	body = Color3.fromRGB(20, 120, 150),
+	key = (S.KickKeys :: { Enum.KeyCode })[1],
+	pad = S.KickPad,
+	onTap = function()
+		kick()
+	end,
+})
 -- Camera a bit further back under water (third person only); put back when you come up.
 local savedZoom: number? = nil
 local setZoom = 0
@@ -437,6 +417,7 @@ end)
 -- The one loop ----------------------------------------------------------------------------------------------------
 
 local scanAt = 0
+local lastReady = 0
 local wasDeep = false
 RunService.Heartbeat:Connect(function()
 	local now = os.clock()
@@ -478,20 +459,21 @@ RunService.Heartbeat:Connect(function()
 		HudBus.SetState("SwimKick", nil) -- the body went (respawn): never leave Dive.client's push off
 	end
 
-	-- Cooldown wipes.
-	local share = math.clamp((readyAt - now) / S.KickCooldown, 0, 1)
-	local pk = phoneKick(now)
-	if pk and not wipes[pk] then
-		wipes[pk] = addWipe(pk)
+	if readyAt > lastReady and readyAt > now then
+		meter:Whoosh() -- a new kick just started
 	end
-	for owner, cover in wipes do
-		if owner.Parent then
-			cover.Size = UDim2.fromScale(1, share)
+	lastReady = readyAt
+	-- The kick meter: drains during the kick, fills back while it recharges, glows when ready.
+	meter:SetVisible(isDeep)
+	meter:DockTouch("Kick") -- phones: the ring sits on the thumb button
+	if isDeep then
+		if now < moveUntil and moveStopAt == nil then
+			meter:Update(math.clamp((moveUntil - now) / S.KickSeconds, 0, 1), "active")
 		else
-			wipes[owner] = nil
+			local share = math.clamp((readyAt - now) / S.KickCooldown, 0, 1)
+			meter:Update(1 - share, if share <= 0 then "ready" else "charge")
 		end
 	end
-
 	-- Animations, at the top and under water (2026-12-13 water feel): stroke while you move, its pace matched to
 	-- your speed; tread water while you float still. Stopped on land and while climbing out.
 	local inWater = hum ~= nil and root ~= nil and hum.Health > 0 and HudBus.GetState("Swimming") == true
