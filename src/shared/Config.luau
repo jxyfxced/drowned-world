@@ -2902,13 +2902,20 @@ local Config = {
 	-- and lift them to the eyes / lower them as you start and stop).
 	BINO = {
 		RaiseSeconds = 0.35, -- arms up to the eyes before the lens view (and down again after)
-		MaxYaw = 2.0, -- radians you can turn left / right from where they point (east is ~65 degrees left of the start)
-		MinPitch = -0.6, -- radians down
-		MaxPitch = 0.35, -- radians up
-		MouseSpeed = 1, -- PC: one screen of mouse move = one view width
+		-- look anywhere (shift-lock style, boss 2026-12-14): no left / right limit any more
+		MinPitch = -1.1, -- radians down
+		MaxPitch = 0.9, -- radians up
+		MouseSpeed = 1, -- mouse / touch turn x this, and slowed by the zoom (x2 turns half as fast as normal)
 		StickSpeed = 2.2, -- controller: views per second at full stick
 		PadDeadzone = 0.18, -- stick push that counts
 		ZoomRate = 1.6, -- held zoom key / trigger: how fast (the whole range in about a second)
+		-- the lens glint OTHER players see while someone looks (boss 2026-12-14: "a shine like ... games with snipers")
+		GlintEvery = 1.5, -- seconds between flashes
+		GlintFlash = 0.25, -- seconds one flash lasts
+		GlintSize = 70, -- pixels across at the flash's peak (the same on screen near or far)
+		GlintMaxDistance = 800, -- studs you can see it from
+		GlintSeen = -0.2, -- only from in front of them (look direction . to you > this)
+		ScopeLeave = 18, -- server: studs from the stand binoculars that end a look (others stop seeing it raised)
 	},
 	-- Place lookouts (B-AI, LookoutService; tasks "Explore round 2"): beside every ACT1_PLACES place, on the side facing
 	-- the town middle, survivors built a little wooden lookout: a ladder up, a platform with a view and one dated note

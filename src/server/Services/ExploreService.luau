@@ -10,7 +10,7 @@
 --               the keeper's log is up top.
 --   Church      a little white church with SOS painted on the roof; a ladder up the steeple to the bell (Ring).
 -- Every top has a dated note ("Read"), part of the story (docs/story.md "Landmarks").
--- Remotes.Explore  server -> client: ("Note", title, text) | ("Spotted", { titles }) | ("Scope", eye, lookDir) = look
+-- Remotes.Explore  server -> client: ("Note", title, text) | ("Spotted", { titles }) | ("Scope", eye, lookDir, bino) = look; client -> server ("ScopeEnd")
 --                  through the water tower binoculars (Binoculars.client)
 -- Public: none.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,6 +27,17 @@ local remote: RemoteEvent
 local folder: Folder
 local built: { [Model]: Model } = {}
 local lamps: { BasePart } = {}
+-- Who is looking through binoculars right now (their character gets attribute "Binoculars" = true, so every other
+-- client lifts their arms and shows the lens glint; Binoculars.client). Ends on "ScopeEnd", death, or walking away.
+local scoping: { [Player]: BasePart } = {}
+
+local function endScope(player: Player)
+	scoping[player] = nil
+	local c = player.Character
+	if c and c:GetAttribute("Binoculars") ~= nil then
+		c:SetAttribute("Binoculars", nil)
+	end
+end
 
 -- Call a boss (story.md §4-up idea 1): noise wakes Hollow creatures. BossService is loaded late (it needs a lot).
 local CALL_WORDS: { [string]: { string } } = {
@@ -212,6 +223,12 @@ local function buildWaterTower(m: Model, base: CFrame, raft: Model)
 		end
 		remote:FireClient(player, "Spotted", titles)
 		-- and a real look through them: a zoomed view toward the town (Binoculars.client; Old Gus lives that way)
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if char and hum and hum.Health > 0 then
+			scoping[player] = bino
+			char:SetAttribute("Binoculars", true)
+		end
 		remote:FireClient(player, "Scope", bino.Position + base.LookVector * 2.6 + Vector3.new(0, 0.6, 0), base.LookVector, bino) -- past the rail
 	end)
 	note(m, base * CFrame.new(0, top + 2.6, 10.2), "Water log", L.Note) -- the far side of the catwalk from the binoculars
@@ -455,12 +472,36 @@ function ExploreService.Init()
 	remote = Instance.new("RemoteEvent")
 	remote.Name = "Explore"
 	remote.Parent = remotes
+	-- the only thing a client says here: "I put the binoculars down" (it can only clear its own mark)
+	remote.OnServerEvent:Connect(function(player: Player, kind: any)
+		if kind == "ScopeEnd" then
+			endScope(player)
+		end
+	end)
 	folder = Instance.new("Folder")
 	folder.Name = "Landmarks"
 	folder.Parent = workspace
 end
 
 function ExploreService.Start()
+	-- a look ends when they die, respawn, leave or walk off from the stand, whatever their client says
+	game:GetService("Players").PlayerRemoving:Connect(function(p)
+		scoping[p] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			for p, bino in scoping do
+				local c = p.Character
+				local root = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local hum = c and c:FindFirstChildOfClass("Humanoid")
+				if not root or not hum or hum.Health <= 0 or not bino.Parent
+					or (root.Position - bino.Position).Magnitude > Config.BINO.ScopeLeave then
+					endScope(p)
+				end
+			end
+		end
+	end)
 	local rafts = workspace:WaitForChild("Rafts")
 	local function onRaft(raft: Instance)
 		if not raft:IsA("Model") then

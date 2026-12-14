@@ -32,6 +32,12 @@ local function apply()
 		return
 	end
 	local first = player:GetAttribute("SetFirstPerson") == true
+	-- looking through the binoculars (Binoculars.client): first person with Roblox's own look controls
+	if player:GetAttribute("LensUp") ~= nil and cam.CameraType == Enum.CameraType.Custom then
+		player.CameraMinZoomDistance = V.FirstMinZoom
+		player.CameraMode = Enum.CameraMode.LockFirstPerson
+		return
+	end
 	if busy(cam) then
 		if player.CameraMode ~= Enum.CameraMode.Classic then
 			player.CameraMode = Enum.CameraMode.Classic
@@ -74,7 +80,7 @@ local function watchCamera()
 	apply()
 end
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
-for _, name in { "SetFirstPerson", "InCutscene", "Downed", "SetScenes", "SceneCam" } do
+for _, name in { "SetFirstPerson", "InCutscene", "Downed", "SetScenes", "SceneCam", "LensUp" } do
 	player:GetAttributeChangedSignal(name):Connect(apply)
 end
 -- WakeBlink briefly raises the minimum zoom and puts its old value back: apply again so first person stays close.
@@ -140,7 +146,8 @@ end
 RunService:BindToRenderStep("FirstPersonBody", Enum.RenderPriority.Camera.Value + 2, function()
 	local character = player.Character
 	local cam = workspace.CurrentCamera
-	if not character or not cam or player.CameraMode ~= Enum.CameraMode.LockFirstPerson then
+	if not character or not cam or player.CameraMode ~= Enum.CameraMode.LockFirstPerson
+		or player:GetAttribute("LensUp") ~= nil then -- binocular view: Roblox hides the whole body (arms are up at the eyes)
 		return
 	end
 	local head = character:FindFirstChild("Head")

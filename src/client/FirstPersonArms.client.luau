@@ -918,7 +918,7 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 	local on = char ~= nil and cam ~= nil and hum ~= nil and head ~= nil and head:IsA("BasePart") and root ~= nil
 		and root:IsA("BasePart") and hum.Health > 0 and player.CameraMode == Enum.CameraMode.LockFirstPerson
 		and cam.CameraType == Enum.CameraType.Custom and player:GetAttribute("InCutscene") == nil
-		and player:GetAttribute("Downed") == nil
+		and player:GetAttribute("Downed") == nil and player:GetAttribute("LensUp") == nil -- (not under the binocular lens)
 		-- (from the body's middle: swimming lays the body flat and puts the head 5 studs from the eyes)
 		and (cam.CFrame.Position - (root :: BasePart).Position).Magnitude <= 3.2
 	if not on then
