@@ -27,13 +27,13 @@ const gl=cv.getContext('webgl2',{antialias:true});let W,H;
 // Full native resolution: canvas pixels = screen pixels (devicePixelRatio, no cap).
 function rs(){const d=devicePixelRatio||1;W=cv.width=Math.round(innerWidth*d);H=cv.height=Math.round(innerHeight*d);gl.viewport(0,0,W,H)}addEventListener('resize',rs);rs();
 const FS=`#version 300 es
-precision highp float;uniform vec2 R;uniform float t,hue,en,sp,amp,fl,lis,mu;out vec4 o;
+precision highp float;uniform vec2 R;uniform float t,hue,en,sp,amp,fl,lis,mu,mic;out vec4 o;
 vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);return v*mix(vec3(1),k,s);}
 // crisp anti-aliased line on a repeating phase: 1 on the line, 0 off it, edge = one screen pixel
 float ln(float p,float w){float d=abs(fract(p)-.5);float f=fwidth(p);return 1.-smoothstep(w,w+f*1.2,d);}
 void main(){vec2 u=(gl_FragCoord.xy-.5*R)/min(R.x,R.y);float r=length(u),a=atan(u.y,u.x)/6.2831853;
  float br=1.+.03*sin(t*1.5)+amp*.10;float rr=r*1.15/br;
- rr+=.010*en*sin(a*31.4+t*1.3)+.006*sin(a*56.5-t*2.1)+amp*.008*sin(a*88.+t*25.)+lis*.004*sin(rr*90.-t*9.);
+ rr+=.010*en*sin(a*31.4+t*1.3)+.006*sin(a*56.5-t*2.1)+amp*.008*sin(a*88.+t*25.)+lis*.004*sin(rr*90.-t*9.)+mic*.012*sin(rr*70.-t*14.);
  float L=log(max(rr,.0005));
  float inside=smoothstep(.47,.44,rr)*smoothstep(.06,.075,rr);
  float tun=ln(-L*3.5+t*sp*.35,.06);                       // rings flowing inward forever
@@ -46,24 +46,32 @@ void main(){vec2 u=(gl_FragCoord.xy-.5*R)/min(R.x,R.y);float r=length(u),a=atan(
  c+=hsv(h+.10,.55,1.)*fin*.40;
  c+=hsv(h-.08,.80,1.)*(s1+s2)*.38;
  c+=vec3(1.)*fin*(s1+s2)*.55*en;                            // where line sets cross: bright moire knots
- c*=inside*(.45+en*.85);
+ c*=inside*(.45+en*.85+mic*.9);
  c+=hsv(h,.35,1.)*(1.-smoothstep(.0,.004,abs(rr-.072)))*1.2; // pupil rim, sharp
  c+=hsv(h,.45,1.)*(1.-smoothstep(.0,.003,abs(rr-.455)))*.9;  // outer rim, sharp
  c+=hsv(h,.8,1.)*exp(-abs(rr-.45)*22.)*.12+hsv(h,.8,1.)*exp(-rr*7.)*.10*inside; // faint glow only
  c+=fl*exp(-rr*5.)*1.2;
+ float lv=1.-smoothstep(0.,.0025,abs(rr-.49));float sweep=step(fract(a+.25),.02+mic*.98);
+ c+=hsv(.5,.6,1.)*lv*(.12+.9*sweep*(.3+mic));
  if(mu>.5){c*=.18;c+=vec3(.55,.55,.75)*(1.-smoothstep(0.,.003,abs(rr-.455)));}
  o=vec4(c,1.);}`;
 function sh(ty,s){const x=gl.createShader(ty);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(x));return x}
 const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0,1);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
 gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 const lp=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
-const U={};['R','t','hue','en','sp','amp','fl','lis','mu'].forEach(k=>U[k]=gl.getUniformLocation(pr,k));
-let t=0,last=performance.now();
+const U={};['R','t','hue','en','sp','amp','fl','lis','mu','mic'].forEach(k=>U[k]=gl.getUniformLocation(pr,k));
+let t=0,last=performance.now(),micLv=0,an=null,abuf=null;
+// Live mic level from the chosen mic: local audio analyser only, no AI, nothing sent anywhere.
+function hookMic(track){try{const ac=window._ac||(window._ac=new AudioContext());ac.resume();
+ const src=ac.createMediaStreamSource(new MediaStream([track]));an=ac.createAnalyser();an.fftSize=512;abuf=new Float32Array(an.fftSize);src.connect(an)}catch(e){console.warn(e)}}
+function readMic(){if(!an||muted)return 0;an.getFloatTimeDomainData(abuf);let q=0;for(let i=0;i<abuf.length;i++)q+=abuf[i]*abuf[i];
+ return Math.min(1,Math.sqrt(q/abuf.length)*9)}
+addEventListener('click',()=>window._ac&&window._ac.resume());
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
  const m=MO[mood]||MO.idle;hue+=(((m[0]-hue+540)%360)-180)*.04;energy+=(m[1]-energy)*.05;spin+=(m[2]-spin)*.04;
  if(mood==='talk')amp=.4+Math.abs(Math.sin(t*13))*.6*(.6+.4*Math.sin(t*3.1));else amp*=.9;flash*=.92;listenK+=((mood==='listen'?1:0)-listenK)*.06;
  gl.uniform2f(U.R,W,H);gl.uniform1f(U.t,t);gl.uniform1f(U.hue,hue);gl.uniform1f(U.en,energy);gl.uniform1f(U.sp,spin);
- gl.uniform1f(U.amp,amp);gl.uniform1f(U.fl,flash);gl.uniform1f(U.lis,listenK);gl.uniform1f(U.mu,mood==='muted'?1:0);
+ gl.uniform1f(U.amp,amp);gl.uniform1f(U.fl,flash);gl.uniform1f(U.lis,listenK);gl.uniform1f(U.mu,mood==='muted'?1:0);const lvNow=readMic();micLv+=(lvNow-micLv)*(lvNow>micLv?.5:.08);gl.uniform1f(U.mic,micLv);
  gl.drawArrays(gl.TRIANGLES,0,3);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 function speak(s){$('#say').textContent=s;if(!('speechSynthesis'in window)){setMood('happy',2500);return}
@@ -99,7 +107,7 @@ async function pickMic(id){try{const st=await navigator.mediaDevices.getUserMedi
   for(const d of devs){const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||'Microphone';sel.appendChild(o)}
   if(!id){const want=localStorage.micId&&devs.find(d=>d.deviceId===localStorage.micId)||devs.find(d=>/usb condenser/i.test(d.label));
    if(want&&want.deviceId!==st.getAudioTracks()[0].getSettings().deviceId){st.getTracks().forEach(x=>x.stop());return pickMic(want.deviceId)}}
-  micTrack=st.getAudioTracks()[0];sel.value=micTrack.getSettings().deviceId||'';
+  micTrack=st.getAudioTracks()[0];hookMic(micTrack);sel.value=micTrack.getSettings().deviceId||'';
   if(rec){rec.abort();rec=null}}catch(e){console.warn(e)}}
 $('#micsel').onchange=e=>{localStorage.micId=e.target.value;pickMic(e.target.value)};
 if(SR){state('on');pickMic().then(startRec)}else $('#say').textContent='Voice not supported here. Type instead.';
