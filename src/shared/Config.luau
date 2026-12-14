@@ -3724,6 +3724,18 @@ local Config = {
 			WoodCrack = { Id = "rbxassetid://9120964780", Volume = 0.6 }, -- PSE "Wood Splinter 1": trees and houses giving way to the wave
 			Glass = { Id = "rbxassetid://132457128699700", Volume = 0.55 }, -- "glass_shatter_07": windows bursting
 			Metal = { Id = "rbxassetid://9118269934", Volume = 0.5, Pitch = 0.7 }, -- PSE hollow metal hit, low: cars and lamp posts
+			-- Boss origin scenes (a/boss-origins, CineOrigins): the same game sounds, on the film's bus.
+			TugHorn = { Id = "rbxassetid://9119077419", Volume = 0.6 }, -- PSE ship horn: Tootsie's TOOT
+			BusHorn = { Id = "rbxassetid://9113467357", Volume = 0.5, Pitch = 1.5 }, -- Lou's horn, higher: a bus honk
+			Claws = { Id = "rbxassetid://9113957586", Volume = 0.6 }, -- PSE crab claw clicks (also keys rattling, pitched up)
+			Hiss = { Id = "rbxassetid://95722591785076", Volume = 0.5 }, -- lizard hiss / propane hiss
+			Creak = { Id = "rbxassetid://9120839010", Volume = 0.5, Pitch = 0.8 }, -- PSE wood creak
+			Growl = { Id = "rbxassetid://9113980319", Volume = 0.6 }, -- PSE giant crab monster growl
+			Splash = { Id = "rbxassetid://9120585252", Volume = 0.6 }, -- PSE big splash
+			Knock = { Id = "rbxassetid://9113225986", Volume = 0.8, Pitch = 0.7 }, -- deep thud: something knocking on the hull
+			FireWhoosh = { Id = "rbxassetid://9114446852", Volume = 0.7 }, -- PSE fire whoosh
+			Zap = { Id = "rbxassetid://9126069838", Volume = 0.5, Pitch = 1.2 }, -- PSE lightning crack
+			Glow = { Id = "rbxassetid://9116394876", Volume = 0.6, Pitch = 0.6 }, -- PSE magic chime, low: the Hollow glow pulses
 		},
 	},
 	STORY_RADIO = { -- [Act] = radio log heard when that Act begins at a harbor. Text = what happened and why; Next = what to do;
@@ -4651,7 +4663,7 @@ local Config = {
 		HitDamage = 12,
 		Difficulty = 1, -- 1-3 stars, shown small in the top-right corner near the boss
 		FirstAttackDelay = 6.5, -- seconds after he spots you (the rest of the intro cutscene); was 4 from the wake
-		NoticeDelay = 4.5, -- seconds into the intro he is still busy before he spots you (Cutscenes HoodBoss shots 1-2; was 6, shots cut 2026-12-12)
+		NoticeDelay = 8.6, -- seconds into the intro before he spots you: the 7 s origin scene + 1.6 s busy (Cutscenes HoodBoss; a/boss-origins, was 4.5)
 		-- Rigged body + animations (makeover 2026-12-10, brother A: "make boss look busy until spotting avatar in cut
 		-- scene, it needs animations"): Shared.Rigs.BigSalRig (Studio AI avatar). false = the old single mesh.
 		Rig = true,
@@ -4690,6 +4702,25 @@ local Config = {
 		StompRadius = 14, StompTell = 1.4, StompDamage = 12,
 		SprayEvery = 3,
 		DoubleTossStage = 3, -- from this stage a toss throws two cans
+		-- Sal's roof (a/bigsal-lair 2026-12-14, brother A: "make big sal like not under water he needs like a scene /
+		-- base"; story.md "Sal's roof"): the place sinks so far (Sink 15) that his old roof was under the sea line, so the
+		-- server builds his lair (server/SalLair.luau) round his spot: the top floor of his block out of the water, a
+		-- plank deck on its front with two ramps to the water, his tank, throne, junk and string lights. DeckY = the
+		-- deck's top above the sea line (Y 0); his spot X/Z still comes from SalSpot in the place (or FallbackBack studs
+		-- behind the place centre, away from the raft, when the place has no SalSpot, e.g. a test place).
+		-- HideInPlace: parts of the drawn place the lair stands in for (PlacesView.client removes them on screen).
+		Lair = {
+			Enabled = true,
+			DeckY = 6,
+			FallbackBack = 30,
+			HideInPlace = { "BlockSal", "WaterTower", "AidCrates", "SalSpot" },
+		},
+		-- Belly Charge (lair 2026-12-14: "fights that move, not static"): a red lane to a player (at most ChargeMax
+		-- studs, kept on his roof), he crouches for ChargeTell s (his Stomp clip), then thunders along it in
+		-- ChargeSeconds and lands with a shockwave (ChargeRadius). Anyone in the lane or the ring takes ChargeDamage.
+		-- He stays where he lands. ChargeChance = share of his non-spray attacks (more when you keep far away).
+		ChargeMax = 26, ChargeWidth = 7, ChargeTell = 1.4, ChargeSeconds = 0.45, ChargeRadius = 8, ChargeDamage = 12,
+		ChargeChance = 0.35,
 	},
 	-- Big Lid, the chest mimic on the Lucky Gull wreck (BigLidService + BigLid.client; story.md §4b, map.md
 	-- "Map.Act1.Wreck"). One wreck + one Big Lid per crew raft, at Bearing/Distance (x MAP_SPREAD) from its town. It
@@ -4727,7 +4758,7 @@ local Config = {
 		HitRange = 13, -- studs from the keyhole
 		BonkRange = 15, -- studs from the chest: a hit while the keyhole is dark bonks off (spark + clunk)
 		HitCooldown = 0.4,
-		NoticeDelay = 5.5, -- seconds into the intro (Cutscenes BigLid shots 1-2) it still sits like a chest
+		NoticeDelay = 8.5, -- seconds into the intro it still sits like a chest (Cutscenes BigLid: 6.5 s origin + "just a chest"; was 5.5)
 		FirstAttackDelay = 5.5, -- seconds after it wakes (the rest of the intro)
 		Gap = 2.4, -- seconds between attacks (x Speed); it peeks, burps coins or sulks meanwhile
 		OpenSeconds = 2.4,
@@ -4773,7 +4804,8 @@ local Config = {
 		HitDamage = 10, -- x weapon power (GearService.Damage, foe "Boss")
 		HitRange = 22, -- studs from the stack top (he floats in the middle; the decks are ~18 out)
 		HitCooldown = 0.4,
-		NoticeDelay = 4, -- seconds of the intro before the fight starts (Cutscenes OldToot)
+		NoticeDelay = 6.6, -- seconds of the intro before the fight starts (Cutscenes OldToot: 4.6 s origin + the pop-up; was 4)
+		RiseAt = 4.4, -- seconds into the intro he pops up (the pop-up shot; was 1.4 before the origin scene)
 		FirstAttackDelay = 2,
 		Gap = 2.6, -- seconds between attacks (x BossKit.Speed by stage)
 		OpenSeconds = 2.6, -- the stack glows this long after a Honk / Ram
@@ -4834,7 +4866,7 @@ local Config = {
 			HitRange = 15,
 			BonkRange = 16,
 			HitCooldown = 0.4,
-			NoticeDelay = 6,
+			NoticeDelay = 9.2, -- a/boss-origins: 7 s origin scene + the reveal (was 6)
 			FirstAttackDelay = 5,
 			Gap = 2.2,
 			MinTell = 0.8,
@@ -4888,7 +4920,7 @@ local Config = {
 			HitRange = 15,
 			BonkRange = 15,
 			HitCooldown = 0.4,
-			NoticeDelay = 6,
+			NoticeDelay = 9.2, -- a/boss-origins: 7 s origin scene + the reveal (was 6)
 			FirstAttackDelay = 5,
 			Gap = 2.0,
 			MinTell = 0.8,
@@ -4945,7 +4977,7 @@ local Config = {
 			HitRange = 15,
 			BonkRange = 16,
 			HitCooldown = 0.4,
-			NoticeDelay = 7,
+			NoticeDelay = 10.2, -- a/boss-origins: 7 s origin scene + the reveal + 1 s (was 7)
 			FirstAttackDelay = 5,
 			Gap = 2.2,
 			MinTell = 0.8,
@@ -5243,7 +5275,7 @@ local Config = {
 		LeashRange = 130, -- studs (flat) from the sign: crew further away is out of the fight
 		RetrySeconds = 40, -- after a lost fight
 		IntroCutscene = "NeonIntro",
-		NoticeDelay = 7, -- seconds into the intro before it is angry (the cutscene's 3rd shot)
+		NoticeDelay = 9, -- seconds into the intro before it is angry (Cutscenes NeonIntro: 6.4 s origin + the reveal; was 7)
 		FirstAttackDelay = 4, -- seconds after that
 		Stages = { 0.66, 0.33 }, -- health shares where it gets angrier (stage 2, stage 3)
 		AttackEvery = { 3.4, 2.8, 2.2 }, -- seconds between attacks, per stage
@@ -6737,6 +6769,19 @@ local Config = {
 			"HoodBosses", "BigLids", "FireBosses", "NeonBoss", "NeonBabies", "Aliens", "Whales",
 		},
 		Exceptions = { "NightHunters", "Birds", "Aliens", "Whales", "FinPools", "NeonBabies" }, -- swim/fly by design
+		-- Feet on the ground (boss 2026-12-14: "some npcs were in air if on top of roof or something"):
+		-- SolidService.Feet / StandOn put a person or creature on the real surface under its spot when it appears.
+		-- The town's buildings are drawn on clients only, so the server keeps an invisible copy of them to cast against.
+		Spawn = {
+			Up = 40, -- look this high above the spot first: a roof over it = it stands ON the roof, never under it
+			Down = 70, -- and this far below the spot
+			Search = { 3, 6, 10, 16 }, -- nothing solid under it: try rings this far out (8 ways each), else skip it
+			Ways = 8,
+			SeeThrough = 0.95, -- parts this see-through (or more) are not ground
+			Foliage = { "leaf", "leaves", "palm", "frond", "tree", "kelp", "bush", "grass", "flower", "weed", "vine", "fern" },
+			RecheckSeconds = 4, -- people kept standing: their feet are put back on the surface this often while idle
+			RecheckGap = 0.4, -- studs between feet and surface that count as standing in the air (or sunk in)
+		},
 	},
 	-- Break-ins (boss 2026-12-13, SolidService): boards over a doorway, glass in a window, a stuck door. Hold the prompt
 	-- (or tap) close enough and the server breaks it: pieces fly and fade, the gap stays open until the place resets.

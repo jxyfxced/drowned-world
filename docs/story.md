@@ -268,6 +268,19 @@ A slow flood (one floor a week) doesn't empty a town in a day. What real floods 
   them safe." He gives the crew the thing he found in the last aid crate: an **aid-drop list** "MARCH 30 · ALL
   DROPS → DEEPWELL SITE B (THE WALL)". What it means: the help was sent somewhere else. Why it matters: someone
   chose the walled town over Sunny Bay. Next: "Follow the planes. Sail on."
+- **Sal's roof (lair plan, A-AI 2026-12-14; brother A: "make big sal like not under water he needs like a scene / base").**
+  The flood took his block up to the last floor, so Sal built up: the top floor of his block still stands out of the
+  water, and he nailed a plank deck onto its front on pilings and floating drums, with two plank ramps down to the water
+  (that is how you walk up to him). It is the place he guards, so it shows his life without a word on it: his old
+  water tank on steel legs at the back (a faint blue-green glow at its seams, the same Hollow water as the tank on his
+  back), a hose from it to his reel, his "throne" (an old armchair on a pallet under a faded beach umbrella, walled in
+  by stacked aid crates), the key board with every apartment's keys, a blue tarp over his cot and radio, the bucket
+  garden he waters while he is busy, tires, drums, plywood, an AC box, and warm string lights on poles so the roof glows
+  at night. The middle of the roof is open: room to walk round him, dodge and fight. The fight is all on the dry deck;
+  a hose spray can still shove you off the side into the water, and you climb back up the ramps. New move so he isn't
+  standing still: **Belly Charge** (red lane to you, he crouches, then thunders across the deck and lands with a
+  shockwave), so he ends each charge somewhere else on his roof. No new entrance movie (brother A: "not entrance
+  scene"); his old "busy until he spots you" intro now plays on the dry roof.
 
 **Rosa's cast net (2026-12-10).** You don't throw a hook: Rosa ran the bait shop on the pier, and the net you throw is the bait shop's cast net she kept on her balloon cart. When you find Rosa she can say it is hers (line still to add to her talk); the net is the tool every crew starts with because she handed them out the morning of the flood.
 
@@ -951,6 +964,47 @@ down.
 - Last shot: the crew's raft tied up at the dock, the drowned world behind it, the water a little lower.
 - Then the run-end screen: new relic, carry-over rewards. A new run starts at day 1 with the same intro (players
   can skip it).
+
+## 5b. How each boss was made: the origin scenes (A-AI 2026-12-14, a/boss-origins; the boss: "cut some bosses cutscene in half and replacing with a scene of how they were made/mutated", "a literal cinematic scene")
+Every boss intro now opens with a short silent film (3-5 shots, about 5-8 s, no captions, real sounds, the glowing
+blue-green Hollow water in every one), then the cut-down intro and the tip. Built in `src/client/CineOrigins.luau`, shots
+in `Cutscenes.luau` (`origin(...)`). Details marked *(picked)* were not in this bible before and were chosen to fit.
+- **Big Sal:** dusk on the Seashell roof, the water jugs empty. Sal leans over the parapet, hauls up a bucket of the
+  glowing canal water *(picked: a bucket on a rope)* and drinks it (we see it through his eyes). Night falls on him:
+  he doubles over, barnacles push out of his arms, the glow throbs inside him. A flash: Big Sal stands there, the tank
+  glowing on his back, his keys rattling.
+- **Iggy Rex:** March 14, Rex Marlow walks down the dark Deepwell drain pipe with his flashlight past iguanas and crabs,
+  turns the valve wheel; the pipe rumbles; a wall of glowing water comes down the pipe behind him. Under the water Rex,
+  an iguana and a crab float together, closer and closer as the glow throbs faster. Then a moonlit night: the
+  lizard-man climbs the water tower.
+- **Old Toot:** a sunny morning, Tootsie the red tug pushes Deepwell's barge 7 out (TOOT). The flood: the sky goes dark,
+  a wall of water rolls her under. On the glowing bottom the sunk tug lies still, then its bow lights up and moves: a face.
+- **Big Yellow:** at crab level the surge brings hundreds of little hermit crabs ashore; one drinks from a glowing
+  puddle. It outgrows a soda can, then a bucket, then a car door (each shot bigger). Night in the bus yard: Bus 7
+  lurches up on crab legs, its headlights come on, it honks.
+- **Fin:** the surge rushes up Palm Street with a young bull shark in it; he goes over the Marlowes' fence and lands in
+  the pool. Days later, a hot day, the water gone: he circles alone. At night the pool glows and he grows big and bright.
+- **Big Lid:** in the Lucky Gull's hold, by a swinging lantern, something knocks on the hull three times; the hull cracks
+  and glowing water pours in; under the water a dark mimic *(picked: a purple-black blob with glowing eyes)* oozes into
+  the pay chest, which shudders with purple light. Dusk on the half-sunk wreck: the chest grows huge among the gold.
+- **Neon:** flood day under the water, crates tumble down past the mall sign that never switches off; a little moon jelly
+  drifts in out of the dark, touches the sign, flashes and grows with every blink, and ends up wrapped round it.
+- **Glowjaw:** deep under the bay the Deepwell pipe glows and a long dark eel-fish slides out; its cold lure turns warm
+  and takes the shape of a lantern. Night: a lone swimmer *(picked)* heads for a light far off on the water; from below
+  we see the dark shape waiting under the "lantern", then the light goes out (nobody is hurt on screen). Glowjaw had no
+  intro before: it now plays the first night a player meets it (once per visit), ending at your raft with the
+  "lantern" on the water and "Stay in the light! Hit it!".
+- **Shellback:** the flooded stadium at night, the scoreboard still lit on MARCH 14. At water level a little hermit crab
+  finds the glowing water and grows in throbs; the scoreboard's legs give way and it crashes into the water; the
+  scoreboard rises again on the back of the giant crab.
+- **Big Mardi:** storm night in the Krewe float barn; Chomper the escaped monitor lizard crawls in through the glowing
+  floodwater, climbs the dragon float and slips into the paper dragon's mouth; a real lizard eye opens behind the
+  painted eye; the leaking propane hisses and the dragon breathes fire, its head jerking up.
+- **Scorchbill:** dusk on the airstrip's jet-fuel tank, the heron swoops and snatches an iguana sunning on top; a storm,
+  fuel leaks into the glowing floodwater; lightning hits the tank with her on it; out of the fire the wyvern rises.
+- **Specimen X:** night on Rig 7, a saucer's beam lifts the glowing core sample tube 14-C; in the Hatchery the aliens
+  weld at the growth tank while a tiny glowing blob pulses inside; it grows into a curled baby dragon, the gauge goes
+  red, a warning light flashes; its eye opens and cracks run across the glass.
 
 ## 6. Cutscenes needed (all through `CutsceneService`, defs in `src/shared/Cutscenes.luau`)
 | Id | When | Who builds it |

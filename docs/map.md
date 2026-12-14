@@ -450,7 +450,7 @@ Rules for the layout:
   9 SpotLights. A new place → add a route row.
 - A place's centre is its Model bounding-box centre; height 0 in its workshop spot = the sea line.
 
-Seashell Apartments (A-AI 2026-12-09, replaces the three islands): `Map.Act1.PalmettoCourts`, workshop centre (0, 0, 7000), 167 parts, no scripts. Built by `tools/build-palmetto.luau` (run in Edit on Drowned World; it replaces the model). Loot: `CornerStore`, `TopFloor` (plain block walls, see-through break-in). `SalSpot` = where Big Sal stands (HoodBossService). 5 `IguanaSpot` parts (tag IguanaSpot, attribute Place) for B-AI's iguanas.
+Seashell Apartments (A-AI 2026-12-09, replaces the three islands): `Map.Act1.PalmettoCourts`, workshop centre (0, 0, 7000), 167 parts, no scripts. Built by `tools/build-palmetto.luau` (run in Edit on Drowned World; it replaces the model). Loot: `CornerStore`, `TopFloor` (plain block walls, see-through break-in). `SalSpot` = where Big Sal stands (HoodBossService; only its X/Z since 2026-12-14: the server builds his dry roof there, `workspace.SalLairs.<raft>` attribute RaftName, deck top at `HOOD_BOSS.Lair.DeckY`; the drawn place hides `BlockSal`, `WaterTower`, `AidCrates` on screen). 5 `IguanaSpot` parts (tag IguanaSpot, attribute Place) for B-AI's iguanas.
 
 ### `Map.Act1.WaterTower` (landmark, BossId "Iggy" — Iggy Rex, the day 100 boss) — built by A-AI 2026-12-11
 Model `Workspace.Map.Act1.WaterTower`, template spot (4750, 0, 5600), 14 parts, nothing collides, no scripts. Tag `Landmark`,

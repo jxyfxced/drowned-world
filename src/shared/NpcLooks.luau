@@ -40,6 +40,8 @@ local NpcLooks: { [string]: Look } = {
 	-- Rex Marlow, the Deepwell pipe man (story.md "Day 100 boss"): Iggy Rex turned back into a man. Orange vest,
 	-- orange hard hat, a bushy moustache.
 	Rex = { Shirt = 733260904, Pants = 7214407214, Hair = "", Face = 7074786, Skin = C(214, 160, 120), Hat = "Hard", HatColor = C(255, 140, 30), Scale = 1.05, Props = { "Moustache", "Watch" } },
+	-- Sal, the Seashell Apartments super, before the Hollow water changed him (Big Sal's origin scene, CineOrigins).
+	Sal = { Shirt = 7444471847, Pants = 7214407214, Hair = "", Face = 86487700, Skin = C(200, 150, 112), Hat = "Cap", HatColor = C(40, 70, 130), Scale = 1.12, Props = { "Moustache", "Rag", "Wrench" } },
 	["Captain Lou"] = { Shirt = 733260904, Pants = 203906064, Hair = "", Face = 86487700, Skin = C(150, 104, 72), Hat = "Cap", HatColor = C(30, 50, 90), Wear = { FaceAccessory = "116755543753352" }, Props = { "Watch", "Rag" } },
 	Mom = { Shirt = 11434261929, Pants = 4831133446, Hair = "12819292", Face = 209995366, Skin = C(234, 192, 160) },
 	["Lily's Mom"] = { Shirt = 5833025308, Pants = 8046599603, Hair = "376548738", Face = 616380929, Skin = C(170, 120, 90) },

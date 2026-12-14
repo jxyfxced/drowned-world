@@ -39,6 +39,8 @@ export type Shot = {
 export type Def = { Shots: { Shot }, Music: string?, SinkAt: number?, Quiet: boolean? } -- Quiet: no whoosh on each cut (the film scores its own cuts) -- Music: a sound id; default Config.CUTSCENE_MUSIC. SinkAt: (boss wins) seconds in when the landmark starts to sink
 type Beat = { Title: string, Text: string, Speaker: string?, Next: string? }
 
+local V3 = Vector3.new
+
 local function shot(from: Vector3, to: Vector3, lookAt: Vector3, duration: number, caption: string?, speaker: string?, fx: string?): Shot
 	return {
 		From = CFrame.lookAt(from, lookAt),
@@ -57,6 +59,44 @@ local function withSet(s: Shot, set: string, at: Vector3, fov: number?): Shot
 	s.At = at
 	s.Fov = fov
 	return s
+end
+
+-- Boss origin scenes (a/boss-origins; the boss: "cut some bosses cutscene in half and replacing with a scene of how
+-- they were made/mutated"). The first half of a boss intro is a short silent film of how it became what it is, played
+-- on a set CineOrigins (client) builds high above the anchor (ORIGIN_UP), so nothing of today's world is in the shot.
+-- Each entry = { seconds, from, to, lookAt, lookTo?, fov? } in stage space (x right, y up, -z forward); lookTo pans.
+-- No captions: shown, not explained. The set lives over all the shots; Marks tell it when each one starts.
+local ORIGIN_UP = 500
+type OriginShot = { any }
+local function origin(set: string, list: { OriginShot }): { Shot }
+	local stage = CFrame.new(0, ORIGIN_UP, 0)
+	local out: { Shot } = {}
+	local total, marks = 0, {}
+	for _, o in list do
+		local from, to, look = stage * (o[2] :: Vector3), stage * (o[3] :: Vector3), stage * (o[4] :: Vector3)
+		local s = shot(from, to, look, o[1] :: number)
+		if o[5] then
+			s.To = CFrame.lookAt(to, stage * (o[5] :: Vector3))
+			s.Focus = stage * (o[5] :: Vector3)
+		end
+		s.Fov = o[6] :: number?
+		table.insert(marks, total)
+		total += o[1] :: number
+		table.insert(out, s)
+	end
+	out[1].Set, out[1].At, out[1].Stage, out[1].SetSeconds, out[1].Marks = set, stage.Position, stage, total, marks
+	for i = 2, #out do
+		out[i].SetKeep = true
+	end
+	return out
+end
+-- origin shots, then the boss's own intro shots
+local function join(a: { Shot }, b: { Shot }): { Shot }
+	local out = table.clone(a)
+	for _, s in b do
+		table.insert(out, s)
+	end
+	return out
 end
 
 local Cutscenes = {}
@@ -80,75 +120,108 @@ Cutscenes.Defs = {
 		},
 	},
 	-- Act I boss intro (story.md §4). Anchor = the stadium's Anchor (raft core); the scoreboard stands at +Z,
-	-- camera spots from the stadium's CameraShot parts (map.md §8).
+	-- camera spots from the stadium's CameraShot parts (map.md §8). Origin first (7.5 s): the flooded stadium, a little
+	-- hermit crab grows in the glowing water, the scoreboard falls, it rises on the giant crab's back. Was 11.5 s, now 13.5 s.
 	Boss1 = {
-		Shots = {
+		Quiet = true,
+		Shots = join(origin("OriginShellback", {
+			{ 1.8, V3(22, 10, 32), V3(16, 9, 22), V3(0, 12, -30) },
+			{ 1.8, V3(3, 0.9, 4), V3(2, 0.8, 2.2), V3(0, 0.6, -3), nil, 55 },
+			{ 2.0, V3(18, 6, 2), V3(15, 5, -4), V3(0, 8, -34) },
+			{ 1.9, V3(0, 2, -8), V3(0, 3, -12), V3(0, 10, -36) },
+		}), {
 			-- Arrival (story.md Act I "Arrival"): it swats a dolphin out of the air on its way in (CutsceneSets DolphinSnap)
 			(function(): Shot
-				local s = shot(Vector3.new(26, 12, -46), Vector3.new(18, 15, -38), Vector3.new(-40, 40, 60), 3.5, "It swats a dolphin out of the air!")
+				local s = shot(Vector3.new(26, 12, -46), Vector3.new(18, 15, -38), Vector3.new(-40, 40, 60), 3, "It swats a dolphin out of the air!")
 				s.Set = "DolphinSnap"
 				s.At = Vector3.new(-55, 0, 64)
 				s.Fov = 75
 				return s
 			end)(),
-			shot(Vector3.new(0, 34, -118), Vector3.new(0, 30, -90), Vector3.new(0, 30, 114), 2.5, "Old stadium. Scoreboard stuck on MARCH 14."),
-			shot(Vector3.new(-46, 26, 30), Vector3.new(-36, 23, 42), Vector3.new(0, 34, 114), 2.5, "That's no scoreboard. It's a mimic!", "Juno (radio)"),
-			-- your crew on the deck, looking up at it (story.md §6 "Your crew in the movie")
 			withSet(shot(Vector3.new(5, 7.5, -15), Vector3.new(3, 6.8, -12), Vector3.new(0, 22, 100), 3, "THE SCOREBOARD! Dodge red. Hit glowing boxes!"), "CrewReady", Vector3.new(0, 0, -5)),
-		},
+		}),
 	},
 	-- Apartment boss intro (story.md "Seashell Apartments"). Anchor = Big Sal's spot on his roof, facing the raft side (-Z).
+	-- Origin (story.md "Seashell Apartments"): Sal leans over the roof at dusk, pulls up a bucket of glowing canal
+	-- water, drinks it (his eyes), barnacles push out of his arms, and Big Sal stands up with the glowing tank.
+	-- Then his intro, cut down: busy (NoticeDelay = origin 7 s + 1.6), he spots you, the tip. Was 9.5 s, now 12.2 s.
 	HoodBoss = {
-		Shots = {
-			-- Brother A 2026-12-10: the boss is busy until he spots you. Shots 1-2 he waters his plants (HOOD_BOSS
-			-- NoticeDelay = 4.5 s), shot 3 he spots the crew (❗, Notice animation), shot 4 the tip.
-			shot(Vector3.new(-40, 26, -70), Vector3.new(-20, 18, -50), Vector3.new(0, 6, 0), 2.5, "Shh! Big Sal is busy..."),
-			shot(Vector3.new(14, 9, -12), Vector3.new(10, 8.5, -9), Vector3.new(0, 7, 0), 2, "🎵 La la la, my crates... 🎵", "Big Sal"),
-			shot(Vector3.new(4, 9, -20), Vector3.new(2, 8, -14), Vector3.new(0, 8, 0), 2.5, "HEY! Nobody takes my crates!", "Big Sal"),
-			shot(Vector3.new(-8, 12, 14), Vector3.new(-4, 11, 10), Vector3.new(0, 8, 0), 2.5, "Dodge red. Hit the glowing valve!"),
-		},
+		Quiet = true,
+		Shots = join(origin("OriginSal", {
+			{ 1.6, V3(4, 6, 2), V3(3, 5, -4), V3(0, -6, -24) },
+			{ 1.4, V3(-3, 0.5, -17), V3(-2.5, 1.5, -16.5), V3(0, 3, -13), nil, 50 },
+			{ 1.4, V3(0, 5.6, -12.2), V3(0, 4.95, -12.9), V3(0, 4.1, -13.6), nil, 60 },
+			{ 1.4, V3(6, 2, -8), V3(5, 2.6, -9.5), V3(0, 3.5, -12), nil, 55 },
+			{ 1.2, V3(1, 3, -1), V3(0.5, 4, -3), V3(0, 7, -12), nil, 65 },
+		}), {
+			shot(Vector3.new(14, 9, -12), Vector3.new(10, 8.5, -9), Vector3.new(0, 7, 0), 1.6, "🎵 La la la, my crates... 🎵", "Big Sal"),
+			shot(Vector3.new(4, 9, -20), Vector3.new(2, 8, -14), Vector3.new(0, 8, 0), 2, "HEY! Nobody takes my crates!", "Big Sal"),
+			shot(Vector3.new(-8, 12, 14), Vector3.new(-4, 11, 10), Vector3.new(0, 8, 0), 1.6, "Dodge red. Hit the glowing valve!"),
+		}),
 	},
 	-- Neon intro (NeonService; story.md "Neon, the jelly on the mall sign"). Anchor = the sign's foot on the sea floor,
-	-- -Z = the side facing the raft (where you swim in from). Neon floats at (0, ~20, 0) over the sign board; the
-	-- switch box is on the right post at (11, 4.5, -1.8). Under water the whole time (air does not run out in a movie).
-	-- Shot 3 starts at NEON.NoticeDelay (7 s): Neon turns red and angry.
+	-- -Z = the side facing the raft. Origin first (6.4 s): the flood, a little moon jelly drifts to the blinking sign
+	-- and grows blink by blink. Then the reveal (NEON.NoticeDelay = 9: it turns angry as the tip starts) and the tip.
+	-- Was 10 s, now 11.6 s.
 	NeonIntro = {
-		Shots = {
-			shot(Vector3.new(0, 30, -72), Vector3.new(0, 24, -48), Vector3.new(0, 13, 0), 3.5, "The old mall sign... still on?"),
-			shot(Vector3.new(-16, 17, -28), Vector3.new(-10, 20, -21), Vector3.new(0, 20, 0), 3.5, "A giant jelly! It eats the light.", "Juno (radio)"),
-			shot(Vector3.new(16, 9, -16), Vector3.new(13, 8, -12), Vector3.new(10, 5, -2), 3, "Pull the switch. Hit the pink top!"),
-		},
+		Quiet = true,
+		Shots = join(origin("OriginNeon", {
+			{ 1.6, V3(-10, 6, -32), V3(-8, 8, -27), V3(0, 16, 0) },
+			{ 1.6, V3(4, 14, -15), V3(3, 15, -12.5), V3(0, 15, -6), nil, 55 },
+			{ 1.6, V3(-12, 19, -17), V3(-10, 20, -14), V3(0, 21, 0) },
+			{ 1.6, V3(0, 4, -42), V3(0, 6, -35), V3(0, 20, 0) },
+		}), {
+			shot(Vector3.new(-16, 17, -28), Vector3.new(-10, 20, -21), Vector3.new(0, 20, 0), 2.6, "A giant jelly! It eats the light.", "Juno (radio)"),
+			shot(Vector3.new(16, 9, -16), Vector3.new(13, 8, -12), Vector3.new(10, 5, -2), 2.6, "Pull the switch. Hit the pink top!"),
+		}),
 	},
 	-- Big Mardi wakes (FireBossService, Config FIRE_BOSSES.BigMardi). Anchor = the barn floor middle, -Z = the open
-	-- doors (you walk in from there). Big Mardi lies at (0, ~4, 8); the red GAS valve is on the right wall (31, 5, -8).
+	-- doors. Origin first (7 s): the escaped lizard crawls into the dragon float in the flood, its eye opens behind the
+	-- paper eye, the propane catches. Then the reveal, the wake (NoticeDelay 9.2) and the tip. Was 11 s, now 13.8 s.
 	BigMardiIntro = {
-		Shots = {
-			shot(Vector3.new(0, 10, -52), Vector3.new(0, 8, -32), Vector3.new(0, 5, 6), 3, "The parade float barn... smoke?"),
-			shot(Vector3.new(-12, 5, -8), Vector3.new(-8, 6, -4), Vector3.new(0, 6, 0), 3, "A real lizard under the dragon!", "Juno (radio)"),
-			shot(Vector3.new(0, 6, -14), Vector3.new(0, 7, -10), Vector3.new(0, 6, 2), 2.5, "LET THE GOOD TIMES BURN!", "Big Mardi", "Shake"),
-			shot(Vector3.new(20, 7, -20), Vector3.new(24, 7, -16), Vector3.new(31, 5, -8), 2.5, "Dodge fire. Shut gas. Hit head!"),
-		},
+		Quiet = true,
+		Shots = join(origin("OriginMardi", {
+			{ 1.7, V3(5, 0.9, 6), V3(3.5, 0.8, 3), V3(0, 0.6, -6), nil, 55 },
+			{ 1.8, V3(-9, 4, 2), V3(-8, 4.5, -1), V3(0, 4, -12) },
+			{ 1.7, V3(2.6, 7.6, -35), V3(2.2, 7.4, -33.6), V3(1.6, 7.2, -31), nil, 50 },
+			{ 1.8, V3(16, 7, -8), V3(13, 6, -12), V3(0, 6, -26) },
+		}), {
+			shot(Vector3.new(-12, 5, -8), Vector3.new(-8, 6, -4), Vector3.new(0, 6, 0), 2.2, "A real lizard under the dragon!", "Juno (radio)"),
+			shot(Vector3.new(0, 6, -14), Vector3.new(0, 7, -10), Vector3.new(0, 6, 2), 2.2, "LET THE GOOD TIMES BURN!", "Big Mardi", "Shake"),
+			shot(Vector3.new(20, 7, -20), Vector3.new(24, 7, -16), Vector3.new(31, 5, -8), 2.4, "Dodge fire. Shut gas. Hit head!"),
+		}),
 	},
-	-- Scorchbill wakes (FireBossService, Config FIRE_BOSSES.Scorchbill). Anchor = the fuel pad middle, -Z = toward town;
-	-- the burning JET A tank is at the back (0, 9, 21) with her on top; the RUNWAY LIGHTS box is front left (-29, 2, -29).
+	-- Scorchbill wakes (FireBossService, Config FIRE_BOSSES.Scorchbill). Anchor = the fuel pad middle, -Z = toward town.
+	-- Origin first (7 s): the heron snatches an iguana off the tank, fuel leaks into the glowing water, lightning, the
+	-- wyvern rises out of the fire. Then the reveal, the wake (NoticeDelay 9.2) and the tip. Was 11 s, now 13.8 s.
 	ScorchbillIntro = {
-		Shots = {
-			shot(Vector3.new(-30, 30, -60), Vector3.new(-14, 22, -46), Vector3.new(0, 14, 21), 3, "Lightning hit the fuel tank!"),
-			shot(Vector3.new(8, 20, 2), Vector3.new(5, 21, 8), Vector3.new(0, 20, 21), 3, "A heron... with lizard scales?", "Juno (radio)"),
-			shot(Vector3.new(0, 14, -6), Vector3.new(0, 16, 0), Vector3.new(0, 19, 21), 2.5, "SKRAAA! Cleared to BURN!", "Scorchbill", "Shake"),
-			shot(Vector3.new(-20, 6, -40), Vector3.new(-24, 6, -36), Vector3.new(-29, 3, -29), 2.5, "She flies? Lights on! Hit chest!"),
-		},
+		Quiet = true,
+		Shots = join(origin("OriginScorch", {
+			{ 1.7, V3(12, 17, -2), V3(9, 16, -7), V3(0, 15, -20) },
+			{ 1.8, V3(-6, 1.2, -2), V3(-5, 1.6, -5), V3(0, 1, -14) },
+			{ 1.7, V3(-26, 11, 16), V3(-22, 10, 12), V3(0, 12, -20) },
+			{ 1.8, V3(5, 4, -4), V3(4, 5, -7), V3(0, 16, -20) },
+		}), {
+			shot(Vector3.new(8, 20, 2), Vector3.new(5, 21, 8), Vector3.new(0, 20, 21), 2.2, "A heron... with lizard scales?", "Juno (radio)"),
+			shot(Vector3.new(0, 14, -6), Vector3.new(0, 16, 0), Vector3.new(0, 19, 21), 2.2, "SKRAAA! Cleared to BURN!", "Scorchbill", "Shake"),
+			shot(Vector3.new(-20, 6, -40), Vector3.new(-24, 6, -36), Vector3.new(-29, 3, -29), 2.4, "She flies? Lights on! Hit chest!"),
+		}),
 	},
 	-- Specimen X wakes (FireBossService, Config FIRE_BOSSES.SpecimenX). Anchor = the sandbar middle, -Z = toward town.
-	-- The growth tank stands at (0, ~9, 18) with the dragon inside; aliens work round it; the COOLANT valve is on the
-	-- tank's left leg (-7, 3, 12); the saucer is parked at (24, 4, 10).
+	-- Origin first (7 s): a saucer lifts core sample 14-C off Rig 7, the blob grows in the Hatchery tank, its eye opens,
+	-- the glass cracks. Then the aliens at work, the wake (NoticeDelay 10.2) and the tip. Was 11.5 s, now 14 s.
 	SpecimenXIntro = {
-		Shots = {
-			shot(Vector3.new(-26, 16, -40), Vector3.new(-14, 12, -28), Vector3.new(0, 8, 16), 3, "Aliens! Building something..."),
-			shot(Vector3.new(6, 9, 2), Vector3.new(4, 10, 6), Vector3.new(0, 9, 18), 3, "A dragon... in a tank!", "Juno (radio)"),
-			shot(Vector3.new(0, 7, -6), Vector3.new(0, 9, -2), Vector3.new(0, 9, 14), 2.5, "SPECIMEN AWAKE!", "Lab Speaker", "Shake"),
-			shot(Vector3.new(-16, 6, -6), Vector3.new(-14, 6, 0), Vector3.new(-7, 3, 12), 3, "It hits them too! Coolant, then the glow!"),
-		},
+		Quiet = true,
+		Shots = join(origin("OriginSpecX", {
+			{ 1.7, V3(12, 5, 10), V3(9, 5, 6), V3(0, 8, -6) },
+			{ 1.8, V3(-90, 5, 8), V3(-88, 5, 6), V3(-80, 6, -10) },
+			{ 1.7, V3(-80, 7, -3), V3(-80, 6.6, -4.5), V3(-80, 6, -10), nil, 55 },
+			{ 1.8, V3(-78, 6.3, -4.6), V3(-78.6, 6.4, -5.3), V3(-80, 6.2, -10), nil, 45 },
+		}), {
+			shot(Vector3.new(6, 9, 2), Vector3.new(4, 10, 6), Vector3.new(0, 9, 18), 2.2, "A dragon... in a tank!", "Juno (radio)"),
+			shot(Vector3.new(0, 7, -6), Vector3.new(0, 9, -2), Vector3.new(0, 9, 14), 2.2, "SPECIMEN AWAKE!", "Lab Speaker", "Shake"),
+			shot(Vector3.new(-16, 6, -6), Vector3.new(-14, 6, 0), Vector3.new(-7, 3, 12), 2.6, "It hits them too! Coolant, then the glow!"),
+		}),
 	},
 	-- Big Sal's comeback (HoodBossService, Config HOOD_BOSS.Comeback): he drinks from his tank and gets back up.
 	HoodBossRise = {
@@ -158,23 +231,35 @@ Cutscenes.Defs = {
 		},
 	},
 	-- Big Lid wakes (BigLidService, Config BIG_LID). Anchor = the chest's spot on the deck (bottom middle), -Z = its
-	-- front. Shots 1-2 it is just a chest (NoticeDelay = 5.5 s), shot 3 the lid bursts open, shot 4 the tip.
+	-- front. Origin first (6.5 s): something knocks on the Lucky Gull's hull, glowing water pours in, a mimic oozes into
+	-- the pay chest, the chest grows on the wreck. Then "just a chest" (NoticeDelay 8.5), MINE, the tip. Was 10.5 s, now 12.7 s.
 	BigLid = {
-		Shots = {
-			shot(Vector3.new(-34, 22, -48), Vector3.new(-20, 15, -36), Vector3.new(0, 4, -6), 3, "Gold! So much gold..."),
-			shot(Vector3.new(7, 6, -17), Vector3.new(5, 6, -13), Vector3.new(0, 4, 0), 2.5, "Just an old chest... right?"),
-			shot(Vector3.new(0, 7, -21), Vector3.new(0, 8, -16), Vector3.new(0, 6, 0), 2.5, "MINE! ALL MINE!", "Big Lid", "Shake"),
-			shot(Vector3.new(-11, 11, -19), Vector3.new(-8, 10, -15), Vector3.new(0, 4, 0), 2.5, "Dodge red. Hit the glowing keyhole!"),
-		},
+		Quiet = true,
+		Shots = join(origin("OriginBigLid", {
+			{ 1.6, V3(4, 4, 6), V3(3, 3.5, 3), V3(0, 1.5, -6) },
+			{ 1.6, V3(-4, 2.4, -1), V3(-3.5, 2.6, -2.5), V3(-7, 2, -8) },
+			{ 1.7, V3(2.2, 0.9, -1), V3(1.6, 0.9, -2.6), V3(0, 1, -6), nil, 55 },
+			{ 1.6, V3(176, 10, 40), V3(180, 9, 36), V3(200, 6, 22) },
+		}), {
+			shot(Vector3.new(7, 6, -17), Vector3.new(5, 6, -13), Vector3.new(0, 4, 0), 2, "Just an old chest... right?"),
+			shot(Vector3.new(0, 7, -21), Vector3.new(0, 8, -16), Vector3.new(0, 6, 0), 2.2, "MINE! ALL MINE!", "Big Lid", "Shake"),
+			shot(Vector3.new(-11, 11, -19), Vector3.new(-8, 10, -15), Vector3.new(0, 4, 0), 2, "Dodge red. Hit the glowing keyhole!"),
+		}),
 	},
 	-- Old Toot surfaces in a big raider nest (OldTootService, Config OLD_TOOT). Anchor = the nest heart at the sea line,
-	-- -Z = toward the crew raft. Shot 1 bubbles in the buoy ring, shot 2 he pops up (NoticeDelay = 4 s), shot 3 the tip.
+	-- -Z = toward the crew raft. Origin (story.md "Old Toot", 4.6 s): Tootsie pushes barge 7 out, the flood rolls her
+	-- under, she wakes on the glowing bottom with a face. Then he pops up (OLD_TOOT.RiseAt 4.4, NoticeDelay 6.6) and the
+	-- tip. Was 6.5 s, now 8.4 s.
 	OldToot = {
-		Shots = {
-			shot(Vector3.new(-30, 20, -40), Vector3.new(-22, 16, -32), Vector3.new(0, 0, 0), 1.6, "Bubbles in the middle..."),
-			shot(Vector3.new(0, 6, -30), Vector3.new(0, 7, -24), Vector3.new(0, 4, 0), 2.4, "OLD TOOT! The raiders' tugboat!", "Old Toot", "Shake"),
-			shot(Vector3.new(-14, 12, -30), Vector3.new(-10, 11, -26), Vector3.new(0, 5, 0), 2.5, "Dodge red. Hit the glowing stack!"),
-		},
+		Quiet = true,
+		Shots = join(origin("OriginToot", {
+			{ 1.6, V3(-26, 6, 4), V3(-24, 5, -2), V3(0, 3, -18) },
+			{ 1.6, V3(18, 4, -4), V3(16, 2.5, -8), V3(0, 0, -14) },
+			{ 1.4, V3(3, -20, -28), V3(1.5, -20.5, -25), V3(0, -20.5, -14), nil, 55 },
+		}), {
+			shot(Vector3.new(0, 6, -30), Vector3.new(0, 7, -24), Vector3.new(0, 4, 0), 2, "OLD TOOT! The raiders' tugboat!", "Old Toot", "Shake"),
+			shot(Vector3.new(-14, 12, -30), Vector3.new(-10, 11, -26), Vector3.new(0, 5, 0), 1.8, "Dodge red. Hit the glowing stack!"),
+		}),
 	},
 	-- Act I boss beaten: the board goes dark and sinks.
 	-- The board goes dark; under the sea it sinks into the deep while the Deepwell badge floats up past you (story.md
@@ -189,13 +274,20 @@ Cutscenes.Defs = {
 	},
 	-- Day 100 boss intro (story.md "Day 100 boss"). Anchor = the water tower's Anchor (raft core); the tower stands at
 	-- +Z ~122, Iggy Rex waits on its tank (Perch) and jumps down to +Z ~80 when the fight starts.
+	-- Origin (8 s): Rex goes down the drain pipe to shut the valve, the glowing water fills it with him, the iguanas and
+	-- the crabs, they float together, then the lizard-man climbs the tower. Then the reveal and the tip. Was 10.5 s, now 13.4 s.
 	Iggy = {
-		Shots = {
-			shot(Vector3.new(-20, 14, -50), Vector3.new(-12, 18, -30), Vector3.new(0, 40, 122), 2.5, "Day 100. The old water tower..."),
-			shot(Vector3.new(-40, 40, 30), Vector3.new(-30, 46, 50), Vector3.new(0, 55, 108), 2, "Something big is up there!"),
-			shot(Vector3.new(16, 52, 50), Vector3.new(12, 56, 60), Vector3.new(0, 66, 108), 3, "IGGY REX! Half lizard, half crab... half man?!"),
-			withSet(shot(Vector3.new(5, 7.5, -15), Vector3.new(3, 6.8, -12), Vector3.new(0, 30, 90), 3, "Jump the tail! Hit the glowing throat!", "Juno (radio)"), "CrewReady", Vector3.new(0, 0, -5)),
-		},
+		Quiet = true,
+		Shots = join(origin("OriginIggy", {
+			{ 1.8, V3(2, 5, -12), V3(1.5, 5, -26), V3(0, 3, -42) },
+			{ 1.6, V3(3.5, 4.5, -35), V3(2.8, 4.3, -36.2), V3(0, 4, -40), nil, 55 },
+			{ 1.6, V3(-4, 3, -40.5), V3(-3.6, 3.4, -39.6), V3(0, 4, -10) },
+			{ 1.5, V3(6, 5, -30), V3(-6, 6, -31), V3(0, 5, -35) },
+			{ 1.5, V3(190, 3, 40), V3(192, 5, 34), V3(200, 24, 0) },
+		}), {
+			shot(Vector3.new(16, 52, 50), Vector3.new(12, 56, 60), Vector3.new(0, 66, 108), 2.6, "IGGY REX! Half lizard, half crab... half man?!"),
+			withSet(shot(Vector3.new(5, 7.5, -15), Vector3.new(3, 6.8, -12), Vector3.new(0, 30, 90), 2.8, "Jump the tail! Hit the glowing throat!", "Juno (radio)"), "CrewReady", Vector3.new(0, 0, -5)),
+		}),
 	},
 	-- Iggy Rex beaten: he shrinks (BossService), the lizard and crab fall away and Rex the pipe man sits on your raft
 	-- edge, tired. His line is the Act I clue; then the crew cheers.
@@ -364,23 +456,63 @@ end
 
 -- Fin's intro (FinService, story.md §4b "Fin"). Anchor = the pool centre at the water, -Z = toward the raft. He
 -- circles fin-up, waves his tail (shot 2), spins (shot 3); the fight starts as it ends.
+-- Origin first (6.6 s, story.md "Fin"): the surge carries a young shark up Palm Street and over the fence into the
+-- pool; the water drops and he is trapped; at night the pool glows and he grows. Was 8.8 s, now 11.2 s.
 Cutscenes.Defs.Fin = {
-	Shots = {
-		shot(Vector3.new(-22, 22, -50), Vector3.new(-12, 15, -36), Vector3.new(0, 0, 0), 3, "A shark fin... in a pool?"),
-		shot(Vector3.new(7, 4, -15), Vector3.new(5, 3.5, -11), Vector3.new(0, 1, 0), 2.8, "Ta-daa! I'm Fin! My pool!", "Fin"),
-		shot(Vector3.new(-14, 10, -22), Vector3.new(-9, 8, -16), Vector3.new(0, 0, 0), 3, "Net him ⚓. Hit the pink gill!"),
-	},
+	Quiet = true,
+	Shots = join(origin("OriginFin", {
+		{ 1.6, V3(-8, 3.5, -1), V3(-6, 3.8, -3), V3(0, 2, -22) },
+		{ 1.6, V3(8, 1.5, 12), V3(7, 2, 10), V3(0, 3, -2) },
+		{ 1.7, V3(0, 14, 16), V3(2, 13, 13), V3(0, 0, 5) },
+		{ 1.7, V3(-7, 0.8, 6), V3(-5.5, 1.2, 6.5), V3(0, -0.4, 5), nil, 55 },
+	}), {
+		shot(Vector3.new(7, 4, -15), Vector3.new(5, 3.5, -11), Vector3.new(0, 1, 0), 2.4, "Ta-daa! I'm Fin! My pool!", "Fin"),
+		shot(Vector3.new(-14, 10, -22), Vector3.new(-9, 8, -16), Vector3.new(0, 0, 0), 2.2, "Net him ⚓. Hit the pink gill!"),
+	}),
+}
+
+-- Glowjaw's intro (new with a/boss-origins; NightHunterService plays it the first night a player meets one, once per
+-- visit). Origin (6.6 s, story.md §4d): the eel comes out of the Deepwell pipe, its lure turns into a lantern, a lone
+-- swimmer heads for a light far off, the light goes out. Then at your raft (anchor = the raft at the sea line, -Z =
+-- where it comes from): the "lantern" on the water, the tip. 11.4 s.
+Cutscenes.Defs.Glowjaw = {
+	Quiet = true,
+	Shots = join(origin("OriginGlowjaw", {
+		{ 1.6, V3(8, 4, 10), V3(6, 5, 6), V3(0, 4, -8) },
+		{ 1.7, V3(3, 7.5, 22), V3(1.6, 7, 18.5), V3(0, 6.5, 13), nil, 50 },
+		{ 1.6, V3(302, 41.6, 6), V3(301.5, 41.3, 2), V3(300, 41, -60), nil, 50 },
+		{ 1.7, V3(296, 30, -56), V3(297, 31, -60), V3(300, 38, -82) },
+	}), {
+		(function(): Shot
+			local s = shot(Vector3.new(6, 6, 8), Vector3.new(4, 5.5, 5), Vector3.new(0, 1, -26), 2.6, "A light on the water... not a boat!")
+			s.Set, s.At, s.SetSeconds, s.Marks = "GlowjawNear", Vector3.new(0, 0, -26), 4.8, { 0, 2.6 }
+			return s
+		end)(),
+		(function(): Shot
+			local s = shot(Vector3.new(-8, 8, 12), Vector3.new(-6, 7, 9), Vector3.new(0, 1, -22), 2.2, "Stay in the light! Hit it!")
+			s.SetKeep = true
+			return s
+		end)(),
+	}),
 }
 
 -- Big Yellow's intro (BigYellowService, story.md "Big Yellow"). Anchor = the ground under the middle of the bus,
 -- -Z = its front. Wide on the parked bus as its headlights come on, close on the crab face and claw under the hood
 -- (it honks), then round the back: the emergency door is where to hit. The fight starts as it ends.
+-- Origin first (7 s, story.md "Big Yellow"): the surge brings the little crabs ashore, one drinks the glowing water, it
+-- outgrows a can, a bucket, a car door, and at night Bus 7 lurches up with its headlights on. Was 8.8 s, now 11.2 s.
 Cutscenes.Defs.BigYellow = {
-	Shots = {
-		shot(Vector3.new(-38, 20, -46), Vector3.new(-30, 14, -36), Vector3.new(0, 5, -4), 3, "Bus 7... moved by itself?"),
-		shot(Vector3.new(6, 6, -30), Vector3.new(4, 5, -25), Vector3.new(0, 4, -15), 2.8, "It's a giant hermit crab!", "Lil Kev"),
-		shot(Vector3.new(14, 9, 30), Vector3.new(10, 8, 25), Vector3.new(0, 5, 13), 3, "Dodge the charge. Hit the back door!"),
-	},
+	Quiet = true,
+	Shots = join(origin("OriginBigYellow", {
+		{ 1.6, V3(2, 0.9, 4), V3(1.4, 0.7, 2), V3(0, 0.3, -4), nil, 55 },
+		{ 1.3, V3(-17.5, 1.6, 2), V3(-18, 1.3, 0.6), V3(-20, 0.6, -3), nil, 55 },
+		{ 1.3, V3(-37, 3.2, 4.5), V3(-38, 2.7, 3), V3(-40, 1.4, -3) },
+		{ 1.3, V3(25, 4.5, 5), V3(24, 4, 3.2), V3(20, 2.2, -3) },
+		{ 1.5, V3(48, 4, -38), V3(50, 4.5, -35), V3(60, 4, -20) },
+	}), {
+		shot(Vector3.new(6, 6, -30), Vector3.new(4, 5, -25), Vector3.new(0, 4, -15), 2.2, "It's a giant hermit crab!", "Lil Kev"),
+		shot(Vector3.new(14, 9, 30), Vector3.new(10, 8, 25), Vector3.new(0, 5, 13), 2, "Dodge the charge. Hit the back door!"),
+	}),
 }
 
 -- Rescued helpers (CampService, story.md "Trapped helpers"): "Rescue<Name without spaces>", two short shots. Anchor =

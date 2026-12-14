@@ -41,6 +41,12 @@ local topBar = bar("TopBar", true)
 -- "Alert" = red flashes like a phone emergency alert.
 local CutsceneSets = require(script.Parent:WaitForChild("CutsceneSets"))
 require(script.Parent:WaitForChild("CineOpening")) -- adds the opening film's "Flood" set to CutsceneSets
+do -- the bosses' origin scenes (a/boss-origins): a broken module must never stop the other cutscenes
+	local ok, err = pcall(require, script.Parent:WaitForChild("CineOrigins"))
+	if not ok then
+		warn("[Cutscene] CineOrigins:", err)
+	end
+end
 local CineSound = require(script.Parent:WaitForChild("CineSound")) -- recorded voice lines (Config.CINEMA.Voice)
 local setFolder: Folder? = nil
 local function clearSet()
