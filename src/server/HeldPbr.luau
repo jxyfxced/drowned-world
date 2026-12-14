@@ -9,6 +9,7 @@ local InsertService = game:GetService("InsertService")
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
 local DEFS: { [string]: any } = (Config :: any).HELD_PBR or {}
+local BOAT_DEFS: { [string]: any } = (Config :: any).BOAT_PBR or {}
 local LOOKS = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):FindFirstChild("Looks")
 local cache: { [string]: MeshPart | false } = {}
 
@@ -29,14 +30,12 @@ function HeldPbr.Offset(name: string): Vector3
 	return if def and typeof(def.Offset) == "Vector3" then def.Offset else Vector3.zero
 end
 
-function HeldPbr.Mesh(name: string): MeshPart?
-	local c = cache[name]
+local function load(key: string, def: any, look: Instance?): MeshPart?
+	local c = cache[key]
 	if c ~= nil then
 		return if c then c else nil
 	end
-	cache[name] = false
-	local def = DEFS[name]
-	local look = LOOKS and LOOKS:FindFirstChild("Held" .. name)
+	cache[key] = false
 	if not def or not asset(def.Model) or not (look and look:IsA("SurfaceAppearance")) then
 		return nil
 	end
@@ -50,7 +49,7 @@ function HeldPbr.Mesh(name: string): MeshPart?
 		return found
 	end)
 	if not ok or not mp then
-		warn(`[HeldPbr] {name} model did not load; keeping the old look`)
+		warn(`[HeldPbr] {key} model did not load; keeping the old look`)
 		return nil
 	end
 	for _, d in mp:GetChildren() do
@@ -63,8 +62,24 @@ function HeldPbr.Mesh(name: string): MeshPart?
 	mp.Anchored, mp.Massless = false, true
 	mp.CanCollide, mp.CanTouch, mp.CanQuery = false, false, false
 	mp.CastShadow = false
-	cache[name] = mp
+	cache[key] = mp
 	return mp
+end
+
+function HeldPbr.Mesh(name: string): MeshPart?
+	return load(name, DEFS[name], LOOKS and LOOKS:FindFirstChild("Held" .. name))
+end
+
+-- Boats (Config.BOAT_PBR, boatpbr.py, toy-look step 2): same loader, look Shared.Looks.Boat<Kind>. Yields on the
+-- first call; BoatService preloads them at Start so building a boat never waits (it uses BoatReady).
+function HeldPbr.Boat(kind: string): MeshPart?
+	return load("Boat" .. kind, BOAT_DEFS[kind], LOOKS and LOOKS:FindFirstChild("Boat" .. kind))
+end
+
+-- The boat's loaded look, or nil if it is not loaded (yet). Never yields.
+function HeldPbr.BoatReady(kind: string): MeshPart?
+	local c = cache["Boat" .. kind]
+	return if c then c else nil
 end
 
 return HeldPbr

@@ -5536,6 +5536,17 @@ local Config = {
 		Spear = { Model = 126051594425798, Offset = Vector3.new(-0.0, -0.175, 0.0) },
 		-- END heldpbr-wire
 	},
+	-- Real PBR boats (toy-look step 2; art/blender/scripts/real/boatpbr.py, SunnyBayUploads\pbr-boats\v1). Server HeldPbr.Boat
+	-- loads Model once (BoatService preloads at Start) and dresses it with Shared.Looks.Boat<Kind>; BoatService puts it at
+	-- Offset (its box centre in boat space) and hides the part boat (still the collision). Seats = seat-part centres that
+	-- move to the new benches/chair. Remove a line = the older look. Written by tools/boatpbr-wire.py.
+	BOAT_PBR = {
+		-- BEGIN boatpbr-wire (generated)
+		Airboat = { Model = 139258548169754, Offset = Vector3.new(-0.0, 3.1, -0.24), Seats = { DriverSeat = Vector3.new(0, 2.8, 1.3), Seat1 = Vector3.new(-1.6, 1.4, -2.2), Seat2 = Vector3.new(0, 1.4, -2.2), Seat3 = Vector3.new(1.6, 1.4, -2.2) } },
+		Dinghy = { Model = 135032054930845, Offset = Vector3.new(0.0, 1.2, -0.365) },
+		JetSki = { Model = 103942545220937, Offset = Vector3.new(-0.0, 0.516, -0.405) },
+		-- END boatpbr-wire
+	} :: { [string]: { Model: number, Offset: Vector3, Seats: { [string]: Vector3 }? } },
 	-- Held things sit in the fist and follow the hand (brother A 2026-12-14: "the hand holds an object. If it's a spear
 	-- and the hand is down, the spear is going to be tilted"). Shared.HeldItem welds every held thing (players' weapons,
 	-- axe, net, guns; Soggies' weapons) to the hand with these numbers; HeldPose.client bends the arm in third person.
