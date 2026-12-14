@@ -125,6 +125,8 @@ section 4. No secrets in this file or any commit (no API keys, passwords, tokens
 
 **Done 11:40 (fixes-1, 1c927b6):** map names no longer overlap (Config.MINIMAP.NameNudge); aid shed on the roof next to Big Sal's lair (Config.AFTERMATH.Aid.NextToLair); tame dogs stand on drawn roofs (Config.SOLID.TownGround). Build only.
 
+**Done ~14:40:** first-day grace (336ac6d, Config.FIRST_DAY_GRACE 120 s: fresh crews get no night threats for their first 2 min at sea); axe breaks boards/windows/doors (6d9bbcf, Config.CHOP.BreakHits/BreakLoot, BREAK_IN.ReopenSeconds 300; street trees still not choppable). Build only.
+
 **In progress:**
 - Blaster faces: PAUSED until the boss picks a new way to make them (v6 still doesn't match his reference).
 - guns-2 (branch a/guns-2): v2 gun meshes + Blorp Blaster rebuilt from the Nano Banana 3 faces in `SunnyBayUploads/guns2/flow-banana3/` (faces only, NO neck: boss rule). Full PBR maps + mood-reactive maps. Resume notes: `art/blender/scripts/real/GUNS2_RESUME.md`. Nothing uploaded; boss sees the old/new side-by-side first. Boss rules for the blaster: match the reference faces exactly (not 'cuter'), real geometry, separate rigged eyeballs, lumpy skin, NO painted/projected shading (flat-light test), no neck. Hand grip on handle + trigger in 1st AND 3rd person (done, untested in Studio). Never texture avatar hands. Face page 'Bloop': tools/face (python -m http.server 8766), reply brain is a stub.
