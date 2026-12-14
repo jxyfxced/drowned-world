@@ -7,7 +7,7 @@
 --   z 50       the marina arch
 --   z 46..170  the sand plaza: spawn (Config.LOBBY.SpawnZ) with glowing arrows to the domes;
 --              ahead of the spawn, outside the boardwalks and facing it (Config.LOBBY.Front): a leaderboard each
---              side (tag LobbyBoard, Stat = BestDay left / Wins right), the Crew Jobs booth (ProximityPrompt "Jobs")
+--              side (tag LobbyBoard, Stat = BestDay left / Wins right), the Classes ring (walk in, tag LobbyJobs)
 --              and the news wall (the story so far).
 -- Clients fill the boards that differ per player (LobbyHud). Props: Studio AI meshes (Config.LOBBY_MESHES).
 -- Display only, nothing here decides anything.
@@ -429,25 +429,49 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	umbrella(world, at(78, 128), RGB(255, 120, 150))
 	umbrella(world, at(-78, 132), RGB(90, 200, 230))
 
-	-- Ahead on the left: the Crew Jobs booth (walk up: pick a job); ahead on the right: the news wall.
+	-- Ahead on the left: the Classes ring (brother A 2026-12-14: "delete the whole sign ... a circle base plate with a
+	-- circle like aura ... like a force field ... fades at the top"): a round stone plate with a glowing rim and a
+	-- see-through shield wall rising from it (an open ring, no dome, no cap) that fades out upward. Walk in: the Classes
+	-- panel opens; walk out (or X / B / the close button): it shuts (LobbyHud). The floating Diamonds inside are
+	-- client-side (LobbyHud). No sign, no writing. The tagged part keeps the old booth spot so the Jobs shop stays put.
 	local shackAt = at(-F.BoothX, F.BoothZ)
 	local shackFace = facingSpawn(shackAt)
-	prop(world, "Shack", CFrame.lookAt(shackAt, shackAt + shackFace), 1.45)
 	local jobsAt = shackAt + shackFace * 10
-	local jobs = deco(part(world, "JobsPrompt", V(14, 8, 4), CFrame.lookAt(jobsAt + V(0, 4, 0), jobsAt + V(0, 4, 0) + shackFace), WHITE))
+	local jobs = deco(part(world, "JobsRing", V(14, 8, 4), CFrame.lookAt(jobsAt + V(0, 4, 0), jobsAt + V(0, 4, 0) + shackFace), WHITE))
 	jobs.Transparency = 1
+	jobs:SetAttribute("RingRadius", C.JobRing.Radius)
 	CollectionService:AddTag(jobs, "LobbyJobs")
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "Jobs"
-	prompt.ActionText = "Pick a job"
-	prompt.ObjectText = "Crew Jobs"
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = 14
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = jobs
-	local jobSign = stand(world, "JobsSign", shackAt + shackFace * 16, shackFace, 14, 4, RGB(255, 150, 60))
-	label(surface(jobSign, 30), "Text", "🎣 CREW JOBS", UDim2.fromScale(0.04, 0.05), UDim2.fromScale(0.92, 0.9), WHITE)
+	do
+		local R = C.JobRing.Radius
+		local ringM = Instance.new("Model")
+		ringM.Name = "ClassRing"
+		ringM.Parent = world
+		local flat = CFrame.new(jobsAt) * CFrame.Angles(0, 0, math.rad(90)) -- a cylinder's round faces point along X
+		local glow = C.JobRing.Color
+		part(ringM, "Plate", V(0.7, R * 2, R * 2), flat * CFrame.new(0.35, 0, 0), RGB(214, 220, 228), Enum.Material.Marble, Enum.PartType.Cylinder)
+		deco(part(ringM, "Rim", V(0.5, R * 2 + 1.2, R * 2 + 1.2), flat * CFrame.new(0.2, 0, 0), glow, Enum.Material.Neon, Enum.PartType.Cylinder))
+		part(ringM, "Inlay", V(0.74, R * 1.1, R * 1.1), flat * CFrame.new(0.36, 0, 0), RGB(150, 170, 190), Enum.Material.Slate, Enum.PartType.Cylinder)
+		local light = Instance.new("PointLight")
+		light.Color = glow
+		light.Range = R * 2
+		light.Brightness = 0.8
+		light.Shadows = false
+		light.Parent = ringM:FindFirstChild("Plate")
+		-- the shield wall: SEG facets round the rim, in bands that get fainter toward the top (the fade, no hard edge)
+		local SEG = 20
+		local fades = C.JobRing.WallFade
+		local bandH = C.JobRing.WallHeight / #fades
+		local w = 2 * math.pi * R / SEG * 1.04
+		for b, tr in fades do
+			local y = 0.7 + bandH * (b - 0.5)
+			for i = 1, SEG do
+				local a = (i - 0.5) / SEG * 2 * math.pi
+				local cf = CFrame.new(jobsAt) * CFrame.Angles(0, a, 0) * CFrame.new(0, y, -R)
+				local wall = deco(part(ringM, "Shield", V(w, bandH + 0.02, 0.2), cf, glow, Enum.Material.ForceField))
+				wall.Transparency = tr
+			end
+		end
+	end
 
 	local wallM = Instance.new("Model")
 	wallM.Name = "NewsWall"

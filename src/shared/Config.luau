@@ -6196,6 +6196,9 @@ local Config = {
 		-- boards, Jobs booth and news wall fit in front of it: Front)
 		-- Lobby things ahead of the spawn, outside the two boardwalks, turned to face it (studs; z is plaza depth).
 		Front = { BoardX = 80, BoardZ = 70, BoothX = 50, BoothZ = 92, WallX = 58, WallZ = 92 },
+		-- The Classes ring on the plaza (brother A 2026-12-14): walk in to pick a class. Radius = studs to the glowing rim;
+		-- the see-through shield wall is WallHeight tall, in bands from the bottom up with these transparencies (the fade).
+		JobRing = { Radius = 7, WallHeight = 9, WallFade = { 0.15, 0.35, 0.55, 0.72, 0.88 }, Color = Color3.fromRGB(110, 215, 255), Diamonds = 5, DiamondSize = 1.1 },
 		BoardSeconds = 8, -- the Dock's leaderboard swaps between Best Day and Wins this often
 		BoardRefresh = 120, -- seconds between global leaderboard reads (OrderedDataStore budget)
 		BoardRows = 5,
