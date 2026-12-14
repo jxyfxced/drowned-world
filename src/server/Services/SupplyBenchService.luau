@@ -18,6 +18,7 @@
 --   SupplyBenchService.FireTier(raft): number               -- crafting level the bench gives right now
 
 local AssetService = game:GetService("AssetService")
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -51,6 +52,7 @@ type Station = {
 	bench: BasePart?, -- the Workbench top: drop caught materials here to put them in the store
 	pot: BasePart?,
 	potSteam: ParticleEmitter?,
+	potSoup: BasePart?, -- the top of the pot: water when empty, stew + bubbles while cooking (Config.POT_LOOK)
 	potFire: BasePart?, -- the little fire under the pot: lit while food is in
 	potBar: Frame?, -- the bar over the pot that fills while you stir
 	ladle: BasePart?,
@@ -424,8 +426,17 @@ local function showPot(st: Station)
 		if fire then
 			fire.Enabled = food ~= nil
 		end
-		if light then
-			light.Enabled = food ~= nil
+		if light then -- embers glow a little all the time, bright while cooking (Config.POT_LOOK)
+			light.Enabled = true
+			light.Brightness = if food then Config.POT_LOOK.CookGlow else Config.POT_LOOK.EmberGlow
+		end
+		st.potFire.Color = if food then Color3.fromRGB(255, 110, 40) else Color3.fromRGB(120, 36, 18)
+	end
+	if st.potSoup then
+		st.potSoup.Color = if food then Config.POT_LOOK.Soup else Config.POT_LOOK.Water
+		local bubbles = st.potSoup:FindFirstChild("Bubbles") :: ParticleEmitter?
+		if bubbles then
+			bubbles.Rate = if food then Config.POT_LOOK.Bubbles * (1 + 2 * stir) else 0
 		end
 	end
 	local recipeIcon = st.potBar and st.potBar.Parent and st.potBar.Parent:FindFirstChild("RecipeIcon")
@@ -475,6 +486,55 @@ local function stopStir(st: Station)
 	showPot(st)
 end
 
+-- Free spots on the nearest Food Table (Config.PREP_BENCH, RaftService "PrepBenchTop") of this raft within Reach of
+-- the pot: up to `want` points on its top, in a row from the end nearest the pot, skipping spots a bowl still sits on.
+-- Empty when no table is near or it's full: the bowls then go on the floor by the pot.
+local function benchSpots(st: Station, pot: BasePart, want: number): { Vector3 }
+	local pb = Config.PREP_BENCH
+	local best: BasePart? = nil
+	local bestD = pb.Reach
+	for _, top in CollectionService:GetTagged("PrepBenchTop") do
+		if top:IsA("BasePart") and top:IsDescendantOf(st.raft) then
+			local d = Vector3.new(top.Position.X - pot.Position.X, 0, top.Position.Z - pot.Position.Z).Magnitude
+			if d <= bestD then
+				best, bestD = top, d
+			end
+		end
+	end
+	if not best then
+		return {}
+	end
+	local CarryService = require(script.Parent:WaitForChild("CarryService")) :: any
+	local taken: { Vector3 } = {}
+	for _, p in CarryService.LooseFor(st.raft) do
+		table.insert(taken, p.Position)
+	end
+	-- the spots run along the top's X, leaving the +X end for the cutting board
+	local room = best.Size.X - 2
+	local step = room / pb.Spots
+	local list: { Vector3 } = {}
+	for k = 1, pb.Spots do
+		local at = (best.CFrame * CFrame.new(-best.Size.X / 2 + 0.2 + step * (k - 0.5), best.Size.Y / 2, 0)).Position
+		local free = true
+		for _, q in taken do
+			if Vector3.new(q.X - at.X, 0, q.Z - at.Z).Magnitude < pb.SpotClear and math.abs(q.Y - at.Y) < 2 then
+				free = false
+			end
+		end
+		if free then
+			table.insert(list, at)
+		end
+	end
+	-- nearest to the pot first
+	table.sort(list, function(a: Vector3, b: Vector3): boolean
+		return (a - pot.Position).Magnitude < (b - pot.Position).Magnitude
+	end)
+	while #list > want do
+		table.remove(list)
+	end
+	return list
+end
+
 local function finishCooking(st: Station)
 	local pot = st.pot :: BasePart
 	local food = pot:GetAttribute("Food")
@@ -497,10 +557,11 @@ local function finishCooking(st: Station)
 		n = math.clamp(n, 1, Config.POT_BOWLS_MAX)
 		local CarryService = require(script.Parent:WaitForChild("CarryService")) :: any
 		local deckTop = pot.Position.Y - pot.Size.Y / 2
+		local onBench = benchSpots(st, pot, n) -- the Food Table first (Config.PREP_BENCH), the floor if it has no room
 		for i = 1, n do
 			local a = math.rad(-40 + (i - 1) * (80 / math.max(1, n - 1 + 0.001)))
-			local at = (pot.CFrame * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -2.6)).Position
-			local bowl = CarryService.Spawn(st.raft, "Stew", 1, Vector3.new(at.X, deckTop, at.Z))
+			local at = onBench[i] or (pot.CFrame * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -2.6)).Position
+			local bowl = CarryService.Spawn(st.raft, "Stew", 1, Vector3.new(at.X, if onBench[i] then at.Y else deckTop, at.Z))
 			bowl:SetAttribute("Eat", info.Food * Config.POT_FOOD_MULT * (if recipe then recipe.Mult else 1))
 			if recipe then
 				bowl:SetAttribute("Recipe", recipe.Name)
@@ -831,15 +892,70 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	end
 	local potCf = if potFloor ~= hearth then potFloor.CFrame * CFrame.new(0, potFloor.Size.Y / 2, 0) * CFrame.Angles(0, math.pi, 0)
 		else pitCf * CFrame.new(-4.2, 0, -3)
+	-- The look (Config.POT_LOOK, boss 2026-12-14 "a better cooking pot... just visually"): a round iron cauldron with a
+	-- rolled lip and two ear handles on three stubby feet, over a little log fire in a ring of stones. The "Pot" part is
+	-- the same cylinder as before, now invisible (prompt, steam, ladle and the stir bar use it); the rest is look only.
+	local look = Instance.new("Model")
+	look.Name = "PotLook"
+	look.Parent = potFloor
+	local IRON, IRON_HI = Color3.fromRGB(46, 44, 48), Color3.fromRGB(78, 74, 76)
+	local function bit(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, shape: Enum.PartType?): BasePart
+		local b = part(name, size, cf, color, material, look)
+		if shape then
+			(b :: Part).Shape = shape
+		end
+		b.CanQuery = false
+		b.CanTouch = false
+		return b
+	end
+	local up = CFrame.Angles(0, 0, math.rad(90)) -- a cylinder part's axis (X) pointing up
+	for i = 0, 2 do -- stubby cast feet
+		local a = i / 3 * math.pi * 2 + math.rad(30)
+		bit("PotLeg", Vector3.new(0.34, 1.25, 0.34), potCf * CFrame.new(math.cos(a) * 0.95, 0.6, math.sin(a) * 0.95) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(-8)), IRON, Enum.Material.Metal)
+	end
+	local belly = bit("PotBelly", Vector3.new(1, 1, 1), potCf * CFrame.new(0, 1.85, 0), IRON, Enum.Material.Metal)
+	local bm = Instance.new("SpecialMesh")
+	bm.MeshType = Enum.MeshType.Sphere
+	bm.Scale = Vector3.new(2.9, 1.95, 2.9) -- a squat round belly
+	bm.Parent = belly
+	bit("PotNeck", Vector3.new(0.5, 2.3, 2.3), potCf * CFrame.new(0, 2.53, 0) * up, IRON, Enum.Material.Metal, Enum.PartType.Cylinder)
+	for i = 0, 11 do -- the rolled lip: a ring of short round bars
+		local a = i / 12 * math.pi * 2
+		bit("PotLip", Vector3.new(0.66, 0.2, 0.2), potCf * CFrame.new(math.cos(a) * 1.15, 2.8, math.sin(a) * 1.15) * CFrame.Angles(0, -a + math.pi / 2, 0), IRON_HI, Enum.Material.Metal, Enum.PartType.Cylinder)
+	end
+	for _, sx in { -1, 1 } do -- ear handles
+		bit("PotEar", Vector3.new(0.14, 0.55, 0.55), potCf * CFrame.new(sx * 1.5, 2.35, 0), IRON_HI, Enum.Material.Metal, Enum.PartType.Cylinder)
+	end
+	-- the fire: a ring of stones and three crossed logs round the glowing ember bed (PotFire below)
+	for i = 0, 6 do
+		local a = i / 7 * math.pi * 2
+		local r = 1.55 + (i % 2) * 0.1
+		local g = (i % 3) * 10
+		bit("PotStone", Vector3.new(0.7, 0.42 + (i % 3) * 0.08, 0.55), potCf * CFrame.new(math.cos(a) * r, 0.2, math.sin(a) * r) * CFrame.Angles(0, -a + i * 0.4, math.rad((i % 3 - 1) * 6)), Color3.fromRGB(122 + g, 118 + g, 112 + g), Enum.Material.Slate)
+	end
 	for i = 0, 2 do
-		local a = i / 3 * math.pi * 2
-		part("PotLeg", Vector3.new(0.3, 2.4, 0.3), potCf * CFrame.new(math.cos(a) * 1.1, 1.1, math.sin(a) * 1.1) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(12)), Color3.fromRGB(60, 60, 66), Enum.Material.Metal, potFloor)
+		bit("PotLog", Vector3.new(2.0, 0.34, 0.34), potCf * CFrame.new(0, 0.2 + i * 0.06, 0) * CFrame.Angles(0, i / 3 * math.pi, math.rad(6)), Color3.fromRGB(92 + i * 10, 62 + i * 6, 40), Enum.Material.Wood, Enum.PartType.Cylinder)
 	end
 	local pot = part("Pot", Vector3.new(2.6, 1.8, 2.6), potCf * CFrame.new(0, 1.9, 0), Color3.fromRGB(40, 40, 46), Enum.Material.Metal, potFloor)
 	pot.Shape = Enum.PartType.Cylinder
 	pot.CFrame = potCf * CFrame.new(0, 1.9, 0) * CFrame.Angles(0, 0, math.rad(90))
 	pot.Size = Vector3.new(1.8, 2.6, 2.6)
-	part("Soup", Vector3.new(0.1, 2.2, 2.2), potCf * CFrame.new(0, 2.82, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(230, 150, 70), Enum.Material.SmoothPlastic, potFloor).Shape = Enum.PartType.Cylinder
+	pot.Transparency = 1 -- the logic shape: PotLook above is what you see
+	local soup = part("Soup", Vector3.new(0.1, 2.2, 2.2), potCf * CFrame.new(0, 2.8, 0) * CFrame.Angles(0, 0, math.rad(90)), Config.POT_LOOK.Water, Enum.Material.SmoothPlastic, potFloor)
+	;(soup :: Part).Shape = Enum.PartType.Cylinder
+	soup.CanQuery = false
+	local bubbles = Instance.new("ParticleEmitter") -- pops on the stew while it cooks (showPot sets the rate)
+	bubbles.Name = "Bubbles"
+	bubbles.Rate = 0
+	bubbles.Lifetime = NumberRange.new(0.35, 0.7)
+	bubbles.Speed = NumberRange.new(0.2, 0.6)
+	bubbles.SpreadAngle = Vector2.new(10, 10)
+	bubbles.EmissionDirection = Enum.NormalId.Right -- the soup's X is up
+	bubbles.Color = ColorSequence.new(Color3.fromRGB(255, 200, 130))
+	bubbles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(0.8, 0.32), NumberSequenceKeypoint.new(1, 0.05) })
+	bubbles.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.85, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	bubbles.Parent = soup
+	st.potSoup = soup
 	local steam = Instance.new("ParticleEmitter")
 	steam.Rate = 2
 	steam.Lifetime = NumberRange.new(1, 2)
@@ -850,18 +966,21 @@ local function setUpHearth(raft: Model, hearth: BasePart)
 	steam.EmissionDirection = Enum.NormalId.Right
 	steam.Parent = pot
 	st.pot, st.potSteam = pot, steam
-	-- a little fire under the pot, lit while food is in it
-	local potFire = part("PotFire", Vector3.new(1.4, 0.3, 1.4), potCf * CFrame.new(0, 0.2, 0), Color3.fromRGB(60, 40, 30), Enum.Material.Slate, potFloor)
+	-- the ember bed under the pot: glows a little all the time; flames + bright light while food is in it (showPot)
+	local potFire = part("PotFire", Vector3.new(0.12, 1.3, 1.3), potCf * CFrame.new(0, 0.12, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(120, 36, 18), Enum.Material.Neon, potFloor)
+	;(potFire :: Part).Shape = Enum.PartType.Cylinder
+	potFire.CanQuery = false
 	local pf = Instance.new("Fire")
-	pf.Size = 3
-	pf.Heat = 4
+	pf.Size = 2.6
+	pf.Heat = 6
+	pf.Color = Color3.fromRGB(255, 150, 50)
+	pf.SecondaryColor = Color3.fromRGB(255, 70, 20)
 	pf.Enabled = false
 	pf.Parent = potFire
 	local pl = Instance.new("PointLight")
-	pl.Color = Color3.fromRGB(255, 150, 60)
-	pl.Range = 10
-	pl.Brightness = 1.5
-	pl.Enabled = false
+	pl.Color = Color3.fromRGB(255, 140, 60)
+	pl.Range = 12
+	pl.Brightness = Config.POT_LOOK.EmberGlow
 	pl.Parent = potFire
 	st.potFire = potFire
 	-- the ladle resting in the pot

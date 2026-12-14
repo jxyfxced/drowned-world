@@ -28,6 +28,7 @@
 -- One raft per crew (2026-12-12): a player who joins a crew has their own raft folded in (built pieces back to the
 -- bag, the raft removed: foldIntoCrew); a leader left without a raft gets a fresh starter raft.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -935,6 +936,49 @@ local function buildAddon(raft: Model, piece: BasePart)
 		prompt.Triggered:Connect(function(player: Player)
 			RaftService.ChangeFlag(player, piece)
 		end)
+	elseif info.PrepBench then
+		-- Food Table (Config.PREP_BENCH, boss 2026-12-14): three driftwood planks on two old fish crates, a cutting board
+		-- and a knife at the +X end (the bowls' spots leave it free). Its top part is tagged "PrepBenchTop": the pot sets the cooked bowls on it (SupplyBenchService).
+		local pb = Config.PREP_BENCH
+		local toCore = Vector3.new(-gx, 0, -gz)
+		local face = base * (if toCore.Magnitude > 0 then CFrame.lookAt(Vector3.zero, toCore) else CFrame.identity)
+		local h, len, dep = pb.Height, pb.Length, pb.Depth
+		local crateH = h - 0.35
+		for _, sx in { -1, 1 } do -- a slatted crate under each end, darker corner posts
+			local at = face * CFrame.new(sx * (len / 2 - 1.1), crateH / 2, 0)
+			local crate = addonPart(folder, Vector3.new(1.9, crateH, dep - 0.2), at, Color3.fromRGB(150, 112, 74))
+			crate.Material = Enum.Material.Wood
+			for i = -1, 1 do
+				local slat = addonPart(folder, Vector3.new(2.0, 0.32, dep - 0.1), at * CFrame.new(0, i * crateH * 0.3, 0), Color3.fromRGB(176, 136, 92))
+				slat.CanCollide, slat.CanQuery = false, false
+			end
+			for _, c in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+				local post = addonPart(folder, Vector3.new(0.22, crateH, 0.22), at * CFrame.new(c[1] * 0.95, 0, c[2] * (dep / 2 - 0.08)), Color3.fromRGB(96, 70, 46))
+				post.CanCollide, post.CanQuery = false, false
+			end
+		end
+		local boardW = dep / 3
+		for i = -1, 1 do -- three planks, each a little different
+			local tint = ({ Color3.fromRGB(184, 158, 128), Color3.fromRGB(170, 146, 116), Color3.fromRGB(192, 166, 134) })[i + 2]
+			local board = addonPart(folder, Vector3.new(len + (i * 0.25), 0.35, boardW - 0.06), face * CFrame.new(i * 0.1, h - 0.175, i * boardW) * CFrame.Angles(0, math.rad(i * 0.8), 0), tint)
+			board.MaterialVariant = Config.LOOK_WOOD_VARIANT.Name
+		end
+		-- one invisible top over all three planks: what the bowls land on and what the pot looks for
+		local shelf = addonPart(folder, Vector3.new(len, 0.1, dep), face * CFrame.new(0, h - 0.05, 0), Color3.new())
+		shelf.Name = "PrepBenchTop"
+		shelf.Transparency = 1
+		shelf.CanCollide = true
+		shelf.CanQuery = true
+		CollectionService:AddTag(shelf, "PrepBenchTop")
+		local cut = addonPart(folder, Vector3.new(1.5, 0.14, 1.0), face * CFrame.new(len / 2 - 0.8, h + 0.07, 0.3) * CFrame.Angles(0, math.rad(8), 0), Color3.fromRGB(214, 176, 120))
+		cut.Material = Enum.Material.Wood
+		cut.CanCollide, cut.CanQuery = false, false
+		local blade = addonPart(folder, Vector3.new(0.9, 0.05, 0.16), face * CFrame.new(len / 2 - 0.85, h + 0.17, 0.25) * CFrame.Angles(0, math.rad(-20), 0), Color3.fromRGB(205, 210, 216))
+		blade.Material = Enum.Material.Metal
+		blade.CanCollide, blade.CanQuery = false, false
+		local handle = addonPart(folder, Vector3.new(0.45, 0.1, 0.14), blade.CFrame * CFrame.new(0.66, 0.02, 0), Color3.fromRGB(60, 40, 28))
+		handle.Material = Enum.Material.Wood
+		handle.CanCollide, handle.CanQuery = false, false
 	elseif info.Decor then
 		-- B-AI: a decoration (DecorLook), turned to face the raft's core so it shows off to the crew
 		local toCore = Vector3.new(-gx, 0, -gz)
