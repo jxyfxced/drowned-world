@@ -57,7 +57,7 @@ function DayCycleService.Start()
 			workspace:SetAttribute("DebugElapsed", nil)
 		end
 
-		if elapsed >= cycleLength then
+		while elapsed >= cycleLength do -- a long freeze can skip more than one cycle
 			elapsed -= cycleLength
 			serverDay += 1
 			workspace:SetAttribute("ServerDay", serverDay)
