@@ -1,6 +1,7 @@
 --!strict
 -- Pet gull look (detail pass, tasks.md row 63). Looks only: PetService's block gull (workspace.Pets.Pet_<UserId>)
--- stays the real thing; this client hides its blocks and draws a Studio AI gull (Config.PET_LOOK) on its Body.
+-- stays the real thing; this client hides its blocks (LocalTransparencyModifier) and draws the Blender gull
+-- (BirdRig "Gull" = Config.BLENDER_MODELS.Gull, same as the wild gulls) on its Body; Studio AI gull (PET_LOOK) = fallback.
 -- While it flies (State Out / Back, or Idle Circle / Hover) the Gull sky-bird wings (Config.BIRD_LOOKS) flap at its
 -- sides; while it hops or rides a shoulder they fold away. If a mesh fails to load, the blocks stay visible.
 -- 2026-12-11 (brother A: "i don't think lobby bird is same as in game bird"): the pet now is the same white gull as
@@ -347,7 +348,10 @@ RunService.RenderStepped:Connect(function()
 			end
 			-- sitting: a little higher, so the head and hat don't hide it, wings held up with a slow balancing wobble
 			rig.model:PivotTo(if seated then pose * CFrame.new(0.35, 0.55, 0) else pose)
-			BirdRig.Pose(rig, wing, true) -- its own head turns and sitting wings: no Blender clips
+			-- flying: the wild gulls' Blender Fly / Glide clips (BirdRig.Pose scrubs them from the beat); sitting, hopping
+			-- or a trick: its own head turns and held wings, no clips (Pose stops them)
+			local trick = typeof(trickAt) == "number" and (workspace:GetServerTimeNow() - trickAt) < Config.PET_HAT.TrickSeconds
+			BirdRig.Pose(rig, wing, not fly or seated or trick)
 			if head then
 				local hp = head.TransformedWorldCFrame
 				local yaw = pose - pose.Position
