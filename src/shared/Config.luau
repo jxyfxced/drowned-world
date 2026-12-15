@@ -5263,7 +5263,7 @@ local Config = {
 	-- doesn't include them. In a test place, workspace:SetAttribute("UpdateBosses", true) turns them on (server and
 	-- client both check UpdateBosses.On()). When off, nothing of theirs spawns, shows on the map or loads.
 	UPDATE_BOSSES = {
-		Enabled = false,
+		Enabled = true, -- ON (boss 2026-12-14: "do them ... includes everything inside of it")
 		TestAttribute = "UpdateBosses",
 		-- shared fight numbers (UpdateBossService): every move shows its tell first
 		Telegraph = 1.3, AngryTell = 0.95, -- seconds of red tell (angry: under AngryShare health)
