@@ -2287,6 +2287,8 @@ local Config = {
 	-- Mutants (MutantService; story.md "Mutants"; brother A 2026-12-09: "zombies from being mutated and animals that are
 	-- mutated and different evolutions"). Three lines, three stages each; stage = the Stages index (1..3).
 	MUTANTS = {
+		VisualScale = 1.25, -- keep enemies imposing beside a player; also expands their query hitboxes
+		WeakSpotScale = 1.4, -- larger, clearer weak-point hit regions
 		-- Soggy dressing (makeover round 2, Studio AI, assets.md): barnacle crusts + hanging seaweed instead of round blobs
 		-- realism-5: Blender acorn barnacles + mussels on slime (art/blender/scripts/real/soggy_bits.py), PBR look
 		-- Shared.Looks.Barnacles; Size = the stuck-on box at scale 1. Was 129520629175444 / 131802913195025 (Studio AI).
@@ -5746,9 +5748,10 @@ local Config = {
 	BOSS_DRIFT_SECONDS = 6, -- the landmark drifts in around the raft before the intro cutscene
 	BOSS_TELEGRAPH_SECONDS = 1.8, -- red warning before every attack lands
 	BOSS_ATTACK_GAP = 2.5, -- seconds of quiet between attacks
-	BOSS_HIT_RANGE = 11, -- studs from a player to an open weak spot to hit it
+	BOSS_HIT_RANGE = 13, -- studs from a player to an open weak spot to hit it
 	BOSS_HIT_COOLDOWN = 0.5, -- seconds between a player's hits (same as mimics)
 	BOSS_HIT_DAMAGE = 15, -- damage per hit on a weak spot
+	BOSS_WEAK_SPOT_SCALE = 1.5, -- thicker, easier-to-hit weak spots on bosses
 	-- "6 7" easter egg (brother A 2026-12-11: "add the 67"; docs/research/study-look-ui-vibes.md #9): when a hit lands, the
 	-- Scoreboard's numbers spin and sometimes stop on 6 - 7. A meme: set Chance = 0 to turn it off.
 	BOSS_SIX_SEVEN = { Chance = 0.2, SpinSeconds = 0.6, HoldSeconds = 2.5 },
@@ -5834,6 +5837,7 @@ local Config = {
 		JumpClear = 4.3, -- a player's root this high over the deck top is jumping: the tail passes under
 		ChinGap = 3, ChinHeight = 3.5, -- the throat lands this far past the raft edge and this high over the deck
 		PuffSeconds = 4.5, -- the throat flap glows (the weak spot) this long after a Tail Sweep
+		WeakSpotsPerWindow = 2, -- expose two remaining throat flaps together
 		ClawLength = 30, ClawWidth = 12, ClawDamage = 30,
 		TongueTrack = 2, TongueRadius = 5, TongueHold = 3.5, TongueHits = 3, TongueDamage = 10,
 		ShakeDrops = 4, ShakeRadius = 5, ShakeDamage = 15, ShakeIguanas = 2,

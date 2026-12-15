@@ -632,44 +632,61 @@ end
 -- After a Tail Sweep: he lays his chin on the raft edge and the next throat flap glows for IGGY.PuffSeconds.
 local function puff(fight: Fight)
 	local body = fight.body
-	local fuse: Fuse? = nil
+	local openFuses: { Fuse } = {}
+	local anchorFuse: Fuse? = nil
 	for _, f in fight.fuses do
 		if not f.broken then
-			fuse = f
-			break
+			anchorFuse = anchorFuse or f
+			if #openFuses < IG.WeakSpotsPerWindow then
+				table.insert(openFuses, f)
+			end
 		end
 	end
-	if not body or not fuse then
+	if not body or not anchorFuse then
 		return
 	end
 	local core = coreOf(fight.raft)
 	local dir = bossDir(fight)
 	local edge = raftEdge(fight.raft, core, dir, 14)
 	local home = homeOf(fight)
-	local throatRel = body:GetPivot():PointToObjectSpace(fuse.part.Position)
+	local throatRel = body:GetPivot():PointToObjectSpace(anchorFuse.part.Position)
 	local want = Vector3.new(core.X, deckTop() + IG.ChinHeight, core.Z) + dir * (edge + Config.RAFT_CELL_SIZE / 2 + IG.ChinGap)
 	local down = CFrame.new(want - home.Rotation:VectorToWorldSpace(throatRel)) * home.Rotation
 	moveArm(body, down, 0.6)
 	if not running(fight) then
 		return
 	end
-	fuse.open = true
-	setGlow(fuse, true)
-	if fuse.glow then
-		fuse.glow.Transparency = 0.05
+	for _, fuse in openFuses do
+		fuse.open = true
+		setGlow(fuse, true)
+		if fuse.glow then
+			fuse.glow.Transparency = 0.05
+		end
 	end
 	fight.landmark:SetAttribute("Attack", "Puff")
 	fight.landmark:SetAttribute("AttackAt", workspace:GetServerTimeNow())
 	BossKit.ComboReset(fight.combo)
 	fight.bonus = 0
 	local t = 0
-	while t < IG.PuffSeconds + fight.bonus and running(fight) and not fuse.broken do
+	while t < IG.PuffSeconds + fight.bonus and running(fight) do
+		local allBroken = true
+		for _, fuse in openFuses do
+			if not fuse.broken then
+				allBroken = false
+				break
+			end
+		end
+		if allBroken then
+			break
+		end
 		t += task.wait(0.1)
 	end
-	fuse.open = false
-	setGlow(fuse, false)
-	if fuse.glow then
-		fuse.glow.Transparency = 1
+	for _, fuse in openFuses do
+		fuse.open = false
+		setGlow(fuse, false)
+		if fuse.glow then
+			fuse.glow.Transparency = 1
+		end
 	end
 	if running(fight) then
 		moveArm(body, homeOf(fight), 0.8)
@@ -1280,6 +1297,8 @@ local function findFuses(landmark: Model, maxHealth: number): { Fuse }
 	local list: { Fuse } = {}
 	for _, d in landmark:GetDescendants() do
 		if d:IsA("BasePart") and CollectionService:HasTag(d, "BossWeakSpot") then
+			d.Size *= Config.BOSS_WEAK_SPOT_SCALE
+			d.CanQuery = true
 			-- The arm = the nearest Model above it that has a PrimaryPart (its Shoulder), not the landmark itself.
 			local arm: Model? = nil
 			local node = d.Parent

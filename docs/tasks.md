@@ -7,8 +7,8 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | # | Task | Owner | Status |
 |---|---|---|---|
 | 1 | PRIORITY: bosses, enemies, animals: real-looking bodies with loose limbs, legs that walk right, attacks that read; animations ~4x faster (make 2-3 speeds, boss picks) | A-AI | Offline: 4x pose response and procedural bone/joint angle limits; Rojo build and diff-check pass. Studio playtest pending. |
-| 2 | Bosses/enemies much bigger (Titan/Godzilla scale vs the player), thicker bodies + bigger hit boxes; no more stuck in the map (gator through the street, screenshots 0407) | A-AI | Boss clearance implemented offline; Rojo build and diff-check pass. Studio playtest pending. |
-| 3 | Weak spots: hit anywhere always, more damage on certain spots | A-AI | To do |
+| 2 | Bosses/enemies much bigger (Titan/Godzilla scale vs the player), thicker bodies + bigger hit boxes; no more stuck in the map (gator through the street, screenshots 0407) | A-AI | Boss clearance and 1.25x mutant scale with thicker boss hitboxes implemented offline; Rojo build and diff-check pass. Studio playtest pending. |
+| 3 | Weak spots: hit anywhere always, more damage on certain spots | A-AI | Mutant weak spots enlarged; Iggy exposes two throat weak spots per window. Offline build and diff-check pass; Studio playtest pending. |
 | 4 | No over-bending: limbs/arms stop at their joint limit (giant bent arm underwater, screenshot 0417) | A-AI | To do |
 | 5 | Water: thicker underwater look (clear, not foggy) + real swim feel, not floating | A-AI | To do |
 | 6 | Doors on houses/places; sealed rooms stay dry; opening one underwater (garage button) lets water rush in and the current pulls you | A-AI | To do |

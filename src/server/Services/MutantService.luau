@@ -421,11 +421,12 @@ local function build(line: string, stage: number): (Model?, BasePart?, boolean)
 		local headPart = m:FindFirstChild("Head")
 		if headPart and headPart:IsA("BasePart") then
 			headPart:SetAttribute("WeakSpot", true)
-			HitMarkerService.AddWeakGlow(headPart, CFrame.new(0, headPart.Size.Y * 0.2, -headPart.Size.Z / 2), 0.7, m, true)
+			HitMarkerService.AddWeakGlow(headPart, CFrame.new(0, headPart.Size.Y * 0.2, -headPart.Size.Z / 2), 0.7 * C.WeakSpotScale, m, true)
 		end
-		if def.Scale ~= 1 then
+		local scale = (def.Scale or 1) * C.VisualScale
+		if scale ~= 1 then
 			pcall(function()
-				m:ScaleTo(m:GetScale() * def.Scale)
+				m:ScaleTo(m:GetScale() * scale)
 			end)
 		end
 		local root = m:FindFirstChild("HumanoidRootPart") :: BasePart
@@ -451,7 +452,8 @@ local function build(line: string, stage: number): (Model?, BasePart?, boolean)
 	end
 	local m = Instance.new("Model")
 	mesh.Name = "Body"
-	mesh.Size = def.Size
+	local size = def.Size * C.VisualScale
+	mesh.Size = size
 	mesh.Anchored = true
 	mesh.CanCollide = false
 	mesh.CanTouch = false
@@ -463,7 +465,7 @@ local function build(line: string, stage: number): (Model?, BasePart?, boolean)
 	head.Transparency = 1
 	head.Size = Vector3.new(0.2, 0.2, 0.2)
 	head.CanCollide, head.CanQuery, head.CanTouch = false, false, false
-	head.CFrame = mesh.CFrame * CFrame.new(0, def.Size.Y / 2 + 0.6, 0)
+	head.CFrame = mesh.CFrame * CFrame.new(0, size.Y / 2 + 0.6, 0)
 	local w = Instance.new("WeldConstraint")
 	w.Part0, w.Part1 = mesh, head
 	w.Parent = head
@@ -471,7 +473,7 @@ local function build(line: string, stage: number): (Model?, BasePart?, boolean)
 	head.Massless = true
 	head.Parent = m
 	-- Weak spot (WEAK_SPOTS): a glowing bulb on its back.
-	HitMarkerService.AddWeakGlow(mesh, CFrame.new(0, def.Size.Y / 2, 0), math.clamp(math.min(def.Size.X, def.Size.Z) * 0.3, 0.8, 2.2), m, true)
+	HitMarkerService.AddWeakGlow(mesh, CFrame.new(0, size.Y / 2, 0), math.clamp(math.min(size.X, size.Z) * 0.3, 0.8, 2.2) * C.WeakSpotScale, m, true)
 	if stage >= 2 then
 		local light = Instance.new("PointLight")
 		light.Color = GLOW
@@ -736,6 +738,7 @@ end
 -- How close a player must be for it to hit: its own body size plus AttackRange.
 local function reachOf(m: Mutant): number
 	local body = if m.def.Size then math.max(m.def.Size.X, m.def.Size.Z) / 2 else (m.def.Scale or 1)
+	body *= C.VisualScale
 	return C.AttackRange + body
 end
 
@@ -782,7 +785,7 @@ end
 
 local function biteC0(m: Mutant, chomp: number): CFrame
 	-- beside the shin, facing it, snout on the leg; chomp 0..1 = jaw lunge and head dip
-	local size = m.def.Size :: Vector3
+	local size = (m.def.Size :: Vector3) * C.VisualScale
 	return CFrame.new(size.Z / 2 + 0.35, size.Y / 2 - 0.9, 0) -- feet near the floor, face at the knee * CFrame.Angles(0, math.rad(90), 0) * CFrame.new(0, 0, -0.35 * chomp)
 		* CFrame.Angles(-math.rad(24) * chomp, 0, 0)
 end
