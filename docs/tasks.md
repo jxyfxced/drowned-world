@@ -17,7 +17,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | 9 | Can't place things on the second deck: fix | A-AI | Code synced and builds; upper-deck playtest pending (fresh run has no Tier 2 bench) |
 | 10 | Water gun + fire hydrant: make them clear and good | A-AI | To do |
 | 11 | Cannons on rafts; a military find later (our own tank) | A-AI | To do |
-| 12 | No speedrun: boat to the crab boss gave "congrats day 100" on day 17 with no bosses; the win needs day 100 | A-AI | To do |
+| 12 | No speedrun: boat to the crab boss gave "congrats day 100" on day 17 with no bosses; the win needs day 100 | A-AI | Built on `jxyfxced-binoculars-exit-fix-591`; code synced and saved. Day 1 Studio playtest ran with no Task 3 errors; Iggy path not directly exercised because PlayServer MCP is unreachable. Output still has unrelated plugin, asset, and PlayerModule issues. |
 | 13 | Real 3D shapes, bigger models (the alien gun first) | A-AI | To do |
 | 14 | The first gun we made: always in the boss's hand | A-AI | To do |
 

@@ -1276,6 +1276,13 @@ function BossService.StartFight(raft: Model, which: any, stars: number?): boolea
 	if #crew == 0 then
 		return false
 	end
+	if bossId == Config.BOSS_DAY100 then
+		for _, member in crew do
+			if SaveService.GetRunDay(member) < Config.ACT_LENGTH_DAYS then
+				return false
+			end
+		end
+	end
 
 	-- remake-shellback: the boss's look models stream in whole, so the client rig always finds its fit parts, eyes and
 	-- arms together ("bosses sometimes weren't drawn"). Set on the template once; every clone keeps it.
@@ -1392,6 +1399,9 @@ end
 -- back as a rematch, one more star each time (★★, ★★★: harder, faster, more loot). Iggy Rex ends the run when beaten,
 -- so he has no rematch. Returns a short word for the caller to show: "Coming" | "Busy" | "Beaten" | "Wait".
 function BossService.Call(player: Player, bossId: string): string
+	if bossId == Config.BOSS_DAY100 and SaveService.GetRunDay(player) < Config.ACT_LENGTH_DAYS then
+		return "Wait"
+	end
 	local raft = RaftService.GetPlayRaft(player)
 	if not raft or player:GetAttribute("InLobby") == true then
 		return "Wait"

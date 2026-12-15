@@ -609,7 +609,7 @@ local function onBossBeaten(_raft: Instance, _act: number, players: { Player }, 
 	local CrewService = service("CrewService")
 	for _, member in players do
 		local entry = profiles[member]
-		if not entry or member.Parent == nil then
+		if not entry or member.Parent == nil or entry.RunDay < Config.ACT_LENGTH_DAYS then
 			continue
 		end
 		entry.Data.Wins += 1
@@ -623,7 +623,7 @@ local function onBossBeaten(_raft: Instance, _act: number, players: { Player }, 
 	task.delay(if ok and typeof(length) == "number" then length else 0, function()
 		for _, member in players do
 			local entry = profiles[member]
-			if not entry or member.Parent == nil then
+			if not entry or member.Parent == nil or entry.RunDay < Config.ACT_LENGTH_DAYS then
 				continue
 			end
 			local crew = if CrewService then CrewService.GetCrewOf(member) else nil
