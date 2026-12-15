@@ -1863,16 +1863,18 @@ local Config = {
 				Move = "Spit", SpitColor = Color3.fromRGB(140, 200, 90), Health = 1.2, Drop = { Scrap = 2, Plastic = 3 }, Look = {
 					{ Mesh = "Can", At = Vector3.new(0, -1.2, 0), Fit = 1.3, Stretch = Vector3.new(1, 0.7, 1.3), Anim = "Rattle" },
 				} },
-			ChestCrab = { Host = "Crab", Name = "Chest Crab", Icon = "📦", Text = "A crab living in a mimic chest!",
+			-- Off (2026-12-14): crabs wear the Blender Snapper (BLENDER_MODELS.Snapper); glued-on chest / jelly spoil it.
+			ChestCrab = { Off = true, Host = "Crab", Name = "Chest Crab", Icon = "📦", Text = "A crab living in a mimic chest!",
 				Health = 1.5, Drop = { Coins = 8 }, Look = {
 					{ Chest = true, At = Vector3.new(0, 0.45, 0.1), Fit = 0.7 },
 				} },
-			JellyCrab = { Host = "Crab", Name = "Glow Crab", Icon = "✨", Text = "Jelly on its back. It zaps!",
+			JellyCrab = { Off = true, Host = "Crab", Name = "Glow Crab", Icon = "✨", Text = "Jelly on its back. It zaps!",
 				Move = "Zap", Drop = { Coins = 4 }, Look = {
 					{ Mesh = "Part/Neon/bell", At = Vector3.new(0, 0.8, 0.1), Fit = 0.75, Anim = "Pulse", Light = Color3.fromRGB(120, 220, 255) },
 					{ Eyes = true, At = Vector3.new(0, 1.25, -0.35), Fit = 0.13 },
 				} },
-			ShellGull = { Host = "Bird", Name = "Barnacle Gull", Icon = "🐚", Text = "A gull in a shell. Hit it more!",
+			-- Off (2026-12-14): the Blender gull (BLENDER_MODELS.Gull) wins over the glued-on Studio AI barnacles.
+			ShellGull = { Off = true, Host = "Bird", Name = "Barnacle Gull", Icon = "🐚", Text = "A gull in a shell. Hit it more!",
 				Health = 2, Drop = { Coins = 4 }, Look = {
 					{ Mesh = "Barnacle", At = Vector3.new(0, 0.5, 0.15), Fit = 0.4, Anim = "Breathe" },
 					{ Mesh = "Barnacle", At = Vector3.new(0.25, 0.2, 0.55), Fit = 0.2, Rot = Vector3.new(0, 70, 20), Anim = "Breathe" },
@@ -1885,7 +1887,8 @@ local Config = {
 					{ Mesh = "Part/Fin/left fin", At = Vector3.new(-0.9, -0.2, -0.3), Fit = 0.45, Anim = "Flap", Side = -1 },
 					{ Mesh = "Part/Fin/right fin", At = Vector3.new(0.9, -0.2, -0.3), Fit = 0.45, Anim = "Flap", Side = 1 },
 				} },
-			JellySoggy = { Host = "Soggy", Name = "Jelly-Lamp Soggy", Icon = "💡", Text = "A jelly lamp on its head. Zaps!",
+			-- Off (2026-12-14): the real Blender SoggyBody wins over the glued-on Neon jelly parts.
+			JellySoggy = { Off = true, Host = "Soggy", Name = "Jelly-Lamp Soggy", Icon = "💡", Text = "A jelly lamp on its head. Zaps!",
 				Move = "Zap", Health = 1.2, Drop = { Coins = 4 }, Look = {
 					{ Mesh = "Part/Neon/bell", At = Vector3.new(0, 1.05, 0), Fit = 0.75, Anim = "Pulse", Light = Color3.fromRGB(255, 120, 230) },
 					{ Mesh = "Part/Neon/tentacle front left", At = Vector3.new(-0.3, 0.75, -0.1), Fit = 0.22, Anim = "Sway" },
@@ -1896,7 +1899,8 @@ local Config = {
 				Health = 1.7, Drop = { Scrap = 2, Plastic = 2 }, Look = {
 					{ Mesh = "Can", At = Vector3.new(0, 0.2, 0.3), Fit = 0.75, Stretch = Vector3.new(1, 0.8, 1), Rot = Vector3.new(-12, 0, 0), Anim = "Rattle" },
 				} },
-			ClawDeepling = { Host = "Deepling", Name = "Claw Deepling", Icon = "🦞", Text = "A Deepling with a big crab claw.",
+			-- Off (2026-12-14): the Blender Deepling (BLENDER_MODELS.Deepling) wins over the glued-on Studio AI claw.
+			ClawDeepling = { Off = true, Host = "Deepling", Name = "Claw Deepling", Icon = "🦞", Text = "A Deepling with a big crab claw.",
 				Health = 1.5, Drop = { Coins = 5 }, Look = {
 					{ Mesh = "Part/Clawster/left claw", At = Vector3.new(1.05, 0.05, -0.2), Fit = 0.55, FitY = true, Anim = "Snap" },
 				} },
