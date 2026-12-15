@@ -26,8 +26,6 @@ holder.BackgroundTransparency = 1
 holder.Rotation = -2
 holder.Visible = false
 holder.Parent = gui
-local holderScale = Instance.new("UIScale")
-holderScale.Parent = holder
 
 local shadow = Instance.new("Frame")
 shadow.Size = UDim2.fromScale(1, 1)
@@ -107,10 +105,7 @@ body.ZIndex = 2
 body.Parent = card
 
 local token = 0
--- aside = the "You spot:" list: it pops up as the binoculars come up (Binoculars.client), so it sits small in the top
--- left corner and lets every touch / click through. In the middle it covered the lens view and, being a button, ate
--- the phone drag-to-look and pinch-zoom for its 6 seconds.
-local function show(t: string, text: string, seconds: number, height: number?, aside: boolean?)
+local function show(t: string, text: string, seconds: number, height: number?)
 	local h = height or 230
 	token += 1
 	local mine = token
@@ -119,14 +114,6 @@ local function show(t: string, text: string, seconds: number, height: number?, a
 	for i, line in lines do
 		line.Visible = 48 + i * 26 < h - 10
 	end
-	if aside then
-		holderScale.Scale = 0.6
-		holder.Position = UDim2.new(0, 20 + 210 * 0.6, 0, 70 + h * 0.6 / 2)
-	else
-		holderScale.Scale = 1
-		holder.Position = UDim2.fromScale(0.5, 0.45)
-	end
-	card.Interactable = not aside
 	holder.Visible = true
 	holder.Size = UDim2.fromOffset(380, h - 30)
 	holder.Rotation = -6
@@ -151,6 +138,18 @@ remote.OnClientEvent:Connect(function(kind: any, a: any, b: any)
 				table.insert(lines, s)
 			end
 		end
-		show("You spot:", if #lines > 0 then table.concat(lines, "\n") else "Nothing new out there.", 6, 80 + 26 * math.max(1, #lines), true)
+		-- Not over the binocular view (boss 2026-12-14: "no note at the same time"): the list comes right after you
+		-- put them down. ("Spotted" comes just before "Scope"; Binoculars.client sets LensUp as the view cuts in.)
+		local token0 = token
+		task.spawn(function()
+			task.wait(0.3)
+			while player:GetAttribute("LensUp") ~= nil do
+				player:GetAttributeChangedSignal("LensUp"):Wait()
+			end
+			task.wait(0.3) -- after the lower blink
+			if token == token0 then -- (a newer note took the card meanwhile: keep that one)
+				show("You spot:", if #lines > 0 then table.concat(lines, "\n") else "Nothing new out there.", 6, 80 + 26 * math.max(1, #lines))
+			end
+		end)
 	end
 end)

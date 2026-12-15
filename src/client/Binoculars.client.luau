@@ -1,9 +1,9 @@
 --!strict
 -- Looking through the water tower binoculars (ExploreService "Scope"), and Old Gus's easter egg (PeekService,
 -- Config.PEEK, docs/story.md "Old Gus").
---  * Scope: your character turns smoothly to face out and lifts the binoculars to the eyes with both hands (arms up, a
---    little pair in the hands, BINO.RaiseSeconds; other players see it too, and a lens glint while you look), then a
---    quick black blink and the view goes through them from your own eyes: two round lenses with black all around, the
+--  * Scope: a quick black blink and the view cuts straight through them, from your own eyes, facing out (boss
+--    2026-12-14); your character lifts them to the eyes with both hands (arms up, a little pair in the hands,
+--    BINO.RaiseSeconds), which other players see, with a lens glint while you look. No note or HUD over the lens: two round lenses with black all around, the
 --    normal HUD hidden. Like shift lock: look anywhere, your body turns with the view (boss 2026-12-14 "I can't look
 --    around ... some type of shift lock"). Turning slows as you zoom in; the view sways a little with your breathing.
 --    Look:  PC mouse (locked in the middle, no click needed) | controller either stick | phone drag.
@@ -75,7 +75,7 @@ end
 
 -- The normal HUD goes away while you look / while the little scene plays (the same rule as Cutscene.client).
 local hidden: { ScreenGui } = {}
-local KEEP = { Binoculars = true, PeekScene = true, ExploreNote = true }
+local KEEP = { Binoculars = true, PeekScene = true } -- (no ExploreNote: no note over the lens)
 local function hideHud()
 	for _, g in playerGui:GetChildren() do
 		if g:IsA("ScreenGui") and g.Enabled and not KEEP[g.Name] and g:GetAttribute("KeepInCutscene") ~= true then
@@ -683,11 +683,7 @@ local function lensUp()
 	looking = true
 	fresh = true
 	local cam = workspace.CurrentCamera
-	local root = myRoot()
-	if root then
-		local lv = root.CFrame.LookVector
-		yaw = math.atan2(-lv.X, -lv.Z)
-	end
+	yaw = baseYaw -- the way the stand points (the body is turned there in the same frame)
 	pitch = -0.1
 	local head = player.Character and player.Character:FindFirstChild("Head") :: BasePart?
 	local at = if head then head.Position else cam.CFrame.Position
@@ -707,7 +703,8 @@ local function lensUp()
 	hintPad.ImageTransparency = 0
 	blink.BackgroundTransparency = 0
 	lensScale.Scale = 0.82
-	TweenService:Create(blink, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+	-- (black a beat first: Roblox's camera takes ~0.15 s to zoom in from third person to your eyes)
+	TweenService:Create(blink, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.15), { BackgroundTransparency = 1 }):Play()
 	TweenService:Create(lensScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	local id = openId
 	task.delay(4, function()
@@ -755,11 +752,6 @@ local function startScopeInner(look: Vector3, bino: any)
 	prompts(false) -- the "Look" prompt (and its E) stays quiet while you look
 	heldTool = HudBus.GetState("Tool")
 	HudBus.SetState("Tool", nil)
-	task.delay(B.RaiseSeconds, function()
-		if scoping and openId == id and not pcall(lensUp) then
-			stopScope()
-		end
-	end)
 
 	-- Close: E / Q / Backspace, controller B (not in the first moment: the press that opened them)
 	ContextActionService:BindActionAtPriority("BinoExit", function(_, state: Enum.UserInputState)
@@ -926,6 +918,15 @@ local function startScopeInner(look: Vector3, bino: any)
 			stopScope()
 		end
 	end)
+	-- Cut straight to the view through them (boss 2026-12-14 on a controller: "it needs to cut to them wearing the
+	-- goggles"): no third-person wait while the arms lift; others still see the lift (setPose above).
+	local r = myRoot()
+	if r then
+		r.CFrame = CFrame.new(r.Position) * CFrame.Angles(0, baseYaw, 0)
+	end
+	if scoping and openId == id and not pcall(lensUp) then
+		stopScope()
+	end
 end
 
 -- Fail-safe open (brother A 2026-12-12, phone + controller: no lens, no way out). Anything that goes wrong while

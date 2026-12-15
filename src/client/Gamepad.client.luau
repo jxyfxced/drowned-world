@@ -191,7 +191,9 @@ local function press(key: Enum.KeyCode)
 		closeOpen() -- Start always closes our menu (Roblox's own menu opens over it as usual)
 		return
 	end
-	if player:GetAttribute("InCutscene") ~= nil then
+	-- under the binocular lens (Binoculars.client owns every button: RT / RB zoom, B closes) nothing else runs:
+	-- RB / LB used to switch tools and RT used them, B grabbed, while you only meant to zoom or close
+	if player:GetAttribute("InCutscene") ~= nil or player:GetAttribute("LensUp") ~= nil then
 		return
 	end
 	if key == Enum.KeyCode.ButtonR2 and player:GetAttribute("Carrying") ~= nil then
