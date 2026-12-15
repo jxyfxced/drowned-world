@@ -295,6 +295,17 @@ function MachineService.Build(player: Player, kind: any): (boolean, string?)
 	return true, nil
 end
 
+-- A board-built machine coming back with its raft (ResumeService rejoin). Free; the floor must be empty.
+function MachineService.Restore(piece: BasePart, kind: string)
+	if Config.MACHINES[kind] and piece:GetAttribute("Machine") == nil and piece:GetAttribute("Torch") == nil
+		and not addonTakesFloor(piece) then
+		piece:SetAttribute("Machine", kind)
+		piece:SetAttribute("MachineReady", 0)
+		timers[piece] = 0
+		dress(piece, kind)
+	end
+end
+
 function MachineService.Use(player: Player, piece: BasePart): (boolean, string?)
 	local kind = piece:GetAttribute("Machine")
 	local info = if typeof(kind) == "string" then Config.MACHINES[kind] else nil

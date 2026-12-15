@@ -20,7 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
-type Piece = { x: number, z: number, t: string, h: number?, a: string?, d: number?, f: number? }
+type Piece = { x: number, z: number, t: string, h: number?, a: string?, d: number?, f: number?, l: string?, m: string? } -- l torch, m board-built machine
 export type Snapshot = {
 	At: number, -- os.time() when you left
 	Day: number,
@@ -104,9 +104,12 @@ function ResumeService.Snapshot(player: Player): Snapshot?
 		if child:IsA("BasePart") and typeof(x) == "number" and typeof(z) == "number" and typeof(t) == "string" then
 			local h = child:GetAttribute("Health")
 			local a, d, f = child:GetAttribute("Addon"), child:GetAttribute("StairDir"), child:GetAttribute("FlagDesign")
+			local l, m = child:GetAttribute("Torch"), child:GetAttribute("Machine")
 			table.insert(pieces, { x = x, z = z, t = t, h = if typeof(h) == "number" then h else nil,
 				a = if typeof(a) == "string" then a else nil, d = if typeof(d) == "number" then d else nil,
-				f = if typeof(f) == "number" then f else nil })
+				f = if typeof(f) == "number" then f else nil, l = if typeof(l) == "string" then l else nil,
+				-- a machine item placed as an add-on comes back with its "Addon"; only board-built ones go here
+				m = if typeof(m) == "string" and child:GetAttribute("MachineAddon") ~= true then m else nil })
 		end
 	end
 	local state: { [string]: any } = {}
@@ -173,6 +176,23 @@ local function restore(player: Player, s: Snapshot)
 	Raft.LoadLayout(player, layout, s.Ups)
 	local raft = Raft.GetRaftOf(player)
 	if raft then
+		-- Torches and board-built machines are piece attributes, not part of the layout: put them back too.
+		local Machine = service("MachineService")
+		for _, p in s.Pieces do
+			if typeof(p) == "table" and (typeof(p.l) == "string" or typeof(p.m) == "string") then
+				for _, child in raft:GetChildren() do
+					if child:IsA("BasePart") and child:GetAttribute("GridX") == p.x and child:GetAttribute("GridZ") == p.z then
+						if typeof(p.l) == "string" and Config.TORCH_KINDS[p.l] and child:GetAttribute("Torch") == nil then
+							child:SetAttribute("Torch", p.l)
+						end
+						if typeof(p.m) == "string" and Machine and Machine.Restore then
+							pcall(Machine.Restore, child, p.m)
+						end
+						break
+					end
+				end
+			end
+		end
 		local function applyRaft()
 			if typeof(s.Raft) ~= "table" or raft.Parent == nil then
 				return
