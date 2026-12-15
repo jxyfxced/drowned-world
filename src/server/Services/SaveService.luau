@@ -529,7 +529,7 @@ end
 local function onNightEnded()
 	local CrewService = service("CrewService")
 	local done: { [Player]: boolean } = {}
-	local endings: { Player } = {}
+	local endings: { { leader: Player, members: { Player } } } = {}
 	for player, profile in profiles do
 		if done[player] then
 			continue
@@ -575,15 +575,25 @@ local function onNightEnded()
 			end
 		end
 		if day >= Config.TOTAL_DAYS then
-			table.insert(endings, leader)
+			table.insert(endings, { leader = leader, members = table.clone(members) })
 		end
 	end
 	-- The Last City: that crew starts a new run after the ending card. Others in the server keep playing.
 	-- TODO(brother): ending cutscene (Stage 2, story.md §4 Act V) before the reset.
-	for _, leader in endings do
+	for _, ending in endings do
 		task.delay(8, function()
-			if leader.Parent then
-				resetCrew(leader)
+			if ending.leader.Parent then
+				resetCrew(ending.leader)
+				return
+			end
+			-- The leader left during the ending card: reset through whoever leads the crew now, or the crew would sit
+			-- at the last day forever (the dawn loop skips a crew whose leader is at TOTAL_DAYS).
+			for _, member in ending.members do
+				local entry = profiles[member]
+				if member.Parent and entry and entry.RunDay >= Config.TOTAL_DAYS then
+					resetCrew(member) -- resets the member's whole crew under its current leader
+					return
+				end
 			end
 		end)
 	end
