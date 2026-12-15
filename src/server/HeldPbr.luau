@@ -76,6 +76,13 @@ function HeldPbr.Boat(kind: string): MeshPart?
 	return load("Boat" .. kind, BOAT_DEFS[kind], LOOKS and LOOKS:FindFirstChild("Boat" .. kind))
 end
 
+-- Lets a failed boat load be tried again (BoatService.Start retries while the asset is still processing).
+function HeldPbr.ForgetBoat(kind: string)
+	if cache["Boat" .. kind] == false then
+		cache["Boat" .. kind] = nil
+	end
+end
+
 -- The boat's loaded look, or nil if it is not loaded (yet). Never yields.
 function HeldPbr.BoatReady(kind: string): MeshPart?
 	local c = cache["Boat" .. kind]

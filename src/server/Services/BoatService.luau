@@ -1412,11 +1412,20 @@ end
 
 function BoatService.Start()
 	RunService.Heartbeat:Connect(step)
-	for kind in (Config :: any).BOAT_PBR or {} do -- load the real boat looks once, before anyone builds a boat
-		task.spawn(HeldPbr.Boat, kind)
-	end
 	task.spawn(HeldPbr.DressKit) -- the town kit's real looks (BuildingDressKit.client clones them)
 	task.spawn(function()
+		-- Load the real boat looks BEFORE the first sync builds any boat (boss 2026-12-14: "the boats are still the toy
+		-- look": sync ran at once and built every dock boat with the old look while the PBR meshes were still loading,
+		-- and a boat never swaps its look later). A failed load (asset still processing) retries a few times.
+		for kind in (Config :: any).BOAT_PBR or {} do
+			for _ = 1, 4 do
+				if HeldPbr.Boat(kind) then
+					break
+				end
+				HeldPbr.ForgetBoat(kind)
+				task.wait(3)
+			end
+		end
 		while true do
 			sync()
 			task.wait(2)
