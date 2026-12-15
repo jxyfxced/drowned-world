@@ -294,7 +294,9 @@ local function hasNeighbour(raft: Model, x: number, z: number): boolean
 end
 
 -- Destroys every piece no longer linked to the core through side-by-side pieces.
-local function sinkLoosePieces(raft: Model)
+-- With `player` (they removed a floor), the add-ons and torches on the sunk pieces go back to their bag (the pieces
+-- themselves give nothing, as before).
+local function sinkLoosePieces(raft: Model, player: Player?)
 	local linked: { [string]: boolean } = { [cellKey(0, 0)] = true }
 	local queue = { { 0, 0 } }
 	while #queue > 0 do
@@ -310,6 +312,14 @@ local function sinkLoosePieces(raft: Model)
 	end
 	for _, child in raft:GetChildren() do
 		if child:IsA("BasePart") and child:GetAttribute("GridX") ~= nil and not linked[child.Name] then
+			if player then
+				for _, name in { "Addon", "Torch" } do
+					local kind = child:GetAttribute(name)
+					if typeof(kind) == "string" then
+						InventoryService.Add(player, kind, 1)
+					end
+				end
+			end
 			child:Destroy()
 		end
 	end
@@ -560,12 +570,16 @@ local function remove(player: Player, raft: Model, x: number, z: number, _pieceT
 			return false, "bag full" -- B-AI: the piece would be lost (Config BAG_SLOTS)
 		end
 	end
+	local torchKind = piece:GetAttribute("Torch")
 	piece:Destroy()
 	-- The remover gets the piece's cost back (pieces that sink because they came loose give nothing).
 	for item, n in (info and info.Cost) or {} do
 		InventoryService.Add(player, item, n)
 	end
-	sinkLoosePieces(raft)
+	if typeof(torchKind) == "string" then
+		InventoryService.Add(player, torchKind, 1) -- the torch on it comes back too
+	end
+	sinkLoosePieces(raft, player)
 	dropUnsupported(raft, player)
 	return true, nil
 end
@@ -1447,6 +1461,7 @@ local function moveOntoRaft(player: Player, character: Model)
 end
 
 local handOver: (Player, Player, Model) -> boolean
+local refundRaft: (Player, Model) -> ()
 local added: { [Player]: boolean } = {} -- onPlayerAdded ran for them
 
 -- The leaving leader's raft goes to the crew's new leader, who drops their own idle raft.
@@ -1473,7 +1488,8 @@ end
 -- when a leader presses Leave but stays (RaftService.HandOver from CrewService): the crew keeps its raft.
 handOver = function(from: Player, heir: Player, raft: Model): boolean
 	local oldRaft = raftByUserId[heir.UserId]
-	if oldRaft then
+	if oldRaft and oldRaft ~= raft then
+		refundRaft(heir, oldRaft) -- what the heir built on their own raft goes back to their bag
 		oldRaft:Destroy()
 	end
 	local oldSlot = slotByUserId[heir.UserId]
@@ -1502,7 +1518,7 @@ for _, list in { Config.RAFT_START_PIECES, Config.RAFT_CREW_SPAWN_CELLS, { Confi
 		STARTER_CELLS[`{cell[1]},{cell[2]}`] = true
 	end
 end
-local function refundRaft(player: Player, raft: Model)
+refundRaft = function(player: Player, raft: Model)
 	local ups = raft:FindFirstChild("Levels")
 	for _, piece in (if ups then ups:GetChildren() else {}) do -- upper floors: the Floor and its add-on back
 		local addonKind = piece:GetAttribute("Addon")
@@ -2052,6 +2068,11 @@ function RaftService.LoadLayout(player: Player, layout: { PieceData }, ups: { an
 	for _, e in pending do
 		if e.a ~= "Stairs" and e.p.Parent then
 			restoreAddon(raft, e.p, e.a, e.f, e.d)
+		end
+	end
+	for _, e in pending do -- an add-on that no longer fits (or whose floor sank) goes back to the bag, not lost
+		if not (e.p.Parent and e.p:GetAttribute("Addon") == e.a) and (Config.FLOOR_ADDONS :: any)[e.a] then
+			InventoryService.Add(player, e.a, 1)
 		end
 	end
 	local f = raft:FindFirstChild("Levels")
