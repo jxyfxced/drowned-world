@@ -495,6 +495,10 @@ local function onPlayerAdded(player: Player)
 end
 
 local function onPlayerRemoving(player: Player)
+	-- The resume snapshot checks the crew: take it before this player leaves the crew (handler order is not guaranteed).
+	pcall(function()
+		(require(script.Parent:WaitForChild("SaveService")) :: any).TakeResume(player)
+	end)
 	local crew = crewOf[player]
 	if crew and #crew.Members > 1 and Config.REJOIN_SEAT_SECONDS > 0 then
 		seats[player.UserId] = { Crew = crew, Until = os.clock() + Config.REJOIN_SEAT_SECONDS }

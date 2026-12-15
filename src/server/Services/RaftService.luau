@@ -1592,7 +1592,10 @@ end
 local function onPlayerRemoving(player: Player)
 	-- No offline raids (design.md §5): the raft leaves with its owner.
 	-- A leader's raft stays with the crew instead (passRaftToNewLeader).
-	-- TODO(saves): SaveService should call RaftService.GetLayout(player) before this runs.
+	-- The resume snapshot reads this raft: take it before the raft is cleared (handler order is not guaranteed).
+	pcall(function()
+		(require(script.Parent:WaitForChild("SaveService")) :: any).TakeResume(player)
+	end)
 	-- Changed 2026-12-12 (docs/decisions.md): a leader who uses "Leave" but stays hands the raft to the crew's new
 	-- leader (RaftService.HandOver) and gets a fresh starter raft (foldIntoCrew).
 	lastAction[player] = nil
