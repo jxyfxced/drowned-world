@@ -252,8 +252,9 @@ local function updateHover()
 		if free and addonInfo and addonInfo.Stairs then -- stairs: room above, and not past the top level
 			free = level < LEVELS.Max and pieceAt(raft, x, z, level + 1) == nil
 		end
-		if free and level > 1 and not (addonInfo and (addonInfo.Edge or addonInfo.Stairs or (addonInfo.Decor and not addonInfo.Garden) or addonInfo.Trophy)) then
-			free = false -- machines and lights stay on the water floor
+		if free and level > 1 and addonKind and not (addonInfo and (addonInfo.Edge or addonInfo.Stairs or addonInfo.Decor
+			or addonInfo.Trophy or addonInfo.Height ~= nil or addonInfo.Upper or addonInfo.Flag)) then
+			free = false -- powered raft systems stay on the water floor
 		end
 		color = if free then Color3.fromRGB(255, 170, 60) else Color3.fromRGB(240, 80, 70)
 		icon = if not free then "✖" else iconOf(heldPiece :: string)

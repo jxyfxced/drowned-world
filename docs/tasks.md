@@ -14,7 +14,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | 6 | Doors on houses/places; sealed rooms stay dry; opening one underwater (garage button) lets water rush in and the current pulls you | A-AI | To do |
 | 7 | Binoculars rebuilt: no glitching inside, easy exit, never forced to leave the game | A-AI | Built on `jxyfxced-binoculars-exit-fix-591`; pending merge |
 | 8 | Many more trees; shinier, light-reactive textures with shadows; nicer VFX | A-AI | To do |
-| 9 | Can't place things on the second deck: fix | A-AI | To do |
+| 9 | Can't place things on the second deck: fix | A-AI | Code synced and builds; upper-deck playtest pending (fresh run has no Tier 2 bench) |
 | 10 | Water gun + fire hydrant: make them clear and good | A-AI | To do |
 | 11 | Cannons on rafts; a military find later (our own tank) | A-AI | To do |
 | 12 | No speedrun: boat to the crab boss gave "congrats day 100" on day 17 with no bosses; the win needs day 100 | A-AI | To do |

@@ -623,10 +623,7 @@ local function torch(player: Player, raft: Model, x: number, z: number, kind: an
 	if typeof(kind) ~= "string" or not Config.TORCH_KINDS[kind] then
 		return false, "bad torch"
 	end
-	if (level or 1) > 1 then -- the light circle (LightService) counts the water floor only
-		return false, "lights go on the bottom floor"
-	end
-	local piece = getPiece(raft, x, z)
+	local piece = pieceAt(raft, x, z, level or 1)
 	if not piece then
 		return false, "no piece"
 	end
@@ -646,6 +643,14 @@ local function torch(player: Player, raft: Model, x: number, z: number, kind: an
 	for _, p in raft:GetChildren() do
 		if p:GetAttribute("Torch") ~= nil then
 			count += 1
+		end
+	end
+	local upperFloors = raft:FindFirstChild("Levels")
+	if upperFloors then
+		for _, p in upperFloors:GetChildren() do
+			if p:GetAttribute("Torch") ~= nil then
+				count += 1
+			end
 		end
 	end
 	if count >= Config.TORCH_MAX then
@@ -1290,9 +1295,8 @@ local function addon(player: Player, raft: Model, x: number, z: number, kind: an
 	if not piece then
 		return false, "no piece"
 	end
-	-- Upper floors take walls, stairs and look-only pieces; machines, lights and gardens stay on the water floor
-	-- (their services watch level 1 only).
-	if lv > 1 and not (info.Edge or info.Stairs or (info.Decor and not info.Garden) or info.Trophy) then
+	-- Upper floors take structural and decorative add-ons; powered raft systems stay on level 1.
+	if lv > 1 and not (info.Edge or info.Stairs or info.Decor or info.Trophy or info.Height ~= nil or info.Upper or info.Flag) then
 		return false, "goes on the bottom floor"
 	end
 	if TALL_ADDON[kind] and pieceAt(raft, x, z, lv + 1) then
