@@ -536,7 +536,7 @@ local function pickHabit(rig: Rig, t: number, happy: boolean): string
 	rig.lastHabit = h
 	rig.habit = h
 	rig.habitAt = t
-	rig.habitLen = HABIT_LEN[h] or 1.5
+	rig.habitLen = (HABIT_LEN[h] or 1.5) / (C.PoseResponse or 1)
 	rig.habitSide = if math.random() < 0.5 then -1 else 1
 	return h
 end
@@ -544,7 +544,7 @@ end
 -- The goals (smoothed) and the fast layer for this frame, by Kind.
 local function quad(rig: Rig, state: string, t: number, p: Params, ak: number, hk: number, tk: number, habit: string?, hp: number)
 	local g, f, rt = rig.g, rig.f, rig.rt
-	local ts = t + rig.seed
+	local ts = t * (C.PoseResponse or 1) + rig.seed
 	local isDog = rig.key == "Dog"
 	local gator = rig.jaw ~= nil
 	local alert = state == "Chase" or state == "Latch" or state == "Flee"
@@ -702,8 +702,9 @@ end
 -- it swims, the jaw wide open then snapping shut in the lunge, legs flailing and the jaw hanging open when bonked.
 local function gatorPose(rig: Rig, state: string, t: number, p: Params, hk: number, habit: string?, hp: number)
 	local g, f, rt = rig.g, rig.f, rig.rt
-	local ts = t + rig.seed
-	local a = t - (p.stateAt or t) -- seconds since the state began
+	local speed = C.PoseResponse or 1
+	local ts = t * speed + rig.seed
+	local a = (t - (p.stateAt or t)) * speed -- accelerated pose time since the state began
 	g.legSit = -55 -- legs tucked back: it swims with the tail
 	g.amp = 0
 	if state == "Swim" then
@@ -758,7 +759,7 @@ end
 
 local function crab(rig: Rig, state: string, t: number, p: Params, ak: number, hk: number, tk: number, habit: string?, hp: number)
 	local g, f, rt = rig.g, rig.f, rig.rt
-	local ts = t + rig.seed
+	local ts = t * (C.PoseResponse or 1) + rig.seed
 	local alert = state == "Chase" or state == "Latch"
 	local moveFrac = clamp(p.speed / (6 * math.sqrt(rig.heavy)), 0, 1)
 	f.by += sin(ts * 2.6) * 0.01
@@ -838,7 +839,7 @@ end
 
 local function biped(rig: Rig, state: string, t: number, p: Params, ak: number, hk: number, tk: number, habit: string?, hp: number, a: number)
 	local g, f, rt = rig.g, rig.f, rig.rt
-	local ts = t + rig.seed
+	local ts = t * (C.PoseResponse or 1) + rig.seed
 	local brute = rig.key == "BruteCoon" or rig.key == "DeepBrute"
 	local custom = rig.key == "Iggy" -- his tell and strike come from his own layer (iggy below)
 	local alert = state == "Chase" or state == "Latch"
@@ -955,8 +956,8 @@ end
 -- Shellback, The Scoreboard crab: eye stalks on you, mandibles chewing, claws clapping and snapping.
 local function shellback(rig: Rig, state: string, t: number, p: Params, a: number, tk: number)
 	local g, f, rt = rig.g, rig.f, rig.rt
-	local ts = t + rig.seed
-	local s = t - (p.stateAt or t)
+	local ts = t * (C.PoseResponse or 1) + rig.seed
+	local s = (t - (p.stateAt or t)) * (C.PoseResponse or 1)
 	local look = p.lookYaw
 	g.stalkY = if look then clamp(look, -50, 50) else sin(ts * 0.5) * 25
 	f.stalkP += sin(ts * 1.7) * 5
@@ -1014,8 +1015,8 @@ end
 -- Iggy Rex: tail sways and whips, the crab claw (left arm) snaps, jaw opens wide on a roar, hard-hat adjust.
 local function iggy(rig: Rig, state: string, t: number, p: Params, a: number, ak: number, tk: number)
 	local g, f, rt = rig.g, rig.f, rig.rt
-	local ts = t + rig.seed
-	local s = t - (p.stateAt or t)
+	local ts = t * (C.PoseResponse or 1) + rig.seed
+	local s = (t - (p.stateAt or t)) * (C.PoseResponse or 1)
 	local look = p.lookYaw
 	f.ty += sin(ts * 1.4) * 14
 	g.tp = 5
@@ -1102,7 +1103,7 @@ end
 -- Glowjaw (all head): fins paddle, the lure bobs; the tell opens the jaw and dangles the lure; the bite snaps shut.
 local function fish(rig: Rig, state: string, t: number, p: Params, a: number, ak: number, hk: number, tk: number, habit: string?, hp: number)
 	local g, f, rt = rig.g, rig.f, rig.rt
-	local ts = t + rig.seed
+	local ts = t * (C.PoseResponse or 1) + rig.seed
 	local moveFrac = clamp(p.speed / 12, 0, 1)
 	g.fin = 6
 	f.fin += sin(ts * (4 + 6 * moveFrac)) * (14 + 16 * moveFrac)
@@ -1212,7 +1213,9 @@ function JointRig.Follow(rig: Rig, rootCF: CFrame)
 end
 
 function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: number, params: Params): string?
-	dt = math.min(dt, 0.1)
+	local realDt = math.min(dt, 0.1)
+	local poseResponse = C.PoseResponse or 1
+	dt = math.min(realDt * poseResponse, 0.1)
 	local g, f, rt, ch = rig.g, rig.f, rig.rt, rig.ch
 	for _, n in CHANNELS do
 		g[n] = 0
@@ -1233,15 +1236,15 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 	local habit = rig.habit
 	local hp = if habit then (t - rig.habitAt) / rig.habitLen else 0
 	-- timers
-	local heavyT = 0.45 + 0.1 * (rig.heavy - 1)
+	local heavyT = (0.45 + 0.1 * (rig.heavy - 1)) / poseResponse
 	local a = (t - (params.attackAt or -100)) / heavyT
 	local ak = strike(a, 0.22)
-	local h = (t - (params.hitAt or -100)) / 0.4
+	local h = (t - (params.hitAt or -100)) / (0.4 / poseResponse)
 	local hk = strike(h, 0.15)
-	local tk = if state == "Tell" then smooth((t - (params.stateAt or t)) / 0.5) else 0
+	local tk = if state == "Tell" then smooth((t - (params.stateAt or t)) / (0.5 / poseResponse)) else 0
 	-- gait: the step rate follows the ground speed and the leg length
 	local stride = rig.legLen * rig.scale * (if rig.kind == "Crab" then 0.5 else 1.4)
-	rig.phase = (rig.phase + dt * params.speed / math.max(stride, 0.25) * PI) % (PI * 2)
+	rig.phase = (rig.phase + realDt * params.speed / math.max(stride, 0.25) * PI) % (PI * 2)
 	if rig.key == "Gator" then
 		gatorPose(rig, state, t, params, hk, habit, hp)
 	elseif rig.kind == "Quad" then
@@ -1254,7 +1257,7 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 	elseif rig.kind == "Fish" then
 		fish(rig, state, t, params, a, ak, hk, tk, habit, hp)
 	elseif rig.kind == "Saucer" then
-		saucer(rig, state, t, dt, params, hk, tk)
+		saucer(rig, state, t, realDt, params, hk, tk)
 	else
 		biped(rig, state, t, params, ak, hk, tk, habit, hp, a)
 		if rig.key == "Iggy" then
@@ -1265,11 +1268,13 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 	local base = 11 / math.sqrt(rig.heavy)
 	local v: { [string]: number } = f -- reuse: f becomes the final value
 	for _, n in CHANNELS do
-		local r = rt[n] or base
+		local r = (rt[n] or base) * poseResponse
 		local c = ch[n]
 		c += (g[n] - c) * (1 - math.exp(-r * dt))
 		ch[n] = c
-		v[n] = c + f[n]
+		local value = c + f[n]
+		local limit = C.AngleLimits[n]
+		v[n] = if limit then clamp(value, -limit, limit) else value
 	end
 	-- squash on a hit, shrink when beaten (the server takes it away 1.4 s later)
 	local squash = 1 - 0.18 * hk

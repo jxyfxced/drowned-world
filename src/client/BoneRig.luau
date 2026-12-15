@@ -74,6 +74,7 @@ export type Params = {
 export type Rig = {
 	root: BasePart,
 	bones: { Bone },
+	limits: { Vector3 }, -- per-bone pitch, yaw, and roll safety limits in radians
 	rest: { CFrame },
 	rot: { CFrame }, -- rest rotation of each bone in the creature's frame
 	rotInv: { CFrame },
@@ -176,6 +177,21 @@ local function makeParams(profile: (string | { [string]: any })?): Params
 		end
 	end
 	return (out :: any) :: Params
+end
+
+local function limitsFor(name: string): Vector3
+	local lower = string.lower(name)
+	local limits = C.JointLimits
+	local key = if lower == "root" then "Root"
+		elseif string.find(lower, "jaw") then "Jaw"
+		elseif string.find(lower, "foot") then "Foot"
+		elseif string.find(lower, "lower") then "LowerLimb"
+		elseif string.find(lower, "upper") or string.find(lower, "arm") or string.find(lower, "leg") then "UpperLimb"
+		elseif string.find(lower, "tail") then "Tail"
+		elseif string.find(lower, "head") or string.find(lower, "neck") then "Head"
+		else "Default"
+	local degrees = limits[key] or limits.Default
+	return Vector3.new(math.rad(degrees.X), math.rad(degrees.Y), math.rad(degrees.Z))
 end
 
 -- Finds the bones under a MeshPart or a Model, caches rest poses and the creature frame. Nil if it has no bones.
@@ -296,6 +312,7 @@ function BoneRig.new(container: Instance, profile: (string | { [string]: any })?
 	local rig: Rig = {
 		root = root,
 		bones = bones,
+		limits = table.create(n),
 		rest = rest,
 		rot = rot,
 		rotInv = rotInv,
@@ -355,6 +372,9 @@ function BoneRig.new(container: Instance, profile: (string | { [string]: any })?
 		moveSpeed = 0,
 		lag = table.create(n, 1),
 	}
+	for i, bone in bones do
+		rig.limits[i] = limitsFor(bone.Name)
+	end
 	-- follow-through: each tail bone a bit later than the one before it, ears and jaw a little late too
 	for k, i in tails do
 		rig.lag[i] = 0.85 ^ k
@@ -623,7 +643,8 @@ function BoneRig.Pose(rig: Rig, state: string, t: number, dt: number, params: Pa
 	if params then
 		rig.params = params
 	end
-	rig.clock += dt
+	local speed = C.AnimationSpeed or 1
+	rig.clock += dt * speed
 	local n = #rig.bones
 	local tp, ty, tr = rig.tp, rig.ty, rig.tr
 	for i = 1, n do
@@ -638,15 +659,15 @@ function BoneRig.Pose(rig: Rig, state: string, t: number, dt: number, params: Pa
 	elseif state == "Run" then
 		gait(rig, true, dt)
 	elseif state == "Tell" then
-		tell(rig, t)
+		tell(rig, t * speed)
 	elseif state == "Attack" then
-		attack(rig, t)
+		attack(rig, t * speed)
 	elseif state == "Hit" then
-		hit(rig, t)
+		hit(rig, t * speed)
 	elseif state == "Beaten" then
-		beaten(rig, t)
+		beaten(rig, t * speed)
 	else
-		idle(rig, dt)
+		idle(rig, dt * speed)
 	end
 	-- free bones (tentacles, ropes, fins, lures, eye stalks) drift, wilder on the tell and the strike
 	local P = rig.params
@@ -685,7 +706,7 @@ function BoneRig.Pose(rig: Rig, state: string, t: number, dt: number, params: Pa
 				rig.blinkT = 1
 			end
 			if rig.blinkT > 0 then
-				rig.blinkT = math.max(0, rig.blinkT - dt / 0.16)
+				rig.blinkT = math.max(0, rig.blinkT - dt * speed / 0.16)
 				shut = math.sin(rig.blinkT * math.pi)
 			end
 		end
@@ -696,16 +717,20 @@ function BoneRig.Pose(rig: Rig, state: string, t: number, dt: number, params: Pa
 	local sharp = (C.Sharp :: any)[state] or 12
 	local cp, cy, cr = rig.cp, rig.cy, rig.cr
 	local bones, rot, rotInv, lag = rig.bones, rig.rot, rig.rotInv, rig.lag
-	local a = 1 - math.exp(-sharp * dt)
+	local a = 1 - math.exp(-sharp * speed * dt)
 	rig.cox += (rig.ox - rig.cox) * a
 	rig.coy += (rig.oy - rig.coy) * a
 	rig.coz += (rig.oz - rig.coz) * a
-	local aLid = 1 - math.exp(-60 * dt) -- lids snap
 	for i = 1, n do
-		local ai = if i == rig.iLidL or i == rig.iLidR then aLid elseif lag[i] ~= 1 then 1 - math.exp(-sharp * lag[i] * dt) else a
+		local ai = if i == rig.iLidL or i == rig.iLidR then 1 - math.exp(-60 * speed * dt)
+			elseif lag[i] ~= 1 then 1 - math.exp(-sharp * speed * lag[i] * dt) else a
 		cp[i] += (tp[i] - cp[i]) * ai
 		cy[i] += (ty[i] - cy[i]) * ai
 		cr[i] += (tr[i] - cr[i]) * ai
+		local limit = rig.limits[i]
+		cp[i] = math.clamp(cp[i], -limit.X, limit.X)
+		cy[i] = math.clamp(cy[i], -limit.Y, limit.Y)
+		cr[i] = math.clamp(cr[i], -limit.Z, limit.Z)
 		local e = CFrame.fromEulerAnglesYXZ(cp[i], cy[i], cr[i])
 		if i == rig.iRoot then
 			e = CFrame.new(rig.cox, rig.coy, rig.coz) * e

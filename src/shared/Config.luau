@@ -1598,6 +1598,17 @@ local Config = {
 	-- BoneRig (src/client/BoneRig.luau, 2026-12-11): poses the real bones of Blender-rigged skinned creatures
 	-- (art/blender/*.json) on each client. Looks only; the server still moves the creature and decides everything.
 	BONE_RIG = {
+		AnimationSpeed = 4, -- procedural poses and follow-through; ground-matched gait stays tied to movement speed
+		JointLimits = {
+			Root = Vector3.new(105, 75, 105),
+			Head = Vector3.new(70, 60, 55),
+			Jaw = Vector3.new(70, 20, 20),
+			UpperLimb = Vector3.new(100, 65, 75),
+			LowerLimb = Vector3.new(125, 45, 50),
+			Foot = Vector3.new(70, 40, 45),
+			Tail = Vector3.new(70, 85, 65),
+			Default = Vector3.new(80, 65, 60),
+		},
 		MaxDistance = 160, -- studs from the camera; past this a rig is not posed at all
 		LiteRange = 0.6, -- LiteMode: MaxDistance x this, and rigs are posed every other frame
 		Sharp = { Idle = 9, Walk = 14, Run = 16, Tell = 12, Attack = 28, Hit = 30, Beaten = 10 }, -- blend speed per state
@@ -1996,6 +2007,17 @@ local Config = {
 	-- at once (the nearest); the rest hold their pose and just follow. HabitEvery = seconds between calm habits.
 	CREATURE_RIGS = {
 		Enabled = true,
+		PoseResponse = 4, -- faster jointed look-only pose settling; server timing and movement are unchanged
+		AngleLimits = {
+			bp = 35, br = 45, byaw = 55,
+			hp = 65, hy = 60, hr = 45, ja = 65,
+			tp = 55, ty = 75, wag = 60, amp = 55,
+			armL = 125, armR = 125, armLo = 75, armRo = 75,
+			clawL = 80, clawR = 80, clawLo = 65, clawRo = 65,
+			legBack = 70, legSit = 85, scratch = 55, flip = 105,
+			stalkP = 55, stalkY = 60, lure = 65, lureY = 60,
+			fin = 55, hatch = 100,
+		},
 		Range = 150,
 		LiteRange = 0.5,
 		MaxAnimated = 25,
