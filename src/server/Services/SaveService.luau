@@ -250,18 +250,19 @@ local function keyOf(userId: number): string
 end
 
 -- First session of a profile: copy a save from the pre-ProfileStore DataStore, if there is one.
-local function oldSave(userId: number): any
+-- Returns (old data or nil, checked): checked is false when the read failed, so the caller retries next join.
+local function oldSave(userId: number): (any, boolean)
 	if ProfileStore.DataStoreState ~= "Access" then
-		return nil
+		return nil, true
 	end
 	local ok, record = pcall(function()
 		return DataStoreService:GetDataStore(Config.SAVE_OLD_STORE_NAME):GetAsync(keyOf(userId))
 	end)
 	if not ok then
 		warn(`[SaveService] old save check failed for {userId}: {record}`)
-		return nil
+		return nil, false
 	end
-	return if typeof(record) == "table" then record.Data else nil
+	return if typeof(record) == "table" then record.Data else nil, true
 end
 
 local function setDayAttributes(player: Player, entry: Entry)
@@ -373,15 +374,17 @@ local function onPlayerAdded(player: Player)
 	profile:AddUserId(player.UserId) -- GDPR erasure requests find the save by UserId
 	local isNew = profile.SessionLoadCount <= 1 and profile.Data.Migrated ~= true
 	local raw = profile.Data
+	local migrated = true
 	if raw.Migrated ~= true then
-		local old = oldSave(player.UserId)
+		local old, checked = oldSave(player.UserId)
+		migrated = checked -- a failed read stays unmigrated so the old Pearls/Wins are copied next join
 		if old ~= nil then
 			raw = old
 			isNew = false
 		end
 	end
 	local data = clean(raw)
-	data.Migrated = true
+	data.Migrated = if migrated then true else nil
 	profile.Data = data -- Entry.Data and the profile share this table
 
 	local entry: Entry = { Data = data, RunDay = 1, LastHarborDay = 0, Leads = true, Profile = profile, Closing = false }
