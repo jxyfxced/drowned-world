@@ -1087,7 +1087,7 @@ local Config = {
 		Flagpole = "Decor",
 		Torch = "Light", Lantern = "Light",
 		Flamingo = "Decor", PalmPot = "Decor", BeachChair = "Decor", Planter = "Decor", RainCatcher = "Raft",
-		Dinghy = "Boats", JetSki = "Boats", Airboat = "Boats",
+		Dinghy = "Boats", JetSki = "Boats", Airboat = "Boats", MilitaryTank = "Boats",
 		Rope = "Materials",
 	} :: { [string]: string },
 	-- Craft bench tabs (A-AI 2026-12-11, brother A's queue "craft bench layout and icons"): at most 3, each a group of
@@ -1129,6 +1129,7 @@ local Config = {
 		{ Name = "Dinghy", Tier = 2, Amount = 1, Cost = { Plank = 8, Plastic = 4, Scrap = 3 } }, -- a boat to drive (BoatService)
 		{ Name = "JetSki", Tier = 3, Amount = 1, Cost = { Plastic = 8, Scrap = 6, Rope = 1 } }, -- fast, 2 seats
 		{ Name = "Airboat", Tier = 4, Amount = 1, Cost = { Plank = 10, Scrap = 8, Plastic = 4, Rope = 2 } }, -- big fan, 4 seats
+		{ Name = "MilitaryTank", Tier = 2, Amount = 1, Cost = { Scrap = 18, Plastic = 12, Plank = 8, Rope = 4 } }, -- heavy amphibious vehicle
 	},
 	-- What each craftable is for (brother A 2026-12-12: the bench "does not give a description of what the item is, like
 	-- what it's for and what it does"). One short line under the picked item's name in the craft panel: an icon + at
@@ -1172,6 +1173,7 @@ local Config = {
 		Dinghy = "🚤 A boat to go exploring",
 		JetSki = "🛥️ Fast boat for two",
 		Airboat = "🌀 Big boat for four",
+		MilitaryTank = "🪖 Heavy boat for four",
 	} :: { [string]: string },
 
 	-- Boats (brother A 2026-12-10: "also transportation", then "couple different boats, something they have in Florida,
@@ -1182,6 +1184,7 @@ local Config = {
 		Dinghy = { Title = "Dinghy", Icon = "🚤", Speed = 34, Accel = 14, Turn = 1.7, Grip = 3.5, Seats = 2, Size = Vector3.new(4.4, 1.2, 9), Boost = false },
 		JetSki = { Title = "Jet Ski", Icon = "🛥️", Speed = 52, Accel = 26, Turn = 2.6, Grip = 2.2, Seats = 2, Size = Vector3.new(2.8, 1.2, 7), Boost = true },
 		Airboat = { Title = "Airboat", Icon = "🌀", Speed = 46, Accel = 17, Turn = 2.1, Grip = 1.3, Seats = 4, Size = Vector3.new(6.5, 1.2, 12), Boost = true },
+		MilitaryTank = { Title = "Amphibious Tank", Icon = "🪖", Speed = 38, Accel = 13, Turn = 1.35, Grip = 2.1, Seats = 4, Size = Vector3.new(12, 4.5, 16), Boost = true },
 	},
 	-- Boost (brother A 2026-12-11: "some faster if boat has boost never long boosts", "Add boost to some boats"): boats with
 	-- Boost = true in BOATS get a short burst (PC Shift, controller X / square, phone the round 🔥 button). The server
@@ -1244,7 +1247,7 @@ local Config = {
 	-- The driver holds the handlebars and sways with the waves (Studio AI generate_animation, 3 s loop: "a person sits on
 	-- a low seat with knees bent forward, holds a boat steering handlebar in front of the chest with both hands...")
 	BOAT_DRIVE_ANIM = "rbxassetid://89696119956746",
-	BOAT_ORDER = { "Dinghy", "JetSki", "Airboat" }, -- worst to best: a player who picked none has their best one out (BoatService)
+	BOAT_ORDER = { "Dinghy", "JetSki", "Airboat", "MilitaryTank" }, -- worst to best: a player who picked none has their best one out (BoatService)
 	BOAT_RETURN_SECONDS = 90, -- left empty this long further than BOAT_RETURN.FarStuds from the raft: it comes home
 	-- Boats come home (brother A 2026-12-12 "boats spawn back at raft if you are at raft and it isn't or too far away
 	-- for too long, unless another crew member gets on it"; BoatService). Never while anyone sits in it. Home = fade out,
@@ -6255,6 +6258,7 @@ local Config = {
 			Sound = "GunFlare", Model = 90830373908700, Mesh = "", Texture = "rbxassetid://80013528956744", MeshSize = Vector3.new(2, 3.15, 2.33) },
 	},
 	GUNS = {
+		Starting = "AlienBlaster",
 		List = {
 			{ Name = "HarpoonGun", Title = "Harpoon", Icon = "🔱", Power = 1.4, Push = 0, Range = 60, Cooldown = 0.9, ShotsPerScrap = 1,
 				Speed = 140, Underwater = true, Pull = true, FishChance = 0.4, Sound = "GunHarpoon", Color = Color3.fromRGB(255, 200, 60) ,
@@ -6283,7 +6287,7 @@ local Config = {
 				Model = 83249269817664, Texture = "rbxassetid://93792745252509", NormalMap = "rbxassetid://125171127653711", RoughMap = "rbxassetid://131072492975340",
 				MeshOffset = Vector3.new(-0.097, 0.581, -1.168), HandAt = Vector3.new(0, 0.3, 0.12),
 				OffHandAt = Vector3.new(0, 0.24, -1.1) }, -- guns2/ScopedRifle.fbx
-			-- The Alien Blaster (found only at a saucer crash site, AFTERMATH.Crash.Blaster): alive, no Scrap. Each shot
+			-- The starter Alien Blaster is always available: alive, no Scrap. Each shot
 			-- adds 1 heat; at Overheat.Shots it is too hot (panicked face, steam) for Overheat.CoolSeconds; heat drops
 			-- by itself while you don't shoot. Faces: AlienBlasterFace.client.
 			{ Name = "AlienBlaster", Title = "Blorp Blaster", Icon = "👽", Power = 2.2, Push = 2, Range = 70, Cooldown = 0.22, ShotsPerScrap = 0,

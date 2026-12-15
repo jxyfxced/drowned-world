@@ -267,6 +267,38 @@ local LOOKS: { [string]: (Model) -> () } = {
 		part(m, "Engine", Vector3.new(1.6, 1.6, 1.4), o * CFrame.new(0, 3.8, 3.5), DARK, Enum.Material.Metal)
 		-- the fan itself is the spinning propeller (addProp, Config.BOAT_PROPS)
 	end,
+	MilitaryTank = function(m: Model)
+		local o = CFrame.new()
+		local olive = Color3.fromRGB(105, 122, 72)
+		local trackColor = Color3.fromRGB(48, 52, 43)
+		local metal = Color3.fromRGB(75, 82, 72)
+		m.PrimaryPart = part(m, "Hull", Vector3.new(9.2, 2.4, 14), o, olive, Enum.Material.Metal)
+		part(m, "LowerHull", Vector3.new(8.2, 1.2, 12), o * CFrame.new(0, -1.5, 0.3), trackColor, Enum.Material.Metal)
+		for _, x in { -1, 1 } do
+			part(m, "Track", Vector3.new(1.3, 2.5, 13), o * CFrame.new(x * 5, -0.15, 0), trackColor, Enum.Material.Metal)
+			for i, z in { -4.5, -1.5, 1.5, 4.5 } do
+				local wheel = part(
+					m,
+					`RoadWheel{i}`,
+					Vector3.new(0.7, 1.2, 1.2),
+					o * CFrame.new(x * 5.5, -0.2, z) * CFrame.Angles(0, 0, math.rad(90)),
+					metal,
+					Enum.Material.Metal
+				)
+				wheel.Shape = Enum.PartType.Cylinder
+			end
+		end
+		part(m, "TurretRing", Vector3.new(5.8, 0.35, 5.8), o * CFrame.new(0, 1.35, 0), trackColor, Enum.Material.Metal)
+		part(m, "Turret", Vector3.new(5, 2, 5), o * CFrame.new(0, 2.3, 0.2), olive, Enum.Material.Metal)
+		local barrel = part(m, "Barrel", Vector3.new(0.9, 0.9, 6), o * CFrame.new(0, 2.45, -4.5) * CFrame.Angles(math.rad(90), 0, 0), metal, Enum.Material.Metal)
+		barrel.Shape = Enum.PartType.Cylinder
+		part(m, "Muzzle", Vector3.new(1.2, 1.2, 0.5), o * CFrame.new(0, 2.45, -7.35) * CFrame.Angles(math.rad(90), 0, 0), trackColor, Enum.Material.Metal).Shape = Enum.PartType.Cylinder
+		part(m, "Hatch", Vector3.new(1.4, 0.3, 1.4), o * CFrame.new(0, 3.5, 1.2), metal, Enum.Material.Metal)
+		seatOf(m, "DriverSeat", o * CFrame.new(0, 1.8, -3.2), Vector3.new(1.5, 0.4, 1.5), true)
+		seatOf(m, "Seat1", o * CFrame.new(-2, 1.8, 3), Vector3.new(1.3, 0.4, 1.3), false)
+		seatOf(m, "Seat2", o * CFrame.new(2, 1.8, 3), Vector3.new(1.3, 0.4, 1.3), false)
+		seatOf(m, "Seat3", o * CFrame.new(0, 1.8, 4.8), Vector3.new(1.3, 0.4, 1.3), false)
+	end,
 }
 
 -- The boat's own spinning propeller (brother A 2026-12-11: "propeller on boats needs to spin"), kept visible over the

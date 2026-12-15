@@ -16,10 +16,10 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | 8 | Many more trees; shinier, light-reactive textures with shadows; nicer VFX | A-AI | Added street, islet, and sea palms; PBR leaves cast shadows on high quality only to protect phones. Offline build and diff-check pass; Studio playtest pending. |
 | 9 | Can't place things on the second deck: fix | A-AI | Code synced and builds; upper-deck playtest pending (fresh run has no Tier 2 bench) |
 | 10 | Water gun + fire hydrant: make them clear and good | A-AI | To do |
-| 11 | Cannons on rafts; a military find later (our own tank) | A-AI | To do |
+| 11 | Cannons on rafts; a military find later (our own tank) | A-AI | Four-seat amphibious tank added to boat crafting with a procedural fallback; generated FBX awaits upload. Raft cannons remain To do. Offline build and diff-check pass; Studio playtest pending. |
 | 12 | No speedrun: boat to the crab boss gave "congrats day 100" on day 17 with no bosses; the win needs day 100 | A-AI | Built on `jxyfxced-binoculars-exit-fix-591`; code synced and saved. Day 1 Studio playtest ran with no Task 3 errors; Iggy path not directly exercised because PlayServer MCP is unreachable. Output still has unrelated plugin, asset, and PlayerModule issues. |
-| 13 | Real 3D shapes, bigger models (the alien gun first) | A-AI | To do |
-| 14 | The first gun we made: always in the boss's hand | A-AI | To do |
+| 13 | Real 3D shapes, bigger models (the alien gun first) | A-AI | Alien gun FBX generated; Roblox upload is still needed to replace the existing v7 model. |
+| 14 | The starter alien gun: always available in hand | A-AI | Blorp Blaster is guaranteed in each player's inventory and equipped on spawn/respawn. Offline build and diff-check pass; Studio playtest pending. |
 
 ## 5-day plan — do these first (brother A's phone test, 2026-12-09; deadline 2026-12-14)
 Brother A played on his phone: "dull and bland", empty maps, UI looks bad. Goal by the 14th: a fun, full game; updates

@@ -535,9 +535,38 @@ function GunService.Start()
 		end
 	end)
 	local function watch(p: Player)
-		p.CharacterAdded:Connect(function()
-			held[p] = nil -- the client tells again after a respawn
+		local starter = G.Starting
+		if typeof(starter) ~= "string" or not GUNS[starter] then
+			return
+		end
+		local itemKey = "Item_" .. starter
+		local function ensureStarter()
+			local count = p:GetAttribute(itemKey)
+			if typeof(count) ~= "number" or count < 1 then
+				p:SetAttribute(itemKey, 1)
+			end
+		end
+		local function equipStarter(character: Model)
+			ensureStarter()
+			held[p] = starter
+			task.spawn(function()
+				local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
+				if not hand then
+					hand = character:WaitForChild("RightHand", 8) or character:WaitForChild("Right Arm", 8)
+				end
+				if hand and p.Character == character and held[p] == starter then
+					showInHand(p, starter)
+				end
+			end)
+		end
+		ensureStarter()
+		p:GetAttributeChangedSignal(itemKey):Connect(ensureStarter)
+		p.CharacterAdded:Connect(function(character)
+			equipStarter(character)
 		end)
+		if p.Character then
+			equipStarter(p.Character)
+		end
 	end
 	Players.PlayerAdded:Connect(watch)
 	for _, p in Players:GetPlayers() do
