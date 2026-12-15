@@ -47,15 +47,22 @@ local peek = remotes:WaitForChild("Peek") :: RemoteEvent
 local INK = Color3.fromRGB(40, 50, 90)
 
 local function controls(on: boolean)
-	pcall(function()
-		local pm = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule") :: any)
-		local c = pm:GetControls()
+	local playerScripts = player:FindFirstChild("PlayerScripts")
+	local playerModule = playerScripts and playerScripts:FindFirstChild("PlayerModule")
+	if not playerModule or not playerModule:IsA("ModuleScript") then
+		return
+	end
+	local ok, err = pcall(function()
+		local c = require(playerModule):GetControls()
 		if on then
 			c:Enable()
 		else
 			c:Disable()
 		end
 	end)
+	if not ok then
+		warn("[Binoculars] could not toggle movement controls:", err)
+	end
 end
 
 local function corner(parent: Instance, r: number)

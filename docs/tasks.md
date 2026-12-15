@@ -12,7 +12,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | 4 | No over-bending: limbs/arms stop at their joint limit (giant bent arm underwater, screenshot 0417) | A-AI | To do |
 | 5 | Water: thicker underwater look (clear, not foggy) + real swim feel, not floating | A-AI | To do |
 | 6 | Doors on houses/places; sealed rooms stay dry; opening one underwater (garage button) lets water rush in and the current pulls you | A-AI | To do |
-| 7 | Binoculars rebuilt: no glitching inside, easy exit, never forced to leave the game | A-AI | To do |
+| 7 | Binoculars rebuilt: no glitching inside, easy exit, never forced to leave the game | A-AI | Built on `jxyfxced-binoculars-exit-fix-591`; pending merge |
 | 8 | Many more trees; shinier, light-reactive textures with shadows; nicer VFX | A-AI | To do |
 | 9 | Can't place things on the second deck: fix | A-AI | To do |
 | 10 | Water gun + fire hydrant: make them clear and good | A-AI | To do |
