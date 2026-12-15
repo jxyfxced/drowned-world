@@ -943,7 +943,7 @@ local function buildAddon(raft: Model, piece: BasePart)
 		buy.Name = "BuyFlagPrompt"
 		buy.ActionText = "Buy flag"
 		buy.ObjectText = "Pearls"
-		buy.KeyboardKeyCode = Enum.KeyCode.F
+		buy.KeyboardKeyCode = Enum.KeyCode.Y -- not F (sack, net) or T (ping) (boss check 2026-12-14)
 		buy.GamepadKeyCode = Enum.KeyCode.ButtonY
 		buy.HoldDuration = 0.6
 		buy.MaxActivationDistance = look.ChangeDistance
