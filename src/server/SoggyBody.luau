@@ -11,6 +11,7 @@ local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 local JointUtil = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JointUtil"))
 
 local SoggyBody = {}
@@ -34,6 +35,9 @@ local function load(): Model?
 		template = m
 	else
 		warn("[SoggyBody] could not load the mesh model", m)
+		LookRetry.Later("SoggyBody", function() -- let a later mutant try again (a new asset can still be processing)
+			tried = false
+		end)
 	end
 	return template
 end

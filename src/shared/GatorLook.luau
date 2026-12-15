@@ -17,6 +17,7 @@ local AssetService = game:GetService("AssetService")
 local CollectionService = game:GetService("CollectionService")
 
 local Config = require(script.Parent:WaitForChild("Config"))
+local LookRetry = require(script.Parent:WaitForChild("LookRetry"))
 
 local GatorLook = {}
 
@@ -41,6 +42,9 @@ function GatorLook.Load()
 	end)
 	if not ok or not result then
 		warn("[GatorLook] mesh did not load, using blocks:", result)
+		LookRetry.Later("Gator", function() -- let a later Build try again (a new asset can still be processing)
+			triedLoad = false
+		end)
 		return
 	end
 	local mesh = result :: MeshPart

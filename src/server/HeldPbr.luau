@@ -102,14 +102,26 @@ function HeldPbr.DressKit()
 	local out = rs:FindFirstChild("DressPbr") or Instance.new("Folder")
 	out.Name = "DressPbr"
 	out.Parent = rs
-	for kind, id in defs do
-		local mp = load("Dress" .. kind, { Model = id }, LOOKS and LOOKS:FindFirstChild("BldKit"))
-		if mp and not out:FindFirstChild(kind) then
-			local c = mp:Clone()
-			c.Name = kind
-			c.Anchored = true
-			c.Parent = out
+	for round = 1, 4 do -- a failed one is tried again (load forgets the failure after 30 s; the asset may be processing)
+		local missing = false
+		for kind, id in defs do
+			if out:FindFirstChild(kind) then
+				continue
+			end
+			local mp = load("Dress" .. kind, { Model = id }, LOOKS and LOOKS:FindFirstChild("BldKit"))
+			if mp and not out:FindFirstChild(kind) then
+				local c = mp:Clone()
+				c.Name = kind
+				c.Anchored = true
+				c.Parent = out
+			elseif not mp then
+				missing = true
+			end
 		end
+		if not missing or round == 4 then
+			break
+		end
+		task.wait(31)
 	end
 end
 

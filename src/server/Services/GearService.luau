@@ -18,6 +18,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local HeldItem = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HeldItem"))
 local HELD = Config.HELD_ITEMS
@@ -190,6 +191,11 @@ local function makeLook(w: Weapon): BasePart
 			else
 				warn(`[GearService] {w.Name} mesh did not load; using a plain part`)
 				cached = false
+				LookRetry.Later("Gear" .. w.Name, function() -- try again later (a new asset can still be processing)
+					if meshCache[w.Name] == false then
+						meshCache[w.Name] = nil
+					end
+				end)
 			end
 			meshCache[w.Name] = cached
 		end

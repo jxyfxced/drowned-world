@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local HeldPbr = require(script.Parent.Parent:WaitForChild("HeldPbr"))
@@ -696,26 +697,33 @@ end
 -- AI art pass 5: load each Config.DEBRIS_MESHES look once. A piece spawned before (or if) its mesh loads
 -- keeps the plain-part look. The mesh is stretched to the part size, so hook aim and the gull's perch don't change.
 -- All looks load side by side (one after another took long enough that the first pieces were plain grey blocks).
+local function loadOne(item: string, look: any)
+	local ok, result = pcall(function()
+		return AssetService:CreateMeshPartAsync(
+			Content.fromUri(look.Mesh),
+			{ CollisionFidelity = Enum.CollisionFidelity.Box }
+		)
+	end)
+	if ok and result then
+		local mesh = result :: MeshPart
+		if look.Texture and look.Texture ~= "" then
+			mesh.TextureID = look.Texture
+		end
+		meshTemplates[item] = mesh
+	else
+		warn("[DebrisService] mesh for " .. item .. " did not load, using the plain part:", result)
+		LookRetry.Later("Debris" .. item, function() -- try again later (a new asset can still be processing)
+			loadOne(item, look)
+		end)
+	end
+end
+
 local function loadMeshes()
 	local left = 0
 	for item, look in Config.DEBRIS_MESHES do
 		left += 1
 		task.spawn(function()
-			local ok, result = pcall(function()
-				return AssetService:CreateMeshPartAsync(
-					Content.fromUri(look.Mesh),
-					{ CollisionFidelity = Enum.CollisionFidelity.Box }
-				)
-			end)
-			if ok and result then
-				local mesh = result :: MeshPart
-				if look.Texture and look.Texture ~= "" then
-					mesh.TextureID = look.Texture
-				end
-				meshTemplates[item] = mesh
-			else
-				warn("[DebrisService] mesh for " .. item .. " did not load, using the plain part:", result)
-			end
+			loadOne(item, look)
 			left -= 1
 			if left == 0 then
 				meshesReady = true

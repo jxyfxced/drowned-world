@@ -33,6 +33,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local LookRetry = require(Shared:WaitForChild("LookRetry"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local Places = require(Shared:WaitForChild("Places"))
 
@@ -309,6 +310,11 @@ local function build(raft: Model): Sal?
 	if C.Rig and not rigTried then
 		rigTried = true
 		rigTemplate = buildRig()
+		if not rigTemplate then
+			LookRetry.Later("SalRig", function() -- let a later Sal try the rig again (a new asset can still be processing)
+				rigTried = false
+			end)
+		end
 	end
 	if not meshCache and not rigTemplate then
 		meshCache = loadMesh(C.MeshId, C.TextureId)

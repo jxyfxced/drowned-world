@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 
 local TreeLook = {}
 
@@ -129,6 +130,14 @@ function TreeLook.Get(kind: string, wait: number?): Model?
 			m.Parent = folder()
 		end
 		templates[kind] = m or false
+		if not m then
+			LookRetry.Later("Tree" .. kind, function() -- try again later (a new asset can still be processing)
+				if templates[kind] == false then
+					templates[kind] = nil
+					loading[kind] = nil
+				end
+			end)
+		end
 		return m
 	end
 	if missedAt[kind] and os.clock() - missedAt[kind] < 15 then

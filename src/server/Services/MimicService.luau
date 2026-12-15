@@ -44,6 +44,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local WaterLook = require(ReplicatedStorage.Shared:WaitForChild("WaterLook"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
@@ -1257,6 +1258,7 @@ local function loadMesh()
 		meshTemplate = mesh
 	else
 		warn("[MimicService] mimic mesh did not load, using the box look:", result)
+		LookRetry.Later("Mimic", loadMesh) -- try again later (a new asset can still be processing)
 	end
 end
 

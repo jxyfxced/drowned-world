@@ -20,6 +20,7 @@ local TweenService = game:GetService("TweenService")
 local AssetService = game:GetService("AssetService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local RaidDays = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaidDays"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
@@ -95,6 +96,11 @@ local function look(): BasePart
 			meshTemplate = m
 		else
 			meshTemplate = false
+			LookRetry.Later("Alien", function() -- try again later (a new asset can still be processing)
+				if meshTemplate == false then
+					meshTemplate = nil
+				end
+			end)
 		end
 	end
 	if meshTemplate then
@@ -121,6 +127,11 @@ local function makeMother(raft: Model, at: Vector3): Model
 			motherTemplate = m
 		else
 			motherTemplate = false
+			LookRetry.Later("Mother", function() -- try again later (a new asset can still be processing)
+				if motherTemplate == false then
+					motherTemplate = nil
+				end
+			end)
 		end
 	end
 	local model = Instance.new("Model")

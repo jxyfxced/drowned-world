@@ -17,6 +17,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 local TreeLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeLook"))
 
 local C = Config.LOBBY
@@ -116,18 +117,29 @@ local function prop(parent: Instance, name: string, cf: CFrame, scale: number?)
 				return
 			end
 		end
-		if meshCache[name] == nil then
-			local ok, m = pcall(function()
-				return AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. def[1]), { CollisionFidelity = Enum.CollisionFidelity.Box })
-			end)
-			if ok and m then
-				m.TextureContent = Content.fromUri("rbxassetid://" .. def[2])
-				m.Anchored = true
-				meshCache[name] = m
-			else
-				warn(`[LobbyWorld] {name} mesh didn't load`)
-				meshCache[name] = false
+		for _ = 1, 4 do -- a failed load is tried again 30 s later (a new asset can still be processing)
+			if meshCache[name] == nil then
+				local ok, m = pcall(function()
+					return AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. def[1]), { CollisionFidelity = Enum.CollisionFidelity.Box })
+				end)
+				if ok and m then
+					m.TextureContent = Content.fromUri("rbxassetid://" .. def[2])
+					m.Anchored = true
+					meshCache[name] = m
+				else
+					warn(`[LobbyWorld] {name} mesh didn't load`)
+					meshCache[name] = false
+					LookRetry.Later("Lobby" .. name, function() -- try again later (a new asset can still be processing)
+						if meshCache[name] == false then
+							meshCache[name] = nil
+						end
+					end)
+				end
 			end
+			if meshCache[name] then
+				break
+			end
+			task.wait(31)
 		end
 		local base = meshCache[name]
 		if not base then

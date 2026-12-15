@@ -19,6 +19,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local SupplyBenchService = require(script.Parent:WaitForChild("SupplyBenchService"))
@@ -122,8 +123,9 @@ end
 
 -- Loads every Config.MACHINE_MODELS mesh once (yields; called from Start in its own thread).
 local function loadMeshes()
+	local failed = false
 	for kind, look in Config.MACHINE_MODELS do
-		if look.Mesh == "" then
+		if look.Mesh == "" or meshes[kind] then -- (a retry only loads the ones that failed)
 			continue
 		end
 		local ok, result = pcall(function()
@@ -131,6 +133,7 @@ local function loadMeshes()
 		end)
 		if not ok or not result then
 			warn("[Machine] mesh did not load, using parts:", kind, result)
+			failed = true
 			continue
 		end
 		local mesh = result :: MeshPart
@@ -141,6 +144,9 @@ local function loadMeshes()
 		mesh.CanTouch = false
 		mesh.Massless = true
 		meshes[kind] = mesh
+	end
+	if failed then
+		LookRetry.Later("Machine", loadMeshes) -- try again later (a new asset can still be processing)
 	end
 end
 

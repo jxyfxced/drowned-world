@@ -9,6 +9,7 @@ local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 
 local B = Config.BLENDER_MODELS
 
@@ -113,17 +114,20 @@ function BlenderModels.Start()
 		if type(def) ~= "table" or not def.Model then
 			continue
 		end
-		task.spawn(function()
+		local function loadOne()
 			local ok, res = pcall(InsertService.LoadAsset, InsertService, def.Model)
 			if not ok or typeof(res) ~= "Instance" then
 				warn("[BlenderModels] could not load " .. name .. ": " .. tostring(res))
+				-- try again later (a new asset can still be processing); clients that retry put it on when it appears
+				LookRetry.Later("Blender" .. name, loadOne)
 				return
 			end
 			local m = prepare(name, def, res)
 			if m then
 				m.Parent = folder
 			end
-		end)
+		end
+		task.spawn(loadOne)
 	end
 end
 

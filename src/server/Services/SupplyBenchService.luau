@@ -23,6 +23,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 local Light = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Light")) -- fire lights dim by day
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
@@ -232,24 +233,35 @@ local function dress(key: string, base: CFrame, floor: BasePart)
 		return
 	end
 	task.spawn(function()
-		if meshTemplates[key] == nil then
-			local ok, result = pcall(function()
-				return AssetService:CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
-			end)
-			if ok and result then
-				local t = result :: MeshPart
-				if look.Texture ~= "" then
-					t.TextureID = look.Texture
+		for _ = 1, 4 do -- a failed load is tried again 30 s later (a new asset can still be processing)
+			if meshTemplates[key] == nil then
+				local ok, result = pcall(function()
+					return AssetService:CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+				end)
+				if ok and result then
+					local t = result :: MeshPart
+					if look.Texture ~= "" then
+						t.TextureID = look.Texture
+					end
+					t.Anchored = true
+					t.CanCollide = false
+					t.CanTouch = false
+					t.CanQuery = false
+					meshTemplates[key] = t
+				else
+					warn("[SupplyBench] mesh for " .. key .. " did not load, keeping the blocks:", result)
+					meshTemplates[key] = false
+					LookRetry.Later("Bench" .. key, function() -- try again later (a new asset can still be processing)
+						if meshTemplates[key] == false then
+							meshTemplates[key] = nil
+						end
+					end)
 				end
-				t.Anchored = true
-				t.CanCollide = false
-				t.CanTouch = false
-				t.CanQuery = false
-				meshTemplates[key] = t
-			else
-				warn("[SupplyBench] mesh for " .. key .. " did not load, keeping the blocks:", result)
-				meshTemplates[key] = false
 			end
+			if meshTemplates[key] or not floor.Parent then
+				break
+			end
+			task.wait(31)
 		end
 		local template = meshTemplates[key]
 		if not template or not floor.Parent then

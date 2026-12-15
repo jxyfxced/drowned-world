@@ -20,6 +20,7 @@ local AssetService = game:GetService("AssetService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local LookRetry = require(Shared:WaitForChild("LookRetry"))
 local CanAct = require(Shared:WaitForChild("CanAct"))
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
@@ -132,6 +133,11 @@ local function meshOf(def: any, key: string): MeshPart?
 		return mp
 	end
 	warn("[DeckDefense] mesh failed for " .. key .. ": " .. tostring(mp))
+	LookRetry.Later("Deck" .. key, function() -- try again later (a new asset can still be processing)
+		if meshes[key] == false then
+			meshes[key] = nil
+		end
+	end)
 	return nil
 end
 

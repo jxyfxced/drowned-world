@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local HeldPbr = require(script.Parent.Parent:WaitForChild("HeldPbr"))
 
@@ -22,6 +23,7 @@ local ToolLookService = {}
 local MODELS = Config.TOOL_MODELS :: { [string]: any }
 
 local cache: { [string]: MeshPart | false } = {}
+local refreshAll: (Player) -> () -- set below: puts the worn looks back on (after a late load)
 local function meshOf(name: string): MeshPart?
 	local c = cache[name]
 	if c ~= nil then
@@ -56,6 +58,16 @@ local function meshOf(name: string): MeshPart?
 		return mp
 	end
 	warn(`[ToolLookService] {name} model did not load; keeping the old look`)
+	LookRetry.Later("Tool" .. name, function() -- try again later (a new asset can still be processing)
+		if cache[name] == false then
+			cache[name] = nil
+			if meshOf(name) then
+				for _, p in Players:GetPlayers() do
+					task.spawn(refreshAll, p)
+				end
+			end
+		end
+	end)
 	return nil
 end
 
@@ -175,6 +187,8 @@ local function refresh(player: Player)
 	end)
 end
 
+refreshAll = refresh
+
 local function watch(player: Player)
 	player.CharacterAdded:Connect(function(char: Model)
 		char:WaitForChild("HumanoidRootPart", 10)
@@ -200,6 +214,9 @@ function ToolLookService.Start()
 			meshOf(name)
 		end
 		rod()
+		for _, p in Players:GetPlayers() do -- anyone dressed while the looks were still loading gets them now
+			task.spawn(refresh, p)
+		end
 	end)
 	Players.PlayerAdded:Connect(watch)
 	for _, p in Players:GetPlayers() do

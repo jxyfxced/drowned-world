@@ -10,30 +10,42 @@
 local AssetService = game:GetService("AssetService")
 
 local Config = require(script.Parent:WaitForChild("Config"))
+local LookRetry = require(script.Parent:WaitForChild("LookRetry"))
 
 local DecorLook = {}
 
 local templates: { [string]: MeshPart } = {}
 local loaded = false
 
-function DecorLook.Load()
+-- onLate: called when a mesh that failed at first loads on a later try (RaftService redraws the decorations)
+local function loadOne(kind: string, info: any, onLate: (() -> ())?, late: boolean?)
+	local ok, result = pcall(function()
+		return AssetService:CreateMeshPartAsync(Content.fromUri(info.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	end)
+	if ok and result then
+		local mesh = result :: MeshPart
+		mesh.TextureID = info.Texture
+		mesh.Size = info.Size
+		templates[kind] = mesh
+		if late and onLate then
+			onLate()
+		end
+	else
+		warn("[DecorLook] mesh did not load, using blocks:", kind, result)
+		LookRetry.Later("Decor" .. kind, function() -- try again later (a new asset can still be processing)
+			loadOne(kind, info, onLate, true)
+		end)
+	end
+end
+
+function DecorLook.Load(onLate: (() -> ())?)
 	if loaded then
 		return
 	end
 	loaded = true
 	for kind, info in Config.RAFT_DECOR do
 		if info.Mesh ~= "" then
-			local ok, result = pcall(function()
-				return AssetService:CreateMeshPartAsync(Content.fromUri(info.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
-			end)
-			if ok and result then
-				local mesh = result :: MeshPart
-				mesh.TextureID = info.Texture
-				mesh.Size = info.Size
-				templates[kind] = mesh
-			else
-				warn("[DecorLook] mesh did not load, using blocks:", kind, result)
-			end
+			loadOne(kind, info, onLate)
 		end
 	end
 end

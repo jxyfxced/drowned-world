@@ -8,6 +8,7 @@
 local AssetService = game:GetService("AssetService")
 
 local Config = require(script.Parent:WaitForChild("Config"))
+local LookRetry = require(script.Parent:WaitForChild("LookRetry"))
 
 local DinghyLook = {}
 
@@ -36,6 +37,10 @@ local function load()
 		mesh.Massless = true
 		mesh.CastShadow = true
 		template = mesh
+	elseif LookRetry.Later("Dinghy", load) then
+		-- try again in 30 s (a new asset can still be processing); boats dressed meanwhile wait in the list
+		warn("[DinghyLook] mesh did not load, trying again soon:", result)
+		return
 	else
 		warn("[DinghyLook] mesh did not load, keeping the part boat:", result)
 	end

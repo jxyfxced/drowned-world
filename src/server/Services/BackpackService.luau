@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 
 local BackpackService = {}
 
@@ -31,6 +32,11 @@ local function template(look: any): MeshPart?
 			c = m
 		else
 			c = false
+			LookRetry.Later("Bag" .. look.Mesh, function() -- try again later (a new asset can still be processing)
+				if cache[look.Mesh] == false then
+					cache[look.Mesh] = nil
+				end
+			end)
 		end
 		cache[look.Mesh] = c
 	end

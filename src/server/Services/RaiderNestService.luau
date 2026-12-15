@@ -42,6 +42,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local LookRetry = require(Shared:WaitForChild("LookRetry"))
 local Places = require(Shared:WaitForChild("Places"))
 local RaidDays = require(Shared:WaitForChild("RaidDays"))
 local WaterLook = require(Shared:WaitForChild("WaterLook"))
@@ -174,6 +175,11 @@ local function mesh(id: string, texture: string?): MeshPart?
 		else
 			meshCache[key] = false
 			hit = false
+			LookRetry.Later("Nest" .. key, function() -- try again later (a new asset can still be processing)
+				if meshCache[key] == false then
+					meshCache[key] = nil
+				end
+			end)
 		end
 	end
 	if hit then

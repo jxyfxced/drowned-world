@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local LookRetry = require(Shared:WaitForChild("LookRetry"))
 local JobLook = require(Shared:WaitForChild("JobLook"))
 local SaveService = require(script.Parent:WaitForChild("SaveService")) :: any
 
@@ -316,6 +317,8 @@ local function buildAvatar(id: string, parts: { any }): Model?
 	return model
 end
 
+local swapShop: (Instance, string?) -> ()
+
 local function loadAvatars()
 	local rigs = require(Shared:WaitForChild("Rigs"):WaitForChild("ClassRigs")) :: any
 	if next(rigs) == nil then
@@ -330,6 +333,20 @@ local function loadAvatars()
 			local body = buildAvatar(jobId, parts)
 			if body then
 				body.Parent = folder
+			else
+				-- a mesh that failed (a new asset can still be processing) is tried again later; block figure until then
+				local function again()
+					local b = buildAvatar(jobId, parts)
+					if b then
+						b.Parent = folder
+						if folder.Parent then
+							swapShop(folder, jobId)
+						end
+					else
+						LookRetry.Later("Class" .. jobId, again)
+					end
+				end
+				LookRetry.Later("Class" .. jobId, again)
 			end
 			left -= 1
 		end)
@@ -338,10 +355,17 @@ local function loadAvatars()
 		task.wait()
 	end
 	folder.Parent = ReplicatedStorage
-	-- swap the block mannequins already standing in the shop
+	swapShop(folder)
+end
+
+-- swap the block mannequins already standing in the shop (only: just that class, after a late load)
+function swapShop(folder: Instance, only: string?)
 	local shop = workspace:FindFirstChild("JobsShop", true)
 	if shop then
 		for _, job in Config.CLASSES do
+			if only and job.Id ~= only then
+				continue
+			end
 			local old = shop:FindFirstChild(job.Id)
 			if old and old:IsA("Model") and folder:FindFirstChild(job.Id) then
 				local feet = old:GetPivot() * CFrame.new(0, -3, 0) -- the block figure's pivot is its torso, 3 up

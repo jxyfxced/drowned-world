@@ -28,6 +28,7 @@ local AssetService = game:GetService("AssetService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local LookRetry = require(Shared:WaitForChild("LookRetry"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local Places = require(Shared:WaitForChild("Places"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
@@ -950,6 +951,7 @@ local function loadMesh()
 	end)
 	if not ok or not result then
 		warn("[Dog] mesh did not load, using blocks:", result)
+		LookRetry.Later("Dog", loadMesh) -- try again later (a new asset can still be processing)
 		return
 	end
 	local mesh = result :: MeshPart

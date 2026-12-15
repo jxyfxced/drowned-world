@@ -2140,12 +2140,15 @@ function RaftService.Start()
 	end)
 	-- B-AI: decoration meshes load in the background; decorations placed before that are redrawn with the mesh.
 	task.spawn(function()
-		DecorLook.Load()
-		for _, r in raftsFolder:GetChildren() do
-			if r:IsA("Model") then
-				rebuildAddons(r)
+		local function redraw()
+			for _, r in raftsFolder:GetChildren() do
+				if r:IsA("Model") then
+					rebuildAddons(r)
+				end
 			end
 		end
+		DecorLook.Load(redraw) -- redraw again if a failed mesh loads on a later try
+		redraw()
 	end)
 end
 

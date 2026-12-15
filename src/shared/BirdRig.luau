@@ -11,6 +11,7 @@
 
 local AssetService = game:GetService("AssetService")
 local Config = require(script.Parent:WaitForChild("Config"))
+local LookRetry = require(script.Parent:WaitForChild("LookRetry"))
 
 local MESH = "rbxassetid://5355675841"
 local TEXTURE = "rbxassetid://5355675854"
@@ -75,6 +76,11 @@ local function base(): MeshPart?
 			template = p
 		else
 			template = false
+			LookRetry.Later("BirdRig", function() -- try again later (a new asset can still be processing)
+				if template == false then
+					template = nil
+				end
+			end)
 		end
 	end
 	return if template then template else nil
