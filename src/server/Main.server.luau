@@ -32,6 +32,7 @@ local ORDER = {
 	"GardenService", -- B-AI: raft garden (after RaftService + CarryService)
 	"EarlyFoodService", -- snack crates on the deck when you get hungry or thirsty on days 1-3
 	"MedkitService",
+	"ReceiptService", -- the one MarketplaceService.ProcessReceipt (Robux self-revive)
 	"BirdService",
 	"NightHunterService",
 	"FishingService",

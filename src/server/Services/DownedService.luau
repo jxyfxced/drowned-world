@@ -28,6 +28,7 @@
 -- Display-only attributes for the body moments (Downed.client): "UpHow" ("Crew"/"Medkit"/"Shot") + "UpAt" on the one
 -- who got up, "HelpUpAt" on the helper, "Reviving" (the downed player's name) while a helper holds Revive.
 -- Public: DownedService.IsDowned(player) -> boolean
+--         DownedService.SelfRevive(player) -> boolean   (bought with Robux: ReceiptService; false = not down)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -338,6 +339,20 @@ local function standUp(player: Player, hum: Humanoid, healthShare: number?)
 	hum.JumpPower = StarterPlayer.CharacterJumpPower
 	hum.JumpHeight = StarterPlayer.CharacterJumpHeight
 	hum.Health = math.max(hum.Health, hum.MaxHealth * (healthShare or D.ReviveHealth))
+end
+
+-- Bought self-revive (ReceiptService, Config.SELF_REVIVE_PRODUCT_ID): up at once, like a crewmate's help. False when
+-- you are not down any more (the receipt then pays a few coins instead).
+function DownedService.SelfRevive(player: Player): boolean
+	local character = player.Character
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	if not downedAt[player] or not hum then
+		return false
+	end
+	player:SetAttribute("UpHow", "Crew") -- display only (Downed.client): the plain get-up
+	player:SetAttribute("UpAt", workspace:GetServerTimeNow())
+	standUp(player, hum)
+	return true
 end
 
 -- 💉 the shot: a syringe in your arm or leg (random), a green burst, and you are up.

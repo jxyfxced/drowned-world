@@ -74,6 +74,14 @@ local function rollLoot(player: Player, place: any): { [string]: number }
 			got[meal.Item] = 1
 		end
 	end
+	-- A wallet left behind (Config.WALLET, boss 2026-12-14): opened on the spot, the coins go straight in (Coins take
+	-- no bag slot). got.Wallet = the coins, so the pop-up can say "Found a wallet: +N coins" (PlacesView).
+	if rng:NextNumber() <= Config.WALLET.Chance then
+		local coins = rng:NextInteger(Config.WALLET.Coins[1], Config.WALLET.Coins[2])
+		if InventoryService.Add(player, "Coins", coins) > 0 then
+			got.Wallet = coins
+		end
+	end
 	local entry = if typeof(place) == "string" then Places.Get(place) else nil
 	local mult = if entry then Places.Ring(entry).LootMult else 1 -- B-AI: far rings pay more (Config.PLACE_RINGS)
 	for item, roll in Config.LOOT_DROPS do

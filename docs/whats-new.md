@@ -2,6 +2,9 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** Sometimes when you break into a town place you find a wallet with money in it: it pops up "Found a wallet: +N coins" and the coins are yours.
+- **Done (simple words):** New Magnet for the raft (craft it in the Raft tab, place it on a floor like the Crab Trap): a red horseshoe magnet on a rope that pulls up scrap metal every few minutes; hold E on it to take it.
+- **Done (simple words):** The downed screen can have a "Revive" button to get yourself up for Robux; it stays hidden until the owner makes the Developer Product and puts its id in the game settings.
 - **Done (simple words):** You swim in the sea again (swim animation, body in the water) instead of walking on top of it, and you only wake up on the raft after the opening film is over.
 - **Done (simple words):** The Pistol, Shotgun and Rifle now look like real guns, and the Blorp Blaster has its new alien face with real eyeballs that look around and pull faces when you shoot (mad), when it overheats (panic), blink and yawn.
 - **Done (simple words):** The server works less hard to move the floating junk around your raft, so games stay smoother; we also checked the sea and found it is not what slows phones down.

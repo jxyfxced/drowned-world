@@ -6,7 +6,8 @@
 --   Exit     -> to the lobby (tap twice: "Sure?" first, so a kid can't leave by accident)
 --   Watch    -> the camera follows a crewmate, a friend or anyone near (tap again for the next one, then back)
 --   Shot     -> only with a 💉 Revive Shot in your bag: get up yourself (your arm jabs at an arm or a leg)
--- Keys on PC: X = Exit, V = Watch, R = Shot. The red glow and the knocked-out badge come from the server.
+--   Revive   -> buy a revive with Robux (Config.SELF_REVIVE_PRODUCT_ID; hidden while it is 0)
+-- Keys on PC: X = Exit, V = Watch, R = Shot, B = Revive. The red glow and the knocked-out badge come from the server.
 -- Death, stim and Medkit (brother A queue 2026-12-11):
 --   * The fall and the knocked-out body (limp, breathing, weak twitches): see "The down animation" below.
 --   * The seconds left sit in a ring; while a crewmate holds Revive on you it fills green and the title says who.
@@ -538,6 +539,48 @@ local function pressWatch()
 end
 watchButton.Activated:Connect(pressWatch)
 
+-- Revive for Robux (boss 2026-12-14: "self revive is with robux too and do both"): a gold tile with a heart that
+-- opens the Roblox purchase window for Config.SELF_REVIVE_PRODUCT_ID; ReceiptService stands you up once it is paid.
+-- Hidden while the id is 0 (the owner has not made the Developer Product yet).
+local SELF_REVIVE_ID = Config.SELF_REVIVE_PRODUCT_ID
+local buyButton = roundButton("BuyRevive", "Revive", Enum.KeyCode.B, Enum.KeyCode.ButtonR1, "main", 0)
+buyButton.Visible = SELF_REVIVE_ID ~= 0
+do
+	local heart = Instance.new("TextLabel")
+	heart.Name = "Heart"
+	heart.AnchorPoint = Vector2.new(0.5, 0.5)
+	heart.Position = UDim2.fromScale(0.5, 0.5)
+	heart.Size = UDim2.fromOffset(60, 54)
+	heart.BackgroundTransparency = 1
+	heart.Text = "💖"
+	heart.TextScaled = true
+	heart.Parent = artOf(buyButton)
+end
+local function pressBuy()
+	if SELF_REVIVE_ID ~= 0 then
+		game:GetService("MarketplaceService"):PromptProductPurchase(player, SELF_REVIVE_ID)
+	end
+end
+buyButton.Activated:Connect(pressBuy)
+
+-- Lays the visible tiles out left to right (Leave, Get up, Revive, Watch) and sizes the tray to fit them.
+local function layoutTiles(shot: boolean)
+	local tiles: { GuiObject } = { exitButton }
+	if shot then
+		table.insert(tiles, shotSlot)
+	end
+	if buyButton.Visible then
+		table.insert(tiles, buyButton)
+	end
+	table.insert(tiles, watchButton)
+	local n = #tiles
+	tray.Size = UDim2.fromOffset(n * TILE + (n - 1) * SPACE + 2 * PAD, TILE + 2 * PAD)
+	for i, tile in tiles do
+		tile.Position = UDim2.new(0.5, (i - (n + 1) / 2) * GAP, 0.5, 0)
+	end
+end
+layoutTiles(false)
+
 -- Shot -----------------------------------------------------------------------------------------------------
 local function hasShot(): boolean
 	local n = player:GetAttribute("Item_ReviveShot")
@@ -560,6 +603,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		pressWatch()
 	elseif input.KeyCode == Enum.KeyCode.R or input.KeyCode == Enum.KeyCode.ButtonX then
 		pressShot()
+	elseif input.KeyCode == Enum.KeyCode.B or input.KeyCode == Enum.KeyCode.ButtonR1 then
+		pressBuy()
 	end
 end)
 
@@ -1095,9 +1140,7 @@ RunService.RenderStepped:Connect(function()
 	if wasShot ~= shot then -- two tiles close up when there is no Revive Shot; the Shot tile bounces in and glows
 		wasShot = shot
 		shotSlot.Visible = shot
-		tray.Size = UDim2.fromOffset((if shot then 3 else 2) * TILE + (if shot then 2 else 1) * SPACE + 2 * PAD, TILE + 2 * PAD)
-		exitButton.Position = UDim2.new(0.5, if shot then -GAP else -GAP / 2, 0.5, 0)
-		watchButton.Position = UDim2.new(0.5, if shot then GAP else GAP / 2, 0.5, 0)
+		layoutTiles(shot)
 		setGlow(shot)
 		if shot then
 			bounceShot()

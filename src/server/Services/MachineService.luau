@@ -6,7 +6,8 @@
 -- Building pays Config.MACHINES[kind].Cost from the crew store first, then the builder's bag (all or nothing),
 -- needs the campfire at Tier, and puts the machine on the free plain floor (Config.MACHINE_FLOOR_TYPES, no torch,
 -- no machine) nearest the fire. Raft piece attributes: "Machine" = kind, "MachineReady" = 0..Cap.
--- Machines make 1 every Every seconds. Prompts on the machine: Rain Catcher "Drink", Crab Trap "Pull trap".
+-- Machines make 1 every Every seconds. Prompts on the machine: Rain Catcher "Drink", Crab Trap "Pull trap",
+-- Magnet "Pull magnet" (the Crab Trap's path: one roll of its Loot, scrap).
 -- The server decides everything (distance, cooldown, own raft, ready count); clients only press prompts.
 --
 -- Server API:
@@ -186,6 +187,18 @@ local function dress(piece: BasePart, kind: string, lookOnly: boolean?)
 		end
 		part("Coals", Vector3.new(2.8, 0.2, 1.6), top * CFrame.new(0, 3, 0), Color3.fromRGB(255, 110, 40), Enum.Material.Neon, model)
 		body = part("Rack", Vector3.new(3, 0.15, 1.8), top * CFrame.new(0, 3.2, 0), Color3.fromRGB(150, 150, 155), Enum.Material.DiamondPlate, model)
+	elseif kind == "Magnet" then
+		-- A winch post with an arm out over the water; a rope hangs a red horseshoe magnet (silver tips) below it.
+		local wood, red, steel = Color3.fromRGB(120, 80, 45), Color3.fromRGB(200, 40, 40), Color3.fromRGB(200, 200, 205)
+		body = part("Post", Vector3.new(0.6, 4, 0.6), top * CFrame.new(0, 2, 0), wood, Enum.Material.Wood, model)
+		part("Arm", Vector3.new(0.4, 0.4, 4), top * CFrame.new(0, 3.8, 2), wood, Enum.Material.Wood, model)
+		part("Rope", Vector3.new(0.15, 3.2, 0.15), top * CFrame.new(0, 2.2, 3.8), Color3.fromRGB(210, 190, 140), Enum.Material.Fabric, model)
+		local hang = top * CFrame.new(0, 0.6, 3.8)
+		part("Bend", Vector3.new(1.6, 0.4, 0.4), hang, red, Enum.Material.SmoothPlastic, model)
+		for _, x in { -0.6, 0.6 } do
+			part("Leg", Vector3.new(0.4, 1.1, 0.4), hang * CFrame.new(x, -0.75, 0), red, Enum.Material.SmoothPlastic, model)
+			part("Tip", Vector3.new(0.4, 0.3, 0.4), hang * CFrame.new(x, -1.45, 0), steel, Enum.Material.Metal, model)
+		end
 	else
 		body = part("Cage", Vector3.new(3, 2, 3), top * CFrame.new(0, 1, 0), Color3.fromRGB(150, 150, 140), Enum.Material.DiamondPlate, model)
 		body.Transparency = 0.35
@@ -199,7 +212,8 @@ local function dress(piece: BasePart, kind: string, lookOnly: boolean?)
 	if lookOnly then
 		return
 	end
-	local action = if kind == "RainCatcher" then "Drink" elseif kind == "Grill" then "Grill fish" else "Pull trap"
+	local action = if kind == "RainCatcher" then "Drink" elseif kind == "Grill" then "Grill fish"
+		elseif kind == "Magnet" then "Pull magnet" else "Pull trap"
 	local pp = prompt(body, "MachinePrompt", action, "")
 	pp.HoldDuration = 0.5
 	pp.Triggered:Connect(function(player: Player)

@@ -342,7 +342,9 @@ local function watchSpot(spot: Instance)
 			local text = {}
 			for pair in string.gmatch((spot:GetAttribute("LastLoot") :: string?) or "", "[^,]+") do
 				local item, n = string.match(pair, "(%a+)=(%d+)")
-				if item then
+				if item == "Wallet" then -- PlaceService opened it: n = the coins inside (Config.WALLET)
+					table.insert(text, `👛 Found a wallet: +{n} coins`)
+				elseif item then
 					table.insert(text, `+{n} {EMOJI[item] or item}`)
 				end
 			end

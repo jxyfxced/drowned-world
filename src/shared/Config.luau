@@ -150,6 +150,13 @@ local Config = {
 		FallSeconds = 0.8, -- the fall onto your back when you go down (Downed.client: knees give, tip back, bounce, go limp)
 		ShotBoostSeconds = 8, ShotBoostSpeed = 1.35, -- the Revive Shot (our stim): after it you run this much faster for a bit
 	},
+	-- Self-revive for Robux (boss 2026-12-14: "self revive is with robux too and do both"): a "Revive" tile on the downed
+	-- screen prompts this Developer Product (ReceiptService handles the purchase). The OWNER must create the developer
+	-- product on the Creator Hub (Monetization > Developer Products) and paste its id here. 0 = the tile is hidden.
+	SELF_REVIVE_PRODUCT_ID = 0,
+	-- Bought it but were no longer down when the receipt came (the timer ran out, a crewmate got you up): the revive
+	-- can't be given, so you get these coins instead of nothing (Robux are not refundable from the game).
+	SELF_REVIVE_FALLBACK_COINS = 100,
 	-- First / Third person (Settings panel 🎥 or R3 on a controller, CameraView.client). Third person: the camera starts
 	-- DefaultZoom studs back and never goes closer than ThirdMinZoom (brother A 2026-12-12: "too close"). MaxZoom is how
 	-- far anyone can scroll / pinch out, on every device ("limit it perfectly"); scripted cameras ignore it.
@@ -262,6 +269,7 @@ local Config = {
 		{ Piece = "MetalWall", Item = "MetalWall", Icon = "🔩", Label = "Metal Wall" },
 		{ Piece = "Grill", Item = "Grill", Icon = "🔥", Label = "Grill" }, -- machines, crafted at the bench (MACHINES)
 		{ Piece = "CrabTrap", Item = "CrabTrap", Icon = "🦀", Label = "Crab Trap" },
+		{ Piece = "Magnet", Item = "Magnet", Icon = "🧲", Label = "Magnet" }, -- pulls up scrap (MACHINES.Magnet)
 		{ Piece = "PrepBench", Item = "PrepBench", Icon = "🍽️", Label = "Table" }, -- food table by the pot (PREP_BENCH)
 		{ Piece = "Lookout", Item = "Lookout", Icon = "🗼", Label = "Tower" },
 		{ Piece = "Palisade", Item = "Palisade", Icon = "🛡️", Label = "Fence" }, -- tall log fence, edge floors (PALISADE)
@@ -306,6 +314,7 @@ local Config = {
 		-- Machines crafted at the bench and placed like the Rain Catcher (no build board by the fire, boss 2026-12-14).
 		Grill = { Machine = "Grill", MaxPerRaft = 2 },
 		CrabTrap = { Machine = "CrabTrap", MaxPerRaft = 3 },
+		Magnet = { Machine = "Magnet", MaxPerRaft = 2 },
 		PrepBench = { PrepBench = true, MaxPerRaft = 2 }, -- food table: the pot sets bowls on it (PREP_BENCH)
 		Lookout = { Height = 10, MaxPerRaft = 2 },
 		-- B-AI (brother B 2026-12-10: "more like 100 Days at Sea, with building"): a fort. Palisade = a tall fence of
@@ -1065,7 +1074,7 @@ local Config = {
 		NailGun = "Tools", HarpoonGun = "Tools",
 		DeckPump = "Raft", FlareLauncher = "Raft", -- raft defenses (DECK_DEFENSE)
 		BigSack = "Gear", LifeJacket = "Gear", BarnacleArmor = "Gear",
-		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", MetalWall = "Raft", Stairs = "Raft", Grill = "Raft", CrabTrap = "Raft", PrepBench = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft", UpperDeck = "Raft",
+		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", MetalWall = "Raft", Stairs = "Raft", Grill = "Raft", CrabTrap = "Raft", Magnet = "Raft", PrepBench = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft", UpperDeck = "Raft",
 		Flagpole = "Decor",
 		Torch = "Light", Lantern = "Light",
 		Flamingo = "Decor", PalmPot = "Decor", BeachChair = "Decor", Planter = "Decor", RainCatcher = "Raft",
@@ -1106,6 +1115,7 @@ local Config = {
 		{ Name = "RainCatcher", Tier = 1, Amount = 1, Cost = { Plastic = 4, Rope = 1 } }, -- water maker (MACHINES.RainCatcher)
 		{ Name = "Grill", Tier = 1, Amount = 1, Cost = { Scrap = 4, Plank = 3 } }, -- cooks fish (MACHINES.Grill), placed on a floor
 		{ Name = "CrabTrap", Tier = 2, Amount = 1, Cost = { Plank = 6, Rope = 2 } }, -- catches fish (MACHINES.CrabTrap)
+		{ Name = "Magnet", Tier = 2, Amount = 1, Cost = { Scrap = 5, Rope = 2 } }, -- catches scrap (MACHINES.Magnet)
 		{ Name = "PrepBench", Tier = 1, Amount = 1, Cost = { Plank = 4, Scrap = 1 } }, -- food table next to the pot (PREP_BENCH)
 		{ Name = "Dinghy", Tier = 2, Amount = 1, Cost = { Plank = 8, Plastic = 4, Scrap = 3 } }, -- a boat to drive (BoatService)
 		{ Name = "JetSki", Tier = 3, Amount = 1, Cost = { Plastic = 8, Scrap = 6, Rope = 1 } }, -- fast, 2 seats
@@ -1138,6 +1148,7 @@ local Config = {
 		Stairs = "🪜 Walk up and build higher",
 		Grill = "🔥 Cook fish to eat",
 		CrabTrap = "🦀 Catches fish while you wait",
+		Magnet = "🧲 Pulls up scrap while you wait",
 		PrepBench = "🍲 Put it by the pot for food",
 		Palisade = "🛡️ Tall fence round your raft",
 		Gate = "🚪 A fence you can walk through",
@@ -3232,6 +3243,9 @@ local Config = {
 	-- and a rare military radar that shows where everyone is"). item = { [place] = chance per break-in }; one copy is
 	-- enough, so you never get a second. Radar: a boat radar (pier, marine shop at the gas station, mall electronics).
 	-- MilitaryRadar: left by the National Guard at the school shelter (docs/story.md). Shown by Radar.client.
+	-- Wallets (boss 2026-12-14: "you find wallets with money"): each break-in has Chance of a wallet left behind; it is
+	-- opened on the spot for Coins[1]..Coins[2] coins (PlaceService; the loot pop-up says "Found a wallet: +N coins").
+	WALLET = { Chance = 0.12, Coins = { 5, 25 } },
 	LOOT_PLACE_DROPS = {
 		Radar = { Pier = 0.15, GasStation = 0.08, Mall = 0.06 },
 		MilitaryRadar = { School = 0.04 },
@@ -6474,6 +6488,11 @@ local Config = {
 		RainCatcher = { Title = "Rain Catcher", Icon = "💧", Cost = { Plastic = 4, Rope = 1 }, Tier = 1, Max = 2, Every = 45, Cap = 3, Drink = 30 },
 		CrabTrap = { Title = "Crab Trap", Icon = "🦀", Cost = { Plank = 6, Rope = 2 }, Tier = 2, Max = 3, Every = 120, Cap = 2,
 			Loot = { { Item = "Sardine", Weight = 45 }, { Item = "Mackerel", Weight = 30 }, { Item = "Junk", Weight = 25 } } },
+		-- Magnet (boss 2026-12-14: "like 100 days has a crab trap that catches food and other things like metal magnet"):
+		-- the Crab Trap's twin, a horseshoe magnet on a rope over the edge. "Pull magnet" = 1 roll of Loot (Scrap) into
+		-- your bag, made every Every seconds (up to Cap). Slower than the trap: scrap builds metal walls and machines.
+		Magnet = { Title = "Magnet", Icon = "🧲", Cost = { Scrap = 5, Rope = 2 }, Tier = 2, Max = 2, Every = 150, Cap = 2,
+			Loot = { { Item = "Scrap", Weight = 100 } } },
 		-- Grill (machines v2): "Grill fish" takes your SMALLEST fish (FISH_TYPES Food) and you eat Food x Grill. Just for
 		-- you (the Pot shares your best fish 2x with the crew). Cap 1 / Every = it heats up again Every seconds.
 		Grill = { Title = "Grill", Icon = "🔥", Cost = { Scrap = 4, Plank = 3 }, Tier = 1, Max = 2, Every = 20, Cap = 1, Grill = 3 },
