@@ -42,7 +42,8 @@ function ReceiptService.Start()
 		end
 		local handler = HANDLERS[receipt.ProductId]
 		local player = Players:GetPlayerByUserId(receipt.PlayerId)
-		if not (handler and player) then
+		-- not here yet, or the save not loaded yet (fallback coins would be lost): Roblox asks again later
+		if not (handler and player) or player:GetAttribute("DataLoaded") ~= true then
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
 		local ok, err = pcall(handler, player)
