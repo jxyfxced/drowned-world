@@ -794,7 +794,10 @@ function LobbyService.Start()
 	task.spawn(function()
 		local step = 0.25
 		while true do
-			tick(task.wait(step))
+			local ok, err = pcall(tick, task.wait(step)) -- one error must not stop boat launching for the whole server
+			if not ok then
+				warn("[LobbyService] dock tick failed:", err)
+			end
 			for _, p in Players:GetPlayers() do
 				local ok, id = pcall(function()
 					return p.PartyId

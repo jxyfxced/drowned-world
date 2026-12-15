@@ -309,6 +309,9 @@ local function makeBoardFind(raft: Model)
 		if mine ~= raft or not (root and root:IsA("BasePart")) or (root.Position - board.Position).Magnitude > 22 then
 			return
 		end
+		if boardFinds[raft] ~= model or raft:GetAttribute("BoardFound") == true then
+			return -- already taken (two crewmates pressing at once): one board only
+		end
 		-- Into your backpack (brother A 2026-12-11): take it home and place it on a floor (build slot "Board").
 		if InventoryService.Add(player, "MissingBoard", 1) < 1 then
 			return -- backpack full: the bag shows "Bag full!"
