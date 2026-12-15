@@ -166,8 +166,8 @@ function DolphinLook.new(parent: Instance, length: number): Look
 		f.Parent = anchor
 		look.fallback = f
 		task.spawn(function() -- the model may still be loading: put it on as soon as it is there
-			for _ = 1, 30 do
-				task.wait(1)
+			for i = 1, 60 do -- every second for 30 s, then every 5 s for 2.5 min more (the server retries a failed load)
+				task.wait(if i <= 30 then 1 else 5)
 				if look.dead or trySkin(look) then
 					return
 				end

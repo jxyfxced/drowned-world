@@ -31,14 +31,18 @@ for name, look in { Fish = L.Fish, Turtle = L.Turtle } do -- the dolphin: Dolphi
 		if look.Mesh == "" then
 			return
 		end
-		local ok, mesh = pcall(function()
-			return AssetService:CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
-		end)
-		if ok and mesh then
-			mesh.TextureID = look.Texture
-			mesh.Size = look.Size
-			mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch = true, false, false, false
-			templates[name] = mesh
+		for _ = 1, 4 do -- a failed load is tried again 30 s later (a new asset can still be processing)
+			local ok, mesh = pcall(function()
+				return AssetService:CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+			end)
+			if ok and mesh then
+				mesh.TextureID = look.Texture
+				mesh.Size = look.Size
+				mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch = true, false, false, false
+				templates[name] = mesh
+				return
+			end
+			task.wait(30)
 		end
 	end)
 end

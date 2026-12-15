@@ -9,6 +9,7 @@ local AssetService = game:GetService("AssetService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local BirdRig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BirdRig"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BirdRequest") :: RemoteEvent
@@ -57,6 +58,11 @@ local function meshPart(id: string, tex: string): MeshPart?
 			meshCache[id] = m
 		else
 			meshCache[id] = false
+			LookRetry.Later("Bird" .. id, function() -- try again later (a new asset can still be processing)
+				if meshCache[id] == false then
+					meshCache[id] = nil
+				end
+			end)
 		end
 	end
 	local t = meshCache[id]

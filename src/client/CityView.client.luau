@@ -637,6 +637,9 @@ local function tryBuild()
 		while loading do
 			task.wait(0.2)
 		end
+		if not leafyTrees and (Config :: any).TREE_USE.Streets then -- the leafy trees arrived after the first wait
+			leafyTrees = TreeLook.Get("Palm", 0) ~= nil and TreeLook.Get("Oak", 0) ~= nil
+		end
 		build()
 		litNow = nil
 		refreshLamps()

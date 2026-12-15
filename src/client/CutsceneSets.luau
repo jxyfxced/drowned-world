@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local AssetService = game:GetService("AssetService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 local TownWide = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TownWide"))
 local DolphinLook = require(script.Parent:WaitForChild("DolphinLook"))
 local TreeLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TreeLook"))
@@ -298,6 +299,11 @@ local function mesh(id: string, tex: string): MeshPart?
 			meshCache[id] = m
 		else
 			meshCache[id] = false
+			LookRetry.Later("Set" .. id, function() -- try again later (a new asset can still be processing)
+				if meshCache[id] == false then
+					meshCache[id] = nil
+				end
+			end)
 		end
 	end
 	local m = meshCache[id]

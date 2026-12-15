@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local LookRetry = require(Shared:WaitForChild("LookRetry"))
 local Places = require(Shared:WaitForChild("Places"))
 local FishSchools = require(script.Parent:WaitForChild("FishSchools"))
 
@@ -89,6 +90,11 @@ local function mesh(kind: string, parent: Instance, cf: CFrame): boolean
 			meshCache[kind] = m
 		else
 			meshCache[kind] = false
+			LookRetry.Later("Sea" .. kind, function() -- try again later (a new asset can still be processing)
+				if meshCache[kind] == false then
+					meshCache[kind] = nil
+				end
+			end)
 		end
 	end
 	local t = meshCache[kind]

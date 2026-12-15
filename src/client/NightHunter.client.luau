@@ -60,15 +60,19 @@ task.spawn(function()
 	if not look or look.Mesh == "" then
 		return
 	end
-	local ok, mesh = pcall(function()
-		return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
-	end)
-	if ok and mesh then
-		mesh.TextureID = look.Texture
-		mesh.Size = look.Size
-		mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch, mesh.CastShadow = true, false, false, false, false
-		mesh.Name = "HeadMesh"
-		headTemplate = mesh
+	for _ = 1, 4 do -- a failed load is tried again 30 s later (a new asset can still be processing)
+		local ok, mesh = pcall(function()
+			return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		end)
+		if ok and mesh then
+			mesh.TextureID = look.Texture
+			mesh.Size = look.Size
+			mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch, mesh.CastShadow = true, false, false, false, false
+			mesh.Name = "HeadMesh"
+			headTemplate = mesh
+			return
+		end
+		task.wait(30)
 	end
 end)
 
@@ -80,13 +84,17 @@ task.spawn(function()
 	if not look or look.Mesh == "" then
 		return
 	end
-	local ok, mesh = pcall(function()
-		return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
-	end)
-	if ok and mesh then
-		mesh.TextureID = look.Texture
-		mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch, mesh.CastShadow = true, false, false, false, false
-		segTemplate = mesh
+	for _ = 1, 4 do -- a failed load is tried again 30 s later (a new asset can still be processing)
+		local ok, mesh = pcall(function()
+			return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(look.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		end)
+		if ok and mesh then
+			mesh.TextureID = look.Texture
+			mesh.Anchored, mesh.CanCollide, mesh.CanQuery, mesh.CanTouch, mesh.CastShadow = true, false, false, false, false
+			segTemplate = mesh
+			return
+		end
+		task.wait(30)
 	end
 end)
 

@@ -15,6 +15,7 @@ local CollectionService = game:GetService("CollectionService")
 local AssetService = game:GetService("AssetService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local LookRetry = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LookRetry"))
 local BirdRig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BirdRig"))
 
 local petsFolder = workspace:WaitForChild("Pets")
@@ -51,6 +52,11 @@ local function meshPart(id: string, tex: string): MeshPart?
 			meshCache[id] = m
 		else
 			meshCache[id] = false
+			LookRetry.Later("Pet" .. id, function() -- try again later (a new asset can still be processing)
+				if meshCache[id] == false then
+					meshCache[id] = nil
+				end
+			end)
 		end
 	end
 	local t = meshCache[id]
