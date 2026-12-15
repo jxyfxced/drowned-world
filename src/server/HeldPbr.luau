@@ -50,6 +50,11 @@ local function load(key: string, def: any, look: Instance?): MeshPart?
 	end)
 	if not ok or not mp then
 		warn(`[HeldPbr] {key} model did not load; keeping the old look`)
+		task.delay(30, function() -- try again later (a new asset can still be processing); old look until then
+			if cache[key] == false then
+				cache[key] = nil
+			end
+		end)
 		return nil
 	end
 	for _, d in mp:GetChildren() do
