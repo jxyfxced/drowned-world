@@ -540,6 +540,75 @@ local function bossDir(fight: Fight): Vector3
 	return if d.Magnitude > 1 then d.Unit else Vector3.zAxis
 end
 
+-- Keep Iggy over open water, clear of the raft, landmark, and terrain.
+local function clearBodyHome(body: Model, raft: Model, anchor: BasePart, desiredHome: CFrame): CFrame?
+	local bodyPivot = body:GetPivot()
+	local bounds, size = body:GetBoundingBox()
+	local boundsOffset = bodyPivot:ToObjectSpace(bounds)
+	local localDir = flat(desiredHome.Position)
+	if localDir.Magnitude < 1 then
+		localDir = flat(anchor.CFrame:VectorToObjectSpace(Vector3.zAxis))
+	end
+	if localDir.Magnitude < 1 then
+		localDir = Vector3.zAxis
+	end
+	localDir = localDir.Unit
+	local worldDir = flat(anchor.CFrame:VectorToWorldSpace(localDir))
+	if worldDir.Magnitude < 1 then
+		worldDir = Vector3.zAxis
+	end
+	worldDir = worldDir.Unit
+
+	local core = coreOf(raft)
+	local reach = raftEdge(raft, core, worldDir, 14) + Config.RAFT_CELL_SIZE / 2 + IG.ChinGap
+	local radius = (math.abs(worldDir:Dot(bounds.RightVector)) * size.X
+		+ math.abs(worldDir:Dot(bounds.LookVector)) * size.Z) / 2
+	local distance = math.max(flat(desiredHome.Position).Magnitude, reach + radius)
+	local exclusions: { Instance } = { body }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(exclusions, player.Character)
+		end
+	end
+	local overlapParams = OverlapParams.new()
+	overlapParams.ExcludeInstances = exclusions
+	overlapParams.RespectCanCollide = true
+	local raycastParams = RaycastParams.new()
+	raycastParams.ExcludeInstances = exclusions
+	raycastParams.IgnoreWater = true
+	raycastParams.RespectCanCollide = true
+	local finalAnchor = CFrame.new(core.X, anchor.Position.Y, core.Z) * (anchor.CFrame - anchor.CFrame.Position)
+
+	for _ = 1, 8 do
+		local home = CFrame.new(localDir.X * distance, desiredHome.Position.Y, localDir.Z * distance) * desiredHome.Rotation
+		local targetBounds = finalAnchor * home * boundsOffset
+		local blocked = #workspace:GetPartBoundsInBox(targetBounds, size, overlapParams) > 0
+		if not blocked then
+			local right = targetBounds.RightVector * math.max(size.X / 2 - 0.1, 0)
+			local back = targetBounds.LookVector * math.max(size.Z / 2 - 0.1, 0)
+			for _, offset in { Vector3.zero, right + back, right - back, -right + back, -right - back } do
+				local point = targetBounds.Position + offset
+				local hit = workspace:Raycast(
+					point + Vector3.yAxis * (size.Y / 2 + 0.1),
+					Vector3.new(0, -size.Y - 0.2, 0),
+					raycastParams
+				)
+				if hit then
+					blocked = true
+					break
+				end
+			end
+		end
+		if not blocked then
+			return home
+		end
+		distance += Config.RAFT_CELL_SIZE
+	end
+
+	warn(`[BossService] no clear water spot for Iggy on {raft.Name}`)
+	return nil
+end
+
 local function deckPieces(raft: Model): { BasePart }
 	local list = {}
 	for _, child in raft:GetChildren() do
@@ -1320,10 +1389,15 @@ function BossService.StartFight(raft: Model, which: any, stars: number?): boolea
 	local body = if def.Body then landmark:FindFirstChild(def.Body, true) else nil
 	if body and body:IsA("Model") then
 		fight.body = body
-		fight.bodyHome = anchor.CFrame:ToObjectSpace(body:GetPivot())
+		local desiredHome = anchor.CFrame:ToObjectSpace(body:GetPivot())
 		local perch = landmark:FindFirstChild("Perch", true)
 		if perch and perch:IsA("BasePart") then
 			body:PivotTo(CFrame.new(perch.Position) * body:GetPivot().Rotation)
+		end
+		fight.bodyHome = clearBodyHome(body, raft, anchor, desiredHome)
+		if not fight.bodyHome then
+			MapService.Remove(landmark)
+			return false
 		end
 		for _, f in fight.fuses do
 			if f.glow then
@@ -1386,7 +1460,14 @@ function BossService.StartFight(raft: Model, which: any, stars: number?): boolea
 		end
 		say(fight, "Wake")
 		if fight.body then
-			moveArm(fight.body, homeOf(fight), 1.2) -- he jumps down off the tower into the sea by your raft
+			local start = fight.body:GetPivot()
+			local home = homeOf(fight)
+			local lift = Config.RAFT_CELL_SIZE / 2
+			local above = start + Vector3.yAxis * lift
+			local clear = CFrame.new(home.Position.X, above.Position.Y, home.Position.Z) * home.Rotation
+			moveArm(fight.body, above, 0.2)
+			moveArm(fight.body, clear, 0.4)
+			moveArm(fight.body, home, 0.6)
 		end
 		task.spawn(helpersJoin, fight)
 		fightLoop(fight)
