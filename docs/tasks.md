@@ -3,6 +3,24 @@
 Put your name on a task before starting it. Move it to Done when merged.
 Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (fishing, mimics, HUD, building pieces).
 
+## Boss playtest 2026-12-15 (his list + 5 screenshots) — do these first
+| # | Task | Owner | Status |
+|---|---|---|---|
+| 1 | PRIORITY: bosses, enemies, animals: real-looking bodies with loose limbs, legs that walk right, attacks that read; animations ~4x faster (make 2-3 speeds, boss picks) | A-AI | To do |
+| 2 | Bosses/enemies much bigger (Titan/Godzilla scale vs the player), thicker bodies + bigger hit boxes; no more stuck in the map (gator through the street, screenshots 0407) | A-AI | To do |
+| 3 | Weak spots: hit anywhere always, more damage on certain spots | A-AI | To do |
+| 4 | No over-bending: limbs/arms stop at their joint limit (giant bent arm underwater, screenshot 0417) | A-AI | To do |
+| 5 | Water: thicker underwater look (clear, not foggy) + real swim feel, not floating | A-AI | To do |
+| 6 | Doors on houses/places; sealed rooms stay dry; opening one underwater (garage button) lets water rush in and the current pulls you | A-AI | To do |
+| 7 | Binoculars rebuilt: no glitching inside, easy exit, never forced to leave the game | A-AI | To do |
+| 8 | Many more trees; shinier, light-reactive textures with shadows; nicer VFX | A-AI | To do |
+| 9 | Can't place things on the second deck: fix | A-AI | To do |
+| 10 | Water gun + fire hydrant: make them clear and good | A-AI | To do |
+| 11 | Cannons on rafts; a military find later (our own tank) | A-AI | To do |
+| 12 | No speedrun: boat to the crab boss gave "congrats day 100" on day 17 with no bosses; the win needs day 100 | A-AI | To do |
+| 13 | Real 3D shapes, bigger models (the alien gun first) | A-AI | To do |
+| 14 | The first gun we made: always in the boss's hand | A-AI | To do |
+
 ## 5-day plan — do these first (brother A's phone test, 2026-12-09; deadline 2026-12-14)
 Brother A played on his phone: "dull and bland", empty maps, UI looks bad. Goal by the 14th: a fun, full game; updates
 and scaling after. These rows come before everything below. Each row: Studio AI for the look, try it like a player on
