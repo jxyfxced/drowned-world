@@ -736,7 +736,7 @@ local Config = {
 		-- break, BREAK_IN.Hits), so boards and glass go in 1 swing, a door in 2; then BreakLoot = { item, count } to your sack
 		BreakHits = 2, BreakLoot = { Boards = { "Plank", 1 }, Door = { "Plank", 1 }, Glass = { "Scrap", 1 } },
 		-- a/map-wide: 7 islets 40-170 out -> 10 islets 40-300 out (the town is wider, the gaps between places bigger)
-		Islets = 10, IsletDist = { 40, 300 }, IsletClear = 45, PalmsPerIslet = 2, PalmScale = 1.5, -- IsletDist: studs past the raft start ring
+		Islets = 12, IsletDist = { 40, 300 }, IsletClear = 45, PalmsPerIslet = 2, PalmScale = 1.5, -- IsletDist: studs past the raft start ring
 		AxeMesh = "123010745683821", AxeTexture = "125255676106007", -- Studio AI (docs/assets.md)
 		 AxeLength = 3.6, AxeGrip = -0.36,
 	},
@@ -3226,7 +3226,7 @@ local Config = {
 		},
 		DeckClear = 120, -- studs kept clear round the raft core
 		LampEverySegment = 2, -- a lamp post on every Nth block side
-		PalmsPerSegment = 2,
+		PalmsPerSegment = 3,
 		BuildingsPerBlock = { 1, 2 },
 		BuildingGap = 50,
 		BuildingTop = { 5, 15 }, -- roof height above the sea
@@ -6066,9 +6066,9 @@ local Config = {
 	LOOK_QUALITY = {
 		-- Waves (brother A 2026-12-10: "make waves look bigger and not detailed"): big slow swells, little glare.
 		-- 2026-12-10 later: "float, not too much commotion": calmer swells that stay under the deck.
-		{ Shadows = false, ShadowSoftness = 0.5, Bloom = false, FarBlur = false, WaveSize = 0.12, Reflectance = 0.08 }, -- low (phones). 2026-12-12 light rolling waves: was 0.08 (wave size costs nothing extra on the GPU). Waves kept under 0.1: the deck top is only 0.5 above the sea and bigger waves washed over it (brother A 2026-12-10 "no water should get on raft")
-		{ Shadows = true, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.15, Reflectance = 0.1 }, -- mid (2026-12-12 light waves: was 0.1) (2026-12-11 less glassy: was 0.12)
-		{ Shadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.15, Reflectance = 0.12 }, -- high (2026-12-12 light waves: was 0.1) (2026-12-11 less glassy: was 0.15)
+		{ Shadows = false, LeafShadows = false, ShadowSoftness = 0.5, Bloom = false, FarBlur = false, WaveSize = 0.12, Reflectance = 0.08 }, -- low (phones). 2026-12-12 light rolling waves: was 0.08 (wave size costs nothing extra on the GPU). Waves kept under 0.1: the deck top is only 0.5 above the sea and bigger waves washed over it (brother A 2026-12-10 "no water should get on raft")
+		{ Shadows = true, LeafShadows = false, ShadowSoftness = 0.3, Bloom = true, FarBlur = true, WaveSize = 0.15, Reflectance = 0.1 }, -- mid (2026-12-12 light waves: was 0.1) (2026-12-11 less glassy: was 0.12)
+		{ Shadows = true, LeafShadows = true, ShadowSoftness = 0.15, Bloom = true, FarBlur = true, WaveSize = 0.15, Reflectance = 0.12 }, -- high (2026-12-12 light waves: was 0.1) (2026-12-11 less glassy: was 0.15)
 	},
 	-- Cutscenes: thicker far haze + blur so the camera never sees where the world ends (brother A 2026-12-09).
 	LOOK_CUTSCENE_DENSITY = 0.08, -- added to Atmosphere.Density
@@ -6857,7 +6857,7 @@ local Config = {
 	},
 	-- KitPalms at sea (SceneryKit): Count palms per clump, Spread = studs from the middle, Height = whole tree,
 	-- Above = studs of it left above the sea (fronds + a bit of trunk), Tilt = most degrees a trunk leans.
-	SCENERY_PALMS = { Count = 3, Spread = { 2.5, 6 }, Height = { 18, 25 }, Above = { 8, 12 }, Tilt = 12 },
+	SCENERY_PALMS = { Count = 4, Spread = { 2.5, 6 }, Height = { 18, 25 }, Above = { 8, 12 }, Tilt = 12 },
 	LOBBY_MESHES = {
 		Palm = { "84860281154701", "115999181414496", Vector3.new(12, 12.17, 11.2) },
 		Lifeguard = { "99113702158609", "137301954863957", Vector3.new(9.89, 13.87, 10) },

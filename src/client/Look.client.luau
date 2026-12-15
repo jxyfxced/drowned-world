@@ -13,6 +13,7 @@
 -- Fog days (workspace attribute FogDay, DayCycleService) blend the air to Config.FOG_DAY.
 
 local Lighting = game:GetService("Lighting")
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -199,12 +200,29 @@ end
 -- Quality tiers ---------------------------------------------------------------------------------------------
 local userSettings = UserSettings():GetService("UserGameSettings")
 local tier = 2 -- 1 low, 2 mid, 3 high
+local function setLeafShadows(tree: Instance)
+	if not tree:IsA("Model") then
+		return
+	end
+	local enabled = Config.LOOK_QUALITY[tier].LeafShadows == true
+	for _, d in tree:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "Leaves" then
+			d.CastShadow = enabled
+		end
+	end
+end
+
+CollectionService:GetInstanceAddedSignal("LeafyTree"):Connect(setLeafShadows)
+
 local function readTier()
 	local level = userSettings.SavedQualityLevel.Value -- 0 = Automatic, 1..10
 	tier = if level == 0 then 2 elseif level <= Config.LOOK_QUALITY_LOW then 1 elseif level >= Config.LOOK_QUALITY_HIGH then 3 else 2
 	local q = Config.LOOK_QUALITY[tier]
 	Lighting.GlobalShadows = q.Shadows
 	Lighting.ShadowSoftness = q.ShadowSoftness
+	for _, tree in CollectionService:GetTagged("LeafyTree") do
+		setLeafShadows(tree)
+	end
 	bloom.Enabled = q.Bloom
 	rays.Enabled = q.Bloom
 	local blur = Lighting:FindFirstChild("LookFarBlur")

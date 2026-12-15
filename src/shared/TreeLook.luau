@@ -8,6 +8,7 @@
 -- It returns nil when the model can't load: callers keep their old look then.
 
 local InsertService = game:GetService("InsertService")
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -163,6 +164,7 @@ function TreeLook.Place(kind: string, cf: CFrame, height: number, parent: Instan
 	local native = (t:GetAttribute("Height") :: number?) or 20
 	m:ScaleTo(math.max(height / native, 0.05))
 	m:PivotTo(cf)
+	CollectionService:AddTag(m, "LeafyTree")
 	m.Parent = parent
 	return m
 end

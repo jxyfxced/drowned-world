@@ -13,7 +13,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | 5 | Water: thicker underwater look (clear, not foggy) + real swim feel, not floating | A-AI | Swim drag and stroke response tuned, existing underwater bubbles made fuller; Rojo build and diff-check pass. Studio playtest pending. |
 | 6 | Doors on houses/places; sealed rooms stay dry; opening one underwater (garage button) lets water rush in and the current pulls you | A-AI | Breaking an underwater door now sends a short current into its room; offline build and diff-check pass. Studio playtest pending. |
 | 7 | Binoculars rebuilt: no glitching inside, easy exit, never forced to leave the game | A-AI | Built on `jxyfxced-binoculars-exit-fix-591`; pending merge |
-| 8 | Many more trees; shinier, light-reactive textures with shadows; nicer VFX | A-AI | To do |
+| 8 | Many more trees; shinier, light-reactive textures with shadows; nicer VFX | A-AI | Added street, islet, and sea palms; PBR leaves cast shadows on high quality only to protect phones. Offline build and diff-check pass; Studio playtest pending. |
 | 9 | Can't place things on the second deck: fix | A-AI | Code synced and builds; upper-deck playtest pending (fresh run has no Tier 2 bench) |
 | 10 | Water gun + fire hydrant: make them clear and good | A-AI | To do |
 | 11 | Cannons on rafts; a military find later (our own tank) | A-AI | To do |
