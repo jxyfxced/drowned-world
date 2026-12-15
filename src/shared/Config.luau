@@ -1877,7 +1877,9 @@ local Config = {
 					{ Mesh = "Barnacle", At = Vector3.new(0, 0.5, 0.15), Fit = 0.4, Anim = "Breathe" },
 					{ Mesh = "Barnacle", At = Vector3.new(0.25, 0.2, 0.55), Fit = 0.2, Rot = Vector3.new(0, 70, 20), Anim = "Breathe" },
 				} },
-			FinLizard = { Host = "Iguana", Name = "Fin Lizard", Icon = "🦎", Text = "A lizard with fish fins. Spits water!",
+			-- Off = true (boss 2026-12-14 "iguanas and raccoons are still bad"): the glued-on part bits spoiled their real
+			-- Blender looks, so iguanas and raccoons never mutate. The card and def stay for later.
+			FinLizard = { Off = true, Host = "Iguana", Name = "Fin Lizard", Icon = "🦎", Text = "A lizard with fish fins. Spits water!",
 				Move = "Spit", SpitColor = Color3.fromRGB(90, 200, 255), Drop = { Coins = 4 }, Look = {
 					{ Mesh = "Part/Fin/dorsal fin", At = Vector3.new(0, 0.95, 0.1), Fit = 0.55, FitY = true, Anim = "Sway" },
 					{ Mesh = "Part/Fin/left fin", At = Vector3.new(-0.9, -0.2, -0.3), Fit = 0.45, Anim = "Flap", Side = -1 },
@@ -1890,7 +1892,7 @@ local Config = {
 					{ Mesh = "Part/Neon/tentacle back right", At = Vector3.new(0.3, 0.75, 0.2), Fit = 0.22, Anim = "Sway" },
 					{ Eyes = true, At = Vector3.new(0, 1.2, -0.45), Fit = 0.12 },
 				} },
-			TrashCoon = { Host = "Raccoon", Name = "Trash Bandit", Icon = "🦝", Text = "A raccoon in a trash can. Tough!",
+			TrashCoon = { Off = true, Host = "Raccoon", Name = "Trash Bandit", Icon = "🦝", Text = "A raccoon in a trash can. Tough!",
 				Health = 1.7, Drop = { Scrap = 2, Plastic = 2 }, Look = {
 					{ Mesh = "Can", At = Vector3.new(0, 0.2, 0.3), Fit = 0.75, Stretch = Vector3.new(1, 0.8, 1), Rot = Vector3.new(-12, 0, 0), Anim = "Rattle" },
 				} },

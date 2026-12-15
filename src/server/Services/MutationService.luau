@@ -74,7 +74,7 @@ local function idsFor(host: string): { string }
 	local out = {}
 	for _, id in C.Order do
 		local def = C.List[id]
-		if def and def.Host == host then
+		if def and def.Host == host and def.Off ~= true then -- Off: the Blender look of that creature wins (boss 2026-12-14)
 			table.insert(out, id)
 		end
 	end
