@@ -91,8 +91,12 @@ async def ask(text):
                     elif ToolUseBlock and isinstance(b, ToolUseBlock):
                         emit("tool", text=tool_words(b))
             elif isinstance(m, ResultMessage):
-                cost = m.total_cost_usd or 0.0
-                state["session"] = getattr(m, "session_id", None) or state["session"]
+                # total_cost_usd is the whole resumed chat's running total: count only what this reply added
+                total = m.total_cost_usd or 0.0
+                sid = getattr(m, "session_id", None) or state["session"]
+                prev = state.get("sess_cost", 0.0) if sid == state.get("cost_sid") else 0.0
+                cost = max(0.0, total - prev)
+                state["session"], state["cost_sid"], state["sess_cost"] = sid, sid, total
                 if m.is_error and m.subtype != "error_max_budget_usd":
                     raise RuntimeError(f"{m.subtype} {m.result or ''}")
         state["spent"] += cost
