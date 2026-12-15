@@ -2565,11 +2565,11 @@ local Config = {
 		-- Water feel (boss 2026-12-13 "actually looking like in water without swimming completely freely"; research in
 		-- docs/research/study-swimming.md). Dive.client owns the body in the water: momentum and drag, strokes in pushes,
 		-- a gentle float back up, and at the top you sit IN the water (head and shoulders out) bobbing with the waves.
-		SpeedShare = 0.75, -- swim speed = land WalkSpeed x this (slower than walking, like every swim game)
-		Accel = 2.6, -- how fast you reach swim speed (bigger = snappier). Under 3: you glide into it
-		Drag = 1.6, -- how fast you slow down when you let go (bigger = stops sooner). Low: you drift on a bit
-		StrokePulse = 0.35, -- each stroke pushes: speed swings +-35% round the average, in time with the stroke
-		StrokeSeconds = 1.1, -- one stroke (push + glide)
+		SpeedShare = 0.68, -- swim speed = land WalkSpeed x this (slower than walking, like every swim game)
+		Accel = 2.2, -- how fast you reach swim speed (bigger = snappier). Under 3: you glide into it
+		Drag = 2, -- how fast you slow down when you let go (bigger = stops sooner). Low: you drift on a bit
+		StrokePulse = 0.4, -- each stroke pushes: speed swings +-40% round the average, in time with the stroke
+		StrokeSeconds = 1.25, -- one stroke (push + glide)
 		EntrySink = 10, -- studs a second down at most when you drop into the water (a fall in only dips you a few studs)
 		Buoyancy = 2.2, -- studs a second you float back up under water when not holding Dive (low air: HoverRise)
 		PitchDeadzone = 0.25, -- under water, swimming forward follows the camera up/down past this much tilt
@@ -2585,7 +2585,7 @@ local Config = {
 		FoamRateMoving = 4, -- ripples a second swimming
 		FoamRing = 4.2, -- studs across, the ring that stays round the body
 		FoamDistance = 140, -- studs from the camera: players further away get no foam (phones)
-		BubbleRate = 1.5, -- little bubbles from your mouth a second while under water
+		BubbleRate = 2.5, -- little bubbles from your mouth a second while under water
 		-- Studio AI generate_animation (R15), docs/assets.md
 		Anims = {
 			Stroke = "97647385058904", -- breaststroke loop: moving under water
@@ -7254,6 +7254,13 @@ local Config = {
 		Hits = { Boards = 2, Glass = 1, Door = 3 }, -- tries to break it (each one shakes it)
 		PieceSeconds = 2.2, -- debris fades out in this long
 		ReopenSeconds = 300, -- boards / windows come back after this long so the town doesn't empty out (0 = stay open)
+		FloodCurrent = {
+			Radius = 24, -- underwater swimmers near an opened door feel the rush
+			Seconds = 1.5,
+			Tick = 0.1,
+			Acceleration = 18, -- studs per second squared toward the doorway and into the room
+			MaxInterior = 5, -- stop pulling once a player is this far inside
+		},
 	},
 }
 

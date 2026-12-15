@@ -154,6 +154,46 @@ local function shake(part: BasePart)
 	TweenService:Create(part, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = home }):Play()
 end
 
+local function floodCurrent(part: BasePart)
+	local current = B.FloodCurrent
+	local model = part:FindFirstAncestorOfClass("Model")
+	local customIn = part:GetAttribute("FloodIn")
+	local towardRoom = if typeof(customIn) == "Vector3" then customIn else if model then model:GetPivot().Position - part.Position else part.CFrame.LookVector
+	towardRoom = Vector3.new(towardRoom.X, 0, towardRoom.Z)
+	if towardRoom.Magnitude < 0.1 then
+		local look = part.CFrame.LookVector
+		towardRoom = Vector3.new(look.X, 0, look.Z)
+	end
+	if towardRoom.Magnitude < 0.1 then
+		return
+	end
+	towardRoom = towardRoom.Unit
+	task.spawn(function()
+		local untilTime = os.clock() + current.Seconds
+		while part.Parent and os.clock() < untilTime do
+			for _, player in Players:GetPlayers() do
+				if player:GetAttribute("Underwater") ~= true then
+					continue
+				end
+				local char = player.Character
+				local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
+				if not root or not hum or hum.Health <= 0 then
+					continue
+				end
+				local offset = Vector3.new(root.Position.X - part.Position.X, 0, root.Position.Z - part.Position.Z)
+				if offset.Magnitude > current.Radius or offset:Dot(towardRoom) > current.MaxInterior then
+					continue
+				end
+				local towardDoor = if offset.Magnitude > 0.1 then -offset.Unit else towardRoom
+				local flow = (towardDoor + towardRoom * 1.2).Unit
+				root:ApplyImpulse(flow * root.AssemblyMass * current.Acceleration * current.Tick)
+			end
+			task.wait(current.Tick)
+		end
+	end)
+end
+
 local function breakOpen(part: BasePart, from: Vector3)
 	local kind = kindOf(part)
 	part:SetAttribute("Broken", true)
@@ -168,6 +208,9 @@ local function breakOpen(part: BasePart, from: Vector3)
 	part.Transparency = 1
 	part.CanCollide = false
 	part.CanQuery = false
+	if kind == "Door" then
+		floodCurrent(part)
+	end
 	for _, d in part:GetChildren() do
 		if d:IsA("SurfaceGui") then
 			d.Enabled = false

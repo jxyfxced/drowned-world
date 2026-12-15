@@ -10,8 +10,8 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | 2 | Bosses/enemies much bigger (Titan/Godzilla scale vs the player), thicker bodies + bigger hit boxes; no more stuck in the map (gator through the street, screenshots 0407) | A-AI | Boss clearance and 1.25x mutant scale with thicker boss hitboxes implemented offline; Rojo build and diff-check pass. Studio playtest pending. |
 | 3 | Weak spots: hit anywhere always, more damage on certain spots | A-AI | Mutant weak spots enlarged; Iggy exposes two throat weak spots per window. Offline build and diff-check pass; Studio playtest pending. |
 | 4 | No over-bending: limbs/arms stop at their joint limit (giant bent arm underwater, screenshot 0417) | A-AI | To do |
-| 5 | Water: thicker underwater look (clear, not foggy) + real swim feel, not floating | A-AI | To do |
-| 6 | Doors on houses/places; sealed rooms stay dry; opening one underwater (garage button) lets water rush in and the current pulls you | A-AI | To do |
+| 5 | Water: thicker underwater look (clear, not foggy) + real swim feel, not floating | A-AI | Swim drag and stroke response tuned, existing underwater bubbles made fuller; Rojo build and diff-check pass. Studio playtest pending. |
+| 6 | Doors on houses/places; sealed rooms stay dry; opening one underwater (garage button) lets water rush in and the current pulls you | A-AI | Breaking an underwater door now sends a short current into its room; offline build and diff-check pass. Studio playtest pending. |
 | 7 | Binoculars rebuilt: no glitching inside, easy exit, never forced to leave the game | A-AI | Built on `jxyfxced-binoculars-exit-fix-591`; pending merge |
 | 8 | Many more trees; shinier, light-reactive textures with shadows; nicer VFX | A-AI | To do |
 | 9 | Can't place things on the second deck: fix | A-AI | Code synced and builds; upper-deck playtest pending (fresh run has no Tier 2 bench) |
