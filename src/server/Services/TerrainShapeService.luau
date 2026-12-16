@@ -121,6 +121,9 @@ local function shapePlace(town: Vector3, entry: any, spots: { Vector2 }, surface
 	local region = Region3.new(Vector3.new(x0, yMin, z0), Vector3.new(x1, yMax, z1))
 	local terrain = Workspace.Terrain
 	local mats, occs = terrain:ReadVoxels(region, RES)
+	if #mats == 0 or not mats[1] or not mats[1][1] then
+		return
+	end
 	local nx, ny, nz = #mats, #mats[1], #mats[1][1]
 	local seed = (entry.Bearing or 0) * 0.1
 	local caps = placeCaps(cx, cz, entry)
@@ -149,13 +152,13 @@ local function shapePlace(town: Vector3, entry: any, spots: { Vector2 }, surface
 			end
 			local a = math.atan2(dz, dx)
 			-- Multi-octave coastal seafloor topography: broad ridges + rocky ledges + sunken valleys
-			local fade = 1 - smooth((d - (reach - T.ReliefRing * 0.4)) / (T.ReliefRing * 0.4))
+			local fade = 1 - smooth((d - (reach - T.ReliefRing * 0.4)) / math.max(1, T.ReliefRing * 0.4))
 			local roll1 = math.noise(x / T.ReliefScale, z / T.ReliefScale, seed) * T.Relief * 1.35
 			local roll2 = math.noise(x / 34, z / 34, seed + 17.3) * 3.8 -- natural rocky undulations & reef ledges
 			local h = math.min(floorY + (roll1 + roll2) * fade, ceiling)
 			-- the shoal and its slope: a rocky drop-off on the sides where the noise says so
 			local drop = math.noise(math.cos(a) * 1.7 + seed, math.sin(a) * 1.7, 4.2) > T.DropOffAt
-			local slope = if drop then T.SlopeMin else T.SlopeMin + (T.SlopeMax - T.SlopeMin) * (0.5 + 0.5 * math.sin(a * 3 + seed))
+			local slope = math.max(1, if drop then T.SlopeMin else T.SlopeMin + (T.SlopeMax - T.SlopeMin) * (0.5 + 0.5 * math.sin(a * 3 + seed)))
 			local edge = r + T.ShoalRing
 			if d < edge + slope then
 				local k = smooth((d - edge) / slope)
@@ -251,6 +254,9 @@ local function shapeCoastalHouses(town: Vector3, spots: { Vector2 }, surface: nu
 		local x1, z1 = math.ceil((cx + reach) / RES) * RES, math.ceil((cz + reach) / RES) * RES
 		local region = Region3.new(Vector3.new(x0, yMin, z0), Vector3.new(x1, yMax, z1))
 		local mats, occs = terrain:ReadVoxels(region, RES)
+		if #mats == 0 or not mats[1] or not mats[1][1] then
+			continue
+		end
 		local nx, ny, nz = #mats, #mats[1], #mats[1][1]
 		local changed = false
 		local shelfTop = surface - 11.5 -- sloped submerged lot bed where the house's flooded lower walls anchor
@@ -319,7 +325,10 @@ local function shapeTown(raft: Instance)
 			task.wait()
 		end
 	end
-	pcall(shapeCoastalHouses, town, spots, surface)
+	local okH, errH = pcall(shapeCoastalHouses, town, spots, surface)
+	if not okH then
+		warn("[TerrainShape] CoastalHouses", errH)
+	end
 	Workspace:SetAttribute("TerrainShapeSeconds", math.floor((os.clock() - t0) * 10) / 10)
 end
 
@@ -333,6 +342,9 @@ function TerrainShapeService.Start()
 		end
 		task.defer(shapeTown, raft)
 		raft:GetAttributeChangedSignal("TownX"):Connect(function()
+			task.defer(shapeTown, raft)
+		end)
+		raft:GetAttributeChangedSignal("TownZ"):Connect(function()
 			task.defer(shapeTown, raft)
 		end)
 		raft:GetAttributeChangedSignal("OriginZ"):Connect(function()

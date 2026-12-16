@@ -22,7 +22,7 @@ local DUSK = Color3.fromRGB(70, 60, 200)
 local FIRE = Color3.fromRGB(255, 150, 50)
 
 -- The fire cue: points the way to the campfire; gone once you are next to it (its "Add wood" arrow takes over).
-local function fireCue(hearth: BasePart?, seconds: number)
+local function fireCue(hearth: BasePart?, seconds: number, word: string?)
 	if not hearth then
 		return
 	end
@@ -30,6 +30,7 @@ local function fireCue(hearth: BasePart?, seconds: number)
 	EdgeWarn.Show("NightFire", {
 		guide = true,
 		icon = "🔥",
+		word = word,
 		color = FIRE,
 		near = 18,
 		seconds = seconds,
@@ -100,8 +101,10 @@ local function setArrow(hearth: BasePart?, on: boolean, out: boolean)
 		bb.Parent = hearth
 		arrow = bb
 	end
-	local label = (arrow :: BillboardGui):FindFirstChild("Label") :: TextLabel
-	label.Text = if out then "Fire's out! Add wood" else "Add wood"
+	local label = (arrow :: BillboardGui):FindFirstChild("Label")
+	if label and label:IsA("TextLabel") then
+		label.Text = if out then "Fire's out! Add wood" else "Add wood"
+	end
 end
 
 local calledDay: number? = nil
@@ -139,17 +142,31 @@ RunService.Heartbeat:Connect(function(dt)
 
 	if playing and raft then
 		local day = workspace:GetAttribute("ServerDay")
-		if toNight <= C.WarnSeconds and toNight > 0 and calledDay ~= day then
-			calledDay = if typeof(day) == "number" then day else -1
-			EdgeWarn.Show("NightCall", { icon = "🌙", color = DUSK, pulse = DUSK, seconds = C.BannerSeconds })
-			fireCue(hearth, C.BannerSeconds + 3)
+		local dayKey = if typeof(day) == "number" then day else 0
+		if toNight <= C.WarnSeconds and toNight > 0 and calledDay ~= dayKey then
+			calledDay = dayKey
+			EdgeWarn.Show("NightCall", {
+				icon = "🌙",
+				word = "Night falling!",
+				color = DUSK,
+				pulse = DUSK,
+				seconds = C.BannerSeconds,
+			})
+			fireCue(hearth, C.BannerSeconds + 4, if out then "Light the fire!" else "Back to light")
 			Audio.Play("Horn", nil, 0.8)
 		end
 		if isNight and not wasNight then
+			EdgeWarn.Show("NightFall", {
+				icon = "👁️",
+				word = if out then "Fire is out!" else "Stay in light!",
+				color = if out then FIRE else DUSK,
+				pulse = if out then FIRE else DUSK,
+				seconds = C.BannerSeconds,
+			})
+			fireCue(hearth, C.BannerSeconds + 2, if out then "Add wood!" else "Safe light")
 			if out then
-				EdgeWarn.Pulse(FIRE)
+				Audio.Play("Horn", nil, 0.62)
 			end
-			fireCue(hearth, C.BannerSeconds)
 		end
 	end
 	wasNight = isNight

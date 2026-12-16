@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Audio = require(script.Parent:WaitForChild("Audio"))
 
 type Step = { Text: string, Attr: string, Need: number, Target: string?, Button: string?, Reward: { [string]: number }? }
 
@@ -37,16 +38,41 @@ local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local card = Instance.new("Frame")
 card.Name = "Card"
 card.Position = UDim2.fromOffset(16, 70) -- top-left under the Roblox bar; HudLayout moves crew portraits below it
-card.Size = UDim2.fromOffset(290, 84)
+card.Size = UDim2.fromOffset(290, 88)
 card.Visible = false
 card.Parent = gui
+local cardScale = Instance.new("UIScale")
+cardScale.Parent = card
 local cardCorner = Instance.new("UICorner")
 cardCorner.CornerRadius = UDim.new(0, 16)
 cardCorner.Parent = card
 -- Chunky card (UiTheme): glossy sea blue, thick dark outline, shine on top.
 UiTheme.Gloss(card, Color3.fromRGB(70, 160, 230), Color3.fromRGB(30, 90, 170))
-UiTheme.Outline(card, UiTheme.INK, 4)
+local cardStroke = UiTheme.Outline(card, UiTheme.INK, 4)
 UiTheme.Shine(card, 14)
+
+-- Thin animated progress bar along the bottom edge for instant visual feedback (D1 onboarding polish)
+local progBg = Instance.new("Frame")
+progBg.Name = "ProgressBg"
+progBg.AnchorPoint = Vector2.new(0.5, 1)
+progBg.Position = UDim2.new(0.5, 0, 1, -6)
+progBg.Size = UDim2.new(1, -24, 0, 5)
+progBg.BackgroundColor3 = DARK
+progBg.BackgroundTransparency = 0.35
+progBg.BorderSizePixel = 0
+progBg.Parent = card
+local progBgCorner = Instance.new("UICorner")
+progBgCorner.CornerRadius = UDim.new(1, 0)
+progBgCorner.Parent = progBg
+local progFill = Instance.new("Frame")
+progFill.Name = "Fill"
+progFill.Size = UDim2.fromScale(0, 1)
+progFill.BackgroundColor3 = GOLD
+progFill.BorderSizePixel = 0
+progFill.Parent = progBg
+local progFillCorner = Instance.new("UICorner")
+progFillCorner.CornerRadius = UDim.new(1, 0)
+progFillCorner.Parent = progFill
 
 local function label(name: string, y: number, height: number, size: number, font: Enum.Font, color: Color3): TextLabel
 	local l = Instance.new("TextLabel")
@@ -120,8 +146,31 @@ local function currentStep(): (number, Step?)
 end
 
 local doneUntil = 0
+local lastStepIndex = 0
+local lastHave = 0
+
+local function popCard(scaleBoost: number, flashColor: Color3?)
+	cardScale.Scale = scaleBoost
+	TweenService:Create(cardScale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	if flashColor and cardStroke then
+		cardStroke.Color = flashColor
+		TweenService:Create(cardStroke, TweenInfo.new(0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Color = UiTheme.INK }):Play()
+	end
+end
+
+local function starterDots(index: number): string
+	local parts = {}
+	for i = 1, 3 do
+		table.insert(parts, if i < index then "✓" elseif i == index then "●" else "○")
+	end
+	return table.concat(parts, " ")
+end
 
 local function refreshCard()
+	if player:GetAttribute("InLobby") == true or player:GetAttribute("InCutscene") ~= nil then
+		card.Visible = false
+		return
+	end
 	if os.clock() < doneUntil then
 		return -- the "Done!" flash is showing
 	end
@@ -130,12 +179,23 @@ local function refreshCard()
 		card.Visible = false
 		return
 	end
-	header.Text = `GOAL {index}/{#STEPS}`
+	header.Text = if index <= 3 then `START  {starterDots(index)}` else `GOAL {index}/{#STEPS}`
 	local have = math.min(progress(step.Attr), step.Need)
+	if index == lastStepIndex and have > lastHave and step.Need > 1 then
+		popCard(1.04, GOLD)
+		Audio.Play("Pickup", nil, 1.15)
+	end
+	lastStepIndex = index
+	lastHave = have
 	stepLabel.TextColor3 = LIGHT
 	stepLabel.Text = if step.Need > 1 and (step :: any).Count ~= false then `{step.Text}  {have}/{step.Need}` else step.Text
 	local reward = rewardText(step.Reward)
 	rewardLabel.Text = if reward ~= "" then `🎁 {reward}` else ""
+	local frac = if step.Need > 0 then math.clamp(have / step.Need, 0, 1) else 0
+	progFill.BackgroundColor3 = GOLD
+	TweenService:Create(progFill, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = UDim2.fromScale(frac, 1),
+	}):Play()
 	card.Visible = true
 end
 
@@ -143,11 +203,20 @@ remote.OnClientEvent:Connect(function(action: any, index: any, reward: any)
 	if action ~= "Done" or typeof(index) ~= "number" or not STEPS[index] then
 		return
 	end
+	if player:GetAttribute("InLobby") == true or player:GetAttribute("InCutscene") ~= nil then
+		return
+	end
 	doneUntil = os.clock() + Config.OBJECTIVE_DONE_SECONDS
-	header.Text = `GOAL {index}/{#STEPS}`
+	header.Text = if index <= 3 then `START  {starterDots(index + 1)}` else `GOAL {index}/{#STEPS}`
 	stepLabel.TextColor3 = GREEN
 	stepLabel.Text = `✓ Done! {STEPS[index].Text}`
 	rewardLabel.Text = if typeof(reward) == "string" and reward ~= "" then `🎁 Got {reward}` else ""
+	progFill.BackgroundColor3 = GREEN
+	TweenService:Create(progFill, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = UDim2.fromScale(1, 1),
+	}):Play()
+	popCard(1.1, GREEN)
+	Audio.Play("Sparkle")
 	card.Visible = true
 	task.delay(Config.OBJECTIVE_DONE_SECONDS + 0.05, refreshCard)
 end)
@@ -179,6 +248,9 @@ end
 
 local function refreshPulse()
 	stopPulse()
+	if player:GetAttribute("InLobby") == true or player:GetAttribute("InCutscene") ~= nil then
+		return
+	end
 	local _, step = currentStep()
 	if not step or not step.Button then
 		return
@@ -203,6 +275,8 @@ local function refreshPulse()
 end
 
 player:GetAttributeChangedSignal("ObjectiveStep"):Connect(refreshPulse)
+player:GetAttributeChangedSignal("InLobby"):Connect(refreshPulse)
+player:GetAttributeChangedSignal("InCutscene"):Connect(refreshPulse)
 task.delay(1, refreshPulse) -- HudLayout may build its buttons after this script starts
 
 -- World beam (only this player sees it) -----------------------------------------------------------------
@@ -351,6 +425,10 @@ local function show(on: boolean)
 end
 
 RunService.Heartbeat:Connect(function()
+	if Config.OBJECTIVE_BEAM_ENABLED ~= true then
+		show(false)
+		return
+	end
 	local _, step = currentStep()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?

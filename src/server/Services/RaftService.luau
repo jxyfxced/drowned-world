@@ -2381,7 +2381,7 @@ function RaftService.Start()
 	end)
 	-- Server-authoritative Auto-Turret targeting/firing loop (HarpoonTurret & PlasmaTurret) + spinning station parts
 	task.spawn(function()
-		local lastFire: { [BasePart]: number } = {}
+		local lastFire: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
 		local HOSTILE_TAGS = { "Mimic", "Raider", "Alien", "Boss", "BossMinion", "UpdateBoss", "Gator", "Iguana" }
 		local function findNearestHostile(origin: Vector3, maxRange: number): (Model?, BasePart?, Humanoid?)
 			local bestM: Model? = nil
@@ -2455,28 +2455,33 @@ function RaftService.Start()
 					local origin = if typeof(pivot) == "CFrame" then pivot.Position else head.Position
 					local _, targetPart, targetHum = findNearestHostile(origin, stat.Range)
 					if targetPart and targetHum then
-						local aimCF = CFrame.lookAt(origin, targetPart.Position)
-						head.CFrame = aimCF
-						if barrel and barrel:IsA("BasePart") then
-							barrel.CFrame = aimCF * CFrame.new(0, 0.1, -2.6)
+						local toTarget = targetPart.Position - origin
+						local dist = toTarget.Magnitude
+						if dist > 0.1 then
+							local aimCF = CFrame.lookAt(origin, targetPart.Position)
+							head.CFrame = aimCF
+							if barrel and barrel:IsA("BasePart") then
+								barrel.CFrame = aimCF * CFrame.new(0, 0.1, -2.6)
+							end
 						end
 						if now - (lastFire[p] or 0) >= stat.Cooldown then
 							lastFire[p] = now
 							targetHum:TakeDamage(stat.Damage)
 							-- Brief glowing tracer beam VFX
-							local dist = (targetPart.Position - origin).Magnitude
-							local beam = Instance.new("Part")
-							beam.Name = "TurretTracer"
-							beam.Anchored = true
-							beam.CanCollide = false
-							beam.CanQuery = false
-							beam.CanTouch = false
-							beam.Material = Enum.Material.Neon
-							beam.Color = stat.BeamColor
-							beam.Size = Vector3.new(0.24, 0.24, dist)
-							beam.CFrame = CFrame.lookAt(origin, targetPart.Position) * CFrame.new(0, 0, -dist / 2)
-							beam.Parent = workspace
-							Debris:AddItem(beam, 0.14)
+							if dist > 0.1 then
+								local beam = Instance.new("Part")
+								beam.Name = "TurretTracer"
+								beam.Anchored = true
+								beam.CanCollide = false
+								beam.CanQuery = false
+								beam.CanTouch = false
+								beam.Material = Enum.Material.Neon
+								beam.Color = stat.BeamColor
+								beam.Size = Vector3.new(0.24, 0.24, dist)
+								beam.CFrame = CFrame.lookAt(origin, targetPart.Position) * CFrame.new(0, 0, -dist / 2)
+								beam.Parent = workspace
+								Debris:AddItem(beam, 0.14)
+							end
 						end
 					end
 				end

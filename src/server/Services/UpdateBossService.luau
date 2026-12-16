@@ -373,15 +373,17 @@ local function lane(b: Boss, my: number, m: any, target: BasePart, key: string?)
 			b.pos = clampIn(b, from:Lerp(to, a), 4)
 		end
 		local seg = flat(to - from)
+		local segLen = seg.Magnitude
+		local segDir = if segLen > 0.05 then seg.Unit else dir
 		for _, p in fighters(b) do
 			local root = aliveRoot(p)
 			if root and root.Position.Y < b.top + 8 then
 				local rel = flat(root.Position - from)
-				local along = rel:Dot(seg.Unit)
-				local side = (rel - seg.Unit * along).Magnitude
-				local reach = if m.Rush then seg.Magnitude * a else seg.Magnitude
+				local along = rel:Dot(segDir)
+				local side = (rel - segDir * along).Magnitude
+				local reach = if m.Rush then segLen * a else segLen
 				if along >= -2 and along <= reach + 2 and side <= m.Width / 2 then
-					hurt(b, p, m.Damage, seg.Unit * (m.Push or 40) + Vector3.new(0, 16, 0), hitSet)
+					hurt(b, p, m.Damage, segDir * (m.Push or 40) + Vector3.new(0, 16, 0), hitSet)
 				end
 			end
 		end
@@ -553,7 +555,7 @@ local function win(b: Boss)
 			(remote :: RemoteEvent):FireClient(p, "Won", b.c.Reward, at)
 		end
 	end
-	clueNote(b, b.pos + homeCF(b).RightVector * 8)
+	clueNote(b, clampIn(b, b.pos + homeCF(b).RightVector * 8, 2))
 end
 
 local staggerAccum: { [Model]: number } = {}
@@ -597,7 +599,9 @@ local function onHit(player: Player, id: any, hitPart: Instance?, hitPos: Vector
 			win(b)
 		elseif staggerAccum[b.model] >= math.max(40, b.maxHealth * 0.16) then
 			staggerAccum[b.model] = 0
+			b.token += 1 -- cancel any in-flight attack/charge-up coroutine cleanly
 			clearTelegraphs(b)
+			b.weak:SetAttribute("Open", false)
 			b.busy = false
 			b.nextAttack = os.clock() + 1.8
 			b.model:SetAttribute("Mood", "Stagger")
@@ -615,6 +619,7 @@ end
 
 local function reset(b: Boss)
 	b.token += 1
+	staggerAccum[b.model] = nil
 	clearTelegraphs(b)
 	b.weak:SetAttribute("Open", false)
 	b.busy = false
@@ -630,6 +635,7 @@ local function reset(b: Boss)
 end
 
 local function startFight(b: Boss)
+	staggerAccum[b.model] = 0
 	local n = math.max(1, #fighters(b))
 	b.maxHealth = math.clamp(b.c.HpPerPlayer * n, b.c.MinHealth, b.c.MaxHealth)
 	b.health = b.maxHealth
@@ -655,9 +661,14 @@ local function wake(b: Boss, by: Player)
 		length += Cutscenes.Length("Origin" .. b.id)
 	end
 	task.delay(length, function()
-		b.model:SetAttribute("Origin", nil)
+		if b.lair.Parent then
+			b.model:SetAttribute("Origin", nil)
+		end
 		if b.state == "Intro" and b.lair.Parent then
-			CutsceneService.PlayForCrew(by, "Intro" .. b.id, b.home)
+			local watcher = if by.Parent then by else crew(b)[1]
+			if watcher then
+				CutsceneService.PlayForCrew(watcher, "Intro" .. b.id, b.home)
+			end
 			task.delay(math.max(1, Cutscenes.Length("Intro" .. b.id) - 0.3), function()
 				if b.state == "Intro" and b.lair.Parent then
 					startFight(b)
@@ -881,8 +892,12 @@ local function lairSpot(raft: Model, c: any): (CFrame?, number?)
 	local pc: Vector3
 	local r = c.PlaceRadius or 80
 	if c.Landmark then
-		local L = (Config :: any).LANDMARKS[c.Landmark]
-		pc = town + Places.Offset(L.Bearing, L.Distance * Config.MAP_SPREAD)
+		local L = (Config :: any).LANDMARKS and (Config :: any).LANDMARKS[c.Landmark]
+		if L then
+			pc = town + Places.Offset(L.Bearing, L.Distance * Config.MAP_SPREAD)
+		else
+			pc = origin + Places.Offset(c.FallbackBearing or 0, 600)
+		end
 	else
 		local e = Places.Get(c.Place)
 		if e then
@@ -1033,6 +1048,7 @@ local function drop(raft: Model)
 	if set then
 		for _, b in set do
 			b.token += 1
+			staggerAccum[b.model] = nil
 			b.lair:Destroy()
 		end
 		bosses[raft] = nil

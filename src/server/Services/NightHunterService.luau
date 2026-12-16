@@ -151,8 +151,16 @@ local function steerAroundLand(fromPos: Vector3, wantPos: Vector3): Vector3
 end
 
 local function spawnNear(h: Hunter, at: Vector3)
-	local a = rng:NextNumber(0, math.pi * 2)
-	h.part.CFrame = CFrame.new(at.X + math.cos(a) * 45, SURFACE + 0.5, at.Z + math.sin(a) * 45)
+	local baseAngle = rng:NextNumber(0, math.pi * 2)
+	for i = 0, 7 do
+		local a = baseAngle + (i * math.pi * 0.25)
+		local cand = Vector3.new(at.X + math.cos(a) * 45, SURFACE + 0.5, at.Z + math.sin(a) * 45)
+		if not isSolidLand(cand) then
+			h.part.CFrame = CFrame.new(cand)
+			return
+		end
+	end
+	h.part.CFrame = CFrame.new(at.X + math.cos(baseAngle) * 45, SURFACE + 0.5, at.Z + math.sin(baseAngle) * 45)
 end
 
 -- Night scaling (NIGHT_HUNTER.Scale): the crew's night (highest RunDay, 1..MaxNight) and crew size set its max health,
@@ -319,7 +327,8 @@ local function stepHelpers(h: Hunter, dt: number, now: number, circles: { Light.
 			nextPos = Vector3.new(pushed.X, nextPos.Y, pushed.Z)
 		end
 		nextPos = Light.OffFloors(h.raft, nextPos, 1)
-		part.CFrame = if dist > 0.1 then CFrame.lookAt(nextPos, Vector3.new(root.Position.X, nextPos.Y, root.Position.Z))
+		local lookTarget = Vector3.new(root.Position.X, nextPos.Y, root.Position.Z)
+		part.CFrame = if (lookTarget - nextPos).Magnitude > 0.1 then CFrame.lookAt(nextPos, lookTarget)
 			else CFrame.new(nextPos) * part.CFrame.Rotation
 	end
 end
@@ -451,6 +460,11 @@ local function step(dt: number)
 			end
 			h.wasUnder = true
 			setState(h, "Under")
+			h.part:SetAttribute("Submerged", true)
+			local wake = h.part:FindFirstChild("SubmergeWake")
+			if wake and wake:IsA("ParticleEmitter") then
+				wake.Enabled = false
+			end
 			h.part.CFrame = CFrame.new(h.part.Position.X, SURFACE - 30, h.part.Position.Z)
 			continue
 		end
@@ -486,6 +500,10 @@ local function step(dt: number)
 			-- Nobody in the dark: wait out at sea, lure bobbing at the edge of the light.
 			cancelAttack(h)
 			setState(h, "Wait")
+			local wake = h.part:FindFirstChild("SubmergeWake")
+			if wake and wake:IsA("ParticleEmitter") then
+				wake.Enabled = false
+			end
 			continue
 		end
 		local here = h.part.Position
@@ -513,7 +531,9 @@ local function step(dt: number)
 				continue
 			end
 			local nextPos = Light.OffFloors(raft, Light.PushOut(raft, want, 1, circles) or want, 1.5)
-			h.part.CFrame = CFrame.lookAt(nextPos, nextPos + (dash.to - dash.from).Unit)
+			local dashDir = dash.to - dash.from
+			local lookDir = if dashDir.Magnitude > 0.05 then dashDir.Unit else h.part.CFrame.LookVector
+			h.part.CFrame = CFrame.lookAt(nextPos, nextPos + lookDir)
 			if k >= 1 then
 				h.dash = nil
 				h.circleUntil = now + H.CircleSeconds * h.pauseMult
@@ -568,7 +588,8 @@ local function step(dt: number)
 			nextPos = Vector3.new(pushed.X, nextPos.Y, pushed.Z)
 		end
 		nextPos = Light.OffFloors(raft, nextPos, 1.5)
-		local face = if dist > 0.1 then Vector3.new(goal.X, nextPos.Y, goal.Z) else nextPos + h.part.CFrame.LookVector
+		local lookTarget = Vector3.new(goal.X, nextPos.Y, goal.Z)
+		local face = if (lookTarget - nextPos).Magnitude > 0.1 then lookTarget else nextPos + h.part.CFrame.LookVector
 		h.part.CFrame = CFrame.lookAt(nextPos, face)
 	end
 end

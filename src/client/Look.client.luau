@@ -80,6 +80,15 @@ if grade == nil then
 end
 local lookGrade = grade :: ColorCorrectionEffect
 atmosphere.Offset = 0.1
+-- Sunny Bay coastal latitude (~26 deg N): angled sun arc for crisp, grounded shadows across day & golden hour.
+Lighting.GeographicLatitude = 26
+-- PBR SurfaceAppearance response floors (wet algae, rusted metal, dry weathered wood).
+local PBR_DIFFUSE_DAY, PBR_DIFFUSE_NIGHT = 0.85, 0.65
+local PBR_SPEC_DAY, PBR_SPEC_NIGHT, PBR_SPEC_DUSK_BOOST = 0.92, 0.78, 0.08
+local BOUNCE_DAY = Color3.fromRGB(36, 54, 68)
+local BOUNCE_DUSK = Color3.fromRGB(48, 36, 52)
+local BOUNCE_NIGHT = Color3.fromRGB(8, 12, 24)
+local baseShadowSoftness = 0.25
 
 -- Keys a and b around time t (wrapping at 24), and how far t is from a to b.
 local function around(t: number): (Key, Key, number)
@@ -171,16 +180,25 @@ local function apply()
 	local n = nightK(clock)
 	lastNight = n
 	local d1, d2 = duskK(clock)
-	local cloud = SKY.CloudDay:Lerp(SKY.CloudNight, n):Lerp(SKY.CloudDusk, math.max(d1, d2) * 0.8)
+	local dusk = math.max(d1, d2)
+	local cloud = SKY.CloudDay:Lerp(SKY.CloudNight, n):Lerp(SKY.CloudDusk, dusk * 0.8)
 	;(clouds :: Clouds).Color = cloud
 	if Config.LOOK_TERRAIN_WATER then
 		workspace.Terrain.WaterColor = Config.LOOK_WATER_COLOR:Lerp(SKY.NightWater, n)
 	end
-	Lighting.Ambient = a.Ambient:Lerp(b.Ambient, f)
-	Lighting.OutdoorAmbient = a.Outdoor:Lerp(b.Outdoor, f)
+	-- Keep night dark & moody for survival tension even with PBR IBL enabled (cutscene() still lifts night cutscenes).
+	local nightDim = lerp(1, 0.82, n)
+	local amb = a.Ambient:Lerp(b.Ambient, f)
+	local outAmb = a.Outdoor:Lerp(b.Outdoor, f)
+	Lighting.Ambient = Color3.new(amb.R * nightDim, amb.G * nightDim, amb.B * nightDim)
+	Lighting.OutdoorAmbient = Color3.new(outAmb.R * nightDim, outAmb.G * nightDim, outAmb.B * nightDim)
 	Lighting.Brightness = lerp(a.Bright, b.Bright, f)
 	Lighting.ColorShift_Top = a.Shift:Lerp(b.Shift, f)
-	Lighting.ExposureCompensation = lerp(a.Exposure, b.Exposure, f)
+	Lighting.ColorShift_Bottom = BOUNCE_DAY:Lerp(BOUNCE_NIGHT, n):Lerp(BOUNCE_DUSK, dusk * 0.75)
+	Lighting.ExposureCompensation = lerp(a.Exposure, b.Exposure, f) - 0.12 * n
+	Lighting.EnvironmentDiffuseScale = lerp(PBR_DIFFUSE_DAY, PBR_DIFFUSE_NIGHT, n)
+	Lighting.EnvironmentSpecularScale = math.clamp(lerp(PBR_SPEC_DAY, PBR_SPEC_NIGHT, n) + dusk * PBR_SPEC_DUSK_BOOST, 0.75, 1.0)
+	Lighting.ShadowSoftness = math.clamp(baseShadowSoftness + dusk * 0.08 + n * 0.12, 0.10, 0.45)
 	atmosphere.Color = a.Air:Lerp(b.Air, f)
 	atmosphere.Decay = a.Decay:Lerp(b.Decay, f)
 	atmosphere.Glare = lerp(a.Glare, b.Glare, f)
@@ -219,6 +237,7 @@ local function readTier()
 	tier = if level == 0 then 2 elseif level <= Config.LOOK_QUALITY_LOW then 1 elseif level >= Config.LOOK_QUALITY_HIGH then 3 else 2
 	local q = Config.LOOK_QUALITY[tier]
 	Lighting.GlobalShadows = q.Shadows
+	baseShadowSoftness = q.ShadowSoftness
 	Lighting.ShadowSoftness = q.ShadowSoftness
 	for _, tree in CollectionService:GetTagged("LeafyTree") do
 		setLeafShadows(tree)

@@ -219,20 +219,22 @@ local function build()
 		local lean = CFrame.Angles(math.rad(rng:NextNumber(-7, 7)), yaw, math.rad(rng:NextNumber(-7, 7)))
 		local h = rng:NextNumber(22, 28)
 		local assets = ReplicatedStorage:FindFirstChild("Assets")
-		local importedPalm = assets and assets:FindFirstChild("CoastalPalm")
+		local importedPalm = assets and (assets:FindFirstChild("StormCoastalPalm") or assets:FindFirstChild("CoastalPalm"))
 		if importedPalm then
 			local c = importedPalm:Clone()
-			c.Name = "CoastalPalm"
+			c.Name = importedPalm.Name
 			if c:IsA("Model") then
 				c:PivotTo(g(e, SEA - 6, n) * lean)
 				for _, d in c:GetDescendants() do
 					if d:IsA("BasePart") then
 						d.Anchored = true
+						d.CastShadow = true
 						d.CanCollide = d.Name:find("Trunk") ~= nil
 					end
 				end
 			elseif c:IsA("BasePart") then
 				c.Anchored = true
+				c.CastShadow = true
 				c.CanCollide = true
 				c.CFrame = g(e, SEA - 6 + c.Size.Y / 2, n) * lean
 			end
@@ -847,6 +849,357 @@ local function build()
 		end
 	end
 
+	-- 4. Deterministic CC0 PBR World-Dressing Scatter Pass (ReplicatedStorage.Assets)
+	local nDress = 0
+	local assetsFolder = ReplicatedStorage:FindFirstChild("Assets")
+	if assetsFolder then
+		local dressSeed = G.Seed + 907 + math.floor(town.X) * 7 + math.floor(town.Z) * 13
+		local dressRng = Random.new(dressSeed)
+
+		local terrainParams = RaycastParams.new()
+		terrainParams.FilterType = Enum.RaycastFilterType.Include
+		terrainParams.FilterDescendantsInstances = { workspace.Terrain }
+		terrainParams.IgnoreWater = true
+
+		local function raycastSolidTerrain(e: number, n: number): RaycastResult?
+			local wp = g(e, SEA + 140, n).Position
+			local hit = workspace:Raycast(wp, Vector3.new(0, -240, 0), terrainParams)
+			if hit and hit.Material ~= Enum.Material.Water then
+				return hit
+			end
+			return nil
+		end
+
+		-- Collect raft start spots (strict >= 115 stud keep-out) and coastal house footprints
+		local raftStarts: { Vector2 } = { toLocal(Vector3.new(ox, 0, oz)) }
+		for _, rModel in rafts:GetChildren() do
+			local rx, rz = rModel:GetAttribute("OriginX"), rModel:GetAttribute("OriginZ")
+			if typeof(rx) == "number" and typeof(rz) == "number" then
+				table.insert(raftStarts, toLocal(Vector3.new(rx, 0, rz)))
+			end
+		end
+		local houseFootprints: { { at: Vector2, r: number } } = {}
+		for _, h in (TOWN and TOWN.Houses) or {} do
+			local hr = math.sqrt((h.W * 0.5) ^ 2 + (h.D * 0.5) ^ 2) + 14
+			table.insert(houseFootprints, { at = Vector2.new(h.E, h.N), r = hr })
+		end
+		local placedDress: { { at: Vector2, r: number } } = {}
+
+		local function canPlaceDress(pt: Vector2, pad: number, allowPlaceMargin: boolean?): boolean
+			if pt.Magnitude > G.Radius - 40 then
+				return false
+			end
+			for _, rs in raftStarts do
+				if (pt - rs).Magnitude < 115 + pad then
+					return false
+				end
+			end
+			for _, hf in houseFootprints do
+				if (pt - hf.at).Magnitude < hf.r + pad then
+					return false
+				end
+			end
+			for _, pd in placedDress do
+				if (pt - pd.at).Magnitude < pd.r + pad then
+					return false
+				end
+			end
+			if allowPlaceMargin then
+				for _, pc in placeCentres do
+					if (pt - pc.at).Magnitude < pc.r + 6 + pad then
+						return false
+					end
+				end
+				return true
+			end
+			return clear(pt, pad)
+		end
+
+		local function placeAssetModel(template: Instance, e: number, n: number, targetBottomY: number, yaw: number, scale: number, collide: boolean, tiltCF: CFrame?): boolean
+			local c = template:Clone()
+			c.Name = template.Name
+			if scale ~= 1 then
+				if c:IsA("Model") then
+					c:ScaleTo(c:GetScale() * scale)
+				elseif c:IsA("BasePart") then
+					c.Size = c.Size * scale
+				end
+			end
+			local orient = CFrame.Angles(0, yaw, 0) * (tiltCF or CFrame.new())
+			local targetCF = g(e, targetBottomY, n) * orient
+			if c:IsA("Model") then
+				for _, d in c:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.Anchored = true
+						d.CastShadow = true
+						d.CanCollide = collide
+						d.CanTouch = false
+						d.CanQuery = collide
+					end
+				end
+				c:PivotTo(targetCF)
+				local bbCF, bbSize = c:GetBoundingBox()
+				local bottomY = bbCF.Position.Y - bbSize.Y * 0.5
+				local dy = targetBottomY - bottomY
+				if math.abs(dy) > 0.001 then
+					c:PivotTo(c:GetPivot() + Vector3.new(0, dy, 0))
+				end
+			elseif c:IsA("BasePart") then
+				c.Anchored = true
+				c.CastShadow = true
+				c.CanCollide = collide
+				c.CanTouch = false
+				c.CanQuery = collide
+				c.CFrame = targetCF
+				local bottomY = c.Position.Y - c.Size.Y * 0.5
+				c.CFrame = c.CFrame + Vector3.new(0, targetBottomY - bottomY, 0)
+			else
+				c:Destroy()
+				return false
+			end
+			c.Parent = blockAt(e, n)
+			nDress += 1
+			return true
+		end
+
+		-- Gather coastal boulevard edge anchors for road/waterline alignment
+		local roadAnchors: { { pt: Vector2, perp: Vector2, yaw: number } } = {}
+		for _, blvd in (TOWN and TOWN.Boulevards) or {} do
+			if blvd.Kind ~= "Overpass" then
+				local pts = blvd.Points :: { Vector2 }
+				local bw = blvd.Width or 30
+				for i = 1, #pts - 1 do
+					local p0, p1 = pts[i], pts[i + 1]
+					local delta = p1 - p0
+					local len = math.max(delta.Magnitude, 1)
+					local dir = delta / len
+					local perp = Vector2.new(-dir.Y, dir.X)
+					local segYaw = math.atan2(-dir.X, dir.Y)
+					for _, frac in { 0.25, 0.55, 0.85 } do
+						local basePt = p0 + delta * frac
+						for _, side in { -1, 1 } do
+							table.insert(roadAnchors, {
+								pt = basePt + perp * (side * (bw * 0.5 + 11)),
+								perp = perp * side,
+								yaw = segYaw,
+							})
+						end
+					end
+				end
+			end
+		end
+
+		-- 4a. CoastalSurvivorHut (6-8 lived-in stilt huts along outer shorelines & shallow sandbars, facing inward)
+		local hutTpl = assetsFolder:FindFirstChild("CoastalSurvivorHut")
+		if hutTpl then
+			local targetHuts = dressRng:NextInteger(6, 8)
+			local placed = 0
+			for attempt = 1, 140 do
+				if placed >= targetHuts then
+					break
+				end
+				local ang = (attempt / targetHuts) * math.pi * 2 + dressRng:NextNumber(-0.45, 0.45)
+				local dist = dressRng:NextNumber(560, math.min(1620, G.Radius - 120))
+				local pt = Vector2.new(math.cos(ang) * dist, math.sin(ang) * dist)
+				if not canPlaceDress(pt, 22, false) then
+					continue
+				end
+				local hit = raycastSolidTerrain(pt.X, pt.Y)
+				local targetY = SEA - 2.5
+				if hit and hit.Position.Y >= SEA - 12 and hit.Position.Y <= SEA + 5 then
+					targetY = math.min(hit.Position.Y - 0.5, SEA - 2.5)
+					if hit.Position.Y >= SEA + 0.2 then
+						targetY = hit.Position.Y - 0.5
+					end
+				end
+				-- Face inward toward town water/roads with slight natural jitter
+				local inward = -pt
+				local yaw = math.atan2(-inward.X, inward.Y) + math.rad(dressRng:NextNumber(-24, 24))
+				local scale = dressRng:NextNumber(0.95, 1.12)
+				if placeAssetModel(hutTpl, pt.X, pt.Y, targetY, yaw, scale, true, nil) then
+					table.insert(placedDress, { at = pt, r = 95 })
+					placed += 1
+				end
+			end
+		end
+
+		-- 4b. AnimalDriftwoodDen (6-8 dens on real above-water solid terrain hummocks/sandbars, zero floating)
+		local denTpl = assetsFolder:FindFirstChild("AnimalDriftwoodDen")
+		if denTpl then
+			local targetDens = dressRng:NextInteger(6, 8)
+			local placed = 0
+			local denCandidates: { Vector2 } = {}
+			-- Sample around place/island rims where terrain rises above SEA + 0.5
+			for _, pc in placeCentres do
+				for k = 1, 10 do
+					local a = dressRng:NextNumber(0, math.pi * 2)
+					local r = pc.r + dressRng:NextNumber(12, G.PlaceGap + 90)
+					table.insert(denCandidates, pc.at + Vector2.new(math.cos(a) * r, math.sin(a) * r))
+				end
+			end
+			-- Also sample broader coastal town blocks & outer sandbars
+			for _ = 1, 160 do
+				local a = dressRng:NextNumber(0, math.pi * 2)
+				local r = dressRng:NextNumber(220, G.Radius - 80)
+				table.insert(denCandidates, Vector2.new(math.cos(a) * r, math.sin(a) * r))
+			end
+			for _, pt in denCandidates do
+				if placed >= targetDens then
+					break
+				end
+				if not canPlaceDress(pt, 10, true) then
+					continue
+				end
+				local hit = raycastSolidTerrain(pt.X, pt.Y)
+				if not hit or hit.Position.Y < SEA + 0.5 then
+					continue
+				end
+				local yaw = dressRng:NextNumber(0, math.pi * 2)
+				local scale = dressRng:NextNumber(0.9, 1.15)
+				if placeAssetModel(denTpl, pt.X, pt.Y, hit.Position.Y - 0.15, yaw, scale, true, nil) then
+					table.insert(placedDress, { at = pt, r = 65 })
+					placed += 1
+				end
+			end
+		end
+
+		-- 4c. AlgaeRustedSeawall (10-12 rusted algae seawall clusters along coastal road edges, house yards & waterlines)
+		local seawallTpl = assetsFolder:FindFirstChild("AlgaeRustedSeawall")
+		if seawallTpl then
+			local targetWalls = dressRng:NextInteger(10, 12)
+			local placed = 0
+			local wallCandidates: { { pt: Vector2, yaw: number } } = {}
+			for _, ra in roadAnchors do
+				table.insert(wallCandidates, {
+					pt = ra.pt + ra.perp * dressRng:NextNumber(2, 12),
+					yaw = ra.yaw + math.rad(dressRng:NextNumber(-28, 28)),
+				})
+			end
+			for _, h in (TOWN and TOWN.Houses) or {} do
+				local hy = math.rad(h.Yaw or 0)
+				local side = if dressRng:NextNumber() < 0.5 then 1 else -1
+				local offset = Vector2.new(math.cos(hy) * side * (h.W * 0.5 + 18), math.sin(hy) * side * (h.W * 0.5 + 18))
+				table.insert(wallCandidates, {
+					pt = Vector2.new(h.E, h.N) + offset,
+					yaw = hy + math.rad(dressRng:NextNumber(-35, 35)),
+				})
+			end
+			-- Deterministic Fisher-Yates shuffle
+			for i = #wallCandidates, 2, -1 do
+				local j = dressRng:NextInteger(1, i)
+				wallCandidates[i], wallCandidates[j] = wallCandidates[j], wallCandidates[i]
+			end
+			for _, cand in wallCandidates do
+				if placed >= targetWalls then
+					break
+				end
+				if not canPlaceDress(cand.pt, 9, false) then
+					continue
+				end
+				local hit = raycastSolidTerrain(cand.pt.X, cand.pt.Y)
+				local targetY = SEA - 0.4
+				if hit and hit.Position.Y >= SEA - 4 and hit.Position.Y <= SEA + 4 then
+					targetY = hit.Position.Y - 0.35
+				end
+				local scale = dressRng:NextNumber(0.85, 1.25)
+				if placeAssetModel(seawallTpl, cand.pt.X, cand.pt.Y, targetY, cand.yaw, scale, true, nil) then
+					table.insert(placedDress, { at = cand.pt, r = 42 })
+					placed += 1
+				end
+			end
+		end
+
+		-- 4d. Future-ready hook: BrokenCoastalPier (4-6 broken piers along outer coastal waterlines)
+		local pierTpl = assetsFolder:FindFirstChild("BrokenCoastalPier")
+		if pierTpl then
+			local targetPiers = dressRng:NextInteger(4, 6)
+			local placed = 0
+			for _ = 1, 90 do
+				if placed >= targetPiers then
+					break
+				end
+				local ang = dressRng:NextNumber(0, math.pi * 2)
+				local dist = dressRng:NextNumber(480, math.min(1560, G.Radius - 100))
+				local pt = Vector2.new(math.cos(ang) * dist, math.sin(ang) * dist)
+				if not canPlaceDress(pt, 20, false) then
+					continue
+				end
+				local hit = raycastSolidTerrain(pt.X, pt.Y)
+				local targetY = SEA - 1.8
+				if hit and hit.Position.Y >= SEA - 10 and hit.Position.Y <= SEA + 2 then
+					targetY = math.min(hit.Position.Y - 0.4, SEA - 1.8)
+				end
+				local yaw = math.atan2(-pt.X, pt.Y) + math.rad(dressRng:NextNumber(-30, 30))
+				local scale = dressRng:NextNumber(0.9, 1.15)
+				if placeAssetModel(pierTpl, pt.X, pt.Y, targetY, yaw, scale, true, nil) then
+					table.insert(placedDress, { at = pt, r = 90 })
+					placed += 1
+				end
+			end
+		end
+
+		-- 4e. Future-ready hook: RustedMarineClutter (8-12 grounded coastal clutter clusters)
+		local clutterTpl = assetsFolder:FindFirstChild("RustedMarineClutter")
+		if clutterTpl then
+			local targetClutter = dressRng:NextInteger(8, 12)
+			local placed = 0
+			for _ = 1, 100 do
+				if placed >= targetClutter then
+					break
+				end
+				local pt: Vector2
+				if #roadAnchors > 0 and placed < 6 then
+					local ra = roadAnchors[dressRng:NextInteger(1, #roadAnchors)]
+					pt = ra.pt + ra.perp * dressRng:NextNumber(3, 18)
+				else
+					local ang = dressRng:NextNumber(0, math.pi * 2)
+					local dist = dressRng:NextNumber(260, G.Radius - 100)
+					pt = Vector2.new(math.cos(ang) * dist, math.sin(ang) * dist)
+				end
+				if not canPlaceDress(pt, 7, false) then
+					continue
+				end
+				local hit = raycastSolidTerrain(pt.X, pt.Y)
+				local targetY = if hit and hit.Position.Y >= SEA - 1.5 then hit.Position.Y - 0.15 else SEA - 0.25
+				local yaw = dressRng:NextNumber(0, math.pi * 2)
+				local scale = dressRng:NextNumber(0.85, 1.2)
+				if placeAssetModel(clutterTpl, pt.X, pt.Y, targetY, yaw, scale, false, nil) then
+					table.insert(placedDress, { at = pt, r = 34 })
+					placed += 1
+				end
+			end
+		end
+
+		-- 4f. Future-ready hook: StormCoastalPalm (extra 6-8 storm-bent palms on outer shorelines/sandbars)
+		local stormPalmTpl = assetsFolder:FindFirstChild("StormCoastalPalm")
+		if stormPalmTpl then
+			local targetPalms = dressRng:NextInteger(6, 8)
+			local placed = 0
+			for _ = 1, 120 do
+				if placed >= targetPalms then
+					break
+				end
+				local ang = dressRng:NextNumber(0, math.pi * 2)
+				local dist = dressRng:NextNumber(340, G.Radius - 90)
+				local pt = Vector2.new(math.cos(ang) * dist, math.sin(ang) * dist)
+				if not canPlaceDress(pt, 9, true) then
+					continue
+				end
+				local hit = raycastSolidTerrain(pt.X, pt.Y)
+				if not hit or hit.Position.Y < SEA - 1.5 then
+					continue
+				end
+				local yaw = dressRng:NextNumber(0, math.pi * 2)
+				local lean = CFrame.Angles(math.rad(dressRng:NextNumber(-9, 9)), 0, math.rad(dressRng:NextNumber(-9, 9)))
+				local scale = dressRng:NextNumber(0.9, 1.2)
+				if placeAssetModel(stormPalmTpl, pt.X, pt.Y, hit.Position.Y - 0.5, yaw, scale, true, lean) then
+					table.insert(placedDress, { at = pt, r = 45 })
+					placed += 1
+				end
+			end
+		end
+	end
+
 	-- Hand the blocks over a few per frame (PlaceLod picks each one up as it lands).
 	local count, parts = 0, 0
 	for _, m in blocks do
@@ -864,7 +1217,7 @@ local function build()
 	view:SetAttribute("Blocks", count)
 	CityData.Set(town, mapRects)
 	view:SetAttribute("Parts", parts)
-	print(`[CityView] {count} blocks, {parts} parts: {nRoads} road runs, {nSpans} causeway spans, {nLamps} lamps, {nSigns} signs, {nPalms} palms, {nBuildings} buildings, {nJunk} junk`)
+	print(`[CityView] {count} blocks, {parts} parts: {nRoads} road runs, {nSpans} causeway spans, {nLamps} lamps, {nSigns} signs, {nPalms} palms, {nBuildings} buildings, {nJunk} junk, {nDress} dress`)
 end
 
 -- Lamp heads glow at night (a few per frame, like RoadsView: no hitch at dusk on phones).
