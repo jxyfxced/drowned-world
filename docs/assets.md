@@ -663,3 +663,11 @@ guns2 v7 upload (a/guns2-upload, 2026-12-14), ours (Blender, art/blender/scripts
 |---|---|---|
 | Amphibious military tank | `art/blender/scripts/real/military_tank.py` → `military_tank.fbx` | Generated locally; BoatService uses a procedural fallback until the FBX is uploaded and assigned an asset ID. |
 | Alien Blaster | `art/blender/scripts/real/alien_gun.py` → `alien_gun.fbx` | Generated locally; existing uploaded guns2/v7 model remains configured until the new FBX is uploaded and assigned an asset ID. |
+
+## Flooded Florida CC0 PBR + Displace Kit Batch 3 (2026-12-16, `build_florida_props_batch3.py`)
+Visually verified in Front/Side/3-Quarter Blender 5.3 renders (`art/blender/renders/`), grounded at `minZ == 0`, direct `ShaderNodeTexImage -> Principled BSDF` PBR maps, wired for auto-binding in `CityView.client.luau` (`ReplicatedStorage.Assets`):
+| Model | Source | Tris | Status |
+|---|---|---|---|
+| `CoastalMangroveCluster` | `art/blender/exports/CoastalMangroveCluster.fbx` | 6,754 | Exported & 3-view verified; awaiting Studio MCP Permissions approval on `art/blender/exports` for Open Cloud upload |
+| `RustedHighwaySign` | `art/blender/exports/RustedHighwaySign.fbx` | 1,268 | Exported & 3-view verified; awaiting Studio MCP Permissions approval on `art/blender/exports` for Open Cloud upload |
+| `HalfSunkShrimpBoat` | `art/blender/exports/HalfSunkShrimpBoat.fbx` | 1,794 | Exported & 3-view verified; awaiting Studio MCP Permissions approval on `art/blender/exports` for Open Cloud upload |

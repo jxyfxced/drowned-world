@@ -1238,6 +1238,91 @@ local function build()
 				end
 			end
 		end
+
+		-- 4g. CoastalMangroveCluster (6-8 red mangrove clusters on shallow coastal sandbars/shoals)
+		local mangroveTpl = assetsFolder:FindFirstChild("CoastalMangroveCluster")
+		if mangroveTpl then
+			local targetMangroves = dressRng:NextInteger(6, 8)
+			local placed = 0
+			for _ = 1, 130 do
+				if placed >= targetMangroves then
+					break
+				end
+				local ang = dressRng:NextNumber(0, math.pi * 2)
+				local dist = dressRng:NextNumber(280, G.Radius - 95)
+				local pt = Vector2.new(math.cos(ang) * dist, math.sin(ang) * dist)
+				if not canPlaceDress(pt, 10, false) then
+					continue
+				end
+				local hit = raycastSolidTerrain(pt.X, pt.Y)
+				if not hit or hit.Position.Y < SEA - 3.2 or hit.Position.Y > SEA + 1.8 then
+					continue
+				end
+				local yaw = dressRng:NextNumber(0, math.pi * 2)
+				local scale = dressRng:NextNumber(0.95, 1.35)
+				if placeAssetModel(mangroveTpl, pt.X, pt.Y, hit.Position.Y - 0.6, yaw, scale, true, nil) then
+					table.insert(placedDress, { at = pt, r = 52 })
+					placed += 1
+				end
+			end
+		end
+
+		-- 4h. RustedHighwaySign (8-10 bent Evacuation Route signs along coastal road shoulders)
+		local hwSignTpl = assetsFolder:FindFirstChild("RustedHighwaySign")
+		if hwSignTpl then
+			local targetSigns = dressRng:NextInteger(8, 10)
+			local placed = 0
+			for _, ra in roadAnchors do
+				if placed >= targetSigns then
+					break
+				end
+				if dressRng:NextNumber() > 0.55 then
+					continue
+				end
+				local side = if dressRng:NextNumber() < 0.5 then 1 else -1
+				local pt = ra.pt + ra.perp * (side * dressRng:NextNumber(14, 22))
+				if not canPlaceDress(pt, 6, false) then
+					continue
+				end
+				local hit = raycastSolidTerrain(pt.X, pt.Y)
+				local targetY = if hit and hit.Position.Y >= SEA - 4 then hit.Position.Y - 0.25 else SEA - 1.5
+				local yaw = ra.yaw + math.rad(dressRng:NextNumber(-24, 24))
+				local scale = dressRng:NextNumber(0.95, 1.15)
+				if placeAssetModel(hwSignTpl, pt.X, pt.Y, targetY, yaw, scale, true, nil) then
+					table.insert(placedDress, { at = pt, r = 36 })
+					placed += 1
+				end
+			end
+		end
+
+		-- 4i. HalfSunkShrimpBoat (3-4 tilted Gulf Coast shrimp trawler wrecks along outer harbor shoals)
+		local shrimpTpl = assetsFolder:FindFirstChild("HalfSunkShrimpBoat")
+		if shrimpTpl then
+			local targetBoats = dressRng:NextInteger(3, 4)
+			local placed = 0
+			for _ = 1, 100 do
+				if placed >= targetBoats then
+					break
+				end
+				local ang = dressRng:NextNumber(0, math.pi * 2)
+				local dist = dressRng:NextNumber(460, math.min(1580, G.Radius - 110))
+				local pt = Vector2.new(math.cos(ang) * dist, math.sin(ang) * dist)
+				if not canPlaceDress(pt, 22, false) then
+					continue
+				end
+				local hit = raycastSolidTerrain(pt.X, pt.Y)
+				local targetY = SEA - 1.2
+				if hit and hit.Position.Y >= SEA - 9 and hit.Position.Y <= SEA + 1.2 then
+					targetY = math.min(hit.Position.Y - 0.4, SEA - 0.8)
+				end
+				local yaw = dressRng:NextNumber(0, math.pi * 2)
+				local scale = dressRng:NextNumber(1.15, 1.45)
+				if placeAssetModel(shrimpTpl, pt.X, pt.Y, targetY, yaw, scale, true, nil) then
+					table.insert(placedDress, { at = pt, r = 110 })
+					placed += 1
+				end
+			end
+		end
 	end
 
 	-- Hand the blocks over a few per frame (PlaceLod picks each one up as it lands).
