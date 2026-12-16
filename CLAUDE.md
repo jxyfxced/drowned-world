@@ -115,6 +115,9 @@ The AIs keep building, testing and fixing on their own. Only stop for a brother 
   - **Motion capture for every animation (brother A, 2026-12-12):** any job that needs something to move follows
     `docs/mocap-workflow.md`: find reference videos yourself (motion only, never the footage), Roblox Animation Capture
     + Rokoko Vision (a brother's sign-in only), clean in Blender, upload, wire, test.
+  - **MANDATORY Side-by-Side Reference & Animation Pipeline (permanent rule, 2026-12-16; see `art/blender/REFERENCE_WORKFLOW.md`):**
+    - **3D Models:** Before exporting or asking to upload ANY 3D model, gather real reference images first, render **front, side, and 3-quarter preview renders** from Blender, and perform a **side-by-side visual check** against the real reference images to verify proportions, silhouette, limbs/legs, grounding (`minY == 0` at feet/base), and PBR textures actually match what it is supposed to look like. Never export or request upload without passing this visual check.
+    - **Animations:** Before authoring or exporting any movement, combat, idle, or reload animation, reference **real video clips / motion references** first so limb bending, weight transfer, timing, arcs, and mechanical actions match the exact real-world movements.
   - **Use Roblox Studio's AI tools for art (brother A, 2026-12-09), both AIs:** for creatures, bosses and any prop
     that looks blocky as plain parts, use the Studio MCP generators: `generate_mesh` (textured mesh from a prompt; set
     `maxTriangles`, raised 2026-12-09 because brother A found the look too low-poly: bosses 12000–20000, creatures and helpers 6000–10000, big set-piece meshes (statues, slides, ships) 6000–10000, props 2000–5000; phones stay fine because a place reuses its meshes and keeps parts low), `generate_texture` (re-texture a mesh),

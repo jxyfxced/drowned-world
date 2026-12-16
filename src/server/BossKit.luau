@@ -95,4 +95,29 @@ function BossKit.Speed(stage: number): number
 	return L.PhaseSpeed[stage] or L.PhaseSpeed[#L.PhaseSpeed] or 1
 end
 
+-- Exact vertical distance from a scaled model's pivot down to its world bounding-box bottom.
+function BossKit.GroundOffset(model: Model): number
+	local cf, size = model:GetBoundingBox()
+	local pivotY = model:GetPivot().Position.Y
+	return pivotY - (cf.Position.Y - size.Y * 0.5)
+end
+
+-- Raycasts downward against walkable floor instances to find the exact top surface Y, clamped >= fallbackY.
+function BossKit.FloorY(pos: Vector3, floors: { Instance }, fallbackY: number, castUp: number?, castDown: number?): number
+	if #floors == 0 then
+		return fallbackY
+	end
+	local up = castUp or 12
+	local down = castDown or 24
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = floors
+	local origin = Vector3.new(pos.X, fallbackY + up, pos.Z)
+	local hit = workspace:Raycast(origin, Vector3.new(0, -(up + down), 0), params)
+	if hit then
+		return math.max(fallbackY, hit.Position.Y)
+	end
+	return fallbackY
+end
+
 return BossKit

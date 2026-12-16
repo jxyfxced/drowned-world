@@ -70,96 +70,109 @@ end
 local SHAPES: { [string]: (Model, number) -> () } = {
 	Gulp = function(m, s)
 		local hide, belly = C3(56, 60, 52), C3(196, 186, 160)
-		piece(m, "Torso", V(8, 4, 15) * s, CFrame.new(0, 3 * s, 0), hide, Enum.Material.Slate)
-		piece(m, "Belly", V(7, 1, 13) * s, CFrame.new(0, 1.3 * s, 0), belly, Enum.Material.SmoothPlastic)
-		piece(m, "Head", V(5, 2.6, 5) * s, CFrame.new(0, 3.2 * s, -9.5 * s), hide, Enum.Material.Slate)
-		piece(m, "Snout", V(4, 1.6, 6) * s, CFrame.new(0, 2.6 * s, -14.5 * s), hide, Enum.Material.Slate)
-		piece(m, "Jaw", V(3.8, 0.9, 6) * s, CFrame.new(0, 1.5 * s, -14 * s), belly, Enum.Material.SmoothPlastic)
+		piece(m, "Torso", V(8, 4, 15) * s, CFrame.new(0, 4.0 * s, 0), hide, Enum.Material.Slate)
+		piece(m, "Belly", V(7, 1.1, 13) * s, CFrame.new(0, 2.2 * s, 0), belly, Enum.Material.SmoothPlastic)
+		piece(m, "Head", V(5, 2.6, 5) * s, CFrame.new(0, 4.2 * s, -9.5 * s), hide, Enum.Material.Slate)
+		piece(m, "Snout", V(4, 1.6, 6) * s, CFrame.new(0, 3.6 * s, -14.5 * s), hide, Enum.Material.Slate)
+		piece(m, "Jaw", V(3.8, 0.9, 6) * s, CFrame.new(0, 2.5 * s, -14 * s), belly, Enum.Material.SmoothPlastic)
 		for i = 1, 4 do
-			piece(m, "Tail", V((5 - i) * 1.4, (4 - i * 0.6), 4.5) * s, CFrame.new(0, (2.8 - i * 0.35) * s, (7 + i * 4.2) * s), hide, Enum.Material.Slate)
+			piece(m, "Tail", V((5 - i) * 1.4, (4 - i * 0.6), 4.5) * s, CFrame.new(0, (3.8 - i * 0.35) * s, (7 + i * 4.2) * s), hide, Enum.Material.Slate)
 		end
 		for _, x in { -1, 1 } do
-			piece(m, "Eye", V(0.9, 0.9, 0.9) * s, CFrame.new(x * 1.4 * s, 4.6 * s, -10.5 * s), C3(230, 210, 60), Enum.Material.Neon, Enum.PartType.Ball)
+			piece(m, "Eye", V(0.9, 0.9, 0.9) * s, CFrame.new(x * 1.4 * s, 5.6 * s, -10.5 * s), C3(230, 210, 60), Enum.Material.Neon, Enum.PartType.Ball)
 			for _, z in { -5, 5 } do
-				piece(m, "Leg", V(1.6, 2.4, 2) * s, CFrame.new(x * 4.4 * s, 1.2 * s, z * s), hide, Enum.Material.Slate)
+				piece(m, "Leg", V(2.0, 3.2, 2.4) * s, CFrame.new(x * 4.6 * s, 1.6 * s, z * s), hide, Enum.Material.Slate)
+				piece(m, "Foot", V(2.4, 0.6, 2.8) * s, CFrame.new(x * 4.8 * s, 0.3 * s, (z - 0.4) * s), hide, Enum.Material.Slate)
 			end
 		end
 		for i = -3, 3 do -- the keeled back plates
-			piece(m, "Plate", V(1, 0.8, 1.6) * s, CFrame.new((i % 2) * 1.5 * s - 0.75 * s, 5.3 * s, i * 2 * s), C3(80, 84, 74), Enum.Material.Slate)
+			piece(m, "Plate", V(1, 0.8, 1.6) * s, CFrame.new((i % 2) * 1.5 * s - 0.75 * s, 6.3 * s, i * 2 * s), C3(80, 84, 74), Enum.Material.Slate)
 		end
 	end,
 	Pelly = function(m, s)
 		local brown, white = C3(120, 96, 74), C3(240, 236, 220)
-		piece(m, "Body", V(9, 8, 12) * s, CFrame.new(0, 7 * s, 0), brown, Enum.Material.Fabric, Enum.PartType.Ball)
-		piece(m, "Neck", V(2.4, 6, 2.4) * s, CFrame.new(0, 12 * s, -4 * s) * CFrame.Angles(math.rad(-20), 0, 0), white, Enum.Material.Fabric)
-		piece(m, "Head", V(3.4, 3, 4) * s, CFrame.new(0, 15.2 * s, -5.6 * s), white, Enum.Material.Fabric, Enum.PartType.Ball)
-		piece(m, "Beak", V(1.4, 1, 9) * s, CFrame.new(0, 14.8 * s, -10.5 * s), C3(230, 170, 80))
-		piece(m, "Pouch", V(1.6, 2.4, 7) * s, CFrame.new(0, 13.2 * s, -9.5 * s), C3(210, 140, 110))
+		piece(m, "Body", V(9, 8, 12) * s, CFrame.new(0, 7.6 * s, 0), brown, Enum.Material.Fabric, Enum.PartType.Ball)
+		piece(m, "Neck", V(2.4, 6, 2.4) * s, CFrame.new(0, 12.6 * s, -4 * s) * CFrame.Angles(math.rad(-20), 0, 0), white, Enum.Material.Fabric)
+		piece(m, "Head", V(3.4, 3, 4) * s, CFrame.new(0, 15.8 * s, -5.6 * s), white, Enum.Material.Fabric, Enum.PartType.Ball)
+		piece(m, "Beak", V(1.4, 1, 9) * s, CFrame.new(0, 15.4 * s, -10.5 * s), C3(230, 170, 80))
+		piece(m, "Pouch", V(1.6, 2.4, 7) * s, CFrame.new(0, 13.8 * s, -9.5 * s), C3(210, 140, 110))
 		for _, x in { -1, 1 } do
-			piece(m, "Wing", V(12, 0.8, 7) * s, CFrame.new(x * 9 * s, 9 * s, 1 * s) * CFrame.Angles(0, 0, x * math.rad(-12)), brown, Enum.Material.Fabric)
-			piece(m, "Leg", V(0.8, 4, 0.8) * s, CFrame.new(x * 2 * s, 2 * s, 0), C3(60, 60, 60))
-			piece(m, "Eye", V(0.6, 0.6, 0.6) * s, CFrame.new(x * 1.5 * s, 15.8 * s, -6.6 * s), C3(250, 230, 120), Enum.Material.Neon, Enum.PartType.Ball)
+			piece(m, "Wing", V(12, 0.8, 7) * s, CFrame.new(x * 9 * s, 9.6 * s, 1 * s) * CFrame.Angles(0, 0, x * math.rad(-12)), brown, Enum.Material.Fabric)
+			piece(m, "Leg", V(1.1, 4.6, 1.1) * s, CFrame.new(x * 2.1 * s, 2.3 * s, 0), C3(60, 60, 60))
+			piece(m, "Foot", V(2.2, 0.4, 2.8) * s, CFrame.new(x * 2.1 * s, 0.2 * s, -0.7 * s), C3(74, 70, 66))
+			piece(m, "Eye", V(0.6, 0.6, 0.6) * s, CFrame.new(x * 1.5 * s, 16.4 * s, -6.6 * s), C3(250, 230, 120), Enum.Material.Neon, Enum.PartType.Ball)
 		end
 	end,
 	PuttPutt = function(m, s)
 		local shell, skin = C3(84, 80, 58), C3(90, 96, 70)
-		piece(m, "Shell", V(16, 8, 18) * s, CFrame.new(0, 5 * s, 0), shell, Enum.Material.Slate, Enum.PartType.Ball)
-		piece(m, "Head", V(5, 4, 6) * s, CFrame.new(0, 3 * s, -10.5 * s), skin, Enum.Material.Slate)
-		piece(m, "Beak", V(3, 1.4, 2) * s, CFrame.new(0, 2.6 * s, -13.8 * s), C3(60, 56, 44))
-		piece(m, "Tongue", V(0.8, 0.5, 1.6) * s, CFrame.new(0, 2 * s, -13.6 * s), C3(250, 120, 150), Enum.Material.Neon)
-		piece(m, "Mill", V(5, 9, 5) * s, CFrame.new(0, 12 * s, 0), C3(200, 60, 50), Enum.Material.WoodPlanks)
-		piece(m, "MillRoof", V(6, 3, 6) * s, CFrame.new(0, 17.5 * s, 0), C3(90, 60, 40), Enum.Material.WoodPlanks)
+		piece(m, "Shell", V(16, 8, 18) * s, CFrame.new(0, 6.8 * s, 0), shell, Enum.Material.Slate, Enum.PartType.Ball)
+		piece(m, "Head", V(5, 4, 6) * s, CFrame.new(0, 4.8 * s, -10.5 * s), skin, Enum.Material.Slate)
+		piece(m, "Beak", V(3, 1.4, 2) * s, CFrame.new(0, 4.4 * s, -13.8 * s), C3(60, 56, 44))
+		piece(m, "Tongue", V(0.8, 0.5, 1.6) * s, CFrame.new(0, 3.8 * s, -13.6 * s), C3(250, 120, 150), Enum.Material.Neon)
+		piece(m, "Mill", V(5, 9, 5) * s, CFrame.new(0, 13.8 * s, 0), C3(200, 60, 50), Enum.Material.WoodPlanks)
+		piece(m, "MillRoof", V(6, 3, 6) * s, CFrame.new(0, 19.3 * s, 0), C3(90, 60, 40), Enum.Material.WoodPlanks)
 		for i = 0, 3 do
-			local p = piece(m, "Sail", V(1.4, 9, 0.3) * s, CFrame.new(0, 14 * s, -2.8 * s) * CFrame.Angles(0, 0, i * math.pi / 2) * CFrame.new(0, 4.5 * s, 0), C3(245, 240, 225), Enum.Material.Wood)
+			local p = piece(m, "Sail", V(1.4, 9, 0.3) * s, CFrame.new(0, 15.8 * s, -2.8 * s) * CFrame.Angles(0, 0, i * math.pi / 2) * CFrame.new(0, 4.5 * s, 0), C3(245, 240, 225), Enum.Material.Wood)
 			p:SetAttribute("Sail", i)
 		end
 		for _, x in { -1, 1 } do
-			for _, z in { -5, 5 } do
-				piece(m, "Leg", V(2.4, 2.4, 2.4) * s, CFrame.new(x * 6.5 * s, 1.2 * s, z * s), skin, Enum.Material.Slate)
+			for _, z in { -5.2, 5.2 } do
+				piece(m, "Leg", V(3.0, 4.2, 3.2) * s, CFrame.new(x * 6.5 * s, 2.1 * s, z * s), skin, Enum.Material.Slate)
+				piece(m, "Foot", V(3.4, 0.7, 3.8) * s, CFrame.new(x * 6.6 * s, 0.35 * s, (z - 0.3) * s), C3(74, 78, 58), Enum.Material.Slate)
 			end
-			piece(m, "Eye", V(0.7, 0.7, 0.7) * s, CFrame.new(x * 1.8 * s, 4.4 * s, -12.5 * s), C3(240, 200, 60), Enum.Material.Neon, Enum.PartType.Ball)
+			piece(m, "Eye", V(0.7, 0.7, 0.7) * s, CFrame.new(x * 1.8 * s, 6.2 * s, -12.5 * s), C3(240, 200, 60), Enum.Material.Neon, Enum.PartType.Ball)
 		end
 	end,
 	BigRed = function(m, s)
 		local red = C3(200, 56, 48)
-		piece(m, "Head", V(9, 10, 9) * s, CFrame.new(0, 9 * s, 2 * s), red, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		piece(m, "Head", V(9, 10, 9) * s, CFrame.new(0, 9.5 * s, 2 * s), red, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 		for i = 0, 7 do
 			local a = i / 8 * 2 * math.pi
 			for k = 0, 3 do
-				piece(m, "Arm", V(1.8 - k * 0.35, 1.8 - k * 0.35, 3.2) * s, CFrame.new(0, (3.2 - k * 0.6) * s, 2 * s) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -(4 + k * 3) * s), red, Enum.Material.SmoothPlastic)
+				local h = (1.8 - k * 0.32) * s
+				local y = math.max(h * 0.5, (4.2 - k * 1.2) * s)
+				piece(m, "Arm", V(1.8 - k * 0.32, 1.8 - k * 0.32, 3.4) * s, CFrame.new(0, y, 2 * s) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -(4 + k * 3) * s), red, Enum.Material.SmoothPlastic)
 			end
 		end
 		for _, x in { -1, 1 } do
-			piece(m, "Eye", V(2, 2, 1) * s, CFrame.new(x * 2.6 * s, 8 * s, -2 * s), C3(250, 220, 90), Enum.Material.Neon, Enum.PartType.Ball)
+			piece(m, "Eye", V(2, 2, 1) * s, CFrame.new(x * 2.6 * s, 8.5 * s, -2 * s), C3(250, 220, 90), Enum.Material.Neon, Enum.PartType.Ball)
 		end
 	end,
 	Cartzilla = function(m, s)
+		-- 4 sturdy cart-frame legs + caster wheels supporting the cart heap cleanly above the deck
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				piece(m, "Leg", V(1.8, 3.4, 2.0) * s, CFrame.new(x * 4.2 * s, 1.7 * s, z * 4.2 * s), C3(150, 154, 162), Enum.Material.Metal)
+				piece(m, "Wheel", V(1.2, 1.2, 1.2) * s, CFrame.new(x * 4.2 * s, 0.6 * s, z * 4.2 * s), C3(46, 48, 52), Enum.Material.Metal, Enum.PartType.Ball)
+			end
+		end
 		for i = 1, 11 do
 			local a = i * 2.4
 			local r = (i % 4) * 2.2 * s
-			piece(m, "Cart", V(3.4, 2.6, 5) * s, CFrame.new(math.cos(a) * r, (1.4 + math.floor(i / 3) * 2.4) * s, math.sin(a) * r) * CFrame.Angles(0.3 * (i % 3), a, 0.2 * (i % 2)), C3(190, 190, 196), Enum.Material.DiamondPlate)
+			piece(m, "Cart", V(3.4, 2.6, 5) * s, CFrame.new(math.cos(a) * r, (4.0 + math.floor(i / 3) * 2.3) * s, math.sin(a) * r) * CFrame.Angles(0.25 * (i % 3), a, 0.15 * (i % 2)), C3(190, 190, 196), Enum.Material.DiamondPlate)
 		end
-		piece(m, "Mouth", V(7, 3, 0.4) * s, CFrame.new(0, 5 * s, -5.5 * s), C3(220, 40, 40))
-		piece(m, "Core", V(3.4, 3.4, 3.4) * s, CFrame.new(0, 5 * s, 0), HOLLOW, Enum.Material.Neon, Enum.PartType.Ball)
+		piece(m, "Mouth", V(7, 3, 0.4) * s, CFrame.new(0, 6.8 * s, -5.5 * s), C3(220, 40, 40))
+		piece(m, "Core", V(3.4, 3.4, 3.4) * s, CFrame.new(0, 6.8 * s, 0), HOLLOW, Enum.Material.Neon, Enum.PartType.Ball)
 	end,
 	Keeper = function(m, s)
 		local coat, skin = C3(52, 70, 90), C3(120, 150, 130)
 		for _, x in { -1, 1 } do
-			piece(m, "Leg", V(1.2, 5, 1.2) * s, CFrame.new(x * 0.9 * s, 2.5 * s, 0), C3(40, 40, 46))
-			piece(m, "Arm", V(1, 6, 1) * s, CFrame.new(x * 2.6 * s, 7.6 * s, 0) * CFrame.Angles(0, 0, x * 0.15), coat, Enum.Material.Fabric)
-			piece(m, "Eye", V(0.6, 0.6, 0.3) * s, CFrame.new(x * 0.5 * s, 11.6 * s, -1.05 * s), C3(220, 170, 255), Enum.Material.Neon, Enum.PartType.Ball)
+			piece(m, "Leg", V(1.3, 5.2, 1.3) * s, CFrame.new(x * 0.95 * s, 2.6 * s, 0), C3(40, 40, 46))
+			piece(m, "Boot", V(1.6, 0.9, 2.3) * s, CFrame.new(x * 0.95 * s, 0.45 * s, -0.35 * s), C3(28, 30, 34), Enum.Material.Leather)
+			piece(m, "Arm", V(1, 6, 1) * s, CFrame.new(x * 2.6 * s, 7.8 * s, 0) * CFrame.Angles(0, 0, x * 0.15), coat, Enum.Material.Fabric)
+			piece(m, "Eye", V(0.6, 0.6, 0.3) * s, CFrame.new(x * 0.5 * s, 11.8 * s, -1.05 * s), C3(220, 170, 255), Enum.Material.Neon, Enum.PartType.Ball)
 		end
-		piece(m, "Coat", V(4, 6, 2.4) * s, CFrame.new(0, 7.8 * s, 0), coat, Enum.Material.Fabric)
-		piece(m, "Head", V(2, 2.4, 2) * s, CFrame.new(0, 11.6 * s, 0), skin, Enum.Material.SmoothPlastic)
-		piece(m, "Cap", V(2.4, 0.7, 2.4) * s, CFrame.new(0, 13 * s, 0), C3(30, 34, 50), Enum.Material.Fabric)
-		piece(m, "Lantern", V(1.2, 1.6, 1.2) * s, CFrame.new(2.8 * s, 4.2 * s, -0.4 * s), HOLLOW, Enum.Material.Neon)
+		piece(m, "Coat", V(4, 6, 2.4) * s, CFrame.new(0, 8.0 * s, 0), coat, Enum.Material.Fabric)
+		piece(m, "Head", V(2, 2.4, 2) * s, CFrame.new(0, 11.8 * s, 0), skin, Enum.Material.SmoothPlastic)
+		piece(m, "Cap", V(2.4, 0.7, 2.4) * s, CFrame.new(0, 13.2 * s, 0), C3(30, 34, 50), Enum.Material.Fabric)
+		piece(m, "Lantern", V(1.2, 1.6, 1.2) * s, CFrame.new(2.8 * s, 4.4 * s, -0.4 * s), HOLLOW, Enum.Material.Neon)
 		for i = 1, 5 do
-			piece(m, "Barnacle", V(0.5, 0.5, 0.5) * s, CFrame.new((i - 3) * 0.7 * s, (6 + (i % 3)) * s, -1.25 * s), C3(200, 196, 180), Enum.Material.Slate, Enum.PartType.Ball)
+			piece(m, "Barnacle", V(0.5, 0.5, 0.5) * s, CFrame.new((i - 3) * 0.7 * s, (6.2 + (i % 3)) * s, -1.25 * s), C3(200, 196, 180), Enum.Material.Slate, Enum.PartType.Ball)
 		end
 	end,
 }
 
--- Builds the stand-in at scale s into a Model; returns it and each part's rest offset from the feet.
+-- Builds the stand-in at scale s into a Model; returns it and each part's rest offset normalized so minY == 0.
 local function standIn(id: string, s: number): (Model, { [BasePart]: CFrame })
 	local m = Instance.new("Model")
 	m.Name = id .. "Look"
@@ -167,9 +180,16 @@ local function standIn(id: string, s: number): (Model, { [BasePart]: CFrame })
 	if fn then
 		fn(m, s)
 	end
+	local minY = 0
+	if #m:GetChildren() > 0 then
+		local bbCF, bbSize = m:GetBoundingBox()
+		minY = bbCF.Position.Y - bbSize.Y * 0.5
+	end
+	local lift = Vector3.new(0, -minY, 0)
 	local rest = {}
 	for _, p in m:GetChildren() do
 		if p:IsA("BasePart") then
+			p.CFrame += lift
 			rest[p] = p.CFrame
 		end
 	end
@@ -287,7 +307,19 @@ end
 
 -- Looks in the game ---------------------------------------------------------------------------------------------------
 
-type Look = { model: Model, rest: { [BasePart]: CFrame }, weakGlow: BasePart?, id: string, skin: any?, skinTry: number }
+type Look = {
+	model: Model,
+	anchor: Part,
+	rest: { [BasePart]: CFrame },
+	weakGlow: BasePart?,
+	id: string,
+	scale: number,
+	skin: any?,
+	skinBottomOffset: number,
+	skinTry: number,
+	lastPos: Vector3?,
+	speed: number,
+}
 local looks: { [Model]: Look } = {}
 local lookFolder = Instance.new("Folder")
 lookFolder.Name = "UpdateBossLooks"
@@ -312,10 +344,26 @@ local function track(m: Instance)
 	if id == "" or not U.Bosses[id] then
 		return
 	end
-	local model, rest = standIn(id, 1)
+	local scaleAttr = m:GetAttribute("BossScale")
+	local scale = if typeof(scaleAttr) == "number" and scaleAttr > 0 then scaleAttr else UpdateBosses.BOSS_SCALE
+	local model, rest = standIn(id, scale)
+	local anchor = piece(model, "SkinAnchor", V(1, 1, 1), CFrame.new(), C3(255, 255, 255))
+	anchor.Transparency = 1
 	local glow = piece(model, "WeakGlow", V(1, 1, 1), CFrame.new(), C3(255, 190, 120), Enum.Material.Neon, Enum.PartType.Ball)
 	glow.Transparency = 1
-	looks[m] = { model = model, rest = rest, weakGlow = glow, id = id, skin = nil, skinTry = 0 }
+	looks[m] = {
+		model = model,
+		anchor = anchor,
+		rest = rest,
+		weakGlow = glow,
+		id = id,
+		scale = scale,
+		skin = nil,
+		skinBottomOffset = 0,
+		skinTry = 0,
+		lastPos = nil,
+		speed = 0,
+	}
 end
 
 local function trySkin(look: Look, m: Model, now: number)
@@ -326,13 +374,22 @@ local function trySkin(look: Look, m: Model, now: number)
 	look.skinTry = now + 2
 	local models = ReplicatedStorage:FindFirstChild("BlenderModels")
 	local t = models and models:FindFirstChild(key)
-	local body = m:FindFirstChild("Body")
-	if not (t and t:IsA("Model") and body and body:IsA("BasePart")) then
+	if not (t and t:IsA("Model")) then
 		return
 	end
 	local _, size = t:GetBoundingBox()
-	local ok, skin = pcall(BlenderSkin.Attach, key, body, body.CFrame, body.CFrame, size, nil)
-	if ok and skin then
+	if size.X <= 0 or size.Y <= 0 or size.Z <= 0 then
+		return
+	end
+	-- Weld the scaled Blender skin onto our client-only anchored SkinAnchor (never onto the server Body part),
+	-- then measure the exact scaled bounding-box bottom offset so feet rest cleanly ON TOP of the lair floor.
+	local cf = look.anchor.CFrame
+	local ok, skin = pcall(BlenderSkin.Attach, key, look.anchor, cf, cf, size * look.scale, nil)
+	if ok and skin and skin.model then
+		skin.model.Parent = look.model
+		local bbCF, bbSize = skin.model:GetBoundingBox()
+		local pivotY = look.anchor.CFrame.Position.Y
+		look.skinBottomOffset = pivotY - (bbCF.Position.Y - bbSize.Y * 0.5)
 		look.skin = skin
 		for p in look.rest do
 			p.Transparency = 1
@@ -377,7 +434,8 @@ ink.Parent = player:WaitForChild("PlayerGui")
 
 local parts: { BasePart } = {}
 local cfs: { CFrame } = {}
-RunService.RenderStepped:Connect(function()
+local driveParams: { speed: number, attackAt: number?, hitAt: number? } = { speed = 0 }
+RunService.RenderStepped:Connect(function(dt: number)
 	local cam = workspace.CurrentCamera
 	if not cam then
 		return
@@ -389,9 +447,6 @@ RunService.RenderStepped:Connect(function()
 	for m, look in looks do
 		if not m.Parent then
 			look.model:Destroy()
-			if look.skin then
-				look.skin.model:Destroy()
-			end
 			looks[m] = nil
 			continue
 		end
@@ -403,28 +458,48 @@ RunService.RenderStepped:Connect(function()
 			continue
 		end
 		trySkin(look, m, now)
+		local floorAttr = m:GetAttribute("FloorTopY")
+		local floorTopY = if typeof(floorAttr) == "number" then floorAttr else (home.Position.Y - UpdateBosses.GROUND_CLEARANCE)
+		local baseY = math.max(home.Position.Y, floorTopY + UpdateBosses.GROUND_CLEARANCE)
+		local groundedHome = CFrame.new(home.Position.X, baseY, home.Position.Z) * home.Rotation
+		-- Track horizontal movement speed for BoneRig / walk animation
+		local curPos = groundedHome.Position
+		if look.lastPos then
+			local dv = Vector3.new(curPos.X - (look.lastPos :: Vector3).X, 0, curPos.Z - (look.lastPos :: Vector3).Z)
+			local spd = dv.Magnitude / math.max(dt, 1 / 240)
+			if spd > 200 then
+				spd = 0
+			end
+			look.speed += (spd - look.speed) * math.min(1, dt * 6)
+		end
+		look.lastPos = curPos
+
 		local move = str(m, "Move")
 		local state = str(m, "State")
 		local t = serverNow - ((m:GetAttribute("MoveAt") :: number?) or 0)
-		local at = home
-		if string.sub(move, -4) == "Tell" then -- the tell: rears up and shivers
-			at = home * CFrame.new(0, 0.6, 0) * CFrame.Angles(math.rad(-6), math.sin(now * 30) * 0.02, 0)
+		local at = groundedHome
+		local extraLift = 0
+		if string.sub(move, -4) == "Tell" then -- the tell: rears up and shivers (never dips below floor)
+			extraLift = 0.6
+			at = groundedHome * CFrame.new(0, extraLift, 0) * CFrame.Angles(math.rad(-6), math.sin(now * 30) * 0.02, 0)
 		elseif move == "Weak" then
-			at = home * CFrame.new(0, -0.6, 0) * CFrame.Angles(math.rad(5), 0, math.rad(8))
+			extraLift = 0.25
+			at = groundedHome * CFrame.new(0, extraLift, 0) * CFrame.Angles(math.rad(4), 0, math.rad(6))
 		elseif move == "Death" or state == "Won" then
 			if look.id == "Keeper" then
-				at = home -- shrinks back into Walt below
+				at = groundedHome -- shrinks back into Walt below
 			else
-				at = home * CFrame.new(0, -1.2, 0) * CFrame.Angles(0, 0, math.rad(12))
+				extraLift = 0.35
+				at = groundedHome * CFrame.new(0, extraLift, 0) * CFrame.Angles(0, 0, math.rad(10))
 			end
 		elseif move == "Roar" then
-			at = home * CFrame.Angles(math.rad(-8) * math.abs(math.sin(now * 3)), 0, 0)
+			at = groundedHome * CFrame.Angles(math.rad(-8) * math.abs(math.sin(now * 3)), 0, 0)
 		end
 		local spin = (move == "SailSpin" and t) or 0
 		local keeperSmall = look.id == "Keeper" and (move == "Death" or state == "Won")
 		pose(look.rest, at, parts, cfs, function(p: BasePart, cf: CFrame): CFrame
 			if spin > 0 and p:GetAttribute("Sail") ~= nil then
-				local hub = at * CFrame.new(0, 14, -2.8)
+				local hub = at * CFrame.new(0, 15.8 * look.scale, -2.8 * look.scale)
 				return hub * CFrame.Angles(0, 0, spin * 9) * hub:ToObjectSpace(cf)
 			end
 			if keeperSmall then
@@ -453,11 +528,15 @@ RunService.RenderStepped:Connect(function()
 			table.insert(cfs, weak.CFrame)
 		end
 		if look.skin and look.skin.model then
-			local body = m:FindFirstChild("Body")
-			if body and body:IsA("BasePart") then
-				look.skin.model:PivotTo(at)
-				look.skin.model.Parent = lookFolder
-			end
+			local anchorCF = UpdateBosses.GroundedCFrame(at, floorTopY, look.skinBottomOffset, UpdateBosses.GROUND_CLEARANCE + extraLift)
+			look.anchor.CFrame = anchorCF
+			local boneState = if move == "Death" or state == "Won" then "Beaten"
+				elseif string.sub(move, -4) == "Tell" or move == "Roar" then "Tell"
+				elseif move ~= "" and move ~= "Idle" and move ~= "Weak" then "Attack"
+				elseif look.speed > 0.8 then "Walk"
+				else "Idle"
+			driveParams.speed = look.speed
+			BlenderSkin.Drive(look.skin, boneState, now, driveParams, anchorCF)
 		end
 	end
 	if #parts > 0 then

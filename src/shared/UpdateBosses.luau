@@ -7,6 +7,9 @@ local Config = require(script.Parent.Config)
 
 local UpdateBosses = {}
 
+UpdateBosses.BOSS_SCALE = 1.35
+UpdateBosses.GROUND_CLEARANCE = 0.25
+
 function UpdateBosses.On(): boolean
 	local cfg = (Config :: any).UPDATE_BOSSES
 	if not cfg then
@@ -16,6 +19,19 @@ function UpdateBosses.On(): boolean
 		return true
 	end
 	return RunService:IsStudio() and workspace:GetAttribute(cfg.TestAttribute or "UpdateBosses") == true
+end
+
+-- Exact vertical distance from a scaled model's pivot down to the bottom of its world bounding box.
+function UpdateBosses.BottomOffset(model: Model): number
+	local cf, size = model:GetBoundingBox()
+	local pivotY = model:GetPivot().Position.Y
+	return pivotY - (cf.Position.Y - size.Y * 0.5)
+end
+
+-- Returns a CFrame with the same XZ and rotation as baseCF, lifted so the model's feet rest cleanly on floorTopY.
+function UpdateBosses.GroundedCFrame(baseCF: CFrame, floorTopY: number, bottomOffset: number, clearance: number?): CFrame
+	local y = floorTopY + bottomOffset + (clearance or UpdateBosses.GROUND_CLEARANCE)
+	return CFrame.new(baseCF.Position.X, y, baseCF.Position.Z) * baseCF.Rotation
 end
 
 return UpdateBosses

@@ -44,6 +44,7 @@ local CutsceneService = require(Services:WaitForChild("CutsceneService")) :: any
 local HitMarkerService = require(Services:WaitForChild("HitMarkerService")) :: any
 local GearService = require(Services:WaitForChild("GearService")) :: any
 local ShotNow = require((Services.Parent :: Instance):WaitForChild("ShotNow"))
+local BossKit = require((Services.Parent :: Instance):WaitForChild("BossKit"))
 
 local UpdateBossService = {}
 
@@ -51,6 +52,19 @@ local U = (Config :: any).UPDATE_BOSSES
 local SURFACE = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
 local STEP = 0.05
 local RED = Color3.fromRGB(255, 40, 30)
+local BOSS_SCALE = UpdateBosses.BOSS_SCALE
+local GROUND_CLEARANCE = UpdateBosses.GROUND_CLEARANCE
+
+local FLOOR_PART_NAMES: { [string]: boolean } = {
+	Deck = true,
+	Green = true,
+	Pool = true,
+	PoolCoping = true,
+	Crater = true,
+	Nest = true,
+	Line = true,
+	SlimeScar = true,
+}
 
 type Boss = {
 	id: string,
@@ -63,6 +77,13 @@ type Boss = {
 	centre: CFrame, -- lair centre on its top surface, -Z = toward the raft
 	half: Vector2,
 	top: number,
+	scale: number,
+	bodyOffset: Vector3,
+	weakOffset: Vector3,
+	bottomOffset: number,
+	footprintRadius: number,
+	floors: { Instance },
+	obstacles: { BasePart },
 	home: CFrame,
 	pos: Vector3,
 	yaw: number,
@@ -123,15 +144,34 @@ local function fighters(b: Boss): { Player }
 	return near(b, b.c.LeashRange or U.LeashRange)
 end
 
+local function floorTopAt(b: Boss, worldPos: Vector3): number
+	return BossKit.FloorY(worldPos, b.floors, b.top, 12, 24)
+end
+
 local function homeCF(b: Boss): CFrame
-	return CFrame.new(b.pos) * CFrame.Angles(0, b.yaw, 0)
+	local floorY = floorTopAt(b, b.pos)
+	b.pos = Vector3.new(b.pos.X, floorY, b.pos.Z)
+	return CFrame.new(b.pos.X, floorY + GROUND_CLEARANCE, b.pos.Z) * CFrame.Angles(0, b.yaw, 0)
 end
 
 local function place(b: Boss)
-	local cf = homeCF(b)
-	b.body.CFrame = cf * CFrame.new(b.c.BodyOffset)
-	b.weak.CFrame = cf * CFrame.new(b.c.WeakOffset)
-	b.model:SetAttribute("Home", cf)
+	local floorY = floorTopAt(b, b.pos)
+	b.pos = Vector3.new(b.pos.X, floorY, b.pos.Z)
+	local footCF = CFrame.new(b.pos.X, floorY + GROUND_CLEARANCE, b.pos.Z) * CFrame.Angles(0, b.yaw, 0)
+	b.body.CFrame = footCF * CFrame.new(b.bodyOffset)
+	b.weak.CFrame = footCF * CFrame.new(b.weakOffset)
+	-- Guarantee scaled bounding-box bottom stays cleanly at or above floorTopY + GROUND_CLEARANCE
+	local bbCF, bbSize = b.model:GetBoundingBox()
+	local minY = bbCF.Position.Y - bbSize.Y * 0.5
+	local targetMinY = floorY + GROUND_CLEARANCE
+	if minY < targetMinY then
+		local lift = Vector3.new(0, targetMinY - minY, 0)
+		b.body.CFrame += lift
+		b.weak.CFrame += lift
+	end
+	b.model:SetAttribute("Home", footCF)
+	b.model:SetAttribute("FloorTopY", floorY)
+	b.model:SetAttribute("BottomOffset", b.bottomOffset)
 end
 
 local function setMove(b: Boss, move: string, tell: number?)
@@ -215,12 +255,39 @@ end
 
 local function toWorld(b: Boss, x: number, z: number): Vector3
 	local p = b.centre:PointToWorldSpace(Vector3.new(x, 0, z))
-	return Vector3.new(p.X, b.top, p.Z)
+	return Vector3.new(p.X, floorTopAt(b, p), p.Z)
+end
+
+local function avoidObstacles(b: Boss, world: Vector3): Vector3
+	local pos = world
+	local r = b.footprintRadius
+	for _, obs in b.obstacles do
+		if not obs.Parent then
+			continue
+		end
+		local rel = obs.CFrame:PointToObjectSpace(pos)
+		local ex = obs.Size.X * 0.5 + r
+		local ez = obs.Size.Z * 0.5 + r
+		if math.abs(rel.X) < ex and math.abs(rel.Z) < ez then
+			local dx = ex - math.abs(rel.X)
+			local dz = ez - math.abs(rel.Z)
+			if dx < dz then
+				rel = Vector3.new(if rel.X >= 0 then ex else -ex, rel.Y, rel.Z)
+			else
+				rel = Vector3.new(rel.X, rel.Y, if rel.Z >= 0 then ez else -ez)
+			end
+			local pushed = obs.CFrame:PointToWorldSpace(rel)
+			pos = Vector3.new(pushed.X, pos.Y, pushed.Z)
+		end
+	end
+	return pos
 end
 
 local function clampIn(b: Boss, world: Vector3, margin: number): Vector3
-	local l = toLocal(b, world)
-	local hx, hz = math.max(1, b.half.X - margin), math.max(1, b.half.Y - margin)
+	local pad = math.max(margin, b.footprintRadius + 2)
+	local pos = avoidObstacles(b, world)
+	local l = toLocal(b, pos)
+	local hx, hz = math.max(1, b.half.X - pad), math.max(1, b.half.Y - pad)
 	return toWorld(b, math.clamp(l.X, -hx, hx), math.clamp(l.Z, -hz, hz))
 end
 
@@ -303,7 +370,7 @@ local function lane(b: Boss, my: number, m: any, target: BasePart, key: string?)
 	hold(b, my, math.max(0.3, seconds), function()
 		local a = math.clamp((os.clock() - t0) / math.max(0.3, seconds), 0, 1)
 		if m.Rush then
-			b.pos = from:Lerp(to, a)
+			b.pos = clampIn(b, from:Lerp(to, a), 4)
 		end
 		local seg = flat(to - from)
 		for _, p in fighters(b) do
@@ -367,7 +434,7 @@ local function spots(b: Boss, my: number, m: any, target: BasePart, key: string?
 	if m.Leap then -- the boss itself lands on the first spot (Pelly's dive, Big Red's ladder, the Snap)
 		local d = flat(list[1] - b.pos)
 		if d.Magnitude > 6 then
-			b.pos = Vector3.new(list[1].X, b.pos.Y, list[1].Z) - d.Unit * 6
+			b.pos = clampIn(b, Vector3.new(list[1].X, b.top, list[1].Z) - d.Unit * 6, 4)
 		end
 	end
 	local hitSet: { [Player]: boolean } = {}
@@ -633,6 +700,13 @@ local function mainLoop(b: Boss)
 				local target = pickTarget(b)
 				if target then
 					turnTo(b, target.Position, dt, 2.5)
+					local toTarget = flat(target.Position - b.pos)
+					local dist = toTarget.Magnitude
+					if dist > 14 then
+						local chaseSpeed = b.c.ChaseSpeed or 11
+						local stepDist = math.min(chaseSpeed * dt, dist - 12)
+						b.pos = clampIn(b, b.pos + toTarget.Unit * stepDist, 4)
+					end
 				end
 				place(b)
 				if now >= b.nextAttack then
@@ -864,36 +938,75 @@ local function build(raft: Model, id: string, c: any): Boss?
 	if fn then
 		fn(lair, centre, half)
 	end
-	local home = centre * CFrame.new(0, 0, c.HomeZ or 6)
+
+	-- Classify walkable floor surfaces vs tall collidable obstacles so bosses stay strictly on top of the floor
+	-- and never spawn inside or wedge against walls, towers, trucks, huts, or crates.
+	local floors: { Instance } = {}
+	local obstacles: { BasePart } = {}
+	for _, d in lair:GetDescendants() do
+		if d:IsA("BasePart") then
+			if FLOOR_PART_NAMES[d.Name] then
+				table.insert(floors, d)
+			elseif d.CanCollide and d.Name ~= "EntryRamp" and (d.Position.Y + d.Size.Y * 0.5) > top + 2.0 then
+				table.insert(obstacles, d)
+			end
+		end
+	end
+
+	local scale = BOSS_SCALE
+	local bodySize = c.BodySize * scale
+	local bodyOffset = Vector3.new(
+		c.BodyOffset.X * scale,
+		math.max(c.BodyOffset.Y * scale, bodySize.Y * 0.5),
+		c.BodyOffset.Z * scale
+	)
+	local weakSize = c.WeakSize * scale
+	local weakOffset = Vector3.new(
+		c.WeakOffset.X * scale,
+		math.max(c.WeakOffset.Y * scale, weakSize.Y * 0.5),
+		c.WeakOffset.Z * scale
+	)
+	local footprintRadius = math.clamp(math.max(bodySize.X, bodySize.Z) * 0.28, 3.5, 11)
+
+	local rawHome = centre * CFrame.new(0, 0, c.HomeZ or 6)
+	local spawnFloorY = BossKit.FloorY(rawHome.Position, floors, top, 12, 24)
+	local home = CFrame.new(rawHome.Position.X, spawnFloorY, rawHome.Position.Z) * rawHome.Rotation
 
 	local model = Instance.new("Model")
 	model.Name = "Boss"
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	local body = part(model, "Body", c.BodySize * 1.35, home, c.Color) -- scaled-up imposing boss hitbox
+	local body = part(model, "Body", bodySize, home * CFrame.new(bodyOffset), c.Color) -- scaled-up imposing boss hitbox
 	body.Transparency = 1
 	body.CanCollide = false
 	body.CanQuery = true
-	local weak = part(model, "Weak", c.WeakSize, home, Color3.fromRGB(255, 150, 110), Enum.Material.Neon, Enum.PartType.Ball)
+	local weak = part(model, "Weak", weakSize, home * CFrame.new(weakOffset), Color3.fromRGB(255, 150, 110), Enum.Material.Neon, Enum.PartType.Ball)
 	weak.Transparency = 1
 	weak.CanCollide = false
 	weak.CanQuery = false
 	weak:SetAttribute("Open", false)
 	model.PrimaryPart = body
-	model:SetAttribute("BossScale", 1.35)
+	local bottomOffset = BossKit.GroundOffset(model)
+	model:SetAttribute("BossScale", scale)
 	model:SetAttribute("BossId", id)
 	model:SetAttribute("BossName", c.Name)
 	model:SetAttribute("Difficulty", c.Difficulty or 2)
 	model:SetAttribute("RaftName", raft.Name)
+	model:SetAttribute("FloorTopY", spawnFloorY)
+	model:SetAttribute("BottomOffset", bottomOffset)
 	model.Parent = lair
 	lair.Parent = raftFolder
 	CollectionService:AddTag(model, "BossBar")
 
 	local b: Boss = {
 		id = id, c = c, raft = raft, lair = lair, model = model, body = body, weak = weak, centre = centre, half = half,
-		top = top, home = home, pos = home.Position, yaw = select(2, home:ToOrientation()), state = "Idle",
+		top = top, scale = scale, bodyOffset = bodyOffset, weakOffset = weakOffset, bottomOffset = bottomOffset,
+		footprintRadius = footprintRadius, floors = floors, obstacles = obstacles,
+		home = home, pos = home.Position, yaw = select(2, home:ToOrientation()), state = "Idle",
 		health = c.MinHealth, maxHealth = c.MinHealth, step = 0, busy = false, nextAttack = 0, retryAt = 0, token = 0,
 		lastNear = 0, telegraphs = {},
 	}
+	b.pos = clampIn(b, b.pos, 4)
+	b.home = CFrame.new(b.pos) * home.Rotation
 	setState(b, if raft:GetAttribute("Beat_" .. id) == true then "Won" else "Idle")
 	setMove(b, if b.state == "Won" then "Death" else "Idle")
 	place(b)
