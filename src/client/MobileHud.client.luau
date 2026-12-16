@@ -91,7 +91,7 @@ local MAIN_SCALE = 1.45 -- the main button is this much bigger than the small on
 -- Is an enemy close enough that the main button should be Hit?
 local function enemyNear(): boolean
 	if HudBus.GetState("IguanaNear") == true or HudBus.GetState("DogNear") == true or HudBus.GetState("BirdNear") == true
-		or HudBus.GetState("HunterNear") == true or HudBus.GetState("MutantNear") == true or HudBus.GetState("AlienNear") == true then
+		or HudBus.GetState("HunterNear") == true or HudBus.GetState("GatorNear") == true or HudBus.GetState("MutantNear") == true or HudBus.GetState("AlienNear") == true then
 		return true
 	end
 	local character = player.Character
@@ -280,6 +280,8 @@ HudBus.RegisterAction("Hit", function(down: boolean)
 		HudBus.Action("AlienHit", true) -- the Deep Light's core dipped low (Alien.client.luau)
 	elseif HudBus.GetState("HunterNear") == true then
 		HudBus.Action("HunterHit", true) -- Glowjaw in reach (NightHunter.client.luau)
+	elseif HudBus.GetState("GatorNear") == true then
+		HudBus.Action("GatorHit", true) -- Canal alligator in reach (Hunter.client.luau)
 	elseif HudBus.GetState("BirdNear") == true then
 		HudBus.Action("BirdHit", true) -- a bird swooping low (Bird.client.luau)
 	else
@@ -719,7 +721,7 @@ HudBus.StateChanged:Connect(function(key: string)
 		refresh()
 	elseif key == "BoatBoost" or key == "BoatSeats" or key == "Swimming" or key == "SwimDeep" then
 		layout()
-	elseif key == "FishState" or key == "GrabNear" or key == "IguanaNear" or key == "DogNear" or key == "BirdNear" or key == "HunterNear" or key == "MutantNear" then
+	elseif key == "FishState" or key == "GrabNear" or key == "IguanaNear" or key == "DogNear" or key == "BirdNear" or key == "HunterNear" or key == "GatorNear" or key == "MutantNear" then
 		updateFishText()
 		layout()
 	end

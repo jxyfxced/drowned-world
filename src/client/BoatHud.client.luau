@@ -303,6 +303,26 @@ sonarBtn.Text = "SONAR [F]"
 sonarBtn.Parent = subGui
 UiTheme.Chunky(sonarBtn, "info")
 
+local clawBtn = Instance.new("TextButton")
+clawBtn.Name = "SubClaw"
+clawBtn.AnchorPoint = Vector2.new(1, 1)
+clawBtn.Position = UDim2.new(1, -24, 1, -214)
+clawBtn.Size = UDim2.fromOffset(126, 44)
+clawBtn.TextScaled = true
+clawBtn.Text = "CLAW [R]"
+clawBtn.Parent = subGui
+UiTheme.Chunky(clawBtn, "go")
+
+local exitBtn = Instance.new("TextButton")
+exitBtn.Name = "SubExit"
+exitBtn.AnchorPoint = Vector2.new(1, 1)
+exitBtn.Position = UDim2.new(1, -24, 1, -264)
+exitBtn.Size = UDim2.fromOffset(126, 38)
+exitBtn.TextScaled = true
+exitBtn.Text = "EXIT [X]"
+exitBtn.Parent = subGui
+UiTheme.Chunky(exitBtn, "warn")
+
 local riseBtn = Instance.new("TextButton")
 riseBtn.Name = "SubRise"
 riseBtn.AnchorPoint = Vector2.new(1, 1)
@@ -349,7 +369,23 @@ local function fireSubSonar()
 	subSonarEvent:FireServer(m)
 end
 
+local function fireSubClaw()
+	local m = mySub()
+	if m then
+		subSonarEvent:FireServer(m, "Claw")
+	end
+end
+
+local function fireSubExit()
+	local m = mySub()
+	if m then
+		subSonarEvent:FireServer(m, "Exit")
+	end
+end
+
 sonarBtn.Activated:Connect(fireSubSonar)
+clawBtn.Activated:Connect(fireSubClaw)
+exitBtn.Activated:Connect(fireSubExit)
 
 local diveKeyHeld, riseKeyHeld, spaceRiseHeld = false, false, false
 local touchDiveHeld, touchRiseHeld = false, false
@@ -388,8 +424,22 @@ RunService.RenderStepped:Connect(function()
 				end
 				return Enum.ContextActionResult.Sink
 			end, false, Enum.ContextActionPriority.High.Value + 110, Enum.KeyCode.F, Enum.KeyCode.ButtonR1)
+			ContextActionService:BindActionAtPriority("SubClawGrab", function(_, state: Enum.UserInputState)
+				if state == Enum.UserInputState.Begin then
+					fireSubClaw()
+				end
+				return Enum.ContextActionResult.Sink
+			end, false, Enum.ContextActionPriority.High.Value + 110, Enum.KeyCode.R, Enum.KeyCode.ButtonY)
+			ContextActionService:BindActionAtPriority("SubExitAction", function(_, state: Enum.UserInputState)
+				if state == Enum.UserInputState.Begin then
+					fireSubExit()
+				end
+				return Enum.ContextActionResult.Sink
+			end, false, Enum.ContextActionPriority.High.Value + 112, Enum.KeyCode.X, Enum.KeyCode.Backspace, Enum.KeyCode.ButtonB)
 		else
 			ContextActionService:UnbindAction("SubSonarPulse")
+			ContextActionService:UnbindAction("SubClawGrab")
+			ContextActionService:UnbindAction("SubExitAction")
 		end
 	end
 	local wantDive = show and isDriver
@@ -413,7 +463,7 @@ RunService.RenderStepped:Connect(function()
 					riseKeyHeld = false
 				end
 				return Enum.ContextActionResult.Sink
-			end, false, Enum.ContextActionPriority.High.Value + 115, Enum.KeyCode.E, Enum.KeyCode.ButtonR2)
+			end, false, Enum.ContextActionPriority.High.Value + 115, Enum.KeyCode.ButtonR2)
 			ContextActionService:BindActionAtPriority("SubSpaceRise", function(_, state: Enum.UserInputState)
 				local curSub = mySub()
 				local depth = if curSub then num(curSub:GetAttribute("SubDepth")) else 0
@@ -447,11 +497,29 @@ RunService.RenderStepped:Connect(function()
 	local showTouchDive = wantDive and HudBus.IsTouch()
 	riseBtn.Visible = showTouchDive
 	diveBtn.Visible = showTouchDive
+	if show then
+		if HudBus.IsTouch() then
+			-- Sit cleanly above MobileHud's Jump / Boost / Seat cluster on phones
+			sonarBtn.Position = UDim2.new(1, -18, 1, -214)
+			depthPill.Position = UDim2.new(1, -18, 1, -276)
+			clawBtn.Position = UDim2.new(1, -18, 1, -316)
+			exitBtn.Position = UDim2.new(1, -18, 1, -364)
+			riseBtn.Position = UDim2.new(1, -154, 1, -270)
+			diveBtn.Position = UDim2.new(1, -154, 1, -214)
+		else
+			sonarBtn.Position = UDim2.new(1, -24, 1, -110)
+			depthPill.Position = UDim2.new(1, -24, 1, -174)
+			clawBtn.Position = UDim2.new(1, -24, 1, -214)
+			exitBtn.Position = UDim2.new(1, -24, 1, -264)
+		end
+	end
 	if show and m then
 		local depth = math.max(0, -num(m:GetAttribute("SubDepth")))
 		depthPill.Text = if depth < 0.8 then "SURFACE" else string.format("DEPTH %.0fm", depth)
 		local cd = (Config.SALVAGE_SUB and Config.SALVAGE_SUB.SonarCooldown) or 4.0
 		local left = math.max(0, cd - (workspace:GetServerTimeNow() - num(m:GetAttribute("SonarFiredAt"))))
 		sonarBtn.Text = if left > 0.05 then string.format("%.1fs", left) else (if HudBus.IsTouch() then "SONAR" elseif HudBus.IsGamepad() then "SONAR [R1]" else "SONAR [F]")
+		clawBtn.Text = if HudBus.IsTouch() then "CLAW" elseif HudBus.IsGamepad() then "CLAW [Y]" else "CLAW [R]"
+		exitBtn.Text = if HudBus.IsTouch() then "EXIT" elseif HudBus.IsGamepad() then "EXIT [B]" else "EXIT [X]"
 	end
 end)

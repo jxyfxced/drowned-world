@@ -148,6 +148,9 @@ notice.OnClientEvent:Connect(function(kind: any, a: any, b: any, c: any)
 		-- raid days are set (RaidDays): say so at dawn, so the crew can get ready
 		local raid = RaidDays.Dawn(a)
 		show(`☀ DAY {a}!   +{b} 💎{if raid ~= "" then "   " .. raid else ""}`, if raid ~= "" then 6 else 4)
+	elseif kind == "Milestone" and typeof(b) == "string" then
+		local subText = if typeof(c) == "string" and c ~= "" then ` — {c}` else ""
+		show(`{b}{subText}`, 7)
 	elseif kind == "Win" and typeof(a) == "number" and typeof(b) == "number" then
 		showCard("YOU WIN!", `{a} DAYS`, b, c == true, Config.RUN_CHOICE_SECONDS)
 	elseif kind == "Ending" and typeof(b) == "number" then

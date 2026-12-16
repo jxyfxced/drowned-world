@@ -100,6 +100,12 @@ local function raftLevel(): number
 	return if typeof(lvl) == "number" then lvl else 1
 end
 
+local function subParts(): number
+	local raft = myRaft()
+	local n = raft and raft:GetAttribute("SubParts")
+	return if typeof(n) == "number" then n else 0
+end
+
 local function benchTier(): number
 	local bench = player:GetAttribute("BenchTier")
 	return if typeof(bench) == "number" then bench else 0
@@ -373,6 +379,8 @@ local function craft(tile: Tile?)
 		local reqRaft = tile.recipe.RaftLevel or 1
 		if raftLevel() < reqRaft then
 			status.Text = `📋 Need Raft Level {reqRaft}`
+		elseif tile.recipe.Name == "SalvageSub" and subParts() < 4 then
+			status.Text = `🤿 Need 4 Sub parts ({subParts()}/4)`
 		elseif tile.hidden or not tile.tierOk then
 			status.Text = `🔥 Need fire level {tile.recipe.Tier}`
 		else
@@ -610,8 +618,9 @@ local function refreshTile(t: Tile, tier: number, fire: number, rLv: number)
 	end
 	local reqRaft = t.recipe.RaftLevel or 1
 	local raftOk = rLv >= reqRaft
+	local subOk = t.recipe.Name ~= "SalvageSub" or subParts() >= 4
 	t.hidden = t.recipe.Tier > fire + 1
-	t.tierOk = tier >= t.recipe.Tier and raftOk
+	t.tierOk = tier >= t.recipe.Tier and raftOk and subOk
 	local n = have(t.recipe.Name)
 	local isBoat = (Config.BOATS :: any)[t.recipe.Name] ~= nil
 	local stolen = isBoat and player:GetAttribute(`BoatStolen_{t.recipe.Name}`) == true
@@ -622,7 +631,7 @@ local function refreshTile(t: Tile, tier: number, fire: number, rLv: number)
 	t.mystery.Visible = t.hidden
 	t.costRow.Visible = not t.hidden
 	t.name.Text = if t.hidden then "???" else ItemInfo.Short(t.recipe.Name)
-	t.lock.Text = if not raftOk then `📋L{reqRaft}` else `🔥{t.recipe.Tier}`
+	t.lock.Text = if not raftOk then `📋L{reqRaft}` elseif not subOk then `🤿{subParts()}/4` else `🔥{t.recipe.Tier}`
 	t.lock.Visible = not t.tierOk
 	t.dim.Visible = not t.ready
 	t.button.Visible = t.tab == currentTab
@@ -692,9 +701,11 @@ refresh = function()
 	local n = have(p.recipe.Name)
 	bigOwned.Text = if n > 0 then `×{n}` else ""
 	local reqRaft = p.recipe.RaftLevel or 1
+	local subNeed = p.recipe.Name == "SalvageSub" and subParts() < 4
 	craftButton.Text = if p.done then "✔"
 		elseif p.ready then "Craft"
 		elseif rLv < reqRaft then `📋 Raft Lv {reqRaft}`
+		elseif subNeed then `🤿 Parts {subParts()}/4`
 		elseif not p.tierOk or p.hidden then `🔥 Level {p.recipe.Tier}`
 		else "Need more"
 	UiTheme.Button(craftButton, if p.ready then "go" else "off")
@@ -705,6 +716,30 @@ player.AttributeChanged:Connect(function(attribute)
 		refresh()
 	end
 end)
+
+local watchedRaft: Model? = nil
+local subConn: RBXScriptConnection? = nil
+local function watchRaftAttrs()
+	local r = myRaft()
+	if r == watchedRaft then
+		return
+	end
+	watchedRaft = r
+	if subConn then
+		subConn:Disconnect()
+		subConn = nil
+	end
+	if r then
+		subConn = r.AttributeChanged:Connect(function(attr)
+			if gui.Enabled and (attr == "SubParts" or attr == "RaftLevel" or attr == "FireLevel") then
+				refresh()
+			end
+		end)
+	end
+end
+player:GetAttributeChangedSignal("CrewLeaderId"):Connect(watchRaftAttrs)
+workspace:WaitForChild("Rafts").ChildAdded:Connect(watchRaftAttrs)
+task.defer(watchRaftAttrs)
 
 -- PC: Enter crafts the picked tile; Controller: L1 / R1 switches between the 4 build tabs.
 UserInputService.InputBegan:Connect(function(input, processed)

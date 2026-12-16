@@ -114,6 +114,29 @@ local profiles: { [Player]: Entry } = {}
 local loading: { [Player]: boolean } = {}
 local store: any = nil
 
+local function refreshFriendBonuses()
+	local FB = Config.FRIEND_BONUS
+	if not FB then
+		return
+	end
+	local list = Players:GetPlayers()
+	for _, p in list do
+		local friends = 0
+		for _, other in list do
+			if other ~= p then
+				local ok, isFriend = pcall(p.IsFriendsWith, p, other.UserId)
+				if ok and isFriend then
+					friends += 1
+				end
+			end
+		end
+		if p.Parent == Players then
+			local mult = 1 + math.min(FB.MaxBonus, friends * FB.PerFriend)
+			p:SetAttribute("FriendBonus", mult)
+		end
+	end
+end
+
 -- Other services, required late so no service requires SaveService back at load time.
 local function service(name: string): any
 	local module = script.Parent:FindFirstChild(name)
@@ -551,6 +574,15 @@ local function onNightEnded()
 		local day = leaderProfile.RunDay + 1
 		local mult = multiplierFor(day)
 		local gained = Config.PEARLS_PER_DAY * mult
+		local milestone = if Config.DAY_MILESTONES then Config.DAY_MILESTONES[day] else nil
+		local Inv = if milestone then service("InventoryService") else nil
+		local Raft = service("RaftService")
+		if day >= 35 and Raft then
+			local playRaft = Raft.GetPlayRaft(leader)
+			if playRaft then
+				pcall(Raft.GrantSubPart, playRaft, "SubCore", leader)
+			end
+		end
 		for _, member in members do
 			local p = profiles[member]
 			if p and not done[member] then
@@ -561,8 +593,19 @@ local function onNightEnded()
 					p.Data.BestDay = day
 					member:SetAttribute("BestDay", day)
 				end
-				addPearls(member, p, gained)
-				noticeEvent:FireClient(member, "Dawn", day, gained, mult)
+				local fb = tonumber(member:GetAttribute("FriendBonus")) or 1
+				local memberPearls = if fb > 1 then math.max(gained, math.round(gained * fb)) else gained
+				addPearls(member, p, memberPearls)
+				noticeEvent:FireClient(member, "Dawn", day, memberPearls, mult)
+				if milestone then
+					if milestone.Pearls and milestone.Pearls > 0 then
+						addPearls(member, p, milestone.Pearls)
+					end
+					if milestone.Coins and milestone.Coins > 0 and Inv then
+						pcall(Inv.Add, member, "Coins", milestone.Coins)
+					end
+					noticeEvent:FireClient(member, "Milestone", day, milestone.Title, milestone.Sub)
+				end
 				if day >= Config.TOTAL_DAYS then
 					addPearls(member, p, Config.PEARLS_ENDING_BONUS)
 					p.Data.Wins += 1
@@ -862,12 +905,19 @@ function SaveService.Start()
 	store = ProfileStore.New(Config.SAVE_PROFILE_STORE_NAME, newData())
 	-- ProfileStore saves every session on server close by itself (its own BindToClose).
 
-	Players.PlayerAdded:Connect(onPlayerAdded)
-	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	Players.PlayerAdded:Connect(function(p: Player)
+		task.spawn(onPlayerAdded, p)
+		task.spawn(refreshFriendBonuses)
+	end)
+	Players.PlayerRemoving:Connect(function(p: Player)
+		onPlayerRemoving(p)
+		task.defer(refreshFriendBonuses)
+	end)
 	choiceEvent.OnServerEvent:Connect(onRunChoice)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
 	end
+	task.spawn(refreshFriendBonuses)
 
 	local DayCycleService = service("DayCycleService")
 	if DayCycleService then

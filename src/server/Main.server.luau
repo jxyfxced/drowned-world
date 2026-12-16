@@ -44,6 +44,7 @@ local ORDER = {
 	"ReceiptService", -- the one MarketplaceService.ProcessReceipt (Robux self-revive)
 	"BirdService",
 	"NightHunterService",
+	"HunterService", -- Florida Canal Alligators (Config.HUNTER_GATOR)
 	"FishingService",
 	"CraftingService",
 	"ObjectiveService",

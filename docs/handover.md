@@ -1,12 +1,12 @@
 ## Current handover — 2026-12-16 (FRESH CHAT RESUME STATE)
 
 > **QUICK RESUME FOR NEW CHAT:**
-> - **Active Repo & Branch:** `C:\drowned-world` on branch `dev` (pushed & synced to `origin/dev`; **do NOT use** `c:\Users\glory\Downloads\drowned-world\drowned-world` which is a stale Dec 8 `main` copy!).
+> - **Active Repo & Branch:** `c:\Users\glory\Downloads\drowned-world\drowned-world` (also mirrored on `origin/dev`; **note:** keep `C:\drowned-world` synced via `git pull` if using it for Rojo sync).
 > - **Two Roblox Places:**
 >   1. `Drowned World - Dev Test` (`placeId 91938005733697`) — has **ALL 9 uploaded & verified CC0 PBR Displaced models** saved in `ReplicatedStorage.Assets`: `CoastalSurvivorHut` (`89188928022045`), `AnimalDriftwoodDen` (`106332798999693`), `AlgaeRustedSeawall` (`101501434663366`), `BrokenCoastalPier` (`106472873154167`), `RustedMarineClutter` (`125956051072177`), `StormCoastalPalm` (`81049844920313`), `CoastalTornRoof` (`103226036616911`), `CoastalHouseFacade` (`88728345245934`), **`SalvageSub` (`91072525913851`)**.
->   2. `100 Days in Sunny...` (`placeId 96344394954453`, tile with Glowjaw logo) — **REAL main game** (needs those 9 approved asset IDs inserted into `ReplicatedStorage.Assets`, Rojo sync from `C:\drowned-world`, and owner `Alt+P` Publish).
+>   2. `100 Days in Sunny...` (`placeId 96344394954453`, tile with Glowjaw logo) — **REAL main game** (needs those 9 approved asset IDs inserted into `ReplicatedStorage.Assets` once the owner opens it, Rojo sync from `dev`, and owner `Alt+P` Publish).
 > - **Immediate Next Tasks for New Chat:**
->   1. Insert all **9 approved CC0 PBR models** (IDs listed above) into `100 Days in Sunny...` (`96344394954453`) `ReplicatedStorage.Assets` once the owner opens it, then save so the owner can `Alt+P` Publish.
+>   1. Once the owner opens `100 Days in Sunny...` (`96344394954453`), insert all **9 approved CC0 PBR models** (IDs listed above) into `ReplicatedStorage.Assets` and save so the owner can `Alt+P` Publish.
 >   2. Optional next art batch: more Flooded Florida CC0 PBR props (mangrove roots, rusted highway road signs, half-sunk shrimp boat) using the Reference Agent + Reference-Checker QA Agent loop.
 > - **Permanent Owner Rules (NEVER break):**
 >   - **Auto-push `dev` to `origin/dev`** whenever verified (never push `main`, never Publish).
@@ -14,6 +14,20 @@
 >   - **Co-Op Flooded Florida Story Survival (NOT Battle Royale):** No PvP killing, no boat hijacking, free cross-crew revives, dual-POV ghosted boss phasing, 15s post-boss shield.
 >   - **Mobile-first optimization** (prevent Error 292 RAM crashes, smooth 50–60 FPS, clean non-overlapping touch UI).
 >   - **ElevenLabs human voices only** (do not replace voices/plot unless asked).
+
+- **Latest on `dev` (2026-12-16 Florida Canal Alligators, 4-Part SalvageSub Progression, Sonar Scan & Claw, 100-Day Milestones & Friend Bonus — PUSHED to `origin/dev`):**
+  1. **Florida Canal Alligators (`HunterService.luau`, `Hunter.client.luau`, `MobileHud.client.luau`, `Main.server.luau`, `JointRig.luau`, `Config.HUNTER_GATOR`):**
+     - Implemented `HunterService` using `GatorLook.Build/SetState/SetEyes/Pose` + `ShotNow.Register("HunterGator", ...)`: spawns up to 4 gators per town in canal/open-water spots (keeping `42` studs clear of rafts), floats calmly like logs, flashes red eyes (`TellSeconds = 0.65`) before snapping at swimmers (never attacks rafts or boat riders), calms for `35s` if fed fish from hand (`FoodService`), and scatters/bonks for `+8 Coins` on melee nose bonk (`V` / Mobile `Hit`), gunshots, or `SalvageSub` sonar/turrets.
+     - Fixed `JointRig.luau` `SkinOnly` `.mesh` nil guards (`VertexColor` and `Scale`) so jointed `Gator` rigs animate and take hits with zero client errors.
+  2. **4-Part `SalvageSub` Progression & Slipway Cradle (`RaftService.luau`, `StationModels.luau`, `CraftingService.luau`, `CraftPanel.client.luau`, `ChestService.luau`, `SupplyDropService.luau`, `RaiderNestService.luau`, `SaveService.luau`):**
+     - Wired all 4 `Config.SALVAGE_SUB.Parts`: `SubFrame` (Lockboxes / Supply Drops), `SubDome` (Mall / Clinic / School Gold Safes), `SubSonarRig` (any Boss `Beat_*` or big/3rd Raider Nest), `SubCore` (Deepwell Rig Safe or Day 35+ dawn).
+     - `StationModels.Build` renders a 4-stage live sub assembly cradle + `SlipwayGui` (`0/4` → `4/4`) on `VehicleSlipway`; `CraftingService` and `CraftPanel` gate `SalvageSub` on `RaftLevel >= 8`, `FireLevel >= 2`, and `SubParts >= 4`.
+  3. **`SalvageSub` Hydraulic Claw, Clean Exit, Chest-Scan Sonar & Mobile HUD (`BoatService.luau`, `BoatHud.client.luau`, `BoatView.client.luau`, `HudScale.client.luau`, `AirService.luau`):**
+     - Added `CLAW [R]` (vacuums `workspace.SeaLoot` within `24` studs with compact cyan ring VFX) and `EXIT [X]` (safely dismounts underwater), `InSubmarine` full oxygen maintenance, `ShotNow`-routed Sonar Pulse (`MinDepth = -56`, `SonarRadius = 75`), `SonarScanSeconds` (`8s`) cyan `Highlight` on nearby unopened sunken chests, and touch-safe `SubControlsHud` layout + `HudScale` registration.
+  4. **100-Day Milestones, Friend Salvage Bonus, Voyage Boost & Turret/Station Polish (`SaveService.luau`, `SaveNotice.client.luau`, `DayCycleService.luau`, `DebrisService.luau`, `GearService.luau`, `RaftService.luau`):**
+     - Wired `Config.DAY_MILESTONES` (`Days 10/25/50/75`: milestone Coins, Pearls, and `"Milestone"` toast) and `Config.FRIEND_BONUS` (`+10%..+40%` on dawn Pearls, chests, supply drops, gator coins, and debris salvage).
+     - Wired `DayCycleService.BoostVoyage` (2.5× calm daylight travel from `MarinaHelm`), `ArmoryBench` `WeaponTier` scaling (`+8%` per tier in `GearService`), `GalleyTripod` all-fish cooking (`2× Stew` on big fish), `CrewBunk` `75s` rest cooldown, and `ShotNow`-integrated `Auto-Turrets` (`HarpoonTurret` / `PlasmaTurret`) across `THREAT_FOLDERS`.
+  5. **Verified:** `rojo build default.project.json` PASS, `git diff --check` CLEAN, live Studio playtest in `dw-test.rbxlx` (`0` script errors; verified Day 10 milestone, Day 35 `SubCore`, Boss `SubSonarRig`, `VehicleSlipway` 4/4 cradle, `SalvageSub` `InSubmarine`/Sonar/Claw/Exit, `SalvageSub` craft gating 2/4 blocked → 4/4 crafted, `HunterService` gator spawn/red-eye tell/bonk `+8 Coins`/bad-input rejection), ready to commit & push to `origin/dev`.
 
 - **Latest on `dev` (2026-12-16 Dual-POV Boss Phasing, 15s Post-Boss Shield, Co-Op No-Battle-Royale Overhaul — PUSHED to `origin/dev`):**
   1. **Dual-POV Ghosted "Soul" Boss Phasing (`Config.BOSS_PHASING`, `BossPhaseView.client.luau`, all 6 boss services):**

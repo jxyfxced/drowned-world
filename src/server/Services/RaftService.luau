@@ -43,6 +43,7 @@ local TrophyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local StationModels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationModels"))
 local CrewService = require(script.Parent:WaitForChild("CrewService")) -- requires RaftService lazily: no cycle
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
+local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 
 export type PieceData = { x: number, z: number, pieceType: string, health: number, addon: string?, flag: number?, dir: number? }
 
@@ -368,14 +369,20 @@ end
 -- Strict open-water validation: guarantees a raft never spawns on land, islands, landmarks (e.g. turtle windmill),
 -- buildings, terrain above waterline, or boss spawn zones (full raft footprint + >= 60 stud safety clearance).
 local function isOpenWaterSpot(town: Vector2, spot: Vector2): boolean
-	local SAFE_CLEAR = 64 -- >= 60 stud safety clearance around raft footprint
+	local SAFE_CLEAR = 120 -- >= 120 stud safety clearance so neither the raft nor Captain Lou's boat overlaps any landmark slab
 	local SEA_Y = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+	local louOff = Config.TRADER_BOAT_OFFSET or Vector3.new(-18, 0, -62)
+	local louSpot = Vector2.new(spot.X + louOff.X, spot.Y + louOff.Z)
 	-- 1. Check distance from every town place, landmark, island, and boss lair in Places.MapList()
 	for _, entry in Places.MapList() do
 		local o = Places.Offset(entry.Bearing, entry.Distance)
 		local px, pz = town.X + o.X, town.Y + o.Z
-		local minClear = Places.Radius(entry) + SAFE_CLEAR
+		local rad = Places.Radius(entry)
+		local minClear = rad + SAFE_CLEAR
 		if (Vector2.new(spot.X - px, spot.Y - pz)).Magnitude < minClear then
+			return false
+		end
+		if (Vector2.new(louSpot.X - px, louSpot.Y - pz)).Magnitude < rad + 48 then
 			return false
 		end
 	end
@@ -1095,7 +1102,8 @@ local function buildAddon(raft: Model, piece: BasePart)
 		local toCore = Vector3.new(-gx, 0, -gz)
 		local face = if toCore.Magnitude > 0 then CFrame.lookAt(Vector3.zero, toCore) else CFrame.identity
 		local rLv = tonumber(raft:GetAttribute("RaftLevel")) or 1
-		local prompt = StationModels.Build(folder, kind, base * face, rLv)
+		local subParts = tonumber(raft:GetAttribute("SubParts")) or 0
+		local prompt = StationModels.Build(folder, kind, base * face, rLv, subParts)
 		if kind == "MarinaGenerator" and raft:GetAttribute("GeneratorOnline") == nil then
 			raft:SetAttribute("GeneratorOnline", true)
 		end
@@ -1146,6 +1154,13 @@ local function buildAddon(raft: Model, piece: BasePart)
 					local boost = not (raft:GetAttribute("BridgeCruise") == true)
 					raft:SetAttribute("BridgeCruise", boost)
 					raft:SetAttribute("RaftSpeedMult", if boost then (1 + cur * 0.08) else 1)
+					local DayCycleService = require(script.Parent:WaitForChild("DayCycleService")) :: any
+					local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService")) :: any
+					if DayCycleService.BoostVoyage and DayCycleService.BoostVoyage(30, 2.5) then
+						HitMarkerService.Show(plr, piece.Position + Vector3.new(0, 4, 0), "⛵ Full Ahead! (2.5x Day)")
+					else
+						HitMarkerService.Show(plr, piece.Position + Vector3.new(0, 4, 0), if boost then "⛵ Cruise Boost ON" else "⛵ Cruise Boost OFF")
+					end
 				elseif kind == "ScrapCompactor" then
 					if InventoryService.Get(plr, "Junk") >= 2 then
 						InventoryService.Remove(plr, "Junk", 2)
@@ -1157,10 +1172,11 @@ local function buildAddon(raft: Model, piece: BasePart)
 						InventoryService.Add(plr, "Scrap", 2)
 					end
 				elseif kind == "GalleyTripod" then
-					for _, fish in { "Sardine", "Mackerel", "Catfish", "Sheepshead", "Pompano" } do
-						if InventoryService.Get(plr, fish) >= 1 then
-							InventoryService.Remove(plr, fish, 1)
-							InventoryService.Add(plr, "Stew", 1)
+					local bigFish = { Tarpon = true, Tuna = true, MahiMahi = true, Grouper = true, RedSnapper = true }
+					for _, ft in Config.FISH_TYPES do
+						if InventoryService.Get(plr, ft.Name) >= 1 then
+							InventoryService.Remove(plr, ft.Name, 1)
+							InventoryService.Add(plr, "Stew", if bigFish[ft.Name] then 2 else 1)
 							break
 						end
 					end
@@ -1174,11 +1190,20 @@ local function buildAddon(raft: Model, piece: BasePart)
 						end
 					end
 				elseif kind == "CrewBunk" then
+					local now = os.clock()
+					local lastRest = tonumber(plr:GetAttribute("LastBunkAt")) or 0
+					if now - lastRest < 75 then
+						local left = math.ceil(75 - (now - lastRest))
+						local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService")) :: any
+						HitMarkerService.Show(plr, piece.Position + Vector3.new(0, 4, 0), `Rest in {left}s`)
+						return
+					end
+					plr:SetAttribute("LastBunkAt", now)
 					local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
 					if hum and hum.Health > 0 then
 						hum.Health = hum.MaxHealth
 					end
-					plr:SetAttribute("Hunger", 100)
+					plr:SetAttribute("Hunger", Config.MAX_HUNGER)
 					plr:SetAttribute("Stamina", 100)
 					plr:SetAttribute("RespawnOnRaft", true)
 				elseif kind == "VehicleSlipway" then
@@ -1495,6 +1520,53 @@ local function watchRaft(raft: Instance)
 	end
 	raft.ChildAdded:Connect(dirty)
 	raft.ChildRemoved:Connect(dirty)
+	raft.AttributeChanged:Connect(function(attrName: string)
+		if attrName:sub(1, 5) == "Beat_" and raft:GetAttribute(attrName) == true then
+			RaftService.GrantSubPart(raft, "SubSonarRig")
+		elseif attrName == "SubParts" then
+			dirty()
+		end
+	end)
+end
+
+-- Grants one of the 4 SalvageSub blueprint/module parts to the crew raft (SubFrame, SubDome, SubSonarRig, SubCore)
+-- and updates every VehicleSlipway visually + notifies crewmates.
+function RaftService.GrantSubPart(raft: Model, key: string, finder: Player?): boolean
+	if not raft or not raft.Parent or typeof(key) ~= "string" then
+		return false
+	end
+	local attr = "SubPart_" .. key
+	if raft:GetAttribute(attr) == true then
+		return false
+	end
+	raft:SetAttribute(attr, true)
+	local count = 0
+	local partList = (Config.SALVAGE_SUB and Config.SALVAGE_SUB.Parts) or {}
+	local partTitle = key
+	for _, entry in partList do
+		if raft:GetAttribute("SubPart_" .. entry.Key) == true then
+			count += 1
+		end
+		if entry.Key == key then
+			partTitle = entry.Title
+		end
+	end
+	raft:SetAttribute("SubParts", count)
+	local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService")) :: any
+	local ShipsLogService = require(script.Parent:WaitForChild("ShipsLogService")) :: any
+	local msg = if count >= 4
+		then `🤿 {partTitle}! SUB 4/4 READY TO CRAFT!`
+		else `🤿 Found {partTitle}! ({count}/4 Sub Parts)`
+	for _, p in Players:GetPlayers() do
+		if RaftService.GetPlayRaft(p) == raft then
+			local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				HitMarkerService.Show(p, root.Position + Vector3.new(0, 4, 0), msg)
+			end
+			ShipsLogService.AddEntry(p, msg)
+		end
+	end
+	return true
 end
 
 -- Puts a wall / tower item on a floor (Config.FLOOR_ADDONS): raft piece attribute "Addon" = kind.
@@ -2382,27 +2454,69 @@ function RaftService.Start()
 	-- Server-authoritative Auto-Turret targeting/firing loop (HarpoonTurret & PlasmaTurret) + spinning station parts
 	task.spawn(function()
 		local lastFire: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
-		local HOSTILE_TAGS = { "Mimic", "Raider", "Alien", "Boss", "BossMinion", "UpdateBoss", "Gator", "Iguana" }
-		local function findNearestHostile(origin: Vector3, maxRange: number): (Model?, BasePart?, Humanoid?)
-			local bestM: Model? = nil
-			local bestPart: BasePart? = nil
-			local bestHum: Humanoid? = nil
+		local THREAT_FOLDERS = { "Mutants", "Mimics", "NightHunters", "Iguanas", "Gators", "HoodBosses", "UpdateBosses", "Dogs" }
+		local function pickShooter(raft: Model): Player?
+			for _, p in Players:GetPlayers() do
+				if RaftService.GetPlayRaft(p) == raft and CanAct.Check(p) then
+					local char = p.Character
+					local root = char and char:FindFirstChild("HumanoidRootPart")
+					local hum = char and char:FindFirstChildOfClass("Humanoid")
+					if root and hum and hum.Health > 0 then
+						return p
+					end
+				end
+			end
+			return nil
+		end
+		local function findNearestHostile(origin: Vector3, maxRange: number): (Instance?, Vector3?, any?, Instance?)
+			local bestInst: Instance? = nil
+			local bestPos: Vector3? = nil
+			local bestHandler: any = nil
+			local bestTarget: Instance? = nil
 			local bestDist = maxRange
-			for _, tag in HOSTILE_TAGS do
-				for _, inst in CollectionService:GetTagged(tag) do
+			for _, fname in THREAT_FOLDERS do
+				local folder = workspace:FindFirstChild(fname)
+				if not folder then
+					continue
+				end
+				for _, inst in folder:GetChildren() do
+					if fname == "Dogs" and inst:GetAttribute("OwnerUserId") ~= nil then
+						continue -- never shoot tamed crew dogs!
+					end
+					if inst:GetAttribute("State") == "Beaten" or inst:GetAttribute("Dead") == true then
+						continue
+					end
+					local hp = inst:GetAttribute("Health")
+					if typeof(hp) == "number" and hp <= 0 then
+						continue
+					end
+					local pos: Vector3? = nil
 					if inst:IsA("Model") then
+						local p = inst.PrimaryPart or inst:FindFirstChild("Body") or inst:FindFirstChild("HumanoidRootPart") or inst:FindFirstChildWhichIsA("BasePart")
+						if p and p:IsA("BasePart") then
+							pos = p.Position
+						else
+							pos = inst:GetPivot().Position
+						end
+					elseif inst:IsA("BasePart") then
+						pos = inst.Position
+					end
+					if not pos then
+						continue
+					end
+					local d = (pos - origin).Magnitude
+					if d < bestDist then
+						local handler, target = ShotNow.Find(inst)
 						local hum = inst:FindFirstChildOfClass("Humanoid")
-						local hrp = inst:FindFirstChild("HumanoidRootPart") or inst.PrimaryPart
-						if hum and hum.Health > 0 and hrp and hrp:IsA("BasePart") then
-							local d = (hrp.Position - origin).Magnitude
-							if d < bestDist then
-								bestDist, bestM, bestPart, bestHum = d, inst, hrp, hum
-							end
+						if handler and target then
+							bestDist, bestInst, bestPos, bestHandler, bestTarget = d, inst, pos, handler, target
+						elseif hum and hum.Health > 0 then
+							bestDist, bestInst, bestPos, bestHandler, bestTarget = d, inst, pos, nil, nil
 						end
 					end
 				end
 			end
-			return bestM, bestPart, bestHum
+			return bestInst, bestPos, bestHandler, bestTarget
 		end
 		while true do
 			task.wait(0.25)
@@ -2428,6 +2542,7 @@ function RaftService.Start()
 				if r:GetAttribute("GeneratorOnline") == false then
 					continue
 				end
+				local shooter = pickShooter(r)
 				-- Check all placed Auto-Turrets on 1st and upper decks
 				local pieces: { Instance } = r:GetChildren()
 				local ups = r:FindFirstChild("Levels")
@@ -2453,12 +2568,12 @@ function RaftService.Start()
 					end
 					local pivot = head:GetAttribute("TurretPivot")
 					local origin = if typeof(pivot) == "CFrame" then pivot.Position else head.Position
-					local _, targetPart, targetHum = findNearestHostile(origin, stat.Range)
-					if targetPart and targetHum then
-						local toTarget = targetPart.Position - origin
+					local targetInst, targetPos, handler, targetNode = findNearestHostile(origin, stat.Range)
+					if targetInst and targetPos then
+						local toTarget = targetPos - origin
 						local dist = toTarget.Magnitude
 						if dist > 0.1 then
-							local aimCF = CFrame.lookAt(origin, targetPart.Position)
+							local aimCF = CFrame.lookAt(origin, targetPos)
 							head.CFrame = aimCF
 							if barrel and barrel:IsA("BasePart") then
 								barrel.CFrame = aimCF * CFrame.new(0, 0.1, -2.6)
@@ -2466,8 +2581,27 @@ function RaftService.Start()
 						end
 						if now - (lastFire[p] or 0) >= stat.Cooldown then
 							lastFire[p] = now
-							targetHum:TakeDamage(stat.Damage)
-							-- Brief glowing tracer beam VFX
+							if handler and targetNode and shooter then
+								local turretGun = {
+									Name = tostring(kind),
+									Title = tostring(kind),
+									Icon = if kind == "PlasmaTurret" then "⚡" else "🔱",
+									Power = stat.Damage / 12,
+									Push = 6,
+								}
+								ShotNow.Run(shooter, turretGun, targetPos, function()
+									handler.hit(shooter, targetNode, targetPos)
+								end)
+							else
+								local hum = targetInst:FindFirstChildOfClass("Humanoid")
+								if hum and hum.Health > 0 then
+									hum:TakeDamage(stat.Damage)
+								end
+							end
+							-- Brief recoil kick + glowing tracer beam VFX
+							if barrel and barrel:IsA("BasePart") and dist > 0.1 then
+								barrel.CFrame = head.CFrame * CFrame.new(0, 0.1, -2.0)
+							end
 							if dist > 0.1 then
 								local beam = Instance.new("Part")
 								beam.Name = "TurretTracer"
@@ -2478,7 +2612,7 @@ function RaftService.Start()
 								beam.Material = Enum.Material.Neon
 								beam.Color = stat.BeamColor
 								beam.Size = Vector3.new(0.24, 0.24, dist)
-								beam.CFrame = CFrame.lookAt(origin, targetPart.Position) * CFrame.new(0, 0, -dist / 2)
+								beam.CFrame = CFrame.lookAt(origin, targetPos) * CFrame.new(0, 0, -dist / 2)
 								beam.Parent = workspace
 								Debris:AddItem(beam, 0.14)
 							end

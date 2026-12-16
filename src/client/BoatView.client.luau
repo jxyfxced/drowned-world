@@ -368,13 +368,69 @@ RunService:BindToRenderStep("BoatViewRestore", Enum.RenderPriority.Camera.Value 
 	end
 end)
 
--- Glowing cyan expanding sonar ring VFX when SalvageSub fires a defensive sonar pulse
-subSonarEvent.OnClientEvent:Connect(function(_model: any, origin: any, radius: any)
+-- Glowing cyan expanding sonar ring VFX (+ sunken chest highlights) or Claw grab burst
+subSonarEvent.OnClientEvent:Connect(function(_model: any, origin: any, radius: any, mode: any)
 	if typeof(origin) ~= "Vector3" then
 		return
 	end
-	local r = if typeof(radius) == "number" and radius == radius then math.clamp(radius, 10, 120) else 65
 	local tweenService = game:GetService("TweenService")
+	local r = if typeof(radius) == "number" and radius == radius then math.clamp(radius, 8, 120) else 65
+	if mode == "Claw" then
+		local grabRing = Instance.new("Part")
+		grabRing.Name = "SubClawVfx"
+		grabRing.Shape = Enum.PartType.Cylinder
+		grabRing.Anchored = true
+		grabRing.CanCollide = false
+		grabRing.CanQuery = false
+		grabRing.CanTouch = false
+		grabRing.Material = Enum.Material.Neon
+		grabRing.Color = Color3.fromRGB(110, 255, 200)
+		grabRing.Transparency = 0.25
+		grabRing.Size = Vector3.new(0.8, 4, 4)
+		grabRing.CFrame = CFrame.new(origin) * CFrame.Angles(0, 0, math.rad(90))
+		grabRing.Parent = workspace
+		local tw = tweenService:Create(grabRing, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = Vector3.new(0.4, r * 2, r * 2),
+			Transparency = 1,
+		})
+		tw:Play()
+		tw.Completed:Once(function()
+			grabRing:Destroy()
+		end)
+		return
+	end
+
+	-- Highlight nearby unopened sunken chests/safes for SonarScanSeconds
+	local scanSec = (Config.SALVAGE_SUB and Config.SALVAGE_SUB.SonarScanSeconds) or 8
+	local chests = workspace:FindFirstChild("Chests")
+	if chests then
+		for _, chest in chests:GetChildren() do
+			if chest:IsA("Model") and chest:GetAttribute("Open") ~= true then
+				local pos = chest:GetPivot().Position
+				if (pos - origin).Magnitude <= r then
+					local old = chest:FindFirstChild("SonarScanHighlight")
+					if old then
+						old:Destroy()
+					end
+					local hl = Instance.new("Highlight")
+					hl.Name = "SonarScanHighlight"
+					hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+					hl.FillColor = Color3.fromRGB(64, 238, 255)
+					hl.FillTransparency = 0.55
+					hl.OutlineColor = Color3.fromRGB(200, 255, 255)
+					hl.OutlineTransparency = 0
+					hl.Adornee = chest
+					hl.Parent = chest
+					task.delay(scanSec, function()
+						if hl.Parent then
+							hl:Destroy()
+						end
+					end)
+				end
+			end
+		end
+	end
+
 	local ring = Instance.new("Part")
 	ring.Name = "SubSonarRingVfx"
 	ring.Shape = Enum.PartType.Cylinder

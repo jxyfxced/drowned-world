@@ -111,6 +111,10 @@ function GearService.Damage(player: Player, base: number, foe: string?, bossTier
 	end
 	local class = GearService.ClassOf(player)
 	local mult = (if class and class.DamageMult then class.DamageMult else 1) * GearService.FoeMult(player, foe)
+	local wTier = tonumber(player:GetAttribute("WeaponTier")) or 1
+	if wTier > 1 then
+		mult *= 1 + math.clamp(wTier - 1, 0, 4) * 0.08
+	end
 	local gun = ShotNow.Gun(player)
 	if gun and gun.Power <= 0 then
 		return 0 -- the Water Cannon only pushes

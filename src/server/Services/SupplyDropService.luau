@@ -138,8 +138,11 @@ local function open(player: Player, crate: BasePart): boolean
 	local text = "📦 " .. table.concat(parts, " ")
 	local at = crate.Position + Vector3.new(0, 3, 0)
 	clear()
+	RaftService.GrantSubPart(raft, "SubFrame", player)
 	for _, member in playersOn(raft) do
-		InventoryService.Add(member, "Coins", coins)
+		local fb = tonumber(member:GetAttribute("FriendBonus")) or 1
+		local payout = if fb > 1 then math.max(coins, math.round(coins * fb)) else coins
+		InventoryService.Add(member, "Coins", payout)
 		for item, amount in got do
 			InventoryService.Add(member, item, amount)
 		end

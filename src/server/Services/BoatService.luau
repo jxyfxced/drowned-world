@@ -58,6 +58,7 @@ local DinghyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local CityObstacles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CityObstacles"))
 local BoatSim = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoatSim"))
 local HelmLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HelmLook"))
+local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 local HeldPbr = require(script.Parent.Parent:WaitForChild("HeldPbr"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
@@ -1527,8 +1528,10 @@ function BoatService.Init()
 		return false
 	end
 
-	local lastSubSonar: { [Model]: number } = {}
-	subSonarEvent.OnServerEvent:Connect(function(player: Player, model: any)
+	local lastSubSonar: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+	local lastSubClaw: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+	local SONAR_FOLDERS = { "Mutants", "Mimics", "NightHunters", "NeonBoss", "Iguanas", "Gators", "FinPools" }
+	subSonarEvent.OnServerEvent:Connect(function(player: Player, model: any, mode: any)
 		if typeof(model) ~= "Instance" then
 			return
 		end
@@ -1536,8 +1539,59 @@ function BoatService.Init()
 		if not b or not isSeatedIn(player, b) then
 			return
 		end
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if mode == "Exit" then
+			if hum then
+				hum.Sit = false
+				task.defer(function()
+					if char and char.Parent and b.model.Parent then
+						char:PivotTo(b.model:GetPivot() * CFrame.new(0, 4.8, 0))
+					end
+				end)
+			end
+			return
+		end
 		local S = Config.SALVAGE_SUB
 		local now = workspace:GetServerTimeNow()
+		if mode == "Claw" then
+			if now - (lastSubClaw[player] or 0) < 0.8 then
+				return
+			end
+			lastSubClaw[player] = now
+			local origin = b.model:GetPivot().Position
+			local lootFolder = workspace:FindFirstChild("SeaLoot")
+			if not lootFolder then
+				return
+			end
+			local InventoryService = require(script.Parent:WaitForChild("InventoryService")) :: any
+			local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService")) :: any
+			local reach = S.SalvageClawReach or 24
+			local grabbed = 0
+			for _, itemPart in lootFolder:GetChildren() do
+				if itemPart:IsA("BasePart") and itemPart:GetAttribute("Picked") ~= true then
+					if (itemPart.Position - origin).Magnitude <= reach then
+						local item = itemPart:GetAttribute("Item")
+						local amt = tonumber(itemPart:GetAttribute("Amount")) or 1
+						if typeof(item) == "string" and InventoryService.Add(player, item, amt) > 0 then
+							itemPart:SetAttribute("Picked", true)
+							itemPart.Transparency = 1
+							grabbed += 1
+							HitMarkerService.Show(player, itemPart.Position, `+{amt} {item}`)
+							task.delay(0.1, function()
+								if itemPart.Parent then
+									itemPart:Destroy()
+								end
+							end)
+						end
+					end
+				end
+			end
+			if grabbed > 0 then
+				subSonarEvent:FireClient(player, b.model, origin, reach, "Claw")
+			end
+			return
+		end
 		if now - (lastSubSonar[b.model] or 0) < S.SonarCooldown then
 			return
 		end
@@ -1548,22 +1602,44 @@ function BoatService.Init()
 		lastSubSonar[b.model] = now
 		b.model:SetAttribute("SonarFiredAt", now)
 
-		-- Defensive sonar shockwave: damages and pushes back nearby hostile sea creatures/enemies within SonarRadius
-		for _, inst in workspace:GetDescendants() do
-			if inst:IsA("Humanoid") and inst.Health > 0 then
-				local char = inst.Parent
-				if char and char:IsA("Model") and not Players:GetPlayerFromCharacter(char) then
-					local root = char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart
-					if root and root:IsA("BasePart") then
-						local delta = root.Position - origin
-						local d = delta.Magnitude
-						if d <= S.SonarRadius then
-							local falloff = 1 - 0.35 * (d / S.SonarRadius)
-							inst:TakeDamage(S.SonarDamage * falloff)
-							if not root.Anchored and d > 0.05 then
-								local pushDir = Vector3.new(delta.X, math.max(delta.Y, 2), delta.Z).Unit
-								root.AssemblyLinearVelocity += pushDir * (S.SonarKnockback * falloff)
-							end
+		-- Defensive sonar shockwave: damages and pushes back real hostile sea creatures/enemies within SonarRadius
+		local sonarGun = {
+			Name = "SalvageSubSonar",
+			Title = "Sonar Pulse",
+			Icon = "📡",
+			Power = (S.SonarDamage or 55) / 12,
+			Push = S.SonarKnockback or 42,
+		}
+		for _, fname in SONAR_FOLDERS do
+			local f = workspace:FindFirstChild(fname)
+			if not f then
+				continue
+			end
+			for _, inst in f:GetChildren() do
+				if inst:GetAttribute("State") == "Beaten" or inst:GetAttribute("Dead") == true then
+					continue
+				end
+				local pos: Vector3? = nil
+				if inst:IsA("Model") then
+					local p = inst.PrimaryPart or inst:FindFirstChild("Body") or inst:FindFirstChild("HumanoidRootPart") or inst:FindFirstChildWhichIsA("BasePart")
+					pos = if p and p:IsA("BasePart") then p.Position else inst:GetPivot().Position
+				elseif inst:IsA("BasePart") then
+					pos = inst.Position
+				end
+				if not pos then
+					continue
+				end
+				local delta = pos - origin
+				if delta.Magnitude <= S.SonarRadius then
+					local handler, targetNode = ShotNow.Find(inst)
+					if handler and targetNode then
+						ShotNow.Run(player, sonarGun, pos, function()
+							handler.hit(player, targetNode, pos)
+						end)
+					else
+						local eHum = inst:FindFirstChildOfClass("Humanoid")
+						if eHum and eHum.Health > 0 then
+							eHum:TakeDamage(S.SonarDamage or 55)
 						end
 					end
 				end

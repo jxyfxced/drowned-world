@@ -86,7 +86,7 @@ function StationModels.IsStation(kind: string): boolean
 		or kind == "PlasmaTurret"
 end
 
-function StationModels.Build(folder: Folder, kind: string, base: CFrame, raftLevel: number): ProximityPrompt?
+function StationModels.Build(folder: Folder, kind: string, base: CFrame, raftLevel: number, subParts: number?): ProximityPrompt?
 	if kind == "MarinaHelm" then
 		hazardPad(folder, base, 7.6, 7.6, false)
 		local console = part(folder, "HelmConsole", V(4.2, 3.2, 2.2), base * CFrame.new(0, 1.9, -0.8), NAVY, Enum.Material.Metal)
@@ -202,7 +202,52 @@ function StationModels.Build(folder: Folder, kind: string, base: CFrame, raftLev
 		part(folder, "Cable", V(0.16, 4.2, 0.16), base * CFrame.new(0.8, 7.6, -2.4), DARK_STEEL, Enum.Material.Metal, nil, false)
 		part(folder, "Hook", V(0.85, 0.85, 0.4), base * CFrame.new(0.8, 5.2, -2.4), RED, Enum.Material.Metal, nil, false)
 		part(folder, "Beacon", V(0.75, 0.75, 0.75), base * CFrame.new(-3.4, 9.8, 3.2), AMBER, Enum.Material.Neon, Enum.PartType.Ball, false)
-		return addPrompt(mast, "Recall / Launch Vehicle", "🏗️ Yellow Marina Crane", "VehicleSlipway")
+		-- Live 4-stage SalvageSub assembly cradle right on the slipway
+		local partsCount = math.clamp(subParts or 0, 0, 4)
+		for _, sx in { -1.6, 1.6 } do
+			part(folder, "SubSkid", V(0.28, 0.28, 6.4), base * CFrame.new(sx, 0.48, -0.4), DARK_STEEL, Enum.Material.Metal, nil, false)
+		end
+		if partsCount >= 1 then
+			part(folder, "SubKeel", V(2.4, 1.5, 5.6), base * CFrame.new(0, 1.45, -0.4), HAZARD_Y, Enum.Material.Metal, nil, false)
+			for _, rz in { -2.1, -0.4, 1.3 } do
+				part(folder, "SubRib", V(2.7, 1.75, 0.28), base * CFrame.new(0, 1.45, rz), STEEL, Enum.Material.Metal, nil, false)
+			end
+		end
+		if partsCount >= 2 then
+			local dome = part(folder, "SubDome", V(1.85, 1.55, 1.65), base * CFrame.new(0, 1.45, -3.35), CYAN, Enum.Material.Glass, Enum.PartType.Ball, false)
+			dome.Transparency = 0.25
+		end
+		if partsCount >= 3 then
+			part(folder, "SubTower", V(1.1, 1.1, 1.7), base * CFrame.new(0, 2.65, -0.4), HAZARD_Y, Enum.Material.Metal, nil, false)
+			for _, lx in { -0.85, 0.85 } do
+				part(folder, "SubLamp", V(0.45, 0.45, 0.45), base * CFrame.new(lx, 2.15, -2.85), AMBER, Enum.Material.Neon, Enum.PartType.Ball, false)
+			end
+		end
+		if partsCount >= 4 then
+			part(folder, "SubThruster", V(1.4, 1.4, 0.9), base * CFrame.new(0, 1.45, 2.75), LIME, Enum.Material.Neon, Enum.PartType.Cylinder, false)
+		end
+		local sg = Instance.new("SurfaceGui")
+		sg.Name = "SlipwayGui"
+		sg.Face = Enum.NormalId.Front
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 34
+		sg.LightInfluence = 0
+		sg.Parent = mast
+		local bg = Instance.new("Frame")
+		bg.Size = UDim2.fromScale(1, 1)
+		bg.BackgroundColor3 = NAVY
+		bg.Parent = sg
+		local lbl = Instance.new("TextLabel")
+		lbl.Name = "SubStatus"
+		lbl.BackgroundTransparency = 1
+		lbl.Size = UDim2.fromScale(1, 1)
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.TextScaled = true
+		lbl.TextWrapped = true
+		lbl.TextColor3 = if partsCount >= 4 then LIME else HAZARD_Y
+		lbl.Text = if partsCount >= 4 then "🤿 SUB READY!\n4/4 PARTS" else `🤿 SUB\n{partsCount}/4\nPARTS`
+		lbl.Parent = bg
+		return addPrompt(mast, "Launch / Recall Boat", "🏗️ Yellow Marina Crane", "VehicleSlipway")
 
 	elseif kind == "RadarTower" then
 		hazardPad(folder, base, 8.6, 8.6, false)

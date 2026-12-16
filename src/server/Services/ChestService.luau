@@ -92,6 +92,17 @@ local function open(player: Player, chest: Model, raft: Model)
 	end
 	chest:SetAttribute("OpenedBy", player.UserId)
 	setOpen(chest, true)
+	local tierName = chest:GetAttribute("Tier")
+	local placeName = chest:GetAttribute("Place")
+	if tierName == "Lockbox" then
+		RaftService.GrantSubPart(raft, "SubFrame", player)
+	elseif tierName == "Safe" then
+		if placeName == "Mall" or placeName == "Clinic" or placeName == "School" then
+			RaftService.GrantSubPart(raft, "SubDome", player)
+		elseif placeName == "DeepwellRig" then
+			RaftService.GrantSubPart(raft, "SubCore", player)
+		end
+	end
 	local coins = rng:NextInteger(tier.Coins[1], tier.Coins[2])
 	local at = chest:GetPivot().Position
 	if tier.Gives and InventoryService.Get(player, tier.Gives) <= 0 then
@@ -109,8 +120,10 @@ local function open(player: Player, chest: Model, raft: Model)
 		local char = p.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root and RaftService.GetPlayRaft(p) == raft and (p == player or (root.Position - at).Magnitude <= Config.CHEST_SHARE_DISTANCE) then
-			InventoryService.Add(p, "Coins", coins)
-			p:SetAttribute("LastChest", `{chest:GetAttribute("Tier")}|{coins}|{os.clock()}`)
+			local fb = tonumber(p:GetAttribute("FriendBonus")) or 1
+			local payout = if fb > 1 then math.max(coins, math.round(coins * fb)) else coins
+			InventoryService.Add(p, "Coins", payout)
+			p:SetAttribute("LastChest", `{chest:GetAttribute("Tier")}|{payout}|{os.clock()}`)
 		end
 	end
 	-- A Lock Pick now and then from the better chests (Config.BOAT_THEFT: takes another crew's boat).

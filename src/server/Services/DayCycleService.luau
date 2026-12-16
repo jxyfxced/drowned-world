@@ -20,6 +20,8 @@ DayCycleService.NightEnded = nightEnded.Event
 local serverDay = 1
 local fogRng = Random.new()
 local elapsed = 0
+local boostUntil = 0
+local boostMult = 1
 
 local function setLighting(isNight: boolean, phaseProgress: number)
 	-- Daylight maps to 06:00 -> 18:00, night maps to 18:00 -> 30:00 (06:00 next day).
@@ -51,6 +53,18 @@ function DayCycleService.SetDay(day: number)
 	workspace:SetAttribute("CycleProgress", 0)
 end
 
+-- Smoothly accelerate calm daylight travel (MarinaHelm) until nightfall or duration ends.
+function DayCycleService.BoostVoyage(seconds: number?, mult: number?): boolean
+	if workspace:GetAttribute("IsNight") == true then
+		return false
+	end
+	local now = os.clock()
+	boostMult = math.clamp(mult or 2.5, 1, 5)
+	boostUntil = math.max(boostUntil, now + math.clamp(seconds or 30, 5, 60))
+	workspace:SetAttribute("VoyageBoost", true)
+	return true
+end
+
 function DayCycleService.Init()
 	workspace:SetAttribute("ServerDay", serverDay)
 	workspace:SetAttribute("IsNight", false)
@@ -61,7 +75,14 @@ function DayCycleService.Start()
 	local cycleLength = Config.DAY_SECONDS + Config.NIGHT_SECONDS
 
 	RunService.Heartbeat:Connect(function(dt: number)
-		elapsed += dt
+		local scale = 1
+		if boostUntil > os.clock() and workspace:GetAttribute("IsNight") ~= true then
+			scale = boostMult
+		elseif workspace:GetAttribute("VoyageBoost") == true then
+			boostUntil = 0
+			workspace:SetAttribute("VoyageBoost", nil)
+		end
+		elapsed += dt * scale
 		-- Studio tests only: set workspace attribute DebugElapsed (seconds into the day+night) to jump there.
 		local jump = workspace:GetAttribute("DebugElapsed")
 		if typeof(jump) == "number" and RunService:IsStudio() then

@@ -94,6 +94,13 @@ function CraftingService.Craft(player: Player, recipeName: any): (boolean, strin
 			return false, `need Raft Level {recipe.RaftLevel}`
 		end
 	end
+	if recipe.Name == "SalvageSub" then
+		local r = RaftService.GetPlayRaft(player)
+		local parts = if r then (tonumber(r:GetAttribute("SubParts")) or 0) else 0
+		if parts < 4 then
+			return false, `need Sub parts ({parts}/4)`
+		end
+	end
 	-- At a bench, the raft's Supply Chest pays what the bag can't (bag first).
 	local chestRaft = if benchTier > 0 then RaftService.GetPlayRaft(player) else nil
 	local function chestHas(item: string): number

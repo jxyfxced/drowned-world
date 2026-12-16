@@ -380,9 +380,14 @@ local function catch(part: BasePart, player: Player)
 		return
 	end
 	local handler = catchHandlers[info.item]
-	local added = if handler then handler(player, info.amount, part)
-		elseif defaultCatch and Config.HAND_CATCH[info.item] then defaultCatch(player, info.item, info.amount, part)
-		else InventoryService.Add(player, info.item, info.amount)
+	local amt = info.amount
+	local fb = tonumber(player:GetAttribute("FriendBonus")) or 1
+	if fb > 1 and not handler and not Config.HAND_CATCH[info.item] and math.random() < (fb - 1) then
+		amt += 1
+	end
+	local added = if handler then handler(player, amt, part)
+		elseif defaultCatch and Config.HAND_CATCH[info.item] then defaultCatch(player, info.item, amt, part)
+		else InventoryService.Add(player, info.item, amt)
 	requestEvent:FireClient(player, "Caught", info.item, added)
 	if added > 0 then
 		RareFindService.Announce(player, info.item)

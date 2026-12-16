@@ -29,6 +29,7 @@ local ALIAS: { [string]: string } = {
 	VehicleSlipway = "Tower", RadarTower = "Radar", MarinaGenerator = "Bolt",
 	BoathouseCabin = "House", ArmoryBench = "Hammer", HarpoonTurret = "Trident",
 	PlasmaTurret = "Bolt", DeckPump = "Splash", FlareLauncher = "Sparkle", SalvageSub = "Mask",
+	SubFrame = "Toolbox", SubDome = "Bubble", SubSonarRig = "Radar", SubCore = "Bolt",
 }
 
 -- Free Creator Store pictures still used where the sheet has no icon (Classes button). Logged in docs/assets.md.

@@ -805,6 +805,9 @@ local function openChest(player: Player, n: Nest)
 	local open = hinge * CFrame.Angles(math.rad(105), 0, 0) * hinge:ToObjectSpace(n.lid.CFrame)
 	TweenService:Create(n.lid, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = open }):Play()
 	log(raft, if n.big then "We beat the big raider nest and took our stuff back. It sank." else "We beat the raider nest and took our stuff back. It sank.")
+	if n.big then
+		RaftService.GrantSubPart(raft, "SubSonarRig", player)
+	end
 	clearedEvent:Fire(raft, n.model)
 	task.delay(2.5, function()
 		removeNest(n, true)

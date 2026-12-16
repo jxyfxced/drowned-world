@@ -526,7 +526,9 @@ function JointRig.SetEvil(rig: Rig, on: boolean)
 	JointRig.SetEyes(rig, if on then C.EyeColor else nil)
 	local tint = if on then C.EvilTint else Vector3.one
 	for _, j in rig.joints do
-		j.mesh.VertexColor = tint
+		if j.mesh then
+			j.mesh.VertexColor = tint
+		end
 	end
 end
 
@@ -1300,13 +1302,15 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 	if (sc - rig.meshScale).Magnitude > 0.004 * rig.scale then
 		rig.meshScale = sc
 		for _, j in rig.joints do
-			j.mesh.Scale = sc
+			if j.mesh then
+				j.mesh.Scale = sc
+			end
 		end
 		rig.pinched = false
 	end
 	-- Shellback's claws (one piece) clap: squeezed together across
 	local pair = rig.pair
-	if pair and (abs(v.clap) > 0.002 or rig.pinched) then
+	if pair and pair.mesh and (abs(v.clap) > 0.002 or rig.pinched) then
 		local k = clamp(v.clap, 0, 1)
 		pair.mesh.Scale = rig.meshScale * Vector3.new(1 - CB.ClapSqueeze * k, 1, 1)
 		rig.pinched = k > 0.002

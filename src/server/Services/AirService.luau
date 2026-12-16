@@ -134,6 +134,18 @@ local function tick(dt: number)
 		local air = (player:GetAttribute("Air") :: number?) or max
 		local scuba = AirService.HasScuba(player)
 		syncLook(player, char :: Model, scuba)
+		if player:GetAttribute("InSubmarine") == true then
+			if player:GetAttribute("Underwater") ~= nil then
+				player:SetAttribute("Underwater", nil)
+			end
+			if player:GetAttribute("AirMax") ~= max then
+				player:SetAttribute("AirMax", max)
+			end
+			if player:GetAttribute("Air") ~= max then
+				player:SetAttribute("Air", max)
+			end
+			continue
+		end
 		local under = headInWater(head)
 		if player:GetAttribute("Underwater") ~= (if under then true else nil) then
 			player:SetAttribute("Underwater", if under then true else nil)

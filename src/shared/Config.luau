@@ -1252,7 +1252,7 @@ local Config = {
 		Dinghy = "🚤 A boat to go exploring",
 		JetSki = "🛥️ Fast boat for two",
 		Airboat = "🌀 Big boat for four",
-		SalvageSub = "🤿 Deepwell salvage sub (Lvl 8 · Dive + Sonar)",
+		SalvageSub = "🤿 Deepwell Sub (Lvl 8 + 4 Parts · Dive & Sonar)",
 		MarinaHelm = "⚓ Steer bridge & boost speed",
 		ScrapCompactor = "⚙️ Shred junk into Scrap & Wood",
 		BlueprintBoard = "📋 View & upgrade Raft Level (1–10)",
@@ -1282,16 +1282,24 @@ local Config = {
 	SALVAGE_SUB = {
 		Submersible = true,
 		WaterlineOffset = -0.35, -- sits low in the water at surface (conning tower above waves)
-		MinDepth = -28, -- studs below sea surface
-		DiveSpeed = 12, -- studs/s diving & surfacing
-		TopSpeed = 34, -- matches BOATS.SalvageSub.Speed
+		MinDepth = -56, -- studs below sea surface (deep Deepwell abyssal trench tier)
+		DiveSpeed = 14, -- studs/s diving & surfacing
+		TopSpeed = 36, -- matches BOATS.SalvageSub.Speed
 		Seats = 4,
 		SonarCooldown = 4.0, -- seconds between defensive sonar pulses
-		SonarRadius = 65, -- studs shockwave radius
-		SonarDamage = 45, -- sonar shockwave damage to nearby hostile sea creatures/enemies
+		SonarRadius = 75, -- studs shockwave & chest-scan radius
+		SonarDamage = 55, -- sonar shockwave damage to nearby hostile sea creatures/enemies
 		SonarKnockback = 42, -- horizontal push on hit enemies
+		SonarScanSeconds = 8, -- how long sonar highlights nearby sunken chests/vaults
+		SalvageClawReach = 24, -- studs: hydraulic claw vacuums sea loot while seated in sub
 		FloorClearance = 4.0, -- minimum clearance above seafloor
 		FbxYawDeg = 0, -- optional yaw offset for imported ReplicatedStorage.Assets.SalvageSub
+		Parts = {
+			{ Key = "SubFrame", Title = "Sub Hull Frame", Where = "Sunken Lockbox or Supply Drop" },
+			{ Key = "SubDome", Title = "Acrylic Bubble Dome", Where = "Mall / Clinic / School Gold Safe" },
+			{ Key = "SubSonarRig", Title = "Sonar & Floodlight Rig", Where = "Beat any Boss or 3rd Raider Nest" },
+			{ Key = "SubCore", Title = "Deepwell Ballast Core", Where = "Deepwell Safe or Day 35+ Dawn" },
+		},
 	},
 	-- Boost (brother A 2026-12-11: "some faster if boat has boost never long boosts", "Add boost to some boats"): boats with
 	-- Boost = true in BOATS get a short burst (PC Shift, controller X / square, phone the round 🔥 button). The server
@@ -2635,7 +2643,7 @@ local Config = {
 	AIR_SECONDS = 40, -- full breath
 	AIR_TANK_SECONDS = 30, -- each Air Tank (from Hank) adds this; up to AIR_TANK_MAX
 	AIR_TANK_MAX = 2,
-	AIR_DEEP = { { Depth = 15, Rate = 1.5 }, { Depth = 30, Rate = 2 } }, -- head this deep: air goes this much faster
+	AIR_DEEP = { { Depth = 15, Rate = 1.5 }, { Depth = 26, Rate = 2.2 }, { Depth = 34, Rate = 3.5 } }, -- head this deep: crush pressure drains air faster (use SalvageSub!)
 	AIR_REFILL_SECONDS = 2, -- surface: full again this fast
 	AIR_DROWN_DAMAGE = 10, -- per second with no air left
 	AIR_TICK = 0.25,
@@ -3477,9 +3485,12 @@ local Config = {
 		{ Text = "📋 Find the missing people board", Attr = "Raft:BoardFound", Need = 1, Target = "Place", Reward = { Rope = 2 } },
 		{ Text = "🗺 Explore new places", Attr = "Raft:PlacesFound", Need = 5, Target = "Place", Reward = { Plastic = 4 } },
 		{ Text = "🏠 Bring the missing people home", Attr = "Raft:Saved_*", Need = 3, Target = "Place", Reward = { Scrap = 4 } }, -- CAMPS.PerRaft
+		{ Text = "🏗️ Build a Vehicle Slipway", Attr = "Item_VehicleSlipway", Need = 1, Button = "Craft", Reward = { Scrap = 5 } },
 		{ Text = "👑 Beat Big Sal", Attr = "Raft:Beat_BigSal", Need = 1, Reward = { Scrap = 6 } },
-		{ Text = "👑 Beat Shellback", Attr = "Raft:Beat_Boss1", Need = 1, Reward = { Scrap = 6 } },
+		{ Text = "🤿 Find 4 Submarine parts", Attr = "Raft:SubParts", Need = 4, Target = "Place", Reward = { Rope = 4 } },
+		{ Text = "🤿 Craft the Salvage Sub", Attr = "Item_SalvageSub", Need = 1, Button = "Craft", Reward = { Coins = 40 } },
 		{ Text = "👑 Beat Neon", Attr = "Raft:Beat_Neon", Need = 1, Reward = { Plastic = 6 } },
+		{ Text = "👑 Beat Shellback", Attr = "Raft:Beat_Boss1", Need = 1, Reward = { Scrap = 6 } },
 		{ Text = "🏁 Survive 100 days!", Attr = "RunDay", Need = 100 },
 		{ Text = "👑 Beat Iggy Rex", Attr = "Raft:Beat_Iggy", Need = 1, Reward = { Scrap = 8 } },
 		{ Text = "👑 Beat Big Yellow", Attr = "Raft:Beat_BigYellow", Need = 1, Reward = { Scrap = 8 } },
@@ -6202,7 +6213,7 @@ local Config = {
 	-- Warm sunlit honey-tan boardwalk plank decking & glowing Safe-Zone Perimeter Ring (RaftDeck / RaftTrim / RaftLook).
 	RAFT_DECK_LOOK = {
 		HoneyBase = Color3.fromRGB(186, 144, 98), -- sunlit honey-tan weathered boardwalk planks
-		WarmthJitter = 3, -- max +/-3 subtle RGB variation so every plank shares the uniform reference shade
+		WarmthJitter = 7, -- max +/-7 subtle RGB plank tone variation (Develuper RandomizedLook) so boards look handcrafted
 		SeamGroove = Color3.fromRGB(58, 38, 22), -- dark-brown recessed seam grooves between planks
 		RimCurb = Color3.fromRGB(108, 72, 42), -- darker weathered timber perimeter rim curb on outer edges
 		SteelGrate = Color3.fromRGB(78, 86, 98), -- riveted coastal steel/dark timber grating for Reinforced & 2nd deck
@@ -7443,6 +7454,32 @@ local Config = {
 		BonkedRollDegrees = 150,
 		BonkedDip = 1.8,
 	},
+	-- Florida Canal Alligators (HunterService; story.md §4c): lurks like a log in canals & shallow water, eyes flash red
+	-- before snapping at swimmers (never attacks the raft or boats; toss/hold fish to calm; bonk nose to scatter).
+	HUNTER_GATOR = {
+		Enabled = true,
+		MaxPerTown = 4,
+		RespawnSeconds = 75,
+		Health = 65,
+		NoticeRange = 46,
+		AttackRange = 5.5,
+		TellSeconds = 0.65,
+		BiteDamage = 14,
+		BiteCooldown = 1.6,
+		FloatSpeed = 4.5,
+		ChaseSpeed = 20,
+		CalmSeconds = 35,
+		RaftKeepClear = 42, -- stays outside the raft Safe-Zone Ring
+		Coins = 8,
+	},
+	-- 100-Day Coastal Milestone Escalations (SaveService dawn milestones) & Zyonic Friend Salvage Bonus
+	DAY_MILESTONES = {
+		[10] = { Title = "🌦️ DAY 10: TROPICAL SQUALL", Sub = "Storm surges wash up rare Sub Frame salvage!", Coins = 25, Pearls = 5 },
+		[25] = { Title = "🐊 DAY 25: GATOR & RED TIDE", Sub = "Deep landmarks open for Sub Dome salvage!", Coins = 45, Pearls = 10 },
+		[50] = { Title = "🦀 DAY 50: SCOREBOARD SIEGE", Sub = "Shellback rises! Defeat bosses for the Sonar Rig.", Coins = 75, Pearls = 15 },
+		[75] = { Title = "🌀 DAY 75: CAT-5 HURRICANE", Sub = "Deepwell Abyssal Trench opens for the Sub Core!", Coins = 100, Pearls = 25 },
+	},
+	FRIEND_BONUS = { PerFriend = 0.10, MaxBonus = 0.40 },
 
 	-- The whale (tasks.md row 73 extra 4; WhaleService + WhaleLook.client) ---------------------------------------
 	-- In daylight, every CheckSeconds each played raft past its cooldown rolls Chance; a whale then swims under it.

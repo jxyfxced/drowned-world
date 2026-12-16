@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** Florida canal alligators now lurk near flooded town spots, flash red eyes before snapping at swimmers, calm down if you hold out fish, and scatter for Coins when bonked. Building the Deepwell Salvage Sub now takes 4 submarine parts shown assembling on your Vehicle Slipway, with a hydraulic loot Claw (`R`), clean Exit (`X`), chest-highlighting Sonar, 100-Day Milestone dawn bonuses (Days 10/25/50/75), and Friend Salvage bonuses.
 - **Done (simple words):** The Blorp Blaster is smaller, points forward, and fires fast shots plus goo globs. The owner gets a private test menu on every device, and the opening handles late controls safely.
 - **Done (simple words):** Your pet gull now flies with the same real flapping wings as the wild gulls (it uses their wing-beat and glide moves in the air), and still hops, sits on your shoulder and wears its hat. If the new gull can't load, the old one shows instead.
 - **Done (simple words):** Buy new flags with Pearls! Stand by your raft's flagpole and hold F to buy the next one (Shark Fin, Rainbow, Neon Night, Gold Crown, Hollow Pearl). The server checks your Pearls, you keep them forever, and "Change flag" only shows flags you own.

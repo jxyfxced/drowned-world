@@ -13,14 +13,14 @@ local playerGui = player:WaitForChild("PlayerGui")
 local HUD: { [string]: boolean } = {
 	HudLayout = true, Toolbar = true, SurvivalHUD = true, ObjectiveCard = true, Compass = true, HUD = true,
 	MobileHud = true, Radar = true, RunGoals = true, IntroGoals = true, DiveHint = true, Shop = true, BoatGauge = true,
-	RandomEvent = true, DiscoveryFeed = true, SaveNotice = true, RareFind = true, Carry = true, Hook = true, BossBar = true,
+	SubControlsHud = true, RandomEvent = true, DiscoveryFeed = true, SaveNotice = true, RareFind = true, Carry = true, Hook = true, BossBar = true,
 }
 local SKIP: { [string]: boolean } = { Panel = true } -- the shop's own panel fits itself
 
 -- Phone layout pass (brother A 2026-12-12: "too big, overlapping and crowded"): pieces you only read (cards, bars,
 -- counters) shrink further on a short screen than the ones you tap (tool bar, action buttons stay thumb-sized).
 local UI = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")) :: any).UI_PHONE
-local TAPPED: { [string]: boolean } = { Toolbar = true, MobileHud = true, HudLayout = true, Carry = true, Hook = true }
+local TAPPED: { [string]: boolean } = { Toolbar = true, MobileHud = true, HudLayout = true, Carry = true, Hook = true, SubControlsHud = true }
 
 local function factor(guiName: string?): number
 	local camera = workspace.CurrentCamera
