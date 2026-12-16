@@ -6677,6 +6677,19 @@ local Config = {
 		Icon = "rbxassetid://128269184923152", -- v2 (2026-12-14, blue-tinted eyes, crisp; old 89246715787502) the Diamond picture (Blender render diamond_render.png, art/blender/scripts/real/diamond.py); "rbxassetid://0" = emoji 💎
 	},
 
+	-- One-time redeemable lobby codes (server-validated in JobsService, grants Diamonds / Pearls).
+	CODES = {
+		SUNNYBAY = 50,
+		DAY100 = 100,
+		BLORP = 75,
+	} :: { [string]: number },
+
+	-- Bottom-dock Daily Gift reward (server-authoritative 24h timer in JobsService).
+	DAILY_GIFT = {
+		CooldownSeconds = 86400,
+		Reward = 50,
+	},
+
 	-- Lobby day and night (brother A 2026-12-09: "time can change in lobby"; LobbySky.client.luau). Display only:
 	-- while you stand on the Dock (player attribute InLobby) your client runs its own slow clock instead of the sea's
 	-- DayCycleService clock, the same for everyone on the Dock (it counts from server time). Look.client blends the

@@ -57,6 +57,10 @@ local function loadJobs(player: Player)
 	if not JobsService.Owns(player, player:GetAttribute("Class") :: any) then
 		SaveService.SetClass(player, Config.CLASS_DEFAULT)
 	end
+	local pr = SaveService.GetProgress(player)
+	local lastGift = if pr and typeof(pr.DailyGiftAt) == "number" then pr.DailyGiftAt else 0
+	local cd = (Config.DAILY_GIFT and Config.DAILY_GIFT.CooldownSeconds) or 86400
+	player:SetAttribute("DailyGiftNextAt", if lastGift > 0 then lastGift + cd else 0)
 end
 
 local function buy(player: Player, id: any)
@@ -127,6 +131,66 @@ local function skipMastery(player: Player, id: any)
 	end
 	jobs[job.Id] = level + 1
 	player:SetAttribute("Job_" .. job.Id, level + 1)
+end
+
+local function redeemCode(player: Player, raw: any)
+	if player:GetAttribute("DataLoaded") ~= true or typeof(raw) ~= "string" then
+		remote:FireClient(player, "CodeResult", false, "Save still loading.")
+		return
+	end
+	local now = os.clock()
+	if now - (lastBuy[player] or 0) < 0.4 then
+		return
+	end
+	lastBuy[player] = now
+	local code = string.upper((string.gsub(raw, "%s+", "")))
+	local reward = (Config.CODES :: any)[code]
+	if typeof(reward) ~= "number" or reward <= 0 then
+		remote:FireClient(player, "CodeResult", false, "Invalid code.")
+		return
+	end
+	local pr = SaveService.GetProgress(player)
+	if not pr then
+		remote:FireClient(player, "CodeResult", false, "Save not ready.")
+		return
+	end
+	if typeof(pr.Codes) ~= "table" then
+		pr.Codes = {}
+	end
+	if pr.Codes[code] then
+		remote:FireClient(player, "CodeResult", false, "Code already used!")
+		return
+	end
+	pr.Codes[code] = true
+	SaveService.AddPearls(player, reward)
+	remote:FireClient(player, "CodeResult", true, `+{reward} 💎 redeemed!`)
+end
+
+local function claimDailyGift(player: Player)
+	if player:GetAttribute("InLobby") ~= true or player:GetAttribute("DataLoaded") ~= true then
+		return
+	end
+	local now = os.clock()
+	if now - (lastBuy[player] or 0) < 0.4 then
+		return
+	end
+	lastBuy[player] = now
+	local pr = SaveService.GetProgress(player)
+	if not pr then
+		return
+	end
+	local cfg = Config.DAILY_GIFT or { CooldownSeconds = 86400, Reward = 50 }
+	local nowUnix = os.time()
+	local lastAt = if typeof(pr.DailyGiftAt) == "number" then pr.DailyGiftAt else 0
+	if nowUnix - lastAt < cfg.CooldownSeconds then
+		player:SetAttribute("DailyGiftNextAt", lastAt + cfg.CooldownSeconds)
+		remote:FireClient(player, "GiftResult", false, "Come back tomorrow!")
+		return
+	end
+	pr.DailyGiftAt = nowUnix
+	SaveService.AddPearls(player, cfg.Reward)
+	player:SetAttribute("DailyGiftNextAt", nowUnix + cfg.CooldownSeconds)
+	remote:FireClient(player, "GiftResult", true, `+{cfg.Reward} 💎 Daily Gift claimed!`)
 end
 
 -- The run perks of the picked job (GearService.ClassOf already applies the multipliers).
@@ -651,6 +715,10 @@ function JobsService.Start()
 			buy(player, id)
 		elseif action == "SkipMastery" then
 			skipMastery(player, id)
+		elseif action == "RedeemCode" then
+			redeemCode(player, id)
+		elseif action == "ClaimDailyGift" then
+			claimDailyGift(player)
 		end
 	end)
 	Players.PlayerAdded:Connect(onPlayer)

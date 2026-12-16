@@ -245,28 +245,23 @@ jobButton.AnchorPoint = Vector2.new(0, 0.5)
 jobButton.Position = UDim2.new(0, 14, 0.5, 0)
 jobButton.Size = UDim2.fromOffset(80, 80)
 jobButton.Text = ""
+jobButton.Visible = false -- replaced by the unified bottom lobby dock bar right beneath PLAY
 jobButton.Parent = gui
 
--- Phones (brother A 2026-12-10: "put lobby ui higher for mobile"): a phone held sideways is ~340 high and Roblox's
--- thumbstick and jump button fill its bottom corners, so the PLAY button, the boat card and the Classes button sit
--- higher there and PLAY is a bit smaller. The title and goal line hide (they ran into the day pill and PLAY).
+-- Stack PLAY cleanly above the unified bottom lobby dock bar on desktop & mobile
 local function fitShort()
 	local cam = workspace.CurrentCamera
 	local short = cam ~= nil and cam.ViewportSize.Y < 500
 	title.Visible = not short
 	goal.Visible = not short
-	-- brother A 2026-12-10: "play button is too big", "play button stays lower bottom middle": a phone has room
-	-- between the thumbstick and the jump button for a 200-wide PLAY at the very bottom.
-	play.Size = if short then UDim2.fromOffset(200, 58) else UDim2.fromOffset(250, 72)
-	play.Position = UDim2.new(0.5, 0, 1, if short then -10 else -22)
-	playText.TextSize = if short then 40 else 48
-	arrowHolder.Position = UDim2.new(0.5, 0, 1, -118)
-	arrowHolder.Visible = not short -- no room above PLAY on a phone (it hit the pearl counter); PLAY says it all
-	card.Position = UDim2.new(0.5, 0, 1, if short then -10 else -22) -- where PLAY sits
-	card.Size = if short then UDim2.fromOffset(280, 54) else UDim2.fromOffset(330, 62)
-	-- middle left (brother A 2026-12-10: "classes should be on middle left ... in the lobby shouldn't be able to view
-	-- in game": this whole gui is off outside the lobby). The pearl counter sits in the bottom-left corner below it.
-	jobButton.Position = UDim2.new(0, 14, 0.5, 0)
+	play.Size = if short then UDim2.fromOffset(192, 52) else UDim2.fromOffset(250, 68)
+	play.Position = UDim2.new(0.5, 0, 1, if short then -68 else -88)
+	playText.TextSize = if short then 36 else 46
+	arrowHolder.Position = UDim2.new(0.5, 0, 1, -160)
+	arrowHolder.Visible = not short
+	card.Position = UDim2.new(0.5, 0, 1, if short then -68 else -88)
+	card.Size = if short then UDim2.fromOffset(280, 52) else UDim2.fromOffset(330, 60)
+	goal.Position = UDim2.new(0.5, 0, 1, -202)
 end
 fitShort()
 if workspace.CurrentCamera then
@@ -1262,6 +1257,438 @@ task.spawn(function()
 	end
 end)
 
+-- ============================================================================================================
+-- PHASE 2: UNIFIED BOTTOM LOBBY DOCK + SUNNY BAY CASE FILE CORKBOARD + TOP-BAR CODES & INVITE + DAILY GIFT
+-- ============================================================================================================
+local SocialService = game:GetService("SocialService")
+local UserInputService = game:GetService("UserInputService")
+
+-- Clean top-center toast notification for Codes / Daily Gift / Companions
+local toast = Instance.new("TextLabel")
+toast.Name = "LobbyToast"
+toast.AnchorPoint = Vector2.new(0.5, 0)
+toast.Position = UDim2.new(0.5, 0, 0, 78)
+toast.Size = UDim2.fromOffset(360, 42)
+toast.BackgroundColor3 = WOOD_DARK
+toast.BackgroundTransparency = 0.08
+toast.TextColor3 = GOLD_ACCENT
+toast.Font = Enum.Font.GothamBlack
+toast.TextScaled = true
+toast.Visible = false
+toast.ZIndex = 30
+toast.Parent = gui
+Instance.new("UICorner", toast).CornerRadius = UDim.new(0, 12)
+UiTheme.Outline(toast, GOLD_ACCENT, 2)
+local toastToken = 0
+local function showToast(msg: string, col: Color3?)
+	toastToken += 1
+	local tok = toastToken
+	toast.Text = msg
+	toast.TextColor3 = col or GOLD_ACCENT
+	toast.Visible = true
+	task.delay(2.4, function()
+		if tok == toastToken then
+			toast.Visible = false
+		end
+	end)
+end
+
+-- 1. UNIFIED NAUTICAL WOOD BOTTOM LOBBY DOCK BAR (right beneath PLAY: BADGES, CLASSES, COMPANIONS, DAILY GIFT)
+local dockBar = Instance.new("Frame")
+dockBar.Name = "BottomDock"
+dockBar.AnchorPoint = Vector2.new(0.5, 1)
+dockBar.Position = UDim2.new(0.5, 0, 1, -10)
+dockBar.Size = UDim2.fromOffset(500, 56)
+dockBar.BackgroundColor3 = WOOD_DARK
+dockBar.BackgroundTransparency = 0.06
+dockBar.Parent = gui
+Instance.new("UICorner", dockBar).CornerRadius = UDim.new(0, 14)
+UiTheme.Outline(dockBar, Color3.fromRGB(162, 114, 68), 3)
+local dockPad = Instance.new("UIPadding")
+dockPad.PaddingLeft, dockPad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
+dockPad.PaddingTop, dockPad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
+dockPad.Parent = dockBar
+local dockList = Instance.new("UIListLayout")
+dockList.FillDirection = Enum.FillDirection.Horizontal
+dockList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+dockList.VerticalAlignment = Enum.VerticalAlignment.Center
+dockList.Padding = UDim.new(0, 8)
+dockList.Parent = dockBar
+
+local function dockBtn(name: string, icon: string, labelText: string, accent: Color3): (TextButton, TextLabel)
+	local b = Instance.new("TextButton")
+	b.Name = name
+	b.Size = UDim2.new(0.25, -6, 1, 0)
+	b.BackgroundColor3 = PARCHMENT
+	b.Text = ""
+	b.AutoButtonColor = true
+	b.Parent = dockBar
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
+	local st = Instance.new("UIStroke")
+	st.Color = accent
+	st.Thickness = 2
+	st.Parent = b
+	local ic = Instance.new("TextLabel")
+	ic.BackgroundTransparency = 1
+	ic.Position = UDim2.fromScale(0, 0.02)
+	ic.Size = UDim2.fromScale(1, 0.54)
+	ic.TextScaled = true
+	ic.Font = Enum.Font.FredokaOne
+	ic.Text = icon
+	ic.Parent = b
+	local lbl = Instance.new("TextLabel")
+	lbl.Name = "Sub"
+	lbl.BackgroundTransparency = 1
+	lbl.Position = UDim2.fromScale(0.04, 0.54)
+	lbl.Size = UDim2.fromScale(0.92, 0.42)
+	lbl.TextScaled = true
+	lbl.Font = Enum.Font.GothamBlack
+	lbl.TextColor3 = INK_DARK
+	lbl.Text = labelText
+	lbl.Parent = b
+	return b, lbl
+end
+
+local dockBadges, _ = dockBtn("Badges", "🏅", "BADGES", Color3.fromRGB(230, 175, 55))
+local dockClasses, _ = dockBtn("Classes", "🧭", "CLASSES", Color3.fromRGB(70, 175, 225))
+local dockCompanions, _ = dockBtn("Companions", "🐾", "COMPANIONS", Color3.fromRGB(165, 110, 220))
+local dockGift, dockGiftLbl = dockBtn("DailyGift", "🎁", "DAILY GIFT", SEA_GREEN)
+
+-- Move the ready-to-level-up red dot onto the unified dock Classes button
+jobDot.Parent = dockClasses
+
+dockBadges.Activated:Connect(function()
+	local fired = pcall(function()
+		HudBus.Fire("Badges")
+	end)
+	if not fired then
+		showToast("🏅 Badges coming in Pass 2!", GOLD_ACCENT)
+	end
+end)
+dockClasses.Activated:Connect(function()
+	if picker.Visible then
+		closePicker()
+	else
+		openPicker(nil)
+	end
+end)
+dockCompanions.Activated:Connect(function()
+	showToast("🐾 Companions arriving in Pass 2!", Color3.fromRGB(205, 165, 255))
+end)
+dockGift.Activated:Connect(function()
+	jobsRemote:FireServer("ClaimDailyGift")
+end)
+
+local function formatCountdown(sec: number): string
+	local s = math.max(0, math.floor(sec))
+	local h = math.floor(s / 3600)
+	local m = math.floor((s % 3600) / 60)
+	local r = s % 60
+	return string.format("%02d:%02d:%02d", h, m, r)
+end
+
+local function refreshDailyGift()
+	local nextAt = tonumber(player:GetAttribute("DailyGiftNextAt")) or 0
+	local left = nextAt - os.time()
+	if left <= 0 then
+		dockGiftLbl.Text = "CLAIM 💎"
+		dockGiftLbl.TextColor3 = Color3.fromRGB(20, 128, 68)
+		dockGift.BackgroundColor3 = Color3.fromRGB(224, 252, 232)
+	else
+		dockGiftLbl.Text = formatCountdown(left)
+		dockGiftLbl.TextColor3 = INK_DARK
+		dockGift.BackgroundColor3 = PARCHMENT_DARK
+	end
+end
+
+-- 2. TOP-BAR CODES (top-left, clear of TEST) & INVITE (top-right)
+local codesBtn = Instance.new("TextButton")
+codesBtn.Name = "CodesBtn"
+codesBtn.AnchorPoint = Vector2.new(0, 0)
+codesBtn.Position = UDim2.new(0, 92, 0, 58)
+codesBtn.Size = UDim2.fromOffset(92, 34)
+codesBtn.BackgroundColor3 = WOOD_DARK
+codesBtn.TextColor3 = GOLD_ACCENT
+codesBtn.Font = Enum.Font.GothamBlack
+codesBtn.TextScaled = true
+codesBtn.Text = "🎟️ CODES"
+codesBtn.Parent = gui
+Instance.new("UICorner", codesBtn).CornerRadius = UDim.new(0, 10)
+UiTheme.Outline(codesBtn, GOLD_ACCENT, 2)
+
+local inviteBtn = Instance.new("TextButton")
+inviteBtn.Name = "InviteBtn"
+inviteBtn.AnchorPoint = Vector2.new(1, 0)
+inviteBtn.Position = UDim2.new(1, -14, 0, 58)
+inviteBtn.Size = UDim2.fromOffset(96, 34)
+inviteBtn.BackgroundColor3 = Color3.fromRGB(36, 120, 178)
+inviteBtn.TextColor3 = Color3.new(1, 1, 1)
+inviteBtn.Font = Enum.Font.GothamBlack
+inviteBtn.TextScaled = true
+inviteBtn.Text = "👥 INVITE"
+inviteBtn.Parent = gui
+Instance.new("UICorner", inviteBtn).CornerRadius = UDim.new(0, 10)
+UiTheme.Outline(inviteBtn, Color3.fromRGB(140, 220, 255), 2)
+
+inviteBtn.Activated:Connect(function()
+	local ok = pcall(function()
+		SocialService:PromptGameInvite(player)
+	end)
+	if not ok then
+		showToast("👥 Invite friends via Roblox menu!", Color3.fromRGB(145, 225, 255))
+	end
+end)
+
+-- Compact Weathered-Wood CODES Modal
+local codesModal = woodPanel(gui, "CodesModal", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(360, 190), Vector2.new(0.5, 0.5))
+codesModal.Visible = false
+codesModal.ZIndex = 25
+local codesHead = Instance.new("Frame")
+codesHead.Size = UDim2.new(1, 0, 0, 40)
+codesHead.BackgroundColor3 = WOOD_DARK
+codesHead.Parent = codesModal
+Instance.new("UICorner", codesHead).CornerRadius = UDim.new(0, 12)
+local codesTitle = textLabel(codesHead, "Title", UDim2.fromOffset(12, 4), UDim2.new(1, -54, 1, -8), GOLD_ACCENT, Enum.Font.GothamBlack)
+codesTitle.TextXAlignment = Enum.TextXAlignment.Left
+codesTitle.Text = "🎟️ REDEEM CODE"
+local codesClose = Instance.new("TextButton")
+codesClose.AnchorPoint = Vector2.new(1, 0.5)
+codesClose.Position = UDim2.new(1, -8, 0.5, 0)
+codesClose.Size = UDim2.fromOffset(30, 30)
+codesClose.BackgroundColor3 = Color3.fromRGB(185, 62, 54)
+codesClose.TextColor3 = Color3.new(1, 1, 1)
+codesClose.Font = Enum.Font.GothamBlack
+codesClose.Text = "X"
+codesClose.TextScaled = true
+codesClose.Parent = codesHead
+Instance.new("UICorner", codesClose).CornerRadius = UDim.new(0, 8)
+
+local codeBox = Instance.new("TextBox")
+codeBox.Name = "Input"
+codeBox.Position = UDim2.new(0, 16, 0, 56)
+codeBox.Size = UDim2.new(1, -32, 0, 42)
+codeBox.BackgroundColor3 = Color3.fromRGB(255, 252, 244)
+codeBox.TextColor3 = INK_DARK
+codeBox.PlaceholderColor3 = Color3.fromRGB(140, 125, 105)
+codeBox.PlaceholderText = "Enter code (e.g. SUNNYBAY)"
+codeBox.Text = ""
+codeBox.ClearTextOnFocus = false
+codeBox.Font = Enum.Font.GothamBold
+codeBox.TextSize = 18
+codeBox.Parent = codesModal
+Instance.new("UICorner", codeBox).CornerRadius = UDim.new(0, 8)
+UiTheme.Outline(codeBox, WOOD_MID, 2)
+
+local codeMsg = textLabel(codesModal, "Msg", UDim2.new(0, 16, 0, 102), UDim2.new(1, -32, 0, 24), WOOD_DARK, Enum.Font.GothamBold)
+codeMsg.Text = "Try SUNNYBAY, DAY100, or BLORP!"
+
+local codeSubmit = Instance.new("TextButton")
+codeSubmit.Position = UDim2.new(0.5, 0, 1, -14)
+codeSubmit.AnchorPoint = Vector2.new(0.5, 1)
+codeSubmit.Size = UDim2.fromOffset(180, 40)
+codeSubmit.BackgroundColor3 = SEA_GREEN
+codeSubmit.TextColor3 = Color3.new(1, 1, 1)
+codeSubmit.Font = Enum.Font.GothamBlack
+codeSubmit.TextScaled = true
+codeSubmit.Text = "REDEEM"
+codeSubmit.Parent = codesModal
+Instance.new("UICorner", codeSubmit).CornerRadius = UDim.new(0, 10)
+
+local function setCodesOpen(on: boolean)
+	codesModal.Visible = on
+	if not picker.Visible then
+		player:SetAttribute("PanelOpen", on)
+	end
+end
+codesBtn.Activated:Connect(function()
+	setCodesOpen(not codesModal.Visible)
+end)
+codesClose.Activated:Connect(function()
+	setCodesOpen(false)
+end)
+codeSubmit.Activated:Connect(function()
+	if codeBox.Text ~= "" then
+		codeMsg.Text = "Checking..."
+		jobsRemote:FireServer("RedeemCode", codeBox.Text)
+	end
+end)
+
+-- 3. SUNNY BAY CASE FILE CORKBOARD MODAL (4 tilted CLASSIFIED cards connected by red string)
+local corkModal = Instance.new("Frame")
+corkModal.Name = "CorkboardModal"
+corkModal.AnchorPoint = Vector2.new(0.5, 0.5)
+corkModal.Position = UDim2.fromScale(0.5, 0.5)
+corkModal.Size = UDim2.fromScale(0.84, 0.78)
+corkModal.BackgroundColor3 = Color3.fromRGB(162, 114, 72) -- cork texture tone
+corkModal.Visible = false
+corkModal.ZIndex = 24
+corkModal.Parent = gui
+do
+	local c = Instance.new("UISizeConstraint")
+	c.MinSize = Vector2.new(320, 280)
+	c.MaxSize = Vector2.new(780, 480)
+	c.Parent = corkModal
+	Instance.new("UICorner", corkModal).CornerRadius = UDim.new(0, 16)
+	UiTheme.Outline(corkModal, WOOD_DARK, 8)
+end
+
+local corkHead = Instance.new("Frame")
+corkHead.Size = UDim2.new(1, 0, 0, 46)
+corkHead.BackgroundColor3 = WOOD_DARK
+corkHead.Parent = corkModal
+Instance.new("UICorner", corkHead).CornerRadius = UDim.new(0, 12)
+local corkTitle = textLabel(corkHead, "Title", UDim2.fromOffset(16, 4), UDim2.new(1, -68, 1, -8), GOLD_ACCENT, Enum.Font.GothamBlack)
+corkTitle.TextXAlignment = Enum.TextXAlignment.Left
+corkTitle.Text = "📌 SUNNY BAY CASE FILE — SURVIVE 100 DAYS"
+local corkClose = Instance.new("TextButton")
+corkClose.AnchorPoint = Vector2.new(1, 0.5)
+corkClose.Position = UDim2.new(1, -10, 0.5, 0)
+corkClose.Size = UDim2.fromOffset(34, 34)
+corkClose.BackgroundColor3 = Color3.fromRGB(185, 62, 54)
+corkClose.TextColor3 = Color3.new(1, 1, 1)
+corkClose.Font = Enum.Font.GothamBlack
+corkClose.Text = "X"
+corkClose.TextScaled = true
+corkClose.Parent = corkHead
+Instance.new("UICorner", corkClose).CornerRadius = UDim.new(0, 8)
+
+-- Red string lines connecting the 4 pinned classified cards
+local function redString(p0: Vector2, p1: Vector2)
+	local mid = (p0 + p1) * 0.5
+	local d = p1 - p0
+	local line = Instance.new("Frame")
+	line.Name = "RedString"
+	line.AnchorPoint = Vector2.new(0.5, 0.5)
+	line.Position = UDim2.fromScale(mid.X, mid.Y)
+	line.Size = UDim2.new(d.Magnitude, 0, 0, 3)
+	line.Rotation = math.deg(math.atan2(d.Y, d.X))
+	line.BackgroundColor3 = Color3.fromRGB(205, 34, 38)
+	line.BorderSizePixel = 0
+	line.ZIndex = 25
+	line.Parent = corkModal
+end
+redString(Vector2.new(0.26, 0.34), Vector2.new(0.74, 0.34))
+redString(Vector2.new(0.74, 0.34), Vector2.new(0.26, 0.68))
+redString(Vector2.new(0.26, 0.68), Vector2.new(0.74, 0.68))
+
+local CASE_FILES = {
+	{ Pos = UDim2.fromScale(0.26, 0.35), Rot = -3, Stamp = "CLASSIFIED #1", Head = "🌊 THE RISING FLOOD", Body = "March 14: Deepwell breached the reef shelf. By 2:15 PM, Sunny Bay went under." },
+	{ Pos = UDim2.fromScale(0.74, 0.35), Rot = 2.5, Stamp = "CLASSIFIED #2", Head = "🏚️ THE SUNKEN CITY", Body = "Homes & sealed garages lie beneath the tide—filled with loot and lurking threats." },
+	{ Pos = UDim2.fromScale(0.26, 0.68), Rot = 2, Stamp = "CLASSIFIED #3", Head = "📻 MISSING RESCUE CREW", Body = "Channel 6 went dark on Day 90. Mimics and giant sea bosses now prowl the bay." },
+	{ Pos = UDim2.fromScale(0.74, 0.68), Rot = -2.5, Stamp = "CLASSIFIED #4", Head = "⛵ SURVIVE 100 DAYS", Body = "Last City Radio says Mom is safe. Build your raft, pick a class, and reach Day 100!" },
+}
+for idx, cf in CASE_FILES do
+	local note = Instance.new("Frame")
+	note.Name = "Classified" .. idx
+	note.AnchorPoint = Vector2.new(0.5, 0.5)
+	note.Position = cf.Pos
+	note.Size = UDim2.fromScale(0.41, 0.27)
+	note.Rotation = cf.Rot
+	note.BackgroundColor3 = PARCHMENT
+	note.ZIndex = 26
+	note.Parent = corkModal
+	Instance.new("UICorner", note).CornerRadius = UDim.new(0, 6)
+	UiTheme.Outline(note, Color3.fromRGB(120, 92, 62), 2)
+	-- Red thumbtack pin at top center
+	local pin = Instance.new("Frame")
+	pin.AnchorPoint = Vector2.new(0.5, 0.5)
+	pin.Position = UDim2.new(0.5, 0, 0, 4)
+	pin.Size = UDim2.fromOffset(14, 14)
+	pin.BackgroundColor3 = Color3.fromRGB(220, 42, 42)
+	pin.ZIndex = 28
+	pin.Parent = note
+	Instance.new("UICorner", pin).CornerRadius = UDim.new(0.5, 0)
+	local stamp = textLabel(note, "Stamp", UDim2.new(0, 8, 0, 8), UDim2.new(1, -16, 0, 16), Color3.fromRGB(188, 36, 36), Enum.Font.GothamBlack)
+	stamp.TextXAlignment = Enum.TextXAlignment.Left
+	stamp.Text = cf.Stamp
+	stamp.ZIndex = 27
+	local hd = textLabel(note, "Head", UDim2.new(0, 8, 0, 24), UDim2.new(1, -16, 0, 22), INK_DARK, Enum.Font.GothamBlack)
+	hd.TextXAlignment = Enum.TextXAlignment.Left
+	hd.Text = cf.Head
+	hd.ZIndex = 27
+	local bd = Instance.new("TextLabel")
+	bd.BackgroundTransparency = 1
+	bd.Position = UDim2.new(0, 8, 0, 48)
+	bd.Size = UDim2.new(1, -16, 1, -54)
+	bd.TextWrapped = true
+	bd.TextScaled = true
+	bd.Font = Enum.Font.GothamMedium
+	bd.TextColor3 = Color3.fromRGB(58, 44, 30)
+	bd.TextXAlignment = Enum.TextXAlignment.Left
+	bd.TextYAlignment = Enum.TextYAlignment.Top
+	bd.Text = cf.Body
+	bd.ZIndex = 27
+	bd.Parent = note
+end
+
+local corkPlay = Instance.new("TextButton")
+corkPlay.Name = "CorkPlay"
+corkPlay.AnchorPoint = Vector2.new(0.5, 1)
+corkPlay.Position = UDim2.new(0.5, 0, 1, -10)
+corkPlay.Size = UDim2.fromOffset(200, 44)
+corkPlay.BackgroundColor3 = SEA_GREEN
+corkPlay.TextColor3 = Color3.new(1, 1, 1)
+corkPlay.Font = Enum.Font.GothamBlack
+corkPlay.TextScaled = true
+corkPlay.Text = "⛵ PLAY NOW"
+corkPlay.ZIndex = 28
+corkPlay.Parent = corkModal
+Instance.new("UICorner", corkPlay).CornerRadius = UDim.new(0, 12)
+UiTheme.Outline(corkPlay, WOOD_DARK, 3)
+
+local function setCorkOpen(on: boolean)
+	corkModal.Visible = on
+	if not picker.Visible and not codesModal.Visible then
+		player:SetAttribute("PanelOpen", on)
+	end
+end
+corkClose.Activated:Connect(function()
+	setCorkOpen(false)
+end)
+corkPlay.Activated:Connect(function()
+	setCorkOpen(false)
+	remote:FireServer("Play")
+end)
+
+-- Re-open Corkboard Case File from the dock's NewsWall ReadStory prompt
+local function hookNoticeboard(d: Instance)
+	if d:IsA("ProximityPrompt") and d.Name == "ReadStory" then
+		d.Triggered:Connect(function()
+			setCorkOpen(true)
+		end)
+	end
+end
+for _, d in workspace:GetDescendants() do
+	hookNoticeboard(d)
+end
+workspace.DescendantAdded:Connect(hookNoticeboard)
+
+-- Close Codes or Corkboard modals with Controller B or PC Escape
+UserInputService.InputBegan:Connect(function(input, _processed)
+	if input.KeyCode == Enum.KeyCode.ButtonB or input.KeyCode == Enum.KeyCode.Escape then
+		if codesModal.Visible then
+			setCodesOpen(false)
+		elseif corkModal.Visible then
+			setCorkOpen(false)
+		end
+	end
+end)
+
+jobsRemote.OnClientEvent:Connect(function(kind: string, ok: boolean, message: string)
+	if kind == "CodeResult" then
+		codeMsg.Text = message
+		codeMsg.TextColor3 = if ok then Color3.fromRGB(24, 132, 68) else Color3.fromRGB(188, 48, 42)
+		if ok then
+			codeBox.Text = ""
+			showToast(message, SEA_GREEN)
+		end
+	elseif kind == "GiftResult" then
+		showToast(message, if ok then SEA_GREEN else GOLD_ACCENT)
+		refreshDailyGift()
+	end
+end)
+
+local shownCorkOnce = false
 local lastLeft: number? = nil
 local wasInLobby = player:GetAttribute("InLobby") == true
 local function refresh()
@@ -1274,15 +1701,29 @@ local function refresh()
 	if not inLobby then
 		setGameHud(not dockNow()) -- before the server's InLobby arrives: still hidden
 		card.Visible = false
+		corkModal.Visible = false
+		codesModal.Visible = false
 		return
 	end
+	if not shownCorkOnce then
+		shownCorkOnce = true
+		task.delay(0.8, function()
+			if player:GetAttribute("InLobby") == true and not picker.Visible and myBoat() == nil then
+				setCorkOpen(true)
+			end
+		end)
+	end
 	setGameHud(false) -- again each time: some HUD scripts turn themselves back on
+	refreshDailyGift()
 	local boat = myBoat()
-	local panelOpen = player:GetAttribute("PanelOpen") == true -- an open panel (Classes, Crew...) hides PLAY under it
+	local panelOpen = player:GetAttribute("PanelOpen") == true -- an open panel (Classes, Corkboard, Codes...) hides PLAY/dock under it
 	card.Visible = boat ~= nil and not panelOpen
-	goal.Visible = boat == nil and (workspace.CurrentCamera == nil or workspace.CurrentCamera.ViewportSize.Y >= 500)
+	goal.Visible = boat == nil and not panelOpen and (workspace.CurrentCamera == nil or workspace.CurrentCamera.ViewportSize.Y >= 500)
 	play.Visible = boat == nil and not panelOpen
-	arrow.Visible = boat == nil
+	arrowHolder.Visible = boat == nil and not panelOpen and (workspace.CurrentCamera == nil or workspace.CurrentCamera.ViewportSize.Y >= 500)
+	dockBar.Visible = not panelOpen
+	codesBtn.Visible = not panelOpen
+	inviteBtn.Visible = not panelOpen
 	local open = workspace:GetAttribute("RunOpen") ~= false
 	local closesAt = workspace:GetAttribute("RunClosesAt")
 	local hurry = if typeof(closesAt) == "number" then math.ceil(closesAt - workspace:GetServerTimeNow()) else 0
