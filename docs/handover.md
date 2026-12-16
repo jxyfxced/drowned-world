@@ -3,12 +3,11 @@
 > **QUICK RESUME FOR NEW CHAT:**
 > - **Active Repo & Branch:** `C:\drowned-world` on branch `dev` (pushed & synced to `origin/dev`; **do NOT use** `c:\Users\glory\Downloads\drowned-world\drowned-world` which is a stale Dec 8 `main` copy!).
 > - **Two Roblox Places:**
->   1. `Drowned World - Dev Test` (`placeId 91938005733697`) — has **ALL 8 uploaded & verified CC0 PBR Displaced models** saved in `ReplicatedStorage.Assets`: `CoastalSurvivorHut` (`89188928022045`), `AnimalDriftwoodDen` (`106332798999693`), `AlgaeRustedSeawall` (`101501434663366`), `BrokenCoastalPier` (`106472873154167`), `RustedMarineClutter` (`125956051072177`), `StormCoastalPalm` (`81049844920313`), `CoastalTornRoof` (`103226036616911`), **`SalvageSub` (`91072525913851`)**.
->   2. `100 Days in Sunny...` (`placeId 96344394954453`, tile with Glowjaw logo) — **REAL main game** (needs those 8 approved asset IDs inserted into `ReplicatedStorage.Assets`, Rojo sync from `C:\drowned-world`, and owner `Alt+P` Publish).
+>   1. `Drowned World - Dev Test` (`placeId 91938005733697`) — has **ALL 9 uploaded & verified CC0 PBR Displaced models** saved in `ReplicatedStorage.Assets`: `CoastalSurvivorHut` (`89188928022045`), `AnimalDriftwoodDen` (`106332798999693`), `AlgaeRustedSeawall` (`101501434663366`), `BrokenCoastalPier` (`106472873154167`), `RustedMarineClutter` (`125956051072177`), `StormCoastalPalm` (`81049844920313`), `CoastalTornRoof` (`103226036616911`), `CoastalHouseFacade` (`88728345245934`), **`SalvageSub` (`91072525913851`)**.
+>   2. `100 Days in Sunny...` (`placeId 96344394954453`, tile with Glowjaw logo) — **REAL main game** (needs those 9 approved asset IDs inserted into `ReplicatedStorage.Assets`, Rojo sync from `C:\drowned-world`, and owner `Alt+P` Publish).
 > - **Immediate Next Tasks for New Chat:**
->   1. Insert all **8 approved CC0 PBR models** (IDs listed above) into `100 Days in Sunny...` (`96344394954453`) `ReplicatedStorage.Assets` once the owner opens it, then save so the owner can `Alt+P` Publish.
->   2. Optional: re-export `CoastalHouseFacade.fbx` as smaller `<8 MB` GLB/FBX for Open Cloud upload (already wired in `CityView.client.luau` with fallback).
->   3. Optional next art batch: more Flooded Florida CC0 PBR props (mangrove roots, rusted highway road signs, half-sunk shrimp boat) using the Reference Agent + Reference-Checker QA Agent loop.
+>   1. Insert all **9 approved CC0 PBR models** (IDs listed above) into `100 Days in Sunny...` (`96344394954453`) `ReplicatedStorage.Assets` once the owner opens it, then save so the owner can `Alt+P` Publish.
+>   2. Optional next art batch: more Flooded Florida CC0 PBR props (mangrove roots, rusted highway road signs, half-sunk shrimp boat) using the Reference Agent + Reference-Checker QA Agent loop.
 > - **Permanent Owner Rules (NEVER break):**
 >   - **Auto-push `dev` to `origin/dev`** whenever verified (never push `main`, never Publish).
 >   - **Reference Agent + Reference-Checker QA Agent** workflow: read `docs/research/master-references-2026-12-16.md` & `docs/research/florida-flood-master-plan.md`; always use real CC0 Poly Haven PBR (`art/blender/pbr_library/`) + Blender `Subdivision`/`Displace` + direct `Image Texture -> Principled BSDF` (zero Mix/Math nodes!) + 3-view visual check before exporting.

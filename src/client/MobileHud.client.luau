@@ -352,8 +352,12 @@ local function layout()
 
 	local function clampPos(p: Vector2, btnPx: number): Vector2
 		local half = btnPx / 2
-		local x = math.clamp(p.X, leftSafeX + half, rightSafeX - half)
-		local y = math.clamp(p.Y, topSafeY + half, bottomSafeY - half)
+		local minX = leftSafeX + half
+		local maxX = math.max(minX, rightSafeX - half)
+		local minY = topSafeY + half
+		local maxY = math.max(minY, bottomSafeY - half)
+		local x = math.clamp(p.X, minX, maxX)
+		local y = math.clamp(p.Y, minY, maxY)
 		-- Keep clear of the bottom-centre hotbar.
 		if x - half < hotbarRightX and y + half > hotbarTopY then
 			y = math.max(topSafeY + half, hotbarTopY - half - 6)
