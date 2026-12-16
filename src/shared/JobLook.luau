@@ -34,131 +34,133 @@ local function part(model: Model, name: string, size: Vector3, cf: CFrame, color
 	return p
 end
 
+-- Raise all open-face hats/hoods/crowns cleanly above the eyes/face (head top is +0.75) so every expression reads crisply.
 local function hat(model: Model, kind: string, head: CFrame, color: Color3)
 	if kind == "Cap" then
-		part(model, "Hat", V(2.14, 0.55, 2.14), head * CFrame.new(0, 0.72, 0), color, nil, Enum.Material.Fabric)
-		part(model, "Brim", V(1.75, 0.14, 1.05), head * CFrame.new(0, 0.52, -1.25), color, nil, Enum.Material.Fabric)
-		part(model, "Button", V(0.28, 0.14, 0.28), head * CFrame.new(0, 1.02, 0), GOLD, Enum.PartType.Ball, Enum.Material.Metal)
+		part(model, "Hat", V(2.14, 0.52, 2.14), head * CFrame.new(0, 0.98, 0), color, nil, Enum.Material.Fabric)
+		part(model, "Brim", V(1.75, 0.14, 1.0), head * CFrame.new(0, 0.78, -1.24), color, nil, Enum.Material.Fabric)
+		part(model, "Button", V(0.28, 0.14, 0.28), head * CFrame.new(0, 1.26, 0), GOLD, Enum.PartType.Ball, Enum.Material.Metal)
 	elseif kind == "HardHat" then
-		part(model, "HatDome", V(2.35, 1.0, 2.35), head * CFrame.new(0, 0.68, 0), color, nil, Enum.Material.SmoothPlastic)
-		part(model, "Ridge", V(0.55, 0.32, 2.42), head * CFrame.new(0, 1.16, 0), color:Lerp(WHITE, 0.15), nil, Enum.Material.Metal)
-		part(model, "Brim", V(2.65, 0.16, 2.85), head * CFrame.new(0, 0.32, -0.18), color, nil, Enum.Material.SmoothPlastic)
-		part(model, "LampMount", V(0.52, 0.36, 0.28), head * CFrame.new(0, 0.78, -1.22), DARK_STEEL, nil, Enum.Material.Metal)
-		part(model, "HeadLamp", V(0.32, 0.26, 0.12), head * CFrame.new(0, 0.78, -1.36), Color3.fromRGB(255, 244, 185), nil, Enum.Material.Neon)
+		part(model, "HatDome", V(2.35, 0.92, 2.35), head * CFrame.new(0, 1.04, 0), color, nil, Enum.Material.SmoothPlastic)
+		part(model, "Ridge", V(0.55, 0.28, 2.42), head * CFrame.new(0, 1.48, 0), color:Lerp(WHITE, 0.15), nil, Enum.Material.Metal)
+		part(model, "Brim", V(2.65, 0.14, 2.85), head * CFrame.new(0, 0.72, -0.18), color, nil, Enum.Material.SmoothPlastic)
+		part(model, "LampMount", V(0.52, 0.34, 0.28), head * CFrame.new(0, 1.12, -1.22), DARK_STEEL, nil, Enum.Material.Metal)
+		part(model, "HeadLamp", V(0.32, 0.24, 0.12), head * CFrame.new(0, 1.12, -1.36), Color3.fromRGB(255, 244, 185), nil, Enum.Material.Neon)
 	elseif kind == "DivingHelm" then
 		part(model, "Collar", V(2.55, 0.35, 2.45), head * CFrame.new(0, -0.52, 0), color, nil, Enum.Material.Metal)
-		part(model, "Dome", V(2.35, 2.15, 2.35), head * CFrame.new(0, 0.22, 0), color, Enum.PartType.Ball, Enum.Material.Metal)
-		part(model, "PortRim", V(0.24, 1.28, 1.28), head * CFrame.new(0, 0.18, -1.04) * CFrame.Angles(0, math.rad(90), 0), color:Lerp(DARK_STEEL, 0.25), Enum.PartType.Cylinder, Enum.Material.Metal)
-		local g = part(model, "PortGlass", V(0.18, 1.02, 1.02), head * CFrame.new(0, 0.18, -1.12) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(90, 220, 250), Enum.PartType.Cylinder, Enum.Material.Glass)
+		part(model, "Dome", V(2.35, 2.15, 2.35), head * CFrame.new(0, 0.28, 0), color, Enum.PartType.Ball, Enum.Material.Metal)
+		part(model, "PortRim", V(0.24, 1.28, 1.28), head * CFrame.new(0, 0.22, -1.06) * CFrame.Angles(0, math.rad(90), 0), color:Lerp(DARK_STEEL, 0.25), Enum.PartType.Cylinder, Enum.Material.Metal)
+		local g = part(model, "PortGlass", V(0.18, 1.02, 1.02), head * CFrame.new(0, 0.22, -1.14) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(90, 220, 250), Enum.PartType.Cylinder, Enum.Material.Glass)
 		g.Transparency = 0.22
 		for _, sx in { -1.12, 1.12 } do
-			part(model, "SidePort", V(0.25, 0.56, 0.56), head * CFrame.new(sx, 0.2, 0), Color3.fromRGB(90, 220, 250), Enum.PartType.Cylinder, Enum.Material.Glass)
+			part(model, "SidePort", V(0.25, 0.56, 0.56), head * CFrame.new(sx, 0.24, 0), Color3.fromRGB(90, 220, 250), Enum.PartType.Cylinder, Enum.Material.Glass)
 		end
-		part(model, "TopValve", V(0.45, 0.3, 0.45), head * CFrame.new(0, 1.32, 0), BRIGHT_STEEL, Enum.PartType.Cylinder, Enum.Material.Metal)
+		part(model, "TopValve", V(0.45, 0.3, 0.45), head * CFrame.new(0, 1.38, 0), BRIGHT_STEEL, Enum.PartType.Cylinder, Enum.Material.Metal)
 	elseif kind == "ChefToque" then
-		part(model, "Band", V(2.16, 0.45, 2.16), head * CFrame.new(0, 0.68, 0), color, nil, Enum.Material.Fabric)
-		part(model, "Crown", V(2.28, 1.05, 2.28), head * CFrame.new(0, 1.35, 0), color, nil, Enum.Material.Fabric)
-		for _, off in { V(-0.62, 1.85, -0.3), V(0.62, 1.85, -0.3), V(0, 1.98, 0.15), V(-0.45, 1.82, 0.48), V(0.45, 1.82, 0.48) } do
+		part(model, "Band", V(2.16, 0.42, 2.16), head * CFrame.new(0, 0.94, 0), color, nil, Enum.Material.Fabric)
+		part(model, "Crown", V(2.28, 1.02, 2.28), head * CFrame.new(0, 1.58, 0), color, nil, Enum.Material.Fabric)
+		for _, off in { V(-0.62, 2.08, -0.3), V(0.62, 2.08, -0.3), V(0, 2.2, 0.15), V(-0.45, 2.04, 0.48), V(0.45, 2.04, 0.48) } do
 			part(model, "Puff", V(1.15, 0.72, 1.15), head * CFrame.new(off), color, Enum.PartType.Ball, Enum.Material.Fabric)
 		end
 	elseif kind == "Souwester" then
-		part(model, "Crown", V(2.24, 0.85, 2.24), head * CFrame.new(0, 0.78, 0), color, nil, Enum.Material.Leather)
-		part(model, "FrontBrim", V(2.75, 0.16, 1.4), head * CFrame.new(0, 0.48, -0.82) * CFrame.Angles(math.rad(14), 0, 0), color, nil, Enum.Material.Leather)
-		part(model, "BackFlap", V(2.85, 0.18, 1.9), head * CFrame.new(0, 0.22, 0.92) * CFrame.Angles(math.rad(-26), 0, 0), color, nil, Enum.Material.Leather)
-		part(model, "Strap", V(2.3, 0.22, 2.3), head * CFrame.new(0, 0.56, 0), DARK_LEATHER, nil, Enum.Material.Leather)
+		part(model, "Crown", V(2.24, 0.8, 2.24), head * CFrame.new(0, 1.06, 0), color, nil, Enum.Material.Leather)
+		part(model, "FrontBrim", V(2.75, 0.16, 1.35), head * CFrame.new(0, 0.78, -0.82) * CFrame.Angles(math.rad(12), 0, 0), color, nil, Enum.Material.Leather)
+		part(model, "BackFlap", V(2.85, 0.18, 1.85), head * CFrame.new(0, 0.52, 0.92) * CFrame.Angles(math.rad(-26), 0, 0), color, nil, Enum.Material.Leather)
+		part(model, "Strap", V(2.3, 0.2, 2.3), head * CFrame.new(0, 0.84, 0), DARK_LEATHER, nil, Enum.Material.Leather)
 	elseif kind == "PlumedTricorn" then
-		part(model, "Crown", V(2.05, 0.92, 2.05), head * CFrame.new(0, 0.92, 0), color, nil, Enum.Material.Fabric)
-		part(model, "BrimBase", V(3.35, 0.18, 2.75), head * CFrame.new(0, 0.52, 0), color, nil, Enum.Material.Fabric)
-		part(model, "GoldTrim", V(3.42, 0.12, 2.82), head * CFrame.new(0, 0.62, 0), GOLD, nil, Enum.Material.Metal)
-		part(model, "SkullBadge", V(0.54, 0.54, 0.14), head * CFrame.new(0, 0.92, -1.06), GOLD, Enum.PartType.Ball, Enum.Material.Metal)
-		part(model, "PlumeA", V(0.32, 1.35, 0.78), head * CFrame.new(-1.15, 1.32, 0.25) * CFrame.Angles(math.rad(-18), 0, math.rad(28)), Color3.fromRGB(228, 52, 62), nil, Enum.Material.Fabric)
-		part(model, "PlumeB", V(0.24, 0.95, 0.56), head * CFrame.new(-1.45, 1.72, 0.5) * CFrame.Angles(math.rad(-32), 0, math.rad(38)), Color3.fromRGB(255, 196, 72), nil, Enum.Material.Fabric)
+		part(model, "Crown", V(2.05, 0.9, 2.05), head * CFrame.new(0, 1.2, 0), color, nil, Enum.Material.Fabric)
+		part(model, "BrimBase", V(3.35, 0.18, 2.75), head * CFrame.new(0, 0.82, 0), color, nil, Enum.Material.Fabric)
+		part(model, "GoldTrim", V(3.42, 0.12, 2.82), head * CFrame.new(0, 0.92, 0), GOLD, nil, Enum.Material.Metal)
+		part(model, "SkullBadge", V(0.54, 0.54, 0.14), head * CFrame.new(0, 1.2, -1.06), GOLD, Enum.PartType.Ball, Enum.Material.Metal)
+		part(model, "PlumeA", V(0.32, 1.35, 0.78), head * CFrame.new(-1.15, 1.6, 0.25) * CFrame.Angles(math.rad(-18), 0, math.rad(28)), Color3.fromRGB(228, 52, 62), nil, Enum.Material.Fabric)
+		part(model, "PlumeB", V(0.24, 0.95, 0.56), head * CFrame.new(-1.45, 2.0, 0.5) * CFrame.Angles(math.rad(-32), 0, math.rad(38)), Color3.fromRGB(255, 196, 72), nil, Enum.Material.Fabric)
 	elseif kind == "NVGHelm" then
-		part(model, "TacHelm", V(2.32, 1.05, 2.38), head * CFrame.new(0, 0.68, 0.04), color, nil, Enum.Material.Metal)
-		part(model, "SideRailL", V(0.18, 0.32, 1.6), head * CFrame.new(-1.2, 0.5, 0), DARK_STEEL, nil, Enum.Material.Metal)
-		part(model, "SideRailR", V(0.18, 0.32, 1.6), head * CFrame.new(1.2, 0.5, 0), DARK_STEEL, nil, Enum.Material.Metal)
-		part(model, "NVGBridge", V(1.65, 0.28, 0.45), head * CFrame.new(0, 0.36, -1.32), DARK_STEEL, nil, Enum.Material.Metal)
+		part(model, "TacHelm", V(2.32, 0.95, 2.38), head * CFrame.new(0, 1.02, 0.04), color, nil, Enum.Material.Metal)
+		part(model, "SideRailL", V(0.18, 0.3, 1.6), head * CFrame.new(-1.2, 0.86, 0), DARK_STEEL, nil, Enum.Material.Metal)
+		part(model, "SideRailR", V(0.18, 0.3, 1.6), head * CFrame.new(1.2, 0.86, 0), DARK_STEEL, nil, Enum.Material.Metal)
+		part(model, "NVGBridge", V(1.65, 0.24, 0.42), head * CFrame.new(0, 0.72, -1.32), DARK_STEEL, nil, Enum.Material.Metal)
 		for _, sx in { -0.62, -0.22, 0.22, 0.62 } do
-			part(model, "NVGTube", V(0.55, 0.28, 0.28), head * CFrame.new(sx, 0.24, -1.52) * CFrame.Angles(0, math.rad(90), 0), DARK_STEEL, Enum.PartType.Cylinder, Enum.Material.Metal)
-			part(model, "NVGLens", V(0.08, 0.22, 0.22), head * CFrame.new(sx, 0.24, -1.78) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(72, 255, 118), Enum.PartType.Cylinder, Enum.Material.Neon)
+			part(model, "NVGTube", V(0.55, 0.26, 0.26), head * CFrame.new(sx, 0.62, -1.52) * CFrame.Angles(0, math.rad(90), 0), DARK_STEEL, Enum.PartType.Cylinder, Enum.Material.Metal)
+			part(model, "NVGLens", V(0.08, 0.2, 0.2), head * CFrame.new(sx, 0.62, -1.78) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(72, 255, 118), Enum.PartType.Cylinder, Enum.Material.Neon)
 		end
 	elseif kind == "AdmiralCap" then
-		part(model, "Band", V(2.18, 0.42, 2.18), head * CFrame.new(0, 0.64, 0), Color3.fromRGB(22, 36, 76), nil, Enum.Material.Fabric)
-		part(model, "Crown", V(2.58, 0.62, 2.48), head * CFrame.new(0, 1.08, 0.05) * CFrame.Angles(math.rad(-6), 0, 0), color, nil, Enum.Material.Fabric)
-		part(model, "Visor", V(1.95, 0.14, 1.05), head * CFrame.new(0, 0.48, -1.32) * CFrame.Angles(math.rad(12), 0, 0), Color3.fromRGB(20, 24, 34), nil, Enum.Material.Leather)
-		part(model, "GoldBraid", V(2.22, 0.14, 2.22), head * CFrame.new(0, 0.78, 0), GOLD, nil, Enum.Material.Metal)
-		part(model, "AnchorCrest", V(0.52, 0.52, 0.16), head * CFrame.new(0, 1.05, -1.24), GOLD, Enum.PartType.Ball, Enum.Material.Metal)
+		part(model, "Band", V(2.18, 0.38, 2.18), head * CFrame.new(0, 0.92, 0), Color3.fromRGB(22, 36, 76), nil, Enum.Material.Fabric)
+		part(model, "Crown", V(2.58, 0.6, 2.48), head * CFrame.new(0, 1.34, 0.05) * CFrame.Angles(math.rad(-6), 0, 0), color, nil, Enum.Material.Fabric)
+		part(model, "Visor", V(1.95, 0.14, 1.0), head * CFrame.new(0, 0.78, -1.3), Color3.fromRGB(20, 24, 34), nil, Enum.Material.Leather)
+		part(model, "GoldBraid", V(2.22, 0.14, 2.22), head * CFrame.new(0, 1.06, 0), GOLD, nil, Enum.Material.Metal)
+		part(model, "AnchorCrest", V(0.52, 0.52, 0.16), head * CFrame.new(0, 1.32, -1.24), GOLD, Enum.PartType.Ball, Enum.Material.Metal)
 	elseif kind == "CrestedHelm" then
-		part(model, "HelmShell", V(2.38, 2.15, 2.38), head * CFrame.new(0, 0.2, 0), color, nil, Enum.Material.Metal)
-		part(model, "VisorPlate", V(2.15, 0.95, 0.35), head * CFrame.new(0, -0.05, -1.14), DARK_STEEL, nil, Enum.Material.Metal)
-		part(model, "CrestFin", V(0.28, 1.05, 2.35), head * CFrame.new(0, 1.48, 0.15), Color3.fromRGB(64, 224, 255), nil, Enum.Material.Neon)
+		part(model, "HelmShell", V(2.38, 2.15, 2.38), head * CFrame.new(0, 0.26, 0), color, nil, Enum.Material.Metal)
+		part(model, "VisorPlate", V(2.15, 0.85, 0.32), head * CFrame.new(0, -0.05, -1.12), DARK_STEEL, nil, Enum.Material.Metal)
+		part(model, "CrestFin", V(0.28, 1.05, 2.35), head * CFrame.new(0, 1.54, 0.15), Color3.fromRGB(64, 224, 255), nil, Enum.Material.Neon)
 		for _, sx in { -1.22, 1.22 } do
-			part(model, "Wing", V(0.18, 0.95, 0.72), head * CFrame.new(sx, 0.65, 0.15) * CFrame.Angles(math.rad(-20), 0, math.rad(sx > 0 and -18 or 18)), BRIGHT_STEEL, nil, Enum.Material.Metal)
+			part(model, "Wing", V(0.18, 0.95, 0.72), head * CFrame.new(sx, 0.72, 0.15) * CFrame.Angles(math.rad(-20), 0, math.rad(sx > 0 and -18 or 18)), BRIGHT_STEEL, nil, Enum.Material.Metal)
 		end
 	elseif kind == "MageCowl" then
-		part(model, "CowlBack", V(2.45, 2.15, 2.35), head * CFrame.new(0, 0.28, 0.18), color, nil, Enum.Material.Fabric)
-		part(model, "CowlTip", V(1.65, 1.1, 1.95), head * CFrame.new(0, 1.28, 0.55) * CFrame.Angles(math.rad(-28), 0, 0), color, nil, Enum.Material.Fabric)
-		part(model, "EmberTrim", V(2.48, 0.18, 0.22), head * CFrame.new(0, 1.22, -0.96), Color3.fromRGB(255, 128, 36), nil, Enum.Material.Neon)
-		for _, sx in { -1.16, 1.16 } do
-			part(model, "SideTrim", V(0.18, 1.95, 0.22), head * CFrame.new(sx, 0.28, -0.96), Color3.fromRGB(255, 128, 36), nil, Enum.Material.Neon)
+		part(model, "CowlBack", V(2.45, 2.05, 1.95), head * CFrame.new(0, 0.42, 0.45), color, nil, Enum.Material.Fabric)
+		part(model, "CowlTop", V(2.45, 0.55, 2.25), head * CFrame.new(0, 1.18, 0.1), color, nil, Enum.Material.Fabric)
+		part(model, "CowlTip", V(1.65, 1.05, 1.95), head * CFrame.new(0, 1.52, 0.55) * CFrame.Angles(math.rad(-28), 0, 0), color, nil, Enum.Material.Fabric)
+		part(model, "EmberTrim", V(2.48, 0.16, 0.22), head * CFrame.new(0, 1.38, -0.96), Color3.fromRGB(255, 128, 36), nil, Enum.Material.Neon)
+		for _, sx in { -1.18, 1.18 } do
+			part(model, "SideTrim", V(0.18, 1.85, 0.22), head * CFrame.new(sx, 0.42, -0.82), Color3.fromRGB(255, 128, 36), nil, Enum.Material.Neon)
 		end
 	elseif kind == "FrostCrown" then
-		part(model, "IceBand", V(2.28, 0.45, 2.28), head * CFrame.new(0, 0.68, 0), color, nil, Enum.Material.Ice)
+		part(model, "IceBand", V(2.28, 0.4, 2.28), head * CFrame.new(0, 0.94, 0), color, nil, Enum.Material.Ice)
 		for _, sp in {
-			{ V(0, 1.42, -0.92), V(0.42, 1.25, 0.32), 0 },
-			{ V(-0.78, 1.24, -0.68), V(0.36, 0.95, 0.3), 18 },
-			{ V(0.78, 1.24, -0.68), V(0.36, 0.95, 0.3), -18 },
-			{ V(-1.02, 1.12, 0.25), V(0.34, 0.82, 0.32), 26 },
-			{ V(1.02, 1.12, 0.25), V(0.34, 0.82, 0.32), -26 },
+			{ V(0, 1.66, -0.92), V(0.42, 1.25, 0.32), 0 },
+			{ V(-0.78, 1.48, -0.68), V(0.36, 0.95, 0.3), 18 },
+			{ V(0.78, 1.48, -0.68), V(0.36, 0.95, 0.3), -18 },
+			{ V(-1.02, 1.36, 0.25), V(0.34, 0.82, 0.32), 26 },
+			{ V(1.02, 1.36, 0.25), V(0.34, 0.82, 0.32), -26 },
 		} do
 			local c = part(model, "IceSpike", sp[2] :: Vector3, head * CFrame.new(sp[1] :: Vector3) * CFrame.Angles(0, 0, math.rad(sp[3] :: number)), color, nil, Enum.Material.Ice)
 			c.Transparency = 0.15
 		end
-		part(model, "CoreGem", V(0.38, 0.48, 0.16), head * CFrame.new(0, 0.92, -1.16), Color3.fromRGB(165, 245, 255), nil, Enum.Material.Neon)
+		part(model, "CoreGem", V(0.38, 0.48, 0.16), head * CFrame.new(0, 1.16, -1.16), Color3.fromRGB(165, 245, 255), nil, Enum.Material.Neon)
 	elseif kind == "LaurelCrown" then
-		part(model, "GoldRing", V(2.26, 0.28, 2.26), head * CFrame.new(0, 0.62, 0), GOLD, nil, Enum.Material.Metal)
+		part(model, "GoldRing", V(2.26, 0.26, 2.26), head * CFrame.new(0, 0.88, 0), GOLD, nil, Enum.Material.Metal)
 		for _, sx in { -1.16, 1.16 } do
 			for i = 0, 2 do
-				part(model, "LaurelLeaf", V(0.18, 0.56, 0.36), head * CFrame.new(sx, 0.72 + i * 0.22, -0.65 + i * 0.55) * CFrame.Angles(math.rad(-25 + i * 10), 0, math.rad(sx > 0 and -24 or 24)), GOLD, nil, Enum.Material.Metal)
+				part(model, "LaurelLeaf", V(0.18, 0.56, 0.36), head * CFrame.new(sx, 0.98 + i * 0.22, -0.65 + i * 0.55) * CFrame.Angles(math.rad(-25 + i * 10), 0, math.rad(sx > 0 and -24 or 24)), GOLD, nil, Enum.Material.Metal)
 			end
 		end
-		part(model, "StormGem", V(0.46, 0.46, 0.18), head * CFrame.new(0, 0.75, -1.16), Color3.fromRGB(95, 238, 255), Enum.PartType.Ball, Enum.Material.Neon)
+		part(model, "StormGem", V(0.46, 0.46, 0.18), head * CFrame.new(0, 1.0, -1.16), Color3.fromRGB(95, 238, 255), Enum.PartType.Ball, Enum.Material.Neon)
 	elseif kind == "BioVisor" then
-		part(model, "BioShell", V(2.38, 2.1, 2.42), head * CFrame.new(0, 0.24, 0.04), Color3.fromRGB(36, 62, 82), Enum.PartType.Ball, Enum.Material.Glass)
-		part(model, "BioCrest", V(0.45, 0.42, 2.2), head * CFrame.new(0, 1.28, 0.1), color, nil, Enum.Material.Neon)
-		part(model, "BioVisorPlate", V(1.95, 0.72, 0.36), head * CFrame.new(0, 0.16, -1.12), color, nil, Enum.Material.Neon)
+		part(model, "BioShell", V(2.38, 2.1, 2.42), head * CFrame.new(0, 0.26, 0.04), Color3.fromRGB(36, 62, 82), Enum.PartType.Ball, Enum.Material.Glass)
+		part(model, "BioCrest", V(0.45, 0.42, 2.2), head * CFrame.new(0, 1.32, 0.1), color, nil, Enum.Material.Neon)
+		part(model, "BioVisorPlate", V(1.95, 0.72, 0.36), head * CFrame.new(0, 0.2, -1.14), color, nil, Enum.Material.Neon)
 		for _, sx in { -1.18, 1.18 } do
-			part(model, "EarPod", V(0.32, 0.62, 0.62), head * CFrame.new(sx, 0.16, 0), Color3.fromRGB(48, 72, 92), Enum.PartType.Cylinder, Enum.Material.Metal)
+			part(model, "EarPod", V(0.32, 0.62, 0.62), head * CFrame.new(sx, 0.2, 0), Color3.fromRGB(48, 72, 92), Enum.PartType.Cylinder, Enum.Material.Metal)
 		end
 	elseif kind == "ExoHelm" then
-		part(model, "ExoShell", V(2.48, 2.2, 2.48), head * CFrame.new(0, 0.24, 0), color, nil, Enum.Material.Metal)
-		part(model, "ExoBrow", V(2.58, 0.36, 0.52), head * CFrame.new(0, 0.66, -1.12), DARK_STEEL, nil, Enum.Material.Metal)
-		part(model, "ExoJaw", V(2.15, 0.58, 0.55), head * CFrame.new(0, -0.45, -1.08), DARK_STEEL, nil, Enum.Material.Metal)
-		part(model, "ExoSlit", V(1.88, 0.32, 0.16), head * CFrame.new(0, 0.2, -1.24), Color3.fromRGB(255, 148, 52), nil, Enum.Material.Neon)
-		part(model, "CommsFin", V(0.18, 0.92, 0.45), head * CFrame.new(1.26, 0.95, 0.25), Color3.fromRGB(255, 148, 52), nil, Enum.Material.Neon)
+		part(model, "ExoShell", V(2.48, 2.2, 2.48), head * CFrame.new(0, 0.28, 0), color, nil, Enum.Material.Metal)
+		part(model, "ExoBrow", V(2.58, 0.34, 0.5), head * CFrame.new(0, 0.72, -1.12), DARK_STEEL, nil, Enum.Material.Metal)
+		part(model, "ExoJaw", V(2.15, 0.56, 0.52), head * CFrame.new(0, -0.44, -1.08), DARK_STEEL, nil, Enum.Material.Metal)
+		part(model, "ExoSlit", V(1.88, 0.32, 0.16), head * CFrame.new(0, 0.22, -1.25), Color3.fromRGB(255, 148, 52), nil, Enum.Material.Neon)
+		part(model, "CommsFin", V(0.18, 0.92, 0.45), head * CFrame.new(1.26, 0.98, 0.25), Color3.fromRGB(255, 148, 52), nil, Enum.Material.Neon)
 	elseif kind == "Helmet" then
-		part(model, "Hat", V(2.3, 1, 2.3), head * CFrame.new(0, 0.6, 0), color, nil, Enum.Material.Metal)
-		part(model, "Brim", V(2.7, 0.15, 2.7), head * CFrame.new(0, 0.2, 0.15), color, nil, Enum.Material.Metal)
+		part(model, "Hat", V(2.3, 0.92, 2.3), head * CFrame.new(0, 1.0, 0), color, nil, Enum.Material.Metal)
+		part(model, "Brim", V(2.7, 0.15, 2.7), head * CFrame.new(0, 0.68, 0.15), color, nil, Enum.Material.Metal)
 	elseif kind == "Hood" then
-		part(model, "Hat", V(2.35, 1.35, 2.35), head * CFrame.new(0, 0.45, 0.12), color, nil, Enum.Material.Fabric)
-		part(model, "Trim", V(2.38, 0.16, 0.18), head * CFrame.new(0, 1.05, -0.96), GOLD, nil, Enum.Material.Metal)
+		part(model, "Hat", V(2.35, 1.25, 2.05), head * CFrame.new(0, 0.96, 0.32), color, nil, Enum.Material.Fabric)
+		part(model, "Trim", V(2.38, 0.16, 0.18), head * CFrame.new(0, 1.38, -0.78), GOLD, nil, Enum.Material.Metal)
 	elseif kind == "Band" then
-		part(model, "Hat", V(2.16, 0.48, 2.16), head * CFrame.new(0, 0.58, 0), WHITE, nil, Enum.Material.Fabric)
-		part(model, "CrossH", V(0.56, 0.18, 0.1), head * CFrame.new(0, 0.58, -1.1), color, nil, Enum.Material.Neon)
-		part(model, "CrossV", V(0.18, 0.46, 0.1), head * CFrame.new(0, 0.58, -1.1), color, nil, Enum.Material.Neon)
+		part(model, "Hat", V(2.16, 0.42, 2.16), head * CFrame.new(0, 0.86, 0), WHITE, nil, Enum.Material.Fabric)
+		part(model, "CrossH", V(0.56, 0.18, 0.1), head * CFrame.new(0, 0.86, -1.1), color, nil, Enum.Material.Neon)
+		part(model, "CrossV", V(0.18, 0.42, 0.1), head * CFrame.new(0, 0.86, -1.1), color, nil, Enum.Material.Neon)
 	elseif kind == "CatEars" then
-		part(model, "Hat", V(2.22, 0.85, 2.22), head * CFrame.new(0, 0.68, 0), color, nil, Enum.Material.Fabric)
-		part(model, "Cuff", V(2.32, 0.28, 2.32), head * CFrame.new(0, 0.38, 0), color:Lerp(DARK_LEATHER, 0.25), nil, Enum.Material.Fabric)
+		part(model, "Hat", V(2.22, 0.78, 2.22), head * CFrame.new(0, 1.02, 0), color, nil, Enum.Material.Fabric)
+		part(model, "Cuff", V(2.32, 0.24, 2.32), head * CFrame.new(0, 0.72, 0), color:Lerp(DARK_LEATHER, 0.25), nil, Enum.Material.Fabric)
 		for _, s in { -1, 1 } do
-			part(model, "Ear", V(0.28, 0.82, 0.72), head * CFrame.new(s * 0.68, 1.32, 0) * CFrame.Angles(0, math.rad(90), math.rad(s * -12)), color, Enum.PartType.Wedge, Enum.Material.Fabric)
-			part(model, "EarInside", V(0.3, 0.52, 0.42), head * CFrame.new(s * 0.68, 1.24, -0.06) * CFrame.Angles(0, math.rad(90), math.rad(s * -12)), Color3.fromRGB(255, 192, 200), Enum.PartType.Wedge, Enum.Material.Fabric)
+			part(model, "Ear", V(0.28, 0.82, 0.72), head * CFrame.new(s * 0.68, 1.62, 0) * CFrame.Angles(0, math.rad(90), math.rad(s * -12)), color, Enum.PartType.Wedge, Enum.Material.Fabric)
+			part(model, "EarInside", V(0.3, 0.52, 0.42), head * CFrame.new(s * 0.68, 1.54, -0.06) * CFrame.Angles(0, math.rad(90), math.rad(s * -12)), Color3.fromRGB(255, 192, 200), Enum.PartType.Wedge, Enum.Material.Fabric)
 		end
 	elseif kind == "Wide" then
-		part(model, "Hat", V(1.95, 0.82, 1.95), head * CFrame.new(0, 0.9, 0), color, nil, Enum.Material.Fabric)
-		part(model, "Brim", V(3.5, 0.15, 3.5), head * CFrame.new(0, 0.52, 0), color, nil, Enum.Material.Fabric)
+		part(model, "Hat", V(1.95, 0.8, 1.95), head * CFrame.new(0, 1.18, 0), color, nil, Enum.Material.Fabric)
+		part(model, "Brim", V(3.5, 0.15, 3.5), head * CFrame.new(0, 0.82, 0), color, nil, Enum.Material.Fabric)
 	elseif kind == "Antenna" then
-		part(model, "Hat", V(0.15, 0.9, 0.15), head * CFrame.new(0, 1.1, 0), BRIGHT_STEEL, nil, Enum.Material.Metal)
-		part(model, "Ball", V(0.45, 0.45, 0.45), head * CFrame.new(0, 1.6, 0), color, Enum.PartType.Ball, Enum.Material.Neon)
+		part(model, "Hat", V(0.15, 0.9, 0.15), head * CFrame.new(0, 1.25, 0), BRIGHT_STEEL, nil, Enum.Material.Metal)
+		part(model, "Ball", V(0.45, 0.45, 0.45), head * CFrame.new(0, 1.75, 0), color, Enum.PartType.Ball, Enum.Material.Neon)
 	end
 end
 

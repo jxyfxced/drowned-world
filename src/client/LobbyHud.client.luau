@@ -338,19 +338,21 @@ do
 	c.Parent = rosterPanel
 end
 local rosterHead = Instance.new("Frame")
-rosterHead.Size = UDim2.new(1, 0, 0, 42)
+rosterHead.Size = UDim2.new(1, 0, 0, 56)
 rosterHead.BackgroundColor3 = WOOD_DARK
 rosterHead.Parent = rosterPanel
 Instance.new("UICorner", rosterHead).CornerRadius = UDim.new(0, 12)
-local rosterTitle = textLabel(rosterHead, "Title", UDim2.fromOffset(10, 4), UDim2.new(1, -20, 1, -8), GOLD_ACCENT, Enum.Font.GothamBlack)
+local rosterTitle = textLabel(rosterHead, "Title", UDim2.fromOffset(10, 4), UDim2.new(1, -20, 0, 26), GOLD_ACCENT, Enum.Font.GothamBlack)
 rosterTitle.Text = "⚓ SUNNY BAY ROSTER"
+local rosterTimer = textLabel(rosterHead, "RotateTimer", UDim2.fromOffset(10, 30), UDim2.new(1, -20, 0, 20), PARCHMENT, Enum.Font.GothamBold)
+rosterTimer.Text = "⏱️ Shop rotates in 02:00:00"
 
 local list = Instance.new("ScrollingFrame")
 list.Name = "Jobs"
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
-list.Position = UDim2.new(0, 8, 0, 48)
-list.Size = UDim2.new(1, -16, 1, -56)
+list.Position = UDim2.new(0, 8, 0, 62)
+list.Size = UDim2.new(1, -16, 1, -70)
 list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 list.CanvasSize = UDim2.new()
 list.ScrollBarThickness = 6
@@ -651,10 +653,35 @@ local function perkSummary(lv: { [string]: any }): string
 	return if #out > 0 then table.concat(out, "\n") else "Enhanced survival mastery"
 end
 
+local function currentClassStock(): { [string]: boolean }
+	local cfg = Config.CLASS_SHOP
+	local slot = math.floor(os.time() / math.max(cfg.RotateSeconds, 60))
+	local rng = Random.new(slot * 31337 + 9001)
+	local paid = {}
+	for i, c in Config.CLASSES do
+		if i > Config.FREE_JOBS then
+			table.insert(paid, c.Id)
+		end
+	end
+	local out: { [string]: boolean } = {}
+	for _ = 1, math.min(cfg.StockCount, #paid) do
+		local idx = rng:NextInteger(1, #paid)
+		local picked = table.remove(paid, idx)
+		if picked then
+			out[picked] = true
+		end
+	end
+	return out
+end
+
 refreshPicker = function()
 	local job = JobLook.Find(selected) or Config.CLASSES[1]
 	local level = levelOf(job.Id)
 	local mine = player:GetAttribute("Class") == job.Id
+	local stock = currentClassStock()
+	local rotSec = math.max(Config.CLASS_SHOP.RotateSeconds, 60)
+	local rotLeft = rotSec - (os.time() % rotSec)
+	rosterTimer.Text = string.format("⏱️ Shop rotates in %02d:%02d:%02d", math.floor(rotLeft / 3600), math.floor((rotLeft % 3600) / 60), rotLeft % 60)
 
 	for _, r in rows do
 		local lv = levelOf(r.id)
@@ -667,8 +694,13 @@ refreshPicker = function()
 			r.state.Text = `OWNED · Lv {lv}`
 			r.state.TextColor3 = Color3.fromRGB(48, 86, 138)
 		elseif c and c.Price[1] > 0 then
-			r.state.Text = `💎 {c.Price[1]}`
-			r.state.TextColor3 = Color3.fromRGB(162, 86, 22)
+			if stock[r.id] then
+				r.state.Text = `💎 {c.Price[1]} · IN STOCK`
+				r.state.TextColor3 = Color3.fromRGB(162, 86, 22)
+			else
+				r.state.Text = `⏳ ROTATING · 💎 {c.Price[1]}`
+				r.state.TextColor3 = Color3.fromRGB(122, 108, 92)
+			end
 		else
 			r.state.Text = "FREE"
 			r.state.TextColor3 = Color3.fromRGB(28, 128, 72)
@@ -746,10 +778,15 @@ refreshPicker = function()
 		perkCard(lvIdx + 1, badge, perkSummary(job.Levels[lvIdx]), bg, brd, not unlocked)
 	end
 
-	-- Bottom center EQUIP / UNEQUIP / BUY
+	-- Bottom center EQUIP / UNEQUIP / BUY (respects 2-hour Class Shop rotation for unowned paid classes)
 	if level == 0 then
-		action.Text = `BUY  💎 {job.Price[1]}`
-		action.BackgroundColor3 = Color3.fromRGB(218, 132, 34)
+		if stock[job.Id] or job.Price[1] <= 0 then
+			action.Text = `BUY  💎 {job.Price[1]}`
+			action.BackgroundColor3 = Color3.fromRGB(218, 132, 34)
+		else
+			action.Text = "⏳ ROTATING SOON"
+			action.BackgroundColor3 = Color3.fromRGB(115, 102, 86)
+		end
 	elseif mine then
 		if job.Id ~= Config.CLASS_DEFAULT then
 			action.Text = "UNEQUIP"
@@ -1250,67 +1287,60 @@ local function showToast(msg: string, col: Color3?)
 	end)
 end
 
--- 1. UNIFIED NAUTICAL WOOD 5-BUTTON BOTTOM LOBBY DOCK BAR (BADGES | CLASSES | CHARMS | COMPANIONS | DAILY LOGIN)
+-- 1. COMPACT, NO-BACKGROUND OUTLINED BOTTOM LOBBY DOCK (Lobby-Only: BADGES | CLASSES | CHARMS | COMPANIONS | DAILY GIFT)
 local dockBar = Instance.new("Frame")
 dockBar.Name = "BottomDock"
 dockBar.AnchorPoint = Vector2.new(0.5, 1)
-dockBar.Position = UDim2.new(0.5, 0, 1, -10)
-dockBar.Size = UDim2.fromOffset(600, 56)
-dockBar.BackgroundColor3 = WOOD_DARK
-dockBar.BackgroundTransparency = 0.06
+dockBar.Position = UDim2.new(0.5, 0, 1, -8)
+dockBar.Size = UDim2.fromOffset(480, 62)
+dockBar.BackgroundTransparency = 1
 dockBar.Parent = gui
-Instance.new("UICorner", dockBar).CornerRadius = UDim.new(0, 14)
-UiTheme.Outline(dockBar, Color3.fromRGB(162, 114, 68), 3)
-local dockPad = Instance.new("UIPadding")
-dockPad.PaddingLeft, dockPad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
-dockPad.PaddingTop, dockPad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
-dockPad.Parent = dockBar
 local dockList = Instance.new("UIListLayout")
 dockList.FillDirection = Enum.FillDirection.Horizontal
 dockList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 dockList.VerticalAlignment = Enum.VerticalAlignment.Center
-dockList.Padding = UDim.new(0, 6)
+dockList.Padding = UDim.new(0, 10)
 dockList.Parent = dockBar
 
 local function dockBtn(name: string, icon: string, labelText: string, accent: Color3): (TextButton, TextLabel)
 	local b = Instance.new("TextButton")
 	b.Name = name
-	b.Size = UDim2.new(0.2, -5, 1, 0)
-	b.BackgroundColor3 = PARCHMENT
+	b.Size = UDim2.fromOffset(86, 60)
+	b.BackgroundTransparency = 1
 	b.Text = ""
-	b.AutoButtonColor = true
+	b.AutoButtonColor = false
 	b.Parent = dockBar
-	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
-	local st = Instance.new("UIStroke")
-	st.Color = accent
-	st.Thickness = 2
-	st.Parent = b
+	UiTheme.IconButton(b)
 	local ic = Instance.new("TextLabel")
 	ic.BackgroundTransparency = 1
-	ic.Position = UDim2.fromScale(0, 0.02)
-	ic.Size = UDim2.fromScale(1, 0.54)
+	ic.Position = UDim2.fromScale(0, 0)
+	ic.Size = UDim2.fromScale(1, 0.62)
 	ic.TextScaled = true
 	ic.Font = Enum.Font.FredokaOne
+	ic.TextColor3 = Color3.new(1, 1, 1)
 	ic.Text = icon
 	ic.Parent = b
+	UiTheme.Word(ic)
 	local lbl = Instance.new("TextLabel")
 	lbl.Name = "Sub"
 	lbl.BackgroundTransparency = 1
-	lbl.Position = UDim2.fromScale(0.03, 0.54)
-	lbl.Size = UDim2.fromScale(0.94, 0.42)
+	lbl.Position = UDim2.fromScale(-0.04, 0.62)
+	lbl.Size = UDim2.fromScale(1.08, 0.36)
 	lbl.TextScaled = true
 	lbl.Font = Enum.Font.GothamBlack
-	lbl.TextColor3 = INK_DARK
+	lbl.TextColor3 = accent
 	lbl.Text = labelText
 	lbl.Parent = b
+	UiTheme.Word(lbl)
+	lbl.TextColor3 = accent
 	return b, lbl
 end
 
-local dockBadges, _ = dockBtn("Badges", "🏅", "BADGES", Color3.fromRGB(230, 175, 55))
-local dockClasses, _ = dockBtn("Classes", "🧭", "CLASSES", Color3.fromRGB(70, 175, 225))
-local dockCharms, _ = dockBtn("Charms", "🔮", "CHARMS", Color3.fromRGB(115, 195, 255))
-local dockCompanions, _ = dockBtn("Companions", "🐾", "COMPANIONS", Color3.fromRGB(165, 110, 220))
-local dockGift, dockGiftLbl = dockBtn("DailyLogin", "🎁", "DAILY LOGIN", SEA_GREEN)
+local dockBadges, _ = dockBtn("Badges", "🏅", "BADGES", Color3.fromRGB(255, 218, 95))
+local dockClasses, _ = dockBtn("Classes", "🧭", "CLASSES", Color3.fromRGB(125, 224, 255))
+local dockCharms, _ = dockBtn("Charms", "🔮", "CHARMS", Color3.fromRGB(165, 210, 255))
+local dockCompanions, _ = dockBtn("Companions", "🐾", "COMPANIONS", Color3.fromRGB(220, 175, 255))
+local dockGift, dockGiftLbl = dockBtn("DailyLogin", "🎁", "DAILY GIFT", Color3.fromRGB(130, 255, 175))
 
 -- Move the ready-to-level-up red dot onto the unified dock Classes button
 jobDot.Parent = dockClasses
@@ -1348,12 +1378,10 @@ local function refreshDailyGift()
 	local left = nextAt - os.time()
 	if left <= 0 then
 		dockGiftLbl.Text = "CLAIM 💎"
-		dockGiftLbl.TextColor3 = Color3.fromRGB(20, 128, 68)
-		dockGift.BackgroundColor3 = Color3.fromRGB(224, 252, 232)
+		dockGiftLbl.TextColor3 = Color3.fromRGB(130, 255, 175)
 	else
 		dockGiftLbl.Text = formatCountdown(left)
-		dockGiftLbl.TextColor3 = INK_DARK
-		dockGift.BackgroundColor3 = PARCHMENT_DARK
+		dockGiftLbl.TextColor3 = Color3.fromRGB(255, 232, 165)
 	end
 end
 
@@ -1533,12 +1561,13 @@ local CASE_FILES = {
 	{ Pos = UDim2.fromScale(0.26, 0.68), Rot = 2, Stamp = "CLASSIFIED #3", Head = "📻 MISSING RESCUE CREW", Body = "Channel 6 went dark on Day 90. Mimics and giant sea bosses now prowl the bay." },
 	{ Pos = UDim2.fromScale(0.74, 0.68), Rot = -2.5, Stamp = "CLASSIFIED #4", Head = "⛵ SURVIVE 100 DAYS", Body = "Last City Radio says Mom is safe. Build your raft, pick a class, and reach Day 100!" },
 }
+local storyPanels = (Config.STORY_BOARD and Config.STORY_BOARD.Panels) :: { { Image: string, Text: string } }?
 for idx, cf in CASE_FILES do
 	local note = Instance.new("Frame")
 	note.Name = "Classified" .. idx
 	note.AnchorPoint = Vector2.new(0.5, 0.5)
 	note.Position = cf.Pos
-	note.Size = UDim2.fromScale(0.41, 0.27)
+	note.Size = UDim2.fromScale(0.42, 0.28)
 	note.Rotation = cf.Rot
 	note.BackgroundColor3 = PARCHMENT
 	note.ZIndex = 26
@@ -1554,18 +1583,35 @@ for idx, cf in CASE_FILES do
 	pin.ZIndex = 28
 	pin.Parent = note
 	Instance.new("UICorner", pin).CornerRadius = UDim.new(0.5, 0)
-	local stamp = textLabel(note, "Stamp", UDim2.new(0, 8, 0, 8), UDim2.new(1, -16, 0, 16), Color3.fromRGB(188, 36, 36), Enum.Font.GothamBlack)
+	-- Real press photo from Config.STORY_BOARD moved directly onto the pinned CLASSIFIED card
+	local photoUrl = if storyPanels and storyPanels[idx] then storyPanels[idx].Image else ""
+	if photoUrl ~= "" then
+		local photo = Instance.new("ImageLabel")
+		photo.Name = "Photo"
+		photo.Position = UDim2.new(0, 8, 0, 10)
+		photo.Size = UDim2.new(0.36, 0, 1, -20)
+		photo.BackgroundColor3 = Color3.new(1, 1, 1)
+		photo.ScaleType = Enum.ScaleType.Crop
+		photo.Image = photoUrl
+		photo.ZIndex = 27
+		photo.Parent = note
+		Instance.new("UICorner", photo).CornerRadius = UDim.new(0, 4)
+		UiTheme.Outline(photo, Color3.new(1, 1, 1), 2)
+	end
+	local textX = if photoUrl ~= "" then 0.4 else 0.03
+	local textW = if photoUrl ~= "" then 0.57 else 0.94
+	local stamp = textLabel(note, "Stamp", UDim2.new(textX, 0, 0, 8), UDim2.new(textW, 0, 0, 16), Color3.fromRGB(188, 36, 36), Enum.Font.GothamBlack)
 	stamp.TextXAlignment = Enum.TextXAlignment.Left
 	stamp.Text = cf.Stamp
 	stamp.ZIndex = 27
-	local hd = textLabel(note, "Head", UDim2.new(0, 8, 0, 24), UDim2.new(1, -16, 0, 22), INK_DARK, Enum.Font.GothamBlack)
+	local hd = textLabel(note, "Head", UDim2.new(textX, 0, 0, 24), UDim2.new(textW, 0, 0, 22), INK_DARK, Enum.Font.GothamBlack)
 	hd.TextXAlignment = Enum.TextXAlignment.Left
 	hd.Text = cf.Head
 	hd.ZIndex = 27
 	local bd = Instance.new("TextLabel")
 	bd.BackgroundTransparency = 1
-	bd.Position = UDim2.new(0, 8, 0, 48)
-	bd.Size = UDim2.new(1, -16, 1, -54)
+	bd.Position = UDim2.new(textX, 0, 0, 48)
+	bd.Size = UDim2.new(textW, 0, 1, -54)
 	bd.TextWrapped = true
 	bd.TextScaled = true
 	bd.Font = Enum.Font.GothamMedium
@@ -1659,6 +1705,7 @@ local function refresh()
 		card.Visible = false
 		corkModal.Visible = false
 		codesModal.Visible = false
+		dockBar.Visible = false
 		return
 	end
 	if not shownCorkOnce then

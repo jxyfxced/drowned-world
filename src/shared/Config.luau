@@ -6741,9 +6741,9 @@ local Config = {
 		EveryoneSeats = 25, -- the Everyone pad: up to this many sail together, each with their own crew (no auto crews, 2026-12-12)
 		-- Lobby v2 (design.md §4c; brother A: "domes should be way larger to fit amount of people able to be in one
 		-- run"): a dome fits ~40 standing players.
-		PadRadius = 20, -- studs: the pad's size and "inside the dome"
-		PadX = { -52, 52 }, -- pads on the quay (x from the Dock anchor): 1 = Private, 2 = Everyone
-		PadZ = 24, -- the quay line, by the water (-Z = the sea)
+		PadRadius = 18, -- studs: the pad's size and "inside the dome"
+		PadX = { -26, 26 }, -- centered closer to the Marina Hub focal axis so both domes are immediately visible on spawn
+		PadZ = 34, -- the quay line, by the water (-Z = the sea)
 		UseTemplate = false, -- true = clone B-AI's old Map.Lobby.Dock template instead of the code-built marina (LobbyWorld)
 		SpawnZ = 122, -- spawn line on the plaza, facing the domes and the sea (was 92; moved back 2026-12-12 so the
 		-- boards, Jobs booth and news wall fit in front of it: Front)
@@ -6915,8 +6915,12 @@ local Config = {
 		Spacing = 9.5,
 		PromptReach = 9.5, -- "Inspect / Pick" prompt distance at each pedestal
 	},
-	-- 16 Iconic Sunny Bay Survival Classes (Free -> 1,200 💎, 1-5★ rarity).
-	-- 8 Featured = true classes stand on the sunlit Marina pedestals; all 16 are browsable & 3D-previewable in the Boathouse Roster.
+	CLASS_SHOP = {
+		RotateSeconds = 7200, -- rotates featured/in-stock paid classes every 2 hours (UTC synced)
+		StockCount = 8, -- 8 paid classes in stock per rotation (free starters & owned classes always equippable)
+	},
+	-- 24 Iconic Sunny Bay Survival Classes (Free -> 1,500 💎, 1-5★ rarity).
+	-- 8 Featured = true classes stand on the sunlit Marina pedestals; all 24 are browsable & 3D-previewable in the Boathouse Roster.
 	CLASSES = {
 		-- 1-2★ Starters
 		{ Id = "Salvager", RigId = "Scavenger", Title = "Salvager", Icon = "🧲", Stars = 1, Featured = true, Price = { 0 }, SkipPrice = { 0, 40, 80, 140 },
@@ -7069,6 +7073,79 @@ local Config = {
 				{ DamageReduction = 0.5, ShieldRegen = 6.0, HealthBonus = 125, DamageMult = 1.75, Starter = { Scrap = 18, Plank = 10 } },
 				{ DamageReduction = 0.58, ShieldRegen = 8.5, HealthBonus = 160, DamageMult = 2.0, Starter = { Scrap = 22, Plank = 12, Medkit = 2 } },
 			} },
+		-- 8 Additional Rotating Classes (expanding roster to 24 distinct classes, Free -> 1,500 💎)
+		{ Id = "Angler", Title = "Angler", Icon = "🎣", Stars = 1, Price = { 50 }, SkipPrice = { 0, 40, 80, 140 },
+			Accent = Color3.fromRGB(96, 198, 152), Prop = "Crate", Pose = "HarpoonRest",
+			Look = { Shirt = Color3.fromRGB(88, 134, 112), Pants = Color3.fromRGB(92, 82, 66), Skin = Color3.fromRGB(224, 174, 138), Vest = Color3.fromRGB(168, 138, 92), Hat = "Wide", HatColor = Color3.fromRGB(192, 162, 114), Tool = "Stick", ToolColor = Color3.fromRGB(150, 108, 66) },
+			Levels = {
+				{ BiteMult = 0.72, LootMult = 1.15, Starter = { FishingRod = 1, Sardine = 2 } },
+				{ BiteMult = 0.62, LootMult = 1.25, Starter = { FishingRod = 1, Sardine = 4 } },
+				{ BiteMult = 0.52, LootMult = 1.35, Starter = { FishingRod = 1, Sardine = 6 } },
+				{ BiteMult = 0.42, LootMult = 1.5, HealthBonus = 15, Starter = { FishingRod = 1, Sardine = 8 } },
+			} },
+		{ Id = "Lifeguard", Title = "Lifeguard", Icon = "🛟", Stars = 2, Price = { 110 }, SkipPrice = { 0, 50, 100, 160 },
+			Accent = Color3.fromRGB(255, 86, 76), Prop = "Medkit", Pose = "Salute",
+			Look = { Shirt = Color3.fromRGB(235, 62, 56), Pants = Color3.fromRGB(248, 224, 72), Skin = Color3.fromRGB(214, 158, 118), Vest = Color3.fromRGB(245, 72, 62), Hat = "Cap", HatColor = Color3.fromRGB(235, 62, 56), Tool = "Box", ToolColor = Color3.fromRGB(235, 62, 56) },
+			Levels = {
+				{ SwimSpeedMult = 1.25, ReviveSpeedMult = 1.4, HealMult = 1.2, Starter = { Medkit = 1 } },
+				{ SwimSpeedMult = 1.4, ReviveSpeedMult = 1.7, HealMult = 1.35, Starter = { Medkit = 2 } },
+				{ SwimSpeedMult = 1.55, ReviveSpeedMult = 2.0, HealMult = 1.55, Starter = { Medkit = 2, AirTank = 1 } },
+				{ SwimSpeedMult = 1.7, ReviveSpeedMult = 2.4, HealMult = 1.8, HealthBonus = 30, Starter = { Medkit = 3, AirTank = 2 } },
+			} },
+		{ Id = "Smuggler", Title = "Smuggler", Icon = "💰", Stars = 3, Price = { 210 }, SkipPrice = { 0, 65, 125, 195 },
+			Accent = Color3.fromRGB(238, 182, 64), Prop = "Crate", Pose = "ShoulderRest",
+			Look = { Shirt = Color3.fromRGB(76, 52, 42), Pants = Color3.fromRGB(42, 36, 34), Skin = Color3.fromRGB(204, 152, 114), Vest = Color3.fromRGB(112, 74, 46), Hat = "Cap", HatColor = Color3.fromRGB(58, 42, 34), Tool = "Cutlass", ToolColor = Color3.fromRGB(224, 192, 92) },
+			Levels = {
+				{ ChestLootMult = 1.4, LootMult = 1.35, Starter = { Coins = 35, Crowbar = 1 } },
+				{ ChestLootMult = 1.6, LootMult = 1.55, Starter = { Coins = 60, Crowbar = 1 } },
+				{ ChestLootMult = 1.85, LootMult = 1.75, Starter = { Coins = 90, Crowbar = 1 } },
+				{ ChestLootMult = 2.2, LootMult = 2.0, HealthBonus = 25, Starter = { Coins = 130, Crowbar = 1 } },
+			} },
+		{ Id = "DeepDiver", Title = "Deep Diver", Icon = "🫧", Stars = 3, Price = { 340 }, SkipPrice = { 0, 75, 150, 230 },
+			Accent = Color3.fromRGB(64, 178, 255), Prop = "Tank", Pose = "HarpoonRest",
+			Look = { Shirt = Color3.fromRGB(24, 48, 82), Pants = Color3.fromRGB(18, 34, 62), Skin = Color3.fromRGB(214, 172, 140), Vest = Color3.fromRGB(56, 174, 245), Hat = "DivingHelm", HatColor = Color3.fromRGB(82, 168, 224), Tool = "Spear", ToolColor = Color3.fromRGB(92, 232, 255) },
+			Levels = {
+				{ SwimSpeedMult = 1.35, BreathMult = 1.9, DamageMult = 1.15, Starter = { AirTank = 2 } },
+				{ SwimSpeedMult = 1.5, BreathMult = 2.3, DamageMult = 1.28, Starter = { AirTank = 2, Rope = 3 } },
+				{ SwimSpeedMult = 1.65, BreathMult = 2.7, DamageMult = 1.42, Starter = { AirTank = 3, Rope = 4 } },
+				{ SwimSpeedMult = 1.85, BreathMult = 3.2, DamageMult = 1.6, HealthBonus = 35, Starter = { AirTank = 4, Rope = 5 } },
+			} },
+		{ Id = "StormCaller", Title = "Storm Caller", Icon = "⚡", Stars = 4, Price = { 460 }, SkipPrice = { 0, 90, 175, 260 },
+			Accent = Color3.fromRGB(145, 120, 255), Prop = "Lantern", Pose = "TorchRaise",
+			Look = { Shirt = Color3.fromRGB(52, 42, 98), Pants = Color3.fromRGB(32, 26, 62), Skin = Color3.fromRGB(228, 192, 162), Vest = Color3.fromRGB(132, 108, 245), Hat = "MageCowl", HatColor = Color3.fromRGB(58, 46, 114), Tool = "StormTrident", ToolColor = Color3.fromRGB(168, 145, 255) },
+			Levels = {
+				{ DamageMult = 1.24, LightRadiusMult = 1.35, Foe = "Mimic", FoeMult = 1.6, Starter = { Lantern = 1 } },
+				{ DamageMult = 1.38, LightRadiusMult = 1.6, Foe = "Mimic", FoeMult = 1.9, Starter = { Lantern = 1, Scrap = 6 } },
+				{ DamageMult = 1.55, LightRadiusMult = 1.85, Foe = "Mimic", FoeMult = 2.2, Starter = { Lantern = 2, Scrap = 8 } },
+				{ DamageMult = 1.75, LightRadiusMult = 2.1, Foe = "Mimic", FoeMult = 2.6, HealthBonus = 40, Starter = { Lantern = 2, Scrap = 12 } },
+			} },
+		{ Id = "Valkyrie", Title = "Valkyrie", Icon = "🪶", Stars = 4, Price = { 720 }, SkipPrice = { 0, 110, 210, 320 },
+			Accent = Color3.fromRGB(255, 224, 112), Prop = "Helm", Pose = "Salute",
+			Look = { Shirt = Color3.fromRGB(232, 232, 240), Pants = Color3.fromRGB(64, 72, 92), Skin = Color3.fromRGB(238, 198, 168), Vest = Color3.fromRGB(245, 202, 74), Hat = "CrestedHelm", HatColor = Color3.fromRGB(238, 200, 82), Tool = "Claymore", ToolColor = Color3.fromRGB(255, 226, 118) },
+			Levels = {
+				{ DamageMult = 1.3, SwimSpeedMult = 1.3, HealthBonus = 35, Starter = { Medkit = 1, Scrap = 5 } },
+				{ DamageMult = 1.45, SwimSpeedMult = 1.45, HealthBonus = 55, Starter = { Medkit = 2, Scrap = 8 } },
+				{ DamageMult = 1.62, SwimSpeedMult = 1.6, HealthBonus = 75, Starter = { Medkit = 2, Scrap = 12 } },
+				{ DamageMult = 1.82, SwimSpeedMult = 1.8, HealthBonus = 100, Starter = { Medkit = 3, Scrap = 15 } },
+			} },
+		{ Id = "KrakenSlayer", Title = "Kraken Slayer", Icon = "🐙", Stars = 5, Price = { 1050 }, SkipPrice = { 0, 145, 275, 420 },
+			Accent = Color3.fromRGB(198, 72, 255), Prop = "Target", Pose = "HarpoonRest",
+			Look = { Shirt = Color3.fromRGB(48, 30, 68), Pants = Color3.fromRGB(30, 20, 44), Skin = Color3.fromRGB(192, 146, 112), Vest = Color3.fromRGB(178, 72, 235), Hat = "CrestedHelm", HatColor = Color3.fromRGB(68, 36, 98), Tool = "HeavyHarpoon", ToolColor = Color3.fromRGB(204, 96, 255) },
+			Levels = {
+				{ DamageMult = 1.38, WeakSpotMult = 1.5, Foe = "Boss", FoeMult = 2.0, HealthBonus = 45, Starter = { BoatHook = 1, Scrap = 8 } },
+				{ DamageMult = 1.55, WeakSpotMult = 1.75, Foe = "Boss", FoeMult = 2.35, HealthBonus = 70, Starter = { BoatHook = 1, Scrap = 12 } },
+				{ DamageMult = 1.75, WeakSpotMult = 2.05, Foe = "Boss", FoeMult = 2.75, HealthBonus = 95, Starter = { BoatHook = 1, Scrap = 16 } },
+				{ DamageMult = 2.0, WeakSpotMult = 2.4, Foe = "Boss", FoeMult = 3.2, HealthBonus = 130, Starter = { BoatHook = 1, Scrap = 20 } },
+			} },
+		{ Id = "SolarSovereign", Title = "Solar Sovereign", Icon = "☀️", Stars = 5, Price = { 1500 }, SkipPrice = { 0, 180, 340, 500 },
+			Accent = Color3.fromRGB(255, 214, 62), Prop = "Lantern", Pose = "TorchRaise",
+			Look = { Shirt = Color3.fromRGB(235, 178, 42), Pants = Color3.fromRGB(154, 86, 28), Skin = Color3.fromRGB(238, 198, 152), Vest = Color3.fromRGB(255, 214, 68), Hat = "LaurelCrown", HatColor = Color3.fromRGB(255, 216, 68), Tool = "FlameStaff", ToolColor = Color3.fromRGB(255, 218, 76) },
+			Levels = {
+				{ DamageMult = 1.45, BurnDamage = 1.5, ShieldRegen = 3.0, CrewAuraMult = 1.2, HealthBonus = 70, Starter = { Lantern = 2, Coins = 60 } },
+				{ DamageMult = 1.65, BurnDamage = 1.8, ShieldRegen = 5.0, CrewAuraMult = 1.3, HealthBonus = 105, Starter = { Lantern = 2, Coins = 90 } },
+				{ DamageMult = 1.88, BurnDamage = 2.15, ShieldRegen = 7.5, CrewAuraMult = 1.4, HealthBonus = 140, Starter = { Lantern = 3, Coins = 130 } },
+				{ DamageMult = 2.15, BurnDamage = 2.6, ShieldRegen = 10.0, CrewAuraMult = 1.55, HealthBonus = 180, Starter = { Lantern = 3, Coins = 180, Medkit = 2 } },
+			} },
 	} :: { { Id: string, RigId: string?, Title: string, Icon: string, Stars: number, Featured: boolean?, Price: { number }, SkipPrice: { number }?, Accent: Color3?, Prop: string?, Pose: string?, Look: { [string]: any }, Levels: { { [string]: any } } } },
 
 	CLASS_HEROES = {
@@ -7104,6 +7181,22 @@ local Config = {
 			Gear = { Hat = "BioVisor", HatColor = Color3.fromRGB(85, 255, 158), Face = "Visor" } },
 		Dreadnought = { Hero = "Titan-09", Line = "Exo-shields online. Unstoppable.", Pose = "Robot",
 			Gear = { Hat = "ExoHelm", HatColor = Color3.fromRGB(58, 66, 82), Face = "Visor" } },
+		Angler = { Hero = "Sunny Pete", Line = "First cast, biggest catch!", Pose = "Wave",
+			Gear = { Hat = "Wide", HatColor = Color3.fromRGB(192, 162, 114) } },
+		Lifeguard = { Hero = "Bay Watch", Line = "Nobody goes under on my watch!", Pose = "Salute",
+			Gear = { Hat = "Cap", HatColor = Color3.fromRGB(235, 62, 56), Face = "Shades" } },
+		Smuggler = { Hero = "Slick Finn", Line = "I know where the good crates sink.", Pose = "Point",
+			Gear = { Hat = "Cap", HatColor = Color3.fromRGB(58, 42, 34), Face = "Shades" } },
+		DeepDiver = { Hero = "Abyssal Sam", Line = "Zero light, zero fear.", Pose = "Salute",
+			Gear = { Hat = "DivingHelm", HatColor = Color3.fromRGB(82, 168, 224) } },
+		StormCaller = { Hero = "Tempest", Line = "Ride the thunder!", Pose = "Lantern",
+			Gear = { Hat = "MageCowl", HatColor = Color3.fromRGB(58, 46, 114), Face = "StormEyes", Cape = Color3.fromRGB(48, 36, 98) } },
+		Valkyrie = { Hero = "Freya", Line = "Wings over Sunny Bay!", Pose = "Salute",
+			Gear = { Hat = "CrestedHelm", HatColor = Color3.fromRGB(238, 200, 82), Cape = Color3.fromRGB(218, 178, 62) } },
+		KrakenSlayer = { Hero = "Vex", Line = "Bring me the biggest boss!", Pose = "Point",
+			Gear = { Hat = "CrestedHelm", HatColor = Color3.fromRGB(68, 36, 98), Face = "CyanEyes", Cape = Color3.fromRGB(52, 24, 78) } },
+		SolarSovereign = { Hero = "Helios", Line = "The sun never sets on Sunny Bay!", Pose = "Salute",
+			Gear = { Hat = "LaurelCrown", HatColor = Color3.fromRGB(255, 216, 68), Face = "FlameEyes", Cape = Color3.fromRGB(198, 118, 26) } },
 	} :: { [string]: { Hero: string, Line: string, Pose: string, Gear: { [string]: any } } },
 
 	-- Class level-up quests (brother A 2026-12-10: "can only be upgraded if you do quests based on level"): levelling a
@@ -7133,6 +7226,14 @@ local Config = {
 		TideTitan = "BestDay",
 		BlorpTrooper = "Monsters",
 		Dreadnought = "BestDay",
+		Angler = "Fish",
+		Lifeguard = "Nights",
+		Smuggler = "Places",
+		DeepDiver = "Places",
+		StormCaller = "Nights",
+		Valkyrie = "Monsters",
+		KrakenSlayer = "Monsters",
+		SolarSovereign = "BestDay",
 	} :: { [string]: string },
 
 	-- Run goals (brother A 2026-12-09: "amount found x/x ... only like 2 categories that everyone can complete in the

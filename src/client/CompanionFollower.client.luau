@@ -2,6 +2,7 @@
 -- CompanionFollower: renders cute 3D floating/following Sunny Bay companions beside every player who has
 -- EquippedCompanion set, in both the Marina Lobby and runs. Lightweight, zero-collision, smooth bob & spring follow.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -158,8 +159,40 @@ local function hookPlayer(p: Player)
 	p:GetAttributeChangedSignal("EquippedCompanion"):Connect(function()
 		syncPet(p)
 	end)
+	p.CharacterAdded:Connect(function()
+		task.defer(syncPet, p)
+	end)
 	syncPet(p)
 end
+
+-- Live animated 3D display companions standing on the Marina Companion Shop pedestals
+type DisplayPet = { model: Model, baseCF: CFrame, phase: number }
+local displayPets: { [Instance]: DisplayPet } = {}
+local function attachDisplayPet(ped: Instance)
+	if displayPets[ped] then
+		return
+	end
+	local petId = ped:GetAttribute("PetId")
+	local cf = ped:GetAttribute("DisplayCF")
+	local def = findComp(petId)
+	if not def or typeof(cf) ~= "CFrame" then
+		return
+	end
+	local m = buildCompanion(def)
+	m.Name = "ShopPet_" .. def.Id
+	m.Parent = folder
+	displayPets[ped] = { model = m, baseCF = cf, phase = math.random() * 6.28 }
+	ped.AncestryChanged:Connect(function()
+		if not ped.Parent and displayPets[ped] then
+			displayPets[ped].model:Destroy()
+			displayPets[ped] = nil
+		end
+	end)
+end
+for _, ped in CollectionService:GetTagged("ShopDisplayPet") do
+	attachDisplayPet(ped)
+end
+CollectionService:GetInstanceAddedSignal("ShopDisplayPet"):Connect(attachDisplayPet)
 
 Players.PlayerAdded:Connect(hookPlayer)
 Players.PlayerRemoving:Connect(clearPet)
@@ -182,6 +215,21 @@ RunService.Heartbeat:Connect(function(dt)
 					local rel = ch:GetAttribute("RelCF")
 					if typeof(rel) == "CFrame" then
 						ch.CFrame = a.cf * rel
+					end
+				end
+			end
+		end
+	end
+	for _, dp in displayPets do
+		if dp.model.Parent then
+			local bob = math.sin(t * 2.6 + dp.phase) * 0.28
+			local spin = t * 0.9 + dp.phase
+			local hostCF = dp.baseCF * CFrame.new(0, bob, 0) * CFrame.Angles(0, spin, 0)
+			for _, ch in dp.model:GetChildren() do
+				if ch:IsA("BasePart") then
+					local rel = ch:GetAttribute("RelCF")
+					if typeof(rel) == "CFrame" then
+						ch.CFrame = hostCF * rel
 					end
 				end
 			end

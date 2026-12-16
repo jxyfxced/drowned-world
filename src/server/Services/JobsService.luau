@@ -82,6 +82,27 @@ local function loadJobs(player: Player)
 	player:SetAttribute("EquippedCharm", eqCharm)
 end
 
+local function currentClassStock(): { [string]: boolean }
+	local cfg = Config.CLASS_SHOP
+	local slot = math.floor(os.time() / math.max(cfg.RotateSeconds, 60))
+	local rng = Random.new(slot * 31337 + 9001)
+	local paid = {}
+	for i, c in Config.CLASSES do
+		if i > Config.FREE_JOBS then
+			table.insert(paid, c.Id)
+		end
+	end
+	local out: { [string]: boolean } = {}
+	for _ = 1, math.min(cfg.StockCount, #paid) do
+		local idx = rng:NextInteger(1, #paid)
+		local picked = table.remove(paid, idx)
+		if picked then
+			out[picked] = true
+		end
+	end
+	return out
+end
+
 local function buy(player: Player, id: any)
 	if player:GetAttribute("InLobby") ~= true or player:GetAttribute("DataLoaded") ~= true then
 		return
@@ -91,13 +112,18 @@ local function buy(player: Player, id: any)
 		return
 	end
 	lastBuy[player] = now
-	local _, job = jobIndex(id)
+	local idx, job = jobIndex(id)
 	local jobs = SaveService.GetJobs(player)
-	if not job or not jobs then
+	if not idx or not job or not jobs then
 		return
 	end
 	local level = JobsService.LevelOf(player, job.Id)
 	if level >= #job.Levels then
+		return
+	end
+	-- Timed Class Shop Rotation: unowned paid classes must be in the current 2-hour rotation stock
+	if level == 0 and idx > Config.FREE_JOBS and not currentClassStock()[job.Id] then
+		player:SetAttribute("JobBuyFail", (tonumber(player:GetAttribute("JobBuyFail")) or 0) + 1)
 		return
 	end
 	local quest = JobLook.Quest(job.Id, level + 1) -- levels 2 and 3 also need the class's quest (Config.CLASS_QUESTS)
@@ -796,23 +822,33 @@ local function buildBoathouseBooth(parent: Instance, floorY: number)
 	shopPart(booth, "PortholeRim", Vector3.new(0.45, 4.4, 4.4), base * CFrame.new(0, 9.2, 9.3) * CFrame.Angles(0, math.rad(90), 0), brass, Enum.Material.Metal, Enum.PartType.Cylinder)
 	local glass = shopPart(booth, "PortholeGlass", Vector3.new(0.25, 3.5, 3.5), base * CFrame.new(0, 9.2, 9.25) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(32, 58, 84), Enum.Material.Glass, Enum.PartType.Cylinder)
 	glass.Transparency = 0.25
-	-- Studio-style front-left warm key light + subtle front-right cool fill (zero washout backlight behind the head)
+	-- Permanent warm interior Boathouse lighting (never tagged LobbyLamp so it stays bright even at ClockTime night!)
+	local ceilingLamp = shopPart(booth, "CeilingFixture", Vector3.new(9.5, 0.45, 5.5), base * CFrame.new(0, 14.3, -1.5), Color3.fromRGB(255, 240, 210), Enum.Material.Neon)
+	ceilingLamp.CanCollide = false
+	local sl = Instance.new("SurfaceLight")
+	sl.Face = Enum.NormalId.Bottom
+	sl.Color = Color3.fromRGB(255, 238, 206)
+	sl.Range = 34
+	sl.Brightness = 2.4
+	sl.Angle = 125
+	sl.Shadows = false
+	sl.Parent = ceilingLamp
 	local keyLamp = shopPart(booth, "KeyLight", Vector3.new(1.0, 1.0, 1.0), base * CFrame.new(-7.5, 9.2, -6.5), Color3.fromRGB(255, 236, 198), Enum.Material.Neon, Enum.PartType.Ball)
 	keyLamp.CanCollide = false
 	keyLamp.Transparency = 1
 	local kl = Instance.new("PointLight")
 	kl.Color = Color3.fromRGB(255, 240, 214)
-	kl.Range = 28
-	kl.Brightness = 2.1
+	kl.Range = 34
+	kl.Brightness = 2.8
 	kl.Shadows = false
 	kl.Parent = keyLamp
 	local fillLamp = shopPart(booth, "FillLight", Vector3.new(0.8, 0.8, 0.8), base * CFrame.new(7.5, 6.2, -5.5), Color3.fromRGB(190, 224, 255), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 	fillLamp.CanCollide = false
 	fillLamp.Transparency = 1
 	local fl = Instance.new("PointLight")
-	fl.Color = Color3.fromRGB(186, 218, 255)
-	fl.Range = 24
-	fl.Brightness = 0.75
+	fl.Color = Color3.fromRGB(196, 224, 255)
+	fl.Range = 28
+	fl.Brightness = 1.15
 	fl.Shadows = false
 	fl.Parent = fillLamp
 	-- Coastal props framing the stage: dock crate, coiled rope, glass fishing floats

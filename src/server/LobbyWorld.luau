@@ -436,11 +436,11 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	end
 	local F = C.Front
 	local boards = {
-		{ Stat = "BestDay", Title = "🏆 TOP DAYS", x = -F.BoardX },
-		{ Stat = "Wins", Title = "👑 TOP WINS", x = F.BoardX },
+		{ Stat = "BestDay", Title = "🏆 TOP DAYS", x = -66, z = 72 },
+		{ Stat = "Wins", Title = "👑 TOP WINS", x = 66, z = 72 },
 	}
 	for _, b in boards do
-		local where = at(b.x, F.BoardZ)
+		local where = at(b.x, b.z)
 		local face = facingSpawn(where)
 		local board = stand(world, "Leaderboard", where, face, 20, 15, RGB(26, 70, 50))
 		local g = surface(board, 30)
@@ -463,10 +463,10 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		bench(world, CFrame.lookAt(seat, where))
 	end
 
-	-- Physical wooden Daily Quests plank board (3 daily quests with live progress bars & Diamond rewards)
-	-- and Your Stats board in the Marina Hub (client-filled by LobbyExtras via tags LobbyQuests & LobbyMyStats).
+	-- Physical wooden Daily Quests plank board cleanly placed RIGHT NEXT TO Top Days on its left side (off Private Dome!)
+	-- and Your Stats board placed cleanly to the right of Top Wins (clear of both domes & Companion Shop).
 	do
-		local qPos = at(-30, 74)
+		local qPos = at(-90, 78)
 		local qFace = facingSpawn(qPos)
 		local qBoard = stand(world, "DailyQuestsBoard", qPos, qFace, 20, 13.5, RGB(112, 74, 44))
 		qBoard.Material = Enum.Material.WoodPlanks
@@ -519,7 +519,7 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		qPrompt.Parent = qBoard
 		CollectionService:AddTag(qPrompt, "LobbyQuestsPrompt")
 
-		local sPos = at(30, 74)
+		local sPos = at(90, 78)
 		local sFace = facingSpawn(sPos)
 		local sBoard = stand(world, "YourStatsBoard", sPos, sFace, 18, 13.5, RGB(30, 52, 74))
 		local sg = surface(sBoard, 30)
@@ -537,40 +537,56 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		CollectionService:AddTag(sBoard, "LobbyMyStats")
 	end
 
-	-- Physical wooden Companion Stall in the Marina Hub (warm timber counter, striped awning, display crates & prompt)
+	-- Focal Companion Shop Stand in the Marina Hub: bold glowing COMPANION SHOP marquee, warm awning lights,
+	-- and 4 live animated 3D companion display pedestals right on the counter!
 	do
 		local stallM = Instance.new("Model")
 		stallM.Name = "CompanionStall"
 		stallM.Parent = world
-		local sBase = at(42, 114)
+		local sBase = at(52, 112)
 		local sCF = CFrame.lookAt(sBase, sBase + facingSpawn(sBase))
-		local counter = part(stallM, "Counter", V(11, 3.4, 4.2), sCF * CFrame.new(0, 1.7, 0), PLANK, Enum.Material.WoodPlanks)
-		part(stallM, "CounterTop", V(11.6, 0.45, 4.8), sCF * CFrame.new(0, 3.55, 0), WEATHERED, Enum.Material.Wood)
-		for _, sx in { -5.0, 5.0 } do
-			for _, sz in { -1.8, 1.8 } do
-				part(stallM, "Post", V(0.7, 8.6, 0.7), sCF * CFrame.new(sx, 4.3, sz), WEATHERED, Enum.Material.Wood)
+		local counter = part(stallM, "Counter", V(13.5, 3.6, 4.6), sCF * CFrame.new(0, 1.8, 0), PLANK, Enum.Material.WoodPlanks)
+		part(stallM, "CounterTop", V(14.2, 0.5, 5.2), sCF * CFrame.new(0, 3.75, 0), WEATHERED, Enum.Material.Wood)
+		part(stallM, "TrimNeon", V(14.3, 0.25, 0.25), sCF * CFrame.new(0, 3.85, -2.55), GOLD, Enum.Material.Neon)
+		for _, sx in { -6.2, 6.2 } do
+			for _, sz in { -2.0, 2.0 } do
+				part(stallM, "Post", V(0.8, 9.2, 0.8), sCF * CFrame.new(sx, 4.6, sz), WEATHERED, Enum.Material.Wood)
 			end
 		end
-		-- Striped coastal awning
-		for i = 0, 5 do
-			local ax = -4.75 + i * 1.9
+		-- Striped coastal awning + warm hanging shop lights
+		for i = 0, 6 do
+			local ax = -6.0 + i * 2.0
 			local col = if i % 2 == 0 then RGB(224, 72, 68) else WHITE
-			part(stallM, "Awning", V(1.9, 0.4, 6.2), sCF * CFrame.new(ax, 8.9, -0.2) * CFrame.Angles(math.rad(-14), 0, 0), col, Enum.Material.Fabric)
+			part(stallM, "Awning", V(2.0, 0.45, 6.8), sCF * CFrame.new(ax, 9.4, -0.2) * CFrame.Angles(math.rad(-14), 0, 0), col, Enum.Material.Fabric)
 		end
-		-- Signboard above counter
-		local sign = part(stallM, "Sign", V(9.6, 2.2, 0.4), sCF * CFrame.new(0, 10.6, -2.1), RGB(68, 44, 28), Enum.Material.WoodPlanks)
-		label(surface(sign, 26), "Title", "🐾 COMPANION CRATES", UDim2.fromScale(0.03, 0.08), UDim2.fromScale(0.94, 0.84), GOLD, Enum.Font.GothamBlack)
-		-- Display crates on the counter
-		for idx, cCol in { RGB(168, 118, 72), RGB(48, 174, 198), RGB(56, 86, 148), RGB(82, 214, 148) } do
-			local cx = -3.6 + (idx - 1) * 2.4
-			deco(part(stallM, "Crate_" .. idx, V(1.5, 1.4, 1.5), sCF * CFrame.new(cx, 4.45, -0.3) * CFrame.Angles(0, math.rad(idx * 17), 0), cCol, Enum.Material.WoodPlanks))
+		for _, lx in { -4.2, 0, 4.2 } do
+			local bulb = deco(part(stallM, "ShopLight", V(0.7, 0.7, 0.7), sCF * CFrame.new(lx, 8.2, -2.4), RGB(255, 228, 155), Enum.Material.Neon, Enum.PartType.Ball))
+			local pl = Instance.new("PointLight")
+			pl.Color = RGB(255, 220, 145)
+			pl.Range = 20
+			pl.Brightness = 1.6
+			pl.Shadows = false
+			pl.Parent = bulb
+		end
+		-- Bold glowing overhead COMPANION SHOP marquee
+		local sign = part(stallM, "Sign", V(12.2, 2.7, 0.55), sCF * CFrame.new(0, 11.4, -2.2), RGB(34, 24, 48), Enum.Material.Metal)
+		part(stallM, "SignGlowBorder", V(12.6, 3.0, 0.35), sCF * CFrame.new(0, 11.4, -2.35), RGB(195, 125, 255), Enum.Material.Neon)
+		label(surface(sign, 26), "Title", "🐾 COMPANION SHOP", UDim2.fromScale(0.03, 0.08), UDim2.fromScale(0.94, 0.84), GOLD, Enum.Font.GothamBlack)
+		-- 4 glowing display pedestals for live animated 3D companion models (rendered & animated by CompanionFollower.client)
+		local displayPets = { "SunnyCrab", "ReefTurtle", "MiniShark", "BabyBlorp" }
+		for idx, petId in displayPets do
+			local cx = -4.5 + (idx - 1) * 3.0
+			local ped = deco(part(stallM, "PetPedestal_" .. petId, V(0.45, 2.0, 2.0), sCF * CFrame.new(cx, 4.15, -0.4) * CFrame.Angles(0, 0, math.rad(90)), RGB(145, 225, 255), Enum.Material.Neon, Enum.PartType.Cylinder))
+			ped:SetAttribute("PetId", petId)
+			ped:SetAttribute("DisplayCF", sCF * CFrame.new(cx, 5.4, -0.4))
+			CollectionService:AddTag(ped, "ShopDisplayPet")
 		end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "CompanionPrompt"
-		prompt.ActionText = "Open Shop"
-		prompt.ObjectText = "🐾 Sunny Bay Companions"
+		prompt.ActionText = "Open Companion Shop"
+		prompt.ObjectText = "🐾 Companion Shop"
 		prompt.HoldDuration = 0
-		prompt.MaxActivationDistance = 14
+		prompt.MaxActivationDistance = 16
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = counter
 		CollectionService:AddTag(prompt, "CompanionStall")
