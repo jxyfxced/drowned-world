@@ -52,7 +52,7 @@ local BY_EMOJI: { [string]: string } = {
 	["🗺"] = "Map", ["👑"] = "Crown", ["🎩"] = "Crown", ["🎮"] = "Gamepad", ["🕹"] = "Gamepad",
 	["🏅"] = "Medal", ["🥇"] = "Medal", ["🎄"] = "Calendar", ["📅"] = "Calendar", ["🗓"] = "Calendar",
 	["📜"] = "Scroll", ["📋"] = "Scroll", ["🎧"] = "Headphones",
-	["🪓"] = "Axe", ["🍴"] = "Knife", ["🔪"] = "Knife", ["🎣"] = "Rod", ["⚓"] = "Sailboat", ["🥅"] = "Net", ["🪝"] = "Net",
+	["🪓"] = "Axe", ["🍴"] = "Knife", ["🔪"] = "Knife", ["🎣"] = "Rod", ["⚓"] = "Net", ["🥅"] = "Net", ["🪝"] = "Net",
 	["🔱"] = "Trident", ["🛶"] = "Trident", ["⚔"] = "Sword", ["🗡"] = "Sword", ["🔫"] = "Target", ["🪖"] = "Shield", ["🤖"] = "Shield",
 	["✋"] = "Hand", ["🖐"] = "Hand", ["👋"] = "Hand", ["👐"] = "Hand", ["🤚"] = "Hand",
 	["✊"] = "Fist", ["👊"] = "Fist", ["💪"] = "Fist", ["🤏"] = "Fist",

@@ -43,33 +43,11 @@ local function part(parent: Instance, size: Vector3, cf: CFrame, color: Color3, 
 	return p
 end
 
--- One open side of a piece. edge = CFrame on the deck top at the middle of that side, X along the side.
-local function side(parent: Instance, edge: CFrame, tier: number, isLowerDeck: boolean)
-	-- Darker weathered timber perimeter rim curb flush along every exposed outer deck edge
-	part(parent, Vector3.new(SIZE + 0.24, 0.55, 0.65), edge * CFrame.new(0, 0.12, 0.28), CURB, Enum.Material.WoodPlanks)
-	-- Thick buoyant outer pontoon log along the waterline underneath lower-deck exposed edges
+-- One open side of a piece: keep the deck completely flat & flush with ZERO corner posts, pegs, or raised rails
+-- sticking up above the floor surface; buoyant waterline pontoon logs sit strictly underneath lower-deck edges.
+local function side(parent: Instance, edge: CFrame, _tier: number, isLowerDeck: boolean)
 	if isLowerDeck then
 		part(parent, Vector3.new(SIZE + 0.4, 1.85, 1.85), edge * CFrame.new(0, -1.25, -0.35), PONTOON, Enum.Material.Wood, true)
-	end
-	local t = Config.RAFT_TIERS[tier]
-	local half = SIZE / 2 - 0.3
-	local inset = CFrame.new(0, 0, 0.35) -- a little in from the very edge (local -Z points out to sea)
-	local postColor = if tier >= 3 then POST_WHITE else WOOD
-	local posts = if tier >= 2 then { -half, 0, half } else { -half, half }
-	local height = if tier >= 2 then 2.4 else 1.8
-	for _, x in posts do
-		part(parent, Vector3.new(0.45, height, 0.45), edge * inset * CFrame.new(x, height / 2, 0), postColor, Enum.Material.Wood)
-	end
-	if tier == 1 then
-		-- Clean uncluttered deck edge on Tier 1 (weathered timber rim curb & waterline pontoon, no ropes)
-		return
-	end
-	local railColor = if tier >= 3 and t.Trim then t.Trim else WOOD
-	local railMaterial = if tier >= 3 then Enum.Material.SmoothPlastic else Enum.Material.Wood
-	part(parent, Vector3.new(SIZE - 0.2, 0.35, 0.3), edge * inset * CFrame.new(0, height, 0), railColor, railMaterial)
-	part(parent, Vector3.new(SIZE - 0.2, 0.3, 0.25), edge * inset * CFrame.new(0, height * 0.5, 0), railColor, railMaterial)
-	if tier >= 3 and t.Stripe then
-		part(parent, Vector3.new(SIZE, 0.35, 0.12), edge * CFrame.new(0, -0.3, -0.05), t.Stripe, Enum.Material.SmoothPlastic)
 	end
 end
 

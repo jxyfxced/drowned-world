@@ -436,8 +436,8 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	end
 	local F = C.Front
 	local boards = {
-		{ Stat = "BestDay", Title = "🏆 TOP DAYS", x = -66, z = 72 },
-		{ Stat = "Wins", Title = "👑 TOP WINS", x = 66, z = 72 },
+		{ Stat = "BestDay", Title = "🏆 TOP DAYS", x = -76, z = 68 },
+		{ Stat = "Wins", Title = "👑 TOP WINS", x = 76, z = 68 },
 	}
 	for _, b in boards do
 		local where = at(b.x, b.z)
@@ -459,14 +459,14 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		end
 		CollectionService:AddTag(board, "LobbyBoard")
 		board:SetAttribute("Stat", b.Stat)
-		local seat = where + face * 12 + face:Cross(Vector3.yAxis) * (if b.x < 0 then 8 else -8)
+		local seat = where + face * 10
 		bench(world, CFrame.lookAt(seat, where))
 	end
 
-	-- Physical wooden Daily Quests plank board cleanly placed RIGHT NEXT TO Top Days on its left side (off Private Dome!)
-	-- and Your Stats board placed cleanly to the right of Top Wins (clear of both domes & Companion Shop).
+	-- Physical wooden Daily Quests plank board cleanly placed RIGHT NEXT TO Top Days on its left side (clear of Private Dome!)
+	-- and Your Stats board placed cleanly to the right of Top Wins (clear of Everyone Dome & Companion Shop).
 	do
-		local qPos = at(-90, 78)
+		local qPos = at(-100, 74)
 		local qFace = facingSpawn(qPos)
 		local qBoard = stand(world, "DailyQuestsBoard", qPos, qFace, 20, 13.5, RGB(112, 74, 44))
 		qBoard.Material = Enum.Material.WoodPlanks
@@ -519,7 +519,7 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		qPrompt.Parent = qBoard
 		CollectionService:AddTag(qPrompt, "LobbyQuestsPrompt")
 
-		local sPos = at(90, 78)
+		local sPos = at(100, 74)
 		local sFace = facingSpawn(sPos)
 		local sBoard = stand(world, "YourStatsBoard", sPos, sFace, 18, 13.5, RGB(30, 52, 74))
 		local sg = surface(sBoard, 30)
@@ -537,13 +537,13 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		CollectionService:AddTag(sBoard, "LobbyMyStats")
 	end
 
-	-- Focal Companion Shop Stand in the Marina Hub: bold glowing COMPANION SHOP marquee, warm awning lights,
-	-- and 4 live animated 3D companion display pedestals right on the counter!
+	-- Focal Companion Shop Stand in the Marina Hub, placed completely clear of the NewsWall ("WHAT HAPPENED TO SUNNY BAY")
+	-- and Your Stats board, facing spawn with glowing marquee, awning lights & 4 live 3D display pets.
 	do
 		local stallM = Instance.new("Model")
 		stallM.Name = "CompanionStall"
 		stallM.Parent = world
-		local sBase = at(52, 112)
+		local sBase = at(98, 118)
 		local sCF = CFrame.lookAt(sBase, sBase + facingSpawn(sBase))
 		local counter = part(stallM, "Counter", V(13.5, 3.6, 4.6), sCF * CFrame.new(0, 1.8, 0), PLANK, Enum.Material.WoodPlanks)
 		part(stallM, "CounterTop", V(14.2, 0.5, 5.2), sCF * CFrame.new(0, 3.75, 0), WEATHERED, Enum.Material.Wood)

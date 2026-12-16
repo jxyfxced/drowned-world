@@ -284,7 +284,7 @@ local Config = {
 		{ Piece = "DeckPump", Item = "DeckPump", Icon = "🚒", Label = "Hose" }, -- raft defenses (DECK_DEFENSE)
 		{ Piece = "FlareLauncher", Item = "FlareLauncher", Icon = "🎆", Label = "Flare" },
 		-- Modular 100 Days in Sunny Bay Salvage Barge Stations (Raft Level 1-10)
-		{ Piece = "MarinaHelm", Item = "MarinaHelm", Icon = "⚓", Label = "Helm" },
+		{ Piece = "MarinaHelm", Item = "MarinaHelm", Icon = "⛵", Label = "Helm" },
 		{ Piece = "ScrapCompactor", Item = "ScrapCompactor", Icon = "⚙️", Label = "Compactor" },
 		{ Piece = "BlueprintBoard", Item = "BlueprintBoard", Icon = "📋", Label = "Blueprints" },
 		{ Piece = "GalleyTripod", Item = "GalleyTripod", Icon = "🍲", Label = "Galley" },
@@ -5631,7 +5631,7 @@ local Config = {
 		-- mesh (lying along Z: GearService stands it up). The spear is now the first weapon you craft (CRAFT_RECIPES).
 		{ Name = "ButterKnife", Title = "Butter Knife", Icon = "🍴", Power = 1, LootMult = 1, Starter = true, Mesh = "103878407405865", Texture = "133555179446621", Length = 2, Grip = -0.3, TipUp = true }, -- TipUp: its blade is at the mesh -Z end
 		{ Name = "Spear", Title = "Fishing Spear", Icon = "🔱", Power = 1.3, LootMult = 1, Mesh = "107897375879109", Texture = "138643937763805", Length = 4.6, Grip = -0.15 },
-		{ Name = "Crowbar", Title = "Crowbar", Icon = "🔩", Power = 1.5, LootMult = 2.5, Mesh = "139764452369090", Texture = "75419341006534", Length = 3.0, Grip = -0.38 }, -- polish pass 2026-12-11: a real crowbar (claw + wedge), was an orange stick
+		{ Name = "Crowbar", Title = "Crowbar", Icon = "🔧", Power = 1.5, LootMult = 2.5, Mesh = "139764452369090", Texture = "75419341006534", Length = 3.0, Grip = -0.38 }, -- polish pass 2026-12-11: a real crowbar (claw + wedge), was an orange stick
 		{ Name = "BoatHook", Title = "Boat Hook", Icon = "🏑", Power = 2, LootMult = 1.2, Mesh = "138423423316886", Texture = "133899272297424", Length = 3.2, Grip = 0.4 },
 		{ Name = "Machete", Title = "Machete", Icon = "🔪", Power = 2.6, LootMult = 1.5, Mesh = "137938088073167", Texture = "77787178876634", Length = 2.8, Grip = -0.38 },
 		{ Name = "SalsWrench", Title = "Big Sal's Wrench", Icon = "🔧", Power = 3.3, LootMult = 2, Mesh = "80771429012063", Texture = "86839185177084", Length = 3.4, Grip = -0.38 },

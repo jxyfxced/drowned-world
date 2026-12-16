@@ -66,6 +66,7 @@ end
 local gui = Instance.new("ScreenGui")
 gui.Name = "LobbyHud"
 gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.DisplayOrder = 5
 gui.Enabled = false
 gui.Parent = playerGui
@@ -242,7 +243,7 @@ local function fitShort()
 	local cam = workspace.CurrentCamera
 	local short = cam ~= nil and cam.ViewportSize.Y < 500
 	local panelOpen = player:GetAttribute("PanelOpen") == true
-	title.Visible = not short and not panelOpen
+	title.Visible = false -- kept hidden so top-center horizon & 3D PRIVATE / EVERYONE dome signs stay unobstructed
 	goal.Visible = not short and not panelOpen and player:GetAttribute("LobbyBoat") == nil
 	play.Size = if short then UDim2.fromOffset(192, 52) else UDim2.fromOffset(250, 68)
 	play.Position = UDim2.new(0.5, 0, 1, if short then -68 else -88)
@@ -1287,25 +1288,25 @@ local function showToast(msg: string, col: Color3?)
 	end)
 end
 
--- 1. COMPACT, NO-BACKGROUND OUTLINED BOTTOM LOBBY DOCK (Lobby-Only: BADGES | CLASSES | CHARMS | COMPANIONS | DAILY GIFT)
+-- 1. COMPACT, NO-BACKGROUND OUTLINED BOTTOM LOBBY DOCK (Lobby-Only: CHARMS | CLASSES | COMPANIONS)
 local dockBar = Instance.new("Frame")
 dockBar.Name = "BottomDock"
 dockBar.AnchorPoint = Vector2.new(0.5, 1)
 dockBar.Position = UDim2.new(0.5, 0, 1, -8)
-dockBar.Size = UDim2.fromOffset(480, 62)
+dockBar.Size = UDim2.fromOffset(300, 62)
 dockBar.BackgroundTransparency = 1
 dockBar.Parent = gui
 local dockList = Instance.new("UIListLayout")
 dockList.FillDirection = Enum.FillDirection.Horizontal
 dockList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 dockList.VerticalAlignment = Enum.VerticalAlignment.Center
-dockList.Padding = UDim.new(0, 10)
+dockList.Padding = UDim.new(0, 14)
 dockList.Parent = dockBar
 
 local function dockBtn(name: string, icon: string, labelText: string, accent: Color3): (TextButton, TextLabel)
 	local b = Instance.new("TextButton")
 	b.Name = name
-	b.Size = UDim2.fromOffset(86, 60)
+	b.Size = UDim2.fromOffset(88, 60)
 	b.BackgroundTransparency = 1
 	b.Text = ""
 	b.AutoButtonColor = false
@@ -1336,17 +1337,15 @@ local function dockBtn(name: string, icon: string, labelText: string, accent: Co
 	return b, lbl
 end
 
-local dockBadges, _ = dockBtn("Badges", "🏅", "BADGES", Color3.fromRGB(255, 218, 95))
-local dockClasses, _ = dockBtn("Classes", "🧭", "CLASSES", Color3.fromRGB(125, 224, 255))
 local dockCharms, _ = dockBtn("Charms", "🔮", "CHARMS", Color3.fromRGB(165, 210, 255))
+local dockClasses, _ = dockBtn("Classes", "🧭", "CLASSES", Color3.fromRGB(125, 224, 255))
 local dockCompanions, _ = dockBtn("Companions", "🐾", "COMPANIONS", Color3.fromRGB(220, 175, 255))
-local dockGift, dockGiftLbl = dockBtn("DailyLogin", "🎁", "DAILY GIFT", Color3.fromRGB(130, 255, 175))
 
 -- Move the ready-to-level-up red dot onto the unified dock Classes button
 jobDot.Parent = dockClasses
 
-dockBadges.Activated:Connect(function()
-	HudBus.Toggle("Badges")
+dockCharms.Activated:Connect(function()
+	HudBus.Toggle("Charms")
 end)
 dockClasses.Activated:Connect(function()
 	if picker.Visible then
@@ -1355,34 +1354,12 @@ dockClasses.Activated:Connect(function()
 		openPicker(nil)
 	end
 end)
-dockCharms.Activated:Connect(function()
-	HudBus.Toggle("Charms")
-end)
 dockCompanions.Activated:Connect(function()
 	HudBus.Toggle("Companions")
 end)
-dockGift.Activated:Connect(function()
-	HudBus.Toggle("DailyLogin")
-end)
-
-local function formatCountdown(sec: number): string
-	local s = math.max(0, math.floor(sec))
-	local h = math.floor(s / 3600)
-	local m = math.floor((s % 3600) / 60)
-	local r = s % 60
-	return string.format("%02d:%02d:%02d", h, m, r)
-end
 
 local function refreshDailyGift()
-	local nextAt = tonumber(player:GetAttribute("DailyGiftNextAt")) or 0
-	local left = nextAt - os.time()
-	if left <= 0 then
-		dockGiftLbl.Text = "CLAIM 💎"
-		dockGiftLbl.TextColor3 = Color3.fromRGB(130, 255, 175)
-	else
-		dockGiftLbl.Text = formatCountdown(left)
-		dockGiftLbl.TextColor3 = Color3.fromRGB(255, 232, 165)
-	end
+	-- Daily Gift / Login Streak is now housed in the right-side Calendar button (LobbyExtras)
 end
 
 -- 2. TOP-BAR CODES (top-left, clear of TEST) & INVITE (top-right)
@@ -1721,7 +1698,7 @@ local function refresh()
 	local boat = myBoat()
 	local panelOpen = player:GetAttribute("PanelOpen") == true -- an open panel (Classes, Corkboard, Codes...) hides PLAY/dock under it
 	local tallScreen = workspace.CurrentCamera == nil or workspace.CurrentCamera.ViewportSize.Y >= 500
-	title.Visible = tallScreen and not panelOpen
+	title.Visible = false -- kept hidden so 3D PRIVATE / EVERYONE dome signs stay unobstructed
 	card.Visible = boat ~= nil and not panelOpen
 	goal.Visible = boat == nil and not panelOpen and tallScreen
 	play.Visible = boat == nil and not panelOpen

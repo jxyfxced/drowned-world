@@ -26,6 +26,7 @@ local state: State? = nil
 local gui = Instance.new("ScreenGui")
 gui.Name = "LobbyExtras"
 gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.DisplayOrder = 6
 gui.Enabled = false
 gui.Parent = playerGui
@@ -192,7 +193,12 @@ for i, b in { { "Quests", "📜" }, { "Badges", "🏅" }, { "Calendar", "🎄" }
 	Icons.Put(pic, if b[1] == "Settings" then "Gear" else b[2], 0) -- a real picture with a dark outline
 	UiTheme.Word(text(btn, b[1], UDim2.fromScale(0.04, 0.66), UDim2.fromScale(0.92, 0.3)))
 	btn.Activated:Connect(function()
-		openOnly(b[1])
+		if b[1] == "Calendar" then
+			openOnly(nil)
+			HudBus.Toggle("DailyLogin")
+		else
+			openOnly(b[1])
+		end
 	end)
 	buttons[b[1]] = btn
 	local dot = Instance.new("TextLabel")
@@ -212,7 +218,7 @@ for i, b in { { "Quests", "📜" }, { "Badges", "🏅" }, { "Calendar", "🎄" }
 	UiTheme.Outline(dot, Color3.new(1, 1, 1), 2)
 	dots[b[1]] = dot
 end
-buttons.Calendar.Visible = false -- December only (state.Advent.On)
+buttons.Calendar.Visible = true -- Daily Login / Gift Calendar on the right-side icon group
 morePearls.Activated:Connect(function()
 	openOnly("Diamonds") -- the Diamonds panel: daily chest + what they buy
 end)
@@ -898,10 +904,13 @@ local function refresh()
 	end
 	badgeCount.Text = `{nGot} / {nAll}`
 	countBar.Size = UDim2.fromScale(nGot / math.max(nAll, 1), 1)
-	-- Christmas calendar
+	-- Daily Login / Gift Calendar indicator on the right-side Calendar button
 	local adv = (s :: any).Advent
-	buttons.Calendar.Visible = adv ~= nil and adv.On == true
-	dots.Calendar.Visible = adv ~= nil and adv.Ready == true
+	local nextGiftAt = tonumber(player:GetAttribute("DailyGiftNextAt")) or 0
+	local dailyReady = nextGiftAt <= os.time()
+	buttons.Calendar.Visible = true
+	dots.Calendar.Visible = dailyReady or (adv ~= nil and adv.Ready == true)
+	dots.Calendar.Text = if dailyReady then "!" else "1"
 	setTabDot(glow.Visible or dots.Calendar.Visible)
 	if adv then
 		for d, door in doors do

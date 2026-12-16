@@ -32,6 +32,7 @@ local CRIMSON = Color3.fromRGB(185, 62, 54)
 local gui = Instance.new("ScreenGui")
 gui.Name = "LobbyRetention"
 gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.DisplayOrder = 14
 gui.Enabled = false
 gui.Parent = playerGui
