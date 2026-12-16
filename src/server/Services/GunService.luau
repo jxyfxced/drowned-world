@@ -161,6 +161,15 @@ local function dressBlasterHeads(look: BasePart, def: any)
 		local m = mp:Clone()
 		m.Name = "Head_" .. mood
 		m.Transparency = if mood == "Idle" then 0 else 1
+		m.Material = Enum.Material.SmoothPlastic
+		m.Reflectance = 0.14
+		m.Color = Color3.fromRGB(36, 245, 238)
+		local sa = m:FindFirstChildOfClass("SurfaceAppearance")
+		if sa then
+			pcall(function()
+				(sa :: any).Color = Color3.fromRGB(165, 255, 250)
+			end)
+		end
 		m:SetAttribute("KeepOnMesh", true)
 		local scale = def.AppearanceScale or 1
 		m.Size *= scale
@@ -191,6 +200,17 @@ local function dressMesh(look: BasePart, name: string)
 	m.Name = "GunMesh"
 	m.Anchored, m.Massless = false, true
 	m.CanCollide, m.CanTouch, m.CanQuery, m.CastShadow = false, false, false, false
+	if name == "AlienBlaster" then
+		m.Material = Enum.Material.SmoothPlastic
+		m.Reflectance = 0.14
+		m.Color = Color3.fromRGB(255, 226, 246)
+		local sa = m:FindFirstChildOfClass("SurfaceAppearance")
+		if sa then
+			pcall(function()
+				(sa :: any).Color = Color3.fromRGB(255, 224, 244)
+			end)
+		end
+	end
 	m.CFrame = look.CFrame
 	local w = Instance.new("Weld") -- identity offset: the FBX grip sits at its origin
 	w.Part0, w.Part1 = look, m

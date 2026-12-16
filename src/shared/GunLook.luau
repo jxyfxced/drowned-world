@@ -152,14 +152,18 @@ local BUILD: { [string]: (BasePart) -> number } = {
 	-- body runs forward as the barrel under a magenta-and-yellow banded shell with glowing lime vents, ending in a
 	-- glowing nozzle. "Steam" (off) puffs from the head while it is overheated.
 	AlienBlaster = function(g)
-		local aqua, magenta, yellow, glow = C(40, 210, 200), C(230, 60, 160), C(255, 210, 50), C(150, 255, 90)
-		part(g, "Handle", Vector3.new(0.2, 0.62, 0.25), CFrame.new(0, -0.05, 0.1) * CFrame.Angles(math.rad(18), 0, 0), aqua)
+		local aqua, magenta, yellow, glow = C(16, 232, 224), C(255, 58, 152), C(255, 225, 65), C(125, 255, 70)
+		local handle = part(g, "Handle", Vector3.new(0.2, 0.62, 0.25), CFrame.new(0, -0.05, 0.1) * CFrame.Angles(math.rad(18), 0, 0), aqua)
+		handle.Reflectance = 0.12
 		local head = part(g, "Body", Vector3.new(0.72, 0.62, 0.55), CFrame.new(0, 0.78, 0.12), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		part(g, "Barrel", Vector3.new(0.5, 0.4, 1.12), CFrame.new(0, 0.43, -0.5), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		part(g, "Belly", Vector3.new(0.38, 0.23, 0.9), CFrame.new(0, 0.3, -0.5), C(255, 240, 200), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		head.Reflectance = 0.14
+		local barrel = part(g, "Barrel", Vector3.new(0.5, 0.4, 1.12), CFrame.new(0, 0.43, -0.5), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		barrel.Reflectance = 0.14
+		part(g, "Belly", Vector3.new(0.38, 0.23, 0.9), CFrame.new(0, 0.3, -0.5), C(255, 244, 212), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 		for i = 0, 3 do
-			part(g, "Shell", Vector3.new(0.5, 0.33, 0.34), CFrame.new(0, 0.68 - i * 0.015, -0.18 - i * 0.25), if i % 2 == 0 then magenta else yellow,
+			local sh = part(g, "Shell", Vector3.new(0.5, 0.33, 0.34), CFrame.new(0, 0.68 - i * 0.015, -0.18 - i * 0.25), if i % 2 == 0 then magenta else yellow,
 				Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			sh.Reflectance = 0.16
 		end
 		for i = 0, 2 do -- glowing vents along each side
 			for _, x in { -0.33, 0.33 } do
@@ -167,17 +171,20 @@ local BUILD: { [string]: (BasePart) -> number } = {
 					:SetAttribute("KeepOnMesh", true) -- glows over the mesh look and pulses on each shot
 			end
 		end
-		part(g, "Snout", Vector3.new(0.24, 0.27, 0.27), CFrame.new(0, 0.4, -1.12) * ALONG_Z, aqua, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		local snout = part(g, "Snout", Vector3.new(0.24, 0.27, 0.27), CFrame.new(0, 0.4, -1.12) * ALONG_Z, aqua, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		snout.Reflectance = 0.14
 		part(g, "Nozzle", Vector3.new(0.08, 0.3, 0.3), CFrame.new(0, 0.4, -1.26) * ALONG_Z, glow, Enum.Material.Neon, Enum.PartType.Cylinder):SetAttribute("KeepOnMesh", true)
-		for _, x in { -1, 1 } do -- floppy leaf antennae, tipped orange
-			part(g, "Antenna", Vector3.new(0.1, 0.38, 0.18), CFrame.new(x * 0.23, 1.08, 0.1) * CFrame.Angles(0, 0, math.rad(-x * 35)), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-			part(g, "AntennaTip", Vector3.new(0.1, 0.13, 0.13), CFrame.new(x * 0.34, 1.22, 0.1), C(255, 140, 40), Enum.Material.Neon, Enum.PartType.Ball)
+		for _, x in { -1, 1 } do -- floppy leaf antennae, tipped coral-orange
+			local ant = part(g, "Antenna", Vector3.new(0.1, 0.38, 0.18), CFrame.new(x * 0.23, 1.08, 0.1) * CFrame.Angles(0, 0, math.rad(-x * 35)), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			ant.Reflectance = 0.14
+			part(g, "AntennaTip", Vector3.new(0.1, 0.13, 0.13), CFrame.new(x * 0.34, 1.22, 0.1), C(255, 115, 55), Enum.Material.Neon, Enum.PartType.Ball)
 		end
-		-- a glass goo canister on its side, glowing green inside, dark caps
-		local can = part(g, "GooCan", Vector3.new(0.36, 0.22, 0.22), CFrame.new(-0.34, 0.52, -0.25) * UPRIGHT, C(220, 255, 230), Enum.Material.Glass, Enum.PartType.Cylinder)
-		can.Transparency = 0.4
+		-- a glass goo canister on its side, glowing vibrant lime inside, dark caps
+		local can = part(g, "GooCan", Vector3.new(0.36, 0.22, 0.22), CFrame.new(-0.34, 0.52, -0.25) * UPRIGHT, C(215, 255, 240), Enum.Material.Glass, Enum.PartType.Cylinder)
+		can.Transparency = 0.34
+		can.Reflectance = 0.25
 		can:SetAttribute("KeepOnMesh", true)
-		part(g, "Goo", Vector3.new(0.28, 0.16, 0.16), CFrame.new(-0.34, 0.5, -0.25) * UPRIGHT, AMMO.Goo, Enum.Material.Neon, Enum.PartType.Cylinder)
+		part(g, "Goo", Vector3.new(0.28, 0.16, 0.16), CFrame.new(-0.34, 0.5, -0.25) * UPRIGHT, glow, Enum.Material.Neon, Enum.PartType.Cylinder)
 			:SetAttribute("KeepOnMesh", true)
 		for _, y in { 0.69, 0.35 } do
 			part(g, "GooCap", Vector3.new(0.04, 0.23, 0.23), CFrame.new(-0.34, y, -0.25) * UPRIGHT, AMMO.Dark, Enum.Material.Metal, Enum.PartType.Cylinder)

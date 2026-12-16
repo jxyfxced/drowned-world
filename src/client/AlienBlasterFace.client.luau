@@ -44,9 +44,9 @@ local NOZZLE_OPEN_SPEED: number = 22
 local NOZZLE_CLOSE_SPEED: number = 7.5
 local NOZZLE_SHOOT_HOLD: number = 0.26
 local MAD_SECONDS = 0.6
-local LIME = Color3.fromRGB(40, 210, 200) -- the Blorp's aqua skin (eyelids, head)
-local LID = Color3.fromRGB(22, 140, 135) -- darker eyelids for blinks and scrunches
-local HOT = Color3.fromRGB(255, 140, 50)
+local LIME = Color3.fromRGB(16, 232, 224) -- vibrant electric cyan-teal Blorp skin
+local LID = Color3.fromRGB(10, 158, 156) -- darker eyelids for blinks and scrunches
+local HOT = Color3.fromRGB(255, 110, 45)
 local DARK = Color3.fromRGB(30, 40, 30)
 
 type Spring3 = { x: Vector3, v: Vector3 }
