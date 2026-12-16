@@ -382,14 +382,23 @@ local function trySkin(look: Look, m: Model, now: number)
 		return
 	end
 	-- Weld the scaled Blender skin onto our client-only anchored SkinAnchor (never onto the server Body part),
+	-- snap welded parts into anchor space immediately so GetBoundingBox() isn't skewed by the template's saved Y,
 	-- then measure the exact scaled bounding-box bottom offset so feet rest cleanly ON TOP of the lair floor.
 	local cf = look.anchor.CFrame
 	local ok, skin = pcall(BlenderSkin.Attach, key, look.anchor, cf, cf, size * look.scale, nil)
 	if ok and skin and skin.model then
 		skin.model.Parent = look.model
+		for _, d in skin.model:GetDescendants() do
+			if d:IsA("BasePart") then
+				local w = d:FindFirstChildOfClass("Weld")
+				if w and w.Part0 == look.anchor then
+					d.CFrame = cf * w.C0
+				end
+			end
+		end
 		local bbCF, bbSize = skin.model:GetBoundingBox()
-		local pivotY = look.anchor.CFrame.Position.Y
-		look.skinBottomOffset = pivotY - (bbCF.Position.Y - bbSize.Y * 0.5)
+		local pivotY = cf.Position.Y
+		look.skinBottomOffset = math.max(bbSize.Y * 0.5, pivotY - (bbCF.Position.Y - bbSize.Y * 0.5))
 		look.skin = skin
 		for p in look.rest do
 			p.Transparency = 1
