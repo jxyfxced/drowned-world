@@ -19,10 +19,16 @@ local SHEETS = Config.ICON_SHEETS
 local CELLS = Config.ICON_CELLS
 local CELL = Config.ICON_CELL
 
--- Old names the code still uses -> sheet icon.
+-- Accurate item/station name -> sheet icon aliases (Global Icon Audit).
 local ALIAS: { [string]: string } = {
-	Craft = "Hammer", Bottle = "Letter", Backpack = "Bag", Hook = "Net", Fight = "Trident", Controller = "Gamepad",
+	Craft = "Hammer", Bottle = "Letter", Backpack = "Bag", BigSack = "Bag", Sack = "Bag",
+	Hook = "Net", Net = "Net", Crowbar = "Wrench", Fight = "Trident", Controller = "Gamepad",
 	Gear = "Scrap", Quests = "Scroll", Plastic = "Plastic", Scrap = "Scrap",
+	MarinaHelm = "Sailboat", ScrapCompactor = "Scrap", BlueprintBoard = "Scroll",
+	GalleyTripod = "Stew", CargoContainer = "Crate", CrewBunk = "House",
+	VehicleSlipway = "Tower", RadarTower = "Radar", MarinaGenerator = "Bolt",
+	BoathouseCabin = "House", ArmoryBench = "Hammer", HarpoonTurret = "Trident",
+	PlasmaTurret = "Bolt", DeckPump = "Splash", FlareLauncher = "Sparkle", MilitaryTank = "Shield",
 }
 
 -- Free Creator Store pictures still used where the sheet has no icon (Classes button). Logged in docs/assets.md.
@@ -46,8 +52,8 @@ local BY_EMOJI: { [string]: string } = {
 	["🗺"] = "Map", ["👑"] = "Crown", ["🎩"] = "Crown", ["🎮"] = "Gamepad", ["🕹"] = "Gamepad",
 	["🏅"] = "Medal", ["🥇"] = "Medal", ["🎄"] = "Calendar", ["📅"] = "Calendar", ["🗓"] = "Calendar",
 	["📜"] = "Scroll", ["📋"] = "Scroll", ["🎧"] = "Headphones",
-	["🪓"] = "Axe", ["🍴"] = "Knife", ["🔪"] = "Knife", ["🎣"] = "Rod", ["⚓"] = "Net", ["🥅"] = "Net",
-	["🔱"] = "Trident", ["🛶"] = "Trident", ["⚔"] = "Sword", ["🗡"] = "Sword",
+	["🪓"] = "Axe", ["🍴"] = "Knife", ["🔪"] = "Knife", ["🎣"] = "Rod", ["⚓"] = "Sailboat", ["🥅"] = "Net", ["🪝"] = "Net",
+	["🔱"] = "Trident", ["🛶"] = "Trident", ["⚔"] = "Sword", ["🗡"] = "Sword", ["🔫"] = "Target", ["🪖"] = "Shield", ["🤖"] = "Shield",
 	["✋"] = "Hand", ["🖐"] = "Hand", ["👋"] = "Hand", ["👐"] = "Hand", ["🤚"] = "Hand",
 	["✊"] = "Fist", ["👊"] = "Fist", ["💪"] = "Fist", ["🤏"] = "Fist",
 	["🏃"] = "Run", ["🚶"] = "Run", ["🐦"] = "Gull", ["🕊"] = "Gull", ["🦅"] = "Gull", ["🦩"] = "Gull",
@@ -79,7 +85,8 @@ local BY_EMOJI: { [string]: string } = {
 	["🌊"] = "Wave", ["💦"] = "Splash", ["🫧"] = "Bubble", ["❄"] = "Snow",
 	["🛸"] = "Ufo", ["👽"] = "Alien", ["👾"] = "Alien", ["🔔"] = "Bell",
 	["🏠"] = "House", ["🏡"] = "House", ["🏢"] = "House", ["🏫"] = "House", ["🏙"] = "House", ["🏘"] = "House",
-	["🚌"] = "Bus", ["🚒"] = "Bus", ["🛟"] = "Lifebuoy", ["🚨"] = "Siren", ["🆘"] = "Siren",
+	["🚌"] = "Bus", ["🚒"] = "Splash", ["🛟"] = "Lifebuoy", ["🚨"] = "Siren", ["🆘"] = "Siren",
+	["🍳"] = "Food", ["🛏"] = "House", ["🏗"] = "Tower", ["🔮"] = "Sparkle",
 	["🎉"] = "Party", ["🎊"] = "Party", ["🏆"] = "Trophy", ["🏊"] = "Swim", ["🙋"] = "Help",
 	["👆"] = "Point", ["👉"] = "Point", ["🖱"] = "Point", ["💬"] = "Talk", ["🗣"] = "Talk",
 	["🎥"] = "Camera", ["🎬"] = "Camera", ["📷"] = "Camera", ["💤"] = "Sleep", ["🎯"] = "Target",

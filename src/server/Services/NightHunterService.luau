@@ -158,6 +158,19 @@ local function make(raft: Model): Hunter
 	p:SetAttribute("Health", H.Health)
 	p:SetAttribute("MaxHealth", H.Health)
 	p:SetAttribute("State", "Under")
+	p:SetAttribute("Submerged", true)
+	-- Subtle underwater bubble/ripple wake cues while stalking beneath the surface
+	local wake = Instance.new("ParticleEmitter")
+	wake.Name = "SubmergeWake"
+	wake.Color = ColorSequence.new(Color3.fromRGB(190, 240, 255), Color3.fromRGB(110, 210, 240))
+	wake.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0.05) })
+	wake.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	wake.Lifetime = NumberRange.new(0.8, 1.5)
+	wake.Rate = 12
+	wake.Speed = NumberRange.new(0.8, 2.2)
+	wake.EmissionDirection = Enum.NormalId.Top
+	wake.Enabled = false
+	wake.Parent = p
 	p.CFrame = CFrame.new(0, -500, 0)
 	p.Parent = folder
 	local h: Hunter = { part = p, raft = raft, health = H.Health, target = nil, lastBite = 0, underUntil = 0, returns = 0,
@@ -497,10 +510,16 @@ local function step(dt: number)
 		local move = if toWant.Magnitude > stopAt and toWant.Magnitude > 0.05
 			then toWant.Unit * math.min(toWant.Magnitude - stopAt, speed * dt)
 			else Vector3.zero
-		-- A sea creature: it swims at the surface and never climbs onto the floors (brother A 2026-12-10: "no random
-		-- monsters get on base"), so it only reaches you near a dark edge.
-		local y = SURFACE + 0.5
-		local nextPos = Vector3.new(here.X + move.X, here.Y + (y - here.Y) * math.min(1, dt * 3), here.Z + move.Z)
+		-- Nighttime sea monster actively submerges, swims underwater, and hides beneath the surface between lunges/stalks,
+		-- gliding below waterline with subtle bubble-ripple cues before breaching upward to strike!
+		local stalkingUnder = (now < h.circleUntil) or (dist > H.Reach + 4 and h.attack == nil and h.dash == nil)
+		h.part:SetAttribute("Submerged", stalkingUnder)
+		local wake = h.part:FindFirstChild("SubmergeWake")
+		if wake and wake:IsA("ParticleEmitter") then
+			wake.Enabled = stalkingUnder
+		end
+		local y = if stalkingUnder then (SURFACE - 2.35 + math.sin(now * 2.4) * 0.45) else (SURFACE + 0.55)
+		local nextPos = Vector3.new(here.X + move.X, here.Y + (y - here.Y) * math.min(1, dt * 3.8), here.Z + move.Z)
 		-- It cannot come into the light: stop at the edge.
 		local pushed = Light.PushOut(raft, nextPos, 1, circles)
 		if pushed then

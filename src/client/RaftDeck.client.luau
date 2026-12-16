@@ -111,35 +111,33 @@ local function build(piece: BasePart)
 	-- Dark-brown recessed seam groove underlay directly beneath the planks so every plank seam reads crisply
 	deco(folder, "Underlay", Vector3.new(SIZE + 0.35, 0.12, SIZE + 0.35), base * CFrame.new(0, top - 0.14, 0), if isSteelTile then Color3.fromRGB(36, 40, 48) else SEAM_GROOVE, if isSteelTile then Enum.Material.Metal else Enum.Material.Wood)
 
-	-- Crisp horizontal boardwalk planks (flush & level for stations, subtle +/-10 RGB warmth variation)
+	-- Crisp uniform rectangular boardwalk planks (flush & level, max +/-3 RGB subtle warmth variation, zero ropes)
 	-- or riveted coastal steel/dark timber grating + hazard corner plates for Reinforced / 2nd-Deck tiles.
 	local width = SIZE / PLANKS
 	local baseR, baseG, baseB = math.floor(BOARD.R * 255 + 0.5), math.floor(BOARD.G * 255 + 0.5), math.floor(BOARD.B * 255 + 0.5)
 	for i = 1, PLANKS do
 		local z = -SIZE / 2 + width * (i - 0.5)
-		local h = PLANK_THICK + rng:NextNumber(-0.008, 0.008)
-		local cf = base
-			* CFrame.new(rng:NextNumber(-0.05, 0.05), top - h / 2, z)
-			* CFrame.Angles(0, math.rad(rng:NextNumber(-0.22, 0.22)), 0)
+		local h = PLANK_THICK
+		local cf = base * CFrame.new(0, top - h / 2, z)
 		if isSteelTile then
-			local shade = rng:NextNumber(0.92, 1.05)
+			local shade = rng:NextNumber(0.96, 1.03)
 			local col = Color3.new(math.clamp(STEEL_GRATE.R * shade, 0, 1), math.clamp(STEEL_GRATE.G * shade, 0, 1), math.clamp(STEEL_GRATE.B * shade, 0, 1))
 			deco(folder, "GratePlank", Vector3.new(SIZE - 0.14, h, width - 0.18), cf, col, Enum.Material.DiamondPlate)
 		else
 			local dr = rng:NextInteger(-WARMTH_JITTER, WARMTH_JITTER)
 			local dg = rng:NextInteger(-WARMTH_JITTER, WARMTH_JITTER)
-			local db = rng:NextInteger(-math.floor(WARMTH_JITTER * 0.7), math.floor(WARMTH_JITTER * 0.7))
+			local db = rng:NextInteger(-WARMTH_JITTER, WARMTH_JITTER)
 			local col = Color3.fromRGB(
 				math.clamp(baseR + dr, 0, 255),
 				math.clamp(baseG + dg, 0, 255),
 				math.clamp(baseB + db, 0, 255)
 			)
-			local plank = deco(folder, "Plank", Vector3.new(SIZE - 0.14, h, width - 0.16), cf, col, Enum.Material.WoodPlanks)
+			local plank = deco(folder, "Plank", Vector3.new(SIZE - 0.12, h, width - 0.16), cf, col, Enum.Material.WoodPlanks)
 			plank.MaterialVariant = Config.LOOK_WOOD_VARIANT.Name
 		end
 	end
 
-	-- Reinforced / 2nd-deck riveted steel straps & hazard-striped corner plates; standard deck gets subtle rope ties
+	-- Reinforced / 2nd-deck riveted steel straps & hazard-striped corner plates (standard wooden deck stays clean with zero ropes)
 	if isSteelTile then
 		for _, x in { -SIZE / 3, SIZE / 3 } do
 			deco(folder, "Strap", Vector3.new(0.55, 0.08, SIZE - 0.25), base * CFrame.new(x, top + 0.03, 0), STRAP, Enum.Material.Metal)
@@ -149,11 +147,6 @@ local function build(piece: BasePart)
 				deco(folder, "HazardCorner", Vector3.new(1.4, 0.09, 1.4), base * CFrame.new(cx, top + 0.04, cz), HAZARD_Y, Enum.Material.Metal)
 				deco(folder, "HazardStripe", Vector3.new(1.42, 0.1, 0.42), base * CFrame.new(cx, top + 0.045, cz) * CFrame.Angles(0, math.rad(45), 0), HAZARD_B, Enum.Material.Metal)
 			end
-		end
-	else
-		for _, x in { -SIZE / 2 + 0.65, SIZE / 2 - 0.65 } do
-			local rope = deco(folder, "Rope", Vector3.new(0.24, 0.16, SIZE - 0.4), base * CFrame.new(x, top + 0.04, 0), ROPE, Enum.Material.Fabric)
-			rope.MaterialVariant = "RaftRope"
 		end
 	end
 

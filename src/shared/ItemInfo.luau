@@ -38,8 +38,24 @@ local BASE: { [string]: Info } = {
 	BeachChair = { Icon = "⛱️", Title = "Beach Chair" },
 	Planter = { Icon = "🌱", Title = "Garden Planter" }, -- raft garden (Config.RAFT_GARDEN)
 	RainCatcher = { Icon = "💧", Title = "Rain Catcher" }, -- water maker, placed on a floor (Config.FLOOR_ADDONS)
-	DeckPump = { Icon = "🚒", Title = "Deck Pump Hose" }, -- raft defenses (Config.DECK_DEFENSE), placed on a floor
+	DeckPump = { Icon = "💦", Title = "Deck Pump Hose" }, -- raft defenses (Config.DECK_DEFENSE), placed on a floor
 	FlareLauncher = { Icon = "🎆", Title = "Flare Launcher" },
+	Net = { Icon = "🥅", Title = "Net" },
+	Crowbar = { Icon = "🔧", Title = "Crowbar" },
+	MilitaryTank = { Icon = "🪖", Title = "Military Tank" },
+	MarinaHelm = { Icon = "⚓", Title = "Marina Helm" },
+	ScrapCompactor = { Icon = "⚙️", Title = "Scrap Compactor" },
+	BlueprintBoard = { Icon = "📋", Title = "Blueprint Board" },
+	GalleyTripod = { Icon = "🍲", Title = "Galley Tripod" },
+	CargoContainer = { Icon = "📦", Title = "Cargo Container" },
+	CrewBunk = { Icon = "🛏️", Title = "Crew Bunk" },
+	VehicleSlipway = { Icon = "🏗️", Title = "Vehicle Slipway" },
+	RadarTower = { Icon = "📡", Title = "Radar Tower" },
+	MarinaGenerator = { Icon = "⚡", Title = "Marina Generator" },
+	BoathouseCabin = { Icon = "🏠", Title = "Boathouse Cabin" },
+	ArmoryBench = { Icon = "🔫", Title = "Armory Bench" },
+	HarpoonTurret = { Icon = "🔱", Title = "Harpoon Turret" },
+	PlasmaTurret = { Icon = "⚡", Title = "Plasma Turret" },
 	Tomato = { Icon = "🍅", Title = "Tomato" },
 	Dinghy = { Icon = "🚤", Title = "Dinghy" },
 	JetSki = { Icon = "🛥️", Title = "Jet Ski" },

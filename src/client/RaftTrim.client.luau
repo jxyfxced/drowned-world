@@ -61,14 +61,7 @@ local function side(parent: Instance, edge: CFrame, tier: number, isLowerDeck: b
 		part(parent, Vector3.new(0.45, height, 0.45), edge * inset * CFrame.new(x, height / 2, 0), postColor, Enum.Material.Wood)
 	end
 	if tier == 1 then
-		-- a rope that sags a little: two pieces meeting low in the middle
-		for _, sgn in { -1, 1 } do
-			local a = edge * inset * CFrame.new(sgn * half, 1.5, 0)
-			local b = edge * inset * CFrame.new(0, 1.15, 0)
-			local mid = a.Position:Lerp(b.Position, 0.5)
-			local len = (a.Position - b.Position).Magnitude
-			part(parent, Vector3.new(len, 0.2, 0.2), CFrame.lookAt(mid, b.Position) * CFrame.Angles(0, math.rad(90), 0), ROPE, Enum.Material.Fabric, true)
-		end
+		-- Clean uncluttered deck edge on Tier 1 (weathered timber rim curb & waterline pontoon, no ropes)
 		return
 	end
 	local railColor = if tier >= 3 and t.Trim then t.Trim else WOOD

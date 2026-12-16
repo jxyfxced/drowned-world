@@ -43,7 +43,8 @@ end
 local root = Instance.new("Folder")
 root.Name = "SeaView"
 
-if Config.WATER_SHOW_SEA then
+-- Only draw fallback flat Sea parts when real Roblox Terrain water is OFF (prevents double water layer underwater!).
+if Config.WATER_SHOW_SEA and not Config.LOOK_TERRAIN_WATER then
 	for ix = -1, 1 do
 		for iz = -1, 1 do
 			local tile = part(

@@ -6111,7 +6111,7 @@ local Config = {
 	-- Warm sunlit honey-tan boardwalk plank decking & glowing Safe-Zone Perimeter Ring (RaftDeck / RaftTrim / RaftLook).
 	RAFT_DECK_LOOK = {
 		HoneyBase = Color3.fromRGB(186, 144, 98), -- sunlit honey-tan weathered boardwalk planks
-		WarmthJitter = 10, -- +/- RGB per-plank warmth variation
+		WarmthJitter = 3, -- max +/-3 subtle RGB variation so every plank shares the uniform reference shade
 		SeamGroove = Color3.fromRGB(58, 38, 22), -- dark-brown recessed seam grooves between planks
 		RimCurb = Color3.fromRGB(108, 72, 42), -- darker weathered timber perimeter rim curb on outer edges
 		SteelGrate = Color3.fromRGB(78, 86, 98), -- riveted coastal steel/dark timber grating for Reinforced & 2nd deck

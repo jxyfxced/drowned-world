@@ -194,7 +194,7 @@ local function clearLanterns(raft: Model)
 	lanternsByRaft[raft] = nil
 end
 
--- One lantern per outer corner: for each diagonal, the piece furthest that way. A piece is used once.
+-- Clean uncluttered wooden deck (no little corner lanterns on raft floor tiles); keeps core warm light & Safe-Zone Ring.
 local function rebuild(raft: Model)
 	clearLanterns(raft)
 	if raft.Parent == nil then
@@ -207,29 +207,7 @@ local function rebuild(raft: Model)
 			table.insert(pieces, child :: BasePart)
 		end
 	end
-	local list: { Lantern } = {}
-	local used: { [BasePart]: boolean } = {}
-	for _, c in CORNERS do
-		if #list >= Config.LOOK_LANTERN_MAX then
-			break
-		end
-		local best: BasePart? = nil
-		local bestScore = -math.huge
-		for _, p in pieces do
-			if used[p] then
-				continue
-			end
-			local score = c[1] * (p:GetAttribute("GridX") :: number) + c[2] * (p:GetAttribute("GridZ") :: number)
-			if score > bestScore or (score == bestScore and best ~= nil and p.Name < best.Name) then
-				best, bestScore = p, score
-			end
-		end
-		if best then
-			used[best] = true
-			table.insert(list, makeLantern(best, c[1], c[2]))
-		end
-	end
-	lanternsByRaft[raft] = list
+	lanternsByRaft[raft] = {}
 	rebuildSafeRing(raft, pieces)
 end
 

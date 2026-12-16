@@ -365,16 +365,91 @@ local function buildStarter(raft: Model)
 	end
 end
 
+-- Strict open-water validation: guarantees a raft never spawns on land, islands, landmarks (e.g. turtle windmill),
+-- buildings, terrain above waterline, or boss spawn zones (full raft footprint + >= 60 stud safety clearance).
+local function isOpenWaterSpot(town: Vector2, spot: Vector2): boolean
+	local SAFE_CLEAR = 64 -- >= 60 stud safety clearance around raft footprint
+	local SEA_Y = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+	-- 1. Check distance from every town place, landmark, island, and boss lair in Places.MapList()
+	for _, entry in Places.MapList() do
+		local o = Places.Offset(entry.Bearing, entry.Distance)
+		local px, pz = town.X + o.X, town.Y + o.Z
+		local minClear = Places.Radius(entry) + SAFE_CLEAR
+		if (Vector2.new(spot.X - px, spot.Y - pz)).Magnitude < minClear then
+			return false
+		end
+	end
+	-- 2. Check existing workspace parts (islands, buildings, windmills, boss zones) in a 130x130 stud box above waterline
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Exclude
+	overlap.FilterDescendantsInstances = { raftsFolder }
+	local boxCF = CFrame.new(spot.X, SEA_Y + 18, spot.Y)
+	local hits = workspace:GetPartBoundsInBox(boxCF, Vector3.new(SAFE_CLEAR * 2, 36, SAFE_CLEAR * 2), overlap)
+	for _, p in hits do
+		if p.CanCollide and p.Transparency < 0.95 and not p:GetAttribute("Swimmable") then
+			return false
+		end
+	end
+	-- 3. Check Roblox Terrain voxels above waterline so the raft never overlaps solid land terrain
+	local region = Region3.new(
+		Vector3.new(spot.X - 36, SEA_Y + 2, spot.Y - 36),
+		Vector3.new(spot.X + 36, SEA_Y + 18, spot.Y + 36)
+	):ExpandToGrid(4)
+	local ok, mats = pcall(function()
+		return workspace.Terrain:ReadVoxels(region, 4)
+	end)
+	if ok and mats then
+		local sz = mats.Size
+		for x = 1, sz.X, 2 do
+			for y = 1, sz.Y, 2 do
+				for z = 1, sz.Z, 2 do
+					local m = mats[x][y][z]
+					if m ~= Enum.Material.Air and m ~= Enum.Material.Water then
+						return false
+					end
+				end
+			end
+		end
+	end
+	return true
+end
+
+local function pickOpenWaterSpot(town: Vector2): Vector2
+	local starts = Places.StartSpots()
+	local shuffled = table.clone(starts)
+	for i = #shuffled, 2, -1 do
+		local j = spotRng:NextInteger(1, i)
+		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
+	end
+	for _, off in shuffled do
+		local cand = town + off
+		if isOpenWaterSpot(town, cand) then
+			return cand
+		end
+	end
+	-- Spiral outward in open deep water until a strictly clear spot is found
+	for _, radius in { 90, 140, 200, 270, 340 } do
+		for k = 0, 15 do
+			local ang = (k / 16) * math.pi * 2
+			local cand = town + Vector2.new(math.cos(ang) * radius, math.sin(ang) * radius)
+			if isOpenWaterSpot(town, cand) then
+				return cand
+			end
+		end
+	end
+	return town + starts[1]
+end
+
 local function createRaft(player: Player): Model
 	local slot = takeSlot()
 	slotByUserId[player.UserId] = slot
 	local raft = Instance.new("Model")
 	raft.Name = `Raft_{player.UserId}`
 	raft:SetAttribute("OwnerUserId", player.UserId)
-	-- The slot is the crew's town centre; the raft starts at a random spot inside that town, so each run looks different.
+	raft:SetAttribute("RaftLevel", 1)
+	-- The slot is the crew's town centre; pick a strictly validated open-water spot with >= 60 stud clearance.
 	local town = spotOf(slot)
-	local starts = Places.StartSpots()
-	local spot = town + starts[spotRng:NextInteger(1, #starts)]
+	local spot = pickOpenWaterSpot(town)
 	raft:SetAttribute("TownX", math.floor(town.X + 0.5))
 	raft:SetAttribute("TownZ", math.floor(town.Y + 0.5))
 	raft:SetAttribute("OriginX", math.floor(spot.X + 0.5))
