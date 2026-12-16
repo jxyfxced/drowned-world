@@ -1,3 +1,13 @@
+## Current handover — 2026-12-15
+
+- **Branch:** `jxyfxced-binoculars-exit-fix-591`. History through `1a1f8b0`: Tasks 1–9 are implemented; recorded task commits include Task 4 `b812061`, Task 5 `c134d2d`, Task 6 `df9eb0c`, Task 7 `f518e45`, Task 8 `a0212c3`, and Task 9 `e433854`. Head `1a1f8b0` adds the smaller, forward-gripped Blorp Blaster, rapid plasma fire and arcing Glob Shot, the owner-only PC/controller/mobile test menu for `Jalealking12`, and the guarded IntroGoals controls lookup.
+- **Local 360° 3D assets ready for Roblox Import 3D:** `art/blender/scripts/real/alien_gun.fbx` and `art/blender/scripts/real/military_tank.fbx`.
+- **Next Agent Priority Queue:**
+  1. Fortnite/PUBG/GTA-style third-person over-the-shoulder aim: 75° hip / 58° ADS FOV, right-shoulder offset, center-crosshair convergence, hitmarkers, Q/R1 Glob Shot, and PC/controller/mobile support.
+  2. Full Lobby & Classes overhaul: replace cramped bleachers with open Sunny Bay Marina pedestals and eight distinct 3D classes — Salvager, Diver, Engineer, Medic, Hunter, Torchbearer, Gunner, Commander.
+  3. Wire uploaded `alien_gun.fbx` and `military_tank.fbx` over procedural fallbacks; fix the invalid `rbxassetid://203785492` icon warning.
+- **Strict rules:** Git + `rojo build` + `git diff --check` only. Never use Studio Multi-Edit to mirror diffs; never call Close Place/Open Place; never leave background Rojo servers running. Use 360° 3D models only (no 2D), `--!strict` Luau, tunables in `Config.luau`, and owner `Jalealking12`.
+
 **QUESTION FOR THE BOSS (2026-12-14, updated run1 15:07):** guns2 set is uploaded and wired (242e868); blaster head = v7 (my pick). Still waiting on you: publish (queue: Iggy, Big Yellow, Big Sal, Glowjaw, Old Toot, 4 bases), or name the next job.
 
 **DONE 2026-12-14 (API session 13): talk page voice lock removed** (boss: "delete all voice security locks"). tools/talk: no more voice print check, access code, red padlock, "danger word" code or set-up screen; any line that starts with "Claude" (or typed text, or a mic tap) goes straight to the agent. Kept: the loudness gate (ignores far/quiet voices), the "Claude" wake word, the this-PC-only origin check. Server restarted (an open page reloads itself on restart). Tested: /events reports unlocked, page serves, /send no longer has a 423 lock path. NOT tested: speaking to it (needs him at the mic). Swim + intro order were already fixed in session 12 (a8e9786 on dev); the published game still has the old scripts until dev is published. Note: the money counter shows $0 left of the promo (spent 128.99 of 99.23). **Next:** boss publishes dev, then a "Play our game" session.
