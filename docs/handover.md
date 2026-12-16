@@ -1,5 +1,32 @@
-## Current handover — 2026-12-16
+## Current handover — 2026-12-16 (FRESH CHAT RESUME STATE)
 
+> **QUICK RESUME FOR NEW CHAT:**
+> - **Active Repo & Branch:** `C:\drowned-world` on branch `dev` (pushed & synced to `origin/dev`; **do NOT use** `c:\Users\glory\Downloads\drowned-world\drowned-world` which is a stale Dec 8 `main` copy!).
+> - **Two Roblox Places:**
+>   1. `Drowned World - Dev Test` (`placeId 91938005733697`, saved version 13) — has **7 uploaded & verified CC0 PBR Displaced models** in `ReplicatedStorage.Assets`: `CoastalSurvivorHut` (`89188928022045`), `AnimalDriftwoodDen` (`106332798999693`), `AlgaeRustedSeawall` (`101501434663366`), `BrokenCoastalPier` (`106472873154167`), `RustedMarineClutter` (`125956051072177`), `StormCoastalPalm` (`81049844920313`), `CoastalTornRoof` (`103226036616911`).
+>   2. `100 Days in Sunny...` (`placeId 96344394954453`, tile with Glowjaw logo) — **REAL main game** (needs those 7 + `SalvageSub` asset IDs inserted into `ReplicatedStorage.Assets`, Rojo sync from `C:\drowned-world`, and owner `Alt+P` Publish).
+> - **Immediate Next Tasks When Studio Is Open:**
+>   1. Upload **`C:\drowned-world\art\blender\exports\SalvageSub.fbx`** (`4.58 MB`, `9,604 tris`, visually verified) via `open_cloud_invoke` into `ReplicatedStorage.Assets.SalvageSub` (Studio was closed when it finished).
+>   2. Insert all **8 approved CC0 PBR models** into `100 Days in Sunny...` (`96344394954453`) `ReplicatedStorage.Assets` once the owner opens it.
+>   3. Optional: re-export `CoastalHouseFacade.fbx` as smaller `<8 MB` GLB/FBX for Open Cloud upload (already wired in `CityView.client.luau` with fallback).
+> - **Permanent Owner Rules (NEVER break):**
+>   - **Auto-push `dev` to `origin/dev`** whenever verified (never push `main`, never Publish).
+>   - **Reference Agent + Reference-Checker QA Agent** workflow: read `docs/research/master-references-2026-12-16.md` & `docs/research/florida-flood-master-plan.md`; always use real CC0 Poly Haven PBR (`art/blender/pbr_library/`) + Blender `Subdivision`/`Displace` + direct `Image Texture -> Principled BSDF` (zero Mix/Math nodes!) + 3-view visual check before exporting.
+>   - **Co-Op Flooded Florida Story Survival (NOT Battle Royale):** No PvP killing, no boat hijacking, free cross-crew revives, dual-POV ghosted boss phasing, 15s post-boss shield.
+>   - **Mobile-first optimization** (prevent Error 292 RAM crashes, smooth 50–60 FPS, clean non-overlapping touch UI).
+>   - **ElevenLabs human voices only** (do not replace voices/plot unless asked).
+
+- **Latest on `dev` (2026-12-16 Dual-POV Boss Phasing, 15s Post-Boss Shield, Co-Op No-Battle-Royale Overhaul — PUSHED to `origin/dev`):**
+  1. **Dual-POV Ghosted "Soul" Boss Phasing (`Config.BOSS_PHASING`, `BossPhaseView.client.luau`, all 6 boss services):**
+     - Outsiders visiting another crew's active boss fight see the boss, its client look, its fighters (`ActiveBossRaft`), and its telegraphs as transparent grayish see-through souls with outlines (`LocalTransparencyModifier = 0.68` / `0.88`).
+     - Fighting crew members ALSO see wandering outsiders within `135` studs as transparent grayish see-through souls (`0.72`) so nobody can body-block or distract them. Zero stuck ghosts on fight end.
+  2. **15-Second Post-Boss Invulnerability Shield (`GearService.GrantPostBossShield`, `IsSafe`, `Hurt`, `BossPhaseView.client.luau`):**
+     - Winning any boss fight grants every fighter in the winning crew 15 seconds of server-authoritative invulnerability (`PostBossSafeUntil`), cyan protective `Highlight`, and compact `"🛡 BOSS SHIELD · 15s"` HUD pill so campers cannot hurt them.
+  3. **Multi-Crew Isolation & Co-Op Story World (`DownedService.luau`, `BoatService.luau`, all 6 boss services):**
+     - Hardened all 6 boss services (`UpdateBossService`, `HoodBossService`, `BossService`, `FireBossService`, `BigYellowService`, `FinService`) so cross-crew hits and boss AoE never leak between crews.
+     - Upgraded `DownedService.luau` to **Free Cross-Crew Good Samaritan Revives** (any of the 25 survivors can revive any downed stranger for free + earn `+15 Coins / +1 Scrap`, or `+25 Coins` + higher heal with a Medkit).
+     - Disabled Battle-Royale boat hijacking (`BoatService.luau` `onPick` gated off in Co-Op mode) so 25 players share Flooded Sunny Bay cooperatively.
+  4. **Verified:** `rojo build default.project.json` PASS, `git diff --check` CLEAN, pushed to `origin/dev`.
 - **Latest on `dev` (2026-12-16 Flooded Florida Salvage Sub, Realistic Lighting, Mobile Optimization & Playtest UI/Gun Bugfix Swarm — PUSHED to `origin/dev`):**
   1. **Reference Agent + Realistic Florida Lighting (`docs/research/florida-flood-master-plan.md`, `Look.client.luau`):**
      - Synthesized all 5 new YouTube references (*Lighting 10× Better*, *Make ANY Game Realistic*, *Improve EVERY Metric*, *Common Roblox Error Codes*, *Improve Using AI*) into `florida-flood-master-plan.md`.

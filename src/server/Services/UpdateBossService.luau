@@ -103,6 +103,7 @@ type Boss = {
 local folder: Folder? = nil
 local remote: RemoteEvent? = nil
 local bosses: { [Model]: { [string]: Boss } } = {}
+local activeFighters: { [Boss]: { [Player]: boolean } } = {}
 local lastHit: { [Player]: number } = {}
 local started = false
 
@@ -143,6 +144,44 @@ end
 
 local function fighters(b: Boss): { Player }
 	return near(b, b.c.LeashRange or U.LeashRange)
+end
+
+local function clearFighters(b: Boss)
+	local set = activeFighters[b]
+	if not set then
+		return
+	end
+	local raftName = b.raft.Name
+	for p in set do
+		if p.Parent and p:GetAttribute("ActiveBossRaft") == raftName then
+			p:SetAttribute("ActiveBossRaft", nil)
+		end
+	end
+	activeFighters[b] = nil
+end
+
+local function syncFighters(b: Boss)
+	if b.state ~= "Fight" then
+		clearFighters(b)
+		return
+	end
+	local raftName = b.raft.Name
+	local current: { [Player]: boolean } = {}
+	for _, p in fighters(b) do
+		current[p] = true
+		if p:GetAttribute("ActiveBossRaft") ~= raftName then
+			p:SetAttribute("ActiveBossRaft", raftName)
+		end
+	end
+	local prev = activeFighters[b]
+	if prev then
+		for p in prev do
+			if not current[p] and p.Parent and p:GetAttribute("ActiveBossRaft") == raftName then
+				p:SetAttribute("ActiveBossRaft", nil)
+			end
+		end
+	end
+	activeFighters[b] = current
 end
 
 local function floorTopAt(b: Boss, worldPos: Vector3): number
@@ -193,10 +232,17 @@ end
 
 local function setState(b: Boss, state: string)
 	b.state = state
+	local active = if state == "Fight" then true else nil
 	b.model:SetAttribute("State", state)
-	b.model:SetAttribute("BossActive", if state == "Fight" then true else nil)
+	b.model:SetAttribute("BossActive", active)
+	b.lair:SetAttribute("BossActive", active)
 	b.model:SetAttribute("Health", b.health)
 	b.model:SetAttribute("MaxHealth", b.maxHealth)
+	if state == "Fight" then
+		syncFighters(b)
+	else
+		clearFighters(b)
+	end
 end
 
 local function telegraph(b: Boss, size: Vector3, cf: CFrame, shape: Enum.PartType): BasePart
@@ -211,6 +257,7 @@ local function telegraph(b: Boss, size: Vector3, cf: CFrame, shape: Enum.PartTyp
 	part.Material = Enum.Material.Neon
 	part.Color = RED
 	part.Transparency = 0.45
+	part:SetAttribute("RaftName", b.raft.Name)
 	part.Parent = b.lair
 	table.insert(b.telegraphs, part)
 	return part
@@ -236,6 +283,9 @@ local function clearTelegraphs(b: Boss)
 end
 
 local function hurt(b: Boss, p: Player, amount: number, push: Vector3, hitSet: { [Player]: boolean })
+	if RaftService.GetPlayRaft(p) ~= b.raft then
+		return
+	end
 	if hitSet[p] or p:GetAttribute("Dodging") == true or GearService.IsSafe(p) then
 		return
 	end
@@ -546,6 +596,9 @@ local function win(b: Boss)
 	fx(b, "Beaten")
 	b.raft:SetAttribute("Beat_" .. b.id, true) -- trophy (TrophyService, Config.BOSS_TROPHY)
 	local at = b.body.Position + Vector3.new(0, 4, 0)
+	for _, p in crew(b) do
+		GearService.GrantPostBossShield(p)
+	end
 	for _, p in fighters(b) do
 		for item, n in b.c.Reward do
 			InventoryService.Add(p, item, n)
@@ -714,6 +767,7 @@ local function mainLoop(b: Boss)
 		elseif b.state == "Fight" then
 			if now >= nextCheck then
 				nextCheck = now + 0.5
+				syncFighters(b)
 				if #fighters(b) > 0 then
 					b.lastNear = now
 				elseif now - b.lastNear > U.LeaveGrace then
@@ -942,6 +996,8 @@ local function build(raft: Model, id: string, c: any): Boss?
 	raftFolder.Parent = folder
 	local lair = Instance.new("Model")
 	lair.Name = id
+	lair:SetAttribute("RaftName", raft.Name)
+	lair:SetAttribute("BossFightRaft", raft.Name)
 	local deck = part(lair, "Deck", Vector3.new(half.X * 2, 4.5, half.Y * 2), centre * CFrame.new(0, -2.25, 0), c.DeckColor, c.DeckMaterial)
 	deck.CanCollide = true
 	-- Weathered coastal perimeter coping, waterline algae band, corner lantern posts & wide water-entry ramps
@@ -1020,6 +1076,7 @@ local function build(raft: Model, id: string, c: any): Boss?
 	model:SetAttribute("BossName", c.Name)
 	model:SetAttribute("Difficulty", c.Difficulty or 2)
 	model:SetAttribute("RaftName", raft.Name)
+	model:SetAttribute("BossFightRaft", raft.Name)
 	model:SetAttribute("FloorTopY", spawnFloorY)
 	model:SetAttribute("BottomOffset", bottomOffset)
 	model.Parent = lair
@@ -1062,6 +1119,7 @@ local function drop(raft: Model)
 	if set then
 		for _, b in set do
 			b.token += 1
+			clearFighters(b)
 			staggerAccum[b.model] = nil
 			b.lair:Destroy()
 		end
@@ -1141,6 +1199,9 @@ local function begin()
 	end)
 	Players.PlayerRemoving:Connect(function(p)
 		lastHit[p] = nil
+		for _, set in activeFighters do
+			set[p] = nil
+		end
 	end)
 	-- Studio test hook: ServerStorage.UpdateBossDebug:Invoke(player, id, what): "tp" next to it, "fight" now, "win".
 	if RunService:IsStudio() then

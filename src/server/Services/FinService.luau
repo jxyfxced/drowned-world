@@ -85,6 +85,7 @@ type Pool = {
 local folder: Folder
 local remote: RemoteEvent
 local pools: { [Model]: Pool } = {}
+local activeFighters: { [Pool]: { [Player]: boolean } } = {}
 local lastHit: { [Player]: number } = {}
 
 -- Helpers -------------------------------------------------------------------------------------------------------
@@ -122,6 +123,44 @@ local function fighters(pool: Pool): { Player }
 		end
 	end
 	return list
+end
+
+local function clearFighters(pool: Pool)
+	local set = activeFighters[pool]
+	if not set then
+		return
+	end
+	local raftName = pool.raft.Name
+	for p in set do
+		if p.Parent and p:GetAttribute("ActiveBossRaft") == raftName then
+			p:SetAttribute("ActiveBossRaft", nil)
+		end
+	end
+	activeFighters[pool] = nil
+end
+
+local function syncFighters(pool: Pool)
+	if pool.state ~= "Fight" then
+		clearFighters(pool)
+		return
+	end
+	local raftName = pool.raft.Name
+	local current: { [Player]: boolean } = {}
+	for _, p in fighters(pool) do
+		current[p] = true
+		if p:GetAttribute("ActiveBossRaft") ~= raftName then
+			p:SetAttribute("ActiveBossRaft", raftName)
+		end
+	end
+	local prev = activeFighters[pool]
+	if prev then
+		for p in prev do
+			if not current[p] and p.Parent and p:GetAttribute("ActiveBossRaft") == raftName then
+				p:SetAttribute("ActiveBossRaft", nil)
+			end
+		end
+	end
+	activeFighters[pool] = current
 end
 
 -- Pool space: x across, z along (+z = the deep end, away from the raft).
@@ -197,6 +236,7 @@ local function telegraph(pool: Pool, size: Vector3, cf: CFrame, shape: Enum.Part
 	part.Material = Enum.Material.Neon
 	part.Color = RED
 	part.Transparency = 0.45
+	part:SetAttribute("RaftName", pool.raft.Name)
 	part.Parent = pool.lair
 	table.insert(pool.telegraphs, part)
 	return part
@@ -227,14 +267,24 @@ end
 
 local function setState(pool: Pool, state: string)
 	pool.state = state
+	local active = if state == "Fight" then true else nil
 	pool.fin:SetAttribute("BossState", state)
-	pool.fin:SetAttribute("BossActive", if state == "Fight" then true else nil)
+	pool.fin:SetAttribute("BossActive", active)
+	pool.lair:SetAttribute("BossActive", active)
 	pool.fin:SetAttribute("Health", pool.health)
 	pool.fin:SetAttribute("MaxHealth", pool.maxHealth)
+	if state == "Fight" then
+		syncFighters(pool)
+	else
+		clearFighters(pool)
+	end
 end
 
 -- Hurts one player once per attack (a set of already-hit players). Never a dodging player.
 local function hurt(pool: Pool, p: Player, amount: number, push: Vector3, hitSet: { [Player]: boolean })
+	if RaftService.GetPlayRaft(p) ~= pool.raft then
+		return
+	end
 	if hitSet[p] or p:GetAttribute("Dodging") == true or GearService.IsSafe(p) then
 		return
 	end
@@ -562,6 +612,9 @@ local function win(pool: Pool)
 	pool.raft:SetAttribute("Beat_Fin", true) -- run goal 👑 + trophy (TrophyService) + badge (ProgressService)
 	say(pool, "Beaten")
 	local at = pool.box.Position + Vector3.new(0, 3, 0)
+	for _, p in crew(pool) do
+		GearService.GrantPostBossShield(p)
+	end
 	for _, p in fighters(pool) do
 		for item, n in C.Reward do
 			InventoryService.Add(p, item, n)
@@ -826,6 +879,7 @@ local function mainLoop(pool: Pool)
 		elseif pool.state == "Fight" then
 			if now >= nextCheck then
 				nextCheck = now + 0.5
+				syncFighters(pool)
 				if #fighters(pool) == 0 then
 					reset(pool)
 					continue
@@ -1014,6 +1068,8 @@ local function build(raft: Model): Pool?
 
 	local lair = Instance.new("Model")
 	lair.Name = raft.Name
+	lair:SetAttribute("RaftName", raft.Name)
+	lair:SetAttribute("BossFightRaft", raft.Name)
 	local float: Model? = nil
 	local waterArea = 0
 	local template = findTemplate()
@@ -1081,6 +1137,7 @@ local function build(raft: Model): Pool?
 	fin:SetAttribute("BossName", "Fin")
 	fin:SetAttribute("Difficulty", C.Difficulty)
 	fin:SetAttribute("RaftName", raft.Name)
+	fin:SetAttribute("BossFightRaft", raft.Name)
 	fin.Parent = lair
 	lair:SetAttribute("PoolCentre", centre.Position)
 	lair:SetAttribute("PoolHalf", half)
@@ -1127,6 +1184,7 @@ local function drop(raft: Model)
 	local pool = pools[raft]
 	if pool then
 		pool.token += 1
+		clearFighters(pool)
 		pool.state = "Gone"
 		if pool.beatConn then
 			pool.beatConn:Disconnect()
@@ -1191,6 +1249,9 @@ function FinService.Start()
 	end)
 	Players.PlayerRemoving:Connect(function(p)
 		lastHit[p] = nil
+		for _, set in activeFighters do
+			set[p] = nil
+		end
 	end)
 end
 

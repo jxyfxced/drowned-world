@@ -989,6 +989,9 @@ tryPick = function(player: Player, b: Boat)
 	end
 	local recovering = not ownCrew and b.hot
 		and (player.UserId == b.fromUserId or (b.fromCrew ~= nil and player:GetAttribute("CrewId") == b.fromCrew))
+	if not recovering and not (T and (T :: any).AllowPvpTheft == true) then
+		return -- Co-op Flooded Florida story mode: no Battle-Royale boat hijacking
+	end
 	if InventoryService.Get(player, "LockPick") <= 0 then
 		return
 	end

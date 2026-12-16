@@ -13,6 +13,18 @@ local Config = {
 	RUN_START_SAFE_SECONDS = 75,
 	SPAWN_SAFE_SECONDS = 15, -- after every spawn nothing can hurt you (brother A 2026-12-11; GearService.IsSafe)
 	CUTSCENE_SAFE_AFTER = 4,
+	-- Multiplayer boss phasing & anti-griefing (BossPhaseView.client, GearService)
+	BOSS_PHASING = {
+		Enabled = true,
+		PostBossShieldSeconds = 15,
+		SoulTransparency = 0.68,
+		OutsiderTransparency = 0.72,
+		TelegraphGhostTransparency = 0.88,
+		SoulFillColor = Color3.fromRGB(150, 162, 176),
+		SoulOutlineColor = Color3.fromRGB(222, 230, 240),
+		ShieldColor = Color3.fromRGB(110, 225, 255),
+		ArenaRadius = 135,
+	},
 	-- Hidden developer readout (DevReadout.client): tap the Day label Taps times within TapWindow seconds, or Ctrl+Shift+F.
 	DEV_READOUT = { Taps = 5, TapWindow = 3, Every = 0.5 },
 	-- FxCull.client (A-AI 2026-12-10, FPS): sparkles/bubbles in these workspace folders only run within Distance studs of

@@ -287,6 +287,11 @@ local function buildLook(lair: Model): Look?
 	local anchor = newPart("SkinAnchor", Vector3.new(1, 1, 1), Color3.new(1, 1, 1))
 	anchor.Transparency = 1
 	anchor.Parent = model
+	local raftName = fin:GetAttribute("RaftName")
+	if typeof(raftName) == "string" then
+		model:SetAttribute("RaftName", raftName)
+		model:SetAttribute("BossFightRaft", raftName)
+	end
 	model.Parent = looksFolder
 	return {
 		lair = lair, fin = fin, box = box, gill = gill, model = model, pieces = pieces, cf = nil, lastPos = nil,

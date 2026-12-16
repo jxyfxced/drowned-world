@@ -178,6 +178,11 @@ local function highlight(name: string, color: Color3, fill: number, adornee: Mod
 end
 
 local function newRec(key: string, host: Model, rig: JointRig.Rig, body: Instance, turn: CFrame, offset: CFrame, def: Def?, hidden: { BasePart }): Rec
+	local raftName = host:GetAttribute("RaftName")
+	if typeof(raftName) == "string" then
+		rig.model:SetAttribute("RaftName", raftName)
+		rig.model:SetAttribute("BossFightRaft", raftName)
+	end
 	rig.model.Parent = holder
 	local hp = host:GetAttribute("Health")
 	local rec: Rec = {

@@ -138,8 +138,16 @@ function GearService.IsSafe(player: Player): boolean
 	if player:GetAttribute("InCutscene") ~= nil then
 		return true
 	end
+	local now = workspace:GetServerTimeNow()
 	local untilT = player:GetAttribute("SafeUntil")
-	return typeof(untilT) == "number" and workspace:GetServerTimeNow() < untilT
+	if typeof(untilT) == "number" and now < untilT then
+		return true
+	end
+	local postBossUntil = player:GetAttribute("PostBossSafeUntil")
+	if typeof(postBossUntil) == "number" and now < postBossUntil then
+		return true
+	end
+	return false
 end
 
 function GearService.MakeSafe(player: Player, seconds: number)
@@ -148,19 +156,32 @@ function GearService.MakeSafe(player: Player, seconds: number)
 	player:SetAttribute("SafeUntil", math.max(if typeof(old) == "number" then old else 0, now + seconds))
 end
 
-function GearService.Hurt(humanoid: Humanoid, amount: number)
-	if typeof(amount) ~= "number" or amount ~= amount or math.abs(amount) >= 1e6 or amount <= 0 then
+function GearService.GrantPostBossShield(player: Player, seconds: number?)
+	if not player or not player.Parent then
 		return
+	end
+	local phasing = (Config :: any).BOSS_PHASING
+	local duration = if typeof(seconds) == "number" and seconds == seconds and seconds > 0
+		then seconds
+		else (if phasing and typeof(phasing.PostBossShieldSeconds) == "number" then phasing.PostBossShieldSeconds else 15)
+	local now = workspace:GetServerTimeNow()
+	local old = player:GetAttribute("PostBossSafeUntil")
+	player:SetAttribute("PostBossSafeUntil", math.max(if typeof(old) == "number" then old else 0, now + duration))
+end
+
+function GearService.Hurt(humanoid: Humanoid, amount: number): number
+	if typeof(amount) ~= "number" or amount ~= amount or math.abs(amount) >= 1e6 or amount <= 0 then
+		return 0
 	end
 	local player = Players:GetPlayerFromCharacter(humanoid.Parent)
 	if player and GearService.IsSafe(player) then
-		return
+		return 0
 	end
 	if player and player:GetAttribute("Dodging") == true then
 		-- rolling out of the way (CombatFeelService): no damage, a "Miss!" pops over you
 		local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService")) :: any
 		CombatFeelService.Dodged(player, humanoid)
-		return
+		return 0
 	end
 	if player then
 		local armor = GearService.ArmorOf(player)
@@ -169,10 +190,11 @@ function GearService.Hurt(humanoid: Humanoid, amount: number)
 		end
 		local MedkitService = require(script.Parent:WaitForChild("MedkitService")) :: any
 		if MedkitService.Save(player, humanoid, amount) then
-			return -- a Medkit picked you back up
+			return 0 -- a Medkit picked you back up
 		end
 	end
 	humanoid:TakeDamage(amount)
+	return amount
 end
 
 -- The weapon in your hand ------------------------------------------------------------------------------------------
@@ -359,6 +381,8 @@ local function watch(player: Player)
 		GearService.MakeSafe(player, Config.SPAWN_SAFE_SECONDS)
 	end
 	player:GetAttributeChangedSignal("InLobby"):Connect(function()
+		player:SetAttribute("PostBossSafeUntil", nil)
+		player:SetAttribute("ActiveBossRaft", nil)
 		if player:GetAttribute("InLobby") == false then
 			GearService.MakeSafe(player, Config.RUN_START_SAFE_SECONDS) -- the intro movie + goals card + wake-up
 		end
@@ -418,6 +442,8 @@ function GearService.Start()
 		holding[p] = nil
 		armed[p] = nil
 		lastHoldToggle[p] = nil
+		p:SetAttribute("PostBossSafeUntil", nil)
+		p:SetAttribute("ActiveBossRaft", nil)
 	end)
 	for _, p in Players:GetPlayers() do
 		task.spawn(watch, p)

@@ -114,6 +114,7 @@ BossService.BossBeaten = beatenEvent.Event
 
 local requestEvent: RemoteEvent
 local fights: { [Model]: Fight } = {}
+local activeFighters: { [Fight]: { [Player]: boolean } } = {}
 local helpersJoin: (Fight) -> () -- Coach Dale's throws (below onRequest)
 local retryAt: { [Model]: number } = {}
 local lastHit: { [Player]: number } = {}
@@ -171,6 +172,44 @@ local function fighters(fight: Fight): { Player }
 	return list
 end
 
+local function clearFighters(fight: Fight)
+	local set = activeFighters[fight]
+	if not set then
+		return
+	end
+	local raftName = fight.raft.Name
+	for p in set do
+		if p.Parent and p:GetAttribute("ActiveBossRaft") == raftName then
+			p:SetAttribute("ActiveBossRaft", nil)
+		end
+	end
+	activeFighters[fight] = nil
+end
+
+local function syncFighters(fight: Fight)
+	if fight.state ~= "Fight" then
+		clearFighters(fight)
+		return
+	end
+	local raftName = fight.raft.Name
+	local current: { [Player]: boolean } = {}
+	for _, p in fighters(fight) do
+		current[p] = true
+		if p:GetAttribute("ActiveBossRaft") ~= raftName then
+			p:SetAttribute("ActiveBossRaft", raftName)
+		end
+	end
+	local prev = activeFighters[fight]
+	if prev then
+		for p in prev do
+			if not current[p] and p.Parent and p:GetAttribute("ActiveBossRaft") == raftName then
+				p:SetAttribute("ActiveBossRaft", nil)
+			end
+		end
+	end
+	activeFighters[fight] = current
+end
+
 local function running(fight: Fight): boolean
 	return fights[fight.raft] == fight and fight.state == "Fight" and fight.raft.Parent ~= nil
 end
@@ -193,6 +232,7 @@ local function makeTelegraph(fight: Fight, size: Vector3, cframe: CFrame, shape:
 	part.Material = Enum.Material.Neon
 	part.Color = TELEGRAPH_COLOR
 	part.Transparency = 0.45
+	part:SetAttribute("RaftName", fight.raft.Name)
 	part.Parent = fight.landmark
 	table.insert(fight.telegraphs, part)
 	return part
@@ -305,6 +345,10 @@ local function say(fight: Fight, moment: string)
 end
 
 local function hurt(fight: Fight, humanoid: Humanoid, amount: number)
+	local targetPlayer = Players:GetPlayerFromCharacter(humanoid.Parent)
+	if not targetPlayer or RaftService.GetPlayRaft(targetPlayer) ~= fight.raft then
+		return
+	end
 	if not BossKit.CanHurt(humanoid) then
 		return -- mid dodge roll: it missed
 	end
@@ -1143,7 +1187,11 @@ local ATTACKS: { [string]: (Fight) -> () } = {
 -- Fight flow ----------------------------------------------------------------
 
 local function cleanup(fight: Fight)
+	clearFighters(fight)
 	letGo(fight, false) -- never leave a player held by the tongue
+	if fight.landmark.Parent then
+		fight.landmark:SetAttribute("BossActive", nil)
+	end
 	for _, mimic in fight.adds do
 		MimicService.Remove(mimic)
 	end
@@ -1220,6 +1268,7 @@ local function endFight(fight: Fight, won: boolean)
 			fight.raft:SetAttribute("Stars_" .. fight.bossId, fight.stars) -- trophy level for this run
 		end
 		for _, p in crew do
+			GearService.GrantPostBossShield(p)
 			for item, amount in reward do
 				InventoryService.Add(p, item, amount)
 			end
@@ -1431,6 +1480,8 @@ function BossService.StartFight(raft: Model, which: any, stars: number?): boolea
 	end
 	fights[raft] = fight
 	raft:SetAttribute("BossFight", bossId)
+	landmark:SetAttribute("RaftName", raft.Name)
+	landmark:SetAttribute("BossFightRaft", raft.Name)
 	landmark:SetAttribute("BossId", bossId)
 	landmark:SetAttribute("BossName", def.Name)
 	landmark:SetAttribute("BossState", "Intro")
@@ -1467,6 +1518,7 @@ function BossService.StartFight(raft: Model, which: any, stars: number?): boolea
 		fight.state = "Fight"
 		landmark:SetAttribute("BossState", "Fight")
 		landmark:SetAttribute("BossActive", true)
+		syncFighters(fight)
 		-- The boss's own "boat" (story.md Act I "Arrival"): its bleachers turn solid once it has drifted in, so the
 		-- crew can jump on and fight from there. Nobody can find or steer one; it leaves with the boss.
 		local stands = landmark:FindFirstChild("Bleachers")
@@ -1841,6 +1893,9 @@ function BossService.Start()
 	Players.PlayerRemoving:Connect(function(player)
 		lastHit[player] = nil
 		wakeHalf[player] = nil
+		for _, set in activeFighters do
+			set[player] = nil
+		end
 	end)
 	-- After a lost fight the crew wakes up on the raft at half health.
 	local function watch(player: Player)
@@ -1879,8 +1934,11 @@ function BossService.Start()
 				fight.state = "Lost"
 				cleanup(fight)
 				MapService.Remove(fight.landmark)
-			elseif fight.state == "Fight" and #fighters(fight) == 0 then
-				endFight(fight, false)
+			elseif fight.state == "Fight" then
+				syncFighters(fight)
+				if #fighters(fight) == 0 then
+					endFight(fight, false)
+				end
 			end
 		end
 	end)

@@ -101,6 +101,7 @@ type Boss = {
 local root: Folder
 local remote: RemoteEvent
 local bosses: { [Model]: { [string]: Boss } } = {}
+local activeFighters: { [Boss]: { [Player]: boolean } } = {}
 local lastHit: { [Player]: number } = {}
 
 local function now(): number
@@ -134,6 +135,44 @@ local function fighters(b: Boss): { Player }
 		end
 	end
 	return list
+end
+
+local function clearFighters(b: Boss)
+	local set = activeFighters[b]
+	if not set then
+		return
+	end
+	local raftName = b.raft.Name
+	for p in set do
+		if p.Parent and p:GetAttribute("ActiveBossRaft") == raftName then
+			p:SetAttribute("ActiveBossRaft", nil)
+		end
+	end
+	activeFighters[b] = nil
+end
+
+local function syncFighters(b: Boss)
+	if b.state ~= "Fight" then
+		clearFighters(b)
+		return
+	end
+	local raftName = b.raft.Name
+	local current: { [Player]: boolean } = {}
+	for _, p in fighters(b) do
+		current[p] = true
+		if p:GetAttribute("ActiveBossRaft") ~= raftName then
+			p:SetAttribute("ActiveBossRaft", raftName)
+		end
+	end
+	local prev = activeFighters[b]
+	if prev then
+		for p in prev do
+			if not current[p] and p.Parent and p:GetAttribute("ActiveBossRaft") == raftName then
+				p:SetAttribute("ActiveBossRaft", nil)
+			end
+		end
+	end
+	activeFighters[b] = current
 end
 
 local function say(b: Boss, moment: string)
@@ -416,10 +455,20 @@ end
 
 local function setState(b: Boss, state: string)
 	b.state = state
+	local active = if state == "Fight" then true else nil
 	b.model:SetAttribute("State", state)
 	b.model:SetAttribute("Health", b.health)
 	b.model:SetAttribute("MaxHealth", b.maxHealth)
-	b.model:SetAttribute("BossActive", if state == "Fight" then true else nil)
+	b.model:SetAttribute("BossActive", active)
+	local arena = b.folder:FindFirstChild("Arena")
+	if arena then
+		arena:SetAttribute("BossActive", active)
+	end
+	if state == "Fight" then
+		syncFighters(b)
+	else
+		clearFighters(b)
+	end
 end
 
 local function setUp(b: Boss, up: boolean)
@@ -438,6 +487,7 @@ local function tellPart(b: Boss, size: Vector3, cf: CFrame, shape: Enum.PartType
 	local p = deco(b.model, "Tell", size, cf, RED, Enum.Material.Neon, shape)
 	p.Transparency = 0.65
 	p.CastShadow = false
+	p:SetAttribute("RaftName", b.raft.Name)
 	table.insert(b.tells, p)
 	return p
 end
@@ -500,6 +550,9 @@ local function live(b: Boss, token: number): boolean
 end
 
 local function hurt(b: Boss, p: Player, hum: Humanoid, amount: number)
+	if RaftService.GetPlayRaft(p) ~= b.raft then
+		return
+	end
 	if not BossKit.CanHurt(hum) then
 		return
 	end
@@ -1182,6 +1235,11 @@ local function win(b: Boss)
 	table.clear(b.grunts)
 	say(b, "Beaten")
 	local burst = b.body.Position + Vector3.new(0, 3, 0)
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("InLobby") ~= true and RaftService.GetPlayRaft(p) == b.raft then
+			GearService.GrantPostBossShield(p)
+		end
+	end
 	for _, p in players do
 		for item, n in b.def.Reward do
 			InventoryService.Add(p, item, n)
@@ -1247,6 +1305,7 @@ end
 local function fightLoop(b: Boss)
 	while b.state == "Fight" and b.model.Parent do
 		local list = fighters(b)
+		syncFighters(b)
 		local t = os.clock()
 		if #list == 0 then
 			b.emptySince = b.emptySince or t
@@ -1333,6 +1392,8 @@ local function build(raft: Model, key: string): Boss?
 	folder.Name = key
 	local arenaModel = Instance.new("Model")
 	arenaModel.Name = "Arena"
+	arenaModel:SetAttribute("RaftName", raft.Name)
+	arenaModel:SetAttribute("BossFightRaft", raft.Name)
 	arenaModel.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 	local b = {
 		key = key,
@@ -1415,6 +1476,7 @@ local function build(raft: Model, key: string): Boss?
 	model:SetAttribute("BossName", def.Name)
 	model:SetAttribute("Difficulty", def.Difficulty)
 	model:SetAttribute("RaftName", raft.Name)
+	model:SetAttribute("BossFightRaft", raft.Name)
 	model:SetAttribute("Home", home)
 	model:SetAttribute("Arena", base)
 	model:SetAttribute("Phase", 1)
@@ -1450,6 +1512,7 @@ local function drop(raft: Model, key: string?)
 	for k, b in list do
 		if key == nil or k == key then
 			b.token += 1
+			clearFighters(b)
 			b.state = "Gone"
 			b.folder:Destroy()
 			list[k] = nil
@@ -1514,7 +1577,7 @@ local function findBoss(player: Player, key: any): Boss?
 end
 
 local function onHit(player: Player, b: Boss, gun: boolean)
-	if b.state ~= "Fight" then
+	if b.state ~= "Fight" or RaftService.GetPlayRaft(player) ~= b.raft then
 		return
 	end
 	local t = os.clock()
@@ -1703,6 +1766,9 @@ function FireBossService.Start()
 	end)
 	Players.PlayerRemoving:Connect(function(p)
 		lastHit[p] = nil
+		for _, set in activeFighters do
+			set[p] = nil
+		end
 	end)
 end
 

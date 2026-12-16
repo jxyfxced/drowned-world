@@ -88,6 +88,7 @@ local folder: Folder
 local lairFolder: Folder? = nil
 local remote: RemoteEvent
 local sals: { [Model]: Sal } = {}
+local activeFighters: { [Sal]: { [Player]: boolean } } = {}
 local lastHit: { [Player]: number } = {}
 -- The valve on his tank, from his middle (remake-sal: Config ValveUp / ValveBack put it on the Blender tank's flange).
 local VALVE_UP: number = C.ValveUp or C.Size.Y * 0.12
@@ -229,6 +230,44 @@ local function fighters(sal: Sal): { Player }
 	return list
 end
 
+local function clearFighters(sal: Sal)
+	local set = activeFighters[sal]
+	if not set then
+		return
+	end
+	local raftName = sal.raft.Name
+	for p in set do
+		if p.Parent and p:GetAttribute("ActiveBossRaft") == raftName then
+			p:SetAttribute("ActiveBossRaft", nil)
+		end
+	end
+	activeFighters[sal] = nil
+end
+
+local function syncFighters(sal: Sal)
+	if sal.state ~= "Fight" then
+		clearFighters(sal)
+		return
+	end
+	local raftName = sal.raft.Name
+	local current: { [Player]: boolean } = {}
+	for _, p in fighters(sal) do
+		current[p] = true
+		if p:GetAttribute("ActiveBossRaft") ~= raftName then
+			p:SetAttribute("ActiveBossRaft", raftName)
+		end
+	end
+	local prev = activeFighters[sal]
+	if prev then
+		for p in prev do
+			if not current[p] and p.Parent and p:GetAttribute("ActiveBossRaft") == raftName then
+				p:SetAttribute("ActiveBossRaft", nil)
+			end
+		end
+	end
+	activeFighters[sal] = current
+end
+
 local function loadMesh(meshId: string, texId: string): MeshPart?
 	local ok, result = pcall(function()
 		return AssetService:CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. meshId))
@@ -273,6 +312,7 @@ end
 
 -- Removes one Sal and his roof from the world.
 local function drop(sal: Sal)
+	clearFighters(sal)
 	sal.state = "Gone"
 	sal.model:Destroy()
 	if sal.lair then
@@ -297,9 +337,18 @@ local function setState(sal: Sal, state: string)
 		sal.tracks.Busy:Stop(0.4)
 	end
 	sal.state = state
+	local active = if state == "Fight" then true else nil
 	sal.model:SetAttribute("State", state)
 	sal.model:SetAttribute("Health", sal.health)
-	sal.model:SetAttribute("BossActive", if state == "Fight" then true else nil)
+	sal.model:SetAttribute("BossActive", active)
+	if sal.lair then
+		sal.lair:SetAttribute("BossActive", active)
+	end
+	if state == "Fight" then
+		syncFighters(sal)
+	else
+		clearFighters(sal)
+	end
 end
 
 local function build(raft: Model): Sal?
@@ -369,6 +418,7 @@ local function build(raft: Model): Sal?
 	model:SetAttribute("Difficulty", C.Difficulty)
 	CollectionService:AddTag(model, "BossBar")
 	model:SetAttribute("RaftName", raft.Name)
+	model:SetAttribute("BossFightRaft", raft.Name)
 	model.Name = raft.Name -- parented by ensure() once it knows this is the one Sal for the raft (double-spawn fix)
 	local sal: Sal = {
 		raft = raft,
@@ -393,6 +443,7 @@ local function build(raft: Model): Sal?
 		local lair, bounds = SalLair.Build(home, C.Lair.DeckY)
 		lair.Name = raft.Name
 		lair:SetAttribute("RaftName", raft.Name)
+		lair:SetAttribute("BossFightRaft", raft.Name)
 		lair:SetAttribute("Home", home) -- AftermathService puts the aid shed on the roof next door (Config AFTERMATH.Aid.NextToLair)
 		sal.lair = lair
 		sal.bounds = bounds
@@ -419,6 +470,7 @@ local function telegraph(sal: Sal, size: Vector3, cf: CFrame, shape: Enum.PartTy
 	part.Material = Enum.Material.Neon
 	part.Color = RED
 	part.Transparency = 0.45
+	part:SetAttribute("RaftName", sal.raft.Name)
 	part.Parent = sal.model
 	table.insert(sal.telegraphs, part)
 	return part
@@ -447,6 +499,10 @@ local function say(sal: Sal, moment: string)
 end
 
 local function hurt(sal: Sal, hum: Humanoid, amount: number)
+	local targetPlayer = Players:GetPlayerFromCharacter(hum.Parent)
+	if not targetPlayer or RaftService.GetPlayRaft(targetPlayer) ~= sal.raft then
+		return
+	end
 	if not BossKit.CanHurt(hum) then
 		return -- mid dodge roll
 	end
@@ -769,6 +825,11 @@ local function win(sal: Sal)
 	say(sal, "Beaten")
 	-- He sits down: lower and a little smaller, tired.
 	TweenService:Create(sal.body, TweenInfo.new(1.2), { CFrame = sal.body.CFrame * CFrame.new(0, -C.Size.Y * 0.18, 0) }):Play()
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("InLobby") ~= true and RaftService.GetPlayRaft(p) == sal.raft then
+			GearService.GrantPostBossShield(p)
+		end
+	end
 	for _, p in players do
 		for item, n in C.Reward do
 			InventoryService.Add(p, item, n)
@@ -838,6 +899,7 @@ local function fightLoop(sal: Sal)
 			reset(sal)
 			return
 		end
+		syncFighters(sal)
 		local now = os.clock()
 		if sal.valve:GetAttribute("Open") == true and now > sal.openUntil then
 			setValve(sal, false)
@@ -1172,6 +1234,9 @@ function HoodBossService.Start()
 	end)
 	Players.PlayerRemoving:Connect(function(p)
 		lastHit[p] = nil
+		for _, set in activeFighters do
+			set[p] = nil
+		end
 	end)
 end
 

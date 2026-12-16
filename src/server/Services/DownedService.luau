@@ -463,9 +463,9 @@ local function onCharacter(player: Player, character: Model)
 	p.Enabled = false
 	p.Parent = root
 	-- Your own screen fills a ring while someone holds Revive on you (Downed.client).
+	-- Co-op world rule (2026-12-16): ANY survivor in the 25-player server can revive any downed player!
 	p.PromptButtonHoldBegan:Connect(function(helper: Player)
-		if downedAt[player] and helper ~= player and player.Character == character
-			and (CrewService.AreCrewmates(helper, player) or InventoryService.Get(helper, "Medkit") > 0) then
+		if downedAt[player] and helper ~= player and not downedAt[helper] and player.Character == character then
 			player:SetAttribute("ReviveAt", workspace:GetServerTimeNow())
 			player:SetAttribute("ReviveBy", helper.DisplayName)
 			helper:SetAttribute("Reviving", player.Name) -- display only: the helper kneels (Downed.client)
@@ -487,20 +487,32 @@ local function onCharacter(player: Player, character: Model)
 			or not (hr and hr:IsA("BasePart")) or (hr.Position - root.Position).Magnitude > D.ReviveReach + 4 then
 			return
 		end
+		helper:SetAttribute("HelpUpAt", workspace:GetServerTimeNow())
 		if not CrewService.AreCrewmates(helper, player) then
-			-- Not your crew: it costs them a Medkit, and a Medkit gets you up healthier.
-			if InventoryService.Get(helper, "Medkit") <= 0 or not InventoryService.Remove(helper, "Medkit", 1) then
-				requestEvent:FireClient(helper, "Need", "Medkit")
-				return
+			-- Good Samaritan Co-op Revive: any stranger can help you up! If they have a Medkit, it heals higher.
+			local usedMedkit = InventoryService.Get(helper, "Medkit") > 0 and InventoryService.Remove(helper, "Medkit", 1)
+			if usedMedkit then
+				MedkitService.ShowUse(helper)
+				player:SetAttribute("UpHow", "Medkit")
+				player:SetAttribute("UpAt", workspace:GetServerTimeNow())
+				standUp(player, hum, Config.MEDKIT_HEAL_TO / 100)
+			else
+				player:SetAttribute("UpHow", "Crew")
+				player:SetAttribute("UpAt", workspace:GetServerTimeNow())
+				standUp(player, hum)
 			end
-			helper:SetAttribute("HelpUpAt", workspace:GetServerTimeNow()) -- display only (Downed.client): help up
-			MedkitService.ShowUse(helper)
-			player:SetAttribute("UpHow", "Medkit")
-			player:SetAttribute("UpAt", workspace:GetServerTimeNow())
-			standUp(player, hum, Config.MEDKIT_HEAL_TO / 100)
+			-- Good Samaritan reward (throttled per helper so it cannot be farmed)
+			local now = os.clock()
+			local lastBonus = helper:GetAttribute("LastCoopReviveAt")
+			if typeof(lastBonus) ~= "number" or now - lastBonus >= 30 then
+				helper:SetAttribute("LastCoopReviveAt", now)
+				InventoryService.Add(helper, "Coins", if usedMedkit then 25 else 15)
+				if InventoryService.HasRoom(helper, "Scrap") then
+					InventoryService.Add(helper, "Scrap", 1)
+				end
+			end
 			return
 		end
-		helper:SetAttribute("HelpUpAt", workspace:GetServerTimeNow())
 		player:SetAttribute("UpHow", "Crew")
 		player:SetAttribute("UpAt", workspace:GetServerTimeNow())
 		standUp(player, hum)

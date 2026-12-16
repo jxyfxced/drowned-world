@@ -96,6 +96,7 @@ type Bus = {
 local folder: Folder
 local remote: RemoteEvent
 local buses: { [Model]: Bus } = {}
+local activeFighters: { [Bus]: { [Player]: boolean } } = {}
 local lastHit: { [Player]: number } = {}
 local heardKev: { [Player]: number } = {}
 
@@ -144,6 +145,44 @@ local function fighters(bus: Bus): { Player }
 	return near(bus, C.LeashRange)
 end
 
+local function clearFighters(bus: Bus)
+	local set = activeFighters[bus]
+	if not set then
+		return
+	end
+	local raftName = bus.raft.Name
+	for p in set do
+		if p.Parent and p:GetAttribute("ActiveBossRaft") == raftName then
+			p:SetAttribute("ActiveBossRaft", nil)
+		end
+	end
+	activeFighters[bus] = nil
+end
+
+local function syncFighters(bus: Bus)
+	if bus.state ~= "Fight" then
+		clearFighters(bus)
+		return
+	end
+	local raftName = bus.raft.Name
+	local current: { [Player]: boolean } = {}
+	for _, p in fighters(bus) do
+		current[p] = true
+		if p:GetAttribute("ActiveBossRaft") ~= raftName then
+			p:SetAttribute("ActiveBossRaft", raftName)
+		end
+	end
+	local prev = activeFighters[bus]
+	if prev then
+		for p in prev do
+			if not current[p] and p.Parent and p:GetAttribute("ActiveBossRaft") == raftName then
+				p:SetAttribute("ActiveBossRaft", nil)
+			end
+		end
+	end
+	activeFighters[bus] = current
+end
+
 local function homeCF(bus: Bus): CFrame
 	return CFrame.new(bus.pos) * CFrame.Angles(0, bus.yaw, 0)
 end
@@ -177,12 +216,19 @@ end
 
 local function setState(bus: Bus, state: string)
 	bus.state = state
+	local active = if state == "Fight" then true else nil
 	bus.model:SetAttribute("State", state)
-	bus.model:SetAttribute("BossActive", if state == "Fight" then true else nil)
+	bus.model:SetAttribute("BossActive", active)
+	bus.lair:SetAttribute("BossActive", active)
 	bus.model:SetAttribute("Health", bus.health)
 	bus.model:SetAttribute("MaxHealth", bus.maxHealth)
 	bus.model:SetAttribute("Lights", state == "Roam" or state == "Intro" or state == "Fight")
 	bus.body.CanCollide = state == "Sleep" -- by day you can hop on its roof; awake it never traps anyone
+	if state == "Fight" then
+		syncFighters(bus)
+	else
+		clearFighters(bus)
+	end
 end
 
 local function telegraph(bus: Bus, size: Vector3, cf: CFrame, shape: Enum.PartType): BasePart
@@ -197,6 +243,7 @@ local function telegraph(bus: Bus, size: Vector3, cf: CFrame, shape: Enum.PartTy
 	part.Material = Enum.Material.Neon
 	part.Color = RED
 	part.Transparency = 0.45
+	part:SetAttribute("RaftName", bus.raft.Name)
 	part.Parent = bus.lair
 	table.insert(bus.telegraphs, part)
 	return part
@@ -227,6 +274,9 @@ local function onGround(hum: Humanoid): boolean
 end
 
 local function hurt(bus: Bus, p: Player, amount: number, push: Vector3, hitSet: { [Player]: boolean })
+	if RaftService.GetPlayRaft(p) ~= bus.raft then
+		return
+	end
 	if hitSet[p] or p:GetAttribute("Dodging") == true or GearService.IsSafe(p) then
 		return
 	end
@@ -592,6 +642,9 @@ local function win(bus: Bus)
 	say(bus, "Beaten")
 	local at = bus.body.Position + Vector3.new(0, 4, 0)
 	local ex = ReplicatedStorage:FindFirstChild("Remotes") and ReplicatedStorage.Remotes:FindFirstChild("Explore")
+	for _, p in crew(bus) do
+		GearService.GrantPostBossShield(p)
+	end
 	for _, p in fighters(bus) do
 		for item, n in C.Reward do
 			InventoryService.Add(p, item, n)
@@ -873,6 +926,7 @@ local function mainLoop(bus: Bus)
 		elseif bus.state == "Fight" then
 			if now >= nextCheck then
 				nextCheck = now + 0.5
+				syncFighters(bus)
 				if #fighters(bus) > 0 then
 					bus.lastNear = now
 				elseif now - bus.lastNear > C.LeaveGrace then
@@ -1089,6 +1143,8 @@ local function build(raft: Model): Bus?
 	local half: Vector2 = C.LotHalf
 	local lair = Instance.new("Model")
 	lair.Name = raft.Name
+	lair:SetAttribute("RaftName", raft.Name)
+	lair:SetAttribute("BossFightRaft", raft.Name)
 	local pool = buildLot(lair, lot, half, top)
 	local homeL: Vector3 = C.HomeOffset
 	local home = lot * CFrame.new(homeL.X, 0, homeL.Z) * CFrame.Angles(0, math.rad(C.HomeYaw), 0)
@@ -1109,6 +1165,7 @@ local function build(raft: Model): Bus?
 	model:SetAttribute("BossName", "Big Yellow")
 	model:SetAttribute("Difficulty", C.Difficulty)
 	model:SetAttribute("RaftName", raft.Name)
+	model:SetAttribute("BossFightRaft", raft.Name)
 	model.Parent = lair
 	lair.Parent = folder
 	CollectionService:AddTag(model, "BossBar")
@@ -1159,6 +1216,7 @@ local function drop(raft: Model)
 	local bus = buses[raft]
 	if bus then
 		bus.token += 1
+		clearFighters(bus)
 		bus.state = "Gone"
 		MutantService.Clear(bus.group)
 		if bus.beatConn then
@@ -1239,6 +1297,9 @@ function BigYellowService.Start()
 	Players.PlayerRemoving:Connect(function(p)
 		lastHit[p] = nil
 		heardKev[p] = nil
+		for _, set in activeFighters do
+			set[p] = nil
+		end
 	end)
 	-- Studio test hook: ServerStorage.BigYellowDebug:Invoke(player, what): "tp" puts the player on the lot by the
 	-- bus, "fight" starts the fight now (any time of day), "win" beats it. Everything the client needs is in the

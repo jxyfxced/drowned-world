@@ -347,6 +347,11 @@ local function track(m: Instance)
 	local scaleAttr = m:GetAttribute("BossScale")
 	local scale = if typeof(scaleAttr) == "number" and scaleAttr > 0 then scaleAttr else UpdateBosses.BOSS_SCALE
 	local model, rest = standIn(id, scale)
+	local raftName = m:GetAttribute("RaftName")
+	if typeof(raftName) == "string" then
+		model:SetAttribute("RaftName", raftName)
+		model:SetAttribute("BossFightRaft", raftName)
+	end
 	local anchor = piece(model, "SkinAnchor", V(1, 1, 1), CFrame.new(), C3(255, 255, 255))
 	anchor.Transparency = 1
 	local glow = piece(model, "WeakGlow", V(1, 1, 1), CFrame.new(), C3(255, 190, 120), Enum.Material.Neon, Enum.PartType.Ball)

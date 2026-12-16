@@ -104,6 +104,11 @@ local looks: { [Model]: Look } = {}
 local function build(m: Model): Look
 	local holder = Instance.new("Model")
 	holder.Name = "BigYellowLook"
+	local raftName = m:GetAttribute("RaftName")
+	if typeof(raftName) == "string" then
+		holder:SetAttribute("RaftName", raftName)
+		holder:SetAttribute("BossFightRaft", raftName)
+	end
 	local anchor = plain(holder, "Anchor", Vector3.new(1, 1, 1), LIGHT, Enum.Material.SmoothPlastic)
 	anchor.Transparency = 1
 	-- the block bus (until the Blender model loads)
