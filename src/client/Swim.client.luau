@@ -482,9 +482,9 @@ RunService.Heartbeat:Connect(function()
 		trail.Rate = if isDeep then S.BubbleRate else 0 -- a few bubbles from you while under
 	end
 	if not inWater or not hum or not root then
-		for _, t in { tracks.Stroke, tracks.Tread } do
+		for _, t in { tracks.Stroke, tracks.Tread, tracks.Kick, tracks.Jab } do
 			if t and t.IsPlaying then
-				t:Stop(0.3)
+				t:Stop(0.2)
 			end
 		end
 		return

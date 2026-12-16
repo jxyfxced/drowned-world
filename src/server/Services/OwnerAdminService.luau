@@ -222,7 +222,7 @@ local function perform(player: Player, action: any, value: any): (boolean, strin
 	elseif action == "SpawnGator" then
 		return spawnGator(player)
 	elseif action == "SpawnBoat" and typeof(value) == "string" then
-		if value == "Dinghy" or value == "JetSki" or value == "Airboat" or value == "MilitaryTank" then
+		if value == "Dinghy" or value == "JetSki" or value == "Airboat" or value == "SalvageSub" then
 			return spawnVehicle(player, value)
 		end
 	elseif action == "Give" and typeof(value) == "string" then

@@ -1123,7 +1123,7 @@ local Config = {
 		DeckPump = "Defenses", FlareLauncher = "Defenses",
 		-- Vehicles & Shelter
 		VehicleSlipway = "VehiclesShelter", RadarTower = "VehiclesShelter", MarinaGenerator = "VehiclesShelter", BoathouseCabin = "VehiclesShelter",
-		Dinghy = "Boats", JetSki = "Boats", Airboat = "Boats", MilitaryTank = "Boats",
+		Dinghy = "Boats", JetSki = "Boats", Airboat = "Boats", SalvageSub = "Boats",
 	} :: { [string]: string },
 	CRAFT_TABS = {
 		{ Name = "Deck & Hull", Icon = "🪵", Kinds = { "Deck", "Tools", "Gear", "Light", "Materials", "Decor" } },
@@ -1182,7 +1182,7 @@ local Config = {
 		{ Name = "Dinghy", Tier = 2, Amount = 1, Cost = { Plank = 8, Plastic = 4, Scrap = 3 } }, -- a boat to drive (BoatService)
 		{ Name = "JetSki", Tier = 3, Amount = 1, Cost = { Plastic = 8, Scrap = 6, Rope = 1 } }, -- fast, 2 seats
 		{ Name = "Airboat", Tier = 4, Amount = 1, Cost = { Plank = 10, Scrap = 8, Plastic = 4, Rope = 2 } }, -- big fan, 4 seats
-		{ Name = "MilitaryTank", Tier = 2, RaftLevel = 8, Amount = 1, Cost = { Scrap = 18, Plastic = 12, Plank = 8, Rope = 4 } }, -- heavy amphibious vehicle
+		{ Name = "SalvageSub", Tier = 2, RaftLevel = 8, Amount = 1, Cost = { Scrap = 60, Rope = 20, Plank = 30, Plastic = 25 } }, -- late-game Florida deepwell salvage submarine
 		-- Modular Sunny Bay Salvage Barge Stations (Raft Level 1-10)
 		{ Name = "MarinaHelm", Tier = 0, RaftLevel = 1, Amount = 1, Cost = { Plank = 5, Scrap = 3 } },
 		{ Name = "ScrapCompactor", Tier = 0, RaftLevel = 1, Amount = 1, Cost = { Scrap = 4, Plank = 3 } },
@@ -1240,14 +1240,14 @@ local Config = {
 		Dinghy = "🚤 A boat to go exploring",
 		JetSki = "🛥️ Fast boat for two",
 		Airboat = "🌀 Big boat for four",
-		MilitaryTank = "🪖 Heavy amphibious tank (Lvl 8)",
+		SalvageSub = "🤿 Deepwell salvage sub (Lvl 8 · Dive + Sonar)",
 		MarinaHelm = "⚓ Steer bridge & boost speed",
 		ScrapCompactor = "⚙️ Shred junk into Scrap & Wood",
 		BlueprintBoard = "📋 View & upgrade Raft Level (1–10)",
 		GalleyTripod = "🍲 Cook fish & rations for stamina",
 		CargoContainer = "📦 Shared crew cargo storage",
 		CrewBunk = "🛏️ Rest, heal & set respawn",
-		VehicleSlipway = "🏗️ Craft, launch & recall boats/tank",
+		VehicleSlipway = "🏗️ Craft, launch & recall boats/sub",
 		RadarTower = "📡 Spin radar & reveal Sunny Bay",
 		MarinaGenerator = "⚡ Powers Safe-Zone Ring & turrets",
 		BoathouseCabin = "🏠 Storm shelter + ladder to 2nd deck",
@@ -1264,19 +1264,22 @@ local Config = {
 		Dinghy = { Title = "Dinghy", Icon = "🚤", Speed = 34, Accel = 14, Turn = 1.7, Grip = 3.5, Seats = 2, Size = Vector3.new(4.4, 1.2, 9), Boost = false },
 		JetSki = { Title = "Jet Ski", Icon = "🛥️", Speed = 52, Accel = 26, Turn = 2.6, Grip = 2.2, Seats = 2, Size = Vector3.new(2.8, 1.2, 7), Boost = true },
 		Airboat = { Title = "Airboat", Icon = "🌀", Speed = 46, Accel = 17, Turn = 2.1, Grip = 1.3, Seats = 4, Size = Vector3.new(6.5, 1.2, 12), Boost = true },
-		MilitaryTank = { Title = "Amphibious Tank", Icon = "🪖", Speed = 38, Accel = 13, Turn = 1.35, Grip = 2.1, Seats = 4, Size = Vector3.new(12, 4.5, 16), Boost = true, Amphibious = true },
+		SalvageSub = { Title = "Deepwell Salvage Sub", Icon = "🤿", Speed = 34, Accel = 12, Turn = 1.45, Grip = 2.4, Seats = 4, Size = Vector3.new(6.8, 5.2, 16), Boost = true, Submersible = true },
 	},
-	-- Amphibious Military Tank (Milestone 3: military_tank.fbx auto-bind + procedural PBR fallback, 4 seats, turret cannon).
-	MILITARY_TANK = {
-		WaterlineOffset = 0.75, -- buoyancy ride height above SEA_Y on open water
-		GroundOffset = 1.65, -- tread ride height above beach/land terrain
-		MaxClimb = 14, -- max studs above SEA_Y the treads can climb onto shallow/land beaches
-		TurretYawRate = 3.2, -- rad/s smooth turret rotation
-		FireCooldown = 1.8, -- seconds between cannon shots
-		CannonDamage = 95, -- damage to enemies & bosses in blast radius
-		BlastRadius = 18, -- studs splash radius
-		MaxRange = 240, -- studs cannon range
-		FbxYawDeg = 0, -- optional yaw offset for imported ReplicatedStorage.Assets.MilitaryTank
+	-- Florida Deepwell Salvage Submarine (late-game submersible: ReplicatedStorage.Assets.SalvageSub auto-bind + procedural fallback, 4 seats, floodlights, sonar pulse).
+	SALVAGE_SUB = {
+		Submersible = true,
+		WaterlineOffset = -0.35, -- sits low in the water at surface (conning tower above waves)
+		MinDepth = -28, -- studs below sea surface
+		DiveSpeed = 12, -- studs/s diving & surfacing
+		TopSpeed = 34, -- matches BOATS.SalvageSub.Speed
+		Seats = 4,
+		SonarCooldown = 4.0, -- seconds between defensive sonar pulses
+		SonarRadius = 65, -- studs shockwave radius
+		SonarDamage = 45, -- sonar shockwave damage to nearby hostile sea creatures/enemies
+		SonarKnockback = 42, -- horizontal push on hit enemies
+		FloorClearance = 4.0, -- minimum clearance above seafloor
+		FbxYawDeg = 0, -- optional yaw offset for imported ReplicatedStorage.Assets.SalvageSub
 	},
 	-- Boost (brother A 2026-12-11: "some faster if boat has boost never long boosts", "Add boost to some boats"): boats with
 	-- Boost = true in BOATS get a short burst (PC Shift, controller X / square, phone the round 🔥 button). The server
@@ -1310,6 +1313,7 @@ local Config = {
 	BOAT_PROPS = {
 		Dinghy = { At = Vector3.new(0, -0.3, 4.35), Radius = 0.6, Blades = 3, Pitch = 0.45, Spin = 40, Blade = Color3.fromRGB(205, 210, 216), Hub = Color3.fromRGB(220, 60, 50) },
 		Airboat = { At = Vector3.new(0, 3.8, 4.5), Radius = 2.5, Blades = 2, Pitch = 0.3, Spin = 26, Blade = Color3.fromRGB(245, 242, 232), Hub = Color3.fromRGB(40, 44, 52) },
+		SalvageSub = { At = Vector3.new(0, -0.1, 8.2), Radius = 1.35, Blades = 4, Pitch = 0.42, Spin = 34, Blade = Color3.fromRGB(235, 195, 55), Hub = Color3.fromRGB(48, 56, 66) },
 	} :: { [string]: { At: Vector3, Radius: number, Blades: number, Pitch: number, Spin: number, Blade: Color3, Hub: Color3 } },
 	BOAT_PROP_VIEW_DISTANCE = 220, -- studs: props further than this from the camera don't spin (phones)
 	-- Boat feel (BoatSim, rework 2026-12-11, brother A: "everything is slop rn"): how input eases in, brakes, turns and
@@ -1339,7 +1343,7 @@ local Config = {
 	-- The driver holds the handlebars and sways with the waves (Studio AI generate_animation, 3 s loop: "a person sits on
 	-- a low seat with knees bent forward, holds a boat steering handlebar in front of the chest with both hands...")
 	BOAT_DRIVE_ANIM = "rbxassetid://89696119956746",
-	BOAT_ORDER = { "Dinghy", "JetSki", "Airboat", "MilitaryTank" }, -- worst to best: a player who picked none has their best one out (BoatService)
+	BOAT_ORDER = { "Dinghy", "JetSki", "Airboat", "SalvageSub" }, -- worst to best: a player who picked none has their best one out (BoatService)
 	BOAT_RETURN_SECONDS = 90, -- left empty this long further than BOAT_RETURN.FarStuds from the raft: it comes home
 	-- Boats come home (brother A 2026-12-12 "boats spawn back at raft if you are at raft and it isn't or too far away
 	-- for too long, unless another crew member gets on it"; BoatService). Never while anyone sits in it. Home = fade out,
@@ -1361,7 +1365,7 @@ local Config = {
 	-- siren, flashing lights and a 🚨 over the boat for everyone within SeeStuds; the boat's crew get a 🚨 and an arrow
 	-- on screen wherever they are. It rings AlarmSeconds, and stays on while the thief is aboard.
 	BOAT_THEFT = {
-		Hold = { Dinghy = 1.5, JetSki = 2.5, Airboat = 3.5 } :: { [string]: number },
+		Hold = { Dinghy = 1.5, JetSki = 2.5, Airboat = 3.5, SalvageSub = 4.5 } :: { [string]: number },
 		PromptStuds = 10,
 		WarnMemory = 60,
 		TryCooldown = 1,
@@ -1379,7 +1383,7 @@ local Config = {
 		ThiefKeeps = true,
 		AwayStuds = 150,
 		KeepSeconds = 60,
-		RecoverPayout = { Dinghy = 60, JetSki = 120, Airboat = 160 } :: { [string]: number },
+		RecoverPayout = { Dinghy = 60, JetSki = 120, Airboat = 160, SalvageSub = 320 } :: { [string]: number },
 	},
 	BOAT_BOUNCE = 0.35, -- hitting land or a wall throws you back this much of your speed
 	-- Crash (brother A 2026-12-10: "when going too fast and crash with no brakes you fly off and take a bit damage,

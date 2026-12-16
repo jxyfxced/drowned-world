@@ -74,10 +74,12 @@ export type State = {
 	steer: number,
 	bumpAt: number,
 	roll: number,
+	depth: number,
+	diveRate: number,
 }
 
 function BoatSim.New(pos: Vector3, yaw: number): State
-	return { pos = pos, yaw = yaw, vel = Vector3.zero, yawRate = 0, thr = 0, steer = 0, bumpAt = 0, roll = 0 }
+	return { pos = pos, yaw = yaw, vel = Vector3.zero, yawRate = 0, thr = 0, steer = 0, bumpAt = 0, roll = 0, depth = 0, diveRate = 0 }
 end
 
 local function look(yaw: number): (Vector3, Vector3)
@@ -88,7 +90,7 @@ BoatSim.Look = look
 
 export type Free = (Vector3, Vector3, number) -> Vector3?
 
-function BoatSim.Step(s: State, info: any, throttleIn: number, steerIn: number, dt: number, free: Free, boost: number?): (number, number, number, number)
+function BoatSim.Step(s: State, info: any, throttleIn: number, steerIn: number, dt: number, free: Free, boost: number?, diveIn: number?): (number, number, number, number)
 	local H = Config.BOAT_HANDLING
 	dt = math.min(dt, 0.1)
 	-- boost (Config.BOAT_BOOST): full throttle, a higher top speed and a hard pull for the short burst
@@ -165,6 +167,23 @@ function BoatSim.Step(s: State, info: any, throttleIn: number, steerIn: number, 
 	-- the lean follows the turn and the slide, smoothly
 	local wantRoll = s.yawRate * speedFrac * H.LeanTurn + side / info.Speed * H.LeanSlide
 	s.roll += (wantRoll - s.roll) * math.min(1, dt * 4)
+	-- submersible diving & surfacing (SalvageSub)
+	if info.Submersible then
+		local S = Config.SALVAGE_SUB
+		local diveAxis = if typeof(diveIn) == "number" and diveIn == diveIn then math.clamp(diveIn, -1, 1) else 0
+		local wantVy = diveAxis * S.DiveSpeed
+		s.diveRate += (wantVy - s.diveRate) * math.min(1, dt * 6)
+		if math.abs(s.diveRate) < 0.05 and diveAxis == 0 then
+			s.diveRate = 0
+		end
+		s.depth = math.clamp(s.depth + s.diveRate * dt, S.MinDepth, 0)
+		if (s.depth <= S.MinDepth and s.diveRate < 0) or (s.depth >= 0 and s.diveRate > 0) then
+			s.diveRate = 0
+		end
+	else
+		s.depth = 0
+		s.diveRate = 0
+	end
 	return speedFrac, fwd, side, impact
 end
 
@@ -240,45 +259,46 @@ function BoatSim.Blocked(model: Instance, from: Vector3, dir: Vector3, dist: num
 	return nil
 end
 
--- For amphibious vehicles (MilitaryTank): find the rideable surface height at `at` (water or beach/land <= seaY + maxClimb).
--- Returns (surfaceY, onLand). If terrain/ground is too steep/high (> seaY + maxClimb), returns (nil, true) = blocked.
-function BoatSim.SurfaceY(at: Vector3, seaY: number, maxClimb: number): (number?, boolean)
-	downParams.FilterDescendantsInstances = skipList()
+-- For submersibles (SalvageSub): find the seafloor / solid floor height below `seaY` at `at` (ignores water).
+local floorParams = RaycastParams.new()
+floorParams.FilterType = Enum.RaycastFilterType.Exclude
+floorParams.IgnoreWater = true
+
+function BoatSim.SeafloorY(at: Vector3, seaY: number, minDepth: number): number
+	floorParams.FilterDescendantsInstances = skipList()
+	local maxDrop = math.abs(minDepth) + 28
 	for _ = 1, 6 do
-		local hit = workspace:Raycast(Vector3.new(at.X, seaY + maxClimb + 8, at.Z), Vector3.new(0, -(maxClimb + 24), 0), downParams)
+		local hit = workspace:Raycast(Vector3.new(at.X, seaY + 2, at.Z), Vector3.new(0, -maxDrop, 0), floorParams)
 		if not hit then
-			return seaY, false
-		elseif hit.Instance == workspace.Terrain then
-			if hit.Material == Enum.Material.Water then
-				return seaY, false
+			return seaY + minDepth - 20
+		elseif hit.Instance == workspace.Terrain or hit.Instance.CanCollide then
+			if hit.Position.Y <= seaY + 0.5 then
+				return hit.Position.Y
 			end
-			if hit.Position.Y <= seaY + maxClimb then
-				return math.max(seaY, hit.Position.Y), hit.Position.Y > seaY - 0.35
-			end
-			return nil, true
-		elseif hit.Instance.CanCollide then
-			if bottomY(hit.Instance :: BasePart) >= seaY + Config.BOAT_HANDLING.Headroom then
-				downParams:AddToFilter(hit.Instance) -- overhead bridge/causeway
-			elseif hit.Position.Y <= seaY + maxClimb then
-				return math.max(seaY, hit.Position.Y), hit.Position.Y > seaY - 0.35
-			else
-				return nil, true
-			end
+			floorParams:AddToFilter(hit.Instance)
 		else
-			downParams:AddToFilter(hit.Instance)
+			floorParams:AddToFilter(hit.Instance)
 		end
 	end
-	return seaY, false
+	return seaY + minDepth - 20
+end
+
+-- Clamp a submersible's depth offset strictly between MinDepth (above seafloor) and 0 (sea surface).
+function BoatSim.ClampDepth(at: Vector3, depth: number, seaY: number): number
+	if typeof(depth) ~= "number" or depth ~= depth or math.abs(depth) > 1e5 then
+		return 0
+	end
+	local S = Config.SALVAGE_SUB
+	local floorY = BoatSim.SeafloorY(at, seaY, S.MinDepth)
+	local minAllowed = math.clamp(floorY + (S.FloorClearance or 4) - (seaY + S.WaterlineOffset), S.MinDepth, 0)
+	return math.clamp(depth, math.max(S.MinDepth, minAllowed), 0)
 end
 
 -- The free() Step wants: nothing in the way and open water just past the nose (the shore's normal is "back").
 -- city: optional, the server's boats only: the levee and pillar boxes (CityObstacles) the server has no parts for.
--- amphibious: true for MilitaryTank (floats on open water AND drives smoothly onto shallow/land beaches).
-function BoatSim.Free(model: Instance, seaY: number, city: (() -> { any }?)?, amphibious: boolean?): Free
-	local maxClimb = (Config.MILITARY_TANK and Config.MILITARY_TANK.MaxClimb) or 14
+function BoatSim.Free(model: Instance, seaY: number, city: (() -> { any }?)?): Free
 	return function(nose: Vector3, dir: Vector3, dist: number): Vector3?
-		local checkFrom = if amphibious then nose + Vector3.new(0, 1.4, 0) else nose
-		local wall = BoatSim.Blocked(model, checkFrom, dir, dist)
+		local wall = BoatSim.Blocked(model, nose, dir, dist)
 		if wall then
 			return wall
 		end
@@ -290,13 +310,6 @@ function BoatSim.Free(model: Instance, seaY: number, city: (() -> { any }?)?, am
 			end
 		end
 		local tip = nose + dir * (dist - 1.2)
-		if amphibious then
-			local sy = BoatSim.SurfaceY(tip, seaY, maxClimb)
-			if sy == nil then
-				return -dir -- cliff or structure taller than MaxClimb
-			end
-			return nil
-		end
 		if not BoatSim.OpenWater(tip, seaY) then
 			-- a low shore: guess its slant from which side still has water, so a glancing touch only slides along
 			local side = Vector3.new(-dir.Z, 0, dir.X)
@@ -321,15 +334,15 @@ function BoatSim.Pose(s: State, info: any, now: number, seaY: number): CFrame
 	local fwd = s.vel:Dot(fwdDir)
 	local speedFrac = math.clamp(math.abs(fwd) / info.Speed, 0, 1)
 	local px, pz = s.pos.X, s.pos.Z
-	if info.Amphibious then
-		local T = Config.MILITARY_TANK
-		local sy, onLand = BoatSim.SurfaceY(s.pos, seaY - 0.35, T.MaxClimb)
-		local baseY = if onLand and sy then (sy + T.GroundOffset) else (seaY + T.WaterlineOffset)
-		local bobScale = if onLand then 0 else 0.55
-		local swell = (math.sin(now * 1.4 + px * 0.03) * 0.14 + math.sin(now * 0.8 + pz * 0.04) * 0.07) * bobScale
-		local pitch = (math.sin(now * 1.0 + pz * 0.03) * 0.018 * bobScale)
-			+ (if not onLand then speedFrac * 0.03 * (if fwd >= 0 then 1 else -1) else 0)
-		local roll = (math.sin(now * 1.1 + px * 0.03) * 0.02 * bobScale) + s.roll * (if onLand then 0.2 else 0.5)
+	if info.Submersible then
+		local S = Config.SALVAGE_SUB
+		local depth = math.clamp(s.depth or 0, S.MinDepth, 0)
+		local surfaceFactor = math.clamp(1 + depth / 4, 0, 1)
+		local baseY = seaY + S.WaterlineOffset + depth
+		local swell = (math.sin(now * 1.4 + px * 0.03) * 0.14 + math.sin(now * 0.8 + pz * 0.04) * 0.07) * surfaceFactor
+		local divePitch = math.clamp((s.diveRate or 0) / math.max(S.DiveSpeed, 1), -1, 1) * 0.22
+		local pitch = divePitch + math.sin(now * 1.0 + pz * 0.03) * 0.02 * surfaceFactor
+		local roll = math.sin(now * 1.1 + px * 0.03) * 0.025 * surfaceFactor + s.roll * 0.55
 		return CFrame.new(px, baseY + swell, pz) * CFrame.Angles(0, s.yaw, 0) * CFrame.Angles(pitch, 0, roll)
 	end
 	-- slow swell, plus quick small slaps on the chop when going fast (planing)

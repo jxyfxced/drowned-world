@@ -1413,9 +1413,6 @@ codesModal.ZIndex = 25
 codesModal.Parent = gui
 local function setCodesOpen(on: boolean)
 	codesModal.Visible = on
-	if not picker.Visible then
-		player:SetAttribute("PanelOpen", on)
-	end
 end
 UiTheme.Skin(gui, codesModal, "Codes", "🎟️", function()
 	setCodesOpen(false)
@@ -1487,9 +1484,6 @@ corkModal.ZIndex = 24
 corkModal.Parent = gui
 local function setCorkOpen(on: boolean)
 	corkModal.Visible = on
-	if not picker.Visible and not codesModal.Visible then
-		player:SetAttribute("PanelOpen", on)
-	end
 end
 UiTheme.Skin(gui, corkModal, "Case File", "📌", function()
 	setCorkOpen(false)
@@ -1669,6 +1663,7 @@ local function refresh()
 	wasInLobby = inLobby
 	if not inLobby then
 		setGameHud(not dockNow()) -- before the server's InLobby arrives: still hidden
+		closePicker()
 		card.Visible = false
 		corkModal.Visible = false
 		codesModal.Visible = false

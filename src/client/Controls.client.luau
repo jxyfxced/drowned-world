@@ -13,12 +13,13 @@ local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 
 local player = Players.LocalPlayer
 
-local W, H = 660, 520
-local ROW_H, CHIP_W = 44, 118
+local W, H = 600, 470
+local ROW_H, CHIP_W = 40, 112
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "Controls"
 gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.DisplayOrder = 12 -- over the lobby words (Controls open from Settings, also on the Dock)
 gui.Enabled = false
 gui.Parent = player:WaitForChild("PlayerGui")

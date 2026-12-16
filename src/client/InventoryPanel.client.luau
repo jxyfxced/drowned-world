@@ -28,6 +28,7 @@ local GRID_W = COLS * CELL + (COLS - 1) * GAP
 local gui = Instance.new("ScreenGui")
 gui.Name = "InventoryPanel"
 gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Enabled = false
 gui.DisplayOrder = 4
 gui.Parent = player:WaitForChild("PlayerGui")
@@ -91,6 +92,7 @@ end
 local toastGui = Instance.new("ScreenGui")
 toastGui.Name = "BagToast"
 toastGui.ResetOnSpawn = false
+toastGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 toastGui.DisplayOrder = 5
 toastGui.Parent = player:WaitForChild("PlayerGui")
 local toast = Instance.new("TextLabel")

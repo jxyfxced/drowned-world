@@ -96,10 +96,7 @@ local function closeAll()
 	for _, f in modals do
 		f.Visible = false
 	end
-	if activeModal ~= nil then
-		activeModal = nil
-		player:SetAttribute("PanelOpen", false)
-	end
+	activeModal = nil
 end
 
 local function openModal(name: string)
@@ -111,7 +108,6 @@ local function openModal(name: string)
 		f.Visible = k == name
 	end
 	activeModal = name
-	player:SetAttribute("PanelOpen", true)
 end
 
 -- Crew-matched chunky coastal wood-plank modal: glossy gold top pill + ocean-blue banner + coral-red circular X

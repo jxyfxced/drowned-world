@@ -211,6 +211,16 @@ RunService.Heartbeat:Connect(function(dt: number)
 		lockSwim(nil)
 		return
 	end
+	-- Air-tight SalvageSub cabin: pause swimming/diving & prevent oxygen-drain swim cues while seated inside
+	if player:GetAttribute("InSubmarine") == true then
+		lv.Enabled = false
+		setSwimming(false)
+		HudBus.SetState("SwimDeep", nil)
+		updateHint()
+		wasIn = false
+		lockSwim(nil)
+		return
+	end
 	local depth = SURFACE - root.Position.Y
 	-- in the water by height against the real water top here (Roblox flips between Swimming and Freefall at the
 	-- water line once we hold the body there, so its state alone can't say)

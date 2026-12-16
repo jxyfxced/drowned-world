@@ -12,6 +12,7 @@
 -- Test on PC: set Player attribute ForceMobileHud = true on the client.
 -- TODO(brother): real icons for the buttons (docs/art-needed.md); try it on a real phone.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -35,7 +36,8 @@ local GOLD = Color3.fromRGB(255, 210, 90)
 local gui = Instance.new("ScreenGui")
 gui.Name = "MobileHud"
 gui.ResetOnSpawn = false
-gui.DisplayOrder = 3
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.DisplayOrder = 3 -- above Toolbar (2), strictly below modals/panels (>= 4)
 gui.IgnoreGuiInset = true -- screen pixels, like the fallback jump spot below; matched to the TouchGui when it exists
 gui.Enabled = false
 gui.Parent = playerGui
@@ -168,8 +170,25 @@ arc.BackgroundTransparency = 1
 arc.Parent = gui
 
 local buttons: { [string]: TextButton } = {}
+local sizeConstraints: { [string]: UISizeConstraint } = {}
 local held: { [InputObject]: string } = {} -- input → action name, to release a hold even if the finger slides off
 local infoByName: { [string]: Action } = {}
+
+local function releaseHeld()
+	for input, action in held do
+		held[input] = nil
+		HudBus.Action(action, false)
+	end
+end
+
+local function viewportScale(view: Vector2): number
+	if view.X <= 560 then
+		return 0.72
+	elseif view.X <= 700 or view.Y <= 430 then
+		return 0.82
+	end
+	return 1
+end
 
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local function makeButton(info: Action): TextButton
@@ -186,6 +205,11 @@ local function makeButton(info: Action): TextButton
 	button.Text = info.Text
 	button.Visible = false
 	button.Parent = arc
+	local constraint = Instance.new("UISizeConstraint")
+	constraint.MinSize = Vector2.new(38, 38)
+	constraint.MaxSize = Vector2.new(size, size)
+	constraint.Parent = button
+	sizeConstraints[info.Name] = constraint
 	-- Chunky glossy round buttons (UiTheme), like the hits' phone buttons.
 	UiTheme.Chunky(button, "info")
 	corner(button, UDim.new(0.5, 0))
@@ -288,6 +312,18 @@ end
 local ARC_FROM, ARC_TO = 170, 290
 local SMALL_FROM, SMALL_TO = 235, 285 -- Run / Gull: above the jump button, clear of the big main button
 
+local function setBtnSize(name: string, px: number)
+	local b = buttons[name]
+	if b then
+		b.Size = UDim2.fromOffset(px, px)
+	end
+	local c = sizeConstraints[name]
+	if c then
+		c.MinSize = Vector2.new(math.min(38, px), math.min(38, px))
+		c.MaxSize = Vector2.new(px, px)
+	end
+end
+
 local function layout()
 	local building = HudBus.GetState("Building") == true
 	local shown: { TextButton } = {}
@@ -295,8 +331,46 @@ local function layout()
 	for _, b in buttons do
 		b.Visible = false
 	end
+	local view = camera.ViewportSize
+	local scale = viewportScale(view)
 	local centre, jumpSize = jumpButton()
-	local size = Config.MOBILE_HUD_BUTTON_SIZE
+	local size = math.clamp(math.round(Config.MOBILE_HUD_BUTTON_SIZE * scale), 44, Config.MOBILE_HUD_BUTTON_SIZE)
+	local gap = math.clamp(math.round(Config.MOBILE_HUD_ARC_GAP * scale), 10, Config.MOBILE_HUD_ARC_GAP)
+	local big = math.clamp(math.round(size * MAIN_SCALE), 58, 92)
+	local smallTextSize = math.max(12, math.round(15 * scale))
+
+	-- Safe-area bounds so buttons never overlap the minimap, bottom hotbar, left thumbstick, center screen, or jump button.
+	local insetTop = if gui.IgnoreGuiInset then GuiService:GetGuiInset().Y else 0
+	local minimapPx = if (Config :: any).MinimapPx then (Config :: any).MinimapPx(view.Y) :: number else 120
+	local topSafeY = math.max(insetTop + 12, (Config.MINIMAP.Top or -40) + minimapPx + 24)
+	local bottomSafeY = view.Y - 10
+	local leftSafeX = math.max(view.X * 0.44, 180)
+	local rightSafeX = view.X - 10
+	local hotbarHalfW = math.min(view.X * 0.34, 240)
+	local hotbarRightX = view.X * 0.5 + hotbarHalfW
+	local hotbarTopY = view.Y - math.round(80 * scale)
+
+	local function clampPos(p: Vector2, btnPx: number): Vector2
+		local half = btnPx / 2
+		local x = math.clamp(p.X, leftSafeX + half, rightSafeX - half)
+		local y = math.clamp(p.Y, topSafeY + half, bottomSafeY - half)
+		-- Keep clear of the bottom-centre hotbar.
+		if x - half < hotbarRightX and y + half > hotbarTopY then
+			y = math.max(topSafeY + half, hotbarTopY - half - 6)
+		end
+		-- Keep clear of Roblox's right-side jump button.
+		local delta = Vector2.new(x, y) - centre
+		local minDist = jumpSize / 2 + half + 6
+		local dist = delta.Magnitude
+		if dist < minDist then
+			local dir = if dist > 0.01 then delta.Unit else Vector2.new(-1, 0)
+			local pushed = centre + dir * minDist
+			x = math.clamp(pushed.X, leftSafeX + half, rightSafeX - half)
+			y = math.clamp(pushed.Y, topSafeY + half, bottomSafeY - half)
+		end
+		return Vector2.new(math.round(x), math.round(y))
+	end
+
 	local main = buttons.Main
 	main.Visible = false
 	local driving = not building and HudBus.GetState("BoatBoost") == true -- at the wheel of a boat with a boost
@@ -307,14 +381,13 @@ local function layout()
 			if driving then
 				-- big and round, straight left of the jump button (where the main button sits on foot)
 				local boost = buttons.Boost
-				local big = math.round(size * MAIN_SCALE)
-				boost.Size = UDim2.fromOffset(big, big)
-				boost.TextSize = 34
+				setBtnSize("Boost", big)
+				boost.TextSize = math.round(34 * scale)
 				local k = UiTheme.KINDS.main
 				UiTheme.Gloss(boost, k[1], k[2])
 				UiTheme.Outline(boost, k[3], 4)
-				local p = centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP + big / 2, 0)
-				boost.Position = UDim2.fromOffset(math.round(p.X), math.round(p.Y))
+				local p = clampPos(centre - Vector2.new(jumpSize / 2 + gap + big / 2, 0), big)
+				boost.Position = UDim2.fromOffset(p.X, p.Y)
 				boost.Visible = true
 			end
 			ok = false -- placed by hand, not on the arc
@@ -322,17 +395,16 @@ local function layout()
 			local action = if driving then nil else mainAction()
 			if action then
 				-- Big, straight left of the jump button: the one button a thumb finds without looking.
-				local big = math.round(size * MAIN_SCALE)
-				main.Size = UDim2.fromOffset(big, big)
-				main.TextSize = 22
+				setBtnSize("Main", big)
+				main.TextSize = math.round(22 * scale)
 				main.Text = if action == "Fish" then FISH_TEXT[HudBus.GetState("FishState") or "Idle"] or FISH_TEXT.Idle
 					else MAIN_TEXT[action]
 				main.TextColor3 = if HudBus.GetState("FishState") == "Bite" then GOLD else LIGHT
 				local k = UiTheme.KINDS[if action == "Hit" or action == "Shoot" or action == "Drop" then "close" elseif action == "Fish" then "info" else "go"]
 				UiTheme.Gloss(main, k[1], k[2])
 				UiTheme.Outline(main, k[3], 4)
-				local p = centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP + big / 2, 0)
-				main.Position = UDim2.fromOffset(math.round(p.X), math.round(p.Y))
+				local p = clampPos(centre - Vector2.new(jumpSize / 2 + gap + big / 2, 0), big)
+				main.Position = UDim2.fromOffset(p.X, p.Y)
 				main.Visible = true
 			end
 			ok = false -- placed by hand, not on the arc
@@ -344,38 +416,37 @@ local function layout()
 			ok = not driving and not seated and HudBus.GetState("Swimming") == true and HudBus.GetState("SwimDeep") ~= true
 			if ok and not main.Visible then
 				local dive = buttons.Dive
-				local big = math.round(size * MAIN_SCALE)
-				dive.Size = UDim2.fromOffset(big, big)
-				dive.TextSize = 34
+				setBtnSize("Dive", big)
+				dive.TextSize = math.round(34 * scale)
 				local k = UiTheme.KINDS.info
 				UiTheme.Gloss(dive, k[1], k[2])
 				UiTheme.Outline(dive, k[3], 4)
-				local p = centre - Vector2.new(jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP + big / 2, 0)
-				dive.Position = UDim2.fromOffset(math.round(p.X), math.round(p.Y))
+				local p = clampPos(centre - Vector2.new(jumpSize / 2 + gap + big / 2, 0), big)
+				dive.Position = UDim2.fromOffset(p.X, p.Y)
 				dive.Visible = true
 				ok = false -- placed by hand, not on the arc
 			elseif ok then
-				buttons.Dive.Size = UDim2.fromOffset(size, size)
-				buttons.Dive.TextSize = 24
+				setBtnSize("Dive", size)
+				buttons.Dive.TextSize = math.round(24 * scale)
 				UiTheme.Outline(buttons.Dive, UiTheme.KINDS.info[3], 3) -- back to the small buttons' outline
 			end
 		elseif info.Name == "Kick" then
 			ok = not driving and not seated and HudBus.GetState("SwimDeep") == true
 			if ok then
-				buttons.Kick.TextSize = 26
+				buttons.Kick.TextSize = math.round(26 * scale)
 			end
 		elseif info.Name == "SwimUp" or info.Name == "SwimDown" then
 			if not driving and not seated and HudBus.GetState("SwimDeep") == true then
 				-- a column left of where the big button sits (shown or not), Down level with the jump button. One small
 				-- button's room is kept free between them: the fight Dodge button (a/fight-feel) sits right left of the big one.
 				local b = buttons[info.Name]
-				local small = math.round(size * 0.8)
-				local big = math.round(size * MAIN_SCALE)
-				local x = centre.X - (jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP * 3 + big + size) - small / 2
+				local small = math.clamp(math.round(size * 0.8), 38, size)
+				local x = centre.X - (jumpSize / 2 + gap * 3 + big + size) - small / 2
 				local y = if info.Name == "SwimDown" then centre.Y - 4 else centre.Y - 4 - small - 10
-				b.Size = UDim2.fromOffset(small, small)
-				b.TextSize = 26
-				b.Position = UDim2.fromOffset(math.round(x), math.round(y))
+				setBtnSize(info.Name, small)
+				b.TextSize = math.round(26 * scale)
+				local p = clampPos(Vector2.new(x, y), small)
+				b.Position = UDim2.fromOffset(p.X, p.Y)
 				b.Visible = true
 			end
 			ok = false -- placed by hand, not on the arc
@@ -387,10 +458,14 @@ local function layout()
 				and main.Visible and mainAction() ~= "Grab"
 		end
 		if ok then
+			setBtnSize(info.Name, size)
+			if info.Name ~= "Dive" and info.Name ~= "Kick" then
+				buttons[info.Name].TextSize = smallTextSize
+			end
 			table.insert(shown, buttons[info.Name])
 		end
 	end
-	local radius = jumpSize / 2 + Config.MOBILE_HUD_ARC_GAP + size / 2
+	local radius = jumpSize / 2 + gap + size / 2
 	local from, to = if building then ARC_FROM else SMALL_FROM, if building then ARC_TO else SMALL_TO
 	if #shown > 1 then
 		-- Far enough out that neighbours don't touch: chord between them >= size + 6.
@@ -400,8 +475,8 @@ local function layout()
 	for i, b in shown do
 		local t = if #shown == 1 then 0.5 else (i - 1) / (#shown - 1)
 		local angle = math.rad(from + (to - from) * t)
-		local p = centre + Vector2.new(math.cos(angle), math.sin(angle)) * radius
-		b.Position = UDim2.fromOffset(math.round(p.X), math.round(p.Y))
+		local p = clampPos(centre + Vector2.new(math.cos(angle), math.sin(angle)) * radius, size)
+		b.Position = UDim2.fromOffset(p.X, p.Y)
 		b.Visible = true
 	end
 	gui:SetAttribute("Shown", #shown + (if main.Visible then 1 else 0)) -- for tests
@@ -426,7 +501,7 @@ local MENUS = {
 -- Top-left under Roblox's top bar, above the objective card; the list opens as a row to its right. The right side
 -- stays free for the camera thumb (brother A 2026-12-09: "not right, they have to look around in that side").
 local menuSize = Config.MOBILE_HUD_MENU_SIZE
-local MENU_TOP = game:GetService("GuiService"):GetGuiInset().Y + 8 -- screen pixels (this gui ignores the inset)
+local MENU_TOP = GuiService:GetGuiInset().Y + 8 -- screen pixels (this gui ignores the inset)
 local menuButton = Instance.new("TextButton")
 menuButton.Name = "Menu"
 menuButton.AnchorPoint = Vector2.new(0, 0.5)
@@ -439,6 +514,10 @@ menuButton.TextSize = 26
 menuButton.TextColor3 = LIGHT
 menuButton.Text = "📋"
 menuButton.Parent = gui
+local menuBtnConstraint = Instance.new("UISizeConstraint")
+menuBtnConstraint.MinSize = Vector2.new(36, 36)
+menuBtnConstraint.MaxSize = Vector2.new(menuSize, menuSize)
+menuBtnConstraint.Parent = menuButton
 UiTheme.Chunky(menuButton, "main")
 corner(menuButton, UDim.new(0.5, 0))
 
@@ -462,6 +541,8 @@ local function setMenuOpen(open: boolean)
 	menuButton.Text = if open then "X" else "📋"
 end
 
+local menuEntries: { TextButton } = {}
+local menuEntryConstraints: { UISizeConstraint } = {}
 for i, info in MENUS do
 	local entry = Instance.new("TextButton")
 	entry.Name = info.Name
@@ -473,6 +554,12 @@ for i, info in MENUS do
 	entry.TextSize = 26
 	entry.TextColor3 = LIGHT
 	entry.Parent = menuList
+	local c = Instance.new("UISizeConstraint")
+	c.MinSize = Vector2.new(36, 36)
+	c.MaxSize = Vector2.new(menuSize, menuSize)
+	c.Parent = entry
+	table.insert(menuEntries, entry)
+	table.insert(menuEntryConstraints, c)
 	Icons.Put(entry, info.Text, 6)
 	if info.Name == "ShipsLog" then -- the kid's spiral notebook (NotebookIcon), not the book picture
 		local pic = entry:FindFirstChild("Pic")
@@ -496,15 +583,25 @@ end)
 
 -- In Roblox's top bar, right next to the chat button (GuiService.TopbarInset is the free part of the bar);
 -- the list drops down under it. Brother A 2026-12-10: "move it next to chat and it expands downward instead".
-local GuiService = game:GetService("GuiService")
 local function placeMenu()
+	local view = camera.ViewportSize
+	local scale = viewportScale(view)
 	local bar = GuiService.TopbarInset
 	local barHeight = if bar.Height > 0 then bar.Height else 58
-	local size = math.min(menuSize, barHeight - 10)
+	local scaledMenu = math.clamp(math.round(menuSize * scale), 38, menuSize)
+	local size = math.min(scaledMenu, math.max(38, barHeight - 10))
 	local x = if bar.Width > 0 then bar.Min.X + 6 else 16 + 2 * 50
 	menuButton.Size = UDim2.fromOffset(size, size)
+	menuButton.TextSize = math.max(18, math.round(26 * scale))
+	menuBtnConstraint.MaxSize = Vector2.new(size, size)
 	menuButton.Position = UDim2.fromOffset(x, bar.Min.Y + barHeight / 2)
+	menuList.Size = UDim2.fromOffset(size, #MENUS * (size + 6))
 	menuList.Position = UDim2.fromOffset(x, bar.Min.Y + barHeight + 6)
+	for i, entry in menuEntries do
+		entry.Size = UDim2.fromOffset(size, size)
+		entry.TextSize = math.max(18, math.round(26 * scale))
+		menuEntryConstraints[i].MaxSize = Vector2.new(size, size)
+	end
 end
 GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(placeMenu)
 placeMenu()
@@ -520,13 +617,19 @@ local function onDock(): boolean
 	return v == true
 end
 
+local function isBlocked(): boolean
+	return onDock()
+		or player:GetAttribute("PanelOpen") == true
+		or player:GetAttribute("InCutscene") ~= nil
+end
+
 local function refresh()
-	-- None in the Dock lobby (brother A 2026-12-10: "mobile hud button flicker in lobby should be none in lobby"):
-	-- LobbyHud hid this gui and the 2 s check below turned it back on, so it blinked.
-	local on = Config.MOBILE_HUD_ENABLED and HudBus.IsTouch() and not onDock()
+	-- None in the Dock lobby, open modals (PanelOpen), or cutscenes:
+	local on = Config.MOBILE_HUD_ENABLED and HudBus.IsTouch() and not isBlocked()
 	gui.Enabled = on
 	if not on then
 		setMenuOpen(false)
+		releaseHeld()
 		return
 	end
 	-- Match the TouchGui's inset setting so the arc lines up with the jump button.
@@ -534,6 +637,7 @@ local function refresh()
 	if touchGui and touchGui:IsA("ScreenGui") then
 		gui.IgnoreGuiInset = touchGui.IgnoreGuiInset
 	end
+	placeMenu()
 	layout()
 	updateFishText()
 end
@@ -621,6 +725,7 @@ player:GetAttributeChangedSignal("ForceMobileHud"):Connect(refresh)
 player:GetAttributeChangedSignal("HasPet"):Connect(refresh)
 player:GetAttributeChangedSignal("Carrying"):Connect(refresh)
 player:GetAttributeChangedSignal("InLobby"):Connect(refresh)
+player:GetAttributeChangedSignal("PanelOpen"):Connect(refresh)
 mimicsFolder.ChildAdded:Connect(refresh)
 mimicsFolder.ChildRemoved:Connect(refresh)
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(refresh)
@@ -628,6 +733,7 @@ refresh()
 -- A cutscene (the wake-up, a boss intro) hides every HUD and turns them back on after; if that leaves this one off
 -- (it was off at that moment), the phone had no menu and no buttons at all (2026-12-10 phone test): check again.
 player:GetAttributeChangedSignal("InCutscene"):Connect(function()
+	refresh()
 	if player:GetAttribute("InCutscene") == nil then
 		task.delay(0.5, refresh)
 	end
@@ -635,7 +741,7 @@ end)
 task.spawn(function()
 	while true do
 		task.wait(2)
-		if not gui.Enabled and player:GetAttribute("InCutscene") == nil and not onDock()
+		if not gui.Enabled and not isBlocked()
 			and Config.MOBILE_HUD_ENABLED and HudBus.IsTouch()
 		then
 			refresh()

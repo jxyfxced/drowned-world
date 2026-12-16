@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local player = Players.LocalPlayer
 
 local BASE_FOV, ADS_FOV = 70, 42
@@ -37,6 +38,7 @@ end)
 local playerGui = player:WaitForChild("PlayerGui")
 local gui = Instance.new("ScreenGui")
 gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset = "ThirdPersonAimGui", false, true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = playerGui
 
 local cross = Instance.new("Frame")
@@ -76,14 +78,24 @@ RunService.RenderStepped:Connect(function(dt)
 	local c = player.Character
 	local hum = c and c:FindFirstChildOfClass("Humanoid")
 	local hrp = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not cam or not hum or not hrp then return end
+	if not cam or not hum or not hrp then
+		restoreAutoRotate(hum)
+		return
+	end
+
+	local inWater = hum:GetState() == Enum.HumanoidStateType.Swimming
+		or HudBus.GetState("Swimming") == true
+		or HudBus.GetState("SwimDeep") == true
+		or HudBus.GetState("SwimKick") == true
+		or HudBus.GetState("ClimbOut") == true
+		or player:GetAttribute("Underwater") == true
 
 	local heldTool = c:FindFirstChild("HeldTool")
 	local gun = (heldTool ~= nil and (heldTool:GetAttribute("Tool") == "Gun" or heldTool:GetAttribute("Gun") ~= nil))
 		or c:FindFirstChildOfClass("Tool") ~= nil
 	local rifleScope = playerGui:FindFirstChild("RifleScope")
 	local scoped = rifleScope ~= nil and rifleScope:IsA("ScreenGui") and rifleScope.Enabled
-	local blocked = scoped or player:GetAttribute("LensUp") ~= nil or player:GetAttribute("InCutscene") ~= nil
+	local blocked = scoped or inWater or player:GetAttribute("LensUp") ~= nil or player:GetAttribute("InCutscene") ~= nil
 	local fp = (cam.CFrame.Position - cam.Focus.Position).Magnitude < 2
 	btn.Visible = UIS.TouchEnabled and gun and not fp and not blocked
 	if not btn.Visible then touchAim = false end
@@ -100,23 +112,32 @@ RunService.RenderStepped:Connect(function(dt)
 		cam.FieldOfView += (ADS_FOV - cam.FieldOfView) * a
 		hum.CameraOffset = hum.CameraOffset:Lerp(ADS_OFFSET, a)
 	elseif adsActive then
-		if not blocked then
+		if not scoped and player:GetAttribute("LensUp") == nil and player:GetAttribute("InCutscene") == nil then
 			cam.FieldOfView += (BASE_FOV - cam.FieldOfView) * a
 		end
-		hum.CameraOffset = hum.CameraOffset:Lerp(Vector3.zero, a)
-		if (blocked or math.abs(cam.FieldOfView - BASE_FOV) < 0.05) and hum.CameraOffset.Magnitude < 0.01 then
-			if not blocked then
+		if inWater then
+			-- Don't fight Dive.client's SurfaceCamLift on CameraOffset.Y while swimming/surfacing
+			hum.CameraOffset = Vector3.new(0, hum.CameraOffset.Y, 0)
+			if math.abs(cam.FieldOfView - BASE_FOV) < 0.05 then
 				cam.FieldOfView = BASE_FOV
+				adsActive = false
 			end
-			hum.CameraOffset = Vector3.zero
-			adsActive = false
+		else
+			hum.CameraOffset = hum.CameraOffset:Lerp(Vector3.zero, a)
+			if (blocked or math.abs(cam.FieldOfView - BASE_FOV) < 0.05) and hum.CameraOffset.Magnitude < 0.01 then
+				if not blocked then
+					cam.FieldOfView = BASE_FOV
+				end
+				hum.CameraOffset = Vector3.zero
+				adsActive = false
+			end
 		end
 	end
 
-	-- Combat facing: disable Humanoid.AutoRotate during ADS or for ~0.65s after shooting so the character never snaps back to walk direction
+	-- Combat facing: disable Humanoid.AutoRotate during ADS or for ~0.65s after shooting (never while swimming/boosting/surfacing)
 	local faceUntil = player:GetAttribute("CombatFaceUntil")
 	local postShot = gun and not fp and not blocked and typeof(faceUntil) == "number" and os.clock() < faceUntil
-	local combatFace = (ads or postShot) and hum.Health > 0 and hum.SeatPart == nil
+	local combatFace = (ads or postShot) and not inWater and hum.Health > 0 and hum.SeatPart == nil
 	if combatFace then
 		if managedHum and managedHum ~= hum then
 			restoreAutoRotate(managedHum)

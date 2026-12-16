@@ -1,12 +1,11 @@
 --!strict
--- Look pass (docs/art-style.md), client display only: nothing here is sent to the server or decides anything.
+-- Look pass (docs/art-style.md, docs/research/florida-flood-master-plan.md), client display only: nothing here is sent to the server or decides anything.
 -- 1. Blends Config.LOOK_KEYS by Lighting.ClockTime (the server's DayCycleService sets it) into Lighting, an
---    Atmosphere, Bloom, SunRays and a ColorCorrection "LookGrade": hazy sunny days, big orange/pink dusk,
---    dark-blue (never black) nights.
+--    Atmosphere (humid Florida coastal air + sunlit horizon glow), Bloom, dynamic SunRays (warm golden rays at
+--    sunrise/afternoon, off at night and Low quality), and a filmic ColorCorrection "LookGrade".
 -- 2. Fills a band of real Terrain water (deep blue, waves) around the raft lane, local to this player.
 -- 3. Graphics by the player's quality setting (Esc > Settings > Graphics): low = no shadows, blur, bloom or rays and
---    calm flat water; mid = sun shadows; high = soft sun shadows, more glints. Shadows follow the sun as
---    DayCycleService moves Lighting.ClockTime (GlobalShadows).
+--    calm water for phone FPS; mid = crisp sun shadows + rays; high = crisp soft shadows, subtle far DepthOfField, glints.
 -- 4. Cutscenes (player attribute "InCutscene") get thicker far haze and blur so the edge of the world never shows.
 -- RandomEvent.client tweens the Atmosphere during Fog/Storm; while an event runs (Player attribute "ActiveEvent")
 -- and for LOOK_EVENT_HOLD seconds after, this script leaves Atmosphere density/haze alone.
@@ -79,16 +78,27 @@ if grade == nil then
 	grade = cc
 end
 local lookGrade = grade :: ColorCorrectionEffect
-atmosphere.Offset = 0.1
--- Sunny Bay coastal latitude (~26 deg N): angled sun arc for crisp, grounded shadows across day & golden hour.
+atmosphere.Offset = 0.18
+-- Sunny Bay Gulf-Coast Florida latitude (~26 deg N): angled subtropical sun arc for crisp, grounded shadows.
 Lighting.GeographicLatitude = 26
--- PBR SurfaceAppearance response floors (wet algae, rusted metal, dry weathered wood).
-local PBR_DIFFUSE_DAY, PBR_DIFFUSE_NIGHT = 0.85, 0.65
-local PBR_SPEC_DAY, PBR_SPEC_NIGHT, PBR_SPEC_DUSK_BOOST = 0.92, 0.78, 0.08
-local BOUNCE_DAY = Color3.fromRGB(36, 54, 68)
-local BOUNCE_DUSK = Color3.fromRGB(48, 36, 52)
+Lighting.GlobalShadows = true
+-- PBR SurfaceAppearance response (wet algae, rusted shrimp docks, weathered boardwalk planks, salvage steel).
+local PBR_DIFFUSE_DAY, PBR_DIFFUSE_NIGHT = 0.88, 0.62
+local PBR_SPEC_DAY, PBR_SPEC_NIGHT, PBR_SPEC_DUSK_BOOST = 0.95, 0.78, 0.05
+local BOUNCE_DAY = Color3.fromRGB(34, 56, 72)
+local BOUNCE_DUSK = Color3.fromRGB(52, 38, 50)
 local BOUNCE_NIGHT = Color3.fromRGB(8, 12, 24)
-local baseShadowSoftness = 0.25
+-- Humid Gulf-Coast Florida atmosphere & filmic ColorCorrection targets.
+local COAST_AIR_DAY = Color3.fromRGB(202, 228, 248)
+local COAST_DECAY_DAY = Color3.fromRGB(174, 214, 242)
+local COAST_AIR_GOLDEN = Color3.fromRGB(255, 152, 104)
+local COAST_DECAY_GOLDEN = Color3.fromRGB(204, 104, 160)
+local GRADE_TINT_DAY = Color3.fromRGB(255, 246, 232)
+local GRADE_TINT_GOLDEN = Color3.fromRGB(255, 228, 202)
+local GRADE_TINT_NIGHT = Color3.fromRGB(186, 208, 236)
+local baseShadowSoftness = 0.22
+local raysAllowed = true
+local tier = 2 -- 1 low, 2 mid, 3 high
 
 -- Keys a and b around time t (wrapping at 24), and how far t is from a to b.
 local function around(t: number): (Key, Key, number)
@@ -154,7 +164,12 @@ local function nightK(t: number): number
 end
 -- 1 at sunrise (6.3) and sunset (18.2), 0 away from them.
 local function duskK(t: number): (number, number)
-	return math.max(0, 1 - math.abs(t - 6.3) / 1), math.max(0, 1 - math.abs(t - 18.2) / 1.2)
+	return math.max(0, 1 - math.abs(t - 6.3) / 1.1), math.max(0, 1 - math.abs(t - 18.0) / 1.4)
+end
+
+-- Warm Florida late-afternoon coastal glow (peaks around 16:30, tapers off before dusk/midday).
+local function afternoonK(t: number): number
+	return math.max(0, 1 - math.abs(t - 16.5) / 2.0)
 end
 
 -- Fog days (Config.FOG_DAY, workspace attribute FogDay): the air blends to thick, still grey fog and back.
@@ -181,6 +196,8 @@ local function apply()
 	lastNight = n
 	local d1, d2 = duskK(clock)
 	local dusk = math.max(d1, d2)
+	local golden = math.max(dusk, afternoonK(clock) * 0.75)
+	local dayVis = math.clamp(1 - n, 0, 1)
 	local cloud = SKY.CloudDay:Lerp(SKY.CloudNight, n):Lerp(SKY.CloudDusk, dusk * 0.8)
 	;(clouds :: Clouds).Color = cloud
 	if Config.LOOK_TERRAIN_WATER then
@@ -197,27 +214,56 @@ local function apply()
 	Lighting.ColorShift_Bottom = BOUNCE_DAY:Lerp(BOUNCE_NIGHT, n):Lerp(BOUNCE_DUSK, dusk * 0.75)
 	Lighting.ExposureCompensation = lerp(a.Exposure, b.Exposure, f) - 0.12 * n
 	Lighting.EnvironmentDiffuseScale = lerp(PBR_DIFFUSE_DAY, PBR_DIFFUSE_NIGHT, n)
-	Lighting.EnvironmentSpecularScale = math.clamp(lerp(PBR_SPEC_DAY, PBR_SPEC_NIGHT, n) + dusk * PBR_SPEC_DUSK_BOOST, 0.75, 1.0)
-	Lighting.ShadowSoftness = math.clamp(baseShadowSoftness + dusk * 0.08 + n * 0.12, 0.10, 0.45)
-	atmosphere.Color = a.Air:Lerp(b.Air, f)
-	atmosphere.Decay = a.Decay:Lerp(b.Decay, f)
-	atmosphere.Glare = lerp(a.Glare, b.Glare, f)
+	Lighting.EnvironmentSpecularScale = math.clamp(lerp(PBR_SPEC_DAY, PBR_SPEC_NIGHT, n) + golden * PBR_SPEC_DUSK_BOOST, 0.75, 1.0)
+	Lighting.ShadowSoftness = math.clamp(baseShadowSoftness + dusk * 0.06 + n * 0.10, 0.10, 0.38)
+
+	-- Humid Florida coastal Atmosphere: sunlit horizon glare/haze by day & golden hour, closing-in indigo night.
+	local airColor = a.Air:Lerp(b.Air, f):Lerp(COAST_AIR_DAY, dayVis * 0.35):Lerp(COAST_AIR_GOLDEN, dusk * 0.30)
+	local decayColor = a.Decay:Lerp(b.Decay, f):Lerp(COAST_DECAY_DAY, dayVis * 0.35):Lerp(COAST_DECAY_GOLDEN, dusk * 0.30)
+	atmosphere.Color = airColor
+	atmosphere.Decay = decayColor
+	atmosphere.Offset = lerp(0.18, 0.08, n)
+	local targetGlare = math.max(lerp(a.Glare, b.Glare, f), lerp(0.55, 1.75, golden) * dayVis) * (1 - fogK * 0.85)
+	atmosphere.Glare = targetGlare * (1 - n)
 	if not eventActive() then
-		atmosphere.Density = lerp(lerp(a.Density, b.Density, f), FOG.Density, fogK)
-		atmosphere.Haze = lerp(lerp(a.Haze, b.Haze, f), FOG.Haze, fogK)
+		local baseDensity = lerp(a.Density, b.Density, f)
+		local humidDensity = lerp(math.max(baseDensity, 0.29), baseDensity, n)
+		local baseHaze = lerp(a.Haze, b.Haze, f)
+		local humidHaze = lerp(math.max(baseHaze, lerp(1.15, 2.15, golden)), baseHaze, n)
+		atmosphere.Density = lerp(humidDensity, FOG.Density, fogK)
+		atmosphere.Haze = lerp(humidHaze, FOG.Haze, fogK)
 		atmosphere.Color = atmosphere.Color:Lerp(FOG.Color, fogK)
 		if Lighting:GetAttribute("CamUnderwater") == true then -- Underwater.client: see shapes above the surface
 			atmosphere.Density *= Config.UNDERWATER.AirDensityK
 		end
 	end
-	lookGrade.TintColor = a.Tint:Lerp(b.Tint, f)
-	lookGrade.Saturation = lerp(a.Sat, b.Sat, f)
-	lookGrade.Contrast = lerp(a.Contrast, b.Contrast, f)
+
+	-- SunRays: warm golden Florida coastal shafts at sunrise & afternoon, subtle at midday, off at night / Fog / Low tier.
+	local underwater = Lighting:GetAttribute("CamUnderwater") == true
+	local sunVis = dayVis * (1 - fogK)
+	if raysAllowed and not underwater and n < 0.85 and sunVis > 0.05 then
+		rays.Enabled = true
+		rays.Intensity = lerp(math.max(Config.LOOK_SUNRAYS.Intensity, 0.09), 0.20, golden) * sunVis
+		rays.Spread = lerp(math.max(Config.LOOK_SUNRAYS.Spread, 0.62), 0.82, golden)
+	else
+		rays.Enabled = false
+		rays.Intensity = 0
+	end
+
+	-- Bloom: restrained at midday, gently warmer at golden hour & night so lanterns and sea glints pop cleanly.
+	bloom.Intensity = lerp(0.28, 0.40, math.max(n, dusk))
+
+	-- ColorCorrection ("LookGrade"): crisp +0.08 day contrast, +0.10 coastal saturation, warm sunlit -> cool moonlit tint.
+	local dayTint = GRADE_TINT_DAY:Lerp(GRADE_TINT_GOLDEN, golden * 0.85)
+	local gradeTint = dayTint:Lerp(GRADE_TINT_NIGHT, n)
+	lookGrade.TintColor = a.Tint:Lerp(b.Tint, f):Lerp(gradeTint, 0.65)
+	lookGrade.Saturation = lerp(0.10, -0.12, n)
+	lookGrade.Contrast = lerp(lerp(0.08, 0.10, golden), 0.18, n)
+	lookGrade.Brightness = lerp(0.02, 0, n)
 end
 
 -- Quality tiers ---------------------------------------------------------------------------------------------
 local userSettings = UserSettings():GetService("UserGameSettings")
-local tier = 2 -- 1 low, 2 mid, 3 high
 local function setLeafShadows(tree: Instance)
 	if not tree:IsA("Model") then
 		return
@@ -243,7 +289,10 @@ local function readTier()
 		setLeafShadows(tree)
 	end
 	bloom.Enabled = q.Bloom
-	rays.Enabled = q.Bloom
+	raysAllowed = q.Bloom
+	if not raysAllowed then
+		rays.Enabled = false
+	end
 	local blur = Lighting:FindFirstChild("LookFarBlur")
 	if blur and blur:IsA("DepthOfFieldEffect") then
 		blur.Enabled = q.FarBlur
@@ -265,9 +314,13 @@ local function cutscene(dt: number)
 	local blur = Lighting:FindFirstChild("LookFarBlur")
 	if blur and blur:IsA("DepthOfFieldEffect") then
 		local c = Config.LOOK_CUTSCENE_BLUR
-		blur.FarIntensity = lerp(Config.LOOK_FAR_BLUR.FarIntensity, c.FarIntensity, cutHaze)
-		blur.FocusDistance = lerp(Config.LOOK_FAR_BLUR.FocusDistance, c.FocusDistance, cutHaze)
-		blur.InFocusRadius = lerp(Config.LOOK_FAR_BLUR.InFocusRadius, c.InFocusRadius, cutHaze)
+		-- Subtle distant horizon DepthOfField on High (0.22) and Mid (0.14); full rack-focus during cutscenes.
+		local baseFar = if tier >= 3 then 0.22 else 0.14
+		local baseFocus = if tier >= 3 then 140 else 135
+		local baseRadius = if tier >= 3 then 150 else Config.LOOK_FAR_BLUR.InFocusRadius
+		blur.FarIntensity = lerp(baseFar, c.FarIntensity, cutHaze)
+		blur.FocusDistance = lerp(baseFocus, c.FocusDistance, cutHaze)
+		blur.InFocusRadius = lerp(baseRadius, c.InFocusRadius, cutHaze)
 		blur.NearIntensity = 0
 		local focus = player:GetAttribute("CutsceneFocus") -- Cutscene.client: distance to what the shot looks at
 		if typeof(focus) == "number" and cutHaze > 0 then
@@ -278,6 +331,8 @@ local function cutscene(dt: number)
 		end
 		if cutHaze > 0 then
 			blur.Enabled = true
+		elseif tier <= 1 then
+			blur.Enabled = false
 		end
 	end
 	if not eventActive() then
@@ -319,6 +374,15 @@ local function cutscene(dt: number)
 	end
 end
 
+-- Terrain water band (local). Terrain.Water* are display properties; FillBlock here only changes this client.
+if Config.LOOK_TERRAIN_WATER then
+	local terrain = workspace.Terrain
+	terrain.WaterColor = Config.LOOK_WATER_COLOR
+	terrain.WaterWaveSpeed = Config.LOOK_WATER_WAVE_SPEED
+	terrain.WaterTransparency = Config.LOOK_WATER_TRANSPARENCY
+	-- The water itself is real terrain from the server now (SeaService: swimmable everywhere); only its look is set here.
+end
+readTier()
 apply()
 local acc = 0
 RunService.Heartbeat:Connect(function(dt: number)
@@ -330,16 +394,6 @@ RunService.Heartbeat:Connect(function(dt: number)
 	cutscene(acc)
 	acc = 0
 end)
-
--- Terrain water band (local). Terrain.Water* are display properties; FillBlock here only changes this client.
-if Config.LOOK_TERRAIN_WATER then
-	local terrain = workspace.Terrain
-	terrain.WaterColor = Config.LOOK_WATER_COLOR
-	terrain.WaterWaveSpeed = Config.LOOK_WATER_WAVE_SPEED
-	terrain.WaterTransparency = Config.LOOK_WATER_TRANSPARENCY
-	-- The water itself is real terrain from the server now (SeaService: swimmable everywhere); only its look is set here.
-end
-readTier()
 
 -- Night fear cues (Config.NIGHT_MOOD, 2026-12-14 "scary night feel"): night only, local only, cheap.
 -- A quiet far-off sound in a random direction every 25-60 s; a distant lightning flicker every 60-120 s (not in LiteMode).

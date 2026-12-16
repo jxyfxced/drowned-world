@@ -1183,7 +1183,7 @@ local function buildAddon(raft: Model, piece: BasePart)
 					plr:SetAttribute("RespawnOnRaft", true)
 				elseif kind == "VehicleSlipway" then
 					local BoatService = require(script.Parent:WaitForChild("BoatService")) :: any
-					local order = { "MilitaryTank", "Airboat", "JetSki", "Dinghy" }
+					local order = { "SalvageSub", "Airboat", "JetSki", "Dinghy" }
 					local pickedKind: string? = nil
 					for _, bk in order do
 						if InventoryService.Get(plr, bk) > 0 then

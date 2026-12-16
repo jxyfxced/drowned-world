@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AssetService = game:GetService("AssetService")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -22,6 +23,22 @@ local FishSchools = require(script.Parent:WaitForChild("FishSchools"))
 local player = Players.LocalPlayer
 local rafts = workspace:WaitForChild("Rafts")
 local C = Config.SEA_CITY
+
+local IS_TOUCH_MOBILE = UserInputService.TouchEnabled
+	and not UserInputService.KeyboardEnabled
+	and not UserInputService.GamepadEnabled
+local MOBILE_SHARE = 0.55
+local DESKTOP_PART_BUDGET = 900
+local MOBILE_PART_BUDGET = math.floor(DESKTOP_PART_BUDGET * MOBILE_SHARE) -- ~495 parts (~55%)
+local DESKTOP_ANIM_STEP = 0.12
+local MOBILE_ANIM_STEP = 0.25
+
+local function isMobileOrLite(): boolean
+	return workspace:GetAttribute("LiteMode") == true or IS_TOUCH_MOBILE
+end
+
+local partsBuilt = 0
+local partBudget = DESKTOP_PART_BUDGET
 local SURFACE = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
 -- Terrain is built in 4-stud voxels (SeaService), so the real street top is the water floor rounded up to 4.
 -- The real top is measured once per build (a ray down at the raft's spot); this is the guess before that.
@@ -52,6 +69,7 @@ local function myRaft(): Model?
 end
 
 local function part(parent: Instance, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, collide: boolean?): Part
+	partsBuilt += 1
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = collide == true
@@ -105,6 +123,7 @@ local function mesh(kind: string, parent: Instance, cf: CFrame): boolean
 	m.Size = look.Size
 	m.CFrame = cf * CFrame.new(0, look.Size.Y / 2, 0)
 	m.Parent = parent
+	partsBuilt += 1
 	return true
 end
 
@@ -379,8 +398,8 @@ local function lifeAt(p: Instance, kind: string, at: Vector3, rng: Random)
 end
 
 -- Build ---------------------------------------------------------------------------------------------------------------
-local function paintRoads(origin: Vector3, rng: Random)
-	local B, R = C.Block, C.ViewRadius
+local function paintRoads(origin: Vector3, rng: Random, lite: boolean, radius: number)
+	local B, R = C.Block, radius
 	local half, walk = C.Road / 2, C.Road / 2 + C.Walk
 	local y = FLOOR + 0.06
 	local yellow = Color3.fromRGB(250, 200, 40)
@@ -403,8 +422,9 @@ local function paintRoads(origin: Vector3, rng: Random)
 				part(paint, Vector3.new(0.35, 0.12, len), at(0.4, 0), yellow, Enum.Material.SmoothPlastic)
 				part(paint, Vector3.new(0.8, 0.9, len), at(-half - 0.4, 0.4), Color3.fromRGB(190, 190, 185), Enum.Material.Concrete, true)
 				part(paint, Vector3.new(0.8, 0.9, len), at(half + 0.4, 0.4), Color3.fromRGB(190, 190, 185), Enum.Material.Concrete, true)
-				-- Crosswalk stripes at the start of each block.
-				for s = -2, 1 do
+				-- Crosswalk stripes at the start of each block (fewer on mobile/LiteMode).
+				local sMin, sMax = if lite then -1 else -2, if lite then 0 else 1
+				for s = sMin, sMax do
 					local off = (s + 0.5) * 5.2
 					local stripe = if axis == 1 then CFrame.new(roadAt + off, y, a0 + 3) else CFrame.new(a0 + 3, y, roadAt + off)
 					part(paint, if axis == 1 then Vector3.new(2.6, 0.12, 5) else Vector3.new(5, 0.12, 2.6), stripe, Color3.fromRGB(240, 240, 235))
@@ -417,50 +437,69 @@ local function paintRoads(origin: Vector3, rng: Random)
 	local things = Instance.new("Folder")
 	things.Name = "Street"
 	things.Parent = view
+	local prob = if lite then MOBILE_SHARE else 1
 	for i = k0x, k1x do
 		for j = k0z, k1z do
+			if partsBuilt >= partBudget then
+				break
+			end
 			local corner = Vector3.new(i * B + walk - 3, FLOOR, j * B + walk - 3)
-			if rng:NextNumber() < 0.8 then
+			if rng:NextNumber() < 0.8 * prob then
 				builders.StreetLight(things, CFrame.new(corner) * CFrame.Angles(0, math.rad(45), 0), rng)
 			end
-			if rng:NextNumber() < 0.4 then
+			if rng:NextNumber() < 0.4 * prob then
 				builders.Hydrant(things, CFrame.new(corner + Vector3.new(6, 0, 0)), rng)
 			end
-			if rng:NextNumber() < 0.35 then
+			if rng:NextNumber() < 0.35 * prob then
 				builders.StopSign(things, CFrame.new(corner + Vector3.new(0, 0, 7)), rng)
 			end
-			if rng:NextNumber() < 0.5 then
+			if rng:NextNumber() < 0.5 * prob then
 				-- Parked along the road, nose down the street (some swept across it).
 				local swept = rng:NextNumber() < 0.3
 				builders.Car(things, CFrame.new(i * B + half - 4, FLOOR, j * B + B / 2) * CFrame.Angles(0, if swept then rng:NextNumber(0, 6.28) else 0, 0), rng)
 			end
-			if rng:NextNumber() < 0.3 then
+			if rng:NextNumber() < 0.3 * prob then
 				builders.TrashCan(things, CFrame.new(corner + Vector3.new(2, 0, 12)), rng)
 			end
+		end
+		if partsBuilt >= partBudget then
+			break
 		end
 		task.wait()
 	end
 end
 
-local function placeThings(origin: Vector3, rng: Random)
+local function placeThings(origin: Vector3, rng: Random, lite: boolean, radius: number)
 	local folder = Instance.new("Folder")
 	folder.Name = "Areas"
 	folder.Parent = view
+	local perPlace = if lite then 5 else 10
+	local thingCut = if lite then 3 else 6
+	local maxPlaceDist = if lite then radius * 2.4 else math.huge
 	for _, entry in Places.List() do
+		if partsBuilt >= partBudget then
+			break
+		end
 		local theme = AREA[entry.Name]
 		if not theme then
 			continue
 		end
 		local centre = (Places.TownOf(myRaft()) or origin) + Places.Offset(entry.Bearing, entry.Distance)
+		if (Vector3.new(centre.X, 0, centre.Z) - Vector3.new(origin.X, 0, origin.Z)).Magnitude > maxPlaceDist then
+			continue
+		end
 		local ring = Places.Radius(entry) + 10
-		for n = 1, 10 do
+		for n = 1, perPlace do
+			if partsBuilt >= partBudget then
+				break
+			end
 			local a = rng:NextNumber(0, math.pi * 2)
 			local d = ring + rng:NextNumber(0, 40)
 			local at = Vector3.new(centre.X + math.cos(a) * d, FLOOR, centre.Z + math.sin(a) * d)
 			if (Vector3.new(at.X, 0, at.Z) - Vector3.new(origin.X, 0, origin.Z)).Magnitude < 40 then
 				continue -- not right under the raft
 			end
-			if n <= 6 then
+			if n <= thingCut then
 				local kind = theme.things[rng:NextInteger(1, #theme.things)]
 				builders[kind](folder, CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), rng)
 			else
@@ -470,8 +509,12 @@ local function placeThings(origin: Vector3, rng: Random)
 		task.wait()
 	end
 	-- Some life everywhere round the raft too.
-	for _ = 1, 14 do
-		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(30, C.ViewRadius)
+	local ambientCount = if lite then 7 else 14
+	for _ = 1, ambientCount do
+		if partsBuilt >= partBudget then
+			break
+		end
+		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(30, radius)
 		local at = Vector3.new(origin.X + math.cos(a) * d, FLOOR, origin.Z + math.sin(a) * d)
 		lifeAt(folder, ({ "School", "School", "Crab", "Jelly", "Starfish", "Seaweed" })[rng:NextInteger(1, 6)], at, rng)
 	end
@@ -484,34 +527,46 @@ local function rebuild()
 	if typeof(x) ~= "number" or typeof(z) ~= "number" then
 		return
 	end
-	local key = `{x},{z}`
+	local lite = isMobileOrLite()
+	local key = `{x},{z},{if lite then 1 else 0}`
 	if key == builtFor then
 		return
 	end
 	builtFor = key
+	partsBuilt = 0
+	partBudget = if lite then MOBILE_PART_BUDGET else DESKTOP_PART_BUDGET
+	local radius = math.floor(C.ViewRadius * (if lite then MOBILE_SHARE else 1))
 	FishSchools.Clear()
 	view:ClearAllChildren()
 	table.clear(movers)
 	local origin = Vector3.new(x, 0, z)
 	local rng = Random.new(math.floor(x * 31 + z))
 	measureFloor(origin)
-	paintRoads(origin, rng)
-	placeThings(origin, rng)
+	paintRoads(origin, rng, lite, radius)
+	placeThings(origin, rng, lite, radius)
 end
 
--- Life moves only when you are close (phones; LiteMode halves the distance).
+-- Life moves only when you are close (phones; mobile/LiteMode throttles cadence to 0.25s vs 0.12s desktop).
 -- Crabs (creature life pass 2026-12-11): scuttle sideways in quick bursts with skittering legs, then stop and look
 -- about; when you come close they raise both claws and snap them.
 local CRAB = Config.CREATURE_LIFE.Crab
 local t = 0
+local animAccum = 0
 RunService.Heartbeat:Connect(function(dt)
 	t += dt
+	animAccum += dt
+	local lite = isMobileOrLite()
+	local step = if lite then MOBILE_ANIM_STEP else DESKTOP_ANIM_STEP
+	if animAccum < step then
+		return
+	end
+	animAccum = 0
 	local cam = workspace.CurrentCamera
 	if not cam then
 		return
 	end
 	local here = cam.CFrame.Position
-	local reach = if workspace:GetAttribute("LiteMode") == true then 80 else 160
+	local reach = if lite then 75 else 160
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local me = if root then root.Position else here
 	for _, m in movers do

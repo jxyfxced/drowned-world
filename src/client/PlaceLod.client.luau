@@ -13,11 +13,21 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local C = Config.PLACE_LOD
+
+local IS_TOUCH_MOBILE = UserInputService.TouchEnabled
+	and not UserInputService.KeyboardEnabled
+	and not UserInputService.GamepadEnabled
+local MOBILE_LOD_SHARE = math.min(C.LiteShare or 0.65, 0.65)
+
+local function isMobileOrLite(): boolean
+	return workspace:GetAttribute("LiteMode") == true or IS_TOUCH_MOBILE
+end
 
 type Limits = { Detail: number, Hide: number }
 type Packed = { inst: Instance, parent: Instance }
@@ -122,7 +132,7 @@ end
 
 -- The tier for a distance, with Hysteresis studs of slack at each border (no flicker while you stand on it).
 local function tierFor(d: number, current: number, limits: Limits, share: number): number
-	local h = C.Hysteresis
+	local h = C.Hysteresis * math.min(share, 1)
 	local function past(limit: number, wasPast: boolean): boolean
 		return if wasPast then d > limit - h else d > limit + h
 	end
@@ -152,47 +162,60 @@ if C.Enabled then
 	end
 	task.spawn(function()
 		local list: { { e: Entry, d: number } } = {}
-		while true do
-			task.wait(C.Every)
+		local function stepLod()
 			local camera = workspace.CurrentCamera
-			if camera then
-				local at = camera.CFrame.Position
-				local flat = Vector3.new(at.X, 0, at.Z)
-				-- Review fix: also measure from your own character, so a far camera (cutscene, spectating) never packs
-				-- away the place you stand in (its floor and walls are these parts).
-				local character = player.Character
-				local root = character and character:FindFirstChild("HumanoidRootPart")
-				local body: Vector3? = if root and root:IsA("BasePart") then Vector3.new(root.Position.X, 0, root.Position.Z) else nil
-				local share = if workspace:GetAttribute("LiteMode") then C.LiteShare else 1
-				-- binoculars narrow the view: keep detail as far as the zoom reaches (capped so it never undoes LOD)
-				share *= math.clamp(70 / math.max(camera.FieldOfView, 1), 1, C.ZoomMax)
-				table.clear(list)
-				for model, e in entries do
-					if model.Parent == nil then
-						drop(model)
-					else
-						local d = (e.centre - flat).Magnitude
-						if body then
-							d = math.min(d, (e.centre - body).Magnitude)
-						end
-						table.insert(list, { e = e, d = d - e.radius })
+			if not camera then
+				return
+			end
+			local at = camera.CFrame.Position
+			local flat = Vector3.new(at.X, 0, at.Z)
+			-- Review fix: also measure from your own character, so a far camera (cutscene, spectating) never packs
+			-- away the place you stand in (its floor and walls are these parts).
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local body: Vector3? = if root and root:IsA("BasePart") then Vector3.new(root.Position.X, 0, root.Position.Z) else nil
+			local mobileOrLite = isMobileOrLite()
+			local share = if mobileOrLite then MOBILE_LOD_SHARE else 1
+			-- binoculars narrow the view: keep detail as far as the zoom reaches (tighter cap on mobile to prevent memory spikes)
+			local zoomMax = if mobileOrLite then math.min(C.ZoomMax, 2.2) else C.ZoomMax
+			share *= math.clamp(70 / math.max(camera.FieldOfView, 1), 1, zoomMax)
+			table.clear(list)
+			for model, e in entries do
+				if model.Parent == nil then
+					drop(model)
+				else
+					local d = (e.centre - flat).Magnitude
+					if body then
+						d = math.min(d, (e.centre - body).Magnitude)
 					end
+					table.insert(list, { e = e, d = d - e.radius })
 				end
-				table.sort(list, function(a, b)
-					return a.d < b.d
-				end)
-				local swaps = 0
-				for _, item in list do
-					local want = tierFor(item.d, item.e.tier, item.e.limits, share)
-					if want ~= item.e.tier then
-						setTier(item.e, want)
-						swaps += 1
-						if swaps >= C.MaxSwaps then
-							break
-						end
+			end
+			table.sort(list, function(a, b)
+				return a.d < b.d
+			end)
+			local swaps = 0
+			local maxSwaps = if mobileOrLite then math.min(C.MaxSwaps, 2) else C.MaxSwaps
+			for _, item in list do
+				local want = tierFor(item.d, item.e.tier, item.e.limits, share)
+				if want ~= item.e.tier then
+					setTier(item.e, want)
+					swaps += 1
+					if swaps >= maxSwaps then
+						break
 					end
 				end
 			end
+		end
+
+		workspace:GetAttributeChangedSignal("LiteMode"):Connect(function()
+			task.defer(stepLod)
+		end)
+
+		while true do
+			local every = if isMobileOrLite() then math.max(C.Every, 0.75) else C.Every
+			task.wait(every)
+			stepLod()
 		end
 	end)
 end

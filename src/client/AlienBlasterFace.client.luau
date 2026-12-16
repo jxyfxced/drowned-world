@@ -94,13 +94,34 @@ local function frame(parent: Instance, color: Color3, pos: UDim2, size: UDim2, r
 	return f
 end
 
+local function origSize(p: BasePart): Vector3
+	local saved = p:GetAttribute("BlorpBaseSize")
+	if typeof(saved) == "Vector3" then
+		return saved
+	end
+	p:SetAttribute("BlorpBaseSize", p.Size)
+	return p.Size
+end
+
+local function origColor(p: BasePart): Color3
+	local saved = p:GetAttribute("BlorpBaseColor")
+	if typeof(saved) == "Color3" then
+		return saved
+	end
+	p:SetAttribute("BlorpBaseColor", p.Color)
+	return p.Color
+end
+
 local function readLocalCF(gun: Instance?, p: BasePart): (Weld?, CFrame)
 	local w = p:FindFirstChildOfClass("Weld")
 	local attr = p:GetAttribute("BaseLocalCF")
-	local cf: CFrame = if w then w.C0
-		elseif typeof(attr) == "CFrame" then attr
+	local cf: CFrame = if typeof(attr) == "CFrame" then attr
+		elseif w then w.C0
 		elseif gun and gun:IsA("BasePart") then gun.CFrame:ToObjectSpace(p.CFrame)
 		else CFrame.identity
+	if typeof(attr) ~= "CFrame" then
+		p:SetAttribute("BaseLocalCF", cf)
+	end
 	return w, cf
 end
 
@@ -109,13 +130,13 @@ local function withParts(f: Face, part: BasePart)
 	for _, v in if gun then gun:GetDescendants() else {} do
 		if v:IsA("BasePart") then
 			if v.Name == "Vent" or v.Name == "Nozzle" then
-				table.insert(f.vents, { part = v, color = v.Color, baseSize = v.Size, isNozzle = v.Name == "Nozzle" })
+				table.insert(f.vents, { part = v, color = origColor(v), baseSize = origSize(v), isNozzle = v.Name == "Nozzle" })
 			elseif v.Name == "Antenna" or v.Name == "AntennaTip" then
 				local w, cf = readLocalCF(gun, v)
-				table.insert(f.antennae, { part = v, weld = w, baseSize = v.Size, baseC0 = cf })
+				table.insert(f.antennae, { part = v, weld = w, baseSize = origSize(v), baseC0 = cf })
 			elseif v.Name == "GunMesh" or v.Name == "Shell" then
 				local w, cf = readLocalCF(gun, v)
-				table.insert(f.sacParts, { part = v, weld = w, baseSize = v.Size, baseC0 = cf })
+				table.insert(f.sacParts, { part = v, weld = w, baseSize = origSize(v), baseC0 = cf })
 			end
 		end
 	end
@@ -133,7 +154,7 @@ local function withParts(f: Face, part: BasePart)
 		f.gooTank = {
 			part = goo,
 			weld = gw,
-			baseSize = goo.Size,
+			baseSize = origSize(goo),
 			baseC0 = baseC0,
 			isCylinder = isCyl,
 			upSign = upSign,
@@ -155,12 +176,12 @@ local function makeFace(part: BasePart): Face
 	for _, mood in MOODS do
 		local h = gun and gun:FindFirstChild("Head_" .. mood)
 		if h and h:IsA("BasePart") then
-			local w = h:FindFirstChildOfClass("Weld")
+			local w, baseC0 = readLocalCF(gun, h)
 			heads[mood] = {
 				part = h,
-				baseSize = h.Size,
+				baseSize = origSize(h),
 				weld = w,
-				baseC0 = if w then w.C0 else nil,
+				baseC0 = if w then baseC0 else nil,
 			}
 		end
 	end
@@ -469,11 +490,14 @@ local function draw(f: Face, mood: string, now: number, dt: number, heat: number
 		local animCF = CFrame.new(posOff) * CFrame.fromEulerAnglesYXZ(math.rad(pitchDeg), math.rad(yawDeg), math.rad(rollDeg))
 		local activeKey = f.shownKey
 		for k, entry in f.heads do
+			if not entry.part.Parent then
+				continue
+			end
 			local show = k == activeKey
 			entry.part.Transparency = if show then 0 else 1
 			if show then
 				entry.part.Size = Vector3.new(entry.baseSize.X * sx, entry.baseSize.Y * sy, entry.baseSize.Z * sz)
-				if entry.weld and entry.baseC0 then
+				if entry.weld and entry.weld.Parent and entry.baseC0 then
 					entry.weld.C0 = entry.baseC0 * animCF
 				else
 					entry.part:SetAttribute("FaceAnimCF", animCF)
@@ -513,6 +537,9 @@ local function draw(f: Face, mood: string, now: number, dt: number, heat: number
 		local eyeScale = APP_SCALE * (if f.isFP then f.fpScale else 1)
 		for i, eyeEntry in f.eyeList or {} do
 			local eye = eyeEntry.part
+			if not eye.Parent then
+				continue
+			end
 			local e = spec and spec[i]
 			eye.Transparency = if e then 0 else 1
 			if e then
@@ -524,7 +551,7 @@ local function draw(f: Face, mood: string, now: number, dt: number, heat: number
 				local relScaled = Vector3.new(rel.X * sx, rel.Y * sy, rel.Z * sz)
 				local eyePos = headPivot + (animCF * relScaled)
 				local eyeCF = CFrame.new(eyePos) * animCF.Rotation * CFrame.Angles(f.currentLook.Y * 1.4, f.currentLook.X * 1.4, 0)
-				if eyeEntry.weld then
+				if eyeEntry.weld and eyeEntry.weld.Parent then
 					eyeEntry.weld.C0 = eyeCF
 				else
 					eye:SetAttribute("FaceEyeCF", eyeCF)
@@ -676,6 +703,10 @@ RunService:BindToRenderStep("AlienBlasterFace", Enum.RenderPriority.Camera.Value
 	local serverNow = workspace:GetServerTimeNow()
 	local cam = workspace.CurrentCamera
 	for part, f in faces do
+		if not part.Parent or not part:IsDescendantOf(workspace) then
+			faces[part] = nil
+			continue
+		end
 		if cam and (cam.CFrame.Position - part.Position).Magnitude > 120 then
 			continue
 		end
@@ -727,7 +758,7 @@ RunService:BindToRenderStep("AlienBlasterFace", Enum.RenderPriority.Camera.Value
 			f.nozzleOpen = 0
 		end
 		for _, v in f.vents do
-			if v.isNozzle then
+			if v.isNozzle and v.part.Parent then
 				v.part.Color = v.color:Lerp(Color3.new(1, 1, 1), pulse * 0.85)
 				local k = 1 + f.nozzleOpen * (NOZZLE_OPEN_SCALE - 1)
 				local kx = 1 + f.nozzleOpen * 0.28

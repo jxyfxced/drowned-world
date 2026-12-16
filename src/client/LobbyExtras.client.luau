@@ -161,15 +161,10 @@ refreshPearls()
 -- Right side: big buttons in two columns (like the hits), each with a red count dot when something waits there.
 local panels: { [string]: Frame } = {}
 local function openOnly(name: string?)
-	local any = false
 	for n, p in panels do
 		local show = n == name and not p.Visible
 		p.Visible = show
-		if show then
-			any = true
-		end
 	end
-	player:SetAttribute("PanelOpen", any)
 end
 local buttons: { [string]: TextButton } = {}
 local dots: { [string]: TextLabel } = {}
@@ -264,16 +259,6 @@ local function panel(name: string, icon: string, w: number, h: number): Frame
 	f.Parent = gui
 	UiTheme.Skin(gui, f, name, icon, function()
 		f.Visible = false
-		local still = false
-		for _, op in panels do
-			if op.Visible then
-				still = true
-				break
-			end
-		end
-		if not still then
-			player:SetAttribute("PanelOpen", false)
-		end
 	end)
 	UiTheme.Story(f, "cork") -- the marina's notice board (UiTheme.Story)
 	panels[name] = f
@@ -629,12 +614,12 @@ calNote.Name = "Note"
 
 -- ⚙️ Settings: music, sounds, a code box, 🎥 first / third person (CameraView.client), and the 🎮 Controls screen (the only way to it: brother A 2026-12-11
 -- "controls are only in settings").
-local setPanel = panel("Settings", "⚙️", 460, 580)
+local setPanel = panel("Settings", "⚙️", 430, 512)
 local toggles: { [string]: TextButton } = {}
 for i, name in { "Music", "Sounds" } do
 	local r = Instance.new("Frame")
-	r.Position = UDim2.new(0, 16, 0, 36 + (i - 1) * 70)
-	r.Size = UDim2.new(1, -32, 0, 60)
+	r.Position = UDim2.new(0, 16, 0, 32 + (i - 1) * 60)
+	r.Size = UDim2.new(1, -32, 0, 52)
 	r.Parent = setPanel
 	UiTheme.Row(r)
 	local l = text(r, if name == "Music" then "🎵 Music" else "🔊 Sounds", UDim2.fromScale(0.04, 0.15), UDim2.fromScale(0.5, 0.7))
@@ -653,8 +638,8 @@ for i, name in { "Music", "Sounds" } do
 	toggles[name] = t
 end
 local codeRow = Instance.new("Frame")
-codeRow.Position = UDim2.new(0, 16, 0, 180)
-codeRow.Size = UDim2.new(1, -32, 0, 60)
+codeRow.Position = UDim2.new(0, 16, 0, 152)
+codeRow.Size = UDim2.new(1, -32, 0, 52)
 codeRow.Parent = setPanel
 UiTheme.Row(codeRow)
 local box = Instance.new("TextBox")
@@ -679,8 +664,8 @@ redeem.Parent = codeRow
 UiTheme.Button(redeem, "go")
 -- 🎥 Camera: one button that flips between "3rd person" (the default) and "1st person"; saved (ProgressService).
 local viewRow = Instance.new("Frame")
-viewRow.Position = UDim2.new(0, 16, 0, 250)
-viewRow.Size = UDim2.new(1, -32, 0, 60)
+viewRow.Position = UDim2.new(0, 16, 0, 212)
+viewRow.Size = UDim2.new(1, -32, 0, 52)
 viewRow.Parent = setPanel
 UiTheme.Row(viewRow)
 local viewWord = text(viewRow, "🎥 Camera", UDim2.fromScale(0.04, 0.15), UDim2.fromScale(0.45, 0.7))
@@ -698,8 +683,8 @@ viewButton.Activated:Connect(function()
 	remote:FireServer("Setting", "FirstPerson", first)
 end)
 local controlsRow = Instance.new("Frame")
-controlsRow.Position = UDim2.new(0, 16, 0, 320)
-controlsRow.Size = UDim2.new(1, -32, 0, 60)
+controlsRow.Position = UDim2.new(0, 16, 0, 272)
+controlsRow.Size = UDim2.new(1, -32, 0, 52)
 controlsRow.Parent = setPanel
 UiTheme.Row(controlsRow)
 local controlsWord = text(controlsRow, "🎮 Controls", UDim2.fromScale(0.04, 0.15), UDim2.fromScale(0.5, 0.7))
@@ -719,8 +704,8 @@ end)
 -- 🗣️ Story voice: three picture buttons (girl / boy / kid). Your pick picks the story words and voices and is saved;
 -- tap it again to go back to automatic (StoryVoiceService guesses from your avatar; the guess is never shown).
 local voiceRow = Instance.new("Frame")
-voiceRow.Position = UDim2.new(0, 16, 0, 390)
-voiceRow.Size = UDim2.new(1, -32, 0, 60)
+voiceRow.Position = UDim2.new(0, 16, 0, 332)
+voiceRow.Size = UDim2.new(1, -32, 0, 52)
 voiceRow.Parent = setPanel
 UiTheme.Row(voiceRow)
 local voiceWord = text(voiceRow, "🗣️ Voice", UDim2.fromScale(0.04, 0.15), UDim2.fromScale(0.34, 0.7))
@@ -730,8 +715,8 @@ for i, pick in { { "F", "👧" }, { "M", "👦" }, { "N", "🧒" } } do
 	local b = Instance.new("TextButton")
 	b.Name = "Voice" .. pick[1]
 	b.AnchorPoint = Vector2.new(1, 0.5)
-	b.Position = UDim2.new(1, -8 - (3 - i) * 64, 0.5, 0)
-	b.Size = UDim2.new(0, 56, 0.8, 0)
+	b.Position = UDim2.new(1, -8 - (3 - i) * 60, 0.5, 0)
+	b.Size = UDim2.new(0, 52, 0.8, 0)
 	b.TextScaled = true
 	b.Text = pick[2]
 	b.Parent = voiceRow
@@ -748,8 +733,8 @@ end
 -- OFF = you stay in first person (boss 2026-12-13). Same ON / OFF button as Music and Sounds; saved (ProgressService).
 do
 	local r = Instance.new("Frame")
-	r.Position = UDim2.new(0, 16, 0, 460)
-	r.Size = UDim2.new(1, -32, 0, 60)
+	r.Position = UDim2.new(0, 16, 0, 392)
+	r.Size = UDim2.new(1, -32, 0, 52)
 	r.Parent = setPanel
 	UiTheme.Row(r)
 	local l = text(r, "🎬 Scenes", UDim2.fromScale(0.04, 0.15), UDim2.fromScale(0.5, 0.7))
@@ -773,17 +758,22 @@ end
 local seaGui = Instance.new("ScreenGui")
 seaGui.Name = "SettingsAtSea"
 seaGui.ResetOnSpawn = false
-seaGui.DisplayOrder = 6
+seaGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+seaGui.DisplayOrder = 10
 seaGui.Parent = playerGui
 HudBus.Register("Settings", function()
 	if setPanel.Visible then
 		setPanel.Visible = false
 		return
 	end
-	setPanel.Parent = if gui.Enabled then gui else seaGui
-	setPanel.Visible = true
+	if gui.Enabled then
+		openOnly("Settings")
+	else
+		setPanel.Parent = seaGui
+		setPanel.Visible = true
+	end
 end)
-local codeSays = text(setPanel, "", UDim2.new(0, 16, 1, -50), UDim2.new(1, -32, 0, 30), UiTheme.SOFT)
+local codeSays = text(setPanel, "", UDim2.new(0, 16, 1, -44), UDim2.new(1, -32, 0, 28), UiTheme.SOFT)
 redeem.Activated:Connect(function()
 	if #box.Text > 0 then
 		remote:FireServer("Code", box.Text)
@@ -1047,10 +1037,9 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 	end
 end)
 
-local function onLobby()
+local function syncLobbyChrome()
 	local inLobby = player:GetAttribute("InLobby") == true
 	local panelOpen = player:GetAttribute("PanelOpen") == true
-	gui.Enabled = inLobby
 	rightBox.Visible = inLobby and not panelOpen
 	local tab = gui:FindFirstChild("HideTab")
 	if tab and tab:IsA("GuiObject") then
@@ -1058,16 +1047,25 @@ local function onLobby()
 		local short = cam ~= nil and cam.ViewportSize.Y < 500
 		tab.Visible = inLobby and not panelOpen and not short
 	end
-	setPanel.Parent = gui -- back on the lobby screen (the sea copy shows it only while open at sea)
-	if not inLobby then
+end
+
+local function onLobby()
+	local inLobby = player:GetAttribute("InLobby") == true
+	gui.Enabled = inLobby
+	syncLobbyChrome()
+	if inLobby then
+		setPanel.Parent = gui -- back on the lobby screen
+	else
+		-- Leaving the lobby: close lobby panels only (never clobber at-sea panels on PanelOpen changes!)
 		openOnly(nil)
 		for _, p in panels do
 			p.Visible = false
 		end
+		setPanel.Parent = seaGui
 	end
 end
 player:GetAttributeChangedSignal("InLobby"):Connect(onLobby)
-player:GetAttributeChangedSignal("PanelOpen"):Connect(onLobby)
+player:GetAttributeChangedSignal("PanelOpen"):Connect(syncLobbyChrome)
 -- Stepping into a dome closes any open panel (the countdown card shows instead).
 player:GetAttributeChangedSignal("LobbyBoat"):Connect(function()
 	if player:GetAttribute("LobbyBoat") ~= nil then

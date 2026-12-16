@@ -230,6 +230,7 @@ local function getBackdrop(): TextButton
 	g.Name = "PanelBackdrop"
 	g.ResetOnSpawn = false
 	g.IgnoreGuiInset = true
+	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	g.DisplayOrder = UI.PanelOrder - 1
 	g.Enabled = false
 	g.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
@@ -261,8 +262,11 @@ local function syncModals()
 			any = true
 			if (e :: any).backdrop ~= false then
 				anyDim = true
+				e.gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 			end
 			openAt[e.gui] = math.max(openAt[e.gui] or 0, e.at)
+		elseif e.open then
+			e.open = false
 		end
 	end
 	-- open panels draw above the HUD; the one opened last on top
@@ -441,9 +445,14 @@ function UiTheme.Modal(gui: ScreenGui, panel: GuiObject, onClose: () -> (), opts
 	local watched: { [ScreenGui]: boolean } = { [gui] = true }
 	panel.AncestryChanged:Connect(function()
 		local g = panel:FindFirstAncestorOfClass("ScreenGui")
-		if g and not watched[g] then
-			watched[g] = true
-			g:GetPropertyChangedSignal("Enabled"):Connect(update)
+		if g then
+			if (entry :: any).backdrop then
+				g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+			end
+			if not watched[g] then
+				watched[g] = true
+				g:GetPropertyChangedSignal("Enabled"):Connect(update)
+			end
 		end
 		update()
 	end)
@@ -451,7 +460,6 @@ function UiTheme.Modal(gui: ScreenGui, panel: GuiObject, onClose: () -> (), opts
 	if top ~= panel then
 		top:GetPropertyChangedSignal("Visible"):Connect(update)
 	end
-	panel.AncestryChanged:Connect(update)
 	update()
 	return entry
 end
@@ -462,12 +470,12 @@ function UiTheme.IsShort(): boolean
 	return cam ~= nil and cam.ViewportSize.Y < UI.ShortHeight
 end
 
--- How much of the screen a panel may fill (fitX, fitY): smaller on a phone so the side buttons stay in view.
+-- How much of the screen a panel may fill (fitX, fitY): clamped so panels never cover top bars, hotbars, or side buttons.
 function UiTheme.PanelFit(): (number, number)
 	if UiTheme.IsShort() then
-		return UI.PanelFitX, UI.PanelFitY
+		return math.min(UI.PanelFitX, 0.70), math.min(UI.PanelFitY, 0.72)
 	end
-	return UI.PanelFitXBig, UI.PanelFitYBig
+	return math.min(UI.PanelFitXBig, 0.80), math.min(UI.PanelFitYBig, 0.72)
 end
 
 -- Keeps a panel's X big enough for a thumb whatever the panel's scale, and inside the panel's top-right corner.
@@ -535,33 +543,74 @@ function UiTheme.Skin(gui: ScreenGui, panel: Frame, title: string, icon: string,
 	close.ZIndex = 21
 	-- an open menu frees the mouse in first person (CameraView.client), so it can be clicked; only while it is open,
 	-- or a hidden panel would keep the mouse free in first person too
-	close.Modal = panel.Visible
-	panel:GetPropertyChangedSignal("Visible"):Connect(function()
-		close.Modal = panel.Visible
-	end)
+	local function syncCloseModal()
+		local cur = panel:FindFirstAncestorOfClass("ScreenGui")
+		close.Modal = cur ~= nil and cur.Enabled and panel.Visible
+	end
+	syncCloseModal()
+	panel:GetPropertyChangedSignal("Visible"):Connect(syncCloseModal)
 	close.Parent = panel
 	UiTheme.Chunky(close, "close")
 	close.Font = Enum.Font.GothamBlack -- FredokaOne has no ✕ glyph
 	corner(close, 20)
 	close.Activated:Connect(onClose)
 
-	-- Pop in when the menu opens, shrunk to fit small (phone) screens: on a phone a panel leaves the side buttons in
-	-- view (UiTheme.PanelFit) and its X stays thumb-sized whatever the panel's scale (UiTheme.ThumbClose).
+	-- Pop in when the menu opens, shrunk to fit any viewport cleanly without covering top bars or hotbars.
 	local scale = panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	scale.Parent = panel
-	local function opened()
-		if gui.Enabled and panel.Visible then
-			local view = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-			local size = panel.AbsoluteSize / math.max(scale.Scale, 0.01) -- unscaled size
-			local fx, fy = UiTheme.PanelFit()
-			local fit = math.min(1, view.Y * fy / math.max(size.Y, 1), view.X * fx / math.max(size.X, 1))
+	local sizeConstraint = panel:FindFirstChildOfClass("UISizeConstraint") or Instance.new("UISizeConstraint")
+	sizeConstraint.Parent = panel
+
+	local function computeFit(): number
+		local view = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+		local fx, fy = UiTheme.PanelFit()
+		-- Keep generous room for the top ribbon + bottom close hint + hotbar/top bar
+		local maxW = math.max(260, math.floor(view.X * fx))
+		local maxH = math.max(220, math.floor(math.min(view.Y * fy, view.Y - 96)))
+		sizeConstraint.MaxSize = Vector2.new(math.max(maxW, panel.Size.X.Offset), math.max(maxH, panel.Size.Y.Offset))
+		local baseW = if panel.Size.X.Offset > 0 then panel.Size.X.Offset else (panel.AbsoluteSize.X / math.max(scale.Scale, 0.01))
+		local baseH = if panel.Size.Y.Offset > 0 then panel.Size.Y.Offset else (panel.AbsoluteSize.Y / math.max(scale.Scale, 0.01))
+		return math.min(1, maxH / math.max(baseH, 1), maxW / math.max(baseW, 1))
+	end
+
+	local function fitNow(animate: boolean)
+		local cur = panel:FindFirstAncestorOfClass("ScreenGui")
+		syncCloseModal()
+		if cur and cur.Enabled and panel.Visible then
+			local fit = computeFit()
 			UiTheme.ThumbClose(close, fit)
-			scale.Scale = fit * 0.85
-			TweenService:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit }):Play()
+			if animate then
+				scale.Scale = fit * 0.88
+				TweenService:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit }):Play()
+			else
+				scale.Scale = fit
+			end
 		end
 	end
-	gui:GetPropertyChangedSignal("Enabled"):Connect(opened) -- panels that switch their ScreenGui
-	panel:GetPropertyChangedSignal("Visible"):Connect(opened) -- panels that show / hide their frame
+
+	local watchedGuis: { [ScreenGui]: boolean } = { [gui] = true }
+	gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+		fitNow(true)
+	end)
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		fitNow(true)
+	end)
+	panel.AncestryChanged:Connect(function()
+		local cur = panel:FindFirstAncestorOfClass("ScreenGui")
+		if cur and not watchedGuis[cur] then
+			watchedGuis[cur] = true
+			cur:GetPropertyChangedSignal("Enabled"):Connect(function()
+				fitNow(true)
+			end)
+		end
+		fitNow(false)
+	end)
+	local cam = workspace.CurrentCamera
+	if cam then
+		cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			fitNow(false)
+		end)
+	end
 	UiTheme.Modal(gui, panel, onClose)
 	return ribbon, close
 end

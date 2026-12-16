@@ -25,7 +25,7 @@ local B = Config.BOAT_BOOST
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local boostEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BoatBoost") :: RemoteEvent
-local tankFireEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TankFire") :: RemoteEvent
+local subSonarEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SubSonar") :: RemoteEvent
 
 local AQUA = Color3.fromRGB(70, 215, 255)
 local HOT = Color3.fromRGB(255, 150, 30)
@@ -271,75 +271,187 @@ RunService.RenderStepped:Connect(function(dt: number)
 	end
 end)
 
--- Amphibious MilitaryTank Cannon FIRE button (PC F, Controller R2, Mobile tap) for Gunner (Seat1) or solo Driver
-local tankGui = Instance.new("ScreenGui")
-tankGui.Name = "TankCannonHud"
-tankGui.ResetOnSpawn = false
-tankGui.Enabled = false
-tankGui.Parent = playerGui
+-- Deepwell SalvageSub HUD: Sonar Pulse (PC F, Controller R1, Mobile SONAR), Dive/Rise controls & Depth readout
+local subGui = Instance.new("ScreenGui")
+subGui.Name = "SubControlsHud"
+subGui.ResetOnSpawn = false
+subGui.Enabled = false
+subGui.Parent = playerGui
 
-local fireBtn = Instance.new("TextButton")
-fireBtn.Name = "FireCannon"
-fireBtn.AnchorPoint = Vector2.new(1, 1)
-fireBtn.Position = UDim2.new(1, -24, 1, -110)
-fireBtn.Size = UDim2.fromOffset(118, 56)
-fireBtn.TextScaled = true
-fireBtn.Text = "FIRE [F]"
-fireBtn.Parent = tankGui
-UiTheme.Chunky(fireBtn, "close")
+local depthPill = Instance.new("TextLabel")
+depthPill.Name = "DepthReadout"
+depthPill.AnchorPoint = Vector2.new(1, 1)
+depthPill.Position = UDim2.new(1, -24, 1, -174)
+depthPill.Size = UDim2.fromOffset(126, 34)
+depthPill.BackgroundColor3 = Color3.fromRGB(16, 44, 68)
+depthPill.BackgroundTransparency = 0.18
+depthPill.TextColor3 = Color3.fromRGB(120, 238, 255)
+depthPill.TextScaled = true
+depthPill.Text = "SURFACE"
+depthPill.Parent = subGui
+round(depthPill, UDim.new(0.5, 0))
+UiTheme.Outline(depthPill, Color3.fromRGB(48, 175, 220), 2)
+UiTheme.Text(depthPill, 18, 2)
 
-local function myTankForCannon(): Model?
+local sonarBtn = Instance.new("TextButton")
+sonarBtn.Name = "SubSonar"
+sonarBtn.AnchorPoint = Vector2.new(1, 1)
+sonarBtn.Position = UDim2.new(1, -24, 1, -110)
+sonarBtn.Size = UDim2.fromOffset(126, 56)
+sonarBtn.TextScaled = true
+sonarBtn.Text = "SONAR [F]"
+sonarBtn.Parent = subGui
+UiTheme.Chunky(sonarBtn, "info")
+
+local riseBtn = Instance.new("TextButton")
+riseBtn.Name = "SubRise"
+riseBtn.AnchorPoint = Vector2.new(1, 1)
+riseBtn.Position = UDim2.new(1, -162, 1, -168)
+riseBtn.Size = UDim2.fromOffset(92, 50)
+riseBtn.TextScaled = true
+riseBtn.Text = "⬆ RISE"
+riseBtn.Visible = false
+riseBtn.Parent = subGui
+UiTheme.Chunky(riseBtn, "ok")
+
+local diveBtn = Instance.new("TextButton")
+diveBtn.Name = "SubDive"
+diveBtn.AnchorPoint = Vector2.new(1, 1)
+diveBtn.Position = UDim2.new(1, -162, 1, -110)
+diveBtn.Size = UDim2.fromOffset(92, 50)
+diveBtn.TextScaled = true
+diveBtn.Text = "⬇ DIVE"
+diveBtn.Visible = false
+diveBtn.Parent = subGui
+UiTheme.Chunky(diveBtn, "warn")
+
+local function mySub(): (Model?, boolean)
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local seat = hum and hum.SeatPart
 	local m = seat and seat.Parent
-	if not (seat and m and m:IsA("Model") and m:GetAttribute("Boat") == "MilitaryTank") then
-		return nil
+	if not (seat and m and m:IsA("Model") and m:GetAttribute("Boat") == "SalvageSub") then
+		return nil, false
 	end
-	local gunner = m:FindFirstChild("Seat1")
-	local gunnerBusy = gunner ~= nil and gunner:IsA("Seat") and gunner.Occupant ~= nil
-	if seat == gunner or (seat.Name == "DriverSeat" and not gunnerBusy) then
-		return m
-	end
-	return nil
+	return m, seat.Name == "DriverSeat"
 end
 
-local function fireTankCannon()
-	local m = myTankForCannon()
-	local cam = workspace.CurrentCamera
-	if not m or not cam then
+local function fireSubSonar()
+	local m = mySub()
+	if not m then
 		return
 	end
 	local now = workspace:GetServerTimeNow()
-	local cd = (Config.MILITARY_TANK and Config.MILITARY_TANK.FireCooldown) or 1.8
-	if now - num(m:GetAttribute("CannonFiredAt")) < cd then
+	local cd = (Config.SALVAGE_SUB and Config.SALVAGE_SUB.SonarCooldown) or 4.0
+	if now - num(m:GetAttribute("SonarFiredAt")) < cd then
 		return
 	end
-	tankFireEvent:FireServer(m, cam.CFrame.LookVector)
+	subSonarEvent:FireServer(m)
 end
 
-fireBtn.Activated:Connect(fireTankCannon)
-local cannonBound = false
+sonarBtn.Activated:Connect(fireSubSonar)
+
+local diveKeyHeld, riseKeyHeld, spaceRiseHeld = false, false, false
+local touchDiveHeld, touchRiseHeld = false, false
+
+diveBtn.MouseButton1Down:Connect(function()
+	touchDiveHeld = true
+end)
+diveBtn.MouseButton1Up:Connect(function()
+	touchDiveHeld = false
+end)
+diveBtn.MouseLeave:Connect(function()
+	touchDiveHeld = false
+end)
+riseBtn.MouseButton1Down:Connect(function()
+	touchRiseHeld = true
+end)
+riseBtn.MouseButton1Up:Connect(function()
+	touchRiseHeld = false
+end)
+riseBtn.MouseLeave:Connect(function()
+	touchRiseHeld = false
+end)
+
+local sonarBound = false
+local diveBound = false
 RunService.RenderStepped:Connect(function()
-	local m = myTankForCannon()
+	local m, isDriver = mySub()
 	local show = m ~= nil and player:GetAttribute("InCutscene") == nil
-	tankGui.Enabled = show
-	if show ~= cannonBound then
-		cannonBound = show
+	subGui.Enabled = show
+	if show ~= sonarBound then
+		sonarBound = show
 		if show then
-			ContextActionService:BindActionAtPriority("TankCannonFire", function(_, state: Enum.UserInputState)
+			ContextActionService:BindActionAtPriority("SubSonarPulse", function(_, state: Enum.UserInputState)
 				if state == Enum.UserInputState.Begin then
-					fireTankCannon()
+					fireSubSonar()
 				end
 				return Enum.ContextActionResult.Sink
-			end, false, Enum.ContextActionPriority.High.Value + 110, Enum.KeyCode.F, Enum.KeyCode.ButtonR2)
+			end, false, Enum.ContextActionPriority.High.Value + 110, Enum.KeyCode.F, Enum.KeyCode.ButtonR1)
 		else
-			ContextActionService:UnbindAction("TankCannonFire")
+			ContextActionService:UnbindAction("SubSonarPulse")
 		end
 	end
+	local wantDive = show and isDriver
+	if wantDive ~= diveBound then
+		diveBound = wantDive
+		diveKeyHeld, riseKeyHeld, spaceRiseHeld = false, false, false
+		touchDiveHeld, touchRiseHeld = false, false
+		if wantDive then
+			ContextActionService:BindActionAtPriority("SubDiveAction", function(_, state: Enum.UserInputState)
+				if state == Enum.UserInputState.Begin then
+					diveKeyHeld = true
+				elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+					diveKeyHeld = false
+				end
+				return Enum.ContextActionResult.Sink
+			end, false, Enum.ContextActionPriority.High.Value + 115, Enum.KeyCode.C, Enum.KeyCode.LeftControl, Enum.KeyCode.ButtonL2)
+			ContextActionService:BindActionAtPriority("SubRiseAction", function(_, state: Enum.UserInputState)
+				if state == Enum.UserInputState.Begin then
+					riseKeyHeld = true
+				elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+					riseKeyHeld = false
+				end
+				return Enum.ContextActionResult.Sink
+			end, false, Enum.ContextActionPriority.High.Value + 115, Enum.KeyCode.E, Enum.KeyCode.ButtonR2)
+			ContextActionService:BindActionAtPriority("SubSpaceRise", function(_, state: Enum.UserInputState)
+				local curSub = mySub()
+				local depth = if curSub then num(curSub:GetAttribute("SubDepth")) else 0
+				if state == Enum.UserInputState.Begin then
+					if depth < -1.0 then
+						spaceRiseHeld = true
+						return Enum.ContextActionResult.Sink
+					end
+					return Enum.ContextActionResult.Pass
+				elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+					if spaceRiseHeld then
+						spaceRiseHeld = false
+						return Enum.ContextActionResult.Sink
+					end
+					return Enum.ContextActionResult.Pass
+				end
+				return Enum.ContextActionResult.Pass
+			end, false, Enum.ContextActionPriority.High.Value + 120, Enum.KeyCode.Space)
+		else
+			ContextActionService:UnbindAction("SubDiveAction")
+			ContextActionService:UnbindAction("SubRiseAction")
+			ContextActionService:UnbindAction("SubSpaceRise")
+			HudBus.SetState("SubDive", nil)
+		end
+	end
+	if wantDive then
+		local axis = (if riseKeyHeld or spaceRiseHeld or touchRiseHeld then 1 else 0)
+			- (if diveKeyHeld or touchDiveHeld then 1 else 0)
+		HudBus.SetState("SubDive", axis)
+	end
+	local showTouchDive = wantDive and HudBus.IsTouch()
+	riseBtn.Visible = showTouchDive
+	diveBtn.Visible = showTouchDive
 	if show and m then
-		local cd = (Config.MILITARY_TANK and Config.MILITARY_TANK.FireCooldown) or 1.8
-		local left = math.max(0, cd - (workspace:GetServerTimeNow() - num(m:GetAttribute("CannonFiredAt"))))
-		fireBtn.Text = if left > 0.05 then string.format("%.1fs", left) else (if HudBus.IsTouch() then "FIRE" elseif HudBus.IsGamepad() then "FIRE [R2]" else "FIRE [F]")
+		local depth = math.max(0, -num(m:GetAttribute("SubDepth")))
+		depthPill.Text = if depth < 0.8 then "SURFACE" else string.format("DEPTH %.0fm", depth)
+		local cd = (Config.SALVAGE_SUB and Config.SALVAGE_SUB.SonarCooldown) or 4.0
+		local left = math.max(0, cd - (workspace:GetServerTimeNow() - num(m:GetAttribute("SonarFiredAt"))))
+		sonarBtn.Text = if left > 0.05 then string.format("%.1fs", left) else (if HudBus.IsTouch() then "SONAR" elseif HudBus.IsGamepad() then "SONAR [R1]" else "SONAR [F]")
 	end
 end)

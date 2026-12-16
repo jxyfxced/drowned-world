@@ -18,6 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local BoatSim = require(Shared:WaitForChild("BoatSim"))
 local WaterFx = require(script.Parent:WaitForChild("WaterFx"))
+local HudBus = require(script.Parent:WaitForChild("HudBus"))
 
 local player = Players.LocalPlayer
 local H = Config.BOAT_HANDLING
@@ -25,10 +26,9 @@ local HULL_Y = Config.RAFT_DECK_Y + 0.35
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local stateEvent = remotes:WaitForChild("BoatState") :: UnreliableRemoteEvent
 local driveEvent = remotes:WaitForChild("BoatDrive") :: UnreliableRemoteEvent
-local tankTurretEvent = remotes:WaitForChild("TankTurret") :: UnreliableRemoteEvent
-local tankFireEvent = remotes:WaitForChild("TankFire") :: RemoteEvent
+local subSonarEvent = remotes:WaitForChild("SubSonar") :: RemoteEvent
 
-type Snap = { pos: Vector3, yaw: number, vel: Vector3, yawRate: number, thr: number, steer: number, bumpAt: number, t: number }
+type Snap = { pos: Vector3, yaw: number, vel: Vector3, yawRate: number, thr: number, steer: number, bumpAt: number, t: number, depth: number, diveRate: number }
 type View = {
 	model: Model,
 	info: any,
@@ -45,10 +45,6 @@ type View = {
 	blurT: number,
 	hull: BasePart?,
 	blades: { { part: BasePart, offset: CFrame } },
-	turretPivot: CFrame?,
-	turretParts: { { part: BasePart, offset: CFrame } },
-	turretYaw: number,
-	turretSentAt: number,
 	welds: { [Weld]: CFrame },
 	sentAt: number,
 	lastBump: number,
@@ -91,14 +87,10 @@ local function viewOf(model: Model): View?
 		blurT = 1,
 		hull = model.PrimaryPart,
 		blades = {},
-		turretPivot = nil,
-		turretParts = {},
-		turretYaw = tonumber(model:GetAttribute("TurretYaw")) or 0,
-		turretSentAt = 0,
 		welds = {},
 		sentAt = 0,
 		lastBump = 0,
-		free = BoatSim.Free(model, HULL_Y - 0.35, nil, info.Amphibious == true),
+		free = BoatSim.Free(model, HULL_Y - 0.35, nil),
 		wake = model.PrimaryPart:FindFirstChild("Wake", true) :: ParticleEmitter?,
 		sprayL = model.PrimaryPart:FindFirstChild("SprayL", true) :: ParticleEmitter?,
 		sprayR = model.PrimaryPart:FindFirstChild("SprayR", true) :: ParticleEmitter?,
@@ -120,22 +112,6 @@ local function viewOf(model: Model): View?
 			end
 		end
 	end
-	-- Amphibious MilitaryTank articulated turret parts (works with procedural PBR fallback & imported FBX turret meshes)
-	if model:GetAttribute("Boat") == "MilitaryTank" then
-		local tPivot = CFrame.new(0, 2.35, 0.2)
-		new.turretPivot = tPivot
-		local pivotWorld = pivot * tPivot
-		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") and not d:IsA("Seat") and not d:IsA("VehicleSeat") then
-				local lname = string.lower(d.Name)
-				if lname:find("turret") or lname:find("barrel") or lname:find("muzzle") or lname:find("hatch") or lname:find("cannon") then
-					if d.Name ~= "TurretRing" then
-						table.insert(new.turretParts, { part = d, offset = pivotWorld:ToObjectSpace(d.CFrame) })
-					end
-				end
-			end
-		end
-	end
 	views[model] = new
 	model.Destroying:Connect(function()
 		views[model] = nil
@@ -143,7 +119,7 @@ local function viewOf(model: Model): View?
 	return new
 end
 
-stateEvent.OnClientEvent:Connect(function(model: any, pos: any, yaw: any, vel: any, yawRate: any, thr: any, steer: any, bumpAt: any, t: any)
+stateEvent.OnClientEvent:Connect(function(model: any, pos: any, yaw: any, vel: any, yawRate: any, thr: any, steer: any, bumpAt: any, t: any, depth: any, diveRate: any)
 	if typeof(model) ~= "Instance" or not model:IsA("Model") or typeof(pos) ~= "Vector3" or typeof(vel) ~= "Vector3" then
 		return
 	end
@@ -154,10 +130,12 @@ stateEvent.OnClientEvent:Connect(function(model: any, pos: any, yaw: any, vel: a
 	if typeof(t) ~= "number" or (v.snap and t <= v.snap.t) then
 		return -- an older update that came late (they can swap order)
 	end
+	local d = if typeof(depth) == "number" and depth == depth then depth else 0
+	local dr = if typeof(diveRate) == "number" and diveRate == diveRate then diveRate else 0
 	local first = v.snap == nil
-	v.snap = { pos = pos, yaw = yaw, vel = vel, yawRate = yawRate, thr = thr, steer = steer, bumpAt = bumpAt, t = t }
+	v.snap = { pos = pos, yaw = yaw, vel = vel, yawRate = yawRate, thr = thr, steer = steer, bumpAt = bumpAt, t = t, depth = d, diveRate = dr }
 	if first then -- first word from the server: start right there
-		v.sim.pos, v.sim.yaw, v.sim.vel, v.sim.yawRate, v.sim.bumpAt = pos, yaw, vel, yawRate, bumpAt
+		v.sim.pos, v.sim.yaw, v.sim.vel, v.sim.yawRate, v.sim.bumpAt, v.sim.depth, v.sim.diveRate = pos, yaw, vel, yawRate, bumpAt, d, dr
 	end
 end)
 
@@ -197,17 +175,6 @@ local function place(v: View)
 			bl.part.CFrame = turned * bl.offset
 		end
 	end
-	if v.turretPivot and #v.turretParts > 0 then
-		local firedAt = tonumber(v.model:GetAttribute("CannonFiredAt")) or 0
-		local sinceFire = workspace:GetServerTimeNow() - firedAt
-		local recoil = if sinceFire >= 0 and sinceFire < 0.32 then math.sin((1 - sinceFire / 0.32) * math.pi) * 0.75 else 0
-		local turretWorld = cf * v.turretPivot * CFrame.Angles(0, v.turretYaw, 0) * CFrame.new(0, 0, recoil)
-		for _, tp in v.turretParts do
-			if tp.part.Parent then
-				tp.part.CFrame = turretWorld * tp.offset
-			end
-		end
-	end
 	v.hullCf = if v.hull then v.hull.CFrame else nil
 end
 
@@ -226,7 +193,12 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 	local B = Config.BOAT_BOOST
 	if mine then
 		-- my boat: run it from my own stick right away
-		local _, _, _, impact = BoatSim.Step(sim, info, mine.ThrottleFloat, mine.SteerFloat, dt, v.free, if boost then B.SpeedMult else 1)
+		local diveIn = if info.Submersible then (HudBus.GetState("SubDive") :: number?) or 0 else 0
+		local _, _, _, impact = BoatSim.Step(sim, info, mine.ThrottleFloat, mine.SteerFloat, dt, v.free, if boost then B.SpeedMult else 1, diveIn)
+		if info.Submersible then
+			sim.depth = BoatSim.ClampDepth(sim.pos, sim.depth, HULL_Y - 0.35)
+			v.model:SetAttribute("SubDepth", sim.depth)
+		end
 		if impact > 0 and now - sim.bumpAt > 0.3 then
 			sim.bumpAt = now
 			splash(v, math.clamp(impact / info.Speed, 0, 1))
@@ -240,10 +212,13 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 				sim.yaw += angleTo(sim.yaw, snap.yaw) * math.min(1, dt * 8)
 				sim.vel = sim.vel:Lerp(snap.vel, math.min(1, dt * 8))
 			end
+			if info.Submersible and math.abs(snap.depth - sim.depth) > 3.5 then
+				sim.depth += (snap.depth - sim.depth) * math.min(1, dt * 8)
+			end
 		end
 		if now - v.sentAt >= 1 / H.SendHz then
 			v.sentAt = now
-			driveEvent:FireServer(v.model, sim.pos, sim.yaw, sim.vel, sim.yawRate, now)
+			driveEvent:FireServer(v.model, sim.pos, sim.yaw, sim.vel, sim.yawRate, now, sim.depth, sim.diveRate)
 		end
 	elseif snap then
 		-- someone else's (or nobody's) boat: glide toward where the server has it and where it's heading
@@ -260,6 +235,8 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 		sim.yawRate += (snap.yawRate - sim.yawRate) * k
 		sim.thr += (snap.thr - sim.thr) * k
 		sim.steer += (snap.steer - sim.steer) * k
+		sim.depth += (snap.depth - sim.depth) * k
+		sim.diveRate += (snap.diveRate - sim.diveRate) * k
 		if snap.bumpAt > v.lastBump then
 			if v.lastBump > 0 then
 				splash(v, math.clamp(sim.vel.Magnitude / info.Speed, 0, 1))
@@ -293,36 +270,16 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 			blur.Transparency = t
 		end
 	end
-	-- Smooth turret yaw aiming for MilitaryTank (Gunner in Seat1, or solo Driver when Seat1 is empty)
-	if v.turretPivot then
-		local char = player.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		local mySeat = hum and hum.SeatPart
-		local gunnerSeat = v.model:FindFirstChild("Seat1")
-		local gunnerBusy = gunnerSeat ~= nil and gunnerSeat:IsA("Seat") and gunnerSeat.Occupant ~= nil
-		local iControlTurret = mySeat ~= nil and mySeat.Parent == v.model and (mySeat == gunnerSeat or (mySeat.Name == "DriverSeat" and not gunnerBusy))
-		local targetYaw = tonumber(v.model:GetAttribute("TurretYaw")) or 0
-		if iControlTurret and camera then
-			local camLook = camera.CFrame.LookVector
-			local camYaw = math.atan2(-camLook.X, -camLook.Z)
-			targetYaw = angleTo(sim.yaw, camYaw)
-			if now - v.turretSentAt >= 1 / 15 then
-				v.turretSentAt = now
-				tankTurretEvent:FireServer(v.model, targetYaw)
-			end
-		end
-		local rate = (Config.MILITARY_TANK and Config.MILITARY_TANK.TurretYawRate) or 3.2
-		v.turretYaw += angleTo(v.turretYaw, targetYaw) * math.min(1, dt * rate * 2.2)
-	end
 	place(v)
 	local look, right = BoatSim.Look(sim.yaw)
 	local fwd = sim.vel:Dot(look)
 	local side = sim.vel:Dot(right)
 	local speedFrac = math.clamp(math.abs(fwd) / info.Speed, 0, 1)
+	local surfaceMult = if info.Submersible and sim.depth < -2 then 0 else 1
 	if v.wake then
-		v.wake.Rate = sim.vel.Magnitude * 1.5
+		v.wake.Rate = sim.vel.Magnitude * 1.5 * surfaceMult
 	end
-	local fast = math.max(0, speedFrac - Config.BOAT_SPRAY_FRACTION) / (1 - Config.BOAT_SPRAY_FRACTION)
+	local fast = math.max(0, speedFrac - Config.BOAT_SPRAY_FRACTION) / (1 - Config.BOAT_SPRAY_FRACTION) * surfaceMult
 	if boost then
 		fast *= B.SprayMult -- the burst throws much more water
 	end
@@ -411,34 +368,69 @@ RunService:BindToRenderStep("BoatViewRestore", Enum.RenderPriority.Camera.Value 
 	end
 end)
 
--- Crisp cannon explosion shockwave & flash VFX when MilitaryTank fires
-tankFireEvent.OnClientEvent:Connect(function(model: any, impact: any)
-	if typeof(impact) ~= "Vector3" then
+-- Glowing cyan expanding sonar ring VFX when SalvageSub fires a defensive sonar pulse
+subSonarEvent.OnClientEvent:Connect(function(_model: any, origin: any, radius: any)
+	if typeof(origin) ~= "Vector3" then
 		return
 	end
-	local blast = Instance.new("Part")
-	blast.Name = "TankBlastVfx"
-	blast.Shape = Enum.PartType.Ball
-	blast.Anchored = true
-	blast.CanCollide = false
-	blast.CanQuery = false
-	blast.CanTouch = false
-	blast.Material = Enum.Material.Neon
-	blast.Color = Color3.fromRGB(255, 165, 48)
-	blast.Size = Vector3.new(2.5, 2.5, 2.5)
-	blast.CFrame = CFrame.new(impact)
-	blast.Parent = workspace
+	local r = if typeof(radius) == "number" and radius == radius then math.clamp(radius, 10, 120) else 65
+	local tweenService = game:GetService("TweenService")
+	local ring = Instance.new("Part")
+	ring.Name = "SubSonarRingVfx"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.Material = Enum.Material.Neon
+	ring.Color = Color3.fromRGB(64, 238, 255)
+	ring.Transparency = 0.25
+	ring.Size = Vector3.new(1.4, 6, 6)
+	ring.CFrame = CFrame.new(origin) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Parent = workspace
+
+	local dome = Instance.new("Part")
+	dome.Name = "SubSonarPulseVfx"
+	dome.Shape = Enum.PartType.Ball
+	dome.Anchored = true
+	dome.CanCollide = false
+	dome.CanQuery = false
+	dome.CanTouch = false
+	dome.Material = Enum.Material.ForceField
+	dome.Color = Color3.fromRGB(80, 245, 255)
+	dome.Transparency = 0.55
+	dome.Size = Vector3.new(6, 6, 6)
+	dome.CFrame = CFrame.new(origin)
+	dome.Parent = workspace
+
 	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 180, 60)
-	light.Range = 28
-	light.Brightness = 3
-	light.Parent = blast
-	local tw = game:GetService("TweenService"):Create(blast, TweenInfo.new(0.38, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(18, 18, 18),
+	light.Color = Color3.fromRGB(70, 240, 255)
+	light.Range = 40
+	light.Brightness = 4
+	light.Parent = ring
+
+	local ping = Instance.new("Sound")
+	ping.SoundId = "rbxassetid://7743999789"
+	ping.Volume = 0.75
+	ping.PlaybackSpeed = 0.72
+	ping.RollOffMaxDistance = r * 2.5
+	ping.Parent = ring
+	ping:Play()
+
+	local info = TweenInfo.new(0.85, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local twRing = tweenService:Create(ring, info, {
+		Size = Vector3.new(0.6, r * 2, r * 2),
 		Transparency = 1,
 	})
-	tw:Play()
-	tw.Completed:Once(function()
-		blast:Destroy()
+	local twDome = tweenService:Create(dome, info, {
+		Size = Vector3.new(r * 1.8, r * 1.8, r * 1.8),
+		Transparency = 1,
+	})
+	tweenService:Create(light, info, { Brightness = 0 }):Play()
+	twRing:Play()
+	twDome:Play()
+	twRing.Completed:Once(function()
+		ring:Destroy()
+		dome:Destroy()
 	end)
 end)

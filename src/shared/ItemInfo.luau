@@ -42,7 +42,7 @@ local BASE: { [string]: Info } = {
 	FlareLauncher = { Icon = "🎆", Title = "Flare Launcher" },
 	Net = { Icon = "🥅", Title = "Net" },
 	Crowbar = { Icon = "🔧", Title = "Crowbar" },
-	MilitaryTank = { Icon = "🪖", Title = "Military Tank" },
+	SalvageSub = { Icon = "🤿", Title = "Deepwell Salvage Sub" },
 	MarinaHelm = { Icon = "⛵", Title = "Marina Helm" },
 	ScrapCompactor = { Icon = "⚙️", Title = "Scrap Compactor" },
 	BlueprintBoard = { Icon = "📋", Title = "Blueprint Board" },

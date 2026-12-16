@@ -25,11 +25,11 @@ local TAPPED: { [string]: boolean } = { Toolbar = true, MobileHud = true, HudLay
 local function factor(guiName: string?): number
 	local camera = workspace.CurrentCamera
 	local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
-	-- 720 high and up: 1. A phone (~390 high): about 0.7 for buttons (still big enough for a thumb), 0.6 to read.
+	-- Keep HUD comfortable and compact across phones, laptops, and desktop viewports so nothing crowds or overlaps.
 	if guiName and TAPPED[guiName] then
-		return math.clamp(view.Y / 560, UI.ButtonScaleMin, 1)
+		return math.clamp(view.Y / 740, UI.ButtonScaleMin, 0.94)
 	end
-	return math.clamp(view.Y / UI.InfoScaleDiv, UI.InfoScaleMin, 1)
+	return math.clamp(view.Y / 820, UI.InfoScaleMin, 0.90)
 end
 
 local scales: { UIScale } = {}
@@ -78,7 +78,17 @@ local function refresh()
 		end
 	end
 end
-local camera = workspace.CurrentCamera
-if camera then
-	camera:GetPropertyChangedSignal("ViewportSize"):Connect(refresh)
+local camConn: RBXScriptConnection? = nil
+local function hookCamera()
+	if camConn then
+		camConn:Disconnect()
+		camConn = nil
+	end
+	local camera = workspace.CurrentCamera
+	if camera then
+		camConn = camera:GetPropertyChangedSignal("ViewportSize"):Connect(refresh)
+		refresh()
+	end
 end
+hookCamera()
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(hookCamera)

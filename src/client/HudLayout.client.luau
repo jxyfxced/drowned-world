@@ -48,6 +48,8 @@ local LIGHT = Color3.fromRGB(235, 245, 255)
 local gui = Instance.new("ScreenGui")
 gui.Name = "HudLayout"
 gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.DisplayOrder = 8 -- above passive HUD layers (Minimap=7, GunEmpty=6, MobileHud=3) so menu buttons are never covered
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local function corner(parent: Instance, radius: number)
@@ -76,7 +78,7 @@ local BUTTONS: { MenuButton } = {
 }
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
-local BUTTON_SIZE = 54
+local BUTTON_SIZE = 48
 
 -- Where the menu buttons sit (brother A 2026-12-09, drawn on a screenshot): the bag, fish book and ship's log in a
 -- row along the top (right of the day), the bottle and crew in a short column on the right under the counters.
@@ -87,7 +89,7 @@ local function group(name: string, fill: Enum.FillDirection, count: number): Fra
 	local f = Instance.new("Frame")
 	f.Name = name
 	f.BackgroundTransparency = 1
-	local gap = if fill == Enum.FillDirection.Horizontal then 18 else 24 -- room for the word under / beside each button
+	local gap = if fill == Enum.FillDirection.Horizontal then 14 else 20 -- room for the word under / beside each button
 	f.Size = if fill == Enum.FillDirection.Horizontal then UDim2.fromOffset(count * (BUTTON_SIZE + gap), BUTTON_SIZE)
 		else UDim2.fromOffset(BUTTON_SIZE, count * (BUTTON_SIZE + gap))
 	f.Parent = gui

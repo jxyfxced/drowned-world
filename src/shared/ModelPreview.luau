@@ -120,57 +120,61 @@ local function buildCompanion(id: string): Model?
 	return m
 end
 
--- Build 3D Military Tank (prefers imported ReplicatedStorage.Assets.MilitaryTank FBX if present)
-local function buildMilitaryTank(): Model
+-- Build 3D Deepwell Salvage Sub (prefers imported ReplicatedStorage.Assets.SalvageSub if present)
+local function buildSalvageSub(): Model
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local imported = (assets and assets:FindFirstChild("MilitaryTank")) or ReplicatedStorage:FindFirstChild("MilitaryTank")
+	local imported = (assets and assets:FindFirstChild("SalvageSub")) or ReplicatedStorage:FindFirstChild("SalvageSub")
 	if imported and (imported:IsA("Model") or imported:IsA("BasePart")) then
 		local clone = imported:Clone()
 		local wrap = Instance.new("Model")
-		wrap.Name = "MilitaryTank"
+		wrap.Name = "SalvageSub"
 		if clone:IsA("Model") then
 			for _, d in clone:GetDescendants() do
 				if d:IsA("BasePart") then
 					d.Anchored = true
 					d.CanCollide = false
+					d.CastShadow = true
 				elseif d:IsA("Script") or d:IsA("LocalScript") or d:IsA("ProximityPrompt") then
 					d:Destroy()
 				end
 			end
 			clone.Parent = wrap
 		else
-			(clone :: BasePart).Anchored = true
-			clone.Parent = wrap
+			local bp = clone :: BasePart
+			bp.Anchored = true
+			bp.CanCollide = false
+			bp.CastShadow = true
+			bp.Parent = wrap
 		end
 		return wrap
 	end
 
 	local m = Instance.new("Model")
-	m.Name = "MilitaryTank"
-	local OLIVE = RGB(74, 92, 58)
-	local DARK_OLIVE = RGB(52, 64, 42)
-	local TREAD = RGB(36, 38, 42)
-	local STEEL = RGB(84, 92, 98)
-	local GOLD = RGB(242, 198, 62)
+	m.Name = "SalvageSub"
+	local YELLOW = RGB(238, 192, 42)
+	local DARK_YELLOW = RGB(196, 148, 24)
+	local STEEL = RGB(66, 76, 88)
+	local DARK_STEEL = RGB(38, 44, 52)
+	local GLASS = RGB(130, 225, 255)
+	local LAMP = RGB(255, 240, 195)
 
-	-- Amphibious sloped hull
-	p(m, V(4.6, 1.4, 7.2), CFrame.new(0, 1.1, 0), OLIVE, Enum.Material.Metal)
-	p(m, V(4.2, 0.8, 1.6), CFrame.new(0, 1.25, -4.0) * CFrame.Angles(math.rad(-22), 0, 0), DARK_OLIVE, Enum.Material.Metal)
-	-- Side armored pontoons / treads
-	for _, sx in { -2.55, 2.55 } do
-		p(m, V(1.0, 1.35, 7.4), CFrame.new(sx, 0.72, 0), TREAD, Enum.Material.DiamondPlate)
-		p(m, V(1.15, 0.32, 7.6), CFrame.new(sx, 1.48, 0), DARK_OLIVE, Enum.Material.Metal)
+	-- Pressure hull cylinder + tapered stern + glass bow dome
+	p(m, V(5.8, 2.3, 2.3), CFrame.new(0, 1.35, 0.2) * CFrame.Angles(0, math.rad(90), 0), YELLOW, Enum.Material.Metal, Enum.PartType.Cylinder)
+	local dome = p(m, V(2.15, 2.15, 2.15), CFrame.new(0, 1.35, -2.7), GLASS, Enum.Material.Glass, Enum.PartType.Ball)
+	dome.Transparency = 0.28
+	p(m, V(1.6, 1.8, 1.8), CFrame.new(0, 1.35, 3.2) * CFrame.Angles(0, math.rad(90), 0), DARK_YELLOW, Enum.Material.Metal, Enum.PartType.Cylinder)
+	-- Side ballast tanks + diving planes
+	for _, sx in { -1.25, 1.25 } do
+		p(m, V(0.55, 0.9, 4.4), CFrame.new(sx, 0.95, 0.3), STEEL, Enum.Material.Metal)
+		p(m, V(0.85, 0.14, 0.95), CFrame.new(sx * 1.45, 1.35, -1.6), DARK_STEEL, Enum.Material.Metal)
+		p(m, V(0.32, 0.32, 0.45), CFrame.new(sx * 0.72, 1.05, -3.4), LAMP, Enum.Material.Neon)
 	end
-	-- Turret + cupola + heavy cannon barrel
-	p(m, V(3.0, 1.25, 3.4), CFrame.new(0, 2.4, 0.2), OLIVE, Enum.Material.Metal)
-	p(m, V(1.2, 0.45, 1.2), CFrame.new(0.55, 3.15, 0.55), DARK_OLIVE, Enum.Material.Metal, Enum.PartType.Cylinder)
-	p(m, V(0.48, 0.48, 4.8), CFrame.new(0, 2.45, -3.5), STEEL, Enum.Material.Metal)
-	p(m, V(0.7, 0.7, 0.75), CFrame.new(0, 2.45, -5.8), DARK_OLIVE, Enum.Material.Metal)
-	-- Headlights + gold star emblem
-	for _, sx in { -1.5, 1.5 } do
-		p(m, V(0.45, 0.38, 0.22), CFrame.new(sx, 1.45, -3.65), RGB(255, 238, 170), Enum.Material.Neon)
-	end
-	p(m, V(0.8, 0.8, 0.12), CFrame.new(0, 2.4, 1.95), GOLD, Enum.Material.Neon)
+	-- Conning tower / sail + periscope + stern fin
+	p(m, V(1.15, 1.35, 2.1), CFrame.new(0, 2.75, -0.2), YELLOW, Enum.Material.Metal)
+	p(m, V(1.22, 0.22, 2.2), CFrame.new(0, 3.45, -0.2), DARK_STEEL, Enum.Material.Metal)
+	p(m, V(0.18, 0.85, 0.18), CFrame.new(0, 3.95, -0.5), STEEL, Enum.Material.Metal)
+	p(m, V(0.18, 1.3, 1.1), CFrame.new(0, 1.75, 3.7), DARK_STEEL, Enum.Material.Metal)
+	p(m, V(1.3, 1.3, 0.28), CFrame.new(0, 1.35, 4.15), DARK_STEEL, Enum.Material.Metal)
 	return m
 end
 
@@ -214,8 +218,8 @@ local function buildGeneric3D(id: string): Model?
 	local GREEN = RGB(64, 192, 108)
 	local ORANGE = RGB(244, 138, 48)
 
-	if id == "MilitaryTank" then
-		return buildMilitaryTank()
+	if id == "SalvageSub" then
+		return buildSalvageSub()
 	elseif id == "Dinghy" then
 		p(m, V(2.8, 0.7, 5.2), CFrame.new(0, 0.35, 0), RGB(218, 72, 58), Enum.Material.SmoothPlastic)
 		p(m, V(2.2, 0.4, 3.8), CFrame.new(0, 0.55, 0), WOOD, Enum.Material.WoodPlanks)
@@ -392,7 +396,7 @@ function ModelPreview.Has(id: string): boolean
 		end
 	end
 	local known = {
-		MilitaryTank = true, Dinghy = true, JetSki = true, Airboat = true,
+		SalvageSub = true, Dinghy = true, JetSki = true, Airboat = true,
 		Floor = true, Reinforced = true, UpperDeck = true, Wall = true, MetalWall = true,
 		Palisade = true, Gate = true, Stairs = true, Torch = true, Lantern = true,
 		FlareLauncher = true, Grill = true, PrepBench = true, RainCatcher = true,

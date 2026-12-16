@@ -1023,7 +1023,9 @@ local function setActive(on: boolean)
 	if not on then
 		hideBoatHelm(nil)
 		for _, p in realHidden do -- hand the real arms back (Roblox's own fade only writes when it changes)
-			p.LocalTransparencyModifier = 0
+			if p.Parent then
+				p.LocalTransparencyModifier = 0
+			end
 		end
 	else
 		-- come up from below the screen
@@ -1039,12 +1041,14 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local head = char and char:FindFirstChild("Head")
 	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local isSwimCam = hum ~= nil and (hum:GetState() == Enum.HumanoidStateType.Swimming or HudBus.GetState("Swimming") == true)
+	local maxCamDist = if isSwimCam then 5.5 else 3.2
 	local on = char ~= nil and cam ~= nil and hum ~= nil and head ~= nil and head:IsA("BasePart") and root ~= nil
 		and root:IsA("BasePart") and hum.Health > 0 and player.CameraMode == Enum.CameraMode.LockFirstPerson
 		and cam.CameraType == Enum.CameraType.Custom and player:GetAttribute("InCutscene") == nil
 		and player:GetAttribute("Downed") == nil and player:GetAttribute("LensUp") == nil -- (not under the binocular lens)
-		-- (from the body's middle: swimming lays the body flat and puts the head 5 studs from the eyes)
-		and (cam.CFrame.Position - (root :: BasePart).Position).Magnitude <= 3.2
+		-- (from the body's middle: swimming/boosting lays the body flat and puts the head further from the eyes)
+		and (cam.CFrame.Position - (root :: BasePart).Position).Magnitude <= maxCamDist
 	if not on then
 		setActive(false)
 		return
@@ -1115,6 +1119,15 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 	local hold = holdOf(c, h)
 	local pose = (P :: any)[hold] or P.Empty
 	local baseR: Vector3, baseRr: Vector3, baseL: Vector3, baseLr: Vector3 = pose.R, pose.Rr, pose.L, pose.Lr
+	if hold == "Gun" then
+		-- Natural braced bent-elbow 1st-person stance + subtle figure-8 breathing sway
+		local swayX = math.sin(now * 1.45) * 0.014
+		local swayY = math.sin(now * 2.9) * 0.008
+		baseR = pose.R + Vector3.new(-0.04 + swayX, 0.03 + swayY, 0.06)
+		baseRr = Vector3.new(-4 + math.sin(now * 1.45) * 0.8, 6, 8)
+		baseL = pose.L + Vector3.new(0.06 + swayX * 0.85, 0.04 + swayY * 0.85, 0.08)
+		baseLr = Vector3.new(16, 32, -56)
+	end
 	local helm: string? = nil
 	local helmCF = CFrame.identity
 	local helmBoat: string? = nil
@@ -1301,7 +1314,11 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 
 	slideKick = math.max(0, slideKick - dt * 8.5)
 	-- what you hold follows its hand
-	for _, held in helds do
+	for src, held in helds do
+		if not src.Parent then
+			removeHeld(src)
+			continue
+		end
 		local anchor = vmParts[held.anchor]
 		if anchor then
 			local idx = table.find(outParts, anchor)
@@ -1309,12 +1326,15 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 				-- a bundle (the net) is held up out of the fist, leaning out to the side, not hanging out of sight
 				elseif held.hang then CFrame.new(outCFs[idx].Position) * camCF.Rotation * CFrame.Angles(rad(BUNDLE_TURN.X), rad(BUNDLE_TURN.Y), rad(BUNDLE_TURN.Z)) * CFrame.new(0, -held.hang + 0.05, 0)
 				else outCFs[idx] * held.corr * held.rel
-			if at and held.joint and held.c1 and held.joint.C1 ~= held.c1 then -- the gun's kick: how far C1 moved off its rest
+			if at and held.joint and held.joint.Parent and held.c1 and held.joint.C1 ~= held.c1 then -- the gun's kick: how far C1 moved off its rest
 				local k = held.c1 * held.joint.C1:Inverse()
 				at *= k.Rotation + k.Position * held.sc
 			end
 			if at then
 				for i, p in held.parts do
+					if not p.Parent then
+						continue
+					end
 					p.LocalTransparencyModifier = if helm then 1 else 0
 					local eyeCF = p:GetAttribute("FaceEyeCF")
 					local animCF = p:GetAttribute("FaceAnimCF")
@@ -1401,6 +1421,8 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 
 	-- the real arms and held things stay hidden on this screen (FirstPersonBody shows the body before this)
 	for _, p in realHidden do
-		p.LocalTransparencyModifier = 1
+		if p.Parent then
+			p.LocalTransparencyModifier = 1
+		end
 	end
 end)

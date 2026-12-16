@@ -42,10 +42,24 @@ local function gunNow(): any
 	return if typeof(name) == "string" then GUNS[name] else nil
 end
 
--- In your hand (the server shows it to everyone) + the arm-out pose -------------------------------------------------
+-- In your hand (the server shows it to everyone).
+-- The 3rd-person braced gun stance (bent elbows, support hand, breathing sway, recoil) is driven in PreSimulation by
+-- HeldPose.client so it never gets stuck in Roblox's stiff straight-out tool-hold track across tool switches or swimming.
 
 local sentHold: string? = nil
-local holdTrack: AnimationTrack? = nil
+local function stopLegacyHoldAnim(char: Model?)
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local animator = hum and hum:FindFirstChildOfClass("Animator")
+	if not animator then
+		return
+	end
+	for _, t in animator:GetPlayingAnimationTracks() do
+		if t.Animation and t.Animation.AnimationId == G.HoldAnim then
+			t:Stop(0)
+		end
+	end
+end
+
 local function syncHold()
 	local gun = gunNow()
 	local name: string? = if gun and CanAct.Check(player) then gun.Name else nil
@@ -53,29 +67,7 @@ local function syncHold()
 		sentHold = name
 		remote:FireServer("Hold", name)
 	end
-	local char = player.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local animator = hum and hum:FindFirstChildOfClass("Animator")
-	if name and animator and hum and hum.RigType == Enum.HumanoidRigType.R15 then
-		if not holdTrack or (holdTrack :: any).Parent == nil then
-			local anim = Instance.new("Animation")
-			anim.AnimationId = G.HoldAnim
-			local ok, track = pcall(function()
-				return animator:LoadAnimation(anim)
-			end)
-			anim:Destroy()
-			holdTrack = if ok then track else nil
-			if holdTrack then
-				holdTrack.Priority = Enum.AnimationPriority.Action
-				holdTrack.Looped = true
-			end
-		end
-		if holdTrack and not holdTrack.IsPlaying then
-			holdTrack:Play(0.1)
-		end
-	elseif holdTrack and holdTrack.IsPlaying then
-		holdTrack:Stop(0.1)
-	end
+	stopLegacyHoldAnim(player.Character)
 end
 
 -- Pooled looks (phones: nothing made per shot) ------------------------------------------------------------------------
@@ -1498,18 +1490,56 @@ local function scopeCheck()
 	end
 end
 
+local function resetHandGrip()
+	local char = player.Character
+	local held = char and char:FindFirstChild("HeldTool")
+	local grip = held and held:FindFirstChild("HandGrip", true)
+	if grip and grip:IsA("Weld") then
+		local old = kickTween[grip]
+		if old then
+			old:Cancel()
+			kickTween[grip] = nil
+		end
+		local base = kickBase[grip]
+		if base then
+			grip.C1 = base
+		end
+	end
+end
+
 HudBus.StateChanged:Connect(function(key: string)
 	if key == "Tool" or key == "Gun" then
+		if not gunNow() then
+			triggerDown = false
+			resetHandGrip()
+		end
 		syncHold()
 		scopeCheck()
+	elseif key == "Swimming" or key == "SwimDeep" or key == "SwimKick" or key == "ClimbOut" then
+		if HudBus.GetState(key) == true then
+			local gun = gunNow()
+			if not gun or not gun.Underwater then
+				triggerDown = false
+			end
+			setScope(false)
+			stopLegacyHoldAnim(player.Character)
+		end
 	end
 end)
 player:GetAttributeChangedSignal("Downed"):Connect(scopeCheck)
 player:GetAttributeChangedSignal("Downed"):Connect(syncHold)
+player:GetAttributeChangedSignal("Underwater"):Connect(function()
+	if player:GetAttribute("Underwater") == true then
+		local gun = gunNow()
+		if not gun or not gun.Underwater then
+			triggerDown = false
+		end
+		setScope(false)
+	end
+end)
 player.CharacterAdded:Connect(function()
 	setScope(false)
 	sentHold = nil
-	holdTrack = nil
 	triggerDown = false
 	task.defer(syncHold)
 end)
