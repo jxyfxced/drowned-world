@@ -39,7 +39,25 @@ end
 local SOLID = {
 	[Enum.Material.Sand] = true, [Enum.Material.Ground] = true, [Enum.Material.Concrete] = true,
 	[Enum.Material.Asphalt] = true, [Enum.Material.Pavement] = true, [Enum.Material.Mud] = true,
+	[Enum.Material.Rock] = true, [Enum.Material.Basalt] = true, [Enum.Material.LeafyGrass] = true,
 }
+
+-- Authentic submerged coastal ground material by depth, slope & noise:
+-- shallow warm sandbars -> mossy rock ledges -> dark underwater silt/mud in deep basins.
+local function coastalMaterial(x: number, z: number, h: number, surface: number, isDrop: boolean): Enum.Material
+	local depth = surface - h
+	local nRock = math.noise(x / 52, z / 52, 13.7)
+	if depth < 5.5 then
+		return if nRock > 0.36 then Enum.Material.Rock else Enum.Material.Sand
+	elseif isDrop or nRock > 0.28 then
+		return if nRock > 0.45 then Enum.Material.Basalt else Enum.Material.Rock
+	elseif depth > 22 then
+		return if nRock < -0.1 then Enum.Material.Mud else Enum.Material.Ground
+	elseif nRock < -0.22 then
+		return Enum.Material.Mud
+	end
+	return Enum.Material.Sand
+end
 
 -- The place's own parts (templates, drawn on clients) as 4-stud columns: the lowest bottom over each column, so
 -- the sand never comes up into a sunk building, a loot spot or a dive interior. Key "ix,iz" (world cells).
@@ -125,30 +143,31 @@ local function shapePlace(town: Vector3, entry: any, spots: { Vector2 }, surface
 				continue
 			end
 			local a = math.atan2(dz, dx)
-			-- the rolling floor: rises and dips, deeper the further out it fades away
+			-- Multi-octave coastal seafloor topography: broad ridges + rocky ledges + sunken valleys
 			local fade = 1 - smooth((d - (reach - T.ReliefRing * 0.4)) / (T.ReliefRing * 0.4))
-			local roll = math.noise(x / T.ReliefScale, z / T.ReliefScale, seed) * T.Relief * fade
-			local h = math.min(floorY + roll, ceiling)
-			-- the shoal and its slope: a drop-off on the sides where the noise says so
+			local roll1 = math.noise(x / T.ReliefScale, z / T.ReliefScale, seed) * T.Relief * 1.35
+			local roll2 = math.noise(x / 34, z / 34, seed + 17.3) * 3.8 -- natural rocky undulations & reef ledges
+			local h = math.min(floorY + (roll1 + roll2) * fade, ceiling)
+			-- the shoal and its slope: a rocky drop-off on the sides where the noise says so
 			local drop = math.noise(math.cos(a) * 1.7 + seed, math.sin(a) * 1.7, 4.2) > T.DropOffAt
 			local slope = if drop then T.SlopeMin else T.SlopeMin + (T.SlopeMax - T.SlopeMin) * (0.5 + 0.5 * math.sin(a * 3 + seed))
 			local edge = r + T.ShoalRing
 			if d < edge + slope then
 				local k = smooth((d - edge) / slope)
-				local shoal = shallow + (floorY - shallow) * k + math.noise(x / 37, z / 37, 9.1) * 1.5 * (1 - k)
+				local shoal = shallow + (floorY - shallow) * k + math.noise(x / 37, z / 37, 9.1) * 2.2 * (1 - k)
 				h = math.max(h, shoal)
 			end
 			local cap = caps[`{math.floor(x / RES)},{math.floor(z / RES)}`]
 			if cap and h > cap then
 				h = math.max(cap, floorY) -- under a place's own parts: never higher than their bottom
 			end
-			-- the old floor's top material (a street, a sidewalk, a lawn) rides up and down with a rise or dip
-			-- of the rolling floor, so the drowned streets stay; the shoal round a place is sand
-			local fill = Enum.Material.Sand
+			-- Authentic submerged coastal ground textures (wet sand, mossy rock ledges, dark deep silt/mud)
+			local fill = coastalMaterial(x, z, h, surface, drop)
 			if d >= edge + slope then
 				for iy = ny, 1, -1 do
-					if SOLID[matsX[iy][iz]] then
-						fill = matsX[iy][iz]
+					local existing = matsX[iy][iz]
+					if existing == Enum.Material.Asphalt or existing == Enum.Material.Concrete or existing == Enum.Material.Pavement then
+						fill = existing -- preserve submerged asphalt roadbeds & concrete pads
 						break
 					end
 				end
@@ -182,6 +201,78 @@ local function shapePlace(town: Vector3, entry: any, spots: { Vector2 }, surface
 	end
 end
 
+-- Sculpt sloping underwater sandbars, rocky shelves & sunken roadbed troughs under the 14 coastal houses
+-- so submerged foundations anchor naturally onto real sculpted seafloor terrain (zero floating houses!).
+local function shapeCoastalHouses(town: Vector3, spots: { Vector2 }, surface: number)
+	local TOWN = (Config :: any).COASTAL_TOWN
+	if not TOWN or not TOWN.Houses then
+		return
+	end
+	local base = CFrame.fromMatrix(Vector3.new(town.X, 0, town.Z), Places.EAST, Vector3.yAxis)
+	local terrain = Workspace.Terrain
+	local floorBase = surface - Config.LOOK_WATER_DEPTH
+	for _, house in TOWN.Houses do
+		local wp = (base * CFrame.new(house.E, 0, -house.N)).Position
+		local cx, cz = wp.X, wp.Z
+		local nearStart = false
+		for _, s in spots do
+			local sx, sz = town.X + s.X - cx, town.Z + s.Y - cz
+			if sx * sx + sz * sz < (T.StartClear + 48) ^ 2 then
+				nearStart = true
+				break
+			end
+		end
+		if nearStart then
+			continue
+		end
+		local shelfR = math.max(house.W, house.D) * 0.85
+		local reach = shelfR + 44
+		local yMin = math.floor((floorBase - 12) / RES) * RES
+		local yMax = math.ceil((surface - 2) / RES) * RES
+		local x0, z0 = math.floor((cx - reach) / RES) * RES, math.floor((cz - reach) / RES) * RES
+		local x1, z1 = math.ceil((cx + reach) / RES) * RES, math.ceil((cz + reach) / RES) * RES
+		local region = Region3.new(Vector3.new(x0, yMin, z0), Vector3.new(x1, yMax, z1))
+		local mats, occs = terrain:ReadVoxels(region, RES)
+		local nx, ny, nz = #mats, #mats[1], #mats[1][1]
+		local changed = false
+		local shelfTop = surface - 11.5 -- sloped submerged lot bed where the house's flooded lower walls anchor
+		for ix = 1, nx do
+			local x = x0 + (ix - 0.5) * RES
+			local matsX, occsX = mats[ix], occs[ix]
+			for iz = 1, nz do
+				local z = z0 + (iz - 0.5) * RES
+				local d = math.sqrt((x - cx) ^ 2 + (z - cz) ^ 2)
+				if d > reach then
+					continue
+				end
+				local k = smooth((d - shelfR * 0.65) / (reach - shelfR * 0.65))
+				local undul = math.noise(x / 32, z / 32, 21.4) * 3.2
+				local h = shelfTop + (floorBase - shelfTop) * k + undul
+				local fill = coastalMaterial(x, z, h, surface, k > 0.45 and k < 0.8)
+				for iy = 1, ny do
+					local yb = yMin + (iy - 1) * RES
+					local m = matsX[iy][iz]
+					if yb + RES <= h then
+						if m == Enum.Material.Water or m == Enum.Material.Air then
+							matsX[iy][iz], occsX[iy][iz] = if yb + RES * 2 > h then fill else Enum.Material.Sand, 1
+							changed = true
+						end
+					elseif yb < h then
+						if m == Enum.Material.Water or m == Enum.Material.Air or SOLID[m] then
+							matsX[iy][iz], occsX[iy][iz] = fill, math.clamp((h - yb) / RES, 0.05, 1)
+							changed = true
+						end
+					end
+				end
+			end
+		end
+		if changed then
+			terrain:WriteVoxels(region, RES, mats, occs)
+		end
+		task.wait()
+	end
+end
+
 local function shapeTown(raft: Instance)
 	if not T.Enabled then
 		return
@@ -210,6 +301,7 @@ local function shapeTown(raft: Instance)
 			task.wait()
 		end
 	end
+	pcall(shapeCoastalHouses, town, spots, surface)
 	Workspace:SetAttribute("TerrainShapeSeconds", math.floor((os.clock() - t0) * 10) / 10)
 end
 

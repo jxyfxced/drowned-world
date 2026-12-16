@@ -212,35 +212,74 @@ local function build()
 		nLamps += 1
 	end
 
+	-- Solid, thick, ringed-bark coastal palm tree (zero thin/hollow trunks; auto-binds ReplicatedStorage.Assets.CoastalPalm)
 	local function palm(e: number, n: number)
 		local m = blockAt(e, n)
-		local lean = CFrame.Angles(math.rad(rng:NextNumber(-8, 8)), rng:NextNumber(0, math.pi * 2), math.rad(rng:NextNumber(-8, 8)))
-		local h = rng:NextNumber(20, 26)
+		local yaw = rng:NextNumber(0, math.pi * 2)
+		local lean = CFrame.Angles(math.rad(rng:NextNumber(-7, 7)), yaw, math.rad(rng:NextNumber(-7, 7)))
+		local h = rng:NextNumber(22, 28)
+		local assets = ReplicatedStorage:FindFirstChild("Assets")
+		local importedPalm = assets and assets:FindFirstChild("CoastalPalm")
+		if importedPalm then
+			local c = importedPalm:Clone()
+			c.Name = "CoastalPalm"
+			if c:IsA("Model") then
+				c:PivotTo(g(e, SEA - 6, n) * lean)
+				for _, d in c:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.Anchored = true
+						d.CanCollide = d.Name:find("Trunk") ~= nil
+					end
+				end
+			elseif c:IsA("BasePart") then
+				c.Anchored = true
+				c.CanCollide = true
+				c.CFrame = g(e, SEA - 6 + c.Size.Y / 2, n) * lean
+			end
+			c.Parent = m
+			nPalms += 1
+			return
+		end
 		local U = (Config :: any).TREE_USE
 		if leafyTrees then
-			-- every OakEvery-th street tree is a Gulf live oak (low and wide), the rest storm-bent palms
-			local yaw = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+			local yawCF = CFrame.Angles(0, yaw, 0)
 			local t = if U.OakEvery > 0 and nPalms % U.OakEvery == U.OakEvery - 1
-				then TreeLook.Place("Oak", g(e, SEA - 1.5, n) * yaw, rng:NextNumber(17, 20), m, 0)
-				else TreeLook.Place("Palm", g(e, SEA - 6, n) * yaw, h * 1.1, m, 0)
+				then TreeLook.Place("Oak", g(e, SEA - 1.5, n) * yawCF, rng:NextNumber(18, 22), m, 0)
+				else TreeLook.Place("Palm", g(e, SEA - 6, n) * yawCF, h * 1.18, m, 0)
 			if t then
 				t.Name = "StreetTree"
+				-- Guarantee thick solid trunk collision so player & camera can never clip inside a palm
+				for _, d in t:GetDescendants() do
+					if d:IsA("BasePart") and string.find(string.lower(d.Name), "trunk") then
+						d.CanCollide = true
+					end
+				end
 				nPalms += 1
 				return
 			end
 		end
-		if palmTemplate then
-			local p = palmTemplate:Clone()
-			local ms = p.MeshSize
-			local k = h / math.max(ms.Y, 0.1)
-			p.Size = ms * k
-			p.Name = "Palm"
-			p.CFrame = g(e, SEA - 6 + h / 2, n) * lean
-			p.Parent = m
-		else
-			local root = g(e, SEA - 6, n) * lean
-			part(m, "PalmTrunk", Vector3.new(h, 1.4, 1.4), root * CFrame.new(0, h / 2, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(150, 110, 70), Enum.Material.Wood, false, Enum.PartType.Cylinder)
-			part(m, "PalmTop", Vector3.new(9, 3, 9), root * CFrame.new(0, h, 0), Color3.fromRGB(70, 170, 80), Enum.Material.Grass, false, Enum.PartType.Ball)
+		-- Thick, sturdy, solid ringed coastal palm trunk (closed manifold segments, CanCollide = true) + layered fronds
+		local root = g(e, SEA - 8, n) * lean
+		local segs = 7
+		local segH = (h + 2) / segs
+		local topCF = root
+		for s = 0, segs - 1 do
+			local frac = s / segs
+			local diam = 2.9 - 1.25 * frac -- thick 2.9-stud flared base tapering naturally to 1.65 studs
+			local ringCol = if s % 2 == 0 then Color3.fromRGB(132, 98, 66) else Color3.fromRGB(108, 78, 52)
+			local segCF = root * CFrame.new(math.sin(frac * 1.4) * 1.8, (s + 0.5) * segH, 0) * CFrame.Angles(0, 0, math.rad(-frac * 8))
+			part(m, "PalmTrunk", Vector3.new(segH + 0.35, diam, diam), segCF * CFrame.Angles(0, 0, math.rad(90)), ringCol, Enum.Material.WoodPlanks, true, Enum.PartType.Cylinder)
+			topCF = segCF * CFrame.new(0, segH * 0.5, 0)
+		end
+		-- Coconuts + 8 dense layered arched fronds
+		for k = 1, 3 do
+			local a = k / 3 * math.pi * 2
+			part(m, "Coconut", Vector3.new(1.1, 1.1, 1.1), topCF * CFrame.new(math.cos(a) * 0.85, -0.4, math.sin(a) * 0.85), Color3.fromRGB(96, 62, 34), Enum.Material.Wood, false, Enum.PartType.Ball)
+		end
+		for k = 1, 8 do
+			local a = k / 8 * math.pi * 2
+			local pitch = if k % 2 == 0 then -18 else -34
+			part(m, "PalmFrond", Vector3.new(2.4, 0.35, 9.5), topCF * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.4, -4.4) * CFrame.Angles(math.rad(pitch), 0, 0), Color3.fromRGB(62, 138, 56), Enum.Material.Grass, false)
 		end
 		nPalms += 1
 	end
@@ -641,11 +680,16 @@ local function build()
 		local wallThick = 1.5
 		local doorW, doorH = 9.5, 10.0
 
-		-- Submerged coastal pier foundation, corner pilings, waterline algae stain & barnacle clusters
-		part(m, "Foundation", Vector3.new(W0 + 1.6, 16, D0 + 1.6), cf * CFrame.new(0, -6.4, 0), CONCRETE:Lerp(ALGAE, 0.32), Enum.Material.Concrete, true)
-		part(m, "WaterlineAlgae", Vector3.new(W0 + 2.0, 3.0, D0 + 2.0), cf * CFrame.new(0, 0.25, 0), ALGAE, Enum.Material.Grass, false)
+		-- Deeply submerged lower walls & foundation extending ALL the way down to the seafloor (SEA - 36)
+		-- so houses are genuinely flooded for 1+ year, never floating on top of the water!
+		local subDepth = 36
+		local subBody = coastalWall(m, "SubmergedLowerStory", Vector3.new(W0 + 0.8, subDepth, D0 + 0.8), cf * CFrame.new(0, -subDepth / 2 + 1.0, 0), wallCol:Lerp(ALGAE, 0.42), wallMat, wallVariant)
+		local _ = subBody
+		part(m, "FoundationFoot", Vector3.new(W0 + 3.2, 4.0, D0 + 3.2), cf * CFrame.new(0, -subDepth + 1.0, 0), CONCRETE:Lerp(ALGAE, 0.45), Enum.Material.Concrete, true)
+		part(m, "WaterlineAlgae", Vector3.new(W0 + 1.6, 3.6, D0 + 1.6), cf * CFrame.new(0, 0.35, 0), ALGAE, Enum.Material.Grass, false)
 		for _, bx in { -W0 * 0.45, 0, W0 * 0.45 } do
-			part(m, "Barnacles", Vector3.new(4.2, 2.2, 1.4), cf * CFrame.new(bx, -2.4, -D0 / 2 - 0.5), BARNACLE, Enum.Material.Slate, false)
+			part(m, "Barnacles", Vector3.new(4.4, 2.4, 1.4), cf * CFrame.new(bx, -2.4, -D0 / 2 - 0.5), BARNACLE, Enum.Material.Slate, false)
+			part(m, "SeafloorKelp", Vector3.new(1.1, 12, 0.4), cf * CFrame.new(bx + 2.5, -14, -D0 / 2 - 2.2), KELP, Enum.Material.Grass, false)
 		end
 
 		-- Walkable interior plank floor + timber front porch on heavy dock pilings + railing + entry ramp
@@ -720,24 +764,32 @@ local function build()
 			part(m, "BackCrate", Vector3.new(4.2, 4.2, 4.2), cf * CFrame.new(W0 * 0.26, floorY + 2.1, D0 * 0.28), Color3.fromRGB(168, 128, 78), Enum.Material.WoodPlanks, true)
 		end
 
-		-- Real pitched coastal roof (Villas / BaitShops) or detailed parapet roof + real 3D DressPbr rooftop props
+		-- Real pitched coastal roof with 1+ year storm/flood decay: partially collapsed sections, exposed broken rafters & fallen debris
 		local roofBaseY = floorY + H0
 		part(m, "RoofEaves", Vector3.new(W0 + 3.6, 1.1, D0 + 3.6), cf * CFrame.new(0, roofBaseY + 0.55, 0), TRIM_CREAM, Enum.Material.Wood, true)
 		if h.Kind == "Villa" or h.Kind == "BaitShop" then
 			local pitchH = 9.5
+			-- Left slope intact, right slope storm-torn with exposed weathered timber rafters!
 			part(m, "RoofSlopeL", Vector3.new(D0 + 3.8, pitchH, (W0 + 4.0) / 2), cf * CFrame.new(-(W0 + 4.0) / 4, roofBaseY + 1.0 + pitchH / 2, 0) * CFrame.Angles(0, math.rad(90), 0), roofCol, Enum.Material.Slate, true, Enum.PartType.Wedge)
-			part(m, "RoofSlopeR", Vector3.new(D0 + 3.8, pitchH, (W0 + 4.0) / 2), cf * CFrame.new((W0 + 4.0) / 4, roofBaseY + 1.0 + pitchH / 2, 0) * CFrame.Angles(0, math.rad(-90), 0), roofCol, Enum.Material.Slate, true, Enum.PartType.Wedge)
+			part(m, "RoofSlopeR_Intact", Vector3.new(D0 * 0.58, pitchH, (W0 + 4.0) / 2), cf * CFrame.new((W0 + 4.0) / 4, roofBaseY + 1.0 + pitchH / 2, D0 * 0.22) * CFrame.Angles(0, math.rad(-90), 0), roofCol, Enum.Material.Slate, true, Enum.PartType.Wedge)
 			part(m, "RoofRidge", Vector3.new(1.2, 1.0, D0 + 4.2), cf * CFrame.new(0, roofBaseY + 1.0 + pitchH, 0), TRIM_CREAM, Enum.Material.Wood, false)
+			for rIdx = 0, 3 do
+				local rz = -D0 * 0.42 + rIdx * 4.2
+				part(m, "BrokenRafter", Vector3.new((W0 * 0.48), 0.7, 0.8), cf * CFrame.new(W0 * 0.22, roofBaseY + 5.2, rz) * CFrame.Angles(0, 0, math.rad(-26 + rIdx * 3)), TIMBER, Enum.Material.Wood, false)
+			end
 		else
 			part(m, "RoofDeck", Vector3.new(W0 + 2.2, 1.3, D0 + 2.2), cf * CFrame.new(0, roofBaseY + 1.2, 0), roofCol, Enum.Material.Concrete, true)
 			part(m, "RoofParapetF", Vector3.new(W0 + 2.8, 2.2, 1.0), cf * CFrame.new(0, roofBaseY + 2.4, -D0 / 2 - 0.8), TRIM_CREAM, Enum.Material.Concrete, true)
 			part(m, "RoofParapetB", Vector3.new(W0 + 2.8, 2.2, 1.0), cf * CFrame.new(0, roofBaseY + 2.4, D0 / 2 + 0.8), TRIM_CREAM, Enum.Material.Concrete, true)
-			-- Real 3D Blender PBR rooftop AC & Satellite Dish / Water Tank
+			-- Fallen roof scrap / splintered planks & real 3D Blender PBR rooftop AC & Satellite Dish / Water Tank
+			part(m, "FallenRoofScrap", Vector3.new(9, 0.4, 5.5), cf * CFrame.new(-W0 * 0.18, floorY + 0.4, -D0 / 2 - 4.2) * CFrame.Angles(math.rad(6), math.rad(19), math.rad(-4)), roofCol:Lerp(TIMBER, 0.3), Enum.Material.CorrodedMetal, false)
 			if not placeRealMesh(m, "AC", cf * CFrame.new(W0 * 0.22, roofBaseY + 3.6, D0 * 0.16), 1.1, true) then
 				part(m, "ACUnit", Vector3.new(5.5, 3.2, 4.2), cf * CFrame.new(W0 * 0.22, roofBaseY + 3.2, D0 * 0.16), AC, Enum.Material.DiamondPlate, true)
 			end
 			placeRealMesh(m, if idx % 2 == 0 then "Dish" else "Tank", cf * CFrame.new(-W0 * 0.26, roofBaseY + 4.4, D0 * 0.2), 1.0, false)
 		end
+		-- Splintered storm-wood & fallen roof scrap resting near the porch / waterline
+		part(m, "SplinterPlank", Vector3.new(7.5, 0.35, 1.4), cf * CFrame.new(W0 * 0.38, floorY + 0.25, -D0 / 2 - 6.0) * CFrame.Angles(0, math.rad(-28), math.rad(5)), TIMBER, Enum.Material.WoodPlanks, false)
 
 		-- Sunny Bay Harbor-style textured wooden fascia sign with timber border, iron corner bolts & warm lantern
 		local signW = math.min(W0 - 6, 28)

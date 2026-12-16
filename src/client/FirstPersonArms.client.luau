@@ -890,10 +890,42 @@ player:GetAttributeChangedSignal("LastSwing"):Connect(function()
 	start("Swing", SWINGS[kind], nil, len, if fin then 1.25 else 1)
 end)
 
+local slideKick = 0 -- mechanical slide/bolt kickback on shot & reload rack (0..1)
+local RELOAD_KEYS: { Key } = {
+	-- 1. Tilt weapon inward & drop old mag with left hand
+	{ t = 0.18, r = v(-0.14, 0.06, 0.06), rr = v(18, 22, 34), l = v(-0.06, -0.36, 0.18), lr = v(-25, 15, 20) },
+	-- 2. Pull fresh mag from belt & seat firmly into magwell
+	{ t = 0.48, e = "out", r = v(-0.12, 0.08, 0.04), rr = v(16, 20, 32), l = v(0.02, -0.02, 0.08), lr = v(8, 20, -10) },
+	-- 3. Reach up to slide/bolt and rack it back cleanly
+	{ t = 0.72, r = v(-0.06, 0.04, 0.12), rr = v(10, 12, 18), l = v(0.08, 0.14, 0.22), lr = v(18, 30, -35) },
+	-- 4. Release slide forward & settle back on target
+	{ t = 0.88, e = "out", r = v(0.0, 0.0, -0.04), rr = v(-4, 0, 0), l = v(0.0, 0.0, -0.04), lr = v(0, 0, 0) },
+}
+
 player:GetAttributeChangedSignal("LastShot"):Connect(function()
-	jolt(right, Vector3.new(rng:NextNumber(-0.2, 0.2), 1.2, 4.5), Vector3.new(320, rng:NextNumber(-40, 40), 0))
-	jolt(left, Vector3.new(0, 0.7, 3), Vector3.new(160, 0, 0))
-	camKick.v += Vector3.new(V.GunKick * 25, rng:NextNumber(-12, 12), 0)
+	slideKick = 1.0
+	jolt(right, Vector3.new(rng:NextNumber(-0.18, 0.18), 1.35, 5.2), Vector3.new(360, rng:NextNumber(-36, 36), rng:NextNumber(-18, 18)))
+	jolt(left, Vector3.new(0, 0.85, 3.6), Vector3.new(190, 0, 0))
+	camKick.v += Vector3.new(V.GunKick * 26, rng:NextNumber(-10, 10), 0)
+end)
+
+-- Realistic magazine-out -> seat -> rack-slide reload sequence when reloading a firearm
+local UserInputService = game:GetService("UserInputService")
+UserInputService.InputBegan:Connect(function(input: InputObject, gpe: boolean)
+	if gpe then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.R or input.KeyCode == Enum.KeyCode.ButtonX then
+		local char = player.Character
+		local tool = char and char:FindFirstChild("HeldTool")
+		if tool and (tool:GetAttribute("Tool") == "Gun" or tool:GetAttribute("Gun") ~= nil) and (not act or act.name ~= "Reload") then
+			start("Reload", RELOAD_KEYS, nil, 1.15)
+			task.delay(0.75, function()
+				slideKick = 1.0 -- crisp mechanical slide rack at the end of reload
+				jolt(right, Vector3.new(0, 0.45, 2.0), Vector3.new(90, 0, 0))
+			end)
+		end
+	end
 end)
 
 player:GetAttributeChangedSignal("Carrying"):Connect(function()
@@ -1267,6 +1299,7 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 		placeArm(arms.L, "L", handL, camCF)
 	end
 
+	slideKick = math.max(0, slideKick - dt * 8.5)
 	-- what you hold follows its hand
 	for _, held in helds do
 		local anchor = vmParts[held.anchor]
@@ -1292,6 +1325,13 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 						targetCF = at * held.offs[i] * (animCF.Rotation + animCF.Position * held.sc)
 					else
 						targetCF = at * held.offs[i]
+					end
+					-- Working mechanical slide/bolt/pump kickback on every shot & reload rack
+					if slideKick > 0.01 then
+						local pn = string.lower(p.Name)
+						if pn:find("slide") or pn:find("bolt") or pn:find("pump") or pn:find("nozzle") then
+							targetCF *= CFrame.new(0, 0, 0.34 * held.sc * slideKick)
+						end
 					end
 					table.insert(outParts, p)
 					table.insert(outCFs, targetCF)

@@ -116,6 +116,40 @@ local function setState(h: Hunter, state: string)
 	end
 end
 
+-- Anti-clipping check: prevents Glowjaw from lunging or swimming through solid sandbar islands or terrain!
+local function isSolidLand(pos: Vector3): boolean
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = { workspace.Terrain }
+	rp.IgnoreWater = true
+	local hit = workspace:Raycast(Vector3.new(pos.X, SURFACE + 18, pos.Z), Vector3.new(0, -24, 0), rp)
+	if hit and hit.Position.Y > SURFACE - 3.5 then
+		return true
+	end
+	return false
+end
+
+local function steerAroundLand(fromPos: Vector3, wantPos: Vector3): Vector3
+	if not isSolidLand(wantPos) then
+		return wantPos
+	end
+	local delta = Vector3.new(wantPos.X - fromPos.X, 0, wantPos.Z - fromPos.Z)
+	if delta.Magnitude < 0.05 then
+		return fromPos
+	end
+	local step = delta.Magnitude
+	local dir = delta.Unit
+	-- Try orbiting left or right tangentially around the sandbar island
+	for _, ang in { math.rad(55), math.rad(-55), math.rad(95), math.rad(-95) } do
+		local c, s = math.cos(ang), math.sin(ang)
+		local alt = Vector3.new(fromPos.X + (dir.X * c - dir.Z * s) * step, wantPos.Y, fromPos.Z + (dir.X * s + dir.Z * c) * step)
+		if not isSolidLand(alt) then
+			return alt
+		end
+	end
+	return fromPos
+end
+
 local function spawnNear(h: Hunter, at: Vector3)
 	local a = rng:NextNumber(0, math.pi * 2)
 	h.part.CFrame = CFrame.new(at.X + math.cos(a) * 45, SURFACE + 0.5, at.Z + math.sin(a) * 45)
@@ -469,9 +503,15 @@ local function step(dt: number)
 		end
 		local dash = h.dash
 		if dash then
-			-- The lunge: a fast swim along the strip (still never into the light or onto the floors).
+			-- The lunge: fast swim along the strip, never into light, onto raft floors, or clipping through solid sandbar islands!
 			local k = math.clamp((now - dash.at) / H.LungeSeconds, 0, 1)
 			local want = dash.from:Lerp(dash.to, k * k)
+			if isSolidLand(want) then
+				-- Deflect cleanly into circling orbit around the sandbar instead of clipping into terrain
+				h.dash = nil
+				h.circleUntil = now + H.CircleSeconds * h.pauseMult
+				continue
+			end
 			local nextPos = Light.OffFloors(raft, Light.PushOut(raft, want, 1, circles) or want, 1.5)
 			h.part.CFrame = CFrame.lookAt(nextPos, nextPos + (dash.to - dash.from).Unit)
 			if k >= 1 then
@@ -507,9 +547,11 @@ local function step(dt: number)
 		end
 		local toWant = Vector3.new(wantPos.X - here.X, 0, wantPos.Z - here.Z)
 		local stopAt = if now < h.circleUntil then 0 else H.Reach - 2 -- stops at biting distance, never on top of you
-		local move = if toWant.Magnitude > stopAt and toWant.Magnitude > 0.05
+		local rawMove = if toWant.Magnitude > stopAt and toWant.Magnitude > 0.05
 			then toWant.Unit * math.min(toWant.Magnitude - stopAt, speed * dt)
 			else Vector3.zero
+		local steered = steerAroundLand(here, here + rawMove)
+		local move = Vector3.new(steered.X - here.X, 0, steered.Z - here.Z)
 		-- Nighttime sea monster actively submerges, swims underwater, and hides beneath the surface between lunges/stalks,
 		-- gliding below waterline with subtle bubble-ripple cues before breaching upward to strike!
 		local stalkingUnder = (now < h.circleUntil) or (dist > H.Reach + 4 and h.attack == nil and h.dash == nil)

@@ -62,10 +62,36 @@ local function makePalm(parent: Instance, at: Vector3, yaw: number)
 	trunk.Transparency = 1
 	trunk.Size = Vector3.new(2, h * 0.75, 2)
 	trunk.CFrame = CFrame.new(at + Vector3.new(0, h * 0.375, 0))
+	trunk.Size = Vector3.new(math.max(trunk.Size.X, 2.6), trunk.Size.Y, math.max(trunk.Size.Z, 2.6))
+	trunk.CanCollide = true -- solid thick trunk so player & camera can never clip inside sandbar palms
 	trunk.Parent = m
-	-- the Blender palm with real fronds (TreeLook, Config.TREES); the old toy palm mesh if it can't load
+	-- Prefer imported Blender solid coastal palm if present, else TreeLook with thick solid trunk
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local importedPalm = assets and assets:FindFirstChild("CoastalPalm")
+	if importedPalm then
+		local c = importedPalm:Clone()
+		c.Name = "Look"
+		if c:IsA("Model") then
+			c:PivotTo(CFrame.new(at) * CFrame.Angles(0, yaw, 0))
+			for _, d in c:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					d.CanCollide = false -- trunk handles solid collision
+				end
+			end
+		end
+		c.Parent = m
+		m.PrimaryPart = trunk
+		m:SetAttribute("MaxHealth", C.Hits)
+		m:SetAttribute("Health", C.Hits)
+		m:SetAttribute("Base", at)
+		m:SetAttribute("Yaw", yaw)
+		CollectionService:AddTag(m, "ChopPalm")
+		m.Parent = parent
+		return
+	end
 	local tree = if (Config :: any).TREE_USE.Islets
-		then TreeLook.Place("Palm", CFrame.new(at) * CFrame.Angles(0, yaw, 0), h * 1.1, nil)
+		then TreeLook.Place("Palm", CFrame.new(at) * CFrame.Angles(0, yaw, 0), h * 1.18, nil)
 		else nil
 	if tree then
 		tree.Name = "Look"

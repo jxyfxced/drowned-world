@@ -764,21 +764,35 @@ local PROPS: { [string]: (Model, CFrame, Vector2) -> () } = {
 		part(m, "PalletWood", Vector3.new(12.6, 0.7, 10.2), c * CFrame.new(-h.X + 10, 0.35, h.Y - 10), Color3.fromRGB(142, 104, 66), Enum.Material.WoodPlanks)
 		lairSign(m, c * CFrame.new(-h.X + 12, 4.8, -h.Y + 4), 12, 3.6, Color3.fromRGB(44, 66, 94), Color3.fromRGB(246, 238, 212), "ROOFTOP PARKING · DECK B")
 	end,
-	Gallery = function(m, c, h) -- Lighthouse keeper's yard: stone sea-wall, wrought-iron rails, pitched-roof timber keeper's hut & cistern
+	Gallery = function(m, c, h) -- Lighthouse keeper's yard: broken stone seawalls, shattered crates, rusted winch machinery, pitched hut & cistern
+		-- Broken weathered stone seawall segments & bent wrought-iron rails around the gallery rim
 		for i = 1, 10 do
 			local a = i / 10 * 2 * math.pi
-			part(m, "Rail", Vector3.new(0.7, 4.2, 0.7), c * CFrame.new(math.cos(a) * (h.X - 2.5), 2.1, math.sin(a) * (h.Y - 2.5)), Color3.fromRGB(236, 232, 220), Enum.Material.Metal)
+			local tilt = if i % 3 == 0 then math.rad(18) else 0
+			part(m, "Rail", Vector3.new(0.75, 4.4, 0.75), c * CFrame.new(math.cos(a) * (h.X - 2.5), 2.1, math.sin(a) * (h.Y - 2.5)) * CFrame.Angles(tilt, 0, tilt * 0.6), Color3.fromRGB(224, 220, 208), Enum.Material.CorrodedMetal)
+			if i % 2 == 0 then
+				part(m, "BrokenSeawall", Vector3.new(9.5, 3.6, 2.4), c * CFrame.new(math.cos(a) * (h.X - 1.5), 1.8, math.sin(a) * (h.Y - 1.5)) * CFrame.Angles(0, -a + math.pi / 2, math.rad((i % 3 - 1) * 4)), Color3.fromRGB(118, 122, 114), Enum.Material.Slate).CanCollide = true
+			end
 		end
-		-- Textured keeper's cottage with pitched coastal roof & lantern
-		local hutCF = c * CFrame.new(-h.X + 11, 0, h.Y - 10)
-		local hut = part(m, "Hut", Vector3.new(13, 10, 11), hutCF * CFrame.new(0, 5, 0), Color3.fromRGB(236, 228, 212), Enum.Material.WoodPlanks)
+		-- Textured keeper's cottage with storm-damaged pitched roof, broken rafters & warm porch lantern
+		local hutCF = c * CFrame.new(-h.X + 12, 0, h.Y - 11)
+		local hut = part(m, "Hut", Vector3.new(14, 10.5, 11.5), hutCF * CFrame.new(0, 5.25, 0), Color3.fromRGB(236, 228, 212), Enum.Material.WoodPlanks)
 		hut.CanCollide = true
 		hut.MaterialVariant = "BD_WhiteSiding"
-		part(m, "HutRoofL", Vector3.new(12, 4.5, 7.4), hutCF * CFrame.new(-3.7, 12.2, 0) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(132, 68, 56), Enum.Material.Slate, Enum.PartType.Wedge)
-		part(m, "HutRoofR", Vector3.new(12, 4.5, 7.4), hutCF * CFrame.new(3.7, 12.2, 0) * CFrame.Angles(0, math.rad(-90), 0), Color3.fromRGB(132, 68, 56), Enum.Material.Slate, Enum.PartType.Wedge)
-		local cis = part(m, "Cistern", Vector3.new(5.5, 7.5, 7.5), c * CFrame.new(h.X - 9, 2.75, h.Y - 9) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(118, 118, 112), Enum.Material.Concrete, Enum.PartType.Cylinder)
+		part(m, "HutRoofL", Vector3.new(12.5, 4.8, 7.8), hutCF * CFrame.new(-3.9, 12.6, 0) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(132, 68, 56), Enum.Material.Slate, Enum.PartType.Wedge)
+		part(m, "HutRoofR", Vector3.new(8.2, 4.8, 7.8), hutCF * CFrame.new(3.9, 12.6, 2.0) * CFrame.Angles(0, math.rad(-90), 0), Color3.fromRGB(132, 68, 56), Enum.Material.Slate, Enum.PartType.Wedge)
+		part(m, "HutRafter", Vector3.new(7.0, 0.55, 0.65), hutCF * CFrame.new(3.2, 12.2, -3.5) * CFrame.Angles(0, 0, math.rad(-26)), Color3.fromRGB(84, 58, 38), Enum.Material.Wood)
+		-- Rusted lighthouse fog-winch machinery + generator box + shattered supply crates + ribbed steel drum
+		local machCF = c * CFrame.new(h.X - 12, 0, h.Y - 12)
+		part(m, "WinchBase", Vector3.new(7.5, 3.8, 5.2), machCF * CFrame.new(0, 1.9, 0), Color3.fromRGB(118, 74, 48), Enum.Material.CorrodedMetal).CanCollide = true
+		part(m, "WinchDrum", Vector3.new(4.2, 2.8, 2.8), machCF * CFrame.new(0, 4.4, 0), Color3.fromRGB(68, 74, 80), Enum.Material.DiamondPlate, Enum.PartType.Cylinder)
+		part(m, "WinchPipe", Vector3.new(0.8, 7.5, 0.8), machCF * CFrame.new(3.0, 3.75, 1.8), Color3.fromRGB(96, 62, 42), Enum.Material.CorrodedMetal)
+		for i, off in { Vector3.new(-h.X + 24, 1.6, h.Y - 7), Vector3.new(-h.X + 27.5, 1.5, h.Y - 10), Vector3.new(h.X - 22, 1.6, -h.Y + 12) } do
+			part(m, "ShatteredCrate", Vector3.new(3.6, 3.2, 3.4), c * CFrame.new(off) * CFrame.Angles(0, math.rad(i * 27), math.rad(i * 4)), Color3.fromRGB(144, 102, 60), Enum.Material.WoodPlanks).CanCollide = true
+		end
+		local cis = part(m, "Cistern", Vector3.new(6.0, 8.2, 8.2), c * CFrame.new(h.X - 10, 3.0, 2) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(118, 118, 112), Enum.Material.Concrete, Enum.PartType.Cylinder)
 		cis.CanCollide = true
-		lairSign(m, c * CFrame.new(h.X - 11, 4.8, -h.Y + 4), 12, 3.6, Color3.fromRGB(48, 62, 74), Color3.fromRGB(252, 238, 188), "LIGHTHOUSE GALLERY · KEEP OUT")
+		lairSign(m, c * CFrame.new(h.X - 11, 4.8, -h.Y + 4), 13, 3.8, Color3.fromRGB(48, 62, 74), Color3.fromRGB(252, 238, 188), "LIGHTHOUSE GALLERY · KEEP OUT")
 	end,
 }
 
