@@ -4,6 +4,7 @@
 -- While playing: other HUD ScreenGuis are hidden and movement is off; both come back when it ends.
 
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -82,6 +83,19 @@ flash.BackgroundTransparency = 1
 flash.BorderSizePixel = 0
 flash.ZIndex = 0
 flash.Parent = gui
+-- Silky dip-to-black transition overlay between separate cutscene beats (~0.28s)
+local cutFade = Instance.new("Frame")
+cutFade.Name = "CutFade"
+cutFade.Size = UDim2.fromScale(1, 1)
+cutFade.BackgroundColor3 = Color3.new(0, 0, 0)
+cutFade.BackgroundTransparency = 1
+cutFade.BorderSizePixel = 0
+cutFade.ZIndex = 2
+cutFade.Parent = gui
+local function dipToBlack(hold: number?)
+	cutFade.BackgroundTransparency = 0
+	TweenService:Create(cutFade, TweenInfo.new(hold or 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+end
 -- Sound: music under the whole cutscene, one-shot effects per shot (Config.CUTSCENE_SFX).
 local SoundService = game:GetService("SoundService")
 local Audio = require(script.Parent:WaitForChild("Audio"))
@@ -258,6 +272,8 @@ local function finish(token: number)
 	end
 	currentToken = nil
 	clearSet()
+	ProximityPromptService.Enabled = true
+	cutFade.BackgroundTransparency = 1
 	player:SetAttribute("InCutscene", nil) -- Look / PlaceMarkers read it
 	if currentId == "Intro" and player:GetAttribute("InLobby") ~= true then -- not after "Watch the film" on the Dock
 		player:SetAttribute("IntroDone", os.clock()) -- the goals card (IntroGoals.client)
@@ -334,6 +350,7 @@ local function play(id: string, anchor: CFrame, token: number)
 		end
 	end)
 	currentId = id
+	ProximityPromptService.Enabled = false -- hide all world E prompts during cutscenes
 	player:SetAttribute("InCutscene", true) -- Look thickens the far haze; PlaceMarkers hide
 	gui.Enabled = true
 	skipButton.Visible = false
@@ -362,16 +379,13 @@ local function play(id: string, anchor: CFrame, token: number)
 		music:Play()
 	end
 	TweenService:Create(music, TweenInfo.new(1.5), { Volume = Config.CUTSCENE_MUSIC_VOLUME }):Play()
-	-- load the spoken lines ahead, so each one starts with its shot
-	local lines = {}
-	for _, sh in def.Shots do
-		if spoken(sh.Caption) and not sh.Silent and not (sh.Line and CineSound.Take(sh.Line)) then
-			table.insert(lines, { sh.Cast or Voice.CastFor(sh.Speaker), Voice.Fill((sh.Say or sh.Caption) :: string) })
-		end
-	end
-	Voice.Prefetch(lines)
+	-- Only play recorded ElevenLabs human voices (Config.CINEMA.Voice) — zero robotic TTS prefetch/playback
 	local started = os.clock()
 	local shown = 0
+	local shotBlendStart = -10
+	local shotBlendFromCf = entryCf
+	local shotBlendFromFov = entryFov
+	local SHOT_BLEND = 0.35 -- smooth match-cut glide between consecutive shots in the same beat
 	RunService:BindToRenderStep("DrownedCutscene", Enum.RenderPriority.Camera.Value + 1, function()
 		local t = os.clock() - started
 		local index = #def.Shots
@@ -418,11 +432,17 @@ local function play(id: string, anchor: CFrame, token: number)
 		end
 		if not setCam then
 			local elapsed = os.clock() - started
+			local targetFov = fov - 3 * alpha
 			if elapsed < ENTRY_BLEND then
 				local b = math.clamp(elapsed / ENTRY_BLEND, 0, 1)
 				b = b * b * (3 - 2 * b)
 				camera.CFrame = entryCf:Lerp(cf, b)
-				camera.FieldOfView = entryFov + ((fov - 3 * alpha) - entryFov) * b
+				camera.FieldOfView = entryFov + (targetFov - entryFov) * b
+			elseif os.clock() - shotBlendStart < SHOT_BLEND then
+				local b = math.clamp((os.clock() - shotBlendStart) / SHOT_BLEND, 0, 1)
+				b = b * b * (3 - 2 * b)
+				camera.CFrame = shotBlendFromCf:Lerp(cf, b)
+				camera.FieldOfView = shotBlendFromFov + (targetFov - shotBlendFromFov) * b
 			else
 				camera.CFrame = cf
 			end
@@ -431,6 +451,17 @@ local function play(id: string, anchor: CFrame, token: number)
 			player:SetAttribute("CutsceneFocus", (cf.Position - anchor * s.Focus).Magnitude)
 		end
 		if index ~= shown then
+			if shown > 0 then
+				if not s.SetKeep then
+					-- Smooth dip-to-black transition between separate story beats
+					dipToBlack(0.32)
+				else
+					-- Smooth match-cut camera glide between shots in the same beat
+					shotBlendStart = os.clock()
+					shotBlendFromCf = camera.CFrame
+					shotBlendFromFov = camera.FieldOfView
+				end
+			end
 			if s.Fx == "Shake" or s.Fx == "Alert" then
 				sfx(s.Fx)
 			elseif shown > 0 and not def.Quiet then
@@ -484,11 +515,10 @@ local function play(id: string, anchor: CFrame, token: number)
 					if head and (head.Position - workspace.CurrentCamera.CFrame.Position).Magnitude > 45 then
 						head = nil -- too far to hear in 3D (a long-lens shot): heard as if close
 					end
-					-- a recorded take (Config.CINEMA.Voice) when there is one, else text-to-speech; the radio shots
-					-- already play their own static (sfx "Radio" above)
+					-- Play recorded ElevenLabs human voice take (Config.CINEMA.Voice) when available; never robotic TTS
 					local onRadio = string.find(string.lower(s.Speaker or ""), "radio", 1, true) ~= nil
-					if not (s.Line and CineSound.Line(s.Line, head, onRadio)) then
-						Voice.Say(s.Cast or Voice.CastFor(s.Speaker), Voice.Fill(if s.Say and caption == s.Caption then s.Say else caption), { priority = 3, interrupt = true, maxWait = 1.5, crackle = false, at = head })
+					if s.Line then
+						CineSound.Line(s.Line, head, onRadio)
 					end
 				end
 				fade(captionLabel, if s.Caption then 0 else 1)

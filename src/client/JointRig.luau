@@ -297,6 +297,8 @@ function JointRig.Build(key: string, scale: number, stretch: Vector3?, boss: boo
 	for _, n in CHANNELS do
 		rig.ch[n] = 0
 	end
+	local skinName0 = BlenderSkin.For(key)
+	local skinOnly0 = skinName0 ~= nil and (Config.BLENDER_MODELS :: any)[skinName0].SkinOnly == true
 	local legLen = 0
 	for _, piece in body.Parts do
 		local role = roleOf(piece.Name, body.Kind)
@@ -312,16 +314,18 @@ function JointRig.Build(key: string, scale: number, stretch: Vector3?, boss: boo
 		p.Name = piece.Name
 		p.Anchored = true
 		p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
-		p.CastShadow = role == "body"
+		p.CastShadow = (not skinOnly0) and role == "body"
 		p.Massless = true
 		p.Size = piece.Size * st * scale
-		p.Transparency = 0
-		local mesh = Instance.new("SpecialMesh")
-		mesh.MeshType = Enum.MeshType.FileMesh
-		mesh.MeshId = piece.Mesh
-		mesh.TextureId = piece.Tex
-		mesh.Scale = st * scale -- wanted size / piece Size (the mesh's own size is the piece Size)
-		mesh.Parent = p
+		p.Transparency = if skinOnly0 then 1 else 0
+		if not skinOnly0 then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.FileMesh
+			mesh.MeshId = piece.Mesh
+			mesh.TextureId = piece.Tex
+			mesh.Scale = st * scale -- wanted size / piece Size (the mesh's own size is the piece Size)
+			mesh.Parent = p
+		end
 		p.Parent = model
 		local phase = 0
 		if role == "leg" then
@@ -409,6 +413,13 @@ function JointRig.Ready(key: string): boolean?
 		readyState[key] = false
 		return false
 	end
+	-- A Blender skin that covers the whole look (def.SkinOnly, e.g. Shellback) needs zero legacy piece meshes:
+	-- skip PreloadAsync completely so legacy Model/AssetPackage IDs never trigger ContentId type-mismatch errors.
+	local skinName = BlenderSkin.For(key)
+	if skinName ~= nil and (Config.BLENDER_MODELS :: any)[skinName].SkinOnly == true then
+		readyState[key] = true
+		return true
+	end
 	readyState[key] = "loading"
 	task.spawn(function()
 		local ids: { string } = {}
@@ -424,11 +435,7 @@ function JointRig.Ready(key: string): boolean?
 				end
 			end)
 		end)
-		-- remake-shellback: a Blender skin that covers the whole look (def.SkinOnly) needs no pieces: the rig still
-		-- builds (its parts just carry the skin), so a piece mesh that fails to load never leaves the old box look.
-		local skinName = BlenderSkin.For(key)
-		local skinOnly = skinName ~= nil and (Config.BLENDER_MODELS :: any)[skinName].SkinOnly == true
-		readyState[key] = (done and ok) or skinOnly
+		readyState[key] = done and ok
 	end)
 	return nil
 end

@@ -227,10 +227,29 @@ local function makeSpots(raft: Model)
 			chest.Name = "LootSpot"
 			chest.Anchored = true
 			chest.CanCollide = true
-			chest.Size = Vector3.new(4.2, 2.6, 2.8)
+			chest.Size = Vector3.new(4.4, 2.4, 2.8)
 			chest.CFrame = cf
-			chest.Color = Color3.fromRGB(168, 114, 58)
+			chest.Color = Color3.fromRGB(146, 102, 58)
 			chest.Material = Enum.Material.WoodPlanks
+			-- Detailed coastal supply crate trim: dark timber lid, iron corner straps & brass latch
+			local function trim(name: string, sz: Vector3, off: CFrame, col: Color3, mat: Enum.Material)
+				local p = Instance.new("Part")
+				p.Name = name
+				p.Anchored = true
+				p.CanCollide = false
+				p.CanTouch = false
+				p.CanQuery = false
+				p.Size = sz
+				p.CFrame = cf * off
+				p.Color = col
+				p.Material = mat
+				p.Parent = chest
+			end
+			trim("Lid", Vector3.new(4.65, 0.5, 3.05), CFrame.new(0, 1.35, 0), Color3.fromRGB(108, 72, 42), Enum.Material.WoodPlanks)
+			for _, sx in { -1.75, 1.75 } do
+				trim("Strap", Vector3.new(0.32, 2.75, 3.12), CFrame.new(sx, 0.12, 0), Color3.fromRGB(54, 58, 64), Enum.Material.CorrodedMetal)
+			end
+			trim("Latch", Vector3.new(0.65, 0.55, 0.25), CFrame.new(0, 1.0, -1.52), Color3.fromRGB(224, 178, 56), Enum.Material.Metal)
 			chest:SetAttribute("RaftName", raft.Name)
 			chest:SetAttribute("Place", h.Id)
 			chest:SetAttribute("Ring", h.District)

@@ -163,10 +163,16 @@ local function deck(b: B, deckY: number)
 			cyl(b, "Piling", 1.7, deckY + 14, CFrame.new(x, -(deckY + 14) / 2, z), PLANK_DARK, Enum.Material.Wood)
 		end
 	end
-	for _, x in { -14, 14 } do -- blue drums floating under it
+	for _, x in { -14, 14 } do -- ribbed rusted marine steel pontoon drums floating under the pier
+		local dcf = CFrame.new(x, -deckY + 0.3, zc - 4) * CFrame.Angles(0, math.rad(90), 0)
 		local dr = Instance.new("Part")
 		dr.Shape = Enum.PartType.Cylinder
-		put(b, dr, "Drum", Vector3.new(6.5, 3.2, 3.2), CFrame.new(x, -deckY + 0.3, zc - 4) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(40, 90, 170), Enum.Material.Plastic)
+		put(b, dr, "Drum", Vector3.new(6.6, 3.2, 3.2), dcf, Color3.fromRGB(58, 92, 128), Enum.Material.CorrodedMetal)
+		for _, ox in { -2.2, 0, 2.2 } do
+			local hoop = Instance.new("Part")
+			hoop.Shape = Enum.PartType.Cylinder
+			put(b, hoop, "DrumHoop", Vector3.new(0.28, 3.42, 3.42), dcf * CFrame.new(ox, 0, 0), Color3.fromRGB(48, 52, 58), Enum.Material.Metal)
+		end
 	end
 	-- pallet rails on the sides and the front between the ramps
 	local function rail(from: Vector3, to: Vector3)
@@ -348,7 +354,10 @@ local function junk(b: B)
 		put(b, tire, "Tire", Vector3.new(1, 3, 3), CFrame.new(-19.5, 0.5 + i * 1, -4 + (i % 2) * 0.3) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(30, 30, 32), Enum.Material.Rubber, true)
 	end
 	for _, o in { Vector3.new(20, 0, -2), Vector3.new(19.4, 0, 1.6) } do
-		cyl(b, "Barrel", 2.6, 3.6, CFrame.new(o + Vector3.new(0, 1.8, 0)), Color3.fromRGB(46, 96, 176), Enum.Material.Plastic, true)
+		cyl(b, "Barrel", 2.6, 3.6, CFrame.new(o + Vector3.new(0, 1.8, 0)), Color3.fromRGB(56, 88, 124), Enum.Material.CorrodedMetal, true)
+		for _, hy in { 0.8, 1.8, 2.8 } do
+			cyl(b, "BarrelHoop", 2.78, 0.22, CFrame.new(o + Vector3.new(0, hy, 0)), Color3.fromRGB(48, 52, 58), Enum.Material.Metal, false)
+		end
 	end
 	part(b, "Plywood", Vector3.new(5, 7, 0.4), CFrame.new(-21, 3.2, 8) * CFrame.Angles(0, math.rad(90), math.rad(-12)), Color3.fromRGB(196, 168, 118), Enum.Material.Wood)
 	part(b, "Plywood", Vector3.new(4.4, 6.4, 0.4), CFrame.new(-20.6, 3, 11) * CFrame.Angles(0, math.rad(90), math.rad(-15)), Color3.fromRGB(176, 150, 104), Enum.Material.Wood)

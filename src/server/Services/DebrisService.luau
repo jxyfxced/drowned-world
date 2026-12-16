@@ -227,7 +227,40 @@ function DebrisService.Spawn(raft: Model, item: string?, offset: Vector3?): Base
 		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlankLook")).Apply(part)
 	end
 	if name == "Junk" and not template and part:IsA("Part") then
-		part.Shape = Enum.PartType.Cylinder -- a barrel floating on its side
+		part.Shape = Enum.PartType.Cylinder -- ribbed rusted barrel floating on its side
+		part.Material = Enum.Material.CorrodedMetal
+		part.Color = Color3.fromRGB(168, 72, 48)
+		for _, ox in { -part.Size.X * 0.28, part.Size.X * 0.28 } do
+			local hoop = Instance.new("Part")
+			hoop.Name = "Hoop"
+			hoop.Shape = Enum.PartType.Cylinder
+			hoop.Size = Vector3.new(0.22, part.Size.Y + 0.14, part.Size.Z + 0.14)
+			hoop.Color = Color3.fromRGB(54, 58, 64)
+			hoop.Material = Enum.Material.Metal
+			hoop.Anchored, hoop.CanCollide, hoop.CanTouch, hoop.CanQuery, hoop.Massless = false, false, false, false, true
+			hoop.CFrame = part.CFrame * CFrame.new(ox, 0, 0)
+			local w = Instance.new("Weld")
+			w.Part0, w.Part1, w.C0 = part, hoop, CFrame.new(ox, 0, 0)
+			w.Parent = hoop
+			hoop.Parent = part
+		end
+	elseif (name == "Scrap" or name == "Plastic" or name == "Seagull") and not template and part:IsA("Part") then
+		-- Dress fallback floating crates/bundles with weathered timber battens/iron bands (no bare gray/orange cubes!)
+		part.Material = if name == "Scrap" then Enum.Material.DiamondPlate else Enum.Material.WoodPlanks
+		local bandCol = if name == "Scrap" then Color3.fromRGB(118, 66, 44) else Color3.fromRGB(88, 60, 38)
+		for _, oy in { -part.Size.Y * 0.3, part.Size.Y * 0.3 } do
+			local slat = Instance.new("Part")
+			slat.Name = "Trim"
+			slat.Size = Vector3.new(part.Size.X + 0.14, 0.22, part.Size.Z + 0.14)
+			slat.Color = bandCol
+			slat.Material = if name == "Scrap" then Enum.Material.CorrodedMetal else Enum.Material.Wood
+			slat.Anchored, slat.CanCollide, slat.CanTouch, slat.CanQuery, slat.Massless = false, false, false, false, true
+			slat.CFrame = part.CFrame * CFrame.new(0, oy, 0)
+			local w = Instance.new("Weld")
+			w.Part0, w.Part1, w.C0 = part, slat, CFrame.new(0, oy, 0)
+			w.Parent = slat
+			slat.Parent = part
+		end
 	end
 	if name == "FoodCan" and not template and part:IsA("Part") then
 		part.Shape = Enum.PartType.Cylinder -- a red can on its side (art-needed: a Studio AI can mesh)

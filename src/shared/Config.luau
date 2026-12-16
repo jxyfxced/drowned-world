@@ -5010,20 +5010,16 @@ local Config = {
 		CanTextureId = "71818847844378",
 		WakeRange = 26, -- studs from him: walking up wakes him (a break-in at the Courts does too)
 		LeashRange = 110, -- studs from his spot: crew further away is out of the fight
-		Health = 240, -- valve hits take HitDamage each; the valve glows ValveOpenSeconds after a spray
-		-- Comeback (brother A 2026-12-09: "some come back after health goes to 0 and regenerate, orange health, a
-		-- cutscene of coming back"): the first time his health hits 0 he drinks from his tank, glows orange and gets
-		-- back up with ComebackShare of his health (orange bar filling up over ComebackRegenSeconds), then attacks
-		-- faster (AttackEvery * ComebackFaster). The second 0 wins.
+		Health = 2400, -- Mid-Tier boss: 2,400 HP + 60% Comeback second wind (~3,840 effective HP)
 		Comeback = true,
 		ComebackShare = 0.6,
 		ComebackRegenSeconds = 5,
-		ComebackFaster = 0.8,
+		ComebackFaster = 0.72,
 		ComebackCutscene = "HoodBossRise",
 		HitDamage = 12,
-		Difficulty = 1, -- 1-3 stars, shown small in the top-right corner near the boss
-		FirstAttackDelay = 6.5, -- seconds after he spots you (the rest of the intro cutscene); was 4 from the wake
-		NoticeDelay = 8.6, -- seconds into the intro before he spots you: the 7 s origin scene + 1.6 s busy (Cutscenes HoodBoss; a/boss-origins, was 4.5)
+		Difficulty = 2,
+		FirstAttackDelay = 3.8,
+		NoticeDelay = 1.9,
 		-- Rigged body + animations (makeover 2026-12-10, brother A: "make boss look busy until spotting avatar in cut
 		-- scene, it needs animations"): Shared.Rigs.BigSalRig (Studio AI avatar). false = the old single mesh.
 		Rig = true,
@@ -5040,26 +5036,23 @@ local Config = {
 			Toss = "84997596699744", -- the throw move (ACTION_ANIMS.Throw)
 			Spray = "86856138499345", -- the big swing (weapon swing)
 		},
-		AttackEvery = 3.4, -- seconds between attacks
-		Telegraph = 1.6, -- red warning before each attack lands
-		TossRadius = 6,
-		TossDamage = 12,
-		SprayLength = 44,
-		SprayWidth = 8,
-		SprayDamage = 8,
-		SprayPush = 40, -- studs/s shove back
-		ValveOpenSeconds = 6, -- the valve glows this long after a spray
-		HitRange = 14, -- studs from the valve
+		AttackEvery = 2.6, -- tighter mid-tier attack cadence
+		Telegraph = 1.35, -- crisp red warning before each attack lands
+		TossRadius = 6.5,
+		TossDamage = 24,
+		SprayLength = 46,
+		SprayWidth = 8.5,
+		SprayDamage = 18,
+		SprayPush = 44,
+		ValveOpenSeconds = 6,
+		HitRange = 14,
 		HitCooldown = 0.4,
-		RetrySeconds = 45, -- after a lost fight
+		RetrySeconds = 45,
 		IntroCutscene = "HoodBoss",
 		Reward = { Scrap = 8, Plastic = 5, Rope = 3, SalsWrench = 1 },
 		LogEntry = "Seashell Apartments. Big Sal gave us an aid list: MARCH 30 · ALL DROPS → DEEPWELL SITE B (THE WALL). The help went somewhere else.",
 		WinLine = "Big Sal: \"I just wanted to keep them safe.\"",
-		-- Alive fight (2026-12-11, BOSS_LIFE): a third attack and a new move per stage (stage 2 at 66 %, 3 at 33 %).
-		-- Stomp: a red circle round his feet fills for StompTell s, then a shockwave: get out (or roll). His spray still
-		-- comes at least every SprayEvery attacks (it opens the valve, so a fight never drags).
-		StompRadius = 14, StompTell = 1.4, StompDamage = 12,
+		StompRadius = 15, StompTell = 1.25, StompDamage = 26,
 		SprayEvery = 3,
 		DoubleTossStage = 3, -- from this stage a toss throws two cans
 		-- Sal's roof (a/bigsal-lair 2026-12-14, brother A: "make big sal like not under water he needs like a scene /
@@ -5113,7 +5106,7 @@ local Config = {
 		LeashRange = 80, -- studs from its spot: crew further away is out of the fight
 		LeaveGrace = 4, -- seconds with nobody in the lair before it gives up and goes back to sleep (full health)
 		RetrySeconds = 30, -- after a lost fight
-		HpPerPlayer = 150,
+		HpPerPlayer = 1600,
 		HitDamage = 10, -- x weapon power (GearService.Damage, foe "Boss"); a butter knife needs ~15 keyhole hits alone
 		HitRange = 13, -- studs from the keyhole
 		BonkRange = 15, -- studs from the chest: a hit while the keyhole is dark bonks off (spark + clunk)
@@ -5160,7 +5153,7 @@ local Config = {
 		-- Pushes stay small (a hop back, never off the deck into the sea: a fall sends you home and ends the fight).
 		LeaveGrace = 8, -- seconds with nobody in the fight before he sinks back (full health)
 		RetrySeconds = 20,
-		HpPerPlayer = 200, -- one player with a knife: ~5 glowing-stack windows (140 was over in 16 s)
+		HpPerPlayer = 2400, -- Mid-Late Tier tugboat mimic boss
 		HitDamage = 10, -- x weapon power (GearService.Damage, foe "Boss")
 		HitRange = 22, -- studs from the stack top (he floats in the middle; the decks are ~18 out)
 		HitCooldown = 0.4,
@@ -5221,27 +5214,27 @@ local Config = {
 			LeashRange = 95,
 			LeaveGrace = 4,
 			RetrySeconds = 30,
-			HpPerPlayer = 170,
+			HpPerPlayer = 2400,
 			HitDamage = 10,
 			HitRange = 15,
 			BonkRange = 16,
 			HitCooldown = 0.4,
-			NoticeDelay = 9.2, -- a/boss-origins: 7 s origin scene + the reveal (was 6)
-			FirstAttackDelay = 5,
-			Gap = 2.2,
-			MinTell = 0.8,
-			PhasePause = 2,
-			OpenSeconds = 1.4, -- the head shows a little after every move...
-			OpenAfter = { Breath = 2.8 } :: { [string]: number }, -- ...longer after a breath (it pants, the paper head tips up)
+			NoticeDelay = 2.0,
+			FirstAttackDelay = 3.8,
+			Gap = 1.75,
+			MinTell = 0.75,
+			PhasePause = 1.6,
+			OpenSeconds = 1.4,
+			OpenAfter = { Breath = 2.8 } :: { [string]: number },
 			Phases = {
 				{ At = 1, Speed = 1, Moves = { "Breath", "Tail", "Charge" } },
-				{ At = 0.66, Speed = 0.85, Moves = { "Breath", "Tail", "Charge", "Beads" } },
-				{ At = 0.33, Speed = 0.72, Moves = { "Breath", "Charge", "Beads", "Tail" }, Hazard = true },
+				{ At = 0.66, Speed = 0.82, Moves = { "Breath", "Tail", "Charge", "Beads" } },
+				{ At = 0.33, Speed = 0.68, Moves = { "Breath", "Charge", "Beads", "Tail" }, Hazard = true },
 			},
-			Breath = { Tell = 1.4, Length = 30, Arc = 50, Damage = 14, Push = 20 }, -- a cone of fire in front
-			Tail = { Tell = 1.2, Radius = 15, Damage = 12, Push = 45 }, -- a ring round it (jump or step out)
-			Charge = { Tell = 1.3, Length = 34, Width = 10, Damage = 16, Push = 55, Seconds = 0.9 }, -- rolls on the float wheels
-			Beads = { Tell = 1.2, Count = 5, Radius = 4, Damage = 6, Push = 20, Spread = 26 }, -- Mardi Gras beads rain down
+			Breath = { Tell = 1.3, Length = 32, Arc = 52, Damage = 26, Push = 24 },
+			Tail = { Tell = 1.1, Radius = 16, Damage = 22, Push = 48 },
+			Charge = { Tell = 1.2, Length = 36, Width = 10.5, Damage = 28, Push = 58, Seconds = 0.85 },
+			Beads = { Tell = 1.1, Count = 6, Radius = 4.5, Damage = 14, Push = 22, Spread = 28 },
 			-- The red GAS valve on the barn wall: the propane goes off, it chokes and flops, the head stays open Stun s.
 			Switch = { Text = "Shut gas", Icon = "🔴", Hold = 0.6, Range = 10, Stun = 6, Cooldown = 22, NeedsUp = false },
 			-- Last phase: the leaking tank drips burning puddles that stay (a tick hurts while you stand in one).
@@ -5275,26 +5268,26 @@ local Config = {
 			LeashRange = 100,
 			LeaveGrace = 4,
 			RetrySeconds = 30,
-			HpPerPlayer = 170,
+			HpPerPlayer = 2600,
 			HitDamage = 10,
 			HitRange = 15,
 			BonkRange = 15,
 			HitCooldown = 0.4,
-			NoticeDelay = 9.2, -- a/boss-origins: 7 s origin scene + the reveal (was 6)
-			FirstAttackDelay = 5,
-			Gap = 2.0,
-			MinTell = 0.8,
-			PhasePause = 2,
-			OpenSeconds = 0, -- no window after most moves...
-			OpenAfter = { Gust = 1.8 } :: { [string]: number }, -- ...a short one when she lands after a gust and pants
+			NoticeDelay = 2.0,
+			FirstAttackDelay = 3.8,
+			Gap = 1.65,
+			MinTell = 0.75,
+			PhasePause = 1.6,
+			OpenSeconds = 0,
+			OpenAfter = { Gust = 1.8 } :: { [string]: number },
 			Phases = {
 				{ At = 1, Speed = 1, Moves = { "Dive", "Spit", "Gust" } },
-				{ At = 0.66, Speed = 0.82, Moves = { "Dive", "Spit", "Gust", "Dive" } },
-				{ At = 0.33, Speed = 0.7, Moves = { "Dive", "Spit", "Dive", "Gust" }, Hazard = true },
+				{ At = 0.66, Speed = 0.8, Moves = { "Dive", "Spit", "Gust", "Dive" } },
+				{ At = 0.33, Speed = 0.66, Moves = { "Dive", "Spit", "Dive", "Gust" }, Hazard = true },
 			},
-			Dive = { Tell = 1.6, Length = 60, Width = 10, Damage = 16, Push = 50, Height = 26, Seconds = 1.1, Climb = 1.2 },
-			Spit = { Tell = 1.3, Count = 4, Radius = 4.5, Damage = 8, Push = 18, Spread = 26, Height = 22 },
-			Gust = { Tell = 1.2, Radius = 18, Damage = 6, Push = 70 },
+			Dive = { Tell = 1.4, Length = 62, Width = 10.5, Damage = 28, Push = 54, Height = 26, Seconds = 1.0, Climb = 1.1 },
+			Spit = { Tell = 1.2, Count = 5, Radius = 4.8, Damage = 18, Push = 22, Spread = 28, Height = 22 },
+			Gust = { Tell = 1.1, Radius = 19, Damage = 14, Push = 72 },
 			-- The RUNWAY LIGHTS switch is the real way in: pulled while she is up in the air (a Dive or a Spit), every
 			-- runway light flashes, she is dazzled and crashes down: her chest glows for Stun seconds.
 			Switch = { Text = "Runway lights", Icon = "💡", Hold = 0.6, Range = 10, Stun = 6, Cooldown = 12, NeedsUp = true },
@@ -5332,14 +5325,14 @@ local Config = {
 			LeashRange = 100,
 			LeaveGrace = 4,
 			RetrySeconds = 30,
-			HpPerPlayer = 200,
+			HpPerPlayer = 3200,
 			HitDamage = 10,
 			HitRange = 15,
 			BonkRange = 16,
 			HitCooldown = 0.4,
-			NoticeDelay = 10.2, -- a/boss-origins: 7 s origin scene + the reveal + 1 s (was 7)
-			FirstAttackDelay = 5,
-			Gap = 2.2,
+			NoticeDelay = 2.0,
+			FirstAttackDelay = 3.8,
+			Gap = 1.7,
 			MinTell = 0.8,
 			PhasePause = 2,
 			OpenSeconds = 0,
@@ -5387,29 +5380,27 @@ local Config = {
 		BigFishRank = 2, -- Rare and up (RARE_RARITIES ranks)
 		Bearing = 290, Distance = 470, -- west of Palm Street, behind Gator Golf (clear of every place and road)
 		PoolHalf = Vector2.new(26, 18), -- code-built pool (no BiomeBoss template): water half size X / Z
-		HpPerPlayer = 70, MinHealth = 140, MaxHealth = 420,
+		HpPerPlayer = 550, MinHealth = 1000, MaxHealth = 2200,
 		Difficulty = 1,
-		WakeRange = 42, -- studs from the pool centre: a crew player this close wakes him (intro cutscene)
-		LeashRange = 110, -- fighters = crew players alive this close to the pool centre
-		RetrySeconds = 20, -- after a lost fight
-		Size = Vector3.new(5.2, 5, 9.5), -- his hit box (the look is drawn over it)
-		-- remake-fin: the look = the rigged Blender bull shark (BLENDER_MODELS key; Fin.client), LookLength studs nose to
-		-- tail tip, body axis on the hit box middle. nil Look (or not loaded yet) = the old CreatureParts "Fin" pieces.
+		WakeRange = 42,
+		LeashRange = 110,
+		RetrySeconds = 20,
+		Size = Vector3.new(5.2, 5, 9.5),
 		Look = "Fin" :: string?,
-		LookLength = 13.5,
-		CircleRadius = 11, CircleSpeed = 0.55, -- radians a second while he circles, fin up
-		Telegraph = 1.1, -- seconds of tell (fin turns to you + a water bulge line) before any attack (>= 0.8)
-		Gap = { 3.4, 2.8, 2.2 }, -- seconds between attacks, per phase
-		Phases = { 0.66, 0.33 }, -- health shares where a new phase starts (he sulks into the deep end first)
+		LookLength = 15.5,
+		CircleRadius = 11, CircleSpeed = 0.62,
+		Telegraph = 1.0,
+		Gap = { 2.6, 2.1, 1.7 },
+		Phases = { 0.66, 0.33 },
 		Patterns = {
 			{ "Charge", "Slap", "Charge", "Float" },
 			{ "Charge", "Dive", "Slap", "Float", "Charge" },
 			{ "Dive", "Charge", "Charge", "Slap", "Float", "Dive" },
 		},
-		ChargeSpeed = 42, ChargeWidth = 6, ChargeDamage = 14, ChargePush = 38,
-		SlapRadius = 10, SlapDamage = 10, SlapPush = 45,
-		FloatTravel = 26, FloatSeconds = 1.1, FloatRadius = 5, FloatDamage = 6, FloatPush = 34,
-		DiveDepth = 8, DiveSeconds = 2.4, BreachRadius = 8, BreachDamage = 14, BreachHeight = 9,
+		ChargeSpeed = 46, ChargeWidth = 6.5, ChargeDamage = 24, ChargePush = 42,
+		SlapRadius = 10.5, SlapDamage = 18, SlapPush = 48,
+		FloatTravel = 26, FloatSeconds = 1.0, FloatRadius = 5.2, FloatDamage = 14, FloatPush = 36,
+		DiveDepth = 8, DiveSeconds = 2.2, BreachRadius = 8.5, BreachDamage = 26, BreachHeight = 9.5,
 		NetReach = 5, -- extra studs on top of NET_RADIUS: a net this close to his middle tangles him
 		TangleThrash = 1, -- seconds he thrashes in the net before rolling belly up
 		GillSeconds = 4, -- the pink gill glows this long (>= 2) by the rim
@@ -5432,27 +5423,22 @@ local Config = {
 		Enabled = true, -- ON (boss 2026-12-14: "do them ... includes everything inside of it")
 		TestAttribute = "UpdateBosses",
 		-- shared fight numbers (UpdateBossService): every move shows its tell first
-		Telegraph = 1.3, AngryTell = 0.95, -- seconds of red tell (angry: under AngryShare health)
-		Gap = 3.0, AngryGap = 2.2, -- seconds between moves
-		AngryShare = 0.4,
+		Telegraph = 1.15, AngryTell = 0.85, -- crisp telegraphs; enrages under 50% HP
+		Gap = 2.3, AngryGap = 1.65,
+		AngryShare = 0.5,
 		WakeRange = 50, LeashRange = 150, LeaveGrace = 6, RetrySeconds = 25,
 		HitRange = 9, HitDamage = 20, HitCooldown = 0.35,
-		-- Each boss: Name, where (Place = ACT1_PLACES name, or Landmark = LANDMARKS key), the lair (LairHalf x across /
-		-- z deep, LairRise over the sea line, Props = the lair's set pieces), its hit box and weak spot (boss space, -Z =
-		-- its front), Look = BLENDER_MODELS key (nil until uploaded: a simple placeholder shape), Moves + Pattern (move
-		-- kinds Lane / Ring / Spots / Cloud, see UpdateBossService), the move marked Weak opens the weak spot after it.
-		-- Origin<Id> and Intro<Id> are the films in Cutscenes. Beat_<Id> gives Config.BOSS_TROPHY's trophy.
 		Bosses = {
 			Gulp = {
 				Name = "Gulp", Place = "WaterPark", Props = "WavePool", Look = "Gulp" :: string?,
 				LairHalf = Vector2.new(46, 38), LairRise = 1.2, DeckColor = Color3.fromRGB(220, 210, 190), DeckMaterial = Enum.Material.Concrete,
 				BodySize = Vector3.new(9, 6, 30), BodyOffset = Vector3.new(0, 3, 0), WeakSize = Vector3.new(6, 3, 8), WeakOffset = Vector3.new(0, 1.2, -2),
 				Color = Color3.fromRGB(60, 66, 58), TiredSeconds = 4.5,
-				HpPerPlayer = 120, MinHealth = 260, MaxHealth = 680, Difficulty = 2,
+				HpPerPlayer = 1100, MinHealth = 2400, MaxHealth = 4800, Difficulty = 2,
 				Moves = {
-					WaveMaker = { Kind = "Ring", Radius = 22, Damage = 12, Push = 40, Jumpable = true, Seconds = 0.9 },
-					SlideRush = { Kind = "Lane", Rush = true, Length = 60, Width = 10, Speed = 42, Damage = 16, Push = 45, Weak = true },
-					RollSnap = { Kind = "Spots", Radius = 7, Damage = 14, Leap = true },
+					WaveMaker = { Kind = "Ring", Radius = 22, Damage = 22, Push = 42, Jumpable = true, Seconds = 0.9 },
+					SlideRush = { Kind = "Lane", Rush = true, Length = 60, Width = 10, Speed = 46, Damage = 28, Push = 48, Weak = true },
+					RollSnap = { Kind = "Spots", Radius = 7.5, Damage = 24, Leap = true },
 				},
 				Pattern = { "RollSnap", "SlideRush", "WaveMaker", "SlideRush" },
 				Reward = { Scrap = 14, Rope = 6, Medkit = 1, Coins = 45 },
@@ -5465,11 +5451,11 @@ local Config = {
 				LairHalf = Vector2.new(40, 34), LairRise = 6, DeckColor = Color3.fromRGB(170, 175, 180), DeckMaterial = Enum.Material.CorrodedMetal,
 				BodySize = Vector3.new(14, 9, 12), BodyOffset = Vector3.new(0, 6, 0), WeakSize = Vector3.new(4, 4, 4), WeakOffset = Vector3.new(0, 4, -6),
 				Color = Color3.fromRGB(150, 120, 90), TiredSeconds = 4,
-				HpPerPlayer = 110, MinHealth = 240, MaxHealth = 620, Difficulty = 2,
+				HpPerPlayer = 950, MinHealth = 2200, MaxHealth = 4200, Difficulty = 2,
 				Moves = {
-					DiveBomb = { Kind = "Spots", Radius = 8, Damage = 16, Leap = true, Weak = true },
-					PouchScoop = { Kind = "Lane", Rush = true, Length = 50, Width = 8, Speed = 46, Damage = 8, Push = 60 },
-					WingGust = { Kind = "Lane", Rush = false, Length = 40, Width = 18, Damage = 6, Push = 70, Seconds = 1.2 },
+					DiveBomb = { Kind = "Spots", Radius = 8.5, Damage = 26, Leap = true, Weak = true },
+					PouchScoop = { Kind = "Lane", Rush = true, Length = 50, Width = 8.5, Speed = 50, Damage = 18, Push = 62 },
+					WingGust = { Kind = "Lane", Rush = false, Length = 42, Width = 18, Damage = 14, Push = 72, Seconds = 1.2 },
 				},
 				Pattern = { "WingGust", "DiveBomb", "PouchScoop", "DiveBomb" },
 				Reward = { Scrap = 10, Rope = 8, Sardine = 6, Coins = 40 },
@@ -5482,11 +5468,11 @@ local Config = {
 				LairHalf = Vector2.new(42, 36), LairRise = 3, DeckColor = Color3.fromRGB(90, 160, 80), DeckMaterial = Enum.Material.Grass,
 				BodySize = Vector3.new(16, 10, 18), BodyOffset = Vector3.new(0, 5, 0), WeakSize = Vector3.new(3, 3, 3), WeakOffset = Vector3.new(0, 2.5, -10),
 				Color = Color3.fromRGB(90, 85, 60), TiredSeconds = 4.5,
-				HpPerPlayer = 130, MinHealth = 280, MaxHealth = 720, Difficulty = 2,
+				HpPerPlayer = 1200, MinHealth = 2800, MaxHealth = 5200, Difficulty = 2,
 				Moves = {
-					Snap = { Kind = "Spots", Radius = 7, Damage = 18, Leap = true, Weak = true },
-					SailSpin = { Kind = "Ring", Radius = 20, Damage = 12, Push = 42, Jumpable = true, Seconds = 1.2 },
-					BallBurp = { Kind = "Spots", Radius = 5, Damage = 10, Count = 4 },
+					Snap = { Kind = "Spots", Radius = 7.5, Damage = 30, Leap = true, Weak = true },
+					SailSpin = { Kind = "Ring", Radius = 21, Damage = 22, Push = 46, Jumpable = true, Seconds = 1.2 },
+					BallBurp = { Kind = "Spots", Radius = 5.5, Damage = 18, Count = 4 },
 				},
 				Pattern = { "BallBurp", "Snap", "SailSpin", "Snap" },
 				Reward = { Scrap = 16, Rope = 4, Medkit = 1, Coins = 45 },
@@ -5499,11 +5485,11 @@ local Config = {
 				LairHalf = Vector2.new(44, 36), LairRise = 2, DeckColor = Color3.fromRGB(150, 150, 150), DeckMaterial = Enum.Material.Concrete,
 				BodySize = Vector3.new(12, 10, 12), BodyOffset = Vector3.new(0, 5, 0), WeakSize = Vector3.new(4, 4, 4), WeakOffset = Vector3.new(0, 7, -3),
 				Color = Color3.fromRGB(200, 60, 50), TiredSeconds = 4,
-				HpPerPlayer = 120, MinHealth = 260, MaxHealth = 680, Difficulty = 2, HomeZ = 10,
+				HpPerPlayer = 1150, MinHealth = 2600, MaxHealth = 5000, Difficulty = 2, HomeZ = 10,
 				Moves = {
-					HoseLash = { Kind = "Lane", Rush = false, Length = 46, Width = 7, Damage = 14, Push = 45, Seconds = 0.7 },
+					HoseLash = { Kind = "Lane", Rush = false, Length = 48, Width = 7.5, Damage = 24, Push = 48, Seconds = 0.7 },
 					InkCloud = { Kind = "Cloud", Seconds = 3 },
-					LadderSlam = { Kind = "Lane", Rush = false, Length = 36, Width = 5, Damage = 18, Push = 30, Seconds = 0.4, Weak = true },
+					LadderSlam = { Kind = "Lane", Rush = false, Length = 38, Width = 5.5, Damage = 30, Push = 34, Seconds = 0.4, Weak = true },
 				},
 				Pattern = { "HoseLash", "LadderSlam", "InkCloud", "HoseLash", "LadderSlam" },
 				Reward = { Scrap = 14, Rope = 8, Medkit = 1, Coins = 40 },
@@ -5516,11 +5502,11 @@ local Config = {
 				LairHalf = Vector2.new(46, 38), LairRise = 8, DeckColor = Color3.fromRGB(110, 110, 115), DeckMaterial = Enum.Material.Asphalt,
 				BodySize = Vector3.new(14, 11, 14), BodyOffset = Vector3.new(0, 5.5, 0), WeakSize = Vector3.new(4, 4, 4), WeakOffset = Vector3.new(0, 5, 0),
 				Color = Color3.fromRGB(180, 180, 185), TiredSeconds = 4.5,
-				HpPerPlayer = 120, MinHealth = 260, MaxHealth = 680, Difficulty = 2,
+				HpPerPlayer = 1250, MinHealth = 3000, MaxHealth = 5400, Difficulty = 2,
 				Moves = {
-					CartStampede = { Kind = "Lane", Rush = false, Length = 60, Width = 14, Damage = 14, Push = 50, Seconds = 1.0, Weak = true },
-					CorralCrush = { Kind = "Ring", Radius = 18, Damage = 14, Push = 45, Seconds = 0.6 },
-					PriceGun = { Kind = "Spots", Radius = 5, Damage = 6, Count = 3 },
+					CartStampede = { Kind = "Lane", Rush = false, Length = 60, Width = 14, Damage = 26, Push = 54, Seconds = 1.0, Weak = true },
+					CorralCrush = { Kind = "Ring", Radius = 19, Damage = 24, Push = 48, Seconds = 0.6 },
+					PriceGun = { Kind = "Spots", Radius = 5.5, Damage = 14, Count = 4 },
 				},
 				Pattern = { "PriceGun", "CartStampede", "CorralCrush", "CartStampede" },
 				Reward = { FoodCan = 4, WaterBottle = 4, Medkit = 2, Coins = 50 },
@@ -5533,11 +5519,11 @@ local Config = {
 				LairHalf = Vector2.new(34, 30), LairRise = 4, DeckColor = Color3.fromRGB(130, 128, 120), DeckMaterial = Enum.Material.Slate,
 				BodySize = Vector3.new(5, 12, 4), BodyOffset = Vector3.new(0, 6, 0), WeakSize = Vector3.new(2.5, 2.5, 2.5), WeakOffset = Vector3.new(0, 8, -1.6),
 				Color = Color3.fromRGB(110, 140, 120), TiredSeconds = 4,
-				HpPerPlayer = 100, MinHealth = 220, MaxHealth = 560, Difficulty = 2,
+				HpPerPlayer = 1050, MinHealth = 2400, MaxHealth = 4400, Difficulty = 2,
 				Moves = {
-					LampSweep = { Kind = "Lane", Rush = false, Length = 50, Width = 8, Damage = 12, Push = 35, Seconds = 1.2, Weak = true },
-					FogHorn = { Kind = "Ring", Radius = 18, Damage = 6, Push = 70, Seconds = 0.6 },
-					Lantern = { Kind = "Spots", Radius = 6, Damage = 10, Count = 2 },
+					LampSweep = { Kind = "Lane", Rush = false, Length = 52, Width = 8.5, Damage = 24, Push = 38, Seconds = 1.2, Weak = true },
+					FogHorn = { Kind = "Ring", Radius = 19, Damage = 16, Push = 72, Seconds = 0.6 },
+					Lantern = { Kind = "Spots", Radius = 6.5, Damage = 20, Count = 3 },
 				},
 				Pattern = { "Lantern", "LampSweep", "FogHorn", "LampSweep" },
 				Reward = { Scrap = 10, Rope = 6, Medkit = 1, Coins = 40 },
@@ -5566,16 +5552,16 @@ local Config = {
 		BellyOffset = Vector3.new(0, 5.9, 13.0), -- the weak spot: in the back emergency door (the belly pokes out there)
 		BusLength = 30, -- studs nose to tail (charge lane reach)
 		Look = "BigYellow" :: string?, -- BLENDER_MODELS key (BigYellow.client); nil / not loaded = a simple block bus
-		HpPerPlayer = 110, MinHealth = 240, MaxHealth = 640,
+		HpPerPlayer = 650, MinHealth = 1250, MaxHealth = 2800,
 		Difficulty = 2,
-		WakeRange = 55, -- studs from the bus: a crew player this close at night wakes it (intro cutscene)
-		LeashRange = 140, -- fighters = crew players alive this close to the lot centre
-		LeaveGrace = 5, -- seconds with no fighter near before it gives up
-		RetrySeconds = 25, -- after a lost fight
-		WalkSpeed = 9,
-		Telegraph = 1.3, -- seconds of tell before any attack (>= 0.8)
-		AngryTell = 0.95, -- the second charge when angry
-		Gap = { 3.2, 2.7, 2.2 }, -- seconds between attacks, per phase
+		WakeRange = 55,
+		LeashRange = 140,
+		LeaveGrace = 5,
+		RetrySeconds = 25,
+		WalkSpeed = 10.5,
+		Telegraph = 1.15,
+		AngryTell = 0.85,
+		Gap = { 2.5, 2.0, 1.6 },
 		Phases = { 0.66, 0.33 }, -- health shares: it hides (Doors Shut), the last one makes it angry (double charge)
 		Patterns = {
 			{ "Charge", "Grab", "Charge", "Spin" },
@@ -5628,23 +5614,22 @@ local Config = {
 		HoverOverFloor = 20, -- studs: Neon's middle over the sea floor (kept CeilingGap under the surface)
 		CeilingGap = 12,
 		BoxSize = Vector3.new(14, 14, 14), -- the server's invisible body (aim, boss bar, lunge target)
-		Health = 300,
-		HealthPerCrew = 120, -- more per extra crewmate in the fight
-		Difficulty = 2,
-		WakeRange = 45, -- studs (3D) from Neon: a crew swimmer this close wakes it
-		LeashRange = 130, -- studs (flat) from the sign: crew further away is out of the fight
-		RetrySeconds = 40, -- after a lost fight
+		Health = 4500,
+		HealthPerCrew = 900,
+		Difficulty = 3,
+		WakeRange = 45,
+		LeashRange = 130,
+		RetrySeconds = 40,
 		IntroCutscene = "NeonIntro",
-		NoticeDelay = 9, -- seconds into the intro before it is angry (Cutscenes NeonIntro: 6.4 s origin + the reveal; was 7)
-		FirstAttackDelay = 4, -- seconds after that
-		Stages = { 0.66, 0.33 }, -- health shares where it gets angrier (stage 2, stage 3)
-		AttackEvery = { 3.4, 2.8, 2.2 }, -- seconds between attacks, per stage
-		Drift = 7, -- studs: it sways round its sign this far while fighting
-		-- Zap: two arms glow yellow along a line toward a swimmer, then a zap down that line
-		ZapTell = 1.3, -- >= 1 s
-		ZapLength = 50,
-		ZapWidth = 6,
-		ZapDamage = 14,
+		NoticeDelay = 2.0,
+		FirstAttackDelay = 3.8,
+		Stages = { 0.66, 0.33 },
+		AttackEvery = { 2.5, 2.0, 1.55 },
+		Drift = 7.5,
+		ZapTell = 1.15,
+		ZapLength = 52,
+		ZapWidth = 6.5,
+		ZapDamage = 26,
 		-- Pulse ring: a glowing ring spreads out flat at a swimmer's height; be above or below it
 		RingTell = 1.2,
 		RingSpeed = 20, -- studs a second
@@ -5965,7 +5950,7 @@ local Config = {
 	BOSS_MIDGAME = { Id = "Boss1", Day = 50, Delay = 25 }, -- comes this many seconds after that day's dawn
 	BOSSES = {
 		Boss1 = {
-			Name = "The Scoreboard", Act = 1, Difficulty = 2, HpPerPlayer = 90, Voice = "Shellback", Win = "BossWin1",
+			Name = "The Scoreboard", Act = 1, Difficulty = 3, HpPerPlayer = 1600, Voice = "Shellback", Win = "BossWin1",
 			-- one pattern per phase (phase = fuse boxes broken + 1, story.md §4-up idea 2); every Slam opens a fuse box.
 			-- Phase 2 calls its little helpers more, phase 3 turns red and attacks faster (BossService.setPhase).
 			Patterns = {
@@ -5977,7 +5962,7 @@ local Config = {
 			Log = "The Scoreboard went dark.",
 		},
 		Iggy = {
-			Name = "Iggy Rex", Act = 1, Difficulty = 3, HpPerPlayer = 100, Voice = "Iggy", Win = "BossWinIggy",
+			Name = "Iggy Rex", Act = 1, Difficulty = 4, HpPerPlayer = 2100, Voice = "Iggy", Win = "BossWinIggy",
 			Body = "Iggy", -- the Model inside the landmark that BossService moves (perch -> fight spot -> chin on the raft)
 			-- one pattern per phase (phase = throat flaps broken + 1); every Tail Sweep ends with the throat open
 			Patterns = {
@@ -5991,7 +5976,7 @@ local Config = {
 	},
 	-- Iggy Rex's attacks (BossService). Studs and seconds; every attack shows red for BOSS_TELEGRAPH_SECONDS first.
 	IGGY = {
-		TailWidth = 8, TailSeconds = 0.5, TailDamage = 20,
+		TailWidth = 8.5, TailSeconds = 0.5, TailDamage = 32,
 		JumpClear = 4.3, -- a player's root this high over the deck top is jumping: the tail passes under
 		ChinGap = 3, ChinHeight = 3.5, -- the throat lands this far past the raft edge and this high over the deck
 		PuffSeconds = 4.5, -- the throat flap glows (the weak spot) this long after a Tail Sweep

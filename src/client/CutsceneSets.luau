@@ -619,11 +619,23 @@ local function handOf(m: Model?): () -> Vector3?
 	end
 end
 
--- A phone in an actor's hand (gone again with put away).
+-- A detailed smartphone in an actor's hand (dark metallic body + glowing screen + camera bezel, zero plain white block).
 local phones: { [Model]: BasePart } = {}
 local function phone(m: Model?)
-	local p = hold(m, V(0.5, 0.9, 0.12), PHONE)
+	local p = hold(m, V(0.42, 0.78, 0.08), Color3.fromRGB(32, 36, 44))
 	if m and p then
+		p.Material = Enum.Material.Metal
+		local scr = Instance.new("Part")
+		scr.Name = "Screen"
+		scr.Size = V(0.36, 0.68, 0.02)
+		scr.Color = Color3.fromRGB(140, 210, 255)
+		scr.Material = Enum.Material.Neon
+		scr.Anchored, scr.CanCollide, scr.CanTouch, scr.CanQuery, scr.Massless = false, false, false, false, true
+		scr.CFrame = p.CFrame * CFrame.new(0, 0, -0.045)
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0 = p, scr, CFrame.new(0, 0, -0.045)
+		w.Parent = scr
+		scr.Parent = p
 		phones[m] = p
 	end
 end
@@ -905,11 +917,13 @@ local function town(c: Ctx): number
 	for x = -6.5, 6.5, 1 do -- crosswalk from Palm Street to the beach walk (spread over the wide street)
 		box(c, V(1.1, 0.06, 9), x, 0.18, -17, WHITE)
 	end
-	-- the sea wall's railing along the beach walk, steps down to the sand
+	-- Weathered coastal timber seawall railing along the beach walk (replacing raw smooth white blocks)
+	local railWood = Color3.fromRGB(168, 134, 96)
+	local postWood = Color3.fromRGB(112, 82, 54)
 	for x = -60, 60, 6 do
-		box(c, V(0.3, 3, 0.3), x, 2, -33.6, WHITE)
+		box(c, V(0.45, 3.2, 0.45), x, 2.0, -33.6, postWood, Enum.Material.Wood)
 	end
-	box(c, V(122, 0.3, 0.3), 0, 3.4, -33.6, WHITE)
+	box(c, V(122, 0.35, 0.42), 0, 3.45, -33.6, railWood, Enum.Material.WoodPlanks)
 	for _, x in { -48, -34, 20, 34, 48 } do -- benches facing the sea
 		box(c, V(5, 0.3, 1.4), x, 1.6, -31.8, Color3.fromRGB(150, 100, 70), Enum.Material.WoodPlanks)
 		box(c, V(5, 1.2, 0.25), x, 2.5, -31.1, Color3.fromRGB(150, 100, 70), Enum.Material.WoodPlanks)
@@ -917,7 +931,7 @@ local function town(c: Ctx): number
 			box(c, V(0.3, 1.1, 1.4), x + dx, 1, -31.8, Color3.fromRGB(70, 75, 80), Enum.Material.Metal)
 		end
 	end
-	box(c, V(122, 0.2, 0.2), 0, 2.1, -33.6, WHITE)
+	box(c, V(122, 0.24, 0.26), 0, 2.1, -33.6, railWood, Enum.Material.WoodPlanks)
 	box(c, V(4, 0.6, 1.2), 70, -0.3, -35, Color3.fromRGB(232, 222, 200), Enum.Material.Concrete)
 	-- the fun day banner over the beach walk (story clue: Deepwell's party that day)
 	for _, x in { -13.5, 13.5 } do

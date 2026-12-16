@@ -48,6 +48,7 @@ local PICK = Color3.fromRGB(255, 215, 80)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "CraftPanel"
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.ResetOnSpawn = false
 gui.Enabled = false
 gui.DisplayOrder = 4

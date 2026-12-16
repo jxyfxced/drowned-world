@@ -431,12 +431,11 @@ function ModelPreview.Attach(parent: GuiObject, id: string, opts: PreviewOpts?):
 	local vp = Instance.new("ViewportFrame")
 	vp.Name = "ModelPreview3D"
 	vp.Size = UDim2.fromScale(1, 1)
-	vp.BackgroundColor3 = (opts and opts.Bg) or RGB(38, 66, 94)
-	vp.BackgroundTransparency = if opts and opts.Bg == nil then 0.15 else 0
+	vp.BackgroundColor3 = (opts and opts.Bg) or RGB(46, 84, 118)
+	vp.BackgroundTransparency = if opts and opts.Bg == nil then 0.08 else 0
 	vp.BorderSizePixel = 0
-	vp.Ambient = RGB(182, 194, 210)
-	vp.LightColor = RGB(255, 248, 232)
-	vp.LightDirection = V(-1, -1.25, -0.9).Unit
+	vp.Ambient = RGB(236, 242, 248)
+	vp.LightColor = RGB(255, 252, 242)
 	vp.ZIndex = parent.ZIndex + 1
 	vp.Parent = parent
 
@@ -451,20 +450,38 @@ function ModelPreview.Attach(parent: GuiObject, id: string, opts: PreviewOpts?):
 	stroke.Thickness = (opts and opts.StrokeThickness) or 2.5
 	stroke.Parent = vp
 
+	-- Ensure every BasePart is visible and anchored inside the WorldModel
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+		elseif d:IsA("ProximityPrompt") or d:IsA("Script") or d:IsA("LocalScript") then
+			d:Destroy()
+		end
+	end
+
 	local wm = Instance.new("WorldModel")
 	wm.Parent = vp
 	model.Parent = wm
 
 	local cf, size = model:GetBoundingBox()
-	local center = cf.Position
-	local radius = math.max(size.Magnitude * 0.5, 0.8)
-	local yaw = math.rad((opts and opts.YawDeg) or 32)
-	local pitch = math.rad((opts and opts.PitchDeg) or 20)
-	local dist = radius * 2.15
-	local camPos = center + V(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch)) * dist
+	-- Recenter model cleanly at world origin so camera framing is always rock-solid
+	model:PivotTo(CFrame.new(-cf.Position) * model:GetPivot())
+	local cf2, size2 = model:GetBoundingBox()
+	local center = cf2.Position
+	local maxAxis = math.max(size2.X, size2.Y, size2.Z, 0.8)
+	local radius = math.max(size2.Magnitude * 0.5, maxAxis * 0.65, 0.8)
+	local yaw = math.rad((opts and opts.YawDeg) or 35)
+	local pitch = math.rad((opts and opts.PitchDeg) or 22)
+	local fov = 38
+	-- Fill ~75% of the tile cleanly with bright front-3/4 studio lighting
+	local dist = (radius / math.tan(math.rad(fov * 0.5))) * 0.82
+	local camDir = V(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch)).Unit
+	local camPos = center + camDir * dist
+	vp.LightDirection = (center - camPos - V(0.25, 0.45, 0)).Unit
 
 	local cam = Instance.new("Camera")
-	cam.FieldOfView = 42
+	cam.FieldOfView = fov
 	cam.CFrame = CFrame.lookAt(camPos, center)
 	cam.Parent = vp
 	vp.CurrentCamera = cam
