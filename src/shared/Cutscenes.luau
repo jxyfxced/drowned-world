@@ -119,45 +119,21 @@ Cutscenes.Defs = {
 			shot(Vector3.new(16, 8, -24), Vector3.new(13, 5, -18), Vector3.new(0, 14, 0), 3.3, "Supplies! Open the crate."),
 		},
 	},
-	-- Act I boss intro (story.md §4). Anchor = the stadium's Anchor (raft core); the scoreboard stands at +Z,
-	-- camera spots from the stadium's CameraShot parts (map.md §8). Origin first (7.5 s): the flooded stadium, a little
-	-- hermit crab grows in the glowing water, the scoreboard falls, it rises on the giant crab's back. Was 11.5 s, now 13.5 s.
+	-- Seamless Boss Reveal Cutscenes (~3.6s max): smooth glide onto the scaled-up boss in its lair, then right back into combat.
 	Boss1 = {
 		Quiet = true,
-		Shots = join(origin("OriginShellback", {
-			{ 1.8, V3(22, 10, 32), V3(16, 9, 22), V3(0, 12, -30) },
-			{ 1.8, V3(3, 0.9, 4), V3(2, 0.8, 2.2), V3(0, 0.6, -3), nil, 55 },
-			{ 2.0, V3(18, 6, 2), V3(15, 5, -4), V3(0, 8, -34) },
-			{ 1.9, V3(0, 2, -8), V3(0, 3, -12), V3(0, 10, -36) },
-		}), {
-			-- Arrival (story.md Act I "Arrival"): it swats a dolphin out of the air on its way in (CutsceneSets DolphinSnap)
-			(function(): Shot
-				local s = shot(Vector3.new(26, 12, -46), Vector3.new(18, 15, -38), Vector3.new(-40, 40, 60), 3, "It swats a dolphin out of the air!")
-				s.Set = "DolphinSnap"
-				s.At = Vector3.new(-55, 0, 64)
-				s.Fov = 75
-				return s
-			end)(),
-			withSet(shot(Vector3.new(5, 7.5, -15), Vector3.new(3, 6.8, -12), Vector3.new(0, 22, 100), 3, "THE SCOREBOARD! Dodge red. Hit glowing boxes!"), "CrewReady", Vector3.new(0, 0, -5)),
-		}),
+		Shots = {
+			shot(Vector3.new(26, 18, -52), Vector3.new(12, 16, -34), Vector3.new(0, 18, 55), 1.9, "SHELLBACK RISES!", "Shellback"),
+			shot(Vector3.new(12, 16, -34), Vector3.new(2, 11, -18), Vector3.new(0, 18, 55), 1.7, "Watch its charge-up — aim for the head!"),
+		},
 	},
-	-- Apartment boss intro (story.md "Seashell Apartments"). Anchor = Big Sal's spot on his roof, facing the raft side (-Z).
-	-- Origin (story.md "Seashell Apartments"): Sal leans over the roof at dusk, pulls up a bucket of glowing canal
-	-- water, drinks it (his eyes), barnacles push out of his arms, and Big Sal stands up with the glowing tank.
-	-- Then his intro, cut down: busy (NoticeDelay = origin 7 s + 1.6), he spots you, the tip. Was 9.5 s, now 12.2 s.
 	HoodBoss = {
 		Quiet = true,
-		Shots = join(origin("OriginSal", {
-			{ 1.6, V3(4, 6, 2), V3(3, 5, -4), V3(0, -6, -24) },
-			{ 1.4, V3(-3, 0.5, -17), V3(-2.5, 1.5, -16.5), V3(0, 3, -13), nil, 50 },
-			{ 1.4, V3(0, 5.6, -12.2), V3(0, 4.95, -12.9), V3(0, 4.1, -13.6), nil, 60 },
-			{ 1.4, V3(6, 2, -8), V3(5, 2.6, -9.5), V3(0, 3.5, -12), nil, 55 },
-			{ 1.2, V3(1, 3, -1), V3(0.5, 4, -3), V3(0, 7, -12), nil, 65 },
-		}), {
-			shot(Vector3.new(14, 9, -12), Vector3.new(10, 8.5, -9), Vector3.new(0, 7, 0), 1.6, "🎵 La la la, my crates... 🎵", "Big Sal"),
-			shot(Vector3.new(4, 9, -20), Vector3.new(2, 8, -14), Vector3.new(0, 8, 0), 2, "HEY! Nobody takes my crates!", "Big Sal"),
-			shot(Vector3.new(-8, 12, 14), Vector3.new(-4, 11, 10), Vector3.new(0, 8, 0), 1.6, "Dodge red. Hit the glowing valve!"),
-		}),
+		Shots = {
+			shot(Vector3.new(18, 13, -24), Vector3.new(6, 10, -16), Vector3.new(0, 9, 0), 1.9, "HEY! Nobody takes my crates!", "Big Sal"),
+			shot(Vector3.new(6, 10, -16), Vector3.new(-4, 11, -12), Vector3.new(0, 9, 0), 1.7, "Interrupt his wind-up to stagger him!"),
+		},
+	},
 	},
 	-- Neon intro (NeonService; story.md "Neon, the jelly on the mall sign"). Anchor = the sign's foot on the sea floor,
 	-- -Z = the side facing the raft. Origin first (6.4 s): the flood, a little moon jelly drifts to the blinking sign
@@ -353,87 +329,14 @@ do
 		return nil
 	end
 	local you = toAnchor:VectorToObjectSpace(Config.RAFT_CORE_SPAWN_OFFSET) -- where you appear on the raft
-	local intro: { Shot } = {}
-	-- Cam = { from, to, look [, lookTo] } in stage space: with lookTo the camera pans while it moves (tracking).
-	type SceneShot = { T: number, Cam: { Vector3 }?, Text: string?, Speaker: string?, Fov: number?, Fx: string?, Id: string?, Cast: string?, SayAt: number?, Silent: boolean?, Line: string?, Say: string? }
-	type Scene = { Place: string?, Offset: Vector3?, Face: Vector3?, Set: string?, SetCam: boolean?, Fx: string?, Speaker: string?, Shots: { SceneShot } }
-	local scenes = Config.STORY_OPENING :: { Scene }
-	for i, scene in scenes do
-		local last = i == #scenes
-		local at: Vector3, stage: CFrame
-		if last then
-			-- Your raft today: the stage is your spawn spot, -z = east (the way you sail).
-			at = you
-			stage = CFrame.lookAt(you, you + V(0, 0, -1))
-		else
-			-- The stage faces out to sea: away from the raft, unless the scene says (Face, anchor space).
-			at = (placeAt(scene.Place) or you) + (scene.Offset or Vector3.zero)
-			local out = scene.Face or Vector3.new(at.X, 0, at.Z)
-			if out.Magnitude < 1 then
-				out = V(0, 0, -1)
-			end
-			stage = CFrame.lookAt(at, at + out.Unit)
-		end
-		local list: { Shot } = {}
-		for j, sh in scene.Shots do
-			if last and j == #scene.Shots then
-				break -- the last shot of the movie is the title card + the game camera (below)
-			end
-			local cam = sh.Cam or { V(-10, 8, 16), V(-6, 6, 11), V(0, 3, 0) }
-			if scene.Set == "Town" then -- the wide street (TownWide): cameras move with the town
-				local wide = {}
-				for k, v in cam do
-					wide[k] = TownWide.P(v)
-				end
-				cam = wide
-			end
-			local s = shot(stage * cam[1], stage * cam[2], stage * cam[3], sh.T, sh.Text, sh.Speaker or scene.Speaker, sh.Fx or scene.Fx)
-			if cam[4] then
-				s.To = CFrame.lookAt(stage * cam[2], stage * cam[4])
-				s.Focus = stage * cam[4]
-			end
-			s.Fov = sh.Fov
-			s.SetCam, s.ShotId, s.Cast, s.SayAt, s.Silent, s.Line, s.Say = scene.SetCam, sh.Id, sh.Cast, sh.SayAt, sh.Silent, sh.Line, sh.Say
-			table.insert(list, s)
-		end
-		if last then
-			-- A title card like a film, then down behind you: the last frame is the game camera.
-			local fin = scene.Shots[#scene.Shots]
-			if Config.GAME_TITLE then
-				table.insert(list, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 2.5, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
-			end
-			table.insert(list, shot(you + V(8, 9, 20), you + V(0, 6, 14), you + V(0, 2.5, 0), math.max(fin.T, 4.5), fin.Text, fin.Speaker or scene.Speaker))
-			list[#list].Line, list[#list].Cast, list[#list].Say = fin.Line, fin.Cast, fin.Say
-		end
-		-- The scene's set is built on its first shot and lives over all of them (marks = when each shot starts).
-		local total, marks = 0, {}
-		for _, s in list do
-			table.insert(marks, total)
-			total += s.Duration
-		end
-		for j, s in list do
-			if j == 1 then
-				s.Set, s.At, s.Stage, s.SetSeconds, s.Marks = scene.Set, at, stage, total, marks
-			else
-				s.SetKeep = true
-			end
-			table.insert(intro, s)
-		end
-	end
-	Cutscenes.Defs.Intro = { Shots = intro, Music = Config.CUTSCENE_INTRO_MUSIC, Quiet = true }
-
-	-- Every run after the first (StoryService, Config.CUTSCENE_SKIP_HOLD note): 6 seconds. Your raft and Juno's
-	-- line, the title card, then down behind you. No set to build: you already stand on your raft.
-	local juno = scenes[#scenes].Shots[1]
-	local short: { Shot } = {
-		shot(V(-30, 42, 70), V(-20, 30, 52), V(0, 0, 0), 3, juno.Text, juno.Speaker), -- Mom on the radio (was Juno)
+	-- Tight, seamless 6-second Intro ("What Happened to Sunny Bay"): sweeps over the flooded coastal town and glides
+	-- smoothly straight into the player's live gameplay camera on their raft (zero clunky cuts).
+	local introSeamless: { Shot } = {
+		shot(V(-55, 58, 95), V(-18, 32, 48), V(20, 6, -40), 3.0, "Sunny Bay went under in a single afternoon.", "What Happened to Sunny Bay"),
+		shot(V(-18, 32, 48), you + V(0, 7, 15), you + V(0, 2.5, 0), 3.0, "Build your raft. Scavenge the flooded town. Survive 100 Days!", Config.GAME_TITLE),
 	}
-	short[1].Line, short[1].Cast, short[1].Say = juno.Line, juno.Cast, juno.Say -- her recorded take here too (Config.CINEMA.Voice)
-	if Config.GAME_TITLE then
-		table.insert(short, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 2, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
-	end
-	table.insert(short, shot(you + V(8, 9, 20), you + V(0, 6, 14), you + V(0, 2.5, 0), if Config.GAME_TITLE then 1.5 else 3.5, "Sail east!"))
-	Cutscenes.Defs.IntroShort = { Shots = short, Music = Config.CUTSCENE_INTRO_MUSIC }
+	Cutscenes.Defs.Intro = { Shots = introSeamless, Music = Config.CUTSCENE_INTRO_MUSIC, Quiet = true }
+	Cutscenes.Defs.IntroShort = { Shots = introSeamless, Music = Config.CUTSCENE_INTRO_MUSIC, Quiet = true }
 
 	-- ActII..ActV: the raft from above with the Act's title, the radio log while looking east, then what to do next (Next).
 	local ROMAN = { "I", "II", "III", "IV", "V" }

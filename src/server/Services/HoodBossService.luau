@@ -910,7 +910,7 @@ local function wake(sal: Sal, by: Player?)
 	end)
 end
 
-local function onRequest(player: Player, action: any)
+local function onRequest(player: Player, action: any, hitPart: any?, hitPos: any?)
 	if not CanAct.Check(player) then
 		return -- down or dead: hands off (CanAct)
 	end
@@ -935,26 +935,31 @@ local function onRequest(player: Player, action: any)
 		remote:FireClient(player, "Hit", false, "dead")
 		return
 	end
-	if sal.rising or sal.valve:GetAttribute("Open") ~= true then
+	if sal.rising then
 		remote:FireClient(player, "Hit", false, "closed")
 		return
 	end
-	if not gun and (root.Position - sal.valve.Position).Magnitude > C.HitRange then
+	local bodyPos = sal.model:GetPivot().Position
+	local hitAt = if typeof(hitPos) == "Vector3" then hitPos else bodyPos
+	if not gun and (root.Position - bodyPos).Magnitude > C.HitRange + 8 then
 		remote:FireClient(player, "Hit", false, "too far")
 		return
 	end
-	-- The valve stays open until its time runs out: hit it as often as you can.
-	local damage = GearService.Damage(player, C.HitDamage, "Boss")
+	-- Direct body, limb & headshot crit combat (zero weak-spot circle waiting):
+	local isHead = (typeof(hitPart) == "Instance" and string.find(string.lower(hitPart.Name), "head") ~= nil)
+		or (hitAt.Y > bodyPos.Y + 4.5)
+	local baseDmg = GearService.Damage(player, C.HitDamage, "Boss")
+	local damage = math.round(baseDmg * (if isHead then 1.5 else 1))
 	sal.health = math.max(0, sal.health - damage)
 	sal.model:SetAttribute("Health", sal.health)
-	HitMarkerService.Show(player, sal.valve.Position, damage)
-	remote:FireClient(player, "Hit", true, "hit")
+	HitMarkerService.Show(player, hitAt, damage, nil, isHead)
+	remote:FireClient(player, "Hit", true, if isHead then "crit" else "hit")
 	if sal.health > 0 then
-		if not checkStage(sal) and BossKit.ComboHit(sal.combo) then -- a roar wins over a stagger (like the others)
-			-- 3 in a row: he reels, the valve stays open longer and his next attack waits (BOSS_LIFE.Combo).
+		-- Sustained damage or interrupting his wind-up staggers him with recoil & brief stun
+		local interrupting = sal.model:GetAttribute("Mood") == "Windup"
+		if not checkStage(sal) and (interrupting or BossKit.ComboHit(sal.combo)) then
 			local CB = L.Combo
-			sal.openUntil += CB.ExtraOpen
-			sal.nextAttack = math.max(sal.nextAttack, sal.openUntil + 0.5, os.clock() + CB.StaggerSeconds)
+			sal.nextAttack = math.max(sal.nextAttack, os.clock() + CB.StaggerSeconds)
 			BossKit.Mood(sal.model, "Stagger")
 		end
 	end
@@ -1007,6 +1012,10 @@ local function ensure(raft: Model)
 		end
 	end
 	sals[raft] = sal
+	-- Scale up Big Sal (~1.38x) so he feels genuinely towering on his scaled-up roof lair
+	pcall(function()
+		sal.model:ScaleTo(sal.model:GetScale() * 1.38)
+	end)
 	sal.model.Parent = folder
 	if sal.lair and lairFolder then
 		for _, m in lairFolder:GetChildren() do
@@ -1041,19 +1050,19 @@ function HoodBossService.Init()
 	remote = Instance.new("RemoteEvent")
 	remote.Name = "HoodBoss"
 	remote.Parent = remotes
-	-- Shooters (GunService): a shot on Big Sal's open valve lands like a swing (his own raft's Sal only).
+	-- Direct hit detection on ANY part of Big Sal's body, head, or limbs (guns, Blorp Blaster, melee)
 	ShotNow.Register("HoodBoss", function(inst: Instance): Instance?
 		for _, sal in sals do
-			if sal.valve == inst then
+			if inst:IsDescendantOf(sal.model) then
 				return inst
 			end
 		end
 		return nil
-	end, function(player: Player, target: Instance, _at: Vector3)
+	end, function(player: Player, target: Instance, at: Vector3)
 		local raft = RaftService.GetPlayRaft(player)
 		local sal = raft and sals[raft]
-		if sal and sal.valve == target then
-			onRequest(player, "Hit")
+		if sal and target:IsDescendantOf(sal.model) then
+			onRequest(player, "Hit", target, at)
 		end
 	end)
 end

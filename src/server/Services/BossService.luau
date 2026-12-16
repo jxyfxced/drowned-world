@@ -1581,24 +1581,38 @@ local function onRequest(player: Player, action: any, target: any)
 	end
 	local fuse: Fuse? = nil
 	for _, f in fight.fuses do
-		if f.part == target then
+		if f.part == target and not f.broken then
 			fuse = f
+			break
 		end
 	end
-	if not fuse or fuse.broken or not fuse.open then
+	-- Real direct body/head/limb combat: hitting ANY part of the boss landmark damages its active phase directly
+	if not fuse and target:IsDescendantOf(fight.landmark) then
+		for _, f in fight.fuses do
+			if not f.broken then
+				fuse = f
+				break
+			end
+		end
+	end
+	if not fuse or fuse.broken then
 		reply(player, false, "closed")
 		return
 	end
-	if not gun and (root.Position - fuse.part.Position).Magnitude > Config.BOSS_HIT_RANGE + 3 then -- slack: the server sees players a bit behind
+	local hitPos = if target:IsA("BasePart") then target.Position else fuse.part.Position
+	if not gun and (root.Position - hitPos).Magnitude > Config.BOSS_HIT_RANGE + 14 then
 		reply(player, false, "too far")
 		return
 	end
 
-	local damage = GearService.Damage(player, Config.BOSS_HIT_DAMAGE, "Boss")
-	HitMarkerService.Show(player, fuse.part.Position, damage)
+	local lname = string.lower(target.Name)
+	local isHead = lname:find("head") ~= nil or lname:find("jaw") ~= nil or lname:find("eye") ~= nil or lname:find("face") ~= nil
+	local baseDmg = GearService.Damage(player, Config.BOSS_HIT_DAMAGE, "Boss")
+	local damage = math.round(baseDmg * (if isHead then 1.5 else 1))
+	HitMarkerService.Show(player, hitPos, damage, nil, isHead)
 	local result = damageFuse(fight, fuse, damage)
-	if result == "hit" and BossKit.ComboHit(fight.combo) then
-		stagger(fight) -- 3 in a row: it reels and the spot stays open longer
+	if result == "hit" and (fight.landmark:GetAttribute("Mood") == "Windup" or BossKit.ComboHit(fight.combo)) then
+		stagger(fight) -- sustained damage or wind-up interrupt staggers the boss!
 	end
 	reply(player, true, result)
 end
@@ -1793,16 +1807,11 @@ function BossService.Init()
 	requestEvent = Instance.new("RemoteEvent")
 	requestEvent.Name = "BossRequest"
 	requestEvent.Parent = remotes
-	-- Shooters (GunService): a shot on an open weak spot (a fuse, Iggy's tongue) lands like a swing.
+	-- Direct body/head/limb hit detection for all landmark bosses (no weak-spot circle requirement)
 	ShotNow.Register("Boss", function(inst: Instance): Instance?
 		for _, fight in fights do
-			if fight.tongue and fight.tongue.tip == inst then
+			if fight.state == "Fight" and inst:IsDescendantOf(fight.landmark) then
 				return inst
-			end
-			for _, f in fight.fuses do
-				if f.part == inst then
-					return inst
-				end
 			end
 		end
 		return nil

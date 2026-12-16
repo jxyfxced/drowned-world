@@ -489,7 +489,8 @@ local function win(b: Boss)
 	clueNote(b, b.pos + homeCF(b).RightVector * 8)
 end
 
-local function onHit(player: Player, id: any)
+local staggerAccum: { [Model]: number } = {}
+local function onHit(player: Player, id: any, hitPart: Instance?, hitPos: Vector3?)
 	local raft = RaftService.GetPlayRaft(player)
 	local set = raft and bosses[raft]
 	local b = set and typeof(id) == "string" and set[id]
@@ -508,25 +509,37 @@ local function onHit(player: Player, id: any)
 	if not r then
 		return
 	end
-	local open = b.weak:GetAttribute("Open") == true
-	if open and (gun or (r.Position - b.weak.Position).Magnitude <= U.HitRange + b.weak.Size.Magnitude / 2) then
-		local damage = GearService.Damage(player, U.HitDamage, "Boss")
+	local bodyPos = b.body.Position
+	local hitAt = hitPos or bodyPos
+	if gun or (r.Position - bodyPos).Magnitude <= U.HitRange + b.body.Size.Magnitude * 0.65 then
+		-- Direct body/head/limb combat (zero floating target-circle gimmick):
+		local lname = if hitPart then string.lower(hitPart.Name) else ""
+		local isHead = lname:find("head") ~= nil or lname:find("jaw") ~= nil or hitAt.Y > bodyPos.Y + b.body.Size.Y * 0.25
+		local baseDmg = GearService.Damage(player, U.HitDamage, "Boss")
+		local damage = math.round(baseDmg * (if isHead then 1.5 else 1))
 		b.health = math.max(0, b.health - damage)
 		b.model:SetAttribute("Health", b.health)
-		HitMarkerService.Show(player, b.weak.Position, damage, nil, true)
+		HitMarkerService.Show(player, hitAt, damage, nil, isHead)
 		if remote then
-			(remote :: RemoteEvent):FireClient(player, "Hit", true, "hit")
+			(remote :: RemoteEvent):FireClient(player, "Hit", true, if isHead then "crit" else "hit")
 		end
+		-- Damage-driven Stagger / Interrupt: sustained damage (~16% MaxHealth) staggers & interrupts charge-up
+		staggerAccum[b.model] = (staggerAccum[b.model] or 0) + damage
 		if b.health <= 0 then
+			staggerAccum[b.model] = nil
 			win(b)
+		elseif staggerAccum[b.model] >= math.max(40, b.maxHealth * 0.16) then
+			staggerAccum[b.model] = 0
+			clearTelegraphs(b)
+			b.busy = false
+			b.nextAttack = os.clock() + 1.8
+			b.model:SetAttribute("Mood", "Stagger")
+			b.model:SetAttribute("MoodAt", workspace:GetServerTimeNow())
+			setMove(b, "Hurt")
+			fx(b, "Stagger", hitAt)
 		elseif b.health <= b.maxHealth * U.AngryShare and b.model:GetAttribute("Angry") ~= true then
 			b.model:SetAttribute("Angry", true)
 			fx(b, "Angry")
-		end
-	elseif not gun and (r.Position - b.body.Position).Magnitude <= U.HitRange + b.body.Size.Magnitude / 2 then
-		fx(b, "Bonk", r.Position)
-		if remote then
-			(remote :: RemoteEvent):FireClient(player, "Hit", false, "armour")
 		end
 	end
 end
@@ -738,7 +751,7 @@ local function build(raft: Model, id: string, c: any): Boss?
 	if not centre or not top or not folder then
 		return nil
 	end
-	local half: Vector2 = c.LairHalf
+	local half: Vector2 = c.LairHalf * 1.32 -- scaled-up lair arena matching the larger world & boss
 	local raftFolder = (folder :: Folder):FindFirstChild(raft.Name) or Instance.new("Folder")
 	raftFolder.Name = raft.Name
 	raftFolder.Parent = folder
@@ -755,17 +768,17 @@ local function build(raft: Model, id: string, c: any): Boss?
 	local model = Instance.new("Model")
 	model.Name = "Boss"
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	local body = part(model, "Body", c.BodySize, home, c.Color)
+	local body = part(model, "Body", c.BodySize * 1.35, home, c.Color) -- scaled-up imposing boss hitbox
 	body.Transparency = 1
 	body.CanCollide = false
 	body.CanQuery = true
 	local weak = part(model, "Weak", c.WeakSize, home, Color3.fromRGB(255, 150, 110), Enum.Material.Neon, Enum.PartType.Ball)
 	weak.Transparency = 1
 	weak.CanCollide = false
-	weak.CanQuery = true
+	weak.CanQuery = false
 	weak:SetAttribute("Open", false)
-	CollectionService:AddTag(weak, "BossWeakSpot")
 	model.PrimaryPart = body
+	model:SetAttribute("BossScale", 1.35)
 	model:SetAttribute("BossId", id)
 	model:SetAttribute("BossName", c.Name)
 	model:SetAttribute("Difficulty", c.Difficulty or 2)
@@ -841,20 +854,22 @@ local function begin()
 			onHit(player, id)
 		end
 	end)
+	-- Direct hit detection on ANY part of an Update Boss's body, head, or limbs (guns, Blorp Blaster, melee)
 	ShotNow.Register("UpdateBoss", function(inst: Instance): Instance?
 		for _, set in bosses do
 			for _, b in set do
-				if b.weak == inst then
+				if b.state == "Fight" and inst:IsDescendantOf(b.model) then
 					return inst
 				end
 			end
 		end
 		return nil
-	end, function(player: Player, target: Instance, _at: Vector3)
+	end, function(player: Player, target: Instance, at: Vector3)
 		local raft = RaftService.GetPlayRaft(player)
 		for id, b in (raft and bosses[raft]) or {} do
-			if b.weak == target then
-				onHit(player, id)
+			if target:IsDescendantOf(b.model) then
+				onHit(player, id, target, at)
+				break
 			end
 		end
 	end)

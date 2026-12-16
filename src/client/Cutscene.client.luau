@@ -206,20 +206,18 @@ local function applyControls()
 end
 
 task.spawn(function()
-	local scripts = player:WaitForChild("PlayerScripts", 30)
-	local module = scripts and scripts:WaitForChild("PlayerModule", 30)
+	local scripts = player:WaitForChild("PlayerScripts", 15)
+	local module = scripts and scripts:WaitForChild("PlayerModule", 15)
 	if not module then
-		warn("[Cutscene] no PlayerModule: movement stays on during cutscenes")
-		return
+		return -- zero warning spam if PlayerModule loads differently
 	end
 	local ok, result = pcall(function()
-		return (require(module :: any) :: any):GetControls()
+		local pm = require(module :: any) :: any
+		return if pm and typeof(pm.GetControls) == "function" then pm:GetControls() else nil
 	end)
-	if ok then
+	if ok and result then
 		playerControls = result
 		applyControls()
-	else
-		warn("[Cutscene] controls:", result)
 	end
 end)
 
@@ -353,6 +351,8 @@ local function play(id: string, anchor: CFrame, token: number)
 	task.delay(Cutscenes.Length(id) + Config.CUTSCENE_END_GRACE + 2, finish, token)
 
 	local camera = workspace.CurrentCamera
+	local entryCf, entryFov = camera.CFrame, camera.FieldOfView
+	local ENTRY_BLEND = 0.65 -- smooth glide from live gameplay camera into cutscene (zero hard cut)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local track = def.Music or Config.CUTSCENE_MUSIC
 	if music.SoundId ~= track or not music.IsPlaying then
@@ -417,7 +417,15 @@ local function play(id: string, anchor: CFrame, token: number)
 			TweenService:Create(flash, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
 		end
 		if not setCam then
-			camera.CFrame = cf
+			local elapsed = os.clock() - started
+			if elapsed < ENTRY_BLEND then
+				local b = math.clamp(elapsed / ENTRY_BLEND, 0, 1)
+				b = b * b * (3 - 2 * b)
+				camera.CFrame = entryCf:Lerp(cf, b)
+				camera.FieldOfView = entryFov + ((fov - 3 * alpha) - entryFov) * b
+			else
+				camera.CFrame = cf
+			end
 		end
 		if s.Focus and not setCam then -- movie lens: sharp on what the shot looks at, soft in front and behind (Look.client)
 			player:SetAttribute("CutsceneFocus", (cf.Position - anchor * s.Focus).Magnitude)

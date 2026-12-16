@@ -1,11 +1,7 @@
 --!strict
--- Boss upgrade idea 3 (story.md §4-up, brother A 2026-12-11 "yes for better bosses plan"): when a weak spot opens,
--- a huge bouncing "HIT!" arrow over it, so kids always know when and where to swing. A landed hit flashes the
--- screen and gives a small shake.
--- Weak spots: parts tagged BossWeakSpot with attribute Open (BossService: the Scoreboard's fuse boxes, Iggy Rex's
--- throat and tongue) and Big Sal's "Valve" (HoodBossService, workspace.HoodBosses). Display only.
+-- Real Boss Combat Feedback (Phase 2): removed the "hit little glowing target circles" HIT! arrow gimmick.
+-- Retains crisp impact flash, camera hit-shake on landed direct body/head hits, and the victory loot fountain.
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,90 +11,6 @@ local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local GOLD = Color3.fromRGB(255, 214, 40)
-local RED = Color3.fromRGB(235, 50, 40)
-
-local function openSpots(): { BasePart }
-	local out = {}
-	for _, p in CollectionService:GetTagged("BossWeakSpot") do
-		if p:IsA("BasePart") and p:GetAttribute("Open") == true and p:IsDescendantOf(workspace) then
-			table.insert(out, p)
-		end
-	end
-	local hood = workspace:FindFirstChild("HoodBosses")
-	for _, sal in if hood then hood:GetChildren() else {} do
-		local valve = sal:FindFirstChild("Valve", true)
-		if valve and valve:IsA("BasePart") and valve:GetAttribute("Open") == true then
-			table.insert(out, valve)
-		end
-	end
-	return out
-end
-
-local function makeArrow(part: BasePart): BillboardGui
-	local b = Instance.new("BillboardGui")
-	b.Name = "HitArrow"
-	b.Adornee = part
-	b.AlwaysOnTop = true
-	b.LightInfluence = 0
-	b.Size = UDim2.fromOffset(150, 170)
-	b.StudsOffsetWorldSpace = Vector3.new(0, part.Size.Y / 2 + 4, 0)
-	b.MaxDistance = 400
-	local word = Instance.new("TextLabel")
-	word.Name = "Word"
-	word.BackgroundTransparency = 1
-	word.Size = UDim2.fromScale(1, 0.45)
-	word.Text = "HIT!"
-	word.Font = Enum.Font.FredokaOne
-	word.TextScaled = true
-	word.TextColor3 = GOLD
-	word.TextStrokeColor3 = RED
-	word.TextStrokeTransparency = 0
-	word.Parent = b
-	local arrow = Instance.new("TextLabel")
-	arrow.Name = "Arrow"
-	arrow.BackgroundTransparency = 1
-	arrow.Position = UDim2.fromScale(0, 0.4)
-	arrow.Size = UDim2.fromScale(1, 0.6)
-	arrow.Text = "▼"
-	arrow.Font = Enum.Font.GothamBlack
-	arrow.TextScaled = true
-	arrow.TextColor3 = GOLD
-	arrow.TextStrokeColor3 = RED
-	arrow.TextStrokeTransparency = 0
-	arrow.Parent = b
-	b.Parent = player:WaitForChild("PlayerGui")
-	return b
-end
-
-local arrows: { [BasePart]: BillboardGui } = {}
-local lastScan = -math.huge
-RunService.RenderStepped:Connect(function()
-	local now = os.clock()
-	if now - lastScan >= 0.2 then
-		lastScan = now
-		local open: { [BasePart]: boolean } = {}
-		for _, p in openSpots() do
-			open[p] = true
-			if not arrows[p] then
-				arrows[p] = makeArrow(p)
-			end
-		end
-		for p, b in arrows do
-			if not open[p] then
-				b:Destroy()
-				arrows[p] = nil
-			end
-		end
-	end
-	-- bounce: up and down, and a little bigger/smaller
-	local t = now * 6
-	local bob = math.abs(math.sin(t))
-	for p, b in arrows do
-		b.StudsOffsetWorldSpace = Vector3.new(0, p.Size.Y / 2 + 3 + bob * 3, 0)
-		local s = 1 + bob * 0.15
-		b.Size = UDim2.fromOffset(150 * s, 170 * s)
-	end
-end)
 
 -- A landed hit: a white flash and a short shake.
 local flashGui = Instance.new("ScreenGui")
