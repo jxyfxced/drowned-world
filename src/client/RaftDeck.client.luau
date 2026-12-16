@@ -15,11 +15,16 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local SIZE = Config.RAFT_CELL_SIZE
-local LOG_COLORS = { Color3.fromRGB(112, 78, 50), Color3.fromRGB(124, 88, 56), Color3.fromRGB(102, 70, 44) }
-local BOARD = Color3.fromRGB(128, 124, 122) -- tint over the wood texture: weathered, not bright brown (brother A 2026-12-10 "i don't like the bright brown on wooden floor"; was 188,164,140)
-local STRONG = Color3.fromRGB(108, 102, 98)
-local ROPE = Color3.fromRGB(232, 200, 150) -- light: the rope texture brings its own dark grooves
-local STRAP = Color3.fromRGB(96, 100, 108)
+local DL = Config.RAFT_DECK_LOOK
+local LOG_COLORS = { Color3.fromRGB(118, 80, 48), Color3.fromRGB(132, 92, 56), Color3.fromRGB(104, 70, 42) }
+local BOARD = DL.HoneyBase
+local WARMTH_JITTER = DL.WarmthJitter
+local SEAM_GROOVE = DL.SeamGroove
+local STEEL_GRATE = DL.SteelGrate
+local HAZARD_Y = DL.HazardYellow
+local HAZARD_B = DL.HazardBlack
+local ROPE = Color3.fromRGB(232, 200, 150)
+local STRAP = Color3.fromRGB(96, 102, 112)
 
 -- The rope texture comes with a full rojo build (default.project.json). Where the place doesn't have it yet, make it
 -- here (looks only, this player's screen); if the engine refuses, the rope stays plain fabric.
@@ -77,56 +82,78 @@ local function build(piece: BasePart)
 		return
 	end
 	local strong = piece:GetAttribute("PieceType") == "Reinforced"
+	local floorLv = (piece:GetAttribute("FloorLevel") :: number?) or 1
+	local isUpper = floorLv >= 2
+	local isSteelTile = strong or isUpper
 	local gx = (piece:GetAttribute("GridX") :: number?) or 0
 	local gz = (piece:GetAttribute("GridZ") :: number?) or 0
-	local rng = Random.new(gx * 7919 + gz * 104729 + 17)
+	local rng = Random.new(gx * 7919 + gz * 104729 + floorLv * 313 + 17)
 	local folder = Instance.new("Folder")
 	folder.Name = "Deck"
 	local top = piece.Size.Y / 2 -- the walk-on surface, local
 	local base = piece.CFrame
 
-	-- Logs: run along X under the deck (local), their tops touching the planks.
-	for i, z in { -SIZE / 3, 0, SIZE / 3 } do
-		local y = top - PLANK_THICK - LOG_RADIUS + 0.1
-		local len = SIZE + rng:NextNumber(-0.2, 0.8)
-		local cf = base * CFrame.new(rng:NextNumber(-0.3, 0.3), y, z + rng:NextNumber(-0.2, 0.2)) * CFrame.Angles(rng:NextNumber(0, 6.28), 0, 0)
-		cylinderAlongX(folder, "Log", len, LOG_RADIUS + rng:NextNumber(-0.08, 0.1), cf, LOG_COLORS[(i - 1) % #LOG_COLORS + 1], Enum.Material.Wood)
+	-- Buoyant sub-deck logs/pontoons along the waterline underneath lower-deck tiles
+	if not isUpper then
+		for i, z in { -SIZE / 3, 0, SIZE / 3 } do
+			local y = top - PLANK_THICK - LOG_RADIUS + 0.08
+			local len = SIZE + rng:NextNumber(-0.1, 0.7)
+			local cf = base * CFrame.new(rng:NextNumber(-0.18, 0.18), y, z + rng:NextNumber(-0.1, 0.1)) * CFrame.Angles(rng:NextNumber(0, 6.28), 0, 0)
+			cylinderAlongX(folder, "Log", len, LOG_RADIUS + rng:NextNumber(-0.04, 0.08), cf, LOG_COLORS[(i - 1) % #LOG_COLORS + 1], Enum.Material.Wood)
+		end
+	else
+		-- Structural dark steel cross-beams underneath 2nd-deck tiles
+		for _, z in { -SIZE / 3, SIZE / 3 } do
+			deco(folder, "DeckBeam", Vector3.new(SIZE, 0.55, 0.65), base * CFrame.new(0, top - PLANK_THICK - 0.28, z), Color3.fromRGB(54, 60, 70), Enum.Material.Metal)
+		end
 	end
 
-	-- A dark board under the planks, a bit wider than the floor: no sea shows through the plank gaps or between
-	-- floors (brother A 2026-12-10: "blue water patches on the deck").
-	-- The terrain sea rounds up to the deck's middle (y 0) and its waves reach ~0.35, so the board sits just under
-	-- the plank tops (0.35..0.45), above the waves; only the gaps show it.
-	deco(folder, "Underlay", Vector3.new(SIZE + 0.6, 0.1, SIZE + 0.6), base * CFrame.new(0, top - 0.1, 0), Color3.fromRGB(52, 38, 28), Enum.Material.Wood)
+	-- Dark-brown recessed seam groove underlay directly beneath the planks so every plank seam reads crisply
+	deco(folder, "Underlay", Vector3.new(SIZE + 0.35, 0.12, SIZE + 0.35), base * CFrame.new(0, top - 0.14, 0), if isSteelTile then Color3.fromRGB(36, 40, 48) else SEAM_GROOVE, if isSteelTile then Enum.Material.Metal else Enum.Material.Wood)
 
-	-- Planks: run along Z (across the logs), small gaps, each a bit uneven.
+	-- Crisp horizontal boardwalk planks (flush & level for stations, subtle +/-10 RGB warmth variation)
+	-- or riveted coastal steel/dark timber grating + hazard corner plates for Reinforced / 2nd-Deck tiles.
 	local width = SIZE / PLANKS
+	local baseR, baseG, baseB = math.floor(BOARD.R * 255 + 0.5), math.floor(BOARD.G * 255 + 0.5), math.floor(BOARD.B * 255 + 0.5)
 	for i = 1, PLANKS do
-		local x = -SIZE / 2 + width * (i - 0.5)
-		local h = PLANK_THICK + rng:NextNumber(-0.04, 0.04)
+		local z = -SIZE / 2 + width * (i - 0.5)
+		local h = PLANK_THICK + rng:NextNumber(-0.008, 0.008)
 		local cf = base
-			* CFrame.new(x, top - h / 2 + rng:NextNumber(-0.03, 0.03), rng:NextNumber(-0.15, 0.15))
-			* CFrame.Angles(0, math.rad(rng:NextNumber(-1.2, 1.2)), math.rad(rng:NextNumber(-0.8, 0.8)))
-		local shade = rng:NextNumber(0.86, 1.0)
-		local color = if strong then STRONG else BOARD
-		local plank = deco(folder, "Plank", Vector3.new(width - 0.14, h, SIZE - rng:NextNumber(0, 0.4)), cf,
-			Color3.new(math.min(color.R * shade, 1), math.min(color.G * shade, 1), math.min(color.B * shade, 1)), Enum.Material.WoodPlanks)
-		plank.MaterialVariant = Config.LOOK_WOOD_VARIANT.Name
+			* CFrame.new(rng:NextNumber(-0.05, 0.05), top - h / 2, z)
+			* CFrame.Angles(0, math.rad(rng:NextNumber(-0.22, 0.22)), 0)
+		if isSteelTile then
+			local shade = rng:NextNumber(0.92, 1.05)
+			local col = Color3.new(math.clamp(STEEL_GRATE.R * shade, 0, 1), math.clamp(STEEL_GRATE.G * shade, 0, 1), math.clamp(STEEL_GRATE.B * shade, 0, 1))
+			deco(folder, "GratePlank", Vector3.new(SIZE - 0.14, h, width - 0.18), cf, col, Enum.Material.DiamondPlate)
+		else
+			local dr = rng:NextInteger(-WARMTH_JITTER, WARMTH_JITTER)
+			local dg = rng:NextInteger(-WARMTH_JITTER, WARMTH_JITTER)
+			local db = rng:NextInteger(-math.floor(WARMTH_JITTER * 0.7), math.floor(WARMTH_JITTER * 0.7))
+			local col = Color3.fromRGB(
+				math.clamp(baseR + dr, 0, 255),
+				math.clamp(baseG + dg, 0, 255),
+				math.clamp(baseB + db, 0, 255)
+			)
+			local plank = deco(folder, "Plank", Vector3.new(SIZE - 0.14, h, width - 0.16), cf, col, Enum.Material.WoodPlanks)
+			plank.MaterialVariant = Config.LOOK_WOOD_VARIANT.Name
+		end
 	end
 
-	-- Lashings: a rope (or a metal strap) over the planks above each outer log, knots at the corners.
-	for _, z in { -SIZE / 3, SIZE / 3 } do
-		local cf = base * CFrame.new(0, top + 0.06, z)
-		if strong then
-			deco(folder, "Strap", Vector3.new(SIZE - 0.2, 0.14, 0.7), cf, STRAP, Enum.Material.DiamondPlate)
-		else
-			local rope = cylinderAlongX(folder, "Rope", SIZE - 0.3, 0.2, cf, ROPE, Enum.Material.Fabric)
-			rope.MaterialVariant = "RaftRope" -- twisted strands (Studio AI material, default.project.json)
-			for _, x in { -SIZE / 2 + 0.25, SIZE / 2 - 0.25 } do
-				local knot = deco(folder, "Knot", Vector3.new(0.6, 0.9, 0.9), base * CFrame.new(x, top - 0.25, z), ROPE, Enum.Material.Fabric)
-				knot.Shape = Enum.PartType.Ball
-				knot.MaterialVariant = "RaftRope"
+	-- Reinforced / 2nd-deck riveted steel straps & hazard-striped corner plates; standard deck gets subtle rope ties
+	if isSteelTile then
+		for _, x in { -SIZE / 3, SIZE / 3 } do
+			deco(folder, "Strap", Vector3.new(0.55, 0.08, SIZE - 0.25), base * CFrame.new(x, top + 0.03, 0), STRAP, Enum.Material.Metal)
+		end
+		for _, cx in { -SIZE / 2 + 0.9, SIZE / 2 - 0.9 } do
+			for _, cz in { -SIZE / 2 + 0.9, SIZE / 2 - 0.9 } do
+				deco(folder, "HazardCorner", Vector3.new(1.4, 0.09, 1.4), base * CFrame.new(cx, top + 0.04, cz), HAZARD_Y, Enum.Material.Metal)
+				deco(folder, "HazardStripe", Vector3.new(1.42, 0.1, 0.42), base * CFrame.new(cx, top + 0.045, cz) * CFrame.Angles(0, math.rad(45), 0), HAZARD_B, Enum.Material.Metal)
 			end
+		end
+	else
+		for _, x in { -SIZE / 2 + 0.65, SIZE / 2 - 0.65 } do
+			local rope = deco(folder, "Rope", Vector3.new(0.24, 0.16, SIZE - 0.4), base * CFrame.new(x, top + 0.04, 0), ROPE, Enum.Material.Fabric)
+			rope.MaterialVariant = "RaftRope"
 		end
 	end
 

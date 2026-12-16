@@ -11,6 +11,8 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 
 local SIZE = Config.RAFT_CELL_SIZE
 local WOOD = Color3.fromRGB(120, 84, 54)
+local CURB = Config.RAFT_DECK_LOOK.RimCurb
+local PONTOON = Color3.fromRGB(94, 62, 36)
 local ROPE = Color3.fromRGB(222, 190, 140)
 local POST_WHITE = Color3.fromRGB(240, 236, 226)
 
@@ -42,7 +44,13 @@ local function part(parent: Instance, size: Vector3, cf: CFrame, color: Color3, 
 end
 
 -- One open side of a piece. edge = CFrame on the deck top at the middle of that side, X along the side.
-local function side(parent: Instance, edge: CFrame, tier: number)
+local function side(parent: Instance, edge: CFrame, tier: number, isLowerDeck: boolean)
+	-- Darker weathered timber perimeter rim curb flush along every exposed outer deck edge
+	part(parent, Vector3.new(SIZE + 0.24, 0.55, 0.65), edge * CFrame.new(0, 0.12, 0.28), CURB, Enum.Material.WoodPlanks)
+	-- Thick buoyant outer pontoon log along the waterline underneath lower-deck exposed edges
+	if isLowerDeck then
+		part(parent, Vector3.new(SIZE + 0.4, 1.85, 1.85), edge * CFrame.new(0, -1.25, -0.35), PONTOON, Enum.Material.Wood, true)
+	end
 	local t = Config.RAFT_TIERS[tier]
 	local half = SIZE / 2 - 0.3
 	local inset = CFrame.new(0, 0, 0.35) -- a little in from the very edge (local -Z points out to sea)
@@ -98,6 +106,7 @@ local function rebuild(raft: Model)
 	folder.Name = raft.Name
 	for _, piece in cells do
 		local gx, gz = piece:GetAttribute("GridX") :: number, piece:GetAttribute("GridZ") :: number
+		local isLower = ((piece:GetAttribute("FloorLevel") :: number?) or 1) == 1
 		local top = piece.CFrame * CFrame.new(0, piece.Size.Y / 2, 0)
 		for _, d in DIRS do
 			if cells[`{gx + d[1]},{gz + d[2]}`] then
@@ -106,7 +115,7 @@ local function rebuild(raft: Model)
 			-- Grid X/Z run along the raft's own X/Z (RaftService places cells at origin + grid * size).
 			local out = Vector3.new(d[1], 0, d[2])
 			local edge = top * CFrame.new(out * (SIZE / 2)) * CFrame.lookAt(Vector3.zero, out)
-			side(folder, edge, tier)
+			side(folder, edge, tier, isLower)
 		end
 	end
 	folder.Parent = root

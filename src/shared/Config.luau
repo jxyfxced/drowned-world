@@ -6029,6 +6029,26 @@ local Config = {
 		MetalnessMap = "rbxassetid://109870013040642",
 		StudsPerTile = 6,
 	},
+	-- Warm sunlit honey-tan boardwalk plank decking & glowing Safe-Zone Perimeter Ring (RaftDeck / RaftTrim / RaftLook).
+	RAFT_DECK_LOOK = {
+		HoneyBase = Color3.fromRGB(186, 144, 98), -- sunlit honey-tan weathered boardwalk planks
+		WarmthJitter = 10, -- +/- RGB per-plank warmth variation
+		SeamGroove = Color3.fromRGB(58, 38, 22), -- dark-brown recessed seam grooves between planks
+		RimCurb = Color3.fromRGB(108, 72, 42), -- darker weathered timber perimeter rim curb on outer edges
+		SteelGrate = Color3.fromRGB(78, 86, 98), -- riveted coastal steel/dark timber grating for Reinforced & 2nd deck
+		HazardYellow = Color3.fromRGB(242, 196, 44),
+		HazardBlack = Color3.fromRGB(28, 30, 34),
+	},
+	SAFE_ZONE_RING = {
+		Enabled = true,
+		Segments = 32,
+		Padding = 10, -- studs beyond raft outer bounding radius
+		FloatOffset = 0.35, -- studs above water surface
+		CalmColor = Color3.fromRGB(255, 198, 76), -- warm amber/gold glow in calm weather
+		AlertColor = Color3.fromRGB(255, 58, 52), -- pulsing crimson during raids / boss proximity
+		OfflineColor = Color3.fromRGB(145, 108, 62), -- dimmed amber if Marina Generator is offline
+		BossAlertRange = 135, -- studs: shifts ring to pulsing crimson when a boss is nearby
+	},
 	-- Raft floats (B-AI 2026-12-10, tasks.md "Look like 100 Days at Sea" part 1; RaftFloats.client): plastic drums
 	-- under every open raft edge, peeking out past the deck so the raft reads as "floats on barrels". Looks only.
 	RAFT_FLOATS = {

@@ -8,22 +8,30 @@
 -- Lantern parts are local children of the server's raft pieces: they vanish with the piece and never collide,
 -- touch or block raycasts.
 
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local RING_CFG = Config.SAFE_ZONE_RING
 
 local DIM = Color3.fromRGB(120, 82, 50) -- unlit lantern glass by day
 local POST = Color3.fromRGB(110, 70, 38)
 local CORNERS = { { 1, 1 }, { 1, -1 }, { -1, -1 }, { -1, 1 } }
 
 type Lantern = { glass: BasePart, light: PointLight, parts: { BasePart } }
+type SafeRing = { folder: Folder, segments: { Part }, center: Vector3, radius: number }
 
 local lanternsByRaft: { [Model]: { Lantern } } = {}
+local ringsByRaft: { [Model]: SafeRing } = {}
 local loadedAt: { [Model]: number } = {}
 local pending: { [Model]: boolean } = {}
 local coreLights: { [Model]: PointLight } = {}
+
+local ringRoot = Instance.new("Folder")
+ringRoot.Name = "SafeZoneRingsLocal"
+ringRoot.Parent = workspace
 
 -- Puts the warm core light on the raft's core piece once (the core is never removed).
 local function ensureCoreLight(raft: Model)
@@ -107,6 +115,73 @@ local function makeLantern(piece: BasePart, sx: number, sz: number): Lantern
 	return { glass = glass, light = light, parts = { post, glass, cap } }
 end
 
+local function clearRing(raft: Model)
+	local r = ringsByRaft[raft]
+	if r then
+		r.folder:Destroy()
+		ringsByRaft[raft] = nil
+	end
+end
+
+-- Glowing Safe-Zone Perimeter Ring floating just above the water around the raft's footprint (scales as raft grows).
+local function rebuildSafeRing(raft: Model, pieces: { BasePart })
+	clearRing(raft)
+	if not RING_CFG or not RING_CFG.Enabled or #pieces == 0 then
+		return
+	end
+	local minX, maxX = math.huge, -math.huge
+	local minZ, maxZ = math.huge, -math.huge
+	local baseY = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET + RING_CFG.FloatOffset
+	for _, p in pieces do
+		local pos = p.Position
+		if pos.X < minX then minX = pos.X end
+		if pos.X > maxX then maxX = pos.X end
+		if pos.Z < minZ then minZ = pos.Z end
+		if pos.Z > maxZ then maxZ = pos.Z end
+	end
+	local cx, cz = (minX + maxX) * 0.5, (minZ + maxZ) * 0.5
+	local halfSpan = math.max((maxX - minX) * 0.5, (maxZ - minZ) * 0.5) + Config.RAFT_CELL_SIZE * 0.5
+	local radius = halfSpan + RING_CFG.Padding
+	local segs = RING_CFG.Segments
+	local arcLen = (2 * math.pi * radius) / segs * 1.06
+
+	local folder = Instance.new("Folder")
+	folder.Name = "Ring_" .. raft.Name
+	local parts: { Part } = {}
+	for i = 1, segs do
+		local ang = (i - 0.5) / segs * math.pi * 2
+		local px = cx + math.sin(ang) * radius
+		local pz = cz + math.cos(ang) * radius
+		local p = Instance.new("Part")
+		p.Name = "Seg" .. i
+		p.Size = Vector3.new(arcLen, 0.28, 0.72)
+		p.CFrame = CFrame.new(px, baseY, pz) * CFrame.Angles(0, ang, 0)
+		p.Material = Enum.Material.Neon
+		p.Color = RING_CFG.CalmColor
+		p.Transparency = 0.25
+		ghost(p)
+		p.Parent = folder
+		table.insert(parts, p)
+	end
+	folder.Parent = ringRoot
+	ringsByRaft[raft] = { folder = folder, segments = parts, center = Vector3.new(cx, baseY, cz), radius = radius }
+end
+
+local function isBossNear(center: Vector3, range: number): boolean
+	if workspace:GetAttribute("BossActive") == true then
+		return true
+	end
+	for _, tag in { "Boss", "UpdateBoss", "RaidBoss" } do
+		for _, inst in CollectionService:GetTagged(tag) do
+			local pos: Vector3? = if inst:IsA("Model") then inst:GetPivot().Position elseif inst:IsA("BasePart") then inst.Position else nil
+			if pos and (pos - center).Magnitude <= range then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function clearLanterns(raft: Model)
 	local list = lanternsByRaft[raft]
 	if list then
@@ -155,6 +230,7 @@ local function rebuild(raft: Model)
 		end
 	end
 	lanternsByRaft[raft] = list
+	rebuildSafeRing(raft, pieces)
 end
 
 local function schedule(raft: Model)
@@ -212,6 +288,7 @@ local function watchRaft(raft: Instance)
 	raft.AncestryChanged:Connect(function()
 		if raft.Parent == nil then
 			clearLanterns(raft)
+			clearRing(raft)
 			loadedAt[raft] = nil
 			coreLights[raft] = nil
 		end
@@ -245,6 +322,37 @@ local function applyLight()
 	for _, light in coreLights do
 		light.Enabled = f > 0.02
 		light.Brightness = Config.LOOK_CORE_LIGHT_BRIGHTNESS * f
+	end
+	-- Update Safe-Zone Perimeter Rings: warm amber in calm, pulsing crimson during raids/boss, dimmed if generator offline
+	local t = os.clock()
+	local globalRaid = workspace:GetAttribute("RaidActive") == true
+	for raft, r in ringsByRaft do
+		if not raft.Parent then
+			continue
+		end
+		local raid = globalRaid or raft:GetAttribute("RaidActive") == true
+		local boss = raft:GetAttribute("BossNear") == true or isBossNear(r.center, RING_CFG.BossAlertRange)
+		local genAttr = raft:GetAttribute("GeneratorOnline")
+		local genOffline = genAttr == false
+		local genBoost = genAttr == true
+		local col: Color3
+		local tr: number
+		if raid or boss then
+			local pulse = 0.5 + 0.5 * math.sin(t * 6.5)
+			col = RING_CFG.AlertColor:Lerp(Color3.fromRGB(255, 130, 90), pulse * 0.35)
+			tr = 0.1 + (1 - pulse) * 0.35
+		elseif genOffline then
+			col = RING_CFG.OfflineColor
+			tr = 0.68
+		else
+			local breath = 0.5 + 0.5 * math.sin(t * 2.2)
+			col = RING_CFG.CalmColor
+			tr = if genBoost then (0.12 + breath * 0.14) else (0.28 + breath * 0.18)
+		end
+		for _, seg in r.segments do
+			seg.Color = col
+			seg.Transparency = tr
+		end
 	end
 end
 
