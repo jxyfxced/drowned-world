@@ -145,89 +145,239 @@ local function tool(model: Model, kind: string, hand: CFrame, color: Color3)
 		part(model, "Head", V(0.2, 0.2, 0.9), hand * CFrame.new(0, 3.9, -0.6), Color3.fromRGB(170, 170, 175))
 	elseif kind == "Map" then
 		part(model, "Tool", V(0.08, 1.4, 1.8), hand * CFrame.new(0, 0.2, -0.8) * CFrame.Angles(0, math.rad(60), 0), color)
+	elseif kind == "Blaster" then
+		part(model, "Tool", V(0.45, 0.45, 1.7), hand * CFrame.new(0, 0.25, -0.85), Color3.fromRGB(48, 62, 80))
+		local core = part(model, "Core", V(0.28, 0.28, 0.9), hand * CFrame.new(0, 0.32, -1.05), color)
+		core.Material = Enum.Material.Neon
+		local muzzle = part(model, "Muzzle", V(0.18, 0.48, 0.48), hand * CFrame.new(0, 0.25, -1.75) * CFrame.Angles(0, math.rad(90), 0), color, Enum.PartType.Cylinder)
+		muzzle.Material = Enum.Material.Neon
 	end
 end
 
--- A standing job character, feet at cf's position, facing cf's look vector. Anchored, no collision.
--- A real character for the class when one is loaded (Shared.Rigs.ClassRigs; JobsService puts them in
--- ReplicatedStorage.ClassModels): brother A 2026-12-10 "upgrade all classes characters like popular games".
--- Stands with its feet on cf, facing cf's front (-Z), anchored, no scripts.
-local function avatarFor(job: { [string]: any }, cf: CFrame): Model?
-	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("ClassModels")
-	local src = folder and (folder:FindFirstChild(job.Id) or (if job.RigId then folder:FindFirstChild(job.RigId) else nil))
-	if not (src and src:IsA("Model")) then
-		return nil
-	end
-	local m = src:Clone()
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored = true
-			d.CanCollide = false
-			d.CanTouch = false
-			d.CanQuery = true
-		elseif d:IsA("LuaSourceContainer") then
-			d:Destroy()
-		end
-	end
-	local hum = m:FindFirstChildOfClass("Humanoid")
-	if hum then
-		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	end
-	local box, size = m:GetBoundingBox()
-	local _, yaw, _ = box:ToEulerAnglesYXZ()
-	local flat = CFrame.new(box.Position) * CFrame.Angles(0, yaw, 0)
-	local bottom = flat * CFrame.new(0, -size.Y / 2, 0)
-	m:PivotTo(cf * bottom:ToObjectSpace(m:GetPivot()))
-	m.Name = job.Id
-	-- the class's starter tool in its right hand (the hits show each class holding what it starts with)
+-- Classic blocky Roblox hero rig with layered 3D coastal/survival outfit, accessories, and unique hero idle pose.
+local function rigLimb(parent: Model, name: string, size: Vector3, relCF: CFrame, color: Color3, base: CFrame, group: string): Part
+	local p = part(parent, name, size, base * relCF, color)
+	p:SetAttribute("PoseGroup", group)
+	p:SetAttribute("PoseBase", relCF)
+	return p
+end
+
+local function addOutfitLayers(model: Model, job: { [string]: any }, base: CFrame, torsoCF: CFrame, headCF: CFrame)
 	local look = job.Look or {}
-	local rh = m:FindFirstChild("RightHand")
-	if rh and rh:IsA("BasePart") and look.Tool then
-		local held = Instance.new("Model")
-		tool(held, look.Tool, rh.CFrame * CFrame.new(0.1, 0.1, -0.3), look.ToolColor or WHITE) -- from the hand itself, so it turns with it
-		for _, p in held:GetChildren() do
-			p:SetAttribute("Held", true) -- moves with the right hand in the Classes panel pose (ClassPose)
-			p.Parent = m
+	local accent: Color3 = job.Accent or Color3.fromRGB(110, 215, 255)
+	local vestCol: Color3 = look.Vest or accent
+	local dark = Color3.fromRGB(36, 40, 48)
+	local leather = Color3.fromRGB(102, 68, 42)
+	local brass = Color3.fromRGB(235, 195, 82)
+	local function layer(name: string, size: Vector3, rel: CFrame, col: Color3, mat: Enum.Material?, shape: Enum.PartType?): Part
+		local p = part(model, name, size, base * torsoCF * rel, col, shape)
+		if mat then
+			p.Material = mat
 		end
-		held:Destroy()
+		p:SetAttribute("PoseGroup", "Upper")
+		p:SetAttribute("PoseBase", torsoCF * rel)
+		return p
 	end
-	return m
+	-- Belt & buckle on every hero
+	layer("Belt", V(2.08, 0.28, 1.12), CFrame.new(0, -0.78, 0), leather, Enum.Material.Leather)
+	layer("Buckle", V(0.42, 0.32, 0.14), CFrame.new(0, -0.78, -0.56), brass, Enum.Material.Metal)
+	-- Class-specific layered 3D coastal/survival gear
+	if job.Id == "Salvager" then
+		layer("Vest", V(2.08, 1.45, 1.1), CFrame.new(0, 0.12, 0), vestCol, Enum.Material.Fabric)
+		layer("Pack", V(1.4, 1.5, 0.65), CFrame.new(0, 0.1, 0.82), leather, Enum.Material.Fabric)
+		layer("Coil", V(0.28, 0.8, 0.8), CFrame.new(0, 0.95, 0.82) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(215, 190, 140), Enum.Material.Fabric, Enum.PartType.Cylinder)
+	elseif job.Id == "Diver" then
+		layer("Harness", V(2.08, 0.32, 1.12), CFrame.new(0, 0.25, 0), vestCol)
+		for _, sx in { -0.4, 0.4 } do
+			layer("ScubaTank", V(1.6, 0.54, 0.54), CFrame.new(sx, 0.15, 0.82) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(245, 205, 50), Enum.Material.Metal, Enum.PartType.Cylinder)
+		end
+		layer("Gauge", V(0.36, 0.36, 0.12), CFrame.new(-0.45, 0.3, -0.58), accent, Enum.Material.Neon, Enum.PartType.Ball)
+	elseif job.Id == "Engineer" then
+		layer("HiVis", V(2.1, 1.5, 1.12), CFrame.new(0, 0.08, 0), vestCol, Enum.Material.Fabric)
+		layer("Stripe", V(2.14, 0.22, 1.16), CFrame.new(0, -0.2, 0), Color3.fromRGB(255, 235, 95), Enum.Material.Neon)
+		layer("Pauldron", V(0.75, 0.55, 1.18), CFrame.new(-1.15, 0.72, 0), Color3.fromRGB(165, 172, 185), Enum.Material.Metal)
+		layer("ToolPack", V(1.3, 1.1, 0.55), CFrame.new(0, 0.0, 0.78), dark, Enum.Material.Metal)
+	elseif job.Id == "Medic" then
+		layer("Coat", V(2.1, 1.65, 1.1), CFrame.new(0, 0.0, 0), Color3.fromRGB(246, 248, 252), Enum.Material.Fabric)
+		layer("CrossH", V(0.7, 0.22, 0.12), CFrame.new(0, 0.28, -0.58), vestCol, Enum.Material.Neon)
+		layer("CrossV", V(0.22, 0.7, 0.12), CFrame.new(0, 0.28, -0.58), vestCol, Enum.Material.Neon)
+		layer("MedPack", V(1.35, 1.25, 0.58), CFrame.new(0, 0.12, 0.8), vestCol)
+	elseif job.Id == "Hunter" then
+		layer("Bandolier", V(2.2, 0.26, 1.18), CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.rad(-35)), leather, Enum.Material.Leather)
+		layer("Quiver", V(1.7, 0.52, 0.52), CFrame.new(0.4, 0.25, 0.78) * CFrame.Angles(0, 0, math.rad(72)), leather, Enum.Material.Wood, Enum.PartType.Cylinder)
+		layer("Collar", V(2.12, 0.36, 1.16), CFrame.new(0, 0.82, 0), Color3.fromRGB(110, 145, 70), Enum.Material.Fabric)
+	elseif job.Id == "Torchbearer" then
+		layer("CloakTop", V(2.14, 0.55, 1.18), CFrame.new(0, 0.72, 0), Color3.fromRGB(64, 40, 88), Enum.Material.Fabric)
+		layer("Cape", V(1.9, 2.5, 0.14), CFrame.new(0, -0.35, 0.65) * CFrame.Angles(math.rad(-10), 0, 0), Color3.fromRGB(58, 36, 82), Enum.Material.Fabric)
+		layer("EmberCore", V(0.42, 0.42, 0.16), CFrame.new(0, 0.2, -0.58), accent, Enum.Material.Neon, Enum.PartType.Ball)
+	elseif job.Id == "Gunner" then
+		layer("ChestPlate", V(2.14, 1.45, 1.2), CFrame.new(0, 0.12, 0), Color3.fromRGB(62, 74, 92), Enum.Material.Metal)
+		layer("Core", V(0.56, 0.56, 0.16), CFrame.new(0, 0.24, -0.62), accent, Enum.Material.Neon, Enum.PartType.Ball)
+		for _, sx in { -1.18, 1.18 } do
+			layer("ArmorPad", V(0.55, 0.65, 1.18), CFrame.new(sx, 0.68, 0), Color3.fromRGB(70, 84, 102), Enum.Material.Metal)
+		end
+		layer("PowerPack", V(1.4, 1.35, 0.65), CFrame.new(0, 0.15, 0.85), dark, Enum.Material.Metal)
+	elseif job.Id == "Commander" then
+		layer("Coat", V(2.12, 1.75, 1.14), CFrame.new(0, -0.02, 0), Color3.fromRGB(24, 44, 92), Enum.Material.Fabric)
+		layer("Sash", V(2.18, 0.24, 1.18), CFrame.new(0, 0.12, 0) * CFrame.Angles(0, 0, math.rad(35)), brass, Enum.Material.Metal)
+		for _, sx in { -1.05, 1.05 } do
+			layer("Epaulet", V(0.72, 0.22, 0.72), CFrame.new(sx, 1.02, 0), brass, Enum.Material.Metal)
+		end
+		layer("Cape", V(1.95, 2.6, 0.14), CFrame.new(0, -0.4, 0.66) * CFrame.Angles(math.rad(-10), 0, 0), Color3.fromRGB(26, 46, 98), Enum.Material.Fabric)
+	end
+	-- Hat & face accessories tagged to Head pose group
+	local hero = (Config :: any).CLASS_HEROES[job.Id]
+	local gear = if hero then hero.Gear else {}
+	local hatModel = Instance.new("Model")
+	if gear.Hat or look.Hat then
+		hat(hatModel, gear.Hat or look.Hat, headCF, gear.HatColor or look.HatColor or WHITE)
+	end
+	if gear.Face then
+		face(hatModel, gear.Face, headCF, gear.HatColor or accent)
+	end
+	for _, p in hatModel:GetChildren() do
+		if p:IsA("BasePart") then
+			local rel = p.CFrame
+			p.CFrame = base * rel
+			p:SetAttribute("PoseGroup", "Head")
+			p:SetAttribute("PoseBase", rel)
+			p.Parent = model
+		end
+	end
+	hatModel:Destroy()
 end
 
-function JobLook.Build(job: { [string]: any }, cf: CFrame): Model
-	local real = avatarFor(job, cf)
-	if real then
-		return real
+-- Unique hero idle pose arm/leg angles per class (bold, dynamic silhouettes — zero stiff T-pose).
+local function heroPoseAngles(pose: string): (CFrame, CFrame, CFrame, CFrame, CFrame)
+	-- returns: leftArmCF, rightArmCF, leftLegCF, rightLegCF, headTurnCF (relative to torso/base)
+	if pose == "Salute" then
+		return CFrame.new(-1.5, 3.05, 0.1) * CFrame.Angles(math.rad(-10), 0, math.rad(-10)),
+			CFrame.new(1.35, 3.85, -0.55) * CFrame.Angles(math.rad(132), math.rad(-18), math.rad(22)),
+			CFrame.new(-0.56, 1, 0.05) * CFrame.Angles(0, math.rad(6), math.rad(-3)),
+			CFrame.new(0.56, 1, -0.05) * CFrame.Angles(0, math.rad(-6), math.rad(3)),
+			CFrame.Angles(math.rad(-4), math.rad(-8), 0)
+	elseif pose == "CrossChest" then
+		return CFrame.new(-1.25, 3.05, -0.55) * CFrame.Angles(math.rad(58), math.rad(32), math.rad(18)),
+			CFrame.new(1.32, 3.05, -0.52) * CFrame.Angles(math.rad(62), math.rad(-26), math.rad(-14)),
+			CFrame.new(-0.58, 1, -0.1) * CFrame.Angles(math.rad(6), math.rad(10), math.rad(-4)),
+			CFrame.new(0.58, 1, 0.14) * CFrame.Angles(math.rad(-8), math.rad(-10), math.rad(4)),
+			CFrame.Angles(math.rad(-3), math.rad(8), 0)
+	elseif pose == "TorchRaise" then
+		return CFrame.new(-1.5, 2.95, 0.05) * CFrame.Angles(math.rad(-12), 0, math.rad(-14)),
+			CFrame.new(1.52, 3.75, -0.45) * CFrame.Angles(math.rad(125), 0, math.rad(12)),
+			CFrame.new(-0.55, 1, 0.08) * CFrame.Angles(math.rad(-4), math.rad(8), math.rad(-3)),
+			CFrame.new(0.55, 1, -0.08) * CFrame.Angles(math.rad(5), math.rad(-6), math.rad(3)),
+			CFrame.Angles(math.rad(5), math.rad(6), 0)
+	elseif pose == "WrenchPose" then
+		return CFrame.new(-1.52, 3.0, -0.15) * CFrame.Angles(math.rad(22), 0, math.rad(-12)),
+			CFrame.new(1.48, 3.55, -0.35) * CFrame.Angles(math.rad(105), math.rad(-12), math.rad(16)),
+			CFrame.new(-0.56, 1, 0.06) * CFrame.Angles(0, math.rad(8), math.rad(-3)),
+			CFrame.new(0.56, 1, -0.06) * CFrame.Angles(0, math.rad(-8), math.rad(3)),
+			CFrame.Angles(math.rad(-3), math.rad(-10), 0)
+	elseif pose == "HarpoonRest" then
+		return CFrame.new(-1.52, 2.95, 0.05) * CFrame.Angles(math.rad(-8), 0, math.rad(-12)),
+			CFrame.new(1.52, 3.2, -0.45) * CFrame.Angles(math.rad(72), math.rad(-10), math.rad(10)),
+			CFrame.new(-0.56, 1, -0.08) * CFrame.Angles(math.rad(4), math.rad(8), math.rad(-3)),
+			CFrame.new(0.56, 1, 0.08) * CFrame.Angles(math.rad(-4), math.rad(-8), math.rad(3)),
+			CFrame.Angles(0, math.rad(6), 0)
+	elseif pose == "MedicHold" then
+		return CFrame.new(-1.35, 3.05, -0.42) * CFrame.Angles(math.rad(48), math.rad(24), math.rad(10)),
+			CFrame.new(1.38, 3.1, -0.48) * CFrame.Angles(math.rad(54), math.rad(-22), math.rad(-8)),
+			CFrame.new(-0.54, 1, 0) * CFrame.Angles(0, math.rad(5), math.rad(-2)),
+			CFrame.new(0.54, 1, 0) * CFrame.Angles(0, math.rad(-5), math.rad(2)),
+			CFrame.Angles(math.rad(-2), math.rad(-5), 0)
 	end
+	-- Default: ShoulderRest (Salvager)
+	return CFrame.new(-1.52, 2.98, 0.1) * CFrame.Angles(math.rad(-14), 0, math.rad(-12)),
+		CFrame.new(1.48, 3.45, -0.38) * CFrame.Angles(math.rad(92), math.rad(-14), math.rad(14)),
+		CFrame.new(-0.56, 1, -0.06) * CFrame.Angles(math.rad(4), math.rad(8), math.rad(-3)),
+		CFrame.new(0.56, 1, 0.06) * CFrame.Angles(math.rad(-4), math.rad(-8), math.rad(3)),
+		CFrame.Angles(math.rad(-2), math.rad(7), 0)
+end
+
+-- Build a classic blocky Roblox hero character standing on `cf`, facing cf's front (-Z).
+function JobLook.Build(job: { [string]: any }, cf: CFrame): Model
 	local look = job.Look or {}
 	local skin: Color3 = look.Skin or Color3.fromRGB(234, 184, 146)
 	local shirt: Color3 = look.Shirt or Color3.fromRGB(90, 120, 160)
 	local pants: Color3 = look.Pants or Color3.fromRGB(60, 60, 70)
+	local pose = job.Pose or "ShoulderRest"
 	local model = Instance.new("Model")
 	model.Name = job.Id
-	local base = cf * CFrame.new(0, 0, 0)
-	part(model, "LeftLeg", V(1, 2, 1), base * CFrame.new(-0.5, 1, 0), pants)
-	part(model, "RightLeg", V(1, 2, 1), base * CFrame.new(0.5, 1, 0), pants)
-	local torso = part(model, "Torso", V(2, 2, 1), base * CFrame.new(0, 3, 0), shirt)
-	part(model, "LeftArm", V(1, 2, 1), base * CFrame.new(-1.5, 3, 0), shirt)
-	local rightArm = base * CFrame.new(1.5, 3, -0.5) * CFrame.Angles(math.rad(50), 0, 0)
-	part(model, "RightArm", V(1, 2, 1), rightArm, shirt)
-	local headCf = base * CFrame.new(0, 4.6, 0)
-	local head = part(model, "Head", V(2, 1.2, 1.2), headCf, skin)
+	model:SetAttribute("HeroPose", pose)
+	local base = cf
+	local lArmCF, rArmCF, lLegCF, rLegCF, headTurn = heroPoseAngles(pose)
+
+	rigLimb(model, "LeftLeg", V(1, 2, 1), lLegCF, pants, base, "Leg")
+	rigLimb(model, "RightLeg", V(1, 2, 1), rLegCF, pants, base, "Leg")
+	-- Sturdy boots on every hero
+	rigLimb(model, "LeftBoot", V(1.06, 0.6, 1.12), lLegCF * CFrame.new(0, -0.72, -0.04), Color3.fromRGB(48, 38, 32), base, "Leg")
+	rigLimb(model, "RightBoot", V(1.06, 0.6, 1.12), rLegCF * CFrame.new(0, -0.72, -0.04), Color3.fromRGB(48, 38, 32), base, "Leg")
+
+	local torsoRel = CFrame.new(0, 3, 0)
+	local torso = rigLimb(model, "Torso", V(2, 2, 1), torsoRel, shirt, base, "Upper")
+	rigLimb(model, "LeftArm", V(1, 2, 1), lArmCF, shirt, base, "LArm")
+	rigLimb(model, "RightArm", V(1, 2, 1), rArmCF, shirt, base, "RArm")
+	-- Blocky hands in skin tone at limb ends
+	rigLimb(model, "LeftHand", V(1.02, 0.48, 1.02), lArmCF * CFrame.new(0, -0.82, 0), skin, base, "LArm")
+	rigLimb(model, "RightHand", V(1.02, 0.48, 1.02), rArmCF * CFrame.new(0, -0.82, 0), skin, base, "RArm")
+
+	local headRel = CFrame.new(0, 4.65, 0) * headTurn
+	local head = rigLimb(model, "Head", V(2, 1.2, 1.2), headRel, skin, base, "Head")
 	local mesh = Instance.new("SpecialMesh")
 	mesh.MeshType = Enum.MeshType.Head
 	mesh.Scale = V(1.25, 1.25, 1.25)
 	mesh.Parent = head
-	local face = Instance.new("Decal")
-	face.Name = "face"
-	face.Texture = "rbxasset://textures/face.png"
-	face.Face = Enum.NormalId.Front
-	face.Parent = head
-	hat(model, look.Hat or "", headCf, look.HatColor or WHITE)
-	local hand = rightArm * CFrame.new(0, -1, 0) * CFrame.Angles(math.rad(-50), 0, 0)
-	tool(model, look.Tool or "", hand, look.ToolColor or WHITE)
+	local faceDecal = Instance.new("Decal")
+	faceDecal.Name = "face"
+	faceDecal.Texture = "rbxasset://textures/face.png"
+	faceDecal.Face = Enum.NormalId.Front
+	faceDecal.Parent = head
+
+	addOutfitLayers(model, job, base, torsoRel, headRel)
+
+	-- Signature tool held in right hand, tagged to RArm pose group so it breathes/sways with the hand
+	local toolModel = Instance.new("Model")
+	local handRel = rArmCF * CFrame.new(0, -0.95, 0) * CFrame.Angles(math.rad(-55), 0, 0)
+	tool(toolModel, look.Tool or "", handRel, look.ToolColor or WHITE)
+	for _, p in toolModel:GetChildren() do
+		if p:IsA("BasePart") then
+			local rel = p.CFrame
+			p.CFrame = base * rel
+			p:SetAttribute("PoseGroup", "RArm")
+			p:SetAttribute("PoseBase", rel)
+			p.Parent = model
+		end
+	end
+	toolModel:Destroy()
+
 	model.PrimaryPart = torso
+	model.WorldPivot = base
 	return model
+end
+
+-- Smooth animated hero idle breathing & pose sway for pedestal and Boathouse Showcase heroes.
+function JobLook.AnimateHero(model: Model, baseCF: CFrame, t: number)
+	local breath = math.sin(t * 2.1)
+	local sway = math.sin(t * 1.15)
+	local upperOff = CFrame.new(0, breath * 0.05, 0) * CFrame.Angles(math.rad(breath * 1.2), math.rad(sway * 2.2), 0)
+	local headOff = CFrame.new(0, breath * 0.06, 0) * CFrame.Angles(math.rad(breath * 1.8), math.rad(sway * 5.5), math.rad(sway * 1.5))
+	local rArmOff = CFrame.new(0, breath * 0.06, 0) * CFrame.Angles(math.rad(breath * 2.8), 0, math.rad(sway * 2.5))
+	local lArmOff = CFrame.new(0, breath * 0.05, 0) * CFrame.Angles(math.rad(-breath * 2.2), 0, math.rad(-sway * 2.0))
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") then
+			local rel = p:GetAttribute("PoseBase")
+			local grp = p:GetAttribute("PoseGroup")
+			if typeof(rel) == "CFrame" then
+				local off = if grp == "Head" then headOff
+					elseif grp == "RArm" then rArmOff
+					elseif grp == "LArm" then lArmOff
+					elseif grp == "Upper" then upperOff
+					else CFrame.identity
+				p.CFrame = baseCF * off * rel
+			end
+		end
+	end
 end
 
 local function weldAll(from: Model, to: BasePart, folder: Folder)

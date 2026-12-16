@@ -312,35 +312,57 @@ local jobPulse = Instance.new("UIScale")
 jobPulse.Parent = jobButton
 TweenService:Create(jobPulse, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.05 }):Play()
 
+-- Nautical Parchment & Weathered-Wood Class Showcase Overlay (transparent center reveals Live 3D Boathouse Booth)
+local WOOD_DARK = Color3.fromRGB(68, 44, 28)
+local WOOD_MID = Color3.fromRGB(108, 72, 44)
+local PARCHMENT = Color3.fromRGB(242, 232, 206)
+local PARCHMENT_DARK = Color3.fromRGB(218, 202, 168)
+local INK_DARK = Color3.fromRGB(42, 30, 20)
+local GOLD_ACCENT = Color3.fromRGB(240, 192, 68)
+local SEA_GREEN = Color3.fromRGB(48, 178, 112)
+
 local picker = Instance.new("Frame")
 picker.Name = "JobPicker"
-picker.AnchorPoint = Vector2.new(0.5, 0.5)
-picker.Position = UDim2.fromScale(0.5, 0.5)
-picker.Size = UDim2.fromScale(0.86, 0.8)
-local pickerMax = Instance.new("UISizeConstraint")
-pickerMax.MaxSize = Vector2.new(820, 440)
-pickerMax.Parent = picker
+picker.Size = UDim2.fromScale(1, 1)
+picker.Position = UDim2.new(0, 0, 0, 0)
+picker.BackgroundTransparency = 1
 picker.Visible = false
+picker.ZIndex = 10
 picker.Parent = gui
-UiTheme.Skin(gui, picker, "Classes", "🧭", function()
-	picker.Visible = false
-end)
-UiTheme.Story(picker, "cork") -- the marina's job board
--- Open, the Classes panel draws over the Dock buttons and PLAY (UiTheme.Modal raises this gui and dims the rest).
--- Phone (brother A 2026-12-12: "the panel covers Quests, Badges and Settings"): it sits a little left of the middle
--- and UiTheme.PanelFit keeps it narrow, so the right-hand Dock buttons stay in view beside it.
-local function placePicker()
-	picker.Position = if UiTheme.IsShort() then UDim2.fromScale(0.42, 0.52) else UDim2.fromScale(0.5, 0.5)
-end
-placePicker()
-if workspace.CurrentCamera then
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(placePicker)
+
+local function woodPanel(parent: Instance, name: string, pos: UDim2, size: UDim2, anchor: Vector2?): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.AnchorPoint = anchor or Vector2.zero
+	f.Position = pos
+	f.Size = size
+	f.BackgroundColor3 = PARCHMENT
+	f.BackgroundTransparency = 0.04
+	f.Parent = parent
+	Instance.new("UICorner", f).CornerRadius = UDim.new(0, 14)
+	local st = Instance.new("UIStroke")
+	st.Color = WOOD_DARK
+	st.Thickness = 4
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = f
+	return f
 end
 
--- Job picker (B-AI, brother A: like 99 Nights' class shop): the job list on the left, the character big in the
--- middle, its perks on the right, buy / level up / pick, a big Exit. JobsService checks every buy (Remotes.Jobs).
+local function textLabel(parent: Instance, name: string, pos: UDim2, size: UDim2, color: Color3?, font: Enum.Font?): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Name = name
+	t.BackgroundTransparency = 1
+	t.Position = pos
+	t.Size = size
+	t.TextScaled = true
+	t.Font = font or UiTheme.TITLE_FONT
+	t.TextColor3 = color or INK_DARK
+	t.Parent = parent
+	return t
+end
+
 local JobLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("JobLook"))
-local ClassPose = require(script.Parent:WaitForChild("ClassPose"))
+local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo")) :: any
 local jobsRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Jobs") :: RemoteEvent
 local selected: string = Config.CLASS_DEFAULT
 
@@ -348,146 +370,216 @@ local function levelOf(id: string): number
 	return tonumber(player:GetAttribute("Job_" .. id)) or 0
 end
 
-local function textLabel(parent: Instance, name: string, pos: UDim2, size: UDim2, color: Color3?): TextLabel
-	local t = Instance.new("TextLabel")
-	t.Name = name
-	t.BackgroundTransparency = 1
-	t.Position = pos
-	t.Size = size
-	t.TextScaled = true
-	t.Font = UiTheme.TITLE_FONT
-	t.TextColor3 = color or UiTheme.TEXT
-	t.Parent = parent
-	return t
+-- LEFT PANEL: SUNNY BAY ROSTER (scrollable parchment list with portrait, name, 1-5 star rarity, EQUIPPED/OWNED/Diamond badge)
+local rosterPanel = woodPanel(picker, "Roster", UDim2.new(0, 16, 0.5, 0), UDim2.new(0.24, 0, 0.82, 0), Vector2.new(0, 0.5))
+do
+	local c = Instance.new("UISizeConstraint")
+	c.MinSize = Vector2.new(190, 260)
+	c.MaxSize = Vector2.new(290, 620)
+	c.Parent = rosterPanel
 end
+local rosterHead = Instance.new("Frame")
+rosterHead.Size = UDim2.new(1, 0, 0, 42)
+rosterHead.BackgroundColor3 = WOOD_DARK
+rosterHead.Parent = rosterPanel
+Instance.new("UICorner", rosterHead).CornerRadius = UDim.new(0, 12)
+local rosterTitle = textLabel(rosterHead, "Title", UDim2.fromOffset(10, 4), UDim2.new(1, -20, 1, -8), GOLD_ACCENT, Enum.Font.GothamBlack)
+rosterTitle.Text = "⚓ SUNNY BAY ROSTER"
 
 local list = Instance.new("ScrollingFrame")
 list.Name = "Jobs"
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
-list.Position = UDim2.new(0, 14, 0, 44)
-list.Size = UDim2.new(0.3, -14, 1, -58)
+list.Position = UDim2.new(0, 8, 0, 48)
+list.Size = UDim2.new(1, -16, 1, -56)
 list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 list.CanvasSize = UDim2.new()
 list.ScrollBarThickness = 6
-list.Parent = picker
--- a clean 2x4 grid of class cards for the 8 Sunny Bay survival classes (PC, Controller & Mobile friendly)
-local listLayout = Instance.new("UIGridLayout")
-listLayout.CellPadding = UDim2.fromOffset(8, 8)
-listLayout.CellSize = UDim2.new(0.5, -8, 0, 92)
+list.ScrollBarImageColor3 = WOOD_MID
+list.Parent = rosterPanel
+local listLayout = Instance.new("UIListLayout")
+listLayout.Padding = UDim.new(0, 7)
 listLayout.SortOrder = Enum.SortOrder.LayoutOrder
 listLayout.Parent = list
-local function fitTiles()
-	local w = list.AbsoluteSize.X
-	if w > 0 then
-		listLayout.CellSize = UDim2.new(0.5, -8, 0, math.clamp(math.floor((w * 0.5 - 8) * 0.92), 76, 118))
-	end
-end
-list:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitTiles)
 
-local middle = Instance.new("Frame")
-middle.Name = "Character"
-middle.BackgroundTransparency = 1
-middle.Position = UDim2.new(0.3, 8, 0, 44)
-middle.Size = UDim2.new(0.36, -8, 1, -58)
-middle.Parent = picker
-local view = Instance.new("ViewportFrame")
-view.Name = "View"
-view.BackgroundTransparency = 1
-view.Position = UDim2.fromScale(0, 0.2) -- under the catchphrase bubble
-view.Size = UDim2.fromScale(1, 0.54)
-view.Ambient = Color3.fromRGB(170, 170, 170)
-view.LightColor = Color3.fromRGB(255, 250, 235)
-view.LightDirection = Vector3.new(-0.4, -1, 0.6)
-view.Parent = middle
-local viewCam = Instance.new("Camera")
-viewCam.FieldOfView = 40
-viewCam.CFrame = CFrame.lookAt(Vector3.new(0, 3.3, -10.5), Vector3.new(0, 2.7, 0))
-viewCam.Parent = view
-view.CurrentCamera = viewCam
--- the pedestal the character stands on (a round stage, like the hits' shop stands)
-local stage = Instance.new("Part")
-stage.Name = "Pedestal"
-stage.Shape = Enum.PartType.Cylinder
-stage.Size = Vector3.new(0.8, 4.6, 4.6)
-stage.CFrame = CFrame.new(0, -0.4, 0) * CFrame.Angles(0, 0, math.rad(90))
-stage.Color = Color3.fromRGB(255, 205, 90)
-stage.Material = Enum.Material.SmoothPlastic
-stage.Anchored = true
-stage.Parent = view
-local rim = stage:Clone()
-rim.Name = "PedestalRim"
-rim.Size = Vector3.new(0.5, 5.2, 5.2)
-rim.CFrame = CFrame.new(0, -0.75, 0) * CFrame.Angles(0, 0, math.rad(90))
-rim.Color = Color3.fromRGB(120, 70, 30)
-rim.Parent = view
-local jobName = textLabel(middle, "Name", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.12))
-UiTheme.Text(jobName)
-local jobStars = textLabel(middle, "Stars", UDim2.fromScale(0, 0.74), UDim2.fromScale(1, 0.08), UiTheme.EDGE)
--- the class hero's catchphrase in a speech bubble over the character (Config.CLASS_HEROES Line)
-local bubble = Instance.new("TextLabel")
-bubble.Name = "Line"
-bubble.AnchorPoint = Vector2.new(0.5, 0)
-bubble.Position = UDim2.fromScale(0.5, 0.125)
-bubble.Size = UDim2.fromScale(0.96, 0.075)
-bubble.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-bubble.TextColor3 = Color3.fromRGB(40, 40, 50)
-bubble.Font = Enum.Font.FredokaOne
-bubble.TextScaled = true
-bubble.ZIndex = 3
-bubble.Parent = middle
+-- TOP CENTER: LVL 2 / 3 / 4 MASTERY BAR + HERO TITLE
+local masteryPanel = woodPanel(picker, "Mastery", UDim2.new(0.5, 0, 0, 14), UDim2.new(0.42, 0, 0, 108), Vector2.new(0.5, 0))
+masteryPanel.BackgroundColor3 = WOOD_DARK
 do
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0.5, 0)
-	c.Parent = bubble
-	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0.04, 0)
-	pad.PaddingRight = UDim.new(0.04, 0)
-	pad.PaddingTop = UDim.new(0.12, 0)
-	pad.PaddingBottom = UDim.new(0.12, 0)
-	pad.Parent = bubble
+	local c = Instance.new("UISizeConstraint")
+	c.MinSize = Vector2.new(260, 92)
+	c.MaxSize = Vector2.new(470, 114)
+	c.Parent = masteryPanel
 end
+local jobName = textLabel(masteryPanel, "HeroName", UDim2.new(0, 14, 0, 6), UDim2.new(0.66, -14, 0, 30), GOLD_ACCENT, Enum.Font.GothamBlack)
+jobName.TextXAlignment = Enum.TextXAlignment.Left
+local jobStars = textLabel(masteryPanel, "Stars", UDim2.new(0.66, 0, 0, 8), UDim2.new(0.34, -14, 0, 26), Color3.fromRGB(255, 224, 105), Enum.Font.GothamBold)
+jobStars.TextXAlignment = Enum.TextXAlignment.Right
+local bubble = textLabel(masteryPanel, "Line", UDim2.new(0, 14, 0, 34), UDim2.new(1, -28, 0, 20), PARCHMENT, Enum.Font.FredokaOne)
+bubble.TextXAlignment = Enum.TextXAlignment.Left
 
-local right = Instance.new("Frame")
-right.Name = "Perks"
-right.BackgroundTransparency = 1
-right.Position = UDim2.new(0.66, 4, 0, 44)
-right.Size = UDim2.new(0.34, -18, 1, -58)
-right.Parent = picker
-local perkTitle = textLabel(right, "Title", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.1), UiTheme.EDGE)
-local perkText = textLabel(right, "Now", UDim2.fromScale(0, 0.1), UDim2.fromScale(1, 0.3))
-perkText.TextXAlignment = Enum.TextXAlignment.Left
-local perkMax = Instance.new("UITextSizeConstraint")
-perkMax.MaxTextSize = 26
-perkMax.Parent = perkText
-perkText.TextYAlignment = Enum.TextYAlignment.Top
-local nextTitle = textLabel(right, "NextTitle", UDim2.fromScale(0, 0.42), UDim2.fromScale(1, 0.08), UiTheme.SOFT)
-local nextText = textLabel(right, "Next", UDim2.fromScale(0, 0.5), UDim2.fromScale(1, 0.18), UiTheme.SOFT)
-nextText.TextXAlignment = Enum.TextXAlignment.Left
-nextText.TextYAlignment = Enum.TextYAlignment.Top
-local action = Instance.new("TextButton")
-action.Name = "Action"
-action.AnchorPoint = Vector2.new(0.5, 1)
-action.Position = UDim2.fromScale(0.5, 1)
-action.Size = UDim2.new(0.86, 0, 0.15, 0)
-action.TextScaled = true
-action.Parent = middle
+local barTrack = Instance.new("Frame")
+barTrack.Name = "MasteryTrack"
+barTrack.Position = UDim2.new(0, 14, 0, 60)
+barTrack.Size = UDim2.new(0.68, -18, 0, 24)
+barTrack.BackgroundColor3 = Color3.fromRGB(36, 24, 16)
+barTrack.Parent = masteryPanel
+Instance.new("UICorner", barTrack).CornerRadius = UDim.new(0, 8)
+local barFill = Instance.new("Frame")
+barFill.Name = "Fill"
+barFill.Size = UDim2.fromScale(0, 1)
+barFill.BackgroundColor3 = GOLD_ACCENT
+barFill.BorderSizePixel = 0
+barFill.Parent = barTrack
+Instance.new("UICorner", barFill).CornerRadius = UDim.new(0, 8)
+local masteryLabel = textLabel(barTrack, "Text", UDim2.fromOffset(6, 2), UDim2.new(1, -12, 1, -4), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+UiTheme.Word(masteryLabel)
+
 local upgrade = Instance.new("TextButton")
 upgrade.Name = "Upgrade"
-upgrade.AnchorPoint = Vector2.new(0.5, 1)
-upgrade.Position = UDim2.fromScale(0.5, 1)
-upgrade.Size = UDim2.new(1, 0, 0, 44)
+upgrade.Position = UDim2.new(0.68, 2, 0, 56)
+upgrade.Size = UDim2.new(0.32, -16, 0, 34)
+upgrade.BackgroundColor3 = SEA_GREEN
+upgrade.TextColor3 = Color3.new(1, 1, 1)
+upgrade.Font = Enum.Font.GothamBlack
 upgrade.TextScaled = true
-upgrade.Parent = right
+upgrade.Text = "LVL UP"
+upgrade.Parent = masteryPanel
+Instance.new("UICorner", upgrade).CornerRadius = UDim.new(0, 9)
 
-type Row = { id: string, button: TextButton, state: TextLabel, face: ViewportFrame }
+-- DRAG-TO-SPIN HIT AREA IN CENTER (transparent over the Live 3D Boathouse Booth)
+local spinZone = Instance.new("Frame")
+spinZone.Name = "SpinZone"
+spinZone.AnchorPoint = Vector2.new(0.5, 0.5)
+spinZone.Position = UDim2.fromScale(0.5, 0.52)
+spinZone.Size = UDim2.fromScale(0.38, 0.56)
+spinZone.BackgroundTransparency = 1
+spinZone.Parent = picker
+local spinHint = textLabel(spinZone, "Hint", UDim2.new(0, 0, 1, -24), UDim2.new(1, 0, 0, 20), PARCHMENT, Enum.Font.GothamMedium)
+spinHint.Text = "↔ Drag or Right-Stick to Rotate"
+UiTheme.Word(spinHint)
+
+-- RIGHT PANEL: CLASS PERKS (Pinned Starter Item Card + Base Passives + Stacked Lvl 2 / Lvl 3 / Lvl 4 Perk Cards)
+local perksPanel = woodPanel(picker, "Perks", UDim2.new(1, -16, 0.5, 0), UDim2.new(0.25, 0, 0.82, 0), Vector2.new(1, 0.5))
+do
+	local c = Instance.new("UISizeConstraint")
+	c.MinSize = Vector2.new(200, 260)
+	c.MaxSize = Vector2.new(300, 620)
+	c.Parent = perksPanel
+end
+local perksHead = Instance.new("Frame")
+perksHead.Size = UDim2.new(1, 0, 0, 42)
+perksHead.BackgroundColor3 = WOOD_DARK
+perksHead.Parent = perksPanel
+Instance.new("UICorner", perksHead).CornerRadius = UDim.new(0, 12)
+local perksTitle = textLabel(perksHead, "Title", UDim2.fromOffset(10, 4), UDim2.new(1, -20, 1, -8), GOLD_ACCENT, Enum.Font.GothamBlack)
+perksTitle.Text = "📜 CLASS PERKS"
+
+local perksScroll = Instance.new("ScrollingFrame")
+perksScroll.Name = "Scroll"
+perksScroll.BackgroundTransparency = 1
+perksScroll.BorderSizePixel = 0
+perksScroll.Position = UDim2.new(0, 8, 0, 48)
+perksScroll.Size = UDim2.new(1, -16, 1, -56)
+perksScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+perksScroll.CanvasSize = UDim2.new()
+perksScroll.ScrollBarThickness = 6
+perksScroll.ScrollBarImageColor3 = WOOD_MID
+perksScroll.Parent = perksPanel
+local perksLayout = Instance.new("UIListLayout")
+perksLayout.Padding = UDim.new(0, 7)
+perksLayout.SortOrder = Enum.SortOrder.LayoutOrder
+perksLayout.Parent = perksScroll
+
+local function perkCard(order: number, heading: string, body: string, bg: Color3, border: Color3, locked: boolean): Frame
+	local f = Instance.new("Frame")
+	f.LayoutOrder = order
+	f.Size = UDim2.new(1, -4, 0, 0)
+	f.AutomaticSize = Enum.AutomaticSize.Y
+	f.BackgroundColor3 = bg
+	f.Parent = perksScroll
+	Instance.new("UICorner", f).CornerRadius = UDim.new(0, 10)
+	local st = Instance.new("UIStroke")
+	st.Color = border
+	st.Thickness = 2
+	st.Parent = f
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
+	pad.Parent = f
+	local lay = Instance.new("UIListLayout")
+	lay.Padding = UDim.new(0, 3)
+	lay.SortOrder = Enum.SortOrder.LayoutOrder
+	lay.Parent = f
+	local h = Instance.new("TextLabel")
+	h.LayoutOrder = 1
+	h.BackgroundTransparency = 1
+	h.Size = UDim2.new(1, 0, 0, 18)
+	h.Font = Enum.Font.GothamBlack
+	h.TextSize = 14
+	h.TextXAlignment = Enum.TextXAlignment.Left
+	h.TextColor3 = if locked then Color3.fromRGB(115, 96, 76) else WOOD_DARK
+	h.Text = heading
+	h.Parent = f
+	local b = Instance.new("TextLabel")
+	b.LayoutOrder = 2
+	b.BackgroundTransparency = 1
+	b.Size = UDim2.new(1, 0, 0, 0)
+	b.AutomaticSize = Enum.AutomaticSize.Y
+	b.Font = Enum.Font.GothamMedium
+	b.TextSize = 13
+	b.TextWrapped = true
+	b.TextXAlignment = Enum.TextXAlignment.Left
+	b.TextColor3 = if locked then Color3.fromRGB(110, 96, 80) else INK_DARK
+	b.Text = body
+	b.Parent = f
+	return f
+end
+
+-- BOTTOM CENTER: BOLD EQUIP / UNEQUIP / BUY + EXIT BUTTONS
+local bottomBar = Instance.new("Frame")
+bottomBar.Name = "BottomActions"
+bottomBar.AnchorPoint = Vector2.new(0.5, 1)
+bottomBar.Position = UDim2.new(0.5, 0, 1, -18)
+bottomBar.Size = UDim2.fromOffset(380, 56)
+bottomBar.BackgroundTransparency = 1
+bottomBar.Parent = picker
+
+local action = Instance.new("TextButton")
+action.Name = "Action"
+action.Position = UDim2.new(0, 0, 0, 0)
+action.Size = UDim2.new(0.62, -6, 1, 0)
+action.Font = Enum.Font.GothamBlack
+action.TextScaled = true
+action.TextColor3 = Color3.new(1, 1, 1)
+action.Text = "EQUIP"
+action.Parent = bottomBar
+Instance.new("UICorner", action).CornerRadius = UDim.new(0, 12)
+UiTheme.Outline(action, WOOD_DARK, 3)
+
+local exitBtn = Instance.new("TextButton")
+exitBtn.Name = "Exit"
+exitBtn.Position = UDim2.new(0.62, 6, 0, 0)
+exitBtn.Size = UDim2.new(0.38, -6, 1, 0)
+exitBtn.BackgroundColor3 = Color3.fromRGB(185, 62, 54)
+exitBtn.Font = Enum.Font.GothamBlack
+exitBtn.TextScaled = true
+exitBtn.TextColor3 = Color3.new(1, 1, 1)
+exitBtn.Text = "EXIT"
+exitBtn.Parent = bottomBar
+Instance.new("UICorner", exitBtn).CornerRadius = UDim.new(0, 12)
+UiTheme.Outline(exitBtn, WOOD_DARK, 3)
+
+type Row = { id: string, button: TextButton, state: TextLabel, face: ViewportFrame, stroke: UIStroke }
 local rows: { Row } = {}
-local shown: Model? = nil
-local shownBase = CFrame.new()
-local shownPose: ClassPose.State? = nil
+local boothHero: Model? = nil
+local boothStageCF = CFrame.new()
+local boothYaw = 0
+local boothCamTween: Tween? = nil
 local refreshPicker: () -> ()
+local closePicker: () -> ()
 
--- A tile's picture: the class character's head and shoulders (the real avatar once ClassModels has it).
+-- Build portrait thumbnail for each roster row
 local function paintFace(r: Row)
 	r.face:ClearAllChildren()
 	local job = JobLook.Find(r.id)
@@ -495,13 +587,10 @@ local function paintFace(r: Row)
 		return
 	end
 	local m = JobLook.Build(job, CFrame.new())
-	JobLook.Dress(job, m, true) -- the hero's hat / cape on the tile too: each class has its own shape
-	local _, size = m:GetBoundingBox()
-	local h = math.min(size.Y, 6.4)
 	m.Parent = r.face
 	local cam = Instance.new("Camera")
-	cam.FieldOfView = 30
-	cam.CFrame = CFrame.lookAt(Vector3.new(0.6, h * 0.8, -5.2), Vector3.new(0, h * 0.74, 0))
+	cam.FieldOfView = 32
+	cam.CFrame = CFrame.lookAt(Vector3.new(0.55, 4.7, -4.6), Vector3.new(0, 4.35, 0))
 	cam.Parent = r.face
 	r.face.CurrentCamera = cam
 end
@@ -510,124 +599,213 @@ for i, c in Config.CLASSES do
 	local b = Instance.new("TextButton")
 	b.Name = c.Id
 	b.LayoutOrder = i
+	b.Size = UDim2.new(1, -4, 0, 68)
+	b.BackgroundColor3 = PARCHMENT_DARK
 	b.Text = ""
 	b.AutoButtonColor = true
 	b.Parent = list
-	UiTheme.Row(b :: any)
-	local face = Instance.new("ViewportFrame")
-	face.Name = "Face"
-	face.BackgroundTransparency = 1
-	face.Size = UDim2.new(1, 0, 0.72, 0)
-	face.Ambient = Color3.fromRGB(180, 180, 180)
-	face.LightColor = Color3.fromRGB(255, 250, 235)
-	face.LightDirection = Vector3.new(-0.4, -1, 0.6)
-	face.Parent = b
-	local accentBar = Instance.new("Frame")
-	accentBar.Name = "Accent"
-	accentBar.Size = UDim2.new(1, 0, 0, 4)
-	accentBar.Position = UDim2.new(0, 0, 0, 0)
-	accentBar.BackgroundColor3 = c.Accent or UiTheme.EDGE
-	accentBar.BorderSizePixel = 0
-	accentBar.Parent = b
-	local titleTag = textLabel(b, "Title", UDim2.new(0, 4, 0.62, 0), UDim2.new(1, -8, 0.17, 0), c.Accent or UiTheme.TEXT)
-	titleTag.Text = `{c.Icon} {c.Title}`
-	UiTheme.Text(titleTag)
-	local state = textLabel(b, "State", UDim2.new(0, 4, 0.79, 0), UDim2.new(1, -8, 0.19, 0))
-	UiTheme.Text(state)
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
 	local stroke = Instance.new("UIStroke")
 	stroke.Name = "Picked"
 	stroke.Thickness = 3
-	stroke.Color = c.Accent or UiTheme.EDGE
+	stroke.Color = c.Accent or GOLD_ACCENT
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Enabled = false
 	stroke.Parent = b
+
+	local accentBar = Instance.new("Frame")
+	accentBar.Size = UDim2.new(0, 5, 1, -8)
+	accentBar.Position = UDim2.fromOffset(4, 4)
+	accentBar.BackgroundColor3 = c.Accent or GOLD_ACCENT
+	accentBar.BorderSizePixel = 0
+	accentBar.Parent = b
+	Instance.new("UICorner", accentBar).CornerRadius = UDim.new(0, 3)
+
+	local face = Instance.new("ViewportFrame")
+	face.Name = "Face"
+	face.BackgroundColor3 = Color3.fromRGB(64, 48, 34)
+	face.BackgroundTransparency = 0.25
+	face.Position = UDim2.fromOffset(13, 6)
+	face.Size = UDim2.fromOffset(54, 56)
+	face.Ambient = Color3.fromRGB(185, 180, 170)
+	face.LightColor = Color3.fromRGB(255, 245, 225)
+	face.LightDirection = Vector3.new(-0.4, -1, 0.6)
+	face.Parent = b
+	Instance.new("UICorner", face).CornerRadius = UDim.new(0, 8)
+
+	local titleTag = textLabel(b, "Title", UDim2.new(0, 74, 0, 6), UDim2.new(1, -80, 0, 22), INK_DARK, Enum.Font.GothamBlack)
+	titleTag.TextXAlignment = Enum.TextXAlignment.Left
+	titleTag.Text = `{c.Icon} {c.Title}`
+
+	local rarityTag = textLabel(b, "Stars", UDim2.new(0, 74, 0, 28), UDim2.new(1, -80, 0, 16), Color3.fromRGB(190, 130, 22), Enum.Font.GothamBold)
+	rarityTag.TextXAlignment = Enum.TextXAlignment.Left
+	rarityTag.Text = string.rep("★", c.Stars) .. string.rep("☆", math.max(0, 5 - c.Stars))
+
+	local state = textLabel(b, "State", UDim2.new(0, 74, 0, 45), UDim2.new(1, -80, 0, 18), WOOD_DARK, Enum.Font.GothamBold)
+	state.TextXAlignment = Enum.TextXAlignment.Left
+
 	b.Activated:Connect(function()
 		selected = c.Id
+		boothYaw = 0
 		refreshPicker()
 	end)
-	local r: Row = { id = c.Id, button = b, state = state, face = face }
-	table.insert(rows, r)
+	table.insert(rows, { id = c.Id, button = b, state = state, face = face, stroke = stroke })
 end
 
-local function lines(t: { string }): string
-	return if #t > 0 then table.concat(t, "\n") else "—"
+local function findShowcaseBooth(): (BasePart?, BasePart?)
+	for _, m in CollectionService:GetTagged("ClassShowcaseBooth") do
+		if m:IsA("Model") then
+			local st = m:FindFirstChild("StageCenter")
+			local ca = m:FindFirstChild("CameraAnchor")
+			if st and st:IsA("BasePart") and ca and ca:IsA("BasePart") then
+				return st, ca
+			end
+		end
+	end
+	return nil, nil
+end
+
+local function spawnBoothHero(job: { [string]: any })
+	if boothHero then
+		boothHero:Destroy()
+		boothHero = nil
+	end
+	local st, _ = findShowcaseBooth()
+	if not st then
+		return
+	end
+	local feet = st:GetAttribute("StageFeetCF")
+	boothStageCF = if typeof(feet) == "CFrame" then feet else st.CFrame * CFrame.new(0, 0.3, 0)
+	local m = JobLook.Build(job, boothStageCF)
+	m.Name = "ShowcaseHero_" .. job.Id
+	m.Parent = workspace
+	boothHero = m
+end
+
+local function perkSummary(lv: { [string]: any }): string
+	local out = {}
+	for _, ln in JobLook.PerkLines(lv) do
+		if not string.find(ln, "Start with") then
+			table.insert(out, ln)
+		end
+	end
+	return if #out > 0 then table.concat(out, "\n") else "Enhanced survival mastery"
 end
 
 refreshPicker = function()
 	local job = JobLook.Find(selected) or Config.CLASSES[1]
 	local level = levelOf(job.Id)
 	local mine = player:GetAttribute("Class") == job.Id
+
 	for _, r in rows do
 		local lv = levelOf(r.id)
 		local c = JobLook.Find(r.id)
-		r.state.Text = if player:GetAttribute("Class") == r.id then "✓ Lv " .. lv
-			elseif lv > 0 then "Lv " .. lv
-			elseif c and c.Price[1] > 0 then "💎 " .. c.Price[1]
-			else "FREE"
-		r.button.BackgroundTransparency = if r.id == job.Id then 0 else 0.35
-		local pickedStroke = r.button:FindFirstChild("Picked")
-		if pickedStroke and pickedStroke:IsA("UIStroke") then
-			pickedStroke.Enabled = r.id == job.Id
-		end
-	end
-	if not shown or shown.Name ~= job.Id then
-		if shown then
-			shown:Destroy()
-		end
-		shown = JobLook.Build(job, CFrame.new())
-		JobLook.Dress(job, shown :: Model, true) -- what you wear when you pick it (on your own avatar)
-		shownBase = (shown :: Model):GetPivot()
-		local heroOf = JobLook.Hero(job)
-		shownPose = ClassPose.Start(shown :: Model, if heroOf then heroOf.Pose else "")
-		;(shown :: Model).Parent = view
-	end
-	local hero = JobLook.Hero(job)
-	stage.Color = job.Accent or Color3.fromRGB(255, 205, 90)
-	jobName.Text = if hero then hero.Hero else `{job.Icon} {job.Title}`
-	bubble.Visible = hero ~= nil
-	bubble.Text = if hero then `“{hero.Line}”` else ""
-	local dots = ""
-	for n = 1, #job.Levels do
-		dots ..= if n <= level then "●" else "○"
-	end
-	jobStars.Text = if hero then `{job.Icon} {job.Title}  {string.rep("★", job.Stars)} {dots}` else `{string.rep("★", job.Stars)}   {dots}`
-	local showLevel = math.max(level, 1)
-	perkTitle.Text = if level > 0 then `Level {level}` else "Level 1"
-	perkText.Text = lines(JobLook.PerkLines(job.Levels[showLevel]))
-	if level >= 1 and level < #job.Levels then
-		nextTitle.Text = `Level {level + 1}`
-		nextText.Text = lines(JobLook.PerkLines(job.Levels[level + 1]))
-	else
-		nextTitle.Text = ""
-		nextText.Text = ""
-	end
-	if level == 0 then
-		action.Text = `Buy  💎 {job.Price[1]}`
-		UiTheme.Button(action, "main")
-	elseif mine then
-		action.Text = "✓ Yours"
-		UiTheme.Button(action, "off")
-	else
-		action.Text = "Pick"
-		UiTheme.Button(action, "go")
-	end
-	upgrade.Visible = level >= 1
-	if level >= #job.Levels then
-		upgrade.Text = "MAX level"
-		UiTheme.Button(upgrade, "off")
-	elseif level >= 1 then
-		local quest = JobLook.Quest(job.Id, level + 1)
-		local have = if quest then JobLook.StatOf(player, quest.Stat) else 0
-		if quest and have < quest.Goal then -- the quest first: what to do and how far you are
-			upgrade.Text = `{quest.Icon} {quest.Text}  {have}/{quest.Goal}`
-			UiTheme.Button(upgrade, "off")
+		local isEq = player:GetAttribute("Class") == r.id
+		if isEq then
+			r.state.Text = `✓ EQUIPPED · Lv {lv}`
+			r.state.TextColor3 = Color3.fromRGB(28, 128, 72)
+		elseif lv > 0 then
+			r.state.Text = `OWNED · Lv {lv}`
+			r.state.TextColor3 = Color3.fromRGB(48, 86, 138)
+		elseif c and c.Price[1] > 0 then
+			r.state.Text = `💎 {c.Price[1]}`
+			r.state.TextColor3 = Color3.fromRGB(162, 86, 22)
 		else
-			upgrade.Text = "⬆️ Level up!" -- free once the quest is done (Config.CLASSES)
-			UiTheme.Button(upgrade, "purple")
+			r.state.Text = "FREE"
+			r.state.TextColor3 = Color3.fromRGB(28, 128, 72)
 		end
+		r.button.BackgroundColor3 = if r.id == job.Id then PARCHMENT else PARCHMENT_DARK
+		r.stroke.Enabled = r.id == job.Id
+	end
+
+	if picker.Visible and (not boothHero or boothHero.Name ~= "ShowcaseHero_" .. job.Id) then
+		spawnBoothHero(job)
+	end
+
+	local hero = JobLook.Hero(job)
+	jobName.Text = if hero then `{job.Icon} {job.Title} — {hero.Hero}` else `{job.Icon} {job.Title}`
+	jobStars.Text = string.rep("★", job.Stars) .. `  Lv {math.max(level, 1)}/{#job.Levels}`
+	bubble.Text = if hero then `“{hero.Line}”` else ""
+
+	-- Top-center mastery bar & level-up / optional Diamond skip
+	if level == 0 then
+		barFill.Size = UDim2.fromScale(0, 1)
+		masteryLabel.Text = `Unlock for 💎 {job.Price[1]} to start Mastery`
+		upgrade.Visible = false
+	elseif level >= #job.Levels then
+		barFill.Size = UDim2.fromScale(1, 1)
+		barFill.BackgroundColor3 = SEA_GREEN
+		masteryLabel.Text = `★ MAX MASTERY (LVL {#job.Levels})`
+		upgrade.Visible = false
+	else
+		local nextLv = level + 1
+		local quest = JobLook.Quest(job.Id, nextLv)
+		local have = if quest then JobLook.StatOf(player, quest.Stat) else 1
+		local goalN = if quest then quest.Goal else 1
+		local ratio = math.clamp(have / math.max(goalN, 1), 0, 1)
+		barFill.Size = UDim2.fromScale(ratio, 1)
+		barFill.BackgroundColor3 = if ratio >= 1 then SEA_GREEN else GOLD_ACCENT
+		masteryLabel.Text = if quest then `LVL {nextLv}: {quest.Icon} {quest.Text} ({math.min(have, goalN)}/{goalN})` else `LVL {nextLv} READY`
+		upgrade.Visible = true
+		if ratio >= 1 then
+			upgrade.Text = `⬆️ LVL {nextLv} FREE`
+			upgrade.BackgroundColor3 = SEA_GREEN
+		else
+			local skipCost = if job.SkipPrice then (job.SkipPrice[nextLv] or 60) else 60
+			upgrade.Text = `⚡ SKIP 💎 {skipCost}`
+			upgrade.BackgroundColor3 = Color3.fromRGB(168, 92, 210)
+		end
+	end
+
+	-- Right panel: Pinned Starter Gear + Base Passives + Stacked Lvl 2 / 3 / 4 Perk Cards
+	for _, ch in perksScroll:GetChildren() do
+		if ch:IsA("Frame") then
+			ch:Destroy()
+		end
+	end
+	local showLv = math.max(level, 1)
+	local starterLines = {}
+	local starterMap = job.Levels[showLv] and job.Levels[showLv].Starter
+	if starterMap then
+		local keys = {}
+		for k in starterMap do
+			table.insert(keys, k)
+		end
+		table.sort(keys)
+		for _, k in keys do
+			local info = ItemInfo.Get(k)
+			table.insert(starterLines, `{info.Icon} {starterMap[k]}× {info.Title}`)
+		end
+	end
+	perkCard(1, "📌 STARTER GEAR", if #starterLines > 0 then table.concat(starterLines, "   ") else "Standard survival kit", Color3.fromRGB(255, 245, 212), GOLD_ACCENT, false)
+	perkCard(2, "⚓ BASE PASSIVES (LVL 1)", perkSummary(job.Levels[1]), PARCHMENT, WOOD_MID, false)
+	for lvIdx = 2, #job.Levels do
+		local unlocked = level >= lvIdx
+		local badge = if unlocked then `✓ LVL {lvIdx} UNLOCKED` else `🔒 LVL {lvIdx} MASTERY`
+		local bg = if unlocked then Color3.fromRGB(224, 248, 228) else PARCHMENT_DARK
+		local brd = if unlocked then SEA_GREEN else Color3.fromRGB(145, 128, 102)
+		perkCard(lvIdx + 1, badge, perkSummary(job.Levels[lvIdx]), bg, brd, not unlocked)
+	end
+
+	-- Bottom center EQUIP / UNEQUIP / BUY
+	if level == 0 then
+		action.Text = `BUY  💎 {job.Price[1]}`
+		action.BackgroundColor3 = Color3.fromRGB(218, 132, 34)
+	elseif mine then
+		if job.Id ~= Config.CLASS_DEFAULT then
+			action.Text = "UNEQUIP"
+			action.BackgroundColor3 = Color3.fromRGB(112, 92, 74)
+		else
+			action.Text = "✓ EQUIPPED"
+			action.BackgroundColor3 = Color3.fromRGB(78, 108, 92)
+		end
+	else
+		action.Text = "EQUIP"
+		action.BackgroundColor3 = SEA_GREEN
 	end
 end
 
--- Red dot on "Classes": your class can level up now (its quest is done).
+-- Red dot on Classes button: active class ready to level up for free
 local function refreshDot()
 	local id = player:GetAttribute("Class")
 	local job = JobLook.Find(id)
@@ -642,31 +820,100 @@ end
 player.AttributeChanged:Connect(function(attr)
 	if attr == "Pearls" or attr == "Class" or attr == "BestDay" or attr:sub(1, 5) == "Stat_" or attr:sub(1, 4) == "Job_" then
 		refreshDot()
-		if attr:sub(1, 5) == "Stat_" or attr == "BestDay" then
+		if picker.Visible or attr:sub(1, 5) == "Stat_" or attr == "BestDay" then
 			refreshPicker()
 		end
 	end
 end)
 task.defer(refreshDot)
 
-action.Activated:Connect(function()
+local function doPrimaryAction()
 	local level = levelOf(selected)
 	if level == 0 then
 		jobsRemote:FireServer("Buy", selected)
-	elseif player:GetAttribute("Class") ~= selected then
+	elseif player:GetAttribute("Class") == selected then
+		if selected ~= Config.CLASS_DEFAULT then
+			remote:FireServer("Class", Config.CLASS_DEFAULT)
+		end
+	else
 		remote:FireServer("Class", selected)
 	end
-end)
-upgrade.Activated:Connect(function()
-	jobsRemote:FireServer("Buy", selected)
-end)
+end
 
--- Controller navigation inside the 8-Class Picker: D-Pad / L1 / R1 cycle classes, A = Buy/Pick, Y = Level Up.
+local function doUpgradeAction()
+	local job = JobLook.Find(selected)
+	if not job then
+		return
+	end
+	local level = levelOf(job.Id)
+	if level < 1 or level >= #job.Levels then
+		return
+	end
+	local quest = JobLook.Quest(job.Id, level + 1)
+	local have = if quest then JobLook.StatOf(player, quest.Stat) else 1
+	if not quest or have >= quest.Goal then
+		jobsRemote:FireServer("Buy", job.Id)
+	else
+		jobsRemote:FireServer("SkipMastery", job.Id)
+	end
+end
+
+action.Activated:Connect(doPrimaryAction)
+upgrade.Activated:Connect(doUpgradeAction)
+
+closePicker = function()
+	if not picker.Visible then
+		return
+	end
+	picker.Visible = false
+	player:SetAttribute("PanelOpen", false)
+	if boothCamTween then
+		boothCamTween:Cancel()
+		boothCamTween = nil
+	end
+	if boothHero then
+		boothHero:Destroy()
+		boothHero = nil
+	end
+	local cam = workspace.CurrentCamera
+	if cam then
+		cam.CameraType = Enum.CameraType.Custom
+	end
+end
+
+exitBtn.Activated:Connect(closePicker)
+
+-- Drag-to-spin + Controller navigation (D-Pad / L1 / R1 browse, Right-Stick spin, A Equip/Buy, Y Level Up, B Exit)
 do
 	local UIS = game:GetService("UserInputService")
-	local padHint = textLabel(picker, "PadHint", UDim2.new(0, 14, 1, -24), UDim2.new(1, -28, 0, 20), UiTheme.SOFT)
-	padHint.Text = "L1/R1 or D-Pad: Browse  ·  A: Pick / Buy  ·  Y: Level Up  ·  B: Close"
-	padHint.Visible = UIS.GamepadEnabled
+	local RunService = game:GetService("RunService")
+	local dragging = false
+	local lastDragX = 0
+	local stickX = 0
+
+	spinZone.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			lastDragX = input.Position.X
+		end
+	end)
+	UIS.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local dx = input.Position.X - lastDragX
+			lastDragX = input.Position.X
+			boothYaw += dx * 0.012
+		elseif picker.Visible and input.KeyCode == Enum.KeyCode.Thumbstick2 then
+			stickX = if math.abs(input.Position.X) > 0.18 then input.Position.X else 0
+		end
+	end)
+	UIS.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
+			stickX = 0
+		end
+	end)
+
 	local function stepClass(delta: number)
 		local total = #Config.CLASSES
 		if total == 0 then
@@ -681,6 +928,7 @@ do
 		end
 		idx = ((idx - 1 + delta) % total) + 1
 		selected = Config.CLASSES[idx].Id
+		boothYaw = 0
 		refreshPicker()
 	end
 	UIS.InputBegan:Connect(function(input, _processed)
@@ -688,28 +936,45 @@ do
 			return
 		end
 		local kc = input.KeyCode
-		if kc == Enum.KeyCode.ButtonL1 or kc == Enum.KeyCode.DPadLeft then
+		if kc == Enum.KeyCode.ButtonL1 or kc == Enum.KeyCode.DPadLeft or kc == Enum.KeyCode.DPadUp then
 			stepClass(-1)
-		elseif kc == Enum.KeyCode.ButtonR1 or kc == Enum.KeyCode.DPadRight then
+		elseif kc == Enum.KeyCode.ButtonR1 or kc == Enum.KeyCode.DPadRight or kc == Enum.KeyCode.DPadDown then
 			stepClass(1)
-		elseif kc == Enum.KeyCode.DPadUp then
-			stepClass(-2)
-		elseif kc == Enum.KeyCode.DPadDown then
-			stepClass(2)
 		elseif kc == Enum.KeyCode.ButtonA then
-			local level = levelOf(selected)
-			if level == 0 then
-				jobsRemote:FireServer("Buy", selected)
-			elseif player:GetAttribute("Class") ~= selected then
-				remote:FireServer("Class", selected)
-			end
+			doPrimaryAction()
 		elseif kc == Enum.KeyCode.ButtonY and upgrade.Visible then
-			jobsRemote:FireServer("Buy", selected)
+			doUpgradeAction()
+		elseif kc == Enum.KeyCode.ButtonB or kc == Enum.KeyCode.Escape then
+			closePicker()
+		end
+	end)
+
+	-- Animate live Boathouse Booth hero + all 8 Marina pedestal heroes smoothly
+	RunService.Heartbeat:Connect(function(dt)
+		local now = os.clock()
+		if picker.Visible and boothHero and boothHero.Parent then
+			if math.abs(stickX) > 0.18 then
+				boothYaw += stickX * dt * 2.4
+			end
+			JobLook.AnimateHero(boothHero, boothStageCF * CFrame.Angles(0, boothYaw, 0), now)
+		end
+		if player:GetAttribute("InLobby") == true then
+			local idx = 0
+			for _, m in CollectionService:GetTagged("LobbyHeroRig") do
+				if m:IsA("Model") and m.Parent then
+					idx += 1
+					local feet = m:GetAttribute("PedestalFeetCF")
+					if typeof(feet) == "CFrame" then
+						JobLook.AnimateHero(m, feet, now + idx * 0.65)
+					end
+				end
+			end
 		end
 	end)
 end
+
 player:GetAttributeChangedSignal("JobQuestFail"):Connect(function()
-	upgrade.Text = "Do the quest first"
+	upgrade.Text = "Do mastery first"
 	task.delay(1.2, refreshPicker)
 end)
 player:GetAttributeChangedSignal("JobBuyFail"):Connect(function()
@@ -720,65 +985,49 @@ end)
 for _, c in Config.CLASSES do
 	player:GetAttributeChangedSignal("Job_" .. c.Id):Connect(refreshPicker)
 end
--- slow turn of the character while the picker is open
-task.spawn(function()
-	local angle = 0
-	while true do
-		local dt = task.wait()
-		if picker.Visible and shown then
-			angle += dt * 0.8
-			local turn = CFrame.Angles(0, math.sin(angle) * 0.6, 0) * shownBase
-			if shownPose and shownPose.model == shown then
-				ClassPose.Apply(shownPose, turn, angle / 0.8) -- the hero's signature move (CLASS_HEROES Pose)
-			else
-				shown:PivotTo(turn)
-			end
-		end
-	end
-end)
 
--- tile pictures: drawn the first time the picker opens, and again when the real characters arrive
 local facesDrawn = false
 local function drawFaces()
 	facesDrawn = true
-	fitTiles()
 	for _, r in rows do
 		paintFace(r)
 	end
 end
-task.spawn(function()
-	local models = ReplicatedStorage:WaitForChild("ClassModels", 120)
-	if not models then
-		return
-	end
-	task.wait(1) -- they arrive together
-	if facesDrawn then
-		drawFaces()
-	end
-	if shown then
-		shown:Destroy()
-		shown = nil
-		refreshPicker()
-	end
-end)
 
 local function openPicker(id: string?)
 	if not facesDrawn then
 		drawFaces()
 	end
 	selected = if id and JobLook.Find(id) then id else (player:GetAttribute("Class") :: string?) or Config.CLASS_DEFAULT
-	refreshPicker()
+	boothYaw = 0
 	picker.Visible = true
+	player:SetAttribute("PanelOpen", true)
+	refreshPicker()
+	local _, camAnchor = findShowcaseBooth()
+	local cam = workspace.CurrentCamera
+	if cam and camAnchor then
+		cam.CameraType = Enum.CameraType.Scriptable
+		if boothCamTween then
+			boothCamTween:Cancel()
+		end
+		boothCamTween = TweenService:Create(cam, TweenInfo.new(0.42, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out), { CFrame = camAnchor.CFrame })
+		;(boothCamTween :: Tween):Play()
+	end
 end
 
 local function refreshJob()
 	refreshPicker()
 end
 player:GetAttributeChangedSignal("Class"):Connect(refreshJob)
+player:GetAttributeChangedSignal("InLobby"):Connect(function()
+	if player:GetAttribute("InLobby") ~= true then
+		closePicker()
+	end
+end)
 refreshJob()
 jobButton.Activated:Connect(function()
 	if picker.Visible then
-		picker.Visible = false
+		closePicker()
 	else
 		openPicker(nil)
 	end
@@ -903,7 +1152,7 @@ do
 				openedByRing = true
 			elseif inside and not now then
 				if openedByRing and picker.Visible then
-					picker.Visible = false
+					closePicker()
 				end
 				openedByRing = false
 			end
@@ -915,7 +1164,7 @@ do
 			return
 		end
 		if input.KeyCode == Enum.KeyCode.ButtonB or (input.KeyCode == Enum.KeyCode.X and not processed) then
-			picker.Visible = false
+			closePicker()
 		end
 	end)
 end

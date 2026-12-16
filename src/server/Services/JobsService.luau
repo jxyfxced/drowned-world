@@ -101,6 +101,34 @@ local function buy(player: Player, id: any)
 	end
 end
 
+local function skipMastery(player: Player, id: any)
+	if player:GetAttribute("InLobby") ~= true or player:GetAttribute("DataLoaded") ~= true then
+		return
+	end
+	local now = os.clock()
+	if now - (lastBuy[player] or 0) < Config.JOB_BUY_COOLDOWN then
+		return
+	end
+	lastBuy[player] = now
+	local _, job = jobIndex(id)
+	local jobs = SaveService.GetJobs(player)
+	if not job or not jobs then
+		return
+	end
+	local level = JobsService.LevelOf(player, job.Id)
+	if level < 1 or level >= #job.Levels then
+		return
+	end
+	local skipTable = job.SkipPrice
+	local price = if typeof(skipTable) == "table" then (skipTable[level + 1] or 60) else 60
+	if not SaveService.SpendPearls(player, price) then
+		player:SetAttribute("JobBuyFail", (tonumber(player:GetAttribute("JobBuyFail")) or 0) + 1)
+		return
+	end
+	jobs[job.Id] = level + 1
+	player:SetAttribute("Job_" .. job.Id, level + 1)
+end
+
 -- The run perks of the picked job (GearService.ClassOf already applies the multipliers).
 local function levelPerks(player: Player): { [string]: any }?
 	local i, job = jobIndex(player:GetAttribute("Class"))
@@ -425,31 +453,77 @@ local function loadAvatars()
 	swapShop(folder)
 end
 
--- swap the block mannequins already standing on the showcase pedestals (only: just that class, after a late load)
-function swapShop(folder: Instance, only: string?)
-	local shop = workspace:FindFirstChild("JobsShop", true)
-	if shop then
-		for _, job in Config.CLASSES do
-			local rigKey = job.RigId or job.Id
-			if only and job.Id ~= only and rigKey ~= only then
-				continue
-			end
-			local old = shop:FindFirstChild(job.Id)
-			if old and old:IsA("Model") and (folder:FindFirstChild(job.Id) or folder:FindFirstChild(rigKey)) then
-				local savedFeet = old:GetAttribute("PedestalFeetCF")
-				local feet = if typeof(savedFeet) == "CFrame" then savedFeet else old:GetPivot() * CFrame.new(0, -3, 0)
-				local new = JobLook.Build(job, feet)
-				new:SetAttribute("PedestalFeetCF", feet)
-				JobLook.Dress(job, new, true)
-				old:Destroy()
-				new.Parent = shop
-			end
-		end
+-- Warm wood-paneled Sunny Bay Boathouse Showcase Booth for live 3D class previews.
+local function buildBoathouseBooth(parent: Instance, floorY: number)
+	if workspace:FindFirstChild("BoathouseBooth", true) then
+		return
 	end
+	local L = Config.LOBBY
+	local o = Vector3.new(L.Origin.X - 158, floorY + 2, L.Origin.Z + 135)
+	local base = CFrame.new(o)
+	local booth = Instance.new("Model")
+	booth.Name = "BoathouseBooth"
+
+	local plank = Color3.fromRGB(148, 98, 60)
+	local darkOak = Color3.fromRGB(92, 60, 38)
+	local warmWall = Color3.fromRGB(168, 118, 76)
+	local brass = Color3.fromRGB(224, 182, 76)
+	local rope = Color3.fromRGB(214, 188, 138)
+
+	-- Floor, warm wood-paneled walls & exposed ceiling beams
+	shopPart(booth, "Floor", Vector3.new(26, 1, 24), base * CFrame.new(0, -0.5, 0), plank, Enum.Material.WoodPlanks)
+	shopPart(booth, "BackWall", Vector3.new(26, 15, 1), base * CFrame.new(0, 7.5, 10), warmWall, Enum.Material.WoodPlanks)
+	shopPart(booth, "LeftWall", Vector3.new(1, 15, 24), base * CFrame.new(-12.5, 7.5, 0), darkOak, Enum.Material.WoodPlanks)
+	shopPart(booth, "RightWall", Vector3.new(1, 15, 24), base * CFrame.new(12.5, 7.5, 0), darkOak, Enum.Material.WoodPlanks)
+	shopPart(booth, "Ceiling", Vector3.new(26, 1, 24), base * CFrame.new(0, 15, 0), darkOak, Enum.Material.WoodPlanks)
+	for _, z in { -4, 2, 8 } do
+		shopPart(booth, "Beam", Vector3.new(25, 1.1, 1.1), base * CFrame.new(0, 14.1, z), darkOak, Enum.Material.Wood)
+	end
+	-- Wainscoting & coastal brass porthole window on the back wall
+	shopPart(booth, "Wainscot", Vector3.new(25.2, 4.2, 0.3), base * CFrame.new(0, 2.1, 9.35), darkOak, Enum.Material.WoodPlanks)
+	shopPart(booth, "PortholeRim", Vector3.new(0.45, 4.8, 4.8), base * CFrame.new(0, 8.8, 9.3) * CFrame.Angles(0, math.rad(90), 0), brass, Enum.Material.Metal, Enum.PartType.Cylinder)
+	local glass = shopPart(booth, "PortholeGlass", Vector3.new(0.25, 3.8, 3.8), base * CFrame.new(0, 8.8, 9.25) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(130, 215, 245), Enum.Material.Neon, Enum.PartType.Cylinder)
+	glass.Transparency = 0.25
+	-- Warm brass wall sconces + hanging central lantern
+	for _, x in { -6.5, 6.5 } do
+		local sconce = shopPart(booth, "Sconce", Vector3.new(0.9, 1.2, 0.9), base * CFrame.new(x, 8.6, 8.8), Color3.fromRGB(255, 224, 155), Enum.Material.Neon)
+		sconce.CanCollide = false
+		local pl = Instance.new("PointLight")
+		pl.Color = Color3.fromRGB(255, 216, 148)
+		pl.Range = 22
+		pl.Brightness = 1.6
+		pl.Shadows = false
+		pl.Parent = sconce
+	end
+	local hang = shopPart(booth, "KeyLight", Vector3.new(1.4, 1.4, 1.4), base * CFrame.new(0, 12.2, -3), Color3.fromRGB(255, 238, 195), Enum.Material.Neon, Enum.PartType.Ball)
+	hang.CanCollide = false
+	local kl = Instance.new("PointLight")
+	kl.Color = Color3.fromRGB(255, 242, 212)
+	kl.Range = 28
+	kl.Brightness = 2.0
+	kl.Shadows = false
+	kl.Parent = hang
+	-- Coastal props framing the stage: dock crate, coiled rope, glass fishing floats
+	shopPart(booth, "Crate", Vector3.new(2.8, 2.4, 2.8), base * CFrame.new(-7.8, 1.2, 5.5) * CFrame.Angles(0, math.rad(22), 0), plank, Enum.Material.WoodPlanks)
+	shopPart(booth, "RopeCoil", Vector3.new(0.6, 2.4, 2.4), base * CFrame.new(7.4, 0.3, 5.2) * CFrame.Angles(0, 0, math.rad(90)), rope, Enum.Material.Fabric, Enum.PartType.Cylinder)
+	shopPart(booth, "FloatA", Vector3.new(1.3, 1.3, 1.3), base * CFrame.new(6.8, 0.9, 6.8), Color3.fromRGB(75, 210, 195), Enum.Material.Glass, Enum.PartType.Ball)
+	shopPart(booth, "FloatB", Vector3.new(1.0, 1.0, 1.0), base * CFrame.new(-6.2, 2.9, 5.4), Color3.fromRGB(255, 165, 85), Enum.Material.Glass, Enum.PartType.Ball)
+
+	-- Elevated round oak & brass central showcase stage
+	shopPart(booth, "StageBase", Vector3.new(0.9, 7.6, 7.6), base * CFrame.new(0, 0.45, 2) * CFrame.Angles(0, 0, math.rad(90)), darkOak, Enum.Material.WoodPlanks, Enum.PartType.Cylinder)
+	local stageTop = shopPart(booth, "StageCenter", Vector3.new(0.45, 6.6, 6.6), base * CFrame.new(0, 1.1, 2) * CFrame.Angles(0, 0, math.rad(90)), brass, Enum.Material.Metal, Enum.PartType.Cylinder)
+	stageTop:SetAttribute("StageFeetCF", base * CFrame.new(0, 1.35, 2))
+	local camAnchor = shopPart(booth, "CameraAnchor", Vector3.new(0.5, 0.5, 0.5), CFrame.lookAt(base.Position + Vector3.new(0, 4.9, -9.2), base.Position + Vector3.new(0, 4.1, 2)), Color3.new(1, 1, 1))
+	camAnchor.Transparency = 1
+	camAnchor.CanCollide = false
+
+	booth.PrimaryPart = stageTop
+	CollectionService:AddTag(booth, "ClassShowcaseBooth")
+	booth.Parent = parent
 end
 
 -- Open sunlit Sunny Bay Marina 8-Class Showcase Pavilion: curved semi-circle of elevated 3D pedestals
--- on weathered wood decking with coastal rope/post railings, warm dock lanterns, and clear sightlines.
+-- on weathered wood decking with coastal rope/post railings BEHIND the pedestals so walking up is unobstructed.
 local function buildShop(booth: BasePart)
 	if workspace:FindFirstChild("JobsShop", true) then
 		return
@@ -457,6 +531,7 @@ local function buildShop(booth: BasePart)
 	local C = Config.JOBS_SHOP
 	local L = Config.LOBBY
 	local floorY = booth.Position.Y - booth.Size.Y / 2
+	buildBoathouseBooth(booth.Parent :: Instance, floorY)
 	local center = Vector3.new(L.Origin.X + C.Offset.X, floorY, L.Origin.Z + L.SpawnZ + C.Offset.Z)
 	local radius: number = C.ArcRadius or 28
 	local arcDeg: number = C.ArcDegrees or 132
@@ -471,21 +546,20 @@ local function buildShop(booth: BasePart)
 	local stoneColor = Color3.fromRGB(228, 224, 214)
 
 	-- Open weathered-wood boardwalk deck curving under the semi-circle (zero walls, zero glass box)
-	local deck = shopPart(model, "PavilionDeck", Vector3.new(0.45, radius * 2 + 12, radius * 2 + 12), CFrame.new(center + Vector3.new(0, 0.2, 4)) * CFrame.Angles(0, 0, math.rad(90)), plankColor, Enum.Material.WoodPlanks, Enum.PartType.Cylinder)
+	local deck = shopPart(model, "PavilionDeck", Vector3.new(0.45, radius * 2 + 14, radius * 2 + 14), CFrame.new(center + Vector3.new(0, 0.2, 4)) * CFrame.Angles(0, 0, math.rad(90)), plankColor, Enum.Material.WoodPlanks, Enum.PartType.Cylinder)
 	deck.CastShadow = false
 
-	-- Coastal timber posts + nautical rope railing framing the outer back arc of the pavilion
+	-- Coastal timber posts + nautical rope railing placed cleanly BEHIND the 8 pedestals (unobstructed front access)
 	local railPosts = 9
 	local postPositions: { Vector3 } = {}
 	for i = 0, railPosts do
 		local frac = i / railPosts
 		local ang = math.rad(-arcDeg * 0.56 + frac * arcDeg * 1.12)
-		local rOut = radius + 6.5
+		local rOut = radius + 7.5
 		local pos = center + Vector3.new(math.sin(ang) * rOut, 0, math.cos(ang) * rOut)
 		table.insert(postPositions, pos)
 		shopPart(model, "ArcPost", Vector3.new(0.85, 4.4, 0.85), CFrame.new(pos + Vector3.new(0, 2.2, 0)), weathered, Enum.Material.Wood)
 		if i == 0 or i == railPosts or i == math.floor(railPosts / 2) then
-			-- Warm dock lanterns at both ends and center of the pavilion arc
 			shopPart(model, "LanternPost", Vector3.new(0.7, 9.2, 0.7), CFrame.new(pos + Vector3.new(0, 4.6, 0)), weathered, Enum.Material.Wood)
 			local cap = shopPart(model, "LanternCap", Vector3.new(1.6, 0.35, 1.6), CFrame.new(pos + Vector3.new(0, 9.9, 0)), Color3.fromRGB(46, 56, 68), Enum.Material.Metal)
 			cap.CanCollide = false
@@ -522,7 +596,6 @@ local function buildShop(booth: BasePart)
 		local faceCF = CFrame.lookAt(pPos, Vector3.new(lookTarget.X, pPos.Y, lookTarget.Z))
 		local accent: Color3 = job.Accent or Color3.fromRGB(110, 215, 255)
 
-		-- Multi-tier circular coastal pedestal: weathered wood step + marble top + glowing class accent ring
 		shopPart(model, "Step_" .. job.Id, Vector3.new(0.9, 8.2, 8.2), CFrame.new(pPos + Vector3.new(0, 0.45, 0)) * CFrame.Angles(0, 0, math.rad(90)), weathered, Enum.Material.WoodPlanks, Enum.PartType.Cylinder)
 		local podium = shopPart(model, "Stand_" .. job.Id, Vector3.new(pedH - 0.5, 6.4, 6.4), CFrame.new(pPos + Vector3.new(0, 0.9 + (pedH - 0.5) / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), stoneColor, Enum.Material.Marble, Enum.PartType.Cylinder)
 		local ring = shopPart(model, "Ring_" .. job.Id, Vector3.new(0.28, 6.8, 6.8), CFrame.new(pPos + Vector3.new(0, pedH + 0.35, 0)) * CFrame.Angles(0, 0, math.rad(90)), accent, Enum.Material.Neon, Enum.PartType.Cylinder)
@@ -535,17 +608,15 @@ local function buildShop(booth: BasePart)
 		uplight.Shadows = false
 		uplight.Parent = ring
 
-		-- 3D class hero avatar standing on top of the pedestal
+		-- Stylized blocky hero rig standing on top of the pedestal with animated idle pose
 		local feet = faceCF * CFrame.new(0, pedH + 0.42, 0)
 		local m = JobLook.Build(job, feet)
 		m:SetAttribute("PedestalFeetCF", feet)
-		JobLook.Dress(job, m, true)
+		CollectionService:AddTag(m, "LobbyHeroRig")
 		m.Parent = model
 
-		-- Thematic 3D class prop beside the hero's feet
 		pedestalProp(model, job.Prop, feet * CFrame.new(2.0, 0, -0.45), accent)
 
-		-- Floating nameplate + ProximityPrompt (PC E, Controller X, Mobile tap)
 		pedestalLabel(podium, job, accent)
 		podium:SetAttribute("JobId", job.Id)
 		CollectionService:AddTag(podium, "JobMannequin")
@@ -578,6 +649,8 @@ function JobsService.Start()
 	remote.OnServerEvent:Connect(function(player: Player, action: any, id: any)
 		if action == "Buy" then
 			buy(player, id)
+		elseif action == "SkipMastery" then
+			skipMastery(player, id)
 		end
 	end)
 	Players.PlayerAdded:Connect(onPlayer)
@@ -597,7 +670,6 @@ function JobsService.Start()
 			buildShop(booth)
 		end
 	end
-	task.spawn(loadAvatars)
 	CollectionService:GetInstanceAddedSignal("LobbyJobs"):Connect(function(booth)
 		if booth:IsA("BasePart") then
 			buildShop(booth)
