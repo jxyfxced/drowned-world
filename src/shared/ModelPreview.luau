@@ -174,8 +174,34 @@ local function buildMilitaryTank(): Model
 	return m
 end
 
--- Build 3D models for boats, tools, weapons, raft addons, and charms
+-- Build 3D models for boats, tools, weapons, raft addons, and charms:
+-- Prefers real uploaded 3D Blender PBR MeshParts in ReplicatedStorage.HeldPbr / BoatPbr before any fallback!
 local function buildGeneric3D(id: string): Model?
+	local heldFolder = ReplicatedStorage:FindFirstChild("HeldPbr")
+	local realHeld = heldFolder and heldFolder:FindFirstChild(id)
+	if realHeld and realHeld:IsA("BasePart") then
+		local wrap = Instance.new("Model")
+		wrap.Name = id
+		local clone = realHeld:Clone()
+		clone.Anchored = true
+		clone.CanCollide = false
+		clone.CFrame = CFrame.Angles(0, math.rad(25), math.rad(-22))
+		clone.Parent = wrap
+		return wrap
+	end
+	local boatFolder = ReplicatedStorage:FindFirstChild("BoatPbr")
+	local realBoat = boatFolder and boatFolder:FindFirstChild(id)
+	if realBoat and realBoat:IsA("BasePart") then
+		local wrap = Instance.new("Model")
+		wrap.Name = id
+		local clone = realBoat:Clone()
+		clone.Anchored = true
+		clone.CanCollide = false
+		clone.CFrame = CFrame.Angles(0, math.rad(145), 0)
+		clone.Parent = wrap
+		return wrap
+	end
+
 	local m = Instance.new("Model")
 	m.Name = id
 	local WOOD = RGB(168, 118, 72)

@@ -939,32 +939,47 @@ local function buildFallback(lair: Model, centre: CFrame, half: Vector2)
 	newPart(lair, "ChairSeat", Vector3.new(3, 0.5, 3), at(cx, top + 7, cz), Color3.fromRGB(240, 70, 60), Enum.Material.Wood, true)
 	newPart(lair, "FlagPole", Vector3.new(0.3, 12, 0.3), at(cx - 3, top + 6, cz), white, Enum.Material.Metal)
 	newPart(lair, "Flag", Vector3.new(0.1, 2, 3), at(cx - 3, top + 11, cz - 1.6), Color3.fromRGB(235, 40, 40), Enum.Material.Fabric)
-	-- the sign on the chair, facing the raft
-	local sign = newPart(lair, "SignBoard", Vector3.new(5, 2.4, 0.2), at(cx + 3.5, top + 3.5, cz - 1.6), white, Enum.Material.Wood)
+	-- Harbor-framed shark warning sign on the lifeguard chair, facing the raft
+	newPart(lair, "SignFrame", Vector3.new(7.4, 3.4, 0.45), at(cx + 4.2, top + 3.8, cz - 1.6), Color3.fromRGB(82, 56, 36), Enum.Material.Wood)
+	local sign = newPart(lair, "SignBoard", Vector3.new(6.6, 2.7, 0.55), at(cx + 4.2, top + 3.8, cz - 1.6), Color3.fromRGB(244, 236, 218), Enum.Material.WoodPlanks)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
-	gui.CanvasSize = Vector2.new(250, 120)
+	gui.CanvasSize = Vector2.new(300, 130)
 	gui.Parent = sign
 	local text = Instance.new("TextLabel")
 	text.BackgroundTransparency = 1
 	text.Size = UDim2.fromScale(1, 1)
 	text.Font = Enum.Font.FredokaOne
 	text.TextScaled = true
-	text.TextColor3 = Color3.fromRGB(220, 40, 40)
+	text.TextColor3 = Color3.fromRGB(210, 36, 32)
 	text.Text = "NO SWIMMING!\nSHARK IN POOL"
 	text.Parent = gui
+	-- Bitten surfboard lying on the coping + wide timber entry ramps from the sea
+	newPart(lair, "BittenBoard", Vector3.new(2.4, 0.35, 7.6), at(hx - 3, top + 0.25, -hz - 1.8) * CFrame.Angles(0, math.rad(24), 0), Color3.fromRGB(246, 204, 62), Enum.Material.SmoothPlastic)
+	for _, rx in { -hx * 0.45, hx * 0.45 } do
+		local ramp = Instance.new("WedgePart")
+		ramp.Name = "EntryRamp"
+		ramp.Size = Vector3.new(9, 3.4, 8)
+		ramp.CFrame = at(rx, top - 2.0, -hz - 7.5)
+		ramp.Color = Color3.fromRGB(134, 98, 64)
+		ramp.Material = Enum.Material.WoodPlanks
+		ramp.Anchored, ramp.CanCollide = true, true
+		ramp.Parent = lair
+	end
 	-- diving board (deep end side)
-	newPart(lair, "DivingBoard", Vector3.new(2.2, 0.4, 9), at(hx * 0.4, top + 1.2, hz - 2.5), Color3.fromRGB(60, 140, 235), Enum.Material.SmoothPlastic, true)
-	newPart(lair, "BoardStand", Vector3.new(2, 1.4, 2), at(hx * 0.4, top + 0.3, hz + 2.5), white, Enum.Material.Concrete, true)
+	newPart(lair, "DivingBoard", Vector3.new(2.4, 0.45, 10), at(hx * 0.4, top + 1.2, hz - 2.5), Color3.fromRGB(60, 140, 235), Enum.Material.SmoothPlastic, true)
+	newPart(lair, "BoardStand", Vector3.new(2.2, 1.5, 2.2), at(hx * 0.4, top + 0.3, hz + 2.5), white, Enum.Material.Concrete, true)
 	-- umbrella on the patio
-	newPart(lair, "UmbrellaPole", Vector3.new(0.3, 8, 0.3), at(-hx + 4, top + 4, hz + 9), white, Enum.Material.Metal)
-	local cap = newPart(lair, "Umbrella", Vector3.new(0.6, 9, 9), at(-hx + 4, top + 8, hz + 9) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 200, 60), Enum.Material.Fabric)
+	newPart(lair, "UmbrellaPole", Vector3.new(0.35, 9, 0.35), at(-hx + 4, top + 4.5, hz + 9), white, Enum.Material.Metal)
+	local cap = newPart(lair, "Umbrella", Vector3.new(0.65, 10, 10), at(-hx + 4, top + 9, hz + 9) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 200, 60), Enum.Material.Fabric)
 	cap.Shape = Enum.PartType.Cylinder
-	-- the house roof behind (the rest of the house is under the flood)
-	local roofAt = at(0, top + 4, hz + 24)
-	newPart(lair, "HouseWall", Vector3.new(34, 5, 14), roofAt * CFrame.new(0, -2, 0), Color3.fromRGB(255, 205, 170), Enum.Material.Plaster, true)
+	-- Scaled-up coastal house & cabana behind the pool with textured siding, timber trim & pitched slate roof
+	local roofAt = at(0, top + 6, hz + 26)
+	local houseWall = newPart(lair, "HouseWall", Vector3.new(44, 10, 18), roofAt * CFrame.new(0, -1, 0), Color3.fromRGB(246, 198, 166), Enum.Material.Plaster, true)
+	houseWall.MaterialVariant = "BD_WhiteSiding"
+	newPart(lair, "HouseEaves", Vector3.new(46, 0.9, 20), roofAt * CFrame.new(0, 4.3, 0), white, Enum.Material.Wood, true)
 	for s = -1, 1, 2 do
-		local roof = newPart(lair, "Roof", Vector3.new(36, 5, 8), roofAt * CFrame.new(0, 2.5, s * 3.5) * CFrame.Angles(0, if s > 0 then 0 else math.pi, 0), Color3.fromRGB(220, 90, 80), Enum.Material.Slate, true)
+		local roof = newPart(lair, "Roof", Vector3.new(46, 7.5, 10.5), roofAt * CFrame.new(0, 8.2, s * 4.8) * CFrame.Angles(0, if s > 0 then 0 else math.pi, 0), Color3.fromRGB(186, 82, 68), Enum.Material.Slate, true)
 		local mesh = Instance.new("SpecialMesh")
 		mesh.MeshType = Enum.MeshType.Wedge
 		mesh.Parent = roof

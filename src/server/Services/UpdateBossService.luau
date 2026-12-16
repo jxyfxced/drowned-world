@@ -663,54 +663,122 @@ local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 	return p
 end
 
--- The props that say where you are (each a few parts, light for phones). Lair space: x across, -z toward the raft.
+local function lairSign(parent: Instance, cf: CFrame, w: number, h: number, bg: Color3, fg: Color3, text: string)
+	local TIMBER = Color3.fromRGB(82, 56, 36)
+	local IRON = Color3.fromRGB(48, 52, 58)
+	part(parent, "SignFrame", Vector3.new(w + 1.0, h + 1.0, 0.55), cf, TIMBER, Enum.Material.Wood)
+	local board = part(parent, "SignBoard", Vector3.new(w, h, 0.65), cf, bg, Enum.Material.WoodPlanks)
+	for _, sx in { -w / 2 - 0.3, w / 2 + 0.3 } do
+		part(parent, "SignBolt", Vector3.new(0.65, 0.65, 0.75), cf * CFrame.new(sx, h / 2 + 0.25, 0), IRON, Enum.Material.Metal)
+		part(parent, "SignBolt", Vector3.new(0.65, 0.65, 0.75), cf * CFrame.new(sx, -h / 2 - 0.25, 0), IRON, Enum.Material.Metal)
+	end
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Front
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 36
+	sg.Parent = board
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Font = Enum.Font.GothamBlack
+	lbl.TextScaled = true
+	lbl.TextColor3 = fg
+	lbl.Text = text
+	lbl.Parent = sg
+end
+
+-- Richly textured, story-driven coastal boss lairs (Sunny Bay Harbor quality: zero plain untextured blocks).
 local PROPS: { [string]: (Model, CFrame, Vector2) -> () } = {
-	WavePool = function(m, c, h) -- the wave-pool deck: blue pool tiles, a slide tower with a curling slide, the gate sign
-		part(m, "Pool", Vector3.new(h.X * 1.2, 0.3, h.Y * 0.8), c * CFrame.new(0, 0.05, 6), Color3.fromRGB(70, 190, 230), Enum.Material.Glass).Transparency = 0.25
-		local tower = part(m, "SlideTower", Vector3.new(8, 22, 8), c * CFrame.new(h.X - 6, 11, h.Y - 6), Color3.fromRGB(250, 200, 60), Enum.Material.Metal)
-		tower.CanCollide = true
-		for i = 0, 5 do
-			part(m, "Slide", Vector3.new(4, 1, 8), c * CFrame.new(h.X - 12 - i * 5, 19 - i * 3.4, h.Y - 8 - i * 3) * CFrame.Angles(math.rad(-22), math.rad(-25), 0), Color3.fromRGB(40, 140, 240), Enum.Material.Plastic)
+	WavePool = function(m, c, h) -- Flooded waterpark wave-pool: tiled basin, steel slide tower, curling slide, lifeguard stand & slime scars
+		local pool = part(m, "Pool", Vector3.new(h.X * 1.35, 0.35, h.Y * 0.85), c * CFrame.new(0, 0.08, 6), Color3.fromRGB(58, 184, 224), Enum.Material.Glass)
+		pool.Transparency = 0.25
+		part(m, "PoolCoping", Vector3.new(h.X * 1.42, 0.7, h.Y * 0.92), c * CFrame.new(0, -0.1, 6), Color3.fromRGB(224, 218, 204), Enum.Material.Concrete, nil).CanCollide = true
+		-- Steel slide tower with cross-bracing & striped platform
+		local tx, tz = h.X - 8, h.Y - 8
+		for _, ox in { -4, 4 } do
+			for _, oz in { -4, 4 } do
+				part(m, "TowerLeg", Vector3.new(1.2, 28, 1.2), c * CFrame.new(tx + ox, 14, tz + oz), Color3.fromRGB(224, 178, 48), Enum.Material.Metal).CanCollide = true
+			end
 		end
-		part(m, "Sign", Vector3.new(7, 4, 0.4), c * CFrame.new(-h.X + 5, 3, -h.Y + 3), Color3.fromRGB(255, 255, 255))
-	end,
-	IceHouse = function(m, c, h) -- the ice-house roof: a tin roof, the nest of nets and buoys, piled shrimp boxes
-		part(m, "Nest", Vector3.new(16, 3, 16), c * CFrame.new(0, 1.2, h.Y - 10), Color3.fromRGB(120, 100, 70), Enum.Material.Fabric, Enum.PartType.Cylinder).CFrame = c * CFrame.new(0, 1.2, h.Y - 10) * CFrame.Angles(0, 0, math.rad(90))
-		for i = 1, 6 do
-			local a = i / 6 * 2 * math.pi
-			part(m, "Buoy", Vector3.new(2, 2, 2), c * CFrame.new(math.cos(a) * 8, 2.6, h.Y - 10 + math.sin(a) * 8), if i % 2 == 0 then Color3.fromRGB(255, 120, 30) else Color3.fromRGB(250, 250, 250), Enum.Material.Plastic, Enum.PartType.Ball)
+		part(m, "TowerDeck", Vector3.new(10.5, 1.0, 10.5), c * CFrame.new(tx, 26, tz), Color3.fromRGB(142, 104, 68), Enum.Material.WoodPlanks).CanCollide = true
+		part(m, "TowerCanopy", Vector3.new(11.5, 0.8, 11.5), c * CFrame.new(tx, 32, tz), Color3.fromRGB(218, 72, 62), Enum.Material.Fabric)
+		for i = 0, 6 do
+			part(m, "Slide", Vector3.new(5.2, 1.2, 9.5), c * CFrame.new(tx - 8 - i * 5.2, 23 - i * 3.5, tz - 6 - i * 3.2) * CFrame.Angles(math.rad(-22), math.rad(-25), 0), Color3.fromRGB(40, 148, 236), Enum.Material.Metal).CanCollide = true
 		end
-		part(m, "Vent", Vector3.new(3, 5, 3), c * CFrame.new(-h.X + 6, 2.5, 4), Color3.fromRGB(170, 170, 165), Enum.Material.Metal).CanCollide = true
-	end,
-	Windmill = function(m, c, h) -- the mini-golf hill: felt greens, a flag, the empty windmill crater on hole 9
-		part(m, "Green", Vector3.new(h.X * 1.4, 0.3, h.Y * 1.2), c * CFrame.new(0, 0.05, 0), Color3.fromRGB(70, 180, 70), Enum.Material.Fabric)
-		part(m, "Crater", Vector3.new(0.4, 18, 18), c * CFrame.new(-h.X + 14, 0.1, h.Y - 14) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(90, 70, 50), Enum.Material.Mud, Enum.PartType.Cylinder)
-		part(m, "FlagPole", Vector3.new(0.3, 7, 0.3), c * CFrame.new(h.X - 6, 3.5, -h.Y + 8), Color3.fromRGB(240, 240, 240))
-		part(m, "Flag", Vector3.new(0.1, 1.6, 2.4), c * CFrame.new(h.X - 6, 6.2, -h.Y + 9.2), Color3.fromRGB(250, 60, 50))
-	end,
-	HoseTower = function(m, c, h) -- the station's back apron: the hose-drying tower, a ladder truck, hoses on the ground
-		local t = part(m, "HoseTower", Vector3.new(9, 30, 9), c * CFrame.new(0, 15, h.Y - 6), Color3.fromRGB(180, 70, 50), Enum.Material.Brick)
-		t.CanCollide = true
-		part(m, "Truck", Vector3.new(8, 7, 22), c * CFrame.new(-h.X + 8, 3.5, 0), Color3.fromRGB(210, 30, 30), Enum.Material.Metal).CanCollide = true
-		part(m, "Ladder", Vector3.new(2, 0.6, 24), c * CFrame.new(-h.X + 8, 8, -4) * CFrame.Angles(math.rad(12), 0, 0), Color3.fromRGB(200, 200, 200), Enum.Material.Metal)
-		for i = 1, 4 do
-			part(m, "Hose", Vector3.new(0.8, 0.8, 14), c * CFrame.new(-6 + i * 3, 0.4, -4 + i * 2) * CFrame.Angles(0, i * 0.6, 0), Color3.fromRGB(230, 200, 120), Enum.Material.Fabric, Enum.PartType.Cylinder)
+		-- Glowing slime pools & Harbor-framed warning sign
+		for i = 1, 3 do
+			local sl = part(m, "SlimeScar", Vector3.new(0.15, 7 + i * 2, 7 + i * 2), c * CFrame.new(-10 + i * 9, 0.1, -h.Y * 0.3) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(108, 238, 124), Enum.Material.Neon, Enum.PartType.Cylinder)
+			sl.Transparency = 0.35
 		end
+		lairSign(m, c * CFrame.new(-h.X + 9, 4.8, -h.Y + 4), 11, 3.6, Color3.fromRGB(36, 68, 92), Color3.fromRGB(246, 238, 212), "TIDAL WAVE POOL · CLOSED")
 	end,
-	CartCorral = function(m, c, h) -- the roof parking deck: lines, the cart-return shelter, the aid pallets under a tarp
-		for i = -3, 3 do
-			part(m, "Line", Vector3.new(0.4, 0.05, 12), c * CFrame.new(i * 8, 0.05, -h.Y + 10), Color3.fromRGB(250, 250, 250))
-		end
-		part(m, "Corral", Vector3.new(14, 6, 0.5), c * CFrame.new(h.X - 10, 3, h.Y - 8), Color3.fromRGB(200, 40, 40), Enum.Material.Metal)
-		part(m, "Pallets", Vector3.new(10, 4, 8), c * CFrame.new(-h.X + 8, 2, h.Y - 8), Color3.fromRGB(70, 110, 190), Enum.Material.Fabric).CanCollide = true
-	end,
-	Gallery = function(m, c, h) -- the keeper's yard under the lighthouse: rocks, a rail, the keeper's hut, the cistern
+	IceHouse = function(m, c, h) -- Flooded seafood ice-house roof: corrugated tin deck, huge woven net-and-buoy nest, fish crates & crane
+		local nest = part(m, "Nest", Vector3.new(3.6, 22, 22), c * CFrame.new(0, 1.6, h.Y - 13) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(118, 94, 64), Enum.Material.Fabric, Enum.PartType.Cylinder)
+		nest.CanCollide = true
 		for i = 1, 8 do
 			local a = i / 8 * 2 * math.pi
-			part(m, "Rail", Vector3.new(0.5, 3.5, 0.5), c * CFrame.new(math.cos(a) * (h.X - 2), 1.75, math.sin(a) * (h.Y - 2)), Color3.fromRGB(240, 240, 240), Enum.Material.Metal)
+			part(m, "Buoy", Vector3.new(2.6, 2.6, 2.6), c * CFrame.new(math.cos(a) * 11, 3.0, h.Y - 13 + math.sin(a) * 11), if i % 2 == 0 then Color3.fromRGB(238, 112, 34) else Color3.fromRGB(242, 238, 228), Enum.Material.Plastic, Enum.PartType.Ball)
 		end
-		part(m, "Hut", Vector3.new(10, 8, 8), c * CFrame.new(-h.X + 8, 4, h.Y - 7), Color3.fromRGB(240, 235, 220), Enum.Material.WoodPlanks).CanCollide = true
-		part(m, "Cistern", Vector3.new(5, 4, 5), c * CFrame.new(h.X - 6, 2, h.Y - 6), Color3.fromRGB(110, 110, 105), Enum.Material.Concrete, Enum.PartType.Cylinder).CFrame = c * CFrame.new(h.X - 6, 2, h.Y - 6) * CFrame.Angles(0, 0, math.rad(90))
+		-- Rusted dock crane & stacked wooden shrimp crates
+		part(m, "CraneMast", Vector3.new(2.4, 24, 2.4), c * CFrame.new(-h.X + 8, 12, h.Y - 10), Color3.fromRGB(198, 142, 36), Enum.Material.CorrodedMetal).CanCollide = true
+		part(m, "CraneBoom", Vector3.new(2.0, 2.0, 22), c * CFrame.new(-h.X + 12, 22, h.Y - 18) * CFrame.Angles(math.rad(16), math.rad(25), 0), Color3.fromRGB(198, 142, 36), Enum.Material.CorrodedMetal)
+		for i = 0, 2 do
+			part(m, "ShrimpCrate", Vector3.new(4.8, 3.6, 4.8), c * CFrame.new(h.X - 9, 1.8 + i * 3.6, 4 + (i % 2) * 2.5) * CFrame.Angles(0, math.rad(i * 15), 0), Color3.fromRGB(156, 114, 72), Enum.Material.WoodPlanks).CanCollide = true
+		end
+		lairSign(m, c * CFrame.new(-h.X + 11, 4.8, -h.Y + 4), 12, 3.6, Color3.fromRGB(42, 74, 96), Color3.fromRGB(246, 238, 212), "BAYSIDE ICE HOUSE · PIER 4")
+	end,
+	Windmill = function(m, c, h) -- Flooded mini-golf hill: turf green, shattered windmill foundation crater, timber bridge & hole-9 flag
+		part(m, "Green", Vector3.new(h.X * 1.45, 0.35, h.Y * 1.25), c * CFrame.new(0, 0.08, 0), Color3.fromRGB(64, 158, 72), Enum.Material.Grass)
+		part(m, "Crater", Vector3.new(0.6, 24, 24), c * CFrame.new(-h.X + 16, 0.15, h.Y - 16) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(84, 66, 48), Enum.Material.Mud, Enum.PartType.Cylinder)
+		-- Broken red-and-white windmill blades lying smashed beside the crater
+		part(m, "SmashedBlade", Vector3.new(3.2, 0.5, 18), c * CFrame.new(-h.X + 18, 0.8, h.Y - 26) * CFrame.Angles(math.rad(6), math.rad(34), 0), Color3.fromRGB(204, 66, 56), Enum.Material.WoodPlanks).CanCollide = true
+		part(m, "FlagPole", Vector3.new(0.45, 12, 0.45), c * CFrame.new(h.X - 8, 6, -h.Y + 10), Color3.fromRGB(240, 236, 224), Enum.Material.Metal)
+		part(m, "Flag", Vector3.new(0.15, 2.4, 3.8), c * CFrame.new(h.X - 8, 10.5, -h.Y + 11.8), Color3.fromRGB(232, 54, 46), Enum.Material.Fabric)
+		lairSign(m, c * CFrame.new(h.X - 12, 4.8, -h.Y + 4), 12, 3.6, Color3.fromRGB(48, 104, 62), Color3.fromRGB(252, 238, 180), "SUNNY PUTT · HOLE 9")
+	end,
+	HoseTower = function(m, c, h) -- Brick firehouse apron: tall brick hose tower, detailed ladder truck, uncoiled hoses & scorch scars
+		local t = part(m, "HoseTower", Vector3.new(12, 38, 12), c * CFrame.new(0, 19, h.Y - 9), Color3.fromRGB(162, 66, 52), Enum.Material.Brick)
+		t.CanCollide = true
+		part(m, "TowerTrim", Vector3.new(13.4, 1.4, 13.4), c * CFrame.new(0, 38.2, h.Y - 9), Color3.fromRGB(232, 224, 208), Enum.Material.Concrete)
+		-- Detailed wrecked fire truck (body, cab, windshield, chrome bumper, extendable ladder, beacons)
+		local trCF = c * CFrame.new(-h.X + 11, 0, 0)
+		part(m, "TruckBody", Vector3.new(9.5, 7.6, 20), trCF * CFrame.new(0, 4.4, 3), Color3.fromRGB(196, 36, 32), Enum.Material.Metal).CanCollide = true
+		part(m, "TruckCab", Vector3.new(9.2, 7.0, 7.2), trCF * CFrame.new(0, 4.1, -10.5), Color3.fromRGB(214, 44, 38), Enum.Material.Metal).CanCollide = true
+		part(m, "TruckGlass", Vector3.new(8.2, 2.6, 0.4), trCF * CFrame.new(0, 5.4, -14.1), Color3.fromRGB(36, 54, 70), Enum.Material.Glass)
+		part(m, "TruckBeacon", Vector3.new(4.2, 0.9, 1.2), trCF * CFrame.new(0, 8.1, -10.5), Color3.fromRGB(255, 74, 58), Enum.Material.Neon)
+		part(m, "Ladder", Vector3.new(2.8, 0.8, 28), trCF * CFrame.new(0, 9.6, -2) * CFrame.Angles(math.rad(14), 0, 0), Color3.fromRGB(206, 210, 214), Enum.Material.DiamondPlate)
+		for i = 1, 4 do
+			part(m, "Hose", Vector3.new(1.0, 1.0, 16), c * CFrame.new(-6 + i * 3.5, 0.5, -4 + i * 2) * CFrame.Angles(0, i * 0.6, 0), Color3.fromRGB(224, 194, 118), Enum.Material.Fabric, Enum.PartType.Cylinder)
+		end
+		lairSign(m, c * CFrame.new(h.X - 11, 4.8, -h.Y + 4), 12, 3.6, Color3.fromRGB(156, 36, 32), Color3.fromRGB(252, 236, 188), "STATION 7 · FIRE APRON")
+	end,
+	CartCorral = function(m, c, h) -- Rooftop market parking deck: weathered lane stripes, steel cart corral, tarp aid pallets & skid marks
+		for i = -4, 4 do
+			part(m, "Line", Vector3.new(0.5, 0.08, 16), c * CFrame.new(i * 9, 0.06, -h.Y + 12), Color3.fromRGB(238, 234, 218), Enum.Material.Concrete)
+		end
+		-- Steel tubular cart corral shelter
+		local cc = c * CFrame.new(h.X - 13, 0, h.Y - 10)
+		part(m, "CorralBack", Vector3.new(16, 7.5, 0.6), cc * CFrame.new(0, 3.75, 4), Color3.fromRGB(186, 44, 40), Enum.Material.Metal).CanCollide = true
+		part(m, "CorralRoof", Vector3.new(17, 0.6, 9), cc * CFrame.new(0, 7.6, 0), Color3.fromRGB(148, 154, 160), Enum.Material.DiamondPlate)
+		part(m, "Pallets", Vector3.new(12, 5.2, 9.5), c * CFrame.new(-h.X + 10, 2.6, h.Y - 10), Color3.fromRGB(58, 102, 178), Enum.Material.Fabric).CanCollide = true
+		part(m, "PalletWood", Vector3.new(12.6, 0.7, 10.2), c * CFrame.new(-h.X + 10, 0.35, h.Y - 10), Color3.fromRGB(142, 104, 66), Enum.Material.WoodPlanks)
+		lairSign(m, c * CFrame.new(-h.X + 12, 4.8, -h.Y + 4), 12, 3.6, Color3.fromRGB(44, 66, 94), Color3.fromRGB(246, 238, 212), "ROOFTOP PARKING · DECK B")
+	end,
+	Gallery = function(m, c, h) -- Lighthouse keeper's yard: stone sea-wall, wrought-iron rails, pitched-roof timber keeper's hut & cistern
+		for i = 1, 10 do
+			local a = i / 10 * 2 * math.pi
+			part(m, "Rail", Vector3.new(0.7, 4.2, 0.7), c * CFrame.new(math.cos(a) * (h.X - 2.5), 2.1, math.sin(a) * (h.Y - 2.5)), Color3.fromRGB(236, 232, 220), Enum.Material.Metal)
+		end
+		-- Textured keeper's cottage with pitched coastal roof & lantern
+		local hutCF = c * CFrame.new(-h.X + 11, 0, h.Y - 10)
+		local hut = part(m, "Hut", Vector3.new(13, 10, 11), hutCF * CFrame.new(0, 5, 0), Color3.fromRGB(236, 228, 212), Enum.Material.WoodPlanks)
+		hut.CanCollide = true
+		hut.MaterialVariant = "BD_WhiteSiding"
+		part(m, "HutRoofL", Vector3.new(12, 4.5, 7.4), hutCF * CFrame.new(-3.7, 12.2, 0) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(132, 68, 56), Enum.Material.Slate, Enum.PartType.Wedge)
+		part(m, "HutRoofR", Vector3.new(12, 4.5, 7.4), hutCF * CFrame.new(3.7, 12.2, 0) * CFrame.Angles(0, math.rad(-90), 0), Color3.fromRGB(132, 68, 56), Enum.Material.Slate, Enum.PartType.Wedge)
+		local cis = part(m, "Cistern", Vector3.new(5.5, 7.5, 7.5), c * CFrame.new(h.X - 9, 2.75, h.Y - 9) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(118, 118, 112), Enum.Material.Concrete, Enum.PartType.Cylinder)
+		cis.CanCollide = true
+		lairSign(m, c * CFrame.new(h.X - 11, 4.8, -h.Y + 4), 12, 3.6, Color3.fromRGB(48, 62, 74), Color3.fromRGB(252, 238, 188), "LIGHTHOUSE GALLERY · KEEP OUT")
 	end,
 }
 
@@ -751,14 +819,33 @@ local function build(raft: Model, id: string, c: any): Boss?
 	if not centre or not top or not folder then
 		return nil
 	end
-	local half: Vector2 = c.LairHalf * 1.32 -- scaled-up lair arena matching the larger world & boss
+	local half: Vector2 = c.LairHalf * 1.45 -- massive scaled-up lair arena matching the larger world & bosses
 	local raftFolder = (folder :: Folder):FindFirstChild(raft.Name) or Instance.new("Folder")
 	raftFolder.Name = raft.Name
 	raftFolder.Parent = folder
 	local lair = Instance.new("Model")
 	lair.Name = id
-	local deck = part(lair, "Deck", Vector3.new(half.X * 2, 4, half.Y * 2), centre * CFrame.new(0, -2, 0), c.DeckColor, c.DeckMaterial)
+	local deck = part(lair, "Deck", Vector3.new(half.X * 2, 4.5, half.Y * 2), centre * CFrame.new(0, -2.25, 0), c.DeckColor, c.DeckMaterial)
 	deck.CanCollide = true
+	-- Weathered coastal perimeter coping, waterline algae band, corner lantern posts & wide water-entry ramps
+	part(lair, "LairAlgae", Vector3.new(half.X * 2 + 1.2, 2.6, half.Y * 2 + 1.2), centre * CFrame.new(0, -3.2, 0), Color3.fromRGB(58, 76, 52), Enum.Material.Grass)
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			part(lair, "CornerPost", Vector3.new(1.5, 9, 1.5), centre * CFrame.new(sx * (half.X - 1.2), 4.5, sz * (half.Y - 1.2)), Color3.fromRGB(82, 56, 36), Enum.Material.Wood).CanCollide = true
+			local glow = part(lair, "CornerLamp", Vector3.new(1.2, 1.5, 1.2), centre * CFrame.new(sx * (half.X - 1.2), 9.6, sz * (half.Y - 1.2)), Color3.fromRGB(255, 214, 136), Enum.Material.Neon)
+			if sz < 0 then
+				local pl = Instance.new("PointLight")
+				pl.Color = Color3.fromRGB(255, 214, 136)
+				pl.Range = 42
+				pl.Brightness = 1.6
+				pl.Shadows = false
+				pl.Parent = glow
+			end
+		end
+		-- Twin entry ramps on the raft-facing (-Z) edge
+		local ramp = part(lair, "EntryRamp", Vector3.new(10, 4.2, 10), centre * CFrame.new(sx * (half.X * 0.45), -2.0, -half.Y - 5.0), Color3.fromRGB(132, 96, 62), Enum.Material.WoodPlanks, Enum.PartType.Wedge)
+		ramp.CanCollide = true
+	end
 	local fn = PROPS[c.Props]
 	if fn then
 		fn(lair, centre, half)

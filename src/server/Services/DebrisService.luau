@@ -528,23 +528,24 @@ local function onNet(player: Player, target: any)
 	task.delay(Config.NET_FLY_SECONDS, netLanded.Fire, netLanded, player, centre)
 end
 
--- The throw net as you hold it (A-AI 2026-12-10, brother A "fix throw": the hands were empty): a folded net hanging
--- from the fist, the same rope colour and diamond pattern as the net that flies, with a cork float at the bottom.
+-- The throw net as you hold it: always uses the real 3D Blender PBR Net mesh (Config.HELD_PBR.Net, scaled 1.35x
+-- so it reads full-sized in hand), only caching once the real mesh loads so a temporary fallback never sticks.
 local netLook: BasePart? = nil
 local function heldNet(): BasePart
 	if netLook then
 		return netLook
 	end
-	local pbr = HeldPbr.Mesh("Net") -- the baked PBR bundle (top of the mesh = the fist); else the parts bundle below
+	local pbr = HeldPbr.Mesh("Net")
 	if pbr then
 		local n = pbr:Clone()
 		n.Name = "NetBundle"
+		n.Size = pbr.Size * 1.35
 		netLook = n
 		return n
 	end
 	local p = Instance.new("Part")
 	p.Name = "NetBundle"
-	p.Size = Vector3.new(0.35, 2, 1.3)
+	p.Size = Vector3.new(0.45, 2.4, 1.55)
 	p.Color = Color3.fromRGB(225, 205, 160)
 	p.Material = Enum.Material.Fabric
 	for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
@@ -558,7 +559,7 @@ local function heldNet(): BasePart
 	local float = Instance.new("Part")
 	float.Name = "Float"
 	float.Shape = Enum.PartType.Cylinder
-	float.Size = Vector3.new(0.5, 0.45, 0.45)
+	float.Size = Vector3.new(0.55, 0.5, 0.5)
 	float.Color = Color3.fromRGB(235, 95, 60)
 	float.Material = Enum.Material.SmoothPlastic
 	float.CFrame = p.CFrame * CFrame.new(0, -p.Size.Y / 2, 0)
@@ -567,7 +568,6 @@ local function heldNet(): BasePart
 	w.C0 = CFrame.new(0, -p.Size.Y / 2, 0)
 	w.Parent = float
 	float.Parent = p
-	netLook = p
 	return p
 end
 

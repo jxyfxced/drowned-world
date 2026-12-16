@@ -125,4 +125,50 @@ function HeldPbr.DressKit()
 	end
 end
 
+-- Preload all 14 real Blender PBR held models (Net, Axe, Crowbar, FishingRod, etc.) and 3 PBR boats
+-- into ReplicatedStorage.HeldPbr / ReplicatedStorage.BoatPbr so both server tools and client 3D previews
+-- (hotbar, inventory, crafting, wake-up net) immediately clone the real Blender MeshParts instead of blocks.
+function HeldPbr.PreloadAll()
+	local rs = game:GetService("ReplicatedStorage")
+	local heldOut = rs:FindFirstChild("HeldPbr") or Instance.new("Folder")
+	heldOut.Name = "HeldPbr"
+	heldOut.Parent = rs
+	local boatOut = rs:FindFirstChild("BoatPbr") or Instance.new("Folder")
+	boatOut.Name = "BoatPbr"
+	boatOut.Parent = rs
+	for round = 1, 4 do
+		local missing = false
+		for name in DEFS do
+			if not heldOut:FindFirstChild(name) then
+				local mp = HeldPbr.Mesh(name)
+				if mp and not heldOut:FindFirstChild(name) then
+					local c = mp:Clone()
+					c.Name = name
+					c.Anchored = true
+					c.Parent = heldOut
+				elseif not mp then
+					missing = true
+				end
+			end
+		end
+		for kind in BOAT_DEFS do
+			if not boatOut:FindFirstChild(kind) then
+				local mp = HeldPbr.Boat(kind)
+				if mp and not boatOut:FindFirstChild(kind) then
+					local c = mp:Clone()
+					c.Name = kind
+					c.Anchored = true
+					c.Parent = boatOut
+				elseif not mp then
+					missing = true
+				end
+			end
+		end
+		if not missing or round == 4 then
+			break
+		end
+		task.wait(15)
+	end
+end
+
 return HeldPbr

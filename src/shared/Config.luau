@@ -1687,7 +1687,7 @@ local Config = {
 	-- tip in studs; ModelLength = the Blender length (glowjaw.py, GlowjawReal.json); BulbFromRoot = the lure's bulb from
 	-- the Root bone (Roblox axes, Blender units); BulbSize = the glowing ball over it (Blender units); LightK = the lure
 	-- light's brightness on the new skin (lower = less wash-out on the head). Model = nil: the old look.
-	NIGHT_HUNTER_LOOK = { Model = "Glowjaw" :: string?, Length = 20, ModelLength = 21.22, BulbFromRoot = Vector3.new(0, 2.45, -6.65),
+	NIGHT_HUNTER_LOOK = { Model = "Glowjaw" :: string?, Length = 26, ModelLength = 21.22, BulbFromRoot = Vector3.new(0, 2.45, -6.65),
 		BulbSize = 0.95, LightK = 1.3, RangeK = 1.25, Lift = 0.6 }, -- LightK/RangeK 1 -> 1.3/1.25 2026-12-14: pops against the darker night -- Lift: studs the skin rides above the server part (its back out of the water)
 	-- BoneRig (src/client/BoneRig.luau, 2026-12-11): poses the real bones of Blender-rigged skinned creatures
 	-- (art/blender/*.json) on each client. Looks only; the server still moves the creature and decides everything.
@@ -2139,7 +2139,7 @@ local Config = {
 		AnimalMaxAnimated = 12, -- at most this many dogs + gators animate at once (the nearest)
 		SitAfter = 1.2, -- a tame dog sits this many seconds after it stops
 		LookRange = 22, -- a calm dog turns its head to you within this many studs
-		DogLength = 2.9, -- the dog's length in studs at Kind Scale 1 (DOGS.MeshSize.Z, the old one-piece look)
+		DogLength = 3.6, -- scaled up from 2.9 so companion/stray dogs read full-sized beside players
 		GatorTag = "HunterGator", -- CollectionService tag GatorLook.Build puts on every gator
 		GatorStretch = Vector3.new(0.7, 0.35, 1), -- the jointed gator is a chunky walker: long and low like a log
 		GatorRaise = 0, -- studs: move the jointed gator up (+) or down (-) from the hit box middle
@@ -2925,14 +2925,14 @@ local Config = {
 		Meshes = {
 			-- Blender kit (2026-12-12, Bld_*.fbx + Bld_Kit.png, assets.md): AC, Tank, Dish, Boarded, Laundry. Window, Tire and
 			-- Driftwood keep the Studio AI meshes (the Blender ones are shaped / turned differently from how the kit places them).
-			AC = { Mesh = "rbxassetid://89818971494129", Texture = "rbxassetid://137487116627785", Native = Vector3.new(3.8, 3.29, 4.616), Size = Vector3.new(3, 2.6, 3.6) },
-			Tank = { Mesh = "rbxassetid://139030633662881", Texture = "rbxassetid://137487116627785", Native = Vector3.new(4.2, 9.45, 4.5), Size = Vector3.new(3.4, 7.6, 3.6) }, -- a tank on legs
-			Dish = { Mesh = "rbxassetid://129011925065377", Texture = "rbxassetid://137487116627785", Native = Vector3.new(3.4, 3.907, 2.612), Size = Vector3.new(2.6, 3, 2) },
-			Window = { Mesh = "rbxassetid://92862473066237", Texture = "rbxassetid://86291505322058", Native = Vector3.new(1.146, 1.49, 0.6), Size = Vector3.new(3, 4, 0.35) },
-			Boarded = { Mesh = "rbxassetid://122025166678198", Texture = "rbxassetid://137487116627785", Native = Vector3.new(5.82, 6.175, 1), Size = Vector3.new(3.2, 3.6, 0.45) },
-			Laundry = { Mesh = "rbxassetid://78185615585018", Texture = "rbxassetid://137487116627785", Native = Vector3.new(10.35, 6.4, 2), Size = Vector3.new(5, 3.2, 0.9) },
-			Tire = { Mesh = "rbxassetid://108120585507151", Texture = "rbxassetid://134085757070164", Native = Vector3.new(2.967, 3, 1.09), Size = Vector3.new(2.4, 2.4, 0.9) },
-			Driftwood = { Mesh = "rbxassetid://117823316248609", Texture = "rbxassetid://96446593027693", Native = Vector3.new(1.632, 1.5, 1.093), Size = Vector3.new(1.4, 4.5, 1.2) }, -- an upright stump mesh: laid on its side
+			AC = { Mesh = "rbxassetid://89818971494129", Texture = "rbxassetid://137487116627785", Native = Vector3.new(3.8, 3.29, 4.616), Size = Vector3.new(4.2, 3.6, 5.0) },
+			Tank = { Mesh = "rbxassetid://139030633662881", Texture = "rbxassetid://137487116627785", Native = Vector3.new(4.2, 9.45, 4.5), Size = Vector3.new(4.8, 10.6, 5.0) }, -- a tank on legs
+			Dish = { Mesh = "rbxassetid://129011925065377", Texture = "rbxassetid://137487116627785", Native = Vector3.new(3.4, 3.907, 2.612), Size = Vector3.new(3.6, 4.2, 2.8) },
+			Window = { Mesh = "rbxassetid://92862473066237", Texture = "rbxassetid://86291505322058", Native = Vector3.new(1.146, 1.49, 0.6), Size = Vector3.new(4.0, 5.2, 0.45) },
+			Boarded = { Mesh = "rbxassetid://122025166678198", Texture = "rbxassetid://137487116627785", Native = Vector3.new(5.82, 6.175, 1), Size = Vector3.new(4.2, 4.8, 0.55) },
+			Laundry = { Mesh = "rbxassetid://78185615585018", Texture = "rbxassetid://137487116627785", Native = Vector3.new(10.35, 6.4, 2), Size = Vector3.new(6.8, 4.4, 1.1) },
+			Tire = { Mesh = "rbxassetid://108120585507151", Texture = "rbxassetid://134085757070164", Native = Vector3.new(2.967, 3, 1.09), Size = Vector3.new(3.2, 3.2, 1.2) },
+			Driftwood = { Mesh = "rbxassetid://117823316248609", Texture = "rbxassetid://96446593027693", Native = Vector3.new(1.632, 1.5, 1.093), Size = Vector3.new(1.9, 6.0, 1.6) }, -- an upright stump mesh: laid on its side
 		} :: { [string]: { Mesh: string, Texture: string, Native: Vector3, Size: Vector3 } },
 		-- Real PBR looks of the Blender kit meshes (toy-look step 5, surfpbr.py BldKit, pbr-misc/v3): the same meshes
 		-- re-UV'd, one shared map set (Shared.Looks.BldKit). The server loads them into ReplicatedStorage.DressPbr;
@@ -5213,7 +5213,7 @@ local Config = {
 			Bearing = 252,
 			Distance = 760, -- x MAP_SPREAD from the crew's town
 			Difficulty = 3,
-			LookLength = 26, -- studs nose to tail tip (the look is scaled to this)
+			LookLength = 34, -- scaled up from 26 so Big Mardi feels towering in his lair
 			BodySize = Vector3.new(9, 8, 16), -- the invisible hit body (blocks you, takes bonks)
 			WeakOffset = Vector3.new(0, 4.5, -11), -- the real lizard head, from the body middle (-Z front)
 			WeakSize = Vector3.new(3, 2.4, 3.2),
@@ -5267,7 +5267,7 @@ local Config = {
 			AirstripDistance = 1200, -- must match OUTER_RING Places Airstrip (raw studs, like OuterRingService)
 			PadOffset = Vector3.new(78, 0, 0), -- from the Airstrip's base (-Z = toward town)
 			Difficulty = 3,
-			LookLength = 22,
+			LookLength = 30, -- scaled up from 22 so Scorchbill feels imposing over the airstrip
 			BodySize = Vector3.new(8, 9, 10),
 			WeakOffset = Vector3.new(0, 1.5, -4.5), -- the soft pale chest
 			WeakSize = Vector3.new(3.6, 3.2, 2),

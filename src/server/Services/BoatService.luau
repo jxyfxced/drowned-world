@@ -1590,6 +1590,7 @@ end
 
 function BoatService.Start()
 	RunService.Heartbeat:Connect(step)
+	task.spawn(HeldPbr.PreloadAll) -- preload all 14 real Blender PBR tools/weapons (Net, Axe, Rod...) + 3 PBR boats for server & client previews
 	task.spawn(HeldPbr.DressKit) -- the town kit's real looks (BuildingDressKit.client clones them)
 	task.spawn(function()
 		-- Load the real boat looks BEFORE the first sync builds any boat (boss 2026-12-14: "the boats are still the toy

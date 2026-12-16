@@ -354,9 +354,18 @@ local function placeArms(arms: { Arm }, cam: CFrame, raise: number, roll: number
 	end
 end
 
--- The throw net lying on the deck beside you, the same folded bundle you hold later (DebrisService heldNet: rope
--- colour, diamond net pattern, orange cork float). Only this player's copy: the real one comes from the server.
+-- The throw net lying on the deck beside you: uses the real 3D Blender PBR Net mesh when loaded.
 local function makeNet(parent: Instance): BasePart
+	local heldPbr = ReplicatedStorage:FindFirstChild("HeldPbr")
+	local realNet = heldPbr and heldPbr:FindFirstChild("Net")
+	if realNet and realNet:IsA("BasePart") then
+		local n = realNet:Clone()
+		n.Name = "WakeNet"
+		n.Size = realNet.Size * 1.35
+		n.Anchored, n.CanCollide, n.CanQuery, n.CanTouch, n.CastShadow = true, false, false, false, false
+		n.Parent = parent
+		return n
+	end
 	local p = Instance.new("Part")
 	p.Name = "WakeNet"
 	p.Size = Vector3.new(0.35, 2, 1.3)

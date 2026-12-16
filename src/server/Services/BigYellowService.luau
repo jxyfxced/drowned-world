@@ -980,11 +980,28 @@ local function buildLot(lair: Model, lot: CFrame, half: Vector2, top: number): M
 		pd.Transparency = 0.45
 		pd.Reflectance = 0.2
 	end
-	-- the dispatch booth with the whiteboard (front left corner)
-	local booth = at(-hx + 6, 0, -hz + 8)
-	newPart(m, "Booth", Vector3.new(8, 9, 7), booth * CFrame.new(0, 4.5, 0), Color3.fromRGB(240, 236, 226), Enum.Material.Plaster, true)
-	newPart(m, "BoothRoof", Vector3.new(9.4, 0.6, 8.4), booth * CFrame.new(0, 9.3, 0), Color3.fromRGB(60, 120, 200), Enum.Material.Metal, true)
-	local sign = newPart(m, "BoothSign", Vector3.new(6, 1.2, 0.2), booth * CFrame.new(0, 8.2, 3.6), Color3.fromRGB(250, 200, 30), Enum.Material.SmoothPlastic)
+	-- the dispatch booth with the whiteboard (front left corner), upgraded with coastal stucco, timber trim & iron bolts
+	local booth = at(-hx + 8, 0, -hz + 9)
+	local boothBody = newPart(m, "Booth", Vector3.new(10, 10, 8.5), booth * CFrame.new(0, 5, 0), Color3.fromRGB(240, 236, 226), Enum.Material.Plaster, true)
+	boothBody.MaterialVariant = "BD_WhiteStucco"
+	newPart(m, "BoothRoof", Vector3.new(11.8, 0.8, 10.2), booth * CFrame.new(0, 10.4, 0), Color3.fromRGB(54, 108, 178), Enum.Material.Metal, true)
+	newPart(m, "BoothTrim", Vector3.new(12.2, 0.6, 10.6), booth * CFrame.new(0, 9.8, 0), Color3.fromRGB(82, 56, 36), Enum.Material.Wood)
+	-- Wide timber entry ramps from the sea + wrecked bus-stop awning + warning barricade
+	for _, rx in { -hx * 0.45, hx * 0.45 } do
+		local ramp = Instance.new("WedgePart")
+		ramp.Name = "EntryRamp"
+		ramp.Size = Vector3.new(10, 3.8, 9)
+		ramp.CFrame = at(rx, -1.8, -hz - 4.5)
+		ramp.Color = Color3.fromRGB(134, 98, 64)
+		ramp.Material = Enum.Material.WoodPlanks
+		ramp.Anchored, ramp.CanCollide = true, true
+		ramp.Parent = m
+	end
+	local stopSign = newPart(m, "YardWarnFrame", Vector3.new(12.5, 3.4, 0.5), at(0, 3.2, -hz + 1.5), Color3.fromRGB(82, 56, 36), Enum.Material.Wood)
+	local stopBoard = newPart(m, "YardWarn", Vector3.new(11.6, 2.6, 0.6), at(0, 3.2, -hz + 1.5), Color3.fromRGB(238, 188, 38), Enum.Material.WoodPlanks)
+	label(stopBoard, Enum.NormalId.Front, "BUS YARD B · DANGER", Color3.fromRGB(28, 22, 18), Enum.Font.GothamBlack, Vector2.new(520, 120))
+	local _ = stopSign
+	local sign = newPart(m, "BoothSign", Vector3.new(6.8, 1.4, 0.25), booth * CFrame.new(0, 8.8, 4.4), Color3.fromRGB(250, 200, 30), Enum.Material.WoodPlanks)
 	label(sign, Enum.NormalId.Back, "BUS LOT B", Color3.fromRGB(30, 30, 30), Enum.Font.GothamBlack, Vector2.new(500, 100))
 	local wb = newPart(m, "Whiteboard", Vector3.new(0.2, 3.4, 5), booth * CFrame.new(4.1, 4.4, 0), Color3.fromRGB(250, 250, 250), Enum.Material.SmoothPlastic)
 	label(wb, Enum.NormalId.Right, C.Whiteboard, Color3.fromRGB(30, 50, 160), Enum.Font.PermanentMarker, Vector2.new(500, 340))

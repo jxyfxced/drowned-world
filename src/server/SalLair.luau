@@ -88,32 +88,39 @@ local function crate(b: B, at: CFrame, s: number, aid: boolean?)
 	end
 end
 
--- The top floor of his block, scaled up for the larger world & boss, standing out of the water (mud/algae line + wreckage).
+-- The top floor of his block, scaled up to a massive weathered coastal apartment rooftop (mud/algae line + timber/iron trim).
 local function block(b: B, deckY: number)
-	local w, d, z0 = 60, 38, 8
-	local bottom = -deckY - 16
+	local w, d, z0 = 74, 46, 10
+	local bottom = -deckY - 18
 	local h = -bottom
 	local mid = bottom + h / 2
-	part(b, "RoofSlab", Vector3.new(w, 1, d), CFrame.new(0, -0.5, z0), ROOF, Enum.Material.Concrete, true)
+	part(b, "RoofSlab", Vector3.new(w, 1.2, d), CFrame.new(0, -0.6, z0), ROOF, Enum.Material.Concrete, true)
 	local walls = {
-		{ Vector3.new(w, h, 1), CFrame.new(0, mid - 1, z0 - d / 2 + 0.5) },
-		{ Vector3.new(w, h, 1), CFrame.new(0, mid - 1, z0 + d / 2 - 0.5) },
-		{ Vector3.new(1, h, d - 2), CFrame.new(-w / 2 + 0.5, mid - 1, z0) },
-		{ Vector3.new(1, h, d - 2), CFrame.new(w / 2 - 0.5, mid - 1, z0) },
+		{ Vector3.new(w, h, 1.2), CFrame.new(0, mid - 1, z0 - d / 2 + 0.6) },
+		{ Vector3.new(w, h, 1.2), CFrame.new(0, mid - 1, z0 + d / 2 - 0.6) },
+		{ Vector3.new(1.2, h, d - 2), CFrame.new(-w / 2 + 0.6, mid - 1, z0) },
+		{ Vector3.new(1.2, h, d - 2), CFrame.new(w / 2 - 0.6, mid - 1, z0) },
 	}
 	for _, wl in walls do
 		local p = part(b, "Wall", wl[1], wl[2], STUCCO, Enum.Material.Plaster, true)
 		p.MaterialVariant = "BD_WhiteStucco"
 	end
+	-- Heavy corner pilasters & iron brackets matching Sunny Bay Harbor craftsmanship
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			part(b, "CornerPilaster", Vector3.new(1.8, h + 1.6, 1.8), CFrame.new(sx * (w / 2), mid - 0.2, z0 + sz * (d / 2)), TRIM, Enum.Material.Concrete, false)
+			part(b, "CornerIron", Vector3.new(2.0, 1.8, 2.0), CFrame.new(sx * (w / 2), 0.6, z0 + sz * (d / 2)), Color3.fromRGB(48, 52, 58), Enum.Material.Metal, false)
+		end
+	end
 	-- Long-flooded algae & mud stain band + barnacle waterline
 	local sea = -deckY
-	part(b, "MudLine", Vector3.new(w + 0.4, 3.2, d + 0.4), CFrame.new(0, sea + 0.7, z0), Color3.fromRGB(72, 86, 58), Enum.Material.Grass)
-	part(b, "Cornice", Vector3.new(w + 0.8, 0.7, d + 0.8), CFrame.new(0, -1.3, z0), TRIM, Enum.Material.Concrete)
+	part(b, "MudLine", Vector3.new(w + 0.6, 3.6, d + 0.6), CFrame.new(0, sea + 0.7, z0), Color3.fromRGB(64, 80, 52), Enum.Material.Grass)
+	part(b, "Cornice", Vector3.new(w + 1.0, 0.9, d + 1.0), CFrame.new(0, -1.4, z0), TRIM, Enum.Material.Concrete)
 	-- parapet on the back and the sides (the front is open onto his deck)
-	part(b, "Parapet", Vector3.new(w, 1.6, 0.8), CFrame.new(0, 0.8, z0 + d / 2 - 0.4), TRIM, Enum.Material.Concrete, true)
+	part(b, "Parapet", Vector3.new(w, 2.0, 1.0), CFrame.new(0, 1.0, z0 + d / 2 - 0.5), TRIM, Enum.Material.Concrete, true)
 	for _, sx in { -1, 1 } do
-		part(b, "Parapet", Vector3.new(0.8, 1.6, d), CFrame.new(sx * (w / 2 - 0.4), 0.8, z0), TRIM, Enum.Material.Concrete, true)
-		part(b, "Parapet", Vector3.new(3, 1.6, 0.8), CFrame.new(sx * (w / 2 - 1.5), 0.8, z0 - d / 2 + 0.4), TRIM, Enum.Material.Concrete, true)
+		part(b, "Parapet", Vector3.new(1.0, 2.0, d), CFrame.new(sx * (w / 2 - 0.5), 1.0, z0), TRIM, Enum.Material.Concrete, true)
+		part(b, "Parapet", Vector3.new(4, 2.0, 1.0), CFrame.new(sx * (w / 2 - 2.0), 1.0, z0 - d / 2 + 0.5), TRIM, Enum.Material.Concrete, true)
 	end
 	-- top-floor windows above the water: dark glass, some boarded up by Sal
 	local wy = (sea + 0) / 2 - 0.6
@@ -140,58 +147,73 @@ local function block(b: B, deckY: number)
 	cyl(b, "Vent", 0.8, 2.4, CFrame.new(19, 1.2, 18), STEEL, Enum.Material.Metal)
 end
 
--- The scaled-up survivor deck nailed onto the front: wider combat arena, twin ramps, warning signs & environmental wreckage.
+-- Massive fortified survivor pier deck nailed onto the front: wide combat arena, twin 10-stud ramps,
+-- Harbor-crafted barricade sign, corrugated cover plates, wrench-slam scars & multi-part wrecked utility van.
 local function deck(b: B, deckY: number)
-	local w, d, zc = 52, 28, -25
-	part(b, "Deck", Vector3.new(w, 0.6, d), CFrame.new(0, -0.3, zc), PLANK, Enum.Material.WoodPlanks, true)
-	for i = -3, 3 do -- boards in varied shades
-		part(b, "DeckBoard", Vector3.new(w - 0.4, 0.62, 1.2), CFrame.new(0, -0.3, zc + i * 3.8 + 1), if i % 2 == 0 then PLANK_DARK else Color3.fromRGB(166, 132, 96), Enum.Material.WoodPlanks)
+	local w, d, zc = 64, 34, -29
+	part(b, "Deck", Vector3.new(w, 0.8, d), CFrame.new(0, -0.4, zc), PLANK, Enum.Material.WoodPlanks, true)
+	for i = -4, 4 do -- varied weathered boards
+		part(b, "DeckBoard", Vector3.new(w - 0.4, 0.82, 1.3), CFrame.new(0, -0.4, zc + i * 3.6 + 0.8), if i % 2 == 0 then PLANK_DARK else Color3.fromRGB(166, 132, 96), Enum.Material.WoodPlanks)
 	end
-	for _, x in { -20, 0, 20 } do
-		part(b, "Joist", Vector3.new(1.1, 1.3, d), CFrame.new(x, -1.2, zc), PLANK_DARK, Enum.Material.Wood)
+	for _, x in { -26, 0, 26 } do
+		part(b, "Joist", Vector3.new(1.3, 1.5, d), CFrame.new(x, -1.35, zc), PLANK_DARK, Enum.Material.Wood)
 	end
-	for _, x in { -24, 0, 24 } do
-		for _, z in { zc - d / 2 + 1, zc + 1 } do
-			cyl(b, "Piling", 1.5, deckY + 12, CFrame.new(x, -(deckY + 12) / 2, z), PLANK_DARK, Enum.Material.Wood)
+	for _, x in { -30, -10, 10, 30 } do
+		for _, z in { zc - d / 2 + 1.2, zc + 1.2 } do
+			cyl(b, "Piling", 1.7, deckY + 14, CFrame.new(x, -(deckY + 14) / 2, z), PLANK_DARK, Enum.Material.Wood)
 		end
 	end
-	for _, x in { -12, 12 } do -- blue drums floating under it
+	for _, x in { -14, 14 } do -- blue drums floating under it
 		local dr = Instance.new("Part")
 		dr.Shape = Enum.PartType.Cylinder
-		put(b, dr, "Drum", Vector3.new(6, 3, 3), CFrame.new(x, -deckY + 0.3, zc - 4) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(40, 90, 170), Enum.Material.Plastic)
+		put(b, dr, "Drum", Vector3.new(6.5, 3.2, 3.2), CFrame.new(x, -deckY + 0.3, zc - 4) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(40, 90, 170), Enum.Material.Plastic)
 	end
 	-- pallet rails on the sides and the front between the ramps
 	local function rail(from: Vector3, to: Vector3)
 		local len = (to - from).Magnitude
 		local cf = CFrame.lookAt((from + to) / 2, to)
-		for _, y in { 1.2, 2.4 } do
-			part(b, "Rail", Vector3.new(0.3, 0.45, len), cf * CFrame.new(0, y, 0), PLANK, Enum.Material.WoodPlanks, true)
+		for _, y in { 1.3, 2.6 } do
+			part(b, "Rail", Vector3.new(0.35, 0.5, len), cf * CFrame.new(0, y, 0), PLANK, Enum.Material.WoodPlanks, true)
 		end
-		for i = 0, math.floor(len / 4) do
-			part(b, "RailPost", Vector3.new(0.45, 3, 0.45), cf * CFrame.new(0, 1.5, -len / 2 + i * len / math.max(1, math.floor(len / 4))), PLANK_DARK, Enum.Material.Wood, true)
+		for i = 0, math.floor(len / 4.5) do
+			part(b, "RailPost", Vector3.new(0.55, 3.4, 0.55), cf * CFrame.new(0, 1.7, -len / 2 + i * len / math.max(1, math.floor(len / 4.5))), PLANK_DARK, Enum.Material.Wood, true)
 		end
 	end
-	rail(Vector3.new(-w / 2 + 0.3, 0, zc + d / 2), Vector3.new(-w / 2 + 0.3, 0, zc - d / 2 + 0.3))
-	rail(Vector3.new(w / 2 - 0.3, 0, zc + d / 2), Vector3.new(w / 2 - 0.3, 0, zc - d / 2 + 0.3))
-	rail(Vector3.new(-12, 0, zc - d / 2 + 0.3), Vector3.new(12, 0, zc - d / 2 + 0.3))
-	-- ramps down to the water (wider 8-stud ramps for crew combat)
-	local rise = deckY + 2.5
+	rail(Vector3.new(-w / 2 + 0.4, 0, zc + d / 2), Vector3.new(-w / 2 + 0.4, 0, zc - d / 2 + 0.4))
+	rail(Vector3.new(w / 2 - 0.4, 0, zc + d / 2), Vector3.new(w / 2 - 0.4, 0, zc - d / 2 + 0.4))
+	rail(Vector3.new(-15, 0, zc - d / 2 + 0.4), Vector3.new(15, 0, zc - d / 2 + 0.4))
+	-- Corrugated rusted barricade shields nailed along the side railings
+	for _, sx in { -1, 1 } do
+		part(b, "ScrapShield", Vector3.new(0.4, 3.6, 10), CFrame.new(sx * (w / 2 - 0.8), 1.8, zc - 4), RUST, Enum.Material.CorrodedMetal, true)
+	end
+	-- Twin wide 10-stud ramps down to the water for crew combat
+	local rise = deckY + 2.6
 	local run = rise * 2.2
-	for _, x in { -18, 18 } do
-		wedge(b, "Ramp", Vector3.new(8, rise, run), CFrame.new(x, -rise / 2, zc - d / 2 - run / 2), PLANK, Enum.Material.WoodPlanks)
+	for _, x in { -22, 22 } do
+		wedge(b, "Ramp", Vector3.new(10, rise, run), CFrame.new(x, -rise / 2, zc - d / 2 - run / 2), PLANK, Enum.Material.WoodPlanks)
 		local slope = math.atan2(rise, run)
 		for i = 1, math.floor(run / 2.5) - 1 do
 			local zz = zc - d / 2 - run + i * 2.5
 			local yy = -rise + (zz - (zc - d / 2 - run)) * rise / run
-			part(b, "Cleat", Vector3.new(8, 0.3, 0.4), CFrame.new(x, yy + 0.15, zz) * CFrame.Angles(-slope, 0, 0), PLANK_DARK, Enum.Material.Wood)
+			part(b, "Cleat", Vector3.new(10, 0.35, 0.45), CFrame.new(x, yy + 0.16, zz) * CFrame.Angles(-slope, 0, 0), PLANK_DARK, Enum.Material.Wood)
 		end
 	end
-	-- Environmental storytelling: gouge/wrench slam marks across the deck, warning barricade sign & half-sunk wreckage
-	for i = 1, 5 do
-		part(b, "WrenchGouge", Vector3.new(0.45, 0.08, 4.6), CFrame.new(-8 + i * 3.5, 0.05, -16 + (i % 2) * 5) * CFrame.Angles(0, math.rad(i * 23 - 40), 0), Color3.fromRGB(48, 36, 26), Enum.Material.Wood)
+	-- Environmental storytelling: deep wrench-slam gouge scars & glowing Hollow leak puddles
+	for i = 1, 7 do
+		part(b, "WrenchGouge", Vector3.new(0.55, 0.1, 5.4), CFrame.new(-12 + i * 3.8, 0.06, -18 + (i % 2) * 6) * CFrame.Angles(0, math.rad(i * 23 - 40), 0), Color3.fromRGB(42, 32, 24), Enum.Material.Wood)
 	end
-	-- Barricade warning sign at front railing
-	local warnSign = part(b, "WarnSign", Vector3.new(9.5, 2.8, 0.35), CFrame.new(0, 3.6, zc - d / 2 + 0.1) * CFrame.Angles(0, 0, math.rad(-3)), Color3.fromRGB(232, 184, 38), Enum.Material.CorrodedMetal, false)
+	local puddle = cyl(b, "HollowLeak", 6.5, 0.12, CFrame.new(-9, 0.06, -14), HOLLOW, Enum.Material.Neon)
+	puddle.Transparency = 0.4
+	-- Sunny Bay Harbor-crafted weathered-wood & iron-bolted warning barricade sign at front railing
+	local signCF = CFrame.new(0, 4.2, zc - d / 2 + 0.2) * CFrame.Angles(0, 0, math.rad(-2))
+	part(b, "WarnFrame", Vector3.new(13.6, 3.8, 0.55), signCF, PLANK_DARK, Enum.Material.Wood, false)
+	local warnSign = part(b, "WarnSign", Vector3.new(12.6, 3.0, 0.65), signCF, Color3.fromRGB(232, 184, 38), Enum.Material.WoodPlanks, false)
+	for _, sx in { -6.1, 6.1 } do
+		part(b, "WarnBolt", Vector3.new(0.7, 0.7, 0.75), signCF * CFrame.new(sx, 1.4, 0), Color3.fromRGB(48, 52, 58), Enum.Material.Metal, false)
+		part(b, "WarnBolt", Vector3.new(0.7, 0.7, 0.75), signCF * CFrame.new(sx, -1.4, 0), Color3.fromRGB(48, 52, 58), Enum.Material.Metal, false)
+		local lamp = part(b, "WarnLantern", Vector3.new(0.85, 1.2, 0.85), signCF * CFrame.new(sx, 2.3, -0.4), WARM, Enum.Material.Neon, false)
+		light(lamp, 18, 1.2, WARM)
+	end
 	local wg = Instance.new("SurfaceGui")
 	wg.Face = Enum.NormalId.Front
 	wg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -205,10 +227,21 @@ local function deck(b: B, deckY: number)
 	wt.TextColor3 = Color3.fromRGB(28, 22, 18)
 	wt.Text = "KEEP OUT · SAL'S ROOF"
 	wt.Parent = wg
-	-- Half-sunk rusted utility van wedged into the east side of the flooded apartment wall
-	part(b, "SunkenVan", Vector3.new(8, 6.2, 15), CFrame.new(35, -deckY - 1.5, 4) * CFrame.Angles(math.rad(14), math.rad(28), math.rad(-18)), RUST, Enum.Material.CorrodedMetal, true)
-	-- Sunken concrete rubble & crate resting on the seafloor beneath the front ramps
-	part(b, "SunkenRubble", Vector3.new(9, 3.5, 8), CFrame.new(0, -deckY - 15, zc - d / 2 - 12) * CFrame.Angles(0, math.rad(22), math.rad(8)), Color3.fromRGB(118, 120, 110), Enum.Material.Concrete, true)
+	-- Detailed multi-part half-sunk rusted delivery van wedged into the east apartment wall
+	local vanCF = CFrame.new(43, -deckY - 0.8, 6) * CFrame.Angles(math.rad(14), math.rad(28), math.rad(-18))
+	part(b, "VanCargo", Vector3.new(8.2, 6.4, 12.2), vanCF, RUST, Enum.Material.CorrodedMetal, true)
+	part(b, "VanCab", Vector3.new(7.8, 5.0, 5.2), vanCF * CFrame.new(0, -0.6, -8.4), Color3.fromRGB(162, 118, 86), Enum.Material.CorrodedMetal, true)
+	part(b, "VanWindshield", Vector3.new(6.8, 2.2, 0.35), vanCF * CFrame.new(0, 0.6, -10.8) * CFrame.Angles(math.rad(-18), 0, 0), GLASS, Enum.Material.Glass, false)
+	part(b, "VanBumper", Vector3.new(8.4, 0.9, 0.8), vanCF * CFrame.new(0, -2.5, -11.1), STEEL, Enum.Material.Metal, false)
+	for _, sx in { -4.1, 4.1 } do
+		for _, sz in { -7.5, 3.8 } do
+			local wh = Instance.new("Part")
+			wh.Shape = Enum.PartType.Cylinder
+			put(b, wh, "VanWheel", Vector3.new(1.3, 3.0, 3.0), vanCF * CFrame.new(sx, -2.6, sz), Color3.fromRGB(30, 32, 36), Enum.Material.Rubber, false)
+		end
+	end
+	-- Sunken concrete rubble resting on the seafloor beneath the front ramps
+	part(b, "SunkenRubble", Vector3.new(11, 3.8, 9), CFrame.new(0, -deckY - 16, zc - d / 2 - 14) * CFrame.Angles(0, math.rad(22), math.rad(8)), Color3.fromRGB(118, 120, 110), Enum.Material.Concrete, true)
 end
 
 -- His old water tank on steel legs at the back, with the Hollow glow at its seams and a hose to his reel.
@@ -383,7 +416,7 @@ function SalLair.Build(home: CFrame, deckY: number): (Model, Bounds)
 	junk(b)
 	lights(b)
 	model:SetAttribute("Lair", "BigSal")
-	return model, { minX = -19, maxX = 19, minZ = -35, maxZ = 12 } -- expanded arena bounds for scaled-up Big Sal
+	return model, { minX = -24, maxX = 24, minZ = -40, maxZ = 15 } -- massive arena bounds for scaled-up Big Sal
 end
 
 return SalLair
