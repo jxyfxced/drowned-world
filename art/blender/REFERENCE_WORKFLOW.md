@@ -2,7 +2,12 @@
 
 This checklist is **mandatory** for every 3D model and animation created or updated in `art/blender/`.
 
-## 1. 3D Models (Before Export or Upload Request)
+## 1. Real CC0 PBR Textures & Blender Displace Geometry
+1. **No flat-painted boxes or uniform procedural bump walls.** Download and reuse real photo-scanned CC0 PBR texture packs (Poly Haven / AmbientCG) in `art/blender/pbr_library/` (Color/Diffuse, Normal, Roughness, Metallic, AO, Displacement/Height).
+2. **Use Blender's `Subdivision` + `Displace` Modifier** driven by the real Height/Displacement map (then optimize/decimate to clean game-ready polycounts) so surfaces are **genuinely, imperfectly bumpy in 3D** — chipped stone, warped weathered planks, dented rusted corrugated iron, uneven mossy rocks, sagging roofs.
+3. **Export full 4-map PBR (`ColorMap`, `NormalMap`, `RoughnessMap`, `MetalnessMap`)** so dry wood stays matte, wet algae and bare metal catch sunlight glints, and shadows fall accurately across every 3D ridge.
+
+## 2. 3D Models (Before Export or Upload Request)
 1. **Gather real reference images first** (front, side, 3/4, and close-up material details) of the exact real-world subject, animal, prop, or vehicle.
 2. **Verify proportions, limbs, and grounding in Blender:**
    - Full, properly proportioned legs/lower body/wheels/base standing cleanly on `Z = 0` (Blender) / `Y = 0` (Roblox after FBX export), with no clipped or buried lower limbs.

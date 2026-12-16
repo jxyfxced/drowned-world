@@ -1,5 +1,13 @@
 ## Current handover — 2026-12-16
 
+- **Latest on `dev` (2026-12-16 CC0 PBR + Blender Displace Coastal Kit, Uneven Above-Water Terrain & Rolling Waves — PAUSED for visual review):**
+  1. **Real CC0 Photo-Scanned PBR + Blender `Subdivision`/`Displace` Pipeline (`CLAUDE.md`, `art/blender/REFERENCE_WORKFLOW.md`, `art/blender/pbr_library/`, `art/blender/scripts/build_coastal_pbr_kit.py`):**
+     - Downloaded 6 real 1K CC0 Poly Haven PBR packs (`weathered_brown_planks`, `wood_peeling_paint_weathered`, `rusty_corrugated_iron`, `concrete_moss`, `rock_pitted_mossy`, `brown_mud_rocks_01` — full Diffuse/Normal/Roughness/Displacement maps) into `art/blender/pbr_library/`.
+     - Built, 3D-displaced, 3-view rendered (`art/blender/renders/`), visually checked, and exported 3 lived-in flood-weathered `.fbx` models to `art/blender/exports/`: `CoastalSurvivorHut.fbx`, `AnimalDriftwoodDen.fbx`, and `AlgaeRustedSeawall.fbx`.
+  2. **Uneven Above-Water Coastal Terrain & Rolling Waves (`TerrainShapeService.luau`, `Config.luau`):**
+     - Lifted `TerrainShapeService` `yMax` to `surface + 14` to sculpt natural uneven coastal sandbars, mossy rock outcrops, grassy hummocks, and tidal mudbanks along the outer rims of places (strictly clear of building interiors via `cap` and raft lanes via `StartClear`).
+     - Lifted `LOOK_QUALITY` `WaveSize` from flat `0.12/0.15` to `0.28 / 0.36 / 0.44` and `LOOK_WATER_WAVE_SPEED` to `8.5` so the ocean visibly rolls and catches sunlight/shadows.
+  3. **Verified:** `rojo build default.project.json` OK, `git diff --check` clean, 3-view Blender renders verified and ready for user review before Studio upload.
 - **Latest on `dev` (2026-12-16 Urgent Update Boss Grounding Fix, Weld-Snap Skin Fix & Mandatory Reference Pipeline — PAUSED for playtest):**
   1. **Fixed All 6 Update Bosses Buried in Lair Floors (`UpdateBossService.luau`, `UpdateBosses.client.luau`, `UpdateBosses.luau`, `BossKit.luau`):**
      - Root cause: `UpdateBosses.client.luau` welded each Blender PBR boss skin to the server `Body` part and then called `look.skin.model:PivotTo(at)` where `at` sat at floor level (`b.top`), slamming the vertical center of every Blender model into the deck/turf (burying Putt-Putt's legs & lower shell ~10 studs underground). Server `BodyOffset` was also unscaled (`1.0×` vs `1.35×` `BodySize`), and `Weak`/`Death` poses pushed bosses `-0.6` to `-1.2` studs below the floor. Additionally, measuring `skin.model:GetBoundingBox()` immediately after `BlenderSkin.Attach` before welds stepped read the template's saved world Y instead of anchor space.

@@ -42,12 +42,17 @@ local SOLID = {
 	[Enum.Material.Rock] = true, [Enum.Material.Basalt] = true, [Enum.Material.LeafyGrass] = true,
 }
 
--- Authentic submerged coastal ground material by depth, slope & noise:
--- shallow warm sandbars -> mossy rock ledges -> dark underwater silt/mud in deep basins.
+-- Authentic coastal ground material above and below water by height, slope & noise:
+-- above-water grassy hummocks, jagged coastal rock outcrops & wet tidal sand/mud -> shallow sandbars -> deep silt.
 local function coastalMaterial(x: number, z: number, h: number, surface: number, isDrop: boolean): Enum.Material
 	local depth = surface - h
 	local nRock = math.noise(x / 52, z / 52, 13.7)
-	if depth < 5.5 then
+	local nMoss = math.noise(x / 28, z / 28, 31.4)
+	if depth <= -2.2 then
+		return if nRock > 0.22 then Enum.Material.Rock elseif nMoss > -0.1 then Enum.Material.LeafyGrass else Enum.Material.Ground
+	elseif depth <= 0.8 then
+		return if nRock > 0.26 then Enum.Material.Rock elseif nMoss < -0.2 then Enum.Material.Mud else Enum.Material.Sand
+	elseif depth < 5.5 then
 		return if nRock > 0.36 then Enum.Material.Rock else Enum.Material.Sand
 	elseif isDrop or nRock > 0.28 then
 		return if nRock > 0.45 then Enum.Material.Basalt else Enum.Material.Rock
@@ -110,7 +115,7 @@ local function shapePlace(town: Vector3, entry: any, spots: { Vector2 }, surface
 	local shallow = surface - T.Shallow
 	local ceiling = surface - T.MinDeep
 	local yMin = math.floor((floorY - T.Relief - RES * 2) / RES) * RES
-	local yMax = math.ceil((surface) / RES) * RES
+	local yMax = math.ceil((surface + 14) / RES) * RES
 	local x0, z0 = math.floor((cx - reach) / RES) * RES, math.floor((cz - reach) / RES) * RES
 	local x1, z1 = math.ceil((cx + reach) / RES) * RES, math.ceil((cz + reach) / RES) * RES
 	local region = Region3.new(Vector3.new(x0, yMin, z0), Vector3.new(x1, yMax, z1))
@@ -157,7 +162,20 @@ local function shapePlace(town: Vector3, entry: any, spots: { Vector2 }, surface
 				local shoal = shallow + (floorY - shallow) * k + math.noise(x / 37, z / 37, 9.1) * 2.2 * (1 - k)
 				h = math.max(h, shoal)
 			end
+			-- Natural above-water uneven coastal banks, mossy rock outcrops & grassy sandbar hummocks
+			-- along the outer rim of places (strictly clear of buildings via `cap` and raft lanes via `StartClear`)
 			local cap = caps[`{math.floor(x / RES)},{math.floor(z / RES)}`]
+			if not cap and d > r + 4 and d < edge + 28 then
+				local bankNoise = math.noise(x / 46, z / 46, seed + 29.5)
+				local detail = math.noise(x / 18, z / 18, seed + 61.2)
+				if bankNoise > 0.24 then
+					local ringFade = 1 - smooth(math.abs(d - (edge + 6)) / 22)
+					local rise = ((bankNoise - 0.24) * 14.5 + detail * 2.8) * ringFade
+					if rise > 0.4 then
+						h = math.max(h, surface + math.min(rise, 10.5))
+					end
+				end
+			end
 			if cap and h > cap then
 				h = math.max(cap, floorY) -- under a place's own parts: never higher than their bottom
 			end
