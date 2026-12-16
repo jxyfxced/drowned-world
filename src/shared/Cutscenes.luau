@@ -27,6 +27,10 @@ export type Shot = {
 	Marks: { number }?, -- seconds into the scene each of its shots starts (sets time their action to them)
 	SetKeep: boolean?, -- this shot continues the scene before it: keep its set
 	Fov: number?, -- lens (field of view, degrees); default Config.CUTSCENE_FOV. Small = close-up / long lens
+	FovTo: number?, -- optional end lens (field of view, degrees); default pushes in gently from Fov
+	Ease: string?, -- camera curve: "Sine" (default) | "Quad" | "Out" | "Continuous" (Cutscene.client)
+	Transition: string?, -- transition INTO this shot: "Cut" | "Glide" | "Dip" (Cutscene.client)
+	Sway: number?, -- organic handheld micro-sway multiplier (0 = locked-off, 1 = full breathing)
 	SetCam: boolean?, -- the set drives the camera (its CineCam / CineFov values; CineOpening): From/To are only a fallback
 	ShotId: string?, -- the shot's name in its scene (the set looks its choreography up by it)
 	Cast: string?, -- voice for the line (Config.VOICES key) when the Speaker name would pick the wrong one
@@ -51,6 +55,26 @@ local function shot(from: Vector3, to: Vector3, lookAt: Vector3, duration: numbe
 		Fx = fx,
 		Focus = lookAt,
 	}
+end
+
+-- Optional cinematography tuning on a Shot (lens push/pull, easing curve, cut transition, micro-sway).
+local function cine(s: Shot, fov: number?, fovTo: number?, ease: string?, transition: string?, sway: number?): Shot
+	if fov ~= nil then
+		s.Fov = fov
+	end
+	if fovTo ~= nil then
+		s.FovTo = fovTo
+	end
+	if ease ~= nil then
+		s.Ease = ease
+	end
+	if transition ~= nil then
+		s.Transition = transition
+	end
+	if sway ~= nil then
+		s.Sway = sway
+	end
+	return s
 end
 
 -- A shot that builds set `set` round `at` (anchor space), e.g. the crew posed on the raft (CutsceneSets "Crew...").
@@ -115,74 +139,74 @@ Cutscenes.Defs = {
 	-- about 2 s into this scene; the crate floats down for 4 s. Not tested: timing and angles are a first guess.
 	AirDrop = {
 		Shots = {
-			shot(Vector3.new(14, 5, -20), Vector3.new(12, 6, -18), Vector3.new(-10, 44, 0), 2.2, "Air drop coming!"),
-			shot(Vector3.new(16, 8, -24), Vector3.new(13, 5, -18), Vector3.new(0, 14, 0), 3.3, "Supplies! Open the crate."),
+			cine(shot(Vector3.new(14, 5, -20), Vector3.new(12, 6, -18), Vector3.new(-10, 44, 0), 2.2, "Air drop coming!"), 66, 63, "Sine"),
+			cine(shot(Vector3.new(-14, 6, -18), Vector3.new(-10, 5, -14), Vector3.new(0, 12, 0), 3.3, "Supplies! Open the crate."), 58, 56, "Out", "Cut"),
 		},
 	},
-	-- Seamless Boss Reveal Cutscenes (~3.6s max): smooth glide onto the scaled-up boss in its lair, then right back into combat.
+	-- Seamless Boss Reveal Cutscenes (~3.6s max): Wide Establishing -> motivated 45°+ Tight Low-Angle Hero Cut, then right into combat.
 	Boss1 = {
 		Quiet = true,
 		Shots = {
-			shot(Vector3.new(26, 18, -52), Vector3.new(12, 16, -34), Vector3.new(0, 18, 55), 1.9, "SHELLBACK RISES!", "Shellback"),
-			shot(Vector3.new(12, 16, -34), Vector3.new(2, 11, -18), Vector3.new(0, 18, 55), 1.7, "Watch its charge-up — aim for the head!"),
+			cine(shot(Vector3.new(44, 28, -36), Vector3.new(36, 24, -26), Vector3.new(0, 18, 55), 1.9, "SHELLBACK RISES!", "Shellback"), 66, 64, "Sine"),
+			cine(shot(Vector3.new(-24, 10, -4), Vector3.new(-12, 11, -14), Vector3.new(0, 20, 55), 1.7, "Watch its charge-up — aim for the head!"), 54, 56, "Out", "Cut"),
 		},
 	},
 	HoodBoss = {
 		Quiet = true,
 		Shots = {
-			shot(Vector3.new(18, 13, -24), Vector3.new(6, 10, -16), Vector3.new(0, 9, 0), 1.9, "HEY! Nobody takes my crates!", "Big Sal"),
-			shot(Vector3.new(6, 10, -16), Vector3.new(-4, 11, -12), Vector3.new(0, 9, 0), 1.7, "Interrupt his wind-up to stagger him!"),
+			cine(shot(Vector3.new(24, 15, -24), Vector3.new(20, 13.5, -20), Vector3.new(0, 8, 0), 1.9, "HEY! Nobody takes my crates!", "Big Sal"), 66, 64, "Sine"),
+			cine(shot(Vector3.new(-11, 5.5, -13), Vector3.new(-7, 6.5, -12), Vector3.new(0, 10, 0), 1.7, "Interrupt his wind-up to stagger him!"), 54, 52, "Out", "Cut"),
 		},
 	},
 	-- Tight, seamless 2-shot pre-fight boss encounter cutscenes (~3.8s):
-	-- Shot 1 = what happened in the lair / boss emergence -> Shot 2 = dramatic reveal gliding seamlessly into combat.
+	-- Shot 1 = Wide Establishing lair/emergence -> Shot 2 = motivated 65°+ Low-Angle Hero Cut into combat.
 	NeonIntro = {
 		Quiet = true,
 		Shots = {
-			shot(Vector3.new(-16, 17, -28), Vector3.new(-10, 20, -21), Vector3.new(0, 20, 0), 2.0, "The blinking mall sign woke a giant jelly!", "Juno (radio)"),
-			shot(Vector3.new(-10, 20, -21), Vector3.new(12, 10, -14), Vector3.new(0, 18, 0), 1.8, "Pull the switch and strike when it's exposed!"),
+			cine(shot(Vector3.new(-24, 16, -26), Vector3.new(-19, 18, -22), Vector3.new(0, 20, 0), 2.0, "The blinking mall sign woke a giant jelly!", "Juno (radio)"), 68, 65, "Sine"),
+			cine(shot(Vector3.new(14, 9, -15), Vector3.new(10, 11, -13), Vector3.new(0, 19, 0), 1.8, "Pull the switch and strike when it's exposed!"), 54, 56, "Out", "Cut"),
 		},
 	},
 	BigMardiIntro = {
 		Quiet = true,
 		Shots = {
-			shot(Vector3.new(-12, 6, -10), Vector3.new(-4, 7, -8), Vector3.new(0, 6, 0), 1.9, "A giant lizard crawled inside the dragon float!", "Juno (radio)"),
-			shot(Vector3.new(-4, 7, -8), Vector3.new(4, 7, -14), Vector3.new(0, 6, 2), 1.9, "LET THE GOOD TIMES BURN!", "Big Mardi", "Shake"),
+			cine(shot(Vector3.new(-16, 9, -16), Vector3.new(-13, 8, -13), Vector3.new(0, 6, 0), 1.9, "A giant lizard crawled inside the dragon float!", "Juno (radio)"), 66, 64, "Sine"),
+			cine(shot(Vector3.new(9, 4.2, -10), Vector3.new(6.5, 4.8, -8.5), Vector3.new(0, 7, 1), 1.9, "LET THE GOOD TIMES BURN!", "Big Mardi", "Shake"), 52, 50, "Out", "Cut"),
 		},
 	},
 	ScorchbillIntro = {
 		Quiet = true,
 		Shots = {
-			shot(Vector3.new(10, 20, 0), Vector3.new(4, 20, 6), Vector3.new(0, 19, 21), 1.9, "The fuel leak mutated the airstrip heron!", "Juno (radio)"),
-			shot(Vector3.new(4, 20, 6), Vector3.new(-6, 15, -4), Vector3.new(0, 19, 21), 1.9, "SKRAAA! Cleared to BURN!", "Scorchbill", "Shake"),
+			cine(shot(Vector3.new(18, 24, -4), Vector3.new(14, 22, 0), Vector3.new(0, 19, 21), 1.9, "The fuel leak mutated the airstrip heron!", "Juno (radio)"), 66, 64, "Sine"),
+			cine(shot(Vector3.new(-11, 14, 7), Vector3.new(-8, 15, 9), Vector3.new(0, 20, 21), 1.9, "SKRAAA! Cleared to BURN!", "Scorchbill", "Shake"), 52, 50, "Out", "Cut"),
 		},
 	},
 	SpecimenXIntro = {
 		Quiet = true,
 		Shots = {
-			shot(Vector3.new(8, 9, 0), Vector3.new(2, 9, 6), Vector3.new(0, 9, 16), 1.9, "Core sample 14-C broke out of the hatchery tank!", "Juno (radio)"),
-			shot(Vector3.new(2, 9, 6), Vector3.new(-10, 7, -4), Vector3.new(0, 9, 14), 1.9, "SPECIMEN AWAKE!", "Lab Speaker", "Shake"),
+			cine(shot(Vector3.new(15, 13, -4), Vector3.new(12, 11.5, 0), Vector3.new(0, 9, 16), 1.9, "Core sample 14-C broke out of the hatchery tank!", "Juno (radio)"), 66, 64, "Sine"),
+			cine(shot(Vector3.new(-9, 6.2, 5), Vector3.new(-6.5, 6.8, 7), Vector3.new(0, 9.5, 15), 1.9, "SPECIMEN AWAKE!", "Lab Speaker", "Shake"), 52, 50, "Out", "Cut"),
 		},
 	},
 	-- Big Sal's comeback (HoodBossService, Config HOOD_BOSS.Comeback): he drinks from his tank and gets back up.
 	HoodBossRise = {
 		Shots = {
-			shot(Vector3.new(0, 10, -20), Vector3.new(0, 8, -13), Vector3.new(0, 7, 0), 1.9, "Sal drinks from his water tank...", "Big Sal"),
-			shot(Vector3.new(0, 8, -13), Vector3.new(-10, 13, -15), Vector3.new(0, 9, 0), 1.8, "He's back up — finish him!"),
+			cine(shot(Vector3.new(8, 9.5, -18), Vector3.new(6, 8.5, -14), Vector3.new(0, 7, 0), 1.9, "Sal drinks from his water tank...", "Big Sal"), 60, 58, "Sine"),
+			cine(shot(Vector3.new(-10, 5.5, -11), Vector3.new(-8, 7.5, -10), Vector3.new(0, 9.5, 0), 1.8, "He's back up — finish him!"), 54, 52, "Out", "Cut"),
 		},
 	},
 	BigLid = {
 		Quiet = true,
 		Shots = {
-			shot(Vector3.new(7, 6, -18), Vector3.new(2, 7, -15), Vector3.new(0, 4, 0), 1.9, "Something oozed into the Lucky Gull's pay chest..."),
-			shot(Vector3.new(2, 7, -15), Vector3.new(-8, 10, -16), Vector3.new(0, 5, 0), 1.9, "MINE! ALL MINE!", "Big Lid", "Shake"),
+			cine(shot(Vector3.new(13, 9, -20), Vector3.new(10, 8, -17), Vector3.new(0, 4, 0), 1.9, "Something oozed into the Lucky Gull's pay chest..."), 65, 63, "Sine"),
+			cine(shot(Vector3.new(-9, 3.8, -11), Vector3.new(-7, 4.5, -9.5), Vector3.new(0, 5.5, 0), 1.9, "MINE! ALL MINE!", "Big Lid", "Shake"), 52, 50, "Out", "Cut"),
 		},
 	},
 	OldToot = {
 		Quiet = true,
 		Shots = {
-			shot(Vector3.new(-14, 8, -32), Vector3.new(-4, 7, -26), Vector3.new(0, 4, 0), 1.9, "Tootsie sank in the flood... and woke up angry."),
-			shot(Vector3.new(-4, 7, -26), Vector3.new(10, 10, -24), Vector3.new(0, 5, 0), 1.9, "OLD TOOT! The raiders' tugboat!", "Old Toot", "Shake"),
+			cine(shot(Vector3.new(-22, 12, -32), Vector3.new(-17, 10.5, -27), Vector3.new(0, 5, 0), 1.9, "Tootsie sank in the flood... and woke up angry."), 66, 64, "Sine"),
+			cine(shot(Vector3.new(14, 5.5, -18), Vector3.new(10.5, 6.2, -15), Vector3.new(0, 6, 0), 1.9, "OLD TOOT! The raiders' tugboat!", "Old Toot", "Shake"), 54, 52, "Out", "Cut"),
 		},
 	},
 	-- Act I boss beaten: the board goes dark and sinks.
@@ -203,8 +227,8 @@ Cutscenes.Defs = {
 	Iggy = {
 		Quiet = true,
 		Shots = {
-			shot(Vector3.new(16, 52, 50), Vector3.new(10, 56, 60), Vector3.new(0, 66, 108), 2.0, "IGGY REX! Half lizard, half crab... half man?!"),
-			shot(Vector3.new(10, 56, 60), Vector3.new(3, 14, -12), Vector3.new(0, 32, 90), 1.9, "Watch the tail sweep — aim for the head!", "Juno (radio)"),
+			cine(shot(Vector3.new(36, 48, 36), Vector3.new(28, 52, 44), Vector3.new(0, 62, 108), 2.0, "IGGY REX! Half lizard, half crab... half man?!"), 68, 65, "Sine"),
+			cine(shot(Vector3.new(-24, 24, 48), Vector3.new(-18, 22, 42), Vector3.new(0, 44, 100), 1.9, "Watch the tail sweep — aim for the head!", "Juno (radio)"), 56, 58, "Out", "Cut"),
 		},
 	},
 	-- Iggy Rex beaten: he shrinks (BossService), the lizard and crab fall away and Rex the pipe man sits on your raft
@@ -316,12 +340,26 @@ do
 			table.insert(list, s)
 		end
 		if last then
-			-- A title card like a film, then down behind you: the last frame is the game camera.
+			-- Continuous radio push-in shots: keep velocity & lens continuous across caption beats (zero stop-start or FOV pop).
+			local contCount = #list
+			if contCount > 1 then
+				for k, cs in list do
+					local baseFov = cs.Fov or 60
+					cs.Fov = baseFov - (k - 1) * 1.2
+					cs.FovTo = baseFov - k * 1.2
+					cs.Ease = "Continuous"
+					if k > 1 then
+						cs.Transition = "Glide"
+					end
+				end
+			end
+			-- A title card like a film (motivated 65°+ eastern ocean aerial sweep, never a same-axis zoom-out),
+			-- then a clean cut to medium right-rear settling smoothly behind you into the game camera.
 			local fin = scene.Shots[#scene.Shots]
 			if Config.GAME_TITLE then
-				table.insert(list, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 2.5, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
+				table.insert(list, cine(shot(V(52, 34, 24), V(44, 38, -6), V(0, 4, -20), 2.5, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE), 68, 66, "Sine", "Cut", 0.35))
 			end
-			table.insert(list, shot(you + V(8, 9, 20), you + V(0, 6, 14), you + V(0, 2.5, 0), math.max(fin.T, 4.5), fin.Text, fin.Speaker or scene.Speaker))
+			table.insert(list, cine(shot(you + V(13, 7.5, 11), you + V(0, 6, 14), you + V(0, 2.5, 0), math.max(fin.T, 4.5), fin.Text, fin.Speaker or scene.Speaker), 58, 64, "Out", "Cut"))
 			list[#list].Line, list[#list].Cast, list[#list].Say = fin.Line, fin.Cast, fin.Say
 		end
 		-- The scene's set is built on its first shot and lives over all of them (marks = when each shot starts).
@@ -341,17 +379,17 @@ do
 	end
 	Cutscenes.Defs.Intro = { Shots = intro, Music = Config.CUTSCENE_INTRO_MUSIC, Quiet = true }
 
-	-- Every run after the first (StoryService, Config.CUTSCENE_SKIP_HOLD note): 6 seconds. Your raft and Juno's
-	-- line, the title card, then down behind you. No set to build: you already stand on your raft.
+	-- Every run after the first (StoryService, Config.CUTSCENE_SKIP_HOLD note): 6 seconds. Wide establishing raft ->
+	-- motivated 60°+ eastern horizon title sweep -> medium right-rear settling behind you (zero zoom ping-pong).
 	local juno = scenes[#scenes].Shots[1]
 	local short: { Shot } = {
-		shot(V(-30, 42, 70), V(-20, 30, 52), V(0, 0, 0), 3, juno.Text, juno.Speaker), -- Mom on the radio (was Juno)
+		cine(shot(V(-36, 36, 56), V(-24, 28, 44), V(0, 2, 0), 3, juno.Text, juno.Speaker), 64, 61, "Sine"), -- Mom on the radio (was Juno)
 	}
 	short[1].Line, short[1].Cast, short[1].Say = juno.Line, juno.Cast, juno.Say -- her recorded take here too (Config.CINEMA.Voice)
 	if Config.GAME_TITLE then
-		table.insert(short, shot(V(0, 40, 90), V(0, 70, 140), V(0, 0, 0), 2, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE))
+		table.insert(short, cine(shot(V(46, 26, 18), V(38, 28, -8), V(0, 4, -22), 2, Config.GAME_TITLE, Config.GAME_TITLE_TAGLINE), 66, 64, "Sine", "Cut", 0.35))
 	end
-	table.insert(short, shot(you + V(8, 9, 20), you + V(0, 6, 14), you + V(0, 2.5, 0), if Config.GAME_TITLE then 1.5 else 3.5, "Sail east!"))
+	table.insert(short, cine(shot(you + V(12, 7, 10), you + V(0, 6, 14), you + V(0, 2.5, 0), if Config.GAME_TITLE then 1.5 else 3.5, "Sail east!"), 58, 65, "Out", "Cut"))
 	Cutscenes.Defs.IntroShort = { Shots = short, Music = Config.CUTSCENE_INTRO_MUSIC }
 
 	-- ActII..ActV: the raft from above with the Act's title, the radio log while looking east, then what to do next (Next).
@@ -385,8 +423,8 @@ Cutscenes.Defs.Fin = {
 		{ 1.7, V3(0, 14, 16), V3(2, 13, 13), V3(0, 0, 5) },
 		{ 1.7, V3(-7, 0.8, 6), V3(-5.5, 1.2, 6.5), V3(0, -0.4, 5), nil, 55 },
 	}), {
-		shot(Vector3.new(7, 4, -15), Vector3.new(5, 3.5, -11), Vector3.new(0, 1, 0), 2.4, "Ta-daa! I'm Fin! My pool!", "Fin"),
-		shot(Vector3.new(-14, 10, -22), Vector3.new(-9, 8, -16), Vector3.new(0, 0, 0), 2.2, "Net him ⚓. Hit the pink gill!"),
+		cine(shot(Vector3.new(-15, 10, -21), Vector3.new(-12, 8.5, -17), Vector3.new(0, 1, 0), 2.4, "Ta-daa! I'm Fin! My pool!", "Fin"), 66, 64, "Sine", "Dip"),
+		cine(shot(Vector3.new(9, 3.6, -11), Vector3.new(6.5, 3.2, -9), Vector3.new(0, 1, 0), 2.2, "Net him ⚓. Hit the pink gill!"), 54, 52, "Out", "Cut"),
 	}),
 }
 
@@ -403,12 +441,12 @@ Cutscenes.Defs.Glowjaw = {
 		{ 1.7, V3(296, 30, -56), V3(297, 31, -60), V3(300, 38, -82) },
 	}), {
 		(function(): Shot
-			local s = shot(Vector3.new(6, 6, 8), Vector3.new(4, 5.5, 5), Vector3.new(0, 1, -26), 2.6, "A light on the water... not a boat!")
+			local s = cine(shot(Vector3.new(10, 8, 12), Vector3.new(7, 7, 8), Vector3.new(0, 1, -26), 2.6, "A light on the water... not a boat!"), 66, 64, "Sine", "Dip")
 			s.Set, s.At, s.SetSeconds, s.Marks = "GlowjawNear", Vector3.new(0, 0, -26), 4.8, { 0, 2.6 }
 			return s
 		end)(),
 		(function(): Shot
-			local s = shot(Vector3.new(-8, 8, 12), Vector3.new(-6, 7, 9), Vector3.new(0, 1, -22), 2.2, "Stay in the light! Hit it!")
+			local s = cine(shot(Vector3.new(-9, 4.5, 4), Vector3.new(-6.5, 4, 1), Vector3.new(0, 1, -22), 2.2, "Stay in the light! Hit it!"), 55, 53, "Out", "Cut")
 			s.SetKeep = true
 			return s
 		end)(),
@@ -443,8 +481,8 @@ do
 		local id = "Rescue" .. string.gsub(h.Name, "[^%w]", "")
 		Cutscenes.Defs[id] = {
 			Shots = {
-				shot(V(1.8, 3.8, -9), V(0.8, 3.4, -7.2), V(0, 2.6, 0), 2.2, `I'm {h.Name}! Thank you!`, h.Name),
-				shot(V(-9, 6, -8), V(-6, 4.5, -10), V(0, 2, 0), 2.4, h.Job or "See you at the raft!", h.Name),
+				cine(shot(V(-9, 5.5, -10), V(-6.5, 4.6, -8.5), V(0, 2.2, 0), 2.2, `I'm {h.Name}! Thank you!`, h.Name), 62, 60, "Sine"),
+				cine(shot(V(2.4, 3.7, -8.2), V(1.4, 3.4, -6.8), V(0, 2.6, 0), 2.4, h.Job or "See you at the raft!", h.Name), 54, 52, "Out", "Cut"),
 			},
 		}
 	end
@@ -470,8 +508,8 @@ do
 		}
 		Cutscenes.Defs["Intro" .. id] = {
 			Shots = {
-				shot(V(-10, 5, -26) * k, V(-7, 6, -20) * k, V(0, 6, 0) * k, 2.4, nil, nil, "Shake"),
-				shot(V(14, 8, -30) * k, V(10, 7, -24) * k, V(0, 3, 0) * k, 2.6, "Dodge red. Hit the glow!"),
+				cine(shot(V(-22, 11, -30) * k, V(-17, 9.5, -25) * k, V(0, 6, 0) * k, 2.4, nil, nil, "Shake"), 66, 64, "Sine"),
+				cine(shot(V(12, 4.8, -16) * k, V(9, 5.2, -13.5) * k, V(0, 4, 0) * k, 2.6, "Dodge red. Hit the glow!"), 54, 52, "Out", "Cut"),
 			},
 		}
 	end

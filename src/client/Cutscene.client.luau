@@ -309,7 +309,7 @@ local function finish(token: number)
 	RunService:UnbindFromRenderStep("DrownedCutsceneOut")
 	RunService:BindToRenderStep("DrownedCutsceneOut", Enum.RenderPriority.Camera.Value + 2, function()
 		local a = math.clamp((os.clock() - glideStart) / Config.CUTSCENE_RETURN_SECONDS, 0, 1)
-		a = a * a * (3 - 2 * a)
+		a = 0.5 - 0.5 * math.cos(a * math.pi)
 		if currentToken ~= nil or a >= 1 then
 			RunService:UnbindFromRenderStep("DrownedCutsceneOut")
 			if currentToken == nil then
@@ -327,6 +327,45 @@ local function finish(token: number)
 			gui.Enabled = false
 		end
 	end)
+end
+
+-- Smooth cinematic camera curves while preserving exact shot durations for voice/caption sync.
+local function easeAlpha(raw: number, ease: string?): number
+	if ease == "Continuous" then
+		return raw
+	elseif ease == "Out" then
+		local inv = 1 - raw
+		return 1 - inv * inv * inv -- smooth cubic ease-out for dramatic reveals & settle frames
+	elseif ease == "Quad" then
+		if raw < 0.5 then
+			return 2 * raw * raw
+		end
+		local u = -2 * raw + 2
+		return 1 - (u * u) * 0.5
+	end
+	return 0.5 - 0.5 * math.cos(raw * math.pi) -- default Sine ease-in-out on glides
+end
+
+-- Dip-to-black is reserved strictly for true scene/location/time changes (never mid-conversation on the same scene).
+local function shouldDip(prev: Cutscenes.Shot, curr: Cutscenes.Shot): boolean
+	if curr.Transition == "Dip" then
+		return true
+	elseif curr.Transition == "Cut" or curr.Transition == "Glide" then
+		return false
+	end
+	if curr.Set ~= nil and not curr.SetKeep then
+		return true -- entering a new set / location / title card
+	end
+	if prev.Set ~= nil and curr.Set == nil and not curr.SetKeep then
+		return true -- leaving a set (e.g. origin flashback) back into the live world
+	end
+	if (curr.Fx == "Past" or prev.Fx == "Past") and curr.Fx ~= prev.Fx then
+		return true -- time/era shift
+	end
+	if (curr.Fx == "Night" or prev.Fx == "Night") and curr.Fx ~= prev.Fx then
+		return true -- day/night shift
+	end
+	return false
 end
 
 local function play(id: string, anchor: CFrame, token: number)
@@ -385,7 +424,7 @@ local function play(id: string, anchor: CFrame, token: number)
 	local shotBlendStart = -10
 	local shotBlendFromCf = entryCf
 	local shotBlendFromFov = entryFov
-	local SHOT_BLEND = 0.35 -- smooth match-cut glide between consecutive shots in the same beat
+	local SHOT_BLEND = 0.28 -- smooth continuous glide between shots that explicitly continue one camera path
 	RunService:BindToRenderStep("DrownedCutscene", Enum.RenderPriority.Camera.Value + 1, function()
 		local t = os.clock() - started
 		local index = #def.Shots
@@ -398,6 +437,24 @@ local function play(id: string, anchor: CFrame, token: number)
 			t -= s.Duration
 		end
 		local s = def.Shots[index]
+		local prevCamCf, prevCamFov = camera.CFrame, camera.FieldOfView
+		local shotChanged = index ~= shown
+		if shotChanged and shown > 0 then
+			local prevShot = def.Shots[shown]
+			if shouldDip(prevShot, s) then
+				-- Dip-to-black strictly on true scene / location / time changes
+				shotBlendStart = -10
+				dipToBlack(0.28)
+			elseif s.Transition == "Glide" then
+				-- Continuous glide blend from the previous frame's actual camera CFrame
+				shotBlendStart = os.clock()
+				shotBlendFromCf = prevCamCf
+				shotBlendFromFov = prevCamFov
+			else
+				-- Crisp motivated angle cut within the same scene/beat (no dip-to-black, no whip-pan lerp)
+				shotBlendStart = -10
+			end
+		end
 		-- A film set that runs its own camera (CineOpening: first-person views, handheld, focus pulls): use its frame.
 		-- a set that drives its own camera: for the whole scene (SetCam), or for a beat (attribute "CineCamOn", e.g. the
 		-- first-person landing on the raft)
@@ -408,16 +465,25 @@ local function play(id: string, anchor: CFrame, token: number)
 			camera.FieldOfView = if setFov then setFov.Value else (s.Fov or Config.CUTSCENE_FOV)
 			captionLabel.MaxVisibleGraphemes = math.floor(math.max(into - (s.SayAt or 0), 0) * Config.CUTSCENE_TYPE_SPEED)
 		end
-		local alpha = math.clamp(into / s.Duration, 0, 1)
-		alpha = alpha * alpha * (3 - 2 * alpha) -- ease in/out
+		local rawAlpha = math.clamp(into / s.Duration, 0, 1)
+		local alpha = easeAlpha(rawAlpha, s.Ease)
 		local cf = anchor * s.From:Lerp(s.To, alpha)
-		-- A hand-held feel: a slow, small sway, like a real camera operator (never still, never shaky).
-		local now0 = os.clock()
-		cf *= CFrame.Angles(math.noise(now0 * 0.35, 7) * 0.012, math.noise(now0 * 0.35, 8) * 0.012, math.noise(now0 * 0.3, 9) * 0.006)
-		-- Lens: each shot's own field of view, with a slow push in.
+		-- Subtle organic handheld/breathing micro-sway only where appropriate (locked off on Black cards or Sway == 0).
+		local sway = if s.Sway ~= nil then s.Sway elseif s.Set == "Black" then 0 else 0.65
+		if sway > 0 then
+			local now0 = os.clock()
+			cf *= CFrame.Angles(
+				math.noise(now0 * 0.35, 7) * 0.009 * sway,
+				math.noise(now0 * 0.35, 8) * 0.009 * sway,
+				math.noise(now0 * 0.3, 9) * 0.0045 * sway
+			)
+		end
+		-- Lens: smooth eased FOV curve per shot (explicit FovTo when set, gentle 2.5° push-in otherwise).
 		local fov = s.Fov or Config.CUTSCENE_FOV
+		local fovTo = if s.FovTo ~= nil then s.FovTo elseif s.Set == "Black" then fov else (fov - 2.5)
+		local targetFov = fov + (fovTo - fov) * alpha
 		if not setCam then
-			camera.FieldOfView = fov - 3 * alpha
+			camera.FieldOfView = targetFov
 			-- Captions type in, letter by letter (from when the line is said).
 			captionLabel.MaxVisibleGraphemes = math.floor(math.max(into - (s.SayAt or 0), 0) * Config.CUTSCENE_TYPE_SPEED)
 		end
@@ -432,15 +498,14 @@ local function play(id: string, anchor: CFrame, token: number)
 		end
 		if not setCam then
 			local elapsed = os.clock() - started
-			local targetFov = fov - 3 * alpha
-			if elapsed < ENTRY_BLEND then
+			if elapsed < ENTRY_BLEND and s.Set ~= "Black" then
 				local b = math.clamp(elapsed / ENTRY_BLEND, 0, 1)
-				b = b * b * (3 - 2 * b)
+				b = 0.5 - 0.5 * math.cos(b * math.pi)
 				camera.CFrame = entryCf:Lerp(cf, b)
 				camera.FieldOfView = entryFov + (targetFov - entryFov) * b
 			elseif os.clock() - shotBlendStart < SHOT_BLEND then
 				local b = math.clamp((os.clock() - shotBlendStart) / SHOT_BLEND, 0, 1)
-				b = b * b * (3 - 2 * b)
+				b = 0.5 - 0.5 * math.cos(b * math.pi)
 				camera.CFrame = shotBlendFromCf:Lerp(cf, b)
 				camera.FieldOfView = shotBlendFromFov + (targetFov - shotBlendFromFov) * b
 			else
@@ -450,18 +515,7 @@ local function play(id: string, anchor: CFrame, token: number)
 		if s.Focus and not setCam then -- movie lens: sharp on what the shot looks at, soft in front and behind (Look.client)
 			player:SetAttribute("CutsceneFocus", (cf.Position - anchor * s.Focus).Magnitude)
 		end
-		if index ~= shown then
-			if shown > 0 then
-				if not s.SetKeep then
-					-- Smooth dip-to-black transition between separate story beats
-					dipToBlack(0.32)
-				else
-					-- Smooth match-cut camera glide between shots in the same beat
-					shotBlendStart = os.clock()
-					shotBlendFromCf = camera.CFrame
-					shotBlendFromFov = camera.FieldOfView
-				end
-			end
+		if shotChanged then
 			if s.Fx == "Shake" or s.Fx == "Alert" then
 				sfx(s.Fx)
 			elseif shown > 0 and not def.Quiet then

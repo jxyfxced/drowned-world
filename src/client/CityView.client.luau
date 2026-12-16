@@ -738,13 +738,33 @@ local function build()
 		coastalWall(m, "BackHeader", Vector3.new(winW, math.max(2, H0 - 10), wallThick), cf * CFrame.new(0, floorY + 10 + math.max(2, H0 - 10) / 2, D0 / 2 - wallThick / 2), wallCol, wallMat, wallVariant)
 		for _, sx in { -1, 1 } do
 			coastalWall(m, "SideWall", Vector3.new(wallThick, H0, D0 - wallThick * 2), cf * CFrame.new(sx * (W0 / 2 - wallThick / 2), floorY + H0 / 2, 0), wallCol, wallMat, wallVariant)
-			-- Framed coastal window with white trim, mullions, and weathered shutters
-			local wx = sx * (W0 / 2 + 0.15)
-			part(m, "WindowFrame", Vector3.new(0.45, 5.8, 9.6), cf * CFrame.new(wx, floorY + 7.0, 0), TRIM_CREAM, Enum.Material.Wood, false)
-			part(m, "WindowPane", Vector3.new(0.55, 4.8, 8.4), cf * CFrame.new(wx, floorY + 7.0, 0), GLASS, Enum.Material.Glass, false)
-			part(m, "WindowMullion", Vector3.new(0.65, 5.0, 0.35), cf * CFrame.new(wx, floorY + 7.0, 0), TRIM_CREAM, Enum.Material.Wood, false)
-			for _, sz in { -5.6, 5.6 } do
-				part(m, "Shutter", Vector3.new(0.4, 5.6, 1.7), cf * CFrame.new(wx, floorY + 7.0, sz), awningCol:Lerp(TIMBER, 0.28), Enum.Material.WoodPlanks, false)
+			-- True-3D CC0 PBR Displaced CoastalHouseFacade overlay on exterior side walls (falls back to framed Part window)
+			local assetsFolder = ReplicatedStorage:FindFirstChild("Assets")
+			local facadeTpl = assetsFolder and assetsFolder:FindFirstChild("CoastalHouseFacade")
+			if facadeTpl and facadeTpl:IsA("Model") then
+				local fc = facadeTpl:Clone()
+				local _, fSz = fc:GetBoundingBox()
+				local fScale = math.clamp((D0 * 0.62) / math.max(fSz.X, 1), 0.9, 2.2)
+				fc:ScaleTo(fc:GetScale() * fScale)
+				local fBB, fScaledSz = fc:GetBoundingBox()
+				local fBottomOff = fc:GetPivot().Position.Y - (fBB.Position.Y - fScaledSz.Y * 0.5)
+				for _, d in fc:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.Anchored = true
+						d.CanCollide = false
+						d.CastShadow = true
+					end
+				end
+				fc:PivotTo(cf * CFrame.new(sx * (W0 / 2 + 0.55), floorY + fBottomOff, 0) * CFrame.Angles(0, math.rad(if sx > 0 then -90 else 90), 0))
+				fc.Parent = m
+			else
+				local wx = sx * (W0 / 2 + 0.15)
+				part(m, "WindowFrame", Vector3.new(0.45, 5.8, 9.6), cf * CFrame.new(wx, floorY + 7.0, 0), TRIM_CREAM, Enum.Material.Wood, false)
+				part(m, "WindowPane", Vector3.new(0.55, 4.8, 8.4), cf * CFrame.new(wx, floorY + 7.0, 0), GLASS, Enum.Material.Glass, false)
+				part(m, "WindowMullion", Vector3.new(0.65, 5.0, 0.35), cf * CFrame.new(wx, floorY + 7.0, 0), TRIM_CREAM, Enum.Material.Wood, false)
+				for _, sz in { -5.6, 5.6 } do
+					part(m, "Shutter", Vector3.new(0.4, 5.6, 1.7), cf * CFrame.new(wx, floorY + 7.0, sz), awningCol:Lerp(TIMBER, 0.28), Enum.Material.WoodPlanks, false)
+				end
 			end
 		end
 		-- Four exterior corner timber trim posts + iron corner brackets (Harbor Sign craftsmanship)
@@ -770,14 +790,34 @@ local function build()
 		local roofBaseY = floorY + H0
 		part(m, "RoofEaves", Vector3.new(W0 + 3.6, 1.1, D0 + 3.6), cf * CFrame.new(0, roofBaseY + 0.55, 0), TRIM_CREAM, Enum.Material.Wood, true)
 		if h.Kind == "Villa" or h.Kind == "BaitShop" then
-			local pitchH = 9.5
-			-- Left slope intact, right slope storm-torn with exposed weathered timber rafters!
-			part(m, "RoofSlopeL", Vector3.new(D0 + 3.8, pitchH, (W0 + 4.0) / 2), cf * CFrame.new(-(W0 + 4.0) / 4, roofBaseY + 1.0 + pitchH / 2, 0) * CFrame.Angles(0, math.rad(90), 0), roofCol, Enum.Material.Slate, true, Enum.PartType.Wedge)
-			part(m, "RoofSlopeR_Intact", Vector3.new(D0 * 0.58, pitchH, (W0 + 4.0) / 2), cf * CFrame.new((W0 + 4.0) / 4, roofBaseY + 1.0 + pitchH / 2, D0 * 0.22) * CFrame.Angles(0, math.rad(-90), 0), roofCol, Enum.Material.Slate, true, Enum.PartType.Wedge)
-			part(m, "RoofRidge", Vector3.new(1.2, 1.0, D0 + 4.2), cf * CFrame.new(0, roofBaseY + 1.0 + pitchH, 0), TRIM_CREAM, Enum.Material.Wood, false)
-			for rIdx = 0, 3 do
-				local rz = -D0 * 0.42 + rIdx * 4.2
-				part(m, "BrokenRafter", Vector3.new((W0 * 0.48), 0.7, 0.8), cf * CFrame.new(W0 * 0.22, roofBaseY + 5.2, rz) * CFrame.Angles(0, 0, math.rad(-26 + rIdx * 3)), TIMBER, Enum.Material.Wood, false)
+			local assetsFolder = ReplicatedStorage:FindFirstChild("Assets")
+			local tornRoofTpl = assetsFolder and assetsFolder:FindFirstChild("CoastalTornRoof")
+			if tornRoofTpl and tornRoofTpl:IsA("Model") then
+				local rc = tornRoofTpl:Clone()
+				local _, rSz = rc:GetBoundingBox()
+				local rScale = math.clamp((W0 + 4.5) / math.max(rSz.X, 1), 1.4, 4.2)
+				rc:ScaleTo(rc:GetScale() * rScale)
+				local rBB, rScaledSz = rc:GetBoundingBox()
+				local rBottomOff = rc:GetPivot().Position.Y - (rBB.Position.Y - rScaledSz.Y * 0.5)
+				for _, d in rc:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.Anchored = true
+						d.CanCollide = true
+						d.CastShadow = true
+					end
+				end
+				rc:PivotTo(cf * CFrame.new(0, roofBaseY + 1.0 + rBottomOff, 0) * CFrame.Angles(0, math.rad(if idx % 2 == 0 then 0 else 180), 0))
+				rc.Parent = m
+			else
+				local pitchH = 9.5
+				-- Left slope intact, right slope storm-torn with exposed weathered timber rafters!
+				part(m, "RoofSlopeL", Vector3.new(D0 + 3.8, pitchH, (W0 + 4.0) / 2), cf * CFrame.new(-(W0 + 4.0) / 4, roofBaseY + 1.0 + pitchH / 2, 0) * CFrame.Angles(0, math.rad(90), 0), roofCol, Enum.Material.Slate, true, Enum.PartType.Wedge)
+				part(m, "RoofSlopeR_Intact", Vector3.new(D0 * 0.58, pitchH, (W0 + 4.0) / 2), cf * CFrame.new((W0 + 4.0) / 4, roofBaseY + 1.0 + pitchH / 2, D0 * 0.22) * CFrame.Angles(0, math.rad(-90), 0), roofCol, Enum.Material.Slate, true, Enum.PartType.Wedge)
+				part(m, "RoofRidge", Vector3.new(1.2, 1.0, D0 + 4.2), cf * CFrame.new(0, roofBaseY + 1.0 + pitchH, 0), TRIM_CREAM, Enum.Material.Wood, false)
+				for rIdx = 0, 3 do
+					local rz = -D0 * 0.42 + rIdx * 4.2
+					part(m, "BrokenRafter", Vector3.new((W0 * 0.48), 0.7, 0.8), cf * CFrame.new(W0 * 0.22, roofBaseY + 5.2, rz) * CFrame.Angles(0, 0, math.rad(-26 + rIdx * 3)), TIMBER, Enum.Material.Wood, false)
+				end
 			end
 		else
 			part(m, "RoofDeck", Vector3.new(W0 + 2.2, 1.3, D0 + 2.2), cf * CFrame.new(0, roofBaseY + 1.2, 0), roofCol, Enum.Material.Concrete, true)

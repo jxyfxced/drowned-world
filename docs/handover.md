@@ -1,5 +1,16 @@
 ## Current handover — 2026-12-16
 
+- **Latest on `dev` (2026-12-16 Anti-Exploit, Weapon/Boss Progression Balance, Cutscene Cinematography Overhaul & PBR House Kit — PUSHED to `origin/dev`):**
+  1. **Anti-Exploit Security Pass (`GunService.luau`, `GearService.luau`, `HoodBossService.luau`, `UpdateBossService.luau`, `BossService.luau`, `CraftingService.luau`):**
+     - Patched `NaN`/`Inf` Vector3 aim-vector exploits in `GunService` (`isFiniteVec3`), guaranteed fake-headshot `hitPos` crit exploit on Big Sal (`HoodBossService`), punching bleachers/telegraphs to damage Shellback/Iggy (`BossService` `isBossBodyPart`), downed players hitting Update Bosses (`CanAct.Check`), lobby/cutscene weapon/crafting bypasses, and added server-side `Hold` rate limits.
+  2. **Weapon/Gun Curve & Tiered Boss Armor Progression (`Config.luau`, `GearService.luau`, `BossService`, `HoodBossService`, `UpdateBossService`):**
+     - Rebalanced `GEAR_WEAPONS` (`ButterKnife 1.0 → SalsWrench 3.5`) and `GUNS.List` (starter `AlienBlaster` `1.05 / 0.22s` → `Pistol 2.0` → `PipeBlaster 3.2` → `PumpShotgun 4.2` → `ScopedRifle 6.0` so the free starter blaster no longer out-DPSes end-game rifles by 5.5×).
+     - Added data-driven `Config.BOSS_ARMOR` (Tier 1 Early `1.0×`, Tier 2 Mid `0.55×/0.85×/1.0×`, Tier 3 Late/Day 100 `0.35×/0.65×/1.0×`, min 1 dmg) so bosses reward gearing up without ever hard-locking skilled players.
+  3. **Cutscene Cinematography & Editing Overhaul (`Cutscenes.luau`, `Cutscene.client.luau` — 100% of human ElevenLabs voices, captions & story intact):**
+     - Eliminated zoom-in → zoom-out → zoom-in reversals across `Intro`, `IntroShort`, and all boss reveals (`Boss1`, `HoodBoss`, `Neon`, `BigMardi`, `Scorchbill`, `SpecimenX`, `BigLid`, `OldToot`, `Iggy`, all 6 `Intro<UpdateBoss>`, `Fin`, `Glowjaw`, `Rescue*`, `AirDrop`), enforcing 45°–85° motivated shot-size/angle progression, smooth `Sine`/`Quad`/`Out`/`Continuous` camera easing, dip-to-black only on true scene/time shifts, and fixed `shotBlendFromCf` frame-ordering.
+  4. **Modular Blender CC0 PBR House Kit (`build_coastal_house_pbr.py`, `CityView.client.luau`):**
+     - Uploaded & verified `CoastalTornRoof` (`103226036616911`, 46/46 PBR) into `ReplicatedStorage.Assets` (7 total Displaced CC0 PBR models live in `ReplicatedStorage.Assets`) and wired both `CoastalTornRoof` and `CoastalHouseFacade` (auto-binding hook with clean fallback; `CoastalHouseFacade.fbx` ready in `art/blender/exports/` for Studio Import 3D after Open Cloud returned a transient Unknown Error) onto all 14 coastal town houses.
+  5. **Verified & Pushed:** Live Studio playtest (`0` script errors), `rojo build default.project.json` PASS, `git diff --check` CLEAN, pushed `dev` to `origin/dev`.
 - **Latest on `dev` (2026-12-16 3-Lane Swarm Overhaul — 6 Uploaded CC0 PBR + Displace Models, World Dressing, PBR Lighting, Zero-Bug Audit & Retention/Pacing Polish — PAUSED for playtest):**
   1. **6 True-3D CC0 PBR + Displace Models Uploaded & Verified in `ReplicatedStorage.Assets` (`Drowned World - Dev Test`):**
      - **Batch 1 (`build_coastal_pbr_kit.py`):** `CoastalSurvivorHut` (`89188928022045`, `12.7×15.1×10.7` studs, 33/33 PBR), `AnimalDriftwoodDen` (`106332798999693`, `10.5×5.6×8.7` studs, 11/12 PBR + dark burrow), `AlgaeRustedSeawall` (`101501434663366`, `12.3×5.7×7.1` studs, 8/8 PBR).

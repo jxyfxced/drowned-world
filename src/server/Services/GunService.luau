@@ -58,7 +58,15 @@ local flareOf: { [Player]: BasePart } = {}
 local heat: { [Player]: number } = {} -- Alien Blaster shots of heat
 local hotUntil: { [Player]: number } = {}
 local lastGlob: { [Player]: number } = {}
+local lastHold: { [Player]: number } = {}
 local OH = G.Overheat
+
+local function isFiniteVec3(v: any): boolean
+	if typeof(v) ~= "Vector3" then
+		return false
+	end
+	return v.X == v.X and v.Y == v.Y and v.Z == v.Z and v.Magnitude < 1e6
+end
 
 local function owns(player: Player, name: string): boolean
 	local v = player:GetAttribute("Item_" .. name)
@@ -395,11 +403,11 @@ end
 local function onGlob(player: Player, aim: any)
 	local glob = G.Glob
 	local gun = GUNS.AlienBlaster
-	if not glob or not gun or typeof(aim) ~= "Vector3" or not owns(player, "AlienBlaster")
+	if not glob or not gun or not isFiniteVec3(aim) or not owns(player, "AlienBlaster")
 		or held[player] ~= "AlienBlaster" or not CanAct.Check(player) then
 		return
 	end
-	if player:GetAttribute("InCutscene") ~= nil or player:GetAttribute("Underwater") == true then
+	if player:GetAttribute("InLobby") == true or player:GetAttribute("InCutscene") ~= nil or player:GetAttribute("Underwater") == true then
 		return
 	end
 	local now = os.clock()
@@ -408,9 +416,6 @@ local function onGlob(player: Player, aim: any)
 	end
 	if (hotUntil[player] or 0) > now then
 		remote:FireClient(player, "Hot")
-		return
-	end
-	if math.abs(aim.X) > 1e6 or math.abs(aim.Y) > 1e6 or math.abs(aim.Z) > 1e6 then
 		return
 	end
 	local char = player.Character
@@ -471,14 +476,14 @@ local function onGlob(player: Player, aim: any)
 end
 
 local function onShoot(player: Player, name: any, aim: any)
-	if typeof(name) ~= "string" or typeof(aim) ~= "Vector3" or aim ~= aim then
+	if typeof(name) ~= "string" or not isFiniteVec3(aim) then
 		return
 	end
 	local gun = GUNS[name]
 	if not gun or not owns(player, name) or held[player] ~= name or not CanAct.Check(player) then
 		return
 	end
-	if player:GetAttribute("InCutscene") ~= nil then
+	if player:GetAttribute("InLobby") == true or player:GetAttribute("InCutscene") ~= nil then
 		return
 	end
 	if player:GetAttribute("Underwater") == true and not gun.Underwater then
@@ -633,14 +638,25 @@ end
 
 function GunService.Start()
 	remote.OnServerEvent:Connect(function(player: Player, action: any, a: any, b: any)
+		if typeof(action) ~= "string" then
+			return
+		end
 		if action == "Shoot" then
 			onShoot(player, a, b)
 		elseif action == "Glob" then
 			onGlob(player, a)
 		elseif action == "Hold" then
-			local name: string? = if typeof(a) == "string" and GUNS[a] and owns(player, a) and CanAct.Check(player) then a else nil
+			local canHold = player:GetAttribute("InLobby") ~= true and CanAct.Check(player)
+			local name: string? = if typeof(a) == "string" and GUNS[a] and owns(player, a) and canHold then a else nil
 			if held[player] == name then
 				return
+			end
+			if name ~= nil then
+				local now = os.clock()
+				if now - (lastHold[player] or -math.huge) < 0.08 then
+					return
+				end
+				lastHold[player] = now
 			end
 			held[player] = name
 			showInHand(player, name)
@@ -685,7 +701,7 @@ function GunService.Start()
 		watch(p)
 	end
 	Players.PlayerRemoving:Connect(function(p)
-		held[p], lastShot[p], shotsLeft[p], lastFish[p], heat[p], hotUntil[p], lastGlob[p] = nil, nil, nil, nil, nil, nil, nil
+		held[p], lastShot[p], shotsLeft[p], lastFish[p], heat[p], hotUntil[p], lastGlob[p], lastHold[p] = nil, nil, nil, nil, nil, nil, nil, nil
 		local f = flareOf[p]
 		if f then
 			f:Destroy()

@@ -5676,17 +5676,46 @@ local Config = {
 		-- Starter (brother A 2026-12-10 "instead of spear to start off have a butter knife"): a butter knife, Studio AI
 		-- mesh (lying along Z: GearService stands it up). The spear is now the first weapon you craft (CRAFT_RECIPES).
 		{ Name = "ButterKnife", Title = "Butter Knife", Icon = "🍴", Power = 1, LootMult = 1, Starter = true, Mesh = "103878407405865", Texture = "133555179446621", Length = 2, Grip = -0.3, TipUp = true }, -- TipUp: its blade is at the mesh -Z end
-		{ Name = "Spear", Title = "Fishing Spear", Icon = "🔱", Power = 1.3, LootMult = 1, Mesh = "107897375879109", Texture = "138643937763805", Length = 4.6, Grip = -0.15 },
-		{ Name = "Crowbar", Title = "Crowbar", Icon = "🔧", Power = 1.5, LootMult = 2.5, Mesh = "139764452369090", Texture = "75419341006534", Length = 3.0, Grip = -0.38 }, -- polish pass 2026-12-11: a real crowbar (claw + wedge), was an orange stick
-		{ Name = "BoatHook", Title = "Boat Hook", Icon = "🏑", Power = 2, LootMult = 1.2, Mesh = "138423423316886", Texture = "133899272297424", Length = 3.2, Grip = 0.4 },
-		{ Name = "Machete", Title = "Machete", Icon = "🔪", Power = 2.6, LootMult = 1.5, Mesh = "137938088073167", Texture = "77787178876634", Length = 2.8, Grip = -0.38 },
-		{ Name = "SalsWrench", Title = "Big Sal's Wrench", Icon = "🔧", Power = 3.3, LootMult = 2, Mesh = "80771429012063", Texture = "86839185177084", Length = 3.4, Grip = -0.38 },
+		{ Name = "Spear", Title = "Fishing Spear", Icon = "🔱", Power = 1.4, LootMult = 1, Mesh = "107897375879109", Texture = "138643937763805", Length = 4.6, Grip = -0.15 },
+		{ Name = "Crowbar", Title = "Crowbar", Icon = "🔧", Power = 1.7, LootMult = 2.5, Mesh = "139764452369090", Texture = "75419341006534", Length = 3.0, Grip = -0.38 }, -- polish pass 2026-12-11: a real crowbar (claw + wedge), was an orange stick
+		{ Name = "BoatHook", Title = "Boat Hook", Icon = "🏑", Power = 2.1, LootMult = 1.2, Mesh = "138423423316886", Texture = "133899272297424", Length = 3.2, Grip = 0.4 },
+		{ Name = "Machete", Title = "Machete", Icon = "🔪", Power = 2.7, LootMult = 1.5, Mesh = "137938088073167", Texture = "77787178876634", Length = 2.8, Grip = -0.38 },
+		{ Name = "SalsWrench", Title = "Big Sal's Wrench", Icon = "🔧", Power = 3.5, LootMult = 2, Mesh = "80771429012063", Texture = "86839185177084", Length = 3.4, Grip = -0.38 },
 	},
 	GEAR_ARMOR = {
 		{ Name = "LifeJacket", Title = "Life Jacket", Icon = "🦺", Cut = 0.1 },
 		{ Name = "HardHat", Title = "Hard Hat", Icon = "⛑️", Cut = 0.2 },
 		{ Name = "Wetsuit", Title = "Wetsuit", Icon = "🤿", Cut = 0.3 },
 		{ Name = "BarnacleArmor", Title = "Barnacle Armor", Icon = "🐚", Cut = 0.4 },
+	},
+	-- Tiered boss armor (GearService.Damage): scales weapon damage against tougher bosses so starter gear
+	-- cannot trivially cheese mid/late bosses, while remaining skill-beatable (never hard-locked; min 1 dmg).
+	-- Boss tiers: 1 = Early/normal, 2 = Mid (Update Bosses, Big Sal), 3 = Late/Day 100 (Shellback, Iggy Rex).
+	-- Weapon tiers: 0 = Starter, 1 = Crafted/Utility/Starter Blaster, 2 = Rare/Boss Melee & Dedicated Firearms.
+	BOSS_ARMOR = {
+		WeaponTier = {
+			ButterKnife = 0,
+			Paddle = 0,
+			Spear = 1,
+			Crowbar = 1,
+			BoatHook = 1,
+			Axe = 1,
+			FlareGun = 1,
+			NailGun = 1,
+			HarpoonGun = 1,
+			AlienBlaster = 1,
+			Machete = 2,
+			SalsWrench = 2,
+			PipeBlaster = 2,
+			Pistol = 2,
+			PumpShotgun = 2,
+			ScopedRifle = 2,
+		},
+		Multipliers = {
+			[1] = { [0] = 1.0, [1] = 1.0, [2] = 1.0 },
+			[2] = { [0] = 0.55, [1] = 0.85, [2] = 1.0 },
+			[3] = { [0] = 0.35, [1] = 0.65, [2] = 1.0 },
+		},
 	},
 	-- Real looks made in Blender (art/blender/scripts/real/tools2.py, FBX in SunnyBayUploads\tools3; 2026-12-14 boss:
 	-- "every item looks like what it really is"). ToolLookService loads Model (an uploaded FBX asset id) once with
@@ -6420,29 +6449,29 @@ local Config = {
 	GUNS = {
 		Starting = "AlienBlaster",
 		List = {
-			{ Name = "HarpoonGun", Title = "Harpoon", Icon = "🔱", Power = 1.4, Push = 0, Range = 60, Cooldown = 0.9, ShotsPerScrap = 1,
+			{ Name = "HarpoonGun", Title = "Harpoon", Icon = "🔱", Power = 1.8, Push = 0, Range = 60, Cooldown = 0.9, ShotsPerScrap = 1,
 				Speed = 140, Underwater = true, Pull = true, FishChance = 0.4, Sound = "GunHarpoon", Color = Color3.fromRGB(255, 200, 60) ,
 				Model = 88360469695477, Texture = "rbxassetid://111694813011247" }, -- Blender look (FBX MeshPart, grip at origin); parts if it fails
-			{ Name = "NailGun", Title = "Nail Gun", Icon = "📌", Power = 0.5, Push = 0.5, Range = 50, Cooldown = 0.2, ShotsPerScrap = 5,
+			{ Name = "NailGun", Title = "Nail Gun", Icon = "📌", Power = 0.65, Push = 0.5, Range = 50, Cooldown = 0.2, ShotsPerScrap = 5,
 				Speed = 220, Sound = "GunNail", Color = Color3.fromRGB(220, 230, 240) },
-			{ Name = "FlareGun", Title = "Flare Gun", Icon = "🎆", Power = 0.6, Push = 1, Range = 70, Cooldown = 2.5, ShotsPerScrap = 1,
+			{ Name = "FlareGun", Title = "Flare Gun", Icon = "🎆", Power = 0.8, Push = 1, Range = 70, Cooldown = 2.2, ShotsPerScrap = 1,
 				Speed = 90, Flare = true, Sound = "GunFlare", Color = Color3.fromRGB(255, 90, 60) },
-			{ Name = "PipeBlaster", Title = "Pipe Blaster", Icon = "💥", Power = 2.6, Push = 12, Range = 22, Cooldown = 1.2, ShotsPerScrap = 1,
+			{ Name = "PipeBlaster", Title = "Pipe Blaster", Icon = "💥", Power = 3.2, Push = 12, Range = 22, Cooldown = 1.1, ShotsPerScrap = 1,
 				Speed = 160, KnockOff = true, Sound = "GunPipe", Color = Color3.fromRGB(255, 150, 40) },
 			-- Gun counter at Sunny Bay Outdoors (a/guns-2, boss 2026-12-14; GUN_SHOP, TRADER_ITEMS Shop = "GunShop").
 			-- Pistol: fast, all-round starter. Pump Shotgun: Pellets rays in a SpreadDegrees cone (each target is hit
 			-- once, at full Power: the spread makes it easy up close, not stronger). Scoped Rifle: hardest, farthest;
 			-- hold right mouse / L2 / the 🎯 button to look down the scope (Scope below).
-			{ Name = "Pistol", Title = "Pistol", Icon = "🔫", Power = 1.6, Push = 1, Range = 60, Cooldown = 0.45, ShotsPerScrap = 4,
+			{ Name = "Pistol", Title = "Pistol", Icon = "🔫", Power = 2.0, Push = 1, Range = 60, Cooldown = 0.42, ShotsPerScrap = 4,
 				Speed = 260, Sound = "GunPistol", Color = Color3.fromRGB(255, 225, 120), Kick = 0.25,
 				Model = 126046128456324, Texture = "rbxassetid://81189681688744", NormalMap = "rbxassetid://106394724531427", RoughMap = "rbxassetid://137488231566504", -- guns2/v7 (SunnyBayUploads/guns2/v7/ids.txt)
 				MeshOffset = Vector3.new(0, 0.095, -0.38), HandAt = Vector3.new(0, 0.05, 0.16) },
-			{ Name = "PumpShotgun", Title = "Shotgun", Icon = "🧨", Power = 3.2, Push = 8, Range = 20, Cooldown = 1.1, ShotsPerScrap = 2,
+			{ Name = "PumpShotgun", Title = "Shotgun", Icon = "🧨", Power = 4.2, Push = 8, Range = 20, Cooldown = 1.05, ShotsPerScrap = 2,
 				Speed = 200, Pellets = 6, SpreadDegrees = 7, KnockOff = true, Sound = "GunShotgun", Color = Color3.fromRGB(255, 170, 70),
 				Kick = 0.8, Model = 75663890224762, Texture = "rbxassetid://117207368702325", NormalMap = "rbxassetid://71385628524763", RoughMap = "rbxassetid://85408747163576",
 				MeshOffset = Vector3.new(-0.058, 0.341, -0.844), HandAt = Vector3.new(0, 0.3, 0.22),
 				OffHandAt = Vector3.new(0, 0.14, -1.6) }, -- guns2/PumpShotgun.fbx
-			{ Name = "ScopedRifle", Title = "Rifle", Icon = "🎯", Power = 4.5, Push = 3, Range = 120, Cooldown = 1.6, ShotsPerScrap = 2,
+			{ Name = "ScopedRifle", Title = "Rifle", Icon = "🎯", Power = 6.0, Push = 3, Range = 120, Cooldown = 1.45, ShotsPerScrap = 2,
 				Speed = 420, Scoped = true, Sound = "GunRifle", Color = Color3.fromRGB(255, 245, 200), Kick = 0.6,
 				Model = 83249269817664, Texture = "rbxassetid://93792745252509", NormalMap = "rbxassetid://125171127653711", RoughMap = "rbxassetid://131072492975340",
 				MeshOffset = Vector3.new(-0.097, 0.581, -1.168), HandAt = Vector3.new(0, 0.3, 0.12),
@@ -6450,7 +6479,7 @@ local Config = {
 			-- The starter Alien Blaster is always available: alive, no Scrap. Each shot
 			-- adds 1 heat; at Overheat.Shots it is too hot (panicked face, steam) for Overheat.CoolSeconds; heat drops
 			-- by itself while you don't shoot. Faces: AlienBlasterFace.client.
-			{ Name = "AlienBlaster", Title = "Blorp Blaster", Icon = "👽", Power = 2.2, Push = 2, Range = 70, Cooldown = 0.14, ShotsPerScrap = 0,
+			{ Name = "AlienBlaster", Title = "Blorp Blaster", Icon = "👽", Power = 1.05, Push = 2, Range = 70, Cooldown = 0.22, ShotsPerScrap = 0,
 				NoAmmo = true, Speed = 240, Sound = "GunBlorp", Color = Color3.fromRGB(90, 255, 170), Kick = 0.2, AppearanceScale = 1,
 				Model = 113161875798945, Texture = "rbxassetid://138971145771333", NormalMap = "rbxassetid://123065169119323", RoughMap = "rbxassetid://76259623217345", -- guns2/v7 body (ids.txt)
 				MeshOffset = Vector3.new(-0.001, 0.631, -0.634), HandAt = Vector3.new(0, 0.02, 0.05), -- HandAt / OffHandAt: guns2.json grip_ / offhand_

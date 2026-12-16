@@ -1537,12 +1537,27 @@ local function reply(player: Player, ok: boolean, reason: string)
 	requestEvent:FireClient(player, "Hit", ok, reason)
 end
 
-local function onRequest(player: Player, action: any, target: any)
-	if not CanAct.Check(player) then
-		return -- down or dead: hands off (CanAct)
+local function isBossBodyPart(fight: Fight, inst: Instance): boolean
+	if not inst:IsA("BasePart") or not inst:IsDescendantOf(fight.landmark) then
+		return false
 	end
-	if action ~= "Hit" then
+	local name = inst.Name
+	if name == "BossTelegraph" or name == "CoachBall" or name == "Coconut" then
+		return false
+	end
+	local bleachers = fight.landmark:FindFirstChild("Bleachers")
+	if bleachers and inst:IsDescendantOf(bleachers) then
+		return false
+	end
+	return true
+end
+
+local function onRequest(player: Player, action: any, target: any)
+	if typeof(action) ~= "string" or action ~= "Hit" then
 		return
+	end
+	if player:GetAttribute("InLobby") == true or player:GetAttribute("InCutscene") ~= nil or not CanAct.Check(player) then
+		return -- lobby, cutscene, down, or dead: hands off
 	end
 	local gun = ShotNow.Gun(player) -- a shooter's shot: GunService checked range, sight and its own cooldown
 	local now = os.clock()
@@ -1564,7 +1579,7 @@ local function onRequest(player: Player, action: any, target: any)
 		reply(player, false, "dead")
 		return
 	end
-	if typeof(target) ~= "Instance" then
+	if typeof(target) ~= "Instance" or not target:IsA("BasePart") or target.Parent == nil then
 		reply(player, false, "nothing")
 		return
 	end
@@ -1575,7 +1590,7 @@ local function onRequest(player: Player, action: any, target: any)
 			return
 		end
 		tg.hits += 1
-		HitMarkerService.Show(player, tg.tip.Position, GearService.Damage(player, Config.BOSS_HIT_DAMAGE, "Boss"))
+		HitMarkerService.Show(player, tg.tip.Position, GearService.Damage(player, Config.BOSS_HIT_DAMAGE, "Boss", 3))
 		reply(player, true, "hit")
 		return
 	end
@@ -1586,8 +1601,8 @@ local function onRequest(player: Player, action: any, target: any)
 			break
 		end
 	end
-	-- Real direct body/head/limb combat: hitting ANY part of the boss landmark damages its active phase directly
-	if not fuse and target:IsDescendantOf(fight.landmark) then
+	-- Real direct body/head/limb combat: hitting ANY boss part of the landmark damages its active phase directly
+	if not fuse and isBossBodyPart(fight, target) then
 		for _, f in fight.fuses do
 			if not f.broken then
 				fuse = f
@@ -1599,7 +1614,7 @@ local function onRequest(player: Player, action: any, target: any)
 		reply(player, false, "closed")
 		return
 	end
-	local hitPos = if target:IsA("BasePart") then target.Position else fuse.part.Position
+	local hitPos = target.Position
 	if not gun and (root.Position - hitPos).Magnitude > Config.BOSS_HIT_RANGE + 14 then
 		reply(player, false, "too far")
 		return
@@ -1607,7 +1622,7 @@ local function onRequest(player: Player, action: any, target: any)
 
 	local lname = string.lower(target.Name)
 	local isHead = lname:find("head") ~= nil or lname:find("jaw") ~= nil or lname:find("eye") ~= nil or lname:find("face") ~= nil
-	local baseDmg = GearService.Damage(player, Config.BOSS_HIT_DAMAGE, "Boss")
+	local baseDmg = GearService.Damage(player, Config.BOSS_HIT_DAMAGE, "Boss", 3)
 	local damage = math.round(baseDmg * (if isHead then 1.5 else 1))
 	HitMarkerService.Show(player, hitPos, damage, nil, isHead)
 	local result = damageFuse(fight, fuse, damage)
@@ -1810,7 +1825,7 @@ function BossService.Init()
 	-- Direct body/head/limb hit detection for all landmark bosses (no weak-spot circle requirement)
 	ShotNow.Register("Boss", function(inst: Instance): Instance?
 		for _, fight in fights do
-			if fight.state == "Fight" and inst:IsDescendantOf(fight.landmark) then
+			if fight.state == "Fight" and isBossBodyPart(fight, inst) then
 				return inst
 			end
 		end

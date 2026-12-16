@@ -73,7 +73,10 @@ function CraftingService.Craft(player: Player, recipeName: any): (boolean, strin
 	if not recipe then
 		return false, "unknown recipe"
 	end
-	if not getRoot(player) then
+	if player:GetAttribute("InLobby") == true then
+		return false, "in lobby"
+	end
+	if not CanAct.Check(player) or not getRoot(player) then
 		return false, "dead"
 	end
 	local isBoat = Config.BOATS[recipe.Name] ~= nil
@@ -97,6 +100,9 @@ function CraftingService.Craft(player: Player, recipeName: any): (boolean, strin
 		return if chestRaft then SupplyBenchService.Count(chestRaft, item) else 0
 	end
 	for item, n in recipe.Cost do
+		if typeof(n) ~= "number" or n ~= n or n < 0 or n >= 1e6 then
+			return false, "invalid cost"
+		end
 		if InventoryService.Get(player, item) + chestHas(item) < n then
 			return false, `need {n} {item}`
 		end
@@ -126,14 +132,14 @@ function CraftingService.Craft(player: Player, recipeName: any): (boolean, strin
 end
 
 local function onRequest(player: Player, action: any, recipeName: any)
-	if not CanAct.Check(player) then
-		return -- down or dead: hands off (CanAct)
-	end
-	if action ~= "Craft" then
+	if typeof(action) ~= "string" or action ~= "Craft" or typeof(recipeName) ~= "string" then
 		return -- not a real action: ignore without a reply
 	end
+	if player:GetAttribute("InLobby") == true or player:GetAttribute("InCutscene") ~= nil or not CanAct.Check(player) then
+		return -- lobby, cutscene, down, or dead: hands off
+	end
 	local now = os.clock()
-	if now - (lastRequest[player] or 0) < Config.CRAFT_REQUEST_COOLDOWN then
+	if now - (lastRequest[player] or -math.huge) < Config.CRAFT_REQUEST_COOLDOWN then
 		requestEvent:FireClient(player, "Craft", false, "too fast")
 		return
 	end

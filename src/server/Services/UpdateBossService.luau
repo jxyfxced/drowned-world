@@ -32,6 +32,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local CanAct = require(Shared:WaitForChild("CanAct"))
 local Places = require(Shared:WaitForChild("Places"))
 local Cutscenes = require(Shared:WaitForChild("Cutscenes"))
 local UpdateBosses = require(Shared:WaitForChild("UpdateBosses"))
@@ -558,17 +559,30 @@ local function win(b: Boss)
 	clueNote(b, clampIn(b, b.pos + homeCF(b).RightVector * 8, 2))
 end
 
+local function isFiniteVec3(v: any): boolean
+	if typeof(v) ~= "Vector3" then
+		return false
+	end
+	return v.X == v.X and v.Y == v.Y and v.Z == v.Z and v.Magnitude < 1e6
+end
+
 local staggerAccum: { [Model]: number } = {}
 local function onHit(player: Player, id: any, hitPart: Instance?, hitPos: Vector3?)
+	if typeof(id) ~= "string" then
+		return
+	end
+	if player:GetAttribute("InLobby") == true or player:GetAttribute("InCutscene") ~= nil or not CanAct.Check(player) then
+		return
+	end
 	local raft = RaftService.GetPlayRaft(player)
 	local set = raft and bosses[raft]
-	local b = set and typeof(id) == "string" and set[id]
+	local b = set and set[id]
 	if not b or b.state ~= "Fight" then
 		return
 	end
 	local gun = ShotNow.Gun(player)
 	local t = os.clock()
-	if not gun and t - (lastHit[player] or 0) < U.HitCooldown then
+	if not gun and t - (lastHit[player] or -math.huge) < U.HitCooldown then
 		return
 	end
 	if not gun then
@@ -579,12 +593,12 @@ local function onHit(player: Player, id: any, hitPart: Instance?, hitPos: Vector
 		return
 	end
 	local bodyPos = b.body.Position
-	local hitAt = hitPos or bodyPos
+	local hitAt = if isFiniteVec3(hitPos) then (hitPos :: Vector3) else bodyPos
 	if gun or (r.Position - bodyPos).Magnitude <= U.HitRange + b.body.Size.Magnitude * 0.65 then
 		-- Direct body/head/limb combat (zero floating target-circle gimmick):
 		local lname = if hitPart then string.lower(hitPart.Name) else ""
 		local isHead = lname:find("head") ~= nil or lname:find("jaw") ~= nil or hitAt.Y > bodyPos.Y + b.body.Size.Y * 0.25
-		local baseDmg = GearService.Damage(player, U.HitDamage, "Boss")
+		local baseDmg = GearService.Damage(player, U.HitDamage, "Boss", 2)
 		local damage = math.round(baseDmg * (if isHead then 1.5 else 1))
 		b.health = math.max(0, b.health - damage)
 		b.model:SetAttribute("Health", b.health)
@@ -1080,7 +1094,7 @@ local function begin()
 	r.Parent = remotes
 	remote = r
 	r.OnServerEvent:Connect(function(player: Player, action: any, id: any)
-		if action == "Hit" then
+		if typeof(action) == "string" and action == "Hit" and typeof(id) == "string" then
 			onHit(player, id)
 		end
 	end)

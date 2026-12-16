@@ -4,8 +4,9 @@
 -- Everyone has the Fishing Spear; better ones are inventory items (Item_<Name>) you craft, find or win.
 --
 -- Other services ask:
---   GearService.Damage(player, base, foe?): number -- a hit's damage with the player's weapon (base * Power); foe =
---                                                     "Boss" | "Mimic" | "Alien" | ... for the top jobs' FoeMult
+--   GearService.Damage(player, base, foe?, bossTier?): number -- a hit's damage with the player's weapon (base * Power * BossArmorMult);
+--                                                                foe = "Boss" | "Mimic" | "Alien" | ... for the top jobs' FoeMult;
+--                                                                bossTier = 1 (early/normal, default), 2 (mid), 3 (late/Day 100)
 --   GearService.FoeMult(player, foe): number     -- 1, or the job's FoeMult when its Foe is this foe
 --   GearService.LootDamage(player, base): number -- a break-in hit (base * LootMult: a crowbar opens doors fastest)
 --   GearService.Hurt(humanoid, amount)          -- TakeDamage, less the armor's Cut if it is a player; none while Dodging
@@ -86,17 +87,40 @@ function GearService.FoeMult(player: Player, foe: string?): number
 	return 1
 end
 
-function GearService.Damage(player: Player, base: number, foe: string?): number
+function GearService.BossArmorMult(weaponName: string, bossTier: number?): number
+	local tier = if typeof(bossTier) == "number" and bossTier == bossTier then math.clamp(math.floor(bossTier), 1, 3) else 1
+	if tier <= 1 then
+		return 1
+	end
+	local armorCfg = (Config :: any).BOSS_ARMOR
+	if not armorCfg then
+		return 1
+	end
+	local wTier = armorCfg.WeaponTier and armorCfg.WeaponTier[weaponName]
+	if typeof(wTier) ~= "number" then
+		wTier = 0
+	end
+	local row = armorCfg.Multipliers and armorCfg.Multipliers[tier]
+	local mult = if row then row[wTier] else nil
+	return if typeof(mult) == "number" then mult else 1
+end
+
+function GearService.Damage(player: Player, base: number, foe: string?, bossTier: number?): number
+	if typeof(base) ~= "number" or base ~= base or math.abs(base) >= 1e6 or base <= 0 then
+		return 0
+	end
 	local class = GearService.ClassOf(player)
 	local mult = (if class and class.DamageMult then class.DamageMult else 1) * GearService.FoeMult(player, foe)
 	local gun = ShotNow.Gun(player)
 	if gun and gun.Power <= 0 then
 		return 0 -- the Water Cannon only pushes
 	end
+	local weapon = GearService.WeaponOf(player)
+	mult *= GearService.BossArmorMult(weapon.Name, bossTier)
 	-- Combo (CombatFeelService): every landed hit counts; the weapon's finisher hits harder. Server timing only.
 	local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService")) :: any
 	mult *= CombatFeelService.CountHit(player)
-	return math.max(1, math.floor(base * GearService.WeaponOf(player).Power * mult + 0.5))
+	return math.max(1, math.floor(base * weapon.Power * mult + 0.5))
 end
 
 function GearService.LootDamage(player: Player, base: number): number
@@ -125,6 +149,9 @@ function GearService.MakeSafe(player: Player, seconds: number)
 end
 
 function GearService.Hurt(humanoid: Humanoid, amount: number)
+	if typeof(amount) ~= "number" or amount ~= amount or math.abs(amount) >= 1e6 or amount <= 0 then
+		return
+	end
 	local player = Players:GetPlayerFromCharacter(humanoid.Parent)
 	if player and GearService.IsSafe(player) then
 		return
@@ -153,6 +180,7 @@ end
 local meshCache: { [string]: MeshPart | false } = {}
 local holding: { [Player]: boolean } = {}
 local armed: { [Player]: boolean } = {} -- the weapon is the tool you picked (not just popped up by V with another tool)
+local lastHoldToggle: { [Player]: number } = {}
 
 -- The combo kind of the weapon in your hand (Config.COMBOS.Kinds key), or nil: no combo with empty hands, another
 -- tool out (rod, net, axe, food) or the weapon only popped up for a V hit. The kind comes from the weapon the server
@@ -359,15 +387,25 @@ function GearService.Init()
 	remote.Name = "Gear"
 	remote.Parent = remotes
 	remote.OnServerEvent:Connect(function(player: Player, action: any, on: any, out: any)
-		if action ~= "Hold" or typeof(on) ~= "boolean" then
+		if typeof(action) ~= "string" or action ~= "Hold" or typeof(on) ~= "boolean" then
 			return
 		end
-		if on and not CanAct.Check(player) then
-			on = false -- down or dead: nothing in your hands (CanAct)
+		if out ~= nil and typeof(out) ~= "boolean" then
+			return
+		end
+		if on and (player:GetAttribute("InLobby") == true or not CanAct.Check(player)) then
+			on = false -- lobby, down, or dead: nothing in your hands
 		end
 		armed[player] = on and out == true
 		if holding[player] == on then
 			return
+		end
+		local now = os.clock()
+		if on and now - (lastHoldToggle[player] or -math.huge) < 0.08 then
+			return
+		end
+		if on then
+			lastHoldToggle[player] = now
 		end
 		holding[player] = on
 		updateHeld(player)
@@ -379,6 +417,7 @@ function GearService.Start()
 	Players.PlayerRemoving:Connect(function(p)
 		holding[p] = nil
 		armed[p] = nil
+		lastHoldToggle[p] = nil
 	end)
 	for _, p in Players:GetPlayers() do
 		task.spawn(watch, p)

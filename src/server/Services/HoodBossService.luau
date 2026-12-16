@@ -910,12 +910,27 @@ local function wake(sal: Sal, by: Player?)
 	end)
 end
 
-local function onRequest(player: Player, action: any, hitPart: any?, hitPos: any?)
-	if not CanAct.Check(player) then
-		return -- down or dead: hands off (CanAct)
+local function isFiniteVec3(v: any): boolean
+	if typeof(v) ~= "Vector3" then
+		return false
 	end
-	if action ~= "Hit" then
+	return v.X == v.X and v.Y == v.Y and v.Z == v.Z and v.Magnitude < 1e6
+end
+
+local function isValidSalPart(sal: Sal, part: any): boolean
+	if typeof(part) ~= "Instance" or not part:IsA("BasePart") or not part:IsDescendantOf(sal.model) then
+		return false
+	end
+	local n = part.Name
+	return n ~= "Telegraph" and n ~= "TrashCan" and n ~= "Hose"
+end
+
+local function onRequest(player: Player, action: any, hitPart: any?, hitPos: any?)
+	if typeof(action) ~= "string" or action ~= "Hit" then
 		return
+	end
+	if player:GetAttribute("InLobby") == true or player:GetAttribute("InCutscene") ~= nil or not CanAct.Check(player) then
+		return -- lobby, cutscene, down, or dead: hands off
 	end
 	local raft = RaftService.GetPlayRaft(player)
 	local sal = raft and sals[raft]
@@ -924,7 +939,7 @@ local function onRequest(player: Player, action: any, hitPart: any?, hitPos: any
 	end
 	local gun = ShotNow.Gun(player) -- a shooter's shot: GunService checked range, sight and its own cooldown
 	local now = os.clock()
-	if not gun and now - (lastHit[player] or 0) < C.HitCooldown then
+	if not gun and now - (lastHit[player] or -math.huge) < C.HitCooldown then
 		return
 	end
 	if not gun then
@@ -940,15 +955,22 @@ local function onRequest(player: Player, action: any, hitPart: any?, hitPos: any
 		return
 	end
 	local bodyPos = sal.model:GetPivot().Position
-	local hitAt = if typeof(hitPos) == "Vector3" then hitPos else bodyPos
-	if not gun and (root.Position - bodyPos).Magnitude > C.HitRange + 8 then
+	local validPart: BasePart? = if isValidSalPart(sal, hitPart) then (hitPart :: BasePart) else nil
+	local hitAt: Vector3
+	if gun then
+		hitAt = if isFiniteVec3(hitPos) then (hitPos :: Vector3) else (if validPart then validPart.Position else bodyPos)
+	else
+		-- Never trust client-sent hitPos (prevents spoofed headshot height or NaN/Inf payloads)
+		hitAt = if validPart then validPart.Position else bodyPos
+	end
+	if not gun and (root.Position - bodyPos).Magnitude > C.HitRange + 8 and (root.Position - hitAt).Magnitude > C.HitRange + 8 then
 		remote:FireClient(player, "Hit", false, "too far")
 		return
 	end
 	-- Direct body, limb & headshot crit combat (zero weak-spot circle waiting):
-	local isHead = (typeof(hitPart) == "Instance" and string.find(string.lower(hitPart.Name), "head") ~= nil)
-		or (hitAt.Y > bodyPos.Y + 4.5)
-	local baseDmg = GearService.Damage(player, C.HitDamage, "Boss")
+	local isHead = (validPart ~= nil and string.find(string.lower(validPart.Name), "head") ~= nil)
+		or (gun ~= nil and hitAt.Y > bodyPos.Y + 4.5)
+	local baseDmg = GearService.Damage(player, C.HitDamage, "Boss", 2)
 	local damage = math.round(baseDmg * (if isHead then 1.5 else 1))
 	sal.health = math.max(0, sal.health - damage)
 	sal.model:SetAttribute("Health", sal.health)
@@ -1071,7 +1093,9 @@ function HoodBossService.Start()
 	if not C.Enabled then
 		return
 	end
-	remote.OnServerEvent:Connect(onRequest)
+	remote.OnServerEvent:Connect(function(player: Player, action: any, hitPart: any)
+		onRequest(player, action, hitPart, nil)
+	end)
 	local rafts = workspace:WaitForChild("Rafts")
 	local function watch(raft: Instance)
 		if not raft:IsA("Model") then
