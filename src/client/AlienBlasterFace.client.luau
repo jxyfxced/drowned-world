@@ -51,10 +51,12 @@ local DARK = Color3.fromRGB(30, 40, 30)
 
 type HeadEntry = { part: BasePart, baseSize: Vector3, weld: Weld?, baseC0: CFrame? }
 type EyeEntry = { part: BasePart, weld: Weld? }
+type GooTank = { part: BasePart, weld: Weld?, baseSize: Vector3, baseC0: CFrame, isCylinder: boolean, upSign: number }
 type Face = {
 	gui: SurfaceGui, root: Frame, image: ImageLabel?, eyes: { { white: Frame, pupil: Frame, lid: Frame, brow: Frame } },
 	mouth: Frame, teeth: Frame, tongue: Frame, sweat: { Frame }, body: BasePart?, steam: ParticleEmitter?,
-	vents: { { part: BasePart, color: Color3, baseSize: Vector3, isNozzle: boolean } }, lastShot: number, pulseAt: number,
+	vents: { { part: BasePart, color: Color3, baseSize: Vector3, isNozzle: boolean } }, gooTank: GooTank?, gooFill: number,
+	lastShot: number, pulseAt: number,
 	nextBlink: number, blinkUntil: number, nextLook: number, look: Vector2, currentLook: Vector2, nextYawn: number, yawnUntil: number,
 	heads: { [string]: HeadEntry }?, eyeList: { EyeEntry }?, fpScale: number, isFP: boolean,
 	shownKey: string, targetKey: string, transPhase: string, transT: number,
@@ -79,15 +81,36 @@ local function frame(parent: Instance, color: Color3, pos: UDim2, size: UDim2, r
 end
 
 local function withParts(f: Face, part: BasePart)
-	for _, v in if part.Parent then part.Parent:GetChildren() else {} do -- the glowing vents pulse on each shot
+	local gun = part.Parent
+	for _, v in if gun then gun:GetChildren() else {} do -- the glowing nozzle pulses/opens on each shot
 		if v:IsA("BasePart") and (v.Name == "Vent" or v.Name == "Nozzle") then
 			table.insert(f.vents, { part = v, color = v.Color, baseSize = v.Size, isNozzle = v.Name == "Nozzle" })
 		end
 	end
-	local body = part.Parent and part.Parent:FindFirstChild("Body")
+	local body = gun and gun:FindFirstChild("Body")
 	if body and body:IsA("BasePart") then
 		f.body = body
 		f.steam = body:FindFirstChild("Steam") :: ParticleEmitter?
+	end
+	local goo = gun and gun:FindFirstChild("Goo", true)
+	if goo and goo:IsA("BasePart") then
+		local gw = goo:FindFirstChildOfClass("Weld")
+		local baseLocalAttr = goo:GetAttribute("BaseLocalCF")
+		local baseC0: CFrame = if gw then gw.C0
+			elseif typeof(baseLocalAttr) == "CFrame" then baseLocalAttr
+			elseif gun and gun:IsA("BasePart") then gun.CFrame:ToObjectSpace(goo.CFrame)
+			else CFrame.identity
+		local isCyl = goo:IsA("Part") and goo.Shape == Enum.PartType.Cylinder
+		local axisUp = if isCyl then baseC0.XVector.Y else baseC0.YVector.Y
+		local upSign = if axisUp >= 0 then 1 else -1
+		f.gooTank = {
+			part = goo,
+			weld = gw,
+			baseSize = goo.Size,
+			baseC0 = baseC0,
+			isCylinder = isCyl,
+			upSign = upSign,
+		}
 	end
 end
 
@@ -125,7 +148,7 @@ local function makeFace(part: BasePart): Face
 		end
 		local t = os.clock()
 		local mf: Face = { gui = nil :: any, root = nil :: any, image = nil, eyes = {}, mouth = nil :: any, teeth = nil :: any,
-			tongue = nil :: any, sweat = {}, body = nil, steam = nil, vents = {}, lastShot = 0, pulseAt = -1,
+			tongue = nil :: any, sweat = {}, body = nil, steam = nil, vents = {}, gooTank = nil, gooFill = 1, lastShot = 0, pulseAt = -1,
 			nextBlink = t + 2, blinkUntil = 0, nextLook = t + 1, look = Vector2.zero, currentLook = Vector2.zero,
 			nextYawn = t + 10, yawnUntil = 0, heads = heads, eyeList = eyeList, fpScale = fpScale, isFP = isFP,
 			shownKey = "Idle", targetKey = "Idle", transPhase = "none", transT = 1,
@@ -151,7 +174,7 @@ local function makeFace(part: BasePart): Face
 	root.Parent = gui
 	local now = os.clock()
 	local f: Face = { gui = gui, root = root, image = nil, eyes = {}, mouth = nil :: any, teeth = nil :: any, tongue = nil :: any, sweat = {}, body = nil, steam = nil,
-		vents = {}, lastShot = 0, pulseAt = -1,
+		vents = {}, gooTank = nil, gooFill = 1, lastShot = 0, pulseAt = -1,
 		nextBlink = now + 2, blinkUntil = 0, nextLook = now + 1, look = Vector2.zero, currentLook = Vector2.zero,
 		nextYawn = now + 10, yawnUntil = 0, fpScale = fpScale, isFP = isFP,
 		shownKey = "Idle", targetKey = "Idle", transPhase = "none", transT = 1,
@@ -555,12 +578,43 @@ RunService.RenderStepped:Connect(function(dt)
 			f.nozzleOpen = 0
 		end
 		for _, v in f.vents do
-			v.part.Color = v.color:Lerp(Color3.new(1, 1, 1), pulse * 0.8)
 			if v.isNozzle then
+				v.part.Color = v.color:Lerp(Color3.new(1, 1, 1), pulse * 0.75)
 				local k = 1 + f.nozzleOpen * (NOZZLE_OPEN_SCALE - 1)
 				v.part.Size = Vector3.new(v.baseSize.X, v.baseSize.Y * k, v.baseSize.Z * k)
 			end
 		end
-		draw(f, mood, now, dt, if typeof(heat) == "number" then heat else 0, holder)
+		local heatVal = if typeof(heat) == "number" then math.clamp(heat, 0, 1) else 0
+		draw(f, mood, now, dt, heatVal, holder)
+		-- Liquid-reactive side tank (Goo inside GooCan): full when cool, drains from top anchored to bottom, sloshes on walk/fire, refills on cooldown
+		local tank = f.gooTank
+		if tank and tank.part.Parent then
+			local targetFill = if hot then 0.04 else math.clamp(1 - heatVal, 0.04, 1)
+			local fillSpeed = if targetFill < f.gooFill then 14 else 7.5
+			f.gooFill += (targetFill - f.gooFill) * (1 - math.exp(-fillSpeed * dt))
+			local slosh = (math.sin(f.walkPhase) * 0.055 * f.walkAmp + math.sin(now * 36) * 0.075 * f.shotPulse + math.sin(now * 3.1) * 0.014) * math.min(1, f.gooFill * 1.8)
+			local effFill = math.clamp(f.gooFill + slosh, 0.03, 1.0)
+			local invScale = if f.isFP and f.fpScale > 1e-4 then 1 / f.fpScale else 1
+			local tiltDeg = math.sin(f.walkPhase) * 2.5 * f.walkAmp + math.sin(now * 34) * 3.2 * f.shotPulse
+			local gooAnimCF: CFrame
+			if tank.isCylinder then
+				local baseH = tank.baseSize.X
+				local newH = math.max(0.01, baseH * effFill)
+				tank.part.Size = Vector3.new(newH, tank.baseSize.Y, tank.baseSize.Z)
+				local shift = -tank.upSign * (baseH - newH) * 0.5 * invScale
+				gooAnimCF = CFrame.new(shift, 0, 0) * CFrame.Angles(0, 0, math.rad(tiltDeg))
+			else
+				local baseH = tank.baseSize.Y
+				local newH = math.max(0.01, baseH * effFill)
+				tank.part.Size = Vector3.new(tank.baseSize.X, newH, tank.baseSize.Z)
+				local shift = -tank.upSign * (baseH - newH) * 0.5 * invScale
+				gooAnimCF = CFrame.new(0, shift, 0) * CFrame.Angles(0, 0, math.rad(tiltDeg))
+			end
+			if tank.weld then
+				tank.weld.C0 = tank.baseC0 * gooAnimCF
+			else
+				tank.part:SetAttribute("FaceAnimCF", gooAnimCF)
+			end
+		end
 	end
 end)

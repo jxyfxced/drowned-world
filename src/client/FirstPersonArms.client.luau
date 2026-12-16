@@ -542,6 +542,8 @@ local function addHeld(item: Instance, replace: boolean?)
 			d.Size *= sc
 		elseif d:IsA("SpecialMesh") then
 			d.Scale *= sc
+		elseif d:IsA("Attachment") then
+			d.Position *= sc
 		elseif d:IsA("LuaSourceContainer") or d:IsA("JointInstance") or d:IsA("WeldConstraint") or d:IsA("Constraint") then
 			d:Destroy()
 		end
@@ -568,6 +570,8 @@ local function addHeld(item: Instance, replace: boolean?)
 				local o = partOffsetFromWelds(root, s)
 				if isBlaster and (s.Name == "Eye1" or s.Name == "Eye2") then
 					o = CFrame.new(o.Position) -- strip any live third-person eye look angle
+				elseif isBlaster and s.Name == "Goo" then
+					d:SetAttribute("BaseLocalCF", o)
 				end
 				table.insert(offs, o.Rotation + o.Position * sc)
 				if s == root then
@@ -615,18 +619,6 @@ local function addHeld(item: Instance, replace: boolean?)
 		joint = joint, c1 = baseC1, sc = sc }
 end
 
-local function scheduleHeld(char: Model, item: Instance, delaySec: number?)
-	local seq = (heldRebuildSeq[item] or 0) + 1
-	heldRebuildSeq[item] = seq
-	task.delay(delaySec or 0.04, function()
-		if heldRebuildSeq[item] ~= seq or item.Parent ~= char or builtFor ~= char then
-			return
-		end
-		collectHidden(char)
-		addHeld(item, true)
-	end)
-end
-
 local BUNDLE_TURN: Vector3 = V.HeldBundleTurn or Vector3.new(160, -20, -25) -- how the net bundle leans (pitch, yaw, roll)
 local realHidden: { BasePart } = {} -- the real arms and held things, hidden on this screen in first person
 local KEEP_SHOWN: { [string]: boolean } = {
@@ -642,6 +634,18 @@ local function collectHidden(char: Model)
 			table.insert(realHidden, d)
 		end
 	end
+end
+
+local function scheduleHeld(char: Model, item: Instance, delaySec: number?)
+	local seq = (heldRebuildSeq[item] or 0) + 1
+	heldRebuildSeq[item] = seq
+	task.delay(delaySec or 0.04, function()
+		if heldRebuildSeq[item] ~= seq or item.Parent ~= char or builtFor ~= char then
+			return
+		end
+		collectHidden(char)
+		addHeld(item, true)
+	end)
 end
 
 local function build(char: Model)

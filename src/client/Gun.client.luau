@@ -136,10 +136,30 @@ local nextPuff = 1
 
 local flash = fxPart(Enum.PartType.Ball)
 local flashLight = Instance.new("PointLight")
-flashLight.Range = 10
+flashLight.Range = 8
 flashLight.Brightness = 0
 flashLight.Shadows = false
 flashLight.Parent = flash
+
+local gooBurst = Instance.new("ParticleEmitter")
+gooBurst.Name = "MuzzleGooBurst"
+gooBurst.Enabled = false
+gooBurst.LightEmission = 1
+gooBurst.LightInfluence = 0
+gooBurst.Lifetime = NumberRange.new(0.14, 0.28)
+gooBurst.Speed = NumberRange.new(6, 15)
+gooBurst.SpreadAngle = Vector2.new(32, 32)
+gooBurst.Drag = 4
+gooBurst.Size = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.22),
+	NumberSequenceKeypoint.new(0.4, 0.16),
+	NumberSequenceKeypoint.new(1, 0),
+})
+gooBurst.Transparency = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.1),
+	NumberSequenceKeypoint.new(1, 1),
+})
+gooBurst.Parent = flash
 
 local function puff(at: Vector3, color: Color3, size: number)
 	local p = puffs[nextPuff]
@@ -271,26 +291,18 @@ local function gunReact(char: Model?, gun: any, muzzle: Vector3, to: Vector3)
 			r.beam.Enabled = false
 		end
 	end)
-	local f = (ray.Flash or 1) * 1.3
-	TweenService:Create(flash, TweenInfo.new(0.12), { Size = Vector3.new(f, f, f), Transparency = 1 }):Play()
-	puff(muzzle, gun.Color, f * 0.9) -- a soft glow ring round the muzzle
-	local body = held and (held:FindFirstChild("GunMesh", true) or (held:IsA("BasePart") and held))
-	if body and body:IsA("BasePart") and (ray.Pulse or 0) > 0 then
-		local glow = body:FindFirstChild("RayPulse") :: PointLight?
-		if not glow then
-			local l = Instance.new("PointLight")
-			l.Name = "RayPulse"
-			l.Range = 5
-			l.Shadows = false
-			l.Parent = body
-			glow = l
-		end
-		if glow then
-			glow.Color = gun.Color
-			glow.Brightness = ray.Pulse
-			TweenService:Create(glow, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 }):Play()
-		end
-	end
+	local f = (ray.Flash or 1) * 0.85
+	flash.Color = gun.Color
+	flash.CFrame = if (to - muzzle).Magnitude > 0.01 then CFrame.lookAt(muzzle, to) else CFrame.new(muzzle)
+	flash.Size = Vector3.new(0.32, 0.32, 0.32)
+	flash.Transparency = 0.08
+	flashLight.Color = gun.Color
+	flashLight.Brightness = math.min(ray.Pulse or 3.2, 3.8)
+	TweenService:Create(flash, TweenInfo.new(0.1), { Size = Vector3.new(f, f, f), Transparency = 1 }):Play()
+	TweenService:Create(flashLight, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 }):Play()
+	gooBurst.Color = ColorSequence.new(ray.Core, gun.Color)
+	gooBurst:Emit(8)
+	puff(muzzle, gun.Color, f * 0.65) -- tight glow puff at the muzzle opening only
 end
 
 -- a/guns-3: where a shot's line first meets the open sea (the rays ignore water, so they run on to the sea floor):
@@ -647,12 +659,45 @@ end)
 local triggerDown = false
 local nextShot = 0
 
-local function muzzlePos(): Vector3?
-	local char = player.Character
-	local held = char and char:FindFirstChild("HeldTool")
-	local m = held and held:FindFirstChild("Muzzle")
+local function toolMuzzlePos(held: Instance?): Vector3?
+	if not held then
+		return nil
+	end
+	local nozzle = held:FindFirstChild("Nozzle")
+	if nozzle and nozzle:IsA("BasePart") then
+		return nozzle.Position
+	end
+	local m = held:FindFirstChild("Muzzle")
 	if m and m:IsA("Attachment") then
 		return m.WorldPosition
+	end
+	return nil
+end
+
+local function fpHeldTool(): Instance?
+	local cam = workspace.CurrentCamera
+	local fp = cam and cam:FindFirstChild("FirstPersonArms")
+	if not fp then
+		return nil
+	end
+	for _, c in fp:GetChildren() do
+		if c.Name == "HeldTool" then
+			return c
+		end
+	end
+	return nil
+end
+
+local function muzzlePos(): Vector3?
+	local fpPos = toolMuzzlePos(fpHeldTool())
+	if fpPos then
+		return fpPos
+	end
+	local char = player.Character
+	local held = char and char:FindFirstChild("HeldTool")
+	local tpPos = toolMuzzlePos(held)
+	if tpPos then
+		return tpPos
 	end
 	return headPos()
 end
@@ -1238,9 +1283,10 @@ remote.OnClientEvent:Connect(function(kind: string, shooter: any, name: any, fro
 				launch(gun, from, to, false, what)
 				shotFx(gun, from, to)
 				local sc = if typeof(shooter) == "Instance" and shooter:IsA("Player") then shooter.Character else nil
-				local mz = if typeof(shooter) == "Instance" and shooter:IsA("Player") then shooterMuzzle(shooter) else nil
-				gunReact(sc, gun, if mz then mz.WorldPosition else from, to)
-				Audio.Play(gun.Sound, from)
+				local sh = sc and sc:FindFirstChild("HeldTool")
+				local mzPos = toolMuzzlePos(sh) or from
+				gunReact(sc, gun, mzPos, to)
+				Audio.Play(gun.Sound, mzPos)
 			end
 		elseif what == "hit" then
 			puff(to, Color3.fromRGB(255, 255, 255), 1.2) -- a white spark where the server says it landed
