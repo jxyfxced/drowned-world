@@ -188,12 +188,12 @@ local Config = {
 		-- 2026-12-12 (boss phone test: "spread the hands further apart, less close to the centre"): hands out wider
 		-- (Empty / Melee / Kit / Seat x ~0.5 -> ~1.0, shoulders 1.05 -> 1.6). Fists kept (they hold things; an open
 		-- hand reads as a paddle at phone size).
-		ArmScale = 0.72, ArmThick = 0.58, HandScale = 0.85, HeldScale = 0.7, HeldBundle = 0.4, Shoulder = Vector3.new(1.6, -1.3, 0.05),
+		ArmScale = 0.72, ArmThick = 0.58, HandScale = 0.85, HeldScale = 0.52, HeldBundle = 0.4, Shoulder = Vector3.new(1.6, -1.3, 0.05),
 		-- Hand holds: wrist spot in front of the eyes (x right, y up, z back) and the hand's turn (pitch, yaw, roll).
 		Poses = {
 			Empty = { R = Vector3.new(1.0, -0.56, -1.1), Rr = Vector3.new(-10, 55, 25), L = Vector3.new(-1.0, -0.56, -1.1), Lr = Vector3.new(-10, -55, -25) },
 			Melee = { R = Vector3.new(0.98, -0.56, -1.1), Rr = Vector3.new(-28, 35, 12), L = Vector3.new(-1.02, -0.58, -1.05), Lr = Vector3.new(-10, -55, -25) },
-			Gun = { R = Vector3.new(0.26, -0.34, -1.05), Rr = Vector3.new(2, 0, 0), L = Vector3.new(0.04, -0.42, -1.2), Lr = Vector3.new(10, 25, -70) },
+			Gun = { R = Vector3.new(0.68, -0.62, -1.22), Rr = Vector3.new(2, 0, 0), L = Vector3.new(0.04, -0.42, -1.2), Lr = Vector3.new(10, 25, -70) },
 			Kit = { R = Vector3.new(0.75, -0.46, -0.95), Rr = Vector3.new(-45, 15, 30), L = Vector3.new(-0.95, -0.56, -1.05), Lr = Vector3.new(-10, -55, -25) },
 			Carry = { R = Vector3.new(0.38, -0.38, -1.15), Rr = Vector3.new(-10, 0, 80), L = Vector3.new(-0.38, -0.38, -1.15), Lr = Vector3.new(-10, 0, -80) },
 			Bino = { R = Vector3.new(0.14, -0.18, -0.6), Rr = Vector3.new(-70, 0, 10), L = Vector3.new(-0.14, -0.18, -0.6), Lr = Vector3.new(-70, 0, -10) },
@@ -5643,7 +5643,7 @@ local Config = {
 			-- a/guns-2: the pistol in one hand (Gun hold pose); long guns and the squishy blaster in two
 			PumpShotgun = { OffHand = 0.6 },
 			ScopedRifle = { OffHand = 0.55 },
-			AlienBlaster = { Tilt = 90 }, -- barrel points forward from the fist; its face looks back at you
+			AlienBlaster = {}, -- barrel points forward from the fist; its face looks back at you
 			Oar = { Tilt = -40 },
 			Pipe = { Tilt = -40 },
 			Anchor = { Tilt = -30 },
@@ -6307,7 +6307,7 @@ local Config = {
 			-- adds 1 heat; at Overheat.Shots it is too hot (panicked face, steam) for Overheat.CoolSeconds; heat drops
 			-- by itself while you don't shoot. Faces: AlienBlasterFace.client.
 			{ Name = "AlienBlaster", Title = "Blorp Blaster", Icon = "👽", Power = 2.2, Push = 2, Range = 70, Cooldown = 0.14, ShotsPerScrap = 0,
-				NoAmmo = true, Speed = 240, Sound = "GunBlorp", Color = Color3.fromRGB(90, 255, 170), Kick = 0.2, AppearanceScale = 0.72,
+				NoAmmo = true, Speed = 240, Sound = "GunBlorp", Color = Color3.fromRGB(90, 255, 170), Kick = 0.2, AppearanceScale = 1,
 				Model = 113161875798945, Texture = "rbxassetid://138971145771333", NormalMap = "rbxassetid://123065169119323", RoughMap = "rbxassetid://76259623217345", -- guns2/v7 body (ids.txt)
 				MeshOffset = Vector3.new(-0.001, 0.631, -0.634), HandAt = Vector3.new(0, 0.02, 0.05), -- HandAt / OffHandAt: guns2.json grip_ / offhand_
 				-- v7 sculpted heads, one per mood (GunService welds all 5, AlienBlasterFace shows one). At = head centre and Eyes =

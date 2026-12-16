@@ -489,7 +489,7 @@ local function addHeld(item: Instance)
 			local s = srcParts[i]
 			if s then
 				table.insert(parts, d)
-				local o = root.CFrame:ToObjectSpace(s.CFrame)
+				local w = s:FindFirstChildOfClass("Weld"); local o = if w and w.Part0 == root and w.Part1 == s then w.C0 * w.C1:Inverse() else root.CFrame:ToObjectSpace(s.CFrame)
 				table.insert(offs, o.Rotation + o.Position * sc)
 				if s == root then
 					copyRoot = d
@@ -612,7 +612,7 @@ local function build(char: Model)
 	end
 	for _, c in char:GetChildren() do
 		if HELD_NAMES[c.Name] then
-			addHeld(c)
+			collectHidden(char); addHeld(c)
 		end
 	end
 	collectHidden(char)
@@ -624,9 +624,9 @@ local function watchCharacter(char: Model)
 		if IS_ARM[c.Name] or c:IsA("Shirt") then
 			dirty = true
 		elseif HELD_NAMES[c.Name] then
-			task.delay(0.05, function() -- its weld arrives with it; give the offset a moment to settle
+			c.DescendantAdded:Connect(function(d) if builtFor == char and d:IsA("BasePart") and not KEEP_SHOWN[d.Name] and d.Name ~= "HumanoidRootPart" then table.insert(realHidden, d) end end); task.delay(0.12, function() -- wait for late-replicating heads/eyes
 				if c.Parent == char and builtFor == char then
-					addHeld(c)
+					collectHidden(char); addHeld(c)
 				end
 			end)
 		end

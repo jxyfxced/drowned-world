@@ -18,8 +18,8 @@ gui.Parent = player:WaitForChild("PlayerGui")
 
 local openButton = Instance.new("TextButton")
 openButton.Name = "Open"
-openButton.AnchorPoint = Vector2.new(1, 0)
-openButton.Position = UDim2.new(1, -12, 0, 64)
+openButton.AnchorPoint = Vector2.new(0, 0)
+openButton.Position = UDim2.new(0, 14, 0, 120)
 openButton.Size = UDim2.fromOffset(76, 46)
 openButton.BackgroundColor3 = Color3.fromRGB(28, 67, 83)
 openButton.Text = "TEST"

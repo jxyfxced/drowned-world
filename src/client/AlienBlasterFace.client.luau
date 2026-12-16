@@ -34,7 +34,7 @@ local DARK = Color3.fromRGB(30, 40, 30)
 type Face = {
 	gui: SurfaceGui, root: Frame, image: ImageLabel?, eyes: { { white: Frame, pupil: Frame, lid: Frame, brow: Frame } },
 	mouth: Frame, teeth: Frame, tongue: Frame, sweat: { Frame }, body: BasePart?, steam: ParticleEmitter?,
-	vents: { { part: BasePart, color: Color3 } }, lastShot: number, pulseAt: number,
+	vents: { { part: BasePart, color: Color3, baseSize: Vector3, isNozzle: boolean } }, lastShot: number, pulseAt: number,
 	nextBlink: number, blinkUntil: number, nextLook: number, look: Vector2, nextYawn: number, yawnUntil: number,
 	heads: { [string]: BasePart }?, eyeWelds: { Weld }?, -- the v7 sculpted heads (GunService Head_<Mood>, Eye1/Eye2)
 }
@@ -59,7 +59,7 @@ end
 local function withParts(f: Face, part: BasePart)
 	for _, v in if part.Parent then part.Parent:GetChildren() else {} do -- the glowing vents pulse on each shot
 		if v:IsA("BasePart") and (v.Name == "Vent" or v.Name == "Nozzle") then
-			table.insert(f.vents, { part = v, color = v.Color })
+			table.insert(f.vents, { part = v, color = v.Color, baseSize = v.Size, isNozzle = v.Name == "Nozzle" })
 		end
 	end
 	local body = part.Parent and part.Parent:FindFirstChild("Body")
@@ -339,7 +339,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		local pulse = math.max(0, 1 - (now - f.pulseAt) / 0.25)
 		for _, v in f.vents do
-			v.part.Color = v.color:Lerp(Color3.new(1, 1, 1), pulse * 0.8)
+			v.part.Color = v.color:Lerp(Color3.new(1, 1, 1), pulse * 0.8); if v.isNozzle then local k = 1 + pulse * 0.45; v.part.Size = Vector3.new(v.baseSize.X, v.baseSize.Y * k, v.baseSize.Z * k) end
 		end
 		draw(f, mood, now, if typeof(heat) == "number" then heat else 0)
 	end
