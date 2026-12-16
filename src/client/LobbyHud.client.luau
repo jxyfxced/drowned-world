@@ -330,12 +330,12 @@ local function levelOf(id: string): number
 	return tonumber(player:GetAttribute("Job_" .. id)) or 0
 end
 
--- LEFT PANEL: SUNNY BAY ROSTER (scrollable parchment list with portrait, name, 1-5 star rarity, EQUIPPED/OWNED/Diamond badge)
-local rosterPanel = woodPanel(picker, "Roster", UDim2.new(0, 16, 0.5, 0), UDim2.new(0.24, 0, 0.82, 0), Vector2.new(0, 0.5))
+-- LEFT PANEL: SUNNY BAY ROSTER (scrollable parchment list, lifted clear of bottom-left Diamond counter on mobile)
+local rosterPanel = woodPanel(picker, "Roster", UDim2.new(0, 12, 0.44, 0), UDim2.new(0.23, 0, 0.72, 0), Vector2.new(0, 0.5))
 do
 	local c = Instance.new("UISizeConstraint")
-	c.MinSize = Vector2.new(190, 260)
-	c.MaxSize = Vector2.new(290, 620)
+	c.MinSize = Vector2.new(175, 210)
+	c.MaxSize = Vector2.new(280, 580)
 	c.Parent = rosterPanel
 end
 local rosterHead = Instance.new("Frame")
@@ -364,50 +364,50 @@ listLayout.Padding = UDim.new(0, 7)
 listLayout.SortOrder = Enum.SortOrder.LayoutOrder
 listLayout.Parent = list
 
--- TOP CENTER: LVL 2 / 3 / 4 MASTERY BAR + HERO TITLE
-local masteryPanel = woodPanel(picker, "Mastery", UDim2.new(0.5, 0, 0, 14), UDim2.new(0.42, 0, 0, 108), Vector2.new(0.5, 0))
+-- TOP CENTER: COMPACT LVL 2 / 3 / 4 MASTERY BAR + HERO TITLE (keeps 3D hero head 100% unobstructed on phones)
+local masteryPanel = woodPanel(picker, "Mastery", UDim2.new(0.5, 0, 0, 4), UDim2.new(0.42, 0, 0, 74), Vector2.new(0.5, 0))
 masteryPanel.BackgroundColor3 = WOOD_DARK
 do
 	local c = Instance.new("UISizeConstraint")
-	c.MinSize = Vector2.new(260, 92)
-	c.MaxSize = Vector2.new(470, 114)
+	c.MinSize = Vector2.new(230, 68)
+	c.MaxSize = Vector2.new(440, 84)
 	c.Parent = masteryPanel
 end
-local jobName = textLabel(masteryPanel, "HeroName", UDim2.new(0, 14, 0, 6), UDim2.new(0.66, -14, 0, 30), GOLD_ACCENT, Enum.Font.GothamBlack)
+local jobName = textLabel(masteryPanel, "HeroName", UDim2.new(0, 12, 0, 3), UDim2.new(0.66, -12, 0, 22), GOLD_ACCENT, Enum.Font.GothamBlack)
 jobName.TextXAlignment = Enum.TextXAlignment.Left
-local jobStars = textLabel(masteryPanel, "Stars", UDim2.new(0.66, 0, 0, 8), UDim2.new(0.34, -14, 0, 26), Color3.fromRGB(255, 224, 105), Enum.Font.GothamBold)
+local jobStars = textLabel(masteryPanel, "Stars", UDim2.new(0.66, 0, 0, 4), UDim2.new(0.34, -12, 0, 20), Color3.fromRGB(255, 224, 105), Enum.Font.GothamBold)
 jobStars.TextXAlignment = Enum.TextXAlignment.Right
-local bubble = textLabel(masteryPanel, "Line", UDim2.new(0, 14, 0, 34), UDim2.new(1, -28, 0, 20), PARCHMENT, Enum.Font.FredokaOne)
+local bubble = textLabel(masteryPanel, "Line", UDim2.new(0, 12, 0, 25), UDim2.new(1, -24, 0, 16), PARCHMENT, Enum.Font.FredokaOne)
 bubble.TextXAlignment = Enum.TextXAlignment.Left
 
 local barTrack = Instance.new("Frame")
 barTrack.Name = "MasteryTrack"
-barTrack.Position = UDim2.new(0, 14, 0, 60)
-barTrack.Size = UDim2.new(0.68, -18, 0, 24)
+barTrack.Position = UDim2.new(0, 12, 0, 45)
+barTrack.Size = UDim2.new(0.68, -16, 0, 20)
 barTrack.BackgroundColor3 = Color3.fromRGB(36, 24, 16)
 barTrack.Parent = masteryPanel
-Instance.new("UICorner", barTrack).CornerRadius = UDim.new(0, 8)
+Instance.new("UICorner", barTrack).CornerRadius = UDim.new(0, 7)
 local barFill = Instance.new("Frame")
 barFill.Name = "Fill"
 barFill.Size = UDim2.fromScale(0, 1)
 barFill.BackgroundColor3 = GOLD_ACCENT
 barFill.BorderSizePixel = 0
 barFill.Parent = barTrack
-Instance.new("UICorner", barFill).CornerRadius = UDim.new(0, 8)
-local masteryLabel = textLabel(barTrack, "Text", UDim2.fromOffset(6, 2), UDim2.new(1, -12, 1, -4), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+Instance.new("UICorner", barFill).CornerRadius = UDim.new(0, 7)
+local masteryLabel = textLabel(barTrack, "Text", UDim2.fromOffset(6, 1), UDim2.new(1, -12, 1, -2), Color3.new(1, 1, 1), Enum.Font.GothamBold)
 UiTheme.Word(masteryLabel)
 
 local upgrade = Instance.new("TextButton")
 upgrade.Name = "Upgrade"
-upgrade.Position = UDim2.new(0.68, 2, 0, 56)
-upgrade.Size = UDim2.new(0.32, -16, 0, 34)
+upgrade.Position = UDim2.new(0.68, 2, 0, 43)
+upgrade.Size = UDim2.new(0.32, -14, 0, 24)
 upgrade.BackgroundColor3 = SEA_GREEN
 upgrade.TextColor3 = Color3.new(1, 1, 1)
 upgrade.Font = Enum.Font.GothamBlack
 upgrade.TextScaled = true
 upgrade.Text = "LVL UP"
 upgrade.Parent = masteryPanel
-Instance.new("UICorner", upgrade).CornerRadius = UDim.new(0, 9)
+Instance.new("UICorner", upgrade).CornerRadius = UDim.new(0, 8)
 
 -- DRAG-TO-SPIN HIT AREA IN CENTER (transparent over the Live 3D Boathouse Booth)
 local spinZone = Instance.new("Frame")
@@ -422,11 +422,11 @@ spinHint.Text = "↔ Drag or Right-Stick to Rotate"
 UiTheme.Word(spinHint)
 
 -- RIGHT PANEL: CLASS PERKS (Pinned Starter Item Card + Base Passives + Stacked Lvl 2 / Lvl 3 / Lvl 4 Perk Cards)
-local perksPanel = woodPanel(picker, "Perks", UDim2.new(1, -16, 0.5, 0), UDim2.new(0.25, 0, 0.82, 0), Vector2.new(1, 0.5))
+local perksPanel = woodPanel(picker, "Perks", UDim2.new(1, -12, 0.47, 0), UDim2.new(0.24, 0, 0.76, 0), Vector2.new(1, 0.5))
 do
 	local c = Instance.new("UISizeConstraint")
-	c.MinSize = Vector2.new(200, 260)
-	c.MaxSize = Vector2.new(300, 620)
+	c.MinSize = Vector2.new(185, 220)
+	c.MaxSize = Vector2.new(290, 580)
 	c.Parent = perksPanel
 end
 local perksHead = Instance.new("Frame")
@@ -498,14 +498,20 @@ local function perkCard(order: number, heading: string, body: string, bg: Color3
 	return f
 end
 
--- BOTTOM CENTER: BOLD EQUIP / UNEQUIP / BUY + EXIT BUTTONS
+-- BOTTOM CENTER: SLEEK EQUIP / UNEQUIP / BUY + EXIT BUTTONS (mobile-scaled)
 local bottomBar = Instance.new("Frame")
 bottomBar.Name = "BottomActions"
 bottomBar.AnchorPoint = Vector2.new(0.5, 1)
-bottomBar.Position = UDim2.new(0.5, 0, 1, -18)
-bottomBar.Size = UDim2.fromOffset(380, 56)
+bottomBar.Position = UDim2.new(0.5, 0, 1, -10)
+bottomBar.Size = UDim2.new(0.36, 0, 0, 40)
 bottomBar.BackgroundTransparency = 1
 bottomBar.Parent = picker
+do
+	local c = Instance.new("UISizeConstraint")
+	c.MinSize = Vector2.new(220, 34)
+	c.MaxSize = Vector2.new(340, 46)
+	c.Parent = bottomBar
+end
 
 local action = Instance.new("TextButton")
 action.Name = "Action"

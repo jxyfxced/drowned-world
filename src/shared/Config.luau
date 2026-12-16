@@ -7173,7 +7173,7 @@ local Config = {
 				{ BiteMult = 0.52, LootMult = 1.35, Starter = { FishingRod = 1, Sardine = 6 } },
 				{ BiteMult = 0.42, LootMult = 1.5, HealthBonus = 15, Starter = { FishingRod = 1, Sardine = 8 } },
 			} },
-		{ Id = "Lifeguard", Title = "Lifeguard", Icon = "🛟", Stars = 2, Price = { 110 }, SkipPrice = { 0, 50, 100, 160 },
+		{ Id = "Lifeguard", Title = "Lifeguard", Icon = "🏊", Stars = 2, Price = { 110 }, SkipPrice = { 0, 50, 100, 160 },
 			Accent = Color3.fromRGB(255, 86, 76), Prop = "Medkit", Pose = "Salute",
 			Look = { Shirt = Color3.fromRGB(235, 62, 56), Pants = Color3.fromRGB(248, 224, 72), Skin = Color3.fromRGB(214, 158, 118), Vest = Color3.fromRGB(245, 72, 62), Hat = "Cap", HatColor = Color3.fromRGB(235, 62, 56), Tool = "Box", ToolColor = Color3.fromRGB(235, 62, 56) },
 			Levels = {
