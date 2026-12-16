@@ -530,12 +530,34 @@ local function addHeld(item: Instance, replace: boolean?)
 	local bundle = not isGun and rel.LookVector:Dot(Vector3.new(0, 0, -1)) > 0.99 and rel.Position.Y < 0
 	local sc = if bundle then V.HeldBundle else V.HeldScale
 	local copy = item:Clone()
+	local copyRootInst: Instance? = if copy:IsA("BasePart") then copy
+		elseif copy:IsA("Model") then (copy.PrimaryPart or copy:FindFirstChild(root.Name, true) or copy:FindFirstChildWhichIsA("BasePart", true))
+		else nil
+	if not copyRootInst or not copyRootInst:IsA("BasePart") then
+		copy:Destroy()
+		return
+	end
+	local copyRoot: BasePart = copyRootInst
 	copy:SetAttribute("FPScale", sc)
 	local parts: { BasePart } = {}
 	local offs: { CFrame } = {}
-	local copyRoot: BasePart? = nil
 	local all = copy:GetDescendants()
 	table.insert(all, copy)
+	local isBlaster = item:GetAttribute("Gun") == "AlienBlaster"
+	-- Pass 1: read each part's exact offset from copyRoot BEFORE destroying joints/welds or scaling
+	for _, d in all do
+		if d:IsA("BasePart") then
+			local o = if d == copyRoot then CFrame.identity else partOffsetFromWelds(copyRoot, d)
+			if isBlaster and (d.Name == "Eye1" or d.Name == "Eye2") then
+				o = CFrame.new(o.Position) -- strip any live third-person eye look angle
+			elseif isBlaster and (d.Name == "Goo" or d.Name == "Antenna" or d.Name == "AntennaTip" or d.Name == "GunMesh" or d.Name == "Shell") then
+				d:SetAttribute("BaseLocalCF", o)
+			end
+			table.insert(parts, d)
+			table.insert(offs, o.Rotation + o.Position * sc)
+		end
+	end
+	-- Pass 2: quiet, scale sizes/meshes/attachments, and strip joints/welds/scripts
 	for _, d in all do
 		if d:IsA("BasePart") then
 			quiet(d)
@@ -547,42 +569,6 @@ local function addHeld(item: Instance, replace: boolean?)
 		elseif d:IsA("LuaSourceContainer") or d:IsA("JointInstance") or d:IsA("WeldConstraint") or d:IsA("Constraint") then
 			d:Destroy()
 		end
-	end
-	-- pair copy parts with the originals by walking both trees in the same order
-	local srcAll = item:GetDescendants()
-	table.insert(srcAll, item)
-	local copyAll = copy:GetDescendants()
-	table.insert(copyAll, copy)
-	local srcParts: { BasePart } = {}
-	for _, d in srcAll do
-		if d:IsA("BasePart") then
-			table.insert(srcParts, d)
-		end
-	end
-	local isBlaster = item:GetAttribute("Gun") == "AlienBlaster"
-	local i = 0
-	for _, d in copyAll do
-		if d:IsA("BasePart") then
-			i += 1
-			local s = srcParts[i]
-			if s then
-				table.insert(parts, d)
-				local o = partOffsetFromWelds(root, s)
-				if isBlaster and (s.Name == "Eye1" or s.Name == "Eye2") then
-					o = CFrame.new(o.Position) -- strip any live third-person eye look angle
-				elseif isBlaster and s.Name == "Goo" then
-					d:SetAttribute("BaseLocalCF", o)
-				end
-				table.insert(offs, o.Rotation + o.Position * sc)
-				if s == root then
-					copyRoot = d
-				end
-			end
-		end
-	end
-	if not copyRoot then
-		copy:Destroy()
-		return
 	end
 	copy.Parent = vm
 	local hang = if bundle then root.Size.Y / 2 * sc else nil

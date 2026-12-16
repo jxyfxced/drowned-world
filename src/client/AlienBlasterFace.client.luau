@@ -27,40 +27,54 @@ end
 local IMAGES: { [string]: string }? = DEF.FaceImages
 local APP_SCALE: number = if typeof(DEF.AppearanceScale) == "number" then DEF.AppearanceScale else 1
 local FC = Config.GUNS.BlasterFace or {}
-local CRUNCH_SEC: number = FC.CrunchSeconds or 0.08
-local SETTLE_SEC: number = FC.SettleSeconds or 0.22
-local BREATH_RATE: number = FC.BreathRate or 2.4
-local BREATH_AMP: number = FC.BreathAmp or 0.032
-local WALK_BOB_AMP: number = FC.WalkBobAmp or 0.03
-local WALK_TILT_DEG: number = FC.WalkTiltDeg or 4.5
-local SHOT_TILT_DEG: number = FC.ShotTiltDeg or -9
+local CRUNCH_SEC: number = FC.CrunchSeconds or 0.075
+local SETTLE_SEC: number = FC.SettleSeconds or 0.24
+local BREATH_RATE: number = 1.35 -- slower, calmer idle breathing
+local BREATH_AMP: number = 0.017
+local WALK_BOB_AMP: number = 0.02
+local WALK_TILT_DEG: number = 3.2
+local SHOT_TILT_DEG: number = FC.ShotTiltDeg or -8
 local SHOT_PULSE_DECAY: number = FC.ShotPulseDecay or 0.16
-local PANIC_RATE: number = FC.PanicWobbleRate or 28
-local PANIC_AMP: number = FC.PanicWobbleAmp or 0.055
-local YAWN_TILT_DEG: number = FC.YawnTiltDeg or 7
-local EYE_TRACK_SPEED: number = FC.EyeTrackSpeed or 14
-local NOZZLE_OPEN_SCALE: number = FC.NozzleOpenScale or 1.38
-local NOZZLE_OPEN_SPEED: number = FC.NozzleOpenSpeed or 18
-local NOZZLE_CLOSE_SPEED: number = FC.NozzleCloseSpeed or 9
-local NOZZLE_SHOOT_HOLD: number = FC.NozzleShootHold or 0.22
+local PANIC_RATE: number = FC.PanicWobbleRate or 24
+local PANIC_AMP: number = 0.042
+local YAWN_TILT_DEG: number = FC.YawnTiltDeg or 6
+local EYE_TRACK_SPEED: number = 11
+local NOZZLE_OPEN_SCALE: number = math.max(FC.NozzleOpenScale or 1.38, 1.52)
+local NOZZLE_OPEN_SPEED: number = 20
+local NOZZLE_CLOSE_SPEED: number = 8
+local NOZZLE_SHOOT_HOLD: number = 0.24
 local MAD_SECONDS = 0.6
 local LIME = Color3.fromRGB(40, 210, 200) -- the Blorp's aqua skin (eyelids, head)
 local LID = Color3.fromRGB(22, 140, 135) -- darker eyelids for blinks and scrunches
 local HOT = Color3.fromRGB(255, 140, 50)
 local DARK = Color3.fromRGB(30, 40, 30)
 
+type Spring3 = { x: Vector3, v: Vector3 }
+local function stepSpring3(s: Spring3, target: Vector3, w: number, z: number, dt: number)
+	local h = math.min(dt, 0.05)
+	local a = (target - s.x) * (w * w) - s.v * (2 * z * w)
+	s.v += a * h
+	s.x += s.v * h
+end
+
 type HeadEntry = { part: BasePart, baseSize: Vector3, weld: Weld?, baseC0: CFrame? }
 type EyeEntry = { part: BasePart, weld: Weld? }
+type PartEntry = { part: BasePart, weld: Weld?, baseSize: Vector3, baseC0: CFrame }
 type GooTank = { part: BasePart, weld: Weld?, baseSize: Vector3, baseC0: CFrame, isCylinder: boolean, upSign: number }
 type Face = {
 	gui: SurfaceGui, root: Frame, image: ImageLabel?, eyes: { { white: Frame, pupil: Frame, lid: Frame, brow: Frame } },
 	mouth: Frame, teeth: Frame, tongue: Frame, sweat: { Frame }, body: BasePart?, steam: ParticleEmitter?,
-	vents: { { part: BasePart, color: Color3, baseSize: Vector3, isNozzle: boolean } }, gooTank: GooTank?, gooFill: number,
+	vents: { { part: BasePart, color: Color3, baseSize: Vector3, isNozzle: boolean } },
+	gooTank: GooTank?, gooFill: number,
+	antennae: { PartEntry }, sacParts: { PartEntry }, sacSqueeze: number,
+	headSpring: Spring3, antSpring: Spring3,
+	nextTwitch: number, twitchUntil: number, twitchKind: number, twitchDir: Vector2,
 	lastShot: number, pulseAt: number,
 	nextBlink: number, blinkUntil: number, nextLook: number, look: Vector2, currentLook: Vector2, nextYawn: number, yawnUntil: number,
 	heads: { [string]: HeadEntry }?, eyeList: { EyeEntry }?, fpScale: number, isFP: boolean,
 	shownKey: string, targetKey: string, transPhase: string, transT: number,
-	shotPulse: number, walkPhase: number, walkAmp: number, nozzleOpen: number, lastCamYaw: number,
+	shotPulse: number, walkPhase: number, walkAmp: number, nozzleOpen: number,
+	lastCamYaw: number, lastCamPitch: number, lastVelY: number,
 }
 local MOODS = { "Idle", "Mad", "Panic", "Blink", "Yawn" }
 local faces: { [BasePart]: Face } = {}
@@ -80,11 +94,29 @@ local function frame(parent: Instance, color: Color3, pos: UDim2, size: UDim2, r
 	return f
 end
 
+local function readLocalCF(gun: Instance?, p: BasePart): (Weld?, CFrame)
+	local w = p:FindFirstChildOfClass("Weld")
+	local attr = p:GetAttribute("BaseLocalCF")
+	local cf: CFrame = if w then w.C0
+		elseif typeof(attr) == "CFrame" then attr
+		elseif gun and gun:IsA("BasePart") then gun.CFrame:ToObjectSpace(p.CFrame)
+		else CFrame.identity
+	return w, cf
+end
+
 local function withParts(f: Face, part: BasePart)
 	local gun = part.Parent
-	for _, v in if gun then gun:GetChildren() else {} do -- the glowing nozzle pulses/opens on each shot
-		if v:IsA("BasePart") and (v.Name == "Vent" or v.Name == "Nozzle") then
-			table.insert(f.vents, { part = v, color = v.Color, baseSize = v.Size, isNozzle = v.Name == "Nozzle" })
+	for _, v in if gun then gun:GetDescendants() else {} do
+		if v:IsA("BasePart") then
+			if v.Name == "Vent" or v.Name == "Nozzle" then
+				table.insert(f.vents, { part = v, color = v.Color, baseSize = v.Size, isNozzle = v.Name == "Nozzle" })
+			elseif v.Name == "Antenna" or v.Name == "AntennaTip" then
+				local w, cf = readLocalCF(gun, v)
+				table.insert(f.antennae, { part = v, weld = w, baseSize = v.Size, baseC0 = cf })
+			elseif v.Name == "GunMesh" or v.Name == "Shell" then
+				local w, cf = readLocalCF(gun, v)
+				table.insert(f.sacParts, { part = v, weld = w, baseSize = v.Size, baseC0 = cf })
+			end
 		end
 	end
 	local body = gun and gun:FindFirstChild("Body")
@@ -94,12 +126,7 @@ local function withParts(f: Face, part: BasePart)
 	end
 	local goo = gun and gun:FindFirstChild("Goo", true)
 	if goo and goo:IsA("BasePart") then
-		local gw = goo:FindFirstChildOfClass("Weld")
-		local baseLocalAttr = goo:GetAttribute("BaseLocalCF")
-		local baseC0: CFrame = if gw then gw.C0
-			elseif typeof(baseLocalAttr) == "CFrame" then baseLocalAttr
-			elseif gun and gun:IsA("BasePart") then gun.CFrame:ToObjectSpace(goo.CFrame)
-			else CFrame.identity
+		local gw, baseC0 = readLocalCF(gun, goo)
 		local isCyl = goo:IsA("Part") and goo.Shape == Enum.PartType.Cylinder
 		local axisUp = if isCyl then baseC0.XVector.Y else baseC0.YVector.Y
 		local upSign = if axisUp >= 0 then 1 else -1
@@ -148,11 +175,16 @@ local function makeFace(part: BasePart): Face
 		end
 		local t = os.clock()
 		local mf: Face = { gui = nil :: any, root = nil :: any, image = nil, eyes = {}, mouth = nil :: any, teeth = nil :: any,
-			tongue = nil :: any, sweat = {}, body = nil, steam = nil, vents = {}, gooTank = nil, gooFill = 1, lastShot = 0, pulseAt = -1,
-			nextBlink = t + 2, blinkUntil = 0, nextLook = t + 1, look = Vector2.zero, currentLook = Vector2.zero,
-			nextYawn = t + 10, yawnUntil = 0, heads = heads, eyeList = eyeList, fpScale = fpScale, isFP = isFP,
+			tongue = nil :: any, sweat = {}, body = nil, steam = nil, vents = {}, gooTank = nil, gooFill = 1,
+			antennae = {}, sacParts = {}, sacSqueeze = 0,
+			headSpring = { x = Vector3.zero, v = Vector3.zero }, antSpring = { x = Vector3.zero, v = Vector3.zero },
+			nextTwitch = t + 2.2, twitchUntil = 0, twitchKind = 1, twitchDir = Vector2.zero,
+			lastShot = 0, pulseAt = -1,
+			nextBlink = t + 2.4, blinkUntil = 0, nextLook = t + 1.5, look = Vector2.zero, currentLook = Vector2.zero,
+			nextYawn = t + 14, yawnUntil = 0, heads = heads, eyeList = eyeList, fpScale = fpScale, isFP = isFP,
 			shownKey = "Idle", targetKey = "Idle", transPhase = "none", transT = 1,
-			shotPulse = 0, walkPhase = 0, walkAmp = 0, nozzleOpen = 0, lastCamYaw = 0 }
+			shotPulse = 0, walkPhase = 0, walkAmp = 0, nozzleOpen = 0,
+			lastCamYaw = 0, lastCamPitch = 0, lastVelY = 0 }
 		withParts(mf, part)
 		return mf
 	end
@@ -174,11 +206,16 @@ local function makeFace(part: BasePart): Face
 	root.Parent = gui
 	local now = os.clock()
 	local f: Face = { gui = gui, root = root, image = nil, eyes = {}, mouth = nil :: any, teeth = nil :: any, tongue = nil :: any, sweat = {}, body = nil, steam = nil,
-		vents = {}, gooTank = nil, gooFill = 1, lastShot = 0, pulseAt = -1,
-		nextBlink = now + 2, blinkUntil = 0, nextLook = now + 1, look = Vector2.zero, currentLook = Vector2.zero,
-		nextYawn = now + 10, yawnUntil = 0, fpScale = fpScale, isFP = isFP,
+		vents = {}, gooTank = nil, gooFill = 1,
+		antennae = {}, sacParts = {}, sacSqueeze = 0,
+		headSpring = { x = Vector3.zero, v = Vector3.zero }, antSpring = { x = Vector3.zero, v = Vector3.zero },
+		nextTwitch = now + 2.2, twitchUntil = 0, twitchKind = 1, twitchDir = Vector2.zero,
+		lastShot = 0, pulseAt = -1,
+		nextBlink = now + 2.4, blinkUntil = 0, nextLook = now + 1.5, look = Vector2.zero, currentLook = Vector2.zero,
+		nextYawn = now + 14, yawnUntil = 0, fpScale = fpScale, isFP = isFP,
 		shownKey = "Idle", targetKey = "Idle", transPhase = "none", transT = 1,
-		shotPulse = 0, walkPhase = 0, walkAmp = 0, nozzleOpen = 0, lastCamYaw = 0 }
+		shotPulse = 0, walkPhase = 0, walkAmp = 0, nozzleOpen = 0,
+		lastCamYaw = 0, lastCamPitch = 0, lastVelY = 0 }
 	if IMAGES then
 		local img = Instance.new("ImageLabel")
 		img.Size = UDim2.fromScale(1, 1)
@@ -238,15 +275,15 @@ end
 
 local function crunchProfile(key: string): (Vector3, number)
 	if key == "Mad" then
-		return Vector3.new(1.18, 0.78, 1.14), -7
+		return Vector3.new(1.12, 0.85, 1.09), -5.5
 	elseif key == "Panic" then
-		return Vector3.new(0.84, 1.16, 0.88), 6
+		return Vector3.new(0.89, 1.11, 0.92), 4.5
 	elseif key == "Blink" then
-		return Vector3.new(1.06, 0.90, 1.04), -2.5
+		return Vector3.new(1.04, 0.94, 1.03), -1.8
 	elseif key == "Yawn" then
-		return Vector3.new(1.05, 0.91, 1.03), -3
+		return Vector3.new(1.03, 0.95, 1.02), -2.2
 	end
-	return Vector3.new(1.09, 0.89, 1.07), -2
+	return Vector3.new(1.04, 0.95, 1.03), -1.2
 end
 
 local function draw(f: Face, mood: string, now: number, dt: number, heat: number, holder: Player?)
@@ -264,19 +301,19 @@ local function draw(f: Face, mood: string, now: number, dt: number, heat: number
 			desiredKey = "Idle"
 		end
 
-		-- Smooth squash-and-stretch crunch-in transition so mood swaps feel organic, never a static snap-cut
+		-- Smooth crunch-in transition: calm and subtle on idle, crisp pop on reactions
 		if desiredKey ~= f.targetKey then
 			f.targetKey = desiredKey
 			if f.shownKey == desiredKey then
 				f.transPhase = "settle"
-				f.transT = 0.35
+				f.transT = 0.45
 			else
 				f.transPhase = "crunch"
 				f.transT = 0
 			end
 		end
 		if f.transPhase == "crunch" then
-			local dur = if desiredKey == "Blink" then CRUNCH_SEC * 0.55 else CRUNCH_SEC
+			local dur = if desiredKey == "Blink" then CRUNCH_SEC * 0.55 elseif desiredKey == "Idle" then CRUNCH_SEC * 1.15 else CRUNCH_SEC
 			f.transT = math.min(1, f.transT + dt / math.max(0.02, dur))
 			if f.transT >= 1 then
 				f.shownKey = f.targetKey
@@ -284,7 +321,7 @@ local function draw(f: Face, mood: string, now: number, dt: number, heat: number
 				f.transT = 0
 			end
 		elseif f.transPhase == "settle" then
-			local dur = if f.shownKey == "Blink" then SETTLE_SEC * 0.5 else SETTLE_SEC
+			local dur = if f.shownKey == "Blink" then SETTLE_SEC * 0.5 elseif f.shownKey == "Idle" then SETTLE_SEC * 1.2 else SETTLE_SEC
 			f.transT = math.min(1, f.transT + dt / math.max(0.04, dur))
 			if f.transT >= 1 then
 				f.transPhase = "none"
@@ -292,86 +329,136 @@ local function draw(f: Face, mood: string, now: number, dt: number, heat: number
 			end
 		end
 
-		-- Movement reaction (walking/running subtle bob & side tilt)
+		-- Movement & jump velocity + camera turn deltas for loose spring physics
 		local speed = 0
+		local velY = 0
 		if holder and holder.Character then
 			local hrp = holder.Character:FindFirstChild("HumanoidRootPart")
 			if hrp and hrp:IsA("BasePart") then
 				local vel = hrp.AssemblyLinearVelocity
 				speed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+				velY = vel.Y
 			end
 		end
+		local accelY = math.clamp((velY - f.lastVelY) / math.max(dt, 0.016), -80, 80)
+		f.lastVelY = velY
+
 		local wantWalk = math.clamp(speed / 16, 0, 1.25)
-		f.walkAmp += (wantWalk - f.walkAmp) * math.min(1, dt * 8)
+		f.walkAmp += (wantWalk - f.walkAmp) * math.min(1, dt * 6)
 		if speed > 0.6 then
-			f.walkPhase = (f.walkPhase + dt * (5.5 + speed * 0.32)) % (math.pi * 2)
+			f.walkPhase = (f.walkPhase + dt * (4.8 + speed * 0.28)) % (math.pi * 2)
 		end
 
-		-- Decay per-shot crunch pulse
-		f.shotPulse = math.max(0, f.shotPulse - dt / math.max(0.05, SHOT_PULSE_DECAY))
+		local dYaw, dPitch = 0, 0
+		local cam = workspace.CurrentCamera
+		if f.isFP and cam then
+			local lv = cam.CFrame.LookVector
+			local yaw = math.atan2(-lv.X, -lv.Z)
+			local pitch = math.asin(math.clamp(lv.Y, -1, 1))
+			dYaw = (yaw - f.lastCamYaw + math.pi * 3) % (math.pi * 2) - math.pi
+			dPitch = pitch - f.lastCamPitch
+			f.lastCamYaw = yaw
+			f.lastCamPitch = pitch
+		end
 
-		-- Continuous idle breathing + walking/shooting/mood deformation
+		-- Subtle organic micro-twitches ("nerves") on antennae, eyes, or head
+		if now >= f.nextTwitch then
+			f.twitchUntil = now + 0.14
+			f.nextTwitch = now + 1.8 + math.random() * 3.0
+			f.twitchKind = math.random(1, 3) -- 1 = antenna flick, 2 = eye dart, 3 = cheek/head tic
+			f.twitchDir = Vector2.new((math.random() - 0.5) * 2, (math.random() - 0.5) * 2)
+			if f.twitchKind == 1 then
+				f.antSpring.v += Vector3.new(f.twitchDir.X * 16, f.twitchDir.Y * 12, f.twitchDir.X * 14)
+			elseif f.twitchKind == 3 then
+				f.headSpring.v += Vector3.new(f.twitchDir.X * 6, f.twitchDir.Y * 4, f.twitchDir.X * 7)
+			end
+		end
+		local twitchEnv = if now < f.twitchUntil then math.sin(((f.twitchUntil - now) / 0.14) * math.pi) else 0
+
+		-- Spring-damped secondary motion (camera turn lag, walk/jump inertia, recoil)
+		local headTarget = Vector3.new(
+			math.clamp(-dYaw * 24, -10, 10),
+			math.clamp(-dPitch * 22 - accelY * 0.12, -9, 9),
+			math.clamp(dYaw * 16, -8, 8)
+		)
+		stepSpring3(f.headSpring, headTarget, 12.5, 0.44, dt)
+		local antTarget = Vector3.new(
+			math.clamp(-dYaw * 42 - f.headSpring.x.X * 0.9, -22, 22),
+			math.clamp(-dPitch * 38 - accelY * 0.22 - f.headSpring.x.Y * 0.8, -20, 20),
+			math.clamp(dYaw * 30 - math.sin(f.walkPhase) * 8 * f.walkAmp, -20, 20)
+		)
+		stepSpring3(f.antSpring, antTarget, 9.0, 0.28, dt)
+
+		-- Decay per-shot crunch pulse & pink sac squeeze
+		f.shotPulse = math.max(0, f.shotPulse - dt / math.max(0.05, SHOT_PULSE_DECAY))
+		f.sacSqueeze += (0 - f.sacSqueeze) * (1 - math.exp(-11 * dt))
+
+		-- Slower, calmer idle breathing + loose spring/walk/reaction deformation
 		local breath = math.sin(now * BREATH_RATE) * BREATH_AMP
 		local walkBob = math.sin(f.walkPhase * 2) * WALK_BOB_AMP * f.walkAmp
 		local walkTilt = math.sin(f.walkPhase) * WALK_TILT_DEG * f.walkAmp
 
-		local sx, sy, sz = 1 + breath, 1 - breath * 0.85, 1 + breath * 0.6
-		local pitchDeg = 0
-		local yawDeg = 0
-		local rollDeg = walkTilt
-		local posOff = Vector3.new(0, walkBob + breath * 0.28, 0)
+		local sx, sy, sz = 1 + breath, 1 - breath * 0.85, 1 + breath * 0.55
+		local pitchDeg = f.headSpring.x.Y
+		local yawDeg = f.headSpring.x.X
+		local rollDeg = walkTilt + f.headSpring.x.Z
+		local posOff = Vector3.new(
+			math.clamp(f.headSpring.x.X * 0.0025, -0.025, 0.025),
+			walkBob + breath * 0.22 + math.clamp(f.headSpring.x.Y * 0.0025, -0.03, 0.03),
+			0
+		)
 
 		if f.shownKey == "Mad" then
-			local grit = math.sin(now * 26) * 0.025
-			sx *= 1.07 + grit + f.shotPulse * 0.14
-			sy *= 0.92 - grit - f.shotPulse * 0.14
-			sz *= 1.05 + f.shotPulse * 0.1
-			pitchDeg += SHOT_TILT_DEG * (0.35 + f.shotPulse * 0.9)
-			posOff += Vector3.new(0, -0.025 * f.shotPulse, 0.03 * f.shotPulse)
+			local grit = math.sin(now * 24) * 0.018
+			sx *= 1.05 + grit + f.shotPulse * 0.11
+			sy *= 0.94 - grit - f.shotPulse * 0.11
+			sz *= 1.04 + f.shotPulse * 0.08
+			pitchDeg += SHOT_TILT_DEG * (0.3 + f.shotPulse * 0.85)
+			posOff += Vector3.new(0, -0.02 * f.shotPulse, 0.025 * f.shotPulse)
 		elseif f.shownKey == "Panic" then
 			local wob = math.sin(now * PANIC_RATE) * PANIC_AMP
 			local wob2 = math.cos(now * (PANIC_RATE * 0.85)) * PANIC_AMP
-			sx *= 0.95 + wob
-			sy *= 1.07 - wob
-			sz *= 0.96 + wob2
-			rollDeg += math.sin(now * 22) * 5.5
-			yawDeg += math.cos(now * 19) * 3.5
-			posOff += Vector3.new(math.sin(now * 31) * 0.015, math.abs(wob) * 0.35, 0)
+			sx *= 0.96 + wob
+			sy *= 1.06 - wob
+			sz *= 0.97 + wob2
+			rollDeg += math.sin(now * 20) * 4.5
+			yawDeg += math.cos(now * 17) * 3.0
+			posOff += Vector3.new(math.sin(now * 28) * 0.012, math.abs(wob) * 0.28, 0)
 		elseif f.shownKey == "Yawn" then
-			local yw = 0.5 + 0.5 * math.sin(now * 3.2)
-			sx *= 0.93
-			sy *= 1.11 + yw * 0.04
-			sz *= 0.96
+			local yw = 0.5 + 0.5 * math.sin(now * 2.4)
+			sx *= 0.95
+			sy *= 1.08 + yw * 0.03
+			sz *= 0.97
 			pitchDeg += YAWN_TILT_DEG
-			posOff += Vector3.new(0, 0.025, 0)
+			posOff += Vector3.new(0, 0.018, 0)
 		elseif f.shownKey == "Blink" then
-			sx *= 1.04
-			sy *= 0.94
+			sx *= 1.03
+			sy *= 0.95
 			sz *= 1.02
-			pitchDeg -= 2
+			pitchDeg -= 1.5
 		end
 
-		-- Apply crunch-in / elastic-settle envelope on top
+		-- Apply crunch-in / smooth damped-settle envelope (gentle on idle, crisp pop on reactions)
 		local crunchVec, crunchPitch = crunchProfile(f.targetKey)
 		if f.transPhase == "crunch" then
-			local e = f.transT * f.transT -- fast accelerate into crunch
+			local e = f.transT * f.transT
 			local cScale = Vector3.one:Lerp(crunchVec, e)
 			sx *= cScale.X
 			sy *= cScale.Y
 			sz *= cScale.Z
 			pitchDeg += crunchPitch * e
-			posOff += Vector3.new(0, -0.035 * e, 0)
+			posOff += Vector3.new(0, -0.022 * e, 0)
 		elseif f.transPhase == "settle" then
 			local t = f.transT
 			local inv = 1 - t
-			-- Elastic ease-out with gentle overshoot from crunch shape to 1.0
-			local env = inv * inv * math.cos(t * math.pi * 1.5)
+			local bounce = if f.shownKey == "Idle" then 0.5 else 1.25
+			local env = inv * inv * math.cos(t * math.pi * bounce)
 			local cScale = Vector3.one:Lerp(crunchVec, env)
 			sx *= cScale.X
 			sy *= cScale.Y
 			sz *= cScale.Z
 			pitchDeg += crunchPitch * env
-			posOff += Vector3.new(0, -0.025 * env, 0)
+			posOff += Vector3.new(0, -0.018 * env, 0)
 		end
 
 		local animCF = CFrame.new(posOff) * CFrame.fromEulerAnglesYXZ(math.rad(pitchDeg), math.rad(yawDeg), math.rad(rollDeg))
@@ -396,26 +483,23 @@ local function draw(f: Face, mood: string, now: number, dt: number, heat: number
 			end
 		end
 
-		-- Active eye-tracking (smooth exponential lerp; reacts to movement, camera turns, shooting, panic)
-		local spec = DEF.Heads and DEF.Heads[activeKey] and DEF.Heads[activeKey].Eyes
+		-- Head pivot in unscaled gun-root space so eyes & antennae stay locked to the squishing/tilting head
+		local headDef = DEF.Heads and (DEF.Heads[activeKey] or DEF.Heads.Idle)
+		local headPivot = if headDef and typeof(headDef.At) == "Vector3" then headDef.At * APP_SCALE else Vector3.new(0, 1.079, 0.138) * APP_SCALE
+
+		-- Active eye-tracking + nerve micro-darts, anchored to head squash/stretch & rotation
+		local spec = headDef and headDef.Eyes
 		local targetLook: Vector2
 		if mood == "Mad" then
-			targetLook = Vector2.new(math.sin(now * 23) * 0.06, -0.06 + math.cos(now * 19) * 0.04)
+			targetLook = Vector2.new(math.sin(now * 21) * 0.055, -0.05 + math.cos(now * 18) * 0.035)
 		elseif mood == "Panic" then
-			targetLook = Vector2.new(math.sin(now * 30) * 0.14, math.cos(now * 27) * 0.11)
+			targetLook = Vector2.new(math.sin(now * 28) * 0.13, math.cos(now * 25) * 0.1)
 		else
-			local cam = workspace.CurrentCamera
-			local turnBias = 0
-			if f.isFP and cam then
-				local lv = cam.CFrame.LookVector
-				local yaw = math.atan2(-lv.X, -lv.Z)
-				local dy = (yaw - f.lastCamYaw + math.pi * 3) % (math.pi * 2) - math.pi
-				f.lastCamYaw = yaw
-				turnBias = math.clamp(dy * 4, -0.22, 0.22)
-			end
+			local turnBias = math.clamp(dYaw * 3.5, -0.2, 0.2)
+			local nerveEye = if f.twitchKind == 2 then f.twitchDir * (0.12 * twitchEnv) else Vector2.zero
 			targetLook = Vector2.new(
-				math.clamp(f.look.X + turnBias, -0.35, 0.35),
-				math.clamp(f.look.Y + math.sin(f.walkPhase) * 0.04 * f.walkAmp, -0.25, 0.25)
+				math.clamp(f.look.X + turnBias + nerveEye.X, -0.35, 0.35),
+				math.clamp(f.look.Y + math.sin(f.walkPhase) * 0.03 * f.walkAmp + nerveEye.Y, -0.25, 0.25)
 			)
 		end
 		local alpha = 1 - math.exp(-EYE_TRACK_SPEED * dt)
@@ -431,8 +515,10 @@ local function draw(f: Face, mood: string, now: number, dt: number, heat: number
 				if (eye.Size - size).Magnitude > 1e-4 then
 					eye.Size = size
 				end
-				local eyePos = (e[1] * APP_SCALE) + posOff * 0.75
-				local eyeCF = CFrame.new(eyePos) * CFrame.Angles(f.currentLook.Y * 1.5, f.currentLook.X * 1.5, 0)
+				local rel = (e[1] * APP_SCALE) - headPivot
+				local relScaled = Vector3.new(rel.X * sx, rel.Y * sy, rel.Z * sz)
+				local eyePos = headPivot + (animCF * relScaled)
+				local eyeCF = CFrame.new(eyePos) * animCF.Rotation * CFrame.Angles(f.currentLook.Y * 1.4, f.currentLook.X * 1.4, 0)
 				if eyeEntry.weld then
 					eyeEntry.weld.C0 = eyeCF
 				else
@@ -440,6 +526,51 @@ local function draw(f: Face, mood: string, now: number, dt: number, heat: number
 				end
 			elseif not eyeEntry.weld then
 				eye:SetAttribute("FaceEyeCF", nil)
+			end
+		end
+
+		-- Antennae anchored to head squash/stretch + loose floppy spring & micro-twitch nerves
+		for idx, ant in f.antennae do
+			if ant.part.Parent then
+				local side = if ant.baseC0.Position.X < 0 then -1 else 1
+				local rel = ant.baseC0.Position - headPivot
+				local relScaled = Vector3.new(rel.X * sx, rel.Y * sy, rel.Z * sz)
+				local antPos = headPivot + (animCF * relScaled)
+				local idleSway = math.sin(now * 2.1 + idx * 1.3) * 2.8
+				local twitchKick = if f.twitchKind == 1 then twitchEnv * 9 * side else 0
+				local flop = CFrame.fromEulerAnglesYXZ(
+					math.rad(f.antSpring.x.Y + f.shotPulse * -14),
+					math.rad(f.antSpring.x.X * 0.7),
+					math.rad(f.antSpring.x.Z + idleSway + twitchKick)
+				)
+				local antCF = CFrame.new(antPos) * animCF.Rotation * ant.baseC0.Rotation * flop
+				if ant.weld then
+					ant.weld.C0 = antCF
+				else
+					ant.part:SetAttribute("FaceEyeCF", antCF)
+				end
+			end
+		end
+
+		-- Pink back sac / body squeeze on shot + subtle loose spring sway
+		for _, sac in f.sacParts do
+			if sac.part.Parent then
+				local sq = f.sacSqueeze
+				local bBreath = breath * 0.45
+				local bx = 1 - sq * 0.08 + bBreath
+				local by = 1 - sq * 0.07 - bBreath * 0.5
+				local bz = 1 + sq * 0.045
+				sac.part.Size = Vector3.new(sac.baseSize.X * bx, sac.baseSize.Y * by, sac.baseSize.Z * bz)
+				local sacCF = CFrame.new(0, 0, sq * 0.025) * CFrame.fromEulerAnglesYXZ(
+					math.rad(f.headSpring.x.Y * 0.25),
+					math.rad(f.headSpring.x.X * 0.2),
+					math.rad(f.headSpring.x.Z * 0.25)
+				)
+				if sac.weld then
+					sac.weld.C0 = sac.baseC0 * sacCF
+				else
+					sac.part:SetAttribute("FaceAnimCF", sacCF)
+				end
 			end
 		end
 		return
@@ -568,6 +699,9 @@ RunService.RenderStepped:Connect(function(dt)
 			f.lastShot = shotAt
 			f.pulseAt = now
 			f.shotPulse = 1
+			f.sacSqueeze = 1
+			f.headSpring.v += Vector3.new((math.random() - 0.5) * 18, -32, (math.random() - 0.5) * 14)
+			f.antSpring.v += Vector3.new((math.random() - 0.5) * 35, -55, (math.random() - 0.5) * 30)
 		end
 		local pulse = math.max(0, 1 - (now - f.pulseAt) / 0.25)
 		local shooting = (now - f.pulseAt) < NOZZLE_SHOOT_HOLD
