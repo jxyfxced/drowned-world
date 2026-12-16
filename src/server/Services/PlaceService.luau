@@ -215,6 +215,44 @@ local function makeSpots(raft: Model)
 			table.insert(list, spot)
 		end
 	end
+	-- Server-backed supply chests inside each of the 14 large enterable coastal houses & shops (Config.COASTAL_TOWN.Houses)
+	local town = Places.TownOf(raft) or origin
+	local TOWN = (Config :: any).COASTAL_TOWN
+	if TOWN and TOWN.Houses then
+		local base = CFrame.fromMatrix(Vector3.new(town.X, 0, town.Z), Places.EAST, Vector3.yAxis)
+		local sea = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+		for _, h in TOWN.Houses do
+			local cf = base * CFrame.new(h.E, sea + 2.8, -h.N) * CFrame.Angles(0, math.rad(h.Yaw or 0), 0) * CFrame.new(0, 0, -h.D * 0.08)
+			local chest = Instance.new("Part")
+			chest.Name = "LootSpot"
+			chest.Anchored = true
+			chest.CanCollide = true
+			chest.Size = Vector3.new(4.2, 2.6, 2.8)
+			chest.CFrame = cf
+			chest.Color = Color3.fromRGB(168, 114, 58)
+			chest.Material = Enum.Material.WoodPlanks
+			chest:SetAttribute("RaftName", raft.Name)
+			chest:SetAttribute("Place", h.Id)
+			chest:SetAttribute("Ring", h.District)
+			chest:SetAttribute("LootId", h.Id .. "_Chest")
+			chest:SetAttribute("MaxHealth", Config.LOOT_MAX_HEALTH)
+			chest:SetAttribute("Health", Config.LOOT_MAX_HEALTH)
+			chest:SetAttribute("Looted", false)
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.ActionText = "Search Supplies"
+			prompt.ObjectText = h.Name
+			prompt.KeyboardKeyCode = Enum.KeyCode.E
+			prompt.HoldDuration = Config.LOOT_HIT_HOLD
+			prompt.MaxActivationDistance = Config.LOOT_PROMPT_DISTANCE
+			prompt.RequiresLineOfSight = false
+			prompt.Parent = chest
+			prompt.Triggered:Connect(function(player)
+				hit(player, chest)
+			end)
+			chest.Parent = folder
+			table.insert(list, chest)
+		end
+	end
 	spotsByRaft[raft] = list
 end
 

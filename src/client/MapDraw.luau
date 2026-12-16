@@ -361,36 +361,19 @@ function MapDraw.Fill(canvas: Frame, town: Vector3, big: boolean): Drawn
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = shallow
-	-- city blocks: a faint lot inside each square of the street grid (inside the town round), so it reads as a city
-	do
-		local S = G.Spacing
-		local inset = G.RoadWidth / 2 + D.BlockInset
-		for i = 1, #G.Avenues - 1 do
-			for j = 1, #G.Streets - 1 do
-				local e = G.AvenueStart + (i - 0.5) * S
-				local n = G.StreetStart + (j - 0.5) * S
-				if Vector2.new(e, n).Magnitude + S * 0.35 < G.Radius then
-					local lot = rect(canvas, e, n, S - inset * 2, S - inset * 2, 0, D.Block, D.BlockTransparency, 1, "Block")
-					local c = Instance.new("UICorner")
-					c.CornerRadius = UDim.new(0.12, 0)
-					c.Parent = lot
-				end
-			end
-		end
-	end
-	-- roads, causeways and buildings: what CityView drew for this town (CityData)
+	-- Organic coastal town: roads, broken overpasses, and the 14 large enterable coastal houses (CityData)
 	local nRoads, nBuildings = 0, 0
 	local same = CityData.town ~= nil and (Vector3.new((CityData.town :: Vector3).X, 0, (CityData.town :: Vector3).Z) - Vector3.new(town.X, 0, town.Z)).Magnitude < 1
 	for _, r in if same then CityData.rects else {} do
+		local rot = r.rot or 0
 		if r.kind == "Building" then
 			local c = (r.color or D.LotColor):Lerp(Color3.new(1, 1, 1), 0.1)
-			rect(canvas, r.e, r.n, r.w * D.BuildingScale, r.h * D.BuildingScale, 0, c, D.BuildingTransparency, 2, "Building")
+			rect(canvas, r.e, r.n, r.w * D.BuildingScale, r.h * D.BuildingScale, rot, c, D.BuildingTransparency, 2, "Building")
 			nBuildings += 1
 		else
-			-- roads drawn thinner than real: a phone map reads better with fine lines
-			local w = if r.w < 60 then D.RoadStuds else r.w
-			local h = if r.h < 60 then D.RoadStuds else r.h
-			rect(canvas, r.e, r.n, w, h, 0, if r.kind == "Causeway" then D.Causeway else D.Road, D.RoadTransparency, 2, r.kind)
+			local w = if r.w < 50 then D.RoadStuds else r.w
+			local h = if r.h < 50 then D.RoadStuds else r.h
+			rect(canvas, r.e, r.n, w, h, rot, if r.kind == "Causeway" then D.Causeway else D.Road, D.RoadTransparency, 2, r.kind)
 			nRoads += 1
 		end
 	end

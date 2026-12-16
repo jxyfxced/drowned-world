@@ -3297,52 +3297,101 @@ local Config = {
 	CITY_GRID = {
 		Enabled = true,
 		Seed = 3141,
-		Spacing = 300,
-		Radius = 1560, -- nothing past this many studs from the town centre (the outer ring is ~1860+ out)
-		Avenues = { "GULF AVE", "SANDPIPER AVE", "PELICAN AVE", "HERON AVE", "SEAGRAPE AVE", "MAIN ST", "MANGO AVE", "CORAL AVE", "MARINA AVE", "DOLPHIN AVE", "HARBOR AVE" },
-		AvenueStart = -1500, -- East of the first avenue (west to east)
-		Streets = { "BAYSIDE DR", "CANAL ST", "SHELL ST", "BEACH RD", "COASTAL HWY", "PALM ST", "ORANGE ST", "HILLTOP ST", "RIDGE RD" },
-		StreetStart = -862, -- North of the first street (south to north)
-		RoadWidth = 26,
-		RoadLift = 0.08, -- the street band lies this far over the water top (deeper roads can't be seen through the water)
-		RoadTransparency = 0.86, -- faint: lamps, palms and buildings carry the street; a solid band read as road paint on the water
-		LineTransparency = 0.8,
-		PlaceGap = 30, -- studs kept clear past a place's radius (buildings: + BuildingGap more)
-		PlaceRadiusDefault = 110, -- a place whose template isn't loaded (test place) still keeps this much clear
-		LandmarkRadius = 70,
-		-- Things placed round the raft, not in ACT1_PLACES (Distance x MAP_SPREAD in code): the stadium (Shellback), the
-		-- harbor and the treasure wreck (Big Lid). Kept clear like places.
+		Spacing = 360,
+		Radius = 1920, -- scaled-up flooded coastal town footprint (wider open sailing channels)
+		Avenues = { "GULF AVE", "MAIN ST", "HARBOR AVE" },
+		AvenueStart = -1500,
+		Streets = { "BAYSIDE DR", "BEACH RD", "COASTAL HWY" },
+		StreetStart = -862,
+		RoadWidth = 30,
+		RoadLift = -0.35, -- solid weathered asphalt just beneath the shallow flood line (zero floating tape)
+		RoadTransparency = 0,
+		LineTransparency = 0.25,
+		PlaceGap = 36,
+		PlaceRadiusDefault = 120,
+		LandmarkRadius = 80,
 		ExtraClear = {
 			{ Bearing = 30, Distance = 520, Radius = 210 },
 			{ Bearing = 95, Distance = 550, Radius = 170 },
 			{ Bearing = 180, Distance = 750, Radius = 130 },
-			{ Bearing = 40, Distance = 260, Radius = 75 }, -- Sunny Bay Outdoors (GUN_SHOP)
+			{ Bearing = 40, Distance = 260, Radius = 75 },
 		},
-		DeckClear = 120, -- studs kept clear round the raft core
-		LampEverySegment = 2, -- a lamp post on every Nth block side
-		PalmsPerSegment = 3,
-		BuildingsPerBlock = { 1, 2 },
-		BuildingGap = 50,
-		BuildingTop = { 5, 15 }, -- roof height above the sea
-		-- Each block's own ground (boss 2026-12-13 "map not be like flat"): noise per block; below -SunkAt the block is
-		-- sunk Sunk studs (only the roof shows), above HillAt it stands Hill studs up on a rise, else a gentle Roll.
-		-- LeanShare of buildings lean LeanDeg degrees, settled into the mud. Lift = nil: the old flat town.
-		Lift = { Seed = 7, SunkAt = 0.35, Sunk = 7, HillAt = 0.4, Hill = 8, Roll = 6, LeanShare = 0.1, LeanDeg = 8 },
-		BuildingSize = { 24, 40 },
-		Pastels = { Color3.fromRGB(247, 182, 196), Color3.fromRGB(170, 228, 206), Color3.fromRGB(255, 205, 165), Color3.fromRGB(255, 232, 150), Color3.fromRGB(178, 214, 240), Color3.fromRGB(250, 246, 236) },
-		-- Raised causeways (stand on them; a span here and there has fallen in). Line = a street or avenue name, From/To
-		-- = the stretch along it (East for a street, North for an avenue). The deck sits Height above the sea.
+		DeckClear = 140, -- generous open-water channel round the raft spawn
+		LampEverySegment = 2,
+		PalmsPerSegment = 2,
+		BuildingsPerBlock = { 1, 1 },
+		BuildingGap = 60,
+		BuildingTop = { 14, 24 },
+		Lift = { Seed = 7, SunkAt = 0.35, Sunk = 5, HillAt = 0.4, Hill = 6, Roll = 4, LeanShare = 0.08, LeanDeg = 5 },
+		BuildingSize = { 44, 58 },
+		Pastels = { Color3.fromRGB(232, 186, 174), Color3.fromRGB(168, 206, 194), Color3.fromRGB(238, 202, 166), Color3.fromRGB(236, 220, 162), Color3.fromRGB(172, 198, 218), Color3.fromRGB(228, 224, 212) },
 		Causeways = {
-			{ Line = "BEACH RD", From = 1000, To = 1540 }, -- out east toward the Sunny Bay Causeway to the mainland
-			{ Line = "MAIN ST", From = -860, To = -160 }, -- the canal bridge south over to Seashell Apartments and Bayside
-			-- Not flat (boss 2026-12-13): the Coastal Highway flyover, high on piers west of the gas station toward the
-			-- shrimp docks and the airstrip (Height 15, long ramps, a fallen span), and the canal levee: a grass bank along
-			-- Canal St that kept the canal out until the flood broke through (BreachChance of its 40-stud pieces are gone,
-			-- so boats get through).
-			{ Line = "COASTAL HWY", From = -1500, To = -420, Height = 15 },
-			{ Line = "CANAL ST", From = -1500, To = -60, Kind = "Levee", Height = 3, BreachChance = 0.22 },
-			{ Line = "CANAL ST", From = 60, To = 1100, Kind = "Levee", Height = 3, BreachChance = 0.22 },
+			{ Line = "BEACH RD", From = 1000, To = 1540 },
+			{ Line = "MAIN ST", From = -860, To = -160 },
+			{ Line = "COASTAL HWY", From = -1500, To = -420, Height = 16 },
 		},
+	},
+	-- Organic Flooded Coastal Town (replaces artificial 11x9 checkerboard grid):
+	-- Curved/angled flooded boulevards & broken highway overpasses + 14 large, multi-room, enterable & lootable
+	-- coastal houses/shops shared between CityView.client (geometry + sunken seafloor) and PlaceService (server loot).
+	COASTAL_TOWN = {
+		SeafloorDepth = 18, -- studs below SEA where heavy sunken cars, crates, rubble & appliances rest
+		Boulevards = {
+			{
+				Name = "BEACHFRONT BLVD",
+				Kind = "Road",
+				Width = 32,
+				Points = { Vector2.new(-1180, -480), Vector2.new(-820, -240), Vector2.new(-460, -80), Vector2.new(-160, 180), Vector2.new(180, 420) },
+			},
+			{
+				Name = "MAIN STREET",
+				Kind = "Road",
+				Width = 34,
+				Points = { Vector2.new(-320, -960), Vector2.new(-120, -520), Vector2.new(80, -140), Vector2.new(260, 260), Vector2.new(480, 740) },
+			},
+			{
+				Name = "HARBOR WAY",
+				Kind = "Road",
+				Width = 30,
+				Points = { Vector2.new(260, -680), Vector2.new(620, -420), Vector2.new(980, -120), Vector2.new(1260, 260) },
+			},
+			{
+				Name = "COASTAL OVERPASS",
+				Kind = "Overpass",
+				Width = 30,
+				Height = 16,
+				Points = { Vector2.new(-1420, 320), Vector2.new(-920, 360), Vector2.new(-420, 480), Vector2.new(140, 620) },
+			},
+			{
+				Name = "LIGHTHOUSE POINT RD",
+				Kind = "Road",
+				Width = 26,
+				Points = { Vector2.new(480, 740), Vector2.new(860, 920), Vector2.new(1240, 1080) },
+			},
+		},
+		-- 14 large, multi-room, enterable & server-lootable houses and coastal shops across 5 neighborhoods.
+		Houses = {
+			-- Beachfront Villas (grand 2-story coastal homes)
+			{ Id = "VillaCoral", Name = "Coral Villa", District = "Beachfront Villas", Kind = "Villa", E = -760, N = -310, Yaw = 32, W = 54, D = 42, H = 22, Color = Color3.fromRGB(234, 182, 168) },
+			{ Id = "VillaPalm", Name = "Palm Terrace Villa", District = "Beachfront Villas", Kind = "Villa", E = -490, N = -190, Yaw = 26, W = 52, D = 40, H = 20, Color = Color3.fromRGB(238, 222, 174) },
+			{ Id = "VillaSunset", Name = "Sunset Bay Villa", District = "Beachfront Villas", Kind = "Villa", E = -940, N = -110, Yaw = 18, W = 56, D = 44, H = 24, Color = Color3.fromRGB(178, 212, 224) },
+			-- Downtown Main Street (enterable coastal shops & diner)
+			{ Id = "SunnyDiner", Name = "Sunny Bay Diner", District = "Downtown Main Street", Kind = "Diner", E = -210, N = -420, Yaw = -18, W = 56, D = 38, H = 17, Color = Color3.fromRGB(218, 86, 78) },
+			{ Id = "BayHardware", Name = "Bay Hardware & Tools", District = "Downtown Main Street", Kind = "Shop", E = 160, N = -220, Yaw = -22, W = 50, D = 40, H = 18, Color = Color3.fromRGB(162, 196, 178) },
+			{ Id = "CoastalPharm", Name = "Coastal Pharmacy", District = "Downtown Main Street", Kind = "Shop", E = 190, N = 340, Yaw = -24, W = 48, D = 38, H = 18, Color = Color3.fromRGB(224, 228, 232) },
+			{ Id = "MarinaMart", Name = "Marina Market", District = "Downtown Main Street", Kind = "Shop", E = 410, N = 590, Yaw = -26, W = 54, D = 42, H = 19, Color = Color3.fromRGB(236, 198, 146) },
+			-- Industrial Harbor (enterable bait shop, gas station & depot)
+			{ Id = "BaitShop", Name = "Captain's Bait & Tackle", District = "Industrial Harbor", Kind = "BaitShop", E = 540, N = -480, Yaw = 38, W = 48, D = 36, H = 16, Color = Color3.fromRGB(146, 184, 206) },
+			{ Id = "HarborGas", Name = "Harbor Gas & Fuel", District = "Industrial Harbor", Kind = "GasStation", E = 860, N = -210, Yaw = 40, W = 54, D = 40, H = 17, Color = Color3.fromRGB(228, 176, 72) },
+			{ Id = "DockDepot", Name = "Dockside Supply Depot", District = "Industrial Harbor", Kind = "Shop", E = 1140, N = 160, Yaw = 44, W = 58, D = 44, H = 22, Color = Color3.fromRGB(154, 162, 170) },
+			-- Collapsed Overpass (roadside motel & service station)
+			{ Id = "OverpassMotel", Name = "Gulfview Motel", District = "Collapsed Overpass", Kind = "Villa", E = -740, N = 480, Yaw = -12, W = 58, D = 40, H = 22, Color = Color3.fromRGB(232, 194, 166) },
+			{ Id = "HighwayGarage", Name = "Highway Service Garage", District = "Collapsed Overpass", Kind = "GasStation", E = -260, N = 560, Yaw = -15, W = 52, D = 38, H = 17, Color = Color3.fromRGB(178, 186, 190) },
+			-- Lighthouse Point (keeper cottages & boathouse)
+			{ Id = "KeeperCottage", Name = "Keeper's Cottage", District = "Lighthouse Point", Kind = "Villa", E = 780, N = 980, Yaw = 24, W = 46, D = 36, H = 18, Color = Color3.fromRGB(236, 232, 222) },
+			{ Id = "PointBoathouse", Name = "Point Boathouse", District = "Lighthouse Point", Kind = "BaitShop", E = 1160, N = 1120, Yaw = 28, W = 50, D = 38, H = 19, Color = Color3.fromRGB(164, 188, 198) },
+		},
+	},
 		CausewayHeight = 7,
 		CausewaySpan = 40,
 		CausewayFallenChance = 0.12,

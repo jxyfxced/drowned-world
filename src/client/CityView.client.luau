@@ -403,132 +403,228 @@ local function build()
 	local eMin, eMax = aE(1), aE(#avenues)
 	local nMin, nMax = sN(1), sN(#streets)
 
-	-- Roads and causeways.
-	for i, name in avenues do
-		runs(name, aE(i), nMin, nMax, false)
-	end
-	task.wait()
-	for j, name in streets do
-		runs(name, sN(j), eMin, eMax, true)
-	end
-	task.wait()
+	-- ====================================================================================================
+	-- ORGANIC FLOODED COASTAL TOWN (Zero checkerboard grid, zero translucent water-tape strips)
+	-- ====================================================================================================
+	local TOWN = (Config :: any).COASTAL_TOWN
+	local FLOOR_Y = SEA - (TOWN and TOWN.SeafloorDepth or 18)
+	local ALGAE = Color3.fromRGB(58, 76, 52)
+	local KELP = Color3.fromRGB(46, 98, 56)
+	local RUST = Color3.fromRGB(128, 72, 46)
+	local SIDEWALK = Color3.fromRGB(174, 168, 156)
+	local BARNACLE = Color3.fromRGB(116, 118, 108)
 
-	-- Lamps and palms along each block side (not on a causeway).
-	local sideIndex = 0
-	local function dressSide(fixed: number, a: number, b: number, alongE: boolean, name: string)
-		sideIndex += 1
-		local mid = (a + b) / 2
-		if causewayOn(name, mid) then
-			return
-		end
-		local off = W / 2 + 3
-		if sideIndex % G.LampEverySegment == 0 then
-			local side = if rng:NextNumber() < 0.5 then -1 else 1
-			local e, n = if alongE then mid else fixed + side * off, if alongE then fixed + side * off else mid
-			if clear(Vector2.new(e, n), 4) then
-				lamp(e, n, if alongE then 0 else -side, if alongE then -side else 0)
-			end
-		end
-		for k = 1, G.PalmsPerSegment do
-			local t = a + (b - a) * (k / (G.PalmsPerSegment + 1)) + rng:NextNumber(-12, 12)
-			local side = if k % 2 == 0 then 1 else -1
-			local o = off + 4
-			local e, n = if alongE then t else fixed + side * o, if alongE then fixed + side * o else t
-			if clear(Vector2.new(e, n), 6) then
-				palm(e, n)
-			end
-		end
-	end
-	for i, name in avenues do
-		for j = 1, #streets - 1 do
-			dressSide(aE(i), sN(j) + W / 2, sN(j + 1) - W / 2, false, name)
-		end
-	end
-	for j, name in streets do
-		for i = 1, #avenues - 1 do
-			dressSide(sN(j), aE(i) + W / 2, aE(i + 1) - W / 2, true, name)
-		end
-	end
-	task.wait()
-
-	-- Street signs on a corner of each clear crossing: two green blades, avenue one way, street the other.
-	for i, aName in avenues do
-		for j, sName in streets do
-			local e, n = aE(i) + W / 2 + 3, sN(j) + W / 2 + 3
-			if not clear(Vector2.new(aE(i), sN(j)), W / 2) or causewayOn(aName, sN(j)) or causewayOn(sName, aE(i)) then
-				continue
-			end
-			local m = blockAt(e, n)
-			local root = g(e, SEA, n)
-			part(m, "SignPole", Vector3.new(0.6, 16, 0.6), root * CFrame.new(0, 2, 0), POLE, Enum.Material.Metal, false)
-			local b1 = part(m, "SignAvenue", Vector3.new(9, 1.6, 0.2), root * CFrame.new(0, 9.2, 0) * CFrame.Angles(0, math.rad(90), 0), SIGN_GREEN, Enum.Material.SmoothPlastic, false)
-			label(b1, aName)
-			local b2 = part(m, "SignStreet", Vector3.new(9, 1.6, 0.2), root * CFrame.new(0, 8.0, 0), SIGN_GREEN, Enum.Material.SmoothPlastic, false)
-			label(b2, sName)
-			nSigns += 1
-		end
-	end
-	task.wait()
-
-	-- Pastel shops and flats on the block corners: flat roof, a white parapet, an AC unit, a window band to the street.
-	for i = 1, #avenues - 1 do
-		for j = 1, #streets - 1 do
-			local corners = { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } }
-			local want = rng:NextInteger(G.BuildingsPerBlock[1], G.BuildingsPerBlock[2])
-			for c = 1, want do
-				local pick = table.remove(corners, rng:NextInteger(1, #corners))
-				if not pick then
-					break
+	-- Sunken heavy seafloor object helper (cars, appliances, heavy metal crates, concrete rubble, fallen signs)
+	local function sunkenProp(m: Model, e: number, n: number, kind: string)
+		local yaw = rng:NextNumber(0, math.pi * 2)
+		local tilt = CFrame.Angles(math.rad(rng:NextNumber(-14, 14)), yaw, math.rad(rng:NextNumber(-14, 14)))
+		local cf = g(e, FLOOR_Y, n) * tilt
+		if kind == "Car" then
+			local carCols = { Color3.fromRGB(126, 58, 54), Color3.fromRGB(58, 86, 114), Color3.fromRGB(142, 126, 78), Color3.fromRGB(84, 96, 86) }
+			local col = carCols[rng:NextInteger(1, #carCols)]
+			part(m, "SunkenCarBody", Vector3.new(7.4, 2.4, 15.5), cf * CFrame.new(0, 1.8, 0), col, Enum.Material.CorrodedMetal, true)
+			part(m, "SunkenCarCabin", Vector3.new(6.6, 2.1, 7.6), cf * CFrame.new(0, 3.8, 0.8), col:Lerp(ALGAE, 0.35), Enum.Material.CorrodedMetal, true)
+			for _, sx in { -3.6, 3.6 } do
+				for _, sz in { -4.6, 4.6 } do
+					part(m, "Wheel", Vector3.new(1.1, 2.4, 2.4), cf * CFrame.new(sx, 1.2, sz) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(32, 34, 38), Enum.Material.Rubber, false, Enum.PartType.Cylinder)
 				end
-				local w = rng:NextNumber(G.BuildingSize[1], G.BuildingSize[2])
-				local d = rng:NextNumber(G.BuildingSize[1], G.BuildingSize[2])
-				local inset = W / 2 + 10
-				local e = if pick[1] > 0 then aE(i) + inset + w / 2 else aE(i + 1) - inset - w / 2
-				local n = if pick[2] > 0 then sN(j) + inset + d / 2 else sN(j + 1) - inset - d / 2
-				if not clear(Vector2.new(e, n), G.BuildingGap + math.max(w, d) / 2) then
+			end
+		elseif kind == "Appliance" then
+			part(m, "SunkenFridge", Vector3.new(3.6, 6.2, 3.4), cf * CFrame.new(0, 2.2, 0) * CFrame.Angles(math.rad(65), 0, 0), Color3.fromRGB(186, 188, 182), Enum.Material.CorrodedMetal, true)
+			part(m, "AlgaePatch", Vector3.new(3.8, 1.6, 3.6), cf * CFrame.new(0, 2.4, 0) * CFrame.Angles(math.rad(65), 0, 0), ALGAE, Enum.Material.Grass, false)
+		elseif kind == "SteelCrate" then
+			part(m, "SunkenSteelCrate", Vector3.new(8, 6.5, 14), cf * CFrame.new(0, 3.2, 0), RUST, Enum.Material.DiamondPlate, true)
+			part(m, "CrateBarnacles", Vector3.new(8.3, 1.4, 14.2), cf * CFrame.new(0, 1.0, 0), BARNACLE, Enum.Material.Slate, false)
+		elseif kind == "Rubble" then
+			part(m, "ConcreteRubble", Vector3.new(rng:NextNumber(5, 10), rng:NextNumber(2.2, 4.5), rng:NextNumber(5, 10)), cf * CFrame.new(0, 1.5, 0), CONCRETE:Lerp(ALGAE, 0.25), Enum.Material.Concrete, true)
+		else -- FallenSign
+			part(m, "FallenPole", Vector3.new(0.6, 14, 0.6), cf * CFrame.new(0, 0.8, 0) * CFrame.Angles(math.rad(82), 0, 0), POLE, Enum.Material.CorrodedMetal, false)
+			part(m, "FallenPlate", Vector3.new(6.5, 2.0, 0.3), cf * CFrame.new(0, 1.2, -5.5) * CFrame.Angles(math.rad(76), 0, 0), SIGN_GREEN:Lerp(ALGAE, 0.3), Enum.Material.CorrodedMetal, false)
+		end
+		-- Swaying seafloor kelp & barnacle cluster beside the sunken ruin
+		for k = 1, 2 do
+			local kh = rng:NextNumber(5, 11)
+			part(m, "Kelp", Vector3.new(0.8, kh, 0.3), g(e + rng:NextNumber(-5, 5), FLOOR_Y + kh / 2, n + rng:NextNumber(-5, 5)) * CFrame.Angles(math.rad(rng:NextNumber(-10, 10)), rng:NextNumber(0, math.pi), 0), KELP, Enum.Material.Grass, false)
+		end
+		nJunk += 1
+	end
+
+	-- 1. Organic Flooded Boulevards & Broken Highway Overpasses
+	local sunkenKinds = { "Car", "SteelCrate", "Rubble", "Appliance", "FallenSign" }
+	for _, blvd in (TOWN and TOWN.Boulevards) or {} do
+		local pts = blvd.Points :: { Vector2 }
+		local bw = blvd.Width or 30
+		local isOverpass = blvd.Kind == "Overpass"
+		local overH = blvd.Height or 16
+		for i = 1, #pts - 1 do
+			local p0, p1 = pts[i], pts[i + 1]
+			local delta = p1 - p0
+			local totalLen = delta.Magnitude
+			local dir = delta / math.max(totalLen, 1)
+			local perp = Vector2.new(-dir.Y, dir.X)
+			local segYaw = math.atan2(-dir.X, dir.Y) -- -Z along dir in town local space
+			local rotDeg = -math.deg(math.atan2(dir.Y, dir.X))
+			local span = 64
+			local count = math.max(1, math.floor(totalLen / span + 0.5))
+			local stepLen = totalLen / count
+
+			for sIdx = 0, count - 1 do
+				local midPt = p0 + dir * ((sIdx + 0.5) * stepLen)
+				if not clear(midPt, bw * 0.45) then
 					continue
 				end
-				local m = blockAt(e, n)
-				local top = rng:NextNumber(G.BuildingTop[1], G.BuildingTop[2])
-				local under = 18
-				local color = G.Pastels[rng:NextInteger(1, #G.Pastels)]
-				-- Not one flat town (boss 2026-12-13 "map not be like flat"): each block sits on its own ground, some
-				-- sunk till only the roof shows, some up on a rise (Config.CITY_GRID.Lift); a few buildings lean,
-				-- settled into the mud. math.noise, not rng, so the rest of the town's layout is unchanged.
-				local L = G.Lift
-				local lift = 0
-				if L then
-					local k = math.noise(i * 0.61 + 0.3, j * 0.61 + 0.7, L.Seed or 7)
-					lift = if k < -L.SunkAt then -L.Sunk elseif k > L.HillAt then L.Hill else k * L.Roll
-					lift = math.max(lift, -top + 1.5) -- a roof always shows above the water
-				end
-				local made = {}
-				table.insert(made, part(m, "Building", Vector3.new(w, top + under, d), g(e, SEA + lift + (top - under) / 2, n), color, Enum.Material.Plaster, true))
-				table.insert(mapRects, { e = e, n = n, w = w, h = d, kind = "Building", color = color })
-				table.insert(made, part(m, "Parapet", Vector3.new(w + 1, 1.2, d + 1), g(e, SEA + lift + top + 0.6, n), ROOF, Enum.Material.Concrete, true))
-				table.insert(made, part(m, "ACUnit", Vector3.new(4, 2.4, 3), g(e + rng:NextNumber(-w / 4, w / 4), SEA + lift + top + 2.4, n + rng:NextNumber(-d / 4, d / 4)), AC, Enum.Material.DiamondPlate, true))
-				if top >= 7 then
-					-- Windows on the avenue side (toward the nearer avenue), just above the water.
-					local fe = if pick[1] > 0 then -1 else 1
-					table.insert(made, part(m, "Windows", Vector3.new(0.4, 2.2, d * 0.75), g(e + fe * (w / 2 + 0.1), SEA + lift + math.min(top - 2.5, 4), n), GLASS, Enum.Material.Glass, false))
-				end
-				if L and (math.noise(e * 0.013, n * 0.013, 3.3) + 1) / 2 < L.LeanShare then
-					-- tipped over on its sunk side, turning round its foot at the old ground
-					local foot = g(e, SEA - under, n)
-					local tilt = CFrame.Angles(math.rad(L.LeanDeg) * (if pick[1] > 0 then 1 else -1), 0, math.rad(L.LeanDeg * 0.5) * (if pick[2] > 0 then 1 else -1))
-					for _, p in made do
-						p.CFrame = foot * tilt * foot:Inverse() * p.CFrame
+				local m = blockAt(midPt.X, midPt.Y)
+				local segCF = g(midPt.X, SEA, midPt.Y) * CFrame.Angles(0, segYaw, 0)
+
+				if isOverpass then
+					local fallen = sIdx > 0 and sIdx < count - 1 and (sIdx % 4 == 2)
+					if fallen then
+						-- Broken highway deck tilted down into the sea (climbable ramp) + sunken rubble below
+						local tilt = math.asin(math.clamp((overH + 2) / stepLen, 0, 0.7))
+						part(m, "FallenOverpass", Vector3.new(bw, 1.8, stepLen), segCF * CFrame.new(0, (overH - 2) / 2, 0) * CFrame.Angles(tilt, 0, 0), CONCRETE, Enum.Material.Concrete, true)
+						sunkenProp(m, midPt.X + perp.X * 14, midPt.Y + perp.Y * 14, "Rubble")
+					else
+						local deckCF = segCF * CFrame.new(0, overH, 0)
+						part(m, "OverpassDeck", Vector3.new(bw, 1.8, stepLen + 0.5), deckCF, ASPHALT, Enum.Material.Asphalt, true)
+						part(m, "OverpassLine", Vector3.new(1.0, 0.14, stepLen * 0.62), deckCF * CFrame.new(0, 0.96, 0), LINE_YELLOW, Enum.Material.Concrete, false)
+						for _, side in { -1, 1 } do
+							part(m, "Barrier", Vector3.new(1.1, 2.6, stepLen + 0.5), deckCF * CFrame.new(side * (bw / 2 - 0.55), 2.0, 0), CONCRETE, Enum.Material.Concrete, true)
+							-- Wide-spaced cylindrical piers leaving open sailing channel underneath
+							local pierCF = segCF * CFrame.new(side * (bw / 2 - 3.2), overH / 2 - 9, -stepLen / 2) * CFrame.Angles(0, 0, math.rad(90))
+							part(m, "Pier", Vector3.new(overH + 18, 3.8, 3.8), pierCF, CONCRETE, Enum.Material.Concrete, true, Enum.PartType.Cylinder)
+							part(m, "PierAlgae", Vector3.new(4.2, 4.0, 4.0), segCF * CFrame.new(side * (bw / 2 - 3.2), 0.2, -stepLen / 2) * CFrame.Angles(0, 0, math.rad(90)), ALGAE, Enum.Material.Grass, false, Enum.PartType.Cylinder)
+						end
 					end
+					table.insert(mapRects, { e = midPt.X, n = midPt.Y, w = stepLen, h = bw, kind = "Causeway", rot = rotDeg })
+					nSpans += 1
+				else
+					-- Solid weathered flooded asphalt street (rests just under shallow flood line, zero floating tape!)
+					local roadCF = segCF * CFrame.new(0, -1.8, 0)
+					part(m, "Asphalt", Vector3.new(bw, 1.4, stepLen + 1.5), roadCF, ASPHALT, Enum.Material.Asphalt, true)
+					-- Faded dashed yellow center lane lines
+					for dIdx = -1, 1 do
+						part(m, "LaneDash", Vector3.new(0.85, 0.12, stepLen * 0.22), roadCF * CFrame.new(0, 0.74, dIdx * stepLen * 0.32), LINE_YELLOW, Enum.Material.Concrete, false)
+					end
+					-- Concrete curbs & weathered sidewalks along both sides
+					for _, side in { -1, 1 } do
+						part(m, "Curb", Vector3.new(1.6, 1.9, stepLen + 1.5), roadCF * CFrame.new(side * (bw / 2 + 0.8), 0.35, 0), CONCRETE, Enum.Material.Concrete, true)
+						part(m, "Sidewalk", Vector3.new(5.5, 1.5, stepLen + 1.5), roadCF * CFrame.new(side * (bw / 2 + 4.3), 0.25, 0), SIDEWALK, Enum.Material.Concrete, true)
+					end
+					-- Crosswalk stripes at boulevard junctions
+					if sIdx == 0 then
+						for cx = -bw * 0.36, bw * 0.36, 4.2 do
+							part(m, "Crosswalk", Vector3.new(2.0, 0.12, 8.0), roadCF * CFrame.new(cx, 0.75, -stepLen * 0.42), Color3.fromRGB(224, 224, 218), Enum.Material.Concrete, false)
+						end
+					end
+					-- Tilted coastal streetlamps & palms lining the boulevard
+					if sIdx % 2 == 0 then
+						local side = if (sIdx + i) % 2 == 0 then 1 else -1
+						local lp = midPt + perp * (side * (bw / 2 + 4.5))
+						if clear(lp, 4) then
+							lamp(lp.X, lp.Y, -perp.X * side, -perp.Y * side)
+						end
+					end
+					local palmPt = midPt + perp * ((if sIdx % 2 == 0 then -1 else 1) * (bw / 2 + 8.5))
+					if clear(palmPt, 6) then
+						palm(palmPt.X, palmPt.Y)
+					end
+					-- Sunken heavy objects resting on the ocean floor along the flooded street
+					if sIdx % 2 == 1 then
+						local sp = midPt + perp * (rng:NextNumber(-bw * 0.65, bw * 0.65))
+						sunkenProp(m, sp.X, sp.Y, sunkenKinds[rng:NextInteger(1, #sunkenKinds)])
+					end
+					table.insert(mapRects, { e = midPt.X, n = midPt.Y, w = stepLen, h = bw, kind = "Road", rot = rotDeg })
+					nRoads += 1
 				end
-				nBuildings += 1
+			end
+
+			-- Weathered street sign at boulevard waypoint
+			if not isOverpass and clear(p0, 8) then
+				local sp = p0 + perp * (bw / 2 + 4)
+				local m = blockAt(sp.X, sp.Y)
+				local root = g(sp.X, SEA, sp.Y) * CFrame.Angles(math.rad(rng:NextNumber(-7, 7)), segYaw, math.rad(rng:NextNumber(-7, 7)))
+				part(m, "SignPole", Vector3.new(0.65, 16, 0.65), root * CFrame.new(0, 2.5, 0), POLE, Enum.Material.CorrodedMetal, false)
+				local b1 = part(m, "SignBlade", Vector3.new(10.5, 1.8, 0.24), root * CFrame.new(0, 9.4, 0), SIGN_GREEN, Enum.Material.Metal, false)
+				label(b1, blvd.Name)
+				nSigns += 1
 			end
 		end
 	end
 	task.wait()
 
-	-- Junk trails: from each place, junk drifts away with the current (Places.EAST points against it).
-	local current = Vector2.new(-1, 0) -- in grid coordinates: west, with the debris current
-	local kinds = { "Crate", "Tyre", "Ball", "Cooler", "Frond", "Frond" }
+	-- 2. ~14 Large, Multi-Room, Fully Enterable & Lootable Coastal Houses & Shops (with Long-Submerged Weathering)
+	for _, h in (TOWN and TOWN.Houses) or {} do
+		local hp = Vector2.new(h.E, h.N)
+		if not clear(hp, math.max(h.W, h.D) * 0.35) then
+			continue
+		end
+		local m = blockAt(h.E, h.N)
+		local yaw = math.rad(h.Yaw or 0)
+		local W0, D0, H0 = h.W, h.D, h.H
+		local cf = g(h.E, SEA, h.N) * CFrame.Angles(0, yaw, 0)
+		local wallMat = if h.Kind == "BaitShop" then Enum.Material.WoodPlanks else Enum.Material.Plaster
+		local wallCol: Color3 = h.Color
+		local floorY = 1.6 -- dry/walkable main floor just above the flood line (enterable from water via porch steps!)
+		local wallThick = 1.4
+		local doorW, doorH = 9.0, 9.5
+
+		-- Solid submerged foundation & pilings reaching down to the seafloor + waterline algae/moss stain + barnacles
+		part(m, "Foundation", Vector3.new(W0 + 1.5, 16, D0 + 1.5), cf * CFrame.new(0, -6.5, 0), CONCRETE:Lerp(ALGAE, 0.35), Enum.Material.Concrete, true)
+		part(m, "WaterlineAlgae", Vector3.new(W0 + 1.8, 3.2, D0 + 1.8), cf * CFrame.new(0, 0.2, 0), ALGAE, Enum.Material.Grass, false)
+		for _, bx in { -W0 * 0.45, 0, W0 * 0.45 } do
+			part(m, "Barnacles", Vector3.new(4.2, 2.2, 1.6), cf * CFrame.new(bx, -2.5, -D0 / 2 - 0.5), BARNACLE, Enum.Material.Slate, false)
+			part(m, "HouseKelp", Vector3.new(1.0, 9, 0.4), cf * CFrame.new(bx + 2, -7.5, -D0 / 2 - 1.5), KELP, Enum.Material.Grass, false)
+		end
+
+		-- Walkable interior main floor + front entry deck & ramp down into the water so players walk/swim straight in
+		part(m, "MainFloor", Vector3.new(W0, 1.0, D0), cf * CFrame.new(0, floorY - 0.5, 0), Color3.fromRGB(142, 108, 76), Enum.Material.WoodPlanks, true)
+		part(m, "FrontPorch", Vector3.new(W0 * 0.58, 0.8, 9), cf * CFrame.new(0, floorY - 0.6, -D0 / 2 - 4.5), Color3.fromRGB(132, 98, 68), Enum.Material.WoodPlanks, true)
+		part(m, "EntryRamp", Vector3.new(11, 3.4, 9), cf * CFrame.new(0, floorY - 2.2, -D0 / 2 - 13.0), Color3.fromRGB(122, 90, 62), Enum.Material.WoodPlanks, true, Enum.PartType.Wedge)
+
+		-- Front wall split cleanly around a wide open doorway (walk/swim straight inside!)
+		local sideW = (W0 - doorW) / 2
+		part(m, "FrontWallL", Vector3.new(sideW, H0, wallThick), cf * CFrame.new(-doorW / 2 - sideW / 2, floorY + H0 / 2, -D0 / 2 + wallThick / 2), wallCol, wallMat, true)
+		part(m, "FrontWallR", Vector3.new(sideW, H0, wallThick), cf * CFrame.new(doorW / 2 + sideW / 2, floorY + H0 / 2, -D0 / 2 + wallThick / 2), wallCol, wallMat, true)
+		part(m, "DoorHeader", Vector3.new(doorW, math.max(2, H0 - doorH), wallThick), cf * CFrame.new(0, floorY + doorH + math.max(2, H0 - doorH) / 2, -D0 / 2 + wallThick / 2), wallCol, wallMat, true)
+		-- Back wall (with broken rear window opening) & solid side walls with cracked coastal windows
+		local winW = 10
+		local backSideW = (W0 - winW) / 2
+		part(m, "BackWallL", Vector3.new(backSideW, H0, wallThick), cf * CFrame.new(-winW / 2 - backSideW / 2, floorY + H0 / 2, D0 / 2 - wallThick / 2), wallCol, wallMat, true)
+		part(m, "BackWallR", Vector3.new(backSideW, H0, wallThick), cf * CFrame.new(winW / 2 + backSideW / 2, floorY + H0 / 2, D0 / 2 - wallThick / 2), wallCol, wallMat, true)
+		part(m, "BackSill", Vector3.new(winW, 3.4, wallThick), cf * CFrame.new(0, floorY + 1.7, D0 / 2 - wallThick / 2), wallCol, wallMat, true)
+		part(m, "BackHeader", Vector3.new(winW, math.max(2, H0 - 10), wallThick), cf * CFrame.new(0, floorY + 10 + math.max(2, H0 - 10) / 2, D0 / 2 - wallThick / 2), wallCol, wallMat, true)
+		for _, sx in { -1, 1 } do
+			part(m, "SideWall", Vector3.new(wallThick, H0, D0 - wallThick * 2), cf * CFrame.new(sx * (W0 / 2 - wallThick / 2), floorY + H0 / 2, 0), wallCol, wallMat, true)
+			-- Broken glass window frame accent on exterior
+			part(m, "WindowPane", Vector3.new(0.3, 4.4, D0 * 0.42), cf * CFrame.new(sx * (W0 / 2 + 0.15), floorY + 6.5, 0), GLASS, Enum.Material.Glass, false)
+		end
+
+		-- Interior multi-room partition wall with open inner archway + coastal furniture
+		part(m, "RoomDividerL", Vector3.new(W0 * 0.36, H0 - 1, 1.0), cf * CFrame.new(-W0 * 0.3, floorY + (H0 - 1) / 2, 2), Color3.fromRGB(218, 212, 198), Enum.Material.Plaster, true)
+		part(m, "RoomDividerR", Vector3.new(W0 * 0.36, H0 - 1, 1.0), cf * CFrame.new(W0 * 0.3, floorY + (H0 - 1) / 2, 2), Color3.fromRGB(218, 212, 198), Enum.Material.Plaster, true)
+		-- Interior furniture (shop counter / diner table / back-room crates & bed)
+		part(m, "Counter", Vector3.new(12, 3.2, 3.2), cf * CFrame.new(-W0 * 0.24, floorY + 1.6, -D0 * 0.16), Color3.fromRGB(116, 78, 48), Enum.Material.Wood, true)
+		part(m, "Table", Vector3.new(7, 2.8, 4.5), cf * CFrame.new(W0 * 0.24, floorY + 1.4, -D0 * 0.14), Color3.fromRGB(148, 106, 68), Enum.Material.WoodPlanks, true)
+		part(m, "BackShelf", Vector3.new(10, 6.5, 2.4), cf * CFrame.new(-W0 * 0.25, floorY + 3.25, D0 * 0.32), Color3.fromRGB(98, 72, 48), Enum.Material.Wood, true)
+		part(m, "BackCrate", Vector3.new(4, 4, 4), cf * CFrame.new(W0 * 0.26, floorY + 2.0, D0 * 0.28), Color3.fromRGB(168, 128, 78), Enum.Material.WoodPlanks, true)
+
+		-- Roof slab + parapet + weathered AC unit + coastal shop/villa fascia sign
+		part(m, "Roof", Vector3.new(W0 + 2, 1.4, D0 + 2), cf * CFrame.new(0, floorY + H0 + 0.7, 0), ROOF, Enum.Material.Concrete, true)
+		part(m, "ACUnit", Vector3.new(5.5, 3.0, 4.0), cf * CFrame.new(W0 * 0.22, floorY + H0 + 2.8, D0 * 0.18), AC, Enum.Material.DiamondPlate, true)
+		local fascia = part(m, "ShopSign", Vector3.new(math.min(W0 - 6, 26), 3.4, 0.7), cf * CFrame.new(0, floorY + H0 - 1.2, -D0 / 2 - 0.6), Color3.fromRGB(36, 58, 78), Enum.Material.WoodPlanks, false)
+		label(fascia, string.upper(h.Name))
+
+		-- Sunken heavy prop outside the house on the seafloor (car/appliance/crate)
+		sunkenProp(m, h.E + math.cos(yaw) * (W0 * 0.75), h.N + math.sin(yaw) * (W0 * 0.75), sunkenKinds[rng:NextInteger(1, 3)])
+
+		table.insert(mapRects, { e = h.E, n = h.N, w = W0, h = D0, kind = "Building", color = wallCol, rot = -h.Yaw })
+		nBuildings += 1
+	end
+	task.wait()
+
+	-- 3. Buoyant-only surface drift (beach balls, foam coolers, palm fronds — heavy crates/tires stay sunk on seafloor!)
+	local current = Vector2.new(-1, 0)
+	local kinds = { "Ball", "Cooler", "Frond", "Frond" }
 	local BALLS = { Color3.fromRGB(255, 90, 90), Color3.fromRGB(80, 160, 255), Color3.fromRGB(255, 220, 70), Color3.fromRGB(255, 255, 255) }
 	for _, pc in placeCentres do
 		local turn = math.rad(rng:NextNumber(-25, 25))
@@ -539,31 +635,21 @@ local function build()
 		local t = 0
 		while t < G.TrailLength do
 			local p = start + dir * t + perp * (math.sin(t / 70 + phase) * G.TrailWobble + rng:NextNumber(-5, 5))
-			t += G.TrailEvery * rng:NextNumber(0.7, 1.3)
+			t += G.TrailEvery * rng:NextNumber(0.8, 1.4)
 			if not clear(p, 2) then
 				continue
 			end
 			local m = blockAt(p.X, p.Y)
 			local kind = kinds[rng:NextInteger(1, #kinds)]
-			local spin = CFrame.Angles(math.rad(rng:NextNumber(-12, 12)), rng:NextNumber(0, math.pi * 2), math.rad(rng:NextNumber(-12, 12)))
-			local mesh = junkTemplates[kind]
-			if mesh then
-				local j = mesh:Clone()
-				j.Name = kind
-				local k = (if kind == "Crate" then 3 else 3.2) / math.max(j.MeshSize.X, 0.1)
-				j.Size = j.MeshSize * k
-				j.CFrame = g(p.X, SEA - 0.2, p.Y) * spin * (if kind == "Tyre" then CFrame.Angles(math.rad(90), 0, 0) else CFrame.new())
-				j.Parent = m
-			elseif kind == "Ball" then
+			local spin = CFrame.Angles(math.rad(rng:NextNumber(-10, 10)), rng:NextNumber(0, math.pi * 2), math.rad(rng:NextNumber(-10, 10)))
+			if kind == "Ball" then
 				part(m, "BeachBall", Vector3.new(2.4, 2.4, 2.4), g(p.X, SEA + 0.5, p.Y), BALLS[rng:NextInteger(1, #BALLS)], Enum.Material.SmoothPlastic, false, Enum.PartType.Ball)
 			elseif kind == "Cooler" then
 				local cf = g(p.X, SEA + 0.2, p.Y) * spin
 				part(m, "Cooler", Vector3.new(3, 1.8, 2), cf, Color3.fromRGB(60, 140, 220), Enum.Material.SmoothPlastic, false)
 				part(m, "CoolerLid", Vector3.new(3.1, 0.5, 2.1), cf * CFrame.new(0, 1.1, 0), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false)
-			elseif kind == "Frond" then
-				part(m, "PalmFrond", Vector3.new(1.8, 0.2, 6.5), g(p.X, SEA + 0.05, p.Y) * spin, Color3.fromRGB(90, 170, 70), Enum.Material.Grass, false)
 			else
-				part(m, kind, Vector3.new(3, 3, 3), g(p.X, SEA, p.Y) * spin, Color3.fromRGB(170, 120, 70), Enum.Material.WoodPlanks, false)
+				part(m, "PalmFrond", Vector3.new(1.8, 0.2, 6.5), g(p.X, SEA + 0.05, p.Y) * spin, Color3.fromRGB(90, 170, 70), Enum.Material.Grass, false)
 			end
 			nJunk += 1
 		end
