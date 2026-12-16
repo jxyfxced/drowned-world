@@ -96,9 +96,11 @@ local function fxPart(shape: Enum.PartType): Part
 	return p
 end
 
-type Flight = { part: Part, from: Vector3, to: Vector3, t0: number, len: number, gun: any, mine: boolean, what: string?, size: Vector3, wet: boolean?, arcHeight: number? }
+type Flight = { part: Part, shell: Part?, light: PointLight?, from: Vector3, to: Vector3, t0: number, len: number, gun: any, mine: boolean, what: string?, size: Vector3, shellSize: Vector3?, wet: boolean?, arcHeight: number? }
 local pool: { Part } = {}
 local trails: { [Part]: Trail } = {}
+local gooShells: { [Part]: Part } = {}
+local gooLights: { [Part]: PointLight } = {}
 for i = 1, G.ProjectilePool do
 	local p = fxPart(Enum.PartType.Block)
 	pool[i] = p
@@ -112,7 +114,42 @@ for i = 1, G.ProjectilePool do
 	tr.Enabled = false
 	tr.Parent = p
 	trails[p] = tr
+	local sh = fxPart(Enum.PartType.Ball) -- translucent outer slime shell for 3D Blorp plasma blobs
+	sh.Name = "GooShell"
+	sh.Material = Enum.Material.ForceField
+	sh.Transparency = 1
+	gooShells[p] = sh
+	local pl = Instance.new("PointLight")
+	pl.Range = 7
+	pl.Brightness = 0
+	pl.Shadows = false
+	pl.Enabled = false
+	pl.Parent = p
+	gooLights[p] = pl
 end
+
+local splatEmitterPart = fxPart(Enum.PartType.Ball)
+splatEmitterPart.Name = "GooImpactSplash"
+local impactSplash = Instance.new("ParticleEmitter")
+impactSplash.Name = "Droplets"
+impactSplash.Enabled = false
+impactSplash.LightEmission = 0.85
+impactSplash.LightInfluence = 0.15
+impactSplash.Lifetime = NumberRange.new(0.22, 0.45)
+impactSplash.Speed = NumberRange.new(8, 22)
+impactSplash.SpreadAngle = Vector2.new(180, 180)
+impactSplash.Acceleration = Vector3.new(0, -36, 0)
+impactSplash.Drag = 2.5
+impactSplash.Size = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.34),
+	NumberSequenceKeypoint.new(0.5, 0.24),
+	NumberSequenceKeypoint.new(1, 0),
+})
+impactSplash.Transparency = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.05),
+	NumberSequenceKeypoint.new(1, 1),
+})
+impactSplash.Parent = splatEmitterPart
 local FX = G.ShotFx or {}
 local function fxPool(n: number, shape: Enum.PartType, material: Enum.Material): { Part }
 	local t = {}
@@ -277,20 +314,22 @@ local function gunReact(char: Model?, gun: any, muzzle: Vector3, to: Vector3)
 	if not ray then
 		return
 	end
-	local r = rays[nextRay]
-	nextRay = nextRay % #rays + 1
-	r.a0.Position, r.a1.Position = muzzle, to
-	r.beam.Color = ColorSequence.new(ray.Core, gun.Color)
-	r.beam.Transparency = NumberSequence.new(0, 0.35)
-	r.beam.Width0, r.beam.Width1 = ray.Width, ray.Width * 0.6
-	r.beam.Enabled = true
-	local fade = TweenService:Create(r.beam, TweenInfo.new(ray.Seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Width0 = 0, Width1 = 0 })
-	fade:Play()
-	fade.Completed:Once(function(state)
-		if state == Enum.PlaybackState.Completed then
-			r.beam.Enabled = false
-		end
-	end)
+	if gun.Name ~= "AlienBlaster" then -- Blorp Blaster launches real 3D plasma/goo blobs instead of a flat laser line
+		local r = rays[nextRay]
+		nextRay = nextRay % #rays + 1
+		r.a0.Position, r.a1.Position = muzzle, to
+		r.beam.Color = ColorSequence.new(ray.Core, gun.Color)
+		r.beam.Transparency = NumberSequence.new(0, 0.35)
+		r.beam.Width0, r.beam.Width1 = ray.Width, ray.Width * 0.6
+		r.beam.Enabled = true
+		local fade = TweenService:Create(r.beam, TweenInfo.new(ray.Seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Width0 = 0, Width1 = 0 })
+		fade:Play()
+		fade.Completed:Once(function(state)
+			if state == Enum.PlaybackState.Completed then
+				r.beam.Enabled = false
+			end
+		end)
+	end
 	local f = (ray.Flash or 1) * 0.85
 	flash.Color = gun.Color
 	flash.CFrame = if (to - muzzle).Magnitude > 0.01 then CFrame.lookAt(muzzle, to) else CFrame.new(muzzle)
@@ -349,10 +388,13 @@ local function impact(gun: any, at: Vector3, wet: boolean?)
 		s.Color = gun.Color
 		s.Size = Vector3.new(0.06, 0.4, 0.4)
 		s.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2)
-		s.Transparency = 0.1
-		TweenService:Create(s, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = Vector3.new(0.06, 2.0, 2.0) }):Play()
-		TweenService:Create(s, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1 }):Play()
-		puff(at, gun.Color, 1.4)
+		s.Transparency = 0.08
+		TweenService:Create(s, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = Vector3.new(0.06, 2.3, 2.3) }):Play()
+		TweenService:Create(s, TweenInfo.new(1.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1 }):Play()
+		splatEmitterPart.Position = at
+		impactSplash.Color = ColorSequence.new(Color3.fromRGB(220, 255, 235), gun.Color)
+		impactSplash:Emit(12)
+		puff(at, gun.Color, 1.8)
 	elseif fx and fx.Impact == "Sparks" then
 		puff(at, Color3.fromRGB(255, 225, 130), if gun.Name == "ScopedRifle" then 1.6 else 0.9)
 	end
@@ -363,7 +405,9 @@ local function launch(gun: any, from: Vector3, to: Vector3, mine: boolean, what:
 	local p = pool[nextPool]
 	nextPool = nextPool % #pool + 1
 	local name = gun.Name
-	p.Color = gun.Color
+	local isBlorp = name == "AlienBlaster"
+	local globMul = if arcHeight then 1.55 else 1
+	p.Color = if isBlorp then Color3.fromRGB(225, 255, 238) else gun.Color
 	p.Material = if name == "WaterCannon" then Enum.Material.Glass else Enum.Material.Neon
 	p.Size = if name == "HarpoonGun" then Vector3.new(0.18, 0.18, 2.4)
 		elseif name == "NailGun" then Vector3.new(0.1, 0.1, 0.7)
@@ -372,21 +416,43 @@ local function launch(gun: any, from: Vector3, to: Vector3, mine: boolean, what:
 		elseif name == "Pistol" then Vector3.new(0.12, 0.12, 1.2)
 		elseif name == "PumpShotgun" then Vector3.new(0.18, 0.18, 0.6)
 		elseif name == "ScopedRifle" then Vector3.new(0.1, 0.1, 3.2)
-		elseif name == "AlienBlaster" then Vector3.new(0.6, 0.6, 0.8)
+		elseif isBlorp then Vector3.new(0.46, 0.46, 0.66) * globMul
 		else Vector3.new(0.8, 0.8, 0.8)
-	p.Shape = if name == "AlienBlaster" then Enum.PartType.Ball else Enum.PartType.Block
+	p.Shape = if isBlorp then Enum.PartType.Ball else Enum.PartType.Block
+	local shell: Part? = nil
+	local shellSize: Vector3? = nil
+	local light: PointLight? = nil
+	if isBlorp then
+		local sh = gooShells[p]
+		sh.Color = gun.Color
+		sh.Material = Enum.Material.Neon
+		sh.Size = Vector3.new(0.84, 0.78, 1.18) * globMul
+		sh.Transparency = 0.42
+		sh.CFrame = CFrame.lookAt(from, to)
+		shell = sh
+		shellSize = sh.Size
+		local pl = gooLights[p]
+		pl.Color = gun.Color
+		pl.Brightness = 2.2
+		pl.Enabled = true
+		light = pl
+	else
+		gooShells[p].Transparency = 1
+		gooLights[p].Enabled = false
+	end
 	local fx = FX[name]
 	local tr = trails[p]
 	tr.Enabled = false
 	tr:Clear()
 	if fx and fx.Trail then
-		local w = fx.TrailWidth or 0.1
+		local w = if isBlorp then 0.56 * globMul else (fx.TrailWidth or 0.1)
 		tr.Attachment0.Position, tr.Attachment1.Position = Vector3.new(0, w / 2, 0), Vector3.new(0, -w / 2, 0)
-		tr.Color = ColorSequence.new(fx.Trail)
-		tr.Lifetime = fx.TrailLife or 0.1
+		tr.Color = if isBlorp then ColorSequence.new(Color3.fromRGB(220, 255, 235), fx.Trail) else ColorSequence.new(fx.Trail)
+		tr.Lifetime = if isBlorp then 0.24 else (fx.TrailLife or 0.1)
 		tr.Enabled = true
 	end
 	p.Transparency = if name == "WaterCannon" then 0.3 else 0
+	p.CFrame = CFrame.lookAt(from, to)
 	local wet: boolean? = nil
 	if fx then -- the new guns' shots stop at the top of the sea and splash there
 		local cross = seaCross(from, to)
@@ -394,8 +460,9 @@ local function launch(gun: any, from: Vector3, to: Vector3, mine: boolean, what:
 			to, wet = cross, true
 		end
 	end
-	local len = if arcHeight then G.Glob.FlightSeconds else math.max(0.03, (to - from).Magnitude / gun.Speed)
-	table.insert(flights, { part = p, from = from, to = to, t0 = os.clock(), len = len, gun = gun, mine = mine, what = what, size = p.Size, wet = wet, arcHeight = arcHeight })
+	local visSpeed = if isBlorp then math.min(gun.Speed, 125) else gun.Speed
+	local len = if arcHeight then G.Glob.FlightSeconds else math.max(0.04, (to - from).Magnitude / visSpeed)
+	table.insert(flights, { part = p, shell = shell, light = light, from = from, to = to, t0 = os.clock(), len = len, gun = gun, mine = mine, what = what, size = p.Size, shellSize = shellSize, wet = wet, arcHeight = arcHeight })
 end
 
 RunService.Heartbeat:Connect(function()
@@ -406,6 +473,12 @@ RunService.Heartbeat:Connect(function()
 		if k >= 1 then
 			f.part.Transparency = 1
 			trails[f.part].Enabled = false
+			if f.shell then
+				f.shell.Transparency = 1
+			end
+			if f.light then
+				f.light.Enabled = false
+			end
 			table.remove(flights, i)
 			impact(f.gun, f.to, f.wet)
 			local name = f.gun.Name
@@ -418,11 +491,18 @@ RunService.Heartbeat:Connect(function()
 			elseif f.gun.Name == "FlareGun" then
 				at += Vector3.new(0, math.sin(k * math.pi) * 2, 0) -- a little arc
 			end
-			f.part.CFrame = CFrame.lookAt(at, f.to)
+			local cf = CFrame.lookAt(at, f.to)
+			f.part.CFrame = cf
 			local fx = FX[f.gun.Name]
-			if fx and fx.Goo then -- the Blorp's goo blob wobbles as it flies
-				local w = math.sin((now - f.t0) * 45) * 0.22
-				f.part.Size = f.size * Vector3.new(1 + w, 1 - w, 1 + w * 0.5)
+			if fx and fx.Goo then -- 3D glowing plasma core + pulsing outer slime shell
+				local age = now - f.t0
+				local w = math.sin(age * 42) * 0.22
+				f.part.Size = f.size * Vector3.new(1 + w * 0.6, 1 - w * 0.6, 1 + w * 0.4)
+				if f.shell and f.shellSize then
+					local ws = math.sin(age * 34 + 1.1) * 0.24
+					f.shell.Size = f.shellSize * Vector3.new(1 + ws, 1 - ws * 0.85, 1 + ws * 0.5)
+					f.shell.CFrame = cf * CFrame.Angles(0, 0, age * 8)
+				end
 			end
 		end
 	end
@@ -730,13 +810,14 @@ local function shoot()
 	if not aim or not from then
 		return
 	end
-	-- phone / controller: turn to face what the ring is on
+	-- Smooth 3P combat-facing window (ThirdPersonAim disables AutoRotate and slerps yaw toward the shot)
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if HudBus.AutoAim() and root and root:IsA("BasePart") then
-		local flat = Vector3.new(aim.X, root.Position.Y, aim.Z)
-		if (flat - root.Position).Magnitude > 0.5 then
-			root.CFrame = CFrame.lookAt(root.Position, flat)
+	if root and root:IsA("BasePart") then
+		local flat = Vector3.new(aim.X - root.Position.X, 0, aim.Z - root.Position.Z)
+		if flat.Magnitude > 0.25 then
+			player:SetAttribute("CombatFaceDir", flat.Unit)
+			player:SetAttribute("CombatFaceUntil", now + 0.65)
 		end
 	end
 	remote:FireServer("Shoot", gun.Name, aim)
@@ -842,6 +923,15 @@ local function globFire()
 		return
 	end
 	nextGlob = now + G.Glob.Cooldown
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		local flat = Vector3.new(aim.X - root.Position.X, 0, aim.Z - root.Position.Z)
+		if flat.Magnitude > 0.25 then
+			player:SetAttribute("CombatFaceDir", flat.Unit)
+			player:SetAttribute("CombatFaceUntil", now + 0.65)
+		end
+	end
 	chargePod()
 	remote:FireServer("Glob", aim)
 end

@@ -8,6 +8,31 @@ local BASE_FOV, ADS_FOV = 70, 42
 local ADS_OFFSET = Vector3.new(-1.15, 0.45, -2.5)
 local touchAim, l2Held = false, false
 local adsActive = false
+local autoRotateManaged = false
+local managedHum: Humanoid? = nil
+
+local function restoreAutoRotate(hum: Humanoid?)
+	if autoRotateManaged then
+		local target = hum or managedHum
+		if target and target.Parent then
+			target.AutoRotate = true
+		end
+		autoRotateManaged = false
+		managedHum = nil
+	end
+end
+
+player.CharacterAdded:Connect(function(char)
+	restoreAutoRotate(nil)
+	player:SetAttribute("CombatFaceUntil", nil)
+	local hum = char:WaitForChild("Humanoid", 10) :: Humanoid?
+	if hum then
+		hum.Died:Connect(function()
+			restoreAutoRotate(hum)
+			player:SetAttribute("CombatFaceUntil", nil)
+		end)
+	end
+end)
 
 local playerGui = player:WaitForChild("PlayerGui")
 local gui = Instance.new("ScreenGui")
@@ -74,11 +99,6 @@ RunService.RenderStepped:Connect(function(dt)
 		adsActive = true
 		cam.FieldOfView += (ADS_FOV - cam.FieldOfView) * a
 		hum.CameraOffset = hum.CameraOffset:Lerp(ADS_OFFSET, a)
-		local lv = cam.CFrame.LookVector
-		local flat = Vector3.new(lv.X, 0, lv.Z)
-		if flat.Magnitude > 0.01 then
-			hrp.CFrame = hrp.CFrame:Lerp(CFrame.lookAt(hrp.Position, hrp.Position + flat), math.min(1, dt * 18))
-		end
 	elseif adsActive then
 		if not blocked then
 			cam.FieldOfView += (BASE_FOV - cam.FieldOfView) * a
@@ -91,5 +111,36 @@ RunService.RenderStepped:Connect(function(dt)
 			hum.CameraOffset = Vector3.zero
 			adsActive = false
 		end
+	end
+
+	-- Combat facing: disable Humanoid.AutoRotate during ADS or for ~0.65s after shooting so the character never snaps back to walk direction
+	local faceUntil = player:GetAttribute("CombatFaceUntil")
+	local postShot = gun and not fp and not blocked and typeof(faceUntil) == "number" and os.clock() < faceUntil
+	local combatFace = (ads or postShot) and hum.Health > 0 and hum.SeatPart == nil
+	if combatFace then
+		if managedHum and managedHum ~= hum then
+			restoreAutoRotate(managedHum)
+		end
+		hum.AutoRotate = false
+		autoRotateManaged = true
+		managedHum = hum
+		local wantDir: Vector3? = nil
+		if ads then
+			local lv = cam.CFrame.LookVector
+			local flat = Vector3.new(lv.X, 0, lv.Z)
+			if flat.Magnitude > 0.01 then
+				wantDir = flat.Unit
+			end
+		else
+			local shotDir = player:GetAttribute("CombatFaceDir")
+			if typeof(shotDir) == "Vector3" and shotDir.Magnitude > 0.01 then
+				wantDir = Vector3.new(shotDir.X, 0, shotDir.Z).Unit
+			end
+		end
+		if wantDir and wantDir.Magnitude > 0.01 then
+			hrp.CFrame = hrp.CFrame:Lerp(CFrame.lookAt(hrp.Position, hrp.Position + wantDir), math.min(1, dt * 18))
+		end
+	else
+		restoreAutoRotate(hum)
 	end
 end)
