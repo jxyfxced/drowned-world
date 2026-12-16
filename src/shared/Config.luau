@@ -6702,10 +6702,10 @@ local Config = {
 	-- Look = the mannequin / picker character (src/shared/JobLook): Shirt, Pants, Skin, Hat (Cap, Helmet, Bucket,
 	-- Beanie, Wide, Top, Hood, Band), HatColor, Tool (Rod, Axe, Shield, Box, Tank, Ring, Pan, Lamp, Wrench, Rope,
 	-- Bag, Stick, Map), ToolColor.
-	CLASS_DEFAULT = "Fisher",
+	CLASS_DEFAULT = "Salvager",
 	-- Real characters for the classes (brother A 2026-12-10: "upgrade all classes characters like popular games"):
 	-- the Studio AI avatars' mesh data lives in src/shared/Rigs/ClassRigs.luau (a generated avatar can't be loaded by
-	-- id); JobsService builds them for the shop mannequins and the Classes picker; a class without one keeps the
+	-- id); JobsService builds them for the showcase pedestals and the Classes picker; a class without one keeps the
 	-- JobLook block figure.
 	FREE_JOBS = 3,
 	JOB_BUY_COOLDOWN = 0.5, -- seconds between two buy requests from one player
@@ -6731,131 +6731,99 @@ local Config = {
 		BackTilt = 30, -- degrees the back tool leans, like a slung rod
 	},
 	JOBS_SHOP = {
-		Offset = Vector3.new(-49, 0, 27), -- shop centre from the Crew Jobs booth (x along the plaza, z to the back)
-		Spacing = 6.5, -- studs between mannequins in a row (2 rows; 20 jobs since the character classes, still inside the fence)
-		PromptReach = 7, -- "See job" prompt distance at each mannequin
+		Offset = Vector3.new(0, 0, 26), -- open curved showcase pavilion centered behind the spawn deck, facing the sea
+		ArcRadius = 28, -- semi-circle radius for the 8 elevated 3D class pedestals
+		ArcDegrees = 132, -- wide sunlit semi-circle arc with generous spacing and clear sightlines
+		PedestalHeight = 2.2, -- elevated 3D podium height
+		Spacing = 9.5,
+		PromptReach = 9.5, -- "Inspect / Pick" prompt distance at each pedestal
 	},
-	-- Classes (A-AI 2026-12-11, brother A said "yes" to the classes research, docs/research/study-lobbies-classes.md): like the
-	-- hits, (1) every job starts the run with something you can see and use (Starter: bait, a crowbar, a hard hat, a life
-	-- jacket, a boat hook...), (2) only level 1 costs Sea Glass (Price = { level 1 }); levels 2 and 3 come from the
-	-- class quest alone (CLASS_QUESTS), (3) the top jobs are the ones for our monsters and bosses: Foe = who they hit
-	-- FoeMult times harder (GearService.Damage / FoeMult: "Glowjaw", "Mimic", "Boss" = Shellback and Big Sal,
-	-- "Alien" = the Deep Lights).
+	-- 8 Distinct Survival Classes (Sunny Bay Marina Showcase Overhaul):
+	-- Salvager, Diver, Engineer (FREE at Lv 1), Medic, Hunter, Torchbearer, Gunner, Commander.
 	CLASSES = {
-		{ Id = "Fisher", Title = "Fisher", Icon = "🎣", Stars = 1, Price = { 0 },
-			Look = { Shirt = Color3.fromRGB(70, 130, 90), Pants = Color3.fromRGB(60, 70, 90), Skin = Color3.fromRGB(234, 184, 146), Hat = "Bucket", HatColor = Color3.fromRGB(210, 200, 150), Tool = "Rod", ToolColor = Color3.fromRGB(120, 80, 40) },
-			Levels = { { BiteMult = 0.7, Starter = { Sardine = 2 } }, { BiteMult = 0.6, Starter = { Sardine = 2 } }, { BiteMult = 0.5, Starter = { Sardine = 3 } } } },
-		{ Id = "Scavenger", Title = "Scavenger", Icon = "🪓", Stars = 1, Price = { 0 },
-			Look = { Shirt = Color3.fromRGB(150, 110, 70), Pants = Color3.fromRGB(80, 70, 60), Skin = Color3.fromRGB(190, 130, 95), Hat = "Beanie", HatColor = Color3.fromRGB(200, 80, 60), Tool = "Axe", ToolColor = Color3.fromRGB(160, 160, 170) },
-			Levels = { { LootMult = 1.3, Starter = { Crowbar = 1 } }, { LootMult = 1.5, Starter = { Crowbar = 1 } }, { LootMult = 1.7, Starter = { Crowbar = 1, Plank = 3 } } } },
-		{ Id = "Guard", Title = "Guard", Icon = "🛡️", Stars = 1, Price = { 0 },
-			Look = { Shirt = Color3.fromRGB(60, 80, 140), Pants = Color3.fromRGB(40, 45, 60), Skin = Color3.fromRGB(120, 80, 55), Hat = "Helmet", HatColor = Color3.fromRGB(70, 90, 150), Tool = "Shield", ToolColor = Color3.fromRGB(200, 170, 60) },
-			Levels = { { DamageMult = 1.15, Starter = { HardHat = 1 } }, { DamageMult = 1.25, Starter = { HardHat = 1 } }, { DamageMult = 1.35, HealthBonus = 15, Starter = { HardHat = 1 } } } },
-		{ Id = "Medic", Title = "Medic", Icon = "💊", Stars = 1, Price = { 60 },
-			Look = { Shirt = Color3.fromRGB(240, 240, 245), Pants = Color3.fromRGB(110, 190, 200), Skin = Color3.fromRGB(240, 200, 170), Hat = "Band", HatColor = Color3.fromRGB(220, 50, 50), Tool = "Box", ToolColor = Color3.fromRGB(220, 50, 50) },
-			Levels = { { Starter = { Medkit = 1 } }, { Starter = { Medkit = 1 }, HealthBonus = 10 }, { Starter = { Medkit = 2 }, HealthBonus = 20 } } },
-		{ Id = "Lifeguard", Title = "Lifeguard", Icon = "🛟", Stars = 1, Price = { 60 },
-			Look = { Shirt = Color3.fromRGB(230, 40, 40), Pants = Color3.fromRGB(230, 40, 40), Skin = Color3.fromRGB(200, 150, 110), Hat = "Cap", HatColor = Color3.fromRGB(240, 240, 240), Tool = "Ring", ToolColor = Color3.fromRGB(255, 120, 60) },
-			Levels = { { HealthBonus = 20, Starter = { LifeJacket = 1 } }, { HealthBonus = 35, Starter = { LifeJacket = 1 } }, { HealthBonus = 50, Starter = { LifeJacket = 1 } } } },
-		{ Id = "Cook", Title = "Cook", Icon = "🍗", Stars = 1, Price = { 60 },
-			Look = { Shirt = Color3.fromRGB(245, 245, 240), Pants = Color3.fromRGB(70, 70, 75), Skin = Color3.fromRGB(160, 110, 80), Hat = "Top", HatColor = Color3.fromRGB(250, 250, 250), Tool = "Pan", ToolColor = Color3.fromRGB(50, 50, 55) },
-			Levels = { { Starter = { Drumstick = 2 } }, { Starter = { Drumstick = 3, Sardine = 2 } }, { Starter = { Drumstick = 4, Sardine = 3 } } } },
-		{ Id = "Diver", Title = "Diver", Icon = "🤿", Stars = 2, Price = { 120 },
-			Look = { Shirt = Color3.fromRGB(30, 30, 40), Pants = Color3.fromRGB(30, 30, 40), Skin = Color3.fromRGB(230, 190, 160), Hat = "Hood", HatColor = Color3.fromRGB(40, 160, 200), Tool = "Tank", ToolColor = Color3.fromRGB(240, 200, 40) },
-			Levels = { { Starter = { AirTank = 1 } }, { Starter = { AirTank = 2 } }, { Starter = { AirTank = 2 }, LootMult = 1.2 } } },
-		{ Id = "Lamplighter", Title = "Lamplighter", Icon = "🏮", Stars = 2, Price = { 120 },
-			Look = { Shirt = Color3.fromRGB(90, 60, 120), Pants = Color3.fromRGB(50, 40, 60), Skin = Color3.fromRGB(250, 215, 185), Hat = "Wide", HatColor = Color3.fromRGB(60, 40, 80), Tool = "Lamp", ToolColor = Color3.fromRGB(255, 190, 70) },
-			Levels = { { Starter = { Torch = 1 } }, { Starter = { Torch = 2 } }, { Starter = { Torch = 2, Lantern = 1 } } } },
-		{ Id = "Mechanic", Title = "Mechanic", Icon = "🔧", Stars = 2, Price = { 150 },
-			Look = { Shirt = Color3.fromRGB(70, 100, 150), Pants = Color3.fromRGB(70, 100, 150), Skin = Color3.fromRGB(140, 95, 70), Hat = "Cap", HatColor = Color3.fromRGB(240, 140, 40), Tool = "Wrench", ToolColor = Color3.fromRGB(170, 175, 185) },
-			Levels = { { Starter = { Scrap = 3 } }, { Starter = { Scrap = 5 }, LootMult = 1.1 }, { Starter = { Scrap = 8 }, LootMult = 1.2 } } },
-		{ Id = "Rigger", Title = "Rigger", Icon = "🧶", Stars = 2, Price = { 120 },
-			Look = { Shirt = Color3.fromRGB(240, 240, 240), Pants = Color3.fromRGB(40, 60, 110), Skin = Color3.fromRGB(225, 175, 140), Hat = "Beanie", HatColor = Color3.fromRGB(40, 60, 110), Tool = "Rope", ToolColor = Color3.fromRGB(200, 170, 110) },
-			Levels = { { Starter = { Rope = 2 } }, { Starter = { Rope = 3, Plank = 2 } }, { Starter = { Rope = 4, Plank = 4 } } } },
-		{ Id = "Beachcomber", Title = "Beachcomber", Icon = "🐚", Stars = 2, Price = { 120 },
-			Look = { Shirt = Color3.fromRGB(250, 210, 90), Pants = Color3.fromRGB(120, 200, 210), Skin = Color3.fromRGB(205, 150, 115), Hat = "Wide", HatColor = Color3.fromRGB(230, 200, 140), Tool = "Bag", ToolColor = Color3.fromRGB(90, 150, 90) },
-			Levels = { { Starter = { Plastic = 3 } }, { Starter = { Plastic = 5 }, LootMult = 1.15 }, { Starter = { Plastic = 6, Shell = 2 }, LootMult = 1.25 } } },
-		{ Id = "Trader", Title = "Trader", Icon = "💰", Stars = 2, Price = { 150 },
-			Look = { Shirt = Color3.fromRGB(150, 40, 60), Pants = Color3.fromRGB(60, 50, 45), Skin = Color3.fromRGB(180, 125, 90), Hat = "Top", HatColor = Color3.fromRGB(40, 35, 35), Tool = "Bag", ToolColor = Color3.fromRGB(230, 190, 60) },
-			Levels = { { Starter = { Coins = 20 } }, { Starter = { Coins = 40 } }, { Starter = { Coins = 60 } } } },
-		{ Id = "Ranger", Title = "Gator Ranger", Icon = "🐊", Stars = 3, Price = { 250 },
-			Look = { Shirt = Color3.fromRGB(110, 120, 70), Pants = Color3.fromRGB(150, 130, 90), Skin = Color3.fromRGB(150, 100, 70), Hat = "Wide", HatColor = Color3.fromRGB(150, 120, 80), Tool = "Stick", ToolColor = Color3.fromRGB(110, 80, 50) },
-			Levels = { { DamageMult = 1.2, HealthBonus = 10, Starter = { BoatHook = 1 }, Foe = "Glowjaw", FoeMult = 2 }, { DamageMult = 1.3, HealthBonus = 15, Starter = { BoatHook = 1 }, Foe = "Glowjaw", FoeMult = 2 }, { DamageMult = 1.45, HealthBonus = 25, Starter = { BoatHook = 1 }, Foe = "Glowjaw", FoeMult = 2.5 } } },
-		{ Id = "Firefighter", Title = "Firefighter", Icon = "🧯", Stars = 3, Price = { 300 },
-			Look = { Shirt = Color3.fromRGB(200, 160, 50), Pants = Color3.fromRGB(200, 160, 50), Skin = Color3.fromRGB(230, 185, 150), Hat = "Helmet", HatColor = Color3.fromRGB(210, 40, 30), Tool = "Axe", ToolColor = Color3.fromRGB(210, 40, 30) },
-			Levels = { { HealthBonus = 30, DamageMult = 1.1, Starter = { Torch = 1 }, Foe = "Mimic", FoeMult = 1.5 }, { HealthBonus = 45, DamageMult = 1.15, Starter = { Torch = 2 }, Foe = "Mimic", FoeMult = 1.5 }, { HealthBonus = 60, DamageMult = 1.25, Starter = { Torch = 2 }, Foe = "Mimic", FoeMult = 2 } } },
-		{ Id = "Captain", Title = "Captain", Icon = "⚓", Stars = 3, Price = { 350 },
-			Look = { Shirt = Color3.fromRGB(30, 45, 90), Pants = Color3.fromRGB(240, 240, 240), Skin = Color3.fromRGB(110, 75, 55), Hat = "Cap", HatColor = Color3.fromRGB(245, 245, 245), Tool = "Map", ToolColor = Color3.fromRGB(230, 210, 160) },
-			Levels = { { BiteMult = 0.85, DamageMult = 1.1, HealthBonus = 10, Starter = { Lantern = 1 }, Foe = "Boss", FoeMult = 1.5 }, { BiteMult = 0.75, DamageMult = 1.15, HealthBonus = 15, Starter = { Lantern = 1 }, Foe = "Boss", FoeMult = 1.5 }, { BiteMult = 0.65, DamageMult = 1.2, HealthBonus = 25, Starter = { Lantern = 1 }, Foe = "Boss", FoeMult = 2 } } },
-		{ Id = "Treasure", Title = "Treasure Hunter", Icon = "🗺️", Stars = 3, Price = { 400 },
-			Look = { Shirt = Color3.fromRGB(170, 120, 70), Pants = Color3.fromRGB(90, 70, 50), Skin = Color3.fromRGB(240, 200, 165), Hat = "Wide", HatColor = Color3.fromRGB(110, 70, 40), Tool = "Map", ToolColor = Color3.fromRGB(240, 220, 170) },
-			Levels = { { LootMult = 1.4, Starter = { Coins = 10 }, Foe = "Alien", FoeMult = 1.5 }, { LootMult = 1.7, Starter = { Coins = 20 }, Foe = "Alien", FoeMult = 1.5 }, { LootMult = 2, Starter = { Coins = 30 }, Foe = "Alien", FoeMult = 2 } } },
-		-- Character classes (brother A 2026-12-11: "the characters in classes on other games ... it's just to make you
-		-- want to buy even more", "can be familiar for players"): the hits top their class lists with characters
-		-- everyone knows (vampire, cyborg, werewolf...). Ours: four familiar types (no one's named character), the
-		-- priciest classes, each with its look on the mannequin and one clear power. You don't turn into it.
-		{ Id = "Pirate", Title = "Pirate", Icon = "☠️", Stars = 3, Price = { 500 },
-			Look = { Shirt = Color3.fromRGB(200, 40, 50), Pants = Color3.fromRGB(35, 35, 40), Skin = Color3.fromRGB(210, 160, 120), Hat = "Wide", HatColor = Color3.fromRGB(25, 25, 30), Tool = "Axe", ToolColor = Color3.fromRGB(200, 200, 210) },
-			Levels = { { Starter = { Machete = 1, Coins = 25 }, LootMult = 1.2 }, { Starter = { Machete = 1, Coins = 40 }, LootMult = 1.35 }, { Starter = { Machete = 1, Coins = 60 }, LootMult = 1.5 } } },
-		{ Id = "Ninja", Title = "Ninja", Icon = "🗡️", Stars = 3, Price = { 550 },
-			Look = { Shirt = Color3.fromRGB(30, 30, 38), Pants = Color3.fromRGB(30, 30, 38), Skin = Color3.fromRGB(230, 190, 150), Hat = "Hood", HatColor = Color3.fromRGB(25, 25, 32), Tool = "Stick", ToolColor = Color3.fromRGB(180, 40, 40) },
-			Levels = { { DamageMult = 1.3, Starter = { BoatHook = 1 }, Foe = "Mimic", FoeMult = 2 }, { DamageMult = 1.45, Starter = { BoatHook = 1 }, Foe = "Mimic", FoeMult = 2 }, { DamageMult = 1.6, Starter = { BoatHook = 1 }, Foe = "Mimic", FoeMult = 2.5 } } },
-		{ Id = "Vampire", Title = "Vampire", Icon = "🧛", Stars = 3, Price = { 650 },
-			Look = { Shirt = Color3.fromRGB(25, 20, 30), Pants = Color3.fromRGB(25, 20, 30), Skin = Color3.fromRGB(235, 225, 230), Hat = "Top", HatColor = Color3.fromRGB(140, 20, 40), Tool = "Stick", ToolColor = Color3.fromRGB(140, 20, 40) },
-			Levels = { { HealthBonus = 40, Starter = { Lantern = 1 }, Foe = "Glowjaw", FoeMult = 2 }, { HealthBonus = 55, Starter = { Lantern = 1 }, Foe = "Glowjaw", FoeMult = 2.5 }, { HealthBonus = 70, Starter = { Lantern = 1 }, Foe = "Glowjaw", FoeMult = 3 } } },
-		{ Id = "Robot", Title = "Robot", Icon = "🤖", Stars = 3, Price = { 750 },
-			Look = { Shirt = Color3.fromRGB(160, 170, 185), Pants = Color3.fromRGB(110, 120, 135), Skin = Color3.fromRGB(190, 200, 215), Hat = "Helmet", HatColor = Color3.fromRGB(60, 200, 230), Tool = "Wrench", ToolColor = Color3.fromRGB(60, 200, 230) },
-			Levels = { { HealthBonus = 50, Starter = { Scrap = 5, HardHat = 1 }, Foe = "Alien", FoeMult = 2 }, { HealthBonus = 70, Starter = { Scrap = 8, HardHat = 1 }, Foe = "Alien", FoeMult = 2 }, { HealthBonus = 90, Starter = { Scrap = 10, HardHat = 1 }, Foe = "Alien", FoeMult = 2.5 } } },
-	} :: { { Id: string, Title: string, Icon: string, Stars: number, Price: { number }, Look: { [string]: any }, Levels: { { [string]: any } } } },
+		{ Id = "Salvager", RigId = "Scavenger", Title = "Salvager", Icon = "🧲", Stars = 1, Price = { 0 },
+			Accent = Color3.fromRGB(245, 165, 55), Prop = "Crate",
+			Look = { Shirt = Color3.fromRGB(160, 112, 68), Pants = Color3.fromRGB(78, 68, 58), Skin = Color3.fromRGB(195, 136, 98), Hat = "Beanie", HatColor = Color3.fromRGB(220, 95, 55), Tool = "Axe", ToolColor = Color3.fromRGB(175, 180, 190) },
+			Levels = {
+				{ LootMult = 1.35, NetSpeedMult = 1.25, Starter = { Crowbar = 1, Scrap = 2 } },
+				{ LootMult = 1.55, NetSpeedMult = 1.4, Starter = { Crowbar = 1, Scrap = 4 } },
+				{ LootMult = 1.8, NetSpeedMult = 1.6, Starter = { Crowbar = 1, Scrap = 6, Plank = 3 } },
+			} },
+		{ Id = "Diver", RigId = "Diver", Title = "Diver", Icon = "🤿", Stars = 1, Price = { 0 },
+			Accent = Color3.fromRGB(45, 200, 235), Prop = "Tank",
+			Look = { Shirt = Color3.fromRGB(28, 38, 54), Pants = Color3.fromRGB(28, 38, 54), Skin = Color3.fromRGB(230, 190, 160), Hat = "Hood", HatColor = Color3.fromRGB(40, 185, 225), Tool = "Tank", ToolColor = Color3.fromRGB(245, 205, 55) },
+			Levels = {
+				{ SwimSpeedMult = 1.2, BreathMult = 1.4, LootMult = 1.15, Starter = { AirTank = 1 } },
+				{ SwimSpeedMult = 1.35, BreathMult = 1.7, LootMult = 1.3, Starter = { AirTank = 2 } },
+				{ SwimSpeedMult = 1.5, BreathMult = 2.0, LootMult = 1.45, Starter = { AirTank = 2, Rope = 2 } },
+			} },
+		{ Id = "Engineer", RigId = "Mechanic", Title = "Engineer", Icon = "🔧", Stars = 1, Price = { 0 },
+			Accent = Color3.fromRGB(255, 145, 50), Prop = "Toolbox",
+			Look = { Shirt = Color3.fromRGB(64, 98, 152), Pants = Color3.fromRGB(54, 78, 122), Skin = Color3.fromRGB(150, 102, 74), Hat = "Cap", HatColor = Color3.fromRGB(245, 145, 40), Tool = "Wrench", ToolColor = Color3.fromRGB(185, 190, 200) },
+			Levels = {
+				{ CraftDiscount = 0.15, StructureHealthMult = 1.25, HealthBonus = 10, Starter = { Scrap = 4, Plank = 3 } },
+				{ CraftDiscount = 0.25, StructureHealthMult = 1.45, HealthBonus = 20, Starter = { Scrap = 6, Plank = 5 } },
+				{ CraftDiscount = 0.35, StructureHealthMult = 1.7, HealthBonus = 30, Starter = { Scrap = 8, Plank = 6 } },
+			} },
+		{ Id = "Medic", RigId = "Medic", Title = "Medic", Icon = "💊", Stars = 2, Price = { 60 },
+			Accent = Color3.fromRGB(245, 80, 110), Prop = "Medkit",
+			Look = { Shirt = Color3.fromRGB(244, 246, 250), Pants = Color3.fromRGB(95, 185, 195), Skin = Color3.fromRGB(240, 200, 170), Hat = "Band", HatColor = Color3.fromRGB(230, 55, 70), Tool = "Box", ToolColor = Color3.fromRGB(230, 55, 70) },
+			Levels = {
+				{ HealMult = 1.25, ReviveSpeedMult = 1.35, HealthBonus = 15, Starter = { Medkit = 1 } },
+				{ HealMult = 1.45, ReviveSpeedMult = 1.6, HealthBonus = 30, Starter = { Medkit = 2 } },
+				{ HealMult = 1.7, ReviveSpeedMult = 2.0, HealthBonus = 45, Starter = { Medkit = 2, Sardine = 2 } },
+			} },
+		{ Id = "Hunter", RigId = "Ranger", Title = "Hunter", Icon = "🎯", Stars = 2, Price = { 120 },
+			Accent = Color3.fromRGB(110, 195, 85), Prop = "Target",
+			Look = { Shirt = Color3.fromRGB(96, 122, 68), Pants = Color3.fromRGB(135, 118, 82), Skin = Color3.fromRGB(160, 108, 76), Hat = "Wide", HatColor = Color3.fromRGB(145, 115, 75), Tool = "Stick", ToolColor = Color3.fromRGB(115, 84, 52) },
+			Levels = {
+				{ DamageMult = 1.15, WeakSpotMult = 1.25, Foe = "Boss", FoeMult = 1.5, Starter = { BoatHook = 1, Scrap = 3 } },
+				{ DamageMult = 1.25, WeakSpotMult = 1.45, Foe = "Boss", FoeMult = 1.75, Starter = { BoatHook = 1, Scrap = 5 } },
+				{ DamageMult = 1.4, WeakSpotMult = 1.7, Foe = "Boss", FoeMult = 2.0, Starter = { BoatHook = 1, Scrap = 6 } },
+			} },
+		{ Id = "Torchbearer", RigId = "Lamplighter", Title = "Torchbearer", Icon = "🔥", Stars = 2, Price = { 120 },
+			Accent = Color3.fromRGB(255, 175, 55), Prop = "Lantern",
+			Look = { Shirt = Color3.fromRGB(96, 62, 128), Pants = Color3.fromRGB(52, 40, 68), Skin = Color3.fromRGB(248, 212, 182), Hat = "Wide", HatColor = Color3.fromRGB(64, 42, 86), Tool = "Lamp", ToolColor = Color3.fromRGB(255, 192, 72) },
+			Levels = {
+				{ FireBurnMult = 1.35, LightRadiusMult = 1.25, ShadowResist = 0.2, Foe = "Mimic", FoeMult = 1.4, Starter = { Torch = 1 } },
+				{ FireBurnMult = 1.6, LightRadiusMult = 1.45, ShadowResist = 0.35, Foe = "Mimic", FoeMult = 1.7, Starter = { Torch = 2 } },
+				{ FireBurnMult = 2.0, LightRadiusMult = 1.7, ShadowResist = 0.5, Foe = "Mimic", FoeMult = 2.0, Starter = { Torch = 2, Lantern = 1 } },
+			} },
+		{ Id = "Gunner", RigId = "Robot", Title = "Gunner", Icon = "🔫", Stars = 3, Price = { 200 },
+			Accent = Color3.fromRGB(85, 235, 165), Prop = "PlasmaCell",
+			Look = { Shirt = Color3.fromRGB(52, 68, 86), Pants = Color3.fromRGB(40, 48, 62), Skin = Color3.fromRGB(215, 170, 136), Hat = "Helmet", HatColor = Color3.fromRGB(58, 215, 175), Tool = "Wrench", ToolColor = Color3.fromRGB(85, 235, 165) },
+			Levels = {
+				{ GunCooldownMult = 0.88, HeatCoolMult = 1.3, AmmoSaveChance = 0.2, Foe = "Alien", FoeMult = 1.5, Starter = { Scrap = 6 } },
+				{ GunCooldownMult = 0.8, HeatCoolMult = 1.55, AmmoSaveChance = 0.35, Foe = "Alien", FoeMult = 1.8, Starter = { Scrap = 9 } },
+				{ GunCooldownMult = 0.72, HeatCoolMult = 1.85, AmmoSaveChance = 0.5, Foe = "Alien", FoeMult = 2.2, Starter = { Scrap = 12 } },
+			} },
+		{ Id = "Commander", RigId = "Captain", Title = "Commander", Icon = "⚓", Stars = 3, Price = { 280 },
+			Accent = Color3.fromRGB(95, 155, 255), Prop = "Helm",
+			Look = { Shirt = Color3.fromRGB(28, 48, 96), Pants = Color3.fromRGB(242, 242, 246), Skin = Color3.fromRGB(118, 80, 58), Hat = "Cap", HatColor = Color3.fromRGB(248, 248, 250), Tool = "Map", ToolColor = Color3.fromRGB(238, 214, 155) },
+			Levels = {
+				{ CrewAuraMult = 1.1, BoatSpeedMult = 1.15, HealthBonus = 20, DamageMult = 1.1, Starter = { Lantern = 1, Coins = 20 } },
+				{ CrewAuraMult = 1.18, BoatSpeedMult = 1.25, HealthBonus = 35, DamageMult = 1.18, Starter = { Lantern = 1, Coins = 35 } },
+				{ CrewAuraMult = 1.25, BoatSpeedMult = 1.4, HealthBonus = 50, DamageMult = 1.25, Starter = { Lantern = 1, Coins = 50 } },
+			} },
+	} :: { { Id: string, RigId: string?, Title: string, Icon: string, Stars: number, Price: { number }, Accent: Color3?, Prop: string?, Look: { [string]: any }, Levels: { { [string]: any } } } },
 
-	-- Class heroes (brother A 2026-12-12 phone test: "like viral characters ... relatable and memorable"): every class is an
-	-- original named character in a style Roblox players already love (the chill guy, the cat-ear kid, the hooded vampire,
-	-- the anime ninja, the emo lantern kid...), never another game's character, name or art. Hero = the name, Line = a
-	-- catchphrase (max 6 words), Pose = the signature move in the Classes panel (ClassPose.client), Gear = what you wear when
-	-- the class is picked, layered on your own avatar (JobLook.Dress; JOB_OUTFIT: hats, capes, face bits, the tool on the
-	-- back, never your clothes): Hat (JobLook hat kinds), Face (Shades, Goggles, Mask, RedEyes, Visor, Patch), Cape (colour;
-	-- Collar = a high vampire collar), Scarf (colour). Gameplay stays in CLASSES.
 	CLASS_HEROES = {
-		Fisher = { Hero = "Reel Rico", Line = "Chill. The fish come to me.", Pose = "Chill",
-			Gear = { Hat = "Bucket", HatColor = Color3.fromRGB(230, 214, 150) } },
-		Scavenger = { Hero = "Scrap Kat", Line = "Finders keepers, meow!", Pose = "Wave",
-			Gear = { Hat = "CatEars", HatColor = Color3.fromRGB(255, 140, 70) } },
-		Guard = { Hero = "Big Brick", Line = "Nobody gets past Brick.", Pose = "Flex",
-			Gear = { Hat = "Helmet", HatColor = Color3.fromRGB(70, 100, 190), Cape = Color3.fromRGB(60, 80, 160) } },
-		Medic = { Hero = "Doc Daisy", Line = "Ouchie? I got you!", Pose = "Heart",
-			Gear = { Hat = "Band", HatColor = Color3.fromRGB(240, 70, 110) } },
-		Lifeguard = { Hero = "Sunny Shay", Line = "Swim safe, swim fast!", Pose = "Point",
-			Gear = { Hat = "Cap", HatColor = Color3.fromRGB(240, 50, 50) } },
-		Cook = { Hero = "Chef Bubba", Line = "Who's hungry? Everybody's hungry!", Pose = "Thumbs",
-			Gear = { Hat = "Top", HatColor = Color3.fromRGB(255, 255, 255) } },
+		Salvager = { Hero = "Scrap Kat", Line = "Finders keepers, every haul!", Pose = "Wave",
+			Gear = { Hat = "CatEars", HatColor = Color3.fromRGB(255, 145, 70) } },
 		Diver = { Hero = "Bubbles", Line = "Deep breath... down we go!", Pose = "Salute",
-			Gear = { Face = "Goggles", HatColor = Color3.fromRGB(40, 190, 230) } },
-		Lamplighter = { Hero = "Wisp", Line = "The dark is my friend.", Pose = "Lantern",
-			Gear = { Hat = "Hood", HatColor = Color3.fromRGB(70, 40, 100), Cape = Color3.fromRGB(60, 35, 90) } },
-		Mechanic = { Hero = "Sparky", Line = "Bonk it. Fixed it.", Pose = "Thumbs",
+			Gear = { Face = "Goggles", HatColor = Color3.fromRGB(40, 195, 235) } },
+		Engineer = { Hero = "Sparky", Line = "Bolt it. Build it stronger.", Pose = "Thumbs",
 			Gear = { Hat = "Cap", HatColor = Color3.fromRGB(250, 150, 40), Face = "Goggles" } },
-		Rigger = { Hero = "Knotty Nell", Line = "Tie it twice, sail nice.", Pose = "Wave",
-			Gear = { Hat = "Beanie", HatColor = Color3.fromRGB(40, 70, 140), Scarf = Color3.fromRGB(240, 240, 240) } },
-		Beachcomber = { Hero = "Shelly Sunshine", Line = "Ooh, shiny! Mine!", Pose = "Spin",
-			Gear = { Hat = "Wide", HatColor = Color3.fromRGB(245, 215, 140) } },
-		Trader = { Hero = "Goldie", Line = "Everything's for sale, friend.", Pose = "Coin",
-			Gear = { Hat = "Top", HatColor = Color3.fromRGB(40, 35, 35), Scarf = Color3.fromRGB(230, 190, 60) } },
-		Ranger = { Hero = "Gator Gabe", Line = "Easy there, big fella.", Pose = "Point",
-			Gear = { Hat = "Wide", HatColor = Color3.fromRGB(150, 120, 80), Scarf = Color3.fromRGB(110, 140, 70) } },
-		Firefighter = { Hero = "Blaze", Line = "Hot stuff coming through!", Pose = "Flex",
-			Gear = { Hat = "Helmet", HatColor = Color3.fromRGB(220, 40, 30) } },
-		Captain = { Hero = "Cap'n Marlo", Line = "Steady as she goes!", Pose = "Salute",
-			Gear = { Hat = "Cap", HatColor = Color3.fromRGB(250, 250, 250), Cape = Color3.fromRGB(30, 45, 100) } },
-		Treasure = { Hero = "Map Maddie", Line = "X marks the fun!", Pose = "Point",
-			Gear = { Hat = "Wide", HatColor = Color3.fromRGB(120, 75, 40), Scarf = Color3.fromRGB(200, 60, 50) } },
-		Pirate = { Hero = "Ruby Redbeard", Line = "Yo ho, the loot's mine!", Pose = "Sword",
-			Gear = { Hat = "Tricorn", HatColor = Color3.fromRGB(25, 25, 30), Face = "Patch", Cape = Color3.fromRGB(190, 30, 45) } },
-		Ninja = { Hero = "Shadow Kai", Line = "Blink and I'm gone.", Pose = "Ninja",
-			Gear = { Hat = "Headband", HatColor = Color3.fromRGB(200, 30, 40), Face = "Mask", Scarf = Color3.fromRGB(200, 30, 40) } },
-		Vampire = { Hero = "Count Vex", Line = "Relax. I only bite fish.", Pose = "Cape",
-			Gear = { Face = "RedEyes", Cape = Color3.fromRGB(150, 15, 35), Collar = true } },
-		Robot = { Hero = "B0-LT", Line = "Beep boop. Let's go!", Pose = "Robot",
-			Gear = { Hat = "Antenna", HatColor = Color3.fromRGB(60, 210, 240), Face = "Visor" } },
+		Medic = { Hero = "Doc Daisy", Line = "Stay up — I got you!", Pose = "Heart",
+			Gear = { Hat = "Band", HatColor = Color3.fromRGB(240, 70, 110) } },
+		Hunter = { Hero = "Gator Gabe", Line = "Aim true. Drop the big ones.", Pose = "Point",
+			Gear = { Hat = "Wide", HatColor = Color3.fromRGB(145, 115, 75), Scarf = Color3.fromRGB(110, 145, 70) } },
+		Torchbearer = { Hero = "Wisp", Line = "Keep the flame alive.", Pose = "Lantern",
+			Gear = { Hat = "Hood", HatColor = Color3.fromRGB(70, 40, 100), Cape = Color3.fromRGB(60, 35, 90) } },
+		Gunner = { Hero = "B0-LT", Line = "Locked, loaded, never overheats.", Pose = "Robot",
+			Gear = { Hat = "Antenna", HatColor = Color3.fromRGB(85, 235, 165), Face = "Visor" } },
+		Commander = { Hero = "Cap'n Marlo", Line = "Full speed ahead, crew!", Pose = "Salute",
+			Gear = { Hat = "Cap", HatColor = Color3.fromRGB(250, 250, 250), Cape = Color3.fromRGB(30, 50, 108) } },
 	} :: { [string]: { Hero: string, Line: string, Pose: string, Gear: { [string]: any } } },
 
 	-- Class level-up quests (brother A 2026-12-10: "can only be upgraded if you do quests based on level"): levelling a
@@ -6869,10 +6837,14 @@ local Config = {
 		BestDay = { Icon = "📅", Text = "Reach day {n}", Goals = { 10, 30 } },
 	} :: { [string]: { Icon: string, Text: string, Goals: { number } } },
 	CLASS_QUEST_STAT = {
-		Fisher = "Fish", Cook = "Fish", Captain = "BestDay", Scavenger = "Places", Diver = "Places", Mechanic = "Places",
-		Beachcomber = "Places", Treasure = "Places", Guard = "Monsters", Ranger = "Monsters", Firefighter = "Monsters",
-		Medic = "Nights", Lifeguard = "Nights", Lamplighter = "Nights", Rigger = "BestDay", Trader = "BestDay",
-		Pirate = "Places", Ninja = "Monsters", Vampire = "Nights", Robot = "BestDay",
+		Salvager = "Places",
+		Diver = "Places",
+		Engineer = "BestDay",
+		Medic = "Nights",
+		Hunter = "Monsters",
+		Torchbearer = "Nights",
+		Gunner = "Monsters",
+		Commander = "BestDay",
 	} :: { [string]: string },
 
 	-- Run goals (brother A 2026-12-09: "amount found x/x ... only like 2 categories that everyone can complete in the

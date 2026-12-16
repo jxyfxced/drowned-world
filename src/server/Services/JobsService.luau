@@ -243,27 +243,49 @@ local function onPlayer(player: Player)
 	end
 end
 
--- The Jobs shop: a shop front behind the Crew Jobs booth, the jobs in its windows on two steps.
-local function plaque(parent: BasePart, job: { [string]: any })
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.PixelsPerStud = 40
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.Parent = parent
-	local t = Instance.new("TextLabel")
-	t.Name = "Text"
-	t.BackgroundTransparency = 1
-	t.Size = UDim2.fromScale(1, 1)
-	t.TextScaled = true
-	t.Font = Enum.Font.FredokaOne
-	t.TextColor3 = Color3.new(1, 1, 1)
-	t.TextStrokeTransparency = 0.3
+-- Floating nameplate above each elevated 3D class showcase pedestal.
+local function pedestalLabel(anchor: BasePart, job: { [string]: any }, accent: Color3)
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "ClassTag"
+	bb.Size = UDim2.new(8.5, 0, 2.7, 0)
+	bb.StudsOffset = Vector3.new(0, 7.2, 0)
+	bb.MaxDistance = 95
+	bb.LightInfluence = 0
+	bb.AlwaysOnTop = false
+	bb.Parent = anchor
+	local title = Instance.new("TextLabel")
+	title.Name = "Title"
+	title.BackgroundTransparency = 1
+	title.Position = UDim2.fromScale(0, 0)
+	title.Size = UDim2.fromScale(1, 0.56)
+	title.TextScaled = true
+	title.Font = Enum.Font.GothamBlack
+	title.TextColor3 = accent
+	title.Text = `{job.Icon} {job.Title}`
+	title.Parent = bb
+	local ts = Instance.new("UIStroke")
+	ts.Thickness = 3
+	ts.Color = Color3.fromRGB(16, 20, 28)
+	ts.Parent = title
+	local sub = Instance.new("TextLabel")
+	sub.Name = "Sub"
+	sub.BackgroundTransparency = 1
+	sub.Position = UDim2.fromScale(0, 0.56)
+	sub.Size = UDim2.fromScale(1, 0.42)
+	sub.TextScaled = true
+	sub.Font = Enum.Font.FredokaOne
+	sub.TextColor3 = Color3.new(1, 1, 1)
 	local hero = JobLook.Hero(job)
-	t.Text = `{if hero then hero.Hero else job.Title}\n{if job.Price[1] > 0 then "💎 " .. job.Price[1] else "FREE"}`
-	t.Parent = gui
+	local priceText = if job.Price[1] > 0 then `💎 {job.Price[1]}` else "FREE"
+	sub.Text = if hero then `{hero.Hero} · {priceText}` else priceText
+	sub.Parent = bb
+	local ss = Instance.new("UIStroke")
+	ss.Thickness = 2.5
+	ss.Color = Color3.fromRGB(16, 20, 28)
+	ss.Parent = sub
 end
 
-local function shopPart(model: Model, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): Part
+local function shopPart(model: Model, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): Part
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Size = size
@@ -273,8 +295,53 @@ local function shopPart(model: Model, name: string, size: Vector3, cf: CFrame, c
 	p.Anchored = true
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
+	if shape then
+		p.Shape = shape
+	end
 	p.Parent = model
 	return p
+end
+
+-- Thematic 3D prop sitting beside each class hero on its pedestal.
+local function pedestalProp(model: Model, kind: string?, cf: CFrame, accent: Color3)
+	if not kind then
+		return
+	end
+	local function decoP(name: string, size: Vector3, rel: CFrame, col: Color3, mat: Enum.Material?, shape: Enum.PartType?): Part
+		local p = shopPart(model, name, size, cf * rel, col, mat, shape)
+		p.CanCollide = false
+		p.CastShadow = false
+		return p
+	end
+	if kind == "Crate" then
+		decoP("PropCrate", Vector3.new(1.5, 1.3, 1.5), CFrame.new(0, 0.65, 0) * CFrame.Angles(0, math.rad(18), 0), Color3.fromRGB(168, 118, 72), Enum.Material.WoodPlanks)
+		decoP("PropBand", Vector3.new(1.56, 0.22, 1.56), CFrame.new(0, 0.65, 0) * CFrame.Angles(0, math.rad(18), 0), accent, Enum.Material.Metal)
+	elseif kind == "Tank" then
+		decoP("PropTank", Vector3.new(1.7, 0.72, 0.72), CFrame.new(0, 0.85, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(240, 200, 50), Enum.Material.Metal, Enum.PartType.Cylinder)
+		decoP("PropValve", Vector3.new(0.32, 0.32, 0.32), CFrame.new(0, 1.75, 0), accent, Enum.Material.Neon, Enum.PartType.Ball)
+	elseif kind == "Toolbox" then
+		decoP("PropBox", Vector3.new(1.6, 0.9, 0.9), CFrame.new(0, 0.45, 0) * CFrame.Angles(0, math.rad(-20), 0), Color3.fromRGB(210, 68, 45), Enum.Material.Metal)
+		decoP("PropHandle", Vector3.new(0.7, 0.16, 0.16), CFrame.new(0, 1.0, 0) * CFrame.Angles(0, math.rad(-20), 0), Color3.fromRGB(210, 215, 225), Enum.Material.Metal)
+	elseif kind == "Medkit" then
+		decoP("PropMed", Vector3.new(1.4, 0.95, 0.85), CFrame.new(0, 0.48, 0) * CFrame.Angles(0, math.rad(12), 0), Color3.fromRGB(248, 248, 250), Enum.Material.SmoothPlastic)
+		decoP("PropCrossH", Vector3.new(0.65, 0.18, 0.9), CFrame.new(0, 0.5, 0) * CFrame.Angles(0, math.rad(12), 0), accent, Enum.Material.Neon)
+		decoP("PropCrossV", Vector3.new(0.18, 0.65, 0.9), CFrame.new(0, 0.5, 0) * CFrame.Angles(0, math.rad(12), 0), accent, Enum.Material.Neon)
+	elseif kind == "Target" then
+		decoP("PropStand", Vector3.new(0.25, 1.5, 0.25), CFrame.new(0, 0.75, 0), Color3.fromRGB(130, 90, 55), Enum.Material.Wood)
+		decoP("PropBull", Vector3.new(0.2, 1.4, 1.4), CFrame.new(0, 1.4, -0.15) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(240, 238, 232), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		decoP("PropCore", Vector3.new(0.24, 0.55, 0.55), CFrame.new(0, 1.4, -0.17) * CFrame.Angles(0, math.rad(90), 0), accent, Enum.Material.Neon, Enum.PartType.Cylinder)
+	elseif kind == "Lantern" then
+		decoP("PropBase", Vector3.new(0.9, 0.3, 0.9), CFrame.new(0, 0.15, 0), Color3.fromRGB(60, 50, 44), Enum.Material.Metal)
+		decoP("PropFlame", Vector3.new(0.62, 0.95, 0.62), CFrame.new(0, 0.75, 0), accent, Enum.Material.Neon)
+		decoP("PropTop", Vector3.new(1.0, 0.22, 1.0), CFrame.new(0, 1.32, 0), Color3.fromRGB(60, 50, 44), Enum.Material.Metal)
+	elseif kind == "PlasmaCell" then
+		decoP("PropCell", Vector3.new(1.5, 0.82, 0.82), CFrame.new(0, 0.75, 0) * CFrame.Angles(0, 0, math.rad(90)), accent, Enum.Material.Neon, Enum.PartType.Cylinder)
+		decoP("PropCapT", Vector3.new(0.2, 0.96, 0.96), CFrame.new(0, 1.5, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(48, 56, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
+		decoP("PropCapB", Vector3.new(0.2, 0.96, 0.96), CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(48, 56, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
+	elseif kind == "Helm" then
+		decoP("PropPost", Vector3.new(0.35, 1.4, 0.35), CFrame.new(0, 0.7, 0), Color3.fromRGB(130, 88, 54), Enum.Material.Wood)
+		decoP("PropWheel", Vector3.new(0.22, 1.5, 1.5), CFrame.new(0, 1.35, -0.25) * CFrame.Angles(0, math.rad(90), 0), accent, Enum.Material.Wood, Enum.PartType.Cylinder)
+	end
 end
 
 -- The class characters (Shared.Rigs.ClassRigs, Studio AI avatars): built once from their mesh data into
@@ -358,19 +425,22 @@ local function loadAvatars()
 	swapShop(folder)
 end
 
--- swap the block mannequins already standing in the shop (only: just that class, after a late load)
+-- swap the block mannequins already standing on the showcase pedestals (only: just that class, after a late load)
 function swapShop(folder: Instance, only: string?)
 	local shop = workspace:FindFirstChild("JobsShop", true)
 	if shop then
 		for _, job in Config.CLASSES do
-			if only and job.Id ~= only then
+			local rigKey = job.RigId or job.Id
+			if only and job.Id ~= only and rigKey ~= only then
 				continue
 			end
 			local old = shop:FindFirstChild(job.Id)
-			if old and old:IsA("Model") and folder:FindFirstChild(job.Id) then
-				local feet = old:GetPivot() * CFrame.new(0, -3, 0) -- the block figure's pivot is its torso, 3 up
+			if old and old:IsA("Model") and (folder:FindFirstChild(job.Id) or folder:FindFirstChild(rigKey)) then
+				local savedFeet = old:GetAttribute("PedestalFeetCF")
+				local feet = if typeof(savedFeet) == "CFrame" then savedFeet else old:GetPivot() * CFrame.new(0, -3, 0)
 				local new = JobLook.Build(job, feet)
-				JobLook.Dress(job, new, true) -- the class hero's hat / cape (the tool is in its hand)
+				new:SetAttribute("PedestalFeetCF", feet)
+				JobLook.Dress(job, new, true)
 				old:Destroy()
 				new.Parent = shop
 			end
@@ -378,66 +448,115 @@ function swapShop(folder: Instance, only: string?)
 	end
 end
 
+-- Open sunlit Sunny Bay Marina 8-Class Showcase Pavilion: curved semi-circle of elevated 3D pedestals
+-- on weathered wood decking with coastal rope/post railings, warm dock lanterns, and clear sightlines.
 local function buildShop(booth: BasePart)
 	if workspace:FindFirstChild("JobsShop", true) then
 		return
 	end
 	local C = Config.JOBS_SHOP
+	local L = Config.LOBBY
 	local floorY = booth.Position.Y - booth.Size.Y / 2
-	-- Shop centre: C.Offset from the booth (x along the plaza, z toward the back); mannequins face -z (the spawn).
-	local o = booth.Position + C.Offset
-	local base = CFrame.new(o.X, floorY, o.Z)
+	local center = Vector3.new(L.Origin.X + C.Offset.X, floorY, L.Origin.Z + L.SpawnZ + C.Offset.Z)
+	local radius: number = C.ArcRadius or 28
+	local arcDeg: number = C.ArcDegrees or 132
+	local pedH: number = C.PedestalHeight or 2.2
+
 	local model = Instance.new("Model")
 	model.Name = "JobsShop"
-	local half = math.ceil(#Config.CLASSES / 2)
-	local width = half * C.Spacing + 4
-	local wood = Color3.fromRGB(240, 235, 220)
-	shopPart(model, "Floor", Vector3.new(width, 1, 16), base * CFrame.new(0, 0.5, 0), Color3.fromRGB(200, 170, 130), Enum.Material.WoodPlanks)
-	shopPart(model, "Step", Vector3.new(width, 4, 7), base * CFrame.new(0, 3, 4), Color3.fromRGB(180, 150, 115), Enum.Material.WoodPlanks)
-	-- brother A 2026-12-14 ("delete the whole sign and make the stand look better"): no sign, real materials (painted
-	-- plank walls, a wood roof, a stone sill) and warm lamps along the ceiling so the mannequins read at dusk too.
-	shopPart(model, "Back", Vector3.new(width, 18, 1), base * CFrame.new(0, 9, 8), Color3.fromRGB(120, 200, 215), Enum.Material.WoodPlanks)
-	shopPart(model, "Roof", Vector3.new(width + 2, 1, 18), base * CFrame.new(0, 18, 0), Color3.fromRGB(200, 110, 60), Enum.Material.Wood)
-	shopPart(model, "LeftWall", Vector3.new(1, 18, 16), base * CFrame.new(-width / 2, 9, 0), wood, Enum.Material.WoodPlanks)
-	shopPart(model, "RightWall", Vector3.new(1, 18, 16), base * CFrame.new(width / 2, 9, 0), wood, Enum.Material.WoodPlanks)
-	shopPart(model, "Sill", Vector3.new(width, 2, 1), base * CFrame.new(0, 1, -8), Color3.fromRGB(205, 200, 190), Enum.Material.Limestone)
-	shopPart(model, "Beam", Vector3.new(width, 1, 1), base * CFrame.new(0, 17, -7.6), Color3.fromRGB(140, 95, 60), Enum.Material.Wood)
-	-- not Glass material: it hides the price plaques (SurfaceGuis) behind it
-	local glass = shopPart(model, "Window", Vector3.new(width, 12, 0.3), base * CFrame.new(0, 8, -8), Color3.fromRGB(190, 230, 255))
-	glass.Transparency = 0.85
-	glass.CanCollide = true
-	for k = -1, 1 do
-		local lamp = shopPart(model, "Lamp", Vector3.new(1.4, 0.4, 1.4), base * CFrame.new(k * width / 3, 17.3, 0), Color3.fromRGB(255, 225, 170), Enum.Material.Neon)
-		lamp.CanCollide = false
-		lamp.CastShadow = false
-		local l = Instance.new("PointLight")
-		l.Color = Color3.fromRGB(255, 215, 160)
-		l.Range = 16
-		l.Brightness = 1.2
-		l.Shadows = false
-		l.Parent = lamp
+
+	local plankColor = Color3.fromRGB(188, 134, 86)
+	local weathered = Color3.fromRGB(142, 102, 68)
+	local ropeColor = Color3.fromRGB(214, 188, 138)
+	local stoneColor = Color3.fromRGB(228, 224, 214)
+
+	-- Open weathered-wood boardwalk deck curving under the semi-circle (zero walls, zero glass box)
+	local deck = shopPart(model, "PavilionDeck", Vector3.new(0.45, radius * 2 + 12, radius * 2 + 12), CFrame.new(center + Vector3.new(0, 0.2, 4)) * CFrame.Angles(0, 0, math.rad(90)), plankColor, Enum.Material.WoodPlanks, Enum.PartType.Cylinder)
+	deck.CastShadow = false
+
+	-- Coastal timber posts + nautical rope railing framing the outer back arc of the pavilion
+	local railPosts = 9
+	local postPositions: { Vector3 } = {}
+	for i = 0, railPosts do
+		local frac = i / railPosts
+		local ang = math.rad(-arcDeg * 0.56 + frac * arcDeg * 1.12)
+		local rOut = radius + 6.5
+		local pos = center + Vector3.new(math.sin(ang) * rOut, 0, math.cos(ang) * rOut)
+		table.insert(postPositions, pos)
+		shopPart(model, "ArcPost", Vector3.new(0.85, 4.4, 0.85), CFrame.new(pos + Vector3.new(0, 2.2, 0)), weathered, Enum.Material.Wood)
+		if i == 0 or i == railPosts or i == math.floor(railPosts / 2) then
+			-- Warm dock lanterns at both ends and center of the pavilion arc
+			shopPart(model, "LanternPost", Vector3.new(0.7, 9.2, 0.7), CFrame.new(pos + Vector3.new(0, 4.6, 0)), weathered, Enum.Material.Wood)
+			local cap = shopPart(model, "LanternCap", Vector3.new(1.6, 0.35, 1.6), CFrame.new(pos + Vector3.new(0, 9.9, 0)), Color3.fromRGB(46, 56, 68), Enum.Material.Metal)
+			cap.CanCollide = false
+			local glow = shopPart(model, "LanternGlow", Vector3.new(1.1, 1.35, 1.1), CFrame.new(pos + Vector3.new(0, 9.1, 0)), Color3.fromRGB(255, 224, 150), Enum.Material.Neon)
+			glow.CanCollide = false
+			glow.CastShadow = false
+			local pl = Instance.new("PointLight")
+			pl.Color = Color3.fromRGB(255, 210, 135)
+			pl.Range = 22
+			pl.Brightness = 1.15
+			pl.Shadows = false
+			pl.Parent = glow
+			CollectionService:AddTag(glow, "LobbyLamp")
+		end
 	end
+	for i = 1, #postPositions - 1 do
+		local a, b = postPositions[i], postPositions[i + 1]
+		local len = (b - a).Magnitude
+		local mid = (a + b) / 2
+		for _, h in { 3.5, 2.1 } do
+			local rPart = shopPart(model, "ArcRope", Vector3.new(0.24, 0.24, len), CFrame.lookAt(mid + Vector3.new(0, h, 0), b + Vector3.new(0, h, 0)), ropeColor, Enum.Material.Fabric)
+			rPart.CanCollide = false
+			rPart.CastShadow = false
+		end
+	end
+
+	-- 8 Elevated 3D Class Showcase Pedestals arrayed along the sunlit semi-circle, facing the spawn & sea
+	local n = #Config.CLASSES
+	local lookTarget = Vector3.new(center.X, floorY, L.Origin.Z + L.SpawnZ - 8)
 	for i, job in Config.CLASSES do
-		local row = if i <= half then 0 else 1 -- front row low, back row on the step
-		local col = (i - 1) % half
-		local x = (col - (half - 1) / 2) * C.Spacing + (if row == 1 then C.Spacing / 2 else 0)
-		local feet = base * CFrame.new(math.clamp(x, -width / 2 + 2, width / 2 - 2), if row == 1 then 5 else 1, if row == 1 then 4 else -3)
-		-- feet face -z (toward the plaza), like the booth
+		local frac = if n > 1 then (i - 1) / (n - 1) else 0.5
+		local ang = math.rad(-arcDeg / 2 + frac * arcDeg)
+		local pPos = center + Vector3.new(math.sin(ang) * radius, 0, math.cos(ang) * radius)
+		local faceCF = CFrame.lookAt(pPos, Vector3.new(lookTarget.X, pPos.Y, lookTarget.Z))
+		local accent: Color3 = job.Accent or Color3.fromRGB(110, 215, 255)
+
+		-- Multi-tier circular coastal pedestal: weathered wood step + marble top + glowing class accent ring
+		shopPart(model, "Step_" .. job.Id, Vector3.new(0.9, 8.2, 8.2), CFrame.new(pPos + Vector3.new(0, 0.45, 0)) * CFrame.Angles(0, 0, math.rad(90)), weathered, Enum.Material.WoodPlanks, Enum.PartType.Cylinder)
+		local podium = shopPart(model, "Stand_" .. job.Id, Vector3.new(pedH - 0.5, 6.4, 6.4), CFrame.new(pPos + Vector3.new(0, 0.9 + (pedH - 0.5) / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), stoneColor, Enum.Material.Marble, Enum.PartType.Cylinder)
+		local ring = shopPart(model, "Ring_" .. job.Id, Vector3.new(0.28, 6.8, 6.8), CFrame.new(pPos + Vector3.new(0, pedH + 0.35, 0)) * CFrame.Angles(0, 0, math.rad(90)), accent, Enum.Material.Neon, Enum.PartType.Cylinder)
+		ring.CanCollide = false
+		ring.CastShadow = false
+		local uplight = Instance.new("PointLight")
+		uplight.Color = accent
+		uplight.Range = 11
+		uplight.Brightness = 0.75
+		uplight.Shadows = false
+		uplight.Parent = ring
+
+		-- 3D class hero avatar standing on top of the pedestal
+		local feet = faceCF * CFrame.new(0, pedH + 0.42, 0)
 		local m = JobLook.Build(job, feet)
+		m:SetAttribute("PedestalFeetCF", feet)
 		JobLook.Dress(job, m, true)
 		m.Parent = model
-		local stand = shopPart(model, "Stand_" .. job.Id, Vector3.new(6, 1.8, 0.4), feet * CFrame.new(0, 0.9, -1.4), Color3.fromRGB(40, 70, 110))
-		plaque(stand, job)
-		stand:SetAttribute("JobId", job.Id)
-		CollectionService:AddTag(stand, "JobMannequin")
+
+		-- Thematic 3D class prop beside the hero's feet
+		pedestalProp(model, job.Prop, feet * CFrame.new(2.0, 0, -0.45), accent)
+
+		-- Floating nameplate + ProximityPrompt (PC E, Controller X, Mobile tap)
+		pedestalLabel(podium, job, accent)
+		podium:SetAttribute("JobId", job.Id)
+		CollectionService:AddTag(podium, "JobMannequin")
 		local prompt = Instance.new("ProximityPrompt")
-		prompt.ActionText = "See job"
+		prompt.ActionText = "Inspect / Pick"
 		local hero = JobLook.Hero(job)
-		prompt.ObjectText = if hero then `{hero.Hero} · {job.Title}` else job.Title
+		prompt.ObjectText = if hero then `{job.Icon} {job.Title} · {hero.Hero}` else `{job.Icon} {job.Title}`
 		prompt.HoldDuration = 0
 		prompt.MaxActivationDistance = C.PromptReach
 		prompt.RequiresLineOfSight = false
-		prompt.Parent = stand
+		prompt.Parent = podium
 	end
 	model.Parent = booth.Parent
 end

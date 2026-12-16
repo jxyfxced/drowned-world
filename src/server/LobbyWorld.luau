@@ -29,7 +29,9 @@ local LobbyWorld = {}
 export type Built = { spawns: { BasePart }, deckY: number }
 
 local SAND = RGB(240, 214, 160)
-local PLANK = RGB(196, 140, 92)
+local PLANK = RGB(188, 134, 86)
+local WEATHERED = RGB(142, 102, 68)
+local ROPE = RGB(214, 188, 138)
 local WHITE = RGB(250, 250, 245)
 local NAVY = RGB(22, 52, 82)
 local GOLD = RGB(255, 210, 90)
@@ -278,17 +280,37 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	for _, side in { -1, 1 } do
 		part(world, "SideWall", V(2, 6, 172), CFrame.new(at(side * 126, 86, -3.5)), RGB(200, 200, 205), Enum.Material.Concrete)
 	end
-	-- Closed in (brother A 2026-12-09: "make lobby closed space too, can't go off land"): a white marina railing
-	-- along the water, a picket fence round the sides and back of the plaza, and tall see-through walls behind
-	-- them so nobody jumps or climbs out. Domes stand on the quay, so the railing leaves no gaps.
+	-- Warm coastal dock lantern on a weathered timber post (illuminates boardwalks & marina promenade).
+	local function dockLantern(atPos: Vector3)
+		part(world, "LanternPost", V(0.75, 8.6, 0.75), CFrame.new(atPos + V(0, 4.3, 0)), WEATHERED, Enum.Material.Wood)
+		deco(part(world, "LanternCap", V(1.6, 0.35, 1.6), CFrame.new(atPos + V(0, 9.5, 0)), RGB(46, 56, 68), Enum.Material.Metal))
+		local glass = deco(part(world, "LanternGlow", V(1.1, 1.3, 1.1), CFrame.new(atPos + V(0, 8.75, 0)), RGB(255, 224, 150), Enum.Material.Neon))
+		glass.Transparency = 0.1
+		local pl = Instance.new("PointLight")
+		pl.Color = RGB(255, 210, 135)
+		pl.Range = 20
+		pl.Brightness = 1.1
+		pl.Shadows = false
+		pl.Parent = glass
+		CollectionService:AddTag(glass, "LobbyLamp")
+	end
+
+	-- Closed in (brother A 2026-12-09: "make lobby closed space too, can't go off land"): weathered coastal timber
+	-- posts with double nautical rope railings along the water and plaza perimeter, plus tall invisible safety walls.
 	local EDGE_X, FRONT_Z, BACK_Z = 124.5, -0.5, 171.5
 	local function rail(name: string, from: Vector3, to: Vector3)
 		local mid, len = (from + to) / 2, (to - from).Magnitude
 		local look = CFrame.lookAt(mid, to)
-		part(world, name .. "Top", V(0.6, 0.5, len), look * CFrame.new(0, 3.6, 0), WHITE, Enum.Material.SmoothPlastic)
-		part(world, name .. "Mid", V(0.4, 0.35, len), look * CFrame.new(0, 1.9, 0), WHITE, Enum.Material.SmoothPlastic)
-		for d = 0, len, 6 do
-			part(world, name .. "Post", V(0.6, 3.9, 0.6), look * CFrame.new(0, 1.95, -len / 2 + d), WHITE, Enum.Material.SmoothPlastic)
+		local seg = 10
+		local count = math.max(1, math.floor(len / seg))
+		for i = 0, count do
+			local z = -len / 2 + (i / count) * len
+			part(world, name .. "Post", V(0.85, 4.1, 0.85), look * CFrame.new(0, 2.05, z), WEATHERED, Enum.Material.Wood)
+			deco(part(world, name .. "Cap", V(1.05, 0.25, 1.05), look * CFrame.new(0, 4.15, z), RGB(115, 82, 54), Enum.Material.Wood))
+		end
+		for _, h in { 3.35, 2.05 } do
+			local ropeBar = deco(part(world, name .. "Rope", V(0.24, 0.24, len), look * CFrame.new(0, h, 0), ROPE, Enum.Material.Fabric))
+			ropeBar.CanCollide = false
 		end
 		local block = part(world, name .. "Block", V(1, 60, len), look * CFrame.new(0, 30, 0), WHITE, Enum.Material.SmoothPlastic)
 		block.Transparency = 1
@@ -298,6 +320,9 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	rail("LeftFence", at(-EDGE_X, FRONT_Z), at(-EDGE_X, BACK_Z))
 	rail("RightFence", at(EDGE_X, FRONT_Z), at(EDGE_X, BACK_Z))
 	rail("BackFence", at(-EDGE_X, BACK_Z), at(EDGE_X, BACK_Z))
+	for _, p in { { -34, 48 }, { 34, 48 }, { -22, 114 }, { 22, 114 } } do
+		dockLantern(at(p[1], p[2]))
+	end
 
 	-- pilings under the quay edge
 	for x = -120, 120, 12 do
@@ -560,13 +585,11 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		label(g, "Text", n.Text, UDim2.fromScale(0.06, 0.62), UDim2.fromScale(0.88, 0.34), RGB(30, 30, 40), Enum.Font.GothamBold).TextStrokeTransparency = 1
 	end
 
-	-- Beach life: palms round the edges, a lifeguard tower by the water, benches.
-	for _, p in { { -116, 60 }, { -116, 150 }, { 116, 60 }, { 116, 150 }, { -62, 160 }, { 62, 160 }, { -78, 54 }, { 78, 54 } } do
+	-- Beach life: lush tropical palms framing the sunlit marina & open class pavilion, lifeguard tower out back.
+	for _, p in { { -116, 60 }, { -116, 150 }, { 116, 60 }, { 116, 150 }, { -62, 160 }, { 62, 160 }, { -78, 54 }, { 78, 54 }, { -40, 146 }, { 40, 146 } } do
 		prop(world, "Palm", CFrame.new(at(p[1], p[2])) * CFrame.Angles(0, math.rad((p[1] * 7 + p[2]) % 360), 0), 1.7)
 	end
-	prop(world, "Lifeguard", CFrame.lookAt(at(0, 166), at(0, 120)), 1.3)
-	bench(world, CFrame.lookAt(at(-8, C.SpawnZ + 26), at(-8, C.SpawnZ)))
-	bench(world, CFrame.lookAt(at(8, C.SpawnZ + 26), at(8, C.SpawnZ)))
+	prop(world, "Lifeguard", CFrame.lookAt(at(88, 162), at(0, 120)), 1.3)
 
 	return { spawns = spawns, deckY = top }
 end

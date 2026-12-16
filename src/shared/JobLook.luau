@@ -154,7 +154,7 @@ end
 -- Stands with its feet on cf, facing cf's front (-Z), anchored, no scripts.
 local function avatarFor(job: { [string]: any }, cf: CFrame): Model?
 	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("ClassModels")
-	local src = folder and folder:FindFirstChild(job.Id)
+	local src = folder and (folder:FindFirstChild(job.Id) or (if job.RigId then folder:FindFirstChild(job.RigId) else nil))
 	if not (src and src:IsA("Model")) then
 		return nil
 	end
@@ -362,13 +362,61 @@ function JobLook.PerkLines(level: { [string]: any }): { string }
 		table.insert(out, `🎣 Fish bite {math.floor((1 - level.BiteMult) * 100 + 0.5)}% sooner`)
 	end
 	if level.LootMult then
-		table.insert(out, `🪓 Break in {math.floor((level.LootMult - 1) * 100 + 0.5)}% faster`)
+		table.insert(out, `🧲 +{math.floor((level.LootMult - 1) * 100 + 0.5)}% loot & scrap`)
+	end
+	if level.NetSpeedMult then
+		table.insert(out, `🕸️ +{math.floor((level.NetSpeedMult - 1) * 100 + 0.5)}% net speed`)
+	end
+	if level.SwimSpeedMult then
+		table.insert(out, `🏊 +{math.floor((level.SwimSpeedMult - 1) * 100 + 0.5)}% swim speed`)
+	end
+	if level.BreathMult then
+		table.insert(out, `🫧 +{math.floor((level.BreathMult - 1) * 100 + 0.5)}% underwater breath`)
+	end
+	if level.CraftDiscount then
+		table.insert(out, `🔧 {math.floor(level.CraftDiscount * 100 + 0.5)}% cheaper crafting`)
+	end
+	if level.StructureHealthMult then
+		table.insert(out, `🛡️ +{math.floor((level.StructureHealthMult - 1) * 100 + 0.5)}% raft armor`)
+	end
+	if level.HealMult then
+		table.insert(out, `💊 +{math.floor((level.HealMult - 1) * 100 + 0.5)}% stronger heals`)
+	end
+	if level.ReviveSpeedMult then
+		table.insert(out, `⚡ +{math.floor((level.ReviveSpeedMult - 1) * 100 + 0.5)}% revive speed`)
 	end
 	if level.DamageMult then
-		table.insert(out, `⚔️ Hit {math.floor((level.DamageMult - 1) * 100 + 0.5)}% harder`)
+		table.insert(out, `⚔️ +{math.floor((level.DamageMult - 1) * 100 + 0.5)}% damage`)
+	end
+	if level.WeakSpotMult then
+		table.insert(out, `🎯 +{math.floor((level.WeakSpotMult - 1) * 100 + 0.5)}% weak-spot damage`)
+	end
+	if level.FireBurnMult then
+		table.insert(out, `🔥 +{math.floor((level.FireBurnMult - 1) * 100 + 0.5)}% fire burn time`)
+	end
+	if level.LightRadiusMult then
+		table.insert(out, `💡 +{math.floor((level.LightRadiusMult - 1) * 100 + 0.5)}% light radius`)
+	end
+	if level.ShadowResist then
+		table.insert(out, `🌙 {math.floor(level.ShadowResist * 100 + 0.5)}% shadow resist`)
+	end
+	if level.GunCooldownMult then
+		table.insert(out, `🔫 {math.floor((1 - level.GunCooldownMult) * 100 + 0.5)}% faster fire rate`)
+	end
+	if level.HeatCoolMult then
+		table.insert(out, `❄️ +{math.floor((level.HeatCoolMult - 1) * 100 + 0.5)}% faster cooling`)
+	end
+	if level.AmmoSaveChance then
+		table.insert(out, `✨ {math.floor(level.AmmoSaveChance * 100 + 0.5)}% free-shot chance`)
+	end
+	if level.CrewAuraMult then
+		table.insert(out, `📣 +{math.floor((level.CrewAuraMult - 1) * 100 + 0.5)}% crew aura buff`)
+	end
+	if level.BoatSpeedMult then
+		table.insert(out, `🚤 +{math.floor((level.BoatSpeedMult - 1) * 100 + 0.5)}% boat speed`)
 	end
 	if level.HealthBonus then
-		table.insert(out, `❤️ +{level.HealthBonus} health`)
+		table.insert(out, `❤️ +{level.HealthBonus} max health`)
 	end
 	if level.Foe and level.FoeMult then
 		local who = ({ Glowjaw = "🐊 Glowjaw", Mimic = "👻 mimics", Boss = "👑 bosses", Alien = "👽 aliens" })[level.Foe] or level.Foe

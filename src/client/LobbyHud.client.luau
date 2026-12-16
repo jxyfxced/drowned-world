@@ -371,16 +371,16 @@ list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 list.CanvasSize = UDim2.new()
 list.ScrollBarThickness = 6
 list.Parent = picker
--- a grid of picture tiles, each class's face over its price (brother A 2026-12-11: like the hits' class shops)
+-- a clean 2x4 grid of class cards for the 8 Sunny Bay survival classes (PC, Controller & Mobile friendly)
 local listLayout = Instance.new("UIGridLayout")
-listLayout.CellPadding = UDim2.fromOffset(6, 6)
-listLayout.CellSize = UDim2.new(1 / 3, -6, 0, 86)
+listLayout.CellPadding = UDim2.fromOffset(8, 8)
+listLayout.CellSize = UDim2.new(0.5, -8, 0, 92)
 listLayout.SortOrder = Enum.SortOrder.LayoutOrder
 listLayout.Parent = list
 local function fitTiles()
 	local w = list.AbsoluteSize.X
 	if w > 0 then
-		listLayout.CellSize = UDim2.new(1 / 3, -6, 0, math.floor((w / 3 - 6) * 1.15))
+		listLayout.CellSize = UDim2.new(0.5, -8, 0, math.clamp(math.floor((w * 0.5 - 8) * 0.92), 76, 118))
 	end
 end
 list:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitTiles)
@@ -517,17 +517,27 @@ for i, c in Config.CLASSES do
 	local face = Instance.new("ViewportFrame")
 	face.Name = "Face"
 	face.BackgroundTransparency = 1
-	face.Size = UDim2.new(1, 0, 0.78, 0)
+	face.Size = UDim2.new(1, 0, 0.72, 0)
 	face.Ambient = Color3.fromRGB(180, 180, 180)
 	face.LightColor = Color3.fromRGB(255, 250, 235)
 	face.LightDirection = Vector3.new(-0.4, -1, 0.6)
 	face.Parent = b
-	local state = textLabel(b, "State", UDim2.new(0, 3, 0.76, 0), UDim2.new(1, -6, 0.22, 0))
+	local accentBar = Instance.new("Frame")
+	accentBar.Name = "Accent"
+	accentBar.Size = UDim2.new(1, 0, 0, 4)
+	accentBar.Position = UDim2.new(0, 0, 0, 0)
+	accentBar.BackgroundColor3 = c.Accent or UiTheme.EDGE
+	accentBar.BorderSizePixel = 0
+	accentBar.Parent = b
+	local titleTag = textLabel(b, "Title", UDim2.new(0, 4, 0.62, 0), UDim2.new(1, -8, 0.17, 0), c.Accent or UiTheme.TEXT)
+	titleTag.Text = `{c.Icon} {c.Title}`
+	UiTheme.Text(titleTag)
+	local state = textLabel(b, "State", UDim2.new(0, 4, 0.79, 0), UDim2.new(1, -8, 0.19, 0))
 	UiTheme.Text(state)
 	local stroke = Instance.new("UIStroke")
 	stroke.Name = "Picked"
 	stroke.Thickness = 3
-	stroke.Color = UiTheme.EDGE
+	stroke.Color = c.Accent or UiTheme.EDGE
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = b
 	b.Activated:Connect(function()
@@ -571,6 +581,7 @@ refreshPicker = function()
 		;(shown :: Model).Parent = view
 	end
 	local hero = JobLook.Hero(job)
+	stage.Color = job.Accent or Color3.fromRGB(255, 205, 90)
 	jobName.Text = if hero then hero.Hero else `{job.Icon} {job.Title}`
 	bubble.Visible = hero ~= nil
 	bubble.Text = if hero then `“{hero.Line}”` else ""
@@ -649,6 +660,54 @@ end)
 upgrade.Activated:Connect(function()
 	jobsRemote:FireServer("Buy", selected)
 end)
+
+-- Controller navigation inside the 8-Class Picker: D-Pad / L1 / R1 cycle classes, A = Buy/Pick, Y = Level Up.
+do
+	local UIS = game:GetService("UserInputService")
+	local padHint = textLabel(picker, "PadHint", UDim2.new(0, 14, 1, -24), UDim2.new(1, -28, 0, 20), UiTheme.SOFT)
+	padHint.Text = "L1/R1 or D-Pad: Browse  ·  A: Pick / Buy  ·  Y: Level Up  ·  B: Close"
+	padHint.Visible = UIS.GamepadEnabled
+	local function stepClass(delta: number)
+		local total = #Config.CLASSES
+		if total == 0 then
+			return
+		end
+		local idx = 1
+		for i, c in Config.CLASSES do
+			if c.Id == selected then
+				idx = i
+				break
+			end
+		end
+		idx = ((idx - 1 + delta) % total) + 1
+		selected = Config.CLASSES[idx].Id
+		refreshPicker()
+	end
+	UIS.InputBegan:Connect(function(input, _processed)
+		if not picker.Visible then
+			return
+		end
+		local kc = input.KeyCode
+		if kc == Enum.KeyCode.ButtonL1 or kc == Enum.KeyCode.DPadLeft then
+			stepClass(-1)
+		elseif kc == Enum.KeyCode.ButtonR1 or kc == Enum.KeyCode.DPadRight then
+			stepClass(1)
+		elseif kc == Enum.KeyCode.DPadUp then
+			stepClass(-2)
+		elseif kc == Enum.KeyCode.DPadDown then
+			stepClass(2)
+		elseif kc == Enum.KeyCode.ButtonA then
+			local level = levelOf(selected)
+			if level == 0 then
+				jobsRemote:FireServer("Buy", selected)
+			elseif player:GetAttribute("Class") ~= selected then
+				remote:FireServer("Class", selected)
+			end
+		elseif kc == Enum.KeyCode.ButtonY and upgrade.Visible then
+			jobsRemote:FireServer("Buy", selected)
+		end
+	end)
+end
 player:GetAttributeChangedSignal("JobQuestFail"):Connect(function()
 	upgrade.Text = "Do the quest first"
 	task.delay(1.2, refreshPicker)
