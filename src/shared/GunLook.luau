@@ -153,40 +153,43 @@ local BUILD: { [string]: (BasePart) -> number } = {
 	-- glowing nozzle. "Steam" (off) puffs from the head while it is overheated.
 	AlienBlaster = function(g)
 		local aqua, magenta, yellow, glow = C(40, 210, 200), C(230, 60, 160), C(255, 210, 50), C(150, 255, 90)
-		part(g, "Handle", Vector3.new(0.26, 0.95, 0.34), CFrame.new(0, -0.05, 0.1) * CFrame.Angles(math.rad(18), 0, 0), aqua) -- no neck: a raked skin grip
-		local head = part(g, "Body", Vector3.new(1.0, 0.85, 0.75), CFrame.new(0, 1.08, 0.12), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		part(g, "Barrel", Vector3.new(0.7, 0.55, 1.5), CFrame.new(0, 0.6, -0.65), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		part(g, "Belly", Vector3.new(0.5, 0.3, 1.2), CFrame.new(0, 0.42, -0.65), C(255, 240, 200), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-		for i = 0, 3 do -- the banded shell along its back
-			part(g, "Shell", Vector3.new(0.7, 0.46, 0.46), CFrame.new(0, 0.92 - i * 0.02, -0.22 - i * 0.33), if i % 2 == 0 then magenta else yellow,
+		part(g, "Handle", Vector3.new(0.2, 0.62, 0.25), CFrame.new(0, -0.05, 0.1) * CFrame.Angles(math.rad(18), 0, 0), aqua)
+		local head = part(g, "Body", Vector3.new(0.72, 0.62, 0.55), CFrame.new(0, 0.78, 0.12), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		part(g, "Barrel", Vector3.new(0.5, 0.4, 1.12), CFrame.new(0, 0.43, -0.5), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		part(g, "Belly", Vector3.new(0.38, 0.23, 0.9), CFrame.new(0, 0.3, -0.5), C(255, 240, 200), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		for i = 0, 3 do
+			part(g, "Shell", Vector3.new(0.5, 0.33, 0.34), CFrame.new(0, 0.68 - i * 0.015, -0.18 - i * 0.25), if i % 2 == 0 then magenta else yellow,
 				Enum.Material.SmoothPlastic, Enum.PartType.Ball)
 		end
 		for i = 0, 2 do -- glowing vents along each side
 			for _, x in { -0.33, 0.33 } do
-				part(g, "Vent", Vector3.new(0.11, 0.11, 0.11), CFrame.new(x, 0.62, -0.35 - i * 0.35), glow, Enum.Material.Neon, Enum.PartType.Ball)
+				part(g, "Vent", Vector3.new(0.08, 0.08, 0.08), CFrame.new(x * 0.75, 0.46, -0.28 - i * 0.25), glow, Enum.Material.Neon, Enum.PartType.Ball)
 					:SetAttribute("KeepOnMesh", true) -- glows over the mesh look and pulses on each shot
 			end
 		end
-		part(g, "Snout", Vector3.new(0.3, 0.34, 0.34), CFrame.new(0, 0.55, -1.42) * ALONG_Z, aqua, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
-		part(g, "Nozzle", Vector3.new(0.1, 0.38, 0.38), CFrame.new(0, 0.55, -1.58) * ALONG_Z, glow, Enum.Material.Neon, Enum.PartType.Cylinder):SetAttribute("KeepOnMesh", true)
+		part(g, "Snout", Vector3.new(0.24, 0.27, 0.27), CFrame.new(0, 0.4, -1.12) * ALONG_Z, aqua, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		part(g, "Nozzle", Vector3.new(0.08, 0.3, 0.3), CFrame.new(0, 0.4, -1.26) * ALONG_Z, glow, Enum.Material.Neon, Enum.PartType.Cylinder):SetAttribute("KeepOnMesh", true)
 		for _, x in { -1, 1 } do -- floppy leaf antennae, tipped orange
-			part(g, "Antenna", Vector3.new(0.14, 0.55, 0.26), CFrame.new(x * 0.32, 1.52, 0.1) * CFrame.Angles(0, 0, math.rad(-x * 35)), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-			part(g, "AntennaTip", Vector3.new(0.14, 0.18, 0.18), CFrame.new(x * 0.47, 1.72, 0.1), C(255, 140, 40), Enum.Material.Neon, Enum.PartType.Ball)
+			part(g, "Antenna", Vector3.new(0.1, 0.38, 0.18), CFrame.new(x * 0.23, 1.08, 0.1) * CFrame.Angles(0, 0, math.rad(-x * 35)), aqua, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+			part(g, "AntennaTip", Vector3.new(0.1, 0.13, 0.13), CFrame.new(x * 0.34, 1.22, 0.1), C(255, 140, 40), Enum.Material.Neon, Enum.PartType.Ball)
 		end
 		-- a glass goo canister on its side, glowing green inside, dark caps
-		local can = part(g, "GooCan", Vector3.new(0.5, 0.3, 0.3), CFrame.new(-0.46, 0.72, -0.35) * UPRIGHT, C(220, 255, 230), Enum.Material.Glass, Enum.PartType.Cylinder)
+		local can = part(g, "GooCan", Vector3.new(0.36, 0.22, 0.22), CFrame.new(-0.34, 0.52, -0.25) * UPRIGHT, C(220, 255, 230), Enum.Material.Glass, Enum.PartType.Cylinder)
 		can.Transparency = 0.4
-		part(g, "Goo", Vector3.new(0.4, 0.22, 0.22), CFrame.new(-0.46, 0.7, -0.35) * UPRIGHT, AMMO.Goo, Enum.Material.Neon, Enum.PartType.Cylinder)
-		for _, y in { 0.98, 0.46 } do
-			part(g, "GooCap", Vector3.new(0.05, 0.32, 0.32), CFrame.new(-0.46, y, -0.35) * UPRIGHT, AMMO.Dark, Enum.Material.Metal, Enum.PartType.Cylinder)
+		can:SetAttribute("KeepOnMesh", true)
+		part(g, "Goo", Vector3.new(0.28, 0.16, 0.16), CFrame.new(-0.34, 0.5, -0.25) * UPRIGHT, AMMO.Goo, Enum.Material.Neon, Enum.PartType.Cylinder)
+			:SetAttribute("KeepOnMesh", true)
+		for _, y in { 0.69, 0.35 } do
+			part(g, "GooCap", Vector3.new(0.04, 0.23, 0.23), CFrame.new(-0.34, y, -0.25) * UPRIGHT, AMMO.Dark, Enum.Material.Metal, Enum.PartType.Cylinder)
+				:SetAttribute("KeepOnMesh", true)
 		end
-		local face = part(g, "Face", Vector3.new(0.9, 0.75, 0.05), CFrame.new(0, 1.08, 0.58), aqua)
+		local face = part(g, "Face", Vector3.new(0.66, 0.54, 0.04), CFrame.new(0, 0.78, 0.42), aqua)
 		face.Transparency = 1 -- only its SurfaceGui shows (on the head's back, toward the holder)
 		local steam = Instance.new("ParticleEmitter")
 		steam.Name = "Steam"
 		steam.Texture = "rbxasset://textures/particles/smoke_main.dds"
 		steam.Color = ColorSequence.new(Color3.fromRGB(240, 250, 255))
-		steam.Size = NumberSequence.new(0.3, 1.2)
+		steam.Size = NumberSequence.new(0.2, 0.75)
 		steam.Transparency = NumberSequence.new(0.3, 1)
 		steam.Lifetime = NumberRange.new(0.5, 0.9)
 		steam.Rate = 18
@@ -195,13 +198,13 @@ local BUILD: { [string]: (BasePart) -> number } = {
 		steam.EmissionDirection = Enum.NormalId.Top
 		steam.Enabled = false
 		steam.Parent = head
-		return 1.6
+		return 1.32
 	end,
 }
 
 -- the barrel's mouth height by look (the rest: 0.45)
 local MUZZLE_Y: { [string]: number } = { HarpoonGun = 0.64, WaterCannon = 0.4, FlareGun = 0.42, NailGun = 0.3, Pistol = 0.5,
-	PumpShotgun = 0.56, ScopedRifle = 0.55, AlienBlaster = 0.55 }
+	PumpShotgun = 0.56, ScopedRifle = 0.55, AlienBlaster = 0.4 }
 
 function GunLook.Build(name: string): BasePart
 	local grip = part(nil, "HeldTool", Vector3.new(0.32, 0.7, 0.4), CFrame.identity, Color3.fromRGB(45, 45, 55))

@@ -132,18 +132,37 @@ end
 
 -- Start of a run: fade with the countdown, the card on black, hold until the run is on screen.
 local controls: any = nil
-pcall(function()
-	controls = (require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")) :: any):GetControls()
-end)
+local playerScripts = player:WaitForChild("PlayerScripts")
+local playerModule = playerScripts:WaitForChild("PlayerModule", 10)
+if playerModule and playerModule:IsA("ModuleScript") then
+	local ok, module = pcall(require, playerModule)
+	if ok and typeof(module) == "table" and typeof(module.GetControls) == "function" then
+		local controlsOk, result = pcall(function()
+			return module:GetControls()
+		end)
+		if controlsOk then
+			controls = result
+		else
+			warn("[IntroGoals] Could not get movement controls:", result)
+		end
+	else
+		warn("[IntroGoals] PlayerModule did not provide GetControls:", module)
+	end
+else
+	warn("[IntroGoals] PlayerModule was not available; movement lock is unavailable.")
+end
 local function lockInput(on: boolean)
 	if controls then
-		pcall(function()
+		local ok, err = pcall(function()
 			if on then
 				controls:Disable()
 			else
 				controls:Enable()
 			end
 		end)
+		if not ok then
+			warn("[IntroGoals] Could not update movement controls:", err)
+		end
 	end
 	GuiService.TouchControlsEnabled = not on
 	if on then

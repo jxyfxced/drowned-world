@@ -95,7 +95,7 @@ local function fxPart(shape: Enum.PartType): Part
 	return p
 end
 
-type Flight = { part: Part, from: Vector3, to: Vector3, t0: number, len: number, gun: any, mine: boolean, what: string?, size: Vector3, wet: boolean? }
+type Flight = { part: Part, from: Vector3, to: Vector3, t0: number, len: number, gun: any, mine: boolean, what: string?, size: Vector3, wet: boolean?, arcHeight: number? }
 local pool: { Part } = {}
 local trails: { [Part]: Trail } = {}
 for i = 1, G.ProjectilePool do
@@ -345,7 +345,7 @@ local function impact(gun: any, at: Vector3, wet: boolean?)
 end
 
 -- The tracer's shape by gun: a harpoon rod, a nail, a flare ball, a water blob, a pipe slug.
-local function launch(gun: any, from: Vector3, to: Vector3, mine: boolean, what: string?)
+local function launch(gun: any, from: Vector3, to: Vector3, mine: boolean, what: string?, arcHeight: number?)
 	local p = pool[nextPool]
 	nextPool = nextPool % #pool + 1
 	local name = gun.Name
@@ -380,8 +380,8 @@ local function launch(gun: any, from: Vector3, to: Vector3, mine: boolean, what:
 			to, wet = cross, true
 		end
 	end
-	local len = math.max(0.03, (to - from).Magnitude / gun.Speed)
-	table.insert(flights, { part = p, from = from, to = to, t0 = os.clock(), len = len, gun = gun, mine = mine, what = what, size = p.Size, wet = wet })
+	local len = if arcHeight then G.Glob.FlightSeconds else math.max(0.03, (to - from).Magnitude / gun.Speed)
+	table.insert(flights, { part = p, from = from, to = to, t0 = os.clock(), len = len, gun = gun, mine = mine, what = what, size = p.Size, wet = wet, arcHeight = arcHeight })
 end
 
 RunService.Heartbeat:Connect(function()
@@ -399,7 +399,9 @@ RunService.Heartbeat:Connect(function()
 			puff(f.to, color, if name == "PipeBlaster" then 4 elseif name == "WaterCannon" then 3.5 elseif name == "PumpShotgun" then 0.9 else 1.6)
 		else
 			local at = f.from:Lerp(f.to, k)
-			if f.gun.Name == "FlareGun" then
+			if f.arcHeight then
+				at += Vector3.yAxis * (f.arcHeight * 4 * k * (1 - k))
+			elseif f.gun.Name == "FlareGun" then
 				at += Vector3.new(0, math.sin(k * math.pi) * 2, 0) -- a little arc
 			end
 			f.part.CFrame = CFrame.lookAt(at, f.to)
@@ -677,7 +679,7 @@ local function shoot()
 		return
 	end
 	local aim = aimPoint(gun)
-	local from = headPos()
+	local from = if gun.Name == "AlienBlaster" then muzzlePos() or headPos() else headPos()
 	if not aim or not from then
 		return
 	end
@@ -745,6 +747,185 @@ HudBus.RegisterAction("Shoot", function(down: boolean)
 		shoot()
 	end
 end)
+
+local nextGlob = 0
+local chargeToken = 0
+local function chargePod()
+	local char = player.Character
+	local tool = char and char:FindFirstChild("HeldTool")
+	local goo = tool and tool:FindFirstChild("Goo")
+	if not goo or not goo:IsA("BasePart") then
+		return
+	end
+	chargeToken += 1
+	local token = chargeToken
+	local originalColor = goo.Color
+	local originalMaterial = goo.Material
+	goo.Material = Enum.Material.Neon
+	goo.Color = G.Glob.ChargeColor
+	TweenService:Create(goo, TweenInfo.new(G.Glob.ChargeSeconds), { Color = originalColor }):Play()
+	task.delay(G.Glob.ChargeSeconds, function()
+		if token == chargeToken and goo.Parent then
+			goo.Material = originalMaterial
+		end
+	end)
+	local light = goo:FindFirstChild("GlobCharge") :: PointLight?
+	if not light then
+		light = Instance.new("PointLight")
+		light.Name = "GlobCharge"
+		light.Color = G.Glob.ChargeColor
+		light.Range = 7
+		light.Parent = goo
+	end
+	light.Brightness = 5
+	TweenService:Create(light, TweenInfo.new(0.45), { Brightness = 0 }):Play()
+end
+
+local function globFire()
+	local gun = gunNow()
+	if not gun or gun.Name ~= "AlienBlaster" or not CanAct.Check(player) or player:GetAttribute("Underwater") == true then
+		return
+	end
+	local now = os.clock()
+	if now < nextGlob then
+		return
+	end
+	local aim = aimPoint(gun)
+	if not aim then
+		return
+	end
+	nextGlob = now + G.Glob.Cooldown
+	chargePod()
+	remote:FireServer("Glob", aim)
+end
+
+local globButton = Instance.new("TextButton")
+globButton.Name = "GlobButton"
+globButton.AnchorPoint = Vector2.new(1, 1)
+globButton.Position = UDim2.new(1, -230, 1, -210)
+globButton.Size = UDim2.fromOffset(70, 70)
+globButton.BackgroundColor3 = Color3.fromRGB(35, 96, 65)
+globButton.BackgroundTransparency = 0.15
+globButton.Text = "🟢"
+globButton.TextScaled = true
+globButton.Visible = false
+globButton.Parent = popGui
+Instance.new("UICorner", globButton).CornerRadius = UDim.new(0.5, 0)
+globButton.Activated:Connect(globFire)
+
+local function globCheck()
+	local gun = gunNow()
+	globButton.Visible = gun ~= nil and gun.Name == "AlienBlaster" and CanAct.Check(player) and HudBus.IsTouch()
+end
+
+HudBus.StateChanged:Connect(function(key: string)
+	if key == "Tool" or key == "Gun" then
+		globCheck()
+	end
+end)
+player:GetAttributeChangedSignal("Downed"):Connect(globCheck)
+task.defer(globCheck)
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.Q or input.UserInputType == Enum.UserInputType.MouseButton2 or input.KeyCode == Enum.KeyCode.ButtonL2 then
+		globFire()
+	end
+end)
+
+local quipToken = 0
+local quipBoard: BillboardGui? = nil
+local quipTool: Instance? = nil
+local function blorpQuip(text: string)
+	local char = player.Character
+	local tool = char and char:FindFirstChild("HeldTool")
+	if not tool or tool:GetAttribute("Gun") ~= "AlienBlaster" then
+		return
+	end
+	local board = quipBoard
+	if not board or not board.Parent or quipTool ~= tool then
+		if board then
+			board:Destroy()
+		end
+		board = Instance.new("BillboardGui")
+		board.Name = "BlorpQuip"
+		board.Size = UDim2.fromOffset(180, 42)
+		board.StudsOffsetWorldSpace = Vector3.new(0, 1.4, 0)
+		board.AlwaysOnTop = true
+		board.MaxDistance = 70
+		local adornee = tool:FindFirstChildWhichIsA("BasePart", true)
+		if not adornee then
+			board:Destroy()
+			return
+		end
+		board.Adornee = adornee
+		board.Parent = player:WaitForChild("PlayerGui")
+		local label = Instance.new("TextLabel")
+		label.Name = "Text"
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundColor3 = Color3.fromRGB(12, 35, 30)
+		label.BackgroundTransparency = 0.1
+		label.TextColor3 = Color3.fromRGB(180, 255, 190)
+		label.TextStrokeTransparency = 0.55
+		label.TextWrapped = true
+		label.TextScaled = true
+		label.Font = Enum.Font.GothamBold
+		label.Parent = board
+		Instance.new("UICorner", label).CornerRadius = UDim.new(0.3, 0)
+		quipBoard = board
+		quipTool = tool
+	end
+	local label = board:FindFirstChild("Text") :: TextLabel?
+	if not label then
+		return
+	end
+	quipToken += 1
+	local token = quipToken
+	label.Text = text
+	board.Enabled = true
+	task.delay(G.BlorpQuipSeconds, function()
+		if token == quipToken and board.Parent then
+			board.Enabled = false
+		end
+	end)
+end
+
+local watchedBosses: { [Instance]: boolean } = {}
+local function watchBoss(inst: Instance)
+	if watchedBosses[inst] or not inst:IsA("Model") then
+		return
+	end
+	watchedBosses[inst] = true
+	blorpQuip("Uh-oh! Big one!")
+	local low, beaten = false, false
+	local function update()
+		if not inst.Parent then
+			return
+		end
+		local hp = inst:GetAttribute("Health")
+		local maxHp = inst:GetAttribute("MaxHealth")
+		local state = inst:GetAttribute("BossState")
+		if not beaten and ((typeof(hp) == "number" and hp <= 0) or (typeof(state) == "string" and string.find(state, "Beat"))) then
+			beaten = true
+			blorpQuip("We got it! Nice!")
+		elseif not low and typeof(hp) == "number" and typeof(maxHp) == "number" and maxHp > 0 and hp > 0 and hp / maxHp <= 0.25 then
+			low = true
+			blorpQuip("Almost there!")
+		end
+	end
+	inst:GetAttributeChangedSignal("Health"):Connect(update)
+	inst:GetAttributeChangedSignal("MaxHealth"):Connect(update)
+	inst:GetAttributeChangedSignal("BossState"):Connect(update)
+	inst.Destroying:Connect(function()
+		watchedBosses[inst] = nil
+	end)
+end
+
+for _, boss in CollectionService:GetTagged("BossBar") do
+	watchBoss(boss)
+end
+CollectionService:GetInstanceAddedSignal("BossBar"):Connect(watchBoss)
 
 -- The harpoon's line (a/real-tools; Config.GUNS.Harpoon). Every client draws it from the server's "Shot": the barbed
 -- bolt flies out on a rope (a Beam from the gun's Muzzle to the bolt's tail), sticks, then reels back with clicks.
@@ -1017,6 +1198,9 @@ remote.OnClientEvent:Connect(function(kind: string, shooter: any, name: any, fro
 		showEmpty()
 	elseif kind == "Hot" then
 		Audio.Play(G.EmptySound)
+	elseif kind == "GlobShot" and typeof(from) == "Vector3" and typeof(to) == "Vector3" then
+		launch(GUNS.AlienBlaster, from, to, shooter == player, what, G.Glob.ArcHeight)
+		Audio.Play(GUNS.AlienBlaster.Sound, from)
 	elseif kind == "Shot" and name == "PumpShotgun" and typeof(shooter) == "Instance" and shooter:IsA("Player") then
 		pumpBack(shooter)
 		if shooter ~= player and typeof(from) == "Vector3" and typeof(to) == "Vector3" then

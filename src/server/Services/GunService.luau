@@ -57,6 +57,7 @@ local lastFish: { [Player]: number } = {}
 local flareOf: { [Player]: BasePart } = {}
 local heat: { [Player]: number } = {} -- Alien Blaster shots of heat
 local hotUntil: { [Player]: number } = {}
+local lastGlob: { [Player]: number } = {}
 local OH = G.Overheat
 
 local function owns(player: Player, name: string): boolean
@@ -161,15 +162,18 @@ local function dressBlasterHeads(look: BasePart, def: any)
 		m.Name = "Head_" .. mood
 		m.Transparency = if mood == "Idle" then 0 else 1
 		m:SetAttribute("KeepOnMesh", true)
-		weldOn(look, m, CFrame.new(def.Heads[mood].At), "Weld")
+		local scale = def.AppearanceScale or 1
+		m.Size *= scale
+		weldOn(look, m, CFrame.new(def.Heads[mood].At * scale), "Weld")
 	end
 	if parts.eye and idle.Eyes then
 		for i, e in idle.Eyes do
 			local m = parts.eye:Clone()
 			m.Name = "Eye" .. i
-			m.Size = Vector3.one * (e[2] * 2)
+			local scale = def.AppearanceScale or 1
+			m.Size = Vector3.one * (e[2] * 2 * scale)
 			m:SetAttribute("KeepOnMesh", true)
-			weldOn(look, m, CFrame.new(e[1]), "EyeWeld")
+			weldOn(look, m, CFrame.new(e[1] * scale), "EyeWeld")
 		end
 	end
 	local face = look:FindFirstChild("Face") -- the old drawn face stays hidden under the sculpted head
@@ -191,10 +195,13 @@ local function dressMesh(look: BasePart, name: string)
 	local w = Instance.new("Weld") -- identity offset: the FBX grip sits at its origin
 	w.Part0, w.Part1 = look, m
 	local def = GUNS[name]
+	if def and typeof(def.AppearanceScale) == "number" then
+		m.Size *= def.AppearanceScale
+	end
 	if HeldPbr.Has(name) then -- heldpbr.json centre: the FBX grip sits at its origin
 		w.C0 = CFrame.new(HeldPbr.Offset(name))
 	elseif def and typeof(def.MeshOffset) == "Vector3" then -- Roblox centres an imported mesh: put its box centre back (guns2.json centre)
-		w.C0 = CFrame.new(def.MeshOffset)
+		w.C0 = CFrame.new(def.MeshOffset * (def.AppearanceScale or 1))
 	end
 	w.Parent = m
 	m.Parent = look
@@ -268,6 +275,9 @@ end
 
 -- Takes the Scrap for this shot when it is due. false = no Scrap.
 local function pay(player: Player, gun: any): boolean
+	if player:GetAttribute("OwnerInfiniteAmmo") == true then
+		return true
+	end
 	local left = shotsLeft[player] or {}
 	shotsLeft[player] = left
 	if (left[gun.Name] or 0) <= 0 then
@@ -362,6 +372,84 @@ local function makeFlare(player: Player, at: Vector3)
 	flareOf[player] = f
 end
 
+local function onGlob(player: Player, aim: any)
+	local glob = G.Glob
+	local gun = GUNS.AlienBlaster
+	if not glob or not gun or typeof(aim) ~= "Vector3" or not owns(player, "AlienBlaster")
+		or held[player] ~= "AlienBlaster" or not CanAct.Check(player) then
+		return
+	end
+	if player:GetAttribute("InCutscene") ~= nil or player:GetAttribute("Underwater") == true then
+		return
+	end
+	local now = os.clock()
+	if now - (lastGlob[player] or -math.huge) < glob.Cooldown then
+		return
+	end
+	if (hotUntil[player] or 0) > now then
+		remote:FireClient(player, "Hot")
+		return
+	end
+	if math.abs(aim.X) > 1e6 or math.abs(aim.Y) > 1e6 or math.abs(aim.Z) > 1e6 then
+		return
+	end
+	local char = player.Character
+	local head = char and (char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart"))
+	if not head or not head:IsA("BasePart") then
+		return
+	end
+	local heldTool = char:FindFirstChild("HeldTool")
+	local muzzle = heldTool and heldTool:FindFirstChild("Muzzle")
+	local from = if muzzle and muzzle:IsA("Attachment") then muzzle.WorldPosition else head.Position
+	local direction = aim - from
+	if direction.Magnitude < 0.1 then
+		direction = head.CFrame.LookVector
+	end
+	if direction.Magnitude > glob.Range * 4 then
+		direction = direction.Unit
+	end
+	local to = from + direction.Unit * glob.Range
+	lastGlob[player] = now
+
+	local hit: RaycastResult? = nil
+	local previous = from
+	for step = 1, 16 do
+		local t = step / 16
+		local point = from:Lerp(to, t) + Vector3.yAxis * (glob.ArcHeight * 4 * t * (1 - t))
+		hit = cast(previous, point)
+		if hit then
+			break
+		end
+		previous = point
+	end
+	local impact = if hit then hit.Position else to
+	if hit then
+		local handler, target = ShotNow.Find(hit.Instance)
+		local weakSpot = if hit.Instance:IsA("BasePart") and hit.Instance:GetAttribute("Open") == true then hit.Instance else nil
+		if not handler then
+			weakSpot = weakSpot or nearWeakSpot(impact)
+			if weakSpot then
+				handler, target = ShotNow.Find(weakSpot)
+			end
+		end
+		if handler and target then
+			local shot = table.clone(gun)
+			shot.Power = glob.Power * (if weakSpot then glob.WeakSpotMultiplier else 1)
+			shot.Push = glob.Push
+			shot.KnockOff = true
+			ShotNow.Run(player, shot, impact, function()
+				handler.hit(player, target, impact)
+			end)
+			local model = if target:IsA("Model") then target else target:FindFirstAncestorOfClass("Model")
+			local root = if model then model.PrimaryPart or model:FindFirstChild("HumanoidRootPart") else nil
+			if root and root:IsA("BasePart") and not root.Anchored then
+				root:ApplyImpulse((direction.Unit * glob.LaunchSpeed + Vector3.yAxis * glob.LaunchUp) * root.AssemblyMass)
+			end
+		end
+	end
+	remote:FireAllClients("GlobShot", player, from, impact, if hit then "hit" else "miss")
+end
+
 local function onShoot(player: Player, name: any, aim: any)
 	if typeof(name) ~= "string" or typeof(aim) ~= "Vector3" or aim ~= aim then
 		return
@@ -405,7 +493,9 @@ local function onShoot(player: Player, name: any, aim: any)
 		return
 	end
 	last[name] = now
-	local from = head.Position
+	local heldTool = char:FindFirstChild("HeldTool")
+	local muzzle = heldTool and heldTool:FindFirstChild("Muzzle")
+	local from = if name == "AlienBlaster" and muzzle and muzzle:IsA("Attachment") then muzzle.WorldPosition else head.Position
 	local dir = aim - from
 	if dir.Magnitude < 0.1 then
 		dir = head.CFrame.LookVector
@@ -525,6 +615,8 @@ function GunService.Start()
 	remote.OnServerEvent:Connect(function(player: Player, action: any, a: any, b: any)
 		if action == "Shoot" then
 			onShoot(player, a, b)
+		elseif action == "Glob" then
+			onGlob(player, a)
 		elseif action == "Hold" then
 			local name: string? = if typeof(a) == "string" and GUNS[a] and owns(player, a) and CanAct.Check(player) then a else nil
 			if held[player] == name then
@@ -573,7 +665,7 @@ function GunService.Start()
 		watch(p)
 	end
 	Players.PlayerRemoving:Connect(function(p)
-		held[p], lastShot[p], shotsLeft[p], lastFish[p], heat[p], hotUntil[p] = nil, nil, nil, nil, nil, nil
+		held[p], lastShot[p], shotsLeft[p], lastFish[p], heat[p], hotUntil[p], lastGlob[p] = nil, nil, nil, nil, nil, nil, nil
 		local f = flareOf[p]
 		if f then
 			f:Destroy()

@@ -1300,6 +1300,30 @@ local function onPick(player: Player, kind: any)
 	sync()
 end
 
+function BoatService.OwnerSpawn(player: Player, kind: string, at: CFrame): Model?
+	if not Config.BOATS[kind] or player.Parent ~= Players then
+		return nil
+	end
+	local raft = RaftService.GetPlayRaft(player)
+	if not raft or not raft.Parent then
+		return nil
+	end
+	local old = boats[player]
+	if old and not retire(old) then
+		return nil
+	end
+	pickOf[player] = kind
+	seen[player] = seen[player] or {}
+	player:SetAttribute(`Item_{kind}`, math.max(count(player, kind), 1))
+	player:SetAttribute("BoatPick", kind)
+	local boat = make(player, player, raft, kind, at)
+	if boat then
+		boat.model:SetAttribute("OwnerAdminSpawned", true)
+		return boat.model
+	end
+	return nil
+end
+
 function BoatService.Init()
 	folder = Instance.new("Folder")
 	folder.Name = "Boats"

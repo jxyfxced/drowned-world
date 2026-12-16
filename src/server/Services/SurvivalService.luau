@@ -91,6 +91,9 @@ end
 -- The Revive Shot's stim (DownedService: player attribute "StimUntil" = server time it ends) makes you faster a bit.
 local function walkSpeed(player: Player): number
 	local base = game:GetService("StarterPlayer").CharacterWalkSpeed
+	if player:GetAttribute("OwnerFast") == true then
+		base = math.max(base, Config.OWNER_ADMIN.WalkSpeed)
+	end
 	local stim = player:GetAttribute("StimUntil")
 	if typeof(stim) == "number" and workspace:GetServerTimeNow() < stim then
 		return base * Config.DOWNED.ShotBoostSpeed

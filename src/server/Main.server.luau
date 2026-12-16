@@ -82,6 +82,7 @@ local ORDER = {
 	"BigYellowService", -- Big Yellow, the school-bus hermit crab in the bus yard's back lot (night fight)
 	"UpdateBossService", -- the 6 update bosses (Gulp, Pelly, Putt-Putt, Big Red, Cartzilla, The Keeper): HELD, off unless Config.UPDATE_BOSSES.Enabled
 	"GunService", -- the five shooters (Config.GUNS): enemy services register their hit code with ShotNow in Init
+	"OwnerAdminService", -- owner-only PC / controller / touch test menu (all actions rechecked on the server)
 	"DeckDefenseService", -- raft defenses: Deck Pump Hose + Flare Launcher on a floor (Config.DECK_DEFENSE)
 	"TrophyService", -- B-AI: boss trophies for the raft (watches Beat_<BossId>)
 	"BossMinionService",

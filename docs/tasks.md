@@ -20,6 +20,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | 12 | No speedrun: boat to the crab boss gave "congrats day 100" on day 17 with no bosses; the win needs day 100 | A-AI | Built on `jxyfxced-binoculars-exit-fix-591`; code synced and saved. Day 1 Studio playtest ran with no Task 3 errors; Iggy path not directly exercised because PlayServer MCP is unreachable. Output still has unrelated plugin, asset, and PlayerModule issues. |
 | 13 | Real 3D shapes, bigger models (the alien gun first) | A-AI | Alien gun FBX generated; Roblox upload is still needed to replace the existing v7 model. |
 | 14 | The starter alien gun: always available in hand | A-AI | Blorp Blaster is guaranteed in each player's inventory and equipped on spawn/respawn. Offline build and diff-check pass; Studio playtest pending. |
+| 15 | Blorp Blaster controls/scale, owner test menu, IntroGoals join-time error | A-AI | Offline implementation and build/diff-check pass; Studio playtest pending. |
 
 ## 5-day plan — do these first (brother A's phone test, 2026-12-09; deadline 2026-12-14)
 Brother A played on his phone: "dull and bland", empty maps, UI looks bad. Goal by the 14th: a fun, full game; updates

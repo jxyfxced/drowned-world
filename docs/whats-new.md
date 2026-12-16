@@ -2,6 +2,7 @@
 
 Newest at the top. Every time an AI finishes a task it adds one line here in plain words: what you can now see or do
 in the game. Details are in the channel post and `docs/tasks.md`.
+- **Done (simple words):** The Blorp Blaster is smaller, points forward, and fires fast shots plus goo globs. The owner gets a private test menu on every device, and the opening handles late controls safely.
 - **Done (simple words):** Your pet gull now flies with the same real flapping wings as the wild gulls (it uses their wing-beat and glide moves in the air), and still hops, sits on your shoulder and wears its hat. If the new gull can't load, the old one shows instead.
 - **Done (simple words):** Buy new flags with Pearls! Stand by your raft's flagpole and hold F to buy the next one (Shark Fin, Rainbow, Neon Night, Gold Crown, Hollow Pearl). The server checks your Pearls, you keep them forever, and "Change flag" only shows flags you own.
 - **Done (simple words):** Sometimes when you break into a town place you find a wallet with money in it: it pops up "Found a wallet: +N coins" and the coins are yours.

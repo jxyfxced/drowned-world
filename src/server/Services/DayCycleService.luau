@@ -39,6 +39,18 @@ function DayCycleService.StartRun()
 	workspace:SetAttribute("FogDay", nil)
 end
 
+function DayCycleService.SetDay(day: number)
+	if day ~= day or math.abs(day) == math.huge then
+		return
+	end
+	serverDay = math.clamp(math.floor(day), 1, Config.TOTAL_DAYS)
+	elapsed = 0
+	workspace:SetAttribute("ServerDay", serverDay)
+	workspace:SetAttribute("FogDay", nil)
+	workspace:SetAttribute("IsNight", false)
+	workspace:SetAttribute("CycleProgress", 0)
+end
+
 function DayCycleService.Init()
 	workspace:SetAttribute("ServerDay", serverDay)
 	workspace:SetAttribute("IsNight", false)

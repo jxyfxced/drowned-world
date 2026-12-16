@@ -5643,11 +5643,27 @@ local Config = {
 			-- a/guns-2: the pistol in one hand (Gun hold pose); long guns and the squishy blaster in two
 			PumpShotgun = { OffHand = 0.6 },
 			ScopedRifle = { OffHand = 0.55 },
-			AlienBlaster = {}, -- the Blorp Blaster: held out in one hand, its face looking back at you
+			AlienBlaster = { Tilt = 90 }, -- barrel points forward from the fist; its face looks back at you
 			Oar = { Tilt = -40 },
 			Pipe = { Tilt = -40 },
 			Anchor = { Tilt = -30 },
 		},
+	},
+	OWNER_ADMIN = {
+		Name = "Jalealking12",
+		RequestCooldown = 0.15,
+		WalkSpeed = 32,
+		SpawnForward = 15,
+		WaterDepth = 6,
+		ScrapGrant = 1000,
+		PearlGrant = 500,
+		TestDays = { 1, 17, 50, 100 },
+		MenuKey = Enum.KeyCode.F2,
+		MutantSpawnRadius = 18,
+		MutantSpawnOffset = Vector2.new(0, -8),
+		GatorHealth = 100,
+		TeleportHeight = 3,
+		BossTeleportOffset = Vector3.new(0, 0, 18),
 	},
 	GEAR_SWING_ANIM = "86856138499345", -- Studio AI generate_animation: one-handed club swing, in place
 	-- Combo swing clips (brother A 2026-12-09 "combat animations", Studio AI): COMBOS moves pick one by number.
@@ -6290,8 +6306,8 @@ local Config = {
 			-- The starter Alien Blaster is always available: alive, no Scrap. Each shot
 			-- adds 1 heat; at Overheat.Shots it is too hot (panicked face, steam) for Overheat.CoolSeconds; heat drops
 			-- by itself while you don't shoot. Faces: AlienBlasterFace.client.
-			{ Name = "AlienBlaster", Title = "Blorp Blaster", Icon = "👽", Power = 2.2, Push = 2, Range = 70, Cooldown = 0.22, ShotsPerScrap = 0,
-				NoAmmo = true, Speed = 240, Sound = "GunBlorp", Color = Color3.fromRGB(90, 255, 170), Kick = 0.2,
+			{ Name = "AlienBlaster", Title = "Blorp Blaster", Icon = "👽", Power = 2.2, Push = 2, Range = 70, Cooldown = 0.14, ShotsPerScrap = 0,
+				NoAmmo = true, Speed = 240, Sound = "GunBlorp", Color = Color3.fromRGB(90, 255, 170), Kick = 0.2, AppearanceScale = 0.72,
 				Model = 113161875798945, Texture = "rbxassetid://138971145771333", NormalMap = "rbxassetid://123065169119323", RoughMap = "rbxassetid://76259623217345", -- guns2/v7 body (ids.txt)
 				MeshOffset = Vector3.new(-0.001, 0.631, -0.634), HandAt = Vector3.new(0, 0.02, 0.05), -- HandAt / OffHandAt: guns2.json grip_ / offhand_
 				-- v7 sculpted heads, one per mood (GunService welds all 5, AlienBlasterFace shows one). At = head centre and Eyes =
@@ -6306,6 +6322,9 @@ local Config = {
 				Eye = { Model = 105003707051020, Texture = "rbxassetid://123439449589879", NormalMap = "rbxassetid://122200520196383", RoughMap = "rbxassetid://108330237695111" }, -- one eyeball, 0.2 studs = radius 0.1
 				FaceImages = nil }, -- old 2D face pictures (unused since the v7 heads)
 		},
+		Glob = { Cooldown = 3.5, Range = 55, FlightSeconds = 0.62, ArcHeight = 7, ChargeSeconds = 0.45, Power = 3.2, Push = 12,
+			WeakSpotMultiplier = 2, LaunchSpeed = 42, LaunchUp = 18, ChargeColor = Color3.fromRGB(110, 255, 130) },
+		BlorpQuipSeconds = 2,
 		Overheat = { Shots = 12, CoolSeconds = 3, CoolPerSecond = 4 }, -- Alien Blaster: shots to overheat; heat lost per second resting
 		-- Scoped Rifle zoom (Gun.client), like the binoculars (BINO): field of view while scoped, blend time, mouse slowed
 		-- by the zoom.
